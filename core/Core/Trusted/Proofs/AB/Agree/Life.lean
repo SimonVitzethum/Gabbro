@@ -339,8 +339,9 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
   have h : MemorySafe (State.empty dom dR) run := hR.guar.memorySafe
   refine ⟨?_, fun i c hd d shp he => ?_, fun i c hd he => ?_,
     fun i c base size gen owner label kind purpose du ly shp he b n hdr => ?_,
+    fun i c base size gen owner label kind purpose du ly shp content he b n hdr => ?_,
     fun i l v he => ?_, fun i l v he => ?_, fun i c pc r v hh npc he => ?_,
-    fun i l v he => ?_, fun i l v he => ?_, ?_, ?_⟩
+    fun i l v he => ?_, fun i l v he => ?_, ?_, ?_, ?_⟩
   rotate_left
   · obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
     have hms := allSteps_at h hk
@@ -382,6 +383,18 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     generalize run[i] = r at hstep hms
     cases r with
     | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp =>
+      injection hstep with _ hb0 hs0
+      subst hb0
+      subst hs0
+      exact hms.2.2.2.2.2.2 b n (by
+        rw [empty_after_durRegion _ _ _ (fun snap hmem => hres snap (List.mem_of_mem_take hmem))]
+        exact hdr)
+    | _ => cases hstep
+  · obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
+    have hms := allSteps_at h hk
+    generalize run[i] = r at hstep hms
+    cases r with
+    | allocFresh c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp cv =>
       injection hstep with _ hb0 hs0
       subst hb0
       subst hs0
@@ -464,7 +477,7 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
             injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _ _
             rw [hs0, hly0]
             intro off ty w hoff hl
-            exact hmsn.2.2.2.2.2.1 off ty w hl
+            exact (hmsn.2.2.2.2.2.1 off ty w hoff hl).1
           | _ => cases hsn
       refine ⟨n, c', cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose, du, cell.layout, shp', ?_, hnlt, hlo,
         hly, hposw _ _ _ ((Nat.sub_lt_iff_lt_add' hlo).mpr hhi) hly, hfit, fun hw => ?_⟩
@@ -494,6 +507,15 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     generalize run[i] = r at hstep hms
     cases r with
     | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp =>
+      cases hstep
+      exact hms.2.2.2.2.2.1
+    | _ => cases hstep
+  · intro i c base size gen owner label kind purpose du ly shp content he
+    obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
+    have hms := allSteps_at h hk
+    generalize run[i] = r at hstep hms
+    cases r with
+    | allocFresh c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp cv =>
       cases hstep
       exact hms.2.2.2.2.2.1
     | _ => cases hstep

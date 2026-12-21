@@ -219,6 +219,7 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
       (∀ b n, x.durRegion = some (b, n) → base = b → t.reg size = n →
         ∀ a' o' l' k' p', a' ≠ i → x.Created a' base (t.reg size) (gen - 1) o' l' k' p' →
           ¬ (Flows l' label ∧ o' = owner ∧ k' = (cellKindOf kind).withExec exec)) →
+      (∀ l, content l < 2 ^ 64) →
       gen = ((x.cellsAt i base).elim 0 fun c => c.2.1 + 1) →
       Emits x hw dur c i t (.alloc k size label kind purpose layout exec)
         (.allocFresh c base (t.reg size) gen owner label ((cellKindOf kind).withExec exec) purpose
@@ -236,6 +237,7 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
       (∀ b n, x.durRegion = some (b, n) → base = b → t.reg size = n →
         ∀ a' o' l' k' p', a' ≠ i → x.Created a' base (t.reg size) (gen - 1) o' l' k' p' →
           ¬ (Flows l' label ∧ o' = owner ∧ k' = (cellKindOf kind).withExec exec)) →
+      (∀ l, content l < 2 ^ 64) →
       gen = ((x.cellsAt i base).elim 0 fun c => c.2.1 + 1) →
       Emits x hw dur c i t (.allocS k st size label kind purpose layout exec)
         (.allocFresh c base (t.reg size) gen owner label ((cellKindOf kind).withExec exec) purpose
@@ -254,6 +256,7 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
       (∀ b n, x.durRegion = some (b, n) → base = b → t.reg pages * hw.pageWords = n →
         ∀ a' o' l' k' p', a' ≠ i → x.Created a' base (t.reg pages * hw.pageWords) (gen - 1) o' l' k' p' →
           ¬ (Flows l' label ∧ o' = owner ∧ k' = (cellKindOf 0).withExec false)) →
+      (∀ l, content l < 2 ^ 64) →
       gen = ((x.cellsAt i base).elim 0 fun c => c.2.1 + 1) →
       Emits x hw dur c i t (.allocP k st pages label purpose)
         (.allocFresh c base (t.reg pages * hw.pageWords) gen owner label ((cellKindOf 0).withExec false) purpose

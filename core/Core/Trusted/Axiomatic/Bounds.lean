@@ -131,6 +131,10 @@ def Typed (x : Execution) : Prop :=
   (∀ i c base size gen owner label kind purpose dur ly shp,
     x.event i = some (.alloc c base size gen owner label kind purpose dur ly shp) → ∀ b n, x.durRegion = some (b, n) →
       base + size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ size = n)) ∧
+  (∀ i c base size gen owner label kind purpose dur ly shp content,
+    x.event i = some (.allocFresh c base size gen owner label kind purpose dur ly shp content) → ∀ b n,
+      x.durRegion = some (b, n) →
+      base + size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ size = n)) ∧
     /- An undeclared access (row 24), a copy out of memory (row 25) and a physical observation
       (row 26) go through no handle of a live cell with a declared layout: never typed. They
       occur only on hardware without the row, which no accepted text selects. -/
@@ -146,7 +150,9 @@ def Typed (x : Execution) : Prop :=
           n < i ∧ h.base ≤ e.loc ∧
         ly (e.loc - h.base) = some (e.ty, e.width) ∧ 0 < e.width ∧ e.loc - h.base + e.width ≤ size ∧
         (e.kind.writes = true → kind ≠ .code)) ∧
-  ∀ i c base size gen owner label kind purpose dur ly shp,
-    x.event i = some (.alloc c base size gen owner label kind purpose dur ly shp) → LayoutOk size ly
+  (∀ i c base size gen owner label kind purpose dur ly shp,
+    x.event i = some (.alloc c base size gen owner label kind purpose dur ly shp) → LayoutOk size ly) ∧
+  ∀ i c base size gen owner label kind purpose dur ly shp content,
+    x.event i = some (.allocFresh c base size gen owner label kind purpose dur ly shp content) → LayoutOk size ly
 
 end Gabbro.Core.Axiomatic

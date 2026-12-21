@@ -88,7 +88,7 @@ def memorySafeAt (s : State) : Step → Prop
   | .allocFresh _ base size _ kind _ _ layout exec _ _ =>
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + size ≤ b) ∧
         (∀ cell, s.cells base = some cell → cell.state = .freed) ∧ (exec = true → kind = .data) ∧
-        0 < size ∧ base + size ≤ 2 ^ 64 ∧ (∀ off ty w, layout off = some (ty, w) → 0 < w) ∧
+        0 < size ∧ base + size ≤ 2 ^ 64 ∧ LayoutOk size layout ∧
         ∀ b n, s.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ size = n)
   | .access c via ev .. =>
       Usable s c via ∧ ev.loc < 2 ^ 64 ∧ ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ ev.loc ∧ ev.loc < via.loc +

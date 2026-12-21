@@ -144,10 +144,13 @@ def typedOk (evs : List Ev) : Bool :=
     | some (.alloc _ _ size _ _ _ _ _ _ ly _) =>
         (List.range size).all fun off => match ly off with
           | none => true | some (_, w) => decide (0 < w && off + w ≤ size)
+    | some (.allocFresh _ _ size _ _ _ _ _ _ ly _ _) =>
+        (List.range size).all fun off => match ly off with
+          | none => true | some (_, w) => decide (0 < w && off + w ≤ size)
     | _ => true
 
 theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i hh e a d he
     have he' : evs[i]? = some (.access hh e a d) := he
     have hc := List.all_eq_true.mp h i (List.mem_range.mpr (List.getElem_of_getElem? he').1)
@@ -194,6 +197,8 @@ theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := 
     have hc := List.all_eq_true.mp h i (List.mem_range.mpr (List.getElem_of_getElem? he').1)
     rw [he'] at hc; exact hc
   · intro i c base size gen owner label kind purpose dur ly shp _ b n hdur
+    cases hdur
+  · intro i c base size gen owner label kind purpose dur ly shp content _ b n hdur
     cases hdur
   · intro i l v hi
     have he' : evs[i]? = some (.undRead l v) := hi
@@ -259,6 +264,15 @@ theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := 
     all_goals (rw [hfg] at hfit; change false = true at hfit; cases hfit)
   · intro i c base size gen owner label kind purpose dur ly shp hev off ty w hoff hly
     have he' : evs[i]? = some (.alloc c base size gen owner label kind purpose dur ly shp) := hev
+    have hc := List.all_eq_true.mp h i (List.mem_range.mpr (List.getElem_of_getElem? he').1)
+    rw [he'] at hc
+    have hc2 := List.all_eq_true.mp hc off (List.mem_range.mpr hoff)
+    rw [hly] at hc2
+    have hcc := decide_eq_true_iff.mp hc2
+    rw [Bool.and_eq_true] at hcc
+    exact ⟨decide_eq_true_iff.mp hcc.1, decide_eq_true_iff.mp hcc.2⟩
+  · intro i c base size gen owner label kind purpose dur ly shp content hev off ty w hoff hly
+    have he' : evs[i]? = some (.allocFresh c base size gen owner label kind purpose dur ly shp content) := hev
     have hc := List.all_eq_true.mp h i (List.mem_range.mpr (List.getElem_of_getElem? he').1)
     rw [he'] at hc
     have hc2 := List.all_eq_true.mp hc off (List.mem_range.mpr hoff)
