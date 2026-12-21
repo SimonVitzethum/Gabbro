@@ -113,6 +113,16 @@ theorem word_lt_take {code : Code} {decl : Decl} {hw : Hw} :
         interval_cases i
         simp only [State.after, List.take_zero, List.foldl_nil]
         exact hword0 l
+      | undRegRead =>
+        simp only [CEv.emit, List.length_cons, List.length_nil] at hi
+        interval_cases i
+        simp only [State.after, List.take_zero, List.foldl_nil]
+        exact hword0 l
+      | physObsCF =>
+        simp only [CEv.emit, List.length_cons, List.length_nil] at hi
+        interval_cases i
+        simp only [State.after, List.take_zero, List.foldl_nil]
+        exact hword0 l
       | restore =>
         simp only [CEv.emit, List.length_cons, List.length_nil] at hi
         interval_cases i
@@ -142,7 +152,7 @@ theorem emitted_und_bounds {code : Code} {decl : Decl} {hw : Hw} :
       (∀ l, r = Step.undRead l → hw.noUndeclaredAccess = false) ∧
       (∀ l v, r = Step.undWrite l v → hw.noUndeclaredAccess = false ∧ v < 2 ^ 64) ∧
       (∀ c pc r' v cap npc, r = Step.undReg c pc r' v cap npc →
-        hw.noUndeclaredAccess = false ∧ decl.outside c = false ∧ v < 2 ^ 64 ∧ npc < 2 ^ 64 ∧ r' < 64) ∧
+        hw.noUndeclaredAccess = false ∧ decl.outside c = false ∧ v < 2 ^ 64 ∧ npc < 2 ^ 64) ∧
       (∀ l, r = Step.copyOut l → hw.residentPrivate = false) ∧
       (∀ l, r = Step.physObs l → hw.noPhysicalObservation = false) ∧
       (∀ snap, r = Step.restore snap → hw.noRestore = false) := by
@@ -262,14 +272,36 @@ theorem emitted_und_bounds {code : Code} {decl : Decl} {hw : Hw} :
         cases hr
         exact ⟨fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ _ _ _ _ _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
           fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true])⟩
-      | @undSet c0 r0 v0 cap0 npc0 hfin hno hout hstart hend hv hn hreg =>
+      | @undSet c0 r0 v0 cap0 npc0 hfin hno hout hstart hend hv hn =>
         simp only [CEv.emit, List.length_cons, List.length_nil] at hi
         interval_cases i
         simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq] at hr
         obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩ := hr
         exact ⟨fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
-          (fun _ _ _ _ _ _ h => by cases h; exact ⟨hno, hout, hv, hn, hreg⟩),
+          (fun _ _ _ _ _ _ h => by cases h; exact ⟨hno, hout, hv, hn⟩),
           fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true])⟩
+      | @undRegRead c0 r0 v0 _ _ _ _ =>
+        simp only [CEv.emit, List.length_cons, List.length_nil] at hi
+        interval_cases i
+        simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq] at hr
+        obtain ⟨rfl, rfl, rfl⟩ := hr
+        exact ⟨fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
+          fun _ _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
+          (fun _ _ _ _ _ _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true])),
+          fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
+          fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
+          fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true])⟩
+      | @physObsCF c0 pc0 nxt0 _ _ _ _ =>
+        simp only [CEv.emit, List.length_cons, List.length_nil] at hi
+        interval_cases i
+        simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq] at hr
+        obtain ⟨rfl, rfl, rfl⟩ := hr
+        exact ⟨fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
+          fun _ _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
+          (fun _ _ _ _ _ _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true])),
+          fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
+          fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
+          fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true])⟩
       | @restore snap0 hno =>
         simp only [CEv.emit, List.length_cons, List.length_nil] at hi
         interval_cases i
