@@ -122,7 +122,8 @@ def touchesWord (addr : Option Nat) (w : Nat) : Bool :=
 /-- The word a transient load of thread `k` at `addr` (none: a faulting division) takes from a source, if the core may
 forward one: under buffer
     sampling any stale entry, buffered store, register or key, a value a party planted, the last quotient and remainder
-    for a division, and any word
+    for a division (only where divisions are not safe from stale forwarding, `divStaleSafe` false, as
+    `current` is gated), and any word
     memory holds now; otherwise a stale entry of a word it reads only where bypassing its own store
     is admitted (as on A/B), unless a fence since bars it (`lfence` barrier): a store of its own buffer
     it may bypass, zero, and (where speculation does not follow the code) any word and register. A buffered store is
@@ -147,8 +148,10 @@ def SState.sampleOf (s : SState) (hw : SHw) (k : Nat) (addr : Option Nat) : Src 
   | .key a st => if hw.sampling = true then some (hw.keyOf a st) else none
   | .zero => some 0
   | .env v => if hw.sampling = true then some v else none
-  | .quot => if addr = none then some s.quot.1 else none
-  | .rem => if addr = none then some s.quot.2 else none
+  | .quot => if addr = none ∧ (hw.sampling = true ∨ hw.specFollowsCode = false ∨
+      hw.divStaleSafe = false) then some s.quot.1 else none
+  | .rem => if addr = none ∧ (hw.sampling = true ∨ hw.specFollowsCode = false ∨
+      hw.divStaleSafe = false) then some s.quot.2 else none
   | .mem a => if hw.sampling = true ∨ hw.specFollowsCode = false then some (read64 s.mem a) else none
   | .flags j => if hw.sampling = true ∨ hw.specFollowsCode = false then
       (s.threads j).bind fun u => if u.done then none else some (hw.rflags u.flags) else none

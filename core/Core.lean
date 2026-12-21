@@ -262,6 +262,7 @@ public import Core.Trusted.Proofs.Goal.DmaSatisfiable2
 public import Core.Trusted.Proofs.Goal.DmaSatisfiable3
 public import Core.Trusted.Proofs.Goal.OccurrenceSatisfiable
 public import Core.Trusted.Proofs.Axiomatic.Occurs.RegSampleSatisfiable
+public import Core.Trusted.Proofs.Axiomatic.Occurs.DivStaleSatisfiable
 public import Core.Trusted.Proofs.Goal.PinText
 public import Core.Trusted.Proofs.Goal.RowPins
 public import Core.Trusted.Proofs.Goal.RowPins2

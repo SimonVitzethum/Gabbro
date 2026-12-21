@@ -48,13 +48,15 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
   set h : Hw := { h0 with
     pageWords := 512, dur := fun _ _ _ => 1, touch := fun _ _ _ => 0,
     wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, storeBypass := false,
-    bufferSampling := false, specBarrier := true, specFollowsCode := true, cpuFaults := false,
+    bufferSampling := false, specBarrier := true, specFollowsCode := true, rsbSafe := true, bhiSafe := true,
+    divStaleSafe := true, cpuFaults := false,
     faults := false, crashes := false, dmaCoherent := true, iommuFlushOnRevoke := true,
     persistAtomic8 := true, stableHw := true, noPartialReset := true } with hhdef
   set hw : S.SHw := { S.shwZero with
     hash := h.hash, mac := h.mac, keyOf := h.keyOf,
     retAddr := fun i => i % 2 ^ 32, doit := true, fixedFreq := true, valPrefetch := false,
-    specBarrier := true, specFollowsCode := true, sampling := false, bufLimit := some 0,
+    specBarrier := true, specFollowsCode := true, rsbSafe := true, bhiSafe := true, divStaleSafe := true,
+    sampling := false, bufLimit := some 0,
     stableHw := true, monotonicClock := true, noPartialReset := true, storeBypass := false,
     pageBytes := 4096, confined := fun _ => false, persistAtomic8 := true } with hwdef
   set M : CodeModel := {
@@ -159,9 +161,9 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
   · intro _
     rfl
   · intro _
-    rfl
+    exact ⟨rfl, rfl⟩
   · intro _
-    rfl
+    exact ⟨rfl, rfl, rfl⟩
   · intro hcon
     obtain ⟨i, hi, hm⟩ := hcon
     rw [hrowsS] at hi
@@ -213,7 +215,8 @@ theorem rowsHold_erfuellbar : ∃ (M : CodeModel) (p : String) (h : Hw), M.rowsH
   set h : Hw := { h0 with
     pageWords := 512, dur := fun _ _ _ => 1, touch := fun _ _ _ => 0,
     wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, storeBypass := false,
-    bufferSampling := false, specBarrier := true, specFollowsCode := true, cpuFaults := false,
+    bufferSampling := false, specBarrier := true, specFollowsCode := true, rsbSafe := true, bhiSafe := true,
+    divStaleSafe := true, cpuFaults := false,
     faults := false, crashes := false, dmaCoherent := true, iommuFlushOnRevoke := true,
     persistAtomic8 := true, blindHost := false, specWindow := 0, stableHw := true, noPartialReset := true } with hhdef
   set M : CodeModel := {
@@ -269,7 +272,8 @@ theorem rowsHold_faulty_erfuellbar : ∃ (M : CodeModel) (p : String) (h : Hw), 
   set h : Hw := { h0 with
     pageWords := 512, dur := fun _ _ _ => 1, touch := fun _ _ _ => 0,
     wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, storeBypass := false,
-    bufferSampling := false, specBarrier := true, specFollowsCode := true, cpuFaults := false,
+    bufferSampling := false, specBarrier := true, specFollowsCode := true, rsbSafe := true, bhiSafe := true,
+    divStaleSafe := true, cpuFaults := false,
     faults := true, crashes := false, dmaCoherent := true, iommuFlushOnRevoke := true,
     persistAtomic8 := true, blindHost := false, specWindow := 0, stableHw := true, noPartialReset := true } with hhdef
   set M : CodeModel := {
