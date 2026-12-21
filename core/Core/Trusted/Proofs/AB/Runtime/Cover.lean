@@ -649,7 +649,7 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
         rw [Bool.and_eq_true, decide_eq_true_eq] at hup
         exact Or.inl (Or.inl ⟨hh, ev, a, d, hx, hup.1, hup.2⟩)
       | fault l' v =>
-        simp only [updatesIn, he, setsIn, zeroesIn, faultsIn, undWritesIn, Bool.false_or, decide_eq_true_eq] at hup
+        simp only [updatesIn, he, setsIn, zeroesIn, faultsIn, undWritesIn, Bool.false_or, Bool.or_false, decide_eq_true_eq] at hup
         subst hup
         exact Or.inr (Or.inr (Or.inr (Or.inr ⟨v, hx⟩)))
       | allocFresh c base size gen o lb k p du ly shp cv =>
