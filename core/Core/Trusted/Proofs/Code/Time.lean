@@ -75,6 +75,7 @@ theorem cstep_time_isolated {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {
     (hother : ∀ c r v dur cell w rd, e = some (.act c r v dur cell w rd) → u.ref.dom c ≠ d ∧ t.ref.dom c ≠ d)
     (hspec : ∀ c pc n cell w sc ds, e = some (.spec c pc n cell w sc ds) → u.ref.dom c ≠ d)
     (hout : hw.outsideTouches (hw.timingCell d) = false) (hmem : hw.memPartitioned d = true)
+    (hcore : hw.corePartitioned d = true)
     (hstable : hw.stableHw = true) (hres : hw.noRestore = true) :
     t.ref.elapsed d = u.ref.elapsed d ∧ t.uarch (hw.timingCell d) = u.uarch (hw.timingCell d) := by
   cases h with
@@ -100,10 +101,12 @@ theorem cstep_time_isolated {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {
   | @noise cell w hn =>
     refine ⟨rfl, ?_⟩
     have hne : hw.timingCell d ≠ cell := fun e => by
-      rcases hn with h1 | ⟨d', hd', hmem'⟩ | h2
+      rcases hn with h1 | ⟨d', hd', hmem'⟩ | ⟨d', hd', hcore'⟩ | h2
       · rw [← e] at h1; rw [h1] at hout; cases hout
       · have : d' = d := hpart d' (hd'.trans e.symm)
         rw [this] at hmem'; rw [hmem] at hmem'; cases hmem'
+      · have : d' = d := hpart d' (hd'.trans e.symm)
+        rw [this] at hcore'; rw [hcore] at hcore'; cases hcore'
       · rw [hstable] at h2; cases h2
     simp only [upd]
     rw [if_neg hne]

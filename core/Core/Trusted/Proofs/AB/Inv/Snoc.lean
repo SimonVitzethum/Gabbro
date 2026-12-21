@@ -159,8 +159,7 @@ theorem drainedAt_snoc {evs : List Ev} {e : Ev} {u : Nat} (hu : u < evs.length) 
             · simp only [List.all_eq_true, List.mem_range] at h2 ⊢
               intro k hk
               have h3 := h2 k hk
-              unfold consumesAt at h3 ⊢
-              rw [get_snoc_lt (hk.trans hu)] at h3
+              rw [← get_snoc_lt (hk.trans hu)]
               exact h3
           | _ => exact h
       · rintro ⟨w, hw, h⟩
@@ -182,10 +181,59 @@ theorem drainedAt_snoc {evs : List Ev} {e : Ev} {u : Nat} (hu : u < evs.length) 
               exact h1 x hx
             · simp only [List.all_eq_true, List.mem_range] at h2 ⊢
               intro k hk
-              unfold consumesAt at h2 ⊢
               rw [get_snoc_lt (hk.trans hu)]
               exact h2 k hk
           | _ => exact h
+    | drainDevTo hh ee vv =>
+      dsimp only
+      congr 1
+      · congr 1 <;> congr 1 <;> congr 1 <;> congr 1
+        · apply List.filter_congr
+          intro k hk
+          rw [get_snoc_lt (by have hk2 := List.mem_range.mp hk; omega)]
+        · apply List.filter_congr
+          intro k hk
+          rw [get_snoc_lt (by have hk2 := List.mem_range.mp hk; omega)]
+      · apply Bool.eq_iff_iff.mpr
+        simp only [List.any_eq_true, List.mem_range]
+        constructor
+        · rintro ⟨w, hw, h⟩
+          refine ⟨w, hw, ?_⟩
+          rw [get_snoc_lt (hw.trans hu)] at h
+          cases hev : evs[w]? with
+          | none => rw [hev] at h; exact h
+          | some x =>
+            rw [hev] at h
+            cases x with
+            | devWrite hh2 ee2 =>
+              dsimp only at h ⊢
+              simp only [Bool.and_eq_true] at h ⊢
+              obtain ⟨h1, h2⟩ := h
+              refine ⟨h1, ?_⟩
+              simp only [List.all_eq_true, List.mem_range] at h2 ⊢
+              intro k hk
+              have h3 := h2 k hk
+              rw [← get_snoc_lt (hk.trans hu)]
+              exact h3
+            | _ => exact h
+        · rintro ⟨w, hw, h⟩
+          refine ⟨w, hw, ?_⟩
+          rw [get_snoc_lt (hw.trans hu)]
+          cases hev : evs[w]? with
+          | none => rw [hev] at h; exact h
+          | some x =>
+            rw [hev] at h
+            cases x with
+            | devWrite hh2 ee2 =>
+              dsimp only at h ⊢
+              simp only [Bool.and_eq_true] at h ⊢
+              obtain ⟨h1, h2⟩ := h
+              refine ⟨h1, ?_⟩
+              simp only [List.all_eq_true, List.mem_range] at h2 ⊢
+              intro k hk
+              rw [get_snoc_lt (hk.trans hu)]
+              exact h2 k hk
+            | _ => exact h
     | _ => rfl
 
 theorem effIn_snoc {dur : Option (Nat × Nat)} {evs : List Ev} {e : Ev} (hcov : CovInv evs) {u : Nat}

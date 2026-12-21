@@ -46,7 +46,7 @@ theorem emptyRun_guarantees {decl : Decl} {hw : Hw} {init : State}
   · intro k hk; rcases hk with hk | hk <;> cases hk
   · intro k st hk; cases hk
   · intro k st hk; cases hk
-  · intro k st hk; cases hk
+  · intro _ k st hk; cases hk
   · intro k st hk; cases hk
 
 end Gabbro.Core.Ref
