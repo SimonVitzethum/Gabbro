@@ -149,6 +149,70 @@ theorem freshGen_append {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB
     have h := reading_freshGen (dR := dur) (State.empty dom dur) (run ++ [r]) dom hres'
     rwa [readRun_snoc] at h
 
+
+/-- Appended-step case of `freshFree_iff` for a step that changes neither `freshFree` nor
+    `devPending`, whose reading is no crash, drain, reset, device write or fresh creation
+    covering `l`, and which updates no word `l`: the generic argument, split out of
+    `freshFree_iff` for its heartbeat budget. -/
+theorem freshFree_append_idle {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB : Ctx → Nat}
+    {run : List Step} {r : Step} {l : Loc}
+    (ih1 : l ∈ ((State.empty dom dur).after run).freshFree ↔
+      (Execution.ofList (readRun (State.empty dom dur) [] run) domB dur).FreshIn
+        (readRun (State.empty dom dur) [] run).length l)
+    (ih2 : ((State.empty dom dur).after run).devPending.find? (fun p => p.2.2.loc = l) ≠ none ↔
+      PendingAt (readRun (State.empty dom dur) [] run) (readRun (State.empty dom dur) [] run).length l)
+    (herase : EraseCreatedBound dur (readRun (State.empty dom dur) [] run ++
+      [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB
+      (readRun (State.empty dom dur) [] run).length)
+    (hff : (Step.apply ((State.empty dom dur).after run) r).freshFree =
+      ((State.empty dom dur).after run).freshFree)
+    (hdp : (Step.apply ((State.empty dom dur).after run) r).devPending =
+      ((State.empty dom dur).after run).devPending)
+    (hcrash : readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r ≠ .crash ∧
+      readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r ≠ .crashWarm)
+    (hdrain : ∀ l', readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r =
+      .drainDev l' → l' ≠ l)
+    (hupd : ¬ (Execution.ofList (readRun (State.empty dom dur) [] run ++
+        [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB dur).Updates
+        (readRun (State.empty dom dur) [] run).length l)
+    (hfresh : ¬ ∃ c base size gen owner label kind purpose d ly shp content,
+      readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r =
+        .allocFresh c base size gen owner label kind purpose d ly shp content ∧ base ≤ l ∧ l < base + size)
+    (hpend1 : readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r ≠ .drainDev l)
+    (hpend3 : ∀ d, readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r ≠
+      .resetDev d)
+    (hnotdev : ∀ hh ee, readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r ≠
+      .devWrite hh ee) :
+    (l ∈ (Step.apply ((State.empty dom dur).after run) r).freshFree ↔
+      (Execution.ofList ((readRun (State.empty dom dur) [] run) ++
+        [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB dur).FreshIn
+        ((readRun (State.empty dom dur) [] run).length + 1) l) ∧
+    ((Step.apply ((State.empty dom dur).after run) r).devPending.find?
+        (fun p => p.2.2.loc = l) ≠ none ↔
+      PendingAt ((readRun (State.empty dom dur) [] run) ++
+        [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r])
+        ((readRun (State.empty dom dur) [] run).length + 1) l) := by
+  rw [freshIn_append herase, pending_append]
+  constructor
+  · constructor
+    · intro hold
+      refine Or.inl ⟨ih1.mp (hff ▸ hold), hcrash.1, hcrash.2, fun _ => hupd, hfresh, ?_⟩
+      intro l' hd hl'
+      exact (hdrain l' hd hl').elim
+    · rintro (⟨holdF, -, -, -, -, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose', d',
+        ly', shp', content', heq, hle, hlt⟩)
+      · rw [hff]
+        exact ih1.mpr holdF
+      · exact (hfresh ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content',
+          heq, hle, hlt⟩).elim
+  · rw [hdp]
+    constructor
+    · intro h
+      exact Or.inl ⟨ih2.mp h, hpend1, hcrash.1, hpend3⟩
+    · rintro (⟨hpend, -, -, -⟩ | ⟨hh, ee, heq, -, -⟩)
+      · exact ih2.mpr hpend
+      · exact (hnotdev hh ee heq).elim
+
 /-- Fresh content and pending device writes agree on A and on the reading, by induction on the
     run from the empty start. -/
 theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB : Ctx → Nat} (run : Run)
@@ -228,6 +292,8 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
           [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r])[a]? =
         (readRun (State.empty dom dur) [] run)[a]? := fun a ha => by
       rw [List.getElem?_append_left ha]
+    have hrr : ∀ snap : Snap, r ≠ .restore snap := fun snap hm =>
+      hres snap (by rw [← hm]; exact List.mem_append.mpr (Or.inr List.mem_cons_self))
     cases r with
     | alloc c base size label kind purpose dstep layout exec shp =>
       exact freshFree_append_alloc ih1 ih2 hvis hcov hdurS herase
@@ -242,63 +308,26 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
     | crash => exact freshFree_append_crash ih1 ih2 herase
     | crashWarm => exact freshFree_append_crashWarm ih1 ih2 herase
     | resetDev d => exact freshFree_append_resetDev ih1 ih2 hvis herase
+    | restore snap => exact (hrr snap rfl).elim
+    | undRead l => exact (hmsr : False).elim
+    | undWrite l v => exact (hmsr : False).elim
+    | undReg c pc r v cap npc => exact (hmsr : False).elim
+    | copyOut l => exact (hmsr : False).elim
+    | physObs l => exact (hmsr : False).elim
+    | undRegRead c r v => exact (hmsr : False).elim
+    | aliasPage virt phys size => exact (hmsr : False).elim
+    | physObsCF c pc nxt => exact (hmsr : False).elim
     | _ =>
-      rw [freshIn_append herase, pending_append]
-      constructor
-      · simp only [Step.apply, State.charge, ih1, readStep, Execution.Updates, Execution.WritesAt, Execution.Zeroes,
-          Execution.FreshAt, Execution.ResetsAt, Execution.Faults, hevlen, reduceCtorEq,
-          and_true, true_and, or_false]
-        constructor
-        · intro hold
-          refine Or.inl ⟨hold, fun h => by simp only [readStep, reduceCtorEq] at h, fun h => by simp only [readStep, reduceCtorEq] at h, ?_, ?_, ?_⟩
-          · intro _ hU
-            rcases hU with (⟨hh, e', a', d', hev', -, -⟩ | ⟨l', w', hh', ee', hev', -, -, -, -, -⟩ | ⟨l', vv, hev', -⟩) |
-              (⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', hev', -, -, -⟩ |
-               ⟨cc, hh2, hev', -⟩) | hF | hR | ⟨v, hfv⟩
-            · exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
-            · exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
-            · first
-              | exact hmsr
-              | exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
-            · exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
-            · exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
-            · obtain ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', hev', -, -, -⟩ := hF
-              exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
-            · obtain ⟨d', a', c', b', s', g', o', lab', k', p', hev', -⟩ := hR
-              exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
-            · exact absurd (hevlen.symm.trans hfv) (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
-          · rintro ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, -, -⟩
-            cases heq
-          · intro l' heq' _
-            cases heq'
-        · rintro (⟨holdF, -, -, -, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose',
-            d', ly', shp', content', heq, -, -, -⟩)
-          · exact holdF
-          · cases heq
-      · simp only [Step.apply, PendingAt, readStep, hevlen, reduceCtorEq, hpt]
-        constructor
-        · intro h
-          obtain ⟨w', hw', hdev, hclearx⟩ := ih2.mp h
-          refine Or.inl ⟨⟨w', by omega, ?_, ?_⟩, ?_, ?_, ?_⟩
-          · obtain ⟨hh', ee', hev', hw3, hl3⟩ := hdev
-            exact ⟨hh', ee', hev', hw3, hl3⟩
-          · intro k hk1 hk2
-            obtain ⟨h1, h2, h3⟩ := hclearx k hk1 (by omega)
-            refine ⟨?_, ?_, ?_⟩
-            · exact h1
-            · exact h2
-            · intro d
-              have := h3 d
-              exact this
-          · intro h; cases h
-          · intro h; cases h
-          · intro d h; cases h
-        · rintro (⟨⟨w', hw', ⟨hh', ee', hev', hw3, hl3⟩, hclearx⟩, -, -, -⟩ | ⟨hh', ee', heq, -, -⟩)
-          · exact ih2.mpr ⟨w', by omega, ⟨hh', ee', hev', hw3, hl3⟩,
-              fun k hk1 hk2 => by
-                obtain ⟨h1, h2, h3⟩ := hclearx k hk1 (by omega)
-                exact ⟨fun h => h1 h, fun h => h2 h,
-                  fun d h => h3 d h⟩⟩
-          · simp only [readStep, Option.some.injEq, reduceCtorEq] at heq
+      exact freshFree_append_idle ih1 ih2 herase rfl rfl
+        (by simp only [readStep, reduceCtorEq, not_false_eq_true, and_true])
+        (by intro l' h; simp only [readStep, reduceCtorEq] at h)
+        (by simp only [readStep, Execution.Updates, Execution.WritesAt, Execution.Zeroes,
+            Execution.FreshAt, Execution.ResetsAt, Execution.Faults, hevlen, reduceCtorEq,
+            or_false, false_or, not_false_eq_true])
+        (by rintro ⟨_, _, _, _, _, _, _, _, _, _, _, _, heq, -, -⟩
+            simp only [readStep, reduceCtorEq] at heq)
+        (by simp only [readStep, reduceCtorEq, not_false_eq_true])
+        (by intro d h; simp only [readStep, reduceCtorEq] at h)
+        (by intro hh ee h; simp only [readStep, reduceCtorEq] at h)
 
 end Gabbro.Core.AB
