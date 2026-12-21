@@ -233,7 +233,7 @@ theorem erasesOrdered_drain_refutable :
     exact absurd hk2 (by omega)
   have h2 := h 2 3 0 1 ⟨0, 0, true⟩ _ 0 ⟨0, 0, true⟩ rfl rfl
     ⟨rfl, rfl, rfl, by omega, hlatest, hnodrain, hnocrash, hnoreset⟩
-    ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, fun _ => some (0, 1), 0, rfl⟩,
+    ⟨0, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, fun _ => some (0, 1), 0, rfl⟩,
       by show (0 : Nat) ≤ 0; omega, by show (0 : Nat) < 0 + 1; omega⟩
   rcases h2 with h2 | h2
   · obtain ⟨h1, -⟩ := dmaDrainEraseEx_hb h2
@@ -258,7 +258,7 @@ theorem spatialAccess_devWrite_pos_erfuellbar :
     subst hh
     subst hee
     exact ⟨fun _ => rfl, by show (0 : Nat) < 2 ^ 64; exact Nat.two_pow_pos 64, 0, 1, 0, 0, .data, 0,
-      ⟨0, 0, fun _ => some (0, 1), 0, rfl⟩, by decide, by decide, by omega,
+      Or.inl ⟨0, 0, fun _ => some (0, 1), 0, rfl⟩, by decide, by decide, by omega,
       by show (1 : Nat) ≤ 2 ^ 64; exact Nat.one_le_pow 64 2 (by decide),
       by intro _ hcon; cases hcon⟩
   · cases he
@@ -274,9 +274,10 @@ theorem spatialAccess_devWrite_refutable :
         (e.kind.writes = true → kind ≠ .code) := by
   refine ⟨dmaTypedEx, fun h => ?_⟩
   obtain ⟨-, -, n, _, _, _, _, _, hcreated, -⟩ := h 0 ⟨0, 0, true⟩ _ rfl
-  obtain ⟨c, dur, ly, shp, hn⟩ := hcreated
-  obtain ⟨rfl, hev⟩ := dmaTypedEx_cases hn
-  cases hev
+  rcases hcreated with ⟨c, dur, ly, shp, hn⟩ | ⟨c, dur, ly, shp, content, hn⟩
+  all_goals
+    obtain ⟨rfl, hev⟩ := dmaTypedEx_cases hn
+    cases hev
 
 /-- Allocation of a cell labelled `0` and a queued device write labelled `1` on it. -/
 def dmaLabelEx : Execution where
@@ -312,7 +313,7 @@ theorem storesWithinLabel_devWrite_refutable :
   refine ⟨dmaLabelEx, fun h => ?_⟩
   have hcell : dmaLabelEx.CellLabel 1 ⟨0, 0, true⟩ 0 :=
     Or.inl ⟨0, 1, 0, .data, 0, .live, by omega,
-      ⟨0, 0, fun _ => some (0, 1), 0, rfl⟩, rfl, by intro hcon; cases hcon⟩
+      Or.inl ⟨0, 0, fun _ => some (0, 1), 0, rfl⟩, rfl, by intro hcon; cases hcon⟩
   have hflow := h 1 ⟨0, 0, true⟩ _ rfl rfl 0 hcell
   exact absurd hflow (by decide)
 

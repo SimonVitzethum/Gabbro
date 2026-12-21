@@ -45,6 +45,7 @@ def consumesAt (evs : List Ev) (l k : Nat) : Bool :=
   match evs[k]? with
   | some (.drainDev l') => decide (l' = l)
   | some .crash => true
+  | some (.resetDev _) => true
   | _ => false
 /-- The drain at `u` of `l` is the drain of the newest queued device write at `l` before it that
     no earlier drain of `l` and no crash between it and the drain has consumed or forgotten
