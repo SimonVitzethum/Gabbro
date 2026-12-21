@@ -48,7 +48,7 @@ theorem freshFree_append_erase {dom : Ctx → Domain} {dur : Option (Nat × Nat)
       some (readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.erase c via)) := by
     show ((readRun (State.empty dom dur) [] run) ++ [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.erase c via)])[(readRun (State.empty dom dur) [] run).length]? =
       some (readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.erase c via))
-    rw [List.getElem?_append_right (by simp only [List.length_append, List.length_singleton]; omega)]
+    rw [List.getElem?_append_right (Nat.le_refl _)]
     simp only [Nat.sub_self, List.getElem?_singleton, if_true]
   rw [freshIn_append herase, pending_append]
   constructor
@@ -67,7 +67,7 @@ theorem freshFree_append_erase {dom : Ctx → Domain} {dur : Option (Nat × Nat)
           some (cell.size, via.gen, cell.state) := by
         rw [cellsAt_congr _ hpt]
         rw [cellsAt_after dom domB run hres (readRun (State.empty dom dur) [] run).length (by
-          rw [readRun_length]; omega) via.loc]
+          rw [readRun_length]; simp only [List.length_nil, Nat.zero_add]; exact Nat.le_refl _) via.loc]
         simp only [readRun_length, List.length_nil, Nat.zero_add, List.take_of_length_le (Nat.le_refl _), hcell, Option.map_some, hgen]
       obtain ⟨a0, c₀, o₀, l₀, k₀, p₀, du₀, ly₀, shp₀, ha0, -, hev0⟩ :=
         cellsAt_some_creation (readRun (State.empty dom dur) [] run).length via.loc cell.size via.gen cell.state hcells
@@ -209,7 +209,7 @@ theorem freshFree_append_fault {dom : Ctx → Domain} {dur : Option (Nat × Nat)
       some (readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.fault l0 v)) := by
     show ((readRun (State.empty dom dur) [] run) ++ [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.fault l0 v)])[(readRun (State.empty dom dur) [] run).length]? =
       some (readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.fault l0 v))
-    rw [List.getElem?_append_right (by simp only [List.length_append, List.length_singleton]; omega)]
+    rw [List.getElem?_append_right (Nat.le_refl _)]
     simp only [Nat.sub_self, List.getElem?_singleton, if_true]
   rw [freshIn_append herase, pending_append]
   constructor
@@ -305,7 +305,7 @@ theorem freshFree_append_crash {dom : Ctx → Domain} {dur : Option (Nat × Nat)
       some (readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.crash)) := by
     show ((readRun (State.empty dom dur) [] run) ++ [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.crash)])[(readRun (State.empty dom dur) [] run).length]? =
       some (readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.crash))
-    rw [List.getElem?_append_right (by simp only [List.length_append, List.length_singleton]; omega)]
+    rw [List.getElem?_append_right (Nat.le_refl _)]
     simp only [Nat.sub_self, List.getElem?_singleton, if_true]
   rw [freshIn_append herase, pending_append]
   constructor
@@ -357,7 +357,7 @@ theorem freshFree_append_resetDev {dom : Ctx → Domain} {dur : Option (Nat × N
       some (readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.resetDev d)) := by
     show ((readRun (State.empty dom dur) [] run) ++ [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.resetDev d)])[(readRun (State.empty dom dur) [] run).length]? =
       some (readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.resetDev d))
-    rw [List.getElem?_append_right (by simp only [List.length_append, List.length_singleton]; omega)]
+    rw [List.getElem?_append_right (Nat.le_refl _)]
     simp only [Nat.sub_self, List.getElem?_singleton, if_true]
   rw [freshIn_append herase, pending_append]
   constructor
@@ -445,7 +445,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
     constructor
     · constructor
       · intro h
-        exact absurd h (by simp only [State.after, State.empty, List.not_mem_nil, not_false_eq_true])
+        exact absurd h (by simp only [State.after, State.empty, List.foldl_nil, List.not_mem_nil, not_false_eq_true])
       · intro h
         obtain ⟨u, -, hu, -⟩ := h
         rw [show (readRun (State.empty dom dur) [] []).length = 0 from rfl] at hu
@@ -492,12 +492,12 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
         by_cases haL : a = (readRun (State.empty dom dur) [] run).length
         · subst haL
           simp only [Execution.ofList] at ha
-          rw [List.getElem?_append_right (by simp only [List.length_append, List.length_singleton]; omega)] at ha
+          rw [List.getElem?_append_right (Nat.le_refl _)] at ha
           simp only [readStep, Nat.sub_self, List.getElem?_cons_zero, Option.some.injEq, reduceCtorEq, or_false, false_or] at ha
         by_cases hbL : b = (readRun (State.empty dom dur) [] run).length
         · subst hbL
           simp only [Execution.ofList] at hb
-          rw [List.getElem?_append_right (by simp only [List.length_append, List.length_singleton]; omega)] at hb
+          rw [List.getElem?_append_right (Nat.le_refl _)] at hb
           simp only [readStep, Nat.sub_self, List.getElem?_cons_zero, Option.some.injEq, reduceCtorEq, or_false, false_or] at hb
         · have ha' : (readRun (State.empty dom dur) [] run)[a]? =
               some (.alloc c₁ base s₁ g o₁ l₁ k₁ p₁ d₁ y₁ q₁) ∨
@@ -554,8 +554,8 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
       show (readRun (State.empty dom dur) [] run ++
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r])[(readRun (State.empty dom dur) [] run).length]? =
         some (readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r)
-      rw [List.getElem?_append_right (by simp only [List.length_append, List.length_singleton]; omega)]
-      simp
+      rw [List.getElem?_append_right (Nat.le_refl _)]
+      simp only [Nat.sub_self, List.getElem?_singleton, if_true]
     rw [hstate, hread]
     have hlen2 : (readRun (State.empty dom dur) [] run ++
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]).length =
