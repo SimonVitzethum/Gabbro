@@ -249,8 +249,9 @@ def CodeModel.AList (M : CodeModel) (p : String) (hw : Hw) (es : List (Option CE
    Gabbro.Core.Ref.CrashScoped (durableOfText p) d.outside i r, Gabbro.Core.Ref.SwitchesDeclared d i r]
 /-- Legs of A holding by construction: `9, 17, 19, 20, 26` (newest-answer is not among them). -/
 def aBuiltIn : List Nat := [9, 17, 19, 20, 26]
-/-- Legs of B holding by `ExecutionOf`: `0, 3, 10, 17, 18`. -/
-def bBuiltIn : List Nat := [0, 3, 10, 17, 18]
+/-- Legs of B holding by `ExecutionOfFrom`: `0, 3, 10, 17, 18, 35, 36, 37, 38` (35 `FaithfulB`,
+    36 `JoinEnded`, 37 `LockFifo`, 38 `PreemptSilent`, from its runtime and its clauses). -/
+def bBuiltIn : List Nat := [0, 3, 10, 17, 18, 35, 36, 37, 38]
 /-- The legs of B for program `p` on the execution `x`, one by one. -/
 def CodeModel.BList (M : CodeModel) (p : String) (hw : Hw) (x : Execution) : List Prop :=
   let d := M.decl p
