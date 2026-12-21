@@ -71,7 +71,7 @@ theorem runNoLeak_allocAt : ∀ a base size gen owner label kind purpose,
 /-- Synchronisation of the run goes forward. -/
 theorem runNoLeak_sw : ∀ i j, Sw runNoLeak i j → i < j := by
   intro i j h
-  rcases h with h | h | h | h | h | h | h | h | h | h
+  rcases h with h | h | h | h | h | h | h | h | h | h | h
   · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw, hr1, ha1, hrf⟩ := h
     rcases runNoLeak_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · obtain ⟨hlt, _⟩ := h
@@ -96,6 +96,8 @@ theorem runNoLeak_sw : ∀ i j, Sw runNoLeak i j → i < j := by
     exact hij
   · obtain ⟨_, _, _, hp, -⟩ := h
     rcases runNoLeak_event i _ hp.1 with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · obtain ⟨_, _, _, _, _, hpdr⟩ := h
+    exact hpdr.2.2.2.1
 theorem runNoLeak_wf : runNoLeak.WellFormed := by
   have w := ofList_wf
     [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none) 0,
@@ -120,7 +122,7 @@ theorem runNoLeak_spatial : Spatial runNoLeak := by
     rcases runNoLeak_event i _ hacc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runNoLeak_temporal : Temporal runNoLeak := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hev huses
     rcases runNoLeak_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
     · cases heq
@@ -138,6 +140,10 @@ theorem runNoLeak_temporal : Temporal runNoLeak := by
     obtain ⟨rfl, _, _⟩ := runNoLeak_allocAt b base size2 gen o2 l2 k2 p2 hb
     rfl
   · intro i l w h e hi _
+    rcases runNoLeak_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i l hi
+    rcases runNoLeak_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i h e v hi
     rcases runNoLeak_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runNoLeak_disjoint : Disjoint runNoLeak := by
@@ -158,13 +164,17 @@ theorem runNoLeak_disjoint : Disjoint runNoLeak := by
   exact absurd rfl hne
 
 theorem runNoLeak_racefree : RaceFree runNoLeak := by
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj _ _ _ _
   rcases runNoLeak_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro i j h e a d l w hh ee _ hdrain _ _ _
     rcases runNoLeak_event j _ hdrain with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro i j l w hh ee h e a d hdrain _ _ _
     rcases runNoLeak_event i _ hdrain with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i j h e a d h' e' v w hi _ _ _ _
+    rcases runNoLeak_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i j h' e' v w h e a d hi _ _ _ _
+    rcases runNoLeak_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runNoLeak_current : Current runNoLeak := by
   refine ⟨?_, ?_, ?_⟩

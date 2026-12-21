@@ -74,7 +74,7 @@ theorem runDisjoint_allocAt : ∀ a base size gen owner label kind purpose,
 /-- Synchronisation of the run goes forward (there is none). -/
 theorem runDisjoint_sw : ∀ i j, Sw runDisjoint i j → i < j := by
   intro i j h
-  rcases h with h | h | h | h | h | h | h | h | h | h
+  rcases h with h | h | h | h | h | h | h | h | h | h | h
   · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw, hr1, ha1, hrf⟩ := h
     rcases runDisjoint_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · obtain ⟨hlt, _⟩ := h
@@ -94,6 +94,8 @@ theorem runDisjoint_sw : ∀ i j, Sw runDisjoint i j → i < j := by
     exact hij
   · obtain ⟨_, _, _, hp, -⟩ := h
     rcases runDisjoint_event i _ hp.1 with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · obtain ⟨_, _, _, _, _, hpdr⟩ := h
+    exact hpdr.2.2.2.1
 theorem runDisjoint_wf : runDisjoint.WellFormed := by
   have w := ofList_wf
     [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none) 0,
@@ -109,7 +111,7 @@ theorem runDisjoint_spatial : Spatial runDisjoint := by
     rcases runDisjoint_event i _ hacc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runDisjoint_temporal : Temporal runDisjoint := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hev huses
     rcases runDisjoint_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
     · cases heq
@@ -128,6 +130,10 @@ theorem runDisjoint_temporal : Temporal runDisjoint := by
       omega
   · intro i l w h e hi _
     rcases runDisjoint_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i l hi
+    rcases runDisjoint_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i h e v hi
+    rcases runDisjoint_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runDisjoint_not_disjoint : ¬ Disjoint runDisjoint := by
   intro h
@@ -145,7 +151,7 @@ theorem runDisjoint_not_disjoint : ¬ Disjoint runDisjoint := by
   · exact noCrashBetween_ofList rfl hcr
 
 theorem runDisjoint_racefree : RaceFree runDisjoint := by
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj _ _ _ _
   rcases runDisjoint_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
@@ -153,6 +159,10 @@ theorem runDisjoint_racefree : RaceFree runDisjoint := by
     rcases runDisjoint_event j _ hdrain with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro i j l w hh ee h e a d hdrain _ _ _
     rcases runDisjoint_event i _ hdrain with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i j h e a d h' e' v w hi _ _ _ _
+    rcases runDisjoint_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i j h' e' v w h e a d hi _ _ _ _
+    rcases runDisjoint_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runDisjoint_current : Current runDisjoint := by
   refine ⟨?_, ?_, ?_⟩
