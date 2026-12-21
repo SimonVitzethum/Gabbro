@@ -26,7 +26,7 @@ theorem emitted_block {code : Code} {decl : Decl} {hw : Hw} :
       (∃ c cl w, r = .touch c cl w) ∨ (∃ c pc n cl w sc ds, r = .spec c pc n cl w sc ds) ∨ (∃ cl w, r = .noise cl w) ∨
       (∃ c pc rg v cap, r = .glitch c pc rg v cap) ∨ (∃ s, OutsideStep decl hw hw.confined hw.faults hw.crashes s r) ∨
       (∃ d _rd, (emitted CEv.emit es)[i + 1]? = some (.tick r.ctx d _rd)) ∨
-      (∃ d, r = .resetDev d) ∨ ∃ c d, r = .clockJump c d := by
+      (∃ d, r = .resetDev d) ∨ (∃ c d, r = .clockJump c d) ∨
       (∃ c pc rg v cap npc, r = .undReg c pc rg v cap npc) ∨
       (∃ snap : Snap, r = .restore snap) := by
   intro u es v h
@@ -138,7 +138,7 @@ theorem reading_between {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
       (∀ q ∈ evsFrom (readX dom dR (emitted CEv.emit es)) c 0, p.1 < q.1 → q.1 < j → ∃ m, q.2 = .recv c m) →
       (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ (∃ cell w, p.2 = .touch c cell w) ∨
       (∃ pc n cell w sc ds, p.2 = .spec c pc n cell w sc ds) ∨ (∃ pc r v h, p.2 = .glitch c pc r v h) ∨
-      p.2 = .resetDev c ∨ ∃ c' d, p.2 = .clockJump c' d := by
+      p.2 = .resetDev c ∨ (∃ c' d, p.2 = .clockJump c' d) ∨
       ∃ pc r v h npc, p.2 = .undSet c pc r v h npc := by
   have hblk := emitted_block hreach
   generalize emitted CEv.emit es = run at hR hblk ⊢
