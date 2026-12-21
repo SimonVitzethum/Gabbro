@@ -579,7 +579,7 @@ theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
     | crashWarm =>
       exact Or.inr (Or.inr (Or.inl (by rw [hr] at hep; exact hep)))
     | clockJump c' d =>
-      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c', d, by rw [hr] at hep; exact hep⟩))))
+      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (show ∃ c' d, p.2 = Ev.clockJump c' d from ⟨c', d, by rw [hr] at hep; exact hep⟩)))))
     | undRead l =>
       rw [hr] at hep
       have h2 := hpc.2
@@ -630,7 +630,7 @@ theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
       rw [hep] at h2
       cases h2
     | clockJump c' d =>
-      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c', d, by rw [hr] at hep; exact hep⟩))))
+      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (show ∃ c' d, p.2 = Ev.clockJump c' d from ⟨c', d, by rw [hr] at hep; exact hep⟩)))))
     | _ =>
       rw [hr] at hTk
       cases hTk
