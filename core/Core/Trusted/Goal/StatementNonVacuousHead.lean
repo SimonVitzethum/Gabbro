@@ -67,16 +67,19 @@ def CodeModel.NonVacuousHead (M : CodeModel) : Prop :=
       (M.decl p).outside e.ctx = false) ∧
   (∃ p h x, M.accepts p ∧ M.rowsHold p h ∧ Code.ScOnly (M.code p) ∧ Code.ClockFree (M.code p) ∧ M.execsB p h x ∧
     h.mca = true ∧ ¬ x.NoOutsideWrites (M.decl p).outside) ∧
-  -- The portability witness binds a run: `h` and `h'` agree on every field the leg pins and
-  -- differ in `dur` at an instruction occurring in the code, and some A run under `h` executes
-  -- that instruction — its tick in the run carries `h`'s duration for it — so the untimed
-  -- portability leg is exercised on a differing pair whose difference the run observes.
+  -- The portability witness binds the step: `h` and `h'` agree on every field the leg pins and
+  -- differ in `dur` at an instruction some reachable state of `M.step p h` is about to execute
+  -- (its control's `pc` is the instruction's address, and `w`/`v` are the timing-cell state and
+  -- control view that step uses); the step emits the tick carrying `h`'s duration for it, so the
+  -- untimed portability leg is exercised on a differing pair whose difference the step observes.
   (∃ p h h', M.accepts p ∧ M.rowsHold p h ∧ M.rowsHold p h' ∧ h ≠ h' ∧ h.confined = h'.confined ∧ h.hash = h'.hash ∧
     h.mac = h'.mac ∧ h.keyOf = h'.keyOf ∧
     h.faults = h'.faults ∧ h.cpuFaults = h'.cpuFaults ∧ h.crashes = h'.crashes ∧ h.pageWords = h'.pageWords ∧
     (h'.mca = true → h.mca = true) ∧ Code.ClockFree (M.code p) ∧
-    (∃ pc ins w v, (M.code p).instr pc = some ins ∧ h.dur ins w v ≠ h'.dur ins w v ∧
-      ∃ x i c rd, M.execsA p h x ∧ x.event i = some (.tick c (h.dur ins w v) rd))) ∧
+    (∃ pc ins w v s t e c, (M.code p).instr pc = some ins ∧ (s.ctl c).pc = pc ∧
+      w = s.uarch (h.timingCell (s.ref.dom c)) ∧ v = ctlView (s.ctl c) ins ∧
+      h.dur ins w v ≠ h'.dur ins w v ∧ Reaches (M.step p h) (M.init p) s ∧
+      M.step p h s (some e) t ∧ Step.tick c (h.dur ins w v) ins.readsArrival ∈ CEv.emit e)) ∧
   -- The A-to-B coupling is witnessed jointly: one accepted text and hardware stand under an A
   -- run with an event and under the B execution that run couples to (the same execution).
   (∃ p h x, M.accepts p ∧ M.rowsHold p h ∧ M.execsA p h x ∧ M.execsB p h x ∧
