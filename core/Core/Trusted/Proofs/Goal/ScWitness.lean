@@ -21,7 +21,7 @@ namespace Gabbro.Core.Goal
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-"/-- The device's first write of word `0` (value `1`), by outside context `1`. -/
+/-- The device's first write of word `0` (value `1`), by outside context `1`. -/
 def scW1 : Ev :=
   .access ⟨0, 0, true⟩ ⟨1, .write, 0, .rlx, 1, none, 1, 0, 0⟩ none 0
 
@@ -71,8 +71,8 @@ def coursePred (e : Ev) : Bool :=
 theorem coursePred_iff (e : Ev) : coursePred e = true ↔
     e.timing = false ∧ (e = .crash ∨ e = .crashWarm ∨ (e.ctx = 0 ∧ e.ofHw = false)) := by
   cases e <;> simp only [coursePred, Ev.timing, Ev.ctx, Ev.ofHw, Bool.not_eq_true,
-    beq_iff_eq, and_true, true_and, or_true, true_or, and_false, false_and, or_false,
-    false_or, reduceCtorEq]
+    Bool.not_false, Bool.true_and, Bool.and_true, beq_iff_eq, and_true, true_and, or_true,
+    true_or, and_false, false_and, or_false, false_or, reduceCtorEq]
 
 /-- A singleton in a filtered filterMap comes from an index. -/
 theorem exists_of_filterMap_filter_singleton {l : List Nat} {g : Nat → Option Ev}
@@ -92,7 +92,7 @@ theorem exists_of_filterMap_filter_singleton {l : List Nat} {g : Nat → Option 
           · rw [List.filter_cons_of_pos hp] at h
             have heq : e = b := by injection h
             subst heq
-            exact ⟨i0, List.mem_cons_self i0 l, hg0⟩
+            exact ⟨i0, List.mem_cons_self, hg0⟩
           · rw [List.filter_cons_of_neg hp] at h
             obtain ⟨j, hj, hgj⟩ := ih h
             exact ⟨j, List.mem_cons_of_mem i0 hj, hgj⟩
@@ -121,7 +121,7 @@ theorem exists_two_of_filterMap_filter {l : List Nat} {g : Nat → Option Ev} {p
               injection h with h1 h2
               exact h2
             obtain ⟨j, hj, hgj⟩ := exists_of_filterMap_filter_singleton htail
-            exact ⟨i0, List.mem_cons_self i0 l, j, List.mem_cons_of_mem i0 hj, hg0, hgj,
+            exact ⟨i0, List.mem_cons_self, j, List.mem_cons_of_mem i0 hj, hg0, hgj,
               hlt j hj⟩
           · rw [List.filter_cons_of_neg hp] at h
             obtain ⟨i, hi, j, hj, hgi, hgj, hij⟩ := ih hpair' h
@@ -170,12 +170,12 @@ theorem scThreadIsC : scBadX.ThreadIsC Ev.untimed 0 [scR2u, scR1u] := by
       · intro _
         exact ⟨scR2, hev2, rfl, Or.inr (Or.inr ⟨rfl, rfl⟩)⟩
       · intro _
-        exact List.mem_cons_self 2 [3]
+        exact List.mem_cons_self
     · constructor
       · intro _
         exact ⟨scR1, hev3, rfl, Or.inr (Or.inr ⟨rfl, rfl⟩)⟩
       · intro _
-        exact List.mem_cons_of_mem 2 (List.mem_cons_self 3 [])
+        exact List.mem_cons_of_mem 2 (List.mem_cons_self)
   · constructor
     · intro hmem
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hmem
@@ -223,7 +223,7 @@ theorem exists_threadIsC {y : Execution} (hy : y.WellFormed) :
     induction l with
     | nil => rfl
     | cons i0 l ih =>
-        obtain ⟨e, hev⟩ := hl i0 (List.mem_cons_self i0 l)
+        obtain ⟨e, hev⟩ := hl i0 (List.mem_cons_self)
         rw [hev]
         simp only [List.map_cons, List.filterMap_cons, hev, Option.map_some]
         rw [ih (fun i hi => hl i (List.mem_cons_of_mem i0 hi))]
@@ -258,7 +258,7 @@ theorem scMcaRefuter_erfuellbar : ∃ x : Execution,
         induction l with
         | nil => rfl
         | cons i0 l ih =>
-            obtain ⟨e, hev⟩ := hl i0 (List.mem_cons_self i0 l)
+            obtain ⟨e, hev⟩ := hl i0 (List.mem_cons_self)
             rw [hev]
             simp only [List.map_cons, List.filterMap_cons, hev, Option.map_some]
             rw [ih (fun i hi => hl i (List.mem_cons_of_mem i0 hi))]
