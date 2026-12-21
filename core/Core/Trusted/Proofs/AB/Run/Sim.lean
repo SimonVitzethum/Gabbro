@@ -32,7 +32,7 @@ structure StopAt (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (τs : Nat) (
   endc : x.event τs = some (.endCtx c (t.atJoin code.joinAt).ctlLab)
   tick : x.event (τs + 1) = some (.tick c (hw.dur .stop (x.uarchAt (τs + 1) (hw.timingCell dm)) (t.view .stop)) false)
   touch : x.event (τs + 2) =
-    some (.touch c (hw.timingCell dm) (hw.touch (x.uarchAt (τs + 2) (hw.timingCell dm)) .stop (t.touchOf t .stop)))
+    some (.touch c (hw.timingCell dm) (hw.touch (x.uarchAt (τs + 2) (hw.timingCell dm)) .stop (t.touchOf t.cleared .stop)))
   rest : Stopped x c (τs + 3) τ
 
 /-- The simulation of context `c` at point `τ` of the run with A in `u`. -/
