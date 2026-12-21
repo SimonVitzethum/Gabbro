@@ -98,6 +98,20 @@ theorem cellsApart_step {s : State} {r : Step} (hs : CellsApart s.cells) (hm : m
       subst h2
       exact hm.1 b cell hb hf
     · exact hs _ _ cell cell' hb hb' hne hf hf'
+  | allocFresh c base size label kind purpose dur layout exec shp content =>
+    intro b b' cell cell' hb hb' hne hf hf'
+    simp only [Step.apply, upd] at hb hb'
+    split at hb <;> split at hb'
+    · next h1 h2 => exact absurd (h1.trans h2.symm) hne
+    · next h1 _ =>
+      cases hb
+      subst h1
+      exact (hm.1 b' cell' hb' hf').symm
+    · next _ h2 =>
+      cases hb'
+      subst h2
+      exact hm.1 b cell hb hf
+    · exact hs _ _ cell cell' hb hb' hne hf hf'
   | free c via dur shp =>
     intro b b' cell cell' hb hb' hne hf hf'
     simp only [Step.apply, upd] at hb hb'
@@ -139,6 +153,15 @@ theorem cellsApart_step {s : State} {r : Step} (hs : CellsApart s.cells) (hm : m
       rw [hc] at hb
       cases hb
       exact absurd rfl hf
+  | crashWarm =>
+    intro b b' cell cell' hb _ _ hf _
+    change ((s.cells b).map fun cell => { cell with state := .freed }) = some cell at hb
+    cases hc : s.cells b with
+    | none => rw [hc] at hb; cases hb
+    | some x =>
+      rw [hc] at hb
+      cases hb
+      exact absurd rfl hf
   | _ => exact hs
 
 /-- A memory-safe step keeps recorded cells positive in size within the address word, and a cell it
@@ -151,6 +174,16 @@ theorem cells_ok_step {s : State} {r : Step} (hm : memorySafeAt s r)
   cases r with
   | restore snap => exact absurd rfl (hres snap)
   | alloc c base size label kind purpose dur layout exec shp =>
+    obtain ⟨_, _, _, hpos, hbnd, _, _⟩ := hm
+    simp only [Step.apply, upd] at hb
+    by_cases hbeq : b = base
+    · rw [if_pos hbeq] at hb
+      cases hb
+      subst hbeq
+      exact ⟨hpos, hbnd⟩
+    · rw [if_neg hbeq] at hb
+      exact hs b cell hb
+  | allocFresh c base size label kind purpose dur layout exec shp content =>
     obtain ⟨_, _, _, hpos, hbnd, _, _⟩ := hm
     simp only [Step.apply, upd] at hb
     by_cases hbeq : b = base
@@ -206,6 +239,16 @@ theorem cells_ok_step {s : State} {r : Step} (hm : memorySafeAt s r)
     · rw [if_neg hbeq] at hb
       exact hs b cell hb
   | crash =>
+    simp only [Step.apply] at hb
+    cases h : s.cells b with
+    | none =>
+      rw [h] at hb
+      cases hb
+    | some x =>
+      rw [h] at hb
+      cases hb
+      exact hs _ x h
+  | crashWarm =>
     simp only [Step.apply] at hb
     cases h : s.cells b with
     | none =>
@@ -278,6 +321,7 @@ theorem locks_keep {s : State} {st : Step} {c : Ctx} {l : Lock} {r : Nat} (hl : 
       exact absurd rfl hrel
     · exact hl
   | crash => exact absurd rfl hcr
+  | crashWarm => simp only [Step.apply]; exact absurd rfl (by decide)
   | _ => exact hl
 
 /-- Under lock discipline, of two acquisitions of one lock the holder of the first releases it in between, or
@@ -303,7 +347,7 @@ theorem lockExclusive_of_discipline {init : State} {run : Run} (h : LockDiscipli
         · rw [← he]
           exact hst
         · rw [← he]
-          exact hst
+          exact Or.inl hst
       · have hmi : m = i := by omega
         subst hmi
         rw [← after_take_succ hi]
