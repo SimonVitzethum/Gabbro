@@ -167,12 +167,12 @@ theorem vis_run (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empt
             (readRun (State.empty dom dR) [] (run.take n))[k]? ≠ some .crash ∧
             (∀ d, (readRun (State.empty dom dR) [] (run.take n))[k]? ≠ some (.resetDev d)) ∧
             ∀ h' e' v, (readRun (State.empty dom dR) [] (run.take n))[k]? ≠
-              some (.drainDevTo h' e' v) ∨ e'.loc ≠ entry.2.2.loc := by
+              some (.drainDevTo h' e' v) ∨ ¬(h' = toHandle entry.2.1 ∧ e' = entry.2.2) := by
   intro n
   induction n with
   | zero =>
     intro _
-    refine ⟨⟨fun l => rfl, fun l => rfl, fun b => rfl, fun b => rfl, fun l c via ev h => by cases h⟩,
+    refine ⟨⟨fun l => rfl, fun l => rfl, fun b => rfl, fun b => rfl, rfl⟩,
       fun u c h hu => ?_, fun entry hmem => by cases hmem⟩
     rcases hu with hu | hu <;> cases hu
   | succ n ih =>
@@ -206,7 +206,7 @@ theorem vis_run (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empt
             (readRun (State.empty dom dR) [] (run.take n))[k]? ≠ some .crash ∧
             (∀ d, (readRun (State.empty dom dR) [] (run.take n))[k]? ≠ some (.resetDev d)) ∧
             ∀ h' e' v', (readRun (State.empty dom dR) [] (run.take n))[k]? ≠
-              some (.drainDevTo h' e' v') ∨ e'.loc ≠ ev.loc := by
+              some (.drainDevTo h' e' v') ∨ ¬(h' = toHandle via ∧ e' = ev) := by
       intro c via ev v hr
       have hmsd := allSteps_at hms hnl
       rw [hr] at hmsd
