@@ -2,7 +2,7 @@ module
 
 public import Core.Trusted.Proofs.AB.Runtime.Mca
 public import Core.Trusted.Proofs.AB.Run.Between
-public import Core.Trusted.Proofs.AB.Run.TheoremCache
+public import Core.Trusted.Proofs.AB.Run.Theorem.TheoremCache
 public import Mathlib.Tactic.IntervalCases
 
 /-

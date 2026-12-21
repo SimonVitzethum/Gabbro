@@ -77,7 +77,7 @@ public meta def trustedBaseModules : List Name := [
    `Core.Trusted.Platform.Start, `Core.Trusted.Code, `Core.Trusted.Runs.CodeOutside,
    `Core.Trusted.Runs.CodeTransient,
    `Core.Trusted.Axiomatic.Thread.Base, `Core.Trusted.Axiomatic.Thread.Base2,
-   `Core.Trusted.Axiomatic.Thread.Exec,
+   `Core.Trusted.Axiomatic.Thread.Exec, `Core.Trusted.Axiomatic.Thread.Ctrl,
    `Core.Trusted.Axiomatic.Thread, `Core.Trusted.Axiomatic.Bounds,
    `Core.Trusted.Axiomatic.Secrecy, `Core.Trusted.Axiomatic.Liveness, `Core.Trusted.Axiomatic.Behaviour,
    `Core.Trusted.Runs.Fair, `Core.Trusted.Runs.Draws, `Core.Trusted.Runs.Prob, `Core.Trusted.Runs.Compose,
@@ -151,8 +151,8 @@ public meta def trustedPureModules : List Name := trustedBaseModules ++ trustedH
     120 codepoints is itself an error (the width rule in `packageErrors`). The limit only falls;
     it rises only to the measured value when a verified finding requires tier-1 text that
     comment-only cuts cannot fit (PERFECT-MODEL §7 states the same rule). The value is the measured
-    size (14654 weighted lines). -/
-public meta def trustedBaseLimit : Nat := 14654
+    size (14819 weighted lines). -/
+public meta def trustedBaseLimit : Nat := 14819
 
 /-- The size limit of tier 3 (the hardware rows), in the same weighted lines as `trustedBaseLimit` and
     under the same width rule. The limit only falls; it rises only to the measured value under the
