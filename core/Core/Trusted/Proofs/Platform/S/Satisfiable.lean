@@ -33,7 +33,7 @@ theorem transient_movRI_erfuellbar : ∃ s s' obs,
     { (SState.start genericOs) with quot := (lastQuot [(2, 5, 0)]).getD (SState.start genericOs).quot },
     [(2, 5, 0)], ?_, ?_, Nat.le_of_ble_eq_true rfl⟩
   · refine SStep.spec rfl rfl rfl ?_ List.not_mem_nil
-    exact Transient.exec rfl (by simp only [SInstr.encodable, decide_eq_true_eq]; exact Nat.le_of_ble_eq_true rfl)
+    exact Transient.exec (i := .movRI .rax 5) rfl (by simp only [SInstr.encodable, decide_eq_true_eq]; exact Nat.le_of_ble_eq_true rfl)
       (fun h => by cases h) (fun h => by cases h) (fun d k a h => by cases h)
       (Exec.movRI .rax 5) (Transient.stop _ _)
   · simp only [SInstr.encodable, decide_eq_true_eq]
