@@ -205,11 +205,17 @@ theorem xDevW_consistent : Consistent xDevW (some 0) (fun _ => none) (fun _ => t
       rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i hi
       rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · refine ⟨?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_⟩
     · intro i c d' shp hi
       rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i c d' shp hi
       rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i h hend
+      rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;>
+        rcases xDevW_cases i _ he with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i h hend
+      rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;>
+        rcases xDevW_cases i _ he with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro d b hb
     cases hb
   · simp only [evsDevW, List.all_cons, List.all_nil]
