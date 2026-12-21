@@ -235,13 +235,14 @@ def joinExecB : Execution := Execution.ofList [.spawn 0 1 0, .endCtx 1 0, .join 
 def joinStartB : Execution := Execution.ofList [.spawn 0 1 0] (fun _ => 0)
 
 theorem joinExecB_clean : ∀ i, 1 ≤ i → (joinExecB.event i ≠ some .crash ∧
+    joinExecB.event i ≠ some .crashWarm ∧
     (∀ l v, joinExecB.event i ≠ some (.fault l v)) ∧
       ∀ c' pc r v h, joinExecB.event i ≠ some (.glitch c' pc r v h)) := by
   intro i _
   have hmem : ∀ e, joinExecB.event i = some e →
       e ∈ ([.spawn 0 1 0, .endCtx 1 0, .join 0 1, .endCtx 0 0] : List Ev) :=
     fun e he => List.mem_of_getElem? he
-  refine ⟨fun hc => ?_, fun l v hf => ?_, fun c' pc r v h hg => ?_⟩ <;>
+  refine ⟨fun hc => ?_, fun hw => ?_, fun l v hf => ?_, fun c' pc r v h hg => ?_⟩ <;>
     · have hm := hmem _ (by assumption)
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
       rcases hm with hm | hm | hm | hm <;> cases hm
@@ -300,13 +301,14 @@ theorem touchProgressB_erfuellbar :
     ∃ (E : Execution → Prop) (x : Execution),
       ProgressEnabledB E (fun _ => false) x 0 ∧ x.event 0 = some (.ask 0 7) ∧ x.size = 1 := by
   have hclean : ∀ i, 1 ≤ i → (touchExecB.event i ≠ some .crash ∧
+      touchExecB.event i ≠ some .crashWarm ∧
       (∀ l v, touchExecB.event i ≠ some (.fault l v)) ∧
         ∀ c' pc r v h, touchExecB.event i ≠ some (.glitch c' pc r v h)) := by
     intro i _
     have hmem : ∀ e, touchExecB.event i = some e →
         e ∈ ([.ask 0 7, .touch 0 0 0] : List Ev) :=
       fun e he => List.mem_of_getElem? he
-    refine ⟨fun hc => ?_, fun l v hf => ?_, fun c' pc r v h hg => ?_⟩ <;>
+    refine ⟨fun hc => ?_, fun hw => ?_, fun l v hf => ?_, fun c' pc r v h hg => ?_⟩ <;>
       · have hm := hmem _ (by assumption)
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
         rcases hm with hm | hm <;> cases hm
@@ -340,8 +342,12 @@ theorem endingReceiver_sysExecB_erfuellbar :
   have hnot : ¬ (endingExecs 1).NotEnded 0 := by
     intro h
     obtain ⟨k, hk1, hk2⟩ := h 1 0 (Or.inl rfl)
-    change ([Ev.recv 0 ⟨4, 0, 0⟩, Ev.endCtx 0 0] : List Ev)[k]? = some Ev.crash at hk2
-    have hklt : k < 2 := (List.getElem?_eq_some_iff.mp hk2).1
+    have hklt : k < 2 := by
+      rcases hk2 with hk2 | hk2
+      · change ([Ev.recv 0 ⟨4, 0, 0⟩, Ev.endCtx 0 0] : List Ev)[k]? = some Ev.crash at hk2
+        exact (List.getElem?_eq_some_iff.mp hk2).1
+      · change ([Ev.recv 0 ⟨4, 0, 0⟩, Ev.endCtx 0 0] : List Ev)[k]? = some Ev.crashWarm at hk2
+        exact (List.getElem?_eq_some_iff.mp hk2).1
     omega
   have hsys : SysExecB (fun k x => x = endingExecs k) (fun _ _ => 0) (fun _ => true) 2 [oneLink] endingExecs linkedDlv := by
     refine ⟨fun k _ => rfl, fun k i j h => ?_, fun k i i' j j' h h' _ hi _ => ?_,
