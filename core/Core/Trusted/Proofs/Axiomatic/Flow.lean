@@ -267,17 +267,13 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
         have h' : (b' :: l').getLast? = none := h
         exact absurd (ih h') (by simp)
   simp only [Execution.domainAtDet]
-  set sws := (List.range i).filterMap (fun s => match x.event s with
-      | some (.switchDomain c' d shp) =>
-          if c' == c && decide (x.po s i) && decide (¬ x.CrashBetween s i) then some (s, d) else none
-      | _ => none) with hsws_def
-  cases hlast : sws.getLast? with
-  | some p =>
+  split
+  · rename_i p hsws
     obtain ⟨s, d⟩ := p
     have hmem : (s, d) ∈ (List.range i).filterMap (fun s => match x.event s with
         | some (.switchDomain c' d shp) =>
             if c' == c && decide (x.po s i) && decide (¬ x.CrashBetween s i) then some (s, d) else none
-        | _ => none) := hmem_last hlast
+        | _ => none) := hmem_last hsws
     obtain ⟨j, hj, hmatch⟩ := List.mem_filterMap.mp hmem
     cases hev : x.event j with
     | none => simp only [hev] at hmatch; cases hmatch
@@ -304,16 +300,15 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
               by rw [hevt]; exact if_pos (by
                 simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq]
                 refine ⟨⟨?_, hti⟩, hcb_t⟩; trivial)⟩
-          have hle := hmax hfsw hlast (t, d'') htmem
+          have hle := hmax hfsw hsws (t, d'') htmem
           have hlt : s < t := wf.hbForward s t (Hb.po hjt)
           omega
         · rw [if_neg hc1] at hmatch; cases hmatch
       | _ => simp only [hev] at hmatch; cases hmatch
-  | none =>
-    have hsws_nil : (List.range i).filterMap (fun s => match x.event s with
+  · have hsws_nil : (List.range i).filterMap (fun s => match x.event s with
         | some (.switchDomain c' d shp) =>
             if c' == c && decide (x.po s i) && decide (¬ x.CrashBetween s i) then some (s, d) else none
-        | _ => none) = [] := hnil_of_none hlast
+        | _ => none) = [] := hnil_of_none hsws
     refine Or.inr ⟨?_, ?_⟩
     · intro s d' shp hpo hev
       by_cases hcb : x.CrashBetween s i
@@ -329,15 +324,12 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
               refine ⟨⟨?_, hpo⟩, hcb⟩; trivial)⟩
         rw [hsws_nil] at hmem
         cases hmem
-    · set sps := (List.range i).filterMap (fun s => match x.event s with
-          | some (.spawn c0 c' d) => if c' == c && decide (Hb x s i) then some (s, d) else none
-          | _ => none) with hsps_def
-      cases hlast2 : sps.getLast? with
-      | some p =>
+    · split
+      · rename_i p hsps
         obtain ⟨s, d⟩ := p
         have hmem : (s, d) ∈ (List.range i).filterMap (fun s => match x.event s with
             | some (.spawn c0 c' d) => if c' == c && decide (Hb x s i) then some (s, d) else none
-            | _ => none) := hmem_last hlast2
+            | _ => none) := hmem_last hsps
         obtain ⟨j, hj, hmatch⟩ := List.mem_filterMap.mp hmem
         cases hev : x.event j with
         | none => simp only [hev] at hmatch; cases hmatch
@@ -361,15 +353,14 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
                   by rw [hevt]; exact if_pos (by
                     simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq]
                     refine ⟨?_, hti⟩; trivial)⟩
-              have hle := hmax hfsp hlast2 (t, d'') htmem
+              have hle := hmax hfsp hsps (t, d'') htmem
               have hlt : s < t := wf.hbForward s t hjt
               omega
             · rw [if_neg hc1] at hmatch; cases hmatch
           | _ => simp only [hev] at hmatch; cases hmatch
-      | none =>
-        have hsps_nil : (List.range i).filterMap (fun s => match x.event s with
+      · have hsps_nil : (List.range i).filterMap (fun s => match x.event s with
             | some (.spawn c0 c' d) => if c' == c && decide (Hb x s i) then some (s, d) else none
-            | _ => none) = [] := hnil_of_none hlast2
+            | _ => none) = [] := hnil_of_none hsps
         refine Or.inr ⟨?_, ?_⟩
         · intro s c0 d' hev hhb
           exfalso
