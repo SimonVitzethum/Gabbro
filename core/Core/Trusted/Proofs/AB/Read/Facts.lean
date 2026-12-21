@@ -257,7 +257,9 @@ theorem cstep_forcedEnded {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e 
   | noise => exact h
   | glitch => exact h
   | clockJump => exact h
-  | undSet _ _ _ _ _ _ _ _ => exact h
+  | undSet _ _ _ _ _ _ _ => exact h
+  | undRegRead => exact h
+  | physObsCF => exact h
   | restore _ => exact absurd rfl (hres _)
 
 /-- A code run reaches the reference state of the steps it emits, and each of them has its origin. -/
@@ -328,9 +330,13 @@ theorem reaches_origin {code : Code} {decl : Decl} {hw : Hw} {u₀ u : CSys} {es
     | @clockJump c d _ =>
       exact ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inr ⟨rfl, (fun c' hc' => by cases hc'),
         (fun c' hc' => by cases hc'), fun _ _ h => by cases h⟩), hall⟩⟩
-    | @undSet c _ _ _ _ _ _ hout hs hend _ _ _ =>
+    | @undSet c _ _ _ _ _ _ hout hs hend _ _ =>
       exact ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inl ⟨c, hs, hend, hout, rfl, True.intro,
         fun _ _ h => by cases h⟩, hall⟩⟩
+    | @undRegRead c g v hrow hv _ =>
+      exact ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inl ⟨hrow, hv⟩), hall⟩⟩
+    | @physObsCF c pc nxt hrow _ hnxt =>
+      exact ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inl ⟨hrow, hnxt⟩), hall⟩⟩
     | @restore snap _ =>
       exact absurd (by
         simp only [emitted, List.flatMap_cons, CEv.emit]

@@ -226,12 +226,12 @@ theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := 
     have hc := List.all_eq_true.mp h i (List.mem_range.mpr (List.getElem_of_getElem? he').1)
     rw [he'] at hc
     cases hc
-  · intro i hh e a d he j vp ps sz hj _ _ _ _ _
+  · intro i hh e a d he j vp ps sz hj _ _ _ _
     have he' : evs[j]? = some (.alias vp ps sz) := hj
     have hc := List.all_eq_true.mp h j (List.mem_range.mpr (List.getElem_of_getElem? he').1)
     rw [he'] at hc
     cases hc
-  · intro i hh e he j vp ps sz hj _ _ _ _ _
+  · intro i hh e he j vp ps sz hj _ _ _ _
     have he' : evs[j]? = some (.alias vp ps sz) := hj
     have hc := List.all_eq_true.mp h j (List.mem_range.mpr (List.getElem_of_getElem? he').1)
     rw [he'] at hc
