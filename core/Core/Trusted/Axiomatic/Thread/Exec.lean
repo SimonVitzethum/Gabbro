@@ -31,7 +31,8 @@ def ExecutionOfFrom (code : Code) (hw : Hw) (outside device : Ctx → Bool) (cle
     0 < sz ∧ vp + sz ≤ 2 ^ 64 ∧ ps + sz ≤ 2 ^ 64) ∧
   (∀ i l v, x.event i = some (.copyOut l v) → hw.residentPrivate = false ∧ v < 2 ^ 64) ∧
   (∀ i l v, x.event i = some (.physObs l v) → hw.noPhysicalObservation = false ∧ v < 2 ^ 64) ∧
-  (∀ i c pc nxt, x.event i = some (.physObsCF c pc nxt) → hw.noPhysicalObservation = false ∧ pc < 2 ^ 64 ∧ nxt < 2 ^ 64) ∧
+  (∀ i c pc nxt, x.event i = some (.physObsCF c pc nxt) → hw.noPhysicalObservation = false ∧ pc < 2 ^ 64 ∧
+    nxt < 2 ^ 64) ∧
   (∀ i, x.event i = some .restore → hw.noRestore = false) ∧
   (∀ i, x.event i = some .crash → hw.crashes = true ∨ hw.stableHw = false) ∧
   (∀ i, x.event i = some .crashWarm → (hw.crashes = true ∨ hw.stableHw = false) ∧ hw.noPartialReset = false) ∧

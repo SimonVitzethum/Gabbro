@@ -90,8 +90,8 @@ def probeTouchesEv (img : SImage) (os : Os) (p x : SEv) : Bool :=
     | .sampled (.flags j') _ => j' == j
     | _ => false
   | .restore => true
-  | .sampled .. | .outsideRead .. | .undRead .. | .undRegRead .. | .undFlagsRead .. | .alias .. | .physObsCF .. | .copyOut .. | .physObs .. | .flush _ _ | .offer .. |
-    .giveWin .. => false
+  | .sampled .. | .outsideRead .. | .undRead .. | .undRegRead .. | .undFlagsRead .. | .alias .. |
+    .physObsCF .. | .copyOut .. | .physObs .. | .flush _ _ | .offer .. | .giveWin .. => false
 /-- Machine S's end-state equivalence: all fields equal except `stale` as a multiset. -/
 def equivS (a b : SState) : Prop :=
   a.threads = b.threads ∧ a.mem = b.mem ∧ a.durable = b.durable ∧ a.starts = b.starts ∧
