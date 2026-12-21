@@ -4,11 +4,9 @@ public import Core.Trusted.Proofs.Axiomatic.Extra.New.PreemptSilent
 public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepACommon
 import Mathlib.Tactic.IntervalCases
 /-
-  Mutual exclusion over B with ticket order kept: two contexts wait for one lock, the first acquires
-  it, a mark of the first hands happens-before to a requirement of the second, and the second acquires
-  it still unreleased. The second acquisition follows its wait, the waits are ordered, and the first
-  acquisition happens-before the second through the mark and the requirement, so `LockFifo` holds
-  while `LockExclusive` fails.
+  Two contexts wait for one lock; the first acquires it, a mark of it is required by the second, which then
+  acquires the lock still unreleased. Waits and acquisitions are ordered (the first acquisition happens-before
+  the second through the mark), so `LockFifo` holds over B while `LockExclusive` fails.
 -/
 @[expose] public section
 
