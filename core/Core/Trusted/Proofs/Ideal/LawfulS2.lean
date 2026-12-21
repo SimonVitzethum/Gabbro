@@ -11,31 +11,31 @@ namespace Gabbro.Core.IdealRun
 
 open Gabbro.Core.S
 
-local macro "equivS_fields" hthr:ident hmem:ident hdur:ident hstart:ident hquot:ident
-    hflush:ident hmapped:ident hoffer:ident hhist:ident hstopping:ident hstale:ident :
+local macro "equivS_fields" hthr:term hmem:term hdur:term hstart:term hquot:term
+    hflush:term hmapped:term hoffer:term hhist:term hstopping:term hstale:term :
     tactic =>
   `(tactic| refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
         first
-          | rfl | exact $hthr.symm
-          | exact $hmem.symm | exact $hdur.symm
-          | exact $hstart.symm | exact $hquot.symm
-          | exact $hflush.symm | exact $hmapped.symm
-          | exact $hoffer.symm | exact $hhist.symm | exact $hstopping.symm | exact $hstale.symm
+          | rfl | exact ($hthr).symm
+          | exact ($hmem).symm | exact ($hdur).symm
+          | exact ($hstart).symm | exact ($hquot).symm
+          | exact ($hflush).symm | exact ($hmapped).symm
+          | exact ($hoffer).symm | exact ($hhist).symm | exact ($hstopping).symm | exact ($hstale).symm
           | (funext j; rw [$hthr] <;> rfl)
           | (funext x; dsimp only [] <;> split <;> first
-              | rfl | exact congrFun $hmem.symm x | exact congrFun $hdur.symm x)
+              | rfl | exact congrFun ($hmem).symm x | exact congrFun ($hdur).symm x)
           | (rw [$hmem] <;> rfl)
           | (rw [$hstart] <;> rfl)
           | (rw [$hflush] <;> rfl)
           | (rw [$hdur] <;> rfl)
           | (dsimp only [] <;> split <;> dsimp only [] <;> simp only [$hmem] <;> first
-              | rfl | exact $hquot.symm | exact $hstale.symm | exact $hstale.symm.map _
-              | exact List.Perm.append (List.Perm.refl _) $hstale.symm)
-          | (simp only [$hmem]; exact List.Perm.cons _ $hstale.symm)
-          | (simp only [$hmem]; exact List.Perm.append (List.Perm.refl _) $hstale.symm)
-          | exact (drainAll_congr _ $hmem.symm $hstale.symm).1 | exact (drainAll_congr _ $hmem.symm $hstale.symm).2
-          | (cases hq : lastQuot _ <;> simp only [Option.getD] <;> first | rfl | exact $hquot.symm)
-          | exact $hstale.symm.map _)
+              | rfl | exact ($hquot).symm | exact ($hstale).symm | exact ($hstale).symm.map _
+              | exact List.Perm.append (List.Perm.refl _) ($hstale).symm)
+          | (simp only [$hmem]; exact List.Perm.cons _ ($hstale).symm)
+          | (simp only [$hmem]; exact List.Perm.append (List.Perm.refl _) ($hstale).symm)
+          | exact (drainAll_congr _ ($hmem).symm ($hstale).symm).1 | exact (drainAll_congr _ ($hmem).symm ($hstale).symm).2
+          | (cases hq : lastQuot _ <;> simp only [Option.getD] <;> first | rfl | exact ($hquot).symm)
+          | exact ($hstale).symm.map _)
 
 /-- A step from `a` has a transported step from any equivalent `b`: the event is the renumbered
     `transportSEvS a b e`, and the successors are equivalent. -/
@@ -205,7 +205,27 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
   | outsideOffer hk hdone hcode hblocks hstopn =>
       refine ⟨_, _, rfl, SStep.outsideOffer (by rw [← congrFun hthr _]; exact hk) hdone hcode hblocks
         (by rwa [hstopping] at hstopn), ?_⟩
-      · equivS_fields hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping hstale
+      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+        first
+          | rfl | exact hthr.symm
+          | exact hmem.symm | exact hdur.symm
+          | exact hstart.symm | exact hquot.symm
+          | exact hflush.symm | exact hmapped.symm
+          | exact hoffer.symm | exact hhist.symm | exact hstopping.symm | exact hstale.symm
+          | (funext j; rw [hthr] <;> rfl)
+          | (funext x; dsimp only [] <;> split <;> first | rfl | exact congrFun hmem.symm x | exact congrFun hdur.symm x)
+          | (rw [hmem] <;> rfl)
+          | (rw [hstart] <;> rfl)
+          | (rw [hflush] <;> rfl)
+          | (rw [hdur] <;> rfl)
+          | (dsimp only [] <;> split <;> dsimp only [] <;> simp only [hmem] <;> first
+              | rfl | exact hquot.symm | exact hstale.symm | exact hstale.symm.map _
+              | exact List.Perm.append (List.Perm.refl _) hstale.symm)
+          | (simp only [hmem]; exact List.Perm.cons _ hstale.symm)
+          | (simp only [hmem]; exact List.Perm.append (List.Perm.refl _) hstale.symm)
+          | exact (drainAll_congr _ hmem.symm hstale.symm).1 | exact (drainAll_congr _ hmem.symm hstale.symm).2
+          | (cases hq : lastQuot _ <;> simp only [Option.getD] <;> first | rfl | exact hquot.symm)
+          | exact hstale.symm.map _
           | (rw [hoffer])
 
   | stopNow hk hdone hstopin hjk =>
