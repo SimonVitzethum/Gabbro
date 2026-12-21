@@ -63,7 +63,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
             rw [hr] at hep
             simp only [readStep] at hep
             rw [h] at hep
-            cases hep⟩
+            simp only [reduceCtorEq] at hep⟩
     intro hc0 p hp hpnc
     obtain ⟨_, hpe, hpm⟩ := (mem_evsFrom hdom _ 0 rfl p).mp hp
     have hpc : p.2.ctx = c := by
@@ -229,7 +229,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
                 some (.allocFresh c' cap.loc cellU.size cap.gen cellU.owner cellU.label
                   (toCellKind cellU.kind cellU.exec) cellU.purpose du cellU.layout shp cv)
           · obtain ⟨r, _, c', via', cellU, hrlt, hrevstep, hloc', hgen', hcellU, hgenU, hszU, hfree⟩ :=
-              devCache_mem_revoke (run := emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) cap.loc cap.gen sz hcache
+              devCache_mem_revoke (run := emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) o cap.loc cap.gen sz hcache
             show (readRun (State.empty dom dR) [] (emitted CEv.emit es))[a]? =
               some (.alloc c' cap.loc cellU.size cap.gen cellU.owner cellU.label
                 (toCellKind cellU.kind cellU.exec) cellU.purpose du cellU.layout shp)
@@ -370,7 +370,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
                 some (.allocFresh c' via.loc cellU.size via.gen cellU.owner cellU.label
                   (toCellKind cellU.kind cellU.exec) cellU.purpose du cellU.layout shp cv)
           · obtain ⟨r, _, c', via', cellU, hrlt, hrevstep, hloc', hgen', hcellU, hgenU, hszU, hfree⟩ :=
-              devCache_mem_revoke (run := emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) via.loc via.gen sz hcache
+              devCache_mem_revoke (run := emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) o via.loc via.gen sz hcache
             show (readRun (State.empty dom dR) [] (emitted CEv.emit es))[a]? =
               some (.alloc c' via.loc cellU.size via.gen cellU.owner cellU.label
                 (toCellKind cellU.kind cellU.exec) cellU.purpose du cellU.layout shp)
