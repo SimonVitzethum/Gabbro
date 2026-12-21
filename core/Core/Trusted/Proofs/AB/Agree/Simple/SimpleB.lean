@@ -105,7 +105,7 @@ theorem agree_spatial {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.
     cases r with
     | devWrite c via ev =>
       cases hstep
-      obtain ⟨_, ⟨_, cell, hcell, _, hgen⟩, hloclt, cell', hcell', hlo, hhi, hwr, _, hexec, hfit⟩ := hms
+      obtain ⟨hkindw, ⟨_, cell, hcell, _, hgen⟩, hloclt, cell', hcell', hlo, hhi, hwr, _, hexec, hfit⟩ := hms
       rw [hcell] at hcell'
       cases hcell'
       obtain ⟨n, c', du, shp', hnlt, hev⟩ := cells_created_kind dom run hres i (Nat.le_of_lt hk) via.loc cell hcell
@@ -136,7 +136,7 @@ theorem agree_spatial {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.
             exact hmsn.2.2.2.2.1
           | _ => simp only [readStep, Option.some.injEq, reduceCtorEq] at hsn
       rcases hev with hev | ⟨cv, hev⟩
-      · refine ⟨fun _ => hwr, hloclt, n, cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose,
+      · refine ⟨hkindw, fun _ => hwr, hloclt, n, cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose,
           Or.inl ⟨c', du, cell.layout, shp', ?_⟩, hlo, hhi, hnlt, hbdd, fun hw2 hk => ?_⟩
         · show (readRun (State.empty dom dR) [] run)[n]? = _
           rw [hev]
@@ -158,7 +158,7 @@ theorem agree_spatial {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.
             cases hk
           · rw [hex] at hexec
             cases hexec
-      · refine ⟨fun _ => hwr, hloclt, n, cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose,
+      · refine ⟨hkindw, fun _ => hwr, hloclt, n, cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose,
           Or.inr ⟨c', du, cell.layout, shp', cv, ?_⟩, hlo, hhi, hnlt, hbdd, fun hw2 hk => ?_⟩
         · show (readRun (State.empty dom dR) [] run)[n]? = _
           rw [hev]
