@@ -183,7 +183,6 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + l.reg size ≤ b) →
       (∀ cell, s.cells base = some cell → cell.state = .freed) → base + l.reg size ≤ 2 ^ 64 →
       (∀ b n, s.durRegion = some (b, n) → base + l.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ l.reg size = n)) →
-      (hcontent : ∀ l, content l < 2 ^ 64) →
       Exec hw s c l d tl (.alloc k size label kind purpose layout exec)
         (some (.alloc c base (l.reg size) label (kindOf kind) purpose d layout exec
           (joinLabel (l.lab size) l.ctlLab)))
@@ -201,6 +200,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + l.reg size ≤ b) →
       (∀ cell, s.cells base = some cell → cell.state = .freed) → base + l.reg size ≤ 2 ^ 64 →
       (∀ b n, s.durRegion = some (b, n) → base + l.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ l.reg size = n)) →
+      (hcontent : ∀ l, content l < 2 ^ 64) →
       Exec hw s c l d tl (.alloc k size label kind purpose layout exec)
         (some (.allocFresh c base (l.reg size) label (kindOf kind) purpose d layout exec
           (joinLabel (l.lab size) l.ctlLab) content))
@@ -328,7 +328,6 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + l.reg size ≤ b) →
       (∀ cell, s.cells base = some cell → cell.state = .freed) → base + l.reg size ≤ 2 ^ 64 →
       (∀ b n, s.durRegion = some (b, n) → base + l.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ l.reg size = n)) →
-      (hcontent : ∀ l, content l < 2 ^ 64) →
       Exec hw s c l d tl (.allocS k st size label kind purpose layout exec)
         (some (.alloc c base (l.reg size) label (kindOf kind) purpose d layout exec
           (joinLabel (l.lab size) l.ctlLab)))
@@ -346,6 +345,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + l.reg size ≤ b) →
       (∀ cell, s.cells base = some cell → cell.state = .freed) → base + l.reg size ≤ 2 ^ 64 →
       (∀ b n, s.durRegion = some (b, n) → base + l.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ l.reg size = n)) →
+      (hcontent : ∀ l, content l < 2 ^ 64) →
       Exec hw s c l d tl (.allocS k st size label kind purpose layout exec)
         (some (.allocFresh c base (l.reg size) label (kindOf kind) purpose d layout exec
           (joinLabel (l.lab size) l.ctlLab) content))
@@ -372,7 +372,6 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
       (∀ cell, s.cells base = some cell → cell.state = .freed) → base + l.reg pages * hw.pageWords ≤ 2 ^ 64 →
       (∀ b n, s.durRegion = some (b, n) → base + l.reg pages * hw.pageWords ≤ b ∨ b + n ≤ base ∨
         (base = b ∧ l.reg pages * hw.pageWords = n)) →
-      (hcontent : ∀ l, content l < 2 ^ 64) →
       Exec hw s c l d tl (.allocP k st pages label purpose)
         (some (.alloc c base (l.reg pages * hw.pageWords) label .data purpose d (rawLayout (l.reg pages * hw.pageWords))
           false (joinLabel (l.lab pages) l.ctlLab)))
@@ -389,6 +388,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
       (∀ cell, s.cells base = some cell → cell.state = .freed) → base + l.reg pages * hw.pageWords ≤ 2 ^ 64 →
       (∀ b n, s.durRegion = some (b, n) → base + l.reg pages * hw.pageWords ≤ b ∨ b + n ≤ base ∨
         (base = b ∧ l.reg pages * hw.pageWords = n)) →
+      (hcontent : ∀ l, content l < 2 ^ 64) →
       Exec hw s c l d tl (.allocP k st pages label purpose)
         (some (.allocFresh c base (l.reg pages * hw.pageWords) label .data purpose d
           (rawLayout (l.reg pages * hw.pageWords))
