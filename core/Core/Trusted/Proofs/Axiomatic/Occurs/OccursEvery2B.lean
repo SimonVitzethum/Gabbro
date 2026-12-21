@@ -80,7 +80,7 @@ theorem xUndRR_consistent : Consistent xUndRR (some 0) (fun _ => none) (fun _ =>
     (by intro k hk
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
         rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
     (fun h => by cases h) rfl rfl rfl rfl rfl
 
 /-- The one-event run of a page aliasing (row 25). -/
@@ -101,7 +101,7 @@ theorem xAliasP_consistent : Consistent xAliasP (some 0) (fun _ => none) (fun _ 
     (by intro k hk
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
         rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
     (fun h => by cases h) rfl rfl rfl rfl rfl
 
 /-- The one-event run of a physical control-flow trace (row 26). -/
@@ -122,7 +122,7 @@ theorem xPhysCF_consistent : Consistent xPhysCF (some 0) (fun _ => none) (fun _ 
     (by intro k hk
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
         rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
     (fun h => by cases h) rfl rfl rfl rfl rfl
 
 /-- The one-event run of a wall-clock jump. -/
