@@ -113,10 +113,12 @@ theorem hb_of_mine {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
   rcases mine_iff.mp hqm with hqc | hqc
   · rcases mine_iff.mp hpm with hpc | hpc
     · exact hb_to_mine hpq hp' hpc hq' hqm
-    · rw [hpc] at hp'
-      exact hb_from_crash hpq hp' (by rw [hq']; rfl)
-  · rw [hqc] at hq'
-    exact hb_to_crash hpq (by rw [hp']; rfl) hq'
+    · rcases hpc with rfl | rfl
+      · exact hb_from_crash hpq hp' (by rw [hq']; rfl)
+      · exact hb_from_crashWarm hpq hp' (by rw [hq']; rfl)
+  · rcases hqc with rfl | rfl
+    · exact hb_to_crash hpq (by rw [hp']; rfl) hq'
+    · exact hb_to_crashWarm hpq (by rw [hp']; rfl) hq'
 
 /-- A function update at a point takes the new value there and the old value elsewhere. -/
 theorem upd_cases {α β : Type} [DecidableEq α] (f : α → β) (a : α) (b : β) (x : α) :
@@ -144,11 +146,22 @@ theorem exec_state_lt {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : 
     (hword : ∀ x, s.word x < 2 ^ 64) (hdurable : ∀ x, s.durable x < 2 ^ 64)
     (hreg : ∀ q, l.reg q < 2 ^ 64) :
     (∀ x, (applyOpt s r).word x < 2 ^ 64) ∧ ∀ x, (applyOpt s r).durable x < 2 ^ 64 := by
-  cases hx <;> constructor <;> intro x <;> have hw1 := hword x <;> have hd1 := hdurable x <;>
-    (try simp only [applyOpt, Step.apply]) <;> (try split) <;>
-    first | exact hw1 | exact hd1 | exact hword _ | exact hdurable _ | exact hreg _ | omega |
-      (rcases upd_cases _ _ _ x with h | h <;> rw [h] <;>
-        first | exact hw1 | exact hd1 | exact hword _ | exact hdurable _ | exact hreg _ | omega)
+  cases hx with
+  | allocFresh k size label kind purpose layout exec base content hz hkeep hpos halign hdisj hfreed hbnd hdur hcontent =>
+    constructor <;> intro x <;> simp only [applyOpt, Step.apply] <;> split <;>
+      first | exact hcontent x | exact hword x | exact hdurable x
+  | allocSFresh k st size label kind purpose layout exec base content hz hkeep hpos halign hdisj hfreed hbnd hdur hcontent =>
+    constructor <;> intro x <;> simp only [applyOpt, Step.apply] <;> split <;>
+      first | exact hcontent x | exact hword x | exact hdurable x
+  | allocPFresh k st pages label purpose base content hz hkeep hpos halign hdisj hfreed hbnd hdur hcontent =>
+    constructor <;> intro x <;> simp only [applyOpt, Step.apply] <;> split <;>
+      first | exact hcontent x | exact hword x | exact hdurable x
+  | _ =>
+    constructor <;> intro x <;> have hw1 := hword x <;> have hd1 := hdurable x <;>
+      (try simp only [applyOpt, Step.apply]) <;> (try split) <;>
+      first | exact hw1 | exact hd1 | exact hword _ | exact hdurable _ | exact hreg _ | omega |
+        (rcases upd_cases _ _ _ x with h | h <;> rw [h] <;>
+          first | exact hw1 | exact hd1 | exact hword _ | exact hdurable _ | exact hreg _ | omega)
 
 /-- One code step keeps registers, words, durable contents and queued device values below
 `2 ^ 64`, unless it emits a restore or an undeclared write (both excluded): register writes mask
