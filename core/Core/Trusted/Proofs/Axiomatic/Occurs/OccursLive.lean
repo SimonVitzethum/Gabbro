@@ -357,11 +357,12 @@ theorem liveH500at48 : occursX.LiveAt 48 500 0 := by
     or ticket is outstanding. -/
 theorem occursNoLeakSwitch :
     (∀ i c d h shp, occursX.event i = some (.switchDomain c d shp) → occursX.Holds c h i →
-      (∀ n c' size o lb k pu du ly shp, (occursX.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) ∨
+      (∀ f, occursX.Ends f h.base h.gen → f < i → Hb occursX f i) ∧
+      ((∀ n c' size o lb k pu du ly shp, (occursX.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) ∨
           ∃ content, occursX.event n = some (.allocFresh c' h.base size h.gen o lb k pu du ly shp content)) →
         c' = 0 ∨ ∃ s c₀ d, occursX.event s = some (.spawn c₀ c' d) ∧ s < i ∧
           ∀ k, s < k → k < i → occursX.event k ≠ some .crash ∧ occursX.event k ≠ some .crashWarm) →
-      ∃ f, occursX.Ends f h.base h.gen ∧ Hb occursX f i) ∧
+      ∃ f, occursX.Ends f h.base h.gen ∧ Hb occursX f i)) ∧
     (∀ i c d l r shp, occursX.event i = some (.switchDomain c d shp) →
       (∀ a, occursX.event a = some (.lockAcquire c l r) → Hb occursX a i →
             occursX.CrashBetween a i ∨ ∃ t, Hb occursX a t ∧ Hb occursX t i ∧
@@ -370,8 +371,21 @@ theorem occursNoLeakSwitch :
           occursX.CrashBetween w i ∨ ∃ a r', occursX.event a = some (.lockAcquire c l r') ∧
             Hb occursX w a ∧ Hb occursX a i) := by
   refine ⟨?_, ?_⟩
-  · intro i c d h shp hev hh _
+  · intro i c d h shp hev hh
     obtain ⟨rfl, rfl, rfl⟩ := uniqSwitchDomain i c d shp hev
+    have hord : ∀ f, occursX.Ends f h.base h.gen → f < 49 → Hb occursX f 49 := by
+      intro f hf _
+      rcases hf with ⟨c', h', d, shp', hev', -, -⟩ | ⟨c', h', shp', hev', -, -⟩ |
+        ⟨c', h', shp', hev', -, -⟩
+      · rcases uniqFree f c' h' d shp' hev' with ⟨rfl, -, -, -⟩ | ⟨rfl, -, -, -⟩ |
+          ⟨rfl, -, -, -⟩ | ⟨rfl, -, -, -⟩ | ⟨rfl, -, -, -⟩ | ⟨rfl, -, -, -⟩ |
+          ⟨rfl, -, -, -⟩ <;>
+          exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
+      · rcases uniqQuarantine f c' h' shp' hev' with ⟨rfl, -, -⟩ | ⟨rfl, -, -⟩ <;>
+          exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
+      · obtain ⟨rfl, -, -⟩ := uniqRevoke f c' h' shp' hev'
+        exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
+    refine ⟨hord, fun _ => ?_⟩
     obtain ⟨s, -, hg, -⟩ := hh
     rcases hg with hg | hg | hg | hg | hg | hg
     · obtain ⟨size, owner, label, kind, purpose, dur, _, _, hes, _⟩ := hg
