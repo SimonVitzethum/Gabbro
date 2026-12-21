@@ -75,7 +75,7 @@ theorem cevOccurs_erfuellbar (e : CEv)
     exact ⟨aCode, declIso, hwIso, aU0, _, _, hstep, rfl, rfl, rfl, rfl, rfl⟩
   | noise cell w =>
     have hstep := @CStep.noise aCode declIso { hwZero with outsideTouches := fun _ => true }
-      aU0 cell w rfl
+      aU0 cell w (Or.inl rfl)
     exact ⟨aCode, declIso, { hwZero with outsideTouches := fun _ => true }, aU0, _, _, hstep,
       rfl, (by show hwZero.noUndeclaredAccess = true; exact rfl),
       (by show hwZero.residentPrivate = true; exact rfl),
@@ -85,9 +85,11 @@ theorem cevOccurs_erfuellbar (e : CEv)
   | undSet c pc r v cap npc => exact absurd rfl (hus c pc r v cap npc)
   | restore snap => exact absurd rfl (hre snap)
   | clockJump c d =>
-    exact ⟨aCode, declIso, { hwIso with wall := fun tl => if tl = [] then 1 else 0 }, aSU1, _, _,
-      @CStep.clockJump aCode declIso { hwIso with wall := fun tl => if tl = [] then 1 else 0 } aSU1 c d
-        (by change (0 : Nat) < 1 + d; omega), rfl,
+    exact ⟨aCode, declIso, { hwIso with wall := fun tl => if tl = [] then 1 else 0 },
+      codeInit aCode (fun _ => 0), _, _,
+      @CStep.clockJump aCode declIso { hwIso with wall := fun tl => if tl = [] then 1 else 0 }
+        (codeInit aCode (fun _ => 0)) c d
+        (by show (0 : Nat) < 1 + d; omega), rfl,
       (by show hwIso.noUndeclaredAccess = true; exact rfl),
       (by show hwIso.residentPrivate = true; exact rfl),
       (by show hwIso.noPhysicalObservation = true; exact rfl),
@@ -135,7 +137,7 @@ theorem sevOccurs_erfuellbar (e : SEv)
       (by show shwZero.noRestore = true; exact rfl)⟩
   | fault a v =>
     exact ⟨fun _ => none, genericOs, { shwZero with faults := true }, SState.start genericOs, _, _,
-      @SStep.fault _ genericOs _ _ 0 0 rfl (by omega), rfl, rfl, rfl, rfl, rfl⟩
+      @SStep.fault _ genericOs _ _ 0 0 (Or.inl rfl) (by omega), rfl, rfl, rfl, rfl, rfl⟩
   | glitch k r v => exact absurd rfl (hgl k r v)
   | spec k sc obs =>
     obtain ⟨s, s', obs', hs, -, -⟩ := transient_movRI_erfuellbar
