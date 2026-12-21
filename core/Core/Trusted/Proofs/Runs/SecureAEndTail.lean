@@ -31,7 +31,7 @@ theorem final_step_recv {u v : CSys} {e : Option CEv} (hfin : CodeFinal declIso 
       · intro c' hstart' hout'
         exact hfin c' hstart' hout'
       · exact hpend
-      · simp_all only [hwEnd, hwIso, aHw, hwZero, ↓reduceCtorEq, false_and, false_or]
+      · exact absurd ho.1 (by simp only [hwEnd, hwIso, aHw, hwZero, ↓reduceCtorEq, false_or, not_false_eq_true])
       · cases ho
   | spec _ hout hstart hend _ _ _ =>
       have hend' := hfin _ hstart hout
@@ -39,10 +39,8 @@ theorem final_step_recv {u v : CSys} {e : Option CEv} (hfin : CodeFinal declIso 
       cases hend'
   | noise hfin' =>
       simp only [hwEnd, hwIso, aHw, hwZero, ↓reduceCtorEq, false_and, false_or] at hfin'
-      rcases hfin' with h | ⟨d, -, hd⟩ | h
-      · cases h
-      · cases hd
-      · cases h
+      obtain ⟨d, -, hd⟩ := hfin'
+      cases hd
   | glitch _ _ hout hstart hend =>
       have hend' := hfin _ hstart hout
       rw [hend] at hend'
