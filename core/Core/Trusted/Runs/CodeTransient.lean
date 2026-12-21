@@ -32,6 +32,8 @@ def TChoice.Fits (code : Code) (hw : Hw) (s : State) (c : Ctx) (fw : List (Loc �
       ∃ k st pages label purpose, code.instr l.pc = some (.allocP k st pages label purpose)
   | .current _ => (∃ r k off order ty width, code.instr l.pc = some (.load r k off order ty width)) ∧
       (hw.bufferSampling = true ∨ hw.specFollowsCode = false)
+  | .regSample _ _ => (∃ r k off order ty width, code.instr l.pc = some (.load r k off order ty width)) ∧
+      (hw.bufferSampling = true ∨ hw.specFollowsCode = false)
 /-- A transient execution of context `c` from control `l` along script `sc`: code instructions run with
     the context's registers and current memory, no architectural effect, changing only timing-cell state
     `w`, in `n` instructions; passes a fence unless the hardware has a speculation barrier; accesses read
@@ -171,6 +173,22 @@ inductive Transient (code : Code) (hw : Hw) (s : State) (c : Ctx) (tl : List (Ct
           (touchOf l ((l.withCap k ⟨base, 0, true⟩).set st 1 0) (.allocP k st pages label purpose))) w' ds sc →
       Transient code hw s c tl done fw (n + 1) l w w' (hw.dur (.allocP k st pages label purpose) w
         (ctlView l (.allocP k st pages label purpose)) + ds) (.alloc base :: sc)
+  /-- A load takes the value register `rr` of context `c'` holds where the run stands, with its
+    label (the shared register file sampled transiently, Zenbleed's class), gated exactly like
+    `current`: rows `bufferSamplingOff` and `speculationFollowsCode` together name the hardware
+    that does none of these. The register file is `s.regOf`, which the `CStep.spec` step fills
+    from the controls of the machine. -/
+  | regSample {done : List (Ctx × Nat)} {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' ds : Nat} {r k off : Reg} {order
+    : Order}
+      {ty width v lb : Nat} {sc : List TChoice} (c' : Ctx) (rr : Reg) :
+      code.instr l.pc = some (.load r k off order ty width) → (hw.bufferSampling = true ∨ hw.specFollowsCode = false) →
+      v = (s.regOf c' rr).1 → lb = (s.regOf c' rr).2 →
+      Transient code hw s c tl (done ++ [(c, hw.dur (.load r k off order ty width) w (ctlView l (.load r k off order ty
+        width)))]) fw n (l.set r v lb).next
+        (hw.touch w (.load r k off order ty width)
+          (touchOf l (l.set r v lb).next (.load r k off order ty width))) w' ds sc →
+      Transient code hw s c tl done fw (n + 1) l w w' (hw.dur (.load r k off order ty width) w (ctlView l (.load r k off
+        order ty width)) + ds) (.regSample c' rr :: sc)
 /-- The events of a code run: a step of context `c` with its reference step and whether it is visible, or a step of the
 outside. -/
 inductive CEv where
@@ -224,6 +242,11 @@ def afterOutside (code : Code) (r : Step) (ctl : Ctx → Ctl) : Ctx → Ctl :=
     `u.uarch`); only a first start's is free. -/
 def RestartCtlOk (code : Code) (ctl : Ctx → Ctl) : Prop :=
   ∀ c, AdmissibleCtlOne code c (ctl c) ∨ ctl c = Ctl.init code c
+/-- The state a transient run reads memory and registers from: as `s`, with the register file
+    `regOf` filled from the controls `ctl` (every context's number registers with their labels,
+    where the run stands), which a `regSample` load samples. -/
+@[reducible] def State.withRegs (s : State) (ctl : Ctx → Ctl) : State :=
+  { s with regOf := fun c r => ((ctl c).reg r, (ctl c).lab r) }
 /-- One step of the code under `decl`/`hw`: a started, unended program context executes at its pc
     (the tick charges its duration, read from its domain's timing cell, to its domain), or the
     outside acts (answers also after the end). -/
@@ -251,12 +274,12 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
   | spec {u : CSys} {c : Ctx} {pc n w ds : Nat} {sc : List TChoice} :
       ¬ CodeFinal decl u → decl.outside c = false → u.ref.started c = true → u.ref.ended c = false →
       pc = (u.ctl c).pc → n ≤ hw.specWindow →
-      (Transient code hw u.ref c u.wallTimeline [] [] n { u.ctl c with pc := pc }
+      (Transient code hw (u.ref.withRegs u.ctl) c u.wallTimeline [] [] n { u.ctl c with pc := pc }
         (u.uarch (hw.timingCell (u.ref.dom c)))
         w ds sc ∨
       (hw.stableHw = false ∧ Transient code
         { hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true }
-        u.ref c u.wallTimeline [] [] n { u.ctl c with pc := pc } (u.uarch (hw.timingCell (u.ref.dom c)))
+        (u.ref.withRegs u.ctl) c u.wallTimeline [] [] n { u.ctl c with pc := pc } (u.uarch (hw.timingCell (u.ref.dom c)))
         w ds sc)) →
       CStep code decl hw u (some (.spec c pc n (hw.timingCell (u.ref.dom c)) w sc ds)) ⟨(Step.spec c pc n (hw.timingCell
         (u.ref.dom c)) w sc ds).apply u.ref, u.ctl, upd u.uarch (hw.timingCell (u.ref.dom c)) w, u.timeline ++ [(c,

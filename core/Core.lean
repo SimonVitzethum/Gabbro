@@ -35,6 +35,7 @@ public import Core.Trusted.Runs.CodeOutside
 public import Core.Trusted.Code
 public import Core.Trusted.Runs.CodeTransient
 public import Core.Trusted.Axiomatic.Thread.Base2
+public import Core.Trusted.Axiomatic.Thread.Ctrl
 public import Core.Trusted.Axiomatic.Thread
 public import Core.Trusted.Axiomatic.Thread.Exec
 public import Core.Trusted.Properties
