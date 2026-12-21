@@ -408,7 +408,9 @@ clock, is a minimum-advance clause on the wall clock: it starts at zero and `wal
 (tl ++ [x])` for every appended duration `d`, and a `clockJump` step fires on any shortfall from
 that clause; without the row the wall clock is an arbitrary function of the timeline. Row 28 is
 carried by A and B: S has no wall clock of its own, so its `clockJump` step is occurrence-only.
-`PlatformOk` carries no wall clause; only row 28, for clock-reading texts, does. Row 29
+`PlatformOk` carries no wall clause; only row 28, for clock-reading texts, does. `NonVacuous`
+states the accepted occurrence on A and on B: a clock-reading accepted text (row 28 selected)
+with a run whose clock read observes the timeline sum up to that step. Row 29
 (`stableHw`), selected by every accepted text (`rowsOfText` itself appends it), holds frequency
 and every row field over the whole run; without it the modelled effects are a fault or register
 glitch where their own fields forbid them, a crash, warm restart or write-back where crashes are
@@ -479,10 +481,14 @@ pending writes forgotten) has no step yet; today every queued write is forgotten
   no step reads the field. Rows come only from the text, and none is added for a program beyond what `rowsOfText` itself
   appends (rows 29 and 30 always; the text's own
   selection syntax counts as its selection: `declare constTime n` selects row `32n + 6`, and no
-  `declare os` selects host contract `0`): the goal requires every accepted text to select rows `7`,
+  `declare os` selects host contract `0`; a `declare row` of kind 6 is well-formed only with a
+  declared `constTime` line (`DeclsWellFormed`), so the constant-time legs are never vacuous for
+  such a text): the goal requires every accepted text to select rows `7`,
   `18`, `19`, rows 24–27 and row 31 (always; see above), row 29 always (selected by `rowsOfText`
-  itself), row 28 with a clock read, row 30 always (also selected by `rowsOfText` itself), row `3`
-  without a fault envelope, row `17` with a declared random question or guessing
+  itself), row 28 with a clock read, a `bounded` row `32m + 4` with a declared budget or hold
+  limit (without it the declared bound itself need not hold), row 30 always (also selected by
+  `rowsOfText` itself), row `3` without a fault envelope, row `17` with a declared random
+  question or guessing
   bound, rows `5`, `10`, `12`, `15` and `23` with a keyed operation or a key allocation, rows `5`, `12`
   and `15` with a secret (a label above zero anywhere: a declared question label, the clearance of an
   outside party whose provided memory carries that label, or the domain level of a declared device whose
@@ -1178,9 +1184,9 @@ ratchet:
    fixed before more is built on it.
 9. Trusted size: tier 1 is exactly the modules under `core/Core/Trusted/` outside `Proofs/`, minus tier 3
    (the module list `trustedBaseModules` in `Core/Waechter/Package.lean`); the guard
-   counts the lines of those files in the build log and fails above `trustedBaseLimit` (14537; today
-   14537 weighted lines); tier 3
-   (`trustedHardwareModules`) is counted separately against `trustedHardwareLimit` (6837; today 6837). The
+   counts the lines of those files in the build log and fails above `trustedBaseLimit` (14645; today
+   14645 weighted lines); tier 3
+   (`trustedHardwareModules`) is counted separately against `trustedHardwareLimit` (6839; today 6839). The
    limits only fall; a limit rises only to the measured value when a verified finding requires trusted text
    that comment-only cuts cannot fit. For the
    closure audit theorems are leaves (`Core/Waechter/Dependencies.lean`), but their lines in a listed file
@@ -1252,8 +1258,8 @@ Trusted, in two tiers that a guard counts (§6.9); the meaning of the forms is n
 
 | Tier | What one trusts it for | Text | Size |
 |---|---|---|---|
-| 1 | every guarantee: safety, information flow, erasure, time isolation, leaks, confinement, bounds, budgets, and what a core text means | the Lean kernel; the two base machines A and B, the shared event type `Event` and the instruction set `Instr`, `Goal` (§7.1), the declaration reader `Decl` and the compositional elaboration of the forms (§8.7) — tier 1 = the modules under `core/Core/Trusted/` outside `Proofs/`, exactly the import closure of the goal minus tier 3 (the module lists `trustedBaseModules` and `trustedHardwareModules` in `core/Core/Waechter/Package.lean`); modules a later step brings into the goal wait in `core/Core/Staged/` and are trusted only once moved (the guard refuses a module under `core/Core/Trusted/` outside `Proofs/` that stands in neither or both lists, a counted module the goal does not import, and a tier-1 import of a staged module) | at most 14537 lines without proofs (guard `trustedBaseLimit`, falling to it; today 14537, with no proof in tier 1), the elaboration a named part of it |
-| 3 | that the hardware behaves as described | the HARDWARE rows (§2.4; the OS row with them is a premise of progress only, other environment rows of nothing): `Platform/Hardware`, the device rows and machine S of x86-64 (`Platform/S`); no CPU is verified, so these stay assumptions: for the device rows the assumption is the named one at each declaration — the real device behaves like the program of its declared device class, the catalogue program defining the class protocol (a kind named for a vendor part stands for its customary class; no vendor silicon behaviour is claimed) | counted separately (guard `trustedHardwareLimit`, today 6837) |
+| 1 | every guarantee: safety, information flow, erasure, time isolation, leaks, confinement, bounds, budgets, and what a core text means | the Lean kernel; the two base machines A and B, the shared event type `Event` and the instruction set `Instr`, `Goal` (§7.1), the declaration reader `Decl` and the compositional elaboration of the forms (§8.7) — tier 1 = the modules under `core/Core/Trusted/` outside `Proofs/`, exactly the import closure of the goal minus tier 3 (the module lists `trustedBaseModules` and `trustedHardwareModules` in `core/Core/Waechter/Package.lean`); modules a later step brings into the goal wait in `core/Core/Staged/` and are trusted only once moved (the guard refuses a module under `core/Core/Trusted/` outside `Proofs/` that stands in neither or both lists, a counted module the goal does not import, and a tier-1 import of a staged module) | at most 14645 lines without proofs (guard `trustedBaseLimit`, falling to it; today 14645, with no proof in tier 1), the elaboration a named part of it |
+| 3 | that the hardware behaves as described | the HARDWARE rows (§2.4; the OS row with them is a premise of progress only, other environment rows of nothing): `Platform/Hardware`, the device rows and machine S of x86-64 (`Platform/S`); no CPU is verified, so these stay assumptions: for the device rows the assumption is the named one at each declaration — the real device behaves like the program of its declared device class, the catalogue program defining the class protocol (a kind named for a vendor part stands for its customary class; no vendor silicon behaviour is claimed) | counted separately (guard `trustedHardwareLimit`, today 6839) |
 
 Not trusted in any tier: the parser of the full syntax into the forms, the checker, the decision procedures, the instruction
 machine, the compiler and every proof, since each is proved against the texts above. Until B6/C9 the bytes. The promise of §1 covers every effect the pinned semantics records (internal state

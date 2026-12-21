@@ -18,7 +18,20 @@ open Gabbro.Core.Axiomatic
     step and transient kind occurs in an accepted run up to the image-list refuter. -/
 def CodeModel.NonVacuousHead (M : CodeModel) : Prop :=
   (∃ p, M.accepts p) ∧
-  (∃ p h, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).deterministic = true ∧ h.cpuFaults = false) ∧
+  -- The crypto bundle is not vacuous for an accepted text: some accepted text with a keyed
+  -- operation or allocation stands under hardware whose selected rows hold (row 23 included).
+  (∃ p h, M.accepts p ∧ CryptoTrigger M p ∧ M.rowsHold p h) ∧
+  -- The determinism witness carries runs: two A runs of a deterministic accepted text whose
+  -- allocator instance bases differ only by the renaming `θ` (an allocation and a send occur in
+  -- them, and the course of a context in them is non-empty), so `DeterministicRuns` is exercised
+  -- on a pair that meets its premise with a real course.
+  (∃ p h x y θ, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).deterministic = true ∧
+    h.cpuFaults = false ∧ M.execsA p h x ∧ M.execsA p h y ∧ Function.Injective θ ∧
+    y.size = x.size ∧ (∀ i, y.event i = (x.event i).map (Ev.renamed θ)) ∧
+    y.po = x.po ∧ y.handoff = x.handoff ∧ y.domain0 = x.domain0 ∧
+    (∃ i c b s g o l k pu d ly shp, x.event i = some (.alloc c b s g o l k pu d ly shp)) ∧
+    (∃ i c m ch r a, x.event i = some (.send c m ch r a)) ∧
+    (∃ c n es, x.CourseIn (M.decl p).outside c n es ∧ es ≠ [])) ∧
   (∃ p h ℓ tr, M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
     Trace (M.step p h) (M.init p) tr ∧
     ¬ (M.readOf p tr).SecretsZero (M.decl p).outside (M.decl p).clearance ℓ ∧ ∃ c ch q v t,
@@ -53,13 +66,26 @@ def CodeModel.NonVacuousHead (M : CodeModel) : Prop :=
       (M.decl p).outside e.ctx = false) ∧
   (∃ p h x, M.accepts p ∧ M.rowsHold p h ∧ Code.ScOnly (M.code p) ∧ Code.ClockFree (M.code p) ∧ M.execsB p h x ∧
     h.mca = true ∧ ¬ x.NoOutsideWrites (M.decl p).outside) ∧
+  -- The portability witness binds a run: `h` and `h'` agree on every field the leg pins and
+  -- differ in `dur` at an instruction occurring in the code, and some A run under `h` has an
+  -- event, so the untimed portability leg is exercised on a differing pair with a run.
   (∃ p h h', M.accepts p ∧ M.rowsHold p h ∧ M.rowsHold p h' ∧ h ≠ h' ∧ h.confined = h'.confined ∧ h.hash = h'.hash ∧
     h.mac = h'.mac ∧ h.keyOf = h'.keyOf ∧
     h.faults = h'.faults ∧ h.cpuFaults = h'.cpuFaults ∧ h.crashes = h'.crashes ∧ h.pageWords = h'.pageWords ∧
-    (h'.mca = true → h.mca = true) ∧ Code.ClockFree (M.code p)) ∧
+    (h'.mca = true → h.mca = true) ∧ Code.ClockFree (M.code p) ∧
+    (∃ pc ins w v, (M.code p).instr pc = some ins ∧ h.dur ins w v ≠ h'.dur ins w v ∧
+      ∃ x i e, M.execsA p h x ∧ x.event i = some e)) ∧
+  -- The A-to-B coupling is witnessed jointly: one accepted text and hardware stand under an A
+  -- run with an event and under the B execution that run couples to (the same execution).
+  (∃ p h x, M.accepts p ∧ M.rowsHold p h ∧ M.execsA p h x ∧ M.execsB p h x ∧
+    ∃ i e, x.event i = some e) ∧
+  -- The composition witnesses carry the composition legs' fault gate (`faults = false ∧
+  -- cpuFaults = false` for every composed program's hardware, `GabbroGoal` on A and B; the S
+  -- chain witness carries the same gate on its `SHw`), so they meet the legs as stated.
   (∃ (ps : List String) (hs : Nat → Hw) (w : Wiring) (state : Nat → (Nat → CSys) × Buffer)
     (label : Nat → Nat → Option CEv),
     w ≠ [] ∧ w.Ranked ∧ (∀ p ∈ ps, M.accepts p) ∧ (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) ∧
+    (∀ k, k < ps.length → (hs k).faults = false ∧ (hs k).cpuFaults = false) ∧
     DualSessions (fun k => M.decl (ps.getD k "")) ps.length w ∧
     state 0 = ((fun k => M.init (ps.getD k "")), []) ∧
     (∀ t, SysStep (fun k => M.code (ps.getD k "")) (fun k => M.decl (ps.getD k "")) hs ps.length w (state t) (label t)
@@ -71,7 +97,9 @@ def CodeModel.NonVacuousHead (M : CodeModel) : Prop :=
     ∃ t k, (deliver (w.out k) (label t k)).isSome) ∧
   (∃ (ps : List String) (hs : Nat → Hw) (w : Wiring) (xs : Nat → Execution) (dlv : DlvB),
     w ≠ [] ∧ w.Ranked ∧ (∀ p ∈ ps, M.accepts p) ∧
-    (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) ∧ DualSessions (fun k => M.decl (ps.getD k "")) ps.length w
+    (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) ∧
+    (∀ k, k < ps.length → (hs k).faults = false ∧ (hs k).cpuFaults = false) ∧
+    DualSessions (fun k => M.decl (ps.getD k "")) ps.length w
       ∧
     SysExecB (fun k => M.execsB (ps.getD k "") (hs k)) (fun k => (M.decl (ps.getD k "")).qlabel)
       (fun k => (hs k).authenticLink) ps.length w xs dlv ∧
@@ -89,6 +117,7 @@ def CodeModel.NonVacuousHead (M : CodeModel) : Prop :=
         S.SEv.crash) ∧ (trs k)[i]? ≠ some (s, S.SEv.crashWarm)) ∧
   (∃ (ps : List String) (hs : Nat → Hw) (w : Wiring) (xs : Nat → Nat → Execution) (dlvs : Nat → DlvB),
     w ≠ [] ∧ w.Ranked ∧ (∀ p ∈ ps, M.accepts p) ∧ (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) ∧
+    (∀ k, k < ps.length → (hs k).faults = false ∧ (hs k).cpuFaults = false) ∧
     DualSessions (fun k => M.decl (ps.getD k "")) ps.length w ∧
     SysChainB (fun k => M.execsB (ps.getD k "") (hs k)) (fun k => (M.decl (ps.getD k "")).qlabel)
       (fun k => (hs k).authenticLink) ps.length w xs dlvs ∧
@@ -101,6 +130,7 @@ def CodeModel.NonVacuousHead (M : CodeModel) : Prop :=
     (∀ p ∈ ps, M.accepts p) ∧ (∀ k, k < ps.length → M.hwOkS (ps.getD k "") (hws k) ∧
       S.OsOk (M.scontract (ps.getD k "")) (oss k)) ∧
     S.CallersBelow (fun k => M.simage (ps.getD k "")) w ∧ (∀ l ∈ w, S.DualLink (fun k => M.simage (ps.getD k "")) l) ∧
+    (∀ k, k < ps.length → (hws k).faults = false ∧ (hws k).cpuFaults = false) ∧
     S.SysChainS (fun k => M.simage (ps.getD k "")) oss hws ps.length w trs dlvs ∧
     S.SystemFairS (fun k => M.simage (ps.getD k "")) oss hws ps.length w trs dlvs ∧
     (∀ t k (i : Nat) (s : S.SState), k < ps.length → (trs t k)[i]? ≠ some (s,
