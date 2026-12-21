@@ -305,7 +305,7 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
           intro t d'' shp' hjt hti hevt
           have htmem : (t, d'') ∈ (List.range i).filterMap (fun s => match x.event s with
               | some (.switchDomain c' d shp) =>
-                  if c' == c && decide (x.po s i) && decide (¬ x.CrashBetween s i) then some (s, d) else none
+                  if c' == c' && decide (x.po s i) && decide (¬ x.CrashBetween s i) then some (s, d) else none
               | _ => none) := by
             have hcb_t : ¬ x.CrashBetween t i := fun hcb' => hcb (by
               obtain ⟨k, hk, hk1, hk2⟩ := hcb'
@@ -313,7 +313,7 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
             exact List.mem_filterMap.mpr ⟨t, List.mem_range.mpr (wf.hbForward t i (Hb.po hti)),
               by rw [hevt]; exact if_pos (by
                 simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq]
-                refine ⟨⟨?_, hti⟩, hcb_t⟩; rfl)⟩
+                refine ⟨⟨?_, hti⟩, hcb_t⟩ <;> first | rfl | trivial)⟩
           have hle := hmax hfsw hsws (t, d'') htmem
           have hlt : s < t := wf.hbForward s t (Hb.po hjt)
           omega
@@ -336,7 +336,7 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
           List.mem_filterMap.mpr ⟨s, List.mem_range.mpr (wf.hbForward s i (Hb.po hpo)),
             by rw [hev]; exact if_pos (by
               simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq]
-              refine ⟨⟨?_, hpo⟩, hcb⟩; rfl)⟩
+              refine ⟨⟨?_, hpo⟩, hcb⟩ <;> first | rfl | trivial)⟩
         rw [hsws_nil] at hmem
         cases hmem
     · cases hsps : ((List.range i).filterMap fun s => match x.event s with
@@ -365,12 +365,12 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
               intro t c1 d'' hevt hjt
               intro hti
               have htmem : (t, d'') ∈ (List.range i).filterMap (fun s => match x.event s with
-                  | some (.spawn c0 c' d) => if c' == c && decide (Hb x s i) then some (s, d) else none
+                  | some (.spawn c0 c' d) => if c' == c' && decide (Hb x s i) then some (s, d) else none
                   | _ => none) := by
                 exact List.mem_filterMap.mpr ⟨t, List.mem_range.mpr (wf.hbForward t i hti),
                   by rw [hevt]; exact if_pos (by
                     simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq]
-                    refine ⟨?_, hti⟩; rfl)⟩
+                    refine ⟨?_, hti⟩ <;> first | rfl | trivial)⟩
               have hle := hmax hfsp hsps (t, d'') htmem
               have hlt : s < t := wf.hbForward s t hjt
               omega
@@ -389,7 +389,7 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
             List.mem_filterMap.mpr ⟨s, List.mem_range.mpr (wf.hbForward s i hhb),
               by rw [hev]; exact if_pos (by
                 simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq]
-                refine ⟨?_, hhb⟩; rfl)⟩
+                refine ⟨?_, hhb⟩ <;> first | rfl | trivial)⟩
           rw [hsps_nil] at hmem
           cases hmem
         · rfl
