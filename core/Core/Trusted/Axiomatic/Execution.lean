@@ -35,14 +35,16 @@ def Execution.seedVal (x : Execution) (l : Nat) : Nat :=
   | some (b, n) => if b ≤ l ∧ l < b + n then x.img0 l else 0
   | none => 0
 /-- The device write `e` through `h` at `w` is the newest unconsumed device write at `l` before `u`: writes `l`,
-    no later writing device write at `l` intervenes, and no drain of `l` or crash between `w` and `u` consumed it. -/
+    no later writing device write at `l` intervenes, and no drain of `l` (a `drainDev` or a
+    `drainDevTo` at `l`), crash or reset between `w` and `u` consumed it. -/
 def newestDevWriteAt (event : Nat → Option Ev) (l w u : Nat) (h : Handle) (e : Event) : Prop :=
   event w = some (.devWrite h e) ∧ e.kind.writes = true ∧ e.loc = l ∧ w < u ∧
   (∀ w' h' e', w < w' → w' < u → event w' = some (.devWrite h' e') →
     e'.kind.writes = true → e'.loc ≠ l) ∧
   (∀ k, w < k → k < u → event k ≠ some (.drainDev l)) ∧
   (∀ k, w < k → k < u → event k ≠ some .crash) ∧
-  (∀ k, w < k → k < u → ∀ d, event k ≠ some (.resetDev d))
+  (∀ k, w < k → k < u → ∀ d, event k ≠ some (.resetDev d)) ∧
+  (∀ k, w < k → k < u → ∀ h' e' v, event k ≠ some (.drainDevTo h' e' v) ∨ e'.loc ≠ l)
 /-- The device write `e` through `h` at `w` is pending at `u`: it writes `l`, and no drain of
     `l` (a `drainDev` or a `drainDevTo` at `l`), crash or reset between `w` and `u` has emptied
     the queue at `l` — a drain names any one pending entry at its word and lands its value, and

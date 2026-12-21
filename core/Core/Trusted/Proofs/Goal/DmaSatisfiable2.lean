@@ -241,7 +241,7 @@ theorem temporal_drain_loses_refutable :
   have hnew : newestDevWriteAt dmaProtectEx.event 0 1 3 ⟨0, 0, true⟩
       { ctx := 0, kind := .write, loc := 0, order := .rlx, value := 1, rf := none, width := 1,
         ty := 0 } := by
-    refine ⟨rfl, rfl, rfl, by omega, ?_, ?_, ?_, ?_⟩
+    refine ⟨rfl, rfl, rfl, by omega, ?_, ?_, ?_, ?_, ?_⟩
     · intro w' h' e' hw1 hw2 hev' _
       have hw'2 : w' = 2 := by omega
       subst hw'2
@@ -258,6 +258,13 @@ theorem temporal_drain_loses_refutable :
       have hk2' : k = 2 := by omega
       subst hk2'
       cases hkEv
+    · intro k hk1 hk2 h' e' v'
+      refine Or.inl (fun hh => ?_)
+      have hk2' : k = 2 := by omega
+      subst hk2'
+      have he2 : dmaProtectEx.event 2 = some (.protect 0 ⟨0, 0, true⟩ 0) := rfl
+      rw [he2] at hh
+      cases hh
   obtain ⟨-, -, hnl⟩ := hall 3 0 1 ⟨0, 0, true⟩ _ rfl hnew
   refine hnl ⟨2, Hb.po (show (1 : Nat) < 2 by omega), by omega,
     Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨0, 0, true⟩, 0, rfl, rfl, rfl⟩)))), Or.inr ?_⟩
@@ -423,7 +430,7 @@ theorem temporal_drain_reloss_refutable :
     have hnew : newestDevWriteAt dmaDrainReLossEx.event 0 1 5 ⟨0, 0, true⟩
         { ctx := 0, kind := .write, loc := 0, order := .rlx, value := 1, rf := none, width := 1,
           ty := 0 } := by
-      refine ⟨rfl, rfl, rfl, by omega, ?_, ?_, ?_, ?_⟩
+      refine ⟨rfl, rfl, rfl, by omega, ?_, ?_, ?_, ?_, ?_⟩
       · intro w' h' e' hw1 hw2 hev' _
         rcases dmaDrainReLossEx_cases hev' with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ |
           ⟨rfl, -⟩ | ⟨rfl, -⟩
@@ -460,6 +467,10 @@ theorem temporal_drain_reloss_refutable :
         · cases hkEv
         · cases hkEv
         · exact absurd hk2 (by omega)
+      · intro k hk1 hk2 h' e' v'
+        refine Or.inl (fun hh => ?_)
+        rcases dmaDrainReLossEx_cases hh with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ |
+          ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> cases hh
     obtain ⟨-, -, hnl⟩ := hall 5 0 1 ⟨0, 0, true⟩ _ rfl hnew
     exact hnl ⟨4, Hb.po ⟨rfl, Or.inr (Or.inr rfl)⟩, by omega,
       Or.inl ⟨1, none, 0, rfl⟩, Or.inr hnog⟩
