@@ -328,9 +328,9 @@ theorem stepsWithoutEnd_joinNotBlocked_erfuellbar :
     intro e he
     simp only [List.mem_cons, List.mem_nil_iff, or_false] at he
     rcases he with rfl | rfl
-    · refine ⟨fun h => ?_, fun l v h => ?_, fun c' pc r v' cap h => ?_⟩
+    · refine ⟨fun h => ?_, fun h => ?_, fun l v h => ?_, fun c' pc r v' cap h => ?_⟩
       all_goals cases Option.some.inj h
-    · refine ⟨fun h => ?_, fun l v h => ?_, fun c' pc r v' cap h => ?_⟩
+    · refine ⟨fun h => ?_, fun h => ?_, fun l v h => ?_, fun c' pc r v' cap h => ?_⟩
       all_goals cases Option.some.inj h
   have hnot : ¬ StepsWithoutEnd joinWorkerCode (probDecl []) plainHw joinWorkerState 0 3 [] := by
     rintro ⟨hdisj, -⟩
@@ -397,9 +397,13 @@ theorem systemKept_afterBroken_erfuellbar :
     obtain ⟨k, hk, hor⟩ := hb
     have hk0 : k = 0 := by omega
     subst hk0
-    rcases hor with hor | ⟨kk, j, c, m, hmem, -, -⟩
+    rcases hor with hor | hor | ⟨kk, j, c, m, hmem, -, -⟩
     · change (if s = 0 ∧ (0 : Nat) = 0 then some (CEv.env .crash) else none) =
         some (CEv.env .crash) at hor
+      rw [if_neg (fun hc => absurd hc.1 (by omega))] at hor
+      cases hor
+    · change (if s = 0 ∧ (0 : Nat) = 0 then some (CEv.env .crash) else none) =
+        some (CEv.env .crashWarm) at hor
       rw [if_neg (fun hc => absurd hc.1 (by omega))] at hor
       cases hor
     · cases hmem

@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.Axiomatic.SecrecySatisfiableB
 public import Core.Trusted.Axiomatic.FlowB
+public import Core.Trusted.Axiomatic.Thread.Exec
 public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepACommon
 public import Core.Trusted.Proofs.Axiomatic.Refutable.SecrecyRefutable
 import Mathlib.Tactic.IntervalCases
@@ -242,11 +243,9 @@ theorem executionOf_erfuellbar :
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · constructor
       · intro a b s g o l k p hcr
-        obtain ⟨_, _, _, _, hev⟩ := hcr
-        exact (enone a _ hev).elim
+        rcases hcr with ⟨_, _, _, _, hev⟩ | ⟨_, _, _, _, _, hev⟩ <;> exact (enone a _ hev).elim
       · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 hcr
-        obtain ⟨_, _, _, _, hev⟩ := hcr
-        exact (enone a _ hev).elim
+        rcases hcr with ⟨_, _, _, _, hev⟩ | ⟨_, _, _, _, _, hev⟩ <;> exact (enone a _ hev).elim
     · intro a b _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ ha hb
       exact (enone a _ ha).elim
     · intro j h e a d _ hacc
@@ -258,7 +257,7 @@ theorem executionOf_erfuellbar :
     · intro j h e a d hacc
       exact (enone j _ hacc).elim
     · intro k _ hk
-      exact (enone k _ hk).elim
+      rcases hk with hk | hk <;> exact (enone k _ hk).elim
     · intro i j c c' l hi
       exact (enone i _ hi).elim
     · intro w1 w2 _ _ _ _ _ hi
