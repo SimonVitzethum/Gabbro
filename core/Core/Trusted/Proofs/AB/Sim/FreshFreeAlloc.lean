@@ -91,8 +91,8 @@ theorem freshFree_append_alloc {dom : Ctx → Domain} {dur : Option (Nat × Nat)
         · obtain ⟨c1, b1, s1, g1, o1, l1, k1, p1, d1, ly1, shp1, cv1, heq, -⟩ := hF
           exact absurd heq (fun h => by cases h)
         · obtain ⟨d1, a1, c1, b1, s1, g1, o1, l1, k1, p1, heq, -⟩ := hR
-          exact absurd (hevlen''.symm.trans heq) (fun h => by cases h)
-        · exact absurd (hevlen''.symm.trans hfv) (fun h => by cases h)
+          exact absurd heq (fun h => by cases h)
+        · exact absurd hfv (fun h => by cases h)
 
       · rintro ⟨hkeep, hb1, hb2⟩
         exact Or.inr (Or.inl (Or.inl ⟨c, base, size, Option.elim (((State.empty dom dur).after run).cells base) (0 : Nat) (fun cell : Cell => cell.gen + 1), ((State.empty dom dur).after run).dom c, label,
@@ -365,7 +365,7 @@ theorem freshFree_append_allocFresh {dom : Ctx → Domain} {dur : Option (Nat ×
     constructor
     · intro h
       obtain ⟨w', hw', hdev, hclearx⟩ := ih2.mp h
-      refine Or.inl ⟨⟨w', by omega, ?_, ?_⟩, by rfl, by rfl, by intro d h; cases h⟩
+      refine Or.inl ⟨⟨w', by omega, ?_, ?_⟩, by intro h; cases h, by intro h; cases h, by intro d h; cases h⟩
       · obtain ⟨hh', ee', hev', hw3, hl3⟩ := hdev
         exact ⟨hh', ee', hev', hw3, hl3⟩
       · intro k hk1 hk2
