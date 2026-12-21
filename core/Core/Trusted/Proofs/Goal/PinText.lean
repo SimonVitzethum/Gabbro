@@ -231,7 +231,6 @@ theorem printDeclText_wellFormed {ds : List DeclLine} (hne : ds ≠ [])
     · intro c n h
       rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh |
         hh <;> cases hh
-      omega
     · intro l n h; rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh
     <;> cases hh
     · intro l n h; rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh
