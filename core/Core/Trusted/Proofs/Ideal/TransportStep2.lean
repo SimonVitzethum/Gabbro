@@ -206,6 +206,16 @@ theorem outsideStep_congr {decl : Decl} {hw : Hw} {a b : State} (h : coreEquivSt
   · exact hout
   · exact hout
   · exact hout
+  · cases hout
+  · obtain ⟨h1, h2, h3, h4⟩ := hout
+    exact ⟨h1, h2, hstarted ▸ h3, hended ▸ h4⟩
+  · obtain ⟨hdecl, hdur, hshape, hz, hkeeps, hkind, hpos, hexec, hlabel, hreg, hdisj, hfree, hrange, hlayout, hpage, hbound, hcontent⟩ := hout
+    refine ⟨hdecl, hdur, hshape, hz, ?_, hkind, hpos, hexec, hlabel, ?_, ?_, ?_, hrange, hlayout, hpage, hbound, hcontent⟩
+    · cases h1 : b.durRegion <;> cases h2 : b.cells base <;> simp only [State.keeps, h1, h2, ← hdurRegion, ← hcells, ← hdom]; exact hkeeps
+    · intro bb nn hb; rw [← hdurRegion] at hb; exact hreg bb nn hb
+    · intro bb cell hb; rw [← hcells] at hb; exact hdisj bb cell hb
+    · intro cell hc1; rw [← hcells] at hc1; exact hfree cell hc1
+  · exact hout
 
 /-- Untimed-equal optional steps store the same words. -/
 theorem stores_congr {x y : Option Step} (h : y.map Step.untimed = x.map Step.untimed) :
