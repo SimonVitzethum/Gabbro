@@ -177,7 +177,7 @@ theorem apply_creator (s : State) (r : Step) (hr : ∀ snap : Snap, r ≠ .resto
 theorem creator_until {s₀ : State} {run : Run} {a : Nat} {c : Ctx} {base size lb : Nat} {kd : Kind} {p du : Nat}
     {ly : Nat → Option (Nat × Nat)} {ex : Bool}
     (ha : run[a]? = some (.alloc c base size lb kd p du ly ex shp) ∨
-      ∃ content, run[a]? = some (.allocFresh c base size lb kd p du ly ex shp content)) :
+      ∃ content, run[a]? = some (.allocFresh c base size lb kd p du ly ex shp content))
     (hres : ∀ snap : Snap, Step.restore snap ∉ run) :
     ∀ d, a + 1 + d ≤ run.length →
       (s₀.after (run.take (a + 1 + d))).creator base
@@ -280,12 +280,17 @@ theorem creator_live {s₀ : State} (hs : AdmissibleStart s₀) {run : Run} (hre
       ⟨c₂, sz, lb, kd, p, du, ly, ex, shp, hr, helim⟩ |
       ⟨c₂, sz, lb, kd, p, du, ly, ex, shp, cv, hr, helim⟩
     · obtain ⟨a, c', sz, lb, kd, p, du, ly, ex, shp, ha, hra, hcr⟩ := ih (by omega) hc0 hl0
-      refine ⟨a, c', sz, lb, kd, p, du, ly, ex, shp, by omega, Or.inl hra, ?_⟩
+      refine ⟨a, c', sz, lb, kd, p, du, ly, ex, shp, by omega, hra, ?_⟩
       rw [after_succ _ run hnl]
       rcases apply_creator ((s₀.after (run.take i))) run[i] (fun snap heq => hres snap (heq ▸ List.getElem_mem hnl)) loc cell.gen with
-        hleft | ⟨c₃, s₃, lb₃, kd₃, p₃, du₃, ly₃, ex₃, shp₃, hr3, helim3⟩
+        hleft | ⟨c₃, s₃, lb₃, kd₃, p₃, du₃, ly₃, ex₃, shp₃, hr3, helim3⟩ |
+        ⟨c₃, s₃, lb₃, kd₃, p₃, du₃, ly₃, ex₃, shp₃, cv₃, hr3, helim3⟩
       · rw [hg0] at hcr
         exact hleft.trans hcr
+      · exfalso
+        rw [hc0] at helim3
+        have h3 : cell0.gen + 1 = cell.gen := helim3
+        omega
       · exfalso
         rw [hc0] at helim3
         have h3 : cell0.gen + 1 = cell.gen := helim3
@@ -346,13 +351,19 @@ theorem gives_noCrash {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     obtain ⟨cap, hcap, hch⟩ := List.mem_map.mp hmem
     obtain ⟨g, hgs, hgive, hnone⟩ := held_inv' dom run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) s (Nat.le_of_lt hsl) c'' cap hcap
     rcases Nat.lt_trichotomy g f with hgf | hgf | hgf
-    · exact hnone f hgf hfs (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hfB)))))))
+    · rcases hfB with hfB | hfB
+      · exact hnone f hgf hfs (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hfB)))))))
+      · exact hnone f hgf hfs (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hfB)))))))
     · subst hgf
-      rcases hgive with ⟨_, _, _, _, _, _, _, shp, hes', _⟩ | ⟨_, _, _, _, _, _, _, _, _, hes', _⟩ | ⟨_, _, _, hes'⟩ |
-        ⟨_, _, hes'⟩ | ⟨_, _, hes', _⟩ | ⟨_, _, _shp, hes', _, _⟩ <;>
+      rcases hfB with hfB | hfB <;>
+        rcases hgive with ⟨_, _, _, _, _, _, _, shp, hes', _⟩ | ⟨_, _, _, _, _, _, _, _, _, hes', _⟩ | ⟨_, _, _, hes'⟩ |
+          ⟨_, _, hes'⟩ | ⟨_, _, hes', _, _⟩ | ⟨_, _, _shp, hes', _, _⟩ <;>
         exact absurd (hes'.symm.trans hfB) (fun h => by cases h)
-    · exact ih g hgs c'' (toHandle cap) (by rw [hch]; exact hb) (by rw [hch]; exact hg) hgive
-        ⟨f, hfB, hf1, hb_from_crash hgf hfB (hsome g (by omega))⟩
+    · rcases hfB with hfB | hfB
+      · exact ih g hgs c'' (toHandle cap) (by rw [hch]; exact hb) (by rw [hch]; exact hg) hgive
+          ⟨f, Or.inl hfB, hf1, hb_from_crash hgf hfB (hsome g (by omega))⟩
+      · exact ih g hgs c'' (toHandle cap) (by rw [hch]; exact hb) (by rw [hch]; exact hg) hgive
+          ⟨f, Or.inr hfB, hf1, hb_from_crashWarm hgf hfB (hsome g (by omega))⟩
 
 /-- The cell component of `NoLeak` at a step of `c` (an end or a domain switch) whose leak and race
 facts are given: every cell whose handle `c` holds there has ended before, in happens-before. -/
