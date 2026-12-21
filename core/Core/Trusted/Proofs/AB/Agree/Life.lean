@@ -150,9 +150,11 @@ theorem created_preempt {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
     have hw : (∃ c₁ h a shp, r = .grant c₁ c'' h a shp) ∨ ∃ c₁ h shp, r = .share c₁ c'' h shp := hw
     refine stepHb_read hR (StepHb.sync ⟨hgs, ?_⟩)
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-      ⟨c₀, c'', _, _, hrs, hr, Or.inr hw, fun k h1 h2 hk => ?_⟩)))))))))
-    exact hnone k h1 h2 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-      ((crash_reading (dR := dR) (dom := dom)).mp hk))))))))
+      ⟨c₀, c'', _, _, hrs, hr, Or.inr hw,
+        fun k h1 h2 => ⟨fun hk => hnone k h1 h2 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+          ((crash_reading (dR := dR) (dom := dom)).mp hk))))))),
+        fun hk => hnone k h1 h2 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+          ((crashWarm_reading (dR := dR) (dom := dom)).mp hk))))))))⟩⟩)))))))))
   rcases hgive with ⟨size, o, lb, kd, p, du, ly, shp, hge, _⟩ |
     ⟨size, o, lb, kd, p, du, ly, shp, content, hge, _⟩ | ⟨d, a, shp2, hge⟩ | ⟨d, shp2, hge⟩ |
     ⟨h0, _, hge, hb0, hg0, _⟩ | ⟨c3, hs3, _shp, hge, _, hm3⟩
@@ -243,40 +245,54 @@ theorem noCrash_of_live {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
     have hge : GenAtLeast base cell.gen ((State.empty dom dR).after (run.take (a + 1))) :=
       ⟨cell0, hc0, Nat.le_of_eq hg0.symm⟩
     obtain ⟨cellk, hck, hgk⟩ := after_take_mono (Q := GenAtLeast base cell.gen)
-      (fun s r h => apply_genAtLeast s r h) _ run (by omega : a + 1 ≤ kc) hge
-    have hrk := (crash_reading (dR := dR) (dom := dom)).mpr hkc
-    have hkcl : kc < run.length := (List.getElem?_eq_some_iff.mp hrk).1
-    have hrk' : run[kc] = .crash := by
-      rw [List.getElem?_eq_getElem hkcl] at hrk
-      exact Option.some.inj hrk
+      (fun s r hr h => apply_genAtLeast s r hr h) _ run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (by omega : a + 1 ≤ kc) hge
     have hdead : Dead base cell.gen ((State.empty dom dR).after (run.take (kc + 1))) := by
-      rw [after_succ _ run hkcl, hrk']
-      exact ⟨{ cellk with state := .freed }, by rw [apply_crash_cells, hck]; rfl, hgk, fun _ h => by cases h⟩
-    have hd := dead_stays _ run hdead (k - (kc + 1)) (by omega)
+      rcases hkc with hkc | hkc
+      · have hrk := (crash_reading (dR := dR) (dom := dom)).mpr hkc
+        have hkcl : kc < run.length := (List.getElem?_eq_some_iff.mp hrk).1
+        have hrk' : run[kc] = .crash := by
+          rw [List.getElem?_eq_getElem hkcl] at hrk
+          exact Option.some.inj hrk
+        rw [after_succ _ run hkcl, hrk']
+        exact ⟨{ cellk with state := .freed }, by rw [apply_crash_cells, hck]; rfl, hgk, fun _ h => by cases h⟩
+      · have hrk := (crashWarm_reading (dR := dR) (dom := dom)).mpr hkc
+        have hkcl : kc < run.length := (List.getElem?_eq_some_iff.mp hrk).1
+        have hrk' : run[kc] = .crashWarm := by
+          rw [List.getElem?_eq_getElem hkcl] at hrk
+          exact Option.some.inj hrk
+        rw [after_succ _ run hkcl, hrk']
+        exact ⟨{ cellk with state := .freed }, by rw [apply_crashWarm_cells, hck]; rfl, hgk, fun _ h => by cases h⟩
+    have hd := dead_stays _ run hdead (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (k - (kc + 1)) (by omega)
     rw [show kc + 1 + (k - (kc + 1)) = k by omega, Dead, hcell] at hd
     obtain ⟨cell', hc', _, hnl⟩ := hd
     cases hc'
     exact hnl rfl hlive
   · obtain ⟨_, _, _, cell0, hc0, hg0, _, _⟩ := reading_allocFresh (s₀ := State.empty dom dR) (run := run) hea
-  obtain ⟨c0, du0, ly0, shp0, hea⟩ := hcr
-  obtain ⟨_, _, _, cell0, hc0, hg0, _, _⟩ := reading_alloc (s₀ := State.empty dom dR) (run := run) hea
-  have hge : GenAtLeast base cell.gen ((State.empty dom dR).after (run.take (a + 1))) :=
-    ⟨cell0, hc0, Nat.le_of_eq hg0.symm⟩
-  obtain ⟨cellk, hck, hgk⟩ := after_take_mono (Q := GenAtLeast base cell.gen)
-    (fun s r hr h => apply_genAtLeast s r hr h) _ run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (by omega : a + 1 ≤ kc) hge
-  have hrk := (crash_reading (dR := dR) (dom := dom)).mpr hkc
-  have hkcl : kc < run.length := (List.getElem?_eq_some_iff.mp hrk).1
-  have hrk' : run[kc] = .crash := by
-    rw [List.getElem?_eq_getElem hkcl] at hrk
-    exact Option.some.inj hrk
-  have hdead : Dead base cell.gen ((State.empty dom dR).after (run.take (kc + 1))) := by
-    rw [after_succ _ run hkcl, hrk']
-    exact ⟨{ cellk with state := .freed }, by rw [apply_crash_cells, hck]; rfl, hgk, fun _ h => by cases h⟩
-  have hd := dead_stays _ run hdead (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (k - (kc + 1)) (by omega)
-  rw [show kc + 1 + (k - (kc + 1)) = k by omega, Dead, hcell] at hd
-  obtain ⟨cell', hc', _, hnl⟩ := hd
-  cases hc'
-  exact hnl rfl hlive
+    have hge : GenAtLeast base cell.gen ((State.empty dom dR).after (run.take (a + 1))) :=
+      ⟨cell0, hc0, Nat.le_of_eq hg0.symm⟩
+    obtain ⟨cellk, hck, hgk⟩ := after_take_mono (Q := GenAtLeast base cell.gen)
+      (fun s r hr h => apply_genAtLeast s r hr h) _ run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (by omega : a + 1 ≤ kc) hge
+    have hdead : Dead base cell.gen ((State.empty dom dR).after (run.take (kc + 1))) := by
+      rcases hkc with hkc | hkc
+      · have hrk := (crash_reading (dR := dR) (dom := dom)).mpr hkc
+        have hkcl : kc < run.length := (List.getElem?_eq_some_iff.mp hrk).1
+        have hrk' : run[kc] = .crash := by
+          rw [List.getElem?_eq_getElem hkcl] at hrk
+          exact Option.some.inj hrk
+        rw [after_succ _ run hkcl, hrk']
+        exact ⟨{ cellk with state := .freed }, by rw [apply_crash_cells, hck]; rfl, hgk, fun _ h => by cases h⟩
+      · have hrk := (crashWarm_reading (dR := dR) (dom := dom)).mpr hkc
+        have hkcl : kc < run.length := (List.getElem?_eq_some_iff.mp hrk).1
+        have hrk' : run[kc] = .crashWarm := by
+          rw [List.getElem?_eq_getElem hkcl] at hrk
+          exact Option.some.inj hrk
+        rw [after_succ _ run hkcl, hrk']
+        exact ⟨{ cellk with state := .freed }, by rw [apply_crashWarm_cells, hck]; rfl, hgk, fun _ h => by cases h⟩
+    have hd := dead_stays _ run hdead (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (k - (kc + 1)) (by omega)
+    rw [show kc + 1 + (k - (kc + 1)) = k by omega, Dead, hcell] at hd
+    obtain ⟨cell', hc', _, hnl⟩ := hd
+    cases hc'
+    exact hnl rfl hlive
 
 /-- No crash lies between the creation of a cell and a step of A that uses a handle of it: a crash ends every
     cell, and A uses only live cells. -/
@@ -339,10 +355,15 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
           show (readRun (State.empty dom dR) [] run)[i]? = _
           rw [reading_at_step hri, readStep_free]
         obtain ⟨-, -, -, -, -, -, -, -, -, hends⟩ := live_of_use hR hri rfl
-        refine Or.inr ⟨a, size, owner, label, kind, purpose, dur, ly, shpA, hev, ?_, ?_, hends⟩
-        · exact Hb.po ⟨ha, .alloc c via.loc size via.gen owner label kind purpose dur ly shpA,
-            .free c (toHandle via) d shp, hev, hevi, rfl, rfl, rfl⟩
-        · exact noCrash_of_use hR hri rfl ⟨c, dur, ly, shpA, hev⟩
+        rcases hev with hev | ⟨cv, hev⟩
+        · refine Or.inr ⟨a, size, owner, label, kind, purpose, dur, ly, shpA, Or.inl hev, ?_, ?_, hends⟩
+          · exact Hb.po ⟨ha, .alloc c via.loc size via.gen owner label kind purpose dur ly shpA,
+              .free c (toHandle via) d shp, hev, hevi, rfl, rfl, rfl⟩
+          · exact noCrash_of_use hR hri rfl (Or.inl ⟨c, dur, ly, shpA, hev⟩)
+        · refine Or.inr ⟨a, size, owner, label, kind, purpose, dur, ly, shpA, Or.inr ⟨cv, hev⟩, ?_, ?_, hends⟩
+          · exact Hb.po ⟨ha, .allocFresh c via.loc size via.gen owner label kind purpose dur ly shpA cv,
+              .free c (toHandle via) d shp, hev, hevi, rfl, rfl, rfl⟩
+          · exact noCrash_of_use hR hri rfl (Or.inr ⟨c, dur, ly, shpA, cv, hev⟩)
     | _ => cases hstep
   · obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
     have hms := allSteps_at h hk
@@ -416,27 +437,50 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       cases hcell'
       obtain ⟨n, c', du, shp', hnlt, hev⟩ := cells_created_kind dom run hres i (Nat.le_of_lt hk) via.loc cell hcell
       have hposw : ∀ off ty w, off < cell.size → cell.layout off = some (ty, w) → 0 < w := by
-        obtain ⟨hnl, hsn⟩ := reading_at hev
-        have hmsn := allSteps_at h hnl
-        revert hsn hmsn
-        generalize run[n] = rn
-        intro hsn hmsn
-        cases rn with
-        | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp =>
-          injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _
-          rw [hs0, hly0]
-          intro off ty w hoff hl
-          exact (hmsn.2.2.2.2.2.1 off ty w hoff hl).1
-        | _ => cases hsn
+        rcases hev with hev | ⟨cv, hev⟩
+        · obtain ⟨hnl, hsn⟩ := reading_at hev
+          have hmsn := allSteps_at h hnl
+          revert hsn hmsn
+          generalize run[n] = rn
+          intro hsn hmsn
+          cases rn with
+          | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp =>
+            injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _
+            rw [hs0, hly0]
+            intro off ty w hoff hl
+            exact (hmsn.2.2.2.2.2.1 off ty w hoff hl).1
+          | _ => cases hsn
+        · obtain ⟨hnl, hsn⟩ := reading_at hev
+          have hmsn := allSteps_at h hnl
+          revert hsn hmsn
+          generalize run[n] = rn
+          intro hsn hmsn
+          cases rn with
+          | allocFresh c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp cv0 =>
+            injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _ _
+            rw [hs0, hly0]
+            intro off ty w hoff hl
+            exact hmsn.2.2.2.2.2.1 off ty w hl
+          | _ => cases hsn
       refine ⟨n, c', cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose, du, cell.layout, shp', ?_, hnlt, hlo,
         hly, hposw _ _ _ ((Nat.sub_lt_iff_lt_add' hlo).mpr hhi) hly, hfit, fun hw => ?_⟩
-      · show (readRun (State.empty dom dR) [] run)[n]? = _
-        rw [hev]
-        show some (Ev.alloc c' via.loc cell.size cell.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du
-            cell.layout shp') =
-          some (Ev.alloc c' via.loc cell.size via.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du
-            cell.layout shp')
-        rw [hgen]
+      · rcases hev with hev | ⟨cv, hev⟩
+        · refine Or.inl ?_
+          show (readRun (State.empty dom dR) [] run)[n]? = _
+          rw [hev]
+          show some (Ev.alloc c' via.loc cell.size cell.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du
+              cell.layout shp') =
+            some (Ev.alloc c' via.loc cell.size via.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du
+              cell.layout shp')
+          rw [hgen]
+        · refine Or.inr ⟨cv, ?_⟩
+          show (readRun (State.empty dom dR) [] run)[n]? = _
+          rw [hev]
+          show some (Ev.allocFresh c' via.loc cell.size cell.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du
+              cell.layout shp' cv) =
+            some (Ev.allocFresh c' via.loc cell.size via.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du
+              cell.layout shp' cv)
+          rw [hgen]
       · rw [hexec]
         cases cell.kind <;> exact fun h => CellKind.noConfusion h
     | _ => cases hstep
@@ -475,13 +519,23 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       | _ => cases hsn
     refine ⟨n, c', cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose, du, cell.layout, shp', ?_, hnlt, hlo,
         hly, hposw _ _ _ ((Nat.sub_lt_iff_lt_add' hlo).mpr hhi) hly, hfit, fun hw => ?_⟩
-    · show (readRun (State.empty dom dR) [] run)[n]? = _
-      rw [hev]
-      show some (Ev.alloc c' via.loc cell.size cell.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du
-          cell.layout shp') =
-        some (Ev.alloc c' via.loc cell.size via.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du
-          cell.layout shp')
-      rw [hgen]
+    · rcases hev with hev | ⟨cv, hev⟩
+      · refine Or.inl ?_
+        show (readRun (State.empty dom dR) [] run)[n]? = _
+        rw [hev]
+        show some (Ev.alloc c' via.loc cell.size cell.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du
+            cell.layout shp') =
+          some (Ev.alloc c' via.loc cell.size via.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du
+            cell.layout shp')
+        rw [hgen]
+      · refine Or.inr ⟨cv, ?_⟩
+        show (readRun (State.empty dom dR) [] run)[n]? = _
+        rw [hev]
+        show some (Ev.allocFresh c' via.loc cell.size cell.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du
+            cell.layout shp' cv) =
+          some (Ev.allocFresh c' via.loc cell.size via.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du
+            cell.layout shp' cv)
+        rw [hgen]
     · rw [hexec hw]
       cases cell.kind <;> exact fun h => CellKind.noConfusion h
   | _ => cases hstep
