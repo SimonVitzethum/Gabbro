@@ -314,7 +314,12 @@ theorem xErase_noEffectLeak : Current xErase ∧ NoLeak xErase ∧ Confined xEra
       · cases heq
       · cases heq
       · cases heq
-        intro _
+        have hord : ∀ f, xErase.Ends f h.base h.gen → f < i → Hb xErase f i := by
+          intro f hf _
+          rcases hf with ⟨c', h', d, shp', hev, -, -⟩ | ⟨c', h', shp', hev, -, -⟩ |
+            ⟨c', h', shp', hev, -, -⟩ <;>
+            rcases xErase_cases f _ hev with ⟨_, he2⟩ | ⟨_, he2⟩ | ⟨_, he2⟩ | ⟨_, he2⟩ <;> cases he2
+        refine ⟨hord, fun _ => ?_⟩
         obtain ⟨s, -, hg, -⟩ := hh
         rcases hg with ⟨size, owner, label, kind, purpose, dur, ly, shp, hev, -⟩ |
           ⟨size, owner, label, kind, purpose, dur, ly, shp, _, hev, -⟩ |
