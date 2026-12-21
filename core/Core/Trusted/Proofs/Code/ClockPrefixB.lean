@@ -130,7 +130,7 @@ theorem thread_clockRead {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {t : 
     rcases hm with hhead | hm
     · cases congrArg Prod.snd hhead
     · obtain ⟨hend1, -, -⟩ := hend
-      rcases hend1 (i, .clockRead c v) hm with h1 | h1 | h1 <;> cases h1
+      rcases hend1 (i, .clockRead c v) hm with ⟨_, h1⟩ | h1 | h1 <;> cases h1
   | stopCrash dm _ _ _ hend _ _ ih =>
     rw [List.mem_cons] at hm
     rcases hm with hhead | hm
@@ -138,7 +138,7 @@ theorem thread_clockRead {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {t : 
     · rw [List.mem_append] at hm
       rcases hm with hm | hm
       · obtain ⟨hend1, -, -⟩ := hend
-        rcases hend1 (i, .clockRead c v) hm with h1 | h1 | h1 <;> cases h1
+        rcases hend1 (i, .clockRead c v) hm with ⟨_, h1⟩ | h1 | h1 <;> cases h1
       · rw [List.mem_cons] at hm
         rcases hm with hhead | hm
         · cases congrArg Prod.snd hhead
@@ -170,7 +170,7 @@ theorem thread_clockRead {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {t : 
     · rw [List.mem_append] at hm
       rcases hm with hm | hm
       · obtain ⟨hend1, -, -⟩ := hend
-        rcases hend1 (i, .clockRead c v) hm with h1 | h1 | h1 <;> cases h1
+        rcases hend1 (i, .clockRead c v) hm with ⟨_, h1⟩ | h1 | h1 <;> cases h1
       · rw [List.mem_cons] at hm
         rcases hm with hhead | hm
         · cases congrArg Prod.snd hhead
@@ -192,7 +192,7 @@ theorem thread_clockRead {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {t : 
     · rw [List.mem_append] at hm
       rcases hm with hm | hm
       · obtain ⟨hend1, -, -⟩ := hend
-        rcases hend1 (i, .clockRead c v) hm with h1 | h1 | h1 <;> cases h1
+        rcases hend1 (i, .clockRead c v) hm with ⟨_, h1⟩ | h1 | h1 <;> cases h1
       · rw [List.mem_cons] at hm
         rcases hm with hhead | hm
         · cases congrArg Prod.snd hhead
