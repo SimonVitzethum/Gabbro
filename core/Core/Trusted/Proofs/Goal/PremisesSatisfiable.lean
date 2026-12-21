@@ -65,7 +65,7 @@ theorem tickClockRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ 
       have hlt : i < 2 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> simp only [tickClockRun] at hi <;> cases hi
   refine ⟨⟨?_, ?_, tickClockRun_leakFree, ?_, hcrypto, ?_, ?_, ?_, ?_, ?_,
-    raceFree_of_oneCtx hctx (noDrain_of_all rfl), budgetsMet_none,
+    raceFree_of_oneCtx hctx (noDrain_of_all rfl) (noDrainTo_of_all rfl), budgetsMet_none,
     ⟨?_, tickClockRun_requiredOrdered⟩, ?_,
     crashImages_of_noCrash (noCrash_of_all rfl), ?_, boundsMet_trivial, ?_, ?_⟩,
     ⟨disjointRun_of_small rfl (fun _ _ h => by cases h),

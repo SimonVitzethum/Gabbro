@@ -119,7 +119,7 @@ theorem crashRun_images : CrashImages crashDecl (State.empty fun _ => 0) crashRu
 /-- The crash run keeps every guarantee of A. -/
 theorem crashRun_erfuellbar : ABundle crashDecl { hwZero with persistAtomic8 := true } (State.empty fun _ => 0) crashRun := by
   have hctx : ∀ r ∈ crashRun, r.ctx = 0 := oneCtx_of_all rfl
-  refine ⟨⟨crashRun_memorySafe, ?_, ?_, ?_, crashRun_crypto, ?_, ?_, ?_, ?_, ?_, raceFree_of_oneCtx hctx (noDrain_of_all rfl),
+  refine ⟨⟨crashRun_memorySafe, ?_, ?_, ?_, crashRun_crypto, ?_, ?_, ?_, ?_, ?_, raceFree_of_oneCtx hctx (noDrain_of_all rfl) (noDrainTo_of_all rfl),
       budgetsMet_none, ⟨?_, requiredOrdered_of_all rfl⟩, crashRun_consistent, crashRun_images, ?_,
       boundsMet_of_total (fun _ => rfl) (fun _ => rfl) (fun _ _ h => by cases h) rfl
         (fun snap hmem => by

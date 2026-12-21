@@ -275,7 +275,7 @@ theorem cryptoRun_constTime : ConstTime trivialDecl.constDuration (State.empty f
 /-- The cryptographic run keeps every guarantee of A. -/
 theorem cryptoRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0) cryptoRun := by
   have hctx : ∀ r ∈ cryptoRun, r.ctx = 0 := oneCtx_of_all rfl
-  refine ⟨⟨cryptoRun_memorySafe, ?_, ?_, ?_, cryptoRun_crypto, ?_, ?_, ?_, ?_, cryptoRun_constTime, raceFree_of_oneCtx hctx (noDrain_of_all rfl), budgetsMet_none, ⟨?_, requiredOrdered_of_all rfl⟩, ?_, crashImages_of_noCrash (noCrash_of_all rfl), ?_,
+  refine ⟨⟨cryptoRun_memorySafe, ?_, ?_, ?_, cryptoRun_crypto, ?_, ?_, ?_, ?_, cryptoRun_constTime, raceFree_of_oneCtx hctx (noDrain_of_all rfl) (noDrainTo_of_all rfl), budgetsMet_none, ⟨?_, requiredOrdered_of_all rfl⟩, ?_, crashImages_of_noCrash (noCrash_of_all rfl), ?_,
       boundsMet_trivial, ?_, ?_⟩,
     ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockExclusive_of_noAcquire (noAcquire_of_all rfl),
       ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, protocolsKept_none, ?_⟩
@@ -338,7 +338,7 @@ theorem cellRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0)
       have hlt : i < 10 := by have hh := (List.getElem?_eq_some_iff.mp hi).1; simpa only [cellRun, List.length_cons, List.length_nil] using hh
       interval_cases i <;> simp only [cellRun] at hi <;> cases hi
   refine ⟨⟨cellRun_memorySafe, ?_, ?_, ?_, hcrypto, ?_, cellRun_confinement, ?_, ?_, ?_,
-      raceFree_of_oneCtx hctx (noDrain_of_all rfl), budgetsMet_none, ⟨?_, requiredOrdered_of_all rfl⟩, ?_, crashImages_of_noCrash (noCrash_of_all rfl), ?_,
+      raceFree_of_oneCtx hctx (noDrain_of_all rfl) (noDrainTo_of_all rfl), budgetsMet_none, ⟨?_, requiredOrdered_of_all rfl⟩, ?_, crashImages_of_noCrash (noCrash_of_all rfl), ?_,
       boundsMet_trivial, ?_, ?_⟩,
     ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockExclusive_of_noAcquire (noAcquire_of_all rfl),
       ?_, ?_, ?_, ?_, cellRun_shares, ?_⟩, ?_, protocolsKept_none, ?_⟩

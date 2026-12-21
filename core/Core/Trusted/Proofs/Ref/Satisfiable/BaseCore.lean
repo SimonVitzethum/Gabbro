@@ -71,6 +71,7 @@ theorem ofHw_of_touchStep {r : Step} {l : Loc} (h : r.ReadsMem l ∨ r.WritesMem
 /-- A run of one context is race-free. -/
 def Step.noDrain : Step → Bool
   | .drainDev _ => false
+  | .drainDevTo .. => false
   | _ => true
 
 theorem noDrain_of_all {run : Run} (h : (run.all Step.noDrain) = true) :
@@ -79,8 +80,15 @@ theorem noDrain_of_all {run : Run} (h : (run.all Step.noDrain) = true) :
   have hd := List.all_eq_true.mp h _ hl
   cases hd
 
+theorem noDrainTo_of_all {run : Run} (h : (run.all Step.noDrain) = true) :
+    ∀ c v e val, Step.drainDevTo c v e val ∉ run := by
+  intro c v e val hl
+  have hd := List.all_eq_true.mp h _ hl
+  cases hd
+
 theorem raceFree_of_oneCtx {init : State} {run : Run} {c : Ctx} (h : ∀ r ∈ run, r.ctx = c)
-    (hdrain : ∀ l, Step.drainDev l ∉ run) :
+    (hdrain : ∀ l, Step.drainDev l ∉ run)
+    (hdrainTo : ∀ c v e val, Step.drainDevTo c v e val ∉ run) :
     RaceFree init run := by
   refine ⟨fun i j hr => ?_, fun i f c' cap e _shp hi _ he _ _ hfi => ?_, fun i c' d' z cz e _shp hi hz hzi _ =>
     stepHb_of_oneCtx h hzi hz hi rfl rfl, fun w z c' v ev a d cz e hw _ hz hwz _ _ _ =>
@@ -96,7 +104,9 @@ theorem raceFree_of_oneCtx {init : State} {run : Run} {c : Ctx} (h : ∀ r ∈ r
       ⟨c10, v10, ev10, a10, d10, l10, cw10, vw10, ew10, hi10, hj10, _, _, _, _, hn1, hn2⟩ |
       ⟨l11, cw11, vw11, ew11, c11, v11, ev11, a11, d11, hi11, hj11, _, _, _, _, hn1, hn2⟩ |
       ⟨c12, v12, ev12, c12', e12, hi12, hj12, _, _, hn1, hn2⟩ |
-      ⟨l13, cw13, vw13, ew13, c13, e13, hi13, hj13, _, _, _, _, hn1, hn2⟩
+      ⟨l13, cw13, vw13, ew13, c13, e13, hi13, hj13, _, _, _, _, hn1, hn2⟩ |
+      ⟨c14, v14, ev14, a14, d14, cw14, vw14, ew14, val14, hi14, hj14, _, _, hn1, hn2⟩ |
+      ⟨cw15, vw15, ew15, val15, c15, v15, ev15, a15, d15, hi15, hj15, _, _, hn1, hn2⟩
     · rcases Nat.lt_trichotomy i j with hlt | heq | hgt
       · exact hn1 (stepHb_of_oneCtx h hlt hi hj rfl rfl)
       · subst heq
@@ -151,6 +161,8 @@ theorem raceFree_of_oneCtx {init : State} {run : Run} {c : Ctx} (h : ∀ r ∈ r
         cases hj12
       · exact hn2 (stepHb_of_oneCtx h hgt hj12 hi12 rfl rfl)
     · exact (hdrain l13 (List.mem_of_getElem? hi13)).elim
+    · exact (hdrainTo cw14 vw14 ew14 val14 (List.mem_of_getElem? hj14)).elim
+    · exact (hdrainTo cw15 vw15 ew15 val15 (List.mem_of_getElem? hi15)).elim
   · rcases some_of_bind_some he with ⟨b, hb⟩
     rw [hb] at he
     exact stepHb_of_oneCtx h hfi hb hi (ofHw_of_capEnded he) rfl
