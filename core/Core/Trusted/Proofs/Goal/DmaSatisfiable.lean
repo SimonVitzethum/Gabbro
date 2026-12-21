@@ -323,7 +323,8 @@ theorem temporal_drain_refutable :
       · exact absurd hk1 (by omega)
       · cases hkEv
       · cases hkEv
-      · exact absurd hk2 (by omega)    · intro k hk1 hk2 d hkEv
+      · exact absurd hk2 (by omega)
+    · intro k hk1 hk2 d hkEv
       rcases dmaLiveEx_cases hkEv with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩
       · exact absurd hk1 (by omega)
       · cases hkEv
