@@ -225,24 +225,6 @@ def SInstr.encodable : SInstr → Bool
   | .movRI _ imm => decide (imm < 2 ^ 64)
   | _ => true
 
-/-- The instruction addresses an instruction at `pc` may continue at: a jump target, or the
-    target and the next address for a conditional jump, else the next address. -/
-def SInstr.succs (pc : Nat) : SInstr → List Nat
-  | .jmp t => [t]
-  | .jcc _ t => [t, pc + 1]
-  | _ => [pc + 1]
-
-/-- `pc` is reachable in `code`: from address `0`, along successors of code words there. -/
-inductive Reachable (code : Nat → Option SInstr) : Nat → Prop where
-  | start : Reachable code 0
-  | step {pc t : Nat} : Reachable code pc → t ∈ (code pc).elim [] (SInstr.succs pc) → Reachable code t
-
-/-- A code table is closed on S (`Code.Closed` on A): every reachable address holds an encodable
-    code word. Running past the code end traps on S (`SStep.udTrap`) where a real CPU decodes the
-    following bytes; the goal requires closure of every accepted program's S image (not a premise). -/
-def codeClosed (code : Nat → Option SInstr) : Prop :=
-  ∀ pc, Reachable code pc → ∃ i, code pc = some i ∧ i.encodable = true
-
 /-- The host answer's stores as the buffer holds them: each store split into word-sized pendings
     (eight bytes from its start, the last partial), so the answer reaches memory word by word in
     separate drain steps, visible to a concurrent thread word by word as a real `copy_to_user` is,
