@@ -389,6 +389,276 @@ theorem xPhysO_consistent : Consistent xPhysO (some 0) (fun _ => none) (fun _ =>
           rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
     (fun h => by cases h) rfl rfl rfl rfl rfl
 
+
+/-- The one-event run of a wall-clock jump. -/
+def xClockJ : Execution := Execution.ofList [.clockJump 0 0] (fun _ => 0)
+
+theorem xClockJ_cases : ∀ i (e : Ev), xClockJ.event i = some e → i = 0 ∧ e = .clockJump 0 0 := by
+  intro i e h
+  have h' : ([.clockJump 0 0] : List Ev)[i]? = some e := h
+  have hlt : i < 1 := (List.getElem?_eq_some_iff.mp h').1
+  have hi0 : i = 0 := by omega
+  subst hi0
+  simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
+  exact ⟨rfl, h'.symm⟩
+
+theorem xClockJ_consistent : Consistent xClockJ (some 0) (fun _ => none) (fun _ => true)
+    (fun _ => false) :=
+  consistent_single_dev _ xClockJ_cases (fun c h hu => False.elim hu) rfl
+    (by intro k hk
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
+        rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+    (fun h => by cases h) rfl rfl rfl rfl rfl
+
+/-- The one-event run of a partial device reset. -/
+def xReset : Execution := Execution.ofList [.resetDev 0] (fun _ => 0)
+
+theorem xReset_cases : ∀ i (e : Ev), xReset.event i = some e → i = 0 ∧ e = .resetDev 0 := by
+  intro i e h
+  have h' : ([.resetDev 0] : List Ev)[i]? = some e := h
+  have hlt : i < 1 := (List.getElem?_eq_some_iff.mp h').1
+  have hi0 : i = 0 := by omega
+  subst hi0
+  simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
+  exact ⟨rfl, h'.symm⟩
+
+theorem xReset_consistent : Consistent xReset (some 0) (fun _ => none) (fun _ => true)
+    (fun _ => false) :=
+  consistent_single_dev _ xReset_cases (fun c h hu => False.elim hu) rfl
+    (by intro k hk
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
+        rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+    (fun h => by cases h) rfl rfl rfl rfl rfl
+
+/-- The one-event run of an unzeroed allocation. -/
+def xFresh : Execution :=
+  Execution.ofList [.allocFresh 0 0 1 0 0 .data 0 0 (fun _ => none) false 0 (fun _ => 0)] (fun _ => 0)
+
+/-- The only event of the unzeroed-allocation run is at index `0`. -/
+theorem xFresh_cases : ∀ i (e : Ev), xFresh.event i = some e →
+    i = 0 ∧ e = .allocFresh 0 0 1 0 0 .data 0 0 (fun _ => none) false 0 (fun _ => 0) := by
+  intro i e h
+  have h' : ([.allocFresh 0 0 1 0 0 .data 0 0 (fun _ => none) false 0 (fun _ => 0)] : List Ev)[i]? = some e := h
+  have hlt : i < 1 := (List.getElem?_eq_some_iff.mp h').1
+  have hi0 : i = 0 := by omega
+  subst hi0
+  simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
+  exact ⟨rfl, h'.symm⟩
+
+/-- The unzeroed-allocation run is consistent. -/
+theorem xFresh_consistent : Consistent xFresh (some 0) (fun _ => none) (fun _ => true)
+    (fun _ => false) :=
+  consistent_single_dev _ xFresh_cases (fun c h hu => False.elim hu) rfl
+    (by intro k hk
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
+        rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+    (fun h => by cases h) rfl rfl rfl rfl rfl
+
+/-- The one-event run of a warm restart. -/
+def xCrashW : Execution := Execution.ofList [.crashWarm] (fun _ => 0)
+
+/-- The only event of the warm-restart run is at index `0`. -/
+theorem xCrashW_cases : ∀ i (e : Ev), xCrashW.event i = some e → i = 0 ∧ e = .crashWarm := by
+  intro i e h
+  have h' : ([.crashWarm] : List Ev)[i]? = some e := h
+  have hlt : i < 1 := (List.getElem?_eq_some_iff.mp h').1
+  have hi0 : i = 0 := by omega
+  subst hi0
+  simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
+  exact ⟨rfl, h'.symm⟩
+
+theorem xCrashW_noSw : ∀ i j, ¬ Sw xCrashW i j := by
+  intro i j h
+  rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, _, hi, hj⟩ |
+    ⟨c, c', _shp, hi, hj⟩ |
+    ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
+    ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
+    ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
+    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hn, hj⟩
+  · rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
+      ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
+    all_goals
+      try rcases hi with hi | hi
+    all_goals
+      rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
+
+  · rcases xCrashW_cases _ _ hn.1 with ⟨rfl, heq⟩ <;> cases heq <;> omega
+/-- The crashWarm run is well formed. -/
+theorem xCrashW_wf : xCrashW.WellFormed := ofList_wellFormed _ _ xCrashW_noSw
+
+/-- Spatial safety of the crashWarm run: it has no access and no comparison. -/
+theorem xCrashW_spatial : Spatial xCrashW := by
+  refine ⟨⟨?_, ?_⟩, fun i _ _ _ _ _ _ hi => by
+    rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega⟩
+  · intro i h e a d hi
+    rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · intro i h e hi
+    rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
+
+/-- Temporality of the crashWarm run: the crashWarm event uses no handle, ends no cell and
+    creates none. -/
+theorem xCrashW_temporal : Temporal xCrashW := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro i ev c h hev huses
+    rcases xCrashW_cases i ev hev with ⟨_, rfl⟩
+    cases huses
+  · intro i c key dest hev
+    rcases xCrashW_cases i _ hev with ⟨rfl, heq⟩ <;> cases heq
+  · intro i c key nl v purpose algo dur nf hev
+    rcases xCrashW_cases i _ hev with ⟨rfl, heq⟩ <;> cases heq
+  · intro f g base gen hf hg
+    simp only [Execution.Ends] at hf
+    rcases hf with ⟨c, h, d, _, heq, _, _⟩ | ⟨c, h, _, heq, _, _⟩ | ⟨c, h, _, heq, _, _⟩ <;>
+      rcases xCrashW_cases _ _ heq with ⟨_, h2⟩ <;> cases h2
+  · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
+    rcases hca with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
+      rcases xCrashW_cases _ _ heq with ⟨_, heq⟩ <;> cases heq
+  · intro i l w hh ee hi _
+    rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
+
+/-- Disjointness of the crashWarm run: it creates no cell. -/
+theorem xCrashW_disjoint : Disjoint xCrashW := by
+  have hsize : ∀ a b s g o l k p, xCrashW.Created a b s g o l k p →
+      0 < s ∧ b + s ≤ 2 ^ 64 := by
+    intro a b s g o l k p ha
+    rcases ha with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
+      rcases xCrashW_cases _ _ heq with ⟨_, heq⟩ <;> cases heq
+  refine ⟨hsize, ?_⟩
+  intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
+  rcases ha with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
+    rcases xCrashW_cases _ _ heq with ⟨_, heq⟩ <;> cases heq
+
+/-- Race freedom of the crashWarm run: it has no access. -/
+theorem xCrashW_raceFree : RaceFree xCrashW := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
+    rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · intro i j h e a d l w hh ee hi _ _ _ _
+    rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · intro i j l w hh ee h e a d _ hj _ _ _
+    rcases xCrashW_cases _ _ hj with ⟨_, heq⟩; cases heq
+
+/-- Currency of the crashWarm run: it has no access, send or grant. -/
+theorem xCrashW_current : Current xCrashW := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro i h e a d hi
+    rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · intro i c m ch r a hi
+    rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · intro i c d h a shp hi
+    rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
+
+/-- The crashWarm run leaks nothing: it ends no context. -/
+theorem xCrashW_noLeak : NoLeak xCrashW := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro i c h shp hi _
+    rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · intro i c l r shp hi
+    refine ⟨?_, ?_⟩
+    · intro a ha hai
+      rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
+    · intro w hw hwi
+      rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · intro i c d h shp hi _
+    rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · intro i c d l r shp hi
+    refine ⟨?_, ?_⟩
+    · intro a ha hai
+      rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
+    · intro w hw hwi
+      rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · intro i c₀ c hsx l r shp hi
+    refine ⟨?_, ?_⟩
+    · intro a ha hai
+      rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
+    · intro w hw hwi
+      rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
+
+/-- Confinement of the crashWarm run: it grants nothing. -/
+theorem xCrashW_confined : Confined xCrashW := by
+  intro i c d h a shp hi
+  rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
+
+/-- Lock discipline of the crashWarm run: it acquires and releases no lock. -/
+theorem xCrashW_lockDiscipline : LockDiscipline xCrashW := by
+  constructor
+  · intro i c l rank hi
+    rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · intro i c l hi
+    rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
+
+/-- Answer provenance of the crashWarm run: the crashWarm event cites no answer. -/
+theorem xCrashW_askProvenance : AskProvenance xCrashW := by
+  intro i e a c m hi hc _
+  rcases xCrashW_cases i e hi with ⟨_, rfl⟩
+  cases hc
+
+/-- Constant time of the crashWarm run: it compares nothing. -/
+theorem xCrashW_constTime : ConstTime xCrashW (some 0) := by
+  intro i c a b dur fa fb n hi _
+  rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
+
+/-- No downward flow in the crashWarm run: it sends nothing. -/
+theorem xCrashW_noDownFlow : NoDownFlow xCrashW := by
+  intro i c m ch r a hi
+  rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
+
+/-- Cryptographic hygiene of the crashWarm run: it accesses, encrypts, wraps and compares
+    nothing. -/
+theorem xCrashW_cryptoHygiene : CryptoHygiene xCrashW := by
+  have hnw : ∀ i c key dest, xCrashW.event i ≠ some (.wrap c key dest) := by
+    intro i c key dest hi
+    rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
+  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap hnw ?_⟩
+  · intro i h e a d hi n size owner label purpose hc
+    rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · intro i c key nonce purpose algo d nf hi
+    rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · intro i c key dest hi
+    rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · intro i c a b dur fa fb hct
+    rcases xCrashW_cases i _ hct with ⟨_, heq⟩; cases heq
+  · intro i hi
+    rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
+
+/-- Erasure of the crashWarm run: it switches no domain. -/
+theorem xCrashW_erasure : Erasure xCrashW (fun _ => false) := by
+  refine ⟨fun i c d' shp hi => ?_, fun i c d' shp hi => ?_⟩
+  all_goals rcases xCrashW_cases _ _ hi with ⟨_, heq⟩ <;> cases heq
+
+/-- Budgets of the crashWarm run: its only event takes no time. -/
+theorem xCrashW_budgetsMet : BudgetsMet xCrashW (fun _ => some 0) := by
+  intro d b hb is hnodup _ hall
+  have hzero : (is.filterMap fun i => (xCrashW.event i).map Ev.archDuration).sum = 0 := by
+    rw [List.sum_eq_zero_iff_forall_eq_nat]
+    intro x hx
+    obtain ⟨i, hi, hxi⟩ := List.mem_filterMap.mp hx
+    rcases (Option.map_eq_some_iff.mp hxi) with ⟨e, hev, rfl⟩
+    rcases xCrashW_cases i e hev with ⟨_, rfl⟩
+    rfl
+  rw [hzero]
+  exact Nat.zero_le b
+
+/-- The crashWarm run is consistent. -/
+theorem xCrashW_consistent : Consistent xCrashW (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) :=
+  ⟨xCrashW_wf, xCrashW_spatial, xCrashW_temporal, xCrashW_disjoint, xCrashW_raceFree, xCrashW_current, xCrashW_noLeak,
+    xCrashW_confined, xCrashW_lockDiscipline, xCrashW_askProvenance, xCrashW_constTime, xCrashW_noDownFlow,
+    xCrashW_cryptoHygiene, xCrashW_erasure, xCrashW_budgetsMet, required_ofList _ _ rfl, crash_ofList _ _ rfl,
+    exclusive_ofList _ _ rfl, readsFromReal_ofList _ _ rfl⟩
+
+
 /-- Every kind of event except `restore` occurs in a consistent run (see `EveryEventOccurs`). -/
 theorem everyEventOccurs : EveryEventOccurs := by
   intro e hre
@@ -438,6 +708,10 @@ theorem everyEventOccurs : EveryEventOccurs := by
   | undWrite _ _ => exact ⟨xUndW, 0, _, _, _, xUndW_consistent, 0, _, rfl, rfl⟩
   | undSet _ _ _ _ _ _ => exact ⟨xUndS, 0, _, _, _, xUndS_consistent, 0, _, rfl, rfl⟩
   | copyOut _ _ => exact ⟨xCopyO, 0, _, _, _, xCopyO_consistent, 0, _, rfl, rfl⟩
+  | clockJump _ _ => exact ⟨xClockJ, 0, _, _, _, xClockJ_consistent, 0, _, rfl, rfl⟩
+  | resetDev _ => exact ⟨xReset, 0, _, _, _, xReset_consistent, 0, _, rfl, rfl⟩
+  | allocFresh _ _ _ _ _ _ _ _ _ _ _ _ => exact ⟨xFresh, 0, _, _, _, xFresh_consistent, 0, _, rfl, rfl⟩
+  | crashWarm => exact ⟨xCrashW, 0, _, _, _, xCrashW_consistent, 0, _, rfl, rfl⟩
   | physObs _ _ => exact ⟨xPhysO, 0, _, _, _, xPhysO_consistent, 0, _, rfl, rfl⟩
   | restore => exact (hre rfl).elim
 
