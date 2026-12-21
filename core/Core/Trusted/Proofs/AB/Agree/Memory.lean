@@ -213,22 +213,27 @@ theorem member_facts {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     rcases hcr' with ⟨c', du', ly', shp', ha'⟩ | ⟨c', du', ly', shp', cv', ha'⟩
     · by_cases h : a' = a
       · exact h
-      · exact (reading_freshGen _ run dom a' a _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (fun _ => 0) (fun _ => 0) h (Or.inl ha') (Or.inl he)).elim
-      · exact (reading_freshGen _ run dom a' a _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ cv' (fun _ => 0) h (Or.inr ha') (Or.inl he)).elim
+      · exact (reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) a' a _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (fun _ => 0) (fun _ => 0) h (Or.inl ha') (Or.inl he)).elim
     by_cases h : a' = a
     · exact h
-    · exact (reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) a' a _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h ha' he).elim
+    · exact (reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) a' a _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ cv' (fun _ => 0) h (Or.inr ha') (Or.inl he)).elim
   subst haa
   have hai := hR.hb _ _ hb'
   have hil := lt_of_hb hb'
   have hal : a' < run.length := by omega
   rw [hgen] at hends
-  have stays := cell_stays hR hra (Nat.le_of_lt hil) hends fun k h1 h2 hk => hnc ⟨k,
-    (crash_reading (dR := dR) (dom := dom)).mp hk,
+  have stays := cell_stays hR hra (Nat.le_of_lt hil) hends fun k h1 h2 => ⟨fun hk => hnc ⟨k,
+    Or.inl ((crash_reading (dR := dR) (dom := dom)).mp hk),
     hb_to_crash h1 (isSome_of_lt (by rw [readRun_length]; simp only [List.length_nil]; omega))
       ((crash_reading (dR := dR) (dom := dom)).mp hk),
     hb_from_crash h2 ((crash_reading (dR := dR) (dom := dom)).mp hk)
-      (isSome_of_lt (by rw [readRun_length]; simp only [List.length_nil]; omega))⟩
+      (isSome_of_lt (by rw [readRun_length]; simp only [List.length_nil]; omega))⟩,
+    fun hk => hnc ⟨k,
+    Or.inr ((crashWarm_reading (dR := dR) (dom := dom)).mp hk),
+    hb_to_crashWarm h1 (isSome_of_lt (by rw [readRun_length]; simp only [List.length_nil]; omega))
+      ((crashWarm_reading (dR := dR) (dom := dom)).mp hk),
+    hb_from_crashWarm h2 ((crashWarm_reading (dR := dR) (dom := dom)).mp hk)
+      (isSome_of_lt (by rw [readRun_length]; simp only [List.length_nil]; omega))⟩⟩
   have hfirst : ((State.empty dom dR).after (run.take (a' + 1))).cells base = some ⟨size,
       ((State.empty dom dR).after (run.take a')).dom c,
       (((State.empty dom dR).after (run.take a')).cells base).elim 0 (fun cell => cell.gen + 1), lb, kd, purpose,
@@ -246,7 +251,7 @@ theorem member_facts {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
   have hiS : ((readRun (State.empty dom dR) [] run)[i]?).isSome = true := hb_target hb'
   have hsi := keeps_until_crash (State.empty dom dR) run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (fun s => base ∈ s.sinceStart)
     (fun s r hr hres h => apply_sinceStart_mono s r hr hres h) hs0 (i - (a' + 1)) (by omega)
-    (fun m h1 h2 hc => hnc (crash_between_of hai haS hiS ⟨m, by omega, by omega, Or.inl hc⟩))
+    (fun m h1 h2 => ⟨fun hc => hnc (crash_between_of hai haS hiS ⟨m, by omega, by omega, Or.inl hc⟩), fun hc => hnc (crash_between_of hai haS hiS ⟨m, by omega, by omega, Or.inr hc⟩)⟩)
   rw [show a' + 1 + (i - (a' + 1)) = i by omega] at hsi
   refine ⟨hai, hil, hsi, fun τ h1 h2 => ?_, _, hfirst, rfl, hown.symm, rfl⟩
   have := stays (τ - (a' + 1)) (by omega)
@@ -377,7 +382,7 @@ theorem agree_memoryWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
           have hsi : base ∈ ((State.empty dom dR).after (run.take i)).sinceStart := by
             have h1 := keeps_until_crash (State.empty dom dR) run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (fun s => base ∈ s.sinceStart)
               (fun s r hr hres h => apply_sinceStart_mono s r hr hres h) hs1 (i - (a + 1)) (by omega)
-              (fun m h1 h2 hc => hncF (crash_between_of hai' haS hiS ⟨m, by omega, by omega, Or.inl hc⟩))
+              (fun m h1 h2 => ⟨fun hc => hncF (crash_between_of hai' haS hiS ⟨m, by omega, by omega, Or.inl hc⟩), fun hc => hncF (crash_between_of hai' haS hiS ⟨m, by omega, by omega, Or.inr hc⟩)⟩)
             rwa [show a + 1 + (i - (a + 1)) = i by omega] at h1
           have hbeq : base ≠ base0 := by
             intro hb2
@@ -420,7 +425,7 @@ theorem agree_memoryWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
         have hsi : base ∈ ((State.empty dom dR).after (run.take i)).sinceStart := by
           have h1 := keeps_until_crash (State.empty dom dR) run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (fun s => base ∈ s.sinceStart)
             (fun s r hr hres h => apply_sinceStart_mono s r hr hres h) hs1 (i - (a + 1)) (by omega)
-            (fun m h1 h2 hc => hncF (crash_between_of hai' haS hiS ⟨m, by omega, by omega, hc⟩))
+            (fun m h1 h2 => ⟨fun hc => hncF (crash_between_of hai' haS hiS ⟨m, by omega, by omega, Or.inl hc⟩), fun hc => hncF (crash_between_of hai' haS hiS ⟨m, by omega, by omega, Or.inr hc⟩)⟩)
           rwa [show a + 1 + (i - (a + 1)) = i by omega] at h1
         exact ⟨c, base, size, gen, lb, kind, purpose, dur, ly, shp, he, hsi, cell,
           by rw [hst i hai' (Nat.le_refl i)]; exact hc, hl, ho, hsz⟩
