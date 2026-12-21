@@ -341,9 +341,9 @@ theorem reading_clockJump {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         · show (Step.restore snap0).apply u.ref = _
           rw [after_succ _ run hτl, hrun, hu]
         · refine ⟨fun cell => ?_, ?_⟩
-          · have he := readX_at hτl hrun
+          · have he := readX_at (dom := dom) (dR := dR) hτl hrun
             rw [uarchAt_succ_none he (show (Step.apply ((State.empty dom dR).after (run.take τ)) (Step.restore snap0)).uarch = snap0.uarch from rfl)]
-          · have he := readX_at hτl hrun
+          · have he := readX_at (dom := dom) (dR := dR) hτl hrun
             rw [timelineBefore_succ_none he (show (readStep ((State.empty dom dR).after (run.take τ)) (readRun (State.empty dom dR) [] (run.take τ)) (Step.restore snap0)).tickOf = none from rfl) (fun c d hEq => by cases hEq)]
             exact htime.2
 
@@ -457,5 +457,196 @@ theorem forced_stays (dom : Ctx → Domain) (run : Run) (c : Ctx) {a : Nat}
       exact (hres snap (List.mem_of_getElem? (by
         rw [List.getElem?_eq_getElem hk, hrgen]))).elim
     | _ => exact hp
+
+
+/-- After a forced exit of a context of the program, the reading has nothing of that context before the next
+    crash but answers: A forces it out by ending it, and an ended context does not act, and a context forced
+    out has no tick, touch or transient run either. -/
+theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
+    {c : Ctx} (hc : decl.outside c = false) :
+    ∀ j c₀ hs shp, (readX dom dR run).event j = some (.preempt c₀ c hs shp) →
+      ∀ p ∈ evsFrom (readX dom dR run) c 0, j < p.1 →
+        (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ p.2 = .crashWarm ∨
+        (∃ k, j < k ∧ k < p.1 ∧ ((readX dom dR run).event k = some .crash ∨
+          (readX dom dR run).event k = some .crashWarm)) ∨
+        ∃ c' d, p.2 = .clockJump c' d := by
+  intro j c₀ hs shp hj p hp hjp
+  have hdom := hR.wf.domain
+  obtain ⟨_, hpe, hpm⟩ := (mem_evsFrom hdom _ 0 rfl p).mp hp
+  rcases mine_iff.mp hpm with hpc | hpcr
+  rotate_left
+  · rcases hpcr with hpcr | hpcr
+    · exact Or.inr (Or.inl hpcr)
+    · exact Or.inr (Or.inr (Or.inl hpcr))
+  by_cases hcr : ∃ k, j < k ∧ k < p.1 ∧ ((readX dom dR run).event k = some .crash ∨
+      (readX dom dR run).event k = some .crashWarm)
+  · exact Or.inr (Or.inr (Or.inr (Or.inl hcr)))
+  obtain ⟨hjl, hjs⟩ := reading_at (hj : (readRun (State.empty dom dR) [] run)[j]? = _)
+  have hrj : run[j] = .preempt c₀ c shp := by
+    revert hjs
+    generalize run[j] = r
+    intro hjs
+    cases r <;> cases hjs
+    rfl
+  have hin : ((State.empty dom dR).after (run.take (j + 1))).ended c = true := by
+    rw [after_succ _ run hjl, hrj]
+    show (upd _ c true) c = true
+    unfold upd
+    rw [if_pos rfl]
+  have hinF : c ∈ ((State.empty dom dR).after (run.take (j + 1))).forced := by
+    rw [after_succ _ run hjl, hrj]
+    exact List.mem_cons_self ..
+  obtain ⟨hpl, hep⟩ := reading_at hpe
+  have hctx : run[p.1].ctx = c := by rw [reading_step_ctx hR hpl hep]; exact hpc.1
+  have hstay : ((State.empty dom dR).after (run.take p.1)).ended c = true := by
+    cases he : ((State.empty dom dR).after (run.take p.1)).ended c with
+    | true => rfl
+    | false =>
+      obtain ⟨k, h1, h2, h3⟩ := crash_between_of_ended (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) hin (p.1 - (j + 1)) (by omega)
+        (by rw [show j + 1 + (p.1 - (j + 1)) = p.1 by omega]; exact he)
+      rcases h3 with h3 | h3
+      · exact (hcr ⟨k, by omega, by omega, Or.inl ((crash_reading (dR := dR) (dom := dom)).mp h3)⟩).elim
+      · exact (hcr ⟨k, by omega, by omega, Or.inr ((crashWarm_reading (dR := dR) (dom := dom)).mp h3)⟩).elim
+  have hstayF : c ∈ ((State.empty dom dR).after (run.take p.1)).forced := by
+    have := forced_stays dom run c hinF (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic)
+      (p.1 - (j + 1)) (by omega) (fun m h1 h2 => ⟨fun hm => hcr ⟨m, by omega, by omega, Or.inl ((crash_reading (dR := dR) (dom := dom)).mp hm)⟩,
+        fun hm => hcr ⟨m, by omega, by omega, Or.inr ((crashWarm_reading (dR := dR) (dom := dom)).mp hm)⟩⟩)
+    rw [show j + 1 + (p.1 - (j + 1)) = p.1 by omega] at this
+    exact this
+  have ho := allSteps_at hR.origin hpl
+  rcases ho with ⟨c', _, hne, _, hc', _⟩ | ho | ⟨hTk, _, hTf, _⟩
+  · rw [hctx] at hc'
+    rw [← hc', hstay] at hne
+    cases hne
+  · cases hr : run[p.1] with
+    | recv c'' m =>
+      rw [hr] at hctx hep
+      have hcc : c'' = c := hctx
+      subst hcc
+      exact Or.inl ⟨toMessage m, hep⟩
+    | access o cap ev a dur =>
+      rw [hr] at ho hctx
+      have h1 := ho.1
+      rw [show o = c from hctx, hc] at h1
+      cases h1
+    | alloc o base size label kind purpose dur layout exec shp =>
+      rw [hr] at ho hctx
+      have h1 := ho.1
+      rw [show o = c from hctx, hc] at h1
+      cases h1
+    | allocFresh o base size label kind purpose dur layout exec shp content =>
+      rw [hr] at ho hctx
+      have h1 := ho.1
+      rw [show o = c from hctx, hc] at h1
+      cases h1
+    | grant o d cap a =>
+      rw [hr] at ho hctx
+      have h1 := ho.1
+      rw [show o = c from hctx, hc] at h1
+      cases h1
+    | share o d cap =>
+      rw [hr] at ho hctx
+      have h1 := ho.1
+      rw [show o = c from hctx, hc] at h1
+      cases h1
+    | crash =>
+      rw [hr] at hep
+      have h2 := hpc.2
+      rw [hep] at h2
+      cases h2
+    | fault l v =>
+      rw [hr] at hep
+      have h2 := hpc.2
+      rw [hep] at h2
+      cases h2
+    | writeBack l =>
+      rw [hr] at hep
+      have h2 := hpc.2
+      rw [hep] at h2
+      cases h2
+    | preempt o c' =>
+      rw [hr] at ho hctx
+      have h1 := ho.1
+      rw [show o = c from hctx, hc] at h1
+      cases h1
+    | devWrite o via ev =>
+      rw [hr] at ho hctx
+      have h1 := ho.1
+      rw [show o = c from hctx, hc] at h1
+      cases h1
+    | drainDev l =>
+      rw [hr] at hep
+      have h2 := hpc.2
+      rw [hep] at h2
+      cases h2
+    | flushDev o loc gen =>
+      rw [hr] at ho hctx
+      have h1 : decl.outside o = true := ho
+      rw [show o = c from hctx, hc] at h1
+      cases h1
+    | resetDev d =>
+      rw [hr] at ho hctx
+      have hd : d = c := hctx
+      subst hd
+      rw [ho.2.2.2] at hstay
+      cases hstay
+    | crashWarm =>
+      exact Or.inr (Or.inr (Or.inl (by rw [hr] at hep; exact hep)))
+    | clockJump c' d =>
+      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c', d, by rw [hr] at hep; exact hep⟩))))))))
+    | undRead l =>
+      rw [hr] at hep
+      have h2 := hpc.2
+      rw [hep] at h2
+      cases h2
+    | undWrite l v =>
+      rw [hr] at hep
+      have h2 := hpc.2
+      rw [hep] at h2
+      cases h2
+    | undReg c' pc' rg v cap npc =>
+      rw [hr] at ho
+      exact (ho : False).elim
+    | copyOut l =>
+      rw [hr] at hep
+      have h2 := hpc.2
+      rw [hep] at h2
+      cases h2
+    | physObs l =>
+      rw [hr] at hep
+      have h2 := hpc.2
+      rw [hep] at h2
+      cases h2
+    | restore snap =>
+      rw [hr] at hep
+      have h2 := hpc.2
+      rw [hep] at h2
+      cases h2
+    | _ =>
+      rw [hr] at ho
+      exact (ho : False).elim
+  · cases hr : run[p.1] with
+    | tick c' d =>
+      exfalso
+      rw [hr] at hctx hTf
+      exact hTf c' rfl (by rw [show c' = c from hctx]; exact hstayF)
+    | touch c' cl w =>
+      exfalso
+      rw [hr] at hctx hTf
+      exact hTf c' rfl (by rw [show c' = c from hctx]; exact hstayF)
+    | spec c' pc n cl w =>
+      exfalso
+      rw [hr] at hctx hTf
+      exact hTf c' rfl (by rw [show c' = c from hctx]; exact hstayF)
+    | noise cl w =>
+      rw [hr] at hep
+      have h2 := hpc.2
+      rw [hep] at h2
+      cases h2
+    | clockJump c' d =>
+      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c', d, by rw [hr] at hep; exact hep⟩))))))))
+    | _ =>
+      rw [hr] at hTk
+      cases hTk
 
 end Gabbro.Core.AB
