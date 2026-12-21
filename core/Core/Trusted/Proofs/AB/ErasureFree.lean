@@ -42,9 +42,10 @@ theorem endsLife_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     | free c' vf _ _ =>
       simp only [readStep] at hs
       injection hs with _ hh _ _
+      rw [List.getElem?_eq_getElem hk] at hget
       rw [Option.some.inj hget] at her hmsw
       obtain ⟨cellf, hcf, _, hgf⟩ := hmsw.1.2
-      exact ⟨vf, hk, by rw [hget], by rw [← hh], by rw [← hh], her, cellf, hcf, hgf⟩
+      exact ⟨vf, hk, by rw [hget], by simp only [← hh, toHandle], by simp only [← hh, toHandle], her, cellf, hcf, hgf⟩
     | _ => simp only [readStep] at hs; cases hs
   · obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
     have hget : run[k]? = some run[k] := List.getElem?_eq_getElem hk
@@ -57,9 +58,10 @@ theorem endsLife_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     | quarantine c' vf _ =>
       simp only [readStep] at hs
       injection hs with _ hh _
+      rw [List.getElem?_eq_getElem hk] at hget
       rw [Option.some.inj hget] at her hmsw
       obtain ⟨cellf, hcf, _, hgf⟩ := hmsw.2
-      exact ⟨vf, hk, by rw [hget], by rw [← hh], by rw [← hh], her, cellf, hcf, hgf⟩
+      exact ⟨vf, hk, by rw [hget], by simp only [← hh, toHandle], by simp only [← hh, toHandle], her, cellf, hcf, hgf⟩
     | _ => simp only [readStep] at hs; cases hs
   · obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
     have hget : run[k]? = some run[k] := List.getElem?_eq_getElem hk
@@ -72,9 +74,10 @@ theorem endsLife_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     | revoke c' vf _ =>
       simp only [readStep] at hs
       injection hs with _ hh _
+      rw [List.getElem?_eq_getElem hk] at hget
       rw [Option.some.inj hget] at her hmsw
       obtain ⟨cellf, hcf, _, hgf⟩ := hmsw.2
-      exact ⟨vf, hk, by rw [hget], by rw [← hh], by rw [← hh], her, cellf, hcf, hgf⟩
+      exact ⟨vf, hk, by rw [hget], by simp only [← hh, toHandle], by simp only [← hh, toHandle], her, cellf, hcf, hgf⟩
     | _ => simp only [readStep] at hs; cases hs
 
 /-- When the reading of a run of A ends a cell, every secret its cell's handle wrote before has been
@@ -112,8 +115,8 @@ theorem agree_erasure_labels_free {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
     injection hs with hh heE _ _
     subst hh heE
     have hctxw : E.ctx = cw := hfw.1
-    have hvloc : v.loc = vf.loc := by rw [hloc, ← hbase]
-    have hvgen : v.gen = vf.gen := by rw [hgen', ← hgen]
+    have hvloc : v.loc = vf.loc := by simp only [hloc, ← hbase, toHandle]
+    have hvgen : v.gen = vf.gen := by simp only [hgen', ← hgen, toHandle]
     -- a write of secret data is a step of the program, of a started context
     have hstw : ((State.empty dom dR).after (run.take w)).started cw = true := by
       rcases how with ⟨c0, hs0, _, _, hc, _⟩ | ho | ⟨hT, _⟩
@@ -305,8 +308,8 @@ theorem agree_erasure_cells_free {decl : Decl} {hw : Hw} {dom : Ctx → Domain} 
     injection hs with hh heE _ _
     subst hh heE
     have hctxw : E.ctx = cw := hfw.1
-    have hvloc : v.loc = vf.loc := by rw [hloc, ← hbase]
-    have hvgen : v.gen = vf.gen := by rw [hgen', ← hgen]
+    have hvloc : v.loc = vf.loc := by simp only [hloc, ← hbase, toHandle]
+    have hvgen : v.gen = vf.gen := by simp only [hgen', ← hgen, toHandle]
     obtain ⟨⟨_, cu, hcu, _, hgu⟩, _, cellw, hcw, hlo, hhi, _⟩ := hmsw
     rw [hcu] at hcw
     cases hcw
