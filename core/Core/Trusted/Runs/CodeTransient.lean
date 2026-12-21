@@ -248,8 +248,7 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
       (Transient code hw u.ref c u.wallTimeline [] [] n { u.ctl c with pc := pc }
         (u.uarch (hw.timingCell (u.ref.dom c)))
         w ds sc ∨
-      (hw.stableHw = false ∧ hw.specBarrier = false ∧ hw.specFollowsCode = false ∧
-        hw.bufferSampling = true ∧ hw.storeBypass = true ∧ Transient code
+      (hw.stableHw = false ∧ Transient code
         { hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true }
         u.ref c u.wallTimeline [] [] n { u.ctl c with pc := pc } (u.uarch (hw.timingCell (u.ref.dom c)))
         w ds sc)) →

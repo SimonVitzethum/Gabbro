@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.AB.Run.Spec
+public import Core.Trusted.Proofs.AB.Run.SpecPatched
 
 /-
   The simulation state of a context is kept by every step of the code run: a silent step of the context, a
@@ -273,18 +274,11 @@ theorem simInv_spec {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
     (hfc : pc = (u.ctl c).pc)
     (hbound : n ≤ hw.specWindow)
     (htr : Transient code hw u.ref c u.wallTimeline [] [] n { u.ctl c with pc := pc } (u.uarch (hw.timingCell (u.ref.dom c))) w ds sc ∨
-      (hw.stableHw = false ∧ hw.specBarrier = false ∧ hw.specFollowsCode = false ∧
-        hw.bufferSampling = true ∧ hw.storeBypass = true ∧ Transient code
+      (hw.stableHw = false ∧ Transient code
         { hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true }
         u.ref c u.wallTimeline [] [] n { u.ctl c with pc := pc } (u.uarch (hw.timingCell (u.ref.dom c))) w ds sc))
     (htime : TimeInv dom dR run τ u)
     (h : SimInv code hw dom dR run c τ u) : SimInv code hw dom dR run c (τ + 1) u' := by
-  have htr : Transient code hw u.ref c u.wallTimeline [] [] n { u.ctl c with pc := pc } (u.uarch (hw.timingCell (u.ref.dom c))) w ds sc := by
-    rcases htr with htr | ⟨-, hsb, hsfc, hbs, hsbp, htr⟩
-    · exact htr
-    · have hw'eq : ({ hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw) = hw := by
-        cases hw <;> simp_all only [hsb, hsfc, hbs, hsbp]
-      rwa [hw'eq] at htr
   have he : (readX dom dR run).event τ = some (.spec c pc n (hw.timingCell (u.ref.dom c)) w sc ds) := by
     show (readRun (State.empty dom dR) [] run)[τ]? = _
     rw [readRun_get _ run τ hτl, hrun]
@@ -293,7 +287,10 @@ theorem simInv_spec {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
   have hdm := domainAt_run hR hu he rfl rfl hst
   rcases h with ⟨t, hup, hown, ⟨_, hrel⟩ | hdone | hpre⟩ | ⟨he', _⟩
   · have htrB : TransientB (readX dom dR run) code hw c τ [] [] n { t with pc := pc }
-        ((readX dom dR run).uarchAt τ (hw.timingCell (u.ref.dom c))) w ds sc := by
+          ((readX dom dR run).uarchAt τ (hw.timingCell (u.ref.dom c))) w ds sc ∨
+        (hw.stableHw = false ∧ TransientB (readX dom dR run) code
+          { hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true }
+          c τ [] [] n { t with pc := pc } ((readX dom dR run).uarchAt τ (hw.timingCell (u.ref.dom c))) w ds sc) := by
       rw [htime.1]
       have hst' := hst
       rw [hu] at hst'
@@ -301,8 +298,11 @@ theorem simInv_spec {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
       revert htr
       rw [hu]
       intro htr
-      exact sim_transient hR hτl he' rfl rfl hst' htime.2 (fun k c' d _rd _ hk => tickDom_domainAt hR k c' d _rd hk) htr _
-        (hrel.jump pc)
+      rcases htr with htr | ⟨hstable, htr⟩
+      · exact Or.inl (sim_transient hR hτl he' rfl rfl hst' htime.2 (fun k c' d _rd _ hk => tickDom_domainAt hR k c' d _rd hk) htr _
+          (hrel.jump pc))
+      · exact Or.inr ⟨hstable, sim_transient_patched hR hτl he' rfl rfl hst' htime.2 (fun k c' d _rd _ hk => tickDom_domainAt hR k c' d _rd hk) htr _
+          (hrel.jump pc)⟩
     refine Or.inl ⟨t, Upto.spec (u.ref.dom c) hup hown hdm (hfc.trans hrel.pc) hbound htrB hτs he, hown, Or.inl ⟨by rw [href]; exact hend, ?_⟩⟩
     rw [hctl]
     refine hrel.mono (Nat.le_succ τ) fun k h1 h2 hk => ?_
