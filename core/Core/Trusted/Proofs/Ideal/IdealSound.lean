@@ -283,7 +283,7 @@ theorem startOf_eq_zero {x : Execution}
     (hcr : ∀ k, x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm) (i : Nat) :
     x.startOf i = 0 := by
   classical
-  have hf : (List.range x.size).filter (fun k => decide (x.event k = some .crash ∧ Hb x k i)) =
+  have hf : (List.range x.size).filter (fun k => decide ((x.event k = some .crash ∨ x.event k = some .crashWarm) ∧ Hb x k i)) =
       [] := by
     apply List.eq_nil_iff_forall_not_mem.mpr
     intro k hk
