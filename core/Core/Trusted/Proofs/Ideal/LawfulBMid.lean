@@ -148,7 +148,7 @@ theorem deterministicEnded_erfuellbar :
     ∃ x y : Execution, DeterministicRuns (fun z => z = x ∨ z = y) (fun _ => false) ∧
       ∃ es es' : List Ev, x.CourseIn (fun _ => false) 0 0 es ∧ y.CourseIn (fun _ => false) 0 0 es' ∧
         (∃ shp, Ev.endCtx 0 shp ∈ es) ∧ (∃ shp, Ev.endCtx 0 shp ∈ es') := by
-  obtain ⟨x, y, -, -, he0, -, -, -, hf0, -, -, -, -, -, -, -, hincx, hincy, -, -, -, -⟩ :=
+  obtain ⟨x, y, -, -, he0, -, -, -, hf0, -, -, -, -, -, -, hincx, hincy, -, -, -, -⟩ :=
     trailingRecv_pre
   obtain ⟨x', y', -, -, -, -, -, -, -, hdet⟩ := trailingRecv_erfuellbar
   have hxx : x = x' := rfl
