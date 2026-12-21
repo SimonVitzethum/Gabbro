@@ -189,8 +189,11 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
         List.mem_flatMap.mpr ⟨.isolated d, hd, List.mem_cons_self⟩
       exact List.mem_append_left _ h1
     have hcat := hcat0 _ hmem
-    have hmod : (32 * d + 1) % 32 = 1 := by omega
-    have hdiv : (32 * d + 1) / 32 = d := by omega
+    have hmod : (32 * d + 1) % 32 = 1 := by
+      rw [Nat.add_comm (32 * d) 1, Nat.add_mul_mod_self_left]
+    have hdiv : (32 * d + 1) / 32 = d := by
+      rw [Nat.add_comm (32 * d) 1, Nat.add_mul_div_left 1 d (Nat.succ_pos 31)]
+      exact Nat.zero_add d
     simp only [catalogue, hmod, hdiv] at hcat
     exact hcat.1
   have hblock : ∀ {u t : CSys} {e : Option CEv}, CStep (M.code p) (M.decl p) h u e t →
