@@ -65,7 +65,7 @@ theorem xCell_noSw : ∀ i j, ¬ Sw (xCell lbl wl ly) i j := by
     ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _⟩ |
     ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩
+    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩
   · obtain ⟨hr1, _, _⟩ := hw2
     have hc := xCell_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩
@@ -96,6 +96,8 @@ theorem xCell_noSw : ∀ i j, ¬ Sw (xCell lbl wl ly) i j := by
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
   · have hc := xCell_cases i _ hp.1
+    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · have hc := xCell_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- Happens-before of the cell run goes forward. -/
@@ -139,7 +141,7 @@ theorem xCell_spatial : Spatial (xCell lbl wl ly) := by
 
 /-- The cell run is temporally safe. -/
 theorem xCell_temporal : Temporal (xCell lbl wl ly) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hi hu
     have hc := xCell_cases i _ hi
     rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, he⟩
@@ -178,6 +180,10 @@ theorem xCell_temporal : Temporal (xCell lbl wl ly) := by
 
   · intro i l w h e hi _
     rcases xCell_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i l hi
+    rcases xCell_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i h e v hi
+    rcases xCell_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 /-- The cell run is disjoint and race free. -/
 
@@ -209,7 +215,7 @@ theorem xCell_disjointRace : Disjoint (xCell lbl wl ly) ∧ RaceFree (xCell lbl 
         · exact h
         · cases heq2
       exact absurd (ha0.trans hb0.symm) hne
-  · refine ⟨?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
       have hi1 : i = 1 := by
         have hc := xCell_cases i _ hi
@@ -232,6 +238,13 @@ theorem xCell_disjointRace : Disjoint (xCell lbl wl ly) ∧ RaceFree (xCell lbl 
       rcases xCell_cases j _ hdrain with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
     · intro i j l w hh ee h e a d hdrain _ _ _
       rcases xCell_cases i _ hdrain with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+    · intro i j h e a d h' e' v w hi hj _ _ _
+      rcases xCell_cases i _ hi with ⟨_, heq⟩ | ⟨rfl, heq⟩
+      · cases heq
+      · cases heq
+        rcases xCell_cases j _ hj with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+    · intro i j h' e' v w h e a d hi _ _ _ _
+      rcases xCell_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 /-- The cell run has no pending effects, leaks or grants. -/
 theorem xCell_noEffectLeak : Current (xCell lbl wl ly) ∧ NoLeak (xCell lbl wl ly) ∧ Confined (xCell lbl wl ly) := by
