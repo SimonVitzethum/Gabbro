@@ -271,4 +271,17 @@ structure Runtime (x : Execution) : Prop where
   waitOnce : ∀ w₁ w₂ c l, x.event w₁ = some (.lockWait c l) → x.event w₂ = some (.lockWait c l) → Hb x w₁ w₂ →
     x.CrashBetween w₁ w₂ ∨ ∃ a r, x.event a = some (.lockAcquire c l r) ∧ Hb x w₁ a ∧ Hb x a w₂
 
+/-- Faithful reads over B (machine A's `Faithful`): a read naming no source reads the start word and no
+    happens-before update certainly survives to it; a read naming its source names a surviving update with
+    none certainly surviving between it and the read (`Runtime.coherent`); and every read or RMW names
+    exactly the newest surviving update of its word among the events before it (`visibleUpdate`, as a
+    transient load does), so no read is stale. -/
+def FaithfulB (x : Execution) : Prop :=
+  (∀ j h e a d, x.event j = some (.access h e a d) → e.kind ≠ .write → e.rf = none →
+    e.value = x.seedVal e.loc ∧ ∀ u, x.Updates u e.loc → Hb x u j → ¬ x.SurelySurvives u e.loc j) ∧
+  (∀ j h e a d w, x.event j = some (.access h e a d) → e.rf = some w →
+    x.Survives w e.loc j ∧ ∀ u, x.Updates u e.loc → Hb x w u → Hb x u j → ¬ x.SurelySurvives u e.loc j) ∧
+  ∀ j h e a d, x.event j = some (.access h e a d) → e.kind ≠ .write →
+    e.rf = visibleUpdate x.durRegion (x.upTo j) e.loc
+
 end Gabbro.Core.Axiomatic
