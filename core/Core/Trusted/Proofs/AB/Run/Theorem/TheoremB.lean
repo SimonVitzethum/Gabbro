@@ -263,6 +263,11 @@ theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
       have h2 := hpc.2
       rw [hep] at h2
       cases h2
+    | drainDevTo o via ev v =>
+      rw [hr] at hep
+      have h2 := hpc.2
+      rw [hep] at h2
+      cases h2
     | flushDev o loc gen =>
       rw [hr] at ho hctx
       have h1 : decl.outside o = true := ho
