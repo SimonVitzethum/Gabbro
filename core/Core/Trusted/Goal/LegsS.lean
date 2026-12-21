@@ -77,8 +77,8 @@ def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
     ((∃ i ∈ M.rowsOfS p, i % 32 = 5) → hw.doit = true ∧ hw.fixedFreq = true ∧ hw.valPrefetch = false ∧
       hw.storeBypass = false) ∧
     ((∃ i ∈ M.rowsOfS p, i % 32 = 10) → hw.specBarrier = true) ∧ ((∃ i ∈ M.rowsOfS p, i % 32 = 15) → hw.sampling =
-      false) ∧
-    ((∃ i ∈ M.rowsOfS p, i % 32 = 12) → hw.specFollowsCode = true) ∧
+      false ∧ hw.divStaleSafe = true) ∧
+    ((∃ i ∈ M.rowsOfS p, i % 32 = 12) → hw.specFollowsCode = true ∧ hw.rsbSafe = true ∧ hw.bhiSafe = true) ∧
     ((∃ i ∈ M.rowsOfS p, i % 32 = 7) → hw.cpuFaults = false) ∧
     ((∃ i ∈ M.rowsOfS p, i % 32 = 18) → hw.imageIntact = true) ∧
     ((∃ i ∈ M.rowsOfS p, i % 32 = 28) → hw.monotonicClock = true) ∧

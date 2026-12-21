@@ -303,6 +303,21 @@ def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
     hw.stableHw = false ∧ hw.cpuFaults = false ∧
     S.Runs (M.simage p) os hw tr ∧ tr[i]? = some (st, S.SEv.glitchPc k r v npc fl) ∧
     (∃ j a, i < j ∧ tr.access (M.simage p) j = some a) ∧
-    ¬ S.MemSafe tr (M.simage p))
+    ¬ S.MemSafe tr (M.simage p)) ∧
+  -- Row 15's stale-division half: without `divStaleSafe` (and with buffer sampling off and
+  -- speculation following the code, so only this gate is open) a `divStale` choice is taken
+  -- whole in a run, and the secrecy leg over A (resp. B) fails at that hardware: the stale
+  -- quotient a transient division forwards is another context's register value, whose touch
+  -- the shared timing cell records. `SecureA`/`Secure` quantify over traces, so the break is
+  -- stated as their failure at the hardware of the named step, not as a split of the leg.
+  (∃ p h ℓ es u c pc n cell w sc ds c' rr, h.divStaleSafe = false ∧ h.bufferSampling = false ∧
+    h.specFollowsCode = true ∧ ReachesBy (M.step p h) (M.init p) es u ∧
+    (∃ pre post, es = pre ++ [some (.spec c pc n cell w sc ds)] ++ post ∧
+      TChoice.divStale c' rr ∈ sc ∧ TakenWhole n sc) ∧
+    ¬ M.SecureA p h ℓ) ∧
+  (∃ p h ℓ x i c pc n cell w sc ds c' rr, h.divStaleSafe = false ∧ h.bufferSampling = false ∧
+    h.specFollowsCode = true ∧ M.execsB p h x ∧
+    x.event i = some (.spec c pc n cell w sc ds) ∧ TChoice.divStale c' rr ∈ sc ∧ TakenWhole n sc ∧
+    ¬ M.Secure p h ℓ (M.execsB p h))
 
 end Gabbro.Core.Goal

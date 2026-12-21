@@ -71,6 +71,9 @@ namespace Gabbro.Core.Ref
   memPartitioned := fun _ => true
   stableHw := true
   noPartialReset := true
+  rsbSafe := aHw.rsbSafe
+  bhiSafe := aHw.bhiSafe
+  divStaleSafe := aHw.divStaleSafe
 
 /-- The duration `CStep.act` charges for instruction `i` in state `u` at context `0`, as `aDur`. -/
 def aDurIso (i : Instr) (u : CSys) : Nat :=
