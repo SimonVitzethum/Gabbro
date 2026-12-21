@@ -108,7 +108,7 @@ theorem printDeclText_headerFacts {ds : List DeclLine} (hne : ds ≠ [])
       simp only [List.filterMap_cons, ih', List.append_nil]
       cases d <;> first
         | rfl
-        | exact (hnoDs _ _ (List.mem_cons_self _ _)).elim
+        | exact (hnoDs _ _ List.mem_cons_self).elim
   have hentries : entriesOfText (printDeclText ds) = [] := by
     show (declLines (printDeclText ds)).filterMap (fun d => match d with
       | .entry c l => some (c, l) | _ => none) = []
@@ -172,10 +172,17 @@ theorem printDeclText_wellFormed {ds : List DeclLine} (hne : ds ≠ [])
   refine ⟨hstripSome, ?_, ?_, ?_⟩
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
       ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro d hd
-      rcases hmemOf hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-        rfl | rfl <;> exact True.intro
+      cases d with
+      | none =>
+        rw [declsOf_printDeclText hprint] at hd
+        simp only [List.mem_map] at hd
+        obtain ⟨a, _, h⟩ := hd
+        cases h
+      | some d' =>
+        rcases hmemOf hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+          rfl | rfl <;> rfl
     · intro dv c ps h; rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
     · intro dv₁ c₁ ps₁ dv₂ c₂ ps₂ h _ _ _ _
       rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
@@ -221,7 +228,7 @@ theorem printDeclText_wellFormed {ds : List DeclLine} (hne : ds ≠ [])
     · intro c cs h; rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
     · intro c qs h; rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
     · intro k pt h; rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro n h; rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro n h; rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh <;> omega
     · intro q n h; rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;>
         first
           | (injection hh with hq hn; subst hq; subst hn; exact ⟨by omega, by omega⟩)
