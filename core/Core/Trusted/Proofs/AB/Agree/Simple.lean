@@ -116,12 +116,18 @@ theorem cells_before_of_after {s : State} {r : Step} {loc : Nat} {cell : Cell}
       · exact Or.inl ⟨cell, h, rfl, hlive⟩
     | free c via dur shp =>
       rw [apply_free_cells] at h
+      split at h
+      · next hb =>
+        subst hb
         cases hc : s.cells via.loc with
         | none =>
           rw [hc] at h
           cases h
         | some cell' =>
+          rw [hc] at h
+          cases h
           cases hlive
+      · exact Or.inl ⟨cell, h, rfl, hlive⟩
     | quarantine c via =>
       rw [apply_quarantine_cells] at h
       split at h
