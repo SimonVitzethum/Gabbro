@@ -63,9 +63,9 @@ def Step.ctx : Step → Ctx
 
   | .undRead .. | .undWrite .. | .copyOut .. | .physObs .. | .restore .. => 0
   | .aliasPage .. => 0
-  | .physObsCF c .. => c
+  | .physObsCF .. => 0
   | .undReg c .. => c
-  | .undRegRead c .. => c
+  | .undRegRead .. => 0
 /-- Context `c` holds the handle `cap`, and it names the live allocation of its generation. -/
 def Usable (s : State) (c : Ctx) (cap : Cap) : Prop :=
   cap ∈ s.held c ∧ ∃ cell, s.cells cap.loc = some cell ∧ cell.state = .live ∧ cap.gen = cell.gen
