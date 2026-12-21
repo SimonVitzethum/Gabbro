@@ -144,7 +144,7 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
         ((readRun (State.empty dom dR) [] run)[k]?).isSome = true :=
       fun {k r} h => by rw [reading_at_step h]; exact rfl
     have hb_preempt : ∀ {t : Nat} {st : Step}, t < i → run[t]? = some st → st.ctx = c → st.ofHw = false →
-        (∀ k, t < k → k < i → run[k]? ≠ some .crash) → Hb (readX dom dR run) t i := by
+        (∀ k, t < k → k < i → run[k]? ≠ some .crash ∧ run[k]? ≠ some .crashWarm) → Hb (readX dom dR run) t i := by
       intro t st ht hst hctx hof hnc
       exact stepHb_read hR (StepHb.sync ⟨ht, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
         ⟨c₀, c, st, _, hri, hst, Or.inl ⟨hctx, hof⟩, hnc⟩)))))))))⟩)
@@ -174,8 +174,8 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
           have htB : (readX dom dR run).event t = some (.lockRelease c l) := ev_of_run htr
           have hb1 : Hb (readX dom dR run) a t :=
             stepHb_read hR (StepHb.po ht1 hacq htr rfl rfl rfl)
-          have hb2 : Hb (readX dom dR run) t i := hb_preempt ht2 htr rfl rfl (fun k hk1 hk2 hkc =>
-            hnc k (Nat.lt_trans ht1 hk1) hk2 hkc)
+          have hb2 : Hb (readX dom dR run) t i := hb_preempt ht2 htr rfl rfl (fun k hk1 hk2 =>
+            hnc k (Nat.lt_trans ht1 hk1) hk2)
           exact hno t hb1 hb2 htB
         exact hleak.1 l r (held_forward hR.guar.lockDiscipline (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) hacq hai' (Nat.le_of_lt hil) hnc hnrel)
     · by_cases hcrw : (readX dom dR run).CrashBetween w i
@@ -191,7 +191,7 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
           rfl
         obtain ⟨k, hk1, hk2, hk3⟩ := ticket_none_between dom run c l (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) i (Nat.le_of_lt hil) (hleak.2 l) w hwi' hrw
         rcases hk3 with hcrash | hcrash | ⟨rk, hacq⟩
-        · exact Or.inl ⟨k, (crash_reading (dR := dR) (dom := dom)).mp hcrash,
+        · exact Or.inl ⟨k, Or.inl ((crash_reading (dR := dR) (dom := dom)).mp hcrash),
             hb_to_crash hk1 (hss hrw) ((crash_reading (dR := dR) (dom := dom)).mp hcrash),
             hb_from_crash hk2 ((crash_reading (dR := dR) (dom := dom)).mp hcrash) (hss hri)⟩
         · exact Or.inl ⟨k, Or.inr ((crashWarm_reading (dR := dR) (dom := dom)).mp hcrash),
@@ -202,7 +202,7 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
             apply hcrw
             have hkB : (readX dom dR run).event kk = some .crash :=
               (crash_reading (dR := dR) (dom := dom)).mp hkc
-            exact ⟨kk, hkB, hb_to_crash (Nat.lt_trans hk1 hkk1) (hss hrw) hkB,
+            exact ⟨kk, Or.inl hkB, hb_to_crash (Nat.lt_trans hk1 hkk1) (hss hrw) hkB,
               hb_from_crash hkk2 hkB (hss hri)⟩)
 
 end Gabbro.Core.AB
