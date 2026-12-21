@@ -193,11 +193,17 @@ theorem locks_to_holds {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
     have hak := hR.hb a k h1
     have hki := hR.hb k i h2
     have hkl : k < run.length := by omega
-    have hrk := crash_reading.mpr hk
-    have := hnone k hkl hak hki
-    rw [List.getElem?_eq_getElem hkl] at hrk
-    rw [Option.some.inj hrk] at this
-    cases this
+    rcases hk with hk | hk
+    · have hrk := crash_reading.mpr hk
+      have hno := hnone k hkl hak hki
+      rw [List.getElem?_eq_getElem hkl] at hrk
+      rw [Option.some.inj hrk] at hno
+      cases hno
+    · have hrk := crashWarm_reading.mpr hk
+      have hno := hnone k hkl hak hki
+      rw [List.getElem?_eq_getElem hkl] at hrk
+      rw [Option.some.inj hrk] at hno
+      cases hno
   · rintro t ⟨hat, _⟩ ⟨hti, _⟩ ht
     have htl : t < run.length := by omega
     have hrt := run_release_of ht

@@ -26,8 +26,9 @@ theorem cellLabel_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ �
     (hcell : ((State.empty dom dR).after (run.take τ)).cells via.loc = some cell) (hgen : via.gen = cell.gen)
     (hst : cell.state ≠ CellState.freed) :
     ∀ lb, (readX dom dR run).CellLabel τ (toHandle via) lb → lb = cell.label := by
-  obtain ⟨n, c', o, k, p, du, shp, _, hev⟩ := cells_created dom run τ hτ via.loc cell hcell
-  have hCreated : (readX dom dR run).Created n (toHandle via).base cell.size (toHandle via).gen o cell.label k p := by
+  obtain ⟨n, c', o, k, p, du, shp, hnlt, hev⟩ := cells_created dom run hres τ hτ via.loc cell hcell
+  have hCreated : (readX dom dR run).Created n (toHandle via).base cell.size (toHandle via).gen
+      o cell.label k p := by
     rcases hev with hev | ⟨cv, hev⟩
     · refine Or.inl ⟨c', du, cell.layout, shp, ?_⟩
       show (readRun (State.empty dom dR) [] run)[n]? =
@@ -35,46 +36,64 @@ theorem cellLabel_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ �
       rw [hgen]
       exact hev
     · refine Or.inr ⟨c', du, cell.layout, shp, cv, ?_⟩
+      show (readRun (State.empty dom dR) [] run)[n]? =
         some (.allocFresh c' via.loc cell.size via.gen o cell.label k p du cell.layout shp cv)
+      rw [hgen]
+      exact hev
   intro lb hlb
-  rcases hlb with ⟨a, size, owner, kind, purpose, st, hcr, -, -⟩ | ⟨hnone, -⟩
-  · rcases hcr with ⟨c₁, d₁, y₁, shp₁, ha⟩ | ⟨c₁, d₁, y₁, shp₁, cv₁, ha⟩
-    · have ha' : (readX dom dR run).event a =
-          some (.alloc c₁ via.loc size cell.gen owner lb kind purpose d₁ y₁ shp₁) := by
-        rw [← hgen]
-        exact ha
-      by_cases hna : a = n
-      · subst hna
-        rcases hev with hev | ⟨cv, hev⟩
-        · have hn : (readX dom dR run).event a =
-              some (.alloc c' via.loc cell.size cell.gen o cell.label k p du cell.layout shp) := hev
-          rw [hn] at ha'
-          cases ha'
-          rfl
-              some (.allocFresh c' via.loc cell.size cell.gen o cell.label k p du cell.layout shp cv) := hev
-      · rcases hev with hev | ⟨cv, hev⟩
-        · exact (reading_freshGen _ run dom a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-            (fun _ => 0) (fun _ => 0) hna (Or.inl ha') (Or.inl hev)).elim
-            (fun _ => 0) cv hna (Or.inl ha') (Or.inr hev)).elim
-          some (.allocFresh c₁ via.loc size cell.gen owner lb kind purpose d₁ y₁ shp₁ cv₁) := by
-            cv₁ (fun _ => 0) hna (Or.inr ha') (Or.inl hev)).elim
-            cv₁ cv hna (Or.inr ha') (Or.inr hev)).elim
-  · exact (hnone n cell.size o cell.label k p cell.state ⟨hCreated, by
-  obtain ⟨n, c', o, k, p, du, shp, hnlt, hev⟩ := cells_created dom run hres τ hτ via.loc cell hcell
-  have hn : (readX dom dR run).event n = some (.alloc c' via.loc cell.size cell.gen o cell.label k p du cell.layout shp) := hev
-  rcases hlb with ⟨a, size, owner, kind, purpose, st, -, ⟨c₁, d₁, y₁, shp₁, ha⟩, -, -⟩ | ⟨hnone, _⟩
-  · have ha' : (readX dom dR run).event a =
-        some (.alloc c₁ via.loc size cell.gen owner lb kind purpose d₁ y₁ shp₁) := by
-      rw [← hgen]
-      exact ha
-    by_cases hna : a = n
+  rcases hlb with ⟨a, size, owner, kind, purpose, st, halt, hcr, -, -⟩ | ⟨hnone, -⟩
+  · by_cases hna : a = n
     · subst hna
-      rw [hn] at ha'
-      cases ha'
-      rfl
-    · exact (reading_freshGen _ run dom hres a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hna ha' hn).elim
-  · exact (hnone n cell.size o cell.label k p cell.state ⟨hnlt, ⟨c', du, cell.layout, shp, by
-      rw [show (toHandle via).gen = cell.gen from hgen]; exact hn⟩, by
+      rcases hev with hev | ⟨cv, hev⟩ <;>
+        rcases hcr with ⟨c₁, d₁, y₁, shp₁, ha⟩ | ⟨c₁, d₁, y₁, shp₁, cv₁, ha⟩
+      · have hn : (readX dom dR run).event n =
+            some (.alloc c' via.loc cell.size via.gen o cell.label k p du cell.layout shp) := by
+          show (readRun (State.empty dom dR) [] run)[n]? = _
+          rw [hgen]; exact hev
+        rw [hn] at ha; cases ha; rfl
+      · have hn : (readX dom dR run).event n =
+            some (.alloc c' via.loc cell.size via.gen o cell.label k p du cell.layout shp) := by
+          show (readRun (State.empty dom dR) [] run)[n]? = _
+          rw [hgen]; exact hev
+        rw [hn] at ha; cases ha
+      · have hn : (readX dom dR run).event n =
+            some (.allocFresh c' via.loc cell.size via.gen o cell.label k p du cell.layout shp cv) := by
+          show (readRun (State.empty dom dR) [] run)[n]? = _
+          rw [hgen]; exact hev
+        rw [hn] at ha; cases ha
+      · have hn : (readX dom dR run).event n =
+            some (.allocFresh c' via.loc cell.size via.gen o cell.label k p du cell.layout shp cv) := by
+          show (readRun (State.empty dom dR) [] run)[n]? = _
+          rw [hgen]; exact hev
+        rw [hn] at ha; cases ha; rfl
+    · exfalso
+      rcases hev with hev | ⟨cv, hev⟩ <;>
+        rcases hcr with ⟨c₁, d₁, y₁, shp₁, ha⟩ | ⟨c₁, d₁, y₁, shp₁, cv₁, ha⟩
+      · have hn : (readX dom dR run).event n =
+            some (.alloc c' via.loc cell.size via.gen o cell.label k p du cell.layout shp) := by
+          show (readRun (State.empty dom dR) [] run)[n]? = _
+          rw [hgen]; exact hev
+        exact (reading_freshGen _ run dom hres a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (fun _ => 0) (fun _ => 0) hna
+          (Or.inl ha) (Or.inl hn)).elim
+      · have hn : (readX dom dR run).event n =
+            some (.alloc c' via.loc cell.size via.gen o cell.label k p du cell.layout shp) := by
+          show (readRun (State.empty dom dR) [] run)[n]? = _
+          rw [hgen]; exact hev
+        exact (reading_freshGen _ run dom hres a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ cv₁ (fun _ => 0) hna
+          (Or.inr ha) (Or.inl hn)).elim
+      · have hn : (readX dom dR run).event n =
+            some (.allocFresh c' via.loc cell.size via.gen o cell.label k p du cell.layout shp cv) := by
+          show (readRun (State.empty dom dR) [] run)[n]? = _
+          rw [hgen]; exact hev
+        exact (reading_freshGen _ run dom hres a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (fun _ => 0) cv hna
+          (Or.inl ha) (Or.inr hn)).elim
+      · have hn : (readX dom dR run).event n =
+            some (.allocFresh c' via.loc cell.size via.gen o cell.label k p du cell.layout shp cv) := by
+          show (readRun (State.empty dom dR) [] run)[n]? = _
+          rw [hgen]; exact hev
+        exact (reading_freshGen _ run dom hres a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ cv₁ cv hna
+          (Or.inr ha) (Or.inr hn)).elim
+  · exact (hnone n cell.size o cell.label k p cell.state ⟨hnlt, hCreated, by
       show (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).cellsAt τ via.loc =
         some (cell.size, via.gen, cell.state)
       rw [cellsAt_after dom dom run hres τ hτ via.loc, hcell]
@@ -128,44 +147,36 @@ theorem size_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ ≤ ru
     {a size owner l : Nat} {k : CellKind} {purpose : Nat}
     (hcr : (readX dom dR run).Created a via.loc size via.gen owner l k purpose) :
     size = cell.size := by
-  obtain ⟨n, c', du, shp, _, hev⟩ := cells_created_kind dom run hres τ hτ via.loc cell hcell
-  have hn : (readX dom dR run).event n = some (.alloc c' via.loc cell.size via.gen cell.owner cell.label
-        (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp) ∨
-      ∃ content, (readX dom dR run).event n = some (.allocFresh c' via.loc cell.size via.gen cell.owner cell.label
-        (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp content) := by
-    rcases hev with hev | ⟨cv, hev⟩
-    · refine Or.inl ?_
-      show (readRun (State.empty dom dR) [] run)[n]? =
-        some (.alloc c' via.loc cell.size via.gen cell.owner cell.label
-          (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp)
-      rw [hgen]
-      exact hev
-    · refine Or.inr ⟨cv, ?_⟩
-        some (.allocFresh c' via.loc cell.size via.gen cell.owner cell.label
-          (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp cv)
-  rcases hcr with ⟨c₁, d₁, y₁, shp₁, ha⟩ | ⟨c₁, d₁, y₁, shp₁, cv₁, ha⟩
-  · by_cases hna : a = n
-    · subst hna
-      rcases hn with hn | ⟨cv, hn⟩
-      · rw [hn] at ha
+  obtain ⟨n, c', du, shp, hnlt, hev⟩ := cells_created_kind dom run hres τ hτ via.loc cell hcell
+  rcases hev with hev | ⟨cv, hev⟩
+  · have hn : (readX dom dR run).event n = some (.alloc c' via.loc cell.size via.gen cell.owner
+        cell.label (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp) := by
+      show (readRun (State.empty dom dR) [] run)[n]? = _
+      rw [hgen]; exact hev
+    rcases hcr with ⟨c₁, d₁, y₁, shp₁, ha⟩ | ⟨c₁, d₁, y₁, shp₁, cv₁, ha⟩
+    · by_cases hna : a = n
+      · subst hna; rw [hn] at ha
         exact (Ev.alloc.inj (Option.some.inj ha)).2.2.1.symm
-        cases ha
-    · rcases hn with hn | ⟨cv, hn⟩
-      · exact (reading_freshGen _ run dom a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-          (fun _ => 0) (fun _ => 0) hna (Or.inl ha) (Or.inl hn)).elim
-          (fun _ => 0) cv hna (Or.inl ha) (Or.inr hn)).elim
+      · exact (reading_freshGen _ run dom hres a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (fun _ => 0) (fun _ => 0) hna
+          (Or.inl ha) (Or.inl hn)).elim
+    · by_cases hna : a = n
+      · subst hna; rw [hn] at ha; cases ha
+      · exact (reading_freshGen _ run dom hres a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ cv₁ (fun _ => 0) hna
+          (Or.inr ha) (Or.inl hn)).elim
+  · have hn : (readX dom dR run).event n = some (.allocFresh c' via.loc cell.size via.gen cell.owner
+        cell.label (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp cv) := by
+      show (readRun (State.empty dom dR) [] run)[n]? = _
+      rw [hgen]; exact hev
+    rcases hcr with ⟨c₁, d₁, y₁, shp₁, ha⟩ | ⟨c₁, d₁, y₁, shp₁, cv₁, ha⟩
+    · by_cases hna : a = n
+      · subst hna; rw [hn] at ha; cases ha
+      · exact (reading_freshGen _ run dom hres a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (fun _ => 0) cv hna
+          (Or.inl ha) (Or.inr hn)).elim
+    · by_cases hna : a = n
+      · subst hna; rw [hn] at ha
         exact (Ev.allocFresh.inj (Option.some.inj ha)).2.2.1.symm
-          cv₁ (fun _ => 0) hna (Or.inr ha) (Or.inl hn)).elim
-          cv₁ cv hna (Or.inr ha) (Or.inr hn)).elim
-      (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp) := by
-    rw [hgen]
-    exact hev
-  obtain ⟨c₁, d₁, y₁, shp₁, ha⟩ := hcr
-  by_cases hna : a = n
-  · subst hna
-    rw [hn] at ha
-    exact (Ev.alloc.inj (Option.some.inj ha)).2.2.1.symm
-  · exact (reading_freshGen _ run dom hres a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hna ha hn).elim
+      · exact (reading_freshGen _ run dom hres a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ cv₁ cv hna
+          (Or.inr ha) (Or.inr hn)).elim
 
 /-- A cell A records under a handle of its generation is a key when B creates it as a key. -/
 theorem key_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ ≤ run.length)
@@ -173,46 +184,38 @@ theorem key_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ ≤ run
     (hcell : ((State.empty dom dR).after (run.take τ)).cells via.loc = some cell) (hgen : via.gen = cell.gen)
     {a size owner l purpose : Nat} (hcr : (readX dom dR run).Created a via.loc size via.gen owner l .key purpose) :
     cell.kind = .key := by
-  obtain ⟨n, c', du, shp, _, hev⟩ := cells_created_kind dom run hres τ hτ via.loc cell hcell
-  have hn : (readX dom dR run).event n = some (.alloc c' via.loc cell.size via.gen cell.owner cell.label
-        (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp) ∨
-      ∃ content, (readX dom dR run).event n = some (.allocFresh c' via.loc cell.size via.gen cell.owner cell.label
-        (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp content) := by
-    rcases hev with hev | ⟨cv, hev⟩
-    · refine Or.inl ?_
-      show (readRun (State.empty dom dR) [] run)[n]? =
-        some (.alloc c' via.loc cell.size via.gen cell.owner cell.label
-          (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp)
-      rw [hgen]
-      exact hev
-    · refine Or.inr ⟨cv, ?_⟩
-        some (.allocFresh c' via.loc cell.size via.gen cell.owner cell.label
-          (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp cv)
-  rcases hcr with ⟨c₁, d₁, y₁, shp₁, ha⟩ | ⟨c₁, d₁, y₁, shp₁, cv₁, ha⟩
-  · by_cases hna : a = n
-    · subst hna
-      rcases hn with hn | ⟨cv, hn⟩
-      · rw [hn] at ha
+  obtain ⟨n, c', du, shp, hnlt, hev⟩ := cells_created_kind dom run hres τ hτ via.loc cell hcell
+  rcases hev with hev | ⟨cv, hev⟩
+  · have hn : (readX dom dR run).event n = some (.alloc c' via.loc cell.size via.gen cell.owner
+        cell.label (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp) := by
+      show (readRun (State.empty dom dR) [] run)[n]? = _
+      rw [hgen]; exact hev
+    rcases hcr with ⟨c₁, d₁, y₁, shp₁, ha⟩ | ⟨c₁, d₁, y₁, shp₁, cv₁, ha⟩
+    · by_cases hna : a = n
+      · subst hna; rw [hn] at ha
         have hk := (Ev.alloc.inj (Option.some.inj ha)).2.2.2.2.2.2.1
         exact ((toCellKind_eq_iff cell.kind .key cell.exec false).mp hk).1
-        cases ha
-    · rcases hn with hn | ⟨cv, hn⟩
-      · exact (reading_freshGen _ run dom a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-          (fun _ => 0) (fun _ => 0) hna (Or.inl ha) (Or.inl hn)).elim
-          (fun _ => 0) cv hna (Or.inl ha) (Or.inr hn)).elim
+      · exact (reading_freshGen _ run dom hres a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (fun _ => 0) (fun _ => 0) hna
+          (Or.inl ha) (Or.inl hn)).elim
+    · by_cases hna : a = n
+      · subst hna; rw [hn] at ha; cases ha
+      · exact (reading_freshGen _ run dom hres a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ cv₁ (fun _ => 0) hna
+          (Or.inr ha) (Or.inl hn)).elim
+  · have hn : (readX dom dR run).event n = some (.allocFresh c' via.loc cell.size via.gen cell.owner
+        cell.label (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp cv) := by
+      show (readRun (State.empty dom dR) [] run)[n]? = _
+      rw [hgen]; exact hev
+    rcases hcr with ⟨c₁, d₁, y₁, shp₁, ha⟩ | ⟨c₁, d₁, y₁, shp₁, cv₁, ha⟩
+    · by_cases hna : a = n
+      · subst hna; rw [hn] at ha; cases ha
+      · exact (reading_freshGen _ run dom hres a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (fun _ => 0) cv hna
+          (Or.inl ha) (Or.inr hn)).elim
+    · by_cases hna : a = n
+      · subst hna; rw [hn] at ha
         have hk := (Ev.allocFresh.inj (Option.some.inj ha)).2.2.2.2.2.2.1
-          cv₁ (fun _ => 0) hna (Or.inr ha) (Or.inl hn)).elim
-          cv₁ cv hna (Or.inr ha) (Or.inr hn)).elim
-      (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp) := by
-    rw [hgen]
-    exact hev
-  obtain ⟨c₁, d₁, y₁, shp₁, ha⟩ := hcr
-  by_cases hna : a = n
-  · subst hna
-    rw [hn] at ha
-    have hk := (Ev.alloc.inj (Option.some.inj ha)).2.2.2.2.2.2.1
-    exact ((toCellKind_eq_iff cell.kind .key cell.exec false).mp hk).1
-  · exact (reading_freshGen _ run dom hres a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hna ha hn).elim
+        exact ((toCellKind_eq_iff cell.kind .key cell.exec false).mp hk).1
+      · exact (reading_freshGen _ run dom hres a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ cv₁ cv hna
+          (Or.inr ha) (Or.inr hn)).elim
 
 /-- A grant of the reading to a context of the program goes to one that runs: context `0` or one spawned
     before with no crash since, and not ended since its last crash, as A requires. -/
@@ -222,10 +225,12 @@ theorem agree_grantRuns {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
     ∀ i c d h a shp, (readX dom dR run).event i = some (.grant c d h a shp) → decl.outside c = false →
       decl.outside d = false →
       (d = 0 ∨ ∃ s c₀ dm, (readX dom dR run).event s = some (.spawn c₀ d dm) ∧ s < i ∧
-        ∀ k, s < k → k < i → (readX dom dR run).event k ≠ some .crash) ∧
+        ∀ k, s < k → k < i → (readX dom dR run).event k ≠ some .crash ∧
+          (readX dom dR run).event k ≠ some .crashWarm) ∧
       ∀ e shp, e < i → ((readX dom dR run).event e = some (.endCtx d shp) ∨
           ∃ c₀ hs shp, (readX dom dR run).event e = some (.preempt c₀ d hs shp)) →
-        ∃ k, e ≤ k ∧ k < i ∧ (readX dom dR run).event k = some .crash := by
+        ∃ k, e ≤ k ∧ k < i ∧ ((readX dom dR run).event k = some .crash ∨
+          (readX dom dR run).event k = some .crashWarm) := by
   intro i c d h a shp hev houtc hout
   obtain ⟨hk, hstep⟩ := reading_at (hev : (readRun (State.empty dom dR) [] run)[i]? = _)
   have ho := allSteps_at hoc hk
@@ -238,9 +243,11 @@ theorem agree_grantRuns {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
     · exact Or.inl hd0
     · right
       obtain ⟨k, c0, dm, hki, hrk, hnk⟩ := started_origin dom run d hd0 hres i (Nat.le_of_lt hk) hst
-      refine ⟨k, c0, dm, reading_at_step hrk, hki, fun m h1 h2 hm => ?_⟩
-      obtain ⟨hml, hme⟩ := reading_at hm
-      exact (hnk m h1 h2).1 (by rw [List.getElem?_eq_getElem hml, readStep_crash_inv hme.symm])
+      refine ⟨k, c0, dm, reading_at_step hrk, hki, fun m h1 h2 => ⟨fun hm => ?_, fun hm => ?_⟩⟩
+      · obtain ⟨hml, hme⟩ := reading_at hm
+        exact (hnk m h1 h2).1 (by rw [List.getElem?_eq_getElem hml, readStep_crash_inv hme.symm])
+      · obtain ⟨hml, hme⟩ := reading_at hm
+        exact (hnk m h1 h2).2 (by rw [List.getElem?_eq_getElem hml, readStep_crashWarm_inv hme.symm])
   · have hended : ((State.empty dom dR).after (run.take (e + 1))).ended d = true := by
       rcases hee with hee | ⟨c₀, hs, _shp, hee⟩
       · obtain ⟨hel, hee'⟩ := reading_at (hee : (readRun (State.empty dom dR) [] run)[e]? = _)
@@ -344,9 +351,11 @@ theorem agree_outsideCleared {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
       · exact Or.inl hd0
       · right
         obtain ⟨k, c0, dm, hki, hrk, hnk⟩ := started_origin dom run d hd0 hres i (Nat.le_of_lt hk) hst
-        refine ⟨k, c0, dm, reading_at_step hrk, hki, fun m h1 h2 hm => ?_⟩
-        obtain ⟨hml, hme⟩ := reading_at hm
-        exact (hnk m h1 h2).1 (by rw [List.getElem?_eq_getElem hml, readStep_crash_inv hme.symm])
+        refine ⟨k, c0, dm, reading_at_step hrk, hki, fun m h1 h2 => ⟨fun hm => ?_, fun hm => ?_⟩⟩
+        · obtain ⟨hml, hme⟩ := reading_at hm
+          exact (hnk m h1 h2).1 (by rw [List.getElem?_eq_getElem hml, readStep_crash_inv hme.symm])
+        · obtain ⟨hml, hme⟩ := reading_at hm
+          exact (hnk m h1 h2).2 (by rw [List.getElem?_eq_getElem hml, readStep_crashWarm_inv hme.symm])
     · have hended : ((State.empty dom dR).after (run.take (e + 1))).ended d = true := by
         rcases hee with hee | ⟨c₀, hs, _shp, hee⟩
         · obtain ⟨hel, hee'⟩ := reading_at (hee : (readRun (State.empty dom dR) [] run)[e]? = _)
