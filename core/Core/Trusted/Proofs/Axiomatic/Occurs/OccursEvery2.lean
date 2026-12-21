@@ -66,11 +66,11 @@ theorem xDevW_noEndsLoses : (∀ f base gen, ¬ xDevW.Ends f base gen) ∧
   · intro f base gen hE
     simp only [Execution.Ends] at hE
     rcases hE with ⟨c, h, d, _, heq, _, _⟩ | ⟨c, h, _, heq, _, _⟩ | ⟨c, h, _, heq, _, _⟩ <;>
-      rcases xDevW_cases _ _ heq with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> cases heq2
+      rcases xDevW_cases _ _ heq with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> simp only [reduceCtorEq] at heq2
   · intro c h l hL
     simp only [Execution.Loses] at hL
     rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, _, heq, -, -⟩ | ⟨_, heq⟩ | heq | heq | ⟨d, heq⟩ | ⟨_, _, _, heq⟩ | ⟨d, _, heq⟩ <;>
-      rcases xDevW_cases _ _ heq with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> simp_all
+      rcases xDevW_cases _ _ heq with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> simp only [reduceCtorEq] at heq2
 
 /-- The device-write run is consistent: the allocation gives the handle the device write uses, in
     its generation, inside its extent, at its layout slot, and nothing else happens. -/
@@ -664,8 +664,8 @@ theorem xCrashW_noSw : ∀ i j, ¬ Sw xCrashW i j := by
     ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hn, hj⟩
   · rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
-  · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨hi0, hi⟩ |
-      ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, hj0⟩ | ⟨_, _, _, hi, _⟩⟩
+  · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨⟨_, hi0⟩, hi⟩ |
+      ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, ⟨_, hj0⟩⟩ | ⟨_, _, _, hi, _⟩⟩
     all_goals
       try rcases hi with hi | hi
     all_goals
