@@ -211,9 +211,13 @@ theorem holds_to_held {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
         rw [if_pos rfl]
       obtain ⟨m, hm1, hm2, hm3⟩ := crash_between_of_ended (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) hin (i - (k + 1)) (by omega)
         (by rw [show k + 1 + (i - (k + 1)) = i by omega]; exact hnend)
-      have hcr := (crash_reading (dR := dR) (dom := dom)).mp hm3
-      exact hnl m (hb_to_crash (by omega) hsr hcr) (hb_from_crash (by omega) hcr hir)
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hcr)))))))
+      rcases hm3 with hm3 | hm3
+      · have hcr := (crash_reading (dR := dR) (dom := dom)).mp hm3
+        exact hnl m (hb_to_crash (by omega) hsr hcr) (hb_from_crash (by omega) hcr hir)
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hcr)))))))
+      · have hcr := (crashWarm_reading (dR := dR) (dom := dom)).mp hm3
+        exact hnl m (hb_to_crashWarm (by omega) hsr hcr) (hb_from_crashWarm (by omega) hcr hir)
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hcr)))))))
   have hsl : s < run.length := by omega
   have finish : ∀ cap, toHandle cap = h → cap ∈ ((State.empty dom dR).after (run.take (s + 1))).held c →
       ∃ cap, cap ∈ ((State.empty dom dR).after (run.take i)).held c ∧ toHandle cap = h := by
