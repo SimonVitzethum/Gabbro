@@ -318,8 +318,14 @@ theorem xRf2_independent_core :
       · intro i hi
         rcases xRf2_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · show Erasure xRf2 (fun _ => false)
-      refine ⟨fun i c d' shp hi => ?_, fun i c d' shp hi => ?_⟩ <;>
-        (rcases xRf2_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq)
+      refine ⟨fun i c d' shp hi => ?_, fun i c d' shp hi => ?_, fun i h hi => ?_,
+        fun i h hi => ?_⟩
+      · rcases xRf2_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+      · rcases xRf2_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+      · rcases hi with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;>
+          (rcases xRf2_cases _ _ he with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq)
+      · rcases hi with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;>
+          (rcases xRf2_cases _ _ he with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq)
     · show BudgetsMet xRf2 (fun _ => some 0)
       exact ofList_budgetsMet _ 0 0
         (by intro e he

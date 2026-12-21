@@ -152,8 +152,12 @@ theorem xJoin_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarant
       obtain ⟨_, heq⟩ := xJoin_cases _ _ hi; cases heq
     · intro i hi
       obtain ⟨_, heq⟩ := xJoin_cases _ _ hi; cases heq
-  · refine ⟨fun i c d' shp hi => ?_, fun i c d' shp hi => ?_⟩ <;>
-      (obtain ⟨_, heq⟩ := xJoin_cases _ _ hi; cases heq)
+  · refine ⟨fun i c d' shp hi => ?_, fun i c d' shp hi => ?_, fun i h hi => ?_,
+      fun i h hi => ?_⟩
+    · obtain ⟨_, heq⟩ := xJoin_cases _ _ hi; cases heq
+    · obtain ⟨_, heq⟩ := xJoin_cases _ _ hi; cases heq
+    · rcases hi with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;> (obtain ⟨_, heq⟩ := xJoin_cases _ _ he; cases heq)
+    · rcases hi with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;> (obtain ⟨_, heq⟩ := xJoin_cases _ _ he; cases heq)
   · intro d b hb
     cases hb
   · exact required_ofList _ _ rfl
