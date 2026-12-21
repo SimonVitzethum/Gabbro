@@ -156,10 +156,10 @@ public meta def trustedBaseLimit : Nat := 14175
 
 /-- The size limit of tier 3 (the hardware rows), in the same weighted lines as `trustedBaseLimit` and
     under the same width rule. The limit only falls; it rises only to the measured value under the
-    rule at `trustedBaseLimit`. The value is the measured size (6 498 weighted lines), raised from
+    rule at `trustedBaseLimit`. The value is the measured size (6 501 weighted lines), raised from
     6 388 to the measured value for the FZB findings (rows 24-31 fields and steps on S) after
-    comment-only cuts. -/
-public meta def trustedHardwareLimit : Nat := 6498
+    comment-only cuts, and by three for the fault gate in `SGoal`'s composition conjunct. -/
+public meta def trustedHardwareLimit : Nat := 6501
 
 /-- The module of the goal statement: every guarantee is read from its import closure. -/
 public meta def goalModule : Name := `Core.Trusted.Goal.Statement
