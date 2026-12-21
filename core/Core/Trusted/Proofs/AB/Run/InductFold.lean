@@ -145,9 +145,9 @@ theorem fold_act_some {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
       · rw [hctx] at h1
         exact h1
       · exfalso
-        cases r <;> first | exact absurd rfl hcrash | exact absurd rfl hcwarm | (simp [readStep] at h1)
+        cases r <;> first | exact absurd rfl hcrash | exact absurd rfl hcwarm | (simp only [readStep] at h1)
       · exfalso
-        cases r <;> first | exact absurd rfl hcrash | exact absurd rfl hcwarm | (simp [readStep] at h1)
+        cases r <;> first | exact absurd rfl hcrash | exact absurd rfl hcwarm | (simp only [readStep] at h1)
     rw [hcc] at hact
     rw [hout1] at hact
     cases hact
@@ -281,9 +281,9 @@ theorem fold_env {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {r
         rcases hcond with ⟨h1, h2⟩ | h1 | h1
         · exact Or.inl ⟨h1, h2⟩
         · exfalso
-          cases r <;> first | exact absurd rfl hcrash | exact absurd rfl hcwarm | (simp [readStep] at h1)
+          cases r <;> first | exact absurd rfl hcrash | exact absurd rfl hcwarm | (simp only [readStep] at h1)
         · exfalso
-          cases r <;> first | exact absurd rfl hcrash | exact absurd rfl hcwarm | (simp [readStep] at h1)
+          cases r <;> first | exact absurd rfl hcrash | exact absurd rfl hcwarm | (simp only [readStep] at h1)
       exact (hmine hm).elim
 
 /-- The outside fold over a step whose event is not `c₁`'s: unchanged. -/
@@ -314,7 +314,7 @@ theorem upd_self {α β : Type} [DecidableEq α] (f : α → β) (a : α) (b : �
 theorem upd_other {α β : Type} [DecidableEq α] (f : α → β) {a x : α} (b : β) (h : x ≠ a) : upd f a b x = f x := by
   by_cases hxa : x = a
   · subst hxa; exact absurd rfl h
-  · simp [upd, hxa]
+  · simp only [upd, hxa]
 
 theorem simInv_env {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (hR : RunOk decl hw dom dR run) {τ : Nat} {u : CSys} {r : Step} {ctl' : Ctx → Ctl}
