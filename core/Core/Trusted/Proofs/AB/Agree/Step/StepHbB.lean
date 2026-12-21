@@ -73,6 +73,9 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
         | copyOut _ => exact (hc0 hs.symm).elim
         | physObs _ => exact (hc0 hs.symm).elim
         | restore _ => exact (hc0 hs.symm).elim
+        | aliasPage _ _ _ => exact (hc0 hs.symm).elim
+        | undRegRead _ _ _ => exact (allSteps_at hR.guar.memorySafe hjl : False).elim
+        | physObsCF _ _ _ => exact (allSteps_at hR.guar.memorySafe hjl : False).elim
         | _ => rfl
       exact Hb.sw (Or.inr (Or.inr (Or.inl ⟨c, c', d, _, hij, ev_of_run hI, ev_of_run hJ, (ctx_of_run hR hJ).trans hs,
         by rw [readStep_ofHw]; exact hof⟩)))
