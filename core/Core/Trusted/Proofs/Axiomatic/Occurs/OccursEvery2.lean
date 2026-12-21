@@ -66,11 +66,11 @@ theorem xDevW_noEndsLoses : (∀ f base gen, ¬ xDevW.Ends f base gen) ∧
   · intro f base gen hE
     simp only [Execution.Ends] at hE
     rcases hE with ⟨c, h, d, _, heq, _, _⟩ | ⟨c, h, _, heq, _, _⟩ | ⟨c, h, _, heq, _, _⟩ <;>
-      rcases xDevW_cases _ _ heq with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> simp only [reduceCtorEq] at heq2
+      rcases xDevW_cases _ _ heq with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> simp only [evsDevW, reduceCtorEq] at heq2
   · intro c h l hL
     simp only [Execution.Loses] at hL
     rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, _, heq, -, -⟩ | ⟨_, heq⟩ | heq | heq | ⟨d, heq⟩ | ⟨_, _, _, heq⟩ | ⟨d, _, heq⟩ <;>
-      rcases xDevW_cases _ _ heq with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> simp only [reduceCtorEq] at heq2
+      rcases xDevW_cases _ _ heq with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> simp only [evsDevW, reduceCtorEq] at heq2
 
 /-- The device-write run is consistent: the allocation gives the handle the device write uses, in
     its generation, inside its extent, at its layout slot, and nothing else happens. -/
@@ -121,17 +121,10 @@ theorem xDevW_consistent : Consistent xDevW (some 0) (fun _ => none) (fun _ => t
       exact (xDevW_noEndsLoses.1 f base gen hf).elim
     · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
       rcases hca with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
-        rcases hcb with ⟨c', dur', _, _, heq'⟩ | ⟨c', dur', _, _, _, heq'⟩
-      all_goals
-        have ha0 : a = 0 := by
-          rcases xDevW_cases a _ heq with ⟨h, _⟩ | ⟨_, heq2⟩
-          · exact h
-          · cases heq2
-        have hb0 : b = 0 := by
-          rcases xDevW_cases b _ heq' with ⟨h, _⟩ | ⟨_, heq2⟩
-          · exact h
-          · cases heq2
-        exact ha0.trans hb0.symm
+        rcases hcb with ⟨c', dur', _, _, heq'⟩ | ⟨c', dur', _, _, _, heq'⟩ <;>
+        rcases xDevW_cases a _ heq with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;>
+        rcases xDevW_cases b _ heq' with ⟨rfl, heq'⟩ | ⟨rfl, heq'⟩ <;>
+        cases heq <;> cases heq'
     · intro i l w h e hi _
       rcases xDevW_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · refine ⟨hsize, ?_⟩
