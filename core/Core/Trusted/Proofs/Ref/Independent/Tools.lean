@@ -86,7 +86,7 @@ theorem not_stepSync_access {run : Run} {i j : Nat} {c1 : Ctx} {v1 : Cap} {e1 : 
     | exact hjc h2
     | exact hjp c c' shp hjp'
     | exact hjr c₂ h₂ shp h2
-    | (rw [hi] at h1; cases h1; rw [hrel] at hr; cases hr)
+    | (simp_all only [hi, hrel])
 
 /-- The step cannot race: an atomic access, or a step that uses no cell in a way a race could reach. -/
 def Step.raceSafe : Step → Bool
