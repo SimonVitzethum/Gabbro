@@ -99,7 +99,8 @@ theorem value_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
   have he := ev_of_run (dR := dR) (dom := dom) hr
   rcases h with ⟨hh, e, a, d, hu, hv⟩ | ⟨⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, hu⟩ | ⟨c, hh, hu⟩, hv⟩ |
     ⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, content, l, hu, hb1, hb2, hcv⟩ | hresets | hfault |
-    ⟨l', w, hh, e, hu, hew, hkw, hloc, hval, hlt, hmax⟩ | ⟨l', v', hu, _hv'⟩
+    ⟨l', w, hh, e, hu, hew, hkw, hloc, hval, hlt, hmax⟩ | ⟨hh, e, v', w, hu, hv', _hpend⟩ |
+    ⟨l', v', hu, _hv'⟩
   all_goals
     try rw [hu] at he
   all_goals
@@ -170,6 +171,12 @@ theorem value_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
         (fun p => p.2.2.value) = v
       rw [hp0]
       exact hval'.symm.trans hew
+    | _ => simp only [readStep, ↓reduceCtorEq] at he'
+  · cases r with
+    | drainDevTo c via ev val =>
+      injection he' with _ h2 h3
+      subst h3
+      exact hv'
     | _ => simp only [readStep, ↓reduceCtorEq] at he'
   · cases r with
     | undWrite l'' v'' =>
