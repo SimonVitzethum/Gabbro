@@ -301,21 +301,29 @@ def GabbroGoal (M : CodeModel) : Prop :=
       (∃ t, i = .jump t) ∨ i = .stop) ∧
   (∀ p pc, M.siteOf p pc = siteOfAddr p pc) ∧
   -- An `isolated n` declaration selects the partition row `32 * n + 2` (domain `n` has a timing
-  -- cell no other domain or outside party uses, with partitioned memory), and row 14
-  -- (`timingFlush`) where the text also places a context in another domain, so the machine's
-  -- pieces are shared with it and flushed at every switch: without the partition row a shared
+  -- cell no other domain or outside party uses, with partitioned memory) and row 14
+  -- (`timingFlush`) always with it: a spawn or a domain switch can place a context in another
+  -- domain at run time, sharing the machine's pieces with the isolated domain, so the flush is
+  -- owed whether or not the text declares another domain. Without the partition row a shared
   -- timing cell lets another domain's touches change domain `n`'s clock readings.
   (∀ p n, M.accepts p → DeclLine.isolated n ∈ declLines p →
-    32 * n + 2 ∈ M.rowsOf p ∧
-    ((declLines p).any (fun e => match e with
-      | .domain _ d' => decide (d' ≠ n)
-      | _ => false) = true → 14 ∈ M.rowsOf p)) ∧
+    32 * n + 2 ∈ M.rowsOf p ∧ 14 ∈ M.rowsOf p) ∧
   -- The B refinement holds from every admissible free start too (every free entry control,
   -- start image and timing-cell state), as A's does from every free start above.
   (∀ p h, M.accepts p → M.rowsHold p h → ∀ (t0 : Ctx → TCtl) (img ua0 : Nat → Nat),
     AdmissibleTCtl (M.code p) t0 →
     IdealRun.RefinesIdeal (implB (M.code p) (fun x => ∃ w, M.execsBFrom p
       { h with isolated := fun _ => false, wall := w } t0 img ua0 x)
-      (M.decl p).outside (durableOfText p)) [])
+      (M.decl p).outside (durableOfText p)) []) ∧
+  -- Time isolation, clock form, over A and over B: for a domain the text declares `isolated`
+  -- (rows `32d + 1` and `32d + 2` forced above, so its timing cell is its own and flushed),
+  -- the clock readings of its contexts are a function of its own step durations alone.
+  (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false →
+    Gabbro.Core.Ref.TimeIsolation (fun d => DeclLine.isolated d ∈ declLines p)
+      (fun sr => ∃ (ctl : Ctx → Ctl) (ua : Nat → Nat) (es : List (Option CEv)) (u : CSys),
+        ReachesBy (M.step p h) ⟨sr.1, ctl, ua, []⟩ es u ∧ sr.2 = emitted CEv.emit es)) ∧
+  (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false →
+    Gabbro.Core.Axiomatic.TimeIsolation (fun d => DeclLine.isolated d ∈ declLines p)
+      (M.execsB p h))
 
 end Gabbro.Core.Goal
