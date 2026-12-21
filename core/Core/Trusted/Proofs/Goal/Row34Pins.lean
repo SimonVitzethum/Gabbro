@@ -365,14 +365,13 @@ theorem row4Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
   · show ([(20, 0), (19, 0), (1, 0)] : List (Nat × Nat)).Nodup
     rw [List.nodup_cons]
     refine ⟨?_, ?_⟩
-    · simp only [List.mem_cons, List.mem_singleton]
-      rintro (hcon | hcon) <;> injection hcon with h1 _h2 <;> omega
+    · exact List.not_mem_cons_of_ne_of_not_mem
+        (by intro hcon; injection hcon with h1 _h2; omega)
+        (by intro hcon; cases hcon)
     · rw [List.nodup_cons]
       refine ⟨?_, by simp only [List.nodup_nil]⟩
-      simp only [List.mem_singleton]
       intro hcon
-      injection hcon with h1 _h2
-      omega
+      cases hcon
   · intro m hm
     rw [hrows] at hm
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hm
