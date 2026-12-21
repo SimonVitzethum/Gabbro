@@ -51,7 +51,7 @@ theorem xGr_noSw : ∀ i j, ¬ Sw xGr i j := by
     ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, _, hi, hj, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩
+    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩
   · rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases hh with ⟨_, _, _, _, hi, hj, _⟩ | ⟨_, _, _, hi, hj⟩ | ⟨_, _, _, _, _, _, hi, hj, _⟩ | ⟨⟨_, hi⟩, hj⟩ |
       ⟨_, _, _, _, _, hi, hj, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, hi, hj, _⟩ |
@@ -74,6 +74,7 @@ theorem xGr_noSw : ∀ i j, ¬ Sw xGr i j := by
   · rcases xGr_cases j _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xGr_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xGr_cases i _ hp.1 with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- Happens-before of the grant run goes forward. -/
 theorem xGr_hb : ∀ a b, Hb xGr a b → a < b := ofList_hb_lt xGr_noSw
@@ -101,7 +102,7 @@ theorem xGr_spatial : Spatial xGr := by
 
 /-- The grant run is temporally safe: it uses no handle, ends no cell and creates one. -/
 theorem xGr_temporal : Temporal xGr := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hi hu
     rcases xGr_cases i _ hi with ⟨_, rfl⟩ | ⟨_, rfl⟩
     · exact (hu : False).elim
@@ -127,6 +128,10 @@ theorem xGr_temporal : Temporal xGr := by
       exact ha0.trans hb0.symm
 
   · intro i l w h e hi _
+    rcases xGr_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i l hi
+    rcases xGr_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i h e v hi
     rcases xGr_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 /-- The grant run is disjoint and race free. -/
@@ -157,13 +162,17 @@ theorem xGr_disjointRace : Disjoint xGr ∧ RaceFree xGr := by
         · exact h
         · cases heq2
       exact absurd (ha0.trans hb0.symm) hne
-  · refine ⟨?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_⟩
     intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi
     rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i j h e a d l w hh ee _ hdrain _ _ _
       rcases xGr_cases j _ hdrain with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i j l w hh ee h e a d hdrain _ _ _
       rcases xGr_cases i _ hdrain with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i j h e a d h' e' v w hi _ _ _ _
+      rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i j h' e' v w h e a d hi _ _ _ _
+      rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- The grant run has no pending effects, leaks or grants. -/
 theorem xGr_noEffectLeak : Current xGr ∧ NoLeak xGr ∧ Confined xGr := by

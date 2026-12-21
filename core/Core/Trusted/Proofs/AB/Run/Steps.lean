@@ -46,7 +46,7 @@ theorem domainAt_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     (he : (readX dom dR run).event τ = some e) (hctx : e.ctx = c) (hhw : e.ofHw = false)
     (hst : u.ref.started c = true) : (readX dom dR run).DomainAt c τ (u.ref.dom c) := by
   rw [hu] at hst ⊢
-  exact domainAt_of hR.origin hR.guar.confinement hR.guar.outsideCleared hR.guar.faithful (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) he hctx hhw hst
+  exact domainAt_of hR.origin hR.guar.confinement hR.guar.outsideCleared (hR.guar.faithful hR.coh) (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) he hctx hhw hst
 
 /-- Every tick of the reading lies in the domain A charges it to. -/
 theorem tickDom_domainAt {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
@@ -70,7 +70,7 @@ theorem tickDom_domainAt {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
       unfold tickDom
       rw [hget, hr]
     rw [htd]
-    exact domainAt_of hR.origin hR.guar.confinement hR.guar.outsideCleared hR.guar.faithful (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) he rfl rfl hst
+    exact domainAt_of hR.origin hR.guar.confinement hR.guar.outsideCleared (hR.guar.faithful hR.coh) (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) he rfl rfl hst
   | _ => rw [hr] at hstep; cases hstep
 
 /-- Every transient run of the reading lies in the domain A charges it to. -/
@@ -96,7 +96,7 @@ theorem specDom_domainAt {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
       unfold tickDom
       rw [hget, hr]
     rw [htd]
-    exact domainAt_of hR.origin hR.guar.confinement hR.guar.outsideCleared hR.guar.faithful (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) he rfl rfl hst
+    exact domainAt_of hR.origin hR.guar.confinement hR.guar.outsideCleared (hR.guar.faithful hR.coh) (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) he rfl rfl hst
   | _ => rw [hr] at hstep; cases hstep
 
 theorem simInv_silent {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
@@ -174,7 +174,7 @@ theorem simInv_emit {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
     rw [readRun_get _ run τ hτl0, hrun]
   have hctx : (readStep ((State.empty dom dR).after (run.take τ)) (readRun (State.empty dom dR) [] (run.take τ)) r).ctx
       = c := by
-    have hf := allSteps_at hR.guar.faithful hτl0
+    have hf := allSteps_at (hR.guar.faithful hR.coh) hτl0
     rw [hrun] at hf
     rw [readStep_ctx hf]
     exact (exec_ctx hx).1
