@@ -226,7 +226,7 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
           have h2 := apply_elapsed_sum u.ref r' d hcr hr
           simp only [CEv.emit, Option.toList_some, applyOpt, List.append_assoc]
           rw [durOf_append]
-          simp only [List.sum_append]
+          simp only [List.sum_append, State.after, List.foldl_cons, List.foldl_nil]
           have hdomtk : ((Step.tick c (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i)) i.readsArrival).apply (r'.apply u.ref)).dom c =
               (r'.apply u.ref).dom c := rfl
           by_cases hd : (r'.apply u.ref).dom c = d
@@ -279,7 +279,7 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
           rfl
         | some r' =>
           simp only [CEv.emit, Option.toList_some, State.after, List.foldl_cons, List.foldl_nil,
-            applyOpt]
+            applyOpt, Step.apply]
       · intro k c₁ v hread hiso
         have hklen : k < (CEv.emit (some (.act c r _
             (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))
@@ -297,20 +297,14 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
             simp only [CEv.emit, Option.toList_none, List.nil_append, List.getElem?_cons_zero] at hread
             cases hread
           | some r' =>
-            cases hx with
-            | clock r0 v0 hiv =>
-              have hdom : h.isolated (u.ref.dom c) = true := hiso_hw _ hiso
-              have hv := hiv.1 hdom
-              simp only [CEv.emit, Option.toList_some, List.getElem?_append_left,
-                List.getElem?_cons_zero] at hread
-              obtain ⟨rfl, rfl⟩ := by
-                simpa only [Option.some.injEq, Ev.clockRead.injEq] using hread
-              simp only [List.take_zero, State.after, List.foldl_nil, durOf, List.sum_nil, Nat.add_zero]
-              omega
-            | _ =>
-              simp only [CEv.emit, Option.toList_some, List.getElem?_append_left,
-                List.getElem?_cons_zero] at hread
-              cases hread
+            cases hx <;> simp only [CEv.emit, Option.toList_some, List.getElem?_append_left,
+              List.getElem?_cons_zero, Option.some.injEq, Ev.clockRead.injEq] at hread
+            rename_i r0 v0 hiv
+            obtain ⟨rfl, rfl⟩ := hread
+            have hdom : h.isolated (u.ref.dom c) = true := hiso_hw _ hiso
+            have hv := hiv.1 hdom
+            simp only [List.take_zero, State.after, List.foldl_nil, durOf, List.sum_nil, Nat.add_zero]
+            omega
         · cases r with
           | none =>
             simp only [CEv.emit, Option.toList_none, List.nil_append, List.getElem?_cons_succ,
