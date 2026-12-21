@@ -17,6 +17,7 @@ namespace Gabbro.Core.Ref
 def Step.writesWord (l : Loc) : Step → Prop
   | .access _ _ ev _ _ => ev.kind.writes = true ∧ ev.loc = l
   | .drainDev l' => l' = l
+  | .undWrite l' _ => l' = l
   | _ => False
 
 /-- In the state `s` before it, the step sets the word `l` in memory and durable contents at once: an allocation of a
@@ -31,6 +32,7 @@ def Step.setsWord (s : State) (l : Loc) : Step → Prop
   | .erase _ via => ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ l ∧ l < via.loc + cell.size
   | .fault l' _ => l' = l
   | .resetDev d => ∃ b cell, s.cells b = some cell ∧ s.creator b cell.gen = d ∧ b ≤ l ∧ l < b + cell.size
+  | .undWrite l' _ => l' = l
   | _ => False
 
 /-- In the state `s` before it, the step makes the word `l` durable: a persist of a cell covering it, or a write-back of
@@ -52,6 +54,7 @@ def Step.updateValue (s : State) : Step → Nat → Prop
   | .fault _ v', v => v' = v
   | .drainDev l, v => ((s.devPending.find? (fun p => p.2.2.loc = l)).elim (s.word l)
       (fun p => p.2.2.value)) = v
+  | .undWrite _ v', v => v' = v
   | _, _ => False
 
 section
@@ -90,29 +93,54 @@ def MustPersistStep (u : Nat) (l : Loc) (k : Nat) : Prop :=
   ∃ p, PersistsStep init run p l ∧ StepHb run u p ∧ p < k ∧ NoCrashStep run u p
 
 /-- `img` may be the durable contents at the crash `k`: the value of an update that may persist and that no certainly
-durable update replaced, the initial durable
-    word where no update certainly persists, or the initial word itself where a persist or write-back before any update
-    happen-before it made it durable. -/
-def DurableImageStep (k : Nat) (img : Loc → Nat) : Prop :=
-  ∀ l, (∃ u r, run[u]? = some r ∧ UpdatesStep init run u l ∧
-          r.updateValue (init.after (run.take u)) (img l) ∧ u < k ∧
-          MayPersistStep init run u l k ∧
-          ∀ u', UpdatesStep init run u' l → StepHb run u u' → u' < k → MustPersistStep init run u' l k → False) ∨
-       (img l = init.durable l ∧ ∀ u, UpdatesStep init run u l → u < k → MustPersistStep init run u l k → False) ∨
-       (∃ p, PersistsStep init run p l ∧ p < k ∧
-          (∀ c, c < p → run[c]? ≠ some .crash ∧ run[c]? ≠ some .crashWarm) ∧
-          img l = init.word l ∧
-          (∀ u, UpdatesStep init run u l → StepHb run u p → False) ∧
-          ∀ u, UpdatesStep init run u l → u < k → MustPersistStep init run u l k → False)
+durable update replaced, the initial durable word where no update certainly persists, or the initial word itself
+    where a persist or write-back before any update made it durable (no crash or warm restart before it). Without
+    word atomicity (`atomic = false`, no row 11) a word may
+    be torn byte-wise between initial contents and values of updates that may persist, except across a certainly
+    durable update *of the word* (replaced only by updates that do not happen-before it, as on B: a drain's
+    update value — its newest pending write, or the word it leaves — is covered by the source
+    clause, so no drain disjunct is needed). Torn sources are updates before the crash (`u' < k`,
+    as Hb on B). -/
+def DurableImageStep (k : Nat) (img : Loc → Nat) (atomic : Bool) : Prop :=
+  match atomic with
+  | true => ∀ l, (∃ u r, run[u]? = some r ∧ UpdatesStep init run u l ∧
+            r.updateValue (init.after (run.take u)) (img l) ∧ u < k ∧
+            MayPersistStep init run u l k ∧
+            ∀ u', UpdatesStep init run u' l → StepHb run u u' → u' < k → MustPersistStep init run u' l k → False) ∨
+         (img l = init.durable l ∧ ∀ u, UpdatesStep init run u l → u < k → MustPersistStep init run u l k → False) ∨
+         (∃ p, PersistsStep init run p l ∧ p < k ∧
+            (∀ c, c < p → run[c]? ≠ some .crash ∧ run[c]? ≠ some .crashWarm) ∧
+            img l = init.word l ∧
+            (∀ u, UpdatesStep init run u l → StepHb run u p → False) ∧
+            ∀ u, UpdatesStep init run u l → u < k → MustPersistStep init run u l k → False)
+  | false => ∀ l, (∃ u r, run[u]? = some r ∧ UpdatesStep init run u l ∧ u < k ∧
+            MayPersistStep init run u l k ∧
+            TornOf (fun a => (a = init.durable l ∨ a = init.word l ∨
+              ∃ u' r', run[u']? = some r' ∧ UpdatesStep init run u' l ∧ u' < k ∧
+                MayPersistStep init run u' l k ∧
+                r'.updateValue (init.after (run.take u')) a) ∧
+              ∀ us rs vs, run[us]? = some rs → rs.setsWord (init.after (run.take us)) l →
+                MustPersistStep init run us l k →
+                rs.updateValue (init.after (run.take us)) vs → a = vs ∨
+                ∃ u' r', run[u']? = some r' ∧ UpdatesStep init run u' l ∧ u' < k ∧
+                  MayPersistStep init run u' l k ∧
+                  r'.updateValue (init.after (run.take u')) a ∧ ¬ StepHb run u' us) (img l)) ∨
+         (TornOf (fun a => a = init.durable l) (img l) ∧
+            ∀ u, UpdatesStep init run u l → u < k → MustPersistStep init run u l k → False) ∨
+         (∃ p, PersistsStep init run p l ∧ p < k ∧
+            (∀ c, c < p → run[c]? ≠ some .crash ∧ run[c]? ≠ some .crashWarm) ∧
+            TornOf (fun a => a = init.durable l ∨ a = init.word l) (img l) ∧
+            (∀ u, UpdatesStep init run u l → StepHb run u p → False) ∧
+            ∀ u, UpdatesStep init run u l → u < k → MustPersistStep init run u l k → False)
 
 end
 
 /-- Crash images: wherever a crash comes, every durable contents it may fall back to in any order of the run's unordered
 steps satisfies the declared recovery
     invariant. -/
-def CrashImages (decl : Decl) (init : State) (run : Run) : Prop :=
+def CrashImages (decl : Decl) (init : State) (run : Run) (atomic : Bool) : Prop :=
   ∀ k, (run[k]? = some .crash ∨ run[k]? = some .crashWarm) → ∀ img,
-    DurableImageStep init run k img → decl.recover img = true
+    DurableImageStep init run k img atomic → decl.recover img = true
 
 /-- The guarantees of a run, as the named properties of `Properties` and `Properties2`. -/
 structure RunGuarantees (decl : Decl) (init : State) (run : Run) (hw : Hw) : Prop where
@@ -129,8 +157,8 @@ structure RunGuarantees (decl : Decl) (init : State) (run : Run) (hw : Hw) : Pro
   raceFree : RaceFree init run
   budgetsMet : BudgetsMet decl.budget init run
   required : Required init run
-  crashConsistent : CrashConsistent decl init run
-  crashImages : CrashImages decl init run
+  crashConsistent : CrashConsistent decl init run hw.persistAtomic8
+  crashImages : CrashImages decl init run hw.persistAtomic8
   clausesHold : ClausesHold init run
   boundsMet : BoundsMet decl init run
   faithful : Faithful init run

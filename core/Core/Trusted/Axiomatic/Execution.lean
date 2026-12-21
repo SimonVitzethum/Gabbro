@@ -128,14 +128,21 @@ revoke, a free or a quarantine, as A's three ending steps each leave a stale dev
 entry for every holder. -/
 def Execution.EndedBefore (x : Execution) (base gen i : Nat) : Prop :=
   ∃ r, r < i ∧ x.Ends r base gen
+/-- Context `c` itself loses the handle `h` at `l` by granting a handle of its cell away, ending, or
+taking another domain: its cached translation stays in its device cache until a flush, as in A. -/
+def Execution.LosesSelf (x : Execution) (c : Ctx) (h : Handle) (l : Nat) : Prop :=
+  (∃ d a shp h', x.event l = some (.grant c d h' a shp) ∧ h'.base = h.base ∧ h'.gen = h.gen) ∨
+  (∃ shp, x.event l = some (.endCtx c shp)) ∨
+  (∃ d shp, x.event l = some (.switchDomain c d shp))
 /-- Context `c` may still write through a stale translation of the handle `h`'s cell at event `i`:
-an ending event `r` of that cell (a revoke, a free or a quarantine) lies before `i`, no flush by
+an ending event `r` of that cell (a revoke, a free or a quarantine), or `c`'s own loss of `h`
+(grant away, end, domain change), lies before `i`, no flush by
 `c` of that cell and no crash lies between `r` and `i` (a crash clears the translation caches, as
 in A, and a flush of `c` forgets only `c`'s entries), and if the ending was a revocation the flush
 row `21` does not hold (a free or quarantine leaves the entry with or without that row; the row
 guarantees the flush at a revocation only). -/
 def Execution.StaleBefore (x : Execution) (hw : Hw) (c : Ctx) (h : Handle) (i : Nat) : Prop :=
-  ∃ r, r < i ∧ x.Ends r h.base h.gen ∧
+  ∃ r, r < i ∧ (x.Ends r h.base h.gen ∨ x.LosesSelf c h r) ∧
     (∀ f, r < f → f < i → x.event f ≠ some (.flushDev c h.base h.gen)) ∧
     (∀ k, r < k → k < i → x.event k ≠ some .crash) ∧
     ((∃ c' h' shp, x.event r = some (.revoke c' h' shp)) → hw.iommuFlushOnRevoke = false)
@@ -286,6 +293,25 @@ noncomputable def Execution.domainAtDet (x : Execution) (c : Ctx) (i : Nat) : Na
     match sps.getLast? with
     | some (_, d) => d
     | none => x.domain0 c
+/-- The index fold behind `domainAtIdx`: from the starting pair, the events below `n` in index order —
+    a switch of `c` sets its current domain, a spawn of `c` sets both, a crash restores the starting
+    domain — exactly A's `dom`/`startDom` evolution read off the event list. -/
+def Execution.domIdxFrom (x : Execution) (c : Ctx) (start : Nat) : Nat → Nat × Nat
+  | 0 => (start, start)
+  | n + 1 =>
+    match x.event n with
+    | some (.switchDomain c' d _) =>
+        if c' == c then (d, (x.domIdxFrom c start n).2) else x.domIdxFrom c start n
+    | some (.spawn _ c' d) => if c' == c then (d, d) else x.domIdxFrom c start n
+    | some .crash => ((x.domIdxFrom c start n).2, (x.domIdxFrom c start n).2)
+    | _ => x.domIdxFrom c start n
+/-- The current domain of context `c` just before event `i`, by index: the domain its last switch
+    before `i` named (a crash restoring the starting domain, a spawn naming a new one), else its
+    starting domain. Index order, as A's `dom` at that point — the domain a grant to `c` at `i` is
+    judged by, though `i` is another context's event (where `DomainAt`/`domainAtDet`, which read
+    program order into `i`, do not apply). -/
+def Execution.domainAtIdx (x : Execution) (c : Ctx) (i : Nat) : Nat :=
+  (x.domIdxFrom c (x.domain0 c) i).1
 /-- The cell of the handle `h` covers the word `l`. -/
 def Execution.Covers (x : Execution) (h : Handle) (l : Nat) : Prop :=
   ∃ n size owner label kind purpose, x.Created n h.base size h.gen owner label kind purpose ∧

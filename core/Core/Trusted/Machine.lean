@@ -83,6 +83,7 @@ def Step.apply (s : State) : Step → State
   | .grant c d cap _ shape =>
       { s with shapeLab := s.shapeLab ||| shape,
                capCtxs := d :: c :: s.capCtxs,
+               devCache := s.loseEntries c cap ++ s.devCache,
                held := upd (upd s.held c ((s.held c).filter fun x => decide (x ≠ cap))) d (cap :: s.held d),
                sharedCells := cap.loc :: s.sharedCells }
   | .quarantine c via shp =>
@@ -93,7 +94,12 @@ def Step.apply (s : State) : Step → State
           | some cell => if cell.gen = via.gen then s.staleEntries via cell.size ++ s.devCache else s.devCache
           | none => s.devCache)
         held := upd s.held c ((s.held c).filter fun x => x ≠ via) }
-  | .endCtx c shp => { s with shapeLab := s.shapeLab ||| shp, ended := upd s.ended c true, held := upd s.held c [] }
+  | .endCtx c shp =>
+      { s with
+        shapeLab := s.shapeLab ||| shp
+        ended := upd s.ended c true
+        held := upd s.held c []
+        devCache := (s.held c).flatMap (s.loseEntries c) ++ s.devCache }
   | .spawn c c' d =>
       { s with
         dom := upd s.dom c' d
@@ -101,7 +107,12 @@ def Step.apply (s : State) : Step → State
         startDom := upd s.startDom c' d
         spawner := upd s.spawner c' (some c) }
   | .join .. => s
-  | .switchDomain c d shp => { s with shapeLab := s.shapeLab ||| shp, dom := upd s.dom c d, held := upd s.held c [], }
+  | .switchDomain c d shp =>
+      { s with
+        shapeLab := s.shapeLab ||| shp
+        dom := upd s.dom c d
+        held := upd s.held c []
+        devCache := (s.held c).flatMap (s.loseEntries c) ++ s.devCache }
   | .clockRead .. => s
   | .crypto c key nonce _ _ dur =>
       ({ s with

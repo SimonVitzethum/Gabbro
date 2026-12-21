@@ -296,9 +296,9 @@ theorem disjointRun_of_small {init : State} {run : Run} (hr : run.all Step.small
     · exact Or.inr (Nat.le_trans (Nat.add_le_add_left h2 b') (Nat.succ_le_of_lt h))
 
 /-- A run without a crash has no crash image to check. -/
-theorem crashImages_of_noCrash {decl : Decl} {init : State} {run : Run}
+theorem crashImages_of_noCrash {decl : Decl} {init : State} {run : Run} {atomic : Bool}
     (h : ∀ k : Nat, run[k]? ≠ some Step.crash ∧ run[k]? ≠ some Step.crashWarm) :
-    CrashImages decl init run := fun k hk => by
+    CrashImages decl init run atomic := fun k hk => by
   rcases hk with hk | hk
   · exact absurd hk (h k).1
   · exact absurd hk (h k).2

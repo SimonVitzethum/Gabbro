@@ -408,8 +408,8 @@ theorem xSpatial_viol : ¬ Spatial xSpatial := by
 
 /-- Spatial safety is independent: the spatial run satisfies every other guarantee. -/
 theorem spatial_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 1 → (GuaranteeList xSpatial (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false))[j]!) ∧
-    ¬ (GuaranteeList xSpatial (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false))[1]! := by
+    (∀ j, j < guaranteeCount → j ≠ 1 → (GuaranteeList xSpatial (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false) true)[j]!) ∧
+    ¬ (GuaranteeList xSpatial (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false) true)[1]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj' : j < 19 := hj
@@ -430,14 +430,14 @@ theorem spatial_independent_core :
     · show Erasure xSpatial (fun _ => false); exact xSpatial_rest.2.1
     · show BudgetsMet xSpatial (fun _ => some 8); exact xSpatial_rest.2.2
     · show Required xSpatial; exact required_ofList _ _ rfl
-    · show CrashConsistent xSpatial (fun _ => true); exact crash_ofList _ _ rfl
+    · show CrashConsistent xSpatial (fun _ => true) true; exact crash_ofList _ _ rfl
     · show LockExclusive xSpatial; exact exclusive_ofList _ _ rfl
     · show ReadsFromReal xSpatial; exact readsFromReal_ofList _ _ rfl
   · show ¬ Spatial xSpatial; exact xSpatial_viol
 
 theorem spatial_independent : ∃ x d budget recover outside,
-    (∀ j, j < guaranteeCount → j ≠ 1 → (GuaranteeList x d budget recover outside)[j]!) ∧
-    ¬ (GuaranteeList x d budget recover outside)[1]! :=
+    (∀ j, j < guaranteeCount → j ≠ 1 → (GuaranteeList x d budget recover outside true)[j]!) ∧
+    ¬ (GuaranteeList x d budget recover outside true)[1]! :=
   ⟨xSpatial, some 0, fun _ => some 8, fun _ => true, fun _ => false, spatial_independent_core⟩
 
 end Gabbro.Core.Axiomatic

@@ -28,7 +28,9 @@ def touchedWords (img : SImage) (os : Os) (u : SState) (e : SEv) : List (Nat × 
     | none => []
   | .outsideRead _ aa => [(0, aa, u.mem aa)]
   | .flushDone _ addr => (List.range 64).map fun i => (0, addr / 64 * 64 + i, u.mem (addr / 64 * 64 + i))
+  | .flushTorn _ addr _ => (List.range 64).map fun i => (0, addr / 64 * 64 + i, u.mem (addr / 64 * 64 + i))
   | .evict w => (List.range 8).map fun i => (0, w * 8 + i, u.mem (w * 8 + i))
+  | .evictTorn w _ => (List.range 8).map fun i => (0, w * 8 + i, u.mem (w * 8 + i))
   | _ => []
 /-- The thread a probe of S reads, if it reads a thread's. -/
 def SEv.probeCtx : SEv → Option Nat
@@ -61,7 +63,7 @@ def probeTouchesEv (img : SImage) (os : Os) (p x : SEv) : Bool :=
     | .spec _ _ _ => true
     | .sampled (.buf ..) _ => false
     | _ => p.probeCtx == some j
-  | .fault .. | .outside .. | .undWrite .. | .flushDone .. | .evict _ => match p with
+  | .fault .. | .outside .. | .undWrite .. | .flushDone .. | .flushTorn .. | .evict _ | .evictTorn .. => match p with
     | .spec _ _ _ => true
     | .sampled (.buf ..) _ => true
     | _ => false
@@ -86,7 +88,8 @@ def probeTouchesEv (img : SImage) (os : Os) (p x : SEv) : Bool :=
     | .sampled (.flags j') _ => j' == j
     | _ => false
   | .restore => true
-  | .sampled .. | .outsideRead .. | .undRead .. | .copyOut .. | .physObs .. | .flush _ _ | .offer .. => false
+  | .sampled .. | .outsideRead .. | .undRead .. | .copyOut .. | .physObs .. | .flush _ _ | .offer .. |
+    .giveWin .. => false
 /-- Machine S's end-state equivalence: all fields equal except `stale` as a multiset. -/
 def equivS (a b : SState) : Prop :=
   a.threads = b.threads ∧ a.mem = b.mem ∧ a.durable = b.durable ∧ a.starts = b.starts ∧
@@ -153,6 +156,10 @@ noncomputable def transportSEvS (a b : SState) : SEv → SEv
   | .copyOut aa v => .copyOut aa v
   | .physObs aa v => .physObs aa v
   | .restore => .restore
+  | .evictTorn w mask => .evictTorn w mask
+  | .flushTorn k addr mask => .flushTorn k addr mask
+  | .giveWin src dst base size w => .giveWin src dst base size w
+
 /-- Whether a mark ends or begins a region (a region end, a revoke or a mapping): such a step is
     visible, as an allocation or free is on B (`visibleAfter`), wherever it stands. -/
 def isRegionMark : Option SOp → Bool
@@ -189,7 +196,7 @@ noncomputable def midSCan (img : SImage) (os : Os) (hw : SHw) (s : SState)
   match l with
   | some (.drain k' _, _) => decide (k' = k ∧ openUnitS img os hw s k)
   | some (.sampled Src.quot _, _) => decide (openUnitS img os hw s k)
-  | some (.sampled Src.rem _, _) | some (.evict _, _) => decide (openUnitS img os hw s k)
+  | some (.sampled Src.rem _, _) | some (.evict _, _) | some (.evictTorn _ _, _) => decide (openUnitS img os hw s k)
   | some (.sampled (.key ..) _, _) | some (.sampled (.env _) _, _) | some (.sampled Src.zero _, _) =>
       decide (openUnitS img os hw s k)
   | _ => false
@@ -236,7 +243,9 @@ noncomputable def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl wher
     | some (.sampled (.buf ..) _, ws) => ws.any fun w => w.1 == 0 && decide (w.2.1 / 8 * 8 ≤ a ∧ a < w.2.1 / 8 * 8 + 8)
     | some (.sampled (.stale _) _, ws) => ws.any fun w => w.1 == 0 && decide (w.2.1 ≤ a ∧ a < w.2.1 + 8)
     | some (.flushDone _ addr, _) => decide (addr ≤ a ∧ a < addr + 8)
+    | some (.flushTorn _ addr _, _) => decide (addr ≤ a ∧ a < addr + 8)
     | some (.evict w, _) => decide (w * 8 ≤ a ∧ a < w * 8 + 8)
+    | some (.evictTorn w _, _) => decide (w * 8 ≤ a ∧ a < w * 8 + 8)
     | some (.trap _, ws) => ws.any fun w => w.1 == 0 && w.2.1 == a
     | _ => false
   probeTouches e x := match e, x with

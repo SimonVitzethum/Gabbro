@@ -51,6 +51,8 @@ def CodeModel.execsB (M : CodeModel) (p : String) (h : Hw) : Execution → Prop 
   ExecutionOf (M.code p) h (M.decl p).outside (M.decl p).device (M.decl p).clearance (M.initDom p) x ∧
     x.durRegion = durableOfText p ∧
     (∀ i c m, x.event i = some (.recv c m) → m.label = labelOfText p m.qid ∧ m.payload < 2 ^ 64) ∧
+    (h.freshRandom = true → ∀ i c m, x.event i = some (.recv c m) → (M.decl p).random m.qid ≠ [] →
+      x.recvCount i c m.qid < x.askCount i c m.qid) ∧
     (∀ i h e a d, x.event i = some (.access h e a d) → (M.decl p).outside e.ctx = true → e.value < 2 ^ 64) ∧
     (∀ i l v, x.event i = some (.fault l v) → v < 2 ^ 64) ∧
     ∀ i c base size gen owner label kind purpose dur ly shp, x.event i = some (.alloc c base size gen owner label kind
@@ -96,6 +98,8 @@ def CodeModel.execsBFrom (M : CodeModel) (p : String) (h : Hw) (t0 : Ctx → TCt
     (M.initDom p) t0 img ua0 x ∧
     x.durRegion = durableOfText p ∧ AdmissibleTCtl (M.code p) t0 ∧
     (∀ i c m, x.event i = some (.recv c m) → m.label = labelOfText p m.qid ∧ m.payload < 2 ^ 64) ∧
+    (h.freshRandom = true → ∀ i c m, x.event i = some (.recv c m) → (M.decl p).random m.qid ≠ [] →
+      x.recvCount i c m.qid < x.askCount i c m.qid) ∧
     (∀ i h e a d, x.event i = some (.access h e a d) → (M.decl p).outside e.ctx = true → e.value < 2 ^ 64) ∧
     (∀ i l v, x.event i = some (.fault l v) → v < 2 ^ 64) ∧
     ∀ i c base size gen owner label kind purpose dur ly shp, x.event i = some (.alloc c base size gen owner label kind
@@ -185,7 +189,7 @@ noncomputable def CodeModel.lowObsBFrom (M : CodeModel) (p : String) (h : Hw) (�
 noncomputable def CodeModel.lowObsB (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) (hs : List Execution) :
     List (Obs × Nat) × List ((Nat → Option Nat) × Nat) × List ((Ctx → Prop) × Nat) × List (Input × Nat) :=
   M.lowObsBFrom p h ℓ (M.execsB p h) hs
-/-- The contexts program `p` declares as devices: their liveness is the device's named assumption. -/
+/-- Declared device contexts: the named assumption is the real device acts as its class program. -/
 def deviceCtx (p : String) (c : Ctx) : Bool := (devicesOfText p).any fun dv => dv.2.1 == c
 /-- The guarantees of the A run taking `es`. -/
 def CodeModel.AGuarantees (M : CodeModel) (p : String) (hw : Hw) (es : List (Option CEv)) : Prop :=
@@ -211,9 +215,11 @@ def CodeModel.AGuaranteesFrom (M : CodeModel) (p : String) (hw : Hw) (s : State)
     SwitchesDeclared (M.decl p) s (emitted CEv.emit es)
 /-- The guarantees of the B execution `x` of program `p`. -/
 def CodeModel.BGuarantees (M : CodeModel) (p : String) (hw : Hw) (x : Execution) : Prop :=
-  Consistent x (M.decl p).constDuration (M.decl p).budget (M.decl p).recover (M.decl p).outside ∧ MemoryWithin x (M.decl
+  Consistent x (M.decl p).constDuration (M.decl p).budget (M.decl p).recover (M.decl p).outside
+    hw.persistAtomic8 ∧ MemoryWithin x (M.decl
     p).memLimit ∧
-    StoresWithinLabel x ∧ ClausesKept x ∧ OutsideCleared x hw (M.decl p).outside (M.decl p).clearance ∧
+    StoresWithinLabel x ∧ ClausesKept x ∧ OutsideCleared x hw (M.decl p).outside
+      (M.decl p).clearance (M.decl p).device (M.decl p).level ∧
     SharesConfined x ∧ HoldWithin x (M.decl p).holdLimit ∧ x.ReleasesDeclared (M.decl p).release ∧ Typed x ∧
     x.ProtocolsKept (M.decl p).protocol ∧ x.ReachKept (M.decl p).reach (fun c => (M.decl p).outside c || deviceCtx p c)
       ∧ AskOnce x ∧ SpawnsConfined x (M.decl p).device ∧
@@ -228,7 +234,8 @@ def CodeModel.AList (M : CodeModel) (p : String) (hw : Hw) (es : List (Option CE
    Gabbro.Core.Ref.Erasure d.outside i r, Confinement i r, Gabbro.Core.Ref.LockDiscipline i r,
    Gabbro.Core.Ref.AskProvenance i r, Gabbro.Core.Ref.ConstTime d.constDuration i r,
    Gabbro.Core.Ref.RaceFree i r, Gabbro.Core.Ref.BudgetsMet d.budget i r, Gabbro.Core.Ref.Required i r,
-   Gabbro.Core.Ref.CrashConsistent d i r, CrashImages d i r, ClausesHold i r, BoundsMet d i r, Faithful i r,
+   Gabbro.Core.Ref.CrashConsistent d i r hw.persistAtomic8, CrashImages d i r hw.persistAtomic8,
+   ClausesHold i r, BoundsMet d i r, Faithful i r,
    Gabbro.Core.Ref.OutsideCleared d hw i r, DisjointRun i r, LockExclusiveRun r, TypedRun i r, AskOnceRun i r,
    SpawnOnceRun i r, StoresWithinLabelRun i r, SharesConfinedRun i r, ReadsFromRealRun i r,
    ReleasesDeclared d i r, Gabbro.Core.Axiomatic.ProtocolsKept d.protocol r, Gabbro.Core.Ref.ReachKept { d with
@@ -241,9 +248,9 @@ def bBuiltIn : List Nat := [0, 3, 10, 17, 18]
 /-- The legs of B for program `p` on the execution `x`, one by one. -/
 def CodeModel.BList (M : CodeModel) (p : String) (hw : Hw) (x : Execution) : List Prop :=
   let d := M.decl p
-  GuaranteeList x d.constDuration d.budget d.recover d.outside ++
+  GuaranteeList x d.constDuration d.budget d.recover d.outside hw.persistAtomic8 ++
   [MemoryWithin x d.memLimit, StoresWithinLabel x, ClausesKept x,
-    Gabbro.Core.Axiomatic.OutsideCleared x hw d.outside d.clearance, SharesConfined x,
+    Gabbro.Core.Axiomatic.OutsideCleared x hw d.outside d.clearance d.device d.level, SharesConfined x,
     HoldWithin x d.holdLimit, x.ReleasesDeclared d.release, Typed x, x.ProtocolsKept d.protocol,
     x.ReachKept d.reach (fun c => d.outside c || deviceCtx p c), AskOnce x, SpawnsConfined x d.device,
     LockRanked x, ErasesOrdered x,

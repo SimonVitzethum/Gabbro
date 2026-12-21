@@ -480,7 +480,7 @@ theorem sysStep_sendLive_erfuellbar :
     (Exec.send 0 0 0 0 false none)
   have hrecv := CStep.env (code := sendCode) (decl := probDecl []) (hw := plainHw)
     (u := sendState) (r := .recv 0 ⟨0, 0, 0⟩) (show OutsideStep (probDecl []) plainHw plainHw.confined plainHw.faults plainHw.crashes
-      sendState.ref (.recv 0 ⟨0, 0, 0⟩) from ⟨rfl, rfl, Nat.pow_pos (show (0 : Nat) < 2 by decide)⟩) ⟨(fun h => nomatch h), fun _ => rfl⟩
+      sendState.ref (.recv 0 ⟨0, 0, 0⟩) from ⟨rfl, rfl, Nat.pow_pos (show (0 : Nat) < 2 by decide), fun hr _ => (hr rfl).elim⟩) ⟨(fun h => nomatch h), fun _ => rfl⟩
   exact ⟨fun _ => sendCode, fun _ => probDecl [], fun _ => plainHw, 2,
     [⟨0, 1, 0, 0, 0, 0, 0, 0⟩], (fun _ => sendState, []), _, _,
     SysStep.sendIns (k := 0) (j := 1) (c := 0) (m := ⟨0, 0, 0⟩) (show (0 : Nat) < 2 by decide)

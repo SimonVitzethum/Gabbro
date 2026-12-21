@@ -243,9 +243,9 @@ theorem src_all {dom : Ctx → Domain} {run : Run} (hm : MemorySafe (State.empty
 /-- In a memory-safe run from the start, crash images imply crash consistency: every contents a crash falls
     back to in machine A, durable or written back by a cache, is a crash image. -/
 theorem crashConsistent_of_images {decl : Decl} {dom : Ctx → Domain} {run : Run}
-    (hm : MemorySafe (State.empty dom) run) (h : CrashImages decl (State.empty dom) run)
+    (hm : MemorySafe (State.empty dom) run) (h : CrashImages decl (State.empty dom) run true)
     (hres : ∀ snap : Snap, Step.restore snap ∉ run) :
-    CrashConsistent decl (State.empty dom) run := by
+    CrashConsistent decl (State.empty dom) run true := by
   intro k st hk
   cases st with
   | crash =>

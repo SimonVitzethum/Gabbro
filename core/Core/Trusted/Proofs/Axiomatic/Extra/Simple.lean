@@ -91,7 +91,7 @@ theorem simple_noSw (h : simpleOk evs = true) : ∀ i j, ¬ Sw (Execution.ofList
 /-- An execution of simple events keeps every one of the nineteen guarantees of B. -/
 theorem simple_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : simpleOk evs = true) (d : Option Nat) (recover : (Nat → Nat) → Bool)
     (hcr : (evs.all fun e => !e.isCrash) = true) :
-    ∀ j, j < guaranteeCount → (GuaranteeList (Execution.ofList evs dom) d (fun _ => none) recover o)[j]! := by
+    ∀ j, j < guaranteeCount → (GuaranteeList (Execution.ofList evs dom) d (fun _ => none) recover o true)[j]! := by
   have hs : ∀ {i : Nat} {e : Ev}, (Execution.ofList evs dom).event i = some e → simpleEv e = true :=
     fun he => simple_of h he
   intro j hj
@@ -191,7 +191,7 @@ theorem simple_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : simpleOk evs =
     exact required_ofList _ _ (List.all_eq_true.mpr fun e he => by
       have := List.all_eq_true.mp (Bool.and_eq_true _ _ ▸ h).1 e he
       cases e <;> first | rfl | cases this)
-  · show CrashConsistent (Execution.ofList evs dom) recover
+  · show CrashConsistent (Execution.ofList evs dom) recover true
     exact crash_ofList _ _ hcr
   · show LockExclusive (Execution.ofList evs dom)
     exact exclusive_ofList _ _ (List.all_eq_true.mpr fun e he => by

@@ -48,7 +48,7 @@ theorem evOccurs_erfuellbar (e : Ev)
     (_h2 : ∀ c pc g v h npc, e ≠ .undSet c pc g v h npc)
     (_h3 : ∀ l v, e ≠ .copyOut l v) (_h4 : ∀ l v, e ≠ .physObs l v) (h5 : e ≠ .restore) :
     ∃ (x : Execution) (d : Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
-      (outside : Ctx → Bool), Consistent x d budget recover outside ∧
+      (outside : Ctx → Bool), Consistent x d budget recover outside true ∧
       ∃ i f, x.event i = some f ∧ f.ctorIdx = e.ctorIdx := by
   exact everyEventOccurs e h5
 
@@ -192,5 +192,15 @@ theorem sevOccurs_erfuellbar (e : SEv)
       (by show shwZero.residentPrivate = true; exact rfl),
       (by show shwZero.noPhysicalObservation = true; exact rfl),
       (by show shwZero.noRestore = true; exact rfl)⟩
+  | evictTorn w mask =>
+    exact ⟨fun _ => none, genericOs, shwZero, SState.start genericOs, _, _, SStep.evictTorn rfl,
+      rfl, rfl, rfl, rfl, rfl⟩
+  | flushTorn k a mask =>
+    have hstep := @SStep.flushTorn (fun _ => none) genericOs shwZero
+      { SState.start genericOs with flushing := [(k, a)] } k a mask rfl (List.Mem.head _)
+    exact ⟨_, genericOs, shwZero, _, _, _, hstep, rfl, rfl, rfl, rfl, rfl⟩
+  | giveWin src dst base size w =>
+    exact ⟨fun _ => none, genericOs, shwZero, SState.start genericOs, _, _, SStep.giveWin,
+      rfl, rfl, rfl, rfl, rfl⟩
 
 end Gabbro.Core.Goal

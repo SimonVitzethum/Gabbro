@@ -370,6 +370,9 @@ structure SHw where
   noPartialReset : Bool := false
   /-- The shared memory system is partitioned for domain `d` (rows 1 and 2; bound by `hwOkS`). -/
   memPartitioned : Nat → Bool := fun _ => false
+  /-- A word written back is never torn within the word (row 11, `persistAtomic8`, tied by `hwOkS`): only when
+    `false` may `SStep.evictTorn`/`flushTorn` write part of a word from memory. -/
+  persistAtomic8 : Bool := false
 
 /-- The trivial S hardware choice: no crashes or faults, no store-buffer bound, unit flags. -/
 def shwZero : SHw where

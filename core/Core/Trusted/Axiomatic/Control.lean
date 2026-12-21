@@ -93,17 +93,31 @@ def SpawnsConfined (x : Execution) (device : Ctx → Bool) : Prop :=
     row `compare` into the execution; timing secrecy is the timed noninterference of the goal. -/
 def ConstTime (x : Execution) (d : Option Nat) : Prop :=
   ∀ i c a b dur fa fb n, x.event i = some (.ctEq c a b dur fa fb) → d = some n → dur = n
-/-- `img` may be the durable contents at the crash `k`: every word holds the value of an update before `k`
-    that may be durable at `k` and that no later update certainly durable at `k` replaced, or the start
-    word `x.seedVal l` when no update of the word is certainly durable at `k`. -/
-def Execution.DurableImage (x : Execution) (k : Nat) (img : Nat → Nat) : Prop :=
-  ∀ l, (∃ u, x.Updates u l ∧ x.UpdateValue u (img l) ∧ Hb x u k ∧ x.MayPersist u l k ∧
-          ∀ u', x.Updates u' l → Hb x u u' → Hb x u' k → x.MustPersist u' l k → False) ∨
-       (img l = x.seedVal l ∧ ∀ u, x.Updates u l → Hb x u k → x.MustPersist u l k → False)
+/-- `v` is torn from the values satisfying `vals`: every byte of `v` is the byte at that position
+of some value satisfying `vals` — the closure of repeated tears within a word, as in A. -/
+def Execution.TornOf (vals : Nat → Prop) (v : Nat) : Prop :=
+  ∀ i, ∃ a, vals a ∧ (v / 256 ^ i) % 256 = (a / 256 ^ i) % 256
+/-- `img` may be the durable contents at the crash `k`: every word holds the value of an update before `k` that may be
+    durable at `k` and that no later certainly durable update replaced, or the seed word when none is certainly
+    durable. Without word atomicity (`atomic = false`) a word may be torn byte-wise between the seed and values of
+    updates that may persist, except across a certainly durable update (as in A). -/
+def Execution.DurableImage (x : Execution) (k : Nat) (img : Nat → Nat) (atomic : Bool) : Prop :=
+  match atomic with
+  | true => ∀ l, (∃ u, x.Updates u l ∧ x.UpdateValue u (img l) ∧ Hb x u k ∧ x.MayPersist u l k ∧
+            ∀ u', x.Updates u' l → Hb x u u' → Hb x u' k → x.MustPersist u' l k → False) ∨
+         (img l = x.seedVal l ∧ ∀ u, x.Updates u l → Hb x u k → x.MustPersist u l k → False)
+  | false => ∀ l, (∃ u, x.Updates u l ∧ Hb x u k ∧ x.MayPersist u l k ∧
+            Execution.TornOf (fun a => (a = x.seedVal l ∨
+              ∃ u', x.Updates u' l ∧ Hb x u' k ∧ x.MayPersist u' l k ∧ x.UpdateValue u' a) ∧
+              ∀ us vs, x.MustPersist us l k → x.UpdateValue us vs → a = vs ∨
+                ∃ u', x.Updates u' l ∧ Hb x u' k ∧ x.MayPersist u' l k ∧ x.UpdateValue u' a ∧ ¬ Hb x u' us) (img l)) ∨
+         (Execution.TornOf (fun a => a = x.seedVal l) (img l) ∧
+            ∀ u, x.Updates u l → Hb x u k → x.MustPersist u l k → False)
 /-- Crash consistency: wherever a crash comes, every durable contents it may fall back to satisfy the
     declared recovery invariant `recover`. -/
-def CrashConsistent (x : Execution) (recover : (Nat → Nat) → Bool) : Prop :=
-  ∀ k, (x.event k = some .crash ∨ x.event k = some .crashWarm) → ∀ img, x.DurableImage k img → recover img = true
+def CrashConsistent (x : Execution) (recover : (Nat → Nat) → Bool) (atomic : Bool) : Prop :=
+  ∀ k, (x.event k = some .crash ∨ x.event k = some .crashWarm) → ∀ img, x.DurableImage k img atomic →
+    recover img = true
 /-- Order obligations: every required point was marked before the requirement, in the same start (a crash
     forgets every point reached, as in A). -/
 def Required (x : Execution) : Prop :=

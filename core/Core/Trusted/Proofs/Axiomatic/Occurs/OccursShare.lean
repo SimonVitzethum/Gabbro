@@ -266,7 +266,7 @@ theorem xShare_rest : CryptoHygiene xShare ∧ Erasure xShare (fun _ => false) �
       (by show (0:ℕ) ≤ 0; omega)
 
 /-- The share run is consistent. -/
-theorem xShare_consistent : Consistent xShare (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) :=
+theorem xShare_consistent : Consistent xShare (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) true :=
   ⟨xShare_wf, xShare_spatial, xShare_temporal, xShare_disjointRace.1, xShare_disjointRace.2,
     xShare_noEffectLeak.1, xShare_noEffectLeak.2.1, xShare_noEffectLeak.2.2,
     xShare_controlFlow.1, xShare_controlFlow.2.1, xShare_controlFlow.2.2.1, xShare_controlFlow.2.2.2,

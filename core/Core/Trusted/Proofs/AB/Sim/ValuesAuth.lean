@@ -118,7 +118,8 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
       | fault l v =>
         have hl : l = addr := by
           have h1 := hup
-          simp only [updatesIn, hev, setsIn, zeroesIn, faultsIn, Bool.false_or, decide_eq_true_eq] at h1
+          simp only [updatesIn, hev, setsIn, zeroesIn, faultsIn, undWritesIn, Bool.false_or, Bool.or_false,
+            decide_eq_true_eq] at h1
           exact h1
         subst hl
         refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ?_))))

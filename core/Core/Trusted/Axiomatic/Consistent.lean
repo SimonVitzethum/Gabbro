@@ -17,7 +17,7 @@ namespace Gabbro.Core.Axiomatic
 
 /-- A consistent run: well formed and satisfying all single-run guarantees. -/
 structure Consistent (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
-    (outside : Gabbro.Core.Ref.Ctx → Bool) : Prop where
+    (outside : Gabbro.Core.Ref.Ctx → Bool) (atomic : Bool) : Prop where
   wellFormed : x.WellFormed
   spatial : Spatial x
   temporal : Temporal x
@@ -34,16 +34,16 @@ structure Consistent (x : Execution) (d : Option Nat) (budget : Nat → Option N
   erasure : Erasure x outside
   budgetsMet : BudgetsMet x budget
   required : Required x
-  crashConsistent : CrashConsistent x recover
+  crashConsistent : CrashConsistent x recover atomic
   lockExclusive : LockExclusive x
   readsFrom : ReadsFromReal x
 
 /-- The single-run guarantees of B in a fixed order; a consistent run satisfies all of them. -/
 def GuaranteeList (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
-    (outside : Gabbro.Core.Ref.Ctx → Bool) : List Prop :=
+    (outside : Gabbro.Core.Ref.Ctx → Bool) (atomic : Bool) : List Prop :=
   [x.WellFormed, Spatial x, Temporal x, Disjoint x, RaceFree x, Current x, NoLeak x, Confined x,
    LockDiscipline x, AskProvenance x, ConstTime x d, NoDownFlow x, CryptoHygiene x,
-   Erasure x outside, BudgetsMet x budget, Required x, CrashConsistent x recover,
+   Erasure x outside, BudgetsMet x budget, Required x, CrashConsistent x recover atomic,
    LockExclusive x, ReadsFromReal x]
 
 /- Independence of the guarantee predicates over abstract executions and the occurrence of every

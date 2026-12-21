@@ -99,29 +99,44 @@ def boundsMetAt (decl : Decl) (s : State) (r : Step) : Prop :=
   ∀ c d shp, r = .switchDomain c d shp → ∀ l lim rank, decl.holdLimit l = some lim → s.locks l ≠ some (c, rank)
 /-- Declared bounds are met in a run: every step satisfies `boundsMetAt` in the state before it. -/
 def BoundsMet (decl : Decl) (init : State) (steps : Run) : Prop := AllSteps init steps (boundsMetAt decl)
+/-- `v` is torn from the values satisfying `vals`: every byte of `v` is the byte at that position of some such
+value — the closure of repeated within-word tears (a crash during write-back without row 11). -/
+def TornOf (vals : Nat → Prop) (v : Nat) : Prop :=
+  ∀ i, ∃ a, vals a ∧ (v / 256 ^ i) % 256 = (a / 256 ^ i) % 256
 /-- Crash consistency: a crash may come at any point where the hardware or the host may stop the machine, and wherever
 it comes the durable contents it falls back to
-    satisfy the declared recovery invariant. -/
-def crashConsistentAt (decl : Decl) (s : State) : Step → Prop
-  | .crash => ∀ img : Loc → Nat, (∀ l, img l = s.durable l ∨ (l, img l) ∈ s.dirty) → decl.recover img = true
-  | .crashWarm => ∀ img : Loc → Nat, (∀ l, img l = s.durable l ∨ (l, img l) ∈ s.dirty) → decl.recover img = true
-  | _ => True
+    satisfy the declared recovery invariant. Without word atomicity (`atomic = false`) a word may
+    be torn byte-wise between its durable contents and a dirty write. -/
+def crashConsistentAt (decl : Decl) : Bool → State → Step → Prop
+  | true, s, .crash => ∀ img : Loc → Nat, (∀ l, img l = s.durable l ∨ (l, img l) ∈ s.dirty) →
+      decl.recover img = true
+  | true, s, .crashWarm => ∀ img : Loc → Nat, (∀ l, img l = s.durable l ∨ (l, img l) ∈ s.dirty) →
+      decl.recover img = true
+  | false, s, .crash => ∀ img : Loc → Nat,
+      (∀ l, TornOf (fun a => a = s.durable l ∨ (l, a) ∈ s.dirty) (img l)) → decl.recover img = true
+  | false, s, .crashWarm => ∀ img : Loc → Nat,
+      (∀ l, TornOf (fun a => a = s.durable l ∨ (l, a) ∈ s.dirty) (img l)) → decl.recover img = true
+  | _, _, _ => True
 /-- Crash consistency of a run: every step satisfies `crashConsistentAt` in the state before it. -/
-def CrashConsistent (decl : Decl) (init : State) (steps : Run) : Prop :=
-  AllSteps init steps (crashConsistentAt decl)
+def CrashConsistent (decl : Decl) (init : State) (steps : Run) (atomic : Bool) : Prop :=
+  AllSteps init steps (crashConsistentAt decl atomic)
 
-/-- No cell reaches an outside party above its clearance: a handle granted/shared outside names a cell whose
+/-- No cell reaches an outside party or declared device above its clearance: a handle granted/shared to one names a cell
+    whose
     label the party may receive, no key (a key leaves only by `wrap`), filling its pages; no outside party
     is started as a program context; grant/share to a program context goes to one that runs; no context
     forces out a declared-device context. -/
 def outsideClearAt (decl : Decl) (hw : Hw) (s : State) : Step → Prop
-  | .grant c d cap _ _ => (decl.outside d = true → (∃ cell, s.cells cap.loc = some cell) ∧
-    Flows ((s.cells cap.loc).elim 0 Cell.label) (decl.clearance d) ∧
+  | .grant c d cap _ _ => ((decl.outside d = true ∨ decl.device d = true) → (∃ cell, s.cells cap.loc =
+    some cell) ∧
+    Flows ((s.cells cap.loc).elim 0 Cell.label)
+      (if decl.outside d then decl.clearance d else decl.level (s.dom d)) ∧
       (∀ cell, s.cells cap.loc = some cell → cell.kind ≠ .key) ∧
       ∀ cell, s.cells cap.loc = some cell → cap.loc % hw.pageWords = 0 ∧ cell.size % hw.pageWords = 0) ∧
       (decl.outside c = false → decl.outside d = false → s.started d = true ∧ s.ended d = false)
-  | .share c d cap _ => (decl.outside d = true → (∃ cell, s.cells cap.loc = some cell) ∧ Flows ((s.cells cap.loc).elim 0
-    Cell.label) (decl.clearance d) ∧
+  | .share c d cap _ => ((decl.outside d = true ∨ decl.device d = true) → (∃ cell, s.cells cap.loc =
+    some cell) ∧ Flows ((s.cells cap.loc).elim 0
+    Cell.label) (if decl.outside d then decl.clearance d else decl.level (s.dom d)) ∧
       (∀ cell, s.cells cap.loc = some cell → cell.kind ≠ .key) ∧
       ∀ cell, s.cells cap.loc = some cell → cap.loc % hw.pageWords = 0 ∧ cell.size % hw.pageWords = 0) ∧
       (decl.outside c = false → decl.outside d = false → s.started d = true ∧ s.ended d = false)
@@ -246,7 +261,9 @@ def CryptoHygienic (init : State) (steps : Run) : Prop :=
       r.writeConverges (init.after (steps.take k)) dest)
 /-- No conjunct is decoration: every property is violated by some run, and one non-empty run satisfies the trace
     guarantees listed in the witness below together for the pinned declaration (recovery `img 0 = 0`, limits 64 and
-    1000), contains a crash, and contains an access or an allocation step. -/
+    1000), contains a crash, and contains an access or an allocation step. The crash-consistency conjunct is the
+    torn one (`atomic = false`, no row 11): the pinned witness's word 0 is torn only from 0, so it holds torn
+    as well. -/
 def RefNonEmptyStatement : Prop :=
   (∃ init steps, ¬ MemorySafe init steps) ∧
   (∃ init steps, ¬ RaceFree init steps) ∧
@@ -271,7 +288,7 @@ def RefNonEmptyStatement : Prop :=
     LeakFree (State.empty dom dur) steps ∧ NoDownFlow (State.empty dom dur) steps ∧
     CryptoHygienic (State.empty dom dur) steps ∧ Erasure (fun _ => false) (State.empty dom dur) steps ∧
     Confinement (State.empty dom dur) steps ∧ ClausesHold (State.empty dom dur) steps ∧
-    CrashConsistent decl (State.empty dom dur) steps ∧
+    CrashConsistent decl (State.empty dom dur) steps false ∧
     BoundsMet decl (State.empty dom dur) steps ∧ Faithful (State.empty dom dur) steps)
 /-- Lock discipline: acquired only when free, at a rank above every held rank and the lock's one kept rank,
     in ticket order (context's ticket serving next); waiting only while holding no ticket for it; released
@@ -323,13 +340,14 @@ def Required (init : State) (steps : Run) : Prop := AllSteps init steps required
 /-- No conjunct is decoration: every new property is violated by some run, and one non-empty run satisfies the
     guarantees listed in the witness below together for the pinned declaration (recovery `img 0 = 0`, limits 64 and
     1000), its run containing an access or allocation step, a crash and a lock cycle. Kept beside the original for
-    file size. -/
+    file size. The refutation is at `atomic = true` (refuting the smaller word-atomic image set is the stronger
+    claim); the satisfying conjunct is torn (`atomic = false`), as above. -/
 def RefNonEmptyStatement2 : Prop :=
   (∃ init steps, ¬ LockDiscipline init steps) ∧
   (∃ init steps, ¬ AskProvenance init steps) ∧
   (∃ d init steps, ¬ ConstTime d init steps) ∧
   (∃ init steps, ¬ Required init steps) ∧
-  (∃ decl init steps, ¬ CrashConsistent decl init steps) ∧
+  (∃ decl init steps, ¬ CrashConsistent decl init steps true) ∧
   (∃ init steps, ¬ ClausesHold init steps) ∧
   (∃ decl init steps, ¬ BoundsMet decl init steps) ∧
   (∃ decl dom dur, ∃ steps : Run, steps ≠ [] ∧ (∃ r ∈ steps, r.effect ≠ none) ∧
@@ -346,7 +364,7 @@ def RefNonEmptyStatement2 : Prop :=
     AskProvenance (State.empty dom dur) steps ∧
     ConstTime (some 7) (State.empty dom dur) steps ∧
     Required (State.empty dom dur) steps ∧
-    CrashConsistent decl (State.empty dom dur) steps ∧ ClausesHold (State.empty dom dur) steps ∧
+    CrashConsistent decl (State.empty dom dur) steps false ∧ ClausesHold (State.empty dom dur) steps ∧
     BoundsMet decl (State.empty dom dur) steps ∧
     Faithful (State.empty dom dur) steps)
 /-- Releases are declared: a send marked as a release goes on a channel on which the program declares that its context

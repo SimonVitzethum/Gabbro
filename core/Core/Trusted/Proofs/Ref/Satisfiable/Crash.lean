@@ -64,7 +64,7 @@ theorem crashRun_reads : ReadsFromRealRun (State.empty fun _ => 0) crashRun := b
     (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _))))
 
 /-- The contents the crash falls back to, with every value a cache may have written back, hold `5`. -/
-theorem crashRun_consistent : CrashConsistent crashDecl (State.empty fun _ => 0) crashRun := by
+theorem crashRun_consistent : CrashConsistent crashDecl (State.empty fun _ => 0) crashRun true := by
   unfold CrashConsistent crashRun
   refine allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro
     (allSteps_step (fun img h => ?_) (allSteps_done _))))
@@ -76,7 +76,7 @@ theorem crashRun_consistent : CrashConsistent crashDecl (State.empty fun _ => 0)
 
 /-- Every durable contents the crash may fall back to holds `5`: the write is persisted after it in program
     order, so the allocation's zero can no longer be the last durable value. -/
-theorem crashRun_images : CrashImages crashDecl (State.empty fun _ => 0) crashRun := by
+theorem crashRun_images : CrashImages crashDecl (State.empty fun _ => 0) crashRun true := by
   intro k hk img himg
   have hctx : ∀ r ∈ crashRun, r.ctx = 0 := oneCtx_of_all rfl
   have hk3 : k = 3 := by
@@ -117,7 +117,7 @@ theorem crashRun_images : CrashImages crashDecl (State.empty fun _ => 0) crashRu
   rfl
 
 /-- The crash run keeps every guarantee of A. -/
-theorem crashRun_erfuellbar : ABundle crashDecl hwZero (State.empty fun _ => 0) crashRun := by
+theorem crashRun_erfuellbar : ABundle crashDecl { hwZero with persistAtomic8 := true } (State.empty fun _ => 0) crashRun := by
   have hctx : ∀ r ∈ crashRun, r.ctx = 0 := oneCtx_of_all rfl
   refine ⟨⟨crashRun_memorySafe, ?_, ?_, ?_, crashRun_crypto, ?_, ?_, ?_, ?_, ?_, raceFree_of_oneCtx hctx (noDrain_of_all rfl),
       budgetsMet_none, ⟨?_, requiredOrdered_of_all rfl⟩, crashRun_consistent, crashRun_images, ?_,
@@ -129,5 +129,37 @@ theorem crashRun_erfuellbar : ABundle crashDecl hwZero (State.empty fun _ => 0) 
       crashRun_typed, ?_, ?_, ?_, ?_, crashRun_reads⟩, ?_, protocolsKept_none, ?_⟩
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
   all_goals first | exact True.intro | exact fun _ => rfl
+
+/-- A proper tear exists: 256 takes its first byte from 0 and its second from 258. -/
+theorem tornOf_erfuellbar : ∃ v, TornOf (fun a => a = 0 ∨ a = 258) v ∧ v ≠ 0 ∧ v ≠ 258 := by
+  refine ⟨256, fun i => ?_, by omega, by omega⟩
+  rcases i with _ | _ | i
+  · exact ⟨0, Or.inl rfl, rfl⟩
+  · exact ⟨258, Or.inr rfl, rfl⟩
+  · exact ⟨0, Or.inl rfl, by
+      rw [Nat.div_eq_of_lt (lt_self_pow₀ (by omega) (by omega)), Nat.zero_div]⟩
+
+/-- Without word atomicity a crash may leave a torn word: from the durable contents `0` and the
+    dirty write `258` at word `1`, the crash image `256` at word `1` is torn, so a recovery
+    invariant over whole words (`img 1 = 5`) is refutable at `atomic = false`. -/
+theorem not_crashConsistent_torn :
+    ¬ CrashConsistent crashDecl { (State.empty fun _ => 0) with dirty := [(1, 258)] } [.crash] false := by
+  intro h
+  have himg := h 0 _ rfl (fun l => if l = 1 then 256 else 0) (fun l => ?_)
+  · change (false = true) at himg
+    cases himg
+  · intro i
+    by_cases hl : l = 1
+    · subst hl
+      dsimp only []
+      rw [if_pos rfl]
+      rcases i with _ | _ | i
+      · exact ⟨0, Or.inl rfl, rfl⟩
+      · exact ⟨258, Or.inr (List.Mem.head _), rfl⟩
+      · exact ⟨0, Or.inl rfl, by
+          rw [Nat.div_eq_of_lt (lt_self_pow₀ (by omega) (by omega)), Nat.zero_div]⟩
+    · dsimp only []
+      rw [if_neg hl]
+      exact ⟨0, Or.inl rfl, rfl⟩
 
 end Gabbro.Core.Ref

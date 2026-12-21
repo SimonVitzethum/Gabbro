@@ -126,6 +126,7 @@ public import Core.Trusted.Proofs.AB.Run.TheoremBounds
 public import Core.Trusted.Proofs.AB.Run.TheoremUnd
 public import Core.Trusted.Proofs.AB.Run.TheoremCache
 public import Core.Trusted.Proofs.AB.Run.TheoremMain
+public import Core.Trusted.Proofs.AB.Run.TheoremStale
 public import Core.Trusted.Proofs.AB.Agree.Simple
 public import Core.Trusted.Proofs.AB.OnceCounts
 public import Core.Trusted.Proofs.AB.Agree.Once

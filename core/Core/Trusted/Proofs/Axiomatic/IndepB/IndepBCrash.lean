@@ -17,14 +17,14 @@ public import Core.Trusted.Proofs.Axiomatic.Extra.Defs
 namespace Gabbro.Core.Axiomatic
 
 /-- At the first crash every word may hold zero: no update happens before it. -/
-theorem occurs_durableImage : occursX.DurableImage 0 (fun _ => 0) :=
+theorem occurs_durableImage : occursX.DurableImage 0 (fun _ => 0) true :=
   fun _ => Or.inr ⟨rfl, fun u _ hb _ => absurd (occursHbForward u 0 hb) (Nat.not_lt_zero u)⟩
 
 /-- Crash consistency is independent: the witness run under a recovery invariant that admits nothing
     satisfies every other guarantee and breaks crash consistency. -/
 theorem crashConsistent_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 16 → (GuaranteeList occursX (some 0) (fun _ => none) (fun _ => false) (fun _ => false))[j]!) ∧
-    ¬ (GuaranteeList occursX (some 0) (fun _ => none) (fun _ => false) (fun _ => false))[16]! := by
+    (∀ j, j < guaranteeCount → j ≠ 16 → (GuaranteeList occursX (some 0) (fun _ => none) (fun _ => false) (fun _ => false) true)[j]!) ∧
+    ¬ (GuaranteeList occursX (some 0) (fun _ => none) (fun _ => false) (fun _ => false) true)[16]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have h := occursConsistent
@@ -50,12 +50,12 @@ theorem crashConsistent_independent_core :
     · exact h.lockExclusive
     · exact h.readsFrom
   · intro hc
-    change CrashConsistent occursX (fun _ => false) at hc
+    change CrashConsistent occursX (fun _ => false) true at hc
     exact Bool.false_ne_true (hc 0 (Or.inl occursAtCrash) _ occurs_durableImage)
 
 theorem crashConsistent_independent : ∃ x d budget recover outside,
-    (∀ j, j < guaranteeCount → j ≠ 16 → (GuaranteeList x d budget recover outside)[j]!) ∧
-    ¬ (GuaranteeList x d budget recover outside)[16]! :=
+    (∀ j, j < guaranteeCount → j ≠ 16 → (GuaranteeList x d budget recover outside true)[j]!) ∧
+    ¬ (GuaranteeList x d budget recover outside true)[16]! :=
   ⟨occursX, some 0, fun _ => none, fun _ => false, fun _ => false, crashConsistent_independent_core⟩
 
 end Gabbro.Core.Axiomatic

@@ -279,7 +279,7 @@ theorem xAF_budgetsMet : BudgetsMet xAF (fun _ => some 0) := by
   exact Nat.zero_le b
 
 /-- The allocation-failure run is consistent. -/
-theorem xAF_consistent : Consistent xAF (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) :=
+theorem xAF_consistent : Consistent xAF (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) true :=
   ⟨xAF_wf, xAF_spatial, xAF_temporal, xAF_disjoint, xAF_raceFree, xAF_current, xAF_noLeak,
     xAF_confined, xAF_lockDiscipline, xAF_askProvenance, xAF_constTime, xAF_noDownFlow,
     xAF_cryptoHygiene, xAF_erasure, xAF_budgetsMet, required_ofList _ _ rfl, crash_ofList _ _ rfl,
@@ -297,8 +297,8 @@ def GuaranteesIndependent : Prop :=
   ∀ k, k < guaranteeCount → ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) →
     Bool)
     (outside : Gabbro.Core.Ref.Ctx → Bool),
-    (∀ j, j < guaranteeCount → j ≠ k → (GuaranteeList x d budget recover outside)[j]!) ∧
-      ¬ (GuaranteeList x d budget recover outside)[k]!
+    (∀ j, j < guaranteeCount → j ≠ k → (GuaranteeList x d budget recover outside true)[j]!) ∧
+      ¬ (GuaranteeList x d budget recover outside true)[k]!
 
 /-- Every kind of event except `restore` occurs in some consistent run, with the parameters
     (`d`, budget, recover, outside) chosen freely per event kind. `restore` is excepted because
@@ -307,14 +307,14 @@ def GuaranteesIndependent : Prop :=
     not among those 19. -/
 def EveryEventOccurs : Prop :=
   ∀ e : Ev, e ≠ .restore → ∃ (x : Execution) (d : Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
-    (outside : Gabbro.Core.Ref.Ctx → Bool), Consistent x d budget recover outside ∧ ∃ i f, x.event i = some f ∧
+    (outside : Gabbro.Core.Ref.Ctx → Bool), Consistent x d budget recover outside true ∧ ∃ i f, x.event i = some f ∧
       f.ctorIdx = e.ctorIdx
 
 /-- No consistent execution contains a restore: `Consistent` includes `CryptoHygiene`, whose
     last clause forbids the restore event in every execution. -/
 theorem not_consistent_restore {x : Execution} {d : Nat} {budget : Nat → Option Nat}
     {recover : (Nat → Nat) → Bool} {outside : Gabbro.Core.Ref.Ctx → Bool}
-    (h : Consistent x d budget recover outside) : ∀ i, x.event i ≠ some .restore := by
+    (h : Consistent x d budget recover outside true) : ∀ i, x.event i ≠ some .restore := by
   intro i hi
   obtain ⟨_, _, _, _, _, _, _, hr⟩ := h.cryptoHygiene
   exact hr i hi
@@ -340,7 +340,7 @@ theorem consistent_single_dev (e0 : Ev)
     (hct : e0.isCtEq = false) (hreq : e0.isRequire = false) (hcrash : e0.isCrash = false)
     (hacq : e0.isAcquire = false) (hnorf : e0.noRf = true) :
     Consistent (Execution.ofList [e0] (fun _ => 0)) (some 0) (fun _ => none) (fun _ => true)
-      (fun _ => false) := by
+      (fun _ => false) true := by
   have hcontra : ∀ {ctor : Ev} {i : Nat},
       (Execution.ofList [e0] (fun _ => 0)).event i = some ctor →
       ctor.ctorIdx ∈ ([2, 17, 13, 12, 0, 1, 6, 20, 7, 10, 36, 14, 15, 29, 5, 3, 22, 27, 25, 16, 8, 38, 49, 50] :

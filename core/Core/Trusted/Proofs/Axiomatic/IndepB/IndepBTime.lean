@@ -282,8 +282,8 @@ theorem xTime_viol : ¬ ConstTime xTime (some 0) := by
 
 /-- Constant time is independent: the time run satisfies every other guarantee. -/
 theorem constTime_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 10 → (GuaranteeList xTime (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false))[j]!) ∧
-    ¬ (GuaranteeList xTime (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false))[10]! := by
+    (∀ j, j < guaranteeCount → j ≠ 10 → (GuaranteeList xTime (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false) true)[j]!) ∧
+    ¬ (GuaranteeList xTime (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false) true)[10]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj' : j < 19 := hj
@@ -304,14 +304,14 @@ theorem constTime_independent_core :
     · show Erasure xTime (fun _ => false); exact xTime_rest.2.2.2.1
     · show BudgetsMet xTime (fun _ => some 8); exact xTime_rest.2.2.2.2
     · show Required xTime; exact required_ofList _ _ rfl
-    · show CrashConsistent xTime (fun _ => true); exact crash_ofList _ _ rfl
+    · show CrashConsistent xTime (fun _ => true) true; exact crash_ofList _ _ rfl
     · show LockExclusive xTime; exact exclusive_ofList _ _ rfl
     · show ReadsFromReal xTime; exact readsFromReal_ofList _ _ rfl
   · show ¬ ConstTime xTime (some 0); exact xTime_viol
 
 theorem constTime_independent : ∃ x d budget recover outside,
-    (∀ j, j < guaranteeCount → j ≠ 10 → (GuaranteeList x d budget recover outside)[j]!) ∧
-    ¬ (GuaranteeList x d budget recover outside)[10]! :=
+    (∀ j, j < guaranteeCount → j ≠ 10 → (GuaranteeList x d budget recover outside true)[j]!) ∧
+    ¬ (GuaranteeList x d budget recover outside true)[10]! :=
   ⟨xTime, some 0, fun _ => some 8, fun _ => true, fun _ => false, constTime_independent_core⟩
 
 end Gabbro.Core.Axiomatic

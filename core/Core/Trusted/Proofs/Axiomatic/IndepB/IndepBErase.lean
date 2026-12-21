@@ -460,8 +460,8 @@ theorem xErase_viol : ¬ Erasure xErase (fun _ => false) := by
 
 /-- Erasure is independent: the erasure run satisfies every other guarantee. -/
 theorem erasure_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 13 → (GuaranteeList xErase (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false))[j]!) ∧
-    ¬ (GuaranteeList xErase (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false))[13]! := by
+    (∀ j, j < guaranteeCount → j ≠ 13 → (GuaranteeList xErase (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false) true)[j]!) ∧
+    ¬ (GuaranteeList xErase (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false) true)[13]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj' : j < 19 := hj
@@ -482,14 +482,14 @@ theorem erasure_independent_core :
     · exact (hne rfl).elim
     · show BudgetsMet xErase (fun _ => some 8); exact xErase_rest.2
     · show Required xErase; exact required_ofList _ _ rfl
-    · show CrashConsistent xErase (fun _ => true); exact crash_ofList _ _ rfl
+    · show CrashConsistent xErase (fun _ => true) true; exact crash_ofList _ _ rfl
     · show LockExclusive xErase; exact exclusive_ofList _ _ rfl
     · show ReadsFromReal xErase; exact readsFromReal_ofList _ _ rfl
   · show ¬ Erasure xErase (fun _ => false); exact xErase_viol
 
 theorem erasure_independent : ∃ x d budget recover outside,
-    (∀ j, j < guaranteeCount → j ≠ 13 → (GuaranteeList x d budget recover outside)[j]!) ∧
-    ¬ (GuaranteeList x d budget recover outside)[13]! :=
+    (∀ j, j < guaranteeCount → j ≠ 13 → (GuaranteeList x d budget recover outside true)[j]!) ∧
+    ¬ (GuaranteeList x d budget recover outside true)[13]! :=
   ⟨xErase, some 0, fun _ => some 8, fun _ => true, fun _ => false, erasure_independent_core⟩
 
 end Gabbro.Core.Axiomatic

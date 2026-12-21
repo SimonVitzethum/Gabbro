@@ -140,20 +140,27 @@ def halfA : Step → Bool
     | .copyOut .. | .physObs .. | .restore .. | .clockJump .. | .resetDev ..
     | .allocFresh .. | .crashWarm => false
 
-/-- The device translation cache after a step: only a revocation, free or quarantine (through the
-    cell its handle names, leaving stale entries for its holders) and a flush change it, and those
-    read only the cells, the held handles, the holder contexts and the cache itself, so
-    core-equivalent states stay permutation-equivalent there under every step, canonical or not. -/
+/-- The device translation cache after a step: an ending step (revocation, free, quarantine, leaving
+    stale entries for the holders of its cell), a step losing a handle (grant away, end, domain
+    change, leaving the loser's entry) and a flush change it, and those read only the cells, the
+    held handles, the holder contexts and the cache itself, so core-equivalent states stay
+    permutation-equivalent there under every step, canonical or not. -/
 theorem apply_devCache_canon {s s' : State} (hcells : s.cells = s'.cells) (hheld : s.held = s'.held)
     (hdevCache : s.devCache.Perm s'.devCache) (hcapCtxs : s.capCtxs.Perm s'.capCtxs) (t : Step) :
     ((t.apply s).devCache).Perm (((Step.ofUntimed (Step.untimed t)).apply s').devCache) := by
-  cases t <;> simp only [Step.apply, Step.untimed, Step.ofUntimed, State.charge, State.staleEntries, ← hcells, ← hheld] <;>
+  have hlef : ∀ c, s.loseEntries c = s'.loseEntries c := fun c => by
+    funext cap
+    unfold State.loseEntries
+    rw [hcells, hheld]
+  cases t <;> simp only [Step.apply, Step.untimed, Step.ofUntimed, State.charge, State.staleEntries, State.loseEntries, ← hcells, ← hheld] <;>
     first
       | exact hdevCache
       | exact List.Perm.refl _
       | exact List.Perm.filter _ hdevCache
+      | (simp only [hlef, ← hheld]; exact List.Perm.append (List.Perm.refl _) hdevCache)
       | (split <;> try split_ifs <;> first
           | exact hdevCache
+          | exact List.Perm.append (List.Perm.refl _) hdevCache
           | exact List.Perm.append (List.Perm.filterMap _ hcapCtxs) hdevCache)
   all_goals exact hdevCache
 
@@ -161,13 +168,19 @@ theorem apply_devCache_canon {s s' : State} (hcells : s.cells = s'.cells) (hheld
 theorem apply_devCache_self {s s' : State} (hcells : s.cells = s'.cells) (hheld : s.held = s'.held)
     (hdevCache : s.devCache.Perm s'.devCache) (hcapCtxs : s.capCtxs.Perm s'.capCtxs) (t : Step) :
     ((t.apply s).devCache).Perm ((t.apply s').devCache) := by
-  cases t <;> simp only [Step.apply, State.charge, State.staleEntries, ← hcells, ← hheld] <;>
+  have hlef : ∀ c, s.loseEntries c = s'.loseEntries c := fun c => by
+    funext cap
+    unfold State.loseEntries
+    rw [hcells, hheld]
+  cases t <;> simp only [Step.apply, State.charge, State.staleEntries, State.loseEntries, ← hcells, ← hheld] <;>
     first
       | exact hdevCache
       | exact List.Perm.refl _
       | exact List.Perm.filter _ hdevCache
+      | (simp only [hlef, ← hheld]; exact List.Perm.append (List.Perm.refl _) hdevCache)
       | (try split <;> try split_ifs <;> first
           | exact hdevCache
+          | exact List.Perm.append (List.Perm.refl _) hdevCache
           | exact List.Perm.append (List.Perm.filterMap _ hcapCtxs) hdevCache)
   all_goals exact hdevCache
 

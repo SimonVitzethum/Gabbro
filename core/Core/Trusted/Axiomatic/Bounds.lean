@@ -52,15 +52,20 @@ def StoresWithinLabel (x : Execution) : Prop :=
 
 /-- No cell reaches an outside party above its clearance through a grant or a share, no key cell reaches one at all (a
 key leaves only by wrap), and every cell that
-    reaches one fills its pages, as in A; and a grant or share by a context of the program to one of the program goes to
+    reaches one fills its pages, as in A (a device recipient is judged by the level of its
+    current domain at the event, by index as A's `dom`); and a grant or share by a context of
+    the program to one of the program goes to
     one that runs: `0` or one spawned before
     with no crash since, and neither ended nor forced out since its last crash; and no context spawns an outside party
     (so none forces one out), as in A: forcing out
     a guest never stops a bus master. -/
-def OutsideCleared (x : Execution) (hw : Hw) (outside : Ctx → Bool) (clearance : Ctx → Nat) : Prop :=
+def OutsideCleared (x : Execution) (hw : Hw) (outside : Ctx → Bool) (clearance : Ctx → Nat)
+    (device : Ctx → Bool := fun _ => false) (level : Nat → Nat := fun _ => 0) : Prop :=
   (∀ i c d h, ((∃ a shp, x.event i = some (.grant c d h a shp)) ∨ ∃ shp, x.event i = some (.share c d h shp)) →
-    outside d = true → (∃ a size owner l k purpose, x.Created a h.base size h.gen owner l k purpose) ∧
-      (∀ lb, x.CellLabel i h lb → Flows lb (clearance d)) ∧
+    (outside d = true ∨ device d = true) →
+      (∃ a size owner l k purpose, x.Created a h.base size h.gen owner l k purpose) ∧
+      (∀ lb, x.CellLabel i h lb → (outside d = true → Flows lb (clearance d)) ∧
+        (outside d = false → Flows lb (level (x.domainAtIdx d i)))) ∧
       (∀ a size owner l purpose, ¬ x.Created a h.base size h.gen owner l .key purpose) ∧
       ∀ a size owner l k purpose, x.Created a h.base size h.gen owner l k purpose →
         h.base % hw.pageWords = 0 ∧ size % hw.pageWords = 0) ∧

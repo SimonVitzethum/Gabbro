@@ -122,7 +122,7 @@ theorem trace_final_replay : ∀ {u : CSys} {suf : List (Option CEv × CSys)},
           ⟨(Step.recv c ⟨m.qid, m.label, 0⟩).apply v.ref, v.ctl, v.uarch, v.timeline⟩ :=
         CStep.env 
           ⟨(congrFun hstart c).trans hstartc, hlabel,
-            Nat.pow_pos (show (0 : Nat) < 2 by decide)⟩ ⟨(fun h => nomatch h), fun _ => rfl⟩
+            Nat.pow_pos (show (0 : Nat) < 2 by decide), fun hr _ => (hr rfl).elim⟩ ⟨(fun h => nomatch h), fun _ => rfl⟩
       obtain ⟨-, -, -, -, -, hfinw₂, hstartw₂, huarchw₂, htlw₂, hctlw₂, hpendw₂⟩ :=
         final_step_recv hv hvpend hstepv
       obtain ⟨suf'', htr'', hprop'', hlen''⟩ :=
@@ -367,6 +367,6 @@ theorem final_recv_erfuellbar :
   exact ⟨aEndS, ⟨(Step.recv 0 ⟨0, 1, 0⟩).apply aEndS.ref, aEndS.ctl, aEndS.uarch,
       aEndS.timeline⟩, 0, ⟨0, 1, 0⟩, hfin,
     CStep.env 
-      ⟨rfl, rfl, Nat.pow_pos (show (0 : Nat) < 2 by decide)⟩ ⟨(fun h => nomatch h), fun _ => rfl⟩⟩
+      ⟨rfl, rfl, Nat.pow_pos (show (0 : Nat) < 2 by decide), fun hr _ => (hr rfl).elim⟩ ⟨(fun h => nomatch h), fun _ => rfl⟩⟩
 
 end Gabbro.Core.Ref

@@ -50,21 +50,21 @@ theorem isCrash_read (s : State) (evs : List Ev) :
 theorem updatesIn_read (s : State) (evs' evs : List Ev) (l : Loc) (u : Nat) :
     ∀ r : Step, r.blocksRead l = false → evs[u]? = some (readStep s evs' r) → updatesIn evs l u = false := by
   intro r h hev
-  unfold updatesIn setsIn zeroesIn faultsIn
+  unfold updatesIn setsIn zeroesIn faultsIn undWritesIn
   rw [hev]
   cases r with
   | access c via ev a d => exact h
   | alloc c base size label kind purpose dur layout exec shp =>
-    show ((decide (base ≤ l) && decide (l < base + size)) || false) = false
+    show ((decide (base ≤ l) && decide (l < base + size)) || false || false) = false
     rw [show (decide (base ≤ l) && decide (l < base + size)) = false from h]
     rfl
   | allocFresh c base size label kind purpose dur layout exec shp content =>
-    show ((decide (base ≤ l) && decide (l < base + size)) || false) = false
+    show ((decide (base ≤ l) && decide (l < base + size)) || false || false) = false
     rw [show (decide (base ≤ l) && decide (l < base + size)) = false from h]
     rfl
   | resetDev d => cases h
   | erase c via =>
-    show (coversIn evs (toHandle via) l || false) = false
+    show (coversIn evs (toHandle via) l || false || false) = false
     have hnle : ¬ via.loc ≤ l := fun hle => by
       have h' : decide (via.loc ≤ l) = false := h
       rw [decide_eq_true hle] at h'
@@ -73,11 +73,11 @@ theorem updatesIn_read (s : State) (evs' evs : List Ev) (l : Loc) (u : Nat) :
     cases cellSizeIn evs (toHandle via) with
     | none => rfl
     | some size =>
-      show ((decide (via.loc ≤ l) && decide (l < via.loc + size)) || false) = false
+      show ((decide (via.loc ≤ l) && decide (l < via.loc + size)) || false || false) = false
       rw [decide_eq_false hnle]
       rfl
   | fault l' v =>
-    show (false || decide (l' = l)) = false
+    show (false || decide (l' = l) || false) = false
     rw [show decide (l' = l) = false from h]
     rfl
   | undWrite l' v =>
@@ -86,6 +86,13 @@ theorem updatesIn_read (s : State) (evs' evs : List Ev) (l : Loc) (u : Nat) :
     rfl
   | crash => cases h
   | _ => rfl
+
+/-- A step that does not block reads of `l` is no drain of `l` in the reading: the event it is
+    read as at `k` is not a drain of `l` that a device write feeds. -/
+theorem drainedAt_read {dom : Ctx → Domain} {run : Run} {j k : Nat} {l : Loc}
+    (hk : k < run.length) (hj : k < j) (hjlen : j ≤ run.length)
+    (hblk : (run[k]).blocksRead l = false) :
+    drainedAt (readRun (State.empty dom dR) [] (run.take j)) l k = false := by
 
 /-- A step that does not block reads of `l` is no drain of `l` in the reading: the event it is
     read as at `k` is not a drain of `l` that a device write feeds. -/

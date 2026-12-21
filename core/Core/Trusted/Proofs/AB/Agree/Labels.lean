@@ -268,11 +268,13 @@ theorem agree_grantRuns {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
     · exact Or.inr (reading_at_step h3)
 
 /-- No cell of the reading of a confined run that keeps outside clearance reaches an outside party above its
-    clearance through a grant or a share. -/
+    clearance through a grant or a share; a device recipient is judged by the level of its current
+    domain at the grant index (`domainAtIdx`, A's `dom` there). -/
 theorem agree_outsideCleared {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (hcf : Confinement (State.empty dom dR) run) (hoc : Gabbro.Core.Ref.OutsideCleared decl hw (State.empty dom dR) run)
     (hres : ∀ snap : Snap, .restore snap ∉ run) :
-    Gabbro.Core.Axiomatic.OutsideCleared (readX dom dR run) hw decl.outside decl.clearance := by
+    Gabbro.Core.Axiomatic.OutsideCleared (readX dom dR run) hw decl.outside decl.clearance
+      decl.device decl.level := by
   refine ⟨?_, agree_grantRuns hoc hres, ?_, fun i c c' d he => ?_⟩
   rotate_left
   rotate_left
@@ -301,42 +303,86 @@ theorem agree_outsideCleared {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
     rcases hform with ⟨a, shp, ha⟩ | ⟨shp, ha⟩
     · cases ha
       obtain ⟨_, cell, hcell, hstL, hgen⟩ := hc
-      obtain ⟨_, hf, hkey, hpage⟩ := ho.1 hout
-      refine ⟨?_, fun lb hlb => ?_, fun a size owner l purpose hcr => hkey cell hcell (key_read (Nat.le_of_lt hk) hres hcell hgen hcr),
-        fun a size owner l k purpose hcr => (by
-          rw [size_read (Nat.le_of_lt hk) hres hcell hgen hcr]
-          exact hpage cell hcell)⟩
-      · obtain ⟨n, c', o, k, p, du, shp, _, hev⟩ := cells_created dom run hres i (Nat.le_of_lt hk) cap.loc cell hcell
-        rw [← hgen] at hev
-        have hcr : (readX dom dR run).Created n cap.loc cell.size cap.gen o cell.label k p := by
-          rcases hev with hev | ⟨cv, hev⟩
-          · exact Or.inl ⟨c', du, cell.layout, shp, hev⟩
-          · exact Or.inr ⟨c', du, cell.layout, shp, cv, hev⟩
-        exact ⟨n, cell.size, o, cell.label, k, p, hcr⟩
-      rw [hcell] at hf
-      rw [cellLabel_read (Nat.le_of_lt hk) hres hcell hgen (by rw [hstL]; decide) lb hlb]
-      exact hf
+      rcases hout with hout | hout
+      · obtain ⟨_, hf, hkey, hpage⟩ := ho.1 (Or.inl hout)
+        refine ⟨?_, fun lb hlb => ⟨fun _ => ?_, fun hne => by rw [hout] at hne; cases hne⟩,
+          fun a size owner l purpose hcr => hkey cell hcell (key_read (Nat.le_of_lt hk) hres hcell hgen hcr),
+          fun a size owner l k purpose hcr => (by
+            rw [size_read (Nat.le_of_lt hk) hres hcell hgen hcr]
+            exact hpage cell hcell)⟩
+        · obtain ⟨n, c', o, k, p, du, shp, _, hev⟩ := cells_created dom run hres i (Nat.le_of_lt hk) cap.loc cell hcell
+          rw [← hgen] at hev
+          have hcr : (readX dom dR run).Created n cap.loc cell.size cap.gen o cell.label k p := by
+            rcases hev with hev | ⟨cv, hev⟩
+            · exact Or.inl ⟨c', du, cell.layout, shp, hev⟩
+            · exact Or.inr ⟨c', du, cell.layout, shp, cv, hev⟩
+          exact ⟨n, cell.size, o, cell.label, k, p, hcr⟩
+        rw [hcell] at hf
+        rw [cellLabel_read (Nat.le_of_lt hk) hres hcell hgen (by rw [hstL]; decide) lb hlb]
+        rwa [if_pos hout] at hf
+      · obtain ⟨_, hf, hkey, hpage⟩ := ho.1 (Or.inr hout)
+        refine ⟨?_, fun lb hlb => ⟨fun ho2 => ?_, fun hne => ?_⟩,
+          fun a size owner l purpose hcr => hkey cell hcell (key_read (Nat.le_of_lt hk) hres hcell hgen hcr),
+          fun a size owner l k purpose hcr => (by
+            rw [size_read (Nat.le_of_lt hk) hres hcell hgen hcr]
+            exact hpage cell hcell)⟩
+        · obtain ⟨n, c', o, k, p, du, shp, _, hev⟩ := cells_created dom run hres i (Nat.le_of_lt hk) cap.loc cell hcell
+          rw [← hgen] at hev
+          have hcr : (readX dom dR run).Created n cap.loc cell.size cap.gen o cell.label k p := by
+            rcases hev with hev | ⟨cv, hev⟩
+            · exact Or.inl ⟨c', du, cell.layout, shp, hev⟩
+            · exact Or.inr ⟨c', du, cell.layout, shp, cv, hev⟩
+          exact ⟨n, cell.size, o, cell.label, k, p, hcr⟩
+        · rw [hcell] at hf
+          rw [cellLabel_read (Nat.le_of_lt hk) hres hcell hgen (by rw [hstL]; decide) lb hlb]
+          rwa [if_pos ho2] at hf
+        · rw [hcell] at hf
+          rw [cellLabel_read (Nat.le_of_lt hk) hres hcell hgen (by rw [hstL]; decide) lb hlb,
+            domainAtIdx_readX hres i (Nat.le_of_lt hk) d]
+          rwa [if_neg (fun h => by rw [h] at hne; cases hne)] at hf
     · cases ha
   | share c' d' cap shp' =>
     rcases hform with ⟨a, shp, ha⟩ | ⟨shp, ha⟩
     · cases ha
     · cases ha
       obtain ⟨_, cell, hcell, hstL, hgen⟩ := hc
-      obtain ⟨_, hf, hkey, hpage⟩ := ho.1 hout
-      refine ⟨?_, fun lb hlb => ?_, fun a size owner l purpose hcr => hkey cell hcell (key_read (Nat.le_of_lt hk) hres hcell hgen hcr),
-        fun a size owner l k purpose hcr => (by
-          rw [size_read (Nat.le_of_lt hk) hres hcell hgen hcr]
-          exact hpage cell hcell)⟩
-      · obtain ⟨n, c', o, k, p, du, shp, _, hev⟩ := cells_created dom run hres i (Nat.le_of_lt hk) cap.loc cell hcell
-        rw [← hgen] at hev
-        have hcr : (readX dom dR run).Created n cap.loc cell.size cap.gen o cell.label k p := by
-          rcases hev with hev | ⟨cv, hev⟩
-          · exact Or.inl ⟨c', du, cell.layout, shp, hev⟩
-          · exact Or.inr ⟨c', du, cell.layout, shp, cv, hev⟩
-        exact ⟨n, cell.size, o, cell.label, k, p, hcr⟩
-      rw [hcell] at hf
-      rw [cellLabel_read (Nat.le_of_lt hk) hres hcell hgen (by rw [hstL]; decide) lb hlb]
-      exact hf
+      rcases hout with hout | hout
+      · obtain ⟨_, hf, hkey, hpage⟩ := ho.1 (Or.inl hout)
+        refine ⟨?_, fun lb hlb => ⟨fun _ => ?_, fun hne => by rw [hout] at hne; cases hne⟩,
+          fun a size owner l purpose hcr => hkey cell hcell (key_read (Nat.le_of_lt hk) hres hcell hgen hcr),
+          fun a size owner l k purpose hcr => (by
+            rw [size_read (Nat.le_of_lt hk) hres hcell hgen hcr]
+            exact hpage cell hcell)⟩
+        · obtain ⟨n, c', o, k, p, du, shp, _, hev⟩ := cells_created dom run hres i (Nat.le_of_lt hk) cap.loc cell hcell
+          rw [← hgen] at hev
+          have hcr : (readX dom dR run).Created n cap.loc cell.size cap.gen o cell.label k p := by
+            rcases hev with hev | ⟨cv, hev⟩
+            · exact Or.inl ⟨c', du, cell.layout, shp, hev⟩
+            · exact Or.inr ⟨c', du, cell.layout, shp, cv, hev⟩
+          exact ⟨n, cell.size, o, cell.label, k, p, hcr⟩
+        rw [hcell] at hf
+        rw [cellLabel_read (Nat.le_of_lt hk) hres hcell hgen (by rw [hstL]; decide) lb hlb]
+        rwa [if_pos hout] at hf
+      · obtain ⟨_, hf, hkey, hpage⟩ := ho.1 (Or.inr hout)
+        refine ⟨?_, fun lb hlb => ⟨fun ho2 => ?_, fun hne => ?_⟩,
+          fun a size owner l purpose hcr => hkey cell hcell (key_read (Nat.le_of_lt hk) hres hcell hgen hcr),
+          fun a size owner l k purpose hcr => (by
+            rw [size_read (Nat.le_of_lt hk) hres hcell hgen hcr]
+            exact hpage cell hcell)⟩
+        · obtain ⟨n, c', o, k, p, du, shp, _, hev⟩ := cells_created dom run hres i (Nat.le_of_lt hk) cap.loc cell hcell
+          rw [← hgen] at hev
+          have hcr : (readX dom dR run).Created n cap.loc cell.size cap.gen o cell.label k p := by
+            rcases hev with hev | ⟨cv, hev⟩
+            · exact Or.inl ⟨c', du, cell.layout, shp, hev⟩
+            · exact Or.inr ⟨c', du, cell.layout, shp, cv, hev⟩
+          exact ⟨n, cell.size, o, cell.label, k, p, hcr⟩
+        · rw [hcell] at hf
+          rw [cellLabel_read (Nat.le_of_lt hk) hres hcell hgen (by rw [hstL]; decide) lb hlb]
+          rwa [if_pos ho2] at hf
+        · rw [hcell] at hf
+          rw [cellLabel_read (Nat.le_of_lt hk) hres hcell hgen (by rw [hstL]; decide) lb hlb,
+            domainAtIdx_readX hres i (Nat.le_of_lt hk) d]
+          rwa [if_neg (fun h => by rw [h] at hne; cases hne)] at hf
   | _ => rcases hform with ⟨a, shp, ha⟩ | ⟨shp, ha⟩ <;> cases ha
   intro i c d h shp he houtc hout
   obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)

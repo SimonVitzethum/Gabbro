@@ -15,15 +15,17 @@ open Gabbro.Core.Axiomatic
 variable {dR : Option (Nat × Nat)}
 
 /-- A step of A sets a word exactly when B reads it as a zeroing, a fresh creation, a
-    partial reset or a fault of the word. -/
+    partial reset, a fault or an undeclared write of the word. -/
 theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    (u l : Nat) : (((readX dom dR run).Zeroes u l ∨ (readX dom dR run).FreshAt u l ∨
-      (readX dom dR run).ResetsAt u l) ∨ ∃ v, (readX dom dR run).Faults u l v) ↔
+    (u l : Nat) : ((((readX dom dR run).Zeroes u l ∨ (readX dom dR run).FreshAt u l ∨
+      (readX dom dR run).ResetsAt u l) ∨ ∃ v, (readX dom dR run).Faults u l v) ∨
+      ∃ l' v, (readX dom dR run).event u = some (.undWrite l' v) ∧ l' = l) ↔
       ∃ r, run[u]? = some r ∧ r.setsWord ((State.empty dom dR).after (run.take u)) l := by
   constructor
-  · rintro (((⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, he, h1, h2, hnk⟩ | ⟨c, hh, he, hcov⟩) |
+  · rintro ((((⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, he, h1, h2, hnk⟩ | ⟨c, hh, he, hcov⟩) |
       ⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, content, he, h1, h2, hnk⟩ |
-      ⟨d, a, c, base, size, gen, o, lb, kd, p, he, hcd, hb1, hb2, hcrea, hau, huniq⟩) | ⟨v, he⟩)
+      ⟨d, a, c, base, size, gen, o, lb, kd, p, he, hcd, hb1, hb2, hcrea, hau, huniq⟩) | ⟨v, he⟩) |
+      ⟨l', v, he, hl'⟩)
     · obtain ⟨kd', ex, shp, hr, _, _⟩ := run_alloc_of he
       exact ⟨_, hr, Bool.eq_false_iff.mpr fun ht => hnk ((keepsAt_run hR hr).mpr ht), h1, h2⟩
     · obtain ⟨via, hr, hv⟩ := run_erase_of he
@@ -161,15 +163,16 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
       rw [show a + 1 + (u - (a + 1)) = u by omega] at hcellu hcr
       exact ⟨_, hr, base, cellu, hcellu, by exact hcr.trans hcd, hb1, by rw [hszcell]; exact hb2⟩
     · exact ⟨_, run_fault_of he, rfl⟩
+    · exact ⟨_, run_undWrite_of he, hl'⟩
   · rintro ⟨r, hr, hs⟩
     cases r with
     | alloc c base size lb kd p du ly ex shp =>
-      exact Or.inl (Or.inl (Or.inl ⟨_, _, _, _, _, _, _, _, _, _, shp, ev_of_run hr, hs.2.1, hs.2.2,
+      exact Or.inl (Or.inl (Or.inl (Or.inl ⟨_, _, _, _, _, _, _, _, _, _, shp, ev_of_run hr, hs.2.1, hs.2.2,
         fun hk => absurd ((keepsAt_run hR hr).mp hk) (by rw [hs.1]; exact Bool.false_ne_true)⟩))
     | allocFresh c base size lb kd p du ly ex shp content =>
-      exact Or.inl (Or.inr (Or.inl ⟨_, _, _, _, _, _, _, _, _, _, shp, content, ev_of_run hr, hs.2.1, hs.2.2,
+      exact Or.inl (Or.inl (Or.inr (Or.inl ⟨_, _, _, _, _, _, _, _, _, _, shp, content, ev_of_run hr, hs.2.1, hs.2.2,
         fun hk => absurd ((crypto_keepsAt_run_fresh hR hr).mp hk) (by rw [hs.1]; exact Bool.false_ne_true)⟩))
-    | erase c via => exact Or.inl (Or.inl (Or.inr ⟨c, toHandle via, ev_of_run hr, (cover_iff hR hr rfl l).mp hs⟩))
+    | erase c via => exact Or.inl (Or.inl (Or.inl (Or.inr ⟨c, toHandle via, ev_of_run hr, (cover_iff hR hr rfl l).mp hs⟩)))
     | resetDev d =>
       obtain ⟨b, cellu, hcellu, hcreator, hb1, hb2⟩ := hs
       have hul : u < run.length := (List.getElem?_eq_some_iff.mp hr).1
@@ -396,7 +399,7 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
             · exfalso
               have hmge : k ≤ (Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u) := hle k (by omega) ⟨s₂, by rw [hk3]; rfl⟩
               omega
-      refine Or.inl (Or.inr (Or.inr ⟨d, a, c₀, b, cellu.size, cellu.gen, cellu.owner,
+      refine Or.inl (Or.inl (Or.inr (Or.inr ⟨d, a, c₀, b, cellu.size, cellu.gen, cellu.owner,
         cellu.label, toCellKind cellu.kind cellu.exec, cellu.purpose,
         ev_of_run hr, hcr.symm.trans hcreator, hb1, hb2, ?_, hau, ?_⟩))
       · rcases hev with hev | ⟨cv, hev⟩
@@ -473,7 +476,8 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
     | fault l' v =>
       have hl : l' = l := hs
       subst hl
-      exact Or.inr ⟨v, ev_of_run hr⟩
+      exact Or.inl (Or.inr ⟨v, ev_of_run hr⟩)
+    | undWrite l' v => exact Or.inr ⟨l', v, ev_of_run hr, hs⟩
     | _ => exact hs.elim
 
 /-- An update B reads is an update of the same step of A. -/
@@ -512,7 +516,7 @@ theorem updates_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
   · obtain ⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, content, he, h1, h2, hnk⟩ := hfresh
     obtain ⟨kd', ex, shp2, content2, hr, _, _⟩ := run_allocFresh_of he
     exact ⟨_, hr, Or.inr ⟨Bool.eq_false_iff.mpr fun ht => hnk ((crypto_keepsAt_run_fresh hR hr).mpr ht), h1, h2⟩⟩
-  · obtain ⟨r, hr, hs⟩ := (sets_iff hR u l).mp (Or.inl (Or.inr (Or.inr hreset)))
+  · obtain ⟨r, hr, hs⟩ := (sets_iff hR u l).mp (Or.inl (Or.inl (Or.inr (Or.inr hreset))))
     exact ⟨r, hr, Or.inr hs⟩
   · obtain ⟨v, he⟩ := hf
     exact ⟨_, run_fault_of he, Or.inr rfl⟩
@@ -553,7 +557,7 @@ theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
         fun hk => absurd ((crypto_keepsAt_run_fresh hR hr).mp hk) (by rw [hs.1]; exact Bool.false_ne_true)⟩))
     | erase c via => exact Or.inr (Or.inl (Or.inr ⟨c, toHandle via, ev_of_run hr, (cover_iff hR hr rfl l).mp hs⟩))
     | resetDev d =>
-      rcases (sets_iff hR u l).mpr ⟨Step.resetDev d, hr, hs⟩ with hcase | hf
+      rcases (sets_iff hR u l).mpr ⟨Step.resetDev d, hr, hs⟩ with (hcase | hf) | hund
       · rcases hcase with hz | hfr
         · rcases hz with ⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, he, -, -, -⟩ |
             ⟨c, hh, he, -⟩
@@ -578,6 +582,12 @@ theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
         have hev2 : (readX dom dR run).event u = some (.resetDev d) :=
           ev_of_run (dR := dR) (dom := dom) hr
         rw [heF] at hev2
+        cases hev2
+      · obtain ⟨l', v, he, -⟩ := hund
+        have heU : (readX dom dR run).event u = some (.undWrite l' v) := he
+        have hev2 : (readX dom dR run).event u = some (.resetDev d) :=
+          ev_of_run (dR := dR) (dom := dom) hr
+        rw [heU] at hev2
         cases hev2
     | fault l' v =>
       have hl : l' = l := hs

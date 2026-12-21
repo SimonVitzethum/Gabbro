@@ -58,6 +58,8 @@ def envIn (low : Bool) (ℓ : Nat) (tr : STrace) : List (Nat × SEv) :=
     | some (_, SEv.sampled src _) => if low then some (i, .sampled src 0) else none
     | some (_, SEv.evict w) => if low then some (i, .evict w) else none
     | some (_, SEv.flushDone k a) => if low then some (i, .flushDone k a) else none
+    | some (_, SEv.evictTorn w mask) => if low then some (i, .evictTorn w mask) else none
+    | some (_, SEv.flushTorn k a mask) => if low then some (i, .flushTorn k a mask) else none
     | some (_, SEv.offer k n) => if low then some (i, .offer k n) else none
     | _ => none
 
