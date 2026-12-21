@@ -427,7 +427,7 @@ theorem freshRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0
     | (intro h; cases h; done)
     | (intro _ _ _ _ h; exact Option.noConfusion h)
     | (intro h; exact Option.noConfusion h)
-    | exact ⟨fun _ _ h => (by cases h), fun _ h => (by cases h), fun h => (by cases h), by omega, by omega, ⟨fun _ _ _ _ h => by cases h, fun _ _ h => by cases h⟩⟩
+    | exact ⟨fun _ _ h => (by cases h), fun _ h => (by cases h), fun h => (by cases h), by omega, by omega, ⟨fun _ _ _ _ h => by have h' : (none : Option (Nat × Nat)) = some (_, _) := h; cases h', fun _ _ h => by cases h⟩⟩
 
 def warmRun : Run := [.crashWarm]
 
