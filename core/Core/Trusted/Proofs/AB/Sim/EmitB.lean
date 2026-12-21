@@ -37,7 +37,7 @@ theorem elapsedWith_congr {x : Execution} {f g : Nat → Nat} (dm : Nat) :
       simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, Nat.add_zero]
     rw [hsucc f, hsucc g, ih (fun k hk => h k (by omega))]
     by_cases ht : ((x.event τ).bind Ev.tickOf) = none
-    · rw [ht]
+    · simp only [ht, Option.elim]
     · rw [h τ (by omega) ht]
 
 theorem sim_emit {code : Code} {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List (Ctx × Nat)} {i : Instr} {r : Step} {l' : Ctl}
@@ -341,13 +341,14 @@ theorem sim_emit {code : Code} {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Na
       cases hek : (Execution.ofList evs domB dR).event k with
       | none => rw [hek] at ht; exact absurd rfl ht
       | some e =>
+        rw [hek] at ht
         have hte : e.tickOf ≠ none := ht
         cases e with
         | tick c' d rd => exact hdetTick k c' d rd hk hek
-        | spec c' pc n cell w ds sc => exact hdetSpec k c' pc n cell w ds sc hk hek
+        | spec c' pc n cell w sc ds => exact hdetSpec k c' pc n cell w ds sc hk hek
         | _ => exact absurd rfl hte
     refine ⟨_, Emits.clock r v ⟨fun hiso => by rw [hdet] at hiso; rw [htl]; exact hiv.2 hiso,
-        fun hiso => by rw [hdet] at hiso ⊢; rw [hcong]; exact hiv.1 hiso⟩, ?_⟩
+        fun hiso => by rw [hdet] at hiso ⊢; exact (hiv.1 hiso).trans hcong.symm⟩, ?_⟩
     rw [← hctl]
     exact (hrel.set r v (joinLabel (1 <<< 64) (l.atJoin code).ctlLab)).next.mono (Nat.le_succ τ) hnc1
   | crypto key nonce purpose algo =>

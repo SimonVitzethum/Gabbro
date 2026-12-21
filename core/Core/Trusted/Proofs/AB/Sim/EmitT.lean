@@ -274,13 +274,14 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
       cases hek : (Execution.ofList evs domB dR).event k with
       | none => rw [hek] at ht; exact absurd rfl ht
       | some e =>
+        rw [hek] at ht
         have hte : e.tickOf ≠ none := ht
         cases e with
         | tick c' d rd => exact hdetTick k c' d rd hk hek
-        | spec c' pc n cell w ds sc => exact hdetSpec k c' pc n cell w ds sc hk hek
+        | spec c' pc n cell w sc ds => exact hdetSpec k c' pc n cell w ds sc hk hek
         | _ => exact absurd rfl hte
     refine ⟨_, readStep s pre _, Emits.clock r v ⟨fun hiso => by rw [hdet] at hiso; rw [htl]; exact hiv.2 hiso,
-        fun hiso => by rw [hdet] at hiso ⊢; rw [hcong]; exact hiv.1 hiso⟩, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, ?_⟩
+        fun hiso => by rw [hdet] at hiso ⊢; exact (hiv.1 hiso).trans hcong.symm⟩, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, ?_⟩
     rw [← hctl]
     exact (hrel.set r v (joinLabel (1 <<< 64) l.ctlLab)).next.lab'
   | crypto key nonce purpose algo =>
