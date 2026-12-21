@@ -200,7 +200,7 @@ theorem freshFree_append_idle {dom : Ctx → Domain} {dur : Option (Nat × Nat)}
       intro l' hd hl'
       exact (hdrain l' hd hl').elim
     · rintro (⟨holdF, -, -, -, -, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose', d',
-        ly', shp', content', heq, hle, hlt⟩)
+        ly', shp', content', heq, hle, hlt, -⟩)
       · rw [hff]
         exact ih1.mpr holdF
       · exact (hfresh ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content',
@@ -319,14 +319,14 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
     | physObsCF c pc nxt => exact (hmsr : False).elim
     | _ =>
       exact freshFree_append_idle ih1 ih2 herase rfl rfl
-        (by simp only [readStep, reduceCtorEq, not_false_eq_true, and_true])
+        (by constructor <;> intro h <;> simp only [readStep, reduceCtorEq] at h)
         (by intro l' h; simp only [readStep, reduceCtorEq] at h)
         (by simp only [readStep, Execution.Updates, Execution.WritesAt, Execution.Zeroes,
-            Execution.FreshAt, Execution.ResetsAt, Execution.Faults, hevlen, reduceCtorEq,
-            or_false, false_or, not_false_eq_true])
+            Execution.FreshAt, Execution.ResetsAt, Execution.Faults, hevlen, Option.some.injEq,
+            reduceCtorEq, or_false, false_or, not_false_eq_true])
         (by rintro ⟨_, _, _, _, _, _, _, _, _, _, _, _, heq, -, -⟩
             simp only [readStep, reduceCtorEq] at heq)
-        (by simp only [readStep, reduceCtorEq, not_false_eq_true])
+        (by intro h; simp only [readStep, reduceCtorEq] at h)
         (by intro d h; simp only [readStep, reduceCtorEq] at h)
         (by intro hh ee h; simp only [readStep, reduceCtorEq] at h)
 
