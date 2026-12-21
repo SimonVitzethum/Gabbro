@@ -263,7 +263,7 @@ def RestartCtlOk (code : Code) (ctl : Ctx → Ctl) : Prop :=
   ∀ c, AdmissibleCtlOne code c (ctl c) ∨ ctl c = Ctl.init code c
 /-- The state a transient run reads memory and registers from: as `s`, with the register file
     `regOf` filled from the controls `ctl` (every context's number registers with their labels,
-    where the run stands), which a `regSample` load samples. -/
+    where the run stands), which a `regSample` load and a `divStale` division sample. -/
 @[reducible] def State.withRegs (decl : Decl) (s : State) (ctl : Ctx → Ctl) : State :=
   { s with regOf := fun c r => if decl.outside c then (0, 0) else ((ctl c).reg r, (ctl c).lab r) }
 /-- One step of the code under `decl`/`hw`: a started, unended program context executes at its pc

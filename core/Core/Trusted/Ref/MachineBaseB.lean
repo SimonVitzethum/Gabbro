@@ -117,9 +117,9 @@ structure State where
     mapping, and `memorySafeAt`/`TypedRun` refuse it as not handle-based. A crash clears the
     list, as it clears `devCache`. -/
   aliases : List (Loc × Loc × Nat) := []
-  /-- The register file a transient run of A reads (`TChoice.regSample`): for each context and
-    number register, the value and label the control holds where the `spec` step stands (the
-    `CStep.spec` step fills it from the controls; a plain reference step never reads it). -/
+  /-- The register file a transient run of A reads (`TChoice.regSample` and `TChoice.divStale`): for
+    each context and number register, the value and label the control holds where the `spec` step
+    stands (the `CStep.spec` step fills it from the controls; a plain reference step never reads it). -/
   regOf : Ctx → Reg → Nat × Nat := fun _ _ => (0, 0)
 
 /-- The stale-translation entries ending the cell of `via` (of the given extent) leaves behind in
