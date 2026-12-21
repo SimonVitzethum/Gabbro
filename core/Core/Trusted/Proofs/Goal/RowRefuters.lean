@@ -103,7 +103,7 @@ theorem memorySafe_allocDevWrite {dom : Ctx → Domain} :
     refine ⟨rfl, ⟨?_, ⟨warmCell dom, rfl, rfl,
       rfl⟩⟩, by change (0 : Nat) < 2 ^ 64; omega,
       ⟨warmCell dom, rfl, Nat.le_refl _,
-        Nat.zero_lt_one, rfl, rfl, rfl, Nat.le_refl _⟩⟩
+        Nat.zero_lt_one, rfl, rfl, rfl, Nat.le_refl _, fun vp ps sz hm => by cases hm⟩⟩
     exact List.mem_cons_self
 
 /-- The full warm run (allocation, queued device write, warm restart, drain) is not
