@@ -399,6 +399,9 @@ theorem domainAtIdx_readX {dom : Ctx → Domain} {run : Run}
           | some .crash =>
               (((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).domIdxFrom c (dom c) τ).2,
                 ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).domIdxFrom c (dom c) τ).2)
+          | some .crashWarm =>
+              (((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).domIdxFrom c (dom c) τ).2,
+                ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).domIdxFrom c (dom c) τ).2)
           | _ => (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).domIdxFrom c (dom c) τ) :=
         rfl
       rw [after_succ _ run hl, hfold, ih']
@@ -460,6 +463,18 @@ theorem domainAtIdx_readX {dom : Ctx → Domain} {run : Run}
           apply apply_startDom_other
           · intro c0 dd hc; cases hc
           · intro snap heq; cases heq
+      | crashWarm =>
+        rw [hst] at hevX
+        rw [hevX]
+        simp only [readStep]
+        refine Prod.ext ?_ ?_
+        · rfl
+        · show ((State.empty dom dR).after (run.take τ)).startDom c =
+            (Step.apply ((State.empty dom dR).after (run.take τ)) .crashWarm).startDom c
+          apply Eq.symm
+          apply apply_startDom_other
+          · intro c0 dd hc; cases hc
+          · intro snap heq; cases heq
       | restore snap =>
         exact absurd (hst ▸ List.getElem_mem hl) (hres snap)
       | _ =>
@@ -471,6 +486,7 @@ theorem domainAtIdx_readX {dom : Ctx → Domain} {run : Run}
           apply Eq.symm
           apply apply_dom_other
           · rfl
+          · intro hc; cases hc
           · intro snap heq; cases heq
         · dsimp only []
           apply Eq.symm
