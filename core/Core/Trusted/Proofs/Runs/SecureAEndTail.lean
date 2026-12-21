@@ -27,19 +27,19 @@ theorem final_step_recv {u v : CSys} {e : Option CEv} (hfin : CodeFinal declIso 
       cases hend'
   | @env r ctl' ho hnd =>
       cases r <;> simp only [OutsideStep, hwEnd, hwIso, aHw, hwZero, declIso, aDecl, ↓reduceCtorEq, false_and] at ho
-      refine ⟨_, _, rfl, ho.1, ho.2.1, ?_, rfl, rfl, rfl, hnd.2 ⟨fun h => by cases h, fun h => by cases h⟩, ?_⟩
+      refine ⟨_, _, rfl, ho.1, ho.2.1, ?_, rfl, rfl, rfl, hnd.2 ⟨(fun h => by cases h), (fun h => by cases h)⟩, ?_⟩
       · intro c' hstart' hout'
         exact hfin c' hstart' hout'
       · exact hpend
       · simp only [hwEnd, hwIso, aHw, hwZero, ↓reduceCtorEq, false_and, false_or] at ho
-      · obtain ⟨-, c, via, ev, hm, -⟩ := ho
-        rw [hpend] at hm
-        cases hm
+      · cases ho
   | spec _ hout hstart hend _ _ _ =>
       have hend' := hfin _ hstart hout
       rw [hend] at hend'
       cases hend'
-  | noise hfin' => simp only [hwEnd, hwIso, aHw, hwZero, ↓reduceCtorEq, false_and, false_or] at hfin'
+  | noise hfin' =>
+      simp only [hwEnd, hwIso, aHw, hwZero, ↓reduceCtorEq, false_and, false_or] at hfin'
+      rcases hfin' with h | ⟨d, -, hd⟩ | h <;> cases hd
   | glitch _ _ hout hstart hend =>
       have hend' := hfin _ hstart hout
       rw [hend] at hend'
@@ -49,7 +49,12 @@ theorem final_step_recv {u v : CSys} {e : Option CEv} (hfin : CodeFinal declIso 
       rw [hend] at hend'
       cases hend'
   | restore hno => simp only [hwEnd, hwIso, ↓reduceCtorEq] at hno
-  | clockJump hlt => exact absurd hlt (by simp only [hwEnd, hwIso, aHw, hwZero, List.map_append, List.sum_append]; omega)
+  | clockJump hlt =>
+      rename_i c0 d0
+      exact absurd hlt (by
+        show ¬ ((List.map Prod.snd (u.wallTimeline ++ [(c0, d0)])).sum <
+          (List.map Prod.snd u.wallTimeline).sum + d0)
+        simp only [List.map_append, List.sum_append]; omega)
 
 /-- No context can act in a final state. -/
 theorem final_notEnabled {u : CSys} (hfin : CodeFinal declIso u) (c : Ctx) :
