@@ -76,7 +76,7 @@ theorem keepsIn_take_succ (dR : Option (Nat × Nat)) (evs : List Ev) (u : Nat) :
       induction l with
       | nil => rfl
       | cons x xs ih =>
-        have hx : x < u := hl x (List.mem_cons_self x xs)
+        have hx : x < u := hl x List.mem_cons_self
         have hxs : ∀ a ∈ xs, a < u := fun a ha => hl a (List.mem_cons_of_mem x ha)
         rw [List.find?_cons, List.find?_cons, htake x (by omega), ih hxs]
     have hlast : lastKeyAt evs b u = lastKeyAt (evs.take (u + 1)) b u := by
