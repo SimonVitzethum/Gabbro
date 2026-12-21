@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.AB.Run.Spec
 public import Core.Trusted.Proofs.AB.Run.SpecPatched
+public import Core.Trusted.Proofs.AB.Run.SpecRun
 
 /-
   The simulation state of a context is kept by every step of the code run: a silent step of the context, a

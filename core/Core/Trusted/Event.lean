@@ -94,7 +94,8 @@ structure Event where
 /-- One choice of a transient run, as the hardware (trained by the environment) makes it: execute the next
     instruction, let a load take entry `i` of words held before an update (A `State.bypass`, B
     `Execution.bypassAt`, newest first), send the run to an address, feed a load from entry `i` of the
-    run's own stores, sample a register of another context from the shared register file, pass a lock held by another or an unended join as if succeeded, or let an allocation
+    run's own stores, sample a register of another context from the shared register file,
+    pass a lock held by another or an unended join as if succeeded, or let an allocation
     hand over a cell at any base (transient allocator returns its free-list head). A script of these names
     every choice and no value. -/
 inductive TChoice where
@@ -108,10 +109,11 @@ inductive TChoice where
       values (as Apple's load-address and load-value predictors), samples its buffers, or where speculation
       does not follow the code (another process reading through the host's speculation). -/
   | current (a : Nat)
-  /-- A transient load samples register `r` of context `c` as the core's register file holds it
-    where the run stands (the Zenbleed class: a transient run reads a neighbour's vector or
-    general registers through the shared register file): the value and its label are those the
-    register holds at that point, never lower. Gated exactly like `current`. -/
+  /-- A transient load samples number register `r` of context `c` as the core's register file
+    holds it where the run stands (the Zenbleed class: a transient run reads a neighbour's
+    number registers through the shared register file; handle registers are not sampled —
+    they have no number encoding in the model): the value and its label are those the register
+    holds at that point, never lower. Gated exactly like `current`. -/
   | regSample (c : Ctx) (r : Nat)
 
 /-- The list without repeated elements (the last of equal ones kept). -/

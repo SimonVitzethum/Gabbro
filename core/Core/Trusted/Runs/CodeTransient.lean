@@ -178,9 +178,8 @@ inductive Transient (code : Code) (hw : Hw) (s : State) (c : Ctx) (tl : List (Ct
     `current`: rows `bufferSamplingOff` and `speculationFollowsCode` together name the hardware
     that does none of these. The register file is `s.regOf`, which the `CStep.spec` step fills
     from the controls of the machine. -/
-  | regSample {done : List (Ctx × Nat)} {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' ds : Nat} {r k off : Reg} {order
-    : Order}
-      {ty width v lb : Nat} {sc : List TChoice} (c' : Ctx) (rr : Reg) :
+  | regSample {done : List (Ctx × Nat)} {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' ds : Nat}
+      {r k off : Reg} {order : Order} {ty width v lb : Nat} {sc : List TChoice} (c' : Ctx) (rr : Reg) :
       code.instr l.pc = some (.load r k off order ty width) → (hw.bufferSampling = true ∨ hw.specFollowsCode = false) →
       v = (s.regOf c' rr).1 → lb = (s.regOf c' rr).2 →
       Transient code hw s c tl (done ++ [(c, hw.dur (.load r k off order ty width) w (ctlView l (.load r k off order ty
@@ -279,7 +278,8 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
         w ds sc ∨
       (hw.stableHw = false ∧ Transient code
         { hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true }
-        (u.ref.withRegs decl u.ctl) c u.wallTimeline [] [] n { u.ctl c with pc := pc } (u.uarch (hw.timingCell (u.ref.dom c)))
+        (u.ref.withRegs decl u.ctl) c u.wallTimeline [] [] n { u.ctl c with pc := pc }
+        (u.uarch (hw.timingCell (u.ref.dom c)))
         w ds sc)) →
       CStep code decl hw u (some (.spec c pc n (hw.timingCell (u.ref.dom c)) w sc ds)) ⟨(Step.spec c pc n (hw.timingCell
         (u.ref.dom c)) w sc ds).apply u.ref, u.ctl, upd u.uarch (hw.timingCell (u.ref.dom c)) w, u.timeline ++ [(c,
