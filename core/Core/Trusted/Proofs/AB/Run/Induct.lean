@@ -177,8 +177,12 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
           exact not_mine hoc rfl
         | crash =>
           obtain ⟨t', hr, hrel⟩ := ctlRel_restart (readRun (State.empty dom dR) [] run) code c (τ + 1)
-            ctl' (hnd.1 rfl)
+            ctl' (hnd.1 (Or.inl rfl))
           exact simInv_crash (u := u) hR.wf.domain hτs he hr hrel rfl hinv
+        | crashWarm =>
+          obtain ⟨t', hr, hrel⟩ := ctlRel_restart (readRun (State.empty dom dR) [] run) code c (τ + 1)
+            ctl' (hnd.1 (Or.inr rfl))
+          exact simInv_crashWarm (u := u) hR.wf.domain hτs he hr hrel rfl hinv
         | fault l v =>
           refine simInv_other (fun e' he' => ?_) (congrFun (hnd.2 (And.intro (fun h => nomatch h) (fun h => nomatch h))) c) rfl hinv
           rw [he] at he'
@@ -231,7 +235,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
           by_cases hd : d = c
           · subst hd
             have hτs : τ < (readX dom dR run).size := by rw [readX_size]; exact hτl
-            exact simInv_resetDev (u := u) hR.wf.domain hτs he (upd_self u.ctl d (Ctl.init code d)) rfl hinv
+            exact simInv_resetDev (u := u) hR.wf.domain hτs he ((congrFun (hnd.2 (And.intro (fun h => nomatch h) (fun h => nomatch h))) d).trans (upd_self u.ctl d (Ctl.init code d))) rfl hinv
           · refine simInv_other (fun e' he' => ?_) (upd_other _ _ (fun h => hd h.symm)) rfl hinv
             rw [he] at he'
             rw [← Option.some.inj he']
@@ -284,7 +288,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
         exact not_mine_hw rfl rfl
     | @clockJump c d _ =>
       obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .clockJump c d :: emitted CEv.emit es)
-      refine ih (τ + 1) hτl hdrop' ?_ ?_ (timeInv_clockJump (u := u) (u' := ⟨u.ref, u.ctl, u.uarch, u.timeline ++ [(c, u.ref.dom c, d)]⟩) hτl hrun rfl rfl htime)
+      refine ih hres_tail (τ + 1) hτl hdrop' ?_ ?_ (timeInv_clockJump (u := u) (u' := ⟨u.ref, u.ctl, u.uarch, u.timeline ++ [(c, u.ref.dom c, d)]⟩) hτl hrun rfl rfl htime)
       · show u.ref = _
         rw [after_succ _ run hτl, hrun, hu]
         rfl
