@@ -203,6 +203,7 @@ public import Core.Trusted.Proofs.Platform.Start
 public import Core.Trusted.Proofs.Axiomatic.Thread
 public import Core.Trusted.Proofs.Goal.Lengths
 public import Core.Trusted.Proofs.Goal.BlindContract
+public import Core.Trusted.Proofs.Goal.Row28Pin
 public import Core.Trusted.Proofs.Goal.WaitsGroupNil
 public import Core.Trusted.Proofs.Goal.WaitsGroup
 public import Core.Trusted.Proofs.Goal.DmaSatisfiable
