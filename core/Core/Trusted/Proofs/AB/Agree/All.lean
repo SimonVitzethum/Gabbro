@@ -78,7 +78,7 @@ theorem aRunsAreBExecutions : ARunsAreBExecutionsAussage := by
   intro code decl hw dom dR es u hreach hg hcoh
   have hR : RunOk decl hw dom dR (emitted CEv.emit es) :=
     ⟨(reaches_origin hreach (fun _ h => absurd h List.not_mem_nil)
-      (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic)).2, hg⟩
+      (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic)).2, hg, hcoh⟩
   exact readX_executionOf hreach hg hcoh (agree_confined hR) (agree_sharesConfined hR)
 
 end Gabbro.Core.AB
