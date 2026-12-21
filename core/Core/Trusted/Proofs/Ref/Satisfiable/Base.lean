@@ -160,7 +160,7 @@ theorem typedRun_of_memorySafe {dom : Ctx → Domain} {run : Run}
   have hm := h k st hk
   cases st with
   | access c via ev a d =>
-    obtain ⟨_, _, cell, h1, hlo, hlt, _, h5, h6, h7⟩ := hm
+    obtain ⟨_, _, cell, h1, hlo, hlt, _, h5, h6, h7, h8⟩ := hm
     have hklt : k < run.length := (List.getElem?_eq_some_iff.mp hk).1
     obtain ⟨n, c', du, shp', hnlt, hev⟩ :=
       Gabbro.Core.AB.cells_created_kind dom run hres k (Nat.le_of_lt hklt) via.loc cell h1
@@ -192,9 +192,9 @@ theorem typedRun_of_memorySafe {dom : Ctx → Domain} {run : Run}
           intro off ty w hoff hl
           exact (hmsn.2.2.2.2.2.1 off ty w (hs0.symm ▸ hoff) hl).1
         | _ => cases hsn
-    exact ⟨cell, h1, hlo, h5, h6, hposw (ev.loc - via.loc) ev.ty ev.width ((Nat.sub_lt_iff_lt_add' hlo).mpr hlt) h5, h7⟩
+    exact ⟨cell, h1, hlo, h5, h6, hposw (ev.loc - via.loc) ev.ty ev.width ((Nat.sub_lt_iff_lt_add' hlo).mpr hlt) h5, h7, h8⟩
   | devWrite c via ev =>
-    obtain ⟨_, _, _, cell, h1, hlo, hlt, _, h5, h6, h7⟩ := hm
+    obtain ⟨_, _, _, cell, h1, hlo, hlt, _, h5, h6, h7, h8⟩ := hm
     have hklt : k < run.length := (List.getElem?_eq_some_iff.mp hk).1
     obtain ⟨n, c', du, shp', hnlt, hev⟩ :=
       Gabbro.Core.AB.cells_created_kind dom run hres k (Nat.le_of_lt hklt) via.loc cell h1
@@ -226,7 +226,7 @@ theorem typedRun_of_memorySafe {dom : Ctx → Domain} {run : Run}
           intro off ty w hoff hl
           exact (hmsn.2.2.2.2.2.1 off ty w (hs0.symm ▸ hoff) hl).1
         | _ => cases hsn
-    exact ⟨cell, h1, hlo, h5, fun _ => h6, hposw (ev.loc - via.loc) ev.ty ev.width ((Nat.sub_lt_iff_lt_add' hlo).mpr hlt) h5, h7⟩
+    exact ⟨cell, h1, hlo, h5, fun _ => h6, hposw (ev.loc - via.loc) ev.ty ev.width ((Nat.sub_lt_iff_lt_add' hlo).mpr hlt) h5, h7, h8⟩
   | free c via d shp => exact hm.2
   | erase c via => exact hm.2
   | _ => exact True.intro
