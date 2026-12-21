@@ -54,16 +54,16 @@ theorem cryptoWitness_erfuellbar : ∃ (code : Code) (hw : Hw),
       (catalogue i).holds hw := by
   obtain ⟨h0, hh0⟩ := Hw.CryptoOk_erfuellbar
   set code : Code := ⟨fun pc => if pc = 0 then some (.mac 0 0 0 0) else none, fun _ => 0⟩ with hcode
-  have hw1 : Hw := { h0 with pageWords := 512, dur := (fun _ _ _ => 1) }
-  have hw2 : Hw := { hw1 with wall := (fun tl => tl.foldl (fun acc p => acc + p.2) 0) }
-  have hw3 : Hw := { hw2 with dmaCoherent := true, iommuFlushOnRevoke := true }
-  have hw4 : Hw := { hw3 with persistAtomic8 := true, specBarrier := true }
-  have hw5 : Hw := { hw4 with specFollowsCode := true, bufferSampling := false }
-  have hw6 : Hw := { hw5 with storeBypass := false, blindHost := true }
-  have hw7 : Hw := { hw6 with imageIntact := true, fair := true, fairBound := 1 }
-  have hw8 : Hw := { hw7 with stableHw := true, zeroesFresh := true }
-  have hw9 : Hw := { hw8 with noUndeclaredAccess := true, residentPrivate := true }
-  have hw10 : Hw := { hw9 with noPhysicalObservation := true, noRestore := true }
+  set hw1 : Hw := { h0 with pageWords := 512, dur := (fun _ _ _ => 1) }
+  set hw2 : Hw := { hw1 with wall := (fun tl => tl.foldl (fun acc p => acc + p.2) 0) }
+  set hw3 : Hw := { hw2 with dmaCoherent := true, iommuFlushOnRevoke := true }
+  set hw4 : Hw := { hw3 with persistAtomic8 := true, specBarrier := true }
+  set hw5 : Hw := { hw4 with specFollowsCode := true, bufferSampling := false }
+  set hw6 : Hw := { hw5 with storeBypass := false, blindHost := true }
+  set hw7 : Hw := { hw6 with imageIntact := true, fair := true, fairBound := 1 }
+  set hw8 : Hw := { hw7 with stableHw := true, zeroesFresh := true }
+  set hw9 : Hw := { hw8 with noUndeclaredAccess := true, residentPrivate := true }
+  set hw10 : Hw := { hw9 with noPhysicalObservation := true, noRestore := true }
   set hw : Hw := hw10 with hhw
   refine ⟨code, hw, ⟨0, 0, 0, 0, 0, rfl⟩, hh0,
     ⟨⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩, ?_⟩
