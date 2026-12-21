@@ -109,7 +109,9 @@ theorem xAF_noSw : ∀ i j, ¬ Sw xAF i j := by
   · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
       ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
     all_goals
-      rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+      first
+        | rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+        | (rcases hi with hi | hi <;> rcases xAF_cases _ _ hi with ⟨_, heq⟩ <;> cases heq)
   · rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
   · rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
   · rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
@@ -148,8 +150,8 @@ theorem xAF_temporal : Temporal xAF := by
     rcases hf with ⟨c, h, d, _, heq, _, _⟩ | ⟨c, h, _, heq, _, _⟩ | ⟨c, h, _, heq, _, _⟩ <;>
       rcases xAF_cases _ _ heq with ⟨_, h2⟩ <;> cases h2
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
-    obtain ⟨c, dur, _, _, heq⟩ := hca
-    rcases xAF_cases _ _ heq with ⟨_, heq⟩; cases heq
+    rcases hca with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
+      rcases xAF_cases _ _ heq with ⟨_, heq⟩ <;> cases heq
   · intro i l w hh ee hi _
     rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
 
@@ -158,12 +160,12 @@ theorem xAF_disjoint : Disjoint xAF := by
   have hsize : ∀ a b s g o l k p, xAF.Created a b s g o l k p →
       0 < s ∧ b + s ≤ 2 ^ 64 := by
     intro a b s g o l k p ha
-    obtain ⟨c, dur, _, _, heq⟩ := ha
-    rcases xAF_cases _ _ heq with ⟨_, heq⟩; cases heq
+    rcases ha with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
+      rcases xAF_cases _ _ heq with ⟨_, heq⟩ <;> cases heq
   refine ⟨hsize, ?_⟩
   intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
-  obtain ⟨c, dur, _, _, heq⟩ := ha
-  rcases xAF_cases _ _ heq with ⟨_, heq⟩; cases heq
+  rcases ha with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
+    rcases xAF_cases _ _ heq with ⟨_, heq⟩ <;> cases heq
 
 /-- Race freedom of the allocation-failure run: it has no access. -/
 theorem xAF_raceFree : RaceFree xAF := by
@@ -357,7 +359,10 @@ theorem consistent_single_dev (e0 : Ev)
         ⟨⟨_, ho⟩, hi⟩ | ⟨_, _, _, _, _, hi, _, _⟩ |
         ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, hi, _, _⟩ | ⟨hi, _⟩ |
         ⟨_, _, _, hi, _⟩⟩ <;>
-        exact hcontra hi (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))
+        first
+          | exact hcontra hi (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))
+          | (rcases hi with hi | hi <;>
+              exact hcontra hi (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl)))
     · exact hcontra hi (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))
     · exact hcontra hi (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))
     · exact hcontra hi (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))
