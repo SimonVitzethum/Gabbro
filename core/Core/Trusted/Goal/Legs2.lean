@@ -357,10 +357,9 @@ noncomputable def staleIdx (la lb : List (Ctx × Loc × Nat × Bool)) (i : Nat) 
 /-- A transient choice with its stale index renumbered from bypass list `la` to `lb`. -/
 noncomputable def renumberChoice (la lb : List (Ctx × Loc × Nat × Bool)) : TChoice → TChoice
   | .stale i => .stale (staleIdx la lb i)
-  | .step => .step | .pass => .pass
+  | .step => .step | .pass => .pass | .divStale c r => .divStale c r
   | .redirect pc => .redirect pc | .forward i => .forward i
   | .alloc base => .alloc base | .current a => .current a | .regSample c r => .regSample c r
-  | .divStale c r => .divStale c r
 /-- `e'` is `e` transported from bypass list `la` to `lb`. -/
 def transportCEv (la lb : List (Ctx × Loc × Nat × Bool)) (e e' : CEv) : Prop :=
   CEv.untimed e = CEv.untimed e' ∨ ∃ c pc n cell w sc sc' ds, e = .spec c pc n cell w sc ds ∧
