@@ -70,7 +70,6 @@ theorem xDevW_noEndsLoses : (∀ f base gen, ¬ xDevW.Ends f base gen) ∧
   · intro c h l hL
     simp only [Execution.Loses] at hL
     rcases hL with hL | hL | hL | hL | hL | hL | hL | hL | hL | hL | hL
-      rcases xDevW_cases _ _ heq with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> simp at heq2
 
 /-- The device-write run is consistent: the allocation gives the handle the device write uses, in
     its generation, inside its extent, at its layout slot, and nothing else happens. -/
