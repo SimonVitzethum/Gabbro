@@ -63,68 +63,28 @@ theorem agree_reach {decl : Decl} {dom : Ctx → Domain} {run : Run} (h : ReachK
     to keep the import order). -/
 theorem creator_apply_step (s : State) (r : Step) (hr : ∀ snap : Snap, r ≠ .restore snap) (base g : Nat) :
     (Step.apply s r).creator base g = s.creator base g ∨
-      ∃ c₂ s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp₂,
+      (∃ c₂ s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp₂,
         r = .alloc c₂ base s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp₂ ∧
+        (s.cells base).elim 0 (fun cell => cell.gen + 1) = g) ∨
+      ∃ c₂ s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp₂ cv,
+        r = .allocFresh c₂ base s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp₂ cv ∧
         (s.cells base).elim 0 (fun cell => cell.gen + 1) = g := by
   cases r with
-  | access c via ev a' d' =>
-    cases hstep
-    obtain ⟨⟨_, cell, hcell, _, hgen⟩, _, cell', hcell', hlo, _, _, hly, hexec, hfit⟩ := hms
-    rw [hcell] at hcell'
-    cases hcell'
-    obtain ⟨n, c', du, shp', hnlt, hev⟩ := cells_created_kind dom run i (Nat.le_of_lt hk) via.loc cell hcell
-    have hposw : ∀ off ty w, cell.layout off = some (ty, w) → 0 < w := by
-      rcases hev with hev | ⟨cv, hev⟩
-      · obtain ⟨hnl, hsn⟩ := reading_at hev
-        have hmsn := allSteps_at h hnl
-        revert hsn hmsn
-        generalize run[n] = rn
-        intro hsn hmsn
-        cases rn with
-        | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp =>
-          injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _
-          rw [hly0]
-          exact hmsn.2.2.2.2.2.1
-        | allocFresh c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp cv0 =>
-          simp only [readStep] at hsn
-          cases hsn
-        | _ => cases hsn
-          have hly0 : cell.layout = ly0 := by
-            simp only [Ev.allocFresh.injEq] at hsn
-            exact hsn.2.2.2.2.2.2.2.2.2.1
-    have hCreated : (readX dom dR run).Created n (toHandle via).base cell.size (toHandle via).gen cell.owner cell.label
-        (toCellKind cell.kind cell.exec) cell.purpose := by
-      · refine Or.inl ⟨c', du, cell.layout, shp', ?_⟩
-        show (readRun (State.empty dom dR) [] run)[n]? = _
-        rw [hev]
-        show some (Ev.alloc c' via.loc cell.size cell.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp') =
-          some (Ev.alloc c' via.loc cell.size via.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp')
-        rw [hgen]
-      · refine Or.inr ⟨c', du, cell.layout, shp', cv, ?_⟩
-        show some (Ev.allocFresh c' via.loc cell.size cell.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp' cv) =
-          some (Ev.allocFresh c' via.loc cell.size via.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp' cv)
-    exact Exists.intro n (Exists.intro c' (Exists.intro cell.size (Exists.intro cell.owner (Exists.intro cell.label
-      (Exists.intro (toCellKind cell.kind cell.exec) (Exists.intro cell.purpose (Exists.intro du (Exists.intro cell.layout
-      (Exists.intro shp' (And.intro (by
-        rcases hev with hev | ⟨cv, hev⟩
-        · rcases hCreated with ⟨c₀, du₀, ly₀, shp₀, h⟩ | ⟨c₀, du₀, ly₀, shp₀, cv₀, h⟩
-          · have h2 := h.symm.trans hev
-            simp only [Option.some.injEq, Ev.alloc.injEq] at h2
-            obtain ⟨rfl, -, -, -, -, -, -, -, rfl, rfl, rfl⟩ := h2
-            exact Or.inl h
-            simp only [Option.some.injEq, reduceCtorEq] at h2
-            simp only [Option.some.injEq, Ev.allocFresh.injEq] at h2
-            obtain ⟨rfl, -, -, -, -, -, -, -, rfl, rfl, rfl, rfl⟩ := h2
-            exact Or.inr ⟨cv₀, h⟩)
-      (And.intro hnlt (And.intro hlo (And.intro hly (And.intro (hposw _ _ _ hly)
-      (And.intro hfit (fun hw => by rw [hexec hw]; cases cell.kind <;> exact fun h => CellKind.noConfusion h))))))))))))))))
-  | _ => cases hstep
+  | access c via ev a' d' => exact Or.inl rfl
   | alloc c₂ b₂ s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp₂ =>
     show (if base = b₂ ∧ g = (s.cells b₂).elim 0 (fun cell => cell.gen + 1) then c₂
       else s.creator base g) = _ ∨ _
     by_cases h : base = b₂ ∧ g = (s.cells b₂).elim 0 (fun cell => cell.gen + 1)
     · obtain ⟨rfl, rfl⟩ := h
-      exact Or.inr ⟨_, _, _, _, _, _, _, _, shp₂, rfl, rfl⟩
+      exact Or.inr (Or.inl ⟨_, _, _, _, _, _, _, _, shp₂, rfl, rfl⟩)
+    · rw [if_neg h]
+      exact Or.inl rfl
+  | allocFresh c₂ b₂ s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp₂ cv =>
+    show (if base = b₂ ∧ g = (s.cells b₂).elim 0 (fun cell => cell.gen + 1) then c₂
+      else s.creator base g) = _ ∨ _ ∨ _
+    by_cases h : base = b₂ ∧ g = (s.cells b₂).elim 0 (fun cell => cell.gen + 1)
+    · obtain ⟨rfl, rfl⟩ := h
+      exact Or.inr (Or.inr ⟨_, _, _, _, _, _, _, _, shp₂, cv, rfl, rfl⟩)
     · rw [if_neg h]
       exact Or.inl rfl
   | restore snap => exact (hr snap rfl).elim
@@ -137,6 +97,8 @@ theorem cells_before_of_after {s : State} {r : Step} {loc : Nat} {cell : Cell}
     (h : (Step.apply s r).cells loc = some cell) (hlive : cell.state = .live) :
     (∃ cell0, s.cells loc = some cell0 ∧ cell0.gen = cell.gen ∧ cell0.state = .live) ∨
     (∃ c₂ sz lb kd p du ly ex shp, r = .alloc c₂ loc sz lb kd p du ly ex shp ∧
+      (s.cells loc).elim 0 (fun c0 => c0.gen + 1) = cell.gen) ∨
+    (∃ c₂ sz lb kd p du ly ex shp cv, r = .allocFresh c₂ loc sz lb kd p du ly ex shp cv ∧
       (s.cells loc).elim 0 (fun c0 => c0.gen + 1) = cell.gen) := by
   cases ht : touchesCells r with
   | false =>
@@ -150,7 +112,7 @@ theorem cells_before_of_after {s : State} {r : Step} {loc : Nat} {cell : Cell}
       · next hb =>
         subst hb
         cases h
-        exact Or.inr ⟨c, sz, lb, kd, p, du, ly, ex, shp, rfl, rfl⟩
+        exact Or.inr (Or.inl ⟨c, sz, lb, kd, p, du, ly, ex, shp, rfl, rfl⟩)
       · exact Or.inl ⟨cell, h, rfl, hlive⟩
     | free c via dur shp =>
       rw [apply_free_cells] at h
@@ -166,6 +128,21 @@ theorem cells_before_of_after {s : State} {r : Step} {loc : Nat} {cell : Cell}
       rw [apply_revoke_cells] at h
     | crash =>
       rw [apply_crash_cells] at h
+      cases hc : s.cells loc with
+      | none =>
+        rw [hc] at h
+      | some cell' =>
+        cases hlive
+    | allocFresh c b sz lb kd p du ly ex shp cv =>
+      rw [apply_allocFresh_cells] at h
+      split at h
+      · next hb =>
+        subst hb
+        cases h
+        exact Or.inr (Or.inr ⟨c, sz, lb, kd, p, du, ly, ex, shp, cv, rfl, rfl⟩)
+      · exact Or.inl ⟨cell, h, rfl, hlive⟩
+    | crashWarm =>
+      rw [apply_crashWarm_cells] at h
       cases hc : s.cells loc with
       | none =>
         rw [hc] at h
