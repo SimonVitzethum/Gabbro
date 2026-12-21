@@ -478,7 +478,7 @@ inductive Thread (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → Li
       t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → Ended x hw c dm t evs →
       Thread x code hw c (TCtl.init code c) rest →
       Thread x code hw c t ((i, .endCtx c (t.atJoin code.joinAt).ctlLab) :: (evs ++ (k, .resetDev c) :: rest))
-    /-- A partial reset of this context (a device): it starts again from its entry, the rest runs on. -/
+    /-- A partial reset of this context, program or device: it starts again from its entry, the rest runs on. -/
   | resetDev {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} :
       Thread x code hw c (TCtl.init code c) evs → Thread x code hw c t ((i, .resetDev c) :: evs)
     /-- A warm restart: the context starts again from an admissible free entry control. -/
@@ -489,5 +489,10 @@ inductive Thread (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → Li
       t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → Ended x hw c dm t evs →
       RestartTCtlOk code c t' → Thread x code hw c t' rest →
       Thread x code hw c t ((i, .endCtx c (t.atJoin code.joinAt).ctlLab) :: (evs ++ (k, .crashWarm) :: rest))
+    /-- Register-faulting hw: a glitch sets a register and the address (`npc < 2 ^ 64`). -/
+  | glitchPc {t : TCtl} {i : Nat} {r : Reg} {v : Nat} {h : Handle} {npc : Nat} {evs : List (Nat × Ev)} :
+      (hw.cpuFaults = true ∨ hw.stableHw = false) → t.owed = none → npc < 2 ^ 64 →
+      Thread x code hw c { t.put r v (t.lab r) with cap := fun q => if q = r then h else t.cap q, pc := npc } evs →
+      Thread x code hw c t ((i, .glitchPc c t.pc r v h npc) :: evs)
 
 end Gabbro.Core.Axiomatic

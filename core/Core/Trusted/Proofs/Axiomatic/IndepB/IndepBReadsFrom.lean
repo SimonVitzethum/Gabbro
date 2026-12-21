@@ -314,7 +314,7 @@ theorem xRf_rest :
 
 /-- The reads-from run keeps cryptographic hygiene: it touches no key cell. -/
 theorem xRf_crypto : CryptoHygiene xRf := by
-  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_ ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_ ?_ ?_⟩
   · intro i h e a d hi n size owner label purpose hc
     rcases hc with ⟨c, dur, _, _, hn⟩ | ⟨c, dur, _, _, _, hn⟩ <;>
       rcases xRf_cases n _ hn with ⟨_, heq⟩ | ⟨_, heq⟩ <;>
@@ -328,6 +328,9 @@ theorem xRf_crypto : CryptoHygiene xRf := by
     · rcases xRf_cases i _ hct with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · rcases xRf_cases i _ hct with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c key dest hi
+    rcases xRf_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+
+  · intro i hi
     rcases xRf_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
   · intro i hi

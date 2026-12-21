@@ -123,7 +123,7 @@ def Step.ofUntimed : Step → Step
       .allocFresh c base size label kind purpose 0 layout exec shp content
   | .crashWarm => .crashWarm
   | .undRegRead c r v => .undRegRead c r v | .aliasPage virt phys size => .aliasPage virt phys size | .physObsCF c pc nxt => .physObsCF c pc nxt
-
+  | .hwFlip k v => .hwFlip k v | .fork snap => .fork snap | .glitchPc c pc r v cap npc => .glitchPc c pc r v cap npc
 /-- The canonical form is fixed by `Step.untimed`, and `Step.untimed` of it is itself. -/
 theorem untimed_ofUntimed_untimed (t : Step) :
     Step.untimed (Step.ofUntimed (Step.untimed t)) = Step.ofUntimed (Step.untimed t) := by
@@ -139,7 +139,7 @@ def halfA : Step → Bool
     | .noise .. | .writeBack .. | .glitch .. | .preempt .. | .allocFail .. | .devWrite ..
     | .drainDev .. | .flushDev .. | .undRead .. | .undWrite .. | .undReg ..
     | .copyOut .. | .physObs .. | .restore .. | .clockJump .. | .resetDev ..
-    | .allocFresh .. | .crashWarm | .undRegRead .. | .aliasPage .. | .physObsCF .. => false
+    | .allocFresh .. | .crashWarm | .undRegRead .. | .aliasPage .. | .physObsCF .. | .hwFlip .. | .fork .. | .glitchPc .. => false
 
 /-- The device translation cache after a step: an ending step (revocation, free, quarantine, leaving
     stale entries for the holders of its cell), a step losing a handle (grant away, end, domain
@@ -398,7 +398,7 @@ def quarterB : Step → Bool
     | .lockWait .. | .tick .. | .touch .. | .spec .. | .noise .. | .writeBack .. | .glitch ..
     | .preempt .. | .allocFail .. | .devWrite .. | .drainDev .. | .flushDev ..
     | .undRead .. | .undWrite .. | .undReg .. | .copyOut .. | .physObs .. | .restore ..
-    | .clockJump .. | .resetDev .. | .allocFresh .. | .crashWarm | .undRegRead .. | .aliasPage .. | .physObsCF .. => false
+    | .clockJump .. | .resetDev .. | .allocFresh .. | .crashWarm | .undRegRead .. | .aliasPage .. | .physObsCF .. | .hwFlip .. | .fork .. | .glitchPc .. => false
 
 /-- Whether a step is a wait, tick or touch step (proof splitting only). -/
 def fourthD : Step → Bool
@@ -410,7 +410,7 @@ def fourthD : Step → Bool
     | .clause .. | .share .. | .fault .. | .spec .. | .noise .. | .writeBack .. | .glitch ..
     | .preempt .. | .allocFail .. | .devWrite .. | .drainDev .. | .flushDev ..
     | .undRead .. | .undWrite .. | .undReg .. | .copyOut .. | .physObs .. | .restore ..
-    | .clockJump .. | .resetDev .. | .allocFresh .. | .crashWarm | .undRegRead .. | .aliasPage .. | .physObsCF .. => false
+    | .clockJump .. | .resetDev .. | .allocFresh .. | .crashWarm | .undRegRead .. | .aliasPage .. | .physObsCF .. | .hwFlip .. | .fork .. | .glitchPc .. => false
 
 /-- Whether a step is a timing or hardware step of the second half (proof splitting only). -/
 def thirdC : Step → Bool
@@ -422,7 +422,7 @@ def thirdC : Step → Bool
     | .clause .. | .share .. | .fault .. | .glitch .. | .preempt .. | .allocFail ..
     | .devWrite .. | .drainDev .. | .flushDev .. | .undRead .. | .undWrite .. | .undReg ..
     | .copyOut .. | .physObs .. | .restore .. | .clockJump .. | .resetDev ..
-    | .allocFresh .. | .crashWarm | .undRegRead .. | .aliasPage .. | .physObsCF .. => false
+    | .allocFresh .. | .crashWarm | .undRegRead .. | .aliasPage .. | .physObsCF .. | .hwFlip .. | .fork .. | .glitchPc .. => false
 
 /-- Application congruence to the canonical form, second half of the step constructors. -/
 theorem apply_canon_a2a {s s' : State} (h : coreEquivState s s') {t : Step}

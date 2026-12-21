@@ -189,4 +189,33 @@ theorem outsideStep_aliasPage_erfuellbar (decl : Decl) :
   refine ⟨{ hwZero with residentPrivate := false }, State.empty (fun _ => 0) none, 0, 1, 4096,
     rfl, by decide, by omega, by omega, by omega⟩
 
+/-- The outside-step form of a firmware flip of a row field is inhabited: hardware without
+    row 29 (`stableHw`), any field and value. -/
+theorem outsideStep_hwFlip_erfuellbar (decl : Decl) :
+    ∃ (hw : Hw) (s : State) (k v : Nat),
+      OutsideStep decl hw hw.confined hw.faults hw.crashes s (.hwFlip k v) :=
+  ⟨{ hwZero with stableHw := false }, State.empty (fun _ => 0) none, 0, 0, rfl⟩
+
+/-- The outside-step form of a snapshot fork is inhabited: hardware without row 27
+    (`noRestore`), any snapshot. -/
+theorem outsideStep_fork_erfuellbar (decl : Decl) :
+    ∃ (hw : Hw) (s : State) (snap : Snap),
+      OutsideStep decl hw hw.confined hw.faults hw.crashes s (.fork snap) :=
+  ⟨{ hwZero with noRestore := false }, State.empty (fun _ => 0) none,
+    Snap.ofState (State.empty (fun _ => 0) none) (fun c => Ctl.init ⟨fun _ => none, fun _ => 0⟩ c)
+      (fun _ => 0), rfl⟩
+
+/-- The address-setting glitch step is inhabited: hardware that faults compute, a started,
+    unended program context at its own address, a word-bounded next address. -/
+theorem CStep.glitchPc_erfuellbar (code : Code) (decl : Decl) (hc : decl.outside 0 = false) :
+    ∃ (hw : Hw) (u u' : CSys),
+      hw.cpuFaults = true ∧
+        CStep code decl hw u (some (.glitchPc 0 (u.ctl 0).pc 0 0 noCap 0)) u' := by
+  exact ⟨{ hwZero with cpuFaults := true }, codeInit code (fun _ => 0), _, rfl,
+    CStep.glitchPc (by
+      intro hfin
+      have hend := hfin 0 rfl hc
+      change false = true at hend
+      cases hend) (Or.inl rfl) hc rfl rfl (by omega)⟩
+
 end Gabbro.Core.Ref

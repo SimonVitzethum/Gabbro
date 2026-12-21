@@ -182,10 +182,10 @@ inductive Ev where
   /-- The wall clock jumps by the timeline entry `(c, d)`; only hardware deviating from row 28
     (`monotonicClock`) at that timeline takes it. In no program order. -/
   | clockJump (c d : Nat)
-  /-- A partial reset of device context `d`: on A and B its cells' words become zero, its handles are
-    gone, all queued device writes are forgotten and its cached translations are kept, and it starts
-    again at its entry; only hardware without row 30 (`noPartialReset`) takes it. In no program
-    order. -/
+  /-- A partial reset of any started context `d`, program or device: on A and B the words of the
+    cells it created become zero, its handles are gone, all queued device writes are forgotten and
+    its cached translations are kept, and it starts again at its entry; only hardware without
+    row 30 (`noPartialReset`) takes it. In no program order. -/
   | resetDev (d : Ctx)
   /-- An allocation whose contents are not zeroed (hardware without row 31, `zeroesFresh`): created as
     `alloc`, but its words take the free contents `content`, read at top label while unwritten. -/
@@ -212,6 +212,24 @@ inductive Ev where
     word observed, at observer level zero (`Obs.physCF` there). In no context's program
     order. Only hardware without the row admits it. -/
   | physObsCF (c : Ctx) (pc next : Nat)
+  /-- Firmware or privileged software flips row field `k` to `v` mid-run (row 29, `stableHw`):
+    every guard reading the field reads it differently from here on. The event itself changes
+    no execution (the flipped semantics is not modelled in every guard); it is visible in the
+    graph and `Typed` refuses it. Only hardware without the row admits it; every accepted text
+    selects the row. In no context's program order. -/
+  | hwFlip (k v : Nat)
+  /-- The host forks (clones) a snapshot of the running state (row 27, `noRestore`): both
+    branches run on with the same key and nonce bookkeeping, so each may use `crypto(K, n)`
+    again. The event itself changes no execution (the current branch runs on); only hardware
+    without the row admits it, and `CryptoHygiene` forbids it as it forbids a restore. In no
+    context's program order. -/
+  | fork
+  /-- The hardware changes register `r` of context `c` by itself at address `pc` and sets its
+    address to `npc` (a glitch skipping instructions): its number to `v` and its handle to `h`,
+    the value labelled as the register's own; in the program order of `c`, between two of its
+    instructions, as `glitch`. Only hardware that faults compute or flips fields mid-run admits
+    it; every accepted text selects rows 7 and 29. -/
+  | glitchPc (c : Ctx) (pc r v : Nat) (h : Handle) (npc : Nat)
 
 /-- The event is the hardware's: a crash, a fault of memory, noise or a write-back of the cache. `Ev.ctx` files
     it under context `0`, but it is in no context's program order. -/
@@ -231,6 +249,8 @@ def Ev.ofHw : Ev → Bool
   | .undRegRead .. => true
   | .aliasPage .. => true
   | .physObsCF .. => true
+  | .hwFlip .. => true
+  | .fork => true
   | _ => false
 
 /-- The context that acts in an event. -/
@@ -289,6 +309,9 @@ def Ev.ctx : Ev → Ctx
   | .undRegRead .. => 0
   | .aliasPage .. => 0
   | .physObsCF .. => 0
+  | .hwFlip .. => 0
+  | .fork => 0
+  | .glitchPc c .. => c
 
 /-- The duration an event charges to its context's domain: a tick charges the duration of its instruction;
     the duration fields of other events record the duration of their instruction, which its tick charges. -/

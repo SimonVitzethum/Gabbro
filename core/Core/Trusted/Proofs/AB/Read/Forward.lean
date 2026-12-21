@@ -216,7 +216,7 @@ theorem origin_ctx {decl : Decl} {hw : Hw} {s : State} {r : Step} (h : Origin de
     | writeBack l => exact absurd rfl hf
     | alloc c base size label kind purpose dur layout exec shp => exact Or.inr ho.1
     | allocFresh c base size label kind purpose dur layout exec shp content => exact Or.inr ho.1
-    | resetDev d => exact Or.inl ho.2.2.1
+    | resetDev d => exact Or.inl ho.2
     | grant c d cap a => exact Or.inr ho.1
     | share c d cap => exact Or.inr ho.1
     | preempt c c' => exact Or.inr ho.1
@@ -233,6 +233,8 @@ theorem origin_ctx {decl : Decl} {hw : Hw} {s : State} {r : Step} (h : Origin de
     | aliasPage _ _ _ => exact absurd rfl hf
     | undRegRead _ _ _ => exact absurd rfl hf
     | physObsCF _ _ _ => exact absurd rfl hf
+    | hwFlip _ _ => exact absurd rfl hf
+    | fork _ => exact absurd rfl hf
     | _ => exact (ho : False).elim
   · cases r with
     | tick c d => exact Or.inl (hTb.1 c rfl).1

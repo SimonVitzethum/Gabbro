@@ -44,6 +44,10 @@ def GabbroGoal (M : CodeModel) : Prop :=
   -- the wall clock then starts at zero and advances by every appended duration, as the clock legs
   -- read it; without it a `clockJump` step may move the clock, backwards included.
   (∀ p, M.accepts p → 29 ∈ M.rowsOf p) ∧
+  -- Row 30 (`noPartialReset`) likewise always: no started context, program or device, is reset
+  -- mid-run while the rest runs on (a watchdog reset of one program context is a partial reset
+  -- as much as a device FLR), and no restart leaves device state alive.
+  (∀ p, M.accepts p → 30 ∈ M.rowsOf p) ∧
   (∀ p, M.accepts p → (∃ pc r, (M.code p).instr pc = some (.clock r)) → 28 ∈ M.rowsOf p) ∧
   (∀ p, M.accepts p → 19 ∈ M.rowsOf p) ∧
   (∀ p, M.accepts p → (∃ ch q side ts, (M.decl p).session ch = some (q, side, ts)) →
@@ -80,8 +84,8 @@ def GabbroGoal (M : CodeModel) : Prop :=
   (∀ p c, M.accepts p → (M.decl p).outside c = true → 32 * c ∈ M.rowsOf p) ∧
   -- A text with a device/outside party (writes through handles/cached translations) selects rows 13, 21, 22
   -- and 30: coherence, a translation-cache flush at revocation, no host stop/preemption of a single
-  -- context, and no partial reset (`noPartialReset`): no device reset, offline or suspend resets one
-  -- device context mid-run while the rest runs on, and no restart leaves device state alive.
+  -- context, and no partial reset (`noPartialReset`, always above): no reset, offline or suspend
+  -- resets one started context mid-run while the rest runs on, and no restart leaves device state alive.
   (∀ p, M.accepts p → (devicesOfText p ≠ [] ∨ (∃ c, (M.decl p).outside c = true)) →
     13 ∈ M.rowsOf p ∧ 21 ∈ M.rowsOf p ∧ 22 ∈ M.rowsOf p ∧ 30 ∈ M.rowsOf p) ∧
   -- Rows 24 to 27 always: no undeclared access (`noUndeclaredAccess`), resident private memory

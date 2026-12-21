@@ -36,11 +36,12 @@ theorem stepOccurs_erfuellbar (r : Step)
     (h2 : ∀ c pc g v cap npc, r ≠ .undReg c pc g v cap npc)
     (h3 : ∀ l, r ≠ .copyOut l) (h4 : ∀ l, r ≠ .physObs l) (h5 : ∀ snap, r ≠ .restore snap)
     (h6 : ∀ c g v, r ≠ .undRegRead c g v) (h7 : ∀ virt phys size, r ≠ .aliasPage virt phys size)
-    (h8 : ∀ c pc nxt, r ≠ .physObsCF c pc nxt) :
+    (h8 : ∀ c pc nxt, r ≠ .physObsCF c pc nxt) (h9 : ∀ k v, r ≠ .hwFlip k v)
+    (h10 : ∀ snap, r ≠ .fork snap) :
     ∃ decl hw dom run, (∃ r' ∈ run, r'.ctorIdx = r.ctorIdx) ∧
       ABundle decl hw (State.empty dom) run ∧ hw.noUndeclaredAccess = true ∧
       hw.residentPrivate = true ∧ hw.noPhysicalObservation = true ∧ hw.noRestore = true :=
-  aBundle_erfuellbar r h0 h1 h2 h3 h4 h5 h6 h7 h8
+  aBundle_erfuellbar r h0 h1 h2 h3 h4 h5 h6 h7 h8 h9 h10
 
 /-- Every B event kind except glitch, clockRead and the kinds of rows 24–27 occurs in a
     consistent execution. -/
@@ -50,11 +51,12 @@ theorem evOccurs_erfuellbar (e : Ev)
     (_h2 : ∀ c pc g v h npc, e ≠ .undSet c pc g v h npc)
     (_h3 : ∀ l v, e ≠ .copyOut l v) (_h4 : ∀ l v, e ≠ .physObs l v) (h5 : e ≠ .restore)
     (_h6 : ∀ c g v, e ≠ .undRegRead c g v) (_h7 : ∀ virt phys size, e ≠ .aliasPage virt phys size)
-    (_h8 : ∀ c pc nxt, e ≠ .physObsCF c pc nxt) :
+    (_h8 : ∀ c pc nxt, e ≠ .physObsCF c pc nxt) (_hflip : ∀ k v, e ≠ .hwFlip k v)
+    (_hfork : e ≠ .fork) :
     ∃ (x : Execution) (d : Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
       (outside : Ctx → Bool), Consistent x d budget recover outside true ∧
       ∃ i f, x.event i = some f ∧ f.ctorIdx = e.ctorIdx := by
-  exact everyEventOccurs e h5
+  exact everyEventOccurs e h5 _hflip _hfork
 
 /-- Every CEv kind except glitch, undSet and restore is taken by a single `CStep` under
     hardware whose fields of rows 24–27 hold. -/
@@ -62,7 +64,8 @@ theorem cevOccurs_erfuellbar (e : CEv)
     (hgl : ∀ c pc r v cap, e ≠ .glitch c pc r v cap)
     (hus : ∀ c pc r v cap npc, e ≠ .undSet c pc r v cap npc)
     (hre : ∀ snap, e ≠ .restore snap) (hur : ∀ c r v, e ≠ .undRegRead c r v)
-    (hcf : ∀ c pc nxt, e ≠ .physObsCF c pc nxt) :
+    (hcf : ∀ c pc nxt, e ≠ .physObsCF c pc nxt)
+    (hgp : ∀ c pc r v cap npc, e ≠ .glitchPc c pc r v cap npc) :
     ∃ (code : Code) (decl : Decl) (hw : Hw) (u t : CSys) (e' : CEv),
       CStep code decl hw u (some e') t ∧ e'.ctorIdx = e.ctorIdx ∧
       hw.noUndeclaredAccess = true ∧ hw.residentPrivate = true ∧
@@ -91,6 +94,7 @@ theorem cevOccurs_erfuellbar (e : CEv)
   | restore snap => exact absurd rfl (hre snap)
   | undRegRead c r v => exact absurd rfl (hur c r v)
   | physObsCF c pc nxt => exact absurd rfl (hcf c pc nxt)
+  | glitchPc c pc r v cap npc => exact absurd rfl (hgp c pc r v cap npc)
   | clockJump c d =>
     exact ⟨aCode, declIso, { hwIso with wall := fun tl => if tl = [] then 1 else 0 },
       codeInit aCode (fun _ => 0), _, _,
@@ -111,7 +115,8 @@ theorem sevOccurs_erfuellbar (e : SEv)
     (h4 : ∀ a v, e ≠ .copyOut a v) (h5 : ∀ a v, e ≠ .physObs a v) (h6 : e ≠ .restore)
     (h7 : ∀ k r v, e ≠ .undRegRead k r v) (h8 : ∀ k v, e ≠ .undFlagsRead k v)
     (h9 : ∀ k v, e ≠ .undFlagsSet k v) (h10 : ∀ virt phys size, e ≠ .aliasPage virt phys size)
-    (h11 : ∀ k rip nxt, e ≠ .physObsCF k rip nxt) :
+    (h11 : ∀ k rip nxt, e ≠ .physObsCF k rip nxt) (h12 : e ≠ .fork)
+    (h13 : ∀ k r v npc fl, e ≠ .glitchPc k r v npc fl) :
     ∃ (code : Nat → Option SInstr) (os : Os) (hw : SHw) (s t : SState) (e' : SEv),
       SStep code os hw s e' t ∧ e'.ctorIdx = e.ctorIdx ∧
       hw.noUndeclaredAccess = true ∧ hw.residentPrivate = true ∧
@@ -220,6 +225,11 @@ theorem sevOccurs_erfuellbar (e : SEv)
   | intr k =>
     obtain ⟨s, s', hs, -, -⟩ := intr_erfuellbar
     exact ⟨_, genericOs, shwZero, s, s', _, hs, rfl, rfl, rfl, rfl, rfl⟩
+  | hwFlip k v =>
+    exact ⟨fun _ => none, genericOs, shwZero, SState.start genericOs, _, _, SStep.hwFlip rfl,
+      rfl, rfl, rfl, rfl, rfl⟩
+  | fork => exact absurd rfl h12
+  | glitchPc k r v npc fl => exact absurd rfl (h13 k r v npc fl)
 
 /-- One program write access by context `0`, nothing else. -/
 def scWriteEx : Execution where

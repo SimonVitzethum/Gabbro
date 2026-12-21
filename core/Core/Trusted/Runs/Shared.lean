@@ -44,6 +44,7 @@ def noiseOf (tr : List (Option CEv × CSys)) : List CEv :=
   tr.filterMap fun p => match p.1 with
     | some (.noise cell w) => some (.noise cell w)
     | some (.glitch c _ r v cap) => some (.glitch c 0 r v cap)
+    | some (.glitchPc c _ r v cap npc) => some (.glitchPc c 0 r v cap npc)
     | some (.spec c _ n _ _ sc ds) => some (.spec c 0 n 0 0 sc ds)
     | _ => none
 

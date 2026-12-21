@@ -66,6 +66,9 @@ def Step.ctx : Step → Ctx
   | .physObsCF .. => 0
   | .undReg c .. => c
   | .undRegRead .. => 0
+  | .hwFlip .. => 0
+  | .fork .. => 0
+  | .glitchPc c .. => c
 /-- Context `c` holds the handle `cap`, and it names the live allocation of its generation. -/
 def Usable (s : State) (c : Ctx) (cap : Cap) : Prop :=
   cap ∈ s.held c ∧ ∃ cell, s.cells cap.loc = some cell ∧ cell.state = .live ∧ cap.gen = cell.gen
@@ -131,6 +134,7 @@ def memorySafeAt (s : State) : Step → Prop
   | .undRegRead .. => False
   | .aliasPage .. => False
   | .physObsCF .. => False
+  | .hwFlip .. => False
   | _ => True
 /-- Memory safety of a run: every step satisfies `memorySafeAt` in the state before it, the steps of outside parties and
 of the hardware included. -/
@@ -187,6 +191,8 @@ def Step.ofHw : Step → Bool
   | .undRegRead .. => true
   | .aliasPage .. => true
   | .physObsCF .. => true
+  | .hwFlip .. => true
+  | .fork .. => true
   | _ => false
 /-- Event-list index of the event-recording step at `i`: recorded events before it. Every `drainDev` counts,
     even nothing-queued ones recording no event; so the count is the access/device-write (and its drain)

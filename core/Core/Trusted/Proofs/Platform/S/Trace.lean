@@ -331,8 +331,11 @@ theorem cryptoHygiene_wrap_erfuellbar : ∃ img tr, CryptoHygiene tr img ∧
   · intro i key dest j s party ad _ htr _ _ _
     obtain ⟨-, -, he⟩ := hevent htr
     cases he
-  · refine ⟨?_, ?_⟩
+  · refine ⟨?_, ⟨?_, ?_⟩⟩
     · intro i key dest j s k n args r ps party base size w _ htr _ _ _ _
+      obtain ⟨-, -, he⟩ := hevent htr
+      cases he
+    · intro i s htr
       obtain ⟨-, -, he⟩ := hevent htr
       cases he
     · intro i s htr

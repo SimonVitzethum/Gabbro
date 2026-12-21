@@ -31,6 +31,9 @@ theorem apply_canon_a2b_timing1 {s s' : State} (h : coreEquivState s s') {t : St
   | drainDev a1 => dsimp only [thirdC] at hthird; cases hthird
   | flushDev a1 a2 a3 => dsimp only [thirdC] at hthird; cases hthird
   | glitch a1 a2 a3 a4 a5 => dsimp only [thirdC] at hthird; cases hthird
+  | hwFlip a1 a2 => dsimp only [thirdC] at hthird; cases hthird
+  | fork a1 => dsimp only [thirdC] at hthird; cases hthird
+  | glitchPc a1 a2 a3 a4 a5 a6 => dsimp only [thirdC] at hthird; cases hthird
   | preempt a1 a2 => dsimp only [thirdC] at hthird; cases hthird
   | allocFail a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 => dsimp only [thirdC] at hthird; cases hthird
   | undRead a1 => dsimp only [thirdC] at hthird; cases hthird
@@ -49,6 +52,7 @@ theorem apply_canon_a2b_timing1 {s s' : State} (h : coreEquivState s s') {t : St
   | writeBack a1 => dsimp only [fourthD] at hfourth; cases hfourth
   | _ =>
     first
+      | (dsimp only [halfA] at hh; exact ((by decide : ¬(true = false)) hh).elim)
       | (dsimp only [quarterB] at hq; exact ((by decide : ¬(true = false)) hq).elim)
       | exact (htick _ _ _ rfl).elim
       | (refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, apply_devPending_canon hdevPending _, apply_devCache_canon hcells hheld hdevCache hcapCtxs _, ?_, apply_capCtxs_canon hcapCtxs _, ?_⟩ <;>
@@ -116,6 +120,9 @@ theorem apply_canon_a2b_timing2 {s s' : State} (h : coreEquivState s s') {t : St
   | drainDev a1 => dsimp only [thirdC] at hthird; cases hthird
   | flushDev a1 a2 a3 => dsimp only [thirdC] at hthird; cases hthird
   | glitch a1 a2 a3 a4 a5 => dsimp only [thirdC] at hthird; cases hthird
+  | hwFlip a1 a2 => dsimp only [thirdC] at hthird; cases hthird
+  | fork a1 => dsimp only [thirdC] at hthird; cases hthird
+  | glitchPc a1 a2 a3 a4 a5 a6 => dsimp only [thirdC] at hthird; cases hthird
   | preempt a1 a2 => dsimp only [thirdC] at hthird; cases hthird
   | allocFail a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 => dsimp only [thirdC] at hthird; cases hthird
   | undRead a1 => dsimp only [thirdC] at hthird; cases hthird
@@ -168,6 +175,9 @@ theorem apply_canon_a2b_rest_second {s s' : State} (h : coreEquivState s s') {t 
   | flushDev c loc gen =>
     show coreEquivState ((Step.flushDev c loc gen).apply s) ((Step.flushDev c loc gen).apply s')
     exact apply_flushDev_coreEquiv hcore
+  | hwFlip a1 a2 => exact hcore
+  | fork a1 => exact hcore
+  | glitchPc a1 a2 a3 a4 a5 a6 => exact hcore
   | lockWait a1 a2 => dsimp only [thirdC] at hthird; cases hthird
   | tick a1 a2 a3 => dsimp only [thirdC] at hthird; cases hthird
   | touch a1 a2 a3 => dsimp only [thirdC] at hthird; cases hthird
@@ -261,6 +271,9 @@ theorem apply_canon_a2b_rest {s s' : State} (h : coreEquivState s s') {t : Step}
   | flushDev c loc gen =>
     show coreEquivState ((Step.flushDev c loc gen).apply s) ((Step.flushDev c loc gen).apply s')
     exact apply_flushDev_coreEquiv hcore
+  | hwFlip a1 a2 => exact hcore
+  | fork a1 => exact hcore
+  | glitchPc a1 a2 a3 a4 a5 a6 => exact hcore
   | lockWait a1 a2 => dsimp only [thirdC] at hthird; cases hthird
   | tick a1 a2 a3 => dsimp only [thirdC] at hthird; cases hthird
   | touch a1 a2 a3 => dsimp only [thirdC] at hthird; cases hthird
@@ -375,6 +388,9 @@ theorem apply_canon_b2a {s s' : State} (h : coreEquivState s s') {t : Step}
   | copyOut a1 => dsimp only [quarterB] at hq; cases hq
   | physObs a1 => dsimp only [quarterB] at hq; cases hq
   | restore a1 => dsimp only [quarterB] at hq; cases hq
+  | hwFlip a1 a2 => dsimp only [quarterB] at hq; cases hq
+  | fork a1 => dsimp only [quarterB] at hq; cases hq
+  | glitchPc a1 a2 a3 a4 a5 a6 => dsimp only [quarterB] at hq; cases hq
   | _ =>
     first
       | (dsimp only [quarterB] at hq; exact (Bool.false_ne_true hq).elim)
@@ -450,6 +466,9 @@ theorem apply_canon_b2b {s s' : State} (h : coreEquivState s s') {t : Step}
   | flushDev c loc gen =>
     show coreEquivState ((Step.flushDev c loc gen).apply s) ((Step.flushDev c loc gen).apply s')
     exact apply_flushDev_coreEquiv hcore
+  | hwFlip a1 a2 => exact hcore
+  | fork a1 => exact hcore
+  | glitchPc a1 a2 a3 a4 a5 a6 => exact hcore
   | protect c via shp =>
     exact apply_protect_coreEquiv hcore
   | undWrite l v => exact coreEquivState_undWrite hcore l v
