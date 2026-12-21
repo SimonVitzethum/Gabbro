@@ -14,21 +14,25 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
 
-/-- The size of the cell created by event `a`, or zero when `a` creates none. -/
+/-- The size of the cell created by event `a` (an `alloc` or an `allocFresh`), or zero when `a`
+    creates none. -/
 def Execution.allocSize (x : Execution) (a : Nat) : Nat :=
   match x.event a with
   | some (.alloc _ _ size _ _ _ _ _ _ _ _) => size
+  | some (.allocFresh _ _ size _ _ _ _ _ _ _ _ _) => size
   | _ => 0
 
-/-- Memory limits: at every event `i`, every duplicate-free list of creation events of cells owned by a
-    domain with a declared limit, made since the machine last started and alive at `i` (the creation
-    event itself counts, as in A, where the bound is read in the state after the step), has sizes
-    summing to at most that limit (a crash restarts the machine, so each start has the whole limit). -/
+/-- Memory limits: at every event `i`, every duplicate-free list of creation events (`alloc` or
+    `allocFresh`, as `Created` counts both) of cells owned by a domain with a declared limit, made
+    since the machine last started and alive at `i` (the creation event itself counts, as in A, where
+    the bound is read in the state after the step), has sizes summing to at most that limit (a crash
+    restarts the machine, so each start has the whole limit). -/
 def MemoryWithin (x : Execution) (limit : Nat → Option Nat) : Prop :=
   ∀ i d lim, limit d = some lim → ∀ cs : List Nat, cs.Nodup →
     (∀ a ∈ cs, ∃ c base size gen label kind purpose dur ly shp,
-      x.event a = some (.alloc c base size gen d label kind purpose dur ly shp) ∧ x.DomainAt c a d ∧
-        (x.LiveAt i base gen ∨ a = i) ∧ ¬ x.CrashBetween a i) →
+      ((x.event a = some (.alloc c base size gen d label kind purpose dur ly shp)) ∨
+        ∃ content, x.event a = some (.allocFresh c base size gen d label kind purpose dur ly shp content)) ∧
+      x.DomainAt c a d ∧ (x.LiveAt i base gen ∨ a = i) ∧ ¬ x.CrashBetween a i) →
     (cs.map x.allocSize).sum ≤ lim
 
 /-- `lb` is the label of the cell of handle `h` at index `i`: its creation label when that creation is
