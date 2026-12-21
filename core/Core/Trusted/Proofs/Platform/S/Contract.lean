@@ -40,8 +40,8 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
       · by_cases h1 : n = 1
         · rw [if_neg h0, if_pos h1] at hcond
           by_cases hc : covered mapped (args.getD 3 0) (args.getD 4 0) = true
-          · rw [if_pos hc, hcond]; exact Nat.mod_lt _ hpos
-          · rw [if_neg hc, hcond]; exact Nat.sub_lt hpos (by decide)
+          · rw [if_pos hc] at hcond; rw [hcond]; exact Nat.mod_lt _ hpos
+          · rw [if_neg hc] at hcond; rw [hcond]; exact Nat.sub_lt hpos (by decide)
         · by_cases h2 : n = 2
           · subst h2
             rw [if_neg h0, if_neg h1, if_pos rfl] at hcond
@@ -255,7 +255,8 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
         rw [if_neg hn] at hreads; cases hreads
       subst hn1
       change (some (args.getD 3 0, args.getD 4 0)) = some (a, len) at hreads
-      injection hreads with h1 h2
+      simp only [Option.some.injEq, Prod.mk.injEq] at hreads
+      obtain ⟨h1, h2⟩ := hreads
       subst h1; subst h2
       rw [if_neg (Nat.ne_of_gt (by decide : (1 : Nat) > 0)), if_pos rfl,
         if_neg (fun hc => Bool.false_ne_true (hcov ▸ hc))] at hcond
