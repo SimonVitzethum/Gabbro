@@ -95,7 +95,7 @@ structure Event where
     instruction, let a load take entry `i` of words held before an update (A `State.bypass`, B
     `Execution.bypassAt`, newest first), send the run to an address, feed a load from entry `i` of the
     run's own stores, sample a register of another context from the shared register file,
-    let a division or remainder take a stale quotient from the shared register file (`divStale`),
+    let a division or remainder take a stale quotient from the register file or any value at the top label (`divStale`),
     pass a lock held by another or an unended join as if succeeded, or let an allocation
     hand over a cell at any base (transient allocator returns its free-list head). A script of these names
     every choice and no value. -/
@@ -116,11 +116,13 @@ inductive TChoice where
     they have no number encoding in the model): the value and its label are those the register
     holds at that point, never lower. Gated exactly like `current`. -/
   | regSample (c : Ctx) (r : Nat)
-  /-- A transient division or remainder takes the value register `r` of context `c` holds in the shared
-    register file where the run stands, as the core forwards a stale quotient of an earlier division
-    (possibly another context's, AMD Zen 1's class) in place of the result: the value is that register's,
-    its label never lower than the join of the sampled label, the operand labels and the control label.
-    Gated like `current`, and additionally unless division results are safe from stale forwarding. -/
+  /-- A transient division or remainder takes a stale quotient the core forwards (AMD Zen 1's class):
+    either the value register `r` of context `c` holds in the shared register file where the run stands,
+    or any value at the top label (`1 <<< 64` joined with the operand and control labels), as a
+    forwarded quotient of unknown provenance (on S the divider's latch value, which the top-label case
+    covers: S's latch values are among A/B's) — labelled never lower than the join, and at top in the
+    second case so no leg can rely on it. Gated like `current`, and additionally unless division
+    results are safe from stale forwarding. -/
   | divStale (c : Ctx) (r : Nat)
 
 /-- The list without repeated elements (the last of equal ones kept). -/

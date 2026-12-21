@@ -1,10 +1,8 @@
 module
-
 public import Core.Trusted.Proofs.Axiomatic.Extra.Lock
 public import Core.Trusted.Proofs.Axiomatic.Extra.New.PreemptSilent
 public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepACommon
 import Mathlib.Tactic.IntervalCases
-
 /-
   Mutual exclusion over B with ticket order kept: two contexts wait for one lock, the first acquires
   it, a mark of the first hands happens-before to a requirement of the second, and the second acquires
@@ -12,7 +10,6 @@ import Mathlib.Tactic.IntervalCases
   acquisition happens-before the second through the mark and the requirement, so `LockFifo` holds
   while `LockExclusive` fails.
 -/
-
 @[expose] public section
 
 namespace Gabbro.Core.Axiomatic
