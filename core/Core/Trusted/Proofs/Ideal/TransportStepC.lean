@@ -43,7 +43,7 @@ theorem coreEquivState_undWrite {s s' : State} (h : coreEquivState s s') (l : Lo
     rw [hword]
   · show upd s.durable l v = upd s'.durable l v
     rw [hdurable]
-  · exact List.Perm.filter _ (List.Perm.of_eq hdirty)
+  · exact List.Perm.filter _ hdirty
 
 /-- A restore sets the snapshotted fields identically in both states. -/
 theorem coreEquivState_restore {s s' : State} (h : coreEquivState s s') (snap : Snap) :
@@ -164,7 +164,7 @@ theorem apply_canon_b2b_generic_b {s s' : State} (h : coreEquivState s s') {t : 
               | rfl
               | (simp only [hdirty]; done)
               | (simp only [hfreshFree]; done)
-              | exact List.Perm.filter _ hdirty
+              | (apply List.Perm.filter; exact hdirty)
               | (simp only [hcells, hword, hcreator, hdurable, hfreshFree]; done)
               | (simp only [hcreator]; done)
               | (exact True.intro)
