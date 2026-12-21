@@ -367,11 +367,14 @@ theorem row4Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
     refine ⟨?_, ?_⟩
     · exact List.not_mem_cons_of_ne_of_not_mem
         (by intro hcon; injection hcon with h1 _h2; omega)
-        (by intro hcon; cases hcon)
+        (by intro hcon; cases hcon; rename_i htail; cases htail)
     · rw [List.nodup_cons]
-      refine ⟨?_, by simp only [List.nodup_nil]⟩
+      refine ⟨?_, by simp only [List.nodup_cons, List.nodup_nil, List.not_mem_nil,
+        not_false_eq_true, and_true]⟩
       intro hcon
       cases hcon
+      rename_i htail
+      cases htail
   · intro m hm
     rw [hrows] at hm
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hm
