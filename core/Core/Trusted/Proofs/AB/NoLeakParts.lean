@@ -404,7 +404,7 @@ theorem noLeak_cell {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
     · obtain ⟨kd', ex, shp₂, hra, hgen, _⟩ := run_alloc_of hea
       exact ⟨c', du, ly, shp', kd', ex, shp₂, Or.inl ⟨c', du, ly, shp', hea⟩, Or.inl hea, Or.inl hra, hgen⟩
     · obtain ⟨kd', ex, shp₂, content₂, hra, hgen, _⟩ := run_allocFresh_of hea
-      exact ⟨c', du, ly, shp', kd', ex, shp₂, Or.inr ⟨c', du, ly, shp', cv', hea⟩, Or.inr hea, Or.inr ⟨content₂, hra⟩, hgen⟩
+      exact ⟨c', du, ly, shp', kd', ex, shp₂, Or.inr ⟨c', du, ly, shp', cv', hea⟩, Or.inr ⟨cv', hea⟩, Or.inr ⟨content₂, hra⟩, hgen⟩
   have hloc : cap.loc = h.base := congrArg Handle.base hch
   have hgn : cap.gen = h.gen := congrArg Handle.gen hch
   rcases alloc_fate hR hra (i - (a + 1)) (by omega) with ⟨cell, hcell, hcg, hlive⟩ | ⟨f, e, h1, h2, h3, h4, h5⟩ |
@@ -447,7 +447,7 @@ theorem noLeak_cell {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
         have hcrs : (readX dom dR run).CrashBetween a s :=
           ⟨f, Or.inr hfB, hb_to_crashWarm h1 (hsome a (by omega)) hfB, hb_from_crashWarm hfs hfB (hsome s (by omega))⟩
         exact gives_noCrash hR hcr s c h rfl rfl hg hcrs
-    rw [show a + 1 + (i - (a + 1)) = i by omega] at hcell
+  · rw [show a + 1 + (i - (a + 1)) = i by omega] at hcell
     refine hleak1 cap hcap cell (by rw [hloc]; exact hcell) (by rw [hgn, hcg, hgen]) ?_ hlive
     have hcr : ((State.empty dom dR).after (run.take i)).creator cap.loc cap.gen = c' := by
       rw [hloc, hgn, hgen]
@@ -462,14 +462,14 @@ theorem noLeak_cell {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
           reading_at_step (s₀ := State.empty dom dR) h3
         rw [h4] at hek
         rw [hgen] at hea
-        exact reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) a k _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (fun _ => 0) (fun _ => 0) (by omega) hea hek
+        exact reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) a k _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (fun _ => 0) (fun _ => 0) (by omega) hea (Or.inl hek)
       · exfalso
         have hek : (readX dom dR run).event k = some (.allocFresh c₂ h.base s₂
             ((((State.empty dom dR).after (run.take k)).cells h.base).elim 0 (fun cell => cell.gen + 1)) _ _ _ _ _ _ shp₂ cv₂) :=
           reading_at_step (s₀ := State.empty dom dR) h3
         rw [h4] at hek
         rw [hgen] at hea
-        exact reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) a k _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (fun _ => 0) cv₂ (by omega) hea hek
+        exact reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) a k _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (fun _ => 0) cv₂ (by omega) hea (Or.inr ⟨cv₂, hek⟩)
     rw [hcr]
     rcases hprog a c' size o lb kd p du ly shp' hea with h0 | ⟨s, c₀, d, hs, hsi, hnc⟩
     · rw [h0]
