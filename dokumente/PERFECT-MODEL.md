@@ -447,8 +447,11 @@ duty is IBRS/eIBRS plus return thunks, the SRSO mitigations, an IBPB on entry an
 mitigations; row 15 (`bufferSamplingOff`) holds only with `Hw.divStaleSafe` — without it a transient
 division or remainder forwards a stale quotient of an earlier division, possibly another context's
 (AMD Zen 1's class), modelled on A and B as a `divStale` choice taking a shared-register-file value
-labelled never lower than the join of the sampled, operand and control labels (on S the last quotient
-answers only under the same gate); and row 10 (`speculationBarrier`) is the switch a timing flush
+or any value at the top label (`1 <<< 64` joined with the operand and control labels), as a forwarded
+quotient of unknown provenance — labelled never lower than the join of the sampled, operand and
+control labels, and at top in the second case so no leg can rely on it (on S the core's last quotient
+answers only under the same gate, and its values are among A/B's, since the top-label case covers any
+value); and row 10 (`speculationBarrier`) is the switch a timing flush
 shares with a fence — a flush without a serialising fence does not stop younger µops, so flush
 serialisation is a deployment duty of the row. Three attacker classes have a step on every machine and are excluded
 only by the row that names them: host remapping, merging or aliasing of pages (kind 25's `aliasPage`
@@ -1195,8 +1198,8 @@ ratchet:
    fixed before more is built on it.
 9. Trusted size: tier 1 is exactly the modules under `core/Core/Trusted/` outside `Proofs/`, minus tier 3
    (the module list `trustedBaseModules` in `Core/Waechter/Package.lean`); the guard
-   counts the lines of those files in the build log and fails above `trustedBaseLimit` (14943; today
-   14943 weighted lines); tier 3
+   counts the lines of those files in the build log and fails above `trustedBaseLimit` (14988; today
+   14988 weighted lines); tier 3
    (`trustedHardwareModules`) is counted separately against `trustedHardwareLimit` (6862; today 6862). The
    limits only fall; a limit rises only to the measured value when a verified finding requires trusted text
    that comment-only cuts cannot fit. For the
@@ -1269,7 +1272,7 @@ Trusted, in two tiers that a guard counts (§6.9); the meaning of the forms is n
 
 | Tier | What one trusts it for | Text | Size |
 |---|---|---|---|
-| 1 | every guarantee: safety, information flow, erasure, time isolation, leaks, confinement, bounds, budgets, and what a core text means | the Lean kernel; the two base machines A and B, the shared event type `Event` and the instruction set `Instr`, `Goal` (§7.1), the declaration reader `Decl` and the compositional elaboration of the forms (§8.7) — tier 1 = the modules under `core/Core/Trusted/` outside `Proofs/`, exactly the import closure of the goal minus tier 3 (the module lists `trustedBaseModules` and `trustedHardwareModules` in `core/Core/Waechter/Package.lean`); modules a later step brings into the goal wait in `core/Core/Staged/` and are trusted only once moved (the guard refuses a module under `core/Core/Trusted/` outside `Proofs/` that stands in neither or both lists, a counted module the goal does not import, and a tier-1 import of a staged module) | at most 14943 lines without proofs (guard `trustedBaseLimit`, falling to it; today 14943, with no proof in tier 1), the elaboration a named part of it |
+| 1 | every guarantee: safety, information flow, erasure, time isolation, leaks, confinement, bounds, budgets, and what a core text means | the Lean kernel; the two base machines A and B, the shared event type `Event` and the instruction set `Instr`, `Goal` (§7.1), the declaration reader `Decl` and the compositional elaboration of the forms (§8.7) — tier 1 = the modules under `core/Core/Trusted/` outside `Proofs/`, exactly the import closure of the goal minus tier 3 (the module lists `trustedBaseModules` and `trustedHardwareModules` in `core/Core/Waechter/Package.lean`); modules a later step brings into the goal wait in `core/Core/Staged/` and are trusted only once moved (the guard refuses a module under `core/Core/Trusted/` outside `Proofs/` that stands in neither or both lists, a counted module the goal does not import, and a tier-1 import of a staged module) | at most 14988 lines without proofs (guard `trustedBaseLimit`, falling to it; today 14988, with no proof in tier 1), the elaboration a named part of it |
 | 3 | that the hardware behaves as described | the HARDWARE rows (§2.4; the OS row with them is a premise of progress only, other environment rows of nothing): `Platform/Hardware`, the device rows and machine S of x86-64 (`Platform/S`); no CPU is verified, so these stay assumptions: for the device rows the assumption is the named one at each declaration — the real device behaves like the program of its declared device class, the catalogue program defining the class protocol (a kind named for a vendor part stands for its customary class; no vendor silicon behaviour is claimed) | counted separately (guard `trustedHardwareLimit`, today 6862) |
 
 Not trusted in any tier: the parser of the full syntax into the forms, the checker, the decision procedures, the instruction
