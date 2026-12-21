@@ -177,12 +177,12 @@ theorem not_keeps_premise {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx 
         obtain ⟨szc, ownc, genc, labc, kindc, purpc, stc, layc, execc⟩ := cell
         rcases (show kind = 0 ∨ kind = 1 ∨ 2 ≤ kind by omega) with rfl | rfl | hk2bound
         · cases kindc <;> cases execc <;> cases exec <;>
-            simp only [cellKindOf, toCellKind, CellKind.withExec, kindOf, ↓reduceCtorEq] at hk2 ⊢ <;> first | exact ⟨True.intro, fun _ => True.intro⟩ | contradiction
+            simp only [cellKindOf, toCellKind, CellKind.withExec, kindOf, ↓reduceCtorEq] at hk2 ⊢ <;> first | exact ⟨True.intro, fun _ => True.intro⟩ | exact ⟨True.intro, fun h => h⟩ | contradiction
         · cases kindc <;> cases execc <;> cases exec <;>
-            simp only [cellKindOf, toCellKind, CellKind.withExec, kindOf, ↓reduceCtorEq] at hk2 ⊢ <;> first | exact ⟨True.intro, fun _ => True.intro⟩ | contradiction
+            simp only [cellKindOf, toCellKind, CellKind.withExec, kindOf, ↓reduceCtorEq] at hk2 ⊢ <;> first | exact ⟨True.intro, fun _ => True.intro⟩ | exact ⟨True.intro, fun h => h⟩ | contradiction
         · obtain ⟨k', rfl⟩ : ∃ k', kind = k' + 2 := ⟨kind - 2, by omega⟩
           cases kindc <;> cases execc <;> cases exec <;>
-            simp only [cellKindOf, toCellKind, CellKind.withExec, kindOf, ↓reduceCtorEq] at hk2 ⊢ <;> first | exact ⟨True.intro, fun _ => True.intro⟩ | contradiction
+            simp only [cellKindOf, toCellKind, CellKind.withExec, kindOf, ↓reduceCtorEq] at hk2 ⊢ <;> first | exact ⟨True.intro, fun _ => True.intro⟩ | exact ⟨True.intro, fun h => h⟩ | contradiction
       rw [decide_eq_true hkindParts.1, decide_eq_true hkindParts.2]
       rfl
     rw [hkeeps] at hkeep
