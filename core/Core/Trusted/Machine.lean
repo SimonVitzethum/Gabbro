@@ -189,6 +189,7 @@ def Step.apply (s : State) : Step → State
         ended := fun _ => false
         spawner := fun _ => none
         freshFree := []
+        aliases := []
         forced := []
         sinceStart := [] }
   | .crashWarm =>
@@ -212,6 +213,7 @@ def Step.apply (s : State) : Step → State
         ended := fun _ => false
         spawner := fun _ => none
         freshFree := []
+        aliases := []
         forced := []
         sinceStart := [] }
   | .clause .. => s
@@ -285,6 +287,7 @@ def Step.apply (s : State) : Step → State
         dirty := s.dirty.filter fun p => !decide (p.1 = l) }
   | .undReg .. => s
   | .undRegRead .. => s
+  | .alias virt phys size => { s with aliases := (virt, phys, size) :: s.aliases }
   | .copyOut l => { s with copies := s.copies ++ [(l, s.word l)] }
   | .physObs l => { s with physSeen := s.physSeen ++ [(l, s.word l)] }
   | .restore snap =>
@@ -326,7 +329,8 @@ def Step.apply (s : State) : Step → State
         durRegion := snap.durRegion
         shapeLab := snap.shapeLab
         archElapsed := snap.archElapsed
-        freshFree := snap.freshFree }
+        freshFree := snap.freshFree
+        aliases := snap.aliases }
 
 /-- A run is a list of steps. -/
 abbrev Run := List Step

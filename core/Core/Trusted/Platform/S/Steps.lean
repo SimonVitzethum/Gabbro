@@ -117,6 +117,11 @@ inductive SEv where
   /-- An undeclared party set only the flags of thread `k` to the packed word `v`
     (`flagsOfNat`, row 24), no register touched: the step `undSet` cannot express. -/
   | undFlagsSet (k v : Nat)
+  /-- The host maps the physical byte range `[phys, phys + size)` also at `[virt, virt + size)`
+    (row 25, `residentPrivate`: remapping, merging or aliasing of pages, no copy out): the triple
+    is recorded in `SState.aliases`, and `MemSafe` refuses an access at such a virtual address
+    (virtual ≠ physical) as not held. Only hardware without the row takes this step. -/
+  | alias (virt phys size : Nat)
 
 /-- The thread after a row of the target table: `rcx`, `r11` and the flags as `u` gives them, `d` holds `v`. -/
 def Thread.afterRow (t : Thread) (u : Nat × Nat × Flags) (d : GReg) (v : Nat) : Thread :=

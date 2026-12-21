@@ -375,7 +375,8 @@ def coreEquivState (a b : State) : Prop :=
   a.written.Perm b.written ∧ a.dirty.Perm b.dirty ∧ a.secretWrites.Perm b.secretWrites ∧
   a.bypass.Perm b.bypass ∧ a.sinceStart.Perm b.sinceStart ∧ a.revoked.Perm b.revoked ∧
   a.sharedCells.Perm b.sharedCells ∧ a.forced.Perm b.forced ∧ a.shapeLab = b.shapeLab ∧
-  a.devPending = b.devPending ∧ a.devCache.Perm b.devCache ∧ a.freshFree = b.freshFree ∧ a.capCtxs.Perm b.capCtxs
+  a.devPending = b.devPending ∧ a.devCache.Perm b.devCache ∧ a.freshFree = b.freshFree ∧ a.capCtxs.Perm b.capCtxs ∧
+  a.aliases.Perm b.aliases
 /-- Two code states agree on the core, controls and timing cells; timeline as a multiset. -/
 def coreEquivCSys (a b : CSys) : Prop :=
   coreEquivState a.ref b.ref ∧ a.ctl = b.ctl ∧ a.uarch = b.uarch ∧ a.timeline.Perm b.timeline

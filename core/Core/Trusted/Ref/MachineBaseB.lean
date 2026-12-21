@@ -111,6 +111,12 @@ structure State where
   physSeen : List (Loc × Nat) := []
   /-- Words a fresh allocation (row 31) left free and nothing has since valued: read at top label. -/
   freshFree : List Loc := []
+    /-- Foreign mappings the host made (row 25, `Step.alias`): triples (virtual base, physical
+    base, extent in words) under which one physical range answers at a second address. An access
+    at a virtual address in such a triple (with virtual ≠ physical) is through the foreign
+    mapping, and `memorySafeAt`/`TypedRun` refuse it as not handle-based. A crash clears the
+    list, as it clears `devCache`. -/
+  aliases : List (Loc × Loc × Nat) := []
 
 /-- The stale-translation entries ending the cell of `via` (of the given extent) leaves behind in
     `devCache`: one entry per context that has held a handle and still holds a handle of the same
@@ -194,6 +200,7 @@ def Snap.ofState (s : State) (ctl : Ctx → Ctl) (uarch : Nat → Nat) : Snap wh
   ctl := ctl
   uarch := uarch
   freshFree := s.freshFree
+  aliases := s.aliases
 
 
 /-- The label of the cell a handle names: the cell's label when the cell exists, is not freed and its

@@ -202,6 +202,11 @@ inductive Ev where
     (`Ended` in `Thread/Base2`), so a read after its end finds every register empty; a
     preempted thread keeps its control and is protected only by this row gate. -/
   | undRegRead (c : Ctx) (r v : Nat)
+  /-- The host maps the physical range `[phys, phys + size)` also at `[virt, virt + size)`
+    (row 25, `residentPrivate`: remapping, merging or aliasing of pages): in no context's
+    program order. An access at a virtual address in it (virtual ≠ physical) is through the
+    foreign mapping and never typed (`Typed`). Only hardware without the row admits it. -/
+  | alias (virt phys size : Nat)
 
 /-- The event is the hardware's: a crash, a fault of memory, noise or a write-back of the cache. `Ev.ctx` files
     it under context `0`, but it is in no context's program order. -/
@@ -219,6 +224,7 @@ def Ev.ofHw : Ev → Bool
   | .physObs .. => true
   | .restore => true
   | .undRegRead .. => true
+  | .alias .. => true
   | _ => false
 
 /-- The context that acts in an event. -/
@@ -275,6 +281,7 @@ def Ev.ctx : Ev → Ctx
   | .physObs .. => 0
   | .restore => 0
   | .undRegRead c .. => c
+  | .alias .. => 0
 
 /-- The duration an event charges to its context's domain: a tick charges the duration of its instruction;
     the duration fields of other events record the duration of their instruction, which its tick charges. -/

@@ -270,6 +270,11 @@ structure SState where
       A trap clears the list (every thread of the start is ended there) and a crash clears it
       with the threads of the old start (thread 0 of the new start runs). -/
   stopping : List (Nat × Nat) := []
+  /-- Foreign mappings the host made (row 25, `SEv.alias`): triples (virtual base, physical
+    base, extent in bytes) under which one physical range answers at a second address;
+    `MemSafe` reads this list at every access and refuses one at a virtual address in it
+    (virtual ≠ physical) as not held. A crash clears the list with `mapped`. -/
+  aliases : List (Nat × Nat × Nat) := []
 
 /-- What the hardware may do beyond executing the program (crash, change a byte of memory, or change a register
     of a thread), how deep its store buffers are, and the functions it computes (`hash`, and the keyed hash
