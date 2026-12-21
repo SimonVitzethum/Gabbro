@@ -100,9 +100,11 @@ theorem not_sharesConfined_resetShare : ¬ SharesConfined resetShareEx := by
       · simp only [Option.some.injEq, reduceCtorEq] at he
       · simp only [Option.some.injEq, reduceCtorEq] at he
     · obtain ⟨sz, ow, lb, kd, pu, du, ly, shp, ct, heq, -⟩ := h
-      rcases resetShareEx_cases heq with ⟨-, he⟩ | ⟨-, he⟩ | ⟨-, he⟩ <;> simp only [Option.some.injEq, reduceCtorEq] at he
+      rcases resetShareEx_cases heq with ⟨-, he⟩ | ⟨-, he⟩ | ⟨-, he⟩
+        <;> simp only [Option.some.injEq, reduceCtorEq] at he
     · obtain ⟨d, a, shp, heq⟩ := h
-      rcases resetShareEx_cases heq with ⟨-, he⟩ | ⟨-, he⟩ | ⟨-, he⟩ <;> simp only [Option.some.injEq, reduceCtorEq] at he
+      rcases resetShareEx_cases heq with ⟨-, he⟩ | ⟨-, he⟩ | ⟨-, he⟩
+        <;> simp only [Option.some.injEq, reduceCtorEq] at he
     · obtain ⟨d, shp, heq⟩ := h
       rcases resetShareEx_cases heq with ⟨-, he⟩ | ⟨-, he⟩ | ⟨-, he⟩
       · simp only [reduceCtorEq] at he
@@ -111,9 +113,11 @@ theorem not_sharesConfined_resetShare : ¬ SharesConfined resetShareEx := by
         obtain ⟨-, h01, -⟩ := he
         exact absurd h01 (by decide)
     · obtain ⟨h0, shp, heq, hb, hg, hw⟩ := h
-      rcases resetShareEx_cases heq with ⟨-, he⟩ | ⟨-, he⟩ | ⟨-, he⟩ <;> simp only [Option.some.injEq, reduceCtorEq] at he
+      rcases resetShareEx_cases heq with ⟨-, he⟩ | ⟨-, he⟩ | ⟨-, he⟩
+        <;> simp only [Option.some.injEq, reduceCtorEq] at he
     · obtain ⟨c', hs, shp, heq, hne, hmem⟩ := h
-      rcases resetShareEx_cases heq with ⟨-, he⟩ | ⟨-, he⟩ | ⟨-, he⟩ <;> simp only [Option.some.injEq, reduceCtorEq] at he
+      rcases resetShareEx_cases heq with ⟨-, he⟩ | ⟨-, he⟩ | ⟨-, he⟩
+        <;> simp only [Option.some.injEq, reduceCtorEq] at he
   subst hs0
   exact hsLoses 1 (Hb.po (show (0 : Nat) < 1 by omega)) (Hb.po (show (1 : Nat) < 2 by omega))
     (by
