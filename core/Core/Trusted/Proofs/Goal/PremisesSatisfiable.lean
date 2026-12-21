@@ -320,8 +320,13 @@ theorem tickClockB_cryptoHygiene : CryptoHygiene tickClockB := by
     rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
 
 theorem tickClockB_erasure : Erasure tickClockB (fun _ => false) := by
-  refine ⟨fun i c d' shp hi => ?_, fun i c d' shp hi => ?_⟩
-  all_goals rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
+  refine ⟨fun i c d' shp hi => ?_, fun i c d' shp hi => ?_, fun i h hend => ?_, fun i h hend => ?_⟩
+  · rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;>
+    rcases tickClockB_cases _ _ he with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;>
+    rcases tickClockB_cases _ _ he with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
 
 theorem tickClockB_budgetsMet : BudgetsMet tickClockB (fun _ => none) := by
   intro d b hb is hnodup _ hall
