@@ -269,7 +269,7 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
   have hdet : x.domainAtDet c i = (match ((List.range i).filterMap (fun s => match x.event s with
       | some (.switchDomain c' d shp) =>
           if c' == c && decide (x.po s i) && decide (¬ x.CrashBetween s i) then some (s, d) else none
-      | _ => none).getLast? with
+      | _ => none)).getLast? with
     | some (_, d) => d
     | none => match ((List.range i).filterMap (fun s => match x.event s with
         | some (.spawn c0 c' d) => if c' == c && decide (Hb x s i) then some (s, d) else none
