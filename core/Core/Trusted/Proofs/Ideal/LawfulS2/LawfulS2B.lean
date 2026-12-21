@@ -27,7 +27,7 @@ theorem sstep_transport_trap {img : SImage} {os : Os} {hw : SHw} {a b : SState} 
     : ∃ e' u, e' = transportSEvS a b (.trap k) ∧ SStep img.code os hw b e' u ∧ equivS u (let dm := drainAll k t.buf a.mem a.stale
          ⟨fun j => (a.threads j).map fun u => { u with
             done := true, buf := if j = k then [] else u.buf,
-            reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }, dm.1, a.durable,
+            reg := fun _ => 0, flags := cmpFlags 0 0 }, dm.1, a.durable,
            dm.2, a.starts, (0, 0), a.flushing, a.mapped, [], a.hist, [], []⟩) := by
       refine ⟨_, _, rfl, SStep.trap (by rw [← congrFun hthr _]; exact hk) hdone hblocked hcode hnotdiv
         (by rwa [hstopping] at hstopn), ?_⟩
@@ -67,7 +67,7 @@ theorem sstep_transport_udTrap {img : SImage} {os : Os} {hw : SHw} {a b : SState
     : ∃ e' u, e' = transportSEvS a b (.trap k) ∧ SStep img.code os hw b e' u ∧ equivS u (let dm := drainAll k t.buf a.mem a.stale
          ⟨fun j => (a.threads j).map fun u => { u with
             done := true, buf := if j = k then [] else u.buf,
-            reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }, dm.1, a.durable,
+            reg := fun _ => 0, flags := cmpFlags 0 0 }, dm.1, a.durable,
            dm.2, a.starts, (0, 0), a.flushing, a.mapped, [], a.hist, [], []⟩) := by
       refine ⟨_, _, rfl, SStep.udTrap (by rw [← congrFun hthr _]; exact hk) hdone hblocked hfetch
         (by rwa [hstopping] at hstopn), ?_⟩
@@ -181,7 +181,7 @@ theorem sstep_transport_splitTrap {img : SImage} {os : Os} {hw : SHw} {a b : SSt
     : ∃ e' u, e' = transportSEvS a b (.trap k) ∧ SStep img.code os hw b e' u ∧ equivS u (let dm := drainAll k t.buf a.mem a.stale
          ⟨fun j => (a.threads j).map fun u => { u with
             done := true, buf := if j = k then [] else u.buf,
-            reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }, dm.1, a.durable,
+            reg := fun _ => 0, flags := cmpFlags 0 0 }, dm.1, a.durable,
            dm.2, a.starts, (0, 0), a.flushing, a.mapped, [], a.hist, [], []⟩) := by
       refine ⟨_, _, rfl, SStep.splitTrap (by rw [← congrFun hthr _]; exact hk) hdone hblocked henc
         hdet hcodeor hgt (by rwa [hstopping] at hstopn), ?_⟩
