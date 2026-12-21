@@ -68,9 +68,12 @@ theorem pollExecB_eventsOf : pollExecB.EventsOf 0 pollEvsB := by
     rcases hctx with ⟨h1, h2⟩ | hcrash
     · simp only [h1, h2, Bool.or_eq_true, Bool.and_eq_true]
       exact Or.inl ⟨rfl, rfl⟩
-    · simp only [hcrash]
-      rw [Bool.or_eq_true]
-      exact Or.inr rfl
+    · cases e <;> first
+        | (rw [Bool.or_eq_true]; exact Or.inr rfl)
+        | (exfalso
+           rcases pollExecB_event_cases hi with h | h | h | h | h | h | h | h | h | h | h | h | h | h <;>
+             cases h)
+        | cases hcrash
   · intro p hp
     unfold pollEvsB at hp
     rw [List.mem_filter] at hp
@@ -83,7 +86,8 @@ theorem pollExecB_eventsOf : pollExecB.EventsOf 0 pollEvsB := by
     rcases hp2 with ⟨h1, h2⟩ | hmatch
     · exact Or.inl ⟨h1, h2⟩
     · cases e <;> first
-      | exact Or.inr rfl
+      | exact Or.inr (Or.inl rfl)
+      | exact Or.inr (Or.inr rfl)
       | cases hmatch
   · rw [pollEvsB_eq]
     refine List.Pairwise.cons ?_ (List.Pairwise.cons ?_ (List.Pairwise.cons ?_ (List.Pairwise.cons ?_
@@ -112,7 +116,7 @@ theorem waitingB_pollAsked_erfuellbar :
     · intro i e hi hctx
       rcases pollExecB_event_cases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
         rfl | rfl | rfl | rfl | rfl <;>
-        rcases hctx with ⟨h1, -⟩ | h2
+        rcases hctx with ⟨h1, -⟩ | h2 | h2
       all_goals
         first
         | cases h1
@@ -129,9 +133,10 @@ theorem waitingB_pollAsked_erfuellbar :
         some (.recv 0 msg') := hk
     have hlt : k < 14 := (List.getElem?_eq_some_iff.mp hk).1
     interval_cases k <;> first | rfl | cases hk'
-  have hnocash : ∀ k, pollExecB.event k ≠ some .crash := by
-    intro k hk
-    rcases pollExecB_event_cases hk with h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h
+  have hnocash : ∀ k, pollExecB.event k ≠ some .crash ∧ pollExecB.event k ≠ some .crashWarm := by
+    intro k
+    constructor <;> intro hk <;>
+      (rcases pollExecB_event_cases hk with h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h)
   refine ⟨pollExecB, pollCodeB, plainHw, fun c => c == 0, 1, ?_⟩
   refine Execution.WaitingB.pollAsked (c := 1) (d := 0) (evs := []) (evs' := pollEvsB)
     (u := TCtl.init pollCodeB 1)
@@ -146,14 +151,15 @@ theorem waitingB_pollAsked_erfuellbar :
     (tm := 0) (tq := 0) (h := ⟨0, 0, true⟩) hnot1 hev1 (.here (.done _)) rfl rfl (by decide) rfl
     (by rw [hheld1]; exact List.mem_cons_self) (by rw [hheld0]; exact List.mem_cons_self)
     rfl rfl rfl ?_ hnot0 (Or.inl rfl) pollExecB_eventsOf ?_ rfl rfl ?_ ?_ ?_
-  · refine ⟨0, 1, 0, 0, .data, 0, ⟨2, 0, fun _ => none, _, rfl⟩, by decide, ?_, ?_⟩
+  · refine ⟨0, 1, 0, 0, .data, 0, Or.inl ⟨2, 0, fun _ => none, _, rfl⟩, by decide, ?_, ?_⟩
     · intro f hf
       rcases hf with ⟨_, _, _, _, hf, -, -⟩ | ⟨_, _, _, hf, -, -⟩ | ⟨_, _, _, hf, -, -⟩ <;>
         (rcases pollExecB_event_cases hf with h | h | h | h | h | h | h | h | h | h | h | h | h | h <;>
           cases h)
     · intro k hk
-      rcases pollExecB_event_cases hk with h | h | h | h | h | h | h | h | h | h | h | h | h | h <;>
-        cases h
+      rcases hk with hk | hk <;>
+        (rcases pollExecB_event_cases hk with h | h | h | h | h | h | h | h | h | h | h | h | h | h <;>
+          cases h)
   · rw [pollEvsB_eq]
     refine Visits.silent 0 0 rfl rfl (Silent.const 0 7) (pollExecB_domainAt _) ?_
     refine Visits.tick (p := ⟨.const 0 7, _, _, 0, 0, false⟩) rfl rfl rfl ?_
@@ -166,7 +172,9 @@ theorem waitingB_pollAsked_erfuellbar :
       (Silent.take 0 0 8 ⟨7, 0, 0⟩ rfl rfl ?_ ?_ ?_) (pollExecB_domainAt _) ?_
     · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
     · rintro ⟨k, hk, -, -⟩
-      exact hnocash k hk
+      rcases hk with hk | hk
+      · exact (hnocash k).1 hk
+      · exact (hnocash k).2 hk
     · intro j' msg' hj' _ _ _
       exact Or.inl (hrecv j' msg' hj')
     refine Visits.tick (p := ⟨.take 0 0, _, _, 0, 0, false⟩) rfl rfl rfl ?_
@@ -175,7 +183,7 @@ theorem waitingB_pollAsked_erfuellbar :
     refine Visits.tick (p := ⟨.ask 0, _, _, 0, 0, false⟩) rfl rfl rfl ?_
     refine Visits.touch (p := ⟨_, _, _, 0, 0, true⟩) rfl rfl ?_
     exact Visits.here (.done _)
-  · exact ⟨11, rfl, fun k _ hk => hnocash k hk⟩
+  · exact ⟨11, rfl, fun k _ => hnocash k⟩
   · intro j msg hj _
     have hj8 : j = 8 := hrecv j msg hj
     subst hj8
