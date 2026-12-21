@@ -33,7 +33,7 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
   hlen := readRun_take_length (State.empty dom dR) run (Nat.le_of_lt hτ)
   vis := (vis_run dom run h.guar.memorySafe (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic) (not_mem_undWrite_of_memorySafe h.guar.memorySafe) τ (Nat.le_of_lt hτ)).1
   cl := fun _ _ hc hg hst => cellLabel_agrees (Nat.le_of_lt hτ) (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic) dom hc hg hst
-  dom := domainAt_of h.origin h.guar.confinement h.guar.outsideCleared h.guar.faithful (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic) he hctx hhw hst
+  dom := domainAt_of h.origin h.guar.confinement h.guar.outsideCleared (h.guar.faithful h.coh) (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic) he hctx hhw hst
   hb := h.hb
   freshIn := by
     have hms_take : ∀ n, n ≤ run.length → MemorySafe (State.empty dom dR) (run.take n) := by
@@ -117,7 +117,7 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
       (readRun_take_length (State.empty dom dR) run (Nat.le_of_lt hτ)).ge
       (readRun_take_length (State.empty dom dR) run (Nat.le_of_lt hτ)) heraseτ).symm
   fresh := reading_freshGen (State.empty dom dR) run dom (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic)
-  cov := (vis_run dom run h.guar.memorySafe (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic) (not_mem_undWrite_of_memorySafe h.guar.memorySafe) τ (Nat.le_of_lt hτ)).2
+  cov := (vis_run dom run h.guar.memorySafe (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic) (not_mem_undWrite_of_memorySafe h.guar.memorySafe) τ (Nat.le_of_lt hτ)).2.1
   here := by rw [he]; rfl
   take := by
     have hτs : τ < (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).size := by

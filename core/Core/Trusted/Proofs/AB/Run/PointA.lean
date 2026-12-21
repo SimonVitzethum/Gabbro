@@ -24,14 +24,16 @@ variable {dR : Option (Nat × Nat)}
 structure RunOk (decl : Decl) (hw : Hw) (dom : Ctx → Domain) (dR : Option (Nat × Nat)) (run : Run) : Prop where
   origin : AllSteps (State.empty dom dR) run (Origin decl hw)
   guar : RunGuarantees decl (State.empty dom dR) run hw
+  coh : hw.dmaCoherent = true
 
 theorem runOk_erfuellbar : ∃ decl hw dom dR, RunOk decl hw dom dR [] := by
-  refine ⟨trivialDecl, hwZero, fun _ => 0, none, ?_, emptyRun_guarantees (fun _ => rfl)⟩
+  refine ⟨trivialDecl, { hwZero with dmaCoherent := true }, fun _ => 0, none, ?_,
+    emptyRun_guarantees (fun _ => rfl), rfl⟩
   intro k st hk; cases hk
 
 theorem RunOk.sw {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h : RunOk decl hw dom dR run) :
     ∀ i j, Sw (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) i j → i < j :=
-  reading_sw_forward (dR := dR) dom h.origin rfl h.guar.confinement h.guar.outsideCleared h.guar.faithful
+  reading_sw_forward (dR := dR) dom h.origin rfl h.guar.confinement h.guar.outsideCleared (h.guar.faithful h.coh)
 
 theorem RunOk.hb {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h : RunOk decl hw dom dR run) :
     ∀ i j, Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) i j → i < j :=
@@ -39,7 +41,7 @@ theorem RunOk.hb {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h :
 
 theorem RunOk.wf {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h : RunOk decl hw dom dR run) :
     (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).WellFormed :=
-  reading_wf dom h.origin rfl h.guar.confinement h.guar.outsideCleared h.guar.faithful
+  reading_wf dom h.origin rfl h.guar.confinement h.guar.outsideCleared (h.guar.faithful h.coh)
 
 /-- A crash of the run is a crash of its reading, and back. -/
 theorem crash_reading {dom : Ctx → Domain} {run : Run} {k : Nat} :
