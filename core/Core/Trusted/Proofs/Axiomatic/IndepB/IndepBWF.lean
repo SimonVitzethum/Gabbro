@@ -169,12 +169,14 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
       cases hi
     · rw [xWfBad_event] at hi
       cases hi
-    · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;>
-      rw [xWfBad_event] at he
-      cases he
-    · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;>
-      rw [xWfBad_event] at he
-      cases he
+    · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩
+      all_goals
+        rw [xWfBad_event] at he
+        cases he
+    · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩
+      all_goals
+        rw [xWfBad_event] at he
+        cases he
   · intro d b hb is hnodup _ hall
     have hzero : (is.filterMap fun i => (xWfBad.event i).map Ev.archDuration).sum = 0 := by
       rw [List.sum_eq_zero_iff_forall_eq_nat]

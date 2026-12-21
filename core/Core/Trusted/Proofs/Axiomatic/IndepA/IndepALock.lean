@@ -226,12 +226,14 @@ theorem runLockDiscipline_erasure : Erasure runLockDiscipline (fun _ => false) :
     cases heq
   · obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hsw
     cases heq
-  · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;>
-    obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ he
-    cases heq
-  · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;>
-    obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ he
-    cases heq
+  · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩
+    all_goals
+      obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ he
+      cases heq
+  · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩
+    all_goals
+      obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ he
+      cases heq
 
 theorem runLockDiscipline_budgetsmet : BudgetsMet runLockDiscipline (fun _ => none) := by
   intro d b hb

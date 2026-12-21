@@ -230,12 +230,14 @@ theorem runConfined_erasure : Erasure runConfined (fun _ => false) := by
     cases heq
   · obtain ⟨rfl, heq⟩ := runConfined_event i _ hsw
     cases heq
-  · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;>
-    obtain ⟨rfl, heq⟩ := runConfined_event i _ he
-    cases heq
-  · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;>
-    obtain ⟨rfl, heq⟩ := runConfined_event i _ he
-    cases heq
+  · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩
+    all_goals
+      obtain ⟨rfl, heq⟩ := runConfined_event i _ he
+      cases heq
+  · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩
+    all_goals
+      obtain ⟨rfl, heq⟩ := runConfined_event i _ he
+      cases heq
 
 theorem runConfined_budgetsmet : BudgetsMet runConfined (fun _ => none) := by
   intro d b hb

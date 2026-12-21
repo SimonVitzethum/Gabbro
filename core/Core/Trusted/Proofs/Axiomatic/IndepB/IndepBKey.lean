@@ -309,12 +309,14 @@ theorem xKey_rest :
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · have hc := xKey_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;>
-      have hc := xKey_cases i _ he
-      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;>
-      have hc := xKey_cases i _ he
-      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩
+      all_goals
+        have hc := xKey_cases i _ he
+        rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩
+      all_goals
+        have hc := xKey_cases i _ he
+        rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · exact ofList_budgetsMet _ 0 0
       (by intro e he
           rcases xKey_mem_cases he with rfl | rfl <;> exact le_rfl)
