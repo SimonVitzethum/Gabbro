@@ -273,9 +273,9 @@ theorem efault_erfuellbar : ∃ s s', SStep (fun _ => some SInstr.syscall) gener
     Nat.lt_of_lt_of_le (by omega) (Nat.le_self_pow (Nat.ne_of_gt (by omega : 64 > 0)) 2)
   refine ⟨{ SState.start genericOs with
       threads := fun j => if j = 0 then
-        some ((Thread.start genericOs.startRegs genericOs.startFlags).set .rax 1) else none },
+        some (((Thread.start genericOs.startRegs genericOs.startFlags).set .rax 1).set .r8 8) else none },
     _, @SStep.call _ genericOs shwZero _ 0 (2 ^ 64 - 14)
-      ((Thread.start genericOs.startRegs genericOs.startFlags).set .rax 1) []
+      (((Thread.start genericOs.startRegs genericOs.startFlags).set .rax 1).set .r8 8) []
       rfl rfl rfl ?_ ?_ ?_ ?_ (Nat.sub_lt hpos (by decide)) ?_ ?_ List.not_mem_nil⟩
   · show genericOs.stops 1 [0, 0, 0, 0, 8, 0] ≠ some 0
     change (if (1 : Nat) = 8 then some ([0, 0, 0, 0, 8, 0].getD 0 0) else none) ≠ some 0

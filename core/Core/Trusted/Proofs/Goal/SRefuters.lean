@@ -120,7 +120,7 @@ theorem efault_refuter_erfuellbar :
       tr[i]? = some (st, S.SEv.call k n args (2 ^ 64 - 14) []) ∧
       (M.simage p).io.reads n args = some (a, len) ∧ S.covered st.mapped a len = false := by
   set M : CodeModel := sDummy [(SInstr.syscall, none)] with hM
-  set os1 : S.Os := { genericOs with startRegs := fun q => if q = .rax then 1 else 0 } with hos1
+  set os1 : S.Os := { genericOs with startRegs := fun q => if q = .rax then 1 else if q = .r8 then 8 else 0 } with hos1
   have hpos : (0 : Nat) < 2 ^ 64 :=
     Nat.lt_of_lt_of_le (by omega) (Nat.le_self_pow (Nat.ne_of_gt (by omega : 64 > 0)) 2)
   have hcall : SStep (M.simage "").code os1 shwZero (SState.start os1)
