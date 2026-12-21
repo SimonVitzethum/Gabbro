@@ -120,7 +120,6 @@ theorem freshFree_append_other {dom : Ctx → Domain} {dur : Option (Nat × Nat)
     rw [List.getElem?_append_right (Nat.le_refl _)]
     simp only [Nat.sub_self, List.getElem?_singleton, if_true]
   cases r <;> (rw [freshIn_append herase, pending_append]; constructor
-  constructor
   · simp only [Step.apply, State.charge, ih1, readStep, Execution.Updates, Execution.WritesAt, Execution.Zeroes,
       Execution.FreshAt, Execution.ResetsAt, Execution.Faults, hevlen, reduceCtorEq,
       and_true, true_and, or_false]
