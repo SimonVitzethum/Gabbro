@@ -110,7 +110,7 @@ theorem tickClockB_noSw : ∀ i j, ¬ Sw tickClockB i j := by
     hhandoff |
     ⟨_, _, _, _, -, hevi, -⟩ |
     ⟨_, _, _, hevi, -⟩ |
-    ⟨-, ⟨_, _, _, _, _, _, hevi, -⟩ | ⟨_, _, _, _, _, hevi, -⟩⟩ |
+    ⟨-, ⟨_, _, _, _, _, hevj, -, -⟩ | ⟨_, _, _, _, _, hevi, -⟩⟩ |
     ⟨_, _, _, _, _, _, _, hevi, -⟩ |
     ⟨_, _, _, _, _, hevi, -⟩ |
     ⟨_, _, _, _, _, _, _, _, hevi, -⟩ |
@@ -160,14 +160,23 @@ theorem tickClockB_noSw : ∀ i j, ¬ Sw tickClockB i j := by
       · cases hevi
       · cases hevi
     · rcases hcrash with hevi | hevi <;>
-        (have hi2 : i < 2 := (List.getElem?_eq_some_iff.mp hevi).1;
-         interval_cases i
-         · cases hevi
-         · cases hevi)
+        rcases tickClockB_cases i _ hevi with ⟨-, heq⟩ | ⟨-, heq⟩ <;> cases heq
     · have hi2 : i < 2 := (List.getElem?_eq_some_iff.mp hevi).1
       interval_cases i
       · cases hevi
       · cases hevi
+  · have hi2 : i < 2 := (List.getElem?_eq_some_iff.mp hevi).1
+    interval_cases i
+    · cases hevi
+    · cases hevi
+  · have hi2 : i < 2 := (List.getElem?_eq_some_iff.mp hevi).1
+    interval_cases i
+    · cases hevi
+    · cases hevi
+  · have hj2 : j < 2 := (List.getElem?_eq_some_iff.mp hevj).1
+    interval_cases j
+    · cases hevj
+    · cases hevj
   all_goals (have hi2 : i < 2 := (List.getElem?_eq_some_iff.mp hevi).1; interval_cases i <;> cases hevi)
 
 theorem tickClockB_wf : tickClockB.WellFormed := ofList_wellFormed _ _ tickClockB_noSw
