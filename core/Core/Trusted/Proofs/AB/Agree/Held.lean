@@ -217,7 +217,7 @@ theorem holds_to_held {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
           (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hcr)))))))
       · have hcr := (crashWarm_reading (dR := dR) (dom := dom)).mp hm3
         exact hnl m (hb_to_crashWarm (by omega) hsr hcr) (hb_from_crashWarm (by omega) hcr hir)
-          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hcr)))))))
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hcr))))))))
   have hsl : s < run.length := by omega
   have finish : ∀ cap, toHandle cap = h → cap ∈ ((State.empty dom dR).after (run.take (s + 1))).held c →
       ∃ cap, cap ∈ ((State.empty dom dR).after (run.take i)).held c ∧ toHandle cap = h := by
