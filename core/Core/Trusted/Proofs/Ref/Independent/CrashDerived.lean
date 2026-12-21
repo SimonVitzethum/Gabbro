@@ -207,21 +207,21 @@ theorem src_step {init : State} {run : Run} {n : Nat} {r : Step} {l : Loc} (hk :
     · refine ⟨dur_keep hk hdur (fun h => h) (fun _ _ _ hp _ => hper hp) hd,
         Or.inr ⟨by rw [hword, hdur], fun u hu hupdu => ?_⟩, fun v hv => ?_⟩
       · rcases Nat.lt_or_ge u n with hlt | hge
-      · exact ⟨n, hlt, Nat.lt_succ_self n, hk⟩
-      · have e : u = n := by omega
-        rw [e] at hupdu
-        rcases hupd hupdu with h | h <;> exact h.elim
+        · exact ⟨n, hlt, Nat.lt_succ_self n, hk⟩
+        · have e : u = n := by omega
+          rw [e] at hupdu
+          rcases hupd hupdu with h | h <;> exact h.elim
       · rw [hdirty] at hv
-      cases hv
+        cases hv
     · refine ⟨dur_keep hk hdur (fun h => h) (fun _ _ _ hp _ => hper hp) hd,
         Or.inr ⟨by rw [hword, hdur], fun u hu hupdu => ?_⟩, fun v hv => ?_⟩
       · rcases Nat.lt_or_ge u n with hlt | hge
-      · exact ⟨n, hlt, Nat.lt_succ_self n, hk⟩
-      · have e : u = n := by omega
-        rw [e] at hupdu
-        rcases hupd hupdu with h | h <;> exact h.elim
+        · exact ⟨n, hlt, Nat.lt_succ_self n, hk⟩
+        · have e : u = n := by omega
+          rw [e] at hupdu
+          rcases hupd hupdu with h | h <;> exact h.elim
       · rw [hdirty] at hv
-      cases hv
+        cases hv
 
 /-- In a memory-safe run from the start every word keeps its three sources at every step. -/
 theorem src_all {dom : Ctx → Domain} {run : Run} (hm : MemorySafe (State.empty dom) run)
