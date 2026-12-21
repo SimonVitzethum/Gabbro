@@ -436,61 +436,6 @@ theorem reading_physObs {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
     exact ⟨hb l rfl, hkw i l⟩
   | _ => rw [hr] at he; cases he
 
-/-- An undeclared register read in the reading: hardware without the row, and the value read
-below `2 ^ 64` by the step's own bound. -/
-theorem reading_undRegRead {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
-    {es : List (Option CEv)} {u : CSys}
-    (hreach : ReachesBy (CStep code decl hw) (codeInit code dom dR) es u) :
-    ∀ i c r v, (readX dom dR (emitted CEv.emit es)).event i = some (.undRegRead c r v) →
-      hw.noUndeclaredAccess = false ∧ v < 2 ^ 64 := by
-  intro i c r v hi
-  obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[i]? = _)
-  have hb := (emitted_und_bounds hreach i _ (List.getElem?_eq_getElem hk)).2.2.2.2.2.2.1
-  cases hr : ((emitted CEv.emit es)[i] : Step) with
-  | undRegRead c' r' v' =>
-    rw [hr] at he hb
-    simp only [readStep] at he
-    cases he
-    exact hb c r v rfl
-  | _ => rw [hr] at he; cases he
-
-/-- A host page aliasing in the reading: hardware without the residency row, with the
-mapping's extent and bounds from the step itself. -/
-theorem reading_aliasPage {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
-    {es : List (Option CEv)} {u : CSys}
-    (hreach : ReachesBy (CStep code decl hw) (codeInit code dom dR) es u) :
-    ∀ i virt phys size, (readX dom dR (emitted CEv.emit es)).event i = some (.aliasPage virt phys size) →
-      hw.residentPrivate = false ∧ virt ≠ phys ∧ 0 < size ∧ virt + size ≤ 2 ^ 64 ∧
-        phys + size ≤ 2 ^ 64 := by
-  intro i virt phys size hi
-  obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[i]? = _)
-  have hb := (emitted_und_bounds hreach i _ (List.getElem?_eq_getElem hk)).2.2.2.2.2.2.2.1
-  cases hr : ((emitted CEv.emit es)[i] : Step) with
-  | aliasPage virt' phys' size' =>
-    rw [hr] at he hb
-    simp only [readStep] at he
-    cases he
-    exact hb virt phys size rfl
-  | _ => rw [hr] at he; cases he
-
-/-- A physical control-flow trace in the reading: hardware without the row, and the next
-address below `2 ^ 64` by the step's own bound. -/
-theorem reading_physObsCF {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
-    {es : List (Option CEv)} {u : CSys}
-    (hreach : ReachesBy (CStep code decl hw) (codeInit code dom dR) es u) :
-    ∀ i c pc nxt, (readX dom dR (emitted CEv.emit es)).event i = some (.physObsCF c pc nxt) →
-      hw.noPhysicalObservation = false ∧ nxt < 2 ^ 64 := by
-  intro i c pc nxt hi
-  obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[i]? = _)
-  have hb := (emitted_und_bounds hreach i _ (List.getElem?_eq_getElem hk)).2.2.2.2.2.2.2.2
-  cases hr : ((emitted CEv.emit es)[i] : Step) with
-  | physObsCF c' pc' nxt' =>
-    rw [hr] at he hb
-    simp only [readStep] at he
-    cases he
-    exact hb c pc nxt rfl
-  | _ => rw [hr] at he; cases he
-
 /-- A restore in the reading: hardware without the row. -/
 theorem reading_restore {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
     {es : List (Option CEv)} {u : CSys}
