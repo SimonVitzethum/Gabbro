@@ -195,10 +195,10 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
       | some z =>
         have hz1 : z.1 = m := hf m z hfm
         have haz : a = z := by
-          rw [hfm] at hlast
-          simp only [List.filterMap_cons, List.filterMap_nil, List.getLast?_append,
+          simp only [hfm, List.filterMap_cons, List.filterMap_nil, List.getLast?_append,
             List.getLast?_singleton, Option.some_or] at hlast
           exact (Option.some.inj hlast).symm
+        have haz1 : a.1 = z.1 := congrArg Prod.fst haz
         rcases List.mem_append.mp hb with hb | hb
         · obtain ⟨k, hk, hfk⟩ := List.mem_filterMap.mp hb
           have hk1 : b.1 = k := hf k b hfk
