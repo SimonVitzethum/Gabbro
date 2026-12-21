@@ -92,7 +92,7 @@ theorem waitModel_witness_hw : ∃ h hw, ∀ p, p = waitTextA ∨ p = waitTextB 
   refine ⟨⟨fun i hi => ?_, hplat, hblindEq⟩, ⟨h, ?_, hplat, rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_,
     fun i => by show i % 2 ^ 32 < 2 ^ 32; exact Nat.mod_lt i (by omega), ?_,
     fun _ => ⟨rfl, rfl, rfl⟩, fun _ => rfl, fun _ => rfl, fun _ => rfl, (fun _ => rfl),
-    fun hcon => ?_, fun hcon => ?_, (by first | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; cases hm <;> done) | (intro d hcon; obtain ⟨i, hi, hm, -⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; exact absurd hm.1 (by decide)) | (intro _; rfl)), (by first | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; cases hm <;> done) | (intro d hcon; obtain ⟨i, hi, hm, -⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; exact absurd hm.1 (by decide)) | (intro _; rfl)), (by first | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; cases hm <;> done) | (intro d hcon; obtain ⟨i, hi, hm, -⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; exact absurd hm.1 (by decide)) | (intro _; rfl)), (by first | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; cases hm <;> done) | (intro d hcon; obtain ⟨i, hi, hm, -⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; exact absurd hm.1 (by decide)) | (intro _; rfl)), (by first | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; cases hm <;> done) | (intro d hcon; obtain ⟨i, hi, hm, -⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; exact absurd hm.1 (by decide)) | (intro _; rfl)), (by first | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; cases hm <;> done) | (intro d hcon; obtain ⟨i, hi, hm, -⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; exact absurd hm.1 (by decide)) | (intro _; rfl)), (by first | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; cases hm <;> done) | (intro d hcon; obtain ⟨i, hi, hm, -⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; exact absurd hm.1 (by decide)) | (intro _; rfl)), (by first | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; cases hm <;> done) | (intro d hcon; obtain ⟨i, hi, hm, -⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; exact absurd hm.1 (by decide)) | (intro _; rfl)), ⟨0, rfl⟩, ?_,
+    fun hcon => ?_, fun hcon => ?_, (by first | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; cases hm <;> done) | (intro d hcon; obtain ⟨i, hi, hm, -⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; rcases hm.1 with hm1 | hm1 <;> cases hm1) | (intro _; rfl)), (by first | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; cases hm <;> done) | (intro d hcon; obtain ⟨i, hi, hm, -⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; rcases hm.1 with hm1 | hm1 <;> cases hm1) | (intro _; rfl)), (by first | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; cases hm <;> done) | (intro d hcon; obtain ⟨i, hi, hm, -⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; rcases hm.1 with hm1 | hm1 <;> cases hm1) | (intro _; rfl)), (by first | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; cases hm <;> done) | (intro d hcon; obtain ⟨i, hi, hm, -⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; rcases hm.1 with hm1 | hm1 <;> cases hm1) | (intro _; rfl)), (by first | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; cases hm <;> done) | (intro d hcon; obtain ⟨i, hi, hm, -⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; rcases hm.1 with hm1 | hm1 <;> cases hm1) | (intro _; rfl)), (by first | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; cases hm <;> done) | (intro d hcon; obtain ⟨i, hi, hm, -⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; rcases hm.1 with hm1 | hm1 <;> cases hm1) | (intro _; rfl)), (by first | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; cases hm <;> done) | (intro d hcon; obtain ⟨i, hi, hm, -⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; rcases hm.1 with hm1 | hm1 <;> cases hm1) | (intro _; rfl)), (by first | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; cases hm <;> done) | (intro d hcon; obtain ⟨i, hi, hm, -⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; rcases hm.1 with hm1 | hm1 <;> cases hm1) | (intro _; rfl)), ⟨0, rfl⟩, ?_,
     rfl⟩⟩
   · rw [hrows] at hi
     simp only [List.mem_singleton] at hi
@@ -328,12 +328,11 @@ theorem waitsGroupWitnessB_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessB 
       omega
     · intro k i j x hj _
       exact (Bool.false_ne_true hj).elim
-  · intro k i _ hkcr
+  · intro k i
     have hn : (Execution.ofList [] (waitModel.initDom ([waitTextA, waitTextB].getD k ""))
         (durableOfText ([waitTextA, waitTextB].getD k ""))).event i = none :=
       List.getElem?_nil
-    rw [hn] at hkcr
-    cases hkcr
+    constructor <;> intro hkcr <;> rw [hn] at hkcr <;> cases hkcr
   · intro hh
     cases hh
   · intro p hp
@@ -392,7 +391,13 @@ theorem waitsGroupWitnessS_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessS 
   have hos : ∀ p, p = waitTextA ∨ p = waitTextB →
       S.OsOk (waitModel.scontract p) S.genericOs := by
     intro p hp
-    rcases hp with rfl | rfl <;> exact S.osOk_genericOs.1
+    have hg := S.osOk_genericOs.1
+    rcases hp with rfl | rfl <;>
+      exact ⟨hg.total, hg.answerWord, hg.inputsFree, hg.readsOnly, hg.stores, hg.spawns,
+        hg.exits, hg.stops, hg.spawnAnswers, hg.spawnFails, hg.stopAnswer, hg.mapsFixed,
+        fun x => rfl, hg.blindAnswers, hg.revokeAnswer, hg.keepsRegs, hg.keepsFlags,
+        hg.mapsAgree, hg.fixedAgree, hg.blocksAgree, hg.disjointMaps,
+        fun h => by cases h, fun h => by cases h, fun h => by cases h, hg.blindPayload⟩
   have hcode : ∀ p a, (waitModel.simage p).code a =
       (if a = 0 then some S.SInstr.syscall else none) := by
     intro p a
@@ -466,9 +471,8 @@ theorem waitsGroupWitnessS_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessS 
         cases hj
     · intro l _ e _ i j v hj _
       cases hj
-  · intro k i s hi
-    simp only [List.getElem?_nil] at hi
-    cases hi
+  · intro k i s
+    constructor <;> intro hi <;> simp only [List.getElem?_nil] at hi <;> cases hi
   · intro l hl
     rw [List.mem_singleton] at hl
     subst hl
