@@ -237,7 +237,7 @@ theorem ErasureB_free_refutable :
       ∃ w i h e a dur c d shp, x.event w = some (.access h e a dur) ∧ e.kind.writes = true ∧
         0 < e.label ∧ x.event i = some (.free c h d shp) ∧ w < i ∧
         ∀ z, w < z → z < i → ∀ c' hh, x.event z ≠ some (.erase c' hh) := by
-  refine ⟨xErase, xErase_free_viol, 1, 2, hE, eWrE, none, 0, 0, hE, 0, 0, rfl, rfl, rfl,
+  refine ⟨xErase, xErase_free_viol, 1, 2, hE, eWrE, none, 0, 0, 0, 0, rfl, rfl,
     (by show (0 : Nat) < 1; omega), rfl, by omega, ?_⟩
   intro z hz1 hz2
   exact (by omega : False).elim
