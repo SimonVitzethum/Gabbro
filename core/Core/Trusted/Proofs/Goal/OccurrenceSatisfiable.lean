@@ -203,4 +203,27 @@ theorem sevOccurs_erfuellbar (e : SEv)
     exact ⟨fun _ => none, genericOs, shwZero, SState.start genericOs, _, _, SStep.giveWin,
       rfl, rfl, rfl, rfl, rfl⟩
 
+/-- One program write access by context `0`, nothing else. -/
+def scWriteEx : Execution where
+  size := 1
+  event := fun i => match i with
+    | 0 => some (.access ⟨0, 0, true⟩
+        { ctx := 0, kind := .write, loc := 0, order := .rlx, value := 1, rf := none, width := 1,
+          ty := 0 } none 0)
+    | _ + 1 => none
+  po := fun _ _ => False
+  handoff := fun _ _ => False
+  domain0 := fun _ => 0
+
+/-- The SC witness bundle is not satisfied by the empty execution alone: an execution with one
+    program write access (context `0`, no outside party) has `NoOutsideWrites` at `outside = false`
+    and carries the write. -/
+theorem scOnlyWrite_erfuellbar : ∃ (x : Execution) (outside : Ctx → Bool),
+    x.NoOutsideWrites outside ∧
+    ∃ i h e a d, x.event i = some (.access h e a d) ∧ e.kind.writes = true ∧
+      outside e.ctx = false := by
+  refine ⟨scWriteEx, fun _ => false, ?_, 0, _, _, _, _, rfl, rfl, rfl⟩
+  intro i h e a d _ _
+  rfl
+
 end Gabbro.Core.Goal
