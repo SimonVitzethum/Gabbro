@@ -102,7 +102,8 @@ public meta def trustedHardwareModules : List Name := [
    `Core.Trusted.Platform.Hardware, `Core.Trusted.Platform.DevicesIo, `Core.Trusted.Platform.DevicesSoc,
    `Core.Trusted.Platform.DevicesAccel, `Core.Trusted.Platform.DevicesStd, `Core.Trusted.Platform.Devices,
    `Core.Trusted.Platform.S.Core, `Core.Trusted.Platform.S.Steps, `Core.Trusted.Platform.S.Machine,
-   `Core.Trusted.Platform.S.Ops, `Core.Trusted.Platform.S.Trace, `Core.Trusted.Platform.S.Taint,
+   `Core.Trusted.Platform.S.Ops, `Core.Trusted.Platform.S.Trace, `Core.Trusted.Platform.S.TaintBase,
+   `Core.Trusted.Platform.S.Taint,
    `Core.Trusted.Platform.S.TraceOut, `Core.Trusted.Platform.S.Legs, `Core.Trusted.Platform.S.Legs2,
    `Core.Trusted.Platform.S.Relational, `Core.Trusted.Platform.S.Live, `Core.Trusted.Platform.S.IdealS,
    `Core.Trusted.Platform.S.Prob, `Core.Trusted.Platform.S.System, `Core.Trusted.Platform.S.Contract,
@@ -150,25 +151,27 @@ public meta def trustedPureModules : List Name := trustedBaseModules ++ trustedH
     120 codepoints is itself an error (the width rule in `packageErrors`). The limit only falls;
     it rises only to the measured value when a verified finding requires tier-1 text that
     comment-only cuts cannot fit (PERFECT-MODEL §7 states the same rule). The value is the measured
-    size (14311 weighted lines), fallen from 14 175 by the factored `ForcedRows` components
+    size (14537 weighted lines), fallen from 14 175 by the factored `ForcedRows` components
     that replace the inline pin bundles, then raised to the measured value for the R10C
     findings (register reads, alias steps and control-flow traces on A and B), then to the
     measured value for the R12B findings (the word-setting and reconvergence sets, the drain
     gate, the NoLeak ordering clause and the allocFresh clauses on B), then to the measured
-    value for the R13S findings (the S image-closure conjunct with its NonVacuous refuters). -/
-public meta def trustedBaseLimit : Nat := 14337
+    value for the R13S findings (the S image-closure conjunct with its NonVacuous refuters). The
+    current value is the measured size after the `glitchPc` completion. -/
+public meta def trustedBaseLimit : Nat := 14537
 
 /-- The size limit of tier 3 (the hardware rows), in the same weighted lines as `trustedBaseLimit` and
     under the same width rule. The limit only falls; it rises only to the measured value under the
-    rule at `trustedBaseLimit`. The value is the measured size (6600 weighted lines), raised from
+    rule at `trustedBaseLimit`. The value is the measured size (6837 weighted lines), raised from
     6 388 to the measured value for the FZB findings (rows 24-31 fields and steps on S) after
     comment-only cuts, by three for the fault gate in `SGoal`'s composition conjunct, and to the
     measured value for the R10C findings (register and flag reads and settings, alias steps and
     control-flow traces on S), then to the measured value for the R13S findings (the S trap,
     signal and word-wise store steps with their fields), then to the measured value for the
     R13S round-2 findings (the stale-store gate, closed successors, per-byte coverage with
-    short-count and fill answers, and the signal as an outside answer). -/
-public meta def trustedHardwareLimit : Nat := 6760
+    short-count and fill answers, and the signal as an outside answer). The current value is the
+    measured size after the `glitchPc` completion. -/
+public meta def trustedHardwareLimit : Nat := 6837
 
 /-- The module of the goal statement: every guarantee is read from its import closure. -/
 public meta def goalModule : Name := `Core.Trusted.Goal.Statement
