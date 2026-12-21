@@ -365,7 +365,7 @@ theorem freshFree_append_allocFresh {dom : Ctx → Domain} {dur : Option (Nat ×
     constructor
     · intro h
       obtain ⟨w', hw', hdev, hclearx⟩ := ih2.mp h
-      refine Or.inl ⟨⟨w', by omega, ?_, ?_⟩, by intro h; cases h, by intro h; cases h, by intro d h; cases h⟩
+      refine Or.inl ⟨⟨w', by omega, ?_, ?_⟩, fun h => by cases h, fun h => by cases h, fun d h => by cases h⟩
       · obtain ⟨hh', ee', hev', hw3, hl3⟩ := hdev
         exact ⟨hh', ee', hev', hw3, hl3⟩
       · intro k hk1 hk2
