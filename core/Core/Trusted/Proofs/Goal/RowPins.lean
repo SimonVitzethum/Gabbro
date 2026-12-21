@@ -111,7 +111,8 @@ theorem pin_erfuellbar {ds : List DeclLine} {missing : Nat}
     rw [houtsideM c] at hc
     cases hc
   have hDev : ((devicesOfText P ≠ [] ∨ (∃ c, (M.decl P).outside c = true)) →
-      13 ∈ rowsOfText P ∧ 21 ∈ rowsOfText P ∧ 22 ∈ rowsOfText P ∧ 30 ∈ rowsOfText P) := by
+      9 ∈ rowsOfText P ∧ 13 ∈ rowsOfText P ∧ 21 ∈ rowsOfText P ∧ 22 ∈ rowsOfText P ∧
+      30 ∈ rowsOfText P) := by
     intro h
     rcases h with h | ⟨c, hc⟩
     · rw [hdevM] at h; exact absurd rfl h
