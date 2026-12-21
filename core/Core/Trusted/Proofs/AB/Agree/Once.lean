@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.AB.Agree.Simple
+public import Core.Trusted.Proofs.AB.Agree.Simple.SimpleB
 public import Core.Trusted.Proofs.AB.OnceCounts
 
 /-

@@ -1,7 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.AB.Agree.Erasure
-public import Core.Trusted.Proofs.AB.Run.BypassRead
+public import Core.Trusted.Proofs.AB.Run.Read.BypassRead
 public import Core.Trusted.Proofs.AB.NoLeakParts
 
 /- A and B agree on updates: an update B reads is an update of the same step of A (a write, a

@@ -1,7 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.AB.Agree.Erasure
-public import Core.Trusted.Proofs.AB.Run.BypassRead
+public import Core.Trusted.Proofs.AB.Run.Read.BypassRead
 public import Core.Trusted.Proofs.AB.Agree.Crash
 
 @[expose] public section
