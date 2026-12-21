@@ -56,8 +56,7 @@ theorem crypto_satisfiable : ∃ (code : Code) (hw : Hw),
   set code : Code := ⟨fun pc => if pc = 0 then some (.mac 0 0 0 0) else none, fun _ => 0⟩ with hcode
   set hw1 : Hw := { h0 with pageWords := 512, dur := (fun _ _ _ => 1), touch := (fun _ _ _ => 0) }
   set hw2 : Hw := { hw1 with wall := (fun tl => tl.foldl (fun acc p => acc + p.2) 0) }
-  set hw3 : Hw := { hw2 with dmaCoherent := true, iommuFlushOnRevoke := true, cpuFaults := false,
-    faults := false }
+  set hw3 : Hw := { hw2 with dmaCoherent := true, iommuFlushOnRevoke := true, cpuFaults := false, faults := false }
   set hw4 : Hw := { hw3 with persistAtomic8 := true, specBarrier := true }
   set hw5 : Hw := { hw4 with specFollowsCode := true, bufferSampling := false }
   set hw6 : Hw := { hw5 with storeBypass := false, blindHost := true }
