@@ -66,11 +66,11 @@ theorem xDevW_noEndsLoses : (∀ f base gen, ¬ xDevW.Ends f base gen) ∧
   · intro f base gen hE
     simp only [Execution.Ends] at hE
     rcases hE with ⟨c, h, d, _, heq, _, _⟩ | ⟨c, h, _, heq, _, _⟩ | ⟨c, h, _, heq, _, _⟩ <;>
-      rcases xDevW_cases _ _ heq with ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ <;> injection heq2
+      rcases xDevW_cases _ _ heq with ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ <;> exact absurd heq2 (by simp)
   · intro c h l hL
     simp only [Execution.Loses] at hL
     rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, _, heq, -, -⟩ | ⟨_, heq⟩ | heq | heq | ⟨d, heq⟩ | ⟨_, _, _, heq⟩ | ⟨d, _, heq⟩ <;>
-      rcases xDevW_cases _ _ heq with ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ <;> injection heq2
+      rcases xDevW_cases _ _ heq with ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ <;> exact absurd heq2 (by simp)
 
 /-- The device-write run is consistent: the allocation gives the handle the device write uses, in
     its generation, inside its extent, at its layout slot, and nothing else happens. -/
@@ -124,22 +124,16 @@ theorem xDevW_consistent : Consistent xDevW (some 0) (fun _ => none) (fun _ => t
         rcases hcb with ⟨c', dur', _, _, heq'⟩ | ⟨c', dur', _, _, _, heq'⟩ <;>
         rcases xDevW_cases a _ heq with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;>
         rcases xDevW_cases b _ heq' with ⟨rfl, heq'⟩ | ⟨rfl, heq'⟩ <;>
-        cases heq <;> cases heq'
+        cases heq <;> cases heq' <;> rfl
     · intro i l w h e hi _
       rcases xDevW_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · refine ⟨hsize, ?_⟩
     intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne _ _
-    obtain ⟨c, dur, _, _, heq⟩ := ha
-    obtain ⟨c', dur', _, _, heq'⟩ := hb
-    have ha0 : a = 0 := by
-      rcases xDevW_cases a _ heq with ⟨h, _⟩ | ⟨_, heq2⟩
-      · exact h
-      · cases heq2
-    have hb0 : b = 0 := by
-      rcases xDevW_cases b _ heq' with ⟨h, _⟩ | ⟨_, heq2⟩
-      · exact h
-      · cases heq2
-    exact absurd (ha0.trans hb0.symm) hne
+    rcases ha with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
+      rcases hb with ⟨c', dur', _, _, heq'⟩ | ⟨c', dur', _, _, _, heq'⟩ <;>
+      rcases xDevW_cases a _ heq with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;>
+      rcases xDevW_cases b _ heq' with ⟨rfl, heq'⟩ | ⟨rfl, heq'⟩ <;>
+      cases heq <;> cases heq' <;> exact absurd rfl hne
   · refine ⟨?_, ?_, ?_⟩
     · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj _ _ _ _
       rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -499,7 +493,7 @@ theorem xFresh_temporal : Temporal xFresh := by
       rcases xFresh_cases _ _ heq with ⟨_, h2⟩ <;> cases h2
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
     rcases hca with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
-      rcases xFresh_cases _ _ heq with ⟨_, heq⟩ <;> cases heq
+      rcases xFresh_cases _ _ heq with ⟨rfl, heq⟩ <;> cases heq <;> rfl
   · intro i l w hh ee hi _
     rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
 
