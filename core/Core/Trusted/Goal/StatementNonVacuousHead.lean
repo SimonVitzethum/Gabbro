@@ -21,12 +21,13 @@ def CodeModel.NonVacuousHead (M : CodeModel) : Prop :=
   -- The crypto bundle is not vacuous for an accepted text: some accepted text with a keyed
   -- operation or allocation stands under hardware whose selected rows hold (row 23 included).
   (∃ p h, M.accepts p ∧ CryptoTrigger M p ∧ M.rowsHold p h) ∧
-  -- The determinism witness carries runs: two A runs of a deterministic accepted text whose
-  -- allocator instance bases differ only by the renaming `θ` (an allocation and a send occur in
-  -- them, and the course of a context in them is non-empty), so `DeterministicRuns` is exercised
-  -- on a pair that meets its premise with a real course.
+  -- The determinism witness carries runs: two distinct A runs of a deterministic accepted text
+  -- whose allocator instance bases differ only by the renaming `θ` (`x ≠ y`, so the renaming must
+  -- move an allocation base; an allocation and a send occur in them, and the course of a context in
+  -- them is non-empty), so `DeterministicRuns` is exercised on a pair that meets its premise with a
+  -- real course.
   (∃ p h x y θ, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).deterministic = true ∧
-    h.cpuFaults = false ∧ M.execsA p h x ∧ M.execsA p h y ∧ Function.Injective θ ∧
+    h.cpuFaults = false ∧ M.execsA p h x ∧ M.execsA p h y ∧ x ≠ y ∧ Function.Injective θ ∧
     y.size = x.size ∧ (∀ i, y.event i = (x.event i).map (Ev.renamed θ)) ∧
     y.po = x.po ∧ y.handoff = x.handoff ∧ y.domain0 = x.domain0 ∧
     (∃ i c b s g o l k pu d ly shp, x.event i = some (.alloc c b s g o l k pu d ly shp)) ∧
