@@ -156,7 +156,7 @@ theorem tickClockB_noSw : ∀ i j, ¬ Sw tickClockB i j := by
       · cases hevi
       · cases hevi
     · rcases hcrashj with hevj | hevj <;>
-        rcases tickClockB_cases j _ hevj with ⟨-, heq⟩ | ⟨-, heq⟩ <;> cases heq
+        rcases tickClockB_cases j _ hevj with ⟨-, heq⟩ | ⟨-, heq⟩ <;> injection heq
     · rcases hcrash with hevi | hevi <;>
         rcases tickClockB_cases i _ hevi with ⟨-, heq⟩ | ⟨-, heq⟩ <;> cases heq
     · have hi2 : i < 2 := (List.getElem?_eq_some_iff.mp hevi).1
