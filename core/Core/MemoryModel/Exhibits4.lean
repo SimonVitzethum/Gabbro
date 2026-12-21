@@ -122,7 +122,7 @@ theorem wrcEx_sw_false {i j : Nat} (h : Sw wrcEx i j) : False := by
                   rcases wrcEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
                     ⟨rfl, h2⟩ | ⟨rfl, h2⟩ <;> cases h2
               | inr hpre =>
-                  rcases hpre with ⟨_hlt, hp1 | hp2⟩ | hrv | hrv | hrv | hrv | hrv
+                  rcases hpre with ⟨_hlt, hp1 | hp2⟩ | hrv | hrv | hrv | hrv | hrv | hrv
                   · obtain ⟨c, c', hs, e, _shp, hev, _hpre, _hcrash⟩ := hp1
                     rcases wrcEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
                       ⟨rfl, h2⟩ | ⟨rfl, h2⟩ <;> cases h2
@@ -145,6 +145,8 @@ theorem wrcEx_sw_false {i j : Nat} (h : Sw wrcEx i j) : False := by
                   · obtain ⟨_, _, _, _, hev⟩ := hrv
                     rcases wrcEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
                       ⟨rfl, h2⟩ | ⟨rfl, h2⟩ <;> cases h2
+                  · obtain ⟨_, _, _, hev, -, -⟩ := hrv
+                    rcases wrcEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ <;> cases h2
 
 theorem wrcEx_hb_cases {i j : Nat} (h : Hb wrcEx i j) :
     (i = 1 ∧ j = 2) ∨ (i = 3 ∧ j = 4) := by

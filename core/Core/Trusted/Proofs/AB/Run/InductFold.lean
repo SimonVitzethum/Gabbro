@@ -494,6 +494,11 @@ theorem simInv_env {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} 
     rw [he] at he'
     rw [← Option.some.inj he']
     exact not_mine_hw rfl rfl
+  | drainDevTo c via ev v =>
+    refine simInv_other (fun e' he' => ?_) (congrFun (hnd.2 (And.intro (fun h => nomatch h) (fun h => nomatch h))) c₁) rfl hinv
+    rw [he] at he'
+    rw [← Option.some.inj he']
+    exact not_mine_hw rfl rfl
   | _ => exact (ho : False).elim
 
 end Gabbro.Core.AB
