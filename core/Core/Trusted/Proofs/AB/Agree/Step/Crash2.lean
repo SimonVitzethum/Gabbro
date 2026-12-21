@@ -100,9 +100,8 @@ theorem value_AB {dom : Ctx → Domain} {run : Run} {u v : Nat} {r : Step} (hr :
 /-- Every image B allows at a crash of the reading is one A's crash images allow, at either
     word atomicity: with `atomic = false` a torn value's bytes come from B's candidate values,
     which are candidate values on A (the seed is the initial durable contents), except across a
-    certainly durable update, transferred by `must`; a drain's value agrees by
-    `pending_find_reading` (a drain of the run has a queued write, by memory safety). Sources
-    before the crash only: Hb on B becomes the index bound on A. -/
+    certainly durable word-setting update, transferred by `must` and `sets_iff` exactly as A
+    blocks it. Sources before the crash only: Hb on B becomes the index bound on A. -/
 theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     (atomic : Bool) {k : Nat} (hk : (readX dom dR run).event k = some .crash ∨
       (readX dom dR run).event k = some .crashWarm) {img : Nat → Nat}
@@ -253,33 +252,7 @@ theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
       · intro us rs vs hrs hset hmA hvalA
         by_cases hdrain : ∃ l', rs = Step.drainDev l'
         · obtain ⟨l', rfl⟩ := hdrain
-          have huslen : us < run.length := (List.getElem?_eq_some_iff.mp hrs).1
-          have hrr : run[us] = Step.drainDev l' :=
-            Option.some.inj ((List.getElem?_eq_getElem huslen).symm.trans hrs)
-          have hms := allSteps_at hR.guar.memorySafe huslen
-          rw [hrr] at hms
-          obtain ⟨c, v0, E, hmem, hlocE, _⟩ := hms
-          obtain ⟨w, h, e, hev, -, hwr, hloc2, hval2, hlt2, hmax2, hnd2, hnc2, hnreset2⟩ :=
-            pending_find_reading hR us huslen.le l' c v0 E hmem hlocE
-          have hmB := must' us l (.drainDev l') hrs (fun hc => by cases hc) (fun hc => by cases hc) (by
-            obtain ⟨p, _hp, hb', hpk, _⟩ := hmA
-            exact Nat.lt_trans (stepHb_lt hb') hpk) hmA
-          have hvB : (readX dom dR run).UpdateValue us E.value :=
-            Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l', w, h, e, ev_of_run hrs, hval2,
-              ⟨hev, hwr, hloc2, hlt2,
-                fun w' h' e' hw1 hw2 hev2 hww hloc => hmax2 w' h' e' hw1 hw2 hev2 hloc hww,
-                hnd2, hnc2, hnreset2⟩⟩)))))
-          have hvalA' : (((State.empty dom dR).after (run.take us)).devPending.find?
-              (fun p => p.2.2.loc = l')).elim
-              (((State.empty dom dR).after (run.take us)).word l') (fun p => p.2.2.value) = vs :=
-            hvalA
-          rw [hmem] at hvalA'
-          rcases haMust us E.value hmB hvB with hEq | ⟨u', hu'B, hHb', hMay', hVal', hnhb⟩
-          · exact Or.inl (hEq.trans hvalA')
-          · have hu'A := updates_BA hR hu'B
-            obtain ⟨r', hr', _⟩ := id hu'A
-            exact Or.inr ⟨u', r', hr', hu'A, hR.hb _ _ hHb', mayBA u' l hu'B hMay',
-              value_BA hR hr' hVal', fun hb => hnhb (stepHb_read hR hb)⟩
+          exact False.elim hset
         · have hnd : ∀ l', rs ≠ Step.drainDev l' := fun l' hl' => hdrain ⟨l', hl'⟩
           have hnc : rs ≠ Step.crash := fun hc => by subst hc; cases hvalA
           have hncw : rs ≠ Step.crashWarm := fun hc => by subst hc; cases hvalA
@@ -322,7 +295,8 @@ theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
                 cases hev2
             · have hnrd : ∀ d, rs ≠ Step.resetDev d := fun d hd => hrd ⟨d, hd⟩
               exact value_AB hrs hnd hnrd hvalA
-          rcases haMust us vs hmB hvB with hEq | ⟨u', hu'B, hHb', hMay', hVal', hnhb⟩
+          have hsetB : (readX dom dR run).SetsWord us l := (sets_iff hR us l).mpr ⟨rs, hrs, hset⟩
+          rcases haMust us vs hsetB hmB hvB with hEq | ⟨u', hu'B, hHb', hMay', hVal', hnhb⟩
           · exact Or.inl hEq
           · have hu'A := updates_BA hR hu'B
             obtain ⟨r', hr', _⟩ := id hu'A
