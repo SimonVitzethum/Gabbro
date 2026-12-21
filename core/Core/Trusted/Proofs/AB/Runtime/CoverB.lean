@@ -210,11 +210,12 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
       unfold drainedAt
       rw [hevE]
       show (decide (l' = l) && (List.range u).any (fun w => match evs[w]? with
-        | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l) &&
+        | some (.devWrite h' e') => e'.kind.writes && decide (e'.loc = l) &&
             ((List.range u).all fun w' => match evs[w']? with
-              | some (.devWrite _ e') => !(decide (w < w') && e'.kind.writes && decide (e'.loc = l))
+              | some (.devWrite h'' e'') => !(decide (w < w') && e''.kind.writes && decide (e''.loc = l) &&
+                  !((List.range u).any fun k => decide (w' < k) && consumesEntryAt evs h'' e'' k))
               | _ => true) &&
-            ((List.range u).all fun k => !(decide (w < k) && consumesAt evs l k))
+            ((List.range u).all fun k => !(decide (w < k) && consumesEntryAt evs h' e' k))
         | _ => false)) = true
       rw [hl', decide_eq_true rfl, Bool.true_and]
       apply List.any_eq_true.mpr
@@ -236,19 +237,19 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
               · by_cases hloc' : e'.loc = l
                 · exfalso
                   exact hmax2 w' h' e' hwlt hw2'u ((hpre w' (hw2'u.trans hu)).trans hew') hwk' hloc'
-                · simp only [decide_eq_false hloc', Bool.and_false, Bool.not_false]
+                · simp only [decide_eq_false hloc', Bool.and_false, Bool.false_and, Bool.not_false] <;> rfl
               · have hwf : e'.kind.writes = false := by
                   cases hwv : e'.kind.writes with
                   | false => rfl
                   | true => exact absurd hwv hwk'
-                simp only [hwf, Bool.and_false, Bool.false_and, Bool.not_false]
+                simp only [hwf, Bool.and_false, Bool.false_and, Bool.not_false] <;> rfl
             · simp only [decide_eq_false hwlt, Bool.false_and, Bool.not_false]
           | _ => rfl
       · apply List.all_eq_true.mpr
         intro k hkmem
         have hku : k < u := List.mem_range.mp hkmem
         cases hek : evs[k]? with
-        | none => simp only [consumesAt, hek, Bool.and_false, Bool.not_false]
+        | none => simp only [consumesEntryAt, hek, Bool.and_false, Bool.not_false]
         | some e2 =>
           cases e2 with
           | drainDev l'' =>
@@ -256,7 +257,7 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
             · by_cases hlk : l'' = l
               · exfalso
                 exact hnod2 k hwlt hku (by rw [← hlk]; exact (hpre k (hku.trans hu)).trans hek)
-              · simp only [consumesAt, hek, decide_eq_false hlk, Bool.and_false, Bool.not_false]
+              · simp only [consumesEntryAt, hek, decide_eq_false (fun hh : l'' = e.loc => hlk (hh.trans hl)), Bool.and_false, Bool.not_false]
             · simp only [decide_eq_false hwlt, Bool.false_and, Bool.not_false]
           | crash =>
             by_cases hwlt : w < k
@@ -270,12 +271,20 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
             · simp only [decide_eq_false hwlt, Bool.false_and, Bool.not_false]
           | drainDevTo h' e' v' =>
             by_cases hwlt : w < k
-            · rcases hnoc2.2.2 k hwlt hku h' e' v' with hh | hh
+            · rcases hnoc2.2.2 k hwlt hku h' e' v' with hh1 | hh1
               · exfalso
-                exact hh ((hpre k (hku.trans hu)).trans hek)
-              · simp only [consumesAt, hek, decide_eq_false hh, Bool.and_false, Bool.not_false]
+                exact hh1 ((hpre k (hku.trans hu)).trans hek)
+              · by_cases hh2 : h' = hh
+                · have hs : e'.same e = false := by
+                    cases hs2 : e'.same e with
+                    | false => rfl
+                    | true => exact absurd ⟨hh2, Event.same_eq hs2⟩ hh1
+                  simp only [consumesEntryAt, hek, decide_eq_true hwlt, Bool.true_and,
+                    decide_eq_true hh2, hs, Bool.true_and, Bool.and_false, Bool.not_false]
+                · simp only [consumesEntryAt, hek, decide_eq_true hwlt, Bool.true_and,
+                    decide_eq_false hh2, Bool.false_and, Bool.not_false]
             · simp only [decide_eq_false hwlt, Bool.false_and, Bool.not_false]
-          | _ => simp only [consumesAt, hek, Bool.and_false, Bool.not_false]
+          | _ => simp only [consumesEntryAt, hek, Bool.and_false, Bool.not_false]
     · rw [Bool.and_eq_true]
       refine ⟨?_, by rw [Bool.not_eq_true']; exact keepsIn_none_of (by rw [← hx, he]; rfl)⟩
       rw [Bool.or_eq_true]
@@ -286,7 +295,7 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
       show (e.kind.writes && decide (e.loc = l) && (List.range u).any (fun w => match evs[w]? with
         | some (.devWrite h' e') => decide (h' = hh) && e'.same e && e'.kind.writes &&
             decide (e'.loc = l) &&
-            ((List.range u).all fun k => !(decide (w < k) && consumesAt evs l k))
+            ((List.range u).all fun k => !(decide (w < k) && consumesEntryAt evs hh e k))
         | _ => false)) = true
       simp only [Bool.and_eq_true]
       refine ⟨⟨hw, decide_eq_true hl'⟩, ?_⟩
@@ -302,7 +311,7 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
       intro k hkmem
       have hku : k < u := List.mem_range.mp hkmem
       cases hek : evs[k]? with
-      | none => simp only [consumesAt, hek, Bool.and_false, Bool.not_false]
+      | none => simp only [consumesEntryAt, hek, Bool.and_false, Bool.not_false]
       | some e2 =>
         cases e2 with
         | drainDev l'' =>
@@ -310,13 +319,20 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
           · by_cases hlk : l'' = l
             · exfalso
               exact (hseg k hwlt hku).1 (by rw [hl', ← hlk]; exact (hpre k (hku.trans hu)).trans hek)
-            · simp only [consumesAt, hek, decide_eq_false hlk, Bool.and_false, Bool.not_false]
+            · simp only [consumesEntryAt, hek, decide_eq_false (fun hh : l'' = e.loc => hlk (hh.trans hl')), Bool.and_false, Bool.not_false]
           · simp only [decide_eq_false hwlt, Bool.false_and, Bool.not_false]
         | drainDevTo h' e' v' =>
           by_cases hwlt : w < k
-          · have hloc2 : e'.loc ≠ l := fun hh =>
-              (hseg k hwlt hku).2.2.2 h' e' v' ((hpre k (hku.trans hu)).trans hek) (hh.trans hl'.symm)
-            simp only [consumesAt, hek, decide_eq_false hloc2, Bool.and_false, Bool.not_false]
+          · have hseg2 := (hseg k hwlt hku).2.2.2 h' e' v' ((hpre k (hku.trans hu)).trans hek)
+            by_cases hh1 : h' = hh
+            · have hs : e'.same e = false := by
+                cases hs2 : e'.same e with
+                | false => rfl
+                | true => exact absurd ⟨hh1, Event.same_eq hs2⟩ hseg2
+              simp only [consumesEntryAt, hek, decide_eq_true hwlt, Bool.true_and,
+                decide_eq_true hh1, hs, Bool.true_and, Bool.and_false, Bool.not_false]
+            · simp only [consumesEntryAt, hek, decide_eq_true hwlt, Bool.true_and,
+                decide_eq_false hh1, Bool.false_and, Bool.not_false]
           · simp only [decide_eq_false hwlt, Bool.false_and, Bool.not_false]
         | crash =>
           by_cases hwlt : w < k
@@ -328,7 +344,7 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
           · exfalso
             exact (hseg k hwlt hku).2.2.1 d'' ((hpre k (hku.trans hu)).trans hek)
           · simp only [decide_eq_false hwlt, Bool.false_and, Bool.not_false]
-        | _ => simp only [consumesAt, hek, Bool.and_false, Bool.not_false]
+        | _ => simp only [consumesEntryAt, hek, Bool.and_false, Bool.not_false]
     · rw [Bool.and_eq_true]
       refine ⟨?_, by rw [Bool.not_eq_true']; exact keepsIn_none_of (by rw [← hx, he]; rfl)⟩
       rw [Bool.or_eq_true]
