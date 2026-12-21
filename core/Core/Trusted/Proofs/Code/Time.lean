@@ -234,7 +234,7 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
                 (r'.apply u.ref).elapsed d +
                 (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i)) := by
               simp only [State.charge, upd]
-              rw [if_pos hd.symm]
+              rw [if_pos hd.symm, hd]
             have htk : (durOf d (r'.apply u.ref)
                 [.tick c (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))
                   i.readsArrival, .touch c (h.timingCell (u.ref.dom c))
@@ -242,7 +242,6 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
                     (touchOf (u.ctl c) l i))]).sum =
                 (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i)) := by
               simp only [Step.apply, State.charge, durOf, Step.dur, Step.ofHw, Step.ctx, hd, and_true, if_true, and_false, if_false, List.append_nil, List.sum_append, List.sum_cons, List.sum_nil, Nat.add_zero]
-              rw [hd]
             have hgoal : ((r'.apply u.ref).charge c
                 (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))).elapsed d =
                 u.ref.elapsed d + ((durOf d u.ref [r']).sum +
@@ -263,7 +262,6 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
                   (h.touch (u.uarch (h.timingCell (u.ref.dom c))) i
                     (touchOf (u.ctl c) l i))]).sum = 0 := by
               simp only [Step.apply, State.charge, durOf, Step.dur, Step.ofHw, Step.ctx, hd, and_true, if_true, and_false, if_false, List.append_nil, List.sum_append, List.sum_cons, List.sum_nil, Nat.add_zero]
-              rw [hd]
             have hgoal : ((r'.apply u.ref).charge c
                 (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))).elapsed d =
                 u.ref.elapsed d + ((durOf d u.ref [r']).sum +
