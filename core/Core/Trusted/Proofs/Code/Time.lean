@@ -277,9 +277,9 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
       · cases r
         · simp only [CEv.emit, Option.toList_none, List.nil_append, State.after,
             List.foldl_cons, List.foldl_nil, applyOpt, Step.apply]
-          rfl
         · simp only [CEv.emit, Option.toList_some, State.after, List.foldl_cons, List.foldl_nil,
-            applyOpt, Step.apply]
+            applyOpt]
+          rfl
       · intro k c₁ v hread hiso
         have hklen : k < (CEv.emit (some (.act c r _
             (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))
