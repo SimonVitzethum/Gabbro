@@ -165,18 +165,41 @@ theorem typedRun_of_memorySafe {dom : Ctx → Domain} {run : Run}
     obtain ⟨n, c', du, shp', hnlt, hev⟩ :=
       Gabbro.Core.AB.cells_created_kind dom run hres k (Nat.le_of_lt hklt) via.loc cell h1
     have hposw : ∀ off ty w, off < cell.size → cell.layout off = some (ty, w) → 0 < w := by
-      obtain ⟨hnl, hsn⟩ := Gabbro.Core.AB.reading_at hev
-      have hmsn := Gabbro.Core.AB.allSteps_at h hnl
-      revert hsn hmsn
-      generalize run[n] = rn
-      intro hsn hmsn
-      cases rn with
-      | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp =>
-        injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _
-        rw [hly0]
-        intro off ty w hoff hl
-        exact (hmsn.2.2.2.2.2.1 off ty w (hs0.symm ▸ hoff) hl).1
-      | _ => cases hsn
+      rcases hev with hev | ⟨content, hev⟩
+      · obtain ⟨hnl, hsn⟩ := Gabbro.Core.AB.reading_at hev
+        have hmsn := Gabbro.Core.AB.allSteps_at h hnl
+        revert hsn hmsn
+        generalize run[n] = rn
+        intro hsn hmsn
+        cases rn with
+        | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp =>
+          injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _
+          rw [hly0]
+          intro off ty w hoff hl
+          exact (hmsn.2.2.2.2.2.1 off ty w (hs0.symm ▸ hoff) hl).1
+        | allocFresh c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp content0 =>
+          injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _ _
+          rw [hly0]
+          intro off ty w _ hl
+          exact hmsn.2.2.2.2.2.1 off ty w hl
+        | _ => cases hsn
+      · obtain ⟨hnl, hsn⟩ := Gabbro.Core.AB.reading_at hev
+        have hmsn := Gabbro.Core.AB.allSteps_at h hnl
+        revert hsn hmsn
+        generalize run[n] = rn
+        intro hsn hmsn
+        cases rn with
+        | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp =>
+          injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _
+          rw [hly0]
+          intro off ty w hoff hl
+          exact (hmsn.2.2.2.2.2.1 off ty w (hs0.symm ▸ hoff) hl).1
+        | allocFresh c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp content0 =>
+          injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _ _
+          rw [hly0]
+          intro off ty w _ hl
+          exact hmsn.2.2.2.2.2.1 off ty w hl
+        | _ => cases hsn
     exact ⟨cell, h1, hlo, h5, h6, hposw (ev.loc - via.loc) ev.ty ev.width ((Nat.sub_lt_iff_lt_add' hlo).mpr hlt) h5, h7⟩
   | devWrite c via ev =>
     obtain ⟨_, _, _, cell, h1, hlo, hlt, _, h5, h6, h7⟩ := hm
@@ -184,18 +207,41 @@ theorem typedRun_of_memorySafe {dom : Ctx → Domain} {run : Run}
     obtain ⟨n, c', du, shp', hnlt, hev⟩ :=
       Gabbro.Core.AB.cells_created_kind dom run hres k (Nat.le_of_lt hklt) via.loc cell h1
     have hposw : ∀ off ty w, off < cell.size → cell.layout off = some (ty, w) → 0 < w := by
-      obtain ⟨hnl, hsn⟩ := Gabbro.Core.AB.reading_at hev
-      have hmsn := Gabbro.Core.AB.allSteps_at h hnl
-      revert hsn hmsn
-      generalize run[n] = rn
-      intro hsn hmsn
-      cases rn with
-      | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp =>
-        injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _
-        rw [hly0]
-        intro off ty w hoff hl
-        exact (hmsn.2.2.2.2.2.1 off ty w (hs0.symm ▸ hoff) hl).1
-      | _ => cases hsn
+      rcases hev with hev | ⟨content, hev⟩
+      · obtain ⟨hnl, hsn⟩ := Gabbro.Core.AB.reading_at hev
+        have hmsn := Gabbro.Core.AB.allSteps_at h hnl
+        revert hsn hmsn
+        generalize run[n] = rn
+        intro hsn hmsn
+        cases rn with
+        | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp =>
+          injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _
+          rw [hly0]
+          intro off ty w hoff hl
+          exact (hmsn.2.2.2.2.2.1 off ty w (hs0.symm ▸ hoff) hl).1
+        | allocFresh c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp content0 =>
+          injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _ _
+          rw [hly0]
+          intro off ty w _ hl
+          exact hmsn.2.2.2.2.2.1 off ty w hl
+        | _ => cases hsn
+      · obtain ⟨hnl, hsn⟩ := Gabbro.Core.AB.reading_at hev
+        have hmsn := Gabbro.Core.AB.allSteps_at h hnl
+        revert hsn hmsn
+        generalize run[n] = rn
+        intro hsn hmsn
+        cases rn with
+        | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp =>
+          injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _
+          rw [hly0]
+          intro off ty w hoff hl
+          exact (hmsn.2.2.2.2.2.1 off ty w (hs0.symm ▸ hoff) hl).1
+        | allocFresh c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp content0 =>
+          injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _ _
+          rw [hly0]
+          intro off ty w _ hl
+          exact hmsn.2.2.2.2.2.1 off ty w hl
+        | _ => cases hsn
     exact ⟨cell, h1, hlo, h5, fun _ => h6, hposw (ev.loc - via.loc) ev.ty ev.width ((Nat.sub_lt_iff_lt_add' hlo).mpr hlt) h5, h7⟩
   | free c via d shp => exact hm.2
   | erase c via => exact hm.2
