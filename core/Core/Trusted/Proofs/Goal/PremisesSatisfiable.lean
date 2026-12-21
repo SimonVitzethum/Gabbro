@@ -145,8 +145,11 @@ theorem tickClockB_noSw : ∀ i j, ¬ Sw tickClockB i j := by
       · cases hevi
     · have hevj' : tickClockB.event j = some Ev.crash ∨
           tickClockB.event j = some Ev.crashWarm := hcrashj
-      rcases hevj' with hevj | hevj <;>
-        rcases tickClockB_cases j _ hevj with ⟨rfl, -⟩ | ⟨rfl, -⟩
+      have hj2 : j < 2 := by
+        rcases hevj' with hevj | hevj
+        · exact (List.getElem?_eq_some_iff.mp hevj).1
+        · exact (List.getElem?_eq_some_iff.mp hevj).1
+      rcases hevj' with hevj | hevj <;> interval_cases j
       · rw [hev0] at hevj; cases hevj
       · rw [hev1] at hevj; cases hevj
       · rw [hev0] at hevj; cases hevj
@@ -159,10 +162,6 @@ theorem tickClockB_noSw : ∀ i j, ¬ Sw tickClockB i j := by
       interval_cases i
       · cases hevi
       · cases hevi
-      · rw [hev0] at hevj; cases hevj
-      · rw [hev1] at hevj; cases hevj
-      · rw [hev0] at hevj; cases hevj
-      · rw [hev1] at hevj; cases hevj
     · rcases hcrash with hevi | hevi <;>
         rcases tickClockB_cases i _ hevi with ⟨-, heq⟩ | ⟨-, heq⟩ <;> cases heq
     · have hi2 : i < 2 := (List.getElem?_eq_some_iff.mp hevi).1
