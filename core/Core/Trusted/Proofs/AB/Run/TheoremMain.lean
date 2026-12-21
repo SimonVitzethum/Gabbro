@@ -61,9 +61,8 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
             exact False.elim hms
           | _ =>
             rw [hr] at hep
-            simp only [readStep] at hep
             rw [h] at hep
-            simp only [reduceCtorEq] at hep⟩
+            cases hep⟩
     intro hc0 p hp hpnc
     obtain ⟨_, hpe, hpm⟩ := (mem_evsFrom hdom _ 0 rfl p).mp hp
     have hpc : p.2.ctx = c := by
@@ -77,7 +76,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
     have hnc : (emitted CEv.emit es)[p.1] ≠ .crash := by
       intro hcr
       rw [hcr] at hep
-      exact hpnc.1 (Option.some.inj hep).symm
+      exact hpnc.1 hep
     have ho := origin_ctx (allSteps_at horig hpl) hnc (fun h => hc0 (by rw [← hctx]; exact h))
     rw [hctx, hc] at ho
     have hstarted : ((State.empty dom dR).after ((emitted CEv.emit es).take p.1)).started c = true := by
