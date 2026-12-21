@@ -21,6 +21,52 @@ open Gabbro.Core.Axiomatic
 
 variable {dR : Option (Nat × Nat)}
 
+/-- The event of B a step that posts or consumes a queued device write is read as; other steps give none. -/
+def _root_.Gabbro.Core.Ref.Step.evOf : Step → Option Ev
+  | .devWrite _ v e => some (Ev.devWrite ⟨v.loc, v.gen, v.write⟩ e)
+  | .drainDevTo _ v e val => some (Ev.drainDevTo ⟨v.loc, v.gen, v.write⟩ e val)
+  | .drainDev l => some (Ev.drainDev l)
+  | .crash => some Ev.crash
+  | .resetDev d => some (Ev.resetDev d)
+  | _ => none
+
+/-- A handle of A is the one of B with its components exactly when the two are equal. -/
+theorem handle_eq_iff (v v' : Cap) :
+    ((⟨v'.loc, v'.gen, v'.write⟩ : Handle) = ⟨v.loc, v.gen, v.write⟩) ↔ v' = v := by
+  cases v
+  cases v'
+  simp only [Handle.mk.injEq, Cap.mk.injEq]
+
+/-- A's queue count takes the step of B's count on the events of the steps. -/
+theorem pendingStep_eq (run : Run) (l : Loc) (v : Cap) (e : Event) (w : Nat) (st : Nat × Bool) (k : Nat) :
+    pendingStep run l v e w st k =
+      identStep (fun k => (run[k]?).bind Step.evOf) l ⟨v.loc, v.gen, v.write⟩ e w st k := by
+  unfold pendingStep identStep
+  cases hr : run[k]? with
+  | none => simp only [hr, Option.bind_none]
+  | some r =>
+    cases r with
+    | devWrite c v' e' =>
+      simp only [hr, Option.bind_some, Step.evOf, handle_eq_iff, Bool.and_eq_true, decide_eq_true_eq]
+      by_cases hk : k < w
+      · simp only [if_pos hk]
+      · simp only [if_neg hk, Nat.add_zero]
+    | drainDevTo c v' e' val =>
+      simp only [hr, Option.bind_some, Step.evOf, handle_eq_iff, Bool.and_eq_true, decide_eq_true_eq]
+      by_cases h0 : st.1 = 0
+      · have h1 : ¬ 0 < st.1 := by omega
+        simp only [if_pos h0, if_neg h1]
+      · have h1 : 0 < st.1 := by omega
+        simp only [if_neg h0, if_pos h1]
+    | _ => simp only [hr, Option.bind_some, Step.evOf]
+
+/-- A queued device write is still pending in A's count exactly when it is in B's. -/
+theorem pendingAlive_eq (run : Run) (l : Loc) (v : Cap) (e : Event) (w u : Nat) :
+    pendingAlive run l v e w u =
+      identAlive (fun k => (run[k]?).bind Step.evOf) l ⟨v.loc, v.gen, v.write⟩ e w u := by
+  unfold pendingAlive identAlive identState
+  exact congrArg Prod.snd (foldl_range_congr (fun k _ a => pendingStep_eq run l v e w a k) (0, false))
+
 /-- One step of the FIFO identical-entry count agrees on the step-event function and the reading. -/
 theorem identStep_evOf_readX {dom : Ctx → Domain} {run : Run} (l0 : Nat) (h0 : Handle) (e0 : Event)
   (w0 k : Nat) (a : Nat × Bool) :

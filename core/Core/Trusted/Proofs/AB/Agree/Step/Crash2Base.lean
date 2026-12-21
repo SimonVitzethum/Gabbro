@@ -76,11 +76,11 @@ theorem stepHb_to_hw {run : Run} (hsp : ∀ (i : Nat) (c : Ctx) (d : Domain), ru
     exact ⟨k, Nat.le_trans (Nat.le_of_lt (stepHb_lt h1)) hk1, hk2, hk3⟩
 
 /-- The value of a step of A that is not a drain is the value of its reading in B. -/
-theorem value_AB {dom : Ctx → Domain} {run : Run} {u v : Nat} {r : Step} (hr : run[u]? = some r)
+theorem value_AB {dom : Ctx → Domain} {run : Run} {u l v : Nat} {r : Step} (hr : run[u]? = some r)
     (hnd : ∀ l', r ≠ Step.drainDev l') (hnrd : ∀ d, r ≠ Step.resetDev d)
     (hndTo : ∀ c via ev val, r ≠ Step.drainDevTo c via ev val)
-    (h : Step.updateValue ((State.empty dom dR).after (run.take u)) r v) :
-    (readX dom dR run).UpdateValue u v := by
+    (h : Step.updateValue ((State.empty dom dR).after (run.take u)) l r v) :
+    (readX dom dR run).UpdateValue u l v := by
   have hev := ev_of_run (dR := dR) (dom := dom) hr
   unfold Execution.UpdateValue
   cases r with
@@ -91,8 +91,8 @@ theorem value_AB {dom : Ctx → Domain} {run : Run} {u v : Nat} {r : Step} (hr :
   | erase c via =>
     exact Or.inr (Or.inl ⟨Or.inr ⟨c, toHandle via, hev⟩, h⟩)
   | allocFresh c base size label kind purpose dur layout exec shp content =>
-    obtain ⟨l, hl1, hl2, hl3⟩ := h
-    exact Or.inr (Or.inr (Or.inl ⟨c, base, size, _, _, label, _, purpose, dur, layout, shp, content, l,
+    obtain ⟨hl1, hl2, hl3⟩ := h
+    exact Or.inr (Or.inr (Or.inl ⟨c, base, size, _, _, label, _, purpose, dur, layout, shp, content,
       hev, hl1, hl2, hl3⟩))
   | fault l' v' =>
     subst h

@@ -94,9 +94,9 @@ structure State where
   /-- The architectural elapsed time per domain: the durations of ticks only. Speculative
       durations charge `elapsed` (the clock and timeline) but no budget or hold limit. -/
   archElapsed : Domain → Nat := fun _ => 0
-    /-- Device translation caches: per-context stale (base, generation, extent) translations held after
-    revocation/free/quarantine, until that context's flush. A device may write through a cached
-    translation of a dead generation unless row 21 (`iommuFlush`) holds for a revocation. -/
+    /-- Device translation caches: per-context stale (base, generation, extent) translations left by a
+    revocation, free or quarantine and by the context's own loss of a handle, until that context's flush.
+    `StaleAllowed` says when a device still accesses through one (row 21). -/
   devCache : List (Ctx × Loc × Nat × Nat) := []
     /-- Device writes queued in the posted-write interconnect (no row 13), newest first; a drain
     makes one queued value at its word the contents and drops only the named entry — `drainDev`

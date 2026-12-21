@@ -193,12 +193,12 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
           exact hrv
         · have hms := allSteps_at hg.memorySafe hpl
           rw [hr] at hms
-          obtain ⟨⟨_, cellNow, hcellNow, _, hgenNow⟩, _, cellNow2, hcellNow2, _, _, _,
+          obtain ⟨⟨_, cellNow, hcellNow, hliveNow, hgenNow⟩, _, cellNow2, hcellNow2, _, _, _,
             hlayoutEq, _, _⟩ := hms
           rw [hcellNow] at hcellNow2
           cases hcellNow2
           exact confined_transport hg hR hpl hpe (Or.inl hpc) hout
-            ⟨cellNow, hcellNow, hgenNow, hlayoutEq⟩ (hconf hconfc)
+            ⟨cellNow, hcellNow, hgenNow, hliveNow, hlayoutEq⟩ (hconf hconfc)
       | devWrite o via ev =>
         right
         right
@@ -214,12 +214,12 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
           · exact Or.inr ⟨fun _ => hwr, hflush, sz, hcache, hpg, hlay⟩
         have hms := allSteps_at hg.memorySafe hpl
         rw [hr] at hms
-        obtain ⟨_, ⟨_, cellNow, hcellNow, _, hgenNow⟩, _, cellNow2, hcellNow2, _, _, _,
+        obtain ⟨_, ⟨_, cellNow, hcellNow, hliveNow, hgenNow⟩, _, cellNow2, hcellNow2, _, _, _,
           hlayoutEq, _, _⟩ := hms
         rw [hcellNow] at hcellNow2
         cases hcellNow2
         obtain ⟨ht1, ht2, ht3, ht4⟩ := confined_transport hg hR hpl hpe (Or.inl hpc) hout
-          ⟨cellNow, hcellNow, hgenNow, hlayoutEq⟩ hconfA
+          ⟨cellNow, hcellNow, hgenNow, hliveNow, hlayoutEq⟩ hconfA
         exact ⟨ht1, ht2 hkind, ht3, ht4⟩
       | crash =>
         rw [hr] at hep

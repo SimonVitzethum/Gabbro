@@ -117,9 +117,9 @@ structure Hw where
       interconnect drains them. The default is the unselected case, like every row's: an unlabelled
       hardware choice selects no row. -/
   dmaCoherent : Bool := false
-  /-- Revoking a confined party's window flushes every device translation cache and drains the writes
-      translated before any later access (row 21); stale translations are recorded per holding context
-      in `State.devCache`, and B's executions require the flush at the revocation. Default: unselected. -/
+  /-- Revoking a confined party's window, and the party's own loss of its handles (grant, end, domain
+      change), flushes its device translations and drains the writes translated before any later access
+      (row 21; `StaleAllowed` in A, `Execution.StaleBefore` in B). Default: unselected. -/
   iommuFlushOnRevoke : Bool := false
   /-- Eight aligned bytes persist atomically (row 11): a crash never tears a word. Default: unselected. -/
   persistAtomic8 : Bool := false
@@ -246,31 +246,27 @@ def Hw.CryptoOk (h : Hw) : Prop :=
       h.mac (h.keyOf b'' g'') d % 2 ^ 64 = h.mac (h.keyOf b g) d % 2 ^ 64 ∧
       h.mac (h.keyOf b'' g'') d' % 2 ^ 64 ≠ h.mac (h.keyOf b g) d' % 2 ^ 64)
 
-/-- The platform assumptions: a page is a power of two words of exponent at most `63`
-    (one page lies in the address space) and every instruction takes positive time. The unshared
-    clock's starting at zero and advancing by every appended duration is row 28
-    (`monotonicClock`), a row a text that reads the clock selects, never a premise of
-    `PlatformOk`: without it the wall clock is an arbitrary function of the timeline (a real-time
-    clock with an offset or jumps), and a `clockJump` step may move it backwards.
-    Coherent DMA (row 13, `Hw.dmaCoherent`), a flush of every device translation cache at a revocation
-    (row 21, `Hw.iommuFlushOnRevoke`) and eight aligned bytes persisting atomically (row 11,
-    `Hw.persistAtomic8`) are catalogue rows a text selects, never premises of `PlatformOk`: without
-    row 13 a device write is visible only at its drain, without row 21 a device may still write
-    through the translation it cached before a revocation until a flush step empties that cache, and
-    without row 11 a crash may tear a word between its old and new durable contents. Beyond any
-    predicate on `Hw` the platform also owes what the legs' header lists (the host's behaviour, no
-    undeclared bus master, no physical observation): timing-partition rows hold only
-    where the memory controller, DRAM banks and interconnect are time-partitioned too (a timing flush only
-    where shared timing state is partitioned or held still), a wrap reveals neither key (no field or clause
-    of row 23 carries it), and cache lines are 64 bytes. The random source's draw replacement in the
-    probabilistic legs (`expOfF`/`probBF`/`probSF`, with premises `ValidF`/`BlindF` over the same
-    histories) is fresh and independent only under row 17 (`freshRandom`), the image and bookkeeping
-    intact only under row 18 (`imageIntact`, the deployment duty its field names), fairness only under
-    row 19 (`fair` with its bound `fairBound`), and the cryptographic hardness of `CryptoOk` only under
-    row 23 (`crypto`), which a text with a keyed operation or a key allocation selects. `CryptoOk`
-    idealises over unbounded words and claims no injectivity over register-truncated outputs, and no
-    clause of it claims collision resistance or unforgeability of hash or mac at any use: equality of a
-    digest or tag is no authenticity, and whether an image is genuine is program logic. -/
+/-- The platform assumptions: a page is a power of two words of exponent at most `63` (one page lies in the address
+    space) and every instruction takes positive time. The unshared clock's starting at zero and advancing by every
+    appended duration is row 28 (`monotonicClock`), a row a text that reads the clock selects, never a premise of
+    `PlatformOk`: without it the wall clock is an arbitrary function of the timeline (a real-time clock with an offset
+    or jumps), and a `clockJump` step may move it backwards. Coherent DMA (row 13, `Hw.dmaCoherent`), a flush of the
+    device translations at a revocation and at a party's own loss of its handles (row 21, `Hw.iommuFlushOnRevoke`) and
+    eight aligned bytes persisting atomically (row 11, `Hw.persistAtomic8`) are catalogue rows a text selects, never
+    premises of `PlatformOk`: without row 13 a device write is visible only at its drain, without row 21 a device may
+    still write through the translation it cached before the loss until a flush step empties that cache, and without
+    row 11 a crash may tear a word between its old and new durable contents. Beyond any predicate on `Hw` the platform
+    also owes what the legs' header lists (the host's behaviour, no undeclared bus master, no physical observation):
+    timing-partition rows hold only where the memory controller, DRAM banks and interconnect are time-partitioned too
+    (a timing flush only where shared timing state is partitioned or held still), a wrap reveals neither key (no field
+    or clause of row 23 carries it), and cache lines are 64 bytes. The random source's draw replacement in the
+    probabilistic legs (`expOfF`/`probBF`/`probSF`, with premises `ValidF`/`BlindF` over the same histories) is fresh
+    and independent only under row 17 (`freshRandom`), the image and bookkeeping intact only under row 18
+    (`imageIntact`, the deployment duty its field names), fairness only under row 19 (`fair` with its bound
+    `fairBound`), and the cryptographic hardness of `CryptoOk` only under row 23 (`crypto`), which a text with a keyed
+    operation or a key allocation selects. `CryptoOk` idealises over unbounded words and claims no injectivity over
+    register-truncated outputs, and no clause of it claims collision resistance or unforgeability of hash or mac at
+    any use: equality of a digest or tag is no authenticity, and whether an image is genuine is program logic. -/
 def Hw.PlatformOk (h : Hw) : Prop :=
   (∃ k, k ≤ 63 ∧ h.pageWords = 2 ^ k) ∧ (∀ ins w v, 0 < h.dur ins w v)
 

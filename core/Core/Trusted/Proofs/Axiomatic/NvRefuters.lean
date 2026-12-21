@@ -98,9 +98,9 @@ theorem startContents_refutable :
 /-- In B, a fault update at the start may carry any value `7`: the would-be invariant "the value a
 start update gives is zero" is false there too. -/
 theorem startFault_refutable :
-    ¬ ∀ v : Nat, (Execution.ofList [.fault 0 7] fun _ => 0).UpdateValue 0 v → v = 0 := by
+    ¬ ∀ v : Nat, (Execution.ofList [.fault 0 7] fun _ => 0).UpdateValue 0 0 v → v = 0 := by
   intro h
-  have hv : (Execution.ofList [.fault 0 7] fun _ => 0).UpdateValue 0 7 :=
+  have hv : (Execution.ofList [.fault 0 7] fun _ => 0).UpdateValue 0 0 7 :=
     Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨0, rfl⟩))))
   exact absurd (h 7 hv) (by decide)
 

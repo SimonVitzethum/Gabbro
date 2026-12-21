@@ -16,11 +16,10 @@ open Gabbro.Core.Axiomatic
 /-- The occurrence conjuncts of `CodeModel.NonVacuousRest`: every remaining event, step and
     transient kind occurs outside the kinds rows 24-31 forbid for accepted texts. -/
 def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
-  -- Occurrence of every CEv/Step/Ev kind except glitch and the kinds rows 24–31 forbid (for
-  -- the texts that select 28; row 30 every text); clockRead is excluded from the general
-  -- Step/Ev conjuncts below only because its accepted occurrence is stated separately
-  -- underneath (row 28).
-  -- (accepted texts always select those rows; their refuters are in `StatementNonVacuous`).
+  -- Occurrence of every CEv/Step/Ev kind except glitch and the kinds a row forbids: rows 24–31 (row 28 for the texts
+  -- that select it) and, for every text with a device or an outside party, row 13 (the queued device write and its
+  -- drains). Their occurrences without the row and their refuters are in `StatementNonVacuous` and below; the
+  -- accepted clock read (row 28) has its own conjuncts underneath.
   (∀ e : CEv, (∀ c pc r v cap, e ≠ .glitch c pc r v cap) → (∀ c pc r v cap npc, e ≠ .undSet c pc r v
     cap npc) → (∀ c g v, e ≠ .undRegRead c g v) → (∀ c pc nxt, e ≠ .physObsCF c pc nxt) →
     (∀ snap, e ≠ .restore snap) → (∀ c d, e ≠ .clockJump c d) →
@@ -34,6 +33,8 @@ def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
     (∀ snap, r ≠ .restore snap) → (∀ k v, r ≠ .hwFlip k v) → (∀ snap, r ≠ .fork snap) →
     (∀ c pc rr v cap npc, r ≠ .glitchPc c pc rr v cap npc) →
     (∀ c d, r ≠ .clockJump c d) → (∀ d, r ≠ .resetDev d) →
+    r ≠ .crashWarm → (∀ c via ev, r ≠ .devWrite c via ev) → (∀ l, r ≠ .drainDev l) →
+    (∀ c via ev v, r ≠ .drainDevTo c via ev v) →
     (∀ c base size label kind purpose dur layout exec shape content,
       r ≠ .allocFresh c base size label kind purpose dur layout exec shape content) → ∃ p h,
     M.accepts p ∧ M.rowsHold p h ∧ ∃ s e t r', Reaches (M.step p h) (M.init p) s ∧ M.step p h s e t ∧
@@ -45,6 +46,8 @@ def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
     e ≠ .restore → (∀ k v, e ≠ .hwFlip k v) → e ≠ .fork →
     (∀ c pc r v h npc, e ≠ .glitchPc c pc r v h npc) →
     (∀ c d, e ≠ .clockJump c d) → (∀ d, e ≠ .resetDev d) →
+    e ≠ .crashWarm → (∀ h e', e ≠ .devWrite h e') → (∀ l, e ≠ .drainDev l) →
+    (∀ h e' v, e ≠ .drainDevTo h e' v) →
     (∀ c base size gen owner label kind purpose dur ly shp content,
       e ≠ .allocFresh c base size gen owner label kind purpose dur ly shp content) → ∃ p h, M.accepts p ∧
     M.rowsHold p h ∧ ∃ x i e', M.execsB p h x ∧ x.event i = some e' ∧ e'.ctorIdx = e.ctorIdx) ∧
@@ -65,8 +68,8 @@ def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
   (∀ ch : TChoice, ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ s t c pc n cell w ch' sc ds,
     Reaches (M.step p h) (M.init p) s ∧ M.step p h s (some (.spec c pc n cell w sc ds)) t ∧ ch' ∈ sc ∧
     ch'.ctorIdx = ch.ctorIdx ∧ TakenWhole n sc) ∧
-  ∀ ch : TChoice, ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ x i c pc n cell w ch' sc ds, M.execsB p h x ∧
-    x.event i = some (.spec c pc n cell w sc ds) ∧ ch' ∈ sc ∧ ch'.ctorIdx = ch.ctorIdx ∧ TakenWhole n sc ∧
+  (∀ ch : TChoice, ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ x i c pc n cell w ch' sc ds, M.execsB p h x ∧
+    x.event i = some (.spec c pc n cell w sc ds) ∧ ch' ∈ sc ∧ ch'.ctorIdx = ch.ctorIdx ∧ TakenWhole n sc) ∧
   (∃ p, ¬ M.accepts p ∧ ¬ WellFormedText p ∧
     ∃ (i : Nat) (k size : Operand) (label kind purpose : Nat) (exec : Bool), (lineForms p)[i]? =
       some (LineForm.atom (.alloc k size label kind purpose exec))) ∧
@@ -236,6 +239,17 @@ def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
     M.execsB p h x ∧ x.event i = some .crashWarm ∧
     (∃ j hh e, i < j ∧ x.event j = some (.devWrite hh e)) ∧
     ¬ CrashScoped x (M.decl p).outside (durableOfText p)) ∧
+  -- The device queue on hardware without row 13, on A and on B: a posted device write is followed
+  -- by each of the two kinds of drain.
+  (∃ p h es u, h.dmaCoherent = false ∧ ReachesBy (M.step p h) (M.init p) es u ∧
+    (∃ c via ev, some (.env (.devWrite c via ev)) ∈ es) ∧ ∃ l, some (.env (.drainDev l)) ∈ es) ∧
+  (∃ p h es u, h.dmaCoherent = false ∧ ReachesBy (M.step p h) (M.init p) es u ∧
+    ∃ c via ev v, some (.env (.devWrite c via ev)) ∈ es ∧
+      some (.env (.drainDevTo c via ev v)) ∈ es) ∧
+  (∃ p h x i j hh e, h.dmaCoherent = false ∧ M.execsB p h x ∧ i < j ∧
+    x.event i = some (.devWrite hh e) ∧ x.event j = some (.drainDev e.loc)) ∧
+  (∃ p h x i j hh e v, h.dmaCoherent = false ∧ M.execsB p h x ∧ i < j ∧
+    x.event i = some (.devWrite hh e) ∧ x.event j = some (.drainDevTo hh e v)) ∧
   (∃ (p : String) (os : S.Os) (hw : S.SHw) (tr : S.STrace) (i : Nat) (st : S.SState),
     hw.noPartialReset = false ∧ (hw.crashes = true ∨ hw.stableHw = false) ∧
     S.Runs (M.simage p) os hw tr ∧ tr[i]? = some (st, S.SEv.crashWarm) ∧

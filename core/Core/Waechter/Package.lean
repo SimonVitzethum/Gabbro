@@ -151,13 +151,13 @@ public meta def trustedPureModules : List Name := trustedBaseModules ++ trustedH
     120 codepoints is itself an error (the width rule in `packageErrors`). The limit only falls;
     it rises only to the measured value when a verified finding requires tier-1 text that
     comment-only cuts cannot fit (PERFECT-MODEL §7 states the same rule). The value is the measured
-    size (15361 weighted lines). -/
-public meta def trustedBaseLimit : Nat := 15361
+    size (15360 weighted lines). -/
+public meta def trustedBaseLimit : Nat := 15360
 
 /-- The size limit of tier 3 (the hardware rows), in the same weighted lines as `trustedBaseLimit` and
     under the same width rule. The limit only falls; it rises only to the measured value under the
-    rule at `trustedBaseLimit`. The value is the measured size (6874 weighted lines). -/
-public meta def trustedHardwareLimit : Nat := 6874
+    rule at `trustedBaseLimit`. The value is the measured size (6870 weighted lines). -/
+public meta def trustedHardwareLimit : Nat := 6870
 
 /-- The module of the goal statement: every guarantee is read from its import closure. -/
 public meta def goalModule : Name := `Core.Trusted.Goal.Statement
@@ -271,6 +271,28 @@ private meta def declaredName? (line : String) : Option String :=
 private meta def machineModuleAllowed (m : Name) : Bool :=
   (`Core.Trusted).isPrefixOf m || (`Core.Katalog.Rows.LibAB).isPrefixOf m
 
+/-- The cores of the two base machines and the modules each must not reach by imports: a leg stated over
+    A and again over B is redundant only while neither core reads a definition of the other
+    (PERFECT-MODEL §7.1). B's comparison modules are not part of its core. -/
+public meta def separatedCores : List (Name × List Name) := [
+  (`Core.Trusted.Runs.CodeTransient, [`Core.Trusted.Axiomatic]),
+  (`Core.Trusted.Axiomatic.Thread.Exec, [`Core.Trusted.Machine, `Core.Trusted.Properties,
+    `Core.Trusted.Properties2, `Core.Trusted.RunGuarantees, `Core.Trusted.Code, `Core.Trusted.Ref,
+    `Core.Trusted.Runs])]
+
+/-- The modules `root` reaches in the import graph, itself included. -/
+private meta def importClosure (graph : Std.HashMap Name (Array Import)) (root : Name) : NameSet := Id.run do
+  let mut reached : NameSet := {}
+  let mut pending : List Name := [root]
+  while let name :: rest := pending do
+    pending := rest
+    unless reached.contains name do
+      reached := reached.insert name
+      for imp in graph[name]?.getD #[] do
+        if isCoreModule imp.module then
+          pending := imp.module :: pending
+  return reached
+
 /-- Checks module headers, line counts, package import boundaries and reachability from Core, including
     private source imports. It runs whenever Lean elaborates Core.lean. Lake may reuse the root's artifact
     when an orphan is the only filesystem change, so that case requires a fresh root elaboration. -/
@@ -322,6 +344,10 @@ public meta def packageErrors (sources : Array Source) : Array String × NameSet
   for source in sources do
     unless reached.contains source.moduleName do
       errors := errors.push s!"unreachable module {source.moduleName} in {source.path}"
+  for (core, foreign) in separatedCores do
+    for name in importClosure graph core do
+      if foreign.any (·.isPrefixOf name) then
+        errors := errors.push s!"{core} reaches {name}: the cores of A and B import nothing of each other"
   let counted : List (List Name × Nat × String) :=
     [(trustedBaseModules, trustedBaseLimit, "tier 1"),
      (trustedHardwareModules, trustedHardwareLimit, "tier 3 (hardware)")]

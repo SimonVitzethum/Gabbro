@@ -53,7 +53,11 @@ theorem waitsGroupWitnessB_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessB 
       fun i hh e a d hi => (ofList_nil_event_false hi).elim,
       fun i l v hi => (ofList_nil_event_false hi).elim,
       fun i c base size gen owner label kind purpose dur ly shp hi =>
-        (ofList_nil_event_false hi).elim⟩
+        (ofList_nil_event_false hi).elim,
+      fun i c base size gen owner label kind purpose dur ly shp content hi =>
+        (ofList_nil_event_false hi).elim,
+      fun i c d h' a shp hi => (ofList_nil_event_false hi).elim,
+      fun i c d h' shp hi => (ofList_nil_event_false hi).elim⟩
     exact AB.readX_executionOf (dR := durableOfText ([waitTextA, waitTextB].getD k ""))
       (dom := waitModel.initDom ([waitTextA, waitTextB].getD k ""))
       (code := waitModel.code ([waitTextA, waitTextB].getD k ""))

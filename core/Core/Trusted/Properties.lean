@@ -3,7 +3,6 @@ module
 public import Core.Trusted.Platform.Hardware
 public import Core.Trusted.Decl
 public import Core.Trusted.Decl.StepEffect
-public import Core.Trusted.Axiomatic.Execution
 
 /- The guarantees over `Ref` runs (PERFECT-MODEL §2.7). Each is a predicate on a run, defined by what a single step may
   do in the state before it; `NI` and `TimeIsolation` compare runs. Nothing here mentions `Impl`, `Base` or `Den`.
@@ -74,19 +73,18 @@ def Step.ctx : Step → Ctx
 /-- Context `c` holds the handle `cap`, and it names the live allocation of its generation. -/
 def Usable (s : State) (c : Ctx) (cap : Cap) : Prop :=
   cap ∈ s.held c ∧ ∃ cell, s.cells cap.loc = some cell ∧ cell.state = .live ∧ cap.gen = cell.gen
-/-- Memory safety: every access inside a live allocation, at a layout slot whose width ends inside the
-    cell, through a held handle of its generation (write right for writes), address inside the word; every
-    slot positive width; every new allocation positive size, ends inside the word, overlaps only freed cells,
-    apart from the durable region or exactly it. Persist/protect need a usable handle, free write right or
-    creator, erase write right, crypto usable key/nonce handles, wrap a writable live non-executable cell,
-    comparison two usable positive-size handles. Grant/share pass only usable handles. Executable memory
-    holds code only, never written, never run (`Confinement` beside this one). Queued `devWrite` checked
-    exactly as a writing access, its drain as that write's visibility: the pending handle must still be held
-    usable naming the live cell of its generation, so a write/drain after the cell ended, or a protect/
-    revoke/free/quarantine of the writable handle between queueing and drain, breaks memory safety (a fresh
-    grant before the drain restores usability; B reads loss/giving-back in index order). From an admissible
-    start `creator` names every live cell's creator (`creator_live`), so its default `0` never satisfies the
-    free clause for a live cell. -/
+/-- Memory safety: every access inside a live allocation, at a layout slot whose width ends inside the cell, through a
+    held handle of its generation (write right for writes), address inside the word; every slot positive width; every
+    new allocation positive size, ends inside the word, overlaps only freed cells, apart from the durable region or
+    exactly it. Persist/protect need a usable handle, free write right or creator, erase write right, crypto usable
+    key/nonce handles, wrap a writable live non-executable cell, comparison two usable positive-size handles.
+    Grant/share pass only usable handles. Executable memory holds code only, never written, never run (`Confinement`
+    beside this one). Queued `devWrite` checked exactly as a writing access, its drain as that write's visibility: the
+    pending handle must still be held usable naming the live cell of its generation, so a write/drain after the cell
+    ended, or a protect/revoke/free/quarantine of the writable handle between queueing and drain, breaks memory safety
+    (a fresh grant before the drain restores usability; B reads loss/giving-back in index order). From an admissible
+    start `creator` names every live cell's creator (`creator_live`), so its default `0` never satisfies the free
+    clause for a live cell. -/
 def memorySafeAt (s : State) : Step → Prop
   | .alloc _ base size _ kind _ _ layout exec _ =>
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + size ≤ b) ∧
@@ -210,21 +208,27 @@ def Step.ofHw : Step → Bool
     index only in a memory-safe run (drain requires a queued entry, `memorySafeAt .drainDev`); outside such
     a run it can point past the event list. -/
 def evIndex (run : Run) (i : Nat) : Nat := ((run.take i).filter Step.isEvent).length
-/-- The reading event a step that can consume a queued device write produces, for the FIFO
-    identical-entry count of `identAlive`; other steps produce none of those events. -/
-def Step.evOf : Step → Option Gabbro.Core.Axiomatic.Ev
-  | .devWrite _ v e => some (Gabbro.Core.Axiomatic.Ev.devWrite ⟨v.loc, v.gen, v.write⟩ e)
-  | .drainDevTo _ v e val => some (Gabbro.Core.Axiomatic.Ev.drainDevTo ⟨v.loc, v.gen, v.write⟩ e val)
-  | .drainDev l => some (Gabbro.Core.Axiomatic.Ev.drainDev l)
-  | .crash => some Gabbro.Core.Axiomatic.Ev.crash
-  | .resetDev d => some (Gabbro.Core.Axiomatic.Ev.resetDev d)
-  | _ => none
-/-- Step `i` synchronises with later `j`: lock release→acquire; spawn→spawned steps; end→join;
-    crash↔every step; ask→answer; free→later reallocation at the base; two waits for one lock;
-    releasing write read by acquiring read; step→later forced exit; grant/share→later forced exit;
-    outside access/device-write through a handle→later revoke of it (same loc/gen, no crash between,
-    row 21); queued device write→its drain. These are B happens-before edges read on steps (no release
-    sequences). -/
+/-- One step of the queue count for the device write `(via, e)` posted at step `w` at the word `l`: how many identical
+    writes are queued before it, and whether it is still queued. An identical earlier posting counts, a landed drain of
+    an identical write takes the oldest one, and a drain of the word, a crash and a partial reset empty the queue. -/
+def pendingStep (run : Run) (l : Loc) (via : Cap) (e : Event) (w : Nat) (st : Nat × Bool) (k : Nat) : Nat × Bool :=
+  match run[k]? with
+  | some (.devWrite _ v' e') => if v' = via ∧ e'.same e = true then
+      (if k < w then st.1 + 1 else st.1, st.2 || decide (k = w)) else st
+  | some (.drainDevTo _ v' e' _) => if v' = via ∧ e'.same e = true then
+      (if st.1 = 0 then (0, false) else (st.1 - 1, st.2)) else st
+  | some (.drainDev l') => if l' = l then (0, false) else st
+  | some .crash => (0, false)
+  | some (.resetDev _) => (0, false)
+  | _ => st
+/-- Whether the device write `(via, e)` posted at step `w` is still queued after the steps below `u`. -/
+def pendingAlive (run : Run) (l : Loc) (via : Cap) (e : Event) (w u : Nat) : Bool :=
+  ((List.range u).foldl (pendingStep run l via e w) (0, false)).2
+/-- Step `i` synchronises with later `j`: lock release→acquire; spawn→spawned steps; end→join; crash↔every step;
+    ask→answer; free→later reallocation at the base; two waits for one lock; releasing write read by acquiring read;
+    step→later forced exit; grant/share→later forced exit; outside access/device-write through a handle→later revoke of
+    it (same loc/gen, no crash between, row 21); queued device write→its drain. These are B happens-before edges read
+    on steps (no release sequences). -/
 def stepSync (run : Run) (i j : Nat) : Prop :=
   i < j ∧
   ((∃ c c' l r, run[i]? = some (.lockRelease c l) ∧ run[j]? = some (.lockAcquire c' l r) ∧
@@ -272,20 +276,17 @@ def stepSync (run : Run) (i j : Nat) : Prop :=
         e'.loc ≠ l ∨ ∃ k', k < k' ∧ k' < j ∧ (run[k']? = some (Step.drainDev l) ∨ run[k']? = some Step.crash ∨
           (∃ d, run[k']? = some (Step.resetDev d)) ∨
           (∃ v, run[k']? = some (Step.drainDevTo c' v' e' v) ∧
-            Gabbro.Core.Axiomatic.identAlive (fun k => (run[k]?).bind Step.evOf) l
-              ⟨v'.loc, v'.gen, v'.write⟩ e' k (k' + 1) = false))) ∧
+            pendingAlive run l v' e' k (k' + 1) = false))) ∧
       (∀ k, i < k → k < j → run[k]? ≠ some (.drainDev l)) ∧
       ∀ k, i < k → k < j → run[k]? ≠ some .crash ∧ run[k]? ≠ some .crashWarm ∧
         ∀ d, run[k]? ≠ some (.resetDev d) ∧
       (∀ k, i < k → k < j → ∀ c' v' e' val', run[k]? ≠ some (.drainDevTo c' v' e' val') ∨
-        ¬(v' = v ∧ e' = e) ∨ Gabbro.Core.Axiomatic.identAlive (fun k => (run[k]?).bind Step.evOf)
-          e.loc ⟨v.loc, v.gen, v.write⟩ e i (k + 1) = true)) ∨
+        ¬(v' = v ∧ e' = e) ∨ pendingAlive run e.loc v e i (k + 1) = true)) ∨
     (∃ c v e val, run[i]? = some (.devWrite c v e) ∧ run[j]? = some (.drainDevTo c v e val) ∧
       ∀ k, i < k → k < j → run[k]? ≠ some (.drainDev e.loc) ∧ run[k]? ≠ some .crash ∧
         (∀ d, run[k]? ≠ some (.resetDev d)) ∧
         ∀ c' v' e' val', run[k]? ≠ some (.drainDevTo c' v' e' val') ∨ ¬(v' = v ∧ e' = e) ∨
-          Gabbro.Core.Axiomatic.identAlive (fun k => (run[k]?).bind Step.evOf) e.loc
-            ⟨v.loc, v.gen, v.write⟩ e i (k + 1) = true))
+          pendingAlive run e.loc v e i (k + 1) = true))
 /-- Happens-before on the steps of a run: program order (steps of one context in order, the hardware's steps in none)
 and synchronisation, closed under transitivity. -/
 inductive StepHb (run : Run) : Nat → Nat → Prop

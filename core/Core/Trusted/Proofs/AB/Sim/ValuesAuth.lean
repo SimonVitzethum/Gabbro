@@ -46,7 +46,7 @@ theorem readValue_vis {s : State} {evs pre : List Ev} {domB : Ctx → Nat} {τ :
     rcases hshown.2 with ⟨h, e, a, d, he, _, _, hval⟩ | ⟨hz, h0⟩ |
       ⟨l', w, hh, ee, he1, hl'eq, he2, hw2, hl2, hval, hlt, hlast, hnodrain, hnocrash, hnoreset, hnodrainTo⟩ |
       ⟨hh, ee, vv, ww, he1, hloc1, he2, hw2t, hl2, hval, hlt, hpend⟩ |
-      ⟨c, base, size, gen, owner, label, kind, purpose, dur, ly, shp, content, l, hev, hb1, hb2, hval⟩ |
+      ⟨c, base, size, gen, owner, label, kind, purpose, dur, ly, shp, content, hev, hb1, hb2, hval⟩ |
       ⟨l, hres, h0⟩ | hf
     · exact Or.inl ⟨h, e, a, d, he, hval⟩
     · exact Or.inr (Or.inl ⟨hz, h0⟩)
@@ -214,7 +214,7 @@ theorem readValue_vis {s : State} {evs pre : List Ev} {domB : Ctx → Nat} {τ :
         hfun, haliveEv'⟩))))))
     · refine Or.inr (Or.inr (Or.inl ?_))
       exact ⟨c, base, size, gen, owner, label, kind, purpose, dur, ly, shp,
-        content, l, hev, hb1, hb2, hval⟩
+        content, hev, hb1, hb2, hval⟩
     · refine Or.inr (Or.inr (Or.inr (Or.inl ?_)))
       exact ⟨l, hres, h0⟩
     · exact Or.inr <| Or.inr <| Or.inr <| Or.inr <| Or.inl ⟨addr, hf⟩
@@ -236,23 +236,23 @@ theorem shown_update {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → N
               (∃ v, evs[k]? = some (.drainDevTo h' e' v) ∧ identAlive (fun j => evs[j]?) addr h' e' w' (k + 1) = false)))) ∨
       (∃ h e v w, evs[i]? = some (.drainDevTo h e v) ∧ e.loc = addr ∧ evs[w]? = some (.devWrite h e) ∧
         e.kind.writes = true ∧ e.loc = addr ∧ v = s.word addr ∧ w < i) ∨
-      (∃ c base size gen owner label kind purpose dur ly shp content l,
+      (∃ c base size gen owner label kind purpose dur ly shp content,
           evs[i]? = some (.allocFresh c base size gen owner label kind purpose dur ly shp content) ∧
-            base ≤ l ∧ l < base + size ∧ content l = s.word addr) ∨
+            base ≤ addr ∧ addr < base + size ∧ content addr = s.word addr) ∨
       (∃ l, (Execution.ofList evs domB dR).ResetsAt i l ∧ s.word addr = 0) ∨
       evs[i]? = some (.fault addr (s.word addr))) := by
   obtain ⟨hlt, hdisj⟩ := shownUpdate_vis (domB := domB) (dR := dR) E.vis E.hpre E.hlen E.noUnd hv
   refine ⟨hlt, ?_⟩
   rcases hdisj with h | h | ⟨l', w, hh, ee, he1, hl'eq, he2, hw2, hl2, hval, hlt2, hlast, -, -, -, -⟩ |
     ⟨hh, ee, vv, ww, he1, hloc1, he2, hw2t, hl2, hval, hlt, -⟩ |
-    ⟨c, base, size, gen, owner, label, kind, purpose, dur, ly, shp, content, l, hev, hb1, hb2, hval⟩ |
+    ⟨c, base, size, gen, owner, label, kind, purpose, dur, ly, shp, content, hev, hb1, hb2, hval⟩ |
     ⟨l, hres, h0⟩ | h
   · exact Or.inl h
   · exact Or.inr (Or.inl h)
   · exact Or.inr (Or.inr (Or.inl ⟨l', w, hh, ee, he1, hl'eq, he2, hw2, hl2, hval, hlt2, hlast⟩))
   · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨hh, ee, vv, ww, he1, hloc1, he2, hw2t, hl2, hval, hlt⟩)))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, base, size, gen, owner, label, kind, purpose, dur, ly, shp,
-      content, l, hev, hb1, hb2, hval⟩))))
+      content, hev, hb1, hb2, hval⟩))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, hres, h0⟩)))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr h)))))
 

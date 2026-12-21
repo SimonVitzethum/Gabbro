@@ -12,70 +12,54 @@ public import Core.Trusted.Platform.Hardware
 
 namespace Gabbro.Core.Ref
 
-/-- Outside steps in `s`: messages to started contexts (answers to ended ones too), questions and word
-    payloads at `Decl.qlabel` (a random answer at most once per ask under row 17), a relaxed outside
-    write, crash/fault as hardware allows. A confined party writes only through writable held handles on
-    its cell's pages, or through a stale `devCache` translation it kept (gate held-any at the loss time)
-    on the cached extent — the write right is read from the step's `cap`, as in B (`Holds ∨ StaleBefore`).
-    An outside read returns the word coherent hardware holds; incoherent hardware (no row 13) reads
-    DRAM (`s.durable`) or a pending device write, not the processors' dirty cache. Recorded
-    `ty`/`width` are the slot pair at a slot start in a live cell, else free, as in B. Rows
-    24-26 steps occur only without the row; a restore is a `CStep` step. An outside grant/share never
-    names a declared device (its picks are positional; an outside-held handle would shift them). -/
+/-- Whether the device cache may still answer for the handle `cap` of the outside context `c`. Without row 21 an entry
+    stays until a flush of `c` or a crash. With row 21 the translation is flushed at a revocation of the cell and at
+    `c`'s own loss of its handles (grant, end, domain change); an entry then remains only where another party freed or
+    quarantined the cell while `c` still holds a handle of it, so no live cell is reached through a stale entry. -/
+def StaleAllowed (hw : Hw) (s : State) (c : Ctx) (cap : Cap) : Prop :=
+  hw.iommuFlushOnRevoke = false ∨ ((cap.loc, cap.gen) ∉ s.revoked ∧
+    (∃ x ∈ s.held c, x.loc = cap.loc ∧ x.gen = cap.gen) ∧
+    ∀ cell, s.cells cap.loc = some cell → cell.gen = cap.gen → cell.state ≠ .live)
+
+/-- The outside context `c` accesses `ev` through a stale cached translation of `cap`, on the extent it cached; a word
+    of a cell that is live now is met at a slot of its layout or at none. -/
+abbrev StaleReach (hw : Hw) (s : State) (c : Ctx) (cap : Cap) (ev : Event) : Prop :=
+  StaleAllowed hw s c cap ∧ ∃ sz, (c, cap.loc, cap.gen, sz) ∈ s.devCache ∧ OnPages hw cap.loc sz ev.loc ∧
+    ∀ cell, s.cells cap.loc = some cell → cell.state = .live → cap.gen = cell.gen →
+      cap.loc ≤ ev.loc → ev.loc < cap.loc + cell.size →
+        cell.layout (ev.loc - cap.loc) = none ∨ cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width)
+/-- What confinement leaves the outside context `c`: the pages of the cell of a held, unrevoked handle, or a stale
+    translation; `w` is the write right the access needs. -/
+abbrev ConfinedReach (hw : Hw) (s : State) (c : Ctx) (cap : Cap) (ev : Event) (w : Prop) : Prop :=
+  (cap ∈ s.held c ∧ w ∧ (((cap.loc, cap.gen) ∉ s.revoked ∧
+    ∃ cell, s.cells cap.loc = some cell ∧ cap.gen = cell.gen ∧ OnPages hw cap.loc cell.size ev.loc ∧
+      (cap.loc ≤ ev.loc → ev.loc < cap.loc + cell.size →
+        cell.layout (ev.loc - cap.loc) = none ∨ cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width))) ∨
+    StaleReach hw s c cap ev)) ∨ (w ∧ StaleReach hw s c cap ev)
+
+/-- Outside steps in `s`: messages to started contexts (answers to ended ones too), questions and word payloads at
+    `Decl.qlabel` (a random answer at most once per ask under row 17), a relaxed outside write, crash/fault as
+    hardware allows. A confined party writes only through writable held handles on its cell's pages, or through a
+    stale `devCache` translation it kept (`StaleAllowed`) on the cached extent — the write right is read from the
+    step's `cap`, as in B (`Holds ∨ StaleBefore`). An outside read returns the word coherent hardware holds;
+    incoherent hardware (no row 13) reads DRAM (`s.durable`) or a pending device write, not the processors' dirty
+    cache. Recorded `ty`/`width` are the slot pair at a slot start in a live cell, else free, as in B. Rows 24-26
+    steps occur only without the row; a restore is a `CStep` step. An outside grant/share never names a declared
+    device (its picks are positional; an outside-held handle would shift them). -/
 def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : Bool) (s : State) : Step → Prop
   | .recv c m => s.started c = true ∧ m.label = decl.qlabel m.qid ∧ m.payload < 2 ^ 64 ∧
       (decl.random m.qid ≠ [] → hw.freshRandom = true →
         (s.received.filter fun p => p.1 == c && p.2.qid == m.qid).length <
         (s.askedBy.filter fun p => p.1 == c && p.2 == m.qid).length)
   | .access c cap ev a dur => decl.outside c = true ∧ (ev.kind = .write → hw.dmaCoherent = true) ∧
-      (conf c = true → ((cap ∈ s.held c ∧ (ev.kind = .write → cap.write = true) ∧
-        (((cap.loc, cap.gen) ∉ s.revoked ∧
-          ∃ cell, s.cells cap.loc = some cell ∧ cap.gen = cell.gen ∧ OnPages hw cap.loc cell.size ev.loc ∧
-            (cap.loc ≤ ev.loc → ev.loc < cap.loc + cell.size →
-              cell.layout (ev.loc - cap.loc) = none ∨
-                cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width))) ∨
-        ((hw.iommuFlushOnRevoke = false ∨ (cap.loc, cap.gen) ∉ s.revoked) ∧
-          ∃ sz, (c, cap.loc, cap.gen, sz) ∈ s.devCache ∧
-          OnPages hw cap.loc sz ev.loc ∧
-          ∀ cell, s.cells cap.loc = some cell → cell.state = .live → cap.gen = cell.gen →
-            cap.loc ≤ ev.loc → ev.loc < cap.loc + cell.size →
-              cell.layout (ev.loc - cap.loc) = none ∨
-                cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width))))) ∨
-      ((ev.kind = .write → cap.write = true) ∧
-        ((hw.iommuFlushOnRevoke = false ∨ (cap.loc, cap.gen) ∉ s.revoked) ∧
-          ∃ sz, (c, cap.loc, cap.gen, sz) ∈ s.devCache ∧
-          OnPages hw cap.loc sz ev.loc ∧
-          ∀ cell, s.cells cap.loc = some cell → cell.state = .live → cap.gen = cell.gen →
-            cap.loc ≤ ev.loc → ev.loc < cap.loc + cell.size →
-              cell.layout (ev.loc - cap.loc) = none ∨
-                cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width)))) ∧
+      (conf c = true → ConfinedReach hw s c cap ev (ev.kind = .write → cap.write = true)) ∧
       ev.ctx = c ∧ (ev.kind = .write ∨ ev.kind = .read) ∧ ev.order = .rlx ∧ ev.rf = none ∧ ev.label = 0 ∧
         a = none ∧ dur = 0 ∧
       ev.value < 2 ^ 64 ∧ (ev.kind = .read → (hw.dmaCoherent = true → ev.value = s.word ev.loc) ∧
         (hw.dmaCoherent = false → ev.value = s.word ev.loc ∨ ev.value = s.durable ev.loc ∨
           ∃ c' via' ev', (c', via', ev') ∈ s.devPending ∧ ev'.loc = ev.loc ∧ ev'.value = ev.value))
   | .devWrite c cap ev => decl.outside c = true ∧ hw.dmaCoherent = false ∧ ev.kind = .write ∧
-      (conf c = true → ((cap ∈ s.held c ∧ cap.write = true ∧
-        (((cap.loc, cap.gen) ∉ s.revoked ∧
-          ∃ cell, s.cells cap.loc = some cell ∧ cap.gen = cell.gen ∧ OnPages hw cap.loc cell.size ev.loc ∧
-            (cap.loc ≤ ev.loc → ev.loc < cap.loc + cell.size →
-              cell.layout (ev.loc - cap.loc) = none ∨
-                cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width))) ∨
-        ((hw.iommuFlushOnRevoke = false ∨ (cap.loc, cap.gen) ∉ s.revoked) ∧
-          ∃ sz, (c, cap.loc, cap.gen, sz) ∈ s.devCache ∧
-          OnPages hw cap.loc sz ev.loc ∧
-          ∀ cell, s.cells cap.loc = some cell → cell.state = .live → cap.gen = cell.gen →
-            cap.loc ≤ ev.loc → ev.loc < cap.loc + cell.size →
-              cell.layout (ev.loc - cap.loc) = none ∨
-                cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width))))) ∨
-      (cap.write = true ∧
-        ((hw.iommuFlushOnRevoke = false ∨ (cap.loc, cap.gen) ∉ s.revoked) ∧
-          ∃ sz, (c, cap.loc, cap.gen, sz) ∈ s.devCache ∧
-          OnPages hw cap.loc sz ev.loc ∧
-          ∀ cell, s.cells cap.loc = some cell → cell.state = .live → cap.gen = cell.gen →
-            cap.loc ≤ ev.loc → ev.loc < cap.loc + cell.size →
-              cell.layout (ev.loc - cap.loc) = none ∨
-                cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width)))) ∧
+      (conf c = true → ConfinedReach hw s c cap ev (cap.write = true)) ∧
       ev.ctx = c ∧ ev.order = .rlx ∧ ev.rf = none ∧ ev.label = 0 ∧ ev.value < 2 ^ 64
   | .drainDev l => hw.dmaCoherent = false ∧ ∃ c via ev, (c, via, ev) ∈ s.devPending ∧ ev.loc = l
   | .drainDevTo c via ev v => hw.dmaCoherent = false ∧ (c, via, ev) ∈ s.devPending ∧

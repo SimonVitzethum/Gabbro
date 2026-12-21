@@ -17,10 +17,10 @@ inductive WordEffect (s s' : State) (r : Step) (l : Loc) : Prop
   | none : s'.word l = s.word l → s'.durable l = s.durable l → (∀ v, (l, v) ∈ s'.dirty → (l, v) ∈ s.dirty) →
       ¬ r.writesWord l → ¬ r.setsWord s l → ¬ r.persistsWord s l → (r ≠ Step.crash ∧ r ≠ Step.crashWarm) → WordEffect s s' r l
   | write (v : Nat) : s'.word l = v → s'.durable l = s.durable l →
-      (∀ v', (l, v') ∈ s'.dirty → v' = v ∨ (l, v') ∈ s.dirty) → r.writesWord l → r.updateValue s v →
+      (∀ v', (l, v') ∈ s'.dirty → v' = v ∨ (l, v') ∈ s.dirty) → r.writesWord l → r.updateValue s l v →
       ¬ r.setsWord s l → ¬ r.persistsWord s l → r ≠ Step.crash → WordEffect s s' r l
   | set (v : Nat) : s'.word l = v → s'.durable l = v → (∀ v', (l, v') ∉ s'.dirty) → r.setsWord s l →
-      r.updateValue s v → ¬ r.persistsWord s l → r ≠ Step.crash → WordEffect s s' r l
+      r.updateValue s l v → ¬ r.persistsWord s l → r ≠ Step.crash → WordEffect s s' r l
   | persist : s'.word l = s.word l → s'.durable l = s.word l → (∀ v', (l, v') ∉ s'.dirty) → ¬ r.writesWord l →
       ¬ r.setsWord s l → r.persistsWord s l → r ≠ Step.crash → WordEffect s s' r l
   | crash : (r = Step.crash ∨ r = Step.crashWarm) → s'.word l = s.durable l → s'.durable l = s.durable l → s'.dirty = [] →
@@ -96,7 +96,7 @@ theorem effect_of {s : State} {r : Step} (hm : memorySafeAt s r) (hr : ∀ snap 
         exact if_neg hc
   | allocFresh c base size label kind purpose dur layout exec shape content =>
     by_cases hc : s.keeps c base size label kind exec = false ∧ base ≤ l ∧ l < base + size
-    · refine WordEffect.set (content l) ?_ ?_ (fun v hv => ?_) hc ⟨l, hc.2.1, hc.2.2, rfl⟩ (fun h => h) (fun h => by cases h)
+    · refine WordEffect.set (content l) ?_ ?_ (fun v hv => ?_) hc ⟨hc.2.1, hc.2.2, rfl⟩ (fun h => h) (fun h => by cases h)
       · show (if s.keeps c base size label kind exec = false ∧ base ≤ l ∧ l < base + size then content l else s.word l) = content l
         exact if_pos hc
       · show (if s.keeps c base size label kind exec = false ∧ base ≤ l ∧ l < base + size then content l else s.durable l) = content l

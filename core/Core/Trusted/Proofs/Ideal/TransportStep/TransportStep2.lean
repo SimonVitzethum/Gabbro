@@ -88,6 +88,14 @@ theorem tickApply_coreEquiv {s s' : State} (h : coreEquivState s s') (c : Ctx) (
       | (apply upd_congr helapsed (congrFun hdom c); rw [congrFun hdom c, congrFun helapsed])
       | (apply upd_congr harchElapsed (congrFun hdom c); rw [congrFun hdom c, congrFun harchElapsed])
 
+/-- Whether a stale translation may still answer depends on the held handles, the cells and the revoked generations. -/
+theorem staleAllowed_congr {hw : Hw} {a b : State} {c : Ctx} {cap : Cap} (hheld : a.held = b.held)
+    (hcells : a.cells = b.cells) (hrevoked : List.Perm a.revoked b.revoked) (h : StaleAllowed hw a c cap) :
+    StaleAllowed hw b c cap := by
+  rcases h with hio | ⟨hnotrev, hx, hnl⟩
+  · exact Or.inl hio
+  · exact Or.inr ⟨fun hm => hnotrev ((List.Perm.mem_iff hrevoked).mpr hm), by rw [← hheld]; exact hx,
+      by rw [← hcells]; exact hnl⟩
 /-- The outside steps transport between core-equivalent states. -/
 theorem outsideStep_congr {decl : Decl} {hw : Hw} {a b : State} (h : coreEquivState a b)
     {conf : Ctx → Bool} {faults crashes : Bool} {r : Step}
@@ -122,16 +130,12 @@ theorem outsideStep_congr {decl : Decl} {hw : Hw} {a b : State} (h : coreEquivSt
         · exact Or.inl ⟨fun hm => hnotrev ((List.Perm.mem_iff hrevoked).mpr hm), cell,
             by rw [← hcells]; exact hc1, hc2, hpg⟩
         · refine Or.inr ⟨?_, sz, (List.Perm.mem_iff hdevCache.1).mp hcache, hpg, ?_⟩
-          · rcases hflush with hio | hnotrev
-            · exact Or.inl hio
-            · exact Or.inr (fun hm => hnotrev ((List.Perm.mem_iff hrevoked).mpr hm))
+          · exact staleAllowed_congr hheld hcells hrevoked hflush
           · intro cell hcellb hlive hgen hle hlt
             rw [← hcells] at hcellb
             exact hlay cell hcellb hlive hgen hle hlt
       · refine Or.inr ⟨h2, ?_, sz, (List.Perm.mem_iff hdevCache.1).mp hcache, hpg, ?_⟩
-        · rcases hflush with hio | hnotrev
-          · exact Or.inl hio
-          · exact Or.inr (fun hm => hnotrev ((List.Perm.mem_iff hrevoked).mpr hm))
+        · exact staleAllowed_congr hheld hcells hrevoked hflush
         · intro cell hcellb hlive hgen hle hlt
           rw [← hcells] at hcellb
           exact hlay cell hcellb hlive hgen hle hlt
@@ -196,16 +200,12 @@ theorem outsideStep_congr {decl : Decl} {hw : Hw} {a b : State} (h : coreEquivSt
       · exact Or.inl ⟨fun hm => hnotrev ((List.Perm.mem_iff hrevoked).mpr hm), cell,
           by rw [← hcells]; exact hc1, hc2, hpg⟩
       · refine Or.inr ⟨?_, sz, (List.Perm.mem_iff hdevCache.1).mp hcache, hpg, ?_⟩
-        · rcases hflush with hio | hnotrev
-          · exact Or.inl hio
-          · exact Or.inr (fun hm => hnotrev ((List.Perm.mem_iff hrevoked).mpr hm))
+        · exact staleAllowed_congr hheld hcells hrevoked hflush
         · intro cell hcellb hlive hgen hle hlt
           rw [← hcells] at hcellb
           exact hlay cell hcellb hlive hgen hle hlt
     · refine Or.inr ⟨h2, ?_, sz, (List.Perm.mem_iff hdevCache.1).mp hcache, hpg, ?_⟩
-      · rcases hflush with hio | hnotrev
-        · exact Or.inl hio
-        · exact Or.inr (fun hm => hnotrev ((List.Perm.mem_iff hrevoked).mpr hm))
+      · exact staleAllowed_congr hheld hcells hrevoked hflush
       · intro cell hcellb hlive hgen hle hlt
         rw [← hcells] at hcellb
         exact hlay cell hcellb hlive hgen hle hlt
