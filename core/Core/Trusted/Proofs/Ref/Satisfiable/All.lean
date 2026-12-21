@@ -427,8 +427,15 @@ theorem freshRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0
     | (intro h; cases h; done)
     | (intro _ _ _ _ h; exact Option.noConfusion h)
     | (intro h; exact Option.noConfusion h)
-    | (refine ⟨fun _ _ h => by cases h, fun _ h => by cases h, fun h => by cases h, by omega, by omega, ?_,
-        fun _ _ h => by cases h⟩; intro _ _ _ _ h; cases h)
+    | (refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+        first
+          | (intro _ _ h; cases h)
+          | (intro _ h; cases h)
+          | (intro h; cases h)
+          | omega
+          | (intro _ _ h; cases h)
+          | (intro _ _ _ _ h; cases h)
+          | (intro _ _ h; cases h))
 
 def warmRun : Run := [.crashWarm]
 
