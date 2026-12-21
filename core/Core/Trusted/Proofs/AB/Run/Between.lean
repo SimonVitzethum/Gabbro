@@ -104,13 +104,18 @@ theorem emitted_block {code : Code} {decl : Decl} {hw : Hw} :
         subst hr
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, rfl⟩))))
       | clockJump =>
+        obtain rfl : i = 0 := by
+          simp only [CEv.emit, List.length_cons, List.length_nil] at hi
+          omega
+        simp only [CEv.emit, List.cons_append, List.nil_append, List.getElem?_cons_zero, Option.some.injEq] at hr
+        subst hr
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩)))))))
       | undSet =>
         obtain rfl : i = 0 := by
           simp only [CEv.emit, List.length_cons, List.length_nil] at hi
           omega
         simp only [CEv.emit, List.cons_append, List.nil_append, List.getElem?_cons_zero, Option.some.injEq] at hr
         subst hr
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩)))))))
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, rfl⟩)))))))
       | restore =>
         obtain rfl : i = 0 := by
