@@ -144,7 +144,7 @@ def CodeModel.NonVacuousHead (M : CodeModel) : Prop :=
     (∀ party a v, e ≠ .undWrite party a v) → (∀ party a, e ≠ .undRead party a) →
     (∀ k r v, e ≠ .undSet k r v) → (∀ k npc, e ≠ .undRip k npc) →
     (∀ k r v, e ≠ .undRegRead k r v) → (∀ k v, e ≠ .undFlagsRead k v) →
-    (∀ k v, e ≠ .undFlagsSet k v) → (∀ vp ps sz, e ≠ .alias vp ps sz) →
+    (∀ k v, e ≠ .undFlagsSet k v) → (∀ vp ps sz, e ≠ .aliasPage vp ps sz) →
     (∀ k rip nxt, e ≠ .physObsCF k rip nxt) → (∀ a v, e ≠ .copyOut a v) →
     (∀ a v, e ≠ .physObs a v) → e ≠ .restore → (∀ v, e ≠ .clockJump v) → (∀ k, e ≠ .resetDev k) →
     ∃ p os hw, ∃ tr : S.STrace, ∃ (i : Nat) (st : S.SState)

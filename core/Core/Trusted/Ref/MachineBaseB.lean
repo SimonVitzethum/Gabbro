@@ -111,7 +111,7 @@ structure State where
   physSeen : List (Loc × Nat) := []
   /-- Words a fresh allocation (row 31) left free and nothing has since valued: read at top label. -/
   freshFree : List Loc := []
-    /-- Foreign mappings the host made (row 25, `Step.alias`): triples (virtual base, physical
+    /-- Foreign mappings the host made (row 25, `Step.aliasPage`): triples (virtual base, physical
     base, extent in words) under which one physical range answers at a second address. An access
     at a virtual address in such a triple (with virtual ≠ physical) is through the foreign
     mapping, and `memorySafeAt`/`TypedRun` refuse it as not handle-based. A crash clears the

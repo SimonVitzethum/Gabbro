@@ -118,7 +118,7 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
     /- Row 25 (`residentPrivate`): without the row the host also aliases a physical range at a
       second virtual address (remapping, merging; no copy out). The triple is recorded in
       `State.aliases` and accesses through it are refused by the legs. -/
-  | .alias virt phys size => hw.residentPrivate = false ∧ virt ≠ phys ∧ 0 < size ∧
+  | .aliasPage virt phys size => hw.residentPrivate = false ∧ virt ≠ phys ∧ 0 < size ∧
       virt + size ≤ 2 ^ 64 ∧ phys + size ≤ 2 ^ 64
     /- Row 24: without the row an undeclared party reads a register of any context (the
       `CStep.undRegRead` step binds the value to the register; as an outside step on the

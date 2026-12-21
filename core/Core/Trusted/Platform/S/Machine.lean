@@ -416,10 +416,10 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
         { s with threads := fun j => if j = k then some { t with flags := flagsOfNat v } else s.threads j }
   /- Row 25 (`SHw.residentPrivate`): the host aliases a physical range at a second virtual
     address; recorded in `aliases`, which `MemSafe` reads at every access. -/
-  | alias {s : SState} {virt phys size : Nat} :
+  | aliasPage {s : SState} {virt phys size : Nat} :
       hw.residentPrivate = false → virt ≠ phys → 0 < size → virt + size ≤ 2 ^ 64 →
       phys + size ≤ 2 ^ 64 →
-      SStep code os hw s (.alias virt phys size) { s with aliases := (virt, phys, size) :: s.aliases }
+      SStep code os hw s (.aliasPage virt phys size) { s with aliases := (virt, phys, size) :: s.aliases }
   /- Row 26 (`SHw.noPhysicalObservation`): a physical trace observes a thread's control flow
     (`rip`, next address) with no byte observed; the state does not change and `MemSafe`
     sees the trace step. -/
