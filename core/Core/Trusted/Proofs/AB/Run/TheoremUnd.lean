@@ -103,6 +103,11 @@ theorem word_lt_take {code : Code} {decl : Decl} {hw : Hw} :
         interval_cases i
         simp only [State.after, List.take_zero, List.foldl_nil]
         exact hword0 l
+      | clockJump =>
+        simp only [CEv.emit, List.length_cons, List.length_nil] at hi
+        interval_cases i
+        simp only [State.after, List.take_zero, List.foldl_nil]
+        exact hword0 l
       | undSet =>
         simp only [CEv.emit, List.length_cons, List.length_nil] at hi
         interval_cases i
@@ -244,6 +249,13 @@ theorem emitted_und_bounds {code : Code} {decl : Decl} {hw : Hw} :
         exact ⟨fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ _ _ _ _ _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
           fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true])⟩
       | glitch =>
+        simp only [CEv.emit, List.length_cons, List.length_nil] at hi
+        interval_cases i
+        simp only [CEv.emit, List.getElem?_cons_zero] at hr
+        cases hr
+        exact ⟨fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ _ _ _ _ _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
+          fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true])⟩
+      | clockJump =>
         simp only [CEv.emit, List.length_cons, List.length_nil] at hi
         interval_cases i
         simp only [CEv.emit, List.getElem?_cons_zero] at hr
