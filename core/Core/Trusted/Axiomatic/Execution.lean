@@ -341,14 +341,14 @@ def Execution.Zeroes (x : Execution) (u l : Nat) : Prop :=
         ¬ x.KeepsAt u) ∨
   (∃ c h, x.event u = some (.erase c h) ∧ x.Covers h l)
 
-/-- Event `u` creates a cell covering `l` without zeroing it (hardware without row 31): the word takes
-    the free contents the event carries, in memory and in durable contents. -/
+/-- Event `u` creates a cell covering `l` without zeroing it (row 31 absent): the word takes the
+    event's free contents, in memory and durable contents. -/
 def Execution.FreshAt (x : Execution) (u l : Nat) : Prop :=
   ∃ c base size gen owner label kind purpose d ly shp content,
     x.event u = some (.allocFresh c base size gen owner label kind purpose d ly shp content) ∧
     base ≤ l ∧ l < base + size ∧ ¬ x.KeepsAt u
-/-- Event `u` is a partial reset of a device (hardware without row 30) that zeroes the word `l` of a cell
-    the device context created, in memory and in durable contents. -/
+/-- Event `u` is a partial reset (row 30 absent) zeroing a device-created cell's word `l`, in memory
+    and durable contents. -/
 def Execution.ResetsAt (x : Execution) (u l : Nat) : Prop :=
   ∃ d a c base size gen owner label kind purpose,
     x.event u = some (.resetDev d) ∧ c = d ∧ base ≤ l ∧ l < base + size ∧
@@ -366,10 +366,8 @@ def Execution.Faults (x : Execution) (u l v : Nat) : Prop := x.event u = some (.
 def Execution.Updates (x : Execution) (u l : Nat) : Prop :=
   x.WritesAt u l ∨ x.Zeroes u l ∨ x.FreshAt u l ∨ x.ResetsAt u l ∨ ∃ v, x.Faults u l v
 open Classical in
-/-- The word `l` is unwritten fresh content at event `i` in index order: a fresh allocation covering it
-    and not keeping its contents created it, no crash (by index) and no later update of it stands between,
-    and no later fresh allocation covers it (a keeping creation also ends the freshness, as in A). A read
-    of it carries top label. -/
+/-- The word `l` is unwritten fresh content at event `i` in index order (a non-keeping fresh creation,
+    no crash or later update or fresh covering between); a read of it carries top label. -/
 def Execution.FreshIn (x : Execution) (i l : Nat) : Prop :=
   ∃ u, x.FreshAt u l ∧ u < i ∧
     (∀ k, u < k → k < i → x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm) ∧

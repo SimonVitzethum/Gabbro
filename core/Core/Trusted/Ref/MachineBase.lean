@@ -90,9 +90,8 @@ structure Ctl where
     control state of the contexts with the microarchitectural state, which a restore also sets back
     exactly: the replay is visible in the run (the program executes the snapshotted steps again),
     and independently the hygiene legs forbid the restore event itself, because the rewound key
-    bookkeeping lets a key be used twice. The device queues (`devPending`/`devCache`) are deliberately
-    no part of a snapshot: a host snapshot captures the program's reference state only, and not
-    rewinding queued device writes is the stricter choice (they stay drained-visible, never replayed). -/
+    bookkeeping lets a key be used twice. The device queues are no part of a snapshot (not rewinding
+    queued device writes is the stricter choice). -/
 structure Snap where
   cells : Loc → Option Cell
   word : Loc → Nat
@@ -364,13 +363,11 @@ structure State where
     revocation/free/quarantine, until that context's flush. A device may write through a cached
     translation of a dead generation unless row 21 (`iommuFlush`) holds for a revocation. -/
   devCache : List (Ctx × Loc × Nat × Nat) := []
-    /-- Device writes queued in the posted-write interconnect (hardware without row 13): writer
-    context, handle and recorded event, newest first; a drain makes the newest value at its word
-    the contents, drops the word's queued writes, and records it. A crash empties queue and caches. -/
+    /-- Device writes queued in the posted-write interconnect (no row 13), newest first; a drain makes
+    the newest value at its word the contents and drops the word's queued writes. A crash empties it. -/
   devPending : List (Ctx × Cap × Event) := []
-    /-- The contexts that have held a handle so far (allocating, granted/shared one, or taking a
-    forced exit's handles), in order of first appearance: the holders a revocation, free or
-    quarantine leaves a stale `devCache` entry for. Kept through a crash like `lockRank`. -/
+    /-- Contexts that have held a handle so far, in first-appearance order: the holders a revocation,
+    free or quarantine leaves a stale `devCache` entry for. Kept through a crash like `lockRank`. -/
   capCtxs : List Ctx := []
     /-- Words a host copied out of memory (row 25, `Step.copyOut`): address and value then. A copy
       stays readable after erasure in memory, which is what row 25 excludes. -/

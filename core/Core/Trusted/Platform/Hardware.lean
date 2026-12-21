@@ -115,14 +115,11 @@ structure Hw where
       interconnect drains them. The default is the unselected case, like every row's: an unlabelled
       hardware choice selects no row. -/
   dmaCoherent : Bool := false
-  /-- Revoking a confined party's window (unmapping it) completes the invalidation of every device translation
-      cache (as PCIe ATS keeps one) and drains the writes translated before, before any later access
-      (row 21). The step itself records the stale translations per holding context in `State.devCache`;
-      this row then forbids writing through them (and B's executions require the flush at the revocation).
-      The default is the unselected case. -/
+  /-- Revoking a confined party's window flushes every device translation cache and drains the writes
+      translated before any later access (row 21); stale translations are recorded per holding context
+      in `State.devCache`, and B's executions require the flush at the revocation. Default: unselected. -/
   iommuFlushOnRevoke : Bool := false
-  /-- Eight aligned bytes persist atomically on power failure (ADR/eADR): a crash never tears a word
-      between its old and new durable contents (row 11). The default is the unselected case. -/
+  /-- Eight aligned bytes persist atomically (row 11): a crash never tears a word. Default: unselected. -/
   persistAtomic8 : Bool := false
   /-- The most instructions one transient run may execute (its window). Its summed hardware duration
       charges the timeline and observation time, never a declared budget or hold limit. -/
@@ -188,23 +185,15 @@ structure Hw where
   /-- No snapshot restore/rollback/fork of the running state (row 27): only when `false` may a `restore`
       step rewind the whole state, key and nonce bookkeeping included. -/
   noRestore : Bool := true
-  /-- The shared memory system (DRAM banks and row buffers, the memory controller, the interconnect, the
-      package frequency and SMT ports) is partitioned for domain `d` (rows 1 and 2, `memPartitioned`):
-      outside noise from another domain then never reaches the timing cell of `d` through the shared
-      memory system; without it a `noise` step may set that cell's state, so coupling through the shared
-      memory system is a run. -/
+  /-- The shared memory system is partitioned for domain `d` (rows 1 and 2, `memPartitioned`): without
+      it a `noise` step may set `d`'s timing cell through the shared memory system. -/
   memPartitioned : Nat → Bool := fun _ => false
-  /-- Frequency and every row field stay as they are over the whole run (row 29, `stableHw`): no DVFS that
-      changes a duration, no microcode or firmware change of the speculation or fault fields mid-run.
-      Without it those fields may change mid-run (`noise` on any cell, a fault, a register glitch and a
-      transient run under the patched fields are steps then). -/
+  /-- Frequency and every row field stay over the whole run (row 29, `stableHw`); without it they may
+      change mid-run (`noise`, a fault, a glitch and a patched transient run are steps then). -/
   stableHw : Bool := false
-  /-- No partial reset (row 30, `noPartialReset`): no device reset (FLR), CPU or memory offline or suspend
-      mid-run; without it a `resetDev` step resets one device context and its pending device writes and
-      cached translations while the rest runs on. -/
+  /-- No partial reset (row 30, `noPartialReset`); without it a `resetDev` step resets one device. -/
   noPartialReset : Bool := false
-  /-- A fresh allocation is zeroed (row 31, `zeroesFresh`); without it the contents of a fresh allocation are
-      free (`Step.allocFresh`, labelled top where read unwritten), as at a free start. -/
+  /-- A fresh allocation is zeroed (row 31, `zeroesFresh`); without it its contents are free. -/
   zeroesFresh : Bool := false
 
 /-- The cryptographic hardness row 23 (`crypto`) assumes of the hardware's keyed hash and key store, as a

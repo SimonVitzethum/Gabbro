@@ -12,20 +12,14 @@ public import Core.Trusted.Platform.Hardware
 
 namespace Gabbro.Core.Ref
 
-/-- Outside steps in `s`: a message to any started context (answers to ended contexts are steps too), any
-    question, any word payload, label `Decl.qlabel` (a random answer at most once per ask under
-    row 17); a relaxed outside write; crash/fault when the hardware allows. A confined party writes
-    only through writable held handles on the pages its handle-generation cell touches (whole pages,
-    beside the cell too, which breaks memory safety), or through a stale cached translation in its
-    `devCache` entry (left when it lost its last handle of the cell, gate held-any at the loss
-    time) on the pages of the cached extent — the write right is read from the step's `cap` in
-    either branch, as in B (`Holds ∨ StaleBefore`).
-    Recorded `ty`/`width` are access recording, not a capability: the slot pair inside the live cell at a
-    slot start, free at layout holes, beside the cell, and through a stale cached translation once the
-    cell ended/was reallocated, as in B. Rows 24–26: an undeclared party reads/writes any word, copies a
-    word out, or observes a word physically, only without the row; a restore is a `CStep` step, not an
-    outside step here. An outside grant/share never names a declared device as recipient: a device
-    program picks its handles by position, so an outside-held handle would shift every pick. -/
+/-- Outside steps in `s`: messages to started contexts (answers to ended ones too), questions and word
+    payloads at `Decl.qlabel` (a random answer at most once per ask under row 17), a relaxed outside
+    write, crash/fault as hardware allows. A confined party writes only through writable held handles on
+    its cell's pages, or through a stale `devCache` translation it kept (gate held-any at the loss time)
+    on the cached extent — the write right is read from the step's `cap`, as in B (`Holds ∨ StaleBefore`).
+    Recorded `ty`/`width` are the slot pair at a slot start in a live cell, else free, as in B. Rows
+    24-26 steps occur only without the row; a restore is a `CStep` step. An outside grant/share never
+    names a declared device (its picks are positional; an outside-held handle would shift them). -/
 def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : Bool) (s : State) : Step → Prop
   | .recv c m => s.started c = true ∧ m.label = decl.qlabel m.qid ∧ m.payload < 2 ^ 64 ∧
       (decl.random m.qid ≠ [] → hw.freshRandom = true →

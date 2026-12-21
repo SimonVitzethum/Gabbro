@@ -13,14 +13,11 @@ open Gabbro.Core.Ref
     than `0` only after a spawn since the last crash; a forced-out context does nothing until the next crash but
     receive answers, and, forced out between two instructions, its last event before the exit, answers aside, ends
     an instruction with its touch, is a transient run, a hardware register change or a crash), outside parties write
-    (a confined one only through held writable handles, or a stale translation it kept on losing one, on the pages
-    its cell touches; a write on coherent hardware, row 13, else queued as `devWrite`), touch shared timing cells, may
-    preempt only without row 22, and may grant/share to any non-device party (the clearance legs check the
-    recipient); faults and crashes only as `hw` allows; the runtime holds; handoff edges are exactly the canonical
-    ones. The start image seeds first reads and the first crash image (`img`, through `seedVal`/`DurableImage`) and
-    the timing fold (`ua0`); both zero at the canonical start. The recorded
-    `ty`/`width` of an outside access is the slot's pair at a slot start in a live cell, else free (a layout hole, a
-    stale cached translation), as in A. -/
+    (a confined one only through held writable handles, or a stale translation it kept, on its cell's pages; row 13,
+    else queued as `devWrite`), touch shared timing cells, preempt only without row 22, and grant/share only to
+    non-device parties; faults and crashes only as `hw` allows; the runtime holds; handoff is canonical. The start
+    image seeds first reads and the crash image (`img`) and timing fold (`ua0`), both zero at the canonical start;
+    an outside access records its cell's slot pair, else free, as in A. -/
 def ExecutionOfFrom (code : Code) (hw : Hw) (outside device : Ctx → Bool) (clearance : Ctx → Nat)
     (dom0 : Ctx → Nat) (t0 : Ctx → TCtl) (img ua0 : Nat → Nat) (x : Execution) : Prop :=
   x.img0 = img ∧ x.ua0 = ua0 ∧ x.WellFormed ∧ x.domain0 = dom0 ∧ Runtime x ∧

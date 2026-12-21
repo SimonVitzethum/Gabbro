@@ -149,17 +149,17 @@ public meta def trustedPureModules : List Name := trustedBaseModules ++ trustedH
     120 codepoints is itself an error (the width rule in `packageErrors`). The limit only falls;
     it rises only to the measured value when a verified finding requires tier-1 text that
     comment-only cuts cannot fit (PERFECT-MODEL §7 states the same rule). The value is the measured
-    size (13 468 weighted lines), raised from 13 466 to the measured value for the R10B r4
-    restriction of outside grants/shares to non-device recipients. -/
-public meta def trustedBaseLimit : Nat := 13468
+    size (14 178 weighted lines), raised from 13 468 to the measured value for the FZB findings
+    (rows 24-31 with their steps on A, B and S, the warm-restart and fresh-allocation forms, and
+    the split nonvacuous statement) after comment-only cuts. -/
+public meta def trustedBaseLimit : Nat := 14178
 
 /-- The size limit of tier 3 (the hardware rows), in the same weighted lines as `trustedBaseLimit` and
     under the same width rule. The limit only falls; it rises only to the measured value under the
-    rule at `trustedBaseLimit`. The value is the measured size (6 388 weighted lines), raised from
-    6 308 to the measured value for the R10B merge (window hand-on between parties on S with exact
-    aligned allocation to outside/device recipients, `giveWin` named in `envMasked`) after the
-    tier-3 findings above. -/
-public meta def trustedHardwareLimit : Nat := 6388
+    rule at `trustedBaseLimit`. The value is the measured size (6 498 weighted lines), raised from
+    6 388 to the measured value for the FZB findings (rows 24-31 fields and steps on S) after
+    comment-only cuts. -/
+public meta def trustedHardwareLimit : Nat := 6498
 
 /-- The module of the goal statement: every guarantee is read from its import closure. -/
 public meta def goalModule : Name := `Core.Trusted.Goal.Statement
