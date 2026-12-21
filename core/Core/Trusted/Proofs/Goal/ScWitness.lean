@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Axiomatic.Behaviour
+public import Core.Trusted.Proofs.Ideal.IdealSound
 import Mathlib.Tactic.IntervalCases
 
 /- Satisfiability of the `mca` refuter bundle of `CodeModel.NonVacuous` at the measure of
@@ -71,7 +72,8 @@ def coursePred (e : Ev) : Bool :=
 theorem coursePred_iff (e : Ev) : coursePred e = true ↔
     e.timing = false ∧ (e = .crash ∨ e = .crashWarm ∨ (e.ctx = 0 ∧ e.ofHw = false)) := by
   cases e <;> simp only [coursePred, Ev.timing, Ev.ctx, Ev.ofHw, Bool.not_eq_true,
-    Bool.not_false, Bool.true_and, Bool.and_true, beq_iff_eq, and_true, true_and, or_true,
+    Bool.not_false, Bool.not_true, Bool.true_and, Bool.and_true, Bool.and_false,
+    Bool.false_and, beq_iff_eq, and_true, true_and, or_true,
     true_or, and_false, false_and, or_false, false_or, reduceCtorEq]
 
 /-- A singleton in a filtered filterMap comes from an index. -/
@@ -115,11 +117,8 @@ theorem exists_two_of_filterMap_filter {l : List Nat} {g : Nat → Option Ev} {p
           simp only [List.filterMap_cons, hg0] at h
           by_cases hp : p e = true
           · rw [List.filter_cons_of_pos hp] at h
-            have heq : e = a := by injection h
-            subst heq
-            have htail : (l.filterMap g).filter p = [b] := by
-              injection h with h1 h2
-              exact h2
+            simp only [List.cons.injEq] at h
+            obtain ⟨rfl, htail⟩ := h
             obtain ⟨j, hj, hgj⟩ := exists_of_filterMap_filter_singleton htail
             exact ⟨i0, List.mem_cons_self, j, List.mem_cons_of_mem i0 hj, hg0, hgj,
               hlt j hj⟩
@@ -138,7 +137,8 @@ theorem scThreadIsC : scBadX.ThreadIsC Ev.untimed 0 [scR2u, scR1u] := by
   refine ⟨[2, 3], List.pairwise_cons.mpr
     ⟨fun a ha => by simp only [List.mem_singleton] at ha; omega,
       List.pairwise_cons.mpr ⟨fun a ha => absurd ha List.not_mem_nil,
-        List.Pairwise.nil⟩⟩, ?_, by simp only [hev2, hev3, Option.map_some, scR2_untimed, scR1_untimed]⟩
+        List.Pairwise.nil⟩⟩, ?_, by simp only [List.map_cons, List.map_nil, hev2, hev3, Option.map_some, scR2_untimed,
+        scR1_untimed]⟩
   intro i
   by_cases hi : i < 4
   · interval_cases i
@@ -205,7 +205,7 @@ theorem exists_threadIsC {y : Execution} (hy : y.WellFormed) :
           rw [hEv] at hpredeq
           simp only [Option.map_some, Option.getD_some] at hpredeq
           obtain ⟨ht, hdisj⟩ := (coursePred_iff e).mp hpredeq
-          exact ⟨e, hEv, ht, hdisj⟩
+          exact ⟨e, rfl, ht, hdisj⟩
     · rintro ⟨e, hev, ht, hdisj⟩
       rw [his', List.mem_filter]
       have hsize : i < y.size := by
@@ -224,7 +224,6 @@ theorem exists_threadIsC {y : Execution} (hy : y.WellFormed) :
     | nil => rfl
     | cons i0 l ih =>
         obtain ⟨e, hev⟩ := hl i0 (List.mem_cons_self)
-        rw [hev]
         simp only [List.map_cons, List.filterMap_cons, hev, Option.map_some]
         rw [ih (fun i hi => hl i (List.mem_cons_of_mem i0 hi))]
   exact hsome is' (fun i hi => by
@@ -259,7 +258,6 @@ theorem scMcaRefuter_erfuellbar : ∃ x : Execution,
         | nil => rfl
         | cons i0 l ih =>
             obtain ⟨e, hev⟩ := hl i0 (List.mem_cons_self)
-            rw [hev]
             simp only [List.map_cons, List.filterMap_cons, hev, Option.map_some]
             rw [ih (fun i hi => hl i (List.mem_cons_of_mem i0 hi))]
       have h1 := hsome is' (fun i hi => by
