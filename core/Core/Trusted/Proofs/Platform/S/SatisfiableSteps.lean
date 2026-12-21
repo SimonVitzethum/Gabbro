@@ -423,4 +423,26 @@ theorem memSafe_erfuellbar : ∃ img tr, MemSafe tr img ∧
   · have h2 : witTrace.access witImg 2 = some ⟨0, word (2 ^ 32), false, 0, false, false⟩ := rfl
     rw [h2, wit_word32]
 
+theorem undRegRead_erfuellbar :
+    ∃ hw, SStep (fun _ => none) genericOs hw (witState 0) (.undRegRead 0 .rax 5) (witState 0) :=
+  ⟨{ shwZero with noUndeclaredAccess := false }, SStep.undRegRead rfl (by omega) rfl rfl⟩
+
+theorem undFlagsRead_erfuellbar :
+    ∃ hw, SStep (fun _ => none) genericOs hw (witState 0) (.undFlagsRead 0 0) (witState 0) :=
+  ⟨{ shwZero with noUndeclaredAccess := false, rflags := fun _ => 0 },
+    SStep.undFlagsRead rfl (by omega) rfl rfl⟩
+
+theorem undFlagsSet_erfuellbar :
+    ∃ hw t, SStep (fun _ => none) genericOs hw (witState 0) (.undFlagsSet 0 0) t :=
+  ⟨{ shwZero with noUndeclaredAccess := false }, _, SStep.undFlagsSet rfl (by omega) rfl⟩
+
+theorem aliasPage_erfuellbar :
+    ∃ hw t, SStep (fun _ => none) genericOs hw (witState 0) (.aliasPage 0 1 4096) t :=
+  ⟨{ shwZero with residentPrivate := false }, _,
+    SStep.aliasPage rfl (by decide) (by omega) (by omega) (by omega)⟩
+
+theorem physObsCF_erfuellbar :
+    ∃ hw, SStep (fun _ => none) genericOs hw (witState 0) (.physObsCF 0 0 1) (witState 0) :=
+  ⟨{ shwZero with noPhysicalObservation := false }, SStep.physObsCF rfl rfl rfl⟩
+
 end Gabbro.Core.S
