@@ -134,7 +134,7 @@ theorem safe_of_get {run : Run} (h : run.all Step.raceSafe = true) {k : Nat} {st
 theorem raceFree_of_atomic {init : State} {run : Run} (h : run.all Step.raceSafe = true) : RaceFree init run := by
   refine ⟨fun i j hr => ?_, fun i _ c _ _ _ hi _ _ _ _ => ?_, fun i c _ _ _ _ _ hi _ _ _ => ?_,
     fun _ z _ _ _ _ _ _ _ _ _ hz _ _ _ _ => ?_, fun i _ c _ _ _ _ hi _ _ _ _ => ?_,
-    fun _ _ _ _ _ _ hf _ _ _ => ?_⟩
+    fun i f via cz e hi hf hfi _ => ?_⟩
   · rcases hr with ⟨_, _, e1, _, _, _, _, e2, _, _, hi, hj, _, ha, _, _⟩ | ⟨_, e, _, he, _⟩ |
       ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, _, _, hj, _⟩ | ⟨ri, _, _, _, _, _, _, hri, ht, _⟩ |
       ⟨ri, _, _, hri, _, hw, _⟩ | ⟨_, _, _, _, _, hi7, _⟩ | ⟨_, _, _, _, _, _, _, hi8, _⟩ |
