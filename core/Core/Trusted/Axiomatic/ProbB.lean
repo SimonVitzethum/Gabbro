@@ -113,7 +113,7 @@ noncomputable def Execution.actsOf (x : Execution) (c : Ctx) : Nat :=
 def ProgressEnabledB (E : Execution → Prop) (outside : Ctx → Bool) (x : Execution) (c : Ctx) : Prop :=
   ∃ y, E y ∧ x.Extends y ∧
     (∀ i, x.size ≤ i → y.event i ≠ some .crash ∧ y.event i ≠ some .crashWarm ∧ (∀ l v, y.event i ≠ some (.fault l v)) ∧
-      ∀ c' pc r v h, y.event i ≠ some (.glitch c' pc r v h) ∧ ∀ c' pc r v h npc, y.event i ≠ some (.glitchPc c' pc r v h npc)) ∧
+      (∀ c' pc r v h, y.event i ≠ some (.glitch c' pc r v h)) ∧ (∀ c' pc r v h npc, y.event i ≠ some (.glitchPc c' pc r v h npc))) ∧
     ((∃ i, x.size ≤ i ∧ y.AdvancesIn outside c i) ∨
       ∃ i cell w j, x.size ≤ i ∧ y.event i = some (.touch c cell w) ∧
         j < x.size ∧ x.AdvancesIn outside c j)

@@ -280,7 +280,7 @@ def firstAnswer (q : Nat) (h : List Choice) : Option Nat :=
 def ProgressEnabled (code : Code) (decl : Decl) (hw : Hw) (u : CSys) (c : Ctx) : Prop :=
   ∃ es u' st v d cell w rd t, ReachesBy (CStep code decl hw) u es u' ∧
     (∀ e ∈ es, e ≠ some (.env .crash) ∧ e ≠ some (.env .crashWarm) ∧ (∀ l v, e ≠ some (.env (.fault l v))) ∧
-      ∀ c' pc r v' cap, e ≠ some (.glitch c' pc r v' cap) ∧ ∀ c' pc r v' cap npc, e ≠ some (.glitchPc c' pc r v' cap npc)) ∧
+      (∀ c' pc r v' cap, e ≠ some (.glitch c' pc r v' cap)) ∧ (∀ c' pc r v' cap npc, e ≠ some (.glitchPc c' pc r v' cap npc))) ∧
     CStep code decl hw u' (some (.act c (some st) v d cell w rd)) t ∧
       st.synchronizes (fun d => decl.outside d && !decl.device d) = true ∧ st.givesFresh u'.ref
 

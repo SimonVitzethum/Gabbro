@@ -271,8 +271,8 @@ def SystemKept (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw) 
         (∀ t, t < m' → SysStep codes decls hws n w (state' t) (label' t) (state' (t + 1))) ∧
         (∀ s, m ≤ s → s < m' → ¬ Broken w n state' label' s) ∧
         (∀ t k, m ≤ t → t < m' → (∀ l v, label' t k ≠ some (.env (.fault l v))) ∧
-          ∀ c pc r v cap, label' t k ≠ some (.glitch c pc r v cap) ∧
-          ∀ c pc r v cap npc, label' t k ≠ some (.glitchPc c pc r v cap npc)) ∧
+          (∀ c pc r v cap, label' t k ≠ some (.glitch c pc r v cap)) ∧
+          (∀ c pc r v cap npc, label' t k ≠ some (.glitchPc c pc r v cap npc))) ∧
         ∃ p ∈ g, ∃ t st v d cell w' rd, m ≤ t ∧ t < m' ∧ label' t p.1 = some (.act p.2 (some st) v d cell w' rd) ∧
           st.synchronizes (fun d => (decls p.1).outside d && !(decls p.1).device d) = true ∧
             st.givesFresh ((state' t).1 p.1).ref)
