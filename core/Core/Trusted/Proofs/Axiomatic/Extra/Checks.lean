@@ -108,4 +108,60 @@ theorem lockRanked_of (h : noClash rankClash evs = true) : LockRanked (Execution
     · rw [decide_eq_false hr] at this
       cases this
 
+/-- Every access of the list is a write naming no source. -/
+def faithfulOk (evs : List Ev) : Bool := evs.all fun e => match e with
+  | .access _ ev _ _ => decide (ev.kind = .write ∧ ev.rf = none)
+  | _ => true
+
+/-- A list whose accesses are all writes naming no source keeps `FaithfulB` trivially. -/
+theorem faithfulB_of (h : faithfulOk evs = true) : FaithfulB (Execution.ofList evs dom) := by
+  refine ⟨fun j hh e a d hj hk _ => ?_, fun j hh e a d w hj hw => ?_⟩
+  · have hmem := List.all_eq_true.mp h _ (mem_of_event hj)
+    simp only [faithfulOk] at hmem
+    rw [decide_eq_true_eq] at hmem
+    rw [hk] at hmem
+    cases hmem.1
+  · have hmem := List.all_eq_true.mp h _ (mem_of_event hj)
+    simp only [faithfulOk] at hmem
+    rw [decide_eq_true_eq] at hmem
+    rw [hmem.2] at hw
+    cases hw
+
+/-- No join in the list. -/
+def noJoinEv (evs : List Ev) : Bool := evs.all fun e => match e with
+  | .join .. => false
+  | _ => true
+
+/-- A list with no join keeps `JoinEnded` trivially. -/
+theorem joinEnded_of (h : noJoinEv evs = true) : JoinEnded (Execution.ofList evs dom) := by
+  intro j c c' hj
+  have hmem := List.all_eq_true.mp h _ (mem_of_event hj)
+  simp only [noJoinEv] at hmem
+  cases hmem
+
+/-- No wait or acquisition in the list. -/
+def noLockEv (evs : List Ev) : Bool := evs.all fun e => match e with
+  | .lockWait .. | .lockAcquire .. => false
+  | _ => true
+
+/-- A list with no lock wait or acquisition keeps `LockFifo` trivially. -/
+theorem lockFifo_of (h : noLockEv evs = true) : LockFifo (Execution.ofList evs dom) := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro i j c c' l hi
+    have hmem := List.all_eq_true.mp h _ (mem_of_event hi)
+    simp only [noLockEv] at hmem
+    cases hmem
+  · intro w₁ w₂ a₂ c₁ c₂ l r₂ h1
+    have hmem := List.all_eq_true.mp h _ (mem_of_event h1)
+    simp only [noLockEv] at hmem
+    cases hmem
+  · intro a c l r ha
+    have hmem := List.all_eq_true.mp h _ (mem_of_event ha)
+    simp only [noLockEv] at hmem
+    cases hmem
+  · intro w₁ w₂ c l h1
+    have hmem := List.all_eq_true.mp h _ (mem_of_event h1)
+    simp only [noLockEv] at hmem
+    cases hmem
+
 end Gabbro.Core.Axiomatic
