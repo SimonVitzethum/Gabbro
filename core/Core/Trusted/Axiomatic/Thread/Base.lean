@@ -151,7 +151,7 @@ def AuthIdx (x : Execution) (c : Ctx) (i : Nat) (t : TCtl) (a : Option Reg) (j :
 def ReadValue (x : Execution) (l : Nat) (rf : Option Nat) (v : Nat) : Prop :=
   match rf with
   | none => v = x.seedVal l
-  | some w => x.UpdateValue w v
+  | some w => x.UpdateValue w l v
 /-- The word a write event writes, with its value: what a later load of a transient run may be forwarded. -/
 def Ev.stores : Ev → List (Nat × Nat)
   | .access _ e _ _ => if e.kind.writes then [(e.loc, e.value)] else []
@@ -168,7 +168,7 @@ def Ev.ReadsFrom : Ev → Nat → Prop
     `i`; or, when it records none, the start word `x.seedVal l` and no update of `l` that certainly holds
     happens before `i`. This is the coherence a read of B has (`Runtime.coherent`, `Runtime.fresh`). -/
 def ReadsAt (x : Execution) (i l : Nat) : Option Nat → Nat → Prop
-  | some w, v => x.Updates w l ∧ x.UpdateValue w v ∧ w < i ∧ ¬ Hb x i w ∧ x.Survives w l i ∧
+  | some w, v => x.Updates w l ∧ x.UpdateValue w l v ∧ w < i ∧ ¬ Hb x i w ∧ x.Survives w l i ∧
       ∀ u, x.Updates u l → Hb x w u → Hb x u i → ¬ x.SurelySurvives u l i
   | none, v => v = x.seedVal l ∧ ∀ u, x.Updates u l → Hb x u i → ¬ x.SurelySurvives u l i
 /-- How the event `e` changes the handles context `c` holds, kept in the order machine A keeps them: the

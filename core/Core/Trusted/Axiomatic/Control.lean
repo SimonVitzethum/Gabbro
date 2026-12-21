@@ -121,14 +121,14 @@ def Execution.TornOf (vals : Nat → Prop) (v : Nat) : Prop :=
     (`DurableImageStep`), so A and B admit the same torn images. -/
 def Execution.DurableImage (x : Execution) (k : Nat) (img : Nat → Nat) (atomic : Bool) : Prop :=
   match atomic with
-  | true => ∀ l, (∃ u, x.Updates u l ∧ x.UpdateValue u (img l) ∧ Hb x u k ∧ x.MayPersist u l k ∧
+  | true => ∀ l, (∃ u, x.Updates u l ∧ x.UpdateValue u l (img l) ∧ Hb x u k ∧ x.MayPersist u l k ∧
             ∀ u', x.Updates u' l → Hb x u u' → Hb x u' k → x.MustPersist u' l k → False) ∨
          (img l = x.seedVal l ∧ ∀ u, x.Updates u l → Hb x u k → x.MustPersist u l k → False)
   | false => ∀ l, (∃ u, x.Updates u l ∧ Hb x u k ∧ x.MayPersist u l k ∧
             Execution.TornOf (fun a => (a = x.seedVal l ∨
-              ∃ u', x.Updates u' l ∧ Hb x u' k ∧ x.MayPersist u' l k ∧ x.UpdateValue u' a) ∧
-              ∀ us vs, x.SetsWord us l → x.MustPersist us l k → x.UpdateValue us vs → a = vs ∨
-                ∃ u', x.Updates u' l ∧ Hb x u' k ∧ x.MayPersist u' l k ∧ x.UpdateValue u' a ∧ ¬ Hb x u' us) (img l)) ∨
+              ∃ u', x.Updates u' l ∧ Hb x u' k ∧ x.MayPersist u' l k ∧ x.UpdateValue u' l a) ∧
+              ∀ us vs, x.SetsWord us l → x.MustPersist us l k → x.UpdateValue us l vs → a = vs ∨
+                ∃ u', x.Updates u' l ∧ Hb x u' k ∧ x.MayPersist u' l k ∧ x.UpdateValue u' l a ∧ ¬ Hb x u' us) (img l)) ∨
          (Execution.TornOf (fun a => a = x.seedVal l) (img l) ∧
             ∀ u, x.Updates u l → Hb x u k → x.MustPersist u l k → False)
 /-- Crash consistency: wherever a crash comes, every durable contents it may fall back to satisfy the

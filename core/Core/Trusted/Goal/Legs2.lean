@@ -56,9 +56,9 @@ def CodeModel.execsB (M : CodeModel) (p : String) (h : Hw) : Execution → Prop 
       x.recvCount i c m.qid < x.askCount i c m.qid) ∧
     (∀ i h e a d, x.event i = some (.access h e a d) → (M.decl p).outside e.ctx = true → e.value < 2 ^ 64) ∧
     (∀ i l v, x.event i = some (.fault l v) → v < 2 ^ 64) ∧
-    ∀ i c base size gen owner label kind purpose dur ly shp, x.event i = some (.alloc c base size gen owner label kind
+    (∀ i c base size gen owner label kind purpose dur ly shp, x.event i = some (.alloc c base size gen owner label kind
       purpose dur ly shp) →
-      (M.decl p).outside c = true → label = (M.decl p).clearance c ∧ owner = M.initDom p c ∧
+      (M.decl p).outside c = true → label = (M.decl p).clearance c ∧ owner = M.initDom p c) ∧
     (∀ i c base size gen owner label kind purpose dur ly shp content,
       x.event i = some (.allocFresh c base size gen owner label kind
       purpose dur ly shp content) →
@@ -103,9 +103,9 @@ def CodeModel.execsBFrom (M : CodeModel) (p : String) (h : Hw) (t0 : Ctx → TCt
       x.recvCount i c m.qid < x.askCount i c m.qid) ∧
     (∀ i h e a d, x.event i = some (.access h e a d) → (M.decl p).outside e.ctx = true → e.value < 2 ^ 64) ∧
     (∀ i l v, x.event i = some (.fault l v) → v < 2 ^ 64) ∧
-    ∀ i c base size gen owner label kind purpose dur ly shp, x.event i = some (.alloc c base size gen owner label kind
+    (∀ i c base size gen owner label kind purpose dur ly shp, x.event i = some (.alloc c base size gen owner label kind
       purpose dur ly shp) →
-      (M.decl p).outside c = true → label = (M.decl p).clearance c ∧ owner = M.initDom p c ∧
+      (M.decl p).outside c = true → label = (M.decl p).clearance c ∧ owner = M.initDom p c) ∧
     (∀ i c base size gen owner label kind purpose dur ly shp content,
       x.event i = some (.allocFresh c base size gen owner label kind
       purpose dur ly shp content) →

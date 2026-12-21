@@ -93,12 +93,12 @@ theorem noCrash_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
 
 /-- The value B gives an update is the value of the step of A. -/
 theorem value_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {u v : Nat} {r : Step} (hr : run[u]? = some r)
-    (h : (readX dom dR run).UpdateValue u v) :
-    Step.updateValue ((State.empty dom dR).after (run.take u)) r v := by
+    {u l v : Nat} {r : Step} (hr : run[u]? = some r)
+    (h : (readX dom dR run).UpdateValue u l v) :
+    Step.updateValue ((State.empty dom dR).after (run.take u)) l r v := by
   have he := ev_of_run (dR := dR) (dom := dom) hr
   rcases h with ⟨hh, e, a, d, hu, hv⟩ | ⟨⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, hu⟩ | ⟨c, hh, hu⟩, hv⟩ |
-    ⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, content, l, hu, hb1, hb2, hcv⟩ | hresets | hfault |
+    ⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, content, hu, hb1, hb2, hcv⟩ | hresets | hfault |
     ⟨l', w, hh, e, hu, hew, hkw, hloc, hval, hlt, hmax⟩ | ⟨hh, e, v', w, hu, hv', _hpend⟩ |
     ⟨l', v', hu, _hv'⟩
   all_goals
@@ -122,9 +122,9 @@ theorem value_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
       rw [hb] at hb1
       rw [hb, hs] at hb2
       rw [hc] at hcv
-      exact ⟨l, hb1, hb2, hcv⟩
+      exact ⟨hb1, hb2, hcv⟩
     | _ => simp only [readStep, ↓reduceCtorEq] at he'
-  · obtain ⟨l, hu, hv0⟩ := hresets
+  · obtain ⟨m, hu, hv0⟩ := hresets
     obtain ⟨d', -, -, -, -, -, -, -, -, -, heR, -, -, -, -, -, -⟩ := hu
     have he' : Ev.resetDev d' =
         readStep ((State.empty dom dR).after (run.take u))
@@ -135,7 +135,7 @@ theorem value_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
     cases r with
     | resetDev d => exact hv0
     | _ => simp only [readStep, ↓reduceCtorEq] at he'
-  · obtain ⟨l, hu⟩ := hfault
+  · obtain ⟨m, hu⟩ := hfault
     rw [hu] at he
     have he' := Option.some.inj he
     cases r with

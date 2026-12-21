@@ -40,7 +40,7 @@ def CryptoHygiene (x : Execution) : Prop :=
     ∀ nl v, nonce = some (nl, v) →
       (∃ hn, x.Holds c hn i ∧ hn.base = nl ∧ x.LiveAt i hn.base hn.gen ∧
         ∃ n size owner label p, x.Created n nl size hn.gen owner label .nonce p ∧ 0 < size) ∧
-      ((∃ w, nf = some w ∧ x.Updates w nl ∧ x.UpdateValue w v ∧ w < i ∧ ¬ Hb x i w ∧ x.Survives w nl i ∧
+      ((∃ w, nf = some w ∧ x.Updates w nl ∧ x.UpdateValue w nl v ∧ w < i ∧ ¬ Hb x i w ∧ x.Survives w nl i ∧
         ∀ u, x.Updates u nl → Hb x w u → Hb x u i → ¬ x.SurelySurvives u nl i) ∨
       (nf = none ∧ v = 0 ∧ ∀ u, x.Updates u nl → Hb x u i → ¬ x.SurelySurvives u nl i)) ∧
       ∀ j c' key' nonce' purpose' algo' d' nf', j ≠ i →

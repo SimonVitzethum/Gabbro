@@ -72,9 +72,9 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
           (∀ d, evs[k]? ≠ some (.resetDev d)) ∧
           ∀ h'' e'' v'', evs[k]? = some (.drainDevTo h'' e'' v'') → ¬(h'' = h' ∧ e'' = e') ∨
             identAlive (fun j => evs[j]?) e'.loc h' e' w (k + 1) = true)) ∨
-      (∃ c base size gen owner label kind purpose dur ly shp content l,
+      (∃ c base size gen owner label kind purpose dur ly shp content,
           evs[i]? = some (.allocFresh c base size gen owner label kind purpose dur ly shp content) ∧
-            base ≤ l ∧ l < base + size ∧ content l = s.word addr) ∨
+            base ≤ addr ∧ addr < base + size ∧ content addr = s.word addr) ∨
       (∃ l, (Execution.ofList evs domB dR).ResetsAt i l ∧ s.word addr = 0) ∨
       evs[i]? = some (.fault addr (s.word addr))) := by
   have hword := hvis.word addr
@@ -131,7 +131,7 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
         simp only [updatesIn, hev, setsIn, zeroesIn, faultsIn, undWritesIn, Bool.or_false, Bool.and_eq_true,
           decide_eq_true_eq] at h1
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, base, size, gen, owner, label, kind, purpose, dur, ly, shp,
-          content, addr, hx.symm, h1.1, h1.2, by simp only [hword, valueIn, hev]⟩))))
+          content, hx.symm, h1.1, h1.2, by simp only [hword, valueIn, hev]⟩))))
       | resetDev d =>
         have hz : zeroesIn pre addr i = true := by
           have h1 := hup

@@ -43,17 +43,17 @@ def Step.persistsWord (s : State) (l : Loc) : Step → Prop
   | .writeBack l' => l' = l
   | _ => False
 
-/-- The value the step, taken in state `s`, gives the word it updates: a drain gives the
-    pending device write it makes visible, or the word it leaves unchanged when none waits. -/
-def Step.updateValue (s : State) : Step → Nat → Prop
+/-- The value the step, taken in state `s`, gives the word `l` it updates: a fresh creation the raw content of `l`, a
+    drain gives the pending device write it makes visible, or the word it leaves unchanged when none waits. -/
+def Step.updateValue (s : State) (l : Loc) : Step → Nat → Prop
   | .access _ _ ev _ _, v => ev.value = v
   | .alloc .., v => v = 0
   | .allocFresh _ base size _ _ _ _ _ _ _ content, v =>
-    ∃ l, base ≤ l ∧ l < base + size ∧ content l = v
+    base ≤ l ∧ l < base + size ∧ content l = v
   | .erase .., v => v = 0
   | .resetDev _, v => v = 0
   | .fault _ v', v => v' = v
-  | .drainDev l, v => ((s.devPending.find? (fun p => p.2.2.loc = l)).elim (s.word l)
+  | .drainDev m, v => ((s.devPending.find? (fun p => p.2.2.loc = m)).elim (s.word m)
       (fun p => p.2.2.value)) = v
   | .drainDevTo _ _ _ v', v => v' = v
   | .undWrite _ v', v => v' = v
@@ -105,7 +105,7 @@ durable update replaced, the initial durable word where no update certainly pers
 def DurableImageStep (k : Nat) (img : Loc → Nat) (atomic : Bool) : Prop :=
   match atomic with
   | true => ∀ l, (∃ u r, run[u]? = some r ∧ UpdatesStep init run u l ∧
-            r.updateValue (init.after (run.take u)) (img l) ∧ u < k ∧
+            r.updateValue (init.after (run.take u)) l (img l) ∧ u < k ∧
             MayPersistStep init run u l k ∧
             ∀ u', UpdatesStep init run u' l → StepHb run u u' → u' < k → MustPersistStep init run u' l k → False) ∨
          (img l = init.durable l ∧ ∀ u, UpdatesStep init run u l → u < k → MustPersistStep init run u l k → False) ∨
@@ -119,13 +119,13 @@ def DurableImageStep (k : Nat) (img : Loc → Nat) (atomic : Bool) : Prop :=
             TornOf (fun a => (a = init.durable l ∨ a = init.word l ∨
               ∃ u' r', run[u']? = some r' ∧ UpdatesStep init run u' l ∧ u' < k ∧
                 MayPersistStep init run u' l k ∧
-                r'.updateValue (init.after (run.take u')) a) ∧
+                r'.updateValue (init.after (run.take u')) l a) ∧
               ∀ us rs vs, run[us]? = some rs → rs.setsWord (init.after (run.take us)) l →
                 MustPersistStep init run us l k →
-                rs.updateValue (init.after (run.take us)) vs → a = vs ∨
+                rs.updateValue (init.after (run.take us)) l vs → a = vs ∨
                 ∃ u' r', run[u']? = some r' ∧ UpdatesStep init run u' l ∧ u' < k ∧
                   MayPersistStep init run u' l k ∧
-                  r'.updateValue (init.after (run.take u')) a ∧ ¬ StepHb run u' us) (img l)) ∨
+                  r'.updateValue (init.after (run.take u')) l a ∧ ¬ StepHb run u' us) (img l)) ∨
          (TornOf (fun a => a = init.durable l) (img l) ∧
             ∀ u, UpdatesStep init run u l → u < k → MustPersistStep init run u l k → False) ∨
          (∃ p, PersistsStep init run p l ∧ p < k ∧

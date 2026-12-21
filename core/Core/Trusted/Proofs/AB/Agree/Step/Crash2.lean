@@ -188,7 +188,7 @@ theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
           have hmB := must' us l rs hrs hnc hncw (by
             obtain ⟨p, _hp, hb', hpk, _hncl⟩ := hmA
             exact Nat.lt_trans (stepHb_lt hb') hpk) hmA
-          have hvB : (readX dom dR run).UpdateValue us vs := by
+          have hvB : (readX dom dR run).UpdateValue us l vs := by
             by_cases hrd : ∃ d, rs = Step.resetDev d
             · obtain ⟨d, rfl⟩ := hrd
               have hres := (sets_iff hR us l).mpr ⟨Step.resetDev d, hrs, hset⟩

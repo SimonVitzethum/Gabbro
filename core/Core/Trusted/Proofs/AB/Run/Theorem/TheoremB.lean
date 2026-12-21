@@ -23,7 +23,7 @@ theorem reading_drainDevTo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
         e.kind = .write ∧ e.value < 2 ^ 64 ∧ v < 2 ^ 64 ∧
         (hw.persistAtomic8 = true → v = e.value) ∧
         (hw.persistAtomic8 = false → Execution.TornOf
-          (fun a => (∃ u, visibleUpdate (readX dom dR run).durRegion ((readX dom dR run).upTo i) e.loc = some u ∧ (readX dom dR run).UpdateValue u a) ∨ (visibleUpdate (readX dom dR run).durRegion ((readX dom dR run).upTo i) e.loc = none ∧ a = (readX dom dR run).seedVal e.loc) ∨
+          (fun a => (∃ u, visibleUpdate (readX dom dR run).durRegion ((readX dom dR run).upTo i) e.loc = some u ∧ (readX dom dR run).UpdateValue u e.loc a) ∨ (visibleUpdate (readX dom dR run).durRegion ((readX dom dR run).upTo i) e.loc = none ∧ a = (readX dom dR run).seedVal e.loc) ∨
             a = e.value) v) := by
   intro i h e v hi
   obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] run)[i]? = _)
@@ -423,7 +423,7 @@ theorem reading_drainDevTo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
                     · exfalso; simp only [drainedAt, hevu, reduceCtorEq] at hdrain
                   simp only [updatesIn, hevu, setsIn, zeroesIn, faultsIn, undWritesIn, Bool.or_false, Bool.false_or] at hup2
                   exact ⟨decide_eq_true_iff.mp (Bool.and_eq_true_iff.mp hup2).1, decide_eq_true_iff.mp (Bool.and_eq_true_iff.mp hup2).2⟩
-                refine Or.inr (Or.inr (Or.inl ⟨c2, base, size, gen, owner, label, kind, purpose, d, ly, shp, content, e.loc, hevX hevu, hb.1, hb.2, ?_⟩))
+                refine Or.inr (Or.inr (Or.inl ⟨c2, base, size, gen, owner, label, kind, purpose, d, ly, shp, content, hevX hevu, hb.1, hb.2, ?_⟩))
                 rw [hword, hvu]
                 simp only [valueIn, hevu]
               | erase c2 h2 =>

@@ -26,6 +26,7 @@ variable {dR : Option (Nat × Nat)}
 theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {i j : Nat} (h : stepSync run i j) : Hb (readX dom dR run) i j := by
   obtain ⟨hij, h⟩ := h
+  simp only [pendingAlive_eq] at h
   have htrans : ∀ (l0 : Nat) (h0 : Handle) (e0 : Event) (w0 u : Nat),
     identState (fun k => (run[k]?).bind Step.evOf) l0 h0 e0 w0 u =
     identState (readX dom dR run).event l0 h0 e0 w0 u :=

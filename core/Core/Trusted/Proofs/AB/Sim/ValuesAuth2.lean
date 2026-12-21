@@ -59,11 +59,11 @@ theorem readsAt_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat
       unfold effIn at h1
       rw [Bool.and_eq_true, Bool.not_eq_true'] at h1
       exact h1.2
-    have hval : (Execution.ofList evs domB dR).UpdateValue w (s.word addr) := by
+    have hval : (Execution.ofList evs domB dR).UpdateValue w addr (s.word addr) := by
       rcases hcase with ⟨h, e, a, d, he, _, _, hval⟩ | ⟨hz, h0⟩ |
         ⟨l', wp, hh, ee, he1, hl'eq, he2, hw2, hl2, hval, hlt, hlast, hnodrain, hnocrash, hnoreset, hnodrainTo⟩ |
       ⟨hh, ee, vv, ww, he1, hloc1, he2, hw2t, hl2, hval, hlt, hpend⟩ |
-        ⟨c, base, size, gen, owner, label, kind, purpose, dur, ly, shp, content, l, hev, hb1, hb2, hval⟩ |
+        ⟨c, base, size, gen, owner, label, kind, purpose, dur, ly, shp, content, hev, hb1, hb2, hval⟩ |
         ⟨l, hres, h0⟩ | hf
       · exact Or.inl ⟨h, e, a, d, he, hval⟩
       · exact Or.inr (Or.inl ⟨hz, h0⟩)
@@ -230,7 +230,7 @@ theorem readsAt_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat
           hfun, haliveEv'⟩))))))
       · refine Or.inr (Or.inr (Or.inl ?_))
         exact ⟨c, base, size, gen, owner, label, kind, purpose, dur, ly, shp,
-          content, l, hev, hb1, hb2, hval⟩
+          content, hev, hb1, hb2, hval⟩
       · refine Or.inr (Or.inr (Or.inr (Or.inl ?_)))
         exact ⟨l, hres, h0⟩
       · exact Or.inr <| Or.inr <| Or.inr <| Or.inr <| Or.inl ⟨addr, hf⟩

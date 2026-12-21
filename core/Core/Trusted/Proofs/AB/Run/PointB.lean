@@ -205,7 +205,7 @@ theorem cryptoNonce_reads {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
     (he : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event i = some (.crypto c key
       (some (nl, ((State.empty dom dR).after (run.take i)).word nl)) purpose algo d nf)) :
     (∃ w, nf = some w ∧ (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).Updates w nl ∧
-      (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).UpdateValue w (((State.empty dom dR).after (run.take i)).word nl) ∧ w < i ∧
+      (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).UpdateValue w nl (((State.empty dom dR).after (run.take i)).word nl) ∧ w < i ∧
       ¬ Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) i w ∧ (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).Survives w nl i ∧
       ∀ u, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).Updates u nl → Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) w u →
         Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) u i → ¬ (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).SurelySurvives u nl i) ∨

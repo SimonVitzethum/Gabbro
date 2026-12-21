@@ -464,6 +464,7 @@ public import Core.Trusted.Proofs.Platform.S.SatisfiableSteps
 public import Core.Trusted.Proofs.Platform.S.SatisfiableSteps2
 public import Core.Trusted.Proofs.Runs.Forms
 public import Core.Trusted.Proofs.Runs.SecureAStates
+public import Core.Trusted.Proofs.Runs.StaleGuard
 public import Core.Trusted.Proofs.Runs.SecureARead
 public import Core.Trusted.Proofs.Runs.SecureAReadReach
 public import Core.Trusted.Proofs.Runs.SecrecyIsolated

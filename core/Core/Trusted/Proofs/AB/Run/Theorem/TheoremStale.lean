@@ -17,36 +17,18 @@ open Gabbro.Core.Axiomatic
 
 variable {dR : Option (Nat × Nat)}
 
-/-- Layout fact at an outside access/write step, from memory safety (the live cell at the handle's
-    base at index `n` has this generation and slot layout at `ev.loc`). -/
+/-- Layout fact at an outside access/write step, from memory safety (the cell at the handle's
+    base at index `n` is live, has this generation and slot layout at `ev.loc`). -/
 def LayoutAt (dR : Option (Nat × Nat)) (dom : Ctx → Domain) (run : Run) (n : Nat) (hnd : Cap) (ev : Event) : Prop :=
   ∃ cellNow : Cell, ((State.empty dom dR).after (run.take n)).cells hnd.loc = some cellNow ∧
-    hnd.gen = cellNow.gen ∧
+    hnd.gen = cellNow.gen ∧ cellNow.state = .live ∧
     cellNow.layout (ev.loc - hnd.loc) = some (ev.ty, ev.width)
 
 /-- The A-side confined condition for an outside access/devWrite step at index `n` (held writable
     handle, or stale `devCache` entry with the write right from the step's handle), as in
     `OutsideStep.access`/`.devWrite` at the state after `run.take n`. -/
 def ConfinedA (hw : Hw) (s : State) (o : Ctx) (hnd : Cap) (ev : Event) : Prop :=
-  ((hnd ∈ s.held o ∧ (ev.kind = .write → hnd.write = true) ∧
-    ((((hnd.loc, hnd.gen) ∉ s.revoked ∧
-      ∃ cell, s.cells hnd.loc = some cell ∧ hnd.gen = cell.gen ∧ OnPages hw hnd.loc cell.size ev.loc ∧
-        (hnd.loc ≤ ev.loc → ev.loc < hnd.loc + cell.size →
-          cell.layout (ev.loc - hnd.loc) = none ∨
-            cell.layout (ev.loc - hnd.loc) = some (ev.ty, ev.width))) ∨
-    ((hw.iommuFlushOnRevoke = false ∨ (hnd.loc, hnd.gen) ∉ s.revoked) ∧
-      ∃ sz, (o, hnd.loc, hnd.gen, sz) ∈ s.devCache ∧ OnPages hw hnd.loc sz ev.loc ∧
-        ∀ cell, s.cells hnd.loc = some cell → cell.state = .live → hnd.gen = cell.gen →
-          hnd.loc ≤ ev.loc → ev.loc < hnd.loc + cell.size →
-            cell.layout (ev.loc - hnd.loc) = none ∨
-              cell.layout (ev.loc - hnd.loc) = some (ev.ty, ev.width))))) ∨
-  ((ev.kind = .write → hnd.write = true) ∧
-    ((hw.iommuFlushOnRevoke = false ∨ (hnd.loc, hnd.gen) ∉ s.revoked) ∧
-      ∃ sz, (o, hnd.loc, hnd.gen, sz) ∈ s.devCache ∧ OnPages hw hnd.loc sz ev.loc ∧
-        ∀ cell, s.cells hnd.loc = some cell → cell.state = .live → hnd.gen = cell.gen →
-          hnd.loc ≤ ev.loc → ev.loc < hnd.loc + cell.size →
-            cell.layout (ev.loc - hnd.loc) = none ∨
-              cell.layout (ev.loc - hnd.loc) = some (ev.ty, ev.width))))
+  ConfinedReach hw s o hnd ev (ev.kind = .write → hnd.write = true)
 
 /-- Transport of `ConfinedA` at an outside step of a run of A to the B-side confined conjunction
     over the reading (`Holds ∨ StaleBefore`, write right, revocation/flush clause, creation). -/
@@ -97,7 +79,7 @@ theorem confined_transport {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
         have hgg : cap0.gen = hnd.gen := hg2
         rw [hl, hgg] at hin
         exact hnotrev hin
-      · rcases hflush with hio | hnotrev
+      · rcases hflush with hio | ⟨hnotrev, -, -⟩
         · right
           obtain ⟨r, _, c', via', cellU, hrlt, hstep, hloc', hgen', hcellU, hgenU, hszU, -, -, hfree,
             hnocr⟩ :=
@@ -140,40 +122,7 @@ theorem confined_transport {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
             | _ =>
               simp only [hrk, readStep] at hkstep
               cases hkstep
-          · intro hrevk
-            rcases hstep with ⟨_, hrevstep⟩ | ⟨d, shp, hfreestep⟩ | ⟨_, hquarstep⟩ |
-              ⟨d, a, shp, hgrantstep⟩ | ⟨_, hendstep⟩ | ⟨d, _, hswitchstep⟩
-            · exact hio
-            · obtain ⟨c'', h'', shp'', hev⟩ := hrevk
-              obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] run)[r]? = _)
-              obtain ⟨cap0, shp0, hr0, hh⟩ := readStep_revoke_inv hs.symm
-              have h1 : run[r] = .revoke c'' cap0 shp0 := hr0
-              rw [h1] at hfreestep
-              simp only [Option.some.injEq, ↓reduceCtorEq] at hfreestep
-            · obtain ⟨c'', h'', shp'', hev⟩ := hrevk
-              obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] run)[r]? = _)
-              obtain ⟨cap0, shp0, hr0, hh⟩ := readStep_revoke_inv hs.symm
-              have h1 : run[r] = .revoke c'' cap0 shp0 := hr0
-              rw [h1] at hquarstep
-              simp only [Option.some.injEq, ↓reduceCtorEq] at hquarstep
-            · obtain ⟨c'', h'', shp'', hev⟩ := hrevk
-              obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] run)[r]? = _)
-              obtain ⟨cap0, shp0, hr0, hh⟩ := readStep_revoke_inv hs.symm
-              have h1 : run[r] = .revoke c'' cap0 shp0 := hr0
-              rw [h1] at hgrantstep
-              simp only [Option.some.injEq, ↓reduceCtorEq] at hgrantstep
-            · obtain ⟨c'', h'', shp'', hev⟩ := hrevk
-              obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] run)[r]? = _)
-              obtain ⟨cap0, shp0, hr0, hh⟩ := readStep_revoke_inv hs.symm
-              have h1 : run[r] = .revoke c'' cap0 shp0 := hr0
-              rw [h1] at hendstep
-              simp only [Option.some.injEq, ↓reduceCtorEq] at hendstep
-            · obtain ⟨c'', h'', shp'', hev⟩ := hrevk
-              obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] run)[r]? = _)
-              obtain ⟨cap0, shp0, hr0, hh⟩ := readStep_revoke_inv hs.symm
-              have h1 : run[r] = .revoke c'' cap0 shp0 := hr0
-              rw [h1] at hswitchstep
-              simp only [Option.some.injEq, ↓reduceCtorEq] at hswitchstep
+          · exact Or.inl hio
         · left
           intro r c' h' shp hrp hev hbg
           obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] run)[r]? = _)
@@ -209,7 +158,7 @@ theorem confined_transport {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
           intro hno hb1 hb2
           have hlayoutLoss : cellU.layout (ev.loc - hnd.loc) = none ∨
                 cellU.layout (ev.loc - hnd.loc) = some (ev.ty, ev.width) := by
-            obtain ⟨cellNow, hcellNow, hgenNow, hlayoutEq⟩ := hmem
+            obtain ⟨cellNow, hcellNow, hgenNow, -, hlayoutEq⟩ := hmem
             obtain ⟨a2, c2, du2, shp3, _, he2⟩ := cells_created_kind dom run hres n hle hnd.loc
               cellNow hcellNow
             have haa : a2 = a := by
@@ -263,7 +212,12 @@ theorem confined_transport {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
           · exact hlayoutLoss
           · exact hlayoutLoss
           · exact hlayoutLoss
-  · have hstale : (readX dom dR run).StaleBefore hw o (toHandle hnd) n := by
+  · have hio : hw.iommuFlushOnRevoke = false := by
+      rcases hflush with hio | ⟨-, -, hnl⟩
+      · exact hio
+      · obtain ⟨cellNow, hcellNow, hgenNow, hliveNow, -⟩ := hmem
+        exact absurd hliveNow (hnl cellNow hcellNow hgenNow.symm)
+    have hstale : (readX dom dR run).StaleBefore hw o (toHandle hnd) n := by
       obtain ⟨r, _, c', via', cellU, hrlt, hstep, hloc', hgen', hcellU, hgenU, hszU, -, -, hfree,
         hnocr⟩ :=
         devCache_mem_revoke hres (run := run) n hle o hnd.loc hnd.gen sz hcache
@@ -305,45 +259,7 @@ theorem confined_transport {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
         | _ =>
           simp only [hrk, readStep] at hkstep
           cases hkstep
-      · intro hrevk
-        rcases hstep with ⟨_, hrevstep⟩ | ⟨d, shp, hfreestep⟩ | ⟨_, hquarstep⟩ |
-          ⟨d, a, shp, hgrantstep⟩ | ⟨_, hendstep⟩ | ⟨d, _, hswitchstep⟩
-        · rcases hflush with hio | hnotrev
-          · exact hio
-          · have hin := revoked_kept (State.empty dom dR) run hres n hle r c' via' _ hrlt
-              ((List.getElem?_eq_getElem (by omega : r < run.length)).trans (congrArg some hrevstep))
-            rw [hloc', hgen'] at hin
-            exact absurd hin hnotrev
-        · obtain ⟨c'', h'', shp'', hev⟩ := hrevk
-          obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] run)[r]? = _)
-          obtain ⟨cap0, shp0, hr0, hh⟩ := readStep_revoke_inv hs.symm
-          have h1 : run[r] = .revoke c'' cap0 shp0 := hr0
-          rw [h1] at hfreestep
-          simp only [Option.some.injEq, ↓reduceCtorEq] at hfreestep
-        · obtain ⟨c'', h'', shp'', hev⟩ := hrevk
-          obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] run)[r]? = _)
-          obtain ⟨cap0, shp0, hr0, hh⟩ := readStep_revoke_inv hs.symm
-          have h1 : run[r] = .revoke c'' cap0 shp0 := hr0
-          rw [h1] at hquarstep
-          simp only [Option.some.injEq, ↓reduceCtorEq] at hquarstep
-        · obtain ⟨c'', h'', shp'', hev⟩ := hrevk
-          obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] run)[r]? = _)
-          obtain ⟨cap0, shp0, hr0, hh⟩ := readStep_revoke_inv hs.symm
-          have h1 : run[r] = .revoke c'' cap0 shp0 := hr0
-          rw [h1] at hgrantstep
-          simp only [Option.some.injEq, ↓reduceCtorEq] at hgrantstep
-        · obtain ⟨c'', h'', shp'', hev⟩ := hrevk
-          obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] run)[r]? = _)
-          obtain ⟨cap0, shp0, hr0, hh⟩ := readStep_revoke_inv hs.symm
-          have h1 : run[r] = .revoke c'' cap0 shp0 := hr0
-          rw [h1] at hendstep
-          simp only [Option.some.injEq, ↓reduceCtorEq] at hendstep
-        · obtain ⟨c'', h'', shp'', hev⟩ := hrevk
-          obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] run)[r]? = _)
-          obtain ⟨cap0, shp0, hr0, hh⟩ := readStep_revoke_inv hs.symm
-          have h1 : run[r] = .revoke c'' cap0 shp0 := hr0
-          rw [h1] at hswitchstep
-          simp only [Option.some.injEq, ↓reduceCtorEq] at hswitchstep
+      · exact Or.inl hio
     have halloc : ∃ nn c' size oo lb k pu du ly shp, ((readX dom dR run).event nn =
           some (.alloc c' hnd.loc size hnd.gen oo lb k pu du ly shp) ∨
         ∃ content, (readX dom dR run).event nn =
@@ -367,7 +283,7 @@ theorem confined_transport {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
         intro hno hb1 hb2
         have hlayoutLoss : cellU.layout (ev.loc - hnd.loc) = none ∨
               cellU.layout (ev.loc - hnd.loc) = some (ev.ty, ev.width) := by
-          obtain ⟨cellNow, hcellNow, hgenNow, hlayoutEq⟩ := hmem
+          obtain ⟨cellNow, hcellNow, hgenNow, -, hlayoutEq⟩ := hmem
           obtain ⟨a2, c2, du2, shp3, _, he2⟩ := cells_created_kind dom run hres n hle hnd.loc
             cellNow hcellNow
           have haa : a2 = a := by

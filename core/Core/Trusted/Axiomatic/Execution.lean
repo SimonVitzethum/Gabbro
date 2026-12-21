@@ -171,18 +171,6 @@ def Execution.LosesSelf (x : Execution) (c : Ctx) (h : Handle) (l : Nat) : Prop 
   (∃ d a shp h', x.event l = some (.grant c d h' a shp) ∧ h'.base = h.base ∧ h'.gen = h.gen) ∨
   (∃ shp, x.event l = some (.endCtx c shp)) ∨
   (∃ d shp, x.event l = some (.switchDomain c d shp))
-/-- Context `c` may still write through a stale translation of the handle `h`'s cell at event `i`:
-an ending event `r` of that cell (a revoke, a free or a quarantine), or `c`'s own loss of `h`
-(grant away, end, domain change), lies before `i`, no flush by
-`c` of that cell and no crash lies between `r` and `i` (a crash clears the translation caches, as
-in A, and a flush of `c` forgets only `c`'s entries), and if the ending was a revocation the flush
-row `21` does not hold (a free or quarantine leaves the entry with or without that row; the row
-guarantees the flush at a revocation only). -/
-def Execution.StaleBefore (x : Execution) (hw : Hw) (c : Ctx) (h : Handle) (i : Nat) : Prop :=
-  ∃ r, r < i ∧ (x.Ends r h.base h.gen ∨ x.LosesSelf c h r) ∧
-    (∀ f, r < f → f < i → x.event f ≠ some (.flushDev c h.base h.gen)) ∧
-    (∀ k, r < k → k < i → x.event k ≠ some .crash) ∧
-    ((∃ c' h' shp, x.event r = some (.revoke c' h' shp)) → hw.iommuFlushOnRevoke = false)
 /-- Event `i` writes the location `l`. A drain writes `l` only through the newest queued device
     write at `l` before it that no earlier drain of `l` and no crash has consumed or forgotten
     (as A's queue: a drain takes the newest pending write at its word, drops every pending write
@@ -297,6 +285,18 @@ def Execution.Gives (x : Execution) (c : Ctx) (h : Handle) (s : Nat) : Prop :=
 /-- The context `c` holds the handle `h` at event `i`: some earlier event gave it, and no event between took it away. -/
 def Execution.Holds (x : Execution) (c : Ctx) (h : Handle) (i : Nat) : Prop :=
   ∃ s, Hb x s i ∧ x.Gives c h s ∧ ∀ l, Hb x s l → Hb x l i → ¬ x.Loses c h l
+/-- Context `c` may still access through a stale translation of the handle `h`'s cell at event `i`: an ending event
+`r` of that cell or `c`'s own loss of `h` (`LosesSelf`) lies before `i`, with no flush by `c` of that cell and no crash
+between (a crash clears the translation caches, as in A, and a flush of `c` forgets only `c`'s entries). With row 21
+the translation is flushed at a revocation of the cell and at `c`'s own loss, so `r` ends the cell without a
+revocation of it before `i`, and `c` still holds a handle of the cell at `i`. -/
+def Execution.StaleBefore (x : Execution) (hw : Hw) (c : Ctx) (h : Handle) (i : Nat) : Prop :=
+  ∃ r, r < i ∧ (x.Ends r h.base h.gen ∨ x.LosesSelf c h r) ∧
+    (∀ f, r < f → f < i → x.event f ≠ some (.flushDev c h.base h.gen)) ∧
+    (∀ k, r < k → k < i → x.event k ≠ some .crash) ∧
+    (hw.iommuFlushOnRevoke = false ∨ (x.Ends r h.base h.gen ∧
+      (∀ q c' h' shp, q < i → x.event q = some (.revoke c' h' shp) → ¬(h'.base = h.base ∧ h'.gen = h.gen)) ∧
+      ∃ h', h'.base = h.base ∧ h'.gen = h.gen ∧ x.Holds c h' i))
 /-- Context `c` starts in domain `d` as seen at event `i`: the last spawn of `c` before `i` in happens-before names `d`,
 or there is none and `d` is its starting domain. Happens-before crosses crashes, so a spawn before a crash still names
 the starting domain after it, as A's `startDom` does; the guarantees that need a spawn of the current start (such as
@@ -472,22 +472,22 @@ def Execution.Survives (x : Execution) (u l j : Nat) : Prop :=
 /-- The update `u` of `l` certainly holds at event `j` unless overwritten: every crash between them kept it. -/
 def Execution.SurelySurvives (x : Execution) (u l j : Nat) : Prop :=
   ∀ k, (x.event k = some .crash ∨ x.event k = some .crashWarm) → Hb x u k → Hb x k j → x.MustPersist u l k
-/-- The value the update `u` gives its word: the value of a write, zero for an allocation or erasure, the value of a
-fault or of an undeclared write, or, for a drain, the value of the newest queued device write of its
-word before it that no earlier drain of the word and no crash has consumed or forgotten (as in A),
-or, for a `drainDevTo`, the landed value `v` it carries (the named pending entry's value, or torn
+/-- The value the update `u` gives the word `l`: the value of a write, zero for an allocation or erasure, the raw
+content of `l` for a fresh creation, the value of a fault or of an undeclared write, or, for a drain, the value of the
+newest queued device write of its word before it that no earlier drain of the word and no crash has consumed or
+forgotten (as in A), or, for a `drainDevTo`, the landed value `v` it carries (the named pending entry's value, or torn
 between the old word and it without row 11). -/
-def Execution.UpdateValue (x : Execution) (u v : Nat) : Prop :=
+def Execution.UpdateValue (x : Execution) (u l v : Nat) : Prop :=
   (∃ h e a d, x.event u = some (.access h e a d) ∧ e.value = v) ∨
   ((∃ c base size gen owner label kind purpose d ly shp,
     x.event u = some (.alloc c base size gen owner label kind purpose d
     ly shp)) ∨
     (∃ c h, x.event u = some (.erase c h))) ∧ v = 0 ∨
-  (∃ c base size gen owner label kind purpose d ly shp content l,
+  (∃ c base size gen owner label kind purpose d ly shp content,
     x.event u = some (.allocFresh c base size gen owner label kind purpose d ly shp content) ∧
     base ≤ l ∧ l < base + size ∧ content l = v) ∨
-  (∃ l, x.ResetsAt u l ∧ v = 0) ∨
-  (∃ l, x.Faults u l v) ∨
+  (∃ m, x.ResetsAt u m ∧ v = 0) ∨
+  (∃ m, x.Faults u m v) ∨
   (∃ l' w h e, x.event u = some (.drainDev l') ∧ e.value = v ∧
     newestDevWriteAt x.event l' w u h e) ∨
   (∃ h e v' w, x.event u = some (.drainDevTo h e v') ∧ v' = v ∧

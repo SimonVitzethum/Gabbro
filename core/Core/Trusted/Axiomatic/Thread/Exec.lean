@@ -54,7 +54,7 @@ def ExecutionOfFrom (code : Code) (hw : Hw) (outside device : Ctx → Bool) (cle
     (∃ w, pendingDevWriteAt x.event e.loc w i h e) ∧ e.kind = .write ∧ e.value < 2 ^ 64 ∧
     v < 2 ^ 64 ∧ (hw.persistAtomic8 = true → v = e.value) ∧
     (hw.persistAtomic8 = false → Execution.TornOf
-      (fun a => (∃ u, visibleUpdate x.durRegion (x.upTo i) e.loc = some u ∧ x.UpdateValue u a) ∨
+      (fun a => (∃ u, visibleUpdate x.durRegion (x.upTo i) e.loc = some u ∧ x.UpdateValue u e.loc a) ∨
         (visibleUpdate x.durRegion (x.upTo i) e.loc = none ∧ a = x.seedVal e.loc) ∨ a = e.value) v)) ∧
   (∀ i h e, x.event i = some (.devWrite h e) → hw.dmaCoherent = false) ∧
   (∀ c, ∃ evs, x.EventsOf c evs ∧

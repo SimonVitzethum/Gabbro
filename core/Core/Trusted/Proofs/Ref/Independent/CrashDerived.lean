@@ -20,7 +20,7 @@ variable (init : State) (run : Run)
 
 /-- The durable contents of `l` at step `n` have a source. -/
 def DurSrc (n : Nat) (l : Loc) : Prop :=
-  (∃ u r, run[u]? = some r ∧ u < n ∧ r.updateValue (init.after (run.take u)) ((init.after (run.take n)).durable l) ∧
+  (∃ u r, run[u]? = some r ∧ u < n ∧ r.updateValue (init.after (run.take u)) l ((init.after (run.take n)).durable l) ∧
     (r.setsWord (init.after (run.take u)) l ∨
       (r.writesWord l ∧ ∃ p, PersistsStep init run p l ∧ u < p ∧ p < n ∧ NoCrashStep run u p)) ∧
     ∀ u', u < u' → u' < n → UpdatesStep init run u' l → MustPersistStep init run u' l n → False) ∨
@@ -31,7 +31,7 @@ def DurSrc (n : Nat) (l : Loc) : Prop :=
     contents and every update lies before a crash. -/
 def WordSrc (n : Nat) (l : Loc) : Prop :=
   (∃ w r, run[w]? = some r ∧ w < n ∧ (r.writesWord l ∨ r.setsWord (init.after (run.take w)) l) ∧
-    r.updateValue (init.after (run.take w)) ((init.after (run.take n)).word l) ∧ NoCrashStep run w n ∧
+    r.updateValue (init.after (run.take w)) l ((init.after (run.take n)).word l) ∧ NoCrashStep run w n ∧
     ∀ u', w < u' → u' < n → UpdatesStep init run u' l → False) ∨
   ((init.after (run.take n)).word l = (init.after (run.take n)).durable l ∧
     ∀ u, u < n → UpdatesStep init run u l → ∃ c, u < c ∧ c < n ∧ (run[c]? = some Step.crash ∨ run[c]? = some Step.crashWarm))
@@ -39,7 +39,7 @@ def WordSrc (n : Nat) (l : Loc) : Prop :=
 /-- The value `v` a cache may write back to `l` at step `n` comes from a write after which nothing set or
     persisted the word and no crash came. -/
 def DirtyWit (n : Nat) (l : Loc) (v : Nat) : Prop :=
-  ∃ w r, run[w]? = some r ∧ w < n ∧ r.writesWord l ∧ r.updateValue (init.after (run.take w)) v ∧ NoCrashStep run w n ∧
+  ∃ w r, run[w]? = some r ∧ w < n ∧ r.writesWord l ∧ r.updateValue (init.after (run.take w)) l v ∧ NoCrashStep run w n ∧
     ∀ u', w < u' → u' < n → (¬ ∃ r', run[u']? = some r' ∧ r'.setsWord (init.after (run.take u')) l) ∧
       ¬ PersistsStep init run u' l
 
@@ -145,7 +145,7 @@ theorem dirty_ext {init : State} {run : Run} {n : Nat} {l : Loc} {r : Step} {v :
       exact hnp hp
 
 theorem dirty_new {init : State} {run : Run} {n : Nat} {l : Loc} {r : Step} {v : Nat} (hk : run[n]? = some r)
-    (hww : r.writesWord l) (hval : r.updateValue (init.after (run.take n)) v) : DirtyWit init run (n + 1) l v :=
+    (hww : r.writesWord l) (hval : r.updateValue (init.after (run.take n)) l v) : DirtyWit init run (n + 1) l v :=
   ⟨n, r, hk, Nat.lt_succ_self n, hww, hval, noCrash_next, fun _ h1 h2 => absurd h2 (by omega)⟩
 
 /-- Every step of a memory-safe run keeps the three sources of every word. -/
