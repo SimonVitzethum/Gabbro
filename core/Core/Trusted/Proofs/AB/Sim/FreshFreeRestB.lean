@@ -170,6 +170,5 @@ theorem freshFree_append_resetDev {dom : Ctx → Domain} {dur : Option (Nat × N
       · exact absurd rfl (hne d)
       · simp only [readStep, Option.some.injEq, reduceCtorEq] at heq
 
-/-- Fresh content and pending device writes agree on A and on the reading, by induction on the
 
 end Gabbro.Core.AB
