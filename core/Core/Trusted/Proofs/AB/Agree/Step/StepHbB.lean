@@ -86,6 +86,8 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
             Option.some.inj ((List.getElem?_eq_getElem hjl).symm.trans hJ)
           rw [hEq] at hms
           exact (hms : False).elim
+        | hwFlip _ _ => exact (hc0 hs.symm).elim
+        | fork _ => exact (hc0 hs.symm).elim
         | _ => rfl
       exact Hb.sw (Or.inr (Or.inr (Or.inl ⟨c, c', d, _, hij, ev_of_run hI, ev_of_run hJ, (ctx_of_run hR hJ).trans hs,
         by rw [readStep_ofHw]; exact hof⟩)))
@@ -220,7 +222,7 @@ theorem outside_of_no_spawn {code : Code} {hw : Hw} {outside device : Ctx → Bo
   | true => rfl
   | false =>
     have hWF := hE.2.2.1
-    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hctxs, _⟩ := hE
+    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hctxs, _⟩ := hE
     obtain ⟨evs, hEv, hcInfo⟩ := hctxs e.ctx
     have hmem : (i, e) ∈ evs := hEv.1 i e he (Or.inl ⟨rfl, hof⟩)
     have hne : e ≠ .crash ∧ e ≠ .crashWarm := by
