@@ -69,7 +69,8 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
         (∀ w' h' e', w < w' → w' < i → evs[w']? = some (.devWrite h' e') →
           e'.kind.writes = true → e'.loc ≠ addr) ∧
         (∀ k, w < k → k < i → evs[k]? ≠ some (.drainDev addr)) ∧
-        ∀ k, w < k → k < i → evs[k]? ≠ some .crash) ∨
+        (∀ k, w < k → k < i → evs[k]? ≠ some .crash) ∧
+        (∀ k, w < k → k < i → ∀ d, evs[k]? ≠ some (.resetDev d))) ∨
       (∃ c base size gen owner label kind purpose dur ly shp content l,
           evs[i]? = some (.allocFresh c base size gen owner label kind purpose dur ly shp content) ∧
             base ≤ l ∧ l < base + size ∧ content l = s.word addr) ∨
@@ -286,6 +287,15 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
                 have h2' : !(decide (w < k) && true) = true := by
                   rw [hev2] at h2; exact h2
                 rw [decide_eq_true hk1] at h2'
+                exact absurd h2' (by decide),
+              fun k hk1 hk2 d hkEv => by
+                have h2 := List.all_eq_true.mp hall2 k (List.mem_range.mpr hk2)
+                unfold consumesAt at h2
+                have hev2 : pre[k]? = some (Ev.resetDev d) := by
+                  rw [hpre k (hk2.trans hiτ)]; exact hkEv
+                have h2' : !(decide (w < k) && true) = true := by
+                  rw [hev2] at h2; exact h2
+                rw [decide_eq_true hk1] at h2'
                 exact absurd h2' (by decide)⟩))
           | _ => cases hpred
       | _ => cases hdrain
@@ -312,7 +322,7 @@ theorem readValue_vis {s : State} {evs pre : List Ev} {domB : Ctx → Nat} {τ :
   | some i =>
     have hshown := shownUpdate_vis (domB := domB) (dR := dR) hvis hpre hlen huw hv
     rcases hshown.2 with ⟨h, e, a, d, he, _, _, hval⟩ | ⟨hz, h0⟩ |
-      ⟨l', w, hh, ee, he1, hl'eq, he2, hw2, hl2, hval, hlt, hlast, hnodrain, hnocrash⟩ |
+      ⟨l', w, hh, ee, he1, hl'eq, he2, hw2, hl2, hval, hlt, hlast, hnodrain, hnocrash, hnoreset⟩ |
       ⟨c, base, size, gen, owner, label, kind, purpose, dur, ly, shp, content, l, hev, hb1, hb2, hval⟩ |
       ⟨l, hres, h0⟩ | hf
     · exact Or.inl ⟨h, e, a, d, he, hval⟩
@@ -323,7 +333,7 @@ theorem readValue_vis {s : State} {evs pre : List Ev} {domB : Ctx → Nat} {τ :
           hlast w' h' e' hw' hwi hev' hw'w (hloc.trans hl'eq),
         fun k hk1 hk2 hkEv => hnodrain k hk1 hk2 (by
           rw [← hl'eq]; exact hkEv),
-        fun k hk1 hk2 hkEv => hnocrash k hk1 hk2 hkEv⟩
+        ⟨fun k hk1 hk2 hkEv => hnocrash k hk1 hk2 hkEv, fun k hk1 hk2 d hkEv => hnoreset k hk1 hk2 d hkEv⟩⟩
     · refine Or.inr (Or.inr (Or.inl ?_))
       exact ⟨c, base, size, gen, owner, label, kind, purpose, dur, ly, shp,
         content, l, hev, hb1, hb2, hval⟩
@@ -411,7 +421,7 @@ theorem readsAt_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat
       exact h1.2
     have hval : (Execution.ofList evs domB dR).UpdateValue w (s.word addr) := by
       rcases hcase with ⟨h, e, a, d, he, _, _, hval⟩ | ⟨hz, h0⟩ |
-        ⟨l', w, hh, ee, he1, hl'eq, he2, hw2, hl2, hval, hlt, hlast, hnodrain, hnocrash⟩ |
+        ⟨l', w, hh, ee, he1, hl'eq, he2, hw2, hl2, hval, hlt, hlast, hnodrain, hnocrash, hnoreset⟩ |
         ⟨c, base, size, gen, owner, label, kind, purpose, dur, ly, shp, content, l, hev, hb1, hb2, hval⟩ |
         ⟨l, hres, h0⟩ | hf
       · exact Or.inl ⟨h, e, a, d, he, hval⟩
@@ -421,7 +431,7 @@ theorem readsAt_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat
             hlast w' h' e' hw' hwi hev' hw'w (hloc.trans hl'eq),
           fun k hk1 hk2 hkEv => hnodrain k hk1 hk2 (by
             rw [← hl'eq]; exact hkEv),
-          fun k hk1 hk2 hkEv => hnocrash k hk1 hk2 hkEv⟩)))))
+          ⟨fun k hk1 hk2 hkEv => hnocrash k hk1 hk2 hkEv, fun k hk1 hk2 d hkEv => hnoreset k hk1 hk2 d hkEv⟩⟩)))))
       · refine Or.inr (Or.inr (Or.inl ?_))
         exact ⟨c, base, size, gen, owner, label, kind, purpose, dur, ly, shp,
           content, l, hev, hb1, hb2, hval⟩
