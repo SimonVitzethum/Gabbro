@@ -237,7 +237,7 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
     rcases h1 with hup2 | hdrain
     · cases hev : (readRun (State.empty dom' dR) [] (run.take j))[i]? with
       | none =>
-        simp only [updatesIn, hev, setsIn, zeroesIn, faultsIn, Bool.false_or, Bool.false_eq_true] at hup2
+        simp only [updatesIn, hev, setsIn, zeroesIn, faultsIn, undWritesIn, Bool.false_or, Bool.false_eq_true] at hup2
       | some x =>
         rw [hev] at hx
         cases x with
@@ -250,13 +250,8 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
           rw [hval hrd]
           simp only [valueIn, hev]
         | fault l' v =>
-          simp only [updatesIn, hev, setsIn, zeroesIn, faultsIn] at hup2
-          have hl : l' = ev.loc := by
-            have h1 := hup2
-            change setsIn _ ev.loc (some (Ev.fault l' v)) = true at h1
-            simp only [setsIn, faultsIn, undWritesIn, zeroesIn, Bool.false_or, Bool.or_false] at h1
-            rw [decide_eq_true_eq] at h1
-            exact h1
+          simp only [updatesIn, hev, setsIn, zeroesIn, faultsIn, undWritesIn, Bool.false_or, Bool.or_false] at hup2
+          have hl : l' = ev.loc := decide_eq_true_iff.mp hup2
           subst hl
           refine Or.inr (Or.inr (Or.inl ⟨v, hx, hij, hnot, fun hrd => ?_⟩))
           rw [hval hrd]
@@ -265,19 +260,19 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
           simp only [updatesIn, hev] at hup2
           cases hup2
         | drainDev _ =>
-          simp only [updatesIn, hev, setsIn, zeroesIn, faultsIn, Bool.false_or, Bool.false_eq_true] at hup2
+          simp only [updatesIn, hev, setsIn, zeroesIn, faultsIn, undWritesIn, Bool.false_or, Bool.false_eq_true] at hup2
         | flushDev _ _ _ =>
-          simp only [updatesIn, hev, setsIn, zeroesIn, faultsIn, Bool.false_or, Bool.false_eq_true] at hup2
+          simp only [updatesIn, hev, setsIn, zeroesIn, faultsIn, undWritesIn, Bool.false_or, Bool.false_eq_true] at hup2
         | allocFresh c b size gen o lb k p du ly shp content =>
           have h1 := hup2
-          simp only [updatesIn, hev, setsIn, zeroesIn, faultsIn, Bool.or_false] at h1
+          simp only [updatesIn, hev, setsIn, zeroesIn, faultsIn, undWritesIn, Bool.or_false] at h1
           rw [Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq] at h1
           refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, b, size, gen, o, lb, k, p, du, ly, shp, content, hx, h1.1, h1.2, hij, hnot, fun hrd => ?_⟩))))
           rw [hval hrd]
           simp only [valueIn, hev]
         | resetDev d =>
           have hz : zeroesIn (readRun (State.empty dom' dR) [] (run.take j)) ev.loc i = true := by
-            simp only [updatesIn, hev, setsIn, faultsIn, Bool.or_false] at hup2
+            simp only [updatesIn, hev, setsIn, faultsIn, undWritesIn, Bool.or_false] at hup2
             exact hup2
           unfold zeroesIn at hz
           rw [hev] at hz

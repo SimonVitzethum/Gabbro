@@ -71,7 +71,7 @@ theorem zeroesIn_snoc {evs : List Ev} {e : Ev} (hcov : CovInv evs) {u : Nat} (hu
 
 theorem setsIn_snoc {evs : List Ev} {e : Ev} (hcov : CovInv evs) {u : Nat} (hu : u < evs.length) (l : Loc) :
     setsIn (evs ++ [e]) l u = setsIn evs l u := by
-  unfold setsIn faultsIn
+  unfold setsIn faultsIn undWritesIn
   rw [zeroesIn_snoc hcov hu, get_snoc_lt hu]
 
 theorem updatesIn_snoc {evs : List Ev} {e : Ev} (hcov : CovInv evs) {u : Nat} (hu : u < evs.length) (l : Loc) :
