@@ -52,8 +52,8 @@ def TCtl.init (code : Code) (c : Ctx) : TCtl :=
     fun _ => false, none, (0, 0, 0)⟩
 /-- As A's `Ctl.freeInit`: the entry control at the top label, values zero. -/
 def TCtl.freeInit (code : Code) (c : Ctx) : TCtl :=
-  { TCtl.init code c with lab := fun _ => 1 <<< 64, capLab := fun _ => 1 <<< 64,
-    latch := (0, 0, 1 <<< 64) }
+  { TCtl.init code c with
+    lab := fun _ => 1 <<< 64, capLab := fun _ => 1 <<< 64, latch := (0, 0, 1 <<< 64) }
 /-- The entry control of context `c` a loader may hand over at a start on B, mirroring A's
     `AdmissibleCtl`: entry address, any word values in number registers and any handle bases
     below `2 ^ 64` at the top label (handle generations are unbounded, as on A), canonical
@@ -120,13 +120,13 @@ def TCtl.put (t : TCtl) (r : Reg) (v lb : Nat) : TCtl :=
 /-- Put the result `v` of a release function into a number register. -/
 def TCtl.putRel (t : TCtl) (r : Reg) (v lb : Nat) : TCtl :=
   { t.put r v lb with rel := fun q => if q = r then true else t.rel q }
+/-- The label of the open control: every branch not yet joined. -/
+def TCtl.ctlLab (t : TCtl) : Nat := t.ctl.foldl (fun a e => a ||| e.1) 0
 /-- The divider latch after an arithmetic instruction, as A's `Ctl.latchAfter`. -/
 def TCtl.latchAfter (t : TCtl) (o : ArithOp) (a b : Reg) : Nat × Nat × Nat :=
   if o = .div ∨ o = .mod then
     (t.reg a / t.reg b, t.reg a % t.reg b, joinLabel (joinLabel (t.lab a) (t.lab b)) t.ctlLab)
   else t.latch
-/-- The label of the open control: every branch not yet joined. -/
-def TCtl.ctlLab (t : TCtl) : Nat := t.ctl.foldl (fun a e => a ||| e.1) 0
 /-- The control after a branch on `r` to `k`: the branch's label opens on the control. -/
 def TCtl.branched (t : TCtl) (r : Reg) (k : Nat) : TCtl :=
   { t with pc := k, ctl := (t.lab r ||| ((t.ctl.find? fun e => e.2 == t.pc).map Prod.fst).getD 0, t.pc) ::
