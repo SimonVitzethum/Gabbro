@@ -278,7 +278,7 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       obtain ⟨s, c₀, d, hsj, hev⟩ := hsp
       have hctx : e.ctx = c := ctx_of_run hR hI
       exact no_spawn_read (ctx := c) hnospawn ⟨s, c₀, d, hsj, by rwa [hctx] at hev⟩
-  · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨toHandle v, c, dd, a, shp, c', toHandle h, _,
+  · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨toHandle v, c, dd, _, shp, c', toHandle h, _,
       ev_of_run hI, ev_of_run hJ, hloc, hgen, hij,
       fun k k1 k2 => ⟨fun hev => (hnoc k k1 k2).1 ((crash_reading (dR := dR) (dom := dom)).mpr hev), fun hev => (hnoc k k1 k2).2 ((crashWarm_reading (dR := dR) (dom := dom)).mpr hev)⟩, hc0, ?_⟩))))))))
     intro hsp
@@ -296,8 +296,8 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       Option.some.inj ((List.getElem?_eq_getElem hil).symm.trans hI)
     rw [hI'] at hms
     have hkw : e.kind = .write := hms.1
-    refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-      ⟨toHandle v, e, l, ⟨ev_of_run hI, by rw [hkw], hloc, hij, ?_, ?_, ?_⟩, ev_of_run hJ⟩))))))))))
+    refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      ⟨toHandle v, e, l, ⟨ev_of_run hI, by rw [hkw], hloc, hij, ?_, ?_, ?_⟩, ev_of_run hJ⟩)))))))))
     · intro w' h' e' h1 h2 hev _
       obtain ⟨hwlen, hstep⟩ := reading_at (hev : (readRun (State.empty dom dR) [] run)[w']? = _)
       cases hr : run[w'] with
