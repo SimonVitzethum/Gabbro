@@ -216,7 +216,7 @@ theorem src_step {init : State} {run : Run} {n : Nat} {r : Step} {l : Loc} (hk :
     · refine ⟨dur_keep hk hdur (fun h => h) (fun _ _ _ hp _ => hper hp) hd,
         Or.inr ⟨by rw [hword, hdur], fun u hu hupdu => ?_⟩, fun v hv => ?_⟩
       · rcases Nat.lt_or_ge u n with hlt | hge
-        · exact ⟨n, hlt, Nat.lt_succ_self n, hk⟩
+        · exact ⟨n, hlt, Nat.lt_succ_self n, Or.inr hk⟩
         · have e : u = n := by omega
           rw [e] at hupdu
           rcases hupd hupdu with h | h <;> exact h.elim
