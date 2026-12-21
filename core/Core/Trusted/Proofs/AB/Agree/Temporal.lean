@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.AB.Agree.Life
+public import Core.Trusted.Proofs.AB.Agree.Life.LifeB
 
 /-
   A and B agree on temporal safety and on confinement: every event of the reading that uses, grants or

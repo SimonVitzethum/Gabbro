@@ -5,7 +5,7 @@ public import Core.Trusted.Runs.CodeTransient
 public import Core.Trusted.Proofs.AB.Sim.EmitT
 public import Core.Trusted.Proofs.AB.Sim.Silent
 public import Core.Trusted.Proofs.AB.Read.Held
-public import Core.Trusted.Proofs.AB.Run.BypassRead
+public import Core.Trusted.Proofs.AB.Run.Read.BypassRead
 
 /-
   A transient run of A is a transient run of B at the event of its transient step: every instruction it runs
