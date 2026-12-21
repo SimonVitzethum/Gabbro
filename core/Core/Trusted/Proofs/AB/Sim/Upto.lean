@@ -45,6 +45,10 @@ theorem evsFrom_crash {x : Execution} {c : Ctx} {τ : Nat} (hτ : τ < x.size) (
     evsFrom x c τ = (τ, .crash) :: evsFrom x c (τ + 1) :=
   evsFrom_cons hτ he (Or.inr rfl)
 
+theorem evsFrom_crashWarm {x : Execution} {c : Ctx} {τ : Nat} (hτ : τ < x.size) (he : x.event τ = some .crashWarm) :
+    evsFrom x c τ = (τ, .crashWarm) :: evsFrom x c (τ + 1) :=
+  evsFrom_cons hτ he (Or.inr rfl)
+
 theorem evsFrom_other {x : Execution} {c : Ctx} {τ : Nat} (h : ∀ e, x.event τ = some e → ¬ Mine c e) :
     evsFrom x c τ = evsFrom x c (τ + 1) := by
   by_cases hτ : τ < x.size
@@ -346,20 +350,13 @@ theorem upto_thread {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {t₀ t : 
   | crashWarm _ hτ he hr ih =>
     intro ht
     apply ih
-    rw [evsFrom_other (fun e' he' => by
-      rw [he] at he'
-      rw [← Option.some.inj he']
-      exact fun h => by cases h.2)]
+    rw [evsFrom_crashWarm hτ he]
     exact Thread.crashWarm hr ht
   | stopCrashWarm dm _ hown hins hdm hsz hend htick htouch hsplit hL hτ hev hr ih =>
     intro ht
     apply ih
     rw [evsFrom_mine (c := c) (by omega) hend rfl rfl, evsFrom_mine (c := c) (by omega) htick rfl rfl,
-      evsFrom_mine (c := c) hsz htouch rfl rfl, hsplit,
-      evsFrom_other (fun e' he' => by
-        rw [hev] at he'
-        rw [← Option.some.inj he']
-        exact fun h => by cases h.2)]
+      evsFrom_mine (c := c) hsz htouch rfl rfl, hsplit, evsFrom_crashWarm hτ hev]
     exact Thread.stopCrashWarm dm hown hins hdm (stopTail_build hL) hr ht
   | undSet _ hg hown hτ he ih =>
     intro ht
