@@ -20,13 +20,13 @@ def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
   -- the texts that select 28/30)
   -- (accepted texts always select those rows; their refuters are in `StatementNonVacuous`).
   (∀ e : CEv, (∀ c pc r v cap, e ≠ .glitch c pc r v cap) → (∀ c pc r v cap npc, e ≠ .undSet c pc r v
-    cap npc) → (∀ c r v, e ≠ .undRegRead c r v) → (∀ c pc nxt, e ≠ .physObsCF c pc nxt) →
+    cap npc) → (∀ c g v, e ≠ .undRegRead c g v) → (∀ c pc nxt, e ≠ .physObsCF c pc nxt) →
     (∀ snap, e ≠ .restore snap) → (∀ c d, e ≠ .clockJump c d) →
     ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ s t e', Reaches
     (M.step p h) (M.init p) s ∧ M.step p h s (some e') t ∧ e'.ctorIdx = e.ctorIdx) ∧
   (∀ r : Step, (∀ c pc g v cap, r ≠ .glitch c pc g v cap) → (∀ c v, r ≠ .clockRead c v) →
     (∀ l, r ≠ .undRead l) → (∀ l v, r ≠ .undWrite l v) → (∀ c pc g v cap npc, r ≠ .undReg c pc g v cap
-    npc) → (∀ c r v, r ≠ .undRegRead c r v) → (∀ vp ps sz, r ≠ .alias vp ps sz) →
+    npc) → (∀ c g v, r ≠ .undRegRead c g v) → (∀ vp ps sz, r ≠ .alias vp ps sz) →
     (∀ c pc nxt, r ≠ .physObsCF c pc nxt) → (∀ l, r ≠ .copyOut l) → (∀ l, r ≠ .physObs l) →
     (∀ snap, r ≠ .restore snap) →
     (∀ c d, r ≠ .clockJump c d) → (∀ d, r ≠ .resetDev d) →
@@ -36,7 +36,7 @@ def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
     r' ∈ CEv.emit e ∧ r'.ctorIdx = r.ctorIdx) ∧
   (∀ e : Ev, (∀ c pc r v h, e ≠ .glitch c pc r v h) → (∀ c v, e ≠ .clockRead c v) →
     (∀ l v, e ≠ .undRead l v) → (∀ l v, e ≠ .undWrite l v) → (∀ c pc g v h npc, e ≠ .undSet c pc g v h
-    npc) → (∀ c r v, e ≠ .undRegRead c r v) → (∀ vp ps sz, e ≠ .alias vp ps sz) →
+    npc) → (∀ c g v, e ≠ .undRegRead c g v) → (∀ vp ps sz, e ≠ .alias vp ps sz) →
     (∀ c pc nxt, e ≠ .physObsCF c pc nxt) → (∀ l v, e ≠ .copyOut l v) → (∀ l v, e ≠ .physObs l v) →
     e ≠ .restore →
     (∀ c d, e ≠ .clockJump c d) → (∀ d, e ≠ .resetDev d) →
