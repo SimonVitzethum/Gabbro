@@ -136,27 +136,6 @@ theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
         obtain ⟨r', hr', hw'⟩ := hu
         rcases hk3 with hk3 | hk3 <;> rw [hk3] at hr' <;> cases hr' <;> rcases hw' with h' | h' <;> cases h'
       · exact hnc k' hk3 e hk2
-  have must : ∀ u l, UpdatesStep (State.empty dom dR) run u l → u < k → MustPersistStep (State.empty dom dR) run u l k →
-      (readX dom dR run).MustPersist u l k := by
-    intro u l hu huk hm
-    obtain ⟨r, hr, _⟩ := id hu
-    have huS := isSome_of_run (dR := dR) (dom := dom) hr
-    obtain ⟨p, hp, hup, hpk, hnc⟩ := hm
-    obtain ⟨rp, hrp, _⟩ := id hp
-    rcases (persists_iff hR p l).mpr hp with ⟨c, h, hpe, hcov⟩ | hwb
-    · exact ⟨p, c, h, hpe, hcov, stepHb_read hR hup, hb_to_crash hpk (isSome_of_run hrp) hkr, (noCrash_iff hR huS (isSome_of_run hrp)).mpr hnc⟩
-    · exfalso
-      have hsp : ∀ (i : Nat) (c : Ctx) (d : Domain), run[i]? ≠ some (Step.spawn c 0 d) :=
-        fun i c d he => (agree_spawnOnce hR.guar.confinement (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic)).1 i c d (ev_of_run (dR := dR) (dom := dom) he)
-      obtain ⟨k', hk1, hk2, hk3⟩ := stepHb_to_hw hsp hup (run_writeBack_of hwb) rfl (fun e => by cases e)
-        (fun l e => by cases e)
-      rcases Nat.eq_or_lt_of_le hk1 with e | e
-      · subst e
-        obtain ⟨r', hr', hw'⟩ := hu
-        rw [hk3] at hr'
-        cases hr'
-        rcases hw' with h' | h' <;> cases h'
-      · exact hnc k' hk3 e hk2
   have mayBA : ∀ u' l, (readX dom dR run).Updates u' l → (readX dom dR run).MayPersist u' l k →
       MayPersistStep (State.empty dom dR) run u' l k := by
     intro u' l hu' hmay
@@ -286,10 +265,10 @@ theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
             obtain ⟨p, _hp, hb', hpk, _⟩ := hmA
             exact Nat.lt_trans (stepHb_lt hb') hpk) hmA
           have hvB : (readX dom dR run).UpdateValue us E.value :=
-            Or.inr (Or.inr (Or.inl ⟨l', w, h, e, ev_of_run hrs, hval2,
+            Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨l', w, h, e, ev_of_run hrs, hval2,
               ⟨hev, hwr, hloc2, hlt2,
                 fun w' h' e' hw1 hw2 hev2 hww hloc => hmax2 w' h' e' hw1 hw2 hev2 hloc hww,
-                hnd2, hnc2, hnreset2⟩⟩))
+                hnd2, hnc2, hnreset2⟩))))
           have hvalA' : (((State.empty dom dR).after (run.take us)).devPending.find?
               (fun p => p.2.2.loc = l')).elim
               (((State.empty dom dR).after (run.take us)).word l') (fun p => p.2.2.value) = vs :=
