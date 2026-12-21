@@ -137,7 +137,9 @@ theorem trailingRecv_erfuellbar :
       · rcases hy' with rfl | rfl
         · rw [hreny c n es hc1]; exact courseIn_unique (hcourseyx c n es hc1) hc2
         · rw [hreny c n es hc1]; exact courseIn_unique hc1 hc2
-    exact ⟨Or.inl ⟨[], by rw [heq, List.append_nil]⟩, fun _ _ _ _ => heq⟩
+    exact ⟨Or.inl ⟨[], by rw [heq, List.append_nil]⟩, fun _ _ _ _ => heq,
+      fun _ => ⟨[], by rw [List.append_nil]; exact heq.symm⟩,
+      fun _ => ⟨[], by rw [List.append_nil]; exact heq⟩⟩
   exact ⟨x, y, hxdef, hydef, hcompx, hcompy, hcrx, hcry, hagree 0, hdet⟩
 
 
