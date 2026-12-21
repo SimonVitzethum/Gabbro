@@ -163,6 +163,7 @@ theorem raceFree_of_oneCtx {init : State} {run : Run} {c : Ctx} (h : ∀ r ∈ r
     the stricter, realistic reading of the premise bundle. -/
 def Step.smallCells : Step → Bool
   | .alloc _ base size .. => Nat.ble size 1 && Nat.ble 1 size && Nat.ble (base + size) (2 ^ 64)
+  | .allocFresh _ base size .. => Nat.ble size 1 && Nat.ble 1 size && Nat.ble (base + size) (2 ^ 64)
   | .restore _ => false
   | _ => true
 
@@ -242,6 +243,29 @@ theorem cells_small_step {s : State} {r : Step} (hr : r.smallCells = true)
   | restore snap =>
     simp only [Step.smallCells] at hr
     cases hr
+  | allocFresh c base size label kind purpose dur layout exec shp content =>
+    simp only [Step.apply, upd] at hb
+    by_cases hbeq : b = base
+    · rw [if_pos hbeq] at hb
+      cases hb
+      subst hbeq
+      show 0 < size ∧ size ≤ 1 ∧ b + size ≤ 2 ^ 64
+      simp only [Step.smallCells, Bool.and_eq_true] at hr
+      obtain ⟨⟨hleB, hgeB⟩, hbndB⟩ := hr
+      exact ⟨by have hge := Nat.le_of_ble_eq_true hgeB; omega,
+        Nat.le_of_ble_eq_true hleB, Nat.le_of_ble_eq_true hbndB⟩
+    · rw [if_neg hbeq] at hb
+      exact hs b cell hb
+  | crashWarm =>
+    simp only [Step.apply] at hb
+    cases h : s.cells b with
+    | none =>
+      rw [h] at hb
+      cases hb
+    | some x =>
+      rw [h] at hb
+      cases hb
+      exact hs _ x h
   | _ => exact hs b cell hb
 
 theorem cells_small_after {s : State} {run : Run} (hr : run.all Step.smallCells = true)
@@ -272,8 +296,12 @@ theorem disjointRun_of_small {init : State} {run : Run} (hr : run.all Step.small
     · exact Or.inr (Nat.le_trans (Nat.add_le_add_left h2 b') (Nat.succ_le_of_lt h))
 
 /-- A run without a crash has no crash image to check. -/
-theorem crashImages_of_noCrash {decl : Decl} {init : State} {run : Run} (h : ∀ k : Nat, run[k]? ≠ some Step.crash) :
-    CrashImages decl init run := fun k hk => absurd hk (h k)
+theorem crashImages_of_noCrash {decl : Decl} {init : State} {run : Run}
+    (h : ∀ k : Nat, run[k]? ≠ some Step.crash ∧ run[k]? ≠ some Step.crashWarm) :
+    CrashImages decl init run := fun k hk => by
+  rcases hk with hk | hk
+  · exact absurd hk (h k).1
+  · exact absurd hk (h k).2
 
 /-- A run without a lock acquisition keeps every lock exclusive. -/
 theorem lockExclusive_of_noAcquire {run : Run} (h : ∀ (k : Nat) c l r, run[k]? ≠ some (Step.lockAcquire c l r)) :

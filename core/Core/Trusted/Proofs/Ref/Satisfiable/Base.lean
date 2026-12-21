@@ -25,12 +25,14 @@ def Step.archDur : Step → Nat
 /-- The step is a crash. -/
 def Step.isCrash : Step → Bool
   | .crash => true
+  | .crashWarm => true
   | _ => false
 
-theorem noCrash_of_all {run : Run} (h : (run.all fun r => !r.isCrash) = true) : ∀ k : Nat, run[k]? ≠ some Step.crash := by
-  intro k hk
-  have hc := List.all_eq_true.mp h _ (List.mem_of_getElem? hk)
-  cases hc
+theorem noCrash_of_all {run : Run} (h : (run.all fun r => !r.isCrash) = true) :
+    ∀ k : Nat, run[k]? ≠ some Step.crash ∧ run[k]? ≠ some Step.crashWarm := by
+  intro k
+  constructor <;> intro hk <;>
+    (have hc := List.all_eq_true.mp h _ (List.mem_of_getElem? hk); cases hc)
 
 theorem oneCtx_of_all {run : Run} {c : Ctx} (h : (run.all fun r => r.ctx == c) = true) : ∀ r ∈ run, r.ctx = c :=
   fun r hr => Nat.eq_of_beq_eq_true (List.all_eq_true.mp h r hr)
