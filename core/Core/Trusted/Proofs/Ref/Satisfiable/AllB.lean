@@ -351,6 +351,99 @@ theorem drainToRun_faithful : Faithful (State.empty fun _ => 0) drainToRun := by
   exact allSteps_step True.intro (allSteps_step ⟨rfl, rfl⟩
     (allSteps_step True.intro (allSteps_done _)))
 
+theorem drainToRun_raceFree : RaceFree (State.empty fun _ => 0) drainToRun := by
+  have h : ∀ r ∈ drainToRun, r.ctx = 0 := oneCtx_of_all rfl
+  refine ⟨fun i j hr => ?_, fun i f c' cap e shp hi _ he _ _ hfi => ?_, fun i c' d' z cz e shp hi hz hzi _ =>
+    stepHb_of_oneCtx h hzi hz hi rfl rfl, fun w z c' v ev a d cz e hw _ hz hwz _ _ _ =>
+    stepHb_of_oneCtx h hwz hw hz rfl rfl, fun i f c' d' cap e shp hi _ he _ _ hfi => ?_⟩
+  · rcases hr with ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, hi, hj, hc, _, hn1, hn2⟩ |
+      ⟨u, e, hu, he, _, _, hij, hn⟩ | ⟨c', key, dest, e, hi', he, _, hij, hn⟩ |
+      ⟨c', v, ev, a, d, c'', e, hi4, hj, _, _, hn1, hn2⟩ |
+      ⟨ri, l, c2, v2, e2, a2, d2, hri, htouch, hj5, _, _, hn1, hn2⟩ |
+      ⟨ri, rj, l, hri, hrj, hw6, ht6, hne6, hn1, hn2⟩ |
+      ⟨c', a, b, d, e, hi7, he, _, hij, hn⟩ |
+      ⟨c', key, n, p, al, d, e, hi8, he, _, hij, hn⟩ |
+      ⟨ri9, l9, c9, e9, hri9, ht9, hj9, _, _, hn1, hn2⟩ |
+      ⟨c10, v10, ev10, a10, d10, l10, cw10, vw10, ew10, hi10, hj10, _, _, _, _, hn1, hn2⟩ |
+      ⟨l11, cw11, vw11, ew11, c11, v11, ev11, a11, d11, hi11, hj11, _, _, _, _, hn1, hn2⟩ |
+      ⟨c12, v12, ev12, c12', e12, hi12, hj12, _, _, hn1, hn2⟩ |
+      ⟨l13, cw13, vw13, ew13, c13, e13, hi13, hj13, _, _, _, _, hn1, hn2⟩ |
+      ⟨c14, v14, ev14, a14, d14, cw14, vw14, ew14, val14, hi14, hj14, _, _, hn1, hn2⟩ |
+      ⟨cw15, vw15, ew15, val15, c15, v15, ev15, a15, d15, hi15, hj15, _, _, hn1, hn2⟩
+    · rcases Nat.lt_trichotomy i j with hlt | heq | hgt
+      · exact hn1 (stepHb_of_oneCtx h hlt hi hj rfl rfl)
+      · subst heq
+        rw [hi] at hj
+        cases hj
+        exact hc.2.1 rfl
+      · exact hn2 (stepHb_of_oneCtx h hgt hj hi rfl rfl)
+    · rcases some_of_bind_some hu with ⟨a, ha⟩
+      rcases some_of_bind_some he with ⟨b, hb⟩
+      rw [ha] at hu
+      rw [hb] at he
+      exact hn (stepHb_of_oneCtx h hij ha hb (ofHw_of_capUsed hu) (ofHw_of_capEnded he))
+    · rcases some_of_bind_some he with ⟨b, hb⟩
+      rw [hb] at he
+      exact hn (stepHb_of_oneCtx h hij hi' hb rfl (ofHw_of_capEnded he))
+    · rcases Nat.lt_trichotomy i j with hlt | heq | hgt
+      · exact hn1 (stepHb_of_oneCtx h hlt hi4 hj rfl rfl)
+      · subst heq
+        rw [hi4] at hj
+        cases hj
+      · exact hn2 (stepHb_of_oneCtx h hgt hj hi4 rfl rfl)
+    · rcases Nat.lt_trichotomy i j with hlt | heq | hgt
+      · exact hn1 (stepHb_of_oneCtx h hlt hri hj5 (ofHw_of_touchStep htouch) rfl)
+      · subst heq
+        rw [hri] at hj5
+        cases hj5
+        rcases htouch with ht | ht <;> cases ht
+      · exact hn2 (stepHb_of_oneCtx h hgt hj5 hri rfl (ofHw_of_touchStep htouch))
+    · rcases Nat.lt_trichotomy i j with hlt | heq | hgt
+      · exact hn1 (stepHb_of_oneCtx h hlt hri hrj (ofHw_of_touchStep (Or.inr hw6)) (ofHw_of_touchStep ht6))
+      · exact absurd heq hne6
+      · exact hn2 (stepHb_of_oneCtx h hgt hrj hri (ofHw_of_touchStep ht6) (ofHw_of_touchStep (Or.inr hw6)))
+    · rcases some_of_bind_some he with ⟨b', hb'⟩
+      rw [hb'] at he
+      exact hn (stepHb_of_oneCtx h hij hi7 hb' rfl (ofHw_of_capEnded he))
+    · rcases some_of_bind_some he with ⟨b', hb'⟩
+      rw [hb'] at he
+      exact hn (stepHb_of_oneCtx h hij hi8 hb' rfl (ofHw_of_capEnded he))
+    · rcases Nat.lt_trichotomy i j with hlt | heq | hgt
+      · exact hn1 (stepHb_of_oneCtx h hlt hri9 hj9 (ofHw_of_touchStep ht9) rfl)
+      · subst heq
+        rw [hri9] at hj9
+        cases hj9
+        rcases ht9 with ht | ht <;> cases ht
+      · exact hn2 (stepHb_of_oneCtx h hgt hj9 hri9 rfl (ofHw_of_touchStep ht9))
+    · have hi3 : i < 3 := (List.getElem?_eq_some_iff.mp hi10).1
+      interval_cases i <;> simp only [drainToRun, List.getElem?_cons_zero, List.getElem?_cons_succ,
+        Option.some.injEq, reduceCtorEq] at hi10
+    · have hj3 : j < 3 := (List.getElem?_eq_some_iff.mp hj11).1
+      interval_cases j <;> simp only [drainToRun, List.getElem?_cons_zero, List.getElem?_cons_succ,
+        Option.some.injEq, reduceCtorEq] at hj11
+    · rcases Nat.lt_trichotomy i j with hlt | heq | hgt
+      · exact hn1 (stepHb_of_oneCtx h hlt hi12 hj12 rfl rfl)
+      · subst heq
+        rw [hi12] at hj12
+        cases hj12
+      · exact hn2 (stepHb_of_oneCtx h hgt hj12 hi12 rfl rfl)
+    · have hj3 : j < 3 := (List.getElem?_eq_some_iff.mp hj13).1
+      interval_cases j <;> simp only [drainToRun, List.getElem?_cons_zero, List.getElem?_cons_succ,
+        Option.some.injEq, reduceCtorEq] at hj13
+    · have hi4 : i < 3 := (List.getElem?_eq_some_iff.mp hi14).1
+      interval_cases i <;> simp only [drainToRun, List.getElem?_cons_zero, List.getElem?_cons_succ,
+        Option.some.injEq, reduceCtorEq] at hi14
+    · have hj5 : j < 3 := (List.getElem?_eq_some_iff.mp hj15).1
+      interval_cases j <;> simp only [drainToRun, List.getElem?_cons_zero, List.getElem?_cons_succ,
+        Option.some.injEq, reduceCtorEq] at hj15
+  · rcases some_of_bind_some he with ⟨b, hb⟩
+    rw [hb] at he
+    exact stepHb_of_oneCtx h hfi hb hi (ofHw_of_capEnded he) rfl
+  · rcases some_of_bind_some he with ⟨b, hb⟩
+    rw [hb] at he
+    exact stepHb_of_oneCtx h hfi hb hi (ofHw_of_capEnded he) rfl
+
+
 /-- The landed-drain run keeps every guarantee of A. -/
 theorem drainToRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0) drainToRun := by
   have hctx : ∀ r ∈ drainToRun, r.ctx = 0 := oneCtx_of_all rfl
@@ -368,7 +461,7 @@ theorem drainToRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ =>
       have hlt : i < 3 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> cases hi
   refine ⟨⟨drainToRun_memorySafe, ?_, drainToRun_leakFree, ?_, hcrypto, ?_, ?_, ?_, ?_, ?_,
-      raceFree_of_oneCtx hctx (noDrain_of_all rfl) (noDrainTo_of_all rfl), budgetsMet_none, ⟨?_, drainToRun_requiredOrdered⟩, ?_,
+      drainToRun_raceFree, budgetsMet_none, ⟨?_, drainToRun_requiredOrdered⟩, ?_,
       crashImages_of_noCrash (noCrash_of_all rfl), ?_, boundsMet_trivial, fun _ => drainToRun_faithful, ?_⟩,
     ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockExclusive_of_noAcquire (noAcquire_of_all rfl),
       typedRun_of_memorySafe drainToRun_memorySafe

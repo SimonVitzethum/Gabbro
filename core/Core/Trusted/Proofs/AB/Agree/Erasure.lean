@@ -186,7 +186,7 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
   have hdc := switch_dom hR he hdi
   obtain ⟨hwl, hs⟩ := reading_at (hew : (readRun (State.empty dom dR) [] run)[w]? = _)
   have hgetw : run[w]? = some run[w] := List.getElem?_eq_getElem hwl
-  have hfw := allSteps_at hR.guar.faithful hwl
+  have hfw := allSteps_at (hR.guar.faithful hR.coh) hwl
   have hmsw := allSteps_at hR.guar.memorySafe hwl
   revert hs hgetw hfw hmsw
   generalize run[w] = st
