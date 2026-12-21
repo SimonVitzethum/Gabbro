@@ -19,10 +19,24 @@ variable {dR : Option (Nat × Nat)}
 theorem updates_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {u l : Nat} (h : (readX dom dR run).Updates u l) : UpdatesStep (State.empty dom dR) run u l := by
   rcases h with hw' | hz | hfresh | hreset | hf
-  · rcases hw' with ⟨hh, e, a, d, he, hw, hl⟩ | ⟨l', w, hh2, e, he, hl', _hew, _hkw, _hloc, _hlt⟩ | ⟨l', v, he, hl⟩
+  · rcases hw' with ⟨hh, e, a, d, he, hw, hl⟩ | ⟨l', w, hh2, e, he, hl', _hew, _hkw, _hloc, _hlt⟩ |
+      ⟨hh, e, val, w, he, hl, _⟩ | ⟨l', v, he, hl⟩
     · obtain ⟨c, v, E, a', d', hr, hl', _, hk', _⟩ := run_access_of he
       exact ⟨_, hr, Or.inl ⟨by rw [← hk']; exact hw, by rw [← hl']; exact hl⟩⟩
     · exact ⟨_, run_drainDev_of he, Or.inl hl'⟩
+    · obtain ⟨hku, hread⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[u]? = _)
+      cases hst : run[u] with
+      | drainDevTo c' v' e' val' =>
+        rw [hst] at hread
+        dsimp only [readStep] at hread
+        injection hread with h1 h2 h3
+        subst h1
+        subst h2
+        subst h3
+        exact ⟨_, List.getElem?_eq_some_iff.mpr ⟨hku, hst⟩, Or.inl hl⟩
+      | _ =>
+        rw [hst] at hread
+        simp only [readStep, ↓reduceCtorEq] at hread
     · obtain ⟨hku, hread⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[u]? = _)
       have hstep : run[u]? = some (.undWrite l' v) := by
         cases hst : run[u] with
@@ -82,9 +96,45 @@ theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
       unfold Execution.Updates Execution.WritesAt
       refine Or.inl (Or.inr ?_)
       exact Or.inl ⟨l', w, h, e, ev_of_run hr, rfl, hev, hwr, hloc, hltw, (fun w' h' e' hw1 hw2 hev' hw'w hloc' => hlatest w' h' e' hw1 hw2 hev' hloc' hw'w), hdrain, hcrash, hreset⟩
+    | drainDevTo c via ev val =>
+      have hl' : ev.loc = l := hw
+      have hlt : u < run.length := (List.getElem?_eq_some_iff.mp hr).1
+      have hrr : run[u] = Step.drainDevTo c via ev val := by
+        have h2 := hr
+        rw [List.getElem?_eq_getElem hlt] at h2
+        exact Option.some.inj h2
+      have hms := allSteps_at hR.guar.memorySafe hlt
+      rw [hrr] at hms
+      have hseg := (vis_run (dR := dR) dom run hR.guar.memorySafe
+        (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic)
+        (not_mem_undWrite_of_memorySafe hR.guar.memorySafe) u (Nat.le_of_lt hlt)).2.2
+      obtain ⟨w, hw_ev, hw_wr, hw_int⟩ := hseg (c, via, ev) hms.1
+      have hwlen : w < u := by
+        have h1 := (List.getElem?_eq_some_iff.mp hw_ev).1
+        rwa [readRun_take_length _ _ (Nat.le_of_lt hlt)] at h1
+      have hpend : pendingDevWriteAt (readX dom dR run).event ev.loc w u (toHandle via) ev := by
+        refine ⟨(reading_get_prefix _ run hwlen (Nat.le_of_lt hlt)).trans hw_ev, hw_wr, rfl,
+          hwlen, fun k hk1 hk2 => ⟨?_, ?_, ?_, ?_⟩⟩
+        · intro hev
+          exact (hw_int k hk1 (by rw [readRun_take_length _ _ (Nat.le_of_lt hlt)]; exact hk2)).1
+            ((reading_get_prefix _ run hk2 (Nat.le_of_lt hlt)).symm.trans hev)
+        · intro hev
+          exact (hw_int k hk1 (by rw [readRun_take_length _ _ (Nat.le_of_lt hlt)]; exact hk2)).2.1
+            ((reading_get_prefix _ run hk2 (Nat.le_of_lt hlt)).symm.trans hev)
+        · intro d hev
+          exact (hw_int k hk1 (by rw [readRun_take_length _ _ (Nat.le_of_lt hlt)]; exact hk2)).2.2.1 d
+            ((reading_get_prefix _ run hk2 (Nat.le_of_lt hlt)).symm.trans hev)
+        · intro h' e' v' hev
+          have hkt : k < (readRun (State.empty dom dR) [] (run.take u)).length := by
+            rw [readRun_take_length _ _ (Nat.le_of_lt hlt)]; exact hk2
+          rcases (hw_int k hk1 hkt).2.2.2 h' e' v' with hne | hloc2
+          · exact absurd ((reading_get_prefix _ run hk2 (Nat.le_of_lt hlt)).symm.trans hev) hne
+          · exact hloc2
+      unfold Execution.Updates Execution.WritesAt
+      exact Or.inl (Or.inr (Or.inr (Or.inl ⟨toHandle via, ev, val, w, ev_of_run hr, hl', hpend⟩)))
     | undWrite l' v =>
       unfold Execution.Updates Execution.WritesAt
-      exact Or.inl (Or.inr (Or.inr ⟨l', v, ev_of_run hr, hw⟩))
+      exact Or.inl (Or.inr (Or.inr (Or.inr ⟨l', v, ev_of_run hr, hw⟩)))
     | _ => exact hw.elim
   · cases r with
     | alloc c base size lb kd p du ly ex shp =>
@@ -132,7 +182,7 @@ theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
       subst hl
       exact Or.inr (Or.inr (Or.inr (Or.inr ⟨v, ev_of_run hr⟩)))
     | undWrite l' v =>
-      exact Or.inl (Or.inr (Or.inr ⟨l', v, ev_of_run hr, hs⟩))
+      exact Or.inl (Or.inr (Or.inr (Or.inr ⟨l', v, ev_of_run hr, hs⟩)))
     | _ => exact hs.elim
 
 end Gabbro.Core.AB
