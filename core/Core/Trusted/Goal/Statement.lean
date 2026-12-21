@@ -316,10 +316,13 @@ def GabbroGoal (M : CodeModel) : Prop :=
       { h with isolated := fun _ => false, wall := w } t0 img ua0 x)
       (M.decl p).outside (durableOfText p)) []) ∧
   -- Time isolation, clock prefix form, over A and over B: for a domain the text declares
-  -- `isolated` (rows `32d + 1`, `32d + 2` and `14` forced above, so its timing cell is its own
-  -- and flushed), every clock reading of its contexts equals the start's elapsed time of the
-  -- domain plus the sum of the domain's own step/event durations strictly before the read.
+  -- `isolated` (rowsOfText selects `32d + 1` for the declaration; `32d + 2` and `14` are
+  -- forced above, so its timing cell is its own and flushed), every clock reading of its
+  -- contexts equals the start's elapsed time of the domain plus the sum of the domain's
+  -- own step/event durations strictly before the read. On A the elapsed time can rewind
+  -- only by a restore, which row 27 excludes; that premise is explicit here.
   (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false →
+    h.noRestore = true →
     Gabbro.Core.Ref.ClockPrefix (fun d => DeclLine.isolated d ∈ declLines p)
       (fun sr => ∃ (ctl : Ctx → Ctl) (ua : Nat → Nat) (es : List (Option CEv)) (u : CSys),
         ReachesBy (M.step p h) ⟨sr.1, ctl, ua, []⟩ es u ∧ sr.2 = emitted CEv.emit es)) ∧
