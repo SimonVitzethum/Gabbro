@@ -182,8 +182,10 @@ inductive Ev where
   /-- The wall clock jumps by the timeline entry `(c, d)`; only hardware deviating from row 28
     (`monotonicClock`) at that timeline takes it. In no program order. -/
   | clockJump (c d : Nat)
-  /-- A partial reset of device context `d`: its cells' words become zero, and it starts again at its
-    entry; only hardware without row 30 (`noPartialReset`) takes it. In no program order. -/
+  /-- A partial reset of device context `d`: on A and B its cells' words become zero, its handles are
+    gone, all queued device writes are forgotten and its cached translations are kept, and it starts
+    again at its entry; only hardware without row 30 (`noPartialReset`) takes it. In no program
+    order. -/
   | resetDev (d : Ctx)
   /-- An allocation whose contents are not zeroed (hardware without row 31, `zeroesFresh`): created as
     `alloc`, but its words take the free contents `content`, read at top label while unwritten. -/

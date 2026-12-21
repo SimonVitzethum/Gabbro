@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Ref.MachineBase
+public import Core.Trusted.Ref.MachineBaseB
 
 @[expose] public section
 
@@ -276,8 +276,7 @@ def Step.apply (s : State) : Step → State
         freshFree := s.freshFree.filter fun l => !devCell l
         dirty := s.dirty.filter fun p => !devCell p.1
         held := upd s.held d []
-        devPending := []
-        devCache := [] }
+        devPending := [] }
   | .undRead .. => s
   | .undWrite l v =>
       { s with

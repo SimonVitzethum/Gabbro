@@ -94,18 +94,18 @@ inductive SEv where
   /-- The host restored a snapshot of the whole state (row 27, `noRestore`): host history,
     threads, memory and clock back to an earlier state of the run. -/
   | restore
-  /-- The wall clock jumps to `v`; only hardware without row 28 (`monotonicClock`) takes this step. -/
-  | clockJump (v : Nat)
-  /-- A partial reset resets thread `k` alone; only hardware without row 30 (`noPartialReset`) takes it. -/
-  | resetDev (k : Nat)
-  /-- A warm restart (row 30): every thread restarts as at a crash, mappings surviving; no-row hardware only. -/
-  | crashWarm
   /-- An eviction writes `word` back torn (no row 11): mask bit `i` set takes byte `i` from memory. -/
   | evictTorn (word mask : Nat)
   /-- A flush completion writes the word at `addr` back torn (as `evictTorn`). -/
   | flushTorn (k addr mask : Nat)
   /-- A window hand-on between parties inside the host (as a grant/share on A and B); state unchanged. -/
   | giveWin (src dst base size : Nat) (w : Bool)
+  /-- The wall clock jumps to `v`; only hardware without row 28 (`monotonicClock`) takes this step. -/
+  | clockJump (v : Nat)
+  /-- A partial reset resets thread `k` alone; only hardware without row 30 (`noPartialReset`) takes it. -/
+  | resetDev (k : Nat)
+  /-- A warm restart (row 30): every thread restarts as at a crash, mappings surviving; no-row hardware only. -/
+  | crashWarm
 
 /-- The thread after a row of the target table: `rcx`, `r11` and the flags as `u` gives them, `d` holds `v`. -/
 def Thread.afterRow (t : Thread) (u : Nat × Nat × Flags) (d : GReg) (v : Nat) : Thread :=

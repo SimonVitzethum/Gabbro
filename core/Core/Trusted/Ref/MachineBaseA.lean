@@ -269,8 +269,9 @@ inductive Step where
     /-- The wall clock jumps by `(c, d)` (row 28): only hardware deviating from the monotonic clause
       at the current timeline takes it; the reference state does not change. -/
   | clockJump (c d : Nat)
-    /-- A partial reset (FLR) of device context `d` (row 30): its cells' contents, handles, queued
-      writes and cached translations are forgotten; it starts again at its entry, the rest runs on. -/
+    /-- A partial reset (FLR) of device context `d` (row 30): its cells' contents, handles and queued
+      writes are forgotten, its cached translations kept; it starts again at its entry, the rest
+      runs on. -/
   | resetDev (d : Ctx)
     /-- An unzeroed allocation (row 31): as `alloc`, but the words take the free `content` and stay
       labelled top where read unwritten (`State.freshFree`). -/

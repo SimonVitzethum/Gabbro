@@ -409,9 +409,9 @@ excluded, a noise step on a partitioned timing cell, a patched transient run (no
 barrier, no code-following speculation, buffer sampling and store bypass on) and buffer sampling
 past the speculation settings. Row 30 (`noPartialReset`), selected by every text declaring a
 device or an outside party (also by `rowsOfText` itself), forbids a partial reset: without it a
-`resetDev` step on A/B resets one device (its cells' contents zeroed, its handles dropped, its
-queued writes and cached translations forgotten, it starts again at its entry while the rest runs
-on) and on S restarts one thread (its buffer lost, memory and mappings untouched); a warm restart
+`resetDev` step on A/B resets one device (its cells' contents zeroed, its handles dropped, all
+queued device writes forgotten and its cached translations kept, it starts again at its entry while
+the rest runs on) and on S restarts one thread (its buffer lost, memory and mappings untouched); a warm restart
 is the row's other attacker step on all three machines. Row 31 (`zeroesFresh`), selected by every
 accepted text, zeroes a fresh allocation's words in memory and durable contents; without it an
 `allocFresh` step creates the cell with the earlier owner's free contents labelled top where read
@@ -424,7 +424,8 @@ host remapping, merging or aliasing of pages (kind 25's
   step is a copy out, not an alias), reading a register or setting S flags without setting a register
   (kind 24's steps write words and set registers), and a physical trace that decodes control flow
   without observing a word (kind 26's step observes a word); a change of instruction duration
-under DVFS (`Hw.dur`) has no step yet. On B a restore is the hardware event `.restore`, which
+under DVFS (`Hw.dur`) has no step yet; a per-device reset of queued writes (only device `d`'s
+pending writes forgotten) has no step yet; today every queued write is forgotten on a `resetDev`. On B a restore is the hardware event `.restore`, which
   `CryptoHygiene` forbids in every execution; its effect on the contexts is not modelled, since
   every execution containing it already breaks that leg. On S, `OutsideKeeps` filters no run the goal speaks of: the
   undeclared steps are excluded by kind 24 through `hwOkS` together with the step guard, not by
@@ -1147,8 +1148,8 @@ ratchet:
    fixed before more is built on it.
 9. Trusted size: tier 1 is exactly the modules under `core/Core/Trusted/` outside `Proofs/`, minus tier 3
    (the module list `trustedBaseModules` in `Core/Waechter/Package.lean`); the guard
-   counts the lines of those files in the build log and fails above `trustedBaseLimit` (14 204; today
-   14 204 weighted lines); tier 3
+   counts the lines of those files in the build log and fails above `trustedBaseLimit` (14 175; today
+   14 175 weighted lines); tier 3
    (`trustedHardwareModules`) is counted separately against `trustedHardwareLimit` (6 498; today 6 498). The
    limits only fall; a limit rises only to the measured value when a verified finding requires trusted text
    that comment-only cuts cannot fit. For the
@@ -1212,7 +1213,7 @@ Trusted, in two tiers that a guard counts (§6.9); the meaning of the forms is n
 
 | Tier | What one trusts it for | Text | Size |
 |---|---|---|---|
-| 1 | every guarantee: safety, information flow, erasure, time isolation, leaks, confinement, bounds, budgets, and what a core text means | the Lean kernel; the two base machines A and B, the shared event type `Event` and the instruction set `Instr`, `Goal` (§7.1), the declaration reader `Decl` and the compositional elaboration of the forms (§8.7) — tier 1 = the modules under `core/Core/Trusted/` outside `Proofs/`, exactly the import closure of the goal minus tier 3 (the module lists `trustedBaseModules` and `trustedHardwareModules` in `core/Core/Waechter/Package.lean`); modules a later step brings into the goal wait in `core/Core/Staged/` and are trusted only once moved (the guard refuses a module under `core/Core/Trusted/` outside `Proofs/` that stands in neither or both lists, a counted module the goal does not import, and a tier-1 import of a staged module) | at most 14 204 lines without proofs (guard `trustedBaseLimit`, falling to it; today 14 204, with no proof in tier 1), the elaboration a named part of it |
+| 1 | every guarantee: safety, information flow, erasure, time isolation, leaks, confinement, bounds, budgets, and what a core text means | the Lean kernel; the two base machines A and B, the shared event type `Event` and the instruction set `Instr`, `Goal` (§7.1), the declaration reader `Decl` and the compositional elaboration of the forms (§8.7) — tier 1 = the modules under `core/Core/Trusted/` outside `Proofs/`, exactly the import closure of the goal minus tier 3 (the module lists `trustedBaseModules` and `trustedHardwareModules` in `core/Core/Waechter/Package.lean`); modules a later step brings into the goal wait in `core/Core/Staged/` and are trusted only once moved (the guard refuses a module under `core/Core/Trusted/` outside `Proofs/` that stands in neither or both lists, a counted module the goal does not import, and a tier-1 import of a staged module) | at most 14 175 lines without proofs (guard `trustedBaseLimit`, falling to it; today 14 175, with no proof in tier 1), the elaboration a named part of it |
 | 3 | that the hardware behaves as described | the HARDWARE rows (§2.4; the OS row with them is a premise of progress only, other environment rows of nothing): `Platform/Hardware`, the device rows and machine S of x86-64 (`Platform/S`); no CPU is verified, so these stay assumptions: for the device rows the assumption is the named one at each declaration — the real device behaves like the program of its declared device class, the catalogue program defining the class protocol (a kind named for a vendor part stands for its customary class; no vendor silicon behaviour is claimed) | counted separately (guard `trustedHardwareLimit`, today 6 498) |
 
 Not trusted in any tier: the parser of the full syntax into the forms, the checker, the decision procedures, the instruction
