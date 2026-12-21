@@ -125,7 +125,7 @@ theorem tickClockB_noSw : ∀ i j, ¬ Sw tickClockB i j := by
       ⟨_, _, _, _, hevi, -⟩ |
       ⟨_, _, _, hevi, -⟩ |
       ⟨_, _, _, _, _, hevi, -⟩ |
-      ⟨_, hevi, -⟩ |
+      ⟨_, hevi, hcrashj⟩ |
       ⟨_, _, _, _, _, hevi, -⟩ |
       ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hevi, -⟩ |
       ⟨_, _, _, hevi, -⟩ |
@@ -155,10 +155,9 @@ theorem tickClockB_noSw : ∀ i j, ¬ Sw tickClockB i j := by
       interval_cases i
       · cases hevi
       · cases hevi
-    · have hi2 : i < 2 := (List.getElem?_eq_some_iff.mp hevi).1
-      interval_cases i
-      · cases hevi
-      · cases hevi
+    · rcases hcrashj with hevj | hevj <;>
+        (have hj2 : j < 2 := (List.getElem?_eq_some_iff.mp hevj).1;
+         interval_cases j <;> cases hevj)
     · rcases hcrash with hevi | hevi <;>
         rcases tickClockB_cases i _ hevi with ⟨-, heq⟩ | ⟨-, heq⟩ <;> cases heq
     · have hi2 : i < 2 := (List.getElem?_eq_some_iff.mp hevi).1
