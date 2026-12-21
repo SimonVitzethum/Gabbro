@@ -74,7 +74,7 @@ theorem xCrashW_spatial : Spatial xCrashW := by
 /-- Temporality of the crashWarm run: the crashWarm event uses no handle, ends no cell and
     creates none. -/
 theorem xCrashW_temporal : Temporal xCrashW := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩⟩
   · intro i ev c h hev huses
     rcases xCrashW_cases i ev hev with ⟨_, rfl⟩
     cases huses
@@ -94,6 +94,8 @@ theorem xCrashW_temporal : Temporal xCrashW := by
   · intro i l hi
     rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq
   · intro i h e v hi
+    rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq
+  · intro i h e v w hi _
     rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq
 
 /-- Disjointness of the crashWarm run: it creates no cell. -/
