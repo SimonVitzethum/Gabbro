@@ -43,25 +43,26 @@ theorem evClockRead_erfuellbar : ∃ (x : Execution) (d : Nat) (budget : Nat →
   ⟨occursX, 0, _, _, _, occursConsistent, 31, 0, 0, occursAtClockRead, rfl⟩
 
 /-- Satisfiable: the crypto bundle jointly — code with a keyed operation (`mac` at `0`)
-    under hardware that satisfies the platform premises and every row a text with a keyed
-    operation selects (5, 7, 10, 12, 15, 18, 19, 23, 24–27, 29, 31), row 23 by the pairing
+    under hardware that satisfies the platform premises and every row `rowsOfText` yields for
+    such a text (3, 5, 7, 10, 12, 15, 18, 19, 23, 24–27, 29–31), row 23 by the pairing
     key store and `mac (k, d) = a + b*d + c*d*d (mod 2^64)` of `Hw.CryptoOk_erfuellbar`
     (its fields other than `mac`/`keyOf` are set to unit durations, the summed timeline
     and the row fields; `CryptoOk` reads only `mac` and `keyOf`). -/
 theorem crypto_satisfiable : ∃ (code : Code) (hw : Hw),
     (∃ pc r k d pu, code.instr pc = some (.mac r k d pu)) ∧ hw.CryptoOk ∧ hw.PlatformOk ∧
-    ∀ i ∈ ([5, 7, 10, 12, 15, 18, 19, 23, 24, 25, 26, 27, 29, 31] : List Nat),
+    ∀ i ∈ ([3, 5, 7, 10, 12, 15, 18, 19, 23, 24, 25, 26, 27, 29, 30, 31] : List Nat),
       (catalogue i).holds hw := by
   obtain ⟨h0, hh0⟩ := Hw.CryptoOk_erfuellbar
   set code : Code := ⟨fun pc => if pc = 0 then some (.mac 0 0 0 0) else none, fun _ => 0⟩ with hcode
   set hw1 : Hw := { h0 with pageWords := 512, dur := (fun _ _ _ => 1), touch := (fun _ _ _ => 0) }
   set hw2 : Hw := { hw1 with wall := (fun tl => tl.foldl (fun acc p => acc + p.2) 0) }
-  set hw3 : Hw := { hw2 with dmaCoherent := true, iommuFlushOnRevoke := true, cpuFaults := false }
+  set hw3 : Hw := { hw2 with dmaCoherent := true, iommuFlushOnRevoke := true, cpuFaults := false,
+    faults := false }
   set hw4 : Hw := { hw3 with persistAtomic8 := true, specBarrier := true }
   set hw5 : Hw := { hw4 with specFollowsCode := true, bufferSampling := false }
   set hw6 : Hw := { hw5 with storeBypass := false, blindHost := true }
   set hw7 : Hw := { hw6 with imageIntact := true, fair := true, fairBound := 1 }
-  set hw8 : Hw := { hw7 with stableHw := true, zeroesFresh := true }
+  set hw8 : Hw := { hw7 with stableHw := true, zeroesFresh := true, noPartialReset := true }
   set hw9 : Hw := { hw8 with noUndeclaredAccess := true, residentPrivate := true }
   set hw10 : Hw := { hw9 with noPhysicalObservation := true, noRestore := true }
   set hw : Hw := hw10 with hhw
@@ -69,7 +70,9 @@ theorem crypto_satisfiable : ∃ (code : Code) (hw : Hw),
     ⟨⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩, ?_⟩
   intro i hi
   simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-  rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+    rfl | rfl
+  · rfl
   · exact ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, rfl⟩
   · rfl
   · rfl
@@ -78,6 +81,7 @@ theorem crypto_satisfiable : ∃ (code : Code) (hw : Hw),
   · rfl
   · exact ⟨rfl, Nat.zero_lt_one⟩
   · exact hh0
+  · rfl
   · rfl
   · rfl
   · rfl
