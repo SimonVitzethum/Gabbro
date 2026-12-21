@@ -353,7 +353,7 @@ theorem gives_noCrash {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     rcases Nat.lt_trichotomy g f with hgf | hgf | hgf
     · rcases hfB with hfB | hfB
       · exact hnone f hgf hfs (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hfB)))))))
-      · exact hnone f hgf hfs (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hfB)))))))
+      · exact hnone f hgf hfs (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hfB))))))))
     · subst hgf
       rcases hfB with hfB | hfB <;>
         rcases hgive with ⟨_, _, _, _, _, _, _, shp, hes', _⟩ | ⟨_, _, _, _, _, _, _, _, _, hes', _⟩ | ⟨_, _, _, hes'⟩ |
@@ -390,11 +390,22 @@ theorem noLeak_cell {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
   intro h hh hprog
   have hil : i < run.length := (List.getElem?_eq_some_iff.mp hri).1
   obtain ⟨cap, hcap, hch⟩ := holds_to_held hR he hctx hof hh hnend
-  obtain ⟨a, size, o, lb, kd, p, ⟨c', du, ly, shp', hea⟩, hai⟩ := created_of_holds hR hh
-  obtain ⟨kd', ex, shp₂, hra, hgen, _⟩ := run_alloc_of hea
+  obtain ⟨a, size, o, lb, kd, p, hcr0, hai⟩ := created_of_holds hR hh
+  obtain ⟨c', du, ly, shp', hcr, hea, hra, hgen⟩ :
+      ∃ c' du ly shp', (readX dom dR run).Created a h.base size h.gen o lb kd p ∧
+        ((readX dom dR run).event a = some (.alloc c' h.base size h.gen o lb kd p du ly shp') ∨
+          ∃ content, (readX dom dR run).event a = some (.allocFresh c' h.base size h.gen o lb kd p du ly shp' content)) ∧
+        (run[a]? = some (.alloc c' h.base size lb kd p du ly ex shp') ∨
+          ∃ content, run[a]? = some (.allocFresh c' h.base size lb kd p du ly ex shp' content)) ∧
+        h.gen = (((State.empty dom dR).after (run.take a)).cells h.base).elim 0 (fun cell => cell.gen + 1) := by
+    rcases hcr0 with ⟨c', du, ly, shp', hea⟩ | ⟨c', du, ly, shp', cv', hea⟩
+    · obtain ⟨kd', ex, shp₂, hra, hgen, _⟩ := run_alloc_of hea
+      exact ⟨c', du, ly, shp₂, Or.inl ⟨c', du, ly, shp', hea⟩, Or.inl hea, Or.inl hra, hgen⟩
+    · obtain ⟨kd', ex, shp₂, content₂, hra, hgen, _⟩ := run_allocFresh_of hea
+      exact ⟨c', du, ly, shp₂, Or.inr ⟨c', du, ly, shp', cv', hea⟩, Or.inr hea, Or.inr ⟨content₂, hra⟩, hgen⟩
   have hloc : cap.loc = h.base := congrArg Handle.base hch
   have hgn : cap.gen = h.gen := congrArg Handle.gen hch
-  rcases alloc_fate hR (Or.inl hra) (i - (a + 1)) (by omega) with ⟨cell, hcell, hcg, hlive⟩ | ⟨f, e, h1, h2, h3, h4, h5⟩ |
+  rcases alloc_fate hR hra (i - (a + 1)) (by omega) with ⟨cell, hcell, hcg, hlive⟩ | ⟨f, e, h1, h2, h3, h4, h5⟩ |
     ⟨f, h1, h2, h3⟩
   rotate_left 2
   · exfalso
@@ -414,14 +425,14 @@ theorem noLeak_cell {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
           · exfalso
             have hfs' : f = s := by omega
             subst hfs'
-            rcases hg with ⟨_, _, _, _, _, _, _, shp, hes, _⟩ | ⟨_, _, _, hes⟩ | ⟨_, _, hes⟩ | ⟨_, _, hes, _⟩ | ⟨_, _, _shp, hes, _, _⟩ <;>
+            rcases hg with ⟨_, _, _, _, _, _, _, shp, hes, _⟩ | ⟨_, _, _, _, _, _, _, _, _, hes, _⟩ | ⟨_, _, _, hes⟩ | ⟨_, _, hes⟩ | ⟨_, _, hes, _, _⟩ | ⟨_, _, _shp, hes, _, _⟩ <;>
               exact absurd (hes.symm.trans hfB) (fun h => by cases h)
         have hcrs : (readX dom dR run).CrashBetween a s :=
           ⟨f, Or.inl hfB, hb_to_crash h1 (hsome a (by omega)) hfB, hb_from_crash hfs hfB (hsome s (by omega))⟩
-        exact gives_noCrash hR ⟨c', du, ly, shp', hea⟩ s c h rfl rfl hg hcrs
+        exact gives_noCrash hR hcr s c h rfl rfl hg hcrs
     · have hfB := (crashWarm_reading (dR := dR) (dom := dom)).mp h3
       by_cases hsf : s < f
-      · exact hnl f (hb_to_crashWarm hsf (hsome s (by omega)) hfB) (hb_from_crashWarm h2 hfB (hsome i hil))
+      · exact hnl f (hb_to_crashWarm hsf (hsome s (by omega)) hfB) (hb_from_crashWarm h2 hfB (hsome i hil)))
           (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hfB)))))))
       · have hfs : f < s := by
           rcases Nat.lt_or_ge f s with h | h
@@ -429,16 +440,16 @@ theorem noLeak_cell {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
           · exfalso
             have hfs' : f = s := by omega
             subst hfs'
-            rcases hg with ⟨_, _, _, _, _, _, _, shp, hes, _⟩ | ⟨_, _, _, hes⟩ | ⟨_, _, hes⟩ | ⟨_, _, hes, _⟩ | ⟨_, _, _shp, hes, _, _⟩ <;>
+            rcases hg with ⟨_, _, _, _, _, _, _, shp, hes, _⟩ | ⟨_, _, _, _, _, _, _, _, _, hes, _⟩ | ⟨_, _, _, hes⟩ | ⟨_, _, hes⟩ | ⟨_, _, hes, _, _⟩ | ⟨_, _, _shp, hes, _, _⟩ <;>
               exact absurd (hes.symm.trans hfB) (fun h => by cases h)
         have hcrs : (readX dom dR run).CrashBetween a s :=
           ⟨f, Or.inr hfB, hb_to_crashWarm h1 (hsome a (by omega)) hfB, hb_from_crashWarm hfs hfB (hsome s (by omega))⟩
-        exact gives_noCrash hR ⟨c', du, ly, shp', hea⟩ s c h rfl rfl hg hcrs
+        exact gives_noCrash hR hcr s c h rfl rfl hg hcrs
     rw [show a + 1 + (i - (a + 1)) = i by omega] at hcell
     refine hleak1 cap hcap cell (by rw [hloc]; exact hcell) (by rw [hgn, hcg, hgen]) ?_ hlive
     have hcr : ((State.empty dom dR).after (run.take i)).creator cap.loc cap.gen = c' := by
       rw [hloc, hgn, hgen]
-      rcases creator_until (s₀ := State.empty dom dR) (Or.inl hra) (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (i - (a + 1)) (by omega) with hc' |
+      rcases creator_until (s₀ := State.empty dom dR) hra (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (i - (a + 1)) (by omega) with hc' |
           ⟨k, c₂, s₂, lb₂, kd₂, p₂, du₂, ly₂, ex₂, shp₂, h1, h2, h3, h4⟩ |
           ⟨k, c₂, s₂, lb₂, kd₂, p₂, du₂, ly₂, ex₂, shp₂, cv₂, h1, h2, h3, h4⟩
       · rw [show a + 1 + (i - (a + 1)) = i by omega] at hc'
