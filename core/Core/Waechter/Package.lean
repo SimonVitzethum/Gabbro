@@ -67,7 +67,7 @@ public meta def readCoreSources (root : FilePath) : IO (Array Source × Array St
 public meta def trustedBaseModules : List Name := [
    `Core.Trusted.Event, `Core.Trusted.Axiomatic.Vocabulary, `Core.Trusted.Axiomatic.Execution,
    `Core.Trusted.Axiomatic.Memory, `Core.Trusted.Axiomatic.Control, `Core.Trusted.Axiomatic.Flow,
-   `Core.Trusted.Axiomatic.Consistent, `Core.Trusted.Axiomatic.OfEvents, `Core.Trusted.Ref.MachineBase, `Core.Trusted.Ref.MachineBaseA,
+   `Core.Trusted.Axiomatic.Consistent, `Core.Trusted.Axiomatic.OfEvents, `Core.Trusted.Ref.MachineBaseA,
    `Core.Trusted.Ref.MachineBaseB,
    `Core.Trusted.Machine, `Core.Trusted.Decl.StepEffect, `Core.Trusted.Decl,
    `Core.Trusted.Properties, `Core.Trusted.Properties2, `Core.Trusted.Ref.Reach,
@@ -150,10 +150,9 @@ public meta def trustedPureModules : List Name := trustedBaseModules ++ trustedH
     120 codepoints is itself an error (the width rule in `packageErrors`). The limit only falls;
     it rises only to the measured value when a verified finding requires tier-1 text that
     comment-only cuts cannot fit (PERFECT-MODEL §7 states the same rule). The value is the measured
-    size (14 204 weighted lines), raised from 13 468 to the measured value for the FZB findings
-    (rows 24-31 with their steps on A, B and S, the warm-restart and fresh-allocation forms, and
-    the split nonvacuous statement) after comment-only cuts. -/
-public meta def trustedBaseLimit : Nat := 14204
+    size (14 175 weighted lines), fallen from 14 204 by the `ForcedRows` deduplication and the
+    dropped `MachineBase` re-export stub. -/
+public meta def trustedBaseLimit : Nat := 14175
 
 /-- The size limit of tier 3 (the hardware rows), in the same weighted lines as `trustedBaseLimit` and
     under the same width rule. The limit only falls; it rises only to the measured value under the

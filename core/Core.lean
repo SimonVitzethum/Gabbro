@@ -6,7 +6,6 @@
 module
 public import Core.Waechter.RootImports
 public import Core.Trusted.Event
-public import Core.Trusted.Ref.MachineBase
 public import Core.Trusted.Ref.MachineBaseA
 public import Core.Trusted.Ref.MachineBaseB
 public import Core.Trusted.Machine
