@@ -178,7 +178,7 @@ structure Hw where
   noUndeclaredAccess : Bool := true
   /-- Mapping stays resident and private (row 25): no copy of its pages leaves memory and no
       physical range is mapped again at a second virtual address; only when `false` may a
-      `copyOut` step place a readable copy of a word or an `alias` step record a foreign mapping
+      `copyOut` step place a readable copy of a word or an `aliasPage` step record a foreign mapping
       (`State.aliases`), through which the legs refuse any access. -/
   residentPrivate : Bool := true
   /-- No physical observation beyond the machines (row 26): only when `false` may a `physObs` step
