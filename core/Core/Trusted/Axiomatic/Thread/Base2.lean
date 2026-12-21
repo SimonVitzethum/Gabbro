@@ -163,7 +163,7 @@ def _root_.Gabbro.Core.Ref.TChoice.FitsB (x : Execution) (code : Code) (hw : Hw)
       (x.bypassAt i)[idx]? = some (c', l', j, f) ∧
         ((c' = c ∧ l' = t.addr k off ∧ hw.storeBypass = true ∧ (f = true → hw.specBarrier = false)) ∨ hw.bufferSampling
           = true)
-  | .redirect pc' => hw.specFollowsCode = true →
+  | .redirect pc' => (hw.specFollowsCode = true ∧ hw.rsbSafe = true ∧ hw.bhiSafe = true) →
       (∃ r tg, code.instr t.pc = some (.branch r tg) ∧ (pc' = tg ∨ pc' = t.pc + 1)) ∨
         ∃ tg, code.instr t.pc = some (.jump tg) ∧ pc' = t.pc + 1
   | .forward idx => ∃ r k off order ty width a' v, code.instr t.pc = some (.load r k off order ty width) ∧
@@ -178,6 +178,9 @@ def _root_.Gabbro.Core.Ref.TChoice.FitsB (x : Execution) (code : Code) (hw : Hw)
       (hw.bufferSampling = true ∨ hw.specFollowsCode = false)
   | .regSample _ _ => (∃ r k off order ty width, code.instr t.pc = some (.load r k off order ty width)) ∧
       (hw.bufferSampling = true ∨ hw.specFollowsCode = false)
+  | .divStale _ _ => (∃ r a b, code.instr t.pc = some (.arith .div r a b) ∨
+      code.instr t.pc = some (.arith .mod r a b)) ∧
+      (hw.bufferSampling = true ∨ hw.specFollowsCode = false ∨ hw.divStaleSafe = false)
 /-- What may follow the end of a context in domain `dm` from control `t` before a crash: the tick and the touch
     of its stop, once each, and answers that still arrive. The touch is the ended leg's: it reads
     the control the context ends with cleared (`TCtl.cleared`, as A's `stop` hands over

@@ -95,7 +95,9 @@ structure Hw where
       Zenbleed), across a crash, and the word memory holds at any address; no fence ends it. -/
   bufferSampling : Bool := true
   /-- Speculation follows the code: a transient run starts where its context stands and is sent elsewhere only
-      by mispredicting the direction of a conditional branch, or straight on past a jump. -/
+      by mispredicting the direction of a conditional branch, or straight on past a jump. The successor
+      restriction this names holds only together with `rsbSafe` and `bhiSafe` (below): a return-stack or
+      branch-history redirect reaches an arbitrary address past it otherwise. -/
   specFollowsCode : Bool := false
   /-- The keyed hash the hardware computes (`mac` instruction) of a key word and a data word. -/
   mac : Nat → Nat → Nat := fun _ _ => 0
@@ -199,6 +201,19 @@ structure Hw where
   noPartialReset : Bool := false
   /-- A fresh allocation is zeroed (row 31, `zeroesFresh`); without it its contents are free. -/
   zeroesFresh : Bool := false
+  /-- Return speculation cannot be sent to an arbitrary address (row 12): no return-stack underflow or
+      poisoning (Retbleed, SRSO on AMD Zen 1/2 even with IBRS) redirects a transient run past the
+      successors of its code; the deployment duty is IBRS/eIBRS plus return thunks, the SRSO mitigations
+      and an IBPB on entry. Default: vulnerable. -/
+  rsbSafe : Bool := false
+  /-- Indirect branch prediction cannot be trained across contexts (row 12): no branch-history injection
+      (BHI on eIBRS without `BHI_DIS_S`, BTB training by an SMT sibling) redirects a transient run past
+      the successors of its code; the deployment duty is the BHI mitigations. Default: vulnerable. -/
+  bhiSafe : Bool := false
+  /-- A transient division or remainder never forwards a stale quotient of an earlier division, possibly
+      another context's (row 15; AMD Zen 1's class); without it a `divStale` choice may take any value
+      the shared register file holds. Default: vulnerable. -/
+  divStaleSafe : Bool := false
 
 /-- The cryptographic hardness row 23 (`crypto`) assumes of the hardware's keyed hash and key store, as a
     predicate on the hardware choice, selected by a text that uses a keyed operation or a key allocation and
@@ -304,13 +319,18 @@ def rowKinds : List Nat :=
     timing free; the touch-independence clause holds only without buffer sampling — with sampling
     the timing-cell update may depend on sampled values, and row 15 covers sampling); kind 6:
     constant-time comparisons take exactly `arg`; kind 7 reliable registers/units;
-    kind 8 never stops by itself; kind 9 multi-copy-atomic; kind 10 speculation barrier at every fence;
+    kind 8 never stops by itself; kind 9 multi-copy-atomic; kind 10 speculation barrier at every fence
+    (a timing flush serialises transient execution only with it: a flush without a serialising fence
+    does not stop younger µops, a deployment duty);
     kind 11 eight aligned bytes persist atomically; kind 12 speculation follows the code (transient runs
-    start at their context, leave only by misprediction/jump; no phantom speculation, host mitigates
-    its own); kind 13 coherent device writes; kind 14 timing flush (one state, one duration, resets only the
+    start at their context, leave only by misprediction/jump straight on; no phantom speculation, host
+    mitigates its own; and no return-stack or branch-history redirect leaves the successors — the
+    deployment duty is IBRS/eIBRS plus return thunks, the SRSO mitigations, an IBPB on entry and the
+    BHI mitigations); kind 13 coherent device writes; kind 14 timing flush (one state, one duration, resets only the
     timing cell; holds only with per-core timing state, shared state partitioned or still — buffered
     copies need the speculation rows); kind 15 no transient reading of
-    another context's data (every buffer/register/prediction class); kind 16 bounds page size by
+    another context's data (every buffer/register/prediction class, and no stale quotient forwarded to
+    a transient division or remainder); kind 16 bounds page size by
     `2 ^ arg` words; kind 17 fresh independent random draws at the declared weights, at most once per
     ask (`Hw.freshRandom`; at-most-once is the legs' gated premise); kind 18 deployment duty: image and
     bookkeeping kept intact (RX/W^X, IOMMU, ECC, exact loader; machines hold them apart every run, no
@@ -354,11 +374,11 @@ def catalogue (i : Nat) : Row :=
   | 9 => ⟨"multiCopyAtomic", fun h => h.mca = true⟩
   | 10 => ⟨"speculationBarrier", fun h => h.specBarrier = true⟩
   | 11 => ⟨"persistAtomic", fun h => h.persistAtomic8 = true⟩
-  | 12 => ⟨"speculationFollowsCode", fun h => h.specFollowsCode = true⟩
+  | 12 => ⟨"speculationFollowsCode", fun h => h.specFollowsCode = true ∧ h.rsbSafe = true ∧ h.bhiSafe = true⟩
   | 13 => ⟨"dmaCoherent", fun h => h.dmaCoherent = true⟩
   | 14 => ⟨"timingFlush", fun h => (∀ w w' t t', h.touch w .flushTiming t = h.touch w' .flushTiming t') ∧
       ∀ w w' v v', h.dur .flushTiming w v = h.dur .flushTiming w' v'⟩
-  | 15 => ⟨"bufferSamplingOff", fun h => h.bufferSampling = false⟩
+  | 15 => ⟨"bufferSamplingOff", fun h => h.bufferSampling = false ∧ h.divStaleSafe = true⟩
   | 16 => ⟨"pageBound", fun h => h.pageWords ≤ 2 ^ (i / 32)⟩
   | 17 => ⟨"freshRandom", fun h => h.freshRandom = true⟩
   | 18 => ⟨"imageIntact", fun h => h.imageIntact = true⟩

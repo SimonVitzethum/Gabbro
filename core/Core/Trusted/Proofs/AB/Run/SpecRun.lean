@@ -163,6 +163,9 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
     | regSample c' rr =>
       obtain ⟨⟨r, k, off, order, ty, width, hins⟩, hs⟩ := hB
       exact ⟨⟨r, k, off, order, ty, width, by rw [hrel.pc]; exact hins⟩, hs⟩
+    | divStale c' rr =>
+      obtain ⟨⟨r, a, b, hins⟩, hs⟩ := hB
+      exact ⟨⟨r, a, b, by rw [hrel.pc]; exact hins⟩, hs⟩
   | @current done fw n l w w' ds r k off order ty width lb sc a hins hsamp _ ih =>
     intro t hrel
     have hins' : code.instr t.pc = some (.load r k off order ty width) := by rw [← hrel.pc]; exact hins
@@ -229,6 +232,55 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
       · have hrel' := (hrel.set r v lb).next
         have h1 := ih _ hrel'
         rw [touchOf_rel hrel hrel' _, view_rel hrel (.load r k off order ty width)] at h1
+        exact h1
+  | @divStale done fw n l w w' ds o r a b v lb sc c' rr hins ho hsamp hvlb _ ih =>
+    intro t hrel
+    have hins' : code.instr t.pc = some (.arith o r a b) := by rw [← hrel.pc]; exact hins
+    rw [congrArg (hw.dur (.arith o r a b) w) (view_rel hrel (.arith o r a b))]
+    rcases hvlb with ⟨hv, hlb⟩ | hlb
+    · by_cases hout : decl.outside c' = false
+      · obtain ⟨t', evs, hfold', hreg', hlab', hmem', hcomp'⟩ := hfold c' hout
+        simp only [hout] at hv hlb
+        refine TransientB.divStale (v := v) (lb := lb) c' rr hins' ho hsamp
+          (Or.inl ⟨TCtl.init code c', t', evs, Or.inr rfl, hfold', ?_, ?_, hmem', hcomp'⟩) ?_
+        · exact hv.trans (congrFun hreg' rr).symm
+        · rw [hlb]
+          congr 1
+          · exact (congrFun hlab' rr).symm
+          · rw [hrel.lab, hrel.ctlLab]
+        · have hrel' := (hrel.set r v lb).next
+          have h1 := ih _ hrel'
+          rw [touchOf_rel hrel hrel' _, view_rel hrel (.arith o r a b)] at h1
+          exact h1
+      · have hout' : decl.outside c' = true := by
+          cases h : decl.outside c' with
+          | false => exact absurd h hout
+          | true => rfl
+        obtain ⟨t', evs, hfold', hreg', hlab', hmem', hcomp'⟩ := hfoldOut c' hout'
+        have hv0 : v = 0 := by
+          have h1 : v = ((((State.empty dom dR).after (run.take τ)).withRegs decl ctlτ).regOf c' rr).1 := hv
+          simp only [State.withRegs, hout'] at h1
+          exact h1
+        have hlb0 : lb = joinLabel 0 (joinLabel (joinLabel (l.lab a) (l.lab b)) l.ctlLab) := by
+          have h2 : lb = joinLabel ((((State.empty dom dR).after (run.take τ)).withRegs decl ctlτ).regOf c' rr).2
+              (joinLabel (joinLabel (l.lab a) (l.lab b)) l.ctlLab) := hlb
+          simp only [State.withRegs, hout'] at h2
+          exact h2
+        refine TransientB.divStale (v := v) (lb := lb) c' rr hins' ho hsamp
+          (Or.inl ⟨TCtl.init code c', t', evs, Or.inr rfl, hfold', ?_, ?_, hmem', hcomp'⟩) ?_
+        · rw [hv0, congrFun hreg' rr]
+        · rw [hlb0, hrel.lab, hrel.ctlLab]
+          exact congrArg (fun x => joinLabel x (joinLabel (joinLabel (t.lab a) (t.lab b)) t.ctlLab))
+            (congrFun hlab' rr).symm
+        · have hrel' := (hrel.set r v lb).next
+          have h1 := ih _ hrel'
+          rw [touchOf_rel hrel hrel' _, view_rel hrel (.arith o r a b)] at h1
+          exact h1
+    · refine TransientB.divStale (v := v) (lb := lb) c' rr hins' ho hsamp (Or.inr ?_) ?_
+      · rw [hlb, hrel.lab, hrel.ctlLab]
+      · have hrel' := (hrel.set r v lb).next
+        have h1 := ih _ hrel'
+        rw [touchOf_rel hrel hrel' _, view_rel hrel (.arith o r a b)] at h1
         exact h1
   | @alloc done fw n l w w' ds k size label kind purpose layout exec sc base hins _ ih =>
     intro t hrel

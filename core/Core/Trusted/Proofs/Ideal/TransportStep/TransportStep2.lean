@@ -301,6 +301,7 @@ theorem fits_of_renumber {code : Code} {hw : Hw} {a b : State}
   | alloc base => exact hfit
   | current a => exact hfit
   | regSample c' rr => exact hfit
+  | divStale c' rr => exact hfit
 
 /-- Transient-run transport between core-equivalent states (the wall read on the second side is
     that on the first, with the ticks run so far appended). -/
@@ -338,6 +339,9 @@ theorem transient_transport {code : Code} {hw : Hw} {a b : CSys} (h : coreEquivC
   | regSample c' rr hinstr hsamp hv hlb _tail ih =>
       rw [hreg] at hv hlb
       exact Transient.regSample c' rr hinstr hsamp hv hlb ih
+  | divStale c' rr hinstr ho hsamp hvlb _tail ih =>
+      rw [hreg] at hvlb
+      exact Transient.divStale c' rr hinstr ho hsamp hvlb ih
   | squash hnot =>
       exact Transient.squash (fun hfit => hnot (fits_of_renumber (coreEquiv_bypass h.1) hfit))
 
@@ -379,6 +383,9 @@ theorem transient_transport_withRegs {code : Code} {decl : Decl} {hw : Hw} {a b 
   | regSample c' rr hinstr hsamp hv hlb _tail ih =>
       rw [hctl] at hv hlb
       exact Transient.regSample c' rr hinstr hsamp hv hlb ih
+  | divStale c' rr hinstr ho hsamp hvlb _tail ih =>
+      rw [hctl] at hvlb
+      exact Transient.divStale c' rr hinstr ho hsamp hvlb ih
   | squash hnot =>
       exact Transient.squash (fun hfit => hnot (fits_of_renumber (coreEquiv_bypass h.1) hfit))
 

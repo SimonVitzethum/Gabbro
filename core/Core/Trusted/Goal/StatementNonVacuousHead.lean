@@ -242,7 +242,8 @@ def CodeModel.NonVacuousHead (M : CodeModel) : Prop :=
       ⟨false, false, none, false, fun _ _ => 0, fun _ _ => 0, fun _ _ => 0, fun _ => 0, fun _ => 0,
         false, false, false, false,
         false, false, fun _ => false, 4096,
-          false, false, false, true, true, true, true, false, false, false, fun _ => false, false, true⟩).length →
+          false, false, false, true, true, true, true, false, false, false, fun _ => false, false, true,
+          false, false, false⟩).length →
     ∃ p os hw, ¬ M.accepts p ∧ WellFormedText p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
       ¬ (sImageList (M.simage p) os hw).getD j True)
 

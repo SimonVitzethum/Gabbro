@@ -311,6 +311,54 @@ def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
   (∃ x : Execution, ¬ Erasure x (fun _ => false) ∧
     ∃ w i h e a dur c d shp, x.event w = some (.access h e a dur) ∧ e.kind.writes = true ∧
       0 < e.label ∧ x.event i = some (.free c h d shp) ∧ w < i ∧
-      ∀ z, w < z → z < i → ∀ c' hh, x.event z ≠ some (.erase c' hh))
+      ∀ z, w < z → z < i → ∀ c' hh, x.event z ≠ some (.erase c' hh)) ∧
+  -- Row 15's stale-division half: without `divStaleSafe` (and with buffer sampling off and
+  -- speculation following the code, so only this gate is open) a `divStale` choice is taken
+  -- whole, the sampled register's label is above the observer level `ℓ`, and the touch the
+  -- transient step leaves in the shared timing cell depends on the sampled value (it differs
+  -- from the touch with the sampled value replaced by `0`): the secrecy leg over A (resp. B)
+  -- fails at that hardware. `SecureA`/`Secure` quantify over traces, so the break is stated
+  -- as their failure at the hardware of the named step, not as a split of the leg. On B the
+  -- acting and sampled controls at the step are the `CtrlFold`s of their contexts to it. The
+  -- proof of these two refuters is open work of the concrete model.
+  (∃ p h ℓ s t c pc n cell w sc ds c' rr o r a b, h.divStaleSafe = false ∧
+    h.bufferSampling = false ∧ h.specFollowsCode = true ∧
+    Reaches (M.step p h) (M.init p) s ∧ M.step p h s (some (.spec c pc n cell w sc ds)) t ∧
+    (M.code p).instr (s.ctl c).pc = some (.arith o r a b) ∧ (o = .div ∨ o = .mod) ∧
+    TChoice.divStale c' rr ∈ sc ∧ TakenWhole n sc ∧
+    ℓ < ((s.ref.withRegs (M.decl p) s.ctl).regOf c' rr).2 ∧
+    h.touch w (.arith o r a b) (touchOf (s.ctl c) (((s.ctl c).set r
+      ((s.ref.withRegs (M.decl p) s.ctl).regOf c' rr).1
+      (joinLabel ((s.ref.withRegs (M.decl p) s.ctl).regOf c' rr).2
+        (joinLabel (joinLabel ((s.ctl c).lab a) ((s.ctl c).lab b)) (s.ctl c).ctlLab))).next)
+      (.arith o r a b)) ≠
+    h.touch w (.arith o r a b) (touchOf (s.ctl c) (((s.ctl c).set r 0
+      (joinLabel ((s.ref.withRegs (M.decl p) s.ctl).regOf c' rr).2
+        (joinLabel (joinLabel ((s.ctl c).lab a) ((s.ctl c).lab b)) (s.ctl c).ctlLab))).next)
+      (.arith o r a b)) ∧
+    ¬ M.SecureA p h ℓ) ∧
+  (∃ p h ℓ x i c pc n cell w sc ds c' rr o r a b t t0a evsa t0s ts evss,
+    h.divStaleSafe = false ∧ h.bufferSampling = false ∧ h.specFollowsCode = true ∧
+    M.execsB p h x ∧ x.event i = some (.spec c pc n cell w sc ds) ∧ pc = t.pc ∧
+    (M.code p).instr t.pc = some (.arith o r a b) ∧ (o = .div ∨ o = .mod) ∧
+    TChoice.divStale c' rr ∈ sc ∧ TakenWhole n sc ∧
+    RestartTCtlOk (M.code p) c t0a ∧ CtrlFold x (M.code p) h c t0a evsa t ∧
+    (∀ q ∈ evsa, q.1 < i ∧ x.event q.1 = some q.2 ∧ ((q.2.ctx = c ∧ q.2.ofHw = false) ∨
+      q.2 = .crash ∨ q.2 = .crashWarm)) ∧
+    (∀ j e, x.event j = some e → ((e.ctx = c ∧ e.ofHw = false) ∨ e = .crash ∨
+      e = .crashWarm) → j < i → (j, e) ∈ evsa) ∧
+    RestartTCtlOk (M.code p) c' t0s ∧ CtrlFold x (M.code p) h c' t0s evss ts ∧
+    (∀ q ∈ evss, q.1 < i ∧ x.event q.1 = some q.2 ∧ ((q.2.ctx = c' ∧ q.2.ofHw = false) ∨
+      q.2 = .crash ∨ q.2 = .crashWarm)) ∧
+    (∀ j e, x.event j = some e → ((e.ctx = c' ∧ e.ofHw = false) ∨ e = .crash ∨
+      e = .crashWarm) → j < i → (j, e) ∈ evss) ∧
+    ℓ < ts.lab rr ∧
+    h.touch w (.arith o r a b) (t.touchOf ((t.put r (ts.reg rr)
+      (joinLabel (ts.lab rr) (joinLabel (joinLabel (t.lab a) (t.lab b)) t.ctlLab))).next)
+      (.arith o r a b)) ≠
+    h.touch w (.arith o r a b) (t.touchOf ((t.put r 0
+      (joinLabel (ts.lab rr) (joinLabel (joinLabel (t.lab a) (t.lab b)) t.ctlLab))).next)
+      (.arith o r a b)) ∧
+    ¬ M.Secure p h ℓ (M.execsB p h))
 
 end Gabbro.Core.Goal
