@@ -221,7 +221,10 @@ def MemSafe : Prop :=
   (∀ (i : Nat) (s : SState) (e : SEv) (a : SAccess), tr[i]? = some (s, e) → tr.access img i = some a →
     ∀ vp ps sz, (vp, ps, sz) ∈ s.aliases → vp ≠ ps → ¬ (vp ≤ a.addr ∧ a.addr < vp + sz)) ∧
   (∀ (i : Nat) (s : SState) (e : SEv) (x : STouch), tr[i]? = some (s, e) → x ∈ tr.touches img i →
-    ∀ vp ps sz, (vp, ps, sz) ∈ s.aliases → vp ≠ ps → ¬ (vp ≤ x.addr ∧ x.addr < vp + sz))
+    ∀ vp ps sz, (vp, ps, sz) ∈ s.aliases → vp ≠ ps → ¬ (vp ≤ x.addr ∧ x.addr < vp + sz)) ∧
+    /- A mid-run flip of a row field (row 29) is never memory-safe: every accepted text selects
+      the row (`hwOkS` binds it), and only hardware without it takes the step. -/
+  (∀ (i : Nat) (s : SState) (k v : Nat), tr[i]? ≠ some (s, SEv.hwFlip k v))
 
 /-- Disjoint regions on S: every region has a size of whole words above zero (so its base names it alone), and two
     regions live at one step that overlap are one allocation. -/

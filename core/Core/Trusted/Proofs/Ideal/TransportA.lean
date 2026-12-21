@@ -131,6 +131,7 @@ theorem readsOthers_untimed (code : Code) (u : CSys) (e : CEv) :
   | spec c pc n cell w sc ds => rfl
   | noise cell w => rfl
   | glitch c pc r v cap => rfl
+  | glitchPc c pc r v cap npc => rfl
   | undSet c pc r v cap npc => rfl
   | restore snap => rfl
   | clockJump c d => rfl
@@ -147,6 +148,7 @@ theorem readsOthers_congr_state {code : Code} {u u' : CSys}
   | spec c pc n cell w sc ds => rfl
   | noise cell w => rfl
   | glitch c pc r v cap => rfl
+  | glitchPc c pc r v cap npc => rfl
   | undSet c pc r v cap npc => rfl
   | restore snap => rfl
   | clockJump c d => rfl

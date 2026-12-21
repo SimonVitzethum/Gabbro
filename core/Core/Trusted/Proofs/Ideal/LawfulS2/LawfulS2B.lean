@@ -278,6 +278,13 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
   | glitch hgl hv hk hdone hblocked hstopn =>
       exact sstep_transport_glitch hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping haliases hstale
         hgl hv hk hdone hblocked hstopn
+  | glitchPc hgl hv hn hk hdone hblocked hstopn =>
+      exact sstep_transport_glitchPc hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping haliases hstale
+        hgl hv hn hk hdone hblocked hstopn
+  | hwFlip hg =>
+      refine ⟨_, _, rfl, SStep.hwFlip hg, equivS_symm h⟩
+  | fork hg =>
+      refine ⟨_, _, rfl, SStep.fork hg, equivS_symm h⟩
   | spec hk hdone hblocked htrans hstopn =>
       exact sstep_transport_spec h hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping haliases hstale
         hk hdone hblocked htrans hstopn

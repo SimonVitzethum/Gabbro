@@ -33,6 +33,8 @@ def ExecutionOfFrom (code : Code) (hw : Hw) (outside device : Ctx → Bool) (cle
   (∀ i l v, x.event i = some (.physObs l v) → hw.noPhysicalObservation = false ∧ v < 2 ^ 64) ∧
   (∀ i c pc nxt, x.event i = some (.physObsCF c pc nxt) → hw.noPhysicalObservation = false ∧ nxt < 2 ^ 64) ∧
   (∀ i, x.event i = some .restore → hw.noRestore = false) ∧
+  (∀ i, x.event i = some .fork → hw.noRestore = false) ∧
+  (∀ i k v, x.event i = some (.hwFlip k v) → hw.stableHw = false) ∧
   (∀ i, x.event i = some .crash → hw.crashes = true ∨ hw.stableHw = false) ∧
   (∀ i, x.event i = some .crashWarm → (hw.crashes = true ∨ hw.stableHw = false) ∧ hw.noPartialReset = false) ∧
   (hw.mca = true → x.MultiCopyAtomic outside) ∧
@@ -41,7 +43,8 @@ def ExecutionOfFrom (code : Code) (hw : Hw) (outside device : Ctx → Bool) (cle
   (∀ i l, x.event i = some (.writeBack l) → hw.crashes = true ∨ hw.stableHw = false) ∧
   (∀ i c d, x.event i = some (.clockJump c d) →
     hw.wall (x.timelineBefore i ++ [(c, d)]) < hw.wall (x.timelineBefore i) + d) ∧
-  (∀ i d, x.event i = some (.resetDev d) → device d = true ∧ hw.noPartialReset = false) ∧
+
+  (∀ i d, x.event i = some (.resetDev d) → hw.noPartialReset = false) ∧
   (∀ i l, x.event i = some (.drainDev l) → hw.dmaCoherent = false) ∧
   (∀ i h e, x.event i = some (.devWrite h e) → hw.dmaCoherent = false) ∧
   (∀ c, ∃ evs, x.EventsOf c evs ∧
@@ -51,11 +54,12 @@ def ExecutionOfFrom (code : Code) (hw : Hw) (outside device : Ctx → Bool) (cle
       (∀ j c₀ hs shp, x.event j = some (.preempt c₀ c hs shp) → ∀ p ∈ evs, j < p.1 →
         (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ p.2 = .crashWarm ∨ (∃ k, j < k ∧
           k < p.1 ∧ (x.event k = some .crash ∨ x.event k = some .crashWarm)) ∨
-        ∃ c' d, p.2 = .clockJump c' d) ∧
+        (∃ c' d, p.2 = .clockJump c' d) ∨ p.2 = .resetDev c) ∧
       ∀ j c₀ hs shp, x.event j = some (.preempt c₀ c hs shp) → ∀ p ∈ evs, p.1 < j →
         (∀ q ∈ evs, p.1 < q.1 → q.1 < j → ∃ m, q.2 = .recv c m) →
         (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ p.2 = .crashWarm ∨ (∃ cell w, p.2 = .touch c cell w) ∨
         (∃ pc n cell w sc ds, p.2 = .spec c pc n cell w sc ds) ∨ (∃ pc r v h, p.2 = .glitch c pc r v h) ∨
+        (∃ pc r v h npc, p.2 = .glitchPc c pc r v h npc) ∨
         p.2 = .resetDev c ∨ ∃ c' d, p.2 = .clockJump c' d) ∧
     (outside c = true → ∀ p ∈ evs, (∃ m, p.2 = .recv c m) ∨ (∃ h e, p.2 = .access h e none 0 ∧
       (e.kind = .write ∨ e.kind = .read) ∧ e.order = .rlx ∧ e.label = 0 ∧

@@ -117,6 +117,9 @@ def readStep (s : State) (evs : List Ev) : Step → Ev
   | .undRegRead c r v => .undRegRead c r v
   | .aliasPage virt phys size => .aliasPage virt phys size
   | .physObsCF c pc nxt => .physObsCF c pc nxt
+  | .hwFlip k v => .hwFlip k v
+  | .fork _ => .fork
+  | .glitchPc c pc r v cap npc => .glitchPc c pc r v (toHandle cap) npc
 
 /-- A run of A from state `s`, read after the events `evs`. -/
 def readRun : State → List Ev → Run → List Ev

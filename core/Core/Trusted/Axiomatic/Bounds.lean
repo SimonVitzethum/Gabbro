@@ -161,7 +161,10 @@ def Typed (x : Execution) : Prop :=
         (e.kind.writes = true → kind ≠ .code)) ∧
   (∀ i c base size gen owner label kind purpose dur ly shp,
     x.event i = some (.alloc c base size gen owner label kind purpose dur ly shp) → LayoutOk size ly) ∧
-  ∀ i c base size gen owner label kind purpose dur ly shp content,
-    x.event i = some (.allocFresh c base size gen owner label kind purpose dur ly shp content) → LayoutOk size ly
+  (∀ i c base size gen owner label kind purpose dur ly shp content,
+    x.event i = some (.allocFresh c base size gen owner label kind purpose dur ly shp content) → LayoutOk size ly) ∧
+    /- A mid-run flip of a row field (row 29) is no typed execution: every accepted text selects
+      the row, and only hardware without it admits the event. -/
+  (∀ i k v, x.event i = some (.hwFlip k v) → False)
 
 end Gabbro.Core.Axiomatic

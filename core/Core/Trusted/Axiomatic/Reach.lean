@@ -88,6 +88,7 @@ def Execution.envUpTo (x : Execution) (outside : Ctx → Bool) (n : Option Nat) 
     | none => true).filterMap fun i => (x.event i).bind fun e => match e with
     | .crash | .crashWarm | .noise .. | .writeBack _ => some e.untimed
     | .glitch c _ r v h => some (.glitch c 0 r v h)
+    | .glitchPc c _ r v h npc => some (.glitchPc c 0 r v h npc)
     | .access _ ev _ _ => if outside ev.ctx = true ∧ ev.kind.writes = true then some e.untimed else none
     | .grant c _ _ _ _ => if outside c = true then some e.untimed else none
     | .share c _ _ _ => if outside c = true then some e.untimed else none

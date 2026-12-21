@@ -48,7 +48,7 @@ theorem waitModel_witness_hw : ∃ h hw, ∀ p, p = waitTextA ∨ p = waitTextB 
     wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, storeBypass := false,
     bufferSampling := false, specBarrier := true, specFollowsCode := true, cpuFaults := false,
     faults := false, crashes := false, dmaCoherent := true, iommuFlushOnRevoke := true,
-    persistAtomic8 := true, blindHost := false, specWindow := 0, stableHw := true } with hhdef
+    persistAtomic8 := true, blindHost := false, specWindow := 0, stableHw := true, noPartialReset := true } with hhdef
   set hw : S.SHw := { S.shwZero with
     hash := h.hash, mac := h.mac, keyOf := h.keyOf,
     retAddr := fun i => i % 2 ^ 32, doit := true, fixedFreq := true, valPrefetch := false,
@@ -56,7 +56,7 @@ theorem waitModel_witness_hw : ∃ h hw, ∀ p, p = waitTextA ∨ p = waitTextB 
     stableHw := true, monotonicClock := true, noPartialReset := true,
     pageBytes := 4096, confined := fun _ => false, persistAtomic8 := true } with hwdef
   refine ⟨h, hw, fun p hp => ?_⟩
-  have htext : rowsOfText p = [29] := by rcases hp with rfl | rfl <;> rfl
+  have htext : rowsOfText p = [29, 30] := by rcases hp with rfl | rfl <;> rfl
   have hfault : (waitModel.decl p).faults = none := by rcases hp with rfl | rfl <;> rfl
   have hcode : (waitModel.code p).instr = fun _ => some (.take 0 0) := by
     rcases hp with rfl | rfl <;> rfl
@@ -76,9 +76,9 @@ theorem waitModel_witness_hw : ∃ h hw, ∀ p, p = waitTextA ∨ p = waitTextB 
     rintro ⟨pc, r, a, b, hpc⟩
     rw [hcode] at hpc
     cases hpc
-  have hrows : waitModel.rowsOf p = [29] := by
+  have hrows : waitModel.rowsOf p = [29, 30] := by
     simp only [CodeModel.rowsOf, htext]
-  have hrowsS : waitModel.rowsOfS p = [29] := by
+  have hrowsS : waitModel.rowsOfS p = [29, 30] := by
     simp only [CodeModel.rowsOfS, hrows]
   have hplat : h.PlatformOk := ⟨⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩
   have hcodeN : ∀ a, 1 ≤ a → (waitModel.simage p).code a = none := by
@@ -94,23 +94,20 @@ theorem waitModel_witness_hw : ∃ h hw, ∀ p, p = waitTextA ∨ p = waitTextB 
     intro d hcon
     obtain ⟨i, hi, hm, -⟩ := hcon
     rw [hrowsS] at hi
-    simp only [List.mem_singleton] at hi
-    subst hi
-    exact absurd hm (by decide)
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
+    rcases hi with rfl | rfl <;> exact absurd hm (by decide)
   refine ⟨⟨fun i hi => ?_, hplat, hblindEq⟩, ⟨h, ?_, hplat, rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_,
     fun i => by show i % 2 ^ 32 < 2 ^ 32; exact Nat.mod_lt i (by omega), ?_,
     fun _ => ⟨rfl, rfl, rfl⟩, fun _ => rfl, fun _ => rfl, fun _ => rfl, (fun _ => rfl),
-    fun hcon => ?_, fun hcon => ?_, (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; cases hm <;> done) | (intro _; rfl)), (fun _ => rfl), ⟨0, rfl⟩, ?_,
+    fun hcon => ?_, fun hcon => ?_, (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (fun _ => rfl), ⟨0, rfl⟩, ?_,
     rfl⟩⟩
   · rw [hrows] at hi
-    simp only [List.mem_singleton] at hi
-    subst hi
-    rfl
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
+    rcases hi with rfl | rfl <;> rfl
   · intro i hi
     rw [hrowsS] at hi
-    simp only [List.mem_singleton] at hi
-    subst hi
-    rfl
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
+    rcases hi with rfl | rfl <;> rfl
   · intro hc
     change (false = true) at hc
     cases hc
@@ -131,16 +128,14 @@ theorem waitModel_witness_hw : ∃ h hw, ∀ p, p = waitTextA ∨ p = waitTextB 
     cases hj
   · obtain ⟨i, hi, hm⟩ := hcon
     rw [hrowsS] at hi
-    simp only [List.mem_singleton] at hi
-    subst hi
-    cases hm
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
+    rcases hi with rfl | rfl <;> cases hm
   · exact absurd hcon (by
       rw [hrowsS]
       intro hcon2
       obtain ⟨i, hi, hm⟩ := hcon2
-      simp only [List.mem_singleton] at hi
-      subst hi
-      cases hm)
+      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
+      rcases hi with rfl | rfl <;> cases hm)
   · intro c
     constructor
     · intro hc
@@ -149,9 +144,8 @@ theorem waitModel_witness_hw : ∃ h hw, ∀ p, p = waitTextA ∨ p = waitTextB 
     · intro hc
       obtain ⟨i, hi, hm, -⟩ := hc
       rw [hrowsS] at hi
-      simp only [List.mem_singleton] at hi
-      subst hi
-      cases hm
+      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
+      rcases hi with rfl | rfl <;> cases hm
 
 /-- The wire out of program `0` resp. `1` on the one link of the waiting group. -/
 theorem waitsGroup_out : ∀ k (x : Wire), x ∈ Wiring.out [⟨0, 1, 0, 0, 0, 0, 0, 0⟩] k →

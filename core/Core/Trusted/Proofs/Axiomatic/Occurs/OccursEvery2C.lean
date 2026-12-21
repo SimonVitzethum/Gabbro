@@ -184,7 +184,7 @@ theorem xCrashW_cryptoHygiene : CryptoHygiene xCrashW := by
   have hnw : ∀ i c key dest, xCrashW.event i ≠ some (.wrap c key dest) := by
     intro i c key dest hi
     rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
-  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap hnw ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap hnw ?_ ?_⟩
   · intro i h e a d hi n size owner label purpose hc
     rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
   · intro i c key nonce purpose algo d nf hi
@@ -193,6 +193,9 @@ theorem xCrashW_cryptoHygiene : CryptoHygiene xCrashW := by
     rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
   · intro i c a b dur fa fb hct
     rcases xCrashW_cases i _ hct with ⟨_, heq⟩; cases heq
+  · intro i hi
+    rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
+
   · intro i hi
     rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
 
@@ -224,7 +227,7 @@ theorem xCrashW_consistent : Consistent xCrashW (some 0) (fun _ => some 0) (fun 
 
 /-- Every kind of event except `restore` occurs in a consistent run (see `EveryEventOccurs`). -/
 theorem everyEventOccurs : EveryEventOccurs := by
-  intro e hre
+  intro e hre hflip hfork
   cases e with
   | alloc _ _ _ _ _ _ _ _ _ shp => exact ⟨occursX, 0, _, _, _, occursConsistent, 1, _, occursAtAlloc, rfl⟩
   | allocFail _ _ _ _ _ _ _ _ _ _ => exact ⟨xAF, 0, (fun _ => some 0), (fun _ => true), (fun _ => false), xAF_consistent, 0, _, occursAtAllocFail, rfl⟩
@@ -280,6 +283,9 @@ theorem everyEventOccurs : EveryEventOccurs := by
   | aliasPage _ _ _ => exact ⟨xAliasP, 0, _, _, _, xAliasP_consistent, 0, _, rfl, rfl⟩
   | physObsCF _ _ _ => exact ⟨xPhysCF, 0, _, _, _, xPhysCF_consistent, 0, _, rfl, rfl⟩
   | restore => exact (hre rfl).elim
+  | hwFlip k v => exact (hflip k v rfl).elim
+  | fork => exact (hfork rfl).elim
+  | glitchPc _ _ _ _ _ _ => exact ⟨xGlitchPc, 0, _, _, _, xGlitchPc_consistent, 0, _, rfl, rfl⟩
 
 /-- Well-formedness with a crash is satisfiable: the occurrence witness is well formed and its first event is a crash. -/
 theorem wellFormed_erfuellbar : ∃ x : Execution, x.WellFormed ∧ ∃ k, x.event k = some .crash :=

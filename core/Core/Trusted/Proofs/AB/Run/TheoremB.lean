@@ -142,7 +142,7 @@ theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
         (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ p.2 = .crashWarm ∨
         (∃ k, j < k ∧ k < p.1 ∧ ((readX dom dR run).event k = some .crash ∨
           (readX dom dR run).event k = some .crashWarm)) ∨
-        ∃ c' d, p.2 = .clockJump c' d := by
+        (∃ c' d, p.2 = .clockJump c' d) ∨ p.2 = .resetDev c := by
   intro j c₀ hs shp hj p hp hjp
   have hdom := hR.wf.domain
   obtain ⟨_, hpe, hpm⟩ := (mem_evsFrom hdom _ 0 rfl p).mp hp
@@ -261,12 +261,12 @@ theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
       rw [hr] at ho hctx
       have hd : d = c := hctx
       subst hd
-      rw [ho.2.2.2] at hstay
-      cases hstay
+      rw [hr] at hep
+      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr hep))))
     | crashWarm =>
       exact Or.inr (Or.inr (Or.inl (by rw [hr] at hep; exact hep)))
     | clockJump c' d =>
-      exact Or.inr (Or.inr (Or.inr (Or.inr ⟨c', d, by rw [hr] at hep; exact hep⟩)))
+      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c', d, by rw [hr] at hep; exact hep⟩))))
     | undRead l =>
       rw [hr] at hep
       have h2 := hpc.2
@@ -310,6 +310,16 @@ theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
       have h2 := hpc.2
       rw [hep] at h2
       cases h2
+    | hwFlip k v =>
+      rw [hr] at hep
+      have h2 := hpc.2
+      rw [hep] at h2
+      cases h2
+    | fork snap =>
+      rw [hr] at hep
+      have h2 := hpc.2
+      rw [hep] at h2
+      cases h2
     | _ =>
       rw [hr] at ho
       exact (ho : False).elim
@@ -332,7 +342,7 @@ theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
       rw [hep] at h2
       cases h2
     | clockJump c' d =>
-      exact Or.inr (Or.inr (Or.inr (Or.inr ⟨c', d, by rw [hr] at hep; exact hep⟩)))
+      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c', d, by rw [hr] at hep; exact hep⟩))))
     | _ =>
       rw [hr] at hTk
       cases hTk
@@ -383,13 +393,44 @@ theorem reading_physObsCF {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
       hw.noPhysicalObservation = false ∧ nxt < 2 ^ 64 := by
   intro i c pc nxt hi
   obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[i]? = _)
-  have hb := (emitted_und_bounds hreach i _ (List.getElem?_eq_getElem hk)).2.2.2.2.2.2.2.2
+  have hb := (emitted_und_bounds hreach i _ (List.getElem?_eq_getElem hk)).2.2.2.2.2.2.2.2.1
   cases hr : ((emitted CEv.emit es)[i] : Step) with
   | physObsCF c' pc' nxt' =>
     rw [hr] at he hb
     simp only [readStep] at he
     cases he
     exact hb c pc nxt rfl
+  | _ => rw [hr] at he; cases he
+
+theorem reading_fork {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
+    {es : List (Option CEv)} {u : CSys}
+    (hreach : ReachesBy (CStep code decl hw) (codeInit code dom dR) es u) :
+    ∀ i, (readX dom dR (emitted CEv.emit es)).event i = some .fork → hw.noRestore = false := by
+  intro i hi
+  obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[i]? = _)
+  have hb := (emitted_und_bounds hreach i _ (List.getElem?_eq_getElem hk)).2.2.2.2.2.2.2.2.2.2
+  cases hr : ((emitted CEv.emit es)[i] : Step) with
+  | fork snap =>
+    rw [hr] at he hb
+    simp only [readStep] at he
+    cases he
+    exact hb snap rfl
+  | _ => rw [hr] at he; cases he
+
+theorem reading_hwFlip {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
+    {es : List (Option CEv)} {u : CSys}
+    (hreach : ReachesBy (CStep code decl hw) (codeInit code dom dR) es u) :
+    ∀ i k v, (readX dom dR (emitted CEv.emit es)).event i = some (.hwFlip k v) →
+      hw.stableHw = false := by
+  intro i k v hi
+  obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[i]? = _)
+  have hb := (emitted_und_bounds hreach i _ (List.getElem?_eq_getElem hk)).2.2.2.2.2.2.2.2.2.1
+  cases hr : ((emitted CEv.emit es)[i] : Step) with
+  | hwFlip k' v' =>
+    rw [hr] at he hb
+    simp only [readStep] at he
+    cases he
+    exact hb k v rfl
   | _ => rw [hr] at he; cases he
 
 end Gabbro.Core.AB

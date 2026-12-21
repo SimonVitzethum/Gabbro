@@ -61,7 +61,7 @@ def probeTouchesEv (img : SImage) (os : Os) (p x : SEv) : Bool :=
     | .spec _ _ _ => true
     | .sampled (.buf ..) _ => true
     | _ => p.probeCtx == some k
-  | .glitch j _ _ | .undSet j _ _ | .undRip j _ | .undFlagsSet j _ => match p with
+  | .glitch j _ _ | .glitchPc j _ _ _ _ | .undSet j _ _ | .undRip j _ | .undFlagsSet j _ => match p with
     | .spec _ _ _ => true
     | .sampled (.buf ..) _ => false
     | _ => p.probeCtx == some j
@@ -91,7 +91,8 @@ def probeTouchesEv (img : SImage) (os : Os) (p x : SEv) : Bool :=
     | _ => false
   | .restore => true
   | .sampled .. | .outsideRead .. | .undRead .. | .undRegRead .. | .undFlagsRead .. | .aliasPage .. |
-    .physObsCF .. | .copyOut .. | .physObs .. | .flush _ _ | .offer .. | .giveWin .. => false
+    .physObsCF .. | .copyOut .. | .physObs .. | .flush _ _ | .offer .. | .giveWin .. | .hwFlip .. |
+    .fork => false
 /-- Machine S's end-state equivalence: all fields equal except `stale` as a multiset. -/
 def equivS (a b : SState) : Prop :=
   a.threads = b.threads ∧ a.mem = b.mem ∧ a.durable = b.durable ∧ a.starts = b.starts ∧
@@ -166,6 +167,9 @@ noncomputable def transportSEvS (a b : SState) : SEv → SEv
   | .undFlagsSet k v => .undFlagsSet k v
   | .aliasPage virt phys size => .aliasPage virt phys size
   | .physObsCF k rip nxt => .physObsCF k rip nxt
+  | .hwFlip k v => .hwFlip k v
+  | .fork => .fork
+  | .glitchPc k r v npc fl => .glitchPc k r v npc fl
 
 /-- Whether a mark ends or begins a region (a region end, a revoke or a mapping): such a step is
     visible, as an allocation or free is on B (`visibleAfter`), wherever it stands. -/
@@ -191,7 +195,7 @@ def SEv.visibleB (img : SImage) : SEv → Bool
     | _ => isRegionMark (img.ann rip)
   | .sampled (.key ..) _ | .sampled (.env _) _ | .sampled Src.zero _ | .sampled Src.quot _ |
       .sampled Src.rem _ => true
-  | .fault .. | .glitch .. | .spec .. | .sampled .. | .wait _ | .offer .. => false
+  | .fault .. | .glitch .. | .glitchPc .. | .spec .. | .sampled .. | .wait _ | .offer .. => false
   | _ => true
 /-- Thread `k` has an open unit in `s`: a silent instruction step of it stands there. -/
 def openUnitS (img : SImage) (os : Os) (hw : SHw) (s : SState) (k : Nat) : Prop :=

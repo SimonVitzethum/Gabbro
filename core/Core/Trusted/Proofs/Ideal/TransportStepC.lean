@@ -23,7 +23,8 @@ def stepFirstHalf : Step → Bool
     | .share .. | .fault .. | .lockWait .. | .touch .. | .spec .. | .noise .. | .writeBack ..
     | .glitch .. | .preempt .. | .devWrite .. | .drainDev .. | .flushDev .. | .undRead ..
     | .undWrite .. | .undReg .. | .copyOut .. | .physObs .. | .restore .. | .clockJump ..
-    | .resetDev .. | .allocFresh .. | .crashWarm | .undRegRead .. | .aliasPage .. | .physObsCF .. => false
+    | .resetDev .. | .allocFresh .. | .crashWarm | .undRegRead .. | .aliasPage .. | .physObsCF ..
+    | .hwFlip .. | .fork .. | .glitchPc .. => false
 
 /-- An undeclared write changes the word and durable contents at one word identically in
     core-equivalent states. -/
@@ -154,6 +155,9 @@ theorem apply_canon_b2b_generic_b {s s' : State} (h : coreEquivState s s') {t : 
   | copyOut l => exact hcore
   | physObs l => exact hcore
   | restore snap => exact coreEquivState_restore hcore snap
+  | hwFlip a1 a2 => exact hcore
+  | fork a1 => exact hcore
+  | glitchPc a1 a2 a3 a4 a5 a6 => exact hcore
   | _ =>
     first
       | (dsimp only [stepFirstHalf] at hhalf; exact ((by decide : ¬ (true = false)) hhalf).elim)
@@ -397,6 +401,9 @@ theorem apply_canon_a2b_rest_first {s s' : State} (h : coreEquivState s s') {t :
   | copyOut l => exact hcore
   | physObs l => exact hcore
   | restore snap => exact coreEquivState_restore hcore snap
+  | hwFlip a1 a2 => exact hcore
+  | fork a1 => exact hcore
+  | glitchPc a1 a2 a3 a4 a5 a6 => exact hcore
   | clockJump c d => exact (Bool.false_ne_true (show (false = true) from hhalf)).elim
   | resetDev d => exact (Bool.false_ne_true (show (false = true) from hhalf)).elim
   | allocFresh a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 => exact (Bool.false_ne_true (show (false = true) from hhalf)).elim

@@ -356,6 +356,18 @@ theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Opt
         simp only []
         rw [if_neg hcc]
         exact hq, fun x => hword x, fun x => hdurable x, hpend⟩
+  | @glitchPc c0 r0 v0 cap0 npc0 hfin hcpu hout hstart hend hn =>
+    refine ⟨fun c' q => by
+      have hq := hreg c' q
+      have hq0 := hreg c0 q
+      by_cases hcc : c' = c0
+      · simp only [upd, if_pos hcc]
+        show upd (u.ctl c0).reg r0 (v0 % 2 ^ 64) q < 2 ^ 64
+        rcases upd_cases _ _ _ q with h | h <;> rw [h] <;> first | exact hq0 | (apply Nat.mod_lt; positivity)
+      · unfold upd
+        simp only []
+        rw [if_neg hcc]
+        exact hq, fun x => hword x, fun x => hdurable x, hpend⟩
   | clockJump => exact ⟨hreg, fun x => hword x, fun x => hdurable x, hpend⟩
   | @undSet c0 r0 v0 cap0 npc0 hfin hno hout hstart hend hv hn =>
     refine ⟨fun c' q => by
