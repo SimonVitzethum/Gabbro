@@ -129,7 +129,7 @@ theorem xEx_noPo : ∀ s i, ¬ xEx.po s i := by
   intro s i hpo
   obtain ⟨hlt, a, b, ha, hb, hab⟩ := hpo
   rcases xEx_cases s a ha with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> rcases xEx_cases i b hb with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
-    first | omega | exact absurd hab (by intro h; simp only [Ev.ctx] at h; omega)
+    first | omega | exact absurd hab (by simp only [Ev.ctx]; decide)
 
 /-- The exclusion run satisfies every guarantee that needs a memory event. -/
 theorem xEx_memory : Spatial xEx ∧ Disjoint xEx ∧ RaceFree xEx ∧
