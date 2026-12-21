@@ -327,6 +327,156 @@ theorem clockRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0
     | (intro _ h; cases h; done)
     | (intro h; cases h; done)
 
+def resetRun : Run := [.resetDev 0]
+
+theorem resetRun_requiredOrdered : RequiredOrdered resetRun := by
+  intro i c p hi
+  have hlt : i < 1 := (List.getElem?_eq_some_iff.mp hi).1
+  interval_cases i <;> cases hi
+
+theorem resetRun_leakFree : LeakFree (State.empty fun _ => 0) resetRun := by
+  unfold LeakFree resetRun
+  repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_)
+  all_goals first
+    | exact True.intro
+    | (simp only [leakFreeAt]
+       refine ⟨?_, ?_⟩
+       · intro l r hl
+         cases hl
+       · intro l
+         rfl)
+
+theorem resetRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0) resetRun := by
+  have hctx : ∀ r ∈ resetRun, r.ctx = 0 := oneCtx_of_all rfl
+  have hcrypto : CryptoHygienic (State.empty fun _ => 0) resetRun := by
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_)
+      all_goals exact True.intro
+    · intro i j _ _ dest _ _ ev _ _ hi
+      have hlt : i < 1 := (List.getElem?_eq_some_iff.mp hi).1
+      interval_cases i <;> cases hi
+    · intro i j _ _ dest _ a b _ hi
+      have hlt : i < 1 := (List.getElem?_eq_some_iff.mp hi).1
+      interval_cases i <;> cases hi
+    · intro i j _ _ dest _ via hi
+      have hlt : i < 1 := (List.getElem?_eq_some_iff.mp hi).1
+      interval_cases i <;> cases hi
+  refine ⟨⟨?_, ?_, resetRun_leakFree, ?_, hcrypto, ?_, ?_, ?_, ?_, ?_, raceFree_of_oneCtx hctx (noDrain_of_all rfl), budgetsMet_none, ⟨?_, resetRun_requiredOrdered⟩, ?_,
+      crashImages_of_noCrash (noCrash_of_all rfl), ?_, boundsMet_trivial, ?_, ?_⟩,
+    ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockExclusive_of_noAcquire (noAcquire_of_all rfl),
+      ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, protocolsKept_none, ?_⟩
+  all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
+  all_goals first
+    | exact True.intro
+    | rfl
+    | exact ⟨rfl, List.Mem.head _⟩
+    | exact List.Mem.head _
+    | exact Or.inr rfl
+    | exact Nat.zero_le _
+    | (intro _ h; cases h; done)
+    | (intro h; cases h; done)
+    | (intro _ _ _ h; cases h)
+
+def freshRun : Run := [.allocFresh 0 0 1 0 .data 0 0 (fun _ => none) false 0 (fun _ => 0)]
+
+theorem freshRun_requiredOrdered : RequiredOrdered freshRun := by
+  intro i c p hi
+  have hlt : i < 1 := (List.getElem?_eq_some_iff.mp hi).1
+  interval_cases i <;> cases hi
+
+theorem freshRun_leakFree : LeakFree (State.empty fun _ => 0) freshRun := by
+  unfold LeakFree freshRun
+  repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_)
+  all_goals first
+    | exact True.intro
+    | (simp only [leakFreeAt]
+       refine ⟨?_, ?_⟩
+       · intro l r hl
+         cases hl
+       · intro l
+         rfl)
+
+theorem freshRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0) freshRun := by
+  have hctx : ∀ r ∈ freshRun, r.ctx = 0 := oneCtx_of_all rfl
+  have hcrypto : CryptoHygienic (State.empty fun _ => 0) freshRun := by
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_)
+      all_goals exact True.intro
+    · intro i j _ _ dest _ _ ev _ _ hi
+      have hlt : i < 1 := (List.getElem?_eq_some_iff.mp hi).1
+      interval_cases i <;> cases hi
+    · intro i j _ _ dest _ a b _ hi
+      have hlt : i < 1 := (List.getElem?_eq_some_iff.mp hi).1
+      interval_cases i <;> cases hi
+    · intro i j _ _ dest _ via hi
+      have hlt : i < 1 := (List.getElem?_eq_some_iff.mp hi).1
+      interval_cases i <;> cases hi
+  refine ⟨⟨?_, ?_, freshRun_leakFree, ?_, hcrypto, ?_, ?_, ?_, ?_, ?_, raceFree_of_oneCtx hctx (noDrain_of_all rfl), budgetsMet_none, ⟨?_, freshRun_requiredOrdered⟩, ?_,
+      crashImages_of_noCrash (noCrash_of_all rfl), ?_, boundsMet_trivial, ?_, ?_⟩,
+    ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockExclusive_of_noAcquire (noAcquire_of_all rfl),
+      ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, protocolsKept_none, ?_⟩
+  all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
+  all_goals first
+    | exact True.intro
+    | rfl
+    | exact ⟨rfl, List.Mem.head _⟩
+    | exact List.Mem.head _
+    | exact Or.inr rfl
+    | exact Nat.zero_le _
+    | (intro _ h; cases h; done)
+    | (intro h; cases h; done)
+    | (intro _ _ _ h; cases h)
+
+def warmRun : Run := [.crashWarm]
+
+theorem warmRun_requiredOrdered : RequiredOrdered warmRun := by
+  intro i c p hi
+  have hlt : i < 1 := (List.getElem?_eq_some_iff.mp hi).1
+  interval_cases i <;> cases hi
+
+theorem warmRun_leakFree : LeakFree (State.empty fun _ => 0) warmRun := by
+  unfold LeakFree warmRun
+  repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_)
+  all_goals first
+    | exact True.intro
+    | (simp only [leakFreeAt]
+       refine ⟨?_, ?_⟩
+       · intro l r hl
+         cases hl
+       · intro l
+         rfl)
+
+theorem warmRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0) warmRun := by
+  have hctx : ∀ r ∈ warmRun, r.ctx = 0 := oneCtx_of_all rfl
+  have hcrypto : CryptoHygienic (State.empty fun _ => 0) warmRun := by
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_)
+      all_goals exact True.intro
+    · intro i j _ _ dest _ _ ev _ _ hi
+      have hlt : i < 1 := (List.getElem?_eq_some_iff.mp hi).1
+      interval_cases i <;> cases hi
+    · intro i j _ _ dest _ a b _ hi
+      have hlt : i < 1 := (List.getElem?_eq_some_iff.mp hi).1
+      interval_cases i <;> cases hi
+    · intro i j _ _ dest _ via hi
+      have hlt : i < 1 := (List.getElem?_eq_some_iff.mp hi).1
+      interval_cases i <;> cases hi
+  refine ⟨⟨?_, ?_, warmRun_leakFree, ?_, hcrypto, ?_, ?_, ?_, ?_, ?_, raceFree_of_oneCtx hctx (noDrain_of_all rfl), budgetsMet_none, ⟨?_, warmRun_requiredOrdered⟩, ?_,
+      fun k _ img _ => rfl, ?_, boundsMet_trivial, ?_, ?_⟩,
+    ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockExclusive_of_noAcquire (noAcquire_of_all rfl),
+      ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, protocolsKept_none, ?_⟩
+  all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
+  all_goals first
+    | exact True.intro
+    | rfl
+    | exact ⟨rfl, List.Mem.head _⟩
+    | exact List.Mem.head _
+    | exact Or.inr rfl
+    | exact Nat.zero_le _
+    | (intro _ h; cases h; done)
+    | (intro h; cases h; done)
+    | (intro _ _ _ h; cases h)
+
 /-- A run whose only step is an undeclared read is not memory-safe: `memorySafeAt` is
     `False` on that step. -/
 theorem not_memorySafe_undRead {dom : Ctx → Domain} {l : Loc} :
@@ -421,5 +571,9 @@ theorem aBundle_erfuellbar (r : Step)
   · exact absurd rfl (hr3 _)
   · exact absurd rfl (hr4 _)
   · exact absurd rfl (hr5 _)
+  · exact covers clockRun_erfuellbar (i := 0) rfl rfl rfl rfl rfl rfl
+  · exact covers resetRun_erfuellbar (i := 0) rfl rfl rfl rfl rfl rfl
+  · exact covers freshRun_erfuellbar (i := 0) rfl rfl rfl rfl rfl rfl
+  · exact covers warmRun_erfuellbar (i := 0) rfl rfl rfl rfl rfl rfl
 
 end Gabbro.Core.Ref
