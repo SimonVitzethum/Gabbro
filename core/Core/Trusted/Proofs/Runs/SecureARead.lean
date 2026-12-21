@@ -361,7 +361,7 @@ theorem aTrZ_noise : noiseOf aTrZ = [] := rfl
 /-- The zeroed run has zero secrets at level `0`: its only answer carries payload `0`, and no outside
     party writes. -/
 theorem aReadZ_secretsZero : (aReadOf aTrZ).SecretsZero aDecl.outside aDecl.clearance 0 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i c m hi _
     unfold aReadOf at hi
     rw [aReadZ_events] at hi
@@ -371,6 +371,8 @@ theorem aReadZ_secretsZero : (aReadOf aTrZ).SecretsZero aDecl.outside aDecl.clea
   · intro i h e a d _ hout
     exact (Bool.false_ne_true hout).elim
   · intro i c b sz g o l k pu du ly shp hev hout _
+    exact (Bool.false_ne_true hout).elim
+  · intro i c b sz g o l k pu du ly shp cv hev hout _
     exact (Bool.false_ne_true hout).elim
   · intro i c d hh a shp hev hout _ _
     exact (Bool.false_ne_true hout).elim

@@ -202,7 +202,7 @@ theorem enabledChangesB_zeroExec_top :
 /-- Every zeroed prefix has all its secrets zero: its only answer carries payload `0`, and it has no write
     of an outside party. -/
 theorem zeroExec_secretsZero (j : Nat) : (zeroExec j).SecretsZero (fun _ => false) (fun _ => 0) 0 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i c m hi _
     change zeroEvs[i]? = some (Ev.recv c m) at hi
     obtain ⟨hlt, _⟩ := List.getElem?_eq_some_iff.mp hi
@@ -220,6 +220,8 @@ theorem zeroExec_secretsZero (j : Nat) : (zeroExec j).SecretsZero (fun _ => fals
   · intro i h e a d _ hout
     exact (Bool.false_ne_true hout).elim
   · intro i c _ _ _ _ _ _ _ _ _ _ _ hout
+    exact (Bool.false_ne_true hout).elim
+  · intro i c _ _ _ _ _ _ _ _ _ _ _ _ hout
     exact (Bool.false_ne_true hout).elim
   · intro i c _ _ _ _ _ hout
     exact (Bool.false_ne_true hout).elim
