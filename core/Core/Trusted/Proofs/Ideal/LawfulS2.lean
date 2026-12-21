@@ -27,13 +27,13 @@ local macro "equivS_fields" : tactic =>
           | (rw [hflush] <;> rfl)
           | (rw [hdur] <;> rfl)
           | (dsimp only [] <;> split <;> dsimp only [] <;> simp only [hmem] <;> first
-              | rfl | exact hquot.symm | exact hstale.symm | exact hstale.symm.map _
+              | rfl | exact hquot.symm | exact hstale.symm | exact (hstale.symm).map _
               | exact List.Perm.append (List.Perm.refl _) hstale.symm)
           | (simp only [hmem]; exact List.Perm.cons _ hstale.symm)
           | (simp only [hmem]; exact List.Perm.append (List.Perm.refl _) hstale.symm)
           | exact (drainAll_congr _ hmem.symm hstale.symm).1 | exact (drainAll_congr _ hmem.symm hstale.symm).2
           | (cases hq : lastQuot _ <;> simp only [Option.getD] <;> first | rfl | exact hquot.symm)
-          | exact hstale.symm.map _)
+          | exact (hstale.symm).map _)
 
 /-- A step from `a` has a transported step from any equivalent `b`: the event is the renumbered
     `transportSEvS a b e`, and the successors are equivalent. -/
