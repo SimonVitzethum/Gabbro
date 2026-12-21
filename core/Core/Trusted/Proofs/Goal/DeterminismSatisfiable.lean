@@ -350,7 +350,7 @@ theorem determinism_satisfiable : ∃ (x y : Execution) (θ : Nat → Nat),
         · rw [if_neg hc]
           exact Or.inl ⟨[], List.append_nil _⟩
       · intro c es es' hc1 hc2
-        refine ⟨?_, fun hcomp => absurd hcomp hnotcompX⟩
+        refine ⟨?_, fun hcomp => absurd hcomp hnotcompX, fun hcomp => absurd hcomp.1 hnotcompX, fun hcomp => absurd hcomp.1 hnotcompX⟩
         by_cases hc : c = 0 ∧ n = 0
         · obtain ⟨rfl, rfl⟩ := hc
           have hes : es = [detAllocA, detSend] := IdealRun.courseIn_unique hc1 hcourseX
@@ -372,7 +372,7 @@ theorem determinism_satisfiable : ∃ (x y : Execution) (θ : Nat → Nat),
         · rw [if_neg hc, if_neg hc]
           exact Or.inl ⟨[], List.append_nil _⟩
       · intro c es es' hc1 hc2
-        refine ⟨?_, fun hcomp => absurd hcomp hnotcompX⟩
+        refine ⟨?_, fun hcomp => absurd hcomp hnotcompX, fun hcomp => absurd hcomp.1 hnotcompX, fun hcomp => absurd hcomp.1 hnotcompY⟩
         by_cases hc : c = 0 ∧ n = 0
         · obtain ⟨rfl, rfl⟩ := hc
           have hes : es = [detAllocA, detSend] := IdealRun.courseIn_unique hc1 hcourseX
@@ -394,7 +394,7 @@ theorem determinism_satisfiable : ∃ (x y : Execution) (θ : Nat → Nat),
         · rw [if_neg hc, if_neg hc]
           exact Or.inl ⟨[], List.append_nil _⟩
       · intro c es es' hc1 hc2
-        refine ⟨?_, fun hcomp => absurd hcomp hnotcompY⟩
+        refine ⟨?_, fun hcomp => absurd hcomp hnotcompY, fun hcomp => absurd hcomp.1 hnotcompY, fun hcomp => absurd hcomp.1 hnotcompX⟩
         by_cases hc : c = 0 ∧ n = 0
         · obtain ⟨rfl, rfl⟩ := hc
           have hes : es = [detAllocB, detSend] := IdealRun.courseIn_unique hc1 hcourseY
@@ -415,7 +415,7 @@ theorem determinism_satisfiable : ∃ (x y : Execution) (θ : Nat → Nat),
         · rw [if_neg hc]
           exact Or.inl ⟨[], List.append_nil _⟩
       · intro c es es' hc1 hc2
-        refine ⟨?_, fun hcomp => absurd hcomp hnotcompY⟩
+        refine ⟨?_, fun hcomp => absurd hcomp hnotcompY, fun hcomp => absurd hcomp.1 hnotcompY, fun hcomp => absurd hcomp.1 hnotcompY⟩
         by_cases hc : c = 0 ∧ n = 0
         · obtain ⟨rfl, rfl⟩ := hc
           have hes : es = [detAllocB, detSend] := IdealRun.courseIn_unique hc1 hcourseY
