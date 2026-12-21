@@ -185,6 +185,7 @@ public import Core.Trusted.Proofs.AB.Agree.Life.LifeA
 public import Core.Trusted.Proofs.AB.Agree.Life.LifeB
 public import Core.Trusted.Proofs.AB.Agree.Temporal
 public import Core.Trusted.Proofs.AB.Agree.Memory
+public import Core.Trusted.Proofs.AB.Agree.MemoryWithin
 public import Core.Trusted.Proofs.AB.Agree.Held
 public import Core.Trusted.Proofs.AB.NoLeakParts
 public import Core.Trusted.Proofs.AB.NoLeakCell
