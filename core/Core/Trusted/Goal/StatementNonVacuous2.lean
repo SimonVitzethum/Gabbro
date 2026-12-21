@@ -451,7 +451,7 @@ def CodeModel.NonVacuousRest (M : CodeModel) : Prop :=
   (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ (∃ pc r, (M.code p).instr pc = some (.clock r)) ∧
     28 ∉ rowsOfText p ∧ 7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧ 19 ∈ rowsOfText p ∧
     24 ∈ rowsOfText p ∧ 25 ∈ rowsOfText p ∧ 26 ∈ rowsOfText p ∧ 27 ∈ rowsOfText p ∧
-    29 ∈ rowsOfText p ∧ 31 ∈ rowsOfText p ∧ ForcedRows M p) ∧
+    29 ∈ rowsOfText p ∧ 31 ∈ rowsOfText p ∧ ForcedRowsBut28 M p) ∧
   (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ 31 ∉ rowsOfText p ∧ 7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧
     19 ∈ rowsOfText p ∧ 24 ∈ rowsOfText p ∧ 25 ∈ rowsOfText p ∧ 26 ∈ rowsOfText p ∧ 27 ∈ rowsOfText p ∧
     29 ∈ rowsOfText p ∧ ForcedRows M p) ∧
