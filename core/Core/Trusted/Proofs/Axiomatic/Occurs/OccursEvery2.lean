@@ -70,7 +70,7 @@ theorem xDevW_noEndsLoses : (∀ f base gen, ¬ xDevW.Ends f base gen) ∧
   · intro c h l hL
     simp only [Execution.Loses] at hL
     rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, _, heq, -, -⟩ | ⟨_, heq⟩ | heq | heq | ⟨d, heq⟩ | ⟨_, _, _, heq⟩ | ⟨d, _, heq⟩ <;>
-      rcases xDevW_cases _ _ heq with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> cases heq2
+      rcases xDevW_cases _ _ heq with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> simp_all
 
 /-- The device-write run is consistent: the allocation gives the handle the device write uses, in
     its generation, inside its extent, at its layout slot, and nothing else happens. -/
@@ -79,8 +79,12 @@ theorem xDevW_consistent : Consistent xDevW (some 0) (fun _ => none) (fun _ => t
   have hsize : ∀ a b s g o l k p, xDevW.Created a b s g o l k p →
       0 < s ∧ b + s ≤ 2 ^ 64 := by
     intro a b s g o l k p ha
-    rcases ha with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
-      rcases xDevW_cases a _ heq with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> cases heq2
+    rcases ha with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩
+    · rcases xDevW_cases a _ heq with ⟨_, heq2⟩ | ⟨_, heq2⟩
+      · cases heq2
+        exact ⟨by omega, by omega⟩
+      · cases heq2
+    · rcases xDevW_cases a _ heq with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> cases heq2
   refine ⟨ofList_wellFormed _ _ xDevW_noSw, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     required_ofList _ _ ?_, crash_ofList _ _ ?_, exclusive_ofList _ _ ?_,
     readsFromReal_ofList _ _ ?_⟩
@@ -116,17 +120,18 @@ theorem xDevW_consistent : Consistent xDevW (some 0) (fun _ => none) (fun _ => t
     · intro f g base gen hf _
       exact (xDevW_noEndsLoses.1 f base gen hf).elim
     · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
-      obtain ⟨c, dur, _, _, heq⟩ := hca
-      obtain ⟨c', dur', _, _, heq'⟩ := hcb
-      have ha0 : a = 0 := by
-        rcases xDevW_cases a _ heq with ⟨h, _⟩ | ⟨_, heq2⟩
-        · exact h
-        · cases heq2
-      have hb0 : b = 0 := by
-        rcases xDevW_cases b _ heq' with ⟨h, _⟩ | ⟨_, heq2⟩
-        · exact h
-        · cases heq2
-      exact ha0.trans hb0.symm
+      rcases hca with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
+        rcases hcb with ⟨c', dur', _, _, heq'⟩ | ⟨c', dur', _, _, _, heq'⟩
+      all_goals
+        have ha0 : a = 0 := by
+          rcases xDevW_cases a _ heq with ⟨h, _⟩ | ⟨_, heq2⟩
+          · exact h
+          · cases heq2
+        have hb0 : b = 0 := by
+          rcases xDevW_cases b _ heq' with ⟨h, _⟩ | ⟨_, heq2⟩
+          · exact h
+          · cases heq2
+        exact ha0.trans hb0.symm
     · intro i l w h e hi _
       rcases xDevW_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · refine ⟨hsize, ?_⟩
@@ -433,13 +438,13 @@ theorem xReset_consistent : Consistent xReset (some 0) (fun _ => none) (fun _ =>
 
 /-- The one-event run of an unzeroed allocation. -/
 def xFresh : Execution :=
-  Execution.ofList [.allocFresh 0 0 1 0 0 0 .data 0 0 (fun _ => none) false 0 (fun _ => 0)] (fun _ => 0)
+  Execution.ofList [.allocFresh 0 0 1 0 0 0 .data 0 0 (fun _ => none) 0 (fun _ => 0)] (fun _ => 0)
 
 /-- The only event of the unzeroed-allocation run is at index `0`. -/
 theorem xFresh_cases : ∀ i (e : Ev), xFresh.event i = some e →
-    i = 0 ∧ e = .allocFresh 0 0 1 0 0 0 .data 0 0 (fun _ => none) false 0 (fun _ => 0) := by
+    i = 0 ∧ e = .allocFresh 0 0 1 0 0 0 .data 0 0 (fun _ => none) 0 (fun _ => 0) := by
   intro i e h
-  have h' : ([.allocFresh 0 0 1 0 0 0 .data 0 0 (fun _ => none) false 0 (fun _ => 0)] : List Ev)[i]? = some e := h
+  have h' : ([.allocFresh 0 0 1 0 0 0 .data 0 0 (fun _ => none) 0 (fun _ => 0)] : List Ev)[i]? = some e := h
   have hlt : i < 1 := (List.getElem?_eq_some_iff.mp h').1
   have hi0 : i = 0 := by omega
   subst hi0
@@ -497,7 +502,8 @@ theorem xCrashW_noSw : ∀ i j, ¬ Sw xCrashW i j := by
   · rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
   · rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
 
-  · rcases xCrashW_cases _ _ hn.1 with ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · rcases xCrashW_cases _ _ hj with ⟨rfl, heq⟩ <;> cases heq <;>
+      rcases xCrashW_cases _ _ hn.1 with ⟨rfl, heq⟩ <;> cases heq
 /-- The crashWarm run is well formed. -/
 theorem xCrashW_wf : xCrashW.WellFormed := ofList_wellFormed _ _ xCrashW_noSw
 
