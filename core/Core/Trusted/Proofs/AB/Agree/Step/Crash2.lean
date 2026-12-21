@@ -133,8 +133,9 @@ theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
           rw [Option.some.inj hr] at hms
           exact (hms : False).elim
       · obtain ⟨rp, hrp, _⟩ := (persists_iff hR p l).mp hp
-        exact Or.inr (Or.inr (Or.inr ⟨p, (persists_iff hR p l).mp hp, hpu, hR.hb _ _ hpk,
-          (noCrash_iff hR huS (isSome_of_run hrp)).mp hnc⟩))
+        exact Or.inr (Or.inl ⟨p, (persists_iff hR p l).mp hp,
+          fun hs => by have h1 := hR.hb _ _ (stepHb_read hR hs); have h2 := hR.hb _ _ hpu; omega, hR.hb _ _ hpk,
+          (noCrash_iff hR huS (isSome_of_run hrp)).mp hnc, hR.hb _ _ hpu⟩)
       · have hr := run_undWrite_of he
         have hlt : u < run.length := (List.getElem?_eq_some_iff.mp hr).1
         have hms := allSteps_at hR.guar.memorySafe hlt
