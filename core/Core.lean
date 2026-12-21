@@ -110,6 +110,8 @@ public import Core.Trusted.Proofs.AB.Runtime.SeenA
 public import Core.Trusted.Proofs.AB.Runtime.SeenB
 public import Core.Trusted.Proofs.AB.Runtime.Holds
 public import Core.Trusted.Proofs.AB.Runtime.HoldsBase
+public import Core.Trusted.Proofs.AB.Runtime.Mca
+public import Core.Trusted.Proofs.AB.Runtime.McaBase
 public import Core.Trusted.Proofs.AB.Inv.Cells
 public import Core.Trusted.Proofs.AB.Inv.LastCreation
 public import Core.Trusted.Proofs.AB.Inv.Last
@@ -118,6 +120,7 @@ public import Core.Trusted.Proofs.AB.Inv.Visible
 public import Core.Trusted.Proofs.AB.Inv.VisStep
 public import Core.Trusted.Proofs.AB.Inv.VisStepA
 public import Core.Trusted.Proofs.AB.Inv.VisStepB
+public import Core.Trusted.Proofs.AB.Inv.VisStepBA
 public import Core.Trusted.Proofs.AB.Inv.VisStep2
 public import Core.Trusted.Proofs.AB.Inv.SegmentNext
 public import Core.Trusted.Proofs.AB.Inv.SegmentNextA
