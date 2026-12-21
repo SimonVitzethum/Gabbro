@@ -67,7 +67,7 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     fun i c base size gen owner label kind purpose du ly shp he b n hdr => ?_,
     fun i c base size gen owner label kind purpose du ly shp content he b n hdr => ?_,
     fun i l v he => ?_, fun i l v he => ?_, fun i c pc r v hh npc he => ?_,
-    fun i l v he => ?_, fun i l v he => ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, fun i l v he => ?_, fun i l v he => ?_, ?_, ?_, ?_, ?_⟩
   rotate_left
   · obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
     have hms := allSteps_at h hk
@@ -156,6 +156,22 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     have hms := allSteps_at h hk
     generalize run[i] = r at hstep hms
     cases r with
+    | copyOut l' =>
+      cases hstep
+      exact False.elim hms
+    | _ => cases hstep
+  · obtain ⟨hk, hstep⟩ := reading_at he
+    have hms := allSteps_at h hk
+    generalize run[i] = r at hstep hms
+    cases r with
+    | physObs l' =>
+      cases hstep
+      exact False.elim hms
+    | _ => cases hstep
+  · obtain ⟨hk, hstep⟩ := reading_at he
+    have hms := allSteps_at h hk
+    generalize run[i] = r at hstep hms
+    cases r with
     | undRegRead c' r' v' =>
       cases hstep
       exact False.elim hms
@@ -183,22 +199,6 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     generalize run[j] = r at hstep hms
     cases r with
     | aliasPage virt' phys' size' =>
-      cases hstep
-      exact False.elim hms
-    | _ => cases hstep
-  · obtain ⟨hk, hstep⟩ := reading_at he
-    have hms := allSteps_at h hk
-    generalize run[i] = r at hstep hms
-    cases r with
-    | copyOut l' =>
-      cases hstep
-      exact False.elim hms
-    | _ => cases hstep
-  · obtain ⟨hk, hstep⟩ := reading_at he
-    have hms := allSteps_at h hk
-    generalize run[i] = r at hstep hms
-    cases r with
-    | physObs l' =>
       cases hstep
       exact False.elim hms
     | _ => cases hstep
