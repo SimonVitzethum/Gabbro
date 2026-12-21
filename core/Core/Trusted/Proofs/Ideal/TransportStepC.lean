@@ -302,10 +302,10 @@ theorem apply_canon_a2b_timing2_second {s s' : State} (h : coreEquivState s s') 
       cases h1 : s.durRegion <;> cases h2 : s.cells base <;>
         simp only [State.keeps, h1, h2, ← hdurRegion, ← hcells, ← hdom]
   cases t with
-  | clockJump c d => exact (by dsimp only [thirdC] at hthird; cases hthird)
-  | resetDev d => exact (by dsimp only [thirdC] at hthird; cases hthird)
-  | allocFresh a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 => exact (by dsimp only [thirdC] at hthird; cases hthird)
-  | crashWarm => exact (by dsimp only [thirdC] at hthird; cases hthird)
+  | clockJump c d => exact (Bool.false_ne_true (show (false = true) from hthird)).elim
+  | resetDev d => exact (Bool.false_ne_true (show (false = true) from hthird)).elim
+  | allocFresh a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 => exact (Bool.false_ne_true (show (false = true) from hthird)).elim
+  | crashWarm => exact (Bool.false_ne_true (show (false = true) from hthird)).elim
   | _ => first
       | (dsimp only [stepFirstHalf] at hhalf; exact ((by decide : ¬(true = false)) hhalf).elim)
       | (dsimp only [thirdC] at hthird; exact ((by decide : ¬(false = true)) hthird).elim)
@@ -397,10 +397,10 @@ theorem apply_canon_a2b_rest_first {s s' : State} (h : coreEquivState s s') {t :
   | copyOut l => exact hcore
   | physObs l => exact hcore
   | restore snap => exact coreEquivState_restore hcore snap
-  | clockJump c d => exact (by dsimp only [stepFirstHalf] at hhalf; cases hhalf)
-  | resetDev d => exact (by dsimp only [stepFirstHalf] at hhalf; cases hhalf)
-  | allocFresh a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 => exact (by dsimp only [stepFirstHalf] at hhalf; cases hhalf)
-  | crashWarm => exact (by dsimp only [stepFirstHalf] at hhalf; cases hhalf)
+  | clockJump c d => exact (Bool.false_ne_true (show (false = true) from hhalf)).elim
+  | resetDev d => exact (Bool.false_ne_true (show (false = true) from hhalf)).elim
+  | allocFresh a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 => exact (Bool.false_ne_true (show (false = true) from hhalf)).elim
+  | crashWarm => exact (Bool.false_ne_true (show (false = true) from hhalf)).elim
   | _ =>
     first
       | (dsimp only [stepFirstHalf] at hhalf; exact (Bool.false_ne_true hhalf).elim)
