@@ -110,9 +110,15 @@ public import Core.Trusted.Proofs.AB.Sim.Upto
 public import Core.Trusted.Proofs.AB.Sim.Base
 public import Core.Trusted.Proofs.AB.Sim.Silent
 public import Core.Trusted.Proofs.AB.Sim.FreshFree
+public import Core.Trusted.Proofs.AB.Sim.FreshFreeA
+public import Core.Trusted.Proofs.AB.Sim.FreshFreeB
+public import Core.Trusted.Proofs.AB.Sim.FreshFreeC
 public import Core.Trusted.Proofs.AB.Sim.FreshFreeAlloc
 public import Core.Trusted.Proofs.AB.Sim.FreshFreeAccess
 public import Core.Trusted.Proofs.AB.Sim.FreshFreeRest
+public import Core.Trusted.Proofs.AB.Sim.FreshFreeRestA
+public import Core.Trusted.Proofs.AB.Sim.FreshFreeRestB
+public import Core.Trusted.Proofs.AB.Sim.FreshFreeRestC
 public import Core.Trusted.Proofs.AB.Sim.Values
 public import Core.Trusted.Proofs.AB.Sim.ValuesAuth
 public import Core.Trusted.Proofs.AB.Sim.Emit
@@ -317,6 +323,9 @@ public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursConsistent
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursConsistent2
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery2
+public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery2A
+public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery2B
+public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery2C
 public import Core.Trusted.Proofs.Axiomatic.Independence
 public import Core.Trusted.Proofs.Axiomatic.Extra.Defs
 public import Core.Trusted.Proofs.Axiomatic.Extra.ChecksAlloc
