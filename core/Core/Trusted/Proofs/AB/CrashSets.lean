@@ -493,7 +493,7 @@ theorem updates_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
           injection hread with h1 h2
           subst h1
           subst h2
-          rfl
+          exact List.getElem?_eq_some_iff.mpr ⟨hku, hst⟩
         | _ => cases hread
       exact ⟨_, hstep, Or.inl hl⟩
   · rcases hz with ⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, he, h1, h2, hnk⟩ |
