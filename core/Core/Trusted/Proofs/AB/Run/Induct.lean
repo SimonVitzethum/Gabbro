@@ -161,8 +161,8 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
           have hee := Option.some.inj (hev.symm.trans (readX_at hτl hrun))
           rcases hmine with ⟨h1, -⟩ | h1
           · have hcc : c' = c₁ := by have h2 := h1; rw [hee] at h2; exact h2
-            simp [hcc, hout1] at hout
-          · rw [hee] at h1; simp [readStep, Gabbro.Core.AB.isCrashEv] at h1
+            simp only [hcc, hout1] at hout
+          · rw [hee] at h1; simp only [readStep, Gabbro.Core.AB.isCrashEv] at h1
         exact fold_other hout1 hnotmine (hinvF c₁ hout1)
     | @noise cell w hn =>
       obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .noise cell w :: emitted CEv.emit es)
@@ -182,8 +182,8 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
           intro e hev hmine
           have hee := Option.some.inj (hev.symm.trans (readX_at hτl hrun))
           rcases hmine with ⟨-, h2⟩ | h1
-          · rw [hee] at h2; simp [readStep, Ev.ofHw] at h2
-          · rw [hee] at h1; simp [readStep, Gabbro.Core.AB.isCrashEv] at h1
+          · rw [hee] at h2; simp only [readStep, Ev.ofHw] at h2
+          · rw [hee] at h1; simp only [readStep, Gabbro.Core.AB.isCrashEv] at h1
         exact fold_other hout1 hnotmine (hinvF c₁ hout1)
     | @clockJump c d _ =>
       obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .clockJump c d :: emitted CEv.emit es)
@@ -203,8 +203,8 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
           intro e hev hmine
           have hee := Option.some.inj (hev.symm.trans (readX_at hτl hrun))
           rcases hmine with ⟨-, h2⟩ | h1
-          · rw [hee] at h2; simp [readStep, Ev.ofHw] at h2
-          · rw [hee] at h1; simp [readStep, Gabbro.Core.AB.isCrashEv] at h1
+          · rw [hee] at h2; simp only [readStep, Ev.ofHw] at h2
+          · rw [hee] at h1; simp only [readStep, Gabbro.Core.AB.isCrashEv] at h1
         exact fold_other hout1 hnotmine (hinvF c₁ hout1)
     | @glitch c' r v cap _ hcf _ _ hend' =>
       obtain ⟨hτl, hrun, hdrop'⟩ :=
@@ -231,8 +231,8 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
           have hact : decl.outside c' = false := by assumption
           rcases hmine with ⟨h1, -⟩ | h1
           · have hcc : c' = c₁ := by have h2 := h1; rw [hee] at h2; exact h2
-            simp [hcc, hout1] at hact
-          · rw [hee] at h1; simp [readStep, Gabbro.Core.AB.isCrashEv] at h1
+            simp only [hcc, hout1] at hact
+          · rw [hee] at h1; simp only [readStep, Gabbro.Core.AB.isCrashEv] at h1
         exact fold_other hout1 hnotmine (hinvF c₁ hout1)
     | @glitchPc c' r v cap npc _ hcf _ _ hend' hn =>
       obtain ⟨hτl, hrun, hdrop'⟩ :=
@@ -259,8 +259,8 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
           have hact : decl.outside c' = false := by assumption
           rcases hmine with ⟨h1, -⟩ | h1
           · have hcc : c' = c₁ := by have h2 := h1; rw [hee] at h2; exact h2
-            simp [hcc, hout1] at hact
-          · rw [hee] at h1; simp [readStep, Gabbro.Core.AB.isCrashEv] at h1
+            simp only [hcc, hout1] at hact
+          · rw [hee] at h1; simp only [readStep, Gabbro.Core.AB.isCrashEv] at h1
         exact fold_other hout1 hnotmine (hinvF c₁ hout1)
     | @undSet c' r v cap npc _ hnd _ hst' hend' _ _ =>
       obtain ⟨hτl, hrun, hdrop'⟩ :=
@@ -288,8 +288,8 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
           have hact : decl.outside c' = false := by assumption
           rcases hmine with ⟨h1, -⟩ | h1
           · have hcc : c' = c₁ := by have h2 := h1; rw [hee] at h2; exact h2
-            simp [hcc, hout1] at hact
-          · rw [hee] at h1; simp [readStep, Gabbro.Core.AB.isCrashEv] at h1
+            simp only [hcc, hout1] at hact
+          · rw [hee] at h1; simp only [readStep, Gabbro.Core.AB.isCrashEv] at h1
         exact fold_other hout1 hnotmine (hinvF c₁ hout1)
     | @undRegRead c' r v _ _ _ =>
       obtain ⟨hτl, hrun, hdrop'⟩ :=
@@ -310,8 +310,8 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
           intro e hev hmine
           have hee := Option.some.inj (hev.symm.trans (readX_at hτl hrun))
           rcases hmine with ⟨-, h2⟩ | h1
-          · rw [hee] at h2; simp [readStep, Ev.ofHw] at h2
-          · rw [hee] at h1; simp [readStep, Gabbro.Core.AB.isCrashEv] at h1
+          · rw [hee] at h2; simp only [readStep, Ev.ofHw] at h2
+          · rw [hee] at h1; simp only [readStep, Gabbro.Core.AB.isCrashEv] at h1
         exact fold_other hout1 hnotmine (hinvF c₁ hout1)
     | @physObsCF c' pc nxt _ _ _ =>
       obtain ⟨hτl, hrun, hdrop'⟩ :=
@@ -332,8 +332,8 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
           intro e hev hmine
           have hee := Option.some.inj (hev.symm.trans (readX_at hτl hrun))
           rcases hmine with ⟨-, h2⟩ | h1
-          · rw [hee] at h2; simp [readStep, Ev.ofHw] at h2
-          · rw [hee] at h1; simp [readStep, Gabbro.Core.AB.isCrashEv] at h1
+          · rw [hee] at h2; simp only [readStep, Ev.ofHw] at h2
+          · rw [hee] at h1; simp only [readStep, Gabbro.Core.AB.isCrashEv] at h1
         exact fold_other hout1 hnotmine (hinvF c₁ hout1)
     | @restore snap _ =>
       exfalso

@@ -138,7 +138,7 @@ theorem regSampleCOccurs_erfuellbar :
     (by intro hfin; have hend := hfin 0 rfl rfl; change false = true at hend; cases hend)
     rfl rfl rfl rfl (Nat.le_refl 1) (Or.inl htr)
   exact ⟨regSampleCode, declIso, { hwIso with specWindow := 1 }, aU0, _,
-    ⟨⟨0, _, 1, _, _, [TChoice.regSample 1 0], _, hstep, (by simp), ⟨rfl, (by omega), rfl⟩⟩, rfl, rfl, rfl, rfl⟩⟩
+    ⟨⟨0, _, 1, _, _, [TChoice.regSample 1 0], _, hstep, (List.mem_cons_self _ _), ⟨rfl, (by omega), rfl⟩⟩, rfl, rfl, rfl, rfl⟩⟩
 
 /-- The register-sampling choice is taken whole in a B thread derivation: context `1` writes
     register `0` transiently-read by context `0`'s spec step (the Zenbleed shape), at hardware
@@ -159,10 +159,10 @@ theorem regSampleBOccurs_erfuellbar :
         List Ev)[s]? ≠ some (Ev.spawn c0 c d') := by
     intro s c0 c d' hs
     rcases (show s = 0 ∨ s = 1 ∨ s = 2 ∨ 3 ≤ s from by omega) with rfl | rfl | rfl | hs3
-    · simp at hs
-    · simp at hs
-    · simp at hs
-    · rw [List.getElem?_eq_none (by simp; exact hs3)] at hs
+    · simp only [] at hs
+    · simp only [] at hs
+    · simp only [] at hs
+    · rw [List.getElem?_eq_none (by exact hs3)] at hs
       cases hs
   refine ⟨regSampleCode, { hwIso with specWindow := 1 },
     Execution.ofList [.tick 1 1 false,
@@ -184,7 +184,7 @@ theorem regSampleBOccurs_erfuellbar :
     refine Or.inr ⟨?_, Or.inr ⟨fun s c0 d' hs => ?_, rfl⟩⟩
     · intro s d' shp hpo hev
       obtain ⟨hslt, a, b, ha, hb, -, -, -⟩ := hpo
-      rcases (show s = 0 ∨ s = 1 ∨ s = 2 from by omega) with rfl | rfl | rfl <;> simp [Execution.ofList] at ha hev
+      rcases (show s = 0 ∨ s = 1 ∨ s = 2 from by omega) with rfl | rfl | rfl <;> simp only [Execution.ofList] at ha hev
     · exact absurd hs (hspawn s c0 c d')
   have hfold : CtrlFold (Execution.ofList [.tick 1 1 false,
         .touch 1 0 (({ hwIso with specWindow := 1 } : Hw).touch 0 (.const 0 7)
@@ -222,7 +222,7 @@ theorem regSampleBOccurs_erfuellbar :
         (fun _ => 0) none) 0 0 =
       [(2, .spec 0 0 1 (({ hwIso with specWindow := 1 } : Hw).timingCell 0) 0 [TChoice.regSample 1 0] 1)] := by
     rw [Gabbro.Core.AB.evsFrom]
-    simp [Gabbro.Core.AB.evsFrom, Execution.ofList, Gabbro.Core.AB.Mine, Ev.ctx, Ev.ofHw, Gabbro.Core.AB.isCrashEv]
+    simp only [Gabbro.Core.AB.evsFrom, Execution.ofList, Gabbro.Core.AB.Mine, Ev.ctx, Ev.ofHw, Gabbro.Core.AB.isCrashEv]
   rw [hevFrom]
   refine Gabbro.Core.Axiomatic.Thread.spec (w := 0) (ds := 1) (n := 1) (pc := 0) (i := 2) (sc := [TChoice.regSample 1 0]) 0 rfl (hdomAt 0 2 (by omega) le_rfl) rfl (Nat.le_refl 1) (Or.inl ?_) (Gabbro.Core.Axiomatic.Thread.done _)
   refine TransientB.regSample (r := 0) (k := 0) (off := 0) (order := .sc) (ty := 0) (width := 8) (v := 7) (lb := 0) 1 0 ?_ ?_ ⟨TCtl.init regSampleCode 1, _, _, Or.inr rfl, hfold, rfl, rfl, ?_, ?_⟩
