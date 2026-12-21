@@ -79,6 +79,7 @@ theorem implOf_lawful {code : Code} {decl : Decl} {hw : Hw} :
       | glitch c pc r v cap => cases h
       | undSet _ _ _ _ _ _ => cases h
       | restore _ => cases h
+      | clockJump c d => cases h
   · intro l h; cases l with
     | none => cases h
     | some p => obtain ⟨e, v⟩ := p; cases e with
@@ -89,6 +90,7 @@ theorem implOf_lawful {code : Code} {decl : Decl} {hw : Hw} :
       | glitch c pc r v cap => cases h
       | undSet _ _ _ _ _ _ => cases h
       | restore _ => cases h
+      | clockJump c d => cases h
   · intro s l c h; cases l with
     | none => cases h
     | some p => obtain ⟨e, v⟩ := p; cases e <;> first | cases h | rfl
@@ -113,7 +115,7 @@ theorem implOf_equiv_erfuellbar {code : Code} {decl : Decl} {hw : Hw} :
     cases hw2.1.2
   · apply implOf_equiv_of_coreEquiv
     refine ⟨?_, rfl, rfl, List.Perm.refl _⟩
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> first | rfl | exact List.Perm.refl _ | exact List.Perm.swap _ _ []
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> first | rfl | exact List.Perm.refl _ | exact List.Perm.swap _ _ []
 
 /-- Machine S is lawful: its equivalence (`equivS`, equality on every field except `stale` as a
     multiset) is reflexive, symmetric and transitive; it preserves being at the end of a unit (a
