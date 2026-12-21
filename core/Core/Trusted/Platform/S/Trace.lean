@@ -137,6 +137,7 @@ def STrace.thread (tr : STrace) (i : Nat) : Option Nat :=
     | .flush k _ => some k
     | .trap k => some k
     | .wait k => some k
+    | .intr k => some k
     | .stopNow _ k => some k
     | _ => none
 
@@ -152,6 +153,7 @@ def STrace.op (tr : STrace) (img : SImage) (i : Nat) : Option SOpV :=
   match tr[i]? with
   | some (s, .exec k rip) => (img.ann rip).bind fun o => (s.threads k).map fun t => o.read t
   | some (s, .call k ..) => (s.threads k).bind fun t => (img.ann t.rip).map fun o => o.read t
+  | some (s, .intr k) => (s.threads k).bind fun t => (img.ann t.rip).map fun o => o.read t
   | _ => none
 
 /-- A crash lies strictly between the steps `a` and `b`. -/
@@ -202,10 +204,14 @@ def STrace.output (tr : STrace) (img : SImage) (i k ch q v : Nat) : Prop :=
   ∃ s n args r ps, tr[i]? = some (s, SEv.call k n args r ps) ∧ img.io.output n args = some (ch, q, v)
 
 /-- The step at `i` is an input of thread `k`: the answer `r` to question `q` as the thread receives it (the
-    word the host's answer leaves in its register), of the label `l` the text declares for `q`. -/
+    word the host's answer leaves in its register), of the label `l` the text declares for `q`. A signal
+    ending the blocking call (`SEv.intr`) is an input answer like any other: `-EINTR` to the question
+    the blocked call asked. -/
 def STrace.input (tr : STrace) (img : SImage) (i k q l r : Nat) : Prop :=
-  ∃ s n args r' ps, tr[i]? = some (s, SEv.call k n args r' ps) ∧ r = word r' ∧ img.io.input n args = some q ∧
-    l = img.decl.qlabel q
+  (∃ s n args r' ps, tr[i]? = some (s, SEv.call k n args r' ps) ∧ r = word r' ∧ img.io.input n args = some q ∧
+    l = img.decl.qlabel q) ∨
+  (∃ s t, tr[i]? = some (s, SEv.intr k) ∧ s.threads k = some t ∧
+    img.io.input (t.reg .rax) t.args = some q ∧ l = img.decl.qlabel q ∧ r = wordMod - 4)
 
 /-- A memory access of an instruction: its thread, the address of its eight bytes, whether it writes, the
     value it writes, whether it is a locked instruction, and whether it is atomic (locked, or marked atomic
@@ -246,7 +252,7 @@ def STrace.storesIn (tr : STrace) (img : SImage) (k a n : Nat) : Nat :=
     | some (_, .exec k' rip) => if k' = k then (match img.code rip with
       | some (.store ..) => 1
       | _ => 0) else 0
-    | some (_, .call k' _ _ _ ps) => if k' = k then ps.length else 0
+    | some (_, .call k' _ _ _ ps) => if k' = k then (wordPendings ps).length else 0
     | _ => 0).sum
 
 /-- The stores of thread `k` that reached memory in the steps `[a, n)`: by a drain step, and silently by a
@@ -257,7 +263,7 @@ def STrace.drainsIn (tr : STrace) (img : SImage) (k a n : Nat) : Nat :=
   ((List.range (n - a)).map fun i => match tr[a + i]? with
     | some (_, .drain k' _) => if k' = k then 1 else 0
     | some (s, .call k' nn args r ps) =>
-      (if k' = k ∧ (img.io.maps nn args r).isSome then (s.threads k).elim 0 (·.buf.length) + ps.length else 0)
+      (if k' = k ∧ (img.io.maps nn args r).isSome then (s.threads k).elim 0 (·.buf.length) + (wordPendings ps).length else 0)
     | some (s, .trap k') => if k' = k then (s.threads k).elim 0 (·.buf.length) else 0
     | _ => 0).sum
 

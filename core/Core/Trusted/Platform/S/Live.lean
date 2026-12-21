@@ -219,7 +219,7 @@ def SCRun (tr : STrace) : Prop :=
   (∀ i (s : SState) k rip o r, tr[i]? = some (s, SEv.exec k rip) → img.code rip = some (.store o r) →
     i + 1 < tr.length → ∃ s' p t, tr[i + 1]? = some (s', SEv.drain k p) ∧ s'.threads k = some t ∧
       t.buf = [p]) ∧
-  ∀ i (s : SState) k n args r ps m, tr[i]? = some (s, SEv.call k n args r ps) → m < ps.length →
+  ∀ i (s : SState) k n args r ps m, tr[i]? = some (s, SEv.call k n args r ps) → m < (wordPendings ps).length →
     i + 1 + m < tr.length → ∃ s' p, tr[i + 1 + m]? = some (s', SEv.drain k p)
 
 /-- Sequential consistency on S: every run of the code in which no plain store marked atomic executes (atomic

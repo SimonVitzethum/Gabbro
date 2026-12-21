@@ -55,7 +55,7 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
     hash := h.hash, mac := h.mac, keyOf := h.keyOf,
     retAddr := fun i => i % 2 ^ 32, doit := true, fixedFreq := true, valPrefetch := false,
     specBarrier := true, specFollowsCode := true, sampling := false, bufLimit := some 0,
-    stableHw := true, monotonicClock := true, noPartialReset := true,
+    stableHw := true, monotonicClock := true, noPartialReset := true, storeBypass := false,
     pageBytes := 4096, confined := fun _ => false, persistAtomic8 := true } with hwdef
   set M : CodeModel := {
     elaborate := fun _ => ⟨fun _ => none, fun _ => 0⟩,

@@ -164,6 +164,7 @@ theorem sstep_transport_wait {img : SImage} {os : Os} {hw : SHw} {a b : SState} 
           | (cases hq : lastQuot _ <;> simp only [Option.getD] <;> first | rfl | exact hquot.symm)
           | exact hstale.symm.map _
 
+
 /-- Transport of the `splitTrap` step across `equivS` (the `splitTrap` case of `sstep_transport`). -/
 theorem sstep_transport_splitTrap {img : SImage} {os : Os} {hw : SHw} {a b : SState} {k : Nat} {t : Thread} {o : Mem} {r : GReg}
     (hthr : a.threads = b.threads) (hmem : a.mem = b.mem) (hdur : a.durable = b.durable)
@@ -356,6 +357,12 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
   | splitTrap hk hdone hblocked henc hdet hcodeor hgt hstopn =>
       exact sstep_transport_splitTrap hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping haliases hstale
         hk hdone hblocked henc hdet hcodeor hgt hstopn
+  | memTrap hk hdone hblocked henc hcodeor hbad hstopn =>
+      exact sstep_transport_memTrap hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping haliases hstale
+        hk hdone hblocked henc hcodeor hbad hstopn
+  | intr hk hdone hblocked hcode hblocks hsignals hstopn =>
+      exact sstep_transport_intr hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping haliases hstale
+        hk hdone hblocked hcode hblocks hsignals hstopn
   | outsideOffer hk hdone hcode hblocks hstopn =>
       refine ⟨_, _, rfl, SStep.outsideOffer (by rw [← congrFun hthr _]; exact hk) hdone hcode hblocks
         (by rwa [hstopping] at hstopn), ?_⟩

@@ -29,7 +29,7 @@ def witWrapThread : Thread where
   rip := 0
   reg := fun q => if q = .rdi then 4096 else if q = .rsi then 8 else if q = .rdx then 8192
     else if q = .rcx then 8 else if q = .rbx then 8192 else 0
-  flags := ⟨false, false, false, false, false, false, false⟩
+  flags := ⟨false, false, false, false, false, false⟩
   buf := []
   done := false
   entry := 0

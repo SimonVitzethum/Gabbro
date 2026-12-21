@@ -95,7 +95,7 @@ def callState (os : Os) (hw : SHw) (s : SState) (k : Nat) (t : Thread) (r : Nat)
     flags := os.callFlags (t.reg .rax) t.args t.reg t.flags }
   ⟨fun j => if j = k then some { (((tc.set .rax r).set .rcx (hw.retAddr (t.rip + 1))).set .r11 (hw.rflags t.flags)).next
     with
-      buf := (match rng with | some _ => [] | none => t.buf ++ ps), done := os.exits (t.reg .rax), blocked := false }
+      buf := (match rng with | some _ => [] | none => t.buf ++ wordPendings ps), done := os.exits (t.reg .rax), blocked := false }
     else match os.spawn (t.reg .rax) t.args with
       | some (entry, sp) => if (s.threads j).isNone ∧ (∀ j', j' < j → (s.threads j').isSome) then
           some ⟨entry, fun q => if q = .rsp then word sp else word (os.spawnRegs (t.reg .rax) t.args t.reg t.flags q),
@@ -136,7 +136,7 @@ def SState.sampleOf (s : SState) (hw : SHw) (k : Nat) (addr : Option Nat) : Src 
   | .buf j p o => if hw.sampling = true ∨ j = k then
       ((s.threads j).bind fun u => u.buf.reverse[p]?).bind fun q =>
         ((wordsOf q.addr q.bytes.length)[o]?).bind fun w =>
-          if hw.sampling = true ∨ hw.doit = false ∨ touchesWord addr (w / 8) = true then
+          if hw.sampling = true ∨ hw.storeBypass = true ∨ touchesWord addr (w / 8) = true then
             some (read64 (q.apply s.mem) w) else none
     else none
   | .reg j r => if hw.sampling = true ∨ hw.specFollowsCode = false then (s.threads j).bind fun u => if u.done then none
@@ -151,6 +151,15 @@ def SState.sampleOf (s : SState) (hw : SHw) (k : Nat) (addr : Option Nat) : Src 
   | .flags j => if hw.sampling = true ∨ hw.specFollowsCode = false then
       (s.threads j).bind fun u => if u.done then none else some (hw.rflags u.flags) else none
 
+/-- A canonical x86-64 address (48-bit sign extension): below `2 ^ 47`, or in the top half of the
+    64-bit space from `2 ^ 64 - 2 ^ 47`. -/
+def canonical (a : Nat) : Prop := a < 2 ^ 47 ∨ 2 ^ 64 - 2 ^ 47 ≤ a
+
+/-- The eight bytes at `a` are not present: `a` is non-canonical, or no range mapped in this start
+    (`SState.mapped`) contains all eight bytes — the `#GP`/`#PF` image of `SStep.memTrap`. -/
+def badAddr (s : SState) (a : Nat) : Prop :=
+  ¬ canonical a ∨ ¬ ∃ b len, (b, len) ∈ s.mapped ∧ b ≤ a ∧ a + 8 ≤ b + len
+
 /-- One step of S: a thread executes an instruction or speculates, the oldest buffered store of a thread reaches memory
 (also of a blocked thread),
     the outside makes a blocking call ready (`outsideOffer`), a thread makes a system call the host answers within its
@@ -158,10 +167,11 @@ def SState.sampleOf (s : SState) (hw : SHw) (k : Nat) (addr : Option Nat) : Src 
     the call an offer made ready), a thread issues a flush completing word by word, the cache writes eight aligned bytes
     to durable memory by itself
     (a line may tear), the machine crashes, a fault sets a byte or a register. A store buffer holds at most the
-    hardware's depth. A trap (`#DE`, a
-    split-locked instruction under `split_lock_detect`, or a fetch the image does not hold or cannot encode: `trap`,
-    `splitTrap`, `udTrap`) ends the
-    whole program under the default host disposition. -/
+    hardware's depth. A host answer's stores reach memory word by word (`wordPendings`, one drain
+    step per word). A signal may end a blocking call (`intr`). A trap (`#DE`, a
+    split-locked instruction under `split_lock_detect`, a fetch the image does not hold or cannot
+    encode, or a memory access to a non-canonical or unmapped address: `trap`, `splitTrap`, `udTrap`,
+    `memTrap`) ends the whole program under the default host disposition. -/
 
 inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState → SEv → SState → Prop where
   | exec {s : SState} {k : Nat} {t t' : Thread} {i : SInstr} {m' : Bytes} :
@@ -189,7 +199,7 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       s.threads k = some t → t.done = false → code t.rip = some .syscall → os.stops (t.reg .rax) t.args ≠ some k →
       ((os.spawn (t.reg .rax) t.args).isSome → t.buf = [] ∧
         ∀ j, (s.threads j).isNone → (∀ j', j' < j → (s.threads j').isSome) → r = j ∧ j < 2 ^ 64 - 1) →
-      (∀ n, hw.bufLimit = some n → (t.buf ++ ps).length ≤ n + 1) →
+      (∀ n, hw.bufLimit = some n → (t.buf ++ wordPendings ps).length ≤ n + 1) →
       (os.blocks (t.reg .rax) t.args = true → t.blocked = true ∧ (k, t.reg .rax) ∈ s.offer) →
       r < 2 ^ 64 → (∀ p ∈ ps, ∀ b ∈ p.bytes, b < 256) →
       os.answer s.hist (t.reg .rax) t.args (t.view s.mem) s.mapped r ps → k ∉ s.stopping.map Prod.fst →
@@ -232,8 +242,8 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       s.threads k = some t → t.done = false → t.blocked = false →
       (Transient code hw (s.sampleOf hw k) s.starts t s.mem sc obs ∨
       (hw.stableHw = false ∧ Transient code
-        { hw with sampling := true, specBarrier := false, specFollowsCode := false, doit := false }
-        (s.sampleOf { hw with sampling := true, specBarrier := false, specFollowsCode := false, doit := false } k)
+        { hw with sampling := true, specBarrier := false, specFollowsCode := false, doit := false, storeBypass := true }
+        (s.sampleOf { hw with sampling := true, specBarrier := false, specFollowsCode := false, doit := false, storeBypass := true } k)
         s.starts t s.mem sc obs)) → k ∉ s.stopping.map Prod.fst →
       SStep code os hw s (.spec k sc obs) { s with quot := (lastQuot obs).getD s.quot }
   | outside {s : SState} {party a v : Nat} :
@@ -427,5 +437,37 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
   | physObsCF {s : SState} {k : Nat} {t : Thread} {rip nxt : Nat} :
       hw.noPhysicalObservation = false → s.threads k = some t → rip = t.rip →
       SStep code os hw s (.physObsCF k rip nxt) s
+  /-- A load, store, locked access or `clflush` to a non-canonical address or outside every mapped
+      range traps as a faulting division does (`#GP`/`#PF` under the default disposition: the
+      trapping thread's older stores drained, every other thread's buffer kept, every register, the
+      flags and the quotient cleared), like `udTrap`. The checker and the legs refuse it for accepted
+      programs (`MemSafe` forbids the trap, as for `udTrap`); transient accesses stay
+      over-approximated (`Transient` runs them at any address). -/
+  | memTrap {s : SState} {k : Nat} {t : Thread} {o : Mem} :
+      s.threads k = some t → t.done = false → t.blocked = false → o.encodable = true →
+      ((∃ d, code t.rip = some (.load d o)) ∨ (∃ r, code t.rip = some (.store o r)) ∨
+        (∃ r, code t.rip = some (.xchg o r)) ∨ (∃ r, code t.rip = some (.cmpxchg o r)) ∨
+        code t.rip = some (.clflush o)) →
+      badAddr s (t.addr o) → k ∉ s.stopping.map Prod.fst →
+      SStep code os hw s (.trap k)
+        (let dm := drainAll k t.buf s.mem s.stale
+         ⟨fun j => (s.threads j).map fun u => { u with
+            done := true, buf := if j = k then [] else u.buf,
+            reg := fun _ => 0, flags := cmpFlags 0 0 }, dm.1, s.durable,
+           dm.2, s.starts, (0, 0), s.flushing, s.mapped, [], s.hist, [], []⟩)
+  /-- A signal ends a blocking call: the environment step of a real signal interrupting a blocking
+      read or write. The thread returns from the call at once with the error answer `-EINTR` (`rax`,
+      as a word `2 ^ 64 - 4`), no stores, past the `syscall` with `rcx`/`r11` as a call leaves them,
+      its offer consumed and no host answer recorded (the host never answered). Gated by the host
+      contract: signals are possible unless the contract excludes them (`Os.signals`, `OsOk`). -/
+  | intr {s : SState} {k : Nat} {t : Thread} :
+      s.threads k = some t → t.done = false → t.blocked = true → code t.rip = some .syscall →
+      os.blocks (t.reg .rax) t.args = true → os.signals = true → k ∉ s.stopping.map Prod.fst →
+      SStep code os hw s (.intr k)
+        ⟨fun j => if j = k then some
+          { (((t.set .rax (wordMod - 4)).set .rcx (hw.retAddr (t.rip + 1))).set .r11
+              (hw.rflags t.flags)).next with blocked := false } else s.threads j,
+          s.mem, s.durable, s.stale, s.starts, s.quot, s.flushing, s.mapped,
+          s.offer.erase (k, t.reg .rax), s.hist, s.stopping, s.aliases⟩
 
 end Gabbro.Core.S

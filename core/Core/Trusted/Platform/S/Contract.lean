@@ -29,6 +29,9 @@ structure OsContract where
   /-- The program selects row 31 (`zeroesFresh`) for its host contract: the host zeroes a fresh range
       it maps (`Os.zeroesMaps`, `OsOk.zeroesMaps`); without it the machine leaves the earlier bytes. -/
   zeroesMaps : Bool := false
+  /-- Signals may end a blocking call (`SStep.intr`): the contract excludes them where `false`
+      (`OsOk.signalsAgree`). Default `true`. -/
+  signals : Bool := true
 
 /-- The memory `v` and `v'` agree wherever the call `n` with `args` reads under the contract `c`. -/
 def SameReads (c : OsContract) (n : Nat) (args : List Nat) (v v' : Bytes) : Prop :=
@@ -49,6 +52,11 @@ def blindBlankEntry (io : SysIO) (e : Nat × Nat × List Nat × Nat × List Pend
     the history either (not only at the call that carries it). -/
 def HistBlindEq (c : OsContract) (h h' : HostHist) : Prop :=
   h.map (blindBlankEntry c.io) = h'.map (blindBlankEntry c.io)
+
+/-- The range `[a, a + len)` lies in one mapped range (the host maps whole ranges; a read range
+    outside every mapped range is unmapped memory). -/
+def covered (mapped : List (Nat × Nat)) (a len : Nat) : Bool :=
+  mapped.any fun p => decide (p.1 ≤ a ∧ a + len ≤ p.1 + p.2)
 
 /-- The operating system `os` keeps the contract `c`. -/
 structure OsOk (c : OsContract) (os : Os) : Prop where
@@ -151,6 +159,13 @@ structure OsOk (c : OsContract) (os : Os) : Prop where
   /-- A blind contract names a payload argument for every output call (otherwise `blindBlankEntry`
       could not blank the payload out of a history entry and `blindAnswers` would not bind). -/
   blindPayload : c.io.blind = true → ∀ n args, (c.io.output n args).isSome → (c.io.payloadArg n).isSome
+  /-- A call whose read range lies outside every mapped range is answered `-EFAULT` (the word
+      `2 ^ 64 - 14`) without stores, as Linux answers a read of unmapped memory, never with bytes
+      from outside mapped memory. -/
+  faultAnswer : ∀ hist n args view mapped r ps a len, os.answer hist n args view mapped r ps →
+    c.io.reads n args = some (a, len) → covered mapped a len = false → r = 2 ^ 64 - 14 ∧ ps = []
+  /-- Signals end blocking calls exactly where the contract allows them (`SStep.intr`). -/
+  signalsAgree : os.signals = c.signals
 
 /-- The generic contract: call `0` asks the question `rdi` and returns the answer in `rax`; call `1` sends `rdx` on
 channel `rdi` as an answer to
@@ -208,7 +223,8 @@ def osCatalogue : Nat → Option OsContract
 
 /-- The host the generic contract describes, concretely: it answers input calls freely (call `0` blocks until an outside
 act), output calls from their
-    arguments (payload argument excluded) and the bytes of the range it reads, mapping calls `2` with a 4 KiB-aligned
+    arguments (payload argument excluded) and the bytes of the range it reads — with `-EFAULT`
+    (`2 ^ 64 - 14`) and no stores where that range lies outside every mapped range — mapping calls `2` with a 4 KiB-aligned
     address at or above `2 ^ 32`
     ending by `2 ^ 47` that lies apart from every mapped range when one exists (the contract maps it), else with zero,
     spawn calls with any word,
@@ -222,8 +238,10 @@ act), output calls from their
 def genericOs : Os where
   answer := fun _ n args view mapped r ps => ps = [] ∧
     if n = 0 then r < 2 ^ 64
-    else if n = 1 then r = (args.getD 0 0 + args.getD 1 0 +
+    else if n = 1 then r = if covered mapped (args.getD 3 0) (args.getD 4 0) then
+        (args.getD 0 0 + args.getD 1 0 +
         ((List.range (args.getD 4 0)).map (fun i => view (args.getD 3 0 + i))).sum) % 2 ^ 64
+      else 2 ^ 64 - 14
     else if n = 2 then (∃ a, 2 ^ 32 ≤ a ∧ a % 4096 = 0 ∧ a + args.getD 0 0 ≤ 2 ^ 47 ∧
         (∀ a' len', (a', len') ∈ mapped → a + args.getD 0 0 ≤ a' ∨ a' + len' ≤ a) ∧ r = a) ∨
       (r = 0 ∧ ¬ ∃ a, 2 ^ 32 ≤ a ∧ a % 4096 = 0 ∧ a + args.getD 0 0 ≤ 2 ^ 47 ∧
@@ -237,9 +255,9 @@ def genericOs : Os where
   exits := fun n => decide (n = 4)
   persistent := fun _ => false
   startRegs := fun _ => 0
-  startFlags := ⟨false, false, false, false, false, false, false⟩
+  startFlags := ⟨false, false, false, false, false, false⟩
   spawnRegs := fun _ _ _ _ _ => 0
-  spawnFlags := fun _ _ _ _ => ⟨false, false, false, false, false, false, false⟩
+  spawnFlags := fun _ _ _ _ => ⟨false, false, false, false, false, false⟩
   stops := fun n args => if n = 8 then some (args.getD 0 0) else none
   blocks := fun n _ => n == 0
   maps := fun n args r => if (n = 2 ∨ n = 5 ∧ r = args.getD 0 0) ∧ 2 ^ 32 ≤ r ∧ r % 4096 = 0 ∧

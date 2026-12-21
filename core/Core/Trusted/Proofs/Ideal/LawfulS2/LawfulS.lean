@@ -90,10 +90,10 @@ theorem transient_transportS {a b : SState} (h : equivS a b) {code : Nat → Opt
   intro t m sc obs htr
   induction htr with
   | stop t m => exact Transient.stop t m
-  | exec hc henc hlf hns hmac hexec _ ih =>
+  | exec hc henc hlf hns hexec _ ih =>
       simp only [List.map_cons, renumberSpecStepS]
       rw [hstart] at hexec
-      exact Transient.exec hc henc hlf hns hmac hexec ih
+      exact Transient.exec hc henc hlf hns hexec ih
   | redirect hf _ ih =>
       simp only [List.map_cons, renumberSpecStepS]
       exact Transient.redirect hf ih

@@ -18,9 +18,9 @@ theorem osOk_erfuellbar (c : OsContract)
     (h3 : c.spawnCall = 3) (h4 : c.exitCall = 4) : ∃ os, OsOk c os := by
   have transfer : ∀ {c₀ : OsContract}, OsOk c₀ genericOs → c.io = c₀.io →
       c₀.spawnCall = 3 → c₀.exitCall = 4 → c₀.io.input = genericContract.io.input →
-      OsOk c { genericOs with persistent := c.persistent } := by
+      OsOk c { genericOs with persistent := c.persistent, signals := c.signals } := by
     intro c₀ hg hio h3₀ h4₀ hinput0
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · exact hg.total
     · exact hg.answerWord
     · intro hist n args view view' mapped r r' ps ps' hinput hanswer hr' hbytes hps'
@@ -102,6 +102,10 @@ theorem osOk_erfuellbar (c : OsContract)
     · intro hb n args hout
       rw [hio] at hb hout ⊢
       exact hg.blindPayload hb n args hout
+    · intro hist n args view mapped r ps a len hanswer hreads hcov
+      rw [hio] at hreads
+      exact hg.faultAnswer hist n args view mapped r ps a len hanswer hreads hcov
+    · rfl
   rcases hc with hc | hc
   · exact ⟨_, transfer osOk_genericOs.1 hc rfl rfl rfl⟩
   · exact ⟨_, transfer osOk_genericOs.2 hc rfl rfl rfl⟩
@@ -215,6 +219,60 @@ theorem udTrap_erfuellbar : ∃ s s', SStep (fun _ => none) genericOs shwZero s 
       rw [← hj']
       exact ⟨fun r hr => by
         rfl, rfl⟩
+
+/-- Satisfiable: a load to an address outside every mapped range (none is mapped at the start)
+    traps (`SStep.memTrap`, step `.trap 0`) and ends every thread with registers and flags cleared,
+    as `udTrap` does. -/
+theorem memTrap_erfuellbar : ∃ s s', SStep (fun _ => some (.load .rax ⟨.rax, 0⟩)) genericOs shwZero s
+      (.trap 0) s' ∧
+    ∀ j t, s'.threads j = some t → t.done = true ∧ (∀ r, r ≠ .rsp → t.reg r = 0) ∧
+      t.flags = cmpFlags 0 0 := by
+  have hbad : badAddr (SState.start genericOs)
+      ((Thread.start genericOs.startRegs genericOs.startFlags).addr ⟨.rax, 0⟩) :=
+    Or.inr fun ⟨b, len, hb, -, -⟩ => List.not_mem_nil hb
+  refine ⟨SState.start genericOs, _, SStep.memTrap rfl rfl rfl rfl (Or.inl ⟨.rax, rfl⟩) hbad
+    List.not_mem_nil, ?_⟩
+  intro j t hj
+  change ((SState.start genericOs).threads j).map (fun u => { u with done := true, buf := if j = 0
+    then [] else u.buf, reg := fun _ => 0, flags := cmpFlags 0 0 }) = some t at hj
+  cases h : (SState.start genericOs).threads j with
+  | none => rw [h] at hj; cases hj
+  | some u =>
+    have hj0 : j = 0 := by
+      by_contra hj0
+      change (if j = 0 then some (Thread.start genericOs.startRegs genericOs.startFlags)
+        else none) = some u at h
+      rw [if_neg hj0] at h; cases h
+    rw [h, Option.map_some] at hj
+    injection hj with hj'
+    rw [← hj']
+    exact ⟨rfl, fun r hr => rfl, rfl⟩
+
+/-- Satisfiable: a signal ends the blocking call of the first thread (`SStep.intr`, step `.intr 0`)
+    with `-EINTR` in `rax`, unblocked, past the `syscall`. -/
+theorem intr_erfuellbar : ∃ s s', SStep (fun _ => some SInstr.syscall) genericOs shwZero s
+      (.intr 0) s' ∧ ((s'.threads 0).map Thread.blocked = some false) ∧
+    ((s'.threads 0).map (fun t => t.reg .rax) = some (wordMod - 4)) := by
+  refine ⟨{ SState.start genericOs with
+      threads := fun j => if j = 0 then
+        some { Thread.start genericOs.startRegs genericOs.startFlags with blocked := true } else none },
+    _, SStep.intr rfl rfl rfl rfl rfl rfl List.not_mem_nil, rfl, rfl⟩
+
+/-- Satisfiable: a call whose read range lies outside every mapped range is answered `-EFAULT`
+    without stores (`SStep.call` with `genericOs`, answer `2 ^ 64 - 14`). -/
+theorem efault_erfuellbar : ∃ s s', SStep (fun _ => some SInstr.syscall) genericOs shwZero s
+      (.call 0 1 [0, 0, 0, 0, 0, 0] (2 ^ 64 - 14) []) s' := by
+  refine ⟨{ SState.start genericOs with
+      threads := fun j => if j = 0 then
+        some ((Thread.start genericOs.startRegs genericOs.startFlags).set .rax 1) else none },
+    _, SStep.call rfl rfl rfl ?_ ?_ ?_ ?_ ?_ ?_ ?_ List.not_mem_nil⟩
+  · change genericOs.stops 1 [0, 0, 0, 0, 0, 0] ≠ some 0; decide
+  · intro h; cases h
+  · intro n hn; cases hn
+  · intro hb; cases hb
+  · omega
+  · intro p hp; cases hp
+  · exact ⟨rfl, rfl⟩
 
 /-- The end-state legs at the trace end are satisfiable on the empty trace, with any final state. -/
 theorem noLeak_erasure_erfuellbar (img : SImage) (s : SState) : NoLeak [] img s ∧ Erasure [] img s := by

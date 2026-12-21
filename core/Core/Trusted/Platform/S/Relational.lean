@@ -248,6 +248,17 @@ def observations (hw : SHw) (ℓ : Nat) (tr : STrace) : List SObs :=
         | some t, some ins => (ins.micro t s.mem).map (SObs.ofMicro time)
         | _, _ => []
       | some (_, SEv.flush _ a) => [.touch a time]
+      | some (s, SEv.intr k) => (s.threads k).elim [] fun t =>
+          [.call (t.reg .rax) (((List.range t.args.length).filterMap fun j =>
+              if img.io.blind = true ∧ img.io.payloadArg (t.reg .rax) = some j then some 0
+              else t.args[j]?) ++
+            (if (img.io.input (t.reg .rax) t.args).isSome = true ∧ img.io.blind = false
+              then [wordMod - 4] else []) ++
+            (if img.io.blind = true then [] else
+              [t.reg .rcx, t.reg .rbx, t.reg .rsp, t.reg .rbp, t.reg .r11, t.reg .r12,
+                t.reg .r13, t.reg .r14, t.reg .r15, hw.rflags t.flags, if t.flags.zf then 1 else 0,
+                if t.flags.cf then 1 else 0, if t.flags.sf != t.flags.ov then 1 else 0]))
+            time]
       | some (_, SEv.spec _ _ obs) => obs.map (SObs.ofMicro time)
       | some (_, SEv.sampled _ v) => [.sampledVal v time]
       | some (_, SEv.undRegRead _ _ v) => [.sampledVal v time]
@@ -261,7 +272,7 @@ def observations (hw : SHw) (ℓ : Nat) (tr : STrace) : List SObs :=
           (if img.io.blind = true then [] else
             (s.threads k).elim [] fun t => [t.reg .rcx, t.reg .rbx, t.reg .rsp, t.reg .rbp, t.reg .r11, t.reg .r12,
               t.reg .r13, t.reg .r14, t.reg .r15, hw.rflags t.flags, if t.flags.zf then 1 else 0,
-              if t.flags.cf then 1 else 0, if t.flags.lt then 1 else 0]))
+              if t.flags.cf then 1 else 0, if t.flags.sf != t.flags.ov then 1 else 0]))
           time ::
           ((img.io.reads n args).toList.flatMap fun r => (List.range r.2).map fun o => .touch (r.1 + o) time) ++
           ((img.io.reads n args).toList.flatMap fun r => (List.range r.2).map fun o =>

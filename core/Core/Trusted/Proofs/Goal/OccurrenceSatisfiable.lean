@@ -217,6 +217,9 @@ theorem sevOccurs_erfuellbar (e : SEv)
   | undFlagsSet k v => exact absurd rfl (h9 k v)
   | aliasPage virt phys size => exact absurd rfl (h10 virt phys size)
   | physObsCF k rip nxt => exact absurd rfl (h11 k rip nxt)
+  | intr k =>
+    obtain ⟨s, s', hs, -, -⟩ := intr_erfuellbar
+    exact ⟨_, genericOs, shwZero, s, s', _, hs, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- One program write access by context `0`, nothing else. -/
 def scWriteEx : Execution where
