@@ -126,6 +126,11 @@ theorem waitModel_witness_hw : ∃ h hw, ∀ p, p = waitTextA ∨ p = waitTextB 
     simp only [List.mem_singleton] at hi
     subst hi
     cases hm
+  · obtain ⟨i, hi, hm⟩ := hcon
+    rw [hrowsS] at hi
+    simp only [List.mem_singleton] at hi
+    subst hi
+    cases hm
   · intro c
     constructor
     · intro hc
