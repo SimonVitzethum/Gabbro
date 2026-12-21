@@ -285,6 +285,21 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         have h2 := hpc.2
         rw [hep] at h2
         cases h2
+      | undRegRead o r' v =>
+        rw [hr] at hep
+        have h2 := hpc.2
+        rw [hep] at h2
+        cases h2
+      | aliasPage virt phys size =>
+        rw [hr] at hep
+        have h2 := hpc.2
+        rw [hep] at h2
+        cases h2
+      | physObsCF o pc nxt =>
+        rw [hr] at hep
+        have h2 := hpc.2
+        rw [hep] at h2
+        cases h2
       | restore snap =>
         rw [hr] at hep
         have h2 := hpc.2
