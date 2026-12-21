@@ -53,7 +53,7 @@ theorem reading_drainDev {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     obtain ⟨c, v0, E, hmem, hlocE, _⟩ := hms
     obtain ⟨w, h, e, hev, -, hwr, hloc2, -, hlt2, hmax2, hnd2, hnc2, hnreset2⟩ :=
       pending_find_reading hR i hk.le l' c v0 E hmem hlocE
-    rw [← he]
+    rw [he]
     refine ⟨?_, w, h, e, hev, hwr, hloc2, hlt2,
       fun w' h' e' hw1 hw2 hev2 hww hl => hmax2 w' h' e' hw1 hw2 hev2 hl hww, hnd2, hnc2, hnreset2⟩
     rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨hT, _⟩
