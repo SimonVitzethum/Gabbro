@@ -30,8 +30,8 @@ theorem filterMap_sum_eq_map_sum (l : List Nat) (f : Nat → Option Nat) :
   | cons a l ih =>
     simp only [List.filterMap_cons, List.map_cons, List.sum_cons, ih]
     cases f a with
-    | none => simp only [Option.elim, Nat.zero_add]
-    | some b => simp only [Option.elim, List.sum_cons, List.sum_nil, Nat.add_zero]
+    | none => simp only [Option.elim, Nat.zero_add, ih]
+    | some b => simp only [Option.elim, List.sum_cons, List.sum_nil, Nat.add_zero, ih, id_eq]
 
 /-- One index's charge agrees on both readings of the pinned clock: the tick reading of
     `elapsedWith` (ticks and transient runs, by the deterministic domain) and the duration reading
@@ -55,8 +55,8 @@ theorem elapsedWith_term_eq (x : Execution) (dm i : Nat) :
         (if x.domainAtDet e.ctx i = dm then some (Ev.duration e) else none).elim 0 id
       rw [htk, hdur]
       by_cases hd : x.domainAtDet e.ctx i = dm
-      · simp only [if_pos hd, Option.elim]
-      · simp only [if_neg hd, Option.elim]
+      · simp only [if_pos hd, Option.elim, id_eq]
+      · simp only [if_neg hd, Option.elim, id_eq]
     | some p =>
       have hdur : Ev.duration e = p.2 := by
         have h := Ev.duration_eq_tickOf_snd e
@@ -66,8 +66,8 @@ theorem elapsedWith_term_eq (x : Execution) (dm i : Nat) :
         (if x.domainAtDet e.ctx i = dm then some (Ev.duration e) else none).elim 0 id
       rw [htk, hdur]
       by_cases hd : x.domainAtDet e.ctx i = dm
-      · simp only [if_pos hd, Option.elim]
-      · simp only [if_neg hd, Option.elim]
+      · simp only [if_pos hd, Option.elim, id_eq]
+      · simp only [if_neg hd, Option.elim, id_eq]
 
 /-- The pinned clock's elapsed time is the clock prefix leg's duration sum. -/
 theorem elapsedWith_domainAtDet (x : Execution) (dm : Nat) :
@@ -102,36 +102,36 @@ theorem thread_clockRead {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {t : 
           (x.domainAtDet c i) i) := by
   induction h with
   | done t => cases hm
-  | silent t t' ins evs dm w _ _ _ _ _ ih => exact ih hm
-  | emit t t' ins i₀ e evs dm w _ _ hem _ _ ih =>
+  | silent dm w _ _ _ _ _ ih => exact ih hm
+  | emit dm w _ _ hem _ _ ih =>
     rw [List.mem_cons] at hm
     rcases hm with hhead | hm
     · cases hhead
       cases hem with
       | clock r v0 hprem => exact hprem
     · exact ih hm
-  | tick t p i₀ evs _ _ _ _ ih =>
+  | tick _ _ _ _ ih =>
     rw [List.mem_cons] at hm
     rcases hm with hhead | hm
     · cases congrArg Prod.snd hhead
     · exact ih hm
-  | touch t p i₀ evs _ _ _ ih =>
+  | touch _ _ _ ih =>
     rw [List.mem_cons] at hm
     rcases hm with hhead | hm
     · cases congrArg Prod.snd hhead
     · exact ih hm
-  | spec t i₀ pc n w ds sc evs dm _ _ _ _ _ _ ih =>
+  | spec dm _ _ _ _ _ _ ih =>
     rw [List.mem_cons] at hm
     rcases hm with hhead | hm
     · cases congrArg Prod.snd hhead
     · exact ih hm
-  | stop t i₀ evs dm _ _ _ hend =>
+  | stop dm _ _ _ hend =>
     rw [List.mem_cons] at hm
     rcases hm with hhead | hm
     · cases congrArg Prod.snd hhead
     · obtain ⟨hend1, -, -⟩ := hend
       rcases hend1 (i, .clockRead c v) hm with h1 | h1 | h1 <;> cases h1
-  | stopCrash t t' i₀ k evs rest dm _ _ _ hend _ _ ih =>
+  | stopCrash dm _ _ _ hend _ _ ih =>
     rw [List.mem_cons] at hm
     rcases hm with hhead | hm
     · cases congrArg Prod.snd hhead
@@ -143,27 +143,27 @@ theorem thread_clockRead {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {t : 
         rcases hm with hhead | hm
         · cases congrArg Prod.snd hhead
         · exact ih hm
-  | answer t i₀ m evs _ ih =>
+  | answer _ ih =>
     rw [List.mem_cons] at hm
     rcases hm with hhead | hm
     · cases congrArg Prod.snd hhead
     · exact ih hm
-  | crash t t' i₀ evs _ _ ih =>
+  | crash _ _ ih =>
     rw [List.mem_cons] at hm
     rcases hm with hhead | hm
     · cases congrArg Prod.snd hhead
     · exact ih hm
-  | glitch t i₀ r v0 h0 evs _ _ _ ih =>
+  | glitch _ _ _ ih =>
     rw [List.mem_cons] at hm
     rcases hm with hhead | hm
     · cases congrArg Prod.snd hhead
     · exact ih hm
-  | undSet t i₀ r v0 h0 npc evs _ _ _ ih =>
+  | undSet _ _ _ ih =>
     rw [List.mem_cons] at hm
     rcases hm with hhead | hm
     · cases congrArg Prod.snd hhead
     · exact ih hm
-  | stopResetDev t i₀ k evs rest dm _ _ _ hend _ ih =>
+  | stopResetDev dm _ _ _ hend _ ih =>
     rw [List.mem_cons] at hm
     rcases hm with hhead | hm
     · cases congrArg Prod.snd hhead
@@ -175,17 +175,17 @@ theorem thread_clockRead {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {t : 
         rcases hm with hhead | hm
         · cases congrArg Prod.snd hhead
         · exact ih hm
-  | resetDev t i₀ evs _ ih =>
+  | resetDev _ ih =>
     rw [List.mem_cons] at hm
     rcases hm with hhead | hm
     · cases congrArg Prod.snd hhead
     · exact ih hm
-  | crashWarm t t' i₀ evs _ _ ih =>
+  | crashWarm _ _ ih =>
     rw [List.mem_cons] at hm
     rcases hm with hhead | hm
     · cases congrArg Prod.snd hhead
     · exact ih hm
-  | stopCrashWarm t t' i₀ k evs rest dm _ _ _ hend _ _ ih =>
+  | stopCrashWarm dm _ _ _ hend _ _ ih =>
     rw [List.mem_cons] at hm
     rcases hm with hhead | hm
     · cases congrArg Prod.snd hhead
@@ -197,7 +197,7 @@ theorem thread_clockRead {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {t : 
         rcases hm with hhead | hm
         · cases congrArg Prod.snd hhead
         · exact ih hm
-  | glitchPc t i₀ r v0 h0 npc evs _ _ _ _ ih =>
+  | glitchPc _ _ _ _ ih =>
     rw [List.mem_cons] at hm
     rcases hm with hhead | hm
     · cases congrArg Prod.snd hhead
