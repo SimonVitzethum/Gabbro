@@ -490,6 +490,8 @@ theorem agree_spatial {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.
           some (Ev.alloc c' x.loc cell.size x.gen o cell.label k p du cell.layout shp)
         rw [hgen]
       · refine Or.inr ⟨c', du, cell.layout, shp, cv, ?_⟩
+        show (readRun (State.empty dom dR) [] run)[n]? = _
+        rw [hev]
         show some (Ev.allocFresh c' x.loc cell.size cell.gen o cell.label k p du cell.layout shp cv) =
           some (Ev.allocFresh c' x.loc cell.size x.gen o cell.label k p du cell.layout shp cv)
       obtain ⟨n, c', o, k, p, du, shp, hnlt, hev⟩ := cells_created dom run hres i (Nat.le_of_lt hk) x.loc cell hcell
