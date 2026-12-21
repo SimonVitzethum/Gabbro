@@ -159,7 +159,10 @@ theorem cells_before_of_after {s : State} {r : Step} {loc : Nat} {cell : Cell}
       cases hc : s.cells loc with
       | none =>
         rw [hc] at h
+        cases h
       | some cell' =>
+        rw [hc] at h
+        cases h
         cases hlive
     | allocFresh c b sz lb kd p du ly ex shp cv =>
       rw [apply_allocFresh_cells] at h

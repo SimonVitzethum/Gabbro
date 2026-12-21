@@ -52,6 +52,23 @@ theorem reading_crashes {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
     · cases hTk
   | _ => rw [hr] at he; cases he
 
+/-- A warm restart in the reading comes from hardware that may stop the machine, without row 30. -/
+theorem reading_crashWarm {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
+    (horig : AllSteps (State.empty dom dR) run (Origin decl hw)) :
+    ∀ i, (readX dom dR run).event i = some .crashWarm →
+      (hw.crashes = true ∨ hw.stableHw = false) ∧ hw.noPartialReset = false := by
+  intro i hi
+  obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] run)[i]? = _)
+  have ho := allSteps_at horig hk
+  cases hr : run[i] with
+  | crashWarm =>
+    rw [hr] at ho
+    rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨hTk, _⟩
+    · exact hp.elim
+    · exact ho
+    · cases hTk
+  | _ => rw [hr] at he; cases he
+
 /-- A touch of the outside in the reading touches a timing cell the outside shares. -/
 theorem reading_noise {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (horig : AllSteps (State.empty dom dR) run (Origin decl hw)) :
