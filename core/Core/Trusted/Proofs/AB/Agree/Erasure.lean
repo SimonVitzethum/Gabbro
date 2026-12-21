@@ -283,7 +283,7 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     generalize run[k] = st
     intro hkout hgk
     rcases apply_written_keep _ st (fun snap hsnap => (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) snap (hsnap ▸ List.mem_of_getElem? hgk)) hkin with h' | ⟨c0, b, sz, lb, kd, p, du, ly, ex, shp, hst, hkeep, hb1, hb2⟩ |
-        ⟨cz, e', hst, hz1, hz2⟩ | ⟨l0, hst, hl0⟩ | ⟨hst, hnd⟩
+        ⟨cz, e', hst, hz1, hz2⟩ | hst | ⟨hst, hnd⟩
     · exact absurd h' hkout
     · subst hst
       have hnk : ¬ (readX dom dR run).KeepsAt k := by
