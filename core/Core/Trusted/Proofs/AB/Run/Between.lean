@@ -298,6 +298,15 @@ theorem reading_between {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
     | physObs l =>
       rw [hr] at hofHw
       cases hofHw
+    | undRegRead o r' v =>
+      rw [hr] at hofHw
+      cases hofHw
+    | aliasPage virt phys size =>
+      rw [hr] at hofHw
+      cases hofHw
+    | physObsCF o pc nxt =>
+      rw [hr] at hofHw
+      cases hofHw
     | restore snap =>
       rw [hr] at hofHw
       cases hofHw
