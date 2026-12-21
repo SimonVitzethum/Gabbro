@@ -26,7 +26,7 @@ theorem final_step_recv {u v : CSys} {e : Option CEv} (hfin : CodeFinal declIso 
       rw [hend] at hend'
       cases hend'
   | @env r ctl' ho hnd =>
-      cases r <;> simp only [OutsideStep, hwEnd, hwIso, aHw, hwZero, declIso, aDecl, ↓reduceCtorEq, false_and] at ho
+      cases r <;> simp only [OutsideStep, hwEnd, hwIso, aHw, hwZero, declIso, aDecl, ↓reduceCtorEq] at ho
       refine ⟨_, _, rfl, ho.1, ho.2.1, ?_, rfl, rfl, rfl, hnd.2 ⟨(fun h => by cases h), (fun h => by cases h)⟩, ?_⟩
       · intro c' hstart' hout'
         exact hfin c' hstart' hout'
