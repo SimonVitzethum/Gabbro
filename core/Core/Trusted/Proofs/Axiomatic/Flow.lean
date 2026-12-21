@@ -178,6 +178,7 @@ theorem clockFree_erfuellbar : ∃ code : Code, Code.ClockFree code ∧ Code.ScO
     of "the domain of an event" for every clock. -/
 theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
     x.DomainAt c i (x.domainAtDet c i) := by
+  classical
   have hmax : ∀ {m : Nat} {f : Nat → Option (Nat × Nat)} {a : Nat × Nat},
       (∀ k v, f k = some v → v.1 = k) →
       ((List.range m).filterMap f).getLast? = some a →
@@ -205,6 +206,7 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
           have hkm : k < m := List.mem_range.mp hk
           omega
         · simp only [hfm, List.filterMap_cons, List.filterMap_nil, List.mem_singleton] at hb
+          have hb1 : b.1 = z.1 := congrArg Prod.fst hb
           omega
   have hfsw : ∀ k v, (match x.event k with
         | some (.switchDomain c' d shp) =>
@@ -249,8 +251,7 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
         exact List.mem_singleton_self _
       | cons b' l' =>
         intro a h
-        have h' : (b' :: l').getLast? = some a := by
-          simpa only [List.getLast?_cons] using h
+        have h' : (b' :: l').getLast? = some a := h
         exact List.mem_cons_of_mem _ (ih h')
   have hnil_of_none : ∀ {l : List (Nat × Nat)}, l.getLast? = none → l = [] := by
     intro l
@@ -261,8 +262,7 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
       | nil => intro h; simp at h
       | cons b' l' =>
         intro h
-        have h' : (b' :: l').getLast? = none := by
-          simpa only [List.getLast?_cons] using h
+        have h' : (b' :: l').getLast? = none := h
         exact absurd (ih h') (by simp)
   unfold Execution.domainAtDet
   set sws := (List.range i).filterMap (fun s => match x.event s with
