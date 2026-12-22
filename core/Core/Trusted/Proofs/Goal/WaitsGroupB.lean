@@ -117,8 +117,8 @@ theorem waitsGroupWitnessB_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessB 
     · refine ⟨?_, (1, 0), List.mem_cons_of_mem _ (List.mem_singleton_self _), ?_⟩
       · show (0 : Nat) < 2
         omega
-      refine ⟨[], TCtl.init _ 0, 0, 0, Or.inl rfl, ?_, ⟨?_, ?_, ?_⟩,
-        Visits.here (Thread.done _), rfl, rfl, ?_,
+      refine ⟨[], TCtl.init _ 0, TCtl.init _ 0, 0, 0, Or.inl rfl, ?_, ⟨?_, ?_, ?_⟩,
+        Or.inr rfl, Visits.here (Thread.done _), rfl, rfl, ?_,
         fun j msg hj => (ofList_nil_event_false hj).elim⟩
       · intro i _ hi
         rcases hi with hh | ⟨c₀, hs, shp, hh⟩ <;> rw [hempty i] at hh <;> cases hh
@@ -138,8 +138,8 @@ theorem waitsGroupWitnessB_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessB 
         exact List.mem_cons_self, ?_⟩
       · show (1 : Nat) < 2
         omega
-      refine ⟨[], TCtl.init _ 0, 0, 0, Or.inl rfl, ?_, ⟨?_, ?_, ?_⟩,
-        Visits.here (Thread.done _), rfl, rfl, ?_,
+      refine ⟨[], TCtl.init _ 0, TCtl.init _ 0, 0, 0, Or.inl rfl, ?_, ⟨?_, ?_, ?_⟩,
+        Or.inr rfl, Visits.here (Thread.done _), rfl, rfl, ?_,
         fun j msg hj => (ofList_nil_event_false hj).elim⟩
       · intro i _ hi
         rcases hi with hh | ⟨c₀, hs, shp, hh⟩ <;> rw [hempty i] at hh <;> cases hh
