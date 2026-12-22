@@ -68,7 +68,9 @@ def returnedRun : Run :=
 /-- After the use the context owes the returned cell, whatever comes after. -/
 theorem returnedRun_owes (t : Run) :
     Owes (State.empty fun _ => 0) (returnedRun ++ t) 4 0 { loc := 8, gen := 0, write := true } := by
-  refine Owes.used (k := 3) (st := returnedRun[3]) (cell := ⟨1, 0, 0, 0, .data, 0, .live,
+  refine Owes.used (k := 3) (st := .access 0 { loc := 8, gen := 0, write := true }
+      { ctx := 0, loc := 8, kind := .write, order := .rlx, value := 5, rf := none, label := 0, ty := 0, width := 1 }
+      none 0) (cell := ⟨1, 0, 0, 0, .data, 0, .live,
     fun o => if o = 0 then some (0, 1) else none, false⟩)
     ?_ ?_ ?_ ?_ ?_ ?_
   · rfl
