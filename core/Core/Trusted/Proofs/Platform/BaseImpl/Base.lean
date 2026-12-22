@@ -84,7 +84,7 @@ inductive Base where
   | store (k off v : Reg) (order : Order) (ty width : Nat) (auth : Option Reg)
   | lock (l rank : Nat)
   | unlock (l : Nat)
-  | spawn (c : Reg) (d : Nat)
+  | spawn (st c : Reg) (d : Nat)
   | join (c : Reg)
   | send (qid payload : Reg) (label channel : Nat) (released : Bool) (auth : Option Reg)
   | ask (qid : Reg)

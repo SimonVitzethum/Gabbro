@@ -91,7 +91,7 @@ theorem agree_holdWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     have hheld := held_forward hld (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) hri hij (Nat.le_of_lt hjl) hnc' hnr'
     exact (allSteps_at hR.guar.boundsMet hjl).2.2 c d shp hrj l lim rank hlim hheld
   · have hld := hR.guar.lockDiscipline
-    have hso := agree_spawnOnce (dR := dR) (dom := dom) hR.guar.confinement (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic)
+    have hso := agree_spawnsConfined (dR := dR) (dom := dom) hR.guar.confinement hR.guar.outsideCleared (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic)
     have hri := run_acquire_of he
     have hil : i < run.length := (List.getElem?_eq_some_iff.mp hri).1
     have hst : ((State.empty dom dR).after (run.take i)).started c = true := by

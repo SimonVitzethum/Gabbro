@@ -95,46 +95,81 @@ theorem advB_pick (v : Nat) {h : List Execution} (hr : ReachedBF true (probDecl 
   rw [if_neg (by decide)]
   rfl
 
+/-- An event that reads nothing for the program shows no staleness. -/
+theorem no_stale {i : Nat} {p : Nat × Nat} {P : Prop} (h : ([] : List (Nat × Nat))[i]? = some p) : P := by
+  rw [List.getElem?_nil] at h
+  cases h
+
+/-- The one entry of a single read. -/
+theorem stale_single {i : Nat} {p q : Nat × Nat} (h : [q][i]? = some p) : p = q :=
+  List.mem_singleton.mp (List.mem_of_getElem? h)
+
 theorem advB_match (v w : Nat) {h h' : List Execution} (hr : ReachedBF true (probDecl []) (fun _ => 0) (advB v) h)
     (hr' : ReachedBF true (probDecl []) (fun _ => 0) (advB w) h') :
     PickMatchB (probDecl []) 0 (advB v h) (advB w h') (newEvent (fun _ => 0) h (advB v h))
       (newEvent (fun _ => 0) h' (advB w h')) := by
   refine ⟨?_, fun p q hp => ?_, fun p q hp => ?_, ?_, fun _ _ => by rw [advB_pick v hr, advB_pick w hr'],
-    fun p q hp => ?_, fun p q hp => ?_⟩
+    fun p q hp => ?_, fun i p q hp => ?_⟩
   · rw [advB_new v hr, advB_new w hr']; rfl
   · rw [advB_new v hr] at hp; cases hp
   · rw [advB_new v hr] at hp; cases hp
   · rw [advB_new v hr, advB_new w hr']; rfl
   · rw [advB_new v hr] at hp; cases hp
-  · rw [advB_new v hr] at hp; cases hp
+  · rw [advB_new v hr] at hp; exact no_stale hp
 
 open Classical in
 /-- A program read from the write just before it is not stale: no update lies after the one it reads from. -/
 theorem staleB_newest {decl : Decl} {x : Execution} {h : Handle} {e : Event} {a : Option Nat} {d w : Nat}
     (hk : ¬ (e.kind = .write ∨ decl.outside e.ctx = true)) (hrf : e.rf = some w) (hw : x.size - 1 ≤ w + 1) :
-    staleB decl x (.access h e a d) = some (e.loc, 0) := by
+    staleB decl x (.access h e a d) = [(e.loc, 0)] := by
   unfold staleB
   dsimp only
   rw [if_neg hk]
-  refine congrArg (fun n => some (e.loc, n)) (List.length_eq_zero_iff.mpr (List.filter_eq_nil_iff.mpr fun u hu hd => ?_))
-  have hlt := (decide_eq_true_iff.mp hd).2 w hrf
+  refine congrArg (fun n => [(e.loc, n)]) (List.length_eq_zero_iff.mpr (List.filter_eq_nil_iff.mpr fun u hu hd => ?_))
+  have hlt := (decide_eq_true_iff.mp hd).2.2 w hrf
   have hr := List.mem_range.mp hu
   omega
 
 open Classical in
-/-- A program read of a word that was updated after the write it reads from is stale. -/
+/-- A program read of a word with an update after the write it reads from that may still hold is stale. -/
 theorem staleB_older {decl : Decl} {x : Execution} {h : Handle} {e : Event} {a : Option Nat} {d w u : Nat}
     (hk : ¬ (e.kind = .write ∨ decl.outside e.ctx = true)) (hrf : e.rf = some w) (hu : x.Updates u e.loc)
-    (hw : w < u) (hs : u < x.size - 1) : ∃ n, staleB decl x (.access h e a d) = some (e.loc, n + 1) := by
+    (hv : x.Survives u e.loc (x.size - 1)) (hw : w < u) (hs : u < x.size - 1) :
+    ∃ n, staleB decl x (.access h e a d) = [(e.loc, n + 1)] := by
   unfold staleB
   dsimp only
   rw [if_neg hk]
-  have hd : decide (x.Updates u e.loc ∧ ∀ w, e.rf = some w → w < u) = true :=
-    decide_eq_true ⟨hu, fun i hi => by rw [← Option.some.inj (hrf.symm.trans hi)]; exact hw⟩
-  have hm := (List.mem_filter (p := fun u => decide (x.Updates u e.loc ∧ ∀ w, e.rf = some w → w < u))).mpr
+  have hd : decide (x.Updates u e.loc ∧ x.Survives u e.loc (x.size - 1) ∧ ∀ w, e.rf = some w → w < u) = true :=
+    decide_eq_true ⟨hu, hv, fun i hi => by rw [← Option.some.inj (hrf.symm.trans hi)]; exact hw⟩
+  have hm := (List.mem_filter (p := fun u => decide (x.Updates u e.loc ∧ x.Survives u e.loc (x.size - 1) ∧
+    ∀ w, e.rf = some w → w < u))).mpr
     ⟨List.mem_range.mpr hs, hd⟩
   obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt (List.length_pos_of_mem hm))
-  exact ⟨n, congrArg (fun n => some (e.loc, n)) hn⟩
+  exact ⟨n, congrArg (fun n => [(e.loc, n)]) hn⟩
+
+/-- An update that certainly holds may hold. -/
+theorem survives_of_surely {x : Execution} {u l j : Nat} (h : x.SurelySurvives u l j) : x.Survives u l j := by
+  intro k hk huk hkj
+  obtain ⟨p, c, g, hp, hc, hup, hpk, hn⟩ := h k hk huk hkj
+  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨p, Or.inl ⟨c, g, hp, hc⟩, hup, hpk, hn⟩))))))
+
+/-- Staleness zero is always open to a read of `l` at the last event `j`: with no update that may still hold, the
+    start word is coherent there; otherwise the latest of them is, so an adversary may always read the newest. -/
+theorem stale_zero_coherent {x : Execution} (hlt : ∀ a b, Hb x a b → a < b) (l j : Nat) (rf : Option Nat)
+    (hrf : ∀ w, rf = some w → x.Updates w l ∧ w < j ∧ x.Survives w l j)
+    (hz : ∀ u, u < j → x.Updates u l → x.Survives u l j → ∃ w, rf = some w ∧ u ≤ w) (v : Nat)
+    (hv : match rf with | some w => x.UpdateValue w l v | none => v = x.seedVal l) : ReadsAt x j l rf v := by
+  cases rf with
+  | none =>
+    refine ⟨hv, fun u hu huj hs => ?_⟩
+    obtain ⟨w, hw, -⟩ := hz u (hlt u j huj) hu (survives_of_surely hs)
+    cases hw
+  | some w =>
+    obtain ⟨h1, h2, h3⟩ := hrf w rfl
+    refine ⟨h1, hv, h2, fun hjw => Nat.lt_asymm h2 (hlt j w hjw), h3, fun u hu hwu huj hs => ?_⟩
+    obtain ⟨w', hw', hle⟩ := hz u (hlt u j huj) hu (survives_of_surely hs)
+    cases hw'
+    exact absurd (hlt w u hwu) (Nat.not_lt.mpr hle)
 
 /-- A write of `7` to location `0` by context `0`. -/
 def shiftWrite : Ev := .access ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 7, none, 0, 0, 0⟩ none 0
@@ -157,7 +192,7 @@ theorem pickMatchB_shiftedRf_erfuellbar :
         ((some shiftRead1).bind (fun e => match e with | .access _ ev _ _ => ev.rf | _ => none)) := by
   refine ⟨?_, ?_⟩
   · refine ⟨rfl, fun p q hp => (by cases hp), fun p q hp => (by cases hp), rfl, ?_,
-      fun p q hp => (by cases hp), fun p q hp hq _ => ?_⟩
+      fun p q hp => (by cases hp), fun i p q hp hq _ => ?_⟩
     · intro hn _
       have hact : (some shiftRead0).bind (progCtx (probDecl [])) = some 0 := rfl
       rw [hact] at hn
@@ -169,7 +204,9 @@ theorem pickMatchB_shiftedRf_erfuellbar :
         (x := Execution.ofList [.tick 0 5 false, shiftWrite, shiftRead1] fun _ => 0)
         (h := ⟨0, 0, false⟩) (e := ⟨0, .read, 0, .rlx, 7, some 1, 0, 0, 0⟩) (a := none) (d := 0) (w := 1)
         (fun hc => by rcases hc with hc | hc <;> cases hc) rfl (Nat.le_refl 2)
-      rw [← Option.some.inj (h0.symm.trans hp), ← Option.some.inj (h1.symm.trans hq)]
+      rw [show (some shiftRead0).elim [] (staleB _ _) = [(0, 0)] from h0] at hp
+      rw [show (some shiftRead1).elim [] (staleB _ _) = [(0, 0)] from h1] at hq
+      rw [stale_single hp, stale_single hq]
   · intro h
     change (some (0 : Nat) : Option Nat) = some 1 at h
     cases h
@@ -195,9 +232,9 @@ theorem pickMatchB_mac_erfuellbar :
         (some (.alloc 0 100 1 3 0 0 .key 0 0 (fun _ => none) 0))
         (some (.alloc 0 100 1 99 0 0 .key 0 0 (fun _ => none) 0)) := by
   refine ⟨⟨rfl, fun p q hp hq => by cases hp; cases hq; rfl, fun p q hp hq => by cases hp; cases hq; rfl,
-      rfl, ?_, fun p q hp hq => by cases hp; cases hq; rfl, fun p q hp => (by cases hp)⟩,
+      rfl, ?_, fun p q hp hq => by cases hp; cases hq; rfl, fun i p q hp => no_stale hp⟩,
     ⟨rfl, fun p q hp => (by cases hp), fun p q hp => (by cases hp), rfl, ?_,
-      fun p q hp => (by cases hp), fun p q hp => (by cases hp)⟩, rfl, ?_⟩
+      fun p q hp => (by cases hp), fun i p q hp => no_stale hp⟩, rfl, ?_⟩
   · intro hn _
     have hact : (some (.alloc 0 100 1 3 0 0 .key 0 0 (fun _ => none) 0)).bind
         (progCtx (probDecl [])) = some 0 := rfl
@@ -224,9 +261,9 @@ theorem pickMatchB_noise_erfuellbar :
       ¬ PickMatchB (probDecl []) 0 (Execution.ofList [] (fun _ => 0)) (Execution.ofList [] (fun _ => 0))
         (some (.writeBack 1)) (some (.writeBack 0)) := by
   refine ⟨⟨rfl, fun p q hp => (by cases hp), fun p q hp => (by cases hp), rfl, fun _ _ => rfl,
-      fun p q hp => (by cases hp), fun p q hp => (by cases hp)⟩, ?_,
+      fun p q hp => (by cases hp), fun i p q hp => no_stale hp⟩, ?_,
     ⟨rfl, fun p q hp => (by cases hp), fun p q hp => (by cases hp), rfl, fun _ _ => rfl,
-      fun p q hp => (by cases hp), fun p q hp => (by cases hp)⟩, ?_⟩
+      fun p q hp => (by cases hp), fun i p q hp => no_stale hp⟩, ?_⟩
   · intro hm
     have hp := hm.2.2.2.2.1 rfl rfl
     change (some (.noise 0 1) : Option Ev) = some (.noise 0 0) at hp
@@ -320,7 +357,7 @@ theorem stepsWithoutEndB_joinNotBlocked_erfuellbar :
     cases hm
   refine ⟨fun y => y = joinExecB ∨ y = joinStartB, fun _ => 0, 0, 3, [joinStartB], ?_, hprog, rfl,
     by show joinStartB.actsOf 0 < 3; omega⟩
-  rintro ⟨hdisj, -⟩
+  rintro ⟨-, hdisj, -⟩
   have hl : lastExec (fun _ => (0 : Nat)) [joinStartB] = joinStartB := rfl
   rw [hl] at hdisj
   rcases hdisj with h | h | h

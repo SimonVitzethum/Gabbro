@@ -32,7 +32,7 @@ abbrev StaleReach (hw : Hw) (s : State) (c : Ctx) (cap : Cap) (ev : Event) : Pro
     translation; `w` is the write right the access needs. -/
 abbrev ConfinedReach (hw : Hw) (s : State) (c : Ctx) (cap : Cap) (ev : Event) (w : Prop) : Prop :=
   (cap ∈ s.held c ∧ w ∧ (((cap.loc, cap.gen) ∉ s.revoked ∧
-    ∃ cell, s.cells cap.loc = some cell ∧ cap.gen = cell.gen ∧ OnPages hw cap.loc cell.size ev.loc ∧
+    ∃ cell, s.cells cap.loc = some cell ∧ cap.gen = cell.gen ∧ cell.kind ≠ .key ∧ OnPages hw cap.loc cell.size ev.loc ∧
       (cap.loc ≤ ev.loc → ev.loc < cap.loc + cell.size →
         cell.layout (ev.loc - cap.loc) = none ∨ cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width))) ∨
     StaleReach hw s c cap ev)) ∨ (w ∧ StaleReach hw s c cap ev)
@@ -45,7 +45,9 @@ abbrev ConfinedReach (hw : Hw) (s : State) (c : Ctx) (cap : Cap) (ev : Event) (w
     incoherent hardware (no row 13) reads DRAM (`s.durable`) or a pending device write, not the processors' dirty
     cache. Recorded `ty`/`width` are the slot pair at a slot start in a live cell, else free, as in B. Rows 24-26
     steps occur only without the row; a restore is a `CStep` step. An outside grant/share never names a declared
-    device (its picks are positional; an outside-held handle would shift them). -/
+    device (its picks are positional; an outside-held handle would shift them). A declared device may be compromised at
+    any time: its bus side (`2 ^ 64` and above) forces it out, takes its handles and reads and writes as an outside
+    party; no key cell is on the bus, and it creates and passes on no cell (it extends no window the IOMMU gives). -/
 def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : Bool) (s : State) : Step → Prop
   | .recv c m => s.started c = true ∧ m.label = decl.qlabel m.qid ∧ m.payload < 2 ^ 64 ∧
       (decl.random m.qid ≠ [] → hw.freshRandom = true →
@@ -68,8 +70,9 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
       (hw.persistAtomic8 = false → TornOf (fun a => a = s.word ev.loc ∨ a = ev.value) v)
   | .flushDev c _ _ => decl.outside c = true
   | .preempt c c' shp => decl.outside c = true ∧ decl.outside c' = false ∧ s.started c' = true ∧
-      s.ended c' = false ∧ hw.noSignals = false ∧
-      shp = joinLabel ((s.held c').foldl (fun a h => joinLabel a (cellLabel s h)) 0) (decl.clearance c)
+      ((s.ended c' = false ∧ hw.noSignals = false ∧
+        shp = joinLabel ((s.held c').foldl (fun a h => joinLabel a (cellLabel s h)) 0) (decl.clearance c)) ∨
+        (decl.device c' = true ∧ c = busSide c' ∧ shp = 0))
   | .crash => crashes = true ∨ hw.stableHw = false
   | .crashWarm => (crashes = true ∨ hw.stableHw = false) ∧ hw.noPartialReset = false
   | .fault _ v => (faults = true ∨ hw.stableHw = false) ∧ v < 2 ^ 64
@@ -81,7 +84,7 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
       (∀ b n, s.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + size ≤ b) ∧
       (∀ cell, s.cells base = some cell → cell.state = .freed) ∧
-      layout = rawLayout size ∧ base % hw.pageWords = 0 ∧ size % hw.pageWords = 0 ∧ base + size ≤ 2 ^ 64
+      layout = rawLayout size ∧ base % hw.pageWords = 0 ∧ size % hw.pageWords = 0 ∧ base + size ≤ 2 ^ 64 ∧ c < 2 ^ 64
   | .allocFresh c base size label kind _ dur layout exec shape _content => decl.outside c = true ∧
     dur = 0 ∧ shape = label ∧
       hw.zeroesFresh = false ∧ s.keeps c base size label kind exec = false ∧
@@ -91,11 +94,11 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + size ≤ b) ∧
       (∀ cell, s.cells base = some cell → cell.state = .freed) ∧
       layout = rawLayout size ∧ base % hw.pageWords = 0 ∧ size % hw.pageWords = 0 ∧ base + size ≤ 2 ^ 64 ∧
-        (∀ l, _content l < 2 ^ 64)
+        (∀ l, _content l < 2 ^ 64) ∧ c < 2 ^ 64
   | .grant c d cap a shp => decl.outside c = true ∧ decl.device d = false ∧ Usable s c cap ∧
-      a = none ∧ shp = decl.clearance c
+      a = none ∧ shp = decl.clearance c ∧ c < 2 ^ 64
   | .share c d cap shp => decl.outside c = true ∧ decl.device d = false ∧ Usable s c cap ∧
-      shp = decl.clearance c
+      shp = decl.clearance c ∧ c < 2 ^ 64
     /- Row 24 (`noUndeclaredAccess`): without the row an undeclared party — privileged software
       below the program, a tracer, a debugger — reads any word and writes any word with any value.
       The reading is seen at the top observer level; the write breaks `MemorySafe`. Setting a
@@ -125,10 +128,10 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
     /- Row 27 (`noRestore`): a restore is the `CStep.restore` step, which also rewinds the
       control of every context and the microarchitectural state from the snapshot; it is no
       outside step on the reference state alone. -/
-    /- Row 29 (`stableHw`): without the row firmware flips any other row field mid-run; the flip
-      is visible as a step and `TypedRun`/`memorySafeAt` refuse it. Every accepted text selects
-      the row, so no accepted run takes it. -/
-  | .hwFlip _ _ => hw.stableHw = false
+    /- Row 29 (`stableHw`): without the row firmware flips any other row field mid-run; without row 18
+      (`imageIntact`) the image or the bookkeeping changes (field `18`). The flip is visible as a step and
+      `TypedRun`/`memorySafeAt` refuse it. Every accepted text selects both rows, so no accepted run takes it. -/
+  | .hwFlip k _ => hw.stableHw = false ∨ (k = 18 ∧ hw.imageIntact = false)
     /- Row 27 (`noRestore`): without the row the host forks (clones) a snapshot; both branches
       run on with the same key and nonce bookkeeping. Unlike a restore the current branch runs
       on (the reference state does not change here); the hygiene legs forbid the step. -/

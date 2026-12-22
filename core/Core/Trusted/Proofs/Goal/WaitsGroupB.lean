@@ -167,7 +167,7 @@ theorem waitsGroupWitnessS_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessS 
     rcases hp with rfl | rfl <;>
       exact ⟨hg.total, hg.answerWord, hg.inputsFree, hg.readsOnly, hg.stores, hg.spawns,
         hg.exits, hg.stops, hg.spawnAnswers, hg.spawnFails, hg.stopAnswer, hg.mapsFixed,
-        fun x => rfl, hg.blindAnswers, hg.revokeAnswer, hg.keepsRegs, hg.keepsFlags,
+        fun x => rfl, hg.blindAnswers, hg.blindSpawns, hg.revokeAnswer, hg.keepsRegs, hg.keepsFlags,
         hg.mapsAgree, hg.fixedAgree, hg.blocksAgree, hg.disjointMaps,
         fun h => (Bool.false_ne_true (show (false = true) from h)).elim,
         fun h => (Bool.false_ne_true (show (false = true) from h)).elim,

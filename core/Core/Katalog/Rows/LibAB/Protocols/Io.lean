@@ -36,7 +36,7 @@ theorem uart_protocol (q st : Nat) :
     entersOnlyFrom (uartProgram q st) 17 19 [15] = true ∧
     (uartProgram q st)[18]? = some (.load 9 0 3 .acq 0 1) ∧ (uartProgram q st)[19]? = some (.branch 9 23) ∧
     (uartProgram q st)[20]? = some (.msgPayload 5 0) ∧ entersOnlyFrom (uartProgram q st) 20 22 [19] = true ∧
-    (uartProgram q st)[21]? = some (.store 0 2 5 .na 0 1 none) ∧
+    (uartProgram q st)[21]? = some (.store 0 2 5 .rlx 0 1 none) ∧
     (uartProgram q st)[22]? = some (.store 0 3 1 .rel 0 1 none) :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
@@ -58,7 +58,7 @@ theorem nic_protocol (q st sz : Nat) :
     (nicProgram q st sz)[23]? = some (.load 11 0 15 .acq 0 1) ∧
     (nicProgram q st sz)[26]? = some (.arith .lt 10 12 9) ∧ (nicProgram q st sz)[27]? = some (.branch 10 29) ∧
     entersOnlyFrom (nicProgram q st sz) 29 32 [27] = true ∧
-    (nicProgram q st sz)[30]? = some (.store 1 12 5 .na 0 1 none) ∧
+    (nicProgram q st sz)[30]? = some (.store 1 12 5 .rlx 0 1 none) ∧
     (nicProgram q st sz)[32]? = some (.store 0 0 4 .rel 0 1 none) :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
@@ -73,8 +73,8 @@ theorem block_protocol (q st sz : Nat) :
     (blockProgram q st sz)[20]? = some (.arith .lt 5 4 3) ∧ (blockProgram q st sz)[21]? = some (.branch 5 23) ∧
     entersOnlyFrom (blockProgram q st sz) 20 21 [19] = true ∧ entersOnlyFrom (blockProgram q st sz) 23 46 [21] = true ∧
     (blockProgram q st sz)[23]? = some (.arith .mod 14 4 15) ∧ (blockProgram q st sz)[24]? = some (.arith .mul 6 14 16) ∧
-    (blockProgram q st sz)[25]? = some (.arith .add 6 6 2) ∧ (blockProgram q st sz)[29]? = some (.load 9 0 6 .na 0 1) ∧
-    (blockProgram q st sz)[30]? = some (.arith .add 10 6 1) ∧ (blockProgram q st sz)[31]? = some (.load 11 0 10 .na 0 1) ∧
+    (blockProgram q st sz)[25]? = some (.arith .add 6 6 2) ∧ (blockProgram q st sz)[29]? = some (.load 9 0 6 .rlx 0 1) ∧
+    (blockProgram q st sz)[30]? = some (.arith .add 10 6 1) ∧ (blockProgram q st sz)[31]? = some (.load 11 0 10 .rlx 0 1) ∧
     (blockProgram q st sz)[26]? = some (.arith .add 10 6 2) ∧
     (blockProgram q st sz)[27]? = some (.load 18 0 10 .acq 0 1) ∧ (blockProgram q st sz)[28]? = some (.branch 18 12) ∧
     entersOnlyFrom (blockProgram q st sz) 29 46 [28] = true ∧
@@ -97,7 +97,7 @@ theorem dma_protocol :
     entersOnlyFrom dmaProgram 8 18 [7] = true ∧
     dmaProgram[8]? = some (.load 3 0 0 .acq 0 1) ∧ dmaProgram[10]? = some (.arith .lt 4 2 3) ∧
     dmaProgram[11]? = some (.branch 4 13) ∧ entersOnlyFrom dmaProgram 11 11 [10] = true ∧
-    entersOnlyFrom dmaProgram 13 16 [11] = true ∧ dmaProgram[14]? = some (.store 2 2 6 .na 0 1 none) ∧
+    entersOnlyFrom dmaProgram 13 16 [11] = true ∧ dmaProgram[14]? = some (.store 2 2 6 .rlx 0 1 none) ∧
     entersOnlyFrom dmaProgram 12 12 [11] = true ∧ entersOnlyFrom dmaProgram 17 18 [12] = true ∧
     dmaProgram[17]? = some (.store 0 1 1 .rel 0 1 none) :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩

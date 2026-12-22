@@ -228,7 +228,7 @@ theorem sevOccurs_erfuellbar (e : SEv)
     obtain ⟨s, s', hs, -, -⟩ := intr_erfuellbar
     exact ⟨_, genericOs, shwZero, s, s', _, hs, rfl, rfl, rfl, rfl, rfl⟩
   | hwFlip k v =>
-    exact ⟨fun _ => none, genericOs, shwZero, SState.start genericOs, _, _, SStep.hwFlip rfl,
+    exact ⟨fun _ => none, genericOs, shwZero, SState.start genericOs, _, _, SStep.hwFlip (.inl rfl),
       rfl, rfl, rfl, rfl, rfl⟩
   | fork => exact absurd rfl h12
   | glitchPc k r v npc fl => exact absurd rfl (h13 k r v npc fl)

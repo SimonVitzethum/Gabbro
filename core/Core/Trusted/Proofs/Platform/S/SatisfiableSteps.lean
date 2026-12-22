@@ -464,7 +464,7 @@ theorem physObsCF_erfuellbar :
 
 theorem hwFlip_erfuellbar :
     ∃ hw, SStep (fun _ => none) genericOs hw (witState 0) (.hwFlip 0 0) (witState 0) :=
-  ⟨shwZero, SStep.hwFlip rfl⟩
+  ⟨shwZero, SStep.hwFlip (.inl rfl)⟩
 
 theorem fork_erfuellbar :
     ∃ hw, SStep (fun _ => none) genericOs hw (witState 0) .fork (witState 0) :=

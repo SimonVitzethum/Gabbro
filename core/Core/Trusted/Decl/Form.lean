@@ -151,13 +151,16 @@ def blockForm (opens closes : Nat) (words : List (List Char)) : LineForm :=
   | 0, 1, [] => .endL
   | _, _, _ => .bad
 
-/-- Read one program line: a block line where it has a brace, an assignment where it has `=` and one unparenthesised
+/-- Read one program line: a block line where it has a brace (`{` only as its last character that is no separator, `}`
+only as its first, so `{ else }` and `{ if r` are bad), an assignment where it has `=` and one unparenthesised
 word before it, otherwise an instruction form of word and separator characters only; a line of no words is empty, any
 other line is bad (so is a declaration line, which only the header may hold). -/
 def classifyLine (line : List Char) : LineForm :=
   let words := splitChars (fun ch => !isWordChar ch) line
   if line.contains '{' || line.contains '}' then
-    if line.all (fun ch => isWordChar ch || isSepChar ch || ch == '{' || ch == '}') then
+    let cs := line.filter fun ch => !isSepChar ch
+    if line.all (fun ch => isWordChar ch || isSepChar ch || ch == '{' || ch == '}') &&
+        (!line.contains '{' || cs.getLast? == some '{') && (!line.contains '}' || cs.head? == some '}') then
       blockForm (line.countP (· == '{')) (line.countP (· == '}')) words
     else .bad
   else if line.contains '=' then
@@ -196,7 +199,7 @@ def stmtOperands : Stmt → List Operand
   | .ask qid => [qid] | .join c => [c] | .stop => []
   | .take m qid => [m, qid] | .pick k i => [k, i]
   | .grant k dst auth => [k, dst] ++ auth.toList
-  | .spawn c _ => [c] | .switchDomain _ => [] | .clock r => [r]
+  | .spawn st c _ => [st, c] | .switchDomain _ => [] | .clock r => [r]
   | .crypto key nonce _ algo => [key] ++ nonce.toList ++ algo.toList
   | .wrap key dest => [key, dest] | .lock _ _ => [] | .unlock _ => []
   | .ctEq r a b => [r, a, b] | .mark _ => [] | .require _ => []
@@ -217,6 +220,18 @@ def lineOperands : LineForm → List Operand
   | .ifL r => [r]
   | .whileL r => [r]
   | _ => []
+
+/-- The names an expression reads. -/
+def Expr.names : Expr → List (List Char)
+  | .lit _ => []
+  | .reg w => [w]
+  | .bin _ a b => a.names ++ b.names
+
+/-- Every register a line writes as a word is a name: no digit comes first (so `0x10` and `1_000`, no decimal numbers,
+    are refused), and it is not `none`, which as an optional operand means an absent one. -/
+def namesRead (f : LineForm) : Bool :=
+  ((lineOperands f).filterMap (fun | .name w => some w | .num _ => none) ++
+    match f with | .assign _ e => e.names | _ => []).all fun w => w != "none".toList && !w.head?.any Char.isDigit
 
 /-- The numeric registers a line names in register position. -/
 def lineRegNums (f : LineForm) : List Nat := (lineOperands f).filterMap operandNum
@@ -351,13 +366,12 @@ def fragSuccsOkFrom (text : String) (base j : Nat) : List (Option Instr × Optio
       (ins.succs (base + j)).all fun q => ((placed text)[q]?.bind Prod.fst).isSome) &&
     fragSuccsOkFrom text base (j + 1) xs
 
-/-- A line is read completely: empty, or a form whose fragment has every instruction (a bad/unclosed line
-    has none), does not allocate without a failure channel, and every successor of every fragment
-    instruction reaches an instruction of the placed text — never the halt address past the last line. So a
-    jump/branch is read only where target (and branch fall-through) stand on instructions, an assignment
-    only where the instruction after its last fragment instruction does, a structured line only where every
-    successor does. A channel-less `alloc` is not read (the provider may refuse any allocation; programs use
-    `allocS`/`allocP` and branch on status). -/
+/-- A line is read completely: empty, or a form whose fragment has every instruction (a bad/unclosed line has none),
+    does not allocate without a failure channel, and every successor of every fragment instruction reaches an
+    instruction of the placed text — never the halt address past the last line. So a jump/branch is read only where
+    target (and branch fall-through) stand on instructions, an assignment only where the instruction after its last
+    fragment instruction does, a structured line only where every successor does. A channel-less `alloc` is not read
+    (the provider may refuse any allocation; programs use `allocS`/`allocP` and branch on status). -/
 def lineReads (text : String) (fs : List LineForm) (sizes : List Nat) (i : Nat) (f : LineForm) : Bool :=
   match f with
   | .empty => true
@@ -376,15 +390,16 @@ def lineReads (text : String) (fs : List LineForm) (sizes : List Nat) (i : Nat) 
 
 /-- A text is well formed: it strips, every character of it is a newline, a tab or printable ASCII (so no look-alike
     letter, bidirectional control or non-breaking space makes it read other than it looks), its declarations are well
-    formed, every line past the header is read completely, and every declared entry reaches an instruction (never the
-    halt address at the end of the placed program). Named registers elaborate above every numeric register
-    (`namedRegs`), so the two never collide and no text is refused for the collision. -/
+    formed, every line past the header is read completely and writes registers as numbers or names (`namesRead`), and
+    every declared entry reaches an instruction (never the halt address at the end of the placed program). Named
+    registers elaborate above every numeric register (`namedRegs`), so the two never collide and no text is refused for
+    the collision. -/
 def WellFormedText (text : String) : Prop :=
   (stripText? 0 text.toList).isSome ∧
   (∀ c ∈ text.toList, c = '\n' ∨ c = '\t' ∨ (32 ≤ c.toNat ∧ c.toNat ≤ 126)) ∧ DeclsWellFormed text ∧
   (∀ i f, (lineForms text)[i]? = some f → i < headerLen text ∨
     lineReads text (lineForms text)
-      ((lineForms text).map (LineForm.size (namedRegs text) (tempBase text))) i f = true) ∧
+      ((lineForms text).map (LineForm.size (namedRegs text) (tempBase text))) i f = true ∧ namesRead f = true) ∧
   ∀ c l, (c, l) ∈ entriesOfText text →
     ((placed text)[addrOfText text l]?.bind Prod.fst).isSome = true
 

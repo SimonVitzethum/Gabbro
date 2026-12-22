@@ -136,7 +136,8 @@ def BoundedFairChainB (E : Execution → Prop) (outside : Ctx → Bool) (b : Nat
     ended since the last crash that waits for the outside; or to a load from a cell a declared device holds
     a handle to while the device waits at a take of its asked question (all answers since taken); or to a
     forced exit whose victim holds a lock/ticket for one at the end that itself waits for the outside.
-    Every context of the chain has not ended; a cycle of waits is a deadlock, not waiting for the outside.
+    Every context of the chain is started and has not ended (a join on one never started waits for ever); a cycle
+    of waits is a deadlock, not waiting for the outside.
     In poll cases `∀ f, x.Ends f h.base h.gen → f < n` says the polled cell (creation index `n`) is live at
     the end of `x` (no end/crash at or after its creation). -/
 inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) (device : Ctx → Bool) : Ctx → Prop where
@@ -165,7 +166,7 @@ inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) (device : C
       (∀ e, ((∃ shp, x.event e = some (.endCtx (u.reg r) shp)) ∨ ∃ c₀ hs shp, x.event e =
         some (.preempt c₀ (u.reg r) hs shp)) →
         ∃ k, e < k ∧ (x.event k = some .crash ∨ x.event k = some .crashWarm)) →
-      x.WaitingB code hw device (u.reg r) → x.WaitingB code hw device c
+      x.StartedThisStart (u.reg r) → x.WaitingB code hw device (u.reg r) → x.WaitingB code hw device c
   | poll {c d : Ctx} {evs : List (Nat × Ev)} {t0 u : TCtl} {r k off : Reg} {order : Order} {ty width : Nat}
       {h : Handle} :
       x.NotEnded c → x.EventsOf c evs → RestartTCtlOk code c t0 → Visits x code hw c t0 evs u [] →
@@ -175,7 +176,7 @@ inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) (device : C
       h ∈ x.heldList d x.size → h.write = true → h.base = (u.cap k).base → h.gen = (u.cap k).gen →
       (∃ n size owner label kind purpose, x.Created n h.base size h.gen owner label kind purpose ∧ u.reg off < size ∧
         (∀ f, x.Ends f h.base h.gen → f < n) ∧ (∀ k, (x.event k = some .crash ∨ x.event k = some .crashWarm) → k < n)) →
-      x.WaitingB code hw device d →
+      x.StartedThisStart d → x.WaitingB code hw device d →
       x.WaitingB code hw device c
   | pollAsked {c d : Ctx} {evs evs' : List (Nat × Ev)} {t0 t0' u u' : TCtl} {r k off : Reg} {order : Order}
       {ty width : Nat} {tm tq : Reg} {h : Handle} :

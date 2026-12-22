@@ -50,7 +50,8 @@ theorem xDrainBoth_sw : ∀ i j, Sw xDrainBoth i j → i < j := by
     ⟨hij, hsub⟩ | ⟨_, _, _, _, _, _, _, hi, hj, _, _, hij, _, _, _⟩ |
     ⟨_, _, _, _, _, hi, hj, _, _, hij, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, _, hi, hj, _, _, hij, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, hi, hj, _, _, hij, _, _, _⟩ | ⟨_, _, _, hn, -⟩ | ⟨_, _, _, _, _, hpdr⟩
+    ⟨_, _, _, _, _, _, _, hi, hj, _, _, hij, _, _, _⟩ | ⟨_, _, _, hn, -⟩ | ⟨_, _, _, _, _, hpdr⟩ |
+    ⟨_, _, _, _, _, _, _, _, hij, _⟩
   · rcases xDrainBoth_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;>
       cases heq
   · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
@@ -74,6 +75,7 @@ theorem xDrainBoth_sw : ∀ i j, Sw xDrainBoth i j → i < j := by
   · exact hij
   · exact hn.2.2.2.1
   · exact hpdr.2.2.2.1
+  · exact hij
 
 theorem xDrainBoth_po01 : xDrainBoth.po 0 1 := ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩
 

@@ -379,7 +379,7 @@ theorem reading_hwFlip {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Doma
     {es : List (Option CEv)} {u : CSys}
     (hreach : ReachesBy (CStep code decl hw) (codeInit code dom dR) es u) :
     ∀ i k v, (readX dom dR (emitted CEv.emit es)).event i = some (.hwFlip k v) →
-      hw.stableHw = false := by
+      hw.stableHw = false ∨ (k = 18 ∧ hw.imageIntact = false) := by
   intro i k v hi
   obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[i]? = _)
   have hb := (emitted_und_bounds hreach i _ (List.getElem?_eq_getElem hk)).2.2.2.2.2.2.2.2.2.1

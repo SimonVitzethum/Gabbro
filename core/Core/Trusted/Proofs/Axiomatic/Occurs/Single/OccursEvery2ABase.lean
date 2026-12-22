@@ -42,7 +42,8 @@ theorem xDevW_noSw : ∀ i j, ¬ Sw xDevW i j := by
     ⟨hij, hsub⟩ | ⟨_, _, _, _, _, _, _, hi, hj, _, _, hij, _, _, _⟩ |
     ⟨_, _, _, _, _, hi, hj, _, _, hij, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, _, hi, hj, _, _, hij, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, hi, hj, _, _, hij, _, _, _⟩ | ⟨_, _, _, hp, hj⟩ | ⟨_, _, _, _, hj, _⟩
+    ⟨_, _, _, _, _, _, _, hi, hj, _, _, hij, _, _, _⟩ | ⟨_, _, _, hp, hj⟩ | ⟨_, _, _, _, hj, _⟩ |
+    ⟨_, _, _, _, _, _, _, hj, _, _⟩
   · rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
       ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
@@ -54,6 +55,7 @@ theorem xDevW_noSw : ∀ i j, ¬ Sw xDevW i j := by
   · rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases hsub with ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩ <;>
       rcases xDevW_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · rcases xDevW_cases j _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xDevW_cases j _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xDevW_cases j _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xDevW_cases j _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq

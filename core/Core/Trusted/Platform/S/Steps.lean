@@ -132,7 +132,7 @@ inductive SEv where
   | intr (k : Nat)
   /-- Firmware or privileged software flips a row field `k` to `v` mid-run (row 29,
     `stableHw`): the flip is visible as a step and `MemSafe` refuses it; only hardware without
-    the row (`SHw.stableHw = false`) takes it, and every accepted text selects the row. -/
+    the row takes it, or without row 18 (`imageIntact`) at field `18`: a changed image byte. -/
   | hwFlip (k v : Nat)
   /-- The host forks (clones) a snapshot of the whole state (row 27, `noRestore`): both
     branches run on with the same key bookkeeping, so each may use a key and nonce again. The

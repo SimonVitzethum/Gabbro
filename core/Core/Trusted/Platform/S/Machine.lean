@@ -97,7 +97,7 @@ def callState (os : Os) (hw : SHw) (s : SState) (k : Nat) (t : Thread) (r : Nat)
     with
       buf := (match rng with | some _ => [] | none => t.buf ++ wordPendings ps),
       done := os.exits (t.reg .rax), blocked := false }
-    else match os.spawn (t.reg .rax) t.args with
+    else match os.spawn s.hist (t.reg .rax) t.args with
       | some (entry, sp) => if (s.threads j).isNone ∧ (∀ j', j' < j → (s.threads j').isSome) then
           some ⟨entry, fun q => if q = .rsp then word sp else word (os.spawnRegs (t.reg .rax) t.args t.reg t.flags q),
             os.spawnFlags (t.reg .rax) t.args t.reg t.flags, [], false, entry, false⟩
@@ -202,7 +202,7 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
           staleOf k p s.mem ++ s.stale, s.starts, s.quot, s.flushing, s.mapped, s.offer, s.hist, s.stopping, s.aliases⟩
   | call {s : SState} {k r : Nat} {t : Thread} {ps : List Pending} :
       s.threads k = some t → t.done = false → code t.rip = some .syscall → os.stops (t.reg .rax) t.args ≠ some k →
-      ((os.spawn (t.reg .rax) t.args).isSome → t.buf = [] ∧
+      ((os.spawn s.hist (t.reg .rax) t.args).isSome → t.buf = [] ∧
         ∀ j, (s.threads j).isNone → (∀ j', j' < j → (s.threads j').isSome) → r = j ∧ j < 2 ^ 64 - 1) →
       (∀ n, hw.bufLimit = some n → (t.buf ++ wordPendings ps).length ≤ n + 1) →
       (os.blocks (t.reg .rax) t.args = true → t.blocked = true ∧ (k, t.reg .rax) ∈ s.offer) →
@@ -476,11 +476,11 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
               (hw.rflags t.flags)).next with blocked := false } else s.threads j,
           s.mem, s.durable, s.stale, s.starts, s.quot, s.flushing, s.mapped,
           s.offer.erase (k, t.reg .rax), s.hist, s.stopping, s.aliases⟩
-  /- Row 29 (`SHw.stableHw`): without the row firmware flips any other row field mid-run; the
-    state does not change here (the flipped semantics is not modelled in every guard), the
-    step is visible, and `MemSafe` refuses it. -/
+  /- Row 29 (`SHw.stableHw`): without the row firmware flips any other row field mid-run; without row 18
+    (`SHw.imageIntact`) the image or the bookkeeping changes (field `18`). The state does not change here
+    (the flipped semantics is not modelled in every guard); `MemSafe` refuses the step. -/
   | hwFlip {s : SState} {k v : Nat} :
-      hw.stableHw = false → SStep code os hw s (.hwFlip k v) s
+      hw.stableHw = false ∨ (k = 18 ∧ hw.imageIntact = false) → SStep code os hw s (.hwFlip k v) s
   /- Row 27 (`SHw.noRestore`): without the row the host forks the whole state; both branches
     run on (the current branch is unchanged here). -/
   | fork {s : SState} :

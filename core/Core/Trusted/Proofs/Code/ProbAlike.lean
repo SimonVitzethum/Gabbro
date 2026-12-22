@@ -121,7 +121,7 @@ theorem eq_of_some {α : Type} {o : Option α} : ∀ p q, o = some p → o = som
 /-- Every added event is the same choice as itself, however stale the write it reads from. -/
 theorem pickMatchB_self (decl : Decl) (ℓ : Nat) (x : Execution) (a : Option Ev) : PickMatchB decl ℓ x x a a :=
   ⟨rfl, eq_of_some, eq_of_some, rfl, fun _ _ => rfl, eq_of_some,
-    fun p q hp hq _ => congrArg Prod.snd (eq_of_some p q hp hq)⟩
+    fun _ p q hp hq _ => congrArg Prod.snd (eq_of_some p q hp hq)⟩
 
 /-- Two writes of the word `0` and a read of it from the write at `w`. -/
 def staleExec (w : Nat) : Execution :=
@@ -139,12 +139,19 @@ theorem pickMatchB_stale_erfuellbar :
   refine ⟨pickMatchB_self _ _ _ _, fun h => ?_⟩
   have hr : ¬ (AccessKind.read = .write ∨ (probDecl []).outside 0 = true) := fun hc => by
     rcases hc with hc | hc <;> cases hc
-  have h1 : staleB (probDecl []) (staleExec 1) (staleRead 1) = some (0, 0) :=
+  have h1 : staleB (probDecl []) (staleExec 1) (staleRead 1) = [(0, 0)] :=
     staleB_newest hr rfl (Nat.le_refl 2)
   have hu : (staleExec 0).Updates 1 0 := Or.inl (Or.inl ⟨_, _, _, _, rfl, rfl, rfl⟩)
-  obtain ⟨n, h0⟩ : ∃ n, staleB (probDecl []) (staleExec 0) (staleRead 0) = some (0, n + 1) :=
-    staleB_older hr rfl hu Nat.zero_lt_one (Nat.lt_succ_self 1)
-  exact absurd (h.2.2.2.2.2.2 _ _ h1 h0 rfl) (Nat.succ_ne_zero n).symm
+  have hs : (staleExec 0).Survives 1 0 2 := by
+    intro k hk
+    match k, hk with
+    | 0, hk | 1, hk | 2, hk => rcases hk with hk | hk <;> cases hk
+    | k + 3, hk => rcases hk with hk | hk <;> cases hk
+  obtain ⟨n, h0⟩ : ∃ n, staleB (probDecl []) (staleExec 0) (staleRead 0) = [(0, n + 1)] :=
+    staleB_older hr rfl hu hs Nat.zero_lt_one (Nat.lt_succ_self 1)
+  exact absurd (h.2.2.2.2.2.2 0 (0, 0) (0, n + 1)
+    (congrArg (fun L : List (Nat × Nat) => L[0]?) h1) (congrArg (fun L : List (Nat × Nat) => L[0]?) h0) rfl)
+    (Nat.succ_ne_zero n).symm
 
 /-- The answers of `onceExec`: the first carries `v`, every later one `0`. -/
 def onceMsg (v i : Nat) : Message := ⟨0, 1, if i = 0 then v else 0⟩
@@ -205,7 +212,7 @@ theorem onceB_alike (v w : Nat) (fresh : Bool) (free : Option (Nat × Nat)) (hfr
   dsimp only
   rw [ha, hb]
   refine ⟨rfl, fun p q hp => (by cases hp), fun p q hp => (by cases hp), rfl, fun _ _ => rfl, ?_,
-    fun p q hp => (by cases hp), fun p q hp => (by cases hp)⟩
+    fun p q hp => (by cases hp), fun i p q hp => no_stale hp⟩
   rcases hfree with rfl | hf
   · exact Or.inl rfl
   · cases h with

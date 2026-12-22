@@ -28,6 +28,14 @@ theorem Emits.allocFail_erfuellbar :
   · intro s c0 d' he
     cases he
 
+/-- Both outcomes of a start are inhabited on B too, from the same control. -/
+theorem Emits.spawn_erfuellbar :
+    ∃ (x : Execution) (hw : Hw) (dur : Instr → Nat) (c i : Nat) (t t₁ t₀ : TCtl) (st r : Reg) (d : Nat),
+      Emits x hw dur c i t (.spawn st r d) (.spawn c (t.reg r) d) t₁ ∧ t₁.reg st = 1 ∧
+      Emits x hw dur c i t (.spawn st r d) (.spawnFail c (t.reg r) d) t₀ ∧ t₀.reg st = 0 :=
+  ⟨Execution.ofList [] (fun _ => 0), hwZero, fun _ => 0, 0, 0,
+    TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0, _, _, 0, 1, 0, .spawn 0 1 0, rfl, .spawnFail 0 1 0, rfl⟩
+
 /-- The success form is inhabited on B too: in the empty execution the first word admits an allocation. -/
 theorem Emits.allocS_erfuellbar :
     ∃ (x : Execution) (hw : Hw) (dur : Instr → Nat) (c i : Nat) (t : TCtl) (k st size : Reg)

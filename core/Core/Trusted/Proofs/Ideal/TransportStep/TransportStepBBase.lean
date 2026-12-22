@@ -39,6 +39,7 @@ theorem apply_canon_a2b_timing1 {s s' : State} (h : coreEquivState s s') {t : St
   | glitchPc a1 a2 a3 a4 a5 a6 => dsimp only [thirdC] at hthird; cases hthird
   | preempt a1 a2 => dsimp only [thirdC] at hthird; cases hthird
   | allocFail a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 => dsimp only [thirdC] at hthird; cases hthird
+  | spawnFail a1 a2 a3 => dsimp only [thirdC] at hthird; cases hthird
   | undRead a1 => dsimp only [thirdC] at hthird; cases hthird
   | undWrite a1 a2 => dsimp only [thirdC] at hthird; cases hthird
   | undReg a1 a2 a3 a4 a5 a6 => dsimp only [thirdC] at hthird; cases hthird

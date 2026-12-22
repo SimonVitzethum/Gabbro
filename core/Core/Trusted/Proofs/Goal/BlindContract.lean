@@ -86,7 +86,8 @@ theorem blindContractRefuser_erfuellbar : ∃ (M : CodeModel) (p : String),
     rfl
   have houtside : ∀ c, (M.decl P).outside c = false := by
     intro c
-    show (declLines P).any (fun d => match d with | .outside c' _ => c' == c | _ => false) =
+    show (declLines P).any (fun d => match d with
+        | .outside c' _ => c' == c | .device _ c' _ => busSide c' == c | _ => false) =
       false
     rw [hdl]
     rfl
@@ -153,7 +154,7 @@ theorem blindContractRefuser_erfuellbar : ∃ (M : CodeModel) (p : String),
     rcases h with ⟨pc, r, k, d, pu, hpc⟩ | ⟨pc, k, n, pu, al, hpc⟩ | ⟨pc, k, d, hpc⟩ |
       ⟨pc, k, sz, lb, pu, ly, ex, hpc⟩ | ⟨pc, k, st, sz, lb, pu, ly, ex, hpc⟩ <;>
       rw [hcode] at hpc <;> cases hpc
-  have hOut : (∀ c, (M.decl P).outside c = true → 32 * c ∈ rowsOfText P) := by
+  have hOut : (∀ c, (M.decl P).outside c = true → 32 * (c % 2 ^ 64) ∈ rowsOfText P) := by
     intro c hc
     rw [houtside c] at hc
     cases hc
@@ -241,7 +242,8 @@ theorem row31Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
     rfl
   have houtside : ∀ c, (M.decl P).outside c = false := by
     intro c
-    show (declLines P).any (fun d => match d with | .outside c' _ => c' == c | _ => false) =
+    show (declLines P).any (fun d => match d with
+        | .outside c' _ => c' == c | .device _ c' _ => busSide c' == c | _ => false) =
       false
     rw [hdl]
     rfl
@@ -313,7 +315,7 @@ theorem row31Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
     rcases h with ⟨pc, r, k, d, pu, hpc⟩ | ⟨pc, k, n, pu, al, hpc⟩ | ⟨pc, k, d, hpc⟩ |
       ⟨pc, k, sz, lb, pu, ly, ex, hpc⟩ | ⟨pc, k, st, sz, lb, pu, ly, ex, hpc⟩ <;>
       rw [hcode] at hpc <;> cases hpc
-  have hOut : (∀ c, (M.decl P).outside c = true → 32 * c ∈ rowsOfText P) := by
+  have hOut : (∀ c, (M.decl P).outside c = true → 32 * (c % 2 ^ 64) ∈ rowsOfText P) := by
     intro c hc
     rw [houtside c] at hc
     cases hc

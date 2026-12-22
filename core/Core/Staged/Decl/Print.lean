@@ -111,7 +111,7 @@ def printStmt : Stmt → List (List Char)
   | .erase k => ["erase".toList, printOperand k]
   | .persist k => ["persist".toList, printOperand k]
   | .protect k => ["protect".toList, printOperand k]
-  | .spawn c d => ["spawn".toList, printOperand c, numWord d]
+  | .spawn st c d => ["spawn".toList, printOperand st, printOperand c, numWord d]
   | .join c => ["join".toList, printOperand c]
   | .stop => ["stop".toList]
   | .switchDomain d => ["switchDomain".toList, numWord d]
@@ -171,7 +171,7 @@ def StmtPrintable : Stmt → Prop
   | .erase k => OperandOk k
   | .persist k => OperandOk k
   | .protect k => OperandOk k
-  | .spawn c _ => OperandOk c
+  | .spawn st c _ => OperandOk st ∧ OperandOk c
   | .join c => OperandOk c
   | .stop => True
   | .switchDomain _ => True

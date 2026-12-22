@@ -9,9 +9,9 @@ public import Core.Trusted.Platform.DevicesStd
   The devices of the trusted base. A program declares the devices it relies on in its text
   (`declare device KIND C …`); the trusted base itself places the program of each declared device above the
   program's code, from the address `declare devicebase B` names on, moves its jump targets with it, and lets
-  context `C` run it. The declaration is the named assumption that the real device acts like the
-  program of its declared device class (a kind named for a vendor part names the class it is the
-  customary instance of; the catalogue program is the class protocol, not vendor silicon behaviour);
+  context `C` run it. No assumption says the real device keeps to the program of its class (a kind named for a vendor
+  part names the class it is the customary instance of): at any time it may be compromised, its bus side (`busSide`)
+  then takes its handles and does what an outside party may do with them, within the pages row `32 * C` leaves it;
   code of the model at or above the device base is replaced, so the model cannot change a device.
 -/
 
@@ -129,11 +129,10 @@ inductive Device where
   | tdx
   deriving DecidableEq
 
-/-- The constants a device's hardware row fixes: question numbers (`qbase`, `stride`), its interrupt line
-    (`bit`, the word of the line cell it raises), the domain it starts contexts in, the purpose of its key, the point it
-    marks, the size it walks,
-    the width of its texture, the two domains of the monitor, the period of its watchdog and the digest its
-    microcode must hash to. -/
+/-- The constants a device's hardware row fixes: question numbers (`qbase`, `stride`), its interrupt line (`bit`, the
+    word of the line cell it raises), the domain it starts contexts in, the purpose of its key, the point it marks, the
+    size it walks, the width of its texture, the two domains of the monitor, the period of its watchdog and the digest
+    its microcode must hash to. -/
 structure DeviceParams where
   qbase : Nat := 0
   stride : Nat := 1
@@ -217,11 +216,10 @@ def Device.program (p : DeviceParams) : Device → List Instr
   | .rdrand => rngProgram p.qbase p.stride
   | .tdx => monitorProgram p.normalDom p.secureDom
 
-/-- The constants of a device row with every misconfiguration of a standard device corrected: a stride of
-    zero (every request would reuse one question and take a stale answer) becomes one; a size (a controller
-    with no line, a scrubber of nothing), a width and a period of zero become one; an interrupt line is a
-    word index, so line zero stays;
-    a secure domain equal to the normal domain (no separation) becomes the domain after it. -/
+/-- The constants of a device row with every misconfiguration of a standard device corrected: a stride of zero (every
+    request would reuse one question and take a stale answer) becomes one; a size (a controller with no line, a scrubber
+    of nothing), a width and a period of zero become one; an interrupt line is a word index, so line zero stays; a
+    secure domain equal to the normal domain (no separation) becomes the domain after it. -/
 def DeviceParams.normalize (p : DeviceParams) : DeviceParams :=
   { p with stride := max 1 p.stride, size := max 1 p.size, width := max 1 p.width,
            period := max 1 p.period,
@@ -243,8 +241,7 @@ def link (prog dev : Code) (b : Nat) (isDev : Ctx → Bool) : Code :=
   { instr := fun a => if a < b then prog.instr a else (dev.instr (a - b)).map (Instr.shift b)
     entry := fun c => if isDev c then dev.entry c + b else prog.entry c }
 
-/-- The code `code` with the devices `devs` placed from address `b` on, one after the other, each run by its
-    context. -/
+/-- The code `code` with the devices `devs` placed from address `b` on, one after the other, each run by its context. -/
 def withDevices (code : Code) : Nat → List (Device × Ctx × DeviceParams) → Code
   | _, [] => code
   | b, (d, c, p) :: rest =>

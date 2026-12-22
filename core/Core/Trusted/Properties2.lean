@@ -24,9 +24,8 @@ def CellErased (outside : Ctx → Bool) (s : State) (via : Cap) : Prop :=
     ∀ c l, (c, l) ∈ s.written → via.loc ≤ l → l < via.loc + cell.size → outside c = true) ∧
   ∀ w ∈ s.secretWrites, w.2.2.1 ≠ via.loc ∨ w.2.2.2 ≠ via.gen
 /-- Erasure: when a context leaves its domain, the domain's secret allocations are erased, and every secret its domain
-    wrote was erased through the cell it was written to; and when a cell's life ends (a free, a quarantine
-    or a revoke of it), the cell's secret words are erased before the step, so no trace of a secret outlives
-    its cell. -/
+    wrote was erased through the cell it was written to; and when a cell's life ends (a free, a quarantine or a revoke
+    of it), the cell's secret words are erased before the step, so no trace of a secret outlives its cell. -/
 def erasureAt (outside : Ctx → Bool) (s : State) : Step → Prop
   | .switchDomain c _ shp => SecretsErased outside s (s.dom c) ∧ ∀ w ∈ s.secretWrites, w.1 ≠ s.dom c
   | .free _ via _ _ => CellErased outside s via
@@ -36,15 +35,14 @@ def erasureAt (outside : Ctx → Bool) (s : State) : Step → Prop
 /-- Erasure in a run: every step satisfies `erasureAt` in the state before it. -/
 def Erasure (outside : Ctx → Bool) (init : State) (steps : Run) : Prop := AllSteps init steps (erasureAt outside)
 /-- Confinement: a grant or a share passes only a handle that the giving context can use, a spawn starts only a context
-not started in this start (a crash leaves
-    only context `0` started), a context forces out only a context it spawned in this start, and a context joins only a
-    context that has ended (by its own end or a
-    forced exit, both setting `ended`). -/
+not started in this start (a crash leaves only context `0` started), a context forces out only a context it spawned in
+this start or, as a bus side, its device, and a context joins only a context that has ended (by its own end or a forced
+exit, both setting `ended`). -/
 def confinementAt (s : State) : Step → Prop
   | .grant c _ cap _ _ => Usable s c cap
   | .share c _ cap _ => Usable s c cap
   | .spawn _ c' _ => s.started c' = false
-  | .preempt c c' shp => s.spawner c' = some c
+  | .preempt c c' shp => s.spawner c' = some c ∨ c = busSide c'
   | .join _ c' => s.ended c' = true
   | _ => True
 /-- Confinement in a run: every step satisfies `confinementAt` in the state before it. -/
@@ -54,10 +52,9 @@ no context's program order and contribute no duration to any domain. -/
 def durOf (d : Domain) : State → Run → List Nat
   | _, [] => []
   | s, st :: rest => (if st.ofHw = false ∧ s.dom st.ctx = d then [st.dur] else []) ++ durOf d (st.apply s) rest
-/-- The clock prefix leg over A, single-run and stronger than any pair form: a clock reading of a context
-    of an isolated domain `d` equals the start's elapsed time of `d` plus the sum of the durations
-    (`Step.dur`: ticks and transient runs, hardware steps excluded as in `durOf`) of `d`'s steps strictly
-    before the read. -/
+/-- The clock prefix leg over A, single-run and stronger than any pair form: a clock reading of a context of an isolated
+    domain `d` equals the start's elapsed time of `d` plus the sum of the durations (`Step.dur`: ticks and transient
+    runs, hardware steps excluded as in `durOf`) of `d`'s steps strictly before the read. -/
 def ClockPrefix (isolated : Domain → Prop) (runs : State × Run → Prop) : Prop :=
   ∀ sr, runs sr → ∀ k c v, sr.2[k]? = some (.clockRead c v) →
     isolated ((sr.1.after (sr.2.take k)).dom c) →
@@ -94,9 +91,8 @@ value — the closure of repeated within-word tears (a crash during write-back w
 def TornOf (vals : Nat → Prop) (v : Nat) : Prop :=
   ∀ i, ∃ a, vals a ∧ (v / 256 ^ i) % 256 = (a / 256 ^ i) % 256
 /-- Crash consistency: a crash may come at any point where the hardware or the host may stop the machine, and wherever
-it comes the durable contents it falls back to
-    satisfy the declared recovery invariant. Without word atomicity (`atomic = false`) a word may
-    be torn byte-wise between its durable contents and a dirty write. -/
+it comes the durable contents it falls back to satisfy the declared recovery invariant. Without word atomicity (`atomic
+= false`) a word may be torn byte-wise between its durable contents and a dirty write. -/
 def crashConsistentAt (decl : Decl) : Bool → State → Step → Prop
   | true, s, .crash => ∀ img : Loc → Nat, (∀ l, img l = s.durable l ∨ (l, img l) ∈ s.dirty) →
       decl.recover img = true
@@ -111,27 +107,26 @@ def crashConsistentAt (decl : Decl) : Bool → State → Step → Prop
 def CrashConsistent (decl : Decl) (init : State) (steps : Run) (atomic : Bool) : Prop :=
   AllSteps init steps (crashConsistentAt decl atomic)
 
-/-- The program passes no cell to an outside party or declared device above its clearance: a handle it grants/shares to
-    one names a cell whose label the party may receive, no key (a key leaves only by `wrap`), filling its pages; what an
-    outside party passes on is its own act, seen by `Secure`; no outside party is started as a program context;
-    the program's grant/share to a program context goes to one that runs; no context forces out a declared-device
-    context. -/
-def outsideClearAt (decl : Decl) (hw : Hw) (s : State) : Step → Prop
-  | .grant c d cap _ _ => decl.outside c = false →
-      ((decl.outside d = true ∨ decl.device d = true) → (∃ cell, s.cells cap.loc = some cell) ∧
-    Flows ((s.cells cap.loc).elim 0 Cell.label)
-      (if decl.outside d then decl.clearance d else decl.level (s.dom d)) ∧
-      (∀ cell, s.cells cap.loc = some cell → cell.kind ≠ .key) ∧
-      ∀ cell, s.cells cap.loc = some cell → cap.loc % hw.pageWords = 0 ∧ cell.size % hw.pageWords = 0) ∧
-      (decl.outside d = false → s.started d = true ∧ s.ended d = false)
-  | .share c d cap _ => decl.outside c = false →
-      ((decl.outside d = true ∨ decl.device d = true) → (∃ cell, s.cells cap.loc = some cell) ∧
+/-- The handle `cap` may get to `d`: an outside party or a declared device, whose bus side has it after a takeover,
+    gets only a cell whose label it may receive, no key (a key leaves only by `wrap`), filling its pages, none of them
+    durable (a crash ends the program's handles, not the mapping a party has of the durable medium). -/
+abbrev MayReach (decl : Decl) (hw : Hw) (s : State) (d : Ctx) (cap : Cap) : Prop :=
+  (decl.outside d = true ∨ decl.device d = true) → (∃ cell, s.cells cap.loc = some cell) ∧
     Flows ((s.cells cap.loc).elim 0 Cell.label) (if decl.outside d then decl.clearance d else decl.level (s.dom d)) ∧
-      (∀ cell, s.cells cap.loc = some cell → cell.kind ≠ .key) ∧
-      ∀ cell, s.cells cap.loc = some cell → cap.loc % hw.pageWords = 0 ∧ cell.size % hw.pageWords = 0) ∧
-      (decl.outside d = false → s.started d = true ∧ s.ended d = false)
+    (∀ cell, s.cells cap.loc = some cell → cell.kind ≠ .key) ∧
+    ∀ cell, s.cells cap.loc = some cell → cap.loc % hw.pageWords = 0 ∧ cell.size % hw.pageWords = 0 ∧
+      ∀ b n, s.durRegion = some (b, n) → cap.loc + cell.size ≤ b ∨ b + n ≤ cap.loc
+/-- The program passes no cell to an outside party or declared device that may not reach it (`MayReach`), by a grant, a
+    share or a forced exit, which hands every handle of the victim to the context that forces it; what an outside party
+    passes on is its own act, seen by `Secure`; no outside party is started as a program context; the
+    program's grant/share to a program context goes to one that runs or to a device (its bus side has the handles after
+    it ended); no context forces out an outside party, and a device only its bus side. -/
+def outsideClearAt (decl : Decl) (hw : Hw) (s : State) : Step → Prop
+  | .grant c d cap _ _ | .share c d cap _ => decl.outside c = false → MayReach decl hw s d cap ∧
+      (decl.outside d = false → s.started d = true ∧ (s.ended d = false ∨ decl.device d = true))
   | .spawn _ c' _ => decl.outside c' = false
-  | .preempt _ c' shp => decl.device c' = false
+  | .preempt c c' _ => decl.outside c' = false ∧ (decl.device c' = true ↔ c = busSide c') ∧
+      (decl.outside c = false → ∀ cap, Usable s c' cap → MayReach decl hw s c cap)
   | _ => True
 /-- Outside clearance in a run: every step satisfies `outsideClearAt` in the state before it. -/
 def OutsideCleared (decl : Decl) (hw : Hw) (init : State) (steps : Run) : Prop := AllSteps init steps (outsideClearAt
@@ -164,13 +159,12 @@ def toctouFreeAt (s : State) : Step → Prop
   | _ => True
 /-- TOCTOU freedom of a run: every step satisfies `toctouFreeAt` in the state before it. -/
 def ToctouFree (init : State) (steps : Run) : Prop := AllSteps init steps toctouFreeAt
-/-- Leak freedom of linear resources: at end/domain-change a context owes no handle to a live allocation a
-    program context created (started: an outside party is never started; outside-provided memory is the
-    outside's to take back; one it used is taken over), no lock, no outstanding ticket — every such allocation
-    freed/quarantined/granted
-    away, no successor waits on the dead context. Forced out: handles pass to the forcer; the clause checks
-    only no lock/ticket. Domain change loses handles as an end does, owing the same clause.
-    `owes`: the handles owed in the state (`Owes`; what the outside pushed on a context that never used it is not). -/
+/-- Leak freedom of linear resources: at end/domain-change a context owes no handle to a live allocation a program
+    context created (started: an outside party is never started; outside-provided memory is the outside's to take back;
+    one it used is taken over), no lock, no outstanding ticket — every such allocation freed/quarantined/granted away,
+    no successor waits on the dead context. Forced out: handles pass to the forcer; the clause checks only no
+    lock/ticket. Domain change loses handles as an end does, owing the same clause. `owes`: the handles owed in the
+    state (`Owes`; what the outside pushed on a context that never used it is not). -/
 def leakFreeAt (owes : Ctx → Cap → Prop) (s : State) : Step → Prop
   | .endCtx c shp =>
       (∀ cap, owes c cap → ∀ cell, s.cells cap.loc = some cell → cap.gen = cell.gen →
@@ -186,9 +180,8 @@ def leakFreeAt (owes : Ctx → Cap → Prop) (s : State) : Step → Prop
 /-- Leak freedom of a run: every step satisfies `leakFreeAt` in the state before it. -/
 def LeakFree (init : State) (steps : Run) : Prop :=
   ∀ k st, steps[k]? = some st → leakFreeAt (Owes init steps k) (init.after (steps.take k)) st
-/-- No explicit downward flow: a send respects its channel label (a declared release's label leaves out its
-    payload, the release function's result, keeping question and declared label); a write stores no data
-    above its cell's label. -/
+/-- No explicit downward flow: a send respects its channel label (a declared release's label leaves out its payload, the
+    release function's result, keeping question and declared label); a write stores no data above its cell's label. -/
 def noDownFlowAt (s : State) : Step → Prop
   | .send _ m channel .. => Flows m.label channel
   | .access _ via ev _ _ => ev.kind.writes = true → Flows ev.label (cellLabel s via)
@@ -221,8 +214,7 @@ def cryptoHygienicAt (s : State) : Step → Prop
   | .fork _ => False
   | _ => True
 /-- In the state `s` before it, the step makes word `l` and its durable contents agree again: a write of `l`, an
-allocation covering `l` that does not keep its
-    contents, an erasure of a cell covering it, or a fault of `l`. -/
+allocation covering `l` that does not keep its contents, an erasure of a cell covering it, or a fault of `l`. -/
 def Step.writeConverges (s : State) (l : Loc) : Step → Prop
   | .access _ _ ev _ _ => ev.kind.writes = true ∧ ev.loc = l
   | .alloc c base size label kind _ _ _ exec _ => s.keeps c base size label kind exec = false ∧
@@ -254,9 +246,8 @@ def CryptoHygienic (init : State) (steps : Run) : Prop :=
     i < j → via.loc = dest →
     ∃ (k : Nat) (r : Step), i < k ∧ k < j ∧ steps[k]? = some r ∧
       r.writeConverges (init.after (steps.take k)) dest)
-/-- Lock discipline: acquired only when free, at a rank above every held rank and the lock's one kept rank,
-    in ticket order (context's ticket serving next); waiting only while holding no ticket for it; released
-    only by its owner. -/
+/-- Lock discipline: acquired only when free, at a rank above every held rank and the lock's one kept rank, in ticket
+    order (context's ticket serving next); waiting only while holding no ticket for it; released only by its owner. -/
 def lockDisciplineAt (s : State) : Step → Prop
   | .lockAcquire c l rank =>
       (∀ l' r', s.locks l' = some (c, r') → r' < rank) ∧ s.locks l = none ∧
@@ -266,10 +257,9 @@ def lockDisciplineAt (s : State) : Step → Prop
   | _ => True
 /-- Lock discipline of a run: every step satisfies `lockDisciplineAt` in the state before it. -/
 def LockDiscipline (init : State) (steps : Run) : Prop := AllSteps init steps lockDisciplineAt
-/-- Answer provenance: though the outside may send anything anytime, an effect takes an answer as authority
-    only if its context received it to a question that context had already asked at arrival; a question is
-    asked only when none from that context to it is still unanswered — every relied-on answer belongs to
-    exactly one asking. -/
+/-- Answer provenance: though the outside may send anything anytime, an effect takes an answer as authority only if its
+    context received it to a question that context had already asked at arrival; a question is asked only when none from
+    that context to it is still unanswered — every relied-on answer belongs to exactly one asking. -/
 def askProvenanceAt (s : State) : Step → Prop
   | .ask c qid => s.askedBy.count (c, qid) ≤ s.received.countP (fun p => p.1 == c && p.2.qid == qid)
   | .send c _ _ _ (some a) => (c, a) ∈ s.prompted
@@ -298,8 +288,7 @@ def RequiredOrdered (steps : Run) : Prop :=
   ∀ i c p, steps[i]? = some (.require c p) → ∃ j c', steps[j]? = some (.mark c' p) ∧ StepHb steps j i ∧
     ∀ k, j < k → k < i → steps[k]? ≠ some .crash ∧ steps[k]? ≠ some .crashWarm
 /-- Order obligations in a run: every step satisfies `requiredAt` in the state before it, and every requirement follows
-a mark of its point in happens-before
-    (`RequiredOrdered`). -/
+a mark of its point in happens-before (`RequiredOrdered`). -/
 def Required (init : State) (steps : Run) : Prop := AllSteps init steps requiredAt ∧ RequiredOrdered steps
 /-- Releases are declared: a send marked as a release goes on a channel on which the program declares that its context
 may release. -/
@@ -321,10 +310,12 @@ def SwitchesDeclared (decl : Decl) (init : State) (steps : Run) : Prop := AllSte
 /-- A crash ends its start's memory, as on S: a program-context step uses no cell created before the last
     crash, only this start's cell of the handle's generation (the durable cell is recreated after a crash,
     keeping contents); every cell overlapping the text-declared durable region (`dur`: word address, word
-    count) is that region. -/
+    count) is that region and keeps its contents (`State.keeps`), so all creations of it, in every start, agree on
+    domain and kind and never lower its label, as S demands. -/
 def CrashScoped (dur : Option (Nat × Nat)) (outside : Ctx → Bool) (init : State) (steps : Run) : Prop :=
   AllSteps init steps fun s st => (outside st.ctx = false → ∀ cap, st.capUsed = some cap →
     cap.loc ∈ s.sinceStart ∧ ∃ cell, s.cells cap.loc = some cell ∧ cell.gen = cap.gen) ∧
     ∀ c base size label kind purpose d ly ex shp b n, st = .alloc c base size label kind purpose d ly ex shp →
-      dur = some (b, n) → base < b + n → b < base + size → base = b ∧ size = n
+      dur = some (b, n) → base < b + n → b < base + size →
+        base = b ∧ size = n ∧ s.keeps c base size label kind ex = true
 end Gabbro.Core.Ref

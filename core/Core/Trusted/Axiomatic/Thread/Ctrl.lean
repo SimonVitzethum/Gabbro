@@ -73,7 +73,11 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
   | persist (k : Reg) : Emits x hw dur c i t (.persist k) (.persist c (t.cap k)) t.next
   | protect (k : Reg) : Emits x hw dur c i t (.protect k) (.protect c (t.cap k)
       (joinLabel (joinLabel (x.createdLabelAt (t.cap k) i) (t.capLab k)) t.ctlLab)) (t.protectNext k)
-  | spawn (r : Reg) (d : Nat) : Emits x hw dur c i t (.spawn r d) (.spawn c (t.reg r) d) t.next
+  /-- A start and its refusal, reported in `st` with the label of an allocation's status, as in `Code`. -/
+  | spawn (st r : Reg) (d : Nat) : Emits x hw dur c i t (.spawn st r d) (.spawn c (t.reg r) d)
+      (t.put st 1 (joinLabel (joinLabel (t.lab r) t.ctlLab) (x.shapeAt i))).next
+  | spawnFail (st r : Reg) (d : Nat) : Emits x hw dur c i t (.spawn st r d) (.spawnFail c (t.reg r) d)
+      (t.put st 0 (joinLabel (joinLabel (t.lab r) t.ctlLab) (x.shapeAt i))).next
   | join (r : Reg) : Emits x hw dur c i t (.join r) (.join c (t.reg r)) t.next
   | switchDomain (d : Nat) : Emits x hw dur c i t (.switchDomain d)
       (.switchDomain c d t.ctlLab) t.cleared

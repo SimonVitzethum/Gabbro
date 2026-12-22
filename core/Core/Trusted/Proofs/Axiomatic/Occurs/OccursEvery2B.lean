@@ -211,7 +211,7 @@ theorem xFresh_noSw : ∀ i j, ¬ Sw xFresh i j := by
     ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hn, hj⟩ | ⟨_, _, _, hi, _, _⟩
+    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hn, hj⟩ | ⟨_, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, hi, _, _, _⟩
   · rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
   · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
       ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
@@ -229,6 +229,7 @@ theorem xFresh_noSw : ∀ i j, ¬ Sw xFresh i j := by
   · rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
 
   · rcases xFresh_cases _ _ hn.1 with ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
   · rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
 /-- The unzeroed-allocation run is well formed. -/
 theorem xFresh_wf : xFresh.WellFormed := ofList_wellFormed _ _ xFresh_noSw

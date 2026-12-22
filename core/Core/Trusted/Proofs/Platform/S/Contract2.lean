@@ -21,7 +21,7 @@ theorem osOk_erfuellbar (c : OsContract)
       OsOk c { genericOs with persistent := c.persistent, signals := c.signals } := by
     intro c₀ hg hio h3₀ h4₀ hinput0
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · exact hg.total
     · exact hg.answerWord
     · intro hist n args view view' mapped r r' ps ps' hinput hanswer hcovered hr' hbytes hps'
@@ -38,8 +38,8 @@ theorem osOk_erfuellbar (c : OsContract)
     · intro hist n args view mapped r ps hanswer p hp
       rw [hio]
       exact hg.stores hist n args view mapped r ps hanswer p hp
-    · intro n args e sp h
-      have h' := hg.spawns n args e sp h
+    · intro hist n args e sp h
+      have h' := hg.spawns hist n args e sp h
       rw [h3₀] at h'
       rw [h3]
       exact h'
@@ -69,6 +69,7 @@ theorem osOk_erfuellbar (c : OsContract)
       simp only [HistBlindEq] at heq
       rw [hio] at heq
       exact hg.blindAnswers hist hist' n args args' view mapped r ps heq hblind houtput hlen hagree hanswer
+    · intro _ _ _ _ _ _; rfl
     · intro hist n args view mapped r ps h1 hanswer
       rw [hio] at h1
       exact hg.revokeAnswer hist n args view mapped r ps h1 hanswer
@@ -115,6 +116,86 @@ theorem osOk_erfuellbar (c : OsContract)
   rcases hc with hc | hc
   · exact ⟨_, transfer osOk_genericOs.1 hc rfl rfl rfl⟩
   · exact ⟨_, transfer osOk_genericOs.2 hc rfl rfl rfl⟩
+
+/-- A host short of threads: as `genericOs`, but a start call made after an odd number of calls starts no
+    thread and returns `-1`. -/
+def fullOs : Os :=
+  { genericOs with
+    spawn := fun hist n args => if hist.length % 2 = 1 then none else genericOs.spawn hist n args
+    answer := fun hist n args view mapped r ps => genericOs.answer hist n args view mapped r ps ∧
+      (n = 3 → hist.length % 2 = 1 → r = 2 ^ 64 - 1) }
+
+/-- Satisfiable: a host that keeps either catalogue contract and starts a thread for one start call and
+    none for an equal later one, so a program meets both outcomes of a start under one host. -/
+theorem osOk_spawnFails_erfuellbar : ∃ os, OsOk genericContract os ∧ OsOk blindContract os ∧
+    ∃ hist hist' : HostHist, ∃ args e, os.spawn hist genericContract.spawnCall args = some e ∧
+      os.spawn hist' genericContract.spawnCall args = none := by
+  have key : ∀ c₀, c₀ = genericContract ∨ c₀ = blindContract → OsOk c₀ genericOs → OsOk c₀ fullOs := by
+    intro c₀ hc hg
+    have hin : ∀ n args, (c₀.io.input n args).isSome = true → n ≠ 3 := by
+      intro n args h h3
+      subst h3
+      rcases hc with rfl | rfl <;> cases h
+    refine ⟨?_, fun hist n args view mapped r ps h => hg.answerWord hist n args view mapped r ps h.1,
+      ?_, ?_, fun hist n args view mapped r ps h => hg.stores hist n args view mapped r ps h.1, ?_,
+      hg.exits, hg.stops, ?_, ?_,
+      fun hist n args view mapped r ps h1 h => hg.stopAnswer hist n args view mapped r ps h1 h.1,
+      fun hist n args view mapped r ps h1 h => hg.mapsFixed hist n args view mapped r ps h1 h.1,
+      hg.persists, ?_, ?_,
+      fun hist n args view mapped r ps h1 h => hg.revokeAnswer hist n args view mapped r ps h1 h.1,
+      hg.keepsRegs, hg.keepsFlags, hg.mapsAgree, hg.fixedAgree, hg.blocksAgree,
+      fun hist n args view mapped r ps a len a' len' h =>
+        hg.disjointMaps hist n args view mapped r ps a len a' len' h.1,
+      ?_, hg.zeroesMaps, hg.fairSched, hg.blindPayload,
+      fun hist n args view mapped r ps a len h => hg.faultAnswer hist n args view mapped r ps a len h.1,
+      hg.signalsAgree, fun hist n args view mapped r ps h => hg.fillFault hist n args view mapped r ps h.1⟩
+    · intro hist n args view mapped
+      by_cases h3 : n = 3
+      · subst h3
+        exact ⟨2 ^ 64 - 1, [], ⟨rfl, Nat.sub_lt (Nat.two_pow_pos 64) Nat.one_pos⟩, fun _ _ => rfl⟩
+      · obtain ⟨r, ps, h⟩ := hg.total hist n args view mapped
+        exact ⟨r, ps, h, fun h' => absurd h' h3⟩
+    · intro hist n args view view' mapped r r' ps ps' hinput h h2 h3 h4 h5
+      exact ⟨hg.inputsFree hist n args view view' mapped r r' ps ps' hinput h.1 h2 h3 h4 h5,
+        fun h' => absurd h' (hin n args hinput)⟩
+    · intro hist n args v v' mapped r ps hinput hsame h
+      exact ⟨hg.readsOnly hist n args v v' mapped r ps hinput hsame h.1, h.2⟩
+    · intro hist n args e sp h
+      change (if hist.length % 2 = 1 then none else genericOs.spawn hist n args) = _ at h
+      split at h
+      · cases h
+      · exact hg.spawns hist n args e sp h
+    · intro hist n args view mapped r h hr
+      change (if hist.length % 2 = 1 then none else genericOs.spawn hist n args).isSome = true at h
+      split at h
+      · cases h
+      · rename_i hodd
+        obtain ⟨ps, hps⟩ := hg.spawnAnswers hist n args view mapped r h hr
+        exact ⟨ps, hps, fun _ h' => absurd h' hodd⟩
+    · intro hist n args view mapped r ps hn h ha
+      have hn3 : n = 3 := by
+        have hn' : decide (n = 3) = true := by rcases hc with rfl | rfl <;> exact hn
+        rwa [decide_eq_true_eq] at hn'
+      change (if hist.length % 2 = 1 then none else genericOs.spawn hist n args) = none at h
+      split at h
+      · exact ha.2 hn3 ‹_›
+      · exact hg.spawnFails hist n args view mapped r ps hn h ha.1
+    · intro hist hist' n args args' view mapped r ps heq hb hi hl ha h
+      have hlen : hist.length = hist'.length := by
+        have := congrArg List.length heq
+        rwa [List.length_map, List.length_map] at this
+      exact ⟨hg.blindAnswers hist hist' n args args' view mapped r ps heq hb hi hl ha h.1, hlen ▸ h.2⟩
+    · intro hist hist' n args heq hb
+      have hlen : hist.length = hist'.length := by
+        have := congrArg List.length heq
+        rwa [List.length_map, List.length_map] at this
+      show (if hist.length % 2 = 1 then none else genericOs.spawn hist n args) =
+        if hist'.length % 2 = 1 then none else genericOs.spawn hist' n args
+      rw [hlen, hg.blindSpawns hist hist' n args heq hb]
+    · intro h
+      rcases hc with rfl | rfl <;> cases h
+  exact ⟨fullOs, key _ (Or.inl rfl) osOk_genericOs.1, key _ (Or.inr rfl) osOk_genericOs.2,
+    [], [default], [], (0, 0), rfl, rfl⟩
 
 /-- The blocking wait is satisfiable: the first thread of the generic host, at call `0` (a blocking input of
     the generic contract), waits. -/

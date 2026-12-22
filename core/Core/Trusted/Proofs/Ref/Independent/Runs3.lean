@@ -147,7 +147,7 @@ theorem indep_crashImages : IndependentLeg 14 := by
     all_goals (try refine leakFree_of_all ?_)
     all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
     all_goals (try (intro i c key dest hi; rcases i with _|_|_|_|_|_|_|_|_|_|_|_|i <;> cases hi))
-    all_goals (try exact fun _ => ⟨fun h => (by rcases h with h | h <;> cases h), fun _ => ⟨rfl, rfl⟩⟩)
+    all_goals (try exact fun _ => ⟨fun h => (by rcases h with h | h <;> cases h), fun _ => ⟨rfl, Or.inl rfl⟩⟩)
     all_goals first
       | exact True.intro
       | rfl

@@ -83,8 +83,9 @@ structure OsOk (c : OsContract) (os : Os) : Prop where
     p.addr + p.bytes.length ≤ 2 ^ 64 ∧ ∃ a len, c.io.fills n args = some (a, len) ∧ a ≤ p.addr ∧
       p.addr + p.bytes.length ≤ a + len
   /-- Only the start call starts a thread, at the address and with the stack pointer the program passes as
-      its first two arguments; it may fail and start none. -/
-  spawns : ∀ n args e sp, os.spawn n args = some (e, sp) → n = c.spawnCall ∧ e = args.getD 0 0 ∧ sp = args.getD 1 0
+      its first two arguments; each call may fail and start none, whatever equal calls before it did. -/
+  spawns : ∀ hist n args e sp, os.spawn hist n args = some (e, sp) →
+    n = c.spawnCall ∧ e = args.getD 0 0 ∧ sp = args.getD 1 0
   /-- Exactly the exit call ends the calling thread. -/
   exits : ∀ n, os.exits n = true ↔ n = c.exitCall
   /-- Exactly the stop calls signal a thread, the one their first argument names (a stop that names the
@@ -94,10 +95,10 @@ structure OsOk (c : OsContract) (os : Os) : Prop where
       thread (`tgkill`). -/
   stops : ∀ n args k, os.stops n args = some k ↔ c.io.stops n = true ∧ k = args.getD 0 0
   /-- The start call may return any word: the machine returns the index of the thread it starts. -/
-  spawnAnswers : ∀ hist n args view mapped r, (os.spawn n args).isSome → r < 2 ^ 64 →
+  spawnAnswers : ∀ hist n args view mapped r, (os.spawn hist n args).isSome → r < 2 ^ 64 →
     ∃ ps, os.answer hist n args view mapped r ps
   /-- A start call that starts no thread returns `-1` (as a word), which no thread index reaches. -/
-  spawnFails : ∀ hist n args view mapped r ps, c.io.spawns n = true → os.spawn n args = none →
+  spawnFails : ∀ hist n args view mapped r ps, c.io.spawns n = true → os.spawn hist n args = none →
     os.answer hist n args view mapped r ps →
     r = 2 ^ 64 - 1
   /-- A stop call returns zero. -/
@@ -121,6 +122,9 @@ structure OsOk (c : OsContract) (os : Os) : Prop where
     args.length = args'.length →
     (∀ j, ¬((c.io.output n args).isSome = true ∧ c.io.payloadArg n = some j) → args[j]? = args'[j]?) →
     os.answer hist n args view mapped r ps → os.answer hist' n args' view mapped r ps
+  /-- A blind host starts a thread, or refuses it, alike on blindly alike histories. -/
+  blindSpawns : ∀ hist hist' n args, HistBlindEq c hist hist' → c.io.blind = true →
+    os.spawn hist n args = os.spawn hist' n args
   /-- A call that closes a window returns zero and closes it before it returns: a host whose unmapping may
       fail, or completes later, keeps no contract with a revoke call. -/
   revokeAnswer : ∀ hist n args view mapped r ps, (c.io.revokes n args).isSome = true →
@@ -261,7 +265,7 @@ def genericOs : Os where
         args.getD 0 0 + args.getD 1 0 ≤ 2 ^ 47) then args.getD 0 0 % 2 ^ 64
       else if args.getD 0 0 = 2 ^ 64 - 22 then 2 ^ 64 - 12 else 2 ^ 64 - 22
     else r = 0
-  spawn := fun n args => if n = 3 then some (args.getD 0 0, args.getD 1 0) else none
+  spawn := fun _ n args => if n = 3 then some (args.getD 0 0, args.getD 1 0) else none
   exits := fun n => decide (n = 4)
   persistent := fun _ => false
   startRegs := fun _ => 0

@@ -1,7 +1,7 @@
 module
 
 public import Core.Trusted.Platform.Hardware
-public import Core.Trusted.Axiomatic.Execution
+public import Core.Trusted.Axiomatic.Memory
 
 /- Further guarantees of machine B stated over the event graph alone: memory limits (at every event, the cells a domain
   owns that are alive there take together at most the domain's declared limit), labels of stored data (no write stores
@@ -54,36 +54,34 @@ def StoresWithinLabel (x : Execution) : Prop :=
     Flows e.label lb) ∧
   ∀ i h e, x.event i = some (.devWrite h e) → e.kind.writes = true → ∀ lb, x.CellLabel i h lb → Flows e.label lb
 
-/-- No cell reaches an outside party above its clearance through a grant or a share of the program (what an outside
-party passes on is its own act, seen by `NoninterferentAt`), no key cell reaches one so at all (a key leaves only by
-    wrap), and every cell that reaches one so fills its pages, as in A (a device recipient is judged by the level of its
-    current domain at the event, by index as A's `dom`); and a grant or share by a context of
-    the program to one of the program goes to
-    one that runs: `0` or one spawned before
-    with no crash since, and neither ended nor forced out since its last crash; and no context spawns an outside party
-    (so none forces one out), as in A: forcing out
-    a guest never stops a bus master. -/
+/-- No cell reaches an outside party or a device above its clearance through a grant or a share of the program (what an
+    outside party passes on is its own act, seen by `NoninterferentAt`) or a forced exit, which hands every handle of
+    the victim to the context that forces it, no key cell reaches one so at all (a key leaves
+    only by wrap), and every cell that reaches one so fills its pages, none of them durable, as in A (a device
+    recipient is judged by the level of its current domain at the event, by index as A's `dom`); and a grant or
+    share by a context of the program to one of the program goes to one that runs: `0` or one spawned before with no
+    crash since, and, unless it is a device, neither ended nor forced out since its last crash; and no context
+    spawns or forces out an outside party, as in A: forcing out a guest never stops a bus master. -/
 def OutsideCleared (x : Execution) (hw : Hw) (outside : Ctx → Bool) (clearance : Ctx → Nat)
     (device : Ctx → Bool := fun _ => false) (level : Nat → Nat := fun _ => 0) : Prop :=
-  (∀ i c d h, ((∃ a shp, x.event i = some (.grant c d h a shp)) ∨ ∃ shp, x.event i = some (.share c d h shp)) →
+  (∀ i c d h, ((∃ a shp, x.event i = some (.grant c d h a shp)) ∨ (∃ shp, x.event i = some (.share c d h shp)) ∨
+      c = d ∧ ∃ c' hs shp size, x.event i = some (.preempt c c' hs shp) ∧ h ∈ hs ∧
+        x.cellsAt i h.base = some (size, h.gen, .live)) →
     outside c = false → (outside d = true ∨ device d = true) →
       (∃ a size owner l k purpose, x.Created a h.base size h.gen owner l k purpose) ∧
       (∀ lb, x.CellLabel i h lb → (outside d = true → Flows lb (clearance d)) ∧
         (outside d = false → Flows lb (level (x.domainAtIdx d i)))) ∧
       (∀ a size owner l purpose, ¬ x.Created a h.base size h.gen owner l .key purpose) ∧
       ∀ a size owner l k purpose, x.Created a h.base size h.gen owner l k purpose →
-        h.base % hw.pageWords = 0 ∧ size % hw.pageWords = 0) ∧
-  (∀ i c d h a shp, x.event i = some (.grant c d h a shp) → outside c = false → outside d = false →
-    (d = 0 ∨ ∃ s c₀ dm, x.event s = some (.spawn c₀ d dm) ∧ s < i ∧ ∀ k,
-      s < k → k < i → x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm) ∧
-    ∀ e shp, e < i → (x.event e = some (.endCtx d shp) ∨ ∃ c₀ hs shp, x.event e = some (.preempt c₀ d hs shp)) →
-      ∃ k, e ≤ k ∧ k < i ∧ (x.event k = some .crash ∨ x.event k = some .crashWarm)) ∧
-  (∀ i c d h shp, x.event i = some (.share c d h shp) → outside c = false → outside d = false →
-    (d = 0 ∨ ∃ s c₀ dm, x.event s = some (.spawn c₀ d dm) ∧ s < i ∧
-      ∀ k, s < k → k < i → x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm) ∧
-    ∀ e shp, e < i → (x.event e = some (.endCtx d shp) ∨ ∃ c₀ hs shp, x.event e = some (.preempt c₀ d hs shp)) →
-      ∃ k, e ≤ k ∧ k < i ∧ (x.event k = some .crash ∨ x.event k = some .crashWarm)) ∧
-  ∀ i c c' d, x.event i = some (.spawn c c' d) → outside c' = false
+        h.base % hw.pageWords = 0 ∧ size % hw.pageWords = 0 ∧
+          ∀ b n, x.durRegion = some (b, n) → h.base + size ≤ b ∨ b + n ≤ h.base) ∧
+  (∀ i c d h, ((∃ a shp, x.event i = some (.grant c d h a shp)) ∨ ∃ shp, x.event i = some (.share c d h shp)) →
+    outside c = false → outside d = false → x.StartedAt d i ∧
+    (device d = false → ∀ e shp, e < i →
+      (x.event e = some (.endCtx d shp) ∨ ∃ c₀ hs shp, x.event e = some (.preempt c₀ d hs shp)) →
+      ∃ k, e ≤ k ∧ k < i ∧ (x.event k = some .crash ∨ x.event k = some .crashWarm))) ∧
+  (∀ i c c' d, x.event i = some (.spawn c c' d) → outside c' = false) ∧
+  ∀ i c c' hs shp, x.event i = some (.preempt c c' hs shp) → outside c' = false
 
 /-- A share passes only a handle the sharing context holds, of a cell alive there. -/
 def SharesConfined (x : Execution) : Prop :=

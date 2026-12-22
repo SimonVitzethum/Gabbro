@@ -30,6 +30,7 @@ def Step.ofUntimed : Step → Step
   | .quarantine c via shp => .quarantine c via shp
   | .endCtx c shp => .endCtx c shp
   | .spawn c c' d => .spawn c c' d
+  | .spawnFail c c' d => .spawnFail c c' d
   | .join c c' => .join c c'
   | .switchDomain c d shp => .switchDomain c d shp
   | .clockRead c observed => .clockRead c observed
@@ -84,7 +85,7 @@ def halfA : Step → Bool
     | .wrap .. | .lockAcquire .. | .lockRelease .. | .ask .. | .ctEq .. | .protect .. => true
   | .fence .. | .revoke .. | .erase .. | .mark .. | .require .. | .persist .. | .crash
     | .clause .. | .share .. | .fault .. | .lockWait .. | .tick .. | .touch .. | .spec ..
-    | .noise .. | .writeBack .. | .glitch .. | .preempt .. | .allocFail .. | .devWrite ..
+    | .noise .. | .writeBack .. | .glitch .. | .preempt .. | .allocFail .. | .spawnFail .. | .devWrite ..
     | .drainDev .. | .drainDevTo .. | .flushDev .. | .undRead .. | .undWrite .. | .undReg ..
     | .copyOut .. | .physObs .. | .restore .. | .clockJump .. | .resetDev ..
     | .allocFresh .. | .crashWarm | .undRegRead .. | .aliasPage .. | .physObsCF .. | .hwFlip .. | .fork .. | .glitchPc .. => false
@@ -367,7 +368,7 @@ def quarterB : Step → Bool
     | .endCtx c shp | .spawn .. | .join .. | .switchDomain .. | .clockRead .. | .crypto ..
     | .wrap .. | .lockAcquire .. | .lockRelease .. | .ask .. | .ctEq .. | .protect ..
     | .lockWait .. | .tick .. | .touch .. | .spec .. | .noise .. | .writeBack .. | .glitch ..
-    | .preempt .. | .allocFail .. | .devWrite .. | .drainDev .. | .drainDevTo .. | .flushDev ..
+    | .preempt .. | .allocFail .. | .spawnFail .. | .devWrite .. | .drainDev .. | .drainDevTo .. | .flushDev ..
     | .undRead .. | .undWrite .. | .undReg .. | .copyOut .. | .physObs .. | .restore ..
     | .clockJump .. | .resetDev .. | .allocFresh .. | .crashWarm | .undRegRead .. | .aliasPage .. | .physObsCF .. | .hwFlip .. | .fork .. | .glitchPc .. => false
 
@@ -379,7 +380,7 @@ def fourthD : Step → Bool
     | .wrap .. | .lockAcquire .. | .lockRelease .. | .ask .. | .ctEq .. | .protect ..
     | .fence .. | .revoke .. | .erase .. | .mark .. | .require .. | .persist .. | .crash
     | .clause .. | .share .. | .fault .. | .spec .. | .noise .. | .writeBack .. | .glitch ..
-    | .preempt .. | .allocFail .. | .devWrite .. | .drainDev .. | .drainDevTo .. | .flushDev ..
+    | .preempt .. | .allocFail .. | .spawnFail .. | .devWrite .. | .drainDev .. | .drainDevTo .. | .flushDev ..
     | .undRead .. | .undWrite .. | .undReg .. | .copyOut .. | .physObs .. | .restore ..
     | .clockJump .. | .resetDev .. | .allocFresh .. | .crashWarm | .undRegRead .. | .aliasPage .. | .physObsCF .. | .hwFlip .. | .fork .. | .glitchPc .. => false
 
@@ -390,7 +391,7 @@ def thirdC : Step → Bool
     | .endCtx c shp | .spawn .. | .join .. | .switchDomain .. | .clockRead .. | .crypto ..
     | .wrap .. | .lockAcquire .. | .lockRelease .. | .ask .. | .ctEq .. | .protect ..
     | .fence .. | .revoke .. | .erase .. | .mark .. | .require .. | .persist .. | .crash
-    | .clause .. | .share .. | .fault .. | .glitch .. | .preempt .. | .allocFail ..
+    | .clause .. | .share .. | .fault .. | .glitch .. | .preempt .. | .allocFail .. | .spawnFail ..
     | .devWrite .. | .drainDev .. | .drainDevTo .. | .flushDev .. | .undRead .. | .undWrite .. | .undReg ..
     | .copyOut .. | .physObs .. | .restore .. | .clockJump .. | .resetDev ..
     | .allocFresh .. | .crashWarm | .undRegRead .. | .aliasPage .. | .physObsCF .. | .hwFlip .. | .fork .. | .glitchPc .. => false

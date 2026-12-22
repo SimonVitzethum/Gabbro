@@ -30,7 +30,7 @@ def aExchangesAll (run : Run) : List (Nat × Bool × Nat × Nat × Nat × List N
     | .recv c m => some (c, false, 0, m.qid, m.payload, [])
     | .crash => some crashExchange
     | .crashWarm => some crashExchange
-    | .preempt c c' shp => some (c, false, 2, c', 0, [])
+    | .preempt c c' _ => if c = busSide c' then none else some (c, false, 2, c', 0, [])
     | _ => none
 
 /-- The creations of cells in a run of A, in order, each as its base, generation, size and creator (the generation
@@ -48,17 +48,17 @@ def creations (run : Run) : List (Loc × Nat × Nat × Ctx) :=
     device writes into memory the program gave it or it passed to the program, a window on S. -/
 def aOutsideWrites (run : Run) (party : Ctx) : List Nat :=
   let passed := run.filterMap fun st => match st with
-    | .grant c _ cap _ _ => if c = party then some (cap.loc, cap.gen) else none
-    | .share c _ cap _ => if c = party then some (cap.loc, cap.gen) else none
+    | .grant c _ cap _ _ => if c % 2 ^ 64 = party then some (cap.loc, cap.gen) else none
+    | .share c _ cap _ => if c % 2 ^ 64 = party then some (cap.loc, cap.gen) else none
     | _ => none
   let own := (creations run).filterMap fun cr =>
-    if cr.2.2.2 = party ∧ (cr.1, cr.2.1) ∉ passed then some (cr.1, cr.2.1) else none
+    if cr.2.2.2 % 2 ^ 64 = party ∧ (cr.1, cr.2.1) ∉ passed then some (cr.1, cr.2.1) else none
   let sizeOf (cap : Cap) : Nat :=
     ((creations run).find? fun cr => cr.1 == cap.loc && cr.2.1 == cap.gen).elim 0 (·.2.2.1)
   run.flatMap fun st => match st with
     | .access c via ev _ _ =>
-      if c = party ∧ ev.kind.writes = true ∧ (via.loc, via.gen) ∉ own then [ev.value] else []
-    | .erase c via => if c = party ∧ (via.loc, via.gen) ∉ own then List.replicate (sizeOf via) 0 else []
+      if c % 2 ^ 64 = party ∧ ev.kind.writes = true ∧ (via.loc, via.gen) ∉ own then [ev.value] else []
+    | .erase c via => if c % 2 ^ 64 = party ∧ (via.loc, via.gen) ∉ own then List.replicate (sizeOf via) 0 else []
     | _ => []
 
 /-- The eight bytes of a word, lowest first, as a write of the word reaches the bytes of S. -/

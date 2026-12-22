@@ -55,7 +55,8 @@ never asked is no waiting); or it waits for a lock whose holder waits for the ou
 context waiting for the outside; or its next instruction loads from a cell a declared device holds a handle
 to while the device waits at a take of its asked question (all answers since taken; a device merely asking
 then waiting on the program excuses no poller); or it is at a forced exit whose victim holds a lock/ticket
-for one waiting for the outside. Every context of the chain runs; a cycle of waits is a deadlock. -/
+for one waiting for the outside. Every context of the chain runs (a join on one never started waits for ever);
+a cycle of waits is a deadlock. -/
 inductive Waiting (code : Code) (device : Ctx → Bool) (u : CSys) : Ctx → Prop where
   | answer {c : Ctx} {m q : Reg} : u.ref.ended c = false → code.instr (u.ctl c).pc = some (.take m q) →
       (c, (u.ctl c).reg q) ∈ u.ref.askedBy →
@@ -66,7 +67,7 @@ inductive Waiting (code : Code) (device : Ctx → Bool) (u : CSys) : Ctx → Pro
   | lock {c d : Ctx} {lk rank rank' : Nat} : u.ref.ended c = false → code.instr (u.ctl c).pc = some (.lock lk rank) →
       u.ref.locks lk = some (d, rank') → Waiting code device u d → Waiting code device u c
   | join {c : Ctx} {r : Reg} : u.ref.ended c = false → code.instr (u.ctl c).pc = some (.join r) →
-      u.ref.ended ((u.ctl c).reg r) = false →
+      u.ref.started ((u.ctl c).reg r) = true → u.ref.ended ((u.ctl c).reg r) = false →
       Waiting code device u ((u.ctl c).reg r) → Waiting code device u c
   | poll {c d : Ctx} {r k off : Reg} {order : Order} {ty width : Nat} {cap : Cap} :
       u.ref.ended c = false → code.instr (u.ctl c).pc = some (.load r k off order ty width) → d ≠ c → device d = true →
@@ -75,7 +76,7 @@ inductive Waiting (code : Code) (device : Ctx → Bool) (u : CSys) : Ctx → Pro
       cap.gen = ((u.ctl c).cap k).gen →
       (∃ cell, u.ref.cells cap.loc = some cell ∧ cell.gen = cap.gen ∧ cell.state = .live ∧
         ((u.ctl c).cap k).loc + (u.ctl c).reg off < cap.loc + cell.size) →
-      Waiting code device u d →
+      u.ref.started d = true → Waiting code device u d →
       Waiting code device u c
   | pollAsked {c d : Ctx} {r k off : Reg} {order : Order} {ty width : Nat} {tm tq : Reg} {cap : Cap} :
       u.ref.ended c = false → code.instr (u.ctl c).pc = some (.load r k off order ty width) → d ≠ c → device d = true →

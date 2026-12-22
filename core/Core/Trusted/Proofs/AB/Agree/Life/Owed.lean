@@ -130,19 +130,21 @@ theorem creator_of_creation {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     · exact reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) a k _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ cv' cv₂ (by omega) (Or.inr hea) (Or.inr hek)
 
 /-- A handle B finds owed by `c` at `i` is owed by `c` there on A, when the events of `c` before `i` happen
-    before `i` and `c` has not ended there. -/
+    before `i` and `c` has not ended there, or every forced exit of `c` before `i` happens before `i`. -/
 theorem owes_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {c : Ctx} {h : Handle} {i : Nat} (ho : (readX dom dR run).Owes c h i) (hil : i < run.length)
     (hown : ∀ k e', k < i → (readX dom dR run).event k = some e' → e'.ctx = c → e'.ofHw = false →
       Hb (readX dom dR run) k i)
-    (hnend : ((State.empty dom dR).after (run.take i)).ended c = false) :
+    (hnend : ((State.empty dom dR).after (run.take i)).ended c = false ∨ ∀ k c₀ hs shp, k < i →
+      (readX dom dR run).event k = some (.preempt c₀ c hs shp) → Hb (readX dom dR run) k i) :
     Owes (State.empty dom dR) run i c (ofHandle h) := by
   have hres := not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic
   -- a handle owed right after its giving is still owed at `i`
   have keep : ∀ {c h s i}, (readX dom dR run).Gives c h s → (readX dom dR run).Keeps c h s i → i < run.length →
       (∀ k e', k < i → (readX dom dR run).event k = some e' → e'.ctx = c → e'.ofHw = false →
         Hb (readX dom dR run) k i) →
-      ((State.empty dom dR).after (run.take i)).ended c = false →
+      (((State.empty dom dR).after (run.take i)).ended c = false ∨ ∀ k c₀ hs shp, k < i →
+        (readX dom dR run).event k = some (.preempt c₀ c hs shp) → Hb (readX dom dR run) k i) →
       Owes (State.empty dom dR) run (s + 1) c (ofHandle h) → Owes (State.empty dom dR) run i c (ofHandle h) := by
     intro c h s i hg hk hil hown hnend ho
     have hsi := hR.hb _ _ hk.1
@@ -183,7 +185,7 @@ theorem owes_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
     have hne := allSteps_at hR.origin hsl
     rw [hrs'] at hne
     have ho1 := ih hsl (fun k e' hks hek hck hfk => Hb.po ⟨hks, _, _, hek, hev, hck, hfk, rfl⟩)
-      (not_ended_of_origin hne (fun h => h) rfl)
+      (Or.inl (not_ended_of_origin hne (fun h => h) rfl))
     refine keep (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h0, shp, hev, hb, hg, hwf⟩))))) hk hil hown hnend ?_
     have hp := Owes.protect hrs ho1 ((congrArg Handle.base hvia).trans (hb.trans hb1.symm))
       ((congrArg Handle.gen hvia).trans (hg.trans hg1.symm))
@@ -199,10 +201,19 @@ theorem owes_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
     have hrs : run[s]? = some (.preempt c c' shp) := by rw [List.getElem?_eq_getElem hsl, hrr]
     have hor := allSteps_at hR.origin hsl
     rw [hrr] at hor
-    have hend : ((State.empty dom dR).after (run.take s)).ended c' = false := by
+    have hend : ((State.empty dom dR).after (run.take s)).ended c' = false ∨ ∀ k c₀ hs shp, k < s →
+        (readX dom dR run).event k = some (.preempt c₀ c' hs shp) → Hb (readX dom dR run) k s := by
       rcases hor with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨hT, _⟩
-      · exact hp
-      · exact ho.2.2.2.1
+      · exact Or.inl hp
+      · rcases ho.2.2.2 with ho | ⟨hdev, hbus, _⟩
+        · exact Or.inl ho.1
+        · -- the bus side of a device is the only context that forces it out
+          refine Or.inr fun k c₀ hs₀ shp₀ hks hek => ?_
+          obtain ⟨hkl, hst₀⟩ := reading_at (hek : (readRun (State.empty dom dR) [] run)[k]? = _)
+          obtain ⟨hrr₀, _⟩ := readStep_preempt_inv hst₀.symm
+          have hoc := allSteps_at hR.guar.outsideCleared hkl
+          rw [hrr₀] at hoc
+          exact Hb.po ⟨hks, _, _, hek, hev, (hoc.2.1.mp hdev).trans hbus.symm, rfl, rfl⟩
       · cases hT
     have ho1 := ih hsl (fun k e' hks hek hck hfk => Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
       ⟨hks, Or.inl ⟨c, c', hs, e', shp, hev, hek, Or.inl ⟨hck, hfk⟩⟩⟩)))))) hend

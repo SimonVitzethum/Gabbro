@@ -297,15 +297,25 @@ def Execution.allocRequests (x : Execution) :
           (List.range size).map ly), (false, 0, 0)))
     | _ => none
 
+/-- The starts of contexts `x` asks for, in index order: who asks for whom in which domain, and whether it was made. -/
+def Execution.spawnRequests (x : Execution) : List ((Ctx × Nat × Nat) × Bool) :=
+  (List.range x.size).filterMap fun i => match x.event i with
+    | some (.spawn c c' d) => some ((c, c', d), true)
+    | some (.spawnFail c c' d) => some ((c, c', d), false)
+    | _ => none
+
+/-- Two histories of requests with their answers: after the same requests the same request has the same answer. -/
+def AnswersByHistory {α β : Type} (h h' : List (α × β)) : Prop :=
+  ∀ (l l' r r' : List (α × β)) (a b : α × β), h = l ++ a :: r → h' = l' ++ b :: r' →
+    (l ++ [a]).map Prod.fst = (l' ++ [b]).map Prod.fst → a.2 = b.2
+
 /-- The provider is a function of the request history: if two runs make the same sequence of request
     identities (all contexts, in index order) up to and including one request, the provider answers
     that request the same in both (grant or refusal, base and generation). An extra request before it
-    changes the history sequence, so the answer after such an insertion is not pinned. -/
+    changes the history sequence, so the answer after such an insertion is not pinned. The same holds of the
+    starts of contexts, over the history of starts. -/
 def Execution.SameAllocatorChoices (x x' : Execution) : Prop :=
-  ∀ (l l' r r' : List (AllocRequestId × (Bool × Nat × Nat)))
-    (a b : AllocRequestId × (Bool × Nat × Nat)),
-    x.allocRequests = l ++ a :: r → x'.allocRequests = l' ++ b :: r' →
-    (l ++ [a]).map Prod.fst = (l' ++ [b]).map Prod.fst → a.2 = b.2
+  AnswersByHistory x.allocRequests x'.allocRequests ∧ AnswersByHistory x.spawnRequests x'.spawnRequests
 
 /-- The first `j` events of `x`, with its relations restricted to them. -/
 def Execution.truncate (x : Execution) (j : Nat) : Execution := { x with size := j }

@@ -116,7 +116,16 @@ def entriesOfText (text : String) : List (Nat × Nat) :=
 def labelOfText (text : String) (q : Nat) : Nat :=
   (declLines text).foldl (fun n d => match d with | .label q' m => if q' = q then m else n | _ => n) 0
 
-/-- The declarations a program text makes, as the guarantees read them. -/
+/-- The domain every context of a program text starts in. -/
+def domainsOfText (text : String) (c : Ctx) : Domain :=
+  (declLines text).foldl (fun n d => match d with | .domain c' m => if c' = c then m else n | _ => n) 0
+
+/-- The level of a domain of a program text. -/
+def levelOfText (text : String) (dom : Domain) : Nat :=
+  (declLines text).foldl (fun n d => match d with | .level d' m => if d' = dom then m else n | _ => n) 0
+
+/-- The declarations a program text makes, as the guarantees read them. The bus side of a declared device is an outside
+    party cleared for the level of the domain the device starts in: what a compromised device does. -/
 def Decl.ofText (text : String) : Decl where
   constDuration := (declLines text).foldl (fun n d => match d with | .constTime m => some m | _ => n) none
   budget := fun dom => (declLines text).foldl
@@ -128,14 +137,17 @@ def Decl.ofText (text : String) : Decl where
   recover := fun w => (declLines text).all fun d => match d with
     | .recover as => as.any (·.eval (durableView (durableOfText text) w))
     | _ => true
-  outside := fun c => (declLines text).any fun d => match d with | .outside c' _ => c' == c | _ => false
+  outside := fun c => (declLines text).any fun d => match d with
+    | .outside c' _ => c' == c | .device _ c' _ => busSide c' == c | _ => false
   clearance := fun c => (declLines text).foldl
-    (fun n d => match d with | .outside c' m => if c' = c then m else n | _ => n) 0
+    (fun n d => match d with
+      | .outside c' m => if c' = c then m else n
+      | .device _ c' _ => if busSide c' = c then levelOfText text (domainsOfText text c') else n
+      | _ => n) 0
   release := fun c ch => (declLines text).any fun d => match d with
     | .release c' ch' => c' == c && ch' == ch
     | _ => false
-  level := fun dom => (declLines text).foldl
-    (fun n d => match d with | .level d' m => if d' = dom then m else n | _ => n) 0
+  level := levelOfText text
   deterministic := (declLines text).any fun d => match d with
     | .deterministic => true
     | _ => false
@@ -171,11 +183,6 @@ def Decl.ofText (text : String) : Decl where
   session := fun ch => (declLines text).foldl
     (fun o d => match d with | .session ch' q side ts => if ch' = ch then some (q, side, ts) else o | _ => o) none
   device := fun c => (declLines text).any fun l => match l with | .device _ c' _ => c' == c | _ => false
-
-/-- The domain every context of a program text starts in. -/
-def domainsOfText (text : String) (c : Ctx) : Domain :=
-  (declLines text).foldl (fun n d => match d with | .domain c' m => if c' = c then m else n | _ => n) 0
-
 /-- The constants of a declared device, in the order of the declaration. -/
 def paramsOf (ns : List Nat) : Gabbro.Core.LibAB.DeviceParams :=
   { qbase := ns.getD 0 0, stride := ns.getD 1 1, bit := ns.getD 2 0, dom := ns.getD 3 0, purpose := ns.getD 4 0,
@@ -198,9 +205,9 @@ def deviceBaseOfText (text : String) : Nat :=
 def osOfText (text : String) : Nat :=
   (declLines text).foldl (fun b d => match d with | .os n => n | _ => b) 0
 
-/-- The rows of the catalogue a program text selects: its `declare row` lines and its `constTime`
+/-- The rows of the catalogue a program text selects: its `declare row` lines and its `consttime`
     durations, row 29 (`stableHw`) and row 30 (`noPartialReset`) with every text, as a `constTime`
-    carries its comparison row: frequency and every row field holding over the whole run, and no
+    carries its comparison row: every row field holding over the whole run, and no
     partial reset of any started context mid-run while the rest runs on, are duties of the
     language's platform, selected by every text alike (`GabbroGoal` names both). An `isolated n`
     declaration selects row `32 * n + 1` and the partition row `32 * n + 2` (domain `n` has a

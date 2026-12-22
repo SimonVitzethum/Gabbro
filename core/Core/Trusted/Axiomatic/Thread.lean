@@ -37,7 +37,7 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
     Nat} {sc : List TChoice}
       (lab : Reg → Nat) :
       code.instr t.pc = some ins → ins.transient hw.specBarrier hw.specFollowsCode = true → ins.passable = false →
-      (∀ cr, ins ≠ .clock cr) →
+      (∀ cr, ins ≠ .clock cr) → (∀ c₀ c' dm, e ≠ .spawnFail c₀ c' dm) →
       Emits x hw (fun ins' => hw.dur ins' w (t.view ins')) c i t ins e t' →
       (∀ w, e.ReadsFrom w → w < i) → e.RfVisible x.durRegion (x.upTo i) →
       TransientB x code hw c i (done ++ [(c, hw.dur ins w (t.view ins))]) (e.stores ++ fw) n { t' with lab := lab }
@@ -74,11 +74,6 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
           sc →
       TransientB x code hw c i done fw (n + 1) t w w' (hw.dur (.load r k off order ty width) w (t.view (.load r k off
         order ty width)) + ds) (.stale idx :: sc)
-  | halt {done : List (Ctx × Nat)} {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' ds : Nat} {sc : List TChoice} :
-      code.instr t.pc = some .stop →
-      TransientB x code hw c i (done ++ [(c, hw.dur .stop w (t.view .stop))]) fw n t.cleared
-        (hw.touch w .stop (t.touchOf t.cleared .stop)) w' ds sc →
-      TransientB x code hw c i done fw (n + 1) t w w' (hw.dur .stop w (t.view .stop) + ds) (.step :: sc)
   /-- The predictor sends the run to any address at any point, with the registers the run has, as in A:
     only to a branch's successors where speculation follows the code and return and branch-history
     speculation cannot leave it. -/
@@ -101,10 +96,10 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
           sc →
       TransientB x code hw c i done fw (n + 1) t w w' (hw.dur (.load r k off order ty width) w (t.view (.load r k off
         order ty width)) + ds) (.forward idx :: sc)
-  /-- A lock or a join is passed as if it had succeeded, as in A. -/
+  /-- A lock, a join, a stop or a domain switch is passed with the registers the run has, as in A. -/
   | pass {done : List (Ctx × Nat)} {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' ds : Nat} {ins : Instr} {sc : List
     TChoice} :
-      code.instr t.pc = some ins → ins.passable = true →
+      code.instr t.pc = some ins → (ins.passable = true ∨ ∃ d, ins = .switchDomain d) →
       TransientB x code hw c i (done ++ [(c, hw.dur ins w (t.view ins))]) fw n t.next (hw.touch w ins (t.touchOf t.next
         ins)) w' ds sc →
       TransientB x code hw c i done fw (n + 1) t w w' (hw.dur ins w (t.view ins) + ds) (.pass :: sc)

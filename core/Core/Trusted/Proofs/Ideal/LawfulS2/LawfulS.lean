@@ -211,7 +211,7 @@ theorem callState_equiv {os : Os} {hw : SHw} {a b : SState} (h : equivS a b) {k 
       cases hrng : os.maps (t.reg .rax) t.args r with
       | none =>
           refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-          · simp only [callState, hsa, hsb, hrng, hthr]
+          · simp only [callState, hsa, hsb, hrng, hthr, hhist]
           · simp only [callState, hsa, hsb, hrng]; exact hmem
           · simp only [callState]; exact hdur
           · simp only [callState]; exact hstart
@@ -228,7 +228,7 @@ theorem callState_equiv {os : Os} {hw : SHw} {a b : SState} (h : equivS a b) {k 
           have hd1 := drainAll_congr k (bs := t.buf) hmem hstale
           have hd2 := drainAll_congr k (bs := ps) hd1.1 hd1.2
           refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-          · simp only [callState, hsa, hsb, hrng, hthr]
+          · simp only [callState, hsa, hsb, hrng, hthr, hhist]
           · funext x
             by_cases hx : aa ≤ x ∧ x < aa + len ∧ os.persistent x = false ∧ os.zeroesMaps = true <;>
               simp only [callState, hsa, hsb, hrng, hx, ↓reduceIte] <;>
@@ -249,7 +249,7 @@ theorem callState_equiv {os : Os} {hw : SHw} {a b : SState} (h : equivS a b) {k 
       cases hrng : os.maps (t.reg .rax) t.args r with
       | none =>
           refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-          · simp only [callState, hsa, hsb, hrng, hthr]
+          · simp only [callState, hsa, hsb, hrng, hthr, hhist]
           · simp only [callState, hsa, hsb, hrng]; exact hmem
           · simp only [callState]; exact hdur
           · simp only [callState]; exact hstart
@@ -266,7 +266,7 @@ theorem callState_equiv {os : Os} {hw : SHw} {a b : SState} (h : equivS a b) {k 
           have hd1 := drainAll_congr k (bs := t.buf) hmem hstale
           have hd2 := drainAll_congr k (bs := ps) hd1.1 hd1.2
           refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-          · simp only [callState, hsa, hsb, hrng, hthr]
+          · simp only [callState, hsa, hsb, hrng, hthr, hhist]
           · funext x
             by_cases hx : aa ≤ x ∧ x < aa + len ∧ os.persistent x = false ∧ os.zeroesMaps = true <;>
               simp only [callState, hsa, hsb, hrng, hx, ↓reduceIte] <;>

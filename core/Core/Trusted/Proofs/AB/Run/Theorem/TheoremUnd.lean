@@ -166,7 +166,7 @@ theorem emitted_und_bounds {code : Code} {decl : Decl} {hw : Hw} :
         virt ≠ phys ∧ 0 < size ∧ virt + size ≤ 2 ^ 64 ∧ phys + size ≤ 2 ^ 64) ∧
       (∀ c pc nxt, r = Step.physObsCF c pc nxt → hw.noPhysicalObservation = false ∧
         nxt < 2 ^ 64) ∧
-      (∀ k v, r = Step.hwFlip k v → hw.stableHw = false) ∧
+      (∀ k v, r = Step.hwFlip k v → hw.stableHw = false ∨ (k = 18 ∧ hw.imageIntact = false)) ∧
       (∀ snap, r = Step.fork snap → hw.noRestore = false) := by
   intro u₀ es u hreach
   induction hreach with

@@ -51,7 +51,7 @@ theorem witBEvent {k : Nat} {e : Ev} (h : witBX.event k = some e) :
     cases h
 
 theorem witBSw {i j : Nat} (h : Sw witBX i j) : i < j := by
-  rcases h with h | h | h | h | h | h | h | h | h | h | h
+  rcases h with h | h | h | h | h | h | h | h | h | h | h | h
   · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hij⟩ := h
     exact hij
   · exact h.1
@@ -72,6 +72,8 @@ theorem witBSw {i j : Nat} (h : Sw witBX i j) : i < j := by
     exact hnw.2.2.2.1
   · obtain ⟨_, _, _, _, _, hpdr⟩ := h
     exact hpdr.2.2.2.1
+  · obtain ⟨_, _, _, _, _, _, _, _, hij, _⟩ := h
+    exact hij
 
 theorem witBHb {a b : Nat} (h : Hb witBX a b) : a < b := by
   induction h with

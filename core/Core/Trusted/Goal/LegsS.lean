@@ -24,7 +24,8 @@ open Gabbro.Core.Axiomatic
     eight-byte words). -/
 def CodeModel.sdeclOf (M : CodeModel) (p : String) : S.SDecl :=
   let d := Decl.ofText p
-  { ctxOf := M.srules.ctxOf p (entriesOfText p), outside := d.outside, domain0 := domainsOfText p, level := d.level,
+  { ctxOf := M.srules.ctxOf p (entriesOfText p), outside := fun c => d.outside c && decide (c < 2 ^ 64),
+    domain0 := domainsOfText p, level := d.level,
     clearance := d.clearance, memLimit := d.memLimit, budget := d.budget, share := d.share,
     holdLimit := d.holdLimit, reach := d.reach, release := d.release, protocol := d.protocol,
     session := d.session, ctDuration := d.constDuration, recover := fun b => d.recover (fun l => S.read64 b (8 * l)),
@@ -42,7 +43,8 @@ def CodeModel.scontract (_ : CodeModel) (p : String) : S.OsContract :=
       | none => false,
     freshRandom := (rowsOfText p).contains 17,
     fairSched := (rowsOfText p).contains 19,
-    zeroesMaps := (rowsOfText p).contains 31 }
+    zeroesMaps := (rowsOfText p).contains 31,
+    signals := !(rowsOfText p).contains 22 }
 /-- The image of program `p` on machine S: the code its rules produce, with its declarations and the
     classification of system calls of its host contract. -/
 def CodeModel.simage (M : CodeModel) (p : String) : S.SImage := M.srules.image p (M.sdeclOf p) (M.scontract p).io
@@ -58,15 +60,16 @@ noncomputable def CodeModel.rowsOfS (M : CodeModel) (p : String) : List Nat :=
 def durableMappableS (p : String) : Prop :=
   ∀ b n, some (DeclLine.durable b n) ∈ declsOf p → 0 < n ∧ 512 ∣ b ∧ 2 ^ 29 ≤ b ∧ b + n ≤ 2 ^ 44
 
-/-- S hardware admitted by `p`'s selected rows (`rowsOfS`): a choice those rows admit, clause by
-    clause below (4096-byte pages, image below `2 ^ 32`, faults/crashes, timing and speculation
-    fields, confinement, buffered stores, rows 7/18/20 bound to their fields, rows 24–27 bound to
-    their fields where selected — every accepted text selects all four, so on S none of those steps
-    occurs and `S.OutsideKeeps` filters no goal run); rows 28–30 bound to their fields where
-    selected (a monotonic clock, stable hardware, no partial reset), and a partitioned shared memory
-    system where rows 1 or 2 are selected). Row 28 is carried by A and B: S has no wall clock of
-    its own, so its `clockJump` step is occurrence-only (no S leg rests on the monotonic-clock
-    clause). No counter exposed, no supervisor access: duties in PERFECT-MODEL §7. -/
+/-- S hardware admitted by `p`'s selected rows (`rowsOfS`): a choice those rows admit, clause by clause below (4096-byte
+    pages, image below `2 ^ 32`, faults/crashes, timing and speculation fields, confinement, buffered stores, rows
+    7/18/20 bound to their fields, rows 24–27 bound to their fields where selected — every accepted text selects all
+    four, so on S none of those steps occurs; `S.OutsideKeeps` removes the runs in which an undeclared party accesses
+    memory or a confined one does through no open window, which rows 24 and 0 justify); row 22 binds the contract
+    (`scontract`: no signal ends a blocking call where it is selected); rows 28–30 bound to their fields where selected
+    (a monotonic clock, stable hardware, no partial reset), and a partitioned shared memory system where rows 1 or 2 are
+    selected). Row 28 is carried by A and B: S has no wall clock of its own, so its `clockJump` step is occurrence-only
+    (no S leg rests on the monotonic-clock clause). No counter exposed, no supervisor access: duties in PERFECT-MODEL
+    §7. -/
 def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
   ∃ h, (∀ i ∈ M.rowsOfS p, (catalogue i).holds h) ∧ h.PlatformOk ∧ hw.hash = h.hash ∧ hw.mac = h.mac ∧
     hw.keyOf = h.keyOf ∧ hw.pageBytes = 8 * h.pageWords ∧ hw.pageBytes = 4096 ∧
@@ -95,14 +98,14 @@ def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
     (∀ c, hw.confined c = true ↔ ∃ i ∈ M.rowsOfS p, i % 32 = 0 ∧ i / 32 = c) ∧
     hw.rflags = S.Flags.rflagsWord ∧
     (∀ d, (∃ i ∈ M.rowsOfS p, (i % 32 = 1 ∨ i % 32 = 2) ∧ i / 32 = d) → hw.corePartitioned d = true)
-/-- Waiting group over a ranked wiring on A: premise bundle of `SystemKept`'s group-extension conjunct
-    (`Compose.lean`) — accepted linked programs in a run reaching a state where every member of a non-empty
-    group waits on another member, after the last loss/crash. The two waiting contexts of one link wait on
-    each other over the bidirectional wire (`Wiring.out` feeds both directions), so link ranking does not
-    exclude the group. The bundle carries the composition legs' fault gate per program. -/
+/-- Waiting group over a ranked wiring on A: premise bundle of `SystemKept`'s group-extension conjunct (`Compose.lean`)
+    — accepted linked programs in a run reaching a state where every member of a non-empty group waits on another member
+    and no crash touched the session of a link. The two waiting contexts of one link wait on each other over the
+    bidirectional wire (`Wiring.out` feeds both directions), so link ranking does not exclude the group. The bundle
+    carries the composition legs' fault gate per program. -/
 def CodeModel.WaitsGroupWitnessA (M : CodeModel) : Prop :=
   ∃ (ps : List String) (hs : Nat → Hw) (w : Wiring) (state : Nat → (Nat → CSys) × Buffer)
-    (label : Nat → Nat → Option CEv) (m t0 : Nat) (g : List (Nat × Ctx)),
+    (label : Nat → Nat → Option CEv) (m : Nat) (g : List (Nat × Ctx)),
     w ≠ [] ∧ w.Ranked ∧ (∀ p ∈ ps, M.accepts p) ∧
     (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) ∧
     (∀ k, k < ps.length → (hs k).faults = false ∧ (hs k).cpuFaults = false) ∧
@@ -110,15 +113,13 @@ def CodeModel.WaitsGroupWitnessA (M : CodeModel) : Prop :=
     state 0 = ((fun k => M.init (ps.getD k "")), []) ∧
     (∀ t, SysStep (fun k => M.code (ps.getD k "")) (fun k => M.decl (ps.getD k "")) hs
       ps.length w (state t) (label t) (state (t + 1))) ∧
-    (∀ s, t0 ≤ s → s < m → ¬ Broken w ps.length state label s) ∧
-    (∀ s, s < m → Broken w ps.length state label s → s < t0) ∧
-    (t0 = 0 ∨ Broken w ps.length state label (t0 - 1)) ∧ t0 ≤ m ∧ g ≠ [] ∧
+    (∀ l ∈ w, SessionWhole (fun k => M.decl (ps.getD k "")) l state label m) ∧ g ≠ [] ∧
     ∀ p ∈ g, p.1 < ps.length ∧ ∃ p' ∈ g,
       WaitsOn w (M.code (ps.getD p.1 "")) p.1 p'.1 ((state m).1 p.1) p.2
 /-- Waiting group over a ranked wiring in B: premise bundle of `SystemKeptB`'s group-extension conjunct
-    (`ComposeB.lean`) — accepted linked programs whose executions form a crash-free system execution where
-    every member of a non-empty group waits on another member (`WaitsOnB`); the bundle carries the
-    composition legs' fault gate per program. -/
+    (`ComposeB.lean`) — accepted linked programs whose executions form a crash-free system execution where every member
+    of a non-empty group waits on another member (`WaitsOnB`); the bundle carries the composition legs' fault gate per
+    program. -/
 def CodeModel.WaitsGroupWitnessB (M : CodeModel) : Prop :=
   ∃ (ps : List String) (hs : Nat → Hw) (w : Wiring) (xs : Nat → Execution)
     (dlv : DlvB) (g : List (Nat × Ctx)),
@@ -131,11 +132,11 @@ def CodeModel.WaitsGroupWitnessB (M : CodeModel) : Prop :=
     (∀ k i, k < ps.length → (xs k).event i ≠ some .crash ∧ (xs k).event i ≠ some .crashWarm) ∧ g ≠ [] ∧
     ∀ p ∈ g, p.1 < ps.length ∧ ∃ p' ∈ g,
       WaitsOnB w (M.code (ps.getD p.1 "")) (hs p.1) p.1 p'.1 (xs p.1) p.2
-/-- Waiting group over up-going links on S: premise bundle of `S.SystemKept`'s group-extension conjunct
-    (`System.lean`) — accepted linked programs in a crash-free run where every member of a non-empty group
-    waits on another member's link (`WaitsOnS`, peer sends on it already delivered) and no member is under
-    a pending stop at its trace end (a signalled thread is already ended, as on A; it witnesses no group);
-    the bundle carries the composition legs' fault gate per program. -/
+/-- Waiting group over up-going links on S: premise bundle of `S.SystemKept`'s group-extension conjunct (`System.lean`)
+    — accepted linked programs in a crash-free run where every member of a non-empty group waits on another member's
+    link (`WaitsOnS`, peer sends on it already delivered) and no member is under a pending stop at its trace end (a
+    signalled thread is already ended, as on A; it witnesses no group); the bundle carries the composition legs' fault
+    gate per program. -/
 def CodeModel.WaitsGroupWitnessS (M : CodeModel) : Prop :=
   ∃ (ps : List String) (oss : Nat → S.Os) (hws : Nat → S.SHw) (w : List S.SLink)
     (trs : Nat → S.STrace) (dlv : Nat → Nat → Option Nat) (g : List (Nat × Nat)),
@@ -150,14 +151,13 @@ def CodeModel.WaitsGroupWitnessS (M : CodeModel) : Prop :=
     ∀ p ∈ g, p.1 < ps.length ∧
       ¬ S.PendingAtEndS (fun k => M.simage (ps.getD k "")) oss hws trs p.1 p.2 ∧ ∃ p' ∈ g,
       S.WaitsOnS (fun k => M.simage (ps.getD k "")) oss hws w trs dlv p.1 p'.1 p.2
-/-- S-run ends and the explaining A run agree on started/ended contexts and each running thread's domain:
-    every S thread attributed to a program context matches started/ended/domain at the end, and every started
-    context besides `0` (attributed by start only absent an entry line) has its thread. Registers/PCs/memory
-    untied (the crash counter already shows in exchanges); layouts have no trusted correspondence. A
-    twice-spawned context would have two S threads against one A `ended` flag; once-per-start legs exclude
-    it. A thread under pending stop counts as ended, as forced-out is `ended` on A from `.preempt` on: on S
-    the exchange is at the stop call, `done` only at the later `stopNow`, so a finite pending-window run
-    matches via the pending stop, not `done`. -/
+/-- S-run ends and the explaining A run agree on started/ended contexts and each running thread's domain: every S thread
+    attributed to a program context matches started/ended/domain at the end, and every started context besides `0`
+    (attributed by start only absent an entry line) has its thread. Registers/PCs/memory untied (the crash counter
+    already shows in exchanges); layouts have no trusted correspondence. A twice-spawned context would have two S
+    threads against one A `ended` flag; once-per-start legs exclude it. A thread under pending stop counts as ended, as
+    forced-out is `ended` on A from `.preempt` on: on S the exchange is at the stop call, `done` only at the later
+    `stopNow`, so a finite pending-window run matches via the pending stop, not `done`. -/
 def CodeModel.EndRel (M : CodeModel) (p : String) (tr : S.STrace) (s : S.SState) (u : CSys) : Prop :=
   ∀ c, (M.decl p).outside c = false → (M.sdeclOf p).device c = false →
     (∀ k t, s.threads k = some t → (M.simage p).decl.ctxOf t.entry = some c →
@@ -167,12 +167,11 @@ def CodeModel.EndRel (M : CodeModel) (p : String) (tr : S.STrace) (s : S.SState)
        (M.simage p).decl.ctxOf t.entry = some c ∧
        (t.done || (s.stopping.map Prod.fst).contains k) = u.ref.ended c ∧
        S.DomainAtEnd tr (M.simage p) k t (u.ref.dom c))
-/-- `p` runs on S as meant: every S run (contract-keeping OS, row-admitted hardware) exchanges with the
-    outside, in one order context by context, what some A run does, and each program context realises the
-    same marked operations in order (ends/domains tied by `EndRel`). Plain memory behaviour between marks
-    is not tied (no register/PC/memory correspondence yet). Forward: outside-step values untied (backward
-    demands byte equality); host-call stores tied. An S trap has no A image, so forward runs have none.
-    (Full discussion in PERFECT-MODEL §7.) -/
+/-- `p` runs on S as meant: every S run (contract-keeping OS, row-admitted hardware) exchanges with the outside, in one
+    order context by context, what some A run does, and each program context realises the same marked operations in
+    order (ends/domains tied by `EndRel`). Plain memory behaviour between marks is not tied (no register/PC/memory
+    correspondence yet). Forward: outside-step values untied (backward demands byte equality); host-call stores tied. An
+    S trap has no A image, so forward runs have none. (Full discussion in PERFECT-MODEL §7.) -/
 def CodeModel.SRealises (M : CodeModel) (p : String) : Prop :=
   (∀ os hw tr s, S.OsOk (M.scontract p) os → M.hwOkS p hw → S.SRun (M.simage p) os hw (S.SState.start os) tr s →
     S.OutsideKeeps tr (M.simage p) hw hw.confined →

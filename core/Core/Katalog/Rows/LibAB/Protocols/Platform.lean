@@ -37,7 +37,7 @@ theorem interruptController_protocol (n : Nat) :
     entersOnlyFrom (interruptControllerProgram n) 19 22 [16] = true ∧
     (interruptControllerProgram n)[19]? = some (.load 7 1 1 .acq 0 1) ∧ (interruptControllerProgram n)[20]? = some (.branch 7 19) ∧
     entersOnlyFrom (interruptControllerProgram n) 21 22 [20] = true ∧
-    (interruptControllerProgram n)[21]? = some (.store 1 0 3 .na 0 1 none) ∧ (interruptControllerProgram n)[22]? = some (.store 1 1 1 .rel 0 1 none) :=
+    (interruptControllerProgram n)[21]? = some (.store 1 0 3 .rlx 0 1 none) ∧ (interruptControllerProgram n)[22]? = some (.store 1 1 1 .rel 0 1 none) :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The timer takes a deadline only atomically from its mailbox (swap with zero, acquire and release) and never
@@ -46,7 +46,7 @@ theorem interruptController_protocol (n : Nat) :
     the word of its line, only when the clock is not below that deadline, right after disarming. -/
 theorem timer_protocol (bit : Nat) :
     (timerProgram bit)[6]? = some (.swap 6 0 0 0 .acqRel 0 1) ∧
-    onlyAt (timerProgram bit) (sameKind (.store 0 0 0 .na 0 1 none)) [16] = true ∧
+    onlyAt (timerProgram bit) (sameKind (.store 0 0 0 .rlx 0 1 none)) [16] = true ∧
     (timerProgram bit)[9]? = some (.arith .sub 2 6 1) ∧ entersOnlyFrom (timerProgram bit) 9 9 [7] = true ∧
     onlyAt (timerProgram bit) (sameKind (.clock 0)) [12] = true ∧
     (timerProgram bit)[13]? = some (.arith .lt 4 3 2) ∧ (timerProgram bit)[14]? = some (.branch 4 6) ∧
@@ -55,13 +55,13 @@ theorem timer_protocol (bit : Nat) :
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The power controller starts a core only on a request it read nonzero with acquire order, and clears the
-    request only after the start. -/
+    request only after the start, whose outcome it reports. -/
 theorem power_protocol (dom : Nat) :
     (powerProgram dom)[3]? = some (.load 2 0 0 .acq 0 1) ∧ (powerProgram dom)[4]? = some (.branch 2 6) ∧
-    entersOnlyFrom (powerProgram dom) 4 4 [3] = true ∧ entersOnlyFrom (powerProgram dom) 6 9 [4] = true ∧
-    onlyAt (powerProgram dom) (sameKind (.spawn 0 0)) [7] = true ∧
-    entersOnlyFrom (powerProgram dom) 8 8 [7] = true :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+    entersOnlyFrom (powerProgram dom) 4 4 [3] = true ∧ entersOnlyFrom (powerProgram dom) 6 10 [4] = true ∧
+    onlyAt (powerProgram dom) (sameKind (.spawn 0 0 0)) [7] = true ∧
+    (powerProgram dom)[8]? = some (.store 0 1 4 .rlx 0 1 none) ∧ entersOnlyFrom (powerProgram dom) 9 9 [8] = true :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The random source asks for a value only when the consumer cleared the valid flag (read with acquire
     order), reads the value only after the source answered, and sets the flag (release) only after it wrote the
@@ -72,35 +72,37 @@ theorem rng_protocol (q st : Nat) :
     onlyAt (rngProgram q st) (sameKind (.ask 0)) [7] = true ∧
     (rngProgram q st)[9]? = some (.msgPresent 13 0) ∧ (rngProgram q st)[10]? = some (.branch 13 12) ∧
     (rngProgram q st)[12]? = some (.msgPayload 3 0) ∧ entersOnlyFrom (rngProgram q st) 12 12 [10] = true ∧
-    (rngProgram q st)[13]? = some (.store 0 0 3 .na 0 1 none) ∧
+    (rngProgram q st)[13]? = some (.store 0 0 3 .rlx 0 1 none) ∧
     (rngProgram q st)[14]? = some (.store 0 1 1 .rel 0 1 none) ∧
     entersOnlyFrom (rngProgram q st) 14 14 [13] = true :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
-/-- The measurement unit creates its key cell and its register cell itself, takes only its request cell from
-    outside, and writes the register only on the extend path; it acts only
+/-- The measurement unit creates its key cell itself, takes only its request cell from outside, and writes its
+    measurement register (data register `2`) only at its start and on the extend path; it acts only
     on a request it read nonzero with acquire order; it uses the attestation key only on the quote path, only as
     a keyed hash of the register and the caller's nonce (no other use of a key), and publishes a quote only
     right after it computed it. -/
 theorem tpm_protocol (purpose : Nat) :
     (tpmProgram purpose)[5]? = some (.allocS 1 10 1 0 1 purpose (fun _ => some (0, 1)) false) ∧
-    (tpmProgram purpose)[8]? = some (.allocS 2 10 1 0 0 0 (fun _ => some (0, 1)) false) ∧
-    onlyAt (tpmProgram purpose) (sameKind (.allocS 0 0 0 0 0 0 (fun _ => none) false)) [5, 8] = true ∧
+    onlyAt (tpmProgram purpose) (sameKind (.allocS 0 0 0 0 0 0 (fun _ => none) false)) [5] = true ∧
     onlyAt (tpmProgram purpose) (sameKind (.pick 0 0)) [4] = true ∧
-    onlyAt (tpmProgram purpose) (fun i => match i with | .store k .. => k == 2 | _ => false) [26] = true ∧
-    (tpmProgram purpose)[11]? = some (.load 6 0 0 .acq 0 1) ∧ (tpmProgram purpose)[12]? = some (.branch 6 14) ∧
-    entersOnlyFrom (tpmProgram purpose) 12 12 [11] = true ∧ entersOnlyFrom (tpmProgram purpose) 14 28 [12] = true ∧
-    (tpmProgram purpose)[14]? = some (.arith .eq 7 6 1) ∧ (tpmProgram purpose)[15]? = some (.branch 7 23) ∧
-    entersOnlyFrom (tpmProgram purpose) 15 15 [14] = true ∧
-    entersOnlyFrom (tpmProgram purpose) 16 22 [15] = true ∧ entersOnlyFrom (tpmProgram purpose) 23 28 [15] = true ∧
-    (tpmProgram purpose)[17]? = some (.load 9 0 3 .na 0 1) ∧ (tpmProgram purpose)[18]? = some (.hash 8 8 9) ∧
-    (tpmProgram purpose)[19]? = some (.mac 8 1 8 purpose) ∧
-    onlyAt (tpmProgram purpose) (sameKind (.mac 0 0 0 0)) [19] = true ∧
+    (tpmProgram purpose)[8]? = some (.const 2 0) ∧ (tpmProgram purpose)[21]? = some (.hash 2 2 9) ∧
+    onlyAt (tpmProgram purpose) (fun i => i.flow.1.contains 2) [8, 21] = true ∧
+    entersOnlyFrom (tpmProgram purpose) 8 8 [6] = true ∧
+    (tpmProgram purpose)[9]? = some (.load 6 0 0 .acq 0 1) ∧ (tpmProgram purpose)[10]? = some (.branch 6 12) ∧
+    entersOnlyFrom (tpmProgram purpose) 10 10 [9] = true ∧ entersOnlyFrom (tpmProgram purpose) 12 23 [10] = true ∧
+    (tpmProgram purpose)[12]? = some (.arith .eq 7 6 1) ∧ (tpmProgram purpose)[13]? = some (.branch 7 20) ∧
+    entersOnlyFrom (tpmProgram purpose) 13 13 [12] = true ∧
+    entersOnlyFrom (tpmProgram purpose) 14 19 [13] = true ∧ entersOnlyFrom (tpmProgram purpose) 20 23 [13] = true ∧
+    (tpmProgram purpose)[14]? = some (.load 9 0 3 .rlx 0 1) ∧ (tpmProgram purpose)[15]? = some (.hash 8 2 9) ∧
+    (tpmProgram purpose)[16]? = some (.mac 8 1 8 purpose) ∧
+    onlyAt (tpmProgram purpose) (sameKind (.mac 0 0 0 0)) [16] = true ∧
     onlyAt (tpmProgram purpose) (sameKind (.crypto 0 none 0 none)) [] = true ∧
-    onlyAt (tpmProgram purpose) (sameKind (.hash 0 0 0)) [18, 25] = true ∧
-    (tpmProgram purpose)[20]? = some (.store 0 5 8 .na 0 1 none) ∧
-    entersOnlyFrom (tpmProgram purpose) 20 20 [19] = true :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+    onlyAt (tpmProgram purpose) (sameKind (.hash 0 0 0)) [15, 21] = true ∧
+    (tpmProgram purpose)[17]? = some (.store 0 5 8 .rlx 0 1 none) ∧
+    entersOnlyFrom (tpmProgram purpose) 17 17 [16] = true :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
+    rfl⟩
 
 /-- The persistence unit makes the region durable only on a request it read nonzero with acquire order, and
     clears the request (release) only after the region is durable. -/
@@ -177,12 +179,12 @@ theorem microcode_protocol (digest : Nat) :
     onlyAt (microcodeProgram digest) (fun i => (Instr.flow i).1.contains 2) [2] = true ∧
     (microcodeProgram digest)[5]? = some (.load 3 0 0 .acq 0 1) ∧ (microcodeProgram digest)[6]? = some (.branch 3 8) ∧
     entersOnlyFrom (microcodeProgram digest) 6 6 [5] = true ∧ entersOnlyFrom (microcodeProgram digest) 8 15 [6] = true ∧
-    (microcodeProgram digest)[9]? = some (.hash 5 4 0) ∧ (microcodeProgram digest)[8]? = some (.load 4 1 0 .na 0 1) ∧
+    (microcodeProgram digest)[9]? = some (.hash 5 4 0) ∧ (microcodeProgram digest)[8]? = some (.load 4 1 0 .rlx 0 1) ∧
     onlyAt (microcodeProgram digest) (fun i => (Instr.flow i).1.contains 5) [9] = true ∧
     onlyAt (microcodeProgram digest) (sameKind (.mac 0 0 0 0)) [] = true ∧
     onlyAt (microcodeProgram digest) (sameKind (.crypto 0 none 0 none)) [] = true ∧
     (microcodeProgram digest)[10]? = some (.arith .eq 7 5 2) ∧ (microcodeProgram digest)[11]? = some (.branch 7 13) ∧
-    (microcodeProgram digest)[13]? = some (.store 0 1 4 .na 0 1 none) ∧
+    (microcodeProgram digest)[13]? = some (.store 0 1 4 .rlx 0 1 none) ∧
     entersOnlyFrom (microcodeProgram digest) 13 13 [11] = true ∧
     onlyAt (microcodeProgram digest) (sameKind (.pick 0 0)) [3, 4] = true :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩

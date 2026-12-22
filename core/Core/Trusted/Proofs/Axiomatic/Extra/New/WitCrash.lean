@@ -45,7 +45,7 @@ theorem xCrashOnly_sw_fwd : ∀ i j, Sw xCrashOnly i j → i < j := by
     ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _⟩ |
     ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩
+    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, hi, _, _, _⟩
   · have hc := xCrashOnly_cases i _ hi
     cases hc.2
   · obtain ⟨hlt, -⟩ := h
@@ -67,6 +67,8 @@ theorem xCrashOnly_sw_fwd : ∀ i j, Sw xCrashOnly i j → i < j := by
   · have hc := xCrashOnly_cases _ _ hi
     cases hc.2
   · have hc := xCrashOnly_cases i _ hp.1
+    cases hc.2
+  · have hc := xCrashOnly_cases i _ hi
     cases hc.2
   · have hc := xCrashOnly_cases i _ hi
     cases hc.2

@@ -88,7 +88,7 @@ def TCtl.cellBases (t : TCtl) : Instr → List Nat
   | .wrap key dest => [(t.cap key).base, (t.cap dest).base]
   | .mac _ key _ _ => [(t.cap key).base]
   | .ask q | .take _ q => [t.reg q]
-  | .spawn c _ | .join c | .preempt c => [t.reg c]
+  | .spawn _ c _ | .join c | .preempt c => [t.reg c]
   | _ => []
 /-- The payload of the answer an instruction took, seen from the control after it, as in A. -/
 def TCtl.takenPayload (t' : TCtl) : Instr → Nat

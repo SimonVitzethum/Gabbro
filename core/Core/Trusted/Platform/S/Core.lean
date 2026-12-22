@@ -335,8 +335,8 @@ structure SHw where
   /-- The platform duty of row 18 (`imageIntact`, tied by `hwOkS`): the image and the runtime's
       bookkeeping are kept intact in reality (RX/W^X pages, IOMMU protection of the image region, ECC
       over code and metadata, the loader delivering exactly the elaborated image). Fetch on S reads the
-      code table, never `SState.mem`, and no step reads this field: without the row the model is
-      unchanged, so the goal forces every accepted text to select it. -/
+      code table, never `SState.mem`; without the row a change of the image is the step `hwFlip 18 v`, which
+      `MemSafe` refuses. -/
   imageIntact : Bool := false
   /-- The links into this program are authentic (the `authenticLink` row, as on A and B): no message
       is forged on a linked channel at the context the wire names (`SLink.dstOf`; a forged receipt
@@ -365,7 +365,7 @@ structure SHw where
   /-- The clock is monotonic (row 28; bound by `hwOkS`): without it a `clockJump` step moves the wall
     clock (S has none of its own). -/
   monotonicClock : Bool := false
-  /-- Frequency and every row field stay (row 29; bound by `hwOkS`); without it they may change mid-run. -/
+  /-- Every row field stays (row 29; bound by `hwOkS`); without it a field may change mid-run. -/
   stableHw : Bool := false
   /-- No partial reset (row 30; bound by `hwOkS`): without it a `resetDev` step resets one thread. -/
   noPartialReset : Bool := false
@@ -421,8 +421,8 @@ structure Os where
       of this run, with its calling thread), the ranges mapped in this start (`mapped`, which the host sees as
       its own mappings) and the memory as the thread reads it, the call may return `r` and make the stores `ps`. -/
   answer : HostHist → Nat → List Nat → Bytes → List (Nat × Nat) → Nat → List Pending → Prop
-  /-- The call starts a new thread at instruction `entry` with stack pointer `sp`, if any. -/
-  spawn : Nat → List Nat → Option (Nat × Nat)
+  /-- After the host history the call starts a new thread at `entry` with stack pointer `sp`, or none. -/
+  spawn : HostHist → Nat → List Nat → Option (Nat × Nat)
   /-- The call ends the calling thread. -/
   exits : Nat → Bool
   /-- The addresses the operating system backs with persistent memory: only their bytes survive a crash; every

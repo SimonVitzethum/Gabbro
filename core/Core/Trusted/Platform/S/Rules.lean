@@ -80,19 +80,19 @@ def Rules.image (R : Rules) (p : String) (d : SDecl) (io : SysIO) : SImage where
   io := io
 
 /-- The statements about the code of one program on S, under every operating system that keeps the host
-    contract `c` and on the hardware `hw`: every run keeps every guarantee; the code is noninterferent at every
-    level, without and with time and in probability, keeps its probabilistic guarantees, is deterministic
-    where declared, sequentially consistent without plain atomic stores, portable across store-buffer depths,
-    makes progress and keeps its shares under a fair scheduler, can always go on, refines the ideal run, makes only
-    system calls the contract classifies and masks its declared faults. The contract backs persistently
-    exactly the durable range the image declares, so the answers a crash keeps are those of the durable
-    contents. -/
+    contract `c` and on the hardware `hw`: every run within the declared fault envelope keeps every guarantee; the code
+    is noninterferent at every level on hardware without memory faults (both as on A and B), without and with time and
+    in probability, keeps its probabilistic guarantees, is deterministic where declared, sequentially consistent without
+    plain atomic stores, portable across store-buffer depths, makes progress and keeps its shares under a fair
+    scheduler, can always go on, refines the ideal run, makes only system calls the contract classifies and masks its
+    declared faults. The contract backs persistently exactly the durable range the image declares, so the answers a
+    crash keeps are those of the durable contents. -/
 def ImageKept (img : SImage) (c : OsContract) (hw : SHw) : Prop :=
   (∀ x, c.persistent x = Taint.inDurable img x) ∧
   ∀ os, OsOk c os →
     (∀ tr s, SRun img os hw (SState.start os) tr s → OutsideKeeps tr img hw hw.confined →
-      Guarantees tr img hw s ∧ Guarantees2 tr img hw) ∧
-    (∀ ℓ, Secure img os hw ℓ false ∧ Secure img os hw ℓ true ∧ ProbSecure img os hw ℓ) ∧
+      (∀ k pt, img.decl.faults = some (k, pt) → faultsIn tr ≤ k) → Guarantees tr img hw s ∧ Guarantees2 tr img hw) ∧
+    (hw.faults = false → ∀ ℓ, Secure img os hw ℓ false ∧ Secure img os hw ℓ true ∧ ProbSecure img os hw ℓ) ∧
     ProbGuaranteesS img os hw ∧ Deterministic img os hw ∧ SeqConsistent img os hw ∧ Portable img os hw ∧
     Progresses img os hw ∧ SharesKept img os hw ∧ Continues img os hw ∧ RefinesIdealS img os hw ∧ EffectsFaithful img os
       hw ∧
@@ -103,8 +103,8 @@ def ImageKept (img : SImage) (c : OsContract) (hw : SHw) : Prop :=
     contract and every hardware its selected rows admit (`hwOk`), the code the rules produce keeps every
     statement; and accepted programs linked into a system keep progress. It is a statement about that code
     alone and names neither machine A nor machine B. Composition holds under the S counterpart of the A/B
-    composition gate (`faults = false ∧ cpuFaults = false` per composed program; `ImageKept` itself
-    carries no fault premise): a fault step may flip the word selecting the message. -/
+    composition gate (`faults = false ∧ cpuFaults = false` per composed program): a fault step may
+    flip the word selecting the message. -/
 def SGoal (R : Rules) (declOf : String → SDecl) (contractOf : String → OsContract)
     (accepts : String → Prop) (hwOk : String → SHw → Prop) : Prop :=
   (∀ p, accepts p → R.Splits p ∧ ∀ hw, hwOk p hw → ImageKept (R.image p (declOf p) (contractOf p).io) (contractOf p) hw)

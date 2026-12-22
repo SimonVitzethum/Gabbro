@@ -24,7 +24,7 @@ def TChoice.Fits (code : Code) (hw : Hw) (s : State) (c : Ctx) (fw : List (Loc �
         ∃ t, code.instr l.pc = some (.jump t) ∧ pc' = l.pc + 1
   | .forward idx => ∃ r k off order ty width a' v, code.instr l.pc = some (.load r k off order ty width) ∧
       fw[idx]? = some (a', v) ∧ (a' = l.addr k off ∨ hw.storeBypass = true)
-  | .pass => ∃ i, code.instr l.pc = some i ∧ i.passable = true
+  | .pass => ∃ i, code.instr l.pc = some i ∧ (i.passable = true ∨ ∃ d, i = .switchDomain d)
   | .alloc _ => (∃ k size label kind purpose layout exec,
       code.instr l.pc = some (.alloc k size label kind purpose layout exec)) ∨
       (∃ k st size label kind purpose layout exec,
@@ -43,7 +43,8 @@ def TChoice.Fits (code : Code) (hw : Hw) (s : State) (c : Ctx) (fw : List (Loc �
     any word. Start address/direction free (over-approximates every predictor). A load may be fed by an
     earlier store of the run (`fw`), as the store buffer forwards it. A clock read shows the clock after
     the preceding instructions (`tl` timeline at start, `done` ticks run; an isolated domain's clock also
-    gains durations run so far). The script holds every choice, and no value but the number of a `divStale none`.
+    gains durations run so far). The script holds every choice (a start reports success, as an allocation),
+    and no value but the number of a `divStale none`.
     Summed durations are its last counter index. -/
 inductive Transient (code : Code) (hw : Hw) (s : State) (c : Ctx) (tl : List (Ctx × Nat)) :
     List (Ctx × Nat) → List (Loc × Nat) → Nat → Ctl → Nat → Nat → Nat → List TChoice → Prop where
@@ -53,7 +54,7 @@ inductive Transient (code : Code) (hw : Hw) (s : State) (c : Ctx) (tl : List (Ct
     Option Step}
       {sc : List TChoice} :
       code.instr l.pc = some i → i.transient hw.specBarrier hw.specFollowsCode = true → i.passable = false →
-      (∀ cr, i ≠ .clock cr) →
+      (∀ cr, i ≠ .clock cr) → (∀ c₀ c' dm, r ≠ some (.spawnFail c₀ c' dm)) →
       Exec hw s c l (hw.dur i w (ctlView l i)) tl i r l' →
       Transient code hw s c tl (done ++ [(c, hw.dur i w (ctlView l i))]) (Step.stores r ++ fw) n l' (hw.touch w i
         (touchOf l l' i)) w' ds sc →
@@ -115,11 +116,11 @@ inductive Transient (code : Code) (hw : Hw) (s : State) (c : Ctx) (tl : List (Ct
       Transient code hw s c tl done fw (n + 1) l w w' (hw.dur (.load r k off order ty width) w (ctlView l (.load r k off
         order ty width)) + ds) (.forward i :: sc)
     /-- A lock or a join is passed as if it had succeeded, whatever its holder or the joined context does (speculative
-    concurrent use: a critical section runs
-      transiently while another context holds the lock). -/
+    concurrent use), and a stop or a domain switch is passed with the registers the run has: the core runs on past
+    both before anything clears them (`step` runs a domain switch with its registers cleared). -/
   | pass {done : List (Ctx × Nat)} {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' ds : Nat} {i : Instr} {sc : List
     TChoice} :
-      code.instr l.pc = some i → i.passable = true →
+      code.instr l.pc = some i → (i.passable = true ∨ ∃ d, i = .switchDomain d) →
       Transient code hw s c tl (done ++ [(c, hw.dur i w (ctlView l i))]) fw n l.next (hw.touch w i (touchOf l l.next i))
         w' ds sc →
       Transient code hw s c tl done fw (n + 1) l w w' (hw.dur i w (ctlView l i) + ds) (.pass :: sc)

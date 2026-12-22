@@ -73,7 +73,7 @@ def BoundedFair (img : SImage) (os : Os) (hw : SHw) (b : Nat) (st : Nat → SSta
     nothing, and neither does a loop of other system calls (mapping memory again and again). -/
 def Advances (img : SImage) (os : Os) (hw : SHw) (st : Nat → SState) (lb : Nat → SEv) (m k : Nat) : Prop :=
   (∃ n args r ps, lb m = .call k n args r ps ∧ ((img.io.output n args).isSome ∨ (img.io.input n args).isSome ∨
-    (os.spawn n args).isSome ∨ os.exits n = true)) ∨
+    (os.spawn (st m).hist n args).isSome ∨ os.exits n = true)) ∨
   ∃ t o, ((∃ rip, lb m = .exec k rip) ∨ ∃ n args r ps, lb m = .call k n args r ps) ∧
     (st m).threads k = some t ∧ img.ann t.rip = some o ∧
     (o.read t).synchronizes (fun pt => img.decl.outside pt && !img.decl.device pt) = true ∧

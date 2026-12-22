@@ -12,7 +12,7 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
   have hpos : 0 < 2 ^ 64 := Nat.lt_of_lt_of_le (by decide) (Nat.le_self_pow (Nat.ne_of_gt (by decide : 64 > 0)) 2)
   have hg : OsOk genericContract genericOs := by
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro hist n args view mapped
       by_cases h0 : n = 0
       · exact ⟨0, [], rfl, by rw [if_pos h0]; exact hpos⟩
@@ -114,7 +114,7 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
     · intro hist n args view mapped r ps hanswer p hp
       obtain ⟨rfl, -⟩ := hanswer
       exact absurd hp List.not_mem_nil
-    · intro n args e sp h
+    · intro _ n args e sp h
       by_cases h3 : n = 3
       · subst h3
         change (if 3 = 3 then some (args.getD 0 0, args.getD 1 0) else none) = some (e, sp) at h
@@ -202,6 +202,7 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
     · intro x; rfl
     · intro hist _ n args args' view mapped r ps _ hblind _ hlen hagree hanswer
       cases hblind
+    · intro _ _ _ _ _ _; rfl
     · intro hist n args view mapped r ps hrevoke hanswer
       have hn7 : n = 7 := by
         by_contra hn
@@ -268,7 +269,7 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
       subst hps; cases hp
   refine ⟨hg, ⟨hg.total, hg.answerWord, hg.inputsFree, hg.readsOnly, hg.stores, hg.spawns, hg.exits,
     hg.stops, hg.spawnAnswers, hg.spawnFails, hg.stopAnswer, hg.mapsFixed, hg.persists, ?_,
-    hg.revokeAnswer, hg.keepsRegs, hg.keepsFlags, hg.mapsAgree, hg.fixedAgree, hg.blocksAgree,
+    fun _ _ _ _ _ _ => rfl, hg.revokeAnswer, hg.keepsRegs, hg.keepsFlags, hg.mapsAgree, hg.fixedAgree, hg.blocksAgree,
     hg.disjointMaps, hg.freshRandom, hg.zeroesMaps, hg.fairSched, ?_, hg.faultAnswer,
     hg.signalsAgree, hg.fillFault⟩⟩
   intro hist hist' n args args' view mapped r ps _ hblind _ hlen hagree hanswer

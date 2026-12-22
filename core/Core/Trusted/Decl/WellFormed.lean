@@ -70,7 +70,7 @@ def deviceQuestionsDisjoint (ps₁ ps₂ : List Nat) : Prop :=
     with a positive durable region holding every atom's words; asking devices declare queue base, two
     asking devices' progressions disjoint; monitor secure ≠ normal; no correctable parameter zero; device
     base >0; every word < `2 ^ 64`; sends+asks both-or-neither; row kinds in `rowKinds` (0–31),
-    argument-less kinds only with argument zero; a row of kind 6 only with a declared `constTime` line
+    argument-less kinds only with argument zero; a row of kind 6 only with a declared `consttime` line
     (the constant duration it bounds, so the constant-time legs are never vacuous for such a text);
     row 16 (`pageBound`) only with argument ≥ 9, because
     both S contracts pin 4096-byte pages (`pageWords = 512`); no post-header declaration-like line. -/

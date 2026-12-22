@@ -178,6 +178,8 @@ def CodeModel.NonVacuousMid (M : CodeModel) : Prop :=
   (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ ¬ (∀ pc i, pc + 1 = deviceBaseOfText p → (M.code p).instr pc = some i → (∃ t,
     i = .jump t) ∨ i = .stop)) ∧
   (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ ¬ durableMappableS p) ∧
+  (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ durableOfText p ≠ none ∧ 8 ∈ M.rowsOf p) ∧
+  (∃ p, M.accepts p ∧ durableOfText p ≠ none) ∧
   (∃ p, ¬ M.accepts p ∧ (stripText? 0 p.toList) = none) ∧
   (∀ p, M.accepts p → ∃ h, M.rowsHold p h) ∧
   (∀ p, M.accepts p → ∃ hw os, M.hwOkS p hw ∧ S.OsOk (M.scontract p) os) ∧

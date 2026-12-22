@@ -132,7 +132,14 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
             some (.crypto c key (some (nl0, ((State.empty dom dR).after (run.take i)).word nl0)) purpose algo d nf) from by
           rw [← hn.trans hnv]
           exact he)
-        refine ⟨hHolds, hReads, fun j c' key'' nonce'' purpose' algo'' d' nf'' hne hej hkb hkg nl' hn'' => ?_⟩
+        have hseed : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).seedVal nl0 = 0 := by
+          unfold Execution.seedVal
+          split
+          · split <;> rfl
+          · rfl
+        refine ⟨hHolds,
+          hReads.imp id (fun h => ⟨h.1, h.2.1.trans hseed.symm, h.2.2⟩),
+          fun j c' key'' nonce'' purpose' algo'' d' nf'' hne hej hkb hkg nl' hn'' => ?_⟩
         · obtain ⟨K, NJ, AJ, hrj, hK, hNJ, _⟩ := run_crypto_of hej
           have hjl : j < run.length := (List.getElem?_eq_some_iff.mp hrj).1
           have hKl : K.loc = key'.loc := by

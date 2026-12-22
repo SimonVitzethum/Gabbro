@@ -373,13 +373,16 @@ def STrace.ByteFromOutside (tr : STrace) (i x : Nat) : Prop :=
     ((∃ v, e = SEv.fault x v) ∨ ∃ p v, e = SEv.outside p x v) ∧
     ∀ m', m < m' → m' < i → ¬ tr.WritesMem img m' x
 
+/-- What a start call answered with `r` tells: `1` where a thread starts, `0` where it fails (`OsOk.spawnFails`). -/
+def spawnTold (r : Nat) : Nat := if r = 2 ^ 64 - 1 then 0 else 1
+
 /-- One step of a context as its behaviour records it: a system call with its number, arguments, answer and
     the memory it sends (so an output is recorded with its channel, question, payload and bytes); a load with
     its address and the word it reads; any other instruction with its marked operation only. -/
 def stepRecord (tr : STrace) (i : Nat) : Option (Option SOpV × Nat × List Nat × Nat × List Nat) :=
   match tr[i]? with
   | some (s, SEv.call k n args r _) =>
-    some (tr.op img i, n, args, if img.io.spawns n = true then 0 else r, sentBytes img s k n args)
+    some (tr.op img i, n, args, if img.io.spawns n = true then spawnTold r else r, sentBytes img s k n args)
   | some (s, SEv.exec k' rip) => match s.threads k', img.code rip with
     | some t, some (.load _ o) => some (tr.op img i, t.addr o, [], read64 (t.view s.mem) (t.addr o), [])
     | some t, some (.xchg o _) | some t, some (.cmpxchg o _) =>
@@ -433,7 +436,7 @@ noncomputable def behaviourIn (θ : Nat → Nat) (tr : STrace) (c n : Nat) :
       | some (s, SEv.call kk m args r pps) => some (tr.op img i, m,
           args.mapIdx fun j a => if (img.io.output m args).isSome ∧ img.io.payloadArg m = some j then a
             else if mappedAddr img tr n a then θ a else a,
-          if img.io.spawns m = true then 0 else if img.io.mapsKind m args then
+          if img.io.spawns m = true then spawnTold r else if img.io.mapsKind m args then
             match img.io.maps m args r with | some _ => θ r + 1 | none => 0
           else r,
           sentBytes img s k m args)
@@ -458,7 +461,7 @@ noncomputable def toldIn (θ : Nat → Nat) (tr : STrace) (c n : Nat) :
   (List.range tr.length).filterMap fun i => if tr.startOf i = n then match tr[i]? with
     | some (s, SEv.call k m args r ps) =>
       if (s.threads k).bind (fun t => img.decl.ctxOf t.entry) = some c then
-        some (0, [], if img.io.spawns m = true then 0
+        some (0, [], if img.io.spawns m = true then spawnTold r
           else if (img.io.input m args).isNone ∧ img.io.mapsKind m args then
             (if (img.io.maps m args r).isSome then 1 else 0) else r,
           ps.map fun p => ⟨θ p.addr, p.bytes⟩) else none

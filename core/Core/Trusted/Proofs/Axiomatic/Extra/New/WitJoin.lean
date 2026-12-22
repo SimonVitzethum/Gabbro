@@ -41,7 +41,8 @@ theorem xJoin_noSw : ∀ i j, ¬ Sw xJoin i j := by
   rcases hs with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, _⟩ | ⟨_, hh⟩ | ⟨c, c', d, e, _, hi, hj, hc, _⟩ |
     ⟨c, c', _shp, hi, _⟩ | ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ |
     ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩
+    ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩ |
+    ⟨_, _, _, _, _, _, hi, _, _, _⟩
   · obtain ⟨_, heq⟩ := xJoin_cases _ _ hi; cases heq
   · rcases hh with ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _⟩ | ⟨_, hi⟩ |
       ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ |
@@ -65,6 +66,7 @@ theorem xJoin_noSw : ∀ i j, ¬ Sw xJoin i j := by
   · obtain ⟨_, heq⟩ := xJoin_cases _ _ hi; cases heq
   · obtain ⟨_, heq⟩ := xJoin_cases _ _ hi; cases heq
   · obtain ⟨_, heq⟩ := xJoin_cases _ _ hp.1; cases heq
+  · obtain ⟨_, heq⟩ := xJoin_cases _ _ hi; cases heq
   · obtain ⟨_, heq⟩ := xJoin_cases _ _ hi; cases heq
 
 /-- The join run is well formed. -/
@@ -262,7 +264,8 @@ theorem xLock_noSw : ∀ i j, ¬ Sw xLock i j := by
   rcases hs with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, _⟩ | ⟨_, hh⟩ | ⟨c, c', d, e, _, hi, hj, hc, _⟩ |
     ⟨c, c', _shp, hi, _⟩ | ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ |
     ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩
+    ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩ |
+    ⟨_, _, _, _, _, _, hi, _, _, _⟩
   · obtain ⟨_, heq⟩ := xLock_cases _ _ hi; cases heq
   · rcases hh with ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _⟩ | ⟨_, hi⟩ |
       ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ |
@@ -286,6 +289,7 @@ theorem xLock_noSw : ∀ i j, ¬ Sw xLock i j := by
   · obtain ⟨_, heq⟩ := xLock_cases _ _ hi; cases heq
   · obtain ⟨_, heq⟩ := xLock_cases _ _ hi; cases heq
   · obtain ⟨_, heq⟩ := xLock_cases _ _ hp.1; cases heq
+  · obtain ⟨_, heq⟩ := xLock_cases _ _ hi; cases heq
   · obtain ⟨_, heq⟩ := xLock_cases _ _ hi; cases heq
 
 /-- The lock run is well formed. -/

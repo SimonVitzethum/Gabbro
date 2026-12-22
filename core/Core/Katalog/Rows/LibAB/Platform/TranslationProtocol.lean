@@ -41,18 +41,18 @@ theorem translation_region_guarded (ts ps : Nat) :
     (∀ a i, (translationProgram ts ps)[a]? = some i → Instr.setsHandle 3 i = true → a = 31) ∧
     (∀ a i t, (translationProgram ts ps)[a]? = some i → Instr.target i = some t → 31 ≤ t → t ≤ 38 →
       a = 56 ∨ a = 57 ∨ (31 ≤ a ∧ a ≤ 38)) ∧
-    (translationProgram ts ps)[13]? = some (.load 7 0 1 .na 0 1) ∧
+    (translationProgram ts ps)[13]? = some (.load 7 0 1 .rlx 0 1) ∧
     (translationProgram ts ps)[14]? = some (.const 16 ts) ∧
     (translationProgram ts ps)[15]? = some (.arith .lt 17 7 16) ∧
     (translationProgram ts ps)[16]? = some (.branch 17 18) ∧
     (translationProgram ts ps)[17]? = some (.jump 25) ∧ entersOnlyFrom (translationProgram ts ps) 18 24 [16] = true ∧
-    (translationProgram ts ps)[20]? = some (.load 8 4 7 .na 0 1) ∧
+    (translationProgram ts ps)[20]? = some (.load 8 4 7 .rlx 0 1) ∧
     (translationProgram ts ps)[21]? = some (.branch 8 44) ∧
-    (translationProgram ts ps)[22]? = some (.load 8 1 7 .na 0 1) ∧
+    (translationProgram ts ps)[22]? = some (.load 8 1 7 .rlx 0 1) ∧
     (translationProgram ts ps)[24]? = some (.branch 8 44) ∧
     (translationProgram ts ps)[30]? = some (.jump 9) ∧ (translationProgram ts ps)[43]? = some (.jump 9) ∧
     entersOnlyFrom (translationProgram ts ps) 44 47 [21, 24] = true ∧
-    (translationProgram ts ps)[44]? = some (.load 9 0 2 .na 0 1) ∧
+    (translationProgram ts ps)[44]? = some (.load 9 0 2 .rlx 0 1) ∧
     (translationProgram ts ps)[45]? = some (.const 18 ps) ∧
     (translationProgram ts ps)[46]? = some (.arith .lt 19 9 18) ∧
     (translationProgram ts ps)[47]? = some (.branch 19 49) ∧

@@ -22,7 +22,7 @@ def NoDownFlow (x : Execution) : Prop :=
 /-- Cryptographic hygiene: no access touches a key cell; a crypto operation uses a key cell for its own
     purpose, algorithm chosen by no outside answer, nonce from a nonce cell whose value no other operation
     with the same key (base+gen) uses (without a nonce only the one operation with that key), on a held
-    handle with the claimed nonce the value the update `nf` names (zero if none); a wrap takes a key cell
+    handle with the claimed nonce the value the update `nf` names (the start word if none); a wrap takes a key cell
     and writes at a live data cell outside the durable region (not code/key/nonce) through a held writable
     handle; the key leaves only by wrap; a constant-time comparison reads no key cell; key/nonce/wrap cells
     have positive size; no read/persist after a wrap (by index, as in A), nor comparison of its destination
@@ -42,7 +42,7 @@ def CryptoHygiene (x : Execution) : Prop :=
         ∃ n size owner label p, x.Created n nl size hn.gen owner label .nonce p ∧ 0 < size) ∧
       ((∃ w, nf = some w ∧ x.Updates w nl ∧ x.UpdateValue w nl v ∧ w < i ∧ ¬ Hb x i w ∧ x.Survives w nl i ∧
         ∀ u, x.Updates u nl → Hb x w u → Hb x u i → ¬ x.SurelySurvives u nl i) ∨
-      (nf = none ∧ v = 0 ∧ ∀ u, x.Updates u nl → Hb x u i → ¬ x.SurelySurvives u nl i)) ∧
+      (nf = none ∧ v = x.seedVal nl ∧ ∀ u, x.Updates u nl → Hb x u i → ¬ x.SurelySurvives u nl i)) ∧
       ∀ j c' key' nonce' purpose' algo' d' nf', j ≠ i →
         x.event j = some (.crypto c' key' nonce' purpose' algo' d' nf') → key'.base = key.base → key'.gen = key.gen →
         ∀ nl', nonce' ≠ some (nl', v)) ∧
@@ -101,7 +101,8 @@ def Erasure (x : Execution) (outside : Ctx → Bool) : Prop :=
   (∀ i c d' shp, x.event i = some (.switchDomain c d' shp) → ∀ d, x.DomainAt c i d →
     ∀ w h e a dur, x.event w = some (.access h e a dur) → e.kind.writes = true → 0 < e.label →
       x.DomainAt e.ctx w d → w < i →
-        (∃ z, ((∃ c h, x.event z = some (.erase c h) ∧ x.Covers h e.loc) ∧ Hb x w z ∧ Hb x z i) ∨
+        (∃ z, ((∃ c h, x.event z = some (.erase c h) ∧ x.Covers h e.loc) ∧
+            (Hb x w z ∨ (x.TakenOver e.ctx z ∧ w < z)) ∧ Hb x z i) ∨
           (((∃ c base size gen owner label kind purpose d ly shp, x.event z = some (.alloc c base size gen owner label
               kind purpose d ly shp) ∧ base ≤ e.loc ∧ e.loc < base + size ∧ ¬ x.KeepsAt z) ∨
             x.FreshAt z e.loc ∨
@@ -126,7 +127,8 @@ def Erasure (x : Execution) (outside : Ctx → Bool) : Prop :=
         ∀ b n, x.durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n))) ∧
   (∀ i h, x.EndsLife i h → ∀ w hw e a dur, x.event w = some (.access hw e a dur) →
     e.kind.writes = true → 0 < e.label → hw.base = h.base → hw.gen = h.gen → w < i →
-      (∃ z, ((∃ c hh, x.event z = some (.erase c hh) ∧ x.Covers hh e.loc) ∧ Hb x w z ∧ Hb x z i) ∨
+      (∃ z, ((∃ c hh, x.event z = some (.erase c hh) ∧ x.Covers hh e.loc) ∧
+          (Hb x w z ∨ (x.TakenOver e.ctx z ∧ w < z)) ∧ Hb x z i) ∨
         (((∃ c base size gen owner label kind purpose d ly shp, x.event z = some (.alloc c base size gen owner label
             kind purpose d ly shp) ∧ base ≤ e.loc ∧ e.loc < base + size ∧ ¬ x.KeepsAt z) ∨
           x.FreshAt z e.loc ∨

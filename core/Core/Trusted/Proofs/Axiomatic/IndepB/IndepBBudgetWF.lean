@@ -53,7 +53,7 @@ theorem xBudget_noSw : ∀ i j, ¬ Sw xBudget i j := by
     ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩
+    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, hi, _, _, _⟩
   · have hc := xBudget_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
@@ -87,6 +87,8 @@ theorem xBudget_noSw : ∀ i j, ¬ Sw xBudget i j := by
   · have hc := xBudget_cases i _ hp.1
     rcases hc with ⟨_, heq⟩
     cases heq
+  · have hc := xBudget_cases i _ hi
+    rcases hc with ⟨_, heq⟩ <;> cases heq
   · have hc := xBudget_cases i _ hi
     rcases hc with ⟨_, heq⟩ <;> cases heq
 

@@ -113,7 +113,7 @@ theorem systemKept_unlinked (codes : Nat → Code) (decls : Nat → Decl) (hws :
     (u₀ : Nat → CSys) : SystemKept codes decls hws n [] u₀ := by
   intro state label _ _
   refine ⟨fun t k j c m _ hd => ?_, fun l hl => (nomatch hl), fun _ hex => ?_,
-    fun m _ _ _ _ _ g hg hwait => ?_⟩
+    fun m g hg hwait _ => ?_⟩
   · revert hd
     unfold deliver
     split
@@ -122,7 +122,7 @@ theorem systemKept_unlinked (codes : Nat → Code) (decls : Nat → Decl) (hws :
   · obtain ⟨t₀, g, hg, -, -, h⟩ := hex
     obtain ⟨p, hp⟩ := List.exists_mem_of_ne_nil g hg
     rcases h p hp with ⟨p', -, hstuck⟩ | ⟨l, hl, -⟩
-    · obtain ⟨_, _, _, _, _, _, _, _, hfeed⟩ := hstuck.2 t₀ (Nat.le_refl _)
+    · obtain ⟨_, _, _, _, _, _, _, _, hfeed⟩ := hstuck.1.2 t₀ (Nat.le_refl _)
       obtain ⟨x, hx, _⟩ := hfeed
       cases hx
     · cases hl
@@ -239,7 +239,7 @@ theorem stepsWithoutEnd_blocked_erfuellbar :
         rw [h0] at hi
         cases hi
   exact ⟨joinCode, probDecl [], plainHw, joinState, 0, 3, [],
-    ⟨Or.inr (Or.inr hblocked), fun ch hch => absurd hch List.not_mem_nil⟩, hblocked,
+    ⟨Or.inl rfl, Or.inr (Or.inr hblocked), fun ch hch => absurd hch List.not_mem_nil⟩, hblocked,
     by show (0 : Nat) < 3; omega, rfl, rfl⟩
 
 /-- A stop step of a started, unended, non-outside context at a `stop` instruction, with the state it
@@ -332,7 +332,7 @@ theorem stepsWithoutEnd_joinNotBlocked_erfuellbar :
     · refine ⟨fun h => ?_, fun h => ?_, fun l v h => ?_, fun c' pc r v' cap h => ?_, fun c' pc r v' cap npc h => ?_⟩
       all_goals cases Option.some.inj h
   have hnot : ¬ StepsWithoutEnd joinWorkerCode (probDecl []) plainHw joinWorkerState 0 3 [] := by
-    rintro ⟨hdisj, -⟩
+    rintro ⟨-, hdisj, -⟩
     rcases hdisj with h | h | h
     · simp only [actsCount, List.filter_nil, List.length_nil] at h
       omega
@@ -342,41 +342,26 @@ theorem stepsWithoutEnd_joinNotBlocked_erfuellbar :
   exact ⟨joinWorkerCode, probDecl [], plainHw, joinWorkerState, 0, 3, [], hnot, hprog,
     by show (0 : Nat) < 3; omega, rfl, rfl⟩
 
-/-- Satisfiable: a crash at the very start is `Broken` once, and every later step lies after the last
-    `Broken`, so the liveness conjuncts speak from the stretch after it (the canonical `t0 = 1`). -/
-theorem systemKept_afterBroken_erfuellbar :
-    ∃ (w : Wiring) (n : Nat) (state : Nat → (Nat → CSys) × Buffer)
-      (label : Nat → Nat → Option CEv) (t0 m : Nat),
-      Broken w n state label 0 ∧ t0 ≤ m ∧ (∀ s, t0 ≤ s → s < m → ¬ Broken w n state label s) ∧
-      (∀ s, s < m → Broken w n state label s → s < t0) ∧
-      (t0 = 0 ∨ Broken w n state label (t0 - 1)) ∧
-      (∀ s, t0 ≤ s → ¬ Broken w n state label s) := by
-  have hnb : ∀ s, 1 ≤ s →
-      ¬ Broken [] 1 (fun _ => (fun _ => (⟨{ State.empty (fun _ => 0) with started := fun _ => true }, fun c => Ctl.init { instr := fun _ => none, entry := fun _ => 0 } c, fun _ => 0, []⟩ : CSys), []))
-        (fun t k => if t = 0 ∧ k = 0 then some (.env .crash) else none) s := by
-    intro s hs hb
-    obtain ⟨k, hk, hor⟩ := hb
-    have hk0 : k = 0 := by omega
-    subst hk0
-    rcases hor with hor | hor | ⟨kk, j, c, m, hmem, -, -⟩
-    · change (if s = 0 ∧ (0 : Nat) = 0 then some (CEv.env .crash) else none) =
-        some (CEv.env .crash) at hor
-      rw [if_neg (fun hc => absurd hc.1 (by omega))] at hor
-      cases hor
-    · change (if s = 0 ∧ (0 : Nat) = 0 then some (CEv.env .crash) else none) =
-        some (CEv.env .crashWarm) at hor
-      rw [if_neg (fun hc => absurd hc.1 (by omega))] at hor
-      cases hor
-    · cases hmem
-  refine ⟨[], 1, fun _ => (fun _ => (⟨{ State.empty (fun _ => 0) with started := fun _ => true }, fun c => Ctl.init { instr := fun _ => none, entry := fun _ => 0 } c, fun _ => 0, []⟩ : CSys), []),
-    fun t k => if t = 0 ∧ k = 0 then some (.env .crash) else none, 1, 2,
-    ⟨0, by decide, Or.inl rfl⟩, by decide, fun s hs1 _ => hnb s hs1, ?_,
-    Or.inr ⟨0, by decide, Or.inl rfl⟩, fun s hs1 => hnb s hs1⟩
-  intro s hs hb
-  have hs01 : s = 0 ∨ s = 1 := by omega
-  rcases hs01 with rfl | rfl
-  · decide
-  · exact absurd hb (hnb 1 (Nat.le_refl 1))
+/-- Before every step there is a point after the last `Broken` step before it: a stretch without loss or crash up to
+    any step always exists, so the group clause of `SystemKept` speaks of every step and names no such point. -/
+theorem brokenLast_exists (w : Wiring) (n : Nat) (state : Nat → (Nat → CSys) × Buffer)
+    (label : Nat → Nat → Option CEv) (m : Nat) :
+    ∃ t0, t0 ≤ m ∧ (∀ s, t0 ≤ s → s < m → ¬ Broken w n state label s) ∧
+      (∀ s, s < m → Broken w n state label s → s < t0) ∧ (t0 = 0 ∨ Broken w n state label (t0 - 1)) := by
+  induction m with
+  | zero => exact ⟨0, Nat.le_refl 0, fun s _ h => absurd h (Nat.not_lt_zero s),
+      fun s h => absurd h (Nat.not_lt_zero s), Or.inl rfl⟩
+  | succ m ih =>
+    by_cases hb : Broken w n state label m
+    · exact ⟨m + 1, Nat.le_refl _, fun s h1 h2 => by omega, fun s h _ => h, Or.inr hb⟩
+    · obtain ⟨t0, ht, h1, h2, h3⟩ := ih
+      refine ⟨t0, Nat.le_succ_of_le ht, fun s hs hsm => ?_, fun s hsm hsb => ?_, h3⟩
+      · rcases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ hsm) with h | rfl
+        · exact h1 s hs h
+        · exact hb
+      · rcases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ hsm) with h | rfl
+        · exact h2 s h hsb
+        · exact absurd hsb hb
 
 /-- Satisfiable: an outside answer on a fed question at a context the wire does not name is an outside
     step of the composite (authenticity is context-exact), while the same answer at the wire's own context

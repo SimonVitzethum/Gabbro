@@ -39,7 +39,8 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     ⟨c, v, e, c', h, shp, hI, hJ, hloc, hgen, hc0, hnospawn, hnoc⟩ |
     ⟨c, v, dd, a, shp, c', h, shp₂, hI, hJ, hloc, hgen, hc0, hnospawn, hnoc⟩ |
     ⟨c, v, dd, shp, c', h, shp₂, hI, hJ, hloc, hgen, hc0, hnospawn, hnoc⟩ |
-    ⟨c, v, e, l, hI, hJ, hloc, hnoDev, hnoDrain, hnoc⟩ | ⟨c, v, e, val, hI, hJ, hnovel⟩
+    ⟨c, v, e, l, hI, hJ, hloc, hnoDev, hnoDrain, hnoc⟩ | ⟨c, v, e, val, hI, hJ, hnovel⟩ |
+    ⟨c, c', h, shp, shp₂, hI, hJ, hnoc⟩
   · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inl ⟨c, c', l, r, ev_of_run hI, ev_of_run hJ,
       fun k k1 k2 c'' r'' => ⟨fun he => (hno k k1 k2 c'' r'').1 (run_release_of (dR := dR) (dom := dom) he),
         fun he => (hno k k1 k2 c'' r'').2 (run_acquire_of (dR := dR) (dom := dom) he)⟩⟩⟩))
@@ -339,7 +340,8 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     rw [hI'] at hms
     have hkw : e.kind = .write := hms.1
     refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr ⟨toHandle v, e, val, ev_of_run hI, ev_of_run hJ, ⟨ev_of_run hI, by rw [hkw]; rfl, rfl, hij, ?_, ?_⟩⟩))))))))))
+      (Or.inr (Or.inl ⟨toHandle v, e, val, ev_of_run hI, ev_of_run hJ,
+        ⟨ev_of_run hI, by rw [hkw]; rfl, rfl, hij, ?_, ?_⟩⟩)))))))))))
     intro k h1 h2
     refine ⟨?_, ?_, ?_⟩
     · intro hev
@@ -471,5 +473,17 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
                 simp only [identStep, hevK]
                 exact ih'
       exact haliveKey j hij (Nat.le_refl j)
+  · exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      ⟨c, c', _, toHandle h, shp, shp₂, ev_of_run hI, ev_of_run hJ, hij, fun k k1 k2 =>
+        ⟨fun hev => (hnoc k k1 k2).1 ((crash_reading (dR := dR) (dom := dom)).mpr hev),
+          fun hev => (hnoc k k1 k2).2 ((crashWarm_reading (dR := dR) (dom := dom)).mpr hev)⟩⟩)))))))))))
+
+/-- A device compromised before a step in A is compromised before it in the reading. -/
+theorem takenOver_read {dom : Ctx → Domain} {run : Run} {c : Ctx} {j : Nat} (h : TakenOver run c j) :
+    (readX dom dR run).TakenOver c j := by
+  obtain ⟨k, shp, hkj, hk, hnoc⟩ := h
+  exact ⟨k, _, shp, hkj, ev_of_run hk, fun m h1 h2 =>
+    ⟨fun hev => (hnoc m h1 h2).1 ((crash_reading (dR := dR) (dom := dom)).mpr hev),
+      fun hev => (hnoc m h1 h2).2 ((crashWarm_reading (dR := dR) (dom := dom)).mpr hev)⟩⟩
 
 end Gabbro.Core.AB

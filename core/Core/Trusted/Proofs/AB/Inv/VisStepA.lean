@@ -233,6 +233,36 @@ theorem creator_step (s : State) (evs : List Ev) (r : Step) (hr : ∀ snap : Sna
   | restore snap => exact absurd rfl (hr snap)
   | _ => rfl
 
+/-- The key of the last cell at the declared base decides on the reading what `State.keeps` decides on A. -/
+theorem keeps_eq_key {s : State} {b n : Nat} (hd : s.durRegion = some (b, n)) (c : Ctx) (base size : Nat)
+    (label : Label) (kind : Kind) (exec : Bool) :
+    (decide (base = b) && decide (some size = some n) &&
+      keyFlowsInto ((s.cells b).map cellKey) (some (label, s.dom c, toCellKind kind exec))) =
+      s.keeps c base size label kind exec := by
+  unfold State.keeps
+  rw [hd]
+  have hs : decide (some size = some n) = decide (size = n) := by
+    by_cases hsn : size = n
+    · rw [decide_eq_true (congrArg some hsn), decide_eq_true hsn]
+    · rw [decide_eq_false (fun h => hsn (Option.some.inj h)), decide_eq_false hsn]
+  rw [hs]
+  by_cases hb : base = b
+  · subst hb
+    cases hc : s.cells base with
+    | none => exact Bool.and_true _
+    | some cell =>
+      show (decide (base = base) && decide (size = n) &&
+        keyFlowsInto (some (cellKey cell)) (some (label, s.dom c, toCellKind kind exec))) = _
+      rw [keyFlowsInto_cellKey]
+  · rw [decide_eq_false hb, Bool.false_and, Bool.false_and]
+    cases s.cells base with
+    | none =>
+      show false = (decide (base = b) && decide (size = n))
+      rw [decide_eq_false hb, Bool.false_and]
+    | some cell =>
+      show false = (decide (base = b) && decide (size = n) && cell.keepsFor (s.dom c) label kind exec)
+      rw [decide_eq_false hb, Bool.false_and, Bool.false_and]
+
 /-- The reading counts the creation of a cell as the durable cell created again exactly when A keeps its
     contents. -/
 theorem keepsIn_alloc {s : State} {evs : List Ev}
@@ -241,9 +271,10 @@ theorem keepsIn_alloc {s : State} {evs : List Ev}
     (layout : Nat → Option (Nat × Nat)) (exec : Bool) (shp : Nat) :
     keepsIn s.durRegion (evs ++ [readStep s evs (.alloc c base size label kind purpose dur layout exec shp)])
       evs.length = s.keeps c base size label kind exec := by
-  unfold State.keeps
   rcases hd : s.durRegion with _ | ⟨b, n⟩
-  · rfl
+  · unfold State.keeps
+    rw [hd]
+    rfl
   · show (allocAt b (evs ++ [readStep s evs (.alloc c base size label kind purpose dur layout exec shp)])[evs.length]? &&
         decide (allocExtent (evs ++ [readStep s evs (.alloc c base size label kind purpose dur layout exec shp)])[evs.length]? =
           some n) &&
@@ -251,28 +282,7 @@ theorem keepsIn_alloc {s : State} {evs : List Ev}
           evs.length)
           (allocKey (evs ++ [readStep s evs (.alloc c base size label kind purpose dur layout exec shp)])[evs.length]?)) = _
     rw [get_snoc_eq, lastKeyAt_snoc (Nat.le_refl _), ← hl b]
-    show (decide (base = b) && decide (some size = some n) &&
-      keyFlowsInto ((s.cells b).map cellKey) (some (label, s.dom c, toCellKind kind exec))) = _
-    by_cases hb : base = b
-    · subst hb
-      cases hc : s.cells base with
-      | none =>
-        show (decide (base = base) && decide (some size = some n) && false) = false
-        rw [Bool.and_false]
-      | some cell =>
-        show (decide (base = base) && decide (some size = some n) &&
-          keyFlowsInto (some (cellKey cell)) (some (label, s.dom c, toCellKind kind exec))) =
-          (decide (base = base) && decide (size = n) && cell.keepsFor (s.dom c) label kind exec)
-        rw [keyFlowsInto_cellKey]
-        by_cases hsn : size = n
-        · rw [decide_eq_true (congrArg some hsn), decide_eq_true hsn]
-        · rw [decide_eq_false (fun h => hsn (Option.some.inj h)), decide_eq_false hsn]
-    · rw [decide_eq_false hb, Bool.false_and, Bool.false_and]
-      cases s.cells base with
-      | none => rfl
-      | some cell =>
-        show false = (decide (base = b) && decide (size = n) && cell.keepsFor (s.dom c) label kind exec)
-        rw [decide_eq_false hb, Bool.false_and, Bool.false_and]
+    exact keeps_eq_key hd c base size label kind exec
 
 /-- The word and durable contents of `l` after a step of A follow the updates of the events read so far. -/
 theorem keepsIn_allocFresh {s : State} {evs : List Ev}
@@ -281,9 +291,10 @@ theorem keepsIn_allocFresh {s : State} {evs : List Ev}
     (layout : Nat → Option (Nat × Nat)) (exec : Bool) (shp : Nat) (content : Loc → Nat) :
     keepsIn s.durRegion (evs ++ [readStep s evs (.allocFresh c base size label kind purpose dur layout exec shp content)])
       evs.length = s.keeps c base size label kind exec := by
-  unfold State.keeps
   rcases hd : s.durRegion with _ | ⟨b, n⟩
-  · rfl
+  · unfold State.keeps
+    rw [hd]
+    rfl
   · show (allocAt b (evs ++ [readStep s evs (.allocFresh c base size label kind purpose dur layout exec shp content)])[evs.length]? &&
         decide (allocExtent (evs ++ [readStep s evs (.allocFresh c base size label kind purpose dur layout exec shp content)])[evs.length]? =
           some n) &&
@@ -291,28 +302,7 @@ theorem keepsIn_allocFresh {s : State} {evs : List Ev}
           evs.length)
           (allocKey (evs ++ [readStep s evs (.allocFresh c base size label kind purpose dur layout exec shp content)])[evs.length]?)) = _
     rw [get_snoc_eq, lastKeyAt_snoc (Nat.le_refl _), ← hl b]
-    show (decide (base = b) && decide (some size = some n) &&
-      keyFlowsInto ((s.cells b).map cellKey) (some (label, s.dom c, toCellKind kind exec))) = _
-    by_cases hb : base = b
-    · subst hb
-      cases hc : s.cells base with
-      | none =>
-        show (decide (base = base) && decide (some size = some n) && false) = false
-        rw [Bool.and_false]
-      | some cell =>
-        show (decide (base = base) && decide (some size = some n) &&
-          keyFlowsInto (some (cellKey cell)) (some (label, s.dom c, toCellKind kind exec))) =
-          (decide (base = base) && decide (size = n) && cell.keepsFor (s.dom c) label kind exec)
-        rw [keyFlowsInto_cellKey]
-        by_cases hsn : size = n
-        · rw [decide_eq_true (congrArg some hsn), decide_eq_true hsn]
-        · rw [decide_eq_false (fun h => hsn (Option.some.inj h)), decide_eq_false hsn]
-    · rw [decide_eq_false hb, Bool.false_and, Bool.false_and]
-      cases s.cells base with
-      | none => rfl
-      | some cell =>
-        show false = (decide (base = b) && decide (size = n) && cell.keepsFor (s.dom c) label kind exec)
-        rw [decide_eq_false hb, Bool.false_and, Bool.false_and]
+    exact keeps_eq_key hd c base size label kind exec
 
 /-- The access case of `visInv_point`: a writing access moves the word to the written value, a
     non-writing or other-word access leaves both contents following the updates. -/

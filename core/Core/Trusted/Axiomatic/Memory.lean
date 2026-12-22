@@ -150,7 +150,7 @@ program through a handle, or the drain of one, and an erasure of its cell are or
     that writes it and with every erasure of its cell, as A's race freedom orders them. -/
 def ErasesOrdered (x : Execution) : Prop :=
   (∀ i j h e a d c h', x.event i = some (.access h e a d) → x.event j = some (.erase c h') →
-    x.StartedAt e.ctx i → h'.base = h.base → h'.gen = h.gen → Hb x i j ∨ Hb x j i) ∧
+    x.StartedAt e.ctx i → ¬ x.TakenOver e.ctx j → h'.base = h.base → h'.gen = h.gen → Hb x i j ∨ Hb x j i) ∧
   (∀ i j e l h2 e2 a2 d2, x.event i = some e → (e.ReadsMem l ∨ e.WritesMem l) →
     x.event j = some (.access h2 e2 a2 d2) → e2.loc = l → (e2.kind.writes = true ∨ e.WritesMem l) →
     Hb x i j ∨ Hb x j i) ∧
@@ -160,13 +160,13 @@ def ErasesOrdered (x : Execution) : Prop :=
     (∃ a size o lb kd pu, x.Created a h.base size h.gen o lb kd pu ∧ h.base ≤ l ∧ l < h.base + size) →
     Hb x i j ∨ Hb x j i) ∧
   (∀ i j h e c h', x.event i = some (.devWrite h e) → x.event j = some (.erase c h') → x.StartedAt e.ctx i →
-    h'.base = h.base → h'.gen = h.gen → Hb x i j ∨ Hb x j i) ∧
+    ¬ x.TakenOver e.ctx j → h'.base = h.base → h'.gen = h.gen → Hb x i j ∨ Hb x j i) ∧
   (∀ i j l w h' e' c h, x.event i = some (.drainDev l) → x.event j = some (.erase c h) →
-    newestDevWriteAt x.event l w i h' e' → x.StartedAt e'.ctx w →
+    newestDevWriteAt x.event l w i h' e' → x.StartedAt e'.ctx w → ¬ x.TakenOver e'.ctx j →
     (∃ a size o lb kd pu, x.Created a h.base size h.gen o lb kd pu ∧ h.base ≤ l ∧ l < h.base + size) →
     Hb x i j ∨ Hb x j i) ∧
   ∀ i j h' e' v w c h, x.event i = some (.drainDevTo h' e' v) → x.event j = some (.erase c h) →
-    pendingDevWriteAt x.event e'.loc w i h' e' → x.StartedAt e'.ctx w →
+    pendingDevWriteAt x.event e'.loc w i h' e' → x.StartedAt e'.ctx w → ¬ x.TakenOver e'.ctx j →
     (∃ a size o lb kd pu, x.Created a h.base size h.gen o lb kd pu ∧ h.base ≤ e'.loc ∧
       e'.loc < h.base + size) →
     Hb x i j ∨ Hb x j i
@@ -294,12 +294,12 @@ def ReadsFromReal (x : Execution) : Prop :=
 handle to a cell created before a crash that lies
     between the creation and the event (the durable cell is created again after a crash, and keeps its contents); and
     every cell that overlaps the durable region the
-    text declares (`dur`: word address and number of words) is that region. -/
+    text declares (`dur`: word address and number of words) is that region and keeps its contents (`KeepsAt`). -/
 def CrashScoped (x : Execution) (outside : Ctx → Bool) (dur : Option (Nat × Nat)) : Prop :=
   (∀ i e c h, x.event i = some e → (e.Uses c h ∨ (∃ d a shp, e = .grant c d h a shp) ∨ ∃ d shp, e = .share c d h shp) →
     outside c = false → ∀ a size owner label kind purpose, x.Created a h.base size h.gen owner label kind purpose →
       ¬ x.CrashBetween a i) ∧
   ∀ a base size gen owner label kind purpose b n, x.Created a base size gen owner label kind purpose →
-    dur = some (b, n) → base < b + n → b < base + size → base = b ∧ size = n
+    dur = some (b, n) → base < b + n → b < base + size → base = b ∧ size = n ∧ x.KeepsAt a
 
 end Gabbro.Core.Axiomatic

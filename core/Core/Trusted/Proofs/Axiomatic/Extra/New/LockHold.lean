@@ -171,14 +171,13 @@ theorem lockish_sw_lt (h : lockishOk evs = true) (hsp : noSpawn evs = true) :
   intro i j hs
   rcases hs with ⟨_, _, _, _, _, _, _, _, hi, _⟩ | ⟨hlt, _⟩ | ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨hlt, _⟩ |
     ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩
-  · have := lockish_of (dom := dom) h hi
-    cases this
+    ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩ |
+    ⟨_, _, _, _, _, _, hi, _, _, _⟩
+  · have := lockish_of (dom := dom) h hi; cases this
   · exact hlt
   · have := List.all_eq_true.mp hsp _ (mem_of_event hi)
     cases this
-  · have := lockish_of (dom := dom) h hi
-    cases this
+  · have := lockish_of (dom := dom) h hi; cases this
   · exact hlt
   · have := lockish_of (dom := dom) h hi
     cases this
@@ -191,6 +190,7 @@ theorem lockish_sw_lt (h : lockishOk evs = true) (hsp : noSpawn evs = true) :
 
   · have := lockish_of (dom := dom) h hp.1
     cases this
+  · have := lockish_of (dom := dom) h hi; cases this
   · have := lockish_of (dom := dom) h hi; cases this
 
 /-- Without a switch or a spawn, every context is in domain `0` at every event. -/
@@ -237,7 +237,7 @@ theorem xHoldLong_noSw : ∀ i j, ¬ Sw xHoldLong i j := by
     ⟨_, ⟨_, _, _, _, _, hj, _, _⟩ | ⟨_, _, _, _, _, _, hj⟩⟩ |
     ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-      ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, hj, _⟩
+      ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, hj, _⟩ | ⟨_, _, _, _, _, _, hi, _, _, _⟩
   · rcases xHoldLong_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases hh with ⟨_, _, _, _, hi, hj, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hj⟩ |
       ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ |
@@ -265,6 +265,7 @@ theorem xHoldLong_noSw : ∀ i j, ¬ Sw xHoldLong i j := by
   · rcases xHoldLong_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xHoldLong_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xHoldLong_cases _ _ hp.1 with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · rcases xHoldLong_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xHoldLong_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 theorem xHoldLong_wf : xHoldLong.WellFormed := ofList_wellFormed _ _ xHoldLong_noSw

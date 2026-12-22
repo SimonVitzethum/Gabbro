@@ -119,10 +119,12 @@ def ProgressEnabledB (E : Execution → Prop) (outside : Ctx → Bool) (x : Exec
       ∃ i cell w j, x.size ≤ i ∧ y.event i = some (.touch c cell w) ∧
         j < x.size ∧ x.AdvancesIn outside c j)
 
-/-- Context `c` has not ended in the reached execution and is counted as not ended: it has `n` acts, was
-    forced out, or is deadlocked in it, and has not stopped by itself. -/
+/-- Context `c` (one never started owes no end once a start was refused, as on A) has not ended in the reached
+    execution and is counted so: it has `n` acts, was forced out, or is deadlocked in it, and has not stopped
+    by itself. -/
 def StepsWithoutEndB (E : Execution → Prop) (outside : Ctx → Bool) (dom0 : Ctx → Nat) (c : Ctx) (n : Nat)
     (h : List Execution) : Prop :=
+  ((lastExec dom0 h).StartedThisStart c ∨ ∀ i c₀ c' d, (lastExec dom0 h).event i ≠ some (.spawnFail c₀ c' d)) ∧
   (n ≤ (lastExec dom0 h).actsOf c ∨ (∃ i c₀ hs shp, (lastExec dom0 h).event i = some (.preempt c₀ c hs shp)) ∨
     ¬ ProgressEnabledB E outside (lastExec dom0 h) c) ∧
     ∀ i shp, (lastExec dom0 h).event i ≠ some (.endCtx c shp)
@@ -232,19 +234,21 @@ def programEv (decl : Decl) (e : Ev) : Bool := !decl.outside e.ctx && e.acts
 
 /-- The base of the allocation an event makes. -/
 def allocBaseB : Ev → Option Nat
-  | .alloc _ base .. => some base
+  | .alloc _ base .. | .allocFresh _ base .. => some base
   | _ => none
 
-/-- Whether an allocation event succeeds (`true`) or is refused (`false`), if it is one: the provider decides it,
-    so it is the adversary's choice. -/
+/-- Whether an allocation or a start of a context is made (`true`) or refused (`false`), if the event is one: the
+    environment decides it, so it is the adversary's choice. -/
 def allocOutcomeB : Ev → Option Bool
-  | .alloc .. => some true
+  | .alloc .. | .allocFresh .. => some true
   | .allocFail .. => some false
+  | .spawn .. => some true
+  | .spawnFail .. => some false
   | _ => none
 
 /-- The generation of the allocation an event makes. -/
 def allocGenB : Ev → Option Nat
-  | .alloc _ _ _ gen .. => some gen
+  | .alloc _ _ _ gen .. | .allocFresh _ _ _ gen .. => some gen
   | _ => none
 
 /-- The context an event of the program is of, if it is one. -/
@@ -257,12 +261,17 @@ def glitchOfB : Ev → Option (Ctx × Nat × Nat × Handle)
   | _ => none
 
 open Classical in
-/-- How stale the program read an event of `x` makes is: its word and how many updates of the word before the
-    last event of `x` lie after the one it reads from (an outside read shows its source in `pickB`). -/
-noncomputable def staleB (decl : Decl) (x : Execution) : Ev → Option (Nat × Nat)
-  | .access _ e _ _ => if e.kind = .write ∨ decl.outside e.ctx = true then none else some (e.loc,
-      ((List.range (x.size - 1)).filter fun u => decide (x.Updates u e.loc ∧ ∀ w, e.rf = some w → w < u)).length)
-  | _ => none
+/-- How stale the reads the last event of `x` makes for the program are: each word (an access, both words of a
+    comparison, a nonce) with the number of its updates that may still hold there and lie after the one it reads from
+    (a write lost at a crash counts no more; an outside read shows its source in `pickB`). -/
+noncomputable def staleB (decl : Decl) (x : Execution) (ev : Ev) : List (Nat × Nat) :=
+  let n := fun (l : Nat) (rf : Option Nat) => (l, ((List.range (x.size - 1)).filter fun u =>
+    decide (x.Updates u l ∧ x.Survives u l (x.size - 1) ∧ ∀ w, rf = some w → w < u)).length)
+  match ev with
+  | .access _ e _ _ => if e.kind = .write ∨ decl.outside e.ctx = true then [] else [n e.loc e.rf]
+  | .ctEq _ a b _ fa fb => [n a.base fa, n b.base fb]
+  | .crypto _ _ (some (l, _)) _ _ _ nf => [n l nf]
+  | _ => []
 
 /-- Two adversary-added events are the same at level `ℓ`, as A's `PickMatch`: a program event is its
     context's choice (of the allocation outcome when both try: provider grants/refuses; of base/generation
@@ -278,7 +287,8 @@ def PickMatchB (decl : Decl) (ℓ : Nat) (x x' : Execution) (a b : Option Ev) : 
     a.bind glitchOfB = b.bind glitchOfB ∧
     (a.bind (progCtx decl) = none → a.bind glitchOfB = none → a.map (pickB decl ℓ x) = b.map (pickB decl ℓ x')) ∧
     (∀ p q, a.bind allocOutcomeB = some p → b.bind allocOutcomeB = some q → p = q) ∧
-    (∀ p q, a.bind (staleB decl x) = some p → b.bind (staleB decl x') = some q → p.1 = q.1 → p.2 = q.2)
+    ∀ (i : Nat) (p q : Nat × Nat), (a.elim [] (staleB decl x))[i]? = some p →
+      (b.elim [] (staleB decl x'))[i]? = some q → p.1 = q.1 → p.2 = q.2
 
 /-- The events of the execution that satisfy `p`. -/
 def Execution.countEv (x : Execution) (p : Ev → Bool) : Nat :=
@@ -362,7 +372,8 @@ def AdversaryB.AlikeF (freshRandom : Bool) (E : Execution → Prop) (decl : Decl
     (a.bind (privPayloadB decl) = b.bind (privPayloadB decl) ∨ ∃ q k c m, free = some (q, k) ∧
       (lastExec dom0 h).answersTo q = k ∧ a = some (.recv c m) ∧ m.qid = q) ∧
     (∀ p q, a.bind allocOutcomeB = some p → b.bind allocOutcomeB = some q → p = q) ∧
-    (∀ p q, a.bind (staleB decl (A h)) = some p → b.bind (staleB decl (A' h')) = some q → p.1 = q.1 → p.2 = q.2)
+    ∀ (i : Nat) (p q : Nat × Nat), (a.elim [] (staleB decl (A h)))[i]? = some p →
+      (b.elim [] (staleB decl (A' h')))[i]? = some q → p.1 = q.1 → p.2 = q.2
 
 /-- The adversary decides from its view only, as over A. -/
 abbrev AdversaryB.BlindF (freshRandom : Bool) (E : Execution → Prop) (decl : Decl) (shared : Nat → Bool)

@@ -182,12 +182,14 @@ def allocBase : Option CEv → Option Nat
   | some (.act _ (some (.allocFresh _ base ..)) ..) => some base
   | _ => none
 
-/-- Whether the allocation a step makes succeeds (`true`) or is refused (`false`), if the step allocates: the
-    provider decides it, so it is the adversary's choice. -/
+/-- Whether the allocation or the start of a context a step asks for is made (`true`) or refused (`false`), if it
+    asks for one: the environment decides it, so it is the adversary's choice. -/
 def allocOutcome : Option CEv → Option Bool
   | some (.act _ (some (.alloc ..)) ..) => some true
   | some (.act _ (some (.allocFresh ..)) ..) => some true
   | some (.act _ (some (.allocFail ..)) ..) => some false
+  | some (.act _ (some (.spawn ..)) ..) => some true
+  | some (.act _ (some (.spawnFail ..)) ..) => some false
   | _ => none
 
 /-- The context an act of the program is of, if the choice is one. -/
@@ -277,12 +279,14 @@ def ProgressEnabled (code : Code) (decl : Decl) (hw : Hw) (u : CSys) (c : Ctx) :
     CStep code decl hw u' (some (.act c (some st) v d cell w rd)) t ∧
       st.synchronizes (fun d => decl.outside d && !decl.device d) = true ∧ st.givesFresh u'.ref
 
-/-- Context `c` has not ended in `h` and is counted as not ended: it has taken `n` steps, was forced out
+/-- Context `c` (one that never starts owes no end once the environment refused a start) has not ended in `h` and is
+    counted as not ended: it has taken `n` steps, was forced out
     (a context forced out before its own stop counts as not ended in time), or is deadlocked in the last
     state, as B's `StepsWithoutEndB` counts; starving a context that could progress, and stalling the
     context it waits for, are the fairness premise's affair, not this event's. -/
 def StepsWithoutEnd (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (c : Ctx) (n : Nat) (h : List Choice) : Prop :=
-  (n ≤ actsCount c h ∨
+  ((lastState u₀ h).ref.started c = true ∨ ∀ ch ∈ h, ∀ c₀ c' dm v d cell w rd,
+    ch.1 ≠ some (.act c₀ (some (.spawnFail c₀ c' dm)) v d cell w rd)) ∧ (n ≤ actsCount c h ∨
     (∃ ch ∈ h, ∃ c₀ v d cell w rd shp, ch.1 = some (.act c₀ (some (.preempt c₀ c shp)) v d cell w rd)) ∨
     ¬ ProgressEnabled code decl hw (lastState u₀ h) c) ∧
     ∀ ch ∈ h, ∀ v d cell w rd shp, ch.1 ≠ some (.act c (some (.endCtx c shp)) v d cell w rd)

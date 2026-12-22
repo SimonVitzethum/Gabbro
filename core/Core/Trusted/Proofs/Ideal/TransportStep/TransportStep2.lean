@@ -184,7 +184,7 @@ theorem outsideStep_congr {decl : Decl} {hw : Hw} {a b : State} (h : coreEquivSt
   · exact hout
   · cases hout
   · obtain ⟨h1, h2, h3, h4⟩ := hout
-    refine ⟨h1, h2, by rw [← hstarted]; exact h3, by rw [← hended]; exact h4.1, h4.2.1, ?_⟩
+    refine ⟨h1, h2, by rw [← hstarted]; exact h3, h4.imp (fun h4 => ⟨by rw [← hended]; exact h4.1, h4.2.1, ?_⟩) id⟩
     have hcl : ∀ h, cellLabel b h = cellLabel a h := fun h => by
       unfold cellLabel
       rw [← hcells]
@@ -238,6 +238,19 @@ theorem outsideStep_congr {decl : Decl} {hw : Hw} {a b : State} (h : coreEquivSt
   · obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := hout
     refine ⟨h1, by rw [← hdevPending]; exact h2, h3, h4, h5, h6,
       fun hk => by rw [← hword]; exact h7 hk⟩
+  · cases hout
+
+/-- Steps alike but for durations are both failed starts or neither is one. -/
+theorem spawnFail_congr {x y : Option Step} (h : y.map Step.untimed = x.map Step.untimed)
+    (hx : ∀ c₀ c' dm, x ≠ some (.spawnFail c₀ c' dm)) : ∀ c₀ c' dm, y ≠ some (.spawnFail c₀ c' dm) := by
+  rintro c₀ c' dm rfl
+  cases x with
+  | none => cases h
+  | some s1 =>
+    refine hx c₀ c' dm (congrArg some ?_)
+    have h1 := Option.some.inj h
+    cases s1 <;> cases h1
+    rfl
 
 /-- Untimed-equal optional steps store the same words. -/
 theorem stores_congr {x y : Option Step} (h : y.map Step.untimed = x.map Step.untimed) :
@@ -319,11 +332,11 @@ theorem transient_transport {code : Code} {hw : Hw} {a b : CSys} (h : coreEquivC
   intro done fw n l w0 w' ds sc c htr
   induction htr with
   | stop => exact Transient.stop
-  | step hinstr htransient hpass hnc hexec _tail ih =>
+  | step hinstr htransient hpass hnc hns hexec _tail ih =>
       obtain ⟨r', hexec', huntimed, -, -, -, -⟩ := exec_congr (hw := { hw with isolated := fun _ => false, wall := w }) (hw' := { hw with isolated := fun _ => false, wall := fun t => w (a.wallTimeline ++ t.drop b.wallTimeline.length) }) (tl := a.wallTimeline) (tl' := b.wallTimeline) rfl rfl rfl rfl rfl (by exact Eq.refl hw.zeroesFresh) (by simp only [List.drop_length, List.append_nil]) h.1 hexec
       have hstores := stores_congr huntimed
       rw [← hstores] at ih
-      exact Transient.step hinstr htransient hpass hnc hexec' ih
+      exact Transient.step hinstr htransient hpass hnc (spawnFail_congr huntimed hns) hexec' ih
   | clock hinstr htransient hpass hv _tail ih =>
       refine Transient.clock hinstr htransient hpass ⟨fun hh => (Bool.false_ne_true hh).elim, fun _ => ?_⟩ ih
       simp only [List.drop_left]
@@ -362,11 +375,11 @@ theorem transient_transport_withRegs {code : Code} {decl : Decl} {hw : Hw} {a b 
   intro done fw n l w0 w' ds sc c htr
   induction htr with
   | stop => exact Transient.stop
-  | step hinstr htransient hpass hnc hexec _tail ih =>
+  | step hinstr htransient hpass hnc hns hexec _tail ih =>
       obtain ⟨r', hexec', huntimed, -, -, -, -⟩ := exec_congr (hw := { hw with isolated := fun _ => false, wall := w }) (hw' := { hw with isolated := fun _ => false, wall := fun t => w (a.wallTimeline ++ t.drop b.wallTimeline.length) }) (tl := a.wallTimeline) (tl' := b.wallTimeline) rfl rfl rfl rfl rfl (by exact Eq.refl hw.zeroesFresh) (by simp only [List.drop_length, List.append_nil]) h.1 (Gabbro.Core.AB.exec_of_withRegs hexec)
       have hstores := stores_congr huntimed
       rw [← hstores] at ih
-      exact Transient.step hinstr htransient hpass hnc (Gabbro.Core.AB.exec_withRegs hexec') ih
+      exact Transient.step hinstr htransient hpass hnc (spawnFail_congr huntimed hns) (Gabbro.Core.AB.exec_withRegs hexec') ih
   | clock hinstr htransient hpass hv _tail ih =>
       refine Transient.clock hinstr htransient hpass ⟨fun hh => (Bool.false_ne_true hh).elim, fun _ => ?_⟩ ih
       simp only [List.drop_left]

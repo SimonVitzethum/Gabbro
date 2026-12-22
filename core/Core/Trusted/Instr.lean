@@ -29,10 +29,9 @@ inductive ArithOp where
   deriving DecidableEq
 
 /-- The value of an arithmetic operation on two words, as the hardware computes it: a register holds a word (`Ctl.set`
-keeps the low 64 bits), so addition and
-    multiplication wrap and subtraction is in two's complement; the value of a division or remainder by zero is a
-    convention of the model (the hardware traps or
-    gives another value), and an accepted program never divides by zero. -/
+keeps the low 64 bits), so addition and multiplication wrap and subtraction is in two's complement; the value of a
+division or remainder by zero is a convention of the model (the hardware traps or gives another value), and an accepted
+program never divides by zero. -/
 def ArithOp.eval : ArithOp → Nat → Nat → Nat
   | .add, a, b => a + b
   | .sub, a, b => a + 2 ^ 64 - b % 2 ^ 64
@@ -45,15 +44,13 @@ def ArithOp.eval : ArithOp → Nat → Nat → Nat
   | .lor, a, b => Nat.lor a b
 
 /-- One instruction. `kind` of an allocation is `0` data, `1` key, `2` nonce. An access addresses the word at the
-handle's base plus the offset register. `auth` and
-    `algo` name registers that hold a question: the instruction itself takes the newest answer to it as its authority,
-    so an authority is used where it is read and
-    never kept for a later decision. An answer taken into a message register (`take`) and its payload read into a number
-    register (`msgPayload`) are a checked copy,
-    carrying the answer's label; every effect that depends on it, through data or control, must depend on the answer its
-    receiving context took last for that question, by that origin (context, epoch and receipt index on A,
-    the receive event on B)
-    (`AnswersCurrent`), so no decision rests on a stale copy; a nonce and a wrap destination are handle-named. -/
+handle's base plus the offset register. `auth` and `algo` name registers that hold a question: the instruction itself
+takes the newest answer to it as its authority, so an authority is used where it is read and never kept for a later
+decision. An answer taken into a message register (`take`) and its payload read into a number register (`msgPayload`)
+are a checked copy, carrying the answer's label; every effect that depends on it, through data or control, must depend
+on the answer its receiving context took last for that question, by that origin (context, epoch and receipt index on A,
+the receive event on B) (`AnswersCurrent`), so no decision rests on a stale copy; a nonce and a wrap destination are
+handle-named. -/
 inductive Instr where
   | const (r : Reg) (n : Nat)
   | arith (o : ArithOp) (r a b : Reg)
@@ -84,7 +81,7 @@ inductive Instr where
   | persist (k : Reg)
   | protect (k : Reg)
   /-- Start the context named by register `c` in domain `d`; it runs from its entry point. -/
-  | spawn (c : Reg) (d : Nat)
+  | spawn (st c : Reg) (d : Nat)
   /-- Wait for the end of the context named by register `c`. -/
   | join (c : Reg)
   /-- End this context. -/
@@ -101,9 +98,8 @@ inductive Instr where
   | mark (p : Nat)
   | require (p : Nat)
     /-- A declared clause is due here; its value has been computed into register `r` (not zero: it holds). The legs
-    check this value at the site; that it is the clause
-      the text writes is the elaboration's (the trusted base reads only the declarations of the text, not its
-      expressions). -/
+    check this value at the site; that it is the clause the text writes is the elaboration's (the trusted base reads
+    only the declarations of the text, not its expressions). -/
   | assert (r : Reg)
   /-- The payload of the answer in message register `m` (zero when it holds none), into register `r`. -/
   | msgPayload (r m : Reg)
@@ -118,11 +114,9 @@ inductive Instr where
       of register `data`, into register `r`: a release function whose key never enters memory. -/
   | mac (r key data : Reg) (purpose : Nat)
     /-- Reset the timing state of the core for the acting domain (time protection on a domain switch: flushing the
-    caches, predictors and buffers the core keeps, as
-      L1D flush, IBPB and `verw` do, padded to a fixed duration). It changes no register and no memory; what it does to
-      the timing cell is the hardware's
-      (`Hw.touch`), and row `timingFlush` states that the state it leaves and the time it takes depend on nothing before
-      it. -/
+    caches, predictors and buffers the core keeps, as L1D flush, IBPB and `verw` do, padded to a fixed duration). It
+    changes no register and no memory; what it does to the timing cell is the hardware's (`Hw.touch`), and row
+    `timingFlush` states that the state it leaves and the time it takes depend on nothing before it. -/
   | flushTiming
     /-- Force the context named by register `r` out (guest exit forced by timer/interrupt): it ends between
       two instructions once it holds/wait for no lock (until then the exit waits), handles passing to this
@@ -181,7 +175,7 @@ def Instr.Bounded : Instr → Prop := fun ins => match ins with
   | .pick k i => k < 2 ^ 64 ∧ i < 2 ^ 64
   | .free k | .quarantine k | .revoke k | .erase k | .persist k | .protect k | .join k |
       .clock k | .assert k | .preempt k => k < 2 ^ 64
-  | .spawn c d => c < 2 ^ 64 ∧ d < 2 ^ 64
+  | .spawn st c d => st < 2 ^ 64 ∧ c < 2 ^ 64 ∧ d < 2 ^ 64
   | .switchDomain d => d < 2 ^ 64
   | .crypto key nonce purpose algo => key < 2 ^ 64 ∧ purpose < 2 ^ 64 ∧
       (∀ q, nonce = some q → q < 2 ^ 64) ∧ ∀ a, algo = some a → a < 2 ^ 64
@@ -201,12 +195,11 @@ def Instr.Bounded : Instr → Prop := fun ins => match ins with
 def Code.Bounded (code : Code) : Prop := ∀ pc i, code.instr pc = some i → i.Bounded
 
 /-- An instruction the hardware may execute transiently as a generic step: not an allocation (own rules
-`Transient.alloc*`, any script-chosen base), not a keyed hash where the target table puts a speculation
-barrier before it and speculation follows the code (`barrier`, `followsCode`; elsewhere a run is sent to
-the `mac` past any barrier, and a program computing one selects both rows, `Goal.CodeModel.rowsOf`), not
-a forced exit (serialise), and not a fence or a timing flush under a speculation barrier with every
-fence; without one, speculation runs past a fence and past a flush, whose younger µops a flush without a
-serialising fence does not stop. -/
+`Transient.alloc*`, any script-chosen base), not a keyed hash where the target table puts a speculation barrier before
+it and speculation follows the code (`barrier`, `followsCode`; elsewhere a run is sent to the `mac` past any barrier,
+and a program computing one selects both rows, `Goal.CodeModel.rowsOf`), not a forced exit (serialise), and not a fence
+or a timing flush under a speculation barrier with every fence; without one, speculation runs past a fence and past a
+flush, whose younger µops a flush without a serialising fence does not stop. -/
 def Instr.transient (barrier followsCode : Bool) : Instr → Bool
   | .fence .. => !barrier
   | .alloc .. => false
@@ -220,11 +213,11 @@ def Instr.transient (barrier followsCode : Bool) : Instr → Bool
 /-- A silent instruction that reads an arrival: its tick is visible unconditionally. -/
 def Instr.readsArrival : Instr → Bool | .take .. => true | .pick .. => true | _ => false
 
-/-- A transient run may pass the instruction as if it had succeeded, whatever its preconditions: a lock another context
-holds, a join of a context that has not
-    ended. -/
+/-- A transient run may pass the instruction, with the registers it has, as if it had succeeded, whatever its
+    preconditions: a lock another context holds, a join of a context that has not ended, and a stop, past which the
+    processor runs on (a system call is no speculation barrier). -/
 def Instr.passable : Instr → Bool
-  | .lock .. | .join .. => true
+  | .lock .. | .join .. | .stop => true
   | _ => false
 
 /-- Every way on from address `pc` comes to address `j` before it ends. -/

@@ -233,7 +233,7 @@ def CodeModel.NonVacuousHead (M : CodeModel) : Prop :=
     S.OsOk (M.scontract p) os ∧ S.Runs (M.simage p) os hw tr ∧ S.SRun (M.simage p) os hw (S.SState.start os) tr s ∧
     S.OutsideKeeps tr (M.simage p) hw hw.confined ∧ ¬
       (sRunList tr (M.simage p) hw s).getD j True) ∧
-  (∀ j, j < (sImageList (M.simage "") ⟨fun _ _ _ _ _ _ _ => False, fun _ _ => none, fun _ => false,
+  (∀ j, j < (sImageList (M.simage "") ⟨fun _ _ _ _ _ _ _ => False, fun _ _ _ => none, fun _ => false,
     fun _ => false, fun _ => 0, ⟨false, false, false, false, false, false⟩, fun _ _ _ _ _ => 0,
     fun _ _ _ _ => ⟨false, false, false,
     false, false, false⟩, fun _ _ => none,

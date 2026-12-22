@@ -72,11 +72,15 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     12 ∉ rowsOfText p ∧ 7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧ 19 ∈ rowsOfText p ∧
     24 ∈ rowsOfText p ∧ 25 ∈ rowsOfText p ∧ 26 ∈ rowsOfText p ∧ 27 ∈ rowsOfText p ∧
     29 ∈ rowsOfText p ∧ 31 ∈ rowsOfText p ∧ ForcedRowsBut12 M p) ∧
-  (∃ p c, ¬ M.accepts p ∧ WellFormedText p ∧ (M.decl p).outside c = true ∧
-    (32 * c) ∉ rowsOfText p ∧ 7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧ 19 ∈ rowsOfText p ∧
+  (∀ bus, ∃ p c, decide (2 ^ 64 ≤ c) = bus ∧ ¬ M.accepts p ∧ WellFormedText p ∧ (M.decl p).outside c = true ∧
+    (32 * (c % 2 ^ 64)) ∉ rowsOfText p ∧ 7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧ 19 ∈ rowsOfText p ∧
     24 ∈ rowsOfText p ∧ 25 ∈ rowsOfText p ∧ 26 ∈ rowsOfText p ∧ 27 ∈ rowsOfText p ∧
     29 ∈ rowsOfText p ∧ 31 ∈ rowsOfText p ∧ ForcedRowsButOutside M p ∧
-    (∀ c', (M.decl p).outside c' = true → c' ≠ c → 32 * c' ∈ rowsOfText p)) ∧
+    (∀ c', (M.decl p).outside c' = true → c' ≠ c → 32 * (c' % 2 ^ 64) ∈ rowsOfText p)) ∧
+  -- A compromised device is no empty case: the bus side writes a cell an accepted program then takes back by a revoke.
+  (∃ p h es u c c' cap cap' ev shp, M.accepts p ∧ M.rowsHold p h ∧ ReachesBy (M.step p h) (M.init p) es u ∧
+    ev.kind = .write ∧ cap.loc = cap'.loc ∧ cap.gen = cap'.gen ∧ List.Sublist [.preempt (busSide c) c 0,
+      .access (busSide c) cap ev none 0, .revoke c' cap' shp] (emitted CEv.emit es)) ∧
   (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ CryptoTrigger M p ∧
     23 ∉ rowsOfText p ∧ 7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧ 19 ∈ rowsOfText p ∧
     24 ∈ rowsOfText p ∧ 25 ∈ rowsOfText p ∧ 26 ∈ rowsOfText p ∧ 27 ∈ rowsOfText p ∧

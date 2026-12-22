@@ -16,7 +16,7 @@ open Gabbro.Core.Goal
 /-- Whether a step is among the first constructors of `Step` (proof splitting only). -/
 def stepFirstHalf : Step → Bool
   | .alloc .. | .allocFail .. | .free .. | .access .. | .crypto .. | .ctEq .. | .tick ..
-    | .send .. | .recv .. | .grant .. | .quarantine .. | .endCtx .. | .spawn .. | .join ..
+    | .send .. | .recv .. | .grant .. | .quarantine .. | .endCtx .. | .spawn .. | .spawnFail .. | .join ..
     | .switchDomain .. | .clockRead .. | .wrap .. | .lockAcquire .. | .lockRelease .. | .ask ..
     | .protect .. | .fence .. => true
   | .revoke .. | .erase .. | .mark .. | .require .. | .persist .. | .crash | .clause ..
@@ -159,6 +159,7 @@ theorem apply_canon_b2b_generic_b {s s' : State} (h : coreEquivState s s') {t : 
   | hwFlip a1 a2 => exact hcore
   | fork a1 => exact hcore
   | glitchPc a1 a2 a3 a4 a5 a6 => exact hcore
+  | spawnFail a1 a2 a3 => exact hcore
   | _ =>
     first
       | (dsimp only [stepFirstHalf] at hhalf; exact ((by decide : ¬ (true = false)) hhalf).elim)
@@ -424,6 +425,7 @@ theorem apply_canon_a2b_rest_first {s s' : State} (h : coreEquivState s s') {t :
   | hwFlip a1 a2 => exact hcore
   | fork a1 => exact hcore
   | glitchPc a1 a2 a3 a4 a5 a6 => exact hcore
+  | spawnFail a1 a2 a3 => exact hcore
   | clockJump c d => exact (Bool.false_ne_true (show (false = true) from hhalf)).elim
   | resetDev d => exact (Bool.false_ne_true (show (false = true) from hhalf)).elim
   | allocFresh a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 => exact (Bool.false_ne_true (show (false = true) from hhalf)).elim

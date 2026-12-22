@@ -297,10 +297,20 @@ theorem sim_emit {code : Code} {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Na
       (i := τ) (t := t.atJoin code.joinAt) k
     rw [← hrel.cap k, E.createdLab, ← hrel.capLab, ← hrel.ctlLab] at hE
     exact hE
-  | spawn r dom =>
-    refine ⟨(t.atJoin code.joinAt).next, ?_, hnext⟩
-    rw [hrel.reg]
-    exact Emits.spawn r dom
+  | spawn st r dom =>
+    refine ⟨_, ?_, (hrel.set st 1 (joinLabel (joinLabel ((l.atJoin code).lab r) (l.atJoin code).ctlLab)
+      s.shapeLab)).next.mono (Nat.le_succ τ) hnc1⟩
+    have hE := Emits.spawn (x := Execution.ofList evs domB dR) (hw := hw)
+      (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c) (i := τ) (t := t.atJoin code.joinAt) st r dom
+    rw [← hrel.reg, ← hrel.lab, ← hctl, ← E.shapeEq] at hE
+    exact hE
+  | spawnFail st r dom =>
+    refine ⟨_, ?_, (hrel.set st 0 (joinLabel (joinLabel ((l.atJoin code).lab r) (l.atJoin code).ctlLab)
+      s.shapeLab)).next.mono (Nat.le_succ τ) hnc1⟩
+    have hE := Emits.spawnFail (x := Execution.ofList evs domB dR) (hw := hw)
+      (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c) (i := τ) (t := t.atJoin code.joinAt) st r dom
+    rw [← hrel.reg, ← hrel.lab, ← hctl, ← E.shapeEq] at hE
+    exact hE
   | join r _ =>
     refine ⟨(t.atJoin code.joinAt).next, ?_, hnext⟩
     rw [hrel.reg]

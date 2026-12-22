@@ -93,7 +93,7 @@ theorem hb_lt_readX {dom : Ctx → Domain} {run : Run} {a b : Nat} (h : Hb (read
   induction h with
   | po hp => exact hp.1
   | sw hs =>
-    rcases hs with h | hs | h | h | h | h | h | h | h | h | h
+    rcases hs with h | hs | h | h | h | h | h | h | h | h | h | h
     · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hlt⟩ := h
       exact hlt
     · exact hs.1
@@ -116,6 +116,8 @@ theorem hb_lt_readX {dom : Ctx → Domain} {run : Run} {a b : Nat} (h : Hb (read
       exact hlt
     · obtain ⟨_, _, _, _, _, hpdr⟩ := h
       exact hpdr.2.2.2.1
+    · obtain ⟨_, _, _, _, _, _, _, _, hlt, _⟩ := h
+      exact hlt
   | trans _ _ h1 h2 => omega
 
 /-- A crash lies between two events of the reading exactly when a crash step of A lies between them. -/
