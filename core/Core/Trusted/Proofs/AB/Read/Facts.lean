@@ -87,7 +87,8 @@ theorem allSteps_cons {P : State → Step → Prop} (s : State) (r : Step) (rs :
     | succ k => exact h k st hk
 
 /-- What a step of a running context of the program may be, as the state before it determines: never an
-    answer or a crash, a join only of an ended context, and a plain read returns the current word. -/
+    answer or a crash, a join only of an ended context, a forced exit only of an unended one, and a plain read
+    returns the current word. -/
 def ProgStep (s : State) : Step → Prop
   | .join _ c' => s.ended c' = true
   | .access _ _ ev _ _ => ev.kind = .read → ev.value = s.word ev.loc
@@ -101,6 +102,7 @@ def ProgStep (s : State) : Step → Prop
   | .drainDev .. => False
   | .devWrite .. => False
   | .drainDevTo .. => False
+  | .preempt _ c' _ => s.ended c' = false
   | _ => True
 
 /-- The step only charges or changes timing: a tick, a touch, a transient run or a touch of the outside. -/
@@ -165,6 +167,7 @@ theorem exec_progStep {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : 
   | store => exact fun hk => by cases hk
   | lock _ _ _ ht => exact ht
   | lockWait _ _ ht => exact ht
+  | preempt _ hp => exact hp.2.2.1
   | _ => exact True.intro
 
 /-- An instruction makes no fault of the memory. -/

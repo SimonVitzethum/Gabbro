@@ -50,7 +50,7 @@ theorem runCurrent_racefree : RaceFree runCurrent := by
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runCurrent_noleak : NoLeak runCurrent := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine noLeak_of_held ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i c h shp hev hholds
     rcases runCurrent_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq

@@ -176,7 +176,7 @@ theorem runDisjoint_current : Current runDisjoint := by
     rcases runDisjoint_event i _ hg with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runDisjoint_noleak : NoLeak runDisjoint := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine noLeak_of_held ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i c h shp hev hholds
     rcases runDisjoint_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro i c l r shp hev

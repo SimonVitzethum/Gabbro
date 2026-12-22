@@ -140,7 +140,7 @@ theorem xAF_current : Current xAF := by
 
 /-- The allocation-failure run leaks nothing: it ends no context. -/
 theorem xAF_noLeak : NoLeak xAF := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine noLeak_of_held ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i c h shp hi _
     rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
   · intro i c l r shp hi

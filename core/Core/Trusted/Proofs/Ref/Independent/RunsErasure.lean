@@ -13,10 +13,11 @@ theorem indep_erasure : IndependentLeg 5 := by
   · intro h
     exact (h 3 _ rfl).2 (0, 1, 1, 0) (List.Mem.head _) rfl
   · have hleak : LeakFree (State.empty fun _ => 0) runErasure := by
-      unfold LeakFree runErasure
+      refine leakFree_of_all ?_
+      unfold runErasure
       refine allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro
         (allSteps_step ?_ (allSteps_done _))))
-      simp only [leakFreeAt]
+      simp only [leakFreeAtAll, leakFreeAt]
       refine ⟨?_, ?_, ?_⟩
       · intro cap hc
         simp only [Step.apply, State.empty, upd, decide_true, ↓reduceIte, List.mem_filter,
@@ -51,6 +52,7 @@ theorem indep_erasure : IndependentLeg 5 := by
       | exact protocolsKept_none
       | skip
     all_goals (try (refine CryptoHygienic.mk_of_allSteps ?_ ?_))
+    all_goals (try refine leakFree_of_all ?_)
     all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
     all_goals (try (intro i c key dest hi; rcases i with _|_|_|_|_|_|_|_|_|_|_|_|i <;> cases hi))
     all_goals first
@@ -89,7 +91,7 @@ theorem indep_erasure : IndependentLeg 5 := by
       | (refine ⟨?_, rfl⟩
          simp only [Usable, Step.apply, State.empty, upd, decide_true, ↓reduceIte]
          exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩)
-      | (simp only [leakFreeAt, Step.apply, State.empty, upd, decide_true, ↓reduceIte,
+      | (simp only [leakFreeAtAll, leakFreeAt, Step.apply, State.empty, upd, decide_true, ↓reduceIte,
            List.mem_filter, List.mem_singleton]
          refine ⟨?_, fun l r hl => by cases hl, fun l => rfl⟩
          intro cap hc

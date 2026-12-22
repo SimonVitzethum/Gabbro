@@ -80,6 +80,26 @@ def RaceFreeC11 (_init : State) (steps : Run) : Prop :=
 def raceFree_c11Aussage : Prop :=
   ∀ (init : State) (steps : Run), RaceFree init steps → RaceFreeC11 init steps
 
+/-- Program order: same context, earlier index. -/
+def Po (es : List Event) (i j : Nat) : Prop :=
+  i < j ∧ ∃ a b, es[i]? = some a ∧ es[j]? = some b ∧ a.ctx = b.ctx
+
+/-- Synchronises-with: a releasing write read by an acquiring read. -/
+def Sw (es : List Event) (i j : Nat) : Prop :=
+  ∃ w r, es[i]? = some w ∧ es[j]? = some r ∧ r.rf = some i ∧
+    w.kind.writes = true ∧ w.order.releases = true ∧ r.order.acquires = true
+
+/-- Happens-before: the transitive closure of program order and synchronises-with. -/
+inductive HB (es : List Event) : Nat → Nat → Prop
+  | po {i j} : Po es i j → HB es i j
+  | sw {i j} : Sw es i j → HB es i j
+  | trans {i j k} : HB es i j → HB es j k → HB es i k
+
+/-- A data race: conflicting events, one non-atomic, unordered by happens-before. -/
+def Race (es : List Event) (i j : Nat) : Prop :=
+  ∃ a b, es[i]? = some a ∧ es[j]? = some b ∧ Conflict a b ∧
+    (a.order.atomic = false ∨ b.order.atomic = false) ∧ ¬ HB es i j ∧ ¬ HB es j i
+
 /-- Two conflicting atomic events are never a race. -/
 def atomicConflictNotRaceAussage : Prop :=
   ∀ (es : List Event) (i j : Nat) (a b : Event),
@@ -130,17 +150,18 @@ question. -/
 def toctouFree_noStaleAussage : Prop :=
   ∀ (init : State) (steps : Run), ToctouFree init steps → NoStaleEffect init steps
 
-/-! Clean context end: a context owns no live allocation of a generation it holds. -/
+/-! Clean context end: a context owes no live allocation. -/
 
-def ctxEndsCleanAt (s : State) : Step → Prop
-  | .endCtx c shp => ¬ ∃ cap ∈ s.held c, ∃ cell, s.cells cap.loc = some cell ∧ cap.gen = cell.gen ∧
+def ctxEndsCleanAt (owes : Ctx → Cap → Prop) (s : State) : Step → Prop
+  | .endCtx c shp => ¬ ∃ cap, owes c cap ∧ ∃ cell, s.cells cap.loc = some cell ∧ cap.gen = cell.gen ∧
       s.started (s.creator cap.loc cap.gen) = true ∧ cell.state = .live
   | _ => True
 
 /-- Contexts end clean in a run: every step satisfies `ctxEndsCleanAt` in the state before it. -/
-def CtxEndsClean (init : State) (steps : Run) : Prop := AllSteps init steps ctxEndsCleanAt
+def CtxEndsClean (init : State) (steps : Run) : Prop :=
+  ∀ k st, steps[k]? = some st → ctxEndsCleanAt (Owes init steps k) (init.after (steps.take k)) st
 
-/-- Leak freedom gives clean context ends: no context ends holding a live allocation a context of the program created.
+/-- Leak freedom gives clean context ends: no context ends owing a live allocation a context of the program created.
   Staged: this module enters the trusted base with the textbook leg, when a goal leg over it is stated.
 -/
 def leakFree_cleanAussage : Prop :=

@@ -159,7 +159,7 @@ theorem runLockDiscipline_current : Current runLockDiscipline := by
     cases heq
 
 theorem runLockDiscipline_noleak : NoLeak runLockDiscipline := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine noLeak_of_held ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i c h shp hev hholds
     obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hev
     cases heq

@@ -279,8 +279,10 @@ theorem cryptoRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 
       boundsMet_trivial, ?_, ?_⟩,
     ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockExclusive_of_noAcquire (noAcquire_of_all rfl),
       ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, protocolsKept_none, ?_⟩
+  all_goals (try refine leakFree_of_all ?_)
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
   all_goals (first | exact True.intro | intro _hcoh)
+  all_goals (try refine leakFree_of_all ?_)
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
   all_goals exact True.intro
 
@@ -365,6 +367,7 @@ theorem cellRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0)
       boundsMet_trivial, ?_, ?_⟩,
     ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockExclusive_of_noAcquire (noAcquire_of_all rfl),
       ?_, ?_, ?_, ?_, cellRun_shares, ?_⟩, ?_, protocolsKept_none, ?_⟩
+  all_goals (try refine leakFree_of_all ?_)
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
   all_goals first | exact True.intro | rfl | (intro _ h; cases h; done) | (intro h; cases h; done) |
     exact ⟨fun h => (by rcases h with h | h <;> cases h), fun _ _ => rfl⟩ |

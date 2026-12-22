@@ -27,58 +27,6 @@ theorem notAllSteps_of_notAt {P : State → Step → Prop} (s : State) (t : Step
   intro h
   exact hnot (h 0 t rfl)
 
-theorem noHB_into_one (es : List Event) (r : Event)
-    (h1 : es[1]? = some r) (hrf : r.rf = none)
-    (hctx : ∀ a, es[0]? = some a → a.ctx ≠ r.ctx) :
-    ∀ {i}, HB es i 1 → False := by
-  intro i h
-  refine HB.rec (motive := fun i j _ => j = 1 → False) ?_ ?_ ?_ h rfl
-  · intro i j hp hj
-    subst j
-    rcases hp with ⟨hlt, a, b, ha, hb, hctxeq⟩
-    have hbe : b = r := by
-      rw [h1] at hb
-      cases hb
-      rfl
-    have hi0 : i = 0 := Nat.lt_one_iff.mp hlt
-    subst i
-    have hctxeq' : a.ctx = r.ctx := by
-      rw [hbe] at hctxeq
-      exact hctxeq
-    exact hctx a ha hctxeq'
-  · intro i j hs hj
-    subst j
-    rcases hs with ⟨w, r', hw, hr', hrf', hwrt, hrel, hacq⟩
-    have hre : r' = r := by
-      rw [h1] at hr'
-      cases hr'
-      rfl
-    rw [hre, hrf] at hrf'
-    cases hrf'
-  · intro i j k h1k ih1k h2k ih2k hk
-    exact ih2k hk
-
-theorem noHB_into_zero (es : List Event) (a : Event)
-    (h0 : es[0]? = some a) (hrf : a.rf = none) :
-    ∀ {i}, HB es i 0 → False := by
-  intro i h
-  refine HB.rec (motive := fun i j _ => j = 0 → False) ?_ ?_ ?_ h rfl
-  · intro i j hp hj
-    subst j
-    rcases hp with ⟨hlt, _, _, _, _, _⟩
-    exact Nat.not_lt_zero i hlt
-  · intro i j hs hj
-    subst j
-    rcases hs with ⟨w, r, hw, hr, hrf', hwrt, hrel, hacq⟩
-    have hre : r = a := by
-      rw [h0] at hr
-      cases hr
-      rfl
-    rw [hre, hrf] at hrf'
-    cases hrf'
-  · intro i j k h1k ih1k h2k ih2k hk
-    exact ih2k hk
-
 theorem refMemorySafeViolated : ∃ init steps, ¬ MemorySafe init steps := by
   let cap : Cap := { loc := 7, gen := 0, write := true }
   let ev : Event := { ctx := 0, kind := .read, loc := 7, order := .na, value := 0, rf := none, width := 1, ty := 0 }
@@ -168,11 +116,7 @@ theorem refLeakFreeViolated : ∃ init steps, ¬ LeakFree init steps := by
   intro h
   have h1 := h 1 endStep rfl
   simp only [leakFreeAt] at h1
-  have hcap : cap ∈ (init.after [allocStep]).held 0 := by
-    change cap ∈ [cap]
-    simp only [List.mem_cons]
-    left
-    trivial
+  have hcap : Owes init [allocStep, endStep] 1 0 cap := .made (k := 0) (st := allocStep) (size := 1) rfl rfl rfl rfl
   have hne := h1.1 cap hcap cell rfl (by rfl) rfl
   exact hne rfl
 

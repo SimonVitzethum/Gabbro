@@ -191,9 +191,8 @@ theorem runNoLeak_not_noleak : ¬ NoLeak runNoLeak := by
   intro h
   have eAlloc : runNoLeak.event 0 =
       some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none) 0) := rfl
-  have hg : Execution.Gives runNoLeak 0 ⟨0, 0, true⟩ 0 := gives_alloc_of eAlloc rfl
-  have hholds : runNoLeak.Holds 0 ⟨0, 0, true⟩ 1 :=
-    ⟨0, runNoLeak_hb01, hg, by
+  have hholds : runNoLeak.Owes 0 ⟨0, 0, true⟩ 1 :=
+    .made (s := 0) (Or.inl ⟨_, _, _, _, _, _, _, _, eAlloc⟩) rfl ⟨runNoLeak_hb01, by
       intro l h1l h2l
       have l1 := runNoLeak_fwd _ _ h1l
       have l2 := runNoLeak_fwd _ _ h2l

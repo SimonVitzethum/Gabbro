@@ -109,7 +109,8 @@ theorem refSatisfyingRunAll :
     · exact True.intro
   · exact raceFree_of_cells (Nat.le_of_ble_eq_true rfl)
   · exact allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_singleton_of _ _ True.intro)))))
-  · exact allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_singleton_of _ _ True.intro)))))
+  · exact leakFree_of_all
+      (allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_singleton_of _ _ True.intro))))))
   · exact allSteps_cons_of True.intro (allSteps_cons_of (by first | exact True.intro | exact noDownFlowAt_access rfl) (allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_singleton_of _ _ True.intro)))))
   · refine ⟨?_, ?_, ?_, ?_⟩
     · refine allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_singleton_of _ _ ?_)))))

@@ -159,7 +159,7 @@ theorem runConfined_current : Current runConfined := by
     cases heq
 
 theorem runConfined_noleak : NoLeak runConfined := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine noLeak_of_held ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i c h shp hev hholds
     obtain ⟨rfl, heq⟩ := runConfined_event i _ hev
     cases heq

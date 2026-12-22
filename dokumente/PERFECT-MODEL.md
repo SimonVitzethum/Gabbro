@@ -348,7 +348,11 @@ on EVERY run, fair or not, and follow from `Local` alone:
   value, lent region, module handle, lock, outside object — that it did not hand over, return to its provider or
   put into quarantine; at the end of a run every resource is back with its provider or in quarantine, and the
   quarantined ones are exactly those whose device did not give them back. A context that never ends owes it at
-  every cut for the resources of its ended callees and scopes.
+  every cut for the resources of its ended callees and scopes. A handle counts for a context only when the program
+  gave it (`Owes`): the context created the cell, a context of the program granted or shared it, or the context forced
+  out one that owed it. A handle an outside party pushes on a context is its provider's: no program can refuse it or
+  wait for its end, so neither the leak leg nor the clause of `RaceFree` that orders the ends of a cell before the end
+  or the domain change of its holder counts it. Every use of such a handle stays bound by the memory and race legs.
 - `CryptoHygienic`: no nonce value is used twice with the same key; a key is used only for the purpose of its
   type `key<purpose>`; every comparison of a MAC or signature takes the same steps for every secret value; no key
   reaches low storage or an output except through `wrap`; no algorithm is chosen by an outside answer (B36). The
@@ -1225,7 +1229,7 @@ ratchet:
 9. Trusted size: tier 1 is exactly the modules under `core/Core/Trusted/` outside `Proofs/`, minus tier 3
    (the module list `trustedBaseModules` in `Core/Waechter/Package.lean`); the guard
    counts the lines of those files in the build log and fails above `trustedBaseLimit` (15360; today
-   15360 weighted lines); tier 3
+   15354 weighted lines); tier 3
    (`trustedHardwareModules`) is counted separately against `trustedHardwareLimit` (6861; today 6861). The
    limits only fall; a limit rises only to the measured value when a verified finding requires trusted text
    that comment-only cuts cannot fit. For the

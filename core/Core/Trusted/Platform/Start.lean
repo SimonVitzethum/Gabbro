@@ -39,18 +39,6 @@ def State.at (dom : Ctx → Domain) (dur : Option (Nat × Nat)) (img : Loc → N
     durable := fun l => if (State.empty dom dur).inDurable l then img l else 0,
     word := fun l => if (State.empty dom dur).inDurable l then img l else 0 }
 
-/-- The free loader row: a loading function from a boot input (the declared domains, the declared
-    durable region and the durable contents found there) to a start, or failure, that drops no
-    legal boot input — every such input is delivered as the start at exactly its declared domains
-    and region with exactly its contents. The canonical such loader rewrites nothing. -/
-def LoaderOkFree (load : (Ctx → Domain) → Option (Nat × Nat) → (Loc → Nat) → Option State) : Prop :=
-  ∀ dom dur img, load dom dur img = some (State.at dom dur img)
-
-/-- The loader that hands every declared start over with its durable contents unchanged. -/
-def canonicalLoaderFree (dom : Ctx → Domain) (dur : Option (Nat × Nat)) (img : Loc → Nat) :
-    Option State :=
-  some (State.at dom dur img)
-
 /-- The free loader row for state and controls together: a loading function from a code and a boot
     input (the declared domains, the declared durable region and the durable contents found there)
     to a start state and entry controls, or failure, that drops no legal boot input — every such

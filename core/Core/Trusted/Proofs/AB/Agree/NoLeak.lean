@@ -4,11 +4,11 @@ public import Core.Trusted.Proofs.AB.NoLeakParts
 public import Core.Trusted.Proofs.AB.NoLeakCell
 
 /-
-  A and B agree on leak freedom. A handle B finds a context holding at its end is in A's list of the
-  context's handles; its cell was created, and after its creation it is either still live in A's state or
-  some step ended it. Every earlier end of the cell is ordered before the end of the context by A's race
-  freedom, for every creator; and for a cell a started context created, A forbids a live cell among the
-  handles at the end, so a step ended it before.
+  A and B agree on leak freedom. A handle B finds a context owing at its end is owed by it on A; its cell was
+  created, and after its creation it is either still live in A's state or some step ended it. Every earlier
+  end of the cell is ordered before the end of the context by A's race freedom, for every creator; and for a
+  cell a started context created, A forbids a live cell among the handles owed at the end, so a step ended it
+  before.
 -/
 
 @[expose] public section
@@ -21,7 +21,7 @@ open Gabbro.Core.Axiomatic
 variable {dR : Option (Nat × Nat)}
 
 /-- When a context of the reading of a run of A ends or leaves its domain, every cell whose handle it
-holds has ended before, and its locks and tickets are settled before it, as at its end. -/
+owes has ended before, and its locks and tickets are settled before it, as at its end. -/
 theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
     NoLeak (readX dom dR run) := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
@@ -45,12 +45,7 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
         exact hend
       · exact (ho : False).elim
       · cases hT
-    have hri' : run[i] = .endCtx c shp := by
-      have hh' := hri
-      rw [List.getElem?_eq_getElem hil] at hh'
-      exact Option.some.inj hh'
-    have hleak := allSteps_at hR.guar.leakFree hil
-    rw [hri'] at hleak
+    have hleak := hR.guar.leakFree i _ hri
     simp only [leakFreeAt] at hleak
     exact ⟨noLeak_cell_order hR he rfl rfl hri hnend
         (fun f cap e hcap he2 hl hg hf => hR.guar.raceFree.2.1 i f c cap e shp hri hcap he2 hl hg hf) h hh,
@@ -67,12 +62,7 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
       cases st <;> cases hs
       rfl
     have hil : i < run.length := (List.getElem?_eq_some_iff.mp hri).1
-    have hri' : run[i] = .endCtx c shp := by
-      have hh := hri
-      rw [List.getElem?_eq_getElem hil] at hh
-      exact Option.some.inj hh
-    have hleak := allSteps_at hR.guar.leakFree hil
-    rw [hri'] at hleak
+    have hleak := hR.guar.leakFree i _ hri
     simp only [leakFreeAt] at hleak
     exact noLeak_locks hR hri rfl rfl hleak.2.1 hleak.2.2 l r
   · intro i c d h shp he hh
@@ -95,12 +85,7 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
         exact hend
       · exact (ho : False).elim
       · cases hT
-    have hri' : run[i] = .switchDomain c d shp := by
-      have hh' := hri
-      rw [List.getElem?_eq_getElem hil] at hh'
-      exact Option.some.inj hh'
-    have hleak := allSteps_at hR.guar.leakFree hil
-    rw [hri'] at hleak
+    have hleak := hR.guar.leakFree i _ hri
     simp only [leakFreeAt] at hleak
     exact ⟨noLeak_cell_order hR he rfl rfl hri hnend
         (fun f cap e hcap he2 hl hg hf => hR.guar.raceFree.2.2.2.2.1 i f c d cap e shp hri hcap he2 hl hg hf) h hh,
@@ -117,12 +102,7 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
       cases st <;> cases hs
       rfl
     have hil : i < run.length := (List.getElem?_eq_some_iff.mp hri).1
-    have hri' : run[i] = .switchDomain c d shp := by
-      have hh := hri
-      rw [List.getElem?_eq_getElem hil] at hh
-      exact Option.some.inj hh
-    have hleak := allSteps_at hR.guar.leakFree hil
-    rw [hri'] at hleak
+    have hleak := hR.guar.leakFree i _ hri
     simp only [leakFreeAt] at hleak
     exact noLeak_locks hR hri rfl rfl hleak.2.1 hleak.2.2 l r
   · intro i c₀ c hs l r shp hev
@@ -138,12 +118,7 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
         rfl
       | _ => cases hst
     have hil : i < run.length := (List.getElem?_eq_some_iff.mp hri).1
-    have hri' : run[i] = .preempt c₀ c shp := by
-      have hh := hri
-      rw [List.getElem?_eq_getElem hil] at hh
-      exact Option.some.inj hh
-    have hleak := allSteps_at hR.guar.leakFree hil
-    rw [hri'] at hleak
+    have hleak := hR.guar.leakFree i _ hri
     simp only [leakFreeAt] at hleak
     have hss : ∀ {k : Nat} {r : Step}, run[k]? = some r →
         ((readRun (State.empty dom dR) [] run)[k]?).isSome = true :=

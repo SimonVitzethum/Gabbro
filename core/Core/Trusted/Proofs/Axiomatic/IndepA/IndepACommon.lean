@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Axiomatic.Consistent
 public import Core.Trusted.Axiomatic.OfEvents
+public import Core.Trusted.Proofs.Axiomatic.IndepA.Owed
 public import Core.Trusted.Proofs.Axiomatic.Required
 
 /-

@@ -165,7 +165,7 @@ theorem xCrashOnly_independent_core :
       refine ⟨fun i h e a d hi => ?_, fun i c m ch r a hi => ?_, fun i c d h a shp hi => ?_⟩ <;>
         (have hc := xCrashOnly_cases _ _ hi; cases hc.2)
     · show NoLeak xCrashOnly
-      refine ⟨?_, ?_, ?_, ?_, ?_⟩
+      refine noLeak_of_held ⟨?_, ?_, ?_, ?_, ?_⟩
       · intro i c h shp hi _
         have hc := xCrashOnly_cases i _ hi
         cases hc.2

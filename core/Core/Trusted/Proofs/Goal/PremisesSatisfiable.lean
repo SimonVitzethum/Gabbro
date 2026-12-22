@@ -37,11 +37,12 @@ theorem tickClockRun_requiredOrdered : RequiredOrdered tickClockRun := by
   interval_cases i <;> simp only [tickClockRun] at hi <;> cases hi
 
 theorem tickClockRun_leakFree : LeakFree (State.empty fun _ => 0) tickClockRun := by
-  unfold LeakFree tickClockRun
+  refine leakFree_of_all ?_
+  unfold tickClockRun
   repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_)
   all_goals first
     | exact True.intro
-    | (simp only [leakFreeAt]
+    | (simp only [leakFreeAtAll, leakFreeAt]
        refine ⟨?_, ?_⟩
        · intro l r hl
          cases hl
@@ -71,6 +72,7 @@ theorem tickClockRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ 
     ⟨disjointRun_of_small rfl (fun _ _ h => by cases h),
     lockExclusive_of_noAcquire (noAcquire_of_all rfl),
     ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, protocolsKept_none, ?_⟩
+  all_goals (try refine leakFree_of_all ?_)
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
   all_goals first
     | exact True.intro
@@ -264,7 +266,7 @@ theorem tickClockB_current : Current tickClockB := by
     rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
 
 theorem tickClockB_noLeak : NoLeak tickClockB := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine noLeak_of_held ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i c h shp hi _
     rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
   · intro i c l r shp hi

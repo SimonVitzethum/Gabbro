@@ -129,7 +129,7 @@ theorem runTemporal_current : Current runTemporal := by
     cases heq
 
 theorem runTemporal_noleak : NoLeak runTemporal := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine noLeak_of_held ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i c h shp hev hholds
     obtain ⟨rfl, heq⟩ := runTemporal_event i _ hev
     cases heq

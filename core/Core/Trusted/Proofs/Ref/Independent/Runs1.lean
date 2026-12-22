@@ -52,6 +52,7 @@ theorem indep_memorySafe : IndependentLeg 0 := by
       | exact protocolsKept_none
       | skip
     all_goals (try (refine CryptoHygienic.mk_of_allSteps ?_ ?_))
+    all_goals (try refine leakFree_of_all ?_)
     all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
     all_goals (try (intro i c key dest hi; rcases i with _|_|_|_|_|_|_|_|_|_|_|_|i <;> cases hi))
     all_goals first
@@ -108,6 +109,7 @@ theorem indep_toctou : IndependentLeg 1 := by
       | exact protocolsKept_none
       | skip
     all_goals (try (refine CryptoHygienic.mk_of_allSteps ?_ ?_))
+    all_goals (try refine leakFree_of_all ?_)
     all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
     all_goals (try (intro i c key dest hi; rcases i with _|_|_|_|_|_|_|_|_|_|_|_|i <;> cases hi))
     all_goals first
@@ -150,7 +152,9 @@ theorem indep_toctou : IndependentLeg 1 := by
 theorem indep_leak : IndependentLeg 2 := by
   refine ⟨trivialDecl, unitPageHw, fun _ => 0, runLeak, ?_, fun i hi hne => ?_⟩
   · intro h
-    exact (h 1 _ rfl).1 (capAt 1) (List.Mem.head _) _ rfl rfl rfl rfl
+    have ho : Owes (State.empty fun _ => 0) runLeak 1 0 (capAt 1) :=
+      .made (k := 0) (st := .alloc 0 1 1 0 .data 0 0 secretLayout false 0) (size := 1) rfl rfl rfl rfl
+    exact (h 1 _ rfl).1 (capAt 1) ho _ rfl rfl rfl rfl
   · have hctx : ∀ r ∈ runLeak, r.ctx = 0 := oneCtx_of_all rfl
     rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
     all_goals first | exact absurd rfl hne | omega | skip
@@ -163,6 +167,7 @@ theorem indep_leak : IndependentLeg 2 := by
       | exact protocolsKept_none
       | skip
     all_goals (try (refine CryptoHygienic.mk_of_allSteps ?_ ?_))
+    all_goals (try refine leakFree_of_all ?_)
     all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
     all_goals (try (intro i c key dest hi; rcases i with _|_|_|_|_|_|_|_|_|_|_|_|i <;> cases hi))
     all_goals first
@@ -224,6 +229,7 @@ theorem indep_downFlow : IndependentLeg 3 := by
       | exact protocolsKept_none
       | skip
     all_goals (try (refine CryptoHygienic.mk_of_allSteps ?_ ?_))
+    all_goals (try refine leakFree_of_all ?_)
     all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
     all_goals (try (intro i c key dest hi; rcases i with _|_|_|_|_|_|_|_|_|_|_|_|i <;> cases hi))
     all_goals first
@@ -279,6 +285,7 @@ theorem indep_crypto : IndependentLeg 4 := by
       | exact protocolsKept_none
       | skip
     all_goals (try (refine CryptoHygienic.mk_of_allSteps ?_ ?_))
+    all_goals (try refine leakFree_of_all ?_)
     all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
     all_goals (try (intro i c key dest hi; rcases i with _|_|_|_|_|_|_|_|_|_|_|_|i <;> cases hi))
     all_goals first

@@ -136,7 +136,7 @@ theorem xCrashW_current : Current xCrashW := by
 
 /-- The crashWarm run leaks nothing: it ends no context. -/
 theorem xCrashW_noLeak : NoLeak xCrashW := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine noLeak_of_held ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i c h shp hi _
     rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
   · intro i c l r shp hi
