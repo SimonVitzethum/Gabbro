@@ -108,19 +108,18 @@ theorem ofList_wellFormed (evs : List Ev) (dom0 : Ctx → Nat)
     exact ⟨hfa, hfb⟩
   · intro i j h
     simp only [ofList_event] at h ⊢
-    rcases h with ⟨_, ⟨c, c', l, rank, hi, hj, _⟩ | ⟨c, c', p, hi, hj⟩ | ⟨c, d, h, a, e, hi, hj, he⟩ | ⟨⟨e, hi⟩, hj⟩ | ⟨c, d, h, e, hi, hj, he⟩ |
+    rcases h with ⟨_, ⟨c, c', l, rank, hi, hj, _⟩ | ⟨c, d, h, a, e, hi, hj, he⟩ | ⟨⟨e, hi⟩, hj⟩ | ⟨c, d, h, e, hi, hj, he⟩ |
       ⟨c, h, d, sz, a, shf, c2, b, s, g, o, l, k, p, du, ly, hi, _, ⟨_, _, _, _, _, _, _, _, _, _⟩, sha, hj, _, _⟩ | ⟨c, q, m, hi, hj, hq⟩ | ⟨hi, e, hj⟩ | ⟨c, c', lw, hi, hj⟩⟩
     · exact Or.inl ⟨c, c', l, rank, hi, hj⟩
-    · exact Or.inr (Or.inl ⟨c, c', p, hi, hj⟩)
-    · exact Or.inr (Or.inr (Or.inl ⟨c, d, h, a, e, hi, hj, he⟩))
-    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨e, hi⟩, hj⟩)))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, d, h, e, hi, hj, he⟩))))
+    · exact Or.inr (Or.inl ⟨c, d, h, a, e, hi, hj, he⟩)
+    · exact Or.inr (Or.inr (Or.inl ⟨⟨e, hi⟩, hj⟩))
+    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨c, d, h, e, hi, hj, he⟩)))
     · rcases hj with hev | ⟨cv, hev⟩
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨c, h, d, shf, hi⟩, c2, b, s, g, o, l, k, p, du, ly, sha, Or.inl hev⟩)))))
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨c, h, d, shf, hi⟩, c2, b, s, g, o, l, k, p, du, ly, sha, Or.inr ⟨c2, b, s, g, o, l, k, p, du, ly, sha, cv, hev⟩⟩)))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, q, m, hi, hj, hq⟩))))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hi, e, hj⟩)))))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨c, c', lw, hi, hj⟩)))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨c, h, d, shf, hi⟩, c2, b, s, g, o, l, k, p, du, ly, sha, Or.inl hev⟩))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨c, h, d, shf, hi⟩, c2, b, s, g, o, l, k, p, du, ly, sha, Or.inr ⟨c2, b, s, g, o, l, k, p, du, ly, sha, cv, hev⟩⟩))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, q, m, hi, hj, hq⟩)))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hi, e, hj⟩))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨c, c', lw, hi, hj⟩))))))
   · intro k i hk hik
     have hk' : evs[k]? = some .crash ∨ evs[k]? = some .crashWarm := hk
     have hkl : k < evs.length := by rcases hk' with h1 | h1 <;> exact (List.getElem_of_getElem? h1).1
@@ -129,12 +128,12 @@ theorem ofList_wellFormed (evs : List Ev) (dom0 : Ctx → Nat)
       rw [List.getElem?_eq_none_iff] at he
       omega
     | some e =>
-      exact Hb.sw (Or.inr (Or.inl ⟨hik, Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨e, he⟩, hk'⟩)))⟩))
+      exact Hb.sw (Or.inr (Or.inl ⟨hik, Or.inr (Or.inr (Or.inl ⟨⟨e, he⟩, hk'⟩))⟩))
   · intro k j hk hj hkj
     obtain ⟨e, he⟩ := hj
     have hk' : evs[k]? = some .crash ∨ evs[k]? = some .crashWarm := hk
     have he' : evs[j]? = some e := he
-    exact Hb.sw (Or.inr (Or.inl ⟨hkj, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hk', e, he'⟩)))))))⟩))
+    exact Hb.sw (Or.inr (Or.inl ⟨hkj, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hk', e, he'⟩))))))⟩))
   · exact ofList_hb_lt hsw
 
 /-- An event-list run meets every budget once the list length times the per-event duration
@@ -250,7 +249,7 @@ theorem mayPersist_erfuellbar : ∃ (x : Execution) (u l k p : Nat), x.MayPersis
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨2,
       Or.inl ⟨0, ⟨0, 0, true⟩, rfl, 0, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, le_rfl, by omega⟩,
       fun hb => absurd (ofList_hb_forward_all _ _ _ _ hb) (by omega),
-      Hb.sw (Or.inr (Or.inl ⟨by omega, Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨_, rfl⟩, Or.inl rfl⟩)))⟩)),
+      Hb.sw (Or.inr (Or.inl ⟨by omega, Or.inr (Or.inr (Or.inl ⟨⟨_, rfl⟩, Or.inl rfl⟩))⟩)),
       fun k _ h1 h2 => by
         have ha := ofList_hb_forward_all _ _ _ _ h1
         have hb := ofList_hb_forward_all _ _ _ _ h2

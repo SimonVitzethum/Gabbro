@@ -9,9 +9,10 @@ orders the events of one context.
 @[expose] public section
 namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
-/-- A finite run: `event i` for `i < size`, `po` program order, and `handoff i j` for a lock hand-over, a mark to a
-    requirement, a grant to its receiver's next act, an event to a later crash or a crash to a later event, or a free
-    to a reusing allocation. `domain0 c` is `c`'s start domain; `durRegion` is the declared durable region, whose cell
+/-- A finite run: `event i` for `i < size`, `po` program order, and `handoff i j` for a lock hand-over, a grant
+    to its receiver's next act, an event to a later crash or a crash to a later event, or a free to a reusing
+    allocation. A mark and a requirement are ordered by no hand-over: the program must synchronise them,
+    as in A. `domain0 c` is `c`'s start domain; `durRegion` is the declared durable region, whose cell
     created again after a crash keeps its contents. -/
 structure Execution where
   size : Nat
@@ -121,7 +122,7 @@ inductive Hb (x : Execution) : Nat → Nat → Prop where
   | trans {i j k : Nat} : Hb x i j → Hb x j k → Hb x i k
 /-- The run is well formed: events exist exactly below `size`; program order is a strict total order on
     each context's events, relating only one context's events; a hand-over goes from lock release→acquire,
-    question→answer, mark→requirement, grant/share→receiver event, any event→crash, crash→any event, free→
+    question→answer, grant/share→receiver event, any event→crash, crash→any event, free→
     later allocation, or lock wait→lock wait; every event happens-before every later crash and every crash
     happens-before every later event, so a crash separates what `LiveAt`/`Holds`/`CrashBetween` read from
     happens-before alone; indices follow happens-before. -/
@@ -135,7 +136,6 @@ structure Execution.WellFormed (x : Execution) : Prop where
   poProgram : ∀ i j e1 e2, x.po i j → x.event i = some e1 → x.event j = some e2 → e1.ofHw = false ∧ e2.ofHw = false
   handoffShape : ∀ i j, x.handoff i j →
     (∃ c c' l rank, x.event i = some (.lockRelease c l) ∧ x.event j = some (.lockAcquire c' l rank)) ∨
-    (∃ c c' p, x.event i = some (.mark c p) ∧ x.event j = some (.require c' p)) ∨
     (∃ c d h a shp e, x.event i = some (.grant c d h a shp) ∧ x.event j = some e ∧ e.ctx = d) ∨
     ((∃ e, x.event i = some e) ∧ (x.event j = some .crash ∨ x.event j = some .crashWarm)) ∨
     (∃ c d h shp e, x.event i = some (.share c d h shp) ∧ x.event j = some e ∧ e.ctx = d) ∨

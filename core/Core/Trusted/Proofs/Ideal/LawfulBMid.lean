@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.Ideal.LawfulBMidB
+public import Core.Trusted.Proofs.Ideal.Complete
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Data.List.Sort
 

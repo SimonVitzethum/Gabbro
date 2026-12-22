@@ -86,12 +86,12 @@ def dmaEraseDevExHb : Execution :=
     erasure of its cell. -/
 theorem erasesOrdered_devWrite_pos_erfuellbar :
     ∃ x : Execution, (∀ i j h e c h', x.event i = some (.devWrite h e) →
-      x.event j = some (.erase c h') → h'.base = h.base → h'.gen = h.gen →
+      x.event j = some (.erase c h') → x.StartedAt e.ctx i → h'.base = h.base → h'.gen = h.gen →
       Hb x i j ∨ Hb x j i) ∧
       (∃ i h e, x.event i = some (.devWrite h e)) ∧
       ∃ j c h, x.event j = some (.erase c h) := by
   refine ⟨dmaEraseDevExHb, ?_, ⟨0, _, _, rfl⟩, ⟨1, 0, ⟨0, 0, true⟩, rfl⟩⟩
-  intro i j h e c h' hi hj _ _
+  intro i j h e c h' hi hj _ _ _
   rcases dmaEraseDevEx_cases hi with ⟨rfl, he1⟩ | ⟨rfl, he1⟩ <;>
     rcases dmaEraseDevEx_cases hj with ⟨rfl, he2⟩ | ⟨rfl, he2⟩ <;>
     cases he1 <;> cases he2
@@ -101,10 +101,10 @@ theorem erasesOrdered_devWrite_pos_erfuellbar :
     cell unordered either way. -/
 theorem erasesOrdered_devWrite_refutable :
     ∃ x : Execution, ¬ ∀ i j h e c h', x.event i = some (.devWrite h e) →
-      x.event j = some (.erase c h') → h'.base = h.base → h'.gen = h.gen →
+      x.event j = some (.erase c h') → x.StartedAt e.ctx i → h'.base = h.base → h'.gen = h.gen →
       Hb x i j ∨ Hb x j i := by
   refine ⟨dmaEraseDevEx, fun h => ?_⟩
-  rcases h 0 1 ⟨0, 0, true⟩ _ 0 ⟨0, 0, true⟩ rfl rfl rfl rfl with h2 | h2
+  rcases h 0 1 ⟨0, 0, true⟩ _ 0 ⟨0, 0, true⟩ rfl rfl (Or.inl rfl) rfl rfl with h2 | h2
   · exact dmaEraseDevEx_hb h2
   · exact dmaEraseDevEx_hb h2
 
@@ -200,13 +200,13 @@ def dmaDrainEraseExHb : Execution :=
     the drained cell. -/
 theorem erasesOrdered_drain_pos_erfuellbar :
     ∃ x : Execution, (∀ i j l w h' e' c h, x.event i = some (.drainDev l) →
-      x.event j = some (.erase c h) → newestDevWriteAt x.event l w i h' e' →
+      x.event j = some (.erase c h) → newestDevWriteAt x.event l w i h' e' → x.StartedAt e'.ctx w →
       (∃ a size o lb kd pu, x.Created a h.base size h.gen o lb kd pu ∧ h.base ≤ l ∧
         l < h.base + size) → Hb x i j ∨ Hb x j i) ∧
       (∃ w h e, x.event w = some (.devWrite h e)) ∧
       ∃ i l, x.event i = some (.drainDev l) := by
   refine ⟨dmaDrainEraseExHb, ?_, ⟨1, _, _, rfl⟩, ⟨2, 0, rfl⟩⟩
-  intro i j l w h' e' c h hi hj _ _
+  intro i j l w h' e' c h hi hj _ _ _
   rcases dmaDrainEraseEx_cases hi with ⟨rfl, he1⟩ | ⟨rfl, he1⟩ | ⟨rfl, he1⟩ | ⟨rfl, he1⟩ <;>
     rcases dmaDrainEraseEx_cases hj with ⟨rfl, he2⟩ | ⟨rfl, he2⟩ | ⟨rfl, he2⟩ | ⟨rfl, he2⟩ <;>
     cases he1 <;> cases he2
@@ -216,7 +216,7 @@ theorem erasesOrdered_drain_pos_erfuellbar :
     unordered either way. -/
 theorem erasesOrdered_drain_refutable :
     ∃ x : Execution, ¬ ∀ i j l w h' e' c h, x.event i = some (.drainDev l) →
-      x.event j = some (.erase c h) → newestDevWriteAt x.event l w i h' e' →
+      x.event j = some (.erase c h) → newestDevWriteAt x.event l w i h' e' → x.StartedAt e'.ctx w →
       (∃ a size o lb kd pu, x.Created a h.base size h.gen o lb kd pu ∧ h.base ≤ l ∧
         l < h.base + size) → Hb x i j ∨ Hb x j i := by
   refine ⟨dmaDrainEraseEx, fun h => ?_⟩
@@ -231,7 +231,7 @@ theorem erasesOrdered_drain_refutable :
     exact absurd hk2 (by omega)
   have h2 := h 2 3 0 1 ⟨0, 0, true⟩ _ 0 ⟨0, 0, true⟩ rfl rfl
     ⟨rfl, rfl, rfl, by omega, fun w' h' e' hw1 hw2 _ _ => absurd hw2 (by omega), hnodrain, hnocrash,
-      hnoreset, rfl⟩
+      hnoreset, rfl⟩ (Or.inl rfl)
     ⟨0, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, fun _ => some (0, 1), 0, rfl⟩,
       by show (0 : Nat) ≤ 0; omega, by show (0 : Nat) < 0 + 1; omega⟩
   rcases h2 with h2 | h2

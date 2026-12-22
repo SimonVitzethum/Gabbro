@@ -205,14 +205,14 @@ theorem erasesOrdered_of (h : noClash eraseClash evs = true) (h2 : noClash touch
       rcases Nat.lt_or_gt_of_ne hne with hlt | hgt
       · exact Or.inl (Hb.po ⟨hlt, e, _, hi, hj, hctx, hofe, rfl⟩)
       · exact Or.inr (Hb.po ⟨hgt, _, e, hj, hi, hctx.symm, rfl, hofe⟩)
-  · intro i j hh e c h' hi hj hb hg
+  · intro i j hh e c h' hi hj _ hb hg
     by_cases hne : i = j
     · subst hne
       rw [hi] at hj
       cases hj
     · have := noClash_spec h hi hj hne
       simp only [eraseClash, hb, hg, decide_true, Bool.and_self, Bool.true_eq_false] at this
-  · intro i j l w hh ee c h' hi hj hp hl
+  · intro i j l w hh ee c h' hi hj hp _ hl
     by_cases hne : i = j
     · subst hne
       rw [hi] at hj
@@ -263,7 +263,7 @@ theorem erasesOrdered_of (h : noClash eraseClash evs = true) (h2 : noClash touch
           exact List.any_eq_true.mpr ⟨_, hmem, hmatch⟩
         rw [hc] at hcl
         cases hcl
-  · intro i j h' e' v w c h hi hj hp hl
+  · intro i j h' e' v w c h hi hj hp _ hl
     by_cases hne : i = j
     · subst hne
       rw [hi] at hj
@@ -314,7 +314,7 @@ theorem erasesOrdered_of (h : noClash eraseClash evs = true) (h2 : noClash touch
           exact List.any_eq_true.mpr ⟨_, hmem, hmatch⟩
         rw [hc] at hcl
         cases hcl
-  · intro i j hh e a d c h' hi hj hb hg
+  · intro i j hh e a d c h' hi hj _ hb hg
     by_cases hne : i = j
     · subst hne
       rw [hi] at hj

@@ -386,7 +386,7 @@ theorem agree_erasure_labels {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
           have hs2 : StepHb run k z :=
             StepHb.sync ⟨hk2, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hkcr, ⟨_, hgetz⟩⟩))))⟩
           exact stepHb_read hR (StepHb.trans hs1 hs2)
-        · exact stepHb_read hR (hR.guar.raceFree.2.2.2.1 w z cw v E a' du' cz e' hgetw hwr hrz hwz hzl hzh
+        · exact stepHb_read hR (hR.guar.raceFree.2.2.2.1 w z cw v E a' du' cz e' hgetw hwr hstw hrz hwz hzl hzh
             (fun k hk1 hk2 => ⟨fun hkcr => hcrash ⟨k, hk1, hk2, Or.inl hkcr⟩,
               fun hkcr => hcrash ⟨k, hk1, hk2, Or.inr hkcr⟩⟩))
       have hrecZ : (d, E.loc, v.loc, v.gen) ∈

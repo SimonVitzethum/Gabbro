@@ -142,9 +142,9 @@ theorem freeAlloc_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
           injection hJ' with hb2 hs2
           rw [← hb2] at h1
           rw [← hb2, ← hs2] at h2
-          refine Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+          refine Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
             ⟨c, toHandle cap, d, asz, a, _, c2, b2, s2, _, _, _, _, _, _, _, ev_of_run hI', hai,
-              ⟨c', _, _, _, _, _, _, _, Or.inl heA, ?_⟩, _, Or.inl (ev_of_run hrj), h1, h2⟩)))))⟩))
+              ⟨c', _, _, _, _, _, _, _, Or.inl heA, ?_⟩, _, Or.inl (ev_of_run hrj), h1, h2⟩))))⟩))
           intro a' c'' sz'' o'' l'' k'' p'' d'' shp'' ly'' haa' hai'
           refine ⟨fun heq' => ?_, fun content heq' => ?_⟩
           · have ha'l : a' < run.length := (reading_at heq').1
@@ -184,9 +184,9 @@ theorem freeAlloc_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
           injection hJ' with hb2 hs2
           rw [← hb2] at h1
           rw [← hb2, ← hs2] at h2
-          refine Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+          refine Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
             ⟨c, toHandle cap, d, asz, a, _, c2, b2, s2, _, _, _, _, _, _, _, ev_of_run hI', hai,
-              ⟨c', _, _, _, _, _, _, _, Or.inl heA, ?_⟩, _, Or.inr ⟨content2, ev_of_run hrj⟩, h1, h2⟩)))))⟩))
+              ⟨c', _, _, _, _, _, _, _, Or.inl heA, ?_⟩, _, Or.inr ⟨content2, ev_of_run hrj⟩, h1, h2⟩))))⟩))
           intro a' c'' sz'' o'' l'' k'' p'' d'' shp'' ly'' haa' hai'
           refine ⟨fun heq' => ?_, fun content heq' => ?_⟩
           · have ha'l : a' < run.length := (reading_at heq').1
@@ -240,9 +240,9 @@ theorem freeAlloc_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
           injection hJ' with hb2 hs2
           rw [← hb2] at h1
           rw [← hb2, ← hs2] at h2
-          refine Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+          refine Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
             ⟨c, toHandle cap, d, asz, a, _, c2, b2, s2, _, _, _, _, _, _, _, ev_of_run hI', hai,
-              ⟨c', _, _, _, _, _, _, _, Or.inr ⟨content, heA⟩, ?_⟩, _, Or.inl (ev_of_run hrj), h1, h2⟩)))))⟩))
+              ⟨c', _, _, _, _, _, _, _, Or.inr ⟨content, heA⟩, ?_⟩, _, Or.inl (ev_of_run hrj), h1, h2⟩))))⟩))
           intro a' c'' sz'' o'' l'' k'' p'' d'' shp'' ly'' haa' hai'
           refine ⟨fun heq' => ?_, fun content heq' => ?_⟩
           · have ha'l : a' < run.length := (reading_at heq').1
@@ -282,9 +282,9 @@ theorem freeAlloc_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
           injection hJ' with hb2 hs2
           rw [← hb2] at h1
           rw [← hb2, ← hs2] at h2
-          refine Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+          refine Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
             ⟨c, toHandle cap, d, asz, a, _, c2, b2, s2, _, _, _, _, _, _, _, ev_of_run hI', hai,
-              ⟨c', _, _, _, _, _, _, _, Or.inr ⟨content, heA⟩, ?_⟩, _, Or.inr ⟨content2, ev_of_run hrj⟩, h1, h2⟩)))))⟩))
+              ⟨c', _, _, _, _, _, _, _, Or.inr ⟨content, heA⟩, ?_⟩, _, Or.inr ⟨content2, ev_of_run hrj⟩, h1, h2⟩))))⟩))
           intro a' c'' sz'' o'' l'' k'' p'' d'' shp'' ly'' haa' hai'
           refine ⟨fun heq' => ?_, fun content heq' => ?_⟩
           · have ha'l : a' < run.length := (reading_at heq').1

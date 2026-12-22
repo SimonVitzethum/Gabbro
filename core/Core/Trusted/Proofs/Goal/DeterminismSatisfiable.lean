@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Axiomatic.Behaviour
+public import Core.Trusted.Proofs.Ideal.Complete
 public import Core.Trusted.Proofs.Ideal.IdealSound
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Data.List.Sort

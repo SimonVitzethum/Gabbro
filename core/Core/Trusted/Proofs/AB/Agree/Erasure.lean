@@ -5,6 +5,7 @@ public import Core.Trusted.Proofs.Ref.RaceSteps
 public import Core.Trusted.Proofs.AB.ErasureLabels
 public import Core.Trusted.Proofs.AB.ErasureFree.Labels
 public import Core.Trusted.Proofs.AB.ErasureFree.Cells
+public import Core.Trusted.Proofs.AB.ErasureFree.Freed
 
 /-
   A and B agree on erasure. A write of secret data by a context of a domain is recorded by A until a step
@@ -15,7 +16,8 @@ public import Core.Trusted.Proofs.AB.ErasureFree.Cells
   step is ordered) and before the switch. A word a context of the program wrote into a secret cell of the
   domain is recorded until a creation or an erasure covering it, a fault zeroing it or a crash outside the
   durable region; A lets no context leave the domain while the cell is still the newest at its base and such a
-  record remains.
+  record remains. Of a freed cell A counts only the durable region: elsewhere a free found the words erased or a
+  crash lost them (`freed_erased`).
 -/
 
 @[expose] public section
@@ -59,6 +61,7 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
   have hri := run_switch_of he
   have hil : i < run.length := (List.getElem?_eq_some_iff.mp hri).1
   have hdc := switch_dom hR he hdi
+  have hres := not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic
   obtain ⟨hwl, hs⟩ := reading_at (hew : (readRun (State.empty dom dR) [] run)[w]? = _)
   have hgetw : run[w]? = some run[w] := List.getElem?_eq_getElem hwl
   have hfw := allSteps_at (hR.guar.faithful hR.coh) hwl
@@ -71,13 +74,14 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     injection hs with hh heE _ _
     subst hh heE
     have hctxw : E.ctx = cw := hfw.1
-    obtain ⟨⟨_, cu, hcu, _, hgu⟩, _, cellw, hcw, hlo, hhi, _⟩ := hmsw
+    obtain ⟨⟨_, cu, hcu, hlive, hgu⟩, _, cellw, hcw, hlo, hhi, _⟩ := hmsw
     rw [hcu] at hcw
     cases hcw
     -- the newest creation at the base before the switch covers the word, is the domain's and is secret;
     -- no creation at the base follows it before the switch, so its cell is still the cell at the base then
     have hcellu : ∃ cellu, ((State.empty dom dR).after (run.take (u' + 1))).cells v.loc = some cellu ∧
-        cellu.size = size' ∧ cellu.owner = o' ∧ cellu.label = l' := by
+        cellu.size = size' ∧ cellu.owner = o' ∧ cellu.label = l' ∧ cellu.state = .live ∧
+        ∀ b n, dR = some (b, n) → v.loc + size' ≤ b ∨ b + n ≤ v.loc ∨ (v.loc = b ∧ size' = n) := by
       rcases heu' with heu' | ⟨content', heu'⟩
       · obtain ⟨hu'l, hsu'⟩ := reading_at (heu' : (readRun (State.empty dom dR) [] run)[u']? = _)
         have hgetu' : run[u']? = some run[u'] := List.getElem?_eq_getElem hu'l
@@ -91,8 +95,11 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
           subst hcc hbb hss hll
           have hstepu : run[u'] = .alloc c' (toHandle v).base size' l' kdₐ pp duₐ lay exₐ shpₐ :=
             Option.some.inj ((List.getElem?_eq_getElem hu'l).symm.trans hgetu')
+          have hmu := allSteps_at hR.guar.memorySafe hu'l
+          rw [hstepu] at hmu
           rw [after_succ _ run hu'l, hstepu, apply_alloc_cells]
-          exact ⟨_, if_pos rfl, rfl, hoo.symm, rfl⟩
+          exact ⟨_, if_pos rfl, rfl, hoo.symm, rfl, rfl, fun b n hd => hmu.2.2.2.2.2.2 b n
+            ((empty_after_durRegion _ _ _ (fun snap hmem => hres snap (List.mem_of_mem_take hmem))).trans hd)⟩
         | _ =>
           simp only [readStep] at hsu'
           cases hsu'
@@ -108,12 +115,15 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
           subst hcc hbb hss hll hccv
           have hstepu : run[u'] = .allocFresh c' (toHandle v).base size' l' kdₐ pp duₐ lay exₐ shpₐ content' :=
             Option.some.inj ((List.getElem?_eq_getElem hu'l).symm.trans hgetu')
+          have hmu := allSteps_at hR.guar.memorySafe hu'l
+          rw [hstepu] at hmu
           rw [after_succ _ run hu'l, hstepu, apply_allocFresh_cells]
-          exact ⟨_, if_pos rfl, rfl, hoo.symm, rfl⟩
+          exact ⟨_, if_pos rfl, rfl, hoo.symm, rfl, rfl, fun b n hd => hmu.2.2.2.2.2.2 b n
+            ((empty_after_durRegion _ _ _ (fun snap hmem => hres snap (List.mem_of_mem_take hmem))).trans hd)⟩
         | _ =>
           simp only [readStep] at hsu'
           cases hsu'
-    obtain ⟨cellu, hcellu, hszu, hownu, hlabu⟩ := hcellu
+    obtain ⟨cellu, hcellu, hszu, hownu, hlabu, hliveu, hdru⟩ := hcellu
     obtain ⟨cell'', hc'', ho'', hl'', hcov''⟩ := cell_fields_keeps (dom := dom) (dR := dR) (m := u' + 1)
       (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) hlo (by rw [hszu]; exact hcov') (i - (u' + 1)) (by omega) hcellu
       (fun k h1 h2 c0 size0 lb0 kd0 p0 du0 ly0 ex0 shp0 hk =>
@@ -131,9 +141,47 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       show _ ∈ (if E.kind.writes then _ else _)
       rw [show E.kind.writes = true from hwr]
       exact List.mem_cons_self ..
-    -- and lets no context leave the domain while the record remains
-    have hgone : (cw, E.loc) ∉ ((State.empty dom dR).after (run.take i)).written := by
-      intro hin
+    -- the cell is live after the write and after its creation, whichever is later
+    have hlabu0 : 0 < cellu.label := by rw [hlabu]; exact hlab'
+    have hnoc : ∀ k, u' + 1 ≤ k → k < i → ∀ c0 size0 lb0 kd0 p0 du0 ly0 ex0 shp0,
+        ¬ (run[k]? = some (.alloc c0 v.loc size0 lb0 kd0 p0 du0 ly0 ex0 shp0) ∨
+          ∃ content, run[k]? = some (.allocFresh c0 v.loc size0 lb0 kd0 p0 du0 ly0 ex0 shp0 content)) := by
+      rintro k h1 h2 c0 size0 lb0 kd0 p0 du0 ly0 ex0 shp0 (hk | ⟨content0, hk⟩)
+      · exact (hnonew k c0 size0 _ _ lb0 _ p0 du0 ly0 _ (by omega) h2).1 (ev_of_run (dom := dom) (dR := dR) hk)
+      · exact (hnonew k c0 size0 _ _ lb0 _ p0 du0 ly0 _ (by omega) h2).2 content0
+          (ev_of_run (dom := dom) (dR := dR) hk)
+    have hm : ∃ m cell0, w + 1 ≤ m ∧ u' + 1 ≤ m ∧ m ≤ i ∧
+        ((State.empty dom dR).after (run.take m)).cells v.loc = some cell0 ∧ cell0.state ≠ .freed ∧
+        E.loc < v.loc + cell0.size ∧ 0 < cell0.label := by
+      by_cases hle : u' + 1 ≤ w + 1
+      · have hcw1 : ((State.empty dom dR).after (run.take (w + 1))).cells v.loc = some cu := by
+          rw [after_succ _ run hwl]
+          rw [List.getElem?_eq_getElem hwl] at hgetw
+          rw [Option.some.inj hgetw, apply_cells_other _ _ rfl]
+          exact hcu
+        obtain ⟨c1, hc1, -, hf1, hcov1⟩ := cell_fields_keeps (dom := dom) (dR := dR) (m := u' + 1) hres hlo
+          (by rw [hszu]; exact hcov') (w - u') (by omega) hcellu
+          (fun k h1 h2 c0 size0 lb0 kd0 p0 du0 ly0 ex0 shp0 hk =>
+            (hnoc k h1 (by omega) c0 size0 lb0 kd0 p0 du0 ly0 ex0 shp0 hk).elim)
+        rw [show u' + 1 + (w - u') = w + 1 by omega] at hc1
+        refine ⟨w + 1, c1, Nat.le_refl _, hle, hwi, hc1, ?_, hcov1, Nat.pos_of_ne_zero fun hz => ?_⟩
+        · rw [Option.some.inj (hc1.symm.trans hcw1), hlive]
+          exact fun h => by cases h
+        · rw [hz] at hf1
+          unfold Flows at hf1
+          simp only [Nat.and_zero] at hf1
+          exact absurd hf1 (Nat.ne_of_lt hlabu0)
+      · refine ⟨u' + 1, cellu, by omega, Nat.le_refl _, hu'i, hcellu, ?_, by rw [hszu]; exact hcov', hlabu0⟩
+        rw [hliveu]
+        exact fun h => by cases h
+    -- the record goes by the switch: A lets no context leave the domain while it remains in a cell not freed or
+    -- durable, and a freed cell outside the durable region went by a crash or erased
+    have hgoneOr : (∃ k, (run[k]? = some .crash ∨ run[k]? = some .crashWarm) ∧ w < k ∧ k < i ∧
+          ∀ b n, dR = some (b, n) → ¬ (b ≤ E.loc ∧ E.loc < b + n)) ∨
+        ∃ i', w < i' ∧ i' ≤ i ∧ (cw, E.loc) ∉ ((State.empty dom dR).after (run.take i')).written := by
+      by_cases hin : (cw, E.loc) ∈ ((State.empty dom dR).after (run.take i)).written
+      swap
+      · exact Or.inr ⟨i, hwi, Nat.le_refl _, hin⟩
       have her := allSteps_at hR.guar.erasure hil
       rw [List.getElem?_eq_getElem hil] at hri
       rw [Option.some.inj hri] at her
@@ -145,12 +193,35 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
         simp only [Nat.and_zero] at hl''
         rw [hlabu] at hl''
         omega
-      have := her.1 v.loc cell'' hc'' (by rw [ho'', hownu, hown', hdc]) hpos cw E.loc hin hlo hcov''
-      rw [← hctxw] at this
-      rw [this] at hout
-      cases hout
+      by_cases hfd : cell''.state = .freed → ((State.empty dom dR).after (run.take i)).inDurable v.loc = true
+      · have := her.1 v.loc cell'' hc'' (by rw [ho'', hownu, hown', hdc]) hpos hfd cw E.loc hin hlo hcov''
+        rw [← hctxw] at this
+        rw [this] at hout
+        cases hout
+      · rw [Classical.not_imp] at hfd
+        obtain ⟨hfr, hnd⟩ := hfd
+        obtain ⟨m, cell0, hm1, hm2, hm3, hcm, hlm, hcovm, hlabm⟩ := hm
+        obtain ⟨k, hk1, hk2, hk⟩ := freed_erased (cw := cw) hR (Nat.le_of_lt hil) hm3 hcm hlm hlo hcovm hlabm
+          (by rw [← hctxw]; exact hout) (fun k h1 h2 => hnoc k (by omega) h2) ⟨cell'', hc'', hfr⟩
+        rcases hk with hk | hk
+        · refine Or.inl ⟨k, hk, by omega, hk2, fun b n hd hin => hnd ?_⟩
+          have hdr : ((State.empty dom dR).after (run.take i)).durRegion = some (b, n) :=
+            (empty_after_durRegion _ _ _ (fun snap hmem => hres snap (List.mem_of_mem_take hmem))).trans hd
+          unfold State.inDurable
+          rw [hdr]
+          refine decide_eq_true ?_
+          have hlo' : v.loc ≤ E.loc := hlo
+          have hcovE : E.loc < v.loc + size' := hcov'
+          rcases hdru b n hd with h | h | h
+          · exact absurd (Nat.lt_of_lt_of_le hcovE (Nat.le_trans h hin.1)) (Nat.lt_irrefl _)
+          · exact absurd (Nat.lt_of_lt_of_le hin.2 (Nat.le_trans h hlo')) (Nat.lt_irrefl _)
+          · exact ⟨Nat.le_of_eq h.1.symm, Nat.lt_of_le_of_lt hlo' hin.2⟩
+        · exact Or.inr ⟨k, by omega, Nat.le_of_lt hk2, hk⟩
+    rcases hgoneOr with ⟨k, hk, hk1, hk2, hnd⟩ | ⟨i', hwi', hi'i, hgone⟩
+    · refine Or.inr ⟨⟨k, ?_, hk1, hk2⟩, hnd⟩
+      exact hk.imp (crash_reading (dR := dR) (dom := dom)).mp (crashWarm_reading (dR := dR) (dom := dom)).mp
     obtain ⟨k, hk1, hk2, hkin, hkout⟩ := lost_between (P := fun s => (cw, E.loc) ∈ s.written) (init := State.empty dom dR)
-      (run := run) (m := w + 1) (i - (w + 1)) hrec (by rw [show w + 1 + (i - (w + 1)) = i by omega]; exact hgone)
+      (run := run) (m := w + 1) (i' - (w + 1)) hrec (by rw [show w + 1 + (i' - (w + 1)) = i' by omega]; exact hgone)
     have hkl : k < run.length := by omega
     have hgk : run[k]? = some run[k] := List.getElem?_eq_getElem hkl
     rw [after_succ _ run hkl] at hkout

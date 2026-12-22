@@ -8,12 +8,14 @@ public import Core.Trusted.Properties
 @[expose] public section
 
 namespace Gabbro.Core.Ref
-/-- Every `written` entry for a word of a secret allocation of the domain comes from an outside party.
+/-- Every `written` entry for a word of a secret allocation of the domain comes from an outside party. A freed cell
+    counts only in the durable region, where its contents outlive a crash; elsewhere its words were erased before
+    the free (`CellErased`) or lost at the crash, and its address may hold other cells since.
     Entries leave on zeroing (non-keeping creation, erasure, or fault writing zero to that word) or when a
     crash drops entries outside the durable region (zeroing nothing). Outside-written data (device DMA,
     host) is no domain secret: the outside knows it. -/
 def SecretsErased (outside : Ctx → Bool) (s : State) (d : Domain) : Prop :=
-  ∀ b cell, s.cells b = some cell → cell.owner = d → 0 < cell.label →
+  ∀ b cell, s.cells b = some cell → cell.owner = d → 0 < cell.label → (cell.state = .freed → s.inDurable b = true) →
     ∀ c l, (c, l) ∈ s.written → b ≤ l → l < b + cell.size → outside c = true
 /-- One cell's secrets are erased: every word written into the cell `via` (of a secret generation) by an
     inside party was overwritten since, and no secret-write record of the cell remains. -/
@@ -47,25 +49,11 @@ def confinementAt (s : State) : Step → Prop
   | _ => True
 /-- Confinement in a run: every step satisfies `confinementAt` in the state before it. -/
 def Confinement (init : State) (steps : Run) : Prop := AllSteps init steps confinementAt
-/-- The clock readings of the contexts of domain `d` along a run from `s`. -/
-def obsOf (d : Domain) : State → Run → List Nat
-  | _, [] => []
-  | s, st :: rest =>
-      (match st with
-        | .clockRead c o => if s.dom c = d then [o] else []
-        | _ => []) ++ obsOf d (st.apply s) rest
 /-- The durations of the steps performed by contexts of domain `d` along a run from `s`; the hardware's own steps are in
 no context's program order and contribute no duration to any domain. -/
 def durOf (d : Domain) : State → Run → List Nat
   | _, [] => []
   | s, st :: rest => (if st.ofHw = false ∧ s.dom st.ctx = d then [st.dur] else []) ++ durOf d (st.apply s) rest
-/-- Time isolation, two-run form: in an isolated domain, the clock readings are a function of the domain's own step
-    durations; no other domain's timing is visible. A
-    textbook form for the proofs; the goal states the stronger prefix form (`ClockPrefix` below), under which the
-    readings are the start's elapsed time plus the domain's own durations before each read. -/
-def TimeIsolation (isolated : Domain → Prop) (runs : State × Run → Prop) : Prop :=
-  ∀ a b, runs a → runs b → ∀ d, isolated d → durOf d a.1 a.2 = durOf d b.1 b.2 →
-    obsOf d a.1 a.2 = obsOf d b.1 b.2
 /-- The clock prefix leg over A, single-run and stronger than any pair form: a clock reading of a context
     of an isolated domain `d` equals the start's elapsed time of `d` plus the sum of the durations
     (`Step.dur`: ticks and transient runs, hardware steps excluded as in `durOf`) of `d`'s steps strictly
@@ -83,23 +71,6 @@ def BudgetsMet (budget : Domain → Option Nat) (init : State) (steps : Run) : P
   ∀ d b, budget d = some b → ∀ j k, j ≤ k → (∀ m, j ≤ m → m < k →
     steps[m]? ≠ some .crash ∧ steps[m]? ≠ some .crashWarm) →
       (init.after (steps.take k)).archElapsed d - (init.after (steps.take j)).archElapsed d ≤ b
-/-- The public inputs of a run. -/
-def lowInputs (steps : Run) : List Nat :=
-  steps.filterMap fun
-    | .recv _ m => if m.label = 0 then some m.payload else none
-    | _ => none
-/-- The public outputs of a run, each with the identifier of the question it answers, which an observer of the send
-sees; a declared release is not an output. -/
-def lowOutputs (steps : Run) : List (Nat × Nat) :=
-  steps.filterMap fun
-    | .send _ m channel released _ => if channel = 0 ∧ released = false then some (m.qid, m.payload) else none
-    | _ => none
-/-- Progress-insensitive noninterference over a set of runs of one program: runs with the same public inputs have
-prefix-comparable public outputs. A textbook form
-    for the proofs, not a leg of the goal (which states noninterference as `Secure`). -/
-def NI (runs : Run → Prop) : Prop :=
-  ∀ r₁ r₂, runs r₁ → runs r₂ → lowInputs r₁ = lowInputs r₂ →
-    lowOutputs r₁ <+: lowOutputs r₂ ∨ lowOutputs r₂ <+: lowOutputs r₁
 /-- A declared clause holds at the point it is reached. -/
 def clausesHoldAt (_ : State) : Step → Prop
   | .clause _ holds => holds = true
@@ -195,10 +166,11 @@ def toctouFreeAt (s : State) : Step → Prop
 def ToctouFree (init : State) (steps : Run) : Prop := AllSteps init steps toctouFreeAt
 /-- Leak freedom of linear resources: at end/domain-change a context owes no handle to a live allocation a
     program context created (started: an outside party is never started; outside-provided memory is the
-    outside's to take back), no lock, no outstanding ticket — every such allocation freed/quarantined/granted
+    outside's to take back; one it used is taken over), no lock, no outstanding ticket — every such allocation
+    freed/quarantined/granted
     away, no successor waits on the dead context. Forced out: handles pass to the forcer; the clause checks
     only no lock/ticket. Domain change loses handles as an end does, owing the same clause.
-    `owes`: the handles owed in the state (`Owes`; what the outside pushed on a context is not). -/
+    `owes`: the handles owed in the state (`Owes`; what the outside pushed on a context that never used it is not). -/
 def leakFreeAt (owes : Ctx → Cap → Prop) (s : State) : Step → Prop
   | .endCtx c shp =>
       (∀ cap, owes c cap → ∀ cell, s.cells cap.loc = some cell → cap.gen = cell.gen →
@@ -282,37 +254,6 @@ def CryptoHygienic (init : State) (steps : Run) : Prop :=
     i < j → via.loc = dest →
     ∃ (k : Nat) (r : Step), i < k ∧ k < j ∧ steps[k]? = some r ∧
       r.writeConverges (init.after (steps.take k)) dest)
-/-- No conjunct is decoration: every property is violated by some run, and one non-empty run satisfies the trace
-    guarantees listed in the witness below together for the pinned declaration (recovery `img 0 = 0`, limits 64 and
-    1000), contains a crash, and contains an access or an allocation step. The crash-consistency conjunct is the
-    torn one (`atomic = false`, no row 11): the pinned witness's word 0 is torn only from 0, so it holds torn
-    as well. -/
-def RefNonEmptyStatement : Prop :=
-  (∃ init steps, ¬ MemorySafe init steps) ∧
-  (∃ init steps, ¬ RaceFree init steps) ∧
-  (∃ init steps, ¬ ToctouFree init steps) ∧
-  (∃ init steps, ¬ LeakFree init steps) ∧
-  (∃ init steps, ¬ NoDownFlow init steps) ∧
-  (∃ init steps, ¬ CryptoHygienic init steps) ∧
-  (∃ init steps, ¬ Erasure (fun _ => false) init steps) ∧
-  (∃ init steps, ¬ Confinement init steps) ∧
-  (∃ isolated runs, ¬ TimeIsolation isolated runs) ∧
-  (∃ budget init steps, ¬ BudgetsMet budget init steps) ∧
-  (∃ runs, ¬ NI runs) ∧
-  (∃ init steps, ¬ ClausesHold init steps) ∧
-  (∃ decl init steps, ¬ BoundsMet decl init steps) ∧
-  (∃ init steps, ¬ Faithful init steps) ∧
-  (∃ decl dom dur, ∃ steps : Run, steps ≠ [] ∧ (∃ r ∈ steps, r.effect ≠ none) ∧
-    (∃ r ∈ steps, r.isAccess = true ∨ r.allocExtent.isSome = true) ∧ (∀ img, decl.recover img = decide (img 0 = 0)) ∧
-    decl.memLimit = (fun _ => some 64) ∧ decl.holdLimit = (fun _ => some 1000) ∧ (∃ k : Nat, steps[k]? = some
-      Step.crash) ∧
-    MemorySafe (State.empty dom dur) steps ∧ RaceFree (State.empty dom dur) steps ∧
-    ToctouFree (State.empty dom dur) steps ∧
-    LeakFree (State.empty dom dur) steps ∧ NoDownFlow (State.empty dom dur) steps ∧
-    CryptoHygienic (State.empty dom dur) steps ∧ Erasure (fun _ => false) (State.empty dom dur) steps ∧
-    Confinement (State.empty dom dur) steps ∧ ClausesHold (State.empty dom dur) steps ∧
-    CrashConsistent decl (State.empty dom dur) steps false ∧
-    BoundsMet decl (State.empty dom dur) steps ∧ Faithful (State.empty dom dur) steps)
 /-- Lock discipline: acquired only when free, at a rank above every held rank and the lock's one kept rank,
     in ticket order (context's ticket serving next); waiting only while holding no ticket for it; released
     only by its owner. -/
@@ -360,36 +301,6 @@ def RequiredOrdered (steps : Run) : Prop :=
 a mark of its point in happens-before
     (`RequiredOrdered`). -/
 def Required (init : State) (steps : Run) : Prop := AllSteps init steps requiredAt ∧ RequiredOrdered steps
-/-- No conjunct is decoration: every new property is violated by some run, and one non-empty run satisfies the
-    guarantees listed in the witness below together for the pinned declaration (recovery `img 0 = 0`, limits 64 and
-    1000), its run containing an access or allocation step, a crash and a lock cycle. Kept beside the original for
-    file size. The refutation is at `atomic = true` (refuting the smaller word-atomic image set is the stronger
-    claim); the satisfying conjunct is torn (`atomic = false`), as above. -/
-def RefNonEmptyStatement2 : Prop :=
-  (∃ init steps, ¬ LockDiscipline init steps) ∧
-  (∃ init steps, ¬ AskProvenance init steps) ∧
-  (∃ d init steps, ¬ ConstTime d init steps) ∧
-  (∃ init steps, ¬ Required init steps) ∧
-  (∃ decl init steps, ¬ CrashConsistent decl init steps true) ∧
-  (∃ init steps, ¬ ClausesHold init steps) ∧
-  (∃ decl init steps, ¬ BoundsMet decl init steps) ∧
-  (∃ decl dom dur, ∃ steps : Run, steps ≠ [] ∧ (∃ r ∈ steps, r.effect ≠ none) ∧
-    (∃ r ∈ steps, r.isAccess = true ∨ r.allocExtent.isSome = true) ∧ (∀ img, decl.recover img = decide (img 0 = 0)) ∧
-    decl.memLimit = (fun _ => some 64) ∧ decl.holdLimit = (fun _ => some 1000) ∧ (∃ k : Nat, steps[k]? = some
-      Step.crash) ∧
-    (∃ i j : Nat, ∃ c l r, steps[i]? = some (Step.lockAcquire c l r) ∧ steps[j]? = some (Step.lockRelease c l) ∧ i < j)
-      ∧
-    MemorySafe (State.empty dom dur) steps ∧ RaceFree (State.empty dom dur) steps ∧
-    ToctouFree (State.empty dom dur) steps ∧
-    LeakFree (State.empty dom dur) steps ∧ NoDownFlow (State.empty dom dur) steps ∧
-    CryptoHygienic (State.empty dom dur) steps ∧ Erasure (fun _ => false) (State.empty dom dur) steps ∧
-    Confinement (State.empty dom dur) steps ∧ LockDiscipline (State.empty dom dur) steps ∧
-    AskProvenance (State.empty dom dur) steps ∧
-    ConstTime (some 7) (State.empty dom dur) steps ∧
-    Required (State.empty dom dur) steps ∧
-    CrashConsistent decl (State.empty dom dur) steps false ∧ ClausesHold (State.empty dom dur) steps ∧
-    BoundsMet decl (State.empty dom dur) steps ∧
-    Faithful (State.empty dom dur) steps)
 /-- Releases are declared: a send marked as a release goes on a channel on which the program declares that its context
 may release. -/
 def releaseDeclaredAt (decl : Decl) (_ : State) : Step → Prop

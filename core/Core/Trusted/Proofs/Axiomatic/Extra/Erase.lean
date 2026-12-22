@@ -70,7 +70,7 @@ theorem xEr_hb12 : Hb xEr 1 2 := Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rf
 theorem xEr_hb14 : Hb xEr 1 4 := Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩
 
 theorem xEr_hb23 : Hb xEr 2 3 :=
-  Hb.sw (Or.inr (Or.inl ⟨by omega, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨0, 1, hC, _, _, rfl, rfl, rfl⟩))))⟩))
+  Hb.sw (Or.inr (Or.inl ⟨by omega, Or.inr (Or.inr (Or.inr (Or.inl ⟨0, 1, hC, _, _, rfl, rfl, rfl⟩)))⟩))
 
 theorem xEr_noEnds : ∀ f base gen, ¬ xEr.Ends f base gen := by
   intro f base gen hE
@@ -87,6 +87,11 @@ theorem xEr_live (i : Nat) (hi : Hb xEr 1 i) : xEr.LiveAt i 0 0 :=
 
 theorem xEr_holds0 (i : Nat) (hi : Hb xEr 1 i) : xEr.Holds 0 hC i :=
   ⟨1, hi, Or.inl ⟨1, 0, 0, .data, 0, 0, _, _, rfl, rfl⟩, fun l _ _ hl => xEr_noLoses _ _ _ hl⟩
+
+/-- The program started context `1` before its access. -/
+theorem xEr_started : xEr.StartedAt 1 3 := by
+  refine Or.inr ⟨0, 0, 0, rfl, by omega, fun k _ _ => ⟨fun h => ?_, fun h => ?_⟩⟩ <;>
+    rcases xEr_cases k _ h with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
 
 /-- Nothing happens after the read of context `1`. -/
 theorem xEr_noHb2 : ∀ a b, Hb xEr a b → a = 3 → False := by
@@ -121,7 +126,7 @@ theorem xEr_noHb2 : ∀ a b, Hb xEr a b → a = 3 → False := by
       · cases heq
         cases hrf.1
       · omega
-    · rcases hh with ⟨_, _, _, _, hx, hy, _⟩ | ⟨_, _, _, hx, hy⟩ | ⟨_, _, _, _, _, _, hx, hy, _⟩ | ⟨⟨_, hx⟩, hy⟩ |
+    · rcases hh with ⟨_, _, _, _, hx, hy, _⟩ | ⟨_, _, _, _, _, _, hx, hy, _⟩ | ⟨⟨_, hx⟩, hy⟩ |
         ⟨_, _, _, _, _, hx, hy, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hx, _⟩ | ⟨_, _, _, hx, hy, _⟩ |
         ⟨hx, _, hy⟩ | ⟨_, _, _, hx, hy⟩
       all_goals first
@@ -324,7 +329,7 @@ theorem indepEr : (∀ j, j < bLegCount → j ≠ 32 → (bFullList xEr PEr).get
     ¬ (bFullList xEr PEr).getD 32 True := by
   refine ⟨bFull_of (fun j hj _ => xEr_guarantees j hj) extraEr, fun h => ?_⟩
   have h' : ErasesOrdered xEr := h
-  rcases h'.1 3 4 hC eR1 none 0 0 hC rfl rfl rfl rfl with hb | hb
+  rcases h'.1 3 4 hC eR1 none 0 0 hC rfl rfl xEr_started rfl rfl with hb | hb
   · exact xEr_noHb2 3 4 hb rfl
   · exact absurd (xEr_hb _ _ hb) (by omega)
 

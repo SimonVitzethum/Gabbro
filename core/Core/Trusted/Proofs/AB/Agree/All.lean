@@ -1,7 +1,9 @@
 module
 
 public import Core.Trusted.Proofs.AB.Agree.Crash
+public import Core.Trusted.Proofs.AB.Read.RunsStatement
 public import Core.Trusted.Proofs.AB.Agree.Step.Crash2
+public import Core.Trusted.Proofs.AB.Agree.Step.ErasesOrder
 public import Core.Trusted.Proofs.AB.Agree.Step.StepHb2
 public import Core.Trusted.Proofs.AB.TemporalCrypto
 public import Core.Trusted.Proofs.AB.Agree.Labels
@@ -74,7 +76,7 @@ theorem agree_all {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
     agree_lockRanked hR, agree_erasesOrdered hR⟩
 
 /-- Every run of A with its guarantees is, read as events, an execution of B. -/
-theorem aRunsAreBExecutions : ARunsAreBExecutionsAussage := by
+theorem aRunsAreBExecutions : ARunsAreBExecutionsStatement := by
   intro code decl hw dom dR es u hreach hg hcoh
   have hR : RunOk decl hw dom dR (emitted CEv.emit es) :=
     ⟨(reaches_origin hreach (fun _ h => absurd h List.not_mem_nil)

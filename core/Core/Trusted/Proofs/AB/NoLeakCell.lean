@@ -136,30 +136,7 @@ theorem noLeak_cell {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
     exfalso
     refine hleak1 _ hcap cell (by rw [hloc]; exact hcell) (by rw [hgn, hcg, hgen]) ?_ hlive
     have hcr : ((State.empty dom dR).after (run.take i)).creator (ofHandle h).loc (ofHandle h).gen = c' := by
-      rw [hloc, hgn, hgen]
-      rcases creator_until (s₀ := State.empty dom dR) hra (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (i - (a + 1)) (by omega) with hc' |
-          ⟨k, c₂, s₂, lb₂, kd₂, p₂, du₂, ly₂, ex₂, shp₂, h1, h2, h3, h4⟩ |
-          ⟨k, c₂, s₂, lb₂, kd₂, p₂, du₂, ly₂, ex₂, shp₂, cv₂, h1, h2, h3, h4⟩
-      · rw [show a + 1 + (i - (a + 1)) = i by omega] at hc'
-        exact hc'
-      · exfalso
-        have hek : (readX dom dR run).event k = some (.alloc c₂ h.base s₂
-            ((((State.empty dom dR).after (run.take k)).cells h.base).elim 0 (fun cell => cell.gen + 1)) _ _ _ _ _ _ shp₂) :=
-          reading_at_step (s₀ := State.empty dom dR) h3
-        rw [h4] at hek
-        rw [hgen] at hea
-        rcases hea with hea | ⟨cv', hea⟩
-        · exact reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) a k _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (fun _ => 0) (fun _ => 0) (by omega) (Or.inl hea) (Or.inl hek)
-        · exact reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) a k _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ cv' (fun _ => 0) (by omega) (Or.inr hea) (Or.inl hek)
-      · exfalso
-        have hek : (readX dom dR run).event k = some (.allocFresh c₂ h.base s₂
-            ((((State.empty dom dR).after (run.take k)).cells h.base).elim 0 (fun cell => cell.gen + 1)) _ _ _ _ _ _ shp₂ cv₂) :=
-          reading_at_step (s₀ := State.empty dom dR) h3
-        rw [h4] at hek
-        rw [hgen] at hea
-        rcases hea with hea | ⟨cv', hea⟩
-        · exact reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) a k _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (fun _ => 0) cv₂ (by omega) (Or.inl hea) (Or.inr hek)
-        · exact reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) a k _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ cv' cv₂ (by omega) (Or.inr hea) (Or.inr hek)
+      exact creator_of_creation hR hai (Nat.le_of_lt hil) hea hra hgen
     rw [hcr]
     exact startedAt_read hR (hprog a c' size o lb kd p du ly shp' hea) (Nat.le_of_lt hil)
   · rw [show a + 1 + (i - (a + 1)) = i by omega] at h2

@@ -126,19 +126,18 @@ theorem occursWf : occursX.WellFormed := by
     rw [ha1, hb1]
     exact ⟨hfa, hfb⟩
   · intro i j h
-    rcases h with ⟨_, ⟨c, c', l, rank, hrel, hacq, _⟩ | ⟨c, c', p, hrel, hacq⟩ | ⟨c, d, h, a, e, hrel, hacq, he⟩ | ⟨⟨e, hrel⟩, hacq⟩ | ⟨c, d, h, e, hrel, hacq, he⟩ |
+    rcases h with ⟨_, ⟨c, c', l, rank, hrel, hacq, _⟩ | ⟨c, d, h, a, e, hrel, hacq, he⟩ | ⟨⟨e, hrel⟩, hacq⟩ | ⟨c, d, h, e, hrel, hacq, he⟩ |
       ⟨c, h, d, sz, a, shf, c2, b, s, g, o, l, k, p, du, ly, hrel, _, ⟨_, _, _, _, _, _, _, _, _, _⟩, sha, hacq, _, _⟩ | ⟨c, q, m, hrel, hacq, hq⟩ | ⟨hrel, e, hacq⟩ | ⟨c, c', lw, hrel, hacq⟩⟩
     · exact Or.inl ⟨c, c', l, rank, hrel, hacq⟩
-    · exact Or.inr (Or.inl ⟨c, c', p, hrel, hacq⟩)
-    · exact Or.inr (Or.inr (Or.inl ⟨c, d, h, a, e, hrel, hacq, he⟩))
-    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨e, hrel⟩, hacq⟩)))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, d, h, e, hrel, hacq, he⟩))))
+    · exact Or.inr (Or.inl ⟨c, d, h, a, e, hrel, hacq, he⟩)
+    · exact Or.inr (Or.inr (Or.inl ⟨⟨e, hrel⟩, hacq⟩))
+    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨c, d, h, e, hrel, hacq, he⟩)))
     · rcases hacq with hev | ⟨cv, hev⟩
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨c, h, d, shf, hrel⟩, c2, b, s, g, o, l, k, p, du, ly, sha, Or.inl hev⟩)))))
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨c, h, d, shf, hrel⟩, c2, b, s, g, o, l, k, p, du, ly, sha, Or.inr ⟨c2, b, s, g, o, l, k, p, du, ly, sha, cv, hev⟩⟩)))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, q, m, hrel, hacq, hq⟩))))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hrel, e, hacq⟩)))))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨c, c', lw, hrel, hacq⟩)))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨c, h, d, shf, hrel⟩, c2, b, s, g, o, l, k, p, du, ly, sha, Or.inl hev⟩))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨c, h, d, shf, hrel⟩, c2, b, s, g, o, l, k, p, du, ly, sha, Or.inr ⟨c2, b, s, g, o, l, k, p, du, ly, sha, cv, hev⟩⟩))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, q, m, hrel, hacq, hq⟩)))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hrel, e, hacq⟩))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨c, c', lw, hrel, hacq⟩))))))
   · intro k i hk hik
     have hk' : occursEvs[k]? = some .crash ∨ occursEvs[k]? = some .crashWarm := hk
     have hkl : k < occursEvs.length := by rcases hk' with h1 | h1 <;> exact (List.getElem_of_getElem? h1).1
@@ -147,12 +146,12 @@ theorem occursWf : occursX.WellFormed := by
       rw [List.getElem?_eq_none_iff] at he
       omega
     | some e =>
-      exact Hb.sw (Or.inr (Or.inl ⟨hik, Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨e, he⟩, hk'⟩)))⟩))
+      exact Hb.sw (Or.inr (Or.inl ⟨hik, Or.inr (Or.inr (Or.inl ⟨⟨e, he⟩, hk'⟩))⟩))
   · intro k j hk hj hkj
     obtain ⟨e, he⟩ := hj
     have hk' : occursEvs[k]? = some .crash ∨ occursEvs[k]? = some .crashWarm := hk
     have he' : occursEvs[j]? = some e := he
-    exact Hb.sw (Or.inr (Or.inl ⟨hkj, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hk', e, he'⟩)))))))⟩))
+    exact Hb.sw (Or.inr (Or.inl ⟨hkj, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hk', e, he'⟩))))))⟩))
   · exact occursHbForward
 
 end Gabbro.Core.Axiomatic

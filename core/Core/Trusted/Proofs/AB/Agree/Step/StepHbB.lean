@@ -100,18 +100,18 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
         by rw [readStep_ofHw]; exact hof⟩)))
   · exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, c', shp, ev_of_run hI, ev_of_run hJ, hij⟩))))
   · rcases hJ with hJ | hJ
-    · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨_, ev_of_run hI⟩, Or.inl (ev_of_run hJ)⟩)))⟩))
-    · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨_, ev_of_run hI⟩, Or.inr (ev_of_run hJ)⟩)))⟩))
+    · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inl ⟨⟨_, ev_of_run hI⟩, Or.inl (ev_of_run hJ)⟩))⟩))
+    · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inl ⟨⟨_, ev_of_run hI⟩, Or.inr (ev_of_run hJ)⟩))⟩))
   · rcases hI with hI | hI
-    · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-        ⟨Or.inl (ev_of_run hI), _, ev_of_run hJ⟩)))))))⟩))
-    · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-        ⟨Or.inr (ev_of_run hI), _, ev_of_run hJ⟩)))))))⟩))
-  · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-      ⟨c, q, _, ev_of_run hI, ev_of_run hJ, hq⟩))))))⟩))
+    · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+        ⟨Or.inl (ev_of_run hI), _, ev_of_run hJ⟩))))))⟩))
+    · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+        ⟨Or.inr (ev_of_run hI), _, ev_of_run hJ⟩))))))⟩))
+  · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+      ⟨c, q, _, ev_of_run hI, ev_of_run hJ, hq⟩)))))⟩))
   · exact freeAlloc_read hR hij hI hJ hai ha hno h1 h2
-  · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      ⟨c, c', l, ev_of_run hI, ev_of_run hJ⟩)))))))⟩))
+  · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      ⟨c, c', l, ev_of_run hI, ev_of_run hJ⟩))))))⟩))
   · have hjl : j < run.length := (List.getElem?_eq_some_iff.mp hJ).1
     rw [← hloc] at hblk
     have hvis := visible_read (dR := dR) (dom := dom) hij (Nat.le_of_lt hjl) hI hw hblk

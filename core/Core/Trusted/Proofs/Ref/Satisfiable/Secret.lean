@@ -96,7 +96,7 @@ theorem secretRun_erasure : Erasure trivialDecl.outside (State.empty fun _ => 0)
   exact allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro
     (allSteps_step ⟨(by intro _ _ _ _ _ _ hw; rw [hw0] at hw; cases hw),
       (by intro _ hw; rw [hs0] at hw; cases hw)⟩
-    (allSteps_step ⟨fun _ _ _ _ _ _ _ hw => (by cases hw), fun _ hw => by cases hw⟩
+    (allSteps_step ⟨fun _ _ _ _ _ _ _ _ hw => (by cases hw), fun _ hw => by cases hw⟩
     (allSteps_step True.intro (allSteps_done _))))))
 
 theorem secretRun_leakFree : LeakFree (State.empty fun _ => 0) secretRun := by

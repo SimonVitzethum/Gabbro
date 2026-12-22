@@ -34,10 +34,10 @@ theorem reading_waitsOrdered (dom : Ctx → Domain) (run : Run) :
         Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) j i := by
   intro i j c c' l hi hj hne
   rcases Nat.lt_or_gt_of_ne hne with h | h
-  · exact Or.inl (Hb.sw (Or.inr (Or.inl ⟨h, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      ⟨c, c', l, hi, hj⟩)))))))⟩)))
-  · exact Or.inr (Hb.sw (Or.inr (Or.inl ⟨h, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      ⟨c', c, l, hj, hi⟩)))))))⟩)))
+  · exact Or.inl (Hb.sw (Or.inr (Or.inl ⟨h, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      ⟨c, c', l, hi, hj⟩))))))⟩)))
+  · exact Or.inr (Hb.sw (Or.inr (Or.inl ⟨h, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      ⟨c', c, l, hj, hi⟩))))))⟩)))
 
 /-- In the reading, no later waiter takes a lock first. -/
 theorem reading_lockFifo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}

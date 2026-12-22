@@ -91,11 +91,6 @@ def Execution.NoOutsideWrites (x : Execution) (outside : Ctx → Bool) : Prop :=
 def Code.ClockFree (code : Code) : Prop :=
   ∀ pc r, code.instr pc ≠ some (.clock r)
 
-/-- Every context of the program that acted has ended, by itself or forced out. -/
-def Execution.Complete (x : Execution) (outside : Ctx → Bool) : Prop :=
-  ∀ c, outside c = false → (∃ i e, x.event i = some e ∧ e.ctx = c ∧ e.ofHw = false) →
-    ∃ i shp, x.event i = some (.endCtx c shp) ∨ ∃ c₀ hs shp, x.event i = some (.preempt c₀ c hs shp)
-
 /-- A message sent. -/
 def Ev.isSend : Ev → Bool
   | .send .. => true
