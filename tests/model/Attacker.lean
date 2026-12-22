@@ -120,7 +120,8 @@ theorem attack_sound {code : Nat → Option SInstr} {os : Os} {hw : SHw} {s s' :
     possible for every accepted program and the guarantees hold against it. -/
 def gate : SEv → List Nat
   | .exec .. | .drain .. | .call .. | .flush .. | .evict .. | .trap .. | .flushDone .. | .wait .. | .offer ..
-  | .stopNow .. | .outside .. | .outsideRead .. | .giveWin .. | .spec .. | .intr .. => []
+  | .stopNow .. | .outside .. | .outsideRead .. | .giveWin .. | .spec .. => []
+  | .intr .. => [22]
   | .crash => [8]
   | .fault .. => [3]
   | .glitch .. | .glitchPc .. => [7]
