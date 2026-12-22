@@ -93,7 +93,7 @@ def drains : Nat → SState → SState
 /-- An operating system all of whose memory is persistent, so that every durable byte may change. -/
 def osOpen : Os where
   answer := fun _ _ _ _ _ _ _ => True
-  spawn := fun _ _ => none
+  spawn := fun _ _ _ => none
   exits := fun _ => false
   persistent := fun _ => true
   startRegs := fun _ => 0
