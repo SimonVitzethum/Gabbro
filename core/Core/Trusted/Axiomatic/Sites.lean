@@ -22,7 +22,8 @@ open Gabbro.Core.Ref
 /-- Context `c`, following the code as `Thread` does from control `t` through a prefix of the indexed events
     `evs`, comes to control `u`, from which it follows the code through the rest `rest`: an instruction runs from
     the control with the branches that join there closed (`TCtl.atJoin`), and a restart goes on from any control
-    `Thread` may restart from (`RestartTCtlOk`), so every step of a thread is one of its visits. -/
+    `Thread` may restart from (`RestartTCtlOk`), so every step of a thread is one of its visits but those only
+    hardware without a row takes: an undeclared register write (row 24), a partial reset and a warm restart (30). -/
 inductive Visits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
     TCtl → List (Nat × Ev) → TCtl → List (Nat × Ev) → Prop where
   /-- The context is at `t`. -/

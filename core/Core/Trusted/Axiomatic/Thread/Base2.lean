@@ -222,9 +222,9 @@ def Execution.LatestWriteIn (x : Execution) (P : Nat → Prop) (S : Nat → Nat 
   P v ∧ x.WritesAt v l ∧ S v j ∧ ¬ x.CrashBetween v j ∧
     ∀ v', P v' → x.WritesAt v' l → S v v' → S v' j → x.CrashBetween v' j
 /-- Multi-copy atomicity: the sequentially consistent accesses and the writes of outside parties lie in one order that
-extends happens-before, and a sequentially
-    consistent read of such a write reads the last one before it in that order, and a sequentially consistent read that
-    reads no write has none of them before it
+extends happens-before; a sequentially consistent read reads the last of them before it in that order, or another
+    write that does not happen before that one; and a sequentially consistent read that reads no write has none of
+    them before it
     since the last crash, so no two contexts see two writes in different orders and no context reads a location
     backwards. -/
 def Execution.MultiCopyAtomic (x : Execution) (outside : Ctx → Bool) : Prop :=
@@ -232,14 +232,15 @@ def Execution.MultiCopyAtomic (x : Execution) (outside : Ctx → Bool) : Prop :=
     (∀ i j, x.IsScOrOutside outside i → x.IsScOrOutside outside j → i ≠ j → S i j ∨ S j i) ∧
     (∀ i j, x.IsScOrOutside outside i → x.IsScOrOutside outside j → Hb x i j → S i j) ∧
     (∀ j h e a d w v, x.event j = some (.access h e a d) → e.order = .sc → e.kind ≠ .write → e.rf = some w →
-      x.IsScOrOutside outside w → x.LatestWriteIn (x.IsScOrOutside outside) S e.loc j v → w = v) ∧
+      x.LatestWriteIn (x.IsScOrOutside outside) S e.loc j v → w = v ∨ (¬ x.IsScOrOutside outside w ∧ ¬ Hb x w v)) ∧
     ∀ j h e a d v, x.event j = some (.access h e a d) → e.order = .sc → e.kind ≠ .write → e.rf = none →
       x.IsScOrOutside outside v → x.WritesAt v e.loc → S v j → x.CrashBetween v j
 /-- The runtime of the language as part of an execution: allocations are fresh in range and generation, a read returns
 an update that may still hold and sees none
     that certainly holds after it, a lock has one holder, a crash is ordered with every event, the waits for one lock
     are ordered, a lock goes to its waiters in the
-    order they came. -/
+    order they came, a sequentially consistent read reads the last sequentially consistent write before it or a write
+    of another order that does not happen before that one, and read-modify-writes are atomic. -/
 structure Runtime (x : Execution) : Prop where
   disjoint : Disjoint x
   freshGen : ∀ a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂, a ≠ b →
@@ -261,8 +262,15 @@ structure Runtime (x : Execution) : Prop where
     ∃ a₁ r₁, x.event a₁ = some (.lockAcquire c₁ l r₁) ∧ Hb x w₁ a₁ ∧ Hb x a₁ a₂
   scOrder : ∃ S : Nat → Nat → Prop, (∀ i, ¬ S i i) ∧ (∀ i j k, S i j → S j k → S i k) ∧
     (∀ i j, x.IsSc i → x.IsSc j → i ≠ j → S i j ∨ S j i) ∧ (∀ i j, x.IsSc i → x.IsSc j → Hb x i j → S i j) ∧
-    ∀ j h e a d w v, x.event j = some (.access h e a d) → e.order = .sc → e.kind ≠ .write → e.rf = some w →
-      x.LatestScWrite S e.loc j v → w = v ∨ ¬ Hb x w v
+    (∀ j h e a d w v, x.event j = some (.access h e a d) → e.order = .sc → e.kind ≠ .write → e.rf = some w →
+      x.LatestScWrite S e.loc j v → w = v ∨ (¬ x.IsSc w ∧ ¬ Hb x w v)) ∧
+    ∀ j h e a d v, x.event j = some (.access h e a d) → e.order = .sc → e.kind ≠ .write → e.rf = none →
+      x.IsSc v → x.WritesAt v e.loc → S v j → x.CrashBetween v j
+  /-- Read-modify-writes are atomic: two of one location that read from the same update, or both from the start word,
+    are one event or a crash lies between them. -/
+  rmwAtomic : ∀ i j h₁ e₁ a₁ d₁ h₂ e₂ a₂ d₂, x.event i = some (.access h₁ e₁ a₁ d₁) →
+    x.event j = some (.access h₂ e₂ a₂ d₂) → e₁.kind = .rmw → e₂.kind = .rmw → e₁.loc = e₂.loc →
+      e₁.rf = e₂.rf → i = j ∨ x.CrashBetween i j ∨ x.CrashBetween j i
     /-- A context is joined only once it has ended in the same start: every join has an end or a forced exit of the
     joined context before it with no crash between (so
       it synchronises with the join, `Sw`). -/

@@ -43,10 +43,9 @@ theorem xJoin_noSw : ∀ i j, ¬ Sw xJoin i j := by
     ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩
   · obtain ⟨_, heq⟩ := xJoin_cases _ _ hi; cases heq
-  · rcases hh with ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _⟩ | ⟨_, hi⟩ |
+  · rcases hh with ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _⟩ | ⟨_, hi⟩ |
       ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ |
       ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩
-    · obtain ⟨_, heq⟩ := xJoin_cases' hi; cases heq
     · obtain ⟨_, heq⟩ := xJoin_cases' hi; cases heq
     · obtain ⟨_, heq⟩ := xJoin_cases' hi; cases heq
     · rcases hi with hi | hi <;> (obtain ⟨_, heq⟩ := xJoin_cases' hi; cases heq)
@@ -265,10 +264,9 @@ theorem xLock_noSw : ∀ i j, ¬ Sw xLock i j := by
     ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩
   · obtain ⟨_, heq⟩ := xLock_cases _ _ hi; cases heq
-  · rcases hh with ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _⟩ | ⟨_, hi⟩ |
+  · rcases hh with ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _⟩ | ⟨_, hi⟩ |
       ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ |
       ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩
-    · obtain ⟨_, heq⟩ := xLock_cases' hi; cases heq
     · obtain ⟨_, heq⟩ := xLock_cases' hi; cases heq
     · obtain ⟨_, heq⟩ := xLock_cases' hi; cases heq
     · rcases hi with hi | hi <;> (obtain ⟨_, heq⟩ := xLock_cases' hi; cases heq)

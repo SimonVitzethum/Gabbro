@@ -52,28 +52,28 @@ theorem hb_to_crash {R : List Ev} {dom : Ctx → Nat} {i k : Nat} (hik : i < k) 
     Hb (Execution.ofList R dom dR) i k := by
   cases he : R[i]? with
   | none => rw [he] at hi; cases hi
-  | some e => exact Hb.sw (Or.inr (Or.inl ⟨hik, Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨e, he⟩, Or.inl hk⟩)))⟩))
+  | some e => exact Hb.sw (Or.inr (Or.inl ⟨hik, Or.inr (Or.inr (Or.inl ⟨⟨e, he⟩, Or.inl hk⟩))⟩))
 
 /-- A crash of the reading happens before every later event. -/
 theorem hb_from_crash {R : List Ev} {dom : Ctx → Nat} {k j : Nat} (hkj : k < j) (hk : R[k]? = some .crash) (hj : (R[j]?).isSome = true) :
     Hb (Execution.ofList R dom dR) k j := by
   cases he : R[j]? with
   | none => rw [he] at hj; cases hj
-  | some e => exact Hb.sw (Or.inr (Or.inl ⟨hkj, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨Or.inl hk, e, he⟩)))))))⟩))
+  | some e => exact Hb.sw (Or.inr (Or.inl ⟨hkj, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨Or.inl hk, e, he⟩))))))⟩))
 
 /-- Every event of the reading happens before a later warm restart. -/
 theorem hb_to_crashWarm {R : List Ev} {dom : Ctx → Nat} {i k : Nat} (hik : i < k) (hi : (R[i]?).isSome = true) (hk : R[k]? = some .crashWarm) :
     Hb (Execution.ofList R dom dR) i k := by
   cases he : R[i]? with
   | none => rw [he] at hi; cases hi
-  | some e => exact Hb.sw (Or.inr (Or.inl ⟨hik, Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨e, he⟩, Or.inr hk⟩)))⟩))
+  | some e => exact Hb.sw (Or.inr (Or.inl ⟨hik, Or.inr (Or.inr (Or.inl ⟨⟨e, he⟩, Or.inr hk⟩))⟩))
 
 /-- A warm restart of the reading happens before every later event. -/
 theorem hb_from_crashWarm {R : List Ev} {dom : Ctx → Nat} {k j : Nat} (hkj : k < j) (hk : R[k]? = some .crashWarm) (hj : (R[j]?).isSome = true) :
     Hb (Execution.ofList R dom dR) k j := by
   cases he : R[j]? with
   | none => rw [he] at hj; cases hj
-  | some e => exact Hb.sw (Or.inr (Or.inl ⟨hkj, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨Or.inr hk, e, he⟩)))))))⟩))
+  | some e => exact Hb.sw (Or.inr (Or.inl ⟨hkj, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨Or.inr hk, e, he⟩))))))⟩))
 
 theorem readStep_crash_inv {s : State} {evs : List Ev} {r : Step} (h : readStep s evs r = .crash) : r = .crash := by
   cases r with

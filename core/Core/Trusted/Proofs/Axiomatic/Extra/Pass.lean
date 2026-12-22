@@ -54,7 +54,7 @@ theorem xGr_noSw : ∀ i j, ¬ Sw xGr i j := by
     ⟨_, _, _, _, _, _, _, _, hi, hj, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩
   · rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · rcases hh with ⟨_, _, _, _, hi, hj, _⟩ | ⟨_, _, _, hi, hj⟩ | ⟨_, _, _, _, _, _, hi, hj, _⟩ | ⟨⟨_, hi⟩, hj⟩ |
+  · rcases hh with ⟨_, _, _, _, hi, hj, _⟩ | ⟨_, _, _, _, _, _, hi, hj, _⟩ | ⟨⟨_, hi⟩, hj⟩ |
       ⟨_, _, _, _, _, hi, hj, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, hi, hj, _⟩ |
       ⟨hi, _, hj⟩ | ⟨_, _, _, hi, hj⟩
     all_goals first

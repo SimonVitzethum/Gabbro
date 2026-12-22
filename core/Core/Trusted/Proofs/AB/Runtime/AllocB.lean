@@ -105,9 +105,9 @@ theorem disjoint_lt {s₀ : State} {run : Run} (dom : Ctx → Nat) (hms : Memory
       rw [Option.some.inj hfr]
       rfl
     refine Or.inl ⟨f, ⟨c, toHandle via, d, shp, hevf, hloc, hgen⟩, Hb.sw (Or.inr (Or.inl ⟨hf2, ?_⟩))⟩
-    refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+    refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
       ⟨c, toHandle via, d, s1, a, shp, cb, b2, s2, g2, o2, l2, k2, p2, db, yb, hevf, hf1,
-        ⟨ca, o1, l1, k1, p1, da, qa, ya, ?_, ?_⟩, qb, ?_, ?_, ?_⟩)))))
+        ⟨ca, o1, l1, k1, p1, da, qa, ya, ?_, ?_⟩, qb, ?_, ?_, ?_⟩))))
     · rcases hea' with h | ⟨cv, h⟩
       · exact Or.inl (by
           show (readRun s₀ [] run)[a]? = some (.alloc ca via.loc s1 via.gen o1 l1 k1 p1 da ya qa)

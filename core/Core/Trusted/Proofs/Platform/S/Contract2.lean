@@ -293,11 +293,24 @@ theorem efault_erfuellbar : ∃ s s', SStep (fun _ => some SInstr.syscall) gener
 
 /-- The end-state legs at the trace end are satisfiable on the empty trace, with any final state. -/
 theorem noLeak_erasure_erfuellbar (img : SImage) (s : SState) : NoLeak [] img s ∧ Erasure [] img s := by
-  constructor
-  · intro i k base hends
-    rcases hends with (⟨_, _, _, _, _, _, htr, -, -⟩ | ⟨_, _, htr, -, -⟩ | ⟨_, _, htr, -, -⟩) |
+  have hends : ∀ i k, ¬ (STrace.ends [] i k ∨ STrace.endsEnd [] s i k) := by
+    intro i k h
+    rcases h with (⟨_, _, _, _, _, _, htr, -, -⟩ | ⟨_, _, htr, -, -⟩ | ⟨_, _, htr, -, -⟩) |
       (⟨_, _, _, _, _, _, htr, -, -, -⟩ | ⟨_, _, htr, -, -, -⟩ | ⟨_, _, htr, -, -, -⟩) <;>
       rw [List.getElem?_nil] at htr <;> cases htr
+  constructor
+  · constructor
+    · intro i k base h
+      rcases h with ⟨h, _⟩ | ⟨_, h, _⟩
+      · exact (hends i k h).elim
+      · cases h
+    · intro i k h
+      rcases h with h | h | ⟨_, _, _, _, _, _, _, h, _⟩ | ⟨_, h, _⟩
+      · exact (hends i k (Or.inl h)).elim
+      · exact (hends i k (Or.inr h)).elim
+      · rw [List.getElem?_nil] at h
+        cases h
+      · cases h
   · constructor
     · intro i k kt st htr
       rw [List.getElem?_nil] at htr; cases htr

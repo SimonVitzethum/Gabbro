@@ -59,9 +59,9 @@ theorem xShB_noSw : ∀ i j, ¬ Sw xShB i j := by
     ⟨_, c, _, _, _, _, _, hi, hj, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩
   · have hc := xShB_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · rcases h with ⟨hlt, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
+  · rcases h with ⟨hlt, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
       ⟨_, _, _, _, _, hs, hj2, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
-    rotate_left 4
+    rotate_left 3
     · have hi1 := (xShB_cases i _ hs)
       have hj := xShB_cases j _ hj2
       rcases hi1 with ⟨hi0, he⟩ | ⟨hi1, he⟩ <;> rcases hj with ⟨hj0, _⟩ | ⟨hj1, _⟩ <;>

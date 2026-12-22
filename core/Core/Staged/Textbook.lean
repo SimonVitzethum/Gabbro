@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Properties
 public import Core.Trusted.Properties2
+public import Core.Trusted.Proofs.Ref.NonEmptyStatement
 
 /- Standard textbook formulations of the guarantees of `Ref` (PERFECT-MODEL §2.7) and the proved implications from the
 pinned definitions in `Properties`. Each

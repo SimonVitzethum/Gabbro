@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Properties2
+public import Core.Trusted.Proofs.Ref.NonEmptyStatement
 public import Core.Trusted.Proofs.Ref.RaceSteps
 public import Core.Trusted.Proofs.Properties
 public import Core.Trusted.Proofs.RunGuarantees
@@ -158,7 +159,8 @@ theorem refErasureViolated : ∃ init steps, ¬ Erasure (fun _ => false) init st
   apply notAllSteps_of_notAt
   intro h
   simp only [erasureAt, SecretsErased] at h
-  exact Bool.false_ne_true (h.1 7 secretCell rfl rfl (by decide) 0 7 (List.mem_singleton_self _) (Nat.le_refl 7) (by decide))
+  exact Bool.false_ne_true (h.1 7 secretCell rfl rfl (by decide)
+    (fun h => by cases h) 0 7 (List.mem_singleton_self _) (Nat.le_refl 7) (by decide))
 
 theorem refConfinementViolated : ∃ init steps, ¬ Confinement init steps := by
   let cap : Cap := { loc := 7, gen := 0, write := true }

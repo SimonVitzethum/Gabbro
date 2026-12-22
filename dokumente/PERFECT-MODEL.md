@@ -326,7 +326,8 @@ on EVERY run, fair or not, and follow from `Local` alone:
   fence edges and no release sequences (a releasing write synchronises only with an acquiring read that reads
   it directly, so it is narrower than RC11 there and race freedom over it is stronger, and the checker refuses
   programs that would synchronise only by a fence or a release sequence), and B adds the language's own
-  hand-over edges (a grant or share received, a marked point required) that RC11 and A's `StepHb` do not have,
+  hand-over edge (a grant or share received) that RC11 and A's `StepHb` do not have (a marked point and its
+  requirement are ordered by neither machine: the program must synchronise them, `Required`),
   so B's order and the RC11 graph are incomparable in general; on code runs they agree wherever the checker
   admits the synchronisation (locks, directly read release-acquire pairs, spawns and joins). One
   further edge is hardware order, not program synchronisation: an access or device write through a
@@ -350,9 +351,11 @@ on EVERY run, fair or not, and follow from `Local` alone:
   quarantined ones are exactly those whose device did not give them back. A context that never ends owes it at
   every cut for the resources of its ended callees and scopes. A handle counts for a context only when the program
   gave it (`Owes`): the context created the cell, a context of the program granted or shared it, or the context forced
-  out one that owed it. A handle an outside party pushes on a context is its provider's: no program can refuse it or
-  wait for its end, so neither the leak leg nor the clause of `RaceFree` that orders the ends of a cell before the end
-  or the domain change of its holder counts it. Every use of such a handle stays bound by the memory and race legs.
+  out one that owed it; or the context used a cell a context of the program created while it held the handle, whoever
+  gave it: a cell granted to an outside party and granted back is the program's again once it is used. A handle an
+  outside party pushes on a context that never uses it is its provider's: no program can refuse it or wait for its end,
+  so neither the leak leg nor the clause of `RaceFree` that orders the ends of a cell before the end or the domain
+  change of its holder counts it. Every use of such a handle stays bound by the memory and race legs.
 - `CryptoHygienic`: no nonce value is used twice with the same key; a key is used only for the purpose of its
   type `key<purpose>`; every comparison of a MAC or signature takes the same steps for every secret value; no key
   reaches low storage or an output except through `wrap`; no algorithm is chosen by an outside answer (B36). The
@@ -805,7 +808,9 @@ for both drains, over the segment since that write with no drain ending it — f
 drain consuming that entry (FIFO among identical queued writes) — crash or reset between), a queued write
 synchronises with the drain that lands it, and a landed drain at a word is an interval end for `FreshIn` at
 that word exactly like a coalescing drain; on A an access and a landed drain of another context's queued
-write at its word, and a landed drain and an erasure covering its word, are races (`StepRace`). A device may still write through a stale cached translation of its own after the program ends
+write at its word, and a landed drain and an erasure covering its word, are races (`StepRace`). Against an erasure only the accesses and
+device writes of contexts of the program count: what an outside party writes is no secret of the program, it was cleared
+for what it reads, and only the revoke after the erasure orders it. A device may still write through a stale cached translation of its own after the program ends
 the cell by a revocation, a free or a quarantine, or after it lost its own handle by granting it away, ending or
 changing its domain — one stale entry per holding context, forgotten by that
 context's own flush and cleared like the queue by a crash. The `iommuFlushOnRevoke` row guarantees the flush at a

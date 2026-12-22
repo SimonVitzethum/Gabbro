@@ -61,9 +61,9 @@ theorem xShare_noSw : ∀ i j, ¬ Sw xShare i j := by
     ⟨_, c, _, _, _, _, _, hi, _, _, _, _, _, hcne, -⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, _, hj, _⟩
   · have hc := xShare_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · rcases h with ⟨hlt, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
+  · rcases h with ⟨hlt, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
       ⟨_, _, _, _, _, hs, hj2, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
-    rotate_left 4
+    rotate_left 3
     · have hi1 := (xShare_cases i _ hs)
       have hj := xShare_cases j _ hj2
       rcases hi1 with ⟨hi0, he⟩ | ⟨hi1, he⟩ <;> rcases hj with ⟨hj0, _⟩ | ⟨hj1, _⟩ <;>

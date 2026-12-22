@@ -42,6 +42,7 @@ public import Core.Trusted.Properties
 public import Core.Trusted.Properties2
 public import Core.Trusted.Proofs.Ref.NonEmptyPinned
 public import Core.Trusted.Proofs.Ref.Owed
+public import Core.Trusted.Proofs.Ref.NonEmptyStatement
 public import Core.Trusted.Proofs.Ref.NonEmpty
 public import Core.Trusted.Proofs.Ref.NonEmpty2
 public import Core.Trusted.Proofs.Ref.Satisfiable.BaseCore
@@ -101,6 +102,7 @@ public import Core.Trusted.Proofs.RunGuarantees
 public import Core.Trusted.Proofs.Axiomatic.ReachRefutable
 public import Core.Trusted.Proofs.Axiomatic.NvRefuters
 public import Core.Trusted.Reading
+public import Core.Trusted.Proofs.AB.Read.RunsStatement
 public import Core.Trusted.Proofs.AB.Read.Facts
 public import Core.Trusted.Proofs.AB.Read.Forward
 public import Core.Trusted.Proofs.AB.Runtime.Reads
@@ -238,9 +240,11 @@ public import Core.Trusted.Proofs.AB.TemporalCrypto
 public import Core.Trusted.Proofs.AB.ErasureLabels
 public import Core.Trusted.Proofs.AB.ErasureFree.Labels
 public import Core.Trusted.Proofs.AB.ErasureFree.Cells
+public import Core.Trusted.Proofs.AB.ErasureFree.Freed
 public import Core.Trusted.Proofs.AB.Agree.Erasure
 public import Core.Trusted.Proofs.AB.Agree.Crash
 public import Core.Trusted.Proofs.AB.Agree.Step.Crash2
+public import Core.Trusted.Proofs.AB.Agree.Step.ErasesOrder
 public import Core.Trusted.Proofs.AB.Agree.Step.Crash2Base
 public import Core.Trusted.Proofs.AB.Agree.All
 public import Core.Trusted.Proofs.Axiomatic.Refutable.BoundsRefutable
@@ -274,6 +278,7 @@ public import Core.Trusted.Proofs.Ideal.TransportStep.TransportStepBBase
 public import Core.Trusted.Proofs.Ideal.TransportStep.TransportStepC
 public import Core.Trusted.Proofs.Ideal.TransportStep.TransportStep2
 public import Core.Trusted.Proofs.Ideal.TransportStep.TransportStep3
+public import Core.Trusted.Proofs.Ideal.Complete
 public import Core.Trusted.Proofs.Ideal.LawfulB
 public import Core.Trusted.Proofs.Ideal.LawfulBMidA
 public import Core.Trusted.Proofs.Ideal.PathEnv

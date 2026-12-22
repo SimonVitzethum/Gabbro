@@ -353,13 +353,13 @@ def dmaDrainEraseToExHb : Execution :=
     erasure of the drained cell. -/
 theorem erasesOrdered_drainTo_pos_erfuellbar :
     ∃ x : Execution, (∀ i j h' e' v w c h, x.event i = some (.drainDevTo h' e' v) →
-      x.event j = some (.erase c h) → pendingDevWriteAt x.event e'.loc w i h' e' →
+      x.event j = some (.erase c h) → pendingDevWriteAt x.event e'.loc w i h' e' → x.StartedAt e'.ctx w →
       (∃ a size o lb kd pu, x.Created a h.base size h.gen o lb kd pu ∧ h.base ≤ e'.loc ∧
         e'.loc < h.base + size) → Hb x i j ∨ Hb x j i) ∧
       (∃ w h e, x.event w = some (.devWrite h e)) ∧
       ∃ i h e v, x.event i = some (.drainDevTo h e v) := by
   refine ⟨dmaDrainEraseToExHb, ?_, ⟨1, _, _, rfl⟩, ⟨2, _, _, _, rfl⟩⟩
-  intro i j h' e' v w c h hi hj _ _
+  intro i j h' e' v w c h hi hj _ _ _
   rcases dmaDrainEraseToEx_cases hi with ⟨rfl, he1⟩ | ⟨rfl, he1⟩ | ⟨rfl, he1⟩ | ⟨rfl, he1⟩ <;>
     rcases dmaDrainEraseToEx_cases hj with ⟨rfl, he2⟩ | ⟨rfl, he2⟩ | ⟨rfl, he2⟩ | ⟨rfl, he2⟩ <;>
     cases he1 <;> cases he2
@@ -369,12 +369,12 @@ theorem erasesOrdered_drainTo_pos_erfuellbar :
     the drained cell unordered either way. -/
 theorem erasesOrdered_drainTo_refutable :
     ∃ x : Execution, ¬ ∀ i j h' e' v w c h, x.event i = some (.drainDevTo h' e' v) →
-      x.event j = some (.erase c h) → pendingDevWriteAt x.event e'.loc w i h' e' →
+      x.event j = some (.erase c h) → pendingDevWriteAt x.event e'.loc w i h' e' → x.StartedAt e'.ctx w →
       (∃ a size o lb kd pu, x.Created a h.base size h.gen o lb kd pu ∧ h.base ≤ e'.loc ∧
         e'.loc < h.base + size) → Hb x i j ∨ Hb x j i := by
   refine ⟨dmaDrainEraseToEx, fun h => ?_⟩
   have h2 := h 2 3 ⟨0, 0, true⟩ _ 0 1 0 ⟨0, 0, true⟩ rfl rfl
-    ⟨rfl, rfl, rfl, by omega, fun k hk1 hk2 => absurd hk2 (by omega), rfl⟩
+    ⟨rfl, rfl, rfl, by omega, fun k hk1 hk2 => absurd hk2 (by omega), rfl⟩ (Or.inl rfl)
     ⟨0, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, fun _ => some (0, 1), 0, rfl⟩,
       by show (0 : Nat) ≤ 0; omega, by show (0 : Nat) < 0 + 1; omega⟩
   rcases h2 with h2 | h2

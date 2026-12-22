@@ -169,9 +169,8 @@ def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
   -- Rows 28–31 refuters: without the row the attacker step occurs and breaks the leg the row
   -- protects (rows 29–31; row 28 and the S conjuncts of row 30 are occurrence-only, see there).
   -- Row 28: a clock jump deviating from the monotonic clause. No leg of the goal states
-  -- monotonicity of clock readings (the pair form `TimeIsolation` is defined in `Properties2` but
-  -- is no conjunct — the goal states the prefix form `ClockPrefix` over A and B; on S there is no
-  -- wall clock at all, `LegsS`), so this refuter claims occurrence only.
+  -- monotonicity of clock readings (it states the prefix form `ClockPrefix`
+  -- over A and B; on S there is no wall clock at all, `LegsS`), so this refuter claims occurrence only.
   (∃ p h es u c d, ¬ (h.wall [] = 0 ∧ ∀ tl x, h.wall tl + x.2 ≤ h.wall (tl ++ [x])) ∧
     ReachesBy (M.step p h) (M.init p) es u ∧ (some (.clockJump c d)) ∈ es) ∧
   (∃ p h x i c d, ¬ (h.wall [] = 0 ∧ ∀ tl x', h.wall tl + x'.2 ≤ h.wall (tl ++ [x'])) ∧

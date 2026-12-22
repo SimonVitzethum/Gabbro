@@ -242,7 +242,7 @@ theorem executionOf_erfuellbar :
   have hwf : (Execution.ofList [] (fun _ => 0)).WellFormed :=
     ofList_wf [] (fun _ => 0) hsw
   have hrun : Runtime (Execution.ofList [] (fun _ => 0)) := by
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · constructor
       · intro a b s g o l k p hcr
         rcases hcr with ⟨_, _, _, _, hev⟩ | ⟨_, _, _, _, _, hev⟩ <;> exact (enone a _ hev).elim
@@ -264,7 +264,7 @@ theorem executionOf_erfuellbar :
       exact (enone i _ hi).elim
     · intro w1 w2 _ _ _ _ _ hi
       exact (enone w1 _ hi).elim
-    · refine ⟨fun _ _ => False, fun _ => fun h => h, fun _ _ _ h => False.elim h, ?_, ?_, ?_⟩
+    · refine ⟨fun _ _ => False, fun _ => fun h => h, fun _ _ _ h => False.elim h, ?_, ?_, ?_, ?_⟩
       · intro i j hi
         obtain ⟨_, _, _, _, hev, _⟩ := hi
         exact (enone i _ hev).elim
@@ -273,6 +273,10 @@ theorem executionOf_erfuellbar :
         exact (enone i _ hev).elim
       · intro j h e a d w v hj
         exact (enone j _ hj).elim
+      · intro j h e a d v hj
+        exact (enone j _ hj).elim
+    · intro i _ _ _ _ _ _ _ _ _ hi
+      exact (enone i _ hi).elim
     · intro j _ _ hj
       exact (enone j _ hj).elim
     · intro a _ _ _ ha

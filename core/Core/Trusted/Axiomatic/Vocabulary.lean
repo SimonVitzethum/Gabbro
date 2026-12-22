@@ -186,7 +186,7 @@ inductive Ev where
   /-- A partial reset of any started context `d`, program or device: on A and B the words of the
     cells it created become zero, its handles are gone, all queued device writes are forgotten and
     its cached translations are kept, and it starts again at its entry; only hardware without
-    row 30 (`noPartialReset`) takes it. In no program order. -/
+    row 30 (`noPartialReset`) takes it. In the program order of `d`, as in A. -/
   | resetDev (d : Ctx)
   /-- An allocation whose contents are not zeroed (hardware without row 31, `zeroesFresh`): created as
     `alloc`, but its words take the free contents `content`, read at top label while unwritten. -/

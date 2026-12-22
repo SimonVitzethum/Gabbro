@@ -5,9 +5,9 @@ public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepACommon
 public import Core.Trusted.Proofs.Axiomatic.Extra.New.WitEx
 import Mathlib.Tactic.IntervalCases
 /-
-  Two contexts wait for one lock; the first acquires it, a mark of it is required by the second, which then
+  Two contexts wait for one lock; the first acquires it and starts the second, which then
   acquires the lock still unreleased. Waits and acquisitions are ordered (the first acquisition happens-before
-  the second through the mark), so `LockFifo` holds over B while `LockExclusive` fails.
+  the second through the start), so `LockFifo` holds over B while `LockExclusive` fails.
 -/
 @[expose] public section
 
@@ -158,14 +158,7 @@ theorem xEx2_const : ConstTime xEx2 (some 0) := by
 
 theorem xEx2_required : Required xEx2 := by
   intro i c p hi
-  rcases xEx2_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨rfl, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
-  · cases heq
-  · cases heq
-  · cases heq
-  · cases heq
-    exact ⟨2, 0, rfl, xEx2_hb23, xEx2_noCrash 2 3⟩
-  · cases heq
-  · cases heq
+  rcases xEx2_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- The exclusion run violates mutual exclusion: neither acquisition is released. -/
 theorem xEx2_viol : ¬ LockExclusive xEx2 := by

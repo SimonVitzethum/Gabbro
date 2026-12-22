@@ -1,6 +1,8 @@
 module
 
 public import Core.Trusted.Proofs.AB.NoLeakParts
+public import Core.Trusted.Proofs.AB.Inv.Cells
+public import Core.Trusted.Proofs.AB.Sim.FreshFreeB
 public import Core.Trusted.Proofs.Ref.Owed
 public import Core.Trusted.Proofs.Axiomatic.IndepA.Owed
 
@@ -22,30 +24,6 @@ variable {dR : Option (Nat × Nat)}
 def ofHandle (h : Handle) : Cap := ⟨h.base, h.gen, h.write⟩
 
 theorem ofHandle_toHandle (cap : Cap) : ofHandle (toHandle cap) = cap := rfl
-
-/-- A context B finds started by the program is started on A. -/
-theorem startedAt_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {c : Ctx} {i : Nat} (h : (readX dom dR run).StartedAt c i) (hi : i ≤ run.length) :
-    ((State.empty dom dR).after (run.take i)).started c = true := by
-  have hres := not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic
-  rcases h with h0 | ⟨s, c₀, d, hs, hsi, hnc⟩
-  · rw [h0]
-    exact started_zero dom run hres i hi
-  · obtain ⟨hsl, hsr⟩ := reading_at (hs : (readRun (State.empty dom dR) [] run)[s]? = _)
-    have hrs : run[s] = .spawn c₀ c d := by
-      revert hsr
-      generalize run[s] = st
-      intro hsr
-      cases st <;> cases hsr
-      rfl
-    have hst : ((State.empty dom dR).after (run.take (s + 1))).started c = true := by
-      rw [after_succ _ run hsl, hrs]
-      exact apply_spawn_started _ _ _ _
-    rcases started_until hres hst i (by omega) hi with h' | ⟨k, h1, h2, h3⟩
-    · exact h'
-    · rcases h3 with h3 | h3
-      · exact absurd ((crash_reading (dR := dR) (dom := dom)).mp h3) ((hnc k (by omega) h2).1)
-      · exact absurd ((crashWarm_reading (dR := dR) (dom := dom)).mp h3) ((hnc k (by omega) h2).2)
 
 /-- A handle owed right after an event stays owed to `i` while B sees the context not lose it in between. -/
 theorem owes_stays {dom : Ctx → Domain} {run : Run} {s i : Nat} {c : Ctx} {h : Handle}
@@ -77,6 +55,79 @@ theorem not_ended_of_origin {decl : Decl} {hw : Hw} {s : State} {r : Step} (ho :
   · exact (hout ho).elim
   · rw [ht] at hT
     cases hT
+
+/-- A step whose event touches the cell at `l` touches it. -/
+theorem touches_read {s : State} {evs : List Ev} {r : Step} {l : Nat} (h : (readStep s evs r).Touches l) :
+    r.Touches l := by
+  rcases h with ⟨c, h, h1 | ⟨d, a, shp, h1⟩ | ⟨d, shp, h1⟩, hl⟩ | h | h
+  · cases r with
+    | ctEq c' a b dur =>
+      rcases h1.2 with rfl | rfl
+      · exact Or.inr (Or.inl (Or.inl hl.symm))
+      · exact Or.inr (Or.inl (Or.inr hl.symm))
+    | access c' via ev a dur => rw [h1.1] at hl; exact Or.inl ⟨via, rfl, hl⟩
+    | devWrite c' via ev => rw [h1.1] at hl; exact Or.inl ⟨via, rfl, hl⟩
+    | free c' via d shp => rw [h1.2] at hl; exact Or.inl ⟨via, rfl, hl⟩
+    | quarantine c' via shp => rw [h1.2] at hl; exact Or.inl ⟨via, rfl, hl⟩
+    | protect c' via shp => rw [h1.2] at hl; exact Or.inl ⟨via, rfl, hl⟩
+    | crypto c' key n p al d => rw [h1.2] at hl; exact Or.inl ⟨key, rfl, hl⟩
+    | wrap c' key dest => rw [h1.2] at hl; exact Or.inl ⟨key, rfl, hl⟩
+    | erase c' via => rw [h1.2] at hl; exact Or.inl ⟨via, rfl, hl⟩
+    | persist c' via => rw [h1.2] at hl; exact Or.inl ⟨via, rfl, hl⟩
+    | revoke c' via shp => rw [h1.2] at hl; exact Or.inl ⟨via, rfl, hl⟩
+    | _ => exact absurd h1 (fun h => h)
+  · cases r <;> simp only [readStep, reduceCtorEq, Ev.grant.injEq] at h1
+    obtain ⟨_, _, rfl, _⟩ := h1
+    exact Or.inl ⟨_, rfl, hl⟩
+  · cases r <;> simp only [readStep, reduceCtorEq, Ev.share.injEq] at h1
+    obtain ⟨_, _, rfl, _⟩ := h1
+    exact Or.inl ⟨_, rfl, hl⟩
+  · cases r with
+    | ctEq c' a b dur => exact Or.inr (Or.inl h)
+    | crypto c' key n p al d =>
+      cases n with
+      | none => exact absurd h (fun h => h)
+      | some n => exact Or.inr (Or.inl h)
+    | _ => exact absurd h (fun h => h)
+  · cases r with
+    | wrap c' key dest => exact Or.inr (Or.inr h)
+    | _ => exact absurd h (fun h => h)
+
+/-- The creator A records for a cell the run created before `i` is the context that created it. -/
+theorem creator_of_creation {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
+    {a i : Nat} {c' : Ctx} {base gen size o lb : Nat} {kd : CellKind} {p du : Nat} {ly : Nat → Option (Nat × Nat)}
+    {shp' : Nat} {kd' : Kind} {ex : Bool} {shp₂ : Nat} (hai : a < i) (hil : i ≤ run.length)
+    (hea : (readX dom dR run).event a = some (.alloc c' base size gen o lb kd p du ly shp') ∨
+      ∃ content, (readX dom dR run).event a = some (.allocFresh c' base size gen o lb kd p du ly shp' content))
+    (hra : run[a]? = some (.alloc c' base size lb kd' p du ly ex shp₂) ∨
+      ∃ content, run[a]? = some (.allocFresh c' base size lb kd' p du ly ex shp₂ content))
+    (hgen : gen = (((State.empty dom dR).after (run.take a)).cells base).elim 0 (fun cell => cell.gen + 1)) :
+    ((State.empty dom dR).after (run.take i)).creator base gen = c' := by
+  have hres := not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic
+  rw [hgen]
+  rcases creator_until (s₀ := State.empty dom dR) hra (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (i - (a + 1)) (by omega) with hc' |
+      ⟨k, c₂, s₂, lb₂, kd₂, p₂, du₂, ly₂, ex₂, shp₂, h1, h2, h3, h4⟩ |
+      ⟨k, c₂, s₂, lb₂, kd₂, p₂, du₂, ly₂, ex₂, shp₂, cv₂, h1, h2, h3, h4⟩
+  · rw [show a + 1 + (i - (a + 1)) = i by omega] at hc'
+    exact hc'
+  · exfalso
+    have hek : (readX dom dR run).event k = some (.alloc c₂ base s₂
+        ((((State.empty dom dR).after (run.take k)).cells base).elim 0 (fun cell => cell.gen + 1)) _ _ _ _ _ _ shp₂) :=
+      reading_at_step (s₀ := State.empty dom dR) h3
+    rw [h4] at hek
+    rw [hgen] at hea
+    rcases hea with hea | ⟨cv', hea⟩
+    · exact reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) a k _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (fun _ => 0) (fun _ => 0) (by omega) (Or.inl hea) (Or.inl hek)
+    · exact reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) a k _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ cv' (fun _ => 0) (by omega) (Or.inr hea) (Or.inl hek)
+  · exfalso
+    have hek : (readX dom dR run).event k = some (.allocFresh c₂ base s₂
+        ((((State.empty dom dR).after (run.take k)).cells base).elim 0 (fun cell => cell.gen + 1)) _ _ _ _ _ _ shp₂ cv₂) :=
+      reading_at_step (s₀ := State.empty dom dR) h3
+    rw [h4] at hek
+    rw [hgen] at hea
+    rcases hea with hea | ⟨cv', hea⟩
+    · exact reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) a k _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (fun _ => 0) cv₂ (by omega) (Or.inl hea) (Or.inr hek)
+    · exact reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) a k _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ cv' cv₂ (by omega) (Or.inr hea) (Or.inr hek)
 
 /-- A handle B finds owed by `c` at `i` is owed by `c` there on A, when the events of `c` before `i` happen
     before `i` and `c` has not ended there. -/
@@ -157,5 +208,51 @@ theorem owes_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
       ⟨hks, Or.inl ⟨c, c', hs, e', shp, hev, hek, Or.inl ⟨hck, hfk⟩⟩⟩)))))) hend
     exact keep (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨c', hs, shp, hev, hne, hm⟩))))) hk hil hown hnend
       (Owes.force hrs hne ho1)
+  | @used c h g s i ev z st hg hk hgs hsi hev hc ht hcell hp =>
+    have hgi := hR.hb _ _ hk.1
+    have hsi' := hR.hb _ _ hsi
+    have hgs' : g ≤ s := by
+      rcases hgs with rfl | hgs
+      · exact Nat.le_refl _
+      · exact Nat.le_of_lt (hR.hb _ _ hgs)
+    have hnl := kept_between hR hil hg hgi hk.2 hown hnend
+    obtain ⟨hsl, hst⟩ := reading_at (hev : (readRun (State.empty dom dR) [] run)[s]? = _)
+    have hrs : run[s]? = some run[s] := List.getElem?_eq_getElem hsl
+    have hctx : run[s].ctx = c := by
+      rw [← hc, hst]
+      exact (readStep_ctx (allSteps_at (hR.guar.faithful hR.coh) hsl)).symm
+    rw [hst] at ht
+    obtain ⟨cap, hin, hcap⟩ := gives_to_held hR (by omega) hg
+    subst hcap
+    have hin' := held_stays hres (fun k h1 h2 => hnl k h1 (by omega)) (by omega : s + 1 ≤ run.length) (s - g)
+      (by omega) hin
+    rw [show g + 1 + (s - g) = s + 1 by omega] at hin'
+    have hcA := cellsAt_after (dR := dR) dom dom run hres s (Nat.le_of_lt hsl) cap.loc
+    rw [show (readX dom dR run).cellsAt s cap.loc = some (z, cap.gen, st) from hcell] at hcA
+    cases hce : ((State.empty dom dR).after (run.take s)).cells cap.loc with
+    | none => rw [hce] at hcA; cases hcA
+    | some cell =>
+      rw [hce] at hcA
+      have hgc : cap.gen = cell.gen := congrArg (fun q => q.2.1) (Option.some.inj hcA)
+      obtain ⟨a, c', o, l, k, p, du, ly, shp, has, _, hea⟩ := cellsAt_some_creation s cap.loc z cap.gen st hcell
+      have hstart : ((State.empty dom dR).after (run.take s)).started
+          (((State.empty dom dR).after (run.take s)).creator cap.loc cap.gen) = true := by
+        have hea' : (readX dom dR run).event a = some (.alloc c' cap.loc z cap.gen o l k p du ly shp) ∨
+            ∃ content, (readX dom dR run).event a = some (.allocFresh c' cap.loc z cap.gen o l k p du ly shp content) :=
+          hea
+        have hcr : ((State.empty dom dR).after (run.take s)).creator cap.loc cap.gen = c' := by
+          rcases hea' with he | ⟨cv, he⟩
+          · obtain ⟨kd', ex, shp₂, hra, hgen, _⟩ := run_alloc_of he
+            exact creator_of_creation hR has (Nat.le_of_lt hsl) (Or.inl he) (Or.inl hra) hgen
+          · obtain ⟨kd', ex, shp₂, cv₂, hra, hgen, _⟩ := run_allocFresh_of he
+            exact creator_of_creation hR has (Nat.le_of_lt hsl) (Or.inr ⟨cv, he⟩) (Or.inr ⟨cv₂, hra⟩) hgen
+        rw [hcr]
+        exact startedAt_read hR (hp a c' z o l k p du ly shp hea') (Nat.le_of_lt hsl)
+      have hou : Owes (State.empty dom dR) run (s + 1) run[s].ctx cap :=
+        Owes.used hrs (touches_read ht) hce hgc (by rw [hctx]; exact hin') hstart
+      rw [hctx] at hou
+      have := owes_stays (h := toHandle cap) hres (fun k h1 h2 => hnl k (by omega) h2) (Nat.le_of_lt hil) (i - (s + 1))
+        (by omega) hou
+      rwa [show s + 1 + (i - (s + 1)) = i by omega] at this
 
 end Gabbro.Core.AB

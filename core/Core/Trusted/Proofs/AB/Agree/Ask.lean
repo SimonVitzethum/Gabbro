@@ -188,7 +188,7 @@ theorem cite_asked {dom : Ctx → Domain} {run : Run} {i : Nat} (hi : i < run.le
       (readRun (State.empty dom dR) [] run)[a]? = some (.recv c₁ m₂) ∧ m₂.qid = q₁ :=
     ⟨c, msg.qid, toMessage msg, hqe, hae', rfl⟩
   have hho : (readX dom dR run).handoff q a :=
-    ⟨by omega, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hask))))))⟩
+    ⟨by omega, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hask)))))⟩
   have hnc : NoCrashIn' run q i := by
     intro k h1 h2
     rcases Nat.lt_or_ge k j with hk | hk

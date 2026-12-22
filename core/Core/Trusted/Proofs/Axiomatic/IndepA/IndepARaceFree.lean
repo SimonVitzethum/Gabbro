@@ -177,7 +177,7 @@ theorem runRaceFree_hb12 : Hb runRaceFree 1 2 := by
   exact Hb.po hpo
 
 theorem runRaceFree_hb23 : Hb runRaceFree 2 3 :=
-  Hb.sw (Or.inr (Or.inl ⟨by omega, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨0, 1, ⟨0, 0, true⟩, _, _, rfl, rfl, rfl⟩))))⟩))
+  Hb.sw (Or.inr (Or.inl ⟨by omega, Or.inr (Or.inr (Or.inr (Or.inl ⟨0, 1, ⟨0, 0, true⟩, _, _, rfl, rfl, rfl⟩)))⟩))
 
 theorem runRaceFree_hb03 : Hb runRaceFree 0 3 :=
   Hb.trans runRaceFree_hb01 (Hb.trans runRaceFree_hb12 runRaceFree_hb23)
@@ -228,14 +228,11 @@ theorem runRaceFree_noHb3 (k : Nat) (hb : Hb runRaceFree 3 k) : False := by
             Ev.access h1 e1 a1 d1 := Option.some.inj hi
         cases e3eq
         cases hr1
-      · rcases h with ⟨hlt, ⟨c, c', l, rank, hi, hj, _⟩ | ⟨c, c', p, hi, hj⟩ | ⟨c, d, h, a, shp, e, hi, hj, _⟩ |
+      · rcases h with ⟨hlt, ⟨c, c', l, rank, hi, hj, _⟩ | ⟨c, d, h, a, shp, e, hi, hj, _⟩ |
           ⟨_, hj⟩ | ⟨c, d, h, shp, e, hi, hj, _⟩ | ⟨c, h, d, _, _, shp, _, _, _, _, _, _, _, _, _, _, hi, _⟩ |
           ⟨c, q, _, hi, _⟩ | ⟨hi, _⟩ | ⟨cw, _, lw, hi, _⟩⟩
         · have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
               Ev.lockRelease c l := Option.some.inj hi
-          exact Ev.noConfusion e3eq
-        · have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
-              Ev.mark c p := Option.some.inj hi
           exact Ev.noConfusion e3eq
         · have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
               Ev.grant c d h a shp := Option.some.inj hi

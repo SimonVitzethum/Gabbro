@@ -109,4 +109,28 @@ theorem agree_spawnsConfined {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
   rw [hr] at ho
   exact ho
 
+/-- A context B finds started by the program is started on A. -/
+theorem startedAt_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
+    {c : Ctx} {i : Nat} (h : (readX dom dR run).StartedAt c i) (hi : i ≤ run.length) :
+    ((State.empty dom dR).after (run.take i)).started c = true := by
+  have hres := not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic
+  rcases h with h0 | ⟨s, c₀, d, hs, hsi, hnc⟩
+  · rw [h0]
+    exact started_zero dom run hres i hi
+  · obtain ⟨hsl, hsr⟩ := reading_at (hs : (readRun (State.empty dom dR) [] run)[s]? = _)
+    have hrs : run[s] = .spawn c₀ c d := by
+      revert hsr
+      generalize run[s] = st
+      intro hsr
+      cases st <;> cases hsr
+      rfl
+    have hst : ((State.empty dom dR).after (run.take (s + 1))).started c = true := by
+      rw [after_succ _ run hsl, hrs]
+      exact apply_spawn_started _ _ _ _
+    rcases started_until hres hst i (by omega) hi with h' | ⟨k, h1, h2, h3⟩
+    · exact h'
+    · rcases h3 with h3 | h3
+      · exact absurd ((crash_reading (dR := dR) (dom := dom)).mp h3) ((hnc k (by omega) h2).1)
+      · exact absurd ((crashWarm_reading (dR := dR) (dom := dom)).mp h3) ((hnc k (by omega) h2).2)
+
 end Gabbro.Core.AB

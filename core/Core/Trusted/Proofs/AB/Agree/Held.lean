@@ -178,8 +178,8 @@ theorem gives_before {dom : Ctx → Domain} {run : Run} {c : Ctx} {h : Handle} {
     ⟨d, shp2, hes⟩ | ⟨h0, _, hes, _, _⟩ | ⟨c3, hs3, _shp, hes, _, _⟩
   · exact Hb.po ⟨hsk, _, _, hes, hek, hck.symm, rfl, hfk⟩
   · exact Hb.po ⟨hsk, _, _, hes, hek, hck.symm, rfl, hfk⟩
-  · exact Hb.sw (Or.inr (Or.inl ⟨hsk, Or.inr (Or.inr (Or.inl ⟨d, c, h, a, shp2, e', hes, hek, hck⟩))⟩))
-  · exact Hb.sw (Or.inr (Or.inl ⟨hsk, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, c, h, shp2, e', hes, hek, hck⟩))))⟩))
+  · exact Hb.sw (Or.inr (Or.inl ⟨hsk, Or.inr (Or.inl ⟨d, c, h, a, shp2, e', hes, hek, hck⟩)⟩))
+  · exact Hb.sw (Or.inr (Or.inl ⟨hsk, Or.inr (Or.inr (Or.inr (Or.inl ⟨d, c, h, shp2, e', hes, hek, hck⟩)))⟩))
   · exact Hb.po ⟨hsk, _, _, hes, hek, hck.symm, rfl, hfk⟩
   · exact Hb.po ⟨hsk, _, _, hes, hek, hck.symm, rfl, hfk⟩
 
@@ -219,28 +219,14 @@ theorem kept_between {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
       exact hnl m (hb_to_crashWarm (by omega) hsr hcr) (hb_from_crashWarm (by omega) hcr hir)
         (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hcr))))))))
 
-/-- A handle B finds held by `c` at an event of `c` is in A's list of `c`'s handles there. -/
-theorem holds_to_held {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {i : Nat} {c : Ctx} {h : Handle} {e : Ev} (he : (readX dom dR run).event i = some e) (hctx : e.ctx = c)
-    (hhw : e.ofHw = false) (hh : (readX dom dR run).Holds c h i)
-    (hnend : ((State.empty dom dR).after (run.take i)).ended c = false) :
-    ∃ cap, cap ∈ ((State.empty dom dR).after (run.take i)).held c ∧ toHandle cap = h := by
-  obtain ⟨s, hsi, hg, hnl⟩ := hh
-  have hsi' := hR.hb _ _ hsi
-  have hil : i < run.length := (reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)).1
-  have hnl' : ∀ cap, toHandle cap = h → ∀ k, s < k → k < i → ¬ (readX dom dR run).Loses c (toHandle cap) k := by
-    intro cap hcap
-    rw [hcap]
-    exact kept_between hR hil hg hsi' hnl
-      (fun k e' h2 hek hck hfk => Hb.po ⟨h2, _, _, hek, he, hck.trans hctx.symm, hfk, hhw⟩) hnend
-  have hsl : s < run.length := by omega
+/-- A handle B finds given to `c` at an event is in A's list of `c`'s handles right after it. -/
+theorem gives_to_held {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
+    {s : Nat} {c : Ctx} {h : Handle} (hsl : s < run.length) (hg : (readX dom dR run).Gives c h s) :
+    ∃ cap, cap ∈ ((State.empty dom dR).after (run.take (s + 1))).held c ∧ toHandle cap = h := by
   have finish : ∀ cap, toHandle cap = h → cap ∈ ((State.empty dom dR).after (run.take (s + 1))).held c →
-      ∃ cap, cap ∈ ((State.empty dom dR).after (run.take i)).held c ∧ toHandle cap = h := by
-    intro cap hcap hin
-    have := held_stays (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (hnl' cap hcap) (Nat.le_of_lt hil) (i - (s + 1)) (by omega) hin
-    rw [show s + 1 + (i - (s + 1)) = i by omega] at this
-    exact ⟨cap, this, hcap⟩
-  rw [after_succ _ run hsl] at finish
+      ∃ cap, cap ∈ ((State.empty dom dR).after (run.take (s + 1))).held c ∧ toHandle cap = h :=
+    fun cap hcap hin => ⟨cap, hin, hcap⟩
+  rw [after_succ _ run hsl] at finish ⊢
   rcases hg with ⟨size, o, lb, kd, p, du, ly, shp, hes, hw⟩ |
     ⟨size, o, lb, kd, p, du, ly, shp, content, hes, hw⟩ | ⟨d, a, shp2, hes⟩ | ⟨d, shp2, hes⟩ |
     ⟨h0, _, hes, hb0, hg0, hw0⟩ | ⟨c3, hs3, _shp, hes, hne, hm3⟩
@@ -299,5 +285,29 @@ theorem holds_to_held {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     show cap ∈ (if c = c3 then [] else (if c = c then _ ++ _ else _))
     rw [if_neg (fun h => hne h.symm), if_pos rfl]
     exact List.mem_append_right _ hcap
+
+/-- A handle B finds held by `c` at an event of `c` is in A's list of `c`'s handles there. -/
+theorem holds_to_held {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
+    {i : Nat} {c : Ctx} {h : Handle} {e : Ev} (he : (readX dom dR run).event i = some e) (hctx : e.ctx = c)
+    (hhw : e.ofHw = false) (hh : (readX dom dR run).Holds c h i)
+    (hnend : ((State.empty dom dR).after (run.take i)).ended c = false) :
+    ∃ cap, cap ∈ ((State.empty dom dR).after (run.take i)).held c ∧ toHandle cap = h := by
+  obtain ⟨s, hsi, hg, hnl⟩ := hh
+  have hsi' := hR.hb _ _ hsi
+  have hil : i < run.length := (reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)).1
+  have hnl' : ∀ cap, toHandle cap = h → ∀ k, s < k → k < i → ¬ (readX dom dR run).Loses c (toHandle cap) k := by
+    intro cap hcap
+    rw [hcap]
+    exact kept_between hR hil hg hsi' hnl
+      (fun k e' h2 hek hck hfk => Hb.po ⟨h2, _, _, hek, he, hck.trans hctx.symm, hfk, hhw⟩) hnend
+  have hsl : s < run.length := by omega
+  have finish : ∀ cap, toHandle cap = h → cap ∈ ((State.empty dom dR).after (run.take (s + 1))).held c →
+      ∃ cap, cap ∈ ((State.empty dom dR).after (run.take i)).held c ∧ toHandle cap = h := by
+    intro cap hcap hin
+    have := held_stays (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (hnl' cap hcap) (Nat.le_of_lt hil) (i - (s + 1)) (by omega) hin
+    rw [show s + 1 + (i - (s + 1)) = i by omega] at this
+    exact ⟨cap, this, hcap⟩
+  obtain ⟨cap, hin, hcap⟩ := gives_to_held hR hsl hg
+  exact finish cap hcap hin
 
 end Gabbro.Core.AB

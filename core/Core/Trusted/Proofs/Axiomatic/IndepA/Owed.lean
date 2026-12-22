@@ -31,6 +31,15 @@ theorem Execution.Owes.holds {x : Execution} {c : Ctx} {h : Handle} {i : Nat} (h
     exact ⟨s, hk.1, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h0, shp, hev, hb, hg, hw⟩)))), hk.2⟩
   | @force _ _ s _ c' hs shp hev hne hm _ hk =>
     exact ⟨s, hk.1, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨c', hs, shp, hev, hne, hm⟩)))), hk.2⟩
+  | @used _ _ g _ _ _ _ _ hg hk _ _ _ _ _ _ _ => exact ⟨g, hk.1, hg, hk.2⟩
+
+/-- A context that was given a handle, kept it and used it owes it, whoever gave it, if a context of the program
+    created the cell. -/
+theorem Execution.owes_of_use {x : Execution} {c : Ctx} {h : Handle} {g s i : Nat} {ev : Ev} {z : Nat} {st : CellState}
+    (hg : x.Gives c h g) (hk : x.Keeps c h g i) (hgs : Hb x g s) (hsi : Hb x s i) (hev : x.event s = some ev)
+    (hc : ev.ctx = c) (hu : ev.Uses c h) (hcell : x.cellsAt s h.base = some (z, h.gen, st)) (hp : x.ByProgram h s) :
+    x.Owes c h i :=
+  .used hg hk (Or.inr hgs) hsi hev hc (Or.inl ⟨c, h, Or.inl hu, rfl⟩) hcell hp
 
 /-- The clause of `NoLeak` on the cell of a handle `h` when a context is left at event `i`. -/
 def Execution.CellSettled (x : Execution) (h : Handle) (i : Nat) : Prop :=
@@ -57,10 +66,12 @@ theorem noLeak_of_held {x : Execution}
   ⟨fun i c h' shp he ho => h.1 i c h' shp he ho.holds, h.2.1,
     fun i c d h' shp he ho => h.2.2.1 i c d h' shp he ho.holds, h.2.2.2.1, h.2.2.2.2⟩
 
-/-- A handle whose only givings are grants and shares by outside parties is not owed. -/
+/-- A handle whose only givings are grants and shares by outside parties, and whose cell its holder never touches,
+    is not owed. -/
 theorem not_owes_of_outside {x : Execution} {c : Ctx} {h : Handle} {i : Nat}
     (hg : ∀ s, x.Gives c h s → ∃ d, ¬ x.StartedAt d s ∧ ((∃ a shp, x.event s = some (.grant d c h a shp)) ∨
-      ∃ shp, x.event s = some (.share d c h shp))) : ¬ x.Owes c h i := by
+      ∃ shp, x.event s = some (.share d c h shp)))
+    (hu : ∀ s ev, x.event s = some ev → ev.ctx = c → ¬ ev.Touches h.base) : ¬ x.Owes c h i := by
   intro ho
   cases ho with
   | @made _ _ s _ hev hw hk =>
@@ -87,5 +98,6 @@ theorem not_owes_of_outside {x : Execution} {c : Ctx} {h : Handle} {i : Nat}
   | @force _ _ s _ c' hs shp hev hne hm _ hk =>
     obtain ⟨d, _, hd⟩ := hg s (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨c', hs, shp, hev, hne, hm⟩)))))
     rcases hd with ⟨a, shp', hd⟩ | ⟨shp', hd⟩ <;> (rw [hev] at hd; cases hd)
+  | @used _ _ _ s _ ev _ _ _ _ _ _ hev hc ht _ _ => exact hu s ev hev hc ht
 
 end Gabbro.Core.Axiomatic

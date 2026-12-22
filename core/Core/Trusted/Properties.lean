@@ -5,10 +5,9 @@ public import Core.Trusted.Decl
 public import Core.Trusted.Decl.StepEffect
 
 /- The guarantees over `Ref` runs (PERFECT-MODEL §2.7). Each is a predicate on a run, defined by what a single step may
-  do in the state before it; `NI` and `TimeIsolation` compare runs. Nothing here mentions `Impl`, `Base` or `Den`.
+  do in the state before it. Nothing here mentions `Impl`, `Base` or `Den`.
   Modelled among the steps and events: constant-time comparison (`ctEq`), forced exits (`preempt`), and the value labels
-  of writes (`Event.label`; the label of data in memory is the label of its cell, and `NI` carries the end-to-end
-  claim). -/
+  of writes (`Event.label`; the label of data in memory is the label of its cell). -/
 
 @[expose] public section
 
@@ -327,6 +326,14 @@ def Step.ReadsMem : Step → Loc → Prop
 def Step.WritesMem : Step → Loc → Prop
   | .wrap _ _ dest, l => l = dest
   | _, _ => False
+/-- The step uses or passes on a handle of the cell at `l`, or reads or writes the cell by its address (a comparison,
+    a nonce, the destination of a wrap). -/
+def Step.Touches (st : Step) (l : Loc) : Prop :=
+  (∃ via, st.capUsed = some via ∧ via.loc = l) ∨ st.ReadsMem l ∨ st.WritesMem l
+/-- The device write `(c, via, ev)` was posted before step `i` by a context of the program (started, a declared device
+    included; an outside party never is). -/
+def ProgramPost (init : State) (run : Run) (i : Nat) (c : Ctx) (via : Cap) (ev : Event) : Prop :=
+  ∃ w, w < i ∧ run[w]? = some (.devWrite c via ev) ∧ (init.after (run.take w)).started c = true
 /-- Race between `i` and `j`: different contexts' accesses to one address, one a write, one non-atomic, no
     happens-before either way; or a cell use and a later end of it not happening after the use; wrap into a
     cell and its later end unordered; access through a handle and erasure of its cell unordered; a word a
@@ -334,7 +341,9 @@ def Step.WritesMem : Step → Loc → Prop
     unordered; such a step and erasure of the touched cell unordered; access and the drain making another
     context's device write visible at its word unordered (drain = queued write's visibility point; write
     synchronises with its drain, `stepSync`); device write and erasure of its cell unordered; drain and an
-    erasure covering the drained word unordered. -/
+    erasure covering the drained word unordered. Against an erasure only the accesses, device writes and drains of
+    contexts of the program count: what an outside party writes is no secret of the program and what it reads it
+    was cleared for, and no program can order it before the revoke, which comes after the erasure. -/
 def StepRace (init : State) (run : Run) (i j : Nat) : Prop :=
   (∃ c1 v1 e1 a1 d1 c2 v2 e2 a2 d2, run[i]? = some (.access c1 v1 e1 a1 d1) ∧
     run[j]? = some (.access c2 v2 e2 a2 d2) ∧ Conflict e1 e2 ∧
@@ -344,7 +353,7 @@ def StepRace (init : State) (run : Run) (i j : Nat) : Prop :=
   (∃ c key dest e, run[i]? = some (.wrap c key dest) ∧ (run[j]?).bind Step.capEnded = some e ∧ e.loc = dest ∧
     i < j ∧ ¬ StepHb run i j) ∨
   (∃ c v ev a d c' e, run[i]? = some (.access c v ev a d) ∧ run[j]? = some (.erase c' e) ∧
-    e.loc = v.loc ∧ e.gen = v.gen ∧ ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
+    (init.after (run.take i)).started c = true ∧ e.loc = v.loc ∧ e.gen = v.gen ∧ ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
   (∃ ri l c2 v2 e2 a2 d2, run[i]? = some ri ∧ (ri.ReadsMem l ∨ ri.WritesMem l) ∧
     run[j]? = some (.access c2 v2 e2 a2 d2) ∧ e2.loc = l ∧ (e2.kind.writes = true ∨ ri.WritesMem l) ∧
     ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
@@ -364,8 +373,8 @@ def StepRace (init : State) (run : Run) (i j : Nat) : Prop :=
     cw ≠ c ∧ (init.after (run.take i)).devPending.find? (fun p => p.2.2.loc = l) = some (cw, vw, ew) ∧ ew.loc = l ∧
     ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
   (∃ c v ev c' e, run[i]? = some (.devWrite c v ev) ∧ run[j]? = some (.erase c' e) ∧
-    e.loc = v.loc ∧ e.gen = v.gen ∧ ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
-  (∃ l cw vw ew c' e, run[i]? = some (.drainDev l) ∧ run[j]? = some (.erase c' e) ∧
+    (init.after (run.take i)).started c = true ∧ e.loc = v.loc ∧ e.gen = v.gen ∧ ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
+  (∃ l cw vw ew c' e, run[i]? = some (.drainDev l) ∧ run[j]? = some (.erase c' e) ∧ ProgramPost init run i cw vw ew ∧
     (init.after (run.take i)).devPending.find? (fun p => p.2.2.loc = l) = some (cw, vw, ew) ∧ ew.loc = l ∧ e.loc ≤ l ∧
     l < e.loc + ((init.after (run.take j)).cells e.loc).elim 1 Cell.size ∧
     ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
@@ -376,13 +385,15 @@ def StepRace (init : State) (run : Run) (i j : Nat) : Prop :=
     run[j]? = some (.access c v ev a d) ∧ ev.loc = ew.loc ∧ cw ≠ c ∧
     (cw, vw, ew) ∈ (init.after (run.take i)).devPending ∧ ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
   (∃ cw vw ew val c' e, run[i]? = some (.drainDevTo cw vw ew val) ∧ run[j]? = some (.erase c' e) ∧
-    (cw, vw, ew) ∈ (init.after (run.take i)).devPending ∧ e.loc ≤ ew.loc ∧
+    ProgramPost init run i cw vw ew ∧ (cw, vw, ew) ∈ (init.after (run.take i)).devPending ∧ e.loc ≤ ew.loc ∧
     ew.loc < e.loc + ((init.after (run.take j)).cells e.loc).elim 1 Cell.size ∧
     ¬ StepHb run i j ∧ ¬ StepHb run j i)
 /-- The context `c` owes the handle `cap` before step `k`: its program obtained it — it created the cell, a context
     of the program (started; an outside party never is) granted or shared it, or `c` forced out a context owing
-    it — and `c` has held it since. A handle an outside party pushes on a context is held but not owed: no
-    program can refuse it or wait for the outside to take it back. -/
+    it — or it used the cell, a cell a context of the program created, while holding the handle; and `c` has held it
+    since. A handle an outside party pushes on a context that never uses it is held but not owed: no program can
+    refuse it or wait for the outside to take it back. A context that uses a returned cell takes it over, and can
+    always end it (a revoke needs only the handle) or pass it on. -/
 inductive Owes (init : State) (steps : Run) : Nat → Ctx → Cap → Prop
   | start {c cap} : cap ∈ init.held c → Owes init steps 0 c cap
   | keep {k c cap} : Owes init steps k c cap → cap ∈ (init.after (steps.take (k + 1))).held c →
@@ -396,12 +407,17 @@ inductive Owes (init : State) (steps : Run) : Nat → Ctx → Cap → Prop
       via.gen = cap.gen → Owes init steps (k + 1) c { cap with write := false }
   | force {k c c' cap shp} : steps[k]? = some (.preempt c c' shp) → c' ≠ c → Owes init steps k c' cap →
       Owes init steps (k + 1) c cap
+  | used {k st cap cell} : steps[k]? = some st → st.Touches cap.loc →
+      (init.after (steps.take k)).cells cap.loc = some cell → cap.gen = cell.gen →
+      cap ∈ (init.after (steps.take (k + 1))).held st.ctx →
+      (init.after (steps.take k)).started ((init.after (steps.take k)).creator cap.loc cap.gen) = true →
+      Owes init steps (k + 1) st.ctx cap
 /-- Race freedom over the run with `stepSync` synchronisations only (no release sequences; stronger than C11
     race freedom): locks, spawns, joins, questions, crashes, freed-memory reuse, release-acquire accesses;
     every cell end after every earlier use of it; a context ends only after every end of a cell it still
     owes a handle of; domain-leaving only after every erasure of a secret its domain wrote; every erasure after every
-    earlier same-start write of a covered word; domain-leaving only after every end of a still-owed cell (as
-    at end); a cell ends only after every erasure covering a secret record of it. -/
+    earlier same-start write of a covered word by a context of the program; domain-leaving only after every end
+    of a still-owed cell (as at end); a cell ends only after every erasure covering a secret record of it. -/
 def RaceFree (init : State) (steps : Run) : Prop :=
   (∀ i j, ¬ StepRace init steps i j) ∧
   (∀ i f c cap e shp, steps[i]? = some (.endCtx c shp) → Owes init steps i c cap →
@@ -411,6 +427,7 @@ def RaceFree (init : State) (steps : Run) : Prop :=
       l < e.loc + ((init.after (steps.take z)).cells e.loc).elim 1 Cell.size) →
     StepHb steps z i) ∧
   (∀ w z c v ev a d cz e, steps[w]? = some (.access c v ev a d) → ev.kind.writes = true →
+    (init.after (steps.take w)).started c = true →
     steps[z]? = some (.erase cz e) → w < z → e.loc ≤ ev.loc →
     ev.loc < e.loc + ((init.after (steps.take z)).cells e.loc).elim 1 Cell.size →
     (∀ k, w < k → k < z → steps[k]? ≠ some .crash ∧ steps[k]? ≠ some .crashWarm) → StepHb steps w z) ∧

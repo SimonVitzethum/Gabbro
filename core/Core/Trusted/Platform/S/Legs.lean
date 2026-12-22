@@ -235,11 +235,10 @@ def Disjoint : Prop :=
   ∀ i c c' b s l b' s' l', LiveAt tr img c i → LiveAt tr img c' i → Allocates tr img c b s l →
     Allocates tr img c' b' s' l' → b < b' + s' → b' < b + s → c = c'
 
-/-- Race freedom on S over every memory access (`STrace.touches`: instructions, system calls,
-    drained buffered stores, outside parties):
-    two accesses by different actors to overlapping bytes, one of them writing, are ordered by happens-before
-    unless both are atomic and either one is an outside party's (a device writes bytes of a word the program
-    accesses atomically) or both are atomic accesses of the same word. -/
+/-- Race freedom on S over every memory access (`STrace.touches`: instructions, system calls, drained buffered stores,
+    outside parties): two accesses by different actors to overlapping bytes, one of them writing, are ordered by
+    happens-before unless both are atomic and either one is an outside party's (a device writes bytes of a word the
+    program accesses atomically) or both are atomic accesses of the same word. -/
 def RaceFree : Prop :=
   ∀ i j x y, x ∈ tr.touches img i → y ∈ tr.touches img j → (x.who, x.outside) ≠ (y.who, y.outside) →
     x.addr < y.addr + y.len → y.addr < x.addr + x.len → (x.writes = true ∨ y.writes = true) →
@@ -268,20 +267,15 @@ def LockExclusive : Prop :=
       CrashBetween tr i j
 
 /-- Confinement on S: a give passes a live region the giving thread holds, the right to write only when it holds that
-right itself (as in A and B,
-    where a protect only ever clears the write right); a region given to an outside party or a device carries a label
-    within the party's
-    (`SDecl.partyLabel`), and the give is the host's grant of exactly that region with that right, and the region fills
-    whole pages of 4 KiB (the host
-    maps whole pages, `WindowOpen`, so no other data shares a page the party reaches, as in A and B); every grant the
-    host sees is such a give; no
-    region ends while a window onto it is open; a region given to a context of the image goes to one that runs (a thread
-    of it that has not exited),
-    as in A and B, so no give parks a region where no exit checks it (a window handed on inside the host, `giveWin`, is
-    the parties' act, not the program's: it opens nothing the giver has not, and `Secure` sees what its receiver
-    reads); and a stop forces out only a thread that a thread
-    of the stopping thread's
-    context started in the same start (as A forces out only a context the forcing one spawned). -/
+    right itself (as in A and B, where a protect only ever clears the write right); a region given to an outside party
+    or a device carries a label within the party's (`SDecl.partyLabel`), and the give is the host's grant of exactly
+    that region with that right, and the region fills whole pages of 4 KiB (the host maps whole pages, `WindowOpen`, so
+    no other data shares a page the party reaches, as in A and B); every grant the host sees is such a give; no region
+    ends while a window onto it is open; a region given to a context of the image goes to one that runs (a thread of it
+    that has not exited), as in A and B, so no give parks a region where no exit checks it (a window handed on inside
+    the host, `giveWin`, is the parties' act, not the program's: it opens nothing the giver has not, and `Secure` sees
+    what its receiver reads); and a stop forces out only a thread that a thread of the stopping thread's context started
+    in the same start (as A forces out only a context the forcing one spawned). -/
 def Confined : Prop :=
   (∀ i k to base keep w, tr.thread i = some k → tr.op img i = some (.give to base keep w) →
     HoldsWith tr img k base i w ∧ (∃ c s l, Allocates tr img c base s l ∧ LiveAt tr img c i) ∧
@@ -299,16 +293,20 @@ def Confined : Prop :=
   (∀ i j, tr.stops img i j → ∃ g k k' c, g < i ∧ tr.starts g j ∧ tr.thread g = some k ∧ tr.thread i = some k' ∧
     tr.ctx img g k = some c ∧ tr.ctx img i k' = some c ∧ ¬ CrashBetween tr g i)
 
-/-- Leak freedom on S: when a thread exits by its own call, or the program traps (ending every thread, so
-    the obligation binds every thread the trap ends and not only the trapping one), every region it holds has
-    ended before, in happens-before, after its last allocation (the regions of a thread forced out pass to
-    the thread that stopped it at the stop call, whose exit checks them — even when the stopper ends
-    before the victim's `stopNow`, so no region falls through the pending-stop window). -/
+/-- Leak freedom on S: when a thread exits by its own call, or the program traps (ending every thread, so the obligation
+    binds every thread the trap ends and not only the trapping one), every region it holds has ended before, in
+    happens-before, after its last allocation (the regions of a thread forced out pass to the thread that stopped it at
+    the stop call, whose exit checks them — even when the stopper ends before the victim's `stopNow`, so no region falls
+    through the pending-stop window). A domain switch drops the thread's regions (`LosesAt`), so it owes the same. A
+    thread that ends in any way, is stopped by another or switches its domain holds no lock, as in A and B. -/
 def NoLeak (s : SState) : Prop :=
-  ∀ i k base, (tr.ends i k ∨ tr.endsEnd s i k) → (tr.thread i = some k ∨ ∃ s kt, tr[i]? = some (s, SEv.trap kt)) →
-    HoldsAt tr img k base i →
+  (∀ i k base, ((tr.ends i k ∨ tr.endsEnd s i k) ∧ (tr.thread i = some k ∨ ∃ s kt, tr[i]? = some (s, SEv.trap kt)) ∨
+      ∃ d, tr.thread i = some k ∧ tr.op img i = some (.switchDomain d)) → HoldsAt tr img k base i →
     ∃ c s l f, Allocates tr img c base s l ∧ c < f ∧ (∀ m s' l', c < m → m < i → ¬ Allocates tr img m base s' l') ∧
-      EndsRegion tr img f base ∧ SHb tr img f i
+      EndsRegion tr img f base ∧ SHb tr img f i) ∧
+  ∀ i k, (tr.ends i k ∨ tr.endsEnd s i k ∨ tr.stops img i k ∨
+      ∃ d, tr.thread i = some k ∧ tr.op img i = some (.switchDomain d)) →
+    ∀ l j rank, ¬ HoldsLock tr img k l i j rank
 
 /-- The step at `w` stores secret data (a label above zero) into the word at `a` for thread `k`: an
     instruction of `k` that writes it, or a system call of `k` whose operating system stores data of a secret

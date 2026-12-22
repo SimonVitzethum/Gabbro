@@ -91,12 +91,12 @@ theorem raceFree_of_oneCtx {init : State} {run : Run} {c : Ctx} (h : ∀ r ∈ r
     (hdrainTo : ∀ c v e val, Step.drainDevTo c v e val ∉ run) :
     RaceFree init run := by
   refine ⟨fun i j hr => ?_, fun i f c' cap e _shp hi _ he _ _ hfi => ?_, fun i c' d' z cz e _shp hi hz hzi _ =>
-    stepHb_of_oneCtx h hzi hz hi rfl rfl, fun w z c' v ev a d cz e hw _ hz hwz _ _ _ =>
+    stepHb_of_oneCtx h hzi hz hi rfl rfl, fun w z c' v ev a d cz e hw _ _ hz hwz _ _ _ =>
     stepHb_of_oneCtx h hwz hw hz rfl rfl, fun i f c' d' cap e _shp hi _ he _ _ hfi => ?_,
     fun i f via cz e hi hf hfi _ => ?_⟩
   · rcases hr with ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, hi, hj, hc, _, hn1, hn2⟩ |
       ⟨u, e, hu, he, _, _, hij, hn⟩ | ⟨c', key, dest, e, hi', he, _, hij, hn⟩ |
-      ⟨c', v, ev, a, d, c'', e, hi4, hj, _, _, hn1, hn2⟩ |
+      ⟨c', v, ev, a, d, c'', e, hi4, hj, _, _, _, hn1, hn2⟩ |
       ⟨ri, l, c2, v2, e2, a2, d2, hri, htouch, hj5, _, _, hn1, hn2⟩ |
       ⟨ri, rj, l, hri, hrj, hw6, ht6, hne6, hn1, hn2⟩ |
       ⟨c', a, b, d, e, hi7, he, _, hij, hn⟩ |
@@ -104,11 +104,11 @@ theorem raceFree_of_oneCtx {init : State} {run : Run} {c : Ctx} (h : ∀ r ∈ r
       ⟨ri9, l9, c9, e9, hri9, ht9, hj9, _, _, hn1, hn2⟩ |
       ⟨c10, v10, ev10, a10, d10, l10, cw10, vw10, ew10, hi10, hj10, _, _, _, _, hn1, hn2⟩ |
       ⟨l11, cw11, vw11, ew11, c11, v11, ev11, a11, d11, hi11, hj11, _, _, _, _, hn1, hn2⟩ |
-      ⟨c12, v12, ev12, c12', e12, hi12, hj12, _, _, hn1, hn2⟩ |
-      ⟨l13, cw13, vw13, ew13, c13, e13, hi13, hj13, _, _, _, _, hn1, hn2⟩ |
+      ⟨c12, v12, ev12, c12', e12, hi12, hj12, _, _, _, hn1, hn2⟩ |
+      ⟨l13, cw13, vw13, ew13, c13, e13, hi13, hj13, _, _, _, _, _, hn1, hn2⟩ |
       ⟨c14, v14, ev14, a14, d14, cw14, vw14, ew14, val14, hi14, hj14, _, _, hn1, hn2⟩ |
       ⟨cw15, vw15, ew15, val15, c15, v15, ev15, a15, d15, hi15, hj15, _, _, hn1, hn2⟩ |
-      ⟨cw16, vw16, ew16, val16, c16, e16, hi16, hj16, _, _, _, hn1, hn2⟩
+      ⟨cw16, vw16, ew16, val16, c16, e16, hi16, hj16, _, _, _, _, hn1, hn2⟩
     · rcases Nat.lt_trichotomy i j with hlt | heq | hgt
       · exact hn1 (stepHb_of_oneCtx h hlt hi hj rfl rfl)
       · subst heq

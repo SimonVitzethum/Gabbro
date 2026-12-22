@@ -4,9 +4,9 @@ public import Core.Trusted.Proofs.Axiomatic.Extra.New.PreemptSilent
 public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepACommon
 import Mathlib.Tactic.IntervalCases
 /-
-  Two contexts wait for one lock; the first acquires it, a mark of it is required by the second, which then
+  Two contexts wait for one lock; the first acquires it and starts the second context, which then
   acquires the lock still unreleased. Waits and acquisitions are ordered (the first acquisition happens-before
-  the second through the mark), so `LockFifo` holds over B while `LockExclusive` fails.
+  the second through the start), so `LockFifo` holds over B while `LockExclusive` fails.
 -/
 @[expose] public section
 
@@ -15,9 +15,9 @@ namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
 
 /-- The event list for mutual-exclusion independence with ticket order kept: two waits, two
-acquisitions, and a mark and requirement handing happens-before from the first acquisition to the
+acquisitions, and a start of the second context handing happens-before from the first acquisition to the
 second wait. -/
-def evsEx2 : List Ev := [.lockWait 0 7, .lockAcquire 0 7 1, .mark 0 0, .require 1 0, .lockWait 1 7,
+def evsEx2 : List Ev := [.lockWait 0 7, .lockAcquire 0 7 1, .mark 0 0, .spawn 0 1 0, .lockWait 1 7,
   .lockAcquire 1 7 1]
 
 /-- The run for mutual-exclusion independence with ticket order kept. -/
@@ -26,9 +26,9 @@ def xEx2 : Execution := Execution.ofList evsEx2 (fun _ => 0)
 /-- Every event of the exclusion run is one of its six entries. -/
 theorem xEx2_cases : ∀ i (e : Ev), xEx2.event i = some e →
     (i = 0 ∧ e = .lockWait 0 7) ∨ (i = 1 ∧ e = .lockAcquire 0 7 1) ∨ (i = 2 ∧ e = .mark 0 0) ∨
-      (i = 3 ∧ e = .require 1 0) ∨ (i = 4 ∧ e = .lockWait 1 7) ∨ (i = 5 ∧ e = .lockAcquire 1 7 1) := by
+      (i = 3 ∧ e = .spawn 0 1 0) ∨ (i = 4 ∧ e = .lockWait 1 7) ∨ (i = 5 ∧ e = .lockAcquire 1 7 1) := by
   intro i e h
-  have h' : ([.lockWait 0 7, .lockAcquire 0 7 1, .mark 0 0, .require 1 0, .lockWait 1 7,
+  have h' : ([.lockWait 0 7, .lockAcquire 0 7 1, .mark 0 0, .spawn 0 1 0, .lockWait 1 7,
       .lockAcquire 1 7 1] : List Ev)[i]? = some e := h
   have hlt : i < 6 := (List.getElem?_eq_some_iff.mp h').1
   interval_cases i
@@ -47,7 +47,7 @@ theorem xEx2_cases : ∀ i (e : Ev), xEx2.event i = some e →
 
 /-- Membership in the exclusion list is one of its six entries. -/
 theorem xEx2_mem_cases : ∀ {e : Ev}, e ∈ evsEx2 →
-    e = .lockWait 0 7 ∨ e = .lockAcquire 0 7 1 ∨ e = .mark 0 0 ∨ e = .require 1 0 ∨
+    e = .lockWait 0 7 ∨ e = .lockAcquire 0 7 1 ∨ e = .mark 0 0 ∨ e = .spawn 0 1 0 ∨
       e = .lockWait 1 7 ∨ e = .lockAcquire 1 7 1 := by
   intro e he
   simp only [evsEx2, List.mem_cons, List.not_mem_nil, or_false] at he
@@ -58,7 +58,7 @@ theorem xEx2_mem_of {l : Nat} {e : Ev} (h : xEx2.event l = some e) : e ∈ evsEx
 /-- Every synchronisation of the exclusion run goes forward in the index. -/
 theorem xEx2_sw_fwd : ∀ i j, Sw xEx2 i j → i < j := by
   intro i j h
-  rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, _, hi, hj⟩ |
+  rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, hlt, hi, hj⟩ |
     ⟨c, c', _shp, hi, hj⟩ |
     ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _⟩ |
     ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
@@ -68,8 +68,7 @@ theorem xEx2_sw_fwd : ∀ i j, Sw xEx2 i j → i < j := by
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · obtain ⟨hlt, -⟩ := h
     exact hlt
-  · have hc := xEx2_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · exact hlt
   · have hc := xEx2_cases _ _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · have hc := xEx2_cases _ _ hi
@@ -142,24 +141,24 @@ theorem xEx2_temporal : Temporal xEx2 := by
 acquisitions of its context. -/
 theorem xEx2_po01 : xEx2.po 0 1 := ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩
 theorem xEx2_po12 : xEx2.po 1 2 := ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩
-theorem xEx2_po34 : xEx2.po 3 4 := ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩
+theorem xEx2_po23 : xEx2.po 2 3 := ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩
 theorem xEx2_po45 : xEx2.po 4 5 := ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- Happens-before of the exclusion run goes forward. -/
 theorem xEx2_hb : ∀ a b, Hb xEx2 a b → a < b :=
   fun a b h => hb_forward_of (ofList_po_forward _ _) xEx2_sw_fwd h
 
-/-- The mark hands happens-before to the requirement. -/
-theorem xEx2_hb23 : Hb xEx2 2 3 :=
-  Hb.sw (Or.inr (Or.inl ⟨by omega, Or.inr (Or.inl ⟨0, 1, 0, rfl, rfl⟩)⟩))
+/-- The start of the second context hands happens-before to its wait. -/
+theorem xEx2_hb34 : Hb xEx2 3 4 :=
+  Hb.sw (Or.inr (Or.inr (Or.inl ⟨0, 1, 0, _, by omega, rfl, rfl, rfl, rfl⟩)))
 
 /-- The first wait of the exclusion run happens-before the second. -/
 theorem xEx2_hb04 : Hb xEx2 0 4 :=
-  Hb.sw (Or.inr (Or.inl ⟨by omega, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨0, 1, 7, rfl, rfl⟩))))))))⟩))
+  Hb.sw (Or.inr (Or.inl ⟨by omega, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨0, 1, 7, rfl, rfl⟩)))))))⟩))
 
 /-- The first acquisition of the exclusion run happens-before the second. -/
 theorem xEx2_hb15 : Hb xEx2 1 5 :=
-  Hb.trans (Hb.po xEx2_po12) (Hb.trans xEx2_hb23 (Hb.trans (Hb.po xEx2_po34) (Hb.po xEx2_po45)))
+  Hb.trans (Hb.po xEx2_po12) (Hb.trans (Hb.po xEx2_po23) (Hb.trans xEx2_hb34 (Hb.po xEx2_po45)))
 
 /-- No crash lies between any two events of the exclusion run. -/
 theorem xEx2_noCrash : ∀ a b, ¬ xEx2.CrashBetween a b := by
