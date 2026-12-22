@@ -185,22 +185,22 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
           sc →
       TransientB x code hw c i done fw (n + 1) t w w' (hw.dur (.load r k off order ty width) w (t.view (.load r k off
         order ty width)) + ds) (.regSample c' rr :: sc)
-  /-- A division or remainder takes a stale quotient the core forwards, as in A: either the value
-    register `rr` of context `c'` holds at event `i` (reconstructed from the execution: `c'`'s events
-    before `i` read forward (`CtrlFold`) from an admissible entry control), or any value at the top
-    label joined with the operand and control labels, as a forwarded quotient of unknown provenance
-    — labelled never lower, and at top in the second case so no leg can rely on it. Gated like
-    `current`, and unless divisions are safe from stale forwarding (`Hw.divStaleSafe`, row 15). -/
+  /-- A division or remainder takes a stale quotient the core forwards, as in A: either the value register
+    `rr` of a context `k` (`c' = some k`) holds at event `i` (reconstructed from the execution: `k`'s events
+    before `i` read forward (`CtrlFold`) from an admissible entry control), or (`c' = none`) the number `rr`
+    the script names, so any value, at the top label joined with the operand and control labels, as a
+    forwarded quotient of unknown provenance — labelled never lower, and at top in the second case. Gated
+    like `current`, and unless divisions are safe from stale forwarding (`Hw.divStaleSafe`, row 15). -/
   | divStale {done : List (Ctx × Nat)} {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' ds : Nat}
-    {o : ArithOp} {r a b : Reg} {v lb : Nat} {sc : List TChoice} (c' : Ctx) (rr : Reg) :
+    {o : ArithOp} {r a b : Reg} {v lb : Nat} {sc : List TChoice} (c' : Option Ctx) (rr : Reg) :
       code.instr t.pc = some (.arith o r a b) → (o = .div ∨ o = .mod) →
       (hw.bufferSampling = true ∨ hw.specFollowsCode = false ∨ hw.divStaleSafe = false) →
-      ((∃ t0 t' evs, RestartTCtlOk code c' t0 ∧ CtrlFold x code hw c' t0 evs t' ∧ v = t'.reg rr ∧
+      ((∃ k t0 t' evs, c' = some k ∧ RestartTCtlOk code k t0 ∧ CtrlFold x code hw k t0 evs t' ∧ v = t'.reg rr ∧
         lb = joinLabel (t'.lab rr) (joinLabel (joinLabel (t.lab a) (t.lab b)) t.ctlLab) ∧
-        (∀ p ∈ evs, p.1 < i ∧ x.event p.1 = some p.2 ∧ ((p.2.ctx = c' ∧ p.2.ofHw = false) ∨ p.2 = .crash ∨
-          p.2 = .crashWarm)) ∧ ∀ j e, x.event j = some e → ((e.ctx = c' ∧ e.ofHw = false) ∨ e = .crash ∨
+        (∀ p ∈ evs, p.1 < i ∧ x.event p.1 = some p.2 ∧ ((p.2.ctx = k ∧ p.2.ofHw = false) ∨ p.2 = .crash ∨
+          p.2 = .crashWarm)) ∧ ∀ j e, x.event j = some e → ((e.ctx = k ∧ e.ofHw = false) ∨ e = .crash ∨
           e = .crashWarm) → j < i → (j, e) ∈ evs) ∨
-        lb = joinLabel (1 <<< 64) (joinLabel (joinLabel (t.lab a) (t.lab b)) t.ctlLab)) →
+        c' = none ∧ v = rr ∧ lb = joinLabel (1 <<< 64) (joinLabel (joinLabel (t.lab a) (t.lab b)) t.ctlLab)) →
       TransientB x code hw c i (done ++ [(c, hw.dur (.arith o r a b) w (t.view (.arith o r a b)))]) fw n
         (t.put r v lb).next
         (hw.touch w (.arith o r a b) (t.touchOf (t.put r v lb).next (.arith o r a b))) w' ds sc →

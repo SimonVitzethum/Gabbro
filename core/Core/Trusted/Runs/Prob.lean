@@ -139,19 +139,6 @@ def sendsOf (h : List Choice) : List (Ctx × Nat × Nat × Nat) :=
     | .send c m channel _ _ => some (c, channel, m.qid, m.payload)
     | _ => none
 
-/-- The adversaries `A` and `A'` differ in at most one answer to the private question `q`: at the histories
-    with `k` earlier answers to `q`, `A'` may let the same answer arrive with another payload. The
-    coupling quantifies over the histories `A'` reaches under the field's policy: the privacy leg
-    compares the probability of `A'` (its right-hand side), so the coupling is needed exactly along
-    `A'` trajectories; on histories only `A` reaches, `probOfF A'` never samples `A'`, so no coupling
-    constraint there is needed. -/
-def NeighbourF (fresh : Bool) (decl : Decl) (u₀ : CSys) (q : Nat) (A A' : Adversary) : Prop :=
-  ∃ k, ∀ h, ReachedF fresh decl u₀ A' h → A' h = A h ∨
-    (answersTo q h = k ∧ ∃ c m m', (A h).1 = some (.env (.recv c m)) ∧ m.qid = q ∧ m'.qid = q ∧ m'.label = m.label ∧
-      A' h = (some (.env (.recv c m')),
-        ⟨(Step.recv c m').apply (lastState u₀ h).ref, (lastState u₀ h).ctl, (lastState u₀ h).uarch,
-          (lastState u₀ h).timeline⟩))
-
 /-- What the adversary sees of a step: which context acts, the kind of its step and whether others can see
     it, the base of an allocation it makes (the allocator's own past choices, which it made itself), the
     script of a transient run (never its start or length), and every outside step, with random or private
@@ -238,21 +225,26 @@ noncomputable def enabledChanges (code : Code) (decl : Decl) (hw : Hw) (u₀ : C
   ((Ctx → Prop) × Nat) :=
   changesOf (enabledSeen code decl hw u₀ ℓ h)
 
-/-- The adversary decides from its view only: on histories it cannot tell apart it makes the same decisions,
-    as `PickMatch` reads them (which context acts, never what the program does there; the base of an
-    allocation and whether it is granted; which register a fault
-    strikes; every other step as the view shows it; which private answer
-    arrives, never a random draw's value). Its view includes enabled changes. -/
-def Adversary.BlindF (fresh : Bool) (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Nat) (A : Adversary)
-  : Prop :=
-  ∀ h h', ReachedF fresh decl u₀ A h → ReachedF fresh decl u₀ A h' → advView decl hw h = advView decl hw h' →
+/-- `A` and `A'` decide alike from their views only: on histories they cannot tell apart they make the same
+    decisions, as `PickMatch` reads them (which context acts, never what the program does there; the base of an
+    allocation and whether it is granted; which register a fault strikes; every other step as the view shows it;
+    which private answer arrives, never a random draw's value); `free = some (q, k)` excepts the payload of the
+    answer to `q` that comes after `k` earlier ones. The view includes enabled changes. -/
+def Adversary.AlikeF (fresh : Bool) (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Nat)
+    (free : Option (Nat × Nat)) (A A' : Adversary) : Prop :=
+  ∀ h h', ReachedF fresh decl u₀ A h → ReachedF fresh decl u₀ A' h' → advView decl hw h = advView decl hw h' →
     enabledChanges code decl hw u₀ ℓ h = enabledChanges code decl hw u₀ ℓ h' →
-    actOf (A h).1 = actOf (A h').1 ∧
-    (∀ x y, allocBase (A h).1 = some x → allocBase (A h').1 = some y → x = y) ∧
-    glitchOf (A h).1 = glitchOf (A h').1 ∧
-    (actOf (A h).1 = none → glitchOf (A h).1 = none → viewOf decl (A h) = viewOf decl (A h')) ∧
-    privPayload decl (A h).1 = privPayload decl (A h').1 ∧
-    (∀ x y, allocOutcome (A h).1 = some x → allocOutcome (A h').1 = some y → x = y)
+    actOf (A h).1 = actOf (A' h').1 ∧
+    (∀ x y, allocBase (A h).1 = some x → allocBase (A' h').1 = some y → x = y) ∧
+    glitchOf (A h).1 = glitchOf (A' h').1 ∧
+    (actOf (A h).1 = none → glitchOf (A h).1 = none → viewOf decl (A h) = viewOf decl (A' h')) ∧
+    (privPayload decl (A h).1 = privPayload decl (A' h').1 ∨ ∃ q k c m, free = some (q, k) ∧ answersTo q h = k ∧
+      (A h).1 = some (.env (.recv c m)) ∧ m.qid = q) ∧
+    (∀ x y, allocOutcome (A h).1 = some x → allocOutcome (A' h').1 = some y → x = y)
+
+/-- The adversary decides from its view only: it decides as itself wherever it cannot tell histories apart. -/
+abbrev Adversary.BlindF (fresh : Bool) (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Nat) (A : Adversary)
+  : Prop := A.AlikeF fresh code decl hw u₀ ℓ none A
 
 /-- The answers to questions other than `q` that arrived in the history, in order. -/
 def answersBut (q : Nat) (h : List Choice) : List (Ctx × Msg) :=
@@ -301,8 +293,8 @@ def StepsWithoutEnd (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (c : Ctx
     adversary's, so every valid adversary counts, replaying/correlated included), ending and expected-step
     bounds hold to the first crash/memory fault (taken exactly when hardware has them), every private source
     is differentially private over the whole run (sent messages with times, shared timing cells, enabled
-    changes) against adversaries deciding from their view, and no such adversary guesses a declared random
-    secret above its declared probability over the whole run. -/
+    changes) against adversaries deciding from their view and alike but for one answer to it, and no such
+    adversary guesses a declared random secret above its declared probability over the whole run. -/
 def ProbGuarantees (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Nat) : Prop :=
   (∀ q ws, decl.random q = ws → ws ≠ [] → 0 < ws.sum) ∧ ∀ A, A.ValidF hw.freshRandom code decl hw u₀ →
     (hw.freshRandom = true → A.OncePerAskF hw.freshRandom decl u₀) →
@@ -316,7 +308,7 @@ def ProbGuarantees (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Na
     (∀ q p r A', decl.privacy q = some (p, r) → A.BlindF hw.freshRandom code decl hw u₀ ℓ →
       A'.ValidF hw.freshRandom code decl hw u₀ →
       (hw.freshRandom = true → A'.OncePerAskF hw.freshRandom decl u₀) →
-      A'.BlindF hw.freshRandom code decl hw u₀ ℓ → NeighbourF hw.freshRandom decl u₀ q A A' →
+      A'.BlindF hw.freshRandom code decl hw u₀ ℓ → (∃ k, A.AlikeF hw.freshRandom code decl hw u₀ ℓ (some (q, k)) A') →
       ∀ k (T : List (Ctx × Nat × Nat × Nat) × List Nat × List ((Nat → Option Nat) × Nat) ×
         List ((Ctx → Prop) × Nat) → Prop),
         probOfF hw.freshRandom decl u₀ A (fun h => T (sendsOf h, sendTimes hw h, sharedSeen hw h,

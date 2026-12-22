@@ -166,7 +166,7 @@ theorem blind_allocator_erfuellbar :
         congrArg (List.countP (fun e => (allocBase e).isSome)) h1
       rw [countP_allocBase_viewOf, countP_allocBase_viewOf] at h2
       exact h2
-    refine ⟨rfl, ?_, rfl, ?_, rfl, ?_⟩
+    refine ⟨rfl, ?_, rfl, ?_, Or.inl rfl, ?_⟩
     · intro x y hx hy
       have hx' : x = h.countP (fun ch => (allocBase ch.1).isSome) := (Option.some.inj hx).symm
       have hy' : y = h'.countP (fun ch => (allocBase ch.1).isSome) := (Option.some.inj hy).symm
@@ -323,7 +323,7 @@ theorem expOf_eq_of_idle (A A' : Adversary)
     exact ih _ hstep hstep'
 
 /-- The probabilistic guarantees hold of a declaration whose only bound is a unit privacy factor, over
-    the whole run: from the idle start every valid adversary only waits, so neighbour adversaries give
+    the whole run: from the idle start every valid adversary only waits, so two such adversaries give
     every event over sends, times, shared cells and enabled changes the same probability. -/
 theorem probGuarantees_privacyFull_erfuellbar :
     ProbGuarantees emptyCode privacyDecl plainHw idleStart 0 := by

@@ -199,7 +199,7 @@ noncomputable def viewB (decl : Decl) (shared : Nat → Bool) (wall : List (Ctx 
 open Classical in
 /-- What an adversary of B may decide from at level `ℓ` of the event it adds to `x`, as A's `pickOf`: of a
     program event its context and kind, of a fresh allocation its address and kind, of a transient run its
-    script, of a read the write it reads from, and of a lock event the lock; every outside event and every
+    script, and of a lock event the lock (how stale a program read is, `staleB` tells); every outside event and every
     hardware event (a noise with its cell and value, a write-back with its line), with an answer payload and
     an outside write's value hidden unless the label of the cell holding its location flows to `ℓ`; never
     program data. -/
@@ -256,19 +256,29 @@ def glitchOfB : Ev → Option (Ctx × Nat × Nat × Handle)
   | .glitchPc c _ r v h _ => some (c, r, v, h)
   | _ => none
 
+open Classical in
+/-- How stale the program read an event of `x` makes is: its word and how many updates of the word before the
+    last event of `x` lie after the one it reads from (an outside read shows its source in `pickB`). -/
+noncomputable def staleB (decl : Decl) (x : Execution) : Ev → Option (Nat × Nat)
+  | .access _ e _ _ => if e.kind = .write ∨ decl.outside e.ctx = true then none else some (e.loc,
+      ((List.range (x.size - 1)).filter fun u => decide (x.Updates u e.loc ∧ ∀ w, e.rf = some w → w < u)).length)
+  | _ => none
+
 /-- Two adversary-added events are the same at level `ℓ`, as A's `PickMatch`: a program event is its
     context's choice (of the allocation outcome when both try: provider grants/refuses; of base/generation
-    when both allocate — B generation is the adversary's and a key's identity rests on it), never of what
-    the program does there or a value it reads/compares/takes as nonce there (a blind adversary cannot
-    choose those), and never of an event index; a register fault is the choice of register/contents, not
-    of struck address; every other event as `pickB` shows. -/
+    when both allocate — B generation is the adversary's and a key's identity rests on it; of how stale a read
+    is when both read the same word, `staleB`: which write it reads from is the hardware's choice), never of
+    what the program does there or the data it reads/compares/takes as nonce there, and never of an event
+    index; a register fault is the choice of register/contents, not of struck address; every other event as
+    `pickB` shows. -/
 def PickMatchB (decl : Decl) (ℓ : Nat) (x x' : Execution) (a b : Option Ev) : Prop :=
   a.bind (progCtx decl) = b.bind (progCtx decl) ∧
     (∀ p q, a.bind allocBaseB = some p → b.bind allocBaseB = some q → p = q) ∧
     (∀ p q, a.bind allocGenB = some p → b.bind allocGenB = some q → p = q) ∧
     a.bind glitchOfB = b.bind glitchOfB ∧
     (a.bind (progCtx decl) = none → a.bind glitchOfB = none → a.map (pickB decl ℓ x) = b.map (pickB decl ℓ x')) ∧
-    (∀ p q, a.bind allocOutcomeB = some p → b.bind allocOutcomeB = some q → p = q)
+    (∀ p q, a.bind allocOutcomeB = some p → b.bind allocOutcomeB = some q → p = q) ∧
+    (∀ p q, a.bind (staleB decl x) = some p → b.bind (staleB decl x') = some q → p.1 = q.1 → p.2 = q.2)
 
 /-- The events of the execution that satisfy `p`. -/
 def Execution.countEv (x : Execution) (p : Ev → Bool) : Nat :=
@@ -333,34 +343,31 @@ noncomputable def enabledChangesB (E : Execution → Prop) (decl : Decl) (wall :
   Bool) (ℓ : Nat) (dom0 : Ctx → Nat) (h : List Execution) : List ((Ctx → Prop) × Nat) :=
   changesB (enabledSeenB E decl wall isolated ℓ dom0 h)
 
-/-- The adversary decides from its view only, as over A: on chains it cannot tell apart it makes the same
-    decisions, as `PickMatchB` reads them (including whether an allocation is granted), and lets the same private
-    answer arrive. -/
-def AdversaryB.BlindF (freshRandom : Bool) (E : Execution → Prop) (decl : Decl) (shared : Nat → Bool)
-  (wall : List (Ctx × Nat) → Nat)
-  (isolated : Nat → Bool) (ℓ : Nat)
-    (dom0 : Ctx → Nat) (A : AdversaryB) : Prop :=
-  ∀ h h', ReachedBF freshRandom decl dom0 A h → ReachedBF freshRandom decl dom0 A h' →
+/-- `A` and `A'` decide alike from their views only, as over A: on chains they cannot tell apart they make the
+    same decisions, as `PickMatchB` reads them (including whether an allocation is granted and how stale a read
+    is), and let the same private answer arrive; `free = some (q, k)` excepts the payload of the answer to `q`
+    that comes after `k` earlier ones. -/
+def AdversaryB.AlikeF (freshRandom : Bool) (E : Execution → Prop) (decl : Decl) (shared : Nat → Bool)
+    (wall : List (Ctx × Nat) → Nat) (isolated : Nat → Bool) (ℓ : Nat) (dom0 : Ctx → Nat) (free : Option (Nat × Nat))
+    (A A' : AdversaryB) : Prop :=
+  ∀ h h', ReachedBF freshRandom decl dom0 A h → ReachedBF freshRandom decl dom0 A' h' →
     h.map (viewB decl shared wall isolated) = h'.map (viewB decl shared wall isolated) →
     enabledChangesB E decl wall isolated ℓ dom0 h = enabledChangesB E decl wall isolated ℓ dom0 h' →
-    (newEvent dom0 h (A h)).bind (progCtx decl) = (newEvent dom0 h' (A h')).bind (progCtx decl) ∧
-    (∀ p q, (newEvent dom0 h (A h)).bind allocBaseB = some p → (newEvent dom0 h' (A h')).bind allocBaseB = some q →
-      p = q) ∧
-    (∀ p q, (newEvent dom0 h (A h)).bind allocGenB = some p → (newEvent dom0 h' (A h')).bind allocGenB = some q →
-      p = q) ∧
-    (newEvent dom0 h (A h)).bind glitchOfB = (newEvent dom0 h' (A h')).bind glitchOfB ∧
-    ((newEvent dom0 h (A h)).bind (progCtx decl) = none → (newEvent dom0 h (A h)).bind glitchOfB = none →
-      (newEvent dom0 h (A h)).map (shapeOf decl) = (newEvent dom0 h' (A h')).map (shapeOf decl)) ∧
-    (newEvent dom0 h (A h)).bind (privPayloadB decl) = (newEvent dom0 h' (A h')).bind (privPayloadB decl) ∧
-    (∀ p q, (newEvent dom0 h (A h)).bind allocOutcomeB = some p →
-      (newEvent dom0 h' (A h')).bind allocOutcomeB = some q → p = q)
+    let a := newEvent dom0 h (A h); let b := newEvent dom0 h' (A' h')
+    a.bind (progCtx decl) = b.bind (progCtx decl) ∧
+    (∀ p q, a.bind allocBaseB = some p → b.bind allocBaseB = some q → p = q) ∧
+    (∀ p q, a.bind allocGenB = some p → b.bind allocGenB = some q → p = q) ∧
+    a.bind glitchOfB = b.bind glitchOfB ∧
+    (a.bind (progCtx decl) = none → a.bind glitchOfB = none → a.map (shapeOf decl) = b.map (shapeOf decl)) ∧
+    (a.bind (privPayloadB decl) = b.bind (privPayloadB decl) ∨ ∃ q k c m, free = some (q, k) ∧
+      (lastExec dom0 h).answersTo q = k ∧ a = some (.recv c m) ∧ m.qid = q) ∧
+    (∀ p q, a.bind allocOutcomeB = some p → b.bind allocOutcomeB = some q → p = q) ∧
+    (∀ p q, a.bind (staleB decl (A h)) = some p → b.bind (staleB decl (A' h')) = some q → p.1 = q.1 → p.2 = q.2)
 
-/-- `A` and `A'` differ in at most one answer to the private question `q`. -/
-def NeighbourBF (freshRandom : Bool) (decl : Decl) (dom0 : Ctx → Nat) (q : Nat) (A A' : AdversaryB) : Prop :=
-  ∃ k, ∀ h, ReachedBF freshRandom decl dom0 A' h → A' h = A h ∨
-    ((lastExec dom0 h).answersTo q = k ∧ ∃ c m m', newEvent dom0 h (A h) = some (.recv c m) ∧ m.qid = q ∧
-      m'.qid = q ∧ m'.label = m.label ∧
-      A' h = { A h with event := fun i => if i = (A h).size - 1 then some (.recv c m') else (A h).event i })
+/-- The adversary decides from its view only, as over A. -/
+abbrev AdversaryB.BlindF (freshRandom : Bool) (E : Execution → Prop) (decl : Decl) (shared : Nat → Bool)
+    (wall : List (Ctx × Nat) → Nat) (isolated : Nat → Bool) (ℓ : Nat) (dom0 : Ctx → Nat) (A : AdversaryB) : Prop :=
+  A.AlikeF freshRandom E decl shared wall isolated ℓ dom0 none A
 
 /-- The probabilistic guarantees over executions `E` of B, as over A: declared random weights positive;
     ending/expected-steps bounds to the first crash/fault, privacy/guessing over the whole chain. The
@@ -383,7 +390,8 @@ def ProbGuaranteesB (E : Execution → Prop) (decl : Decl) (shared : Nat → Boo
     (∀ q p r A', decl.privacy q = some (p, r) → A.BlindF freshRandom E decl shared wall isolated ℓ dom0 →
       A'.ValidF freshRandom E decl dom0 →
       (freshRandom = true → A'.OncePerAskF freshRandom decl dom0) →
-      A'.BlindF freshRandom E decl shared wall isolated ℓ dom0 → NeighbourBF freshRandom decl dom0 q A A' →
+      A'.BlindF freshRandom E decl shared wall isolated ℓ dom0 →
+      (∃ k, A.AlikeF freshRandom E decl shared wall isolated ℓ dom0 (some (q, k)) A') →
       ∀ k (T : List (Ctx × Nat × Nat × Nat) × List Nat × List ((Nat → Option Nat) × Nat) ×
         List ((Ctx → Prop) × Nat) → Prop),
         probBF freshRandom decl dom0 A (fun h => T ((lastExec dom0 h).sends, (lastExec dom0 h).sendTimes wall isolated,
