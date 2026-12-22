@@ -1226,7 +1226,7 @@ ratchet:
    (the module list `trustedBaseModules` in `Core/Waechter/Package.lean`); the guard
    counts the lines of those files in the build log and fails above `trustedBaseLimit` (15360; today
    15360 weighted lines); tier 3
-   (`trustedHardwareModules`) is counted separately against `trustedHardwareLimit` (6870; today 6870). The
+   (`trustedHardwareModules`) is counted separately against `trustedHardwareLimit` (6861; today 6861). The
    limits only fall; a limit rises only to the measured value when a verified finding requires trusted text
    that comment-only cuts cannot fit. For the
    closure audit theorems are leaves (`Core/Waechter/Dependencies.lean`), but their lines in a listed file
@@ -1639,7 +1639,11 @@ nothing and projects nothing.
 Order: (a) the instruction set, its meaning in A and B, the goal over `CodeModel`, the removal of every
 other state machine and the guard of item 8; the devices of libAB and the driver kit for any device;
 labels that follow the data into sends and stores (a write may not store data above the label of its cell)
-and into grants and shares to outside parties (at most their clearance); hold-time limits of locks;
+and into the program's grants and shares to outside parties (at most their clearance; what an outside party
+passes on to another one is its own act, which no program can prevent, so the clearance leg of A, B and S does
+not bind it, while noninterference counts every handle or window a party of the observer holds, whoever gave
+it: a program whose secret reaches a lower party this way is refused; on S closing a window closes what was
+handed on from it); hold-time limits of locks;
 memory limits checked by B; a crash restarting every context in B; contexts that end and start again;
 shared handles (`share`); page allocation (`allocP`: a data cell of whole pages at a page-aligned
 base, the form of every cell granted or shared to an outside party); a test for an arrived answer (`msgPresent`); unconfined outside parties that

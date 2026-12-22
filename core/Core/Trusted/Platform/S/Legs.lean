@@ -54,7 +54,8 @@ def LiveAt (c i : Nat) : Prop :=
     host maps whole pages of 4 KiB), and no call
     that closes that window came since (up to `i` itself); or a party holding such a window handed it
     to `party` inside the host (`giveWin`, as a grant/share between parties on A and B), no crash or
-    closing call since. The host sees these calls, never the marks of the image. -/
+    closing call since, and the window handed on stayed open since: closing a window closes what was handed on from
+    it, as a `revoke` on A and B takes the cell from every holder. The host sees these calls, never the marks. -/
 inductive WindowOpen : Nat → Nat → Nat → Bool → Prop where
   | program {party a i g s k n args r ps base size w'} :
       g < i → tr[g]? = some (s, SEv.call k n args r ps) →
@@ -69,7 +70,7 @@ inductive WindowOpen : Nat → Nat → Nat → Bool → Prop where
       g < i → tr[g]? = some (s, SEv.giveWin src party base size w') →
       base / hw.pageBytes * hw.pageBytes ≤ a →
       a < (base + size + hw.pageBytes - 1) / hw.pageBytes * hw.pageBytes →
-      (w = true → w' = true) → WindowOpen src a g w' → ¬ CrashBetween tr g i →
+      (w = true → w' = true) → (∀ j, g ≤ j → j ≤ i → WindowOpen src a j w') → ¬ CrashBetween tr g i →
       (∀ j s' k' n' args' r' ps', g < j → j ≤ i → tr[j]? = some (s', SEv.call k' n' args' r' ps') →
         img.io.revokes n' args' ≠ some (party, base)) →
       WindowOpen party a i w
@@ -276,10 +277,9 @@ right itself (as in A and B,
     host sees is such a give; no
     region ends while a window onto it is open; a region given to a context of the image goes to one that runs (a thread
     of it that has not exited),
-    as in A and B, so no give parks a region where no exit checks it; a window handed party to
-    party inside the host (`giveWin`) only over a region the giver's window covers, to a party
-    within the region's label, and to an outside party or a device only the exact aligned
-    allocation the window covers (pages whole, as for a give); and a stop forces out only a thread that a thread
+    as in A and B, so no give parks a region where no exit checks it (a window handed on inside the host, `giveWin`, is
+    the parties' act, not the program's: it opens nothing the giver has not, and `Secure` sees what its receiver
+    reads); and a stop forces out only a thread that a thread
     of the stopping thread's
     context started in the same start (as A forces out only a context the forcing one spawned). -/
 def Confined : Prop :=
@@ -297,16 +297,7 @@ def Confined : Prop :=
     img.decl.outside to = false → img.decl.device to = false →
     ∃ s e j t, tr[i]? = some (s, e) ∧ s.threads j = some t ∧ t.done = false ∧ img.decl.ctxOf t.entry = some to) ∧
   (∀ i j, tr.stops img i j → ∃ g k k' c, g < i ∧ tr.starts g j ∧ tr.thread g = some k ∧ tr.thread i = some k' ∧
-    tr.ctx img g k = some c ∧ tr.ctx img i k' = some c ∧ ¬ CrashBetween tr g i) ∧
-  (∀ i s src dst base size w, tr[i]? = some (s, SEv.giveWin src dst base size w) →
-    (∀ a, base / hw.pageBytes * hw.pageBytes ≤ a →
-      a < (base + size + hw.pageBytes - 1) / hw.pageBytes * hw.pageBytes →
-      WindowOpen tr img hw src a i w) ∧
-    (∃ c s l, Allocates tr img c base s l ∧ LiveAt tr img c i) ∧
-    (img.decl.outside dst = true ∨ img.decl.device dst = true →
-      (∀ c s l, Allocates tr img c base s l → LiveAt tr img c i → LFlows l (img.decl.partyLabel dst)) ∧
-      (∃ c l, Allocates tr img c base size l ∧ LiveAt tr img c i) ∧
-      base % hw.pageBytes = 0 ∧ size % hw.pageBytes = 0))
+    tr.ctx img g k = some c ∧ tr.ctx img i k' = some c ∧ ¬ CrashBetween tr g i)
 
 /-- Leak freedom on S: when a thread exits by its own call, or the program traps (ending every thread, so
     the obligation binds every thread the trap ends and not only the trapping one), every region it holds has

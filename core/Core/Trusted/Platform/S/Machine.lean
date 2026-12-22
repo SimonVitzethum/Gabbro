@@ -413,7 +413,7 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
   | restore {s t : SState} :
       hw.noRestore = false → SStep code os hw s .restore t
   /-- A party hands a window it holds to another party inside the host; the state does not
-    change (`Confined` checks the handover, `WindowOpen.transfer` reads the receiver's window). -/
+    change (`WindowOpen.transfer` reads the receiver's window). -/
   | giveWin {s : SState} {src dst base size : Nat} {w : Bool} :
       SStep code os hw s (.giveWin src dst base size w) s
   /- Row 24: an undeclared party reads any general register of any thread, a done thread's

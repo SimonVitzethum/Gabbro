@@ -54,9 +54,9 @@ def StoresWithinLabel (x : Execution) : Prop :=
     Flows e.label lb) ∧
   ∀ i h e, x.event i = some (.devWrite h e) → e.kind.writes = true → ∀ lb, x.CellLabel i h lb → Flows e.label lb
 
-/-- No cell reaches an outside party above its clearance through a grant or a share, no key cell reaches one at all (a
-key leaves only by wrap), and every cell that
-    reaches one fills its pages, as in A (a device recipient is judged by the level of its
+/-- No cell reaches an outside party above its clearance through a grant or a share of the program (what an outside
+party passes on is its own act, seen by `NoninterferentAt`), no key cell reaches one so at all (a key leaves only by
+    wrap), and every cell that reaches one so fills its pages, as in A (a device recipient is judged by the level of its
     current domain at the event, by index as A's `dom`); and a grant or share by a context of
     the program to one of the program goes to
     one that runs: `0` or one spawned before
@@ -66,7 +66,7 @@ key leaves only by wrap), and every cell that
 def OutsideCleared (x : Execution) (hw : Hw) (outside : Ctx → Bool) (clearance : Ctx → Nat)
     (device : Ctx → Bool := fun _ => false) (level : Nat → Nat := fun _ => 0) : Prop :=
   (∀ i c d h, ((∃ a shp, x.event i = some (.grant c d h a shp)) ∨ ∃ shp, x.event i = some (.share c d h shp)) →
-    (outside d = true ∨ device d = true) →
+    outside c = false → (outside d = true ∨ device d = true) →
       (∃ a size owner l k purpose, x.Created a h.base size h.gen owner l k purpose) ∧
       (∀ lb, x.CellLabel i h lb → (outside d = true → Flows lb (clearance d)) ∧
         (outside d = false → Flows lb (level (x.domainAtIdx d i)))) ∧
