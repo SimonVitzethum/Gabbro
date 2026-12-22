@@ -219,7 +219,7 @@ theorem stretch_of (P : Nat → Prop) :
 theorem agree_budgetsMet {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
     Gabbro.Core.Axiomatic.BudgetsMet (readX dom dR run) decl.budget := by
   intro d b hb is hnd hnc hdom
-  have hso := agree_spawnOnce (dR := dR) (dom := dom) hR.guar.confinement (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic)
+  have hso := agree_spawnsConfined (dR := dR) (dom := dom) hR.guar.confinement hR.guar.outsideCleared (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic)
   have hg : ∀ i ∈ is, ((readX dom dR run).event i).map Ev.archDuration =
       some (chargeOf (readX dom dR run) (tickDom dom dR run) d i) := by
     intro i hi

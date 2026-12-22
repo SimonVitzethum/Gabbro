@@ -214,12 +214,12 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
       | _, _ => 0
     let isMap : Bool := (img.io.maps n args r).isSome
     let l := (((img.io.input n args).map img.decl.qlabel).getD 0 ||| τ.args k ||| lr) |||
-      (if img.io.mapsKind n args then τ.shape else 0)
+      (if img.io.mapsKind n args ∨ img.io.spawns n = true then τ.shape else 0)
     let ra := match s.threads k, img.io.reads n args with
       | some t, some (a, len) => τ.rangeAns t k a len
       | _, _ => []
     let as := ((img.io.input n args).map fun q => (q, τ.now)).toList ++ τ.argsAns k ++ ra ++
-      (if img.io.mapsKind n args then τ.shapeAns else [])
+      (if img.io.mapsKind n args ∨ img.io.spawns n = true then τ.shapeAns else [])
     let caller : List (Pending × Nat) := match s.threads k with | some t => t.buf.zip (τ.buf k) | none => []
     let callerA : List (Pending × List (Nat × Nat)) := match s.threads k with
       | some t => t.buf.zip (τ.bufAns k) | none => []

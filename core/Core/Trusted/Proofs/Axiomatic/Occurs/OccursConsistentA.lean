@@ -180,6 +180,7 @@ theorem occursTemporal : Temporal occursX := by
         exact ⟨holdsHpRquar, liveHpAt46⟩
     | endCtx _ => cases huses
     | spawn _ _ _ => cases huses
+    | spawnFail _ _ _ => cases huses
     | join _ _ => cases huses
     | switchDomain _ _ => cases huses
     | clockRead _ _ => cases huses

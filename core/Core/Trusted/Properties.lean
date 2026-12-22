@@ -53,6 +53,7 @@ def Step.ctx : Step → Ctx
   | .glitch c .. => c
   | .preempt c .. => c
   | .allocFail c .. => c
+  | .spawnFail c .. => c
   | .devWrite c .. => c
   | .drainDev .. => 0
   | .flushDev c .. => c
@@ -165,10 +166,9 @@ def Step.allocExtent : Step → Option (Loc × Nat)
   | .allocFresh _ base size .. => some (base, size)
   | _ => none
 /-- The step may change what a read of the word `l` sees: a write of `l`, a fault of `l`, an allocation covering `l`, an
-erasure of a cell starting at or below `l`
-    (its end is not consulted, so it may block reads past its extent), a drain of `l` (it makes the
-    pending device write of `l` the visible word), a partial device reset (it zeroes the words of the
-    device's cells), or a crash. -/
+erasure of a cell starting at or below `l` (its end is not consulted, so it may block reads past its extent), a drain of
+`l` (it makes the pending device write of `l` the visible word), a partial device reset (it zeroes the words of the
+device's cells), or a crash. -/
 def Step.blocksRead (l : Loc) : Step → Bool
   | .access _ _ ev _ _ => ev.kind.writes && decide (ev.loc = l)
   | .alloc _ base size .. => decide (base ≤ l) && decide (l < base + size)
@@ -184,8 +184,7 @@ def Step.blocksRead (l : Loc) : Step → Bool
   | .crashWarm => true
   | _ => false
 /-- The step is the hardware's: a crash, a fault of memory, noise or a write-back of the cache. `Step.ctx` files it
-under context `0`, but it is in no context's
-    program order. -/
+under context `0`, but it is in no context's program order. -/
 def Step.ofHw : Step → Bool
   | .crash => true
   | .crashWarm => true
@@ -285,7 +284,13 @@ def stepSync (run : Run) (i j : Nat) : Prop :=
       ∀ k, i < k → k < j → run[k]? ≠ some (.drainDev e.loc) ∧ run[k]? ≠ some .crash ∧
         (∀ d, run[k]? ≠ some (.resetDev d)) ∧
         ∀ c' v' e' val', run[k]? ≠ some (.drainDevTo c' v' e' val') ∨ ¬(v' = v ∧ e' = e) ∨
-          pendingAlive run e.loc v e i (k + 1) = true))
+          pendingAlive run e.loc v e i (k + 1) = true) ∨
+    (∃ c c' h shp shp₂, run[i]? = some (.preempt (busSide c) c shp) ∧ run[j]? = some (.revoke c' h shp₂) ∧
+      ∀ k, i < k → k < j → run[k]? ≠ some .crash ∧ run[k]? ≠ some .crashWarm))
+/-- Before step `j` of the same start the device `c` was compromised: its bus side took its handles. -/
+def TakenOver (run : Run) (c : Ctx) (j : Nat) : Prop :=
+  ∃ k shp, k < j ∧ run[k]? = some (.preempt (busSide c) c shp) ∧
+    ∀ m, k < m → m < j → run[m]? ≠ some .crash ∧ run[m]? ≠ some .crashWarm
 /-- Happens-before on the steps of a run: program order (steps of one context in order, the hardware's steps in none)
 and synchronisation, closed under transitivity. -/
 inductive StepHb (run : Run) : Nat → Nat → Prop
@@ -315,9 +320,8 @@ def Step.capEnded : Step → Option Cap
   | .revoke _ via shp => some via
   | _ => none
 /-- A word a step reads from memory besides an access: a word a comparison compares, the nonce of a cryptographic
-operation. A persist reads its whole cell, which
-    has no single location here; its unordered durable outcomes are `CrashImages`' claim, so it is not a `ReadsMem`
-    word. -/
+operation. A persist reads its whole cell, which has no single location here; its unordered durable outcomes are
+`CrashImages`' claim, so it is not a `ReadsMem` word. -/
 def Step.ReadsMem : Step → Loc → Prop
   | .ctEq _ a b _, l => l = a.loc ∨ l = b.loc
   | .crypto _ _ (some n) .., l => l = n
@@ -335,15 +339,15 @@ def Step.Touches (st : Step) (l : Loc) : Prop :=
 def ProgramPost (init : State) (run : Run) (i : Nat) (c : Ctx) (via : Cap) (ev : Event) : Prop :=
   ∃ w, w < i ∧ run[w]? = some (.devWrite c via ev) ∧ (init.after (run.take w)).started c = true
 /-- Race between `i` and `j`: different contexts' accesses to one address, one a write, one non-atomic, no
-    happens-before either way; or a cell use and a later end of it not happening after the use; wrap into a
-    cell and its later end unordered; access through a handle and erasure of its cell unordered; a word a
-    comparison/nonce/wrap touches and a write of it unordered; comparison/nonce and later end of its cell
-    unordered; such a step and erasure of the touched cell unordered; access and the drain making another
-    context's device write visible at its word unordered (drain = queued write's visibility point; write
-    synchronises with its drain, `stepSync`); device write and erasure of its cell unordered; drain and an
-    erasure covering the drained word unordered. Against an erasure only the accesses, device writes and drains of
-    contexts of the program count: what an outside party writes is no secret of the program and what it reads it
-    was cleared for, and no program can order it before the revoke, which comes after the erasure. -/
+    happens-before either way; or a cell use and a later end of it not happening after the use; wrap into a cell and its
+    later end unordered; access through a handle and erasure of its cell unordered; a word a comparison/nonce/wrap
+    touches and a write of it unordered; comparison/nonce and later end of its cell unordered; such a step and erasure
+    of the touched cell unordered; access and the drain making another context's device write visible at its word
+    unordered (drain = queued write's visibility point; write synchronises with its drain, `stepSync`); device write and
+    erasure of its cell unordered; drain and an erasure covering the drained word unordered. Against an erasure only the
+    accesses, device writes and drains of contexts of the program count: what an outside party writes is no secret of
+    the program and what it reads it was cleared for, and no program can order it before the revoke, which comes after
+    the erasure; the same holds of a device compromised before the erasure (`TakenOver`). -/
 def StepRace (init : State) (run : Run) (i j : Nat) : Prop :=
   (∃ c1 v1 e1 a1 d1 c2 v2 e2 a2 d2, run[i]? = some (.access c1 v1 e1 a1 d1) ∧
     run[j]? = some (.access c2 v2 e2 a2 d2) ∧ Conflict e1 e2 ∧
@@ -353,7 +357,8 @@ def StepRace (init : State) (run : Run) (i j : Nat) : Prop :=
   (∃ c key dest e, run[i]? = some (.wrap c key dest) ∧ (run[j]?).bind Step.capEnded = some e ∧ e.loc = dest ∧
     i < j ∧ ¬ StepHb run i j) ∨
   (∃ c v ev a d c' e, run[i]? = some (.access c v ev a d) ∧ run[j]? = some (.erase c' e) ∧
-    (init.after (run.take i)).started c = true ∧ e.loc = v.loc ∧ e.gen = v.gen ∧ ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
+    (init.after (run.take i)).started c = true ∧ ¬ TakenOver run c j ∧ e.loc = v.loc ∧ e.gen = v.gen ∧
+    ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
   (∃ ri l c2 v2 e2 a2 d2, run[i]? = some ri ∧ (ri.ReadsMem l ∨ ri.WritesMem l) ∧
     run[j]? = some (.access c2 v2 e2 a2 d2) ∧ e2.loc = l ∧ (e2.kind.writes = true ∨ ri.WritesMem l) ∧
     ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
@@ -373,10 +378,12 @@ def StepRace (init : State) (run : Run) (i j : Nat) : Prop :=
     cw ≠ c ∧ (init.after (run.take i)).devPending.find? (fun p => p.2.2.loc = l) = some (cw, vw, ew) ∧ ew.loc = l ∧
     ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
   (∃ c v ev c' e, run[i]? = some (.devWrite c v ev) ∧ run[j]? = some (.erase c' e) ∧
-    (init.after (run.take i)).started c = true ∧ e.loc = v.loc ∧ e.gen = v.gen ∧ ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
+    (init.after (run.take i)).started c = true ∧ ¬ TakenOver run c j ∧ e.loc = v.loc ∧ e.gen = v.gen ∧
+    ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
   (∃ l cw vw ew c' e, run[i]? = some (.drainDev l) ∧ run[j]? = some (.erase c' e) ∧ ProgramPost init run i cw vw ew ∧
-    (init.after (run.take i)).devPending.find? (fun p => p.2.2.loc = l) = some (cw, vw, ew) ∧ ew.loc = l ∧ e.loc ≤ l ∧
-    l < e.loc + ((init.after (run.take j)).cells e.loc).elim 1 Cell.size ∧
+    ¬ TakenOver run cw j ∧
+    (init.after (run.take i)).devPending.find? (fun p => p.2.2.loc = l) = some (cw, vw, ew) ∧ ew.loc = l ∧
+    e.loc ≤ l ∧ l < e.loc + ((init.after (run.take j)).cells e.loc).elim 1 Cell.size ∧
     ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
   (∃ c v ev a d cw vw ew val, run[i]? = some (.access c v ev a d) ∧
     run[j]? = some (.drainDevTo cw vw ew val) ∧ ev.loc = ew.loc ∧ cw ≠ c ∧
@@ -385,7 +392,8 @@ def StepRace (init : State) (run : Run) (i j : Nat) : Prop :=
     run[j]? = some (.access c v ev a d) ∧ ev.loc = ew.loc ∧ cw ≠ c ∧
     (cw, vw, ew) ∈ (init.after (run.take i)).devPending ∧ ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
   (∃ cw vw ew val c' e, run[i]? = some (.drainDevTo cw vw ew val) ∧ run[j]? = some (.erase c' e) ∧
-    ProgramPost init run i cw vw ew ∧ (cw, vw, ew) ∈ (init.after (run.take i)).devPending ∧ e.loc ≤ ew.loc ∧
+    ProgramPost init run i cw vw ew ∧ ¬ TakenOver run cw j ∧
+    (cw, vw, ew) ∈ (init.after (run.take i)).devPending ∧ e.loc ≤ ew.loc ∧
     ew.loc < e.loc + ((init.after (run.take j)).cells e.loc).elim 1 Cell.size ∧
     ¬ StepHb run i j ∧ ¬ StepHb run j i)
 /-- The context `c` owes the handle `cap` before step `k`: its program obtained it — it created the cell, a context
@@ -427,7 +435,7 @@ def RaceFree (init : State) (steps : Run) : Prop :=
       l < e.loc + ((init.after (steps.take z)).cells e.loc).elim 1 Cell.size) →
     StepHb steps z i) ∧
   (∀ w z c v ev a d cz e, steps[w]? = some (.access c v ev a d) → ev.kind.writes = true →
-    (init.after (steps.take w)).started c = true →
+    (init.after (steps.take w)).started c = true → ¬ TakenOver steps c z →
     steps[z]? = some (.erase cz e) → w < z → e.loc ≤ ev.loc →
     ev.loc < e.loc + ((init.after (steps.take z)).cells e.loc).elim 1 Cell.size →
     (∀ k, w < k → k < z → steps[k]? ≠ some .crash ∧ steps[k]? ≠ some .crashWarm) → StepHb steps w z) ∧
@@ -438,9 +446,8 @@ def RaceFree (init : State) (steps : Run) : Prop :=
       l < e.loc + ((init.after (steps.take f)).cells e.loc).elim 1 Cell.size) →
     StepHb steps f i
 
-/-- The label a read of the word `l` through handle `cap` carries: top while the word's contents are the
-    free contents of a fresh allocation (`State.freshFree`, hardware without row 31), the cell's label
-    otherwise. -/
+/-- The label a read of the word `l` through handle `cap` carries: top while the word's contents are the free contents
+    of a fresh allocation (`State.freshFree`, hardware without row 31), the cell's label otherwise. -/
 def State.wordLabel (s : State) (cap : Cap) (l : Loc) : Label :=
   if l ∈ s.freshFree then 1 <<< 64 else cellLabel s cap
 

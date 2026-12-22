@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.AB.Run.Theorem
 public import Core.Trusted.Proofs.AB.Run.Theorem.TheoremStale
+public import Core.Trusted.Proofs.AB.Agree.Labels
 
 /- Every run of A that keeps A's guarantees, read as events, is an execution of B: the main
    reading theorem, split out of `Theorem` for size. -/
@@ -231,7 +232,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         cases h2
       | alloc c' base size label kind purpose dur layout exec shp =>
         rw [hr] at ho hctx hep
-        obtain ⟨_, hdur, hshape, hkind, hpos, hexec, hlab, hdr, _, _, hly, hpb, hps, hbnd⟩ := ho
+        obtain ⟨_, hdur, hshape, hkind, hpos, hexec, hlab, hdr, _, _, hly, hpb, hps, hbnd, hpart⟩ := ho
         subst hdur hshape hkind hexec hly
         have hcc : c' = c := hctx
         subst hcc
@@ -243,11 +244,11 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
           cases hc : ((State.empty dom dR).after ((emitted CEv.emit es).take p.1)).cells base <;> rfl
         have hdomc := outside_dom_eq_dom horig hg hc (Nat.le_of_lt hpl)
         refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, hep, ?_, hpos, hpb, hps, hbnd,
-          ⟨hgen, hlab, hdomc⟩⟩)))))
+          ⟨hgen, hlab, hdomc, hpart⟩⟩)))))
         exact fun b n hd => hdr b n ((empty_after_durRegion _ _ _ (fun snap hmem => not_mem_restore_of_cryptoHygienic hg.cryptoHygienic snap (List.mem_of_mem_take hmem))).trans hd)
       | allocFresh c' base size label kind purpose dur layout exec shp content =>
         rw [hr] at ho hctx hep
-        obtain ⟨_, hdur, hshape, hz, _, hkind, hpos, hexec, _, hdr, _, _, hly, hpb, hps, hbnd, hcontent⟩ := ho
+        obtain ⟨_, hdur, hshape, hz, _, hkind, hpos, hexec, hlab, hdr, _, _, hly, hpb, hps, hbnd, hcontent, hpart⟩ := ho
         subst hdur hshape hkind hexec hly
         have hcc : c' = c := hctx
         subst hcc
@@ -257,12 +258,13 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
               base).elim 0 fun c => c.2.1 + 1) := by
           rw [cellsAt_after dom dom _ (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) p.1 (Nat.le_of_lt hpl) base]
           cases hc : ((State.empty dom dR).after ((emitted CEv.emit es).take p.1)).cells base <;> rfl
-        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, _, hep, hz, ?_, hpos, hpb, hps, hbnd,
-          hgen⟩))))))
+        have hdomc := outside_dom_eq_dom horig hg hc (Nat.le_of_lt hpl)
+        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, _, hep, hz, hpart, ?_, hpos, hpb, hps, hbnd,
+          ⟨hgen, hlab, hdomc⟩⟩))))))
         exact fun b n hd => hdr b n ((empty_after_durRegion _ _ _ (fun snap hmem => not_mem_restore_of_cryptoHygienic hg.cryptoHygienic snap (List.mem_of_mem_take hmem))).trans hd)
       | grant c' d cap a shp =>
         rw [hr] at ho hctx hep
-        obtain ⟨_, hnodev, ⟨hheld, _⟩, ha, hshp⟩ := ho
+        obtain ⟨_, hnodev, ⟨hheld, _⟩, ha, hshp, hpart⟩ := ho
         subst ha
         have hcc : c' = c := hctx
         subst hcc
@@ -270,17 +272,17 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
           (outside_not_ended hR hc p.1 (Nat.le_of_lt hpl))
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, _, shp, hep, hnodev, hshp,
           holds_of_given hR.sw (Nat.le_refl _) hpe (Or.inl hpc) (fun l _ h1 h2 _ => absurd h2 (by omega))
-            hg' hgive hnone, (hconf _ _ _ _ _ _ (hep ▸ hpe)).2⟩)))))))
+            hg' hgive hnone, (hconf _ _ _ _ _ _ (hep ▸ hpe)).2, hpart⟩)))))))
       | share c' d cap shp =>
         rw [hr] at ho hctx hep
-        obtain ⟨_, hnodev, ⟨hheld, _⟩, hshp⟩ := ho
+        obtain ⟨_, hnodev, ⟨hheld, _⟩, hshp, hpart⟩ := ho
         have hcc : c' = c := hctx
         subst hcc
         obtain ⟨g, hg', hgive, hnone⟩ := held_inv dom _ dom (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) p.1 (Nat.le_of_lt hpl) c' cap hheld
           (outside_not_ended hR hc p.1 (Nat.le_of_lt hpl))
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, _, shp, hep, hnodev, hshp,
           holds_of_given hR.sw (Nat.le_refl _) hpe (Or.inl hpc) (fun l _ h1 h2 _ => absurd h2 (by omega))
-            hg' hgive hnone, (hsh _ _ _ _ _ (hep ▸ hpe)).2⟩))))))))
+            hg' hgive hnone, (hsh _ _ _ _ _ (hep ▸ hpe)).2, hpart⟩))))))))
       | writeBack l =>
         rw [hr] at hep
         have h2 := hpc.2
@@ -288,7 +290,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         cases h2
       | preempt o c' =>
         rw [hr] at ho hctx hep
-        obtain ⟨_, hout', _, _, hnoSig, hshpA⟩ := ho
+        obtain ⟨_, hout', hstc, hforce⟩ := ho
         have hoc : o = c := hctx
         subst hoc
         have hfold : ∀ (l : List Cap) (acc : Nat),
@@ -300,9 +302,10 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
           | cons cap rest ih =>
             simp only [List.foldl_cons, List.map_cons]
             rw [ih, createdLabelAt_after_take (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) p.1 (Nat.le_of_lt hpl) cap]
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c' , _, _, hep, hout', hnoSig,
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c' , _, _, hep, hout',
+          startedAt_of_started (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (Nat.le_of_lt hpl) hstc,
           (heldList_read dom dom _ c' (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (Nat.le_of_lt hpl)).symm,
-          (by rw [hshpA, heldList_read dom dom _ c' (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (Nat.le_of_lt hpl)]; congr 1; exact hfold _ _)⟩)))))))))
+          hforce.imp (fun hs => ⟨hs.2.1, by rw [hs.2.2, heldList_read dom dom _ c' (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (Nat.le_of_lt hpl)]; congr 1; exact hfold _ _⟩) id⟩)))))))))
       | flushDev o loc gen =>
         rw [hr] at hep hctx
         have hoc : o = c := hctx

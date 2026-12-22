@@ -136,8 +136,8 @@ theorem mpEx_sw_false {i j : Nat} (h : Sw mpEx i j) : False := by
                   · obtain ⟨_, _, _, _, hev⟩ := hrv
                     rcases mpEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
                       ⟨rfl, h2⟩ <;> cases h2
-                  · obtain ⟨_, _, _, hev, -, -⟩ := hrv
-                    rcases mpEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ <;> cases h2
+                  · rcases hrv with ⟨_, _, _, hev, -, -⟩ | ⟨_, _, _, _, _, _, hev, -, -, -⟩ <;>
+                      rcases mpEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ <;> cases h2
 
 theorem mpEx_hb_cases {i j : Nat} (h : Hb mpEx i j) :
     (i = 0 ∧ j = 1) ∨ (i = 2 ∧ j = 3) := by

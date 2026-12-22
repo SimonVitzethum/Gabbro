@@ -324,7 +324,7 @@ theorem sim_transient_patched {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx �
     have h1 := ih _ hrel'
     rw [touchOf_rel hrel hrel' _, view_rel hrel (.allocP k st pages label purpose)] at h1
     exact h1
-  | @step done fw n l l' w w' ds i r sc hins htrans hpass hnc hx _ ih =>
+  | @step done fw n l l' w w' ds i r sc hins htrans hpass hnc hns hx _ ih =>
     intro t hrel
     have hins' : code.instr t.pc = some i := by rw [← hrel.pc]; exact hins
     rw [congrArg (({ hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw).dur i w) (view_rel hrel i)]
@@ -339,13 +339,9 @@ theorem sim_transient_patched {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx �
     | some st =>
       by_cases hstop : i = .stop
       · subst hstop
-        cases hx
-        refine TransientB.halt hins' ?_
-        have h1 := ih t.cleared hrel.cleared
-        rw [touchOf_rel hrel hrel.cleared .stop, view_rel hrel .stop] at h1
-        exact h1
-      · obtain ⟨t', e, hem, hsteq, hreads, hvisE, hrel'⟩ := sim_emitT (fun ins' => ({ hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw).dur ins' w (t.view ins')) (exec_of_withRegs hx)
-          (congrArg (({ hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw).dur i w) (view_rel hrel i)) hstop hrel E he hctx hhw htl
+        exact absurd (show true = false from hpass) Bool.noConfusion
+      · obtain ⟨t', e, hne, hem, hsteq, hreads, hvisE, hrel'⟩ := sim_emitT_start (fun ins' => ({ hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw).dur ins' w (t.view ins')) (exec_of_withRegs hx)
+          (congrArg (({ hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw).dur i w) (view_rel hrel i)) hstop (fun _ _ _ h => hns _ _ _ (congrArg some h)) hrel E he hctx hhw htl
           (domainAtDet_readX_eq hR E.dom)
           (fun k c' d _rd hk hek => domainAtDet_readX_eq hR (hF k c' d _rd hk hek))
           (fun k c' pc n cell w ds sc hk hek => domainAtDet_readX_eq hR (hFspec k c' pc n cell w ds sc hk hek))
@@ -357,7 +353,7 @@ theorem sim_transient_patched {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx �
           rw [empty_after_durRegion _ _ _ (fun snap hmem => not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap (List.mem_of_mem_take hmem))] at this
           rw [upTo_readX dom run (Nat.le_of_lt hτl)]
           exact this
-        refine TransientB.emit l'.lab hins' htrans hpass hnc hem
+        refine TransientB.emit l'.lab hins' htrans hpass hnc hne hem
           (fun w hw => by have hl := readStep_from_lt ((hreads w).mp hw); rw [E.hlen] at hl; exact hl)
           ((hvisE _ _).mpr hvis) ?_
         · have h1 := ih _ hrel'

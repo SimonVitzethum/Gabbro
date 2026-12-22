@@ -30,7 +30,8 @@ theorem hb_target {dom : Ctx → Domain} {run : Run} {i j : Nat} (h : Hb (readX 
     rcases hs with ⟨_, _, _, _, _, _, _, _, _, hj, _⟩ | ⟨_, hh⟩ | ⟨_, _, _, _, _, _, hj, _⟩ | ⟨_, _, _, _, hj, _⟩ |
       ⟨_, ⟨_, _, _, _, _, hj, _⟩ | ⟨_, _, _, _, _, _, hj⟩⟩ | ⟨_, _, _, _, _, _, _, _, hj, _, _, _, _⟩ |
       ⟨_, _, _, _, _, _, hj, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, hj, _, _, _, _, _, _⟩ |
-      ⟨_, _, _, _, _, _, _, _, hj, _, _, _, _, _⟩ | ⟨_, _, _, hp, hj⟩ | ⟨_, _, _, _, hj, _, _⟩
+      ⟨_, _, _, _, _, _, _, _, hj, _, _, _, _, _⟩ | ⟨_, _, _, hp, hj⟩ | ⟨_, _, _, _, hj, _, _⟩ |
+      ⟨_, _, _, _, _, _, _, hj, _, _⟩
     · exact Option.isSome_iff_exists.mpr ⟨_, hj⟩
     · rcases hh with ⟨_, _, _, _, _, hj, _⟩ | ⟨_, _, _, _, _, _, _, hj, _⟩ | ⟨_, hj⟩ |
         ⟨_, _, _, _, _, _, hj, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hj, _⟩ |
@@ -40,6 +41,7 @@ theorem hb_target {dom : Ctx → Domain} {run : Run} {i j : Nat} (h : Hb (readX 
           | exact Option.isSome_iff_exists.mpr ⟨_, hj⟩
           | (rcases hj with hj | hj <;> exact Option.isSome_iff_exists.mpr ⟨_, hj⟩)
           | (rcases hj with hj | ⟨cv, hj⟩ <;> exact Option.isSome_iff_exists.mpr ⟨_, hj⟩)
+    · exact Option.isSome_iff_exists.mpr ⟨_, hj⟩
     · exact Option.isSome_iff_exists.mpr ⟨_, hj⟩
     · exact Option.isSome_iff_exists.mpr ⟨_, hj⟩
     · exact Option.isSome_iff_exists.mpr ⟨_, hj⟩

@@ -21,7 +21,7 @@ def emptyCode : Code := { instr := fun _ => none, entry := fun _ => 0 }
 def plainHw : Hw :=
   { dur := fun _ _ => 1, timingCell := fun _ => 0, touch := fun w _ _ => w, isolated := fun _ => false,
     hash := fun a b => a + b, confined := fun _ => false, faults := false,
-    outsideTouches := fun _ => false, wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, cpuFaults := false, crashes := false, specBarrier := false, mca := false, memPartitioned := fun _ => true, corePartitioned := fun _ => true, stableHw := true, noPartialReset := true, zeroesFresh := true }
+    outsideTouches := fun _ => false, wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, cpuFaults := false, crashes := false, specBarrier := false, mca := false, memPartitioned := fun _ => true, corePartitioned := fun _ => true, stableHw := true, imageIntact := true, noPartialReset := true, zeroesFresh := true }
 
 /-- Declarations with the given probabilistic bounds and nothing else. -/
 def probDecl (ends : List (Ctx × Nat × Nat × Nat)) : Decl :=
@@ -57,7 +57,7 @@ theorem probGuarantees_refutable :
   have hp : probOfF plainHw.freshRandom (probDecl [(0, 0, 1, 1)]) (codeInit emptyCode fun _ => 0) (waitAdversary (codeInit emptyCode fun _ => 0))
       (fun h => StepsWithoutEnd emptyCode (probDecl [(0, 0, 1, 1)]) plainHw (codeInit emptyCode fun _ => 0) 0 0 (beforeHw h)) 0 = 1 := by
     show (if StepsWithoutEnd emptyCode (probDecl [(0, 0, 1, 1)]) plainHw (codeInit emptyCode fun _ => 0) 0 0 [] then (1 : ℚ) else 0) = 1
-    rw [if_pos ⟨Or.inl (Nat.zero_le _), fun _ h => absurd h List.not_mem_nil⟩]
+    rw [if_pos ⟨Or.inl rfl, Or.inl (Nat.zero_le _), fun _ h => absurd h List.not_mem_nil⟩]
   rw [hp] at hb
   norm_num at hb
 
@@ -210,7 +210,7 @@ theorem noOutsideStep_idle (r : Step) :
     OutsideStep privacyDecl plainHw plainHw.confined plainHw.faults plainHw.crashes idleStart.ref r → False := by
   intro ho
   cases r <;> simp only [OutsideStep, privacyDecl, probDecl, plainHw, idleStart, State.empty, List.mem_nil_iff,
-      false_and, exists_false, Bool.false_eq_true, Bool.true_eq_false, Bool.false_or, Bool.or_false] at ho <;>
+      false_and, and_false, or_false, exists_false, Bool.false_eq_true, Bool.true_eq_false, Bool.false_or, Bool.or_false] at ho <;>
     first | exact False.elim ho.1 | exact False.elim ho.2 | (rcases ho.1 with h | h <;> cases h) | (rcases ho with h | h <;> cases h) | cases ho.1 | cases ho | cases ho.2 | (exact absurd ho.1 (by simp only [privacyDecl]))
 
 /-- A valid adversary from `idleStart` waits at every reached history. -/

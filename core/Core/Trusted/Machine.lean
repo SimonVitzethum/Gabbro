@@ -7,7 +7,7 @@ public import Core.Trusted.Ref.MachineBaseB
 namespace Gabbro.Core.Ref
 
   /-- The state after one step. `alloc` zeroes a new cell's words in memory and durable contents
-    (only a recreated durable cell kept by `State.keeps` keeps its contents, and a secret there is
+    (only the durable cell kept by `State.keeps` keeps its contents, and a secret there is
     still owed its erasure); without row 31, `allocFresh` leaves the earlier owner's free contents,
     labelled top where read unwritten. An erasure, a non-keeping creation covering a word and a
     fault writing zero discharge every secret written there; an erasure clears durable contents too. -/
@@ -275,6 +275,7 @@ def Step.apply (s : State) : Step → State
   | .flushDev c loc gen =>
       { s with devCache := s.devCache.filter fun e => !(e.1 = c ∧ e.2.1 = loc ∧ e.2.2.1 = gen) }
   | .allocFail .. => s
+  | .spawnFail .. => s
   | .clockJump .. => s
   | .resetDev d =>
       let devCell : Loc → Bool := fun l => (List.range (l + 1)).any fun b => match s.cells b with
@@ -300,8 +301,8 @@ def Step.apply (s : State) : Step → State
   | .hwFlip .. => s
   | .fork .. => s
   | .glitchPc .. => s
-  | .copyOut l => { s with copies := s.copies ++ [(l, s.word l)] }
-  | .physObs l => { s with physSeen := s.physSeen ++ [(l, s.word l)] }
+  | .copyOut _ => s
+  | .physObs _ => s
   | .restore snap =>
       { s with
         cells := snap.cells

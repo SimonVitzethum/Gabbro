@@ -219,7 +219,12 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
   | persist (k : Reg) : Exec hw s c l d tl (.persist k) (some (.persist c (l.cap k))) l.next
   | protect (k : Reg) : Exec hw s c l d tl (.protect k) (some (.protect c (l.cap k)
       (joinLabel (joinLabel (cellLabel s (l.cap k)) (l.capLab k)) l.ctlLab))) (l.protectNext k)
-  | spawn (r : Reg) (dom : Nat) : Exec hw s c l d tl (.spawn r dom) (some (.spawn c (l.reg r) dom)) l.next
+  /-- A start reports in `st` whether it was made. The environment decides it at each start, so the status carries
+      the label of the context's register, of the open control and of the memory shape, as an allocation's does. -/
+  | spawn (st r : Reg) (dom : Nat) : Exec hw s c l d tl (.spawn st r dom) (some (.spawn c (l.reg r) dom))
+      (l.set st 1 (joinLabel (joinLabel (l.lab r) l.ctlLab) s.shapeLab)).next
+  | spawnFail (st r : Reg) (dom : Nat) : Exec hw s c l d tl (.spawn st r dom) (some (.spawnFail c (l.reg r) dom))
+      (l.set st 0 (joinLabel (joinLabel (l.lab r) l.ctlLab) s.shapeLab)).next
   | join (r : Reg) : s.ended (l.reg r) = true → Exec hw s c l d tl (.join r) (some (.join c (l.reg r))) l.next
   | stop : Exec hw s c l d tl .stop (some (.endCtx c l.ctlLab)) l.cleared
   | switchDomain (dom : Nat) : Exec hw s c l d tl (.switchDomain dom)
@@ -412,6 +417,7 @@ def visibleTo (s : State) : Option Step → Bool
   | some (.alloc _ base ..) => s.sharedCells.contains base
   | some (.allocFresh _ base ..) => s.sharedCells.contains base
   | some (.allocFail ..) => false
+  | some (.spawnFail ..) => false
   | some (.free _ via _ _) => s.sharedCells.contains via.loc
   | some (.erase _ via) => s.sharedCells.contains via.loc
   | some (.quarantine _ via shp) => s.sharedCells.contains via.loc
@@ -447,7 +453,7 @@ def cellBases (l : Ctl) : Instr → List Nat
   | .wrap key dest => [(l.cap key).loc, (l.cap dest).loc]
   | .mac _ key _ _ => [(l.cap key).loc]
   | .ask q | .take _ q => [l.reg q]
-  | .spawn c _ | .join c | .preempt c => [l.reg c]
+  | .spawn _ c _ | .join c | .preempt c => [l.reg c]
   | _ => []
 
 /-- The payload of the answer an instruction took into its message register, seen from the control after it. -/

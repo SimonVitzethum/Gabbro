@@ -50,7 +50,8 @@ theorem xPre_sw : ∀ i j, Sw xPre i j → i < j := by
   rcases hs with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, _⟩ | ⟨_, hh⟩ | ⟨c, c', d, e, hlt, hi, hj, hc, _⟩ |
     ⟨c, c', _shp, hi, _⟩ | ⟨hlt, ⟨c, c', hsx, e, shp, hj, hi, hctxe⟩ | ⟨c, c', hsx, c'', shp, hi, hj⟩⟩ |
     ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩
+    ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩ |
+    ⟨_, _, _, _, _, _, _, hj, _, _⟩
   · rcases xPre_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases hh with ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _⟩ | ⟨_, hi⟩ |
       ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ |
@@ -102,6 +103,7 @@ theorem xPre_sw : ∀ i j, Sw xPre i j → i < j := by
   · rcases xPre_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xPre_cases _ _ hp.1 with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xPre_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · rcases xPre_cases _ _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- The preempt run is well formed. -/
 theorem xPre_wf : xPre.WellFormed := ofList_wf _ _ xPre_sw
@@ -141,7 +143,7 @@ theorem xPre_spawnsConfined : SpawnsConfined xPre (fun _ => false) := by
         exact ⟨h1, rfl, rfl, rfl, rfl⟩
       · cases heq
     obtain ⟨rfl, rfl, rfl, rfl, rfl⟩ := hj1
-    refine ⟨rfl, 0, 0, rfl, by omega, fun k hk1 hk2 => ?_⟩
+    refine Or.inr ⟨rfl, 0, 0, rfl, by omega, fun k hk1 hk2 => ?_⟩
     exact (by omega : False).elim
 
 /-- The preempt run keeps every one of the nineteen guarantees of B. -/

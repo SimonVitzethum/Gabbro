@@ -270,11 +270,12 @@ theorem parse_printStmt_protect {k : Operand} (hs : StmtPrintable (.protect k)) 
       true_or, or_false, false_or, parseOperand_printOperand hs,
       ite_true, ite_false] <;> rfl
 
-theorem parse_printStmt_spawn {c : Operand} {d : Nat} (hs : StmtPrintable (.spawn c d)) :
-    parseLineWords (printStmt (.spawn c d)) = some (.spawn c d) := by
+theorem parse_printStmt_spawn {st c : Operand} {d : Nat} (hs : StmtPrintable (.spawn st c d)) :
+    parseLineWords (printStmt (.spawn st c d)) = some (.spawn st c d) := by
+    obtain ⟨hst, hc⟩ := hs
     simp only [printStmt, parseLineWords, beq_iff_eq, String.reduceToList, List.cons.injEq,
       Char.reduceEq, List.cons_ne_nil, Bool.or_eq_true, and_false, false_and, and_true, true_and, or_true,
-      true_or, or_false, false_or, parseOperand_printOperand hs,
+      true_or, or_false, false_or, parseOperand_printOperand hst, parseOperand_printOperand hc,
       natWord_numWord, ite_true, ite_false] <;> rfl
 
 theorem parse_printStmt_join {c : Operand} (hs : StmtPrintable (.join c)) :
@@ -453,7 +454,7 @@ theorem parse_printStmt {s : Stmt} (hs : StmtPrintable s) :
   | erase k => exact parse_printStmt_erase hs
   | persist k => exact parse_printStmt_persist hs
   | protect k => exact parse_printStmt_protect hs
-  | spawn c d => exact parse_printStmt_spawn hs
+  | spawn st c d => exact parse_printStmt_spawn hs
   | join c => exact parse_printStmt_join hs
   | stop => exact parse_printStmt_stop hs
   | switchDomain d => exact parse_printStmt_switchDomain hs

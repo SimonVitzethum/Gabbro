@@ -48,100 +48,19 @@ theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat ×
   have hallocExtent : allocExtent (pre ++ [e])[pre.length]? = some size := by
     rw [hevlen]
     rcases he with rfl | ⟨cv, rfl⟩ <;> rfl
-  have hlast : lastKeyAt (pre ++ [e]) base pre.length = lastKeyAt pre base pre.length :=
-    lastKeyAt_snoc (le_refl _)
-  constructor
-  · intro hkin
-    cases hd : dur with
-    | none =>
-      simp only [hd, keepsIn, reduceCtorEq] at hkin
-    | some bn =>
-      obtain ⟨b, n⟩ := bn
-      rw [hd] at hkin
-      have hkin' : allocAt b (pre ++ [e])[pre.length]? &&
-          decide (allocExtent (pre ++ [e])[pre.length]? = some n) &&
-          keyFlowsInto (lastKeyAt (pre ++ [e]) b pre.length) (allocKey (pre ++ [e])[pre.length]?) = true := hkin
-      simp only [Bool.and_eq_true] at hkin'
-      obtain ⟨h12, h3⟩ := hkin'
-      obtain ⟨h1, h2⟩ := h12
-      rw [hallocAt] at h1
-      have hb : base = b := decide_eq_true_iff.mp h1
-      rw [hallocExtent] at h2
-      have hn : size = n := Option.some.inj (decide_eq_true_iff.mp h2)
-      subst hb
-      subst hn
-      rw [hlast, hallocKey] at h3
-      have hlk : ∃ l' o' k', lastKeyAt pre base pre.length = some (l', o', k') ∧
-          Flows l' label ∧ o' = owner ∧ k' = (toCellKind kind exec) := by
-        by_cases hl : lastKeyAt pre base pre.length = none
-        · rw [hl] at h3
-          simp only [keyFlowsInto, reduceCtorEq] at h3
-        · obtain ⟨t, ht⟩ := Option.ne_none_iff_exists.mp hl
-          obtain ⟨l', o', k'⟩ := t
-          refine ⟨l', o', k', ht.symm, ?_, ?_, ?_⟩ <;> simp only [keyFlowsInto, Bool.and_eq_true, decide_eq_true_eq, ← ht] at h3 ⊢ <;> first | exact h3.1.1 | exact (Prod.mk.inj h3.1.2).1 | exact h3.2 | tauto
-      obtain ⟨l', o', k', hl', hfl, how2, hkind2⟩ := hlk
-      have hcells : ∃ cell, s.cells base = some cell ∧ cellKey cell = (l', o', k') := by
-        have h := hvis.labels base
-        rw [hl'] at h
-        obtain ⟨cell, hcell, hkey⟩ := Option.map_eq_some_iff.mp h
-        exact ⟨cell, hcell, hkey⟩
-      obtain ⟨cell, hcell, hkey⟩ := hcells
-      have hcell1 : cell.label = l' ∧ cell.owner = o' ∧ toCellKind cell.kind cell.exec = k' := by
-        simp only [cellKey, Prod.mk.injEq] at hkey
-        exact hkey
-      have hkindParts : cell.kind = kind ∧ (kind = .data → cell.exec = exec) := by
-        have hk2 : toCellKind cell.kind cell.exec = toCellKind kind exec := hcell1.2.2.trans hkind2
-        obtain ⟨szc, ownc, genc, labc, kindc, purpc, stc, layc, execc⟩ := cell
-        cases kindc <;> cases kind <;> cases execc <;> cases exec <;>
-          simp only [toCellKind, CellKind.withExec, ↓reduceCtorEq, and_true, true_and, imp_true_iff] at hk2 ⊢ <;> tauto
-      unfold State.keeps
-      rw [hdur, hdur] at *
-      rw [hcell, hd]
-      simp only [Cell.keepsFor, hcell1.1, hcell1.2.1, decide_eq_true hfl,
-        decide_eq_true (how2.trans hown), decide_eq_true hkindParts.1, decide_eq_true hkindParts.2,
-        decide_true, Bool.true_and]
-  · intro hkeeps
-    have hdurS : ∃ b n, s.durRegion = some (b, n) := by
-      cases hd2 : s.durRegion with
-      | none =>
-        simp only [State.keeps, hd2, reduceCtorEq] at hkeeps
-      | some bn => exact ⟨bn.1, bn.2, rfl⟩
-    obtain ⟨b, n, hdb⟩ := hdurS
-    have hcell : ∃ cell, s.cells base = some cell ∧
-        Flows cell.label label ∧ cell.owner = s.dom c ∧ cell.kind = kind ∧
-        (kind = .data → cell.exec = exec) ∧ base = b ∧ size = n := by
-      unfold State.keeps at hkeeps
-      rw [hdb] at hkeeps
-      cases hc : s.cells base with
-      | none =>
-        rw [hc] at hkeeps
-        cases hkeeps
-      | some cell =>
-        rw [hc] at hkeeps
-        simp only [Cell.keepsFor, Bool.and_eq_true, decide_eq_true_eq] at hkeeps
-        exact ⟨cell, rfl, hkeeps.2.1.1.1, hkeeps.2.1.1.2, hkeeps.2.1.2, hkeeps.2.2,
-          hkeeps.1.1, hkeeps.1.2⟩
-    obtain ⟨cell, hcell, hfl, how2, hkind1, hexec, hb, hn⟩ := hcell
-    have hdurE : dur = some (b, n) := by rw [← hdur]; exact hdb
-    rw [hdurE]
-    show allocAt b (pre ++ [e])[pre.length]? &&
-        decide (allocExtent (pre ++ [e])[pre.length]? = some n) &&
-        keyFlowsInto (lastKeyAt (pre ++ [e]) b pre.length) (allocKey (pre ++ [e])[pre.length]?) = true
-    rw [← hb, hallocAt, hallocExtent, hlast, hallocKey]
-    have hlk : lastKeyAt pre base pre.length = some (cell.label, cell.owner, toCellKind cell.kind cell.exec) := by
-      have h := hvis.labels base
-      rw [hcell] at h
-      simpa only [cellKey, Option.map_some] using h.symm
-    rw [hlk]
-    have hkind2 : toCellKind cell.kind cell.exec = toCellKind kind exec := by
-      rw [hkind1]
-      cases kind with
-      | data => simp only [toCellKind, CellKind.withExec, hexec]
-      | key => simp only [toCellKind, CellKind.withExec]
-      | nonce => simp only [toCellKind, CellKind.withExec]
-    simp only [decide_true, Bool.true_and, keyFlowsInto, Prod.mk.injEq,
-      decide_eq_true hfl, decide_eq_true (how2.trans hown.symm), hkind2, hn, how2, hown]
-
+  subst hdur
+  subst hown
+  cases hd : s.durRegion with
+  | none =>
+    unfold State.keeps
+    rw [hd]
+    exact Iff.rfl
+  | some bn =>
+    obtain ⟨b, n⟩ := bn
+    rw [← keeps_eq_key hd c base size label kind exec, hvis.labels b]
+    show (allocAt b (pre ++ [e])[pre.length]? && decide (allocExtent (pre ++ [e])[pre.length]? = some n) &&
+      keyFlowsInto (lastKeyAt (pre ++ [e]) b pre.length) (allocKey (pre ++ [e])[pre.length]?)) = true ↔ _
+    rw [hallocAt, hallocExtent, hallocKey, lastKeyAt_snoc (Nat.le_refl _)]
 
 /-- Memory safety of an appended run restricts to the prefix and the last step. -/
 theorem memorySafe_snoc {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {run : Run} {r : Step}

@@ -62,7 +62,7 @@ theorem xRead_noSw : ∀ i j, ¬ Sw xRead i j := by
     ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _⟩ |
     ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩
+    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, hi, _, _, _⟩
   · obtain ⟨hr1, _, _⟩ := hw2
     have hc := xRead_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩
@@ -92,6 +92,8 @@ theorem xRead_noSw : ∀ i j, ¬ Sw xRead i j := by
   · have hc := xRead_cases _ _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · have hc := xRead_cases i _ hp.1
+    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · have hc := xRead_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · have hc := xRead_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq

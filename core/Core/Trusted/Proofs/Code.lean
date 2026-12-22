@@ -20,6 +20,14 @@ theorem Exec.allocFail_erfuellbar :
     0, { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0, [],
     0, 0, 0, 0, 0, fun _ => none, false, Exec.allocFail 0 0 0 0 0 (fun _ => none) false⟩
 
+/-- Both outcomes of a start are inhabited, from the same state: the environment decides between them. -/
+theorem Exec.spawn_erfuellbar :
+    ∃ (hw : Hw) (s : State) (c : Ctx) (l l₁ l₀ : Ctl) (d : Nat) (tl : List (Ctx × Nat)) (st r : Reg) (dom : Nat),
+      Exec hw s c l d tl (.spawn st r dom) (some (.spawn c (l.reg r) dom)) l₁ ∧ l₁.reg st = 1 ∧
+      Exec hw s c l d tl (.spawn st r dom) (some (.spawnFail c (l.reg r) dom)) l₀ ∧ l₀.reg st = 0 :=
+  ⟨hwZero, State.empty (fun _ => 0) none, 0, Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0, _, _, 0, [],
+    0, 1, 0, .spawn 0 1 0, rfl, .spawnFail 0 1 0, rfl⟩
+
 /-- The success form is inhabited: in an empty address space the first word admits an allocation. -/
 theorem Exec.allocS_erfuellbar :
     ∃ (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (Ctx × Nat)) (k st size : Reg) (label kind purpose : Nat)
@@ -194,7 +202,7 @@ theorem outsideStep_aliasPage_erfuellbar (decl : Decl) :
 theorem outsideStep_hwFlip_erfuellbar (decl : Decl) :
     ∃ (hw : Hw) (s : State) (k v : Nat),
       OutsideStep decl hw hw.confined hw.faults hw.crashes s (.hwFlip k v) :=
-  ⟨{ hwZero with stableHw := false }, State.empty (fun _ => 0) none, 0, 0, rfl⟩
+  ⟨{ hwZero with stableHw := false }, State.empty (fun _ => 0) none, 0, 0, .inl rfl⟩
 
 /-- The outside-step form of a snapshot fork is inhabited: hardware without row 27
     (`noRestore`), any snapshot. -/

@@ -90,7 +90,7 @@ theorem row26Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
     (by
       intro c
       show (declLines (printDeclText pin26Ds)).any (fun d => match d with
-        | .outside c' _ => c' == c | _ => false) = false
+        | .outside c' _ => c' == c | .device _ c' _ => busSide c' == c | _ => false) = false
       rw [pin26Ds_declLines]
       rfl)
     (by
@@ -216,7 +216,7 @@ theorem row27Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
     (by
       intro c
       show (declLines (printDeclText pin27Ds)).any (fun d => match d with
-        | .outside c' _ => c' == c | _ => false) = false
+        | .outside c' _ => c' == c | .device _ c' _ => busSide c' == c | _ => false) = false
       rw [pin27Ds_declLines]
       rfl)
     (by

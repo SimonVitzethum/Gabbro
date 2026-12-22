@@ -33,7 +33,8 @@ theorem emptyEx_noHb (a b : Nat) : ¬ Hb emptyEx a b := by
     rcases h with ⟨_, _, _, _, _, _, _, _, hi, _⟩ | h | ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, hi, _⟩ |
       ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
       ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-      ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hpdr, _⟩ | ⟨_, _, _, hi, _, _⟩
+      ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hpdr, _⟩ | ⟨_, _, _, hi, _, _⟩ |
+      ⟨_, _, _, _, _, _, hi, _, _, _⟩
     · exact emptyEx_event_none hi
     · exact h
     · exact emptyEx_event_none hi
@@ -45,6 +46,7 @@ theorem emptyEx_noHb (a b : Nat) : ¬ Hb emptyEx a b := by
     · exact emptyEx_event_none hi
     · exact emptyEx_event_none hi
     · exact emptyEx_event_none hpdr.1
+    · exact emptyEx_event_none hi
     · exact emptyEx_event_none hi
   | trans _ _ ih1 _ => exact ih1
 
@@ -92,7 +94,8 @@ theorem oneAccess_noHb (a b : Nat) : ¬ Hb oneAccess a b := by
     rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw, _⟩ | h | ⟨c, c', d, e, _, hi, _⟩ | ⟨c, c', _, hi, _⟩ |
       ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, _, _, hj, _, _, _, _⟩ |
       ⟨_, _, _, _, _, _, hj, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-      ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨hh, ee, ll, hpdr, -⟩ | ⟨hh, ee, vv, hi, -, -⟩
+      ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨hh, ee, ll, hpdr, -⟩ | ⟨hh, ee, vv, hi, -, -⟩ |
+      ⟨_, _, _, _, _, _, hi, _, _, _⟩
     · have hev := oneAccess_event_some hi
       cases hev
       exact absurd hw (by decide)
@@ -114,6 +117,8 @@ theorem oneAccess_noHb (a b : Nat) : ¬ Hb oneAccess a b := by
     · have hev := oneAccess_event_some hi
       cases hev
     · have hev := oneAccess_event_some hpdr.1
+      cases hev
+    · have hev := oneAccess_event_some hi
       cases hev
     · have hev := oneAccess_event_some hi
       cases hev

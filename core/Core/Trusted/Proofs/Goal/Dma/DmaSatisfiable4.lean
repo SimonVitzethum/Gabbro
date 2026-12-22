@@ -59,7 +59,8 @@ theorem dmaRaceToEx_hb {a b : Nat} (h : Hb dmaRaceToEx a b) : a = 1 ∧ b = 2 :=
       ⟨_, _, _, hi, hj, _⟩ | ⟨_, ⟨_, _, _, _, _, hj, hi, _⟩ | ⟨_, _, _, _, _, hi, hj⟩⟩ |
       ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
       ⟨_, _, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
-      ⟨_, _, _, hp, hj⟩ | ⟨_, _, _, _, hj, _⟩
+      ⟨_, _, _, hp, hj⟩ | ⟨_, _, _, _, hj, _⟩ |
+      ⟨_, _, _, _, _, _, _, hj, _, _⟩
     
     ·       rcases dmaRaceToEx_cases hi with ⟨rfl, he1⟩ | ⟨rfl, he1⟩ | ⟨rfl, he1⟩ <;>
         rcases dmaRaceToEx_cases hj with ⟨rfl, he2⟩ | ⟨rfl, he2⟩ | ⟨rfl, he2⟩ <;>
@@ -95,6 +96,7 @@ theorem dmaRaceToEx_hb {a b : Nat} (h : Hb dmaRaceToEx a b) : a = 1 ∧ b = 2 :=
     ·       rename_i i1 left1 right1
             rcases dmaRaceToEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> cases hj <;>
             rcases dmaRaceToEx_cases left1 with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> cases left1 <;> omega
+    · rcases dmaRaceToEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> cases hj
   | trans _ _ ih1 ih2 =>
     obtain ⟨rfl, rfl⟩ := ih1
     obtain ⟨h1, -⟩ := ih2
@@ -305,7 +307,8 @@ theorem dmaDrainEraseToEx_hb {a b : Nat} (h : Hb dmaDrainEraseToEx a b) : a = 1 
       ⟨_, _, _, hi, hj, _⟩ | ⟨_, ⟨_, _, _, _, _, hj, hi, _⟩ | ⟨_, _, _, _, _, hi, hj⟩⟩ |
       ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
       ⟨_, _, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
-      ⟨_, _, _, hp, hj⟩ | ⟨hh, ee, vv, _, hdrainEq, _⟩
+      ⟨_, _, _, hp, hj⟩ | ⟨hh, ee, vv, _, hdrainEq, _⟩ |
+      ⟨_, _, _, _, _, _, _, hj, _, _⟩
     ·       rcases dmaDrainEraseToEx_cases hi with ⟨rfl, he1⟩ | ⟨rfl, he1⟩ | ⟨rfl, he1⟩ | ⟨rfl, he1⟩ <;>
         rcases dmaDrainEraseToEx_cases hj with ⟨rfl, he2⟩ | ⟨rfl, he2⟩ | ⟨rfl, he2⟩ | ⟨rfl, he2⟩ <;>
         cases he1 <;> cases he2 <;> omega
@@ -340,6 +343,7 @@ theorem dmaDrainEraseToEx_hb {a b : Nat} (h : Hb dmaDrainEraseToEx a b) : a = 1 
     ·       rename_i i1 left1 right1
             rcases dmaDrainEraseToEx_cases hdrainEq with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> cases hdrainEq <;>
             rcases dmaDrainEraseToEx_cases left1 with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> cases left1 <;> omega
+    · rcases dmaDrainEraseToEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> cases hj
   | trans _ _ ih1 ih2 =>
     obtain ⟨rfl, rfl⟩ := ih1
     obtain ⟨h1, -⟩ := ih2

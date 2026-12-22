@@ -71,6 +71,7 @@ namespace Gabbro.Core.Ref
   memPartitioned := fun _ => true
   corePartitioned := fun _ => true
   stableHw := true
+  imageIntact := true
   noPartialReset := true
   rsbSafe := aHw.rsbSafe
   bhiSafe := aHw.bhiSafe

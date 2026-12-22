@@ -81,7 +81,7 @@ public import Core.Trusted.Proofs.Ref.Refutable.RefutabledBoundsMet
 public import Core.Trusted.Proofs.Ref.Refutable.RefutabledFaithful
 public import Core.Trusted.Proofs.Ref.Refutable.RefutabledOutside
 public import Core.Trusted.Proofs.Code.Faithful
-public import Core.Trusted.Proofs.Code.IsolatedHw
+public import Core.Trusted.Proofs.Code.RowBreak
 public import Core.Trusted.Proofs.Code.ClockPrefixB
 public import Core.Trusted.Proofs.Code.Time
 public import Core.Trusted.Proofs.Code.FairRuns
@@ -92,6 +92,7 @@ public import Core.Trusted.Proofs.Code.ProbRefutable
 public import Core.Trusted.Proofs.Code.ComposeNonVacuous
 public import Core.Trusted.Proofs.Code.ComposeCuts
 public import Core.Trusted.Proofs.Code.RecoverStart
+public import Core.Trusted.Proofs.Code.DurableStart
 public import Core.Trusted.Proofs.Code.ComposeCutsB
 public import Core.Trusted.Proofs.Code.ComposeSwap
 public import Core.Trusted.Proofs.Code.ProbSecureRefutable
@@ -322,7 +323,6 @@ public import Core.Trusted.Proofs.Goal.ScSatisfiable
 public import Core.Trusted.Runs.OnS
 public import Core.Trusted.Goal.Legs
 public import Core.Trusted.Goal.LegsSteps
-public import Core.Trusted.Goal.Legs2
 public import Core.Trusted.Goal.LegsS
 public import Core.Trusted.Goal.StatementBase
 public import Core.Trusted.Goal.StatementNonVacuousHead
@@ -357,7 +357,6 @@ public import Core.Katalog.Rows.Gpu
 public import Core.Katalog.Rows.Raytrace
 meta import Core.Waechter.Check
 public import Core.Waechter.Table.RootImports3
-
 
 
 public import Core.Trusted.Decl.Text
@@ -396,6 +395,8 @@ public import Core.Trusted.RunGuarantees
 public import Core.Trusted.Proofs.Ref.TextbookProofs
 public import Core.Trusted.Proofs.Ref.TextbookSatisfiable
 public import Core.Trusted.Proofs.Ref.FreeCreator
+public import Core.Trusted.Proofs.Ref.Takeover
+public import Core.Trusted.Proofs.Ref.TakeoverRules
 public import Core.Trusted.Proofs.Ref.ProtectRegister
 public import Core.Staged.Axiomatic
 public import Core.Trusted.Proofs.Axiomatic.Constructions
@@ -468,7 +469,6 @@ public import Core.Trusted.Proofs.Axiomatic.Extra.New.WitRf
 public import Core.Trusted.Proofs.Axiomatic.Extra.New.WitEx
 public import Core.Trusted.Proofs.Axiomatic.Extra.New.WitExMem
 public import Core.Trusted.Proofs.Axiomatic.Extra.New.WitCrash
-public import Core.Trusted.Proofs.Platform.Hardware
 public import Core.Trusted.Proofs.Platform.S.Contract
 public import Core.Trusted.Proofs.Platform.S.Contract2
 public import Core.Trusted.Proofs.Platform.S.Trace

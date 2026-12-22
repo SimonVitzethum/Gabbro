@@ -75,7 +75,7 @@ theorem two_steps {p : Step → Bool} {run : Run} {i j : Nat} {a b : Step} (hij 
 theorem raceFree_of_cells {init : State} {run : Run} (h : (run.filter Step.touchesCell).length ≤ 1) :
     RaceFree init run := by
   refine ⟨?_, fun i f c cap e _shp hi _ he _ _ hfi => ?_, fun i c d' z cz e _shp hi hz hzi _ => ?_,
-    fun w z c v ev a d cz e hw _ _ hz hwz _ _ _ => ?_,
+    fun w z c v ev a d cz e hw _ _ _ hz hwz _ _ _ => ?_,
     fun i f c d' cap e _shp hi _ he _ _ hfi => ?_,
     fun i f via cz e hi hf hfi _ => ?_⟩
   rotate_left 3

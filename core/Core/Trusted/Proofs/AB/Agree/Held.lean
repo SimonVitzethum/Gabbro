@@ -183,14 +183,33 @@ theorem gives_before {dom : Ctx → Domain} {run : Run} {c : Ctx} {h : Handle} {
   · exact Hb.po ⟨hsk, _, _, hes, hek, hck.symm, rfl, hfk⟩
   · exact Hb.po ⟨hsk, _, _, hes, hek, hck.symm, rfl, hfk⟩
 
+/-- A later forced exit of the context a handle was given to happens after the giving. -/
+theorem gives_forced {dom : Ctx → Domain} {run : Run} {c c₀ : Ctx} {h : Handle} {hs : List Handle} {s k shp : Nat}
+    (hg : (readX dom dR run).Gives c h s) (hsk : s < k)
+    (hek : (readX dom dR run).event k = some (.preempt c₀ c hs shp)) : Hb (readX dom dR run) s k := by
+  have fin : ∀ e, (readX dom dR run).event s = some e →
+      ((e.ctx = c ∧ e.ofHw = false) ∨ (∃ c₁ h1 a1 shp1, e = .grant c₁ c h1 a1 shp1) ∨
+        ∃ c₁ h1 shp1, e = .share c₁ c h1 shp1) → Hb (readX dom dR run) s k := fun e hes hc =>
+    Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hsk, Or.inl ⟨c₀, c, hs, e, shp, hek, hes, hc⟩⟩)))))
+  rcases hg with ⟨_, _, _, _, _, _, _, shp, hes, _⟩ | ⟨_, _, _, _, _, _, _, shp, _, hes, _⟩ | ⟨d, a, shp2, hes⟩ |
+    ⟨d, shp2, hes⟩ | ⟨h0, _, hes, _, _⟩ | ⟨c3, hs3, _shp, hes, _, _⟩
+  · exact fin _ hes (Or.inl ⟨rfl, rfl⟩)
+  · exact fin _ hes (Or.inl ⟨rfl, rfl⟩)
+  · exact fin _ hes (Or.inr (Or.inl ⟨_, _, _, _, rfl⟩))
+  · exact fin _ hes (Or.inr (Or.inr ⟨_, _, _, rfl⟩))
+  · exact fin _ hes (Or.inl ⟨rfl, rfl⟩)
+  · exact fin _ hes (Or.inl ⟨rfl, rfl⟩)
+
 /-- A handle B sees not lost between its giving at `s` and `i` is lost at no index between them, when the
-    events of the context before `i` happen before `i` and the context has not ended there. -/
+    events of the context before `i` happen before `i` and the context has not ended there, or every forced exit of it
+    before `i` happens before `i`. -/
 theorem kept_between {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {s i : Nat} {c : Ctx} {h : Handle} (hil : i < run.length) (hg : (readX dom dR run).Gives c h s) (hsi' : s < i)
     (hnl : ∀ l, Hb (readX dom dR run) s l → Hb (readX dom dR run) l i → ¬ (readX dom dR run).Loses c h l)
     (hown : ∀ k e', k < i → (readX dom dR run).event k = some e' → e'.ctx = c → e'.ofHw = false →
       Hb (readX dom dR run) k i)
-    (hnend : ((State.empty dom dR).after (run.take i)).ended c = false) :
+    (hnend : ((State.empty dom dR).after (run.take i)).ended c = false ∨ ∀ k c₀ hs shp, k < i →
+      (readX dom dR run).event k = some (.preempt c₀ c hs shp) → Hb (readX dom dR run) k i) :
     ∀ k, s < k → k < i → ¬ (readX dom dR run).Loses c h k := by
   intro k h1 h2 hlos
   have hsr : ((readRun (State.empty dom dR) [] run)[s]?).isSome = true :=
@@ -201,7 +220,10 @@ theorem kept_between {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
   · exact hnl k (gives_before hg h1 hek hck hfk) (hown k e' h2 hek hck hfk) hlos
   · exact hnl k (hb_to_crash h1 hsr hcr) (hb_from_crash h2 hcr hir) hlos
   · exact hnl k (hb_to_crashWarm h1 hsr hcrw) (hb_from_crashWarm h2 hcrw hir) hlos
-  · -- a forced exit at `k` ends the context, so a crash lies between it and `i`
+  · rcases hnend with hnend | hforce
+    rotate_left
+    · exact hnl k (gives_forced hg h1 hpk) (hforce k _ _ _ h2 hpk) hlos
+    -- a forced exit at `k` ends the context, so a crash lies between it and `i`
     obtain ⟨hkl, hst⟩ := reading_at (hpk : (readRun (State.empty dom dR) [] run)[k]? = _)
     obtain ⟨hrr, _⟩ := readStep_preempt_inv hst.symm
     have hin : ((State.empty dom dR).after (run.take (k + 1))).ended c = true := by
@@ -299,7 +321,7 @@ theorem holds_to_held {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     intro cap hcap
     rw [hcap]
     exact kept_between hR hil hg hsi' hnl
-      (fun k e' h2 hek hck hfk => Hb.po ⟨h2, _, _, hek, he, hck.trans hctx.symm, hfk, hhw⟩) hnend
+      (fun k e' h2 hek hck hfk => Hb.po ⟨h2, _, _, hek, he, hck.trans hctx.symm, hfk, hhw⟩) (Or.inl hnend)
   have hsl : s < run.length := by omega
   have finish : ∀ cap, toHandle cap = h → cap ∈ ((State.empty dom dR).after (run.take (s + 1))).held c →
       ∃ cap, cap ∈ ((State.empty dom dR).after (run.take i)).held c ∧ toHandle cap = h := by

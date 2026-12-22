@@ -235,8 +235,10 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    (`Trusted/Platform`). A program declares the devices it relies on (`declare device KIND C P …`,
    `declare devicebase B`), and the trusted base places each device program from the device base on, moves
    its jumps, and lets context `C` run it (`withDevices`); the code of the goal is the model's elaboration
-   with these devices, so the model cannot change or drop a device. The declaration is the named assumption
-   that the real device acts like its program; the properties of every device stay theorems in libAB.
+   with these devices, so the model cannot change or drop a device. The device program says what
+   the working device does, not what the real one is trusted for: the environment may take a declared device
+   over at any time (`busSide`), and only its confinement (row `confined`) is assumed; the properties of every
+   device program stay theorems in libAB.
 23. **Two programs together.** Two accepted programs run together, each on its own machine A, linked
    by wires that carry sends on a channel of one as messages of a question of the other (`Runs/Compose`). A
    wire is authentic: the outside sends no message on a wired question, everything else stays free. Each

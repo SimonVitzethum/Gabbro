@@ -83,7 +83,7 @@ theorem agree_erasure_labels_free {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
       hw'.base = h.base → hw'.gen = h.gen → w < i →
         (∃ z, ((∃ c hh, (readX dom dR run).event z = some (.erase c hh) ∧
               (readX dom dR run).Covers hh e.loc) ∧
-            Hb (readX dom dR run) w z ∧ Hb (readX dom dR run) z i) ∨
+            (Hb (readX dom dR run) w z ∨ ((readX dom dR run).TakenOver e.ctx z ∧ w < z)) ∧ Hb (readX dom dR run) z i) ∨
           (((∃ c base size gen owner label kind purpose d ly shp,
             (readX dom dR run).event z =
               some (.alloc c base size gen owner label kind purpose d ly shp) ∧
@@ -213,17 +213,19 @@ theorem agree_erasure_labels_free {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
       ⟨c, b, sz, lb, kd, p, du, ly, ex, shp, hrz, hkeep, hb1, hb2⟩ |
       ⟨c, b, sz, lb, kd, p, du, ly, ex, shp, content, hrz, hkeep, hb1, hb2⟩ | ⟨l, hrz, hl⟩
     · have hgetz : run[z]? = some run[z] := List.getElem?_eq_getElem (by omega)
-      have hzw : Hb (readX dom dR run) w z := by
+      have hzw : Hb (readX dom dR run) w z ∨ (readX dom dR run).TakenOver cw z ∧ w < z := by
         by_cases hcrash : ∃ k, w < k ∧ k < z ∧ (run[k]? = some .crash ∨ run[k]? = some .crashWarm)
         · obtain ⟨k, hk1, hk2, hkcr⟩ := hcrash
           have hs1 : StepHb run w k :=
             StepHb.sync ⟨hk1, Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨_, hgetw⟩, hkcr⟩)))⟩
           have hs2 : StepHb run k z :=
             StepHb.sync ⟨hk2, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hkcr, ⟨_, hgetz⟩⟩))))⟩
-          exact stepHb_read hR (StepHb.trans hs1 hs2)
-        · exact stepHb_read hR (hR.guar.raceFree.2.2.2.1 w z cw v E a' du' cz e' hgetw hwr hstw hrz hwz hzl hzh
+          exact Or.inl (stepHb_read hR (StepHb.trans hs1 hs2))
+        · by_cases hto : TakenOver run cw z
+          · exact Or.inr ⟨takenOver_read hto, hwz⟩
+          refine Or.inl (stepHb_read hR (hR.guar.raceFree.2.2.2.1 w z cw v E a' du' cz e' hgetw hwr hstw hto hrz hwz hzl hzh
             (fun k hk1 hk2 => ⟨fun hkcr => hcrash ⟨k, hk1, hk2, Or.inl hkcr⟩,
-              fun hkcr => hcrash ⟨k, hk1, hk2, Or.inr hkcr⟩⟩))
+              fun hkcr => hcrash ⟨k, hk1, hk2, Or.inr hkcr⟩⟩)))
       have hrecZ : ((((State.empty dom dR).after (run.take w)).dom cw), E.loc, v.loc, v.gen) ∈
           ((State.empty dom dR).after (run.take z)).secretWrites := by
         have hst := secret_stays (dR := dR) (dom := dom) (m := w + 1) (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (z - (w + 1)) (by omega) hrec
@@ -241,7 +243,7 @@ theorem agree_erasure_labels_free {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
         stepHb_read hR (hR.guar.raceFree.2.2.2.2.2 i z vf cz e' hbind hrz hzi
           ⟨_, E.loc, hrecZ', hzl, hzh⟩)
       exact Or.inl ⟨z, Or.inl ⟨⟨cz, toHandle e', ev_of_run (dom := dom) (dR := dR) hrz,
-        covers_of_erase hR hrz hzl hzh⟩, hzw, hzi2⟩⟩
+        covers_of_erase hR hrz hzl hzh⟩, hzw.imp id (fun h => ⟨hctxw.symm ▸ h.1, h.2⟩), hzi2⟩⟩
     · have hnk : ¬ (readX dom dR run).KeepsAt z := by
         intro hk
         have hk2 := (keepsAt_run hR hrz).mp hk

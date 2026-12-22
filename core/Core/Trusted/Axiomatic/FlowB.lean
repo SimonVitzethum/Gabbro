@@ -157,7 +157,7 @@ noncomputable def Execution.eraseSize (x : Execution) (h : Handle) : Nat :=
   else 0
 
 /-- Forget the answers of the words an instruction zeroes on B: an allocation's range, unless it keeps
-    its contents (`KeepsAt`: it recreates the durable region exactly and the last cell there flows into
+    its contents (`KeepsAt`: it creates the durable region exactly and the last cell there, if any, flows into
     it), and an erasure's range. -/
 noncomputable def ShadowVisits.clearFor (x : Execution) (idx dm : Nat) (sh : Shadow Nat) (ins : Instr) (t t' : TCtl) :
     Shadow Nat :=
@@ -171,11 +171,10 @@ noncomputable def ShadowVisits.clearFor (x : Execution) (idx dm : Nat) (sh : Sha
     let prev := ((List.range idx).filterMap (fun a => match x.event a with
       | some (.alloc _ b _ _ o l kk _ _ _ _) => if b == base then some (o, l, kk) else none
       | _ => none)).getLast?
-    match x.durRegion, prev with
-    | some (b, n), some (o', l', k') =>
-      if b = base ∧ sz = n ∧ Flows l' label ∧ o' = owner ∧ k' = (cellKindOf kind).withExec exec then sh
-      else sh.clearMem base sz
-    | _, _ => sh.clearMem base sz
+    match x.durRegion with
+    | some (b, n) => if b = base ∧ sz = n ∧ prev.all fun p => decide (Flows p.2.1 label ∧ p.1 = owner ∧
+        p.2.2 = (cellKindOf kind).withExec exec) then sh else sh.clearMem base sz
+    | none => sh.clearMem base sz
   | .allocS k st size label kind _ _ exec =>
     let base := (t'.cap k).base
     let sz := t.reg size
@@ -185,11 +184,10 @@ noncomputable def ShadowVisits.clearFor (x : Execution) (idx dm : Nat) (sh : Sha
     let prev := ((List.range idx).filterMap (fun a => match x.event a with
       | some (.alloc _ b _ _ o l kk _ _ _ _) => if b == base then some (o, l, kk) else none
       | _ => none)).getLast?
-    match x.durRegion, prev with
-    | some (b, n), some (o', l', k') =>
-      if b = base ∧ sz = n ∧ Flows l' label ∧ o' = owner ∧ k' = (cellKindOf kind).withExec exec then sh
-      else sh.clearMem base sz
-    | _, _ => sh.clearMem base sz
+    match x.durRegion with
+    | some (b, n) => if b = base ∧ sz = n ∧ prev.all fun p => decide (Flows p.2.1 label ∧ p.1 = owner ∧
+        p.2.2 = (cellKindOf kind).withExec exec) then sh else sh.clearMem base sz
+    | none => sh.clearMem base sz
   | .allocP k _ _ label _ =>
     let base := (t'.cap k).base
     let sz := match x.event idx with
@@ -201,11 +199,10 @@ noncomputable def ShadowVisits.clearFor (x : Execution) (idx dm : Nat) (sh : Sha
     let prev := ((List.range idx).filterMap (fun a => match x.event a with
       | some (.alloc _ b _ _ o l kk _ _ _ _) => if b == base then some (o, l, kk) else none
       | _ => none)).getLast?
-    match x.durRegion, prev with
-    | some (b, n), some (o', l', k') =>
-      if b = base ∧ sz = n ∧ Flows l' label ∧ o' = owner ∧ k' = (cellKindOf 0).withExec false then sh
-      else sh.clearMem base sz
-    | _, _ => sh.clearMem base sz
+    match x.durRegion with
+    | some (b, n) => if b = base ∧ sz = n ∧ prev.all fun p => decide (Flows p.2.1 label ∧ p.1 = owner ∧
+        p.2.2 = (cellKindOf 0).withExec false) then sh else sh.clearMem base sz
+    | none => sh.clearMem base sz
   | .erase k => sh.clearMem (t.cap k).base (x.eraseSize (t.cap k))
   | _ => sh
 

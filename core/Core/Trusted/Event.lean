@@ -40,6 +40,9 @@ def LayoutOk (size : Nat) (layout : Nat → Option (Nat × Nat)) : Prop :=
 
 /-- A context identifier. -/
 abbrev Ctx := Nat
+/-- The bus side of the device `c`: the outside party the device is once it is compromised. No register of a program
+    holds its number (`2 ^ 64` and up), and no declaration names it. -/
+def busSide (c : Ctx) : Ctx := c + 2 ^ 64
 
 /-- RC11 memory orders, from non-atomic to sequentially consistent. -/
 inductive Order where

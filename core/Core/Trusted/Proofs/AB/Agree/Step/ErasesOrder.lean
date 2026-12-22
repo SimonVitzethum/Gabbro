@@ -67,16 +67,16 @@ theorem writesMem_read {s : State} {evs : List Ev} {r : Step} {l : Loc} :
 theorem agree_erasesOrdered {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
     ErasesOrdered (readX dom dR run) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro i j h e a d c h' hi hj hst hb hg
+  · intro i j h e a d c h' hi hj hst hnt hb hg
     obtain ⟨c1, v, E, a', d', hri, hv, heE⟩ := run_access_cap_of hi
     have hil := (List.getElem?_eq_some_iff.mp hri).1
     have hf := allSteps_at (hR.guar.faithful hR.coh) hil
     rw [Option.some.inj ((List.getElem?_eq_getElem hil).symm.trans hri)] at hf
     have hst' := startedAt_read hR hst (Nat.le_of_lt hil)
-    rw [heE, show E.ctx = c1 from hf.1] at hst'
+    rw [heE, show E.ctx = c1 from hf.1] at hst' hnt
     obtain ⟨via, hrj, hvia⟩ := run_erase_of hj
     refine Classical.byContradiction fun hno => hR.guar.raceFree.1 i j (Or.inr (Or.inr (Or.inr (Or.inl
-      ⟨c1, v, E, a', d', c, via, hri, hrj, hst', ?_, ?_, fun hs => hno (Or.inl (stepHb_read hR hs)),
+      ⟨c1, v, E, a', d', c, via, hri, hrj, hst', fun ht => hnt (takenOver_read ht), ?_, ?_, fun hs => hno (Or.inl (stepHb_read hR hs)),
         fun hs => hno (Or.inr (stepHb_read hR hs))⟩))))
     · rw [← hvia, ← hv] at hb
       exact hb
@@ -132,16 +132,19 @@ theorem agree_erasesOrdered {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       (Or.inr (Or.inr (Or.inr (Or.inl ⟨run[i], l, c, via, List.getElem?_eq_getElem hki, htouch', hrj, hr1,
         by rw [hcell]; exact hr2,
         fun hs => hno (Or.inl (stepHb_read hR hs)), fun hs => hno (Or.inr (stepHb_read hR hs))⟩)))))))))
-  · intro i j h e c h' hi hj hst hb hg
+  · intro i j h e c h' hi hj hst hnt hb hg
     obtain ⟨c1, v1, E1, hri, hh1, hl1, hc1, hk1, ho1⟩ := run_devWrite_of hi
     have hst' := devWrite_started hR hri (hc1 ▸ hst)
+    have hf := allSteps_at (hR.guar.faithful hR.coh) (List.getElem?_eq_some_iff.mp hri).1
+    rw [Option.some.inj ((List.getElem?_eq_getElem (List.getElem?_eq_some_iff.mp hri).1).symm.trans hri)] at hf
+    rw [hc1, show E1.ctx = c1 from hf.1] at hnt
     obtain ⟨via, hrj, hvia⟩ := run_erase_of hj
     exact Classical.byContradiction fun hno => hR.guar.raceFree.1 i j (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, v1, E1, c, via, hri, hrj, hst',
+      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, v1, E1, c, via, hri, hrj, hst', fun ht => hnt (takenOver_read ht),
         (congrArg Handle.base hvia).trans (hb.trans (congrArg Handle.base hh1).symm),
         (congrArg Handle.gen hvia).trans (hg.trans (congrArg Handle.gen hh1).symm),
         fun hs => hno (Or.inl (stepHb_read hR hs)), fun hs => hno (Or.inr (stepHb_read hR hs))⟩))))))))))))
-  · intro i j l w h' e' c h hi hj hnew hst hl
+  · intro i j l w h' e' c h hi hj hnew hst hnt hl
     obtain ⟨hev', hw'w, hloc', hwlt, hlatest, hnodrain, hnocrash, hnoR, hnodTo2⟩ := hnew
     have hri : run[i]? = some (.drainDev l) := run_drain_of hi
     obtain ⟨via, hrj, hvia⟩ := run_erase_of hj
@@ -238,6 +241,9 @@ theorem agree_erasesOrdered {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
         (fun k hk1 hk2 => ⟨fun hk3 => hnodrain k hk1 hk2 (ev_of_run hk3),
           fun hk3 => hnocrash k hk1 hk2 (ev_of_run hk3)⟩)
         (fun k hk1 hk2 d hk3 => hnoR k hk1 hk2 d (ev_of_run hk3)) hlatest' hnoTo'
+    have hf := allSteps_at (hR.guar.faithful hR.coh) (List.getElem?_eq_some_iff.mp hrw).1
+    rw [Option.some.inj ((List.getElem?_eq_getElem (List.getElem?_eq_some_iff.mp hrw).1).symm.trans hrw)] at hf
+    rw [hc2, show E2.ctx = c2 from hf.1] at hnt
     obtain ⟨a, size, o, lb, kd, pu, hcr, h1, h2⟩ := hl
     have hbase : via.loc = h.base := congrArg Handle.base hvia
     have hgen : via.gen = h.gen := congrArg Handle.gen hvia
@@ -249,11 +255,11 @@ theorem agree_erasesOrdered {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     obtain ⟨cell, hcell, hr1, hr2⟩ := (cover_iff hR hrj rfl l).mpr hcov
     exact Classical.byContradiction fun hno => hR.guar.raceFree.1 i j (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
       (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ((Or.inl ⟨l, c2, v2, E2, c, via, hri, hrj,
-        ⟨w, hwlt, hrw, devWrite_started hR hrw (hc2 ▸ hst)⟩, hpend,
+        ⟨w, hwlt, hrw, devWrite_started hR hrw (hc2 ▸ hst)⟩, fun ht => hnt (takenOver_read ht), hpend,
         hl2.symm.trans hloc', by rw [hbase]; exact h1,
         by rw [hcell]; exact hr2,
         fun hs => hno (Or.inl (stepHb_read hR hs)), fun hs => hno (Or.inr (stepHb_read hR hs))⟩))))))))))))))
-  · intro i j h' e' v w c h hi hj hp hst hl
+  · intro i j h' e' v w c h hi hj hp hst hnt hl
     obtain ⟨hev', hw'w, -, hwlt, hint⟩ := hp
     obtain ⟨via, hrj, hvia⟩ := run_erase_of hj
     obtain ⟨hk, hs⟩ := reading_at (hi : (readRun (State.empty dom dR) [] run)[i]? = _)
@@ -272,7 +278,7 @@ theorem agree_erasesOrdered {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       rw [List.getElem?_eq_getElem hk, hri']
     have hms := allSteps_at hR.guar.memorySafe hk
     rw [hri'] at hms
-    have hpost : ProgramPost (State.empty dom dR) run i c2 v2 E2 := by
+    have hpost : ProgramPost (State.empty dom dR) run i c2 v2 E2 ∧ ¬ TakenOver run c2 j := by
       obtain ⟨c3, v3, hrw, hv3⟩ := run_devWrite_cap_of hev'
       have hc3 : e'.ctx = c3 := by
         have hwl := (List.getElem?_eq_some_iff.mp hrw).1
@@ -285,9 +291,11 @@ theorem agree_erasesOrdered {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       have hvv : v3 = v2 :=
         congrArg (fun h : Handle => (⟨h.base, h.gen, h.write⟩ : Cap)) (hv3.trans hh1.symm)
       rw [hc, hvv, ← hh2] at hrw
-      refine ⟨w, hwlt, hrw, devWrite_started hR hrw ?_⟩
-      rw [hh2]
-      exact hst
+      refine ⟨⟨w, hwlt, hrw, devWrite_started hR hrw ?_⟩, fun ht => hnt (takenOver_read ?_)⟩
+      · rw [hh2]
+        exact hst
+      · rw [hc3, hc]
+        exact ht
     obtain ⟨a, size, o, lb, kd, pu, hcr, h1, h2⟩ := hl
     have hbase : via.loc = h.base := congrArg Handle.base hvia
     have hgen : via.gen = h.gen := congrArg Handle.gen hvia
@@ -298,7 +306,7 @@ theorem agree_erasesOrdered {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       · rw [show (toHandle via).base = h.base from hbase, hh2]; exact h2
     obtain ⟨cell, hcell, hr1, hr2⟩ := (cover_iff hR hrj rfl E2.loc).mpr hcov
     exact Classical.byContradiction fun hno => hR.guar.raceFree.1 i j (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      ⟨c2, v2, E2, val, c, via, hri, hrj, hpost, hms.1,
+      ⟨c2, v2, E2, val, c, via, hri, hrj, hpost.1, hpost.2, hms.1,
       by rw [hbase, hh2]; exact h1,
       by rw [hcell]; exact hr2,
       fun hs => hno (Or.inl (stepHb_read hR hs)), fun hs => hno (Or.inr (stepHb_read hR hs))⟩)))))))))))))))

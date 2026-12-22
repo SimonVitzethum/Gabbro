@@ -30,6 +30,55 @@ def LayoutAt (dR : Option (Nat × Nat)) (dom : Ctx → Domain) (run : Run) (n : 
 def ConfinedA (hw : Hw) (s : State) (o : Ctx) (hnd : Cap) (ev : Event) : Prop :=
   ConfinedReach hw s o hnd ev (ev.kind = .write → hnd.write = true)
 
+/-- A translation the device cache of A still holds, without row 21, is a stale one of B. -/
+theorem stale_of_devCache {hw : Hw} {dom : Ctx → Domain} {run : Run} {n : Nat} {o : Ctx} {hnd : Cap} {sz : Nat}
+    (hres : ∀ snap : Snap, Step.restore snap ∉ run) (hle : n ≤ run.length)
+    (hio : hw.iommuFlushOnRevoke = false)
+    (hcache : (o, hnd.loc, hnd.gen, sz) ∈ ((State.empty dom dR).after (run.take n)).devCache) :
+    (readX dom dR run).StaleBefore hw o (toHandle hnd) n := by
+  obtain ⟨r, _, c', via', cellU, hrlt, hstep, hloc', hgen', hcellU, hgenU, hszU, -, -, hfree,
+    hnocr⟩ :=
+    devCache_mem_revoke hres (run := run) n hle o hnd.loc hnd.gen sz hcache
+  refine ⟨r, hrlt, ?_, ?_, ?_, ?_⟩
+  · rcases hstep with ⟨_, hrevstep⟩ | ⟨d, shp, hfreestep⟩ | ⟨_, hquarstep⟩ |
+      ⟨d, a, shp, hgrantstep⟩ | ⟨_, hendstep⟩ | ⟨d, _, hswitchstep⟩
+    · exact Or.inl (Or.inr (Or.inr ⟨c', toHandle via', _, reading_at_step (s₀ :=
+        State.empty dom dR) ((List.getElem?_eq_getElem (by omega : r < run.length)).trans
+          (congrArg some hrevstep)), hloc', hgen'⟩))
+    · exact Or.inl (Or.inl ⟨c', toHandle via', d, shp, reading_at_step (s₀ :=
+        State.empty dom dR) ((List.getElem?_eq_getElem (by omega : r < run.length)).trans
+          (congrArg some hfreestep)), hloc', hgen'⟩)
+    · exact Or.inl (Or.inr (Or.inl ⟨c', toHandle via', _, reading_at_step (s₀ :=
+        State.empty dom dR) ((List.getElem?_eq_getElem (by omega : r < run.length)).trans
+          (congrArg some hquarstep)), hloc', hgen'⟩))
+    · exact Or.inr (Or.inl ⟨d, _, shp, _, reading_at_step (s₀ := State.empty dom dR)
+        ((List.getElem?_eq_getElem (by omega : r < run.length)).trans
+          (congrArg some hgrantstep)), hloc', hgen'⟩)
+    · exact Or.inr (Or.inr (Or.inl ⟨_, reading_at_step (s₀ := State.empty dom dR)
+        ((List.getElem?_eq_getElem (by omega : r < run.length)).trans
+          (congrArg some hendstep))⟩))
+    · exact Or.inr (Or.inr (Or.inr ⟨d, _, reading_at_step (s₀ := State.empty dom dR)
+        ((List.getElem?_eq_getElem (by omega : r < run.length)).trans
+          (congrArg some hswitchstep))⟩))
+  · intro f hf1 hf2 hcon
+    obtain ⟨_, hfstep⟩ := reading_at (hcon : (readRun (State.empty dom dR) [] run)[f]? = _)
+    cases hrf : run[f] with
+    | flushDev cf l g =>
+      simp only [hrf, readStep] at hfstep
+      cases hfstep
+      exact hfree f hf1 hf2 (by omega) hrf
+    | _ =>
+      simp only [hrf, readStep] at hfstep
+      cases hfstep
+  · intro k hk1 hk2 hkcon
+    obtain ⟨_, hkstep⟩ := reading_at (hkcon : (readRun (State.empty dom dR) [] run)[k]? = _)
+    cases hrk : run[k] with
+    | crash => exact hnocr k hk1 hk2 (by omega) hrk
+    | _ =>
+      simp only [hrk, readStep] at hkstep
+      cases hkstep
+  · exact Or.inl hio
+
 /-- Transport of `ConfinedA` at an outside step of a run of A to the B-side confined conjunction
     over the reading (`Holds ∨ StaleBefore`, write right, revocation/flush clause, creation). -/
 theorem confined_transport {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
@@ -56,12 +105,17 @@ theorem confined_transport {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
         some (.alloc c' hnd.loc size hnd.gen oo lb k pu du ly shp) ∨
       ∃ content, (readX dom dR run).event nn =
         some (.allocFresh c' hnd.loc size hnd.gen oo lb k pu du ly shp content)) ∧
-      OnPages hw hnd.loc size ev.loc ∧
+      (k = .key → (readX dom dR run).StaleBefore hw o (toHandle hnd) n) ∧ OnPages hw hnd.loc size ev.loc ∧
       (¬ (readX dom dR run).EndedBefore hnd.loc hnd.gen n →
         hnd.loc ≤ ev.loc → ev.loc < hnd.loc + size →
           ly (ev.loc - hnd.loc) = none ∨ ly (ev.loc - hnd.loc) = some (ev.ty, ev.width)) := by
   have hres := not_mem_restore_of_cryptoHygienic hg.cryptoHygienic
   have hle : n ≤ run.length := Nat.le_of_lt hn
+  have hoff : StaleAllowed hw ((State.empty dom dR).after (run.take n)) o hnd → hw.iommuFlushOnRevoke = false := by
+    rintro (hio | ⟨-, -, hnl⟩)
+    · exact hio
+    · obtain ⟨cellNow, hcellNow, hgenNow, hliveNow, -⟩ := hmem
+      exact absurd hliveNow (hnl cellNow hcellNow hgenNow.symm)
   rcases hconfA with ⟨hheld, hwr, hrev⟩ | ⟨hwr, hflush, sz, hcache, hpg, -⟩
   · obtain ⟨g, hg', hgive, hnone⟩ := held_inv dom run dom hres n hle o hnd hheld
       (outside_not_ended hR hout n hle)
@@ -79,66 +133,13 @@ theorem confined_transport {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
         have hgg : cap0.gen = hnd.gen := hg2
         rw [hl, hgg] at hin
         exact hnotrev hin
-      · rcases hflush with hio | ⟨hnotrev, -, -⟩
-        · right
-          obtain ⟨r, _, c', via', cellU, hrlt, hstep, hloc', hgen', hcellU, hgenU, hszU, -, -, hfree,
-            hnocr⟩ :=
-            devCache_mem_revoke hres (run := run) n hle o hnd.loc hnd.gen sz hcache
-          refine Or.inl ⟨r, hrlt, ?_, ?_, ?_, ?_⟩
-          · rcases hstep with ⟨_, hrevstep⟩ | ⟨d, shp, hfreestep⟩ | ⟨_, hquarstep⟩ |
-              ⟨d, a, shp, hgrantstep⟩ | ⟨_, hendstep⟩ | ⟨d, _, hswitchstep⟩
-            · exact Or.inl (Or.inr (Or.inr ⟨c', toHandle via', _, reading_at_step (s₀ :=
-                State.empty dom dR) ((List.getElem?_eq_getElem (by omega : r < run.length)).trans
-                  (congrArg some hrevstep)), hloc', hgen'⟩))
-            · exact Or.inl (Or.inl ⟨c', toHandle via', d, shp, reading_at_step (s₀ :=
-                State.empty dom dR) ((List.getElem?_eq_getElem (by omega : r < run.length)).trans
-                  (congrArg some hfreestep)), hloc', hgen'⟩)
-            · exact Or.inl (Or.inr (Or.inl ⟨c', toHandle via', _, reading_at_step (s₀ :=
-                State.empty dom dR) ((List.getElem?_eq_getElem (by omega : r < run.length)).trans
-                  (congrArg some hquarstep)), hloc', hgen'⟩))
-            · exact Or.inr (Or.inl ⟨d, _, shp, _, reading_at_step (s₀ := State.empty dom dR)
-                ((List.getElem?_eq_getElem (by omega : r < run.length)).trans
-                  (congrArg some hgrantstep)), hloc', hgen'⟩)
-            · exact Or.inr (Or.inr (Or.inl ⟨_, reading_at_step (s₀ := State.empty dom dR)
-                ((List.getElem?_eq_getElem (by omega : r < run.length)).trans
-                  (congrArg some hendstep))⟩))
-            · exact Or.inr (Or.inr (Or.inr ⟨d, _, reading_at_step (s₀ := State.empty dom dR)
-                ((List.getElem?_eq_getElem (by omega : r < run.length)).trans
-                  (congrArg some hswitchstep))⟩))
-          · intro f hf1 hf2 hcon
-            obtain ⟨_, hfstep⟩ := reading_at (hcon : (readRun (State.empty dom dR) [] run)[f]? = _)
-            cases hrf : run[f] with
-            | flushDev cf l g =>
-              simp only [hrf, readStep] at hfstep
-              cases hfstep
-              exact hfree f hf1 hf2 (by omega) hrf
-            | _ =>
-              simp only [hrf, readStep] at hfstep
-              cases hfstep
-          · intro k hk1 hk2 hkcon
-            obtain ⟨_, hkstep⟩ := reading_at (hkcon : (readRun (State.empty dom dR) [] run)[k]? = _)
-            cases hrk : run[k] with
-            | crash => exact hnocr k hk1 hk2 (by omega) hrk
-            | _ =>
-              simp only [hrk, readStep] at hkstep
-              cases hkstep
-          · exact Or.inl hio
-        · left
-          intro r c' h' shp hrp hev hbg
-          obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] run)[r]? = _)
-          obtain ⟨cap0, shp0, hr0, hh⟩ := readStep_revoke_inv hs.symm
-          have hin := revoked_mem_of_reading (dom := dom) (dR := dR) hres hle hrp hr0
-          obtain ⟨hb, hg2⟩ := hbg
-          rw [hh] at hb hg2
-          have hl : cap0.loc = hnd.loc := hb
-          have hgg : cap0.gen = hnd.gen := hg2
-          rw [hl, hgg] at hin
-          exact hnotrev hin
+      · exact Or.inr (Or.inl (stale_of_devCache hres hle (hoff hflush) hcache))
     · rcases hrev with ⟨hnotrev, cellU, hcellU, hgenU, hpg⟩ | ⟨hflush, sz, hcache, hpg, -⟩
       · obtain ⟨a, c', du, shp, _, he⟩ :=
           cells_created_kind dom run hres n hle hnd.loc cellU hcellU
         refine ⟨a, c', cellU.size, cellU.owner, cellU.label, toCellKind cellU.kind cellU.exec,
-          cellU.purpose, du, cellU.layout, shp, ?_, ⟨hpg.1, fun _ => hpg.2⟩⟩
+          cellU.purpose, du, cellU.layout, shp, ?_,
+          fun hk => absurd ((toCellKind_eq_iff cellU.kind .key cellU.exec false).mp hk).1 hpg.1, hpg.2.1, fun _ => hpg.2.2⟩
         rw [hgenU]
         rcases he with he | ⟨cv, he⟩
         · exact Or.inl he
@@ -154,7 +155,7 @@ theorem confined_transport {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
           · exact Or.inl he
           · exact Or.inr ⟨cv, he⟩
         · rw [hszU]
-          refine ⟨hpg, ?_⟩
+          refine ⟨fun _ => stale_of_devCache hres hle (hoff hflush) hcache, hpg, ?_⟩
           intro hno hb1 hb2
           have hlayoutLoss : cellU.layout (ev.loc - hnd.loc) = none ∨
                 cellU.layout (ev.loc - hnd.loc) = some (ev.ty, ev.width) := by
@@ -212,59 +213,13 @@ theorem confined_transport {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
           · exact hlayoutLoss
           · exact hlayoutLoss
           · exact hlayoutLoss
-  · have hio : hw.iommuFlushOnRevoke = false := by
-      rcases hflush with hio | ⟨-, -, hnl⟩
-      · exact hio
-      · obtain ⟨cellNow, hcellNow, hgenNow, hliveNow, -⟩ := hmem
-        exact absurd hliveNow (hnl cellNow hcellNow hgenNow.symm)
-    have hstale : (readX dom dR run).StaleBefore hw o (toHandle hnd) n := by
-      obtain ⟨r, _, c', via', cellU, hrlt, hstep, hloc', hgen', hcellU, hgenU, hszU, -, -, hfree,
-        hnocr⟩ :=
-        devCache_mem_revoke hres (run := run) n hle o hnd.loc hnd.gen sz hcache
-      refine ⟨r, hrlt, ?_, ?_, ?_, ?_⟩
-      · rcases hstep with ⟨_, hrevstep⟩ | ⟨d, shp, hfreestep⟩ | ⟨_, hquarstep⟩ |
-          ⟨d, a, shp, hgrantstep⟩ | ⟨_, hendstep⟩ | ⟨d, _, hswitchstep⟩
-        · exact Or.inl (Or.inr (Or.inr ⟨c', toHandle via', _, reading_at_step (s₀ :=
-            State.empty dom dR) ((List.getElem?_eq_getElem (by omega : r < run.length)).trans
-              (congrArg some hrevstep)), hloc', hgen'⟩))
-        · exact Or.inl (Or.inl ⟨c', toHandle via', d, shp, reading_at_step (s₀ :=
-            State.empty dom dR) ((List.getElem?_eq_getElem (by omega : r < run.length)).trans
-              (congrArg some hfreestep)), hloc', hgen'⟩)
-        · exact Or.inl (Or.inr (Or.inl ⟨c', toHandle via', _, reading_at_step (s₀ :=
-            State.empty dom dR) ((List.getElem?_eq_getElem (by omega : r < run.length)).trans
-              (congrArg some hquarstep)), hloc', hgen'⟩))
-        · exact Or.inr (Or.inl ⟨d, _, shp, _, reading_at_step (s₀ := State.empty dom dR)
-            ((List.getElem?_eq_getElem (by omega : r < run.length)).trans
-              (congrArg some hgrantstep)), hloc', hgen'⟩)
-        · exact Or.inr (Or.inr (Or.inl ⟨_, reading_at_step (s₀ := State.empty dom dR)
-            ((List.getElem?_eq_getElem (by omega : r < run.length)).trans
-              (congrArg some hendstep))⟩))
-        · exact Or.inr (Or.inr (Or.inr ⟨d, _, reading_at_step (s₀ := State.empty dom dR)
-            ((List.getElem?_eq_getElem (by omega : r < run.length)).trans
-              (congrArg some hswitchstep))⟩))
-      · intro f hf1 hf2 hcon
-        obtain ⟨_, hfstep⟩ := reading_at (hcon : (readRun (State.empty dom dR) [] run)[f]? = _)
-        cases hrf : run[f] with
-        | flushDev cf l g =>
-          simp only [hrf, readStep] at hfstep
-          cases hfstep
-          exact hfree f hf1 hf2 (by omega) hrf
-        | _ =>
-          simp only [hrf, readStep] at hfstep
-          cases hfstep
-      · intro k hk1 hk2 hkcon
-        obtain ⟨_, hkstep⟩ := reading_at (hkcon : (readRun (State.empty dom dR) [] run)[k]? = _)
-        cases hrk : run[k] with
-        | crash => exact hnocr k hk1 hk2 (by omega) hrk
-        | _ =>
-          simp only [hrk, readStep] at hkstep
-          cases hkstep
-      · exact Or.inl hio
+  · have hio : hw.iommuFlushOnRevoke = false := hoff hflush
+    have hstale : (readX dom dR run).StaleBefore hw o (toHandle hnd) n := stale_of_devCache hres hle hio hcache
     have halloc : ∃ nn c' size oo lb k pu du ly shp, ((readX dom dR run).event nn =
           some (.alloc c' hnd.loc size hnd.gen oo lb k pu du ly shp) ∨
         ∃ content, (readX dom dR run).event nn =
           some (.allocFresh c' hnd.loc size hnd.gen oo lb k pu du ly shp content)) ∧
-        OnPages hw hnd.loc size ev.loc ∧
+        (k = .key → (readX dom dR run).StaleBefore hw o (toHandle hnd) n) ∧ OnPages hw hnd.loc size ev.loc ∧
         (¬ (readX dom dR run).EndedBefore hnd.loc hnd.gen n →
           hnd.loc ≤ ev.loc → ev.loc < hnd.loc + size →
             ly (ev.loc - hnd.loc) = none ∨ ly (ev.loc - hnd.loc) = some (ev.ty, ev.width)) := by
@@ -279,7 +234,7 @@ theorem confined_transport {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
         · exact Or.inl he
         · exact Or.inr ⟨cv, he⟩
       · rw [hszU]
-        refine ⟨hpg, ?_⟩
+        refine ⟨fun _ => hstale, hpg, ?_⟩
         intro hno hb1 hb2
         have hlayoutLoss : cellU.layout (ev.loc - hnd.loc) = none ∨
               cellU.layout (ev.loc - hnd.loc) = some (ev.ty, ev.width) := by

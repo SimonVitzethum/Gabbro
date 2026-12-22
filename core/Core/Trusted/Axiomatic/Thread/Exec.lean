@@ -10,17 +10,17 @@ open Gabbro.Core.Ref
 
 /-- `x` is an execution of `code` in B on `hw` from entry controls `t0` and start image `img`/`ua0`: every context
     follows the code from its start control, again after every crash from a `RestartTCtlOk` control (a context other
-    than `0` only after a spawn since the last crash; a forced-out context does nothing until the next crash but
-    receive answers, and, forced out between two instructions, its last event before the exit, answers aside, ends
-    an instruction with its touch, is a transient run, a hardware register change or a crash), outside parties write
-    (a confined one only through held writable handles, or a stale translation it kept, on its cell's pages; row 13,
-    else queued as `devWrite`; a drain of a queued write needs a newest pending device write at its word, as in A,
-    or names any one pending device write (`drainDevTo`), landing its value or, without row 11, a
-    value torn between the old word and it),
-    touch shared timing cells, preempt only without row 22, and grant/share only to
-    non-device parties; faults and crashes only as `hw` allows; the runtime holds; handoff is canonical. The start
-    image seeds first reads and the crash image (`img`) and timing fold (`ua0`), both zero at the canonical start;
-    an outside access records its cell's slot pair, else free, as in A. -/
+    than `0` only after a spawn since the last crash; a forced-out context does nothing until the next crash but receive
+    answers, and, forced out between two instructions, its last event before the exit, answers aside, ends an
+    instruction with its touch, is a transient run, a hardware register change or a crash), outside parties write (a
+    confined one only through held writable handles, or a stale translation it kept, on its cell's pages; row 13, else
+    queued as `devWrite`; a drain of a queued write needs a newest pending device write at its word, as in A, or names
+    any one pending device write (`drainDevTo`), landing its value or, without row 11, a value torn between the old word
+    and it), touch shared timing cells, preempt only without row 22 — except that the bus side of a device takes the
+    device over at any time, with its handles —, reach no key cell through a live translation, and grant/share only to
+    non-device parties; faults and crashes only as `hw` allows; the runtime holds; handoff is canonical. The start image
+    seeds first reads and the crash image (`img`) and timing fold (`ua0`), both zero at the canonical start; an outside
+    access records its cell's slot pair, else free, as in A. -/
 def ExecutionOfFrom (code : Code) (hw : Hw) (outside device : Ctx → Bool) (clearance : Ctx → Nat)
     (dom0 : Ctx → Nat) (t0 : Ctx → TCtl) (img ua0 : Nat → Nat) (x : Execution) : Prop :=
   x.img0 = img ∧ x.ua0 = ua0 ∧ x.WellFormed ∧ x.domain0 = dom0 ∧ Runtime x ∧
@@ -37,7 +37,7 @@ def ExecutionOfFrom (code : Code) (hw : Hw) (outside device : Ctx → Bool) (cle
   (∀ i c pc nxt, x.event i = some (.physObsCF c pc nxt) → hw.noPhysicalObservation = false ∧ nxt < 2 ^ 64) ∧
   (∀ i, x.event i = some .restore → hw.noRestore = false) ∧
   (∀ i, x.event i = some .fork → hw.noRestore = false) ∧
-  (∀ i k v, x.event i = some (.hwFlip k v) → hw.stableHw = false) ∧
+  (∀ i k v, x.event i = some (.hwFlip k v) → hw.stableHw = false ∨ (k = 18 ∧ hw.imageIntact = false)) ∧
   (∀ i, x.event i = some .crash → hw.crashes = true ∨ hw.stableHw = false) ∧
   (∀ i, x.event i = some .crashWarm → (hw.crashes = true ∨ hw.stableHw = false) ∧ hw.noPartialReset = false) ∧
   (hw.mca = true → x.MultiCopyAtomic outside) ∧
@@ -85,7 +85,7 @@ def ExecutionOfFrom (code : Code) (hw : Hw) (outside device : Ctx → Bool) (cle
           ∀ f, r < f → f < p.1 → x.event f ≠ some (.flushDev c h.base h.gen))) ∧
         ∃ n c' size o lb k pu du ly shp, (x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) ∨
           ∃ content, x.event n = some (.allocFresh c' h.base size h.gen o lb k pu du ly shp content)) ∧
-          OnPages hw h.base size e.loc ∧
+          (k = .key → x.StaleBefore hw c h p.1) ∧ OnPages hw h.base size e.loc ∧
           (¬ x.EndedBefore h.base h.gen p.1 →
             h.base ≤ e.loc → e.loc < h.base + size → ly (e.loc - h.base) = none ∨
               ly (e.loc - h.base) = some (e.ty, e.width)))) ∨
@@ -100,7 +100,7 @@ def ExecutionOfFrom (code : Code) (hw : Hw) (outside device : Ctx → Bool) (cle
           ∀ f, r < f → f < p.1 → x.event f ≠ some (.flushDev c h.base h.gen))) ∧
         ∃ n c' size o lb k pu du ly shp, (x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) ∨
           ∃ content, x.event n = some (.allocFresh c' h.base size h.gen o lb k pu du ly shp content)) ∧
-          OnPages hw h.base size e.loc ∧
+          (k = .key → x.StaleBefore hw c h p.1) ∧ OnPages hw h.base size e.loc ∧
           (¬ x.EndedBefore h.base h.gen p.1 →
             h.base ≤ e.loc → e.loc < h.base + size → ly (e.loc - h.base) = none ∨
               ly (e.loc - h.base) = some (e.ty, e.width)))) ∨
@@ -109,21 +109,21 @@ def ExecutionOfFrom (code : Code) (hw : Hw) (outside device : Ctx → Bool) (cle
         p.2 = .alloc c base size gen owner label .data purpose 0 (rawLayout size) label ∧
         (∀ b n, x.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧
         0 < size ∧ base % hw.pageWords = 0 ∧ size % hw.pageWords = 0 ∧ base + size ≤ 2 ^ 64 ∧
-        gen = ((x.cellsAt p.1 base).elim 0 fun c => c.2.1 + 1) ∧ label = clearance c ∧ owner = dom0 c) ∨
+        gen = ((x.cellsAt p.1 base).elim 0 fun c => c.2.1 + 1) ∧ label = clearance c ∧ owner = dom0 c ∧ c < 2 ^ 64) ∨
       (∃ base size gen owner label purpose content,
         p.2 = .allocFresh c base size gen owner label .data purpose 0 (rawLayout size) label content ∧
-        hw.zeroesFresh = false ∧
+        hw.zeroesFresh = false ∧ c < 2 ^ 64 ∧
         (∀ b n, x.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧
         0 < size ∧ base % hw.pageWords = 0 ∧ size % hw.pageWords = 0 ∧ base + size ≤ 2 ^ 64 ∧
-        gen = ((x.cellsAt p.1 base).elim 0 fun c => c.2.1 + 1)) ∨
+        gen = ((x.cellsAt p.1 base).elim 0 fun c => c.2.1 + 1) ∧ label = clearance c ∧ owner = dom0 c) ∨
       (∃ d h shp, p.2 = .grant c d h none shp ∧ device d = false ∧ shp = clearance c ∧
-        x.Holds c h p.1 ∧ x.LiveAt p.1 h.base h.gen) ∨
+        x.Holds c h p.1 ∧ x.LiveAt p.1 h.base h.gen ∧ c < 2 ^ 64) ∨
       (∃ d h shp, p.2 = .share c d h shp ∧ device d = false ∧ shp = clearance c ∧
-        x.Holds c h p.1 ∧ x.LiveAt p.1 h.base h.gen) ∨
-      (∃ c' hs shp, p.2 = .preempt c c' hs shp ∧ outside c' = false ∧ hw.noSignals = false ∧
-        hs = x.heldList c' p.1 ∧
-        shp = joinLabel ((x.heldList c' p.1).foldl
+        x.Holds c h p.1 ∧ x.LiveAt p.1 h.base h.gen ∧ c < 2 ^ 64) ∨
+      (∃ c' hs shp, p.2 = .preempt c c' hs shp ∧ outside c' = false ∧ x.StartedAt c' p.1 ∧ hs = x.heldList c' p.1 ∧
+        ((hw.noSignals = false ∧ shp = joinLabel ((x.heldList c' p.1).foldl
           (fun a h => joinLabel a (x.createdLabelAt h p.1)) 0) (clearance c)) ∨
+          (device c' = true ∧ c = busSide c' ∧ shp = 0))) ∨
       (∃ l g, p.2 = .flushDev c l g) ∨ (∃ d, p.2 = .resetDev d))) ∧
   x.handoff = canonicalHandoff x.event
 /-- An execution of `code` in B from the canonical entry controls (`ExecutionOfFrom` at `TCtl.init code`)

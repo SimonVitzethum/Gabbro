@@ -27,13 +27,15 @@ def allocKey : Option Ev → Option (Nat × Nat × CellKind)
 def lastKeyAt (evs : List Ev) (b u : Nat) : Option (Nat × Nat × CellKind) :=
   ((List.range u).reverse.find? fun a => allocAt b evs[a]?).bind fun a => allocKey evs[a]?
 /-- The contents of a cell with the first label, owner and kind may pass to a cell with the second: the label
-    flows, and owner and kind are the same (as A's `Cell.keepsFor`). -/
+    flows, and owner and kind are the same (as A's `Cell.keepsFor`); without a first cell, what an earlier start left
+    passes (as in A's `State.keeps`). -/
 def keyFlowsInto : Option (Nat × Nat × CellKind) → Option (Nat × Nat × CellKind) → Bool
   | some a, some b => decide (Flows a.1 b.1) && decide (a.2 = b.2) && decide (a.2.2 = b.2.2)
-  | _, _ => false
-/-- The event at `u` creates the cell of the durable region `dur` again and keeps its contents, as A does
-    (`State.keeps`): it creates the region, and the last cell created at its base before it has the same owner
-    and kind and a label that flows into its label. -/
+  | none, some _ => true
+  | _, none => false
+/-- The event at `u` creates the cell of the durable region `dur` and keeps its contents, as A does
+    (`State.keeps`): it creates the region, and the last cell created at its base before it, if any, has the
+    same owner and kind and a label that flows into its label. -/
 def keepsIn (dur : Option (Nat × Nat)) (evs : List Ev) (u : Nat) : Bool :=
   match dur with
   | some (b, n) => allocAt b evs[u]? && decide (allocExtent evs[u]? = some n) &&
@@ -171,7 +173,7 @@ def _root_.Gabbro.Core.Ref.TChoice.FitsB (x : Execution) (code : Code) (hw : Hw)
         ∃ tg, code.instr t.pc = some (.jump tg) ∧ pc' = t.pc + 1
   | .forward idx => ∃ r k off order ty width a' v, code.instr t.pc = some (.load r k off order ty width) ∧
       fw[idx]? = some (a', v) ∧ (a' = t.addr k off ∨ hw.storeBypass = true)
-  | .pass => ∃ ins, code.instr t.pc = some ins ∧ ins.passable = true
+  | .pass => ∃ ins, code.instr t.pc = some ins ∧ (ins.passable = true ∨ ∃ d, ins = .switchDomain d)
   | .alloc _ => (∃ k size label kind purpose layout exec,
       code.instr t.pc = some (.alloc k size label kind purpose layout exec)) ∨
       (∃ k st size label kind purpose layout exec,

@@ -48,7 +48,7 @@ theorem xEr_sw : ∀ i j, Sw xEr i j → i < j := by
   rcases hs with ⟨_, _, _, _, _, _, _, _, hi, _, hw, hrf⟩ | ⟨hlt, _⟩ | ⟨_, _, _, _, hlt, _, _, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨hlt, _⟩ |
     ⟨_, _, _, _, _, _, _, _, _, _, _, hlt, _⟩ | ⟨_, _, _, _, _, _, _, _, _, hlt, _⟩ |
     ⟨_, _, _, _, _, _, _, _, _, _, _, _, hlt, _, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, hlt, _, _, _⟩ |
-      ⟨_, _, _, hp, -⟩ | ⟨_, _, _, _, _, hpdr⟩
+      ⟨_, _, _, hp, -⟩ | ⟨_, _, _, _, _, hpdr⟩ | ⟨_, _, _, _, _, _, _, _, hlt, _⟩
   · rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     exact hrf.2.2.2.2
   · exact hlt
@@ -62,6 +62,7 @@ theorem xEr_sw : ∀ i j, Sw xEr i j → i < j := by
 
   · exact hp.2.2.2.1
   · exact hpdr.2.2.2.1
+  · exact hlt
 
 theorem xEr_hb : ∀ a b, Hb xEr a b → a < b := fun _ _ h => hb_forward_of (ofList_po_forward _ _) xEr_sw h
 
@@ -118,7 +119,8 @@ theorem xEr_noHb2 : ∀ a b, Hb xEr a b → a = 3 → False := by
     rcases h with ⟨_, _, _, _, _, _, _, _, hx, _, hw, hrf⟩ | ⟨_, hh⟩ | ⟨_, _, _, _, _, hx, _⟩ | ⟨_, _, _, hx, _⟩ |
       ⟨_, ⟨_, _, _, _, _, hy, _⟩ | ⟨_, _, _, _, _, hx, _⟩⟩ | ⟨_, _, _, _, _, _, _, hx, hy, _, _, _, _⟩ |
       ⟨_, _, _, _, _, hx, hy, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, _, hx, hy, _, _, _, _⟩ |
-      ⟨_, _, _, _, _, _, _, hx, hy, _, _, _, _⟩ | ⟨_, _, _, hp, hy⟩ | ⟨_, _, _, hx, hy, _⟩
+      ⟨_, _, _, _, _, _, _, hx, hy, _, _, _, _⟩ | ⟨_, _, _, hp, hy⟩ | ⟨_, _, _, hx, hy, _⟩ |
+      ⟨_, _, _, _, _, _, hx, _, _, _⟩
     · rcases xEr_cases 3 _ hx with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨h, _⟩
       · omega
       · omega
@@ -144,6 +146,7 @@ theorem xEr_noHb2 : ∀ a b, Hb xEr a b → a = 3 → False := by
     · rcases xEr_cases 3 _ hx with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨h, _⟩ <;> first | omega | cases heq
     · rcases xEr_cases 3 _ hx with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨h, _⟩ <;> first | omega | cases heq
     · rcases xEr_cases 3 _ hp.1 with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨h, _⟩ <;> first | omega | cases heq
+    · rcases xEr_cases 3 _ hx with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨h, _⟩ <;> first | omega | cases heq
     · rcases xEr_cases 3 _ hx with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨h, _⟩ <;> first | omega | cases heq
   | trans _ _ ih1 _ => exact ih1
 
@@ -325,11 +328,16 @@ theorem extraEr : ∀ j, j < 20 → j + 19 ≠ 32 → (bExtraList xEr PEr).getD 
     | exact switchesDeclared_of rfl | exact faithfulB_of rfl | exact joinEnded_of rfl
     | exact lockFifo_of rfl | exact preemptSilent_of_noPreempt (ofList_wf _ _ xEr_sw) rfl | exact (hne rfl).elim
 
+/-- No device is compromised in the erase run. -/
+theorem xEr_notTaken {c j : Nat} : ¬ xEr.TakenOver c j := by
+  rintro ⟨k, _, _, _, hk, _⟩
+  rcases xEr_cases k _ hk with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+
 theorem indepEr : (∀ j, j < bLegCount → j ≠ 32 → (bFullList xEr PEr).getD j True) ∧
     ¬ (bFullList xEr PEr).getD 32 True := by
   refine ⟨bFull_of (fun j hj _ => xEr_guarantees j hj) extraEr, fun h => ?_⟩
   have h' : ErasesOrdered xEr := h
-  rcases h'.1 3 4 hC eR1 none 0 0 hC rfl rfl xEr_started rfl rfl with hb | hb
+  rcases h'.1 3 4 hC eR1 none 0 0 hC rfl rfl xEr_started xEr_notTaken rfl rfl with hb | hb
   · exact xEr_noHb2 3 4 hb rfl
   · exact absurd (xEr_hb _ _ hb) (by omega)
 

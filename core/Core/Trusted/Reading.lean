@@ -76,6 +76,7 @@ def readStep (s : State) (evs : List Ev) : Step → Ev
   | .quarantine c via shp => .quarantine c (toHandle via) shp
   | .endCtx c shp => .endCtx c shp
   | .spawn c c' d => .spawn c c' d
+  | .spawnFail c c' d => .spawnFail c c' d
   | .join c c' => .join c c'
   | .switchDomain c d shp => .switchDomain c d shp
   | .clockRead c o => .clockRead c o

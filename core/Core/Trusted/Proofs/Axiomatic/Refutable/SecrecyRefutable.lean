@@ -15,8 +15,7 @@ namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
 
 /-- In one list, equal-length prefixes before the marked elements force the marked elements equal. -/
-theorem alloc_decomp_eq {l l' r r' : List (AllocRequestId × (Bool × Nat × Nat))}
-    {a b : AllocRequestId × (Bool × Nat × Nat)} (hlen : l.length = l'.length)
+theorem alloc_decomp_eq {α : Type} {l l' r r' : List α} {a b : α} (hlen : l.length = l'.length)
     (heq : l ++ a :: r = l' ++ b :: r') : a = b := by
   induction l generalizing l' with
   | nil =>
@@ -33,9 +32,8 @@ theorem alloc_decomp_eq {l l' r r' : List (AllocRequestId × (Bool × Nat × Nat
       simp only [List.length_cons] at hlen
       exact ih (by omega) heq.2
 
-/-- Equal request lists make the same allocator choices. -/
-theorem sameAlloc_of_eq {x x' : Execution} (h : x.allocRequests = x'.allocRequests) :
-    x.SameAllocatorChoices x' := by
+/-- A history of requests answers as itself. -/
+theorem answersByHistory_of_eq {α β : Type} {h₁ h₂ : List (α × β)} (h : h₁ = h₂) : AnswersByHistory h₁ h₂ := by
   intro l l' r r' a b h1 h2 h3
   have hlen : l.length = l'.length := by
     have hl := congrArg List.length h3
@@ -45,9 +43,14 @@ theorem sameAlloc_of_eq {x x' : Execution} (h : x.allocRequests = x'.allocReques
   have hab : a = b := alloc_decomp_eq hlen (h1.symm.trans (h.trans h2))
   rw [hab]
 
+/-- Equal request lists make the same allocator choices. -/
+theorem sameAlloc_of_eq {x x' : Execution} (h : x.allocRequests = x'.allocRequests)
+    (hs : x.spawnRequests = x'.spawnRequests) : x.SameAllocatorChoices x' :=
+  ⟨answersByHistory_of_eq h, answersByHistory_of_eq hs⟩
+
 /-- An execution stands for itself allocator-wise. -/
 theorem sameAlloc_refl (x : Execution) : x.SameAllocatorChoices x :=
-  sameAlloc_of_eq rfl
+  sameAlloc_of_eq rfl rfl
 
 /-- Two allocations of context `0`, each of size `1`. -/
 def allocRunA : Execution := Execution.ofList [
@@ -71,18 +74,25 @@ theorem sameAllocatorChoices_witness :
     allocRunA.allocRequests.length = 2 ∧ allocRunA.SameAllocatorChoices allocRunB ∧
       allocRunA.allocRequests = allocRunB.allocRequests := by
   have h1 : allocRunA.allocRequests = allocRunB.allocRequests := rfl
-  exact ⟨rfl, sameAlloc_of_eq h1, h1⟩
+  exact ⟨rfl, sameAlloc_of_eq h1 rfl, h1⟩
 
 /-- The clause bites: with the same identity sequence up to the second request, a refusal there
     against a grant violates `SameAllocatorChoices`. -/
 theorem sameAllocatorChoices_refuted : ¬ allocRunA.SameAllocatorChoices allocRunC := by
   intro h
-  have h2 := h [((0, 1, 0, 0, false, 0, [none]), (true, 4096, 0))]
+  have h2 := h.1 [((0, 1, 0, 0, false, 0, [none]), (true, 4096, 0))]
     [((0, 1, 0, 0, false, 0, [none]), (true, 4096, 0))] [] []
     ((0, 1, 0, 0, false, 0, [none]), (true, 8192, 0))
     ((0, 1, 0, 0, false, 0, [none]), (false, 0, 0)) rfl rfl rfl
   cases h2
 
+
+/-- The clause bites for starts too: the same start may not succeed in one run and fail in the other. -/
+theorem sameStarts_refuted : ¬ (Execution.ofList [.spawn 0 1 0] fun _ => 0).SameAllocatorChoices
+    (Execution.ofList [.spawnFail 0 1 0] fun _ => 0) := by
+  intro h
+  have h2 := h.2 [] [] [] [] ((0, 1, 0), true) ((0, 1, 0), false) rfl rfl rfl
+  cases h2
 
 /-- The execution with one answer of label `1` and payload `v` to context `0`. -/
 def secretAnswer (v : Nat) : Execution := Execution.ofList [.recv 0 ⟨0, 1, v⟩] (fun _ => 0)

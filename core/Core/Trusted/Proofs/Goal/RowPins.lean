@@ -106,7 +106,7 @@ theorem pin_erfuellbar {ds : List DeclLine} {missing : Nat}
     rcases h with ⟨pc, r, k, d, pu, hpc⟩ | ⟨pc, k, n, pu, al, hpc⟩ | ⟨pc, k, d, hpc⟩ |
       ⟨pc, k, sz, lb, pu, ly, ex, hpc⟩ | ⟨pc, k, st, sz, lb, pu, ly, ex, hpc⟩ <;>
       rw [hcode] at hpc <;> cases hpc
-  have hOut : (∀ c, (M.decl P).outside c = true → 32 * c ∈ rowsOfText P) := by
+  have hOut : (∀ c, (M.decl P).outside c = true → 32 * (c % 2 ^ 64) ∈ rowsOfText P) := by
     intro c hc
     rw [houtsideM c] at hc
     cases hc
@@ -203,7 +203,7 @@ theorem row24Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
     (by
       intro c
       show (declLines (printDeclText pin24Ds)).any (fun d => match d with
-        | .outside c' _ => c' == c | _ => false) = false
+        | .outside c' _ => c' == c | .device _ c' _ => busSide c' == c | _ => false) = false
       rw [pin24Ds_declLines]
       rfl)
     (by
@@ -329,7 +329,7 @@ theorem row25Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
     (by
       intro c
       show (declLines (printDeclText pin25Ds)).any (fun d => match d with
-        | .outside c' _ => c' == c | _ => false) = false
+        | .outside c' _ => c' == c | .device _ c' _ => busSide c' == c | _ => false) = false
       rw [pin25Ds_declLines]
       rfl)
     (by

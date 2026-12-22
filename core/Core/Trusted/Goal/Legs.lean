@@ -31,9 +31,9 @@ public import Core.Trusted.Axiomatic.FlowB
   The goal. Model = language: elaborated code and checker are computable functions of the text (guard
   refuses a goal theorem over an uncomputed model). Declarations, start domains, releases and selected
   rows are read from the text (`Decl.Text`); accepted programs declare only listed forms. The text fixes
-  answer labels, the durable region (crash ends every cell/handle in A/B/S; a durable cell recreated by
-  the same domain/kind with a label flowing from the old keeps its contents), S entry code, and allowed
-  domain switches (a switch clears registers). A executes code operationally, B as event graphs without
+  answer labels, the durable region (crash ends every cell/handle in A/B/S; a durable cell keeps its
+  contents when first created and when recreated by its domain/kind with a label flowing from the old), S entry code,
+  and allowed domain switches (a switch clears registers). A executes code operationally, B as event graphs without
   A; every leg is stated over A and B alike. For every accepted program and hardware choice the selected
   rows of `catalogue` admit: A runs satisfy all A guarantees and release only where declared; A runs read
   as B executions; B executions satisfy all B guarantees (memory limits, labels, clauses, clearance,
@@ -92,4 +92,10 @@ structure CodeModel where
   loadFree : Code → (Ctx → Domain) → Option (Nat × Nat) → (Loc → Nat) →
     Option (State × (Ctx → Ctl)) := Gabbro.Core.Ref.canonicalLoaderFreeCtl
 
+/-- The memory faults of the run `es` stay within the envelope the text declares: at most `k` words fault, each as often
+    as it likes. A text without an envelope selects row 3, so its runs have no fault. -/
+def WithinEnvelope (d : Decl) (es : List (Option CEv)) : Prop :=
+  ∀ k pt, d.faults = some (k, pt) → ∃ ls : List Nat, ls.length ≤ k ∧ ∀ l v, some (.env (.fault l v)) ∈ es → l ∈ ls
+/-- `WithinEnvelope` for an execution of B. -/
+def WithinEnvelopeB (d : Decl) (x : Execution) : Prop := ∀ k pt, d.faults = some (k, pt) → x.FaultsAtMost k
 end Gabbro.Core.Goal

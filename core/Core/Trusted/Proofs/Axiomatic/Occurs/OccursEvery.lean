@@ -19,22 +19,23 @@ namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
 
 
-/-- The events of the allocation-failure witness run: one failed allocation. -/
-def evsAF : List Ev := [.allocFail 0 1 0 .data 0 0 (fun _ => none) false 0 0]
+/-- The events of the allocation-failure witness run: one failed allocation, then one failed start. -/
+def evsAF : List Ev := [.allocFail 0 1 0 .data 0 0 (fun _ => none) false 0 0, .spawnFail 0 1 0]
 
-/-- The allocation-failure witness run: a single event, the failed allocation. -/
+/-- The allocation-failure witness run: the failed allocation and the failed start. -/
 def xAF : Execution := Execution.ofList evsAF (fun _ => 0)
 
-/-- The only event of the allocation-failure run is its failed allocation at index `0`. -/
+/-- The events of the allocation-failure run are its failed allocation at index `0` and its failed start at
+    index `1`. -/
 theorem xAF_cases : ∀ i e, xAF.event i = some e →
-    i = 0 ∧ e = .allocFail 0 1 0 .data 0 0 (fun _ => none) false 0 0 := by
+    (i = 0 ∧ e = .allocFail 0 1 0 .data 0 0 (fun _ => none) false 0 0) ∨ (i = 1 ∧ e = .spawnFail 0 1 0) := by
   intro i e h
   have h' : evsAF[i]? = some e := h
-  have hlt : i < 1 := (List.getElem?_eq_some_iff.mp h').1
-  have hi : i = 0 := by omega
-  subst hi
-  rw [show evsAF[0]? = some (.allocFail 0 1 0 .data 0 0 (fun _ => none) false 0 0) from rfl] at h'
-  exact ⟨rfl, (Option.some.inj h').symm⟩
+  have hlt : i < 2 := (List.getElem?_eq_some_iff.mp h').1
+  rcases i with _ | _ | i
+  · exact Or.inl ⟨rfl, (Option.some.inj h').symm⟩
+  · exact Or.inr ⟨rfl, (Option.some.inj h').symm⟩
+  · exact absurd hlt (by omega)
 
 /-- The failed allocation synchronises with nothing. -/
 theorem xAF_noSw : ∀ i j, ¬ Sw xAF i j := by
@@ -44,63 +45,63 @@ theorem xAF_noSw : ∀ i j, ¬ Sw xAF i j := by
     ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hn, hj⟩ | ⟨_, _, _, hi, _, _⟩
-  · rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hn, hj⟩ | ⟨_, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, hi, _, _, _⟩
+  · rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
       ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
     all_goals
       try rcases hi with hi | hi
     all_goals
-      rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
-  · rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
-  · rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
-  · rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
-  · rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
-  · rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
-  · rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
-  · rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
-  · rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+      rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
-  · rcases xAF_cases _ _ hn.1 with ⟨_, heq⟩; cases heq
-  · rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+  · rcases xAF_cases _ _ hn.1 with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 /-- The allocation-failure run is well formed. -/
 theorem xAF_wf : xAF.WellFormed := ofList_wellFormed _ _ xAF_noSw
 
 /-- Spatial safety of the allocation-failure run: it has no access and no comparison. -/
 theorem xAF_spatial : Spatial xAF := by
   refine ⟨⟨?_, ?_⟩, fun i _ _ _ _ _ _ hi => by
-    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq⟩
+    rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq⟩
   · intro i h e a d hi
-    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+    rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i h e hi
-    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+    rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
-/-- Temporality of the allocation-failure run: the failed allocation uses no handle, ends no cell and
-    creates none. -/
+/-- Temporality of the allocation-failure run: a failed allocation or start uses no handle, ends no cell
+    and creates none. -/
 theorem xAF_temporal : Temporal xAF := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩⟩
   · intro i ev c h hev huses
-    rcases xAF_cases i ev hev with ⟨_, rfl⟩
-    cases huses
+    rcases xAF_cases i ev hev with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> cases huses
   · intro i c key dest hev
-    rcases xAF_cases i _ hev with ⟨rfl, heq⟩ <;> cases heq
+    rcases xAF_cases i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro i c key nl v purpose algo dur nf hev
-    rcases xAF_cases i _ hev with ⟨rfl, heq⟩ <;> cases heq
+    rcases xAF_cases i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro f g base gen hf hg
     simp only [Execution.Ends] at hf
     rcases hf with ⟨c, h, d, _, heq, _, _⟩ | ⟨c, h, _, heq, _, _⟩ | ⟨c, h, _, heq, _, _⟩ <;>
-      rcases xAF_cases _ _ heq with ⟨_, h2⟩ <;> cases h2
+      rcases xAF_cases _ _ heq with ⟨_, h2⟩ | ⟨_, h2⟩ <;> cases h2
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
     rcases hca with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
-      rcases xAF_cases _ _ heq with ⟨_, heq⟩ <;> cases heq
+      rcases xAF_cases _ _ heq with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i l w hh ee hi _
-    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+    rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i l hi
-    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+    rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i h e v hi
-    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+    rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i h e v w hi _
-    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+    rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- Disjointness of the allocation-failure run: it creates no cell. -/
 theorem xAF_disjoint : Disjoint xAF := by
@@ -108,123 +109,122 @@ theorem xAF_disjoint : Disjoint xAF := by
       0 < s ∧ b + s ≤ 2 ^ 64 := by
     intro a b s g o l k p ha
     rcases ha with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
-      rcases xAF_cases _ _ heq with ⟨_, heq⟩ <;> cases heq
+      rcases xAF_cases _ _ heq with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   refine ⟨hsize, ?_⟩
   intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
   rcases ha with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
-    rcases xAF_cases _ _ heq with ⟨_, heq⟩ <;> cases heq
+    rcases xAF_cases _ _ heq with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- Race freedom of the allocation-failure run: it has no access. -/
 theorem xAF_raceFree : RaceFree xAF := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
-    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+    rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i j h e a d l w hh ee hi _ _ _ _
-    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+    rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i j l w hh ee h e a d _ hj _ _ _
-    rcases xAF_cases _ _ hj with ⟨_, heq⟩; cases heq
+    rcases xAF_cases _ _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i j h e a d h' e' v w _ hj _ _ _
-    rcases xAF_cases _ _ hj with ⟨_, heq⟩; cases heq
+    rcases xAF_cases _ _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i j h' e' v w h e a d hi _ _ _ _
-    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+    rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- Currency of the allocation-failure run: it has no access, send or grant. -/
 theorem xAF_current : Current xAF := by
   refine ⟨?_, ?_, ?_⟩
   · intro i h e a d hi
-    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+    rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c m ch r a hi
-    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+    rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c d h a shp hi
-    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+    rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- The allocation-failure run leaks nothing: it ends no context. -/
 theorem xAF_noLeak : NoLeak xAF := by
   refine noLeak_of_held ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i c h shp hi _
-    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+    rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c l r shp hi
     refine ⟨?_, ?_⟩
     · intro a ha hai
-      rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+      rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro w hw hwi
-      rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+      rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c d h shp hi _
-    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+    rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c d l r shp hi
     refine ⟨?_, ?_⟩
     · intro a ha hai
-      rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+      rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro w hw hwi
-      rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+      rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c₀ c hsx l r shp hi
     refine ⟨?_, ?_⟩
     · intro a ha hai
-      rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+      rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro w hw hwi
-      rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+      rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- Confinement of the allocation-failure run: it grants nothing. -/
 theorem xAF_confined : Confined xAF := by
   intro i c d h a shp hi
-  rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+  rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- Lock discipline of the allocation-failure run: it acquires and releases no lock. -/
 theorem xAF_lockDiscipline : LockDiscipline xAF := by
   constructor
   · intro i c l rank hi
-    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+    rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c l hi
-    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+    rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
-/-- Answer provenance of the allocation-failure run: the failed allocation cites no answer. -/
+/-- Answer provenance of the allocation-failure run: a failed allocation or start cites no answer. -/
 theorem xAF_askProvenance : AskProvenance xAF := by
   intro i e a c m hi hc _
-  rcases xAF_cases i e hi with ⟨_, rfl⟩
-  cases hc
+  rcases xAF_cases i e hi with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> cases hc
 
 /-- Constant time of the allocation-failure run: it compares nothing. -/
 theorem xAF_constTime : ConstTime xAF (some 0) := by
   intro i c a b dur fa fb n hi _
-  rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+  rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- No downward flow in the allocation-failure run: it sends nothing. -/
 theorem xAF_noDownFlow : NoDownFlow xAF := by
   intro i c m ch r a hi
-  rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+  rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- Cryptographic hygiene of the allocation-failure run: it accesses, encrypts, wraps and compares
     nothing. -/
 theorem xAF_cryptoHygiene : CryptoHygiene xAF := by
   have hnw : ∀ i c key dest, xAF.event i ≠ some (.wrap c key dest) := by
     intro i c key dest hi
-    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+    rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap hnw ?_ ?_⟩
   · intro i h e a d hi n size owner label purpose hc
-    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+    rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c key nonce purpose algo d nf hi
-    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+    rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c key dest hi
-    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+    rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c a b dur fa fb hct
-    rcases xAF_cases i _ hct with ⟨_, heq⟩; cases heq
+    rcases xAF_cases i _ hct with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i hi
-    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+    rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
   · intro i hi
-    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+    rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- Erasure of the allocation-failure run: it switches no domain and ends no cell. -/
 theorem xAF_erasure : Erasure xAF (fun _ => false) := by
   refine ⟨fun i c d' shp hi => ?_, fun i c d' shp hi => ?_, fun i h hend => ?_, fun i h hend => ?_⟩
-  · rcases xAF_cases _ _ hi with ⟨_, heq⟩ <;> cases heq
-  · rcases xAF_cases _ _ hi with ⟨_, heq⟩ <;> cases heq
+  · rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;>
-      rcases xAF_cases _ _ he with ⟨_, heq⟩ <;> cases heq
+      rcases xAF_cases _ _ he with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;>
-      rcases xAF_cases _ _ he with ⟨_, heq⟩ <;> cases heq
+      rcases xAF_cases _ _ he with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
-/-- Budgets of the allocation-failure run: its only event takes no time. -/
+/-- Budgets of the allocation-failure run: its events take no time. -/
 theorem xAF_budgetsMet : BudgetsMet xAF (fun _ => some 0) := by
   intro d b hb is hnodup _ hall
   have hzero : (is.filterMap fun i => (xAF.event i).map Ev.archDuration).sum = 0 := by
@@ -232,8 +232,7 @@ theorem xAF_budgetsMet : BudgetsMet xAF (fun _ => some 0) := by
     intro x hx
     obtain ⟨i, hi, hxi⟩ := List.mem_filterMap.mp hx
     rcases (Option.map_eq_some_iff.mp hxi) with ⟨e, hev, rfl⟩
-    rcases xAF_cases i e hev with ⟨_, rfl⟩
-    rfl
+    rcases xAF_cases i e hev with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> rfl
   rw [hzero]
   exact Nat.zero_le b
 
@@ -246,6 +245,9 @@ theorem xAF_consistent : Consistent xAF (some 0) (fun _ => some 0) (fun _ => tru
 
 /-- The failed allocation occurs in the allocation-failure run at index `0`. -/
 theorem occursAtAllocFail : xAF.event 0 = some (.allocFail 0 1 0 .data 0 0 (fun _ => none) false 0 0) := rfl
+
+/-- The failed start occurs in the allocation-failure run at index `1`. -/
+theorem occursAtSpawnFail : xAF.event 1 = some (.spawnFail 0 1 0) := rfl
 
 /-- Independence of the guarantee predicates: for each guarantee some execution breaks it and satisfies all
     others, with the parameters (`d`, budget, recover, outside) chosen freely per witness. This is

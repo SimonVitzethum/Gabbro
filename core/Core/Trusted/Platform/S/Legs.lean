@@ -52,8 +52,9 @@ def LiveAt (c i : Nat) : Prop :=
 /-- A window of the host onto the byte `a` is open for `party` at step `i` (with the right to write when `w`):
     a system call of the same start that the contract classifies as a grant to the party covers its page (the
     host maps whole pages of 4 KiB), and no call
-    that closes that window came since (up to `i` itself); or a party holding such a window handed it
-    to `party` inside the host (`giveWin`, as a grant/share between parties on A and B), no crash or
+    that closes that window came since (up to `i` itself); or a party holding such a window, but no device (its bus
+    side passes nothing on, as on A and B), handed it to `party` inside the host (`giveWin`, as a grant/share
+    between parties on A and B), no crash or
     closing call since, and the window handed on stayed open since: closing a window closes what was handed on from
     it, as a `revoke` on A and B takes the cell from every holder. The host sees these calls, never the marks. -/
 inductive WindowOpen : Nat → Nat → Nat → Bool → Prop where
@@ -66,7 +67,7 @@ inductive WindowOpen : Nat → Nat → Nat → Bool → Prop where
       (∀ j s' k' n' args' r' ps', g < j → j ≤ i → tr[j]? = some (s', SEv.call k' n' args' r' ps') →
         img.io.revokes n' args' ≠ some (party, base)) →
       WindowOpen party a i w
-  | transfer {party a i g s src base size w'} :
+  | transfer {party a i g s src base size w'} : img.decl.device src = false →
       g < i → tr[g]? = some (s, SEv.giveWin src party base size w') →
       base / hw.pageBytes * hw.pageBytes ≤ a →
       a < (base + size + hw.pageBytes - 1) / hw.pageBytes * hw.pageBytes →
@@ -269,13 +270,13 @@ def LockExclusive : Prop :=
 /-- Confinement on S: a give passes a live region the giving thread holds, the right to write only when it holds that
     right itself (as in A and B, where a protect only ever clears the write right); a region given to an outside party
     or a device carries a label within the party's (`SDecl.partyLabel`), and the give is the host's grant of exactly
-    that region with that right, and the region fills whole pages of 4 KiB (the host maps whole pages, `WindowOpen`, so
-    no other data shares a page the party reaches, as in A and B); every grant the host sees is such a give; no region
-    ends while a window onto it is open; a region given to a context of the image goes to one that runs (a thread of it
-    that has not exited), as in A and B, so no give parks a region where no exit checks it (a window handed on inside
-    the host, `giveWin`, is the parties' act, not the program's: it opens nothing the giver has not, and `Secure` sees
-    what its receiver reads); and a stop forces out only a thread that a thread of the stopping thread's context started
-    in the same start (as A forces out only a context the forcing one spawned). -/
+    that region with that right, and the region fills whole pages of 4 KiB (the host maps whole pages, `WindowOpen`,
+    so no other data shares a page the party reaches, as in A and B), none of them durable; every grant the host sees
+    is such a give; no region ends while a window onto it is open; a region given to a context of the image goes to
+    one that runs (a thread of it that has not exited), as in A and B, so no give parks a region where no exit checks
+    it (a window handed on inside the host, `giveWin`, is the parties' act, not the program's: it opens nothing the
+    giver has not, and `Secure` sees what its receiver reads); and a stop forces out only a thread that a thread of
+    the stopping thread's context started in the same start (as A forces out only a context the forcing one spawned). -/
 def Confined : Prop :=
   (∀ i k to base keep w, tr.thread i = some k → tr.op img i = some (.give to base keep w) →
     HoldsWith tr img k base i w ∧ (∃ c s l, Allocates tr img c base s l ∧ LiveAt tr img c i) ∧
@@ -283,7 +284,8 @@ def Confined : Prop :=
       LiveAt tr img c i → LFlows l (img.decl.partyLabel to)) ∧
       ∃ s n args r ps c size l, tr[i]? = some (s, SEv.call k n args r ps) ∧
         img.io.grants n args = some (to, base, size, w) ∧ Allocates tr img c base size l ∧ LiveAt tr img c i ∧
-        base % hw.pageBytes = 0 ∧ size % hw.pageBytes = 0)) ∧
+        base % hw.pageBytes = 0 ∧ size % hw.pageBytes = 0 ∧
+        ∀ b n, img.decl.durable = some (b, n) → base + size ≤ 8 * b ∨ 8 * (b + n) ≤ base)) ∧
   (∀ i s k n args r ps to base size w, tr[i]? = some (s, SEv.call k n args r ps) →
     img.io.grants n args = some (to, base, size, w) → ∃ keep, tr.op img i = some (.give to base keep w)) ∧
   (∀ f base party, EndsRegion tr img f base → ¬ WindowOpen tr img hw party base f false) ∧
@@ -351,7 +353,7 @@ def Erasure (s : SState) : Prop :=
         SHb tr img z i ∧
         (∀ th, tr.threadAt i b.thread = some th → ∀ p ∈ th.buf, ¬ (p.addr < a + 8 ∧ a < p.addr + p.bytes.length)) ∧
         ∀ x, a ≤ x → x < a + 8 → InDurable img x →
-          ∃ f s' k'' a', z < f ∧ f < i ∧ tr[f]? = some (s', SEv.flushDone k'' a') ∧ a' / 64 = x / 64 ∧ s'.mem x = 0
+          ∃ f s' k'' a', z < f ∧ f < i ∧ tr[f]? = some (s', SEv.flushDone k'' a') ∧ a' ≤ x ∧ x < a' + 8 ∧ s'.mem x = 0
 
 /-- Memory limits on S: at every step, the distinct live regions allocated by threads of a domain with a
     limit add up to at most the limit, counted in words of eight bytes as the declaration (and A and B) count. -/

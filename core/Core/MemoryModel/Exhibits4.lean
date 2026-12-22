@@ -145,8 +145,8 @@ theorem wrcEx_sw_false {i j : Nat} (h : Sw wrcEx i j) : False := by
                   · obtain ⟨_, _, _, _, hev⟩ := hrv
                     rcases wrcEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
                       ⟨rfl, h2⟩ | ⟨rfl, h2⟩ <;> cases h2
-                  · obtain ⟨_, _, _, hev, -, -⟩ := hrv
-                    rcases wrcEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ <;> cases h2
+                  · rcases hrv with ⟨_, _, _, hev, -, -⟩ | ⟨_, _, _, _, _, _, hev, -, -, -⟩ <;>
+                      rcases wrcEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ <;> cases h2
 
 theorem wrcEx_hb_cases {i j : Nat} (h : Hb wrcEx i j) :
     (i = 1 ∧ j = 2) ∨ (i = 3 ∧ j = 4) := by

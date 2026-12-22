@@ -4,6 +4,7 @@ public import Core.Trusted.Goal.LegsS
 public import Core.Trusted.Proofs.AB.Run.Theorem
 public import Core.Trusted.Proofs.AB.Run.Theorem.TheoremMain
 public import Core.Trusted.Proofs.Goal.WaitsGroupNil
+public import Core.Trusted.Proofs.Code.ComposeCuts
 public import Core.Trusted.Proofs.Platform.Hardware
 public import Core.Trusted.Proofs.Platform.S.Contract
 
@@ -225,9 +226,9 @@ theorem waitsGroupWitnessA_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessA 
   obtain ⟨h, _, hkey, hfaults, hcpufaults, -, -, -⟩ := waitModel_witness_hw
   refine ⟨waitModel, [waitTextA, waitTextB], fun _ => h, [⟨0, 1, 0, 0, 0, 0, 0, 0⟩],
     fun _ => ((fun k => waitModel.init ([waitTextA, waitTextB].getD k "")), []),
-    fun _ _ => none, 0, 0,
+    fun _ _ => none, 0,
     [(0, 0), (1, 0)], ?_, ⟨fun k => k, fun l hl => ?_⟩, ?_, ?_, ?_,
-    waitsGroup_dual, rfl, fun _ => SysStep.wait, ?_, ?_, Or.inl rfl, ?_, ?_, ?_⟩
+    waitsGroup_dual, rfl, fun _ => SysStep.wait, ?_, ?_, ?_⟩
   · intro hh
     cases hh
   · rw [List.mem_singleton] at hl
@@ -244,11 +245,8 @@ theorem waitsGroupWitnessA_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessA 
     · exact (hkey waitTextB (Or.inr rfl)).1
   · intro k _
     exact ⟨hfaults, hcpufaults⟩
-  · intro s _ hs hb
-    omega
-  · intro s hs _
-    omega
-  · exact Nat.zero_le 0
+  · intro l _
+    exact sessionWhole_noCrash fun s hs => absurd hs (Nat.not_lt_zero s)
   · intro hh
     cases hh
   · intro p hp

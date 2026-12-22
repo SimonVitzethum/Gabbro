@@ -194,7 +194,7 @@ noncomputable def CodeModel.lowObsBFrom (M : CodeModel) (p : String) (h : Hw) (�
 noncomputable def CodeModel.lowObsB (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) (hs : List Execution) :
     List (Obs × Nat) × List ((Nat → Option Nat) × Nat) × List ((Ctx → Prop) × Nat) × List (Input × Nat) :=
   M.lowObsBFrom p h ℓ (M.execsB p h) hs
-/-- Declared device contexts: the named assumption is the real device acts as its class program. -/
+/-- Declared device contexts: a device acts as its class program until its bus side takes over (`busSide`). -/
 def deviceCtx (p : String) (c : Ctx) : Bool := (devicesOfText p).any fun dv => dv.2.1 == c
 /-- The guarantees of the A run taking `es`. -/
 def CodeModel.AGuarantees (M : CodeModel) (p : String) (hw : Hw) (es : List (Option CEv)) : Prop :=

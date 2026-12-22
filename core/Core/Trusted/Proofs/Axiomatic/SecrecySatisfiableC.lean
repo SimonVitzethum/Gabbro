@@ -37,14 +37,19 @@ theorem not_extends_of_event0 {c s : Execution} (hc : c.event 0 = some (Ev.recv 
 /-- The allocator pinning is symmetric in the two runs. -/
 theorem sameAlloc_symm {x' x : Execution} (h : x'.SameAllocatorChoices x) :
     x.SameAllocatorChoices x' :=
-  fun l l' r r' a b h1 h2 h3 => (h l' l r' r b a h2 h1 h3.symm).symm
+  ⟨fun l l' r r' a b h1 h2 h3 => (h.1 l' l r' r b a h2 h1 h3.symm).symm,
+    fun l l' r r' a b h1 h2 h3 => (h.2 l' l r' r b a h2 h1 h3.symm).symm⟩
 
-/-- No allocation requests at all: the allocator pinning holds vacuously. -/
-theorem sameAlloc_of_reqs_nil {x x' : Execution} (hx : x.allocRequests = []) :
-    x.SameAllocatorChoices x' := by
-  intro l l' r r' a b h1 _ _
-  rw [hx] at h1
-  cases l <;> cases h1
+/-- No allocation requests and no starts at all: the allocator pinning holds vacuously. -/
+theorem sameAlloc_of_reqs_nil {x x' : Execution} (hx : x.allocRequests = [])
+    (hs : x.spawnRequests = [] := by rfl) : x.SameAllocatorChoices x' := by
+  constructor
+  · intro l l' r r' a b h1 _ _
+    rw [hx] at h1
+    cases l <;> cases h1
+  · intro l l' r r' a b h1 _ _
+    rw [hs] at h1
+    cases l <;> cases h1
 
 /-- Every extension of a secret prefix, over the ten prefixes, is matched by an extension of its zeroed
     counter-prefix. -/
@@ -218,7 +223,7 @@ theorem executionOf_erfuellbar :
     cases h
   have hsw : ∀ i j, Sw (Execution.ofList [] (fun _ => 0)) i j → i < j := by
     intro i j h
-    rcases h with h | h | h | h | h | h | h | h | h | h | h
+    rcases h with h | h | h | h | h | h | h | h | h | h | h | h
     · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hij⟩ := h
       exact hij
     · exact h.1
@@ -239,6 +244,8 @@ theorem executionOf_erfuellbar :
       exact hnw.2.2.2.1
     · obtain ⟨_, _, _, _, _, hpdr⟩ := h
       exact hpdr.2.2.2.1
+    · obtain ⟨_, _, _, _, _, _, _, _, hij, _⟩ := h
+      exact hij
   have hwf : (Execution.ofList [] (fun _ => 0)).WellFormed :=
     ofList_wf [] (fun _ => 0) hsw
   have hrun : Runtime (Execution.ofList [] (fun _ => 0)) := by

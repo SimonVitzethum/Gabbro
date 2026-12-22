@@ -39,6 +39,7 @@ theorem apply_canon_a2b_timing2 {s s' : State} (h : coreEquivState s s') {t : St
   | glitchPc a1 a2 a3 a4 a5 a6 => dsimp only [thirdC] at hthird; cases hthird
   | preempt a1 a2 => dsimp only [thirdC] at hthird; cases hthird
   | allocFail a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 => dsimp only [thirdC] at hthird; cases hthird
+  | spawnFail a1 a2 a3 => dsimp only [thirdC] at hthird; cases hthird
   | undRead a1 => dsimp only [thirdC] at hthird; cases hthird
   | undWrite a1 a2 => dsimp only [thirdC] at hthird; cases hthird
   | undReg a1 a2 a3 a4 a5 a6 => dsimp only [thirdC] at hthird; cases hthird
@@ -95,6 +96,7 @@ theorem apply_canon_a2b_rest_second {s s' : State} (h : coreEquivState s s') {t 
   | hwFlip a1 a2 => exact hcore
   | fork a1 => exact hcore
   | glitchPc a1 a2 a3 a4 a5 a6 => exact hcore
+  | spawnFail a1 a2 a3 => exact hcore
   | lockWait a1 a2 => dsimp only [thirdC] at hthird; cases hthird
   | tick a1 a2 a3 => dsimp only [thirdC] at hthird; cases hthird
   | touch a1 a2 a3 => dsimp only [thirdC] at hthird; cases hthird
@@ -194,6 +196,7 @@ theorem apply_canon_a2b_rest {s s' : State} (h : coreEquivState s s') {t : Step}
   | hwFlip a1 a2 => exact hcore
   | fork a1 => exact hcore
   | glitchPc a1 a2 a3 a4 a5 a6 => exact hcore
+  | spawnFail a1 a2 a3 => exact hcore
   | lockWait a1 a2 => dsimp only [thirdC] at hthird; cases hthird
   | tick a1 a2 a3 => dsimp only [thirdC] at hthird; cases hthird
   | touch a1 a2 a3 => dsimp only [thirdC] at hthird; cases hthird
@@ -392,6 +395,7 @@ theorem apply_canon_b2b {s s' : State} (h : coreEquivState s s') {t : Step}
   | hwFlip a1 a2 => exact hcore
   | fork a1 => exact hcore
   | glitchPc a1 a2 a3 a4 a5 a6 => exact hcore
+  | spawnFail a1 a2 a3 => exact hcore
   | protect c via shp =>
     exact apply_protect_coreEquiv hcore
   | undWrite l v => exact coreEquivState_undWrite hcore l v

@@ -52,7 +52,7 @@ theorem xFlow_noSw : ∀ i j, ¬ Sw xFlow i j := by
     ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩
+    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, hi, _, _, _⟩
   · have hc := xFlow_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
@@ -86,6 +86,8 @@ theorem xFlow_noSw : ∀ i j, ¬ Sw xFlow i j := by
   · have hc := xFlow_cases i _ hp.1
     rcases hc with ⟨_, heq⟩
     cases heq
+  · have hc := xFlow_cases i _ hi
+    rcases hc with ⟨_, heq⟩ <;> cases heq
   · have hc := xFlow_cases i _ hi
     rcases hc with ⟨_, heq⟩ <;> cases heq
 

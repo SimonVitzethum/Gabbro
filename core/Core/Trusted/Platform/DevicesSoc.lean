@@ -12,9 +12,10 @@ namespace Gabbro.Core.LibAB
 
 open Gabbro.Core.Ref
 
-/-- A measurement and attestation unit (TPM-like). Its attestation key (handle `1`) and its measurement
-    register (handle `2`) live in cells the unit creates itself and never passes on: no program can use the key
-    or change the register, which only an extend changes, as a real register is extend-only. The key store is
+/-- A measurement and attestation unit (TPM-like). Its attestation key (handle `1`) lives in a cell the unit creates
+    itself and never passes on, its measurement register in a register of the unit (data register `2`, zero at every
+    start): no program can use the key or change the register, which only an extend changes, as a real register is
+    extend-only, and neither is on the bus. The key store is
     volatile (`Hw.keyOf`), so the key is fresh at every start; that a verifier learns each start's key (a TPM
     certifies a fresh attestation key under its persistent endorsement key) is a named assumption
     (`Goal.Legs`).
@@ -27,7 +28,7 @@ open Gabbro.Core.Ref
     collision case no clause or declared bound excludes. A keyed
     hash is deterministic, so under cryptographic hygiene a key without a nonce serves one operation: an
     attestation key gives one quote, and a program that quotes again needs a unit with a fresh key.
-    The unit creates its two cells with a status (register `10`); when the provider refuses one, the unit stays
+    The unit creates its key cell with a status (register `10`); when the provider refuses it, the unit stays
     idle at that point and never uses the empty handle. -/
 def tpmProgram (purpose : Nat) : List Instr :=
   [ .const 0 0, .const 1 1, .const 3 3, .const 5 4,
@@ -35,27 +36,22 @@ def tpmProgram (purpose : Nat) : List Instr :=
     .allocS 1 10 1 0 1 purpose (fun _ => some (0, 1)) false,
     .branch 10 8,
     .jump 7,
-    .allocS 2 10 1 0 0 0 (fun _ => some (0, 1)) false,
-    .branch 10 11,
-    .jump 10,
+    .const 2 0,
     .load 6 0 0 .acq 0 1,
-    .branch 6 14,
-    .jump 11,
+    .branch 6 12,
+    .jump 9,
     .arith .eq 7 6 1,
-    .branch 7 23,
-    .load 8 2 0 .na 0 1,
-    .load 9 0 3 .na 0 1,
-    .hash 8 8 9,
+    .branch 7 20,
+    .load 9 0 3 .rlx 0 1,
+    .hash 8 2 9,
     .mac 8 1 8 purpose,
-    .store 0 5 8 .na 0 1 none,
+    .store 0 5 8 .rlx 0 1 none,
     .store 0 0 0 .rel 0 1 none,
-    .jump 11,
-    .load 8 2 0 .na 0 1,
-    .load 9 0 1 .na 0 1,
-    .hash 8 8 9,
-    .store 2 0 8 .na 0 1 none,
+    .jump 9,
+    .load 9 0 1 .rlx 0 1,
+    .hash 2 2 9,
     .store 0 0 0 .rel 0 1 none,
-    .jump 11 ]
+    .jump 9 ]
 
 /-- A memory scrubber (ECC): it compares each data word with its check word (read relaxed: the row names that
     the scrubbed region is accessed atomically) and logs a mismatching index (word `1` of its log cell) only
@@ -74,8 +70,8 @@ def eccScrubberProgram (size : Nat) : List Instr :=
     .branch 7 22,
     .load 10 2 2 .acq 0 1,
     .branch 10 22,
-    .store 2 1 3 .na 0 1 none,
-    .load 8 2 0 .na 0 1,
+    .store 2 1 3 .rlx 0 1 none,
+    .load 8 2 0 .rlx 0 1,
     .arith .add 8 8 1,
     .store 2 0 8 .rel 0 1 none,
     .store 2 2 1 .rel 0 1 none,
@@ -100,21 +96,21 @@ def translationProgram (tableSize pageSize : Nat) : List Instr :=
     .load 6 0 0 .acq 0 1,
     .branch 6 12,
     .jump 9,
-    .load 10 0 3 .na 0 1,
-    .load 7 0 1 .na 0 1,
+    .load 10 0 3 .rlx 0 1,
+    .load 7 0 1 .rlx 0 1,
     .const 16 tableSize,
     .arith .lt 17 7 16,
     .branch 17 18,
     .jump 25,
     .arith .eq 13 10 2,
     .branch 13 41,
-    .load 8 4 7 .na 0 1,
+    .load 8 4 7 .rlx 0 1,
     .branch 8 44,
-    .load 8 1 7 .na 0 1,
-    .store 4 7 8 .na 0 1 none,
+    .load 8 1 7 .rlx 0 1,
+    .store 4 7 8 .rlx 0 1 none,
     .branch 8 44,
-    .store 2 1 7 .na 0 1 none,
-    .load 12 2 0 .na 0 1,
+    .store 2 1 7 .rlx 0 1 none,
+    .load 12 2 0 .rlx 0 1,
     .arith .add 12 12 1,
     .store 2 0 12 .rel 0 1 none,
     .store 0 0 0 .rel 0 1 none,
@@ -122,17 +118,17 @@ def translationProgram (tableSize pageSize : Nat) : List Instr :=
     .pick 3 21,
     .jump 33,
     .branch 10 37,
-    .load 11 3 9 .na 0 1,
-    .store 0 4 11 .na 0 1 none,
+    .load 11 3 9 .rlx 0 1,
+    .store 0 4 11 .rlx 0 1 none,
     .jump 39,
-    .load 11 0 4 .na 0 1,
-    .store 3 9 11 .na 0 1 none,
+    .load 11 0 4 .rlx 0 1,
+    .store 3 9 11 .rlx 0 1 none,
     .store 0 0 0 .rel 0 1 none,
     .jump 9,
-    .store 4 7 0 .na 0 1 none,
+    .store 4 7 0 .rlx 0 1 none,
     .store 0 0 0 .rel 0 1 none,
     .jump 9,
-    .load 9 0 2 .na 0 1,
+    .load 9 0 2 .rlx 0 1,
     .const 18 pageSize,
     .arith .lt 19 9 18,
     .branch 19 49,
@@ -186,7 +182,7 @@ def interruptControllerProgram (lines : Nat) : List Instr :=
     .jump 13,
     .load 7 1 1 .acq 0 1,
     .branch 7 19,
-    .store 1 0 3 .na 0 1 none,
+    .store 1 0 3 .rlx 0 1 none,
     .store 1 1 1 .rel 0 1 none,
     .jump 13 ]
 
@@ -226,12 +222,12 @@ def microcodeProgram (digest : Nat) : List Instr :=
     .load 3 0 0 .acq 0 1,
     .branch 3 8,
     .jump 5,
-    .load 4 1 0 .na 0 1,
+    .load 4 1 0 .rlx 0 1,
     .hash 5 4 0,
     .arith .eq 7 5 2,
     .branch 7 13,
     .jump 14,
-    .store 0 1 4 .na 0 1 none,
+    .store 0 1 4 .rlx 0 1 none,
     .store 0 0 0 .rel 0 1 none,
     .jump 5 ]
 
@@ -259,7 +255,7 @@ def rngProgram (qbase stride : Nat) : List Instr :=
     .branch 13 12,
     .jump 8,
     .msgPayload 3 0,
-    .store 0 0 3 .na 0 1 none,
+    .store 0 0 3 .rlx 0 1 none,
     .store 0 1 1 .rel 0 1 none,
     .arith .add 7 7 8,
     .jump 5 ]
@@ -291,15 +287,16 @@ def timerProgram (bit : Nat) : List Instr :=
 /-- A power controller that starts cores (PSCI-like): it starts the context the request names (word `1`). A
     context starts at most once per start of the machine, so turning a core on again starts a fresh context the
     driver names, which resumes from the state the core's software saved, as a core powered up again begins at
-    its entry. -/
+    its entry. Word `1` then says whether the core started (one) or not (zero). -/
 def powerProgram (dom : Nat) : List Instr :=
   [ .const 0 0, .const 1 1,
     .pick 0 0,
     .load 2 0 0 .acq 0 1,
     .branch 2 6,
     .jump 3,
-    .load 3 0 1 .na 0 1,
-    .spawn 3 dom,
+    .load 3 0 1 .rlx 0 1,
+    .spawn 4 3 dom,
+    .store 0 1 4 .rlx 0 1 none,
     .store 0 0 0 .rel 0 1 none,
     .jump 3 ]
 

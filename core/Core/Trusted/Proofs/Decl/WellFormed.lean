@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Decl.WellFormed
+public import Core.Trusted.Decl.Form
 
 @[expose] public section
 
@@ -104,5 +105,51 @@ theorem DeclsWellFormed_erfuellbar : ∃ text, DeclsWellFormed text ∧
       exact absurd hl List.not_mem_nil
   · rw [hdecls]
     exact List.mem_singleton_self _
+
+/-! What the reader refuses: a register written as a word that starts with a digit or as `none` (`namesRead`), and the
+    braces of a block line in another order than the written one (`classifyLine`). -/
+
+/-- Satisfiable: an assignment of a named register to a named register names both as registers. -/
+theorem namesRead_erfuellbar : namesRead (.assign (.name ['r']) (.reg ['x'])) = true := rfl
+
+/-- A line that names a register whose word starts with a digit is refused, in an operand or an expression: `r = 0x10`
+    is no copy of a register called `0x10`. -/
+theorem namesRead_digit (d : Char) (w : List Char) (hd : d.isDigit = true) (r : Operand) (e : Expr) :
+    namesRead (.assign (.name (d :: w)) e) = false ∧ namesRead (.assign r (.reg (d :: w))) = false := by
+  have h : (d :: w != "none".toList && !(d :: w).head?.any Char.isDigit) = false := by
+    rw [List.head?_cons, Option.any_some, hd, Bool.not_true, Bool.and_false]
+  constructor
+  · unfold namesRead
+    refine List.all_eq_false.mpr ⟨d :: w, List.mem_append_left _ List.mem_cons_self, ?_⟩
+    rw [h]
+    exact Bool.false_ne_true
+  · unfold namesRead
+    refine List.all_eq_false.mpr ⟨d :: w, List.mem_append_right _ List.mem_cons_self, ?_⟩
+    rw [h]
+    exact Bool.false_ne_true
+
+/-- The word `none` names no register: it means an absent operand. -/
+theorem namesRead_none (e : Expr) : namesRead (.assign (.name "none".toList) e) = false := by
+  unfold namesRead
+  refine List.all_eq_false.mpr ⟨"none".toList, List.mem_append_left _ List.mem_cons_self, ?_⟩
+  rw [bne_self_eq_false, Bool.false_and]
+  exact Bool.false_ne_true
+
+/-- A line with an opening brace that is not its last character but separators, or a closing one that is not its first,
+    is bad. -/
+theorem classifyLine_braceOrder (line : List Char)
+    (h : line.contains '{' = true ∧ ((line.filter fun ch => !isSepChar ch).getLast? == some '{') = false ∨
+      line.contains '}' = true ∧ ((line.filter fun ch => !isSepChar ch).head? == some '}') = false) :
+    classifyLine line = .bad := by
+  unfold classifyLine
+  rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩
+  · simp only [h1, h2, Bool.true_or, Bool.not_true, Bool.or_self, Bool.and_false, Bool.false_and, if_true,
+      Bool.false_eq_true, if_false]
+  · simp only [h1, h2, Bool.or_true, Bool.not_true, Bool.or_self, Bool.and_false, if_true, Bool.false_eq_true,
+      if_false]
+
+/-- Satisfiable: the written forms stay read, `} else {` and `if r {`. -/
+theorem classifyLine_braces_erfuellbar : classifyLine ['}', ' ', 'e', 'l', 's', 'e', ' ', '{'] = .elseL ∧
+    classifyLine ['i', 'f', ' ', 'r', ' ', '{'] = .ifL (.name ['r']) := ⟨rfl, rfl⟩
 
 end Gabbro.Core.Ref

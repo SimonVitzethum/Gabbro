@@ -102,7 +102,7 @@ inductive Stmt where
   | erase (k : Operand)
   | persist (k : Operand)
   | protect (k : Operand)
-  | spawn (c : Operand) (d : Nat)
+  | spawn (st c : Operand) (d : Nat)
   | join (c : Operand)
   | stop
   | switchDomain (d : Nat)
@@ -160,7 +160,7 @@ def elaborateStmt (names : List (List Char)) : Stmt → Instr
   | .erase k => .erase (elaborateOperand names k)
   | .persist k => .persist (elaborateOperand names k)
   | .protect k => .protect (elaborateOperand names k)
-  | .spawn c d => .spawn (elaborateOperand names c) d
+  | .spawn st c d => .spawn (elaborateOperand names st) (elaborateOperand names c) d
   | .join c => .join (elaborateOperand names c)
   | .stop => .stop
   | .switchDomain d => .switchDomain d
@@ -306,7 +306,7 @@ def parseLineWords (words : List (List Char)) : Option Stmt :=
       | _ => none
     else if w == "spawn".toList then
       match rest with
-      | [c, d] => do return .spawn (parseOperand c) (← natWord d)
+      | [st, c, d] => do return .spawn (parseOperand st) (parseOperand c) (← natWord d)
       | _ => none
     else if w == "join".toList then
       match rest with

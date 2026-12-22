@@ -158,6 +158,12 @@ theorem segment_next {s : State} {evs : List Ev} {r : Step}
       exact ⟨(fun hh => by cases hh), (fun hh => by cases hh), (fun d hh => by cases hh),
         (fun h' e'' v' => Or.inl (fun hh => by cases hh))⟩)
       (by simpa only [Step.apply] using hmem)
+  | spawnFail a1 a2 a3 =>
+    exact key (.spawnFail a1 a2 a3) (fun e' heq => by
+      subst heq; simp only [readStep]
+      exact ⟨(fun hh => by cases hh), (fun hh => by cases hh), (fun d hh => by cases hh),
+        (fun h' e'' v' => Or.inl (fun hh => by cases hh))⟩)
+      (by simpa only [Step.apply] using hmem)
   | join a1 a2 =>
     exact key (.join a1 a2) (fun e' heq => by
       subst heq; simp only [readStep]

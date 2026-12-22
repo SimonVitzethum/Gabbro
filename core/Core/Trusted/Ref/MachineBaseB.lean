@@ -85,7 +85,7 @@ structure State where
   /-- The contexts forced out in this start (`preempt`): they run nothing more until a crash. -/
   forced : List Ctx := []
     /-- The durable region the text declares, if any: its word address and number of words. The
-      cell at its address with its extent is the durable cell; recreating it after a crash keeps contents. -/
+      cell at its address with its extent is the durable cell; creating it keeps contents (`State.keeps`). -/
   durRegion : Option (Nat × Nat) := none
     /-- The label of the memory shape so far: the union of the decision labels of every allocation
     and free so far (their `shape` fields; an outside allocation contributes its cell's label;
@@ -107,11 +107,6 @@ structure State where
     /-- Contexts that have held a handle so far, in first-appearance order: the holders a revocation,
     free or quarantine leaves a stale `devCache` entry for. Kept through a crash like `lockRank`. -/
   capCtxs : List Ctx := []
-    /-- Words a host copied out of memory (row 25, `Step.copyOut`): address and value then. A copy
-      stays readable after erasure in memory, which is what row 25 excludes. -/
-  copies : List (Loc × Nat) := []
-    /-- Words observed physically (row 26): word and value then, remanence after a crash included. -/
-  physSeen : List (Loc × Nat) := []
   /-- Words a fresh allocation (row 31) left free and nothing has since valued: read at top label. -/
   freshFree : List Loc := []
     /-- Foreign mappings the host made (row 25, `Step.aliasPage`): triples (virtual base, physical
@@ -235,13 +230,14 @@ def Cell.keepsFor (cell : Cell) (owner : Domain) (label : Label) (kind : Kind) (
   decide (Flows cell.label label) && decide (cell.owner = owner) && decide (cell.kind = kind) &&
     decide (kind = .data → cell.exec = exec)
 
-/-- Context `c` creating a cell at `base`/`size`: the cell's label flows into the new cell's label
-only for a durable recreation (same domain/kind, `creator`/`spawn` records), else the label is the
-creating step's. -/
+/-- Context `c` creating the durable region exactly (`base`, `size`) keeps the contents it finds: without an earlier
+cell of the run what an earlier start or the loader left there, else what the earlier cell passes on (`Cell.keepsFor`).
+`CrashScoped` refuses every later creation that keeps nothing, so no start reads the region below its label. -/
 def State.keeps (s : State) (c : Ctx) (base size : Nat) (label : Label) (kind : Kind) (exec : Bool) : Bool :=
   match s.durRegion, s.cells base with
   | some (b, n), some cell => decide (base = b) && decide (size = n) && cell.keepsFor (s.dom c) label kind exec
-  | _, _ => false
+  | some (b, n), none => decide (base = b) && decide (size = n)
+  | none, _ => false
 
 /-- The duration a step charges to the domain of its context: only a tick charges, the duration of the instruction
 before it; the duration fields of other steps

@@ -7,10 +7,10 @@ public import Core.Trusted.Code
   Catalogue-conformant starts (PERFECT-MODEL §8 step M2): no cell allocated, no context ended, no event
   recorded, no nonce/key used, no lock held, no answer received/asked; every context runs in its declared
   domain, context 0 started and others not; tickets/ranks initial. Durable-region contents are free
-  (previous deployment, foreign disk, loader data); words outside the region are zero — a program may not
-  read its durable cell at a start as fresh (first allocation zeroes it; recovery must hold for every
-  starting contents). Starting register contents are free at the top label (`AdmissibleCtl`/`Ctl`:
-  entry address, any word/handle in registers at top label, `taken`/`owed` initial). -/
+  (previous deployment, foreign disk, loader data) and the first creation of the region keeps them
+  (`State.keeps`), so a program may not read its durable cell as fresh; words outside it are zero.
+  Starting register contents are free at the top label (`AdmissibleCtl`/`Ctl`: entry address, any
+  word/handle in registers at top label, `taken`/`owed` initial). -/
 
 @[expose] public section
 
@@ -31,7 +31,7 @@ def AdmissibleStart (s : State) : Prop :=
   s.nextTicket = (fun _ => 0) ∧ s.serving = (fun _ => 0) ∧ s.ticket = (fun _ _ => none) ∧
   s.bypass = [] ∧ s.sinceStart = [] ∧ s.revoked = [] ∧ s.creator = (fun _ _ => 0) ∧
   s.spawner = (fun _ => none) ∧ s.forced = [] ∧ s.shapeLab = 0 ∧ s.archElapsed = (fun _ => 0) ∧
-  s.devCache = [] ∧ s.devPending = [] ∧ s.copies = [] ∧ s.physSeen = [] ∧ s.capCtxs = [] ∧
+  s.devCache = [] ∧ s.devPending = [] ∧ s.capCtxs = [] ∧
     s.freshFree = [] ∧ s.aliases = [] ∧ s.regOf = (fun _ _ => (0, 0))
 
 def State.at (dom : Ctx → Domain) (dur : Option (Nat × Nat)) (img : Loc → Nat) : State :=

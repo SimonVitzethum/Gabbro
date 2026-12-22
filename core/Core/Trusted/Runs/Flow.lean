@@ -38,7 +38,7 @@ def Instr.flow : Instr → List Reg × List Reg × List Reg × List Reg
   | .erase k => ([], [], [], [k])
   | .persist k => ([], [], [], [k])
   | .protect k => ([], [], [], [k])
-  | .spawn c _ => ([], [c], [], [])
+  | .spawn st c _ => ([st], [c], [], [])
   | .join c => ([], [c], [], [])
   | .clock r => ([r], [], [], [])
   | .crypto key nonce _ algo => ([], algo.toList, [], [key] ++ nonce.toList)
@@ -249,12 +249,17 @@ def Shadow.step (sh0 : Shadow α) (pc : Nat) (ins : Instr) (join : Option Nat) (
     let pickIns := match ins with
       | .pick _ _ => true
       | _ => false
+    let spawnIns := match ins with
+      | .spawn .. => true
+      | _ => false
     let stopIns := match ins with
       | .stop => true
       | _ => false
     { sh with
       lab := fun q => if q ∈ ins.flow.1 then post q ||| lb else sh.lab q
-      ans := fun q => if q ∈ ins.flow.1 then (if allocIns then as ++ sh0.shapeAns else as) else sh.ans q
+      ans := fun q => if q ∈ ins.flow.1 then
+        (if allocIns || spawnIns then as ++ sh0.shapeAns else as)
+        else sh.ans q
       capLab := fun q => if q ∈ ins.flow.2.2.1 then postCap q ||| lb else sh.capLab q
       capAns := fun q => if q ∈ ins.flow.2.2.1 then
         (if allocIns || pickIns then as ++ sh0.shapeAns else as)

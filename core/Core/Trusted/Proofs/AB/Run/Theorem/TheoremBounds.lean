@@ -83,16 +83,10 @@ theorem outside_not_ended {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
         cases hout
       · exact (ho : False).elim
       · cases hTk
-    · have hcf := allSteps_at hR.guar.confinement hkl
+    · have hoc := allSteps_at hR.guar.outsideCleared hkl
       rw [List.getElem?_eq_getElem hkl] at hrk
-      rw [Option.some.inj hrk] at hcf
-      change ((State.empty dom dR).after (run.take k)).spawner c = some c₀ at hcf
-      obtain ⟨s, d, hsk, hrs, _⟩ := spawner_origin dom run c₀ c (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) k (Nat.le_of_lt hkl) hcf
-      have hsl : s < run.length := by omega
-      have hoc := allSteps_at hR.guar.outsideCleared hsl
-      rw [List.getElem?_eq_getElem hsl] at hrs
-      rw [Option.some.inj hrs] at hoc
-      have hoc' : decl.outside c = false := hoc
+      rw [Option.some.inj hrk] at hoc
+      have hoc' : decl.outside c = false := hoc.1
       rw [hc] at hoc'
       cases hoc'
 
@@ -274,7 +268,7 @@ theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Opt
       · simp only [Step.apply, hw, ↓reduceIte]
         exact hword x
     | allocFresh c0 base size label kind _ dur layout exec shape content =>
-      obtain ⟨_, _, _, _, hkf, _, _, _, _, _, _, _, _, _, _, _, hcontent⟩ := ho
+      obtain ⟨_, _, _, _, hkf, _, _, _, _, _, _, _, _, _, _, _, hcontent, _⟩ := ho
       refine ⟨fun c r => by
         rw [hnd.2 (And.intro (fun h => nomatch h) (fun h => nomatch h))]
         exact hreg c r, fun x => ?_, fun x => ?_, hpend⟩

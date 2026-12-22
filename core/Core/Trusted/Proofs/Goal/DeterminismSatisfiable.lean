@@ -170,7 +170,9 @@ theorem twoEvent_pre {e0 e1 : Ev}
           obtain ⟨c, m, ch, r, a, he1eq⟩ := hsend
           rcases h with ⟨c', m', he⟩ | ⟨c', v, he⟩ |
             ⟨c', b, s, g, o, l, k, p, d, ly, shp, he⟩ |
-            ⟨c', s, l, k, p, d, ly, ex, o', shp, he⟩ | ⟨e, he, ho, -⟩ | ⟨e, j, he, hread, -⟩
+            ⟨c', s, l, k, p, d, ly, ex, o', shp, he⟩ | ⟨c', c'', d, he | he⟩ | ⟨e, he, ho, -⟩ | ⟨e, j, he, hread, -⟩
+          · rw [he1, he1eq] at he; cases he
+          · rw [he1, he1eq] at he; cases he
           · rw [he1, he1eq] at he; cases he
           · rw [he1, he1eq] at he; cases he
           · rw [he1, he1eq] at he; cases he
@@ -188,7 +190,7 @@ theorem twoEvent_pre {e0 e1 : Ev}
       · intro h
         rcases h with ⟨c, m, he⟩ | ⟨c, v, he⟩ |
           ⟨c, b, s, g, o, l, k, p, d, ly, shp, he⟩ |
-          ⟨c, s, l, k, p, d, ly, ex, o, shp, he⟩ | ⟨e, he, -, -⟩ | ⟨e, j, he, -, -⟩ <;>
+          ⟨c, s, l, k, p, d, ly, ex, o, shp, he⟩ | ⟨c, c', d, he | he⟩ | ⟨e, he, -, -⟩ | ⟨e, j, he, -, -⟩ <;>
           rw [henv i (by omega)] at he <;> cases he
       · intro h; omega
   have hview : ∀ c n vs, x.InputViewIn (fun _ => false) c n vs →

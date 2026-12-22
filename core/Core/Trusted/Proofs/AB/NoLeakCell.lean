@@ -76,7 +76,7 @@ theorem noLeak_cell {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
   have hil : i < run.length := (List.getElem?_eq_some_iff.mp hri).1
   have hh := ho.holds
   have hcap := owes_read hR ho hil
-    (fun k e' h2 hek hck hfk => Hb.po ⟨h2, _, _, hek, he, hck.trans hctx.symm, hfk, hof⟩) hnend
+    (fun k e' h2 hek hck hfk => Hb.po ⟨h2, _, _, hek, he, hck.trans hctx.symm, hfk, hof⟩) (Or.inl hnend)
   obtain ⟨a, size, o, lb, kd, p, hcr0, hai⟩ := created_of_holds hR hh
   obtain ⟨c', du, ly, shp', kd', ex, shp₂, hcr, hea, hra, hgen⟩ :
       ∃ c' du ly shp' kd' ex shp₂, (readX dom dR run).Created a h.base size h.gen o lb kd p ∧
@@ -180,7 +180,7 @@ theorem noLeak_cell_order {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
   intro h ho f hf hfi
   have hil : i < run.length := (List.getElem?_eq_some_iff.mp hri).1
   have hcap := owes_read hR ho hil
-    (fun k e' h2 hek hck hfk => Hb.po ⟨h2, _, _, hek, he, hck.trans hctx.symm, hfk, hof⟩) hnend
+    (fun k e' h2 hek hck hfk => Hb.po ⟨h2, _, _, hek, he, hck.trans hctx.symm, hfk, hof⟩) (Or.inl hnend)
   have hloc : (ofHandle h).loc = h.base := rfl
   have hgn : (ofHandle h).gen = h.gen := rfl
   rcases hf with ⟨c', h', d, shp, hev, hb, hg⟩ | ⟨c', h', shp, hev, hb, hg⟩ |

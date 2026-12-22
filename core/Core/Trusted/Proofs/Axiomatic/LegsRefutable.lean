@@ -61,8 +61,8 @@ theorem waitingB_noCode {x : Execution} {hw : Hw} {dev : Ctx → Bool} {c : Ctx}
   match h with
   | .answer _ _ _ _ _ hi _ _ _ => by cases hi
   | .lock _ _ _ _ _ hi _ _ => by cases hi
-  | .join _ _ _ _ _ hi _ _ => by cases hi
-  | .poll _ _ _ _ _ hi _ _ _ _ _ _ _ _ _ => by cases hi
+  | .join _ _ _ _ _ hi _ _ _ => by cases hi
+  | .poll _ _ _ _ _ hi _ _ _ _ _ _ _ _ _ _ => by cases hi
   | .pollAsked _ _ _ _ _ hi _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => by cases hi
   | .preempt _ _ _ _ _ hi _ _ => by cases hi
 

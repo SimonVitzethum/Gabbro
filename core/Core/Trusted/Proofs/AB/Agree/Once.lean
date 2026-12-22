@@ -57,8 +57,11 @@ theorem started_zero (dom : Ctx → Domain) (run : Run)
 /-- No context of the reading of a confined run is spawned twice in one start, and context `0` never. -/
 theorem agree_spawnOnce {dom : Ctx → Domain} {run : Run} (h : Confinement (State.empty dom dR) run)
     (hres : ∀ snap : Snap, .restore snap ∉ run) :
-    SpawnsConfined (readX dom dR run) (fun _ => false) := by
-  refine ⟨fun i c d he => ?_, fun i j c₁ c₂ c' d₁ d₂ hi hj hne => ?_, fun j c c' hs shp he => ?_⟩
+    (∀ i c d, (readX dom dR run).event i ≠ some (.spawn c 0 d)) ∧
+    ∀ i j c₁ c₂ c' d₁ d₂, (readX dom dR run).event i = some (.spawn c₁ c' d₁) →
+      (readX dom dR run).event j = some (.spawn c₂ c' d₂) → i ≠ j →
+      (readX dom dR run).CrashBetween i j ∨ (readX dom dR run).CrashBetween j i := by
+  refine ⟨fun i c d he => ?_, fun i j c₁ c₂ c' d₁ d₂ hi hj hne => ?_⟩
   · obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
     have hr : run[i] = .spawn c 0 d := by
       revert hs
@@ -74,30 +77,15 @@ theorem agree_spawnOnce {dom : Ctx → Domain} {run : Run} (h : Confinement (Sta
   · rcases Nat.lt_or_gt_of_ne hne with hlt | hlt
     · exact Or.inl (spawn_crash h hres hi hj hlt)
     · exact Or.inr (spawn_crash h hres hj hi hlt)
-  · obtain ⟨hk, hst⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[j]? = _)
-    have hr : run[j] = .preempt c c' shp := by
-      revert hst
-      generalize run[j] = r
-      intro hst
-      cases r <;> cases hst
-      rfl
-    have hcf := allSteps_at h hk
-    rw [hr] at hcf
-    change ((State.empty dom dR).after (run.take j)).spawner c' = some c at hcf
-    obtain ⟨k, d, hkj, hrk, hnk⟩ := spawner_origin dom run c c' hres j (Nat.le_of_lt hk) hcf
-    refine ⟨rfl, k, d, reading_at_step hrk, hkj, fun m h1 h2 => ⟨fun hm => ?_, fun hm => ?_⟩⟩
-    · obtain ⟨hml, hme⟩ := reading_at hm
-      exact (hnk m h1 h2).1 (by rw [List.getElem?_eq_getElem hml, readStep_crash_inv hme.symm])
-    · obtain ⟨hml, hme⟩ := reading_at hm
-      exact (hnk m h1 h2).2 (by rw [List.getElem?_eq_getElem hml, readStep_crashWarm_inv hme.symm])
 
-/-- The reading of a confined run that keeps outside clearance forces out no context of a declared device. -/
+/-- The reading of a confined run that keeps outside clearance forces out a context of a declared device only by
+    its bus side, and any other context only by the context that spawned it. -/
 theorem agree_spawnsConfined {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h : Confinement (State.empty dom dR) run)
     (hoc : Gabbro.Core.Ref.OutsideCleared decl hw (State.empty dom dR) run)
     (hres : ∀ snap : Snap, .restore snap ∉ run) :
     SpawnsConfined (readX dom dR run) decl.device := by
-  obtain ⟨h1, h2, h3⟩ := agree_spawnOnce h hres
-  refine ⟨h1, h2, fun j c c' hs shp he => ⟨?_, (h3 j c c' hs shp he).2⟩⟩
+  obtain ⟨h1, h2⟩ := agree_spawnOnce h hres
+  refine ⟨h1, h2, fun j c c' hs shp he => ?_⟩
   obtain ⟨hk, hst⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[j]? = _)
   have hr : run[j] = .preempt c c' shp := by
     revert hst
@@ -106,8 +94,21 @@ theorem agree_spawnsConfined {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
     cases r <;> cases hst
     rfl
   have ho := allSteps_at hoc hk
-  rw [hr] at ho
-  exact ho
+  have hcf := allSteps_at h hk
+  rw [hr] at ho hcf
+  obtain ⟨-, hbus, -⟩ := ho
+  cases hd : decl.device c' with
+  | true => exact Or.inl ⟨rfl, hbus.mp hd⟩
+  | false =>
+    rcases hcf with hcf | hcf
+    · obtain ⟨k, d, hkj, hrk, hnk⟩ := spawner_origin dom run c c' hres j (Nat.le_of_lt hk) hcf
+      refine Or.inr ⟨rfl, k, d, reading_at_step hrk, hkj, fun m h1 h2 => ⟨fun hm => ?_, fun hm => ?_⟩⟩
+      · obtain ⟨hml, hme⟩ := reading_at hm
+        exact (hnk m h1 h2).1 (by rw [List.getElem?_eq_getElem hml, readStep_crash_inv hme.symm])
+      · obtain ⟨hml, hme⟩ := reading_at hm
+        exact (hnk m h1 h2).2 (by rw [List.getElem?_eq_getElem hml, readStep_crashWarm_inv hme.symm])
+    · rw [hbus.mpr hcf] at hd
+      cases hd
 
 /-- A context B finds started by the program is started on A. -/
 theorem startedAt_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)

@@ -106,218 +106,127 @@ theorem covers_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {h : Han
     · have hnl : n < evs.length := (List.getElem?_eq_some_iff.mp hn).1
       exact ⟨n, sz, o, lb, k, p, Or.inr ⟨c, du, ly, shp, cv, by show R[n]? = _; rw [hpre n hnl, hn]⟩, hc.1, hc.2⟩
 
-/-- The reading's creation of the durable cell again is B's. -/
+/-- What `allocAt` accepts is a creation at the base. -/
+theorem allocAt_cases {o : Option Ev} {b : Nat} (h : allocAt b o = true) :
+    ∃ c s g ow l k p d y q, o = some (.alloc c b s g ow l k p d y q) ∨
+      ∃ content, o = some (.allocFresh c b s g ow l k p d y q content) := by
+  cases o with
+  | none => cases h
+  | some e =>
+    cases e with
+    | alloc c b' s g ow l k p d y q =>
+      have hb : b' = b := by
+        change decide (b' = b) = true at h
+        rwa [decide_eq_true_eq] at h
+      subst hb
+      exact ⟨c, s, g, ow, l, k, p, d, y, q, Or.inl rfl⟩
+    | allocFresh c b' s g ow l k p d y q content =>
+      have hb : b' = b := by
+        change decide (b' = b) = true at h
+        rwa [decide_eq_true_eq] at h
+      subst hb
+      exact ⟨c, s, g, ow, l, k, p, d, y, q, Or.inr ⟨content, rfl⟩⟩
+    | _ => cases h
+
+/-- The reading's creation of the durable cell is B's. -/
 theorem keepsAt_iff (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat} (hu : u < evs.length) :
     (Execution.ofList R dom dR).KeepsAt u ↔ keepsIn dR evs u = true := by
   have hx : ∀ i, i ≤ u → (Execution.ofList R dom dR).event i = evs[i]? := fun i hi => hpre i (by omega)
+  -- whether the last creation at `b` passes its contents to a cell with the key, on both sides
+  have hkey : ∀ b label owner kind, keyFlowsInto (lastKeyAt evs b u) (some (label, owner, kind)) = true ↔
+      ∀ a c' s' g' o' l' k' p' d' y' q', a < u →
+        ((Execution.ofList R dom dR).event a = some (.alloc c' b s' g' o' l' k' p' d' y' q') ∨
+          ∃ content, (Execution.ofList R dom dR).event a = some (.allocFresh c' b s' g' o' l' k' p' d' y' q' content)) →
+        (∀ a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'', a < a' → a' < u →
+          (Execution.ofList R dom dR).event a' ≠ some (.alloc c'' b s'' g'' o'' l'' k'' p'' d'' y'' q'') ∧
+          ∀ content, (Execution.ofList R dom dR).event a' ≠
+            some (.allocFresh c'' b s'' g'' o'' l'' k'' p'' d'' y'' q'' content)) →
+        Flows l' label ∧ o' = owner ∧ k' = kind := by
+    intro b label owner kind
+    have hlk : lastKeyAt evs b u = (lastWhere u fun a => allocAt b evs[a]?).bind fun a => allocKey evs[a]? := rfl
+    cases hl : lastWhere u (fun a => allocAt b evs[a]?) with
+    | none =>
+      rw [hlk, hl]
+      refine ⟨fun _ a c' s' g' o' l' k' p' d' y' q' hau ha _ => ?_, fun _ => rfl⟩
+      have h0 := lastWhere_none hl a hau
+      rw [hx a (by omega)] at ha
+      rcases ha with ha | ⟨cv, ha⟩ <;>
+      · rw [ha] at h0
+        exact absurd (h0.symm.trans (decide_eq_true rfl)) Bool.noConfusion
+    | some a =>
+      obtain ⟨hau, hat, hno⟩ := lastWhere_some hl
+      obtain ⟨c₁, s₁, g₁, o₁, l₁, k₁, p₁, d₁, y₁, q₁, ha₁⟩ := allocAt_cases hat
+      have hk : allocKey evs[a]? = some (l₁, o₁, k₁) := by
+        rcases ha₁ with ha₁ | ⟨cv, ha₁⟩ <;> rw [ha₁] <;> rfl
+      have hiff : keyFlowsInto (lastKeyAt evs b u) (some (label, owner, kind)) = true ↔
+          Flows l₁ label ∧ o₁ = owner ∧ k₁ = kind := by
+        rw [hlk, hl, Option.bind_some, hk]
+        simp only [keyFlowsInto, Bool.and_eq_true, decide_eq_true_eq, Prod.mk.injEq, and_assoc, and_self_left]
+        exact ⟨fun h => ⟨h.1, h.2.1, h.2.2.1⟩, fun h => ⟨h.1, h.2.1, h.2.2, h.2.2⟩⟩
+      rw [hiff]
+      constructor
+      · intro h a' c' s' g' o' l' k' p' d' y' q' hau' ha' hno'
+        have haa : a' = a := by
+          rcases Nat.lt_trichotomy a' a with hlt | heq | hgt
+          · exfalso
+            rcases ha₁ with ha₁ | ⟨cv, ha₁⟩
+            · exact (hno' a c₁ s₁ g₁ o₁ l₁ k₁ p₁ d₁ y₁ q₁ hlt hau).1 ((hx a (by omega)).trans ha₁)
+            · exact (hno' a c₁ s₁ g₁ o₁ l₁ k₁ p₁ d₁ y₁ q₁ hlt hau).2 cv ((hx a (by omega)).trans ha₁)
+          · exact heq
+          · exfalso
+            have h0 := hno a' hgt hau'
+            rw [hx a' (by omega)] at ha'
+            rcases ha' with ha' | ⟨cv, ha'⟩ <;>
+            · rw [ha'] at h0
+              exact absurd (h0.symm.trans (decide_eq_true rfl)) Bool.noConfusion
+        subst haa
+        rw [hx a' (by omega)] at ha'
+        have hk' : allocKey evs[a']? = some (l', o', k') := by
+          rcases ha' with ha' | ⟨cv, ha'⟩ <;> rw [ha'] <;> rfl
+        have he := Option.some.inj (hk.symm.trans hk')
+        cases he
+        exact h
+      · intro h
+        refine h a c₁ s₁ g₁ o₁ l₁ k₁ p₁ d₁ y₁ q₁ hau ?_ fun v c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2 => ?_
+        · rw [hx a (by omega)]
+          exact ha₁
+        · have h0 := hno v h1 h2
+          rw [hx v (by omega)]
+          refine ⟨fun hv => ?_, fun cv hv => ?_⟩ <;>
+          · rw [hv] at h0
+            exact absurd (h0.symm.trans (decide_eq_true rfl)) Bool.noConfusion
   constructor
-  · rintro ⟨c, b, n, gen, owner, label, kind, purpose, d, ly, shp, hd, hu', a, c', s', g', o', l', k', p', d', y', q',
-      hau, ha, hfl, hown, hkind, hno⟩
+  · rintro ⟨c, b, n, gen, owner, label, kind, purpose, d, ly, shp, hd, hu', hprev⟩
     have hd' : dR = some (b, n) := hd
+    have h1 := (hkey b label owner kind).mpr hprev
     subst hd'
     rw [hx u (Nat.le_refl _)] at hu'
-    rw [hx a (by omega)] at ha
-    rcases ha with ha | ⟨cv, ha⟩ <;> rcases hu' with hu' | ⟨cv2, hu'⟩ <;> (
-      have hlast : lastKeyAt evs b u = some (l', o', k') := by
-        show (lastWhere u fun a => allocAt b evs[a]?).bind (fun a => allocKey evs[a]?) = _
-        have hw : lastWhere u (fun a => allocAt b evs[a]?) = some a := by
-          refine lastWhere_of hau (by rw [ha]; exact decide_eq_true rfl) fun v h1 h2 => ?_
-          cases hv : evs[v]? with
-          | none => rfl
-          | some e =>
-            cases e with
-            | alloc c'' base s'' g'' o'' l'' k'' p'' d'' y'' shp =>
-              show decide (base = b) = false
-              apply decide_eq_false
-              rintro rfl
-              exact (hno v c'' s'' g'' o'' l'' k'' p'' d'' y'' shp h1 h2).1 (by rw [hx v (by omega)]; exact hv)
-            | allocFresh c'' base s'' g'' o'' l'' k'' p'' d'' y'' shp content'' =>
-              show decide (base = b) = false
-              apply decide_eq_false
-              rintro rfl
-              exact (hno v c'' s'' g'' o'' l'' k'' p'' d'' y'' shp h1 h2).2 content'' (by rw [hx v (by omega)]; exact hv)
-            | _ => rfl
-        rw [hw]
-        show allocKey evs[a]? = some (l', o', k')
-        rw [ha]
-        rfl
-      show (allocAt b evs[u]? && decide (allocExtent evs[u]? = some n) &&
-        keyFlowsInto (lastKeyAt evs b u) (allocKey evs[u]?)) = true
-      rw [hu', hlast]
+    show (allocAt b evs[u]? && decide (allocExtent evs[u]? = some n) &&
+      keyFlowsInto (lastKeyAt evs b u) (allocKey evs[u]?)) = true
+    rcases hu' with hu' | ⟨cv, hu'⟩ <;>
+    · rw [hu']
       show (decide (b = b) && decide (some n = some n) &&
-        (decide (Flows l' label) && decide ((o', k') = (owner, kind)) && decide (k' = kind))) = true
-      rw [decide_eq_true rfl, decide_eq_true rfl, decide_eq_true hfl, decide_eq_true (by rw [hown, hkind]),
-        decide_eq_true hkind]
+        keyFlowsInto (lastKeyAt evs b u) (some (label, owner, kind))) = true
+      rw [h1, decide_eq_true rfl, decide_eq_true rfl]
       rfl
-    )
   · intro h
     rcases dR with _ | ⟨b, n⟩
     · cases h
     · change (allocAt b evs[u]? && decide (allocExtent evs[u]? = some n) &&
         keyFlowsInto (lastKeyAt evs b u) (allocKey evs[u]?)) = true at h
-      cases hu' : evs[u]? with
-      | none => rw [hu'] at h; cases h
-      | some e =>
-        rw [hu'] at h
-        cases e with
-        | alloc c base size gen owner label kind purpose d ly shp =>
-          change (decide (base = b) && decide (some size = some n) &&
-            keyFlowsInto (lastKeyAt evs b u) (some (label, owner, kind))) = true at h
-          rw [Bool.and_eq_true, Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq] at h
-          obtain ⟨⟨rfl, hsz⟩, hf⟩ := h
-          cases hsz
-          cases hl : lastWhere u (fun a => allocAt base evs[a]?) with
-          | none =>
-            have hn : lastKeyAt evs base u = none := by
-              show (lastWhere u fun a => allocAt base evs[a]?).bind (fun a => allocKey evs[a]?) = none
-              rw [hl]
-              rfl
-            rw [hn] at hf
-            cases hf
-          | some a =>
-            obtain ⟨hau, hpa, hno⟩ := lastWhere_some hl
-            cases ha : evs[a]? with
-            | none => rw [ha] at hpa; cases hpa
-            | some ea =>
-              cases ea with
-              | alloc c' b' s' g' o' l' k' p' d' y' shp' =>
-                have hb' : b' = base := by
-                  rw [ha] at hpa
-                  exact decide_eq_true_iff.mp hpa
-                subst hb'
-                have hlab : lastKeyAt evs b' u = some (l', o', k') := by
-                  show (lastWhere u fun a => allocAt b' evs[a]?).bind (fun a => allocKey evs[a]?) = _
-                  rw [hl]
-                  show allocKey evs[a]? = _
-                  rw [ha]
-                  rfl
-                rw [hlab] at hf
-                change (decide (Flows l' label) && decide ((o', k') = (owner, kind)) &&
-                  decide (k' = kind)) = true at hf
-                rw [Bool.and_eq_true, Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq,
-                  decide_eq_true_eq, Prod.mk.injEq] at hf
-                refine ⟨c, b', _, gen, owner, label, kind, purpose, d, ly, shp, rfl, Or.inl (by rw [hx u (Nat.le_refl _), hu']),
-                  a, c', s', g', o', l', k', p', d', y', shp', hau, Or.inl (by rw [hx a (by omega), ha]), hf.1.1, hf.1.2.1, hf.2,
-                  fun a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2 => ⟨fun hev => ?_, fun content hev => ?_⟩⟩
-                · rw [hx a' (by omega)] at hev
-                  have hfa := hno a' h1 h2
-                  rw [hev, show allocAt b' (some (Ev.alloc c'' b' s'' g'' o'' l'' k'' p'' d'' y'' q'')) = true from
-                    decide_eq_true rfl] at hfa
-                  cases hfa
-                · rw [hx a' (by omega)] at hev
-                  have hfa := hno a' h1 h2
-                  rw [hev, show allocAt b' (some (Ev.allocFresh c'' b' s'' g'' o'' l'' k'' p'' d'' y'' q'' content)) = true from
-                    decide_eq_true rfl] at hfa
-                  cases hfa
-              | allocFresh c' b' s' g' o' l' k' p' d' y' shp' content' =>
-                have hb' : b' = base := by
-                  rw [ha] at hpa
-                  exact decide_eq_true_iff.mp hpa
-                subst hb'
-                have hlab : lastKeyAt evs b' u = some (l', o', k') := by
-                  show (lastWhere u fun a => allocAt b' evs[a]?).bind (fun a => allocKey evs[a]?) = _
-                  rw [hl]
-                  show allocKey evs[a]? = _
-                  rw [ha]
-                  rfl
-                rw [hlab] at hf
-                change (decide (Flows l' label) && decide ((o', k') = (owner, kind)) &&
-                  decide (k' = kind)) = true at hf
-                rw [Bool.and_eq_true, Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq,
-                  decide_eq_true_eq, Prod.mk.injEq] at hf
-                refine ⟨c, b', _, gen, owner, label, kind, purpose, d, ly, shp, rfl, Or.inl (by rw [hx u (Nat.le_refl _), hu']),
-                  a, c', s', g', o', l', k', p', d', y', shp', hau, Or.inr ⟨content', by rw [hx a (by omega), ha]⟩, hf.1.1, hf.1.2.1, hf.2,
-                  fun a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2 => ⟨fun hev => ?_, fun content hev => ?_⟩⟩
-                · rw [hx a' (by omega)] at hev
-                  have hfa := hno a' h1 h2
-                  rw [hev, show allocAt b' (some (Ev.alloc c'' b' s'' g'' o'' l'' k'' p'' d'' y'' q'')) = true from
-                    decide_eq_true rfl] at hfa
-                  cases hfa
-                · rw [hx a' (by omega)] at hev
-                  have hfa := hno a' h1 h2
-                  rw [hev, show allocAt b' (some (Ev.allocFresh c'' b' s'' g'' o'' l'' k'' p'' d'' y'' q'' content)) = true from
-                    decide_eq_true rfl] at hfa
-                  cases hfa
-              | _ => rw [ha] at hpa; cases hpa
-        | allocFresh c base size gen owner label kind purpose d ly shp content =>
-          change (decide (base = b) && decide (some size = some n) &&
-            keyFlowsInto (lastKeyAt evs b u) (some (label, owner, kind))) = true at h
-          rw [Bool.and_eq_true, Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq] at h
-          obtain ⟨⟨rfl, hsz⟩, hf⟩ := h
-          cases hsz
-          cases hl : lastWhere u (fun a => allocAt base evs[a]?) with
-          | none =>
-            have hn : lastKeyAt evs base u = none := by
-              show (lastWhere u fun a => allocAt base evs[a]?).bind (fun a => allocKey evs[a]?) = none
-              rw [hl]
-              rfl
-            rw [hn] at hf
-            cases hf
-          | some a =>
-            obtain ⟨hau, hpa, hno⟩ := lastWhere_some hl
-            cases ha : evs[a]? with
-            | none => rw [ha] at hpa; cases hpa
-            | some ea =>
-              cases ea with
-              | alloc c' b' s' g' o' l' k' p' d' y' shp' =>
-                have hb' : b' = base := by
-                  rw [ha] at hpa
-                  exact decide_eq_true_iff.mp hpa
-                subst hb'
-                have hlab : lastKeyAt evs b' u = some (l', o', k') := by
-                  show (lastWhere u fun a => allocAt b' evs[a]?).bind (fun a => allocKey evs[a]?) = _
-                  rw [hl]
-                  show allocKey evs[a]? = _
-                  rw [ha]
-                  rfl
-                rw [hlab] at hf
-                change (decide (Flows l' label) && decide ((o', k') = (owner, kind)) &&
-                  decide (k' = kind)) = true at hf
-                rw [Bool.and_eq_true, Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq,
-                  decide_eq_true_eq, Prod.mk.injEq] at hf
-                refine ⟨c, b', _, gen, owner, label, kind, purpose, d, ly, shp, rfl, Or.inr ⟨content, by rw [hx u (Nat.le_refl _), hu']⟩,
-                  a, c', s', g', o', l', k', p', d', y', shp', hau, Or.inl (by rw [hx a (by omega), ha]), hf.1.1, hf.1.2.1, hf.2,
-                  fun a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2 => ⟨fun hev => ?_, fun content hev => ?_⟩⟩
-                · rw [hx a' (by omega)] at hev
-                  have hfa := hno a' h1 h2
-                  rw [hev, show allocAt b' (some (Ev.alloc c'' b' s'' g'' o'' l'' k'' p'' d'' y'' q'')) = true from
-                    decide_eq_true rfl] at hfa
-                  cases hfa
-                · rw [hx a' (by omega)] at hev
-                  have hfa := hno a' h1 h2
-                  rw [hev, show allocAt b' (some (Ev.allocFresh c'' b' s'' g'' o'' l'' k'' p'' d'' y'' q'' content)) = true from
-                    decide_eq_true rfl] at hfa
-                  cases hfa
-              | allocFresh c' b' s' g' o' l' k' p' d' y' shp' content' =>
-                have hb' : b' = base := by
-                  rw [ha] at hpa
-                  exact decide_eq_true_iff.mp hpa
-                subst hb'
-                have hlab : lastKeyAt evs b' u = some (l', o', k') := by
-                  show (lastWhere u fun a => allocAt b' evs[a]?).bind (fun a => allocKey evs[a]?) = _
-                  rw [hl]
-                  show allocKey evs[a]? = _
-                  rw [ha]
-                  rfl
-                rw [hlab] at hf
-                change (decide (Flows l' label) && decide ((o', k') = (owner, kind)) &&
-                  decide (k' = kind)) = true at hf
-                rw [Bool.and_eq_true, Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq,
-                  decide_eq_true_eq, Prod.mk.injEq] at hf
-                refine ⟨c, b', _, gen, owner, label, kind, purpose, d, ly, shp, rfl, Or.inr ⟨content, by rw [hx u (Nat.le_refl _), hu']⟩,
-                  a, c', s', g', o', l', k', p', d', y', shp', hau, Or.inr ⟨content', by rw [hx a (by omega), ha]⟩, hf.1.1, hf.1.2.1, hf.2,
-                  fun a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2 => ⟨fun hev => ?_, fun content hev => ?_⟩⟩
-                · rw [hx a' (by omega)] at hev
-                  have hfa := hno a' h1 h2
-                  rw [hev, show allocAt b' (some (Ev.alloc c'' b' s'' g'' o'' l'' k'' p'' d'' y'' q'')) = true from
-                    decide_eq_true rfl] at hfa
-                  cases hfa
-                · rw [hx a' (by omega)] at hev
-                  have hfa := hno a' h1 h2
-                  rw [hev, show allocAt b' (some (Ev.allocFresh c'' b' s'' g'' o'' l'' k'' p'' d'' y'' q'' content)) = true from
-                    decide_eq_true rfl] at hfa
-                  cases hfa
-              | _ => rw [ha] at hpa; cases hpa
-        | _ => cases h
+      rw [Bool.and_eq_true, Bool.and_eq_true, decide_eq_true_eq] at h
+      obtain ⟨⟨hat, hsz⟩, hf⟩ := h
+      obtain ⟨c, size, gen, owner, label, kind, purpose, d, ly, shp, hu'⟩ := allocAt_cases hat
+      have hn : size = n := by
+        rcases hu' with hu' | ⟨cv, hu'⟩ <;>
+        · rw [hu'] at hsz
+          exact Option.some.inj hsz
+      have hk : allocKey evs[u]? = some (label, owner, kind) := by
+        rcases hu' with hu' | ⟨cv, hu'⟩ <;> rw [hu'] <;> rfl
+      subst hn
+      rw [hk] at hf
+      refine ⟨c, b, size, gen, owner, label, kind, purpose, d, ly, shp, rfl, ?_, (hkey b label owner kind).mp hf⟩
+      rw [hx u (Nat.le_refl _)]
+      exact hu'
 
 end Gabbro.Core.AB

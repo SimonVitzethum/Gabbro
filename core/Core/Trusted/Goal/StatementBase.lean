@@ -106,9 +106,9 @@ def ForcedSecretNo12 (M : CodeModel) (p : String) : Prop :=
 def ForcedSecretNoOs (M : CodeModel) (p : String) : Prop :=
   (SecretTrigger M p → 5 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p)
 
-/-- Every declared outside party is confined (row `32 * c`). -/
+/-- Every declared outside party and every declared device (by its bus side) is confined (row `32 * c`). -/
 def ForcedOutside (M : CodeModel) (p : String) : Prop :=
-  (∀ c, (M.decl p).outside c = true → 32 * c ∈ rowsOfText p)
+  (∀ c, (M.decl p).outside c = true → 32 * (c % 2 ^ 64) ∈ rowsOfText p)
 
 /-- A device or outside party forces rows 9, 13, 21, 22, 30. Row 9 (`multiCopyAtomic`) with every
     outside or device writer makes the B-to-A sequential-consistency coupling unconditional for

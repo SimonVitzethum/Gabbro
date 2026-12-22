@@ -31,28 +31,31 @@ theorem barrier_protocol :
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The command processor starts lanes only on a doorbell it read nonzero with acquire order, waits for
-    the lanes only after starting them, and sets the completion flag (release) only when the join loop is
-    left. -/
+    the lanes only after starting them, stops starting at the first lane that did not start and then waits only for
+    those before it, and sets the completion flag (release) only when the join loop is left. -/
 theorem commandProcessor_protocol (dom : Nat) :
     (commandProcessorProgram dom)[5]? = some (.load 4 0 0 .acq 0 1) ∧
     (commandProcessorProgram dom)[6]? = some (.branch 4 8) ∧
     entersOnlyFrom (commandProcessorProgram dom) 6 6 [5] = true ∧
-    entersOnlyFrom (commandProcessorProgram dom) 8 28 [6] = true ∧
-    onlyAt (commandProcessorProgram dom) (sameKind (.spawn 0 0)) [15] = true ∧
-    onlyAt (commandProcessorProgram dom) (sameKind (.join 0)) [23] = true ∧
+    entersOnlyFrom (commandProcessorProgram dom) 8 32 [6] = true ∧
+    onlyAt (commandProcessorProgram dom) (sameKind (.spawn 0 0 0)) [15] = true ∧
+    onlyAt (commandProcessorProgram dom) (sameKind (.join 0)) [26] = true ∧
     entersOnlyFrom (commandProcessorProgram dom) 13 13 [12] = true ∧
-    entersOnlyFrom (commandProcessorProgram dom) 18 25 [13] = true ∧
-    entersOnlyFrom (commandProcessorProgram dom) 21 21 [20] = true ∧
-    entersOnlyFrom (commandProcessorProgram dom) 26 28 [21] = true ∧
-    (commandProcessorProgram dom)[26]? = some (.store 0 3 1 .rel 0 1 none) :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+    (commandProcessorProgram dom)[16]? = some (.branch 10 19) ∧ (commandProcessorProgram dom)[17]? = some (.arith .add 5 7 0) ∧
+    entersOnlyFrom (commandProcessorProgram dom) 17 18 [16] = true ∧
+    entersOnlyFrom (commandProcessorProgram dom) 21 28 [13, 18] = true ∧
+    entersOnlyFrom (commandProcessorProgram dom) 24 24 [23] = true ∧
+    entersOnlyFrom (commandProcessorProgram dom) 29 32 [24] = true ∧
+    (commandProcessorProgram dom)[29]? = some (.store 0 1 5 .rlx 0 1 none) ∧
+    (commandProcessorProgram dom)[30]? = some (.store 0 3 1 .rel 0 1 none) :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The matrix unit computes only on a doorbell it read nonzero with acquire order, and clears the
     doorbell (release) only when the outer loop is left. -/
 theorem matrix_protocol :
     matrixProgram[8]? = some (.load 10 0 0 .acq 0 1) ∧ matrixProgram[9]? = some (.branch 10 11) ∧
     entersOnlyFrom matrixProgram 9 9 [8] = true ∧ entersOnlyFrom matrixProgram 11 41 [9] = true ∧
-    matrixProgram[37]? = some (.store 3 9 8 .na 0 1 none) ∧
+    matrixProgram[37]? = some (.store 3 9 8 .rlx 0 1 none) ∧
     entersOnlyFrom matrixProgram 15 15 [14] = true ∧ entersOnlyFrom matrixProgram 42 43 [15] = true ∧
     matrixProgram[42]? = some (.store 0 0 0 .rel 0 1 none) :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
@@ -75,31 +78,34 @@ theorem texture_protocol (width : Nat) :
     (textureProgram width)[10]? = some (.arith .lt 6 5 9) ∧ (textureProgram width)[11]? = some (.branch 6 13) ∧
     entersOnlyFrom (textureProgram width) 11 11 [10] = true ∧
     (textureProgram width)[12]? = some (.arith .sub 5 9 1) ∧ entersOnlyFrom (textureProgram width) 12 12 [11] = true ∧
-    (textureProgram width)[13]? = some (.load 7 1 5 .na 0 1) ∧
+    (textureProgram width)[13]? = some (.load 7 1 5 .rlx 0 1) ∧
     entersOnlyFrom (textureProgram width) 13 13 [11, 12] = true :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The vCPU unit acts only on a run request it read with acquire order; it marks the vCPU running before it
     starts the guest, forces the guest out only on an exit request it read nonzero with acquire order and only
     the guest it started, waits for the exit to complete, grants back to the driver only the handles it took,
-    one at a time while any remain, and only then marks it exited. -/
+    one at a time while any remain, and only then marks it exited; a guest that did not start it neither waits
+    for nor forces out, and reports. -/
 theorem vcpu_protocol (dom : Nat) :
     (vcpuProgram dom)[5]? = some (.load 4 0 0 .acq 0 1) ∧ (vcpuProgram dom)[7]? = some (.branch 5 9) ∧
-    entersOnlyFrom (vcpuProgram dom) 6 7 [5] = true ∧ entersOnlyFrom (vcpuProgram dom) 9 28 [7] = true ∧
+    entersOnlyFrom (vcpuProgram dom) 6 7 [5] = true ∧ entersOnlyFrom (vcpuProgram dom) 9 32 [7] = true ∧
     (vcpuProgram dom)[10]? = some (.store 0 0 2 .rel 0 1 none) ∧ entersOnlyFrom (vcpuProgram dom) 10 10 [9] = true ∧
-    (vcpuProgram dom)[11]? = some (.spawn 6 dom) ∧ entersOnlyFrom (vcpuProgram dom) 11 11 [10] = true ∧
-    (vcpuProgram dom)[12]? = some (.load 7 0 3 .acq 0 1) ∧ (vcpuProgram dom)[13]? = some (.branch 7 15) ∧
-    entersOnlyFrom (vcpuProgram dom) 12 14 [11, 14] = true ∧ entersOnlyFrom (vcpuProgram dom) 15 19 [13] = true ∧
-    (vcpuProgram dom)[16]? = some (.arith .add 8 6 0) ∧ (vcpuProgram dom)[17]? = some (.preempt 6) ∧
-    (vcpuProgram dom)[18]? = some (.join 8) ∧
-    (vcpuProgram dom)[21]? = some (.branch 11 23) ∧ entersOnlyFrom (vcpuProgram dom) 23 26 [21] = true ∧
-    (vcpuProgram dom)[24]? = some (.grant 9 10 none) ∧
-    (vcpuProgram dom)[27]? = some (.store 0 0 3 .rel 0 1 none) ∧ entersOnlyFrom (vcpuProgram dom) 27 28 [22] = true ∧
-    onlyAt (vcpuProgram dom) (sameKind (.spawn 0 0)) [11] = true ∧
-    onlyAt (vcpuProgram dom) (sameKind (.preempt 0)) [17] = true ∧
-    onlyAt (vcpuProgram dom) (sameKind (.grant 0 0 none)) [24] = true ∧
-    onlyAt (vcpuProgram dom) (sameKind (.store 0 0 0 .rel 0 1 none)) [10, 15, 27] = true :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+    (vcpuProgram dom)[11]? = some (.spawn 12 6 dom) ∧ entersOnlyFrom (vcpuProgram dom) 11 11 [10] = true ∧
+    (vcpuProgram dom)[12]? = some (.branch 12 16) ∧ (vcpuProgram dom)[14]? = some (.store 0 0 12 .rel 0 1 none) ∧
+    entersOnlyFrom (vcpuProgram dom) 13 15 [12] = true ∧
+    (vcpuProgram dom)[16]? = some (.load 7 0 3 .acq 0 1) ∧ (vcpuProgram dom)[17]? = some (.branch 7 19) ∧
+    entersOnlyFrom (vcpuProgram dom) 16 18 [12, 18] = true ∧ entersOnlyFrom (vcpuProgram dom) 19 23 [17] = true ∧
+    (vcpuProgram dom)[20]? = some (.arith .add 8 6 0) ∧ (vcpuProgram dom)[21]? = some (.preempt 6) ∧
+    (vcpuProgram dom)[22]? = some (.join 8) ∧
+    (vcpuProgram dom)[25]? = some (.branch 11 27) ∧ entersOnlyFrom (vcpuProgram dom) 27 30 [25] = true ∧
+    (vcpuProgram dom)[28]? = some (.grant 9 10 none) ∧
+    (vcpuProgram dom)[31]? = some (.store 0 0 3 .rel 0 1 none) ∧ entersOnlyFrom (vcpuProgram dom) 31 32 [26] = true ∧
+    onlyAt (vcpuProgram dom) (sameKind (.spawn 0 0 0)) [11] = true ∧
+    onlyAt (vcpuProgram dom) (sameKind (.preempt 0)) [21] = true ∧
+    onlyAt (vcpuProgram dom) (sameKind (.grant 0 0 none)) [28] = true ∧
+    onlyAt (vcpuProgram dom) (sameKind (.store 0 0 0 .rel 0 1 none)) [10, 14, 19, 31] = true :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The secure monitor enters the secure domain only on a call it read nonzero with acquire order, leaves it
     only after the secure world answered and only right after erasing its scratch, and reads and publishes the
@@ -113,7 +119,7 @@ theorem monitor_protocol (normalDom secureDom : Nat) :
     (monitorProgram normalDom secureDom)[22]? = some (.switchDomain normalDom) ∧ entersOnlyFrom (monitorProgram normalDom secureDom) 22 22 [21] = true ∧
     entersOnlyFrom (monitorProgram normalDom secureDom) 23 31 [22] = true ∧
     onlyAt (monitorProgram normalDom secureDom) (sameKind (.erase 0)) [21] = true ∧
-    (monitorProgram normalDom secureDom)[29]? = some (.store 0 2 6 .na 0 1 none) :=
+    (monitorProgram normalDom secureDom)[29]? = some (.store 0 2 6 .rlx 0 1 none) :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The generic driver shares the register window only right after allocating it; it writes the command

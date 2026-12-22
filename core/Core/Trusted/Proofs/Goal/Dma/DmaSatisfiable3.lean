@@ -43,7 +43,8 @@ theorem dmaEraseDevEx_hb {a b : Nat} (h : Hb dmaEraseDevEx a b) : False := by
       ⟨_, _, _, hi, hj, _⟩ | ⟨_, ⟨_, _, _, _, _, hj, hi, _⟩ | ⟨_, _, _, _, _, hi, hj⟩⟩ |
       ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
       ⟨_, _, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
-      ⟨_, _, _, hp, hj⟩ | ⟨hh, ee, vv, _, hdrainEq, _⟩
+      ⟨_, _, _, hp, hj⟩ | ⟨hh, ee, vv, _, hdrainEq, _⟩ |
+      ⟨_, _, _, _, _, _, _, hj, _, _⟩
     ·       rcases dmaEraseDevEx_cases hi with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
         rcases dmaEraseDevEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
         cases hi <;> cases hj
@@ -76,6 +77,7 @@ theorem dmaEraseDevEx_hb {a b : Nat} (h : Hb dmaEraseDevEx a b) : False := by
         rcases dmaEraseDevEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
         cases hp.1 <;> cases hj
     · rcases dmaEraseDevEx_cases hdrainEq with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> cases hdrainEq
+    · rcases dmaEraseDevEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> cases hj
   | trans _ _ ih1 _ => exact False.elim ih1
 
 /-- `dmaEraseDevEx` with program order from the device write to the erasure. -/
@@ -154,7 +156,8 @@ theorem dmaDrainEraseEx_hb {a b : Nat} (h : Hb dmaDrainEraseEx a b) : a = 1 ∧ 
       ⟨_, _, _, hi, hj, _⟩ | ⟨_, ⟨_, _, _, _, _, hj, hi, _⟩ | ⟨_, _, _, _, _, hi, hj⟩⟩ |
       ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
       ⟨_, _, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
-      ⟨_, _, _, hp, hj⟩ | ⟨hh, ee, vv, _, hdrainEq, _⟩
+      ⟨_, _, _, hp, hj⟩ | ⟨hh, ee, vv, _, hdrainEq, _⟩ |
+      ⟨_, _, _, _, _, _, _, hj, _, _⟩
     ·       rcases dmaDrainEraseEx_cases hi with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
         rcases dmaDrainEraseEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
         cases hi <;> cases hj <;> omega
@@ -187,6 +190,7 @@ theorem dmaDrainEraseEx_hb {a b : Nat} (h : Hb dmaDrainEraseEx a b) : a = 1 ∧ 
         rcases dmaDrainEraseEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
         cases hp.1 <;> cases hj <;> omega
     · rcases dmaDrainEraseEx_cases hdrainEq with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> cases hdrainEq
+    · rcases dmaDrainEraseEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> cases hj
   | trans _ _ ih1 ih2 =>
     obtain ⟨rfl, rfl⟩ := ih1
     obtain ⟨h1, -⟩ := ih2

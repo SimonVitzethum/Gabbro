@@ -40,6 +40,7 @@ def Step.effect : Step → Option Effect
   | .wrap .. => some .wrap
   | .crypto .. => some .crypto
   | .spawn .. => some .spawn
+  | .spawnFail .. => some .spawn
   | .join .. => some .join
   | .lockAcquire .. => some .lock
   | .lockWait .. => some .lock

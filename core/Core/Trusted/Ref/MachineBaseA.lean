@@ -21,10 +21,9 @@ def upd {α β : Type} [DecidableEq α] (f : α → β) (a : α) (b : β) : α �
 /-- A security domain. -/
 abbrev Domain := Nat
 /-- A label: a set of compartments, one per bit; `0` is public. Labels form a lattice: data of label `a` may flow to a
-party of label `b` when every compartment of
-    `a` is one of `b` (`Flows`), and data computed from two values carries both their compartments (`joinLabel`). Two
-    parties with disjoint compartments are
-    incomparable: neither may see the other's data. -/
+party of label `b` when every compartment of `a` is one of `b` (`Flows`), and data computed from two values carries both
+their compartments (`joinLabel`). Two parties with disjoint compartments are incomparable: neither may see the other's
+data. -/
 abbrev Label := Nat
 /-- A lock name. -/
 abbrev Lock := Nat
@@ -76,19 +75,17 @@ structure Ctl where
   msgLab : Reg → Nat := fun _ => 0
   ctl : List (Nat × Nat) := []
     /-- The number register holds the direct result of a release function (a keyed hash `mac`, a comparison in constant
-    time): only such a value may leave as a
-      declared release. -/
+    time): only such a value may leave as a declared release. -/
   rel : Reg → Bool
     /-- The number of answers the reference state had received in this start when the context last took into message
-    register `m`: an answer received at a later
-      position is one the context has not taken. -/
+    register `m`: an answer received at a later position is one the context has not taken. -/
   taken : Reg → Nat := fun _ => 0
 
 /-- A snapshot of the running state a host restore may return to (row 27, `Step.restore`): the
     cells, the words and their durable contents, the handles and domains, the locks, the key and
     nonce bookkeeping, the questions, answers and points reached and the elapsed time, and
     `freshFree`, the words a fresh allocation left free — every field
-    of `State` but the event list, `capCtxs` and the copies/observations recorded so far — and the
+    of `State` but the event list and `capCtxs` — and the
     control state of the contexts with the microarchitectural state, which a restore also sets back
     exactly: the replay is visible in the run (the program executes the snapshotted steps again),
     and independently the hygiene legs forbid the restore event itself, because the rewound key
@@ -176,8 +173,7 @@ inductive Step where
     /-- Compare two cell values at a fixed, value-independent duration. -/
   | ctEq (c : Ctx) (a b : Cap) (dur : Nat)
     /-- Make the handle `via` read-only: a handle to pass on that its receiver (a device, another context) can read and
-    not write (it may still end the cell's life by
-      a quarantine or a revocation, as every holder may). -/
+    not write (it may still end the cell's life by a quarantine or a revocation, as every holder may). -/
   | protect (c : Ctx) (via : Cap) (shape : Label)
   /-- A memory-ordering fence; an event without a location. -/
   | fence (c : Ctx) (order : Order)
@@ -196,28 +192,24 @@ inductive Step where
     only context `0` counts as started (others run again once respawned). -/
   | crash
     /-- The context reaches a point where a declared clause must hold; `holds` is its value, which the fixed meaning of
-    the `assert` instruction computes from the
-      context's register, never the model. -/
+    the `assert` instruction computes from the context's register, never the model. -/
   | clause (c : Ctx) (holds : Bool)
     /-- `d` gets a copy of the handle; `c` keeps it, so both may use the cell (shared memory, a register window a device
     and its driver both see). -/
   | share (c d : Ctx) (cap : Cap) (shape : Label)
     /-- A fault of the memory: the word `l` and its durable contents become `v` without any write (radiation, row
-    hammering, wear). Only hardware without the row for
-      reliable memory makes it. -/
+    hammering, wear). Only hardware without the row for reliable memory makes it. -/
   | fault (l : Loc) (v : Nat)
   /-- Context `c` starts waiting for lock `l`: it draws the lock's next ticket. -/
   | lockWait (c : Ctx) (l : Lock)
     /-- An instruction of context `c` has taken `dur`: every instruction, whether it computes in registers only or has
-    an effect, is followed by its tick, which
-      charges its duration to the domain of its context. -/
+    an effect, is followed by its tick, which charges its duration to the domain of its context. -/
   | tick (c : Ctx) (dur : Nat) (reads : Bool)
     /-- The instruction of context `c` leaves the timing cell `cell` of its domain in state `w`; the reference state
     does not change. -/
   | touch (c : Ctx) (cell w : Nat)
     /-- The hardware runs `n` instructions of context `c` transiently from address `pc`; they leave the timing cell
-    `cell` of its domain in state `w`; the reference
-      state does not change. -/
+    `cell` of its domain in state `w`; the reference state does not change. -/
   | spec (c : Ctx) (pc n cell w : Nat) (sc : List TChoice) (durSum : Nat)
     /-- The outside sets the state of the timing cell `cell` it shares to `w`; the reference state does not change. -/
   | noise (cell w : Nat)
@@ -225,12 +217,10 @@ inductive Step where
     current contents. -/
   | writeBack (l : Loc)
     /-- The hardware changes register `r` of context `c` by itself at address `pc` (a fault of a register or of the
-    result of an instruction): its number to `v` and
-      its handle to `cap`; the reference state does not change. -/
+    result of an instruction): its number to `v` and its handle to `cap`; the reference state does not change. -/
   | glitch (c : Ctx) (pc r v : Nat) (cap : Cap)
     /-- Context `c` forces context `c'` out: `c'` ends between two of its instructions, and the handles it held pass to
-    `c` (a hypervisor takes back what its guest
-      held). -/
+    `c` (a hypervisor takes back what its guest held). -/
   | preempt (c c' : Ctx) (shape : Label)
     /-- An allocation of `context c` the provider refuses (always one no base admits): the instruction runs, nothing
     is created, and the handle register receives `noCap` (read-only, generation
@@ -251,10 +241,9 @@ inductive Step where
     through the entries it records). -/
   | flushDev (c : Ctx) (loc : Loc) (gen : Nat)
 
-/-- An undeclared party reads the word `l` (row 24): the reading is recorded as the event
-      `Ev.undRead` at the top observer, and the state does not change. Only hardware without
-      row 24 (`Hw.noUndeclaredAccess = false`) takes this step; every accepted text selects
-      the row. -/
+/-- An undeclared party reads the word `l` (row 24): the reading is recorded as the event `Ev.undRead` at the top
+      observer, and the state does not change. Only hardware without row 24 (`Hw.noUndeclaredAccess = false`) takes this
+      step; every accepted text selects the row. -/
   | undRead (l : Loc)
     /-- An undeclared party writes the word `l` with `v` (row 24): any word, any value, no
       handle. Only hardware without row 24 takes this step. -/
@@ -262,19 +251,18 @@ inductive Step where
     /-- An undeclared party sets register/handle/IP of `c` between two instructions (row 24). -/
   | undReg (c : Ctx) (pc : Nat) (r v : Nat) (cap : Cap) (npc : Nat)
     /-- The host copies the word `l` out of memory to a place an observer can read (row 25:
-      a swap, hibernation or snapshot page, a core dump): the copy `(l, word l)` is recorded in
-      `State.copies` and stays there, so an erasure of the word in memory does not reach it.
-      Only hardware without row 25 (`Hw.residentPrivate = false`) takes this step. -/
+      a swap, hibernation or snapshot page, a core dump). The step itself is the copy: no state changes, and an
+      erasure of the word in memory does not reach it. Only
+      hardware without row 25 (`Hw.residentPrivate = false`) takes this step. -/
   | copyOut (l : Loc)
     /-- A party observes the word `l` physically — by power, electromagnetic or bus measurement,
-      or by remanence after a power loss (row 26): the observation `(l, word l)` is recorded in
-      `State.physSeen`. Only hardware without row 26 (`Hw.noPhysicalObservation = false`) takes
+      or by remanence after a power loss (row 26); no state changes.
+      Only hardware without row 26 (`Hw.noPhysicalObservation = false`) takes
       this step. -/
   | physObs (l : Loc)
-    /-- The host restores a snapshot of the running state (row 27: a snapshot restore, a
-      rollback, a fork or a duplicate): the fields of `Snap` are set back exactly, key and
-      nonce bookkeeping included. Only hardware without row 27 (`Hw.noRestore = false`) takes
-      this step, and the snapshot may be any earlier state of the run. -/
+    /-- The host restores a snapshot of the running state (row 27: a snapshot restore, a rollback, a fork or a
+      duplicate): the fields of `Snap` are set back exactly, key and nonce bookkeeping included. Only hardware without
+      row 27 (`Hw.noRestore = false`) takes this step, and the snapshot may be any earlier state of the run. -/
   | restore (snap : Snap)
     /-- The wall clock jumps by `(c, d)` (row 28): only hardware deviating from the monotonic clause
       at the current timeline takes it; the reference state does not change. -/
@@ -291,54 +279,48 @@ inductive Step where
       machine and its devices stay on, so queued device writes and cached device translations
       survive. Only hardware without row 30 (`noPartialReset`) takes this step. -/
   | crashWarm
-    /-- An undeclared party reads register `r` of context `c`, whose value is `v` (row 24): a
-      debugger or tracer reads the saved control of a stopped or preempted context as readily as a
-      running one; the state does not change. Only hardware without row 24
-      (`Hw.noUndeclaredAccess = false`) takes this step (the `CStep.undRegRead` step, which binds
-      `v` to the register's value); every accepted text selects the row. A context that ends by
-      `stop` hands over its cleared control (`Ctl.cleared`), so a read after its end finds every
-      register empty; a preempted context keeps its control (it resumes) and is protected only by
-      this step's row gate. -/
+    /-- An undeclared party reads register `r` of context `c`, whose value is `v` (row 24): a debugger or tracer reads
+      the saved control of a stopped or preempted context as readily as a running one; the state does not change. Only
+      hardware without row 24 (`Hw.noUndeclaredAccess = false`) takes this step (the `CStep.undRegRead` step, which
+      binds `v` to the register's value); every accepted text selects the row. A context that ends by `stop` hands over
+      its cleared control (`Ctl.cleared`), so a read after its end finds every register empty; a preempted context keeps
+      its control (it resumes) and is protected only by this step's row gate. -/
   | undRegRead (c : Ctx) (r : Reg) (v : Nat)
-    /-- The host maps the physical range `[phys, phys + size)` also at `[virt, virt + size)`
-      (row 25, `residentPrivate`: host remapping, merging or aliasing of pages): the triple is
-      recorded in `State.aliases`, and an access at a virtual address in it is through the
-      foreign mapping, which `memorySafeAt` and `TypedRun` refuse as not handle-based. Only
-      hardware without row 25 (`Hw.residentPrivate = false`) takes this step; no copy out is
+    /-- The host maps the physical range `[phys, phys + size)` also at `[virt, virt + size)` (row 25, `residentPrivate`:
+      host remapping, merging or aliasing of pages): the triple is recorded in `State.aliases`, and an access at a
+      virtual address in it is through the foreign mapping, which `memorySafeAt` and `TypedRun` refuse as not
+      handle-based. Only hardware without row 25 (`Hw.residentPrivate = false`) takes this step; no copy out is
       involved, and kind 25 has no further step for it. -/
   | aliasPage (virt phys size : Nat)
-    /-- A party observes the control flow of context `c` physically (row 26): the address `pc`
-      it stands at and the address `next` control goes to, by power, electromagnetic or bus
-      measurement, with no word observed — the trace that decodes a branch on a secret bit
-      between two private cells. The step itself is the observation (as `undRead`'s is, no
-      state changes). Only hardware without row 26 (`Hw.noPhysicalObservation = false`) takes
-      this step, at observer level zero. -/
+    /-- A party observes the control flow of context `c` physically (row 26): the address `pc` it stands at and the
+      address `next` control goes to, by power, electromagnetic or bus measurement, with no word observed — the trace
+      that decodes a branch on a secret bit between two private cells. The step itself is the observation (as
+      `undRead`'s is, no state changes). Only hardware without row 26 (`Hw.noPhysicalObservation = false`) takes this
+      step, at observer level zero. -/
   | physObsCF (c : Ctx) (pc next : Nat)
     /-- Firmware or privileged software flips a row field mid-run (row 29, `stableHw`): field `k`
       takes value `v` from now on, so a guard that read the field before reads it differently
       after. The step itself changes no reference state (the flipped semantics is not modelled
       in every guard); it is visible in the run, and the legs refuse it (`TypedRun`): only
-      hardware without row 29 (`Hw.stableHw = false`) takes it, and every accepted text selects
-      the row. -/
+      hardware without row 29 takes it, or without row 18 (`imageIntact`) at field `18`: a changed image.
+      Every accepted text selects both rows. -/
   | hwFlip (k v : Nat)
-    /-- The host forks (clones) a snapshot of the running state (row 27, `noRestore`): both
-      branches run on from the snapshot with the same key and nonce bookkeeping, so each may
-      use `crypto(K, n)` again. The step itself changes no reference state (the current branch
-      runs on; the other branch is off this trace); only hardware without row 27
+    /-- The host forks (clones) a snapshot of the running state (row 27, `noRestore`): both branches run on from the
+      snapshot with the same key and nonce bookkeeping, so each may use `crypto(K, n)` again. The step itself changes no
+      reference state (the current branch runs on; the other branch is off this trace); only hardware without row 27
       (`Hw.noRestore = false`) takes it, and the hygiene legs forbid it as they forbid a restore. -/
   | fork (snap : Snap)
-    /-- The hardware changes register `r` of context `c` by itself at address `pc` and sets its
-      address to `npc` (a clock or voltage glitch skipping instructions, row 7's `cpuFaults`):
-      its number to `v` and its handle to `cap`, the value it leaves labelled as the register's
-      own. Only hardware that faults compute or flips fields mid-run takes it
-      (`cpuFaults = true ∨ stableHw = false`), as `glitch`; every accepted text selects rows 7
-      and 29, so no accepted run takes it. -/
+    /-- The hardware changes register `r` of context `c` by itself at address `pc` and sets its address to `npc` (a
+      clock or voltage glitch skipping instructions, row 7's `cpuFaults`): its number to `v` and its handle to `cap`,
+      the value it leaves labelled as the register's own. Only hardware that faults compute or flips fields mid-run
+      takes it (`cpuFaults = true ∨ stableHw = false`), as `glitch`; every accepted text selects rows 7 and 29, so no
+      accepted run takes it. -/
   | glitchPc (c : Ctx) (pc : Nat) (r : Reg) (v : Nat) (cap : Cap) (npc : Nat)
-    /-- The interconnect drains the one named queued device write `(c, via, ev)` at its word:
-      `v` becomes the word's contents and only the named entry leaves the queue (one
-      occurrence: the oldest identical queued write, if several are queued).
-      `v` is `ev.value`, or, without row 11 (`persistAtomic8`), torn between the word's old
-      contents and `ev.value` (`TornOf`); the gate is `OutsideStep`. Posted writes of different
-      devices land in any order, so a drain may name any pending entry at its word, not only
-      the newest. -/
+    /-- The interconnect drains the one named queued device write `(c, via, ev)` at its word: `v` becomes the word's
+      contents and only the named entry leaves the queue (one occurrence: the oldest identical queued write, if several
+      are queued). `v` is `ev.value`, or, without row 11 (`persistAtomic8`), torn between the word's old contents and
+      `ev.value` (`TornOf`); the gate is `OutsideStep`. Posted writes of different devices land in any order, so a drain
+      may name any pending entry at its word, not only the newest. -/
   | drainDevTo (c : Ctx) (via : Cap) (ev : Event) (v : Nat)
+  /-- Context `c` asks for the start of `c'` in domain `d` and the environment refuses it: no context starts. -/
+  | spawnFail (c c' : Ctx) (d : Domain)

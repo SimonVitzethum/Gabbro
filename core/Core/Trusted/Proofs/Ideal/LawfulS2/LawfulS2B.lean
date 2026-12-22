@@ -251,7 +251,8 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
       exact sstep_transport_drain hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping haliases hstale hk hbuf
   | call hk hdone hcode hstops hspawn hbuflim hblocks hrbound hbytes hanswer hstopn =>
       refine ⟨_, _, rfl, SStep.call (by rw [← congrFun hthr _]; exact hk) hdone hcode hstops
-        (fun hs => ⟨(hspawn hs).1, fun j hj1 hj2 => (hspawn hs).2 j
+        (fun hs => have hs' := hspawn (by rw [hhist]; exact hs)
+          ⟨hs'.1, fun j hj1 hj2 => hs'.2 j
           (by rwa [← congrFun hthr j] at hj1)
           (fun j' hjlt => by have h2 := hj2 j' hjlt; rwa [← congrFun hthr j'] at h2)⟩)
         hbuflim (fun hb => ⟨(hblocks hb).1, by have h2 := (hblocks hb).2; rwa [hoffer] at h2⟩) hrbound hbytes

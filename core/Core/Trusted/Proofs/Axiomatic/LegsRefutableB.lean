@@ -119,9 +119,10 @@ theorem linked_sysExec : SysExecB (fun k x => x = linkedExecs k) (fun _ _ => 0) 
     exact Nat.zero_lt_one
 
 /-- The two starts are a clean cut of every link: nothing lies before them. -/
-theorem cleanCutB_zero (l : Link) (xs : Nat → Execution) (dlv : DlvB) (k : Nat) : CleanCutB l xs dlv k 0 0 :=
-  ⟨Or.inl rfl, Or.inl rfl, fun i' j' _ =>
-    ⟨fun h => absurd h (Nat.not_lt_zero i'), fun h => absurd h (Nat.not_lt_zero j')⟩⟩
+theorem cleanCutB_zero (decls : Nat → Decl) (l : Link) (xs : Nat → Execution) (dlv : DlvB) (k : Nat) :
+    CleanCutB decls l xs dlv k 0 0 :=
+  .fresh (Or.inl rfl) (Or.inl rfl) fun i' j' _ =>
+    ⟨fun h => absurd h (Nat.not_lt_zero i'), fun h => absurd h (Nat.not_lt_zero j')⟩
 
 /-- A message sent on a link against the session of the link breaks the composition in B. -/
 theorem systemKeptB_refutable :
@@ -129,7 +130,8 @@ theorem systemKeptB_refutable :
       (fun _ => { plainHw with authenticLink := true }) 2
       [oneLink] := by
   intro h
-  have hcut : CleanCutB oneLink linkedExecs linkedDlv 0 0 0 := cleanCutB_zero _ _ _ _
+  have hcut : CleanCutB (fun _ => sessionDecl) oneLink linkedExecs linkedDlv 0 0 0 :=
+    cleanCutB_zero _ _ _ _ _
   have hun : UnawareB oneLink linkedExecs linkedDlv 0 0 0 1 := fun m' hm =>
     ⟨fun h0 => by omega, fun i' c _ ha => by
       obtain rfl : m' = 0 := by omega
@@ -285,7 +287,7 @@ theorem stepsWithoutEndB_blocked_erfuellbar :
     rfl
   exact ⟨fun x => x = Execution.ofList [.ask 0 7] (fun _ => 0), fun _ => 0, 0, 3,
     [Execution.ofList [.ask 0 7] (fun _ => 0)],
-    ⟨Or.inr (Or.inr hblocked), hne⟩, hblocked,
+    ⟨Or.inl (Or.inl rfl), Or.inr (Or.inr hblocked), hne⟩, hblocked,
     by show (Execution.ofList [.ask 0 7] (fun _ => 0)).actsOf 0 < 3; rw [hacts]; omega, rfl⟩
 
 /-- Satisfiable: the linked send arrives at its wire's context, which has not ended, in a system

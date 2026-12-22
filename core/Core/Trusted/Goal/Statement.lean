@@ -30,7 +30,7 @@ def GabbroGoal (M : CodeModel) : Prop :=
   (LoaderOkFreeCtl M.loadFree) ∧
   -- The unconditional site-map pinning below, with the range property of `siteOfAddr`, bounds every named site.
   (∀ p, M.elaborate p = Gabbro.Core.Ref.elaborateText p) ∧
-  -- No row is added for a program: its selection syntax is part of the text (`declare constTime n` selects
+  -- No row is added for a program: its selection syntax is part of the text (`declare consttime n` selects
   -- row `32 * n + 6`; no `declare os` selects generic contract `0`). Rows 7, 18, 19 always; row 3 without a
   -- fault envelope; a `bounded` row (`32 * m + 4`) with a declared budget or hold limit; row 17 with a
   -- random question or guessing bound; rows 5, 10, 12, 15, 23 with a keyed
@@ -39,9 +39,9 @@ def GabbroGoal (M : CodeModel) : Prop :=
   -- `rowsHold`, and `faults = false` only without an envelope: an enveloped text carries it in its legs.
   (∀ p, M.accepts p → 7 ∈ M.rowsOf p) ∧
   (∀ p, M.accepts p → 18 ∈ M.rowsOf p) ∧
-  -- Row 29 (`stableHw`) always: frequency and every row field hold over the whole run (no DVFS with
-  -- an effect on durations, no microcode or firmware change of the speculation or fault fields), so
-  -- no selected row is silently switched off mid-run. Row 28 (`monotonicClock`) with a clock read:
+  -- Row 29 (`stableHw`) always: every row field holds over the whole run (no microcode or firmware change of
+  -- the speculation or fault fields), so no selected row is silently switched off mid-run; the frequency may
+  -- move (`noise`), except where rows 1, 2 or 5 fix it. Row 28 (`monotonicClock`) with a clock read:
   -- the wall clock then starts at zero and advances by every appended duration, as the clock legs
   -- read it; without it a `clockJump` step may move the clock, backwards included.
   (∀ p, M.accepts p → 29 ∈ M.rowsOf p) ∧
@@ -51,6 +51,9 @@ def GabbroGoal (M : CodeModel) : Prop :=
   (∀ p, M.accepts p → 30 ∈ M.rowsOf p) ∧
   (∀ p, M.accepts p → (∃ pc r, (M.code p).instr pc = some (.clock r)) → 28 ∈ M.rowsOf p) ∧
   (∀ p, M.accepts p → 19 ∈ M.rowsOf p) ∧
+  -- A text with a durable region never assumes `noCrash` (row 8): its legs then bind on runs with crashes, which are
+  -- its real histories of starts, so the contents a start finds carry the label, kind and nonces of the earlier one.
+  (∀ p, M.accepts p → durableOfText p ≠ none → 8 ∉ M.rowsOf p) ∧
   (∀ p, M.accepts p → (∃ ch q side ts, (M.decl p).session ch = some (q, side, ts)) →
     20 ∈ M.rowsOf p) ∧
   (∀ p, M.accepts p → (M.decl p).faults = none → 3 ∈ M.rowsOf p) ∧
@@ -84,8 +87,8 @@ def GabbroGoal (M : CodeModel) : Prop :=
       (∃ pc q pl lb ch rel au, (M.code p).instr pc = some (.send q pl lb ch rel au) ∧ lb ≠ 0) ∨
       ∃ pc r a b, (M.code p).instr pc = some (.ctEq r a b)) →
     5 ∈ M.rowsOf p ∧ 12 ∈ M.rowsOf p ∧ 15 ∈ M.rowsOf p ∧ osOfText p = 1) ∧
-  -- Every declared outside party is confined (row `32 * c`): its steps touch only cells it holds.
-  (∀ p c, M.accepts p → (M.decl p).outside c = true → 32 * c ∈ M.rowsOf p) ∧
+  -- Every declared outside party and device (its bus side) is confined (row `32 * c`): it touches only cells it holds.
+  (∀ p c, M.accepts p → (M.decl p).outside c = true → 32 * (c % 2 ^ 64) ∈ M.rowsOf p) ∧
   -- A text with a device/outside party (writes through handles/cached translations) selects rows 9, 13, 21, 22
   -- and 30: multi-copy atomicity (so the B-to-A sequential-consistency coupling below is
   -- unconditional), coherence, a translation-cache flush at revocation, no host stop/preemption of a single
@@ -106,26 +109,26 @@ def GabbroGoal (M : CodeModel) : Prop :=
   (∀ p, M.accepts p → 26 ∈ M.rowsOf p) ∧
   (∀ p, M.accepts p → 27 ∈ M.rowsOf p) ∧
   (∀ p, M.accepts p → 31 ∈ M.rowsOf p) ∧
-  (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false → ∀ {es u}, ReachesBy (M.step p h)
-    (M.init p) es u →
-    M.AGuarantees p h es) ∧
+  -- The per-run legs hold under the declared fault envelope, on faulting hardware included (`WithinEnvelope`).
+  (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → ∀ {es u}, ReachesBy (M.step p h) (M.init p) es u →
+    WithinEnvelope (M.decl p) es → M.AGuarantees p h es) ∧
   -- The A legs hold from every catalogue-conformant start at the text's declared domains and
   -- durable region, durable contents, entry registers and timing-cell state free, not only from
   -- the model's own empty start: a program may not read its first durable contents or its entry
   -- registers as if they were fresh. The same freedom holds at every crash restart inside a run
   -- (`CStep.env` restarts from a `RestartCtlOk` control with free timing-cell state).
-  (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false →
+  (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false →
     ∀ (s : State) (ctl : Ctx → Ctl) (ua : Nat → Nat), AdmissibleStart s → s.dom = M.initDom p →
       s.durRegion = durableOfText p → AdmissibleCtl (M.code p) ctl → ∀ {es u},
-        ReachesBy (M.step p h) ⟨s, ctl, ua, []⟩ es u →
+        ReachesBy (M.step p h) ⟨s, ctl, ua, []⟩ es u → WithinEnvelope (M.decl p) es →
         M.AGuaranteesFrom p h s es) ∧
-  (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false → ∀ x, M.execsB p h x → M.BGuarantees p
-    h x) ∧
+  (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → ∀ x, M.execsB p h x →
+    WithinEnvelopeB (M.decl p) x → M.BGuarantees p h x) ∧
   -- The B legs hold from every admissible free entry control and start image, as A's do from free entry states (the
   -- recovery invariant on both from the contents that satisfy it, `Decl.recoverFrom`).
-  (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false →
+  (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false →
     ∀ t0 (img ua0 : Nat → Nat), AdmissibleTCtl (M.code p) t0 → ∀ x, M.execsBFrom p h t0 img ua0 x →
-      M.BGuaranteesOf p ((M.decl p).recoverFrom img) h x) ∧
+      WithinEnvelopeB (M.decl p) x → M.BGuaranteesOf p ((M.decl p).recoverFrom img) h x) ∧
   -- The A-to-B reading coupling, canonical and from every free start at its start image: the same
   -- execution, read from the corresponding start (`s.durable`, `ua`, a `t0` agreeing with `ctl`, `CtlAgrees`).
   ((∀ p h, M.accepts p → M.rowsHold p h → ∀ x, M.execsA p h x → M.execsB p h x) ∧

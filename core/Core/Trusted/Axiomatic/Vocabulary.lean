@@ -138,23 +138,20 @@ inductive Ev where
       context receives the empty handle. In the program order of `c`, like an allocation. -/
   | allocFail (c : Ctx) (size : Nat) (label : Nat) (kind : CellKind) (purpose dur : Nat)
       (layout : Nat → Option (Nat × Nat)) (exec : Bool) (owner : Nat) (shape : Nat)
-  /-- A write of an outside party without coherent DMA (row 13): recorded like an outside write, but the
-    update a later read reads from only once a `drainDev` of its word follows (`visibleUpdate`); before
-    its drain visible to no processor (A queues it in `State.devPending`). Posted-write queue, not a
-    per-processor cache: once drained, visible to every context. Row 13 is coherence and visibility after
-    completion; required of device/outside texts, this path exists to make violations visible, exactly as
-    the coherent outside write is checked. -/
+  /-- A write of an outside party without coherent DMA (row 13): recorded like an outside write, but the update a later
+    read reads from only once a `drainDev` of its word follows (`visibleUpdate`); before its drain visible to no
+    processor (A queues it in `State.devPending`). Posted-write queue, not a per-processor cache: once drained, visible
+    to every context. Row 13 is coherence and visibility after completion; required of device/outside texts, this path
+    exists to make violations visible, exactly as the coherent outside write is checked. -/
   | devWrite (h : Handle) (e : Event)
-  /-- The interconnect drains the queued device writes at `l`: the newest queued write to `l`
-    becomes visible and every queued write at `l` is consumed (an older one is superseded, and a
-    crash in between forgets the queue, as in A; a drain may instead land one named queued
-    write, `drainDevTo`). A hardware event, in no context's program order. -/
+  /-- The interconnect drains the queued device writes at `l`: the newest queued write to `l` becomes visible and every
+    queued write at `l` is consumed (an older one is superseded, and a crash in between forgets the queue, as in A; a
+    drain may instead land one named queued write, `drainDevTo`). A hardware event, in no context's program order. -/
   | drainDev (l : Nat)
-  /-- An outside party flushes its own device translation cache for the cell at `l` of generation
-    `gen`: the stale translation a revocation, free or quarantine left behind for it is forgotten
-    (row 21 guarantees the flush at a revocation itself, in `ExecutionOf`'s stale clauses; a free
-    or quarantine leaves the entry without that row, and a crash clears every cache, as in A;
-    without the row this step may come late or never). -/
+  /-- An outside party flushes its own device translation cache for the cell at `l` of generation `gen`: the stale
+    translation a revocation, free or quarantine left behind for it is forgotten (row 21 guarantees the flush at a
+    revocation itself, in `ExecutionOf`'s stale clauses; a free or quarantine leaves the entry without that row, and a
+    crash clears every cache, as in A; without the row this step may come late or never). -/
   | flushDev (c : Ctx) (l gen : Nat)
   /-- An undeclared party reads the word `l`, whose value is `v` (row 24, `noUndeclaredAccess`):
     seen at the top observer. Only hardware without the row admits it (`ExecutionOf`). -/
@@ -163,18 +160,16 @@ inductive Ev where
     A's `undWrite` changes the word and its durable contents, and B reads it as a write
     (`WritesAt`/`UpdateValue`). Only hardware without the row admits it. -/
   | undWrite (l v : Nat)
-  /-- An undeclared party sets register `r` of context `c` to `v` and its handle to `h` and the
-    instruction pointer to `npc` (row 24), between two instructions of `c`, in its program
-    order. Only hardware without the row admits it. -/
+  /-- An undeclared party sets register `r` of context `c` to `v` and its handle to `h` and the instruction pointer to
+    `npc` (row 24), between two instructions of `c`, in its program order. Only hardware without the row admits it. -/
   | undSet (c : Ctx) (pc : Nat) (r v : Nat) (h : Handle) (npc : Nat)
   /-- The host copies the word `l`, whose value is `v`, out of memory to a place an observer can
     read (row 25, `residentPrivate`): swap, hibernation or snapshot page, core dump; the event
     itself is what `Typed` reads and forbids. Only hardware without the row admits it. -/
   | copyOut (l v : Nat)
-  /-- A party observes the word `l`, whose value is `v`, physically — power, electromagnetic or
-    bus measurement, remanence after a power loss (row 26, `noPhysicalObservation`), at observer
-    level zero; the event itself is what `Typed` reads and forbids. Only hardware without the row
-    admits it. -/
+  /-- A party observes the word `l`, whose value is `v`, physically — power, electromagnetic or bus measurement,
+    remanence after a power loss (row 26, `noPhysicalObservation`), at observer level zero; the event itself is what
+    `Typed` reads and forbids. Only hardware without the row admits it. -/
   | physObs (l v : Nat)
   /-- The host restores a snapshot of the running state (row 27, `noRestore`): a snapshot
     restore or rollback, a fork or a duplicate, key and nonce bookkeeping included; the second
@@ -192,52 +187,47 @@ inductive Ev where
     `alloc`, but its words take the free contents `content`, read at top label while unwritten. -/
   | allocFresh (c : Ctx) (base size gen owner label : Nat) (kind : CellKind) (purpose dur : Nat)
       (layout : Nat → Option (Nat × Nat)) (shape : Nat) (content : Loc → Nat)
-  /-- A warm restart (row 30): the program starts again as at a crash, but device translation caches
-    and queued writes survive (`StaleBefore` does not count it as a flush). Only hardware without
-    the row takes it. -/
+  /-- A warm restart (row 30): the program starts again as at a crash, but device translation caches and queued writes
+    survive (`StaleBefore` does not count it as a flush). Only hardware without the row takes it. -/
   | crashWarm
-  /-- An undeclared party reads register `r` of context `c`, whose value is `v` (row 24,
-    `noUndeclaredAccess`): the saved control of a stopped or preempted context as readily as a
-    running one's; in no context's program order (the hardware's class, like `undRead`). Only
-    hardware without the row admits it. A thread that ends hands over its cleared control
-    (`Ended` in `Thread/Base2`), so a read after its end finds every register empty; a
-    preempted thread keeps its control and is protected only by this row gate. -/
+  /-- An undeclared party reads register `r` of context `c`, whose value is `v` (row 24, `noUndeclaredAccess`): the
+    saved control of a stopped or preempted context as readily as a running one's; in no context's program order (the
+    hardware's class, like `undRead`). Only hardware without the row admits it. A thread that ends hands over its
+    cleared control (`Ended` in `Thread/Base2`), so a read after its end finds every register empty; a preempted thread
+    keeps its control and is protected only by this row gate. -/
   | undRegRead (c : Ctx) (r v : Nat)
   /-- The host maps the physical range `[phys, phys + size)` also at `[virt, virt + size)`
     (row 25, `residentPrivate`: remapping, merging or aliasing of pages): in no context's
     program order. An access at a virtual address in it (virtual ≠ physical) is through the
     foreign mapping and never typed (`Typed`). Only hardware without the row admits it. -/
   | aliasPage (virt phys size : Nat)
-  /-- A party observes the control flow of context `c` physically — address `pc`, next
-    address `next` (row 26, `noPhysicalObservation`): a trace decoding control flow with no
-    word observed, at observer level zero (`Obs.physCF` there). In no context's program
-    order. Only hardware without the row admits it. -/
+  /-- A party observes the control flow of context `c` physically — address `pc`, next address `next` (row 26,
+    `noPhysicalObservation`): a trace decoding control flow with no word observed, at observer level zero (`Obs.physCF`
+    there). In no context's program order. Only hardware without the row admits it. -/
   | physObsCF (c : Ctx) (pc next : Nat)
-  /-- Firmware or privileged software flips row field `k` to `v` mid-run (row 29, `stableHw`):
-    every guard reading the field reads it differently from here on. The event itself changes
-    no execution (the flipped semantics is not modelled in every guard); it is visible in the
-    graph and `Typed` refuses it. Only hardware without the row admits it; every accepted text
-    selects the row. In no context's program order. -/
+  /-- Firmware or privileged software flips row field `k` to `v` mid-run (row 29, `stableHw`): every guard reading the
+    field reads it differently from here on. The event itself changes no execution (the flipped semantics is not
+    modelled in every guard); it is visible in the graph and `Typed` refuses it. Only hardware without the row admits
+    it; every accepted text selects the row. In no context's program order. -/
   | hwFlip (k v : Nat)
-  /-- The host forks (clones) a snapshot of the running state (row 27, `noRestore`): both
-    branches run on with the same key and nonce bookkeeping, so each may use `crypto(K, n)`
-    again. The event itself changes no execution (the current branch runs on); only hardware
-    without the row admits it, and `CryptoHygiene` forbids it as it forbids a restore. In no
-    context's program order. -/
+  /-- The host forks (clones) a snapshot of the running state (row 27, `noRestore`): both branches run on with the same
+    key and nonce bookkeeping, so each may use `crypto(K, n)` again. The event itself changes no execution (the current
+    branch runs on); only hardware without the row admits it, and `CryptoHygiene` forbids it as it forbids a restore. In
+    no context's program order. -/
   | fork
-  /-- The hardware changes register `r` of context `c` by itself at address `pc` and sets its
-    address to `npc` (a glitch skipping instructions): its number to `v` and its handle to `h`,
-    the value labelled as the register's own; in the program order of `c`, between two of its
-    instructions, as `glitch`. Only hardware that faults compute or flips fields mid-run admits
-    it; every accepted text selects rows 7 and 29. -/
+  /-- The hardware changes register `r` of context `c` by itself at address `pc` and sets its address to `npc` (a glitch
+    skipping instructions): its number to `v` and its handle to `h`, the value labelled as the register's own; in the
+    program order of `c`, between two of its instructions, as `glitch`. Only hardware that faults compute or flips
+    fields mid-run admits it; every accepted text selects rows 7 and 29. -/
   | glitchPc (c : Ctx) (pc r v : Nat) (h : Handle) (npc : Nat)
-  /-- The interconnect drains the one named queued device write `e` through `h`: `v` becomes the
-    word's contents and only the named entry leaves the queue (one occurrence: the oldest
-    identical queued write, if several identical entries are queued). `v` is `e.value`, or, without row 11
-    (`persistAtomic8`), torn between the word's old contents and `e.value`; the gate is
-    `ExecutionOf`. Posted writes of different devices land in any order, so a drain may name any
-    pending entry at its word, not only the newest. In no context's program order. -/
+  /-- The interconnect drains the one named queued device write `e` through `h`: `v` becomes the word's contents and
+    only the named entry leaves the queue (one occurrence: the oldest identical queued write, if several identical
+    entries are queued). `v` is `e.value`, or, without row 11 (`persistAtomic8`), torn between the word's old contents
+    and `e.value`; the gate is `ExecutionOf`. Posted writes of different devices land in any order, so a drain may name
+    any pending entry at its word, not only the newest. In no context's program order. -/
   | drainDevTo (h : Handle) (e : Event) (v : Nat)
+  /-- Context `c` asks for the start of `c'` in domain `d` and the environment refuses it: no context starts. -/
+  | spawnFail (c c' d : Nat)
 
 /-- The event is the hardware's: a crash, a fault of memory, noise or a write-back of the cache. `Ev.ctx` files
     it under context `0`, but it is in no context's program order. -/
@@ -322,6 +312,7 @@ def Ev.ctx : Ev → Ctx
   | .fork => 0
   | .glitchPc c .. => c
   | .drainDevTo .. => 0
+  | .spawnFail c .. => c
 
 /-- The duration an event charges to its context's domain: a tick charges the duration of its instruction;
     the duration fields of other events record the duration of their instruction, which its tick charges. -/

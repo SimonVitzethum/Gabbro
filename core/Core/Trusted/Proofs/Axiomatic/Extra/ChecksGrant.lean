@@ -46,18 +46,22 @@ def sharesRun (evs : List Ev) : Bool :=
 
 theorem outsideCleared_of {hw : Hw} (h : grantsRun evs = true) (hs : sharesRun evs = true) (cl : Ctx → Nat) :
     OutsideCleared (Execution.ofList evs dom) hw (fun _ => false) cl := by
-  refine ⟨fun i c d hh _ _ ho => (by rcases ho with h | h <;> cases h), fun i c d hh a shp he _ _ => ?_,
-    fun i c d hh shp he _ _ => ?_, fun _ _ _ _ _ => rfl⟩
-  have he' : evs[i]? = some (.grant c d hh a shp) := he
-  have hi : i < evs.length := lt_of_event he
+  refine ⟨fun i c d hh _ _ ho => (by rcases ho with h | h <;> cases h), fun i c d hh he _ _ => ?_,
+    fun _ _ _ _ _ => rfl, fun _ _ _ _ _ _ => rfl⟩
   have hg : grantRunsAt evs i d = true := by
-    have hm := List.all_eq_true.mp h i (List.mem_range.mpr hi)
-    rw [he'] at hm
-    exact hm
+    rcases he with ⟨a, shp, he⟩ | ⟨shp, he⟩
+    · have he' : evs[i]? = some (.grant c d hh a shp) := he
+      have hm := List.all_eq_true.mp h i (List.mem_range.mpr (lt_of_event he))
+      rw [he'] at hm
+      exact hm
+    · have he' : evs[i]? = some (.share c d hh shp) := he
+      have hm := List.all_eq_true.mp hs i (List.mem_range.mpr (lt_of_event he))
+      rw [he'] at hm
+      exact hm
   simp only [grantRunsAt, Bool.and_eq_true, Bool.or_eq_true, List.any_eq_true, List.all_eq_true,
     List.mem_range, decide_eq_true_eq] at hg
   obtain ⟨h0, hend⟩ := hg
-  refine ⟨?_, fun e _shp he hee => ?_⟩
+  refine ⟨?_, fun _ e _shp he hee => ?_⟩
   · rcases h0 with h0 | ⟨s, hs, hsp, hnc⟩
     · exact Or.inl h0
     · obtain ⟨c₀, dm, hes⟩ := spawnedCtx_some hsp
@@ -78,37 +82,6 @@ theorem outsideCleared_of {hw : Hw} (h : grantsRun evs = true) (hs : sharesRun e
     · have hee' : evs[e]? = some (.preempt c₀ d hs shp2) := hee
       rw [hee'] at hc
       exact absurd rfl hc
-  have he' : evs[i]? = some (.share c d hh shp) := he
-  have hi : i < evs.length := lt_of_event he
-  have hg : grantRunsAt evs i d = true := by
-    have hm := List.all_eq_true.mp hs i (List.mem_range.mpr hi)
-    rw [he'] at hm
-    exact hm
-  simp only [grantRunsAt, Bool.and_eq_true, Bool.or_eq_true, List.any_eq_true, List.all_eq_true,
-    List.mem_range, decide_eq_true_eq] at hg
-  obtain ⟨h0, hend⟩ := hg
-  refine ⟨?_, fun e _shp he hee => ?_⟩
-  · rcases h0 with h0 | ⟨s, hs2, hsp, hnc⟩
-    · exact Or.inl h0
-    · obtain ⟨c₀, dm, hes⟩ := spawnedCtx_some hsp
-      refine Or.inr ⟨s, c₀, dm, hes, hs2, fun k h1 h2 => ⟨fun hk => by
-        have hc := hnc k h2 h1
-        have hk' : evs[k]? = some .crash := hk
-        rw [hk'] at hc
-        exact absurd hc (by decide), fun hk => by
-        have hc := hnc k h2 h1
-        have hk' : evs[k]? = some .crashWarm := hk
-        rw [hk'] at hc
-        exact absurd hc (by decide)⟩⟩
-  · have hc := hend e he
-    rcases hee with hee | ⟨c₀, hsx, shp2, hee⟩
-    · have hee' : evs[e]? = some (.endCtx d _shp) := hee
-      rw [hee'] at hc
-      exact absurd rfl hc
-    · have hee' : evs[e]? = some (.preempt c₀ d hsx shp2) := hee
-      rw [hee'] at hc
-      exact absurd rfl hc
-
 
 /-- No share. -/
 def noShare (evs : List Ev) : Bool := evs.all fun e => match e with

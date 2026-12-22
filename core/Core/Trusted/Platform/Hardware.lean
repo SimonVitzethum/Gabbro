@@ -111,11 +111,10 @@ structure Hw where
   /-- The words of a page: an IOMMU and a host's memory protection map whole pages, so a party confined to a
       cell reaches every word of the pages its extent touches. -/
   pageWords : Nat := 512
-  /-- A device's write is visible to the processors at once, as a store is, and its completion makes it
-      visible to every processor (coherent DMA, row 13); on a platform without it, a device's writes are
-      queued (a posted-write queue, no per-processor cache is modelled) and reach memory when the
-      interconnect drains them. The default is the unselected case, like every row's: an unlabelled
-      hardware choice selects no row. -/
+  /-- A device's write is visible to the processors at once, as a store is, and its completion makes it visible to every
+      processor (coherent DMA, row 13); on a platform without it, a device's writes are queued (a posted-write queue, no
+      per-processor cache is modelled) and reach memory when the interconnect drains them. The default is the unselected
+      case, like every row's: an unlabelled hardware choice selects no row. -/
   dmaCoherent : Bool := false
   /-- Revoking a confined party's window, and the party's own loss of its handles (grant, end, domain
       change), flushes its device translations and drains the writes translated before any later access
@@ -126,66 +125,58 @@ structure Hw where
   /-- The most instructions one transient run may execute (its window). Its summed hardware duration
       charges the timeline and observation time, never a declared budget or hold limit. -/
   specWindow : Nat := 0
-  /-- The source that answers a declared random question answers each ask at most once, with a fresh draw
-      independent of every earlier draw and of everything the outside chooses (row 17, `freshRandom`).
-      The declared weights are the semantics of the `random` question, not of the device: sampling at
-      them is the language form's draw (`expOfF` on A, `probBF` on B, `probSF` on S), which replaces
-      the answer's payload only under this row. Without it the payload is the adversary's, as for
-      every other answer, and the probabilistic legs quantify over every adversary valid under the
-      field's policy (raw picks are machine steps; payloads arbitrary words), replaying and
-      correlated sources included. The catalogue predicate of kind 17 is this field itself: at most
-      once is the legs' gated `OncePerAskF` premise where the field is set (on S the structural
-      `OnceS` (always, and implied by `ValidSF`)), not a further checkable restriction of the field. -/
+  /-- The source that answers a declared random question answers each ask at most once, with a fresh draw independent of
+      every earlier draw and of everything the outside chooses (row 17, `freshRandom`). The declared weights are the
+      semantics of the `random` question, not of the device: sampling at them is the language form's draw (`expOfF` on
+      A, `probBF` on B, `probSF` on S), which replaces the answer's payload only under this row. Without it the payload
+      is the adversary's, as for every other answer, and the probabilistic legs quantify over every adversary valid
+      under the field's policy (raw picks are machine steps; payloads arbitrary words), replaying and correlated sources
+      included. The catalogue predicate of kind 17 is this field itself: at most once is the legs' gated `OncePerAskF`
+      premise where the field is set (on S the structural `OnceS` (always, and implied by `ValidSF`)), not a further
+      checkable restriction of the field. -/
   freshRandom : Bool := false
   /-- The platform duty of row 18 (`imageIntact`): the program's image and the runtime's bookkeeping
       (which cells exist, which handles and locks are held, the return addresses) are kept intact in
       reality — RX/W^X pages, IOMMU protection of the image region, ECC over code and metadata, the loader
       delivering exactly the elaborated image. The machines hold image and bookkeeping apart from the data
-      memory in every run and no step reads this field: without the row the model is unchanged, which is
-      why the goal forces every accepted text to select it — no leg claims the duty for hardware that does
-      not carry it. -/
+      memory; without the row a change of either is the step `hwFlip 18 v`, which the legs refuse. -/
   imageIntact : Bool := false
-  /-- The platform owes fair runs (row 19, `fair`): this field is the named assumption and no semantics
-      of a step reads it; every accepted text selects the row (`GabbroGoal`), so real runs are fair: a
-      context enabled again and again also acts again and again (`FairRun`), and bounded fair (a context
-      enabled at every step of a stretch acts within the stretch's bound), and on S the host's scheduler
-      is fair likewise (`Os.fairSched` with `Os.fairBound`). The progress legs quantify over fair runs
-      and the shares legs over runs fair with every positive bound (`BoundedFairRun k` for all `k > 0`);
-      no leg takes this field's bound below as its bound -- the legs are stronger than the named
-      assumption's bound. The field names the platform's duty that the runs it produces are such runs,
+  /-- The platform owes fair runs (row 19, `fair`): this field is the named assumption and no semantics of a step reads
+      it; every accepted text selects the row (`GabbroGoal`), so real runs are fair: a context enabled again and again
+      also acts again and again (`FairRun`), and bounded fair (a context enabled at every step of a stretch acts within
+      the stretch's bound), and on S the host's scheduler is fair likewise (`Os.fairSched` with `Os.fairBound`). The
+      progress legs quantify over fair runs and the shares legs over runs fair with every positive bound
+      (`BoundedFairRun k` for all `k > 0`); no leg takes this field's bound below as its bound -- the legs are stronger
+      than the named assumption's bound. The field names the platform's duty that the runs it produces are such runs,
       never a scheduler's semantics. -/
   fair : Bool := false
-  /-- The bound of the fair scheduler row 19 names as the platform's assumption: `0` names no bound,
-      so row 19 holds only with a positive bound. No leg uses this field's value as its bound (the
-      shares legs quantify over every `k > 0`); it is the named content of the assumption, not a
-      premise value of any leg. -/
+  /-- The bound of the fair scheduler row 19 names as the platform's assumption: `0` names no bound, so row 19 holds
+      only with a positive bound. No leg uses this field's value as its bound (the shares legs quantify over every `k >
+      0`); it is the named content of the assumption, not a premise value of any leg. -/
   fairBound : Nat := 0
   /-- The links into this program are authentic (row 20, `authenticLink`): no message is forged on a
       question a link feeds to this program at the context the wire names, linked messages arrive in
       the order sent, exactly once and uncorrupted; without it the environment may delay, reorder,
       duplicate, discard and corrupt linked messages in flight (`Runs.Compose`). -/
   authenticLink : Bool := false
-  /-- No signal, handler or outside stop runs in a context of the program (row 22, `noSignals`): the
-      host stops no single context of the program and lets no handler run in one, so an outside
-      `preempt` step (the outside stopping a single context between two of its instructions) occurs
-      only when this field is `false`; the language has no handler-entry form, so the absence of
-      handler entry and of the outside stop is this row, named in the text. That a host stops a
-      single thread without this row, without giving the outside party its handles, is open work
-      of the model (PERFECT-MODEL), not an assumption here. -/
+  /-- No signal, handler or outside stop runs in a context of the program (row 22, `noSignals`): the host stops no
+      single context of the program and lets no handler run in one, so an outside `preempt` step (the outside stopping a
+      single context between two of its instructions) occurs only when this field is `false`; the language has no
+      handler-entry form, so the absence of handler entry and of the outside stop is this row, named in the text. That a
+      host stops a single thread without this row, without giving the outside party its handles, is open work of the
+      model (PERFECT-MODEL), not an assumption here. -/
   noSignals : Bool := false
   /-- No undeclared party (privileged software below the program, a tracer/debugger/profiler) reads or
       writes memory or registers (row 24): only when `false` may an undeclared step do so, IP included.
-      Every accepted text selects rows 24–27, so on S no undeclared party occurs and `S.OutsideKeeps`
-      filters no run the goal speaks of: the row guards the step, never the filter. -/
+      Every accepted text selects rows 24–27, so on S no such step occurs. `S.OutsideKeeps` also removes runs in which
+      an undeclared party accesses memory or a confined one does through no open window: rows 24 and 0 justify it. -/
   noUndeclaredAccess : Bool := true
-  /-- Mapping stays resident and private (row 25): no copy of its pages leaves memory and no
-      physical range is mapped again at a second virtual address; only when `false` may a
-      `copyOut` step place a readable copy of a word or an `aliasPage` step record a foreign mapping
-      (`State.aliases`), through which the legs refuse any access. -/
+  /-- Mapping stays resident and private (row 25): no copy of its pages leaves memory and no physical range is mapped
+      again at a second virtual address; only when `false` may a `copyOut` step place a readable copy of a word or an
+      `aliasPage` step record a foreign mapping (`State.aliases`), through which the legs refuse any access. -/
   residentPrivate : Bool := true
-  /-- No physical observation beyond the machines (row 26): only when `false` may a `physObs` step
-      observe any word, or a `physObsCF` step observe a context's control flow (address and next
-      address, no word), at level zero. -/
+  /-- No physical observation beyond the machines (row 26): only when `false` may a `physObs` step observe any word, or
+      a `physObsCF` step observe a context's control flow (address and next address, no word), at level zero. -/
   noPhysicalObservation : Bool := true
   /-- No snapshot restore/rollback/fork of the running state (row 27): only when `false` may a `restore`
       step rewind the whole state, key and nonce bookkeeping included. -/
@@ -193,8 +184,9 @@ structure Hw where
   /-- The shared memory system is partitioned for domain `d` (rows 1 and 2, `memPartitioned`): without
       it a `noise` step may set `d`'s timing cell through the shared memory system. -/
   memPartitioned : Nat → Bool := fun _ => false
-  /-- Frequency and every row field stay over the whole run (row 29, `stableHw`); without it they may
-      change mid-run (`noise`, a fault, a glitch and a patched transient run are steps then). -/
+  /-- Every row field stays over the whole run (row 29, `stableHw`); without it a field may change mid-run
+      (`noise`, a fault, a glitch and a patched transient run are steps then). The frequency may move under this
+      row: durations follow the timing cell, which `noise` sets for every domain not core-partitioned. -/
   stableHw : Bool := false
   /-- No partial reset (row 30, `noPartialReset`); without it a `resetDev` step resets one started
     context, program or device, while the rest runs on, and a warm restart leaves device state alive. -/
@@ -214,37 +206,29 @@ structure Hw where
       another context's (row 15; AMD Zen 1's class); without it a `divStale` choice may take any value
       the shared register file holds, or any value at the top label. Default: vulnerable. -/
   divStaleSafe : Bool := false
-  /-- The core (and package) is partitioned for domain `d` (rows 1 and 2, `corePartitioned`): a
-      dedicated core with SMT off, fixed frequency and pinned placement, and bandwidth partitioning;
-      without it another domain changes `d`'s durations through SMT-sibling port contention, the
-      package's DVFS/power budget, DRAM bandwidth contention or thread migration, so a `noise` step
-      may set `d`'s timing cell. Default: unselected (coupled). -/
+  /-- The core (and package) is partitioned for domain `d` (rows 1 and 2, `corePartitioned`): a dedicated core with SMT
+      off, fixed frequency and pinned placement, and bandwidth partitioning; without it another domain changes `d`'s
+      durations through SMT-sibling port contention, the package's DVFS/power budget, DRAM bandwidth contention or
+      thread migration, so a `noise` step may set `d`'s timing cell. Default: unselected (coupled). -/
   corePartitioned : Nat → Bool := fun _ => false
 
-/-- The cryptographic hardness row 23 (`crypto`) assumes of the hardware's keyed hash and key store, as a
-    predicate on the hardware choice, selected by a text that uses a keyed operation or a key allocation and
-    never a premise of `PlatformOk`: the keyed hash reveals nothing of its data to one who lacks the key
-    (perfect secrecy form: the ranges the issued keys reach are the same at every datum), and a known datum
-    with its value determines neither the key nor the value at any other datum under that key (some other
-    issued key agrees on the datum and differs on the other); the fourth clause states that difference over
-    the observable output modulo `2 ^ 64`, for data words below `2 ^ 64`, since a register holds only the
-    truncated word; and distinct key cells hold distinct keys. No clause claims injectivity of the unkeyed
-    or the keyed hash, and no clause claims collision resistance or unforgeability at any use: equality of
-    a digest or a tag in a register is no authenticity, an unbounded opponent produces collisions, and
-    whether an image is genuine is program logic (`Genuine`), for which the model states no probabilistic
-    bound. The quantifiers range over all (base, generation) pairs, not only over pairs a key cell is
-    created at: clause three demands `keyOf` injective over every pair of naturals, an idealisation no
-    finite key store meets literally — a realising key store is abstracted by an unbounded key space. The
-    key-uniqueness clause is used by the hygiene counting per (base, generation); the mac secrecy clauses
-    state the assumption for the mac's nonce-free use, whose single use per key hygiene enforces. -/
+/-- The cryptographic hardness row 23 (`crypto`) assumes of the hardware's keyed hash and key store, selected by a
+    text that uses a keyed operation or a key allocation. Every clause speaks of what a machine of 64-bit words
+    has: key cells at bases and generations below `2 ^ 64`, data words below `2 ^ 64`, and the output modulo
+    `2 ^ 64` a register holds; so a finite key store and a keyed hash of fixed width can meet it. The keyed hash
+    reveals nothing of its data to one who lacks the key (the outputs the keys reach are the same at every
+    datum); distinct key cells hold distinct keys; and a known datum with its output determines neither the key
+    nor the output at any other datum (another key agrees at the datum and differs at the other). No clause
+    claims injectivity, collision resistance or unforgeability of the hash or the keyed hash: equality of a
+    digest or a tag is no authenticity, and whether an image is genuine is program logic (`Genuine`). -/
 def Hw.CryptoOk (h : Hw) : Prop :=
-  (∀ d₁ d₂ b g, ∃ b' g', h.mac (h.keyOf b' g') d₁ = h.mac (h.keyOf b g) d₂) ∧
-    (∀ b g d, ∃ b' g', h.keyOf b' g' ≠ h.keyOf b g ∧
-      h.mac (h.keyOf b' g') d = h.mac (h.keyOf b g) d) ∧
-    (∀ b g b' g', h.keyOf b g = h.keyOf b' g' → b = b' ∧ g = g') ∧
-    (∀ b g d d', d ≠ d' → d < 2 ^ 64 → d' < 2 ^ 64 → ∃ b'' g'',
-      h.mac (h.keyOf b'' g'') d % 2 ^ 64 = h.mac (h.keyOf b g) d % 2 ^ 64 ∧
-      h.mac (h.keyOf b'' g'') d' % 2 ^ 64 ≠ h.mac (h.keyOf b g) d' % 2 ^ 64)
+  (∀ d₁ d₂ b g, d₁ < 2 ^ 64 → d₂ < 2 ^ 64 → b < 2 ^ 64 → g < 2 ^ 64 → ∃ b' g', b' < 2 ^ 64 ∧ g' < 2 ^ 64 ∧
+      h.mac (h.keyOf b' g') d₁ % 2 ^ 64 = h.mac (h.keyOf b g) d₂ % 2 ^ 64) ∧
+    (∀ b g b' g', b < 2 ^ 64 → g < 2 ^ 64 → b' < 2 ^ 64 → g' < 2 ^ 64 → h.keyOf b g = h.keyOf b' g' →
+      b = b' ∧ g = g') ∧
+    (∀ b g d d', b < 2 ^ 64 → g < 2 ^ 64 → d ≠ d' → d < 2 ^ 64 → d' < 2 ^ 64 → ∃ b' g', b' < 2 ^ 64 ∧ g' < 2 ^ 64 ∧
+      h.mac (h.keyOf b' g') d % 2 ^ 64 = h.mac (h.keyOf b g) d % 2 ^ 64 ∧
+      h.mac (h.keyOf b' g') d' % 2 ^ 64 ≠ h.mac (h.keyOf b g) d' % 2 ^ 64)
 
 /-- The platform assumptions: a page is a power of two words of exponent at most `63` (one page lies in the address
     space) and every instruction takes positive time. The unshared clock's starting at zero and advancing by every
@@ -264,8 +248,8 @@ def Hw.CryptoOk (h : Hw) : Prop :=
     and independent only under row 17 (`freshRandom`), the image and bookkeeping intact only under row 18
     (`imageIntact`, the deployment duty its field names), fairness only under row 19 (`fair` with its bound
     `fairBound`), and the cryptographic hardness of `CryptoOk` only under row 23 (`crypto`), which a text with a keyed
-    operation or a key allocation selects. `CryptoOk` idealises over unbounded words and claims no injectivity over
-    register-truncated outputs, and no clause of it claims collision resistance or unforgeability of hash or mac at
+    operation or a key allocation selects. `CryptoOk` speaks of words and outputs below `2 ^ 64`,
+    and no clause of it claims collision resistance or unforgeability of hash or mac at
     any use: equality of a digest or tag is no authenticity, and whether an image is genuine is program logic. -/
 def Hw.PlatformOk (h : Hw) : Prop :=
   (∃ k, k ≤ 63 ∧ h.pageWords = 2 ^ k) ∧ (∀ ins w v, 0 < h.dur ins w v)
@@ -337,21 +321,21 @@ def rowKinds : List Nat :=
     a transient division or remainder); kind 16 bounds page size by
     `2 ^ arg` words; kind 17 fresh independent random draws at the declared weights, at most once per
     ask (`Hw.freshRandom`; at-most-once is the legs' gated premise); kind 18 deployment duty: image and
-    bookkeeping kept intact (RX/W^X, IOMMU, ECC, exact loader; machines hold them apart every run, no
-    step reads the field, every accepted text selects it); kind 19 fairness (`Hw.fair`/`fairBound`,
+    bookkeeping kept intact (RX/W^X, IOMMU, ECC, exact loader; without it `hwFlip 18` occurs);
+    kind 19 fairness (`Hw.fair`/`fairBound`,
     named assumption only); kind 20 authentic link; kind 21 device-translation flush at revocation;
     kind 22 no signals/outside preempt; kind 23 cryptographic hardness (`CryptoOk`); kind 24 no
     undeclared access; kind 25 resident private; kind 26 no physical observation; kind 27 no restore.
     kind 28 monotonic clock from zero (a `clockJump` step deviates backwards included); kind 29
     stable hardware (a mid-run field change admits faults, glitches and patched transient runs);
     kind 30 no partial reset (a `resetDev` step resetting any started context, and a warm restart
-    leaving device caches alive);
+    leaving device caches alive; with it a crash ends every outside mapping of volatile memory);
     kind 31 zeroed fresh allocations (an unzeroed creation's contents are free, top where unwritten).
     Kinds beyond 31 are no rows. A kind reading no argument (all except
     0, 1, 2, 4, 6, 16) is selected only with argument zero. -/
 def catalogue (i : Nat) : Row :=
   match i % 32 with
-  | 0 => ⟨"confined", fun h => h.confined (i / 32) = true ∧ h.pageWords ≠ 0⟩
+  | 0 => ⟨"confined", fun h => h.confined (i / 32) = true ∧ h.confined (busSide (i / 32)) = true ∧ h.pageWords ≠ 0⟩
   | 1 => ⟨"isolated", fun h => h.isolated (i / 32) = true ∧ h.memPartitioned (i / 32) = true ∧
       h.corePartitioned (i / 32) = true⟩
   | 2 => ⟨"partitioned", fun h => (∀ d, d ≠ i / 32 → h.timingCell d ≠ h.timingCell (i / 32)) ∧

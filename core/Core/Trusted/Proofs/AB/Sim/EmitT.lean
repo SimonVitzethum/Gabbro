@@ -230,10 +230,20 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
       (i := τ) (t := t) k
     rw [← hrel.cap k, E.createdLab, ← hrel.capLab, ← hrel.ctlLab] at hE
     exact hE
-  | spawn r dom =>
-    refine ⟨t.next, readStep s pre _, ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, hnext.lab'⟩
-    rw [hrel.reg]
-    exact Emits.spawn r dom
+  | spawn st r dom =>
+    refine ⟨_, readStep s pre _, ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl,
+      (hrel.set st 1 (joinLabel (joinLabel (l.lab r) l.ctlLab) s.shapeLab)).next.lab'⟩
+    have hE := Emits.spawn (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c) (i := τ)
+      (t := t) st r dom
+    rw [← hrel.reg, ← hrel.lab, ← hctl, ← E.shapeEq] at hE
+    exact hE
+  | spawnFail st r dom =>
+    refine ⟨_, readStep s pre _, ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl,
+      (hrel.set st 0 (joinLabel (joinLabel (l.lab r) l.ctlLab) s.shapeLab)).next.lab'⟩
+    have hE := Emits.spawnFail (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c) (i := τ)
+      (t := t) st r dom
+    rw [← hrel.reg, ← hrel.lab, ← hctl, ← E.shapeEq] at hE
+    exact hE
   | join r _ =>
     refine ⟨t.next, readStep s pre _, ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, hnext.lab'⟩
     rw [hrel.reg]
@@ -345,5 +355,43 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
       (t := t) k dst
     rw [← hrel.cap k, ← hrel.reg, ← hrel.capLab, ← hctl, E.createdLab] at hE
     exact hE
+
+/-- A transient start that A records as a success is a success in B: B's transient run refuses no start. -/
+theorem sim_emitT_start {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List (Ctx × Nat)} {i : Instr} {r : Step} {l' : Ctl}
+    {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat} {t : TCtl} {e₀ : Ev} (dur : Instr → Nat)
+    (hx : Exec hw s c l d tl i (some r) l') (hd : d = dur i) (hstop : i ≠ .stop)
+    (hns : ∀ c₀ c' dm, r ≠ .spawnFail c₀ c' dm)
+    (hrel : CtlRel evs c τ l t) (E : EmitCtx s c evs pre domB dR τ)
+    (hτ : evs[τ]? = some e₀) (hctx₀ : e₀.ctx = c) (hhw₀ : e₀.ofHw = false)
+    (htl : (Execution.ofList evs domB dR).timelineBefore τ = tl)
+    {F : Nat → Nat}
+    (hdet : (Execution.ofList evs domB dR).domainAtDet c τ = s.dom c)
+    (hdetTick : ∀ k c' d _rd, k < τ → (Execution.ofList evs domB dR).event k = some (.tick c' d _rd) →
+      (Execution.ofList evs domB dR).domainAtDet c' k = F k)
+    (hdetSpec : ∀ k c' pc n cell w ds sc, k < τ →
+      (Execution.ofList evs domB dR).event k = some (.spec c' pc n cell w sc ds) →
+      (Execution.ofList evs domB dR).domainAtDet c' k = F k)
+    (hel : (Execution.ofList evs domB dR).elapsedWith F (s.dom c) τ = s.elapsed (s.dom c)) :
+    ∃ t' e, (∀ c₀ c' dm, e ≠ .spawnFail c₀ c' dm) ∧ Emits (Execution.ofList evs domB dR) hw dur c τ t i e t' ∧
+      e.stores = (readStep s pre r).stores ∧
+      (∀ w, e.ReadsFrom w ↔ (readStep s pre r).ReadsFrom w) ∧
+      (∀ (du : Option (Nat × Nat)) (pre' : List Ev), e.RfVisible du pre' ↔ (readStep s pre r).RfVisible du pre') ∧
+      CtlRel evs c τ l' { t' with lab := l'.lab } := by
+  by_cases hi : ∃ st rr dom, i = .spawn st rr dom
+  · obtain ⟨st, rr, dom, rfl⟩ := hi
+    cases hx with
+    | spawn =>
+      refine ⟨_, readStep s pre (.spawn c (l.reg rr) dom), (fun _ _ _ h => by cases h), ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl,
+        (hrel.set st 1 (joinLabel (joinLabel (l.lab rr) l.ctlLab) s.shapeLab)).next.lab'⟩
+      have hE := Emits.spawn (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c) (i := τ)
+        (t := t) st rr dom
+      rw [← hrel.reg, ← hrel.lab, ← hrel.ctlLab, ← E.shapeEq] at hE
+      exact hE
+    | spawnFail => exact absurd rfl (hns _ _ _)
+  · obtain ⟨t', e, hem, hrest⟩ := sim_emitT dur hx hd hstop hrel E hτ hctx₀ hhw₀ htl hdet hdetTick hdetSpec hel
+    refine ⟨t', e, ?_, hem, hrest⟩
+    rintro c₀ c' dm rfl
+    cases hem
+    exact hi ⟨_, _, _, rfl⟩
 
 end Gabbro.Core.AB
