@@ -29,14 +29,16 @@ It reads records from standard input and answers each with one line; `MODEL` bel
 
 ## Running
 
-    python3 tests/hardware/litmus.py run --random 300 > run; grep ^litmus run | MODEL > answers
-    python3 tests/hardware/litmus.py judge run answers
+From the folder `core`:
 
-    python3 tests/hardware/isa.py run --count 20000 | MODEL > answers
-    python3 tests/hardware/isa.py judge answers
+    python3 ../tests/hardware/litmus.py run --random 300 > run; grep ^litmus run | MODEL > answers
+    python3 ../tests/hardware/litmus.py judge run answers
 
-    python3 tests/attacker/qemu.py run --rounds 20 > run; grep -v '^#' run | MODEL > answers
-    python3 tests/attacker/qemu.py judge run answers
+    python3 ../tests/hardware/isa.py run --count 20000 > run; MODEL < run > answers
+    python3 ../tests/hardware/isa.py judge run answers
+
+    python3 ../tests/attacker/qemu.py run --rounds 20 > run; grep -v '^#' run | MODEL > answers
+    python3 ../tests/attacker/qemu.py judge run answers
 
 Exit `0`: nothing refuted. Exit `1`: a refutation, or nothing measured (the message says which).
 
@@ -46,11 +48,12 @@ Exit `0`: nothing refuted. Exit `1`: a refutation, or nothing measured (the mess
   are measured on the processor only. It is right for what a host or a device does between two instructions.
 - **Rare outcomes:** `litmus.py` counts the allowed outcomes it never saw. They are no finding: S may allow more than one
   processor shows.
-- **Not tested:** leaks through time, caches and speculation; real persistent memory over a power loss; the machines A and
+- **Not tested:** traps, `clflush`, system calls and the `hash` and `mac` rows; leaks through time, caches and speculation; real persistent memory over a power loss; the machines A and
   B directly.
 
 ## What the attack table says
 
 Each line names an attack, the steps of S that do the same and the row that excludes each step. `*` marks rows every
 accepted text selects: against such an attack an accepted program is promised nothing, because the platform is assumed to
-exclude it. `BEYOND S` marks what an attack changes that S has no step for, with the row that excludes it.
+exclude it. `BEYOND S` marks what an attack changes that S has no step for, with the row that excludes it where one does.
+These lines are for a reader to judge; they do not change the exit code.

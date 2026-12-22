@@ -41,7 +41,7 @@ CLASSIC = {
 
 
 def generate(rng):
-    """Two or three threads of up to four accesses to two words, every store with a value of its own."""
+    """Two or three threads of up to three accesses to two words, every store with a value of its own."""
     value, threads = 0, []
     for _ in range(rng.choice([2, 2, 3])):
         t = []
@@ -109,7 +109,7 @@ def main_run(a):
 
 
 def main_judge(a):
-    allowed = {}
+    allowed, asked = {}, set()
     for line in open(a.model):
         w = line.split()
         if w and w[0] == "error": sys.exit(f"the model refused a record: {line}")
@@ -117,8 +117,9 @@ def main_judge(a):
     seen, bad, never = collections.defaultdict(dict), 0, 0
     for line in open(a.run):
         w = line.split()
+        if w[0] == "litmus": asked.add(w[1])
         if w[0] == "#seen": seen[w[1]][w[2]] = int(w[3])
-    if not seen or set(seen) - set(allowed): sys.exit("not measured: programs without an answer of the model")
+    if not seen or not asked == set(seen) == set(allowed): sys.exit("not measured: programs without an answer of the model")
     for name, outcomes in seen.items():
         extra = {o: c for o, c in outcomes.items() if o not in allowed[name]}
         never += len(allowed[name] - set(outcomes))
