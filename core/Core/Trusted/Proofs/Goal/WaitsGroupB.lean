@@ -89,7 +89,7 @@ theorem waitsGroupWitnessB_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessB 
       exact hexecB k hk
     · intro k i j hj
       exact (Bool.false_ne_true hj).elim
-    · intro k i i' j j' hj
+    · intro k i i' j' hj
       exact (Bool.false_ne_true hj).elim
     · intro k k' i i' j j' hj
       exact (Bool.false_ne_true hj).elim

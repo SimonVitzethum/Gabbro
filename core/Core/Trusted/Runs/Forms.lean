@@ -8,44 +8,33 @@ public import Core.Trusted.Decl.Form
 
 /-
   The form skeleton of a program text, read by the trusted base. Every concept with a lifetime, an authority or a
-  synchronisation is an instruction with its own reference step; the text names it by a word (`alloc`, `new`, `insert`,
-  `free`, `remove`, `drop`, `grant`, `lock`, `send`, …). The trusted base reads every such word after the header as a
+  synchronisation is an instruction with its own reference step; the text names it by a word (`alloc`, `free`, `grant`,
+  `lock`, `send`, …). The trusted base reads every such word after the header as a
   site of its effects, and the model maps each site to the code addresses that perform them. The goal then asks that
   every step with such an effect comes from an address mapped to a site of that effect, and that every mapped address
   performs an effect of its site: no effect can appear that the text does not name. An allocator, a lock or a channel a
   program builds from plain words performs no effect step at all, so it is no site: what it does is the program's own
-  logic, and its memory, races and locks are judged as plain accesses. A site word inside a literal or a comment is no
-  site (`stripText` removes literals and comments first).
+  logic, and its memory, races and locks are judged as plain accesses. A site word inside a comment is no site
+  (`stripText` removes comments first).
  -/
 
 @[expose] public section
 
 namespace Gabbro.Core.Ref
 
-/-- The effects a word of the text names: every word names its first effect only (a region, a table or an
-    arena allocates, a lock is taken); the closing effect stands at its own closing word (`free`, `unlock`).
-    A contract word names the check of its clause, and an order word the marks and requirements of its
-    obligation, so a clause or obligation the text declares is checked where the text names it and nowhere
-    else. -/
+/-- The effects a word of the text names: the word of a form names the effect of its instruction (`assert` the check of
+    its clause, `mark` and `require` the two halves of an order obligation), so what the text declares is checked
+    where the text names it and nowhere else. -/
 def effectsOfWord (w : List Char) : List Effect :=
-  ([("alloc", [Effect.alloc]), ("new", [.alloc]), ("insert", [.alloc]), ("free", [.free]),
-    ("remove", [.free]), ("drop", [.free]), ("delete", [.free]), ("reset", [.free]), ("region", [.alloc]), ("table",
-      [.alloc]),
-    ("arena", [.alloc]), ("grant", [.grant]), ("share", [.share]), ("quarantine", [.quarantine]),
-    ("revoke", [.revoke]), ("protect", [.protect]), ("erase", [.erase]), ("persist", [.persist]),
-    ("wrap", [.wrap]), ("encrypt", [.crypto]), ("decrypt", [.crypto]), ("sign", [.crypto]),
-    ("verify", [.crypto]), ("spawn", [.spawn]), ("join", [.join]), ("lock", [.lock]),
-    ("unlock", [.unlock]), ("send", [.send]), ("ask", [.ask]), ("enter", [.switchDomain]),
-    ("clock", [.clock]), ("requires", [.clause]), ("ensures", [.clause]), ("maintains", [.clause]),
-    ("invariant", [.clause]), ("check", [.clause]), ("order", [.mark]), ("advances", [.mark]),
-    ("retires", [.require]), ("preempt", [.preempt]), ("allocS", [.alloc]), ("allocP", [.alloc]), ("mac", [.crypto]),
-    ("crypto", [.crypto]), ("switchDomain", [.switchDomain]), ("mark", [.mark]), ("require", [.require]),
-    ("assert", [.clause])] : List (String × List Effect)).foldl
+  ([("alloc", [Effect.alloc]), ("allocS", [.alloc]), ("allocP", [.alloc]), ("free", [.free]), ("grant", [.grant]),
+    ("share", [.share]), ("quarantine", [.quarantine]), ("revoke", [.revoke]), ("protect", [.protect]),
+    ("erase", [.erase]), ("persist", [.persist]), ("wrap", [.wrap]), ("crypto", [.crypto]), ("mac", [.crypto]),
+    ("spawn", [.spawn]), ("join", [.join]), ("lock", [.lock]), ("unlock", [.unlock]), ("send", [.send]),
+    ("ask", [.ask]), ("switchDomain", [.switchDomain]), ("clock", [.clock]), ("preempt", [.preempt]),
+    ("mark", [.mark]), ("require", [.require]), ("assert", [.clause])] : List (String × List Effect)).foldl
     (fun acc p => if p.1.toList == w then p.2 else acc) []
 
-/-- The sites of a program text: one per effect the head word of each program line names, outside comments
-    and string literals, in order. Scoped words name their first effect only; the closing effect is sited
-    at its own closing word (`unlock`, `free`, `require`). -/
+/-- The sites of a program text: one per effect the head word of each program line names, outside comments, in order. -/
 def progLinesOf (text : String) : List (List Char) :=
   (splitCharsAll (· == '\n') (stripText 0 text.toList)).dropWhile headerLine
 

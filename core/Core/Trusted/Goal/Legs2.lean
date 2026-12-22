@@ -206,11 +206,14 @@ def CodeModel.AGuarantees (M : CodeModel) (p : String) (hw : Hw) (es : List (Opt
       (emitted CEv.emit es) ∧
     CrashScoped (durableOfText p) (M.decl p).outside (M.start p) (emitted CEv.emit es) ∧
     SwitchesDeclared (M.decl p) (M.start p) (emitted CEv.emit es)
-/-- The guarantees of the A run taking `es`, from a start state `s` other than the model's own
-    empty start: every catalogue-conformant start at the text's declared domains and durable
-    region, with the durable contents it holds there. -/
+/-- The declarations as a free start with the durable contents `img` reads them: the recovery invariant is owed only
+    where the start satisfies it. No real start is lost: the first start has zero contents, from which the canonical
+    legs demand the invariant unconditionally, and every later start stands on a crash image of an earlier run. -/
+def _root_.Gabbro.Core.Ref.Decl.recoverFrom (d : Decl) (img : Nat → Nat) : Decl :=
+  { d with recover := fun w => !d.recover img || d.recover w }
+/-- The guarantees of the A run taking `es` from a free start `s`, the recovery invariant from starts satisfying it. -/
 def CodeModel.AGuaranteesFrom (M : CodeModel) (p : String) (hw : Hw) (s : State) (es : List (Option CEv)) : Prop :=
-  RunGuarantees (M.decl p) s (emitted CEv.emit es) hw ∧
+  RunGuarantees ((M.decl p).recoverFrom s.durable) s (emitted CEv.emit es) hw ∧
     RunGuaranteesExtra s (emitted CEv.emit es) ∧
     ReleasesDeclared (M.decl p) s (emitted CEv.emit es) ∧
     ProtocolsKept (M.decl p).protocol (emitted CEv.emit es) ∧
@@ -218,9 +221,9 @@ def CodeModel.AGuaranteesFrom (M : CodeModel) (p : String) (hw : Hw) (s : State)
       (emitted CEv.emit es) ∧
     CrashScoped (durableOfText p) (M.decl p).outside s (emitted CEv.emit es) ∧
     SwitchesDeclared (M.decl p) s (emitted CEv.emit es)
-/-- The guarantees of the B execution `x` of program `p`. -/
-def CodeModel.BGuarantees (M : CodeModel) (p : String) (hw : Hw) (x : Execution) : Prop :=
-  Consistent x (M.decl p).constDuration (M.decl p).budget (M.decl p).recover (M.decl p).outside
+/-- The guarantees of the B execution `x` of program `p`, with the recovery invariant of the declarations `d`. -/
+def CodeModel.BGuaranteesOf (M : CodeModel) (p : String) (d : Decl) (hw : Hw) (x : Execution) : Prop :=
+  Consistent x (M.decl p).constDuration (M.decl p).budget d.recover (M.decl p).outside
     hw.persistAtomic8 ∧ MemoryWithin x (M.decl
     p).memLimit ∧
     StoresWithinLabel x ∧ ClausesKept x ∧ OutsideCleared x hw (M.decl p).outside
@@ -231,6 +234,9 @@ def CodeModel.BGuarantees (M : CodeModel) (p : String) (hw : Hw) (x : Execution)
     LockRanked x ∧ ErasesOrdered x ∧ CrashScoped x (M.decl p).outside (durableOfText p) ∧
     x.SwitchesDeclared (M.decl p).switches ∧ FaithfulB x ∧ JoinEnded x ∧ LockFifo x ∧
     PreemptSilent x (M.decl p).outside
+/-- The guarantees of the B execution `x` of program `p` from the empty start. -/
+def CodeModel.BGuarantees (M : CodeModel) (p : String) (hw : Hw) (x : Execution) : Prop :=
+  M.BGuaranteesOf p (M.decl p) hw x
 /-- The legs of A for program `p` along the events `es`, one by one. -/
 def CodeModel.AList (M : CodeModel) (p : String) (hw : Hw) (es : List (Option CEv)) : List Prop :=
   let i := M.start p

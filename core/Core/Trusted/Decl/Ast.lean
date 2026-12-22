@@ -192,7 +192,7 @@ def execFlag (words : List (List Char)) : Bool × List (List Char) :=
   | some w => if w == "x".toList then (true, words.dropLast) else (false, words)
   | none => (false, words)
 
-/-- Parse one program line to the form its head word names: operands are read as written (decimal
+/-- Parse one program line to the form its head word names, one word per form: operands are read as written (decimal
     words are numbers, other words are register names, `none` is an absent optional register), and
     a line whose head word names no form, or whose operands do not parse, has no parse. -/
 def parseLineWords (words : List (List Char)) : Option Stmt :=
@@ -215,8 +215,7 @@ def parseLineWords (words : List (List Char)) : Option Stmt :=
       match rest with
       | [r, t] => do return .branch (parseOperand r) (← natWord t)
       | _ => none
-    else if w == "alloc".toList || w == "new".toList || w == "insert".toList ||
-        w == "region".toList || w == "table".toList || w == "arena".toList then
+    else if w == "alloc".toList then
       let (exec, ops) := execFlag rest
       match ops with
       | [k, size, label, kind, purpose] => do
@@ -230,8 +229,7 @@ def parseLineWords (words : List (List Char)) : Option Stmt :=
         return .allocS (parseOperand k) (parseOperand st) (parseOperand size) (← natWord label)
           (← natWord kind) (← natWord purpose) exec
       | _ => none
-    else if w == "free".toList || w == "remove".toList || w == "drop".toList ||
-        w == "delete".toList || w == "reset".toList then
+    else if w == "free".toList then
       match rest with
       | [k] => some (.free (parseOperand k))
       | _ => none
@@ -318,7 +316,7 @@ def parseLineWords (words : List (List Char)) : Option Stmt :=
       match rest with
       | [] => some .stop
       | _ => none
-    else if w == "switchDomain".toList || w == "enter".toList then
+    else if w == "switchDomain".toList then
       match rest with
       | [d] => do return .switchDomain (← natWord d)
       | _ => none
@@ -326,8 +324,7 @@ def parseLineWords (words : List (List Char)) : Option Stmt :=
       match rest with
       | [r] => some (.clock (parseOperand r))
       | _ => none
-    else if w == "crypto".toList || w == "encrypt".toList || w == "decrypt".toList ||
-        w == "sign".toList || w == "verify".toList then
+    else if w == "crypto".toList then
       match rest with
       | [key, nonce, purpose, algo] => do
         return .crypto (parseOperand key) (parseOptOperand nonce) (← natWord purpose)
@@ -349,20 +346,15 @@ def parseLineWords (words : List (List Char)) : Option Stmt :=
       match rest with
       | [r, a, b] => some (.ctEq (parseOperand r) (parseOperand a) (parseOperand b))
       | _ => none
-    else if w == "mark".toList || w == "advances".toList then
+    else if w == "mark".toList then
       match rest with
       | [p] => do return .mark (← natWord p)
       | _ => none
-    else if w == "require".toList || w == "retires".toList then
+    else if w == "require".toList then
       match rest with
       | [p] => do return .require (← natWord p)
       | _ => none
-    else if w == "order".toList then
-      match rest with
-      | [p] => do return .mark (← natWord p)
-      | _ => none
-    else if w == "assert".toList || w == "requires".toList || w == "ensures".toList ||
-        w == "maintains".toList || w == "invariant".toList || w == "check".toList then
+    else if w == "assert".toList then
       match rest with
       | [r] => some (.assert (parseOperand r))
       | _ => none

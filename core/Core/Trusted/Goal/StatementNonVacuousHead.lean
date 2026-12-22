@@ -138,7 +138,7 @@ def CodeModel.NonVacuousHead (M : CodeModel) : Prop :=
     S.CallersBelow (fun k => M.simage (ps.getD k "")) w ∧ (∀ l ∈ w, S.DualLink (fun k => M.simage (ps.getD k "")) l) ∧
     (∀ k, k < ps.length → (hws k).faults = false ∧ (hws k).cpuFaults = false) ∧
     S.SysChainS (fun k => M.simage (ps.getD k "")) oss hws ps.length w trs dlvs ∧
-    S.SystemFairS (fun k => M.simage (ps.getD k "")) oss hws ps.length w trs dlvs ∧
+    S.FairSysS (fun k => M.simage (ps.getD k "")) oss hws ps.length w trs dlvs ∧
     (∀ t k (i : Nat) (s : S.SState), k < ps.length → (trs t k)[i]? ≠ some (s,
       S.SEv.crash) ∧ (trs t k)[i]? ≠ some (s, S.SEv.crashWarm)) ∧
     (∀ k, k < ps.length → (oss k).fairSched = true ∧ 0 < (oss k).fairBound)) ∧

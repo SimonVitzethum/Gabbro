@@ -69,7 +69,7 @@ def deviceQuestionsDisjoint (ps₁ ps₂ : List Nat) : Prop :=
     twice (`DeclLine.key`); privacy/guessing answers above-lowest and outside-unreadable; recovery only
     with a positive durable region holding every atom's words; asking devices declare queue base, two
     asking devices' progressions disjoint; monitor secure ≠ normal; no correctable parameter zero; device
-    base >0; every word < `2 ^ 64`; sends+asks both-or-neither; row kinds in `rowKinds` (0–27),
+    base >0; every word < `2 ^ 64`; sends+asks both-or-neither; row kinds in `rowKinds` (0–31),
     argument-less kinds only with argument zero; a row of kind 6 only with a declared `constTime` line
     (the constant duration it bounds, so the constant-time legs are never vacuous for such a text);
     row 16 (`pageBound`) only with argument ≥ 9, because
@@ -146,6 +146,7 @@ def DeclsWellFormed (text : String) : Prop :=
       | .le l l' => l < 2 ^ 64 ∧ l' < 2 ^ 64) ∧
     (∀ c l, some (DeclLine.entry c l) ∈ declsOf text → c < 2 ^ 64 ∧ l < 2 ^ 64) ∧
     (∀ d e, some (DeclLine.switch d e) ∈ declsOf text → d < 2 ^ 64 ∧ e < 2 ^ 64) ∧
+    (∀ n, some (DeclLine.isolated n) ∈ declsOf text → n < 2 ^ 64) ∧
     ((declLines text).filterMap DeclLine.key).Nodup ∧
     (∀ q p r c k, (some (DeclLine.privacy q p r) ∈ declsOf text ∨ ∃ g, some (DeclLine.guess q p r g) ∈ declsOf text) →
       some (DeclLine.outside c k) ∈ declsOf text → ¬ Flows (labelOfText text q) k) ∧

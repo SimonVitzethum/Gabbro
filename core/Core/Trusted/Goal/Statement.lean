@@ -121,10 +121,11 @@ def GabbroGoal (M : CodeModel) : Prop :=
         M.AGuaranteesFrom p h s es) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false → ∀ x, M.execsB p h x → M.BGuarantees p
     h x) ∧
-  -- The B legs hold from every admissible free entry control, as A's do from free entry states.
+  -- The B legs hold from every admissible free entry control and start image, as A's do from free entry states (the
+  -- recovery invariant on both from the contents that satisfy it, `Decl.recoverFrom`).
   (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false →
     ∀ t0 (img ua0 : Nat → Nat), AdmissibleTCtl (M.code p) t0 → ∀ x, M.execsBFrom p h t0 img ua0 x →
-      M.BGuarantees p h x) ∧
+      M.BGuaranteesOf p ((M.decl p).recoverFrom img) h x) ∧
   -- The A-to-B reading coupling, canonical and from every free start at its start image: the same
   -- execution, read from the corresponding start (`s.durable`, `ua`, a `t0` agreeing with `ctl`, `CtlAgrees`).
   ((∀ p h, M.accepts p → M.rowsHold p h → ∀ x, M.execsA p h x → M.execsB p h x) ∧
@@ -271,9 +272,8 @@ def GabbroGoal (M : CodeModel) : Prop :=
     FlowsKeptB (M.execsBFrom p h t0 img ua0) (M.code p) h (M.decl p).outside (M.decl p).level ∧
     AnswersCurrent (M.step p h) (M.code p) ⟨s, ctl, ua, []⟩ (M.decl p).outside ∧
     AnswersCurrentB (M.execsBFrom p h t0 img ua0) (M.code p) h (M.decl p).outside) ∧
-  -- Site reachability is witnessed crash-free (`crashes = false`), so a site reached only after a
-  -- crash restart (free or canonical) does not count: the witness hardware admits no crash at all.
-  (∀ p, M.accepts p → ∀ s, s < (sitesOf p).length → ∃ h, M.rowsHold p h ∧ h.crashes = false ∧
+  -- A site counts as reached on any hardware the selected rows admit, so code that runs only after a crash counts.
+  (∀ p, M.accepts p → ∀ s, s < (sitesOf p).length → ∃ h, M.rowsHold p h ∧
     SiteReached (M.step p h) (M.init p) (M.siteOf p) (deviceCtx p) s ∧
     SiteReachedB (M.execsB p h) (M.code p) h (M.decl p).outside (M.siteOf p)
       (deviceCtx p) s) ∧

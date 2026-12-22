@@ -3,7 +3,7 @@ module
 public import Core.Trusted.Decl.Text
 
 /-
-  The words and lines of a declaration text after comments and literals are stripped, split out of
+  The words and lines of a declaration text after comments are stripped, split out of
   `Text` so that file stays within the size guard; the names are unchanged.
 -/
 
@@ -11,68 +11,37 @@ public import Core.Trusted.Decl.Text
 
 namespace Gabbro.Core.Ref
 
-/-- The text without its comments, its character literals and the contents of its string literals, read in
-    mode `m` (`0` code, `1` a line comment `//` up to its newline, `2` a string literal with its `\"` escapes, `k + 3` a
-    block comment
-    `/* … */` nested `k + 1` deep): each becomes a space, so no word in a comment or a string is read. -/
+/-- The text without its comments, read in mode `m` (`0` code, `1` a line comment `//` up to its newline, `k + 2` a
+    block comment `/* … */` nested `k + 1` deep): each becomes a space, so no word in a comment is read. -/
 def stripText : Nat → List Char → List Char
   | _, [] => []
   | 0, '/' :: '/' :: r => ' ' :: stripText 1 r
-  | 0, '/' :: '*' :: r => ' ' :: stripText 3 r
-  | 0, '\'' :: '\\' :: _ :: '\'' :: r => ' ' :: stripText 0 r
-  | 0, '\'' :: _ :: '\'' :: r => ' ' :: stripText 0 r
-  | 0, '"' :: r => ' ' :: stripText 2 r
+  | 0, '/' :: '*' :: r => ' ' :: stripText 2 r
   | 0, c :: r => c :: stripText 0 r
   | 1, '\n' :: r => '\n' :: stripText 0 r
   | 1, _ :: r => stripText 1 r
-  | 2, '\\' :: _ :: r => stripText 2 r
-  | 2, '"' :: r => ' ' :: stripText 0 r
-  | 2, _ :: r => stripText 2 r
-  | n + 3, '*' :: '/' :: r => ' ' :: stripText (if n = 0 then 0 else n + 2) r
-  | n + 3, '/' :: '*' :: r => stripText (n + 4) r
-  | n + 3, '\n' :: r => '\n' :: stripText (n + 3) r
-  | n + 3, _ :: r => stripText (n + 3) r
+  | n + 2, '*' :: '/' :: r => ' ' :: stripText (if n = 0 then 0 else n + 1) r
+  | n + 2, '/' :: '*' :: r => stripText (n + 3) r
+  | n + 2, '\n' :: r => '\n' :: stripText (n + 2) r
+  | n + 2, _ :: r => stripText (n + 2) r
 
-/-- `stripText` with refusal: `none` where the text is lexically ill-formed (an unterminated string or
-    block comment, a raw newline in a string, an invalid escape or character literal), and otherwise
-    `some` of exactly the text `stripText` strips it to. A character literal is one printable ASCII
-    character other than `'` and `\`, or an escape (`\'`, `\\`, `\n`, `\t`, `\r`, `\0`); a string escape
-    is `\"`, `\\`, `\n`, `\t`, `\r` or `\0`. -/
+/-- `stripText` with refusal: `none` where a block comment does not end or a quote stands outside a comment (the text
+    has no string or character literals), and otherwise `some` of exactly the text `stripText` strips it to. -/
 def stripText? : Nat → List Char → Option (List Char)
   | 0, [] => some []
   | 1, [] => some []
-  | 2, [] => none
-  | _ + 3, [] => none
-  | 0, '/' :: '/' :: r => do let r' ← stripText? 1 r; return ' ' :: r'
-  | 0, '/' :: '*' :: r => do let r' ← stripText? 3 r; return ' ' :: r'
-  | 0, '\'' :: '\\' :: c :: '\'' :: r =>
-      if c == '\'' || c == '\\' || c == 'n' || c == 't' || c == 'r' || c == '0' then
-        do let r' ← stripText? 0 r; return ' ' :: r'
-      else none
-  | 0, '\'' :: '\\' :: _ :: _ :: _ => none
-  | 0, '\'' :: '\\' :: _ => none
-  | 0, '\'' :: c :: '\'' :: r =>
-      if 32 ≤ c.toNat ∧ c.toNat ≤ 126 ∧ c ≠ '\'' ∧ c ≠ '\\' then
-        do let r' ← stripText? 0 r; return ' ' :: r'
-      else none
-  | 0, '\'' :: _ :: _ => none
+  | _ + 2, [] => none
   | 0, '\'' :: _ => none
-  | 0, '"' :: r => do let r' ← stripText? 2 r; return ' ' :: r'
-  | 0, c :: r => do let r' ← stripText? 0 r; return c :: r'
-  | 1, '\n' :: r => do let r' ← stripText? 0 r; return '\n' :: r'
+  | 0, '"' :: _ => none
+  | 0, '/' :: '/' :: r => (stripText? 1 r).map (' ' :: ·)
+  | 0, '/' :: '*' :: r => (stripText? 2 r).map (' ' :: ·)
+  | 0, c :: r => (stripText? 0 r).map (c :: ·)
+  | 1, '\n' :: r => (stripText? 0 r).map ('\n' :: ·)
   | 1, _ :: r => stripText? 1 r
-  | 2, '\\' :: c :: r =>
-      if c == '"' || c == '\\' || c == 'n' || c == 't' || c == 'r' || c == '0' then stripText? 2 r
-      else none
-  | 2, '\\' :: _ => none
-  | 2, '"' :: r => do let r' ← stripText? 0 r; return ' ' :: r'
-  | 2, '\n' :: _ => none
-  | 2, _ :: r => stripText? 2 r
-  | n + 3, '*' :: '/' :: r =>
-      do let r' ← stripText? (if n = 0 then 0 else n + 2) r; return ' ' :: r'
-  | n + 3, '/' :: '*' :: r => stripText? (n + 4) r
-  | n + 3, '\n' :: r => do let r' ← stripText? (n + 3) r; return '\n' :: r'
-  | n + 3, _ :: r => stripText? (n + 3) r
+  | n + 2, '*' :: '/' :: r => (stripText? (if n = 0 then 0 else n + 1) r).map (' ' :: ·)
+  | n + 2, '/' :: '*' :: r => stripText? (n + 3) r
+  | n + 2, '\n' :: r => (stripText? (n + 2) r).map ('\n' :: ·)
+  | n + 2, _ :: r => stripText? (n + 2) r
 
 /-- A character of a word. -/
 def isWordChar (ch : Char) : Bool :=
@@ -112,7 +81,7 @@ def declareLine (line : List Char) : Bool := match wordsOf line with
   | [] => false
 
 /-- The header of a text: its first lines up to the first line that is neither empty nor a `declare` line,
-    read without comments or literals (a comment before or between the declarations ends nothing, and a
+    read without comments (a comment before or between the declarations ends nothing, and a
     declaration inside a comment is none). -/
 def headerOf (text : String) : List (List Char) :=
   (splitChars (· == '\n') (stripText 0 text.toList)).takeWhile headerLine

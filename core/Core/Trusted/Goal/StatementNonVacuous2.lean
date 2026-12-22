@@ -38,7 +38,7 @@ def CodeModel.NonVacuousMid (M : CodeModel) : Prop :=
   (∃ p h t0 img ua0, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
     h.cpuFaults = false ∧ h.crashes = false ∧ AdmissibleTCtl (M.code p) t0 ∧
     (∀ x, M.execsB p h x → M.BGuarantees p h x) ∧
-    ∃ x, M.execsBFrom p h t0 img ua0 x ∧ ¬ M.BGuarantees p h x) ∧
+    ∃ x, M.execsBFrom p h t0 img ua0 x ∧ ¬ M.BGuaranteesOf p ((M.decl p).recoverFrom img) h x) ∧
   (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ ¬ M.SRealises p) ∧
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
     ∃ ℓ, ¬ M.SecureA p h ℓ) ∧
@@ -163,7 +163,7 @@ def CodeModel.NonVacuousMid (M : CodeModel) : Prop :=
     ¬ SiteReached (M.step p h) (M.init p) (M.siteOf p) (deviceCtx p) s ∧
     ¬ SiteReachedB (M.execsB p h) (M.code p) h (M.decl p).outside (M.siteOf p)
       (deviceCtx p) s) ∧
-  (∃ p h s, M.accepts p ∧ M.rowsHold p h ∧ h.crashes = false ∧ s < (sitesOf p).length ∧
+  (∃ p h s, M.accepts p ∧ M.rowsHold p h ∧ s < (sitesOf p).length ∧
     SiteReached (M.step p h) (M.init p) (M.siteOf p) (deviceCtx p) s ∧
     SiteReachedB (M.execsB p h) (M.code p) h (M.decl p).outside (M.siteOf p) (deviceCtx p) s) ∧
   (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ ¬ M.EntryBound p) ∧

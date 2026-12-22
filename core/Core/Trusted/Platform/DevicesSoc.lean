@@ -88,10 +88,12 @@ def eccScrubberProgram (size : Nat) : List Instr :=
     as a real walk reads only its fixed-width levels and a page bounds its offsets; the offset is read once and
     checked before the page is touched. A table entry is `2 · position + w`: it names a page by its position among
     the handles the engine holds (`pick`), so mapping another page shifts what earlier entries name (a driver
-    shares pages in the order its entries count them and invalidates the cached entry, kind `2`, when it changes
-    the table), and `w` is the write right: a write request (a nonzero kind) to a page mapped without it takes the
-    fault path, as a write to a read-only mapping faults. The positions below `4` are the engine's own cells
-    (request, table, log, cache): an entry naming one takes the fault path. -/
+    shares pages in the order its entries count them and invalidates the cached entry of a page, kind `2`, when it
+    changes the table), and `w` is the write right: a write request (a nonzero kind) to a page mapped without it takes
+    the fault path, as a write to a read-only mapping faults. The positions below `4` are the engine's own cells
+    (request, table, log, cache): an entry naming one takes the fault path. The cache cell holds one word per page of
+    the table (`0`: none): a miss fills it with the entry read, and only an invalidation of that page clears it, as a
+    real cache may keep every entry for ever, so a missing invalidation always shows. -/
 def translationProgram (tableSize pageSize : Nat) : List Instr :=
   [ .const 0 0, .const 1 1, .const 2 2, .const 3 3, .const 4 4,
     .pick 0 0, .pick 1 1, .pick 2 2, .pick 4 3,
@@ -99,18 +101,18 @@ def translationProgram (tableSize pageSize : Nat) : List Instr :=
     .branch 6 12,
     .jump 9,
     .load 10 0 3 .na 0 1,
+    .load 7 0 1 .na 0 1,
+    .const 16 tableSize,
+    .arith .lt 17 7 16,
+    .branch 17 18,
+    .jump 25,
     .arith .eq 13 10 2,
     .branch 13 41,
-    .jump 44,
-    .arith .add 14 7 1,
-    .load 15 4 0 .na 0 1,
-    .arith .eq 13 15 14,
-    .branch 13 23,
+    .load 8 4 7 .na 0 1,
+    .branch 8 44,
     .load 8 1 7 .na 0 1,
-    .store 4 0 14 .na 0 1 none,
-    .store 4 1 8 .na 0 1 none,
-    .load 8 4 1 .na 0 1,
-    .branch 8 49,
+    .store 4 7 8 .na 0 1 none,
+    .branch 8 44,
     .store 2 1 7 .na 0 1 none,
     .load 12 2 0 .na 0 1,
     .arith .add 12 12 1,
@@ -127,18 +129,13 @@ def translationProgram (tableSize pageSize : Nat) : List Instr :=
     .store 3 9 11 .na 0 1 none,
     .store 0 0 0 .rel 0 1 none,
     .jump 9,
-    .store 4 0 0 .na 0 1 none,
+    .store 4 7 0 .na 0 1 none,
     .store 0 0 0 .rel 0 1 none,
     .jump 9,
-    .load 7 0 1 .na 0 1,
-    .const 16 tableSize,
-    .arith .lt 17 7 16,
-    .branch 17 16,
-    .jump 25,
     .load 9 0 2 .na 0 1,
     .const 18 pageSize,
     .arith .lt 19 9 18,
-    .branch 19 54,
+    .branch 19 49,
     .jump 25,
     .const 20 2,
     .arith .div 21 8 20,
@@ -146,7 +143,7 @@ def translationProgram (tableSize pageSize : Nat) : List Instr :=
     .const 23 4,
     .arith .lt 24 21 23,
     .branch 24 25,
-    .branch 10 62,
+    .branch 10 57,
     .jump 31,
     .branch 22 31,
     .jump 25 ]

@@ -7,14 +7,12 @@ public import Core.Trusted.Platform.Devices
   The declarations of a program, read from its text by the trusted base itself. A declaration is a line
   whose first word is `declare`; words are separated by spaces/tabs, numbers decimal. Each `declare …`
   form selects its catalogue row where the gloss in `Decl.TextWords` (`rowsOfText`) says so
-  (`constTime n` → row `32 * n + 6`); `declOfWords` below only parses each line into a `DeclLine`.
-  Forms: consttime, budget, memlimit, holdlimit, outside, domain, row, confined, isolated, partitioned,
-  reliable, reliableCompute, uninterrupted (noCrash), multiCopyAtomic, specBarrier, persistAtomic,
-  speculationFollowsCode, timingFlush, bufferSamplingOff, pageBound, freshRandom, imageIntact, fair,
-  authenticLink, iommuFlush, noSignals, crypto, noUndeclaredAccess, residentPrivate,
-  noPhysicalObservation, noRestore, entry, device, recover, kinds, ask/send, timing, labels, clearance,
-  level, session, faults, random, privacy, guess, prot, share and the other listed declaration forms
-  (each parsed below into its `DeclLine` constructor). -/
+  (`consttime n` → row `32 * n + 6`); `declOfWords` below only parses each line into a `DeclLine`.
+  Words with numbers: consttime, row, terminates, devicebase, os, confined, isolated, partitioned, bounded, pagebound;
+  budget, memlimit, holdlimit, outside, domain, release, level, expected, share, label, durable, switch, entry;
+  recover, random, device, privacy, protocol, sends, asks, faults, session, guess, ends. Words alone: deterministic,
+  and the rows reliable, dataindependent, reliablecompute, nocrash, multicopy, specbarrier. Every other row is selected
+  by its number, `row n`. -/
 
 @[expose] public section
 
@@ -61,8 +59,8 @@ inductive DeclLine where
   | durable (base size : Nat)
   | switch (d e : Nat)
   | entry (c line : Nat)
-  /-- `declare isolated n`: domain `n` is isolated in time; `rowsOfText` selects rows `32 * n + 1`
-      and `32 * n + 2` (and row `14` where the text also places a context in another domain). -/
+  /-- `declare isolated n`: domain `n` is isolated in time; `rowsOfText` selects rows `32 * n + 1`,
+      `32 * n + 2` and `14`. -/
   | isolated (n : Nat)
 /-- The pieces of `cs` between separators, without empty pieces. -/
 def splitChars (sep : Char → Bool) (cs : List Char) : List (List Char) :=
