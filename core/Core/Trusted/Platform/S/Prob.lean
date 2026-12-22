@@ -115,8 +115,8 @@ def beforeHwS (h : List SChoice) : List SChoice :=
     system call that is no input, the host's answer and stores (the host's choice); which question an input
     asks, and the answers to questions whose declared label is within `ℓ` (as A's `pickOf` shows them; a
     random or private question has a label above the lowest and above every outside party's clearance); every step of
-    the hardware (a completed write-back with its address, like an eviction); and of a transient run its whole script (where
-    it goes, how far, which source each sampled word comes from) and the source of every sample of a party
+    the hardware (a completed write-back with its address, like an eviction); and of a transient run its whole
+    script (where it goes, how far, which source each sampled word comes from) and the source of every sample of a party
     sharing the core, never the values they show; the writes of the
     parties outside the program, with the value only where the party's label is within `ℓ`. Never an address
     of code, the arguments of a call, any other answer, or the bytes of a store or of the memory (an input's host
