@@ -27,8 +27,7 @@ def touchedWords (img : SImage) (os : Os) (u : SState) (e : SEv) : List (Nat × 
     | some e => [(0, e.2.1, e.2.2.1)]
     | none => []
   | .outsideRead _ aa => [(0, aa, u.mem aa)]
-  | .flushDone _ addr => (List.range 64).map fun i => (0, addr / 64 * 64 + i, u.mem (addr / 64 * 64 + i))
-  | .flushTorn _ addr _ => (List.range 64).map fun i => (0, addr / 64 * 64 + i, u.mem (addr / 64 * 64 + i))
+  | .flushDone _ addr | .flushTorn _ addr _ => (List.range 8).map fun i => (0, addr + i, u.mem (addr + i))
   | .evict w => (List.range 8).map fun i => (0, w * 8 + i, u.mem (w * 8 + i))
   | .evictTorn w _ => (List.range 8).map fun i => (0, w * 8 + i, u.mem (w * 8 + i))
   | _ => []

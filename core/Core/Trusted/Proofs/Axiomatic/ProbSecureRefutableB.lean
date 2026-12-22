@@ -100,12 +100,41 @@ theorem advB_match (v w : Nat) {h h' : List Execution} (hr : ReachedBF true (pro
     PickMatchB (probDecl []) 0 (advB v h) (advB w h') (newEvent (fun _ => 0) h (advB v h))
       (newEvent (fun _ => 0) h' (advB w h')) := by
   refine ⟨?_, fun p q hp => ?_, fun p q hp => ?_, ?_, fun _ _ => by rw [advB_pick v hr, advB_pick w hr'],
-    fun p q hp => ?_⟩
+    fun p q hp => ?_, fun p q hp => ?_⟩
   · rw [advB_new v hr, advB_new w hr']; rfl
   · rw [advB_new v hr] at hp; cases hp
   · rw [advB_new v hr] at hp; cases hp
   · rw [advB_new v hr, advB_new w hr']; rfl
   · rw [advB_new v hr] at hp; cases hp
+  · rw [advB_new v hr] at hp; cases hp
+
+open Classical in
+/-- A program read from the write just before it is not stale: no update lies after the one it reads from. -/
+theorem staleB_newest {decl : Decl} {x : Execution} {h : Handle} {e : Event} {a : Option Nat} {d w : Nat}
+    (hk : ¬ (e.kind = .write ∨ decl.outside e.ctx = true)) (hrf : e.rf = some w) (hw : x.size - 1 ≤ w + 1) :
+    staleB decl x (.access h e a d) = some (e.loc, 0) := by
+  unfold staleB
+  dsimp only
+  rw [if_neg hk]
+  refine congrArg (fun n => some (e.loc, n)) (List.length_eq_zero_iff.mpr (List.filter_eq_nil_iff.mpr fun u hu hd => ?_))
+  have hlt := (decide_eq_true_iff.mp hd).2 w hrf
+  have hr := List.mem_range.mp hu
+  omega
+
+open Classical in
+/-- A program read of a word that was updated after the write it reads from is stale. -/
+theorem staleB_older {decl : Decl} {x : Execution} {h : Handle} {e : Event} {a : Option Nat} {d w u : Nat}
+    (hk : ¬ (e.kind = .write ∨ decl.outside e.ctx = true)) (hrf : e.rf = some w) (hu : x.Updates u e.loc)
+    (hw : w < u) (hs : u < x.size - 1) : ∃ n, staleB decl x (.access h e a d) = some (e.loc, n + 1) := by
+  unfold staleB
+  dsimp only
+  rw [if_neg hk]
+  have hd : decide (x.Updates u e.loc ∧ ∀ w, e.rf = some w → w < u) = true :=
+    decide_eq_true ⟨hu, fun i hi => by rw [← Option.some.inj (hrf.symm.trans hi)]; exact hw⟩
+  have hm := (List.mem_filter (p := fun u => decide (x.Updates u e.loc ∧ ∀ w, e.rf = some w → w < u))).mpr
+    ⟨List.mem_range.mpr hs, hd⟩
+  obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt (List.length_pos_of_mem hm))
+  exact ⟨n, congrArg (fun n => some (e.loc, n)) hn⟩
 
 /-- A write of `7` to location `0` by context `0`. -/
 def shiftWrite : Ev := .access ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 7, none, 0, 0, 0⟩ none 0
@@ -117,7 +146,8 @@ def shiftRead0 : Ev := .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 7, some 0
 def shiftRead1 : Ev := .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 7, some 1, 0, 0, 0⟩ none 0
 
 /-- Two reads from the same write are the same choice at level `0` although an invisible tick shifts
-    every event index between them: `PickMatchB` never compares the indices `rf` (which differ here). -/
+    every event index between them: `PickMatchB` compares how stale the reads are (both read the newest write),
+    never the indices `rf` (which differ here). -/
 theorem pickMatchB_shiftedRf_erfuellbar :
     PickMatchB (probDecl []) 0
         (Execution.ofList [shiftWrite, shiftRead0] (fun _ => 0))
@@ -127,11 +157,19 @@ theorem pickMatchB_shiftedRf_erfuellbar :
         ((some shiftRead1).bind (fun e => match e with | .access _ ev _ _ => ev.rf | _ => none)) := by
   refine ⟨?_, ?_⟩
   · refine ⟨rfl, fun p q hp => (by cases hp), fun p q hp => (by cases hp), rfl, ?_,
-      fun p q hp => (by cases hp)⟩
-    intro hn _
-    have hact : (some shiftRead0).bind (progCtx (probDecl [])) = some 0 := rfl
-    rw [hact] at hn
-    cases hn
+      fun p q hp => (by cases hp), fun p q hp hq _ => ?_⟩
+    · intro hn _
+      have hact : (some shiftRead0).bind (progCtx (probDecl [])) = some 0 := rfl
+      rw [hact] at hn
+      cases hn
+    · have h0 := staleB_newest (decl := probDecl []) (x := Execution.ofList [shiftWrite, shiftRead0] fun _ => 0)
+        (h := ⟨0, 0, false⟩) (e := ⟨0, .read, 0, .rlx, 7, some 0, 0, 0, 0⟩) (a := none) (d := 0) (w := 0)
+        (fun hc => by rcases hc with hc | hc <;> cases hc) rfl (Nat.le_refl 1)
+      have h1 := staleB_newest (decl := probDecl [])
+        (x := Execution.ofList [.tick 0 5 false, shiftWrite, shiftRead1] fun _ => 0)
+        (h := ⟨0, 0, false⟩) (e := ⟨0, .read, 0, .rlx, 7, some 1, 0, 0, 0⟩) (a := none) (d := 0) (w := 1)
+        (fun hc => by rcases hc with hc | hc <;> cases hc) rfl (Nat.le_refl 2)
+      rw [← Option.some.inj (h0.symm.trans hp), ← Option.some.inj (h1.symm.trans hq)]
   · intro h
     change (some (0 : Nat) : Option Nat) = some 1 at h
     cases h
@@ -157,9 +195,9 @@ theorem pickMatchB_mac_erfuellbar :
         (some (.alloc 0 100 1 3 0 0 .key 0 0 (fun _ => none) 0))
         (some (.alloc 0 100 1 99 0 0 .key 0 0 (fun _ => none) 0)) := by
   refine ⟨⟨rfl, fun p q hp hq => by cases hp; cases hq; rfl, fun p q hp hq => by cases hp; cases hq; rfl,
-      rfl, ?_, fun p q hp hq => by cases hp; cases hq; rfl⟩,
+      rfl, ?_, fun p q hp hq => by cases hp; cases hq; rfl, fun p q hp => (by cases hp)⟩,
     ⟨rfl, fun p q hp => (by cases hp), fun p q hp => (by cases hp), rfl, ?_,
-      fun p q hp => (by cases hp)⟩, rfl, ?_⟩
+      fun p q hp => (by cases hp), fun p q hp => (by cases hp)⟩, rfl, ?_⟩
   · intro hn _
     have hact : (some (.alloc 0 100 1 3 0 0 .key 0 0 (fun _ => none) 0)).bind
         (progCtx (probDecl [])) = some 0 := rfl
@@ -186,9 +224,9 @@ theorem pickMatchB_noise_erfuellbar :
       ¬ PickMatchB (probDecl []) 0 (Execution.ofList [] (fun _ => 0)) (Execution.ofList [] (fun _ => 0))
         (some (.writeBack 1)) (some (.writeBack 0)) := by
   refine ⟨⟨rfl, fun p q hp => (by cases hp), fun p q hp => (by cases hp), rfl, fun _ _ => rfl,
-      fun p q hp => (by cases hp)⟩, ?_,
+      fun p q hp => (by cases hp), fun p q hp => (by cases hp)⟩, ?_,
     ⟨rfl, fun p q hp => (by cases hp), fun p q hp => (by cases hp), rfl, fun _ _ => rfl,
-      fun p q hp => (by cases hp)⟩, ?_⟩
+      fun p q hp => (by cases hp), fun p q hp => (by cases hp)⟩, ?_⟩
   · intro hm
     have hp := hm.2.2.2.2.1 rfl rfl
     change (some (.noise 0 1) : Option Ev) = some (.noise 0 0) at hp

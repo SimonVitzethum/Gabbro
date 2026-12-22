@@ -213,7 +213,8 @@ def CodeModel.NonVacuousMid (M : CodeModel) : Prop :=
       (M.init p) ℓ ∧
     A'.ValidF h.freshRandom (M.code p) (M.decl p) h (M.init p) ∧ A'.OncePerAskF h.freshRandom (M.decl p) (M.init p) ∧
       A'.BlindF h.freshRandom (M.code p) (M.decl p) h
-      (M.init p) ℓ ∧ NeighbourF h.freshRandom (M.decl p) (M.init p) q A A' ∧
+      (M.init p) ℓ ∧
+    (∃ k, A.AlikeF h.freshRandom (M.code p) (M.decl p) h (M.init p) ℓ (some (q, k)) A') ∧
     (∃ hs, ReachedF h.freshRandom (M.decl p) (M.init p) A hs ∧ ReachedF h.freshRandom (M.decl p) (M.init p) A' hs ∧
       A hs ≠ A' hs ∧ beforeHw hs = hs) ∧
     ∃ k, ∃ T : List (Ctx × Nat × Nat × Nat) × List Nat → Prop, probOfF h.freshRandom (M.decl p) (M.init p)
@@ -265,7 +266,8 @@ def CodeModel.NonVacuousMid (M : CodeModel) : Prop :=
     A'.ValidF h.freshRandom (M.execsB p h) (M.decl p) (M.initDom p) ∧ A'.OncePerAskF h.freshRandom (M.decl p)
       (M.initDom p) ∧ A'.BlindF h.freshRandom (M.execsB p h)
       (M.decl p) h.outsideTouches h.wall h.isolated ℓ (M.initDom p) ∧
-    NeighbourBF h.freshRandom (M.decl p) (M.initDom p) q A A' ∧
+    (∃ k, A.AlikeF h.freshRandom (M.execsB p h) (M.decl p) h.outsideTouches h.wall h.isolated ℓ (M.initDom p)
+      (some (q, k)) A') ∧
     (∃ hs, ReachedBF h.freshRandom (M.decl p) (M.initDom p) A hs ∧ ReachedBF h.freshRandom (M.decl p) (M.initDom p)
       A' hs ∧ A hs ≠ A' hs ∧ beforeHwB
       hs = hs) ∧
@@ -314,18 +316,15 @@ def CodeModel.NonVacuousMid (M : CodeModel) : Prop :=
   (∃ p os hw q pr r ℓ, ∃ A A' : S.SAdversary, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
     (M.simage p).decl.privacy q = some (pr, r) ∧ (M.simage p).decl.random q = [] ∧
     S.ValidSF (M.simage p) os hw A ∧ S.OnceS (M.simage p) os hw A ∧ S.ValidSF (M.simage p) os hw A' ∧
-    S.OnceS (M.simage p) os hw A' ∧ S.NeighbourSF (M.simage p) os hw q A A' ∧
-    S.BlindSF (M.simage p) os hw ℓ A A ∧ S.BlindSF (M.simage p) os hw ℓ A' A' ∧ S.PayloadBlindSF (M.simage p)
-      os hw ℓ A ∧
-    S.PayloadBlindSF (M.simage p) os hw ℓ A' ∧
+    S.OnceS (M.simage p) os hw A' ∧ (∃ j, S.AlikeSF (M.simage p) os hw ℓ (some (q, j)) A A') ∧
+    S.AlikeSF (M.simage p) os hw ℓ none A A ∧ S.AlikeSF (M.simage p) os hw ℓ none A' A' ∧
     (∃ h, S.ReachedSF (M.simage p) os hw A h ∧ S.ReachedSF (M.simage p) os hw A' h ∧ A h ≠ A' h ∧ S.beforeHwS h = h) ∧
     ∃ m, ∃ T : List S.SObs → Prop,
-      S.probSF (M.simage p) os hw A (fun h => T (S.observe (M.simage p) hw ℓ (S.traceOf os (S.beforeHwS h)))) m ≠
-        S.probSF (M.simage p) os hw A' (fun h => T (S.observe (M.simage p) hw ℓ (S.traceOf os (S.beforeHwS h)))) m) ∧
+      S.probSF (M.simage p) os hw A (fun h => T (S.observe (M.simage p) hw ℓ (S.traceOf os h))) m ≠
+        S.probSF (M.simage p) os hw A' (fun h => T (S.observe (M.simage p) hw ℓ (S.traceOf os h))) m) ∧
   (∃ p os hw q pr r b, ∃ A : S.SAdversary, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
     (M.simage p).decl.guess q = some (pr, r, b) ∧ (M.simage p).decl.random q ≠ [] ∧ 0 < b ∧ pr < r ∧
-    S.ValidSF (M.simage p) os hw A ∧ S.OnceS (M.simage p) os hw A ∧ S.BlindSF (M.simage p) os hw 0 A A ∧
-    S.PayloadBlindSF (M.simage p) os hw 0 A ∧
+    S.ValidSF (M.simage p) os hw A ∧ S.OnceS (M.simage p) os hw A ∧ S.AlikeSF (M.simage p) os hw 0 none A A ∧
     (∃ h, S.ReachedSF (M.simage p) os hw A h ∧ (S.firstAnswerS (M.simage p) q (S.beforeHwS h)).isSome ∧ S.answersAllS
       (M.simage p) (S.beforeHwS h) ≤ b) ∧
     ∃ h h' a a', S.ReachedSF (M.simage p) os hw A h ∧ S.ReachedSF (M.simage p) os hw A h' ∧ h.length = h'.length ∧

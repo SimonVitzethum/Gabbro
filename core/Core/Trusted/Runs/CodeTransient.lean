@@ -43,8 +43,8 @@ def TChoice.Fits (code : Code) (hw : Hw) (s : State) (c : Ctx) (fw : List (Loc �
     any word. Start address/direction free (over-approximates every predictor). A load may be fed by an
     earlier store of the run (`fw`), as the store buffer forwards it. A clock read shows the clock after
     the preceding instructions (`tl` timeline at start, `done` ticks run; an isolated domain's clock also
-    gains durations run so far). The script holds every choice and no value. Summed durations are its last
-    counter index. -/
+    gains durations run so far). The script holds every choice, and no value but the number of a `divStale none`.
+    Summed durations are its last counter index. -/
 inductive Transient (code : Code) (hw : Hw) (s : State) (c : Ctx) (tl : List (Ctx × Nat)) :
     List (Ctx × Nat) → List (Loc × Nat) → Nat → Ctl → Nat → Nat → Nat → List TChoice → Prop where
   | stop {done : List (Ctx × Nat)} {fw : List (Loc × Nat)} {l : Ctl} {w : Nat} :
@@ -194,18 +194,18 @@ inductive Transient (code : Code) (hw : Hw) (s : State) (c : Ctx) (tl : List (Ct
       Transient code hw s c tl done fw (n + 1) l w w' (hw.dur (.load r k off order ty width) w (ctlView l (.load r k off
         order ty width)) + ds) (.regSample c' rr :: sc)
   /-- A division or remainder takes a stale quotient the core forwards (AMD Zen 1's class): either the
-    value register `rr` of context `c'` holds in the shared register file where the run stands, or any
-    value at the top label (`1 <<< 64`, joined with the operand and control labels), as a forwarded
-    quotient of unknown provenance (the divider's latch, on S, holds such a value) — labelled never
-    lower, and at top in the second case so no leg can rely on it. Gated like `current`, and unless
+    value register `rr` of a context `k` (`c' = some k`) holds in the shared register file where the run
+    stands, or (`c' = none`) the number `rr` the script names, so any value, at the top label (`1 <<< 64`,
+    joined with the operand and control labels), as a forwarded quotient of unknown provenance — labelled
+    never lower, and at top in the second case so no leg can rely on it. Gated like `current`, and unless
     divisions are safe from stale forwarding (`Hw.divStaleSafe`, row 15). -/
   | divStale {done : List (Ctx × Nat)} {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' ds : Nat}
-      {o : ArithOp} {r a b : Reg} {v lb : Nat} {sc : List TChoice} (c' : Ctx) (rr : Reg) :
+      {o : ArithOp} {r a b : Reg} {v lb : Nat} {sc : List TChoice} (c' : Option Ctx) (rr : Reg) :
       code.instr l.pc = some (.arith o r a b) → (o = .div ∨ o = .mod) →
       (hw.bufferSampling = true ∨ hw.specFollowsCode = false ∨ hw.divStaleSafe = false) →
-      ((v = (s.regOf c' rr).1 ∧
-        lb = joinLabel (s.regOf c' rr).2 (joinLabel (joinLabel (l.lab a) (l.lab b)) l.ctlLab)) ∨
-        lb = joinLabel (1 <<< 64) (joinLabel (joinLabel (l.lab a) (l.lab b)) l.ctlLab)) →
+      (v = c'.elim rr fun k => (s.regOf k rr).1) →
+      lb = joinLabel (c'.elim (1 <<< 64) fun k => (s.regOf k rr).2) (joinLabel (joinLabel (l.lab a) (l.lab b))
+        l.ctlLab) →
       Transient code hw s c tl (done ++ [(c, hw.dur (.arith o r a b) w (ctlView l (.arith o r a b)))]) fw n
         (l.set r v lb).next
         (hw.touch w (.arith o r a b) (touchOf l (l.set r v lb).next (.arith o r a b))) w' ds sc →

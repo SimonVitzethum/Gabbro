@@ -332,7 +332,7 @@ def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
     h.bufferSampling = false ∧ h.specFollowsCode = true ∧
     Reaches (M.step p h) (M.init p) s ∧ M.step p h s (some (.spec c pc n cell w sc ds)) t ∧
     (M.code p).instr (s.ctl c).pc = some (.arith o r a b) ∧ (o = .div ∨ o = .mod) ∧
-    TChoice.divStale c' rr ∈ sc ∧ TakenWhole n sc ∧
+    TChoice.divStale (some c') rr ∈ sc ∧ TakenWhole n sc ∧
     ℓ < ((s.ref.withRegs (M.decl p) s.ctl).regOf c' rr).2 ∧
     h.touch w (.arith o r a b) (touchOf (s.ctl c) (((s.ctl c).set r
       ((s.ref.withRegs (M.decl p) s.ctl).regOf c' rr).1
@@ -348,7 +348,7 @@ def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
     h.divStaleSafe = false ∧ h.bufferSampling = false ∧ h.specFollowsCode = true ∧
     M.execsB p h x ∧ x.event i = some (.spec c pc n cell w sc ds) ∧ pc = t.pc ∧
     (M.code p).instr t.pc = some (.arith o r a b) ∧ (o = .div ∨ o = .mod) ∧
-    TChoice.divStale c' rr ∈ sc ∧ TakenWhole n sc ∧
+    TChoice.divStale (some c') rr ∈ sc ∧ TakenWhole n sc ∧
     RestartTCtlOk (M.code p) c t0a ∧ CtrlFold x (M.code p) h c t0a evsa t ∧
     (∀ q ∈ evsa, q.1 < i ∧ x.event q.1 = some q.2 ∧ ((q.2.ctx = c ∧ q.2.ofHw = false) ∨
       q.2 = .crash ∨ q.2 = .crashWarm)) ∧
