@@ -140,25 +140,25 @@ def crashConsistentAt (decl : Decl) : Bool → State → Step → Prop
 def CrashConsistent (decl : Decl) (init : State) (steps : Run) (atomic : Bool) : Prop :=
   AllSteps init steps (crashConsistentAt decl atomic)
 
-/-- No cell reaches an outside party or declared device above its clearance: a handle granted/shared to one names a cell
-    whose
-    label the party may receive, no key (a key leaves only by `wrap`), filling its pages; no outside party
-    is started as a program context; grant/share to a program context goes to one that runs; no context
-    forces out a declared-device context. -/
+/-- The program passes no cell to an outside party or declared device above its clearance: a handle it grants/shares to
+    one names a cell whose label the party may receive, no key (a key leaves only by `wrap`), filling its pages; what an
+    outside party passes on is its own act, seen by `Secure`; no outside party is started as a program context;
+    the program's grant/share to a program context goes to one that runs; no context forces out a declared-device
+    context. -/
 def outsideClearAt (decl : Decl) (hw : Hw) (s : State) : Step → Prop
-  | .grant c d cap _ _ => ((decl.outside d = true ∨ decl.device d = true) → (∃ cell, s.cells cap.loc =
-    some cell) ∧
+  | .grant c d cap _ _ => decl.outside c = false →
+      ((decl.outside d = true ∨ decl.device d = true) → (∃ cell, s.cells cap.loc = some cell) ∧
     Flows ((s.cells cap.loc).elim 0 Cell.label)
       (if decl.outside d then decl.clearance d else decl.level (s.dom d)) ∧
       (∀ cell, s.cells cap.loc = some cell → cell.kind ≠ .key) ∧
       ∀ cell, s.cells cap.loc = some cell → cap.loc % hw.pageWords = 0 ∧ cell.size % hw.pageWords = 0) ∧
-      (decl.outside c = false → decl.outside d = false → s.started d = true ∧ s.ended d = false)
-  | .share c d cap _ => ((decl.outside d = true ∨ decl.device d = true) → (∃ cell, s.cells cap.loc =
-    some cell) ∧ Flows ((s.cells cap.loc).elim 0
-    Cell.label) (if decl.outside d then decl.clearance d else decl.level (s.dom d)) ∧
+      (decl.outside d = false → s.started d = true ∧ s.ended d = false)
+  | .share c d cap _ => decl.outside c = false →
+      ((decl.outside d = true ∨ decl.device d = true) → (∃ cell, s.cells cap.loc = some cell) ∧
+    Flows ((s.cells cap.loc).elim 0 Cell.label) (if decl.outside d then decl.clearance d else decl.level (s.dom d)) ∧
       (∀ cell, s.cells cap.loc = some cell → cell.kind ≠ .key) ∧
       ∀ cell, s.cells cap.loc = some cell → cap.loc % hw.pageWords = 0 ∧ cell.size % hw.pageWords = 0) ∧
-      (decl.outside c = false → decl.outside d = false → s.started d = true ∧ s.ended d = false)
+      (decl.outside d = false → s.started d = true ∧ s.ended d = false)
   | .spawn _ c' _ => decl.outside c' = false
   | .preempt _ c' shp => decl.device c' = false
   | _ => True

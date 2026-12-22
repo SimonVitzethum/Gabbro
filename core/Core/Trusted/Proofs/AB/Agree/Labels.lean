@@ -237,7 +237,7 @@ theorem agree_grantRuns {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
   generalize run[i] = r at hstep ho
   obtain ⟨cap, auth, hr, _⟩ := readStep_grant_inv hstep.symm
   subst hr
-  obtain ⟨hst, hend⟩ := ho.2 houtc hout
+  obtain ⟨hst, hend⟩ := (ho houtc).2 hout
   refine ⟨?_, fun e _shp he hee => ?_⟩
   · by_cases hd0 : d = 0
     · exact Or.inl hd0
@@ -286,7 +286,7 @@ theorem agree_outsideCleared {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
       cases hstep
       exact ho
     | _ => cases hstep
-  intro i c d h hev hout
+  intro i c d h hev houtc hout
   have hev' : ∃ e, (readX dom dR run).event i = some e ∧
       ((∃ a shp, e = .grant c d h a shp) ∨ ∃ shp, e = .share c d h shp) := by
     rcases hev with ⟨a, shp, ha⟩ | ⟨shp, ha⟩
@@ -304,7 +304,7 @@ theorem agree_outsideCleared {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
     · cases ha
       obtain ⟨_, cell, hcell, hstL, hgen⟩ := hc
       rcases hout with hout | hout
-      · obtain ⟨_, hf, hkey, hpage⟩ := ho.1 (Or.inl hout)
+      · obtain ⟨_, hf, hkey, hpage⟩ := (ho houtc).1 (Or.inl hout)
         refine ⟨?_, fun lb hlb => ⟨fun _ => ?_, fun hne => by rw [hout] at hne; cases hne⟩,
           fun a size owner l purpose hcr => hkey cell hcell (key_read (Nat.le_of_lt hk) hres hcell hgen hcr),
           fun a size owner l k purpose hcr => (by
@@ -320,7 +320,7 @@ theorem agree_outsideCleared {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
         rw [hcell] at hf
         rw [cellLabel_read (Nat.le_of_lt hk) hres hcell hgen (by rw [hstL]; decide) lb hlb]
         rwa [if_pos hout] at hf
-      · obtain ⟨_, hf, hkey, hpage⟩ := ho.1 (Or.inr hout)
+      · obtain ⟨_, hf, hkey, hpage⟩ := (ho houtc).1 (Or.inr hout)
         refine ⟨?_, fun lb hlb => ⟨fun ho2 => ?_, fun hne => ?_⟩,
           fun a size owner l purpose hcr => hkey cell hcell (key_read (Nat.le_of_lt hk) hres hcell hgen hcr),
           fun a size owner l k purpose hcr => (by
@@ -347,7 +347,7 @@ theorem agree_outsideCleared {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
     · cases ha
       obtain ⟨_, cell, hcell, hstL, hgen⟩ := hc
       rcases hout with hout | hout
-      · obtain ⟨_, hf, hkey, hpage⟩ := ho.1 (Or.inl hout)
+      · obtain ⟨_, hf, hkey, hpage⟩ := (ho houtc).1 (Or.inl hout)
         refine ⟨?_, fun lb hlb => ⟨fun _ => ?_, fun hne => by rw [hout] at hne; cases hne⟩,
           fun a size owner l purpose hcr => hkey cell hcell (key_read (Nat.le_of_lt hk) hres hcell hgen hcr),
           fun a size owner l k purpose hcr => (by
@@ -363,7 +363,7 @@ theorem agree_outsideCleared {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
         rw [hcell] at hf
         rw [cellLabel_read (Nat.le_of_lt hk) hres hcell hgen (by rw [hstL]; decide) lb hlb]
         rwa [if_pos hout] at hf
-      · obtain ⟨_, hf, hkey, hpage⟩ := ho.1 (Or.inr hout)
+      · obtain ⟨_, hf, hkey, hpage⟩ := (ho houtc).1 (Or.inr hout)
         refine ⟨?_, fun lb hlb => ⟨fun ho2 => ?_, fun hne => ?_⟩,
           fun a size owner l purpose hcr => hkey cell hcell (key_read (Nat.le_of_lt hk) hres hcell hgen hcr),
           fun a size owner l k purpose hcr => (by
@@ -391,7 +391,7 @@ theorem agree_outsideCleared {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
   cases r with
   | share c' d' cap shp' =>
     cases hstep
-    obtain ⟨hst, hend⟩ := ho.2 houtc hout
+    obtain ⟨hst, hend⟩ := (ho houtc).2 hout
     refine ⟨?_, fun e _shp helt hee => ?_⟩
     · by_cases hd0 : d = 0
       · exact Or.inl hd0

@@ -156,8 +156,8 @@ public meta def trustedBaseLimit : Nat := 15360
 
 /-- The size limit of tier 3 (the hardware rows), in the same weighted lines as `trustedBaseLimit` and
     under the same width rule. The limit only falls; it rises only to the measured value under the
-    rule at `trustedBaseLimit`. The value is the measured size (6870 weighted lines). -/
-public meta def trustedHardwareLimit : Nat := 6870
+    rule at `trustedBaseLimit`. The value is the measured size (6861 weighted lines). -/
+public meta def trustedHardwareLimit : Nat := 6861
 
 /-- The module of the goal statement: every guarantee is read from its import closure. -/
 public meta def goalModule : Name := `Core.Trusted.Goal.Statement

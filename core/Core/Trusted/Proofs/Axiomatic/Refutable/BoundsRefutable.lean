@@ -68,8 +68,8 @@ def xGrantUp : Execution :=
 
 /-- B's outside clearance can be violated. -/
 theorem outsideCleared_refutable (hw : Hw) : ∃ x outside clearance, ¬ OutsideCleared x hw outside clearance := by
-  refine ⟨xGrantUp, fun _ => true, fun _ => 0, fun h => ?_⟩
-  have hl := ((h.1 1 0 1 ⟨0, 0, true⟩ (Or.inl ⟨none, 0, rfl⟩) (Or.inl rfl)).2.1 1
+  refine ⟨xGrantUp, fun c => decide (c = 1), fun _ => 0, fun h => ?_⟩
+  have hl := ((h.1 1 0 1 ⟨0, 0, true⟩ (Or.inl ⟨none, 0, rfl⟩) rfl (Or.inl rfl)).2.1 1
     (Or.inl ⟨0, 1, 0, .data, 0, CellState.live, Nat.succ_pos 0, Or.inl ⟨0, 0, _, _, rfl⟩, rfl,
       (by intro hc; cases hc)⟩)).1 rfl
   unfold Flows at hl
@@ -87,7 +87,7 @@ def xGrantDev : Execution :=
 theorem outsideCleared_device_refutable (hw : Hw) :
     ¬ OutsideCleared xGrantDev hw (fun _ => false) (fun _ => 1) (fun _ => true) id := by
   intro h
-  have hl := ((h.1 2 0 1 ⟨0, 0, true⟩ (Or.inl ⟨none, 0, rfl⟩) (Or.inr rfl)).2.1 1
+  have hl := ((h.1 2 0 1 ⟨0, 0, true⟩ (Or.inl ⟨none, 0, rfl⟩) rfl (Or.inr rfl)).2.1 1
     (Or.inl ⟨0, 1, 0, .data, 0, CellState.live, (by omega), Or.inl ⟨0, 0, _, _, rfl⟩, rfl,
       (by intro hc; cases hc)⟩)).2 rfl
   have hdom : xGrantDev.domainAtIdx 1 2 = 0 := rfl
