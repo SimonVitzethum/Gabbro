@@ -23,11 +23,12 @@ theorem clockRun_requiredOrdered : RequiredOrdered clockRun := by
   interval_cases i <;> cases hi
 
 theorem clockRun_leakFree : LeakFree (State.empty fun _ => 0) clockRun := by
-  unfold LeakFree clockRun
+  refine leakFree_of_all ?_
+  unfold clockRun
   repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_)
   all_goals first
     | exact True.intro
-    | (simp only [leakFreeAt]
+    | (simp only [leakFreeAtAll, leakFreeAt]
        refine ⟨?_, ?_⟩
        · intro l r hl
          cases hl
@@ -53,6 +54,7 @@ theorem clockRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0
       crashImages_of_noCrash (noCrash_of_all rfl), ?_, boundsMet_trivial, ?_, ?_⟩,
     ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockExclusive_of_noAcquire (noAcquire_of_all rfl),
       ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, protocolsKept_none, ?_⟩
+  all_goals (try refine leakFree_of_all ?_)
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
   all_goals first
     | exact True.intro
@@ -72,11 +74,12 @@ theorem resetRun_requiredOrdered : RequiredOrdered resetRun := by
   interval_cases i <;> cases hi
 
 theorem resetRun_leakFree : LeakFree (State.empty fun _ => 0) resetRun := by
-  unfold LeakFree resetRun
+  refine leakFree_of_all ?_
+  unfold resetRun
   repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_)
   all_goals first
     | exact True.intro
-    | (simp only [leakFreeAt]
+    | (simp only [leakFreeAtAll, leakFreeAt]
        refine ⟨?_, ?_⟩
        · intro l r hl
          cases hl
@@ -102,6 +105,7 @@ theorem resetRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0
       crashImages_of_noCrash (noCrash_of_all rfl), ?_, boundsMet_trivial, ?_, ?_⟩,
     ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockExclusive_of_noAcquire (noAcquire_of_all rfl),
       ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, protocolsKept_none, ?_⟩
+  all_goals (try refine leakFree_of_all ?_)
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
   all_goals first
     | exact True.intro

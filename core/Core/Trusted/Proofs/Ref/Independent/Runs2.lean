@@ -61,6 +61,7 @@ theorem indep_race : IndependentLeg 10 := by
       | exact protocolsKept_none
       | skip
     all_goals (try (refine CryptoHygienic.mk_of_allSteps ?_ ?_))
+    all_goals (try refine leakFree_of_all ?_)
     all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
     all_goals (try (intro i c key dest hi; rcases i with _|_|_|_|_|_|_|_|_|_|_|_|i <;> cases hi))
     all_goals (try exact fun _ => ⟨fun h => (by rcases h with h | h <;> cases h), fun _ => ⟨rfl, rfl⟩⟩)
@@ -108,6 +109,7 @@ theorem indep_budget : IndependentLeg 11 := by
       | exact protocolsKept_none
       | skip
     all_goals (try (refine CryptoHygienic.mk_of_allSteps ?_ ?_))
+    all_goals (try refine leakFree_of_all ?_)
     all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
     all_goals (try (intro i c key dest hi; rcases i with _|_|_|_|_|_|_|_|_|_|_|_|i <;> cases hi))
     all_goals first
@@ -147,6 +149,7 @@ theorem indep_required : IndependentLeg 12 := by
       | exact protocolsKept_none
       | skip
     all_goals (try (refine CryptoHygienic.mk_of_allSteps ?_ ?_))
+    all_goals (try refine leakFree_of_all ?_)
     all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
     all_goals (try (intro i c key dest hi; rcases i with _|_|_|_|_|_|_|_|_|_|_|_|i <;> cases hi))
     all_goals first
@@ -186,6 +189,7 @@ theorem indep_clause : IndependentLeg 15 := by
       | exact protocolsKept_none
       | skip
     all_goals (try (refine CryptoHygienic.mk_of_allSteps ?_ ?_))
+    all_goals (try refine leakFree_of_all ?_)
     all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
     all_goals (try (intro i c key dest hi; rcases i with _|_|_|_|_|_|_|_|_|_|_|_|i <;> cases hi))
     all_goals first
@@ -225,6 +229,7 @@ theorem indep_hold : IndependentLeg 16 := by
       | exact protocolsKept_none
       | skip
     all_goals (try (refine CryptoHygienic.mk_of_allSteps ?_ ?_))
+    all_goals (try refine leakFree_of_all ?_)
     all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
     all_goals (try (intro i c key dest hi; rcases i with _|_|_|_|_|_|_|_|_|_|_|_|i <;> cases hi))
     all_goals first
@@ -266,6 +271,7 @@ theorem indep_faithful : IndependentLeg 17 := by
       | exact protocolsKept_none
       | skip
     all_goals (try (refine CryptoHygienic.mk_of_allSteps ?_ ?_))
+    all_goals (try refine leakFree_of_all ?_)
     all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
     all_goals (try (intro i c key dest hi; rcases i with _|_|_|_|_|_|_|_|_|_|_|_|i <;> cases hi))
     all_goals first
@@ -311,6 +317,7 @@ theorem indep_outside : IndependentLeg 18 := by
       | exact protocolsKept_none
       | skip
     all_goals (try (refine CryptoHygienic.mk_of_allSteps ?_ ?_))
+    all_goals (try refine leakFree_of_all ?_)
     all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
     all_goals (try (intro i c key dest hi; rcases i with _|_|_|_|_|_|_|_|_|_|_|_|i <;> cases hi))
     all_goals first
@@ -350,6 +357,7 @@ theorem indep_release : IndependentLeg 19 := by
       | exact protocolsKept_none
       | skip
     all_goals (try (refine CryptoHygienic.mk_of_allSteps ?_ ?_))
+    all_goals (try refine leakFree_of_all ?_)
     all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
     all_goals (try (intro i c key dest hi; rcases i with _|_|_|_|_|_|_|_|_|_|_|_|i <;> cases hi))
     all_goals first
@@ -390,6 +398,7 @@ theorem indep_protocol : IndependentLeg 20 := by
       | exact protocolsKept_none
       | skip
     all_goals (try (refine CryptoHygienic.mk_of_allSteps ?_ ?_))
+    all_goals (try refine leakFree_of_all ?_)
     all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
     all_goals (try (intro i c key dest hi; rcases i with _|_|_|_|_|_|_|_|_|_|_|_|i <;> cases hi))
     all_goals first
@@ -429,6 +438,7 @@ theorem indep_reach : IndependentLeg 21 := by
       | exact protocolsKept_none
       | skip
     all_goals (try (refine CryptoHygienic.mk_of_allSteps ?_ ?_))
+    all_goals (try refine leakFree_of_all ?_)
     all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
     all_goals (try (intro i c key dest hi; rcases i with _|_|_|_|_|_|_|_|_|_|_|_|i <;> cases hi))
     all_goals first

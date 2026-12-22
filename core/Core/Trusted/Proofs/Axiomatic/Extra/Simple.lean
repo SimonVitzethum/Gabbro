@@ -153,7 +153,7 @@ theorem simple_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : simpleOk evs =
     refine ⟨fun i hh e a du hi => ?_, fun i c m ch r a hi => ?_, fun i c d hh a shp hi => ?_⟩ <;>
       (have := hs hi; cases this)
   · show NoLeak (Execution.ofList evs dom)
-    refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    refine noLeak_of_held ⟨?_, ?_, ?_, ?_, ?_⟩
     · intro i c hh shp hi
       have := hs hi
       cases this

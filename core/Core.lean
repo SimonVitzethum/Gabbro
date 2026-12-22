@@ -41,6 +41,7 @@ public import Core.Trusted.Axiomatic.Thread.Exec
 public import Core.Trusted.Properties
 public import Core.Trusted.Properties2
 public import Core.Trusted.Proofs.Ref.NonEmptyPinned
+public import Core.Trusted.Proofs.Ref.Owed
 public import Core.Trusted.Proofs.Ref.NonEmpty
 public import Core.Trusted.Proofs.Ref.NonEmpty2
 public import Core.Trusted.Proofs.Ref.Satisfiable.BaseCore
@@ -218,6 +219,7 @@ public import Core.Trusted.Proofs.AB.Agree.Step.StepHbBFind
 public import Core.Trusted.Proofs.AB.Agree.Step.StepHb2
 public import Core.Trusted.Proofs.AB.Agree.Life.LifeA
 public import Core.Trusted.Proofs.AB.Agree.Life.LifeB
+public import Core.Trusted.Proofs.AB.Agree.Life.Owed
 public import Core.Trusted.Proofs.AB.Agree.Temporal
 public import Core.Trusted.Proofs.AB.Agree.Memory.Memory
 public import Core.Trusted.Proofs.AB.Agree.Memory.MemoryWithin
@@ -388,6 +390,7 @@ public import Core.Trusted.Proofs.Ref.ProtectRegister
 public import Core.Staged.Axiomatic
 public import Core.Trusted.Proofs.Axiomatic.Constructions
 public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepACommon
+public import Core.Trusted.Proofs.Axiomatic.IndepA.Owed
 public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepATemporal
 public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepADisjoint
 public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepARaceFree

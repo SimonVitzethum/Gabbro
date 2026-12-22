@@ -176,33 +176,53 @@ def Current (x : Execution) : Prop :=
   (∀ i c m ch r a, x.event i = some (.send c m ch r (some a)) → x.Current a i) ∧
   (∀ i c d h a shp, x.event i = some (.grant c d h (some a) shp) → x.Current a i)
 
-/-- No leak: when a context ends or changes its domain, every earlier end of a cell whose handle it holds
+/-- The context `c` belongs to the running program at event `i`: it is context `0`, or it was spawned before `i` with no
+crash since (an outside party is never spawned). -/
+def Execution.StartedAt (x : Execution) (c : Ctx) (i : Nat) : Prop :=
+  c = 0 ∨ ∃ s c₀ d, x.event s = some (.spawn c₀ c d) ∧ s < i ∧
+    ∀ k, s < k → k < i → x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm
+/-- The context `c` has kept the handle `h` from the event `s` to the event `i`: no event between took it away. -/
+def Execution.Keeps (x : Execution) (c : Ctx) (h : Handle) (s i : Nat) : Prop :=
+  Hb x s i ∧ ∀ l, Hb x s l → Hb x l i → ¬ x.Loses c h l
+/-- The context `c` owes the handle `h` at event `i`: it holds it, and what gave it is `c`'s own creation, a grant or a
+share by a context of the program, a protect of a handle `c` owed, or a forced exit by `c` of a context owing it. A
+handle an outside party pushes on `c` is held but not owed: no program can refuse it or wait for its end. -/
+inductive Execution.Owes (x : Execution) : Ctx → Handle → Nat → Prop
+  | made {c h s i} : ((∃ size o lb kd pu du ly shp,
+        x.event s = some (.alloc c h.base size h.gen o lb kd pu du ly shp)) ∨
+      ∃ size o lb kd pu du ly shp w, x.event s = some (.allocFresh c h.base size h.gen o lb kd pu du ly shp w)) →
+      h.write = true → x.Keeps c h s i → x.Owes c h i
+  | give {c h s i d} : ((∃ a shp, x.event s = some (.grant d c h a shp)) ∨ ∃ shp, x.event s = some (.share d c h shp)) →
+      x.StartedAt d s → x.Keeps c h s i → x.Owes c h i
+  | protect {c h s i h0 h1 shp} : x.event s = some (.protect c h0 shp) → h0.base = h.base → h0.gen = h.gen →
+      h.write = false → x.Owes c h1 s → h1.base = h.base → h1.gen = h.gen → x.Keeps c h s i → x.Owes c h i
+  | force {c h s i c' hs shp} : x.event s = some (.preempt c c' hs shp) → c' ≠ c → h ∈ hs → x.Owes c' h s →
+      x.Keeps c h s i → x.Owes c h i
+
+/-- No leak: when a context ends or changes its domain, every earlier end of a cell whose handle it owes
     happens-before the end (as A's `RaceFree` orders it, with no restriction on the cell's creator), and
-    every cell whose handle it holds and that a context of the program created (context `0`, or one spawned
-    before the end with no crash since: an outside party is never spawned, and memory it provided is its own
-    to take back, as A's `LeakFree` premise `started`) has been ended (a crash loses every handle, so this is
-    per start), and it holds no lock and has no outstanding ticket (a crash releases every lock and ticket).
-    A domain change loses the context's handles as an end does, so it owes the same clauses. When a context
-    is forced out, its handles pass to the context forcing it out (named by the forced exit's handle list);
-    the clause checks only that it holds no lock and has no outstanding ticket. -/
+    every cell whose handle it owes and that a context of the program created (`StartedAt`: memory an outside
+    party provided is its own to take back, as A's `LeakFree` premise `started`) has been ended (a crash loses
+    every handle, so this is per start), and it holds no lock and has no outstanding ticket (a crash releases
+    every lock and ticket). A domain change loses the context's handles as an end does, so it owes the same
+    clauses. When a context is forced out, its handles pass to the context forcing it out (named by the forced
+    exit's handle list); the clause checks only that it holds no lock and has no outstanding ticket. -/
 def NoLeak (x : Execution) : Prop :=
-  (∀ i c h shp, x.event i = some (.endCtx c shp) → x.Holds c h i →
+  (∀ i c h shp, x.event i = some (.endCtx c shp) → x.Owes c h i →
     (∀ f, x.Ends f h.base h.gen → f < i → Hb x f i) ∧
     ((∀ n c' size o lb k pu du ly shp, (x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) ∨
         ∃ content, x.event n = some (.allocFresh c' h.base size h.gen o lb k pu du ly shp content)) →
-      c' = 0 ∨ ∃ s c₀ d, x.event s = some (.spawn c₀ c' d) ∧ s < i ∧ ∀ k, s < k →
-        k < i → x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm) →
+      x.StartedAt c' i) →
     ∃ f, x.Ends f h.base h.gen ∧ Hb x f i)) ∧
   (∀ i c l r shp, x.event i = some (.endCtx c shp) → (∀ a, x.event a = some (.lockAcquire c l r) → Hb x a i →
         x.CrashBetween a i ∨ ∃ t, Hb x a t ∧ Hb x t i ∧ x.event t = some (.lockRelease c l)) ∧
       ∀ w, x.event w = some (.lockWait c l) → Hb x w i →
         x.CrashBetween w i ∨ ∃ a r', x.event a = some (.lockAcquire c l r') ∧ Hb x w a ∧ Hb x a i) ∧
-  (∀ i c d h shp, x.event i = some (.switchDomain c d shp) → x.Holds c h i →
+  (∀ i c d h shp, x.event i = some (.switchDomain c d shp) → x.Owes c h i →
     (∀ f, x.Ends f h.base h.gen → f < i → Hb x f i) ∧
     ((∀ n c' size o lb k pu du ly shp, (x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) ∨
         ∃ content, x.event n = some (.allocFresh c' h.base size h.gen o lb k pu du ly shp content)) →
-      c' = 0 ∨ ∃ s c₀ d, x.event s = some (.spawn c₀ c' d) ∧ s < i ∧ ∀ k, s < k →
-        k < i → x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm) →
+      x.StartedAt c' i) →
     ∃ f, x.Ends f h.base h.gen ∧ Hb x f i)) ∧
   (∀ i c d l r shp, x.event i = some (.switchDomain c d shp) → (∀ a, x.event a = some (.lockAcquire c l r) → Hb x a i →
         x.CrashBetween a i ∨ ∃ t, Hb x a t ∧ Hb x t i ∧ x.event t = some (.lockRelease c l)) ∧

@@ -47,7 +47,7 @@ theorem runRaceFree_current : Current runRaceFree := by
     · cases heq
 
 theorem runRaceFree_noleak : NoLeak runRaceFree := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine noLeak_of_held ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i c h shp hev hholds
     rcases runRaceFree_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq

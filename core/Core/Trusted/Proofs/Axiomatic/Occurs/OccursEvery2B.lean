@@ -312,7 +312,7 @@ theorem xFresh_current : Current xFresh := by
 
 /-- The unzeroed-allocation run leaks nothing: it ends no context. -/
 theorem xFresh_noLeak : NoLeak xFresh := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine noLeak_of_held ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i c h shp hi _
     rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
   · intro i c l r shp hi

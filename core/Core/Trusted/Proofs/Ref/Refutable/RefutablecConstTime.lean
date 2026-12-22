@@ -65,7 +65,8 @@ theorem constTime_independent (d : Nat) :
          injection h with h'
          subst h'
          intro hk; cases hk)
-  · refine allSteps_singleton_of init step ?_
+  · refine leakFree_of_all ?_
+    refine allSteps_singleton_of init step ?_
     first
     | exact True.intro
     | exact noDownFlowAt_access rfl

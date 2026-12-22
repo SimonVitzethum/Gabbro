@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Properties2
 public import Core.Trusted.Proofs.Ref.RaceSteps
+public import Core.Trusted.Proofs.Ref.Owed
 public import Core.Trusted.Proofs.Properties
 public import Core.Trusted.Proofs.RunGuarantees
 import Mathlib.Tactic.IntervalCases
@@ -253,7 +254,8 @@ theorem refSatisfyingRunNonTrivial :
     · exact True.intro
   · exact raceFree_of_cells (Nat.le_of_ble_eq_true rfl)
   · exact allSteps_cons_of True.intro (allSteps_cons_of (by first | exact True.intro | exact noDownFlowAt_access rfl) (allSteps_singleton_of _ _ True.intro))
-  · exact allSteps_cons_of True.intro (allSteps_cons_of (by first | exact True.intro | exact noDownFlowAt_access rfl) (allSteps_singleton_of _ _ True.intro))
+  · exact leakFree_of_all
+      (allSteps_cons_of True.intro (allSteps_cons_of (by first | exact True.intro | exact noDownFlowAt_access rfl) (allSteps_singleton_of _ _ True.intro)))
   · exact allSteps_cons_of True.intro (allSteps_cons_of (by first | exact True.intro | exact noDownFlowAt_access rfl) (allSteps_singleton_of _ _ True.intro))
   · refine ⟨?_, ?_, ?_, ?_⟩
     · refine allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_singleton_of _ _ ?_))

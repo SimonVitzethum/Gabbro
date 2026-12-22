@@ -70,7 +70,8 @@ theorem ToctouFree_independent :
       · exact Nat.le_refl 1
       · intro vp ps sz hm
         cases hm
-  · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | exact List.mem_singleton_self _ | trivial)
+  · exact leakFree_of_all
+      (allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | exact List.mem_singleton_self _ | trivial))
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | exact List.mem_singleton_self _ | trivial)
   · refine ⟨?_, ?_, ?_, ?_⟩
     · apply allSteps_singleton_of

@@ -127,6 +127,7 @@ theorem crashRun_erfuellbar : ABundle crashDecl { hwZero with persistAtomic8 := 
         fun _ => crashRun_faithful, ?_⟩,
     ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockExclusive_of_noAcquire (noAcquire_of_all rfl),
       crashRun_typed, ?_, ?_, ?_, ?_, crashRun_reads⟩, ?_, protocolsKept_none, ?_⟩
+  all_goals (try refine leakFree_of_all ?_)
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
   all_goals first | exact True.intro | exact fun _ => rfl
 

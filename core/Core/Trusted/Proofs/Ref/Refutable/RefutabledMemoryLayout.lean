@@ -73,7 +73,8 @@ theorem memorySafeLayout_independent :
     injection hpair with h01 hw
     cases hw
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
-  · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
+  · exact leakFree_of_all
+      (allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial))
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · refine ⟨?_, ?_, ?_, ?_⟩
     · apply allSteps_singleton_of

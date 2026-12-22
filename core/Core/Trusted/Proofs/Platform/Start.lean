@@ -85,10 +85,6 @@ theorem LoaderOk.delivers {load : (Ctx → Domain) → Option (Nat × Nat) → O
 theorem canonicalLoader_ok : LoaderOk canonicalLoader :=
   fun dom dur => rfl
 
-/-- The free loader row holds: the canonical free loader drops no declared start. -/
-theorem canonicalLoaderFree_ok : LoaderOkFree canonicalLoaderFree :=
-  fun dom dur img => rfl
-
 /-- The free loader row for state and controls holds of the canonical loader. -/
 theorem canonicalLoaderFreeCtl_ok : LoaderOkFreeCtl canonicalLoaderFreeCtl :=
   fun code dom dur img => rfl

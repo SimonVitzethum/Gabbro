@@ -193,25 +193,27 @@ def toctouFreeAt (s : State) : Step → Prop
   | _ => True
 /-- TOCTOU freedom of a run: every step satisfies `toctouFreeAt` in the state before it. -/
 def ToctouFree (init : State) (steps : Run) : Prop := AllSteps init steps toctouFreeAt
-/-- Leak freedom of linear resources: at end/domain-change a context holds no handle to a live allocation a
+/-- Leak freedom of linear resources: at end/domain-change a context owes no handle to a live allocation a
     program context created (started: an outside party is never started; outside-provided memory is the
     outside's to take back), no lock, no outstanding ticket — every such allocation freed/quarantined/granted
     away, no successor waits on the dead context. Forced out: handles pass to the forcer; the clause checks
-    only no lock/ticket. Domain change loses handles as an end does, owing the same clause. -/
-def leakFreeAt (s : State) : Step → Prop
+    only no lock/ticket. Domain change loses handles as an end does, owing the same clause.
+    `owes`: the handles owed in the state (`Owes`; what the outside pushed on a context is not). -/
+def leakFreeAt (owes : Ctx → Cap → Prop) (s : State) : Step → Prop
   | .endCtx c shp =>
-      (∀ cap ∈ s.held c, ∀ cell, s.cells cap.loc = some cell → cap.gen = cell.gen →
+      (∀ cap, owes c cap → ∀ cell, s.cells cap.loc = some cell → cap.gen = cell.gen →
         s.started (s.creator cap.loc cap.gen) = true → cell.state ≠ .live) ∧
       (∀ l r, s.locks l ≠ some (c, r)) ∧ (∀ l, s.ticket c l = none)
   | .switchDomain c _ shp =>
-      (∀ cap ∈ s.held c, ∀ cell, s.cells cap.loc = some cell → cap.gen = cell.gen →
+      (∀ cap, owes c cap → ∀ cell, s.cells cap.loc = some cell → cap.gen = cell.gen →
         s.started (s.creator cap.loc cap.gen) = true → cell.state ≠ .live) ∧
       (∀ l r, s.locks l ≠ some (c, r)) ∧ (∀ l, s.ticket c l = none)
   | .preempt _ c' shp =>
       (∀ l r, s.locks l ≠ some (c', r)) ∧ (∀ l, s.ticket c' l = none)
   | _ => True
 /-- Leak freedom of a run: every step satisfies `leakFreeAt` in the state before it. -/
-def LeakFree (init : State) (steps : Run) : Prop := AllSteps init steps leakFreeAt
+def LeakFree (init : State) (steps : Run) : Prop :=
+  ∀ k st, steps[k]? = some st → leakFreeAt (Owes init steps k) (init.after (steps.take k)) st
 /-- No explicit downward flow: a send respects its channel label (a declared release's label leaves out its
     payload, the release function's result, keeping question and declared label); a write stores no data
     above its cell's label. -/

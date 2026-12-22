@@ -31,11 +31,12 @@ theorem freshRun_requiredOrdered : RequiredOrdered freshRun := by
   interval_cases i <;> cases hi
 
 theorem freshRun_leakFree : LeakFree (State.empty fun _ => 0) freshRun := by
-  unfold LeakFree freshRun
+  refine leakFree_of_all ?_
+  unfold freshRun
   repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_)
   all_goals first
     | exact True.intro
-    | (simp only [leakFreeAt]
+    | (simp only [leakFreeAtAll, leakFreeAt]
        refine ⟨?_, ?_⟩
        · intro l r hl
          cases hl
@@ -61,6 +62,7 @@ theorem freshRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0
       crashImages_of_noCrash (noCrash_of_all rfl), ?_, boundsMet_trivial, ?_, ?_⟩,
     ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockExclusive_of_noAcquire (noAcquire_of_all rfl),
       ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, protocolsKept_none, ?_⟩
+  all_goals (try refine leakFree_of_all ?_)
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
   all_goals first
     | exact True.intro
@@ -89,11 +91,12 @@ theorem warmRun_requiredOrdered : RequiredOrdered warmRun := by
   interval_cases i <;> cases hi
 
 theorem warmRun_leakFree : LeakFree (State.empty fun _ => 0) warmRun := by
-  unfold LeakFree warmRun
+  refine leakFree_of_all ?_
+  unfold warmRun
   repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_)
   all_goals first
     | exact True.intro
-    | (simp only [leakFreeAt]
+    | (simp only [leakFreeAtAll, leakFreeAt]
        refine ⟨?_, ?_⟩
        · intro l r hl
          cases hl
@@ -122,6 +125,7 @@ theorem warmRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0)
       warmRun_images, ?_, boundsMet_trivial, ?_, ?_⟩,
     ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockExclusive_of_noAcquire (noAcquire_of_all rfl),
       ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, protocolsKept_none, ?_⟩
+  all_goals (try refine leakFree_of_all ?_)
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
   all_goals first
     | exact True.intro
@@ -229,7 +233,8 @@ theorem drainToRun_requiredOrdered : RequiredOrdered drainToRun := by
   interval_cases i <;> cases hi
 
 theorem drainToRun_leakFree : LeakFree (State.empty fun _ => 0) drainToRun := by
-  unfold LeakFree drainToRun
+  refine leakFree_of_all ?_
+  unfold drainToRun
   exact allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _)))
 
 theorem drainToRun_memorySafe : MemorySafe (State.empty fun _ => 0) drainToRun := by
@@ -378,6 +383,7 @@ theorem drainToRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ =>
       typedRun_of_memorySafe drainToRun_memorySafe
         (by intro snap hmem; simp only [drainToRun, List.mem_cons, List.mem_singleton, List.not_mem_nil,
           or_false, reduceCtorEq] at hmem), ?_, ?_, ?_, ?_, ?_⟩, ?_, protocolsKept_none, ?_⟩
+  all_goals (try refine leakFree_of_all ?_)
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
   all_goals first
     | exact True.intro

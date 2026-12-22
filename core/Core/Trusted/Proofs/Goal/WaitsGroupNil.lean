@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Goal.LegsS
+public import Core.Trusted.Proofs.Ref.Owed
 
 /-!
   The empty run and the empty traces keep their guarantees: no step, race or event stands in
@@ -56,7 +57,7 @@ theorem raceFree_nil (init : State) : RaceFree init [] := by
 /-- The empty run keeps every guarantee of A. -/
 theorem runGuarantees_nil (decl : Decl) (init : State) (hw : Hw) :
     RunGuarantees decl init [] hw := by
-  refine ⟨allSteps_nil _ _, allSteps_nil _ _, allSteps_nil _ _, allSteps_nil _ _,
+  refine ⟨allSteps_nil _ _, allSteps_nil _ _, leakFree_of_all (allSteps_nil _ _), allSteps_nil _ _,
     ⟨allSteps_nil _ _, ?_⟩, allSteps_nil _ _, allSteps_nil _ _, allSteps_nil _ _,
     allSteps_nil _ _, allSteps_nil _ _, raceFree_nil _, ?_,
     ⟨allSteps_nil _ _, ?_⟩, allSteps_nil _ _, ?_, allSteps_nil _ _, allSteps_nil _ _,

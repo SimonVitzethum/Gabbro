@@ -285,7 +285,7 @@ theorem xRf2_independent_core :
       refine ⟨fun i h e a d hi => ?_, fun i c m ch r a hi => ?_, fun i c d h a shp hi => ?_⟩ <;>
         (rcases xRf2_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq)
     · show NoLeak xRf2
-      refine ⟨?_, ?_, ?_, ?_, ?_⟩
+      refine noLeak_of_held ⟨?_, ?_, ?_, ?_, ?_⟩
       · intro i c h shp hi _
         rcases xRf2_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
       · intro i c l r shp hi

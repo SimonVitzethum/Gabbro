@@ -59,7 +59,8 @@ theorem Erasure_independent :
     exact Bool.false_ne_true (h.1 7 secretCell rfl rfl (by decide) 0 7 (List.mem_singleton_self _) (Nat.le_refl 7) (by decide))
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
-  · exact allSteps_singleton_of init step (by
+  · refine leakFree_of_all ?_
+    exact allSteps_singleton_of init step (by
       refine ⟨fun cap hcap cell _ _ _ => False.elim (List.not_mem_nil hcap), ?_, fun l => rfl⟩
       intro l r hl
       have hnone : init.locks l = none := rfl

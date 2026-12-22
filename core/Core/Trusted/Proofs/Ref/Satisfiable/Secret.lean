@@ -100,10 +100,11 @@ theorem secretRun_erasure : Erasure trivialDecl.outside (State.empty fun _ => 0)
     (allSteps_step True.intro (allSteps_done _))))))
 
 theorem secretRun_leakFree : LeakFree (State.empty fun _ => 0) secretRun := by
-  unfold LeakFree secretRun
+  refine leakFree_of_all ?_
+  unfold secretRun
   refine allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro
     (allSteps_step ?_ (allSteps_step ?_ (allSteps_done _))))))
-  · simp only [leakFreeAt]
+  · simp only [leakFreeAtAll, leakFreeAt]
     refine ⟨?_, ?_, ?_⟩
     · intro cap hc
       simp only [Step.apply, State.empty, upd, decide_true, ↓reduceIte, List.mem_filter,
@@ -114,7 +115,7 @@ theorem secretRun_leakFree : LeakFree (State.empty fun _ => 0) secretRun := by
       cases hl
     · intro l
       rfl
-  · simp only [leakFreeAt]
+  · simp only [leakFreeAtAll, leakFreeAt]
     refine ⟨?_, ?_, ?_⟩
     · intro cap hc
       simp only [Step.apply, State.empty, upd, decide_true, ↓reduceIte, List.not_mem_nil] at hc
@@ -146,6 +147,7 @@ theorem secretRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 
       ?_, boundsMet_trivial, fun _ => secretRun_faithful, ?_⟩,
     ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockExclusive_of_noAcquire (noAcquire_of_all rfl),
       secretRun_typed, ?_, ?_, secretRun_stores, ?_, secretRun_reads⟩, ?_, protocolsKept_none, ?_⟩
+  all_goals (try refine leakFree_of_all ?_)
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
   all_goals exact True.intro
 

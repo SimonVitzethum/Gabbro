@@ -379,15 +379,32 @@ def StepRace (init : State) (run : Run) (i j : Nat) : Prop :=
     (cw, vw, ew) ∈ (init.after (run.take i)).devPending ∧ e.loc ≤ ew.loc ∧
     ew.loc < e.loc + ((init.after (run.take j)).cells e.loc).elim 1 Cell.size ∧
     ¬ StepHb run i j ∧ ¬ StepHb run j i)
+/-- The context `c` owes the handle `cap` before step `k`: its program obtained it — it created the cell, a context
+    of the program (started; an outside party never is) granted or shared it, or `c` forced out a context owing
+    it — and `c` has held it since. A handle an outside party pushes on a context is held but not owed: no
+    program can refuse it or wait for the outside to take it back. -/
+inductive Owes (init : State) (steps : Run) : Nat → Ctx → Cap → Prop
+  | start {c cap} : cap ∈ init.held c → Owes init steps 0 c cap
+  | keep {k c cap} : Owes init steps k c cap → cap ∈ (init.after (steps.take (k + 1))).held c →
+      Owes init steps (k + 1) c cap
+  | made {k st cap size} : steps[k]? = some st → st.allocExtent = some (cap.loc, size) → cap.write = true →
+      cap.gen = ((init.after (steps.take k)).cells cap.loc).elim 0 (·.gen + 1) → Owes init steps (k + 1) st.ctx cap
+  | give {k c d cap} : ((∃ a shp, steps[k]? = some (.grant d c cap a shp)) ∨
+      ∃ shp, steps[k]? = some (.share d c cap shp)) →
+      (init.after (steps.take k)).started d = true → Owes init steps (k + 1) c cap
+  | protect {k c via cap shp} : steps[k]? = some (.protect c via shp) → Owes init steps k c cap → via.loc = cap.loc →
+      via.gen = cap.gen → Owes init steps (k + 1) c { cap with write := false }
+  | force {k c c' cap shp} : steps[k]? = some (.preempt c c' shp) → c' ≠ c → Owes init steps k c' cap →
+      Owes init steps (k + 1) c cap
 /-- Race freedom over the run with `stepSync` synchronisations only (no release sequences; stronger than C11
     race freedom): locks, spawns, joins, questions, crashes, freed-memory reuse, release-acquire accesses;
     every cell end after every earlier use of it; a context ends only after every end of a cell it still
-    holds; domain-leaving only after every erasure of a secret its domain wrote; every erasure after every
-    earlier same-start write of a covered word; domain-leaving only after every end of a still-held cell (as
+    owes a handle of; domain-leaving only after every erasure of a secret its domain wrote; every erasure after every
+    earlier same-start write of a covered word; domain-leaving only after every end of a still-owed cell (as
     at end); a cell ends only after every erasure covering a secret record of it. -/
 def RaceFree (init : State) (steps : Run) : Prop :=
   (∀ i j, ¬ StepRace init steps i j) ∧
-  (∀ i f c cap e shp, steps[i]? = some (.endCtx c shp) → cap ∈ (init.after (steps.take i)).held c →
+  (∀ i f c cap e shp, steps[i]? = some (.endCtx c shp) → Owes init steps i c cap →
     (steps[f]?).bind Step.capEnded = some e → e.loc = cap.loc → e.gen = cap.gen → f < i → StepHb steps f i) ∧
   (∀ i c d' z cz e shp, steps[i]? = some (.switchDomain c d' shp) → steps[z]? = some (.erase cz e) → z < i →
     (∃ l b g, ((init.after (steps.take i)).dom c, l, b, g) ∈ (init.after (steps.take z)).secretWrites ∧ e.loc ≤ l ∧
@@ -397,7 +414,7 @@ def RaceFree (init : State) (steps : Run) : Prop :=
     steps[z]? = some (.erase cz e) → w < z → e.loc ≤ ev.loc →
     ev.loc < e.loc + ((init.after (steps.take z)).cells e.loc).elim 1 Cell.size →
     (∀ k, w < k → k < z → steps[k]? ≠ some .crash ∧ steps[k]? ≠ some .crashWarm) → StepHb steps w z) ∧
-  (∀ i f c d' cap e shp, steps[i]? = some (.switchDomain c d' shp) → cap ∈ (init.after (steps.take i)).held c →
+  (∀ i f c d' cap e shp, steps[i]? = some (.switchDomain c d' shp) → Owes init steps i c cap →
     (steps[f]?).bind Step.capEnded = some e → e.loc = cap.loc → e.gen = cap.gen → f < i → StepHb steps f i) ∧
   ∀ i f via cz e, (steps[i]?).bind Step.capEnded = some via → steps[f]? = some (.erase cz e) → f < i →
     (∃ d l, (d, l, via.loc, via.gen) ∈ (init.after (steps.take f)).secretWrites ∧ e.loc ≤ l ∧

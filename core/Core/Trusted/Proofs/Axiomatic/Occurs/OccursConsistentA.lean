@@ -278,7 +278,7 @@ theorem occursCurrent : Current occursX := by
     cases ha
 
 theorem occursNoLeak : NoLeak occursX := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine noLeak_of_held ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i c h shp hev hh
     rcases uniqEndCtx i c shp hev with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · obtain ⟨s, _, hg, _⟩ := hh

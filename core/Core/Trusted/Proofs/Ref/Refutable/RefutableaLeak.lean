@@ -34,11 +34,7 @@ theorem LeakFree_independent :
   · intro h
     have h1 := h 1 endStep rfl
     simp only [leakFreeAt] at h1
-    have hcap : cap ∈ (init.after [allocStep]).held 0 := by
-      change cap ∈ [cap]
-      simp only [List.mem_cons]
-      left
-      trivial
+    have hcap : Owes init [allocStep, endStep] 1 0 cap := .made (k := 0) (st := allocStep) (size := 1) rfl rfl rfl rfl
     have hne := h1.1 cap hcap cell rfl (by rfl) rfl
     exact hne rfl
   · apply allSteps_double_of

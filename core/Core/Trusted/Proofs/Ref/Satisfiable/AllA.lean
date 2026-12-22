@@ -50,11 +50,12 @@ theorem miscRun_requiredOrdered : RequiredOrdered miscRun := by
     cases this
 
 theorem miscRun_leakFree : LeakFree (State.empty fun _ => 0) miscRun := by
-  unfold LeakFree miscRun
+  refine leakFree_of_all ?_
+  unfold miscRun
   repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_)
   all_goals first
     | exact True.intro
-    | (simp only [leakFreeAt]
+    | (simp only [leakFreeAtAll, leakFreeAt]
        refine ⟨?_, ?_⟩
        · intro l r hl
          cases hl
@@ -81,6 +82,7 @@ theorem miscRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0)
       crashImages_of_noCrash (noCrash_of_all rfl), ?_, boundsMet_trivial, ?_, ?_⟩,
     ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockExclusive_of_noAcquire (noAcquire_of_all rfl),
       ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, protocolsKept_none, ?_⟩
+  all_goals (try refine leakFree_of_all ?_)
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
   all_goals first
     | exact True.intro
@@ -105,11 +107,12 @@ theorem devRun_requiredOrdered : RequiredOrdered devRun := by
 
 /-- The device run is leak-free from the empty start. -/
 theorem devRun_leakFree : LeakFree (State.empty fun _ => 0) devRun := by
-  unfold LeakFree devRun
+  refine leakFree_of_all ?_
+  unfold devRun
   repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_)
   all_goals first
     | exact True.intro
-    | (simp only [leakFreeAt]
+    | (simp only [leakFreeAtAll, leakFreeAt]
        refine ⟨?_, ?_⟩
        · intro l r hl
          cases hl
@@ -273,6 +276,7 @@ theorem devRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0) 
       crashImages_of_noCrash (noCrash_of_all rfl), ?_, boundsMet_trivial, ?_, ?_⟩,
     ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockExclusive_of_noAcquire (noAcquire_of_all rfl),
       devRun_typed, ?_, ?_, devRun_storesLabel, ?_, ?_⟩, ?_, protocolsKept_none, ?_⟩
+  all_goals (try refine leakFree_of_all ?_)
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
   all_goals first
     | exact True.intro

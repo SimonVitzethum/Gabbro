@@ -372,6 +372,7 @@ theorem allocRun_form :
       typedRun_of_memorySafe allocRun_memorySafe (by intro snap hmem; simp only [allocRun, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false, reduceCtorEq] at hmem), ?_, ?_,
       allSteps_step True.intro (allSteps_done _), ?_, allocRun_reads⟩, ?_, protocolsKept_none, ?_,
     allocRun_crashScoped, ?_⟩
+  all_goals (try refine leakFree_of_all ?_)
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
   all_goals exact True.intro
 

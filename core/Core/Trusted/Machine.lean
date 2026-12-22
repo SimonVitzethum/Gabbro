@@ -355,28 +355,8 @@ def State.after (s : State) (steps : Run) : State := steps.foldl Step.apply s
 def AllSteps (init : State) (steps : Run) (P : State → Step → Prop) : Prop :=
   ∀ k st, steps[k]? = some st → P (init.after (steps.take k)) st
 
-/-- Program order: same context, earlier index. -/
-def Po (es : List Event) (i j : Nat) : Prop :=
-  i < j ∧ ∃ a b, es[i]? = some a ∧ es[j]? = some b ∧ a.ctx = b.ctx
-
-/-- Synchronises-with: a releasing write read by an acquiring read. -/
-def Sw (es : List Event) (i j : Nat) : Prop :=
-  ∃ w r, es[i]? = some w ∧ es[j]? = some r ∧ r.rf = some i ∧
-    w.kind.writes = true ∧ w.order.releases = true ∧ r.order.acquires = true
-
-/-- Happens-before: the transitive closure of program order and synchronises-with. -/
-inductive HB (es : List Event) : Nat → Nat → Prop
-  | po {i j} : Po es i j → HB es i j
-  | sw {i j} : Sw es i j → HB es i j
-  | trans {i j k} : HB es i j → HB es j k → HB es i k
-
 /-- Two events of different contexts conflict on an address when one writes it. -/
 def Conflict (a b : Event) : Prop :=
   a.loc = b.loc ∧ a.ctx ≠ b.ctx ∧ (a.kind.writes = true ∨ b.kind.writes = true)
-
-/-- A data race: conflicting events, one non-atomic, unordered by happens-before. -/
-def Race (es : List Event) (i j : Nat) : Prop :=
-  ∃ a b, es[i]? = some a ∧ es[j]? = some b ∧ Conflict a b ∧
-    (a.order.atomic = false ∨ b.order.atomic = false) ∧ ¬ HB es i j ∧ ¬ HB es j i
 
 end Gabbro.Core.Ref

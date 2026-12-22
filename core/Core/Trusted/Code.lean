@@ -119,12 +119,6 @@ def readsFrom (s : State) (l : Loc) : Option Nat :=
 def newestReceived (s : State) (c : Ctx) (q : Nat) : Option Msg :=
   ((s.received.filter fun p => decide (p.1 = c ∧ p.2.qid = q)).getLast?).map Prod.snd
 
-/-- The last answer context `c` received for each question, newest first per question: the answers an
-    outside step of `c` may rest on, for the global shape answers. -/
-def State.lastTaken (s : State) (c : Ctx) : List Msg :=
-  ((s.received.filter fun p => p.1 == c).map Prod.snd).foldr
-    (fun m acc => if acc.any (fun m' => m'.qid == m.qid) then acc else m :: acc) []
-
 /-- The answer an effect cites as its authority: the newest answer to the question in the register
     `q` that context `c` received, or, when the instruction names a question register (`some q`) but
     no answer to it has arrived, a phantom answer no receipt carries (payload `2 ^ 64`, which no
