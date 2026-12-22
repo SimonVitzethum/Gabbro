@@ -757,10 +757,15 @@ labels, handles, messages and release marks per context)). Inside a run, a crash
 control, free admissible or canonical chosen per context independently on both machines; the timing-cell
 state is not reset by a crash but carries over unchanged — a warm restart keeps its timing cells, caches
 and predictors (`CStep.env` keeps `u.uarch`; `uarchAt` folds on over a crash) — so only the first start's
-timing state is free, on both machines alike. A first allocation of the region zeroes its words (the free
-contents act at a crash through the recovery invariant). The remaining restrictions, stated not hidden,
-are exactly these empty-start legs: site reachability (whose witness hardware is pinned crash-free,
-`crashes = false`, so no crash or crash restart reaches a site), the `ScOnly` B-to-A coupling, the
+timing state is free, on both machines alike. A first allocation of the region zeroes its words. The recovery
+invariant is owed from every free start whose contents satisfy it (`Decl.recoverFrom` on A and B, the premises
+of `CrashConsistent` on S); from contents that violate it only the invariant is not owed, every other
+guarantee is. This loses no real start: every start but the first stands on a crash image of an earlier run,
+which satisfies the invariant, and the first start has zero contents, from which the canonical legs demand
+the invariant without a premise, so a text whose invariant fails on zero contents is refused where its
+hardware may crash. The remaining restrictions, stated not hidden,
+are exactly these empty-start legs: site reachability (on every hardware the rows admit, crashing hardware
+included, so a site may be reached through a crash restart), the `ScOnly` B-to-A coupling, the
 deterministic transport coupling, and the B ideal leg (`implB` over the canonical `execsB`; the A ideal
 half is stated from free starts, the B half is not). The tier-2 proof of the reading (`ARunsAreBExecutions`)
 is proved from the canonical empty start; its generalisation to an arbitrary catalogue-conformant start
@@ -775,8 +780,8 @@ A's outside steps do. Because
 which strengthens the universal legs over it and eases only the existential targets (`execsA→execsB`,
 transport, ideal), synchronised on both machines. Separately, the model's loader
 field is judged in the goal (`LoaderOkFreeCtl M.loadFree`): a loader that rewrites contents or labels a
-register below the top label fails that conjunct, while a program whose recovery invariant fails on
-attacker-chosen contents, or that reads an entry register, is caught by the free-start quantification itself
+register below the top label fails that conjunct, while a program that breaks its recovery invariant from
+contents satisfying it, or that reads an entry register, is caught by the free-start quantification itself
 (no leg reads `M.loadFree`). The `NonVacuous` refuters of the free-start legs are such texts: refused
 well-formed texts that keep the canonical single-run guarantees (`AGuarantees`, resp. `BGuarantees`) from the
 empty start and break the free-start leg from an admissible free start by reading an entry register it never
@@ -1274,7 +1279,7 @@ like any instruction — the `mac` row begins with `lfence`); declared devices a
 programs of their kind, confined to their
 windows where `confined` names them, reaching memory only through selected rows; durable backing
 free at the start (prior, foreign or loader contents, no zero promise — the first allocation
-zeroes, the recovery invariant holds of all contents, only the program changes it between starts,
+zeroes, the recovery invariant holds of the contents a later start finds, only the program changes it between starts,
 offline edits are outside the durable contract, a write-back is durable at once with 8-byte
 atomicity only under row 11 and tearing shown by torn write-back (`TornOf`/`evictTorn`)
 otherwise, a crash ends the host windows
@@ -1291,7 +1296,9 @@ head counting as code; `Decl.TextWords` and `Decl.ofText` decide): a repeated sc
 takes the last per key, list declarations (rows, entries, ends) accumulate, every `recover` line
 must hold with its atoms disjoined, of two devices for one context only the first is placed, and a
 first word merely beginning with `declare` in any case, or spelling it with look-alike letters, is
-a mistyped declaration line. On S a faulting division (by zero, or a quotient too wide, `#DE`)
+a mistyped declaration line. A well-formed text holds newlines, tabs and printable ASCII only, has no quote outside
+a comment (it has no string or character literals) and ends every block comment, and each instruction has one word.
+On S a faulting division (by zero, or a quotient too wide, `#DE`)
 ends every thread — without a handler it kills the program, the trapping thread's older stores
 drained and every other thread's buffer kept; on A division or remainder by zero is the model's
 convention and an accepted program never divides by zero. The host mitigates its own branch-target
@@ -1622,7 +1629,7 @@ nothing and projects nothing.
    restarting from a free admissible or canonical control chosen per context (the timing-cell state
    itself carries over a crash, a warm restart, on both machines); §2.1 names the remaining restrictions:
    the site-reachability, `ScOnly`, deterministic-transport and B-ideal legs still quantify from the
-   empty start (site reachability with a crash-free witness); the model's loader field is judged separately
+   empty start; the model's loader field is judged separately
    (`LoaderOkFreeCtl M.loadFree`) — every
    execution in B satisfies every guarantee of B, every run of A from the model's empty start read event
    by event is an execution in B, and likewise every run of A from a free start at its corresponding
@@ -1685,9 +1692,13 @@ contents (an allocation or erasure zeroes a word and its durable contents at onc
 makes the current contents of its cell durable); a read in B returns the latest update of its word that every
 crash since may have kept and sees no update that certainly holds after it, and a read that names no update
 sees none that certainly holds; crash consistency is a leg of both machines (in B: every durable contents a
-crash may fall back to satisfies the declared recovery invariant); over links, sessions run only in
-  stretches after crashes of both ends (a crash of one end alone starts no new stretch, since the
-  surviving end cannot see it), so after a single crash only label flow, deadlock-freedom (excused only
+crash may fall back to satisfies the declared recovery invariant); over links, a session is walked
+  from its state 0 from every clean cut up to the next crash of an end: a clean cut is a point at which each end
+  is at its start or at a crash of its own and has had no contact on the link since (it neither sent nor received
+  on it), so no message crosses the cut and a receiver never takes a message of an earlier incarnation of its
+  peer; without crashes the start is the only cut and the clause walks the whole run. A crash of one end alone
+  starts no new walk while the surviving end has had contact, since that end cannot see the crash. So after a single
+  crash only label flow, deadlock-freedom (excused only
   by a crash of a member from t₀ on, a crash of the sender of an expected send from its sending on,
   or the loss (at any time) of an expected send -- expected by a member's waiting thread (S) or
   context (A, B) at its question/channel; on S an input takes from every link feeding its channel,
@@ -1697,10 +1708,13 @@ crash may fall back to satisfies the declared recovery invariant); over links, s
   `dropBuf`, `corrupt`) exist only where the receiver lacks `authenticLink`, so under the selected
   rows the attribution is exact; the external-sender case, whose context has ended for ever (the
   context the wire names in that program has a thread and every thread in it has ended, from t₀ on,
-  as A's `ended x.dst`), is the second disjunct on A, B and S)
+  as A's `ended x.dst`), is the second disjunct on A, B and S, and it excuses the wait only if the session on the
+  link that feeds it is complete: from some point on the walk from the last clean cut stands in state 0. A wait for a
+  message the session still owes is a deadlock: a peer that ends in the middle of a session is refused)
   and, where the receiving end selects the `authenticLink` row (row 20, which every text declaring a session
   selects), not-linked authenticity remain of the composition (both ends select it only for the
-  session-walk clause); the IOMMU engine caches translations like real hardware, so unmapping needs an invalidation and a
+  session-walk clause); the IOMMU engine caches translations like real hardware (one sticky cache word per page,
+dropped only by an invalidation of that page), so unmapping needs an invalidation and a
 stale translation to a freed region is a memory-safety violation; the ideal run executes every private
 stretch of a context as one indivisible unit (a step is visible only when another context or the outside
 can see it: an access to a cell that was ever shared or an atomic access, synchronisation, the outside,

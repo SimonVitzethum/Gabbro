@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.Goal.Lengths
 public import Core.Trusted.Proofs.Decl.PrintDeclText
+public import Core.Trusted.Proofs.Decl.PrintAscii
 
 /- Generic header and well-formedness facts for the row-pin witness texts: a printed declaration
    text whose declared lines all lie in the pin line set (the rows the pins declare, question `0`
@@ -169,10 +170,17 @@ theorem printDeclText_wellFormed {ds : List DeclLine} (hne : ds ≠ [])
     rcases hmem _ h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;>
       cases hh
   obtain ⟨hstripSome, hhead, hdrop, hentries⟩ := printDeclText_headerFacts hne hprint hno
-  refine ⟨hstripSome, ?_, ?_, ?_⟩
+  have hascii := printDeclText_ascii (ds := ds) fun d hd => by
+    rcases hmem d hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    all_goals first
+      | exact Or.inl ⟨_, rfl⟩
+      | exact Or.inr (Or.inl ⟨_, _, rfl⟩)
+      | exact Or.inr (Or.inr (Or.inl ⟨_, rfl⟩))
+      | exact Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩))
+  refine ⟨hstripSome, hascii, ?_, ?_, ?_⟩
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
       ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro d hd
       cases d with
       | none =>
@@ -287,6 +295,8 @@ theorem printDeclText_wellFormed {ds : List DeclLine} (hne : ds ≠ [])
     · intro c l h; rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh
     <;> cases hh
     · intro d e h; rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh
+    <;> cases hh
+    · intro n h; rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh
     <;> cases hh
     · rw [declLines_printDeclText hprint]
       exact hnd

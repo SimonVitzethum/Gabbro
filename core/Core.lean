@@ -89,6 +89,9 @@ public import Core.Trusted.Proofs.Code.FreshDraw
 public import Core.Trusted.Proofs.Code.ProbAlike
 public import Core.Trusted.Proofs.Code.ProbRefutable
 public import Core.Trusted.Proofs.Code.ComposeNonVacuous
+public import Core.Trusted.Proofs.Code.ComposeCuts
+public import Core.Trusted.Proofs.Code.RecoverStart
+public import Core.Trusted.Proofs.Code.ComposeCutsB
 public import Core.Trusted.Proofs.Code.ComposeSwap
 public import Core.Trusted.Proofs.Code.ProbSecureRefutable
 public import Core.Trusted.Proofs.Code.PollAsked
@@ -365,6 +368,7 @@ public import Core.Trusted.Proofs.Decl.DeclWords
 public import Core.Staged.Decl.PrintDecl
 public import Core.Trusted.Proofs.Decl.DeclRoundTrip
 public import Core.Trusted.Proofs.Decl.PrintDeclText
+public import Core.Trusted.Proofs.Decl.PrintAscii
 public import Core.Trusted.Proofs.Decl.PrintTheorems
 public import Core.Trusted.Proofs.Decl.PrintTextTheorems
 public import Core.Trusted.Proofs.Decl.DeviceNamesTheorems
@@ -466,6 +470,7 @@ public import Core.Trusted.Proofs.Platform.S.Trace
 public import Core.Trusted.Proofs.Platform.S.Satisfiable
 public import Core.Trusted.Proofs.Platform.S.SatisfiableSteps
 public import Core.Trusted.Proofs.Platform.S.SatisfiableSteps2
+public import Core.Trusted.Proofs.Platform.S.SessionCuts
 public import Core.Trusted.Proofs.Runs.Forms
 public import Core.Trusted.Proofs.Runs.SecureAStates
 public import Core.Trusted.Proofs.Runs.StaleGuard

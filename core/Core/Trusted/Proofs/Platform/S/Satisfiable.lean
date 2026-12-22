@@ -65,12 +65,12 @@ theorem trap_erfuellbar : ∃ s s', SStep (fun a => if a = 0 then some (.div .ra
       rfl
 
 /-- Satisfiable: a session walk on S is existential: from state `0` the second of two transitions on the
-    same question may continue the walk, and a crash marker restarts it from `0`. -/
-theorem sessionWalksStarts_erfuellbar :
-    SessionWalksStarts [(0, false, 0, 1), (0, false, 0, 2)] 0 [none, some (false, 0)] ∧
-    SessionWalksStarts [(0, false, 0, 1), (0, false, 0, 2)] 0 [some (false, 0)] :=
-  ⟨.crash (.step (List.mem_cons_of_mem _ List.mem_cons_self) (.nil 2)),
-    .step List.mem_cons_self (.nil 1)⟩
+    same question may continue the walk, and a complete session comes back to `0`. -/
+theorem sessionWalks_erfuellbar :
+    SessionWalks [(0, false, 0, 1), (0, false, 0, 2)] 0 [(false, 0)] 2 ∧
+    SessionWalks [(0, false, 0, 1), (1, true, 0, 0)] 0 [(false, 0), (true, 0)] 0 :=
+  ⟨.step (List.mem_cons_of_mem _ List.mem_cons_self) (.nil 2),
+    .step List.mem_cons_self (.step (List.mem_cons_of_mem _ List.mem_cons_self) (.nil 0))⟩
 
 /-- Satisfiable: `Erasure` holds on a one-step trap trace from the start state: the trap drains the only
     thread's buffer, every buffer is empty in the end state, no secret was stored before the trap, and the

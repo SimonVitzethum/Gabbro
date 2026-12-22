@@ -106,7 +106,7 @@ theorem waitsOn_erfuellbar : ∃ (w : Wiring) (code : Code) (k k' : Nat) (u : CS
   exact ⟨0, 0, rfl, rfl, rfl, Or.inl rfl, ⟨0, 1, 0, 0⟩, by rw [ho]; exact List.mem_cons_self, rfl, rfl, rfl⟩
 
 /-- A message the session does not allow breaks the walk: side `true` may not speak first. -/
-theorem walksSession_refutable : walksSession [(0, false, 0, 1)] 0 [(true, 0)] = false := rfl
+theorem walksSession_refutable : walksSession [(0, false, 0, 1)] 0 [(true, 0)] = none := rfl
 
 /-- Programs without links keep the composition leg. -/
 theorem systemKept_unlinked (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw) (n : Nat)
@@ -121,13 +121,11 @@ theorem systemKept_unlinked (codes : Nat → Code) (decls : Nat → Decl) (hws :
     · intro hd; cases hd
   · obtain ⟨t₀, g, hg, -, -, h⟩ := hex
     obtain ⟨p, hp⟩ := List.exists_mem_of_ne_nil g hg
-    rcases h p hp with ⟨p', -, hstuck⟩ | ⟨p', hstuck, -, -⟩
+    rcases h p hp with ⟨p', -, hstuck⟩ | ⟨l, hl, -⟩
     · obtain ⟨_, _, _, _, _, _, _, _, hfeed⟩ := hstuck.2 t₀ (Nat.le_refl _)
       obtain ⟨x, hx, _⟩ := hfeed
       cases hx
-    · obtain ⟨_, _, _, _, _, _, _, _, hfeed⟩ := hstuck.2 t₀ (Nat.le_refl _)
-      obtain ⟨x, hx, _⟩ := hfeed
-      cases hx
+    · cases hl
   · obtain ⟨p, hp⟩ := List.exists_mem_of_ne_nil g hg
     obtain ⟨_, _, _, _, _, _, _, _, _, hfeed⟩ := hwait p hp
     obtain ⟨x, hx, _⟩ := hfeed
@@ -343,44 +341,6 @@ theorem stepsWithoutEnd_joinNotBlocked_erfuellbar :
     · exact h hprog
   exact ⟨joinWorkerCode, probDecl [], plainHw, joinWorkerState, 0, 3, [], hnot, hprog,
     by show (0 : Nat) < 3; omega, rfl, rfl⟩
-
-/-- Satisfiable: after crashes of both ends with no delivery between the later crash and the stretch, the
-    session walks from its start state (the restarted messages are the session's first three steps). -/
-theorem systemKept_bothCrash_erfuellbar :
-    ∃ (label : Nat → Nat → Option CEv) (t0 : Nat),
-      (t0 = 0 ∨ ∃ sa sb, sa < t0 ∧ sb < t0 ∧ label sa 0 = some (.env .crash) ∧
-        label sb 1 = some (.env .crash) ∧ ∀ s, Nat.max sa sb ≤ s → s < t0 →
-          linkStep ⟨0, 1, 0, 0, 0, 0, 0, 0⟩ (label s) = []) ∧
-      walksSession [(0, false, 0, 1), (1, true, 0, 2), (2, false, 1, 3)] 0
-        [(false, 0), (true, 0), (false, 1)] = true := by
-  refine ⟨fun t k => if t = 0 ∧ k = 0 then some (.env .crash)
-    else if t = 1 ∧ k = 1 then some (.env .crash) else none, 2,
-    Or.inr ⟨0, 1, by decide, by decide, rfl, rfl, ?_⟩, rfl⟩
-  intro s hs1 hs2
-  have hs1' : 1 ≤ s := hs1
-  have hs : s = 1 := by omega
-  subst hs
-  rfl
-
-/-- The counterexample of the review, fulfilled under the fixed form: the peer alone crashes, the survivor
-    sends the session's third message (no transition of it from the start state), the old premise (a crash
-    of one end) held at the stretch after that crash, and the new premise (crashes of both ends) does not,
-    so the session conjunct is fulfilled vacuously for that stretch. -/
-theorem systemKept_oneCrash_erfuellbar :
-    ∃ (label : Nat → Nat → Option CEv),
-      (3 = 0 ∨ label (3 - 1) 0 = some (.env .crash) ∨ label (3 - 1) 1 = some (.env .crash)) ∧
-      ¬ (3 = 0 ∨ ∃ sa sb, sa < 3 ∧ sb < 3 ∧ label sa 0 = some (.env .crash) ∧
-        label sb 1 = some (.env .crash) ∧ ∀ s, Nat.max sa sb ≤ s → s < 3 →
-          linkStep ⟨0, 1, 0, 0, 0, 0, 0, 0⟩ (label s) = []) ∧
-      walksSession [(0, false, 0, 1), (1, true, 0, 2), (2, false, 1, 3)] 0 [(false, 1)] = false := by
-  refine ⟨fun t k => if t = 2 ∧ k = 1 then some (.env .crash) else none,
-    Or.inr (Or.inr rfl), ?_, rfl⟩
-  rintro (h | ⟨sa, -, -, -, hsa, -, -⟩)
-  · exact absurd h (by decide)
-  · change (if sa = 2 ∧ (0 : Nat) = 1 then some (CEv.env .crash) else none) =
-      some (CEv.env .crash) at hsa
-    rw [if_neg (fun hc => absurd hc.2 (by decide))] at hsa
-    cases hsa
 
 /-- Satisfiable: a crash at the very start is `Broken` once, and every later step lies after the last
     `Broken`, so the liveness conjuncts speak from the stretch after it (the canonical `t0 = 1`). -/

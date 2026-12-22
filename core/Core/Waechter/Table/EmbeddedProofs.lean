@@ -16,13 +16,10 @@ namespace Gabbro.Core.Waechter
     - `Execution.eraseSize` (1 `Classical.choose` position):
       `Classical.choose (Classical.choose_spec hs)` — the existential is the hypothesis
       variable of the definition's own `if`.
-    - `endViewSegS` (2 `Classical.choose` positions): `Classical.choose h` /
-      `Classical.choose h.2` — the existential is a hypothesis of the definition itself.
     `Code.joinAt` and `sJoinAt` carry no machinery proof position (their `choose`
     argument is the hypothesis variable itself, exempt by shape) and need no entry. -/
 public meta def embeddedProofAllowlist : Array (Name × Name × Nat) := #[
-  (`Gabbro.Core.Axiomatic.Execution.eraseSize, ``Classical.choose, 1),
-  (`Gabbro.Core.S.endViewSegS, ``Classical.choose, 2)]
+  (`Gabbro.Core.Axiomatic.Execution.eraseSize, ``Classical.choose, 1)]
 
 /-- One embedded proof term: a `Prop`-typed argument (or `let` value) that is elaborated
     inline, not a reference to a constant or a bound variable. The cast machinery

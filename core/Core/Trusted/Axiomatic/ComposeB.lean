@@ -8,8 +8,8 @@ public import Core.Trusted.Runs.Compose
   Programs running together over links, each as a B execution, without A (notions as in `Runs.Compose`).
   Executions are tied by deliveries: a linked send arrives, if at all, as an answer at its wire context
   (`dlv` relation; a send may arrive repeatedly as duplicates). With `authenticLink` the wire delivers in
-  order, exactly as sent, at most once. Each end sees its sends + arrivals in stretches beginning only
-  when both ends crashed since the previous stretch. Ranking/stuck clauses as in `Runs.Compose`. -/
+  order, without a gap, exactly as sent, at most once. Each end sees its sends + arrivals walk the session from every
+  clean cut of the link (`CleanCutB`). Ranking/stuck clauses as in `Runs.Compose`. -/
 
 @[expose] public section
 
@@ -34,11 +34,11 @@ abbrev DlvB := Nat → Nat → Nat → Bool
     each is an execution of its program (`E k`); a send arrives as an answer of its wire's question at its
     wire's context (not ended nor forced out before the arrival; it may end after), with its payload and
     the receiver's declared label, or, without `authenticLink` at the receiver, corrupted, and may arrive
-    repeatedly, each arrival bound by `dlv`; with `authenticLink`, sends over one wire arrive in order,
-    no send arrives twice, no arrival is of two sends, every answer on a fed question is such an arrival;
-    and the system ran in one causal order (`rank`): each program's events in index order, every send
-    before its arrivals. Read only under `DualSessions`: one wire per channel and dual sessions are not
-    stated here (`wireOf` takes the first wire), nor receiver-started-since-crash (from `E k`). -/
+    repeatedly, each arrival bound by `dlv`; with `authenticLink`, a send over a wire arrives only after every
+    earlier send over it has arrived, no send arrives twice, no arrival is of two sends, every answer on a fed
+    question is such an arrival; and the system ran in one causal order (`rank`): each program's events in index
+    order, every send before its arrivals. Read only under `DualSessions`: one wire per channel and dual sessions are
+    not stated here (`wireOf` takes the first wire), nor receiver-started-since-crash (from `E k`). -/
 def SysExecB (E : Nat → Execution → Prop) (qlabel : Nat → Nat → Nat) (auth : Nat → Bool) (n : Nat)
     (w : Wiring) (xs : Nat → Execution) (dlv : DlvB) : Prop :=
   (∀ k, k < n → E k (xs k)) ∧
@@ -49,8 +49,8 @@ def SysExecB (E : Nat → Execution → Prop) (qlabel : Nat → Nat → Nat) (au
       ∃ k', i' < k' ∧ k' < j ∧ ((xs x.prog).event k' = some .crash ∨ (xs x.prog).event k' = some .crashWarm)) ∧
     ∃ m'', (xs x.prog).event j = some (.recv x.dst m'') ∧ m''.qid = x.qid ∧
       m''.label = qlabel x.prog x.qid ∧ (auth x.prog = true → m''.payload = m.payload)) ∧
-  (∀ k i i' j j', dlv k i j = true → dlv k i' j' = true → sendWire w xs k i = sendWire w xs k i' → i < i' →
-    (sendWire w xs k i).map (fun x => auth x.prog) = some true → j < j') ∧
+  (∀ k i i' j', dlv k i' j' = true → sendWire w xs k i = sendWire w xs k i' → i < i' →
+    (sendWire w xs k i).map (fun x => auth x.prog) = some true → ∃ j, j < j' ∧ dlv k i j = true) ∧
   (∀ k k' i i' j j', dlv k i j = true → dlv k' i' j' = true →
     (sendWire w xs k i).map Wire.prog = (sendWire w xs k' i').map Wire.prog →
     (sendWire w xs k i).map (fun x => auth x.prog) = some true →
@@ -68,10 +68,6 @@ def sentQid (x : Execution) (ch i : Nat) : Option Nat :=
 /-- The event of program `peer` whose send on `ch` arrives at event `i`, if any. -/
 def arrivalFrom (xs : Nat → Execution) (dlv : DlvB) (peer ch i : Nat) : Option Nat :=
   (List.range (xs peer).size).find? fun i' => dlv peer i' i && (sentQid (xs peer) ch i').isSome
-/-- The first arrival at program `peer` of the send at event `i` of program `k`, if any: with duplicates
-    the send's own arrival in the end view is its first one. -/
-def sentArrival (xs : Nat → Execution) (dlv : DlvB) (k peer i : Nat) : Option Nat :=
-  (List.range (xs peer).size).find? fun j => dlv k i j
 /-- The two ends of link `l` as program `k` sees them: its direction, its channel, its peer and the peer's
     channel. -/
 def linkSide (l : Link) (k : Nat) : Bool × Nat × Nat × Nat :=
@@ -85,47 +81,30 @@ def endStep (l : Link) (xs : Nat → Execution) (dlv : DlvB) (k i : Nat) :
     match sentQid (xs k) mine i with
     | some q => some (dir, q)
     | none => ((arrivalFrom xs dlv peer peerCh i).bind (sentQid (xs peer) peerCh)).map fun q => (!dir, q)
-
-open Classical in
-/-- The session steps program `k` sees on link `l`, in event order, segmented at crashes of both ends
-    restarting a session: a crash of `k` alone and the first arrival of a message the peer sent after its
-    own crash alone drop their steps (neither end sees the other's crash) until a step following crashes
-    of both ends since the last segment begins a new stretch (an arrival of a peer-post-crash message
-    after a crash of `k`, or `k`'s first send after its crash with peer crashed since the segment; the
-    crash last before this send's arrival — for a never-arriving send, the peer's last crash anywhere;
-    the caller sends first in a normal session); such a step is preceded by a marker (`none`) as the new
-    stretch's first step; `k`'s first unarrived send ends its stretch (kept, rest dropped), since a loss
-    restarts neither end. -/
-noncomputable def endViewSeg (l : Link) (xs : Nat → Execution) (dlv : DlvB) (k : Nat) :
-    List (Option (Bool × Nat)) :=
-  let (_, mine, peer, peerCh) := linkSide l k
-  ((List.range (xs k).size).foldl (fun acc i =>
-    let (out, stopped, lastReset, ownCrash) := acc
-    match (xs k).event i with
-    | some .crash => (out, true, lastReset, true)
-    | some .crashWarm => (out, true, lastReset, true)
-    | _ => match endStep l xs dlv k i with
-      | none => acc
-      | some step =>
-        let bc := (arrivalFrom xs dlv peer peerCh i).bind fun i' =>
-          ((List.range i').filter fun c =>
-            match (xs peer).event c with
-            | some .crash => true | some .crashWarm => true | _ => false).getLast?
-        let pc := match sentArrival xs dlv k peer i with
-          | some j => ((List.range j).filter fun c =>
-              match (xs peer).event c with | some .crash => true | some .crashWarm => true | _ => false).getLast?
-          | none => ((List.range (xs peer).size).filter fun c =>
-              match (xs peer).event c with | some .crash => true | some .crashWarm => true | _ => false).getLast?
-        if bc.any (fun cMax => lastReset.all (· < cMax)) && ownCrash then
-          (out ++ [none, some step], false, bc, false)
-        else if bc.any (fun cMax => lastReset.all (· < cMax)) then (out, true, lastReset, ownCrash)
-        else if ownCrash && pc.any (fun cMax => lastReset.all (· < cMax)) &&
-            (sentQid (xs k) mine i).isSome then
-          (out ++ [none, some step], (sentArrival xs dlv k peer i).isNone, pc, false)
-        else if stopped then acc
-        else if (sentQid (xs k) mine i).isSome && (sentArrival xs dlv k peer i).isNone then
-          (out ++ [some step], true, lastReset, ownCrash)
-        else (out ++ [some step], false, lastReset, ownCrash)) ([], false, none, false)).1
+/-- Events `i` of program `k` and `j` of its peer are a clean cut of link `l` (as A's `CleanCut`): each is the start
+    or a crash of its program, and no message of the link is sent on one side of the cut and arrives on the other. -/
+def CleanCutB (l : Link) (xs : Nat → Execution) (dlv : DlvB) (k i j : Nat) : Prop :=
+  match linkSide l k with
+  | (_, mine, peer, peerCh) =>
+    (i = 0 ∨ isCrash ((xs k).event i) = true) ∧ (j = 0 ∨ isCrash ((xs peer).event j) = true) ∧
+    ∀ i' j', (dlv k i' j' = true ∧ (sentQid (xs k) mine i').isSome) ∨
+      (dlv peer j' i' = true ∧ (sentQid (xs peer) peerCh j').isSome) → (i' < i ↔ j' < j)
+/-- The session steps program `k` sees on link `l` from its event `i` on, before its event `m`, in event order. -/
+def endStretch (l : Link) (xs : Nat → Execution) (dlv : DlvB) (k i m : Nat) : List (Bool × Nat) :=
+  ((List.range m).drop i).filterMap (endStep l xs dlv k)
+/-- Before its event `m` program `k` knows of no crash after the cut `(i, j)` of link `l`: it has not crashed itself and
+    has received no message its peer sent after a crash of the peer (the surviving end sees a crash only there). -/
+def UnawareB (l : Link) (xs : Nat → Execution) (dlv : DlvB) (k i j m : Nat) : Prop :=
+  match linkSide l k with
+  | (_, _, peer, peerCh) => ∀ m', m' < m → (i < m' → isCrash ((xs k).event m') = false) ∧
+      ∀ i' c, i ≤ m' → arrivalFrom xs dlv peer peerCh m' = some i' → j < c → c < i' →
+        isCrash ((xs peer).event c) = false
+/-- The session `ts` of link `l` is complete as program `k` sees it: its walk from the last clean cut to the end of the
+    execution stands in state `0`. -/
+def SessionDoneB (ts : List (Nat × Bool × Nat × Nat)) (l : Link) (xs : Nat → Execution) (dlv : DlvB)
+    (k : Nat) : Prop :=
+  ∃ i j, CleanCutB l xs dlv k i j ∧ (∀ i' j', CleanCutB l xs dlv k i' j' → i' ≤ i) ∧
+    walksSession ts 0 (endStretch l xs dlv k i (xs k).size) = some 0
 /-- Context `c` of program `k` waits at the end of `x` for a linked message from program `k'`: it has started in
     this start, has not ended since the last crash (as every context of `WaitingB` has not), and come to a
     take of a question that a link from `k'` feeds to `c` (`Feeds`, context-exact, as arrivals land only at
@@ -195,21 +174,22 @@ def SystemFairB (E : Nat → Execution → Prop) (qlabel : Nat → Nat → Nat) 
     (w : Wiring) (xs : Nat → Nat → Execution) (dlvs : Nat → DlvB) : Prop :=
   FairSysChainB E qlabel auth n w xs dlvs
 /-- A system of `n` programs over declared links, in B: each end of every link sees the link walk its
-    session in the stretches `endViewSeg` keeps; and, for every system execution where a
-    group of contexts waits for a linked message from another member's program, the executions extend
+    session from every clean cut up to the first crash the end knows of (`UnawareB`); and, for every system execution
+    where a group of contexts waits for a linked message from another member's program, the executions extend
     (each program's own, earlier arrivals kept, nothing crashing from the end on, no fault/glitch, every
     send from there arriving) until a member advances; delivered labels flow into arrival labels; and on
     every fair infinite chain (`SystemFairB`, scheduler fairness only) no group waits for ever where no
     member crashes, no feeding sender crashes from sending, and no expected message is lost (eternal
-    waiting excused only by loss of an awaited send or a crash of one of its ends). Read only under
+    waiting excused only by loss of an awaited send, a crash of one of its ends or, where the peer's context has
+    ended, a complete session of the link that feeds the wait, `SessionDoneB`). Read only under
     `DualSessions decls n w` (dual sessions, one wire per channel). -/
 def SystemKeptB (E : Nat → Execution → Prop) (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw)
     (n : Nat) (w : Wiring) : Prop :=
   (∀ xs dlv, SysExecB E (fun k q => (decls k).qlabel q) (fun k => (hws k).authenticLink) n w xs dlv →
     (∀ l ∈ w, (hws l.a).authenticLink = true → (hws l.b).authenticLink = true →
       ∀ q ts, (decls l.a).session l.ch₁ = some (q, false, ts) →
-      walksSessionStarts ts 0 (endViewSeg l xs dlv l.a) = true ∧ walksSessionStarts ts 0 (endViewSeg l xs dlv l.b) =
-        true) ∧
+      ∀ k ∈ [l.a, l.b], ∀ i j m, CleanCutB l xs dlv k i j → UnawareB l xs dlv k i j m →
+        (walksSession ts 0 (endStretch l xs dlv k i m)).isSome) ∧
     (∀ g : List (Nat × Ctx), g ≠ [] →
       (∀ p ∈ g, p.1 < n ∧ ∃ p' ∈ g, WaitsOnB w (codes p.1) (hws p.1) p.1 p'.1 (xs p.1) p.2) →
       ∃ ys dlv', SysExecB E (fun k q => (decls k).qlabel q) (fun k => (hws k).authenticLink) n w ys dlv' ∧
@@ -236,9 +216,11 @@ def SystemKeptB (E : Nat → Execution → Prop) (codes : Nat → Code) (decls :
       ((∃ p' ∈ g, (∀ t i msg, t₀ ≤ t → (xs t₀ p.1).size ≤ i → (xs t p.1).event i = some (.recv p.2 msg) →
           ¬ w.Feeds p'.1 p.1 p.2 msg.qid) ∧
         ∀ t, t₀ ≤ t → ∃ t', t ≤ t' ∧ WaitsOnB w (codes p.1) (hws p.1) p.1 p'.1 (xs t' p.1) p.2) ∨
-      (∃ p', (∀ t i msg, t₀ ≤ t → (xs t₀ p.1).size ≤ i → (xs t p.1).event i = some (.recv p.2 msg) →
-          ¬ w.Feeds p' p.1 p.2 msg.qid) ∧
-        (∀ t, t₀ ≤ t → ∃ t', t ≤ t' ∧ WaitsOnB w (codes p.1) (hws p.1) p.1 p' (xs t' p.1) p.2) ∧
-        ∃ x ∈ w.out p.1, x.prog = p' ∧ ∀ t, t₀ ≤ t → ¬ (xs t p').NotEnded x.dst)))
+      (∃ l ∈ w, ∃ x ∈ Wiring.out [l] p.1, (∀ t i msg, t₀ ≤ t → (xs t₀ p.1).size ≤ i →
+          (xs t p.1).event i = some (.recv p.2 msg) → ¬ Wiring.Feeds [l] x.prog p.1 p.2 msg.qid) ∧
+        (∀ t, t₀ ≤ t → ∃ t', t ≤ t' ∧ WaitsOnB [l] (codes p.1) (hws p.1) p.1 x.prog (xs t' p.1) p.2) ∧
+        (∀ t, t₀ ≤ t → ¬ (xs t x.prog).NotEnded x.dst) ∧
+        ¬ ∃ q ts t₁, (decls l.a).session l.ch₁ = some (q, false, ts) ∧
+          ∀ t, t₁ ≤ t → SessionDoneB ts l (xs t) (dlvs t) p.1)))
 
 end Gabbro.Core.Axiomatic

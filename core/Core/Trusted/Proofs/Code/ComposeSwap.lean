@@ -49,7 +49,7 @@ theorem swapWire_refutable {codes : Nat → Code} {decls : Nat → Decl} {hws : 
         (state (t + 1))) ∧
       label 4 1 = some (.env (.recv 0 ⟨0, 0, 1⟩)) ∧
       label 5 1 = some (.env (.recv 0 ⟨0, 0, 0⟩)) ∧
-      walksSession [(0, false, 0, 1), (1, false, 1, 0)] 0 [(false, 1), (false, 0)] = false := by
+      walksSession [(0, false, 0, 1), (1, false, 1, 0)] 0 [(false, 1), (false, 0)] = none := by
   obtain ⟨v1, v2, v3, v4, d0, c0, w0, d1, c1, w1, d2, c2, w2, d3, c3, w3,
     hv1, hv2, hv3, hv4⟩ := hchain
   obtain ⟨r1, r2, hr1, hr2, hr1en⟩ := hrecv

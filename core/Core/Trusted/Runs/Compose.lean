@@ -9,16 +9,16 @@ public import Core.Trusted.Runs.Fair
   already sent. Where the receiving program's hardware chooses the catalogue row `authenticLink`, the wire into it is
   restricted instead: no one else sends on its fed questions to the context the wire names, linked messages arrive in
   the order sent, exactly once and uncorrupted, while all else (every other message and write, every crash) stays free.
-  Each link carries one session that both ends declare, `a` as side `false` and `b` as side `true`, from state `0`. Over
-  every stretch that begins when both ends have crashed since the stretch before, no message was delivered between the
-  later crash and the stretch and no message for the link is in flight at the stretch's start (a lost message ends a
-  stretch), the messages over every authentic link walk its session from the start state; a stretch after a crash of one
-  end alone is no session stretch, since the surviving end cannot see the crash. And, when the links go up a ranking
+  Each link carries one session that both ends declare, `a` as side `false` and `b` as side `true`, from state `0`. From
+  every clean cut of the link (`CleanCut`: since its last crash, or since the start, each end has neither sent on the
+  link nor received a message of it, and none is in flight) up to the next crash of an end the messages over every
+  authentic link walk its session from the start state; a crash of one end the other has spoken with opens no stretch,
+  since the surviving end cannot see the crash. And, when the links go up a ranking
   (`Wiring.Ranked`), on fair system runs (`SystemFair`) no group of contexts waits for ever at a point from which no
   member crashes, no sender of an expected message crashes from its sending, and no expected message (feeding a waiting
-  context and question) is ever lost, each for a linked message from another member or a program whose receiver has
-  ended for ever (no cycle of waits; eternal waiting is excused only where an awaited message was lost or one of its
-  ends crashed).
+  context and question) is ever lost, each for a linked message from another member, or over a link whose other end has
+  ended for ever in the middle of the session (`SessionDone`; eternal waiting is excused only where an awaited message
+  was lost, one of its ends crashed or the session of the ended peer is complete).
  -/
 
 @[expose] public section
@@ -192,22 +192,26 @@ def linkStep (l : Link) (e : Nat → Option CEv) : List (Bool × Nat) :=
 def linkTrace (l : Link) (label : Nat → Nat → Option CEv) : Nat → List (Bool × Nat)
   | 0 => []
   | t + 1 => linkTrace l label t ++ linkStep l (label t)
-/-- The session steps `ss` walk the session `ts` from state `s`. -/
-def walksSession (ts : List (Nat × Bool × Nat × Nat)) : Nat → List (Bool × Nat) → Bool
-  | _, [] => true
-  | s, (d, q) :: rest =>
-    match ts.find? fun t => t.1 == s && t.2.1 == d && t.2.2.1 == q with
-    | some t => walksSession ts t.2.2.2 rest
-    | none => false
-/-- The session steps `ss` walk the session `ts` from state `s`, starting again from state `0` at every
-    crash marker (`none`): every stretch between crashes walks the session from its start. -/
-def walksSessionStarts (ts : List (Nat × Bool × Nat × Nat)) : Nat → List (Option (Bool × Nat)) → Bool
-  | _, [] => true
-  | _, none :: rest => walksSessionStarts ts 0 rest
-  | s, some (d, q) :: rest =>
-    match ts.find? fun t => t.1 == s && t.2.1 == d && t.2.2.1 == q with
-    | some t => walksSessionStarts ts t.2.2.2 rest
-    | none => false
+/-- The state the session `ts` stands in after the session steps `ss` from state `s`, if they walk it. -/
+def walksSession (ts : List (Nat × Bool × Nat × Nat)) (s : Nat) (ss : List (Bool × Nat)) : Option Nat :=
+  ss.foldlM (fun s x => (ts.find? fun t => t.1 == s && t.2.1 == x.1 && t.2.2.1 == x.2).map (·.2.2.2)) s
+/-- The label is a crash of its program, cold or warm. -/
+def CrashLabel (e : Option CEv) : Prop := e = some (.env .crash) ∨ e = some (.env .crashWarm)
+/-- Time `t0` is a clean cut of link `l`: since its last crash (or since the start, for an end that has not been
+    spoken with) each end has neither sent on the link nor received a message of it, and no message of the link is in
+    flight. So both ends stand at the start of a session. -/
+def CleanCut (l : Link) (state : Nat → (Nat → CSys) × Buffer) (label : Nat → Nat → Option CEv) (t0 : Nat) : Prop :=
+  ∀ e ∈ [(l.a, l.c₁, l.q₁), (l.b, l.c₂, l.q₂)], (∀ x ∈ (state t0).2, (x.2.1, x.2.2.1, x.2.2.2.qid) ≠ e) ∧
+    ∃ s, s ≤ t0 ∧ (s = 0 ∨ CrashLabel (label s e.1)) ∧ ∀ s', s ≤ s' → s' < t0 →
+      linkStep l (only e.1 (label s' e.1)) = [] ∧ ∀ m, label s' e.1 = some (.env (.recv e.2.1 m)) → m.qid ≠ e.2.2
+/-- The session steps on link `l` from time `t0` up to time `t`. -/
+def linkStretch (l : Link) (label : Nat → Nat → Option CEv) (t0 t : Nat) : List (Bool × Nat) :=
+  (linkTrace l label t).drop (linkTrace l label t0).length
+/-- From some time on the session of link `l` is complete: the walk from the last clean cut stands in state `0`. -/
+def SessionDone (decls : Nat → Decl) (l : Link) (state : Nat → (Nat → CSys) × Buffer)
+    (label : Nat → Nat → Option CEv) : Prop :=
+  ∃ q ts t₁, (decls l.a).session l.ch₁ = some (q, false, ts) ∧ ∀ t, t₁ ≤ t → ∃ t0, t0 ≤ t ∧ CleanCut l state label t0 ∧
+    (∀ t', t0 < t' → t' ≤ t → ¬ CleanCut l state label t') ∧ walksSession ts 0 (linkStretch l label t0 t) = some 0
 /-- The links respect labels: the label of each sending channel flows into the label the receiving program
     declares for the question its messages arrive as, so a link never makes a message less secret. -/
 def LinksFlow (decls : Nat → Decl) (w : Wiring) : Prop :=
@@ -219,14 +223,13 @@ def LinksFlow (decls : Nat → Decl) (w : Wiring) : Prop :=
 def Wiring.Ranked (w : Wiring) : Prop :=
   ∃ rank : Nat → Nat, ∀ l ∈ w, rank l.a < rank l.b
 /-- `n` programs over dually-declared links (as in the module head): on every buffer run from `u₀`,
-    delivered labels flow into arrival labels (corruption may not touch labels); over authentic-link
-    stretches (both ends crashed since stretch before, nothing delivered since, nothing in flight at start,
-    neither end crashes inside; a lost message ends a stretch) messages walk the session from its start.
+    delivered labels flow into arrival labels (corruption may not touch labels); over authentic links the messages
+    from a clean cut (`CleanCut`) up to the next crash of an end walk the session from its start.
     Fair (`SystemFair`): no group waits forever (`StuckOn`) with no member crash from that point,
     no feeding sender crashes from sending, no expected message lost (eternal waiting excused only by
-    awaited-message loss or an end's crash; expected-send occurrence attributed by net count,
-    `BufferFair`; copies only where receiver lacks `authenticLink`). As in B/S, a group waiting after the
-    last loss/crash extends loss/crash/fault/glitch-free to a member's synchronising step. -/
+    awaited-message loss, an end's crash or, on an ended peer, a complete session; expected-send occurrence
+    attributed by net count, `BufferFair`; copies only where receiver lacks `authenticLink`). As in B/S, a group
+    waiting after the last loss/crash extends loss/crash/fault/glitch-free to a member's synchronising step. -/
 def SystemKept (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw) (n : Nat) (w : Wiring)
     (u₀ : Nat → CSys) : Prop :=
   ∀ (state : Nat → (Nat → CSys) × Buffer) (label : Nat → Nat → Option CEv),
@@ -234,22 +237,15 @@ def SystemKept (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw) 
     (∀ t k j c m, k < n → deliver (w.out k) (label t k) = some (j, c, m) →
       Flows m.label ((decls j).qlabel m.qid)) ∧
     (∀ l ∈ w, (hws l.a).authenticLink = true → (hws l.b).authenticLink = true →
-      ∀ q ts t0 t, (decls l.a).session l.ch₁ = some (q, false, ts) → t0 ≤ t →
-      (t0 = 0 ∨ ∃ sa sb, sa < t0 ∧ sb < t0 ∧ (label sa l.a = some (.env .crash) ∨
-        label sa l.a = some (.env .crashWarm)) ∧
-        (label sb l.b = some (.env .crash) ∨ label sb l.b = some (.env .crashWarm)) ∧
-          ∀ s, Nat.max sa sb ≤ s → s < t0 → linkStep l (label s) = []) →
-      (∀ x ∈ (state t0).2, ¬ (x.2.1 = l.b ∧ x.2.2.1 = l.c₂ ∧ x.2.2.2.qid = l.q₂) ∧
-        ¬ (x.2.1 = l.a ∧ x.2.2.1 = l.c₁ ∧ x.2.2.2.qid = l.q₁)) →
-      (∀ s, t0 ≤ s → s < t → label s l.a ≠ some (.env .crash) ∧ label s l.a ≠ some (.env .crashWarm) ∧
-        label s l.b ≠ some (.env .crash) ∧ label s l.b ≠ some (.env .crashWarm)) →
-      walksSession ts 0 ((linkTrace l label t).drop (linkTrace l label t0).length) = true) ∧
+      ∀ q ts t0 t, (decls l.a).session l.ch₁ = some (q, false, ts) → t0 ≤ t → CleanCut l state label t0 →
+      (∀ s, t0 ≤ s → s < t → ¬ CrashLabel (label s l.a) ∧ ¬ CrashLabel (label s l.b)) →
+      (walksSession ts 0 (linkStretch l label t0 t)).isSome) ∧
     (SystemFair codes decls hws n w state label →
       ¬ ∃ (t₀ : Nat) (g : List (Nat × Ctx)), g ≠ [] ∧
-        (∀ s, t₀ ≤ s → ∀ p ∈ g, label s p.1 ≠ some (.env .crash) ∧ label s p.1 ≠ some (.env .crashWarm)) ∧
+        (∀ s, t₀ ≤ s → ∀ p ∈ g, ¬ CrashLabel (label s p.1)) ∧
         (∀ t k j c m, (∃ p ∈ g, p.1 = j ∧ p.2 = c) →
           ExpectedSend w codes state label t₀ t k j c m →
-          (∀ s, t ≤ s → label s k ≠ some (.env .crash) ∧ label s k ≠ some (.env .crashWarm)) ∧
+          (∀ s, t ≤ s → ¬ CrashLabel (label s k)) ∧
           (∀ s, t + 1 ≤ s →
             (state (s + 1)).2.count (k, j, c, m) ≤
               (state (t + 1)).2.count (k, j, c, m) - 1 - (state t).2.count (k, j, c, m) →
@@ -260,8 +256,8 @@ def SystemKept (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw) 
               m'.payload = m.payload ∧ (state (s + 1)).2 = (state s).2.erase (k, j, c, m))) ∧
         ∀ p ∈ g,
         (∃ p' ∈ g, StuckOn w (codes p.1) p.1 p'.1 (fun t => (state t).1) label t₀ p.2) ∨
-        (∃ p', StuckOn w (codes p.1) p.1 p' (fun t => (state t).1) label t₀ p.2 ∧
-          ∃ x ∈ w.out p.1, x.prog = p' ∧ ∀ t, t₀ ≤ t → ((state t).1 p').ref.ended x.dst = true)) ∧
+        (∃ l ∈ w, ∃ x ∈ Wiring.out [l] p.1, StuckOn [l] (codes p.1) p.1 x.prog (fun t => (state t).1) label t₀ p.2 ∧
+          (∀ t, t₀ ≤ t → ((state t).1 x.prog).ref.ended x.dst = true) ∧ ¬ SessionDone decls l state label)) ∧
     (∀ m t0, t0 ≤ m → (∀ s, t0 ≤ s → s < m → ¬ Broken w n state label s) →
       (∀ s, s < m → Broken w n state label s → s < t0) → (t0 = 0 ∨ Broken w n state label (t0 - 1)) →
         ∀ g : List (Nat × Ctx), g ≠ [] →

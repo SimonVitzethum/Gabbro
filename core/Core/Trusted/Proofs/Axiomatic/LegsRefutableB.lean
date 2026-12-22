@@ -81,15 +81,14 @@ theorem linkedExecs_notEnded : (linkedExecs 1).NotEnded 0 := by
       cases hi
 
 theorem linked_sysExec : SysExecB (fun k x => x = linkedExecs k) (fun _ _ => 0) (fun _ => true) 2 [oneLink] linkedExecs linkedDlv := by
-  refine ⟨fun k _ => rfl, fun k i j h => ?_, fun k i i' j j' h h' _ hi _ => ?_,
+  refine ⟨fun k _ => rfl, fun k i j h => ?_, fun k i i' j' h' _ hi _ => ?_,
     fun k k' i i' j j' h h' _ _ => ?_,
     fun j idx c m hj he _ _ => ?_, fun k _ => k, fun k i j _ hij hj => ?_, fun k i j x h hx => ?_⟩
   · obtain ⟨rfl, rfl, rfl⟩ := linkedDlv_eq h
     exact ⟨Nat.zero_lt_two, 0, ⟨1, 0, 0⟩, 7, false, none, ⟨7, 1, 0, 4⟩, rfl, rfl,
       fun i' _ hi' _ => absurd hi' (Nat.not_lt_zero i'), ⟨4, 0, 0⟩, rfl, rfl, rfl, fun _ => rfl⟩
-  · obtain ⟨rfl, rfl, rfl⟩ := linkedDlv_eq h
-    obtain ⟨_, rfl, rfl⟩ := linkedDlv_eq h'
-    exact absurd hi (Nat.lt_irrefl 0)
+  · obtain ⟨_, rfl, _⟩ := linkedDlv_eq h'
+    exact absurd hi (Nat.not_lt_zero i)
   · obtain ⟨rfl, rfl, rfl⟩ := linkedDlv_eq h
     obtain ⟨rfl, rfl, rfl⟩ := linkedDlv_eq h'
     exact ⟨fun _ => ⟨rfl, rfl⟩, fun _ => rfl⟩
@@ -119,15 +118,25 @@ theorem linked_sysExec : SysExecB (fun k x => x = linkedExecs k) (fun _ _ => 0) 
     cases hx
     exact Nat.zero_lt_one
 
+/-- The two starts are a clean cut of every link: nothing lies before them. -/
+theorem cleanCutB_zero (l : Link) (xs : Nat → Execution) (dlv : DlvB) (k : Nat) : CleanCutB l xs dlv k 0 0 :=
+  ⟨Or.inl rfl, Or.inl rfl, fun i' j' _ =>
+    ⟨fun h => absurd h (Nat.not_lt_zero i'), fun h => absurd h (Nat.not_lt_zero j')⟩⟩
+
 /-- A message sent on a link against the session of the link breaks the composition in B. -/
 theorem systemKeptB_refutable :
     ¬ SystemKeptB (fun k x => x = linkedExecs k) (fun _ => constCode) (fun _ => sessionDecl)
       (fun _ => { plainHw with authenticLink := true }) 2
       [oneLink] := by
   intro h
-  have hw := ((h.1 linkedExecs linkedDlv linked_sysExec).1 oneLink (List.mem_singleton_self _) rfl rfl
-    3 [(0, false, 0, 1)] rfl).1
-  have hf : walksSessionStarts [(0, false, 0, 1)] 0 (endViewSeg oneLink linkedExecs linkedDlv oneLink.a) = false := rfl
+  have hcut : CleanCutB oneLink linkedExecs linkedDlv 0 0 0 := cleanCutB_zero _ _ _ _
+  have hun : UnawareB oneLink linkedExecs linkedDlv 0 0 0 1 := fun m' hm =>
+    ⟨fun h0 => by omega, fun i' c _ ha => by
+      obtain rfl : m' = 0 := by omega
+      cases (show (none : Option Nat) = some i' from ha)⟩
+  have hw := (h.1 linkedExecs linkedDlv linked_sysExec).1 oneLink (List.mem_singleton_self _) rfl rfl
+    3 [(0, false, 0, 1)] rfl 0 List.mem_cons_self 0 0 1 hcut hun
+  have hf : (walksSession [(0, false, 0, 1)] 0 (endStretch oneLink linkedExecs linkedDlv 0 0 1)).isSome = false := rfl
   rw [hf] at hw
   cases hw
 
@@ -149,7 +158,7 @@ theorem dupDlv_eq {k i j : Nat} (h : dupDlv k i j = true) :
     at both receiving events, each with the wire's question and declared label. -/
 theorem dup_sysExec :
     SysExecB (fun k x => x = dupExecs k) (fun _ _ => 0) (fun _ => false) 2 [oneLink] dupExecs dupDlv := by
-  refine ⟨fun k _ => rfl, fun k i j h => ?_, fun k i i' j j' h h' _ hi _ => ?_,
+  refine ⟨fun k _ => rfl, fun k i j h => ?_, fun k i i' j' h' _ hi _ => ?_,
     fun k k' i i' j j' h h' _ hauth => ?_,
     fun j idx c m _ _ _ hauth => (Bool.false_ne_true hauth).elim, fun k i => 2 * k + i,
     fun k i j _ hij _ => by show 2 * k + i < 2 * k + j; exact Nat.add_lt_add_left hij _, fun k i j x h hx => ?_⟩
@@ -168,9 +177,8 @@ theorem dup_sysExec :
     · rcases hj with rfl | rfl
       · exact h0
       · exact h1
-  · obtain ⟨rfl, rfl, _⟩ := dupDlv_eq h
-    obtain ⟨_, rfl, _⟩ := dupDlv_eq h'
-    exact absurd hi (Nat.lt_irrefl 0)
+  · obtain ⟨_, rfl, _⟩ := dupDlv_eq h'
+    exact absurd hi (Nat.not_lt_zero i)
   · obtain ⟨rfl, rfl, _⟩ := dupDlv_eq h
     obtain ⟨rfl, rfl, _⟩ := dupDlv_eq h'
     have hw : sendWire [oneLink] dupExecs 0 0 = some ⟨7, 1, 0, 4⟩ := rfl
@@ -191,7 +199,7 @@ theorem dupWire_refutableB :
     ∃ (xs : Nat → Execution) (dlv : DlvB),
       SysExecB (fun k x => x = xs k) (fun _ _ => 0) (fun _ => false) 2 [oneLink] xs dlv ∧
       dlv 0 0 0 = true ∧ dlv 0 0 1 = true ∧
-      walksSessionStarts [(0, false, 0, 1)] 0 (endViewSeg oneLink xs dlv oneLink.b) = false :=
+      walksSession [(0, false, 0, 1)] 0 (endStretch oneLink xs dlv oneLink.b 0 2) = none :=
   ⟨dupExecs, dupDlv, dup_sysExec, rfl, rfl, rfl⟩
 
 /-- Satisfiable: a context that has not ended since the last crash waits on a fed question at the end of
@@ -325,7 +333,7 @@ theorem sysExecB_dst_erfuellbar :
       rw [ho]; exact List.mem_cons_self, rfl, rfl⟩⟩
   · intro k i j h
     exact (Bool.false_ne_true h).elim
-  · intro k i i' j j' h _ _ _ _
+  · intro k i i' j' h _ _ _
     exact (Bool.false_ne_true h).elim
   · intro k k' i i' j j' h _ _ _
     exact (Bool.false_ne_true h).elim
@@ -389,17 +397,5 @@ theorem sysExecB_dst_erfuellbar :
           cases he
   · intro k i j x h _
     exact (Bool.false_ne_true h).elim
-
-/-- Satisfiable: after crashes of both ends, the first arrival of a post-crash peer message begins a new
-    segment of the end's view (`endViewSeg` marker), and the new segment walks its session from the start. -/
-theorem systemKeptB_bothCrash_erfuellbar :
-    ∃ (l : Link) (xs : Nat → Execution) (dlv : DlvB),
-      endViewSeg l xs dlv l.a = [none, some (true, 1)] ∧
-      walksSessionStarts [(0, true, 1, 1)] 0 (endViewSeg l xs dlv l.a) = true ∧
-      (∃ i, (xs l.a).event i = some .crash) ∧ (∃ i, (xs l.b).event i = some .crash) := by
-  refine ⟨oneLink, fun k => if k = 0 then Execution.ofList [.crash, .recv 0 ⟨4, 0, 0⟩] (fun _ => 0)
-      else Execution.ofList [.crash, .send 0 ⟨1, 0, 0⟩ 8 false none] (fun _ => 0),
-    fun k i j => decide (k = 1 ∧ i = 1 ∧ j = 1), rfl, ?_, ⟨0, rfl⟩, ⟨0, rfl⟩⟩
-  rw [show endViewSeg oneLink _ _ oneLink.a = [none, some (true, 1)] from rfl]; rfl
 
 end Gabbro.Core.Axiomatic

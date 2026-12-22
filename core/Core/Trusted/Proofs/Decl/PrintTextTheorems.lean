@@ -125,7 +125,7 @@ theorem wordOk_of_all_isAlphanum {w : List Char} (hne : w ≠ [])
 theorem char_ne_of_toNat_ne {a b : Char} (h : a.toNat ≠ b.toNat) : a ≠ b :=
   fun he => h (congrArg Char.toNat he)
 
-/-- `stripText` in code mode is the identity on texts whose characters are no comment or literal
+/-- `stripText` in code mode is the identity on texts whose characters are no comment or quote
     starters: no `/` opens a comment without a following `/` or `*`, so excluding `/`, `"` and
     `'` outright (all separators of the word split, hence absent from printed words) suffices. -/
 theorem stripText_zero_id {cs : List Char}
@@ -134,11 +134,14 @@ theorem stripText_zero_id {cs : List Char}
   induction cs with
   | nil => rfl
   | cons c cs ih =>
-    obtain ⟨h1, h2, h3⟩ := h c List.mem_cons_self
+    obtain ⟨h1, _, _⟩ := h c List.mem_cons_self
     have hcs : ∀ x ∈ cs, x ≠ '/' ∧ x ≠ '"' ∧ x ≠ '\'' :=
       fun x hx => h x (List.mem_cons_of_mem c hx)
-    rw [stripText.eq_7 c cs (fun _ hc _ => h1 hc) (fun _ hc _ => h1 hc)
-      (fun _ _ hc _ => h3 hc) (fun _ _ hc _ => h3 hc) h2, ih hcs]
+    have ih' := ih hcs
+    unfold stripText
+    split <;> subst_eqs <;> first
+      | exact False.elim (h1 rfl)
+      | (rw [ih'] <;> rfl)
 
 theorem mem_joinWords {ws : List (List Char)} {c : Char} (hc : c ∈ joinWords ws) :
     c = ' ' ∨ ∃ w ∈ ws, c ∈ w := by

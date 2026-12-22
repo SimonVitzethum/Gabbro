@@ -175,10 +175,12 @@ def HoldWithin : Prop :=
     ¬ CrashBetween tr i j → (∀ t, i < t → t < j → tr.thread t = some k → tr.op img t ≠ some (.release l)) → False
 
 /-- Crash consistency on S: wherever a crash comes, the durable memory it falls back to satisfies the declared
-    recovery invariant (lines a completed flush or the cache by itself wrote back are durable). -/
+    recovery invariant (lines a completed flush or the cache by itself wrote back are durable), where the durable
+    memory of the start is empty, as at a first start, or satisfies it (as A's and B's free starts). -/
 def CrashConsistent : Prop :=
-  ∀ (i : Nat) (s : SState), (tr[i]? = some (s, SEv.crash) ∨
-    tr[i]? = some (s, SEv.crashWarm)) → img.decl.recover s.durable = true
+  ∀ (i : Nat) (s s₀ : SState) e₀, (tr[i]? = some (s, SEv.crash) ∨ tr[i]? = some (s, SEv.crashWarm)) →
+    tr[0]? = some (s₀, e₀) → (s₀.durable = fun _ => 0) ∨ img.decl.recover s₀.durable = true →
+    img.decl.recover s.durable = true
 
 /-- A protocol walk from a state over questions: each follows a transition of the protocol. -/
 def walks (ts : List (Nat × Nat × Nat)) : Nat → List Nat → Bool

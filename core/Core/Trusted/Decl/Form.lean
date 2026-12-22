@@ -174,7 +174,7 @@ def classifyLine (line : List Char) : LineForm :=
     | none => if words.isEmpty then .empty else .bad
   else .bad
 
-/-- The raw lines of a program text, after literals and comments are stripped. -/
+/-- The raw lines of a program text, after comments are stripped. -/
 def rawLines (text : String) : List (List Char) := splitCharsAll (· == '\n') (stripText 0 text.toList)
 
 /-- The forms of every raw line of a text. -/
@@ -374,12 +374,14 @@ def lineReads (text : String) (fs : List LineForm) (sizes : List Nat) (i : Nat) 
   | .endL => (lineFragment text fs (addrIn sizes) i f).all (·.1.isSome) &&
       fragSuccsOkFrom text (addrIn sizes i) 0 (lineFragment text fs (addrIn sizes) i f)
 
-/-- A text is well formed: it strips, its declarations are well formed, every line past the header is read
-    completely, and every declared entry reaches an instruction (never the halt address at the end of the
-    placed program). Named registers elaborate above every numeric register (`namedRegs`), so the two
-    never collide and no text is refused for the collision. -/
+/-- A text is well formed: it strips, every character of it is a newline, a tab or printable ASCII (so no look-alike
+    letter, bidirectional control or non-breaking space makes it read other than it looks), its declarations are well
+    formed, every line past the header is read completely, and every declared entry reaches an instruction (never the
+    halt address at the end of the placed program). Named registers elaborate above every numeric register
+    (`namedRegs`), so the two never collide and no text is refused for the collision. -/
 def WellFormedText (text : String) : Prop :=
-  (stripText? 0 text.toList).isSome ∧ DeclsWellFormed text ∧
+  (stripText? 0 text.toList).isSome ∧
+  (∀ c ∈ text.toList, c = '\n' ∨ c = '\t' ∨ (32 ≤ c.toNat ∧ c.toNat ≤ 126)) ∧ DeclsWellFormed text ∧
   (∀ i f, (lineForms text)[i]? = some f → i < headerLen text ∨
     lineReads text (lineForms text)
       ((lineForms text).map (LineForm.size (namedRegs text) (tempBase text))) i f = true) ∧

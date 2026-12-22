@@ -390,15 +390,14 @@ theorem endingReceiver_sysExecB_erfuellbar :
         exact (List.getElem?_eq_some_iff.mp hk2).1
     omega
   have hsys : SysExecB (fun k x => x = endingExecs k) (fun _ _ => 0) (fun _ => true) 2 [oneLink] endingExecs linkedDlv := by
-    refine ⟨fun k _ => rfl, fun k i j h => ?_, fun k i i' j j' h h' _ hi _ => ?_,
+    refine ⟨fun k _ => rfl, fun k i j h => ?_, fun k i i' j' h' _ hi _ => ?_,
       fun k k' i i' j j' h h' _ _ => ?_, fun j idx c m hj he _ _ => ?_, fun k i => k + i,
       fun k i j _ hij _ => by show k + i < k + j; omega, fun k i j x h hx => ?_⟩
     · obtain ⟨rfl, rfl, rfl⟩ := linkedDlv_eq h
       exact ⟨Nat.zero_lt_two, 0, ⟨1, 0, 0⟩, 7, false, none, ⟨7, 1, 0, 4⟩, rfl, rfl,
         fun i' _ hi' _ => absurd hi' (Nat.not_lt_zero i'), ⟨4, 0, 0⟩, rfl, rfl, rfl, fun _ => rfl⟩
-    · obtain ⟨rfl, rfl, rfl⟩ := linkedDlv_eq h
-      obtain ⟨_, rfl, rfl⟩ := linkedDlv_eq h'
-      exact absurd hi (Nat.lt_irrefl 0)
+    · obtain ⟨_, rfl, _⟩ := linkedDlv_eq h'
+      exact absurd hi (Nat.not_lt_zero i)
     · obtain ⟨rfl, rfl, rfl⟩ := linkedDlv_eq h
       obtain ⟨rfl, rfl, rfl⟩ := linkedDlv_eq h'
       exact ⟨fun _ => ⟨rfl, rfl⟩, fun _ => rfl⟩
