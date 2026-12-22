@@ -116,28 +116,27 @@ theorem attack_sound {code : Nat → Option SInstr} {os : Os} {hw : SHw} {s s' :
     · cases h
   | evict w => cases h; exact .evict
 
-/-- The row that takes a step of the environment away, `0` where no row does: the step stays possible for
-    every accepted program and the guarantees hold against it. -/
-def gate : SEv → Nat
+/-- The rows that take a step of the environment away once all of them are selected; none where the step stays
+    possible for every accepted program and the guarantees hold against it. -/
+def gate : SEv → List Nat
   | .exec .. | .drain .. | .call .. | .flush .. | .evict .. | .trap .. | .flushDone .. | .wait .. | .offer ..
-  | .stopNow .. | .outside .. | .outsideRead .. | .giveWin .. | .spec .. => 0
-  | .crash => 8
-  | .fault .. => 3
-  | .glitch .. | .glitchPc .. => 7
-  | .sampled .. => 15
-  | .undWrite .. | .undRead .. | .undSet .. | .undRip .. | .undRegRead .. | .undFlagsRead .. | .undFlagsSet .. => 24
-  | .copyOut .. | .aliasPage .. => 25
-  | .physObs .. | .physObsCF .. => 26
-  | .restore | .fork => 27
-  | .evictTorn .. | .flushTorn .. => 11
-  | .clockJump .. => 28
-  | .hwFlip .. => 29
-  | .resetDev .. | .crashWarm => 30
-  | .intr .. => 22
+  | .stopNow .. | .outside .. | .outsideRead .. | .giveWin .. | .spec .. | .intr .. => []
+  | .crash => [8]
+  | .fault .. => [3]
+  | .glitch .. | .glitchPc .. => [7]
+  | .sampled .. => [12, 15]
+  | .undWrite .. | .undRead .. | .undSet .. | .undRip .. | .undRegRead .. | .undFlagsRead .. | .undFlagsSet .. => [24]
+  | .copyOut .. | .aliasPage .. => [25]
+  | .physObs .. | .physObsCF .. => [26]
+  | .restore | .fork => [27]
+  | .evictTorn .. | .flushTorn .. => [11]
+  | .clockJump .. => [28]
+  | .hwFlip .. => [29]
+  | .resetDev .. | .crashWarm => [30]
 
 /-- Row 24 takes every undeclared access away, so an accepted program is not promised anything against it. -/
 theorem gate_undeclared {code : Nat → Option SInstr} {os : Os} {hw : SHw} {s s' : SState} {e : SEv}
-    (hg : gate e = 24) (on : hw.noUndeclaredAccess = true) : ¬ SStep code os hw s e s' := by
+    (hg : gate e = [24]) (on : hw.noUndeclaredAccess = true) : ¬ SStep code os hw s e s' := by
   intro h
   cases h <;> first
     | (rename hw.noUndeclaredAccess = false => c; rw [on] at c; cases c)
@@ -160,8 +159,7 @@ def image : SEv → Image
   | .glitchPc .. => ⟨some ``CEv.glitchPc, some ``Ev.glitchPc⟩
   | .spec .. | .sampled .. => ⟨some ``CEv.spec, some ``Ev.spec⟩
   | .outside .. | .outsideRead .. => ⟨some ``Step.access, some ``Ev.access⟩
-  | .offer .. => ⟨some ``Step.recv, some ``Ev.recv⟩
-  | .intr .. => ⟨some ``Step.preempt, some ``Ev.preempt⟩
+  | .offer .. | .intr .. => ⟨some ``Step.recv, some ``Ev.recv⟩
   | .giveWin .. => ⟨some ``Step.grant, some ``Ev.grant⟩
   | .undWrite .. => ⟨some ``Step.undWrite, some ``Ev.undWrite⟩
   | .undRead .. => ⟨some ``Step.undRead, some ``Ev.undRead⟩

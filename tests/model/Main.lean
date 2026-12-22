@@ -6,6 +6,8 @@ import Attacker
     litmus NAME THREADS (COUNT instr*)*                     the outcomes S allows, final registers of each thread
     isa ID instr PRE POST                                   whether S takes PRE to POST by the instruction
     attack ID PRE POST                                      the steps of the attacker of S that explain the change
+    read ID ADDR VALUE PRE                                  whether the attacker of S reads this value there
+    crash ID PRE POST                                       whether a crash of S leaves the memory of POST
 
   An instruction is an opcode and three numbers, a state `rip flags r0..r15 n (addr value durable)*`.
 -/
@@ -136,11 +138,28 @@ def attackCmd : P String := do
   | none => return s!"attack {id} UNEXPLAINED no step"
   | some s => match diff s post with
     | [] =>
-      let names := (steps.map fun a => s!"{a.name}/{gate (a.event s)}").eraseDups
+      let names := (steps.map fun a => s!"{a.name}/{",".intercalate ((gate (a.event s)).map toString)}").eraseDups
       return s!"attack {id} ok {" ".intercalate names}"
     | d => return s!"attack {id} UNEXPLAINED {" ".intercalate d}"
 
-/-- A litmus program: each thread at its own block of addresses, `r15` the base of the shared words. -/
+def readCmd : P String := do
+  let id ← tok; let a ← num; let v ← num; let pre ← obs
+  match attack osOpen hwOpen pre.state (.undRead a) with
+  | some s => return if s.mem a = v then s!"read {id} ok undRead/24" else s!"read {id} UNEXPLAINED {s.mem a}"
+  | none => return s!"read {id} UNEXPLAINED no step"
+
+/-- A crash where the bytes from `2 ^ 32` on are persistent: those must be as S leaves them, a volatile byte that is
+    not cleared is named. -/
+def crashCmd : P String := do
+  let id ← tok; let pre ← obs; let post ← obs
+  match attack { osOpen with persistent := fun a => decide (2 ^ 32 ≤ a) } hwOpen pre.state .crash with
+  | none => return s!"crash {id} UNEXPLAINED no step"
+  | some s =>
+    let bad := post.mem.filter fun x => ¬ (s.mem x.1 % 256 = x.2.1 ∧ s.durable x.1 = x.2.2)
+    if bad.any fun x => decide (2 ^ 32 ≤ x.1) then return s!"crash {id} UNEXPLAINED persistent bytes"
+    return s!"crash {id} ok crash/8{if bad.isEmpty then "" else " volatile-kept"}"
+
+/-- A litmus program: each thread at its own block of code addresses, all registers zero. -/
 def litmus : P String := do
   let id ← tok; let n ← num
   let ts ← many (do many instr (← num)) n
@@ -166,7 +185,7 @@ partial def loop (h : IO.FS.Stream) : IO Unit := do
   | [] => pure ()
   | c :: ws =>
     let p := match c with
-      | "isa" => isa | "attack" => attackCmd | "litmus" => litmus | _ => throw s!"unknown record {c}"
+      | "isa" => isa | "attack" => attackCmd | "read" => readCmd | "crash" => crashCmd | "litmus" => litmus | _ => throw s!"unknown record {c}"
     match p ws with
     | .ok (r, _) => IO.println r
     | .error e => IO.println s!"error {e}"

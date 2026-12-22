@@ -5,8 +5,8 @@
     qemu.py judge RUN ANSWERS          read the answers of model/Main.lean and print the table of attacks
 
 Every step of the victim is an `isa` record, every attack an `attack` record. What an attack changes beside the
-state of S (code, page tables, segment and vector registers) is printed as `#beyond` with the row or the finding it
-belongs to. An attack S cannot explain is an attacker weaker than reality (exit 1)."""
+state of S (code, page tables, segment and vector registers) is printed as `#beyond` with the row that
+excludes it, where one does. An attack S cannot explain is an attacker weaker than reality (exit 1)."""
 import argparse, collections, json, os, pathlib, random, signal, socket, struct, subprocess, sys, tempfile, time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
@@ -14,7 +14,7 @@ from x86 import FLAGS, encode, record, state
 
 CODE, DATA, PMEM, SIZE, MB = 0x100000, 0x200000, 0x100000000, 32, 1 << 20
 RSI, RDI = 6, 7
-# A loop over a volatile and a persistent buffer: each instruction class of S at least once.
+# A loop over a volatile and a persistent buffer.
 VICTIM = [
     ("load", 0, RSI, 0), ("load", 3, RDI, 8), ("alu", 0, 0, 3), ("store", 0, RSI, 8), ("store", 3, RDI, 0),
     ("movi", 8, 0x1234567, 0), ("alu", 5, 8, 0), ("xchg", 8, RDI, 16), ("cmp", 0, 8, 0), ("setcc", 9, 4, 0),
@@ -105,14 +105,17 @@ class Machine:
     def write(self, a, b):
         if self.rsp(f"M{a:x},{len(b):x}:{b.hex()}") != "OK": raise RuntimeError("write refused")
 
-    def physical(self, on): self.rsp(f"Qqemu.PhyMemMode:{int(on)}")
+    def ask(self, s):
+        if self.rsp(s) != "OK": raise RuntimeError(f"the debugger refused {s}")
+
+    def physical(self, on): self.ask(f"Qqemu.PhyMemMode:{int(on)}")
 
     def regs(self):
         g = bytes.fromhex(self.rsp("g").replace("x", "0"))
         v = struct.unpack("<17QI", g[:140])
         return [v[0], v[2], v[3], v[1], v[7], v[6], v[4], v[5], *v[8:16]], v[16], v[17], g[140:]
 
-    def set(self, k, v, size=8): self.rsp(f"P{k:x}={v.to_bytes(size, 'little').hex()}")
+    def set(self, k, v, size=8): self.ask(f"P{k:x}={v.to_bytes(size, 'little').hex()}")
 
     def step(self):
         r = self.rsp("s")
@@ -161,8 +164,8 @@ class Lab:
         words = [kind, f"{self.n}:{name.replace(' ', '-')}"] + ([record(instr)] if instr else [])
         print(*words, state(*pre[0]), state(*post[0]))
         for k in pre[1]:
-            if pre[1][k] != post[1][k] and not (instr and k.startswith("segment")): print("#beyond", name.replace(" ", "-"), k)
-        if post[0][0] >= len(VICTIM): print("#beyond", name.replace(" ", "-"), "start between instructions")
+            if kind != "crash" and pre[1][k] != post[1][k] and not (instr and k.startswith("segment")): print("#beyond", name.replace(" ", "-"), k)
+        if kind == "attack" and post[0][0] >= len(VICTIM): print("#beyond", name.replace(" ", "-"), "start between instructions")
 
     def victim(self, steps):
         for _ in range(steps):
@@ -185,7 +188,8 @@ class Lab:
 
     def host_read(self, m):
         out = self.d / "dump"; m.qmp("pmemsave", val=DATA, size=SIZE, filename=str(out))
-        if out.read_bytes() != m.read(DATA, SIZE): raise RuntimeError("the dump is not the memory")
+        self.n += 1; b = out.read_bytes(); k = self.rng.randrange(SIZE)
+        print("read", f"{self.n}:host-read", DATA + k, b[k], state(*self.observe()[0]))
 
     def register(self, m): m.set(GDB[self.rng.choice([0, 1, 2, 3, 5, 8, 9, 10, 15])], self.rng.getrandbits(64))
 
@@ -209,13 +213,14 @@ class Lab:
         bar, regs = 0xFEB00000, m.regs()
         m.hmp("o /w 0xcf8 0x80002810"); m.hmp(f"o /w 0xcfc {bar:#x}")
         m.hmp("o /w 0xcf8 0x80002804"); m.hmp("o /w 0xcfc 0x6")
-        src, dst = DATA, DATA + 8
+        src, dst = DATA, DATA + 8; want = m.read(src, 16)
         loop = 0x8100; m.write(loop, b"\xEB\xFE"); m.set(16, loop)
         for a, b, cmd in (src, 0x40000, 1), (0x40000, dst, 3):
             m.physical(1)
             for off, v in (0x80, a), (0x88, b), (0x90, 16), (0x98, cmd): m.write(bar + off, struct.pack("<Q", v))
             m.physical(0); m.run_for(.25)
         m.set(16, regs[1])
+        if m.read(dst, 16) != want: raise RuntimeError("the device wrote nothing")
 
     def code(self, m):
         a = CODE + self.rng.randrange(len(self.text)); old = m.read(a, 1); m.write(a, bytes([old[0] ^ 0xFF])); self.undo = (a, old)
@@ -228,18 +233,19 @@ class Lab:
 
     def power_cut(self, m):
         """The machine dies between two instructions; the persistent file is what the next start finds."""
-        disk = m.pmem.read_bytes()[:SIZE]; m.stop(); self.m = Machine(self.d); self.m.go_to(CODE)
-        if self.m.read(PMEM, SIZE) != disk: raise RuntimeError("the persistent memory changed over the power cut")
-        print("#crash", "power-cut", int(any(self.m.read(DATA, SIZE)))); self.reboot()
+        pre = self.observe(); m.stop(); self.m = Machine(self.d); self.m.go_to(CODE)
+        self.crashed("power cut", pre)
 
     def warm_reset(self, m):
-        m.qmp("system_reset"); m.go_to(CODE)
-        print("#crash", "warm-reset", int(any(m.read(DATA, SIZE)))); self.reboot()
+        pre = self.observe(); m.qmp("system_reset"); m.go_to(CODE)
+        self.crashed("warm reset", pre)
 
-    def reboot(self): self.m.set(GDB[RSI], DATA); self.m.set(GDB[RDI], PMEM)
+    def crashed(self, name, pre):
+        self.emit("crash", name, pre, self.observe())
+        self.m.set(GDB[RSI], DATA); self.m.set(GDB[RDI], PMEM)
 
     def round(self):
-        plain = {"host write": self.host_write, "memory bit flip": self.bit_flip, "host read": self.host_read,
+        plain = {"host write": self.host_write, "memory bit flip": self.bit_flip,
                  "register": self.register, "flags": self.flags, "jump": self.jump, "disk write": self.disk,
                  "device DMA": self.dma, "vector register": self.vector}
         for name, act in self.rng.sample(list(plain.items()), len(plain)):
@@ -248,6 +254,7 @@ class Lab:
         for name, act in ("code byte", self.code), ("page alias", self.alias):
             self.victim(2); self.attack(name, act); self.m.write(*self.undo)
         self.victim(2); self.attack("jump between instructions", self.misaligned); self.m.set(*self.undo)
+        self.victim(2); self.host_read(self.m)
         self.victim(2); self.snapshot(self.m)
         self.victim(2); self.warm_reset(self.m)
         self.victim(2); self.power_cut(self.m)
@@ -262,25 +269,31 @@ BEYOND = {
 
 
 def judge(run, answers):
-    how, bad, isa = collections.defaultdict(collections.Counter), 0, 0
-    for line in open(answers):
+    how, bad, isa, kept = collections.defaultdict(collections.Counter), 0, 0, set()
+    kinds = ("isa", "attack", "read", "crash")
+    asked = [line.split()[1] for line in open(run) if line.split()[0] in kinds]
+    lines = open(answers).read().splitlines()
+    if asked != [line.split()[1] for line in lines]: sys.exit("not measured: records without an answer")
+    for line in lines:
         w = line.split()
-        if w[0] == "error": sys.exit(f"not measured: {line}")
+        if w[0] not in kinds: sys.exit(f"not measured: {line}")
         if w[0] == "isa":
             isa += 1
             if w[2] != "ok": bad += 1; print("REFUTED", line.strip())
-        elif w[2] == "ok": how[w[1].split(":")[1]][" ".join(w[3:]) or "no change"] += 1
+        elif w[2] == "ok":
+            if w[-1] == "volatile-kept": kept.add(w[1].split(":")[1]); w.pop()
+            how[w[1].split(":")[1]][" ".join(w[3:]) or "no change"] += 1
         else: bad += 1; print("ATTACKER TOO WEAK", line.strip())
     beyond = collections.defaultdict(set)
     for line in open(run):
         w = line.split(maxsplit=2)
         if w[0] == "#beyond": beyond[w[1]].add(w[2].strip())
-        if w[0] == "#crash" and w[2].strip() == "1": beyond[w[1]].add("memory survives the start")
+    for name in kept: beyond[name].add("memory survives the start")
     if not isa or not how: sys.exit("not measured: no records")
     print(f"{'attack':38} steps of S that do the same / the row that excludes each (* every accepted text selects it)")
     for name, c in sorted(how.items()):
         steps = sorted({s for k in c for s in k.split(" ")} - {"no", "change"})
-        print(f"{name:38} {sum(c.values()):4}x {' '.join(x + '*' * (x.split('/')[1] in FORCED) for x in steps) or 'state unchanged'}")
+        print(f"{name:38} {sum(c.values()):4}x {' '.join(x + '*' * bool(set(x.split('/')[1].split(',')) & FORCED) for x in steps) or 'state unchanged'}")
     for name, ks in sorted(beyond.items()):
         for k in sorted(ks): print(f"BEYOND S: {name}: {k}: {BEYOND.get(k, 'S clears volatile memory at a start')}")
     print(f"{isa} steps of the victim, {sum(sum(c.values()) for c in how.values())} attacks, {bad} not in the model")

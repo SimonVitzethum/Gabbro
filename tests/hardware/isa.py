@@ -2,7 +2,7 @@
 """Single instructions of S on the processor this runs on, from random and corner-case states.
 
     isa.py run [--count N] > RUN       one record per instruction: state before, instruction, state after
-    isa.py judge ANSWERS               read the answers of model/Main.lean; exit 1 where S disagrees"""
+    isa.py judge RUN ANSWERS           read the answers of model/Main.lean; exit 1 where S disagrees"""
 import argparse, collections, ctypes, mmap, pathlib, random, struct, sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
@@ -24,7 +24,7 @@ def generate(rng, base):
     elif op == "div":
         if a in (0, 2): a = 3
         regs[a] = regs[a] or 1
-        regs[2] = regs[2] % regs[a]                               # the quotient fits; the trap is qemu.py's
+        regs[2] = regs[2] % regs[a]                               # the quotient fits: no trap
     elif op == "cmp" and rng.random() < .3: regs[b] = regs[a]
     elif op == "jmp": a, b = 7, 0
     elif op == "jcc": a, b = rng.randrange(6), 7
@@ -84,8 +84,10 @@ def main_run(a):
               state(6 if got[17] else 7, got[16], got[:16], cells(after)))
 
 
-def judge(path):
+def judge(run, path):
     count, bad = collections.Counter(), 0
+    if [x.split(None, 2)[1] for x in open(run)] != [x.split(None, 2)[1] for x in open(path)]:
+        sys.exit("not measured: records without an answer")
     for line in open(path):
         w = line.split()
         if w[0] != "isa" or w[2] not in ("ok", "DIFFERS"): sys.exit(f"not measured: {line}")
@@ -102,6 +104,6 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     s = p.add_subparsers(dest="cmd", required=True)
     r = s.add_parser("run"); r.add_argument("--count", type=int, default=5000); r.add_argument("--seed", type=int, default=1)
-    s.add_parser("judge").add_argument("answers")
+    j = s.add_parser("judge"); j.add_argument("run"); j.add_argument("answers")
     a = p.parse_args()
-    sys.exit(main_run(a) if a.cmd == "run" else judge(a.answers))
+    sys.exit(main_run(a) if a.cmd == "run" else judge(a.run, a.answers))
