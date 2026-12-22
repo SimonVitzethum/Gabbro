@@ -41,7 +41,8 @@ theorem effectsFaithfulB_refutable :
   intro h
   have hv : Visits emptyExec constCode plainHw 0 (TCtl.init constCode 0) [] (TCtl.init constCode 0) [] :=
     .here (.done _)
-  have h2 := (h.2.2 emptyExec rfl 0 [] _ [] (.const 0 0) rfl rfl (Or.inl rfl) (emptyExec_eventsOf 0) hv rfl rfl).2
+  have h2 := (h.2.2 emptyExec rfl 0 [] _ [] (.const 0 0) rfl rfl (Or.inl rfl) (emptyExec_eventsOf 0)
+    _ (Or.inr rfl) hv rfl rfl).2
   exact (h2 0 [.alloc] rfl rfl).2.1 _ (Silent.const 0 0)
 
 /-- One link from program `0`, sending on channel `7` to context `0` of program `1` as question `4`, and
@@ -203,8 +204,8 @@ theorem waitsOnB_notEnded_erfuellbar : ∃ (w : Wiring) (code : Code) (hw : Hw) 
     have h1 : emptyExec.event i = none := List.getElem?_nil
     rcases hi with hi | ⟨_, _, _, hi⟩ <;> rw [h1] at hi <;> cases hi
   refine ⟨[⟨0, 1, 0, 0, 0, 0, 0, 0⟩], { instr := fun _ => some (.take 0 0), entry := fun _ => 0 },
-    plainHw, 1, 0, emptyExec, 0, ⟨[], TCtl.init _ 0, 0, 0, Or.inl rfl, hne, emptyExec_eventsOf 0,
-    .here (.done _), rfl, rfl, ⟨⟨0, 1, 0, 0⟩, by rw [ho]; exact List.mem_cons_self, rfl, rfl, rfl⟩, ?_⟩, hne⟩
+    plainHw, 1, 0, emptyExec, 0, ⟨[], TCtl.init _ 0, TCtl.init _ 0, 0, 0, Or.inl rfl, hne, emptyExec_eventsOf 0,
+    Or.inr rfl, .here (.done _), rfl, rfl, ⟨⟨0, 1, 0, 0⟩, by rw [ho]; exact List.mem_cons_self, rfl, rfl, rfl⟩, ?_⟩, hne⟩
   intro j msg hj
   have h1 : emptyExec.event j = none := List.getElem?_nil
   rw [h1] at hj

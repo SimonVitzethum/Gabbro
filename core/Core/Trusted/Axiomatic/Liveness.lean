@@ -140,8 +140,9 @@ def BoundedFairChainB (E : Execution → Prop) (outside : Ctx → Bool) (b : Nat
     In poll cases `∀ f, x.Ends f h.base h.gen → f < n` says the polled cell (creation index `n`) is live at
     the end of `x` (no end/crash at or after its creation). -/
 inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) (device : Ctx → Bool) : Ctx → Prop where
-  | answer {c : Ctx} {evs : List (Nat × Ev)} {u : TCtl} {m q : Reg} :
-      x.NotEnded c → x.EventsOf c evs → Visits x code hw c (TCtl.init code c) evs u [] → u.owed = none →
+  | answer {c : Ctx} {evs : List (Nat × Ev)} {t0 u : TCtl} {m q : Reg} :
+      x.NotEnded c → x.EventsOf c evs → RestartTCtlOk code c t0 → Visits x code hw c t0 evs u [] →
+      u.owed = none →
       code.instr u.pc = some (.take m q) →
       (∃ i, x.event i = some (.ask c (u.reg q)) ∧ ∀ k, i < k → x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm) →
       (∀ j msg, x.event j = some (.recv c msg) → msg.qid = u.reg q → (∃ k,
@@ -150,21 +151,25 @@ inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) (device : C
       (∀ j' msg', u.msg m = some (j', msg') → msg'.qid = u.reg q →
         ∃ i, j' < i ∧ x.event i = some (.ask c (u.reg q))) →
       x.WaitingB code hw device c
-  | lock {c d : Ctx} {evs : List (Nat × Ev)} {u : TCtl} {lk rank : Nat} :
-      x.NotEnded c → x.EventsOf c evs → Visits x code hw c (TCtl.init code c) evs u [] → u.owed = none →
+  | lock {c d : Ctx} {evs : List (Nat × Ev)} {t0 u : TCtl} {lk rank : Nat} :
+      x.NotEnded c → x.EventsOf c evs → RestartTCtlOk code c t0 → Visits x code hw c t0 evs u [] →
+      u.owed = none →
       code.instr u.pc = some (.lock lk rank) →
       (∃ a r, x.event a = some (.lockAcquire d lk r) ∧ ∀ b, a < b → x.event b ≠ some (.lockRelease d lk) ∧
         x.event b ≠ some .crash ∧ x.event b ≠ some .crashWarm) →
       x.WaitingB code hw device d → x.WaitingB code hw device c
-  | join {c : Ctx} {evs : List (Nat × Ev)} {u : TCtl} {r : Reg} :
-      x.NotEnded c → x.EventsOf c evs → Visits x code hw c (TCtl.init code c) evs u [] → u.owed = none →
+  | join {c : Ctx} {evs : List (Nat × Ev)} {t0 u : TCtl} {r : Reg} :
+      x.NotEnded c → x.EventsOf c evs → RestartTCtlOk code c t0 → Visits x code hw c t0 evs u [] →
+      u.owed = none →
       code.instr u.pc = some (.join r) →
       (∀ e, ((∃ shp, x.event e = some (.endCtx (u.reg r) shp)) ∨ ∃ c₀ hs shp, x.event e =
         some (.preempt c₀ (u.reg r) hs shp)) →
         ∃ k, e < k ∧ (x.event k = some .crash ∨ x.event k = some .crashWarm)) →
       x.WaitingB code hw device (u.reg r) → x.WaitingB code hw device c
-  | poll {c d : Ctx} {evs : List (Nat × Ev)} {u : TCtl} {r k off : Reg} {order : Order} {ty width : Nat} {h : Handle} :
-      x.NotEnded c → x.EventsOf c evs → Visits x code hw c (TCtl.init code c) evs u [] → u.owed = none →
+  | poll {c d : Ctx} {evs : List (Nat × Ev)} {t0 u : TCtl} {r k off : Reg} {order : Order} {ty width : Nat}
+      {h : Handle} :
+      x.NotEnded c → x.EventsOf c evs → RestartTCtlOk code c t0 → Visits x code hw c t0 evs u [] →
+      u.owed = none →
       code.instr u.pc = some (.load r k off order ty width) → d ≠ c → device d = true →
       u.cap k ∈ x.heldList c x.size →
       h ∈ x.heldList d x.size → h.write = true → h.base = (u.cap k).base → h.gen = (u.cap k).gen →
@@ -172,16 +177,17 @@ inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) (device : C
         (∀ f, x.Ends f h.base h.gen → f < n) ∧ (∀ k, (x.event k = some .crash ∨ x.event k = some .crashWarm) → k < n)) →
       x.WaitingB code hw device d →
       x.WaitingB code hw device c
-  | pollAsked {c d : Ctx} {evs evs' : List (Nat × Ev)} {u u' : TCtl} {r k off : Reg} {order : Order} {ty width : Nat}
-      {tm tq : Reg} {h : Handle} :
-      x.NotEnded c → x.EventsOf c evs → Visits x code hw c (TCtl.init code c) evs u [] → u.owed = none →
+  | pollAsked {c d : Ctx} {evs evs' : List (Nat × Ev)} {t0 t0' u u' : TCtl} {r k off : Reg} {order : Order}
+      {ty width : Nat} {tm tq : Reg} {h : Handle} :
+      x.NotEnded c → x.EventsOf c evs → RestartTCtlOk code c t0 → Visits x code hw c t0 evs u [] →
+      u.owed = none →
       code.instr u.pc = some (.load r k off order ty width) → d ≠ c → device d = true →
       u.cap k ∈ x.heldList c x.size →
       h ∈ x.heldList d x.size → h.write = true → h.base = (u.cap k).base → h.gen = (u.cap k).gen →
       (∃ n size owner label kind purpose, x.Created n h.base size h.gen owner label kind purpose ∧ u.reg off < size ∧
         (∀ f, x.Ends f h.base h.gen → f < n) ∧ (∀ k, (x.event k = some .crash ∨ x.event k = some .crashWarm) → k < n)) →
       x.NotEnded d → x.StartedThisStart d → x.EventsOf d evs' →
-      Visits x code hw d (TCtl.init code d) evs' u' [] → u'.owed = none →
+      RestartTCtlOk code d t0' → Visits x code hw d t0' evs' u' [] → u'.owed = none →
       code.instr u'.pc = some (.take tm tq) →
       (∃ i, x.event i = some (.ask d (u'.reg tq)) ∧ ∀ k, i < k →
         x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm) →
@@ -191,8 +197,9 @@ inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) (device : C
       (∀ j' msg', u'.msg tm = some (j', msg') → msg'.qid = u'.reg tq →
         ∃ i, j' < i ∧ x.event i = some (.ask d (u'.reg tq))) →
       x.WaitingB code hw device c
-  | preempt {c : Ctx} {evs : List (Nat × Ev)} {u : TCtl} {r : Reg} :
-      x.NotEnded c → x.EventsOf c evs → Visits x code hw c (TCtl.init code c) evs u [] → u.owed = none →
+  | preempt {c : Ctx} {evs : List (Nat × Ev)} {t0 u : TCtl} {r : Reg} :
+      x.NotEnded c → x.EventsOf c evs → RestartTCtlOk code c t0 → Visits x code hw c t0 evs u [] →
+      u.owed = none →
       code.instr u.pc = some (.preempt r) →
       ((∃ lk rk, x.locksAt x.size lk = some (u.reg r, rk)) ∨ ∃ lk, (x.ticketsAt x.size).1 (u.reg r) lk ≠ none) →
       x.WaitingB code hw device (u.reg r) → x.WaitingB code hw device c

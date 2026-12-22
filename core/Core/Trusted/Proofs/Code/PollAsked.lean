@@ -150,9 +150,10 @@ theorem waitingB_pollAsked_erfuellbar :
         else (TCtl.init pollCodeB 0).msgLab r,
       pc := 3 }).next)
     (r := 0) (k := 0) (off := 0) (order := .na) (ty := 0) (width := 1)
-    (tm := 0) (tq := 0) (h := ⟨0, 0, true⟩) hnot1 hev1 (.here (.done _)) rfl rfl (by decide) rfl
+    (tm := 0) (tq := 0) (h := ⟨0, 0, true⟩) hnot1 hev1 (Or.inr rfl) (.here (.done _)) rfl rfl (by decide) rfl
     (by rw [hheld1]; exact List.mem_cons_self) (by rw [hheld0]; exact List.mem_cons_self)
-    rfl rfl rfl ?_ hnot0 (Or.inl rfl) pollExecB_eventsOf ?_ rfl rfl ?_ ?_ ?_
+    rfl rfl rfl ?_ hnot0 (Or.inl rfl) pollExecB_eventsOf (Or.inr rfl) ?_ rfl rfl
+    ?_ ?_ ?_
   · refine ⟨0, 1, 0, 0, .data, 0, Or.inl ⟨2, 0, fun _ => none, _, rfl⟩, by decide, ?_, ?_⟩
     · intro f hf
       rcases hf with ⟨_, _, _, _, hf, -, -⟩ | ⟨_, _, _, hf, -, -⟩ | ⟨_, _, _, hf, -, -⟩ <;>

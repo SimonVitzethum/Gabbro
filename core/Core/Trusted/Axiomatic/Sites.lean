@@ -20,7 +20,9 @@ namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
 
 /-- Context `c`, following the code as `Thread` does from control `t` through a prefix of the indexed events
-    `evs`, comes to control `u`, from which it follows the code through the rest `rest`. -/
+    `evs`, comes to control `u`, from which it follows the code through the rest `rest`: an instruction runs from
+    the control with the branches that join there closed (`TCtl.atJoin`), and a restart goes on from any control
+    `Thread` may restart from (`RestartTCtlOk`), so every step of a thread is one of its visits. -/
 inductive Visits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
     TCtl → List (Nat × Ev) → TCtl → List (Nat × Ev) → Prop where
   /-- The context is at `t`. -/
@@ -28,7 +30,7 @@ inductive Visits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
       Thread x code hw c t evs → Visits x code hw c t evs t evs
   /-- An instruction without an event, then on. -/
   | silent {t t' u : TCtl} {ins : Instr} {evs rest : List (Nat × Ev)} (dm w : Nat) :
-      t.owed = none → code.instr t.pc = some ins → Silent x hw.hash c (nextIndex x evs) t ins t' →
+      t.owed = none → code.instr t.pc = some ins → Silent x hw.hash c (nextIndex x evs) (t.atJoin code.joinAt) ins t' →
       x.DomainAt c (nextIndex x evs) dm →
       Visits x code hw c { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ }
         evs u rest →
@@ -36,7 +38,7 @@ inductive Visits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
   /-- An instruction with an event, then on. -/
   | emit {t t' u : TCtl} {ins : Instr} {i : Nat} {e : Ev} {evs rest : List (Nat × Ev)} (dm w : Nat) :
       t.owed = none → code.instr t.pc = some ins →
-      Emits x hw (fun ins' => hw.dur ins' w (t.view ins')) c i t ins e t' → x.DomainAt c i dm →
+      Emits x hw (fun ins' => hw.dur ins' w (t.view ins')) c i (t.atJoin code.joinAt) ins e t' → x.DomainAt c i dm →
       Visits x code hw c { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ }
         evs u rest →
       Visits x code hw c t ((i, e) :: evs) u rest
@@ -58,12 +60,10 @@ inductive Visits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
   /-- An answer arrives, then on. -/
   | answer {t u : TCtl} {i : Nat} {m : Message} {evs rest : List (Nat × Ev)} :
       Visits x code hw c t evs u rest → Visits x code hw c t ((i, .recv c m) :: evs) u rest
-  /-- A crash, then on from the entry. -/
-  | crash {t u : TCtl} {i : Nat} {evs rest : List (Nat × Ev)} :
-      Visits x code hw c (TCtl.init code c) evs u rest → Visits x code hw c t ((i, .crash) :: evs) u rest
-  /-- A warm restart, then on from the entry. -/
-  | crashWarm {t u : TCtl} {i : Nat} {evs rest : List (Nat × Ev)} :
-      Visits x code hw c (TCtl.init code c) evs u rest → Visits x code hw c t ((i, .crashWarm) :: evs) u rest
+  /-- A crash or a warm restart, then on from the entry. -/
+  | crash {t t0 u : TCtl} {i : Nat} {e : Ev} {evs rest : List (Nat × Ev)} :
+      e = .crash ∨ e = .crashWarm → RestartTCtlOk code c t0 → Visits x code hw c t0 evs u rest →
+      Visits x code hw c t ((i, e) :: evs) u rest
   /-- A register changes by itself, then on. -/
   | glitch {t u : TCtl} {i : Nat} {r : Reg} {v : Nat} {h : Handle} {evs rest : List (Nat × Ev)} :
       hw.cpuFaults = true → t.owed = none →
@@ -74,17 +74,12 @@ inductive Visits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
       Visits x code hw c { t.put r v (t.lab r) with
         cap := fun q => if q = r then h else t.cap q, pc := npc } evs u rest →
       Visits x code hw c t ((i, .glitchPc c t.pc r v h npc) :: evs) u rest
-  /-- The context stops, the tick and touch of its stop and answers follow, then a crash, then on from the
-      entry (as `Thread.stopCrash`). -/
-  | stopCrash {t u : TCtl} {i k : Nat} {evs rest rest' : List (Nat × Ev)} (dm : Nat) :
+  /-- The context stops, the tick and touch of its stop and answers follow, then a crash or a warm restart,
+      then on from the entry (as `Thread.stopCrash`). -/
+  | stopCrash {t t0 u : TCtl} {i k : Nat} {e : Ev} {evs rest rest' : List (Nat × Ev)} (dm : Nat) :
       t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → Ended x hw c dm t evs →
-      Visits x code hw c (TCtl.init code c) rest u rest' →
-      Visits x code hw c t ((i, .endCtx c (t.atJoin code.joinAt).ctlLab) :: (evs ++ (k, .crash) :: rest)) u rest'
-  /-- The context stops, then a warm restart, then on from the entry. -/
-  | stopCrashWarm {t u : TCtl} {i k : Nat} {evs rest rest' : List (Nat × Ev)} (dm : Nat) :
-      t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → Ended x hw c dm t evs →
-      Visits x code hw c (TCtl.init code c) rest u rest' →
-      Visits x code hw c t ((i, .endCtx c (t.atJoin code.joinAt).ctlLab) :: (evs ++ (k, .crashWarm) :: rest)) u rest'
+      e = .crash ∨ e = .crashWarm → RestartTCtlOk code c t0 → Visits x code hw c t0 rest u rest' →
+      Visits x code hw c t ((i, .endCtx c (t.atJoin code.joinAt).ctlLab) :: (evs ++ (k, e) :: rest)) u rest'
 
 /-- The effect class of an event of B, if it has one, as `Step.effect` of the step it reads. -/
 def Ev.effect : Ev → Option Effect
@@ -131,13 +126,13 @@ def EffectsFaithfulB (E : Execution → Prop) (code : Code) (hw : Hw) (outside :
   (∀ s, s < sites.length → ∃ pc, siteOf pc = some s) ∧
   (∀ pc pc' s, siteOf pc = some s → siteOf pc' = some s → pc = pc') ∧
   ∀ x, E x → ∀ c evs u rest ins, outside c = false → isDevice c = false → x.Runs c → x.EventsOf c evs →
-    Visits x code hw c (TCtl.init code c) evs u rest → u.owed = none →
+    ∀ t0, RestartTCtlOk code c t0 → Visits x code hw c t0 evs u rest → u.owed = none →
     code.instr u.pc = some ins →
-    (∀ w i e t' ef, Emits x hw (fun ins' => hw.dur ins' w (u.view ins')) c i u ins e t' →
+    (∀ w i e t' ef, Emits x hw (fun ins' => hw.dur ins' w (u.view ins')) c i (u.atJoin code.joinAt) ins e t' →
       e.effect = some ef → ∃ s es, siteOf u.pc = some s ∧ sites[s]? = some es ∧ ef ∈ es) ∧
     (∀ s es, siteOf u.pc = some s → sites[s]? = some es →
-      ins ≠ .stop ∧ (∀ t', ¬ Silent x hw.hash c (nextIndex x rest) u ins t') ∧
-      ∀ w i e t', Emits x hw (fun ins' => hw.dur ins' w (u.view ins')) c i u ins e t' →
+      ins ≠ .stop ∧ (∀ t', ¬ Silent x hw.hash c (nextIndex x rest) (u.atJoin code.joinAt) ins t') ∧
+      ∀ w i e t', Emits x hw (fun ins' => hw.dur ins' w (u.view ins')) c i (u.atJoin code.joinAt) ins e t' →
         ∃ ef, e.effect = some ef ∧ ef ∈ es)
 
 /-- Site `s` is reached in some execution in `E` by a context of the program that runs no device: the context
@@ -146,6 +141,7 @@ def SiteReachedB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx
     (isDevice : Ctx → Bool) (s : Nat) : Prop :=
   ∃ x c evs u i e rest ins w t', E x ∧ outside c = false ∧ isDevice c = false ∧ x.Runs c ∧ x.EventsOf c evs ∧
     Visits x code hw c (TCtl.init code c) evs u ((i, e) :: rest) ∧ siteOf u.pc = some s ∧ u.owed = none ∧
-    code.instr u.pc = some ins ∧ Emits x hw (fun ins' => hw.dur ins' w (u.view ins')) c i u ins e t'
+    code.instr u.pc = some ins ∧
+    Emits x hw (fun ins' => hw.dur ins' w (u.view ins')) c i (u.atJoin code.joinAt) ins e t'
 
 end Gabbro.Core.Axiomatic

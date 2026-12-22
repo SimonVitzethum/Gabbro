@@ -132,7 +132,8 @@ noncomputable def endViewSeg (l : Link) (xs : Nat → Execution) (dlv : DlvB) (k
     the wire's `dst`), of which every answer since the last crash is one it has taken (as `WaitingB`), in
     any round of the session. -/
 def WaitsOnB (w : Wiring) (code : Code) (hw : Hw) (k k' : Nat) (x : Execution) (c : Ctx) : Prop :=
-  ∃ evs u m q, x.StartedThisStart c ∧ x.NotEnded c ∧ x.EventsOf c evs ∧ Visits x code hw c (TCtl.init code c) evs u [] ∧
+  ∃ evs t0 u m q, x.StartedThisStart c ∧ x.NotEnded c ∧ x.EventsOf c evs ∧ RestartTCtlOk code c t0 ∧
+    Visits x code hw c t0 evs u [] ∧
     u.owed = none ∧ code.instr u.pc = some (.take m q) ∧ w.Feeds k' k c (u.reg q) ∧
     ∀ j msg, x.event j = some (.recv c msg) → msg.qid = u.reg q → (∃ i,
       (x.event i = some .crash ∨ x.event i = some .crashWarm) ∧ Hb x j i) ∨
@@ -140,7 +141,8 @@ def WaitsOnB (w : Wiring) (code : Code) (hw : Hw) (k k' : Nat) (x : Execution) (
 /-- Context `c` of program `k` waits at the end of `x` at question `qid` for a linked message
     from program `k'`: `WaitsOnB` with the waiting question named (`u.reg q = qid`). -/
 def WaitsOnBQ (w : Wiring) (code : Code) (hw : Hw) (k k' : Nat) (x : Execution) (c qid : Ctx) : Prop :=
-  ∃ evs u m q, x.StartedThisStart c ∧ x.NotEnded c ∧ x.EventsOf c evs ∧ Visits x code hw c (TCtl.init code c) evs u [] ∧
+  ∃ evs t0 u m q, x.StartedThisStart c ∧ x.NotEnded c ∧ x.EventsOf c evs ∧ RestartTCtlOk code c t0 ∧
+    Visits x code hw c t0 evs u [] ∧
     u.owed = none ∧ code.instr u.pc = some (.take m q) ∧ u.reg q = qid ∧ w.Feeds k' k c qid ∧
     ∀ j msg, x.event j = some (.recv c msg) → msg.qid = u.reg q → (∃ i,
       (x.event i = some .crash ∨ x.event i = some .crashWarm) ∧ Hb x j i) ∨
