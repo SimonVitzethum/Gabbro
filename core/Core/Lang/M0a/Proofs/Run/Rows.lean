@@ -1,5 +1,6 @@
 module
 
+public import Core.Lang.M0a.Proofs.Decls.Single
 public import Core.Lang.M0a.Proofs.Decls.Static
 public import Core.Lang.M0a.Proofs.Run.World
 public import Core.Trusted.Proofs.Platform.Hardware

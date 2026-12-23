@@ -44,7 +44,13 @@ theorem low_le (num : Name → Nat) (b : Body) : ∀ vs n, n ≤ (b.low num vs n
       omega
     · dsimp only
       omega
-  | more f on => exact (f.off on).elim
+  | more f on xs es b e k _ ihe ih =>
+    intro vs n
+    unfold Body.low
+    split
+    · exact Nat.le_trans (Nat.le_add_right n 3) (Nat.le_trans (ihe _ _) (ih _ _))
+    · exact ih _ _
+    · exact Nat.le_refl n
   | assert c k ih => exact fun vs n => Nat.le_trans (Nat.le_succ n) (ih _ _)
 
 theorem bit_eq_zero {b : Bool} (h : b = false) : bit b = 0 := by rw [h]; rfl

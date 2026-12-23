@@ -13,10 +13,10 @@ public import Core.Trusted.Platform.S.Contract
 
 namespace Gabbro.Core.Lang.M0a
 
-/-- The variable holds a value that has to be freed or taken. -/
+/-- The variable holds a value that has to be freed or taken, or a context that has to be waited for. -/
 def Slot.living (s : Slot) : Bool :=
   match s.shape with
-  | .arr .. | .ans _ => true
+  | .arr .. | .ans _ | .ctx => true
   | .word .. | .gone => false
 
 /-- Names and shapes of the variables: what all ways to a place have to agree on. -/
@@ -260,6 +260,21 @@ def Body.check (g : Decls) : Body → Place → Res (List Place)
   | .assert c k, p => do
     c.ty g p.vars
     k.check g { p with facts := ← assumeAll true (some .assertUnproven) p.vars c.all p.facts }
-  | .more f h .., _ => absurd h f.off
+  | .more f _ xs es b e k, p => match f, xs with
+    | .start, [j, w] => do
+      need (es.isEmpty && b.isDone) .notInModel
+      need (g.workers.contains w) (wrongName g p.vars w)
+      let ws ← e.check g p
+      need ws.isEmpty .handlerFallsThrough
+      newName g p.vars j
+      k.check g { p with vars := ⟨j, .ctx, .const 0⟩ :: p.vars }
+    | .wait, [j] => do
+      need (es.isEmpty && b.isDone && e.isDone) .notInModel
+      match findSlot p.vars j with
+      | some ⟨_, .ctx, _⟩ => pure ()
+      | some ⟨_, .gone, _⟩ => .error .usedAfterMove
+      | _ => .error (wrongName g p.vars j)
+      k.check g { p with vars := goneSlot p.vars j }
+    | _, _ => .error .notInModel
 
 end Gabbro.Core.Lang.M0a

@@ -2,6 +2,7 @@ module
 
 public import Core.Lang.M0a.Proofs.Sound.Frame
 public import Core.Lang.M0a.Proofs.Sound.Place
+public import Core.Lang.M0a.Proofs.Decls.More
 
 /-
   A checked block never goes wrong, form by form: every statement but the loop and the blocks of an `if`.
@@ -361,6 +362,41 @@ theorem good_poll {x a : Name} {mu : Bool} {n : Nat} (ihh : Good d num h) (ih : 
       cases hq
   · cases hc
   · cases hc
+
+theorem good_more {f : Form} {on : f.on = true} {xs : List Name} {es : List Num} {b e : Body} (ihe : Good d num e)
+    (ih : Good d num k) : Good d num (.more f on xs es b e k) := by
+  intro p ps s ms tr o hc ⟨σ, hp⟩ hr
+  cases more_ok hc with
+  | start _ _ he h5 hc' =>
+    cases hr with
+    | cut => exact ⟨hp.fine, nofun⟩
+    | wrong hb => exact hb.elim
+    | started hk =>
+      exact ih hc' ⟨σ, hp.cons (l := ⟨_, .ctx, .const 0⟩) (v := .ctx (num _)) ⟨rfl, hp.base, (zero_word hp.sat).2,
+          trivial⟩
+        (newName_ok h5) (by
+          rw [held_cons, show held [⟨_, .ctx, .const 0⟩] = 0 from rfl, Nat.zero_add]
+          exact hp.room)⟩ hk
+    | startRefused hk ho =>
+      refine ⟨(ihe he ⟨σ, hp⟩ hk).1, fun s' he => ?_⟩
+      rw [he] at ho
+      exact ho.elim
+    | startRefusedOn hk =>
+      obtain ⟨q, hq, _⟩ := (ihe he ⟨σ, hp⟩ hk).2 _ rfl
+      cases hq
+  | wait _ _ hf hc' =>
+    cases hr with
+    | cut => exact ⟨hp.fine, nofun⟩
+    | wrong hb =>
+      obtain ⟨v, hv, hi⟩ := hp.vars.find hf
+      have hi := hi.fits
+      cases v with
+      | ctx c =>
+        have hb : s.context _ = none := hb
+        rw [Vals.context, hv] at hb
+        cases hb
+      | _ => exact hi.elim
+    | waited _ hk => exact ih hc' ⟨σ, hp.gone⟩ hk
 
 theorem good_assert {c : Cond} (ih : Good d num k) : Good d num (.assert c k) := by
   intro p ps s ms tr o hc ⟨σ, hp⟩ hr

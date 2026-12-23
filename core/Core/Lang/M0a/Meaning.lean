@@ -22,6 +22,8 @@ inductive Val where
   | ans (q : Nat)
   /-- An array that was freed, or an answer that was taken. -/
   | gone
+  /-- A context that was started, by its number. -/
+  | ctx (c : Nat)
   deriving DecidableEq
 
 /-- The variables with their values, from the last to the first. -/
@@ -39,6 +41,9 @@ def Vals.word (s : Vals) (x : Name) : Option Nat := match s.find x with | some (
 def Vals.array (s : Vals) (a : Name) : Option (List Nat) := match s.find a with | some (.arr ws) => some ws | _ => none
 /-- The number of the question whose answer `p` waits for. -/
 def Vals.quest (s : Vals) (p : Name) : Option Nat := match s.find p with | some (.ans q) => some q | _ => none
+
+/-- The number of the context `j` that was started. -/
+def Vals.context (s : Vals) (j : Name) : Option Nat := match s.find j with | some (.ctx c) => some c | _ => none
 
 /-- The result of an operator on two words, if it has one: the plain ones are those of the integers and have to be
     words again, the wrapping ones are taken modulo `2 ^ 64`. -/
@@ -95,7 +100,7 @@ def Num.sides (s : Vals) (m : Num) : Option (Nat × Nat) :=
     differences no less than zero. -/
 def Smaller (d u : Nat × Nat) : Prop := d.2 ≤ d.1 ∧ u.2 ≤ u.1 ∧ d.1 - d.2 < u.1 - u.2
 
-/-- An exchange with the outside. -/
+/-- An exchange with the outside or with the other contexts. -/
 inductive Exchange where
   /-- The word `w` goes out on channel or question `c`. -/
   | send (c w : Nat)
@@ -105,6 +110,14 @@ inductive Exchange where
   | room (n : Nat) (granted : Bool)
   /-- A look for the answer to question `q` finds it, or nothing. -/
   | look (q : Nat) (answer : Option Nat)
+  /-- Context `c` is started, or the start is refused. -/
+  | start (c : Nat) (ok : Bool)
+  /-- Context `c` has come to its end. -/
+  | wait (c : Nat)
+  /-- Point `p` of the order of start is reached. -/
+  | mark (p : Nat)
+  /-- What follows relies on point `p`. -/
+  | require (p : Nat)
   deriving DecidableEq
 
 /-- How the run of a block goes on: to its end with these values, to a `return`, only watched up to here, where the
@@ -144,7 +157,10 @@ def Body.stuck (s : Vals) : Body → Prop
   | .ite c _ _ | .alt c _ _ _ => c.run s = none
   | .loop c invs m _ _ => ¬ Holds s invs ∨ c.run s = none ∨ (c.run s = some true ∧ m.sides s = none)
   | .assert c _ => c.run s ≠ some true
-  | .more f h .. => absurd h f.off
+  | .more f _ xs .. => match f, xs with
+    | .start, [_, _] => False
+    | .wait, [j] => s.context j = none
+    | _, _ => True
 
 /-- The first `j` looks for the answer to question `q` find nothing. -/
 abbrev missed (q j : Nat) : List Exchange := List.replicate j (.look q none)
@@ -238,9 +254,34 @@ inductive Run (num : Name → Nat) : Vals → Body → List Exchange → Outcome
       Run num s (.loop c invs m b k) tr .wrong
   | assert {s : Vals} {c : Cond} {k : Body} {tr : List Exchange} {o : Outcome} :
       c.run s = some true → Run num s k tr o → Run num s (.assert c k) tr o
+  /-- The context runs. -/
+  | started {s : Vals} {on : Form.start.on = true} {j f : Name} {es : List Num} {b e k : Body} {tr : List Exchange}
+      {o : Outcome} : Run num ((j, .ctx (num j)) :: s) k tr o →
+      Run num s (.more .start on [j, f] es b e k) (.start (num j) true :: tr) o
+  /-- The start is refused. -/
+  | startRefused {s : Vals} {on : Form.start.on = true} {j f : Name} {es : List Num} {b e k : Body}
+      {tr : List Exchange} {o : Outcome} : Run num s e tr o → o.stops →
+      Run num s (.more .start on [j, f] es b e k) (.start (num j) false :: tr) o
+  /-- The block for the refusal comes to its end. -/
+  | startRefusedOn {s s' : Vals} {on : Form.start.on = true} {j f : Name} {es : List Num} {b e k : Body}
+      {tr : List Exchange} : Run num s e tr (.fin s') →
+      Run num s (.more .start on [j, f] es b e k) (.start (num j) false :: tr) .wrong
+  | waited {s : Vals} {on : Form.wait.on = true} {j : Name} {es : List Num} {b e k : Body} {c : Nat}
+      {tr : List Exchange} {o : Outcome} : s.context j = some c → Run num (s.put j .gone) k tr o →
+      Run num s (.more .wait on [j] es b e k) (.wait c :: tr) o
 
-/-- The program runs with the exchanges `tr` to the outcome `o`: its entry starts without variables, and where its body
-    comes to its end the program has ended. -/
-def Prog.Runs (num : Name → Nat) (p : Prog) (tr : List Exchange) (o : Outcome) : Prop := Run num [] p.body tr o
+/-- The initialisation of the static variables from the `n`-th on: each relies on those named after `after`, and is a
+    point of the order of start. -/
+def openingFrom (point : Name → Nat) : Nat → List Static → List Exchange
+  | _, [] => []
+  | n, s :: l => s.after.map (fun x => .require (point x)) ++ .mark n :: openingFrom point (n + 1) l
+
+/-- The initialisation of the static variables. -/
+def Prog.opening (p : Prog) : List Exchange := openingFrom p.point 1 p.statics
+
+/-- The program runs with the exchanges `tr` to the outcome `o`: the static variables are initialised, then its entry
+    starts, and where its body comes to its end the program has ended. -/
+def Prog.Runs (num : Name → Nat) (p : Prog) (tr : List Exchange) (o : Outcome) : Prop :=
+  (o = .cut [] ∧ tr <+: p.opening) ∨ ∃ tr', tr = p.opening ++ tr' ∧ Run num [] p.main tr' o
 
 end Gabbro.Core.Lang.M0a

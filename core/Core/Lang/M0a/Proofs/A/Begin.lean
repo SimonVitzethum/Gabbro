@@ -15,28 +15,28 @@ namespace Gabbro.Core.Lang.M0a
 
 open Gabbro.Core.Ref Gabbro.Core.Goal
 
-/-- What a loader or a crash hands over to the program: its entry, words in its registers, no answer, no question asked
-    and no cell of its own. -/
+/-- What a loader or a crash hands over to the program: each context at its entry, with words in its registers, no
+    answer, no question asked and no cell of its own. -/
 structure Begins (code : Code) (decl : Decl) (hw : Hw) (u : CSys) : Prop where
   world : World decl hw.pageWords u.ref
-  ended : u.ref.ended 0 = false
-  bare : ∀ b x, ¬ Mine u.ref b x
+  ended : ∀ c, u.ref.ended c = false
+  bare : ∀ c b x, ¬ Mine u.ref b x c
   asked : u.ref.askedBy = []
-  ctl : AdmissibleCtlOne code 0 (u.ctl 0) ∨ u.ctl 0 = Ctl.init code 0
+  ctl : ∀ c, AdmissibleCtlOne code c (u.ctl c) ∨ u.ctl c = Ctl.init code c
 
 variable {code : Code} {decl : Decl} {hw : Hw} {u v w : CSys}
 
 theorem Begins.pc (h : Begins code decl hw u) : (u.ctl 0).pc = code.entry 0 :=
-  h.ctl.elim And.left fun h => by rw [h]; rfl
+  (h.ctl 0).elim And.left fun h => by rw [h]; rfl
 
 theorem Begins.word (h : Begins code decl hw u) (r : Reg) : (u.ctl 0).reg r < wordBound := by
-  rcases h.ctl with h | h
+  rcases h.ctl 0 with h | h
   · exact (h.2.1 r).2.2.2.2.2.2.1
   · rw [h]
     exact word_pos
 
 theorem Begins.msg (h : Begins code decl hw u) (r : Reg) : (u.ctl 0).msg r = none := by
-  rcases h.ctl with h | h
+  rcases h.ctl 0 with h | h
   · exact (h.2.1 r).2.2.2.2.1
   · rw [h]
     rfl
@@ -51,7 +51,7 @@ theorem Begins.whole (h : Begins code decl hw u) (ρ : Nat → Reg) (W : List Na
     Whole decl hw ρ W M (found ρ u) u where
   left := {
     world := h.world
-    ended := h.ended
+    ended := h.ended 0
     num := fun _ _ => rfl
     word := fun r => h.word (ρ r)
     msg := fun r _ => by rw [h.msg]; rfl
@@ -59,28 +59,31 @@ theorem Begins.whole (h : Begins code decl hw u) (ρ : Nat → Reg) (W : List Na
     apart := fun _ _ _ _ _ h => absurd rfl h
     grip := fun _ _ h => absurd rfl h }
   right := {
-    cover := fun b x hx => (h.bare b x hx).elim
+    cover := fun b x hx => (h.bare 0 b x hx).elim
     room := fun bs _ hb => by
       cases bs with
       | nil => exact Nat.zero_le _
-      | cons b bs => obtain ⟨x, hx⟩ := hb b List.mem_cons_self; exact (h.bare b x hx).elim }
+      | cons b bs => obtain ⟨x, hx⟩ := hb b List.mem_cons_self; exact (h.bare 0 b x hx).elim }
 
 /-- A state without cells, handles and answers, where only context 0 has started. -/
 theorem bare_world {s : State} (h1 : ∀ c, s.started c = decide (c = 0)) (h2 : s.durRegion = none)
     (h3 : ∀ b x, s.cells b = some x → x.state = .freed) (h4 : ∀ c, s.held c = []) (h5 : s.devCache = [])
-    (h6 : s.received = []) (pw : Nat) : World decl pw s ∧ ∀ b x, ¬ Mine s b x :=
+    (h6 : s.received = []) (pw : Nat) : World decl pw s ∧ ∀ c b x, ¬ Mine s b x c :=
   ⟨⟨h1, h2, fun b _ x _ hx _ h => absurd (h3 b x hx) h, fun b x hx h => absurd (h3 b x hx) h,
     fun c cap _ h => by rw [h4] at h; (cases h), fun _ h => by rw [h5] at h; (cases h),
       fun _ h => by rw [h6] at h; (cases h)⟩,
-    fun b x h => by have := h.2.1; rw [h3 b x h.1] at this; cases this⟩
+    fun _ b x h => by have := h.2.1; rw [h3 b x h.1] at this; cases this⟩
 
 /-- After a crash the program starts again. -/
-theorem Begins.crash {ctl : Ctx → Ctl} (h : World decl hw.pageWords u.ref) (hc : RestartCtlOk code ctl) :
+theorem Begins.again {ctl : Ctx → Ctl} (h : u.ref.durRegion = none) (hc : RestartCtlOk code ctl) :
     Begins code decl hw ⟨Step.apply u.ref .crash, ctl, u.uarch, u.timeline⟩ := by
-  obtain ⟨h1, h2⟩ := bare_world (decl := decl) (s := Step.apply u.ref .crash) (fun _ => rfl) h.durable (fun b x hx => by
+  obtain ⟨h1, h2⟩ := bare_world (decl := decl) (s := Step.apply u.ref .crash) (fun _ => rfl) h (fun b x hx => by
     obtain ⟨y, _, rfl⟩ := Option.map_eq_some_iff.mp hx
     rfl) (fun _ => rfl) rfl rfl hw.pageWords
-  exact ⟨h1, rfl, h2, rfl, hc 0⟩
+  exact ⟨h1, fun _ => rfl, h2, rfl, hc⟩
+
+theorem Begins.crash {ctl : Ctx → Ctl} (h : World decl hw.pageWords u.ref) (hc : RestartCtlOk code ctl) :
+    Begins code decl hw ⟨Step.apply u.ref .crash, ctl, u.uarch, u.timeline⟩ := .again h.durable hc
 
 /-- Every start the goal allows is one. -/
 theorem Begins.free {s : State} {ctl : Ctx → Ctl} {ua : Nat → Nat} (h : AdmissibleStart s) (hd : s.durRegion = none)
@@ -90,11 +93,11 @@ theorem Begins.free {s : State} {ctl : Ctx → Ctl} {ua : Nat → Nat} (h : Admi
   obtain ⟨h9, h10⟩ := bare_world
     (decl := decl) (s := s) (fun c => by rw [h6]) hd (fun b x hx => by rw [h1] at hx; cases hx)
     (fun c => by rw [h2]) h8 h4 hw.pageWords
-  exact ⟨h9, by rw [h3], h10, h5, .inl (hc 0)⟩
+  exact ⟨h9, fun _ => by rw [h3], h10, h5, fun c => .inl (hc c)⟩
 
 theorem Begins.init (code : Code) (decl : Decl) (hw : Hw) (dom : Ctx → Domain) : Begins code decl hw
     (codeInit code dom none) :=
-  ⟨empty_world decl hw.pageWords dom, rfl, fun _ _ h => (by cases h.1), rfl, .inr rfl⟩
+  ⟨empty_world decl hw.pageWords dom, fun _ => rfl, fun _ _ _ h => (by cases h.1), rfl, fun _ => .inr rfl⟩
 
 variable {p : Prog} {n : Nat} {tr : List Exchange}
 
@@ -112,44 +115,22 @@ theorem Prog.Ok.stands (hp : p.Ok) (hw' : Selected p.text hw)
   have hf : Follows (elaborateText p.text) (Decl.ofText p.text) hw (wordReg p.text) p.code.regs p.decls.memory
       (p.found w)
       p.code (p.headLines.length + p.code.size) n tr u :=
-    lines_back (hp.calm hw') Prog.Ok.names p.code Prog.Ok.holding (fun _ => id) (hp.spot hnew) (hb.whole _ _ _)
-      (hb.pc.trans (hp.entry 0)) h
+    lines_back (hp.calm hw') (hp.calm hw').main Prog.Ok.names p.code Prog.Ok.holding (fun _ => id) (hp.spotEntry hnew)
+        (fun _ => .off)
+      (hb.whole _ _ _)
+      (hb.pc.trans (hp.entry 0)) (h.walk (hp.calm hw'))
   rcases hf with h | ⟨S, _, _, t1, t2, _, h1, _⟩
   · exact h
-  · rcases whole_lines h1 with ⟨S, _, h4 | h4⟩ | ⟨_, h4⟩
+  · rcases hp.bodyRuns p.zero_context hnew (by rw [p.codeOf_zero]; exact h1) with ⟨_, h4⟩ | ⟨_, _, _, _, _, _, h4⟩
     · cases h4
-    · cases h4
-    · exact h4.elim
+    · rcases h4 with h4 | h4 <;> cases h4
 
 /-- Preservation from any start: between two crashes a run is a run of the source from its beginning. -/
 theorem Prog.Ok.backNew (hp : p.Ok) (hw' : Selected p.text hw)
     (hb : Begins (elaborateText p.text) (Decl.ofText p.text) hw w)
     (h : Goes (elaborateText p.text) (Decl.ofText p.text) hw n w tr u) :
-    ∃ o, p.Runs p.number tr o ∧ o ≠ .wrong ∧ (u.ref.ended 0 = true → o.over) := by
-  have hl := hp.linesNew (hb.new (wordReg p.text))
-  have ends : ∀ {o}, Lines (p.found w) p.code tr o → (u.ref.ended 0 = true → o = .ret) → o ≠ .wrong → o.stops →
-      ∃ o, p.Runs p.number tr o ∧ o ≠ .wrong ∧ (u.ref.ended 0 = true → o.over) := by
-    intro o h1 h3 _ _
-    rcases whole_lines h1 with ⟨S, h4, _⟩ | ⟨h4, _⟩
-    · obtain ⟨o', h5, h6⟩ := hl.back _ _ h4
-      cases o' with
-      | fin s => exact ⟨_, h5, nofun, fun _ => trivial⟩
-      | _ => exact h6.elim
-    · obtain ⟨o', h5, h6⟩ := hl.back _ _ h4
-      refine ⟨o', h5, fun he => hp.sound _ (he ▸ h5), fun he => ?_⟩
-      rw [h3 he] at h6
-      cases o' with
-      | cut => exact h6.elim
-      | _ => exact trivial
-  rcases hp.stands hw' hb h with ⟨_, _, _, h1⟩ | ⟨S, h0, h1⟩
-  · exact ends h1 (fun _ => rfl) nofun trivial
-  · refine ends (o := .cut) ?_ (fun h => ?_) nofun trivial
-    · rcases h1 with ⟨_, h1⟩ | ⟨a, h1, _⟩
-      · exact h1
-      · have := h1.on (ev := []) (e := .cut) trivial fun _ => .cut _ _
-        rwa [List.append_nil] at this
-    · rw [h0.1.ended] at h
-      cases h
+    ∃ o, p.Runs p.number tr o ∧ o ≠ .wrong ∧ (u.ref.ended 0 = true → o.over) :=
+  hp.source (hb.new _) (hp.stands hw' hb h)
 
 /-- What the machine has on record as asked are the questions of the run since the start. -/
 theorem asked_step (hf : ∀ i, code.instr (u.ctl 0).pc = some i → InstrForm i) (hu : World decl hw.pageWords u.ref)

@@ -23,6 +23,7 @@ theorem Same.skip (h : Same L R S) (g : Nat) : Same ((true, g) :: L) R S :=
 theorem same_does (hd : a.Does R ev S) (h : Same L R R') (hg : a.gets ⊆ L) :
     ∃ S', a.Does R' ev S' ∧ Same (a.puts ++ L) S S' := by
   cases hd with
+  | more => exact (Extra.off _ (by assumption)).elim
   | @load x g i w ws h1 h2 =>
     have hi := h.num i (hg (.head _))
     exact ⟨_, .load (by rw [← h.arr]; exact h1) (by rw [← hi]; exact h2), h.set _ _⟩

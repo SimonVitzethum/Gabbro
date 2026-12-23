@@ -145,12 +145,12 @@ theorem ends_cont {t e k : Body} {c : Cond} (h : (Body.alt c t e k).ends = true)
 theorem ends_stops {num : Name → Nat} {s : Vals} {b : Body} {tr : List Exchange} {o : Outcome}
     (h : Run num s b tr o) (hb : b.ends = true) : o.stops := by
   induction h with
-  | cut | wrong | ret | refusedOn | lateOn | askSent | looking | loopWrong => trivial
+  | cut | wrong | ret | startRefusedOn _ _ | refusedOn | lateOn | askSent | looking | loopWrong => trivial
   | done => cases hb
   | letNum _ _ ih | setNum _ _ _ ih | letLoad _ _ _ _ ih | setLoad _ _ _ _ _ ih | store _ _ _ _ _ ih
   | granted _ _ ih | free _ _ ih | send _ _ ih | ask _ _ ih | answered _ _ _ _ ih | ite _ _ _ _ ih
-  | loopEnd _ _ _ ih | assert _ _ ih => exact ih hb
-  | refused _ _ hs | late _ _ hs | iteStop _ _ hs | altStop _ _ hs | loopStop _ _ _ _ hs => exact hs
+  | loopEnd _ _ _ ih | assert _ _ ih | started _ ih | waited _ _ ih => exact ih hb
+  | startRefused _ hs | refused _ _ hs | late _ _ hs | iteStop _ _ hs | altStop _ _ hs | loopStop _ _ _ _ hs => exact hs
   | loopPass _ _ _ _ _ _ _ _ _ ih => exact ih hb
   | @alt _ _ _ b _ _ _ _ _ _ _ _ _ ih1 ih2 =>
     rcases ends_cont hb with ⟨_, h1, h2⟩ | h

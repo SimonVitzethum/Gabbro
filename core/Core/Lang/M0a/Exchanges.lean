@@ -19,17 +19,27 @@ def granted : Option Step → Bool
   | some (.alloc ..) | some (.allocFresh ..) => true
   | _ => false
 
-/-- What an instruction with the reference step `r` exchanges, in state `s` with the registers `l`. -/
-def shown (s : State) (l : Ctl) (r : Option Step) : Instr → List Exchange
+/-- The context was started. -/
+def startedBy : Option Step → Bool
+  | some (.spawn ..) => true
+  | _ => false
+
+/-- What an instruction of context `me` with the reference step `r` exchanges, in state `s` with the registers `l`. -/
+def shown (s : State) (l : Ctl) (r : Option Step) (i : Instr) (me : Ctx := 0) : List Exchange :=
+  match i with
   | .send _ v _ c _ _ => [.send c (l.reg v)]
   | .ask z => [.ask (l.reg z)]
   | .allocS _ _ w .. => [.room (l.reg w) (granted r)]
-  | .take _ p => [.look (l.reg p) ((newestReceived s 0 (l.reg p)).map Msg.payload)]
+  | .take _ p => [.look (l.reg p) ((newestReceived s me (l.reg p)).map Msg.payload)]
+  | .spawn _ c _ => [.start (l.reg c) (startedBy r)]
+  | .join c => [.wait (l.reg c)]
+  | .mark p => [.mark p]
+  | .require p => [.require p]
   | _ => []
 
-/-- What an event of a run exchanges. -/
+/-- What an event of a run exchanges: only context 0, the program, has exchanges here. -/
 def seen (code : Code) (u : CSys) : Option CEv → List Exchange
-  | some (.act _ r ..) => (code.instr (u.ctl 0).pc).elim [] (shown u.ref (u.ctl 0) r)
+  | some (.act c r ..) => if c = 0 then (code.instr (u.ctl 0).pc).elim [] fun i => shown u.ref (u.ctl 0) r i else []
   | _ => []
 
 /-- The event is a crash, after which the program starts again. -/

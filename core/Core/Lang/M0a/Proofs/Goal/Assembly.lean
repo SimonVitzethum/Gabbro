@@ -46,8 +46,8 @@ theorem goal_progressFree (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
       M.ContinuesFrom p h ⟨s, ctl, ua, []⟩ ∧
       ProgressesB (InEnvelopeB (M.decl p) (M.execsBFrom p h t0 img ua0)) (M.code p) h
         (fun c => (M.decl p).outside c || deviceCtx p c)
-        (deviceCtx p) := fun p h hp hr hf s ctl ua t0 img ua0 h1 _ h3 h4 h5 =>
-  let ⟨h6, h7⟩ := goal_progressAFree M ha he p h hp hr hf s ctl ua h1 h3 h4
+        (deviceCtx p) := fun p h hp hr hf s ctl ua t0 img ua0 h1 h2 h3 h4 h5 =>
+  let ⟨h6, h7⟩ := goal_progressAFree M ha he p h hp hr hf s ctl ua h1 h2 h3 h4
   ⟨h6, h7, goal_progressBFree M ha he p h hp hr hf t0 img ua0 h5⟩
 
 /-- Effects, flows and current answers, from the canonical start and from every free one. -/
@@ -117,7 +117,7 @@ theorem legs_of (M : CodeModel)
     fun p hp => ⟨goal_osCatalogue M ha he p hp, goal_durableMappable M ha he p hp,
       (image_conjuncts M ha hrules p hp).1, ⟨OnS.realises_back M ha hrules hown he hp, OnS.forward_leg M hrules hown ha he p hp,
         OnS.realises_stores M ha hrules hown hp, OnS.stalls_as_a M ha hrules hown hp⟩,
-      goal_entryBound M ha he p hp, goal_bounded M ha he p hp, goal_closed M ha he p hp,
+      goal_entryBoundOne M ha he p hp, goal_bounded M ha he p hp, goal_closed M ha he p hp,
       (image_conjuncts M ha hrules p hp).2,
       goal_noAlloc M ha he p hp, goal_belowDevices M ha he p hp, goal_jumps M ha he p hp, goal_branches M ha he p hp,
       goal_lastInstr M ha he p hp⟩,

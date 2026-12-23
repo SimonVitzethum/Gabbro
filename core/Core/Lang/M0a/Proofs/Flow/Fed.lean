@@ -65,6 +65,34 @@ theorem writesFirst_of {code : Code} (S : Nat → List Cell) (he : ∀ c, S (cod
   exact ⟨fun r hr => (inv D K pc hu r).1 (hg (List.mem_append_left _ (List.mem_map.mpr ⟨r, hr, rfl⟩))),
     fun r hr => (inv D K pc hu r).2 (hg (List.mem_append_right _ (List.mem_map.mpr ⟨r, hr, rfl⟩)))⟩
 
+/-- The registers an instruction line of a thin form reads, as cells. -/
+def Extra.gets : Extra → List Cell
+  | .spawn _ c _ | .join c | .preempt c => [(false, c)]
+  | .loadO _ a i _ => [(false, i), (true, a)]
+  | .pick _ i => [(false, i)]
+  | .storeO a i v _ | .swap _ a i v _ => [(false, i), (false, v), (true, a)]
+  | .grant a c | .share a c => [(false, c), (true, a)]
+  | .grantBy a c g => [(false, c), (false, g), (true, a)]
+  | .protect a | .revoke a | .quarantine a | .persist a | .erase a => [(true, a)]
+  | .allocP _ _ w _ _ | .allocL _ _ w _ _ _ => [(false, w)]
+  | .sendL z v _ _ | .sendR z v _ _ => [(false, z), (false, v)]
+  | .sendBy z v _ _ g => [(false, z), (false, v), (false, g)]
+  | .ctEq _ a b => [(true, a), (true, b)]
+  | .mac _ k v _ => [(false, v), (true, k)]
+  | .hash _ a b => [(false, a), (false, b)]
+  | .seal k n _ => [(true, k), (true, n)]
+  | .wrap k a => [(true, k), (true, a)]
+  | .lock .. | .unlock _ | .fence _ | .mark _ | .require _ | .switchDomain _ | .flushTiming | .clock _ => []
+
+/-- The registers an instruction line of a thin form writes, as cells. -/
+def Extra.puts : Extra → List Cell
+  | .spawn s _ _ => [(false, s)]
+  | .preempt c => [(false, c)]
+  | .loadO x _ _ _ | .swap x _ _ _ _ | .ctEq x _ _ | .mac x _ _ _ | .hash x _ _ | .clock x => [(false, x)]
+  | .pick a _ => [(true, a)]
+  | .allocP a s _ _ _ | .allocL a s _ _ _ _ => [(false, s), (true, a)]
+  | _ => []
+
 /-- The registers an instruction line reads, as cells. Registers for messages do not count. -/
 def Atom.gets : Atom → List Cell
   | .load _ a i => [(false, i), (true, a)]
@@ -74,7 +102,7 @@ def Atom.gets : Atom → List Cell
   | .send z v _ => [(false, z), (false, v)]
   | .ask z => [(false, z)]
   | .take _ p => [(false, p)]
-  | .more x h => (x.off h).elim
+  | .more x _ => x.gets
   | .assert r => [(false, r)]
   | .present .. | .payload .. | .stop => []
 
@@ -85,7 +113,7 @@ def Atom.puts : Atom → List Cell
   | .present h _ => [(false, h)]
   | .payload x _ => [(false, x)]
   | .store .. | .free _ | .send .. | .ask _ | .take .. | .assert _ | .stop => []
-  | .more x h => absurd h x.off
+  | .more x _ => x.puts
 
 /-- With the registers `L` written, every line of the tree reads only registers written before it. -/
 def KCode.Fed : KCode → List Cell → Prop

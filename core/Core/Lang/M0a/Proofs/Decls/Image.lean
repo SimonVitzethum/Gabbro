@@ -39,7 +39,7 @@ theorem size_text (e : KExpr) : e.size ≤ e.text.length := by
 
 theorem atom_text (a : Atom) : 1 ≤ (KLine.atom a).text.length := by
   cases a
-  case more => exact (Extra.off _ (by assumption)).elim
+  case more x _ => cases x <;> exact Nat.succ_le_succ (Nat.zero_le _)
   all_goals exact Nat.succ_le_succ (Nat.zero_le _)
 
 /-- A tree has at most as many instructions as its lines have characters. -/
@@ -88,15 +88,17 @@ variable {p : Prog}
 /-- Where the instructions of a program lie, and where they go. -/
 theorem Prog.Ok.placed (hp : p.Ok) {pc : Nat} {i : Instr} (h : (elaborateText p.text).instr pc = some i) :
     pc < 2 ^ 40 ∧ ∀ q ∈ i.succs pc, q < 2 ^ 40 ∧ (elaborateText p.text).instr q ≠ none := by
-  have hne : p.headLines ≠ [] := headerLines_ne
+  have hne : p.headLines ≠ [] := headLines_ne
+  obtain ⟨k, hk⟩ := p.whole_ending
   obtain ⟨N, hN⟩ : ∃ N : Nat, N = 2 ^ 40 := ⟨_, rfl⟩
-  have hs : p.headLines.length + p.code.size < N := by
-    refine Nat.lt_of_le_of_lt (coreText_size p.headLines p.code) (Nat.lt_of_le_of_lt (Nat.add_le_add hp.short hp.short) ?_)
+  have hs : p.headLines.length + p.whole.size < N := by
+    refine Nat.lt_of_le_of_lt (coreText_size p.headLines p.whole)
+        (Nat.lt_of_le_of_lt (Nat.add_le_add hp.short hp.short) ?_)
     rw [← Nat.two_mul, textLimit, ← Nat.pow_succ', hN]
     exact Nat.pow_lt_pow_right Nat.one_lt_two (Nat.le_add_right 26 14)
   rw [← hN]
-  have hsize : p.code.size = p.lowBody.1.size + 1 := size_whole p.lowBody.1
-  rw [show p.text = coreText p.headLines p.code from rfl] at h ⊢
+  have hsize : p.whole.size = k.size + 1 := by rw [hk]; exact size_whole k
+  rw [show p.text = coreText p.headLines p.whole from rfl] at h ⊢
   rw [instr_core hne] at h
   split at h
   · cases h
@@ -105,8 +107,12 @@ theorem Prog.Ok.placed (hp : p.Ok) {pc : Nat} {i : Instr} (h : (elaborateText p.
     have hlen := (List.getElem?_eq_some_iff.mp hx).1
     rw [length_instrs_code] at hlen
     refine ⟨by omega, fun q hq => ?_⟩
-    have hw := (whole_within (wordReg (coreText p.headLines p.code)) (tempBase (coreText p.headLines p.code)) p.lowBody.1
-      p.headLines.length p.headLines.length).get _ x hx
+    have hw : ∀ ρ t, AllAt (Within p.headLines.length (p.headLines.length + k.size)) p.headLines.length
+        (p.whole.instrs ρ t p.headLines.length p.headLines.length) := by
+      intro ρ t
+      rw [hk]
+      exact whole_within ρ t k _ _
+    have hw := (hw _ _).get _ x hx
     rw [show p.headLines.length + (pc - p.headLines.length) = pc by omega] at hw
     obtain ⟨h1, h2⟩ := hw q hq
     refine ⟨by omega, ?_⟩
@@ -138,7 +144,7 @@ theorem code_conjuncts (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (he
   rw [hcode, he, hd.deviceBase]
   have hos : osOfText p.text = 0 :=
     foldl_keep fun d h => by have := hd d h; cases d <;> first | exact this.elim | rfl
-  refine ⟨by rw [hos]; rfl, fun b n h => ?_, hp.closed, fun pc k s l kd pu ly ex h => (hp.instrForm h).elim,
+  refine ⟨by rw [hos]; rfl, fun b n h => ?_, hp.closed, fun pc k s l kd pu ly ex h => (hp.crewForm h).elim,
     fun a h => ?_, fun pc q _ h => ((hp.placed h).2 q (List.mem_singleton.mpr rfl)).1,
     fun pc r q _ h => ((hp.placed h).2 q ?_).1, fun pc i hpc h => ?_, fun n h => (hd _ h).elim⟩
   · exact (hd (.durable b n) (List.mem_filterMap.mpr ⟨_, h, rfl⟩)).elim
@@ -155,7 +161,7 @@ theorem code_conjuncts (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (he
         | exact List.mem_cons_of_mem _ List.mem_cons_self
         | exact absurd (.inl ⟨_, rfl⟩) hn
         | exact absurd (.inr rfl) hn
-        | exact (hp.instrForm h).elim
+        | exact (hp.crewForm h).elim
     exact absurd ((hp.placed h).2 _ hs).1 (by omega)
 
 end Gabbro.Core.Lang.M0a

@@ -34,17 +34,23 @@ theorem leads_over {I : Img} {T : Mid → Due → Pt → Prop} (hT : ∀ u d p, 
 /-- No line of a program of today waits for an answer: a wait begins with a loose register, and the lowering of a
     block has none. -/
 theorem prog_awake (p : Prog) : ¬ (treeImg p.code).waits := fun ⟨m, hm⟩ => by
-  obtain ⟨ro, hro, h1⟩ := typed_low p.number p.body [] 0 (fun _ => .num) nofun ⟨rfl, nofun⟩
-  have ht : By ro .no p.code := Typed.app (t := .atom .stop .done) ⟨.no, ⟨rfl, rfl⟩, rfl⟩ h1
+  obtain ⟨ro, hro, h1⟩ := typed_low p.number p.main [] 0 (fun _ => .num) nofun ⟨rfl, nofun⟩
+  have ht : By ro .no p.code := by
+    rw [p.code_split]
+    exact Typed.app (t := .atom .stop .done) ⟨.no, ⟨rfl, rfl⟩, rfl⟩ h1
   exact ht.awake (fun r h => absurd h (hro.2 (fun _ => nofun) r)) (fun r h1 h2 => by cases h1.symm.trans h2) m hm
 
 /-- The lines of a program, and that a thread that begins them goes on along them. -/
 theorem prog_runs (hp : p.Ok) : ∃ T, Runs (treeImg p.code) T (Mid.first p.code) (.first p.code.slots) := by
-  obtain ⟨ro, hro, h1⟩ := typed_low p.number p.body [] 0 (fun _ => .num) nofun ⟨rfl, nofun⟩
-  have ht : By ro .no p.code := Typed.app (t := .atom .stop .done) ⟨.no, ⟨rfl, rfl⟩, rfl⟩ h1
+  obtain ⟨ro, hro, h1⟩ := typed_low p.number p.main [] 0 (fun _ => .num) nofun ⟨rfl, nofun⟩
+  have ht : By ro .no p.code := by
+    rw [p.code_split]
+    exact Typed.app (t := .atom .stop .done) ⟨.no, ⟨rfl, rfl⟩, rfl⟩ h1
   have hf : Fine (Sound p.decls.memory) (fun _ => True) Regs.zero p.code :=
-    ⟨fun h => hp.spot Regs.new_zero h, fun _ => trivial⟩
-  have hc : Closes p.code := closes_app (.atom .stop .done) (Or.inl rfl) p.lowBody.1
+    ⟨fun h => hp.spotEntry Regs.new_zero h, fun _ => trivial⟩
+  have hc : Closes p.code := by
+    rw [p.code_split]
+    exact closes_app (.atom .stop .done) (Or.inl rfl) p.lowBody.1
   have hl : Slack p.code ro := fun r h => absurd h (hro.2 (fun _ => nofun) r)
   refine ⟨Rel (treePlan p.code ro hl) p.decls.memory, fun q hq => start_leads hp.small.2.1 ht hf hc hl hq,
     fun _ _ _ => goes_on, fun _ _ _ h => h.over, rfl, fun b n => ?_⟩

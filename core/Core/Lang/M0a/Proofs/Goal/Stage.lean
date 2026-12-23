@@ -19,17 +19,17 @@ namespace Gabbro.Core.Lang.M0a
     order, never goes wrong and has the runs of the model over the text. -/
 def StageCompilesStatement : Prop :=
   ∀ source text : String, compile source = .ok text → stage.accepts text = true ∧
-    ∃ p : Prog, parse source.toList = .ok p ∧ p.Ok ∧ p.text = text ∧ p.Sound ∧ p.RunsAlike stage
+    ∃ p : Prog, parse source.toList = .ok p ∧ p.Ok ∧ p.text = text ∧ (∀ c ∈ p.contexts, p.Sound c) ∧ p.RunsAlike stage
 
 /-- Every accepted text is the core text of a program in order that never goes wrong and has the runs of the model over
     the text. -/
 def StagePreservesStatement : Prop :=
   ∀ text : String, stage.accepts text = true →
-    ∃ p : Prog, p.Ok ∧ p.text = text ∧ p.Sound ∧ p.RunsAlike stage
+    ∃ p : Prog, p.Ok ∧ p.text = text ∧ (∀ c ∈ p.contexts, p.Sound c) ∧ p.RunsAlike stage
 
 theorem stage_compiles : StageCompilesStatement := fun _ _ h =>
   let ⟨p, h1, hp, h2⟩ := compile_ok h
-  ⟨compile_accepts h, p, h1, hp, h2, hp.sound, hp.preserved stage fun _ => rfl⟩
+  ⟨compile_accepts h, p, h1, hp, h2, fun _ => hp.sound, hp.preserved stage fun _ => rfl⟩
 
 /-- The compiler has texts to compile: the source text of every program in order that can be written, one that asks,
     polls and sends among them. -/

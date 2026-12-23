@@ -100,6 +100,14 @@ theorem ofCond_finds : Search.Finds Cond.size ofCond := fun c n hn _ _ h =>
 theorem ty_mem (t : Option Ty) : t ∈ [none, some Ty.u64, some Ty.usize] := by
   rcases t with _ | _ | _ <;> simp only [List.mem_cons, true_or, or_true]
 
+theorem form_mem (m : Form) : m ∈ allForms := by
+  rcases m with _ | _ | _ | _ | _ | (_ | _ | _ | _ | _) | (_ | _ | _ | _ | _) | (_ | _ | _ | _ | _) |
+    (_ | _ | _ | _ | _) | (_ | _) | _ | _ | _ | _ | _ | _ | _ | _ | _ <;>
+  simp only [allForms, orders, List.map_cons, List.map_nil, List.mem_append, List.mem_cons, true_or, or_true]
+
+theorem kind_mem (k : ItemKind) : k ∈ allKinds := by
+  cases k <;> simp only [allKinds, List.mem_cons, true_or, or_true]
+
 theorem ofBody_finds : Search.Finds Body.size ofBody := by
   intro b n
   induction n generalizing b with
@@ -165,8 +173,14 @@ theorem ofBody_finds : Search.Finds Body.size ofBody := by
     | assert c k =>
       simp only [Body.size, Nat.add_le_add_iff_right, Nat.max_le] at hn
       exact miss <| miss <| miss <| miss <| miss <| miss <| miss <| miss <| miss <| miss <| miss <|
-        miss <| miss <| miss <| miss <| ofCond_finds c n hn.1 _ <| ih k hn.2 _ h
-    | more f on => exact absurd on f.off
+        miss <| miss <| miss <| miss <| hit <| ofCond_finds c n hn.1 _ <| ih k hn.2 _ h
+    | more m on xs es b e k =>
+      simp only [Body.size, Nat.add_le_add_iff_right, Nat.max_le] at hn
+      refine miss <| miss <| miss <| miss <| miss <| miss <| miss <| miss <| miss <| miss <| miss <|
+        miss <| miss <| miss <| miss <| miss <| ofList_finds (form_mem m) ?_
+      rw [dif_pos on]
+      exact ofLists_finds ofName_finds xs n hn.1 _ <| ofLists_finds ofNum_finds es n hn.2.1 _ <| ih b hn.2.2.1 _ <|
+        ih e hn.2.2.2.1 _ <| ih k hn.2.2.2.2 _ h
 
 theorem ofLink_finds : Search.Finds Link.size ofLink := fun l n hn _ _ h =>
   have h1 := Nat.max_le.mp hn
@@ -176,14 +190,20 @@ theorem ofDomain_finds : Search.Finds domainSize ofDomain := fun d n hn _ _ h =>
   have h1 := Nat.max_le.mp hn
   ofName_finds d.1 n h1.1 _ <| ofNat_finds d.2 n h1.2 _ h
 
+theorem ofItem_finds : Search.Finds Item.size ofItem := fun i n hn _ f h => by
+  obtain ⟨m, on, xs, ns, b⟩ := i
+  simp only [Item.size, Nat.max_le] at hn
+  refine ofList_finds (kind_mem m) ?_
+  rw [dif_pos on]
+  exact ofLists_finds ofName_finds xs n hn.1 _ <| ofLists_finds ofNat_finds ns n hn.2.1 _ <| ofBody_finds b n hn.2.2 _ h
+
 /-- The search finds every program of its size. -/
 theorem ofProg_finds : Search.Finds Prog.size ofProg := fun p n hn _ _ h => by
   obtain ⟨u, ds, ps, ls, e, o, b, is⟩ := p
-  cases noItems is
   simp only [Prog.size, Nat.max_le] at hn
   exact ofBool_finds u <| ofLists_finds ofDomain_finds ds n hn.1 _ <|
     ofLists_finds ofName_finds ps n hn.2.1 _ <| ofLists_finds ofLink_finds ls n hn.2.2.1 _ <|
     ofName_finds e n hn.2.2.2.1 _ <| ofName_finds o n hn.2.2.2.2.1 _ <|
-    ofBody_finds b n hn.2.2.2.2.2 _ h
+    ofBody_finds b n hn.2.2.2.2.2.1 _ <| ofLists_finds ofItem_finds is n hn.2.2.2.2.2.2 _ h
 
 end Gabbro.Core.Lang.M0a

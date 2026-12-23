@@ -39,7 +39,8 @@ theorem Mild.keeps (hm : Mild outside cs qs s r) (hx : s.cells b = some x) : ∃
     · exact ⟨x, (if_neg hb).trans hx, Nat.le_refl _, fun _ _ => rfl⟩
   | crash => exact ⟨{ x with state := .freed }, by show (s.cells b).map _ = _; rw [hx]; rfl, Nat.le_refl _,
       fun _ _ => rfl⟩
-  | send | ask | endCtx | clause | recv | allocFail | tick | touch | flushDev | writeBack | spec | noise | clockJump |
+  | spawn | spawnFail | join | mark | require | send | ask | endCtx | clause | recv | allocFail | tick | touch |
+      flushDev | writeBack | spec | noise | clockJump |
   grant | share
     | access => exact ⟨x, hx, Nat.le_refl _, fun _ _ => rfl⟩
   | _ => exact hm.elim
@@ -47,7 +48,7 @@ theorem Mild.keeps (hm : Mild outside cs qs s r) (hx : s.cells b = some x) : ∃
 /-- A live cell stays, or a crash or a free of the program ends it. -/
 theorem Mild.next (hm : Mild outside cs qs s r) (hx : s.cells b = some x) (hl : x.state = .live) :
     (r.apply s).cells b = some x ∨ r = .crash ∨
-      ∃ via k sh, r = .free 0 via k sh ∧ via.loc = b ∧ s.creator b x.gen = 0 := by
+      ∃ c via k sh, r = .free c via k sh ∧ via.loc = b ∧ s.creator b x.gen = c ∧ outside c = false := by
   cases r with
   | alloc c a n lb kd pu k ly ex sh =>
     by_cases hb : b = a
@@ -58,13 +59,14 @@ theorem Mild.next (hm : Mild outside cs qs s r) (hx : s.cells b = some x) (hl : 
   | free c via k sh =>
     by_cases hb : b = via.loc
     · subst hb
-      obtain ⟨rfl, ⟨_, y, h1, _, h2⟩, _, h3, _⟩ := hm
+      obtain ⟨h4, ⟨_, y, h1, _, h2⟩, _, h3, _⟩ := hm
       rw [hx] at h1
       cases h1
-      exact .inr (.inr ⟨via, k, sh, rfl, rfl, h2 ▸ h3⟩)
+      exact .inr (.inr ⟨c, via, k, sh, rfl, rfl, h2 ▸ h3, h4⟩)
     · exact .inl ((if_neg hb).trans hx)
   | crash => exact .inr (.inl rfl)
-  | send | ask | endCtx | clause | recv | allocFail | tick | touch | flushDev | writeBack | spec | noise | clockJump |
+  | spawn | spawnFail | join | mark | require | send | ask | endCtx | clause | recv | allocFail | tick | touch |
+      flushDev | writeBack | spec | noise | clockJump |
   grant | share
     | access => exact .inl hx
   | _ => exact hm.elim
@@ -89,7 +91,8 @@ theorem Mild.born (hm : Mild outside cs qs s r) (hx : (r.apply s).cells b = some
   | crash =>
     obtain ⟨y, _, rfl⟩ := Option.map_eq_some_iff.mp hx
     cases hl
-  | send | ask | endCtx | clause | recv | allocFail | tick | touch | flushDev | writeBack | spec | noise | clockJump |
+  | spawn | spawnFail | join | mark | require | send | ask | endCtx | clause | recv | allocFail | tick | touch |
+      flushDev | writeBack | spec | noise | clockJump |
   grant | share
     | access => exact .inl hx
   | _ => exact hm.elim
@@ -173,7 +176,8 @@ theorem Mild.held (hm : Mild outside cs qs s r) {d : Ctx} {cap : Cap} (h : cap �
     rcases passed h with h | ⟨rfl, rfl⟩
     · exact .inl h
     · exact .inr (.inr ⟨hm.2.1.1, hm.1, rfl, rfl, .inr ⟨sh, rfl⟩⟩)
-  | send | ask | clause | recv | allocFail | tick | touch | flushDev | writeBack | spec | noise | clockJump
+  | spawn | spawnFail | join | mark | require | send | ask | clause | recv | allocFail | tick | touch | flushDev |
+      writeBack | spec | noise | clockJump
     | access => exact .inl h
   | _ => exact hm.elim
 
@@ -205,8 +209,8 @@ theorem Mildly.lasts (h : Mildly outside cs qs init run) (hx : (init.after (run.
 theorem Mildly.until (h : Mildly outside cs qs init run) (hx : (init.after (run.take i)).cells b = some x)
     (hl : x.state = .live) (hin : i ≤ n) : (∀ m, i ≤ m → m ≤ n → (init.after (run.take m)).cells b = some x) ∨
       ∃ f, i ≤ f ∧ f < n ∧ (∀ m, i ≤ m → m ≤ f → (init.after (run.take m)).cells b = some x) ∧
-        (run[f]? = some .crash ∨ ∃ via k sh, run[f]? = some (.free 0 via k sh) ∧ via.loc = b ∧
-          (init.after (run.take i)).creator b x.gen = 0) := by
+        (run[f]? = some .crash ∨ ∃ c via k sh, run[f]? = some (.free c via k sh) ∧ via.loc = b ∧
+          (init.after (run.take i)).creator b x.gen = c ∧ outside c = false) := by
   induction hin with
   | refl => exact .inl fun m h1 h2 => by rw [Nat.le_antisymm h2 h1]; exact hx
   | @step n hn ih =>
@@ -220,11 +224,12 @@ theorem Mildly.until (h : Mildly outside cs qs init run) (hx : (init.after (run.
       cases hr : run[n]? with
       | none => exact .inl (more (by rw [after_stay hr]; exact hn'))
       | some r =>
-        rcases (h.steps n r hr).next hn' hl with h1 | rfl | ⟨via, k, sh, rfl, h1, h2⟩
+        rcases (h.steps n r hr).next hn' hl with h1 | rfl | ⟨c, via, k, sh, rfl, h1, h2, h4⟩
         · exact .inl (more (by rw [← after_take_succ hr]; exact h1))
         · exact .inr ⟨n, hn, Nat.lt_succ_self n, ih, .inl hr⟩
         · obtain ⟨_, _, _, h3⟩ := h.lasts hx hn
-          exact .inr ⟨n, hn, Nat.lt_succ_self n, ih, .inr ⟨via, k, sh, hr, h1, (h3 _ (Nat.le_refl _)).symm.trans h2⟩⟩
+          exact .inr ⟨n, hn, Nat.lt_succ_self n, ih,
+            .inr ⟨c, via, k, sh, hr, h1, (h3 _ (Nat.le_refl _)).symm.trans h2, h4⟩⟩
     · exact .inr ⟨f, h1, Nat.lt_succ_of_lt h2, h3⟩
 
 theorem Mildly.birth (h : Mildly outside cs qs init run) (h0 : ∀ b, init.cells b = none) : ∀ {n b x},
@@ -256,9 +261,9 @@ theorem Mildly.birth (h : Mildly outside cs qs init run) (h0 : ∀ b, init.cells
       · exact old h1
       · exact ⟨n, r, Nat.lt_succ_self n, hr, h1, fun m h2 h3 => by rw [Nat.le_antisymm h3 h2]; exact hx'⟩
 
-/-- The allocation of a live cell an outside party holds a handle of happens before everything the party does. -/
+/-- The allocation of a live cell a context holds a handle of happens before everything the context does from there. -/
 theorem Mildly.known (h : Mildly outside cs qs init run) (h0 : ∀ c, init.held c = []) :
-    ∀ n d cap, outside d = true → cap ∈ (init.after (run.take n)).held d →
+    ∀ n d cap, cap ∈ (init.after (run.take n)).held d →
       ∃ y, (init.after (run.take n)).cells cap.loc = some y ∧ cap.gen ≤ y.gen ∧ (cap.gen = y.gen → y.state = .live →
         ∃ g r, g < n ∧ run[g]? = some r ∧ r.allocExtent = some (cap.loc, y.size) ∧
           (∀ m, g < m → m ≤ n → (init.after (run.take m)).cells cap.loc = some y) ∧
@@ -266,16 +271,16 @@ theorem Mildly.known (h : Mildly outside cs qs init run) (h0 : ∀ c, init.held 
   intro n
   induction n with
   | zero =>
-    intro d cap _ hc
+    intro d cap hc
     replace hc : cap ∈ init.held d := hc
     rw [h0] at hc
     cases hc
   | succ n ih =>
-    intro d cap hd hc
+    intro d cap hc
     cases hr : run[n]? with
     | none =>
       rw [after_stay hr] at hc ⊢
-      obtain ⟨y, h1, h2, h3⟩ := ih d cap hd hc
+      obtain ⟨y, h1, h2, h3⟩ := ih d cap hc
       refine ⟨y, h1, h2, fun h4 h5 => ?_⟩
       obtain ⟨g, r, h6, h7, h8, h9, h10⟩ := h3 h4 h5
       refine ⟨g, r, Nat.lt_succ_of_lt h6, h7, h8, fun m h11 h12 => ?_, fun j s h11 => h10 j s (Nat.le_of_succ_le h11)⟩
@@ -287,8 +292,8 @@ theorem Mildly.known (h : Mildly outside cs qs init run) (h0 : ∀ c, init.held 
       have hm := h.steps n r hr
       have hs := after_take_succ (init := init) hr
       rw [← hs] at hc
-      rcases hm.held hc with hc | ⟨h1, h2, k, h3, x, h4, h5, h6⟩ | ⟨hc, ho, hcells, hw, hg⟩
-      · obtain ⟨y, h1, h2, h3⟩ := ih d cap hd hc
+      rcases hm.held hc with hc | ⟨h1, h2, k, h3, x, h4, h5, h6⟩ | ⟨hc, _, hcells, hw, hg⟩
+      · obtain ⟨y, h1, h2, h3⟩ := ih d cap hc
         obtain ⟨z, h4, h5, _⟩ := hm.keeps h1
         rw [hs] at h4
         refine ⟨z, h4, Nat.le_trans h2 h5, fun h6 h7 => ?_⟩
@@ -311,7 +316,7 @@ theorem Mildly.known (h : Mildly outside cs qs init run) (h0 : ∀ c, init.held 
           fun j s h7 h8 h9 h10 => .po h7 hr h8 (h1.trans h9.symm) h2 h10⟩⟩
         rw [Nat.le_antisymm h8 h7]
         exact h4
-      · obtain ⟨y, h1, h2, h3⟩ := ih r.ctx cap ho hc
+      · obtain ⟨y, h1, h2, h3⟩ := ih r.ctx cap hc
         have h4 : (init.after (run.take (n + 1))).cells cap.loc = some y := by rw [← hs, hcells]; exact h1
         refine ⟨y, h4, h2, fun h5 h6 => ?_⟩
         obtain ⟨g, r', h9, h10, h11, h12, h13⟩ := h3 h5 h6
@@ -323,6 +328,75 @@ theorem Mildly.known (h : Mildly outside cs qs init run) (h0 : ∀ c, init.held 
         · rcases hg with ⟨a, sh, hg⟩ | ⟨sh, hg⟩
           · exact stepHb_of_grant (hr.trans (congrArg some hg)) h15 h16 h17 h14
           · exact stepHb_of_share (hr.trans (congrArg some hg)) h15 h16 h17 h14
+
+/-- What a context of the program owes is a cell it made itself. -/
+theorem Mildly.owed (h : Mildly outside cs qs init run) (h0 : ∀ c, init.held c = []) {n : Nat} {c : Ctx} {cap : Cap}
+    (ho : Owes init run n c cap) : ∃ x, (init.after (run.take n)).cells cap.loc = some x ∧ cap.gen ≤ x.gen ∧
+      (outside c = false → (init.after (run.take n)).creator cap.loc cap.gen = c) := by
+  have on : ∀ {c : Ctx} {cap : Cap} {n x r}, run[n]? = some r → (init.after (run.take n)).cells cap.loc = some x →
+      cap.gen ≤ x.gen →
+      ((init.after (run.take n)).creator cap.loc cap.gen = c ∨ outside c = true) →
+      ∃ x, (init.after (run.take (n + 1))).cells cap.loc = some x ∧ cap.gen ≤ x.gen ∧
+        (outside c = false → (init.after (run.take (n + 1))).creator cap.loc cap.gen = c) :=
+    fun hr h1 h2 h3 => by
+      rw [← after_take_succ hr]
+      obtain ⟨y, h4, h5, h6⟩ := (h.steps _ _ hr).keeps h1
+      refine ⟨y, h4, Nat.le_trans h2 h5, fun hc => (h6 _ h2).trans (h3.resolve_right fun h => ?_)⟩
+      rw [hc] at h
+      cases h
+  induction ho with
+  | start h1 => rw [h0] at h1; cases h1
+  | @keep n c _ _ _ ih =>
+    obtain ⟨x, h2, h3, h4⟩ := ih
+    cases hr : run[n]? with
+    | none => rw [after_stay hr]; exact ⟨x, h2, h3, h4⟩
+    | some r =>
+      refine on hr h2 h3 ?_
+      cases hc : outside c with
+      | true => exact .inr rfl
+      | false => exact .inl (h4 hc)
+  | @made n r _ size h1 h2 _ h3 =>
+    have hm := h.steps n r h1
+    rw [← after_take_succ h1]
+    cases r with
+    | alloc a b =>
+      cases h2
+      exact ⟨_, if_pos rfl, Nat.le_of_eq h3, fun _ => if_pos ⟨rfl, h3⟩⟩
+    | allocFresh => exact hm.elim
+    | _ => cases h2
+  | @give n _ d _ h1 h2 =>
+    have h3 := (h.at_ n).hired d h2
+    rcases h1 with ⟨a, sh, h1⟩ | ⟨sh, h1⟩ <;>
+    · have h4 := (h.steps n _ h1).1
+      rw [h3] at h4
+      cases h4
+  | protect h1 _ _ _ _ => exact (h.steps _ _ h1).elim
+  | force h1 _ _ _ => exact (h.steps _ _ h1).elim
+  | @used n r cap x h1 h2 h3 h4 =>
+    have hm := h.steps n r h1
+    refine on h1 h3 (Nat.le_of_eq h4) ?_
+    have use : ∀ {c via}, Usable (init.after (run.take n)) c via → via.loc = cap.loc → via.gen = cap.gen :=
+      fun ⟨_, y, h5, _, h6⟩ h7 => by
+        rw [h7, h3] at h5
+        cases h5
+        exact h6.trans h4.symm
+    cases r with
+    | access c via ev a d =>
+      obtain ⟨via', h5, h6⟩ := h2.resolve_right fun h => h.elim id id
+      cases h5
+      rcases hm.2.2.2.2.2.2.2.2 with h7 | h7
+      · exact .inl (h6 ▸ use hm.1 h6 ▸ h7.2)
+      · exact .inr h7.1
+    | free c via k sh =>
+      obtain ⟨via', h5, h6⟩ := h2.resolve_right fun h => h.elim id id
+      cases h5
+      exact .inl (h6 ▸ use hm.2.1 h6 ▸ hm.2.2.2.1)
+    | grant | share => exact .inr hm.1
+    | alloc | spawn | spawnFail | join | mark | require | send | ask | endCtx | clause | recv | allocFail | tick | touch
+      | flushDev | writeBack | spec | noise | clockJump | crash =>
+      obtain ⟨_, h5, _⟩ := h2.resolve_right fun h => h.elim id id
+      cases h5
+    | _ => exact hm.elim
 
 end run
 

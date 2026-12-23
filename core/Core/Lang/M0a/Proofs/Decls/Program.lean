@@ -2,7 +2,7 @@ module
 
 public import Core.Lang.M0a.Raise
 public import Core.Lang.M0a.Proofs.Decls.Search
-public import Core.Lang.M0a.Proofs.Decls.Rows
+public import Core.Lang.M0a.Proofs.Decls.Contexts
 public import Core.Lang.M0a.Proofs.Place.Reads
 
 /-
@@ -124,10 +124,8 @@ section program
 
 variable {p : Prog}
 
-theorem Prog.code_whole : p.code = p.lowBody.1.whole := rfl
-
 theorem Prog.headLines_eq : p.headLines =
-    headerLines p.limit p.parties.length (p.links.map fun l => p.partyNumber l.party) p.questionNumbers := rfl
+    headerWith p.limit p.parties.length (p.links.map fun l => p.partyNumber l.party) p.questionNumbers p.starts := rfl
 
 theorem question_link {q : Nat} (h : q ∈ p.questionNumbers) : 1 ≤ q ∧ q ≤ p.links.length := by
   obtain ⟨x, hx, h⟩ := List.mem_filterMap.mp h
@@ -149,16 +147,46 @@ theorem Prog.Ok.mapped : p.limit ≤ hostWords := by
 theorem Prog.Ok.limit : p.limit < 2 ^ 64 := Nat.lt_of_le_of_lt hp.mapped (Nat.le_of_ble_eq_true rfl)
 
 /-- The parts of the check. -/
-theorem Prog.Ok.checked : p.header = .ok () ∧ ∃ ways, p.body.check p.decls .start = .ok ways ∧
-    ways.all (fun w => w.vars.all fun s => !s.living) = true := by
+theorem Prog.Ok.checked : p.header = .ok () ∧ ∃ ways, p.main.check p.decls .start = .ok ways ∧
+    noneLives ways = true := by
   obtain ⟨_, h, _⟩ := bind_ok hp.accept
   obtain ⟨ways, h1, h⟩ := bind_ok h
   obtain ⟨_, h2, h⟩ := bind_ok h
+  obtain ⟨_, _, h⟩ := bind_ok h
+  obtain ⟨_, _, h⟩ := bind_ok h
   refine ⟨h, ways, ?_, need_ok h2⟩
   rw [Prog.ways] at h1
   split at h1
   · cases h1
   · exact h1
+
+/-- The body of each context the entry starts is in order with the words it needs. -/
+theorem Prog.Ok.crewChecked {b : Body} (hb : b ∈ p.crew) : ∃ ways, b.check (p.declsOf (p.roomOf b)) .start = .ok ways ∧
+    noneLives ways = true := by
+  obtain ⟨_, h, _⟩ := bind_ok hp.accept
+  obtain ⟨_, _, h⟩ := bind_ok h
+  obtain ⟨_, _, h⟩ := bind_ok h
+  obtain ⟨_, h, _⟩ := bind_ok h
+  obtain ⟨ways, h1, h2⟩ := bind_ok (forM_ok h b hb)
+  exact ⟨ways, h1, need_ok h2⟩
+
+/-- The checker accepts the body of every context with the declarations of the context. -/
+theorem Prog.Ok.contextChecked {c : Ctx} (hc : c ∈ p.contexts) :
+    ∃ g ws, (p.bodyOf c).check g .start = .ok ws ∧ noneLives ws = true ∧ g = p.declsAt c := by
+  rcases p.mem_contexts.mp hc with rfl | ⟨i, b, hb, rfl⟩
+  · obtain ⟨_, ws, h1, h2⟩ := hp.checked
+    exact ⟨_, ws, by rw [p.bodyOf_zero]; exact h1, h2, p.declsAt_zero.symm⟩
+  · obtain ⟨ws, h1, h2⟩ := hp.crewChecked (List.mem_of_getElem? hb)
+    exact ⟨_, ws, by rw [p.bodyOf_started hb]; exact h1, h2, (p.declsAt_started hb).symm⟩
+
+/-- The contexts together may take no more than the `memory` of the domain. -/
+theorem Prog.Ok.crewRoom_le : p.crewRoom ≤ p.memory := by
+  obtain ⟨_, h, _⟩ := bind_ok hp.accept
+  obtain ⟨_, _, h⟩ := bind_ok h
+  obtain ⟨_, _, h⟩ := bind_ok h
+  obtain ⟨_, _, h⟩ := bind_ok h
+  obtain ⟨_, h, _⟩ := bind_ok h
+  exact decide_eq_true_eq.mp (need_ok h)
 
 theorem Prog.Ok.linked : ∀ l ∈ p.links, l.party ∈ p.parties := by
   have h := hp.checked.1
@@ -170,73 +198,84 @@ theorem Prog.Ok.linked : ∀ l ∈ p.links, l.party ∈ p.parties := by
   intro l hl
   exact List.contains_iff_mem.mp (need_ok (forM_ok h l hl))
 
-theorem Prog.Ok.head : HeadFits p.limit p.parties.length (p.links.map fun l => p.partyNumber l.party)
-    p.questionNumbers := by
+/-- The parties, the links and the contexts the entry starts each take a line of the text. -/
+theorem Prog.Ok.parts_short : p.parties.length + p.links.length + p.crew.length ≤ textLimit := by
   have h1 := length_front p.limit p.parties.length (p.links.map fun l => p.partyNumber l.party) p.questionNumbers
-  have h2 := coreText_length p.headLines p.code
+  have h2 := coreText_length p.headLines p.whole
   have h3 := hp.short
-  rw [show p.text = coreText p.headLines p.code from rfl] at h3
-  rw [← Prog.headLines_eq] at h1
+  have h0 : p.headLines.length = _ := congrArg List.length p.headLines_eq
+  rw [headerWith, List.length_append] at h0
+  have h6 := crewLines_ge ((List.range (p.links.map fun l => p.partyNumber l.party).length).map (· + 1))
+      p.questionNumbers
+    p.starts (p.parties.length + 1)
+  rw [p.starts_length] at h6
+  rw [show p.text = coreText p.headLines p.whole from rfl] at h3
+  rw [List.length_map] at h1
+  omega
+
+theorem Prog.Ok.head : HeadFits p.limit p.parties.length (p.links.map fun l => p.partyNumber l.party)
+    p.questionNumbers p.starts := by
+  have h1 := length_front p.limit p.parties.length (p.links.map fun l => p.partyNumber l.party) p.questionNumbers
+  have h2 := coreText_length p.headLines p.whole
+  have h3 := hp.short
+  have h0 : p.headLines.length = _ := congrArg List.length p.headLines_eq
+  rw [headerWith, List.length_append] at h0
+  have h6 := crewLines_ge ((List.range (p.links.map fun l => p.partyNumber l.party).length).map (· + 1))
+      p.questionNumbers
+    p.starts (p.parties.length + 1)
+  rw [show p.text = coreText p.headLines p.whole from rfl] at h3
   have h4 : p.headLines.length ≤ textLimit := by omega
   have h5 : p.parties.length ≤ textLimit := by omega
   refine ⟨hp.limit, Nat.lt_of_le_of_lt (Nat.mul_le_mul_left 32 h5) textLimit_lt.2,
-    Nat.lt_of_le_of_lt (by omega) textLimit_lt.1, Nat.lt_of_le_of_lt h4 textLimit_lt.1, fun q hq => ?_, fun q hq => ?_⟩
+    Nat.lt_of_le_of_lt (by omega) textLimit_lt.1, Nat.lt_of_le_of_lt h4 textLimit_lt.1, fun q hq => ?_,
+    fun q hq => ?_, Nat.lt_of_le_of_lt (by omega) textLimit_lt.1, fun e he => ?_, nodup_linesFrom _ _ p.crew_pos⟩
   · obtain ⟨l, hl, rfl⟩ := List.mem_map.mp hq
     refine ⟨Nat.succ_pos _, ?_⟩
     exact List.findIdx_lt_length_of_exists ⟨_, hp.linked l hl, beq_self_eq_true _⟩
   · rw [List.length_map]
     exact question_link hq
+  · have := (p.starts_in e he).2
+    exact Nat.lt_of_le_of_lt (by omega) textLimit_lt.1
 
 omit hp in
 theorem Prog.headed (p : Prog) : Headed p.limit p.parties.length (p.links.map fun l => p.partyNumber l.party)
-    p.questionNumbers p.text := by
+    p.questionNumbers p.starts p.text := by
   intro d hd
   obtain ⟨o, ho, he⟩ := List.mem_filterMap.mp hd
   rw [show o = some d from he] at ho
   exact shape_decls ho
 
 theorem Prog.Ok.headed : Headed p.limit p.parties.length (p.links.map fun l => p.partyNumber l.party)
-    p.questionNumbers p.text := p.headed
-
-/-- No line gives an entry: the only context with code is context `0`, whose code follows the header. -/
-theorem Prog.Ok.noEntry : entriesOfText p.text = [] := by
-  refine List.eq_nil_iff_forall_not_mem.mpr fun e he => ?_
-  obtain ⟨d, hd, hc⟩ := List.mem_filterMap.mp he
-  have hs := hp.headed d hd
-  cases d with
-  | entry c l => exact hs.elim
-  | _ => cases hc
+    p.questionNumbers p.starts p.text := p.headed
 
 /-- The text of a program in order is well formed. -/
 theorem Prog.Ok.wellFormed : WellFormedText p.text := by
   have hf := hp.head
-  have hh : p.headLines ≠ [] := headerLines_ne
-  have hl : p.code.lines ≠ [] := by
-    intro h
-    have h1 := length_forms p.code
-    rw [KCode.forms, h, Prog.code_whole, KCode.whole, len_app] at h1
-    exact Nat.succ_ne_zero _ h1.symm
-  have hd : DeclsWellFormed p.text := declsWellFormed_core hf
+  have hh : p.headLines ≠ [] := headerWith_ne
+  have hd : DeclsWellFormed p.text := declsWellFormed_core hf p.starts_in
+  obtain ⟨k, hk⟩ := p.whole_ending
+  have ht : p.text = coreText p.headLines k.whole := by rw [← hk]; rfl
   refine ⟨strip?_core _ _, ascii_core _ _, hd, fun i f hi => ?_, fun c l hc => ?_⟩
   · by_cases h : i < headerLen p.text
     · exact .inl h
     · rw [show headerLen p.text = p.headLines.length from headerLen_core hh _] at h
-      refine .inr ⟨lineReads_core hh p.lowBody.1 (Nat.not_lt.mp h) hi, ?_⟩
-      rw [show lineForms p.text = _ from lineForms_core hh _, List.getElem?_append_right (by
+      rw [ht] at hi ⊢
+      refine .inr ⟨lineReads_core hh k (Nat.not_lt.mp h) hi, ?_⟩
+      rw [lineForms_core hh _, List.getElem?_append_right (by
         rw [List.length_map]
         exact Nat.not_lt.mp h), List.getElem?_map] at hi
       obtain ⟨l, _, rfl⟩ := Option.map_eq_some_iff.mp hi
       exact namesRead_form l
-  · rw [hp.noEntry] at hc
-    cases hc
+  · have := Prog.entry_instr hc
+    rwa [elaborateText_instr] at this
 
-/-- Every instruction of the text of a program is one of the forms of the stage. -/
-theorem Prog.Ok.instrForm {pc : Nat} {i : Instr} (h : (elaborateText p.text).instr pc = some i) : InstrForm i := by
-  rw [show p.text = coreText p.headLines p.code from rfl, instr_core (show p.headLines ≠ [] from headerLines_ne)] at h
+/-- Every instruction of the text of a program is one the runs of several contexts are proved for. -/
+theorem Prog.Ok.crewForm {pc : Nat} {i : Instr} (h : (elaborateText p.text).instr pc = some i) : CrewForm i := by
+  rw [show p.text = coreText p.headLines p.whole from rfl, instr_core (show p.headLines ≠ [] from headerWith_ne)] at h
   split at h
   · cases h
   · obtain ⟨x, hx, rfl⟩ := Option.map_eq_some_iff.mp h
-    exact instrForm_code _ _ _ _ _ x (List.mem_of_getElem? hx)
+    exact crewForm_code _ _ _ p.whole_tame _ _ x (List.mem_of_getElem? hx)
 
 end program
 

@@ -32,8 +32,8 @@ def Prog.filler : Prog :=
 
 /-- A program that the checker of programs accepts is in order if its lines have room within the limit. -/
 theorem Prog.ok_of {p : Prog} (h : p.accept = .ok ())
-    (hr : (p.headLines.map HLine.room).sum + (p.code.lines.map KLine.room).sum ≤ textLimit) : p.Ok :=
-  ⟨h, Nat.le_trans (coreText_short p.headLines p.code) hr⟩
+    (hr : (p.headLines.map HLine.room).sum + (p.whole.lines.map KLine.room).sum ≤ textLimit) : p.Ok :=
+  ⟨h, Nat.le_trans (coreText_short p.headLines p.whole) hr⟩
 
 theorem Prog.asker_ok : asker.Ok := Prog.ok_of rfl (Nat.le_of_ble_eq_true rfl)
 

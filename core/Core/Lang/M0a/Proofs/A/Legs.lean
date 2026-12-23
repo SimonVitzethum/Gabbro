@@ -1,6 +1,6 @@
 module
 
-public import Core.Lang.M0a.Proofs.A.Mild
+public import Core.Lang.M0a.Proofs.A.Life
 public import Core.Trusted.Goal.Legs2
 public import Core.Trusted.Proofs.Ref.Independent.Extra
 
@@ -24,7 +24,7 @@ structure Meek (decl : Decl) (cs qs : List Nat) (lim : Nat) : Prop where
   limit : ∀ d n, decl.memLimit d = some n → d = 0 ∧ n = lim
   protocol : ∀ c, decl.protocol c = none
   channel : ∀ n, n ∈ cs ∨ n ∈ qs → (decl.channel n).isSome = true
-  reach : ∀ c r, decl.reach c = some r → c = 0 ∧ r = (cs, qs)
+  reach : ∀ c r, decl.reach c = some r → decl.outside c = false ∧ r = (cs, qs)
 
 theorem Meek.recoverFrom {decl : Decl} {cs qs : List Nat} {lim : Nat} (h : Meek decl cs qs lim) (img : Nat → Nat) :
     Meek (decl.recoverFrom img) cs qs lim :=
@@ -60,7 +60,8 @@ theorem Mild.safe (h : Tidy decl.outside s) (hm : Mild decl.outside cs qs s r) :
   | free c via d sh => exact .inl ⟨hm.2.1, .inl hm.2.2.1⟩
   | grant => exact hm.2.1
   | share => exact hm.2.1
-  | send | ask | endCtx | clause | recv | allocFail | tick | touch | flushDev | writeBack
+  | spawn | spawnFail | join | mark | require | send | ask | endCtx | clause | recv | allocFail | tick | touch |
+      flushDev | writeBack
     | spec | noise | clockJump | crash => trivial
   | _ => exact hm.elim
 
@@ -108,7 +109,9 @@ theorem Mild.confined (hm : Mild decl.outside cs qs s r) : confinementAt s r := 
   cases r with
   | grant => exact hm.2.1
   | share => exact hm.2.1
-  | spawn | preempt | join => exact hm.elim
+  | spawn => exact hm.1
+  | join => exact hm
+  | preempt => exact hm.elim
   | _ => trivial
 
 theorem Mild.locked (hm : Mild decl.outside cs qs s r) : lockDisciplineAt s r := by
@@ -135,7 +138,7 @@ theorem Mild.timed (d : Option Nat) (hm : Mild decl.outside cs qs s r) : ctEqDur
 
 theorem Mild.required (hm : Mild decl.outside cs qs s r) : requiredAt s r := by
   cases r with
-  | require => exact hm.elim
+  | require => exact hm
   | _ => trivial
 
 theorem Mild.crashed (hd : ∀ w, decl.recover w = true) (at8 : Bool) : crashConsistentAt decl at8 s r := by
@@ -170,7 +173,8 @@ theorem Mild.cleared (hm : Mild decl.outside cs qs s r) : outsideClearAt decl hw
   cases r with
   | grant => exact fun h => (not_outside hm.1 h).elim
   | share => exact fun h => (not_outside hm.1 h).elim
-  | spawn | preempt => exact hm.elim
+  | spawn => exact hm.2.1
+  | preempt => exact hm.elim
   | _ => trivial
 
 theorem Mild.released (hm : Mild decl.outside cs qs s r) : releaseDeclaredAt decl s r := by
@@ -181,7 +185,8 @@ theorem Mild.released (hm : Mild decl.outside cs qs s r) : releaseDeclaredAt dec
     cases h
   | _ => trivial
 
-theorem Mild.reached (hd : Meek decl cs qs lim) (o : Ctx → Bool) (hm : Mild decl.outside cs qs s r) :
+theorem Mild.reached (hd : Meek decl cs qs lim) (o : Ctx → Bool) (hm : Mild decl.outside cs qs s r)
+    (hs : ∀ c c' d, r = .spawn c c' d → decl.reach c' = decl.reach c) :
     reachAt { decl with outside := o } s r := by
   cases r with
   | send c m ch rel a =>
@@ -192,20 +197,16 @@ theorem Mild.reached (hd : Meek decl cs qs lim) (o : Ctx → Bool) (hm : Mild de
     refine ⟨fun _ _ => hd.channel q (.inr hm.2.1), fun r hr => ?_⟩
     obtain ⟨_, rfl⟩ := hd.reach c r hr
     exact hm.2.1
-  | grant c d cap a sh =>
-    intro r hr
-    obtain ⟨rfl, _⟩ := hd.reach c r hr
-    exact (not_outside hm.1 hd.main).elim
-  | share c d cap sh =>
-    intro r hr
-    obtain ⟨rfl, _⟩ := hd.reach c r hr
-    exact (not_outside hm.1 hd.main).elim
-  | spawn | preempt => exact hm.elim
+  | grant c d cap a sh => exact fun r hr => (not_outside hm.1 (hd.reach c r hr).1).elim
+  | share c d cap sh => exact fun r hr => (not_outside hm.1 (hd.reach c r hr).1).elim
+  | spawn c c' d => exact fun r hr => ⟨r, (hs c c' d rfl).trans hr, fun _ => id, fun _ => id⟩
+  | preempt => exact hm.elim
   | _ => trivial
 
-theorem Mild.switched (hm : Mild decl.outside cs qs s r) : switchDeclaredAt decl s r := by
+theorem Mild.switched (h : Tidy decl.outside s) (hm : Mild decl.outside cs qs s r) : switchDeclaredAt decl s r := by
   cases r with
-  | switchDomain | spawn => exact hm.elim
+  | spawn => exact hm.2.2.trans (congrFun h.dom _).symm
+  | switchDomain => exact hm.elim
   | _ => trivial
 
 theorem Mild.scoped (h : Tidy decl.outside s) (hm : Mild decl.outside cs qs s r) (ho : decl.outside r.ctx = false)
@@ -218,7 +219,8 @@ theorem Mild.scoped (h : Tidy decl.outside s) (hm : Mild decl.outside cs qs s r)
   | free => cases hc; exact use hm.2.1
   | grant => exact (not_outside hm.1 ho).elim
   | share => exact (not_outside hm.1 ho).elim
-  | alloc | send | ask | endCtx | clause | recv | allocFail | tick | touch | flushDev | writeBack
+  | alloc | spawn | spawnFail | join | mark | require | send | ask | endCtx | clause | recv | allocFail | tick | touch
+      | flushDev | writeBack
     | spec | noise | clockJump | crash =>
     cases hc
   | _ => exact hm.elim
@@ -238,28 +240,29 @@ theorem Mildly.never (h : Mildly decl.outside cs qs init run) {k : Nat} {r : Ste
     (hr : ∀ s, ¬ Mild decl.outside cs qs s r) :
     run[k]? ≠ some r := fun hk => hr _ (h.steps k r hk)
 
-theorem Mildly.leakFree (hd : decl.outside 0 = false) (h : Mildly decl.outside cs qs init run) : LeakFree init run := by
+theorem Mildly.leakFree (h0 : ∀ c, init.held c = []) (h : Mildly decl.outside cs qs init run) : LeakFree init run := by
   intro k r hk
   have hm := h.steps k r hk
   have ht := h.at_ k
   cases r with
   | endCtx c sh =>
-    obtain ⟨_, h1, _⟩ := hm
-    refine ⟨fun cap _ x hx hg hc hl => h1 _ x hx hl ?_, fun l r => ?_, ht.ticket c⟩
-    · have h2 := hc.1
-      rw [ht.started, hg] at h2
-      exact decide_eq_true_eq.mp h2
+    obtain ⟨h2, h1, _⟩ := hm
+    refine ⟨fun cap ho x hx hg _ hl => h1 _ x hx hl ?_, fun l r => ?_, ht.ticket c⟩
+    · obtain ⟨_, _, _, h3⟩ := h.owed h0 ho
+      rw [← hg]
+      exact h3 h2
     · rw [ht.locks]
       exact nofun
   | switchDomain | preempt => exact hm.elim
   | _ => trivial
 
 theorem Mildly.guarantees (hd : Meek decl cs qs lim) (h : Mildly decl.outside cs qs init run)
-    (hl : AllSteps init run fun s r => LiveWithin (r.apply s) 0 lim) (hr : RaceFree init run) :
+    (hl : AllSteps init run fun s r => LiveWithin (r.apply s) 0 lim) (hr : RaceFree init run)
+    (h0 : ∀ c, init.held c = []) (hq : RequiredOrdered run) :
     RunGuarantees decl init run hw where
   memorySafe := h.all fun _ _ => Mild.safe
   toctouFree := h.all fun _ _ _ => Mild.toctou
-  leakFree := h.leakFree hd.main
+  leakFree := h.leakFree h0
   noDownFlow := h.all fun _ _ _ => Mild.up _
   cryptoHygienic := ⟨h.all fun _ _ => Mild.crypto, fun _ _ _ _ _ _ _ _ _ _ hw' => absurd hw' (h.never fun _ => id),
     fun _ _ _ _ _ _ _ _ _ _ hw' => absurd hw' (h.never fun _ => id),
@@ -271,7 +274,7 @@ theorem Mildly.guarantees (hd : Meek decl cs qs lim) (h : Mildly decl.outside cs
   constTime := h.all fun _ _ _ => Mild.timed _
   raceFree := hr
   budgetsMet d b hb := by rw [hd.budget] at hb; cases hb
-  required := ⟨h.all fun _ _ _ => Mild.required, fun _ _ _ hw' => absurd hw' (h.never fun _ => id)⟩
+  required := ⟨h.all fun _ _ _ => Mild.required, hq⟩
   crashConsistent := h.all fun _ _ _ _ => Mild.crashed hd.recover _
   crashImages _ _ img _ := hd.recover img
   clausesHold := h.all fun _ _ _ => Mild.clauses
@@ -318,14 +321,16 @@ theorem Mildly.protocols (hd : Meek decl cs qs lim) : Axiomatic.ProtocolsKept de
   rw [hd.protocol] at h
   cases h
 
-theorem Mildly.reaches (hd : Meek decl cs qs lim) (o : Ctx → Bool) (h : Mildly decl.outside cs qs init run) :
-    ReachKept { decl with outside := o } init run := h.all fun _ _ _ hm => hm.reached hd o
+theorem Mildly.reaches (hd : Meek decl cs qs lim) (o : Ctx → Bool) (h : Mildly decl.outside cs qs init run)
+    (hs : ∀ (k c c' d : Nat), run[k]? = some (.spawn c c' d) → decl.reach c' = decl.reach c) :
+    ReachKept { decl with outside := o } init run := fun k _ hr => (h.steps k _ hr).reached hd o fun c c' d he =>
+      hs k c c' d (he ▸ hr)
 
 theorem Mildly.scoped (h : Mildly decl.outside cs qs init run) : CrashScoped none decl.outside init run :=
   h.all fun _ _ ht hm => ⟨fun ho _ => hm.scoped ht ho, fun _ _ _ _ _ h => by cases h⟩
 
 theorem Mildly.switches (h : Mildly decl.outside cs qs init run) : SwitchesDeclared decl init run :=
-  h.all fun _ _ _ => Mild.switched
+  h.all fun _ _ => Mild.switched
 
 end runs
 

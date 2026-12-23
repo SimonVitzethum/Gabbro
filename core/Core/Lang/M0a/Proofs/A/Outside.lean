@@ -13,11 +13,11 @@ namespace Gabbro.Core.Lang.M0a
 
 open Gabbro.Core.Ref
 
-variable {decl : Decl} {hw : Hw} {cs qs : List Nat} {s : State} {r : Step}
+variable {mo : Crowd} {decl : Decl} {hw : Hw} {cs qs : List Nat} {s : State} {r : Step}
 
 /-- An access of an outside party goes to a word of a cell it holds a handle of. -/
 theorem outside_access {c : Ctx} {cap : Cap} {ev : Event} {a : Option Msg} {d : Nat} (hc : Calm decl hw)
-    (h : World decl hw.pageWords s) (ht : Tidy decl.outside s)
+    (h : World decl hw.pageWords s mo) (ht : Tidy decl.outside s)
     (hr : OutsideStep decl hw hw.confined hw.faults hw.crashes s (.access c cap ev a d)) :
     Mild decl.outside cs qs s (.access c cap ev a d) := by
   obtain ⟨ho, _, h1, h2, h3, h4, h5, h6, rfl, _, _, h7⟩ := hr
@@ -50,7 +50,7 @@ theorem outside_access {c : Ctx} {cap : Cap} {ev : Event} {a : Option Msg} {d : 
 
 /-- Every step of the outside is one of the stage, where what the text declares of the outside is public. -/
 theorem outside_mild (hc : Calm decl hw) (h1 : ∀ c, decl.clearance c = 0) (h2 : ∀ q, decl.qlabel q = 0)
-    (h : World decl hw.pageWords s) (ht : Tidy decl.outside s)
+    (h : World decl hw.pageWords s mo) (ht : Tidy decl.outside s)
     (hr : OutsideStep decl hw hw.confined hw.faults hw.crashes s r) : Mild decl.outside cs qs s r := by
   have ff : ∀ {b : Bool}, b = true → b = false → False := fun h h' => by rw [h] at h'; cases h'
   have theirs : ∀ {c cap}, decl.outside c = true → Usable s c cap → decl.outside (s.creator cap.loc cap.gen) = true :=

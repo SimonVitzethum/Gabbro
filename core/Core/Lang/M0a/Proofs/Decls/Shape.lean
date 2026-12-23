@@ -13,41 +13,17 @@ namespace Gabbro.Core.Lang.M0a
 
 open Gabbro.Core.Ref
 
-/-- The numbers of a header fit the machine: its limit, its parties and links are words, the party of each link is
-    declared, and the questions are links. -/
-structure HeadFits (limit parties : Nat) (links questions : List Nat) : Prop where
-  limit_lt : limit < 2 ^ 64
-  parties_lt : 32 * parties < 2 ^ 64
-  links_lt : links.length < 2 ^ 64
-  length_lt : (headerLines limit parties links questions).length < 2 ^ 64
-  party : ∀ p ∈ links, 1 ≤ p ∧ p ≤ parties
-  question : ∀ q ∈ questions, 1 ≤ q ∧ q ≤ links.length
-
-theorem HeadFits_erfuellbar : HeadFits 100 1 [1, 1] [2] where
-  limit_lt := by omega
-  parties_lt := by omega
-  links_lt := by show 2 < _; omega
-  length_lt := by show 23 < _; omega
-  party := by
-    intro p hp
-    simp only [List.mem_cons, List.not_mem_nil, or_false, or_self] at hp
-    omega
-  question := by
-    intro p hp
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
-    show 1 ≤ p ∧ p ≤ 2
-    omega
-
 /-- The declarations of a header. -/
-def HeadShape (limit parties : Nat) (links questions : List Nat) : DeclLine → Prop
-  | .domain c d => c = 0 ∧ d = 0 ∨ 1 ≤ c ∧ c ≤ parties ∧ d = c
+def HeadShape (limit parties : Nat) (links questions es : List Nat) : DeclLine → Prop
+  | .domain c d => (c = 0 ∨ parties < c ∧ c ≤ parties + es.length) ∧ d = 0 ∨ 1 ≤ c ∧ c ≤ parties ∧ d = c
   | .level d n => d = 0 ∧ n = 0
   | .memLimit d n => d = 0 ∧ n = limit
   | .row i => i ∈ rowsNamed ∨ ∃ p, 1 ≤ p ∧ p ≤ parties ∧ i = 32 * p
   | .outside c k => 1 ≤ c ∧ c ≤ parties ∧ k = 0
   | .channel c p l => 1 ≤ c ∧ c ≤ links.length ∧ links[c - 1]? = some p ∧ l = 0
-  | .sends c cs => c = 0 ∧ cs = (List.range links.length).map (· + 1)
-  | .asks c cs => c = 0 ∧ cs = questions
+  | .sends c cs => (c = 0 ∨ parties < c ∧ c ≤ parties + es.length) ∧ cs = (List.range links.length).map (· + 1)
+  | .asks c cs => (c = 0 ∨ parties < c ∧ c ≤ parties + es.length) ∧ cs = questions
+  | .entry c l => parties < c ∧ es[c - parties - 1]? = some l
   | _ => False
 
 theorem headerLines_eq (limit parties : Nat) (links questions : List Nat) :
@@ -79,9 +55,9 @@ theorem mem_zip_numbers {links : List Nat} {c p : Nat}
   subst h1
   exact ⟨by omega, by omega, h2⟩
 
-theorem shape_head {limit parties : Nat} {links questions : List Nat} {l : HLine}
+theorem shape_head {limit parties : Nat} {links questions es : List Nat} {l : HLine}
     (h : l ∈ headerLines limit parties links questions) :
-    HeadShape limit parties links questions l.toDecl := by
+    HeadShape limit parties links questions es l.toDecl := by
   rw [headerLines_eq] at h
   rcases List.mem_append.mp h with h | h
   · rcases List.mem_append.mp h with h | h
@@ -89,7 +65,7 @@ theorem shape_head {limit parties : Nat} {links questions : List Nat} {l : HLine
       · rcases List.mem_append.mp h with h | h
         · simp only [List.mem_cons, List.not_mem_nil, or_false] at h
           rcases h with rfl | rfl | rfl
-          · exact .inl ⟨rfl, rfl⟩
+          · exact .inl ⟨.inl rfl, rfl⟩
           · exact ⟨rfl, rfl⟩
           · exact ⟨rfl, rfl⟩
         · obtain ⟨r, hr, rfl⟩ := List.mem_map.mp h
@@ -106,8 +82,8 @@ theorem shape_head {limit parties : Nat} {links questions : List Nat} {l : HLine
       exact ⟨hp.1, hp.2.1, hp.2.2, rfl⟩
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at h
     rcases h with rfl | rfl
-    · exact ⟨rfl, rfl⟩
-    · exact ⟨rfl, rfl⟩
+    · exact ⟨.inl rfl, rfl⟩
+    · exact ⟨.inl rfl, rfl⟩
 
 theorem mem_head_outside {limit parties : Nat} {links questions : List Nat} {p : Nat} (h : 1 ≤ p ∧ p ≤ parties) :
     HLine.outside p 0 ∈ headerLines limit parties links questions := by

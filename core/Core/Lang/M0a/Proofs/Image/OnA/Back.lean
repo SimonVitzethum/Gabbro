@@ -105,7 +105,8 @@ theorem start_stands {code : Code} {decl : Decl} {hw : Hw} {ρ : Nat → Reg} {t
     Stands code decl hw ρ t W (dom 0) (.first k) [] (startA code dom w) :=
   have h1 : Begins code decl hw (startA code dom w) :=
     ⟨⟨fun _ => rfl, rfl, fun _ _ _ _ h => (by cases h), fun _ _ h => (by cases h), fun _ _ _ h => (by cases h),
-      fun _ h => (by cases h), fun _ h => (by cases h)⟩, rfl, fun _ _ h => (by cases h.1), rfl, .inr rfl⟩
+      fun _ h => (by cases h), fun _ h => (by cases h)⟩, fun _ => rfl, fun _ _ _ h => (by cases h.1), rfl, fun _ =>
+          .inr rfl⟩
   On.stands ⟨(h1.whole ρ W 0).1, nofun, fun _ _ hx => (by cases hx), fun _ _ h => absurd rfl h, ⟨rfl, rfl⟩, hl⟩ rfl
 
 theorem behind_eq {d : Due} {w u : Mid} (h : Behind d w u) (hd : ∀ b n, d ≠ .room b n) : w = u := by

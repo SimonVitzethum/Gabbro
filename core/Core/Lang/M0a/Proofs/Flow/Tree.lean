@@ -138,35 +138,81 @@ theorem code_flows (k : KCode) : ∀ {j a L}, Tabled ρ t S k a (L.map (cell ρ)
     · rw [show a + x.size + 3 + e.size + 1 = a + x.size + e.size + 4 by omega]
       exact ihk hk hf.2.2.2
 
-/-- Every context begins at the first instruction. -/
-theorem Prog.Ok.entry {p : Prog} (hp : p.Ok) (c : Ctx) : (elaborateText p.text).entry c = p.headLines.length := by
-  have hh : p.headLines ≠ [] := headerLines_ne
-  have h : (((entriesOfText p.text).find? (fun e => e.1 == c)).map Prod.snd).getD (headerLen p.text) =
-      p.headLines.length := by
-    rw [hp.noEntry]
-    exact headerLen_core hh _
-  exact (congrArg (addrOfText p.text) h).trans (addrOfText_core hh _)
+/-- The table of trees one after the other, each of which begins with nothing written. -/
+def chainSets (ρ : Nat → Reg) (t : Reg) : List KCode → Nat → Nat → List Cell
+  | [], _, _ => []
+  | k :: ks, a, b => if b < a + k.size then k.sets ρ t a [] b else chainSets ρ t ks (a + k.size) b
 
-/-- The text of a program in order whose lines are fed writes every register before it reads it. -/
-theorem Prog.Ok.writesFirst_of {p : Prog} (hp : p.Ok) (hf : p.lowBody.1.Fed []) :
+theorem chainSets_start : ∀ (ks : List KCode) (a : Nat), chainSets ρ t ks a a = []
+  | [], _ => rfl
+  | k :: ks, a => by
+    rw [chainSets]
+    split
+    · exact k.sets_start ρ t a []
+    · rename_i h
+      rw [show a + k.size = a by omega]
+      exact chainSets_start ks a
+
+theorem chainSets_at : ∀ (ks : List KCode) (i a : Nat), chainSets ρ t ks a (a + (chain (ks.take i)).size) = []
+  | ks, 0, a => by
+    rw [List.take_zero]
+    exact chainSets_start ks a
+  | [], _ + 1, _ => rfl
+  | k :: ks, i + 1, a => by
+    rw [List.take_succ_cons, show chain (k :: ks.take i) = k.app (chain (ks.take i)) from rfl, size_app, chainSets,
+      if_neg (by omega), ← Nat.add_assoc]
+    exact chainSets_at ks i _
+
+theorem chain_flow : ∀ (ks : List KCode) {j a : Nat}, (∀ k ∈ ks, k.Fed []) → (∀ b, a ≤ b → S b = chainSets ρ t ks a b) →
+    AllAt (Flows S) a ((chain ks).instrs ρ t j a)
+  | [], _, _, _, _ => trivial
+  | k :: ks, j, a, hf, hS => by
+    rw [show chain (k :: ks) = k.app (chain ks) from rfl, instrs_app, AllAt.append, length_instrs_code]
+    refine ⟨code_flows k (L := []) ⟨fun b hb hc => ?_, ?_⟩ (hf k List.mem_cons_self),
+      chain_flow ks (fun k hk => hf k (List.mem_cons_of_mem _ hk)) fun b hb => ?_⟩
+    · rw [hS b hb, chainSets, if_pos hc]
+      rfl
+    · rw [hS _ (Nat.le_add_right _ _), chainSets, if_neg (Nat.lt_irrefl _), chainSets_start]
+      exact List.nil_subset _
+    · rw [hS b (by omega), chainSets, if_neg (by omega)]
+
+theorem KCode.Points.fed : ∀ {k : KCode} {L : List Cell}, k.Points → k.Fed L
+  | .done, _, _ => trivial
+  | .atom (.more x _) _, _, h => ⟨by cases x <;> first | exact List.nil_subset _ | exact h.1.elim, h.2.fed⟩
+
+/-- The text of a program in order, the bodies of whose contexts are fed, writes every register before it reads it. -/
+theorem Prog.Ok.writesFirst_of {p : Prog} (hf : ∀ c ∈ p.contexts, ((p.bodyOf c).low p.number [] 0).1.Fed []) :
     (elaborateText p.text).WritesFirst := by
-  have hh : p.headLines ≠ [] := headerLines_ne
-  have hw : p.code.Fed [] := hf.app ⟨List.nil_subset _, trivial⟩
-  let ρ := wordReg (coreText p.headLines p.code)
-  let t := tempBase (coreText p.headLines p.code)
-  let S : Nat → List Cell := fun b => if b < p.headLines.length + p.code.size then
-    p.code.sets ρ t p.headLines.length [] b else []
-  have hS : Tabled ρ t S p.code p.headLines.length ([].map (cell ρ)) :=
-    ⟨fun b _ h => if_pos h, by rw [show S _ = [] from if_neg (Nat.lt_irrefl _)]; exact List.nil_subset _⟩
+  have hw : ∀ k ∈ p.code :: p.crew.map p.crewCode, k.Fed [] := by
+    have h : ∀ c ∈ p.contexts, (p.codeOf c).Fed [] := fun c hc => by
+      obtain ⟨a, ⟨ha, _⟩, he⟩ := p.codeOf_eq c
+      rw [he]
+      exact ha.fed.app ((hf c hc).app ⟨List.nil_subset _, trivial⟩)
+    intro k hk
+    rcases List.mem_cons.mp hk with rfl | hk
+    · rw [← p.codeOf_zero]
+      exact h 0 (p.mem_contexts.mpr (.inl rfl))
+    · obtain ⟨b, hb, rfl⟩ := List.mem_map.mp hk
+      obtain ⟨i, hi⟩ := List.getElem?_of_mem hb
+      rw [← p.codeOf_started hi]
+      exact h _ (p.mem_contexts.mpr (.inr ⟨i, b, hi, rfl⟩))
+  let ρ := wordReg (coreText p.headLines p.whole)
+  let t := tempBase (coreText p.headLines p.whole)
+  let S : Nat → List Cell := chainSets ρ t (p.code :: p.crew.map p.crewCode) p.headLines.length
   refine Gabbro.Core.Lang.M0a.writesFirst_of S (fun c => ?_) fun pc i hi => ?_
-  · rw [hp.entry c]
-    exact List.subset_nil.mp hS.start
-  · rw [show p.text = coreText p.headLines p.code from rfl, instr_core hh] at hi
+  · by_cases hc : c = 0 ∨ c ∉ p.contexts
+    · rw [p.entry_other hc]
+      exact chainSets_start _ _
+    · obtain ⟨h0, hc⟩ := not_or.mp hc
+      obtain ⟨i, b, hb, rfl⟩ := (p.mem_contexts.mp (not_not.mp hc)).resolve_left h0
+      rw [p.entry_crew hb, Prog.before, List.map_take]
+      exact chainSets_at (p.code :: p.crew.map p.crewCode) (i + 1) _
+  · rw [show p.text = coreText p.headLines p.whole from rfl, instr_core headLines_ne] at hi
     split at hi
     · cases hi
     · rename_i hl
       obtain ⟨x, hx, rfl⟩ := Option.map_eq_some_iff.mp hi
-      have := (code_flows p.code hS hw).get _ x hx
+      have := (chain_flow (S := S) (p.code :: p.crew.map p.crewCode) hw fun _ _ => rfl).get _ x hx
       rwa [Nat.add_sub_cancel' (Nat.not_lt.mp hl)] at this
 
 end Gabbro.Core.Lang.M0a

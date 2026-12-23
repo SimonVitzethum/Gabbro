@@ -16,7 +16,7 @@ def Shape.Fits (num : Name → Nat) : Shape → Val → Int → Prop
   | .word _ _, .word w, d => d = w
   | .arr _ m, .arr ws, d => d = ws.length ∧ max 1 ws.length ≤ m ∧ ∀ w ∈ ws, w < wordBound
   | .ans q, .ans k, _ => k = num q
-  | .gone, .gone, _ => True
+  | .gone, .gone, _ | .ctx, .ctx _, _ => True
   | _, _, _ => False
 
 /-- The variable of the checker is the one of the run. -/

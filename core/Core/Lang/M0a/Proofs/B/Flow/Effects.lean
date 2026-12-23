@@ -1,5 +1,6 @@
 module
 
+public import Core.Lang.M0a.Proofs.Decls.Single
 public import Core.Lang.M0a.Proofs.B.Flow.Addresses
 public import Core.Lang.M0a.Proofs.B.Kept
 
@@ -32,7 +33,7 @@ theorem Prog.sites (p : Prog) : (∀ s, s < (sitesOf p.text).length → ∃ pc, 
     (∀ pc pc' s, siteOfAddr p.text pc = some s → siteOfAddr p.text pc' = some s → pc = pc') ∧
     ∀ pc ins, (elaborateText p.text).instr pc = some ins → (siteOfAddr p.text pc = none ∧ ins.names = none) ∨
       ∃ s ef, siteOfAddr p.text pc = some s ∧ (sitesOf p.text)[s]? = some [ef] ∧ ins.names = some ef :=
-  sites_core (show p.headLines ≠ [] from headerLines_ne) p.code
+  sites_core headLines_ne p.whole
 
 /-- The effect leg of B over any executions of the text of a program. -/
 theorem effects_kept (hp : p.Ok) (hs : Selected p.text hw) (E : Execution → Prop) (out dev : Ctx → Bool) :

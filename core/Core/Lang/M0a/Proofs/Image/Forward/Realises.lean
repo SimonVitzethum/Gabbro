@@ -22,7 +22,8 @@ open Gabbro.Core Gabbro.Core.Ref Gabbro.Core.Goal Forward
 theorem start_begins {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {w : Loc → Nat} :
     Begins code decl hw (startA code dom w) :=
   ⟨⟨fun _ => rfl, rfl, fun _ _ _ _ h => (by cases h), fun _ _ h => (by cases h), fun _ _ _ h => (by cases h),
-    fun _ h => (by cases h), fun _ h => (by cases h)⟩, rfl, fun _ _ h => (by cases h.1), rfl, .inr rfl⟩
+    fun _ h => (by cases h), fun _ h => (by cases h)⟩, fun _ => rfl, fun _ _ _ h => (by cases h.1), rfl, fun _ =>
+        .inr rfl⟩
 
 /-- The books of the start of A are empty. -/
 theorem startA_booked {code : Code} {decl : Decl} {dom : Ctx → Domain} {w : Loc → Nat} :

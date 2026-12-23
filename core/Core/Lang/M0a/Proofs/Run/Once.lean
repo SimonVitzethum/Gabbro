@@ -50,7 +50,9 @@ theorem steady_join : ∀ {A : List Nat} {t : List Exchange}, Steady A t → Ste
   | _, [], _, h => h
   | _, .look _ (some _) :: t, h, h' => steady_join (t := t) h h'
   | _, .look _ none :: t, h, h' => ⟨h.1, steady_join (t := t) h.2 h'⟩
-  | _, .send .. :: t, h, h' | _, .ask _ :: t, h, h' | _, .room .. :: t, h, h' => steady_join (t := t) h h'
+  | _, .send .. :: t, h, h' | _, .ask _ :: t, h, h' | _, .room .. :: t, h, h'
+  | _, .start .. :: t, h, h' | _, .wait _ :: t, h, h' | _, .mark _ :: t, h, h' | _, .require _ :: t, h, h' =>
+    steady_join (t := t) h h'
 
 theorem missed_steady (h : q ∉ A) : ∀ n, Steady A (missed q n)
   | 0 => trivial
@@ -199,6 +201,22 @@ theorem run_steady {tr : List Exchange} {o : Outcome} (h : Run num s b tr o) : �
     intro A i hp hc
     rw [Body.asked, List.map_append] at hc ⊢
     exact pass ih (Bool.and_eq_true_iff.mp hp).2 (.refl _) (List.sublist_append_right _ _) hc id rfl
+  | started _ ih =>
+    intro A i hp hc
+    rw [Body.asked, List.map_append] at hc ⊢
+    exact pass ih (Bool.and_eq_true_iff.mp hp).2 (.refl _) (List.sublist_append_right _ _) hc id rfl
+  | waited _ _ ih =>
+    intro A i hp hc
+    rw [Body.asked, List.map_append] at hc ⊢
+    exact pass ih (Bool.and_eq_true_iff.mp hp).2 (waits_put _) (List.sublist_append_right _ _) hc id rfl
+  | startRefused _ ho ih | startRefusedOn _ ih =>
+    intro A i hp hc
+    rw [Body.asked, List.map_append, List.map_append] at hc
+    have h1 := (ih (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp hp).1).2 (hc.sub (.refl _)
+      ((List.sublist_append_right _ _).trans (List.sublist_append_left _ _)))).1
+    first
+      | exact ⟨h1, stops ho⟩
+      | exact ⟨h1, nofun⟩
   | refused _ _ ho ih | refusedOn _ _ ih =>
     intro A i hp hc
     rw [Body.asked, List.map_append] at hc

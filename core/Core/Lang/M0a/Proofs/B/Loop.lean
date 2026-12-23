@@ -1,6 +1,7 @@
 module
 
 public import Core.Lang.M0a.Proofs.B.Blocks
+public import Core.Lang.M0a.Proofs.Crew.Owned
 
 /-
   The arrays in the lines of a loop, and of every block.
@@ -162,7 +163,7 @@ theorem owned_all (hn : ∀ x, num x < wordBound) (b : Body) : Owned d num b := 
   | ite c t k iht ih => exact owned_ite iht ih
   | alt c t e k iht ihe ih => exact owned_alt iht ihe ih
   | loop c invs m b k ihb ih => exact owned_loop hn ihb ih
-  | more f on => exact (f.off on).elim
+  | more f on xs es b e k _ ihe ih => exact owned_more hn ihe ih
   | assert c k ih => exact owned_assert ih
 
 end Gabbro.Core.Lang.M0a

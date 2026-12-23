@@ -108,17 +108,31 @@ theorem links_known : ∀ {b : Body} {p : Place} {ps : List Place}, b.check d p 
     obtain ⟨_, _, h⟩ := bind_ok h
     obtain ⟨_, _, h⟩ := bind_ok h
     exact List.append_subset.mpr ⟨links_known (b := r) h1, links_known (b := k) h⟩
-  | .more f on _ _ _ _ _, _, _, _ => (f.off on).elim
+  | .more .., _, _, h => by
+    cases more_ok h with
+    | start hb _ he _ hk =>
+      rw [Body.exchanges, isDone_eq hb]
+      exact List.append_subset.mpr ⟨links_known he, links_known hk⟩
+    | wait hb he _ hk =>
+      rw [Body.exchanges, isDone_eq hb, isDone_eq he]
+      exact links_known hk
   | .assert _ k, _, _, h => bind_then h fun _ h => bind_then h fun _ h => links_known (b := k) h
-
-theorem Prog.link_name {x : Name} (h : x ∈ p.decls.channels ++ p.decls.questions) : x ∈ p.links.map Link.name := by
-  rcases List.mem_append.mp h with h | h <;> obtain ⟨l, hl, he⟩ := List.mem_map.mp h <;>
-    exact List.mem_map.mpr ⟨l, (List.mem_filter.mp hl).1, he⟩
 
 theorem Prog.link_number {x : Name} (h : x ∈ p.links.map Link.name) : p.number x ∈ p.linkNumbers := by
   have := List.findIdx_lt_length_of_exists (p := (· == x)) ⟨x, h, beq_self_eq_true x⟩
   rw [List.length_map] at this
+  rw [number_link h]
   exact List.mem_map.mpr ⟨_, List.mem_range.mpr this, rfl⟩
+
+theorem Prog.asksOf_preface (p : Prog) (c : Ref.Ctx) : asksOf (p.preface c) = [] :=
+  List.filterMap_eq_nil_iff.mpr fun x h => by
+    have := p.preface_order c x h
+    cases x <;> first | rfl | exact this.elim
+
+theorem Prog.sentTo_preface (p : Prog) (c : Ref.Ctx) : sentTo (p.preface c) = [] :=
+  List.filterMap_eq_nil_iff.mpr fun x h => by
+    have := p.preface_order c x h
+    cases x <;> first | rfl | exact this.elim
 
 section program
 
@@ -130,18 +144,7 @@ theorem Prog.Ok.names_nodup : (p.links.map Link.name).Nodup := by
   obtain ⟨_, _, h⟩ := bind_ok hp.checked.1
   obtain ⟨_, h1, _⟩ := bind_ok h
   have h1 := decide_eq_true_eq.mp (need_ok h1)
-  exact (List.nodup_append.mp (List.nodup_append.mp h1).1).2.1
-
-theorem Prog.Ok.asks_ok : p.body.asked.Nodup ∧ p.body.placesOk false = true := by
-  obtain ⟨_, _, h⟩ := bind_ok hp.checked.1
-  obtain ⟨_, _, h⟩ := bind_ok h
-  obtain ⟨_, _, h⟩ := bind_ok h
-  obtain ⟨_, _, h⟩ := bind_ok h
-  obtain ⟨_, _, h⟩ := bind_ok h
-  obtain ⟨_, _, h⟩ := bind_ok h
-  obtain ⟨_, _, h⟩ := bind_ok h
-  obtain ⟨h1, h2⟩ := Bool.and_eq_true_iff.mp (need_ok h)
-  exact ⟨decide_eq_true_eq.mp h1, h2⟩
+  exact (List.nodup_append.mp (List.nodup_append.mp (List.nodup_append.mp h1).1).1).2.1
 
 theorem Prog.Ok.question_number {x : Name} (h : x ∈ p.decls.questions) : p.number x ∈ p.questionNumbers := by
   obtain ⟨l, hl, rfl⟩ := List.mem_map.mp h
@@ -158,24 +161,35 @@ theorem Prog.Ok.question_number {x : Name} (h : x ∈ p.decls.questions) : p.num
   · refine List.mem_iff_getElem?.mpr ⟨i, List.getElem?_zip_eq_some.mpr ⟨?_, List.getElem?_eq_getElem hi⟩⟩
     rw [Prog.linkNumbers, List.getElem?_map, List.getElem?_range hi]
     rfl
-  · rw [if_pos hq, Prog.number, hn]
+  · rw [if_pos hq, number_link (List.mem_map.mpr ⟨_, hl, rfl⟩), hn]
 
-/-- What a run of an accepted program sends and asks: declared links, and every question once. -/
-theorem Prog.Ok.links_of (h : p.Runs p.number tr o) :
+/-- What a context of an accepted program sends and asks: declared links, and every question once. -/
+theorem Prog.Ok.links_of {c : Ref.Ctx} (hc : c ∈ p.contexts) (h : Run p.number [] (p.bodyOf c) tr o) :
     (∀ c ∈ sentTo tr, c ∈ p.linkNumbers) ∧ (∀ q ∈ asksOf tr, q ∈ p.questionNumbers ∧ q ∈ p.linkNumbers) ∧
       (asksOf tr).Nodup := by
-  obtain ⟨_, ways, h1, _⟩ := hp.checked
-  obtain ⟨h2, h3⟩ := hp.asks_ok
-  have h4 := asks_of_run h h3
-  have h5 : ∀ x ∈ p.body.asked, x ∈ p.decls.questions := asked_known h1
-  have h6 : ∀ x ∈ p.decls.questions, x ∈ p.links.map Link.name := fun x hx =>
-    p.link_name (List.mem_append_right _ hx)
-  refine ⟨fun c hc => ?_, fun q hq => ?_, ?_⟩
-  · obtain ⟨x, hx, rfl⟩ := List.mem_map.mp (sent_of_run h c hc)
+  have h4 := asks_of_run h (hp.placedOnce hc).2
+  have h5 := hp.asked_link hc
+  refine ⟨fun c hc' => ?_, fun q hq => ?_, (hp.asked_nodup hc).sublist h4⟩
+  · obtain ⟨x, hx, rfl⟩ := List.mem_map.mp (sent_of_run h c hc')
+    obtain ⟨_, _, h1, _, rfl⟩ := hp.contextChecked hc
     exact p.link_number (p.link_name (links_known h1 hx))
   · obtain ⟨x, hx, rfl⟩ := List.mem_map.mp (h4.subset hq)
-    exact ⟨hp.question_number (h5 x hx), p.link_number (h6 x (h5 x hx))⟩
-  · exact (nodup_map (fun x hx y hy => number_inj (h6 x (h5 x hx)) (h6 y (h5 y hy))) h2).sublist h4
+    exact ⟨hp.question_number (h5 x hx), p.link_number (p.link_name (List.mem_append_right _ (h5 x hx)))⟩
+
+/-- What a run of an accepted program sends and asks: declared links, and every question once. -/
+theorem Prog.Ok.said (h : p.Runs p.number tr o) :
+    (∀ c ∈ sentTo tr, c ∈ p.linkNumbers) ∧ (∀ q ∈ asksOf tr, q ∈ p.questionNumbers ∧ q ∈ p.linkNumbers) ∧
+      (asksOf tr).Nodup := by
+  have h1 := p.sentTo_preface 0
+  have h2 := p.asksOf_preface 0
+  rw [Prog.preface, if_pos rfl] at h1 h2
+  rcases h with ⟨_, t, h⟩ | ⟨tr', rfl, h⟩
+  · rw [← h, sentTo_append, List.append_eq_nil_iff] at h1
+    rw [← h, asksOf_append, List.append_eq_nil_iff] at h2
+    rw [h1.1, h2.1]
+    exact ⟨nofun, nofun, .nil⟩
+  · rw [sentTo_append, asksOf_append, h1, h2]
+    exact hp.links_of p.zero_context (by rw [p.bodyOf_zero]; exact h)
 
 end program
 

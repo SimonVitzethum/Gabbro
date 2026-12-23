@@ -146,14 +146,18 @@ theorem Rel.ends (hN : ∀ l, N ≤ l → I.code l = none) (hu : Acc (Relation.T
 
 /-- Every way from the start of an accepted program ends. -/
 theorem prog_ends (hp : p'.Ok) : Quits (treeImg p'.code) (Mid.first p'.code) (.first p'.code.slots) := by
-  obtain ⟨ro, hro, h1⟩ := typed_low p'.number p'.body [] 0 (fun _ => .num) nofun ⟨rfl, nofun⟩
-  have ht : By ro .no p'.code := Typed.app (t := .atom .stop .done) ⟨.no, ⟨rfl, rfl⟩, rfl⟩ h1
+  obtain ⟨ro, hro, h1⟩ := typed_low p'.number p'.main [] 0 (fun _ => .num) nofun ⟨rfl, nofun⟩
+  have ht : By ro .no p'.code := by
+    rw [p'.code_split]
+    exact Typed.app (t := .atom .stop .done) ⟨.no, ⟨rfl, rfl⟩, rfl⟩ h1
   have hf : Fine (Sound p'.decls.memory) (fun _ => True) Regs.zero p'.code :=
-    ⟨fun h => hp.spot Regs.new_zero h, fun _ => trivial⟩
-  have hc : Closes p'.code := closes_app (.atom .stop .done) (Or.inl rfl) p'.lowBody.1
+    ⟨fun h => hp.spotEntry Regs.new_zero h, fun _ => trivial⟩
+  have hc : Closes p'.code := by
+    rw [p'.code_split]
+    exact closes_app (.atom .stop .done) (Or.inl rfl) p'.lowBody.1
   have hl : Slack p'.code ro := fun r h => absurd h (hro.2 (fun _ => nofun) r)
   refine ⟨⟨fun q hq => ?_, fun u d p h => ?_, nofun, rfl, fun b n => ?_⟩, prog_awake p'⟩
-  · have hu := (OnS.KCode.Stops.ends hp.stops (R := Regs.zero) (B := fun _ => 0) (L := [])).transGen
+  · have hu := (OnS.KCode.Stops.ends hp.stopsEntry (R := Regs.zero) (B := fun _ => 0) (L := [])).transGen
     refine (start_leads hp.small.2.1 ht hf hc hl hq).along.trans fun v d p ⟨h1, h2⟩ => ?_
     refine h1.ends (N := p'.code.fullImage.length) (fun l hl => List.getElem?_eq_none hl) ?_
     rcases h2 with rfl | h2

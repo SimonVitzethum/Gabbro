@@ -52,20 +52,21 @@ theorem Ran_erfuellbar (hp : p.Ok) (hs : Selected p.text hw) :
 
 /-- The guarantees of an execution in which the program context does its duty, for a text of the stage. -/
 theorem _root_.Gabbro.Core.Axiomatic.Dutiful.guarantees {M : CodeModel} {d : Decl} {text : String}
-    {B limit parties : Nat} {links questions : List Nat} (D : Dutiful x hw B)
-    (cls : Headed limit parties links questions text) (hB : B ≤ limit) (hd : ∀ w, d.recover w = true)
+    {B limit parties : Nat} {links questions starts : List Nat} (D : Dutiful x hw B)
+    (cls : Headed limit parties links questions starts text) (hB : B ≤ limit) (hd : ∀ w, d.recover w = true)
     (h1 : ∀ i e, x.event i = some e → e.ofHw = false → e.ctx ≠ 0 → (Decl.ofText text).outside e.ctx = true)
     (h2 : ∀ i e, x.event i = some e → e.ofHw = false → e.ctx ≠ 0 → x.domain0 e.ctx ≠ 0)
     (h3 : ∀ c, (Decl.ofText text).outside c = false → ∃ evs, x.EventsOf c evs)
     (h4 : ∀ i m ch, x.event i = some (.send 0 m ch false none) → (channelOfText text ch).isSome = true ∧
       ∀ r, (Decl.ofText text).reach 0 = some r → ch ∈ r.1)
     (h5 : ∀ i q, x.event i = some (.ask 0 q) → (channelOfText text q).isSome = true ∧
-      ∀ r, (Decl.ofText text).reach 0 = some r → q ∈ r.2) : M.BGuaranteesOf text d hw x := by
+      ∀ r, (Decl.ofText text).reach 0 = some r → q ∈ r.2)
+    (h6 : ∀ c, c ≠ 0 → (Decl.ofText text).reach c = none) : M.BGuaranteesOf text d hw x := by
   have L := D.unlocked (holdLimit := (M.decl text).holdLimit)
   have A := D.alone (device := (M.decl text).device) (sw := (M.decl text).switches)
   refine ⟨D.consistent cls.budget hd, D.memory (fun _ _ h => ?_) h2, D.stores, D.clauses, D.cleared h1,
     fun _ _ _ _ _ he => (D.solo.grants (.inr ⟨_, he⟩)).2, L.1, D.releases, D.typed, D.protocols cls.protocol,
-    D.reach (fun _ => cls.noReach) h4 h5, D.askOnce, A.1, L.2.1, D.erases, ?_, A.2.1, D.faithful,
+    D.reach h6 h4 h5, D.askOnce, A.1, L.2.1, D.erases, ?_, A.2.1, D.faithful,
     A.2.2, L.2.2, D.silent h3⟩
   · obtain ⟨h, h'⟩ := cls.memLimit h
     exact ⟨h, h' ▸ hB⟩
@@ -79,14 +80,15 @@ theorem Ran.guarantees (hp : p.Ok) (hs : Selected p.text hw) (R : Ran p hw t0 x)
   have hdom : x.domain0 = domainsOfText p.text := by
     obtain ⟨_, _, X⟩ := R.run
     exact X.parts.2.2.2.1
-  have hbd : p.decls.memory ≤ p.limit := Nat.le_add_right _ _
-  have hpd := fun c => Headed.partyDomain (c := c) hp.headed fun _ h h' => p.mem_domain ⟨h, h'⟩
+  have hbd : p.decls.memory ≤ p.limit := Nat.le_trans (Nat.sub_le _ _)
+    (Nat.le_trans (Nat.le_add_right _ _) (Nat.le_add_right _ _))
+  have hpd := fun c => hp.partyDomain (c := c)
   have ho := fun i e he hh => R.others hp hs (i := i) (e := e) he hh
   have ht : ∀ c, (Decl.ofText p.text).outside c = false → ∃ evs, x.EventsOf c evs := fun c h => by
     obtain ⟨evs, h, -⟩ := R.thread h
     exact ⟨evs, h⟩
   have h4 : ∀ i m ch, x.event i = some (.send 0 m ch false none) → (channelOfText p.text ch).isSome = true ∧
-      ch ∈ (List.range p.links.length).map (· + 1) := fun i m ch he => by
+      ch ∈ p.linkNumbers := fun i m ch he => by
     obtain ⟨-, ⟨_, -, tr, o, h⟩, -⟩ := R.deeds hp hs he rfl rfl
     have hm := List.mem_append_right tr (List.mem_cons_self (a := Exchange.send ch m.payload) (l := []))
     exact ⟨hp.declared h hm rfl, hp.spoken h hm rfl⟩
@@ -96,10 +98,11 @@ theorem Ran.guarantees (hp : p.Ok) (hs : Selected p.text hw) (R : Ran p hw t0 x)
       have hm := List.mem_append_right tr (List.mem_cons_self (a := Exchange.ask q) (l := []))
       exact ⟨hp.declared h hm rfl, hp.question h hm⟩
   have hh := hp.headed
+  have h6 := fun c => hp.noReach (c := c)
   have D := R.dutiful hp hs
-  generalize p.text = t at hr hdom hpd ho ht h4 h5 hh ⊢
+  generalize p.text = t at hr hdom hpd ho ht h4 h5 h6 hh ⊢
   refine D.guarantees hh hbd hd ho (fun i e he h h' => ?_) ht (fun i m ch he => ⟨(h4 i m ch he).1, fun r h => ?_⟩)
-    fun i q he => ⟨(h5 i q he).1, fun r h => ?_⟩
+    (fun i q he => ⟨(h5 i q he).1, fun r h => ?_⟩) h6
   · rw [hdom]
     exact hpd _ (ho i e he h h')
   · cases hr.symm.trans h

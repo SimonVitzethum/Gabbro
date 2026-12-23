@@ -21,6 +21,7 @@ def Val.At (R : Regs) : Val → Home → Prop
   | .word w, .word r => R.num r = w
   | .arr ws, .arr a n => R.num n = ws.length ∧ ∃ rest, R.arr a = some (ws ++ rest)
   | .ans q, .ans r => R.num r = q
+  | .ctx c, .ctx r => R.num r = c
   | .gone, _ => True
   | _, _ => False
 

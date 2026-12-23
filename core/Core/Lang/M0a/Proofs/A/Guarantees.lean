@@ -3,6 +3,7 @@ module
 public import Core.Lang.M0a.Proofs.A.Alive
 public import Core.Lang.M0a.Proofs.A.Legs
 public import Core.Lang.M0a.Proofs.A.Races
+public import Core.Lang.M0a.Proofs.A.Rig
 
 /-
   Machine A keeps the guarantees of the goal for every accepted text, from the start of the text and from every free
@@ -29,21 +30,26 @@ theorem Mildly.kept {decl : Decl} {cs qs : List Nat} {lim : Nat} {init : State} 
     {dur : Option (Nat × Nat)}
     (hd : Meek decl cs qs lim) (h : Mildly decl.outside cs qs init run)
     (hl : AllSteps init run fun s r => LiveWithin (r.apply s) 0 lim) (hr : RaceFree init run) (o : Ctx → Bool)
+        (h0 : ∀ c, init.held c = [])
+    (hq : RequiredOrdered run) (hs : ∀ (k c c' d : Nat), run[k]? = some (.spawn c c' d) → decl.reach c' = decl.reach c)
     (hn : dur = none) :
     (∀ img, RunGuarantees (decl.recoverFrom img) init run hw) ∧ RunGuarantees decl init run hw ∧
       RunGuaranteesExtra init run ∧ ReleasesDeclared decl init run ∧ Axiomatic.ProtocolsKept decl.protocol run ∧
         ReachKept { decl with outside := o } init run ∧ CrashScoped dur decl.outside init run ∧
           SwitchesDeclared decl init run := by
   subst hn
-  exact ⟨fun img => Mildly.guarantees (hd.recoverFrom img) h hl hr, h.guarantees hd hl hr, h.extra, h.releases,
-    Mildly.protocols hd, h.reaches hd o, h.scoped, h.switches⟩
+  exact ⟨fun img => Mildly.guarantees (hd.recoverFrom img) h hl hr h0 hq, h.guarantees hd hl hr h0 hq, h.extra,
+      h.releases,
+    Mildly.protocols hd, h.reaches hd o hs, h.scoped, h.switches⟩
+
+theorem Prog.Ok.home_inside (hp : p.Ok) : (Decl.ofText p.text).outside 0 = false := by
+  cases h : (Decl.ofText p.text).outside 0 with
+  | false => rfl
+  | true => exact absurd (hp.headed.outside h).1 (Nat.not_succ_le_zero 0)
 
 /-- What the guarantees read of the declarations of an accepted text. -/
 theorem Prog.Ok.meek (hp : p.Ok) : Meek (Decl.ofText p.text) p.linkNumbers p.questionNumbers p.limit where
-  main := by
-    cases h : (Decl.ofText p.text).outside 0 with
-    | false => rfl
-    | true => exact absurd (hp.headed.outside h).1 (Nat.not_succ_le_zero 0)
+  main := hp.home_inside
   budget := hp.headed.budget
   hold := hp.headed.holdLimit
   recover := hp.headed.recovers
@@ -51,31 +57,38 @@ theorem Prog.Ok.meek (hp : p.Ok) : Meek (Decl.ofText p.text) p.linkNumbers p.que
   protocol := hp.headed.noProtocol
   channel _ h := hp.channel (h.elim id question_in)
   reach c r h := by
-    obtain rfl := hp.headed.reaches h
-    rw [hp.reachOf] at h
+    have hc := hp.reaches h
+    rw [hp.reachOf hc] at h
     cases h
-    exact ⟨rfl, rfl⟩
+    exact ⟨hp.inside hc, rfl⟩
 
 /-- A free start is in order. -/
-theorem free_tidy {s : State} {outside : Ctx → Bool} (h : AdmissibleStart s) (hd : s.durRegion = none) :
+theorem free_tidy {s : State} {outside : Ctx → Bool} (h0 : outside 0 = false) (h : AdmissibleStart s)
+    (hd : s.durRegion = none) :
     Tidy outside s := by
   obtain ⟨h1, _, _, _, _, _, _, _, _, _, h2, _, _, _, _, h3, _, _, _, h4, _, h5, _, _, _, h6, _, _, h7, _, _,
     h8, _, _, _, h9, _, _, h10, _, h11, h12, _⟩ := h
   have no : ∀ b x, s.cells b ≠ some x := fun b x h => by rw [h1] at h; cases h
   refine ⟨fun b x h => (no b x h).elim, fun b x h => (no b x h).elim, fun b x h => (no b x h).elim,
-    fun b _ x _ h => (no b x h).elim, fun b x h => (no b x h).elim, ⟨s.dom, ?_⟩, fun m h => by rw [h3] at h; cases h⟩
-  rw [rigid, h5, h6, hd, h12, h10, h8, h2, h7, h4, h11, h9]
+    fun b _ x _ h => (no b x h).elim, fun b x h => (no b x h).elim, by rw [h5]; rfl, fun c hc => ?_, ⟨s.dom, ?_⟩,
+    fun m h => by rw [h3] at h; cases h⟩
+  · rw [h5] at hc
+    rw [decide_eq_true_eq.mp hc]
+    exact h0
+  rw [rigid, h6, hd, h12, h10, h8, h2, h7, h4, h11, h9]
 
-theorem empty_tidy (outside : Ctx → Bool) (dom : Ctx → Domain) : Tidy outside (State.empty dom none) :=
+theorem empty_tidy {outside : Ctx → Bool} (h0 : outside 0 = false) (dom : Ctx → Domain) : Tidy outside
+    (State.empty dom none) :=
   ⟨fun _ _ h => (by cases h), fun _ _ h => (by cases h), fun _ _ h => (by cases h), fun _ _ _ _ h => (by cases h),
-    fun _ _ h => (by cases h), ⟨dom, rfl⟩, fun _ h => (by cases h)⟩
+    fun _ _ h => (by cases h), rfl,
+    fun c hc => by rw [decide_eq_true_eq.mp hc]; exact h0, ⟨dom, rfl⟩, fun _ h => (by cases h)⟩
 
 theorem empty_dom (dom : Ctx → Domain) (dur : Option (Nat × Nat)) : (State.empty dom dur).dom = dom := rfl
 
 /-- Every start of the text satisfies the invariant. -/
 theorem Alive.begins (hb : Begins (elaborateText p.text) (Decl.ofText p.text) hw u)
     (ht : Tidy (Decl.ofText p.text).outside u.ref) (hd : u.ref.dom = domainsOfText p.text) : Alive p hw u :=
-  ⟨⟨u, 0, [], hb, .refl u, hb.asked⟩, ht, hd, .entry hb.ctl⟩
+  ⟨⟨u, 0, [], hb, .refl u, hb.asked⟩, ht, hd, .entry (hb.ctl 0)⟩
 
 /-- A start of the text: no cell, no handle, the declared domains. -/
 structure Starts (p : Prog) (hw : Hw) (u : CSys) : Prop where
@@ -90,7 +103,7 @@ theorem Prog.Ok.init (hp : p.Ok) (hw : Hw) :
   have hb := Begins.init (elaborateText p.text) (Decl.ofText p.text) hw (domainsOfText p.text)
   generalize hu : codeInit (elaborateText p.text) (domainsOfText p.text) none = u at hb ⊢
   have hs : u.ref = State.empty (domainsOfText p.text) none := by rw [← hu]; rfl
-  exact ⟨.begins hb (by rw [hs]; exact empty_tidy _ _) (by rw [hs, empty_dom]), hb, fun _ => by rw [hs]; rfl,
+  exact ⟨.begins hb (by rw [hs]; exact empty_tidy hp.meek.main _) (by rw [hs, empty_dom]), hb, fun _ => by rw [hs]; rfl,
     fun _ => by rw [hs]; rfl⟩
 
 theorem Prog.Ok.free (hp : p.Ok) (hw : Hw) {s : State} {ctl : Ctx → Ctl} {ua : Nat → Nat} (h : AdmissibleStart s)
@@ -98,7 +111,7 @@ theorem Prog.Ok.free (hp : p.Ok) (hw : Hw) {s : State} {ctl : Ctx → Ctl} {ua :
     (h3 : AdmissibleCtl (elaborateText p.text) ctl) : Starts p hw ⟨s, ctl, ua, []⟩ := by
   rw [hp.headed.durable] at h2
   have hb := Begins.free (code := elaborateText p.text) (decl := Decl.ofText p.text) (hw := hw) (ua := ua) h h2 h3
-  exact ⟨.begins hb (free_tidy h h2) h1, hb, fun b => by rw [show s.cells = _ from h.1],
+  exact ⟨.begins hb (free_tidy hp.meek.main h h2) h1, hb, fun b => by rw [show s.cells = _ from h.1],
     fun c => by rw [show s.held = _ from h.2.2.1]⟩
 
 /-- All guarantees of A for a run from any start; the declarations read the recovery invariant as the goal does from the
@@ -115,11 +128,14 @@ theorem Starts.guarantees (hp : p.Ok) (hw' : Selected p.text hw) (h : Starts p h
           (emitted CEv.emit es) ∧
         CrashScoped (durableOfText p.text) (Decl.ofText p.text).outside u.ref (emitted CEv.emit es) ∧
         SwitchesDeclared (Decl.ofText p.text) u.ref (emitted CEv.emit es) := by
-  obtain ⟨_, _, h1, h2⟩ := h.alive.run hp hw' hr
+  have hG := hp.rig hw'
+  obtain ⟨_, _, h1, h2, h3, h4⟩ := Rig.Alive.run hG hr (hp.starts_rig hw' h.begins h.alive.tidy h.alive.dom)
   have hm : Mildly (Decl.ofText p.text).outside p.linkNumbers p.questionNumbers u.ref (emitted CEv.emit es) :=
     ⟨h.alive.tidy, h1⟩
-  have hf : RaceFree u.ref (emitted CEv.emit es) := hm.raceFree hp.meek.main h.cells h.held
-  exact hm.kept hp.meek h2 hf _ hp.headed.durable
+  have hf : RaceFree u.ref (emitted CEv.emit es) := hm.raceFree h.cells h.held
+  refine hm.kept hp.meek h2 hf _ h.held (required_of_known h3) (fun k c c' d hk => ?_) hp.headed.durable
+  obtain ⟨h5, h6⟩ := h4 _ (List.mem_of_getElem? hk) c c' d rfl
+  exact (hp.reachOf h6).trans (hp.reachOf h5).symm
 
 theorem reaches_last {Sys Ev : Type} {step : Sys → Option Ev → Sys → Prop} {u v : Sys} {es : List (Option Ev)}
     (h : ReachesBy step u es v) : es = [] ∧ v = u ∨ ∃ es' e w, es = es' ++ [e] ∧ ReachesBy step u es' w ∧
@@ -143,10 +159,12 @@ theorem Starts.between (hp : p.Ok) (hw' : Selected p.text hw) (h : Starts p hw u
   have hb : Begins (elaborateText p.text) (Decl.ofText p.text) hw v := by
     rcases reaches_last h1 with ⟨_, rfl⟩ | ⟨es, e, x, rfl, h5, h6⟩
     · exact h.begins
-    · have hx := ((h.alive.run hp hw' h5).1).world hp hw'
+    · obtain ⟨⟨_, ⟨_, _, h6'⟩, _⟩, _⟩ := Rig.Alive.run (hp.rig hw') h5
+        (hp.starts_rig hw' h.begins h.alive.tidy h.alive.dom)
+      have hx := h6'.world.durable
       rcases h2 e List.getLast?_concat with rfl | rfl
       · cases h6 with
-        | env h7 h8 => exact .crash hx (h8.1 (.inl rfl))
+        | env h7 h8 => exact .again hx (h8.1 (.inl rfl))
       · cases h6 with
         | env h7 h8 =>
           have := h7.2

@@ -80,7 +80,7 @@ theorem expr_within (ρ : Nat → Reg) (e : KExpr) : ∀ d t a,
 theorem atom_within (ρ : Nat → Reg) (s : Atom) (a : Nat) (l : Option Nat) : Within a (a + 1) a (s.instr ρ, l) := by
   cases s with
   | stop => intro q hq; cases hq
-  | more x on => exact (x.off on).elim
+  | more x _ => cases x <;> exact within_next rfl (Nat.le_succ a) (Nat.le_refl _)
   | _ => exact within_next rfl (Nat.le_succ a) (Nat.le_refl _)
 
 theorem within_jump {lo hi b t : Nat} {l : Option Nat} (h1 : lo ≤ t) (h2 : t ≤ hi) : Within lo hi b (.jump t, l) := by
@@ -175,6 +175,16 @@ theorem instrs_app (ρ : Nat → Reg) (t : Reg) (k m : KCode) : ∀ j a,
 
 /-- The code of a whole program: a tree and a last `stop`. -/
 def KCode.whole (k : KCode) : KCode := k.app (.atom .stop .done)
+
+theorem KCode.app_app (b c : KCode) : ∀ a : KCode, (a.app b).app c = a.app (b.app c)
+  | .done => rfl
+  | .set _ _ a | .atom _ a | .cond _ _ a | .loop _ _ a | .alt _ _ _ a => by
+    rw [KCode.app, KCode.app, KCode.app_app b c a, KCode.app]
+
+theorem lines_append (b : KCode) : ∀ a : KCode, (a.app b).lines = a.lines ++ b.lines
+  | .done => rfl
+  | .set _ _ a | .atom _ a | .cond _ _ a | .loop _ _ a | .alt _ _ _ a => by
+    simp only [KCode.app, KCode.lines, lines_append b a, List.cons_append, List.append_assoc]
 
 /-- With a last `stop` every instruction goes on to an instruction of the tree. -/
 theorem whole_within (ρ : Nat → Reg) (t : Reg) (k : KCode) (j a : Nat) :

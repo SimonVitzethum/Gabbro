@@ -57,7 +57,7 @@ theorem depth_chars (k : KCode) : k.depth ≤ k.chars := by
 theorem Prog.Ok.small (hp : p.Ok) : max 1 p.lowBody.2 ≤ 2 ^ 28 ∧ p.code.tmp + p.code.depth ≤ 2 ^ 28 ∧
     p.code.chars ≤ textLimit ∧ p.lowBody.2 ≤ textLimit := by
   have h1 := (chars_core p.headLines p.code).1
-  have h2 : p.code.chars ≤ textLimit := Nat.le_trans (chars_core p.headLines p.code).2 hp.short
+  have h2 : p.code.chars ≤ textLimit := Nat.le_trans (chars_core p.headLines p.code).2 (p.text_eq ▸ hp.short)
   have h3 := p.regs_lines
   have h4 := p.slots_le.1
   have h5 := depth_chars p.code
@@ -75,7 +75,7 @@ theorem fullImage_code (p : Prog) : p.code.fullImage = prologue p.code.slots ++
   have h : ∀ (size : Nat → Nat) m tmp l, p.code.image size m tmp l =
       p.lowBody.1.image size m tmp l ++ stopI m (l + (p.lowBody.1.image size m tmp l).length) := by
     intro size m tmp l
-    rw [Prog.code, image_app]
+    rw [p.code_split, image_app]
     exact congrArg (_ ++ ·) (List.append_nil _)
   rw [KCode.fullImage, h]
 
@@ -111,10 +111,10 @@ theorem Prog.Ok.image_sits (hp : p.Ok) : ∃ n, p.code.fullImage.length = n + 1 
     Nat.lt_of_lt_of_le (sizeReg_lt (Nat.lt_of_lt_of_le Nat.one_pos (Nat.le_max_left _ _)) p.code_inside r) hR
   have hd : ∀ x ∈ p.lowBody.1.lines, x.depth ≤ p.code.depth := fun x hx =>
     (foldl_max _ 0).2 _ (List.mem_map_of_mem (by
-      rw [Prog.code, app_lines]
+      rw [p.code_split, app_lines]
       exact List.mem_append_left _ hx))
   have h := sits_image (m := ownEnd p.code.slots) hR hD hs p.lowBody.1 (prologue p.code.slots).length _
-    (low_inside p.number p.body [] 0 nofun) hd (Nat.le_refl _)
+    (low_inside p.number p.main [] 0 nofun) hd (Nat.le_refl _)
   rw [fullImage_code]
   refine ⟨_, ?_, sits_three (sits_prologue _) h⟩
   rw [List.length_append, List.length_append, length_stopI, ← Nat.add_assoc]
@@ -146,13 +146,13 @@ theorem Prog.Ok.image_closed (hp : p.Ok) (d : S.SDecl) (c : S.OsContract) :
 /-- The one form of the text begins at line `0` and address `0`. -/
 theorem Prog.Ok.formStarts (hp : p.Ok) :
     S.formStarts srules.template 0 0 (srules.forms p.text) = [(0, 0)] := by
-  rw [srules_forms, formsOf_one hp.noEntry]
+  rw [srules_forms, formsOf_one p.noEntry]
   rfl
 
 /-- Context `0` begins at address `0` of the image, and no other address begins a context. -/
 theorem Prog.Ok.ctxOf (hp : p.Ok) (a : Nat) :
     srules.ctxOf p.text (entriesOfText p.text) a = if a = 0 then some 0 else none := by
-  rw [S.Rules.ctxOf, hp.formStarts, hp.noEntry]
+  rw [S.Rules.ctxOf, hp.formStarts, p.noEntry]
   rfl
 
 section model

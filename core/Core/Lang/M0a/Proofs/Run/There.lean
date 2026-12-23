@@ -54,6 +54,7 @@ theorem atom_run {a : Atom} (hc : Calm decl hw) (hn : Names ρ t W) (hr : ∀ r 
     Done code decl hw ρ W u ev S b A := by
   have hd' := hd
   cases hd with
+  | more => exact (Extra.off _ (by assumption)).elim
   | @load x a i w ws h1 h2 =>
     exact can (r := fun d => some (.access 0 _ _ none d)) hc hn hr hu hi hd' (fun d tl => .load ..) (fun _ => rfl)
       (fun _ => hb.same rfl rfl) (Nat.le_refl b)
@@ -157,7 +158,7 @@ theorem Gets.stop {o : End} {e e' : Nat} {tr : List Exchange} (h : Gets code dec
 theorem Gets.via {P Q : CSys → Prop} {o : End} {e : Nat} {tr : List Exchange} (h : Thru code decl hw Q u P)
     (hb : Ready b A u.ref) (h' : ∀ w, P w → Ready b A w.ref → Gets code decl hw ρ W w tr o e b A) :
     Gets code decl hw ρ W u tr o e b A := by
-  obtain ⟨m, w, h1, h2, h3⟩ := h.1
+  obtain ⟨m, w, h1, h2, h3⟩ := h.1 rfl rfl
   exact .after h1 (Nat.le_refl b) rfl (h' w h3 (hb.same h2.1 h2.2))
 
 theorem fits_append {pw : Nat} {tr tr' : List Exchange} (h : b + space pw (tr ++ tr') ≤ 2 ^ 64) :

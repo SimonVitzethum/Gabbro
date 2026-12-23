@@ -76,7 +76,20 @@ theorem mem_pieces_line (l : KLine) : ∀ r ∈ l.regs, regName r ∈ pieces l.t
     intro r hr
     rw [KLine.text, pieces, splitChars_words (alnum_atom a)]
     cases a
-    case more => exact (Extra.off _ (by assumption)).elim
+    case more x _ =>
+      cases x <;>
+        simp only [KLine.regs, Atom.reads, Atom.writes, Extra.reads, Extra.writes, List.mem_append, List.mem_cons,
+          List.not_mem_nil, or_false, false_or] at hr <;>
+        simp only [Atom.words, Extra.words, Extra.stmt, printStmt, opReg, printOperand, optSuffix, printOptOperand,
+          List.mem_cons] <;>
+        first
+          | exact hr.elim
+          | (rcases hr with hr | hr | hr | hr <;> rw [hr] <;> simp only [true_or, or_true])
+          | (rcases hr with (hr | hr | hr) | hr <;> rw [hr] <;> simp only [true_or, or_true])
+          | (rcases hr with hr | hr | hr <;> rw [hr] <;> simp only [true_or, or_true])
+          | (rcases hr with (hr | hr) | hr <;> rw [hr] <;> simp only [true_or, or_true])
+          | (rcases hr with hr | hr <;> rw [hr] <;> simp only [true_or, or_true])
+          | (rw [hr]; simp only [true_or, or_true])
     all_goals
     simp only [KLine.regs, Atom.reads, Atom.writes, List.mem_append, List.mem_cons, List.not_mem_nil, or_false,
       false_or] at hr <;>

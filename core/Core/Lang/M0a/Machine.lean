@@ -33,6 +33,15 @@ def KExpr.val (R : Regs) : KExpr → Nat
   | .reg r => R.num r
   | .bin o a b => o.eval (a.val R) (b.val R) % wordBound
 
+/-- What an instruction line of a thin form does, with its exchanges; a start has an outcome for each choice of the
+    machine. A form without a line here has no meaning yet (`Extra.Breaks`). -/
+inductive Extra.Does : Regs → Extra → List Exchange → Regs → Prop where
+  | started {R : Regs} {s c d : Nat} : Extra.Does R (.spawn s c d) [.start (R.num c) true] (R.set s 1)
+  | notStarted {R : Regs} {s c d : Nat} : Extra.Does R (.spawn s c d) [.start (R.num c) false] (R.set s 0)
+  | join {R : Regs} {c : Nat} : Extra.Does R (.join c) [.wait (R.num c)] R
+  | mark {R : Regs} {n : Nat} : Extra.Does R (.mark n) [.mark n] R
+  | require {R : Regs} {n : Nat} : Extra.Does R (.require n) [.require n] R
+
 /-- What an instruction line does, with its exchanges; an allocation and a look have an outcome for each choice of the
     outside. -/
 inductive Atom.Does : Regs → Atom → List Exchange → Regs → Prop where
@@ -52,6 +61,14 @@ inductive Atom.Does : Regs → Atom → List Exchange → Regs → Prop where
   | present {R : Regs} {h m : Nat} : Atom.Does R (.present h m) [] (R.set h (if (R.msg m).isSome then 1 else 0))
   | payload {R : Regs} {x m : Nat} : Atom.Does R (.payload x m) [] (R.set x ((R.msg m).getD 0))
   | assert {R : Regs} {r : Nat} : R.num r ≠ 0 → Atom.Does R (.assert r) [] R
+  | more {R S : Regs} {x : Extra} {h : x.on = true} {ev : List Exchange} : x.Does R ev S →
+      Atom.Does R (.more x h) ev S
+
+/-- An instruction line of a thin form that breaks a guarantee, or has no meaning yet. What a start and a point of the
+    order need of the other contexts is no matter of one context. -/
+def Extra.Breaks : Extra → Prop
+  | .spawn .. | .join _ | .mark _ | .require _ => False
+  | _ => True
 
 /-- An instruction line that breaks a guarantee: an access outside an array, a second `free`, an allocation of nothing,
     a wrong clause. -/
@@ -63,7 +80,7 @@ def Atom.Breaks (R : Regs) : Atom → Prop
   | .send z _ c => R.num z ≠ c
   | .assert r => R.num r = 0
   | .ask _ | .take .. | .present .. | .payload .. | .stop => False
-  | .more x h => absurd h x.off
+  | .more x _ => x.Breaks
 
 /-- How the lines of a tree go on: to the end of the tree, to a `stop`, only watched up to here, or to a line that
     breaks a guarantee. -/

@@ -1,5 +1,6 @@
 module
 
+public import Core.Lang.M0a.Proofs.Decls.Single
 public import Core.Lang.M0a.Proofs.A.Shadow.Current
 public import Core.Lang.M0a.Proofs.A.Model
 public import Core.Lang.M0a.Proofs.A.Sites
@@ -192,8 +193,8 @@ theorem exec_names {s : State} {l l' : Ctl} {i : Instr} {r : Option Step} {d : N
 theorem Starts.effects (hp : p.Ok) (hw' : Selected p.text hw) (h : Starts p hw u₀) (dev : Ctx → Bool) :
     EffectsFaithful (CStep (elaborateText p.text) (Decl.ofText p.text) hw) u₀ (sitesOf p.text)
       (siteOfAddr p.text) dev := by
-  have hh : p.headLines ≠ [] := headerLines_ne
-  obtain ⟨h1, h2⟩ := site_one hh p.code
+  have hh : p.headLines ≠ [] := headLines_ne
+  obtain ⟨h1, h2⟩ := site_one hh p.whole
   refine ⟨h1, h2, fun tr ht k c r b d cell w rd hk _ => ?_⟩
   have hl : k < tr.length := by
     obtain ⟨x, hx, _⟩ := Option.map_eq_some_iff.mp hk
@@ -201,7 +202,7 @@ theorem Starts.effects (hp : p.Ok) (hw' : Selected p.text hw) (h : Starts p hw u
   obtain ⟨h3, _⟩ := h.alive.dim hp hw' h.begins.pc ht k (Nat.le_of_lt hl)
   obtain ⟨rfl, i, _, _, _, h4, h5, _, h6⟩ := h3.wrote hp hw' (ht.step_at hk)
   rw [exec_names h5 h6]
-  rcases site_core hh p.code h4 with ⟨h7, h8⟩ | ⟨m, e, h7, h8, h9⟩
+  rcases site_core hh p.whole h4 with ⟨h7, h8⟩ | ⟨m, e, h7, h8, h9⟩
   · refine ⟨fun ef he => ?_, fun s es hs => ?_⟩
     · rw [h8] at he
       cases he

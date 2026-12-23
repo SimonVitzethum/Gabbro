@@ -1,6 +1,7 @@
 module
 
 public import Core.Lang.M0a.Proofs.B.Text
+public import Core.Lang.M0a.Proofs.Decls.Single
 public import Core.Lang.M0a.Proofs.Place.Names
 public import Core.Lang.M0a.Proofs.Run.Back
 public import Core.Lang.M0a.Proofs.Run.Rows
@@ -71,17 +72,34 @@ theorem whole_lines {R : Regs} {k : KCode} {tr : List Exchange} {o : End} (h : L
 
 variable {p : Prog} {hw : Hw}
 
-theorem Prog.Ok.names : Names (wordReg p.text) (tempBase p.text) p.code.regs :=
-  have hh : p.headLines ≠ [] := headerLines_ne
-  ⟨fun _ ha _ hb he => wordReg_inj hh ha hb he, fun _ ha => wordReg_lt_tempBase hh ha⟩
+/-- The registers of the names of the text, each with one of its own below those of the expressions. -/
+theorem Prog.Ok.namesAll : Names (wordReg p.text) (tempBase p.text) p.whole.regs :=
+  ⟨fun _ ha _ hb he => wordReg_inj headLines_ne ha hb he, fun _ ha => wordReg_lt_tempBase headLines_ne ha⟩
+
+theorem Prog.Ok.names : Names (wordReg p.text) (tempBase p.text) p.code.regs := p.whole_one ▸ Prog.Ok.namesAll
+
+/-- At the lines of a context stand its instructions. -/
+theorem Prog.Ok.holdingAt {c : Ctx} (hc : c ∈ p.contexts) :
+    AllAt (Holding (elaborateText p.text)) ((elaborateText p.text).entry c)
+      ((p.codeOf c).instrs (wordReg p.text) (tempBase p.text) (p.headLines.length + (p.front c).len)
+        ((elaborateText p.text).entry c)) := by
+  obtain ⟨m, hw, he⟩ := p.entry_at hc
+  rw [he]
+  refine AllAt.of_get fun i x hx => ?_
+  have ht : coreText p.headLines p.whole = p.text := rfl
+  rw [Holding, show elaborateText p.text = elaborateText (coreText p.headLines p.whole) from rfl,
+    instr_core headLines_ne, if_neg (by omega), ht, hw, instrs_app, instrs_app,
+    List.getElem?_append_right (by rw [length_instrs_code]; omega),
+    show p.headLines.length + (p.front c).size + i - p.headLines.length -
+      ((p.front c).instrs _ _ p.headLines.length p.headLines.length).length = i by rw [length_instrs_code]; omega,
+    List.getElem?_append_left (List.getElem?_eq_some_iff.mp hx).1]
+  exact congrArg (Option.map Prod.fst) hx
 
 theorem Prog.Ok.holding : AllAt (Holding (elaborateText p.text)) p.headLines.length
     (p.code.instrs (wordReg p.text) (tempBase p.text) p.headLines.length p.headLines.length) := by
-  refine AllAt.of_get fun i x hx => ?_
-  rw [Holding, show p.text = coreText p.headLines p.code from rfl, instr_core
-    (show p.headLines ≠ [] from headerLines_ne),
-    if_neg (Nat.not_lt.mpr (Nat.le_add_right _ i)), Nat.add_sub_cancel_left]
-  exact congrArg (Option.map Prod.fst) hx
+  have h := Prog.Ok.holdingAt p.zero_context
+  rw [p.entry_other (.inl rfl), p.codeOf_zero] at h
+  exact h
 
 /-- A run from the start follows the lines of the program. -/
 theorem Prog.Ok.follows (hp : p.Ok) (hw' : Selected p.text hw) {n : Nat} {tr : List Exchange}
@@ -94,8 +112,31 @@ theorem Prog.Ok.follows (hp : p.Ok) (hw' : Selected p.text hw) {n : Nat} {tr : L
   rw [RunsA, start, hp.headed.durable] at h
   generalize elaborateText p.text = code at h he hl ⊢
   generalize Decl.ofText p.text = decl at h hc ⊢
-  exact lines_back hc hn p.code hl (fun _ => id) (hp.spot Regs.new_zero) (zero_whole decl hw _ _ _ code _)
-      ((init_pc code _).trans he) h
+  exact lines_back hc hc.main hn p.code hl (fun _ => id) (hp.spotEntry Regs.new_zero) (fun _ => .off)
+      (zero_whole decl hw _ _ _ code _)
+      ((init_pc code _).trans he) (h.walk hc)
+
+/-- Where context 0 stands in its lines, the program has a run of its source with the same exchanges, and if the context
+    has ended, one that has come to its end. -/
+theorem Prog.Ok.source (hp : p.Ok) {R : Regs} (hR : R.New) {code : Code} {decl : Decl} {ρ : Nat → Reg} {W : List Nat}
+    {M : Nat} {tr : List Exchange} {u : CSys} (h : Stand code decl hw ρ W M R p.code tr u) :
+    ∃ o, p.Runs p.number tr o ∧ o ≠ .wrong ∧ (u.ref.ended 0 = true → o.over) := by
+  have ends : ∀ {o}, Lines R p.code tr o → (u.ref.ended 0 = true → o = .ret) →
+      ∃ o, p.Runs p.number tr o ∧ o ≠ .wrong ∧ (u.ref.ended 0 = true → o.over) := by
+    intro o h1 h3
+    rcases hp.bodyRuns p.zero_context hR (by rw [p.codeOf_zero]; exact h1) with ⟨h, rfl⟩ | ⟨t, o', rfl, h, h4, h5, _⟩
+    · exact ⟨_, .inl ⟨rfl, h⟩, nofun, fun he => by cases h3 he⟩
+    · rw [p.bodyOf_zero] at h
+      exact ⟨o', .inr ⟨t, rfl, h⟩, h4, fun he => h5 (h3 he)⟩
+  rcases h with ⟨_, _, _, h1⟩ | ⟨S, h0, h1⟩
+  · exact ends h1 (fun _ => rfl)
+  · refine ends (o := .cut) ?_ (fun h => ?_)
+    · rcases h1 with ⟨_, h1⟩ | ⟨a, h1, _⟩
+      · exact h1
+      · have := h1.on (ev := []) (e := .cut) trivial fun _ => .cut _ _
+        rwa [List.append_nil] at this
+    · rw [h0.1.ended] at h
+      cases h
 
 /-- Every run of machine A over the text of a program in order that never goes wrong, with everything the outside may do
     on hardware with the selected rows, does the exchanges of a run of the source; and where the program has ended on A,
@@ -103,34 +144,12 @@ theorem Prog.Ok.follows (hp : p.Ok) (hw' : Selected p.text hw) {n : Nat} {tr : L
 theorem Prog.Ok.back (hp : p.Ok) (hw' : Selected p.text hw) {n : Nat} {tr : List Exchange} {u : CSys}
     (h : RunsA p.text hw n tr u) :
     ∃ o, p.Runs p.number tr o ∧ o ≠ .wrong ∧ (u.ref.ended 0 = true → o.over) := by
-  have hl := hp.lines hp.sound
-  have ends : ∀ {o}, Lines Regs.zero p.code tr o → (u.ref.ended 0 = true → o = .ret) → o ≠ .wrong → o.stops →
-      ∃ o, p.Runs p.number tr o ∧ o ≠ .wrong ∧ (u.ref.ended 0 = true → o.over) := by
-    intro o h1 h3 _ _
-    rcases whole_lines h1 with ⟨S, h4, _⟩ | ⟨h4, _⟩
-    · obtain ⟨o', h5, h6⟩ := hl.back _ _ h4
-      cases o' with
-      | fin s => exact ⟨_, h5, nofun, fun _ => trivial⟩
-      | _ => exact h6.elim
-    · obtain ⟨o', h5, h6⟩ := hl.back _ _ h4
-      refine ⟨o', h5, fun he => hp.sound _ (he ▸ h5), fun he => ?_⟩
-      rw [h3 he] at h6
-      cases o' with
-      | cut => exact h6.elim
-      | _ => exact trivial
-  rcases hp.follows hw' h with (⟨_, _, _, h1⟩ | ⟨S, h0, h1⟩) | ⟨S, _, _, t1, t2, _, h1, _⟩
-  · exact ends h1 (fun _ => rfl) nofun trivial
-  · refine ends (o := .cut) ?_ (fun h => ?_) nofun trivial
-    · rcases h1 with ⟨_, h1⟩ | ⟨a, h1, _⟩
-      · exact h1
-      · have := h1.on (ev := []) (e := .cut) trivial fun _ => .cut _ _
-        rwa [List.append_nil] at this
-    · rw [h0.1.ended] at h
-      cases h
-  · rcases whole_lines h1 with ⟨S, _, h4 | h4⟩ | ⟨_, h4⟩
+  rcases hp.follows hw' h with h | ⟨S, _, _, t1, t2, _, h1, _⟩
+  · exact hp.source Regs.new_zero h
+  · rcases hp.bodyRuns p.zero_context Regs.new_zero (by rw [p.codeOf_zero]; exact h1) with ⟨_, h4⟩ | ⟨_, _, _, _, _,
+        _, h4⟩
     · cases h4
-    · cases h4
-    · exact h4.elim
+    · rcases h4 with h4 | h4 <;> cases h4
 
 /-- The same for the runs of machine A as the goal writes them: event by event, without a crash. -/
 theorem Prog.Ok.backEvents (hp : p.Ok) (hw' : Selected p.text hw) {es : List (Option CEv)} {u : CSys}

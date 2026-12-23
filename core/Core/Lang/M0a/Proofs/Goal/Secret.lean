@@ -106,25 +106,25 @@ variable {p : String} {h : Hw} (hp : M.accepts p = true) (hh : M.rowsHold p h)
 include ha hp
 
 theorem model_qlabel (q : Nat) : (M.decl p).qlabel q = 0 := by
-  obtain ⟨_, _, _, _, cls⟩ := model_headed M ha hp
+  obtain ⟨_, _, _, _, _, cls⟩ := model_headed M ha hp
   exact cls.label q
 
 theorem model_clearance (c : Nat) : (M.decl p).clearance c = 0 := by
-  obtain ⟨_, _, _, _, cls⟩ := model_headed M ha hp
+  obtain ⟨_, _, _, _, _, cls⟩ := model_headed M ha hp
   exact cls.clearance c
 
 theorem model_weights (q : Nat) (ws : List Nat) (h : (M.decl p).random q = ws) (hn : ws ≠ []) : 0 < ws.sum := by
-  obtain ⟨_, _, _, _, cls⟩ := model_headed M ha hp
+  obtain ⟨_, _, _, _, _, cls⟩ := model_headed M ha hp
   exact absurd (h.symm.trans (cls.random q)) hn
 
 theorem model_within (es : List (Option CEv)) : WithinEnvelope (M.decl p) es := by
-  obtain ⟨_, _, _, _, cls⟩ := model_headed M ha hp
+  obtain ⟨_, _, _, _, _, cls⟩ := model_headed M ha hp
   exact fun k pt hf => absurd (hf.symm.trans cls.faults) (Option.some_ne_none _)
 
 include hh
 
 theorem model_reveals (c : Nat) : h.reveals c = 0 := by
-  obtain ⟨_, _, _, _, cls⟩ := model_headed M ha hp
+  obtain ⟨_, _, _, _, _, cls⟩ := model_headed M ha hp
   rw [hh.2.2.2.2.1, show (M.decl p).reveal = fun _ => 0 from cls.reveal]
 
 theorem model_noRestore : h.noRestore = true := hh.1 27 (goal_row27 M ha p hp)
@@ -136,7 +136,7 @@ include he
 theorem secureA_of {u₀ : CSys} {s : State} {ℓ : Nat} : M.SecureAFrom p h ℓ u₀ s := by
   refine M.secureAFrom_same (model_reveals M ha hp hh) fun tr ht => ?_
   obtain ⟨v, h1⟩ := trace_reaches ht
-  exact secretsZero_read (model_clearance M ha hp) (publicStep_run (fun _ _ hi => model_instr M ha he hp hi)
+  exact secretsZero_read (model_clearance M ha hp) (publicStep_run (fun _ _ hi => model_form M ha he hp hi)
     (model_qlabel M ha hp) (model_clearance M ha hp) (model_noRestore M ha hp hh) h1)
 
 theorem probA_of {Obs : Type} {u₀ : CSys} {ℓ : Nat} {obs : List Choice → Obs} (hf : u₀.ref.forced = [])
@@ -146,7 +146,7 @@ theorem probA_of {Obs : Type} {u₀ : CSys} {ℓ : Nat} {obs : List Choice → O
   have hst := model_stableHw M ha hp hh
   refine probNoninterferent_public (hw := h.simulated) hst ?_ (model_weights M ha hp) obs
   have hn := model_noRestore M ha hp hh
-  refine allPublicAt_of (hw := h.simulated) (fun _ _ hi => model_instr M ha he hp hi) (model_qlabel M ha hp)
+  refine allPublicAt_of (hw := h.simulated) (fun _ _ hi => model_form M ha he hp hi) (model_qlabel M ha hp)
     (model_clearance M ha hp) hn hf (fun l cell hl => ?_) fun {es v} hr => ?_
   · rw [hcell] at hl
     cases hl
@@ -161,7 +161,7 @@ theorem secureB_of {E : Hw → Execution → Prop} {t0 : Ctx → TCtl} {img ua0 
   unfold CodeModel.Secure
   rw [hE]
   exact NoninterferentAt.same fun x hx => secretsZero_of_labels (model_clearance M ha hp) (hr x hx)
-    fun _ _ _ _ _ _ _ _ hk => created_public (fun _ _ hi => model_instr M ha he hp hi) (model_zeroesFresh M ha hp hh)
+    fun _ _ _ _ _ _ _ _ hk => created_public (fun _ _ hi => model_form M ha he hp hi) (model_zeroesFresh M ha hp hh)
       (X x hx) (model_clearance M ha hp) hk
 
 theorem probB_of {Obs : Type} {E : Execution → Prop} {t0 : Ctx → TCtl} {img ua0 : Nat → Nat} {ℓ : Nat}
@@ -170,7 +170,7 @@ theorem probB_of {Obs : Type} {E : Execution → Prop} {t0 : Ctx → TCtl} {img 
       (M.decl p).clearance (M.initDom p) t0 img ua0 x) (hd : ∀ x, E x → x.durRegion = durableOfText p)
     (hr : ∀ x, E x → ∀ i c m, x.event i = some (.recv c m) → m.label = 0) :
     ProbNoninterferentB E (M.decl p) (M.initDom p) ℓ obs fresh := by
-  have hi := fun pc i (hi : (M.code p).instr pc = some i) => model_instr M ha he hp hi
+  have hi := fun pc i (hi : (M.code p).instr pc = some i) => model_form M ha he hp hi
   have hst := model_stableHw M ha hp hh
   have hz := model_zeroesFresh M ha hp hh
   exact probNoninterferentB_public (hw := h.simulated) ⟨X, hd, fun x hx => spawnsOnce hi (X x hx)⟩ hst hz
@@ -220,7 +220,7 @@ theorem goal_secureFree : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFault
       h.freshRandom ℓ (M.initDom p) (timeKept p h) := by
   intro p h hp hh hcpu ℓ s ctl ua t0 img ua0 hs hd hdr hctl _
   have hl := fun q => model_qlabel M ha hp q
-  obtain ⟨_, _, _, _, cls⟩ := model_headed M ha hp
+  obtain ⟨_, _, _, _, _, cls⟩ := model_headed M ha hp
   have hsafe := fun {es v} (hr : ReachesBy (M.step p h) ⟨s, ctl, ua, []⟩ es v) =>
     (hAf p h hp hh hcpu s ctl ua hs hd hdr hctl hr (model_within M ha hp _)).1.memorySafe
   refine ⟨fun _ _ => ⟨secureA_of M ha he hp hh, secureB_of M ha he hp hh (E := fun h => M.execsBFrom p h t0 img ua0)

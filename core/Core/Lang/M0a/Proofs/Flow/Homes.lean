@@ -17,7 +17,7 @@ open Gabbro.Core.Ref
 
 /-- The registers of a variable are of the kind of its shape. -/
 def Shape.fits : Shape → Home → Prop
-  | .word .., .word _ | .arr .., .arr .. | .ans _, .ans _ | .gone, _ => True
+  | .word .., .word _ | .arr .., .arr .. | .ans _, .ans _ | .ctx, .ctx _ | .gone, _ => True
   | _, _ => False
 
 /-- The variables of a place and their registers, one for one. -/
@@ -29,6 +29,7 @@ def Home.cells : Home → List Cell
   | .word r => [(false, r)]
   | .arr h n => [(true, h), (false, n)]
   | .ans q => [(false, q)]
+  | .ctx c => [(false, c)]
 
 /-- The registers of all variables are written. -/
 def Homes.In (vs : Homes) (L : List Cell) : Prop := ∀ v ∈ vs, v.2.cells ⊆ L
@@ -91,6 +92,15 @@ theorem Matches.ans {q : Name} (h : Matches vars vs) (hs : findSlot vars x = som
   | _ => cases h2
 
 /-- A change that keeps names, and keeps shapes or uses the variable up. -/
+theorem Matches.ctx (h : Matches vars vs) (hs : findSlot vars x = some ⟨n, .ctx, t⟩) :
+    vs.find x = some (.ctx (vs.context x)) ∧ ∀ L, vs.In L → (false, vs.context x) ∈ L := by
+  obtain ⟨o, h1, h2, h3⟩ := h.find hs
+  cases o with
+  | ctx r =>
+    rw [show vs.context x = r by rw [Homes.context, h1]]
+    exact ⟨h1, fun L hL => h3 L hL List.mem_cons_self⟩
+  | _ => cases h2
+
 theorem Matches.update {u : Slot → Slot} (h : Matches vars vs)
     (hu : ∀ s, (u s).name = s.name ∧ ((u s).shape = s.shape ∨ (u s).shape = .gone)) : Matches (updateSlot vars x u) vs := by
   induction h with

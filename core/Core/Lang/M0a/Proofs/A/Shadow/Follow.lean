@@ -68,7 +68,7 @@ theorem Mild.contrib {outside : Ctx → Bool} {cs qs : List Nat} {s : State} {r 
   | share => exact h.2.2.2
   | endCtx => exact h.2.2
   | access | send | ask | clause | recv | allocFail | tick | touch | flushDev | writeBack | crash | spec
-    | noise | clockJump => rfl
+    | noise | clockJump | spawn | spawnFail | join | mark | require => rfl
   | _ => exact h.elim
 
 /-- A step of the outside but a crash leaves the shadow as it is. -/
@@ -82,7 +82,7 @@ theorem shadow_env {outside : Ctx → Bool} {cs qs : List Nat} {r : Step}
   | crash => exact (hn rfl).elim
   | alloc | access | free | send | ask | grant | share | endCtx | clause | recv | allocFail | tick | touch | flushDev
   | writeBack
-    | spec | noise | clockJump =>
+    | spec | noise | clockJump | spawn | spawnFail | join | mark | require =>
     dsimp only
     rw [h0, if_pos rfl]
     show { shadowOf code u₀ tr k 0 with shape := (shadowOf code u₀ tr k 0).shape ||| 0 } = _
@@ -157,7 +157,7 @@ theorem Alive.wrote {u v : CSys} (h : Alive p hw u) {c : Ctx} {r : Option Step} 
       cases h6
       rw [State.wordLabel, h.tidy.fresh, if_neg List.not_mem_nil]
       exact usable_label h.tidy (hm _ rfl).1
-    have hb := (h.blank.exec_ hp.writesFirst h5 (hp.instrForm h5) h.tidy.shape h.tidy.told hlab h6).2
+    have hb := (h.blank.exec_ hp.writesFirst h5 (hp.instrForm h5).crew h.tidy.shape h.tidy.told hlab h6).2
     have hv : upd u.ctl 0 l 0 = l := upd_self ..
     rw [← hv] at hb h6
     exact ⟨rfl, i, _, _, h4, h5, hp.instrForm h5, hb, h6⟩
@@ -185,7 +185,7 @@ theorem Alive.dim (h : Alive p hw u₀) (h0 : (u₀.ctl 0).pc = (elaborateText p
     obtain ⟨sh, words, fl, h9, h10⟩ := shadow_act hk h6 h7
     have h11 : Shade sh (fun r => D r ∧ r ∉ i.flow.1) fun k => K k ∧ k ∉ i.flow.2.2.1 := by
       rw [h9]
-      exact Shade.step h7 h3 (hp.writesFirst D K _ i h2 h6) h8.num h8.cap
+      exact Shade.step h7.crew h3 (hp.writesFirst D K _ i h2 h6) h8.num h8.cap
     refine ⟨_, _, .next h2 h6 h8.pc, ?_⟩
     rcases h10 with h10 | ⟨b, n, h10⟩
     · rw [h10]
