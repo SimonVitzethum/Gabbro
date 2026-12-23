@@ -55,7 +55,9 @@ pub fn Card.open(w: &mut own[boot.window], found: &bus.Found, memory: own[pages]
     return Card(registers: card, memory: loan);
 }
 
-pub fn Card.read(self: &mut Card, number: u31, target: &mut [512]u8) -> unit else Failed uses wait event, clock {
+pub fn Card.read(self: &mut Card, number: u31, target: &mut [512]u8) -> unit else Failed
+    uses read answers, wait event, clock
+{
     let deadline = time.within(time.seconds(1));
     let mut seen = answers.load(.acquire);
     self.registers.sector.start(number as u32);

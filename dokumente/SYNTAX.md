@@ -302,7 +302,7 @@ An argument with `?` may be left out; `to p` stands behind the declaration.
 | `provides[I: interface_name]` | `from_world: world` | services for the software above (18.2) |
 | `static_choice` | `initial: bool` | a branch that is patched when its value changes (18.3) |
 | `accelerator` | `units?: units, most?: usize` | devices that run kernels (19.7) |
-| `pipeline` | `vertex: function, fragment: function, cull: graphics.facing, depth?: graphics.depth_test, blend: graphics.blending` | how triangles are drawn (20) |
+| `pipeline` | `vertex: function, fragment: function, cull: graphics.facing, depth?: graphics.depth_test, stencil?: graphics.stencil, samples?: usize, blend: graphics.blending` | how triangles are drawn (20) |
 <!-- end -->
 
 ### 3.4 Types with a rule of their own
@@ -329,7 +329,7 @@ exactly once (6.4).
 | guests, loaded code | 18 | `guest.access`, `guest.machine`, `guest.processor`, `code.loaded[I: interface_name]`, `code.module[I: interface_name]` | `world.world` | - | - |
 | kernels | 19.1, 19.2 | `copying` | `offsets`, `appender[T: plain]`, `lane_id`, `group_id`, `grid_id`, `subgroup_id`, `rank` | - | `group_memory[T: zeroable, N: usize]` |
 | dispatch, memory of accelerators | 19.3, 19.4 | `accelerator.queue[D: device_name]`, `accelerator.ticket[K: function, H: type]`, `accelerator.moving[L: type]`, `resources.resources[R: type, N: usize, D: device_name]` | - | `accelerator.code_address[K: function, D: device_name]`, `accelerator.argument_block[K: function, D: device_name]` | - |
-| matrices, images, drawing | 19.5, 20 | - | `texture.image[F: pixel_format, R: usize]` | `matrix.tile[T: number, R: usize, C: usize]`, `texture.sampler`, `graphics.clip_position`, `graphics.smooth[T: number]`, `graphics.flat[T: number]`, `graphics.vertex_id` | - |
+| matrices, images, drawing | 19.5, 20 | - | `texture.image[F: pixel_format, R: usize]`, `texture.samples[F: pixel_format]`, `texture.cube[F: pixel_format]` | `matrix.tile[T: number, R: usize, C: usize]`, `texture.sampler`, `graphics.clip_position`, `graphics.smooth[T: number]`, `graphics.flat[T: number]`, `graphics.vertex_id` | - |
 <!-- end -->
 
 ## 4. Programs
@@ -1697,6 +1697,7 @@ pub union Formula {
     pair(operation: Operation, left: item[Formula], right: item[Formula]);
 }
 
+// ... in the `match` of value_of
         .pair(operation, left, right) => {
             if left.index >= at.index || right.index >= at.index { return else Failed(); }
             let a = value_of(tree, *left)?;
@@ -1950,7 +1951,8 @@ pub fn atomic.set_bit[T: integer](self: &Self, n: u32, o: order) -> bool require
 pub fn atomic.wait_while(self: &Self, value: T, until: instant) -> unit else Timeout uses wait event;
 pub fn atomic.wake(self: &Self, count: usize) costs 32 + 160 * count;
 // std/atomics.gab
-/// Orders the accesses around it; not in a kernel, where an atomic or a barrier says whose are meant [`kernel-form`].
+/// Orders the accesses around it. Not on an accelerator, where an atomic or a barrier says whose are meant
+/// [`kernel-form`].
 pub fn fence(o: order);
 ```
 
@@ -2470,11 +2472,12 @@ declare rules: policy(open_channels: [.clock_frequency, .value_prefetch]);
 pub union timing_channel { instruction_time; store_bypass; value_prefetch; clock_frequency; }
 ```
 
-A program with a label for which a channel is neither closed, closable nor named is refused [`channel-unstated`], and
-the report gives the line to write. A channel that is named and yet closed on one of the targets stays closed there; the
-build report lists for each target what is open. Nothing else said in this section depends on it. A module that relies
-on a channel being closed says `needs .closed(.clock_frequency);`, and is refused where it is open
-[`capability-missing`]. Only the program file opens channels [`policy-misplaced`], so no library does it for a program.
+A program with a label or an operation under a key, for which a channel is neither closed, closable nor named is refused
+[`channel-unstated`], and the report gives the line to write. A channel that is named and yet closed on one of the
+targets stays closed there; the build report lists for each target what is open. Nothing else said in this section
+depends on it. A module that relies on a channel being closed says `needs .closed(.clock_frequency);`, and is refused
+where it is open [`capability-missing`]. Only the program file opens channels [`policy-misplaced`], so no library does
+it for a program.
 
 `user.run` and `guest.run` restore the settings that the program or guest had; `state.constant_time(true)` closes for a
 user program what its kernel can close.
@@ -2897,6 +2900,7 @@ and a floating type in the next two; a `vec` or `tile` is worked lane by lane. A
 | `multiply_add_words[N: usize](sum: &mut [N]T, a: &[N]T, b: T, carry: T) -> T` | `sum + a * b + carry`, the words from the lowest; the word above the last. Both rows of carries stay in the flags where there are two | 48 * N |
 | `carryless_multiply(a: T, b: T) -> (low: T, high: T)` | the product of `a` and `b` as polynomials over single bits | 32 * w |
 | `checksum32c(state: u32, x: T) -> u32` | the remainder by the polynomial `0x1EDC6F41`, bits reflected, bytes of `x` from the lowest; no inversion | 24 * w |
+| `checksum32(state: u32, x: T) -> u32` | the same by the polynomial `0x04C11DB7`, that of Ethernet and zlib | 48 * w |
 
 **`std.float` and `std.math`.** `S`, `I` are types of the result; `.nearest` takes the even one of two equally near.
 
@@ -2989,11 +2993,12 @@ pub fn store_at[T: number, N: usize](xs: &mut []T, index: vec[u32, N], value: ve
 | `widen_low[W: number, H: usize](v: vec[T, N]) -> vec[W, H] requires N == 2 * H`, `widen_high` | the lower, the upper half of the lanes in the wider type `W` | 16 * N |
 | `pack[S: number, D: usize](a: vec[T, N], b: vec[T, N]) -> vec[S, D] requires D == 2 * N` | `saturate` of each lane of `a`, then of `b` | 32 * N |
 | `multiply_high[T: integer](a: vec[T, N], b: vec[T, N]) -> vec[T, N]` | `(a[i] * b[i]) >> w` | 16 * N |
-| `multiply_fixed[T: integer](a: vec[T, N], b: vec[T, N]) -> vec[T, N]` | `(a[i] * b[i] + 2^(w - 2)) >> (w - 1)`, wrapping: the product of fractions | 32 * N |
+| `multiply_fixed[T: integer](a: vec[T, N], b: vec[T, N]) -> vec[T, N]` | the product of fractions, `(a[i] * b[i] + 2^(w - 2)) >> (w - 1)`, and the largest `T` where both are the smallest one; `T` is signed | 32 * N |
+| `multiply_fixed_wrapping[T: integer](a: vec[T, N], b: vec[T, N]) -> vec[T, N]` | the same, but the smallest `T` in that case | 32 * N |
 | `average[T: integer](a: vec[T, N], b: vec[T, N]) -> vec[T, N]` | `(a[i] + b[i] + 1) >> 1`, exact | 16 * N |
 | `absolute_difference(a: vec[T, N], b: vec[T, N]) -> vec[T, N]` | the distance of `a[i]` and `b[i]`; wraps for signed lanes | 16 * N |
 | `sum_differences[S: integer, M: usize, T: integer](total: vec[S, N], a: vec[T, M], b: vec[T, M]) -> vec[S, N] requires M % N == 0` | lane `i` is `total[i]` plus the `M / N` distances of `a[k]` and `b[k]` of its part, wrapping | 32 * M |
-| `affine_bytes[M: usize](v: vec[u8, N], rows: vec[u64, M], add: u8) -> vec[u8, N] requires N == 8 * M` | bit `k` of byte `i` is the parity of `v[i] & r`, `r` byte `k` of `rows[i / 8]`, exchanged where bit `k` of `add` is 1 | 160 * N |
+| `affine_bytes[M: usize](v: vec[u8, N], rows: vec[u64, M], add: u8) -> vec[u8, N] requires N == 8 * M` | bit `k` of byte `i` is the parity of `v[i] & r`, `r` byte `7 - k` of `rows[i / 8]`, exchanged where bit `k` of `add` is 1 | 160 * N |
 | `dot[S: integer, U: integer, M: usize, T: integer](total: vec[S, N], a: vec[T, M], b: vec[U, M]) -> vec[S, N] requires M % N == 0` | lane `i` is `total[i]` plus the `M / N` products `a[k] * b[k]` of its part, wrapping | 32 * M |
 
 A `&mut` slice gives chunks that can be stored to. `bits_of[N]` is the unsigned type of at least `N` bits, `u8` to
@@ -3288,36 +3293,38 @@ pub record NoTable;
 pub union state { empty; leaving; lent; reserved; branch; leaf(allowed: right, usage: usage); }
 pub union removed { frame(own[pages]); common(own[common[pages]]); table(own[table]); }
 pub const levels: usize in 2 ..= 6;
-pub const entries: usize in 256 ..= 8192;
-pub fn index(a: u64, level: usize) -> usize requires level < levels ensures result < entries;
 /// The bytes that one entry of this level maps.
 pub fn span(level: usize) -> usize requires level < levels ensures level == 0 ==> result == pages.size();
 @fresh pub fn create(level: usize) -> own[table] else OutOfMemory requires level < levels - 1
     ensures result.level == level uses allocate costs 4000;
 @field pub fn table.level(self: &table) -> usize ensures result < levels;
+/// The first table may be smaller or larger than the others, and that of a guest again another.
+@field pub fn table.entries(self: &table) -> usize ensures result >= 2 && result <= 1 << 16;
+/// The entry that leads to address `a`.
+pub fn table.index(self: &table, a: u64) -> usize ensures result < self.entries;
 /// `reserved` is an entry of the kernel, `lent` one that belongs to a loan. `.leaving` ends by itself, so no fact tells
 /// of it.
-pub fn table.state(self: &table, i: usize) -> state requires i < entries;
+pub fn table.state(self: &table, i: usize) -> state requires i < self.entries;
 pub fn table.child(self: &mut table, i: usize) -> &mut table from self else NoTable
-    requires i < entries && self.level > 0 ensures result.level == old(self.level) - 1;
+    requires i < self.entries && self.level > 0 ensures result.level == old(self.level) - 1;
 pub fn table.set_leaf(self: &mut table, i: usize, frame: own[pages], allowed: right)
-        requires i < entries && self.state(i) == .empty && frame.len == span(self.level)
+        requires i < self.entries && self.state(i) == .empty && frame.len == span(self.level)
         requires allowed == .read || allowed == .read_write;
 /// The same for pages that several entries name.
 pub fn table.set_common_leaf(self: &mut table, i: usize, frame: own[common[pages]], allowed: right)
-    requires i < entries && self.state(i) == .empty && frame.len == span(self.level)
+    requires i < self.entries && self.state(i) == .empty && frame.len == span(self.level)
     requires allowed == .read || allowed == .read_write;
 /// For `.execute`, as a loan for it: caches are cleaned and every processor fetches anew before it returns.
 pub fn table.set_code_leaf(self: &mut table, i: usize, frame: own[common[pages]])
-    requires i < entries && self.state(i) == .empty && frame.len == span(self.level)
+    requires i < self.entries && self.state(i) == .empty && frame.len == span(self.level)
     uses wait processors costs 1600 + 16 * frame.len + 400 * cpu.count();
 pub fn table.set_branch(self: &mut table, i: usize, child: own[table])
-    requires i < entries && self.state(i) == .empty && child.level + 1 == self.level
-    ensures self.level == old(self.level);
-pub fn table.clear_usage(self: &mut table, i: usize) requires i < entries;
+    requires i < self.entries && self.state(i) == .empty && child.level + 1 == self.level
+    ensures self.level == old(self.level) && self.entries == old(self.entries);
+pub fn table.clear_usage(self: &mut table, i: usize) requires i < self.entries;
 /// The entry is `.leaving` until `invalidate` gives the pages or the table, which no processor can reach then. NoTable
 /// for an entry that is empty, leaving, lent or reserved, and for a table in which not every entry is empty.
-pub fn table.take(self: &mut table, i: usize) -> stale else NoTable requires i < entries;
+pub fn table.take(self: &mut table, i: usize) -> stale else NoTable requires i < self.entries;
 @ends pub fn stale.invalidate(self: stale) -> removed else Quarantined uses wait processors
     costs 1600 + 400 * cpu.count();
 ```
@@ -3570,8 +3577,28 @@ others from waiting on it without an end:
   releases or ends; the library moves it by `raise`. A section of readers is not interrupted by another thread.
 - Every other wait has a deadline here, also in entries that are `endless`, else it is refused [`deadline-missing`].
 
-A `static` names one of the two interfaces, so a program has fair threads or fixed priorities. In both, work that must
-be done by a certain time is a periodic entry with a deadline (section 15) or an interrupt.
+```gabbro
+use std.cpu, std.pages, std.thread, std.time;
+
+static ready: per_cpu[thread.priority_queue[64]] = per_cpu.new(thread.priority_queue_empty());
+declare threads: driver[thread.PriorityScheduler](ready);
+
+fn steer() -> never {
+    loop { time.sleep_until(time.within(time.milliseconds(2))); }
+}
+
+fn begin_to_steer(stack: own[pages], q: &mut cpu.quiet) -> unit else Failed {
+    let mut thread = steer.prepare(stack: stack) else refused {
+        refused.arguments.stack.free();
+        return else Failed();
+    }
+    thread.set_priority(200);
+    ready.mine_mut(q).add(thread) else { cpu.stop(q); }
+}
+```
+
+A program names one of the two interfaces, so it has fair threads or fixed priorities. In both, work that must be done
+by a certain time is a periodic entry with a deadline (section 15) or an interrupt.
 
 **Threads without a kernel.** The same values serve user-space fibres: `fiber.switch::[then](next)` and
 `fiber.finish::[then](next)` in a context of a hosted program. A fibre may continue in another context.
@@ -3596,7 +3623,7 @@ pub fn is(x: &optional[own[execution]], number: u64) -> bool {
     return t.number == number;
 }
 /// A thread has priority 0 until this; a greater number comes first.
-pub fn execution.set_priority(self: &mut own[execution], priority: u8);
+pub fn execution.set_priority(self: &mut execution, priority: u8);
 @field pub fn execution.priority(self: &execution) -> u8;
 pub interface PriorityScheduler {
     /// The highest priority that waits, plus 1; 0 where none does.
@@ -3615,7 +3642,13 @@ pub fn level_of(x: &optional[own[execution]]) -> usize {
     let .some(t) = x else { return 0; }
     return t.priority as usize + 1;
 }
-pub fn priority_queue_empty[N: usize]() -> priority_queue[N];  // Implements it for `N` threads
+pub fn priority_queue_empty[N: usize]() -> priority_queue[N];
+implement[N: usize] PriorityScheduler for priority_queue[N] {
+    fn highest(self: &Self) -> usize;
+    fn add(self: &mut Self, thread: own[execution]) -> unit else Rejected[own[execution]];
+    fn next(self: &mut Self) -> optional[own[execution]];
+    fn raise(self: &mut Self, number: u64, priority: u8);
+}
 pub fn fair_queue_empty[N: usize]() -> fair_queue[N];
 implement[N: usize] Scheduler for fair_queue[N] {
     fn holds(self: &Self, place: usize, number: u64) -> bool;
@@ -4096,7 +4129,9 @@ pub fn Card.open(w: &mut own[boot.window], found: &bus.Found, memory: own[pages]
     return Card(registers: card, memory: loan);
 }
 
-pub fn Card.read(self: &mut Card, number: u31, target: &mut [512]u8) -> unit else Failed uses wait event, clock {
+pub fn Card.read(self: &mut Card, number: u31, target: &mut [512]u8) -> unit else Failed
+    uses read answers, wait event, clock
+{
     let deadline = time.within(time.seconds(1));
     let mut seen = answers.load(.acquire);
     self.registers.sector.start(number as u32);
@@ -4264,9 +4299,9 @@ pub fn static_choice.set(self: &static_choice, value: bool) uses wait processors
 ### 18.4 Isolation in time
 
 Domains declared `isolated: true` share no state that a clock could reveal. Memory for them is taken with
-`pages.allocate_at(count, .colors_of(d))`. `cpu.switch_domain(d)`, when one of the two domains is isolated, clears the
-state the hardware's row names and takes a fixed time; `q` is the `cpu.quiet` of the caller. Threads of one processor
-core belong to one domain at each moment. A target that can do neither refuses it [`capability-missing`].
+`pages.allocate_at(count, .colors_of(d))`. `cpu.switch_domain(q, d)`, when one of the two domains is isolated, clears
+the state the hardware's row names and takes a fixed time; `q` is the `cpu.quiet` of the caller. Threads of one
+processor core belong to one domain at each moment. A target that can do neither refuses it [`capability-missing`].
 
 ## 19. Accelerators
 
@@ -4724,6 +4759,19 @@ pub union pixel_format { r8; rg8; rgba8; rgba8_srgb; bgra8; r16_float; rg16_floa
 /// An image with zeros at the device of the queue.
 @fresh pub fn create[F: pixel_format, R: usize, D: device_name](queue: &accelerator.queue[D], extents: [R]usize,
     levels: u8) -> lent[image[F, R], D, .read_write] else OutOfMemory requires R == 2 || R == 3 uses allocate;
+/// For a pipeline with `samples: 4`.
+@fresh pub fn create_samples[F: pixel_format, D: device_name](queue: &accelerator.queue[D], extents: [2]usize)
+    -> lent[samples[F], D, .read_write] else OutOfMemory uses allocate;
+@error(inputs: 8) pub fn resolve[F: pixel_format](source: &samples[F], target: &mut image[F, 2]) on batch;
+/// Six square images around a point, for the directions x, -x, y, -y, z and -z.
+@fresh pub fn create_cube[F: pixel_format, D: device_name](queue: &accelerator.queue[D], size: usize, levels: u8)
+    -> lent[cube[F], D, .read_write] else OutOfMemory uses allocate;
+pub fn upload_face[F: pixel_format](source: &[]u8, target: &mut cube[F], face: usize in 0 ..< 6, level: u8) on batch;
+/// The face is that of the greatest amount among x, y and z, any of them where two are equal; m is this amount.
+/// The place on it is ((s / m + 1) / 2, (t / m + 1) / 2) with (s, t) = (-z, -y), (z, -y), (x, z), (x, -z), (x, -y)
+/// and (-x, -y) for the six faces. Texels beyond an edge are those of the face there.
+@error(inputs: target.texel_bits) pub fn sample_cube[F: pixel_format](t: &cube[F], s: &sampler, direction: vec[f32, 3],
+    level: f32) -> texel[F];
 pub fn upload[F: pixel_format](source: &[]u8, target: &mut image[F, 2], level: u8) on batch;
 pub fn clear[F: pixel_format](target: &mut image[F, 2], value: [4]f32) on batch;
 /// Fills each level from the one before, every texel with the mean of four.
@@ -4865,6 +4913,17 @@ example after a kernel that culls; more than `n` counts as `n`. What the stages 
 fit together where the pipeline is declared [`pipeline-mismatch`]. An image is read or drawn to, not both in one call
 [`borrow-conflict`], so no change of layout is written.
 
+**Stencil.** A pipeline with `stencil: graphics.stencil(pass: .equal, then: .replace)` also takes `stencil: &mut
+texture.image[.r8_uint, 2]` and a `reference: u8` with each draw. A fragment is dropped where the reference and the
+stored number fail the comparison `pass`, the reference on the left; where it and the depth pass, `then` changes the
+number.
+
+**Several samples.** With `samples: 4` a pixel has four places, at `(-2, -6)`, `(6, -2)`, `(-6, 2)` and `(2, 6)`
+sixteenths from its center, `y` downwards, and coverage, depth and stencil are decided for each. The fragment stage runs
+once for a pixel, with the values at its center, also where that lies outside the triangle, and its color goes to the
+places that remain. Color and depth are then `texture.samples[F]`, which are only drawn to; `texture.resolve(&s, target:
+&mut picture)` gives each pixel the mean of its four.
+
 **Meaning.** The part of a triangle with `0 <= z <= w` is kept, and `x / w`, `y / w` from -1 to 1 span the image, `y`
 upwards. A pixel is covered when its center lies inside; a center on an edge that two triangles share belongs to one of
 them. The front is counter-clockwise. A `smooth` value is interpolated with perspective, and `v.across()`, `v.down()`
@@ -4888,6 +4947,8 @@ pub fn position(v: vec[f32, 4]) -> clip_position;  // x, y, z and w of a corner
 pub union facing { none; front; back; }
 pub union depth_test { always; less; less_or_equal; equal; greater_or_equal; greater; }
 pub union blending { replace; add; alpha; premultiplied; }
+pub union change { keep; zero; replace; add_one; subtract_one; invert; }  // `replace` stores the reference; no wrap
+pub record stencil { pub pass: depth_test; pub then: change; }
 ```
 
 ## 21. Platforms and portability
@@ -5575,7 +5636,7 @@ The extensions, in the order in which they are worth having:
 | X22 | arguments of the outside | `declare os`, for a system or firmware, gives for each argument a number, a constant, or a cell to read, to write or to keep; a call that differs is refused | hosted programs with calls of their own |
 | X23 | ends of a key | a secret that two programs share names the end that seals; machine B refuses two that seal under one | two programs in one statement |
 | X24 | entries of a translation | the states empty, present, lent and leaving; each processor keeps an entry until it confirms, and an access by an old one is an event | mappers, code that is made executable |
-| X25 | the clock frequency | the row `dataIndependent` speaks of cycles alone; a new row `fixedFrequency` says that a cycle takes one time. Constant time is stated over cycles with the first row, and over seconds with both | programs with a label whose program file opens the channel; until then [`not-in-model`] |
+| X25 | the clock frequency | the row `dataIndependent` speaks of cycles alone. A new row `fixedFrequency` says that a cycle takes one time, and `declare openfrequency` that it may not; a text with labels or operations under a key has exactly one of the two. Constant time is stated over cycles, with the row over seconds too | programs with a label whose program file opens the channel; until then [`not-in-model`] |
 | X28 | open channels of the processor | the row `dataIndependent` in three, `instructionTime`, `storeBypass`, `valuePrefetch`, each selected or declared open; constant time is stated without what an open one shows | programs with a label on a target that closes one of the three neither itself nor by software; until then [`not-in-model`] |
 | X29 | lists that are handed over | a cell that holds the first block of a list: one `swap` hands over this block and all that its owners reach, and an exchange with a new first block gives that block the old ones | `queue.chain`; until then [`not-in-model`] |
 | X26 | levels of interrupts | a mask with a level; delivery inside a handler of a lower level; a lock of level `.interrupt` raises the mask to the highest; time bounds count the handlers above | `nested: true`, `deadline:` of a handler; until then [`not-in-model`] |
@@ -5615,7 +5676,7 @@ The bodies that have rows are public, so a program copies or calls them. Such mo
 |---|---|---|---|---|---|
 | `std.bits` | counts, fields, carries, wide products, `bits.choose(m, a, b)` | `BMI`, `ADX`, `VPTERNLOG` | base, `CSSC`, `BSL` | `Zb*` | bit field and 24-bit products |
 | `std.simd` | selection, lookup, packing, reduction, dot products, sums of distances, `load_groups` of 2 to 4 | `AVX2`, `AVX-512`, `VNNI`, `GFNI` | `NEON`, `SVE`, `DotProd` | `V` | subgroup shuffles, packed dot products |
-| `std.cipher`, `bits.carryless_multiply`, `bits.checksum32c` | rounds, polynomials, products of 52 bits | `AES`, `SHA`, `PCLMUL`, `SSE4.2`, `IFMA` | `Crypto`, `CRC32` | `Zk*`, `Zvk*` | - |
+| `std.cipher`, `bits.carryless_multiply`, `bits.checksum32c`, `checksum32` | rounds, polynomials, products of 52 bits | `AES`, `SHA`, `PCLMUL`, `SSE4.2`, `IFMA` | `Crypto`, `CRC32` | `Zk*`, `Zvk*` | - |
 | `std.approx` | estimates with a refinement | `RCP14`, `RSQRT14` | `FRECPE`, `FRSQRTE` | `V` | native functions |
 | `std.matrix` | outer and dot products of tiles | `AMX` | `SME` | - | matrix cores |
 
@@ -5695,11 +5756,13 @@ There is no assembly in Gabbro and no intrinsic of a compiler. These tasks have 
 - *Exact cycle counts*, beyond `time.limit` and `pause_at_least`; *machine code that a program makes*; *a place to jump
   back to*, which would leave linear values behind; *an arbitrary address of the kernel*: a debugger runs outside.
 - *Stopping inside a kernel* of an accelerator, or text from it: a kernel writes what it wants to show into an array.
+  *The clock inside a kernel*: lanes would read it in no order; `accelerator.write_time` stands between the kernels of a
+  batch.
 - *Numbers of a block that share one scale, views with another order of elements*: a kernel multiplies out, or copies.
 - *Undocumented units of an accelerator* are reached only through the vendor's own component. *Equal lanes of one
   vector, SHA-1, SM3 and SM4* have no row: a program writes them.
-- *Drawing beyond section 20*: several samples for a pixel, stencil, cube maps, geometry made between the stages, video,
-  and the way of a picture to a screen, which is a driver or a party that gets the image as a loan.
+- *Drawing beyond section 20*: geometry made between the stages, a fragment stage for each sample, video, and the way of
+  a picture to a screen, which is a driver or a party that gets the image as a loan.
 - *A group that waits for another group*, as the fastest scans do: groups need not run at the same time.
 - *Units that search for rays*: what they find at an edge has no common rule. A kernel walks a tree in memory.
 - *Lists that several contexts change without a lock*: `queue.chain` and `published` are the two shapes, everything else
