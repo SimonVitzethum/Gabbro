@@ -132,18 +132,18 @@ theorem crashScoped_durable_erfuellbar (outside : Ctx → Bool) :
     CrashScoped (some (b, n)) outside (State.at dom (some (b, n)) img)
       (durRun b n c label kind purpose dur ly ex shp) := by
   have hal : ∀ {s : State}, s.keeps c b n label kind ex = true →
-      ∀ c' base size lb k p d ly' ex' shp' b' n', durCreate b n c label kind purpose dur ly ex shp =
-        .alloc c' base size lb k p d ly' ex' shp' → some (b, n) = some (b', n') → base < b' + n' → b' < base + size →
-          base = b' ∧ size = n' ∧ s.keeps c' base size lb k ex' = true := by
-    intro s hs c' base size lb k p d ly' ex' shp' b' n' he hd _ _
+      ∀ base size b' n', (durCreate b n c label kind purpose dur ly ex shp).allocExtent = some (base, size) →
+        some (b, n) = some (b', n') → base < b' + n' → b' < base + size →
+          base = b' ∧ size = n' ∧ (durCreate b n c label kind purpose dur ly ex shp).keeps s = true := by
+    intro s hs base size b' n' he hd _ _
     cases he
     cases hd
     exact ⟨rfl, rfl, hs⟩
   unfold CrashScoped durRun
   exact allSteps_step ⟨fun _ _ h => (by cases h), hal (durRun_keeps₁ dom b n img c label kind ex)⟩
-    (allSteps_step ⟨fun _ _ h => (by cases h), fun _ _ _ _ _ _ _ _ _ _ _ _ h => (by cases h)⟩
+    (allSteps_step ⟨fun _ _ h => (by cases h), fun _ _ _ _ h => (by cases h)⟩
     (allSteps_step ⟨fun _ _ h => (by cases h), hal (durRun_keeps₂ dom b n img c label kind purpose dur ly ex shp)⟩
-    (allSteps_step ⟨fun _ _ h => (by cases h), fun _ _ _ _ _ _ _ _ _ _ _ _ h => (by cases h)⟩ (allSteps_done _))))
+    (allSteps_step ⟨fun _ _ h => (by cases h), fun _ _ _ _ h => (by cases h)⟩ (allSteps_done _))))
 
 /-- A recovery invariant the found contents satisfy holds of what both crashes fall back to, with or without word
 atomicity. -/

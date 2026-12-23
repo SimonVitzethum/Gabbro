@@ -26,8 +26,8 @@ control of the thread until the thread comes to the jump's nearest join (`sJoinA
 rest of the start when it has none (a jump that runs again keeps its labels and its newest answers); the answers each
 value depends on follow the same ways, an input adding its own (question, step); a store gives its label to the buffer
 and the bytes take it only when it reaches memory (a mapping or unmapping call drains the caller's buffer and the stores
-of the call, a mapping one zeroes the fresh range outside the durable range, and a trap drains only the trapping
-thread's buffer — the other buffers stay — and clears every register but `rsp`, the flags and the quotient; see
+of the call, under row 31 a mapping one zeroes the fresh range outside the durable range, and a trap drains only the
+trapping thread's buffer — the other buffers stay — and clears every register but `rsp`, the flags and the quotient; see
 `SStep.call`/`SStep.trap`); the result of a system call, and what the operating system stores with it, carries the
 arguments and control of the call, the range of memory the call reads and, for an input, the label the text declares for
 its question, and for a call of a mapping kind (`img.io.mapsKind n args`, whether it maps or fails) also the memory
@@ -241,11 +241,11 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
     let mem1 : Nat → Nat := τ.mem
     let memAns1 : Nat → List (Nat × Nat) := τ.memAns
     let mem2 : Nat → Nat := match img.io.maps n args r with
-      | some (a, len) => fun x => if a ≤ x ∧ x < a + len ∧ Taint.inDurable img x = false then 0
+      | some (a, len) => fun x => if a ≤ x ∧ x < a + len ∧ Taint.inDurable img x = false ∧ img.zeroesMaps then 0
           else applyL (applyL mem1 caller) (ps.map fun p => (p, l)) x
       | none => if drained then applyL (applyL mem1 caller) (ps.map fun p => (p, l)) else mem1
     let memAns2 : Nat → List (Nat × Nat) := match img.io.maps n args r with
-      | some (a, len) => fun x => if a ≤ x ∧ x < a + len ∧ Taint.inDurable img x = false then []
+      | some (a, len) => fun x => if a ≤ x ∧ x < a + len ∧ Taint.inDurable img x = false ∧ img.zeroesMaps then []
           else applyA (applyA memAns1 callerA) (ps.map fun p => (p, as)) x
       | none => if drained then applyA (applyA memAns1 callerA) (ps.map fun p => (p, as)) else memAns1
     { τ with shape := τ.shape ||| (if isMap || unmap then τ.args k ||| τ.pc k else 0) |||

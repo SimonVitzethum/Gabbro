@@ -322,7 +322,7 @@ theorem Mildly.reaches (hd : Meek decl cs qs lim) (o : Ctx → Bool) (h : Mildly
     ReachKept { decl with outside := o } init run := h.all fun _ _ _ hm => hm.reached hd o
 
 theorem Mildly.scoped (h : Mildly decl.outside cs qs init run) : CrashScoped none decl.outside init run :=
-  h.all fun _ _ ht hm => ⟨fun ho _ => hm.scoped ht ho, fun _ _ _ _ _ _ _ _ _ _ _ _ _ h => by cases h⟩
+  h.all fun _ _ ht hm => ⟨fun ho _ => hm.scoped ht ho, fun _ _ _ _ _ h => by cases h⟩
 
 theorem Mildly.switches (h : Mildly decl.outside cs qs init run) : SwitchesDeclared decl init run :=
   h.all fun _ _ _ => Mild.switched

@@ -36,11 +36,11 @@ def aExchangesAll (run : Run) : List (Nat × Bool × Nat × Nat × Nat × List N
 /-- The creations of cells in a run of A, in order, each as its base, generation, size and creator (the generation
     counts the creations at the base, as the allocation step gives it). -/
 def creations (run : Run) : List (Loc × Nat × Nat × Ctx) :=
-  (run.foldl (fun (acc : (Loc → Option Nat) × List (Loc × Nat × Nat × Ctx)) st => match st with
-    | .alloc c base size .. =>
+  (run.foldl (fun (acc : (Loc → Option Nat) × List (Loc × Nat × Nat × Ctx)) st => match st.allocExtent with
+    | some (base, size) =>
       let g := (acc.1 base).elim 0 (· + 1)
-      (upd acc.1 base (some g), acc.2 ++ [(base, g, size, c)])
-    | _ => acc) (fun _ => none, [])).2
+      (upd acc.1 base (some g), acc.2 ++ [(base, g, size, st.ctx)])
+    | none => acc) (fun _ => none, [])).2
 
 /-- The words party `party` writes in a run of A into memory it did not keep to itself, in order: every write
     and every erasure (the zero words of the whole cell) through a handle of a cell other than one it created
@@ -90,7 +90,7 @@ def slotCode (slots : List Bool) : Nat := slots.foldr (fun b acc => 2 * acc + if
     crypto op (purpose), constant-time comparison (begin/end), join (context), wrap, atomic access,
     declared release, revocation, protect, and before an effect the answer it rests on (its question). -/
 def aMarkList : Step → List (Nat × Nat)
-  | .alloc _ _ size label kind purpose _ layout _ _ =>
+  | .alloc _ _ size label kind purpose _ layout _ _ | .allocFresh _ _ size label kind purpose _ layout _ _ _ =>
     [(0, Nat.pair label (Nat.pair (kindNum kind) (Nat.pair size (Nat.pair purpose (slotCode ((List.range size).map
       fun w => (layout w).isSome))))))]
   | .free .. => [(1, 1)]

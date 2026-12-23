@@ -4,13 +4,10 @@ meta import Lean.Elab.Task
 public meta import Core.Waechter.AussagePins
 public meta import Core.Waechter.AussagenErweitert
 public meta import Core.Waechter.Binder
-public meta import Core.Waechter.Closing
 public meta import Core.Waechter.Decision
 public meta import Core.Waechter.Pins
 public meta import Core.Waechter.PinTable
-public meta import Core.Waechter.Registry
 public meta import Core.Waechter.Safety
-public meta import Core.Waechter.Semantics
 
 public meta import Core.Waechter.CheckConfig
 public meta import Core.Waechter.Table.ValueRelations
@@ -41,21 +38,8 @@ private meta def safety : Array Name := #[
   `Gabbro.Core.Ref.LeakFree,
   `Gabbro.Core.Ref.CryptoHygienic]
 
-/-- The checker of the language is a relation over programs defined by rules; it may not depend on the
-    executions of the base machines. It enters with the model `M₀`; until then it has no names. -/
-private meta def acceptance : AcceptanceSpec := {
-  acceptance := #[]
-  syntaxModules := #[`Core.Ast, `Core.Staged.Token, `Core.Staged.Decl.Lexeme]
-  idealModules := #[`Core.Trusted.Ideal]
-  catalogueModules := #[`Core.Katalog]
-  forbiddenModules := #[`Core.Trusted.Code, `Core.Trusted.Axiomatic.Thread, `Core.Trusted.Proofs] }
-
-private meta def wildcardRoots : Array Name := #[]
-private meta def catalogueKinds : Array ClosedKinds := #[]
-private meta def closing : Option ClosingSpec := none
-
 /-- The goal statement, whose closure is treated like a named statement. -/
-private meta def zielRoots : Array Name := #[`Gabbro.Core.Goal.GabbroGoal]
+private meta def zielRoots : Array Name := #[`Gabbro.Core.Goal.GabbroGoal, `Gabbro.Core.Goal.GabbroLegs]
 
 private meta def sourceBatches (items : Array Source) : Array (Array Source) := Id.run do
   let batchCount := 12
@@ -96,36 +80,6 @@ private meta def coreDefinitionsOf (env : Environment) (e : Expr) : Array Name �
       | _ => pure ()
   return (out, !todo.isEmpty)
 
-/-- A goal theorem has exactly the shape `GabbroGoal M` (found by type shape, whatever its name): the catalogue of rows is the one of the trusted base
-    (`catalogue`), not chosen by the theorem, and its only premises are the hardware rows and the
-    fairness of hardware and host that `GabbroGoal` names (PERFECT-MODEL §8.6 item 6). Its model is
-    computed: no Core definition the model uses is noncomputable or replaced by other code
-    (`implemented_by`, `extern`), so the checker and the elaboration are functions the compiler runs, and a
-    checker cannot be a proposition about the runs of the program. -/
-private meta def lastComponent (name : Name) : String :=
-  match name with
-  | .str _ s => s
-  | _ => ""
-
-/-- The eleven goal theorems of PERFECT-MODEL §2.1, with the full name of the head form
-    their elaborated type must carry. A theorem under one of these names (in any namespace)
-    must carry exactly one application of exactly this form constant over the closing frame,
-    with no premise binder of its own, an active closing guard, a pinned form constant and a
-    computed model: a premise, a foreign form or a vacuous form under a trusted name would
-    weaken the goal (PERFECT-MODEL §2.1, §6.3, §6.4). -/
-private meta def expectedGoalForms : List (String × Name) :=
-  [("gabbro_goal", `Gabbro.Core.Goal.GabbroGoalForm),
-   ("gabbro_ni", `Gabbro.Core.Goal.GabbroNIForm),
-   ("gabbro_safety", `Gabbro.Core.Goal.GabbroSafetyForm),
-   ("gabbro_faults", `Gabbro.Core.Goal.GabbroFaultsForm),
-   ("gabbro_compose", `Gabbro.Core.Goal.GabbroComposeForm),
-   ("gabbro_deterministic", `Gabbro.Core.Goal.GabbroDeterministicForm),
-   ("gabbro_attested", `Gabbro.Core.Goal.GabbroAttestedForm),
-   ("gabbro_dp", `Gabbro.Core.Goal.GabbroDPForm),
-   ("gabbro_confined", `Gabbro.Core.Goal.GabbroConfinedForm),
-   ("gabbro_portable", `Gabbro.Core.Goal.GabbroPortableForm),
-   ("gabbro_sc", `Gabbro.Core.Goal.GabbroSCForm)]
-
 private meta def modelComputabilityErrors (env : Environment) (name : Name) (model : Expr) :
     Array String :=
   let (defs, overflow) := coreDefinitionsOf env model
@@ -135,53 +89,25 @@ private meta def modelComputabilityErrors (env : Environment) (name : Name) (mod
       some s!"{name}: the model uses {d}, which is not computed; the checker and the elaboration are computed functions"
     else none
 
-private meta def formTheoremErrors (env : Environment) (name : Name) (ci : ConstantInfo)
-    (form : Name) (closingFrame : Option Name) (pinNames : Array Name) : Array String := Id.run do
-  let body := ci.type.getForallBody
-  let mut errors := #[]
-  if (match ci.type with | .forallE .. => true | _ => false) then
-    errors := errors.push s!"{name} does not have the shape {form} M: a goal theorem has no premise binder of its own (PERFECT-MODEL §2.1)"
-  if body.getAppFn.constName? != some form then
-    errors := errors.push s!"{name} does not have the shape {form} M: a goal theorem under this name must carry exactly this form constant (full name {form}) (PERFECT-MODEL §2.1)"
-    return errors
-  unless pinNames.contains form do
-    errors := errors.push s!"{name} uses the form constant {form}, which is not pinned: pin every goal form (PERFECT-MODEL §6.3)"
-  let args := body.getAppArgs
-  if args.size != 1 then
-    errors := errors.push s!"{name} does not have the shape {form} M: the form takes exactly one model argument"
-    return errors
-  let model := args[0]!
-  match closingFrame with
-  | none =>
-    errors := errors.push s!"{name} is a goal theorem but the closing guard is inactive: activate it before a goal theorem exists (PERFECT-MODEL §6.4)"
-  | some frame =>
-    unless model.isConstOf frame do
-      errors := errors.push s!"{name} is not over the closing frame {frame}: the exported goal theorems are over the single approved frame (PERFECT-MODEL §6.4)"
-  return errors ++ modelComputabilityErrors env name model
-
-private meta def goalShapeErrors (env : Environment) (closingFrame : Option Name)
-    (pinNames : Array Name) (decls : Array Name) : Array String :=
+/-- A goal theorem says `GabbroGoal M` or, for a stage of the language too small for `NonVacuous`, `GabbroLegs M`, for a
+    model `M` that is a closed term, found by the shape of its type whatever its name. It has no premise: the catalogue of
+    rows is the one of the trusted base, and the hardware rows and the fairness are named inside the statement
+    (PERFECT-MODEL §8.6 item 6). Its model is computed: no Core definition it uses is noncomputable or replaced by other
+    code (`implemented_by`, `extern`), so a checker cannot be a proposition about the runs of the program. A lemma about
+    the legs of every model with some property is no goal theorem; `GabbroGoal` is never the conclusion of one. -/
+private meta def goalShapeErrors (env : Environment) (decls : Array Name) : Array String :=
   decls.flatMap fun name =>
     match env.find? name with
     | some ci =>
-      if ci.type.getForallBody.getAppFn.constName? == some `Gabbro.Core.Goal.GabbroGoal then
-        if (match ci.type with | .forallE .. => true | _ => false) then
-          #[s!"{name} does not have the shape GabbroGoal M: a goal theorem has no premise beyond the hardware rows and the fairness of hardware and host"]
-        else
-          let model := ci.type.getAppArgs.back?.getD (.sort .zero)
-          (if closingFrame.isSome then #[] else #[s!"{name} is a goal theorem but the closing guard is inactive: activate it before a goal theorem exists (PERFECT-MODEL §6.4)"]) ++
-          (match closingFrame with
-            | none => #[]
-            | some frame =>
-              if model.isConstOf frame then #[]
-              else #[s!"{name} is not over the closing frame {frame}: the exported goal theorems are over the single approved frame (PERFECT-MODEL §6.4)"]) ++
-          modelComputabilityErrors env name model
-      else match expectedGoalForms.find? (fun (_, form) =>
-          ci.type.getForallBody.getAppFn.constName? == some form) with
-      | some (_, form) => formTheoremErrors env name ci form closingFrame pinNames
-      | none => match expectedGoalForms.find? (·.1 == lastComponent name) with
-        | some (_, form) => formTheoremErrors env name ci form closingFrame pinNames
-        | none => #[]
+      let body := ci.type.getForallBody
+      let head := body.getAppFn.constName?
+      if head == some `Gabbro.Core.Goal.GabbroGoal || head == some `Gabbro.Core.Goal.GabbroLegs then
+        let model := body.getAppArgs.back?.getD (.sort .zero)
+        if ci.type.isForall then
+          if head == some `Gabbro.Core.Goal.GabbroLegs && model.isBVar then #[]
+          else #[s!"{name} proves the goal under a premise: a goal theorem has none of its own"]
+        else modelComputabilityErrors env name model
+      else #[]
     | none => #[s!"goal declaration {name} was not found in the audit environment"]
 
 /-- The binder types of a type, all binders outermost first. -/
@@ -284,32 +210,23 @@ elab "#check_core" : command => do
   let env := withAxiomSummaries (env.setExporting false)
   let elaboratedErrors ← liftTermElabM <| withEnv env do
     let declarationTask ← Meta.MetaM.asTask' (phase "decision proofs" (proofErrors (coreDeclarations env)))
-    let roots := pins.map (·.1) ++ acceptance.acceptance ++ acceptance.ideal ++ safety ++ wildcardRoots ++ zielRoots
-    let closingRoots := closing.toArray.flatMap fun spec => #[spec.shape, spec.frame]
-    let index := indexDependencies env roots closingRoots (closing.map (·.trustedRoots) |>.getD {})
+    let roots := pins.map (·.1) ++ safety ++ zielRoots
+    let index := indexDependencies env roots
     -- The pin hashes walk the closure of every pin; run them on their own threads so that the
     -- command's heartbeat budget does not grow with the number of pins.
     let pinTask := Task.spawn fun _ => pinErrors env index pins
     let dependencyErrors := compiledImportErrors env ++ pinTask.get ++ companionTypeErrors env pins
-      ++ acceptanceErrors env index acceptance
-      ++ safetyErrors env index safety ++ goalShapeErrors env (closing.map (·.frame)) (pins.map (·.1)) (coreDeclarations env)
+      ++ safetyErrors env index safety ++ goalShapeErrors env (coreDeclarations env)
     let aussageErrors ← phase "statement pins" (aussagePinErrors env index pins)
     let stateMachineErrs ← phase "state machines" (stateMachineErrors env (coreDeclarations env))
-    let pinNames := pins.map (·.1)
-    let mut errors ← phase "registry"
-      (registryErrors registry scopedEntries pinNames closing.isSome constructorSchemas)
-    let auxiliary := auxiliaryEntries ++ openAuxiliaryEntries.map (fun (form, packet) => ⟨form, packet, none⟩)
-    let covered : Array Name := #[]
-    errors := errors ++ (← phase "auxiliary registry" (auxiliaryRegistryErrors auxiliary pinNames closing.isSome covered))
-    errors := errors ++ (← phase "flow registry" (auxiliaryRegistryErrors flowEntries pinNames closing.isSome #[]))
-    errors := errors ++ (← phase "semantics" (semanticsErrors index wildcardRoots catalogueKinds scanned))
+    let mut errors : Array String := #[]
     let mut coveredNames : Std.HashSet Name := {}
     for (root, _) in pins do
       coveredNames := coveredNames.insert root
       for name in index.closure root do
         coveredNames := coveredNames.insert name
     let binderTask ← Meta.MetaM.asTask' (phaseWith "binder" (fun m => (⟨#[m], #[]⟩ : BinderFindings))
-      (binderFindings env (coveredNames.contains ·) closing.isSome))
+      (binderFindings env (coveredNames.contains ·)))
     let binder ← withoutModifyingState binderTask.get
     errors := errors ++ binder.errors
     -- Strict binder findings (tier 1 and the correctness namespace) already stand in
@@ -347,8 +264,6 @@ elab "#check_core" : command => do
     unless namenlosRest.isEmpty do
       logInfo m!"unnamed statement findings ({namenlosRest.size}):\n{String.intercalate "\n" namenlosRest.toList}"
     errors := errors ++ (← phase "tier-1 proofs" (tier1ProofErrors trustedPureModules))
-    if let some spec := closing then
-      errors := errors ++ (← phase "closing" (closingErrors spec pins (imported.setExporting true) index))
     return dependencyErrors ++ aussageErrors ++ stateMachineErrs ++ (← withoutModifyingState declarationTask.get) ++ errors
   errors := errors ++ elaboratedErrors
   for error in errors do

@@ -63,21 +63,19 @@ def SDecl.partyLabel (d : SDecl) (p : Nat) : Nat := if d.device p then d.level (
 /-- The level of what is sent on channel `n`, zero where the text declares none, as A's `Decl.channelLevel`. -/
 def SDecl.channelLevel (d : SDecl) (n : Nat) : Nat := (d.channel n).elim 0 Prod.snd
 
-/-- How system calls carry the language's input and output, as the host contract lays it down: which calls
-    send `(channel, question, payload)` to the outside and which range of memory they send with it, which ask
-    the outside a question, which map memory into the program (the range, from the arguments and the result),
-    and which of them at an address the program passes, and which range of memory the operating system may
-    store into; and, of an output call, the argument that carries its payload. The label of an answer is the one the
-    program text declares for its question
-    (`SDecl.qlabel`), never a value the code passes. -/
+/-- How system calls carry the language's input and output, as the host contract lays it down: which calls send
+`(channel, question, payload)` to the outside and which range of memory they send with it, which ask the outside a
+question, which map memory into the program (the range, from the arguments and the result), and which of them at an
+address the program passes, and which range of memory the operating system may store into; and, of an output call, the
+argument that carries its payload. The label of an answer is the one the program text declares for its question
+(`SDecl.qlabel`), never a value the code passes. -/
 structure SysIO where
   output : Nat → List Nat → Option (Nat × Nat × Nat)
   payloadArg : Nat → Option Nat
   input : Nat → List Nat → Option Nat
   maps : Nat → List Nat → Nat → Option (Nat × Nat)
-  /-- The calls that are mappings, by number and arguments, whatever their result: a mapping call that
-      fails is still a mapping call, and a call that is no mapping call does not become one by succeeding
-      under some other result. -/
+  /-- The calls that are mappings, by number and arguments, whatever their result: a mapping call that fails is still a
+  mapping call, and a call that is no mapping call does not become one by succeeding under some other result. -/
   mapsKind : Nat → List Nat → Prop := fun n args => ∃ r, (maps n args r).isSome
   reads : Nat → List Nat → Option (Nat × Nat)
   fills : Nat → List Nat → Option (Nat × Nat)
@@ -135,6 +133,8 @@ structure SImage where
   io : SysIO
   /-- The ranges the loader maps with the image at every start, before its first instruction. -/
   loaded : List (Nat × Nat) := []
+  /-- The contract of its host zeroes a fresh range (row 31): only then a mapping wipes labels (`Taint.step0`). -/
+  zeroesMaps : Bool := false
 
 /-- The instruction goes on at the next address and leaves the flags as they are. -/
 def SInstr.passesFlags : SInstr → Bool
@@ -229,9 +229,8 @@ def STrace.ends (tr : STrace) (i k : Nat) : Prop :=
   (∃ s kk, tr[i]? = some (s, SEv.stopNow k kk) ∧ (s.threads k).map Thread.done = some false ∧
     ((tr[i + 1]?).bind fun p => p.1.threads k).map Thread.done = some true)
 
-/-- The end of thread `k` at the last step of the trace, read from the final state `s` of the run: a call at
-    `i` with `i + 1 = tr.length` after which the thread has exited, a stop taking effect there, or a trap
-    there, ending every thread. -/
+/-- The end of thread `k` at the last step of the trace, read from the final state `s` of the run: a call at `i` with `i
++ 1 = tr.length` after which the thread has exited, a stop taking effect there, or a trap there, ending every thread. -/
 def STrace.endsEnd (tr : STrace) (s : SState) (i k : Nat) : Prop :=
   (∃ k' n args r ps st, tr[i]? = some (st, SEv.call k' n args r ps) ∧
     (st.threads k).map Thread.done = some false ∧ i + 1 = tr.length ∧

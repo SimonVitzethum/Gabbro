@@ -95,7 +95,7 @@ def Execution.envUpTo (x : Execution) (outside : Ctx → Bool) (n : Option Nat) 
     | .access _ ev _ _ => if outside ev.ctx = true ∧ ev.kind.writes = true then some e.untimed else none
     | .grant c _ _ _ _ => if outside c = true then some e.untimed else none
     | .share c _ _ _ => if outside c = true then some e.untimed else none
-    | .alloc c .. => if outside c = true then some e.untimed else none
+    | .alloc c .. | .allocFresh c .. => if outside c = true then some e.untimed else none
     | _ => none
 
 /-- Faults of memory are masked: every execution in `E` with at most `k` memory faults has a fault-free

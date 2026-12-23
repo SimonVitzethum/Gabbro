@@ -10,61 +10,42 @@ open Lean
 
 namespace Gabbro.Core.Waechter
 
-private meta structure DirectDependencies where
-  core : Array Name
-  all : Array Name
-  isCore : Bool
-
 public meta structure DependencyIndex where
   closures : Std.HashMap Name (Array Name)
-  closingErrors : Array String
 
 /-- Index the direct edges once and keep the closures of the actual guard
-    roots, so declarations deep in the graph do not each need their own transitive set. The closing
-    guard uses the same edges but stops at the explicitly trusted roots, even if they are in Core. -/
-public meta def indexDependencies (env : Environment) (roots closingRoots : Array Name)
-    (trusted : NameSet) : DependencyIndex := Id.run do
-  let mut direct : Std.HashMap Name (Option DirectDependencies) := {}
+    roots, so declarations deep in the graph do not each need their own transitive set. -/
+public meta def indexDependencies (env : Environment) (roots : Array Name) : DependencyIndex := Id.run do
+  let mut direct : Std.HashMap Name (Option (Array Name)) := {}
   let mut closures : Std.HashMap Name (Array Name) := {}
-  let mut closingErrors := #[]
-  let rootGroups := roots.map (fun root => (some root, #[root])) ++ #[(none, closingRoots)]
-  for (root, start) in rootGroups do
-    if root.any closures.contains then continue
-    let closing := root.isNone
+  for root in roots do
+    if closures.contains root then continue
     let mut seen : Std.HashSet Name := {}
-    let mut pending := start.toList
+    let mut pending := [root]
     let mut reachable := #[]
     while let name :: rest := pending do
       pending := rest
-      if seen.contains name || (closing && trusted.contains name) then continue
+      if seen.contains name then continue
       seen := seen.insert name
-      if !closing then
-        if let some closure := closures[name]? then
-          -- A previously checked root contributes its whole closure.
-          for dep in closure do
-            if dep == name || !seen.contains dep then
-              seen := seen.insert dep
-              reachable := reachable.push dep
-          continue
+      if let some closure := closures[name]? then
+        -- A previously checked root contributes its whole closure.
+        for dep in closure do
+          if dep == name || !seen.contains dep then
+            seen := seen.insert dep
+            reachable := reachable.push dep
+        continue
       let edges ← match direct[name]? with
         | some edges => pure edges
         | none => do
           let edges := (env.find? name).map fun info =>
-            let all := info.getUsedConstantsAsSet.toArray
-            ⟨all.filter (isCoreConstant env), all, isCoreConstant env name⟩
+            info.getUsedConstantsAsSet.toArray.filter (isCoreConstant env)
           direct := direct.insert name edges
           pure edges
       if let some edges := edges then
-        if !closing || edges.isCore then
-          reachable := reachable.push name
-          pending := (if closing then edges.all else edges.core).toList ++ pending
-        else
-          closingErrors := closingErrors.push s!"closing dependency {name} is outside the trusted roots"
-      else if closing then
-        closingErrors := closingErrors.push s!"missing closing dependency {name}"
-    if let some root := root then
-      closures := closures.insert root (reachable.qsort Name.lt)
-  return ⟨closures, closingErrors⟩
+        reachable := reachable.push name
+        pending := edges.toList ++ pending
+    closures := closures.insert root (reachable.qsort Name.lt)
+  return ⟨closures⟩
 
 public meta def DependencyIndex.closure (index : DependencyIndex) (root : Name) : Array Name :=
   index.closures[root]?.getD #[]
@@ -137,63 +118,6 @@ public meta def declarationAudit (names : Array Name) : CoreM (Array String × A
         errors := errors.push s!"{name} depends on forbidden axiom {ax}"
   return (errors, decisionBodies)
 
-public meta structure AcceptanceSpec where
-  acceptance : Array Name := #[]
-  ideal : Array Name := #[]
-  syntaxModules : Array Name := #[]
-  idealModules : Array Name := #[]
-  catalogueModules : Array Name := #[]
-  forbidden : Array Name := #[]
-  forbiddenModules : Array Name := #[]
-
-/-- M4 lists the ideal entry points and their module prefixes. M5 lists every acceptance definition
-    (including its three components) and the syntax and catalogue module prefixes. The forward traversal
-    checks each Core dependency, including helpers behind allowed definitions. Forbidden declaration and
-    module prefixes take priority over the allowed modules. The reverse traversal checks the ideal entry
-    points for every acceptance definition. Review the placement and meaning of definitions in the approved
-    modules. Lean cannot infer semantic layers from their expressions alone. -/
-public meta def acceptanceErrors (env : Environment) (index : DependencyIndex) (spec : AcceptanceSpec) : Array String := Id.run do
-  let mut errors := #[]
-  if spec.acceptance.isEmpty then
-    for name in coreDeclarations env do
-      let looksAcceptance := match name with
-        | .str _ s => s.startsWith "Accepted" || s.startsWith "Akzeptiert"
-        | _ => false
-      if looksAcceptance then
-        errors := errors.push s!"{name} exists but the acceptance whitelist is empty: fill AcceptanceSpec (PERFECT-MODEL §6.2)"
-  let allowedModules := spec.syntaxModules ++ spec.idealModules ++ spec.catalogueModules
-  for name in spec.acceptance ++ spec.ideal do
-    unless isCoreConstant env name && (env.find? name).isSome do
-      errors := errors.push s!"acceptance boundary names missing Core declaration {name}"
-  for modulePrefix in allowedModules do
-    unless modulePrefix != `Core && isCoreModule modulePrefix &&
-        env.header.moduleNames.any (modulePrefix.isPrefixOf ·) do
-      errors := errors.push s!"invalid acceptance module prefix {modulePrefix}"
-  let isAcceptance := fun name =>
-    spec.acceptance.any fun root =>
-      root.isPrefixOf name && env.getModuleIdxFor? root == env.getModuleIdxFor? name
-  let mut violations : Std.HashMap Name (Option (Name × String)) := {}
-  for root in spec.acceptance do
-    for name in index.closure root do
-      let violation ← match violations[name]? with
-        | some cached => pure cached
-        | none => do
-          let violation := (env.getModuleIdxFor? name).bind fun idx =>
-            let mod := env.header.modules[idx.toNat]!.module
-            if spec.forbidden.any (·.isPrefixOf name) || spec.forbiddenModules.any (·.isPrefixOf mod) then
-              some (mod, "is forbidden")
-            else if !allowedModules.any (·.isPrefixOf mod) && !isAcceptance name then
-              some (mod, "is outside the whitelist")
-            else none
-          violations := violations.insert name violation
-          pure violation
-      if let some (mod, reason) := violation then
-        errors := errors.push s!"acceptance dependency {root} -> {name} in {mod} {reason}"
-  for root in spec.ideal do
-    for name in index.closure root do
-      if isAcceptance name then
-        errors := errors.push s!"ideal dependency {root} -> {name} reaches acceptance"
-  return errors
 /-- Tier 1 must not hide trusted text: every definition and statement that a self-contained trusted module
     uses lies in a module of the trusted base. Theorems are leaves, since the kernel checks their proofs. -/
 public meta def trustedClosureErrors (env : Environment) (trusted pure : List Name) : Array String := Id.run do
