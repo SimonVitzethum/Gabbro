@@ -87,6 +87,7 @@ public import Core.Lang.M0a.Meaning
 public import Core.Lang.M0a.Model
 public import Core.Lang.M0a.Parse
 public import Core.Lang.M0a.ParseExpr
+public import Core.Lang.M0a.Proofs.B.Alone
 public import Core.Lang.M0a.Proofs.A.Alive
 public import Core.Lang.M0a.Proofs.A.Asks
 public import Core.Lang.M0a.Proofs.A.Begin
@@ -114,7 +115,6 @@ public import Core.Lang.M0a.Proofs.B.Own
 public import Core.Lang.M0a.Proofs.B.Soft
 public import Core.Lang.M0a.Proofs.B.Spot
 public import Core.Lang.M0a.Proofs.B.Text
-public import Core.Lang.M0a.Proofs.B.Alone
 public import Core.Lang.M0a.Proofs.B.Flow.Addresses
 public import Core.Lang.M0a.Proofs.B.Flow.Answers
 public import Core.Lang.M0a.Proofs.B.Flow.Effects
@@ -155,6 +155,16 @@ public import Core.Lang.M0a.Proofs.Image.Legs.Bare
 public import Core.Lang.M0a.Proofs.Image.Legs.Few
 public import Core.Lang.M0a.Proofs.Image.Legs.Marks
 public import Core.Lang.M0a.Proofs.Image.Legs.Program
+public import Core.Lang.M0a.Proofs.Image.Compare.Secure
+public import Core.Lang.M0a.Proofs.Image.Compare.Call
+public import Core.Lang.M0a.Proofs.Image.Compare.Follow
+public import Core.Lang.M0a.Proofs.Image.Compare.Instr
+public import Core.Lang.M0a.Proofs.Image.Compare.Mate
+public import Core.Lang.M0a.Proofs.Image.Compare.Program
+public import Core.Lang.M0a.Proofs.Image.Compare.Scan
+public import Core.Lang.M0a.Proofs.Image.Compare.Serial
+public import Core.Lang.M0a.Proofs.Image.Compare.Twin
+public import Core.Lang.M0a.Proofs.Image.Compare.Draw
 public import Core.Lang.M0a.Proofs.Image.Legs.Seen
 public import Core.Lang.M0a.Proofs.Image.Lines
 public import Core.Lang.M0a.Proofs.Image.Place
