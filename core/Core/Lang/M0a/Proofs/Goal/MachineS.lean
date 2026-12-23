@@ -5,11 +5,13 @@ public import Core.Lang.M0a.Proofs.Image.Compare.Program
 public import Core.Lang.M0a.Proofs.Image.Conjuncts
 public import Core.Lang.M0a.Proofs.Image.Live.Program
 public import Core.Lang.M0a.Proofs.Image.Legs.Program
+public import Core.Lang.M0a.Proofs.Image.Regions.Program
+public import Core.Lang.M0a.Proofs.Image.Taint.Walked
 
 /-
   The goal on machine S put together (`goal_machineS`): the guarantees of a run that are proved for the image of every
-  accepted text (`OnS.image_run`), the statements about its runs that are proved (`OnS.image_kept`), and each open one
-  as a premise in the wording of `S.ImageKept`.
+  accepted text (`OnS.image_run`, `OnS.image_walked`, `onS_erasure`), the statements about its runs that are proved
+  (`OnS.image_kept`), and each open one as a premise in the wording of `S.ImageKept`.
 -/
 
 @[expose] public section
@@ -59,19 +61,29 @@ def ForwardLeg (M : CodeModel) : Prop :=
       (∀ c, (M.decl p).outside c = false → (M.sdeclOf p).device c = false →
         sMarksOf (M.simage p) tr c = aMarksOf (emitted CEv.emit es) c) ∧ M.EndRel p tr s u
 
+theorem simage_qlabel (M : CodeModel) (t : String) : (M.simage t).decl.qlabel = labelOfText t := rfl
+theorem simage_durable (M : CodeModel) (t : String) : (M.simage t).decl.durable = durableOfText t := rfl
+
+/-- No answer has a label and no byte lasts, so the thread carries no label and leaves no secret behind. -/
+theorem onS_erasure (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (hr : M.srules = srules)
+    (ho : M.ownMemory = ownMemory) : OnRuns M fun tr img _ s => S.Erasure tr img s := by
+  intro t ht hw hh os hos tr s hrun hout _
+  rw [ha] at ht
+  obtain ⟨p, hp, rfl⟩ := accepts_program ht
+  obtain ⟨_, _, K⟩ := OnS.prog_traced M hr ho hp hos hh hrun hout
+  have h0 := OnS.start_wiping p.code
+  have hl : ∀ q, (M.simage p.text).decl.qlabel q = 0 := fun q => by
+    rw [simage_qlabel]
+    exact hp.headed.label q
+  have hD : ∀ x, S.Taint.inDurable (M.simage p.text) x = false := fun x => by
+    rw [S.Taint.inDurable, simage_durable, hp.headed.durable]
+  exact K.erasure (fun i _ _ _ => K.writeLabel h0 hl hD i) (fun hq => K.call_blank h0 hl hD hq)
+
 /-- The goal on S for a model with the checker, the rules and the private memory of the stage, from the statements that
     are open. -/
 theorem goal_machineS (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (hr : M.srules = srules)
     (ho : M.ownMemory = ownMemory)
-    (memSafe : OnRuns M fun tr img _ _ => S.MemSafe tr img)
-    (disjoint : OnRuns M fun tr img _ _ => S.Disjoint tr img)
-    (confined : OnRuns M fun tr img hw _ => S.Confined tr img hw)
-    (noLeak : OnRuns M fun tr img _ s => S.NoLeak tr img s)
-    (erasure : OnRuns M fun tr img _ s => S.Erasure tr img s)
-    (memoryWithin : OnRuns M fun tr img _ _ => S.MemoryWithin tr img)
     (noDownFlow : OnRuns M fun tr img _ _ => S.NoDownFlow tr img)
-    (typed : OnRuns M fun tr img _ _ => S.Typed tr img)
-    (reachKept : OnRuns M fun tr img _ _ => S.ReachKept tr img)
     (storesWithinLabel : OnRuns M fun tr img _ _ => S.StoresWithinLabel tr img)
     (answersCurrent : OnRuns M fun tr img _ _ => S.AnswersCurrent tr img)
     (system : SystemLeg M) :
@@ -84,11 +96,13 @@ theorem goal_machineS (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (hr 
   obtain ⟨c7, c8⟩ := OnS.image_goes_on M ha hr ho hp hos hh
   refine ⟨fun tr s hs hout hin => ?_, fun _ l => ⟨c1 l, c2 l, c3 l⟩, h3, h4, c4, c5, c7, h5, c8, c6, h6, h7⟩
   have R := OnS.image_run M ha hr ho hp hos hh hs hout
+  have W := OnS.image_walked M hr ho ha hp hos hh hs hout
+  have E := onS_erasure M ha hr ho p hp hw hh os hos tr s hs hout hin
   have on : ∀ {P}, OnRuns M P → P tr (M.simage p) hw s := fun h => h p hp hw hh os hos tr s hs hout hin
-  exact ⟨⟨on memSafe, on disjoint, R.raceFree, R.lockDiscipline, R.lockExclusive, on confined, on noLeak, on erasure,
-      on memoryWithin, on noDownFlow, R.clausesKept, R.required, R.askProvenance, R.ctxKnown, on typed⟩,
+  exact ⟨⟨W.memSafe, W.disjoint, R.raceFree, R.lockDiscipline, R.lockExclusive, W.confined, W.noLeak, E,
+      W.memoryWithin, on noDownFlow, R.clausesKept, R.required, R.askProvenance, R.ctxKnown, W.typed⟩,
     ⟨R.current, R.cryptoHygiene, R.constTime, R.budgetsMet, R.holdWithin, R.crashConsistent, R.protocolsKept,
-      on reachKept, R.releasesDeclared, R.oncePerStart, R.switchesDeclared, on storesWithinLabel, on answersCurrent,
+      W.reachKept, R.releasesDeclared, R.oncePerStart, R.switchesDeclared, on storesWithinLabel, on answersCurrent,
       R.sharedMarked⟩⟩
 
 end Gabbro.Core.Lang.M0a

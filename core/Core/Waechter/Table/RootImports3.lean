@@ -70,6 +70,7 @@ public import Core.Trusted.Proofs.Runs.Flow.LeftoverRefuters
 public import Core.Trusted.Platform.S.Regions
 public import Core.Trusted.Proofs.Code.AskRuns
 public import Core.Trusted.Proofs.Platform.StartOnS
+public import Core.Trusted.Proofs.Platform.Unwired
 public import Core.Trusted.Proofs.Platform.S.Reuse.Erased
 public import Core.Trusted.Proofs.Ideal.MoveB.Accepted
 public import Core.Trusted.Proofs.Ideal.MoveS.Rearranged
@@ -166,6 +167,7 @@ public import Core.Lang.M0a.Proofs.Goal.Bounded
 public import Core.Lang.M0a.Proofs.Goal.Code
 public import Core.Lang.M0a.Proofs.Goal.Compose
 public import Core.Lang.M0a.Proofs.Goal.MachineS
+public import Core.Lang.M0a.Proofs.Goal.System
 public import Core.Lang.M0a.Proofs.Goal.Entry
 public import Core.Lang.M0a.Proofs.Goal.Nothing
 public import Core.Lang.M0a.Proofs.Goal.Portable
@@ -183,6 +185,10 @@ public import Core.Lang.M0a.Proofs.Image.Legs.Program
 public import Core.Lang.M0a.Proofs.Image.Compare.Secure
 public import Core.Lang.M0a.Proofs.Image.Live.Down
 public import Core.Lang.M0a.Proofs.Image.Taint.Blank
+public import Core.Lang.M0a.Proofs.Image.Taint.Held
+public import Core.Lang.M0a.Proofs.Image.Taint.Current
+public import Core.Lang.M0a.Proofs.Image.Taint.Program
+public import Core.Lang.M0a.Proofs.Image.Taint.Goal
 public import Core.Lang.M0a.Proofs.Image.Taint.Labels
 public import Core.Lang.M0a.Proofs.Image.Taint.Walked
 public import Core.Lang.M0a.Proofs.Image.Live.Ways
