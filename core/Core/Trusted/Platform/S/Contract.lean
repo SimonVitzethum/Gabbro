@@ -32,6 +32,8 @@ structure OsContract where
   /-- Signals may end a blocking call (`SStep.intr`): the contract excludes them where `false`
       (`OsOk.signalsAgree`). Default `true`. -/
   signals : Bool := true
+  /-- The program selects row 28 (`monotonicClock`) for its host contract: the calls `SysIO.times` read the time. -/
+  clock : Bool := false
   /-- The ranges the loader maps with the image of the program (`Goal.CodeModel.loaded`). -/
   loaded : List (Nat × Nat) := []
 
@@ -54,6 +56,16 @@ def blindBlankEntry (io : SysIO) (e : Nat × Nat × List Nat × Nat × List Pend
     the history either (not only at the call that carries it). -/
 def HistBlindEq (c : OsContract) (h h' : HostHist) : Prop :=
   h.map (blindBlankEntry c.io) = h'.map (blindBlankEntry c.io)
+
+/-- The readings of the clock `c` in the start the history `h` ends in, in order. -/
+def readings (io : SysIO) (h : HostHist) (c : Nat) : List Nat :=
+  h.foldl (fun l e => if e.2.1 = 2 ^ 64 then [] else if io.times e.2.1 = true ∧ e.2.2.1.getD 0 0 = c then
+    l ++ [e.2.2.2.1] else l) []
+
+/-- The clock may show `r` after the readings `l`: no less than any of them, and moved by one at least with every `n`
+    readings, until it stands at `2 ^ 64 - 1`. -/
+def ClockGoes (n : Nat) (l : List Nat) (r : Nat) : Prop :=
+  ∀ i v, l[i]? = some v → min (v + (l.length - i) / n) (2 ^ 64 - 1) ≤ r
 
 /-- Every byte of `[a, a + len)` lies in some mapped range (adjacent mappings together cover; a
     range of length 0 is covered). -/
@@ -194,6 +206,12 @@ structure OsOk (c : OsContract) (os : Os) : Prop where
   loads : os.loaded = c.loaded
   /-- The host waits for a thread to end exactly where the contract says a call does. -/
   awaitsAgree : ∀ n args, os.awaits n args = c.io.awaits n args
+  /-- Where the contract selects row 28, no clock goes back within a start, whichever threads read it, and whoever reads
+      it again and again sees it move (`ClockGoes`); a start begins it anew. Nothing else is promised of a reading, and
+      nothing between two clocks: every thread of a domain that is not isolated reads the clock `0` and an isolated
+      domain one of its own (by `Goal.SRealises`: only so S reads what A's clock may show, and A what S may read). -/
+  timeForward : c.clock = true → ∃ m, 0 < m ∧ ∀ hist n args view mapped r ps, c.io.times n = true →
+    os.answer hist n args view mapped r ps → ClockGoes m (readings c.io hist (args.getD 0 0)) r
 
 /-- The generic contract: call `0` asks the question `rdi` and returns the answer in `rax`; call `1` sends `rdx` on
     channel `rdi` as an answer to question `rsi`, with the memory `[r10, r10 + r8)`; call `2` maps `rdi` bytes at the
@@ -213,7 +231,8 @@ structure OsOk (c : OsContract) (os : Os) : Prop where
     `10` gives the mapping of `rsi` bytes at `rdi` back whole (`munmap`): answered with zero, it is no longer mapped,
     and the host may map there again; answered with another word, it stays. Call `11` returns once the
     thread `rdi` has ended, by its exit or by a stop (a wait for a thread's exit, or a suspension that returns when the
-    thread stands still): only after it does a program that stopped a thread use what it took over from it. Every other
+    thread stands still): only after it does a program that stopped a thread use what it took over from it. Call
+    `12` reads the time of the clock `rdi`, where the program selects row 28 (`OsContract.clock`). Every other
     call is no call of the contract (which `S.EffectsFaithful` refuses). -/
 def genericContract : OsContract where
   io :=
@@ -237,6 +256,7 @@ def genericContract : OsContract where
       looks := fun n args => decide (n = 9 ∧ args.getD 2 0 ≠ 0)
       unmaps := fun n args => if n = 10 then some (args.getD 0 0, args.getD 1 0) else none
       awaits := fun n args => if n = 11 then some (args.getD 0 0) else none
+      times := fun n => n == 12
       pageBytes := 4096 }
   spawnCall := 3
   exitCall := 4
@@ -260,12 +280,13 @@ def osCatalogue : Nat → Option OsContract
     with a 4 KiB-aligned address at or above `2 ^ 32` ending by `2 ^ 47` that lies apart from every mapped range when
     one exists (the contract maps it), else with zero, spawn calls with any word, fixed-mapping calls with the
     requested address when it maps and with the error `-22` (or `-12` at that address, so no failure reads as success)
-    when it does not, a look for an answer with any word, and every other call with zero; it never stores, starts a
-    thread exactly for the start call at the passed entry and stack, exits exactly for the exit call, stops exactly
-    for the stop call naming its first argument, and backs no persistent memory. It keeps the generic contract, blind
-    output path included: its output answer never reads the payload argument. -/
+    when it does not, a look for an answer with any word, a reading of the time with any word its clock may show
+    (`ClockGoes 2`), and every other call with zero; it never stores, starts a thread exactly for the start call at
+    the passed entry and stack, exits exactly for the exit call, stops exactly for the stop call naming its first
+    argument, and backs no persistent memory. It keeps the generic contract, blind output path included: its output
+    answer never reads the payload argument. -/
 def genericOs : Os where
-  answer := fun _ n args view mapped r ps => ps = [] ∧
+  answer := fun hist n args view mapped r ps => ps = [] ∧
     if n = 0 then r < 2 ^ 64
     else if n = 1 then r = if covered mapped (args.getD 3 0) (args.getD 4 0) then
         (args.getD 0 0 + args.getD 1 0 +
@@ -280,6 +301,7 @@ def genericOs : Os where
         args.getD 0 0 + args.getD 1 0 ≤ 2 ^ 47) then args.getD 0 0 % 2 ^ 64
       else if args.getD 0 0 = 2 ^ 64 - 22 then 2 ^ 64 - 12 else 2 ^ 64 - 22
     else if n = 9 then r < 2 ^ 64
+    else if n = 12 then ClockGoes 2 (readings genericContract.io hist (args.getD 0 0)) r ∧ r < 2 ^ 64
     else r = 0
   spawn := fun _ n args => if n = 3 then some (args.getD 0 0, args.getD 1 0) else none
   exits := fun n => decide (n = 4)

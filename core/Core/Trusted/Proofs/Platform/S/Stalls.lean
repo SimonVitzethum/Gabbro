@@ -317,7 +317,8 @@ theorem stallsAsA_erfuellbar : ∃ (M : CodeModel) (p : String) (os : S.Os) (hw 
       fun h => (Bool.false_ne_true (show (false = true) from h)).elim,
       fun h => (Bool.false_ne_true (show (false = true) from h)).elim,
       fun h => (Bool.false_ne_true (show (false = true) from h)).elim, hg.blindPayload,
-      hg.faultAnswer, rfl, hg.fillFault, hg.looksAgree, hg.unmapsAgree, rfl, hg.awaitsAgree⟩
+      hg.faultAnswer, rfl, hg.fillFault, hg.looksAgree, hg.unmapsAgree, rfl, hg.awaitsAgree,
+      fun h => (Bool.false_ne_true (show (false = true) from h)).elim⟩
   let s₀ := S.SState.start S.genericOs
   let t₀ := S.Thread.start S.genericOs.startRegs S.genericOs.startFlags
   let s₁ : S.SState := { s₀ with threads := fun j => if j = 0 then some { t₀ with blocked := true } else s₀.threads j }

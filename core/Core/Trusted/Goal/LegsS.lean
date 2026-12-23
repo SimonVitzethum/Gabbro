@@ -52,6 +52,7 @@ def CodeModel.scontract (M : CodeModel) (p : String) : S.OsContract :=
     fairSched := (rowsOfText p).contains 19,
     zeroesMaps := (rowsOfText p).contains 31,
     signals := !(rowsOfText p).contains 22,
+    clock := (rowsOfText p).contains 28,
     loaded := M.loaded p }
 /-- The image of program `p` on machine S: the code its rules produce, with its declarations and the
     classification of system calls of its host contract. -/
@@ -77,9 +78,8 @@ def durableMappableS (p : String) : Prop :=
     undeclared party accesses memory or a confined one does through no open window, which rows 24 and 0 justify); row
     22 binds the contract (`scontract`: no signal ends a blocking call where it is selected); rows 28–30 bound to
     their fields where selected (a monotonic clock, stable hardware, no partial reset), and a partitioned shared
-    memory system where rows 1 or 2 are selected). Row 28 is carried by A and B: S has no wall clock of its own, so
-    its `clockJump` step is occurrence-only (no S leg rests on the monotonic-clock clause). No counter exposed, no
-    supervisor access: duties in PERFECT-MODEL §7. -/
+    memory system where rows 1 or 2 are selected). Row 28 binds the contract too (`S.OsOk.timeForward`); a `clockJump`
+    step of S is occurrence-only. No counter exposed, no supervisor access: duties in PERFECT-MODEL §7. -/
 def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
   ∃ h, (∀ i ∈ M.rowsOfS p, (catalogue i).holds h) ∧ h.PlatformOk ∧ (hw.freeTold = fun _ _ => false) ∧ hw.hash = h.hash
     ∧ hw.mac = h.mac ∧

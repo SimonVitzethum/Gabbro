@@ -82,19 +82,21 @@ theorem noisy_durable : Ref.durableOfText noisyText = none := by
 
 theorem noisy_contract : noisyModel.scontract noisyText = { S.blindContract with
     persistent := fun _ => false, freshRandom := true, fairSched := true,
-    zeroesMaps := true, signals := false, loaded := [] } := by
+    zeroesMaps := true, signals := false, clock := false, loaded := [] } := by
   have hl : noisyModel.loaded noisyText = [] := rfl
   have h1 : (S.osCatalogue 1).getD S.genericContract = S.blindContract := rfl
   have h2 : [3, 5, 7, 9, 12, 13, 15, 17, 18, 19, 21, 22, 24, 25, 26, 27, 31, 32, 29, 30].contains 17 = true := rfl
   have h3 : [3, 5, 7, 9, 12, 13, 15, 17, 18, 19, 21, 22, 24, 25, 26, 27, 31, 32, 29, 30].contains 19 = true := rfl
   have h4 : [3, 5, 7, 9, 12, 13, 15, 17, 18, 19, 21, 22, 24, 25, 26, 27, 31, 32, 29, 30].contains 31 = true := rfl
   have h5 : [3, 5, 7, 9, 12, 13, 15, 17, 18, 19, 21, 22, 24, 25, 26, 27, 31, 32, 29, 30].contains 22 = true := rfl
-  simp only [CodeModel.scontract, contractOf, noisy_os, noisy_rows, noisy_durable, hl, h1, h2, h3, h4, h5,
+  have h6 : [3, 5, 7, 9, 12, 13, 15, 17, 18, 19, 21, 22, 24, 25, 26, 27, 31, 32, 29, 30].contains 28 = false := rfl
+  simp only [CodeModel.scontract, contractOf, noisy_os, noisy_rows, noisy_durable, hl, h1, h2, h3, h4, h5, h6,
       Bool.not_true]
 
 /-- The image, for the declarations `D`. -/
 def noisyImg (D : S.SDecl) : S.SImage :=
-  ⟨fun a => (noisyCode[a]?).map Prod.fst, fun a => (noisyCode[a]?).bind Prod.snd, D, S.blindContract.io, [], true⟩
+  ⟨fun a => (noisyCode[a]?).map Prod.fst, fun a => (noisyCode[a]?).bind Prod.snd, D, S.blindContract.io, [], true,
+    false⟩
 
 /-- What the runs use of the declarations. -/
 structure NoisyDecl (D : S.SDecl) : Prop where
@@ -124,10 +126,10 @@ theorem noisy_bounds : (noisyModel.sdeclOf noisyText).privacy 0 = some (3, 1) �
 /-- The host the witnesses run under. -/
 def noisyOs : S.Os := S.blindOs { S.blindContract with
   persistent := fun _ => false, freshRandom := true, fairSched := true, zeroesMaps := true, signals := false,
-  loaded := [] }
+  clock := false, loaded := [] }
 
 theorem noisy_osOk : S.OsOk (noisyModel.scontract noisyText) noisyOs := by
   rw [noisy_contract]
-  exact S.osOk_blindOs _ _ _ _ _ _
+  exact S.osOk_blindOs _ _ _ _ _ _ _
 
 end Gabbro.Core.Satisfied

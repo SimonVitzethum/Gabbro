@@ -22,27 +22,33 @@ private meta def userNamed (n : Name) : Bool :=
   !n.isAnonymous && !n.hasMacroScopes && !(n.toString.startsWith "_")
 
 /-- Names of data binders the author wrote and the scope never uses. A binder whose type is a proposition is a
-    hypothesis and may be unused; an instance binder is resolved by the elaborator. -/
-private meta def unusedBinders : Nat → Expr → MetaM (Array Name)
+    hypothesis and may be unused; an instance binder is resolved by the elaborator. A term may share its parts, and
+    walking it as a tree takes exponential time; so a part met again, its binders named alike, with the same `fuel`
+    gives no names twice, and the names come in the order of their first occurrence. -/
+private meta def unusedBinders : Nat → Expr → StateT (Std.HashSet (Nat × ExprStructEq)) MetaM (Array Name)
   | 0, _ => pure #[]
   | fuel + 1, e => do
     match e with
+    | .forallE .. | .lam .. | .app .. | .letE .. | .mdata .. | .proj .. =>
+      if (← get).contains (fuel, ⟨e⟩) then return #[]
+      modify (·.insert (fuel, ⟨e⟩))
+    | _ => return #[]
+    match e with
     | .forallE n t b bi | .lam n t b bi =>
+      let inType ← unusedBinders fuel t
       let inner ← withLocalDecl n bi t fun x => do
-        let body := b.instantiate1 x
-        let rest ← unusedBinders fuel body
-        if userNamed n && bi != .instImplicit && !(← isProp t) && !body.containsFVar x.fvarId! then
+        let rest ← unusedBinders fuel (b.instantiate1 x)
+        if userNamed n && bi != .instImplicit && !(← isProp t) && !b.hasLooseBVar 0 then
           return rest.push n
         return rest
-      return (← unusedBinders fuel t) ++ inner
+      return inType ++ inner
     | .app f a => return (← unusedBinders fuel f) ++ (← unusedBinders fuel a)
     | .letE n t v b _ =>
       let inType ← unusedBinders fuel t
       let inValue ← unusedBinders fuel v
       let inner ← withLocalDecl n .default t fun x => do
-        let body := b.instantiate1 x
-        let rest ← unusedBinders fuel body
-        if userNamed n && !(← isProp t) && !body.containsFVar x.fvarId! then
+        let rest ← unusedBinders fuel (b.instantiate1 x)
+        if userNamed n && !(← isProp t) && !b.hasLooseBVar 0 then
           return rest.push n
         return rest
       return inType ++ inValue ++ inner
@@ -95,7 +101,7 @@ public meta def statementScan (env : Environment) (name : Name) (info : Definiti
         let depth := info.value.approxDepth.toNat
         let modul := moduleName env name
         if force || depth ≤ 60 then
-          for n in (← unusedBinders (depth + 2) info.value) do
+          for n in (← (unusedBinders (depth + 2) info.value).run' {}) do
             found := found.push s!"statement {name} in module {modul} has the unused data binder {n}"
           for n in (← functionParameters info.type) do
             found := found.push

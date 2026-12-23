@@ -142,7 +142,8 @@ theorem image_reads (M : CodeModel) {p : String} {ds : List DeclLine} (h : declL
 /-- The image of a text is its code, its marks, its declarations and what its contract says. -/
 theorem simage_eq (M : CodeModel) (p : String) {l : List (S.SInstr × Option S.SOp)} (hl : M.srules.code p = l) :
     M.simage p = ⟨fun a => (l[a]?).map Prod.fst, fun a => (l[a]?).bind Prod.snd, M.sdeclOf p, (M.scontract p).io,
-      (M.scontract p).loaded, (M.scontract p).zeroesMaps⟩ := by
+      (M.scontract p).loaded, (M.scontract p).zeroesMaps,
+      (M.scontract p).clock⟩ := by
   subst hl
   rfl
 
@@ -155,11 +156,13 @@ def blindOs (c : OsContract) : Os :=
   { genericOs with persistent := c.persistent, signals := c.signals, loaded := c.loaded }
 
 /-- It keeps the contract, whatever the text selects. -/
-theorem osOk_blindOs (pe : Nat → Bool) (a b z s : Bool) (l : List (Nat × Nat)) :
+theorem osOk_blindOs (pe : Nat → Bool) (a b z s t : Bool) (l : List (Nat × Nat)) :
     OsOk { blindContract with
-        persistent := pe, freshRandom := a, fairSched := b, zeroesMaps := z, signals := s, loaded := l }
+        persistent := pe, freshRandom := a, fairSched := b, zeroesMaps := z, signals := s, clock := t,
+        loaded := l }
       (blindOs { blindContract with
-        persistent := pe, freshRandom := a, fairSched := b, zeroesMaps := z, signals := s, loaded := l }) := by
+        persistent := pe, freshRandom := a, fairSched := b, zeroesMaps := z, signals := s, clock := t,
+        loaded := l }) := by
   have hg := osOk_genericOs.2
   exact {
     total := hg.total
@@ -204,7 +207,8 @@ theorem osOk_blindOs (pe : Nat → Bool) (a b z s : Bool) (l : List (Nat × Nat)
     looksAgree := hg.looksAgree
     unmapsAgree := hg.unmapsAgree
     loads := rfl
-    awaitsAgree := hg.awaitsAgree }
+    awaitsAgree := hg.awaitsAgree
+    timeForward := fun _ => ⟨2, Nat.two_pos, fun _ _ _ _ _ _ _ hn h => genericOs_time hn h⟩ }
 
 end S
 

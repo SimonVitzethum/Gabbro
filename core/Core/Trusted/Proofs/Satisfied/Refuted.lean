@@ -107,6 +107,6 @@ theorem effects_refuted {img : S.SImage} {os : S.Os}
   · exact .inr (.inr (.inr (.inr (.inr (.inr (.inl (h ▸ he)))))))
   · exact .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inl h)))))))
   · exact .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inl h))))))))
-  · exact .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr h))))))))
+  · exact .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inl h)))))))))
 
 end Gabbro.Core.Satisfied

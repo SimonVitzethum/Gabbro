@@ -19,10 +19,11 @@ theorem osOk_erfuellbar (c : OsContract)
     (h3 : c.spawnCall = 3) (h4 : c.exitCall = 4) : ∃ os, OsOk c os := by
   have transfer : ∀ {c₀ : OsContract}, OsOk c₀ genericOs → c.io = c₀.io →
       c₀.spawnCall = 3 → c₀.exitCall = 4 → c₀.io.input = genericContract.io.input →
+      c₀.io.times = genericContract.io.times →
       OsOk c { genericOs with persistent := c.persistent, signals := c.signals, loaded := c.loaded } := by
-    intro c₀ hg hio h3₀ h4₀ hinput0
+    intro c₀ hg hio h3₀ h4₀ hinput0 htimes
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · exact hg.total
     · exact hg.answerWord
     · intro hist n args view view' mapped r r' ps ps' hinput hanswer hcovered hr' hbytes hps'
@@ -130,9 +131,15 @@ theorem osOk_erfuellbar (c : OsContract)
     · intro n args
       rw [hio]
       exact hg.awaitsAgree n args
+    · refine fun _ => ⟨2, Nat.two_pos, fun hist n args view mapped r ps hn h => ?_⟩
+      have h1 : c.io.times = genericContract.io.times := by rw [hio, htimes]
+      have h2 : readings c.io hist (args.getD 0 0) = readings genericContract.io hist (args.getD 0 0) := by
+        rw [readings, readings, h1]
+      rw [h2]
+      exact genericOs_time (h1 ▸ hn) h
   rcases hc with hc | hc
-  · exact ⟨_, transfer osOk_genericOs.1 hc rfl rfl rfl⟩
-  · exact ⟨_, transfer osOk_genericOs.2 hc rfl rfl rfl⟩
+  · exact ⟨_, transfer osOk_genericOs.1 hc rfl rfl rfl rfl⟩
+  · exact ⟨_, transfer osOk_genericOs.2 hc rfl rfl rfl rfl⟩
 
 /-- A host short of threads: as `genericOs`, but a start call made after an odd number of calls starts no
     thread and returns `-1`. -/
@@ -166,7 +173,7 @@ theorem osOk_spawnFails_erfuellbar : ∃ os, OsOk genericContract os ∧ OsOk bl
       ?_, hg.zeroesMaps, hg.fairSched, hg.blindPayload,
       fun hist n args view mapped r ps a len h => hg.faultAnswer hist n args view mapped r ps a len h.1,
       hg.signalsAgree, fun hist n args view mapped r ps h => hg.fillFault hist n args view mapped r ps h.1,
-      hg.looksAgree, hg.unmapsAgree, hg.loads, hg.awaitsAgree⟩
+      hg.looksAgree, hg.unmapsAgree, hg.loads, hg.awaitsAgree, fun h => by rcases hc with rfl | rfl <;> cases h⟩
     · intro hist n args view mapped
       by_cases h3 : n = 3
       · subst h3

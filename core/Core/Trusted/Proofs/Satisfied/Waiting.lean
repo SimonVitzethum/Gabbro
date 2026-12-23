@@ -94,11 +94,11 @@ theorem waiting_kept : ∀ i ∈ Ref.rowsOfText waitingText, Kept i := by
 /-- The host the witness runs under: signals may end a waiting call. -/
 def waitingOs : S.Os := S.blindOs { S.blindContract with
   persistent := fun _ => false, freshRandom := false, fairSched := true, zeroesMaps := true, signals := true,
-  loaded := [] }
+  clock := false, loaded := [] }
 
 theorem waiting_contract : waitingModel.scontract waitingText = { S.blindContract with
     persistent := fun _ => false, freshRandom := false, fairSched := true,
-    zeroesMaps := true, signals := true, loaded := [] } := by
+    zeroesMaps := true, signals := true, clock := false, loaded := [] } := by
   have hl : waitingModel.loaded waitingText = [] := rfl
   have hd : Ref.durableOfText waitingText = none := by
     rw [Ref.durableOfText, waiting_lines]
@@ -108,11 +108,13 @@ theorem waiting_contract : waitingModel.scontract waitingText = { S.blindContrac
   have h3 : [3, 7, 18, 19, 24, 25, 26, 27, 31, 29, 30].contains 19 = true := rfl
   have h4 : [3, 7, 18, 19, 24, 25, 26, 27, 31, 29, 30].contains 31 = true := rfl
   have h5 : [3, 7, 18, 19, 24, 25, 26, 27, 31, 29, 30].contains 22 = false := rfl
-  simp only [CodeModel.scontract, contractOf, waiting_os, waiting_rows, hd, hl, h1, h2, h3, h4, h5, Bool.not_false]
+  have h6 : [3, 7, 18, 19, 24, 25, 26, 27, 31, 29, 30].contains 28 = false := rfl
+  simp only [CodeModel.scontract, contractOf, waiting_os, waiting_rows, hd, hl, h1, h2, h3, h4, h5, h6,
+    Bool.not_false]
 
 theorem waiting_osOk : S.OsOk (waitingModel.scontract waitingText) waitingOs := by
   rw [waiting_contract]
-  exact S.osOk_blindOs _ _ _ _ _ _
+  exact S.osOk_blindOs _ _ _ _ _ _ _
 
 theorem waiting_hw {h : Ref.Hw} (hc : h.CryptoOk) : waitingModel.hwOkS waitingText (goodSHw h waitingText) := by
   refine hwOkS_good hc _ _ waiting_kept fun i hi => ?_
