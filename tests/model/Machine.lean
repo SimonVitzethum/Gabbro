@@ -83,7 +83,7 @@ theorem execF_sound {hw : SHw} {start : Nat} {m m' : Bytes} {t t' : Thread} {u :
     · rename_i c; cases h; exact .mfence c
     · cases h
   | hash d a b => cases h; exact .hash d a b u
-  | setcc d cc => cases h; exact .setcc d cc
+  | setcc d cc => cases h; exact .setcc d cc _ (by split <;> decide) fun _ => rfl
   | mac d k a => cases h; exact .mac d k a u
   | lfence => cases h; exact .lfence
   | syscall => cases h

@@ -64,7 +64,7 @@ def attack (os : Os) (hw : SHw) (s : SState) : Attack → Option SState
   | .crash => if hw.crashes = true then some
       ⟨fun j => if j = 0 then some (Thread.start (os.restartRegs (s.starts + 1)) (os.restartFlags (s.starts + 1)))
           else none, fun x => if os.persistent x then s.durable x else 0,
-        s.durable, s.stale.map (fun e => (e.1, e.2.1, e.2.2.1, [])), s.starts + 1, s.quot, [], [], [], s.hist,
+        s.durable, s.stale.map (fun e => (e.1, e.2.1, e.2.2.1, [])), s.starts + 1, s.quot, [], os.loaded, [], s.hist,
         [], []⟩ else none
   | .aliasPage virt phys size => if hw.residentPrivate = false ∧ virt ≠ phys ∧ 0 < size ∧ virt + size ≤ 2 ^ 64 ∧
       phys + size ≤ 2 ^ 64 then some { s with aliases := (virt, phys, size) :: s.aliases } else none
@@ -119,7 +119,7 @@ theorem attack_sound {code : Nat → Option SInstr} {os : Os} {hw : SHw} {s s' :
 /-- The rows that take a step of the environment away once all of them are selected; none where the step stays
     possible for every accepted program and the guarantees hold against it. -/
 def gate : SEv → List Nat
-  | .exec .. | .drain .. | .call .. | .flush .. | .evict .. | .trap .. | .flushDone .. | .wait .. | .offer ..
+  | .exec .. | .drain .. | .call .. | .miss .. | .flush .. | .evict .. | .trap .. | .flushDone .. | .wait .. | .offer ..
   | .stopNow .. | .outside .. | .outsideRead .. | .giveWin .. | .spec .. => []
   | .intr .. => [22]
   | .crash => [8]
@@ -151,7 +151,7 @@ structure Image where
 open Gabbro.Core.Ref Gabbro.Core.Axiomatic in
 /-- The counterpart of a step of the environment of S on A and on B; `none` where the machine has no such thing. -/
 def image : SEv → Image
-  | .exec .. | .drain .. | .call .. | .flush .. | .trap .. | .wait .. | .stopNow .. => ⟨none, none⟩
+  | .exec .. | .drain .. | .call .. | .miss .. | .flush .. | .trap .. | .wait .. | .stopNow .. => ⟨none, none⟩
   | .evict .. | .flushDone .. | .evictTorn .. | .flushTorn .. => ⟨some ``Step.writeBack, some ``Ev.writeBack⟩
   | .crash => ⟨some ``Step.crash, some ``Ev.crash⟩
   | .crashWarm => ⟨some ``Step.crashWarm, some ``Ev.crashWarm⟩
