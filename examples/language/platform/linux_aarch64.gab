@@ -4,12 +4,12 @@
 // mapping of no file; 13 is the signal for writing to a closed connection, 25 the one for a file above its limit;
 // 2 and 15 ask the program to end.
 //
-// Programs may set the bits DIT, for equal durations, and SSBS, for loads and stores in order. Nothing is said of the
-// prefetchers and of the clock frequency.
+// Programs may set the bit DIT, for equal durations. On some processors it does not hold the prefetcher that follows
+// values, so nothing is said here; a build for the others adds .closable(.instruction_time).
 
 declare linux_aarch64: platform(
     architecture: .aarch64, byte_order: .little, boot: .hosted, system: linux,
-    has: [.unaligned_access, .monotonic_clock, .closable(.instruction_time), .closable(.store_bypass)],
+    has: [.unaligned_access, .monotonic_clock],
     clock: .counter(scale: .own),
     memory: .from_system(take: "mmap", arguments: [0, .bytes, 3, 0x22, 0xFFFF_FFFF, 0], give: "munmap"),
     ignored_signals: [13, 25], stop_signals: [2, 15],

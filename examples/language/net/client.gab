@@ -4,13 +4,14 @@
 // in net.login.
 //
 // An ordinary system lets the clock frequency follow the work, and leaves the mode for equal durations and the
-// prefetchers of the processor as they are. So the program names these channels. On a machine for keys they are closed,
-// and there the line says nothing more; needs .closed(.clock_frequency); would insist on it.
+// prefetchers of the processor as they are. So the program names this channel, which has the frequency in it. On a
+// machine for keys both are closed, and there the line says nothing more; needs .closed(.clock_frequency); would insist
+// on it.
 
 use net.handshake, net.handshake.Handshake, std.crypto, std.files, std.sockets, std.sockets.Address,
     std.sockets.Connection, std.time;
 
-declare rules: policy(open_channels: [.clock_frequency, .instruction_time, .value_prefetch]);
+declare rules: policy(open_channels: [.instruction_time]);
 declare app: domain(level: .secret, memory: 1 << 22);
 
 const TEXT: usize = 32;
