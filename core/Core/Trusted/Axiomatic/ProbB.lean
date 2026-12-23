@@ -182,6 +182,7 @@ def shapeOf (decl : Decl) : Ev → Ev
     (match e.kind with
       | .read => 1 | .write => 2 | .rmw => 3))
   | .alloc c base size _ _ _ kind _ _ _ _ => .alloc c base size 0 0 0 kind 0 0 (fun _ => none) 0
+  | .allocFresh c b size _ _ _ kind _ _ _ _ _ => .allocFresh c b size 0 0 0 kind 0 0 (fun _ => none) 0 fun _ => 0
   | .crash => .crash
   | .crashWarm => .crashWarm
   | .fault l v => .fault l v

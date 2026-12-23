@@ -18,6 +18,7 @@ open Gabbro.Core.Ref
 /-- An event without the indices of other events it names and without its duration. -/
 def Ev.untimed : Ev → Ev
   | .alloc c b s g o l k p _ ly shp => .alloc c b s g o l k p 0 ly shp
+  | .allocFresh c b s g o l k p _ ly shp w => .allocFresh c b s g o l k p 0 ly shp w
   | .allocFail c s l k p _ ly ex o shp => .allocFail c s l k p 0 ly ex o shp
   | .free c h _ shp => .free c h 0 shp
   | .access h e _ _ => .access h { e with rf := none } none 0
@@ -116,7 +117,7 @@ def Ev.GivesTo (c : Ctx) : Ev → Prop
     reading (its value is an input). A program allocation is course as well. -/
 def Execution.InputAt (x : Execution) (outside : Ctx → Bool) (i : Nat) : Prop :=
   (∃ c m, x.event i = some (.recv c m)) ∨ (∃ c v, x.event i = some (.clockRead c v)) ∨
-  (∃ c base size gen o l k p d ly shp, x.event i = some (.alloc c base size gen o l k p d ly shp)) ∨
+  (∃ base size gen o l k p, x.Created i base size gen o l k p) ∨
   (∃ c size l k p d ly ex o shp, x.event i = some (.allocFail c size l k p d ly ex o shp)) ∨
   (∃ c c' d, x.event i = some (.spawn c c' d) ∨ x.event i = some (.spawnFail c c' d)) ∨
   (∃ e, x.event i = some e ∧ outside e.ctx = true ∧ ∃ c, e.GivesTo c) ∨
@@ -166,9 +167,9 @@ def Ev.isAccessWrite : Ev → Bool
 handle, creating, ending, erasing or protecting a cell, persisting, spawning, joining, forcing a context out, switching
 a domain, ending a context, wrapping, a cryptographic operation, a comparison, or taking or releasing a lock. -/
 def Ev.isEffect : Ev → Bool
-  | .grant .. | .share .. | .alloc .. | .allocFail .. | .free .. | .quarantine .. | .revoke .. | .erase ..
-  | .persist .. | .spawn .. | .spawnFail .. | .join .. | .preempt .. | .switchDomain .. | .endCtx .. | .wrap ..
-  | .crypto .. | .ctEq .. | .protect .. | .lockAcquire .. | .lockRelease .. => true
+  | .grant .. | .share .. | .alloc .. | .allocFresh .. | .allocFail .. | .free .. | .quarantine .. | .revoke ..
+  | .erase .. | .persist .. | .spawn .. | .spawnFail .. | .join .. | .preempt .. | .switchDomain .. | .endCtx ..
+  | .wrap .. | .crypto .. | .ctEq .. | .protect .. | .lockAcquire .. | .lockRelease .. => true
   | _ => false
 
 /-- Base and generation of the instance `(base, gen)` under the renaming `θ` of instance codes. -/
@@ -185,6 +186,8 @@ def addrRenamed (θ : Nat → Nat) (a : Nat) : Nat := instBase θ a 0
     numeric base the program allocated itself does break the leg, by the renaming in the course). -/
 def Ev.renamed (θ : Nat → Nat) : Ev → Ev
   | .alloc c b s g o l k p d ly shp => .alloc c (instBase θ b g) s (instGen θ b g) o l k p d ly shp
+  | .allocFresh c b s g o l k p d ly shp w => .allocFresh c (instBase θ b g) s (instGen θ b g) o l k p d ly shp
+      fun a => w (a - instBase θ b g + b)
   | .free c h d shp => .free c (h.renamed θ) d shp
   | .access h e a d => .access (h.renamed θ)
       { e with loc := if h.base ≤ e.loc then instBase θ h.base h.gen + (e.loc - h.base)

@@ -40,11 +40,9 @@ def CellErased (outside : Ctx → Bool) (s : State) (via : Cap) : Prop :=
     ∀ c l, (c, l) ∈ s.written → via.loc ≤ l → l < via.loc + cell.size → outside c = true) ∧
   ∀ w ∈ s.secretWrites, w.2.2.1 ≠ via.loc ∨ w.2.2.2 ≠ via.gen
 /-- Erasure: when a context leaves its domain, the domain's secret allocations that no other running context of the
-  domain
-    holds are erased, and every secret its domain wrote was erased through the cell it was written to or stays there
-    (the durable cell that nobody holds stays too, `LeftDurable`);
-      and when a cell's life ends (a free, a quarantine or a revoke
-    of it), the cell's secret words are erased before the step, so no trace of a secret outlives its cell. -/
+domain holds are erased, and every secret its domain wrote was erased through the cell it was written to or stays there
+(the durable cell that nobody holds stays too, `LeftDurable`); and when a cell's life ends (a free, a quarantine or a
+revoke of it), the cell's secret words are erased before the step, so no trace of a secret outlives its cell. -/
 def erasureAt (outside : Ctx → Bool) (s : State) : Step → Prop
   | .switchDomain c _ shp => SecretsErased outside s c ∧
       ∀ w ∈ s.secretWrites, w.1 = s.dom c → StaysInDomain s c w.2.2.1 ∨ LeftDurable s c w.2.2.1
@@ -338,6 +336,11 @@ def switchDeclaredAt (decl : Decl) (s : State) : Step → Prop
   | _ => True
 /-- Declared domain changes in a run. -/
 def SwitchesDeclared (decl : Decl) (init : State) (steps : Run) : Prop := AllSteps init steps (switchDeclaredAt decl)
+/-- The step creates a cell that keeps the contents of the durable region (`State.keeps`). -/
+def Step.keeps (s : State) : Step → Bool
+  | .alloc c base size label kind _ _ _ exec _ | .allocFresh c base size label kind _ _ _ exec _ _ =>
+    s.keeps c base size label kind exec
+  | _ => false
 /-- A crash ends its start's memory, as on S: a program-context step uses no cell created before the last
     crash, only this start's cell of the handle's generation (the durable cell is recreated after a crash,
     keeping contents); every cell overlapping the text-declared durable region (`dur`: word address, word
@@ -346,7 +349,6 @@ def SwitchesDeclared (decl : Decl) (init : State) (steps : Run) : Prop := AllSte
 def CrashScoped (dur : Option (Nat × Nat)) (outside : Ctx → Bool) (init : State) (steps : Run) : Prop :=
   AllSteps init steps fun s st => (outside st.ctx = false → ∀ cap, st.capUsed = some cap →
     cap.loc ∈ s.sinceStart ∧ ∃ cell, s.cells cap.loc = some cell ∧ cell.gen = cap.gen) ∧
-    ∀ c base size label kind purpose d ly ex shp b n, st = .alloc c base size label kind purpose d ly ex shp →
-      dur = some (b, n) → base < b + n → b < base + size →
-        base = b ∧ size = n ∧ s.keeps c base size label kind ex = true
+    ∀ base size b n, st.allocExtent = some (base, size) → dur = some (b, n) → base < b + n → b < base + size →
+      base = b ∧ size = n ∧ st.keeps s = true
 end Gabbro.Core.Ref
