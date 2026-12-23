@@ -3642,7 +3642,7 @@ pub fn pages.into_block(self: own[pages], unit: usize) -> own[block]
 ```gabbro
 // std/pages.gab, continued
 /// Gives the memory of a node back, once every page of it was freed. A failure leaves the node in use.
-pub fn retire(n: node, until: instant) -> boot.memory else Timeout uses wait event;
+@fresh pub fn retire(n: node, until: instant) -> boot.memory else Timeout uses wait event;
 // std/cpu.gab, continued
 pub fn has_here(s: &steady, c: target.capability) -> bool;
 pub fn ticks(s: &steady) -> u64 uses clock;
@@ -3928,7 +3928,7 @@ None of this has a verb of its own; each row says which forms of the sections be
 | | Form |
 |---|---|
 | a device vanishes | its registers give any value of their type, its questions end by their deadline, and `take_back` returns when the unit has cut it off. `d.close()` ends it; `bus.at` tells what is there now |
-| a device hangs | the program resets it by its registers and calls `transfer.restart()`; a queue of an accelerator by `accelerator.reset`. Work that was open ends as `Failed`, and its loans can be taken back |
+| a device hangs | the program resets it by its registers and calls `transfer.restart()`; an accelerator by `queue.reset(until: t)`. Work that was open ends as `Failed`, and its loans can be taken back |
 | one device in several parts, for several holders | each part that has a number on the bus is found by `bus.at` and is a device of its own, with its own translation (section 17.3); a queue with registers of its own is a `region` |
 | a device that translates by the space of a program | `g.attach(&s)`. A place without a page is the exception `.device_fault`; its handler lends the page and returns, and the device repeats the access, or the transfer fails |
 | devices that reach one another | the window of the second is lent to the first (section 17.2) |
@@ -4402,8 +4402,6 @@ and `d` [`kernel-mismatch`]. The queue, rings, tables, doorbells and fences of t
 // std/accelerator.gab
 /// How many devices of D the machine has, at most the `most` of its declaration.
 pub fn count_of[D: device_name]() -> usize;
-/// Ends the work of a device that hangs: its tickets fail, and their loans can be taken back.
-pub fn reset[D: device_name](index: usize) requires index < count_of::[D]() uses wait event;
 /// The device has the ability, instruction or promise `c` (section 24).
 pub fn has[D: device_name](index: usize, c: target.capability) -> bool requires index < count_of::[D]();
 /// A queue of the device index; Unsupported where the machine has none of the listed families.

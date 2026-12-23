@@ -12,9 +12,7 @@ pub record Box[T: Weighed, N: usize] { items: [N]optional[T]; }
 pub fn Box.new() -> Self { return Box(items: [.none; N]); }
 
 /// Gives back what lay at the place before.
-pub fn Box.put(self: &mut Self, place: usize, item: T) -> optional[T]
-    requires place < N
-{
+pub fn Box.put(self: &mut Self, place: usize in 0 ..< N, item: T) -> optional[T] {
     return self.items[place].replace(.some(value: item));
 }
 
