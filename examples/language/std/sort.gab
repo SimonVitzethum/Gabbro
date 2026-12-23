@@ -1,0 +1,43 @@
+// Sorting in place, without memory of its own. Values of any type are only exchanged, so owners are sorted as well.
+
+/// `true` where `a` comes before `b`.
+pub type Less[T: type] = fn(a: &T, b: &T) -> bool
+    costs 1000;
+
+pub fn by[F: Less[T], T: type](xs: &mut []T)
+    costs 20_000 + 400_000 * xs.len
+{
+    let n = xs.len;
+    for done in 0 ..< n / 2 { sink::[F](xs, n / 2 - 1 - done, n); }
+    for done in 1 ..< n {
+        let last = n - done;
+        xs.swap(0, last);
+        sink::[F](xs, 0, last);
+    }
+}
+
+pub fn ascending[T: number](xs: &mut []T)
+    costs 21_000 + 400_000 * xs.len
+{
+    by::[is_below](xs);
+}
+
+fn is_below[T: number](a: &T, b: &T) -> bool { return *a < *b; }
+
+/// Moves the value at `start` down in the heap `xs[0 ..< end]` until neither place below holds a later one.
+fn sink[F: Less[T], T: type](xs: &mut []T, start: usize, end: usize)
+    requires start < end && end <= xs.len
+    costs 200_000
+{
+    let mut here = start;
+    while here < end / 2
+        invariant here < end
+        decreases end - here
+    {
+        let mut next = 2 * here + 1;
+        if next + 1 < end && F(&xs[next], &xs[next + 1]) { next += 1; }
+        if !F(&xs[here], &xs[next]) { return; }
+        xs.swap(here, next);
+        here = next;
+    }
+}

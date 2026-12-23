@@ -187,9 +187,10 @@ meant to sit underneath kernels and compilers should be made of something like i
 | [PERFECT-MODEL.md](dokumente/PERFECT-MODEL.md) | the goal theorem, the model and the way there (binding) |
 | [PLAN-TRUSTED-BASE.md](dokumente/PLAN-TRUSTED-BASE.md) | the architecture of the trusted base and its legs |
 | [PLAN-COMPILER-READY.md](dokumente/PLAN-COMPILER-READY.md) | the way from the model to a kernel written in Gabbro |
-| [LANGUAGE.md](dokumente/LANGUAGE.md) | the language and its guarantees (design) |
-| [SYNTAX.md](dokumente/SYNTAX.md) | the grammar, form by form (design) |
-| [LOW-LEVEL-SYNTAX-PLAN.md](dokumente/LOW-LEVEL-SYNTAX-PLAN.md) | kernels and drivers without assembly |
+| [LANGUAGE.md](dokumente/LANGUAGE.md) | what the language is and why (no syntax) |
+| [SYNTAX.md](dokumente/SYNTAX.md) | the syntax, complete, with programs (design) |
+| [LOW-LEVEL-SYNTAX-PLAN.md](dokumente/LOW-LEVEL-SYNTAX-PLAN.md) | what model and compiler owe for kernels and accelerators |
+| [CREDITS.md](CREDITS.md) | which forms of the syntax come from which language |
 | [AGENTS.md](AGENTS.md) | the rules for working on the repository |
 
 ## Get involved

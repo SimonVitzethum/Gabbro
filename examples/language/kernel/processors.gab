@@ -1,0 +1,14 @@
+// Starts the second processor. The scheduler of kernel/threads.gab runs on both unchanged; a processor that does not
+// start leaves its work to the other.
+
+use kernel.threads, std.boot, std.cpu, std.pages;
+
+fn first(handoff: boot.handoff, q: &mut cpu.quiet) -> never on arrival(.kernel, stack: 16384) {
+    pages.begin(handoff.memory);
+    for n in 1 ..< cpu.count() {
+        cpu.start(n) else { }
+    }
+    threads.run_next(q);
+}
+
+fn another(q: &mut cpu.quiet) -> never on arrival(.processor, stack: 16384) { threads.run_next(q); }

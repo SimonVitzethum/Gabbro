@@ -1,0 +1,64 @@
+// Sorting on an accelerator: each pass sorts by four bits, counts the digits of each group, sums the counts and places
+// every key. The block number is different for each pair of digit and group, and the rank for the lanes of one group
+// with one digit, so no two lanes write one place (section 19.8 of SYNTAX.md). The processor starts the whole sort
+// once and waits once.
+
+use std.accelerator, std.scan, std.time;
+
+pub interface SortBoard { declare gpu: accelerator; }
+
+declare board: platform[SortBoard];
+
+const DIGITS: usize = 16;
+const GROUP: usize = 256;
+
+fn groups_of(keys: usize) -> usize { return keys / GROUP; }
+
+fn count_digits(keys: &[]u32, shift: u32 in 0 ..< 32, counts: &mut []atomic[u32]) on grid(keys.len, group: GROUP)
+    requires keys.len % GROUP == 0 && counts.len == DIGITS * groups_of(keys.len)
+{
+    let own_counts = group.memory::[atomic[u32], DIGITS]();
+    if group.lane < DIGITS { own_counts[group.lane].store(0, .relaxed); }
+    group.barrier();
+    own_counts[(keys[lane.index] >> shift) as usize % DIGITS].fetch_add(1, .relaxed);
+    group.barrier();
+    if group.lane < DIGITS {
+        let count = own_counts[group.lane].load(.relaxed);
+        counts[group.lane * groups_of(keys.len) + group.index].store(count, .relaxed);
+    }
+}
+
+fn place_keys(keys: &[]u32, shift: u32 in 0 ..< 32, starts: &offsets, sorted: &mut []u32)
+    on grid(keys.len, group: GROUP, subgroup: .native)
+    requires keys.len % GROUP == 0 && sorted.len == keys.len && starts.blocks == DIGITS * groups_of(keys.len)
+{
+    let key = keys[lane.index];
+    let digit = (key >> shift) as usize % DIGITS;
+    let rank = group.rank_by(digit, buckets: DIGITS);
+    let target = sorted.place(starts, block: digit * groups_of(keys.len) + group.index, rank: &rank) else {
+        return;
+    }
+    *target = key;
+}
+
+fn pass(keys: &[]u32, sorted: &mut []u32, counts: &mut []atomic[u32], starts: &mut offsets, shift: u32 in 0 ..< 32)
+    on batch
+    requires keys.len % GROUP == 0 && sorted.len == keys.len
+    requires counts.len == DIGITS * groups_of(keys.len) && starts.blocks == counts.len
+{
+    count_digits(keys: keys, shift: shift, counts: counts);
+    scan.sums(counts, starts);
+    place_keys(keys: keys, shift: shift, starts: starts, sorted: sorted);
+}
+
+/// Leaves the sorted keys in `keys`; `other` and the tables are room to work in.
+pub fn sort(keys: &mut []u32, other: &mut []u32, counts: &mut []atomic[u32], starts: &mut offsets) on batch
+    requires keys.len % GROUP == 0 && other.len == keys.len
+    requires counts.len == DIGITS * groups_of(keys.len) && starts.blocks == counts.len
+{
+    for i in 0 ..< 4 {
+        let shift = i as u32 * 8;
+        pass(keys: keys, sorted: other, counts: counts, starts: starts, shift: shift);
+        pass(keys: other, sorted: keys, counts: counts, starts: starts, shift: shift + 4);
+    }
+}

@@ -1,0 +1,41 @@
+// A ring for one producer and one consumer without locks. The rules are those of section 11.4 of SYNTAX.md.
+//
+// By rule 1 push knows tail exactly. By rule 3 its load of head gives it ring(slots, t, h +% N), which contains
+// slots[t % N] when t -% h is not N. The place is empty, so the assignment loses nothing. By rule 2 the store gives it
+// away. Two contexts that call push on one ring are refused [handover-conflict].
+
+use std.target;
+
+pub record Ring[T: type, N: usize] {
+    slots: [N]T;
+    @align(target.cache_line)
+    head: atomic[usize];
+    @align(target.cache_line)
+    tail: atomic[usize];
+    invariant N & (N -% 1) == 0 && N != 0 && tail -% head <= N;
+    invariant given(ring(slots, head, tail), tail);
+    invariant given_empty(ring(slots, tail, head +% N), head);
+}
+
+pub fn Ring.new() -> Self
+    requires N & (N -% 1) == 0 && N != 0
+{
+    return Ring(slots: uninit, head: atomic.new(0), tail: atomic.new(0));
+}
+
+pub fn Ring.push(self: &Self, value: T) -> unit else Rejected[T] uses write self.tail, read self.head {
+    let t = self.tail.load(.relaxed);
+    let h = self.head.load(.acquire);
+    if t -% h == N { return else Rejected(value: value); }
+    self.slots[t % N] = value;
+    self.tail.store(t +% 1, .release);
+}
+
+pub fn Ring.pop(self: &Self) -> T else Empty uses write self.head, read self.tail {
+    let h = self.head.load(.relaxed);
+    let t = self.tail.load(.acquire);
+    if t == h { return else Empty(); }
+    let value = self.slots[h % N];
+    self.head.store(h +% 1, .release);
+    return value;
+}

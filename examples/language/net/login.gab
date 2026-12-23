@@ -1,0 +1,31 @@
+// One side of a protocol; the state of the conversation is a type.
+
+use std.time;
+
+layout Challenge { value: u64 at 0; }
+layout Proof { tag: [2]u64 at 0; }
+layout Refusal { reason: u32 at 0; }
+
+protocol Login {
+    start: send Challenge -> waiting;
+    waiting: receive Proof -> start | receive Refusal -> closed;
+    closed: ;
+}
+
+declare server: party(level: .public);
+declare login: session[Login](side: .first) to server;
+
+fn log_in(answer_to: Challenge) -> bool else Timeout {
+    let start = login.open(until: time.within(time.seconds(1)))?;
+    let waiting = start.send(answer_to);
+    match waiting.receive(until: time.within(time.seconds(1)))? {
+        .proof(value, next) => {
+            next.close();
+            return value.tag[0] == answer_to.value;
+        }
+        .refusal(next) => {
+            next.close();
+            return false;
+        }
+    }
+}

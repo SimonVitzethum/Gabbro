@@ -1,0 +1,110 @@
+// An interrupt controller with claim and complete and a register that calls a processor; it is none of the kinds of
+// section 21.1 of SYNTAX.md.
+
+use std.cpu, std.drivers, std.interrupts;
+
+const LINES: usize = 128;
+const WORDS: usize = 32;
+
+@size(4096)
+layout Part {
+    threshold: register[u32, .write] at 0;
+    claim: register[u32, .read_clears] at 4;
+    complete: register[u32, .write] at 4;
+}
+
+pub layout Claims {
+    priority: [1024]register[u32, .write] at 0;
+    enabled: [2 * cpu.most][WORDS]register[u32, .write] at 0x2000;
+    parts: [2 * cpu.most]Part at 0x20_0000;
+}
+
+pub layout Calls { raise: [cpu.most]register[u32, .write] at 0; }
+
+record Routes {
+    enabled: [cpu.most][WORDS]u32;
+    target: [LINES]usize;
+}
+
+pub record ClaimController {
+    pub claims: device[Claims];
+    pub calls: device[Calls];
+}
+
+static routes: spin_locked[Routes, .interrupt] =
+    spin_locked.new(Routes(enabled: [[0; WORDS]; cpu.most], target: [0; LINES]));
+
+fn part_of(processor: usize) -> usize requires processor < cpu.most { return 2 * processor + 1; }
+
+fn ClaimController.change(self: &ClaimController, r: &mut Routes, line: u32, processor: usize, active: bool)
+    requires line < LINES as u32 && processor < cpu.most
+{
+    let word = line as usize / 32;
+    let bit: u32 = 1 << (line % 32);
+    let old = r.enabled[processor][word];
+    let new = select(active, old | bit, old & ~bit);
+    r.enabled[processor][word] = new;
+    self.claims.enabled[part_of(processor)][word].write(new);
+    r.target[line as usize] = processor;
+}
+
+fn Routes.target_of(self: &Routes, line: u32) -> usize
+    requires line < LINES as u32
+    ensures result < cpu.most
+{
+    return self.target[line as usize] % cpu.most;
+}
+
+implement interrupts.Controller for ClaimController {
+    fn lines(self: &Self) -> u32 { return LINES as u32; }
+
+    fn prepare(self: &mut Self) -> unit else drivers.NotReady {
+        for line in 1 ..< LINES {
+            self.claims.priority[line].write(0);
+        }
+    }
+
+    fn prepare_processor(self: &Self, processor: usize) -> unit else drivers.NotReady {
+        for word in 0 ..< WORDS {
+            self.claims.enabled[part_of(processor)][word].write(0);
+        }
+        self.claims.parts[part_of(processor)].threshold.write(0);
+    }
+
+    fn enable(self: &Self, line: u32) uses lock routes {
+        with r = routes.lock() { self.change(&mut *r, line, r.target_of(line), true); }
+    }
+
+    fn disable(self: &Self, line: u32) uses lock routes {
+        with r = routes.lock() { self.change(&mut *r, line, r.target_of(line), false); }
+    }
+
+    fn route(self: &Self, line: u32, processor: usize) uses lock routes {
+        with r = routes.lock() {
+            self.change(&mut *r, line, r.target_of(line), false);
+            self.change(&mut *r, line, processor, true);
+        }
+    }
+
+    fn set_priority(self: &Self, line: u32, level: u8) {
+        self.claims.priority[line as usize].write(level as u32);
+    }
+
+    fn set_mask(self: &Self, processor: usize, level: u8) {
+        self.claims.parts[part_of(processor)].threshold.write(level as u32);
+    }
+
+    fn take(self: &Self, processor: usize) -> optional[u32] {
+        let line = self.claims.parts[part_of(processor)].claim.take();
+        if line == 0 { return .none; }
+        return .some(value: line);
+    }
+
+    fn finish(self: &Self, processor: usize, line: u32) {
+        self.claims.parts[part_of(processor)].complete.write(line);
+    }
+
+    fn call(self: &Self, processor: usize) { self.calls.raise[processor].write(1); }
+
+    fn called(self: &Self, processor: usize) { self.calls.raise[processor].write(0); }
+}

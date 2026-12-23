@@ -1,0 +1,107 @@
+// A heap of the program: objects of one size class are cut from whole pages, freed blocks form a list inside
+// themselves, larger objects take whole pages without asking the provider.
+//
+// A block that was handed out twice cannot be written, because its owner exists once. The compiler passes sizes that
+// fit has rounded, a constant for each type, so a block comes back with the size it left with and nothing is stored
+// beside an object. That a list holds only blocks of its class is an invariant, decided and erased. An allocation
+// costs one lock and four accesses. The lock is of level .interrupt, so memory is freed under any other lock.
+
+use std.memory, std.pages;
+
+declare heap: driver[memory.Provider](slabs);
+
+const CLASSES: usize = 7;
+const LARGEST: usize = 2048;
+
+record FreeBlock {
+    size: usize;
+    next: optional[own[FreeBlock, .block]];
+    invariant fits(&next, size);
+}
+
+record Lists {
+    first: [CLASSES]optional[own[FreeBlock, .block]];
+    invariant forall c in 0 ..< CLASSES: fits(&first[c], size_of_class(c));
+}
+
+pub record Slabs { lists: spin_locked[Lists, .interrupt]; }
+
+pub static slabs: Slabs = Slabs(lists: spin_locked.new(Lists(first: [.none; CLASSES])));
+
+fn fits(list: &optional[own[FreeBlock, .block]], size: usize) -> bool {
+    match list {
+        .some(value: b) => { return b.size == size && b.room == size && b.unit == size; }
+        .none => { return true; }
+    }
+}
+
+fn size_of_class(class: usize) -> usize
+    requires class < CLASSES
+    ensures result >= 32 && result <= 2048
+{
+    return 32 << class;
+}
+
+fn class_of(size: usize) -> usize
+    requires size <= LARGEST
+    ensures result < CLASSES && size <= size_of_class(result)
+    ensures forall c in 0 ..< CLASSES: size <= size_of_class(c) ==> result <= c
+{
+    for class in 0 ..< CLASSES
+        invariant forall c in 0 ..< CLASSES: c < class ==> size_of_class(c) < size
+    {
+        if size <= size_of_class(class) { return class; }
+    }
+    assert false;
+}
+
+implement memory.Provider for Slabs {
+    fn largest(self: &Self) -> usize { return LARGEST; }
+
+    fn fit(self: &Self, size: usize) -> usize { return size_of_class(class_of(size)); }
+
+    fn unit(self: &Self, size: usize) -> usize { return size; }
+
+    fn take(self: &Self, size: usize) -> own[block] else OutOfMemory uses lock self.lists, allocate {
+        let class = class_of(size);
+        with l = self.lists.lock() {
+            match l.first[class].take() {
+                .some(node) => {
+                    let (value, rest) = node.take_apart();
+                    l.first[class] = value.next;
+                    return rest;
+                }
+                .none => { }
+            }
+        }
+        let fresh = pages.allocate(1)?;
+        return self.cut(fresh.into_block(unit: size), class);
+    }
+
+    fn give(self: &Self, b: own[block]) uses lock self.lists {
+        let size = b.size;
+        let class = class_of(size);
+        with l = self.lists.lock() {
+            let next = l.first[class].take();
+            l.first[class] = .some(value: b.make(FreeBlock(size: size, next: next)));
+        }
+    }
+}
+
+fn Slabs.cut(self: &Slabs, page: own[block], class: usize) -> own[block]
+    requires class < CLASSES && page.size >= 4096 && page.size % size_of_class(class) == 0
+    requires page.unit == size_of_class(class)
+    ensures result.size == size_of_class(class) && result.unit == size_of_class(class)
+{
+    let size = size_of_class(class);
+    let mut rest = page;
+    while rest.size > size
+        invariant rest.size >= size && rest.size % size_of_class(class) == 0 && rest.unit == size_of_class(class)
+        decreases rest.size
+    {
+        let (piece, more) = rest.split(size);
+        rest = more;
+        self.give(piece);
+    }
+    return rest;
+}

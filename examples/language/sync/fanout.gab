@@ -1,0 +1,46 @@
+// A queue for many contexts at both ends. Each place has a state of its own, and the winner of the exchange of a state
+// holds the place: put and got only spread the contexts over the places, so an old value of them costs a retry.
+
+use std.target;
+
+const EMPTY: u32 = 0;
+const FULL: u32 = 1;
+const HELD: u32 = 2;
+
+record Place[T: type] {
+    cell: [1]T;
+    state: atomic[u32];
+    invariant given(cell[0 ..< select(state == FULL, 1, 0)], state);
+    invariant given_empty(cell[0 ..< select(state == EMPTY, 1, 0)], state);
+}
+
+pub record Shared[T: type, N: usize] {
+    places: [N]Place[T];
+    @align(target.cache_line)
+    put: atomic[usize];
+    @align(target.cache_line)
+    got: atomic[usize];
+    invariant N > 0;
+}
+
+pub fn Shared.push(self: &Self, value: T) -> unit else Rejected[T] {
+    for _ in 0 ..< 2 * N.min(1000) {
+        let place = &self.places[self.put.fetch_add(1, .relaxed) % N];
+        place.state.compare_exchange(EMPTY, HELD, .acquire) else { continue; }
+        place.cell[0] = value;
+        place.state.store(FULL, .release);
+        return;
+    }
+    return else Rejected(value: value);
+}
+
+pub fn Shared.pop(self: &Self) -> T else Empty {
+    for _ in 0 ..< 2 * N.min(1000) {
+        let place = &self.places[self.got.fetch_add(1, .relaxed) % N];
+        place.state.compare_exchange(FULL, HELD, .acquire) else { continue; }
+        let value = place.cell[0];
+        place.state.store(EMPTY, .release);
+        return value;
+    }
+    return else Empty();
+}

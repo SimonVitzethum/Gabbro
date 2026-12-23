@@ -1,0 +1,37 @@
+// Draws triangles with a picture.
+
+use std.graphics, std.simd, std.texture;
+
+layout Vertex {
+    place: [4]f32 at 0;
+    uv: [2]f32 at 16;
+    layer: u32 at 24;
+}
+
+record Corner {
+    place: graphics.clip_position;
+    uv: graphics.smooth[vec[f32, 2]];
+    layer: graphics.flat[u32];
+}
+
+fn corner(vertices: &[]Vertex) -> Corner on vertices(vertices.len) {
+    let v = &vertices[graphics.vertex.index];
+    return Corner(place: graphics.position(v.place as vec[f32, 4]), uv: v.uv as vec[f32, 2], layer: v.layer);
+}
+
+fn shade(c: Corner, picture: &texture.image[.rgba8, 2], linear: texture.sampler) -> optional[vec[f32, 4]] on fragments {
+    if c.layer == 0 { return .none; }
+    return .some(value: texture.sample(picture, &linear, c.uv, c.uv.across(), c.uv.down()));
+}
+
+declare solid: pipeline(vertex: corner, fragment: shade, cull: .back, depth: .less, blend: .replace);
+
+fn frame(vertices: &[]Vertex, picture: &texture.image[.rgba8, 2], linear: texture.sampler,
+        color: &mut texture.image[.rgba8, 2], depth: &mut texture.image[.d32, 2]) on batch
+    requires vertices.len % 3 == 0
+{
+    texture.clear(color, [0.0; 4]);
+    texture.clear(depth, [1.0; 4]);
+    solid.draw(count: vertices.len, instances: 1, vertices: vertices, picture: picture, linear: linear, color: color,
+        depth: depth);
+}

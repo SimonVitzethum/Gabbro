@@ -1,0 +1,30 @@
+// One compute kernel for every family of accelerators. The order of additions does not matter for integers, so all
+// families give the same result.
+
+use std.accelerator, std.time;
+
+pub interface ComputeBoard { declare gpu: accelerator; }
+
+declare board: platform[ComputeBoard];
+
+const BINS: usize = 256;
+
+fn histogram(samples: &[]u8, bins: &mut [BINS]atomic[u32]) on grid(samples.len, group: BINS)
+    requires samples.len % BINS == 0
+{
+    let own_bins = group.memory::[atomic[u32], BINS]();
+    own_bins[group.lane].store(0, .relaxed);
+    group.barrier();
+    own_bins[samples[lane.index] as usize].fetch_add(1, .relaxed);
+    group.barrier();
+    bins[group.lane].fetch_add(own_bins[group.lane].load(.relaxed), .relaxed);
+}
+
+pub fn count_samples(queue: &mut accelerator.queue[board.gpu], samples: &lent[[]u8, board.gpu, .read],
+        bins: &mut lent[[BINS]atomic[u32], board.gpu, .read_write]) -> unit else Failed
+    requires samples.len % BINS == 0
+    uses device board.gpu, wait event, clock
+{
+    let counted = histogram.dispatch(queue, samples: samples, bins: bins)?;
+    counted.wait(until: time.within(time.milliseconds(100)))?;
+}

@@ -1,0 +1,54 @@
+// Kernels, a batch and work that waits for work, on one accelerator.
+
+use compute.histogram.ComputeBoard, std.accelerator, std.time;
+
+declare board: platform[ComputeBoard];
+
+fn add_scaled(a: f32, x: &[]f32, y: &mut []f32) on grid(y.len, group: 64)
+    requires x.len == y.len
+{
+    y[lane.index] = fma(a, x[lane.index], y[lane.index]);
+}
+
+fn run_on_device(queue: &mut accelerator.queue[board.gpu], x: &lent[[]f32, board.gpu, .read],
+        y: &mut lent[[]f32, board.gpu, .read_write]) -> unit else Failed
+    requires x.len == y.len
+{
+    let ticket = add_scaled.dispatch(queue, a: 2.0, x: x, y: y) else { return else Failed(); }
+    ticket.wait(until: time.within(time.milliseconds(50)))?;
+}
+
+fn blur(x: &[]f32, y: &mut []f32) on grid(y.len, group: .best)
+    requires x.len == y.len
+{
+    let i = lane.index;
+    y[i] = (x[i.max(1) - 1] + x[i] + x[(i + 1).min(x.len - 1)]) / 3.0;
+}
+
+fn blur_often(front: &mut []f32, back: &mut []f32, times: usize in 0 ..< 1000) on batch
+    requires front.len == back.len
+{
+    for _ in 0 ..< times {
+        blur(x: front, y: back);
+        blur(x: back, y: front);
+    }
+}
+
+type device_floats = lent[[]f32, board.gpu, .read_write];
+
+/// `hand_over` gives the loans back at once, so the second kernel is started before the first has ended.
+fn blur_and_add(first: &mut accelerator.queue[board.gpu], second: &mut accelerator.queue[board.gpu],
+                                front: device_floats, back: device_floats)
+    -> accelerator.ticket[add_scaled, device_floats, device_floats] else Failed
+    requires front.len == back.len
+{
+    let blurred = blur_often.dispatch(first, front: front, back: back, times: 8) else e {
+        e.free();
+        return else Failed();
+    }
+    let held = blurred.hand_over();
+    return add_scaled.dispatch(second, a: 1.0, x: held.back, y: held.front) else e {
+        e.free();
+        return else Failed();
+    }
+}

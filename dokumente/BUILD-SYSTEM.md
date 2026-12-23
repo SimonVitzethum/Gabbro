@@ -61,7 +61,7 @@ unknown keyword argument or function by name; a refused `-D` value never reaches
 project('store', version: '1.0')
 
 library('store', 'store.gab')                       # declares `module store`
-app = program('app', 'app.gab', install: true)      # `use store::…` -- the edge is computed
+app = program('app', 'app.gab', install: true)      # `use store.…` -- the edge is computed
 if get_option('buildtype') == 'testbuild'
   test('app-runs', app, stdout: 'ok\n')
 endif
@@ -129,7 +129,7 @@ guarantee, in both directions (dependent → dependency and back).
 | regions from a provider in one project used in the other | `speicherAdressen`, region extents |
 | threads: the dependent starts threads into the dependency, the dependency spawns threads that call back | all thread-machine legs (`spawnSicht`, `joinFrei`, pool safety) |
 | interrupt handlers in one project reaching code of the other | `keinKernHalt` (masking across projects) |
-| `assume`/`axiom`/`device`/`syscall` of either project | ONE set of hardware assumptions, the union; the parts may DIFFER as long as they do not contradict |
+| hardware rows, devices and host calls selected by either project | ONE set of hardware assumptions, the union; the parts may DIFFER as long as they do not contradict |
 | initial memory and lock families of each project | the union, each project's invariants at its own initializers |
 | `when TESTBUILD`, `arch` | the program's one configuration |
 
@@ -169,7 +169,7 @@ library('internal', 'helper.gab')            program('app', 'app.gab', install: 
   reaches is refused with the fix to delete it.
 * **Options**: each dependency has its own options (`options:` in the call, `-Dstore:trace=true`, `configure`
   lists them). `target` and `buildtype` are the program's and are handed down.
-* **Name spaces from the start** (7.6): every module of a dependency is reached as `<project>::<module>`, so two
+* **Name spaces from the start** (7.6): every module of a dependency is reached as `<project>.<module>`, so two
   projects with `module util` link without a rename.
 * **Several versions of one project** in one program are allowed when they are different dependencies of different
   projects: name spaces carry the version (`store@1`, `store@2`), each copy has its own globals. One version reached
@@ -228,7 +228,7 @@ statement diff.
 
 ### 7.6 Name spaces (a language change: Lean model first)
 
-`use store::stock::Shelf` (and `store@2::…` when two versions are present) names a dependency's module. The Lean
+`use store.stock.Shelf` names a dependency's module; two versions have two local names, set in the build file. The Lean
 model in `core/`, exporter and `SYNTAX.md` come first. Machine G is untouched (the declaration's
 names are opaque); the parser theorems and the exporter's export of qualified names move. Exported heads,
 contracts, effects, costs and lock-rank constraints of a dependency are readable as its interface (`gabbro abi
@@ -240,7 +240,7 @@ through the dependency's LOCAL name as first segment; resolution keeps the candi
 same wherever the project and its dependencies sit (alone or as `store@2` under any program); nothing reaches an
 undeclared copy or a private name; copies share no name. Versions are NOT written in the source: a project
 declares each dependency once, so its local name is unambiguous; writing a version would let a project reach a
-copy it did not declare. The grammar is `path` (`store::stock::Shelf`). The checker resolves against the visible
+copy it did not declare. The grammar is `path` (`store.stock.Shelf`). The checker resolves against the visible
 names of the project, not the whole unit, and refuses a project whose own top module has the local name of one
 of its dependencies.
 
@@ -377,7 +377,7 @@ variant -- and it is the critical path of E2/E3.
   refused; so is a cycle of projects.
 * `gabbro.lock` lives in the build directory: per copy path, version, options and a content fingerprint of its build
   files and sources. `setup` writes it, `compile` refuses a changed dependency by name, `configure` accepts it.
-* A target reaches a dependency through `use <dependency>::<module>::<item>` into a library the dependency marks
+* A target reaches a dependency through `use <dependency>.<module>.<item>` into a library the dependency marks
   `export: true`; that library and what it uses (of its own project or of ITS dependencies) join the unit. Each
   library of a dependency is also checked alone (`built store:stock`).
 * Several projects in one unit get name spaces on the tokens before the checker sees them (§7.6): every

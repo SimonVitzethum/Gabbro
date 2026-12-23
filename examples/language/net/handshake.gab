@@ -1,0 +1,87 @@
+// The key schedule of TLS 1.3 (RFC 8446, sections 4.4.4 and 7.1) for the end that asks, from the agreement to the first
+// record with data. The messages are the caller's: `hello`, `proven` and `done` are hashes over all of them, from the
+// first to the hello of the server, to its proof of identity, and to its last message of the handshake.
+
+use net.records, std.crypto;
+
+declare server: party(level: .secret);
+declare hello_keys: traffic_keys(mine: "c hs traffic", theirs: "s hs traffic") to server;
+declare data_keys: traffic_keys(mine: "c ap traffic", theirs: "s ap traffic") to server;
+declare my_last: tag_context(raw: true);
+declare their_last: tag_context(raw: true);
+
+/// The secrets of the handshake: for each direction, and the one from which those for data come.
+pub record Handshake {
+    mine: crypto.session_secret[.mine];
+    theirs: crypto.session_secret[.theirs];
+    master: crypto.session_secret[.both];
+}
+
+/// `public` goes into the first message.
+pub fn start() -> (mine: crypto.exchange, public: [32]u8) uses random {
+    let (mine, public) = crypto.exchange_begin::[server]();
+    return mine: mine, public: public;
+}
+
+/// `hello` is the hash of all messages up to the hello of the server.
+pub fn Handshake.begin(mine: crypto.exchange, theirs: &[32]u8, hello: &[32]u8) -> Handshake else Failed {
+    let nothing = crypto.hash("");
+    let first = crypto.expand(&crypto.extract("", &[0; 32]), "derived", &nothing);
+    let mut agreed = mine.finish(theirs, salt: &first, before: "", behind: "")?;
+    defer { agreed.destroy(); }
+    let next = agreed.derive("derived", &nothing)?;
+    let (mine_now, theirs_now) = hello_keys.directions(&mut agreed, hello) else {
+        next.destroy();
+        return else Failed();
+    }
+    return Handshake(mine: mine_now, theirs: theirs_now, master: next.extract(&[0; 32]));
+}
+
+/// Opens the messages of the server from its hello to its last one.
+pub fn Handshake.receiver(self: &mut Handshake) -> records.Receiver else crypto.Used {
+    return records.receiver(&mut self.theirs)?;
+}
+
+/// Protects the last message of this end.
+pub fn Handshake.sender(self: &mut Handshake) -> records.Sender else crypto.Used {
+    return records.sender(&mut self.mine)?;
+}
+
+/// Checks the last message of the server and gives the protection of data, with what the last message of this end says.
+pub fn Handshake.end(self: Handshake, proven: &[32]u8, their_proof: &[32]u8, done: &[32]u8)
+    -> (sender: records.Sender, receiver: records.Receiver, my_proof: [32]u8) else Failed
+{
+    let mut h = self;
+    defer {
+        h.mine.destroy();
+        h.theirs.destroy();
+        h.master.destroy();
+    }
+    let their_key = h.theirs.mac_key("finished")?;
+    defer { their_key.destroy(); }
+    their_key.verify_raw(their_last, proven, their_proof)?;
+    let my_key = h.mine.mac_key("finished")?;
+    defer { my_key.destroy(); }
+    let (mine, theirs) = data_keys.directions(&mut h.master, done)?;
+    let mut mine_now = mine;
+    let mut theirs_now = theirs;
+    defer {
+        mine_now.destroy();
+        theirs_now.destroy();
+    }
+    let sender = records.sender(&mut mine_now)?;
+    let receiver = records.receiver(&mut theirs_now) else {
+        sender.close();
+        return else Failed();
+    }
+    return sender: sender, receiver: receiver, my_proof: my_key.tag_raw(my_last, done);
+}
+
+/// The first record with data.
+pub fn say(sender: &mut records.Sender, text: &[]u8, inner: &mut []secret[u8], packet: &out []u8)
+    -> unit else crypto.Exhausted
+    requires inner.len == text.len + 1 && text.len <= 16384 && packet.len == 5 + inner.len + 16
+{
+    inner[0 ..< text.len].copy_from(text);
+    sender.protect(records.APPLICATION, inner, packet)?;
+}
