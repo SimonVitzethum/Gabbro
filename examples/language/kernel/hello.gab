@@ -1,0 +1,19 @@
+// The smallest kernel: it prints a line and halts. If something goes wrong, it says where and halts too.
+
+use kernel.board.Board, std.boot, std.cpu, std.text;
+
+declare board: platform[Board];
+declare hello: executable(format: .platform, entry: first);
+
+fn first(handoff: boot.handoff, q: &mut cpu.quiet) -> never on arrival(.kernel, stack: 16384) {
+    board.console.write("hello\n") else { }
+    cpu.stop(q);
+}
+
+/// No lock and no memory: the code that failed may hold the one and have used up the other.
+fn broken(x: &cpu.fault, q: &mut cpu.quiet) -> never on exception(.fatal, stack: 8192) {
+    board.console.write("broken at ") else { }
+    board.console.write(&text.hexadecimal(x.position())) else { }
+    board.console.write("\n") else { }
+    cpu.stop(q);
+}

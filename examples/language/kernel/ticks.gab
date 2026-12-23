@@ -1,0 +1,16 @@
+// The timer: a handler that prints a dot every second, while the processor idles.
+
+use kernel.board.Board, std.boot, std.cpu, std.time, std.timer;
+
+declare board: platform[Board];
+declare ticks: executable(format: .platform, entry: first);
+
+fn first(handoff: boot.handoff, q: &mut cpu.quiet) -> never on arrival(.kernel, stack: 16384) {
+    timer.set(q, time.within(time.seconds(1)));
+    loop { cpu.wait_for_interrupt(q); }
+}
+
+fn tick(q: &mut cpu.quiet) on interrupt(line: .timer, priority: 1) {
+    timer.set(q, time.within(time.seconds(1)));
+    board.console.write(".") else { }
+}

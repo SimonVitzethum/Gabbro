@@ -1,0 +1,45 @@
+// The serial controller of the Arm boards, a second driver of the role in kernel/board.gab.
+
+use kernel.board.Console, std.cpu, std.drivers;
+
+pub layout Registers {
+    data: register[u32, .write] at 0x00;
+    status: register[u32, .read] at 0x18 { full: bool at 5; }
+    divisor: register[u32, .write] at 0x24;
+    fraction: register[u32, .write] at 0x28;
+    line: register[u32, .write] at 0x2C {
+        fifo: bool at 4;
+        length: u2 at 5;
+    }
+    control: register[u32, .write] at 0x30 {
+        enabled: bool at 0;
+        sends: bool at 8;
+    }
+}
+
+pub record Pl011 {
+    pub uart: device[Registers];
+    /// The clock of the device in hertz, 16 for each bit at 115,200 bits per second, in 64ths.
+    pub divisor: u32;
+}
+
+implement drivers.Prepared for Pl011 {
+    fn prepare(self: &mut Self) -> unit else drivers.NotReady {
+        self.uart.control.write(0);
+        self.uart.divisor.write(self.divisor / 64);
+        self.uart.fraction.write(self.divisor % 64);
+        self.uart.line.write(fifo: true, length: 3);
+        self.uart.control.write(enabled: true, sends: true);
+    }
+}
+
+implement Console for Pl011 {
+    fn write(self: &Self, bytes: &[]u8) -> unit else Failed {
+        for byte in bytes {
+            while self.uart.status.full.read() bounded 100_000 {
+                cpu.relax();
+            } else { return else Failed(); }
+            self.uart.data.write(*byte as u32);
+        }
+    }
+}

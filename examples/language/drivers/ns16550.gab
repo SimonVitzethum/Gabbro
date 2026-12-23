@@ -28,7 +28,7 @@ implement[W: register_word, STEP: usize in 1 ..= 64] drivers.Prepared for Ns1655
 }
 
 implement[W: register_word, STEP: usize in 1 ..= 64] Console for Ns16550[W, STEP] {
-    fn write(self: &mut Self, bytes: &[]u8) -> unit else Failed {
+    fn write(self: &Self, bytes: &[]u8) -> unit else Failed {
         for byte in bytes {
             while !self.uart.status.can_send.read() bounded 100_000 {
                 cpu.relax();
