@@ -1,11 +1,11 @@
 # The syntax of Gabbro
 
-**Draft.** No checker or compiler of the whole language exists yet; those of its first stage (section 24.1) are the Lean
+**Draft.** No checker or compiler of the whole language exists yet; those of its first stage (appendix A.1) are the Lean
 definitions in `core/Core/Lang/M0a`.
 
 This document defines the written form of Gabbro and the static rules that belong to each form; syntax is defined
 nowhere else. What a form means, and the guarantees, are defined by the model of [PERFECT-MODEL.md](PERFECT-MODEL.md),
-which wins over this one. A refusal of the checker is written as `[name]`; section 28 lists every refusal. The status of
+which wins over this one. A refusal of the checker is written as `[name]`; section 27 lists every refusal. The status of
 a form in the model is given in section 23: *core* (its core instructions exist), *library* (Gabbro code or a device
 program over core instructions), or *extension Xn* (the named addition to the core instructions is needed first). A form
 whose extension is missing is refused with [`not-in-model`]; it is never accepted on trust.
@@ -14,9 +14,9 @@ whose extension is missing is refused with [`not-in-model`]; it is never accepte
 |---|---|
 | write a program | sections 1 and 2, then the path at the end of section 2 |
 | write programs that talk to others, keep secrets or survive crashes | besides 12, 13, 10.6 and 15 |
-| write a kernel, a driver, a monitor | the path in section 16, then 17, 18, 21 and 25 |
+| write a kernel, a driver, a monitor | the path in section 16, then 17, 18, 21 and 24 |
 | write kernels for accelerators, or draw | the path in section 19, then 20 |
-| build the parser, the checker or the compiler | part III |
+| build the parser, the checker or the compiler | part III; its first two stages are appendix A |
 
 # Part I: The language
 
@@ -26,7 +26,7 @@ Six ideas carry the language. Every rule in this document follows from them.
 
 1. **Few forms; everything else is a function.** The grammar has forms for structure: declarations, control flow,
    scopes, clauses, one form for each meaning. What a machine can *compute* is a function whose body in Gabbro is its
-   meaning, in the standard library or in a program (section 25.1). What it can *do to the world* is an operation of the
+   meaning, in the standard library or in a program (section 24.1). What it can *do to the world* is an operation of the
    library that needs a right. A new ability of hardware adds a function or an operation, never a keyword.
 2. **A right is a value.** One verb acquires a right and returns a value whose type names the thing, its holder and the
    right. What needs the right accepts only that type, and the counterpart of the verb ends it. A wrong use has no
@@ -39,7 +39,7 @@ Six ideas carry the language. Every rule in this document follows from them.
 4. **What is decided costs nothing.** Clauses (`requires`, `ensures`, `invariant`, `assert`, `decreases`, `uses`,
    `costs`) are decided by the checker and erased by the compiler; only a `check` may run, and only if the checker
    cannot decide it. What a program cannot do is a fact that saves run time everywhere; nobody promises it, and nothing
-   is undefined when someone is wrong (section 27).
+   is undefined when someone is wrong (section 26).
 5. **What costs or can fail is written.** No operation checks, allocates, copies, locks, waits, dispatches indirectly or
    initialises without a word in the source that says so. A failure leaves a call only through `else` and `?`.
 6. **The outside is not believed.** What another program, a device, a host or a fault delivers is a value of its type
@@ -207,7 +207,7 @@ one that changes it; step 3 has the rest of that.
 | 9 | a program with secrets | 13.1 to 13.3 | the program in 13.1 | [net/client](../examples/language/net/client.gab) |
 
 After step 4 the rest can be read in any order. A kernel has a path of its own at the beginning of section 16, code for
-accelerators one at the beginning of section 19. Section 3 has all words, marks, kinds and types in tables, section 28
+accelerators one at the beginning of section 19. Section 3 has all words, marks, kinds and types in tables, section 27
 the refusals and what to do about each.
 
 ## 3. All forms
@@ -387,7 +387,7 @@ when TRACE { const TRACE_SLOTS: usize = 4096; } else { const TRACE_SLOTS: usize 
 Every configuration that the flags allow is accepted or refused, also the ones that are never built; the refusal names
 the flag values. Each branch is checked once under its condition, and its names are visible where the condition holds.
 
-**Capabilities.** `needs c;` states that a module needs the ability, instruction or promise `c` of section 25; `fn
+**Capabilities.** `needs c;` states that a module needs the ability, instruction or promise `c` of section 24; `fn
 f(...) needs c` states it for one function. On a target without `c` the module, or the call of `f`, is refused
 [`capability-missing`] unless it stands under `when target.has(c)`, a fact of the image, or `if cpu.has(c)`, a fact of
 the processors: it is true only where all have `c` on which the context may run. To test once instead of at every call,
@@ -438,7 +438,7 @@ The operator says what happens when a result does not fit; nothing is tested uns
 | `a +% b`, `-%`, `*%`, `<<%` | the result modulo two to the width | one operation |
 | `a +\| b`, `-\|`, `*\|` | the nearest value that fits | the target's saturating form or a selection |
 | `a +? b`, `-?`, `*?` | the exact result, or the `else` channel of type `Overflow` | an overflow test |
-| `a / b`, `a % b` | rounds toward zero; the checker decides `b != 0`, and no `MIN / -1` [`division-by-zero`] | one operation; a routine on vectors and accelerators (section 21.4) |
+| `a / b`, `a % b` | rounds toward zero; the checker decides `b != 0`, and no `MIN / -1` [`division-by-zero`] | one operation; a routine on vectors and accelerators (section 26.2) |
 | `a >> b` | shift; copies the sign of a signed value; the checker decides `b` below the width [`shift-too-far`] | one operation |
 
 Expressions of literals are computed exactly at compile time, those with a named constant from the value that its type
@@ -486,7 +486,7 @@ Clauses compare floats exactly as the program does. Integer ranges do not apply 
 sign, and whose `/` and `sqrt` are four bits less exact, `relative: precision::[T]() - 4`. It has all operators and
 functions of a float, and `as` converts both ways without a cost. On accelerators its operators are always instructions;
 `/` and `sqrt` of `f32` are code of many steps there, and all its operators on a family without `.float32_subnormals`
-(section 21.4). The same exists for `f16`, `bf16` and `f64`.
+(section 26.2). The same exists for `f16`, `bf16` and `f64`.
 
 **Exact and approximate operations.** Operators, `fma`, `sqrt` and the functions of `std.math` have one exact result on
 every target: the correctly rounded one. Everything else, and every operator of `flushed[T]`, is *approximate*: it
@@ -941,7 +941,7 @@ is refused if something remains to be done after the call [`attribute-impossible
 
 The standard library is written in Gabbro. Each section from here on ends with the signatures of its operations; values
 and computing are section 14. About authority (rights, devices, order, waiting, the state of the machine) they are
-complete; about computation they are a beginning, which any program continues (section 25.1). How to read them:
+complete; about computation they are a beginning, which any program continues (section 24.1). How to read them:
 
 - The attributes are those of section 3.2, the types without fields those of section 3.4.
 - `costs` bounds the steps of the body in core text; a signature without its body and without `costs` takes at most 32
@@ -1842,7 +1842,7 @@ target accesses it in one piece. The order of an operation is always written:
 An order that the operation cannot have is refused [`order-invalid`]; a target that does not order `.sequential`
 accesses refuses them [`capability-missing`]. No later store becomes visible before a `.relaxed` load whose result is
 used, so a value can never justify itself: on weakly ordered processors the compiler puts a branch that is never taken
-behind the load, an accelerator waits for the value (section 21.4). With the capability `.atomic_double` an atomic holds
+behind the load, an accelerator waits for the value (section 26.2). With the capability `.atomic_double` an atomic holds
 two words as well, `atomic[[2]u64]`. A loop that waits by loads is bounded (section 9.3), or uses `wait_while`.
 
 **One width.** What an atomic does while an access of another width touches a part of it, vendors leave open. So a place
@@ -2343,6 +2343,11 @@ start`, what holds for it, and one that says nothing is refused [`frequency-unst
 | `needs .fixed_frequency;` | the target promises that a cycle always takes the same time, and no duration in seconds depends on a labelled value either |
 | `declare rules: policy(open_channel: .clock_frequency);` | the frequency may tell something about labelled values. The build report repeats this; everything else said here holds |
 
+```gabbro
+// std/core.gab, continued
+pub union timing_channel { clock_frequency; }
+```
+
 No other channel can be opened. Both lines together, a `policy` outside the program file, or such a `needs` in a library
 that a program with an open channel uses, are refused [`policy-misplaced`]; so no library opens the channel for a
 program, and none hides that it relies on a closed one.
@@ -2719,7 +2724,7 @@ every plain one, `min` and `max` of every number. Only clauses have `old`, `writ
 
 ### 14.2 Computing
 
-Everything in this section is an ordinary function (section 25.1) with the meaning of the middle column, and costs at
+Everything in this section is an ordinary function (section 24.1) with the meaning of the middle column, and costs at
 most the steps of the last column where no instruction does it. `T` is an integer type of `w` bits in the first table
 and a floating type in the next two; a `vec` or `tile` is worked lane by lane. Above 64 bits it is four times the steps.
 
@@ -4400,7 +4405,7 @@ and `d` [`kernel-mismatch`]. The queue, rings, tables, doorbells and fences of t
 pub fn count_of[D: device_name]() -> usize;
 /// Ends the work of a device that hangs: its tickets fail, and their loans can be taken back.
 pub fn reset[D: device_name](index: usize) requires index < count_of::[D]() uses wait event;
-/// The device has the ability, instruction or promise `c` (section 25).
+/// The device has the ability, instruction or promise `c` (section 24).
 pub fn has[D: device_name](index: usize, c: target.capability) -> bool requires index < count_of::[D]();
 /// A queue of the device index; Unsupported where the machine has none of the listed families.
 @fresh pub fn open[D: device_name](index: usize, slots: usize, until: instant) -> own[queue[D]] else Unsupported
@@ -4465,7 +4470,7 @@ pub fn resources.take(self: &mut Self, index: usize) -> optional[lent[R, D, .rea
 
 ### 19.5 Units with a fixed function
 
-A unit is reached by functions that exist on every target; where the unit is missing, the body runs (section 25.1).
+A unit is reached by functions that exist on every target; where the unit is missing, the body runs (section 24.1).
 `matrix.rows::[S, T, U]()`, `columns` and `inner` tell the shape that the family multiplies at once for these types, and
 are 1 where it has no unit: a tile is one element then, and a lane computes it alone. So one kernel fits all shapes, in
 its header too, `on grid(parts(n, matrix.rows::[S, T, U]()), group: .best)`, and the checker decides it for each shape
@@ -4762,7 +4767,7 @@ Every description has `architecture`, `byte_order`, `boot` and `has`; a hosted o
 | `library` | `library_calls(start_thread:, end_thread:, sleep:, wake:, clock:, date:, random:, end_program:)`, each the name of an entry of `calls` (section 12.5) |
 | `values`, `ignored_signals`, `stop_signals` | constants of the system that differ between architectures; the signals that a stranger can cause; those that ask the program to end (section 12.5) |
 | `firmware_calls` | `.monitor` or `.hypervisor`, the level that answers calls by number (section 16.10); absent where the architecture has one way |
-| `has` | abilities and promises of section 25 |
+| `has` | abilities and promises of section 24 |
 | `disturbance`, `reserved`, `idle_states` | sections 16.9, 16.10, 16.4; `reserved` lists areas of `memory` that firmware keeps |
 
 | Kind of interrupt controller | Hardware |
@@ -4792,23 +4797,12 @@ formats exist, that kernels fit each family, and that stacks, deadlines and budg
 
 ### 21.4 The weakest contract
 
-A program is written for the weakest hardware; the compiler leaves out what a stronger one gives.
+A program is written for the weakest hardware, and the compiler leaves out what a stronger one gives: an order at every
+atomic, `lend` around every use by a device, `invalidate` before a changed translation. Three things have a word because
+only the program knows whether they matter: `flushed[f32]`, where small floats do not; the policy `deterministic`, where
+the bits of a NaN do; `load_grouped`, where memory already has the order of a matrix unit. Section 26.2 says what each
+costs, and where nothing.
 
-| Difference | What the source says | Left out where not needed |
-|---|---|---|
-| order of memory accesses | an order at every atomic; no plain access without a lock or handover | barriers and ordered instructions on strongly ordered processors |
-| stores that overtake a relaxed load | nothing | the branch behind each `.relaxed` load on AArch64 and RISC-V; on an accelerator the wait for the loaded value before the next store. No cache is invalidated |
-| division and roots | `/`, `sqrt`; `x * c` where `c` is a constant and exactness allows; `flushed` | a routine of 10 to 40 instructions: whole numbers in vectors, on accelerators every division and root except those of `flushed`; for 64 bits there several times as many |
-| the smaller and larger of two floats | `min`, `max` give the number beside a NaN and order `-0.0` before `0.0` | one instruction where the hardware has this rule, else up to four |
-| small floats on accelerators | `flushed[f32]` where they do not matter | for `f32`, code of several steps for each operation where `.float32_subnormals` is missing |
-| delivery of interrupts while idle | `wait_for_interrupt(q)` gives up the `quiet` while it waits | nothing: a processor that can wake without delivering delivers afterwards |
-| coherence of device transfers | `lend` and `take_back` | cleaning and invalidation of caches |
-| order towards a device | `start`, `read`, `before_device` (section 17.2) | barriers, where stores and device accesses stay in order; not for memory whose stores are combined |
-| change of a translation | `take`, `invalidate`, then `set_leaf`; `lend` and `split` do it themselves | small pages in the kernel's own map, where the hardware replaces a page by one of another size at once |
-| invalidation, on other processors too | `lend`, `set_leaf`, `take_back` | that after adding an entry; that at `activate` where address spaces have tags; calls to other processors where one instruction reaches all, and all calls for a space that was active on this one only |
-| instruction caches | `code.publish`, a loan for `.execute` | everything but the serialisation |
-| order of elements that a matrix unit wants | `matrix.load`; `load_grouped` from memory that has the order already | bringing the tile into order at each load, where the unit takes rows as they lie |
-| bits of a NaN | the policy `deterministic`, if they matter | only under this policy a comparison and a selection before a computed float is seen as bits; processors with a single NaN need none |
 
 # Part III: The definition
 
@@ -5322,9 +5316,424 @@ The extensions, in the order in which they are worth having:
 | X27 | parts that come, go or fail | a node with its own limit that appears and leaves when nothing of it is in use; an access that ends in the event *memory lost* for the holder of the page; an ability that holds on a set of processors | the first four rows of section 16.12 |
 | X20 | released loan | `grant` and `share` with the mark `released`, admitted where the context has a declared release for this holder | labelled memory for a device (13.2) |
 
-## 24. The first two stages
+## 24. Capabilities
 
-### 24.1 Stage M0.0a
+### 24.1 An instruction is a function
+
+Whatever a processor or a unit can *compute* is a function with a body in Gabbro. The body is the whole meaning: ties,
+saturation, NaN, the order of the steps, for every argument. The compiler has a table of rows, each a function, a target
+and the instructions that give the result of this body there for all arguments, with a proof. A call of a function that
+has a row becomes those instructions. The key of a row is the core text of the function, compared as it is, so a
+function of the standard library has no advantage over the same text in a program. A program that misses an operation
+therefore writes it: it is right on every target at once, and fast where the compiler has a row.
+
+```gabbro
+// signal/pairs.gab
+/// Lane i is the sum of two products, held within the ends of i16.
+pub fn add_pairs(a: vec[u8, 32], b: vec[i8, 32]) -> vec[i16, 16]
+    costs 2000
+{
+    let mut sums: vec[i16, 16] = [0; 16];
+    for i in 0 ..< 16 {
+        let first = (a[2 * i] as i32) * (b[2 * i] as i32);
+        let second = (a[2 * i + 1] as i32) * (b[2 * i + 1] as i32);
+        sums[i] = saturate::[i16](first + second);
+    }
+    return sums;
+}
+```
+
+The bodies that have rows are public, so a program copies or calls them. Such modules, beside sections 14.2 and 19.5:
+
+| Module | Kind of rows | x86-64 | AArch64 | RISC-V | accelerators |
+|---|---|---|---|---|---|
+| `std.bits` | counts, fields, carries, wide products, `bits.choose(m, a, b)` | `BMI`, `ADX`, `VPTERNLOG` | base, `CSSC`, `BSL` | `Zb*` | bit field and 24-bit products |
+| `std.simd` | selection, lookup, packing, reduction, dot products, sums of distances, `load_groups` of 2 to 4 | `AVX2`, `AVX-512`, `VNNI`, `GFNI` | `NEON`, `SVE`, `DotProd` | `V` | subgroup shuffles, packed dot products |
+| `std.cipher`, `bits.carryless_multiply`, `bits.checksum32c` | rounds, polynomials, products of 52 bits | `AES`, `SHA`, `PCLMUL`, `SSE4.2`, `IFMA` | `Crypto`, `CRC32` | `Zk*`, `Zvk*` | - |
+| `std.approx` | estimates with a refinement | `RCP14`, `RSQRT14` | `FRECPE`, `FRSQRTE` | `V` | native functions |
+| `std.matrix` | outer and dot products of tiles | `AMX` | `SME` | - | matrix cores |
+
+The name of a function is a capability: `target.has(add_pairs)` is true where a row exists, and `needs add_pairs`
+refuses the program where it does not and names the nearest row with the same types. The build report lists each call
+that runs its body because the processor has no row, with its place and its steps, as it does for accelerators (section
+19.7). With type arguments the question is about that instance, `needs bits.deposit::[u64]`. For labelled arguments only
+a row whose duration does not depend on them counts. An estimate (`std.approx`, names in `_approx`) has a bound in place
+of a body, proved for its row.
+
+What a machine does to the *world*, to memory of others, devices, order, waiting or its own state, is no function with a
+body. It is an operation of the library that needs a right, and there the list is closed.
+
+### 24.2 Abilities and promises
+
+*Ability*: the target can do it; without it the form is refused, or stands under `when`. *Promise*: a row of the
+catalogue in `core/Core/Trusted/Platform/Hardware.lean`; it is selected by `needs` or by the form that rests on it.
+
+| Capability | Kind | Meaning or row |
+|---|---|---|
+| `.atomic_double`, `.unaligned_access`, `.registers_wait` | ability | update of two words; any alignment for plain accesses; a processor can sleep until a word changes |
+| `.float16`, `.float64` (accelerators), `.bfloat16` | ability | the type exists |
+| `.address_tags`, `.global_pages`, `.large_pages`, `.device_large_pages`, `.execute_only` | ability | translation; all but the last change speed only |
+| `.interrupt_messages`, `.interrupt_priorities`, `.unmaskable_interrupts`, `.user_interrupts`; `.whole_store`, `.answered_store`; `.guests`, `.nested_guests`, `.confidential_guests` | ability | sections 16.3, 17.5; 17.1; 18.1 |
+| `.memory_tags`, `.pointer_authentication`, `.shadow_stack` | ability | used by the compiler as a second defence; no meaning in the language |
+| `.subgroup(n)`, `.cooperative_grid`, `.unified_memory`, `.device_to_device` | ability | accelerators |
+| `.checked_code` | ability | the final code of the family comes from the verified compiler (section 19.7) |
+| `.float32_subnormals` | ability | without it, small floats are computed by code of several steps (section 26.2) |
+| `.confined`, `.isolated_memory`, `.partitioned` | promise | `confined`, `isolated`, `partitioned`; selected with devices, parties and isolated domains |
+| `.reliable_memory`, `.reliable_processor` | promise | `reliable`, selected without a fault policy; `reliableCompute`, always |
+| `.bounded_time`, `.monotonic_clock` | promise | `bounded`, `monotonicClock`; selected with limits and clock reads |
+| `.data_independent_time`, `.equal_time_compare` | promise | `dataIndependent`, `compare` |
+| `.fixed_frequency` | promise | the clock frequency is fixed; selected only by `needs` in the program file (section 13.1); a part of `dataIndependent` until X25 |
+| `.speculation_barrier`, `.speculation_follows_code`, `.buffer_sampling_off` | promise | rows of the same names |
+| `.time_flush` | promise | `timingFlush` |
+| `.lend_in_place(y)` | promise | `confined`, for the device or accelerator `y`: a unit stands before it (`transfers: .translated`), or the contract of the system says that it takes the right back. Every `lend` to a device selects it; one found at run time has it (17.1) |
+| `.device_coherent`, `.translation_flush` | promise | `dmaCoherent`, `iommuFlush` |
+| `.message_ordered`, `.interrupts_delivered` | promise | `messageOrdered`: a message comes after the earlier stores of its device (17.2); `lineDelivered`, selected by an entry `on interrupt` (16.3) |
+| `.persist_atomic` | promise | `persistAtomic` |
+| `.random_source`, `.cryptography`, `.authentic_link` | promise | `freshRandom`, `crypto`, `authenticLink` |
+| `.no_signals`, `.no_crash`, `.multi_copy_atomic` | promise | `noSignals`, `noCrash`, `multiCopyAtomic` |
+
+**Nothing else is assumed.** What a declaration says about the outside is a row of the catalogue, to which the facts of
+a board in its description belong, a line of the contract that the description of a hosted system states, or it is
+refused. A party promises nothing. The build report lists the selected rows and lines, and each has its reason in the
+source: the capability, the declaration or the form.
+
+Every program selects `reliableCompute`, `imageIntact`, `fair`, `noUndeclaredAccess`, `residentPrivate`,
+`noPhysicalObservation`, `noRestore`, `stableHw`, `noPartialReset` and `zeroesFresh` without naming them.
+
+## 25. What is not covered
+
+There is no assembly in Gabbro and no intrinsic of a compiler. These tasks have no form, or one with a limit:
+
+- *Memory controller training and cache used as memory* before main memory works: unreliable memory has no model.
+- *Transactional memory*: its fall-back path is a lock. *Code with an exact encoding*: only data is placed exactly.
+- *Handing the machine to another image*, as a loader of foreign systems does: the image that follows holds all memory
+  with every right, so nothing said here would outlast it.
+- *New microcode for a running processor*: the rows are facts about one state of it. *Atomic accesses of another width
+  to the same place* (section 11.3): a lock exchanges its whole word. *Stores past the caches* are the compiler's.
+- *Names of machines*: `std.sockets` takes addresses. A program asks a name server of its choice by `Packets`.
+- *Transfers without a copy to a device that no translation unit stands before*, and to a system or program below or
+  beside a hosted one: nothing could end the loan. They have a room of their own (section 10.5).
+- *Systems whose calls have no fixed numbers*, Windows and macOS among them: they are entered only through a library of
+  their maker, which is foreign code inside the program (section 12.6).
+- *Other programs, kinds and times of files, calendars, certificates of web servers*: `std` has nothing for them. A
+  program declares the calls (section 12.5), and writes the rest, such as RSA and the curves of NIST, in Gabbro.
+- *The clock frequency*, where the program file opens that channel (section 13.1). Who can start the work again and
+  again and measures its seconds, or the power it takes, may then find out bits of a key, which has been done over a
+  network. Order, addresses and numbers of cycles still tell nothing. The program file and the build report show it.
+- *Floats on labelled values*; *SHA-384*, and so the suites of TLS that need it: `std.crypto` has SHA-256.
+- *Writing back a whole cache*: `lend` and `persist` name what they maintain. *The guest side of a confidential
+  machine*.
+- *Exact cycle counts*, beyond `time.limit` and `pause_at_least`; *machine code that a program makes*; *a place to jump
+  back to*, which would leave linear values behind; *an arbitrary address of the kernel*: a debugger runs outside.
+- *Stopping inside a kernel* of an accelerator, or text from it: a kernel writes what it wants to show into an array.
+- *Numbers of a block that share one scale, views with another order of elements*: a kernel multiplies out, or copies.
+- *Undocumented units of an accelerator* are reached only through the vendor's own component. *Equal lanes of one
+  vector, SHA-1, SM3 and SM4* have no row: a program writes them.
+- *Drawing beyond section 20*: several samples for a pixel, stencil, cube maps, geometry made between the stages, video,
+  and the way of a picture to a screen, which is a driver or a party that gets the image as a loan.
+- *A group that waits for another group*, as the fastest scans do: groups need not run at the same time.
+- *Units that search for rays*: what they find at an edge has no common rule. A kernel walks a tree in memory.
+- *Strict priority among threads*, as the real-time classes of POSIX: later threads could overtake for ever (section
+  16.5). *Queues for one kind of work, or with a priority*: the device orders them. *One loan for `.read` to devices of
+  different roles*: each gets its own, or a copy.
+- *Protection keys* of pages: a right is held by a type, not by a register. *Targets with addresses of 32 bits*, or with
+  protected ranges in place of pages: no rule of the language fixes a width, but the table of architectures has only
+  three of 64 bits.
+- *Raw identification registers*: `target.has(f)` tells what a program may use. *Probes at any function of a running
+  program*: `static_choice` places them. *Flags for inexact floats*: directed rounding and `fma` tell the same.
+- *Guests of a different instruction set* need an emulator written in Gabbro. A guest moves to another machine only if
+  its interrupt controller and clock are records of the program; the state of those in hardware cannot be read.
+- *Sequences of a user program that the kernel restarts when it interrupts them*: the program's text would have to run
+  partly and again. A hosted program uses `per_context` data or an uncontended atomic.
+
+## 26. Cost
+
+### 26.1 What the rules save at run time
+
+Each row is a fact that the rules give and the checker decides; the compiler omits tests only from such facts.
+
+| Excluded | Fact | What the compiler does with it | Where it ends |
+|---|---|---|---|
+| two names for one place, one of them writing (7.3) | every `&mut` and `&` parameter is without alias, inlined or not, in both directions | keeps values in registers across stores and calls; vectorises, reorders and splits loops without a test for overlap or a second version; moves a load out of a loop; drops a second test | a call that takes the place by `&mut` or writes it by `uses`; `with x.lock()` of the object; the types listed in 7.3 |
+| overflow, index outside, division by zero, shift too far (6.2) | each operator has its exact result | no tests; a counter in a wider register; addresses computed once per loop | `+?`, `get`, `convert`, which are written tests |
+| effects that the header omits (7.1) | a call without `uses` depends on its arguments only | merges equal calls, moves one, drops an unused one, since every call ends (9.3), runs two at once | `uses` items; across modules what the header says |
+| hidden failure (8) | every exit of a call is in the text | moves code across a call that cannot fail; no tables for unwinding, no landing code | `else` |
+| reading memory without contents (10.1) | what is read was written | no zeroing for safety; `uninit` and `allocate_unwritten` cost nothing | `allocate` of `zeroable` arrays, which promises zeros |
+| unguarded sharing (11) | what a context or lock holder has, nobody else touches | plain accesses instead of atomic ones; values in registers during the whole `with` block | the end of the block; `atomic`, which gains nothing |
+| use after the end, forgotten owners (10.1) | the place where each object ends | frees there; updates a moved value in place; no reference counts, no collector | `common`, `published`, which count or wait by name |
+| values outside a contract or range (6.1, 7.1) | `ensures`, `requires`, ranges, invariants | removes branches and cases, narrows the stored width | outside values; across `pub` only what the contract says |
+| secrets without a label (13.1) | which values are secret | constant time and barriers only for labelled values; branches everywhere else | results of labelled values; the settings of the machine (13.1), which one label selects for every context |
+| a right without its type (idea 2 of section 1) | a module can touch only what it was given | calls between modules that do not trust each other need no copy and no switch of address space | foreign code; secrets of another domain, which need `cpu.switch_domain` against clocks and speculation |
+
+No row covers outside values, which are known only by their type, hardware faults outside the selected policy, or
+floats: a sum of floats is never reordered, because its result would change. `size_of::[R]()` of a record is the size
+that follows from its fields in descending order of alignment; the compiler may use less, so the visible number does not
+fix the order. `debug.backtrace` gives places in the text of the image, not addresses.
+
+### 26.2 What the compiler adds
+
+This table is complete: everything that runs without standing in the source as an operation of its own. Where the table
+or a signature gives a number, it is part of `costs`; the rest is in the time of the step it belongs to, which the
+duration rows of the target bound (section 15). The build report names each place.
+
+| Where | What is added | Nothing is added |
+|---|---|---|
+| an atomic, `lock`, a handover | barriers and ordered instructions for the order it has | on strongly ordered processors, but for `.sequential` |
+| a `.relaxed` load whose result is used | a branch that is never taken; on an accelerator the wait for the value before the next store | on x86-64 |
+| `/`, `%`, `sqrt` | a routine of 10 to 40 instructions for whole numbers in vectors and for all numbers on accelerators, several times as many there for 64 bits | for single numbers on processors; with `flushed` |
+| `min`, `max` of floats, which give the number beside a NaN and order `-0.0` before `0.0` | up to four instructions | where one instruction has this rule |
+| `f32` on accelerators | code of several steps for each operation | with `.float32_subnormals`; with `flushed` |
+| a float seen as bits under the policy `deterministic` | a comparison and a selection | on processors with a single NaN; without the policy |
+| `load_grouped`, `matrix.load` | bringing the tile into the order of the unit | where the unit takes rows as they lie |
+| `time.now` and what reads the clock, in a hosted program | a call of the system | in a kernel; in a wait with `until:` |
+| `start`, `read`, `before_device` | the barrier towards the device | where stores and device accesses stay in order, but not for memory whose stores are combined |
+| `lend`, `take_back`, `free`, `split` | cleaning and invalidation of caches, the confirmation of all processors, as the bound in section 10.5 says | for coherent devices; after an entry was only added; where one instruction reaches all processors, or the space was active on this one only |
+| `activate` | invalidation of the old translations | where address spaces have tags |
+| the kernel's own map, where a page is replaced by one of another size | small pages from the start | where the hardware replaces it at once |
+| `code.publish`, a loan for `.execute` | cleaning of the instruction caches; the serialisation always stays | where the caches are coherent |
+| an entry from foreign code, `user.run`, `guest.run` | the change of the stack, clearing the registers that the other side sees; the change of the mode for constant time if the program has it | |
+| `user.run`, or code of a kernel that computes with vectors | the exchange of their registers, `8 * cpu.vector_state_bytes` steps | until another state or such code uses them |
+| the end of a labelled value | 16 steps for each byte that is overwritten | for a value without a label |
+| an access to labelled data that a wrong prediction could reach | a barrier | without labels |
+| a label anywhere in the program, or `random.public` | the mode for constant time in the whole address space (section 13.1) | for user programs and guests without secrets |
+
+### 26.3 What checking costs
+
+`n` is the size of a function, `c` the size of one clause with the facts it uses. The work is per function, can run in
+parallel and is reused until the text or an interface it uses changes. All of it is linear, except:
+
+| Feature | Cost |
+|---|---|
+| ownership and borrows | `n` times the borrows alive at one time; one query for two indices of one array |
+| clauses | one condition for each goal, however many ways lead to it; each at most its `clause_steps`, a million unless the source says more |
+| loop invariants | the candidates of section 22.8, at most `v * t` for each loop, each removed at most once |
+| ranges and overflow; disjointness of passes and lanes | one bounded query for each operation that ranges leave open; one for each pair of accesses to one array in a phase |
+
+Of a generic body only types are substituted for each instance; a constant has at most `constant_steps`. There is no
+analysis of the whole program: the root module adds only the lock order, the sums of budgets, the entries that touch
+each static, and the reachability of declared entities, all linear in the interfaces.
+
+## 27. Refusals
+
+A refusal has a stable name, a source span, the declaration it concerns and, where a value decides, the values that show
+the error; for a generic instance or a derived form also the chain of spans from the use to the declaration. The last
+column has what a program usually changes.
+
+The refusals that a new program meets first, each in the line where it stands:
+
+```gabbro
+use std.memory, std.time;
+
+declare app: domain(level: .public, memory: 1 << 20);
+
+interface Desk { declare lamp: device[Lamp]; }
+
+declare desk: platform[Desk];
+declare stray: interrupt(number: 7); // refused [platform-fact-outside]: 7 is a fact of one board
+
+layout Lamp { on: register[u32, .write] at 0; }
+
+static total: locked[u64] = locked.new(0);
+static count: locked[u64] after total = locked.new(0);
+static events: spin_locked[u64, .thread] = spin_locked.new(0);
+static ready: spin_locked[[1024]u64, .thread] = spin_locked.new([0; 1024]);
+static own_count: per_context[u64] = per_context.new(0);
+
+fn exchange(a: &mut []u32, b: &mut []u32) { }
+
+fn twice(xs: &mut []u32) {
+    exchange(xs, xs); // refused [borrow-conflict]: a and b would be one place
+}
+
+pub fn reset() {
+    with t = total.lock() { *t = 0; } // refused [contract-missing]: the header needs `uses lock total, wait`
+}
+
+fn wrong_way() {
+    with c = count.lock() {
+        with t = total.lock() { *t = *c; } // refused [lock-order]: count is declared after total
+    }
+}
+
+fn tick() on interrupt(line: .timer, priority: 1) {
+    with e = events.lock() { *e +|= 1; } // refused [interrupt-deadlock]: the thread below may hold it
+}
+
+fn add_up() -> u64 {
+    let mut sum: u64 = 0;
+    with r = ready.lock() { // refused [hold-too-long]: 1000 times 1024 passes
+        for _ in 0 ..< 1000 { for x in r { sum +%= *x; } }
+    }
+    return sum;
+}
+
+fn wait_with_it(t: instant) {
+    with n = own_count.mine() { time.sleep_until(t); } // refused [guard-across-wait]: a task gives its worker away
+}
+
+fn fill(xs: &mut []u32) on grid(xs.len) {
+    let x = memory.allocate(xs.len) else { return; } // refused [kernel-form]: a lane has no heap
+    x.free();
+}
+
+fn spread(xs: &mut []u32) {
+    let mut j: usize = 0;
+    for i in 0 ..< xs.len / 2 {
+        xs[j] = 0; // refused [clause-needed]: the loop needs `invariant j == 2 * i`
+        j += 2;
+    }
+}
+
+fn blink() on worker(domain: app, count: 1) { desk.lamp.on.write(1); }
+
+fn shine() on worker(domain: app, count: 1) { // refused [race-possible]: two entries have the lamp
+    desk.lamp.on.write(2);
+}
+```
+
+```gabbro
+// platform/bench.gab
+use platform.pc;
+
+interface Bench { declare lamp: party; }
+
+declare bench: platform(like: pc, has: [.unaligned_access]);
+
+implement Bench for bench { } // refused [role-unfilled]: the lamp of this board is missing
+```
+
+`capability-missing` stands where code asks for more than each listed target has: `needs .atomic_double;` in a module
+for the board above, or a `lend` to a device that no unit stands before.
+
+<!-- refusals -->
+| Name | Refused | Usual repair |
+|---|---|---|
+| `syntax-error` | text that the grammar does not produce; the report lists the tokens that could follow | write one of the tokens listed; often a `;` is missing before |
+| `body-missing` | a function without a body or constant without a value outside an interface or standard module | write the body or value; a declaration without one stands only in an interface |
+| `name-unknown` | a name that nothing in scope has; the report gives the nearest names | `use` the module, or one of the names given |
+| `access-private` | a private declaration or field used in another module | a `pub` function of that module, or `pub` at the field |
+| `name-shadowed` | in stage M0.0a: a declaration with the name of a standard declaration | another name |
+| `name-twice` | two declarations, or a field and a method, with one name | another name for the inner one |
+| `module-cycle` | modules that use each other in a circle | move what both need into a third module |
+| `foreign-method` | a method declared outside the module of its type | a function with a parameter, or an interface of this module |
+| `type-mismatch` | a value of another type than the place expects | convert (`as`, `convert`), lend (`&x`, `&mut x`) or read (`*x`) |
+| `type-needed` | a literal, `.case` or generic argument whose type follows from nothing | `let x: T =`, or `f::[T](...)` |
+| `argument-mismatch` | an argument that is missing, surplus, repeated or wrongly named | name the arguments as the header does |
+| `return-missing` | a function with a result whose end can be reached | a `return` on each way, or `assert false;` where none arrives |
+| `assign-immutable` | a change of a name or place that is not `mut` | `let mut`, or `&mut` in the header |
+| `unknown-attribute` | an attribute that does not exist | one of section 3.2 |
+| `attribute-impossible` | an attribute that the compiler cannot honour here | remove it, or do as the report says |
+| `when-not-constant` | a `when` condition that needs a run-time value | `if` |
+| `capability-missing` | use of an ability that the target or the enclosing condition does not provide, such as a `lend` that would have to copy | `needs c;`, or the code under `when target.has(c)` with an `else` |
+| `role-unfilled` | a role of an interface that the platform description leaves out, fills twice or fills with another type | fill the role in the `implement` of the description |
+| `platform-fact-outside` | an address, port or line number outside a platform description | a role in the interface of the board, the number in its description |
+| `not-in-model` | a form whose core extension does not exist | the form named in the report, until the extension exists |
+| `overflow-possible` | `+ - * << as` whose result may not fit; the report gives operand values | a range in the type, a `requires`, a test before, or `+%`, `+\|`, `+?` |
+| `division-by-zero` | a divisor that may be zero, or a quotient that does not fit | test the divisor, or `n: u32 in 1 ..= m` |
+| `shift-too-far` | a shift count that may reach the width | a count of a type with a range, `u32 in 0 ..< 32` |
+| `index-unproven` | an index that may lie outside; the report gives index and length | test it, `for i in 0 ..< xs.len`, or `xs.get(i)` |
+| `length-mismatch` | a copy between parts whose lengths may differ, or another length behind a `&mut` at a return | `requires a.len == b.len`, or copy a part |
+| `read-before-write` | a place read before it was written | write it on every way before |
+| `size-unknown` | a vector of native length in a record, array, layout or static | a fixed length, `vec[T, 16]` |
+| `large-copy` | an implicit copy of more than 64 bytes | a borrow, or `.copy()` |
+| `result-unused` | a call without effects whose result is not used, or another expression that stands as a statement | use the result, or `let _ =` |
+| `match-incomplete` | a `match` that omits a case | the cases listed, or `_` |
+| `match-overlap` | a case or value matched twice, or a `_` for which nothing is left | remove one |
+| `layout-overlap` | two fields that share bits | other places, or `@bank` for registers chosen by a mode |
+| `layout-outside` | a field beyond the size of its layout | a larger `@size` |
+| `invariant-broken` | an invariant that may not hold where the value becomes visible | change the fields that belong together before the next call or the end of the block |
+| `clause-needed` | a private function or loop for which inference finds no sufficient clause; the span is the place for it | write the clause at the place shown; the candidates found are listed |
+| `clause-form` | a clause outside the grammar of section 22.7; the span is the smallest expression that leaves it | name a part with `let`, use `view` for products of extents, or `check` |
+| `clause-undecided` | a clause that was not decided within its steps; the report gives their number | an `assert` of what is missing before it, a smaller function, more `@clause_steps`, or `check` |
+| `clause-too-large` | a condition larger than the declared `clause_size`, or above a limit of section 22.7 | split the function, or `assert` in between |
+| `check-impossible` | a `check` of what only clauses have, or code cannot compute | a clause, or a condition over values |
+| `check-limit` | more `check`s than the policy allows | raise `checks:`, or help the checker with an `assert` |
+| `contract-missing` | a `pub` function that needs a clause it does not state | add the clause that the report prints |
+| `contract-mismatch` | a function or implementation that does not conform to the contract of the type or interface | a weaker `requires`, a stronger `ensures`, fewer `uses` in the function, or another type |
+| `interface-mixed` | an interface with roles and functions | two interfaces |
+| `driver-lock` | a lock in a driver that the library calls under any lock, of another level than `.interrupt` or under a second one | `spin_locked[T, .interrupt]`, one at a time |
+| `requires-unproven` | a call whose `requires` may be false | test before the call, or pass the condition on as an own `requires` |
+| `ensures-unproven` | a return at which `ensures` may be false, or a body that may take more than its `costs` | an `assert` or `invariant` that shows it, or a larger bound |
+| `assert-unproven` | an `assert` or a `check` that is false for some values | an `if` where the data may be so; else an `assert` or `invariant` before it |
+| `unknown-use` | an item of `uses` with an unknown first word | one of the words of section 7.1 |
+| `out-unwritten` | an `&out` parameter that is not written completely | write all of it, or `ensures written(x) == n` |
+| `borrow-conflict` | a use of a place that is borrowed exclusively, or a change of one that is borrowed | end the first borrow before: use it earlier, name disjoint parts, or copy the value out |
+| `source-missing` | a signature whose result borrows without a source, or is `&mut` from a `&` argument that gives no exclusive right | `from a` at the result, or a `&mut` parameter |
+| `not-a-place` | `=` or a mutable borrow of an expression that is no place, often after a missing `;` | a name on the left side; look at the end of the line before |
+| `borrow-escapes` | a borrow that may outlive its place | return the owner or a copy, or start inside a `scope` |
+| `borrow-stored` | a borrow, or a function of a loaded module, in a record, union, static or heap object | an owner, a handle, an item or an index |
+| `used-after-move` | a use of a value that was moved or consumed | `&x` at the earlier call, or give the value back |
+| `value-leaked` | a linear value that a path does not consume | consume it on that way: `free`, `take_back`, `wait`, or return it |
+| `made-twice` | a writer or a durable region that a second place of the program makes | make it once, in the first value of its static |
+| `wrong-pool` | a slot or handle used with another pool | the pool that made it |
+| `memory-kind` | a memory kind that the pages or the target cannot have | a loan for `.read_write`, or no atomic in the type |
+| `not-page-memory` | memory offered to a device, space or guest that is not whole pages | `pages.allocate_slice` or `allocate_value` |
+| `instance-limit` | more or deeper generic instances than declared | a parameter of a type `dyn I`, or a larger `instances:` |
+| `implementation-twice` | two implementations of an interface for one type | remove one, or a type of its own around it |
+| `no-measure` | a loop or recursion without a decreasing measure or bound | `decreases e`, or `bounded n` with an `else` |
+| `stack-too-small` | an entry whose stack need exceeds its stack | a larger `stack:`, `x.free_all()`, or a loop instead of the recursion |
+| `failure-unhandled` | a call that can fail without `else` or `?`, also as a part of a larger expression with an `else` | `?`, or an `else` |
+| `handler-falls-through` | a handler after `let` or an assignment, or the block of a `check`, that reaches its end | `return`, `break`, `continue`, or `else v` |
+| `statement-unreached` | a statement that no way reaches, after `return`, `break`, `continue` or a call that never returns | remove it, or the exit before it |
+| `defer-leaves` | a `defer` block that leaves itself by `return`, `break` or `continue` | a value that is set there and tested behind the block |
+| `guard-escapes` | a guard that is stored, returned or passed on | do the work inside the `with`, or give `&mut T` to a function |
+| `bound-unhandled` | a bounded loop without `else` whose bound may be used up; an `else` behind a loop without a bound | an `else` for the case that `n` passes do not suffice, or none |
+| `loop-without-progress` | an endless loop with a pass that neither waits, asks nor synchronises | a wait with a deadline in each pass, or a bound |
+| `passes-conflict` | two passes or lanes that may touch one place, one of them writing; the report gives both | write only at the index of the pass; else section 19.8 |
+| `entry-called` | an entry called like a function | `f.start(...)`, or a function that both call |
+| `unshared-static` | a mutable static without a sharing type | `locked`, `atomic`, `per_context` or `published` around the type |
+| `lock-order` | a lock taken against the declared order, or a join under a lock that the joined entry takes | take them in the order declared, or declare `after` |
+| `guard-twice` | a second right to this processor or context while one exists | hand the right on as a parameter, `q: &mut cpu.quiet` |
+| `join-order` | entries that join each other in a circle | end one of them by a message instead of a join |
+| `hold-too-long` | a lock held for more steps than allowed | copy out under the lock and work behind it, or a larger `hold_steps:` |
+| `wait-under-lock` | a wait for the outside under a lock; a sleeping lock under a spinning one or with preemption off | leave the `with` before waiting, or `lock_when`, or `locked[T, .outside]` |
+| `interrupt-deadlock` | a lock of thread level in an interrupt entry, or any shared lock in an unmaskable one | `spin_locked[T, .interrupt]`, or hand the work to a thread |
+| `wait-in-reader` | a wait inside a reader section of a published value | copy what is needed out of the section |
+| `order-invalid` | a memory order that the operation cannot have | the order named in the report |
+| `atomic-width` | an atomic wider than the target accesses in one piece, or reached at another width too | a smaller type, or a lock |
+| `order-missing` | a store into a register, or a return, that a store into memory of the device may overtake; a copy out of memory of a device that nothing orders after its stores | `loan.before_device()`, or a read of the device before the copy |
+| `handover-conflict` | a handover by an atomic that a second context may store to, or whose set of places can shrink | one context that stores, an exchange, or a set that only grows |
+| `race-possible` | a plain access to a place that another context may touch at the same time | a lock, an atomic, or one context that has it |
+| `guard-across-wait` | a guard held across a wait of a task or a switch of threads | end the `with` before the wait |
+| `declaration-argument` | a `declare` with an unknown, missing or wrong argument | the arguments of section 3.3 |
+| `policy-misplaced` | a policy or a line about the frequency outside the program file, or both lines about the frequency | the program file, with one of the two lines |
+| `declaration-unused` | a declared entity that nothing uses | remove it |
+| `outside-type` | a type that crosses the boundary without fixed bytes, or comes in with invalid bit patterns | a layout with fixed places, `be[T]`, or `decode` |
+| `approximate-result` | an operation whose result may differ between runs or targets in a deterministic program | the exact function, or no `deterministic` |
+| `deadline-missing` | a wait for the outside without deadline where one is needed | `until: t` |
+| `shared-access` | a plain read of memory that another party can write, also by a function that takes it as `&T` | copy it first, `shared.copy_in`, and test the copy |
+| `durable-shared` | durable memory given to a device, guest or party | copy it into pages |
+| `answer-stale` | a decision on an answer that is not the last one taken for its question | decide on the last answer |
+| `frequency-unstated` | a program with a label whose program file neither needs a fixed clock frequency nor opens that channel | one of the two lines of section 13.1 |
+| `flow-forbidden` | a value that reaches a lower level; the report lists the path | a channel of that level, or a declared `reveal` |
+| `secret-timing` | a branch, index, bound, failure, division or operation of floats that depends on a secret | `select`, `std.bits`, a loop over all elements |
+| `reveal-undeclared` | a `reveal` that no `declare` permits here | `declare r: reveal(...)` for this function |
+| `key-purpose` | a key used for another purpose | a key of that purpose, derived for it |
+| `reflected-tag` | tags made and verified in one context that is not declared for both sides | two contexts, or `both_sides: true` |
+| `fault-policy-missing` | `protected` without a declared fault policy | `policy(faults: .single_bit)` |
+| `crash-unsafe` | durable contents after some crash that may violate the invariant | persist the data before the word that makes it valid |
+| `time-unprovable` | a time limit that does not follow from the rows of the target, or an interrupt handler without a bound | a bound for each loop, less work, or a larger limit |
+| `budget-exceeded` | shares or memory of domains above what the platform or a stage has | smaller shares, or more memory in the stage |
+| `deadline-unmet` | a periodic entry or a handler that may miss its deadline | less work in the entry, a longer `deadline:`, or a `period:` at the lines above it |
+| `image-too-large` | an item that does not fit the format or place of its image | another `base:`, format or place |
+| `text-too-long` | a program of the first stage whose core text is longer than its limit | a shorter program |
+| `rights-unsupported` | rights that the translation of the target cannot express | another right for that target |
+| `wait-in-handler` | a wait, allocation or unmasked lock in an interrupt handler | `wake` a thread that waits |
+| `line-twice` | two handlers for one line or exception | one handler that calls both |
+| `register-managed` | a declared register that an operation of the language manages, or a start of one that belongs to a question | the operation named in the report |
+| `register-access` | an access that the register type does not allow | the operation of its type, section 17.1 |
+| `device-unconfined` | a device with transfers that nothing confines; an address in a layout outside those that its declaration names | `transfers: .translated` behind a unit, or the layout named in `layouts:` |
+| `suspend-with-live-device` | a suspend while a device value or lent page is held elsewhere | close the devices and take the loans back before |
+| `rows-shared` | pages of two domains that are too close to resist disturbance | `pages.allocate_at(n, .rows_of(d))` |
+| `kernel-form` | an allocation, lock, recursion or wait for another group in a kernel, a size of subgroups that the group cannot have | memory of the caller, `group.memory`, a loop with a bound |
+| `kernel-mismatch` | arguments of one kernel, or for one device, beside the code of another | code and arguments of one kernel and one device |
+| `barrier-divergent` | a barrier or subgroup operation that not all its lanes reach together | the barrier outside the `if` |
+| `pipeline-mismatch` | stages, targets or state of a pipeline that do not fit | the type that the other stage names |
+<!-- end -->
+
+# Appendix A: The first two stages
+
+## A.1 Stage M0.0a
 
 One entry on words, with arrays on the heap, loops with a measure, channels and questions. This section is complete:
 tokens, grammar, decisions and core text. What the stage accepts, the full language accepts with the same meaning. What
@@ -5627,7 +6036,7 @@ declare row 22           declare asks 0 2       store r11 r22 r23 na 0 1
 declare row 24           declare entry 0 24     r16 = (r16 + 1)
 ```
 
-### 24.2 Stage M0.0b
+## A.2 Stage M0.0b
 
 The grammar of M0.0a with these additions and replacements, and the rules and images (section 23) of the full language.
 Of the steps of the reference machine only `pick`, `mark` and `require` have no form in this stage.
@@ -5662,391 +6071,3 @@ primary         = IDENT | INT | "." IDENT | "true" | "false" | "(" expr ")" ;
 
 This stage has no platform descriptions: a device is declared in the root module without an address, and the start of
 the program supplies its window. `on worker` and `on start` have no `stack:`; the stage has no calls that need one.
-
-## 25. Capabilities
-
-### 25.1 An instruction is a function
-
-Whatever a processor or a unit can *compute* is a function with a body in Gabbro. The body is the whole meaning: ties,
-saturation, NaN, the order of the steps, for every argument. The compiler has a table of rows, each a function, a target
-and the instructions that give the result of this body there for all arguments, with a proof. A call of a function that
-has a row becomes those instructions. The key of a row is the core text of the function, compared as it is, so a
-function of the standard library has no advantage over the same text in a program. A program that misses an operation
-therefore writes it: it is right on every target at once, and fast where the compiler has a row.
-
-```gabbro
-// signal/pairs.gab
-/// Lane i is the sum of two products, held within the ends of i16.
-pub fn add_pairs(a: vec[u8, 32], b: vec[i8, 32]) -> vec[i16, 16]
-    costs 2000
-{
-    let mut sums: vec[i16, 16] = [0; 16];
-    for i in 0 ..< 16 {
-        let first = (a[2 * i] as i32) * (b[2 * i] as i32);
-        let second = (a[2 * i + 1] as i32) * (b[2 * i + 1] as i32);
-        sums[i] = saturate::[i16](first + second);
-    }
-    return sums;
-}
-```
-
-The bodies that have rows are public, so a program copies or calls them. Such modules, beside sections 14.2 and 19.5:
-
-| Module | Kind of rows | x86-64 | AArch64 | RISC-V | accelerators |
-|---|---|---|---|---|---|
-| `std.bits` | counts, fields, carries, wide products, `bits.choose(m, a, b)` | `BMI`, `ADX`, `VPTERNLOG` | base, `CSSC`, `BSL` | `Zb*` | bit field and 24-bit products |
-| `std.simd` | selection, lookup, packing, reduction, dot products, sums of distances, `load_groups` of 2 to 4 | `AVX2`, `AVX-512`, `VNNI`, `GFNI` | `NEON`, `SVE`, `DotProd` | `V` | subgroup shuffles, packed dot products |
-| `std.cipher`, `bits.carryless_multiply`, `bits.checksum32c` | rounds, polynomials, products of 52 bits | `AES`, `SHA`, `PCLMUL`, `SSE4.2`, `IFMA` | `Crypto`, `CRC32` | `Zk*`, `Zvk*` | - |
-| `std.approx` | estimates with a refinement | `RCP14`, `RSQRT14` | `FRECPE`, `FRSQRTE` | `V` | native functions |
-| `std.matrix` | outer and dot products of tiles | `AMX` | `SME` | - | matrix cores |
-
-The name of a function is a capability: `target.has(add_pairs)` is true where a row exists, and `needs add_pairs`
-refuses the program where it does not and names the nearest row with the same types. The build report lists each call
-that runs its body because the processor has no row, with its place and its steps, as it does for accelerators (section
-19.7). With type arguments the question is about that instance, `needs bits.deposit::[u64]`. For labelled arguments only
-a row whose duration does not depend on them counts. An estimate (`std.approx`, names in `_approx`) has a bound in place
-of a body, proved for its row.
-
-What a machine does to the *world*, to memory of others, devices, order, waiting or its own state, is no function with a
-body. It is an operation of the library that needs a right, and there the list is closed.
-
-### 25.2 Abilities and promises
-
-*Ability*: the target can do it; without it the form is refused, or stands under `when`. *Promise*: a row of the
-catalogue in `core/Core/Trusted/Platform/Hardware.lean`; it is selected by `needs` or by the form that rests on it.
-
-| Capability | Kind | Meaning or row |
-|---|---|---|
-| `.atomic_double`, `.unaligned_access`, `.registers_wait` | ability | update of two words; any alignment for plain accesses; a processor can sleep until a word changes |
-| `.float16`, `.float64` (accelerators), `.bfloat16` | ability | the type exists |
-| `.address_tags`, `.global_pages`, `.large_pages`, `.device_large_pages`, `.execute_only` | ability | translation; all but the last change speed only |
-| `.interrupt_messages`, `.interrupt_priorities`, `.unmaskable_interrupts`, `.user_interrupts`; `.whole_store`, `.answered_store`; `.guests`, `.nested_guests`, `.confidential_guests` | ability | sections 16.3, 17.5; 17.1; 18.1 |
-| `.memory_tags`, `.pointer_authentication`, `.shadow_stack` | ability | used by the compiler as a second defence; no meaning in the language |
-| `.subgroup(n)`, `.cooperative_grid`, `.unified_memory`, `.device_to_device` | ability | accelerators |
-| `.checked_code` | ability | the final code of the family comes from the verified compiler (section 19.7) |
-| `.float32_subnormals` | ability | without it, small floats are computed by code of several steps (section 21.4) |
-| `.confined`, `.isolated_memory`, `.partitioned` | promise | `confined`, `isolated`, `partitioned`; selected with devices, parties and isolated domains |
-| `.reliable_memory`, `.reliable_processor` | promise | `reliable`, selected without a fault policy; `reliableCompute`, always |
-| `.bounded_time`, `.monotonic_clock` | promise | `bounded`, `monotonicClock`; selected with limits and clock reads |
-| `.data_independent_time`, `.equal_time_compare` | promise | `dataIndependent`, `compare` |
-| `.fixed_frequency` | promise | the clock frequency is fixed; selected only by `needs` in the program file (section 13.1); a part of `dataIndependent` until X25 |
-| `.speculation_barrier`, `.speculation_follows_code`, `.buffer_sampling_off` | promise | rows of the same names |
-| `.time_flush` | promise | `timingFlush` |
-| `.lend_in_place(y)` | promise | `confined`, for the device or accelerator `y`: a unit stands before it (`transfers: .translated`), or the contract of the system says that it takes the right back. Every `lend` to a device selects it; one found at run time has it (17.1) |
-| `.device_coherent`, `.translation_flush` | promise | `dmaCoherent`, `iommuFlush` |
-| `.message_ordered`, `.interrupts_delivered` | promise | `messageOrdered`: a message comes after the earlier stores of its device (17.2); `lineDelivered`, selected by an entry `on interrupt` (16.3) |
-| `.persist_atomic` | promise | `persistAtomic` |
-| `.random_source`, `.cryptography`, `.authentic_link` | promise | `freshRandom`, `crypto`, `authenticLink` |
-| `.no_signals`, `.no_crash`, `.multi_copy_atomic` | promise | `noSignals`, `noCrash`, `multiCopyAtomic` |
-
-**Nothing else is assumed.** What a declaration says about the outside is a row of the catalogue, to which the facts of
-a board in its description belong, a line of the contract that the description of a hosted system states, or it is
-refused. A party promises nothing. The build report lists the selected rows and lines, and each has its reason in the
-source: the capability, the declaration or the form.
-
-Every program selects `reliableCompute`, `imageIntact`, `fair`, `noUndeclaredAccess`, `residentPrivate`,
-`noPhysicalObservation`, `noRestore`, `stableHw`, `noPartialReset` and `zeroesFresh` without naming them.
-
-## 26. What is not covered
-
-There is no assembly in Gabbro and no intrinsic of a compiler. These tasks have no form, or one with a limit:
-
-- *Memory controller training and cache used as memory* before main memory works: unreliable memory has no model.
-- *Transactional memory*: its fall-back path is a lock. *Code with an exact encoding*: only data is placed exactly.
-- *Handing the machine to another image*, as a loader of foreign systems does: the image that follows holds all memory
-  with every right, so nothing said here would outlast it.
-- *New microcode for a running processor*: the rows are facts about one state of it. *Atomic accesses of another width
-  to the same place* (section 11.3): a lock exchanges its whole word. *Stores past the caches* are the compiler's.
-- *Names of machines*: `std.sockets` takes addresses. A program asks a name server of its choice by `Packets`.
-- *Transfers without a copy to a device that no translation unit stands before*, and to a system or program below or
-  beside a hosted one: nothing could end the loan. They have a room of their own (section 10.5).
-- *Systems whose calls have no fixed numbers*, Windows and macOS among them: they are entered only through a library of
-  their maker, which is foreign code inside the program (section 12.6).
-- *Other programs, kinds and times of files, calendars, certificates of web servers*: `std` has nothing for them. A
-  program declares the calls (section 12.5), and writes the rest, such as RSA and the curves of NIST, in Gabbro.
-- *The clock frequency*, where the program file opens that channel (section 13.1). Who can start the work again and
-  again and measures its seconds, or the power it takes, may then find out bits of a key, which has been done over a
-  network. Order, addresses and numbers of cycles still tell nothing. The program file and the build report show it.
-- *Floats on labelled values*; *SHA-384*, and so the suites of TLS that need it: `std.crypto` has SHA-256.
-- *Writing back a whole cache*: `lend` and `persist` name what they maintain. *The guest side of a confidential
-  machine*.
-- *Exact cycle counts*, beyond `time.limit` and `pause_at_least`; *machine code that a program makes*; *a place to jump
-  back to*, which would leave linear values behind; *an arbitrary address of the kernel*: a debugger runs outside.
-- *Stopping inside a kernel* of an accelerator, or text from it: a kernel writes what it wants to show into an array.
-- *Numbers of a block that share one scale, views with another order of elements*: a kernel multiplies out, or copies.
-- *Undocumented units of an accelerator* are reached only through the vendor's own component. *Equal lanes of one
-  vector, SHA-1, SM3 and SM4* have no row: a program writes them.
-- *Drawing beyond section 20*: several samples for a pixel, stencil, cube maps, geometry made between the stages, video,
-  and the way of a picture to a screen, which is a driver or a party that gets the image as a loan.
-- *A group that waits for another group*, as the fastest scans do: groups need not run at the same time.
-- *Units that search for rays*: what they find at an edge has no common rule. A kernel walks a tree in memory.
-- *Strict priority among threads*, as the real-time classes of POSIX: later threads could overtake for ever (section
-  16.5). *Queues for one kind of work, or with a priority*: the device orders them. *One loan for `.read` to devices of
-  different roles*: each gets its own, or a copy.
-- *Protection keys* of pages: a right is held by a type, not by a register. *Targets with addresses of 32 bits*, or with
-  protected ranges in place of pages: no rule of the language fixes a width, but the table of architectures has only
-  three of 64 bits.
-- *Raw identification registers*: `target.has(f)` tells what a program may use. *Probes at any function of a running
-  program*: `static_choice` places them. *Flags for inexact floats*: directed rounding and `fma` tell the same.
-- *Guests of a different instruction set* need an emulator written in Gabbro. A guest moves to another machine only if
-  its interrupt controller and clock are records of the program; the state of those in hardware cannot be read.
-- *Sequences of a user program that the kernel restarts when it interrupts them*: the program's text would have to run
-  partly and again. A hosted program uses `per_context` data or an uncontended atomic.
-
-## 27. Cost
-
-### 27.1 What the rules save at run time
-
-Each row is a fact that the rules give and the checker decides; the compiler omits tests only from such facts.
-
-| Excluded | Fact | What the compiler does with it | Where it ends |
-|---|---|---|---|
-| two names for one place, one of them writing (7.3) | every `&mut` and `&` parameter is without alias, inlined or not, in both directions | keeps values in registers across stores and calls; vectorises, reorders and splits loops without a test for overlap or a second version; moves a load out of a loop; drops a second test | a call that takes the place by `&mut` or writes it by `uses`; `with x.lock()` of the object; the types listed in 7.3 |
-| overflow, index outside, division by zero, shift too far (6.2) | each operator has its exact result | no tests; a counter in a wider register; addresses computed once per loop | `+?`, `get`, `convert`, which are written tests |
-| effects that the header omits (7.1) | a call without `uses` depends on its arguments only | merges equal calls, moves one, drops an unused one, since every call ends (9.3), runs two at once | `uses` items; across modules what the header says |
-| hidden failure (8) | every exit of a call is in the text | moves code across a call that cannot fail; no tables for unwinding, no landing code | `else` |
-| reading memory without contents (10.1) | what is read was written | no zeroing for safety; `uninit` and `allocate_unwritten` cost nothing | `allocate` of `zeroable` arrays, which promises zeros |
-| unguarded sharing (11) | what a context or lock holder has, nobody else touches | plain accesses instead of atomic ones; values in registers during the whole `with` block | the end of the block; `atomic`, which gains nothing |
-| use after the end, forgotten owners (10.1) | the place where each object ends | frees there; updates a moved value in place; no reference counts, no collector | `common`, `published`, which count or wait by name |
-| values outside a contract or range (6.1, 7.1) | `ensures`, `requires`, ranges, invariants | removes branches and cases, narrows the stored width | outside values; across `pub` only what the contract says |
-| secrets without a label (13.1) | which values are secret | constant time and barriers only for labelled values; branches everywhere else | results of labelled values; the settings of the machine (13.1), which one label selects for every context |
-| a right without its type (idea 2 of section 1) | a module can touch only what it was given | calls between modules that do not trust each other need no copy and no switch of address space | foreign code; secrets of another domain, which need `cpu.switch_domain` against clocks and speculation |
-
-No row covers outside values, which are known only by their type, hardware faults outside the selected policy, or
-floats: a sum of floats is never reordered, because its result would change. `size_of::[R]()` of a record is the size
-that follows from its fields in descending order of alignment; the compiler may use less, so the visible number does not
-fix the order. `debug.backtrace` gives places in the text of the image, not addresses.
-
-### 27.2 What checking costs
-
-`n` is the size of a function, `c` the size of one clause with the facts it uses. The work is per function, can run in
-parallel and is reused until the text or an interface it uses changes. All of it is linear, except:
-
-| Feature | Cost |
-|---|---|
-| ownership and borrows | `n` times the borrows alive at one time; one query for two indices of one array |
-| clauses | one condition for each goal, however many ways lead to it; each at most its `clause_steps`, a million unless the source says more |
-| loop invariants | the candidates of section 22.8, at most `v * t` for each loop, each removed at most once |
-| ranges and overflow; disjointness of passes and lanes | one bounded query for each operation that ranges leave open; one for each pair of accesses to one array in a phase |
-
-Of a generic body only types are substituted for each instance; a constant has at most `constant_steps`. There is no
-analysis of the whole program: the root module adds only the lock order, the sums of budgets, the entries that touch
-each static, and the reachability of declared entities, all linear in the interfaces.
-
-## 28. Refusals
-
-A refusal has a stable name, a source span, the declaration it concerns and, where a value decides, the values that show
-the error; for a generic instance or a derived form also the chain of spans from the use to the declaration. The last
-column has what a program usually changes.
-
-The refusals that a new program meets first, each in the line where it stands:
-
-```gabbro
-use std.memory, std.time;
-
-declare app: domain(level: .public, memory: 1 << 20);
-
-interface Desk { declare lamp: device[Lamp]; }
-
-declare desk: platform[Desk];
-declare stray: interrupt(number: 7); // refused [platform-fact-outside]: 7 is a fact of one board
-
-layout Lamp { on: register[u32, .write] at 0; }
-
-static total: locked[u64] = locked.new(0);
-static count: locked[u64] after total = locked.new(0);
-static events: spin_locked[u64, .thread] = spin_locked.new(0);
-static ready: spin_locked[[1024]u64, .thread] = spin_locked.new([0; 1024]);
-static own_count: per_context[u64] = per_context.new(0);
-
-fn exchange(a: &mut []u32, b: &mut []u32) { }
-
-fn twice(xs: &mut []u32) {
-    exchange(xs, xs); // refused [borrow-conflict]: a and b would be one place
-}
-
-pub fn reset() {
-    with t = total.lock() { *t = 0; } // refused [contract-missing]: the header needs `uses lock total, wait`
-}
-
-fn wrong_way() {
-    with c = count.lock() {
-        with t = total.lock() { *t = *c; } // refused [lock-order]: count is declared after total
-    }
-}
-
-fn tick() on interrupt(line: .timer, priority: 1) {
-    with e = events.lock() { *e +|= 1; } // refused [interrupt-deadlock]: the thread below may hold it
-}
-
-fn add_up() -> u64 {
-    let mut sum: u64 = 0;
-    with r = ready.lock() { // refused [hold-too-long]: 1000 times 1024 passes
-        for _ in 0 ..< 1000 { for x in r { sum +%= *x; } }
-    }
-    return sum;
-}
-
-fn wait_with_it(t: instant) {
-    with n = own_count.mine() { time.sleep_until(t); } // refused [guard-across-wait]: a task gives its worker away
-}
-
-fn fill(xs: &mut []u32) on grid(xs.len) {
-    let x = memory.allocate(xs.len) else { return; } // refused [kernel-form]: a lane has no heap
-    x.free();
-}
-
-fn spread(xs: &mut []u32) {
-    let mut j: usize = 0;
-    for i in 0 ..< xs.len / 2 {
-        xs[j] = 0; // refused [clause-needed]: the loop needs `invariant j == 2 * i`
-        j += 2;
-    }
-}
-
-fn blink() on worker(domain: app, count: 1) { desk.lamp.on.write(1); }
-
-fn shine() on worker(domain: app, count: 1) { // refused [race-possible]: two entries have the lamp
-    desk.lamp.on.write(2);
-}
-```
-
-```gabbro
-// platform/bench.gab
-use platform.pc;
-
-interface Bench { declare lamp: party; }
-
-declare bench: platform(like: pc, has: [.unaligned_access]);
-
-implement Bench for bench { } // refused [role-unfilled]: the lamp of this board is missing
-```
-
-`capability-missing` stands where code asks for more than each listed target has: `needs .atomic_double;` in a module
-for the board above, or a `lend` to a device that no unit stands before.
-
-<!-- refusals -->
-| Name | Refused | Usual repair |
-|---|---|---|
-| `syntax-error` | text that the grammar does not produce; the report lists the tokens that could follow | write one of the tokens listed; often a `;` is missing before |
-| `body-missing` | a function without a body or constant without a value outside an interface or standard module | write the body or value; a declaration without one stands only in an interface |
-| `name-unknown` | a name that nothing in scope has; the report gives the nearest names | `use` the module, or one of the names given |
-| `access-private` | a private declaration or field used in another module | a `pub` function of that module, or `pub` at the field |
-| `name-shadowed` | in stage M0.0a: a declaration with the name of a standard declaration | another name |
-| `name-twice` | two declarations, or a field and a method, with one name | another name for the inner one |
-| `module-cycle` | modules that use each other in a circle | move what both need into a third module |
-| `foreign-method` | a method declared outside the module of its type | a function with a parameter, or an interface of this module |
-| `type-mismatch` | a value of another type than the place expects | convert (`as`, `convert`), lend (`&x`, `&mut x`) or read (`*x`) |
-| `type-needed` | a literal, `.case` or generic argument whose type follows from nothing | `let x: T =`, or `f::[T](...)` |
-| `argument-mismatch` | an argument that is missing, surplus, repeated or wrongly named | name the arguments as the header does |
-| `return-missing` | a function with a result whose end can be reached | a `return` on each way, or `assert false;` where none arrives |
-| `assign-immutable` | a change of a name or place that is not `mut` | `let mut`, or `&mut` in the header |
-| `unknown-attribute` | an attribute that does not exist | one of section 3.2 |
-| `attribute-impossible` | an attribute that the compiler cannot honour here | remove it, or do as the report says |
-| `when-not-constant` | a `when` condition that needs a run-time value | `if` |
-| `capability-missing` | use of an ability that the target or the enclosing condition does not provide, such as a `lend` that would have to copy | `needs c;`, or the code under `when target.has(c)` with an `else` |
-| `role-unfilled` | a role of an interface that the platform description leaves out, fills twice or fills with another type | fill the role in the `implement` of the description |
-| `platform-fact-outside` | an address, port or line number outside a platform description | a role in the interface of the board, the number in its description |
-| `not-in-model` | a form whose core extension does not exist | the form named in the report, until the extension exists |
-| `overflow-possible` | `+ - * << as` whose result may not fit; the report gives operand values | a range in the type, a `requires`, a test before, or `+%`, `+\|`, `+?` |
-| `division-by-zero` | a divisor that may be zero, or a quotient that does not fit | test the divisor, or `n: u32 in 1 ..= m` |
-| `shift-too-far` | a shift count that may reach the width | a count of a type with a range, `u32 in 0 ..< 32` |
-| `index-unproven` | an index that may lie outside; the report gives index and length | test it, `for i in 0 ..< xs.len`, or `xs.get(i)` |
-| `length-mismatch` | a copy between parts whose lengths may differ, or another length behind a `&mut` at a return | `requires a.len == b.len`, or copy a part |
-| `read-before-write` | a place read before it was written | write it on every way before |
-| `size-unknown` | a vector of native length in a record, array, layout or static | a fixed length, `vec[T, 16]` |
-| `large-copy` | an implicit copy of more than 64 bytes | a borrow, or `.copy()` |
-| `result-unused` | a call without effects whose result is not used, or another expression that stands as a statement | use the result, or `let _ =` |
-| `match-incomplete` | a `match` that omits a case | the cases listed, or `_` |
-| `match-overlap` | a case or value matched twice, or a `_` for which nothing is left | remove one |
-| `layout-overlap` | two fields that share bits | other places, or `@bank` for registers chosen by a mode |
-| `layout-outside` | a field beyond the size of its layout | a larger `@size` |
-| `invariant-broken` | an invariant that may not hold where the value becomes visible | change the fields that belong together before the next call or the end of the block |
-| `clause-needed` | a private function or loop for which inference finds no sufficient clause; the span is the place for it | write the clause at the place shown; the candidates found are listed |
-| `clause-form` | a clause outside the grammar of section 22.7; the span is the smallest expression that leaves it | name a part with `let`, use `view` for products of extents, or `check` |
-| `clause-undecided` | a clause that was not decided within its steps; the report gives their number | an `assert` of what is missing before it, a smaller function, more `@clause_steps`, or `check` |
-| `clause-too-large` | a condition larger than the declared `clause_size`, or above a limit of section 22.7 | split the function, or `assert` in between |
-| `check-impossible` | a `check` of what only clauses have, or code cannot compute | a clause, or a condition over values |
-| `check-limit` | more `check`s than the policy allows | raise `checks:`, or help the checker with an `assert` |
-| `contract-missing` | a `pub` function that needs a clause it does not state | add the clause that the report prints |
-| `contract-mismatch` | a function or implementation that does not conform to the contract of the type or interface | a weaker `requires`, a stronger `ensures`, fewer `uses` in the function, or another type |
-| `interface-mixed` | an interface with roles and functions | two interfaces |
-| `driver-lock` | a lock in a driver that the library calls under any lock, of another level than `.interrupt` or under a second one | `spin_locked[T, .interrupt]`, one at a time |
-| `requires-unproven` | a call whose `requires` may be false | test before the call, or pass the condition on as an own `requires` |
-| `ensures-unproven` | a return at which `ensures` may be false, or a body that may take more than its `costs` | an `assert` or `invariant` that shows it, or a larger bound |
-| `assert-unproven` | an `assert` or a `check` that is false for some values | an `if` where the data may be so; else an `assert` or `invariant` before it |
-| `unknown-use` | an item of `uses` with an unknown first word | one of the words of section 7.1 |
-| `out-unwritten` | an `&out` parameter that is not written completely | write all of it, or `ensures written(x) == n` |
-| `borrow-conflict` | a use of a place that is borrowed exclusively, or a change of one that is borrowed | end the first borrow before: use it earlier, name disjoint parts, or copy the value out |
-| `source-missing` | a signature whose result borrows without a source, or is `&mut` from a `&` argument that gives no exclusive right | `from a` at the result, or a `&mut` parameter |
-| `not-a-place` | `=` or a mutable borrow of an expression that is no place, often after a missing `;` | a name on the left side; look at the end of the line before |
-| `borrow-escapes` | a borrow that may outlive its place | return the owner or a copy, or start inside a `scope` |
-| `borrow-stored` | a borrow, or a function of a loaded module, in a record, union, static or heap object | an owner, a handle, an item or an index |
-| `used-after-move` | a use of a value that was moved or consumed | `&x` at the earlier call, or give the value back |
-| `value-leaked` | a linear value that a path does not consume | consume it on that way: `free`, `take_back`, `wait`, or return it |
-| `made-twice` | a writer or a durable region that a second place of the program makes | make it once, in the first value of its static |
-| `wrong-pool` | a slot or handle used with another pool | the pool that made it |
-| `memory-kind` | a memory kind that the pages or the target cannot have | a loan for `.read_write`, or no atomic in the type |
-| `not-page-memory` | memory offered to a device, space or guest that is not whole pages | `pages.allocate_slice` or `allocate_value` |
-| `instance-limit` | more or deeper generic instances than declared | a parameter of a type `dyn I`, or a larger `instances:` |
-| `implementation-twice` | two implementations of an interface for one type | remove one, or a type of its own around it |
-| `no-measure` | a loop or recursion without a decreasing measure or bound | `decreases e`, or `bounded n` with an `else` |
-| `stack-too-small` | an entry whose stack need exceeds its stack | a larger `stack:`, `x.free_all()`, or a loop instead of the recursion |
-| `failure-unhandled` | a call that can fail without `else` or `?`, also as a part of a larger expression with an `else` | `?`, or an `else` |
-| `handler-falls-through` | a handler after `let` or an assignment, or the block of a `check`, that reaches its end | `return`, `break`, `continue`, or `else v` |
-| `statement-unreached` | a statement that no way reaches, after `return`, `break`, `continue` or a call that never returns | remove it, or the exit before it |
-| `defer-leaves` | a `defer` block that leaves itself by `return`, `break` or `continue` | a value that is set there and tested behind the block |
-| `guard-escapes` | a guard that is stored, returned or passed on | do the work inside the `with`, or give `&mut T` to a function |
-| `bound-unhandled` | a bounded loop without `else` whose bound may be used up; an `else` behind a loop without a bound | an `else` for the case that `n` passes do not suffice, or none |
-| `loop-without-progress` | an endless loop with a pass that neither waits, asks nor synchronises | a wait with a deadline in each pass, or a bound |
-| `passes-conflict` | two passes or lanes that may touch one place, one of them writing; the report gives both | write only at the index of the pass; else section 19.8 |
-| `entry-called` | an entry called like a function | `f.start(...)`, or a function that both call |
-| `unshared-static` | a mutable static without a sharing type | `locked`, `atomic`, `per_context` or `published` around the type |
-| `lock-order` | a lock taken against the declared order, or a join under a lock that the joined entry takes | take them in the order declared, or declare `after` |
-| `guard-twice` | a second right to this processor or context while one exists | hand the right on as a parameter, `q: &mut cpu.quiet` |
-| `join-order` | entries that join each other in a circle | end one of them by a message instead of a join |
-| `hold-too-long` | a lock held for more steps than allowed | copy out under the lock and work behind it, or a larger `hold_steps:` |
-| `wait-under-lock` | a wait for the outside under a lock; a sleeping lock under a spinning one or with preemption off | leave the `with` before waiting, or `lock_when`, or `locked[T, .outside]` |
-| `interrupt-deadlock` | a lock of thread level in an interrupt entry, or any shared lock in an unmaskable one | `spin_locked[T, .interrupt]`, or hand the work to a thread |
-| `wait-in-reader` | a wait inside a reader section of a published value | copy what is needed out of the section |
-| `order-invalid` | a memory order that the operation cannot have | the order named in the report |
-| `atomic-width` | an atomic wider than the target accesses in one piece, or reached at another width too | a smaller type, or a lock |
-| `order-missing` | a store into a register, or a return, that a store into memory of the device may overtake; a copy out of memory of a device that nothing orders after its stores | `loan.before_device()`, or a read of the device before the copy |
-| `handover-conflict` | a handover by an atomic that a second context may store to, or whose set of places can shrink | one context that stores, an exchange, or a set that only grows |
-| `race-possible` | a plain access to a place that another context may touch at the same time | a lock, an atomic, or one context that has it |
-| `guard-across-wait` | a guard held across a wait of a task or a switch of threads | end the `with` before the wait |
-| `declaration-argument` | a `declare` with an unknown, missing or wrong argument | the arguments of section 3.3 |
-| `policy-misplaced` | a policy or a line about the frequency outside the program file, or both lines about the frequency | the program file, with one of the two lines |
-| `declaration-unused` | a declared entity that nothing uses | remove it |
-| `outside-type` | a type that crosses the boundary without fixed bytes, or comes in with invalid bit patterns | a layout with fixed places, `be[T]`, or `decode` |
-| `approximate-result` | an operation whose result may differ between runs or targets in a deterministic program | the exact function, or no `deterministic` |
-| `deadline-missing` | a wait for the outside without deadline where one is needed | `until: t` |
-| `shared-access` | a plain read of memory that another party can write, also by a function that takes it as `&T` | copy it first, `shared.copy_in`, and test the copy |
-| `durable-shared` | durable memory given to a device, guest or party | copy it into pages |
-| `answer-stale` | a decision on an answer that is not the last one taken for its question | decide on the last answer |
-| `frequency-unstated` | a program with a label whose program file neither needs a fixed clock frequency nor opens that channel | one of the two lines of section 13.1 |
-| `flow-forbidden` | a value that reaches a lower level; the report lists the path | a channel of that level, or a declared `reveal` |
-| `secret-timing` | a branch, index, bound, failure, division or operation of floats that depends on a secret | `select`, `std.bits`, a loop over all elements |
-| `reveal-undeclared` | a `reveal` that no `declare` permits here | `declare r: reveal(...)` for this function |
-| `key-purpose` | a key used for another purpose | a key of that purpose, derived for it |
-| `reflected-tag` | tags made and verified in one context that is not declared for both sides | two contexts, or `both_sides: true` |
-| `fault-policy-missing` | `protected` without a declared fault policy | `policy(faults: .single_bit)` |
-| `crash-unsafe` | durable contents after some crash that may violate the invariant | persist the data before the word that makes it valid |
-| `time-unprovable` | a time limit that does not follow from the rows of the target, or an interrupt handler without a bound | a bound for each loop, less work, or a larger limit |
-| `budget-exceeded` | shares or memory of domains above what the platform or a stage has | smaller shares, or more memory in the stage |
-| `deadline-unmet` | a periodic entry or a handler that may miss its deadline | less work in the entry, a longer `deadline:`, or a `period:` at the lines above it |
-| `image-too-large` | an item that does not fit the format or place of its image | another `base:`, format or place |
-| `text-too-long` | a program of the first stage whose core text is longer than its limit | a shorter program |
-| `rights-unsupported` | rights that the translation of the target cannot express | another right for that target |
-| `wait-in-handler` | a wait, allocation or unmasked lock in an interrupt handler | `wake` a thread that waits |
-| `line-twice` | two handlers for one line or exception | one handler that calls both |
-| `register-managed` | a declared register that an operation of the language manages, or a start of one that belongs to a question | the operation named in the report |
-| `register-access` | an access that the register type does not allow | the operation of its type, section 17.1 |
-| `device-unconfined` | a device with transfers that nothing confines; an address in a layout outside those that its declaration names | `transfers: .translated` behind a unit, or the layout named in `layouts:` |
-| `suspend-with-live-device` | a suspend while a device value or lent page is held elsewhere | close the devices and take the loans back before |
-| `rows-shared` | pages of two domains that are too close to resist disturbance | `pages.allocate_at(n, .rows_of(d))` |
-| `kernel-form` | an allocation, lock, recursion or wait for another group in a kernel, a size of subgroups that the group cannot have | memory of the caller, `group.memory`, a loop with a bound |
-| `kernel-mismatch` | arguments of one kernel, or for one device, beside the code of another | code and arguments of one kernel and one device |
-| `barrier-divergent` | a barrier or subgroup operation that not all its lanes reach together | the barrier outside the `if` |
-| `pipeline-mismatch` | stages, targets or state of a pipeline that do not fit | the type that the other stage names |
-<!-- end -->
