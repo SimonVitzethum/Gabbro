@@ -16,15 +16,15 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- In the reading, a read or read-modify-write names an update of its word no earlier than any write of the word
     before it that no crash lies after. -/
 theorem reading_newest {dom : Ctx → Domain} {run : Run} {j v : Nat} {h : Handle} {e : Event} {a : Option Nat}
-    {d : Nat} (hj : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event j = some (.access h e a d))
+    {d : Nat} (hj : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event j = some (.access h e a d))
     (hk : e.kind ≠ .write)
-    (hwr : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).WritesAt v e.loc) (hvj : v < j)
-    (hnc : ¬ (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).CrashBetween v j) :
+    (hwr : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).WritesAt v e.loc) (hvj : v < j)
+    (hnc : ¬ (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).CrashBetween v j) :
     ∃ w, e.rf = some w ∧ v ≤ w := by
   obtain ⟨hjl, hrf'⟩ := access_rf (hj : (readRun (State.empty dom dR) [] run)[j]? = _)
   rw [if_neg hk] at hrf'
@@ -164,7 +164,7 @@ theorem reading_newest {dom : Ctx → Domain} {run : Run} {j v : Nat} {h : Handl
                           have h1 := hkEvId
                           rw [← hlocEq] at h1
                           unfold identAlive at h1 ⊢
-                          rw [identState_congr (f := (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event)
+                          rw [identState_congr (f := (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event)
                             (g := fun j_1 => (readRun (State.empty dom dR) [] (run.take j))[j_1]?)
                             (fun j hj => hpre j (by omega))] at h1
                           exact h1
@@ -184,7 +184,7 @@ theorem reading_newest {dom : Ctx → Domain} {run : Run} {j v : Nat} {h : Handl
           have h1 := hnocrash.2.2
           rw [← hlw] at h1
           unfold identAlive at h1 ⊢
-          rw [identState_congr (f := (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event)
+          rw [identState_congr (f := (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event)
             (g := fun j_1 => (readRun (State.empty dom dR) [] (run.take j))[j_1]?)
             (fun j hj => hpre j (by omega))] at h1
           exact h1
@@ -266,7 +266,7 @@ theorem reading_newest {dom : Ctx → Domain} {run : Run} {j v : Nat} {h : Handl
             ee.loc hh ee w v = true := by
           have h1 := hseg.2
           unfold identAlive at h1 ⊢
-          rw [identState_congr (f := (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event)
+          rw [identState_congr (f := (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event)
             (g := fun j_1 => (readRun (State.empty dom dR) [] (run.take j))[j_1]?)
             (fun j hj => hpre j (by omega))] at h1
           exact h1
@@ -364,11 +364,11 @@ theorem reading_newest {dom : Ctx → Domain} {run : Run} {j v : Nat} {h : Handl
 
 /-- In the reading, an update a read names comes before the read, and an access it names writes the word. -/
 theorem reading_rf_source {dom : Ctx → Domain} {run : Run} {j w : Nat} {h : Handle} {e : Event} {a : Option Nat}
-    {d : Nat} (hj : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event j = some (.access h e a d))
+    {d : Nat} (hj : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event j = some (.access h e a d))
     (hrf : e.rf = some w) :
-    w < j ∧ ∀ h' e' a' d', (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event w =
+    w < j ∧ ∀ h' e' a' d', (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event w =
       some (.access h' e' a' d') →
-      (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).WritesAt w e.loc := by
+      (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).WritesAt w e.loc := by
   obtain ⟨hjl, hrf'⟩ := access_rf (hj : (readRun (State.empty dom dR) [] run)[j]? = _)
   rw [hrf] at hrf'
   split at hrf'
@@ -390,15 +390,15 @@ theorem reading_rf_source {dom : Ctx → Domain} {run : Run} {j w : Nat} {h : Ha
 /-- In the reading, a read names the last write among the accesses `P` before it that no crash lies after, or a
     write outside `P` that does not happen before that one. -/
 theorem reading_latest {dom : Ctx → Domain} {run : Run}
-    (hfwd : ∀ i j, Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) i j → i < j)
+    (hfwd : ∀ i j, Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)) i j → i < j)
     {P : Nat → Prop}
-    (hacc : ∀ i, P i → ∃ h e a d, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event i =
+    (hacc : ∀ i, P i → ∃ h e a d, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event i =
       some (.access h e a d))
     {j w v : Nat} {h : Handle} {e : Event} {a : Option Nat} {d : Nat}
-    (hj : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event j = some (.access h e a d))
+    (hj : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event j = some (.access h e a d))
     (hk : e.kind ≠ .write) (hrf : e.rf = some w)
-    (hv : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).LatestWriteIn P (fun i j => i < j) e.loc j v) :
-    w = v ∨ (¬ P w ∧ ¬ Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) w v) := by
+    (hv : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).LatestWriteIn P (fun i j => i < j) e.loc j v) :
+    w = v ∨ (¬ P w ∧ ¬ Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)) w v) := by
   obtain ⟨hPv, hwr, hvj, hnc, hmax⟩ := hv
   obtain ⟨w', hw', hle⟩ := reading_newest hj hk hwr hvj hnc
   rw [hrf] at hw'
@@ -419,23 +419,23 @@ theorem reading_latest {dom : Ctx → Domain} {run : Run}
 
 /-- In the reading, the order of the events orders the sequentially consistent accesses. -/
 theorem reading_scOrder {dom : Ctx → Domain} {run : Run}
-    (hfwd : ∀ i j, Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) i j → i < j) :
+    (hfwd : ∀ i j, Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)) i j → i < j) :
     ∃ S : Nat → Nat → Prop, (∀ i, ¬ S i i) ∧ (∀ i j k, S i j → S j k → S i k) ∧
-      (∀ i j, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).IsSc i →
-        (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).IsSc j → i ≠ j → S i j ∨ S j i) ∧
-      (∀ i j, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).IsSc i →
-        (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).IsSc j →
-        Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) i j → S i j) ∧
-      (∀ j h e a d w v, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event j = some (.access h e a d) →
+      (∀ i j, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).IsSc i →
+        (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).IsSc j → i ≠ j → S i j ∨ S j i) ∧
+      (∀ i j, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).IsSc i →
+        (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).IsSc j →
+        Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)) i j → S i j) ∧
+      (∀ j h e a d w v, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event j = some (.access h e a d) →
         e.order = .sc → e.kind ≠ .write → e.rf = some w →
-        (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).LatestScWrite S e.loc j v →
-        w = v ∨ (¬ (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).IsSc w ∧
-          ¬ Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) w v)) ∧
-      ∀ j h e a d v, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event j = some (.access h e a d) →
+        (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).LatestScWrite S e.loc j v →
+        w = v ∨ (¬ (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).IsSc w ∧
+          ¬ Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)) w v)) ∧
+      ∀ j h e a d v, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event j = some (.access h e a d) →
         e.order = .sc → e.kind ≠ .write → e.rf = none →
-        (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).IsSc v →
-        (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).WritesAt v e.loc → S v j →
-        (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).CrashBetween v j := by
+        (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).IsSc v →
+        (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).WritesAt v e.loc → S v j →
+        (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).CrashBetween v j := by
   refine ⟨fun i j => i < j, fun i h => Nat.lt_irrefl i h, fun i j k h1 h2 => Nat.lt_trans h1 h2,
     fun i j _ _ hne => Nat.lt_or_gt_of_ne hne, fun i j _ _ hb => hfwd i j hb, ?_, ?_⟩
   · intro j h e a d w v hj _ hk hrf hv
@@ -450,16 +450,16 @@ theorem reading_scOrder {dom : Ctx → Domain} {run : Run}
     earlier one, unless a crash lies between them. -/
 theorem reading_rmwAtomic {dom : Ctx → Domain} {run : Run} :
     ∀ i j h₁ e₁ a₁ d₁ h₂ e₂ a₂ d₂,
-      (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event i = some (.access h₁ e₁ a₁ d₁) →
-      (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event j = some (.access h₂ e₂ a₂ d₂) →
+      (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event i = some (.access h₁ e₁ a₁ d₁) →
+      (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event j = some (.access h₂ e₂ a₂ d₂) →
       e₁.kind = .rmw → e₂.kind = .rmw → e₁.loc = e₂.loc → e₁.rf = e₂.rf → i = j ∨
-        (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).CrashBetween i j ∨
-        (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).CrashBetween j i := by
+        (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).CrashBetween i j ∨
+        (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).CrashBetween j i := by
   have key : ∀ i j h₁ e₁ a₁ d₁ h₂ e₂ a₂ d₂,
-      (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event i = some (.access h₁ e₁ a₁ d₁) →
-      (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event j = some (.access h₂ e₂ a₂ d₂) →
+      (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event i = some (.access h₁ e₁ a₁ d₁) →
+      (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event j = some (.access h₂ e₂ a₂ d₂) →
       e₁.kind = .rmw → e₂.kind = .rmw → e₁.loc = e₂.loc → e₁.rf = e₂.rf → i < j →
-      (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).CrashBetween i j := by
+      (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).CrashBetween i j := by
     intro i j h₁ e₁ a₁ d₁ h₂ e₂ a₂ d₂ hi hj hk₁ hk₂ hl hrf hij
     refine Classical.byContradiction fun hnc => ?_
     obtain ⟨w, hw, hle⟩ := reading_newest hj (by rw [hk₂]; exact AccessKind.noConfusion)

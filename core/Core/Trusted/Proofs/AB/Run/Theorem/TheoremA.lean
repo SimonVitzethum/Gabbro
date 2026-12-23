@@ -17,12 +17,12 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- A fault in the reading comes from a fault of the memory, which only hardware with faults makes. -/
 theorem reading_faults {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (horig : AllSteps (State.empty dom dR) run (Origin decl hw)) :
-    ∀ i l v, (readX dom dR run).event i = some (.fault l v) → hw.faults = true ∨ hw.stableHw = false := by
+    ∀ i l v, (readX dom dR ua run).event i = some (.fault l v) → hw.faults = true ∨ hw.stableHw = false := by
   intro i l v hi
   obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] run)[i]? = _)
   have ho := allSteps_at horig hk
@@ -39,7 +39,7 @@ theorem reading_faults {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
     it makes. -/
 theorem reading_crashes {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (horig : AllSteps (State.empty dom dR) run (Origin decl hw)) :
-    ∀ i, (readX dom dR run).event i = some .crash → hw.crashes = true ∨ hw.stableHw = false := by
+    ∀ i, (readX dom dR ua run).event i = some .crash → hw.crashes = true ∨ hw.stableHw = false := by
   intro i hi
   obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] run)[i]? = _)
   have ho := allSteps_at horig hk
@@ -55,7 +55,7 @@ theorem reading_crashes {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
 /-- A warm restart in the reading comes from hardware that may stop the machine, without row 30. -/
 theorem reading_crashWarm {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (horig : AllSteps (State.empty dom dR) run (Origin decl hw)) :
-    ∀ i, (readX dom dR run).event i = some .crashWarm →
+    ∀ i, (readX dom dR ua run).event i = some .crashWarm →
       (hw.crashes = true ∨ hw.stableHw = false) ∧ hw.noPartialReset = false := by
   intro i hi
   obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] run)[i]? = _)
@@ -72,7 +72,7 @@ theorem reading_crashWarm {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
 /-- A touch of the outside in the reading touches a timing cell the outside shares. -/
 theorem reading_noise {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (horig : AllSteps (State.empty dom dR) run (Origin decl hw)) :
-    ∀ i cell w, (readX dom dR run).event i = some (.noise cell w) → hw.outsideTouches cell = true ∨
+    ∀ i cell w, (readX dom dR ua run).event i = some (.noise cell w) → hw.outsideTouches cell = true ∨
       (∃ d, hw.timingCell d = cell ∧ hw.memPartitioned d = false) ∨
       (∃ d, hw.timingCell d = cell ∧ hw.corePartitioned d = false) ∨ hw.stableHw = false := by
   intro i cell w hi
@@ -94,7 +94,7 @@ theorem reading_resetDev {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Do
     (hR : RunOk decl hw dom dR run) :
     ∀ (u : CSys) (es : List (Option CEv)) (u2 : CSys), ReachesBy (CStep code decl hw) u es u2 →
     ∀ τ, τ ≤ run.length → run.drop τ = emitted CEv.emit es →
-      ∀ i ≥ τ, ∀ d, (readX dom dR run).event i = some (.resetDev d) →
+      ∀ i ≥ τ, ∀ d, (readX dom dR ua run).event i = some (.resetDev d) →
         hw.noPartialReset = false := by
   intro u es u2 hreach
   induction hreach with
@@ -104,7 +104,7 @@ theorem reading_resetDev {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Do
       have h2 := congrArg List.length hdrop
       simp only [List.length_drop, emitted, List.flatMap_nil, List.length_nil] at h2
       omega
-    have hnone : (readX dom dR run).event i = none :=
+    have hnone : (readX dom dR ua run).event i = none :=
       List.getElem?_eq_none_iff.mpr (by rw [readRun_length]; simp only [List.length_nil, Nat.zero_add]; omega)
     rw [hnone] at hi
     cases hi
@@ -237,9 +237,9 @@ theorem reading_clockJump {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
     (hR : RunOk decl hw dom dR run) :
     ∀ (u : CSys) (es : List (Option CEv)) (u2 : CSys), ReachesBy (CStep code decl hw) u es u2 →
     ∀ τ, τ ≤ run.length → run.drop τ = emitted CEv.emit es → u.ref = (State.empty dom dR).after (run.take τ) →
-      TimeInv dom dR run τ u → ∀ i ≥ τ, ∀ c d, (readX dom dR run).event i = some (.clockJump c d) →
-        hw.wall (((readX dom dR run).timelineBefore i) ++ [(c, d)]) <
-          hw.wall ((readX dom dR run).timelineBefore i) + d := by
+      TimeInv dom dR ua run τ u → ∀ i ≥ τ, ∀ c d, (readX dom dR ua run).event i = some (.clockJump c d) →
+        hw.wall (((readX dom dR ua run).timelineBefore i) ++ [(c, d)]) <
+          hw.wall ((readX dom dR ua run).timelineBefore i) + d := by
   intro u es u2 hreach
   induction hreach with
   | refl =>
@@ -248,7 +248,7 @@ theorem reading_clockJump {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
       have h2 := congrArg List.length hdrop
       simp only [List.length_drop, emitted, List.flatMap_nil, List.length_nil] at h2
       omega
-    have hnone : (readX dom dR run).event i = none :=
+    have hnone : (readX dom dR ua run).event i = none :=
       List.getElem?_eq_none_iff.mpr (by rw [readRun_length]; simp only [List.length_nil, Nat.zero_add]; omega)
     rw [hnone] at hi
     cases hi

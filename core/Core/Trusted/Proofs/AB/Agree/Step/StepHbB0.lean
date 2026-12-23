@@ -19,7 +19,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- The event of B a step that posts or consumes a queued device write is read as; other steps give none. -/
 def _root_.Gabbro.Core.Ref.Step.evOf : Step → Option Ev
@@ -71,9 +71,9 @@ theorem pendingAlive_eq (run : Run) (l : Loc) (v : Cap) (e : Event) (w u : Nat) 
 theorem identStep_evOf_readX {dom : Ctx → Domain} {run : Run} (l0 : Nat) (h0 : Handle) (e0 : Event)
   (w0 k : Nat) (a : Nat × Bool) :
   identStep (fun k => (run[k]?).bind Step.evOf) l0 h0 e0 w0 a k =
-  identStep (readX dom dR run).event l0 h0 e0 w0 a k := by
+  identStep (readX dom dR ua run).event l0 h0 e0 w0 a k := by
   unfold identStep
-  cases hevK : (readX dom dR run).event k with
+  cases hevK : (readX dom dR ua run).event k with
   | none =>
     simp only [hevK]
     cases hrun : run[k]? with
@@ -103,7 +103,7 @@ theorem identStep_evOf_readX {dom : Ctx → Domain} {run : Run} (l0 : Nat) (h0 :
       cases hsome
     | some stp =>
       have hkr : run[k]'hklen = stp := Option.some.inj ((List.getElem?_eq_getElem hklen).symm.trans hrun)
-      have hkEv := readX_at (dom := dom) (dR := dR) (τ := k) (r := stp) hklen hkr
+      have hkEv := readX_at (ua := ua) (dom := dom) (dR := dR) (τ := k) (r := stp) hklen hkr
       cases stp with
       | devWrite c' v' e' =>
         simp only [readStep] at hkEv
@@ -140,7 +140,7 @@ theorem identStep_evOf_readX {dom : Ctx → Domain} {run : Run} (l0 : Nat) (h0 :
 theorem identState_evOf_readX {dom : Ctx → Domain} {run : Run} (l0 : Nat) (h0 : Handle) (e0 : Event)
   (w0 u : Nat) :
   identState (fun k => (run[k]?).bind Step.evOf) l0 h0 e0 w0 u =
-  identState (readX dom dR run).event l0 h0 e0 w0 u := by
+  identState (readX dom dR ua run).event l0 h0 e0 w0 u := by
   unfold identState
   exact foldl_range_congr (fun k _ a => identStep_evOf_readX l0 h0 e0 w0 k a) (0, false)
 

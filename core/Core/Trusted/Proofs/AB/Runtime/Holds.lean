@@ -19,13 +19,13 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- The reading of a code run that keeps A's guarantees satisfies every runtime axiom of B. -/
 theorem reading_runtime {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (horig : AllSteps (State.empty dom dR) run (Origin decl hw))
     (hg : RunGuarantees decl (State.empty dom dR) run hw) (hcoh : hw.dmaCoherent = true) :
-    Runtime (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) :=
+    Runtime (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)) :=
   ⟨reading_disjoint dom hg.memorySafe (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic),
     fun a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂ hne ha hb =>
       reading_freshGenG (dR := dR) (State.empty dom dR) run dom (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic)

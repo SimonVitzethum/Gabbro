@@ -18,7 +18,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- In a reversed range, the first index with a property is the largest one. -/
 theorem find_rev_range {p : Nat → Bool} :
@@ -175,7 +175,7 @@ theorem ctx_of_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
 /-- No spawn of `ctx` before `j` in a run stays none in its reading. -/
 theorem no_spawn_read {dom : Ctx → Domain} {run : Run} {ctx j : Nat}
     (hno : ∀ k, k < j → ∀ c₀ d, run[k]? ≠ some (.spawn c₀ ctx d)) :
-    ¬ ∃ s c₀ d, s < j ∧ (readX dom dR run).event s = some (.spawn c₀ ctx d) := by
+    ¬ ∃ s c₀ d, s < j ∧ (readX dom dR ua run).event s = some (.spawn c₀ ctx d) := by
   rintro ⟨s, c₀, d, hsj, hev⟩
   obtain ⟨hslen, hstep⟩ := reading_at (s₀ := State.empty dom dR)
     (hev : (readRun (State.empty dom dR) [] run)[s]? = some (.spawn c₀ ctx d))

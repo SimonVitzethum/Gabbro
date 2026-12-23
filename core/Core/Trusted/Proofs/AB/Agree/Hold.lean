@@ -15,7 +15,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 theorem apply_acquired_other {l : Lock} (s : State) (r : Step) (h : ∀ c rank, r ≠ .lockAcquire c l rank)
     (hres : ∀ snap : Snap, r ≠ .restore snap) :
@@ -61,7 +61,7 @@ theorem map_eq_on {f g : Nat → Nat} : ∀ l : List Nat, (∀ i ∈ l, f i = g 
 
 /-- The reading of a run of A keeps every hold-time limit A keeps. -/
 theorem agree_holdWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
-    HoldWithin (readX dom dR run) decl.holdLimit := by
+    HoldWithin (readX dom dR ua run) decl.holdLimit := by
   intro i c l rank lim he hlim
   refine ⟨fun ks hnd hks => ?_, fun j d shp hij hej hncj hnrj => ?_⟩
   rotate_left
@@ -91,7 +91,7 @@ theorem agree_holdWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     have hheld := held_forward hld (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) hri hij (Nat.le_of_lt hjl) hnc' hnr'
     exact (allSteps_at hR.guar.boundsMet hjl).2.2 c d shp hrj l lim rank hlim hheld
   · have hld := hR.guar.lockDiscipline
-    have hso := agree_spawnsConfined (dR := dR) (dom := dom) hR.guar.confinement hR.guar.outsideCleared (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic)
+    have hso := agree_spawnsConfined (ua := ua) (dR := dR) (dom := dom) hR.guar.confinement hR.guar.outsideCleared (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic)
     have hri := run_acquire_of he
     have hil : i < run.length := (List.getElem?_eq_some_iff.mp hri).1
     have hst : ((State.empty dom dR).after (run.take i)).started c = true := by
@@ -105,16 +105,16 @@ theorem agree_holdWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
       · exact ho.elim
       · cases hT
     have hri : run[i]? = some (.lockAcquire c l rank) := run_acquire_of he
-    have hdi := domainAt_of hR.origin hR.guar.confinement hR.guar.outsideCleared (hR.guar.faithful hR.coh)
+    have hdi := domainAt_of (ua := ua) hR.origin hR.guar.confinement hR.guar.outsideCleared (hR.guar.faithful hR.coh)
       (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic)
       (he : (readRun (State.empty dom dR) [] run)[i]? = _) rfl rfl hst
     let dm0 := ((State.empty dom dR).after (run.take i)).dom c
-    let g := chargeOf (readX dom dR run) (tickDom dom dR run) dm0
-    have hmap : ∀ k ∈ ks, ((readX dom dR run).event k).elim 0 Ev.archDuration = g k := by
+    let g := chargeOf (readX dom dR ua run) (tickDom dom dR run) dm0
+    have hmap : ∀ k ∈ ks, ((readX dom dR ua run).event k).elim 0 Ev.archDuration = g k := by
       intro k hk
       obtain ⟨⟨e, dm, hek, hdc, hdk⟩, _, _, _⟩ := hks k hk
       have hdm : dm0 = dm := domainAt_unique hR.wf hso hdi hdc
-      show ((readX dom dR run).event k).elim 0 Ev.archDuration = chargeOf (readX dom dR run) (tickDom dom dR run) dm0 k
+      show ((readX dom dR ua run).event k).elim 0 Ev.archDuration = chargeOf (readX dom dR ua run) (tickDom dom dR run) dm0 k
       unfold chargeOf
       rw [hek]
       cases e with
@@ -125,13 +125,13 @@ theorem agree_holdWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
       | spec c' pc n cell w sc ds => rfl
       | _ => rfl
     rw [map_eq_on ks hmap]
-    let p : Nat → Bool := fun i => (((readX dom dR run).event i).bind Ev.tickOf).isSome
+    let p : Nat → Bool := fun i => (((readX dom dR ua run).event i).bind Ev.tickOf).isSome
     rw [sum_filter_zero (p := p) ks (fun k _ hp => by
-      show chargeOf (readX dom dR run) (tickDom dom dR run) dm0 k = 0
+      show chargeOf (readX dom dR ua run) (tickDom dom dR run) dm0 k = 0
       unfold chargeOf
       revert hp
-      show (((readX dom dR run).event k).bind Ev.tickOf).isSome = false → _
-      cases hev : (readX dom dR run).event k with
+      show (((readX dom dR ua run).event k).bind Ev.tickOf).isSome = false → _
+      cases hev : (readX dom dR ua run).event k with
       | none => intro _; rfl
       | some e =>
         cases e with
@@ -147,10 +147,10 @@ theorem agree_holdWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     obtain ⟨⟨eK, _, heK, _, _⟩, hiK, hncK, hnrK⟩ := hks K hKks
     have hKl : K < run.length := (reading_at (heK : (readRun (State.empty dom dR) [] run)[K]? = _)).1
     -- the event at `K` is a tick, so neither a crash nor a release
-    have hKnot : ∀ e', (readX dom dR run).event K = some e' → e'.tickOf.isSome = true := by
+    have hKnot : ∀ e', (readX dom dR ua run).event K = some e' → e'.tickOf.isSome = true := by
       intro e' h'
       have : p K = (e'.tickOf).isSome := by
-        show (((readX dom dR run).event K).bind Ev.tickOf).isSome = _
+        show (((readX dom dR ua run).event K).bind Ev.tickOf).isSome = _
         rw [h']
         rfl
       rw [← this]
@@ -218,9 +218,9 @@ theorem agree_holdWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     have hs := sum_le_range g i (K + 1) (by omega) (ks.filter p) (hnd.filter p)
       (fun x hx => ⟨by have := (hks x (List.mem_filter.mp hx).1).2.1; omega,
         by have := (hbound x hx).2; omega⟩)
-    have e1 : ((List.range (K + 1)).map (chargeOf (readX dom dR run) (tickDom dom dR run) dm0)).sum =
+    have e1 : ((List.range (K + 1)).map (chargeOf (readX dom dR ua run) (tickDom dom dR run) dm0)).sum =
         ((List.range (K + 1)).map g).sum := rfl
-    have e2 : ((List.range i).map (chargeOf (readX dom dR run) (tickDom dom dR run) dm0)).sum =
+    have e2 : ((List.range i).map (chargeOf (readX dom dR ua run) (tickDom dom dR run) dm0)).sum =
         ((List.range i).map g).sum := rfl
     rw [e1, e2] at hA
     omega

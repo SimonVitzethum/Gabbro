@@ -16,12 +16,12 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- A context that runs in a domain in A runs there in the reading. -/
 theorem runs_read {dom : Ctx → Domain} {run : Run} (hres : ∀ snap : Snap, .restore snap ∉ run) {i : Nat}
     (hi : i ≤ run.length) {c' : Ctx} {d : Domain} (h : ((State.empty dom dR).after (run.take i)).RunsIn c' d) :
-    (readX dom dR run).RunsIn c' d i := by
+    (readX dom dR ua run).RunsIn c' d i := by
   obtain ⟨hst, hen, hdom⟩ := h
   refine ⟨?_, fun e he hev => ?_, (domainAtIdx_readX hres i hi c').trans hdom⟩
   · by_cases h0 : c' = 0
@@ -46,11 +46,11 @@ theorem runs_read {dom : Ctx → Domain} {run : Run} (hres : ∀ snap : Snap, .r
 theorem stays_read {dom : Ctx → Domain} {run : Run} (hres : ∀ snap : Snap, .restore snap ∉ run) {i : Nat}
     (hi : i ≤ run.length) {c : Ctx} {base : Nat}
     (h : StaysInDomain ((State.empty dom dR).after (run.take i)) c base) :
-    (readX dom dR run).StaysInDomain c (((State.empty dom dR).after (run.take i)).dom c) base i := by
+    (readX dom dR ua run).StaysInDomain c (((State.empty dom dR).after (run.take i)).dom c) base i := by
   obtain ⟨c', cap, hne, hrun, ⟨hmem, cell, hcell, hlive, hgen⟩, hb⟩ := h
   obtain ⟨s, hs, hgive, hnone⟩ := held_inv dom run dom hres i hi c' cap hmem hrun.2.1
   refine ⟨c', toHandle cap, cell.size, hne, runs_read hres hi hrun, hb, ?_, s, hs, hgive, hnone⟩
-  · have hc := cellsAt_after (dR := dR) dom dom run hres i hi base
+  · have hc := cellsAt_after (ua := ua) (dR := dR) dom dom run hres i hi base
     rw [← hb, hcell] at hc
     rw [← hb, show (toHandle cap).gen = cap.gen from rfl, hgen, ← hlive]
     exact hc
@@ -92,7 +92,7 @@ theorem not_since_crash {dom : Ctx → Domain} {run : Run} (hres : ∀ snap : Sn
 theorem leftDurable_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {i : Nat} (hi : i ≤ run.length) {c : Ctx} {base : Nat}
     (h : LeftDurable ((State.empty dom dR).after (run.take i)) c base) :
-    (readX dom dR run).LeftDurable (((State.empty dom dR).after (run.take i)).dom c) base i := by
+    (readX dom dR ua run).LeftDurable (((State.empty dom dR).after (run.take i)).dom c) base i := by
   have hres := not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic
   obtain ⟨cell, hcell, how, hdur, hst⟩ := h
   obtain ⟨a, c', du, shp, ha, he⟩ := cells_created_kind dom run hres i hi base cell hcell
@@ -101,7 +101,7 @@ theorem leftDurable_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     rcases he with he | ⟨content, he⟩
     · exact .inl ⟨c', du, cell.layout, shp, he⟩
     · exact .inr ⟨c', du, cell.layout, shp, content, he⟩
-  · have hc := cellsAt_after (dR := dR) dom dom run hres i hi base
+  · have hc := cellsAt_after (ua := ua) (dR := dR) dom dom run hres i hi base
     rw [hcell] at hc
     exact hc
   · exact (empty_after_durRegion _ _ _ (fun snap hm => hres snap (List.mem_of_mem_take hm))).symm.trans hdur
@@ -113,7 +113,7 @@ theorem leftDurable_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
       rw [show s + 1 + (i - (s + 1)) = i by omega] at hst
       exact hnone c' cap hst hb hg
     · have hmade : ∀ u, NoAllocAt run base u → ∀ size' gen' o l kd p,
-          ¬ (readX dom dR run).Created u base size' gen' o l kd p := by
+          ¬ (readX dom dR ua run).Created u base size' gen' o l kd p := by
         rintro u hu size' gen' o l kd p (⟨c0, du0, ly0, shp0, h⟩ | ⟨c0, du0, ly0, shp0, ct, h⟩)
         · obtain ⟨_, _, _, h, -, -⟩ := run_alloc_of h
           exact (hu _ _ _ _ _ _ _ _ _).1 h

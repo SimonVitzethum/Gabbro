@@ -22,7 +22,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 theorem touchAddr_rel {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (hrel : CtlRel evs c τ l t)
     (i : Instr) : touchAddr l i = t.touchAddr i := by
@@ -46,15 +46,15 @@ def SizeRel (s : State) (x : Execution) (n : Nat) : Prop :=
     ∀ c, (x.heldList c n).length = (s.held c).length
 
 theorem sizeRel_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {n : Nat} (hn : n ≤ run.length) : SizeRel ((State.empty dom dR).after (run.take n)) (readX dom dR run) n := by
+    {n : Nat} (hn : n ≤ run.length) : SizeRel ((State.empty dom dR).after (run.take n)) (readX dom dR ua run) n := by
   have hr := not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic
   refine ⟨fun b => ?_, fun c => ?_⟩
-  · have h := cellsAt_after (dR := dR) dom dom run hr n hn b
-    show ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).cellsAt n b).elim 0 Prod.fst = _
+  · have h := cellsAt_after (ua := ua) (dR := dR) dom dom run hr n hn b
+    show ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).cellsAt n b).elim 0 Prod.fst = _
     rw [h]
     cases ((State.empty dom dR).after (run.take n)).cells b <;> rfl
-  · have h := heldList_read (dR := dR) dom dom run c hr hn
-    show ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).heldList c n).length = _
+  · have h := heldList_read (ua := ua) (dR := dR) dom dom run c hr hn
+    show ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).heldList c n).length = _
     rw [h, List.length_map]
 
 theorem cellBases_rel {s : State} {x : Execution} {n : Nat} (hS : SizeRel s x n) {evs : List Ev} {c : Ctx} {τ : Nat}
@@ -159,7 +159,7 @@ theorem dead_stays (s₀ : State) (run : Run) {base g a : Nat} (h0 : Dead base g
     exact apply_dead _ _ (fun snap heq => hres snap (heq ▸ List.getElem_mem (show a + k < run.length by omega))) (ih (by omega))
 
 /-- The step `r` ends the cell `(base, g)` in the reading. -/
-theorem ends_step {dom : Ctx → Domain} {run : Run} {f base g : Nat} (h : (readX dom dR run).Ends f base g) :
+theorem ends_step {dom : Ctx → Domain} {run : Run} {f base g : Nat} (h : (readX dom dR ua run).Ends f base g) :
     ∃ hf : f < run.length, ∃ c via, via.loc = base ∧ via.gen = g ∧
       ((∃ d shp, run[f] = .free c via d shp) ∨ (∃ shp, run[f] = .quarantine c via shp) ∨ (∃ shp, run[f] = .revoke c via shp)) := by
   rcases h with ⟨c, h, d, shp, he, hb, hg, -⟩ | ⟨c, h, shp, he, hb, hg⟩ | ⟨c, h, shp, he, hb, hg⟩
@@ -189,7 +189,7 @@ theorem noEnds (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empty
     (hres : ∀ snap : Snap, .restore snap ∉ run) {τ : Nat}
     (hτ : τ ≤ run.length) {base g : Nat} {cell : Cell}
     (hc : ((State.empty dom dR).after (run.take τ)).cells base = some cell) (hg : cell.gen = g)
-    (hl : cell.state = .live) : ∀ f, f < τ → ¬ (readX dom dR run).Ends f base g := by
+    (hl : cell.state = .live) : ∀ f, f < τ → ¬ (readX dom dR ua run).Ends f base g := by
   intro f hf hend
   obtain ⟨hk, c, via, hb, hgv, hr⟩ := ends_step hend
   have hsafe := allSteps_at hms hk
@@ -218,7 +218,7 @@ theorem noEnds (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empty
 theorem not_revokedBefore (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empty dom dR) run)
     (hres : ∀ snap : Snap, .restore snap ∉ run) {τ : Nat} (hτ : τ ≤ run.length) {base g : Nat} {cell : Cell}
     (hc : ((State.empty dom dR).after (run.take τ)).cells base = some cell) (hg : cell.gen = g)
-    (hl : cell.state = .live) : ¬ (readX dom dR run).RevokedBefore base g τ := fun ⟨k, c, h, shp, hk, he, h1, h2⟩ =>
+    (hl : cell.state = .live) : ¬ (readX dom dR ua run).RevokedBefore base g τ := fun ⟨k, c, h, shp, hk, he, h1, h2⟩ =>
   noEnds dom run hms hres hτ hc hg hl k hk (Or.inr (Or.inr ⟨c, h, shp, he, h1, h2⟩))
 
 /-- A step's reading writes what the step writes. -/

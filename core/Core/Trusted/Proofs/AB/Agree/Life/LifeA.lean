@@ -21,7 +21,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- The context of a step that uses a handle has not ended. -/
 theorem notEnded_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
@@ -74,7 +74,7 @@ theorem usable_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
 theorem holds_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {k : Nat} {r : Step} {cap : Cap} (h : run[k]? = some r) (hu : r.capUsed = some cap)
     (hnr : ¬ Reclaiming ((State.empty dom dR).after (run.take k)) r := by exact id) :
-    (readX dom dR run).Holds r.ctx (toHandle cap) k := by
+    (readX dom dR ua run).Holds r.ctx (toHandle cap) k := by
   have hk : k < run.length := (List.getElem?_eq_some_iff.mp h).1
   obtain ⟨g, hg, hgive, hnone⟩ := held_inv dom run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) k (Nat.le_of_lt hk) r.ctx cap (usable_of_use hR h hu hnr).1
     (notEnded_of_use hR h hu)
@@ -86,7 +86,7 @@ theorem holds_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     (fun l _ h1 h2 _ => absurd h2 (by omega)) hg hgive hnone
 
 theorem run_grant_of {dom : Ctx → Domain} {run : Run} {k : Nat} {d c : Ctx} {h : Handle} {a : Option Nat}
-    {shp : Nat} (he : (readX dom dR run).event k = some (.grant d c h a shp)) :
+    {shp : Nat} (he : (readX dom dR ua run).event k = some (.grant d c h a shp)) :
     ∃ cap a' shp', run[k]? = some (.grant d c cap a' shp') ∧ toHandle cap = h := by
   obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
   rw [List.getElem?_eq_getElem hk]
@@ -101,7 +101,7 @@ theorem run_grant_of {dom : Ctx → Domain} {run : Run} {k : Nat} {d c : Ctx} {h
   | _ => cases hs
 
 theorem run_share_of {dom : Ctx → Domain} {run : Run} {k : Nat} {d c : Ctx} {h : Handle} {shp : Nat}
-    (he : (readX dom dR run).event k = some (.share d c h shp)) :
+    (he : (readX dom dR ua run).event k = some (.share d c h shp)) :
     ∃ cap shp', run[k]? = some (.share d c cap shp') ∧ toHandle cap = h := by
   obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
   rw [List.getElem?_eq_getElem hk]
@@ -116,7 +116,7 @@ theorem run_share_of {dom : Ctx → Domain} {run : Run} {k : Nat} {d c : Ctx} {h
   | _ => cases hs
 
 theorem run_protect_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {h : Handle}
-    (he : (readX dom dR run).event k = some (.protect c h shp)) :
+    (he : (readX dom dR ua run).event k = some (.protect c h shp)) :
     ∃ via, run[k]? = some (.protect c via shp) ∧ toHandle via = h := by
   obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
   rw [List.getElem?_eq_getElem hk]
@@ -137,10 +137,10 @@ theorem run_protect_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {h
 theorem created_preempt {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     (n : Nat) (ihU : ∀ k, k < n → ∀ r cap, run[k]? = some r → r.capUsed = some cap →
       ¬ Reclaiming ((State.empty dom dR).after (run.take k)) r →
-      ∃ a size o lb kd p, (readX dom dR run).Created a cap.loc size cap.gen o lb kd p ∧ Hb (readX dom dR run) a k) :
+      ∃ a size o lb kd p, (readX dom dR ua run).Created a cap.loc size cap.gen o lb kd p ∧ Hb (readX dom dR ua run) a k) :
     ∀ s, s ≤ n → ∀ c₀ c'' cap shp, run[s]? = some (.preempt c₀ c'' shp) →
       cap ∈ ((State.empty dom dR).after (run.take s)).held c'' →
-      ∃ a size o lb kd p, (readX dom dR run).Created a cap.loc size cap.gen o lb kd p ∧ Hb (readX dom dR run) a s := by
+      ∃ a size o lb kd p, (readX dom dR ua run).Created a cap.loc size cap.gen o lb kd p ∧ Hb (readX dom dR ua run) a s := by
   intro s
   induction s using Nat.strongRecOn with
   | _ s ih =>
@@ -148,12 +148,12 @@ theorem created_preempt {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
   have hsl : s < run.length := (List.getElem?_eq_some_iff.mp hrs).1
   obtain ⟨g, hgs, hgive, hnone⟩ := held_inv' dom run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) s (Nat.le_of_lt hsl) c'' cap hcap
   have hes := reading_at_step (s₀ := State.empty dom dR) hrs
-  have hsw : ∀ e, (readX dom dR run).event g = some e → (e.ctx = c'' ∧ e.ofHw = false) →
-      Hb (readX dom dR run) g s := fun e he hc =>
+  have hsw : ∀ e, (readX dom dR ua run).event g = some e → (e.ctx = c'' ∧ e.ofHw = false) →
+      Hb (readX dom dR ua run) g s := fun e he hc =>
     Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hgs, Or.inl ⟨c₀, c'', _, e, _, hes, he, Or.inl hc⟩⟩)))))
   -- a grant or share to the context synchronises with its forced exit
   have hord : ∀ r, run[g]? = some r → ((∃ d h a shp, r = .grant d c'' h a shp) ∨ (∃ d h shp, r = .share d c'' h shp)) →
-      Hb (readX dom dR run) g s := by
+      Hb (readX dom dR ua run) g s := by
     intro r hr hw
     have hw : (∃ c₁ h a shp, r = .grant c₁ c'' h a shp) ∨ ∃ c₁ h shp, r = .share c₁ c'' h shp := hw
     refine stepHb_read hR (StepHb.sync ⟨hgs, ?_⟩)
@@ -202,7 +202,7 @@ theorem created_preempt {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
 theorem created_hb {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
     ∀ n k, k < n → ∀ r cap, run[k]? = some r → r.capUsed = some cap →
       ¬ Reclaiming ((State.empty dom dR).after (run.take k)) r →
-      ∃ a size o lb kd p, (readX dom dR run).Created a cap.loc size cap.gen o lb kd p ∧ Hb (readX dom dR run) a k := by
+      ∃ a size o lb kd p, (readX dom dR ua run).Created a cap.loc size cap.gen o lb kd p ∧ Hb (readX dom dR ua run) a k := by
   intro n
   induction n with
   | zero => intro k hk; omega
@@ -248,8 +248,8 @@ theorem created_hb {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
 theorem noCrash_of_live {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {k : Nat} (hk : k ≤ run.length) {base : Loc} {cell : Cell}
     (hcell : ((State.empty dom dR).after (run.take k)).cells base = some cell) (hlive : cell.state = .live)
-    {a size o lb : Nat} {kd : CellKind} {p : Nat} (hcr : (readX dom dR run).Created a base size cell.gen o lb kd p) :
-    ¬ (readX dom dR run).CrashBetween a k := by
+    {a size o lb : Nat} {kd : CellKind} {p : Nat} (hcr : (readX dom dR ua run).Created a base size cell.gen o lb kd p) :
+    ¬ (readX dom dR ua run).CrashBetween a k := by
   rintro ⟨kc, hkc, h1, h2⟩
   have hak := hR.hb _ _ h1
   have hkk := hR.hb _ _ h2

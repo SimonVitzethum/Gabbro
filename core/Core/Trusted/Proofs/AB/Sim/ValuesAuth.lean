@@ -19,30 +19,30 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 
 /-- The value A holds in a word is the value of the update the events `pre` name, or zero when they name none. -/
 theorem readValue_vis {s : State} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat} (hvis : VisInv s pre)
     (hpre : ∀ k, k < τ → pre[k]? = evs[k]?) (hlen : pre.length = τ)
     (huw : ∀ (l v i : Nat), pre[i]? ≠ some (Ev.undWrite l v)) (addr : Loc) :
-    ReadValue (Execution.ofList evs domB dR) addr (visibleUpdate s.durRegion pre addr) (s.word addr) := by
+    ReadValue (Execution.ofList evs domB dR (ua0 := ua)) addr (visibleUpdate s.durRegion pre addr) (s.word addr) := by
   cases hv : visibleUpdate s.durRegion pre addr with
   | none =>
     have hword := hvis.word addr
     rw [hv] at hword
-    have hs0 : (Execution.ofList evs domB dR).seedVal addr = 0 := by
+    have hs0 : (Execution.ofList evs domB dR (ua0 := ua)).seedVal addr = 0 := by
       cases dR with
       | none => rfl
       | some bn =>
         obtain ⟨b, n⟩ := bn
         show (if b ≤ addr ∧ addr < b + n then (0 : Nat) else 0) = 0
         split <;> rfl
-    show s.word addr = (Execution.ofList evs domB dR).seedVal addr
+    show s.word addr = (Execution.ofList evs domB dR (ua0 := ua)).seedVal addr
     rw [hs0]
     exact hword
   | some i =>
-    have hshown := shownUpdate_vis (domB := domB) (dR := dR) hvis hpre hlen huw hv
+    have hshown := shownUpdate_vis (ua := ua) (domB := domB) (dR := dR) hvis hpre hlen huw hv
     rcases hshown.2 with ⟨h, e, a, d, he, _, _, hval⟩ | ⟨hz, h0⟩ |
       ⟨l', w, hh, ee, he1, hl'eq, he2, hw2, hl2, hval, hlt, hlast, hnodrain, hnocrash, hnoreset, hnodrainTo⟩ |
       ⟨hh, ee, vv, ww, he1, hloc1, he2, hw2t, hl2, hval, hlt, hpend⟩ |
@@ -63,7 +63,7 @@ theorem readValue_vis {s : State} {evs pre : List Ev} {domB : Ctx → Nat} {τ :
             · exact Or.inr (Or.inr (Or.inr ⟨v', hd, by
               rw [hl'eq]
               unfold identAlive at hdId ⊢
-              rw [identState_congr (f := (Execution.ofList evs domB dR).event)
+              rw [identState_congr (f := (Execution.ofList evs domB dR (ua0 := ua)).event)
                 (g := fun j_1 => evs[j_1]?) (fun j hj => rfl)]
               exact hdId⟩)),
         fun k hk1 hk2 hkEv => hnodrain k hk1 hk2 (by
@@ -134,7 +134,7 @@ theorem readValue_vis {s : State} {evs pre : List Ev} {domB : Ctx → Nat} {τ :
                         exact ih'
               exact key i hlt (Nat.le_refl i)
             unfold identAlive at haliveEv ⊢
-            rw [hl'eq, identState_congr (f := (Execution.ofList evs domB dR).event)
+            rw [hl'eq, identState_congr (f := (Execution.ofList evs domB dR (ua0 := ua)).event)
               (g := fun j_1 => evs[j_1]?) (fun j hj => rfl)]
             exact haliveEv⟩⟩
     · have haliveEv : identAlive (fun j_1 => evs[j_1]?) ee.loc hh ee ww i = true := by
@@ -198,15 +198,15 @@ theorem readValue_vis {s : State} {evs pre : List Ev} {domB : Ctx → Nat} {τ :
                   simp only [identStep, hev']
                   exact ih'
         exact key i hlt (Nat.le_refl i)
-      have haliveEv' : identAlive (Execution.ofList evs domB dR).event ee.loc hh ee ww i = true := by
+      have haliveEv' : identAlive (Execution.ofList evs domB dR (ua0 := ua)).event ee.loc hh ee ww i = true := by
         unfold identAlive at haliveEv ⊢
-        rw [identState_congr (f := (Execution.ofList evs domB dR).event)
+        rw [identState_congr (f := (Execution.ofList evs domB dR (ua0 := ua)).event)
           (g := fun j_1 => evs[j_1]?) (fun j hj => rfl)]
         exact haliveEv
       have hfun : ∀ k, ww < k → k < i →
-        (Execution.ofList evs domB dR).event k ≠ some (.drainDev ee.loc) ∧
-          (Execution.ofList evs domB dR).event k ≠ some .crash ∧
-          ∀ d, (Execution.ofList evs domB dR).event k ≠ some (.resetDev d) := by
+        (Execution.ofList evs domB dR (ua0 := ua)).event k ≠ some (.drainDev ee.loc) ∧
+          (Execution.ofList evs domB dR (ua0 := ua)).event k ≠ some .crash ∧
+          ∀ d, (Execution.ofList evs domB dR (ua0 := ua)).event k ≠ some (.resetDev d) := by
         intro k hk1 hk2
         obtain ⟨h1, h2, h3, -⟩ := hpend k hk1 hk2
         exact ⟨fun h => h1 (by rw [hl2] at h; exact h), h2, h3⟩
@@ -221,7 +221,7 @@ theorem readValue_vis {s : State} {evs pre : List Ev} {domB : Ctx → Nat} {τ :
 
 /-- The update a word shows is an update among the events read so far, and A's word holds its value. -/
 theorem shown_update {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat}
-    (E : EmitCtx s c evs pre domB dR τ) {addr : Loc} {i : Nat} (hv : visibleUpdate s.durRegion pre addr = some i) :
+    (E : EmitCtx s c evs pre domB dR ua τ) {addr : Loc} {i : Nat} (hv : visibleUpdate s.durRegion pre addr = some i) :
     i < τ ∧ ((∃ h e a d, evs[i]? = some (.access h e a d) ∧ e.kind.writes = true ∧ e.loc = addr ∧
         e.value = s.word addr) ∨
       (((∃ c base size gen owner label kind purpose dur ly shp,
@@ -239,7 +239,7 @@ theorem shown_update {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → N
       (∃ c base size gen owner label kind purpose dur ly shp content,
           evs[i]? = some (.allocFresh c base size gen owner label kind purpose dur ly shp content) ∧
             base ≤ addr ∧ addr < base + size ∧ content addr = s.word addr) ∨
-      (∃ l, (Execution.ofList evs domB dR).ResetsAt i l ∧ s.word addr = 0) ∨
+      (∃ l, (Execution.ofList evs domB dR (ua0 := ua)).ResetsAt i l ∧ s.word addr = 0) ∨
       evs[i]? = some (.fault addr (s.word addr))) := by
   obtain ⟨hlt, hdisj⟩ := shownUpdate_vis (domB := domB) (dR := dR) E.vis E.hpre E.hlen E.noUnd hv
   refine ⟨hlt, ?_⟩
@@ -258,8 +258,8 @@ theorem shown_update {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → N
 
 /-- The value A reads is the value of the update the reading names, or zero when it names none. -/
 theorem readValue_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat}
-    (E : EmitCtx s c evs pre domB dR τ) (addr : Loc) :
-    ReadValue (Execution.ofList evs domB dR) addr (visibleUpdate s.durRegion pre addr) (s.word addr) :=
+    (E : EmitCtx s c evs pre domB dR ua τ) (addr : Loc) :
+    ReadValue (Execution.ofList evs domB dR (ua0 := ua)) addr (visibleUpdate s.durRegion pre addr) (s.word addr) :=
   readValue_vis E.vis E.hpre E.hlen E.noUnd addr
 
 end Gabbro.Core.AB

@@ -79,20 +79,26 @@ theorem Joined.move (J : Joined p x n t z len M0 M tr) (h : Move (elaborateText 
   first := J.first
   asked j q h6 h7 h8 := List.mem_append_left _ (J.asked j q h6 h7 h8)
 
-theorem Joined.new (hp : p.Ok) (ht : RestartTCtlOk (elaborateText p.text) 0 t) (hz : z = 0 ∨ x.Down (z - 1))
-    (htd : x.Tidy z) : At p x z t := by
+/-- A new start stands at the first instruction. -/
+theorem Joined.fresh (hp : p.Ok) (ht : RestartTCtlOk (elaborateText p.text) 0 t) (hz : z = 0 ∨ x.Down (z - 1))
+    (htd : x.Tidy z) : ∃ M0, Joined p x z t z 0 M0 M0 [] := by
   have key : t.pc = p.headLines.length ∧ (∀ r, t.reg r < 2 ^ 64) ∧ ∀ m, t.msg m = none := by
     rcases ht with ⟨h1, h2, -⟩ | rfl
     · exact ⟨h1.trans (hp.entry 0), fun r => (h2 r).2.2.2.2.2.1, fun m => (h2 m).2.2.2.2.1⟩
     · exact ⟨hp.entry 0, fun _ => Nat.two_pow_pos 64, fun _ => rfl⟩
   obtain ⟨h1, h2, h3⟩ := key
-  refine ⟨z, 0, ⟨t.reg, fun _ => none, fun _ => none⟩, ⟨t.reg, fun _ => none, fun _ => none⟩, [], ⟨h2, fun _ => rfl,
+  refine ⟨⟨t.reg, fun _ => none, fun _ => none⟩, ⟨h2, fun _ => rfl,
     fun _ _ h => by cases h⟩, ?_,
     fun _ => rfl, fun m => ?_, fun m a h => ?_, .new (fun _ => rfl) htd, hz,
     fun j q h4 h5 => absurd h5 (Nat.not_lt.mpr h4)⟩
   · rw [h1]; exact .refl _
   · rw [h3]; rfl
   · rw [h3] at h; cases h
+
+theorem Joined.new (hp : p.Ok) (ht : RestartTCtlOk (elaborateText p.text) 0 t) (hz : z = 0 ∨ x.Down (z - 1))
+    (htd : x.Tidy z) : At p x z t :=
+  let ⟨M0, h⟩ := Joined.fresh hp ht hz htd
+  ⟨z, 0, M0, M0, [], h⟩
 
 /-- Where the control stands at an instruction line, the line breaks no guarantee, and the run goes on with it. -/
 theorem Joined.stand (hp : p.Ok) (J : Joined p x n t z len M0 M tr) {s : Atom}

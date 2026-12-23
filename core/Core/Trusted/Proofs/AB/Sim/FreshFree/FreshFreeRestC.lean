@@ -13,19 +13,21 @@ public import Core.Trusted.Proofs.AB.Sim.FreshFree.FreshFreeRestC0
 namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
+variable {ua : Nat → Nat}
+
 /-- Appended-step case of `freshFree_iff`: drainDevTo. The landed drain empties the queue at
     `ev.loc` and removes that word from `freshFree`; the named entry is queued (memory safety of
     the step), so the reading's `Updates` at the appended index holds exactly there. -/
 theorem freshFree_append_drainDevTo {dom : Ctx → Domain} {dur : Option (Nat × Nat)}
     {domB : Ctx → Nat} {run : List Step} {l : Loc} {c : Ctx} {via : Cap} {ev : Event} {v : Nat}
     (ih1 : l ∈ ((State.empty dom dur).after run).freshFree ↔
-      (Execution.ofList (readRun (State.empty dom dur) [] run) domB dur).FreshIn
+      (Execution.ofList (readRun (State.empty dom dur) [] run) domB dur (ua0 := ua)).FreshIn
         (readRun (State.empty dom dur) [] run).length l)
     (ih2 : List.find? (fun p => decide (p.2.2.loc = l))
         ((State.empty dom dur).after run).devPending ≠ none ↔
       PendingAt (readRun (State.empty dom dur) [] run) (readRun (State.empty dom dur) [] run).length l)
     (hvis : VisInv ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run))
-    (herase : EraseCreatedBound dur ((readRun (State.empty dom dur) [] run) ++ [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
+    (herase : EraseCreatedBound dur ua ((readRun (State.empty dom dur) [] run) ++ [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
         (.drainDevTo c via ev v)]) domB (readRun (State.empty dom dur) [] run).length)
     (hseg : ∀ entry, entry ∈ ((State.empty dom dur).after run).devPending → ∃ w, (readRun (State.empty dom dur) [] run)[w]? = some (.devWrite (toHandle entry.2.1) entry.2.2) ∧
         entry.2.2.kind.writes = true ∧
@@ -38,7 +40,7 @@ theorem freshFree_append_drainDevTo {dom : Ctx → Domain} {dur : Option (Nat ×
     (hmem : (c, via, ev) ∈ ((State.empty dom dur).after run).devPending) :
     (l ∈ (Step.apply ((State.empty dom dur).after run) (.drainDevTo c via ev v)).freshFree ↔
       (Execution.ofList ((readRun (State.empty dom dur) [] run) ++ [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
-          (.drainDevTo c via ev v)]) domB dur).FreshIn
+          (.drainDevTo c via ev v)]) domB dur (ua0 := ua)).FreshIn
         ((readRun (State.empty dom dur) [] run).length + 1) l) ∧
     ((Step.apply ((State.empty dom dur).after run) (.drainDevTo c via ev v)).devPending.find?
         (fun p => p.2.2.loc = l) ≠ none ↔
@@ -48,15 +50,15 @@ theorem freshFree_append_drainDevTo {dom : Ctx → Domain} {dur : Option (Nat ×
   have hpt : ∀ a, a < (readRun (State.empty dom dur) [] run).length → ((readRun (State.empty dom dur) [] run) ++ [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
           (.drainDevTo c via ev v)])[a]? = (readRun (State.empty dom dur) [] run)[a]? :=
     fun a ha => by rw [List.getElem?_append_left ha]
-  have hevlen := append_event_length (dom := dom) (dur := dur) (domB := domB) (run := run) (c := c) (via := via) (ev := ev) (v := v)
+  have hevlen := append_event_length (ua := ua) (dom := dom) (dur := dur) (domB := domB) (run := run) (c := c) (via := via) (ev := ev) (v := v)
   have hevlen' : ((readRun (State.empty dom dur) [] run) ++ [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
           (.drainDevTo c via ev v)])[(readRun (State.empty dom dur) [] run).length]? =
       some (Ev.drainDevTo (toHandle via) ev v) := hevlen
   obtain ⟨w0, hw0, hw0w, hseg0⟩ := hseg (c, via, ev) hmem
   have hw0lt : w0 < (readRun (State.empty dom dur) [] run).length := (List.getElem?_eq_some_iff.mp hw0).1
-  have hpendNamed := pendingDevWriteAt_append_drainDevTo (domB := domB) hpt hw0 hw0w hw0lt hseg0
+  have hpendNamed := pendingDevWriteAt_append_drainDevTo (ua := ua) (domB := domB) hpt hw0 hw0w hw0lt hseg0
   have hupd : (Execution.ofList ((readRun (State.empty dom dur) [] run) ++ [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
-          (.drainDevTo c via ev v)]) domB dur).Updates
+          (.drainDevTo c via ev v)]) domB dur (ua0 := ua)).Updates
       (readRun (State.empty dom dur) [] run).length ev.loc :=
     Or.inl (Or.inr (Or.inr (Or.inl ⟨toHandle via, ev, v, w0, hevlen, rfl, hpendNamed⟩)))
   rw [pending_append]

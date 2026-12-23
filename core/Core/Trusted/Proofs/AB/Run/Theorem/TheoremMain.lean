@@ -14,34 +14,45 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat} {ctl₀ : Ctx → Ctl} {t₀ : Ctx → TCtl}
 
-theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
-    {es : List (Option CEv)} {u : CSys} (hreach : ReachesBy (CStep code decl hw) (codeInit code dom dR) es u)
+/-- A context enters and restarts with no instruction owed. -/
+theorem restart_owed {code : Code} {c : Ctx} {t : TCtl} (h : RestartTCtlOk code c t) : t.owed = none := by
+  rcases h with h | rfl
+  · exact h.2.2.2
+  · rfl
+
+/-- Every run of A from a start with free registers and free timing cells, read as events, is an execution of B from
+    entry controls that agree with A's. -/
+theorem readX_executionOfFrom {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
+    {es : List (Option CEv)} {u : CSys} (hreg : ∀ c r, (ctl₀ c).reg r < 2 ^ 64)
+    (h₀ : ∀ c, RestartTCtlOk code c (t₀ c))
+    (h₁ : ∀ c, CtlRel (readRun (State.empty dom dR) [] (emitted CEv.emit es)) c 0 (ctl₀ c) (t₀ c))
+    (hreach : ReachesBy (CStep code decl hw) ⟨State.empty dom dR, ctl₀, ua, []⟩ es u)
     (hg : RunGuarantees decl (State.empty dom dR) (emitted CEv.emit es) hw)
     (hcoh : hw.dmaCoherent = true)
-    (hconf : Gabbro.Core.Axiomatic.Confined (readX dom dR (emitted CEv.emit es)))
-    (hsh : SharesConfined (readX dom dR (emitted CEv.emit es))) :
-    ExecutionOf code hw decl.outside decl.device decl.clearance dom
-      (Execution.ofList (readRun (State.empty dom dR) [] (emitted CEv.emit es)) dom dR) := by
+    (hconf : Gabbro.Core.Axiomatic.Confined (readX dom dR ua (emitted CEv.emit es)))
+    (hsh : SharesConfined (readX dom dR ua (emitted CEv.emit es))) :
+    ExecutionOfFrom code hw decl.outside decl.device decl.clearance dom t₀ (fun _ => 0) ua
+      (readX dom dR ua (emitted CEv.emit es)) := by
   have horig := (reaches_origin hreach (fun _ h => absurd h List.not_mem_nil) (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic)).2
   have hR : RunOk decl hw dom dR (emitted CEv.emit es) := ⟨horig, hg, hcoh⟩
-  have hdom := hR.wf.domain
+  have hdom := (hR.wf (ua := ua)).domain
   refine ⟨rfl, rfl, hR.wf, rfl, reading_runtime horig hg hcoh, reading_faults horig,
-    reading_undRead hreach (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (not_mem_undWrite_of_memorySafe hg.memorySafe),
+    reading_undRead hreg hreach (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (not_mem_undWrite_of_memorySafe hg.memorySafe),
     reading_undWrite hreach, reading_undSet hreach, reading_undRegRead hreach,
     reading_aliasPage hreach,
-    reading_copyOut hreach (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (not_mem_undWrite_of_memorySafe hg.memorySafe),
-    reading_physObs hreach (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (not_mem_undWrite_of_memorySafe hg.memorySafe),
+    reading_copyOut hreg hreach (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (not_mem_undWrite_of_memorySafe hg.memorySafe),
+    reading_physObs hreg hreach (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (not_mem_undWrite_of_memorySafe hg.memorySafe),
     reading_physObsCF hreach,
     reading_restore hreach, reading_fork hreach, reading_hwFlip hreach,
     reading_crashes horig, reading_crashWarm horig,
     fun _ => reading_mca decl.outside (reading_hb_forward horig hg hcoh), reading_noise horig,
     reading_writeBack horig,
-    (fun i c d hi => reading_clockJump hR _ es u hreach 0 (Nat.zero_le _) rfl rfl (timeInv_init code dom _) i (Nat.zero_le i) c d hi),
+    (fun i c d hi => reading_clockJump hR _ es u hreach 0 (Nat.zero_le _) rfl rfl (timeInv_init dom _ _ _) i (Nat.zero_le i) c d hi),
     (fun i d hi => reading_resetDev hR _ es u hreach 0 (Nat.zero_le _) rfl i (Nat.zero_le i) d hi),
     reading_drainDev hR, reading_drainDevTo hR, reading_devWrite horig,
-    fun c => ⟨evsFrom (readX dom dR (emitted CEv.emit es)) c 0, ⟨?_, ?_, ?_⟩, ?_, ?_⟩, rfl⟩
+    fun c => ⟨evsFrom (readX dom dR ua (emitted CEv.emit es)) c 0, ⟨?_, ?_, ?_⟩, ?_, ?_⟩, rfl⟩
   · exact fun i e he hc => (mem_evsFrom hdom _ 0 rfl (i, e)).mpr ⟨Nat.zero_le _, he, mine_iff.mpr hc⟩
   · exact fun p hp => have h := (mem_evsFrom hdom _ 0 rfl p).mp hp; ⟨h.2.1, mine_iff.mp h.2.2⟩
   · refine (evsFrom_sorted _ c _ 0 rfl).1.imp_of_mem (fun {a b} ha hb hab => ?_)
@@ -49,8 +60,8 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
     obtain ⟨_, hb2, hb3⟩ := (mem_evsFrom hdom _ 0 rfl b).mp hb
     exact hb_of_mine hR hab ha2 ha3 hb2 hb3
   · intro hc
-    refine ⟨sim_run hR c hc _ es u hreach (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) 0 (Nat.zero_le _) rfl rfl (fun c' _ => simInv_init code hw dom _ c')
-      (fun c' _ => ⟨TCtl.init code c', [], CtrlFold.nil, rfl, rfl, fun p hp => absurd hp List.not_mem_nil, fun j e _ _ hj => by omega⟩) (timeInv_init code dom _), ?_, reading_preempted hR hc, fun j c₀ hs shp hj p hp hpj hlast => by
+    refine ⟨sim_run hR h₀ c hc _ es u hreach (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) 0 (Nat.zero_le _) rfl rfl (fun c' _ => simInv_init code hw dom _ c' (restart_owed (h₀ c')) (h₁ c'))
+      (fun c' _ => ⟨TCtl.init code c', [], CtrlFold.nil, rfl, rfl, fun p hp => absurd hp List.not_mem_nil, fun j e _ _ hj => by omega⟩) (timeInv_init dom _ _ _), ?_, reading_preempted hR hc, fun j c₀ hs shp hj p hp hpj hlast => by
         rcases reading_between hreach hR hc j c₀ hs shp hj p hp hpj hlast with
           h | h | h | h | h | h | h | h | ⟨pc, r, v, hh, npc, h⟩ | ⟨pc, r, v, hh, npc, h⟩
         · exact Or.inl h
@@ -180,11 +191,11 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
               rw [hst] at hread
               dsimp only [readStep] at hread
               cases hread
-          have hrv := readValue_vis (domB := dom) (dR := dR) hvis hpre hlen huw ev.loc
+          have hrv := readValue_vis (ua := ua) (domB := dom) (dR := dR) hvis hpre hlen huw ev.loc
           rw [empty_after_durRegion _ _ _ (fun snap hmem =>
             not_mem_restore_of_cryptoHygienic hg.cryptoHygienic snap (List.mem_of_mem_take hmem))] at hrv
           rw [← hval] at hrv
-          show ReadValue (Execution.ofList (readRun (State.empty dom dR) [] (emitted CEv.emit es)) dom dR)
+          show ReadValue (Execution.ofList (readRun (State.empty dom dR) [] (emitted CEv.emit es)) dom dR (ua0 := ua))
             ev.loc (if ev.kind = .write then none else
               visibleUpdate ((State.empty dom dR).after ((emitted CEv.emit es).take p.1)).durRegion
                 (readRun (State.empty dom dR) [] ((emitted CEv.emit es).take p.1)) ev.loc) ev.value
@@ -238,7 +249,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         subst hcc
         have hgen : (((State.empty dom dR).after ((emitted CEv.emit es).take p.1)).cells base).elim 0
               (fun cell => cell.gen + 1) =
-            (((Execution.ofList (readRun (State.empty dom dR) [] (emitted CEv.emit es)) dom dR).cellsAt p.1
+            (((Execution.ofList (readRun (State.empty dom dR) [] (emitted CEv.emit es)) dom dR (ua0 := ua)).cellsAt p.1
               base).elim 0 fun c => c.2.1 + 1) := by
           rw [cellsAt_after dom dom (emitted CEv.emit es) (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) p.1 (Nat.le_of_lt hpl) base]
           cases hc : ((State.empty dom dR).after ((emitted CEv.emit es).take p.1)).cells base <;> rfl
@@ -254,7 +265,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         subst hcc
         have hgen : (((State.empty dom dR).after ((emitted CEv.emit es).take p.1)).cells base).elim 0
               (fun cell => cell.gen + 1) =
-            (((Execution.ofList (readRun (State.empty dom dR) [] (emitted CEv.emit es)) dom dR).cellsAt p.1
+            (((Execution.ofList (readRun (State.empty dom dR) [] (emitted CEv.emit es)) dom dR (ua0 := ua)).cellsAt p.1
               base).elim 0 fun c => c.2.1 + 1) := by
           rw [cellsAt_after dom dom _ (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) p.1 (Nat.le_of_lt hpl) base]
           cases hc : ((State.empty dom dR).after ((emitted CEv.emit es).take p.1)).cells base <;> rfl
@@ -295,7 +306,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         subst hoc
         have hfold : ∀ (l : List Cap) (acc : Nat),
             l.foldl (fun a h => joinLabel a (cellLabel ((State.empty dom dR).after ((emitted CEv.emit es).take p.1)) h)) acc =
-              (l.map toHandle).foldl (fun a h => joinLabel a ((Execution.ofList (readRun (State.empty dom dR) [] (emitted CEv.emit es)) dom dR).createdLabelAt h p.1)) acc := by
+              (l.map toHandle).foldl (fun a h => joinLabel a ((Execution.ofList (readRun (State.empty dom dR) [] (emitted CEv.emit es)) dom dR (ua0 := ua)).createdLabelAt h p.1)) acc := by
           intro l acc
           induction l generalizing acc with
           | nil => rfl
@@ -415,5 +426,30 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
       | _ =>
         rw [hr] at hTk
         cases hTk
+
+/-- Every run of A from the start, read as events, is an execution of B. -/
+theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
+    {es : List (Option CEv)} {u : CSys} (hreach : ReachesBy (CStep code decl hw) (codeInit code dom dR) es u)
+    (hg : RunGuarantees decl (State.empty dom dR) (emitted CEv.emit es) hw) (hcoh : hw.dmaCoherent = true)
+    (hconf : Gabbro.Core.Axiomatic.Confined (readX dom dR (fun _ => 0) (emitted CEv.emit es)))
+    (hsh : SharesConfined (readX dom dR (fun _ => 0) (emitted CEv.emit es))) :
+    ExecutionOf code hw decl.outside decl.device decl.clearance dom
+      (Execution.ofList (readRun (State.empty dom dR) [] (emitted CEv.emit es)) dom dR) :=
+  readX_executionOfFrom (fun _ _ => Nat.two_pow_pos 64) (fun _ => .inr rfl) (fun c => ctlRel_init _ code c 0) hreach hg
+    hcoh hconf hsh
+
+/-- A free entry control of A, as B holds it. -/
+def entryCtl (l : Ctl) : TCtl :=
+  ⟨l.pc, l.reg, fun k => toHandle (l.cap k), fun _ => none, l.lab, l.capLab, l.msgLab, l.ctl, l.rel, none⟩
+
+theorem entryCtl_ok {code : Code} {c : Ctx} {l : Ctl} (h : AdmissibleCtlOne code c l) :
+    AdmissibleTCtlOne code c (entryCtl l) := by
+  obtain ⟨h1, h2, h3⟩ := h
+  exact ⟨h1, fun r => ⟨(h2 r).1, (h2 r).2.1, (h2 r).2.2.1, (h2 r).2.2.2.1, rfl, (h2 r).2.2.2.2.2.2.1, (h2 r).2.2.2.2.2.2.2⟩,
+    h3, rfl⟩
+
+theorem entryCtl_rel {code : Code} {c : Ctx} {l : Ctl} (h : AdmissibleCtlOne code c l) (evs : List Ev) (τ : Nat) :
+    CtlRel evs c τ l (entryCtl l) :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, fun _ => rfl, fun m => .inl ⟨(h.2.1 m).2.2.2.2.1, rfl⟩, rfl⟩
 
 end Gabbro.Core.AB

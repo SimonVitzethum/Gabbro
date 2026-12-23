@@ -20,16 +20,16 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- Every synchronisation edge of A between two steps is a happens-before edge of the reading. -/
 theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {i j : Nat} (h : stepSync run i j) : Hb (readX dom dR run) i j := by
+    {i j : Nat} (h : stepSync run i j) : Hb (readX dom dR ua run) i j := by
   obtain ⟨hij, h⟩ := h
   simp only [pendingAlive_eq] at h
   have htrans : ∀ (l0 : Nat) (h0 : Handle) (e0 : Event) (w0 u : Nat),
     identState (fun k => (run[k]?).bind Step.evOf) l0 h0 e0 w0 u =
-    identState (readX dom dR run).event l0 h0 e0 w0 u :=
+    identState (readX dom dR ua run).event l0 h0 e0 w0 u :=
     fun l0 h0 e0 w0 u => identState_evOf_readX l0 h0 e0 w0 u
   rcases h with ⟨c, c', l, r, hI, hJ, hno⟩ | ⟨c, c', d, s, hI, hJ, hs⟩ | ⟨c, c', shp, hI, hJ, hnoc⟩ | ⟨⟨s, hI⟩, hJ⟩ |
     ⟨hI, s, hJ⟩ | ⟨c, q, m, hI, hJ, hq⟩ |     ⟨c, cap, d, shp, b, s, a, asz, hI, hJ, hai, ha, hno, h1, h2⟩ |
@@ -42,9 +42,9 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     ⟨c, v, e, l, hI, hJ, hloc, hnoDev, hnoDrain, hnoc⟩ | ⟨c, v, e, val, hI, hJ, hnovel⟩ |
     ⟨c, c', h, shp, shp₂, hI, hJ, hnoc⟩ | ⟨c, d, h, a, shp, e, hI, hJ, hd, hf⟩ |
     ⟨c, d, h, shp, e, hI, hJ, hd, hf⟩
-  · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inl ⟨c, c', l, r, ev_of_run hI, ev_of_run hJ,
-      fun k k1 k2 c'' r'' => ⟨fun he => (hno k k1 k2 c'' r'').1 (run_release_of (dR := dR) (dom := dom) he),
-        fun he => (hno k k1 k2 c'' r'').2 (run_acquire_of (dR := dR) (dom := dom) he)⟩⟩⟩))
+  · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inl ⟨c, c', l, r, ev_of_run (ua := ua) hI, ev_of_run (ua := ua) hJ,
+      fun k k1 k2 c'' r'' => ⟨fun he => (hno k k1 k2 c'' r'').1 (run_release_of (ua := ua) (dR := dR) (dom := dom) he),
+        fun he => (hno k k1 k2 c'' r'').2 (run_acquire_of (ua := ua) (dR := dR) (dom := dom) he)⟩⟩⟩))
   · have hil : i < run.length := (List.getElem?_eq_some_iff.mp hI).1
     have hjl : j < run.length := (List.getElem?_eq_some_iff.mp hJ).1
     by_cases hcr : ∃ k, i < k ∧ k < j ∧ (run[k]? = some .crash ∨ run[k]? = some .crashWarm)
@@ -102,18 +102,18 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
         by rw [readStep_ofHw]; exact hof⟩)))
   · exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, c', shp, ev_of_run hI, ev_of_run hJ, hij⟩))))
   · rcases hJ with hJ | hJ
-    · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inl ⟨⟨_, ev_of_run hI⟩, Or.inl (ev_of_run hJ)⟩))⟩))
-    · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inl ⟨⟨_, ev_of_run hI⟩, Or.inr (ev_of_run hJ)⟩))⟩))
+    · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inl ⟨⟨_, ev_of_run (ua := ua) hI⟩, Or.inl (ev_of_run (ua := ua) hJ)⟩))⟩))
+    · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inl ⟨⟨_, ev_of_run (ua := ua) hI⟩, Or.inr (ev_of_run (ua := ua) hJ)⟩))⟩))
   · rcases hI with hI | hI
     · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-        ⟨Or.inl (ev_of_run hI), _, ev_of_run hJ⟩))))))⟩))
+        ⟨Or.inl (ev_of_run (ua := ua) hI), _, ev_of_run (ua := ua) hJ⟩))))))⟩))
     · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-        ⟨Or.inr (ev_of_run hI), _, ev_of_run hJ⟩))))))⟩))
+        ⟨Or.inr (ev_of_run (ua := ua) hI), _, ev_of_run (ua := ua) hJ⟩))))))⟩))
   · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-      ⟨c, q, _, ev_of_run hI, ev_of_run hJ, hq⟩)))))⟩))
+      ⟨c, q, _, ev_of_run (ua := ua) hI, ev_of_run (ua := ua) hJ, hq⟩)))))⟩))
   · exact freeAlloc_read hR hij hI hJ hai ha hno h1 h2
   · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      ⟨c, c', l, ev_of_run hI, ev_of_run hJ⟩))))))⟩))
+      ⟨c, c', l, ev_of_run (ua := ua) hI, ev_of_run (ua := ua) hJ⟩))))))⟩))
   · have hjl : j < run.length := (List.getElem?_eq_some_iff.mp hJ).1
     rw [← hloc] at hblk
     have hvis := visible_read (dR := dR) (dom := dom) hij (Nat.le_of_lt hjl) hI hw hblk
@@ -182,22 +182,22 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
           · exact Or.inl (by
               have hkr : run[kk]'(by omega : kk < run.length) = .drainDev l :=
                 Option.some.inj ((List.getElem?_eq_getElem (by omega : kk < run.length)).symm.trans hd)
-              have hkEv := readX_at (dom := dom) (dR := dR) (τ := kk) (r := Step.drainDev l) (by omega) hkr
+              have hkEv := readX_at (ua := ua) (dom := dom) (dR := dR) (τ := kk) (r := Step.drainDev l) (by omega) hkr
               simpa only [readStep] using hkEv)
           · exact Or.inr (Or.inl (by
               have hkr : run[kk]'(by omega : kk < run.length) = .crash :=
                 Option.some.inj ((List.getElem?_eq_getElem (by omega : kk < run.length)).symm.trans hc)
-              have hkEv := readX_at (dom := dom) (dR := dR) (τ := kk) (r := Step.crash) (by omega) hkr
+              have hkEv := readX_at (ua := ua) (dom := dom) (dR := dR) (τ := kk) (r := Step.crash) (by omega) hkr
               simpa only [readStep] using hkEv))
           · exact Or.inr (Or.inr (Or.inl ⟨d, by
               have hkr : run[kk]'(by omega : kk < run.length) = .resetDev d :=
                 Option.some.inj ((List.getElem?_eq_getElem (by omega : kk < run.length)).symm.trans hd)
-              have hkEv := readX_at (dom := dom) (dR := dR) (τ := kk) (r := Step.resetDev d) (by omega) hkr
+              have hkEv := readX_at (ua := ua) (dom := dom) (dR := dR) (τ := kk) (r := Step.resetDev d) (by omega) hkr
               simpa only [readStep] using hkEv⟩))
           · refine Or.inr (Or.inr (Or.inr ⟨vv, ?_, ?_⟩))
             · have hkr : run[kk]'(by omega : kk < run.length) = .drainDevTo c' v' e' vv :=
               Option.some.inj ((List.getElem?_eq_getElem (by omega : kk < run.length)).symm.trans hd.1)
-              have hkEv := readX_at (dom := dom) (dR := dR) (τ := kk) (r := Step.drainDevTo c' v' e' vv) (by omega) hkr
+              have hkEv := readX_at (ua := ua) (dom := dom) (dR := dR) (τ := kk) (r := Step.drainDevTo c' v' e' vv) (by omega) hkr
               simpa only [readStep, hh'] using hkEv
             · unfold identAlive at hd ⊢
               rw [← htrans, hh']
@@ -235,7 +235,7 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
         simp only [readStep] at hstep
         cases hstep
     · have haliveKey : ∀ u, i < u → u ≤ j →
-        identAlive (readX dom dR run).event l (toHandle v) e i u = true := by
+        identAlive (readX dom dR ua run).event l (toHandle v) e i u = true := by
         intro u
         induction u with
         | zero => intro hu _; exact absurd hu (Nat.not_lt_zero i)
@@ -248,11 +248,11 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
             have ih' := ih hwu (by omega)
             have hult : u < j := by omega
             have hc1 := hnoDrain u hwu hult
-            have hc2 : (readX dom dR run).event u ≠ some .crash :=
+            have hc2 : (readX dom dR ua run).event u ≠ some .crash :=
               fun h => (hnoc u hwu hult).1 ((crash_reading (dR := dR) (dom := dom)).mpr h)
             unfold identAlive at ih' ⊢
             rw [identState_succ]
-            cases hevK : (readX dom dR run).event u with
+            cases hevK : (readX dom dR ua run).event u with
             | none =>
               simp only [identStep, hevK]
               exact ih'
@@ -286,7 +286,7 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
                       simpa only [capOfHandle_toHandle] using hcc
                     simp only [identStep, hevK, hnf, Bool.false_eq_true, ite_false]
                     exact ih'
-                  · have h1r : identAlive (readX dom dR run).event e.loc (toHandle v) e i (u + 1) = true := by
+                  · have h1r : identAlive (readX dom dR ua run).event e.loc (toHandle v) e i (u + 1) = true := by
                       unfold identAlive at h1 ⊢
                       rw [← htrans]
                       exact h1
@@ -375,7 +375,7 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
         cases hstep
 
     · have haliveKey : ∀ u, i < u → u ≤ j →
-        identAlive (readX dom dR run).event e.loc (toHandle v) e i u = true := by
+        identAlive (readX dom dR ua run).event e.loc (toHandle v) e i u = true := by
         intro u
         induction u with
         | zero => intro hu _; exact absurd hu (Nat.not_lt_zero i)
@@ -388,13 +388,13 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
             have ih' := ih hwu (by omega)
             have hult : u < j := by omega
             have hc1 := (hnovel u hwu hult).1
-            have hc2 : (readX dom dR run).event u ≠ some .crash :=
+            have hc2 : (readX dom dR ua run).event u ≠ some .crash :=
               fun h => (hnovel u hwu hult).2.1 ((crash_reading (dR := dR) (dom := dom)).mpr h)
             have hc3 := (hnovel u hwu hult).2.2.1
             have hc4 := (hnovel u hwu hult).2.2.2
             unfold identAlive at ih' ⊢
             rw [identState_succ]
-            cases hevK : (readX dom dR run).event u with
+            cases hevK : (readX dom dR ua run).event u with
             | none =>
               simp only [identStep, hevK]
               exact ih'
@@ -428,7 +428,7 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
                       simpa only [capOfHandle_toHandle] using hcc
                     simp only [identStep, hevK, hnf, Bool.false_eq_true, ite_false]
                     exact ih'
-                  · have h1r : identAlive (readX dom dR run).event e.loc (toHandle v) e i (u + 1) = true := by
+                  · have h1r : identAlive (readX dom dR ua run).event e.loc (toHandle v) e i (u + 1) = true := by
                       unfold identAlive at h1 ⊢
                       rw [← htrans]
                       exact h1
@@ -475,19 +475,19 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
                 exact ih'
       exact haliveKey j hij (Nat.le_refl j)
   · exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      ⟨c, c', _, toHandle h, shp, shp₂, ev_of_run hI, ev_of_run hJ, hij, fun k k1 k2 =>
+      ⟨c, c', _, toHandle h, shp, shp₂, ev_of_run (ua := ua) hI, ev_of_run (ua := ua) hJ, hij, fun k k1 k2 =>
         ⟨fun hev => (hnoc k k1 k2).1 ((crash_reading (dR := dR) (dom := dom)).mpr hev),
           fun hev => (hnoc k k1 k2).2 ((crashWarm_reading (dR := dR) (dom := dom)).mpr hev)⟩⟩)))))))))))
   · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inl
-      ⟨c, d, toHandle h, _, shp, _, ev_of_run hI, ev_of_run hJ, (ctx_of_run hR hJ).trans hd,
+      ⟨c, d, toHandle h, _, shp, _, ev_of_run (ua := ua) hI, ev_of_run (ua := ua) hJ, (ctx_of_run hR hJ).trans hd,
         readStep_ofHw.trans hf⟩)⟩))
   · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inl
-      ⟨c, d, toHandle h, shp, _, ev_of_run hI, ev_of_run hJ, (ctx_of_run hR hJ).trans hd,
+      ⟨c, d, toHandle h, shp, _, ev_of_run (ua := ua) hI, ev_of_run (ua := ua) hJ, (ctx_of_run hR hJ).trans hd,
         readStep_ofHw.trans hf⟩)))⟩))
 
 /-- A device compromised before a step in A is compromised before it in the reading. -/
 theorem takenOver_read {dom : Ctx → Domain} {run : Run} {c : Ctx} {j : Nat} (h : TakenOver run c j) :
-    (readX dom dR run).TakenOver c j := by
+    (readX dom dR ua run).TakenOver c j := by
   obtain ⟨k, shp, hkj, hk, hnoc⟩ := h
   exact ⟨k, _, shp, hkj, ev_of_run hk, fun m h1 h2 =>
     ⟨fun hev => (hnoc m h1 h2).1 ((crash_reading (dR := dR) (dom := dom)).mpr hev),

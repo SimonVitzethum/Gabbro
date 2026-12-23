@@ -20,7 +20,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 theorem outside_dom_eq_dom {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (horig : AllSteps (State.empty dom dR) run (Origin decl hw))
@@ -100,8 +100,8 @@ theorem reading_step_ctx {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
 /-- Two events a context follows, in index order, are ordered by happens-before. -/
 theorem hb_of_mine {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {c : Ctx} {p q : Nat × Ev} (hpq : p.1 < q.1)
-    (hp : (readX dom dR run).event p.1 = some p.2) (hpm : Mine c p.2)
-    (hq : (readX dom dR run).event q.1 = some q.2) (hqm : Mine c q.2) : Hb (readX dom dR run) p.1 q.1 := by
+    (hp : (readX dom dR ua run).event p.1 = some p.2) (hpm : Mine c p.2)
+    (hq : (readX dom dR ua run).event q.1 = some q.2) (hqm : Mine c q.2) : Hb (readX dom dR ua run) p.1 q.1 := by
   have hp' : (readRun (State.empty dom dR) [] run)[p.1]? = some p.2 := hp
   have hq' : (readRun (State.empty dom dR) [] run)[q.1]? = some q.2 := hq
   rcases mine_iff.mp hqm with hqc | hqc

@@ -9,11 +9,11 @@ public import Core.Trusted.Proofs.AB.Agree.Temporal
 namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 /-- The cell of a handle B finds held at `i` was created before `i` in happens-before. -/
 theorem created_hb_of_holds {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {c : Ctx} {h : Handle} {i : Nat} (hh : (readX dom dR run).Holds c h i) :
-    ∃ a size o lb kd p, (readX dom dR run).Created a h.base size h.gen o lb kd p ∧ Hb (readX dom dR run) a i := by
+    {c : Ctx} {h : Handle} {i : Nat} (hh : (readX dom dR ua run).Holds c h i) :
+    ∃ a size o lb kd p, (readX dom dR ua run).Created a h.base size h.gen o lb kd p ∧ Hb (readX dom dR ua run) a i := by
   obtain ⟨s, hsi, hg, _⟩ := hh
   rcases hg with ⟨size, o, lb, kd, p, du, ly, shp, hes, _⟩ |
     ⟨size, o, lb, kd, p, du, ly, shp, content, hes, _⟩ | ⟨d, a, shp2, hes⟩ | ⟨d, shp2, hes⟩ |
@@ -49,7 +49,7 @@ theorem toCellKind_key {k : Kind} {e : Bool} (h : toCellKind k e = .key) : k = .
 theorem created_kind_purpose {dom : Ctx → Domain} {run : Run}
     (hres : ∀ snap : Snap, Step.restore snap ∉ run) {τ : Nat} (hτ : τ ≤ run.length) {base : Loc} {cell : Cell}
     (hc : ((State.empty dom dR).after (run.take τ)).cells base = some cell) {n size o lb : Nat} {k : CellKind} {p : Nat}
-    (hcr : (readX dom dR run).Created n base size cell.gen o lb k p) :
+    (hcr : (readX dom dR ua run).Created n base size cell.gen o lb k p) :
     k = toCellKind cell.kind cell.exec ∧ p = cell.purpose := by
   obtain ⟨n', c', du', shp', hn', he'⟩ := cells_created_kind dom run hres τ hτ base cell hc
   rcases hcr with ⟨c'', du'', ly'', shp'', he⟩ | ⟨c'', du'', ly'', shp'', cv'', he⟩
@@ -86,7 +86,7 @@ theorem created_kind_purpose {dom : Ctx → Domain} {run : Run}
 theorem created_kind {dom : Ctx → Domain} {run : Run}
     (hres : ∀ snap : Snap, Step.restore snap ∉ run) {τ : Nat} (hτ : τ ≤ run.length) {base : Loc} {cell : Cell}
     (hc : ((State.empty dom dR).after (run.take τ)).cells base = some cell) {n size o lb : Nat} {k : CellKind} {p : Nat}
-    (hcr : (readX dom dR run).Created n base size cell.gen o lb k p) : k = toCellKind cell.kind cell.exec :=
+    (hcr : (readX dom dR ua run).Created n base size cell.gen o lb k p) : k = toCellKind cell.kind cell.exec :=
   (created_kind_purpose hres hτ hc hcr).1
 
 theorem apply_nonces_mono {x : (Loc × Nat) × Nat} (s : State) (r : Step) (hr : ∀ snap : Snap, r ≠ .restore snap) (h : x ∈ s.noncesSeen) :
@@ -172,7 +172,7 @@ theorem key_once {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {key : C
     exact apply_keysOnce_mono _ _ (fun snap heq => hres snap (heq ▸ List.getElem_mem (by omega))) (ih (by omega))
 theorem run_crypto_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {key : Handle}
     {nonce : Option (Nat × Nat)} {p : Nat} {algo : Option Nat} {d : Nat} {nf : Option Nat}
-    (he : (readX dom dR run).event k = some (.crypto c key nonce p algo d nf)) :
+    (he : (readX dom dR ua run).event k = some (.crypto c key nonce p algo d nf)) :
     ∃ key' nonce' algo', run[k]? = some (.crypto c key' nonce' p algo' d) ∧ toHandle key' = key ∧
       nonce = nonce'.map (fun n => (n, ((State.empty dom dR).after (run.take k)).word n)) ∧
       algo = algo'.bind (answerIndex (readRun (State.empty dom dR) [] (run.take k)) c) := by
@@ -188,7 +188,7 @@ theorem run_crypto_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {ke
     exact ⟨key', nonce', algo', rfl, h2.symm, h3, h5⟩
   | _ => cases hs
 theorem run_wrap_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {key : Handle} {dest : Nat}
-    (he : (readX dom dR run).event k = some (.wrap c key dest)) :
+    (he : (readX dom dR ua run).event k = some (.wrap c key dest)) :
     ∃ key', run[k]? = some (.wrap c key' dest) ∧ toHandle key' = key := by
   obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
   rw [List.getElem?_eq_getElem hk]
@@ -206,7 +206,7 @@ theorem key_created {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
     {i : Nat} {r : Step} {key : Cap} (hr : run[i]? = some r) (hu : r.capUsed = some key) {cell : Cell}
     (hcell : ((State.empty dom dR).after (run.take i)).cells key.loc = some cell) (hkind : cell.kind = .key)
     (hpos : 0 < cell.size) (hnr : ¬ Reclaiming ((State.empty dom dR).after (run.take i)) r := by exact id) :
-    ∃ n size owner label, (readX dom dR run).Created n (toHandle key).base size (toHandle key).gen owner label .key
+    ∃ n size owner label, (readX dom dR ua run).Created n (toHandle key).base size (toHandle key).gen owner label .key
       cell.purpose ∧ 0 < size := by
   have hil : i < run.length := (List.getElem?_eq_some_iff.mp hr).1
   obtain ⟨_, cell', hcell', _, hgen⟩ := usable_of_use hR hr hu hnr
@@ -234,7 +234,7 @@ theorem key_created {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
 theorem crypto_keepsAt_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {u : Nat} {c : Ctx} {base size lb : Nat} {kd : Kind} {p du : Nat} {ly : Nat → Option (Nat × Nat)} {ex : Bool}
     (hr : run[u]? = some (.alloc c base size lb kd p du ly ex shp)) :
-    (readX dom dR run).KeepsAt u ↔ ((State.empty dom dR).after (run.take u)).keeps c base size lb kd ex = true := by
+    (readX dom dR ua run).KeepsAt u ↔ ((State.empty dom dR).after (run.take u)).keeps c base size lb kd ex = true := by
   have hu : u < run.length := (List.getElem?_eq_some_iff.mp hr).1
   have hru : run[u] = .alloc c base size lb kd p du ly ex shp := by
     rw [List.getElem?_eq_getElem hu] at hr
@@ -244,7 +244,7 @@ theorem crypto_keepsAt_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
   have hpre : ∀ i, i < (readRun (State.empty dom dR) [] (run.take (u + 1))).length →
       (readRun (State.empty dom dR) [] run)[i]? = (readRun (State.empty dom dR) [] (run.take (u + 1)))[i]? :=
     fun i hi => reading_get_prefix _ run (by rw [hlen1] at hi; exact hi) (Nat.succ_le_of_lt hu)
-  have hk := keepsAt_iff (dom := dom) (dR := dR) hpre (u := u) (by rw [hlen1]; omega)
+  have hk := keepsAt_iff (ua := ua) (dom := dom) (dR := dR) hpre (u := u) (by rw [hlen1]; omega)
   rw [hk, take_succ_get hu, readRun_snoc, hru]
   have hv := (vis_run dom run hR.guar.memorySafe (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (not_mem_undWrite_of_memorySafe hR.guar.memorySafe) u (Nat.le_of_lt hu)).1
   have hd : ((State.empty dom dR).after (run.take u)).durRegion = dR := empty_after_durRegion _ _ _ (fun snap hmem => not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap (List.mem_of_mem_take hmem))
@@ -256,7 +256,7 @@ theorem crypto_keepsAt_run_fresh {decl : Decl} {hw : Hw} {dom : Ctx → Domain} 
     {u : Nat} {c : Ctx} {base size lb : Nat} {kd : Kind} {p du : Nat} {ly : Nat → Option (Nat × Nat)} {ex : Bool}
     {content : Loc → Nat}
     (hr : run[u]? = some (.allocFresh c base size lb kd p du ly ex shp content)) :
-    (readX dom dR run).KeepsAt u ↔ ((State.empty dom dR).after (run.take u)).keeps c base size lb kd ex = true := by
+    (readX dom dR ua run).KeepsAt u ↔ ((State.empty dom dR).after (run.take u)).keeps c base size lb kd ex = true := by
   have hu : u < run.length := (List.getElem?_eq_some_iff.mp hr).1
   have hru : run[u] = .allocFresh c base size lb kd p du ly ex shp content := by
     rw [List.getElem?_eq_getElem hu] at hr
@@ -266,7 +266,7 @@ theorem crypto_keepsAt_run_fresh {decl : Decl} {hw : Hw} {dom : Ctx → Domain} 
   have hpre : ∀ i, i < (readRun (State.empty dom dR) [] (run.take (u + 1))).length →
       (readRun (State.empty dom dR) [] run)[i]? = (readRun (State.empty dom dR) [] (run.take (u + 1)))[i]? :=
     fun i hi => reading_get_prefix _ run (by rw [hlen1] at hi; exact hi) (Nat.succ_le_of_lt hu)
-  have hk := keepsAt_iff (dom := dom) (dR := dR) hpre (u := u) (by rw [hlen1]; omega)
+  have hk := keepsAt_iff (ua := ua) (dom := dom) (dR := dR) hpre (u := u) (by rw [hlen1]; omega)
   rw [hk, take_succ_get hu, readRun_snoc, hru]
   have hv := (vis_run dom run hR.guar.memorySafe (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (not_mem_undWrite_of_memorySafe hR.guar.memorySafe) u (Nat.le_of_lt hu)).1
   have hd : ((State.empty dom dR).after (run.take u)).durRegion = dR := empty_after_durRegion _ _ _ (fun snap hmem => not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap (List.mem_of_mem_take hmem))
@@ -279,12 +279,12 @@ theorem crypto_covers_of_erase {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {r
     {u : Nat} {c : Ctx} {via : Cap} {dest : Loc} (hr : run[u]? = some (.erase c via))
     (hc : ∃ cell, ((State.empty dom dR).after (run.take u)).cells via.loc = some cell ∧
       via.loc ≤ dest ∧ dest < via.loc + cell.size) :
-    (readX dom dR run).Covers (toHandle via) dest := by
+    (readX dom dR ua run).Covers (toHandle via) dest := by
   have hul : u < run.length := (List.getElem?_eq_some_iff.mp hr).1
   obtain ⟨_, cell, hcell, _, hgen⟩ := usable_of_use hR hr rfl
   obtain ⟨n', c', du', shp', _, he'⟩ := cells_created_kind dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) u (Nat.le_of_lt hul) via.loc cell hcell
   rcases he' with he' | ⟨cv', he'⟩
-  · have hn' : (readX dom dR run).event n' = some (.alloc c' via.loc cell.size via.gen cell.owner cell.label
+  · have hn' : (readX dom dR ua run).event n' = some (.alloc c' via.loc cell.size via.gen cell.owner cell.label
         (toCellKind cell.kind cell.exec) cell.purpose du' cell.layout shp') := by
       show (readRun (State.empty dom dR) [] run)[n']? = _
       rw [he', hgen]
@@ -293,7 +293,7 @@ theorem crypto_covers_of_erase {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {r
     cases hc'
     exact ⟨n', cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose,
       Or.inl ⟨c', du', cell.layout, shp', hn'⟩, h1, h2⟩
-  · have hn' : (readX dom dR run).event n' = some (.allocFresh c' via.loc cell.size via.gen cell.owner cell.label
+  · have hn' : (readX dom dR ua run).event n' = some (.allocFresh c' via.loc cell.size via.gen cell.owner cell.label
         (toCellKind cell.kind cell.exec) cell.purpose du' cell.layout shp' cv') := by
       show (readRun (State.empty dom dR) [] run)[n']? = _
       rw [he', hgen]
@@ -308,20 +308,20 @@ theorem crypto_covers_of_erase {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {r
 theorem crypto_convergesAt_of_writeConverges {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {k : Nat} {dest : Loc} {r : Step} (hr : run[k]? = some r)
     (hc : r.writeConverges ((State.empty dom dR).after (run.take k)) dest) :
-    (readX dom dR run).ConvergesAt k dest := by
+    (readX dom dR ua run).ConvergesAt k dest := by
   cases r with
   | access c via ev a d =>
       simp only [Step.writeConverges] at hc
       exact Or.inl ⟨_, _, _, _, ev_of_run hr, hc.1, hc.2⟩
   | alloc c base size lb kd p du ly ex shp =>
       simp only [Step.writeConverges] at hc
-      have hz : (readX dom dR run).Zeroes k dest :=
+      have hz : (readX dom dR ua run).Zeroes k dest :=
         Or.inl ⟨_, _, _, _, _, _, _, _, _, _, shp, ev_of_run hr, hc.2.1, hc.2.2,
           fun hk => absurd ((crypto_keepsAt_run hR hr).mp hk) (by rw [hc.1]; exact Bool.false_ne_true)⟩
       exact Or.inr (Or.inl hz)
   | allocFresh c base size lb kd p du ly ex shp content =>
       simp only [Step.writeConverges] at hc
-      have hf : (readX dom dR run).FreshAt k dest :=
+      have hf : (readX dom dR ua run).FreshAt k dest :=
         ⟨_, _, _, _, _, _, _, _, _, _, shp, content, ev_of_run hr, hc.2.1, hc.2.2,
           fun hk => absurd ((crypto_keepsAt_run_fresh hR hr).mp hk) (by rw [hc.1]; exact Bool.false_ne_true)⟩
       exact Or.inr (Or.inr (Or.inl hf))

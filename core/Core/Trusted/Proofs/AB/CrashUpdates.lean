@@ -17,10 +17,10 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 theorem run_erase_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {h : Handle}
-    (he : (readX dom dR run).event k = some (.erase c h)) : ∃ via, run[k]? = some (.erase c via) ∧ toHandle via = h := by
+    (he : (readX dom dR ua run).event k = some (.erase c h)) : ∃ via, run[k]? = some (.erase c via) ∧ toHandle via = h := by
   obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
   rw [List.getElem?_eq_getElem hk]
   revert hs
@@ -31,7 +31,7 @@ theorem run_erase_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {h :
   | _ => cases hs
 
 theorem run_persist_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {h : Handle}
-    (he : (readX dom dR run).event k = some (.persist c h)) : ∃ via, run[k]? = some (.persist c via) ∧ toHandle via = h := by
+    (he : (readX dom dR ua run).event k = some (.persist c h)) : ∃ via, run[k]? = some (.persist c via) ∧ toHandle via = h := by
   obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
   rw [List.getElem?_eq_getElem hk]
   revert hs
@@ -42,7 +42,7 @@ theorem run_persist_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {h
   | _ => cases hs
 
 theorem run_fault_of {dom : Ctx → Domain} {run : Run} {k : Nat} {l v : Nat}
-    (he : (readX dom dR run).event k = some (.fault l v)) : run[k]? = some (.fault l v) := by
+    (he : (readX dom dR ua run).event k = some (.fault l v)) : run[k]? = some (.fault l v) := by
   obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
   rw [List.getElem?_eq_getElem hk]
   revert hs
@@ -52,7 +52,7 @@ theorem run_fault_of {dom : Ctx → Domain} {run : Run} {k : Nat} {l v : Nat}
   rfl
 
 theorem run_drainDev_of {dom : Ctx → Domain} {run : Run} {k l : Nat}
-    (he : (readX dom dR run).event k = some (.drainDev l)) : run[k]? = some (.drainDev l) := by
+    (he : (readX dom dR ua run).event k = some (.drainDev l)) : run[k]? = some (.drainDev l) := by
   obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
   rw [List.getElem?_eq_getElem hk]
   revert hs
@@ -67,7 +67,7 @@ theorem cover_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
     {u : Nat} {r : Step} {via : Cap} (hr : run[u]? = some r) (hu : r.capUsed = some via) (l : Loc)
     (hnr : ¬ Reclaiming ((State.empty dom dR).after (run.take u)) r := by exact id) :
     (∃ cell, ((State.empty dom dR).after (run.take u)).cells via.loc = some cell ∧ via.loc ≤ l ∧ l < via.loc + cell.size) ↔
-      (readX dom dR run).Covers (toHandle via) l := by
+      (readX dom dR ua run).Covers (toHandle via) l := by
   have hul : u < run.length := (List.getElem?_eq_some_iff.mp hr).1
   obtain ⟨_, cell, hcell, _, hgen⟩ := usable_of_use hR hr hu hnr
   obtain ⟨n', c', du', shp', _, he'⟩ := cells_created_kind dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) u (Nat.le_of_lt hul) via.loc cell hcell
@@ -76,13 +76,13 @@ theorem cover_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
     rw [hcell] at hc'
     cases hc'
     rcases he' with he' | ⟨cv', he'⟩
-    · have hn' : (readX dom dR run).event n' = some (.alloc c' via.loc cell.size via.gen cell.owner cell.label
+    · have hn' : (readX dom dR ua run).event n' = some (.alloc c' via.loc cell.size via.gen cell.owner cell.label
           (toCellKind cell.kind cell.exec) cell.purpose du' cell.layout shp') := by
         show (readRun (State.empty dom dR) [] run)[n']? = _
         rw [he', hgen]
       exact ⟨n', cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose,
         Or.inl ⟨c', du', cell.layout, shp', hn'⟩, h1, h2⟩
-    · have hn' : (readX dom dR run).event n' = some (.allocFresh c' via.loc cell.size via.gen cell.owner cell.label
+    · have hn' : (readX dom dR ua run).event n' = some (.allocFresh c' via.loc cell.size via.gen cell.owner cell.label
           (toCellKind cell.kind cell.exec) cell.purpose du' cell.layout shp' cv') := by
         show (readRun (State.empty dom dR) [] run)[n']? = _
         rw [he', hgen]
@@ -91,7 +91,7 @@ theorem cover_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
   · rintro ⟨n, size, o, lb, kd, p, hcr, h1, h2⟩
     have hsz : size = cell.size := by
       rcases he' with he' | ⟨cv', he'⟩
-      · have hn' : (readX dom dR run).event n' = some (.alloc c' via.loc cell.size via.gen cell.owner cell.label
+      · have hn' : (readX dom dR ua run).event n' = some (.alloc c' via.loc cell.size via.gen cell.owner cell.label
             (toCellKind cell.kind cell.exec) cell.purpose du' cell.layout shp') := by
           show (readRun (State.empty dom dR) [] run)[n']? = _
           rw [he', hgen]
@@ -105,10 +105,10 @@ theorem cover_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
           · subst hnn
             rw [hn'] at hn
             cases hn
-          · have hn2 : (readX dom dR run).event n = some (.allocFresh c'' via.loc size via.gen
+          · have hn2 : (readX dom dR ua run).event n = some (.allocFresh c'' via.loc size via.gen
                 o lb kd p du ly shp2 cv) := hn
             exact (reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) n n' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ cv (fun _ => 0) hnn (Or.inr hn2) (Or.inl hn')).elim
-      · have hn' : (readX dom dR run).event n' = some (.allocFresh c' via.loc cell.size via.gen cell.owner cell.label
+      · have hn' : (readX dom dR ua run).event n' = some (.allocFresh c' via.loc cell.size via.gen cell.owner cell.label
             (toCellKind cell.kind cell.exec) cell.purpose du' cell.layout shp' cv') := by
           show (readRun (State.empty dom dR) [] run)[n']? = _
           rw [he', hgen]
@@ -122,7 +122,7 @@ theorem cover_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
           · subst hnn
             rw [hn'] at hn
             exact (Ev.allocFresh.inj (Option.some.inj hn)).2.2.1.symm
-          · have hn2 : (readX dom dR run).event n = some (.allocFresh c'' via.loc size via.gen
+          · have hn2 : (readX dom dR ua run).event n = some (.allocFresh c'' via.loc size via.gen
                 o lb kd p du ly shp2 cv) := hn
             exact (reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) n n' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ cv cv' hnn (Or.inr hn2) (Or.inr hn')).elim
     exact ⟨cell, hcell, h1, by rw [← hsz]; exact h2⟩

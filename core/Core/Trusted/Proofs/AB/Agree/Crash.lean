@@ -19,11 +19,11 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- An undeclared write B reads is the undeclared-write step of A. -/
 theorem run_undWrite_of {dom : Ctx → Domain} {run : Run} {k l v : Nat}
-    (he : (readX dom dR run).event k = some (.undWrite l v)) : run[k]? = some (.undWrite l v) := by
+    (he : (readX dom dR ua run).event k = some (.undWrite l v)) : run[k]? = some (.undWrite l v) := by
   obtain ⟨hk, hread⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
   cases hst : run[k] with
   | undWrite l'' v'' =>
@@ -37,7 +37,7 @@ theorem run_undWrite_of {dom : Ctx → Domain} {run : Run} {k l v : Nat}
     rw [hst] at hread
     simp only [readStep, ↓reduceCtorEq] at hread
 theorem run_writeBack_of {dom : Ctx → Domain} {run : Run} {k l : Nat}
-    (he : (readX dom dR run).event k = some (.writeBack l)) : run[k]? = some (.writeBack l) := by
+    (he : (readX dom dR ua run).event k = some (.writeBack l)) : run[k]? = some (.writeBack l) := by
   obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
   rw [List.getElem?_eq_getElem hk]
   revert hs
@@ -48,7 +48,7 @@ theorem run_writeBack_of {dom : Ctx → Domain} {run : Run} {k l : Nat}
 
 /-- A persist B reads is a persist of the same step of A, and back. -/
 theorem persists_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    (p l : Nat) : (readX dom dR run).Persists p l ↔ PersistsStep (State.empty dom dR) run p l := by
+    (p l : Nat) : (readX dom dR ua run).Persists p l ↔ PersistsStep (State.empty dom dR) run p l := by
   constructor
   · rintro (⟨c, h, he, hcov⟩ | he)
     · obtain ⟨via, hr, hv⟩ := run_persist_of he
@@ -66,10 +66,10 @@ theorem persists_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
 
 theorem isSome_of_run {dom : Ctx → Domain} {run : Run} {k : Nat} {r : Step} (h : run[k]? = some r) :
     ((readRun (State.empty dom dR) [] run)[k]?).isSome = true := by
-  rw [show (readRun (State.empty dom dR) [] run)[k]? = _ from ev_of_run (dR := dR) (dom := dom) h]
+  rw [show (readRun (State.empty dom dR) [] run)[k]? = _ from ev_of_run (ua := fun _ => 0) (dR := dR) (dom := dom) h]
   rfl
 
-theorem isSome_of_event {dom : Ctx → Domain} {run : Run} {k : Nat} {e : Ev} (h : (readX dom dR run).event k = some e) :
+theorem isSome_of_event {dom : Ctx → Domain} {run : Run} {k : Nat} {e : Ev} (h : (readX dom dR ua run).event k = some e) :
     ((readRun (State.empty dom dR) [] run)[k]?).isSome = true := by
   rw [show (readRun (State.empty dom dR) [] run)[k]? = _ from h]
   rfl
@@ -78,7 +78,7 @@ theorem isSome_of_event {dom : Ctx → Domain} {run : Run} {k : Nat} {e : Ev} (h
 theorem noCrash_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {a b : Nat} (ha : ((readRun (State.empty dom dR) [] run)[a]?).isSome = true)
     (hb : ((readRun (State.empty dom dR) [] run)[b]?).isSome = true) :
-    (readX dom dR run).NoCrashBetween a b ↔ NoCrashStep run a b := by
+    (readX dom dR ua run).NoCrashBetween a b ↔ NoCrashStep run a b := by
   constructor
   · intro h k hk h1 h2
     rcases hk with hk | hk
@@ -94,9 +94,9 @@ theorem noCrash_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
 /-- The value B gives an update is the value of the step of A. -/
 theorem value_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {u l v : Nat} {r : Step} (hr : run[u]? = some r)
-    (h : (readX dom dR run).UpdateValue u l v) :
+    (h : (readX dom dR ua run).UpdateValue u l v) :
     Step.updateValue ((State.empty dom dR).after (run.take u)) l r v := by
-  have he := ev_of_run (dR := dR) (dom := dom) hr
+  have he := ev_of_run (ua := ua) (dR := dR) (dom := dom) hr
   rcases h with ⟨hh, e, a, d, hu, hv⟩ | ⟨⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, hu⟩ | ⟨c, hh, hu⟩, hv⟩ |
     ⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, content, hu, hb1, hb2, hcv⟩ | hresets | hfault |
     ⟨l', w, hh, e, hu, hew, hkw, hloc, hval, hlt, hmax⟩ | ⟨hh, e, v', w, hu, hv', _hpend⟩ |
@@ -178,7 +178,7 @@ theorem value_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
             · exact (hmax.2.1 k hk1 hk2 hd).elim
             · exact (hmax.2.2.1 k hk1 hk2 hc).elim
             · exact (hmax.2.2.2.1 k hk1 hk2 d hd).elim
-            · have hal : identAlive (readX dom dR run).event l' hh e w (k + 1) = true :=
+            · have hal : identAlive (readX dom dR ua run).event l' hh e w (k + 1) = true :=
               identAlive_antitone (by omega) (by omega) hmax.2.2.2.2
               rw [hal] at hd
               exact False.elim ((by decide : ¬((true : Bool) = false)) hd.2)

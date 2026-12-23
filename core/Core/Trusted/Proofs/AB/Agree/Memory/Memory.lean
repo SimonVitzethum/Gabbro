@@ -17,11 +17,11 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- The target of a happens-before is an event. -/
-theorem hb_target {dom : Ctx → Domain} {run : Run} {i j : Nat} (h : Hb (readX dom dR run) i j) :
-    ((readX dom dR run).event j).isSome = true := by
+theorem hb_target {dom : Ctx → Domain} {run : Run} {i j : Nat} (h : Hb (readX dom dR ua run) i j) :
+    ((readX dom dR ua run).event j).isSome = true := by
   induction h with
   | po hp =>
     obtain ⟨_, _, b, _, hb, _⟩ := hp
@@ -54,16 +54,16 @@ theorem hb_target {dom : Ctx → Domain} {run : Run} {i j : Nat} (h : Hb (readX 
     · exact Option.isSome_iff_exists.mpr ⟨_, hj⟩
   | trans _ _ _ ih => exact ih
 
-theorem lt_of_hb {dom : Ctx → Domain} {run : Run} {i j : Nat} (h : Hb (readX dom dR run) i j) : j < run.length := by
+theorem lt_of_hb {dom : Ctx → Domain} {run : Run} {i j : Nat} (h : Hb (readX dom dR ua run) i j) : j < run.length := by
   have hs := hb_target h
-  cases he : (readX dom dR run).event j with
+  cases he : (readX dom dR ua run).event j with
   | none => rw [he] at hs; cases hs
   | some e => exact (reading_at (he : (readRun (State.empty dom dR) [] run)[j]? = _)).1
 
 /-- An allocation of the reading is the reading of an allocation step of A. -/
 theorem run_alloc_of {dom : Ctx → Domain} {run : Run} {a : Nat} {c : Ctx} {base size gen o lb : Nat} {k : CellKind}
     {p du : Nat} {ly : Nat → Option (Nat × Nat)}
-    (he : (readX dom dR run).event a = some (.alloc c base size gen o lb k p du ly shp)) :
+    (he : (readX dom dR ua run).event a = some (.alloc c base size gen o lb k p du ly shp)) :
     ∃ kd ex shp, run[a]? = some (.alloc c base size lb kd p du ly ex shp) ∧
       gen = (((State.empty dom dR).after (run.take a)).cells base).elim 0 (fun cell => cell.gen + 1) ∧
       o = ((State.empty dom dR).after (run.take a)).dom c := by
@@ -82,7 +82,7 @@ theorem run_alloc_of {dom : Ctx → Domain} {run : Run} {a : Nat} {c : Ctx} {bas
 /-- An unzeroed allocation of the reading is the reading of an unzeroed allocation step of A. -/
 theorem run_allocFresh_of {dom : Ctx → Domain} {run : Run} {a : Nat} {c : Ctx} {base size gen o lb : Nat} {k : CellKind}
     {p du : Nat} {ly : Nat → Option (Nat × Nat)} {content : Loc → Nat}
-    (he : (readX dom dR run).event a = some (.allocFresh c base size gen o lb k p du ly shp content)) :
+    (he : (readX dom dR ua run).event a = some (.allocFresh c base size gen o lb k p du ly shp content)) :
     ∃ kd ex shp content, run[a]? = some (.allocFresh c base size lb kd p du ly ex shp content) ∧
       gen = (((State.empty dom dR).after (run.take a)).cells base).elim 0 (fun cell => cell.gen + 1) ∧
       o = ((State.empty dom dR).after (run.take a)).dom c := by
@@ -103,9 +103,9 @@ theorem cell_stays {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
     {a i : Nat} {c : Ctx} {base size lb : Nat} {kd : Kind} {p du : Nat} {ly : Nat → Option (Nat × Nat)} {ex : Bool}
     (ha : run[a]? = some (.alloc c base size lb kd p du ly ex shp) ∨
       ∃ content, run[a]? = some (.allocFresh c base size lb kd p du ly ex shp content)) (hi : i ≤ run.length)
-    (hlive : ∀ f, (readX dom dR run).Ends f base
+    (hlive : ∀ f, (readX dom dR ua run).Ends f base
       ((((State.empty dom dR).after (run.take a)).cells base).elim 0 fun cell => cell.gen + 1) →
-      f = i ∨ Hb (readX dom dR run) i f)
+      f = i ∨ Hb (readX dom dR ua run) i f)
       (hnc : ∀ k, a < k → k < i → run[k]? ≠ some .crash ∧ run[k]? ≠ some .crashWarm) :
     ∀ d, a + 1 + d ≤ i →
       ((State.empty dom dR).after (run.take (a + 1 + d))).cells base = ((State.empty dom dR).after (run.take (a + 1))).cells base := by
@@ -132,7 +132,7 @@ theorem cell_stays {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
     have hms := allSteps_at hR.guar.memorySafe hk
     -- an end of the cell at step `a + 1 + d` would come before `i`
     have noEnd : ∀ (via : Cap), via.loc = base → Usable ((State.empty dom dR).after (run.take (a + 1 + d))) (run[a + 1 + d]).ctx via →
-        (readX dom dR run).Ends (a + 1 + d) base via.gen → False := by
+        (readX dom dR ua run).Ends (a + 1 + d) base via.gen → False := by
       intro via hl hu hend
       obtain ⟨_, cell', hcell', _, hgen'⟩ := hu
       rw [hl, hcur] at hcell'
@@ -216,9 +216,9 @@ def allocBase (x : Execution) (a : Nat) : Nat :=
 theorem member_facts {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {i a d : Nat} {c : Ctx} {base size gen lb : Nat} {kind : CellKind} {purpose dur : Nat}
     {ly : Nat → Option (Nat × Nat)}
-    (he : (readX dom dR run).event a = some (.alloc c base size gen d lb kind purpose dur ly shp) ∨
-      ∃ content, (readX dom dR run).event a = some (.allocFresh c base size gen d lb kind purpose dur ly shp content))
-    (hlv : (readX dom dR run).LiveAt i base gen) (hnc : ¬ (readX dom dR run).CrashBetween a i) :
+    (he : (readX dom dR ua run).event a = some (.alloc c base size gen d lb kind purpose dur ly shp) ∨
+      ∃ content, (readX dom dR ua run).event a = some (.allocFresh c base size gen d lb kind purpose dur ly shp content))
+    (hlv : (readX dom dR ua run).LiveAt i base gen) (hnc : ¬ (readX dom dR ua run).CrashBetween a i) :
     a < i ∧ i < run.length ∧ base ∈ ((State.empty dom dR).after (run.take i)).sinceStart ∧
       (∀ τ, a < τ → τ ≤ i → ((State.empty dom dR).after (run.take τ)).cells base =
         ((State.empty dom dR).after (run.take (a + 1))).cells base) ∧

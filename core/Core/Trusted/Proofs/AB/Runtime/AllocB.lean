@@ -18,12 +18,12 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- No two allocations of the reading create the same cell. -/
 theorem reading_freshGen (s₀ : State) (run : Run) (dom : Ctx → Nat)
     (hres : ∀ snap : Snap, .restore snap ∉ run) :
-    FreshGen (Execution.ofList (readRun s₀ [] run) dom dR) := by
+    FreshGen (Execution.ofList (readRun s₀ [] run) dom dR (ua0 := ua)) := by
   intro a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂ content₁ content₂ hne ha hb
   exact reading_freshGenG s₀ run dom hres a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂ content₁ content₂ hne ha hb
 
@@ -32,12 +32,12 @@ theorem reading_freshGen (s₀ : State) (run : Run) (dom : Ctx → Nat)
 theorem disjoint_lt {s₀ : State} {run : Run} (dom : Ctx → Nat) (hms : MemorySafe s₀ run)
     (hres : ∀ snap : Snap, .restore snap ∉ run) {a b : Nat}
     {b1 s1 g1 o1 l1 p1 b2 s2 g2 o2 l2 p2 : Nat} {k1 k2 : CellKind} (hab : a < b)
-    (ha : (Execution.ofList (readRun s₀ [] run) dom dR).Created a b1 s1 g1 o1 l1 k1 p1)
-    (hb : (Execution.ofList (readRun s₀ [] run) dom dR).Created b b2 s2 g2 o2 l2 k2 p2)
+    (ha : (Execution.ofList (readRun s₀ [] run) dom dR (ua0 := ua)).Created a b1 s1 g1 o1 l1 k1 p1)
+    (hb : (Execution.ofList (readRun s₀ [] run) dom dR (ua0 := ua)).Created b b2 s2 g2 o2 l2 k2 p2)
     (h1 : b1 < b2 + s2) (h2 : b2 < b1 + s1) :
-    (∃ f, (Execution.ofList (readRun s₀ [] run) dom dR).Frees f b1 g1 ∧
-      Hb (Execution.ofList (readRun s₀ [] run) dom dR) f b) ∨
-      (Execution.ofList (readRun s₀ [] run) dom dR).CrashBetween a b := by
+    (∃ f, (Execution.ofList (readRun s₀ [] run) dom dR (ua0 := ua)).Frees f b1 g1 ∧
+      Hb (Execution.ofList (readRun s₀ [] run) dom dR (ua0 := ua)) f b) ∨
+      (Execution.ofList (readRun s₀ [] run) dom dR (ua0 := ua)).CrashBetween a b := by
   have hea' : ∃ ca da ya qa, (readRun s₀ [] run)[a]? = some (.alloc ca b1 s1 g1 o1 l1 k1 p1 da ya qa) ∨
       ∃ content, (readRun s₀ [] run)[a]? = some (.allocFresh ca b1 s1 g1 o1 l1 k1 p1 da ya qa content) := by
     rcases ha with ⟨ca, da, ya, qa, hea⟩ | ⟨ca, da, ya, qa, contenta, hea⟩
@@ -117,7 +117,7 @@ theorem disjoint_lt {s₀ : State} {run : Run} (dom : Ctx → Nat) (hms : Memory
           rw [hloc, hgen]; exact h⟩
     · intro a' c'' sz'' o'' l'' k'' p'' d'' shp'' ly'' haa' hai'
       refine ⟨fun heq' => ?_, fun content heq' => ?_⟩
-      · have heq'' : (Execution.ofList (readRun s₀ [] run) dom dR).event a' =
+      · have heq'' : (Execution.ofList (readRun s₀ [] run) dom dR (ua0 := ua)).event a' =
             some (.alloc c'' via.loc sz'' via.gen o'' l'' k'' p'' d'' ly'' shp'') := heq'
         rw [hloc, hgen] at heq''
         rcases hea' with h | ⟨cv, h⟩
@@ -125,7 +125,7 @@ theorem disjoint_lt {s₀ : State} {run : Run} (dom : Ctx → Nat) (hms : Memory
             da d'' ya ly'' qa shp'' (fun _ => 0) (fun _ => 0) (by omega) (Or.inl h) (Or.inl heq'')
         · exact reading_freshGenG s₀ run dom hres a a' ca c'' b1 s1 sz'' g1 o1 o'' l1 l'' k1 k'' p1 p''
             da d'' ya ly'' qa shp'' cv (fun _ => 0) (by omega) (Or.inr h) (Or.inl heq'')
-      · have heq'' : (Execution.ofList (readRun s₀ [] run) dom dR).event a' =
+      · have heq'' : (Execution.ofList (readRun s₀ [] run) dom dR (ua0 := ua)).event a' =
             some (.allocFresh c'' via.loc sz'' via.gen o'' l'' k'' p'' d'' ly'' shp'' content) := heq'
         rw [hloc, hgen] at heq''
         rcases hea' with h | ⟨cv, h⟩
@@ -146,9 +146,9 @@ theorem disjoint_lt {s₀ : State} {run : Run} (dom : Ctx → Nat) (hms : Memory
 /-- Of two overlapping cells of the reading, one is freed before the other is created. -/
 theorem reading_disjoint {s₀ : State} {run : Run} (dom : Ctx → Nat) (hms : MemorySafe s₀ run)
     (hres : ∀ snap : Snap, .restore snap ∉ run) :
-    Disjoint (Execution.ofList (readRun s₀ [] run) dom dR) := by
+    Disjoint (Execution.ofList (readRun s₀ [] run) dom dR (ua0 := ua)) := by
   have hsize : ∀ a b s g o l k p,
-      (Execution.ofList (readRun s₀ [] run) dom dR).Created a b s g o l k p →
+      (Execution.ofList (readRun s₀ [] run) dom dR (ua0 := ua)).Created a b s g o l k p →
       0 < s ∧ b + s ≤ 2 ^ 64 := by
     intro a b1 s1 g1 o1 l1 k1 p1 ha
     rcases ha with ⟨ca, da, ya, qa, hea⟩ | ⟨ca, da, ya, qa, cva, hea⟩

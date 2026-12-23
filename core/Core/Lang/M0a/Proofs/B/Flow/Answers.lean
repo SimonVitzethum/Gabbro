@@ -202,7 +202,7 @@ theorem Heard.emit (hp : p.Ok) (S : Solo x hw) {out : Ctx → Bool}
     (freeLab := freeLab) (ph := ph) (phQ := phQ) H.msgs
     fun r h => by subst h; exact hf.elim
   obtain ⟨z, len, M0, M, tr, J, h5⟩ := H.path
-  obtain ⟨⟨len', N, ev, J'⟩, -⟩ := J.emit hp S he h1 h2
+  obtain ⟨⟨N, ev, J'⟩, -⟩ := J.emit hp S he h1 h2
   have key : takenStepB x tk ins t t' = tk ∧ t'.msg = t.msg := by
     cases h2 <;> first | exact ⟨rfl, rfl⟩ | exact hf.elim
   rw [key.1]

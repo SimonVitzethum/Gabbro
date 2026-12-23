@@ -17,7 +17,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- A step keeps a record of a secret write unless it erases a cell covering the written word, creates
     a cell covering the word without keeping its contents, or faults zero to the word. A crash drops the record of a
@@ -204,9 +204,9 @@ theorem apply_cells_owner {base : Loc} (s : State) (r : Step) (hr : ∀ snap : S
 /-- The cell at a base has the owner its youngest creation in the reading names. -/
 theorem owner_created {dom : Ctx → Domain} {run : Run} (hres : ∀ snap : Snap, Step.restore snap ∉ run)
     {n base size gen d label : Nat} {kind : CellKind} {purpose : Nat}
-    (hn : (readX dom dR run).Created n base size gen d label kind purpose) :
+    (hn : (readX dom dR ua run).Created n base size gen d label kind purpose) :
     ∀ e, n + 1 + e ≤ run.length → (∀ u size' gen' o l kd p, n < u → u < n + 1 + e →
-      ¬ (readX dom dR run).Created u base size' gen' o l kd p) →
+      ¬ (readX dom dR ua run).Created u base size' gen' o l kd p) →
       (((State.empty dom dR).after (run.take (n + 1 + e))).cells base).map Cell.owner = some d := by
   intro e
   induction e with
@@ -249,17 +249,17 @@ theorem owner_created {dom : Ctx → Domain} {run : Run} (hres : ∀ snap : Snap
 /-- The domain B reads off its events (`AnswersFor`) is the one A's record stands for. -/
 theorem answers_read {dom : Ctx → Domain} {run : Run} (hres : ∀ snap : Snap, Step.restore snap ∉ run) {i : Nat}
     (hi : i ≤ run.length) {w base d0 d : Nat}
-    (h : (d0 = d ∧ ∀ k, w < k → k < i → (readX dom dR run).event k ≠ some .crash ∧
-        (readX dom dR run).event k ≠ some .crashWarm) ∨
+    (h : (d0 = d ∧ ∀ k, w < k → k < i → (readX dom dR ua run).event k ≠ some .crash ∧
+        (readX dom dR ua run).event k ≠ some .crashWarm) ∨
       ∃ k n size gen label kind purpose,
-        ((readX dom dR run).event k = some .crash ∨ (readX dom dR run).event k = some .crashWarm) ∧ w < k ∧ k < i ∧
-        (∀ u, k < u → u < i → (readX dom dR run).event u ≠ some .crash ∧
-          (readX dom dR run).event u ≠ some .crashWarm) ∧
-        (readX dom dR run).Created n base size gen d label kind purpose ∧ n < k ∧
-        ∀ u size' gen' o l kd p, n < u → u < k → ¬ (readX dom dR run).Created u base size' gen' o l kd p) :
+        ((readX dom dR ua run).event k = some .crash ∨ (readX dom dR ua run).event k = some .crashWarm) ∧ w < k ∧ k < i ∧
+        (∀ u, k < u → u < i → (readX dom dR ua run).event u ≠ some .crash ∧
+          (readX dom dR ua run).event u ≠ some .crashWarm) ∧
+        (readX dom dR ua run).Created n base size gen d label kind purpose ∧ n < k ∧
+        ∀ u size' gen' o l kd p, n < u → u < k → ¬ (readX dom dR ua run).Created u base size' gen' o l kd p) :
     ∀ d', Answers (State.empty dom dR) run (w + 1) i d0 base d' → d' = d := by
   have hcr : ∀ k, (run[k]? = some .crash ∨ run[k]? = some .crashWarm) ↔
-      ((readX dom dR run).event k = some .crash ∨ (readX dom dR run).event k = some .crashWarm) := fun k =>
+      ((readX dom dR ua run).event k = some .crash ∨ (readX dom dR ua run).event k = some .crashWarm) := fun k =>
     or_congr (crash_reading (dR := dR) (dom := dom)) (crashWarm_reading (dR := dR) (dom := dom))
   intro d' ha
   rcases h with ⟨hd, hno⟩ | ⟨k, n, size, gen, label, kind, purpose, hk, hwk, hki, hlast, hc, hnk, hy⟩

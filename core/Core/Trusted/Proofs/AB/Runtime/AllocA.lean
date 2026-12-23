@@ -17,7 +17,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 theorem readStep_alloc_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx}
     {base size gen owner label shp : Nat} {kind : CellKind} {purpose dur : Nat} {ly : (Nat → Option (Nat × Nat))}
@@ -320,10 +320,10 @@ theorem fresh_lt {s₀ : State} {run : Run} {a b : Nat} {c₁ c₂ : Ctx} {base 
 theorem reading_freshGenG (s₀ : State) (run : Run) (dom : Ctx → Nat)
     (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂ content₁ content₂, a ≠ b →
-      ((Execution.ofList (readRun s₀ [] run) dom dR).event a = some (.alloc c₁ base s₁ g o₁ l₁ k₁ p₁ d₁ y₁ q₁) ∨
-        (Execution.ofList (readRun s₀ [] run) dom dR).event a = some (.allocFresh c₁ base s₁ g o₁ l₁ k₁ p₁ d₁ y₁ q₁ content₁)) →
-      ((Execution.ofList (readRun s₀ [] run) dom dR).event b = some (.alloc c₂ base s₂ g o₂ l₂ k₂ p₂ d₂ y₂ q₂) ∨
-        (Execution.ofList (readRun s₀ [] run) dom dR).event b = some (.allocFresh c₂ base s₂ g o₂ l₂ k₂ p₂ d₂ y₂ q₂ content₂)) → False := by
+      ((Execution.ofList (readRun s₀ [] run) dom dR (ua0 := ua)).event a = some (.alloc c₁ base s₁ g o₁ l₁ k₁ p₁ d₁ y₁ q₁) ∨
+        (Execution.ofList (readRun s₀ [] run) dom dR (ua0 := ua)).event a = some (.allocFresh c₁ base s₁ g o₁ l₁ k₁ p₁ d₁ y₁ q₁ content₁)) →
+      ((Execution.ofList (readRun s₀ [] run) dom dR (ua0 := ua)).event b = some (.alloc c₂ base s₂ g o₂ l₂ k₂ p₂ d₂ y₂ q₂) ∨
+        (Execution.ofList (readRun s₀ [] run) dom dR (ua0 := ua)).event b = some (.allocFresh c₂ base s₂ g o₂ l₂ k₂ p₂ d₂ y₂ q₂ content₂)) → False := by
   intro a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂ content₁ content₂ hne ha hb
   rcases Nat.lt_or_gt_of_ne hne with hlt | hlt
   · exact fresh_lt hres hlt ha hb

@@ -18,7 +18,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 theorem apply_lockRank_other {l : Lock} (s : State) (r : Step) (h : ∀ c rank, r ≠ .lockAcquire c l rank)
     (hres : ∀ snap : Snap, r ≠ .restore snap) :
@@ -137,7 +137,7 @@ theorem held_forward {dom : Ctx → Domain} {run : Run} (hld : LockDiscipline (S
     rw [this, hat]
 
 theorem run_acquire_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {l : Lock} {r : Nat}
-    (h : (readX dom dR run).event k = some (.lockAcquire c l r)) : run[k]? = some (.lockAcquire c l r) := by
+    (h : (readX dom dR ua run).event k = some (.lockAcquire c l r)) : run[k]? = some (.lockAcquire c l r) := by
   obtain ⟨hk, hs⟩ := reading_at (h : (readRun (State.empty dom dR) [] run)[k]? = _)
   rw [List.getElem?_eq_getElem hk]
   revert hs
@@ -147,7 +147,7 @@ theorem run_acquire_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {l
   rfl
 
 theorem run_release_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {l : Lock}
-    (h : (readX dom dR run).event k = some (.lockRelease c l)) : run[k]? = some (.lockRelease c l) := by
+    (h : (readX dom dR ua run).event k = some (.lockRelease c l)) : run[k]? = some (.lockRelease c l) := by
   obtain ⟨hk, hs⟩ := reading_at (h : (readRun (State.empty dom dR) [] run)[k]? = _)
   rw [List.getElem?_eq_getElem hk]
   revert hs
@@ -160,7 +160,7 @@ theorem run_release_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {l
     acquisition B finds. -/
 theorem holds_to_locks {dom : Ctx → Domain} {run : Run} (hld : LockDiscipline (State.empty dom dR) run)
     (hres : ∀ snap : Snap, .restore snap ∉ run)
-    {c l i : Nat} (h : (readX dom dR run).HoldsLock c l i) :
+    {c l i : Nat} (h : (readX dom dR ua run).HoldsLock c l i) :
     ∃ (s rank : Nat), run[s]? = some (.lockAcquire c l rank) ∧
       ((State.empty dom dR).after (run.take i)).locks l = some (c, rank) := by
   obtain ⟨s, rank, ⟨hsi, a, b, ha, hb, hab, hfa, hfb⟩, hs, hnc, hnr⟩ := h
@@ -183,8 +183,8 @@ theorem holds_to_locks {dom : Ctx → Domain} {run : Run} (hld : LockDiscipline 
 
 /-- A lock A finds held by `c` at an event of `c` is held by `c` there as B reads holding. -/
 theorem locks_to_holds {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {c l i r : Nat} {e : Ev} (he : (readX dom dR run).event i = some e) (hctx : e.ctx = c) (hhw : e.ofHw = false)
-    (hl : ((State.empty dom dR).after (run.take i)).locks l = some (c, r)) : (readX dom dR run).HoldsLock c l i := by
+    {c l i r : Nat} {e : Ev} (he : (readX dom dR ua run).event i = some e) (hctx : e.ctx = c) (hhw : e.ofHw = false)
+    (hl : ((State.empty dom dR).after (run.take i)).locks l = some (c, r)) : (readX dom dR ua run).HoldsLock c l i := by
   have hil : i < run.length := (reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)).1
   obtain ⟨a, hai, hacq, hnone⟩ := holder_origin dom run l hR.guar.lockDiscipline (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) i (Nat.le_of_lt hil) c r hl
   have hea := reading_at_step (s₀ := State.empty dom dR) hacq
@@ -214,7 +214,7 @@ theorem locks_to_holds {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
 
 /-- The reading of a run of A keeps lock discipline. -/
 theorem agree_lockDiscipline {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
-    Gabbro.Core.Axiomatic.LockDiscipline (readX dom dR run) := by
+    Gabbro.Core.Axiomatic.LockDiscipline (readX dom dR ua run) := by
   have hld := hR.guar.lockDiscipline
   refine ⟨fun i c l rank he => ?_, fun i c l he => ?_⟩
   · have hri := run_acquire_of he
@@ -240,7 +240,7 @@ theorem agree_lockDiscipline {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
 
 /-- The reading of a run of A gives every acquisition of a lock its one rank. -/
 theorem agree_lockRanked {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
-    Gabbro.Core.Axiomatic.LockRanked (readX dom dR run) :=
+    Gabbro.Core.Axiomatic.LockRanked (readX dom dR ua run) :=
   fun _ _ _ _ _ _ _ hi hj => rank_unique hR.guar.lockDiscipline (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (run_acquire_of hi) (run_acquire_of hj)
 
 end Gabbro.Core.AB

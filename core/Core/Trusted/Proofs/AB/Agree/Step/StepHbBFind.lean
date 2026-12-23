@@ -21,7 +21,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- A queued device write is the one a drain of its word takes: it stays the first pending entry
     at its word until the drain, when no later device write at its word, no drain of its word and
@@ -125,7 +125,7 @@ theorem devPending_find_of_devWrite {decl : Decl} {hw : Hw} {dom : Ctx → Domai
                   · have halT : identAlive (fun j_1 => (readRun (State.empty dom dR) [] (run.take j))[j_1]?) E2.loc (toHandle v2) E2 w (u + 1) = true := by
                       unfold identAlive at h1 ⊢
                       rw [identState_congr (f := fun j_1 => (readRun (State.empty dom dR) [] (run.take j))[j_1]?)
-                        (g := (readX dom dR run).event) (fun a2 ha2 => by
+                        (g := (readX dom dR (fun _ => 0) run).event) (fun a2 ha2 => by
                           have ha2lt : a2 < u + 1 := ha2
                           by_cases hjlt : j < run.length
                           · exact (prefix_get hjlt a2 (by
@@ -262,7 +262,7 @@ theorem devPending_find_of_devWrite {decl : Decl} {hw : Hw} {dom : Ctx → Domai
               unfold identAlive at hd ⊢
               rw [toHandle_capOfHandle] at hd
               rw [identState_congr (f := fun j_1 => (readRun (State.empty dom dR) [] (run.take j))[j_1]?)
-                (g := (readX dom dR run).event) (fun a2 ha2 => by
+                (g := (readX dom dR (fun _ => 0) run).event) (fun a2 ha2 => by
                   by_cases hjlt : j < run.length
                   · exact (prefix_get hjlt a2 (by
                     have h2 : a2 < (readRun (State.empty dom dR) [] (run.take j)).length := by

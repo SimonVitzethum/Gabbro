@@ -19,7 +19,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- The domain a context starts in, as B sees it at an event, is unique when every context is spawned once
     per start. -/
@@ -44,7 +44,7 @@ def chargeOf (x : Execution) (f : Nat → Nat) (d k : Nat) : Nat :=
 theorem arch_read (dom : Ctx → Domain) (run : Run)
     (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ τ, τ ≤ run.length → ∀ d, ((State.empty dom dR).after (run.take τ)).archElapsed d =
-      ((List.range τ).map (chargeOf (readX dom dR run) (tickDom dom dR run) d)).sum := by
+      ((List.range τ).map (chargeOf (readX dom dR ua run) (tickDom dom dR run) d)).sum := by
   intro τ
   induction τ with
   | zero => intro _ _; rfl
@@ -60,7 +60,7 @@ theorem arch_read (dom : Ctx → Domain) (run : Run)
       have htd : tickDom dom dR run τ = ((State.empty dom dR).after (run.take τ)).dom c := by
         unfold tickDom
         rw [hget, hr]
-      have hch : chargeOf (readX dom dR run) (tickDom dom dR run) d τ =
+      have hch : chargeOf (readX dom dR ua run) (tickDom dom dR run) d τ =
           (if ((State.empty dom dR).after (run.take τ)).dom c = d then dur else 0) := by
         unfold chargeOf
         rw [readX_at hl hr]
@@ -70,7 +70,7 @@ theorem arch_read (dom : Ctx → Domain) (run : Run)
     | spec c pc n cell w sc ds =>
       rw [← hr, apply_archElapsed_notick _ _ (fun _ _ _ h => absurd (hr.symm.trans h) (by simp only [reduceCtorEq, not_false_eq_true]))
         (fun snap heq => absurd (hr.symm.trans heq) (by simp only [reduceCtorEq, not_false_eq_true]))]
-      have hch : chargeOf (readX dom dR run) (tickDom dom dR run) d τ = 0 := by
+      have hch : chargeOf (readX dom dR ua run) (tickDom dom dR run) d τ = 0 := by
         unfold chargeOf
         rw [readX_at hl hr]
         rfl
@@ -78,7 +78,7 @@ theorem arch_read (dom : Ctx → Domain) (run : Run)
     | _ =>
       rw [← hr, apply_archElapsed_notick _ _ (fun _ _ _ h => absurd (hr.symm.trans h) (by simp only [reduceCtorEq, not_false_eq_true]))
         (fun snap heq => hres snap (heq ▸ List.getElem_mem hl))]
-      have hch : chargeOf (readX dom dR run) (tickDom dom dR run) d τ = 0 := by
+      have hch : chargeOf (readX dom dR ua run) (tickDom dom dR run) d τ = 0 := by
         unfold chargeOf
         rw [readX_at hl hr]
         cases hst : readStep ((State.empty dom dR).after (run.take τ))
@@ -217,11 +217,11 @@ theorem stretch_of (P : Nat → Prop) :
 
 /-- The reading of a run of A meets every budget A meets. -/
 theorem agree_budgetsMet {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
-    Gabbro.Core.Axiomatic.BudgetsMet (readX dom dR run) decl.budget := by
+    Gabbro.Core.Axiomatic.BudgetsMet (readX dom dR ua run) decl.budget := by
   intro d b hb is hnd hnc hdom
-  have hso := agree_spawnsConfined (dR := dR) (dom := dom) hR.guar.confinement hR.guar.outsideCleared (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic)
-  have hg : ∀ i ∈ is, ((readX dom dR run).event i).map Ev.archDuration =
-      some (chargeOf (readX dom dR run) (tickDom dom dR run) d i) := by
+  have hso := agree_spawnsConfined (ua := ua) (dR := dR) (dom := dom) hR.guar.confinement hR.guar.outsideCleared (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic)
+  have hg : ∀ i ∈ is, ((readX dom dR ua run).event i).map Ev.archDuration =
+      some (chargeOf (readX dom dR ua run) (tickDom dom dR run) d i) := by
     intro i hi
     obtain ⟨e, he, hde⟩ := hdom i hi
     unfold chargeOf
@@ -234,12 +234,12 @@ theorem agree_budgetsMet {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     | spec c' pc n cell w sc ds => rfl
     | _ => rfl
   rw [filterMap_eq_map is hg]
-  let p : Nat → Bool := fun i => (((readX dom dR run).event i).bind Ev.tickOf).isSome
+  let p : Nat → Bool := fun i => (((readX dom dR ua run).event i).bind Ev.tickOf).isSome
   rw [sum_filter_zero (p := p) is (fun i _ hp => by
     unfold chargeOf
     revert hp
-    show (((readX dom dR run).event i).bind Ev.tickOf).isSome = false → _
-    cases hev : (readX dom dR run).event i with
+    show (((readX dom dR ua run).event i).bind Ev.tickOf).isSome = false → _
+    cases hev : (readX dom dR ua run).event i with
     | none => intro _; rfl
     | some e =>
       cases e with
@@ -253,17 +253,17 @@ theorem agree_budgetsMet {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     have hp := (List.mem_filter.mp hi).2
     constructor
     · intro hc
-      have hcr : (readX dom dR run).event i = some .crash := crash_reading.mp hc
+      have hcr : (readX dom dR ua run).event i = some .crash := crash_reading.mp hc
       have hfalse : p i = false := by
-        show (((readX dom dR run).event i).bind Ev.tickOf).isSome = false
+        show (((readX dom dR ua run).event i).bind Ev.tickOf).isSome = false
         rw [hcr]
         rfl
       rw [hfalse] at hp
       cases hp
     · intro hc
-      have hcr : (readX dom dR run).event i = some .crashWarm := crashWarm_reading.mp hc
+      have hcr : (readX dom dR ua run).event i = some .crashWarm := crashWarm_reading.mp hc
       have hfalse : p i = false := by
-        show (((readX dom dR run).event i).bind Ev.tickOf).isSome = false
+        show (((readX dom dR ua run).event i).bind Ev.tickOf).isSome = false
         rw [hcr]
         rfl
       rw [hfalse] at hp
@@ -277,8 +277,8 @@ theorem agree_budgetsMet {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     obtain ⟨e, he, _⟩ := hdom t (List.mem_filter.mp htT).1
     exact (reading_at (he : (readRun (State.empty dom dR) [] run)[t]? = _)).1
   have hA := hR.guar.budgetsMet d b hb j (t + 1) (by omega) (fun m h1 h2 => hP m h1 (by omega))
-  rw [arch_read dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (t + 1) (by omega) d, arch_read dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) j (by omega) d] at hA
-  have hs := sum_le_range (chargeOf (readX dom dR run) (tickDom dom dR run) d) j (t + 1) (by omega) (is.filter p)
+  rw [arch_read (ua := ua) dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (t + 1) (by omega) d, arch_read (ua := ua) dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) j (by omega) d] at hA
+  have hs := sum_le_range (chargeOf (readX dom dR ua run) (tickDom dom dR run) d) j (t + 1) (by omega) (is.filter p)
     (hnd.filter p) (fun x hx => ⟨(hbound x hx).1, by have := (hbound x hx).2; omega⟩)
   omega
 

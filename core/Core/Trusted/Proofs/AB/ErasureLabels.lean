@@ -25,10 +25,10 @@ open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 open Classical
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 theorem run_switch_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {d : Nat}
-    (he : (readX dom dR run).event k = some (.switchDomain c d shp)) : run[k]? = some (.switchDomain c d shp) := by
+    (he : (readX dom dR ua run).event k = some (.switchDomain c d shp)) : run[k]? = some (.switchDomain c d shp) := by
   obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
   rw [List.getElem?_eq_getElem hk]
   revert hs
@@ -39,8 +39,8 @@ theorem run_switch_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {d 
 
 /-- The domain B finds for the context of a program step is A's. -/
 theorem dom_agree {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {k : Nat} {e : Ev} {c : Ctx} {d : Nat} (he : (readX dom dR run).event k = some e) (hctx : e.ctx = c)
-    (hhw : e.ofHw = false) (hst : ((State.empty dom dR).after (run.take k)).started c = true) (hd : (readX dom dR run).DomainAt c k d) :
+    {k : Nat} {e : Ev} {c : Ctx} {d : Nat} (he : (readX dom dR ua run).event k = some e) (hctx : e.ctx = c)
+    (hhw : e.ofHw = false) (hst : ((State.empty dom dR).after (run.take k)).started c = true) (hd : (readX dom dR ua run).DomainAt c k d) :
     ((State.empty dom dR).after (run.take k)).dom c = d :=
   domainAt_unique hR.wf (agree_spawnsConfined hR.guar.confinement hR.guar.outsideCleared (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic))
     (domainAt_of hR.origin hR.guar.confinement hR.guar.outsideCleared (hR.guar.faithful hR.coh)
@@ -50,7 +50,7 @@ theorem dom_agree {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
 theorem covers_of_erase {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {k : Nat} {cz : Ctx} {e' : Cap} {l : Nat} (hrz : run[k]? = some (.erase cz e')) (hzl : e'.loc ≤ l)
     (hzh : l < e'.loc + (((State.empty dom dR).after (run.take k)).cells e'.loc).elim 1 Cell.size) :
-    (readX dom dR run).Covers (toHandle e') l := by
+    (readX dom dR ua run).Covers (toHandle e') l := by
   have hzl' : k < run.length := (List.getElem?_eq_some_iff.mp hrz).1
   have hmsz := allSteps_at hR.guar.memorySafe hzl'
   rw [List.getElem?_eq_getElem hzl'] at hrz
@@ -84,8 +84,8 @@ theorem covers_of_erase {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
 
 /-- The switch of the reading is a step of a started context, in the domain B finds for it. -/
 theorem switch_dom {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {i : Nat} {c : Ctx} {d' d : Nat} (he : (readX dom dR run).event i = some (.switchDomain c d' shp))
-    (hdi : (readX dom dR run).DomainAt c i d) : ((State.empty dom dR).after (run.take i)).dom c = d := by
+    {i : Nat} {c : Ctx} {d' d : Nat} (he : (readX dom dR ua run).event i = some (.switchDomain c d' shp))
+    (hdi : (readX dom dR ua run).DomainAt c i d) : ((State.empty dom dR).after (run.take i)).dom c = d := by
   have hri := run_switch_of he
   have hil : i < run.length := (List.getElem?_eq_some_iff.mp hri).1
   have hsti : ((State.empty dom dR).after (run.take i)).started c = true := by
@@ -104,7 +104,7 @@ theorem switch_dom {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
 theorem keepsAt_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {u : Nat} {c : Ctx} {base size lb : Nat} {kd : Kind} {p du : Nat} {ly : Nat → Option (Nat × Nat)} {ex : Bool}
     (hr : run[u]? = some (.alloc c base size lb kd p du ly ex shp)) :
-    (readX dom dR run).KeepsAt u ↔ ((State.empty dom dR).after (run.take u)).keeps c base size lb kd ex = true := by
+    (readX dom dR ua run).KeepsAt u ↔ ((State.empty dom dR).after (run.take u)).keeps c base size lb kd ex = true := by
   have hu : u < run.length := (List.getElem?_eq_some_iff.mp hr).1
   have hru : run[u] = .alloc c base size lb kd p du ly ex shp := by
     rw [List.getElem?_eq_getElem hu] at hr
@@ -114,7 +114,7 @@ theorem keepsAt_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
   have hpre : ∀ i, i < (readRun (State.empty dom dR) [] (run.take (u + 1))).length →
       (readRun (State.empty dom dR) [] run)[i]? = (readRun (State.empty dom dR) [] (run.take (u + 1)))[i]? :=
     fun i hi => reading_get_prefix _ run (by rw [hlen1] at hi; exact hi) (Nat.succ_le_of_lt hu)
-  have hk := keepsAt_iff (dom := dom) (dR := dR) hpre (u := u) (by rw [hlen1]; omega)
+  have hk := keepsAt_iff (ua := ua) (dom := dom) (dR := dR) hpre (u := u) (by rw [hlen1]; omega)
   rw [hk, take_succ_get hu, readRun_snoc, hru]
   have hv := (vis_run dom run hR.guar.memorySafe (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (not_mem_undWrite_of_memorySafe hR.guar.memorySafe) u (Nat.le_of_lt hu)).1
   have hd : ((State.empty dom dR).after (run.take u)).durRegion = dR := empty_after_durRegion _ _ _ (fun snap hmem => not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap (List.mem_of_mem_take hmem))
@@ -127,23 +127,23 @@ theorem keepsAt_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
 /-- When a context of the reading of a run of A leaves a domain, every secret its domain wrote before has
     been erased between the write and the switch. -/
 theorem agree_erasure_labels {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
-    ∀ i c d' shp, (readX dom dR run).event i = some (.switchDomain c d' shp) → ∀ d, (readX dom dR run).DomainAt c i d →
-    ∀ w h e a dur, (readX dom dR run).event w = some (.access h e a dur) → e.kind.writes = true → 0 < e.label →
-      (readX dom dR run).AnswersFor e.ctx w h.base d i → w < i →
-      ¬ (readX dom dR run).StaysInDomain c d h.base i →
-      ¬ (readX dom dR run).LeftDurable d h.base i →
-        (∃ z, ((∃ c' h, (readX dom dR run).event z = some (.erase c' h) ∧ (readX dom dR run).Covers h e.loc ∧
-              (Hb (readX dom dR run) z i ∨ z < i ∧ (readX dom dR run).RunsIn c' d i)) ∧
-            (Hb (readX dom dR run) w z ∨ ((readX dom dR run).TakenOver e.ctx z ∧ w < z))) ∨
+    ∀ i c d' shp, (readX dom dR ua run).event i = some (.switchDomain c d' shp) → ∀ d, (readX dom dR ua run).DomainAt c i d →
+    ∀ w h e a dur, (readX dom dR ua run).event w = some (.access h e a dur) → e.kind.writes = true → 0 < e.label →
+      (readX dom dR ua run).AnswersFor e.ctx w h.base d i → w < i →
+      ¬ (readX dom dR ua run).StaysInDomain c d h.base i →
+      ¬ (readX dom dR ua run).LeftDurable d h.base i →
+        (∃ z, ((∃ c' h, (readX dom dR ua run).event z = some (.erase c' h) ∧ (readX dom dR ua run).Covers h e.loc ∧
+              (Hb (readX dom dR ua run) z i ∨ z < i ∧ (readX dom dR ua run).RunsIn c' d i)) ∧
+            (Hb (readX dom dR ua run) w z ∨ ((readX dom dR ua run).TakenOver e.ctx z ∧ w < z))) ∨
           (((∃ c base size gen owner label kind purpose d ly shp,
-            (readX dom dR run).event z =
+            (readX dom dR ua run).event z =
               some (.alloc c base size gen owner label kind purpose d ly shp) ∧
               base ≤ e.loc ∧ e.loc < base + size ∧
-              ¬ (readX dom dR run).KeepsAt z) ∨
-            (readX dom dR run).FreshAt z e.loc ∨
-            ∃ v, (readX dom dR run).Faults z e.loc v ∧ v = 0) ∧ w < z ∧ z < i)) ∨
-        ((readX dom dR run).CrashBetween w i ∧
-          ∀ b n, (readX dom dR run).durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n)) := by
+              ¬ (readX dom dR ua run).KeepsAt z) ∨
+            (readX dom dR ua run).FreshAt z e.loc ∨
+            ∃ v, (readX dom dR ua run).Faults z e.loc v ∧ v = 0) ∧ w < z ∧ z < i)) ∨
+        ((readX dom dR ua run).CrashBetween w i ∧
+          ∀ b n, (readX dom dR ua run).durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n)) := by
   intro i c d' _shp he d hdi w h e a dur hew hwr hlab hdw hwi hnst hnld
   have hri := run_switch_of he
   have hil : i < run.length := (List.getElem?_eq_some_iff.mp hri).1
@@ -273,7 +273,7 @@ theorem agree_erasure_labels {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
       ⟨c, b, sz, lb, kd, p, du, ly, ex, shp, hrz, hkeep, hb1, hb2⟩ |
       ⟨c, b, sz, lb, kd, p, du, ly, ex, shp, content, hrz, hkeep, hb1, hb2⟩ | ⟨l, hrz, hl⟩
     · have hgetz : run[z]? = some run[z] := List.getElem?_eq_getElem (by omega)
-      have hzw : Hb (readX dom dR run) w z ∨ (readX dom dR run).TakenOver cw z ∧ w < z := by
+      have hzw : Hb (readX dom dR ua run) w z ∨ (readX dom dR ua run).TakenOver cw z ∧ w < z := by
         by_cases hcrash : ∃ k, w < k ∧ k < z ∧ (run[k]? = some .crash ∨ run[k]? = some .crashWarm)
         · obtain ⟨k, hk1, hk2, hkcr⟩ := hcrash
           have hs1 : StepHb run w k :=
@@ -296,7 +296,7 @@ theorem agree_erasure_labels {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
           (fun k hk1 hk2 l hk hl => hzmin k (by omega) (by omega) (Or.inr (Or.inr (Or.inr ⟨l, hk, hl⟩))))
           (fun k hk1 hk2 hkcr hknd => hcr ⟨k, by omega, by omega, hkcr, hknd⟩)
         rwa [show w + 1 + (z - (w + 1)) = z by omega] at hst
-      have hzi2 : Hb (readX dom dR run) z i ∨ z < i ∧ (readX dom dR run).RunsIn cz d i := by
+      have hzi2 : Hb (readX dom dR ua run) z i ∨ z < i ∧ (readX dom dR ua run).RunsIn cz d i := by
         obtain ⟨d1, hz1, hz2⟩ := hrecZ
         by_cases hcrash : ∃ k, z < k ∧ k < i ∧ (run[k]? = some .crash ∨ run[k]? = some .crashWarm)
         · obtain ⟨k, hk1, hk2, hkcr⟩ := hcrash
@@ -313,14 +313,14 @@ theorem agree_erasure_labels {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
               ⟨hzi, hdc ▸ runs_read (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (Nat.le_of_lt hil) h⟩
       exact Or.inl ⟨z, Or.inl ⟨⟨cz, toHandle e', ev_of_run (dom := dom) (dR := dR) hrz,
         covers_of_erase hR hrz hzl hzh, hzi2⟩, hzw.imp id (fun h => ⟨hctxw.symm ▸ h.1, h.2⟩)⟩⟩
-    · have hnk : ¬ (readX dom dR run).KeepsAt z := by
+    · have hnk : ¬ (readX dom dR ua run).KeepsAt z := by
         intro hk
         have hk2 := (keepsAt_run hR hrz).mp hk
         rw [hk2] at hkeep
         cases hkeep
       exact Or.inl ⟨z, Or.inr ⟨Or.inl ⟨c, b, sz, _, _, lb, _, p, du, ly, shp,
         ev_of_run (dom := dom) (dR := dR) hrz, hb1, hb2, hnk⟩, hwz, hzi⟩⟩
-    · have hnk : ¬ (readX dom dR run).KeepsAt z := by
+    · have hnk : ¬ (readX dom dR ua run).KeepsAt z := by
         intro hk
         have hk2 := (crypto_keepsAt_run_fresh hR hrz).mp hk
         rw [hk2] at hkeep

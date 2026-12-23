@@ -16,7 +16,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 
 theorem ctx_of_ofHw {r : Step} (h : r.ofHw = true) : r.ctx = 0 := by
@@ -84,8 +84,8 @@ theorem value_AB {dom : Ctx → Domain} {run : Run} {u l v : Nat} {r : Step} (hr
     (hnd : ∀ l', r ≠ Step.drainDev l') (hnrd : ∀ d, r ≠ Step.resetDev d)
     (hndTo : ∀ c via ev val, r ≠ Step.drainDevTo c via ev val)
     (h : Step.updateValue ((State.empty dom dR).after (run.take u)) l r v) :
-    (readX dom dR run).UpdateValue u l v := by
-  have hev := ev_of_run (dR := dR) (dom := dom) hr
+    (readX dom dR ua run).UpdateValue u l v := by
+  have hev := ev_of_run (ua := ua) (dR := dR) (dom := dom) hr
   unfold Execution.UpdateValue
   cases r with
   | access c via ev a d =>

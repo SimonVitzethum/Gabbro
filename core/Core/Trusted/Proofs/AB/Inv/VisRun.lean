@@ -93,7 +93,7 @@ theorem cellSize_usable (dom : Ctx → Domain) (run : Run) {n : Nat} (hn : n ≤
       rw [← reading_get_prefix (State.empty dom dR) run hil hn] at hi
       by_cases hia : i = a
       · exact hia
-      · exact (reading_freshGen (dR := dR) (State.empty dom dR) run dom hres i a c₂ c' via.loc sz' cell.size via.gen o' o lb' cell.label
+      · exact (reading_freshGen (dR := dR) (ua := fun _ => 0) (State.empty dom dR) run dom hres i a c₂ c' via.loc sz' cell.size via.gen o' o lb' cell.label
           k' k pu' p du' du ly' cell.layout shp' shp (fun _ => 0) (fun _ => 0) hia (Or.inl hi)
           (Or.inl (by show (readRun (State.empty dom dR) [] run)[a]? = _; rw [ha, hgen]))).elim
     · have hil : i < n := by
@@ -102,7 +102,7 @@ theorem cellSize_usable (dom : Ctx → Domain) (run : Run) {n : Nat} (hn : n ≤
       rw [← reading_get_prefix (State.empty dom dR) run hil hn] at hi
       by_cases hia : i = a
       · exact hia
-      · exact (reading_freshGenG (dR := dR) (State.empty dom dR) run dom hres i a c₂ c' via.loc sz' cell.size via.gen o' o lb' cell.label
+      · exact (reading_freshGenG (dR := dR) (ua := fun _ => 0) (State.empty dom dR) run dom hres i a c₂ c' via.loc sz' cell.size via.gen o' o lb' cell.label
           k' k pu' p du' du ly' cell.layout shp' shp cv2 (fun _ => 0) hia (Or.inr hi)
           (by have h2 := ha; rw [← hgen] at h2; exact Or.inl h2)).elim
   · have ha' : (readRun (State.empty dom dR) [] (run.take n))[a]? =
@@ -117,7 +117,7 @@ theorem cellSize_usable (dom : Ctx → Domain) (run : Run) {n : Nat} (hn : n ≤
       rw [← reading_get_prefix (State.empty dom dR) run hil hn] at hi
       by_cases hia : i = a
       · exact hia
-      · exact (reading_freshGen (dR := dR) (State.empty dom dR) run dom hres i a c₂ c' via.loc sz' cell.size via.gen o' o lb' cell.label
+      · exact (reading_freshGen (dR := dR) (ua := fun _ => 0) (State.empty dom dR) run dom hres i a c₂ c' via.loc sz' cell.size via.gen o' o lb' cell.label
           k' k pu' p du' du ly' cell.layout shp' shp (fun _ => 0) cv hia (Or.inl hi)
           (by have h2 := ha; rw [← hgen] at h2; exact Or.inr h2)).elim
     · have hil : i < n := by
@@ -126,7 +126,7 @@ theorem cellSize_usable (dom : Ctx → Domain) (run : Run) {n : Nat} (hn : n ≤
       rw [← reading_get_prefix (State.empty dom dR) run hil hn] at hi
       by_cases hia : i = a
       · exact hia
-      · exact (reading_freshGenG (dR := dR) (State.empty dom dR) run dom hres i a c₂ c' via.loc sz' cell.size via.gen o' o lb' cell.label
+      · exact (reading_freshGenG (dR := dR) (ua := fun _ => 0) (State.empty dom dR) run dom hres i a c₂ c' via.loc sz' cell.size via.gen o' o lb' cell.label
           k' k pu' p du' du ly' cell.layout shp' shp cv2 cv hia (Or.inr hi)
           (by have h2 := ha; rw [← hgen] at h2; exact Or.inr h2)).elim
 

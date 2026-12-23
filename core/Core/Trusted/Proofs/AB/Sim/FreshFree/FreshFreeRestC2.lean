@@ -21,6 +21,8 @@ open Gabbro.Core.Axiomatic
 
 
 
+variable {ua : Nat → Nat}
+
 /-- Appended-step case of `freshFree_iff` for a step that changes neither `freshFree` nor
     `devPending`, whose reading is no crash, drain, reset, device write or fresh creation
     covering `l`, and which updates no word `l`: the generic argument, split out of
@@ -28,11 +30,11 @@ open Gabbro.Core.Axiomatic
 theorem freshFree_append_idle {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB : Ctx → Nat}
     {run : List Step} {r : Step} {l : Loc}
     (ih1 : l ∈ ((State.empty dom dur).after run).freshFree ↔
-      (Execution.ofList (readRun (State.empty dom dur) [] run) domB dur).FreshIn
+      (Execution.ofList (readRun (State.empty dom dur) [] run) domB dur (ua0 := ua)).FreshIn
         (readRun (State.empty dom dur) [] run).length l)
     (ih2 : ((State.empty dom dur).after run).devPending.find? (fun p => p.2.2.loc = l) ≠ none ↔
       PendingAt (readRun (State.empty dom dur) [] run) (readRun (State.empty dom dur) [] run).length l)
-    (herase : EraseCreatedBound dur (readRun (State.empty dom dur) [] run ++
+    (herase : EraseCreatedBound dur ua (readRun (State.empty dom dur) [] run ++
       [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB
       (readRun (State.empty dom dur) [] run).length)
     (hff : (Step.apply ((State.empty dom dur).after run) r).freshFree =
@@ -44,7 +46,7 @@ theorem freshFree_append_idle {dom : Ctx → Domain} {dur : Option (Nat × Nat)}
     (hdrain : ∀ l', readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r =
       .drainDev l' → l' ≠ l)
     (hupd : ¬ (Execution.ofList (readRun (State.empty dom dur) [] run ++
-        [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB dur).Updates
+        [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB dur (ua0 := ua)).Updates
         (readRun (State.empty dom dur) [] run).length l)
     (hfresh : ¬ ∃ c base size gen owner label kind purpose d ly shp content,
       readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r =
@@ -58,7 +60,7 @@ theorem freshFree_append_idle {dom : Ctx → Domain} {dur : Option (Nat × Nat)}
       .devWrite hh ee) :
     (l ∈ (Step.apply ((State.empty dom dur).after run) r).freshFree ↔
       (Execution.ofList ((readRun (State.empty dom dur) [] run) ++
-        [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB dur).FreshIn
+        [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB dur (ua0 := ua)).FreshIn
         ((readRun (State.empty dom dur) [] run).length + 1) l) ∧
     ((Step.apply ((State.empty dom dur).after run) r).devPending.find?
         (fun p => p.2.2.loc = l) ≠ none ↔
@@ -96,7 +98,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
     (hs : MemorySafe (State.empty dom dur) run)
     (hres : ∀ snap : Snap, .restore snap ∉ run) (l : Loc) :
     (l ∈ ((State.empty dom dur).after run).freshFree ↔
-      (Execution.ofList (readRun (State.empty dom dur) [] run) domB dur).FreshIn
+      (Execution.ofList (readRun (State.empty dom dur) [] run) domB dur (ua0 := ua)).FreshIn
         (readRun (State.empty dom dur) [] run).length l) ∧
     (((State.empty dom dur).after run).devPending.find? (fun p => p.2.2.loc = l) ≠ none ↔
       PendingAt (readRun (State.empty dom dur) [] run) (readRun (State.empty dom dur) [] run).length l) := by
@@ -160,13 +162,13 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
       rw [after_durRegion _ _ hresrun]
       rfl
     have hfres : FreshGen (Execution.ofList (readRun (State.empty dom dur) [] run ++
-        [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB dur) :=
+        [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB dur (ua0 := ua)) :=
       freshGen_append hresrun
-    have herase : EraseCreatedBound dur (readRun (State.empty dom dur) [] run ++
+    have herase : EraseCreatedBound dur ua (readRun (State.empty dom dur) [] run ++
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB
       (readRun (State.empty dom dur) [] run).length := eraseCreatedBound_append hs hfres hresrun
     have hevlen : (Execution.ofList (readRun (State.empty dom dur) [] run ++
-        [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB dur).event
+        [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB dur (ua0 := ua)).event
         (readRun (State.empty dom dur) [] run).length =
         some (readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r) := by
       show (readRun (State.empty dom dur) [] run ++

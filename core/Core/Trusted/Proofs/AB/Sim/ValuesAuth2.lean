@@ -14,21 +14,21 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 
 /-- The value of a word A shows at `τ` is the value B's coherence allows there, read from the update the reading
     names: the latest update of the word that survives, or zero when none does. -/
 theorem readsAt_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat}
-    (E : EmitCtx s c evs pre domB dR τ) (addr : Loc) :
-    ReadsAt (Execution.ofList evs domB dR) τ addr (visibleUpdate s.durRegion pre addr) (s.word addr) := by
+    (E : EmitCtx s c evs pre domB dR ua τ) (addr : Loc) :
+    ReadsAt (Execution.ofList evs domB dR (ua0 := ua)) τ addr (visibleUpdate s.durRegion pre addr) (s.word addr) := by
   have hpre' : ∀ i, i < pre.length → evs[i]? = pre[i]? := fun i hi => (E.hpre i (E.hlen ▸ hi)).symm
   have hjR : (evs[pre.length]?).isSome = true := by rw [E.hlen]; exact E.here
   cases hv : visibleUpdate s.durRegion pre addr with
   | none =>
     have hword := E.vis.word addr
     rw [hv] at hword
-    have hs0 : (Execution.ofList evs domB dR).seedVal addr = 0 := by
+    have hs0 : (Execution.ofList evs domB dR (ua0 := ua)).seedVal addr = 0 := by
       cases dR with
       | none => rfl
       | some bn =>
@@ -36,7 +36,7 @@ theorem readsAt_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat
         show (if b ≤ addr ∧ addr < b + n then (0 : Nat) else 0) = 0
         split <;> rfl
     refine ⟨?_, fun u hu huτ hsure => ?_⟩
-    · show s.word addr = (Execution.ofList evs domB dR).seedVal addr
+    · show s.word addr = (Execution.ofList evs domB dR (ua0 := ua)).seedVal addr
       rw [hs0]
       exact hword
     rw [E.durEq, visibleUpdate_eq] at hv
@@ -59,7 +59,7 @@ theorem readsAt_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat
       unfold effIn at h1
       rw [Bool.and_eq_true, Bool.not_eq_true'] at h1
       exact h1.2
-    have hval : (Execution.ofList evs domB dR).UpdateValue w addr (s.word addr) := by
+    have hval : (Execution.ofList evs domB dR (ua0 := ua)).UpdateValue w addr (s.word addr) := by
       rcases hcase with ⟨h, e, a, d, he, _, _, hval⟩ | ⟨hz, h0⟩ |
         ⟨l', wp, hh, ee, he1, hl'eq, he2, hw2, hl2, hval, hlt, hlast, hnodrain, hnocrash, hnoreset, hnodrainTo⟩ |
       ⟨hh, ee, vv, ww, he1, hloc1, he2, hw2t, hl2, hval, hlt, hpend⟩ |
@@ -79,7 +79,7 @@ theorem readsAt_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat
               · exact Or.inr (Or.inr (Or.inr ⟨v', hd, by
                 rw [hl'eq]
                 unfold identAlive at hdId ⊢
-                rw [identState_congr (f := (Execution.ofList evs domB dR).event)
+                rw [identState_congr (f := (Execution.ofList evs domB dR (ua0 := ua)).event)
                   (g := fun j_1 => evs[j_1]?) (fun j hj => rfl)]
                 exact hdId⟩)),
           fun k hk1 hk2 hkEv => hnodrain k hk1 hk2 (by
@@ -150,7 +150,7 @@ theorem readsAt_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat
                         exact ih'
               exact key w hlt (Nat.le_refl w)
             unfold identAlive at haliveEv ⊢
-            rw [hl'eq, identState_congr (f := (Execution.ofList evs domB dR).event)
+            rw [hl'eq, identState_congr (f := (Execution.ofList evs domB dR (ua0 := ua)).event)
               (g := fun j_1 => evs[j_1]?) (fun j hj => rfl)]
             exact haliveEv⟩⟩)))))
       · have haliveEv : identAlive (fun j_1 => evs[j_1]?) ee.loc hh ee ww w = true := by
@@ -214,15 +214,15 @@ theorem readsAt_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat
                     simp only [identStep, hev']
                     exact ih'
           exact key w hlt (Nat.le_refl w)
-        have haliveEv' : identAlive (Execution.ofList evs domB dR).event ee.loc hh ee ww w = true := by
+        have haliveEv' : identAlive (Execution.ofList evs domB dR (ua0 := ua)).event ee.loc hh ee ww w = true := by
           unfold identAlive at haliveEv ⊢
-          rw [identState_congr (f := (Execution.ofList evs domB dR).event)
+          rw [identState_congr (f := (Execution.ofList evs domB dR (ua0 := ua)).event)
             (g := fun j_1 => evs[j_1]?) (fun j hj => rfl)]
           exact haliveEv
         have hfun : ∀ k, ww < k → k < w →
-          (Execution.ofList evs domB dR).event k ≠ some (.drainDev ee.loc) ∧
-            (Execution.ofList evs domB dR).event k ≠ some .crash ∧
-            ∀ d, (Execution.ofList evs domB dR).event k ≠ some (.resetDev d) := by
+          (Execution.ofList evs domB dR (ua0 := ua)).event k ≠ some (.drainDev ee.loc) ∧
+            (Execution.ofList evs domB dR (ua0 := ua)).event k ≠ some .crash ∧
+            ∀ d, (Execution.ofList evs domB dR (ua0 := ua)).event k ≠ some (.resetDev d) := by
           intro k hk1 hk2
           obtain ⟨h1, h2, h3, -⟩ := hpend k hk1 hk2
           exact ⟨fun h => h1 (by rw [hl2] at h; exact h), h2, h3⟩

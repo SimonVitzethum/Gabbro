@@ -10,6 +10,8 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
+variable {ua : Nat → Nat}
+
 /-- The outside-fold invariant at `τ` (zero registers and labels, following its events). -/
 def FoldInv (x : Execution) (code : Code) (hw : Hw) (c₁ τ : Nat) : Prop :=
   ∃ t' evs, CtrlFold x code hw c₁ (TCtl.init code c₁) evs t' ∧
@@ -54,14 +56,14 @@ theorem fold_act_none {decl : Decl} {code : Code} {hw : Hw} {x : Execution} {c' 
 theorem fold_act_some {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     {dR : Option (Nat × Nat)} {c' c₁ τ d cell w : Nat} {rd : Bool} {r : Step}
     (hact : decl.outside c' = false) (hout1 : decl.outside c₁ = true)
-    (hevτ : (readX dom dR run).event τ = some (readStep ((State.empty dom dR).after (run.take τ))
+    (hevτ : (readX dom dR ua run).event τ = some (readStep ((State.empty dom dR).after (run.take τ))
       (readRun (State.empty dom dR) [] (run.take τ)) r))
-    (hevtick : (readX dom dR run).event (τ + 1) = some (.tick c' d rd))
-    (hevtouch : (readX dom dR run).event (τ + 1 + 1) = some (.touch c' cell w))
+    (hevtick : (readX dom dR ua run).event (τ + 1) = some (.tick c' d rd))
+    (hevtouch : (readX dom dR ua run).event (τ + 1 + 1) = some (.touch c' cell w))
     (hctx : (readStep ((State.empty dom dR).after (run.take τ))
       (readRun (State.empty dom dR) [] (run.take τ)) r).ctx = c')
-    (hfold : FoldInv (readX dom dR run) code hw c₁ τ) :
-    FoldInv (readX dom dR run) code hw c₁ (τ + 1 + 1 + 1) := by
+    (hfold : FoldInv (readX dom dR ua run) code hw c₁ τ) :
+    FoldInv (readX dom dR ua run) code hw c₁ (τ + 1 + 1 + 1) := by
   obtain ⟨t', evs, hfold', hreg', hlab', hmem', hcomp'⟩ := hfold
   by_cases hcrash : r = .crash
   · subst hcrash

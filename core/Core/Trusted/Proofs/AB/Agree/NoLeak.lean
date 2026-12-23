@@ -19,12 +19,12 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- When a context of the reading of a run of A ends or leaves its domain, every cell whose handle it
 owes has ended before, and its locks and tickets are settled before it, as at its end. -/
 theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
-    NoLeak (readX dom dR run) := by
+    NoLeak (readX dom dR ua run) := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i c h shp he hh
     have hri : run[i]? = some (.endCtx c shp) := by
@@ -130,12 +130,12 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
         ((readRun (State.empty dom dR) [] run)[k]?).isSome = true :=
       fun {k r} h => by rw [reading_at_step h]; exact rfl
     have hb_preempt : ∀ {t : Nat} {st : Step}, t < i → run[t]? = some st → st.ctx = c → st.ofHw = false →
-        (∀ k, t < k → k < i → run[k]? ≠ some .crash ∧ run[k]? ≠ some .crashWarm) → Hb (readX dom dR run) t i := by
+        (∀ k, t < k → k < i → run[k]? ≠ some .crash ∧ run[k]? ≠ some .crashWarm) → Hb (readX dom dR ua run) t i := by
       intro t st ht hst hctx hof hnc
       exact stepHb_read hR (StepHb.sync ⟨ht, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
         ⟨c₀, c, st, _, hri, hst, Or.inl ⟨hctx, hof⟩, hnc⟩)))))))))⟩)
     refine ⟨fun a ha hai => ?_, fun w hw hwi => ?_⟩
-    · by_cases hcr : (readX dom dR run).CrashBetween a i
+    · by_cases hcr : (readX dom dR ua run).CrashBetween a i
       · exact Or.inl hcr
       · right
         by_contra hno
@@ -147,24 +147,24 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
           constructor
           · intro htc
             apply hcr
-            have hkB : (readX dom dR run).event t = some .crash :=
+            have hkB : (readX dom dR ua run).event t = some .crash :=
               (crash_reading (dR := dR) (dom := dom)).mp htc
             exact ⟨t, Or.inl hkB, hb_to_crash ht1 (hss hacq) hkB, hb_from_crash ht2 hkB (hss hri)⟩
           · intro htc
             apply hcr
-            have hkB : (readX dom dR run).event t = some .crashWarm :=
+            have hkB : (readX dom dR ua run).event t = some .crashWarm :=
               (crashWarm_reading (dR := dR) (dom := dom)).mp htc
             exact ⟨t, Or.inr hkB, hb_to_crashWarm ht1 (hss hacq) hkB, hb_from_crashWarm ht2 hkB (hss hri)⟩
         have hnrel : ∀ t, a < t → t < i → run[t]? ≠ some (.lockRelease c l) := by
           intro t ht1 ht2 htr
-          have htB : (readX dom dR run).event t = some (.lockRelease c l) := ev_of_run htr
-          have hb1 : Hb (readX dom dR run) a t :=
+          have htB : (readX dom dR ua run).event t = some (.lockRelease c l) := ev_of_run htr
+          have hb1 : Hb (readX dom dR ua run) a t :=
             stepHb_read hR (StepHb.po ht1 hacq htr rfl rfl rfl)
-          have hb2 : Hb (readX dom dR run) t i := hb_preempt ht2 htr rfl rfl (fun k hk1 hk2 =>
+          have hb2 : Hb (readX dom dR ua run) t i := hb_preempt ht2 htr rfl rfl (fun k hk1 hk2 =>
             hnc k (Nat.lt_trans ht1 hk1) hk2)
           exact hno t hb1 hb2 htB
         exact hleak.1 l r (held_forward hR.guar.lockDiscipline (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) hacq hai' (Nat.le_of_lt hil) hnc hnrel)
-    · by_cases hcrw : (readX dom dR run).CrashBetween w i
+    · by_cases hcrw : (readX dom dR ua run).CrashBetween w i
       · exact Or.inl hcrw
       · have hwi' : w < i := hR.hb _ _ hwi
         have hrw : run[w]? = some (.lockWait c l) := by
@@ -186,13 +186,13 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
         · refine Or.inr ⟨k, rk, ev_of_run hacq, stepHb_read hR (StepHb.po hk1 hrw hacq rfl rfl rfl), ?_⟩
           exact hb_preempt hk2 hacq rfl rfl (fun kk hkk1 hkk2 => ⟨fun hkc => by
             apply hcrw
-            have hkB : (readX dom dR run).event kk = some .crash :=
+            have hkB : (readX dom dR ua run).event kk = some .crash :=
               (crash_reading (dR := dR) (dom := dom)).mp hkc
             exact ⟨kk, Or.inl hkB, hb_to_crash (Nat.lt_trans hk1 hkk1) (hss hrw) hkB,
               hb_from_crash hkk2 hkB (hss hri)⟩,
             fun hkc => by
             apply hcrw
-            have hkB : (readX dom dR run).event kk = some .crashWarm :=
+            have hkB : (readX dom dR ua run).event kk = some .crashWarm :=
               (crashWarm_reading (dR := dR) (dom := dom)).mp hkc
             exact ⟨kk, Or.inr hkB, hb_to_crashWarm (Nat.lt_trans hk1 hkk1) (hss hrw) hkB,
               hb_from_crashWarm hkk2 hkB (hss hri)⟩⟩)

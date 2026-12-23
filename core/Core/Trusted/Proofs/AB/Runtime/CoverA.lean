@@ -17,7 +17,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- Whether an event of B is a crash. -/
 def isCrashEv : Ev → Bool
@@ -91,7 +91,7 @@ theorem cellSizeIn_alloc {h : Handle} {sz : Nat} :
 variable {R evs : List Ev} {dom : Ctx → Nat}
 
 theorem covers_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {h : Handle} {l : Loc}
-    (hc : coversIn evs h l = true) : (Execution.ofList R dom dR).Covers h l := by
+    (hc : coversIn evs h l = true) : (Execution.ofList R dom dR (ua0 := ua)).Covers h l := by
   unfold coversIn at hc
   cases hs : cellSizeIn evs h with
   | none => rw [hs] at hc; cases hc
@@ -130,16 +130,16 @@ theorem allocAt_cases {o : Option Ev} {b : Nat} (h : allocAt b o = true) :
 
 /-- The reading's creation of the durable cell is B's. -/
 theorem keepsAt_iff (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat} (hu : u < evs.length) :
-    (Execution.ofList R dom dR).KeepsAt u ↔ keepsIn dR evs u = true := by
-  have hx : ∀ i, i ≤ u → (Execution.ofList R dom dR).event i = evs[i]? := fun i hi => hpre i (by omega)
+    (Execution.ofList R dom dR (ua0 := ua)).KeepsAt u ↔ keepsIn dR evs u = true := by
+  have hx : ∀ i, i ≤ u → (Execution.ofList R dom dR (ua0 := ua)).event i = evs[i]? := fun i hi => hpre i (by omega)
   -- whether the last creation at `b` passes its contents to a cell with the key, on both sides
   have hkey : ∀ b label owner kind, keyFlowsInto (lastKeyAt evs b u) (some (label, owner, kind)) = true ↔
       ∀ a c' s' g' o' l' k' p' d' y' q', a < u →
-        ((Execution.ofList R dom dR).event a = some (.alloc c' b s' g' o' l' k' p' d' y' q') ∨
-          ∃ content, (Execution.ofList R dom dR).event a = some (.allocFresh c' b s' g' o' l' k' p' d' y' q' content)) →
+        ((Execution.ofList R dom dR (ua0 := ua)).event a = some (.alloc c' b s' g' o' l' k' p' d' y' q') ∨
+          ∃ content, (Execution.ofList R dom dR (ua0 := ua)).event a = some (.allocFresh c' b s' g' o' l' k' p' d' y' q' content)) →
         (∀ a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'', a < a' → a' < u →
-          (Execution.ofList R dom dR).event a' ≠ some (.alloc c'' b s'' g'' o'' l'' k'' p'' d'' y'' q'') ∧
-          ∀ content, (Execution.ofList R dom dR).event a' ≠
+          (Execution.ofList R dom dR (ua0 := ua)).event a' ≠ some (.alloc c'' b s'' g'' o'' l'' k'' p'' d'' y'' q'') ∧
+          ∀ content, (Execution.ofList R dom dR (ua0 := ua)).event a' ≠
             some (.allocFresh c'' b s'' g'' o'' l'' k'' p'' d'' y'' q'' content)) →
         Flows l' label ∧ o' = owner ∧ k' = kind := by
     intro b label owner kind

@@ -15,35 +15,35 @@ open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 open Classical
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- When the reading of a run of A ends a cell, every word a context of the program wrote into that
     secret cell still reached by the newest covering creation at its base has been overwritten since,
     or a crash came since and the word lies outside the durable region. -/
 theorem agree_erasure_cells_free {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (hR : RunOk decl hw dom dR run) :
-    ∀ i h, (readX dom dR run).EndsLife i h → ∀ d, ∀ w hw' e a dur,
-      (readX dom dR run).event w = some (.access hw' e a dur) → e.kind.writes = true →
+    ∀ i h, (readX dom dR ua run).EndsLife i h → ∀ d, ∀ w hw' e a dur,
+      (readX dom dR ua run).event w = some (.access hw' e a dur) → e.kind.writes = true →
       decl.outside e.ctx = false → w < i → hw'.base = h.base → hw'.gen = h.gen →
-      (∃ n size label kind purpose, (readX dom dR run).Created n hw'.base size hw'.gen d label kind purpose ∧ 0 < label) →
+      (∃ n size label kind purpose, (readX dom dR ua run).Created n hw'.base size hw'.gen d label kind purpose ∧ 0 < label) →
       (∀ u c' size' gen' o' l' k' p' d'' ly' shp, w < u → u < i →
-        ((readX dom dR run).event u = some (.alloc c' hw'.base size' gen' o' l' k' p' d'' ly' shp) ∨
-          ∃ content, (readX dom dR run).event u =
+        ((readX dom dR ua run).event u = some (.alloc c' hw'.base size' gen' o' l' k' p' d'' ly' shp) ∨
+          ∃ content, (readX dom dR ua run).event u =
             some (.allocFresh c' hw'.base size' gen' o' l' k' p' d'' ly' shp content)) →
-          e.loc < hw'.base + size' → (readX dom dR run).KeepsAt u) →
+          e.loc < hw'.base + size' → (readX dom dR ua run).KeepsAt u) →
       (∃ u c' size' gen' o' l' k' p' d'' ly' shp, u < i ∧
-        ((readX dom dR run).event u = some (.alloc c' hw'.base size' gen' o' l' k' p' d'' ly' shp) ∨
-          ∃ content, (readX dom dR run).event u =
+        ((readX dom dR ua run).event u = some (.alloc c' hw'.base size' gen' o' l' k' p' d'' ly' shp) ∨
+          ∃ content, (readX dom dR ua run).event u =
             some (.allocFresh c' hw'.base size' gen' o' l' k' p' d'' ly' shp content)) ∧
           e.loc < hw'.base + size' ∧ o' = d ∧ 0 < l' ∧
         ∀ u' c'' size'' gen'' o'' l'' k'' p'' d''' ly'' shp, u < u' → u' < i →
-          (readX dom dR run).event u' ≠ some (.alloc c'' hw'.base size'' gen'' o'' l'' k'' p'' d''' ly'' shp) ∧
-          ∀ content, (readX dom dR run).event u' ≠
+          (readX dom dR ua run).event u' ≠ some (.alloc c'' hw'.base size'' gen'' o'' l'' k'' p'' d''' ly'' shp) ∧
+          ∀ content, (readX dom dR ua run).event u' ≠
             some (.allocFresh c'' hw'.base size'' gen'' o'' l'' k'' p'' d''' ly'' shp content)) →
-      (∃ z, ((readX dom dR run).Zeroes z e.loc ∨ (readX dom dR run).FreshAt z e.loc ∨
-        ∃ v, (readX dom dR run).Faults z e.loc v ∧ v = 0) ∧ w < z ∧ z < i) ∨
-      ((∃ k, ((readX dom dR run).event k = some .crash ∨ (readX dom dR run).event k = some .crashWarm) ∧ w < k ∧ k < i) ∧
-        ∀ b n, (readX dom dR run).durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n)) := by
+      (∃ z, ((readX dom dR ua run).Zeroes z e.loc ∨ (readX dom dR ua run).FreshAt z e.loc ∨
+        ∃ v, (readX dom dR ua run).Faults z e.loc v ∧ v = 0) ∧ w < z ∧ z < i) ∨
+      ((∃ k, ((readX dom dR ua run).event k = some .crash ∨ (readX dom dR ua run).event k = some .crashWarm) ∧ w < k ∧ k < i) ∧
+        ∀ b n, (readX dom dR ua run).durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n)) := by
   intro i h hend d w hw' e a dur hew hwr hout hwi hbase hgen ⟨n, size, label, kind, purpose, hcr, hlab⟩ hnoalloc hnewest
   obtain ⟨vf, hil, hbind, hloc, hgen', herAt, cellf, hcf, hgf⟩ := endsLife_run hR hend
   obtain ⟨u', c', size', gen', o', l', k', p', d'', ly', shp', hu'i, heu', hcov', hown', hlab', hnonew⟩ := hnewest
@@ -151,7 +151,7 @@ theorem agree_erasure_cells_free {decl : Decl} {hw : Hw} {dom : Ctx → Domain} 
         ⟨cz, e', hst, hz1, hz2⟩ | hst | ⟨hst, hnd⟩
     · exact absurd h' hkout
     · subst hst
-      have hnk : ¬ (readX dom dR run).KeepsAt k := by
+      have hnk : ¬ (readX dom dR ua run).KeepsAt k := by
         intro hK
         rw [(keepsAt_run hR hgk).mp hK] at hkeep
         cases hkeep

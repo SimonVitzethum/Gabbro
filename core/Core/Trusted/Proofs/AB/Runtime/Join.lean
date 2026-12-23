@@ -16,7 +16,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- A context that has ended after a prefix of a run ended in one of its steps or was forced out, with no crash
     after it. -/
@@ -84,13 +84,13 @@ theorem ended_origin (dom : Ctx → Domain) (run : Run) (c : Ctx)
 theorem reading_joinEnded {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (horig : AllSteps (State.empty dom dR) run (Origin decl hw))
     (hres : ∀ snap : Snap, .restore snap ∉ run) :
-    ∀ j c c', (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event j = some (.join c c') →
-      ∃ e shp, ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event e = some (.endCtx c' shp) ∨
-          ∃ c₀ hs shp, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event e = some (.preempt c₀ c' hs shp)) ∧
+    ∀ j c c', (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event j = some (.join c c') →
+      ∃ e shp, ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event e = some (.endCtx c' shp) ∨
+          ∃ c₀ hs shp, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event e = some (.preempt c₀ c' hs shp)) ∧
         e < j ∧
         ∀ k, e < k → k < j →
-          (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event k ≠ some .crash ∧
-            (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event k ≠ some .crashWarm := by
+          (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event k ≠ some .crash ∧
+            (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event k ≠ some .crashWarm := by
   intro j c c' hj
   obtain ⟨hjl, hep⟩ := reading_at (hj : (readRun (State.empty dom dR) [] run)[j]? = _)
   have hr := readStep_join hep.symm

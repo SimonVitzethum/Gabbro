@@ -13,17 +13,17 @@ public import Core.Trusted.Proofs.AB.Run.Theorem.TheoremB0
 namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 /-- A landed device drain in the reading comes from incoherent DMA hardware and takes a pending
     queued write, as A's queue gate requires, with the landed value whole or torn between the
     word's shown value and the queued write's value. -/
 theorem reading_drainDevTo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (hR : RunOk decl hw dom dR run) :
-    ∀ i h e v, (readX dom dR run).event i = some (.drainDevTo h e v) → hw.dmaCoherent = false ∧ (∃ w, pendingDevWriteAt (readX dom dR run).event e.loc w i h e) ∧
+    ∀ i h e v, (readX dom dR ua run).event i = some (.drainDevTo h e v) → hw.dmaCoherent = false ∧ (∃ w, pendingDevWriteAt (readX dom dR ua run).event e.loc w i h e) ∧
         e.kind = .write ∧ e.value < 2 ^ 64 ∧ v < 2 ^ 64 ∧
         (hw.persistAtomic8 = true → v = e.value) ∧
         (hw.persistAtomic8 = false → Execution.TornOf
-          (fun a => (∃ u, visibleUpdate (readX dom dR run).durRegion ((readX dom dR run).upTo i) e.loc = some u ∧ (readX dom dR run).UpdateValue u e.loc a) ∨ (visibleUpdate (readX dom dR run).durRegion ((readX dom dR run).upTo i) e.loc = none ∧ a = (readX dom dR run).seedVal e.loc) ∨
+          (fun a => (∃ u, visibleUpdate (readX dom dR ua run).durRegion ((readX dom dR ua run).upTo i) e.loc = some u ∧ (readX dom dR ua run).UpdateValue u e.loc a) ∨ (visibleUpdate (readX dom dR ua run).durRegion ((readX dom dR ua run).upTo i) e.loc = none ∧ a = (readX dom dR ua run).seedVal e.loc) ∨
             a = e.value) v) := by
   intro i h e v hi
   obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] run)[i]? = _)
@@ -41,7 +41,7 @@ theorem reading_drainDevTo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
         (fun snap => not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap)
         (not_mem_undWrite_of_memorySafe hR.guar.memorySafe) i hk.le
       obtain ⟨w, hev, hw2, hclear⟩ := hsegall (c, via, e) hmem
-      have hpre : ∀ k, k < i → (readX dom dR run).event k = (readRun (State.empty dom dR) [] (run.take i))[k]? := fun k hkn => prefix_get hk k (by
+      have hpre : ∀ k, k < i → (readX dom dR ua run).event k = (readRun (State.empty dom dR) [] (run.take i))[k]? := fun k hkn => prefix_get hk k (by
           rw [readRun_take_length _ _ hk.le]; exact hkn)
       have hwlen : w < i := by
         have h1 := (List.getElem?_eq_some_iff.mp hev).1
@@ -63,7 +63,7 @@ theorem reading_drainDevTo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
           exact h3 d (by rw [← hpre k hk2]; exact hkEv)
       · have h1 := identAlive_take_of_hclear (hk := hk) hev hclear i hwlt (Nat.le_refl i)
         unfold identAlive at h1 ⊢
-        rw [identState_congr (f := (readX dom dR run).event)
+        rw [identState_congr (f := (readX dom dR ua run).event)
           (g := fun j_1 => (readRun (State.empty dom dR) [] (run.take i))[j_1]?) (fun j hj => hpre j hj)]
         exact h1
       · intro hp8
@@ -74,7 +74,7 @@ theorem reading_drainDevTo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
               (visibleUpdate ((State.empty dom dR).after (run.take i)).durRegion
                 (readRun (State.empty dom dR) [] (run.take i)) e.loc) :=
           hvis.word e.loc
-        have hvuGate : visibleUpdate (readX dom dR run).durRegion ((readX dom dR run).upTo i) e.loc = visibleUpdate ((State.empty dom dR).after (run.take i)).durRegion
+        have hvuGate : visibleUpdate (readX dom dR ua run).durRegion ((readX dom dR ua run).upTo i) e.loc = visibleUpdate ((State.empty dom dR).after (run.take i)).durRegion
               (readRun (State.empty dom dR) [] (run.take i)) e.loc := by
           rw [upTo_readX dom run hk.le]
           congr 2
@@ -107,7 +107,7 @@ theorem reading_drainDevTo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
             have heff : effIn ((State.empty dom dR).after (run.take i)).durRegion
                 (readRun (State.empty dom dR) [] (run.take i)) e.loc u = true :=
               (Bool.and_eq_true_iff.mp (lastWhere_some hlw).2.1).1
-            have hevX : ∀ {y : Ev}, (readRun (State.empty dom dR) [] (run.take i))[u]? = some y → (readX dom dR run).event u = some y := fun hy => (prefix_get hk u (by rw [readRun_take_length _ _ hk.le]; exact hult)).trans hy
+            have hevX : ∀ {y : Ev}, (readRun (State.empty dom dR) [] (run.take i))[u]? = some y → (readX dom dR ua run).event u = some y := fun hy => (prefix_get hk u (by rw [readRun_take_length _ _ hk.le]; exact hult)).trans hy
             refine Or.inl ⟨u, by rw [hvuGate]; exact hvu, ?_⟩
             cases hevu : (readRun (State.empty dom dR) [] (run.take i))[u]? with
             | none =>
@@ -170,7 +170,7 @@ theorem reading_drainDevTo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
                               simp only [identStep, hevK, hnf, Bool.false_eq_true, ite_false]
                               exact ih'
                           | drainDevTo h'' e'' v' =>
-                            have heq2 : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event t = some (Ev.drainDevTo h'' e'' v') := (prefix_get hk t (by
+                            have heq2 : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event t = some (Ev.drainDevTo h'' e'' v') := (prefix_get hk t (by
                                 rw [readRun_take_length _ _ hk.le]; omega)).trans hevK
                             rcases hc4 h'' e'' v' with h1 | h1 | h1
                             · exact absurd heq2 h1
@@ -189,7 +189,7 @@ theorem reading_drainDevTo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
                                 rw [hloc3]
                                 unfold identAlive at h1 ⊢
                                 rw [identState_congr (f := (fun j_1 => (readRun (State.empty dom dR) [] (run.take i))[j_1]?))
-                                  (g := (readX dom dR run).event) (fun j hj => (prefix_get hk j (by
+                                  (g := (readX dom dR ua run).event) (fun j hj => (prefix_get hk j (by
                                     rw [readRun_take_length _ _ hk.le]; omega)).symm)]
                                 exact h1
                               unfold identAlive at h1'
@@ -198,18 +198,18 @@ theorem reading_drainDevTo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
                           | drainDev l'' =>
                             by_cases hl'' : l'' = ee.loc
                             · subst hl''
-                              have heq2 : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event t = some (Ev.drainDev ee.loc) := (prefix_get hk t (by
+                              have heq2 : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event t = some (Ev.drainDev ee.loc) := (prefix_get hk t (by
                                   rw [readRun_take_length _ _ hk.le]; omega)).trans hevK
                               rw [hloc3] at heq2
                               exact absurd heq2 hc1
                             · simp only [identStep, hevK, hl'', if_false]
                               exact ih'
                           | crash =>
-                              have heq2 : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event t = some Ev.crash := (prefix_get hk t (by
+                              have heq2 : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event t = some Ev.crash := (prefix_get hk t (by
                                   rw [readRun_take_length _ _ hk.le]; omega)).trans hevK
                               exact absurd heq2 hc2
                           | resetDev d' =>
-                              have heq2 : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event t = some (Ev.resetDev d') := (prefix_get hk t (by
+                              have heq2 : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event t = some (Ev.resetDev d') := (prefix_get hk t (by
                                   rw [readRun_take_length _ _ hk.le]; omega)).trans hevK
                               exact absurd heq2 (hc3 d')
                           | _ =>
@@ -241,7 +241,7 @@ theorem reading_drainDevTo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
                         | devWrite hh' e' =>
                           by_cases hw' : e'.kind.writes = true
                           · by_cases hl' : e'.loc = l'
-                            · have hevV : (readX dom dR run).event v = some (.devWrite hh' e') := (prefix_get hk v (by rw [readRun_take_length _ _ hk.le]; omega)).trans hevv
+                            · have hevV : (readX dom dR ua run).event v = some (.devWrite hh' e') := (prefix_get hk v (by rw [readRun_take_length _ _ hk.le]; omega)).trans hevv
                               rcases hmax2 v hh' e' hv1 hv2 hevV hw' with hh | ⟨k, hk1, hk2, hk3⟩
                               · exact absurd hl' hh
                               · simp only [hw', decide_eq_true hl', Bool.and_true, Bool.true_and]
@@ -251,7 +251,7 @@ theorem reading_drainDevTo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
                                 | true =>
                                   have hterm := List.all_eq_true.mp hall k (List.mem_range.mpr hk2)
                                   unfold consumesEntryAt at hterm
-                                  have hdT : (readRun (State.empty dom dR) [] (run.take i))[k]? = (readX dom dR run).event k := (prefix_get hk k (by
+                                  have hdT : (readRun (State.empty dom dR) [] (run.take i))[k]? = (readX dom dR ua run).event k := (prefix_get hk k (by
                                       rw [readRun_take_length _ _ hk.le]; omega)).symm
                                   rcases hk3 with hd | hc | ⟨d, hd⟩ | ⟨v', hd, hid⟩
                                   · simp only [decide_eq_true hk1, Bool.true_and, Bool.not_not] at hterm
@@ -272,7 +272,7 @@ theorem reading_drainDevTo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
                                       rw [hl']
                                       unfold identAlive at hid ⊢
                                       rw [identState_congr (f := fun j_1 => (readRun (State.empty dom dR) [] (run.take i))[j_1]?)
-                                        (g := (readX dom dR run).event) (fun j hj => (prefix_get hk j (by
+                                        (g := (readX dom dR ua run).event) (fun j hj => (prefix_get hk j (by
                                           rw [readRun_take_length _ _ hk.le]; omega)).symm)]
                                       exact hid
                                     rw [hid'] at hterm
@@ -280,11 +280,11 @@ theorem reading_drainDevTo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
                             · simp only [decide_eq_false hl', Bool.and_false, Bool.false_and]
                           · simp only [hw', Bool.false_and]
                         | _ => simp only [hevv]
-                  have haliveU : identAlive (readX dom dR run).event l' hh ee w2 u = true := by
+                  have haliveU : identAlive (readX dom dR ua run).event l' hh ee w2 u = true := by
                     have h1 := haliveKey2 u hlt2 (Nat.le_refl u)
                     rw [hloc3] at h1
                     unfold identAlive at h1 ⊢
-                    rw [identState_congr (f := (readX dom dR run).event)
+                    rw [identState_congr (f := (readX dom dR ua run).event)
                       (g := fun j_1 => (readRun (State.empty dom dR) [] (run.take i))[j_1]?) (fun j hj => prefix_get hk j (by
                         rw [readRun_take_length _ _ hk.le]; omega))]
                     exact h1
@@ -334,7 +334,7 @@ theorem reading_drainDevTo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
                   · intro k hk1 hk2
                     obtain ⟨h1, h2, h3, h4⟩ := hclear2 k hk1 (by
                       rw [readRun_take_length _ _ (k := u) (by omega)]; exact hk2)
-                    have hpre2 : (readX dom dR run).event k = (readRun (State.empty dom dR) [] (run.take u))[k]? := prefix_get ((by omega) : u < run.length) k (by
+                    have hpre2 : (readX dom dR ua run).event k = (readRun (State.empty dom dR) [] (run.take u))[k]? := prefix_get ((by omega) : u < run.length) k (by
                         rw [readRun_take_length _ _ (k := u) (by omega)]; exact hk2)
                     refine ⟨?_, ?_, ?_⟩
                     · intro hkEv
@@ -403,7 +403,7 @@ theorem reading_drainDevTo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
                               exact ih'
                     have h1 := haliveKey3 u hw2lt (Nat.le_refl u)
                     unfold identAlive at h1 ⊢
-                    rw [identState_congr (f := (readX dom dR run).event)
+                    rw [identState_congr (f := (readX dom dR ua run).event)
                       (g := (fun j_1 => (readRun (State.empty dom dR) [] (run.take u))[j_1]?)) (fun j hj => prefix_get ((by omega) : u < run.length) j (by
                         rw [readRun_take_length _ _ (k := u) (by omega)]; exact hj))]
                     exact h1
@@ -440,7 +440,7 @@ theorem reading_drainDevTo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
                   exact decide_eq_true_iff.mp hup2
                 subst hl'
                 refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨e.loc, ?_⟩))))
-                show (readX dom dR run).event u = some (.fault e.loc _)
+                show (readX dom dR ua run).event u = some (.fault e.loc _)
                 rw [hevX hevu]
                 rw [hword, hvu]
                 simp only [valueIn, hevu]

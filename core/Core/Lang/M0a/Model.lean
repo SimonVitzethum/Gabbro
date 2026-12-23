@@ -30,7 +30,7 @@ def formsOf (text : String) : List String :=
 /-- The rules of the translation to machine S, for the code `image` gives each form. -/
 def rules (image : String → List (S.SInstr × Option S.SOp)) : S.Rules := ⟨formsOf, image⟩
 
-/-- The model of the stage. -/
+/-- The model of the stage for the code `image` gives each form, without private memory of the image (`stage`). -/
 def model (image : String → List (S.SInstr × Option S.SOp)) : CodeModel where
   elaborate := elaborateText
   accepts := accepts

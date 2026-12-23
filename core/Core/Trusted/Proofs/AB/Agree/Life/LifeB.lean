@@ -22,15 +22,15 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- No crash lies between the creation of a cell and a step of A that uses a handle of it: a crash ends every
     cell, and A uses only live cells. -/
 theorem noCrash_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {k : Nat} {r : Step} {cap : Cap} (h : run[k]? = some r) (hu : r.capUsed = some cap)
     (hnr : ¬ Reclaiming ((State.empty dom dR).after (run.take k)) r)
-    {a size o lb : Nat} {kd : CellKind} {p : Nat} (hcr : (readX dom dR run).Created a cap.loc size cap.gen o lb kd p) :
-    ¬ (readX dom dR run).CrashBetween a k := by
+    {a size o lb : Nat} {kd : CellKind} {p : Nat} (hcr : (readX dom dR ua run).Created a cap.loc size cap.gen o lb kd p) :
+    ¬ (readX dom dR ua run).CrashBetween a k := by
   have hk : k < run.length := (List.getElem?_eq_some_iff.mp h).1
   obtain ⟨_, cell, hcell, hlive, hgen⟩ := usable_of_use hR h hu hnr
   rw [hgen] at hcr
@@ -40,7 +40,7 @@ theorem noCrash_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
 theorem live_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {k : Nat} {r : Step} {cap : Cap} (h : run[k]? = some r) (hu : r.capUsed = some cap)
     (hnr : ¬ Reclaiming ((State.empty dom dR).after (run.take k)) r := by exact id) :
-    (readX dom dR run).LiveAt k cap.loc cap.gen := by
+    (readX dom dR ua run).LiveAt k cap.loc cap.gen := by
   have hk : k < run.length := (List.getElem?_eq_some_iff.mp h).1
   obtain ⟨a, size, o, lb, kd, p, hcr, hb⟩ := created_hb hR (k + 1) k (Nat.lt_succ_self k) r cap h hu hnr
   obtain ⟨_, cell, hcell, hlive, hgen⟩ := usable_of_use hR h hu hnr
@@ -63,7 +63,7 @@ theorem live_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
     width. -/
 theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (hR : RunOk decl hw dom dR run) (hres : ∀ snap : Snap, .restore snap ∉ run) :
-    Typed (readX dom dR run) := by
+    Typed (readX dom dR ua run) := by
   have hmsafe : MemorySafe (State.empty dom dR) run := hR.guar.memorySafe
   refine ⟨?_, fun i c hd d shp he => ?_, fun i c hd he => ?_,
     fun i c base size gen owner label kind purpose du ly shp he b n hdr => ?_,
@@ -139,7 +139,7 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
           cases hq
         obtain ⟨a, size, owner, label, kind, purpose, dur, ly, shpA, ha, hev⟩ :=
           creator_reading_alloc hres (by omega) hcr ⟨cell, hcell, hgen.symm, hlive⟩
-        have hevi : (readX dom dR run).event i = some (.free c (toHandle via) d shp) := by
+        have hevi : (readX dom dR ua run).event i = some (.free c (toHandle via) d shp) := by
           show (readRun (State.empty dom dR) [] run)[i]? = _
           rw [reading_at_step hri, readStep_free]
         obtain ⟨-, -, -, -, -, -, -, -, -, hends⟩ := live_of_use hR hri rfl hnr

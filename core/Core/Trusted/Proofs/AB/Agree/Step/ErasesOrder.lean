@@ -10,10 +10,10 @@ public import Core.Trusted.Proofs.AB.Agree.Once
 namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 theorem run_access_cap_of {dom : Ctx → Domain} {run : Run} {k : Nat} {h : Handle} {e : Event} {a : Option Nat}
-    {d : Nat} (he : (readX dom dR run).event k = some (.access h e a d)) :
+    {d : Nat} (he : (readX dom dR ua run).event k = some (.access h e a d)) :
     ∃ c v E a' d', run[k]? = some (.access c v E a' d') ∧ toHandle v = h ∧ e.ctx = E.ctx := by
   obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
   rw [List.getElem?_eq_getElem hk]
@@ -28,7 +28,7 @@ theorem run_access_cap_of {dom : Ctx → Domain} {run : Run} {k : Nat} {h : Hand
 
 /-- The step of A behind a device write of the reading carries the event itself. -/
 theorem run_devWrite_cap_of {dom : Ctx → Domain} {run : Run} {k : Nat} {h : Handle} {e : Event}
-    (he : (readX dom dR run).event k = some (.devWrite h e)) :
+    (he : (readX dom dR ua run).event k = some (.devWrite h e)) :
     ∃ c v, run[k]? = some (.devWrite c v e) ∧ toHandle v = h := by
   obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
   rw [List.getElem?_eq_getElem hk]
@@ -45,7 +45,7 @@ theorem run_devWrite_cap_of {dom : Ctx → Domain} {run : Run} {k : Nat} {h : Ha
 /-- A device write by a context B finds started is one of a started context of A. -/
 theorem devWrite_started {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {w : Nat} {c : Ctx} {v : Cap} {E : Event} (hrw : run[w]? = some (.devWrite c v E))
-    (hst : (readX dom dR run).StartedAt E.ctx w) : ((State.empty dom dR).after (run.take w)).started c = true := by
+    (hst : (readX dom dR ua run).StartedAt E.ctx w) : ((State.empty dom dR).after (run.take w)).started c = true := by
   have hwl := (List.getElem?_eq_some_iff.mp hrw).1
   have hf := allSteps_at (hR.guar.faithful hR.coh) hwl
   rw [Option.some.inj ((List.getElem?_eq_getElem hwl).symm.trans hrw)] at hf
@@ -65,7 +65,7 @@ theorem writesMem_read {s : State} {evs : List Ev} {r : Step} {l : Loc} :
 /-- The reading of a run of A orders every access with every erasure of its cell, and every word a comparison, a
     nonce or a wrap touches with every access or such step that writes it. -/
 theorem agree_erasesOrdered {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
-    ErasesOrdered (readX dom dR run) := by
+    ErasesOrdered (readX dom dR ua run) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i j h e a d c h' hi hj hst hnt hb hg
     obtain ⟨c1, v, E, a', d', hri, hv, heE⟩ := run_access_cap_of hi
@@ -122,7 +122,7 @@ theorem agree_erasesOrdered {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     obtain ⟨a, size, o, lb, kd, pu, hcr, h1, h2⟩ := hl
     have hbase : via.loc = h.base := congrArg Handle.base hvia
     have hgen : via.gen = h.gen := congrArg Handle.gen hvia
-    have hcov : (readX dom dR run).Covers (toHandle via) l := by
+    have hcov : (readX dom dR ua run).Covers (toHandle via) l := by
       refine ⟨a, size, o, lb, kd, pu, ?_, ?_, ?_⟩
       · rw [show (toHandle via).base = h.base from hbase, show (toHandle via).gen = h.gen from hgen]; exact hcr
       · rw [show (toHandle via).base = h.base from hbase]; exact h1
@@ -217,7 +217,7 @@ theorem agree_erasesOrdered {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
           some (.devWrite (toHandle v2) E2) := by
         rw [reading_at_step hrw]
         simp only [readStep]
-      have h2 : (readX dom dR run).event w = some (.devWrite (toHandle v2) E2) := h1
+      have h2 : (readX dom dR ua run).event w = some (.devWrite (toHandle v2) E2) := h1
       rw [hev'] at h2
       have hpair := Option.some.inj h2
       injection hpair with hh1 he1
@@ -228,7 +228,7 @@ theorem agree_erasesOrdered {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       intro k hk1 hk2 c' v' e'' val'
       by_cases hnm : v' = v2 ∧ e'' = E2
       · refine Or.inr (Or.inr ?_)
-        have hal : identAlive (readX dom dR run).event l h' e' w (k + 1) = true :=
+        have hal : identAlive (readX dom dR ua run).event l h' e' w (k + 1) = true :=
           identAlive_antitone (by omega) (by omega) hnodTo2
         unfold identAlive at hal ⊢
         rw [← hh'.1, ← hh'.2, hloc', identState_evOf_readX]
@@ -247,7 +247,7 @@ theorem agree_erasesOrdered {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     obtain ⟨a, size, o, lb, kd, pu, hcr, h1, h2⟩ := hl
     have hbase : via.loc = h.base := congrArg Handle.base hvia
     have hgen : via.gen = h.gen := congrArg Handle.gen hvia
-    have hcov : (readX dom dR run).Covers (toHandle via) l := by
+    have hcov : (readX dom dR ua run).Covers (toHandle via) l := by
       refine ⟨a, size, o, lb, kd, pu, ?_, ?_, ?_⟩
       · rw [show (toHandle via).base = h.base from hbase, show (toHandle via).gen = h.gen from hgen]; exact hcr
       · rw [show (toHandle via).base = h.base from hbase]; exact h1
@@ -291,7 +291,7 @@ theorem agree_erasesOrdered {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       have hvv : v3 = v2 :=
         congrArg (fun h : Handle => (⟨h.base, h.gen, h.write⟩ : Cap)) (hv3.trans hh1.symm)
       rw [hc, hvv, ← hh2] at hrw
-      refine ⟨⟨w, hwlt, hrw, devWrite_started hR hrw ?_⟩, fun ht => hnt (takenOver_read ?_)⟩
+      refine ⟨⟨w, hwlt, hrw, devWrite_started (ua := ua) hR hrw ?_⟩, fun ht => hnt (takenOver_read ?_)⟩
       · rw [hh2]
         exact hst
       · rw [hc3, hc]
@@ -299,7 +299,7 @@ theorem agree_erasesOrdered {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     obtain ⟨a, size, o, lb, kd, pu, hcr, h1, h2⟩ := hl
     have hbase : via.loc = h.base := congrArg Handle.base hvia
     have hgen : via.gen = h.gen := congrArg Handle.gen hvia
-    have hcov : (readX dom dR run).Covers (toHandle via) E2.loc := by
+    have hcov : (readX dom dR ua run).Covers (toHandle via) E2.loc := by
       refine ⟨a, size, o, lb, kd, pu, ?_, ?_, ?_⟩
       · rw [show (toHandle via).base = h.base from hbase, show (toHandle via).gen = h.gen from hgen]; exact hcr
       · rw [show (toHandle via).base = h.base from hbase, hh2]; exact h1

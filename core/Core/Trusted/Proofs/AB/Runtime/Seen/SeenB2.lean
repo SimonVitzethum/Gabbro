@@ -19,7 +19,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 variable {R evs : List Ev} {dom : Ctx → Nat}
 
 
@@ -35,16 +35,16 @@ theorem access_rf {dom' : Ctx → Domain} {run : Run} {j : Nat} {h : Handle} {e 
 /-- No update that certainly holds lies between the update a read names and the read, and the update it names
     may still hold there. -/
 theorem reading_coherent {dom' : Ctx → Domain} {run : Run} (hms : MemorySafe (State.empty dom' dR) run)
-    (hfwd : ∀ i j, Hb (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR) i j → i < j)
-    (hfresh : FreshGen (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR))
+    (hfwd : ∀ i j, Hb (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR (ua0 := ua)) i j → i < j)
+    (hfresh : FreshGen (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR (ua0 := ua)))
     (hres : ∀ snap : Snap, .restore snap ∉ run)
     (huw : ∀ l v, .undWrite l v ∉ run) :
-    ∀ j h e a d w, (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR).event j = some (.access h e a d) →
-      e.rf = some w → (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR).Survives w e.loc j ∧
-      ∀ u, (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR).Updates u e.loc →
-        Hb (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR) w u →
-        Hb (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR) u j →
-        ¬ (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR).SurelySurvives u e.loc j := by
+    ∀ j h e a d w, (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR (ua0 := ua)).event j = some (.access h e a d) →
+      e.rf = some w → (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR (ua0 := ua)).Survives w e.loc j ∧
+      ∀ u, (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR (ua0 := ua)).Updates u e.loc →
+        Hb (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR (ua0 := ua)) w u →
+        Hb (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR (ua0 := ua)) u j →
+        ¬ (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR (ua0 := ua)).SurelySurvives u e.loc j := by
   intro j h e a d w hj hrf
   obtain ⟨hk, hrfe⟩ := access_rf hj
   have hpre := prefix_get (dR := dR) (dom' := dom') hk
@@ -79,15 +79,15 @@ theorem reading_coherent {dom' : Ctx → Domain} {run : Run} (hms : MemorySafe (
 
 /-- A read that names no update sees none that certainly holds. -/
 theorem reading_fresh {dom' : Ctx → Domain} {run : Run} (hms : MemorySafe (State.empty dom' dR) run)
-    (hfwd : ∀ i j, Hb (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR) i j → i < j)
-    (hfresh : FreshGen (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR))
+    (hfwd : ∀ i j, Hb (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR (ua0 := ua)) i j → i < j)
+    (hfresh : FreshGen (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR (ua0 := ua)))
     (hres : ∀ snap : Snap, .restore snap ∉ run)
     (huw : ∀ l v, .undWrite l v ∉ run) :
-    ∀ j h e a d, (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR).event j = some (.access h e a d) →
+    ∀ j h e a d, (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR (ua0 := ua)).event j = some (.access h e a d) →
       e.kind ≠ .write → e.rf = none →
-      ∀ u, (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR).Updates u e.loc →
-        Hb (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR) u j →
-        ¬ (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR).SurelySurvives u e.loc j := by
+      ∀ u, (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR (ua0 := ua)).Updates u e.loc →
+        Hb (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR (ua0 := ua)) u j →
+        ¬ (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR (ua0 := ua)).SurelySurvives u e.loc j := by
   intro j h e a d hj hkw hrf u hu huj hsure
   obtain ⟨hk, hrfe⟩ := access_rf hj
   have hpre := prefix_get (dR := dR) (dom' := dom') hk
@@ -111,8 +111,8 @@ theorem reading_fresh {dom' : Ctx → Domain} {run : Run} (hms : MemorySafe (Sta
 
 /-- A crash of the reading is ordered with every other event. -/
 theorem reading_crashTotal (R : List Ev) (dom : Ctx → Nat) :
-    ∀ k i, (Execution.ofList R dom dR).event k = some .crash → i < (Execution.ofList R dom dR).size → i ≠ k →
-      Hb (Execution.ofList R dom dR) i k ∨ Hb (Execution.ofList R dom dR) k i := by
+    ∀ k i, (Execution.ofList R dom dR (ua0 := ua)).event k = some .crash → i < (Execution.ofList R dom dR (ua0 := ua)).size → i ≠ k →
+      Hb (Execution.ofList R dom dR (ua0 := ua)) i k ∨ Hb (Execution.ofList R dom dR (ua0 := ua)) k i := by
   intro k i hk hi hik
   have hk' : R[k]? = some .crash := hk
   have hil : i < R.length := hi

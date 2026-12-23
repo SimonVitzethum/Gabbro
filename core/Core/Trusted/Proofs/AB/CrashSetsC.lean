@@ -13,11 +13,11 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- An update B reads is an update of the same step of A. -/
 theorem updates_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {u l : Nat} (h : (readX dom dR run).Updates u l) : UpdatesStep (State.empty dom dR) run u l := by
+    {u l : Nat} (h : (readX dom dR ua run).Updates u l) : UpdatesStep (State.empty dom dR) run u l := by
   rcases h with hw' | hz | hfresh | hreset | hf
   · rcases hw' with ⟨hh, e, a, d, he, hw, hl⟩ | ⟨l', w, hh2, e, he, hl', _hew, _hkw, _hloc, _hlt⟩ |
       ⟨hh, e, val, w, he, hl, _⟩ | ⟨l', v, he, hl⟩
@@ -72,7 +72,7 @@ theorem updates_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
 
 /-- An update of a step of A is an update B reads. -/
 theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {u l : Nat} (h : UpdatesStep (State.empty dom dR) run u l) : (readX dom dR run).Updates u l := by
+    {u l : Nat} (h : UpdatesStep (State.empty dom dR) run u l) : (readX dom dR ua run).Updates u l := by
   obtain ⟨r, hr, hw | hs⟩ := h
   · cases r with
     | access c v ev a d =>
@@ -96,7 +96,7 @@ theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
       unfold Execution.Updates Execution.WritesAt
       refine Or.inl (Or.inr ?_)
       have haliveKey : ∀ u', w < u' → u' ≤ u →
-          identAlive (readX dom dR run).event l' h e w u' = true := by
+          identAlive (readX dom dR ua run).event l' h e w u' = true := by
         intro u'
         induction u' with
         | zero => intro hu _; exact absurd hu (Nat.not_lt_zero w)
@@ -110,7 +110,7 @@ theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
             have hui : u' < u := by omega
             unfold identAlive at ih' ⊢
             rw [identState_succ]
-            cases hevK : (readX dom dR run).event u' with
+            cases hevK : (readX dom dR ua run).event u' with
             | none =>
               simp only [identStep, hevK]
               exact ih'
@@ -166,7 +166,7 @@ theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
       have hwlen : w < u := by
         have h1 := (List.getElem?_eq_some_iff.mp hw_ev).1
         rwa [readRun_take_length _ _ (Nat.le_of_lt hlt)] at h1
-      have hpend : pendingDevWriteAt (readX dom dR run).event ev.loc w u (toHandle via) ev := by
+      have hpend : pendingDevWriteAt (readX dom dR ua run).event ev.loc w u (toHandle via) ev := by
         have haliveU0 := identAlive_of_segment (entry := (c, via, ev)) hw_ev
           (fun k hk1 hk2 => hw_int k hk1 hk2)
         have haliveU : identAlive (fun j => (readRun (State.empty dom dR) [] (run.take u))[j]?)
@@ -185,7 +185,7 @@ theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
           exact (hw_int k hk1 (by rw [readRun_take_length _ _ (Nat.le_of_lt hlt)]; exact hk2)).2.2.1 d
             ((reading_get_prefix _ run hk2 (Nat.le_of_lt hlt)).symm.trans hev)
         · unfold identAlive at haliveU ⊢
-          rw [← identState_congr (f := (readX dom dR run).event)
+          rw [← identState_congr (f := (readX dom dR ua run).event)
             (g := fun j => (readRun (State.empty dom dR) [] (run.take u))[j]?)
             (fun j hj => reading_get_prefix _ run hj (Nat.le_of_lt hlt))] at haliveU
           exact haliveU
@@ -208,31 +208,31 @@ theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
       · rcases hcase with hz | hfr
         · rcases hz with ⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, he, -, -, -⟩ |
             ⟨c, hh, he, -⟩
-          · have hev2 : (readX dom dR run).event u = some (.resetDev d) :=
+          · have hev2 : (readX dom dR ua run).event u = some (.resetDev d) :=
               ev_of_run (dR := dR) (dom := dom) hr
             rw [he] at hev2
             cases hev2
-          · have hev2 : (readX dom dR run).event u = some (.resetDev d) :=
+          · have hev2 : (readX dom dR ua run).event u = some (.resetDev d) :=
               ev_of_run (dR := dR) (dom := dom) hr
             rw [he] at hev2
             cases hev2
         · rcases hfr with hfresh | hreset
           · obtain ⟨c', base', size', gen', o', lb', kd', p', du', ly', shp', content', he',
               -, -, -⟩ := hfresh
-            have hev2 : (readX dom dR run).event u = some (.resetDev d) :=
+            have hev2 : (readX dom dR ua run).event u = some (.resetDev d) :=
               ev_of_run (dR := dR) (dom := dom) hr
             rw [he'] at hev2
             cases hev2
           · exact Or.inr (Or.inr (Or.inr (Or.inl hreset)))
       · obtain ⟨v, he⟩ := hf
-        have heF : (readX dom dR run).event u = some (.fault l v) := he
-        have hev2 : (readX dom dR run).event u = some (.resetDev d) :=
+        have heF : (readX dom dR ua run).event u = some (.fault l v) := he
+        have hev2 : (readX dom dR ua run).event u = some (.resetDev d) :=
           ev_of_run (dR := dR) (dom := dom) hr
         rw [heF] at hev2
         cases hev2
       · obtain ⟨l', v, he, -⟩ := hund
-        have heU : (readX dom dR run).event u = some (.undWrite l' v) := he
-        have hev2 : (readX dom dR run).event u = some (.resetDev d) :=
+        have heU : (readX dom dR ua run).event u = some (.undWrite l' v) := he
+        have hev2 : (readX dom dR ua run).event u = some (.resetDev d) :=
           ev_of_run (dR := dR) (dom := dom) hr
         rw [heU] at hev2
         cases hev2

@@ -15,7 +15,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- Every step of the emitted run of a code run is a tick followed by its touch, a step of timing, a change of a
     register, a step of the outside, or the step of an instruction followed by its tick. -/
@@ -159,9 +159,9 @@ theorem emitted_block {code : Code} {decl : Decl} {hw : Hw} :
 theorem reading_between {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {es : List (Option CEv)}
     {u₀ u : CSys} (hreach : ReachesBy (CStep code decl hw) u₀ es u) (hR : RunOk decl hw dom dR (emitted CEv.emit es))
     {c : Ctx} (hc : decl.outside c = false) :
-    ∀ j c₀ hs shp, (readX dom dR (emitted CEv.emit es)).event j = some (.preempt c₀ c hs shp) →
-      ∀ p ∈ evsFrom (readX dom dR (emitted CEv.emit es)) c 0, p.1 < j →
-      (∀ q ∈ evsFrom (readX dom dR (emitted CEv.emit es)) c 0, p.1 < q.1 → q.1 < j → ∃ m, q.2 = .recv c m) →
+    ∀ j c₀ hs shp, (readX dom dR ua (emitted CEv.emit es)).event j = some (.preempt c₀ c hs shp) →
+      ∀ p ∈ evsFrom (readX dom dR ua (emitted CEv.emit es)) c 0, p.1 < j →
+      (∀ q ∈ evsFrom (readX dom dR ua (emitted CEv.emit es)) c 0, p.1 < q.1 → q.1 < j → ∃ m, q.2 = .recv c m) →
       (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ p.2 = .crashWarm ∨ (∃ cell w, p.2 = .touch c cell w) ∨
       (∃ pc n cell w sc ds, p.2 = .spec c pc n cell w sc ds) ∨ (∃ pc r v h, p.2 = .glitch c pc r v h) ∨
       p.2 = .resetDev c ∨ (∃ c' d, p.2 = .clockJump c' d) ∨
@@ -170,7 +170,7 @@ theorem reading_between {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
   have hblk := emitted_block hreach
   generalize emitted CEv.emit es = run at hR hblk ⊢
   intro j c₀ hs shp hj p hp hpj hlast
-  have hdom := hR.wf.domain
+  have hdom := (hR.wf (ua := ua)).domain
   obtain ⟨_, hpe, hpm⟩ := (mem_evsFrom hdom _ 0 rfl p).mp hp
   rcases mine_iff.mp hpm with hpc | hpcr
   rotate_left
@@ -185,7 +185,7 @@ theorem reading_between {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
     intro hjs
     cases r <;> cases hjs
     rfl
-  have hno : ∀ k e, p.1 < k → k < j → (readX dom dR run).event k = some e → e.ctx = c → e.ofHw = false →
+  have hno : ∀ k e, p.1 < k → k < j → (readX dom dR ua run).event k = some e → e.ctx = c → e.ofHw = false →
       (∀ m, e ≠ .recv c m) → False := fun k e h1 h2 he hc1 hc2 hnr => by
     obtain ⟨m, hm⟩ := hlast (k, e)
       ((mem_evsFrom hdom _ 0 rfl _).mpr ⟨Nat.zero_le _, he, mine_iff.mpr (Or.inl ⟨hc1, hc2⟩)⟩) h1 h2

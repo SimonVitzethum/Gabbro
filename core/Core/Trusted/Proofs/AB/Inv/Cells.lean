@@ -15,7 +15,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- Every recorded cell was created by an earlier allocation of the reading with its base, generation,
     extent, label, kind and purpose. -/
@@ -162,7 +162,7 @@ theorem cellsStep_readStep_other {s : State} {pre : List Ev} {r : Step} (hr : to
 theorem cellsAt_after (dom : Ctx → Domain) (domB : Ctx → Nat) (run : Run)
     (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ n, n ≤ run.length → ∀ b,
-      (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).cellsAt n b =
+      (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR (ua0 := ua)).cellsAt n b =
         (((State.empty dom dR).after (run.take n)).cells b).map fun c => (c.size, c.gen, c.state) := by
   intro n
   induction n with
@@ -170,10 +170,10 @@ theorem cellsAt_after (dom : Ctx → Domain) (domB : Ctx → Nat) (run : Run)
   | succ n ih =>
     intro hn b
     have hnl : n < run.length := by omega
-    have ihb : ∀ b', (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).cellsAt n b' =
+    have ihb : ∀ b', (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR (ua0 := ua)).cellsAt n b' =
         (((State.empty dom dR).after (run.take n)).cells b').map fun c => (c.size, c.gen, c.state) :=
       fun b' => ih (by omega) b'
-    have hev : (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).event n =
+    have hev : (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR (ua0 := ua)).event n =
         some (readStep ((State.empty dom dR).after (run.take n))
           (readRun (State.empty dom dR) [] (run.take n)) run[n]) := by
       show (readRun (State.empty dom dR) [] run)[n]? = _
@@ -238,7 +238,7 @@ theorem cellLabel_agrees {dom : Ctx → Domain} {run : Run} {n : Nat} (hn : n �
     (hres : ∀ snap : Snap, .restore snap ∉ run) (domB : Ctx → Nat)
     {cap : Cap} {cell : Cell} (hc : ((State.empty dom dR).after (run.take n)).cells cap.loc = some cell)
     (hg : cap.gen = cell.gen) (hst : cell.state ≠ CellState.freed) :
-    (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).CellLabel n (toHandle cap)
+    (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR (ua0 := ua)).CellLabel n (toHandle cap)
       (cellLabel ((State.empty dom dR).after (run.take n)) cap) := by
   obtain ⟨a, c', o, k, p, du, shp, ha, he⟩ := cells_created dom run hres n hn cap.loc cell hc
   have hl : cellLabel ((State.empty dom dR).after (run.take n)) cap = cell.label := by
@@ -250,7 +250,7 @@ theorem cellLabel_agrees {dom : Ctx → Domain} {run : Run} {n : Nat} (hn : n �
     · show (readRun (State.empty dom dR) [] run)[a]? = _
       rw [h, ← hg]
       simp only [toHandle]
-    · show (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).cellsAt n cap.loc =
+    · show (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR (ua0 := ua)).cellsAt n cap.loc =
         some (cell.size, cap.gen, cell.state)
       rw [cellsAt_after dom domB run hres n hn cap.loc, hc]
       simp only [Option.map_some, hg]
@@ -259,7 +259,7 @@ theorem cellLabel_agrees {dom : Ctx → Domain} {run : Run} {n : Nat} (hn : n �
     · show (readRun (State.empty dom dR) [] run)[a]? = _
       rw [h, ← hg]
       simp only [toHandle]
-    · show (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).cellsAt n cap.loc =
+    · show (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR (ua0 := ua)).cellsAt n cap.loc =
         some (cell.size, cap.gen, cell.state)
       rw [cellsAt_after dom domB run hres n hn cap.loc, hc]
       simp only [Option.map_some, hg]

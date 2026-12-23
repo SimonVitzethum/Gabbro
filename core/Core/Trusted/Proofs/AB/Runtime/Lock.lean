@@ -17,7 +17,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- Whether a step takes or releases the lock `l`; a crash releases every lock. -/
 def isLockOp (l : Lock) : Step → Bool
@@ -216,7 +216,7 @@ theorem release_before_acquire {dom : Ctx → Domain} {run : Run} (hld : LockDis
     (hres : ∀ snap : Snap, .restore snap ∉ run) (l : Lock) (domB : Ctx → Nat) :
     ∀ N j, j < N → ∀ t c₀ c' rank, t < j → run[t]? = some (.lockRelease c₀ l) →
       run[j]? = some (.lockAcquire c' l rank) →
-      Hb (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR) t j := by
+      Hb (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR (ua0 := ua)) t j := by
   intro N
   induction N with
   | zero => intro j hj; omega
@@ -273,7 +273,7 @@ theorem release_before_acquire {dom : Ctx → Domain} {run : Run} (hld : LockDis
       have hej := reading_at_step (s₀ := State.empty dom dR) hj
       exact Hb.trans (hb_to_crashWarm htt (by rw [het]; rfl) hec) (hb_from_crashWarm ht'j hec (by rw [hej]; rfl))
     · -- the last operation on `l` before `j` is a release at `t'`, handed over to `j`
-      have hhand : Hb (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR) t' j := by
+      have hhand : Hb (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR (ua0 := ua)) t' j := by
         have het' := reading_at_step (s₀ := State.empty dom dR) (by rw [List.getElem?_eq_getElem ht'l, hrr] :
           run[t']? = some (.lockRelease cr l))
         have hej := reading_at_step (s₀ := State.empty dom dR) hj
@@ -311,9 +311,9 @@ theorem release_before_acquire {dom : Ctx → Domain} {run : Run} (hld : LockDis
               rw [Option.some.inj ht] at this
               rw [isLockOp_rel] at this
               cases this
-        have hta' : Hb (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR) t a :=
+        have hta' : Hb (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR (ua0 := ua)) t a :=
           ih a (by omega) t c₀ cr rk hta ht hacq
-        have hpo : Hb (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR) a t' := by
+        have hpo : Hb (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR (ua0 := ua)) a t' := by
           have hea := reading_at_step (s₀ := State.empty dom dR) hacq
           have het' := reading_at_step (s₀ := State.empty dom dR) (by rw [List.getElem?_eq_getElem ht'l, hrr] :
             run[t']? = some (.lockRelease cr l))
@@ -324,14 +324,14 @@ theorem release_before_acquire {dom : Ctx → Domain} {run : Run} (hld : LockDis
     between them. -/
 theorem reading_lockExclusive {dom : Ctx → Domain} {run : Run} (hld : LockDiscipline (State.empty dom dR) run)
     (hres : ∀ snap : Snap, .restore snap ∉ run) (domB : Ctx → Nat) :
-    LockExclusive (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR) := by
+    LockExclusive (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR (ua0 := ua)) := by
   have one : ∀ i j c c' l r r', i < j →
       (readRun (State.empty dom dR) [] run)[i]? = some (.lockAcquire c l r) →
       (readRun (State.empty dom dR) [] run)[j]? = some (.lockAcquire c' l r') →
-      (∃ t, (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).event t = some (.lockRelease c l) ∧
-        Hb (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR) i t ∧
-        Hb (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR) t j) ∨
-      (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).CrashBetween i j := by
+      (∃ t, (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR (ua0 := ua)).event t = some (.lockRelease c l) ∧
+        Hb (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR (ua0 := ua)) i t ∧
+        Hb (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR (ua0 := ua)) t j) ∨
+      (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR (ua0 := ua)).CrashBetween i j := by
     intro i j c c' l r r' hij hi hj
     obtain ⟨hil, hei⟩ := reading_at hi
     obtain ⟨hjl, hej⟩ := reading_at hj

@@ -13,16 +13,16 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- The backward direction of `sets_iff`: a step of A setting the word is read as a
     zeroing, fresh creation, partial reset, fault or undeclared write of the word. -/
 theorem sets_iff_backward {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     (u l : Nat) :
     (∃ r, run[u]? = some r ∧ r.setsWord ((State.empty dom dR).after (run.take u)) l) →
-    ((((readX dom dR run).Zeroes u l ∨ (readX dom dR run).FreshAt u l ∨
-      (readX dom dR run).ResetsAt u l) ∨ ∃ v, (readX dom dR run).Faults u l v) ∨
-      ∃ l' v, (readX dom dR run).event u = some (.undWrite l' v) ∧ l' = l) := by
+    ((((readX dom dR ua run).Zeroes u l ∨ (readX dom dR ua run).FreshAt u l ∨
+      (readX dom dR ua run).ResetsAt u l) ∨ ∃ v, (readX dom dR ua run).Faults u l v) ∨
+      ∃ l' v, (readX dom dR ua run).event u = some (.undWrite l' v) ∧ l' = l) := by
   rintro ⟨r, hr, hs⟩
   cases r with
   | alloc c base size lb kd p du ly ex shp =>
@@ -41,12 +41,12 @@ theorem sets_iff_backward {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
         ∃ content kd ex shp', run[a]? = some (.allocFresh c₀ b cellu.size cellu.label kd
           cellu.purpose du cellu.layout ex shp' content) := by
       rcases hev with hev | ⟨cv, hev⟩
-      · have hevX : (readX dom dR run).event a = some (.alloc c₀ b cellu.size cellu.gen
+      · have hevX : (readX dom dR ua run).event a = some (.alloc c₀ b cellu.size cellu.gen
             cellu.owner cellu.label (toCellKind cellu.kind cellu.exec) cellu.purpose du
             cellu.layout shp) := hev
         obtain ⟨kd', ex, shp', hr', _, _⟩ := run_alloc_of hevX
         exact Or.inl ⟨kd', ex, shp', hr'⟩
-      · have hevX : (readX dom dR run).event a = some (.allocFresh c₀ b cellu.size cellu.gen
+      · have hevX : (readX dom dR ua run).event a = some (.allocFresh c₀ b cellu.size cellu.gen
             cellu.owner cellu.label (toCellKind cellu.kind cellu.exec) cellu.purpose du
             cellu.layout shp cv) := hev
         obtain ⟨kd', ex, shp', cv', hr', _, _⟩ := run_allocFresh_of hevX
@@ -54,12 +54,12 @@ theorem sets_iff_backward {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
     have hgen : cellu.gen = (((State.empty dom dR).after (run.take a)).cells b).elim 0
         (fun cell => cell.gen + 1) := by
       rcases hev with hev | ⟨cv, hev⟩
-      · have hevX : (readX dom dR run).event a = some (.alloc c₀ b cellu.size cellu.gen
+      · have hevX : (readX dom dR ua run).event a = some (.alloc c₀ b cellu.size cellu.gen
             cellu.owner cellu.label (toCellKind cellu.kind cellu.exec) cellu.purpose du
             cellu.layout shp) := hev
         obtain ⟨kd', ex, _, _, hgen', _⟩ := run_alloc_of hevX
         exact hgen'
-      · have hevX : (readX dom dR run).event a = some (.allocFresh c₀ b cellu.size cellu.gen
+      · have hevX : (readX dom dR ua run).event a = some (.allocFresh c₀ b cellu.size cellu.gen
             cellu.owner cellu.label (toCellKind cellu.kind cellu.exec) cellu.purpose du
             cellu.layout shp cv) := hev
         obtain ⟨kd', ex, _, cv', _, hgen', _⟩ := run_allocFresh_of hevX
@@ -74,14 +74,14 @@ theorem sets_iff_backward {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
         rw [show a + 1 + 0 = a + 1 from rfl]
         have hal : a < run.length := by omega
         rcases hev with hev | ⟨cv, hev⟩
-        · have hevX : (readX dom dR run).event a = some (.alloc c₀ b cellu.size cellu.gen
+        · have hevX : (readX dom dR ua run).event a = some (.alloc c₀ b cellu.size cellu.gen
               cellu.owner cellu.label (toCellKind cellu.kind cellu.exec) cellu.purpose du
               cellu.layout shp) := hev
           obtain ⟨kd', ex, shp', hr', _, _⟩ := run_alloc_of hevX
           rw [List.getElem?_eq_getElem hal] at hr'
           rw [after_succ _ run hal, Option.some.inj hr', apply_alloc_cells, if_pos rfl, ← hgen]
           rfl
-        · have hevX : (readX dom dR run).event a = some (.allocFresh c₀ b cellu.size cellu.gen
+        · have hevX : (readX dom dR ua run).event a = some (.allocFresh c₀ b cellu.size cellu.gen
               cellu.owner cellu.label (toCellKind cellu.kind cellu.exec) cellu.purpose du
               cellu.layout shp cv) := hev
           obtain ⟨kd', ex, shp', cv', hr', _, _⟩ := run_allocFresh_of hevX
@@ -262,11 +262,11 @@ theorem sets_iff_backward {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
       cellu.label, toCellKind cellu.kind cellu.exec, cellu.purpose,
       ev_of_run hr, hcr.symm.trans hcreator, hb1, hb2, ?_, hau, ?_⟩)))
     · rcases hev with hev | ⟨cv, hev⟩
-      · have hevX : (readX dom dR run).event a = some (.alloc c₀ b cellu.size cellu.gen
+      · have hevX : (readX dom dR ua run).event a = some (.alloc c₀ b cellu.size cellu.gen
             cellu.owner cellu.label (toCellKind cellu.kind cellu.exec) cellu.purpose du
             cellu.layout shp) := hev
         exact Or.inl ⟨du, cellu.layout, shp, hevX⟩
-      · have hevX : (readX dom dR run).event a = some (.allocFresh c₀ b cellu.size cellu.gen
+      · have hevX : (readX dom dR ua run).event a = some (.allocFresh c₀ b cellu.size cellu.gen
             cellu.owner cellu.label (toCellKind cellu.kind cellu.exec) cellu.purpose du
             cellu.layout shp cv) := hev
         exact Or.inr ⟨du, cellu.layout, shp, cv, hevX⟩
@@ -342,9 +342,9 @@ theorem sets_iff_backward {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
 /-- A step of A sets a word exactly when B reads it as a zeroing, a fresh creation, a
     partial reset, a fault or an undeclared write of the word. -/
 theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    (u l : Nat) : ((((readX dom dR run).Zeroes u l ∨ (readX dom dR run).FreshAt u l ∨
-      (readX dom dR run).ResetsAt u l) ∨ ∃ v, (readX dom dR run).Faults u l v) ∨
-      ∃ l' v, (readX dom dR run).event u = some (.undWrite l' v) ∧ l' = l) ↔
+    (u l : Nat) : ((((readX dom dR ua run).Zeroes u l ∨ (readX dom dR ua run).FreshAt u l ∨
+      (readX dom dR ua run).ResetsAt u l) ∨ ∃ v, (readX dom dR ua run).Faults u l v) ∨
+      ∃ l' v, (readX dom dR ua run).event u = some (.undWrite l' v) ∧ l' = l) ↔
       ∃ r, run[u]? = some r ∧ r.setsWord ((State.empty dom dR).after (run.take u)) l := ⟨sets_iff_forward hR u l, sets_iff_backward hR u l⟩
 
 end Gabbro.Core.AB

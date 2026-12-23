@@ -14,23 +14,26 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
 
-/-- `x` and `y` are the same below their last event `n`, which creates no cell in either. -/
-structure Near (x y : Execution) (n : Nat) : Prop extends Below x y n where
+/-- `x` and `y` are executions that are the same below `n`, and neither creates a cell from there on. -/
+structure Kin (x y : Execution) (n : Nat) : Prop extends Below x y n where
   wx : x.WellFormed
   wy : y.WellFormed
-  ex : ∃ e, x.event n = some e
-  ey : ∃ e, y.event n = some e
   cx : ∀ k b s g o l kd p, x.Created k b s g o l kd p → k < n
   cy : ∀ k b s g o l kd p, y.Created k b s g o l kd p → k < n
 
-namespace Near
+/-- `x` and `y` are the same below their last event `n`, which creates no cell in either. -/
+structure Near (x y : Execution) (n : Nat) : Prop extends Kin x y n where
+  ex : ∃ e, x.event n = some e
+  ey : ∃ e, y.event n = some e
+
+namespace Kin
 
 variable {x y : Execution} {n : Nat}
 
-theorem symm (N : Near x y n) : Near y x n :=
-  { N.toBelow.symm with wx := N.wy, wy := N.wx, ex := N.ey, ey := N.ex, cx := N.cy, cy := N.cx }
+theorem symm (N : Kin x y n) : Kin y x n :=
+  { N.toBelow.symm with wx := N.wy, wy := N.wx, cx := N.cy, cy := N.cx }
 
-variable (N : Near x y n)
+variable (N : Kin x y n)
 include N
 
 theorem covers {h : Handle} {l : Nat} (H : x.Covers h l) : y.Covers h l := by
@@ -96,11 +99,7 @@ theorem noCrashBetween {u p : Nat} (hp : p < n) (H : x.NoCrashBetween u p) : y.N
   have hk := Nat.lt_trans (N.wy.hbForward _ _ h3) hp
   exact H k (N.symm.crash hk h1) ((N.hb _ _ hk).mp h2) ((N.hb _ _ hp).mp h3)
 
-theorem survives {u l : Nat} (hu : u < n) (H : x.Survives u l n) : y.Survives u l n := by
-  intro k h1 h2 h3
-  have hk := N.wy.hbForward _ _ h3
-  have h1' := N.symm.crash hk h1
-  have h := H k h1' ((N.hb _ _ hk).mp h2) (N.wx.crashOut _ _ h1' N.ex hk)
+theorem mayPersist {u l k : Nat} (hu : u < n) (hk : k < n) (h : x.MayPersist u l k) : y.MayPersist u l k := by
   unfold Execution.MayPersist at h ⊢
   rw [N.event u hu]
   rcases h with h | h | h | ⟨v, h⟩ | ⟨p, h4, h5, h6, h7, h8⟩ | ⟨h4, h5⟩ | ⟨p, h4, h5, h6, h7⟩ | h
@@ -117,9 +116,44 @@ theorem survives {u l : Nat} (hu : u < n) (H : x.Survives u l n) : y.Survives u 
       (N.hb _ _ hk).mpr h6, N.noCrashBetween hp h7⟩))))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr h))))))
 
+theorem mustPersist {u l k : Nat} (hk : k < n) (h : x.MustPersist u l k) : y.MustPersist u l k := by
+  obtain ⟨p, c, h1, h2, h3, h4, h5, h6⟩ := h
+  have hp := Nat.lt_trans (N.wx.hbForward _ _ h5) hk
+  exact ⟨p, c, h1, (N.event p hp).trans h2, N.covers h3, (N.hb _ _ hp).mpr h4, (N.hb _ _ hk).mpr h5,
+    N.noCrashBetween hp h6⟩
+
+/-- What an update keeps up to an event before `n` is the same in both. -/
+theorem survivesAt {u l j : Nat} (hu : u < n) (hj : j < n) (H : x.Survives u l j) : y.Survives u l j :=
+  fun k h1 h2 h3 =>
+    have hk := Nat.lt_trans (N.wy.hbForward _ _ h3) hj
+    N.mayPersist hu hk (H k (N.symm.crash hk h1) ((N.hb _ _ hk).mp h2) ((N.hb _ _ hj).mp h3))
+
+theorem surelyAt {u l j : Nat} (hj : j < n) (H : x.SurelySurvives u l j) : y.SurelySurvives u l j :=
+  fun k h1 h2 h3 =>
+    have hk := Nat.lt_trans (N.wy.hbForward _ _ h3) hj
+    N.mustPersist hk (H k (N.symm.crash hk h1) ((N.hb _ _ hk).mp h2) ((N.hb _ _ hj).mp h3))
+
+end Kin
+
+namespace Near
+
+variable {x y : Execution} {n : Nat}
+
+theorem symm (N : Near x y n) : Near y x n :=
+  { N.toKin.symm with ex := N.ey, ey := N.ex }
+
+variable (N : Near x y n)
+include N
+
+theorem survives {u l : Nat} (hu : u < n) (H : x.Survives u l n) : y.Survives u l n := by
+  intro k h1 h2 h3
+  have hk := N.wy.hbForward _ _ h3
+  have h1' := N.toKin.symm.crash hk h1
+  exact N.mayPersist hu hk (H k h1' ((N.hb _ _ hk).mp h2) (N.wx.crashOut _ _ h1' N.ex hk))
+
 /-- An update may still hold at the last event in one iff in the other. -/
 theorem holds {u l : Nat} (hu : u < n) : (y.Updates u l ∧ y.Survives u l n) ↔ (x.Updates u l ∧ x.Survives u l n) :=
-  ⟨fun h => ⟨N.symm.updates hu h.1, N.symm.survives hu h.2⟩, fun h => ⟨N.updates hu h.1, N.survives hu h.2⟩⟩
+  ⟨fun h => ⟨N.toKin.symm.updates hu h.1, N.symm.survives hu h.2⟩, fun h => ⟨N.updates hu h.1, N.survives hu h.2⟩⟩
 
 end Near
 

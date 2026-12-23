@@ -23,7 +23,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- Every queued device write of a faithful run carries its step's context: device writes are
     faithful, so the queued event's context is the entry's. -/
@@ -69,7 +69,7 @@ theorem devPending_ctx {dom : Ctx → Domain} {run : Run}
 /-- A keeps the entries of the bypass as B reads them off the reading, in order. -/
 theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
     ∀ n, n ≤ run.length → ((State.empty dom dR).after (run.take n)).bypass =
-      ((readX dom dR run).bypassAt n).map (entryOf dom dR run) := by
+      ((readX dom dR ua run).bypassAt n).map (entryOf dom dR run) := by
   intro n
   induction n with
   | zero => intro _; rfl
@@ -77,7 +77,7 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
     intro hn
     have hnl : n < run.length := by omega
     have hih := ih (by omega)
-    have hev := readX_at (dR := dR) (dom := dom) hnl rfl
+    have hev := readX_at (ua := ua) (dR := dR) (dom := dom) hnl rfl
     have hf := allSteps_at (hR.guar.faithful hR.coh) hnl
     have hftake : Faithful (State.empty dom dR) (run.take n) := by
       intro k st hk
@@ -93,13 +93,13 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
         allSteps_at (hR.guar.faithful hR.coh) (show k < run.length by omega)
     have hms := allSteps_at hR.guar.memorySafe hnl
     obtain ⟨hvis, _⟩ := vis_run (dR := dR) dom run hR.guar.memorySafe (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (not_mem_undWrite_of_memorySafe hR.guar.memorySafe) n (by omega)
-    have hup : (readX dom dR run).upTo (n + 1) =
+    have hup : (readX dom dR ua run).upTo (n + 1) =
         readRun (State.empty dom dR) [] (run.take n) ++
           [readStep ((State.empty dom dR).after (run.take n)) (readRun (State.empty dom dR) [] (run.take n)) run[n]] := by
       rw [upTo_readX dom run hn, take_succ_get hnl, readRun_snoc]
     have hlen := readRun_take_length (State.empty dom dR) run (Nat.le_of_lt hnl)
     rw [after_succ _ run hnl]
-    show _ = ((readX dom dR run).bypassStep n ((readX dom dR run).bypassAt n)).map (entryOf dom dR run)
+    show _ = ((readX dom dR ua run).bypassStep n ((readX dom dR ua run).bypassAt n)).map (entryOf dom dR run)
     unfold Execution.bypassStep
     rw [hev]
     have hc0 := allSteps_at hR.guar.cryptoHygienic.1 hnl
@@ -115,17 +115,17 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
       · show (if ev.kind.writes then _ else _) = List.map _ (if ev.kind.writes then _ else _)
         rw [if_neg hw, if_neg hw, hih]
     | alloc c base size label kind purpose dur layout exec shp =>
-      have hk : keepsIn (readX dom dR run).durRegion ((readX dom dR run).upTo (n + 1)) n =
+      have hk : keepsIn (readX dom dR ua run).durRegion ((readX dom dR ua run).upTo (n + 1)) n =
           ((State.empty dom dR).after (run.take n)).keeps c base size label kind exec := by
         rw [hup]
-        have hd : (readX dom dR run).durRegion = ((State.empty dom dR).after (run.take n)).durRegion :=
+        have hd : (readX dom dR ua run).durRegion = ((State.empty dom dR).after (run.take n)).durRegion :=
           (empty_after_durRegion dom dR (run.take n) (fun snap hmem => not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap (List.mem_of_mem_take hmem))).symm
         rw [hd]
         have := keepsIn_alloc hvis.labels c base size label kind purpose dur layout exec shp
         rw [hlen] at this
         exact this
       show (if ((State.empty dom dR).after (run.take n)).keeps c base size label kind exec then _ else _) =
-        List.map _ (if keepsIn (readX dom dR run).durRegion ((readX dom dR run).upTo (n + 1)) n then _ else _)
+        List.map _ (if keepsIn (readX dom dR ua run).durRegion ((readX dom dR ua run).upTo (n + 1)) n then _ else _)
       rw [hk]
       cases ((State.empty dom dR).after (run.take n)).keeps c base size label kind exec with
       | true => exact hih
@@ -134,17 +134,17 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
         rw [List.map_append, List.map_map, ← hih]
         rfl
     | allocFresh c base size label kind purpose dur layout exec shp content =>
-      have hk : keepsIn (readX dom dR run).durRegion ((readX dom dR run).upTo (n + 1)) n =
+      have hk : keepsIn (readX dom dR ua run).durRegion ((readX dom dR ua run).upTo (n + 1)) n =
           ((State.empty dom dR).after (run.take n)).keeps c base size label kind exec := by
         rw [hup]
-        have hd : (readX dom dR run).durRegion = ((State.empty dom dR).after (run.take n)).durRegion :=
+        have hd : (readX dom dR ua run).durRegion = ((State.empty dom dR).after (run.take n)).durRegion :=
           (empty_after_durRegion dom dR (run.take n) (fun snap hmem => not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap (List.mem_of_mem_take hmem))).symm
         rw [hd]
         have := keepsIn_allocFresh hvis.labels c base size label kind purpose dur layout exec shp content
         rw [hlen] at this
         exact this
       show (if ((State.empty dom dR).after (run.take n)).keeps c base size label kind exec then _ else _) =
-        List.map _ (if keepsIn (readX dom dR run).durRegion ((readX dom dR run).upTo (n + 1)) n then _ else _)
+        List.map _ (if keepsIn (readX dom dR ua run).durRegion ((readX dom dR ua run).upTo (n + 1)) n then _ else _)
       rw [hk]
       cases ((State.empty dom dR).after (run.take n)).keeps c base size label kind exec with
       | true => exact hih
@@ -153,12 +153,12 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
         rw [List.map_append, List.map_map, ← hih]
         rfl
     | erase c via =>
-      have hsz : (cellSizeIn ((readX dom dR run).upTo n) (toHandle via)).getD 0 =
+      have hsz : (cellSizeIn ((readX dom dR ua run).upTo n) (toHandle via)).getD 0 =
           capSize ((State.empty dom dR).after (run.take n)) via := by
         rw [upTo_readX dom run (Nat.le_of_lt hnl), cellSize_usable dom run (Nat.le_of_lt hnl) (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) hms.1]
         rfl
       show (List.map _ (List.range (capSize ((State.empty dom dR).after (run.take n)) via)) ++ _) =
-        List.map _ (List.map _ (List.range ((cellSizeIn ((readX dom dR run).upTo n) (toHandle via)).getD 0)) ++ _)
+        List.map _ (List.map _ (List.range ((cellSizeIn ((readX dom dR ua run).upTo n) (toHandle via)).getD 0)) ++ _)
       rw [hsz, List.map_append, List.map_map, ← hih]
       rfl
     | fence c o =>
@@ -182,10 +182,10 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
             (fun p => p.2.2.loc = l) = some p0 := hfA
         obtain ⟨w, hh, e, hev, hctx, hwr, hloc, hval, hlt, hmax, hnod, hnocr⟩ :=
           pending_find_reading hR n (by omega) l p0.1 p0.2.1 p0.2.2 hf' hp0loc
-        have hlw : lastWhere n (fun k => match (readX dom dR run).event k with
+        have hlw : lastWhere n (fun k => match (readX dom dR ua run).event k with
             | some (.devWrite hh e) => e.kind.writes && decide (e.loc = l) &&
                 ((List.range n).all fun j => !(decide (k < j) &&
-                  !identAlive (readX dom dR run).event l hh e k (j + 1)))
+                  !identAlive (readX dom dR ua run).event l hh e k (j + 1)))
             | _ => false) = some w := by
           apply lastWhere_of hlt
           · rw [hev]
@@ -193,7 +193,7 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
             rw [hwr, decide_eq_true hloc]
             simp only [Bool.true_and]
             have haliveKey : ∀ u, w < u → u ≤ n →
-              identAlive (readX dom dR run).event l hh e w u = true := by
+              identAlive (readX dom dR ua run).event l hh e w u = true := by
               intro u
               induction u with
               | zero => intro hu _; exact absurd hu (Nat.not_lt_zero w)
@@ -211,7 +211,7 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
                   have hc4 := hnocr.2.2 u hwu hult
                   unfold identAlive at ih' ⊢
                   rw [identState_succ]
-                  cases hevK : (readX dom dR run).event u with
+                  cases hevK : (readX dom dR ua run).event u with
                   | none =>
                     simp only [identStep, hevK]
                     exact ih'
@@ -262,7 +262,7 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
               simp only [haliveKey (j + 1) (by omega) (by omega), Bool.not_true, Bool.true_and, Bool.and_false, Bool.not_false]
             · simp only [decide_eq_false hjw, Bool.false_and, Bool.not_false]
           · intro v hv1 hv2
-            cases hv' : (readX dom dR run).event v with
+            cases hv' : (readX dom dR ua run).event v with
             | none => rfl
             | some e2 =>
               cases e2 with
@@ -274,7 +274,7 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
                     · exact (hh hl2).elim
                     · simp only [hw2, decide_eq_true hl2, Bool.and_true]
                       cases hall : ((List.range n).all fun j => !(decide (v < j) &&
-                          !identAlive (readX dom dR run).event l h2 e' v (j + 1))) with
+                          !identAlive (readX dom dR ua run).event l h2 e' v (j + 1))) with
                       | false => rfl
                       | true =>
                         have hterm := List.all_eq_true.mp hall k (List.mem_range.mpr hk2)
@@ -300,20 +300,20 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
         simp only [readStep]
         show (Step.apply ((State.empty dom dR).after (run.take n)) (.drainDev l)).bypass =
           List.map (entryOf dom dR run)
-            ((lastWhere n (fun k => match (readX dom dR run).event k with
+            ((lastWhere n (fun k => match (readX dom dR ua run).event k with
               | some (.devWrite hh e) => e.kind.writes && decide (e.loc = l) &&
                   ((List.range n).all fun j => !(decide (k < j) &&
-                    !identAlive (readX dom dR run).event l hh e k (j + 1)))
+                    !identAlive (readX dom dR ua run).event l hh e k (j + 1)))
               | _ => false)).elim
-              ((readX dom dR run).bypassAt n) (fun u => match (readX dom dR run).event u with
-              | some (.devWrite _ e) => (e.ctx, l, n, false) :: (readX dom dR run).bypassAt n
-              | _ => (readX dom dR run).bypassAt n))
+              ((readX dom dR ua run).bypassAt n) (fun u => match (readX dom dR ua run).event u with
+              | some (.devWrite _ e) => (e.ctx, l, n, false) :: (readX dom dR ua run).bypassAt n
+              | _ => (readX dom dR ua run).bypassAt n))
         rw [hlw]
         show (Step.apply ((State.empty dom dR).after (run.take n)) (.drainDev l)).bypass =
           List.map (entryOf dom dR run)
-            (match (readX dom dR run).event w with
-              | some (.devWrite _ e) => (e.ctx, l, n, false) :: (readX dom dR run).bypassAt n
-              | _ => (readX dom dR run).bypassAt n)
+            (match (readX dom dR ua run).event w with
+              | some (.devWrite _ e) => (e.ctx, l, n, false) :: (readX dom dR ua run).bypassAt n
+              | _ => (readX dom dR ua run).bypassAt n)
         simp only [hev, List.map_cons, ← hih, hctx]
         show (((State.empty dom dR).after (run.take n)).devPending.find? (fun p => p.2.2.loc = l)).elim
             (((State.empty dom dR).after (run.take n)).bypass)

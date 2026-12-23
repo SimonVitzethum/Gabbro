@@ -7,13 +7,15 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
+variable {ua : Nat → Nat} {t₀ : Ctx → TCtl}
+
 theorem fold_env {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     {dR : Option (Nat × Nat)} {c₁ τ : Nat} {r : Step}
     (hout1 : decl.outside c₁ = true)
-    (hevτ : (readX dom dR run).event τ = some (readStep ((State.empty dom dR).after (run.take τ))
+    (hevτ : (readX dom dR ua run).event τ = some (readStep ((State.empty dom dR).after (run.take τ))
       (readRun (State.empty dom dR) [] (run.take τ)) r))
-    (hfold : FoldInv (readX dom dR run) code hw c₁ τ) :
-    FoldInv (readX dom dR run) code hw c₁ (τ + 1) := by
+    (hfold : FoldInv (readX dom dR ua run) code hw c₁ τ) :
+    FoldInv (readX dom dR ua run) code hw c₁ (τ + 1) := by
   obtain ⟨t', evs, hfold', hreg', hlab', hmem', hcomp'⟩ := hfold
   by_cases hcrash : r = .crash
   · subst hcrash
@@ -157,12 +159,12 @@ theorem simInv_env {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} 
     (ho : OutsideStep decl hw hw.confined hw.faults hw.crashes u.ref r)
     (hnd : ((r = .crash ∨ r = .crashWarm) → RestartCtlOk code ctl') ∧
       (r ≠ .crash ∧ r ≠ .crashWarm → ctl' = afterOutside code r u.ctl)) :
-    ∀ c₁, decl.outside c₁ = false → SimInv code hw dom dR run c₁ τ u →
-      SimInv code hw dom dR run c₁ (τ + 1) ⟨r.apply u.ref, ctl', u.uarch, u.timeline⟩ := by
+    ∀ c₁, decl.outside c₁ = false → SimInv code hw dom dR ua t₀ run c₁ τ u →
+      SimInv code hw dom dR ua t₀ run c₁ (τ + 1) ⟨r.apply u.ref, ctl', u.uarch, u.timeline⟩ := by
   intro c₁ hc₁ hinv
-  have he : (readX dom dR run).event τ = some (readStep ((State.empty dom dR).after (run.take τ))
+  have he : (readX dom dR ua run).event τ = some (readStep ((State.empty dom dR).after (run.take τ))
       (readRun (State.empty dom dR) [] (run.take τ)) r) := readX_at hτl hrun
-  have hτs : τ < (readX dom dR run).size := by rw [readX_size]; exact hτl
+  have hτs : τ < (readX dom dR ua run).size := by rw [readX_size]; exact hτl
   cases r with
   | recv c'' m =>
     by_cases hcc : c₁ = c''
@@ -231,7 +233,7 @@ theorem simInv_env {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} 
   | preempt o c' =>
     have hout := ho.1
     have hoc : o ≠ c₁ := fun h => by rw [h, hc₁] at hout; cases hout
-    have hev : ∀ e, (readX dom dR run).event τ = some e → ¬ Mine c₁ e := by
+    have hev : ∀ e, (readX dom dR ua run).event τ = some e → ¬ Mine c₁ e := by
       intro e' he'
       rw [he] at he'
       rw [← Option.some.inj he']
@@ -277,7 +279,7 @@ theorem simInv_env {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} 
   | resetDev d =>
     by_cases hd : c₁ = d
     · subst hd
-      have hτs : τ < (readX dom dR run).size := by rw [readX_size]; exact hτl
+      have hτs : τ < (readX dom dR ua run).size := by rw [readX_size]; exact hτl
       exact simInv_resetDev (u := u) hR.wf.domain hτs he ((congrFun (hnd.2 (And.intro (fun h => nomatch h) (fun h => nomatch h))) c₁).trans (upd_self u.ctl c₁ (Ctl.init code c₁))) rfl hinv
     · refine simInv_other (fun e' he' => ?_) ((congrFun (hnd.2 (And.intro (fun h => nomatch h) (fun h => nomatch h))) c₁).trans (upd_other u.ctl (Ctl.init code d) hd)) rfl hinv
       rw [he] at he'

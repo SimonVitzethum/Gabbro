@@ -12,14 +12,14 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- The forward direction of `sets_iff`: a zeroing, fresh creation, partial reset, fault or
     undeclared write of the word in the reading comes from a step of A setting the word. -/
 theorem sets_iff_forward {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    (u l : Nat) : ((((readX dom dR run).Zeroes u l ∨ (readX dom dR run).FreshAt u l ∨
-      (readX dom dR run).ResetsAt u l) ∨ ∃ v, (readX dom dR run).Faults u l v) ∨
-      ∃ l' v, (readX dom dR run).event u = some (.undWrite l' v) ∧ l' = l) →
+    (u l : Nat) : ((((readX dom dR ua run).Zeroes u l ∨ (readX dom dR ua run).FreshAt u l ∨
+      (readX dom dR ua run).ResetsAt u l) ∨ ∃ v, (readX dom dR ua run).Faults u l v) ∨
+      ∃ l' v, (readX dom dR ua run).event u = some (.undWrite l' v) ∧ l' = l) →
       ∃ r, run[u]? = some r ∧ r.setsWord ((State.empty dom dR).after (run.take u)) l := by
   rintro ((((⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, he, h1, h2, hnk⟩ | ⟨c, hh, he, hcov⟩) |
     ⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, content, he, h1, h2, hnk⟩ |
@@ -87,7 +87,7 @@ theorem sets_iff_forward {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
         | alloc c₂ b₂ sz₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp₂ =>
           by_cases hb : base = b₂
           · subst hb
-            have hev : (readX dom dR run).event (a + 1 + d') =
+            have hev : (readX dom dR ua run).event (a + 1 + d') =
                 some (.alloc c₂ base sz₂
                   ((((State.empty dom dR).after (run.take (a + 1 + d'))).cells base).elim 0
                     (fun cell => cell.gen + 1)) _ _ _ _ _ _ shp₂) :=
@@ -105,7 +105,7 @@ theorem sets_iff_forward {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
         | allocFresh c₂ b₂ sz₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp₂ content₂ =>
           by_cases hb : base = b₂
           · subst hb
-            have hev : (readX dom dR run).event (a + 1 + d') =
+            have hev : (readX dom dR ua run).event (a + 1 + d') =
                 some (.allocFresh c₂ base sz₂
                   ((((State.empty dom dR).after (run.take (a + 1 + d'))).cells base).elim 0
                     (fun cell => cell.gen + 1)) _ _ _ _ _ _ shp₂ content₂) :=

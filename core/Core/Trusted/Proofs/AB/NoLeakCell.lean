@@ -12,10 +12,10 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 theorem run_free_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {h : Handle} {d : Nat} {shp : Nat}
-    (he : (readX dom dR run).event k = some (.free c h d shp)) :
+    (he : (readX dom dR ua run).event k = some (.free c h d shp)) :
     ∃ via, run[k]? = some (.free c via d shp) ∧ toHandle via = h := by
   obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
   rw [List.getElem?_eq_getElem hk]
@@ -27,7 +27,7 @@ theorem run_free_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {h : 
   | _ => cases hs
 
 theorem run_quarantine_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {h : Handle} {shp : Nat}
-    (he : (readX dom dR run).event k = some (.quarantine c h shp)) :
+    (he : (readX dom dR ua run).event k = some (.quarantine c h shp)) :
     ∃ via, run[k]? = some (.quarantine c via shp) ∧ toHandle via = h := by
   obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
   rw [List.getElem?_eq_getElem hk]
@@ -39,7 +39,7 @@ theorem run_quarantine_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx}
   | _ => cases hs
 
 theorem run_revoke_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {h : Handle} {shp : Nat}
-    (he : (readX dom dR run).event k = some (.revoke c h shp)) :
+    (he : (readX dom dR ua run).event k = some (.revoke c h shp)) :
     ∃ via, run[k]? = some (.revoke c via shp) ∧ toHandle via = h := by
   obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
   rw [List.getElem?_eq_getElem hk]
@@ -54,7 +54,7 @@ theorem run_revoke_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {h 
 facts are given: every cell whose handle `c` owes there has ended before, in happens-before. -/
 theorem noLeak_cell {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {i : Nat} {c : Ctx} {e : Ev} {r : Step} (dur : Bool)
-    (he : (readX dom dR run).event i = some e) (hctx : e.ctx = c) (hof : e.ofHw = false)
+    (he : (readX dom dR ua run).event i = some e) (hctx : e.ctx = c) (hof : e.ofHw = false)
     (hri : run[i]? = some r)
     (hnend : ((State.empty dom dR).after (run.take i)).ended c = false)
     (hleak1 : ∀ cap, Owes (State.empty dom dR) run i c cap → ∀ cell,
@@ -65,14 +65,14 @@ theorem noLeak_cell {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
     (hrace : ∀ f cap e, Owes (State.empty dom dR) run i c cap →
       (run[f]?).bind Step.capEnded = some e → e.loc = cap.loc → e.gen = cap.gen → f < i →
         StepHb run f i) :
-    ∀ h, (readX dom dR run).Owes c h i →
-      (∀ n c' size o lb k pu du ly shp, ((readX dom dR run).event n =
+    ∀ h, (readX dom dR ua run).Owes c h i →
+      (∀ n c' size o lb k pu du ly shp, ((readX dom dR ua run).event n =
         some (.alloc c' h.base size h.gen o lb k pu du ly shp) ∨
-        ∃ content, (readX dom dR run).event n =
+        ∃ content, (readX dom dR ua run).event n =
           some (.allocFresh c' h.base size h.gen o lb k pu du ly shp content)) →
-        (readX dom dR run).StartedAt c' i) →
-      (dur = true → ¬ (readX dom dR run).DurableCell h) →
-      ∃ f, (readX dom dR run).Ends f h.base h.gen ∧ Hb (readX dom dR run) f i := by
+        (readX dom dR ua run).StartedAt c' i) →
+      (dur = true → ¬ (readX dom dR ua run).DurableCell h) →
+      ∃ f, (readX dom dR ua run).Ends f h.base h.gen ∧ Hb (readX dom dR ua run) f i := by
   intro h ho hprog hndur
   have hil : i < run.length := (List.getElem?_eq_some_iff.mp hri).1
   have hh := ho.holds
@@ -80,9 +80,9 @@ theorem noLeak_cell {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
     (fun k e' h2 hek hck hfk => Hb.po ⟨h2, _, _, hek, he, hck.trans hctx.symm, hfk, hof⟩) (Or.inl hnend)
   obtain ⟨a, size, o, lb, kd, p, hcr0, hai⟩ := created_of_holds hR hh
   obtain ⟨c', du, ly, shp', kd', ex, shp₂, hcr, hea, hra, hgen⟩ :
-      ∃ c' du ly shp' kd' ex shp₂, (readX dom dR run).Created a h.base size h.gen o lb kd p ∧
-        ((readX dom dR run).event a = some (.alloc c' h.base size h.gen o lb kd p du ly shp') ∨
-          ∃ content, (readX dom dR run).event a = some (.allocFresh c' h.base size h.gen o lb kd p du ly shp' content)) ∧
+      ∃ c' du ly shp' kd' ex shp₂, (readX dom dR ua run).Created a h.base size h.gen o lb kd p ∧
+        ((readX dom dR ua run).event a = some (.alloc c' h.base size h.gen o lb kd p du ly shp') ∨
+          ∃ content, (readX dom dR ua run).event a = some (.allocFresh c' h.base size h.gen o lb kd p du ly shp' content)) ∧
         (run[a]? = some (.alloc c' h.base size lb kd' p du ly ex shp₂) ∨
           ∃ content, run[a]? = some (.allocFresh c' h.base size lb kd' p du ly ex shp₂ content)) ∧
         h.gen = (((State.empty dom dR).after (run.take a)).cells h.base).elim 0 (fun cell => cell.gen + 1) := by
@@ -115,7 +115,7 @@ theorem noLeak_cell {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
             subst hfs'
             rcases hg with ⟨_, _, _, _, _, _, _, shp, hes, _⟩ | ⟨_, _, _, _, _, _, _, _, _, hes, _⟩ | ⟨_, _, _, hes⟩ | ⟨_, _, hes⟩ | ⟨_, _, hes, _, _⟩ | ⟨_, _, _shp, hes, _, _⟩ <;>
               exact absurd (hes.symm.trans hfB) (fun h => by cases h)
-        have hcrs : (readX dom dR run).CrashBetween a s :=
+        have hcrs : (readX dom dR ua run).CrashBetween a s :=
           ⟨f, Or.inl hfB, hb_to_crash h1 (hsome a (by omega)) hfB, hb_from_crash hfs hfB (hsome s (by omega))⟩
         exact gives_noCrash hR hcr s c h rfl rfl hg hcrs
     · have hfB := (crashWarm_reading (dR := dR) (dom := dom)).mp h3
@@ -130,7 +130,7 @@ theorem noLeak_cell {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
             subst hfs'
             rcases hg with ⟨_, _, _, _, _, _, _, shp, hes, _⟩ | ⟨_, _, _, _, _, _, _, _, _, hes, _⟩ | ⟨_, _, _, hes⟩ | ⟨_, _, hes⟩ | ⟨_, _, hes, _, _⟩ | ⟨_, _, _shp, hes, _, _⟩ <;>
               exact absurd (hes.symm.trans hfB) (fun h => by cases h)
-        have hcrs : (readX dom dR run).CrashBetween a s :=
+        have hcrs : (readX dom dR ua run).CrashBetween a s :=
           ⟨f, Or.inr hfB, hb_to_crashWarm h1 (hsome a (by omega)) hfB, hb_from_crashWarm hfs hfB (hsome s (by omega))⟩
         exact gives_noCrash hR hcr s c h rfl rfl hg hcrs
   · rw [show a + 1 + (i - (a + 1)) = i by omega] at hcell
@@ -138,7 +138,7 @@ theorem noLeak_cell {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
     refine hleak1 _ hcap cell (by rw [hloc]; exact hcell) (by rw [hgn, hcg, hgen]) ?_ ?_ hlive
     rotate_left 1
     · intro hd heq
-      exact hndur hd ⟨a, size, o, lb, kd, p, by rw [← hsize]; exact heq, ‹(readX dom dR run).Created a _ _ _ _ _ _ _›⟩
+      exact hndur hd ⟨a, size, o, lb, kd, p, by rw [← hsize]; exact heq, ‹(readX dom dR ua run).Created a _ _ _ _ _ _ _›⟩
     have hcr : ((State.empty dom dR).after (run.take i)).creator (ofHandle h).loc (ofHandle h).gen = c' := by
       exact creator_of_creation hR hai (Nat.le_of_lt hil) hea hra hgen
     rw [hcr]
@@ -175,14 +175,14 @@ theorem noLeak_cell {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
     owes there happens-before the step, as A's `RaceFree` orders it, for every creator. -/
 theorem noLeak_cell_order {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {i : Nat} {c : Ctx} {e : Ev} {r : Step}
-    (he : (readX dom dR run).event i = some e) (hctx : e.ctx = c) (hof : e.ofHw = false)
+    (he : (readX dom dR ua run).event i = some e) (hctx : e.ctx = c) (hof : e.ofHw = false)
     (hri : run[i]? = some r)
     (hnend : ((State.empty dom dR).after (run.take i)).ended c = false)
     (hrace : ∀ f cap e, Owes (State.empty dom dR) run i c cap →
       (run[f]?).bind Step.capEnded = some e → e.loc = cap.loc → e.gen = cap.gen → f < i →
         StepHb run f i) :
-    ∀ h, (readX dom dR run).Owes c h i →
-      ∀ f, (readX dom dR run).Ends f h.base h.gen → f < i → Hb (readX dom dR run) f i := by
+    ∀ h, (readX dom dR ua run).Owes c h i →
+      ∀ f, (readX dom dR ua run).Ends f h.base h.gen → f < i → Hb (readX dom dR ua run) f i := by
   intro h ho f hf hfi
   have hil : i < run.length := (List.getElem?_eq_some_iff.mp hri).1
   have hcap := owes_read hR ho hil

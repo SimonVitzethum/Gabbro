@@ -20,7 +20,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- The facts of an event-producing step of a started context `c` at `τ`. -/
 theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h : RunOk decl hw dom dR run)
@@ -28,7 +28,7 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
     (he : (readRun (State.empty dom dR) [] run)[τ]? = some e) (hctx : e.ctx = c) (hhw : e.ofHw = false)
     (hst : ((State.empty dom dR).after (run.take τ)).started c = true) :
     EmitCtx ((State.empty dom dR).after (run.take τ)) c (readRun (State.empty dom dR) [] run)
-      (readRun (State.empty dom dR) [] (run.take τ)) dom dR τ where
+      (readRun (State.empty dom dR) [] (run.take τ)) dom dR ua τ where
   durEq := empty_after_durRegion _ _ _ (fun snap hmem => not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic snap (List.mem_of_mem_take hmem))
   hpre := fun k hk => (reading_get_prefix (State.empty dom dR) run hk (Nat.le_of_lt hτ)).symm
   hlen := readRun_take_length (State.empty dom dR) run (Nat.le_of_lt hτ)
@@ -48,7 +48,7 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
       have h2 := h.guar.memorySafe k st h1
       rwa [List.take_take, Nat.min_eq_left (Nat.le_of_lt hkτ)]
     have hsτ : MemorySafe (State.empty dom dR) (run.take τ) := hms_take τ (Nat.le_of_lt hτ)
-    have heraseτ : EraseCreatedBound dR (readRun (State.empty dom dR) [] run) dom τ := by
+    have heraseτ : EraseCreatedBound dR ua (readRun (State.empty dom dR) [] run) dom τ := by
       intro w c hh hw hev n size owner label kind purpose hcr
       have hpre : (readRun (State.empty dom dR) [] run)[w]? = some (.erase c hh) := hev
       obtain ⟨hwlen, hstep⟩ := reading_at hpre
@@ -79,7 +79,7 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
             rw [← hvia]
             exact hgen
           have hhbase : hh.base = via.loc := congrArg Handle.base hvia.symm
-          have hcells : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).cellsAt w hh.base =
+          have hcells : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).cellsAt w hh.base =
               some (szc, hh.gen, stc) := by
             rw [cellsAt_after dom dom run (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic) w (Nat.le_of_lt hwlen) hh.base, hhbase, hcell]
             simp only [hhgen, Option.map_some]
@@ -88,9 +88,9 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
           exact ⟨a1, c1, o1, l1, k1, p1, du1, ly1, shp1, szc, ha1, hev1⟩
         | _ =>
           simp only [readStep, hstw2, ↓reduceCtorEq] at hstev
-      have hfres : FreshGen (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) :=
+      have hfres : FreshGen (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)) :=
         reading_freshGen (State.empty dom dR) run dom (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic)
-      have ha0app : ∃ (c₁ : Ctx) (o₁ l₁ p₁ du₁ shp₁ : Nat) (k₁ : CellKind) (ly₁ : Nat → Option (Nat × Nat)), (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).Created
+      have ha0app : ∃ (c₁ : Ctx) (o₁ l₁ p₁ du₁ shp₁ : Nat) (k₁ : CellKind) (ly₁ : Nat → Option (Nat × Nat)), (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).Created
           a0 hh.base szc hh.gen o₁ l₁ k₁ p₁ := by
         rcases hev0 with hev0 | ⟨cv0, hev0⟩
         · exact ⟨c₀, o₀, l₀, p₀, du₀, shp₀, k₀, ly₀, Or.inl ⟨c₀, du₀, ly₀, shp₀, hev0⟩⟩
@@ -110,7 +110,7 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
             cv₂ cv₃ hne2 (Or.inr hev2) (Or.inr hev3)
       omega
     intro w
-    have hf := (freshFree_iff (domB := dom) (run.take τ) hsτ (fun snap hmem => not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic snap (List.mem_of_mem_take hmem)) w).1
+    have hf := (freshFree_iff (ua := ua) (domB := dom) (run.take τ) hsτ (fun snap hmem => not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic snap (List.mem_of_mem_take hmem)) w).1
     rw [readRun_take_length (State.empty dom dR) run (Nat.le_of_lt hτ)] at hf
     refine hf.trans ?_
     exact (freshIn_congr (fun a ha => reading_get_prefix (State.empty dom dR) run ha (Nat.le_of_lt hτ))
@@ -121,7 +121,7 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
   cov := (vis_run dom run h.guar.memorySafe (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic) (not_mem_undWrite_of_memorySafe h.guar.memorySafe) τ (Nat.le_of_lt hτ)).2.1
   here := by rw [he]; rfl
   take := by
-    have hτs : τ < (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).size := by
+    have hτs : τ < (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).size := by
       show τ < (readRun (State.empty dom dR) [] run).length
       rw [readRun_length]
       simp only [List.length_nil]
@@ -202,16 +202,16 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
 theorem cryptoNonce_reads {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (hR : RunOk decl hw dom dR run)
     {i : Nat} {c : Ctx} {key : Handle} {purpose d : Nat} {algo nf : Option Nat} {nl : Nat}
-    (he : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event i = some (.crypto c key
+    (he : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event i = some (.crypto c key
       (some (nl, ((State.empty dom dR).after (run.take i)).word nl)) purpose algo d nf)) :
-    (∃ w, nf = some w ∧ (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).Updates w nl ∧
-      (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).UpdateValue w nl (((State.empty dom dR).after (run.take i)).word nl) ∧ w < i ∧
-      ¬ Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) i w ∧ (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).Survives w nl i ∧
-      ∀ u, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).Updates u nl → Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) w u →
-        Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) u i → ¬ (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).SurelySurvives u nl i) ∨
+    (∃ w, nf = some w ∧ (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).Updates w nl ∧
+      (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).UpdateValue w nl (((State.empty dom dR).after (run.take i)).word nl) ∧ w < i ∧
+      ¬ Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)) i w ∧ (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).Survives w nl i ∧
+      ∀ u, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).Updates u nl → Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)) w u →
+        Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)) u i → ¬ (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).SurelySurvives u nl i) ∨
     (nf = none ∧ ((State.empty dom dR).after (run.take i)).word nl = 0 ∧
-      ∀ u, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).Updates u nl → Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) u i →
-        ¬ (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).SurelySurvives u nl i) := by
+      ∀ u, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).Updates u nl → Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)) u i →
+        ¬ (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).SurelySurvives u nl i) := by
   have hil : i < run.length := (reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)).1
   have hstep : ∃ key' algo', run[i] = .crypto c key' (some nl) purpose algo' d ∧
       nf = visibleUpdate ((State.empty dom dR).after (run.take i)).durRegion
@@ -244,14 +244,14 @@ theorem cryptoNonce_reads {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
       exact hst
     · exact (ho : False).elim
     · cases ht
-  have hE := emitCtx_of hR hil (he : (readRun (State.empty dom dR) [] run)[i]? = _) rfl rfl hstarted
+  have hE := emitCtx_of (ua := ua) hR hil (he : (readRun (State.empty dom dR) [] run)[i]? = _) rfl rfl hstarted
   have hra := readsAt_of hE nl
   rw [hnf]
   cases hv : visibleUpdate ((State.empty dom dR).after (run.take i)).durRegion
       (readRun (State.empty dom dR) [] (run.take i)) nl with
   | none =>
     rw [hv] at hra
-    have hs0 : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).seedVal nl = 0 := by
+    have hs0 : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).seedVal nl = 0 := by
       cases dR with
       | none => rfl
       | some bn =>

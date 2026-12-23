@@ -20,11 +20,11 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- Every declared clause holds in the reading of a run in which every clause holds. -/
 theorem agree_clauses {dom : Ctx → Domain} {run : Run} (h : ClausesHold (State.empty dom dR) run) :
-    ClausesKept (readX dom dR run) := by
+    ClausesKept (readX dom dR ua run) := by
   intro i c holds he
   obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
   have h' := allSteps_at h hk
@@ -40,15 +40,15 @@ theorem agree_reveals {dom : Ctx → Domain} {run : Run} {reveal : Ctx → Nat}
     (h : ∀ c i j, (∀ k, i ≤ k → k < j → run[k]? ≠ some .crash ∧ run[k]? ≠ some .crashWarm) →
       ((List.range run.length).countP fun k => decide (i ≤ k ∧ k < j) && (run[k]?).any (Step.tells c)) ≤ reveal c)
     (c : Ctx) (i j : Nat) (hc : ∀ k, i ≤ k → k < j →
-      (readX dom dR run).event k ≠ some .crash ∧ (readX dom dR run).event k ≠ some .crashWarm) :
-    ((List.range (readX dom dR run).size).countP fun k => decide (i ≤ k ∧ k < j) &&
-      ((readX dom dR run).event k).any fun e => match e with
+      (readX dom dR ua run).event k ≠ some .crash ∧ (readX dom dR ua run).event k ≠ some .crashWarm) :
+    ((List.range (readX dom dR ua run).size).countP fun k => decide (i ≤ k ∧ k < j) &&
+      ((readX dom dR ua run).event k).any fun e => match e with
         | .ctEq c' _ _ _ _ _ (some _) => c' == c
         | _ => false) ≤ reveal c := by
-  have hsize : (readX dom dR run).size = run.length := by
+  have hsize : (readX dom dR ua run).size = run.length := by
     refine (readRun_length (State.empty dom dR) [] run).trans ?_
     rw [List.length_nil, Nat.zero_add]
-  have hstep : ∀ k, (hk : k < run.length) → ∃ evs s, (readX dom dR run).event k = some (readStep s evs run[k]) := by
+  have hstep : ∀ k, (hk : k < run.length) → ∃ evs s, (readX dom dR ua run).event k = some (readStep s evs run[k]) := by
     intro k hk
     have hk' : k < (readRun (State.empty dom dR) [] run).length := Nat.lt_of_lt_of_eq hk hsize.symm
     obtain ⟨_, hs⟩ := reading_at (List.getElem?_eq_getElem hk')
@@ -73,7 +73,7 @@ theorem agree_reveals {dom : Ctx → Domain} {run : Run} {reveal : Ctx → Nat}
 
 /-- Every release of the reading of a run that releases only where it declares is declared. -/
 theorem agree_releases {decl : Decl} {dom : Ctx → Domain} {run : Run}
-    (h : ReleasesDeclared decl (State.empty dom dR) run) : (readX dom dR run).ReleasesDeclared decl.release decl.reveal := by
+    (h : ReleasesDeclared decl (State.empty dom dR) run) : (readX dom dR ua run).ReleasesDeclared decl.release decl.reveal := by
   refine ⟨fun i c m ch a he => ?_, fun c i j hc => ?_⟩
   rotate_left
   · exact agree_reveals h.2 c i j hc
@@ -88,7 +88,7 @@ theorem agree_releases {decl : Decl} {dom : Ctx → Domain} {run : Run}
 
 /-- The reading of a run that keeps the declared reach keeps it. -/
 theorem agree_reach {decl : Decl} {dom : Ctx → Domain} {run : Run} (h : ReachKept decl (State.empty dom dR) run) :
-    (readX dom dR run).ReachKept decl.reach decl.outside decl.channel decl.random := by
+    (readX dom dR ua run).ReachKept decl.reach decl.outside decl.channel decl.random := by
   intro i e he
   obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
   have h' := allSteps_at h hk
@@ -231,9 +231,9 @@ theorem creator_reading_alloc {dom : Ctx → Domain} {run : Run}
       (∃ cell, ((State.empty dom dR).after (run.take i)).cells via.loc = some cell ∧
         cell.gen = via.gen ∧ cell.state = .live) →
       ∃ a size owner label kind purpose dur ly shp, a < i ∧
-        ((readX dom dR run).event a =
+        ((readX dom dR ua run).event a =
           some (.alloc c via.loc size via.gen owner label kind purpose dur ly shp) ∨
-        ∃ cv, (readX dom dR run).event a =
+        ∃ cv, (readX dom dR ua run).event a =
           some (.allocFresh c via.loc size via.gen owner label kind purpose dur ly shp cv)) := by
   intro i
   induction i with
@@ -252,9 +252,9 @@ theorem creator_reading_alloc {dom : Ctx → Domain} {run : Run}
         (((State.empty dom dR).after (run.take i)).cells via.loc).elim 0
           (fun c0 => c0.gen + 1) = via.gen → c₂ = c →
         ∃ a size owner label kind purpose dur ly shp, a < i + 1 ∧
-          ((readX dom dR run).event a =
+          ((readX dom dR ua run).event a =
             some (.alloc c via.loc size via.gen owner label kind purpose dur ly shp) ∨
-          ∃ cv, (readX dom dR run).event a =
+          ∃ cv, (readX dom dR ua run).event a =
             some (.allocFresh c via.loc size via.gen owner label kind purpose dur ly shp cv)) := by
       intro c₂ sz lb kd p du ly ex shp hri helim hc2
       refine ⟨i, sz, ((State.empty dom dR).after (run.take i)).dom c₂, lb, toCellKind kd ex, p, du, ly,
@@ -271,9 +271,9 @@ theorem creator_reading_alloc {dom : Ctx → Domain} {run : Run}
         (((State.empty dom dR).after (run.take i)).cells via.loc).elim 0
           (fun c0 => c0.gen + 1) = via.gen → c₂ = c →
         ∃ a size owner label kind purpose dur ly shp, a < i + 1 ∧
-          ((readX dom dR run).event a =
+          ((readX dom dR ua run).event a =
             some (.alloc c via.loc size via.gen owner label kind purpose dur ly shp) ∨
-          ∃ cv, (readX dom dR run).event a =
+          ∃ cv, (readX dom dR ua run).event a =
             some (.allocFresh c via.loc size via.gen owner label kind purpose dur ly shp cv)) := by
       intro c₂ sz lb kd p du ly ex shp cv hri helim hc2
       refine ⟨i, sz, ((State.empty dom dR).after (run.take i)).dom c₂, lb, toCellKind kd ex, p, du, ly,
