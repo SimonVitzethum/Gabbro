@@ -66,7 +66,8 @@ theorem acts_right {s : State} {c : Ctx} {a b : Cap} {dur : Nat} {told : Option 
 
 open Goal in
 /-- A hidden instruction runs before the step of somebody else as after it. -/
-theorem Exec.earlier {code : Code} {V : CSys} {hw : Hw} {w : List (Ctx × Nat) → Nat} {s : State} {c : Ctx} {l l' : Ctl}
+theorem Exec.earlier {code : Code} {V : CSys} {hw : Hw} {w : Nat → List (Ctx × Nat) → Nat} {s : State} {c : Ctx}
+    {l l' : Ctl}
     {d d₁ cell₁ w₁ : Nat} {vis rd : Bool} {tl : List (Ctx × Nat)} {i : Instr} {r : Option Step} (d' : Nat)
     (tl' : List (Ctx × Nat)) (hcode : code.instr (V.ctl c).pc = some i) (h : Exec (hw.under w) V.ref c l d tl i r l')
     (hv : visibleTo V.ref r = false) (hro : readsOthers code V (.act c r vis d₁ cell₁ w₁ rd) = false)

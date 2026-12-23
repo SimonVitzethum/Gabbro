@@ -40,65 +40,6 @@ theorem touch_at {dom : Ctx → Domain} {run : Run} {τ : Nat} {c : Ctx} {cl w :
   rw [readRun_get _ run τ hτl, hrun]
   rfl
 
-/-- The domain of context `c` at an event of it is A's. -/
-theorem domainAt_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {c : Ctx} {τ : Nat} {e : Ev} {u : CSys} (hu : u.ref = (State.empty dom dR).after (run.take τ))
-    (he : (readX dom dR ua run).event τ = some e) (hctx : e.ctx = c) (hhw : e.ofHw = false)
-    (hst : u.ref.started c = true) : (readX dom dR ua run).DomainAt c τ (u.ref.dom c) := by
-  rw [hu] at hst ⊢
-  exact domainAt_of hR.origin hR.guar.confinement hR.guar.outsideCleared (hR.guar.faithful hR.coh) (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) he hctx hhw hst
-
-/-- Every tick of the reading lies in the domain A charges it to. -/
-theorem tickDom_domainAt {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    (k : Nat) (c' : Ctx) (d : Nat) (rd : Bool) (he : (readX dom dR ua run).event k = some (.tick c' d rd)) :
-    (readX dom dR ua run).DomainAt c' k (tickDom dom dR run k) := by
-  obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
-  have hget : run[k]? = some run[k] := List.getElem?_eq_getElem hk
-  have ho := allSteps_at hR.origin hk
-  cases hr : run[k] with
-  | tick a b _rd =>
-    rw [hr] at hstep ho
-    cases hstep
-    have hst : ((State.empty dom dR).after (run.take k)).started c' = true := by
-      rcases ho with ⟨c0, hs, _, _, hc, _⟩ | ho | ⟨_, hTb, _⟩
-      · have : c' = c0 := hc
-        rw [this]
-        exact hs
-      · exact ho.elim
-      · exact (hTb c' rfl).1
-    have htd : tickDom dom dR run k = ((State.empty dom dR).after (run.take k)).dom c' := by
-      unfold tickDom
-      rw [hget, hr]
-    rw [htd]
-    exact domainAt_of hR.origin hR.guar.confinement hR.guar.outsideCleared (hR.guar.faithful hR.coh) (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) he rfl rfl hst
-  | _ => rw [hr] at hstep; cases hstep
-
-/-- Every transient run of the reading lies in the domain A charges it to. -/
-theorem specDom_domainAt {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    (k : Nat) (c' : Ctx) (pc n cell w ds : Nat) (sc : List TChoice)
-    (he : (readX dom dR ua run).event k = some (.spec c' pc n cell w sc ds)) :
-    (readX dom dR ua run).DomainAt c' k (tickDom dom dR run k) := by
-  obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
-  have hget : run[k]? = some run[k] := List.getElem?_eq_getElem hk
-  have ho := allSteps_at hR.origin hk
-  cases hr : run[k] with
-  | spec a b e f g h i =>
-    rw [hr] at hstep ho
-    cases hstep
-    have hst : ((State.empty dom dR).after (run.take k)).started c' = true := by
-      rcases ho with ⟨c0, hs, _, _, hc, _⟩ | ho | ⟨_, hTb, _⟩
-      · have : c' = c0 := hc
-        rw [this]
-        exact hs
-      · exact ho.elim
-      · exact (hTb c' rfl).1
-    have htd : tickDom dom dR run k = ((State.empty dom dR).after (run.take k)).dom c' := by
-      unfold tickDom
-      rw [hget, hr]
-    rw [htd]
-    exact domainAt_of hR.origin hR.guar.confinement hR.guar.outsideCleared (hR.guar.faithful hR.coh) (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) he rfl rfl hst
-  | _ => rw [hr] at hstep; cases hstep
-
 theorem simInv_silent {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (hR : RunOk decl hw dom dR run) {c : Ctx} {τ : Nat} {u u' : CSys} {i : Instr} {l : Ctl}
     (hτl : τ + 1 < run.length)
@@ -107,7 +48,8 @@ theorem simInv_silent {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
       (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) i (touchOf u.ref (u.ctl c) l i)))
     (hu : u.ref = (State.empty dom dR).after (run.take τ)) (hst : u.ref.started c = true)
     (hend : u.ref.ended c = false) (hins : code.instr (u.ctl c).pc = some i)
-    (hx : Exec hw u.ref c ((u.ctl c).atJoin code) (hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView u.ref (u.ctl c) i)) u.wallTimeline i none l)
+    (hx : Exec hw u.ref c ((u.ctl c).atJoin code) (hw.dur i (u.uarch (hw.timingCell (u.ref.dom c)))
+        (ctlView u.ref (u.ctl c) i)) (u.ref.clockTicks hw.isolated c) i none l)
     (htime : TimeInv dom dR ua run τ u)
     (hendu : u'.ref.ended c = u.ref.ended c) (hctl : u'.ctl c = l)
     (h : SimInv code hw dom dR ua t₀ run c τ u) : SimInv code hw dom dR ua t₀ run c (τ + 1 + 1) u' := by
@@ -165,7 +107,8 @@ theorem simInv_emit {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
       (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) i (touchOf u.ref (u.ctl c) l i)))
     (hu : u.ref = (State.empty dom dR).after (run.take τ))
     (hst : u.ref.started c = true) (hend : u.ref.ended c = false) (hins : code.instr (u.ctl c).pc = some i)
-    (hx : Exec hw u.ref c ((u.ctl c).atJoin code) (hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView u.ref (u.ctl c) i)) u.wallTimeline i (some r) l)
+    (hx : Exec hw u.ref c ((u.ctl c).atJoin code) (hw.dur i (u.uarch (hw.timingCell (u.ref.dom c)))
+        (ctlView u.ref (u.ctl c) i)) (u.ref.clockTicks hw.isolated c) i (some r) l)
     (htime : TimeInv dom dR ua run τ u)
     (hendu : u'.ref.ended c = (Step.apply u.ref r).ended c) (hctl : u'.ctl c = l)
     (h : SimInv code hw dom dR ua t₀ run c τ u) :
@@ -225,11 +168,10 @@ theorem simInv_emit {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
       have hch := allSteps_at hR.guar.cryptoHygienic.1 hτl0
       rw [hrun] at hch
       have hE := emitCtx_of (ua := ua) hR hτl0 he hctx hhw hst
-      obtain ⟨t', hem, hrel'⟩ := sim_emit hx' rfl hstop (hrel.atJoin code) hE he hms hto hch htime.2
+      obtain ⟨t', hem, hrel'⟩ := sim_emit hx' rfl hstop (hrel.atJoin code) hE he hms hto hch
+        (startNo_read hR (Nat.le_of_lt hτl0)) (clockTicks_read hR (Nat.le_of_lt hτl0) (domainAtDet_readX_eq hR hE.dom)
+            _)
         (domainAtDet_readX_eq hR hE.dom)
-        (fun k c' d _rd _ hek => domainAtDet_readX_eq hR (tickDom_domainAt hR k c' d _rd hek))
-        (fun k c' pc n cell w ds sc _ hek => domainAtDet_readX_eq hR (specDom_domainAt hR k c' pc n cell w ds sc hek))
-        (elapsed_read dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) τ (by omega) _)
       rw [← hu] at hem he hctx
       have hv : (fun ins => hw.dur ins (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView u.ref (u.ctl c) ins)) =
           fun ins => hw.dur ins (u.uarch (hw.timingCell (u.ref.dom c))) (t.view (readX dom dR ua run) τ ins) := by
@@ -308,10 +250,12 @@ theorem simInv_spec {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
     (hend : u.ref.ended c = false) (href : u'.ref = (Step.spec c pc n (hw.timingCell (u.ref.dom c)) w sc ds).apply u.ref) (hctl : u'.ctl c = u.ctl c)
     (hfc : pc = (u.ctl c).pc)
     (hbound : n ≤ hw.specWindow)
-    (htr : Transient code hw (u.ref.withRegs decl u.ctl) c u.wallTimeline [] [] n { u.ctl c with pc := pc } (u.uarch (hw.timingCell (u.ref.dom c))) w ds sc ∨
+    (htr : Transient code hw (u.ref.withRegs decl u.ctl) c (u.ref.clockTicks hw.isolated c) [] []
+        n { u.ctl c with pc := pc } (u.uarch (hw.timingCell (u.ref.dom c))) w ds sc ∨
       (hw.stableHw = false ∧ Transient code
         { hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true }
-        (u.ref.withRegs decl u.ctl) c u.wallTimeline [] [] n { u.ctl c with pc := pc } (u.uarch (hw.timingCell (u.ref.dom c))) w ds sc))
+        (u.ref.withRegs decl u.ctl) c (u.ref.clockTicks hw.isolated c) [] [] n { u.ctl c with pc := pc }
+            (u.uarch (hw.timingCell (u.ref.dom c))) w ds sc))
     (ht₀ : ∀ c', RestartTCtlOk code c' (t₀ c'))
     (hother : ∀ c', decl.outside c' = false → SimInv code hw dom dR ua t₀ run c' τ u)
     (hfoldOut : ∀ c', decl.outside c' = true → ∃ t' evs,
@@ -342,15 +286,12 @@ theorem simInv_spec {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
       revert htr
       rw [hu]
       intro htr
+      have hclk := clockTicks_read hR (Nat.le_of_lt hτl) (domainAtDet_readX_eq hR (hu ▸ hdm)) hw.isolated
       rcases htr with htr | ⟨hstable, htr⟩
-      · exact Or.inl (sim_transient hR hτl he' rfl rfl nofun hst' htime.2
-          (fun k c' d _rd _ hk => tickDom_domainAt hR k c' d _rd hk)
-          (fun k c' pc n cell w ds sc _ hek => specDom_domainAt hR k c' pc n cell w ds sc hek)
+      · exact Or.inl (sim_transient hR hτl he' rfl rfl nofun hst' hclk
           ht₀ (fun c' hout => simInv_ctrlFold hR.wf.domain (hother c' hout)) hfoldOut htr _
           (hrel.jump pc))
-      · exact Or.inr ⟨hstable, sim_transient_patched hR hτl he' rfl rfl nofun hst' htime.2
-          (fun k c' d _rd _ hk => tickDom_domainAt hR k c' d _rd hk)
-          (fun k c' pc n cell w ds sc _ hek => specDom_domainAt hR k c' pc n cell w ds sc hek)
+      · exact Or.inr ⟨hstable, sim_transient_patched hR hτl he' rfl rfl nofun hst' hclk
           ht₀ (fun c' hout => by
             obtain ⟨t', evs, hf, hr, hl, hm, hc⟩ := simInv_ctrlFold hR.wf.domain (hother c' hout)
             exact ⟨t', evs, ctrlFold_patched hf, hr, hl, hm, hc⟩)

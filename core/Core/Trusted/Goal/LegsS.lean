@@ -19,9 +19,8 @@ namespace Gabbro.Core.Goal
 
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
-/-- The declarations of program `p` in machine S's terms, as the trusted base reads them from its text
-    (context of each start address from the declared entries; recovery reads durable memory in
-    eight-byte words). -/
+/-- The declarations of program `p` in machine S's terms, as the trusted base reads them from its text (context of each
+    start address from the declared entries; recovery reads durable memory in eight-byte words). -/
 def CodeModel.sdeclOf (M : CodeModel) (p : String) : S.SDecl :=
   let d := Decl.ofText p
   { ctxOf := M.srules.ctxOf p (entriesOfText p), outside := fun c => d.outside c && decide (c < 2 ^ 64),
@@ -32,17 +31,20 @@ def CodeModel.sdeclOf (M : CodeModel) (p : String) : S.SDecl :=
     deterministic := d.deterministic, faults := d.faults, random := d.random, ends := d.ends,
     terminates := d.terminates, expected := d.expected, privacy := d.privacy, guess := d.guess,
     qlabel := labelOfText p, durable := durableOfText p, switches := d.switches,
-    device := fun c => (devicesOfText p).any fun dv => dv.2.1 == c, channel := d.channel }
+    device := fun c => (devicesOfText p).any fun dv => dv.2.1 == c, channel := d.channel,
+    openFrequency := opensFrequency p }
+/-- The host contract `p` names in the catalogue; a text that names none has the generic one. -/
+def contractOf (p : String) : S.OsContract := (S.osCatalogue (osOfText p)).getD S.genericContract
 /-- The memory `p` is loaded with: what its image asks for, in whole pages of the user range; a file that asks for
     anything else is loaded without. -/
 def CodeModel.loaded (M : CodeModel) (p : String) : List (Nat × Nat) :=
-  ((M.ownMemory p).filter fun r => 2 ^ 32 ≤ r.1 ∧ r.1 % 4096 = 0 ∧ r.2 % 4096 = 0 ∧
-    r.1 + r.2 ≤ 2 ^ 47).toList
+  let page := (contractOf p).io.pageBytes
+  ((M.ownMemory p).filter fun r => 2 ^ 32 ≤ r.1 ∧ r.1 % page = 0 ∧ r.2 % page = 0 ∧ r.1 + r.2 ≤ 2 ^ 47).toList
 /-- `p`'s selected host contract, the text's durable region being the persistently backed memory (every
     other byte is lost at a crash); no contract named selects index `0` (`osOfText` folds from `0`), the
     generic contract — so the default does apply to such a text. -/
 def CodeModel.scontract (M : CodeModel) (p : String) : S.OsContract :=
-  { (S.osCatalogue (osOfText p)).getD S.genericContract with
+  { contractOf p with
     persistent := fun x => match durableOfText p with
       | some (b, n) => decide (8 * b ≤ x ∧ x < 8 * b + 8 * n)
       | none => false,
@@ -62,31 +64,32 @@ def CodeModel.simage (M : CodeModel) (p : String) : S.SImage :=
 noncomputable def CodeModel.rowsOfS (M : CodeModel) (p : String) : List Nat :=
   M.rowsOf p
 /-- The durable region of text `p` is mappable on S as the catalogue contracts map it (in words: positive size, a
-    4 KiB-aligned byte base `8 * b` at or above `2 ^ 32`, and a byte end at or below `2 ^ 47`): a condition of the
-    target S, so it stands with the goal over S and not among the language's declarations. -/
+    byte base `8 * b` at the start of a page and at or above `2 ^ 32`, and a byte end at or below `2 ^ 47`): a condition
+    of the target S, so it stands with the goal over S and not among the language's declarations. -/
 def durableMappableS (p : String) : Prop :=
-  ∀ b n, some (DeclLine.durable b n) ∈ declsOf p → 0 < n ∧ 512 ∣ b ∧ 2 ^ 29 ≤ b ∧ b + n ≤ 2 ^ 44
+  ∀ b n, some (DeclLine.durable b n) ∈ declsOf p → 0 < n ∧
+    (contractOf p).io.pageBytes ∣ 8 * b ∧ 2 ^ 29 ≤ b ∧ b + n ≤ 2 ^ 44
 
-/-- S hardware admitted by `p`'s selected rows (`rowsOfS`): a choice those rows admit, clause by clause below (4096-byte
-    pages, image below `2 ^ 32`, faults/crashes, timing and speculation fields, confinement, buffered stores, rows
-    7/18/20 bound to their fields, rows 24–27 bound to their fields where selected — every accepted text selects all
-    four, so on S none of those steps occurs; `S.OutsideKeeps` removes the runs in which an undeclared party accesses
-    memory or a confined one does through no open window, which rows 24 and 0 justify); row 22 binds the contract
-    (`scontract`: no signal ends a blocking call where it is selected); rows 28–30 bound to their fields where selected
-    (a monotonic clock, stable hardware, no partial reset), and a partitioned shared memory system where rows 1 or 2 are
-    selected). Row 28 is carried by A and B: S has no wall clock of its own, so its `clockJump` step is occurrence-only
-    (no S leg rests on the monotonic-clock clause). No counter exposed, no supervisor access: duties in PERFECT-MODEL
-    §7. -/
+/-- S hardware admitted by `p`'s selected rows (`rowsOfS`): a choice those rows admit, clause by clause below (the
+    pages of its host contract, image below `2 ^ 32`, faults/crashes, timing and speculation fields, confinement,
+    buffered stores, rows 7/18/20 bound to their fields, rows 24–27 bound to their fields where selected — every
+    accepted text selects all four, so on S none of those steps occurs; `S.OutsideKeeps` removes the runs in which an
+    undeclared party accesses memory or a confined one does through no open window, which rows 24 and 0 justify); row
+    22 binds the contract (`scontract`: no signal ends a blocking call where it is selected); rows 28–30 bound to
+    their fields where selected (a monotonic clock, stable hardware, no partial reset), and a partitioned shared
+    memory system where rows 1 or 2 are selected). Row 28 is carried by A and B: S has no wall clock of its own, so
+    its `clockJump` step is occurrence-only (no S leg rests on the monotonic-clock clause). No counter exposed, no
+    supervisor access: duties in PERFECT-MODEL §7. -/
 def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
   ∃ h, (∀ i ∈ M.rowsOfS p, (catalogue i).holds h) ∧ h.PlatformOk ∧ (hw.freeTold = fun _ _ => false) ∧ hw.hash = h.hash
     ∧ hw.mac = h.mac ∧
-    hw.keyOf = h.keyOf ∧ hw.pageBytes = 8 * h.pageWords ∧ hw.pageBytes = 4096 ∧
+    hw.keyOf = h.keyOf ∧ hw.pageBytes = 8 * h.pageWords ∧ hw.pageBytes = (contractOf p).io.pageBytes ∧
     (hw.crashes = true → h.crashes = true) ∧
     (hw.faults = true → h.faults = true) ∧ (hw.cpuFaults = true → h.cpuFaults = true) ∧
     (∀ i, hw.retAddr i < 2 ^ 32) ∧
     (∀ i j, ((M.simage p).code i).isSome → ((M.simage p).code j).isSome → i < j → hw.retAddr i < hw.retAddr j) ∧
-    ((∃ i ∈ M.rowsOfS p, i % 32 = 5) → hw.doit = true ∧ hw.fixedFreq = true ∧ hw.valPrefetch = false ∧
-      hw.storeBypass = false) ∧
+    (5 ∈ M.rowsOfS p → hw.doit = true ∧ hw.valPrefetch = false ∧ hw.storeBypass = false) ∧
+    (h.fixedFreq = true → hw.fixedFreq = true) ∧
     ((∃ i ∈ M.rowsOfS p, i % 32 = 10) → hw.specBarrier = true) ∧ ((∃ i ∈ M.rowsOfS p, i % 32 = 15) → hw.sampling =
       false ∧ hw.divStaleSafe = true) ∧
     ((∃ i ∈ M.rowsOfS p, i % 32 = 12) → hw.specFollowsCode = true ∧ hw.rsbSafe = true ∧ hw.bhiSafe = true) ∧
@@ -279,13 +282,12 @@ def CodeModel.MayStandStill (M : CodeModel) (p : String) (hw : S.SHw) (st : Nat 
 def CodeModel.StallsAsA (M : CodeModel) (p : String) : Prop :=
   ∀ os hw st lb k c n, M.StandsStillS p os hw st lb k c n → M.MayStandStill p hw st lb c n
 /-- `p` runs on S as meant, from every content of its durable region, the same in both runs (`initOn`): every S run
-    (contract-keeping OS, row-admitted hardware) exchanges with the outside, in
-    one order context by context, what some A run does, each program context realises the same marked operations
-    in order (ends/domains tied by `EndRel`), and no thread asks what its context did not (`Matches`). Plain memory
-    behaviour between marks is not tied (no register/PC/memory
-    correspondence yet), and a thread stands still for ever only where A's context may (`StallsAsA`). Forward:
-    outside-step values untied (backward demands byte equality); host-call stores tied. An S trap has no A image, so
-    forward runs have none. (Full discussion in PERFECT-MODEL §7.) -/
+    (contract-keeping OS, row-admitted hardware) exchanges with the outside, in one order context by context, what some
+    A run does, each program context realises the same marked operations in order (ends/domains tied by `EndRel`), and
+    no thread asks what its context did not (`Matches`). Plain memory behaviour between marks is not tied (no
+    register/PC/memory correspondence yet), and a thread stands still for ever only where A's context may (`StallsAsA`).
+    Forward: outside-step values untied (backward demands byte equality); host-call stores tied. An S trap has no A
+    image, so forward runs have none. (Full discussion in PERFECT-MODEL §7.) -/
 def CodeModel.SRealises (M : CodeModel) (p : String) : Prop :=
   (∀ os hw tr s, S.OsOk (M.scontract p) os → M.hwOkS p hw → S.SRun (M.simage p) os hw (S.SState.start os) tr s →
     S.OutsideKeeps tr (M.simage p) hw hw.confined → S.InEnvelope (M.simage p) tr →

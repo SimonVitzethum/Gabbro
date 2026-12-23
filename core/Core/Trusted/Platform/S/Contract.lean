@@ -236,7 +236,8 @@ def genericContract : OsContract where
       blocks := fun n _ => n == 0
       looks := fun n args => decide (n = 9 ∧ args.getD 2 0 ≠ 0)
       unmaps := fun n args => if n = 10 then some (args.getD 0 0, args.getD 1 0) else none
-      awaits := fun n args => if n = 11 then some (args.getD 0 0) else none }
+      awaits := fun n args => if n = 11 then some (args.getD 0 0) else none
+      pageBytes := 4096 }
   spawnCall := 3
   exitCall := 4
   zeroesMaps := true

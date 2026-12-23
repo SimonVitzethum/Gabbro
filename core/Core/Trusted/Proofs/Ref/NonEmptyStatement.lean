@@ -2,29 +2,13 @@ module
 
 public import Core.Trusted.Properties2
 
-/- Textbook forms over `Ref` runs that no guarantee of the goal reads: the clock readings and time isolation in two-run
-  form, public inputs and outputs with progress-insensitive noninterference, and the statements that no property of
+/- Textbook forms over `Ref` runs that no guarantee of the goal reads: public inputs and outputs with
+    progress-insensitive noninterference, and the statements that no property of
   machine A is decoration. The proofs live beside this file (`NonEmpty`, `NonEmpty2`, `TextbookProofs`). -/
 
 @[expose] public section
 
 namespace Gabbro.Core.Ref
-
-/-- The clock readings of the contexts of domain `d` along a run from `s`. -/
-def obsOf (d : Domain) : State → Run → List Nat
-  | _, [] => []
-  | s, st :: rest =>
-      (match st with
-        | .clockRead c o => if s.dom c = d then [o] else []
-        | _ => []) ++ obsOf d (st.apply s) rest
-
-/-- Time isolation, two-run form: in an isolated domain, the clock readings are a function of the domain's own step
-    durations; no other domain's timing is visible. A
-    textbook form for the proofs; the goal states the stronger prefix form (`ClockPrefix`), under which the
-    readings are the start's elapsed time plus the domain's own durations before each read. -/
-def TimeIsolation (isolated : Domain → Prop) (runs : State × Run → Prop) : Prop :=
-  ∀ a b, runs a → runs b → ∀ d, isolated d → durOf d a.1 a.2 = durOf d b.1 b.2 →
-    obsOf d a.1 a.2 = obsOf d b.1 b.2
 
 /-- The public inputs of a run. -/
 def lowInputs (steps : Run) : List Nat :=
@@ -58,7 +42,7 @@ def RefNonEmptyStatement : Prop :=
   (∃ init steps, ¬ CryptoHygienic init steps) ∧
   (∃ init steps, ¬ Erasure (fun _ => false) init steps) ∧
   (∃ init steps, ¬ Confinement init steps) ∧
-  (∃ isolated runs, ¬ TimeIsolation isolated runs) ∧
+  (∃ isolated clock runs, ¬ ClockPrefix isolated clock runs) ∧
   (∃ budget init steps, ¬ BudgetsMet budget init steps) ∧
   (∃ runs, ¬ NI runs) ∧
   (∃ init steps, ¬ ClausesHold init steps) ∧

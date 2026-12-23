@@ -46,7 +46,7 @@ theorem act_acts {e : Option CEv} (hu : World decl hw.pageWords u.ref) (h : CSte
       rw [hu.started] at h3
       exact decide_eq_true_eq.mp h3
     subst h0
-    exact ⟨i, _, h4, h5, _, u.wallTimeline, r, i.readsArrival,
+    exact ⟨i, _, h4, h5, _, (u.ref.clockTicks hw.isolated 0), r, i.readsArrival,
       exec_eq h6 (by show upd u.ctl 0 l 0 = l; exact upd_self ..), rfl, rfl⟩
   | _ =>
     obtain ⟨_, _, _, _, _, _, _, h⟩ := ha

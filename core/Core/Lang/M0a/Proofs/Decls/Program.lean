@@ -154,7 +154,11 @@ theorem Prog.Ok.checked : p.header = .ok () ∧ ∃ ways, p.body.check p.decls .
   obtain ⟨_, h, _⟩ := bind_ok hp.accept
   obtain ⟨ways, h1, h⟩ := bind_ok h
   obtain ⟨_, h2, h⟩ := bind_ok h
-  exact ⟨h, ways, h1, need_ok h2⟩
+  refine ⟨h, ways, ?_, need_ok h2⟩
+  rw [Prog.ways] at h1
+  split at h1
+  · cases h1
+  · exact h1
 
 theorem Prog.Ok.linked : ∀ l ∈ p.links, l.party ∈ p.parties := by
   have h := hp.checked.1

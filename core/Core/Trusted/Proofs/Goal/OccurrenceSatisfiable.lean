@@ -98,11 +98,11 @@ theorem cevOccurs_erfuellbar (e : CEv)
   | physObsCF c pc nxt => exact absurd rfl (hcf c pc nxt)
   | glitchPc c pc r v cap npc => exact absurd rfl (hgp c pc r v cap npc)
   | clockJump c d =>
-    exact ⟨aCode, declIso, { hwIso with wall := fun tl => if tl = [] then 1 else 0 },
+    exact ⟨aCode, declIso, { hwIso with clock := fun _ tl => if tl = [] then 1 else 0 },
       codeInit aCode (fun _ => 0), _, _,
-      @CStep.clockJump aCode declIso { hwIso with wall := fun tl => if tl = [] then 1 else 0 }
+      @CStep.clockJump aCode declIso { hwIso with clock := fun _ tl => if tl = [] then 1 else 0 }
         (codeInit aCode (fun _ => 0)) c d
-        (by show (0 : Nat) < 1 + d; omega), rfl,
+        ⟨0, [], by show (0 : Nat) < 1; omega⟩, rfl,
       (by show hwIso.noUndeclaredAccess = true; exact rfl),
       (by show hwIso.residentPrivate = true; exact rfl),
       (by show hwIso.noPhysicalObservation = true; exact rfl),

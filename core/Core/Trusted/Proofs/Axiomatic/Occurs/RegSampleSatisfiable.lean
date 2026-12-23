@@ -35,7 +35,7 @@ theorem regSampleCOccurs_erfuellbar :
       hw.noUndeclaredAccess = true ∧ hw.residentPrivate = true ∧
       hw.noPhysicalObservation = true ∧ hw.noRestore = true := by
   have htr := Transient.regSample (code := regSampleCode) (hw := { hwIso with specWindow := 1 })
-    (s := aU0.ref.withRegs declIso aU0.ctl) (c := 0) (tl := aU0.wallTimeline)
+    (s := aU0.ref.withRegs declIso aU0.ctl) (c := 0) (tl := [])
     (l := { aU0.ctl 0 with pc := (aU0.ctl 0).pc })
     (w := aU0.uarch (({ hwIso with specWindow := 1 } : Hw).timingCell (aU0.ref.dom 0))) (done := []) (fw := [])
     1 0 (by rfl : regSampleCode.instr ({ aU0.ctl 0 with pc := (aU0.ctl 0).pc }).pc =

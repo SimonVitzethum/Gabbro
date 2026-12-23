@@ -162,7 +162,7 @@ theorem refinesS_accepted {M : CodeModel} (h30 : ∀ p, M.accepts p → ∃ i �
   intro p hw os ha hh ho tr hr
   obtain ⟨⟨⟨s, h1⟩, h2⟩, h3⟩ := hr
   obtain ⟨g1, g2⟩ := hg p hw os ha hh ho tr s h1 h2 h3
-  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, k30, -⟩ := hh
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, k30, -⟩ := hh
   exact ⟨h1.whole g1.memSafe g2.sharedMarked g2.cryptoHygiene.2.2.2.2.2.2.2.2.2.2.2.1 ho.mapsAgree
     (fun n args q h => (ho.unmapsAgree n args).symm.trans h) ho.loads (k30 (h30 p ha)), h1.regionsWhole g1.memSafe g1.disjoint g2.sharedMarked⟩
 
@@ -184,7 +184,7 @@ theorem rearrangedS_accepted {M : CodeModel} (h7 : ∀ p, M.accepts p → ∃ i 
           ((tr'.placed (M.simage p) os).filter fun x => (implS (M.simage p) os hw).actor x.2 == some c) := by
   intro p hw os ha hh ho tr t h1 h2 h3 hf
   obtain ⟨g1, g2⟩ := hg p hw os ha hh ho tr t h1 h2 h3
-  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, k7, -, -, k29, k30, -⟩ := hh
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, k7, -, -, k29, k30, -⟩ := hh
   obtain ⟨tr', t', j1, j2, j3, j4⟩ := h1.rearranged g1.memSafe g2.sharedMarked
       g2.cryptoHygiene.2.2.2.2.2.2.2.2.2.2.2.1 ho.mapsAgree
     (fun n args q h => (ho.unmapsAgree n args).symm.trans h) ho.loads

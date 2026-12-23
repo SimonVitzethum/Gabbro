@@ -122,7 +122,8 @@ theorem Since.acts (h : Since p hw u) (he : u.ref.ended 0 = false) :
     cases this
   have hform := hp.instrForm hi
   obtain ⟨r, m, hx⟩ := exec_some (hw := hw) hp hw' (s := u.ref) (l := (u.ctl 0).atJoin (elaborateText p.text))
-    (d := hw.dur i (u.uarch (hw.timingCell (u.ref.dom 0))) (ctlView u.ref (u.ctl 0) i)) (tl := u.wallTimeline) hform
+    (d := hw.dur i (u.uarch (hw.timingCell (u.ref.dom 0))) (ctlView u.ref (u.ctl 0) i))
+        (tl := u.ref.clockTicks hw.isolated 0) hform
   refine ⟨_, _, _, _, _, _, _, .act hnf hc.main h0 he hi hx, ?_⟩
   cases hx <;> first
     | exact .inl ⟨_, rfl⟩

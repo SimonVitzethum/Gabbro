@@ -1,6 +1,7 @@
 module
 
 public import Core.Lang.M0a.Check
+public import Core.Trusted.Platform.S.Contract
 
 /-
   The checker of statements and programs. The check of a block returns the places at which the control reaches its end,
@@ -96,9 +97,13 @@ def letTy (g : Decls) (vars : List Slot) (e : Num) : Option Ty → Res Ty
     | some t => return t
     | none => .error .typeNeeded
 
-/-- The words the living arrays may take, each at least one. -/
+/-- The words of the whole pages the host maps for `n` words. A text of the stage names no host contract, so its host
+    keeps the generic one. -/
+def wholePages (n : Nat) : Nat := S.genericContract.io.mappedWords (8 * n)
+
+/-- The words the living arrays may take, each at least one and in whole pages. -/
 def held (vars : List Slot) : Nat :=
-  (vars.map fun s => match s.shape with | .arr _ n => n | _ => 0).sum
+  (vars.map fun s => match s.shape with | .arr _ n => wholePages n | _ => 0).sum
 
 /-- The index `e` of the array `a`, below its length. -/
 def indexOk (g : Decls) (vars : List Slot) (len : Term) (e : Num) (f : Facts) : Res Facts := do
@@ -194,7 +199,8 @@ def Body.check (g : Decls) : Body → Place → Res (List Place)
     e.asked g p.vars .usize
     let (s, f) ← e.eval false p.vars p.facts
     let most := max 1 (f.high s).toNat
-    need (f.bot || decide (held p.vars + most ≤ g.memory)) .budgetExceeded
+    let needed := held p.vars + wholePages most
+    need (f.bot || decide (needed ≤ g.memory)) (.memoryNeeded needed)
     let ws ← h.check g { p with facts := f }
     need ws.isEmpty .handlerFallsThrough
     newName g p.vars a

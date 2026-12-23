@@ -20,7 +20,7 @@ def Prog.asker : Prog :=
 
 /-- Fills an array in a loop, reads it back, and sends what it read if it is what was written. -/
 def Prog.filler : Prog :=
-  ⟨true, [(['d'], 1)], [['p']], [⟨['c'], false, ['p']⟩], ['m'], ['d'],
+  ⟨true, [(['d'], 512)], [['p']], [⟨['c'], false, ['p']⟩], ['m'], ['d'],
     .letNum ['n'] true (some .u64) (.lit 0) <|
     .alloc ['a'] true (.lit 1) .ret <|
     .loop ⟨⟨.lt, .var ['n'], .lit 1⟩, []⟩ [⟨⟨.le, .var ['n'], .lit 1⟩, []⟩] (.bin .sub (.lit 1) (.var ['n']))

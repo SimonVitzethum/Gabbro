@@ -15,8 +15,9 @@ namespace Gabbro.Core.Lang.M0a
 
 open Gabbro.Core.Ref
 
-/-- The memory limit: the `memory` of the domain, a word for each register, and one for each level of nesting. -/
-def Prog.limit (p : Prog) : Nat := p.decls.memory + p.lowBody.2 + p.code.depth
+/-- The memory limit: the `memory` of the domain, and whole pages with a word for each register and one for each level
+    of nesting. -/
+def Prog.limit (p : Prog) : Nat := p.decls.memory + wholePages (p.lowBody.2 + p.code.depth)
 
 /-- The most words a memory limit may have: 2 TiB. The host of machine S maps each allocation as whole pages in one
     piece between `2 ^ 32` and `2 ^ 47`, so far fewer words than a register can count. Up to this limit there is always

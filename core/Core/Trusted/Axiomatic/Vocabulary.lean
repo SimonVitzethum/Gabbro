@@ -175,13 +175,12 @@ inductive Ev where
     restore or rollback, a fork or a duplicate, key and nonce bookkeeping included; the second
     use of a rewound key is what the hygiene legs see. Only hardware without the row admits it. -/
   | restore
-  /-- The wall clock jumps by the timeline entry `(c, d)`; only hardware deviating from row 28
-    (`monotonicClock`) at that timeline takes it. In no program order. -/
+  /-- The clock jumps back: only hardware whose clock can show less after a further entry `(c, d)`, so without row 28
+    (`monotonicClock`). In no program order. -/
   | clockJump (c d : Nat)
-  /-- A partial reset of any started context `d`, program or device: on A and B the words of the
-    cells it created become zero, its handles are gone, all queued device writes are forgotten and
-    its cached translations are kept, and it starts again at its entry; only hardware without
-    row 30 (`noPartialReset`) takes it. In the program order of `d`, as in A. -/
+  /-- A partial reset of any started context `d`, program or device: on A and B the words of the cells it created become
+  zero, its handles are gone, all queued device writes are forgotten and its cached translations are kept, and it starts
+  again at its entry; only hardware without row 30 (`noPartialReset`) takes it. In the program order of `d`, as in A. -/
   | resetDev (d : Ctx)
   /-- An allocation whose contents are not zeroed (hardware without row 31, `zeroesFresh`): created as
     `alloc`, but its words take the free contents `content`, read at top label while unwritten. -/
@@ -196,10 +195,9 @@ inductive Ev where
     cleared control (`Ended` in `Thread/Base2`), so a read after its end finds every register empty; a preempted thread
     keeps its control and is protected only by this row gate. -/
   | undRegRead (c : Ctx) (r v : Nat)
-  /-- The host maps the physical range `[phys, phys + size)` also at `[virt, virt + size)`
-    (row 25, `residentPrivate`: remapping, merging or aliasing of pages): in no context's
-    program order. An access at a virtual address in it (virtual ≠ physical) is through the
-    foreign mapping and never typed (`Typed`). Only hardware without the row admits it. -/
+  /-- The host maps the physical range `[phys, phys + size)` also at `[virt, virt + size)` (row 25, `residentPrivate`:
+  remapping, merging or aliasing of pages): in no context's program order. An access at a virtual address in it (virtual
+  ≠ physical) is through the foreign mapping and never typed (`Typed`). Only hardware without the row admits it. -/
   | aliasPage (virt phys size : Nat)
   /-- A party observes the control flow of context `c` physically — address `pc`, next address `next` (row 26,
     `noPhysicalObservation`): a trace decoding control flow with no word observed, at observer level zero (`Obs.physCF`

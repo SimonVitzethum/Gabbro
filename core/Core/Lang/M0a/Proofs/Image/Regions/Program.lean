@@ -1,7 +1,7 @@
 module
 
 public import Core.Lang.M0a.Proofs.Image.Legs.Program
-public import Core.Lang.M0a.Proofs.Image.Regions.Memory
+public import Core.Lang.M0a.Proofs.Image.Regions.Lent
 public import Core.Lang.M0a.Proofs.Image.Regions.Reach
 
 /-
@@ -63,13 +63,36 @@ theorem prog_traced (hos : S.OsOk (M.scontract p.text) os) (hh : M.hwOkS p.text 
     rw [state_at hq] at h3
     exact no_alias (h2 hq) (hs.own _ (List.mem_of_getElem? hq)) h3
 
+omit hr in
+/-- The pages the image is loaded with hold its private memory. -/
+theorem loadedWords_text (d : Nat) : S.loadedWords (M.simage p.text) d ≤ wholePages p.code.slots := by
+  rw [S.loadedWords]
+  split
+  · have h1 : (M.simage p.text).loaded = _ := loaded_text M ho hp
+    have h2 : (M.simage p.text).io = (contractOf p.text).io := by
+      rw [CodeModel.simage, image_io, CodeModel.scontract]
+    rw [h2]
+    by_cases h0 : p.code.slots = 0
+    · rw [h1, if_pos h0]
+      exact Nat.zero_le _
+    · rw [h1, if_neg h0, List.map_singleton, List.sum_singleton]
+      rw [mapped_wholePages (contractOf_page _)]
+  · exact Nat.zero_le _
+
 /-- The memory of a program at every place of its walk. -/
 theorem prog_rooms {T : Mid → Due → Pt → Prop} {f : Nat → Place} (K : Traced (treeImg p.code) T (.first p.code)
       (.first p.code.slots) (M.simage p.text) os hw tr s f) : S.MemoryWithin tr (M.simage p.text) := by
-  refine K.memoryWithin (M := p.decls.memory) (fun i hi => (K.walk.always (within_first hp)
-    (fun _ _ _ h h' => h'.step h) i hi).sum) fun d lim h => ?_
-  rw [simage_memLimit] at h
-  exact limit_fits hp.headed (R := d) h
+  have rooms := fun i hi => (K.walk.always (within_first hp) (fun _ _ _ h h' => h'.step h) i hi).sum
+  have fits : ∀ d lim, (M.simage p.text).decl.memLimit d = some lim →
+      wholePages p.code.slots + p.decls.memory ≤ lim := fun d lim h => by
+    rw [simage_memLimit] at h
+    exact limit_fits hp.headed (R := d) h
+  refine ⟨K.hostWithin (M := p.decls.memory) ?_ rooms fun d lim h =>
+      Nat.le_trans (Nat.add_le_add_right (loadedWords_text M ho hp d) _) (fits d lim h),
+    K.marksWithin (M := p.decls.memory) (fun i hi => Nat.le_trans (sum_wholePages _ _) (rooms i hi)) fun d lim h =>
+      Nat.le_trans (Nat.add_le_add_right (le_wholePages _) _) (fits d lim h)⟩
+  rw [Due.first]
+  split <;> rfl
 
 omit hp
 

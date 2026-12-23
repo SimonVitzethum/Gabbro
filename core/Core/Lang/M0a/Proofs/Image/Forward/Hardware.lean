@@ -1,6 +1,7 @@
 module
 
 public import Core.Lang.M0a.Proofs.Image.OnA.Back
+import Core.Trusted.Proofs.Platform.S.Whole.Pages
 
 /-
   The premises about the hardware in the second part of `SRealises` hold together for every accepted text, with crashes
@@ -78,8 +79,9 @@ theorem keeping_ok (M : CodeModel) {t : String} {h : Hw} {c : Bool}
     exact hij
   generalize hR : M.rowsOfS t = rows at *
   rw [CodeModel.hwOkS, hR]
-  exact ⟨paged h c, hrow, paged_ok hp, rfl, rfl, rfl, rfl, paged_words, rfl, id, nofun, nofun, keeping_ret_lt, hmono,
-    fun _ => ⟨rfl, rfl, rfl, rfl⟩, fun _ => rfl, fun _ => ⟨rfl, rfl⟩, fun _ => ⟨rfl, rfl, rfl⟩, fun _ => rfl,
+  exact ⟨paged h c, hrow, paged_ok hp, rfl, rfl, rfl, rfl, paged_words, (contractOf_page _).symm, id, nofun, nofun,
+      keeping_ret_lt, hmono,
+    fun _ => ⟨rfl, rfl, rfl⟩, fun _ => rfl, fun _ => rfl, fun _ => ⟨rfl, rfl⟩, fun _ => ⟨rfl, rfl, rfl⟩, fun _ => rfl,
     fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl,
     fun _ => rfl, fun _ => rfl, fun _ => rfl, ⟨0, rfl⟩, keeping_confined, rfl, fun _ _ => rfl⟩
 

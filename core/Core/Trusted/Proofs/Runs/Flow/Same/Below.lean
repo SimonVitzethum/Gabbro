@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Axiomatic.Thread
+public import Core.Trusted.Proofs.Code.ClockTicks
 public import Core.Trusted.Proofs.Ideal.Later.Later
 
 /-
@@ -136,16 +137,13 @@ theorem uarchAt {i : Nat} (hi : i ≤ n) (cell : Nat) : y.uarchAt i cell = x.uar
 theorem timelineBefore {i : Nat} (hi : i ≤ n) : y.timelineBefore i = x.timelineBefore i :=
   filterMap_agree fun k hk => by rw [L.range hi hk]
 
-theorem elapsedWith {i : Nat} (hi : i ≤ n) {f g : Nat → Nat} (dm : Nat)
-    (hf : ∀ k p, k < i → (x.event k).bind Ev.tickOf = some p → f k = g k) :
-    y.elapsedWith f dm i = x.elapsedWith g dm i := by
-  rw [Execution.elapsedWith, Execution.elapsedWith]
-  congr 1
-  refine List.map_congr_left fun k hk => ?_
-  rw [L.range hi hk]
-  cases h : (x.event k).bind Ev.tickOf with
-  | none => rfl
-  | some p => rw [hf k p (List.mem_range.mp hk) h]
+theorem startNo {i : Nat} (hi : i ≤ n) : y.startNo i = x.startNo i :=
+  startNo_congr fun k hk => congrArg (Option.any _) (L.event k (Nat.lt_of_lt_of_le hk hi))
+
+theorem ticksBy {i : Nat} (hi : i ≤ n) {q q' : Ctx × Nat → Nat → Bool}
+    (hq : ∀ k p, k < i → x.tickAt k = some p → q' p k = q p k) : y.ticksBy q' i = x.ticksBy q i :=
+  ticksBy_congr (fun k hk => congrArg (Option.bind · Ev.tickOf) (L.event k (Nat.lt_of_lt_of_le hk hi)))
+    (fun k hk => congrArg (Option.any _) (L.event k (Nat.lt_of_lt_of_le hk hi))) hq
 
 theorem visibleUpdate {i : Nat} (hi : i ≤ n) (l : Nat) :
     visibleUpdate y.durRegion (y.upTo i) l = visibleUpdate x.durRegion (x.upTo i) l := by

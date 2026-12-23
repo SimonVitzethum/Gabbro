@@ -59,9 +59,8 @@ public import Core.Trusted.Axiomatic.FlowB
   selected row is silently switched off. Row 31 (`zeroesFresh`) likewise always: without it a fresh
   allocation's contents are the free memory contents, read at top label while unwritten. Row 28
   (`monotonicClock`) holds for every text that reads the clock: without it a `clockJump` step may move
-  the wall clock, backwards included; the wall may jump at any act, and idle passage is represented
-  at act boundaries. Row 30 (`noPartialReset`) holds for every text: without it a `resetDev` step
-  resets one started context, program or device, mid-run while the rest runs on, and a warm
+  the clock backwards; idle passage is represented at act boundaries. Row 30 (`noPartialReset`) holds for every text:
+  without it a `resetDev` step resets one started context, program or device, mid-run while the rest runs on, and a warm
   restart (`crashWarm`) leaves device translation caches and queued writes alive. The remaining S/host
   duties are as `LegsS` states the fields and PERFECT-MODEL §7 states the duties. Row 23 is the
   assumption (keyed hash/key store, never a `PlatformOk` premise; PERFECT-MODEL §7). Randomness is

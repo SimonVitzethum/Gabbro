@@ -39,7 +39,8 @@ theorem not_stays_of_no_spawn {x : Execution} (h : ∀ s c₀ c d, x.event s ≠
 def BParams.hwPlain : Hw :=
   { dur := fun _ _ => 1, timingCell := fun _ => 0, touch := fun w _ _ => w, isolated := fun _ => false,
     hash := fun a b => a + b, confined := fun _ => false, faults := false,
-    outsideTouches := fun _ => false, wall := fun _ => 0, cpuFaults := false, crashes := false,
+    outsideTouches := fun _ => false, wall := fun _ => 0, clock := fun _ _ => 0,
+    cpuFaults := false, crashes := false,
     specBarrier := false, mca := false }
 
 /-- The declarations the legs of B read, and the hardware choice outside clearance is read at (its page

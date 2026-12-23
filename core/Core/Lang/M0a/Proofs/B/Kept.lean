@@ -79,7 +79,7 @@ theorem Ran.guarantees (hp : p.Ok) (hs : Selected p.text hw) (R : Ran p hw t0 x)
   have hdom : x.domain0 = domainsOfText p.text := by
     obtain ⟨_, _, X⟩ := R.run
     exact X.parts.2.2.2.1
-  have hbd : p.decls.memory ≤ p.limit := Nat.le_trans (Nat.le_add_right _ _) (Nat.le_add_right _ _)
+  have hbd : p.decls.memory ≤ p.limit := Nat.le_add_right _ _
   have hpd := fun c => Headed.partyDomain (c := c) hp.headed fun _ h h' => p.mem_domain ⟨h, h'⟩
   have ho := fun i e he hh => R.others hp hs (i := i) (e := e) he hh
   have ht : ∀ c, (Decl.ofText p.text).outside c = false → ∃ evs, x.EventsOf c evs := fun c h => by

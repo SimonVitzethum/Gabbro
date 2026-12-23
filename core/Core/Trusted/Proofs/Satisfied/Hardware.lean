@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Goal.LegsS
 public import Core.Trusted.Proofs.Platform.Hardware
 public import Core.Trusted.Proofs.Platform.S.Contract
+public import Core.Trusted.Proofs.Platform.S.Whole.Pages
 
 /-!
   The hardware and the host the witnesses run on: a choice of A's hardware on which every row holds that a well-formed
@@ -24,7 +25,7 @@ def Kept (i : Nat) : Prop := (i % 32 = 4 → 0 < i / 32) ∧ (i % 32 = 6 → i /
 def goodHw (h : Hw) (blind : Bool) (lvl rev : Nat → Nat) : Hw :=
   { h with
     pageWords := 512, dur := fun _ _ _ => 1, timingCell := fun d => d, touch := fun _ _ _ => 0
-    wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0
+    wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, clock := fun _ => countingClock 0 1, fixedFreq := true
     isolated := fun _ => true, confined := fun _ => true, outsideTouches := fun _ => false
     faults := false, cpuFaults := false, crashes := false
     mca := true, storeBypass := false, bufferSampling := false, specBarrier := true, specFollowsCode := true
@@ -51,8 +52,14 @@ theorem goodHw_row {h : Hw} (hc : h.CryptoOk) (blind : Bool) (lvl rev : Nat → 
   | 2, _ => exact ⟨fun _ hd => hd, rfl, rfl, rfl⟩
   | 3, _ => exact rfl
   | 4, _ => exact ⟨h4 rfl, fun _ _ _ => Nat.mul_pos (h4 rfl) (by omega)⟩
-  | 5, _ => exact ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, rfl,
-      fun _ _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ _ _ _ _ _ => rfl⟩
+  | 5, _ =>
+    show Row.holds (if i / 32 = 1 then _ else _) _
+    by_cases ha : i / 32 = 1
+    · rw [if_pos ha]
+      exact rfl
+    · rw [if_neg ha]
+      exact ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, rfl,
+        fun _ _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ _ _ _ _ _ => rfl⟩
   | 6, _ => exact ⟨by rw [h6 rfl]; omega, fun _ _ _ _ _ => (h6 rfl).symm⟩
   | 7, _ => exact rfl
   | 8, _ => exact rfl
@@ -75,10 +82,7 @@ theorem goodHw_row {h : Hw} (hc : h.CryptoOk) (blind : Bool) (lvl rev : Nat → 
   | 25, _ => exact rfl
   | 26, _ => exact rfl
   | 27, _ => exact rfl
-  | 28, _ => exact ⟨rfl, fun tl x => by
-      show _ ≤ (tl ++ [x]).foldl (fun acc p => acc + p.2) 0
-      rw [List.foldl_append]
-      exact Nat.le_refl _⟩
+  | 28, _ => exact countingClock_holds (fun _ => Nat.two_pow_pos 63) Nat.one_pos rfl
   | 29, _ => exact rfl
   | 30, _ => exact rfl
   | 31, _ => exact rfl
@@ -107,10 +111,11 @@ theorem rowsHold_good {h : Hw} (hc : h.CryptoOk) (M : CodeModel) (p : String) (h
 theorem hwOkS_good {h : Hw} (hc : h.CryptoOk) (M : CodeModel) (p : String) (hk : ∀ i ∈ rowsOfText p, Kept i)
     (hl : ∀ i, ((M.simage p).code i).isSome → i < 2 ^ 32) : M.hwOkS p (goodSHw h p) := by
   refine ⟨goodHw h false (fun _ => 0) (fun _ => 0), fun i hi => goodHw_row hc _ _ _ (hk i hi),
-    goodHw_platform h _ _ _, rfl, rfl, rfl, rfl, rfl, rfl, nofun, nofun, nofun,
+    goodHw_platform h _ _ _, rfl, rfl, rfl, rfl, rfl, (contractOf_page p).symm, nofun, nofun, nofun,
     fun i => Nat.mod_lt _ (Nat.two_pow_pos 32),
-    fun i j hi hj hij => ?_, fun _ => ⟨rfl, rfl, rfl, rfl⟩, fun _ => rfl, fun _ => ⟨rfl, rfl⟩, fun _ => ⟨rfl, rfl, rfl⟩,
-    fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ _ => rfl, fun _ => rfl, fun _ => rfl,
+    fun i j hi hj hij => ?_, fun _ => ⟨rfl, rfl, rfl⟩, fun _ => rfl, fun _ => rfl, fun _ => ⟨rfl, rfl⟩,
+    fun _ => ⟨rfl, rfl, rfl⟩, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl,
+    fun _ _ => rfl, fun _ => rfl, fun _ => rfl,
     fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, ⟨0, rfl⟩, fun c => ?_, rfl, fun _ _ => rfl⟩
   · show i % 2 ^ 32 < j % 2 ^ 32
     rw [Nat.mod_eq_of_lt (hl i hi), Nat.mod_eq_of_lt (hl j hj)]

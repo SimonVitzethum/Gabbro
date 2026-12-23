@@ -116,7 +116,7 @@ theorem replay (C : Option Ctx) {u v : CSys} {x : Option (CEv × Bool)} (hs : (i
           generalize u'.ref = s' at hf
           cases hf; rfl
         obtain ⟨w', r', hexec', hr⟩ := hexec.near (hw.dur i (u'.uarch (hw.timingCell (u'.ref.dom d)))
-          (ctlView u'.ref (u'.ctl d) i)) u'.wallTimeline ha
+          (ctlView u'.ref (u'.ctl d) i)) (u'.ref.clockTicks hw.isolated d) ha
         rw [← hcd] at hexec' hcode
         have hstep := CStep.act (code := code) (decl := decl) (hw := hw.under w') (u := u') (c := d)
           (fun h => hnf fun c' h1 h2 => by rw [← hen']; exact h c' (by rw [hst']; exact h1) h2) hout
@@ -246,16 +246,8 @@ theorem replay (C : Option Ctx) {u v : CSys} {x : Option (CEv × Bool)} (hs : (i
         exact ⟨True.intro, fun c hc => absurd hc (hCn c), fun _ => rfl⟩
       · exact ⟨_, _, ⟨_, w, .restore (u := u') h1, rfl⟩, .refl _, fun _ _ => rfl, fun d h => absurd h (hCn d),
           ⟨rfl, rfl, fun h => h⟩⟩
-  | @clockJump d n h1 =>
-      refine ⟨none, .refl _, fun r hr => (by cases hr), fun _ _ => rfl, fun u' ha hc => ?_⟩
-      have h2 : u'.wallTimeline.length ≠ (u'.wallTimeline ++ [(d, n)]).length := by
-        rw [List.length_append]
-        exact Nat.ne_of_lt (Nat.lt_succ_self _)
-      refine ⟨_, _, ⟨_, fun t => if t.length = u'.wallTimeline.length then w u.wallTimeline
-        else w (u.wallTimeline ++ [(d, n)]), .clockJump (u := u') (c := d) (d := n) ?_, rfl⟩, .refl _, hc,
-        fun _ _ => rfl, ⟨rfl, rfl, fun h => h⟩⟩
-      change (if _ then _ else _) < (if _ then _ else _) + n
-      rw [if_pos rfl, if_neg (Ne.symm h2)]
-      exact h1
+  | clockJump h1 =>
+      exact ⟨none, .refl _, fun r hr => (by cases hr), fun _ _ => rfl, fun u' ha hc =>
+        ⟨_, _, ⟨_, w, .clockJump (u := u') h1, rfl⟩, .refl _, hc, fun _ _ => rfl, ⟨rfl, rfl, fun h => h⟩⟩⟩
 
 end Gabbro.Core.Goal

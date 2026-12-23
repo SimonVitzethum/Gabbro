@@ -139,7 +139,7 @@ theorem declsWellFormed_of (hf : HeadFits limit parties links questions) {text :
       · exact absurd h h4
     · rcases h6 with h6 | h6
       · exact .inl h6
-      · exact .inr (.inr (.inr (.inr (.inr (.inr h6)))))
+      · exact .inr (.inr (.inr (.inr (.inr (.inr (.inl h6))))))
   · intro i j h1 h2
     exact ⟨fun h => absurd h (row h1).2.2.2.1, fun h => absurd h (row h1).2.2.2.1⟩
   · intro i h1 h

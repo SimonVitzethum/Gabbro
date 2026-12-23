@@ -138,13 +138,11 @@ theorem ExecutionOfFrom.snoc (h : ExecutionOfFrom code hw outside device clearan
     fun h => S.multiCopy hh ha ht ho (h20 h),
     fun i a b h => (old h).elim False.elim fun h => h21 i a b h.2,
     fun i l h => (old h).elim False.elim fun h => h22 i l h.2,
-    fun i c d h => (old h).elim False.elim fun h => ?_,
+    fun i c d h => (old h).elim False.elim fun h => h23 i c d h.2,
     fun i d h => (old h).elim False.elim fun h => h24 i d h.2,
     fun i l h => (old h).elim False.elim fun h => (simple h.2).elim,
     fun i a b c h => (old h).elim False.elim fun h => (simple h.2).elim,
     fun i a b h => (old h).elim False.elim fun h => (simple h.2).elim, fun d => ?_, rfl⟩
-  · rw [T.timelineBefore (Nat.le_of_lt h.1)]
-    exact h23 i c d h.2
   · by_cases hd : d = 0
     · subst hd
       refine ⟨evs ++ [(x.size, e)], ⟨fun i d h h' => ?_, fun p hp => ?_, List.pairwise_append.mpr

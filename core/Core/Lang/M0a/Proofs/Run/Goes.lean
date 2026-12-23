@@ -78,7 +78,7 @@ theorem step_cases {u v : CSys} {e : Option CEv} (hc : Calm decl hw) (hu : World
       rw [hu.started] at h3
       exact decide_eq_true_eq.mp h3
     subst h0
-    refine .inr ⟨i, h4, h5, _, u.wallTimeline, r, i.readsArrival, ?_, rfl, ?_⟩
+    refine .inr ⟨i, h4, h5, _, (u.ref.clockTicks hw.isolated 0), r, i.readsArrival, ?_, rfl, ?_⟩
     · exact exec_eq h6 (by show upd u.ctl 0 l 0 = l; exact upd_self ..)
     · rw [seen, h5]
       rfl
@@ -144,7 +144,7 @@ theorem act_step {u : CSys} {i : Instr} {r : Nat → Option Step} {l : Ctl} (hc 
     (fun _ hq => exec_ask (k := u.ctl 0) (h _ []) rfl hq) (fun _ _ => look_unfound) (.refl _)
   rw [List.append_nil] at hv
   have hl : upd u.ctl 0 l 0 = l := upd_self ..
-  exact ⟨_, _, i.readsArrival, hg, hv, ⟨_, u.wallTimeline, _, i.readsArrival,
+  exact ⟨_, _, i.readsArrival, hg, hv, ⟨_, (u.ref.clockTicks hw.isolated 0), _, i.readsArrival,
     exec_eq (h _ _) (by show upd u.ctl 0 l 0 = l; exact hl), rfl, rfl⟩, rfl⟩
 
 /-- After its end the program shows nothing more. -/

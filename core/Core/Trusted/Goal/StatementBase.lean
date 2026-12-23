@@ -78,33 +78,33 @@ def ForcedRandom17 (M : CodeModel) (p : String) : Prop :=
 def ForcedGuess17 (M : CodeModel) (p : String) : Prop :=
   ((∃ q a b k, (M.decl p).guess q = some (a, b, k)) → 17 ∈ rowsOfText p)
 
-/-- The crypto trigger forces rows 5, 10, 12, 15, 23. -/
+/-- The crypto trigger forces rows 5, 10, 12, 15, 23 and a stated frequency. -/
 def ForcedCrypto (M : CodeModel) (p : String) : Prop :=
   (CryptoTrigger M p → 5 ∈ rowsOfText p ∧ 10 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧
-    15 ∈ rowsOfText p ∧ 23 ∈ rowsOfText p)
+    15 ∈ rowsOfText p ∧ 23 ∈ rowsOfText p ∧ FrequencyStated p)
 
 /-- The crypto component without row 12: the row-12 pin's minus-form. -/
 def ForcedCryptoNo12 (M : CodeModel) (p : String) : Prop :=
   (CryptoTrigger M p → 5 ∈ rowsOfText p ∧ 10 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p ∧
-    23 ∈ rowsOfText p)
+    23 ∈ rowsOfText p ∧ FrequencyStated p)
 
 /-- The crypto component without row 23: the row-23 pin's minus-form. -/
 def ForcedCryptoNo23 (M : CodeModel) (p : String) : Prop :=
   (CryptoTrigger M p → 5 ∈ rowsOfText p ∧ 10 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧
-    15 ∈ rowsOfText p)
+    15 ∈ rowsOfText p ∧ FrequencyStated p)
 
-/-- The secret trigger forces rows 5, 12, 15 and the blind S contract `os 1`. -/
+/-- The secret trigger forces rows 5, 12, 15, the blind S contract `os 1` and a stated frequency. -/
 def ForcedSecret (M : CodeModel) (p : String) : Prop :=
   (SecretTrigger M p → 5 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p ∧
-    osOfText p = 1)
+    osOfText p = 1 ∧ FrequencyStated p)
 
 /-- The secret component without row 12: the row-12 pin's minus-form (the blind contract stays). -/
 def ForcedSecretNo12 (M : CodeModel) (p : String) : Prop :=
-  (SecretTrigger M p → 5 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p ∧ osOfText p = 1)
+  (SecretTrigger M p → 5 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p ∧ osOfText p = 1 ∧ FrequencyStated p)
 
 /-- The secret component without the blind contract: the blind pin's minus-form. -/
 def ForcedSecretNoOs (M : CodeModel) (p : String) : Prop :=
-  (SecretTrigger M p → 5 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p)
+  (SecretTrigger M p → 5 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p ∧ FrequencyStated p)
 
 /-- Every declared outside party and every declared device (by its bus side) is confined (row `32 * c`). -/
 def ForcedOutside (M : CodeModel) (p : String) : Prop :=
@@ -190,6 +190,15 @@ def ForcedRowsButOs (M : CodeModel) (p : String) : Prop :=
   ForcedClock28 M p ∧ ForcedSession20 M p ∧ ForcedFault3 M p ∧ ForcedRandom17 M p ∧
     ForcedGuess17 M p ∧ ForcedCrypto M p ∧ ForcedSecretNoOs M p ∧ ForcedOutside M p ∧
     ForcedDevices M p ∧ ForcedBounded4 M p ∧ ForcedDurable M p
+
+/-- `ForcedRows` without the stated frequency: the row-37 pin's bundle (the pin states that the text selects neither
+    the row nor the open channel). -/
+def ForcedRowsBut37 (M : CodeModel) (p : String) : Prop :=
+  ForcedClock28 M p ∧ ForcedSession20 M p ∧ ForcedFault3 M p ∧ ForcedRandom17 M p ∧ ForcedGuess17 M p ∧
+    (CryptoTrigger M p → 5 ∈ rowsOfText p ∧ 10 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p ∧
+      23 ∈ rowsOfText p) ∧
+    (SecretTrigger M p → 5 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p ∧ osOfText p = 1) ∧
+    ForcedOutside M p ∧ ForcedDevices M p ∧ ForcedBounded4 M p ∧ ForcedDurable M p
 
 /-- `ForcedRows` without the outside-confinement component: the row-`32 * c` pin's bundle (the
     pin states the confinement of every other party itself). -/

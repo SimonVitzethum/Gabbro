@@ -41,7 +41,7 @@ theorem divStaleCOccurs_erfuellbar :
       hw.noUndeclaredAccess = true ∧ hw.residentPrivate = true ∧
       hw.noPhysicalObservation = true ∧ hw.noRestore = true := by
   have htr := Transient.divStale (code := divStaleCode) (hw := divStaleHw)
-    (s := aU0.ref.withRegs declIso aU0.ctl) (c := 0) (tl := aU0.wallTimeline)
+    (s := aU0.ref.withRegs declIso aU0.ctl) (c := 0) (tl := [])
     (l := { aU0.ctl 0 with pc := (aU0.ctl 0).pc })
     (w := aU0.uarch ((divStaleHw : Hw).timingCell (aU0.ref.dom 0))) (done := []) (fw := [])
     (some 1) 0 (by rfl : divStaleCode.instr ({ aU0.ctl 0 with pc := (aU0.ctl 0).pc }).pc =
@@ -324,13 +324,13 @@ theorem divTopCOccurs_erfuellbar :
       (∃ c pc n cell w sc ds, CStep code decl hw u (some (.spec c pc n cell w sc ds)) t ∧
         (TChoice.divStale none 7) ∈ sc ∧ TakenWhole n sc) ∧
       (∀ c' rr, ((u.ref.withRegs decl u.ctl).regOf c' rr).1 ≠ 7) ∧
-      (∃ h : Transient code hw (u.ref.withRegs decl u.ctl) 0 u.wallTimeline [] [] 1
+      (∃ h : Transient code hw (u.ref.withRegs decl u.ctl) 0 (u.ref.clockTicks hw.isolated 0) [] [] 1
           { u.ctl 0 with pc := (u.ctl 0).pc } (u.uarch (hw.timingCell (u.ref.dom 0))) (hw.touch (u.uarch (hw.timingCell (u.ref.dom 0))) (.arith .div 0 0 0) (touchOf (u.ref.withRegs decl u.ctl) { u.ctl 0 with pc := (u.ctl 0).pc } ({ u.ctl 0 with pc := (u.ctl 0).pc }.set 0 7 (joinLabel (1 <<< 64) (joinLabel (joinLabel ({ u.ctl 0 with pc := (u.ctl 0).pc }.lab 0) ({ u.ctl 0 with pc := (u.ctl 0).pc }.lab 0)) { u.ctl 0 with pc := (u.ctl 0).pc }.ctlLab))).next (.arith .div 0 0 0))) (hw.dur (.arith .div 0 0 0) (u.uarch (hw.timingCell (u.ref.dom 0))) (ctlView (u.ref.withRegs decl u.ctl) { u.ctl 0 with pc := (u.ctl 0).pc } (.arith .div 0 0 0)) + 0) [TChoice.divStale none 7], divStaleTopPin (o := .div) (r := 0) (a := 0) (b := 0) h) ∧
       hw.divStaleSafe = false ∧ hw.bufferSampling = false ∧ hw.specFollowsCode = true ∧
       hw.noUndeclaredAccess = true ∧ hw.residentPrivate = true ∧
       hw.noPhysicalObservation = true ∧ hw.noRestore = true := by
   have htr := Transient.divStale (code := divStaleCode) (hw := divStaleHw) (v := 7)
-    (s := aU0.ref.withRegs declIso aU0.ctl) (c := 0) (tl := aU0.wallTimeline)
+    (s := aU0.ref.withRegs declIso aU0.ctl) (c := 0) (tl := [])
     (l := { aU0.ctl 0 with pc := (aU0.ctl 0).pc })
     (w := aU0.uarch (divStaleHw.timingCell (aU0.ref.dom 0))) (done := []) (fw := [])
     none 7 (by rfl : divStaleCode.instr ({ aU0.ctl 0 with pc := (aU0.ctl 0).pc }).pc =

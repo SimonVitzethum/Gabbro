@@ -42,11 +42,8 @@ theorem ExecutionOfFrom.later (h : ExecutionOfFrom code hw outside device cleara
     by simp only [L.ev]; exact h13, by simp only [L.ev]; exact h14, by simp only [L.ev]; exact h15,
     by simp only [L.ev]; exact h16, by simp only [L.ev]; exact h17, by simp only [L.ev]; exact h18,
     by simp only [L.ev]; exact h19, fun h => L.multiCopy h5.readsFrom (h20 h), by simp only [L.ev]; exact h21,
-    by simp only [L.ev]; exact h22, fun i c d h => ?_, by simp only [L.ev]; exact h24,
+    by simp only [L.ev]; exact h22, by simp only [L.ev]; exact h23, by simp only [L.ev]; exact h24,
     by simp only [L.ev, L.newest]; exact h25, fun i hd e v h => ?_, by simp only [L.ev]; exact h27, fun d => ?_, hh⟩
-  · have h := L.ev.mp h
-    rw [L.timelineBefore (Nat.le_of_lt (L.lt h))]
-    exact h23 i c d h
   · have h := L.ev.mp h
     rw [L.pending, L.durRegion, L.upTo (Nat.le_of_lt (L.lt h)), L.updateValue, L.seedVal]
     exact h26 i hd e v h

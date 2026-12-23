@@ -80,9 +80,8 @@ def declareLine (line : List Char) : Bool := match wordsOf line with
         == b)
   | [] => false
 
-/-- The header of a text: its first lines up to the first line that is neither empty nor a `declare` line,
-    read without comments (a comment before or between the declarations ends nothing, and a
-    declaration inside a comment is none). -/
+/-- The header of a text: its first lines up to the first line that is neither empty nor a `declare` line, read without
+    comments (a comment before or between the declarations ends nothing, and a declaration inside a comment is none). -/
 def headerOf (text : String) : List (List Char) :=
   (splitChars (· == '\n') (stripText 0 text.toList)).takeWhile headerLine
 
@@ -216,20 +215,28 @@ def deviceBaseOfText (text : String) : Nat :=
 def osOfText (text : String) : Nat :=
   (declLines text).foldl (fun b d => match d with | .os n => n | _ => b) 0
 
-/-- The rows of the catalogue a program text selects: its `declare row` lines and its `consttime`
-    durations, row 29 (`stableHw`) and row 30 (`noPartialReset`) with every text, as a `constTime`
-    carries its comparison row: every row field holding over the whole run, and no
-    partial reset of any started context mid-run while the rest runs on, are duties of the
-    language's platform, selected by every text alike (`GabbroGoal` names both). An `isolated n`
-    declaration selects row `32 * n + 1` and the partition row `32 * n + 2` (domain `n` has a
-    timing cell no other domain uses) and row `14` (`timingFlush`) always with it: a spawn or a
-    domain switch can place a context in another domain at run time, sharing the machine's pieces
-    with the isolated domain, so the flush is owed whether or not the text declares another domain. -/
+/-- Whether a program text names the channel through the clock frequency open (`declare openfrequency`). -/
+def opensFrequency (text : String) : Bool :=
+  (declLines text).any fun d => match d with | .openFrequency => true | _ => false
+
+/-- The rows of the catalogue a program text selects: its `declare row` lines and its `consttime` durations, row 29
+    (`stableHw`) and row 30 (`noPartialReset`) with every text, as a `constTime` carries its comparison row: every row
+    field holding over the whole run, and no partial reset of any started context mid-run while the rest runs on, are
+    duties of the language's platform, selected by every text alike (`GabbroGoal` names both). An `isolated n`
+    declaration selects row `32 * n + 1` and the partition row `32 * n + 2` (domain `n` has a timing cell no other
+    domain uses) and row `14` (`timingFlush`) always with it: a spawn or a domain switch can place a context in another
+    domain at run time, sharing the machine's pieces with the isolated domain, so the flush is owed whether or not the
+    text declares another domain. -/
 def rowsOfText (text : String) : List Nat :=
   ((declLines text).flatMap fun d => match d with
     | .row i => [i]
     | .constTime n => [32 * n + 6]
     | .isolated n => [32 * n + 1, 32 * n + 2, 14]
     | _ => []) ++ [29, 30]
+
+/-- The text says how the clock frequency stands to its labelled values: it selects row `37` (`fixedFrequency`) or
+    names the channel open, one of the two and not both. -/
+def FrequencyStated (text : String) : Prop :=
+  37 ∈ rowsOfText text ↔ opensFrequency text = false
 
 end Gabbro.Core.Ref

@@ -159,18 +159,13 @@ theorem prior {k : Nat} {e : Ev} (hk : k < i) (h : x.event k = some e) (hh : e.o
     oy := ⟨e, R.old hk h, rfl, hh⟩
     free := fun j h => R.free j (Nat.le_trans h (Nat.le_of_lt hk)) }
 
-/-- What a clock in a domain with its own time shows is the same in both. -/
-theorem clocked {dm : Nat} :
-    y.elapsedWith (fun k => match y.event k with | some e => y.domainAtDet e.ctx k | none => 0) dm i =
-      x.elapsedWith (fun k => match x.event k with | some e => x.domainAtDet e.ctx k | none => 0) dm i := by
-  refine R.elapsedWith (Nat.le_refl i) dm fun k p hk hp => ?_
-  rw [R.event k hk]
-  cases he : x.event k with
-  | none => rfl
-  | some e =>
-      rw [he] at hp
-      refine (R.prior hk he ?_).domainDet
-      cases e <;> first | rfl | (cases hp; done)
+/-- The clock of the context goes by the same ticks in both. -/
+theorem clockTicks (isolated : Nat → Bool) : y.clockTicks isolated c i = x.clockTicks isolated c i := by
+  rw [clockTicks_eq, clockTicks_eq, R.domainDet]
+  refine R.ticksBy (Nat.le_refl i) fun k p hk hp => ?_
+  obtain ⟨e, he, hp⟩ := Option.bind_eq_some_iff.mp hp
+  have he' : e.ofHw = false ∧ e.ctx = p.1 := by cases e <;> cases hp <;> exact ⟨rfl, rfl⟩
+  rw [← he'.2, (R.prior hk he he'.1).domainDet]
 
 /-- The cell of a handle has one label at the event. -/
 theorem cellLabel {h : Handle} {a b : Nat} (h1 : x.CellLabel i h a) (h2 : y.CellLabel i h b) : a = b := by

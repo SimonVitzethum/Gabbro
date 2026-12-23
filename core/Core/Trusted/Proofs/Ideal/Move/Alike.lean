@@ -15,12 +15,12 @@ namespace Gabbro.Core.Ref
 /-- `s'` is `s` but for memory contents, the measured time and the bookkeeping lists: cells, handles, controls of
     locks, contexts, messages, devices and the memory shape are the same. -/
 inductive Framed (s : State) : State → Prop
-  | mk (word durable : Loc → Nat) (freshFree : List Loc) (events : List Event) (elapsed archElapsed : Domain → Nat)
-      (acquiredAt : Lock → Nat) (bypass : List (Ctx × Loc × Nat × Bool)) (dirty : List (Loc × Nat))
-      (secretWrites : List (Domain × Loc × Loc × Nat)) (written : List (Ctx × Loc))
-      (noncesSeen : List ((Loc × Nat) × Nat)) (keysUsed keysOnce : List (Loc × Nat)) :
+  | mk (word durable : Loc → Nat) (freshFree : List Loc) (events : List Event) (ticks : List (Ctx × Domain × Nat))
+      (archElapsed : Domain → Nat) (acquiredAt : Lock → Nat) (bypass : List (Ctx × Loc × Nat × Bool))
+      (dirty : List (Loc × Nat)) (secretWrites : List (Domain × Loc × Loc × Nat))
+      (written : List (Ctx × Loc)) (noncesSeen : List ((Loc × Nat) × Nat)) (keysUsed keysOnce : List (Loc × Nat)) :
       Framed s { s with
-        word := word, durable := durable, freshFree := freshFree, events := events, elapsed := elapsed,
+        word := word, durable := durable, freshFree := freshFree, events := events, ticks := ticks,
         archElapsed := archElapsed, acquiredAt := acquiredAt, bypass := bypass, dirty := dirty,
         secretWrites := secretWrites, written := written, noncesSeen := noncesSeen, keysUsed := keysUsed,
         keysOnce := keysOnce }
@@ -37,7 +37,7 @@ structure SameBooks (s s' : State) : Prop where
   keysOnce : s.keysOnce.Perm s'.keysOnce
 
 /-- The same memory, durable memory, cells, handles, locks, contexts and messages, and the same bookkeeping in some
-    order. Left out are the list of events and the times: `elapsed`, `archElapsed`, `acquiredAt`. -/
+    order. Left out are the list of events and the times: `ticks`, `archElapsed`, `acquiredAt`. -/
 structure Alike (s s' : State) : Prop where
   frame : Framed s s'
   word : s.word = s'.word

@@ -6,7 +6,7 @@ public import Core.Trusted.Proofs.Ideal.Move.Commute
   A step reads no more than the cells, handles, locks and messages of its state and the words it acts on. So it can be
   made in every state that agrees there (`Agree`), an instruction (`Exec.near`) as well as a step of the outside
   (`OutsideStep.near`). The clock is the exception: it shows a time, and the time differs. The refinement reads machine
-  A under every wall clock, so the clock of the other state may show the same number.
+  A under every clock, so the clock of the other state may show the same number.
 -/
 
 @[expose] public section
@@ -36,16 +36,16 @@ theorem Framed.label {s s' : State} (h : Framed s s') {cap : Cap} {a : Loc} (hf 
   · rw [if_pos h1, if_pos (hf.mpr h1)]
   · rw [if_neg h1, if_neg fun h2 => h1 (hf.mp h2)]; rfl
 
-/-- Machine A as the refinement reads it: no domain has a clock of its own, and the wall clock is `w`. -/
-abbrev Hw.under (hw : Hw) (w : List (Ctx × Nat) → Nat) : Hw := { hw with isolated := fun _ => false, wall := w }
+/-- Machine A as the refinement reads it: the clock is `w`. -/
+abbrev Hw.under (hw : Hw) (w : Nat → List (Ctx × Nat) → Nat) : Hw := { hw with clock := w }
 
 /-- The step of an instruction, or one that acts on nothing. -/
 def stepOf : Option Step → Step
   | some r => r
   | none => .require 0 0
 
-/-- An instruction runs the same way in every state that agrees on the words it acts on, under some wall clock. -/
-theorem Exec.near {hw : Hw} {w : List (Ctx × Nat) → Nat} {s s' : State} {c : Ctx} {l l' : Ctl} {d : Nat}
+/-- An instruction runs the same way in every state that agrees on the words it acts on, under some clock. -/
+theorem Exec.near {hw : Hw} {w : Nat → List (Ctx × Nat) → Nat} {s s' : State} {c : Ctx} {l l' : Ctl} {d : Nat}
     {tl : List (Ctx × Nat)} {i : Instr} {r : Option Step} (d' : Nat) (tl' : List (Ctx × Nat))
     (h : Exec (hw.under w) s c l d tl i r l') (ha : Agree s s' (stepOf r)) :
     ∃ w' r', Exec (hw.under w') s' c l d' tl' i r' l' ∧ r.map Step.plain = r'.map Step.plain := by
@@ -82,7 +82,7 @@ theorem Exec.near {hw : Hw} {w : List (Ctx × Nat) → Nat} {s s' : State} {c : 
       exact ⟨w, _, .ctEq r a b v h1 h2, rfl⟩
   | clock r v h1 =>
       cases hf
-      exact ⟨fun _ => v, _, .clock r v ⟨fun h2 => (by cases h2), fun _ => rfl⟩, rfl⟩
+      exact ⟨fun _ _ => v, _, .clock r v rfl, rfl⟩
   | const r n => exact ⟨w, _, .const r n, rfl⟩
   | arith o r a b => exact ⟨w, _, .arith o r a b, rfl⟩
   | jump t => exact ⟨w, _, .jump t, rfl⟩

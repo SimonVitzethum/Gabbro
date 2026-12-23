@@ -194,11 +194,12 @@ theorem Own.leave (h : Own (us ++ vs) s R) (hl : s.length = us.length + vs.lengt
     exact hv
 
 /-- What holds at the lines a run of an accepted text comes to, beyond that none breaks a guarantee: an array is put
-    only into an empty handle register, it fits into the memory next to those that are there, and none is left at a
+    only into an empty handle register, it fits into the memory next to those that are there, each in whole pages,
+        and none is left at a
     `stop`. -/
 def InHand (M : Nat) : Atom → Regs → Prop
   | .allocS a _ w, S => S.arr a = none ∧
-      ∃ (vs : Homes) (s : Vals), Own vs s S ∧ vs.Apart ∧ s.length = vs.length ∧ s.held + S.num w ≤ M
+      ∃ (vs : Homes) (s : Vals), Own vs s S ∧ vs.Apart ∧ s.length = vs.length ∧ s.held + wholePages (S.num w) ≤ M
   | .stop, S => ∀ a, S.arr a = none
   | .more x h, _ => absurd h x.off
   | _, _ => True

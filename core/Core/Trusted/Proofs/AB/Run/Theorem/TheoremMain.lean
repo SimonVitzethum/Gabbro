@@ -49,7 +49,7 @@ theorem readX_executionOfFrom {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx �
     reading_crashes horig, reading_crashWarm horig,
     fun _ => reading_mca decl.outside (reading_hb_forward horig hg hcoh), reading_noise horig,
     reading_writeBack horig,
-    (fun i c d hi => reading_clockJump hR _ es u hreach 0 (Nat.zero_le _) rfl rfl (timeInv_init dom _ _ _) i (Nat.zero_le i) c d hi),
+    (fun _ _ _ hi => reading_clockJump hreach hi),
     (fun i d hi => reading_resetDev hR _ es u hreach 0 (Nat.zero_le _) rfl i (Nat.zero_le i) d hi),
     reading_drainDev hR, reading_drainDevTo hR, reading_devWrite horig,
     fun c => ⟨evsFrom (readX dom dR ua (emitted CEv.emit es)) c 0, ⟨?_, ?_, ?_⟩, ?_, ?_⟩, rfl⟩

@@ -5,11 +5,11 @@ public import Core.Trusted.Proofs.Decl.PrintDeclText
 public import Core.Trusted.Proofs.Decl.PrintAscii
 
 /- Generic header and well-formedness facts for the row-pin witness texts: a printed declaration
-   text whose declared lines all lie in the pin line set (the rows the pins declare, question `0`
-   at label `1`, and optionally `os 1`) is well formed, provided its declaration keys do not
+   text whose declared lines all lie in the pin line set (`pinLine`) is well formed,
+   provided its declaration keys do not
    repeat. The per-pin texts in `Goal.BlindContract`, `Goal.Row28Pin` and `Goal.RowPins` are
    instances; the row, label and os lines are printable, carry no other declaration clause, and
-   satisfy the row clauses since every declared row kind lies in `rowKinds` (`0`–`31`). -/
+   satisfy the row clauses (`pinLine_row`). -/
 
 @[expose] public section
 
@@ -117,23 +117,48 @@ theorem printDeclText_headerFacts {ds : List DeclLine} (hne : ds ≠ [])
     exact hnil ds hno
   exact ⟨hstripSome, hhead, hdrop, hentries⟩
 
-/-- A printed declaration text all of whose lines lie in the pin line set (rows 3, 5, 7, 12, 15,
-    18, 19, 24–27, 31, question `0` at label `1`, `os 1`) or declare two durable words, with no repeated
-    declaration key, is well formed. -/
-theorem printDeclText_wellFormed_durable {ds : List DeclLine} (hne : ds ≠ [])
-    (hmem : ∀ d ∈ ds, d = .row 3 ∨ d = .row 5 ∨ d = .row 7 ∨ d = .row 12 ∨ d = .row 15 ∨
-      d = .row 18 ∨ d = .row 19 ∨ d = .row 24 ∨ d = .row 25 ∨ d = .row 26 ∨ d = .row 27 ∨
-      d = .row 31 ∨ d = .label 0 1 ∨ d = .os 1 ∨ d = .budget 0 10 ∨ d = .durable (2 ^ 29) 2)
+/-- The lines of the pin texts: the rows they declare, question `0` at label `1`, `os 1`, one budget and one
+    durable region of two words. -/
+def pinLine : DeclLine → Bool
+  | .row i => [3, 5, 7, 12, 15, 18, 19, 24, 25, 26, 27, 31, 37].contains i
+  | .label q n => q == 0 && n == 1
+  | .os n => n == 1
+  | .budget c n => c == 0 && n == 10
+  | .durable b n => b == 2 ^ 29 && n == 2
+  | _ => false
+
+theorem pinLine_row {i : Nat} (h : pinLine (.row i) = true) :
+    i % 32 ≠ 6 ∧ i < 2 ^ 64 ∧ i % 32 ∈ rowKinds ∧ (i % 32 = 4 ∨ i % 32 = 6 → 0 < i / 32) ∧
+      (i % 32 = 16 → 9 ≤ i / 32) ∧
+      (i % 32 = 0 ∨ i % 32 = 1 ∨ i % 32 = 2 ∨ i % 32 = 4 ∨ i % 32 = 6 ∨ i % 32 = 16 ∨
+        i / 32 = 0 ∨ i = 37) := by
+  have h1 := List.contains_iff_mem.mp h
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at h1
+  rcases h1 with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    exact ⟨by omega, by omega, mem_rowKinds_of_le (by omega), fun hk => by omega, fun hk => by omega, by omega⟩
+
+/-- Pairs whose first components differ. -/
+def apart : List (Nat × Nat) → Bool
+  | [] => true
+  | a :: l => l.all (fun b => a.1 != b.1) && apart l
+
+theorem nodup_of_apart {l : List (Nat × Nat)} (h : apart l = true) : l.Nodup := by
+  induction l with
+  | nil => exact List.nodup_nil
+  | cons a l ih =>
+      obtain ⟨h1, h2⟩ := Bool.and_eq_true_iff.mp h
+      exact List.nodup_cons.mpr ⟨fun h3 => bne_iff_ne.mp (List.all_eq_true.mp h1 a h3) rfl, ih h2⟩
+
+/-- A printed declaration text of pin lines (`pinLine`) with no repeated declaration key is well formed. -/
+theorem printDeclText_wellFormed {ds : List DeclLine} (hne : ds ≠ []) (hall : ds.all pinLine = true)
     (hnd : (ds.filterMap DeclLine.key).Nodup) :
     WellFormedText (printDeclText ds) := by
+  have hmem : ∀ d ∈ ds, pinLine d = true := List.all_eq_true.mp hall
   have hprint : ∀ d ∈ ds, DeclPrintable d := by
     intro d hd
-    rcases hmem d hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-      rfl | rfl | rfl | rfl <;> exact True.intro
-  have hmemOf : ∀ {d : DeclLine}, some d ∈ declsOf (printDeclText ds) →
-      d = .row 3 ∨ d = .row 5 ∨ d = .row 7 ∨ d = .row 12 ∨ d = .row 15 ∨
-      d = .row 18 ∨ d = .row 19 ∨ d = .row 24 ∨ d = .row 25 ∨ d = .row 26 ∨ d = .row 27 ∨
-      d = .row 31 ∨ d = .label 0 1 ∨ d = .os 1 ∨ d = .budget 0 10 ∨ d = .durable (2 ^ 29) 2 := by
+    have h := hmem d hd
+    cases d <;> first | exact True.intro | cases h
+  have hmemOf : ∀ {d : DeclLine}, some d ∈ declsOf (printDeclText ds) → pinLine d = true := by
     intro d hd
     rw [declsOf_printDeclText hprint] at hd
     simp only [List.mem_map, Option.some.injEq] at hd
@@ -143,41 +168,30 @@ theorem printDeclText_wellFormed_durable {ds : List DeclLine} (hne : ds ≠ [])
       i < 2 ^ 64 ∧ i % 32 ∈ rowKinds ∧ (i % 32 = 4 ∨ i % 32 = 6 → 0 < i / 32) ∧
         (i % 32 = 16 → 9 ≤ i / 32) ∧
         (i % 32 = 0 ∨ i % 32 = 1 ∨ i % 32 = 2 ∨ i % 32 = 4 ∨ i % 32 = 6 ∨ i % 32 = 16 ∨
-          i / 32 = 0) := by
+          i / 32 = 0 ∨ i = 37) := by
     intro i h
-    rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;>
-      first
-        | (injection hh with hi; subst hi;
-            exact ⟨by omega, mem_rowKinds_of_le (by omega), fun hk => by omega,
-              fun hk => by omega, by omega⟩)
-        | cases hh
+    exact (pinLine_row (hmemOf h)).2
   have hrowPairClause : ∀ i j,
       some (DeclLine.row i) ∈ declsOf (printDeclText ds) →
       some (DeclLine.row j) ∈ declsOf (printDeclText ds) →
       (i % 32 = 6 → j % 32 = 6 → i / 32 = j / 32) ∧
         (i % 32 = 6 → j % 32 = 4 → i / 32 ≤ j / 32) := by
     intro i j h _
-    have hne6 : ∀ k, some (DeclLine.row k) ∈ declsOf (printDeclText ds) →
-        k % 32 ≠ 6 := by
-      intro k hk
-      rcases hmemOf hk with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;>
-        first
-          | (injection hh with hk'; subst hk'; omega)
-          | cases hh
-    exact ⟨fun hi _ => (hne6 i h hi).elim, fun hi _ => (hne6 i h hi).elim⟩
+    have hne6 := (pinLine_row (hmemOf h)).1
+    exact ⟨fun hi _ => (hne6 hi).elim, fun hi _ => (hne6 hi).elim⟩
   have hno : ∀ c l, DeclLine.entry c l ∉ ds := by
     intro c l h
-    rcases hmem _ h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;>
-      cases hh
+    exact absurd (hmem _ h) Bool.false_ne_true
   obtain ⟨hstripSome, hhead, hdrop, hentries⟩ := printDeclText_headerFacts hne hprint hno
   have hascii := printDeclText_ascii (ds := ds) fun d hd => by
-    rcases hmem d hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    all_goals first
+    have h := hmem d hd
+    cases d <;> first
       | exact Or.inl ⟨_, rfl⟩
       | exact Or.inr (Or.inl ⟨_, _, rfl⟩)
       | exact Or.inr (Or.inr (Or.inl ⟨_, rfl⟩))
       | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩)))
       | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩)))
+      | cases h
   refine ⟨hstripSome, hascii, ?_, ?_, ?_⟩
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
       ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
@@ -190,136 +204,133 @@ theorem printDeclText_wellFormed_durable {ds : List DeclLine} (hne : ds ≠ [])
         obtain ⟨a, _, h⟩ := hd
         cases h
       | some d' =>
-        rcases hmemOf hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-          rfl | rfl | rfl | rfl <;> rfl
+        rfl
     · intro dv c ps h
-      rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+      exact absurd (hmemOf h) Bool.false_ne_true
     · intro dv₁ c₁ ps₁ dv₂ c₂ ps₂ h _ _ _ _
-      rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+      exact absurd (hmemOf h) Bool.false_ne_true
     · intro dv c ps h
-      rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+      exact absurd (hmemOf h) Bool.false_ne_true
     · intro dv c ps h
-      rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro b h; rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh
-    <;> cases hh
+      exact absurd (hmemOf h) Bool.false_ne_true
+    · intro b h
+      exact absurd (hmemOf h) Bool.false_ne_true
     · intro c₁ l c₂ h _
-      rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro k h; rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh
-    <;> cases hh
+      exact absurd (hmemOf h) Bool.false_ne_true
+    · intro k h
+      exact absurd (hmemOf h) Bool.false_ne_true
     · intro c n p r h
-      rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+      exact absurd (hmemOf h) Bool.false_ne_true
     · intro q p r h
-      rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+      exact absurd (hmemOf h) Bool.false_ne_true
     · intro q p r k h
-      rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro d n h; rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh
-    <;> cases hh
-    · intro as h; rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh
-    <;> cases hh
+      exact absurd (hmemOf h) Bool.false_ne_true
+    · intro d n h
+      exact absurd (hmemOf h) Bool.false_ne_true
+    · intro as h
+      exact absurd (hmemOf h) Bool.false_ne_true
     · intro q ws h
-      rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+      exact absurd (hmemOf h) Bool.false_ne_true
     · intro q p r g h
-      rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+      exact absurd (hmemOf h) Bool.false_ne_true
     · intro q p r ws h
-      rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+      exact absurd (hmemOf h) Bool.false_ne_true
     · intro c l k h _
-      rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro c l h; rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh
-    <;> cases hh
-    · intro n h; rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh
-    <;> cases hh
+      exact absurd (hmemOf h) Bool.false_ne_true
+    · intro c l h
+      exact absurd (hmemOf h) Bool.false_ne_true
+    · intro n h
+      exact absurd (hmemOf h) Bool.false_ne_true
     · exact hrowClause
     · intro n i h _
-      rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+      exact absurd (hmemOf h) Bool.false_ne_true
     · exact hrowPairClause
     · intro i h hi
-      rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;>
-        first
-          | (injection hh with hi'; subst hi'; exact absurd hi (by omega))
-          | cases hh
+      exact absurd hi (pinLine_row (hmemOf h)).1
     · intro c n h
-      rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh |
-        hh | hh <;> cases hh
+      obtain ⟨h1, h2⟩ := Bool.and_eq_true_iff.mp (hmemOf h)
+      cases beq_iff_eq.mp h1
+      cases beq_iff_eq.mp h2
       exact ⟨Nat.two_pow_pos 64, Nat.lt_of_lt_of_le (show (10 : Nat) < 2 ^ 4 by decide)
         (Nat.pow_le_pow_right (show (0 : Nat) < 2 by decide) (show 4 ≤ 64 by decide))⟩
-    · intro l n h; rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh
-    <;> cases hh
-    · intro l n h; rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh
-    <;> cases hh
-    · intro c n h; rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh
-    <;> cases hh
-    · intro c d h; rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh
-    <;> cases hh
-    · intro c ch h
-      rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro l n h
+      exact absurd (hmemOf h) Bool.false_ne_true
+    · intro l n h
+      exact absurd (hmemOf h) Bool.false_ne_true
     · intro c n h
-      rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro d n h; rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh
-    <;> cases hh
+      exact absurd (hmemOf h) Bool.false_ne_true
+    · intro c d h
+      exact absurd (hmemOf h) Bool.false_ne_true
+    · intro c ch h
+      exact absurd (hmemOf h) Bool.false_ne_true
+    · intro c n h
+      exact absurd (hmemOf h) Bool.false_ne_true
+    · intro d n h
+      exact absurd (hmemOf h) Bool.false_ne_true
     · intro q ws h
-      rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+      exact absurd (hmemOf h) Bool.false_ne_true
     · intro c n p r h
-      rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro c h; rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh
-    <;> cases hh
-    · intro c b h; rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh
-    <;> cases hh
+      exact absurd (hmemOf h) Bool.false_ne_true
+    · intro c h
+      exact absurd (hmemOf h) Bool.false_ne_true
+    · intro c b h
+      exact absurd (hmemOf h) Bool.false_ne_true
     · intro q p r h
-      rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+      exact absurd (hmemOf h) Bool.false_ne_true
     · intro q p r k h
-      rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+      exact absurd (hmemOf h) Bool.false_ne_true
     · intro ch ts h
-      rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro d n h; rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh
-    <;> cases hh
+      exact absurd (hmemOf h) Bool.false_ne_true
+    · intro d n h
+      exact absurd (hmemOf h) Bool.false_ne_true
     · intro dv c ps h
-      rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+      exact absurd (hmemOf h) Bool.false_ne_true
     · intro b h
-      rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+      exact absurd (hmemOf h) Bool.false_ne_true
     · intro ch q side ts h
-      rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+      exact absurd (hmemOf h) Bool.false_ne_true
     · intro c cs h
-      rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+      exact absurd (hmemOf h) Bool.false_ne_true
     · intro c qs h
-      rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+      exact absurd (hmemOf h) Bool.false_ne_true
     · intro k pt h
-      rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+      exact absurd (hmemOf h) Bool.false_ne_true
     · intro n h
-      rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh
-      <;> cases hh <;> omega
-    · intro q n h; rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh |
-        hh <;>
-        first
-          | (injection hh with hq hn; subst hq; subst hn; exact ⟨by omega, by omega⟩)
-          | cases hh
-    · intro b n h; rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh |
-        hh <;>
-        first
-          | (injection hh with hb hn; subst hb; subst hn; exact ⟨by omega, by omega, by omega⟩)
-          | cases hh
+      cases beq_iff_eq.mp (hmemOf h)
+      omega
+    · intro q n h
+      obtain ⟨h1, h2⟩ := Bool.and_eq_true_iff.mp (hmemOf h)
+      cases beq_iff_eq.mp h1
+      cases beq_iff_eq.mp h2
+      exact ⟨by omega, by omega⟩
+    · intro b n h
+      obtain ⟨h1, h2⟩ := Bool.and_eq_true_iff.mp (hmemOf h)
+      cases beq_iff_eq.mp h1
+      cases beq_iff_eq.mp h2
+      exact ⟨by omega, by omega, by omega⟩
     · intro as h _
-      rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro c l h; rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh
-    <;> cases hh
-    · intro d e h; rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh
-    <;> cases hh
-    · intro n h; rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh
-    <;> cases hh
+      exact absurd (hmemOf h) Bool.false_ne_true
+    · intro c l h
+      exact absurd (hmemOf h) Bool.false_ne_true
+    · intro d e h
+      exact absurd (hmemOf h) Bool.false_ne_true
+    · intro n h
+      exact absurd (hmemOf h) Bool.false_ne_true
     · intro n p l h
-      rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+      exact absurd (hmemOf h) Bool.false_ne_true
     · rw [declLines_printDeclText hprint]
       exact hnd
     · intro q p r c k _ h
-      rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+      exact absurd (hmemOf h) Bool.false_ne_true
     · intro q p r h
       rcases h with h | ⟨g, h⟩ <;>
-        rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+        exact absurd (hmemOf h) Bool.false_ne_true
     · intro c
       constructor
       · rintro ⟨cs, h⟩
-        rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+        exact absurd (hmemOf h) Bool.false_ne_true
       · rintro ⟨qs, h⟩
-        rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+        exact absurd (hmemOf h) Bool.false_ne_true
     · intro line hl
       rw [hdrop] at hl
       exact absurd hl List.not_mem_nil
@@ -335,130 +346,5 @@ theorem printDeclText_wellFormed_durable {ds : List DeclLine} (hne : ds ≠ [])
   · intro c l h
     rw [hentries] at h
     simp only [List.not_mem_nil] at h
-
-/-- A printed declaration text all of whose lines lie in the pin line set (rows 3, 5, 7, 12, 15,
-    18, 19, 24–27, 31, question `0` at label `1`, `os 1`), with no repeated declaration key, is
-    well formed. -/
-theorem printDeclText_wellFormed {ds : List DeclLine} (hne : ds ≠ [])
-    (hmem : ∀ d ∈ ds, d = .row 3 ∨ d = .row 5 ∨ d = .row 7 ∨ d = .row 12 ∨ d = .row 15 ∨
-      d = .row 18 ∨ d = .row 19 ∨ d = .row 24 ∨ d = .row 25 ∨ d = .row 26 ∨ d = .row 27 ∨
-      d = .row 31 ∨ d = .label 0 1 ∨ d = .os 1 ∨ d = .budget 0 10)
-    (hnd : (ds.filterMap DeclLine.key).Nodup) :
-    WellFormedText (printDeclText ds) :=
-  printDeclText_wellFormed_durable hne (fun d hd => by
-    rcases hmem d hd with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> subst h <;>
-      (repeat' (first | exact Or.inl rfl | apply Or.inr | exact rfl))) hnd
-
-/-- The blind text with row 31 declared: the blind pin's witness text (every forced row except
-    the blind contract, row 31 included). -/
-def blindDs31 : List DeclLine := blindDs ++ [.row 31]
-
-theorem blindDs31_printable : ∀ d ∈ blindDs31, DeclPrintable d := by
-  intro d hd
-  rw [blindDs31, List.mem_append] at hd
-  rcases hd with hd | hd
-  · exact blindDs_printable d hd
-  · simp only [List.mem_singleton] at hd
-    subst hd
-    exact True.intro
-
-theorem blindDs31_declLines : declLines (printDeclText blindDs31) =
-    [.row 3, .row 5, .row 7, .row 12, .row 15, .row 18, .row 19, .row 24, .row 25,
-      .row 26, .row 27, .label 0 1, .row 31] :=
-  declLines_printDeclText blindDs31_printable
-
-theorem blindDs31_mem : ∀ d ∈ blindDs31, d = .row 3 ∨ d = .row 5 ∨ d = .row 7 ∨
-    d = .row 12 ∨ d = .row 15 ∨ d = .row 18 ∨ d = .row 19 ∨ d = .row 24 ∨ d = .row 25 ∨
-    d = .row 26 ∨ d = .row 27 ∨ d = .row 31 ∨ d = .label 0 1 ∨ d = .os 1 ∨
-    d = .budget 0 10 := by
-  intro d hd
-  rw [blindDs31, List.mem_append] at hd
-  rcases hd with hd | hd
-  · simp only [blindDs, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hd
-    rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      (repeat' (first | exact Or.inl rfl | apply Or.inr | exact rfl))
-  · simp only [List.mem_singleton] at hd
-    subst hd
-    (repeat' (first | exact Or.inl rfl | apply Or.inr | exact rfl))
-
-theorem blindDs31_wellFormed : WellFormedText (printDeclText blindDs31) := by
-  apply printDeclText_wellFormed
-  · unfold blindDs31 blindDs
-    exact List.cons_ne_nil _ _
-  · exact blindDs31_mem
-  · show ((blindDs ++ [DeclLine.row 31]).filterMap DeclLine.key).Nodup
-    simp only [blindDs, List.filterMap_append, List.filterMap_cons, List.filterMap_nil,
-      DeclLine.key, Option.toList_some, List.append_nil, List.nodup_append, List.nodup_cons,
-      List.nodup_nil, List.not_mem_nil, not_false_eq_true, and_true, List.mem_cons,
-      List.mem_singleton, List.disjoint_left]
-
-theorem blindDs31_rows : rowsOfText (printDeclText blindDs31) =
-    [3, 5, 7, 12, 15, 18, 19, 24, 25, 26, 27, 31, 29, 30] := by
-  show (declLines (printDeclText blindDs31)).flatMap (fun d => match d with
-    | .row i => [i] | .constTime n => [32 * n + 6]
-    | .isolated n => [32 * n + 1, 32 * n + 2, 14]
-    | _ => []) ++ [29, 30] = _
-  rw [blindDs31_declLines]
-  rfl
-
-/-- The blind text with `os 1` declared: the row-31 pin's witness text (every forced row,
-    the blind contract included, row 31 missing). -/
-def blindDsOs : List DeclLine := blindDs ++ [.os 1]
-
-theorem blindDsOs_printable : ∀ d ∈ blindDsOs, DeclPrintable d := by
-  intro d hd
-  rw [blindDsOs, List.mem_append] at hd
-  rcases hd with hd | hd
-  · exact blindDs_printable d hd
-  · simp only [List.mem_singleton] at hd
-    subst hd
-    exact True.intro
-
-theorem blindDsOs_declLines : declLines (printDeclText blindDsOs) =
-    [.row 3, .row 5, .row 7, .row 12, .row 15, .row 18, .row 19, .row 24, .row 25,
-      .row 26, .row 27, .label 0 1, .os 1] :=
-  declLines_printDeclText blindDsOs_printable
-
-theorem blindDsOs_mem : ∀ d ∈ blindDsOs, d = .row 3 ∨ d = .row 5 ∨ d = .row 7 ∨
-    d = .row 12 ∨ d = .row 15 ∨ d = .row 18 ∨ d = .row 19 ∨ d = .row 24 ∨ d = .row 25 ∨
-    d = .row 26 ∨ d = .row 27 ∨ d = .row 31 ∨ d = .label 0 1 ∨ d = .os 1 ∨
-    d = .budget 0 10 := by
-  intro d hd
-  rw [blindDsOs, List.mem_append] at hd
-  rcases hd with hd | hd
-  · simp only [blindDs, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hd
-    rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      (repeat' (first | exact Or.inl rfl | apply Or.inr | exact rfl))
-  · simp only [List.mem_singleton] at hd
-    subst hd
-    (repeat' (first | exact Or.inl rfl | apply Or.inr | exact rfl))
-
-theorem blindDsOs_wellFormed : WellFormedText (printDeclText blindDsOs) := by
-  apply printDeclText_wellFormed
-  · unfold blindDsOs blindDs
-    exact List.cons_ne_nil _ _
-  · exact blindDsOs_mem
-  · show ((blindDs ++ [DeclLine.os 1]).filterMap DeclLine.key).Nodup
-    simp only [blindDs, List.filterMap_append, List.filterMap_cons, List.filterMap_nil,
-      DeclLine.key, Option.toList_some, List.append_nil, List.nodup_append, List.nodup_cons,
-      List.nodup_nil, List.not_mem_nil, not_false_eq_true, and_true, List.mem_cons,
-      List.mem_singleton, List.disjoint_left]
-    refine ⟨True.intro, True.intro, ?_⟩
-    rintro a (rfl | ha) b (rfl | hb)
-    · intro hcon
-      simp only [Prod.mk.injEq] at hcon
-      omega
-    · exact False.elim hb
-    · exact False.elim ha
-    · exact False.elim ha
-
-theorem blindDsOs_rows : rowsOfText (printDeclText blindDsOs) =
-    [3, 5, 7, 12, 15, 18, 19, 24, 25, 26, 27, 29, 30] := by
-  show (declLines (printDeclText blindDsOs)).flatMap (fun d => match d with
-    | .row i => [i] | .constTime n => [32 * n + 6]
-    | .isolated n => [32 * n + 1, 32 * n + 2, 14]
-    | _ => []) ++ [29, 30] = _
-  rw [blindDsOs_declLines]
-  rfl
 
 end Gabbro.Core.Goal

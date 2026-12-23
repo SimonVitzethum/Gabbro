@@ -66,6 +66,7 @@ def declWordsOf : DeclLine → List (List Char)
   | .release c ch => ["release".toList, numWord c, numWord ch]
   | .level d n => ["level".toList, numWord d, numWord n]
   | .deterministic => ["deterministic".toList]
+  | .openFrequency => ["openfrequency".toList]
   | .random q ws => "random".toList :: numWord q :: ws.map numWord
   | .ends c n p r => ["ends".toList, numWord c, numWord n, numWord p, numWord r]
   | .terminates c => ["terminates".toList, numWord c]

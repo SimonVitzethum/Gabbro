@@ -224,10 +224,11 @@ theorem foldl_max : ∀ (l : List Nat) (a : Nat), a ≤ l.foldl max a ∧ ∀ x 
     · exact Nat.le_trans (Nat.le_max_right _ _) h1
     · exact h2 x hx
 
-/-- The memory limit is right: it is a word, and there is room in it for the living arrays at every moment of every
-    run, for a word for every register the text writes, and for one for every `(` open at a place of any line. -/
+/-- The memory limit is right: it is a word, and there is room in it for the pages of the living arrays at every
+    moment of every run, and for pages with a word for every register the text writes and one for every `(` open at a
+    place of any line. -/
 theorem Prog.Ok.limitRight {p : Prog} (hp : p.Ok) :
-    p.limit < 2 ^ 64 ∧ p.limit = p.decls.memory + p.lowBody.2 + p.code.depth ∧
+    p.limit < 2 ^ 64 ∧ p.limit = p.decls.memory + wholePages (p.lowBody.2 + p.code.depth) ∧
       (∀ tr s, p.Runs p.number tr (.cut s) → s.held ≤ p.decls.memory) ∧
       p.code.Within (max 1 p.lowBody.2) ∧ ∀ l ∈ p.code.lines, l.depth ≤ p.code.depth :=
   ⟨hp.limit, rfl, fun _ _ h => hp.within h,

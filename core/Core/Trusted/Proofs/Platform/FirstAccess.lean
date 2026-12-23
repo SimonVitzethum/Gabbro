@@ -34,7 +34,7 @@ def opens : List Instr → Bool
 /-- Context `d` runs its next instruction alone. -/
 theorem solo {u : CSys} {i : Instr} (ho : decl.outside d = false)
     (hs : u.ref.started d = true) (he : u.ref.ended d = false) (hi : code.instr (u.ctl d).pc = some i)
-    (h : ∀ n, ∃ r l, Exec hw u.ref d ((u.ctl d).atJoin code) n u.wallTimeline i r l ∧
+    (h : ∀ n, ∃ r l, Exec hw u.ref d ((u.ctl d).atJoin code) n (u.ref.clockTicks hw.isolated d) i r l ∧
       (r = none ∨ ∃ v, r = some (.clockRead d v)) ∧ l.pc = (u.ctl d).pc + 1) :
     ∃ e v, CStep code decl hw u e v ∧ v.ref = u.ref.after (CEv.emit e) ∧ v.ref.held d = u.ref.held d ∧
       v.ref.started d = true ∧ v.ref.ended d = false ∧ (v.ctl d).pc = (u.ctl d).pc + 1 := by
@@ -58,7 +58,7 @@ theorem first_access (b : Nat) (ho : decl.outside d = false) : ∀ (is : List In
   | i :: is, u, hs, he, hh, hc, h => by
     have hi : code.instr (u.ctl d).pc = some (LibAB.Instr.shift b i) := hc 0 i rfl
     have hplain : i.plain = true → opens is = true → LibAB.Instr.shift b i = i →
-        (∀ n, ∃ r l, Exec hw u.ref d ((u.ctl d).atJoin code) n u.wallTimeline i r l ∧
+        (∀ n, ∃ r l, Exec hw u.ref d ((u.ctl d).atJoin code) n (u.ref.clockTicks hw.isolated d) i r l ∧
           (r = none ∨ ∃ v, r = some (.clockRead d v)) ∧ l.pc = (u.ctl d).pc + 1) →
         ∃ es v, ReachesBy (CStep code decl hw) u es v ∧ Breaks decl hw u.ref (emitted CEv.emit es) :=
       fun _ h2 h3 h4 => by
@@ -69,7 +69,7 @@ theorem first_access (b : Nat) (ho : decl.outside d = false) : ∀ (is : List In
           exact hc (k + 1) j hk) h2
         rw [h6] at h12
         exact ⟨e :: es, w, .cons e h5 h11, .tail h12⟩
-    have htouch : (∀ n, ∃ cap ev a m l, Exec hw u.ref d ((u.ctl d).atJoin code) n u.wallTimeline
+    have htouch : (∀ n, ∃ cap ev a m l, Exec hw u.ref d ((u.ctl d).atJoin code) n (u.ref.clockTicks hw.isolated d)
           (LibAB.Instr.shift b i) (some (.access d cap ev a m)) l) →
         ∃ es v, ReachesBy (CStep code decl hw) u es v ∧ Breaks decl hw u.ref (emitted CEv.emit es) := fun h1 => by
       obtain ⟨cap, ev, a, m, l, h2⟩ := h1 _
@@ -85,13 +85,7 @@ theorem first_access (b : Nat) (ho : decl.outside d = false) : ∀ (is : List In
     | const r n => exact hplain rfl h rfl fun _ => ⟨_, _, .const r n, .inl rfl, rfl⟩
     | arith o r x y => exact hplain rfl h rfl fun _ => ⟨_, _, .arith o r x y, .inl rfl, rfl⟩
     | pick k x => exact hplain rfl h rfl fun _ => ⟨_, _, .pick k x, .inl rfl, rfl⟩
-    | clock r =>
-      refine hplain rfl h rfl fun _ => ?_
-      cases hx : hw.isolated (u.ref.dom d) with
-      | true =>
-        exact ⟨_, _, .clock r _ ⟨fun _ => rfl, fun h => by rw [hx] at h; cases h⟩, .inr ⟨_, rfl⟩, rfl⟩
-      | false =>
-        exact ⟨_, _, .clock r _ ⟨fun h => (by rw [hx] at h; cases h), fun _ => rfl⟩, .inr ⟨_, rfl⟩, rfl⟩
+    | clock r => exact hplain rfl h rfl fun _ => ⟨_, _, .clock r _ rfl, .inr ⟨_, rfl⟩, rfl⟩
     | load r k off o t w => exact htouch fun _ => ⟨_, _, _, _, _, .load r k off o t w⟩
     | store k off v o t w a => exact htouch fun _ => ⟨_, _, _, _, _, .store k off v o t w a⟩
     | swap r k off v o t w => exact htouch fun _ => ⟨_, _, _, _, _, .swap r k off v o t w⟩
