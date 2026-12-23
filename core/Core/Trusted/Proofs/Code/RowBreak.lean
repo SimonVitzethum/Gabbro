@@ -133,16 +133,16 @@ namespace Gabbro.Core.Goal
 
 open Gabbro.Core.Ref
 
-/-- Under a goal that holds: on hardware that need not have rows 18 and 24 to 27, the guarantees of machine A hold for
+/-- Where every leg of the goal holds: on hardware that need not have rows 18 and 24 to 27, the guarantees of machine A hold for
     every part `pre` of a run up to the first step that breaks one of them, whatever anyone looked at (the looks
     themselves left out). A secret-free program so loses nothing to a debugger that reads, a page swapped out or a
     physical measurement. -/
-theorem guarantees_until_row_break {M : CodeModel} (hG : GabbroGoal M) {p : String} {h : Hw} (ha : M.accepts p)
+theorem guarantees_until_row_break {M : CodeModel} (hG : GabbroLegs M) {p : String} {h : Hw} (ha : M.accepts p)
     (hrows : M.rowsHold p h.unbroken) (hcpu : h.cpuFaults = false) {pre post : List (Option CEv)} {u : CSys}
     (hreach : ReachesBy (M.step p h) (M.init p) (pre ++ post) u) (hb : ∀ e ∈ pre, breaksRow e = false)
     (henv : WithinEnvelope (M.decl p) pre) :
     M.AGuarantees p h.unbroken (pre.filter fun e => !looks e) := by
-  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hA, -⟩ := hG
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hA, -⟩ := hG
   obtain ⟨w, hw⟩ := reachesBy_prefix pre hreach
   refine hA p h.unbroken ha hrows hcpu (reaches_unbroken hw hb) fun k pt hk => ?_
   obtain ⟨ls, hls, hin⟩ := henv k pt hk

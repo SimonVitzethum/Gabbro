@@ -23,8 +23,8 @@ public import Core.Lang.M0a.Proofs.Goal.Portable
 public import Core.Lang.M0a.Proofs.Goal.Secret
 
 /-
-  The goal of the stage put together (`goal_of`): for a model with the checker, the elaboration, the sites, the
-  loader and the forms of the stage, every conjunct but `NonVacuous` holds.
+  The legs of the goal put together (`legs_of`): they hold for every model with the checker, the elaboration, the
+  sites, the loader and the forms of the stage, so for the model of the stage (`stage_legs`).
 -/
 
 @[expose] public section
@@ -87,13 +87,13 @@ theorem goal_effectsFree (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
     goal_flowsBFrom M ha he p h hp hr hf hc t0 img ua0 h6,
     aAnswersFrom M ha he p h hp hr s ctl ua h2 h3 h4 h5, goal_answersBFrom M ha he p h hp hr hf hc t0 img ua0 h6⟩
 
-/-- What is left of `GabbroGoal` for a model with the checker, the elaboration, the sites, the loader and the forms of
-    the stage is `NonVacuous`. No theorem of the goal: the stage is too small for `NonVacuous`, whose place is a later
-    stage. -/
-theorem goal_of (M : CodeModel)
+/-- Every leg of the goal holds for a model with the checker, the elaboration, the sites, the loader and the forms of
+    the stage. No theorem of the goal: the stage is too small for `NonVacuous` (no durable region, no device), whose
+    place is a later stage. -/
+theorem legs_of (M : CodeModel)
     (ha : ∀ t, M.accepts t = accepts t) (he : ∀ t, M.elaborate t = elaborateText t) (hsite : M.siteOf = siteOfAddr)
     (hrules : M.srules = srules) (hown : M.ownMemory = ownMemory)
-    (hload : M.loadFree = canonicalLoaderFreeCtl) : M.NonVacuous ↔ GabbroGoal M := by
+    (hload : M.loadFree = canonicalLoaderFreeCtl) : GabbroLegs M := by
   have form : ∀ t, accepts t = true → ∀ c l, (c, l) ∈ entriesOfText t → l ∈ M.srules.formStartLines t := by
     intro t h c l hc
     rw [hrules]
@@ -102,8 +102,7 @@ theorem goal_of (M : CodeModel)
   have guaranteesAFree := aGuaranteesFrom M ha he
   have guaranteesB := goal_B M ha he
   have guaranteesBFree := goal_BFrom M ha he
-  refine ⟨fun nonVacuous => ?_, fun h => h.1⟩
-  exact ⟨nonVacuous, goal_declsWellFormed M ha, goal_wellFormed M ha, goal_strip M ha, goal_admissibleStart M,
+  exact ⟨goal_declsWellFormed M ha, goal_wellFormed M ha, goal_strip M ha, goal_admissibleStart M,
     goal_loader M hload, goal_elaborate M he, goal_row7 M ha, goal_row18 M ha, goal_row29 M ha, goal_row30 M ha,
     goal_clockRow M ha he, goal_row19 M ha, goal_durable M ha, goal_session M ha he, goal_noFaults M ha,
     goal_bounds M ha he, goal_randomRow M ha he, goal_guessRow M ha he, goal_keyRows M ha he, goal_secretRows M ha he,
@@ -125,11 +124,11 @@ theorem goal_of (M : CodeModel)
       goal_entryBound M ha he form p hp, goal_bounded M ha he p hp, goal_closed M ha he p hp,
       (image_conjuncts M ha hrules p hp).2,
       goal_noAlloc M ha he p hp, goal_belowDevices M ha he p hp, goal_jumps M ha he p hp, goal_branches M ha he p hp,
-      goal_lastInstr M ha he p hp,
-      goal_siteOf M hsite, goal_isolated M ha, goal_refinesB M ha guaranteesB guaranteesBFree, goal_clockPrefixA M,
-      goal_clockPrefixB M⟩⟩
+      goal_lastInstr M ha he p hp⟩,
+    goal_siteOf M hsite, goal_isolated M ha, goal_refinesB M ha guaranteesB guaranteesBFree, goal_clockPrefixA M,
+    goal_clockPrefixB M⟩
 
-/-! The model of the stage meets the premises of `goal_of` about the model. -/
+/-! The model of the stage meets the premises of `legs_of` about the model. -/
 
 theorem stage_accepts : stage.accepts = accepts := rfl
 
@@ -145,8 +144,8 @@ theorem stage_ownMemory : stage.ownMemory = ownMemory :=
 
 theorem stage_loadFree : stage.loadFree = canonicalLoaderFreeCtl := rfl
 
-/-- Every conjunct of the goal but `NonVacuous` holds for the model of the stage. -/
-theorem stage_goal : stage.NonVacuous ↔ GabbroGoal stage :=
-  goal_of stage (fun _ => rfl) (fun _ => rfl) stage_siteOf stage_srules stage_ownMemory stage_loadFree
+/-- Every leg of the goal holds for the model of the stage. -/
+theorem stage_legs : GabbroLegs stage :=
+  legs_of stage (fun _ => rfl) (fun _ => rfl) stage_siteOf stage_srules stage_ownMemory stage_loadFree
 
 end Gabbro.Core.Lang.M0a

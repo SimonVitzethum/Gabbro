@@ -190,10 +190,10 @@ namespace Gabbro.Core.Goal
 
 open Gabbro.Core.Ref
 
-/-- The goal implies progress as a possibility: from every state of an accepted program reached within its fault envelope, a started
+/-- The legs of the goal imply progress as a possibility: from every state of an accepted program reached within its fault envelope, a started
     context of the program (no device) that has not ended can act again, comes to wait for the outside, or is
     forced out. -/
-theorem goal_progress_possible {M : CodeModel} (hg : GabbroGoal M) {p : String} {h : Hw}
+theorem goal_progress_possible {M : CodeModel} (hg : GabbroLegs M) {p : String} {h : Hw}
     (hacc : M.accepts p) (hrows : M.rowsHold p h)
     (hcpu : h.cpuFaults = false) {s : CSys} {es₀ : List (Option CEv)}
     (hreach : ReachesBy (M.step p h) (M.init p) es₀ s) (henv : WithinEnvelope (M.decl p) es₀)
@@ -201,7 +201,7 @@ theorem goal_progress_possible {M : CodeModel} (hg : GabbroGoal M) {p : String} 
     (hd : deviceCtx p c = false) (hen : s.ref.ended c = false) :
     ∃ es t, ReachesBy (M.step p h) s es t ∧ ((∃ r v d cell w rd, some (CEv.act c r v d cell w rd) ∈ es) ∨
       Waiting (M.code p) (deviceCtx p) t c ∨ t.ref.ended c = true) :=
-  have hprog := hg.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  have hprog := hg.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
   progress_possible (dev := deviceCtx p) (within := WithinEnvelope (M.decl p)) (es₀ := es₀)
     (fun ls hls k pt hk => by
       obtain ⟨ws, h1, h2⟩ := henv k pt hk
