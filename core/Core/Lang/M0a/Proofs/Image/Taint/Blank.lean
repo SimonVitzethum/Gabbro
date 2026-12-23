@@ -33,7 +33,8 @@ theorem or_zero {a b : Nat} (ha : a = 0) (hb : b = 0) : a ||| b = 0 := by rw [ha
 theorem fold_or {α : Type} (f : α → Nat) : ∀ {l : List α} {n : Nat}, n = 0 → (∀ x ∈ l, f x = 0) →
     l.foldl (fun n x => n ||| f x) n = 0
   | [], _, hn, _ => hn
-  | _ :: l, _, hn, h => fold_or f (l := l) (or_zero hn (h _ List.mem_cons_self)) fun _ hx => h _ (List.mem_cons_of_mem _ hx)
+  | _ :: l, _, hn, h => fold_or f (l := l) (or_zero hn (h _ List.mem_cons_self)) fun _ hx =>
+      h _ (List.mem_cons_of_mem _ hx)
 
 theorem pc_blank (h : ∀ e ∈ τ.pcs 0, e.1 = 0) : τ.pc 0 = 0 := fold_or Prod.fst rfl h
 

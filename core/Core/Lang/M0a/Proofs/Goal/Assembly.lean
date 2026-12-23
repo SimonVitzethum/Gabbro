@@ -10,10 +10,12 @@ public import Core.Lang.M0a.Proofs.Live.OnA
 public import Core.Lang.M0a.Proofs.Live.OnB
 public import Core.Lang.M0a.Proofs.Image.OnA.Realises
 public import Core.Lang.M0a.Proofs.Image.OnA.Ends
+public import Core.Lang.M0a.Proofs.Image.Taint.Goal
 public import Core.Lang.M0a.Proofs.Goal.Bounded
 public import Core.Lang.M0a.Proofs.Goal.Code
 public import Core.Lang.M0a.Proofs.Goal.Compose
 public import Core.Lang.M0a.Proofs.Goal.MachineS
+public import Core.Lang.M0a.Proofs.Goal.System
 public import Core.Lang.M0a.Proofs.Goal.Coupling
 public import Core.Lang.M0a.Proofs.Goal.Entry
 public import Core.Lang.M0a.Proofs.Goal.Portable
@@ -91,18 +93,6 @@ theorem goal_of (M : CodeModel)
     (ha : ∀ t, M.accepts t = accepts t) (he : ∀ t, M.elaborate t = elaborateText t) (hsite : M.siteOf = siteOfAddr)
     (hrules : M.srules = srules) (hown : M.ownMemory = ownMemory)
     (hload : M.loadFree = canonicalLoaderFreeCtl)
-    (memSafe : OnRuns M fun tr img _ _ => S.MemSafe tr img)
-    (disjoint : OnRuns M fun tr img _ _ => S.Disjoint tr img)
-    (confined : OnRuns M fun tr img hw _ => S.Confined tr img hw)
-    (noLeak : OnRuns M fun tr img _ s => S.NoLeak tr img s)
-    (erasure : OnRuns M fun tr img _ s => S.Erasure tr img s)
-    (memoryWithin : OnRuns M fun tr img _ _ => S.MemoryWithin tr img)
-    (noDownFlow : OnRuns M fun tr img _ _ => S.NoDownFlow tr img)
-    (typed : OnRuns M fun tr img _ _ => S.Typed tr img)
-    (reachKept : OnRuns M fun tr img _ _ => S.ReachKept tr img)
-    (storesWithinLabel : OnRuns M fun tr img _ _ => S.StoresWithinLabel tr img)
-    (answersCurrentS : OnRuns M fun tr img _ _ => S.AnswersCurrent tr img)
-    (systemS : SystemLeg M)
     (forwardS : ForwardLeg M) : M.NonVacuous ↔ GabbroGoal M := by
   have form : ∀ t, accepts t = true → ∀ c l, (c, l) ∈ entriesOfText t → l ∈ M.srules.formStartLines t := by
     intro t h c l hc
@@ -126,8 +116,9 @@ theorem goal_of (M : CodeModel)
     goal_portable M ha he, goal_deterministic M ha, goal_probGuarantees M ha, goal_shares M ha, goal_sharesFree M ha,
     goal_compose M ha, goal_composeFree M ha, goal_effects M ha he hsite,
     goal_effectsFree M ha he hsite, goal_faultsMasked M ha,
-    goal_faultsMaskedFree M ha, goal_splits M hrules, goal_machineS M ha hrules hown memSafe disjoint
-      confined noLeak erasure memoryWithin noDownFlow typed reachKept storesWithinLabel answersCurrentS systemS,
+    goal_faultsMaskedFree M ha, goal_splits M hrules, goal_machineS M ha hrules hown
+      (runs_noDownFlow M ha hrules hown) (runs_storesWithinLabel M ha hrules hown)
+      (runs_answersCurrent M ha hrules hown) (goal_system M ha hrules hown),
     fun p hp => ⟨goal_osCatalogue M ha he p hp, goal_durableMappable M ha he p hp,
       (image_conjuncts M ha hrules p hp).1, ⟨OnS.realises_back M ha hrules hown he hp, forwardS p hp,
         OnS.realises_stores M ha hrules hown hp, OnS.stalls_as_a M ha hrules hown hp⟩,
