@@ -82,7 +82,7 @@ theorem not_stepSync_access {run : Run} {i j : Nat} {c1 : Ctx} {v1 : Cap} {e1 : 
     ⟨c, c', _s, shp, hjp', _⟩ | ⟨_, _, _, _, h1, _⟩ | ⟨_, _, _, _, _, c₂, h₂, shp, _, h2, _, _, _⟩ |
     ⟨_, _, _, _, _, _, h1, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, _, h1, _, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, h1, _, _, _, _, _, _⟩ | ⟨_, _, _, _, h1, _, _, _, _, _⟩ | ⟨_, _, _, _, h1, _, _⟩ |
-    ⟨_, _, _, _, _, h1, _, _⟩
+    ⟨_, _, _, _, _, h1, _, _⟩ | ⟨_, _, _, _, _, _, h1, _⟩ | ⟨_, _, _, _, _, h1, _⟩
   · rw [hi] at h1; cases h1
   · rw [hi] at h1; cases h1
   · rw [hi] at h1; cases h1
@@ -98,6 +98,8 @@ theorem not_stepSync_access {run : Run} {i j : Nat} {c1 : Ctx} {v1 : Cap} {e1 : 
   · rw [hi] at h1; cases h1
   · exact hjr _ _ _ (by assumption)
   · exact hjr _ _ _ (by assumption)
+  · rw [hi] at h1; cases h1
+  · rw [hi] at h1; cases h1
   · rw [hi] at h1; cases h1
   · rw [hi] at h1; cases h1
   · rw [hi] at h1; cases h1

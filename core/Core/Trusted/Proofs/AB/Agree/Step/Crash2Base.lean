@@ -45,7 +45,7 @@ theorem stepHb_to_hw {run : Run} (hsp : ∀ (i : Nat) (c : Ctx) (d : Domain), ru
       ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, hI, hJ, _⟩ | ⟨c, c', s, _shp, hJ, _, _, _⟩ | ⟨c, c', c'', _shp, hI, hJ, _⟩ |
       ⟨_, _, _, _, _, _, _, _, _, hJ, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hJ, _, _, _⟩ |
       ⟨_, _, _, _, _, _, _, _, _, hJ, _, _, _⟩ | ⟨_, _, _, _, _, _, _, _, hJ, _, _, _⟩ | ⟨c, v, e, l, hI, hJ, hloc, hlatest, hnodrain, hnoc⟩ | ⟨c, v, e, val, hI, hJ, _⟩ |
-      ⟨_, _, _, _, _, _, hJ, _⟩
+      ⟨_, _, _, _, _, _, hJ, _⟩ | ⟨_, _, _, _, _, _, _, hJ, _, hw⟩ | ⟨_, _, _, _, _, _, hJ, _, hw⟩
     · rw [hJ] at hr; cases hr; cases hhw
     · rw [hJ] at hr
       cases hr
@@ -72,6 +72,8 @@ theorem stepHb_to_hw {run : Run} (hsp : ∀ (i : Nat) (c : Ctx) (d : Domain), ru
     · rw [hJ] at hr; cases hr; exact absurd rfl (hnd _)
     · rw [hJ] at hr; cases hr; exact absurd rfl (hndTo c v e val)
     · rw [hJ] at hr; cases hr; cases hhw
+    · rw [hJ] at hr; cases hr; cases hhw.symm.trans hw
+    · rw [hJ] at hr; cases hr; cases hhw.symm.trans hw
   | trans h1 _ _ ih2 =>
     intro r hr hhw hnc hncw hnd hndTo
     obtain ⟨k, hk1, hk2, hk3⟩ := ih2 hr hhw hnc hncw hnd hndTo

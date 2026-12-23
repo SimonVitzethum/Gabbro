@@ -57,8 +57,8 @@ theorem past (K : Exchanged x y f m o c) (h : Edge x o m) {b : Nat} (hb : Edge x
       · cases hq.symm.trans k2
         exact (Bool.false_ne_true ((plain_order (Bool.and_eq_true_iff.mp hs).1).2.symm.trans k5)).elim
       · rw [K.handx] at H
-        rcases H.2 with ⟨c1, c2, l, r, -, h2, -⟩ | ⟨c1, d, hd, au, shp, e, h1, h2, h3⟩ | ⟨-, h2⟩ |
-          ⟨c1, d, hd, shp, e, h1, h2, h3⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, -, -, -, _, h2, -⟩ |
+        rcases H.2 with ⟨c1, c2, l, r, -, h2, -⟩ | ⟨c1, d, hd, au, shp, e, h1, h2, h3, -⟩ | ⟨-, h2⟩ |
+          ⟨c1, d, hd, shp, e, h1, h2, h3, -⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, -, -, -, _, h2, -⟩ |
           ⟨c1, q, msg, h1, h2, h3⟩ | ⟨h1, -⟩ | ⟨c1, c2, l, h1, h2⟩
         · cases hq.symm.trans h2; cases hs
         · cases hq.symm.trans h2; subst h3; rw [hc] at h1; exact Or.inl ⟨_, _, _, _, h1⟩
@@ -75,14 +75,16 @@ theorem past (K : Exchanged x y f m o c) (h : Edge x o m) {b : Nat} (hb : Edge x
       · cases hq.symm.trans k2; cases hs
       · cases hq.symm.trans k3; cases hs
       all_goals (cases hq.symm.trans k2; cases hs)
-  have give : ∀ e, x.event b = some e → e.ctx = c → Edge y (f o) (f b) := by
-    intro e he h1
+  have give : ∀ e, x.event b = some e → e.ctx = c → e.ofHw = false → Edge y (f o) (f b) := by
+    intro e he h1 hw
     refine Or.inr (Or.inr (Or.inl ?_))
     rw [K.handy]
     refine ⟨hob, ?_⟩
     rcases given with ⟨d, h, a, shp, h2⟩ | ⟨d, h, shp, h2⟩
-    · exact Or.inr (Or.inl ⟨d, c, h, _, shp, _, K.some_ h2, K.some_ he, (Ev.recite_ctx _ _).trans h1⟩)
-    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨d, c, h, shp, _, K.same rfl h2, K.some_ he, (Ev.recite_ctx _ _).trans h1⟩)))
+    · exact Or.inr (Or.inl ⟨d, c, h, _, shp, _, K.some_ h2, K.some_ he, (Ev.recite_ctx _ _).trans h1,
+        (Ev.recite_ofHw _ _).trans hw⟩)
+    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨d, c, h, shp, _, K.same rfl h2, K.some_ he, (Ev.recite_ctx _ _).trans h1,
+        (Ev.recite_ofHw _ _).trans hw⟩)))
   have there : ∃ e, x.event o = some e := by
     rcases given with ⟨d, h, a, shp, h2⟩ | ⟨d, h, shp, h2⟩ <;> exact ⟨_, h2⟩
   have over : (x.event b = some .crash ∨ x.event b = some .crashWarm) → Edge y (f o) (f b) := by
@@ -99,7 +101,7 @@ theorem past (K : Exchanged x y f m o c) (h : Edge x o m) {b : Nat} (hb : Edge x
   rcases hb with hb | hb
   · obtain ⟨h1, h2⟩ := K.wf.poIn _ _ hb
     obtain ⟨e, he⟩ := Option.isSome_iff_exists.mp ((K.wf.domain b).mpr h2)
-    exact give e he ((K.wf.poSameCtx _ _ _ _ hb hq he).symm.trans hc)
+    exact give e he ((K.wf.poSameCtx _ _ _ _ hb hq he).symm.trans hc) (K.wf.poProgram _ _ _ _ hb hq he).2
   · rcases hb with ⟨h1, e1, a1, d1, h2, e2, a2, d2, k1, k2, k3, k4, k5, k6, k7, k8⟩ | H |
         ⟨c1, c2, d, e, k1, k2, k3, k4, k5⟩ | ⟨c1, c2, shp, k1, k2, k3⟩ |
         ⟨k1, ⟨c1, c2, hs, e, shp, k2, k3, k4⟩ | ⟨c1, c2, hs, c3, shp, k2, k3⟩⟩ |

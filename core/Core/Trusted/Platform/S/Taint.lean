@@ -13,43 +13,38 @@ namespace Gabbro.Core.S
 
 open Classical in
 /-- The labels after one step. A value carries the labels of everything it was computed from and the control of its
-thread, and a value loaded or stored at an address also the label of the address register
-    (where a secret index points tells the secret); a register holds the result of a release function when
-    the hardware's keyed hash wrote it in an instruction marked as a cryptographic operation with that key
-    register (so `CryptoHygiene` checks the key region), when the end of a comparison in constant time (`ctEnd`) sets it
-    from the flags without a branch (`setcc` on equality of a `cmp` of two registers inside the comparison:
-    one bit of equality, as A's `ctEq` — the register then holds exactly that bit only when its value before
-    the `setcc` was below 256, the higher bytes being preserved), or when it copies such a register, and
-    never by a mark alone (an unkeyed hash is no release); a hash carries the labels of its operands, a keyed
-    hash that of its data (its key stays in its region); a comparison or arithmetic gives the flags
-    their label, `setcc` gives it to its register (but the result of a revealed comparison is public), and a
-      conditional jump puts it on the control of the thread
-    until the thread comes to the jump's nearest join (`sJoinAt`, as A's `Code.joinAt`), or for the rest of
-    the start when it has none (a jump that runs again keeps its labels and its newest answers); the answers
-     each value depends on follow the same ways, an input adding its own (question, step); a store gives its label to
-     the buffer and the bytes take it only when it reaches memory (a mapping or unmapping call drains the caller's
-     buffer and the stores of the call, a mapping one zeroes the fresh range outside the durable range, and
-     a trap drains only the trapping thread's buffer — the other buffers stay — and clears every register
-     but `rsp`, the flags and the quotient; see `SStep.call`/`SStep.trap`);
-     the result of a system call, and what
-     the operating system stores with it, carries the arguments
-    and control of the call, the range of memory the call reads and, for an input, the label the text
-     declares for its question, and for a call of a mapping kind (`img.io.mapsKind n args`, whether it maps
-     or fails) also the memory shape before it
-     (`τ.shape`, to which the call's arguments and control then contribute when it maps, as do the arguments of a
-     call that unmaps a window and the base register and control of an instruction ending a region);
-     at an answered look the register that tells whether an answer came (`rdx`) carries the call's arguments and control
-    only, for that is public, and what the answer says is in `rax`;
-     a thread the call starts begins with the labels of the whole register file,
-    the flags and the control of the starting thread in its registers and flags (`Taint.whole`: the host may copy any
-    register), and with the label of the call as its control, which decides that and where it starts; a flush or a
-    write-back gives durable memory the labels and answers of memory; a fault of memory or of a register changes a
-    value, not where it comes from: the byte or register keeps its label, so a secret stays one in a byte a fault hit,
-    and its answers, so code that masks a fault may act on the vote. A and B mark the answers of such a word, and their
-    currency legs bind without faults; S binds with them, and what a corrupted value may do there is bound by
-    `FaultsMasked` and by the run of A, faults included, the image has to match (`CodeModel.Matches`); a crash restores
-    the memory labels of the durable bytes and clears all other memory labels (the `dur` snapshot itself is
-    kept; its out-of-range entries are never read again) and starts the registers and flags anew (`Taint.start`). -/
+thread, and a value loaded or stored at an address also the label of the address register (where a secret index points
+tells the secret); a register holds the result of a release function when the hardware's keyed hash wrote it in an
+instruction marked as a cryptographic operation with that key register (so `CryptoHygiene` checks the key region), when
+the end of a comparison in constant time (`ctEnd`) sets it from the flags without a branch (`setcc` on equality of a
+`cmp` of two registers inside the comparison: one bit of equality, as A's `ctEq` — the register then holds exactly that
+bit only when its value before the `setcc` was below 256, the higher bytes being preserved), or when it copies such a
+register, and never by a mark alone (an unkeyed hash is no release); a hash carries the labels of its operands, a keyed
+hash that of its data (its key stays in its region); a comparison or arithmetic gives the flags their label, `setcc`
+gives it to its register (but the result of a revealed comparison is public), and a conditional jump puts it on the
+control of the thread until the thread comes to the jump's nearest join (`sJoinAt`, as A's `Code.joinAt`), or for the
+rest of the start when it has none (a jump that runs again keeps its labels and its newest answers); the answers each
+value depends on follow the same ways, an input adding its own (question, step); a store gives its label to the buffer
+and the bytes take it only when it reaches memory (a mapping or unmapping call drains the caller's buffer and the stores
+of the call, a mapping one zeroes the fresh range outside the durable range, and a trap drains only the trapping
+thread's buffer — the other buffers stay — and clears every register but `rsp`, the flags and the quotient; see
+`SStep.call`/`SStep.trap`); the result of a system call, and what the operating system stores with it, carries the
+arguments and control of the call, the range of memory the call reads and, for an input, the label the text declares for
+its question, and for a call of a mapping kind (`img.io.mapsKind n args`, whether it maps or fails) also the memory
+shape before it (`τ.shape`, to which the call's arguments and control then contribute when it maps, as do the arguments
+of a call that unmaps a window and the base register and control of an instruction ending a region); at an answered look
+the register that tells whether an answer came (`rdx`) carries the call's arguments and control only, for that is
+public, and what the answer says is in `rax`; a thread the call starts begins with the labels of the whole register
+file, the flags and the control of the starting thread in its registers and flags (`Taint.whole`: the host may copy any
+register), and with the label of the call as its control, which decides that and where it starts; a flush or a
+write-back gives durable memory the labels and answers of memory; a fault of memory or of a register changes a value,
+not where it comes from: the byte or register keeps its label, so a secret stays one in a byte a fault hit, and its
+answers, so code that masks a fault may act on the vote. A and B mark the answers of such a word, and their currency
+legs bind without faults; S binds with them, and what a corrupted value may do there is bound by `FaultsMasked` and by
+the run of A, faults included, the image has to match (`CodeModel.Matches`); a crash restores the memory labels of the
+durable bytes and clears all other memory labels (the `dur` snapshot itself is kept; its out-of-range entries are never
+read again) and starts the registers and flags anew (`Taint.start`), and the memory shape keeps its label but none of
+the answers it depended on, whose receipts are gone. -/
 noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Taint
   | (s, .exec k rip) =>
     match s.threads k, img.code rip with
@@ -303,12 +298,12 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
           (mask / 2 ^ (x - a)) % 2 = 1 then τ.memAns x else τ.durAns x }
   | (_, .crash) => { Taint.start with
       mem := fun x => if Taint.inDurable img x then τ.dur x else 0, dur := τ.dur,
-      quot := τ.quot, shape := τ.shape, shapeAns := τ.shapeAns, now := τ.now,
+      quot := τ.quot, shape := τ.shape, shapeAns := [], now := τ.now,
       memAns := Taint.memAnsCrash img τ.durAns,
       durAns := Taint.memAnsCrash img τ.durAns }
   | (_, .crashWarm) => { Taint.start with
       mem := fun x => if Taint.inDurable img x then τ.dur x else 0, dur := τ.dur,
-      quot := τ.quot, shape := τ.shape, shapeAns := τ.shapeAns, now := τ.now,
+      quot := τ.quot, shape := τ.shape, shapeAns := [], now := τ.now,
       memAns := Taint.memAnsCrash img τ.durAns,
       durAns := Taint.memAnsCrash img τ.durAns }
   | (_, .glitch k r _) | (_, .glitchPc k r _ _ _) =>

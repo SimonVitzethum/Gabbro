@@ -41,12 +41,11 @@ structure Shadow (α : Type) where
       control; an end's or domain change's control), as `shapeLab`/`shapeAt` collects it. Whether an
       allocation fits and which handle `pick` sees depends on the whole shape, so every shadow collects it. -/
   shape : Nat
-  /-- The answers the shape label depends on, as `shape` collects them: an allocation's status and handle
-      and a picked handle carry the shape answers from before it, and each shape-carrying step adds its own
-      (the answers of its size or handle and its control, of the acting context, or an outside step's last
-      taken answers for the questions the outside context took) for the steps after it. Foreign answers in
-      this list are judged current against their own receiving context's last take, as `AnswersCurrent`
-      reads them. -/
+  /-- The answers the shape label depends on, as `shape` collects them: an allocation's status and handle and a picked
+      handle carry the shape answers from before it, and each shape-carrying step adds its own (the answers of its size
+      or handle and its control, of the acting context, or an outside step's last taken answers for the questions the
+      outside context took) for the steps after it. Foreign answers in this list are judged current against their own
+      receiving context's last take, as `AnswersCurrent` reads them. -/
   shapeAns : List α
 
 variable {α : Type}
@@ -59,13 +58,12 @@ def Shadow.empty : Shadow α :=
     them, with the labels that carries, so an effect that reads one before the code wrote it is judged by them. -/
 def Shadow.start (lab capLab : Reg → Nat) : Shadow α := { Shadow.empty with lab, capLab }
 
-/-- A register a fault of the processor set carries a value of the fault's choosing, not the program's:
-    taint it with bit 64, so no flow from it reaches a cell or channel below that bit (`FlowsKept`), and
-    record the phantom answer `ph` (one no take produced: on A the phantom tag, on B an event index
-    past the end of the execution) in its answer dependence and its handle's,
-    for data and for authority alike — so a glitched value reaching an effect breaks the answers legs
-    whatever its label. On hardware selected without the `reliablecompute` row such a run is not carried
-    by the goal: the checker must refuse the program or the row must be selected, as for the memory-safety leg. -/
+/-- A register a fault of the processor set carries a value of the fault's choosing, not the program's: taint it with
+    bit 64, so no flow from it reaches a cell or channel below that bit (`FlowsKept`), and record the phantom answer
+    `ph` (one no take produced: on A the phantom tag, on B an event index past the end of the execution) in its answer
+    dependence and its handle's, for data and for authority alike — so a glitched value reaching an effect breaks the
+    answers legs whatever its label. On hardware selected without the `reliablecompute` row such a run is not carried by
+    the goal: the checker must refuse the program or the row must be selected, as for the memory-safety leg. -/
 def Shadow.taintReg (sh : Shadow α) (ph : α) (r : Reg) : Shadow α :=
   { sh with lab := fun q => if q = r then sh.lab q ||| (1 <<< 64) else sh.lab q
             capLab := fun q => if q = r then sh.capLab q ||| (1 <<< 64) else sh.capLab q
@@ -77,14 +75,15 @@ def Shadow.taintReg (sh : Shadow α) (ph : α) (r : Reg) : Shadow α :=
 def Shadow.clearMem (sh : Shadow α) (b sz : Nat) : Shadow α :=
   { sh with memAns := fun x => if b ≤ x ∧ x < b + sz then [] else sh.memAns x }
 
-/-- The shadow a crash leaves: the labels of the control the context restarts with (`lab`, `capLab`) and the answers of
-    the words of durable memory (`inDur`), which keep their contents across it. -/
+/-- The shadow a crash leaves: the labels of the control the context restarts with (`lab`, `capLab`), the answers of
+    the words of durable memory (`inDur`), which keep their contents across it, and the label of the memory shape. No
+    region outlives a crash, so the shape depends on no answer from before it. -/
 def Shadow.keepDur (sh : Shadow α) (inDur : Nat → Bool) (lab capLab : Reg → Nat) : Shadow α :=
   { Shadow.start lab capLab with
     memAns := fun x => if inDur x then sh.memAns x else []
     faultsTo := sh.faultsTo
     shape := sh.shape
-    shapeAns := sh.shapeAns }
+    shapeAns := [] }
 
 /-- The registers of the address a load, a store or a swap accesses: handle and offset. -/
 def Instr.memAddr : Instr → Option (Reg × Reg)
@@ -139,7 +138,7 @@ def Shadow.shapeAnsOf (sh : Shadow α) (ins : Instr) (msgAns : Reg → List α) 
 /-- The shape label a step contributes to the machine's memory shape: its `shape` field for the
     shape-carrying steps, zero otherwise. -/
 def Step.shapeContrib : Step → Nat
-  | .alloc _ _ _ _ _ _ _ _ _ shp => shp
+  | .alloc _ _ _ _ _ _ _ _ _ shp | .allocFresh _ _ _ _ _ _ _ _ _ shp _ => shp
   | .free _ _ _ shp => shp
   | .grant _ _ _ _ shp => shp
   | .share _ _ _ shp => shp
@@ -266,10 +265,11 @@ def newestTagged (s : State) (ep : Nat) (c : Ctx) (q : Nat) : Option Ans :=
   (lastReceivedIdx s s.received.length (fun e => decide (e.1 = c ∧ e.2.qid = q))).map fun p =>
     Ans.receipt c ep p.1 p.2
 
-/-- The crashes among the first `k` steps of `tr`: the receipt epoch at step `k`. -/
+/-- The crashes and warm restarts among the first `k` steps of `tr`, each of which empties `received`: the receipt
+    epoch at step `k`. -/
 def crashEpoch (tr : List (Option CEv × CSys)) (k : Nat) : Nat :=
   ((List.range k).filter fun i => match (tr[i]?).map Prod.fst with
-    | some (some (.env .crash)) => true
+    | some (some (.env .crash)) | some (some (.env .crashWarm)) => true
     | _ => false).length
 
 /-- The tagged answer message register `m` of `l` in state `s` holds: a take filled it at the received
@@ -317,7 +317,7 @@ noncomputable def shadowOf (code : Code) (u₀ : CSys) (tr : List (Option CEv ×
           match ins with
           | .alloc k size label kind _ _ exec =>
             match r with
-            | some (.allocFail ..) => sh
+            | some (.allocFail ..) | some (.allocFresh ..) => sh
             | _ =>
               let base := (l'.cap k).loc
               let sz := l.reg size
@@ -326,7 +326,7 @@ noncomputable def shadowOf (code : Code) (u₀ : CSys) (tr : List (Option CEv ×
               else sh
           | .allocS k st size label kind _ _ exec =>
             match r with
-            | some (.allocFail ..) => sh
+            | some (.allocFail ..) | some (.allocFresh ..) => sh
             | _ =>
               let base := (l'.cap k).loc
               let sz := l.reg size

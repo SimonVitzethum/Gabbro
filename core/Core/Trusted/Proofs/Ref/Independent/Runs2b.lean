@@ -73,7 +73,8 @@ theorem runSpawnAccessRevoke_not_sync : ¬ stepSync runSpawnAccessRevoke 3 4 := 
     ⟨_, _, _, _, _, _, _, _, _, _, h1, _, _, hr, _, _, _, _, _⟩ | ⟨c, c', _s, shp, hjp', _⟩ | ⟨_, _, _, _, h1, _⟩ |
     ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, hnospawn, _⟩ | ⟨_, _, _, _, _, _, h1, _, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, _, h1, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, h1, _, _, _, _, _, _⟩ |
-      ⟨_, _, _, _, h1, _, -, -, -, -⟩ | ⟨_, _, _, _, h1, _, _⟩ | ⟨_, _, _, _, _, h1, _, _⟩
+      ⟨_, _, _, _, h1, _, -, -, -, -⟩ | ⟨_, _, _, _, h1, _, _⟩ | ⟨_, _, _, _, _, h1, _, _⟩ |
+      ⟨_, _, _, _, _, _, h1, _⟩ | ⟨_, _, _, _, _, h1, _⟩
   · rw [hi3] at h1; cases h1
   · rw [hi3] at h1; cases h1
   · rw [hi3] at h1; cases h1
@@ -86,6 +87,8 @@ theorem runSpawnAccessRevoke_not_sync : ¬ stepSync runSpawnAccessRevoke 3 4 := 
   · exact h4pre c c' shp hjp'
   · rw [hi3] at h1; cases h1
   · rw [hi3] at hi; cases hi; exact hnospawn 1 (by omega) 0 0 rfl
+  · rw [hi3] at h1; cases h1
+  · rw [hi3] at h1; cases h1
   · rw [hi3] at h1; cases h1
   · rw [hi3] at h1; cases h1
   · rw [hi3] at h1; cases h1

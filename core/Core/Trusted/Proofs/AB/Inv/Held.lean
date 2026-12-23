@@ -405,8 +405,8 @@ theorem holds_of_given {evs : List Ev} {domB : Ctx → Nat}
       ⟨h0, _, hgv, _, _⟩ | ⟨c', hs, _, hgv, _⟩
     · exact Hb.po ⟨hgi, _, _, hgv, hi, hctx.1.symm, rfl, hctx.2⟩
     · exact Hb.po ⟨hgi, _, _, hgv, hi, hctx.1.symm, rfl, hctx.2⟩
-    · exact Hb.sw (Or.inr (Or.inl ⟨hgi, Or.inr (Or.inl ⟨d, c, h, a, _, e, hgv, hi, hctx.1⟩)⟩))
-    · exact Hb.sw (Or.inr (Or.inl ⟨hgi, Or.inr (Or.inr (Or.inr (Or.inl ⟨d, c, h, _, e, hgv, hi, hctx.1⟩)))⟩))
+    · exact Hb.sw (Or.inr (Or.inl ⟨hgi, Or.inr (Or.inl ⟨d, c, h, a, _, e, hgv, hi, hctx⟩)⟩))
+    · exact Hb.sw (Or.inr (Or.inl ⟨hgi, Or.inr (Or.inr (Or.inr (Or.inl ⟨d, c, h, _, e, hgv, hi, hctx⟩)))⟩))
     · exact Hb.po ⟨hgi, _, _, hgv, hi, hctx.1.symm, rfl, hctx.2⟩
     · exact Hb.po ⟨hgi, _, _, hgv, hi, hctx.1.symm, rfl, hctx.2⟩
   refine ⟨g, hb, hgive, fun l hgl hli hl => ?_⟩

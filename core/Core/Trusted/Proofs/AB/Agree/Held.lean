@@ -178,8 +178,8 @@ theorem gives_before {dom : Ctx → Domain} {run : Run} {c : Ctx} {h : Handle} {
     ⟨d, shp2, hes⟩ | ⟨h0, _, hes, _, _⟩ | ⟨c3, hs3, _shp, hes, _, _⟩
   · exact Hb.po ⟨hsk, _, _, hes, hek, hck.symm, rfl, hfk⟩
   · exact Hb.po ⟨hsk, _, _, hes, hek, hck.symm, rfl, hfk⟩
-  · exact Hb.sw (Or.inr (Or.inl ⟨hsk, Or.inr (Or.inl ⟨d, c, h, a, shp2, e', hes, hek, hck⟩)⟩))
-  · exact Hb.sw (Or.inr (Or.inl ⟨hsk, Or.inr (Or.inr (Or.inr (Or.inl ⟨d, c, h, shp2, e', hes, hek, hck⟩)))⟩))
+  · exact Hb.sw (Or.inr (Or.inl ⟨hsk, Or.inr (Or.inl ⟨d, c, h, a, shp2, e', hes, hek, hck, hfk⟩)⟩))
+  · exact Hb.sw (Or.inr (Or.inl ⟨hsk, Or.inr (Or.inr (Or.inr (Or.inl ⟨d, c, h, shp2, e', hes, hek, hck, hfk⟩)))⟩))
   · exact Hb.po ⟨hsk, _, _, hes, hek, hck.symm, rfl, hfk⟩
   · exact Hb.po ⟨hsk, _, _, hes, hek, hck.symm, rfl, hfk⟩
 

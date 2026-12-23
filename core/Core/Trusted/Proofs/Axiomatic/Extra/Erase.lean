@@ -71,7 +71,7 @@ theorem xEr_hb12 : Hb xEr 1 2 := Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rf
 theorem xEr_hb14 : Hb xEr 1 4 := Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩
 
 theorem xEr_hb23 : Hb xEr 2 3 :=
-  Hb.sw (Or.inr (Or.inl ⟨by omega, Or.inr (Or.inr (Or.inr (Or.inl ⟨0, 1, hC, _, _, rfl, rfl, rfl⟩)))⟩))
+  Hb.sw (Or.inr (Or.inl ⟨by omega, Or.inr (Or.inr (Or.inr (Or.inl ⟨0, 1, hC, _, _, rfl, rfl, rfl, rfl⟩)))⟩))
 
 theorem xEr_noEnds : ∀ f base gen, ¬ xEr.Ends f base gen := by
   intro f base gen hE
