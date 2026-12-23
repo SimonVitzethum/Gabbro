@@ -321,7 +321,10 @@ pub fn Packets.open(address: Address) -> Packets else SocketError uses allocate,
 }
 
 /// Hands the message to the system at once. One for which it has no room is lost, as on the way.
-pub fn Packets.send(self: &mut Packets, to: Address, bytes: &[]u8) -> unit else SocketError uses ask host.system {
+pub fn Packets.send(self: &mut Packets, to: Address, bytes: &[]u8) -> unit else SocketError
+    uses ask host.system
+    costs 4000 + 32 * bytes.len
+{
     if bytes.len > LONGEST || bytes.len > self.buffer.len { return else .too_long; }
     self.buffer.write(0, bytes);
     let size = put_address(&mut self.page, to);
