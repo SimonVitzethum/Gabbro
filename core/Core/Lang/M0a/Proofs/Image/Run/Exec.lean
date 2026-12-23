@@ -13,12 +13,16 @@ namespace Gabbro.Core.Lang.M0a.OnS
 open Gabbro.Core Gabbro.Core.Goal
 
 variable {I : Img} {T : Mid → Due → Pt → Prop} {o u v : Mid} {d d₀ : Due} {t t' : S.Thread} {s s' : S.SState}
-  {img : S.SImage} {os : S.Os} {hw : S.SHw} {X : List Shown} {N : List (Nat × Nat)}
+  {img : S.SImage} {os : S.Os} {hw : S.SHw} {X : List Shown} {N : List (Nat × Nat)} {l₀ : List (Option Deed)}
+
+/-- The machine goes on after `e`, and the story with it, from the deeds `l₀` on. -/
+def OnwardFrom (l₀ : List (Option Deed)) (I : Img) (T : Mid → Due → Pt → Prop) (o : Mid) (s' : S.SState)
+    (X : List Shown) (N : List (Nat × Nat)) : Prop :=
+  ∃ u d t, Alive I T u d t s' ∧ PastFrom l₀ o d u X N
 
 /-- The machine goes on after `e`, and the story with it. -/
-def Onward (I : Img) (T : Mid → Due → Pt → Prop) (o : Mid) (s' : S.SState) (X : List Shown)
-    (N : List (Nat × Nat)) : Prop :=
-  ∃ u d t, Alive I T u d t s' ∧ Past o d u X N
+abbrev Onward (I : Img) (T : Mid → Due → Pt → Prop) (o : Mid) (s' : S.SState) (X : List Shown)
+    (N : List (Nat × Nat)) : Prop := OnwardFrom [] I T o s' X N
 
 /-- What an instruction with the mark `m` marks. -/
 def readMark (t : S.Thread) (m : Option S.SOp) : Option (Nat × Nat) := (m.map fun o => o.read t).bind sMarkOf
@@ -58,11 +62,11 @@ theorem room_mark {b n : S.GReg} {k : Nat} (h : t.reg n = 8 * k) :
 theorem append_none {α : Type} (l : List α) : l ++ (none : Option α).toList = l := List.append_nil l
 
 /-- The instruction the thread is at runs as the lines say. -/
-theorem Alive.runs (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive I T u d t s) (hp : Past o d u X N)
+theorem Alive.runs (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive I T u d t s) (hp : PastFrom l₀ o d u X N)
     (hd : t.done = false) {i : S.SInstr} (hi : img.code t.rip = some i) {n : Nat} {m' : S.Bytes}
     (he : S.Exec hw n s.mem t i t' m') (h1 : s'.threads = fun j => if j = 0 then some t' else s.threads j)
     (h2 : s'.mem = m') (h3 : s'.mapped = s.mapped) (h4 : s'.stopping = s.stopping) :
-    Onward I T o s' X (N ++ (markBy img 0 (s, .exec 0 t.rip)).toList) := by
+    OnwardFrom l₀ I T o s' X (N ++ (markBy img 0 (s, .exec 0 t.rip)).toList) := by
   obtain ⟨v, hq, ht⟩ := R.on _ _ _ (h.on hd)
   have hp := hp.quiets hq
   have hk := h.kept.same (quiets_rooms hq)

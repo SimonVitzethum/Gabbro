@@ -92,6 +92,7 @@ structure Alive (I : Img) (T : Mid → Due → Pt → Prop) (u : Mid) (d : Due) 
   kept : Mapped I u d s.mapped
   on : t.done = false → Leads I T u d (ptOf t s)
   over : t.done = true → u.over = true
+  last : t.done = true → ∀ b n, d ≠ .room b n
 
 theorem Alive.zero (h : Alive I T u d t s) : s.threads 0 = some t := by rw [h.only]; rfl
 
@@ -109,7 +110,7 @@ theorem Alive.unique (h : Alive I T u d t s) {k : Nat} {t₁ : S.Thread} (hk : s
 theorem Alive.idle (h : Alive I T u d t s) (h1 : s'.threads = s.threads) (h2 : s'.mem = s.mem)
     (h3 : s'.mapped = s.mapped) (h4 : s'.stopping = s.stopping) : Alive I T u d t s' :=
   ⟨h1.trans h.only, h.entry, h.awake, h4.trans h.still, h.small, by rw [h3]; exact h.kept,
-    fun hd => by rw [ptOf, h2, h3]; exact h.on hd, h.over⟩
+    fun hd => by rw [ptOf, h2, h3]; exact h.on hd, h.over, h.last⟩
 
 /-- An instruction. -/
 theorem Alive.exec (h : Alive I T u d t s) (hf : hw.freeTold = fun _ _ => false) (hd : t.done = false) {n : Nat}
@@ -120,7 +121,7 @@ theorem Alive.exec (h : Alive I T u d t s) (hf : hw.freeTold = fun _ _ => false)
   obtain ⟨e1, e2, e3, e4, fr, e5⟩ := exec_pt (mp := s.mapped) hf he hi
   have hp : ptOf t' s' = (ptOf t s).after fr i := by rw [ptOf, h2, h3, e1]; exact e5
   refine ⟨h1.trans (funext fun j => ?_), e4.trans h.entry, e3.trans h.awake, h4.trans h.still, ?_, by rw [h3]; exact hk,
-    fun _ => by rw [hp]; exact hl fr, fun h => ?_⟩
+    fun _ => by rw [hp]; exact hl fr, fun h => ?_, fun h => ?_⟩
   · rw [h.only]
     show (if j = 0 then some t' else if j = 0 then some t else none) = if j = 0 then some t' else none
     by_cases h0 : j = 0
@@ -129,7 +130,8 @@ theorem Alive.exec (h : Alive I T u d t s) (hf : hw.freeTold = fun _ _ => false)
   · have : t'.reg = ((ptOf t s).after fr i).reg := congrArg Pt.reg hp
     rw [this]
     exact after_small h.small fr i
-  · rw [e2, hd] at h
+  all_goals
+    rw [e2, hd] at h
     cases h
 
 /-- The memory that a start of the machine finds. -/
@@ -157,7 +159,7 @@ theorem Alive.first {d₀ : Due} (R : Runs I T o d₀) (H : Host I img os hw) {r
     (h1 : s.threads = fun j => if j = 0 then some (S.Thread.start r f) else none) (hm : ∀ x, s.mem x = 0)
     (h2 : s.mapped = os.loaded) (h3 : s.stopping = []) : Alive I T o d₀ (S.Thread.start r f) s := by
   refine ⟨h1, rfl, rfl, h3, fun g => word_lt _, ⟨?_, by rw [h2]; exact H.own, fun b n h => absurd h (R.plain b n).2⟩,
-    fun _ => R.first _ (fresh_start hm (by rw [h2]; exact H.own)), nofun⟩
+    fun _ => R.first _ (fresh_start hm (by rw [h2]; exact H.own)), nofun, nofun⟩
   rw [R.empty]
   exact nofun
 

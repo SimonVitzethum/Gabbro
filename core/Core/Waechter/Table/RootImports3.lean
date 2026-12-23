@@ -167,6 +167,16 @@ public import Core.Lang.M0a.Proofs.Image.Compare.Twin
 public import Core.Lang.M0a.Proofs.Image.Compare.Draw
 public import Core.Lang.M0a.Proofs.Image.Legs.Seen
 public import Core.Lang.M0a.Proofs.Image.Lines
+public import Core.Lang.M0a.Proofs.Image.OnA.Back
+public import Core.Lang.M0a.Proofs.Image.OnA.Line
+public import Core.Lang.M0a.Proofs.Image.OnA.Mute
+public import Core.Lang.M0a.Proofs.Image.OnA.Path
+public import Core.Lang.M0a.Proofs.Image.OnA.Place
+public import Core.Lang.M0a.Proofs.Image.OnA.Realises
+public import Core.Lang.M0a.Proofs.Image.OnA.Steps
+public import Core.Lang.M0a.Proofs.Image.OnA.Track
+public import Core.Lang.M0a.Proofs.Image.OnA.Voice
+public import Core.Lang.M0a.Proofs.Image.OnA.Voiced
 public import Core.Lang.M0a.Proofs.Image.Place
 public import Core.Lang.M0a.Proofs.Image.Program
 public import Core.Lang.M0a.Proofs.Image.Read

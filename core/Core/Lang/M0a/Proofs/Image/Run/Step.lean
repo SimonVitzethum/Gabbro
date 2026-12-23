@@ -15,7 +15,8 @@ namespace Gabbro.Core.Lang.M0a.OnS
 open Gabbro.Core Gabbro.Core.Goal
 
 variable {I : Img} {T : Mid → Due → Pt → Prop} {o u v : Mid} {d d₀ : Due} {t : S.Thread} {s s' : S.SState}
-  {img : S.SImage} {os : S.Os} {hw : S.SHw} {X : List Shown} {N : List (Nat × Nat)} {e : S.SEv}
+  {img : S.SImage} {os : S.Os} {hw : S.SHw} {X : List Shown} {N : List (Nat × Nat)}
+  {l₀ : List (Option Deed)} {e : S.SEv}
 
 /-- The calls the image makes: a message, a room, the end, a look and a room that goes back. -/
 def Asked (n : Nat) (args : List Nat) : Prop := n = 1 ∨ n = 2 ∨ n = 4 ∨ n = 9 ∧ args.getD 2 0 ≠ 0 ∨ n = 10
@@ -42,23 +43,23 @@ theorem behind_self (h : ∀ b n, d ≠ .room b n) : Behind d u u := by
   | room b n => exact absurd rfl (h b n)
   | _ => exact rfl
 
-/-- What is known of one step. -/
-structure Steps (I : Img) (T : Mid → Due → Pt → Prop) (o : Mid) (img : S.SImage) (s : S.SState) (e : S.SEv)
-    (s' : S.SState) (X : List Shown) (N : List (Nat × Nat)) : Prop where
+/-- What is known of one step, and of the story from the deeds `l₀` on. -/
+structure StepsFrom (l₀ : List (Option Deed)) (I : Img) (T : Mid → Due → Pt → Prop) (o : Mid) (img : S.SImage)
+    (s : S.SState) (e : S.SEv) (s' : S.SState) (X : List Shown) (N : List (Nat × Nat)) : Prop where
   whole : ∀ k, e ≠ .trap k
   calls : ∀ k n args r ps, e = .call k n args r ps → Asked n args
-  on : Onward I T o s' (X ++ (shownBy img (s, e)).toList) (N ++ (markBy img 0 (s, e)).toList)
+  on : OnwardFrom l₀ I T o s' (X ++ (shownBy img (s, e)).toList) (N ++ (markBy img 0 (s, e)).toList)
 
-theorem Steps.idle (h : Alive I T u d t s') (hp : Past o d u X N) (h1 : shownBy img (s, e) = none)
+theorem StepsFrom.idle (h : Alive I T u d t s') (hp : PastFrom l₀ o d u X N) (h1 : shownBy img (s, e) = none)
     (h2 : markBy img 0 (s, e) = none) (h3 : ∀ k, e ≠ .trap k) (h4 : ∀ k n args r ps, e ≠ .call k n args r ps) :
-    Steps I T o img s e s' X N := by
+    StepsFrom l₀ I T o img s e s' X N := by
   refine ⟨h3, fun k n args r ps h => absurd h (h4 k n args r ps), ?_⟩
   rw [h1, h2, append_none, append_none]
   exact ⟨u, d, t, h, hp⟩
 
 /-- Every step but a write of a party into the memory of the program. -/
-theorem Alive.step (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive I T u d t s) (hp : Past o d u X N)
-    (hs : S.SStep img.code os hw s e s') (ho : ∀ q a v, e ≠ .outside q a v) : Steps I T o img s e s' X N := by
+theorem Alive.step (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive I T u d t s) (hp : PastFrom l₀ o d u X N)
+    (hs : S.SStep img.code os hw s e s') (ho : ∀ q a v, e ≠ .outside q a v) : StepsFrom l₀ I T o img s e s' X N := by
   have no {p : Prop} {b : Bool} (h1 : b = true) (h2 : b = false) : p := by rw [h1] at h2; cases h2
   have run : ∀ {k t₁}, s.threads k = some t₁ → t₁.done = false → ∀ i, img.code t₁.rip = some i →
       (∃ g n, i = .movRI g n) ∨ simple i = true ∨ i = .syscall := fun hk hd i hi => by
@@ -80,7 +81,8 @@ theorem Alive.step (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive I T u
       rw [S.Thread.view, S.Thread.view, hb]
       rfl
     refine .idle (t := ⟨t₁.rip, t₁.reg, t₁.flags, rest, t₁.done, t₁.entry, t₁.blocked⟩)
-      ⟨funext fun j => ?_, h.entry, h.awake, h.still, h.small, h.kept, fun hd => ?_, h.over⟩ hp rfl rfl nofun nofun
+      ⟨funext fun j => ?_, h.entry, h.awake, h.still, h.small, h.kept, fun hd => ?_, h.over, h.last⟩ hp rfl rfl
+      nofun nofun
     · show (if j = 0 then some _ else s.threads j) = _
       rw [h.only]
       by_cases h0 : j = 0

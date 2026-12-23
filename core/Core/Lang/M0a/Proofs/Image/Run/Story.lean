@@ -99,22 +99,29 @@ inductive Story (o : Mid) : List (Option Deed) → Mid → Prop where
   | deed {l : List (Option Deed)} {u v : Mid} {e : Deed} : Story o l u → u.Step (some e) v → Story o (l ++ [some e]) v
   | crash {l : List (Option Deed)} {u : Mid} : Story o l u → Story o (l ++ [none]) o
 
-/-- A story that shows the exchanges `X` and the marks `N`. -/
-def Told (o : Mid) (X : List Shown) (N : List (Nat × Nat)) (u : Mid) : Prop :=
-  ∃ l, Story o l u ∧ l.filterMap Deed.shown = X ∧ l.filterMap Deed.mark = N
+/-- A story that begins with the deeds `l₀` and then shows the exchanges `X` and the marks `N`. -/
+def ToldFrom (l₀ : List (Option Deed)) (o : Mid) (X : List Shown) (N : List (Nat × Nat)) (u : Mid) : Prop :=
+  ∃ l, Story o (l₀ ++ l) u ∧ l.filterMap Deed.shown = X ∧ l.filterMap Deed.mark = N
 
-variable {o u v w : Mid} {X : List Shown} {N : List (Nat × Nat)} {d : Due}
+/-- A story that shows the exchanges `X` and the marks `N`. -/
+abbrev Told (o : Mid) (X : List Shown) (N : List (Nat × Nat)) (u : Mid) : Prop := ToldFrom [] o X N u
+
+variable {o u v w : Mid} {X : List Shown} {N : List (Nat × Nat)} {d : Due} {l₀ : List (Option Deed)}
 
 theorem Told.nil : Told o [] [] o := ⟨[], .nil, rfl, rfl⟩
 
-theorem Told.deed (h : Told o X N u) {e : Deed} (hs : u.Step (some e) v) :
-    Told o (X ++ (Deed.shown (some e)).toList) (N ++ (Deed.mark (some e)).toList) v := by
+theorem ToldFrom.start (h : Story o l₀ u) : ToldFrom l₀ o [] [] u := ⟨[], by rw [List.append_nil]; exact h, rfl, rfl⟩
+
+theorem ToldFrom.deed (h : ToldFrom l₀ o X N u) {e : Deed} (hs : u.Step (some e) v) :
+    ToldFrom l₀ o (X ++ (Deed.shown (some e)).toList) (N ++ (Deed.mark (some e)).toList) v := by
   obtain ⟨l, h1, rfl, rfl⟩ := h
-  refine ⟨_, .deed h1 hs, ?_, ?_⟩ <;> rw [List.filterMap_append, List.filterMap_cons, List.filterMap_nil]
+  refine ⟨l ++ [some e], by rw [← List.append_assoc]; exact .deed h1 hs, ?_, ?_⟩ <;>
+    rw [List.filterMap_append, List.filterMap_cons, List.filterMap_nil]
   · cases Deed.shown (some e) <;> rfl
   · cases Deed.mark (some e) <;> rfl
 
-theorem Told.quiet {e : Option Deed} (h : Told o X N u) (hs : u.Step e v) (he : Quiet e) : Told o X N v := by
+theorem ToldFrom.quiet {e : Option Deed} (h : ToldFrom l₀ o X N u) (hs : u.Step e v) (he : Quiet e) :
+    ToldFrom l₀ o X N v := by
   cases e with
   | none => exact let ⟨l, h1, h2⟩ := h; ⟨l, .step h1 hs, h2⟩
   | some e =>
@@ -124,14 +131,14 @@ theorem Told.quiet {e : Option Deed} (h : Told o X N u) (hs : u.Step e v) (he : 
         List.append_nil, List.append_nil] at h'
     | _ => exact absurd he id
 
-theorem Told.quiets (h : Told o X N u) (hs : Quiets u v) : Told o X N v := by
+theorem ToldFrom.quiets (h : ToldFrom l₀ o X N u) (hs : Quiets u v) : ToldFrom l₀ o X N v := by
   induction hs with
   | refl => exact h
   | tail _ hs ih => exact ih.quiet hs.choose_spec.1 hs.choose_spec.2
 
-theorem Told.crash (h : Told o X N u) : Told o (X ++ [crashExchange]) N o := by
+theorem ToldFrom.crash (h : ToldFrom l₀ o X N u) : ToldFrom l₀ o (X ++ [crashExchange]) N o := by
   obtain ⟨l, h1, rfl, rfl⟩ := h
-  refine ⟨_, .crash h1, ?_, ?_⟩ <;> rw [List.filterMap_append]
+  refine ⟨l ++ [none], by rw [← List.append_assoc]; exact .crash h1, ?_, ?_⟩ <;> rw [List.filterMap_append]
   · rfl
   · exact List.append_nil _
 
@@ -140,14 +147,17 @@ def Behind : Due → Mid → Mid → Prop
   | .room b n, w, u => ∃ v, w.Step (some (.room b n)) v ∧ Quiets v u
   | _, w, u => w = u
 
-/-- The story so far of a machine at `u`. -/
-def Past (o : Mid) (d : Due) (u : Mid) (X : List Shown) (N : List (Nat × Nat)) : Prop :=
-  ∃ w, Told o X N w ∧ Behind d w u
+/-- The story of a machine at `u`, from the deeds `l₀` on. -/
+def PastFrom (l₀ : List (Option Deed)) (o : Mid) (d : Due) (u : Mid) (X : List Shown) (N : List (Nat × Nat)) : Prop :=
+  ∃ w, ToldFrom l₀ o X N w ∧ Behind d w u
 
-theorem Past.quiets (h : Past o d u X N) (hs : Quiets u v) : Past o d v X N := by
+/-- The story so far of a machine at `u`. -/
+abbrev Past (o : Mid) (d : Due) (u : Mid) (X : List Shown) (N : List (Nat × Nat)) : Prop := PastFrom [] o d u X N
+
+theorem PastFrom.quiets (h : PastFrom l₀ o d u X N) (hs : Quiets u v) : PastFrom l₀ o d v X N := by
   obtain ⟨w, h1, h2⟩ := h
   cases d with
   | room => exact let ⟨x, h3, h4⟩ := h2; ⟨w, h1, x, h3, h4.trans hs⟩
-  | _ => exact ⟨v, (h2 ▸ h1 : Told o X N u).quiets hs, rfl⟩
+  | _ => exact ⟨v, (h2 ▸ h1 : ToldFrom l₀ o X N u).quiets hs, rfl⟩
 
 end Gabbro.Core.Lang.M0a.OnS
