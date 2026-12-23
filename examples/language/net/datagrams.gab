@@ -1,0 +1,45 @@
+// The way to a party over packets of the network. One that is lost stays lost: the wait for its answer ends at its
+// deadline, and who asks decides whether to ask again.
+
+use std.carrier, std.host, std.locks, std.sockets.Address, std.sockets.Packets, std.time;
+
+pub record Datagrams {
+    pub to: Address;
+    pub sending: spin_locked[optional[Packets], .interrupt];
+    pub receiving: locked[optional[Packets], .outside];
+}
+
+/// Opens the way from the address `here`, once; before that every message is lost.
+pub fn Datagrams.open(self: &Self, here: Address, until: deadline) -> unit else Failed
+    uses allocate, wait, ask host.system
+{
+    let both = Packets.open(here)?;
+    defer else { both.close(); }
+    let (reader, writer) = both.split()?;
+    with r = self.receiving.lock_until(until) {
+        if let .some(old) = r.replace(.some(reader)) { old.close(); }
+    } else {
+        reader.close();
+        writer.close();
+        return else Failed();
+    }
+    let before: optional[Packets];
+    with s = self.sending.lock() { before = s.replace(.some(writer)); }
+    if let .some(old) = before { old.close(); }
+}
+
+implement[P: party] carrier.Carrier[P] for Datagrams {
+    fn send(self: &Self, message: &[]u8) {
+        with s = self.sending.lock() {
+            if let .some(way) = s { way.send(self.to, message) else { } }
+        }
+    }
+
+    fn receive(self: &Self, message: &mut []u8, until: deadline) -> usize else Timeout {
+        with r = self.receiving.lock_until(until) {
+            let .some(way) = r else { return else Timeout(); }
+            let got = way.receive(message, until) else { return else Timeout(); }
+            return got.length;
+        } else { return else Timeout(); }
+    }
+}
