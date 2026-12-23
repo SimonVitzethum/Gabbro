@@ -3,6 +3,7 @@ module
 public import Core.Lang.M0a.CheckProg
 public import Core.Lang.M0a.Lower
 public import Core.Lang.M0a.Parse
+public import Core.Lang.M0a.Search
 
 /-
   The declarations of the core text of a program, and the compiler of source texts: parser, checker and translation.
@@ -56,15 +57,21 @@ def Prog.headLines (p : Prog) : List HLine :=
 /-- The core text of a program. -/
 def Prog.text (p : Prog) : String := coreText p.headLines p.code
 
-/-- The program is accepted: it is in order, and a host can map its memory. -/
+/-- The program is accepted: it is in order, a host can map its memory, and its size is within the limit. -/
 def Prog.accept (p : Prog) : Res Unit := do
   p.check
   need (p.limit ≤ hostWords) .budgetExceeded
+  need (p.size ≤ sizeLimit) .textTooLong
 
-/-- The compiler from a source text to its core text. -/
+/-- The characters a core text may have: beyond it the image would not fit the machine (its code has at most `2 ^ 32`
+    bytes, and the elaboration numbers a register by its place among the words of the text). -/
+def textLimit : Nat := 2 ^ 24
+
+/-- The compiler from a source text to its core text: it refuses every text without an accepted core text. -/
 def compile (source : String) : Res String := do
   let p ← parse source.toList
   p.accept
+  need (p.text.toList.length ≤ textLimit) .textTooLong
   return p.text
 
 end Gabbro.Core.Lang.M0a

@@ -64,14 +64,16 @@ theorem atom_run {a : Atom} (hc : Calm decl hw) (hn : Names ρ t W) (hr : ∀ r 
     rw [space, List.map_cons, List.map_nil, List.sum_singleton] at hle
     exact room_run hc hn hr hu hi h1 hb hle
   | @refused a s w h1 =>
-    refine can (r := fun d => some (.allocFail 0 _ 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false _ _)) hc hn hr hu hi hd'
+    refine can (r := fun d => some (.allocFail 0 _ 0 (kindOf 0) 0 d
+        (fun _ => some (0, 1)) false _ _)) hc hn hr hu hi hd'
       (fun d tl => .allocSFail ..) (fun _ => ?_) (fun _ => hb) (Nat.le_refl b)
     show [Exchange.room ((u.ctl 0).reg (ρ w)) false] = _
     rw [hu.num w (hr w (.tail _ (.tail _ (.head _))))]
   | @free a ws h1 =>
     refine can (r := fun d => some (.free 0 _ d _)) hc hn hr hu hi hd' (fun d tl => .free _) (fun _ => rfl)
       (fun _ => ⟨fun e x hx => ?_, hb.heard⟩) (Nat.le_refl b)
-    replace hx : upd u.ref.cells _ ((u.ref.cells _).map fun (c : Ref.Cell) => { c with state := .freed }) e = some x := hx
+    replace hx : upd u.ref.cells _ ((u.ref.cells _).map fun (c : Ref.Cell) =>
+        { c with state := .freed }) e = some x := hx
     rw [upd] at hx
     split at hx
     · rename_i he
@@ -98,14 +100,15 @@ theorem atom_run {a : Atom} (hc : Calm decl hw) (hn : Names ρ t W) (hr : ∀ r 
       rw [hp, newest_none hb hs.1]
       rfl
     | some x =>
-      obtain ⟨v, h2, h3, h4, h5, h6⟩ := hear (q := R.num p) hc hn hu hb (h1 x rfl)
+      obtain ⟨v, h2, h2', h3, h4, h5, h6⟩ := hear (q := R.num p) hc hn hu hb (h1 x rfl) hi hp
       have hc' : v.ctl 0 = u.ctl 0 := congrFun h4 0
-      obtain ⟨m, w, b', h7, h8, h9, h10⟩ := can (b := b) (A := A) (r := fun _ => none) hc hn hr h3 (by rw [hc']; exact hi)
+      obtain ⟨m, w, b', h7, h8, h9, h10⟩ := can_do (b := b) (A := A)
+        (r := fun _ => none) hc hn hr h3 (by rw [hc']; exact hi)
         hd' (fun d tl => .take ..) (fun _ => by
           show [Exchange.look ((v.ctl 0).reg (ρ p)) _] = _
           rw [hc', hp, h6]) (fun _ => h5) (Nat.le_refl b)
-      obtain ⟨k, h11⟩ := h2.trans h7
-      exact ⟨k, w, b', h11, h8, by rw [h9, hc'], h10⟩
+      obtain ⟨k, h11⟩ := h2.trans h7.1
+      exact ⟨k, w, b', ⟨h11, h2'.trans h7.2⟩, h8, by rw [h9, hc'], h10⟩
   | @present h m =>
     exact can (r := fun _ => none) hc hn hr hu hi hd' (fun d tl => .msgPresent ..) (fun _ => rfl) (fun _ => hb)
       (Nat.le_refl b)
@@ -126,10 +129,10 @@ def Come (decl : Decl) (hw : Hw) (ρ : Nat → Reg) (W : List Nat) (e b : Nat) (
 /-- Machine A comes from `u` to where a run with exchanges `tr` and end `o` comes to. -/
 def Gets (code : Code) (decl : Decl) (hw : Hw) (ρ : Nat → Reg) (W : List Nat) (u : CSys) (tr : List Exchange) (o : End)
     (e b : Nat) (A : List Nat) : Prop :=
-  ∃ m v b', Goes code decl hw m u tr v ∧ b' ≤ b + space hw.pageWords tr ∧ Come decl hw ρ W e b' (answered A tr) v o
+  ∃ m v b', Plays code decl hw m u tr v ∧ b' ≤ b + space hw.pageWords tr ∧ Come decl hw ρ W e b' (answered A tr) v o
 
 theorem Gets.after {o : End} {e b' : Nat} {A' : List Nat} {tr tr' : List Exchange} {w : CSys} {m : Nat}
-    (h : Goes code decl hw m u tr w) (hb : b' ≤ b + space hw.pageWords tr) (hA : A' = answered A tr)
+    (h : Plays code decl hw m u tr w) (hb : b' ≤ b + space hw.pageWords tr) (hA : A' = answered A tr)
     (h' : Gets code decl hw ρ W w tr' o e b' A') : Gets code decl hw ρ W u (tr ++ tr') o e b A := by
   obtain ⟨k, v, c, h1, h2, h3⟩ := h'
   obtain ⟨l, h4⟩ := h.trans h1
@@ -163,8 +166,9 @@ theorem fits_append {pw : Nat} {tr tr' : List Exchange} (h : b + space pw (tr ++
   exact ⟨Nat.le_trans (Nat.le_add_right _ _) h, fun b' hb => Nat.le_trans (Nat.add_le_add_right hb _) h⟩
 
 theorem stop_run (hc : Calm decl hw) (hu : Carries decl hw ρ W R u) (hi : code.instr (u.ctl 0).pc = some .stop) :
-    ∃ v, Goes code decl hw 1 u [] v ∧ v.ref.ended 0 = true := by
-  obtain ⟨v, d, rd, h1, _, h2⟩ := act_step (r := fun _ => some (.endCtx 0 _)) hc hu.world hu.ended hi fun _ _ => .stop
-  exact ⟨v, h1, by rw [h2]; show upd u.ref.ended 0 true 0 = true; exact if_pos rfl⟩
+    ∃ v, Plays code decl hw 1 u [] v ∧ v.ref.ended 0 = true := by
+  obtain ⟨v, d, rd, h1, h1', _, h2⟩ := act_step (r := fun _ => some (.endCtx 0 _)) hc hu.world hu.ended hi fun _ _ =>
+      .stop
+  exact ⟨v, ⟨h1, h1'⟩, by rw [h2]; show upd u.ref.ended 0 true 0 = true; exact if_pos rfl⟩
 
 end Gabbro.Core.Lang.M0a

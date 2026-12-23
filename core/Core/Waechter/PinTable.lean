@@ -37,7 +37,9 @@ public meta def pinTable : Array (Name × UInt64) := #[
   (`Gabbro.Core.Ref.RefNonEmptyStatement, 16583954074234999710),
   (`Gabbro.Core.Ref.RefNonEmptyStatement2, 13943535351560127658),
   (`Gabbro.Core.AB.ARunsAreBExecutionsStatement, 16887615987986995096),
-  (`Gabbro.Core.Waechter.waechterConfigPinRoot, 13331155243445742588),
+  (`Gabbro.Core.Lang.M0a.StageCompilesStatement, 6450678657879319706),
+  (`Gabbro.Core.Lang.M0a.StagePreservesStatement, 5737158373117768375),
+  (`Gabbro.Core.Waechter.waechterConfigPinRoot, 7658784472036694759),
 ]
 
 end Gabbro.Core.Waechter
