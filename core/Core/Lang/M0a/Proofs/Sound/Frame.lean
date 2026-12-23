@@ -16,7 +16,8 @@ def Val.Kept (p : Prop) : Val → Val → Prop
   | .word a, .word b => p ∨ a = b
   | .arr a, .arr b => a.length = b.length
   | .ans a, .ans b => a = b
-  | .arr _, .gone | .ans _, .gone | .gone, .gone => True
+  | .ctx a, .ctx b => a = b
+  | .arr _, .gone | .ans _, .gone | .ctx _, .gone | .gone, .gone => True
   | _, _ => False
 
 theorem Val.Kept.refl (p : Prop) (a : Val) : Val.Kept p a a := by
@@ -129,6 +130,14 @@ theorem find_quest {x : Name} {w : Nat} (h : s.quest x = some w) : s.find x = so
     exact hf
   · cases h
 
+theorem find_context {x : Name} {c : Nat} (h : s.context x = some c) : s.find x = some (.ctx c) := by
+  rw [Vals.context] at h
+  split at h
+  · rename_i hf
+    cases h
+    exact hf
+  · cases h
+
 /-- The values after a block that comes to its end. -/
 theorem run_stays {num : Name → Nat} {b : Body} {tr : List Exchange} {o : Outcome} (h : Run num s b tr o) :
     ∀ s', o = .fin s' → Stays b.assigned s (s'.leave s.length) := by
@@ -147,6 +156,11 @@ theorem run_stays {num : Name → Nat} {b : Body} {tr : List Exchange} {o : Outc
   have ans : ∀ {p : Name} {q : Nat} {s : Vals}, s.quest p = some q → Stays [] s (s.put p .gone) := fun h =>
     .put fun y hy => by
       rw [find_quest h] at hy
+      cases hy
+      trivial
+  have ctx : ∀ {j : Name} {c : Nat} {s : Vals}, s.context j = some c → Stays [] s (s.put j .gone) := fun h =>
+    .put fun y hy => by
+      rw [find_context h] at hy
       cases hy
       trivial
   induction h with
@@ -182,7 +196,10 @@ theorem run_stays {num : Name → Nat} {b : Body} {tr : List Exchange} {o : Outc
     | false => exact fun x hx => List.mem_append_left _ (List.mem_append_right _ hx)
   | @loopPass s s' c invs m b k x y tr tr' o _ _ _ _ _ _ _ _ ih1 ih2 =>
     exact fun u he => next (ih1 s' rfl) (ih2 u he) (List.subset_append_left _ _) fun _ => id
-  | refused _ _ ho _ | late _ _ ho _ | iteStop _ _ ho _ | altStop _ _ ho _ | loopStop _ _ _ _ ho _ =>
+  | started _ ih => exact fun s' he => same (List.subset_append_right _ _) (ih s' he).tail
+  | waited hq _ ih => exact fun s' he => next (ctx hq) (ih s' he) (List.nil_subset _) (List.subset_append_right _ _)
+  | startRefused _ ho _ | refused _ _ ho _ | late _ _ ho _ | iteStop _ _ ho _ | altStop _ _ ho _
+  | loopStop _ _ _ _ ho _ =>
     intro s' he
     rw [he] at ho
     exact ho.elim

@@ -180,7 +180,7 @@ theorem follows (H : Fits code decl hw ρ t W o) (F : Follower hw.crashes o Q) {
     refine ⟨⟨[], .nil, .going F.first (H.begins _ h₀).over (.here (H.begins _ h₀)) (by rw [hr₀]; exact nofun)⟩,
       nofun, fun v h => ?_⟩
     cases h
-    exact twin_start h₀.ctl h₀.ctl rfl
+    exact twin_start (h₀.ctl 0) (h₀.ctl 0) rfl
   | snoc es e ih =>
     intro ha v hv
     have ha' : Asked code decl hw u₀ es := fun es₁ m es₂ h => ha es₁ m (es₂ ++ [e]) (by rw [h, List.append_assoc]; rfl)

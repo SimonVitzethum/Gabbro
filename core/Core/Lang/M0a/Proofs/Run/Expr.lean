@@ -17,16 +17,20 @@ open Gabbro.Core.Ref
 def Has (code : Code) (a : Nat) (i : Instr) : Prop := code.instr a = some i
 
 variable {code : Code} {decl : Decl} {hw : Hw} {ρ : Nat → Reg} {t : Reg} {W : List Nat} {R : Regs} {u v : CSys}
+  {me : Ctx} {mo : Crowd}
 
 /-- An instruction that writes the low bits of `x` into number register `r` and does nothing else. -/
 theorem thru_set {M : CSys → Prop} {i : Instr} {r : Reg} {x : Nat}
-    (hM : ∀ v, Near decl hw (fun _ => False) u v → Idle code v → M v) (hq : Silent i) (hc : Calm decl hw) (hu : World decl hw.pageWords u.ref)
-    (he : u.ref.ended 0 = false) (hi : code.instr (u.ctl 0).pc = some i)
-    (h : ∃ l, ∀ d tl, Exec hw u.ref 0 ((u.ctl 0).atJoin code) d tl i none l) (hs : ∀ s l, shown s l none i = [])
-    (hx : ∀ u', Near decl hw (fun _ => False) u u' → ∀ d tl z m, Exec hw u'.ref 0 ((u'.ctl 0).atJoin code) d tl i z m →
-      z = none ∧ ∃ lb, m = (((u'.ctl 0).atJoin code).set r x lb).next) :
-    Thru code decl hw M u fun w => Near decl hw (· = r) u w ∧ (w.ctl 0).pc = (u.ctl 0).pc + 1 ∧
-      (w.ctl 0).reg r = x % wordBound := by
+    (hM : ∀ v, Near decl hw (fun _ => False) u v me mo → Idle code v me → M v) (hq : Silent i) (hc : Calm decl hw)
+        (hu : World decl hw.pageWords u.ref mo)
+    (he : u.ref.ended me = false) (hi : code.instr (u.ctl me).pc = some i)
+    (h : ∃ l, ∀ d tl, Exec hw u.ref me ((u.ctl me).atJoin code) d tl i none l) (hs : ∀ s l, shown s l none i me = [])
+    (hx : ∀ u', Near decl hw (fun _ => False) u u' me mo → ∀ d tl z m, Exec hw u'.ref me
+        ((u'.ctl me).atJoin code) d tl i z m →
+      z = none ∧ ∃ lb, m = (((u'.ctl me).atJoin code).set r x lb).next) :
+    Thru (me := me) (mo := mo) code decl hw M u fun w => Near decl hw (· = r) u w me mo ∧ (w.ctl me).pc =
+        (u.ctl me).pc + 1 ∧
+      (w.ctl me).reg r = x % wordBound := by
   refine thru_act hM hq hc hu he hi h fun u' tr w hn hp ha => ?_
   obtain ⟨d, tl, z, rd, h1, h2, h3⟩ := ha
   obtain ⟨rfl, lb, h4⟩ := hx u' hn d tl z _ h1
@@ -40,30 +44,35 @@ theorem val_lt (h : ∀ r, R.num r < wordBound) : ∀ e : KExpr, e.val R < wordB
 theorem lor_self (n : Nat) : Nat.lor n n = n := Nat.or_self n
 
 theorem thru_const {M : CSys → Prop} {r : Reg} {n : Nat}
-    (hM : ∀ v, Near decl hw (fun _ => False) u v → Idle code v → M v) (hc : Calm decl hw) (hu : World decl hw.pageWords u.ref)
-    (he : u.ref.ended 0 = false) (hi : code.instr (u.ctl 0).pc = some (.const r n)) :
-    Thru code decl hw M u fun w => Near decl hw (· = r) u w ∧ (w.ctl 0).pc = (u.ctl 0).pc + 1 ∧
-      (w.ctl 0).reg r = n % wordBound :=
+    (hM : ∀ v, Near decl hw (fun _ => False) u v me mo → Idle code v me → M v) (hc : Calm decl hw)
+        (hu : World decl hw.pageWords u.ref mo)
+    (he : u.ref.ended me = false) (hi : code.instr (u.ctl me).pc = some (.const r n)) :
+    Thru (me := me) (mo := mo) code decl hw M u fun w => Near decl hw (· = r) u w me mo ∧ (w.ctl me).pc =
+        (u.ctl me).pc + 1 ∧
+      (w.ctl me).reg r = n % wordBound :=
   thru_set (i := .const r n) hM trivial hc hu he hi ⟨_, fun _ _ => .const r n⟩ (fun _ _ => rfl) fun u' _ d tl z m h => by
     cases h
     exact ⟨rfl, _, rfl⟩
 
 theorem thru_arith {M : CSys → Prop} {o : ArithOp} {r a b : Reg}
-    (hM : ∀ v, Near decl hw (fun _ => False) u v → Idle code v → M v) (hc : Calm decl hw) (hu : World decl hw.pageWords u.ref)
-    (he : u.ref.ended 0 = false) (hi : code.instr (u.ctl 0).pc = some (.arith o r a b)) :
-    Thru code decl hw M u fun w => Near decl hw (· = r) u w ∧ (w.ctl 0).pc = (u.ctl 0).pc + 1 ∧
-      (w.ctl 0).reg r = o.eval ((u.ctl 0).reg a) ((u.ctl 0).reg b) % wordBound :=
+    (hM : ∀ v, Near decl hw (fun _ => False) u v me mo → Idle code v me → M v) (hc : Calm decl hw)
+        (hu : World decl hw.pageWords u.ref mo)
+    (he : u.ref.ended me = false) (hi : code.instr (u.ctl me).pc = some (.arith o r a b)) :
+    Thru (me := me) (mo := mo) code decl hw M u fun w => Near decl hw (· = r) u w me mo ∧ (w.ctl me).pc =
+        (u.ctl me).pc + 1 ∧
+      (w.ctl me).reg r = o.eval ((u.ctl me).reg a) ((u.ctl me).reg b) % wordBound :=
   thru_set (i := .arith o r a b) hM trivial hc hu he hi ⟨_, fun _ _ => .arith o r a b⟩ (fun _ _ => rfl) fun u' hn d tl z m h => by
     cases h
-    refine ⟨rfl, joinLabel (joinLabel ((u'.ctl 0).lab a) ((u'.ctl 0).lab b)) ((u'.ctl 0).atJoin code).ctlLab, ?_⟩
+    refine ⟨rfl, joinLabel (joinLabel ((u'.ctl me).lab a) ((u'.ctl me).lab b)) ((u'.ctl me).atJoin code).ctlLab, ?_⟩
     rw [← hn.reg a id, ← hn.reg b id]
     rfl
 
 theorem expr_thru {M : CSys → Prop} (hc : Calm decl hw) (hn : Names ρ t W) (e : KExpr) :
-    ∀ {dst tmp : Reg} {a : Nat} {u : CSys}, (∀ v, Near decl hw (t ≤ ·) u v → Idle code v → M v) →
-    AllAt (Has code) a (e.instrs ρ dst tmp) → (∀ r ∈ e.regs, r ∈ W) → t ≤ tmp → Carries decl hw ρ W R u →
-    (u.ctl 0).pc = a → Thru code decl hw M u fun w => Near decl hw (fun q => q = dst ∨ tmp ≤ q) u w ∧
-      (w.ctl 0).pc = a + e.size ∧ (w.ctl 0).reg dst = e.val R := by
+    ∀ {dst tmp : Reg} {a : Nat} {u : CSys}, (∀ v, Near decl hw (t ≤ ·) u v me mo → Idle code v me → M v) →
+    AllAt (Has code) a (e.instrs ρ dst tmp) → (∀ r ∈ e.regs, r ∈ W) → t ≤ tmp → Carries decl hw ρ W R u me mo →
+    (u.ctl me).pc = a → Thru (me := me) (mo := mo) code decl hw M u fun w => Near decl hw
+        (fun q => q = dst ∨ tmp ≤ q) u w me mo ∧
+      (w.ctl me).pc = a + e.size ∧ (w.ctl me).reg dst = e.val R := by
   induction e with
   | lit n =>
     intro dst tmp a u hM hl _ _ hu hp
@@ -95,7 +104,7 @@ theorem expr_thru {M : CSys → Prop} (hc : Calm decl hw) (hn : Names ρ t W) (e
     have hu2 := hu1.near hn hw2.1 fun q hq => Nat.le_trans ht (hb' q hq)
     refine (thru_arith (fun v h => hM v ((hw1.1.trans hw2.1 (fun q hq => Nat.le_trans ht (hb q hq))
       fun q hq => Nat.le_trans ht (hb' q hq)).trans h (fun _ => id) fun _ => False.elim)) hc hu2.world hu2.ended (by rw [hw2.2.1, Nat.add_assoc]; exact h3.1)).mono fun w3 hw3 => ?_
-    have h4 : (w2.ctl 0).reg tmp = x.val R := (hw2.1.reg _ fun hq => hq.elim (fun h => Nat.succ_ne_self tmp h.symm)
+    have h4 : (w2.ctl me).reg tmp = x.val R := (hw2.1.reg _ fun hq => hq.elim (fun h => Nat.succ_ne_self tmp h.symm)
       fun h => Nat.not_succ_le_self tmp (Nat.le_trans (Nat.le_succ _) h)).trans hw1.2.2
     refine ⟨((hw1.1.trans hw2.1 hb hb').trans hw3.1 (fun _ => .inr) fun _ => .inl), ?_, ?_⟩
     · rw [hw3.2.1, hw2.2.1]

@@ -21,6 +21,8 @@ inductive Shape where
   | ans (q : Name)
   /-- An array that was freed or an answer that was taken. -/
   | gone
+  /-- A context that was started. -/
+  | ctx
   deriving DecidableEq, Repr
 
 /-- A variable with the term of its word or of its length. -/
@@ -39,11 +41,13 @@ structure Decls where
   questions : List Name
   /-- Every other name that is known everywhere. -/
   others : List Name
+  /-- The functions of the contexts. -/
+  workers : List Name
   /-- The names no text may give. -/
   own : List Name
 
 /-- The names that are known everywhere. -/
-def Decls.known (g : Decls) : List Name := g.channels ++ g.questions ++ g.others
+def Decls.known (g : Decls) : List Name := g.channels ++ g.questions ++ g.others ++ g.workers
 
 /-- What is known at a place: the facts, the variables from the last to the first, and the values of the measures of
     the open loops at the start of their passes. -/

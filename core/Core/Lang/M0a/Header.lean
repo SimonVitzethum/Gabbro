@@ -15,9 +15,13 @@ namespace Gabbro.Core.Lang.M0a
 
 open Gabbro.Core.Ref
 
-/-- The memory limit: the `memory` of the domain, and whole pages with a word for each register and one for each level
-    of nesting. -/
-def Prog.limit (p : Prog) : Nat := p.decls.memory + wholePages (p.lowBody.2 + p.code.depth)
+/-- The words a context keeps its registers in: whole pages with a word for each register and one for each level of
+    nesting. -/
+def Prog.frameOf (p : Prog) (b : Body) : Nat :=
+  wholePages ((b.low p.number [] 0).2 + (p.linesOf b).depth)
+
+/-- The memory limit: the `memory` of the domain, and the words each context keeps its registers in. -/
+def Prog.limit (p : Prog) : Nat := p.memory + p.frameOf p.main + (p.crew.map p.frameOf).sum
 
 /-- The most words a memory limit may have: 2 TiB. The host of machine S maps each allocation as whole pages in one
     piece between `2 ^ 32` and `2 ^ 47`, so far fewer words than a register can count. Up to this limit there is always
@@ -50,12 +54,39 @@ def headerLines (limit parties : Nat) (links : List Nat) (questions : List Nat) 
     (((List.range links.length).map (· + 1)).zip links).map (fun x => .channel x.1 x.2 0) ++
     [.sends 0 ((List.range links.length).map (· + 1)), .asks 0 questions]
 
-/-- The header of the core text of a program. -/
-def Prog.headLines (p : Prog) : List HLine :=
-  headerLines p.limit p.parties.length (p.links.map fun l => p.partyNumber l.party) p.questionNumbers
+/-- The line of the header that says where the code of context `c` begins, if the stage has it. -/
+def entryLine (c l : Nat) : List HLine := if h : declOn (.entry c l) = true then [.more (.entry c l) h] else []
+
+/-- The lines of a header for the contexts from `c` on whose code begins at the lines `es`: each belongs to domain 0
+    and uses the same channels and questions as the entry. -/
+def crewLines (links questions : List Nat) : Nat → List Nat → List HLine
+  | _, [] => []
+  | c, l :: es => [.domain c 0, .sends c links, .asks c questions] ++ entryLine c l ++
+      crewLines links questions (c + 1) es
+
+/-- A header with the lines for the contexts the entry starts; their numbers follow those of the parties. -/
+def headerWith (limit parties : Nat) (links questions es : List Nat) : List HLine :=
+  headerLines limit parties links questions ++
+    crewLines ((List.range links.length).map (· + 1)) questions (parties + 1) es
+
+/-- The lines at which pieces of code of the lengths `ns` begin, the first at line `l`. -/
+def linesFrom : Nat → List Nat → List Nat
+  | _, [] => []
+  | l, n :: ns => l :: linesFrom (l + n) ns
+
+/-- The lines at which the code of the started contexts begins, if that of context `0` begins at line `l`. -/
+def Prog.entries (p : Prog) (l : Nat) : List Nat :=
+  linesFrom (l + p.code.lines.length) (p.crew.map fun b => (p.crewCode b).lines.length)
+
+/-- The header of the core text of a program, if its code begins at line `l`. -/
+def Prog.headAt (p : Prog) (l : Nat) : List HLine :=
+  headerWith p.limit p.parties.length (p.links.map fun l => p.partyNumber l.party) p.questionNumbers (p.entries l)
+
+/-- The header of the core text of a program; its length does not depend on the lines it names. -/
+def Prog.headLines (p : Prog) : List HLine := p.headAt (p.headAt 0).length
 
 /-- The core text of a program. -/
-def Prog.text (p : Prog) : String := coreText p.headLines p.code
+def Prog.text (p : Prog) : String := coreText p.headLines p.whole
 
 /-- The program is accepted: it is in order, a host can map its memory, its size is within the limit, and its workers
     keep the limits of the stage. -/

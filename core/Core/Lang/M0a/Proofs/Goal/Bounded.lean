@@ -43,6 +43,11 @@ theorem pieces_lines : ∀ ls : List KLine, (ls.flatMap fun l => pieces l.text).
     rw [List.flatMap_cons, List.length_append, List.map_cons, List.map_cons, List.sum_cons, List.length_cons]
     omega
 
+theorem atom_nums (a : Atom) : lineRegNums (KLine.atom a).form = [] := by
+  cases a with
+  | more x _ => cases x <;> rfl
+  | _ => rfl
+
 /-- No register of a core text is written as a number. -/
 theorem maxRegNum_core {h : List HLine} (hh : h ≠ []) (k : KCode) : maxRegNum (coreText h k) = 0 := by
   have : (lineForms (coreText h k)).flatMap lineRegNums = [] := by
@@ -53,7 +58,7 @@ theorem maxRegNum_core {h : List HLine} (hh : h ≠ []) (k : KCode) : maxRegNum 
       rfl
     · obtain ⟨l, _, rfl⟩ := List.mem_map.mp hf
       cases l with
-      | atom a => cases a <;> first | exact (Extra.off _ (by assumption)).elim | rfl
+      | atom a => exact atom_nums a
       | _ => rfl
   rw [maxRegNum, this]
   rfl
@@ -91,7 +96,25 @@ theorem atom_bounded {ρ : Nat → Reg} (hρ : ∀ r, ρ r < 2 ^ 64) {a : Atom} 
   have h0 : 0 < 2 ^ 64 := lit_zero
   have h1 : 1 < 2 ^ 64 := lit_one
   cases a with
-  | more x on => exact (x.off on).elim
+  | more x on =>
+    cases x with
+    | spawn => exact ⟨hρ _, hρ _, h⟩
+    | join | preempt | protect | revoke | quarantine | persist | erase | clock => exact hρ _
+    | lock | unlock | switchDomain | mark | require => exact h
+    | fence | flushTiming => exact trivial
+    | loadO => exact ⟨hρ _, hρ _, hρ _, h0, h1⟩
+    | storeO => exact ⟨hρ _, hρ _, hρ _, h0, h1, nofun⟩
+    | swap => exact ⟨hρ _, hρ _, hρ _, hρ _, h0, h1⟩
+    | grant => exact ⟨hρ _, hρ _, nofun⟩
+    | grantBy => exact ⟨hρ _, hρ _, fun _ e => by cases e; exact hρ _⟩
+    | share | pick | wrap => exact ⟨hρ _, hρ _⟩
+    | allocP => exact ⟨hρ _, hρ _, hρ _, h.1, h.2⟩
+    | allocL => exact ⟨hρ _, hρ _, hρ _, h.1, h.2.1, h.2.2, fun _ _ _ hl => by cases hl; exact ⟨h0, h1⟩⟩
+    | sendL | sendR => exact ⟨hρ _, hρ _, h.1, h.2, nofun⟩
+    | sendBy => exact ⟨hρ _, hρ _, h.1, h.2, fun _ e => by cases e; exact hρ _⟩
+    | ctEq | hash => exact ⟨hρ _, hρ _, hρ _⟩
+    | mac => exact ⟨hρ _, hρ _, hρ _, h⟩
+    | «seal» => exact ⟨hρ _, h, fun _ e => by cases e; exact hρ _, nofun⟩
   | load => exact ⟨hρ _, hρ _, hρ _, h0, h1⟩
   | store => exact ⟨hρ _, hρ _, hρ _, h0, h1, nofun⟩
   | allocS => exact ⟨hρ _, hρ _, hρ _, h0, Nat.zero_le _, h0, fun _ _ _ hl => by cases hl; exact ⟨h0, h1⟩⟩
@@ -149,22 +172,22 @@ theorem code_bounded {ρ : Nat → Reg} (hρ : ∀ r, ρ r < 2 ^ 64) {t : Nat} (
 theorem wordReg_le (text : String) (r : Nat) : wordReg text r ≤ (namedRegs text).length := List.findIdx_le_length
 
 theorem Prog.Ok.bounded {p : Prog} (hp : p.Ok) : (elaborateText p.text).Bounded := by
-  have hh : p.headLines ≠ [] := headerLines_ne
+  have hh : p.headLines ≠ [] := headLines_ne
   intro pc i h
-  have h1 := namedRegs_length hh p.code
-  have h2 := size_lines p.code
-  have h3 := joinLines_sum (coreLines p.headLines p.code)
+  have h1 := namedRegs_length hh p.whole
+  have h2 := size_lines p.whole
+  have h3 := joinLines_sum (coreLines p.headLines p.whole)
   rw [← coreText_toList, coreLines, List.map_append, List.sum_append] at h3
   have h4 := hp.short
-  rw [show p.text = coreText p.headLines p.code from rfl] at h h4
+  rw [show p.text = coreText p.headLines p.whole from rfl] at h h4
   have h5 : textLimit = 2 ^ 24 := rfl
-  have h7 : (namedRegs (coreText p.headLines p.code)).length + 1 + (p.code.size + p.code.size) < 2 ^ 64 := by omega
+  have h7 : (namedRegs (coreText p.headLines p.whole)).length + 1 + (p.whole.size + p.whole.size) < 2 ^ 64 := by omega
   rw [instr_core hh] at h
   split at h
   · cases h
   · obtain ⟨x, hx, rfl⟩ := Option.map_eq_some_iff.mp h
-    exact code_bounded (t := (namedRegs (coreText p.headLines p.code)).length + 1)
-      (fun r => Nat.lt_of_le_of_lt (wordReg_le _ r) (by omega)) p.code hp.words h7 _ _ x (List.mem_of_getElem? hx)
+    exact code_bounded (t := (namedRegs (coreText p.headLines p.whole)).length + 1)
+      (fun r => Nat.lt_of_le_of_lt (wordReg_le _ r) (by omega)) p.whole hp.words h7 _ _ x (List.mem_of_getElem? hx)
 
 /-- The conjunct `Code.Bounded` of the goal. -/
 theorem goal_bounded (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (he : ∀ t, M.elaborate t = elaborateText t) :

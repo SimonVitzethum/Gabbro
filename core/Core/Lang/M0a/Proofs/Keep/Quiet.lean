@@ -24,6 +24,7 @@ theorem Val.At.same {R S : Regs} {v : Val} {o : Home} (h : v.At R o) (hs : ∀ c
     exact ⟨((hs _ (List.mem_cons_of_mem _ List.mem_cons_self)).1 rfl).trans h1, rest,
       ((hs _ List.mem_cons_self).2 rfl).trans h2⟩
   · exact ((hs _ List.mem_cons_self).1 rfl).trans h
+  · exact ((hs _ List.mem_cons_self).1 rfl).trans h
 
 theorem Homes.Hold.same {vs : Homes} {s : Vals} {R S : Regs} (h : vs.Hold s R)
     (hs : ∀ v ∈ vs, ∀ c ∈ v.2.cells, Same R S c) : vs.Hold s S := by

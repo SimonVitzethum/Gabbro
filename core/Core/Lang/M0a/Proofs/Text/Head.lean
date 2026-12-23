@@ -1,5 +1,6 @@
 module
 
+public import Core.Lang.M0a.Proofs.Text.Ruled
 public import Core.Lang.M0a.Proofs.Text.Line
 
 /-
@@ -25,7 +26,9 @@ theorem alnum_head (l : HLine) : ∀ w ∈ l.words, Alnum w := by
   rcases List.mem_cons.mp hw with rfl | hw
   · exact .lit rfl
   · rcases List.mem_cons.mp hw with rfl | hw
-    · cases l <;> first | exact (declOff _ (by assumption)).elim | exact .lit rfl
+    · cases l with
+      | more d hd => obtain ⟨c, l, rfl⟩ := decl_ruled hd; exact .lit rfl
+      | _ => exact .lit rfl
     · obtain ⟨n, _, rfl⟩ := List.mem_map.mp hw
       exact .dec n
 
@@ -85,7 +88,11 @@ theorem declOfWords_head (l : HLine) : declOfWords (l.parts.1 :: l.parts.2.map d
     simp only [HLine.parts, List.map_cons, List.map_nil, declOfWords, declList, beq_iff_eq, String.reduceToList,
       List.cons.injEq, Char.reduceEq, List.cons_ne_nil, and_false, false_and, ↓reduceIte, natOfChars_decimal,
       HLine.toDecl, Bool.or_eq_true, or_false]
-  | more d h => exact (declOff d h).elim
+  | more d h =>
+    obtain ⟨c, l, rfl⟩ := decl_ruled h
+    simp only [HLine.parts, moreParts, List.map_cons, List.map_nil, declOfWords, beq_iff_eq, String.reduceToList,
+      List.cons.injEq, Char.reduceEq, List.cons_ne_nil, and_false, false_and, ↓reduceIte, natOfChars_decimal,
+      HLine.toDecl]
   | domain c d | level c d | memLimit c d | outside c d =>
     simp only [HLine.parts, List.map_cons, List.map_nil, declOfWords, beq_iff_eq, String.reduceToList,
       List.cons.injEq, Char.reduceEq, List.cons_ne_nil, and_false, false_and, ↓reduceIte, natOfChars_decimal,
@@ -96,7 +103,12 @@ theorem headerLine_head (l : HLine) : headerLine (joinWords l.words) = true := b
   have hn : isAssignHead (joinWords l.words) = false := by
     simp only [isAssignHead, contains_false ((Wordy.join hw).ne (d := '=') rfl (cne rfl)), Bool.false_and]
   have hk : (l.parts.1 == "=".toList) = false := by
-    cases l <;> first | exact (declOff _ (by assumption)).elim |
+    cases l with
+    | more d hd =>
+      obtain ⟨c, l, rfl⟩ := decl_ruled hd
+      simp only [HLine.parts, moreParts, String.reduceToList, beq_eq_false_iff_ne, ne_eq, List.cons.injEq,
+        Char.reduceEq, false_and, not_false_eq_true]
+    | _ =>
       simp only [HLine.parts, String.reduceToList, beq_eq_false_iff_ne, ne_eq, List.cons.injEq, Char.reduceEq,
       false_and, not_false_eq_true]
   simp only [headerLine, hn, Bool.false_eq_true, ↓reduceIte, wordsOf_words hw]
@@ -154,7 +166,7 @@ theorem headerLine_text (l : KLine) : headerLine l.text = false := by
   | atom a =>
     have h := wordsOf_words (alnum_atom a)
     cases a
-    case more => exact (Extra.off _ (by assumption)).elim
+    case more x hx => cases x <;> exact headerLine_false h rfl
     all_goals exact headerLine_false h rfl
   | ifL r => exact headerLine_lit (w := ['i', 'f']) rfl rfl _
   | whileL r => exact headerLine_lit (w := ['w', 'h', 'i', 'l', 'e']) rfl rfl _

@@ -23,7 +23,9 @@ theorem Voiced.mono : ∀ {A B : List Nat} {t : List Exchange}, Voiced A t → A
   | _, _, [], _, _ => trivial
   | _, _, .look _ _ :: t, h, hs => ⟨hs h.1, Voiced.mono (t := t) h.2 hs⟩
   | _, _, .ask _ :: t, h, hs => Voiced.mono (t := t) h (List.cons_subset_cons _ hs)
-  | _, _, .send .. :: t, h, hs | _, _, .room .. :: t, h, hs => Voiced.mono (t := t) h hs
+  | _, _, .send .. :: t, h, hs | _, _, .room .. :: t, h, hs
+  | _, _, .start .. :: t, h, hs | _, _, .wait _ :: t, h, hs
+  | _, _, .mark _ :: t, h, hs | _, _, .require _ :: t, h, hs => Voiced.mono (t := t) h hs
 
 theorem voiced_join : ∀ {A : List Nat} {t : List Exchange}, Voiced A t → Voiced (asksOf t ++ A) tr → Voiced A (t ++ tr)
   | _, [], _, h => h
@@ -31,7 +33,8 @@ theorem voiced_join : ∀ {A : List Nat} {t : List Exchange}, Voiced A t → Voi
   | _, .ask _ :: t, h, h' => voiced_join (t := t) h (h'.mono fun _ hx => (List.mem_cons.mp hx).elim
       (fun hx => List.mem_append_right _ (hx ▸ List.mem_cons_self)) fun hx => (List.mem_append.mp hx).elim
         (List.mem_append_left _) fun hx => List.mem_append_right _ (List.mem_cons_of_mem _ hx))
-  | _, .send .. :: t, h, h' | _, .room .. :: t, h, h' => voiced_join (t := t) h h'
+  | _, .send .. :: t, h, h' | _, .room .. :: t, h, h' | _, .start .. :: t, h, h'
+  | _, .wait _ :: t, h, h' | _, .mark _ :: t, h, h' | _, .require _ :: t, h, h' => voiced_join (t := t) h h'
 
 /-- The question of a last look was asked. -/
 theorem voiced_last {w : Option Nat} : ∀ {A : List Nat} {t : List Exchange}, Voiced A (t ++ [.look q w]) →
@@ -40,7 +43,9 @@ theorem voiced_last {w : Option Nat} : ∀ {A : List Nat} {t : List Exchange}, V
   | _, .look _ _ :: t, h => voiced_last (t := t) h.2
   | _, .ask _ :: t, h => (voiced_last (t := t) h).elim (fun h => .inl (List.mem_cons_of_mem _ h)) fun h =>
       (List.mem_cons.mp h).elim (fun h => .inl (h ▸ List.mem_cons_self)) .inr
-  | _, .send .. :: t, h | _, .room .. :: t, h => voiced_last (t := t) h
+  | _, .send .. :: t, h | _, .room .. :: t, h
+  | _, .start .. :: t, h | _, .wait _ :: t, h
+  | _, .mark _ :: t, h | _, .require _ :: t, h => voiced_last (t := t) h
 
 theorem voiced_missed (h : q ∈ A) : ∀ n, Voiced A (missed q n)
   | 0 => trivial
@@ -69,11 +74,14 @@ theorem run_voiced {o : Outcome} (h : Run num s b tr o) : ∀ {A : List Nat}, (�
   induction h with
   | cut | wrong | ret | askSent => exact fun _ => ⟨trivial, nofun⟩
   | done => exact fun h => ⟨trivial, fun s' he q hq => by cases he; exact h q hq⟩
-  | letNum _ _ ih | letLoad _ _ _ _ ih | assert _ _ ih | send _ _ ih | granted _ _ ih | loopEnd _ _ _ ih => exact ih
-  | setNum _ _ _ ih | setLoad _ _ _ _ _ ih | store _ _ _ _ _ ih | free _ _ ih =>
+  | letNum _ _ ih | letLoad _ _ _ _ ih | assert _ _ ih | send _ _ ih | granted _ _ ih | loopEnd _ _ _ ih | started _ ih
+        => exact ih
+  | setNum _ _ _ ih | setLoad _ _ _ _ _ ih | store _ _ _ _ _ ih | free _ _ ih
+  | waited _ _ ih =>
     exact fun h => ih fun q hq => h q ((waits_put _).subset hq)
-  | refused _ _ ho ih | iteStop _ _ ho ih | altStop _ _ ho ih => exact fun h => ⟨(ih h).1, stops ho⟩
-  | refusedOn _ _ ih | loopWrong _ _ _ _ _ ih => exact fun h => ⟨(ih h).1, nofun⟩
+  | refused _ _ ho ih | startRefused _ ho ih | iteStop _ _ ho ih | altStop _ _ ho ih => exact fun h => ⟨(ih h).1,
+        stops ho⟩
+  | refusedOn _ _ ih | startRefusedOn _ ih | loopWrong _ _ _ _ _ ih => exact fun h => ⟨(ih h).1, nofun⟩
   | loopStop _ _ _ _ ho ih => exact fun h => ⟨(ih h).1, stops ho⟩
   | @ask _ _ q _ _ _ _ _ _ _ ih =>
     intro A h
@@ -101,7 +109,22 @@ theorem run_voiced {o : Outcome} (h : Run num s b tr o) : ∀ {A : List Nat}, (�
 
 /-- Where a run of a program looks for an answer, it has asked the question. -/
 theorem Prog.asked_before {p : Prog} {o : Outcome} {w : Option Nat} (h : p.Runs num (t ++ [.look q w]) o) :
-    q ∈ asksOf t :=
-  (voiced_last (run_voiced h (A := []) nofun).1).elim id nofun
+    q ∈ asksOf t := by
+  have quiet : ∀ {l : List Exchange}, (∀ x ∈ l, x.OfOrder) → Voiced [] l ∧ asksOf l = [] := by
+    intro l h
+    induction l with
+    | nil => exact ⟨trivial, rfl⟩
+    | cons x l ih =>
+      have h1 := ih fun y hy => h y (List.mem_cons_of_mem _ hy)
+      have := h x List.mem_cons_self
+      cases x <;> first | exact h1 | exact this.elim
+  have ho := openingFrom_order p.point p.statics 1
+  rcases h with ⟨_, h⟩ | ⟨tr', he, h⟩
+  · exact (ho _ (h.subset (List.mem_append_right _ (.head _)))).elim
+  · refine (voiced_last (A := []) (w := w) ?_).elim id nofun
+    rw [he]
+    refine voiced_join (quiet ho).1 ?_
+    rw [Prog.opening, (quiet ho).2]
+    exact (run_voiced h nofun).1
 
 end Gabbro.Core.Lang.M0a

@@ -42,7 +42,8 @@ theorem KCode.Stops.app {b : KCode} : ∀ {a : KCode}, a.Stops → b.Stops → (
 /-- The line writes no number register of `P`. -/
 def Atom.Leaves (P : Nat → Prop) : Atom → Prop
   | .load x .. | .present x _ | .payload x _ | .allocS _ x _ => ¬ P x
-  | _ => True
+  | .more x _ => ∀ r ∈ x.writes, ¬ P r
+  | .store .. | .free _ | .send .. | .ask _ | .take .. | .assert _ | .stop => True
 
 /-- The tree writes no number register of `P`. -/
 def KCode.Leaves (P : Nat → Prop) : KCode → Prop
@@ -60,6 +61,7 @@ theorem Atom.Leaves.num {a : Atom} {ev : List Exchange} (h : a.Leaves P) (hd : a
   cases hd with
   | load | present | payload | refused => exact num_set_ne _ _ h hq
   | granted => exact num_set_ne _ _ h hq
+  | more hd => cases hd <;> first | rfl | exact num_set_ne _ _ (h _ (.head _)) hq
   | _ => rfl
 
 theorem KCode.Leaves.num {tr : List Exchange} {e : End} (h : Lines R k tr e) {q : Nat} (hq : P q) : k.Leaves P →
@@ -93,7 +95,7 @@ theorem KCode.Soft.leaves (hn : ∀ r, n ≤ r → ¬ P r) : ∀ {k : KCode}, k.
   | .done, _ => trivial
   | .set .., h => ⟨hn _ h.1, h.2.leaves hn⟩
   | .atom a _, h => ⟨by
-      cases a <;> first | exact (Extra.off _ (by assumption)).elim | exact trivial | exact hn _ h.1 |
+      cases a <;> first | exact trivial | exact hn _ h.1 |
         exact h.1.elim, h.2.leaves hn⟩
   | .cond .., h | .loop .., h => ⟨h.1.leaves hn, h.2.leaves hn⟩
   | .alt .., h => ⟨h.1.leaves hn, h.2.1.leaves hn, h.2.2.leaves hn⟩

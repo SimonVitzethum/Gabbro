@@ -392,7 +392,7 @@ theorem Prog.Ok.stand {p : Prog} (hp : p.Ok) {M0 : Regs} (h0 : M0.Reset)
     ⟨S, _, _, _, _, _, h1, _⟩
   · exact .inl hq
   · refine .inr ⟨s.ren (wordReg p.text), h1.trans (congrArg some (s.instr_ren _).symm), ?_, fun ev N hd => ?_⟩
-    · obtain ⟨h4, h5⟩ := hp.spot hR h2
+    · obtain ⟨h4, h5⟩ := hp.spotEntry hR h2
       have hsum : ∀ {vs : Homes} {t : Vals}, Own vs t S → ∀ l : List Nat, l.Nodup →
           (l.map fun k => ((z.2.arr k).map List.length).getD 0).sum ≤ t.held := fun ho =>
         own_sum (f := wordReg p.text) fun k ws hk => by
@@ -430,6 +430,6 @@ theorem Prog.Ok.stand {p : Prog} (hp : p.Ok) {M0 : Regs} (h0 : M0.Reset)
       | _ => exact ⟨fun hb => hb, trivial⟩
     · obtain ⟨T, h4, _⟩ := h3.does Prog.Ok.names hs hd
       exact hp.traceNew hR (h2.cut h4)
-  · exact absurd ((hp.fineNew hR).fin h1) id
+  · exact absurd ((hp.fineEntry hR).fin h1) id
 
 end Gabbro.Core.Lang.M0a

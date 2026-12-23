@@ -217,11 +217,11 @@ theorem brief_all (hn : Names ρ t W) (k : KCode) : k.Stops → ∃ K, Brief cod
 theorem Prog.Ok.pathBound {p : Prog} (hp : p.Ok) : ∃ K, ∀ {M0 : Regs} {n : Nat} {tr : List Exchange} {z : Nat × Regs},
     M0.Reset → Path (elaborateText p.text) n (p.headLines.length, M0) tr z → n ≤ K := by
   obtain ⟨K, h⟩ := brief_all (code := elaborateText p.text) (ρ := wordReg p.text) (t := _) (W := p.code.regs)
-    Prog.Ok.names p.code hp.stops
+    Prog.Ok.names p.code hp.stopsEntry
   refine ⟨K, fun h0 hP => ?_⟩
   obtain ⟨hR, hc⟩ := h0.pull (wordReg p.text) p.code.regs
   rcases h Prog.Ok.holding (fun _ h => h) hc hP with h | ⟨_, _, _, _, _, _, h1, _⟩
   · exact h
-  · exact absurd ((hp.fineNew hR).fin h1) id
+  · exact absurd ((hp.fineEntry hR).fin h1) id
 
 end Gabbro.Core.Lang.M0a

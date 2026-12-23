@@ -1,6 +1,6 @@
 module
 
-public import Core.Lang.M0a.Proofs.Decls.Shape
+public import Core.Lang.M0a.Proofs.Decls.Entries
 public import Core.Lang.M0a.Instr
 
 /-
@@ -35,7 +35,7 @@ theorem declareLine_text (l : KLine) : declareLine l.text = false := by
   | atom a =>
     have h := wordsOf_words (alnum_atom a)
     cases a
-    case more => exact (Extra.off _ (by assumption)).elim
+    case more x hx => cases x <;> exact declareLine_false h rfl rfl
     all_goals exact declareLine_false h rfl rfl
   | ifL r =>
     refine declareLine_false (c := 'i') (w := ['f']) (ws := splitChars isSepChar (regName r ++ [' ', '{'])) ?_ rfl rfl
@@ -62,40 +62,45 @@ theorem rowsNamed_ok {i : Nat} (h : i ∈ rowsNamed) : i < 32 ∧ i ≠ 0 ∧ i 
 
 section decls
 
-variable {limit parties : Nat} {links questions : List Nat}
+variable {limit parties : Nat} {links questions es : List Nat}
 
-theorem headerLines_ne : headerLines limit parties links questions ≠ [] := by
-  rw [headerLines_eq]
-  exact List.append_ne_nil_of_right_ne_nil _ (List.cons_ne_nil _ _)
+theorem headerWith_ne : headerWith limit parties links questions es ≠ [] := by
+  rw [headerWith, headerLines_eq]
+  exact List.append_ne_nil_of_left_ne_nil (List.append_ne_nil_of_right_ne_nil _ (List.cons_ne_nil _ _)) _
 
 theorem shape_decls {k : KCode} {d : DeclLine}
-    (h : some d ∈ declsOf (coreText (headerLines limit parties links questions) k)) :
-    HeadShape limit parties links questions d := by
-  rw [declsOf_core headerLines_ne] at h
+    (h : some d ∈ declsOf (coreText (headerWith limit parties links questions es) k)) :
+    HeadShape limit parties links questions es d := by
+  rw [declsOf_core headerWith_ne] at h
   obtain ⟨l, hl, he⟩ := List.mem_map.mp h
   cases he
-  exact shape_head hl
+  exact shape_with hl
 
-theorem mem_decls {k : KCode} {l : HLine} (h : l ∈ headerLines limit parties links questions) :
-    some l.toDecl ∈ declsOf (coreText (headerLines limit parties links questions) k) := by
-  rw [declsOf_core headerLines_ne]
+theorem mem_decls {k : KCode} {l : HLine} (h : l ∈ headerWith limit parties links questions es) :
+    some l.toDecl ∈ declsOf (coreText (headerWith limit parties links questions es) k) := by
+  rw [declsOf_core headerWith_ne]
   exact List.mem_map.mpr ⟨l, h, rfl⟩
 
-theorem declLines_core (k : KCode) : declLines (coreText (headerLines limit parties links questions) k) =
-    (headerLines limit parties links questions).map HLine.toDecl := by
-  rw [declLines, declsOf_core headerLines_ne]
-  generalize headerLines limit parties links questions = h
+theorem declLines_core (k : KCode) : declLines (coreText (headerWith limit parties links questions es) k) =
+    (headerWith limit parties links questions es).map HLine.toDecl := by
+  rw [declLines, declsOf_core headerWith_ne]
+  generalize headerWith limit parties links questions es = h
   induction h with
   | nil => rfl
   | cons l h ih => rw [List.map_cons, List.filterMap_cons, ih, List.map_cons]; rfl
 
 /-- A text whose declarations are those of a header is well declared. -/
-theorem declsWellFormed_of (hf : HeadFits limit parties links questions) {text : String}
-    (cls : ∀ {d}, some d ∈ declsOf text → HeadShape limit parties links questions d)
+theorem declsWellFormed_of (hf : HeadFits limit parties links questions es) {text : String}
+    (cls : ∀ {d}, some d ∈ declsOf text → HeadShape limit parties links questions es d)
     (hsome : ∀ d ∈ declsOf text, d.isSome = true)
     (hout : ∀ p, 1 ≤ p ∧ p ≤ parties → some (DeclLine.outside p 0) ∈ declsOf text)
     (hsends : some (DeclLine.sends 0 ((List.range links.length).map (· + 1))) ∈ declsOf text)
     (hasks : some (DeclLine.asks 0 questions) ∈ declsOf text)
+    (hcrew : ∀ c, parties < c → c ≤ parties + es.length →
+      some (DeclLine.sends c ((List.range links.length).map (· + 1))) ∈ declsOf text ∧
+        some (DeclLine.asks c questions) ∈ declsOf text)
+    (hentry : ∀ e ∈ es, ((splitCharsAll (· == '\n') (stripText 0 text.toList)).takeWhile headerLine).length ≤ e ∧
+      e < (splitCharsAll (· == '\n') (stripText 0 text.toList)).length)
     (hkeys : ((declLines text).filterMap DeclLine.key).Nodup)
     (hafter : ∀ line ∈ (splitChars (· == '\n') (stripText 0 text.toList)).dropWhile headerLine,
       declareLine line = false ∨ isAssignHead line = true) :
@@ -113,6 +118,10 @@ theorem declsWellFormed_of (hf : HeadFits limit parties links questions) {text :
   have z : ∀ {d : Nat}, d = 0 → d < 2 ^ 64 := by intro d h; omega
   have le : ∀ {d : Nat}, d ≤ parties → d < 2 ^ 64 :=
     fun h => Nat.lt_of_le_of_lt (h.trans (Nat.le_mul_of_pos_left _ (Nat.succ_pos 31))) hp
+  have lc : ∀ {c : Nat}, (c = 0 ∨ parties < c ∧ c ≤ parties + es.length) → c < 2 ^ 64 := by
+    intro c h
+    have := hf.crew_lt
+    omega
   have ll : ∀ {d : Nat}, d ≤ links.length → d < 2 ^ 64 := by
     intro d h
     have := hf.links_lt
@@ -129,8 +138,17 @@ theorem declsWellFormed_of (hf : HeadFits limit parties links questions) {text :
     | exact fun _ _ h _ => (cls h).elim
     | skip
   · exact hsome
+  · intro c₁ l c₂ h1 h2
+    obtain ⟨h1, h3⟩ := cls h1
+    obtain ⟨h2, h4⟩ := cls h2
+    have := (List.getElem?_inj (List.getElem?_eq_some_iff.mp h3).1 hf.entries).mp (h3.trans h4.symm)
+    omega
   · intro k h
     exact Nat.not_succ_le_zero 0 (cls h).1
+  · intro c l k h h'
+    exact Nat.not_lt.mpr (cls h').2.1 (cls h).1
+  · intro c l h
+    exact hentry l (List.mem_of_getElem? (cls h).2)
   · intro i h
     obtain ⟨h1, h2, h3, h4, h5, h6⟩ := row h
     refine ⟨h1, h2, fun h => ?_, fun h => absurd h h5, ?_⟩
@@ -152,21 +170,25 @@ theorem declsWellFormed_of (hf : HeadFits limit parties links questions) {text :
     exact ⟨le h2, z h3⟩
   · intro d n h
     rcases cls h with ⟨h1, h2⟩ | ⟨h1, h2, h3⟩
-    · exact ⟨z h1, z h2⟩
+    · exact ⟨lc h1, z h2⟩
     · exact ⟨le h2, le (Nat.le_trans (Nat.le_of_eq h3) h2)⟩
   · intro d n h
     obtain ⟨h1, h2⟩ := cls h
     exact ⟨z h1, z h2⟩
   · intro c cs h
     obtain ⟨h1, h2⟩ := cls h
-    refine ⟨z h1, fun ch hc => ?_⟩
+    refine ⟨lc h1, fun ch hc => ?_⟩
     rw [h2] at hc
     exact ll (mem_numbers hc).2
   · intro c cs h
     obtain ⟨h1, h2⟩ := cls h
-    refine ⟨z h1, fun ch hc => ?_⟩
+    refine ⟨lc h1, fun ch hc => ?_⟩
     rw [h2] at hc
     exact ll (hf.question ch hc).2
+  · intro c l h
+    obtain ⟨h1, h2⟩ := cls h
+    have h3 := (List.getElem?_eq_some_iff.mp h2).1
+    exact ⟨lc (.inr ⟨h1, by omega⟩), hf.entry_lt l (List.mem_of_getElem? h2)⟩
   · intro n p l h
     obtain ⟨h1, h2, h3, h4⟩ := cls h
     have hp := hf.party p (List.mem_of_getElem? h3)
@@ -180,25 +202,39 @@ theorem declsWellFormed_of (hf : HeadFits limit parties links questions) {text :
   · intro c
     constructor
     · rintro ⟨cs, h⟩
-      rw [(cls h).1]
-      exact ⟨_, hasks⟩
+      rcases (cls h).1 with rfl | ⟨h1, h2⟩
+      · exact ⟨_, hasks⟩
+      · exact ⟨_, (hcrew c h1 h2).2⟩
     · rintro ⟨cs, h⟩
-      rw [(cls h).1]
-      exact ⟨_, hsends⟩
+      rcases (cls h).1 with rfl | ⟨h1, h2⟩
+      · exact ⟨_, hsends⟩
+      · exact ⟨_, (hcrew c h1 h2).1⟩
   · exact hafter
 
 /-- The declarations of a core text are well formed. -/
-theorem declsWellFormed_core (hf : HeadFits limit parties links questions) {k : KCode} :
-    DeclsWellFormed (coreText (headerLines limit parties links questions) k) := by
-  have hh := @headerLines_ne limit parties links questions
-  refine declsWellFormed_of hf shape_decls ?_ (fun p hp => mem_decls (mem_head_outside hp))
-    (mem_decls mem_head_sends.1) (mem_decls mem_head_sends.2) ?_ ?_
+theorem declsWellFormed_core (hf : HeadFits limit parties links questions es) {k : KCode}
+    (he : ∀ e ∈ es, (headerWith limit parties links questions es).length ≤ e ∧
+      e < (headerWith limit parties links questions es).length + k.lines.length) :
+    DeclsWellFormed (coreText (headerWith limit parties links questions es) k) := by
+  have hh := @headerWith_ne limit parties links questions es
+  refine declsWellFormed_of hf shape_decls ?_ (fun p hp => mem_decls (List.mem_append_left _ (mem_head_outside hp)))
+    (mem_decls (List.mem_append_left _ mem_head_sends.1))
+    (mem_decls (List.mem_append_left _ mem_head_sends.2)) (fun c h1 h2 => ?_) ?_ ?_ ?_
   · intro d hd
     rw [declsOf_core hh] at hd
     obtain ⟨l, _, rfl⟩ := List.mem_map.mp hd
     rfl
+  · obtain ⟨i, rfl⟩ : ∃ i, c = parties + 1 + i := ⟨c - parties - 1, by omega⟩
+    obtain ⟨_, h3, h4⟩ := crewLines_has (links := (List.range links.length).map (· + 1)) (questions := questions)
+      (c := parties + 1) (i := i) (es := es) (by omega)
+    exact ⟨mem_decls (List.mem_append_right _ h3), mem_decls (List.mem_append_right _ h4)⟩
+  · intro e hm
+    show ((rawLines _).takeWhile headerLine).length ≤ e ∧ e < (rawLines _).length
+    rw [rawLines_core hh, takeWhile_core, List.length_map, coreLines, List.length_append, List.length_map,
+      List.length_map]
+    exact he e hm
   · rw [declLines_core]
-    exact nodup_keys _ _ _ _
+    exact nodup_with _ _ _ _ _
   · rw [pieces_core hh, dropWhile_core]
     intro line hl
     obtain ⟨l, _, rfl⟩ := List.mem_map.mp hl

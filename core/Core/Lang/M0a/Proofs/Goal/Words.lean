@@ -1,5 +1,6 @@
 module
 
+public import Core.Lang.M0a.Proofs.Decls.More
 public import Core.Lang.M0a.Proofs.Decls.Program
 
 /-
@@ -19,8 +20,16 @@ def KExpr.Words : KExpr → Prop
   | .reg _ => True
   | .bin _ a b => a.Words ∧ b.Words
 
+/-- Every number an instruction line of a thin form names is a word. -/
+def Extra.Words : Extra → Prop
+  | .spawn _ _ n | .mark n | .require n | .unlock n | .switchDomain n | .mac _ _ _ n | .seal _ _ n => n < wordBound
+  | .lock n m | .allocP _ _ _ n m | .sendL _ _ n m | .sendR _ _ n m | .sendBy _ _ n m _ => n < wordBound ∧ m < wordBound
+  | .allocL _ _ _ l k n => l < wordBound ∧ k ≤ 2 ∧ n < wordBound
+  | _ => True
+
 /-- The channel an instruction line names is a word. -/
 def Atom.Words : Atom → Prop
+  | .more x _ => x.Words
   | .send _ _ c => c < wordBound
   | _ => True
 
@@ -310,29 +319,122 @@ theorem Body.low_words {num : Name → Nat} (hn : ∀ x, num x < wordBound) {g :
     split
     · exact trivial
     · exact assertAll_words (measureEnd_words hm (test_words (k := .done) hc trivial)) hi
-  | more f on => exact (f.off on).elim
+  | more f on xs es l e k _ ihe ih =>
+    intro p ws h vs n
+    cases more_ok h with
+    | start _ _ he _ hk => exact ⟨hn _, lit_zero, KExpr.Words.isZero trivial, ihe he _ _, ih hk _ _⟩
+    | wait _ _ _ hk => exact ⟨trivial, ih hk _ _⟩
   | assert c k ih =>
     intro p ws h vs n
     obtain ⟨_, h1, h⟩ := bind_ok h
     obtain ⟨_, _, h⟩ := bind_ok h
     exact test_words (cond_words h1) ⟨trivial, ih h _ _⟩
 
-/-- Every number in the code of a program in order is a word. -/
-theorem Prog.Ok.words {p : Prog} (hp : p.Ok) : p.code.Words := by
-  obtain ⟨_, ways, h, _⟩ := hp.checked
-  refine KCode.Words.app (Body.low_words (fun x => ?_) p.body h [] 0) ⟨trivial, trivial⟩
-  have h1 := length_front p.limit p.parties.length (p.links.map fun l => p.partyNumber l.party) p.questionNumbers
-  rw [← Prog.headLines_eq, List.length_map] at h1
-  have h2 := coreText_length p.headLines p.code
+/-- The number of a channel, a question or a context is a word. -/
+theorem Prog.Ok.number_lt {p : Prog} (hp : p.Ok) (x : Name) : p.number x < wordBound := by
+  have h1 : (p.links.map Link.name).findIdx (· == x) ≤ p.links.length := by
+    have := List.findIdx_le_length (xs := p.links.map Link.name) (p := (· == x))
+    rwa [List.length_map] at this
+  have h2 : (p.body.started.map Prod.fst).findIdx (· == x) ≤ p.crew.length := by
+    have := List.findIdx_le_length (xs := p.body.started.map Prod.fst) (p := (· == x))
+    rw [List.length_map] at this
+    rwa [Prog.crew, List.length_map]
+  have h3 := hp.parts_short
+  have h4 : textLimit + 1 < wordBound := by
+    have h : textLimit + 1 ≤ 32 * textLimit := by
+      have h : 1 ≤ 31 * textLimit := Nat.mul_pos (Nat.succ_pos 30) (Nat.two_pow_pos _)
+      rw [Nat.succ_mul 31, Nat.add_comm]
+      exact Nat.add_le_add_right h textLimit
+    exact Nat.lt_of_le_of_lt h textLimit_lt.2
+  refine Nat.lt_of_le_of_lt ?_ h4
+  rw [Prog.number, Prog.firstStarted]
+  split <;> omega
+
+theorem lineOf_words {x : Extra} {k : KCode} (hx : x.on = true → x.Words) (hk : k.Words) : (lineOf x k).Words := by
+  unfold lineOf
+  split
+  · rename_i h
+    exact ⟨hx h, hk⟩
+  · exact hk
+
+theorem requireAll_words {k : KCode} (hk : k.Words) : ∀ {ps : List Nat},
+    (∀ n ∈ ps, Thin.order.on = true → n < wordBound) → (requireAll ps k).Words
+  | [], _ => hk
+  | p :: _, h => lineOf_words (x := .require p) (fun ho => h p List.mem_cons_self (Bool.and_eq_true_iff.mp ho).1)
+      (requireAll_words hk fun n hn => h n (List.mem_cons_of_mem _ hn))
+
+theorem openLines_words {point : Name → Nat} {k : KCode} {N : Nat} (hN : Thin.order.on = true → N < wordBound)
+    (hp : ∀ x, point x ≤ N) (hk : k.Words) : ∀ {l : List Static} {n : Nat}, n + l.length ≤ N + 1 →
+    (openLines point n l k).Words
+  | [], _, _ => hk
+  | s :: l, n, h => by
+    rw [List.length_cons] at h
+    refine requireAll_words (lineOf_words (fun ho => ?_) (openLines_words hN hp hk (by omega))) fun m hm ho => ?_
+    · exact Nat.lt_of_le_of_lt (by omega) (hN (Bool.and_eq_true_iff.mp ho).1)
+    · obtain ⟨x, _, rfl⟩ := List.mem_map.mp hm
+      exact Nat.lt_of_le_of_lt (hp x) (hN ho)
+
+theorem lineOf_length (x : Extra) (k : KCode) : k.lines.length ≤ (lineOf x k).lines.length := by
+  unfold lineOf
+  split
+  · exact Nat.le_succ _
+  · exact Nat.le_refl _
+
+theorem requireAll_length (k : KCode) : ∀ ps : List Nat, k.lines.length ≤ (requireAll ps k).lines.length
+  | [] => Nat.le_refl _
+  | p :: ps => (requireAll_length k ps).trans (lineOf_length (.require p) _)
+
+/-- Each static variable takes a line of the code. -/
+theorem openLines_length (ho : Thin.order.on = true) (point : Name → Nat) (k : KCode) : ∀ (l : List Static) (n : Nat),
+    l.length ≤ (openLines point n l k).lines.length
+  | [], _ => Nat.zero_le _
+  | s :: l, n => by
+    refine Nat.le_trans ?_ (requireAll_length _ _)
+    rw [lineOf, dif_pos (show (Extra.mark n).on = true from Bool.and_eq_true_iff.mpr ⟨ho, rfl⟩)]
+    exact Nat.succ_le_succ (openLines_length ho point k l (n + 1))
+
+theorem Prog.Ok.statics_short {p : Prog} (hp : p.Ok) (ho : Thin.order.on = true) : p.statics.length + 1 < wordBound :=
+    by
+  have h1 := openLines_length ho p.point (p.linesOf p.main) p.statics 1
+  have h2 := coreText_length p.headLines p.whole
   have h3 := hp.short
-  rw [show p.text = coreText p.headLines p.code from rfl] at h3
-  have h4 : (p.links.map Link.name).findIdx (· == x) ≤ p.links.length :=
-    Nat.le_trans List.findIdx_le_length (Nat.le_of_eq (List.length_map _))
+  rw [show p.text = coreText p.headLines p.whole from rfl] at h3
+  have h4 : p.whole.lines.length = p.code.lines.length + (chain (p.crew.map p.crewCode)).lines.length := by
+    rw [Prog.whole, lines_append, List.length_append]
+    rfl
   have h5 : textLimit + 1 < wordBound := by
     rw [textLimit]
     exact Nat.lt_of_le_of_lt (Nat.add_le_add_left Nat.one_le_two_pow _)
       (by rw [← Nat.two_mul, ← Nat.pow_succ']; exact Nat.pow_lt_pow_right Nat.one_lt_two (by omega))
-  rw [Prog.number]
+  rw [← Prog.code] at h1
   omega
+
+/-- Every number in the code of a context is a word. -/
+theorem Prog.Ok.codeWords {p : Prog} (hp : p.Ok) {c : Ctx} (hc : c ∈ p.contexts) : (p.codeOf c).Words := by
+  obtain ⟨_, _, h, _⟩ := hp.contextChecked hc
+  have h1 : (p.linesOf (p.bodyOf c)).Words := KCode.Words.app (Body.low_words hp.number_lt _ h [] 0) ⟨trivial, trivial⟩
+  by_cases h0 : c = 0
+  · subst h0
+    rw [p.codeOf_zero, Prog.code]
+    rw [p.bodyOf_zero] at h1
+    refine openLines_words hp.statics_short (fun x => ?_) h1 (by omega)
+    have := List.findIdx_le_length (xs := p.statics.map Static.name) (p := (· == x))
+    rw [List.length_map] at this
+    exact Nat.succ_le_succ this
+  · rw [Prog.codeOf, if_neg h0]
+    refine requireAll_words h1 fun n hn ho => ?_
+    have := mem_numbers hn
+    exact Nat.lt_of_le_of_lt (by omega) (hp.statics_short ho)
+
+theorem chain_words : ∀ {ks : List KCode}, (∀ k ∈ ks, k.Words) → (chain ks).Words
+  | [], _ => trivial
+  | k :: _, h => (h k List.mem_cons_self).app (chain_words fun k hk => h k (List.mem_cons_of_mem _ hk))
+
+/-- Every number in the code of a program in order is a word. -/
+theorem Prog.Ok.words {p : Prog} (hp : p.Ok) : p.whole.Words := by
+  rw [p.whole_eq]
+  refine chain_words fun k hk => ?_
+  obtain ⟨c, hc, rfl⟩ := List.mem_map.mp hk
+  exact hp.codeWords hc
 
 end Gabbro.Core.Lang.M0a

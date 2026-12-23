@@ -1,6 +1,7 @@
 module
 
 public import Core.Lang.M0a.Proofs.Flow.Body
+public import Core.Lang.M0a.Proofs.Decls.More
 
 /-
   Every form of a checked block lowers to lines that read only written registers; the text of a program in order writes
@@ -293,6 +294,22 @@ theorem low_loop {c : Cond} {invs : List Cond} {m : Num} {b k : Body} (ihb : Low
   · trivial
   · exact assertAll_fed (measureEnd_fed h3 hx hy (test_fed (k := .done) h1 trivial)) (List.Subset.refl _) h2
 
+theorem low_more {f : Form} {on : f.on = true} {xs : List Name} {es : List Num} {b e k : Body} (ihe : Low g num e)
+    (ih : Low g num k) : Low g num (.more f on xs es b e k) := by
+  intro p ws vs h hm
+  cases more_ok h with
+  | start _ _ he _ hk =>
+    have he := ihe _ _ vs he hm
+    have hk := fun n => ih _ _ ((_, .ctx n) :: vs) hk (.cons ⟨rfl, trivial⟩ hm)
+    refine ⟨fun n L hv => ⟨KExpr.Fed.lit, one_sub List.mem_cons_self, KExpr.Fed.isZero (.reg List.mem_cons_self),
+      List.mem_cons_self, he.1 _ _ (hv.mono ?_), (hk _).1 _ _ ((hv.mono ?_).cons (one_sub ?_))⟩, ends_cons (hk 0).2⟩
+    · exact List.subset_cons_of_subset _ cons_sub2
+    · exact List.subset_cons_of_subset _ cons_sub2
+    · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)
+  | wait _ _ hf hk =>
+    have hk := ih _ _ vs hk hm.gone
+    exact ⟨fun n L hv => ⟨one_sub ((hm.ctx hf).2 L hv), hk.1 _ _ hv⟩, hk.2⟩
+
 /-- Every block in order lowers to lines that read only written registers. -/
 theorem body_low (g : Decls) (num : Name → Nat) (b : Body) : Low g num b := by
   induction b with
@@ -311,13 +328,14 @@ theorem body_low (g : Decls) (num : Name → Nat) (b : Body) : Low g num b := by
   | ite c t k iht ih => exact low_ite iht ih
   | alt c t e k iht ihe ih => exact low_alt iht ihe ih
   | loop c invs m b k ihb ih => exact low_loop ihb ih
-  | more f on => exact (f.off on).elim
+  | more f on xs es b e k _ ihe ih => exact low_more ihe ih
   | assert c k ih => exact low_assert ih
 
 /-- The text of a program in order writes every register before it reads it. -/
 theorem Prog.Ok.writesFirst {p : Prog} (hp : p.Ok) : (elaborateText p.text).WritesFirst := by
-  obtain ⟨_, ways, h, _⟩ := hp.checked
-  exact hp.writesFirst_of ((body_low p.decls p.number p.body _ _ [] h .nil).1 0 [] fun _ hv => by cases hv)
+  refine Prog.Ok.writesFirst_of fun c hc => ?_
+  obtain ⟨g, ws, h, _⟩ := hp.contextChecked hc
+  exact (body_low g p.number _ _ _ [] h .nil).1 0 [] fun _ hv => by cases hv
 
 /-- Every accepted text writes every register before it reads it. -/
 theorem accepts_writesFirst {text : String} (h : accepts text = true) : (elaborateText text).WritesFirst := by

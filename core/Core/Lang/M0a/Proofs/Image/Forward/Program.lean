@@ -63,7 +63,8 @@ variable {p : Prog}
 /-- The text writes a register before it reads it. -/
 theorem prog_fed (hp : p.Ok) : p.code.Fed [] := by
   obtain ⟨_, ways, h, _⟩ := hp.checked
-  exact ((body_low p.decls p.number p.body _ _ [] h .nil).1 0 [] fun _ hv => by cases hv).app
+  rw [p.code_split]
+  exact ((body_low p.decls p.number p.main _ _ [] h .nil).1 0 [] fun _ hv => by cases hv).app
     ⟨List.nil_subset _, trivial⟩
 
 /-- Every start of the text is before its first line. -/
@@ -83,9 +84,9 @@ theorem story_asks (hp : p.Ok) {l : List (Option Deed)} {u v : Mid} (h : Story (
     (hs : u.Step (some (.ask q)) v) : q ≠ 0 := by
   have h1 := h.went rfl (step_source hs) (hs.went (deed_over hs) went_cut)
   obtain ⟨o, h2⟩ := hp.traceNew Regs.new_zero (R := Regs.zero) h1
-  have h3 := (asks_of_run h2 hp.asks_ok.2).subset (show q ∈ _ from by
+  have h3 := ((hp.said h2).2.1 q (by
     rw [asksOf_append]
-    exact List.mem_append_right _ (.head _))
+    exact List.mem_append_right _ (.head _))).2
   obtain ⟨x, _, rfl⟩ := List.mem_map.mp h3
   exact Nat.succ_ne_zero _
 
@@ -112,11 +113,15 @@ include hr ho in
 theorem prog_shadow (hp : p.Ok) {hw : S.SHw} (hh : M.hwOkS p.text hw) : ∃ ro hl, Follower hw.crashes (Mid.first p.code)
     (Shadows p.code (treePlan p.code ro hl) p.decls.memory (M.simage p.text) (hostOf M p.text) hw) := by
   have hos := hostOf_ok M hp
-  obtain ⟨ro, hro, h1⟩ := typed_low p.number p.body [] 0 (fun _ => .num) nofun ⟨rfl, nofun⟩
-  have ht : By ro .no p.code := Typed.app (t := .atom .stop .done) ⟨.no, ⟨rfl, rfl⟩, rfl⟩ h1
+  obtain ⟨ro, hro, h1⟩ := typed_low p.number p.main [] 0 (fun _ => .num) nofun ⟨rfl, nofun⟩
+  have ht : By ro .no p.code := by
+    rw [p.code_split]
+    exact Typed.app (t := .atom .stop .done) ⟨.no, ⟨rfl, rfl⟩, rfl⟩ h1
   have hf : Fine (Sound p.decls.memory) (fun _ => True) Regs.zero p.code :=
-    ⟨fun h => hp.spot Regs.new_zero h, fun _ => trivial⟩
-  have hc : Closes p.code := closes_app (.atom .stop .done) (Or.inl rfl) p.lowBody.1
+    ⟨fun h => hp.spotEntry Regs.new_zero h, fun _ => trivial⟩
+  have hc : Closes p.code := by
+    rw [p.code_split]
+    exact closes_app (.atom .stop .done) (Or.inl rfl) p.lowBody.1
   have hs : p.code.slots ≤ 2 ^ 28 := hp.small.2.1
   have hreg : p.code.regCount < 2 ^ 30 := by
     rw [KCode.slots, KCode.tmp, cellRegs] at hs
@@ -126,7 +131,7 @@ theorem prog_shadow (hp : p.Ok) {hw : S.SHw} (hh : M.hwOkS p.text hw) : ∃ ro h
     hl ?_ hreg ?_ id
     (fun h h1 => (h.look hp h1).1) fun h h1 => story_asks hp h h1⟩
   · have := hp.mapped
-    rw [Prog.limit, hostWords] at this
+    rw [p.limit_eq, hostWords] at this
     exact Nat.le_trans (Nat.le_add_right _ _) this
   · rw [hos.loads]
     exact loaded_low M ho hp

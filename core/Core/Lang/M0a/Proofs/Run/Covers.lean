@@ -18,12 +18,13 @@ open Gabbro.Core.Ref
 def sizeAt (s : State) (b : Loc) : Nat := (s.cells b).elim 0 Ref.Cell.size
 
 /-- The live cells of the program are those behind the handles in `R`, at most `M` words together. -/
-structure Covers (ρ : Nat → Reg) (W : List Nat) (M : Nat) (R : Regs) (u : CSys) : Prop where
-  cover : ∀ b x, Mine u.ref b x → ∃ a ∈ W, R.arr a ≠ none ∧ ((u.ctl 0).cap (ρ a)).loc = b
-  room : ∀ bs : List Loc, bs.Nodup → (∀ b ∈ bs, ∃ x, Mine u.ref b x) → (bs.map (sizeAt u.ref)).sum ≤ M
+structure Covers (ρ : Nat → Reg) (W : List Nat) (M : Nat) (R : Regs) (u : CSys) (me : Ctx := 0) : Prop where
+  cover : ∀ b x, Mine u.ref b x me → ∃ a ∈ W, R.arr a ≠ none ∧ ((u.ctl me).cap (ρ a)).loc = b
+  room : ∀ bs : List Loc, bs.Nodup → (∀ b ∈ bs, ∃ x, Mine u.ref b x me) → (bs.map (sizeAt u.ref)).sum ≤ M
 
 variable {code : Code} {decl : Decl} {hw : Hw} {ρ : Nat → Reg} {t : Reg} {W : List Nat} {R S : Regs} {u v : CSys}
   {tr : List Exchange} {M : Nat}
+  {me : Ctx} {mo : Crowd}
 
 /-- The arrays behind different registers belong to different variables. -/
 theorem owned_sum (f : Nat → Nat) : ∀ (vs : Homes) (s : Vals) (as : List Nat), as.Nodup →
@@ -82,11 +83,12 @@ theorem mem_map_choice {α β : Type} {P : α → β → Prop} : ∀ l : List α
     exact ⟨b :: m, .cons hb hm⟩
 
 /-- The live cells of the program are at most as large as the arrays of the variables. -/
-theorem held_sum {vs : Homes} {s : Vals} (hu : Carries decl hw ρ W R u) (hc : Covers ρ W M R u) (ho : Own vs s R)
-    {bs : List Loc} (hn : bs.Nodup) (hb : ∀ b ∈ bs, ∃ x, Mine u.ref b x) : (bs.map (sizeAt u.ref)).sum ≤ s.held := by
-  obtain ⟨as, h⟩ := mem_map_choice (P := fun b a => (a ∈ W ∧ R.arr a ≠ none) ∧ ((u.ctl 0).cap (ρ a)).loc = b) bs
+theorem held_sum {vs : Homes} {s : Vals} (hu : Carries decl hw ρ W R u me mo) (hc : Covers ρ W M R u me)
+    (ho : Own vs s R)
+    {bs : List Loc} (hn : bs.Nodup) (hb : ∀ b ∈ bs, ∃ x, Mine u.ref b x me) : (bs.map (sizeAt u.ref)).sum ≤ s.held := by
+  obtain ⟨as, h⟩ := mem_map_choice (P := fun b a => (a ∈ W ∧ R.arr a ≠ none) ∧ ((u.ctl me).cap (ρ a)).loc = b) bs
     fun b hm => let ⟨x, hx⟩ := hb b hm; let ⟨a, h1, h2, h3⟩ := hc.cover b x hx; ⟨a, ⟨h1, h2⟩, h3⟩
-  have he : bs = as.map fun a => ((u.ctl 0).cap (ρ a)).loc := by
+  have he : bs = as.map fun a => ((u.ctl me).cap (ρ a)).loc := by
     clear hn hb
     induction h with
     | nil => rfl
@@ -113,9 +115,10 @@ theorem held_sum {vs : Homes} {s : Vals} (hu : Carries decl hw ρ W R u) (hc : C
   exact h7
 
 /-- A change that creates no cell and leaves the handles with an array. -/
-theorem Covers.same (hc : Covers ρ W M R u) (hm : ∀ b x, Mine v.ref b x → Mine u.ref b x)
-    (h1 : ∀ a ∈ W, R.arr a ≠ none → S.arr a ≠ none) (h2 : ∀ a ∈ W, R.arr a ≠ none → (v.ctl 0).cap (ρ a) = (u.ctl 0).cap (ρ a)) :
-    Covers ρ W M S v where
+theorem Covers.same (hc : Covers ρ W M R u me) (hm : ∀ b x, Mine v.ref b x me → Mine u.ref b x me)
+    (h1 : ∀ a ∈ W, R.arr a ≠ none → S.arr a ≠ none) (h2 : ∀ a ∈ W, R.arr a ≠ none → (v.ctl me).cap (ρ a) =
+        (u.ctl me).cap (ρ a)) :
+    Covers ρ W M S v me where
   cover b x hx := by
     obtain ⟨a, ha, hr, hl⟩ := hc.cover b x (hm b x hx)
     exact ⟨a, ha, h1 a ha hr, by rw [h2 a ha hr]; exact hl⟩
@@ -126,11 +129,12 @@ theorem Covers.same (hc : Covers ρ W M R u) (hm : ∀ b x, Mine v.ref b x → M
     rw [this]
     exact hc.room bs hn fun b hm' => let ⟨x, hx⟩ := hb b hm'; ⟨x, hm b x hx⟩
 
-theorem Covers.near {D : Reg → Prop} (hc : Covers ρ W M R u) (h : Near decl hw D u v) : Covers ρ W M R v :=
+theorem Covers.near {D : Reg → Prop} (hc : Covers ρ W M R u me) (h : Near decl hw D u v me mo) : Covers ρ W M R v me :=
   hc.same h.firm.mine (fun _ _ => id) fun a _ _ => congrFun h.cap (ρ a)
 
 /-- After the line `stop` no cell of the program is left. -/
-theorem Covers.bare (hc : Covers ρ W M R u) (h : ∀ a, R.arr a = none) (b : Loc) (x : Ref.Cell) : ¬ Mine u.ref b x :=
+theorem Covers.bare (hc : Covers ρ W M R u me) (h : ∀ a, R.arr a = none) (b : Loc)
+    (x : Ref.Cell) : ¬ Mine u.ref b x me :=
   fun hx => let ⟨a, _, h1, _⟩ := hc.cover b x hx; h1 (h a)
 
 theorem setArr_ne {a b : Nat} {ws : Option (List Nat)} (h : R.arr b ≠ none) (hw' : b = a → ws ≠ none) :
@@ -148,10 +152,10 @@ theorem setArr_ne' (a : Nat) (ws : List Nat) : (R.setArr a (some ws)).arr a ≠ 
 
 /-- A line but `stop` on machine A leaves the cells behind the handles. -/
 theorem did_covers {a : Atom} (hc : Calm decl hw) (hn : Names ρ t W) (hr : ∀ r ∈ a.writes ++ a.reads, r ∈ W)
-    (hu : Carries decl hw ρ W R u) (hv : Covers ρ W M R u) (hi : InHand M a R) (hd : a.Does R tr S)
-    (h : Acts code hw u (a.instr ρ) tr v) : Covers ρ W M S v := by
+    (hu : Carries decl hw ρ W R u me mo) (hv : Covers ρ W M R u me) (hi : InHand M a R) (hd : a.Does R tr S)
+    (h : Acts code hw u (a.instr ρ) tr v me) : Covers ρ W M S v me := by
   obtain ⟨d, tl, r, rd, h1, h2, h3⟩ := h
-  generalize hl : v.ctl 0 = l at h1
+  generalize hl : v.ctl me = l at h1
   cases hd with
   | @load x a i w ws h4 h5 =>
     cases h1
@@ -159,19 +163,26 @@ theorem did_covers {a : Atom} (hc : Calm decl hw) (hn : Names ρ t W) (hr : ∀ 
   | @store a i w ws h4 h5 =>
     cases h1
     exact hv.same (by rw [h2]; exact fun _ _ => id) (fun _ _ h => setArr_ne h fun _ => nofun) fun _ _ _ => by rw [hl]; rfl
+  | more hd =>
+    cases hd with
+    | started | notStarted =>
+      cases h1 <;> exact hv.same (by rw [h2]; exact fun _ _ => id) (fun _ _ => id) fun _ _ _ => by rw [hl]; rfl
+    | _ =>
+      cases h1
+      exact hv.same (by rw [h2]; exact fun _ _ => id) (fun _ _ => id) fun _ _ _ => by rw [hl]; rfl
   | send | ask | present | payload | assert | take =>
     cases h1
     exact hv.same (by rw [h2]; exact fun _ _ => id) (fun _ _ => id) fun _ _ _ => by rw [hl]; rfl
   | @free a ws h4 =>
     cases h1
-    have hold : ∀ b x, Mine v.ref b x → b ≠ ((u.ctl 0).cap (ρ a)).loc ∧ Mine u.ref b x := fun b x hx => by
+    have hold : ∀ b x, Mine v.ref b x me → b ≠ ((u.ctl me).cap (ρ a)).loc ∧ Mine u.ref b x me := fun b x hx => by
       rw [h2] at hx
-      by_cases hb : b = ((u.ctl 0).cap (ρ a)).loc
+      by_cases hb : b = ((u.ctl me).cap (ρ a)).loc
       · have h5 := (if_pos hb).symm.trans hx.1
         obtain ⟨y, _, rfl⟩ := Option.map_eq_some_iff.mp h5
         exact absurd hx.2.1 nofun
       · exact ⟨hb, (if_neg hb).symm.trans hx.1, hx.2⟩
-    have hcap : ∀ b, (v.ctl 0).cap (ρ b) = (u.ctl 0).cap (ρ b) := fun b => by rw [hl]; rfl
+    have hcap : ∀ b, (v.ctl me).cap (ρ b) = (u.ctl me).cap (ρ b) := fun b => by rw [hl]; rfl
     have := hv.same (v := v) (fun b x hx => (hold b x hx).2) (fun _ _ => id) fun b _ _ => hcap b
     refine ⟨fun b x hx => ?_, this.room⟩
     obtain ⟨c, h5, h6, h7⟩ := this.cover b x hx
@@ -193,7 +204,7 @@ theorem did_covers {a : Atom} (hc : Calm decl hw) (hn : Names ρ t W) (hr : ∀ 
   | @granted a s w h4 =>
     have hne : ∀ b, R.arr b ≠ none → b ≠ a := fun b h he => h (he ▸ hi.1)
     have ha : a ∈ W := hr a (.head _)
-    have hreg : ((u.ctl 0).atJoin code).reg (ρ w) = R.num w := hu.num w (hr w (.tail _ (.tail _ (.head _))))
+    have hreg : ((u.ctl me).atJoin code).reg (ρ w) = R.num w := hu.num w (hr w (.tail _ (.tail _ (.head _))))
     cases h1 with
     | allocSFail => exact absurd (Exchange.room.inj (List.cons.inj h3).1).2.symm Bool.false_ne_true
     | allocSFresh =>
@@ -202,7 +213,7 @@ theorem did_covers {a : Atom} (hc : Calm decl hw) (hn : Names ρ t W) (hr : ∀ 
       cases hz
     | allocS _ _ _ _ _ _ _ _ base g1 g2 g3 g4 g5 g6 =>
       rw [hreg] at h2 g1 g3 g5
-      have hold : ∀ b, b ≠ base → ∀ x, Mine v.ref b x → Mine u.ref b x := fun b hb x hx => by
+      have hold : ∀ b, b ≠ base → ∀ x, Mine v.ref b x me → Mine u.ref b x me := fun b hb x hx => by
         rw [h2] at hx
         exact ⟨(if_neg hb).symm.trans hx.1, hx.2.1, (if_neg fun h => hb h.1).symm.trans hx.2.2⟩
       have hsize : ∀ b, b ≠ base → sizeAt v.ref b = sizeAt u.ref b := fun b hb => by

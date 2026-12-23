@@ -46,7 +46,8 @@ theorem steady_append : ∀ {A : List Nat} {t t' : List Exchange}, Steady A (t +
   | A, .look q (some _) :: t, _, h => steady_append (A := q :: A) (t := t) h
   | A, .send .. :: t, _, h => steady_append (A := A) (t := t) h
   | A, .ask .. :: t, _, h => steady_append (A := A) (t := t) h
-  | A, .room .. :: t, _, h => steady_append (A := A) (t := t) h
+  | A, .room .. :: t, _, h | A, .start .. :: t, _, h | A, .wait _ :: t, _, h | A, .mark _ :: t, _, h
+  | A, .require _ :: t, _, h => steady_append (A := A) (t := t) h
 
 theorem answered_append : ∀ {A : List Nat} {t t' : List Exchange}, answered A (t ++ t') = answered (answered A t) t'
   | _, [], _ => rfl
@@ -54,7 +55,8 @@ theorem answered_append : ∀ {A : List Nat} {t t' : List Exchange}, answered A 
   | A, .look q (some _) :: t, _ => answered_append (A := q :: A) (t := t)
   | A, .send .. :: t, _ => answered_append (A := A) (t := t)
   | A, .ask .. :: t, _ => answered_append (A := A) (t := t)
-  | A, .room .. :: t, _ => answered_append (A := A) (t := t)
+  | A, .room .. :: t, _ | A, .start .. :: t, _ | A, .wait _ :: t, _ | A, .mark _ :: t, _
+  | A, .require _ :: t, _ => answered_append (A := A) (t := t)
 
 /-- All cells lie below `b`, and only questions in `A` have an answer. -/
 structure Ready (b : Nat) (A : List Nat) (s : State) : Prop where
@@ -98,6 +100,7 @@ theorem does_det {a : Atom} {S' : Regs} (h : a.Does R ev S) (h' : a.Does R ev S'
       rw [h1] at h3
       cases h3
       rfl
+  | more h1 => cases h' with | more h2 => cases h1 <;> cases h2 <;> rfl
   | _ => cases h'; rfl
 
 theorem does_sound {a : Atom} (h : a.Does R ev S) : ¬ a.Breaks R := by
@@ -107,6 +110,7 @@ theorem does_sound {a : Atom} (h : a.Does R ev S) : ¬ a.Breaks R := by
   | granted h | refused h | assert h => exact h
   | free h1 => exact fun h => by rw [Atom.Breaks, h1] at h; cases h
   | send h1 => exact fun h => h h1
+  | more h1 => cases h1 <;> exact id
   | _ => exact id
 
 /-- What a run of a line on machine A leaves; the answers in `ev` may have come before it. -/

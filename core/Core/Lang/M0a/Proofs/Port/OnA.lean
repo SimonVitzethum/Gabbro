@@ -2,6 +2,7 @@ module
 
 public import Core.Lang.M0a.Proofs.Port.Seen
 public import Core.Lang.M0a.Proofs.Port.World
+public import Core.Lang.M0a.Proofs.Run.Goes
 public import Core.Trusted.Reading
 
 /-
@@ -42,13 +43,6 @@ theorem AllSeen.drop {evs evs' : List Ev} (h : AllSeen evs evs') {e : Ev} (he : 
 theorem AllSeen.add {evs evs' : List Ev} (h : AllSeen evs evs') {e : Ev} (he : e.timing = true) :
     AllSeen evs (evs' ++ [e]) := fun c => by
   rw [thread_append, h c, thread_timing he, List.append_nil]
-
-theorem reachesBy_append {Sys Ev : Type} {step : Sys → Option Ev → Sys → Prop} {u v w : Sys}
-    {es es' : List (Option Ev)} (h : ReachesBy step u es v) (h' : ReachesBy step v es' w) :
-    ReachesBy step u (es ++ es') w := by
-  induction h with
-  | refl => exact h'
-  | cons e h _ ih => exact .cons e h (ih h')
 
 section
 variable {code : Code} {decl : Decl} {hw hw' : Hw} (W : SameWorld hw hw')

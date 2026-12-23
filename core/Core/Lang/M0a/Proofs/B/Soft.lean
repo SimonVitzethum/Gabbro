@@ -15,8 +15,7 @@ namespace Gabbro.Core.Lang.M0a
 def Atom.Soft (n : Nat) : Atom → Prop
   | .load x .. | .present x _ | .payload x _ => n ≤ x
   | .send .. | .ask _ | .take .. | .assert _ => True
-  | .store .. | .allocS .. | .free _ | .stop => False
-  | .more x h => absurd h x.off
+  | .store .. | .allocS .. | .free _ | .more .. | .stop => False
 
 /-- So do the lines of the tree. -/
 def KCode.Soft (n : Nat) : KCode → Prop
@@ -34,6 +33,7 @@ theorem Atom.Soft.past {a : Atom} {ev : List Exchange} (h : a.Soft n) (hd : a.Do
   | send | ask | assert => exact .refl _ _
   | take hw =>
     exact ⟨fun _ _ => rfl, rfl, fun hR => hR.setMsg _ hw⟩
+  | more => exact h.elim
   | _ => exact h.elim
 
 theorem KCode.Soft.past {tr : List Exchange} {e : End} (h : Lines R k tr e) : k.Soft n → ∀ T, e = .fin T →
@@ -59,7 +59,7 @@ theorem KCode.Soft.past {tr : List Exchange} {e : End} (h : Lines R k tr e) : k.
 
 theorem Atom.Soft.hand {a : Atom} (h : a.Soft n) : InHand M a R := by
   cases a
-  case more => exact (Extra.off _ (by assumption)).elim
+  case more => exact h.elim
   all_goals first | trivial | exact h.elim
 
 theorem KCode.Soft.hand {tr : List Exchange} {b : Atom} (h : Spot R k tr b S) : k.Soft n → InHand M b S := by

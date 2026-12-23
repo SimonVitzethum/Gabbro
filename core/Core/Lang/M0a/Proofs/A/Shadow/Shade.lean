@@ -65,7 +65,7 @@ variable {pc : Nat} {join : Option Nat} {post postCap : Reg → Nat} {msgAns : R
   {words : List Nat} {freeLab : Nat} {ph : α} {phQ : Nat}
 
 /-- An instruction of the stage keeps such a shadow, with the registers it writes written. -/
-theorem Shade.step (hf : InstrForm i) (h : Shade sh D K) (hr : (∀ r ∈ i.flow.2.1, ¬ D r) ∧ ∀ k ∈ i.flow.2.2.2, ¬ K k)
+theorem Shade.step (hf : CrewForm i) (h : Shade sh D K) (hr : (∀ r ∈ i.flow.2.1, ¬ D r) ∧ ∀ k ∈ i.flow.2.2.2, ¬ K k)
     (hpost : ∀ q ∈ i.flow.1, post q = 0) (hcap : ∀ q ∈ i.flow.2.2.1, postCap q = 0) :
     Shade (sh.step pc i join post postCap msgAns took words freeLab ph phQ) (fun r => D r ∧ r ∉ i.flow.1)
       fun k => K k ∧ k ∉ i.flow.2.2.1 := by
@@ -111,17 +111,19 @@ theorem Shade.step (hf : InstrForm i) (h : Shade sh D K) (hr : (∀ r ∈ i.flow
     cases words with
     | nil => exact gen rfl (fun _ => rfl) (fun _ => rfl) rfl rfl hin
     | cons a ws => exact gen rfl (fun _ => rfl) (fun _ => rfl) rfl rfl hin
-  | const | arith | jump | load | send | ask | msgPayload | msgPresent | stop | allocS | free | assert =>
+  | const | arith | jump | load | send | ask | msgPayload | msgPresent | stop | allocS | free | assert | spawn | join
+      | mark | require =>
     exact gen rfl (fun _ => rfl) (fun _ => rfl) rfl rfl hin
   | _ => exact hf.elim
 
 /-- Only a take changes which answers were taken last. -/
-theorem step_taken (hf : InstrForm i) (ht : ∀ m q, i ≠ .take m q) :
+theorem step_taken (hf : CrewForm i) (ht : ∀ m q, i ≠ .take m q) :
     (sh.step pc i join post postCap msgAns took words freeLab ph phQ).taken = sh.taken := by
   cases i with
   | take m q => exact (ht m q rfl).elim
   | store => cases words <;> rfl
-  | const | arith | jump | branch | load | send | ask | msgPayload | msgPresent | stop | allocS | free | assert => rfl
+  | const | arith | jump | branch | load | send | ask | msgPayload | msgPresent | stop | allocS | free | assert |
+      spawn | join | mark | require => rfl
   | _ => exact hf.elim
 
 end step

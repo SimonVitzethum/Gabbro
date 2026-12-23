@@ -193,6 +193,12 @@ theorem Own.leave (h : Own (us ++ vs) s R) (hl : s.length = us.length + vs.lengt
     rw [Vals.leave, hn]
     exact hv
 
+/-- The instruction line of a thin form touches no array, and starts contexts in the only domain. -/
+def Extra.Bare : Extra → Prop
+  | .spawn _ _ d => d = 0
+  | .join _ | .mark _ | .require _ => True
+  | _ => False
+
 /-- What holds at the lines a run of an accepted text comes to, beyond that none breaks a guarantee: an array is put
     only into an empty handle register, it fits into the memory next to those that are there, each in whole pages,
         and none is left at a
@@ -201,7 +207,7 @@ def InHand (M : Nat) : Atom → Regs → Prop
   | .allocS a _ w, S => S.arr a = none ∧
       ∃ (vs : Homes) (s : Vals), Own vs s S ∧ vs.Apart ∧ s.length = vs.length ∧ s.held + wholePages (S.num w) ≤ M
   | .stop, S => ∀ a, S.arr a = none
-  | .more x h, _ => absurd h x.off
+  | .more x _, _ => x.Bare
   | _, _ => True
 
 /-- How a block that began with `s` and `R` ends: its arrays have their owners, some of them variables of the block. -/

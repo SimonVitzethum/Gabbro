@@ -140,7 +140,7 @@ def Body.asked : Body → List Name
   | .alt _ t e k => t.asked ++ e.asked ++ k.asked
   | .more _ _ _ _ b e k => b.asked ++ e.asked ++ k.asked
 
-/-- No allocation and no question stands inside a loop (`inLoop`: the block is inside one). -/
+/-- No allocation, no question and no start stands inside a loop (`inLoop`: the block is inside one). -/
 def Body.placesOk (inLoop : Bool) : Body → Bool
   | .done | .ret => true
   | .alloc _ _ _ h k => !inLoop && h.placesOk inLoop && k.placesOk inLoop
@@ -150,7 +150,18 @@ def Body.placesOk (inLoop : Bool) : Body → Bool
   | .poll _ _ _ _ h k | .ite _ h k => h.placesOk inLoop && k.placesOk inLoop
   | .loop _ _ _ b k => b.placesOk true && k.placesOk inLoop
   | .alt _ t e k => t.placesOk inLoop && e.placesOk inLoop && k.placesOk inLoop
-  | .more _ _ _ _ b e k => b.placesOk inLoop && e.placesOk inLoop && k.placesOk inLoop
+  | .more f _ _ _ b e k =>
+    (f != .start || !inLoop) && b.placesOk inLoop && e.placesOk inLoop && k.placesOk inLoop
+
+/-- The contexts a block starts, once for each place: the name of the handle, and the function the context runs. -/
+def Body.started : Body → List (Name × Name)
+  | .done | .ret => []
+  | .letNum _ _ _ _ k | .letLoad _ _ _ _ k | .store _ _ _ k | .free _ k | .setNum _ _ k | .setLoad _ _ _ k
+  | .assert _ k | .send _ _ k | .ask _ _ _ k => k.started
+  | .alloc _ _ _ h k | .poll _ _ _ _ h k | .ite _ h k | .loop _ _ _ h k => h.started ++ k.started
+  | .alt _ t e k => t.started ++ e.started ++ k.started
+  | .more f _ xs _ b e k =>
+    (match f, xs with | .start, [j, g] => [(j, g)] | _, _ => []) ++ b.started ++ e.started ++ k.started
 
 /-- Whether a block starts a context. -/
 def Body.starts : Body → Bool
@@ -169,6 +180,34 @@ structure Item where
   nums : List Nat
   body : Body
   deriving DecidableEq, Repr
+
+/-- A static variable: its name, its value, and the names of those that are initialised before it. -/
+structure Static where
+  name : Name
+  value : Nat
+  after : List Name
+  deriving DecidableEq, Repr
+
+/-- The function of the contexts a program starts: its name, the name of its domain, the most of them at once, and
+    its body. -/
+structure Worker where
+  name : Name
+  home : Name
+  count : Nat
+  body : Body
+  deriving DecidableEq, Repr
+
+/-- The declaration as one of a static variable. -/
+def Item.static? (i : Item) : Option Static :=
+  match i.kind, i.names, i.nums with
+  | .plain, x :: ys, [v] => some ⟨x, v, ys⟩
+  | _, _, _ => none
+
+/-- The declaration as one of a worker. -/
+def Item.worker? (i : Item) : Option Worker :=
+  match i.kind, i.names, i.nums with
+  | .worker, [f, d], [n] => some ⟨f, d, n, i.body⟩
+  | _, _, _ => none
 
 theorem noItems (l : List Item) : l = [] := by
   cases l with
@@ -197,5 +236,27 @@ structure Prog where
   /-- The declarations of the thin forms. -/
   items : List Item
   deriving DecidableEq, Repr
+
+/-- The static variables of a program. -/
+def Prog.statics (p : Prog) : List Static := p.items.filterMap Item.static?
+
+/-- The place of the static variable `x` in the order of start, from 1. -/
+def Prog.point (p : Prog) (x : Name) : Nat := (p.statics.map Static.name).findIdx (· == x) + 1
+
+/-- The workers of a program. -/
+def Prog.workers (p : Prog) : List Worker := p.items.filterMap Item.worker?
+
+/-- A block after the static variables `l`. No statement assigns a static variable, so its value is the one the text
+    gives it, in every context. -/
+def Body.under : List Static → Body → Body
+  | [], b => b
+  | s :: l, b => .letNum s.name false (some .u64) (.lit s.value) (Body.under l b)
+
+/-- The body of the entry, after the static variables. -/
+def Prog.main (p : Prog) : Body := .under p.statics p.body
+
+/-- The bodies of the contexts the entry starts, in the order of the places that start them. -/
+def Prog.crew (p : Prog) : List Body := p.body.started.map fun x =>
+  .under p.statics (((p.workers.find? fun w => w.name == x.2).map Worker.body).getD .done)
 
 end Gabbro.Core.Lang.M0a

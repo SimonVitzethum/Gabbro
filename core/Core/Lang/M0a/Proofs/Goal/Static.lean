@@ -1,5 +1,6 @@
 module
 
+public import Core.Lang.M0a.Proofs.Decls.Single
 public import Core.Lang.M0a.Proofs.Goal.Bounded
 public import Core.Lang.M0a.Proofs.Goal.Entry
 
@@ -35,9 +36,9 @@ theorem goal_admissibleStart (M : CodeModel) : ∀ p, M.accepts p → Admissible
   fun p _ => goal_start M p
 
 /-- What the lines of an accepted text declare. -/
-theorem accepts_headed {t : String} (h : accepts t = true) : ∃ a b c d, Headed a b c d t := by
+theorem accepts_headed {t : String} (h : accepts t = true) : ∃ a b c d e, Headed a b c d e t := by
   obtain ⟨p, hp, rfl⟩ := accepts_program h
-  exact ⟨_, _, _, _, hp.headed⟩
+  exact ⟨_, _, _, _, _, hp.headed⟩
 
 theorem mem_named {i : Nat} (h : i = 3 ∨ i = 7 ∨ i = 9 ∨ i = 13 ∨ i = 18 ∨ i = 19 ∨ i = 21 ∨ i = 22 ∨ i = 24 ∨ i = 25 ∨
     i = 26 ∨ i = 27 ∨ i = 31) : i ∈ rowsNamed ∨ i = 29 ∨ i = 30 := by
@@ -45,13 +46,23 @@ theorem mem_named {i : Nat} (h : i = 3 ∨ i = 7 ∨ i = 9 ∨ i = 13 ∨ i = 18
   simp only [rowsNamed, List.mem_cons, List.not_mem_nil, or_false]
   exact h
 
+/-- While the stage has no form of its own, each instruction is one of the plain ones. -/
+theorem model_form (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (he : ∀ t, M.elaborate t = elaborateText t)
+    {t : String} (h : M.accepts t = true) {pc : Nat} {i : Instr} (hi : (M.code t).instr pc = some i) :
+    InstrForm i := by
+  rw [ha] at h
+  obtain ⟨p, hp, rfl⟩ := accepts_program h
+  refine hp.instrForm (pc := pc) ?_
+  rw [CodeModel.code, hp.headed.devices, he] at hi
+  exact hi
+
 section model
 
 variable (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
 
 include ha
 
-theorem model_headed {t : String} (h : M.accepts t = true) : ∃ a b c d, Headed a b c d t := by
+theorem model_headed {t : String} (h : M.accepts t = true) : ∃ a b c d e, Headed a b c d e t := by
   rw [ha] at h
   exact accepts_headed h
 
@@ -92,7 +103,7 @@ theorem goal_noFaults : ∀ p, M.accepts p → (M.decl p).faults = none → 3 �
 
 theorem goal_durable : ∀ p, M.accepts p → durableOfText p ≠ none → 8 ∉ M.rowsOf p ∧ 11 ∈ M.rowsOf p := by
   intro p h hd
-  obtain ⟨_, _, _, _, hc⟩ := model_headed M ha h
+  obtain ⟨_, _, _, _, _, hc⟩ := model_headed M ha h
   exact absurd hc.durable hd
 
 theorem goal_confined : ∀ p c, M.accepts p → (M.decl p).outside c = true → 32 * (c % 2 ^ 64) ∈ M.rowsOf p := by
@@ -108,7 +119,7 @@ theorem goal_parties : ∀ p, M.accepts p → (devicesOfText p ≠ [] ∨ (∃ c
 theorem goal_isolated : ∀ p n, M.accepts p → DeclLine.isolated n ∈ declLines p →
     32 * n + 2 ∈ M.rowsOf p ∧ 14 ∈ M.rowsOf p := by
   intro p n h hn
-  obtain ⟨_, _, _, _, hc⟩ := model_headed M ha h
+  obtain ⟨_, _, _, _, _, hc⟩ := model_headed M ha h
   exact (hc _ hn).elim
 
 variable (he : ∀ t, M.elaborate t = elaborateText t)

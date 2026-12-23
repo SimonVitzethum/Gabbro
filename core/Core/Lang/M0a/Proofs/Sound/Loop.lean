@@ -264,19 +264,26 @@ theorem good_all : ∀ b, Good d num b
   | .ite _ t k => good_ite (good_all t) (good_all k)
   | .alt _ t e k => good_alt (good_all t) (good_all e) (good_all k)
   | .loop _ _ _ b k => good_loop (good_all b) (good_all k)
-  | .more f on _ _ _ _ _ => (f.off on).elim
+  | .more _ _ _ _ _ e k => good_more (good_all e) (good_all k)
   | .assert _ k => good_assert (good_all k)
 
-/-- The checker is sound: no run of an accepted program goes wrong. -/
-theorem Prog.Ok.sound {p : Prog} (hp : p.Ok) : p.Sound := fun _ h => by
-  obtain ⟨_, ways, h1, _⟩ := hp.checked
-  exact (good_all p.body h1 start_of h).1
+/-- The checker is sound: no context of an accepted program goes wrong. -/
+theorem Prog.Ok.sound {p : Prog} (hp : p.Ok) {c : Ref.Ctx} (hc : c ∈ p.contexts) : p.Sound c := fun _ h => by
+  obtain ⟨_, _, h1, _⟩ := hp.contextChecked hc
+  exact (good_all _ h1 start_of h).1
 
-/-- At every moment of a run of an accepted program its living arrays take in whole pages at most the
-    `memory` of its domain. -/
-theorem Prog.Ok.within {p : Prog} (hp : p.Ok) {tr : List Exchange} {s : Vals} (h : p.Runs p.number tr (.cut s)) :
-    s.held ≤ p.decls.memory := by
-  obtain ⟨_, ways, h1, _⟩ := hp.checked
-  exact (good_all p.body h1 start_of h).1
+/-- No run of an accepted program goes wrong. -/
+theorem Prog.Ok.never {p : Prog} (hp : p.Ok) (tr : List Exchange) : ¬ p.Runs p.number tr .wrong := by
+  rintro (⟨h, _⟩ | ⟨tr', _, h⟩)
+  · cases h
+  · rw [← p.bodyOf_zero] at h
+    exact hp.sound p.zero_context _ h
+
+/-- At every moment of a run of a context of an accepted program its living arrays take in whole pages at most the
+    words the context may take. -/
+theorem Prog.Ok.within {p : Prog} (hp : p.Ok) {c : Ref.Ctx} (hc : c ∈ p.contexts) {tr : List Exchange} {s : Vals}
+    (h : Run p.number [] (p.bodyOf c) tr (.cut s)) : s.held ≤ p.roomAt c := by
+  obtain ⟨_, _, h1, _, rfl⟩ := hp.contextChecked hc
+  exact (good_all _ h1 start_of h).1
 
 end Gabbro.Core.Lang.M0a

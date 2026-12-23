@@ -139,20 +139,20 @@ theorem flows_branch {S : Nat → List Cell} {b q : Nat} {r : Reg} {l : Option N
   · exact h2
 
 theorem atom_gets (ρ : Nat → Reg) (s : Atom) : gets (s.instr ρ) = s.gets.map (cell ρ) := by
-  cases s
-  case more => exact (Extra.off _ (by assumption)).elim
-  all_goals rfl
+  cases s with
+  | more x on => cases x <;> rfl
+  | _ => rfl
 
 theorem atom_puts (ρ : Nat → Reg) (s : Atom) : puts (s.instr ρ) = s.puts.map (cell ρ) := by
-  cases s
-  case more => exact (Extra.off _ (by assumption)).elim
-  all_goals rfl
+  cases s with
+  | more x on => cases x <;> rfl
+  | _ => rfl
 
 theorem atom_succs (ρ : Nat → Reg) (s : Atom) (b : Nat) :
     (s.instr ρ).succs b = [b + 1] ∨ (s.instr ρ).succs b = [] := by
   cases s with
   | stop => exact .inr rfl
-  | more x on => exact (x.off on).elim
+  | more x on => cases x <;> exact .inl rfl
   | _ => exact .inl rfl
 
 end Gabbro.Core.Lang.M0a

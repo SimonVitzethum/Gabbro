@@ -21,7 +21,8 @@ open Gabbro.Core Gabbro.Core.Goal Gabbro.Core.Ref
 /-- The program asks its question with 1, is answered 1, sends 1 on, and comes to its end. -/
 theorem Prog.asker_runs : asker.Runs asker.number [.send 1 1, .ask 1, .look 1 (some 1), .send 2 1]
     (.fin [(['x'], .word 1), (['a'], .gone)]) :=
-  .ask (w := 1) rfl <| .answered (q := 1) (j := 0) (w := 1) rfl Nat.one_pos (Nat.le_of_ble_eq_true rfl) <|
+  Prog.runs_iff.mpr <| .ask (w := 1) rfl <| .answered (q := 1) (j := 0) (w := 1)
+      rfl Nat.one_pos (Nat.le_of_ble_eq_true rfl) <|
     .send (w := 1) rfl <| .done _
 
 /-- In a run with the exchanges of this one, every answer comes after its question and is the first to it. -/

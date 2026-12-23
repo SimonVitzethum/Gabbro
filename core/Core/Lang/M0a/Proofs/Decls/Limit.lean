@@ -17,7 +17,7 @@ def Atom.targets : Atom → List Nat
   | .load x _ _ | .present x _ | .payload x _ | .take x _ => [x]
   | .allocS a s _ => [a, s]
   | .store .. | .free _ | .send .. | .ask _ | .assert _ | .stop => []
-  | .more x h => absurd h x.off
+  | .more x _ => x.puts.map Prod.snd
 
 /-- Every register the lines write lies below `N`. -/
 def KCode.Within (N : Nat) : KCode → Prop
@@ -209,7 +209,23 @@ theorem low_within (num : Name → Nat) : ∀ (b : Body) (vs : Homes) (n : Nat),
         have := hm.2 (by rw [he]; exact nofun)
         exact ⟨by omega, h10⟩
     exact assertAll_within (test_within (by omega) (by exact ⟨h11, h8⟩) c) invs n (by omega)
-  | .more f on _ _ _ _ _, _, _, _ => (f.off on).elim
+  | .more f on xs es b e k, vs, n, h => by
+    unfold Body.low
+    split
+    · rename_i j _ _
+      have h1 := low_within num e vs (n + 3) (h.mono (Nat.le_add_right n 3))
+      have h2 := low_le num e vs (n + 3)
+      have h3 := low_within num k ((j, .ctx n) :: vs) (e.low num vs (n + 3)).2 ((h.mono (by omega)).cons fun c hc => by
+        rw [List.mem_singleton.mp hc]
+        dsimp only
+        omega)
+      have h4 := low_le num k ((j, .ctx n) :: vs) (e.low num vs (n + 3)).2
+      refine ⟨by dsimp only; omega, fun r hr => ?_, by dsimp only; omega, h1.mono (by dsimp only; omega), h3⟩
+      rw [List.mem_singleton.mp hr]
+      dsimp only
+      omega
+    · exact ⟨nofun, low_within num k vs n h⟩
+    · exact ⟨nofun, trivial⟩
   | .assert c k, vs, n, h => by
     have h2 := low_le num k vs (n + 1)
     exact test_within (by dsimp only [Body.low]; omega)
@@ -224,15 +240,39 @@ theorem foldl_max : ∀ (l : List Nat) (a : Nat), a ≤ l.foldl max a ∧ ∀ x 
     · exact Nat.le_trans (Nat.le_max_right _ _) h1
     · exact h2 x hx
 
-/-- The memory limit is right: it is a word, and there is room in it for the pages of the living arrays at every
-    moment of every run, and for pages with a word for every register the text writes and one for every `(` open at a
-    place of any line. -/
+theorem KCode.Points.within {N : Nat} : ∀ {k : KCode}, k.Points → k.Within N
+  | .done, _ => trivial
+  | .atom (.more x _) _, h => ⟨by
+      cases x <;> first | exact fun r hr => absurd hr List.not_mem_nil | exact h.1.elim, h.2.within⟩
+
+theorem KCode.Points.flat : ∀ {k : KCode}, k.Points → ∀ l ∈ k.lines, l.depth = 0
+  | .done, _, _, h => by cases h
+  | .atom (.more x _) _, h, l, hl => by
+    rcases List.mem_cons.mp hl with rfl | hl
+    · rfl
+    · exact h.2.flat l hl
+
+/-- The memory limit is right: it is a word, and it is the sum over the contexts of the words of each, and of pages
+    with a word for every register its text writes and one for every `(` open at a place of any line. A context has room
+    in its words for the pages of its living arrays at every moment of every run. -/
 theorem Prog.Ok.limitRight {p : Prog} (hp : p.Ok) :
-    p.limit < 2 ^ 64 ∧ p.limit = p.decls.memory + wholePages (p.lowBody.2 + p.code.depth) ∧
-      (∀ tr s, p.Runs p.number tr (.cut s) → s.held ≤ p.decls.memory) ∧
-      p.code.Within (max 1 p.lowBody.2) ∧ ∀ l ∈ p.code.lines, l.depth ≤ p.code.depth :=
-  ⟨hp.limit, rfl, fun _ _ h => hp.within h,
-    KCode.Within.app (by exact ⟨nofun, trivial⟩) (low_within p.number p.body [] 0 nofun),
-    fun l hl => (foldl_max _ 0).2 _ (List.mem_map_of_mem hl)⟩
+    p.limit < 2 ^ 64 ∧ p.limit = (p.contexts.map fun c => p.roomAt c + p.frameOf (p.bodyOf c)).sum ∧
+      ∀ c ∈ p.contexts, (∀ tr s, Run p.number [] (p.bodyOf c) tr (.cut s) → s.held ≤ p.roomAt c) ∧
+        p.frameOf (p.bodyOf c) = wholePages (((p.bodyOf c).low p.number [] 0).2 + (p.linesOf (p.bodyOf c)).depth) ∧
+        (p.codeOf c).Within (max 1 ((p.bodyOf c).low p.number [] 0).2) ∧
+        ∀ l ∈ (p.codeOf c).lines, l.depth ≤ (p.linesOf (p.bodyOf c)).depth := by
+  refine ⟨hp.limit, ?_, fun c hc => ⟨fun _ _ h => hp.within hc h, rfl, ?_, fun l hl => ?_⟩⟩
+  · rw [p.sum_contexts p.frameOf, Prog.limit]
+    have := hp.crewRoom_le
+    omega
+  · obtain ⟨a, ⟨ha, _⟩, he⟩ := p.codeOf_eq c
+    rw [he]
+    exact KCode.Within.app (KCode.Within.app (by exact ⟨nofun, trivial⟩) (low_within p.number _ [] 0 nofun)) ha.within
+  · obtain ⟨a, ⟨ha, _⟩, he⟩ := p.codeOf_eq c
+    rw [he, lines_append] at hl
+    rcases List.mem_append.mp hl with hl | hl
+    · rw [ha.flat l hl]
+      exact Nat.zero_le _
+    · exact (foldl_max _ 0).2 _ (List.mem_map_of_mem hl)
 
 end Gabbro.Core.Lang.M0a

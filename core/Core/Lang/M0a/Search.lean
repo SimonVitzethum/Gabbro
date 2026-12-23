@@ -54,9 +54,11 @@ def Link.size (l : Link) : Nat := max (nameSize l.name) (nameSize l.party)
 /-- The size of a domain with its `memory`. -/
 def domainSize (d : Name × Nat) : Nat := max (nameSize d.1) d.2.log2
 
+def Item.size (i : Item) : Nat := max (listSize nameSize i.names) (max (listSize Nat.log2 i.nums) i.body.size)
+
 def Prog.size (p : Prog) : Nat :=
   max (listSize domainSize p.domains) (max (listSize nameSize p.parties) (max (listSize Link.size p.links)
-    (max (nameSize p.entry) (max (nameSize p.home) p.body.size))))
+    (max (nameSize p.entry) (max (nameSize p.home) (max p.body.size (listSize Item.size p.items))))))
 
 /-! The searches: each asks `f` about every element up to the size `n` until one gets an answer. -/
 
@@ -97,7 +99,21 @@ def ofCmp : Search Cmp := fun n _ f =>
 
 def ofCond : Search Cond := fun n _ f => ofCmp n fun c => ofLists ofCmp n fun cs => f ⟨c, cs⟩
 
-/-- Every body; one with a statement of a thin form that is off does not exist. -/
+/-- The memory orders. -/
+def orders : List MemOrder := [.relaxed, .acquire, .release, .acquireRelease, .sequential]
+
+/-- The statements of the thin forms. -/
+def allForms : List Form :=
+  [.start, .wait, .stop, .await, .lock] ++ orders.map .atomicLoad ++ orders.map .atomicStore ++
+    orders.map .atomicSwap ++ orders.map .fence ++ [.lend true, .lend false, .revoke, .persist, .openEqual, .mac, .seal,
+    .erase, .enter, .flush, .clock]
+
+/-- The declarations of the thin forms. -/
+def allKinds : List ItemKind :=
+  [.worker, .locked, .atomic, .durable, .plain, .key, .reveal, .guess, .privacy, .secret, .isolated, .session,
+   .terminates, .ends, .expected, .share, .budget, .deterministic, .faults, .openChannels]
+
+/-- Every body. -/
 def ofBody : Search Body
   | 0, _, _ => none
   | n + 1, _, f =>
@@ -120,15 +136,22 @@ def ofBody : Search Body
     (ofCond n fun c => ofBody n fun t => ofBody n fun e => ofBody n fun k => f (.alt c t e k)) <|>
     (ofCond n fun c => ofLists ofCond n fun is => ofNum n fun m => ofBody n fun b => ofBody n fun k =>
       f (.loop c is m b k)) <|>
-    ofCond n fun c => ofBody n fun k => f (.assert c k)
+    (ofCond n fun c => ofBody n fun k => f (.assert c k)) <|>
+    ofList (fun m => if h : m.on = true then ofLists ofName n fun xs => ofLists ofNum n fun es => ofBody n fun b =>
+      ofBody n fun e => ofBody n fun k => f (.more m h xs es b e k) else none) allForms
 
 def ofLink : Search Link := fun n _ f => ofName n fun x => ofBool fun q => ofName n fun p => f ⟨x, q, p⟩
 
 def ofDomain : Search (Name × Nat) := fun n _ f => ofName n fun x => ofNat n fun m => f (x, m)
 
+def ofItem : Search Item := fun n _ f =>
+  ofList (fun m => if h : m.on = true then ofLists ofName n fun xs => ofLists ofNat n fun ns => ofBody n fun b =>
+    f ⟨m, h, xs, ns, b⟩ else none) allKinds
+
 def ofProg : Search Prog := fun n _ f =>
   ofBool fun u => ofLists ofDomain n fun ds => ofLists ofName n fun ps => ofLists ofLink n fun ls =>
-    ofName n fun e => ofName n fun h => ofBody n fun b => f ⟨u, ds, ps, ls, e, h, b, []⟩
+    ofName n fun e => ofName n fun h => ofBody n fun b => ofLists ofItem n fun is =>
+      f ⟨u, ds, ps, ls, e, h, b, is⟩
 
 /-- The largest size of a program: a deeper one is refused, as a text of too many characters is. -/
 def sizeLimit : Nat := 2 ^ 24

@@ -1,9 +1,11 @@
 module
 
+public import Core.Lang.M0a.Proofs.Crew.Order
 public import Core.Lang.M0a.Proofs.A.Begin
 public import Core.Lang.M0a.Proofs.A.Done
 public import Core.Lang.M0a.Proofs.A.Links
 public import Core.Lang.M0a.Proofs.A.Outside
+public import Core.Lang.M0a.Proofs.Crew.Alive
 public import Core.Lang.M0a.Proofs.A.Said
 public import Core.Lang.M0a.Proofs.Flow.Check
 public import Core.Trusted.Proofs.AB.Read.Facts
@@ -32,44 +34,6 @@ structure Alive (p : Prog) (hw : Hw) (u : CSys) : Prop where
 
 variable {p : Prog} {hw : Hw} {u v : CSys}
 
-/-- A property of the steps of one run and of the next holds of both together. -/
-theorem allSteps_app {P : State → Step → Prop} : ∀ {s : State} {rs qs : Ref.Run}, AllSteps s rs P → AllSteps
-    (s.after rs) qs P →
-    AllSteps s (rs ++ qs) P
-  | _, [], _, _, h => h
-  | s, r :: rs, _, h, h' => by
-    rw [allSteps_cons] at h
-    rw [List.cons_append, allSteps_cons]
-    exact ⟨h.1, allSteps_app h.2 h'⟩
-
-theorem allSteps_none {P : State → Step → Prop} (s : State) : AllSteps s [] P := fun k _ hk => by cases k <;> cases hk
-
-theorem allSteps_one {P : State → Step → Prop} {s : State} {r : Step} (h : P s r) : AllSteps s [r] P :=
-  (allSteps_cons s r []).mpr ⟨h, allSteps_none _⟩
-
-theorem live_same {s t : State} {d : Domain} {n : Nat} (h : LiveWithin s d n) (h1 : t.cells = s.cells)
-    (h2 : t.sinceStart = s.sinceStart) : LiveWithin t d n := by
-  rw [LiveWithin, h1, h2]
-  exact h
-
-theorem Mild.dom {outside : Ctx → Bool} {cs qs : List Nat} {s : State} {r : Step} (ht : Tidy outside s)
-    (hm : Mild outside cs qs s r) : (r.apply s).dom = s.dom := by
-  cases r with
-  | crash => exact ht.dom
-  | alloc | access | free | send | ask | grant | share | endCtx | clause | recv | allocFail | tick | touch | flushDev
-  | writeBack
-    | spec | noise | clockJump => rfl
-  | _ => exact hm.elim
-
-/-- What a step of a run says of the reference steps it emits. -/
-structure Emits (p : Prog) (u : CSys) (e : Option CEv) (v : CSys) : Prop where
-  after : v.ref = u.ref.after (CEv.emit e)
-  mild : AllSteps u.ref (CEv.emit e) (Mild (Decl.ofText p.text).outside p.linkNumbers p.questionNumbers)
-  cells : AllSteps u.ref (CEv.emit e) fun s r =>
-    (r.apply s).cells = v.ref.cells ∧ (r.apply s).sinceStart = v.ref.sinceStart
-
-theorem after_append (s : State) (rs qs : Ref.Run) : s.after (rs ++ qs) = (s.after rs).after qs := List.foldl_append
-
 section alive
 
 variable (hp : p.Ok) (hw' : Selected p.text hw)
@@ -90,24 +54,6 @@ theorem Alive.world (h : Alive p hw u) : World (Decl.ofText p.text) hw.pageWords
   · exact h
   · exact h.1.world
 
-/-- The program keeps its declared memory limit. -/
-theorem Alive.within (h : Alive p hw u) : LiveWithin u.ref 0 p.limit := by
-  intro bs hn hb
-  have mine : ∀ b ∈ bs, ∃ x, Mine u.ref b x := fun b hm => by
-    obtain ⟨_, x, h1, h2, h3⟩ := hb b hm
-    refine ⟨x, h1, h2, (h.tidy.maker b x h1).resolve_right fun ho => ?_⟩
-    obtain ⟨h4, h5⟩ := hp.away ho
-    rw [h.tidy.owner b x h1, h.dom, h4] at h3
-    exact h5 h3
-  refine Nat.le_trans ?_ (show p.decls.memory ≤ p.limit from Nat.le_add_right _ _)
-  obtain ⟨_, _, _, _, ⟨_, _, h1, _⟩ | ⟨_, h1, _⟩⟩ := h.stand hp hw'
-  · cases bs with
-    | nil => exact Nat.zero_le _
-    | cons b bs =>
-      obtain ⟨x, hx⟩ := mine b List.mem_cons_self
-      exact (h1 b x hx).elim
-  · exact h1.2.room bs hn mine
-
 /-- What the program does is a step of the stage. -/
 theorem Alive.acts (h : Alive p hw u) {i : Instr} {r : Step} {l : Ctl} {d : Nat} {tl : List (Ctx × Nat)}
     (he : u.ref.ended 0 = false) (hi : (elaborateText p.text).instr (u.ctl 0).pc = some i)
@@ -120,22 +66,22 @@ theorem Alive.acts (h : Alive p hw u) {i : Instr} {r : Step} {l : Ctl} {d : Nat}
     cases h4
     cases silent_none h5 hx
   · have hnew := h1.new (wordReg p.text)
-    obtain ⟨h6, h7⟩ := hp.spot hnew h4
+    obtain ⟨h6, h7⟩ := hp.spotEntry hnew h4
     have hs := h.blank.seen_ hp.writesFirst hi
     rw [hi] at h5
     cases h5
-    have cut : ∀ {ev T}, a.Does S ev T → ∃ o, p.Runs p.number (tr ++ ev) o := fun hd => hp.traceNew hnew (h4.cut hd)
-    refine did_mild (hp.calm hw') h4.regs h3 h6 h7 h.tidy hs (fun z x c ha => ?_) (fun z ha => ?_) hx
+    have cut : ∀ {ev T}, a.Does S ev T → Lines (p.found w) p.code (tr ++ ev) .cut := fun hd => h4.cut hd
+    refine did_mild (hp.calm hw') h4.regs h3 h6 h7 h.tidy hs (fun z x c ha => ?_) (fun z ha => ?_)
+      (fun _ _ _ on _ => (Extra.off _ on).elim) (fun _ on _ => (Extra.off _ on).elim) (hp.calm hw').main
+      ((h.world hp hw').started 0) hx
     · subst ha
-      obtain ⟨o, ho⟩ := cut (.send (Decidable.not_not.mp h6))
-      refine (hp.links_of ho).1 c ?_
+      refine (hp.usesEntry hnew (cut (.send (Decidable.not_not.mp h6)))).1 c ?_
       rw [sentTo_append]
       exact List.mem_append_right _ (.head _)
     · subst ha
-      obtain ⟨o, ho⟩ := cut .ask
-      obtain ⟨_, h8, h9⟩ := hp.links_of ho
+      obtain ⟨_, h8, h9⟩ := hp.usesEntry hnew (cut .ask)
       rw [asksOf_append] at h8 h9
-      refine ⟨(h8 _ (List.mem_append_right _ (.head _))).1, fun hm => ?_⟩
+      refine ⟨h8 _ (List.mem_append_right _ (.head _)), fun hm => ?_⟩
       rw [h2] at hm
       obtain ⟨q, hq, h10⟩ := List.mem_map.mp hm
       cases h10
@@ -143,7 +89,8 @@ theorem Alive.acts (h : Alive p hw u) {i : Instr} {r : Step} {l : Ctl} {d : Nat}
 
 /-- Every step from such a state leads to one, and emits only steps of the stage. -/
 theorem Alive.step (h : Alive p hw u) {e : Option CEv}
-    (hs : CStep (elaborateText p.text) (Decl.ofText p.text) hw u e v) : Alive p hw v ∧ Emits p u e v := by
+    (hs : CStep (elaborateText p.text) (Decl.ofText p.text) hw u e v) : Alive p hw v ∧ Emits
+        (Decl.ofText p.text).outside p.linkNumbers p.questionNumbers u e v := by
   have hc := hp.calm hw'
   have hu := h.world hp hw'
   have ff : ∀ {b : Bool}, b = true → b = false → False := fun h h' => by rw [h] at h'; cases h'
@@ -163,7 +110,7 @@ theorem Alive.step (h : Alive p hw u) {e : Option CEv}
   have one : ∀ {r : Step}, CEv.emit e = [r] → v.ref = r.apply u.ref →
       Mild (Decl.ofText p.text).outside p.linkNumbers p.questionNumbers u.ref r → Blank (elaborateText p.text) (v.ctl
       0) →
-      Alive p hw v ∧ Emits p u e v := fun he hv hm hb => by
+      Alive p hw v ∧ Emits (Decl.ofText p.text).outside p.linkNumbers p.questionNumbers u e v := fun he hv hm hb => by
     refine ⟨⟨hseg, by rw [hv]; exact hm.tidy h.tidy, by rw [hv, hm.dom h.tidy]; exact h.dom, hb⟩, ?_, ?_, ?_⟩
     · rw [he]; exact hv
     · rw [he]; exact allSteps_one hm
@@ -182,7 +129,7 @@ theorem Alive.step (h : Alive p hw u) {e : Option CEv}
       cases h6
       rw [State.wordLabel, h.tidy.fresh, if_neg List.not_mem_nil]
       exact usable_label h.tidy (hm _ rfl).1
-    have hb := h.blank.exec hp.writesFirst h5 (hp.instrForm h5) h.tidy.shape h.tidy.told hlab h6
+    have hb := h.blank.exec hp.writesFirst h5 (hp.instrForm h5).crew h.tidy.shape h.tidy.told hlab h6
     have ht : Tidy (Decl.ofText p.text).outside (applyOpt u.ref r) ∧ (applyOpt u.ref r).dom = u.ref.dom := by
       cases r with
       | none => exact ⟨h.tidy, rfl⟩
@@ -218,22 +165,6 @@ theorem Alive.step (h : Alive p hw u) {e : Option CEv}
     · exact (ff hc.stable h1).elim
   | undSet _ h1 => exact (ff hc.undeclared h1).elim
   | restore h1 => exact (ff hc.restore h1).elim
-
-/-- Every run from such a state ends in one, and its reference steps are those of the stage, within the memory limit. -/
-theorem Alive.run (h : Alive p hw u) {es : List (Option CEv)}
-    (hr : ReachesBy (CStep (elaborateText p.text) (Decl.ofText p.text) hw) u es v) :
-    Alive p hw v ∧ v.ref = u.ref.after (emitted CEv.emit es) ∧
-      AllSteps u.ref (emitted CEv.emit es) (Mild (Decl.ofText p.text).outside p.linkNumbers p.questionNumbers) ∧
-        AllSteps u.ref (emitted CEv.emit es) fun s r => LiveWithin (r.apply s) 0 p.limit := by
-  induction hr with
-  | refl => exact ⟨h, rfl, allSteps_none _, allSteps_none _⟩
-  | cons e hs _ ih =>
-    obtain ⟨h1, h2, h3, h4⟩ := h.step hp hw' hs
-    obtain ⟨h5, h6, h7, h8⟩ := ih h1
-    have h9 := h1.within hp hw'
-    rw [h2] at h6 h7 h8
-    exact ⟨h5, h6.trans (after_append ..).symm, allSteps_app h3 h7,
-      allSteps_app (fun k r hk => live_same h9 (h4 k r hk).1 (h4 k r hk).2) h8⟩
 
 end alive
 

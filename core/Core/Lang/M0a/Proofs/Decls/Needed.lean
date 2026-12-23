@@ -173,6 +173,7 @@ variable (g : Decls) (m : Nat)
 theorem lent_uses : (g.lent m).usesMemory = g.usesMemory := rfl
 theorem lent_channels : (g.lent m).channels = g.channels := rfl
 theorem lent_questions : (g.lent m).questions = g.questions := rfl
+theorem lent_workers : (g.lent m).workers = g.workers := rfl
 theorem lent_memory : (g.lent m).memory = m := rfl
 theorem lent_wrongName (vars : List Slot) (x : Name) : wrongName (g.lent m) vars x = wrongName g vars x := rfl
 theorem lent_newName (vars : List Slot) (x : Name) : newName (g.lent m) vars x = newName g vars x := rfl
@@ -207,7 +208,20 @@ theorem lent_loopHead (c : Cond) (invs : List Cond) (e : Num) (xs : List Name) (
 theorem asks_body : ∀ (b : Body) (p : Place), Asks (fun m => b.check (g.lent m) p) b.allocs := by
   intro b
   induction b with
-  | more f on => exact absurd on f.off
+  | more f on xs es b e k _ ih ih' =>
+    intro p
+    refine .mono (n := e.allocs + k.allocs) ?_ (Nat.add_le_add_right (Nat.le_add_left _ _) _)
+    rcases f with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ <;>
+      rcases xs with _ | ⟨x, _ | ⟨y, _ | ⟨z, l⟩⟩⟩ <;> first
+      | exact .const (.error _)
+      | skip
+    · simp only [Body.check, lent_workers, lent_wrongName, lent_newName]
+      exact .step fun _ => .step fun _ => .bind (ih _) fun _ => .step fun _ => .step fun _ => ih' _
+    · simp only [Body.check, lent_wrongName]
+      refine .step fun _ => ?_
+      rcases findSlot p.vars x with _ | ⟨_, _ | _ | _ | _ | _, _⟩ <;> first
+        | exact .const (.error _)
+        | exact .mono (ih' _) (Nat.le_add_left _ _)
   | done => exact fun p => .const _
   | ret => exact fun p => .const _
   | letNum x mu t e k ih =>
@@ -251,7 +265,7 @@ theorem asks_body : ∀ (b : Body) (p : Place), Asks (fun m => b.check (g.lent m
   | poll x mu a n h k ih ih' =>
     intro p
     simp only [Body.check, lent_wrongName, lent_newName]
-    rcases findSlot p.vars a with _ | ⟨_, _ | _ | _ | _, _⟩ <;> first
+    rcases findSlot p.vars a with _ | ⟨_, _ | _ | _ | _ | _, _⟩ <;> first
       | exact .const (.error _)
       | exact .step fun _ => .step fun _ => .bind (ih _) fun _ => .step fun _ => .step fun _ => ih' _
   | ite c t k ih ih' =>
@@ -283,26 +297,27 @@ theorem asks_body : ∀ (b : Body) (p : Place), Asks (fun m => b.check (g.lent m
     simp only [Body.check, lent_cond]
     exact .step fun _ => .step fun _ => ih _
 
-theorem needs_raised (p : Prog) : ∀ n m, p.needs n m = raised (fun m => p.body.check (p.decls.lent m) .start) n m
+theorem needs_raised (p : Prog) (b : Body) : ∀ n m,
+    p.needs b n m = raised (fun m => b.check (p.decls.lent m) .start) n m
   | 0, _ => rfl
   | n + 1, m => by
     rw [Prog.needs, raised]
-    show (match p.body.check (p.decls.lent m) .start with
-      | .error (.memoryNeeded m') => p.needs n m'
+    show (match b.check (p.decls.lent m) .start with
+      | .error (.memoryNeeded m') => p.needs b n m'
       | _ => m) = _
     split <;> rename_i h
     · rw [h]
-      exact needs_raised p n _
+      exact needs_raised p b n _
     · split <;> rename_i h'
       · exact absurd h' (h _)
       · rfl
 
-/-- A program refused for want of memory is told the number it needs: with that `memory` the checker of its body
-    accepts, if it does with any, and with less it does not. -/
+/-- A program refused for want of memory is told the number it needs: with that `memory` the entry has `k` words beside
+    the other contexts, the checker of its body accepts with those, if it does with any, and with less it does not. -/
 theorem memory_needed {p : Prog} {n M : Nat} {ws : List Place} (h : p.ways = .error (.memoryNeeded n))
-    (hM : p.body.check { p.decls with memory := M } .start = .ok ws) :
-    p.body.check { p.decls with memory := n } .start = .ok ws ∧ n ≤ M := by
-  cases h0 : p.body.check p.decls .start with
+    (hM : p.main.check (p.declsOf M) .start = .ok ws) :
+    ∃ k, n = k + p.crewRoom ∧ p.main.check (p.declsOf k) .start = .ok ws ∧ k ≤ M := by
+  cases h0 : p.main.check p.decls .start with
   | ok ws =>
     rw [Prog.ways, h0] at h
     cases h
@@ -311,8 +326,9 @@ theorem memory_needed {p : Prog} {n M : Nat} {ws : List Place} (h : p.ways = .er
     cases e with
     | memoryNeeded m =>
       cases h
+      refine ⟨_, rfl, ?_⟩
       rw [needs_raised]
-      exact raised_least (m₀ := p.decls.memory) (asks_body p.decls p.body .start) h0 hM
+      exact raised_least (m₀ := p.decls.memory) (asks_body p.decls p.main .start) h0 hM
     | _ => cases h
 
 end Gabbro.Core.Lang.M0a

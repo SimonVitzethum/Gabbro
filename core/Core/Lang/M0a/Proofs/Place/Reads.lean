@@ -149,7 +149,7 @@ theorem lineReads_core {i : Nat} (hi : h.length ≤ i) {f : LineForm}
   cases l with
   | set r e => exact hs
   | atom a => cases a with
-    | more x on => exact (x.off on).elim
+    | more x _ => cases x <;> exact hs
     | _ => exact hs
   | ifL r => exact hb _ _ hall hs
   | elseL => exact hb _ _ hall hs
@@ -189,16 +189,26 @@ theorem namesRead_form (l : KLine) : namesRead l.form = true := by
       | elseL => cases ho
       | endL => cases ho
       | atom a =>
-        cases a
-        case more => exact (Extra.off _ (by assumption)).elim
-        all_goals
-        simp only [KLine.form, lineOperands, Atom.stmt, stmtOperands, Option.toList, List.append_nil, List.mem_cons,
-          List.not_mem_nil, or_false] at ho
-        all_goals first
-          | exact ho.elim
-          | (rcases ho with ho | ho | ho <;> exact ⟨_, ho⟩)
-          | (rcases ho with ho | ho <;> exact ⟨_, ho⟩)
-          | exact ⟨_, ho⟩
+        cases a with
+        | more x _ =>
+          cases x <;>
+            simp only [KLine.form, lineOperands, Atom.stmt, Extra.stmt, stmtOperands, opReg, Option.toList,
+                List.append_nil,
+              List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at ho <;>
+            first
+              | exact ho.elim
+              | (rcases ho with ho | ho | ho | ho <;> exact ⟨_, ho⟩)
+              | (rcases ho with ho | ho | ho <;> exact ⟨_, ho⟩)
+              | (rcases ho with ho | ho <;> exact ⟨_, ho⟩)
+              | exact ⟨_, ho⟩
+        | _ =>
+          simp only [KLine.form, lineOperands, Atom.stmt, stmtOperands, Option.toList, List.append_nil, List.mem_cons,
+            List.not_mem_nil, or_false] at ho <;>
+          first
+            | exact ho.elim
+            | (rcases ho with ho | ho | ho <;> exact ⟨_, ho⟩)
+            | (rcases ho with ho | ho <;> exact ⟨_, ho⟩)
+            | exact ⟨_, ho⟩
     obtain ⟨r, rfl⟩ := this
     exact ⟨r, (Option.some.inj hw).symm⟩
   · cases l with

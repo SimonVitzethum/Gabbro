@@ -31,7 +31,7 @@ theorem Traced.reachKept (K : Traced I T (.first p.code) d₀ img os hw tr fin f
   refine ⟨fun i k c q v h => by rw [hc]; exact (K.sent hp h).1, fun i k q h _ => by rw [hc]; exact (K.looked hp h).1,
     fun i k c chs qs _ _ h => ?_⟩
   have hc0 : c = 0 := Classical.byContradiction fun h0 => by
-    rw [hr, hp.headed.noReach h0] at h
+    rw [hr, hp.noReach h0] at h
     cases h
   rw [hr, hc0, hp.reach] at h
   cases h

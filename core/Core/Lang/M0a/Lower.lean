@@ -14,11 +14,14 @@ namespace Gabbro.Core.Lang.M0a
 
 open Gabbro.Core.Ref
 
-/-- The registers of a variable: a word, the handle and the length of an array, or the question of an answer. -/
+/-- The registers of a variable: a word, the handle and the length of an array, the question of an answer, or the
+    number of a context. -/
 inductive Home where
   | word (r : Nat)
   | arr (h n : Nat)
   | ans (q : Nat)
+  /-- The number of a context that was started. -/
+  | ctx (r : Nat)
   deriving DecidableEq
 
 /-- The variables with their registers, from the last to the first. -/
@@ -34,6 +37,9 @@ def Homes.handle (vs : Homes) (a : Name) : Nat := match vs.find a with | some (.
 def Homes.len (vs : Homes) (a : Name) : Nat := match vs.find a with | some (.arr _ n) => n | _ => 0
 /-- The register of the question of `p`. -/
 def Homes.quest (vs : Homes) (p : Name) : Nat := match vs.find p with | some (.ans q) => q | _ => 0
+
+/-- The register of the number of the context `j`. -/
+def Homes.context (vs : Homes) (j : Name) : Nat := match vs.find j with | some (.ctx r) => r | _ => 0
 
 /-- The operation of the core text an operator is. -/
 def Op.arith : Op → ArithOp
@@ -109,6 +115,12 @@ def looks (i p n : Nat) (k : KCode) : KCode :=
       (.set (n + 2) (.bin .land (KExpr.reg (n + 1)).isZero (.bin .lt (.lit 0) (.reg n))) .done))))
     k)))
 
+theorem Form.start_spawn (h : Form.start.on = true) (s c d : Nat) : (Extra.spawn s c d).on = true :=
+  Bool.and_eq_true_iff.mpr ⟨h, rfl⟩
+
+theorem Form.wait_join (h : Form.wait.on = true) (c : Nat) : (Extra.join c).on = true :=
+  Bool.and_eq_true_iff.mpr ⟨h, rfl⟩
+
 /-- The answer in `y`, or `2 ^ 64 - 4` where `h` says that there is none. -/
 def KExpr.answer (h y : Nat) : KExpr :=
   .bin .add (.bin .mul (.bin .sub (.reg h) (.lit 1)) (.lit 4)) (.reg y)
@@ -131,7 +143,9 @@ def awaits (q q' v n : Nat) (k : KCode) : KCode :=
           (.cond (n + 7) (.atom (.payload (n + 3) (n + 6)) .done) .done)))) .done))))
       k)))))
 
-/-- The lines of a block and the next free register after it. `num` gives the number of a channel or question. -/
+/-- The lines of a block and the next free register after it. `num` gives the number of a channel or question, and of
+    the context a handle stands for. Of a start, register `n` holds the number of the context, `n + 1` whether it
+    runs, and `n + 2` whether it does not. -/
 def Body.low (num : Name → Nat) : Body → Homes → Nat → KCode × Nat
   | .done, _, n => (.done, n)
   | .ret, _, n => (.atom .stop .done, n)
@@ -191,16 +205,52 @@ def Body.low (num : Name → Nat) : Body → Homes → Nat → KCode × Nat
   | .assert c k, vs, n =>
     let r := k.low num vs (n + 1)
     (c.test vs n (.atom (.assert n) r.1), r.2)
-  | .more f h .., _, _ => absurd h f.off
+  | .more f h xs _ _ e k, vs, n => match f, xs, h with
+    | .start, [j, _], h =>
+      let s := e.low num vs (n + 3)
+      let r := k.low num ((j, .ctx n) :: vs) s.2
+      (.set n (.lit (num j)) (.atom (.more (.spawn (n + 1) n 0) (Form.start_spawn h _ _ _))
+        (.set (n + 2) (KExpr.reg (n + 1)).isZero (.cond (n + 2) s.1 r.1))), r.2)
+    | .wait, [j], h =>
+      let r := k.low num vs n
+      (.atom (.more (.join (vs.context j)) (Form.wait_join h _)) r.1, r.2)
+    | _, _, _ => (.atom .stop .done, n)
 
-/-- The number of a channel or question: its place among them, from 1. -/
-def Prog.number (p : Prog) (x : Name) : Nat := (p.links.map Link.name).findIdx (· == x) + 1
+/-- The number of the first context the entry starts: those of the parties come before it. -/
+def Prog.firstStarted (p : Prog) : Nat := p.parties.length + 1
 
-/-- The lines of the body and the number of registers of the text. -/
-def Prog.lowBody (p : Prog) : KCode × Nat := p.body.low p.number [] 0
+/-- The number of a channel or question: its place among them, from 1. The number of the context a handle of the entry
+    stands for: its place among the starts of the entry, after the parties. -/
+def Prog.number (p : Prog) (x : Name) : Nat :=
+  if (p.links.map Link.name).contains x then (p.links.map Link.name).findIdx (· == x) + 1
+  else p.firstStarted + (p.body.started.map Prod.fst).findIdx (· == x)
 
-/-- The code of a program: the lines of its body, and a last `stop`. -/
-def Prog.code (p : Prog) : KCode := p.lowBody.1.app (.atom .stop .done)
+/-- The instruction line `x`, if the stage has it, then `k`. -/
+def lineOf (x : Extra) (k : KCode) : KCode := if h : x.on = true then .atom (.more x h) k else k
+
+/-- The lines that require the points `ps`, then `k`. -/
+def requireAll (ps : List Nat) (k : KCode) : KCode := ps.foldr (fun n => lineOf (.require n)) k
+
+/-- The lines of the initialisation of the static variables from the `n`-th on, then `k`. -/
+def openLines (point : Name → Nat) : Nat → List Static → KCode → KCode
+  | _, [], k => k
+  | n, s :: l, k => requireAll (s.after.map point) (lineOf (.mark n) (openLines point (n + 1) l k))
+
+/-- The lines of a body, and a last `stop`. -/
+def Prog.linesOf (p : Prog) (b : Body) : KCode := (b.low p.number [] 0).1.app (.atom .stop .done)
+
+/-- The lines of the body of the entry and the number of registers it takes. -/
+def Prog.lowBody (p : Prog) : KCode × Nat := p.main.low p.number [] 0
+
+/-- The code of context `0`: the initialisation of the static variables, and the body of the entry. -/
+def Prog.code (p : Prog) : KCode := openLines p.point 1 p.statics (p.linesOf p.main)
+
+/-- The code of a context the entry starts: it relies on every static variable. -/
+def Prog.crewCode (p : Prog) (b : Body) : KCode :=
+  requireAll ((List.range p.statics.length).map (· + 1)) (p.linesOf b)
+
+/-- The code of all contexts: that of context `0`, then that of each context it starts. -/
+def Prog.whole (p : Prog) : KCode := p.code.app ((p.crew.map p.crewCode).foldr KCode.app .done)
 
 /-- The most `(` open at one place of the text. -/
 def KCode.depth (k : KCode) : Nat := (k.lines.map KLine.depth).foldl max 0

@@ -120,7 +120,16 @@ theorem low_leaves (h0 : ¬ P 0) : ∀ (b : Body) {vs : Homes} {n : Nat}, vs.Cle
       · exact hl'
       · dsimp only
         omega
-  | more f on => exact (f.off on).elim
+  | more f on xs es b e k _ ihe ih =>
+    intro vs n hv hn
+    unfold Body.low
+    split
+    · have hl := Nat.le_trans (Nat.le_add_right _ 3) (low_le num e vs (n + 3))
+      exact ⟨hn _ (Nat.le_refl _), fun r hr => by rw [List.mem_singleton.mp hr]; exact hn _ (Nat.le_succ _),
+        hn _ (Nat.le_add_right _ 2), ihe hv (up (Nat.le_add_right _ 3) hn), ih (hv.cons fun c hc => by
+          rw [List.mem_singleton.mp hc]; exact hn _ (Nat.le_refl _)) (up hl hn)⟩
+    · exact ⟨nofun, ih hv hn⟩
+    · exact ⟨trivial, trivial⟩
   | assert c k ih => exact fun hv hn => test_leaves hn c (Nat.le_refl _) ⟨trivial, ih hv (up (Nat.le_succ _) hn)⟩
 
 /-- The lines of a block whose last statement never lets the control pass never come to their end. -/
@@ -157,7 +166,14 @@ theorem low_never : ∀ (b : Body) {vs : Homes} {n : Nat}, b.ends = true → (b.
     show (assertAll _ _ _ _).Never
     rw [assertAll_app]
     exact (test (ih h).loop).app _
-  | more f on => exact (f.off on).elim
+  | more f on xs es b e k _ _ ih =>
+    intro vs n h
+    unfold Body.low
+    split
+    · exact (ih h).cond.set.atom.set
+    · exact (ih h).atom
+    · rintro _ _ _ (_ | h)
+      cases ‹Atom.Does ..›
   | assert c k ih => exact fun h => test (ih h).atom
 
 theorem more_stops (r : Nat) {k : KCode} (hk : k.Stops) : ∀ cs, (testMore vs r k cs).Stops
@@ -202,6 +218,7 @@ theorem num_under (h0 : 0 < n) (hv : vs.Below n) : ∀ e : Num, ∀ r ∈ (e.low
 def Body.Rooted : Body → Prop
   | .setNum .. | .free .. => False
   | .loop _ _ m _ _ => m.Under [] 0
+  | .more f .. => f ≠ .wait
   | _ => True
 
 /-- Every loop in the lines of a block ends. -/
@@ -220,7 +237,16 @@ theorem low_stops : ∀ (b : Body) {vs : Homes} {n : Nat}, vs.Below n → (0 < n
   | letLoad x mu a e k ih =>
     exact fun hv _ => ih (up hv (Nat.le_add_right _ 2) fun c hc => by
       rw [List.mem_singleton.mp hc]; exact Nat.lt_succ_self _) (.inl (Nat.succ_pos _))
-  | more f on => exact (f.off on).elim
+  | more f on xs es b e k _ ihe ih =>
+    intro vs n hv h
+    unfold Body.low
+    split
+    · have hl := low_le num e vs (n + 3)
+      exact ⟨ihe (hv.mono (Nat.le_add_right _ 3)) (.inl (Nat.succ_pos _)), ih (up hv (by omega) fun c hc => by
+        rw [List.mem_singleton.mp hc]
+        exact Nat.lt_of_lt_of_le (Nat.lt_add_of_pos_right (Nat.succ_pos 2)) hl) (.inl (by omega))⟩
+    · exact ih hv (h.imp_right fun h => absurd rfl h.2.2)
+    · trivial
   | setLoad x a e k ih | assert c k ih =>
     exact fun hv _ => by
       first
@@ -296,28 +322,46 @@ theorem named_none : ∀ {e : Num}, e.Named [] → ∀ r ∈ (e.low []).regs, r 
   | .bin _ a b, h, r, hr => (List.mem_append.mp hr).elim (named_none (e := a) h.1 r) (named_none (e := b) h.2 r)
 
 /-- The body of an accepted program begins without variables. -/
-theorem Prog.Ok.rooted {p : Prog} (hp : p.Ok) : p.body.Rooted := by
-  obtain ⟨d, ways, h1, h2⟩ := hp.checked
-  have hs := hp.sound
+theorem Prog.Ok.rooted {p : Prog} (hp : p.Ok) {c : Ref.Ctx} (hc : c ∈ p.contexts) : (p.bodyOf c).Rooted := by
+  obtain ⟨g, ways, h1, h2, _⟩ := hp.contextChecked hc
+  have hs := hp.sound hc
   have h3 := @start_of
-  unfold Prog.Sound Prog.Runs at hs
+  unfold Prog.Sound at hs
   revert hs h1
-  cases p.body with
+  cases p.bodyOf c with
   | setNum x e k => exact fun _ hs => hs [] (.wrong (.inr rfl))
   | free a k => exact fun _ hs => hs [] (.wrong rfl)
   | loop c invs m b k =>
     intro hc _
     rw [Body.check] at hc
     obtain ⟨q, h4, _⟩ := bind_ok hc
-    obtain ⟨σ, hp⟩ := h3 (M := p.decls.memory) (num := p.number)
+    obtain ⟨σ, hp⟩ := h3 (M := g.memory) (num := p.number)
     obtain ⟨_, _, ⟨t, ht⟩, _, h5, h6⟩ := head_sound hp h4
     obtain ⟨_, h7⟩ := h6 _ h5
     obtain ⟨h8, h9⟩ := measure_named (ty_named h7.vars m ht)
     exact ⟨named_none h8, fun b hb => named_none (h9 b hb)⟩
+  | more f on xs es b e k =>
+    rintro _ hs rfl
+    refine hs [] (.wrong ?_)
+    match xs with
+    | [] => trivial
+    | [_] => rfl
+    | _ :: _ :: _ => trivial
   | _ => exact fun _ _ => trivial
 
-/-- Every loop in the lines of an accepted program ends. -/
-theorem Prog.Ok.stops {p : Prog} (hp : p.Ok) : p.code.Stops :=
-  (low_stops p.body (fun _ h => (by cases h)) (.inr ⟨rfl, rfl, hp.rooted⟩)).app trivial
+theorem KCode.Points.stops : ∀ {k : KCode}, k.Points → k.Stops
+  | .done, _ => trivial
+  | .atom (.more _ _) _, h => h.2.stops
+
+/-- Every loop in the code of a context ends. -/
+theorem Prog.Ok.stops {p : Prog} (hp : p.Ok) {c : Ref.Ctx} (hc : c ∈ p.contexts) : (p.codeOf c).Stops := by
+  obtain ⟨a, ⟨ha, _⟩, he⟩ := p.codeOf_eq c
+  rw [he]
+  exact ha.stops.app
+    ((low_stops (p.bodyOf c) (fun _ h => (by cases h)) (.inr ⟨rfl, rfl, hp.rooted hc⟩)).app trivial)
+
+theorem Prog.Ok.stopsEntry {p : Prog} (hp : p.Ok) : p.code.Stops := by
+  have h := hp.stops p.zero_context
+  rwa [p.codeOf_zero] at h
 
 end Gabbro.Core.Lang.M0a

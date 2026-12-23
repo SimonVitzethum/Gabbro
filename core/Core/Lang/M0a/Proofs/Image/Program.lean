@@ -1,5 +1,6 @@
 module
 
+public import Core.Lang.M0a.Proofs.Decls.Single
 public import Core.Lang.M0a.Proofs.Decls.Program
 public import Core.Lang.M0a.Proofs.Image.Place
 public import Core.Lang.M0a.Proofs.Image.Read
@@ -139,12 +140,12 @@ theorem chars_core (h : List HLine) (k : KCode) :
     exact Nat.le_add_left _ _
 
 theorem code_lines_ne (p : Prog) : p.code.lines ≠ [] := by
-  rw [Prog.code, app_lines]
+  rw [p.code_split, app_lines]
   exact List.append_ne_nil_of_right_ne_nil _ (List.cons_ne_nil _ _)
 
 /-- The code of the text of a program is read back as its tree. -/
 theorem readCode_text (p : Prog) : readCode (splitText p.text).2 = some p.code := by
-  rw [Prog.text, splitText_core (show p.headLines ≠ [] from headerLines_ne) (code_lines_ne p)]
+  rw [p.text_eq, splitText_core headLines_ne (code_lines_ne p)]
   exact readCode_lines (code_lines_ne p)
 
 theorem reloc_zero (c : SCode) : c.map (fun q => (q.1.reloc 0, q.2)) = c := by
@@ -153,9 +154,9 @@ theorem reloc_zero (c : SCode) : c.map (fun q => (q.1.reloc 0, q.2)) = c := by
   cases i <;> rfl
 
 /-- The image of the text of a program is the image of its code tree. -/
-theorem Prog.Ok.code_text (hp : p.Ok) : srules.code p.text = p.code.fullImage := by
+theorem Prog.Ok.code_text (_ : p.Ok) : srules.code p.text = p.code.fullImage := by
   have h : template p.text = p.code.fullImage := by rw [template, readCode_text, Option.elim_some]
-  rw [S.Rules.code, srules_forms, formsOf_one hp.noEntry, S.layout, S.layout,
+  rw [S.Rules.code, srules_forms, formsOf_one p.noEntry, S.layout, S.layout,
     List.append_nil, reloc_zero, srules_template, h]
 
 /-- **The image of an accepted text is made by the rules alone.** Every code line has a rule, so the call that stands
@@ -194,8 +195,9 @@ theorem foldl_regs_le {R : Nat} : ∀ (l : List Nat) (a : Nat), a ≤ R → (∀
       fun x hx => hl x (List.mem_cons_of_mem r hx)
 
 /-- The registers of the code of a program are those the memory limit counts. -/
-theorem Prog.code_inside (p : Prog) : p.code.Inside (max 1 p.lowBody.2) :=
-  KCode.Inside.app (by exact ⟨nofun, trivial⟩) (low_inside p.number p.body [] 0 nofun)
+theorem Prog.code_inside (p : Prog) : p.code.Inside (max 1 p.lowBody.2) := by
+  rw [p.code_split]
+  exact KCode.Inside.app (by exact ⟨nofun, trivial⟩) (low_inside p.number p.main [] 0 nofun)
 
 /-- The words of private memory are at most those the memory limit counts for the registers and the expressions. -/
 theorem Prog.slots_le (p : Prog) : p.code.tmp ≤ p.lowBody.2 ∧ p.code.slots ≤ p.lowBody.2 + p.code.depth := by
@@ -206,9 +208,9 @@ theorem Prog.slots_le (p : Prog) : p.code.tmp ≤ p.lowBody.2 ∧ p.code.slots �
   exact ⟨h1, Nat.add_le_add_right h1 _⟩
 
 theorem Prog.regs_lines (p : Prog) : p.lowBody.2 ≤ p.code.lines.length := by
-  have := low_lines p.number p.body [] 0
+  have := low_lines p.number p.main [] 0
   rw [Nat.zero_add] at this
-  rw [Prog.code, app_lines, List.length_append]
+  rw [p.code_split, app_lines, List.length_append]
   exact Nat.le_trans this (Nat.le_add_right _ _)
 
 end Gabbro.Core.Lang.M0a

@@ -23,7 +23,7 @@ structure Blank (code : Code) (l : Ctl) : Prop where
   msg : ∀ m x, l.msg m = some x → x.label = 0
   ctl : ∀ e ∈ l.ctl, e.1 = 0
 
-variable {code : Code} {hw : Hw} {s : State} {l l' : Ctl} {i : Instr} {r : Option Step} {d : Nat} {tl :
+variable {me : Ctx} {code : Code} {hw : Hw} {s : State} {l l' : Ctl} {i : Instr} {r : Option Step} {d : Nat} {tl :
   List (Ctx × Nat)}
 
 theorem foldl_zero : ∀ {es : List (Nat × Nat)}, (∀ e ∈ es, e.1 = 0) → es.foldl (fun a e => a ||| e.1) 0 = 0
@@ -81,10 +81,10 @@ theorem upd_lab {f : Reg → Nat} {x : Reg} {v : Nat} (hv : v = 0) (r : Reg) :
     exact .inl ⟨rfl, fun hm => h (List.mem_singleton.mp hm)⟩
 
 /-- Every instruction of the stage leaves the registers as public as they were. -/
-theorem Blank.exec_ (hf : code.WritesFirst) (hi : code.instr l.pc = some i) (hform : InstrForm i) (h : Blank code l)
+theorem Blank.exec_ (hf : code.WritesFirst) (hi : code.instr l.pc = some i) (hform : CrewForm i) (h : Blank code l)
     (hs : s.shapeLab = 0) (hm : ∀ m ∈ s.received, m.2.label = 0)
     (hc : ∀ x k o w t wd, i = .load x k o w t wd → s.wordLabel (l.cap k) (l.addr k o) = 0)
-    (he : Exec hw s 0 (l.atJoin code) d tl i r l') : Blank code l' ∧ Wrote i l l' := by
+    (he : Exec hw s me (l.atJoin code) d tl i r l') : Blank code l' ∧ Wrote i l l' := by
   obtain ⟨o1, o2, o3⟩ := h.seen_ hf hi
   have hctl : ∀ e ∈ (l.atJoin code).ctl, e.1 = 0 := fun e he => h.ctl e (List.mem_filter.mp he).1
   have same : ∀ {f : Reg → Nat} r, f r = f r ∧ r ∉ ([] : List Nat) ∨ f r = 0 := fun _ => .inl ⟨rfl, List.not_mem_nil⟩
@@ -121,7 +121,7 @@ theorem Blank.exec_ (hf : code.WritesFirst) (hi : code.instr l.pc = some i) (hfo
       split
       · exact join_zero (o1 q (.head _)) o3
       · exact h.msgLab k
-    · replace hx : upd l.msg m (newestReceived s 0 (l.reg q)) k = some x := hx
+    · replace hx : upd l.msg m (newestReceived s me (l.reg q)) k = some x := hx
       rw [upd] at hx
       split at hx
       · obtain ⟨p, hp, rfl⟩ := Option.map_eq_some_iff.mp hx
@@ -142,17 +142,24 @@ theorem Blank.exec_ (hf : code.WritesFirst) (hi : code.instr l.pc = some i) (hfo
   | stop =>
     exact step [] [] rfl rfl (.inr rfl) (fun _ => .inr rfl) (fun _ => .inr rfl) (fun _ => rfl) (fun _ _ h => by cases h)
       fun _ h => by cases h
+  | spawn st c =>
+    exact step [st] [] rfl rfl (.inr rfl) (upd_lab (join_zero (join_zero (o1 c (.head _)) o3) hs)) same h.msgLab h.msg
+        hctl
+  | spawnFail st c =>
+    exact step [st] [] rfl rfl (.inr rfl) (upd_lab (join_zero (join_zero (o1 c (.head _)) o3) hs)) same h.msgLab h.msg
+        hctl
+  | join | mark | require => exact step [] [] rfl rfl (.inr rfl) same same h.msgLab h.msg hctl
   | _ => exact hform.elim
 
-theorem Blank.exec (hf : code.WritesFirst) (hi : code.instr l.pc = some i) (hform : InstrForm i) (h : Blank code l)
+theorem Blank.exec (hf : code.WritesFirst) (hi : code.instr l.pc = some i) (hform : CrewForm i) (h : Blank code l)
     (hs : s.shapeLab = 0) (hm : ∀ m ∈ s.received, m.2.label = 0)
     (hc : ∀ x k o w t wd, i = .load x k o w t wd → s.wordLabel (l.cap k) (l.addr k o) = 0)
-    (he : Exec hw s 0 (l.atJoin code) d tl i r l') : Blank code l' := (h.exec_ hf hi hform hs hm hc he).1
+    (he : Exec hw s me (l.atJoin code) d tl i r l') : Blank code l' := (h.exec_ hf hi hform hs hm hc he).1
 
 /-- At an entry of the program every register may be unwritten. -/
-theorem Blank.entry (h : AdmissibleCtlOne code 0 l ∨ l = Ctl.init code 0) : Blank code l := by
-  have hp : l.pc = code.entry 0 := h.elim And.left fun h => by rw [h]; rfl
-  refine ⟨⟨_, _, by rw [hp]; exact .entry 0, fun _ h => absurd trivial h, fun _ h => absurd trivial h⟩, fun m => ?_,
+theorem Blank.entry (h : AdmissibleCtlOne code me l ∨ l = Ctl.init code me) : Blank code l := by
+  have hp : l.pc = code.entry me := h.elim And.left fun h => by rw [h]; rfl
+  refine ⟨⟨_, _, by rw [hp]; exact .entry me, fun _ h => absurd trivial h, fun _ h => absurd trivial h⟩, fun m => ?_,
     fun m x hx => ?_, fun e he => ?_⟩
   · rcases h with h | h
     · exact (h.2.1 m).2.2.1

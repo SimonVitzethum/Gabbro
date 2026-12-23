@@ -39,10 +39,17 @@ theorem Prog.Ok.performs (hp : p.Ok) (hw' : Selected p.text hw) {tr : List Excha
 theorem Prog.Ok.played (hp : p.Ok) (hw' : Selected p.text hw) {tr : List Exchange} {o : Outcome}
     (h : p.Runs p.number tr o) (hf : space hw.pageWords tr ≤ 2 ^ 64) :
     ∃ n u, PlaysA p.text hw n tr u ∧ (o.over → u.ref.ended 0 = true) := by
-  obtain ⟨e, h1, h2⟩ := (hp.lines hp.sound).there _ _ h
-  have ends : ∀ {e'}, Lines Regs.zero p.code tr e' → (o.over → e' = .ret) →
+  have h' : Run p.number [] (p.bodyOf 0) tr o := by
+    rw [p.bodyOf_zero, p.main_eq]
+    exact Prog.runs_iff.mp h
+  have hcode : p.code = ((p.bodyOf 0).low p.number [] 0).1.app (.atom .stop .done) := by
+    rw [p.bodyOf_zero]
+    exact p.code_split
+  obtain ⟨e, h1, h2⟩ := (hp.lines (hp.sound p.zero_context)).there _ _ h'
+  have ends : ∀ {e'}, Lines Regs.zero (((p.bodyOf 0).low p.number [] 0).1.app (.atom .stop .done)) tr e' → (o.over →
+      e' = .ret) →
       ∃ n u, PlaysA p.text hw n tr u ∧ (o.over → u.ref.ended 0 = true) := fun hl he =>
-    let ⟨n, u, h3, h4⟩ := hp.performs hw' hl hf (hp.steady h)
+    let ⟨n, u, h3, h4⟩ := hp.performs hw' (hcode ▸ hl) hf (hp.steady h)
     ⟨n, u, h3, fun ho => h4 (he ho)⟩
   cases o with
   | fin s =>
@@ -58,7 +65,7 @@ theorem Prog.Ok.played (hp : p.Ok) (hw' : Selected p.text hw) {tr : List Exchang
     cases e with
     | cut => exact ends (app_stops h1 trivial _) False.elim
     | _ => exact h2.elim
-  | wrong => exact (hp.sound _ h).elim
+  | wrong => exact (hp.sound p.zero_context _ h').elim
 
 /-- Preservation, there: every run of a program in order that never goes wrong is one of machine A over its text, on
     every hardware with the selected rows, with the same exchanges and the same end, as far as the granted rooms fit the
@@ -71,10 +78,11 @@ theorem Prog.Ok.there (hp : p.Ok) (hw' : Selected p.text hw) {tr : List Exchange
 
 /-- What `Prog.Ok.there` asks of a run holds of some run of every program. -/
 theorem there_erfuellbar (p : Prog) (hw : Hw) : ∃ tr o, p.Runs p.number tr o ∧ space hw.pageWords tr ≤ 2 ^ 64 :=
-  ⟨[], .cut [], .cut _ _, Nat.zero_le _⟩
+  ⟨[], .cut [], .inl ⟨rfl, List.nil_prefix⟩, Nat.zero_le _⟩
 
 /-- What `Prog.Ok.lines` asks of a program holds of one. -/
-theorem Prog.Sound_erfuellbar : ∃ p : Prog, p.Ok ∧ p.Sound := ⟨asker, asker_ok, asker_ok.sound⟩
+theorem Prog.Sound_erfuellbar : ∃ p : Prog, p.Ok ∧ ∀ c ∈ p.contexts, p.Sound c :=
+  ⟨asker, asker_ok, fun _ => asker_ok.sound⟩
 
 /-- The program and its core text under the model `M` have the same runs: on every hardware on which the selected rows
     hold, each run of the model without a crash does the exchanges of a run of the program that has not gone wrong, and
@@ -101,9 +109,9 @@ theorem Prog.Ok.preserved (hp : p.Ok) (M : CodeModel) (he : ∀ t, M.elaborate t
     wrong and has the runs of the model over the text. -/
 theorem model_preserves (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
     (he : ∀ t, M.elaborate t = elaborateText t) {t : String} (h : M.accepts t = true) :
-    ∃ p : Prog, p.Ok ∧ p.text = t ∧ p.Sound ∧ p.RunsAlike M := by
+    ∃ p : Prog, p.Ok ∧ p.text = t ∧ (∀ c ∈ p.contexts, p.Sound c) ∧ p.RunsAlike M := by
   rw [ha] at h
   obtain ⟨p, hp, rfl⟩ := accepts_program h
-  exact ⟨p, hp, rfl, hp.sound, hp.preserved M he⟩
+  exact ⟨p, hp, rfl, fun _ => hp.sound, hp.preserved M he⟩
 
 end Gabbro.Core.Lang.M0a

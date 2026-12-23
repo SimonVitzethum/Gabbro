@@ -26,11 +26,11 @@ theorem foldl_said {β : Type} {f : β → DeclLine → β} {v : β} : ∀ {l : 
       · exact .inl (h b)
       · exact .inr ⟨e, he, h⟩
 
-variable {limit parties : Nat} {links questions : List Nat} {text : String}
+variable {limit parties : Nat} {links questions es : List Nat} {text : String}
 
 section headed
 
-variable (cls : Headed limit parties links questions text)
+variable (cls : Headed limit parties links questions es text)
 
 include cls
 
@@ -63,8 +63,14 @@ theorem Headed.channelLevel (c : Nat) : (Decl.ofText text).channelLevel c = 0 :=
   | none => rfl
   | some x => exact cls.channel (p := x.1) (l := x.2) hx
 
-/-- Each party stands in the domain of its number. -/
-theorem Headed.domain {c : Nat} (h : DeclLine.domain c c ∈ declLines text) : domainsOfText text c = c := by
+omit cls in
+theorem one_domain {n c d d' : Nat} (h : (c = 0 ∨ parties < c ∧ c ≤ parties + n) ∧ d = 0 ∨ 1 ≤ c ∧ c ≤ parties ∧ d = c)
+    (h' : (c = 0 ∨ parties < c ∧ c ≤ parties + n) ∧ d' = 0 ∨ 1 ≤ c ∧ c ≤ parties ∧ d' = c) : d = d' := by
+  omega
+
+/-- A context stands in the domain a line names. -/
+theorem Headed.domain {c d : Nat} (h : DeclLine.domain c d ∈ declLines text) : domainsOfText text c = d := by
+  have hn := cls _ h
   refine foldl_said (fun d hd b => ?_) (.inr ⟨_, h, fun b => if_pos rfl⟩)
   have := cls d hd
   cases d with
@@ -73,17 +79,16 @@ theorem Headed.domain {c : Nat} (h : DeclLine.domain c c ∈ declLines text) : d
     split
     · rename_i he
       refine .inr ?_
-      rcases this with ⟨h1, h2⟩ | ⟨_, _, h2⟩
-      · rw [h2, ← he, h1]
-      · rw [h2, he]
+      subst he
+      exact one_domain this hn
     · exact .inl rfl
   | _ => exact .inl rfl
 
-theorem Headed.reachOf (h : DeclLine.sends 0 ((List.range links.length).map (· + 1)) ∈ declLines text)
-    (h' : DeclLine.asks 0 questions ∈ declLines text) :
-    (Decl.ofText text).reach 0 = some ((List.range links.length).map (· + 1), questions) := by
-  refine (if_pos (List.any_eq_true.mpr ⟨_, h, rfl⟩)).trans (congrArg some (congrArg₂ Prod.mk ?_ ?_))
-  · refine foldl_said (fun d hd b => ?_) (.inr ⟨_, h, fun b => rfl⟩)
+theorem Headed.reachOf {c : Nat} (h : DeclLine.sends c ((List.range links.length).map (· + 1)) ∈ declLines text)
+    (h' : DeclLine.asks c questions ∈ declLines text) :
+    (Decl.ofText text).reach c = some ((List.range links.length).map (· + 1), questions) := by
+  refine (if_pos (List.any_eq_true.mpr ⟨_, h, beq_self_eq_true c⟩)).trans (congrArg some (congrArg₂ Prod.mk ?_ ?_))
+  · refine foldl_said (fun d hd b => ?_) (.inr ⟨_, h, fun b => if_pos rfl⟩)
     have := cls d hd
     cases d with
     | sends c' m =>
@@ -92,7 +97,7 @@ theorem Headed.reachOf (h : DeclLine.sends 0 ((List.range links.length).map (· 
       · exact .inr this.2
       · exact .inl rfl
     | _ => exact .inl rfl
-  · refine foldl_said (fun d hd b => ?_) (.inr ⟨_, h', fun b => rfl⟩)
+  · refine foldl_said (fun d hd b => ?_) (.inr ⟨_, h', fun b => if_pos rfl⟩)
     have := cls d hd
     cases d with
     | asks c' m =>
@@ -102,14 +107,15 @@ theorem Headed.reachOf (h : DeclLine.sends 0 ((List.range links.length).map (· 
       · exact .inl rfl
     | _ => exact .inl rfl
 
-theorem Headed.reaches {c : Nat} {r : List Nat × List Nat} (h : (Decl.ofText text).reach c = some r) : c = 0 := by
+theorem Headed.reaches {c : Nat} {r : List Nat × List Nat} (h : (Decl.ofText text).reach c = some r) :
+    c = 0 ∨ parties < c ∧ c ≤ parties + es.length := by
   by_cases h1 : (declLines text).any (fun d => match d with
       | .sends c' _ => c' == c | .asks c' _ => c' == c | _ => false) = true
   · obtain ⟨d, hd, h2⟩ := List.any_eq_true.mp h1
     have := cls d hd
     cases d with
-    | sends => exact (beq_iff_eq.mp h2).symm.trans this.1
-    | asks => exact (beq_iff_eq.mp h2).symm.trans this.1
+    | sends => exact beq_iff_eq.mp h2 ▸ this.1
+    | asks => exact beq_iff_eq.mp h2 ▸ this.1
     | _ => cases h2
   · cases (if_neg h1).symm.trans h
 
@@ -136,7 +142,7 @@ variable {p : Prog}
 
 /-- The lines of the header are the declarations of the text. -/
 theorem Prog.declared {l : HLine} (h : l ∈ p.headLines) : l.toDecl ∈ declLines p.text := by
-  rw [show p.text = coreText (headerLines _ _ _ _) p.code from rfl, declLines_core]
+  rw [Prog.text, Prog.headLines_eq, declLines_core, ← Prog.headLines_eq]
   exact List.mem_map.mpr ⟨l, h, rfl⟩
 
 section program
@@ -145,27 +151,57 @@ variable (hp : p.Ok)
 
 include hp
 
-/-- The program stands in domain 0. -/
-theorem Prog.Ok.home : domainsOfText p.text 0 = 0 :=
-  hp.headed.domain (p.declared (l := .domain 0 0) (by
-    rw [Prog.headLines_eq, headerLines_eq]
+omit hp in
+/-- The lines of the header for a context of the program. -/
+theorem Prog.context_lines {c : Nat} (hc : c ∈ p.contexts) : HLine.domain c 0 ∈ p.headLines ∧
+    HLine.sends c p.linkNumbers ∈ p.headLines ∧ HLine.asks c p.questionNumbers ∈ p.headLines := by
+  have hl : p.linkNumbers = (List.range (p.links.map fun l => p.partyNumber l.party).length).map (· + 1) := by
+    rw [List.length_map]
+    rfl
+  rw [Prog.headLines_eq, headerWith, hl]
+  rcases p.mem_contexts.mp hc with rfl | ⟨i, b, hb, rfl⟩
+  · refine ⟨List.mem_append_left _ ?_, List.mem_append_left _ mem_head_sends.1, List.mem_append_left _ mem_head_sends.2⟩
+    rw [headerLines_eq]
     exact List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _
-      List.mem_cons_self)))))
+      List.mem_cons_self)))
+  · have h := crewLines_has (links := (List.range (p.links.map fun l => p.partyNumber l.party).length).map (· + 1))
+      (questions := p.questionNumbers) (es := p.starts) (c := p.parties.length + 1) (i := i) (by
+        rw [p.starts_length]
+        exact (List.getElem?_eq_some_iff.mp hb).1)
+    exact ⟨List.mem_append_right _ h.1, List.mem_append_right _ h.2.1, List.mem_append_right _ h.2.2⟩
+
+/-- Every context of the program stands in domain 0. -/
+theorem Prog.Ok.home {c : Nat} (hc : c ∈ p.contexts) : domainsOfText p.text c = 0 :=
+  hp.headed.domain (p.declared (Prog.context_lines hc).1)
 
 /-- Each outside party stands in a domain of its own. -/
 theorem Prog.Ok.away {c : Nat} (hc : (Decl.ofText p.text).outside c = true) : domainsOfText p.text c = c ∧ c ≠ 0 := by
   have hl := hp.headed.outside hc
   refine ⟨hp.headed.domain (p.declared (l := .domain c c) ?_), Nat.ne_of_gt hl.1⟩
-  rw [Prog.headLines_eq, headerLines_eq]
-  exact List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _
-    (List.mem_flatMap.mpr ⟨c, numbers_mem hl, List.mem_cons_of_mem _ List.mem_cons_self⟩)))
+  rw [Prog.headLines_eq, headerWith, headerLines_eq]
+  exact List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _
+    (List.mem_flatMap.mpr ⟨c, numbers_mem hl, List.mem_cons_of_mem _ List.mem_cons_self⟩))))
 
-theorem Prog.Ok.reachOf : (Decl.ofText p.text).reach 0 = some (p.linkNumbers, p.questionNumbers) := by
-  have h := hp.headed.reachOf
-    (p.declared (l := .sends 0 _) (by rw [Prog.headLines_eq]; exact mem_head_sends.1))
-    (p.declared (l := .asks 0 _) (by rw [Prog.headLines_eq]; exact mem_head_sends.2))
-  rw [List.length_map] at h
-  exact h
+theorem Prog.Ok.reachOf {c : Nat} (hc : c ∈ p.contexts) :
+    (Decl.ofText p.text).reach c = some (p.linkNumbers, p.questionNumbers) := by
+  have hl : p.linkNumbers = (List.range (p.links.map fun l => p.partyNumber l.party).length).map (· + 1) := by
+    rw [List.length_map]
+    rfl
+  have h1 := p.declared (Prog.context_lines hc).2.1
+  rw [hl] at h1 ⊢
+  exact hp.headed.reachOf h1 (p.declared (Prog.context_lines hc).2.2)
+
+/-- Only the contexts of the program have a reach. -/
+theorem Prog.Ok.reaches {c : Nat} {r : List Nat × List Nat} (h : (Decl.ofText p.text).reach c = some r) :
+    c ∈ p.contexts := by
+  refine p.mem_contexts.mpr ((hp.headed.reaches h).imp_right fun h => ?_)
+  have h : p.parties.length < c ∧ c ≤ p.parties.length + p.crew.length := by
+    rw [← p.starts_length]
+    exact h
+  have hi : c - p.firstStarted < p.crew.length := by
+    rw [Prog.firstStarted]
+    omega
+  exact ⟨_, _, List.getElem?_eq_getElem hi, (Nat.add_sub_cancel' (Nat.succ_le_of_lt h.1)).symm⟩
 
 /-- Every link is a declared channel. -/
 theorem Prog.Ok.channel {n : Nat} (h : n ∈ p.linkNumbers) : ((Decl.ofText p.text).channel n).isSome = true := by
@@ -173,8 +209,9 @@ theorem Prog.Ok.channel {n : Nat} (h : n ∈ p.linkNumbers) : ((Decl.ofText p.te
   have hi : n - 1 < (p.links.map fun l => p.partyNumber l.party).length := by rw [List.length_map]; omega
   rw [hp.headed.declared (p.declared (l := .channel n (p.links.map fun l => p.partyNumber l.party)[n - 1] 0) ?_)]
   · rfl
-  · rw [Prog.headLines_eq, headerLines_eq]
-    refine List.mem_append_left _ (List.mem_append_right _ (List.mem_map.mpr ⟨(n, _), ?_, rfl⟩))
+  · rw [Prog.headLines_eq, headerWith, headerLines_eq]
+    refine List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ (List.mem_map.mpr ⟨(n, _), ?_,
+        rfl⟩)))
     refine List.mem_iff_getElem?.mpr ⟨n - 1, List.getElem?_zip_eq_some.mpr ⟨?_, List.getElem?_eq_getElem hi⟩⟩
     rw [List.getElem?_map, List.getElem?_range hi]
     exact congrArg some (Nat.sub_add_cancel hl.1)

@@ -154,6 +154,6 @@ theorem Within.step (h : Within M u) (hs : u.Step e v) : Within M v := by
 
 /-- The first line of an accepted program. -/
 theorem within_first {p : Prog} (hp : p.Ok) : Within p.decls.memory (Mid.first p.code) :=
-  ⟨fun _ => ⟨fun h => hp.spot Regs.new_zero h, fun _ => trivial⟩, ⟨.nil, nofun⟩, Nat.zero_le _⟩
+  ⟨fun _ => ⟨fun h => hp.spotEntry Regs.new_zero h, fun _ => trivial⟩, ⟨.nil, nofun⟩, Nat.zero_le _⟩
 
 end Gabbro.Core.Lang.M0a.OnS

@@ -174,6 +174,11 @@ def HLine.toDecl : HLine → DeclLine
   | .asks c qs => .asks c qs
   | .more d _ => d
 
+/-- The word and the numbers of a declaration of a thin form that has its rules. -/
+def moreParts : DeclLine → List Char × List Nat
+  | .entry c l => ("entry".toList, [c, l])
+  | _ => ([], [])
+
 /-- The word after `declare` in a line of the header, and its numbers. -/
 def HLine.parts : HLine → List Char × List Nat
   | .domain c d => ("domain".toList, [c, d])
@@ -185,7 +190,7 @@ def HLine.parts : HLine → List Char × List Nat
   | .channel n p l => ("channel".toList, [n, p, l])
   | .sends c chs => ("sends".toList, c :: chs)
   | .asks c qs => ("asks".toList, c :: qs)
-  | .more d h => absurd h (declOff d)
+  | .more d _ => moreParts d
 
 /-- The words of a line of the header. -/
 def HLine.words (l : HLine) : List (List Char) := "declare".toList :: l.parts.1 :: l.parts.2.map decimal

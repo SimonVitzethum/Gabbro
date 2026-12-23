@@ -117,12 +117,13 @@ theorem marksWithin (hM : ∀ i, i ≤ tr.length → ((f i).mid.rooms.map Prod.s
 end Traced
 
 /-- The memory limit of a program leaves room for the pages of its private memory. -/
-theorem limit_fits {p : Prog} {R : Nat} {parties : Nat} {links questions : List Nat}
-    (cls : Headed p.limit parties links questions p.text) (hR : (Ref.Decl.ofText p.text).memLimit R = some c) :
+theorem limit_fits {p : Prog} {R : Nat} {parties : Nat} {links questions starts : List Nat}
+    (cls : Headed p.limit parties links questions starts p.text) (hR : (Ref.Decl.ofText p.text).memLimit R = some c) :
     wholePages (treeImg p.code).own + p.decls.memory ≤ c := by
   obtain ⟨_, rfl⟩ := Headed.memLimit cls hR
-  show wholePages p.code.slots + _ ≤ p.decls.memory + wholePages (p.lowBody.2 + p.code.depth)
-  rw [Nat.add_comm]
+  rw [p.limit_eq]
+  show wholePages p.code.slots + _ ≤ p.decls.memory + wholePages (p.lowBody.2 + (p.linesOf p.main).depth)
+  rw [← p.code_eq, Nat.add_comm]
   exact Nat.add_le_add_left (wholePages_mono p.slots_le.2) _
 
 end Gabbro.Core.Lang.M0a.OnS
