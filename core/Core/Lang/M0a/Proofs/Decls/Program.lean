@@ -1,6 +1,7 @@
 module
 
 public import Core.Lang.M0a.Raise
+public import Core.Lang.M0a.Proofs.Decls.Search
 public import Core.Lang.M0a.Proofs.Decls.Rows
 public import Core.Lang.M0a.Proofs.Place.Reads
 
@@ -34,21 +35,48 @@ theorem forM_ok {α : Type} {f : α → Res Unit} : ∀ {l : List α} {u : Unit}
     · exact h1
     · exact forM_ok h2 x hx
 
-/-- What the checker found: the program is in order, a host can map its memory, and its text is not too long. -/
+/-- What the checker found: the program is in order, a host can map its memory, and its size and its text are within the
+    limits. -/
 structure Prog.Ok (p : Prog) : Prop where
   accept : p.accept = .ok ()
   short : p.text.toList.length ≤ textLimit
 
 /-- An accepted text is the text of a program in order. -/
 theorem accepts_program {text : String} (h : accepts text = true) : ∃ p : Prog, p.Ok ∧ p.text = text := by
-  rw [accepts, Option.any_eq_true] at h
-  obtain ⟨p, _, h⟩ := h
+  obtain ⟨⟨p, h⟩, _⟩ := Option.isSome_iff_exists.mp h
   rw [Prog.fitsText, Bool.and_eq_true, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   refine ⟨p, ⟨?_, by rw [h2]; exact h3⟩, h2⟩
   cases ha : p.accept with
   | ok u => rfl
   | error e => rw [ha] at h1; cases h1
+
+/-- The text of every program in order is accepted. -/
+theorem Prog.Ok.accepts {p : Prog} (hp : p.Ok) : accepts p.text = true := by
+  obtain ⟨_, _, h⟩ := bind_ok hp.accept
+  obtain ⟨_, _, h⟩ := bind_ok h
+  have h1 : p.fitsText p.text = true := by
+    rw [Prog.fitsText, hp.accept, Bool.and_eq_true, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq]
+    exact ⟨⟨rfl, rfl⟩, hp.short⟩
+  exact miss (ofProg_finds p sizeLimit (decide_eq_true_eq.mp (need_ok h)) _ (by rw [dif_pos h1]; rfl))
+
+/-- The checker accepts exactly the texts of the programs in order. -/
+theorem accepts_iff {text : String} : Gabbro.Core.Lang.M0a.accepts text = true ↔ ∃ p : Prog, p.Ok ∧ p.text = text :=
+  ⟨accepts_program, fun ⟨_, hp, h⟩ => h ▸ hp.accepts⟩
+
+/-- What the compiler makes is the text of the program it read, and that program is in order. -/
+theorem compile_ok {source text : String} (h : compile source = .ok text) :
+    ∃ p : Prog, parse source.toList = .ok p ∧ p.Ok ∧ p.text = text := by
+  obtain ⟨p, h1, h⟩ := bind_ok h
+  obtain ⟨_, h2, h⟩ := bind_ok h
+  obtain ⟨_, h3, h⟩ := bind_ok h
+  exact ⟨p, h1, ⟨h2, decide_eq_true_eq.mp (need_ok h3)⟩, by cases h; rfl⟩
+
+/-- Every text the compiler makes is accepted: what the goal says of accepted texts holds for all that it makes. -/
+theorem compile_accepts {source text : String} (h : compile source = .ok text) :
+    Gabbro.Core.Lang.M0a.accepts text = true :=
+  have ⟨_, _, hp, ht⟩ := compile_ok h
+  ht ▸ hp.accepts
 
 theorem joinLines_length : ∀ {ls : List (List Char)}, (∀ l ∈ ls, l ≠ []) → ls.length ≤ (joinLines ls).length
   | [], _ => Nat.le_refl _
@@ -114,6 +142,7 @@ include hp
 /-- The memory of an accepted program is no more than a host can map. -/
 theorem Prog.Ok.mapped : p.limit ≤ hostWords := by
   obtain ⟨_, _, h⟩ := bind_ok hp.accept
+  obtain ⟨_, h, _⟩ := bind_ok h
   exact decide_eq_true_eq.mp (need_ok h)
 
 theorem Prog.Ok.limit : p.limit < 2 ^ 64 := Nat.lt_of_le_of_lt hp.mapped (Nat.le_of_ble_eq_true rfl)

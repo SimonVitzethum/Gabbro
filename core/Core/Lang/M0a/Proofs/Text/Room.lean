@@ -1,0 +1,155 @@
+module
+
+public import Core.Lang.M0a.Header
+
+/-
+  An upper bound for the characters of a core text, from its numbers alone.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Lang.M0a
+
+open Gabbro.Core.Ref
+
+theorem decimal_short (n : Nat) : (decimal n).length ≤ n + 1 := by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    rw [decimal]
+    split
+    · exact Nat.succ_le_succ (Nat.zero_le n)
+    · rename_i hn
+      have hlt : n / 10 < n := Nat.div_lt_self (Nat.lt_of_lt_of_le (Nat.succ_pos 9) (Nat.not_lt.mp hn))
+        (Nat.lt_add_left 8 Nat.one_lt_two)
+      rw [List.length_append]
+      exact Nat.succ_le_succ (Nat.le_trans (ih (n / 10) hlt) hlt)
+
+theorem regName_short (n : Nat) : (regName n).length ≤ n + 2 := Nat.succ_le_succ (decimal_short n)
+
+theorem joinWords_short : ∀ ws : List (List Char), (joinWords ws).length ≤ (ws.map fun w => w.length + 1).sum
+  | [] => Nat.le_refl _
+  | w :: ws => by
+    have ih := joinWords_short ws
+    rw [joinWords, List.length_append, List.map_cons, List.sum_cons]
+    split
+    · exact Nat.le_trans (Nat.le_succ _) (Nat.le_add_right _ _)
+    · rw [List.length_cons]
+      omega
+
+theorem joinLines_short : ∀ ls : List (List Char), (joinLines ls).length ≤ (ls.map fun l => l.length + 1).sum
+  | [] => Nat.le_refl _
+  | l :: ls => by
+    have ih := joinLines_short ls
+    rw [joinLines, List.length_append, List.map_cons, List.sum_cons]
+    split
+    · exact Nat.le_trans (Nat.le_succ _) (Nat.le_add_right _ _)
+    · rw [List.length_cons]
+      omega
+
+/-- Room for an expression. -/
+def KExpr.room : KExpr → Nat
+  | .lit n | .reg n => n + 2
+  | .bin _ a b => a.room + b.room + 5
+
+theorem KExpr.text_short : ∀ e : KExpr, e.text.length ≤ e.room
+  | .lit n => Nat.le_succ_of_le (decimal_short n)
+  | .reg n => regName_short n
+  | .bin _ a b => by
+    have h1 := a.text_short
+    have h2 := b.text_short
+    simp only [KExpr.text, KExpr.room, List.length_append, List.length_cons, List.length_nil]
+    omega
+
+/-- Room for a line of the code. -/
+def KLine.room : KLine → Nat
+  | .set r e => r + e.room + 8
+  | .atom (.load a b c) | .atom (.store a b c) | .atom (.allocS a b c) | .atom (.send a b c) => a + b + c + 32
+  | .atom (.take a b) | .atom (.present a b) | .atom (.payload a b) => a + b + 32
+  | .atom (.free a) | .atom (.ask a) | .atom (.assert a) | .ifL a | .whileL a => a + 32
+  | .atom .stop | .elseL | .endL => 32
+
+theorem KLine.text_short : ∀ l : KLine, l.text.length + 1 ≤ l.room
+  | .set r e => by
+    have h1 := regName_short r
+    have h2 := e.text_short
+    simp only [KLine.text, KLine.room, List.length_append, List.length_cons]
+    omega
+  | .ifL r | .whileL r => by
+    have h1 := regName_short r
+    simp only [KLine.text, KLine.room, List.length_append, List.length_cons, List.length_nil]
+    omega
+  | .elseL | .endL => Nat.le_of_ble_eq_true rfl
+  | .atom a => by
+    have h0 := joinWords_short a.words
+    have r := regName_short
+    have d := decimal_short
+    have d0 : (decimal 0).length ≤ 1 := d 0
+    have d1 : (decimal 1).length ≤ 2 := d 1
+    have w1 : "load".toList.length = 4 := rfl
+    have w2 : "store".toList.length = 5 := rfl
+    have w3 : "allocS".toList.length = 6 := rfl
+    have w4 : "free".toList.length = 4 := rfl
+    have w5 : "send".toList.length = 4 := rfl
+    have w6 : "ask".toList.length = 3 := rfl
+    have w7 : "take".toList.length = 4 := rfl
+    have w8 : "msgPresent".toList.length = 10 := rfl
+    have w9 : "msgPayload".toList.length = 10 := rfl
+    have w10 : "assert".toList.length = 6 := rfl
+    have w11 : "stop".toList.length = 4 := rfl
+    have w12 : "na".toList.length = 2 := rfl
+    rw [KLine.text]
+    generalize (joinWords a.words).length = N at h0 ⊢
+    cases a <;> simp only [Atom.words, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, w1, w2, w3, w4, w5,
+      w6, w7, w8, w9, w10, w11, w12] at h0 <;> simp only [KLine.room]
+    case load x a i => have := r x; have := r a; have := r i; omega
+    case store x a i => have := r x; have := r a; have := r i; omega
+    case allocS x a i => have := r x; have := r a; have := r i; omega
+    case free x => have := r x; omega
+    case send x a i => have := r x; have := r a; have := d i; omega
+    case ask x => have := r x; omega
+    case take x a => have := r x; have := r a; omega
+    case present x a => have := r x; have := r a; omega
+    case payload x a => have := r x; have := r a; omega
+    case assert x => have := r x; omega
+    case stop => omega
+
+/-- Room for a line of the header. -/
+def HLine.room (l : HLine) : Nat := 20 + (l.parts.2.map (· + 2)).sum
+
+theorem numbers_short : ∀ ns : List Nat,
+    ((ns.map decimal).map fun w => w.length + 1).sum ≤ (ns.map (· + 2)).sum
+  | [] => Nat.le_refl _
+  | n :: ns => by
+    have h1 := decimal_short n
+    have h2 := numbers_short ns
+    simp only [List.map_cons, List.sum_cons]
+    omega
+
+theorem HLine.kind_short (l : HLine) : l.parts.1.length ≤ 8 := by
+  cases l <;> exact Nat.le_of_ble_eq_true rfl
+
+theorem HLine.text_short (l : HLine) : (joinWords l.words).length + 1 ≤ l.room := by
+  have h1 := joinWords_short l.words
+  have h2 := numbers_short l.parts.2
+  have h3 := l.kind_short
+  have h4 : "declare".toList.length = 7 := rfl
+  rw [HLine.room]
+  generalize (joinWords l.words).length = N at h1 ⊢
+  simp only [HLine.words, List.map_cons, List.sum_cons, h4] at h1
+  omega
+
+theorem sum_short {α : Type} {f g : α → Nat} (h : ∀ a, f a ≤ g a) : ∀ l : List α, (l.map f).sum ≤ (l.map g).sum
+  | [] => Nat.le_refl _
+  | a :: l => by
+    simp only [List.map_cons, List.sum_cons]
+    exact Nat.add_le_add (h a) (sum_short h l)
+
+/-- A core text has no more characters than the rooms of its lines. -/
+theorem coreText_short (h : List HLine) (k : KCode) :
+    (coreText h k).toList.length ≤ (h.map HLine.room).sum + (k.lines.map KLine.room).sum := by
+  rw [coreText, String.toList_ofList]
+  refine Nat.le_trans (joinLines_short _) ?_
+  rw [List.map_append, List.map_map, List.map_map, List.sum_append]
+  exact Nat.add_le_add (sum_short HLine.text_short h) (sum_short KLine.text_short k.lines)
+
+end Gabbro.Core.Lang.M0a

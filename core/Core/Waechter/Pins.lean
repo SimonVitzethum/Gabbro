@@ -23,7 +23,8 @@ private meta def declarationHash (info : ConstantInfo) : UInt64 := Id.run do
         mixHash r (mixHash (hash rule.ctor) rule.rhs.hash)) 0)
   return mixHash (mixHash h payload.1) payload.2
 
-/-- The pin roots that must always be pinned: the goal, the B non-vacuity statement, the
+/-- The pin roots that must always be pinned: the goal, the B non-vacuity statement, what
+    compiling keeps in the first stage of the language, the
     `…Statement` pins outside tier 1 (one domain-coherence and five clause statements)
     and the collective root that hashes the guard configuration lists. `pinErrors` refuses a build whose pin table drops any of them, so a pin
     cannot be deleted silently. -/
@@ -36,6 +37,8 @@ public meta def requiredPinRoots : Array Name := #[
   `Gabbro.Core.Assumption.Clause.ClauseCompleteStatement,
   `Gabbro.Core.Assumption.Clause.ClauseDecisionStatement,
   `Gabbro.Core.Assumption.Clause.ClauseSatisfiableStatement,
+  `Gabbro.Core.Lang.M0a.StageCompilesStatement,
+  `Gabbro.Core.Lang.M0a.StagePreservesStatement,
   `Gabbro.Core.Waechter.waechterConfigPinRoot]
 
 /-- Pins the structural type and value of each named declaration and its full Core dependency graph.
