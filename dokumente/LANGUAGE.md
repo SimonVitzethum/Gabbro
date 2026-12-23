@@ -109,6 +109,12 @@ architecture lacks; there the form is refused or its result is computed by code.
 | `cpu.priority(p)` | `cr8` | `ICC_PMR_EL1` | threshold of the controller; `-` for local lines |
 | `on interrupt`, end | n: descriptor table, `iretq`, local controller EOI | n: vector table, `IAR`, `EOIR`, `eret` | n: `stvec`, claim, complete, `sret` |
 | `.unmaskable` | NMI | pseudo or real NMI where present | `Smrnmi` where present, else - |
+| `nested: true` | n: task priority register, then `sti` | n: `ICC_PMR_EL1`, then `daifclr` | n: threshold of the controller, then `sstatus` |
+| `period:` | n: the line masked at its controller, opened again by the timer | the same | the same |
+| `x.cause()`, `x.address()`, `x.position()` | number and error code, `cr2`, saved `rip` | `ESR_EL1`, `FAR_EL1`, `ELR_EL1` | `scause`, `stval`, `sepc` |
+| stack of `.fatal` | a stack of the interrupt stack table | n: the entry tests `sp`, then takes another | n: `sscratch`, then another `sp` |
+| `line: .counter` | performance interrupt of the local controller | interrupt of the PMU | `Sscofpmf` |
+| `.user_interrupts` | user interrupts, `uiret` | - | - |
 | `interrupts.call` | local controller, ICR | SGI | firmware call or IMSIC |
 | `timer.set` | deadline register or local counter | `CNTP_CVAL_EL0` | `stimecmp` or firmware call |
 | `time.now` | `rdtscp`, `lfence; rdtsc` | `isb`, `CNTVCT_EL0` | `rdtime` |
