@@ -67,16 +67,14 @@ pub fn Handshake.end(mut self: Handshake, proven: &[32]u8, their_proof: &[32]u8,
     their_key.verify_raw(their_last, proven, their_proof)?;
     let my_key = self.mine.mac_key("finished")?;
     defer { my_key.destroy(); }
-    let (mine, theirs) = data_keys.directions(&mut self.master, done)?;
-    let mut mine_now = mine;
-    let mut theirs_now = theirs;
+    let (mut mine, mut theirs) = data_keys.directions(&mut self.master, done)?;
     defer {
-        mine_now.destroy();
-        theirs_now.destroy();
+        mine.destroy();
+        theirs.destroy();
     }
-    let sender = records.sender(&mut mine_now)?;
+    let sender = records.sender(&mut mine)?;
     defer else { sender.close(); }
-    let receiver = records.receiver(&mut theirs_now)?;
+    let receiver = records.receiver(&mut theirs)?;
     return sender: sender, receiver: receiver, my_proof: my_key.tag_raw(my_last, done);
 }
 

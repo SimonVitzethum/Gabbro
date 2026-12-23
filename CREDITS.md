@@ -21,7 +21,7 @@ Rust is the largest source of the surface syntax and of the idea that ownership 
 | `match e { pattern => ... }`, `_`, `\|` between patterns | cases are written `.name(...)`; an arm is always a block |
 | `enum` with data in its variants | `union`, with cases |
 | `struct R;` without fields | `record R;` |
-| `impl Trait for Type`, `dyn Trait` | `implement I for T`, `dyn I`; `interface` for `trait` |
+| `impl Trait for Type`, `dyn Trait` and which traits it admits, `Trait::f(&x)` | `implement I for T`, `dyn I`, `I.f(&x)`; `interface` for `trait` |
 | `f::<T>(x)` | `f::[T](x)`; generic arguments stand in `[ ]` everywhere, the mark `::` only in expressions |
 | `loop`, `for x in xs`, `a..=b`, labelled loops | the same; `a ..= b`, labels without `'` |
 | `pub`, `use`, `use ... as n`, `const`, `static` | the same words; paths use `.`; a `static` that changes has the type of what protects it |

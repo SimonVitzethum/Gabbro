@@ -8,8 +8,8 @@ declare board: platform[ComputeBoard];
 
 fn multiply(starts: &[]u32, columns: &[]u32, values: &[]f32, x: &[]f32, y: &mut []f32) on grid(y.len, group: .best)
     requires starts.len == y.len + 1 && columns.len == values.len
-    requires forall r in 0 ..< starts.len: (starts[r] as usize) <= values.len
-    requires forall k in 0 ..< columns.len: (columns[k] as usize) < x.len
+    requires forall r in 0 ..< starts.len: starts[r] as usize <= values.len
+    requires forall k in 0 ..< columns.len: columns[k] as usize < x.len
 {
     let row = lane.index;
     let mut sum: f32 = 0.0;
@@ -25,8 +25,8 @@ type numbers = lent[[]f32, board.gpu, .read];
 pub fn product(queue: &mut accelerator.queue[board.gpu], starts: &indices, columns: &indices, values: &numbers,
         x: &numbers, y: &mut lent[[]f32, board.gpu, .read_write]) -> unit else Failed
     requires starts.len == y.len + 1 && columns.len == values.len
-    requires forall r in 0 ..< starts.len: (starts[r] as usize) <= values.len
-    requires forall k in 0 ..< columns.len: (columns[k] as usize) < x.len
+    requires forall r in 0 ..< starts.len: starts[r] as usize <= values.len
+    requires forall k in 0 ..< columns.len: columns[k] as usize < x.len
     uses device board.gpu, wait event, clock
 {
     let ticket = multiply.dispatch(queue, starts: starts, columns: columns, values: values, x: x, y: y) else {
