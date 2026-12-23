@@ -286,7 +286,8 @@ def raise (text : String) : Option Prog := do
   let link (n : Nat) : Name := 'c' :: decimal n
   let parties := (declLines text).filterMap fun | .outside n _ => some (party n) | _ => none
   let links := (ps.zip (List.range ps.length)).map fun x => (⟨link (x.2 + 1), qs.contains (x.2 + 1), party x.1⟩ : Link)
-  let p : Prog := ⟨true, [("a".toList, l - regs - depth)], parties, links, "m".toList, "a".toList, .done, []⟩
+  let p : Prog := ⟨true, [("a".toList, l - wholePages (regs + depth))], parties, links, "m".toList, "a".toList, .done,
+      []⟩
   let b ← raiseBody p.decls link (16 * gs.length + 64 * forms.length + 64) gs.dropLast [] .start
   return { p with body := b }
 

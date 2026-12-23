@@ -15,7 +15,7 @@ theorem admissibleStart_iff (s : State) :
     AdmissibleStart s ↔ s = State.at s.dom s.durRegion s.durable := by
   constructor
   · intro h
-    obtain ⟨hcells, hword, hheld, hended, hevents, helapsed, hnonces, hkeysUsed,
+    obtain ⟨hcells, hword, hheld, hended, hevents, hticks, hstarts, hnonces, hkeysUsed,
       hkeysOnce, hlocks, hasked, hmarked, hdurable, hdirty, hreceived, hprompted, haskedBy,
       hlockRank, hsecret, hwritten, hstarted, hacquiredAt, hacquiredDom, hshared, hstartDom,
       hnextTicket, hserving, hticket, hbypass, hsince, hrevoked, hcreator, hspawner,
@@ -23,7 +23,7 @@ theorem admissibleStart_iff (s : State) :
       hfreshFree, haliases, hregOf⟩ := h
     cases s
     simp only [State.at, State.empty, State.mk.injEq]
-    exact ⟨hcells, hword, hheld, trivial, hended, hevents, helapsed, hnonces, hkeysUsed,
+    exact ⟨hcells, hword, hheld, trivial, hended, hevents, hticks, hstarts, hnonces, hkeysUsed,
       hkeysOnce, hlocks, hasked, hmarked, hdurable, hdirty, hreceived, hprompted, haskedBy,
       hlockRank, hsecret, hwritten, hstarted, hacquiredAt, hacquiredDom, hshared, hstartDom,
       hnextTicket, hserving, hticket, hbypass, hsince, hrevoked, hcreator, hspawner, hforced,
@@ -31,7 +31,7 @@ theorem admissibleStart_iff (s : State) :
       hfreshFree, ⟨haliases, hregOf⟩⟩
   · intro h
     rw [h]
-    refine ⟨rfl, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_, rfl, rfl, rfl, rfl, rfl,
+    refine ⟨rfl, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_, rfl, rfl, rfl, rfl, rfl,
       rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
     · funext l
       show (if (State.empty s.dom s.durRegion).inDurable l then s.durable l else 0) =
@@ -47,7 +47,7 @@ theorem admissibleStart_iff (s : State) :
 /-- Every declared empty start is catalogue-conformant. -/
 theorem admissibleStart_empty (dom : Ctx → Domain) (dur : Option (Nat × Nat)) :
     AdmissibleStart (State.empty dom dur) := by
-  refine ⟨rfl, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_, rfl, rfl, rfl, rfl, rfl,
+  refine ⟨rfl, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_, rfl, rfl, rfl, rfl, rfl,
     rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
   · funext l
     show (0 : Nat) = (if (State.empty dom dur).inDurable l then 0 else 0)
@@ -108,7 +108,7 @@ theorem admissibleTCtl_freeInit (code : Code) :
 theorem State.at_zero (dom : Ctx → Domain) (dur : Option (Nat × Nat)) :
     State.at dom dur (fun _ => 0) = State.empty dom dur := by
   have hAdm : AdmissibleStart (State.at dom dur (fun _ => 0)) := by
-    refine ⟨rfl, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_, rfl, rfl, rfl, rfl, rfl,
+    refine ⟨rfl, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_, rfl, rfl, rfl, rfl, rfl,
       rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
     · funext l
       show (if (State.empty dom dur).inDurable l then (0 : Nat) else 0) =

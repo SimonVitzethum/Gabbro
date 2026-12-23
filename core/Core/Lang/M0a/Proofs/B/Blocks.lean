@@ -75,7 +75,7 @@ theorem owned_alloc {a : Name} {mu : Bool} {e : Num} (ihh : Owned d num h) (ih :
   rw [size_val (R := R.set n w) (set_val n hb) hb, ← hR1]
   refine fine_atom ⟨ho1.empty hf1.below (Nat.le_refl _), vs, s, ho1, hf.apart, hf.hold.length, ?_⟩ fun ev S hd => ?_
   · rw [e1]
-    exact Nat.le_trans (Nat.add_le_add hp.vars.held hcap) hm
+    exact Nat.le_trans (Nat.add_le_add hp.vars.held (wholePages_mono hcap)) hm
   cases hd with
   | granted =>
     rw [e1]

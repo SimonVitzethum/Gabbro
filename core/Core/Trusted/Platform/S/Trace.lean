@@ -56,6 +56,8 @@ structure SDecl where
   device : Nat → Bool := fun _ => false
   /-- The party and the level of each declared channel, as A's `Decl.channel`. -/
   channel : Nat → Option (Nat × Nat) := fun _ => none
+  /-- The text names the channel through the clock frequency open. -/
+  openFrequency : Bool := false
 
 /-- The label of what a party outside the image writes and may read: the clearance of an outside party, the level
     of the domain a device runs in. -/
@@ -115,6 +117,12 @@ structure SysIO where
   /-- The calls that wait for a thread to end, with the thread: such a call returns once it has (its own exit or its
       standstill after a stop), so what the caller does next comes after everything a thread it stopped did. -/
   awaits : Nat → List Nat → Option Nat := fun _ _ => none
+  /-- The bytes of a page: the host maps memory in whole pages. -/
+  pageBytes : Nat
+
+/-- The words of eight bytes the host gives away for a mapping of `len` bytes: those of the pages it lies on. -/
+def SysIO.mappedWords (io : SysIO) (len : Nat) : Nat :=
+  ((len + io.pageBytes - 1) / io.pageBytes * io.pageBytes + 7) / 8
 
 /-- The call `n` answered with `r` brings its thread's stores and its own to memory before it returns: it maps memory,
     or is an unmap answered with zero (the page is gone for every processor, so no store on its way outlives it). -/

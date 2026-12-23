@@ -65,11 +65,8 @@ theorem final_step_recv {u v : CSys} {e : Option CEv} (hfin : CodeFinal declIso 
   | physObsCF hno _ _ => simp only [hwEnd, hwIso, ↓reduceCtorEq] at hno
   | restore hno => simp only [hwEnd, hwIso, ↓reduceCtorEq] at hno
   | clockJump hlt =>
-      rename_i c0 d0
-      exact absurd hlt (by
-        show ¬ ((List.map Prod.snd (u.wallTimeline ++ [(c0, d0)])).sum <
-          (List.map Prod.snd u.wallTimeline).sum + d0)
-        simp only [List.map_append, List.sum_append, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]; omega)
+      obtain ⟨_, _, hlt⟩ := hlt
+      exact absurd hlt (Nat.lt_irrefl 0)
 
 /-- No context can act in a final state. -/
 theorem final_notEnabled {u : CSys} (hfin : CodeFinal declIso u) (c : Ctx) :

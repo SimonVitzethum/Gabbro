@@ -180,19 +180,9 @@ theorem refConfinementViolated : ∃ init steps, ¬ Confinement init steps := by
   change cap ∈ ([] : List Cap) at hheld
   cases hheld
 
-theorem refTimeIsolationViolated : ∃ iso runs, ¬ TimeIsolation iso runs := by
-  let iso : Domain → Prop := fun _ => True
-  let ra : Run := [.clockRead 0 5]
-  let rb : Run := [.clockRead 0 7]
-  let runs : State × Run → Prop := fun p => p.2 = ra ∨ p.2 = rb
-  let init : State := State.empty (fun _ => 0)
-  refine ⟨iso, runs, ?_⟩
-  intro hTI
-  have hdur : durOf 0 init ra = durOf 0 init rb := by rfl
-  have hobs := hTI (init, ra) (init, rb) (Or.inl rfl) (Or.inr rfl) 0 trivial hdur
-  change [5] = [7] at hobs
-  injection hobs with hhead
-  cases hhead
+theorem refClockPrefixViolated : ∃ iso clock runs, ¬ ClockPrefix iso clock runs := by
+  refine ⟨fun _ => True, fun _ _ => 0, fun p => p = (State.empty (fun _ => 0), [.clockRead 0 7]), fun h => ?_⟩
+  cases h _ rfl 0 0 7 rfl trivial
 
 theorem refBudgetsMetViolated : ∃ budget init steps, ¬ BudgetsMet budget init steps := by
   let budget : Domain → Option Nat := fun _ => some 0
@@ -260,7 +250,7 @@ theorem refFaithfulViolated : ∃ init steps, ¬ Faithful init steps := by
 theorem refNonEmpty : RefNonEmptyStatement := by
   refine ⟨refMemorySafeViolated, refRaceFreeViolated, refToctouFreeViolated,
     refLeakFreeViolated, refNoDownFlowViolated, refCryptoHygienicViolated,
-    refErasureViolated, refConfinementViolated, refTimeIsolationViolated,
+    refErasureViolated, refConfinementViolated, refClockPrefixViolated,
     refBudgetsMetViolated, refNIViolated, refClausesHoldViolated, refBoundsMetViolated,
     refFaithfulViolated, refSatisfyingRunNonTrivial⟩
 

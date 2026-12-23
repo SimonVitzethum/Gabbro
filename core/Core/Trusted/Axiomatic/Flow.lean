@@ -19,18 +19,16 @@ open Gabbro.Core.Ref
 def NoDownFlow (x : Execution) (chan : Nat → Nat) : Prop :=
   ∀ i c m ch r a, x.event i = some (.send c m ch r a) → Flows m.label (chan ch)
 
-/-- Cryptographic hygiene: no access touches a key cell; a crypto operation uses a key cell for its own
-    purpose, algorithm chosen by no outside answer, nonce from a nonce cell whose value no other operation
-    with the same key (base+gen) uses (without a nonce only the one operation with that key, a tag purpose apart), on a
-      held
-    handle with the claimed nonce the value the update `nf` names (the start word if none); a wrap takes a key cell
-    and writes at a live data cell outside the durable region (not code/key/nonce) through a held writable
-    handle; the key leaves only by wrap; a constant-time comparison reads no key cell; key/nonce/wrap cells
-    have positive size; no read/persist after a wrap (by index, as in A), nor comparison of its destination
-    against a different word, touches its destination before an event that reconverges that word
-    (`ConvergesAt`, as A's `Step.writeConverges`: a writing access, a zeroing or fresh creation, an
-    erasure or a fault; a drain, partial reset or undeclared write update the word but do not
-    reconverge it, as in A) (comparison against itself excepted). -/
+/-- Cryptographic hygiene: no access touches a key cell; a crypto operation uses a key cell for its own purpose,
+    algorithm chosen by no outside answer, nonce from a nonce cell whose value no other operation with the same key
+    (base+gen) uses (without a nonce only the one operation with that key, a tag purpose apart), on a held handle with
+    the claimed nonce the value the update `nf` names (the start word if none); a wrap takes a key cell and writes at a
+    live data cell outside the durable region (not code/key/nonce) through a held writable handle; the key leaves only
+    by wrap; a constant-time comparison reads no key cell; key/nonce/wrap cells have positive size; no read/persist
+    after a wrap (by index, as in A), nor comparison of its destination against a different word, touches its
+    destination before an event that reconverges that word (`ConvergesAt`, as A's `Step.writeConverges`: a writing
+    access, a zeroing or fresh creation, an erasure or a fault; a drain, partial reset or undeclared write update the
+    word but do not reconverge it, as in A) (comparison against itself excepted). -/
 def CryptoHygiene (x : Execution) : Prop :=
   (∀ i h e a d, x.event i = some (.access h e a d) →
     ∀ n size owner label purpose, x.Created n h.base size h.gen owner label .key purpose → False) ∧
@@ -119,21 +117,19 @@ def Execution.AnswersFor (x : Execution) (c : Ctx) (w base d i : Nat) : Prop :=
     (∀ u, k < u → u < i → x.event u ≠ some .crash ∧ x.event u ≠ some .crashWarm) ∧
     x.Created n base size gen d label kind purpose ∧ n < k ∧
     ∀ u size' gen' o l kd p, n < u → u < k → ¬ x.Created u base size' gen' o l kd p
-/-- Erasure: when a context switches out of a domain, every write of secret data (label above zero) that
-    domain answers for (`AnswersFor`: its own contexts made it in this start, or it owned the cell at the last crash)
-    before the switch into a cell that does not stay there with another context
-    (`StaysInDomain`) and is not the durable cell nobody holds (`LeftDurable`) has been erased before it: the word was
-    zeroed after
-    the write and happens-before the switch, or by a context that still runs in the domain at the switch and carries
-    the erasure when it leaves (erasure of a covering cell, a non-keeping creation covering it,
-    or a fault writing zero, counted by execution order as A counts them), or a crash lies between and the
-    word is outside the durable region. And, as in A (`SecretsErased`), every word written into a secret
-    cell of that domain still reached by the newest covering creation at its base, all covering creations
-    since the write keeping contents (a non-covering creation neither erases nor keeps), has been overwritten
-    since or a crash came outside the durable region; this part follows execution order. Outside data
-    carries no secret of the domain. The same two clauses, at every life-ending event (a free, a quarantine
-    or a revoke) of a cell, for the writes through that cell's handle: the word was zeroed before the cell
-    ends, so no trace of a secret outlives its cell. -/
+/-- Erasure: when a context switches out of a domain, every write of secret data (label above zero) that domain answers
+    for (`AnswersFor`: its own contexts made it in this start, or it owned the cell at the last crash) before the switch
+    into a cell that does not stay there with another context (`StaysInDomain`) and is not the durable cell nobody holds
+    (`LeftDurable`) has been erased before it: the word was zeroed after the write and happens-before the switch, or by
+    a context that still runs in the domain at the switch and carries the erasure when it leaves (erasure of a covering
+    cell, a non-keeping creation covering it, or a fault writing zero, counted by execution order as A counts them), or
+    a crash lies between and the word is outside the durable region. And, as in A (`SecretsErased`), every word written
+    into a secret cell of that domain still reached by the newest covering creation at its base, all covering creations
+    since the write keeping contents (a non-covering creation neither erases nor keeps), has been overwritten since or a
+    crash came outside the durable region; this part follows execution order. Outside data carries no secret of the
+    domain. The same two clauses, at every life-ending event (a free, a quarantine or a revoke) of a cell, for the
+    writes through that cell's handle: the word was zeroed before the cell ends, so no trace of a secret outlives its
+    cell. -/
 def Erasure (x : Execution) (outside : Ctx → Bool) : Prop :=
   (∀ i c d' shp, x.event i = some (.switchDomain c d' shp) → ∀ d, x.DomainAt c i d →
     ∀ w h e a dur, x.event w = some (.access h e a dur) → e.kind.writes = true → 0 < e.label →

@@ -381,18 +381,18 @@ theorem evClockRead_erfuellbar : ∃ (x : Execution) (d : Nat) (budget : Nat →
 
 /-- Satisfiable: the crypto bundle jointly — code with a keyed operation (`mac` at `0`)
     under hardware that satisfies the platform premises and every row `rowsOfText` yields for
-    such a text (3, 5, 7, 10, 12, 15, 18, 19, 23, 24–27, 29–31), row 23 by the pairing
+    such a text (3, 5, 7, 10, 12, 15, 18, 19, 23, 24–27, 29–31, 37), row 23 by the pairing
     key store and `mac (k, d) = a + b*d + c*d*d (mod 2^64)` of `Hw.CryptoOk_erfuellbar`
-    (its fields other than `mac`/`keyOf` are set to unit durations, the summed timeline
-    and the row fields; `CryptoOk` reads only `mac` and `keyOf`). -/
+    (its fields other than `mac`/`keyOf` are set to unit durations and the row fields; `CryptoOk` reads only `mac` and
+        `keyOf`). -/
 theorem crypto_satisfiable : ∃ (code : Code) (hw : Hw),
     (∃ pc r k d pu, code.instr pc = some (.mac r k d pu)) ∧ hw.CryptoOk ∧ hw.PlatformOk ∧
-    ∀ i ∈ ([3, 5, 7, 10, 12, 15, 18, 19, 23, 24, 25, 26, 27, 29, 30, 31] : List Nat),
+    ∀ i ∈ ([3, 5, 7, 10, 12, 15, 18, 19, 23, 24, 25, 26, 27, 29, 30, 31, 37] : List Nat),
       (catalogue i).holds hw := by
   obtain ⟨h0, hh0⟩ := Hw.CryptoOk_erfuellbar
   set code : Code := ⟨fun pc => if pc = 0 then some (.mac 0 0 0 0) else none, fun _ => 0⟩ with hcode
   set hw1 : Hw := { h0 with pageWords := 512, dur := (fun _ _ _ => 1), touch := (fun _ _ _ => 0) }
-  set hw2 : Hw := { hw1 with wall := (fun tl => tl.foldl (fun acc p => acc + p.2) 0) }
+  set hw2 : Hw := { hw1 with fixedFreq := true }
   set hw3 : Hw := { hw2 with dmaCoherent := true, iommuFlushOnRevoke := true, cpuFaults := false, faults := false }
   set hw4 : Hw := { hw3 with persistAtomic8 := true, specBarrier := true }
   set hw5 : Hw := { hw4 with
@@ -409,7 +409,7 @@ theorem crypto_satisfiable : ∃ (code : Code) (hw : Hw),
   intro i hi
   simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
   rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl
+    rfl | rfl | rfl
   · rfl
   · exact ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, rfl,
       fun _ _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ _ _ _ _ _ => rfl⟩
@@ -420,6 +420,7 @@ theorem crypto_satisfiable : ∃ (code : Code) (hw : Hw),
   · rfl
   · exact ⟨rfl, Nat.zero_lt_one⟩
   · exact hh0
+  · rfl
   · rfl
   · rfl
   · rfl

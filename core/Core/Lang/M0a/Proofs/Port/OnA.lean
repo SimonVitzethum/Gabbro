@@ -70,7 +70,7 @@ theorem port_step {u v : CSys} {e : Option CEv} (h : CStep code decl hw u e v) {
   | @act c i r l h1 h2 h3 h4 h5 h6 =>
     dsimp only at hs h1 h3 h4 h5 h6 ⊢
     obtain ⟨r', h7, h8⟩ := W.exec hs (hi _ _ h5) h6
-      (hw'.dur i (ua' (hw'.timingCell (s'.dom c))) (ctlView s' (ctl c) i)) (CSys.wallTimeline ⟨s', ctl, ua', tl'⟩)
+      (hw'.dur i (ua' (hw'.timingCell (s'.dom c))) (ctlView s' (ctl c) i)) (s'.clockTicks hw'.isolated c)
     have hfin : ¬ CodeFinal decl ⟨s', ctl, ua', tl'⟩ ∧ s'.started c = true ∧ s'.ended c = false := by
       cases hs
       exact ⟨h1, h3, h4⟩

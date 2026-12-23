@@ -10,7 +10,7 @@ public import Core.Trusted.Proofs.Ideal.Move.Contiguous
 
   What may differ is time (`SameButTime`, `SameStep`): durations, timing cells, the timeline, the measured times, and
   the contents of a transient run, which leaves nothing but time. A clock shows the same number in both runs, so the
-  rearranged run is one of A under some wall clock (`implAny`); a clock that shows the time of the rearranged run may
+  rearranged run is one of A under some clock (`implAny`); a clock that shows the time of the rearranged run may
   show another. The hardware's own acts stay where they are. A fault of a word that a hidden step of an open unit acts
   on is a reason for which that unit cannot stand in one piece, and so is a write-back between two writes of the word in
   one unit: the durable image would be another. A write-back of a word the unit only reads is none. So the theorem asks

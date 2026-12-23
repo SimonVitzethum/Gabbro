@@ -89,7 +89,8 @@ theorem noisy_contract : noisyModel.scontract noisyText = { S.blindContract with
   have h3 : [3, 5, 7, 9, 12, 13, 15, 17, 18, 19, 21, 22, 24, 25, 26, 27, 31, 32, 29, 30].contains 19 = true := rfl
   have h4 : [3, 5, 7, 9, 12, 13, 15, 17, 18, 19, 21, 22, 24, 25, 26, 27, 31, 32, 29, 30].contains 31 = true := rfl
   have h5 : [3, 5, 7, 9, 12, 13, 15, 17, 18, 19, 21, 22, 24, 25, 26, 27, 31, 32, 29, 30].contains 22 = true := rfl
-  simp only [CodeModel.scontract, noisy_os, noisy_rows, noisy_durable, hl, h1, h2, h3, h4, h5, Bool.not_true]
+  simp only [CodeModel.scontract, contractOf, noisy_os, noisy_rows, noisy_durable, hl, h1, h2, h3, h4, h5,
+      Bool.not_true]
 
 /-- The image, for the declarations `D`. -/
 def noisyImg (D : S.SDecl) : S.SImage :=

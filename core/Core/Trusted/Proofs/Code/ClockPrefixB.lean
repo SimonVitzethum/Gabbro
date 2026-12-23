@@ -4,13 +4,13 @@ public import Core.Trusted.Goal.Legs2
 public import Core.Trusted.Axiomatic.Thread.Exec
 public import Core.Trusted.Axiomatic.Timing
 public import Core.Trusted.Proofs.Code.IsolatedHw
+public import Core.Trusted.Proofs.Code.ClockTicks
+public import Core.Trusted.Proofs.Code.Time
 
-/- The clock prefix leg over machine B: a clock reading of a context whose deterministic domain
-   (`domainAtDet`) the text declares isolated equals the sum of the durations of that domain's events
-   strictly before the read. The pinned `Emits.clock` gives exactly this reading over tick and
-   transient indices, and every clock read of an execution of B comes from an `Emits.clock` of its
-   context's thread (an outside party emits none), so the leg needs no premise beyond the catalogue
-   rows (`isolated_hw_of_rowsHold`): no `noRestore`; the fault gates of the conjunct are carried unused. -/
+/- The time of machine B: every clock read of an execution comes from an `Emits.clock` of its context's thread (an
+   outside party emits none), so it is what the hardware's clock reads in that start of the ticks its context's clock
+   goes by. The clock prefix leg follows for a domain the text declares isolated, and with row 28 readings go
+   forward. -/
 
 @[expose] public section
 
@@ -18,97 +18,22 @@ namespace Gabbro.Core.Ref
 
 open Gabbro.Core.Axiomatic
 
-/-- An event's duration is its tick's duration, and zero when it has no tick. -/
-theorem Ev.duration_eq_tickOf_snd (e : Ev) : Ev.duration e = e.tickOf.elim 0 Prod.snd := by
-  cases e <;> rfl
-
-/-- The sum `filterMap` charges over a list is the sum of the charged values, zero where none. -/
-theorem filterMap_sum_eq_map_sum (l : List Nat) (f : Nat → Option Nat) :
-    (l.filterMap f).sum = (l.map fun k => (f k).elim 0 id).sum := by
-  induction l with
-  | nil => rfl
-  | cons a l ih =>
-    simp only [List.filterMap_cons, List.map_cons, List.sum_cons, ih]
-    cases f a with
-    | none => simp only [Option.elim, Nat.zero_add, ih]
-    | some b => simp only [Option.elim, List.sum_cons, List.sum_nil, Nat.add_zero, ih, id_eq]
-
-/-- One index's charge agrees on both readings of the pinned clock: the tick reading of
-    `elapsedWith` (ticks and transient runs, by the deterministic domain) and the duration reading
-    of the clock prefix leg (`Ev.duration`). -/
-theorem elapsedWith_term_eq (x : Execution) (dm i : Nat) :
-    ((x.event i).bind Ev.tickOf).elim 0
-        (fun p => if (match x.event i with | some e => x.domainAtDet e.ctx i | none => 0) = dm
-          then p.2 else 0) =
-      (((x.event i).bind fun e => if x.domainAtDet e.ctx i = dm then some (Ev.duration e) else none).elim
-        0 id) := by
-  cases hev : x.event i with
-  | none => simp only [Option.bind_none, Option.elim]
-  | some e =>
-    cases htk : e.tickOf with
-    | none =>
-      have hdur : Ev.duration e = 0 := by
-        have h := Ev.duration_eq_tickOf_snd e
-        rw [htk] at h
-        exact h
-      show e.tickOf.elim 0 (fun p => if x.domainAtDet e.ctx i = dm then p.2 else 0) =
-        (if x.domainAtDet e.ctx i = dm then some (Ev.duration e) else none).elim 0 id
-      rw [htk, hdur]
-      by_cases hd : x.domainAtDet e.ctx i = dm
-      · simp only [if_pos hd, Option.elim, id_eq]
-      · simp only [if_neg hd, Option.elim, id_eq]
-    | some p =>
-      have hdur : Ev.duration e = p.2 := by
-        have h := Ev.duration_eq_tickOf_snd e
-        rw [htk] at h
-        exact h
-      show e.tickOf.elim 0 (fun p => if x.domainAtDet e.ctx i = dm then p.2 else 0) =
-        (if x.domainAtDet e.ctx i = dm then some (Ev.duration e) else none).elim 0 id
-      rw [htk, hdur]
-      by_cases hd : x.domainAtDet e.ctx i = dm
-      · simp only [if_pos hd, Option.elim, id_eq]
-      · simp only [if_neg hd, Option.elim, id_eq]
-
-/-- The pinned clock's elapsed time is the clock prefix leg's duration sum. -/
-theorem elapsedWith_domainAtDet (x : Execution) (dm : Nat) :
-    ∀ i, x.elapsedWith (fun k => match x.event k with | some e => x.domainAtDet e.ctx k | none => 0) dm i =
-      (((List.range i).filterMap fun j => (x.event j).bind fun e =>
-        if x.domainAtDet e.ctx j = dm then some (Ev.duration e) else none)).sum := by
-  intro i
-  rw [filterMap_sum_eq_map_sum]
-  induction i with
-  | zero => rfl
-  | succ i ih =>
-    have hsucc : ∀ f' : Nat → Nat, x.elapsedWith f' dm (i + 1) =
-        x.elapsedWith f' dm i + ((x.event i).bind Ev.tickOf).elim 0
-          (fun p => if f' i = dm then p.2 else 0) := by
-      intro f'
-      unfold Execution.elapsedWith
-      rw [List.range_succ, List.map_append, List.sum_append]
-      simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, Nat.add_zero]
-    rw [hsucc, ih, List.range_succ, List.map_append, List.sum_append]
-    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, Nat.add_zero]
-    rw [elapsedWith_term_eq]
-
 /-- A clock read in a context's thread is an `Emits.clock` of that thread: the pinned premise is
     the thread's own. Every other thread step emits a different event, and what follows the end of
     a context (`StopTail`) is a tick, a touch or an answer. -/
 theorem thread_clockRead {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {t : TCtl}
     {evs : List (Nat × Ev)} {i : Nat} {v : Nat} (h : Thread x code hw c t evs)
     (hm : (i, .clockRead c v) ∈ evs) :
-    (hw.isolated (x.domainAtDet c i) = false → v = hw.wall (x.timelineBefore i)) ∧
-      (hw.isolated (x.domainAtDet c i) = true →
-        v = x.elapsedWith (fun k => match x.event k with | some e => x.domainAtDet e.ctx k | none => 0)
-          (x.domainAtDet c i) i) := by
+    v = hw.clock (x.startNo i) (x.clockTicks hw.isolated c i) ∧ ∃ pc r, code.instr pc = some (.clock r) := by
   induction h with
   | done t => cases hm
   | silent dm w _ _ _ _ _ _ _ ih => exact ih hm
-  | emit dm w _ _ hem _ _ _ ih =>
+  | emit dm w _ hi hem _ _ _ ih =>
     rw [List.mem_cons] at hm
     rcases hm with hhead | hm
     · cases hhead
       cases hem with
-      | clock r v0 hprem => exact hprem
+      | clock r v0 hprem => exact ⟨hprem, _, r, hi⟩
     · exact ih hm
   | tick _ _ _ ih =>
     rw [List.mem_cons] at hm
@@ -203,32 +128,62 @@ theorem thread_clockRead {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {t : 
     · cases congrArg Prod.snd hhead
     · exact ih hm
 
-/-- The B clock prefix leg: every clock reading of a context whose deterministic domain the text
-    declares isolated equals the sum of that domain's event durations strictly before the read.
-    Under the same fault gates as the A leg (`clockPrefixA`); no `noRestore` premise is needed,
-    because the pinned `Emits.clock` charges ticks and transient runs by `domainAtDet` and nothing
-    else enters the reading. -/
-theorem clockPrefixB {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hp : M.accepts p)
-    (hrows : Gabbro.Core.Goal.CodeModel.rowsHold M p h) (hfaults : h.faults = false)
-    (hcpu : h.cpuFaults = false) :
-    Gabbro.Core.Axiomatic.ClockPrefix (fun d => DeclLine.isolated d ∈ declLines p) (M.execsB p h) := by
-  intro x hx i c v hev hiso
-  have hisoTrue : h.isolated (x.domainAtDet c i) = true := isolated_hw_of_rowsHold hrows _ hiso
+/-- Every clock read of an execution of B is what the hardware's clock shows in its start of the ticks its context's
+    clock goes by, and the code holds a clock instruction. -/
+theorem execB_clockRead {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} {x : Execution} (hx : M.execsB p h x)
+    {i c v : Nat} (hev : x.event i = some (.clockRead c v)) :
+    v = h.clock (x.startNo i) (x.clockTicks h.isolated c i) ∧ ∃ pc r, (M.code p).instr pc = some (.clock r) := by
   obtain ⟨hxE, _⟩ := hx
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hper, _⟩ := hxE
   obtain ⟨evs, ⟨hevOf, -, -⟩, hnonout, hout⟩ := hper c
   have hm : (i, .clockRead c v) ∈ evs := hevOf i (.clockRead c v) hev (Or.inl ⟨rfl, rfl⟩)
-  by_cases houtc : (M.decl p).outside c = false
-  · have hthread := (hnonout houtc).1
-    exact ((thread_clockRead hthread hm).2 hisoTrue).trans
-      (elapsedWith_domainAtDet x (x.domainAtDet c i) i)
-  · have houtc' : (M.decl p).outside c = true := by
-      cases hc' : (M.decl p).outside c with
-      | false => exact absurd hc' houtc
-      | true => rfl
-    rcases hout houtc' (i, .clockRead c v) hm with
+  cases houtc : (M.decl p).outside c with
+  | false => exact thread_clockRead (hnonout houtc).1 hm
+  | true =>
+    rcases hout houtc (i, .clockRead c v) hm with
       (⟨_, h⟩ | ⟨_, _, h, _⟩ | ⟨_, _, h, _⟩ | h | h |
        ⟨_, _, _, _, _, _, h, _⟩ | ⟨_, _, _, _, _, _, _, h, _⟩ |
        ⟨_, _, _, h, _⟩ | ⟨_, _, _, h, _⟩ | ⟨_, _, _, h, _⟩ | ⟨_, _, h⟩ | ⟨_, h⟩) <;> cases h
+
+/-- The clock prefix leg over B: a clock reading of a context whose deterministic domain the text declares isolated is
+    the hardware's reading, in the start the read lies in, of that domain's own ticks since the last crash before it. -/
+theorem clockPrefixB {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw}
+    (hrows : Gabbro.Core.Goal.CodeModel.rowsHold M p h) :
+    Gabbro.Core.Axiomatic.ClockPrefix (fun d => DeclLine.isolated d ∈ declLines p) h.clock (M.execsB p h) := by
+  intro x hx i c v hev hiso
+  have h1 := (execB_clockRead hx hev).1
+  rw [clockTicks_eq, isolated_hw_of_rowsHold hrows _ hiso] at h1
+  exact h1
+
+/-- Readings go forward over B: with row 28 for a text that reads the clock, every reading is below `2 ^ 64`, and a
+    later one of the same start is no smaller, in the common time and in a domain's own. -/
+theorem clockForwardB {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw}
+    (hclk : (∃ pc r, (M.code p).instr pc = some (.clock r)) → 28 ∈ M.rowsOf p)
+    (hrows : Gabbro.Core.Goal.CodeModel.rowsHold M p h) :
+    Gabbro.Core.Axiomatic.ClockForward h.isolated (M.execsB p h) := by
+  intro x hx i c v hev
+  obtain ⟨hv, hcl⟩ := execB_clockRead hx hev
+  have h28 := hrows.1 28 (hclk hcl)
+  refine ⟨?_, fun j c' v' hij hev' hno hd => ?_⟩
+  · obtain ⟨n, _, h1⟩ := h28
+    rw [hv]
+    exact (h1 _).2.1 _
+  · obtain ⟨hv', -⟩ := execB_clockRead hx hev'
+    have hq : (fun (p : Ctx × Nat) k => !h.isolated (x.domainAtDet c' j) || x.domainAtDet p.1 k == x.domainAtDet c' j) =
+        fun p k => !h.isolated (x.domainAtDet c i) || x.domainAtDet p.1 k == x.domainAtDet c i := by
+      rcases hd with ⟨h1, h2⟩ | h1
+      · rw [h1, h2]
+        rfl
+      · rw [h1]
+    obtain ⟨⟨ext, he⟩, hs⟩ := ticksBy_grow
+      (q := fun p k => !h.isolated (x.domainAtDet c i) || x.domainAtDet p.1 k == x.domainAtDet c i)
+      (Nat.le_of_lt hij) fun k h1 h2 => by
+        rcases Nat.eq_or_lt_of_le h1 with h3 | h3
+        · subst h3
+          exact crashAt_false (by rw [hev]; exact nofun) (by rw [hev]; exact nofun)
+        · obtain ⟨h4, h5⟩ := hno k h3 h2
+          exact crashAt_false h4 h5
+    rw [hv, hv', hs, clockTicks_eq, clockTicks_eq, hq, he]
+    exact clock_mono h28 _ _ _
 
 end Gabbro.Core.Ref

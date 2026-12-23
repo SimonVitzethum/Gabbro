@@ -49,6 +49,7 @@ namespace Gabbro.Core.Ref
   timingCell := aHw.timingCell
   touch := aHw.touch
   wall := aHw.wall
+  clock := aHw.clock
   isolated := fun d => if d = 0 then false else true
   hash := aHw.hash
   confined := aHw.confined

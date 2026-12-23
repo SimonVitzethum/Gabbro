@@ -53,7 +53,7 @@ theorem room_fits (h : Holds P R B L p) {g s w : Nat} (hs : InHand M (.allocS g 
   constructor
   · have h6 : L.map Prod.snd = as.map (wordsOf R) := by rw [h2, List.map_map]; rfl
     rw [h6]
-    refine Nat.le_trans (Nat.add_le_add_right (owned_sum (wordsOf R) vs x as h1 fun a ha => ?_) _) h5
+    refine Nat.le_trans (Nat.add_le_add (owned_sum (wordsOf R) vs x as h1 fun a ha => ?_) (le_wholePages _)) h5
     obtain ⟨_, ws, h7⟩ := h3 a ha
     obtain ⟨v, hv, n, l, h8, h9, h10⟩ := h4 a ws h7
     exact ⟨v, hv, n, l, h8, h9, by rw [wordsOf, h7]; exact h10⟩

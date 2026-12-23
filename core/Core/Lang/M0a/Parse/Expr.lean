@@ -29,6 +29,7 @@ inductive Raw where
   | bin (o : Op) (a b : Raw)
   | cmp (o : CmpOp) (a b : Raw)
   | conj (a b : Raw)
+  | list (es : List (Option Name × Raw))
 
 /-- A parser. -/
 abbrev Parser (α : Type) := List Tok → Res (α × List Tok)
@@ -156,6 +157,10 @@ def pPrimary : Nat → Parser Raw
   | _ + 1, .int k :: ts => .ok (.int k, ts)
   | _ + 1, .key "true" :: ts => .ok (.name "true".toList, ts)
   | _ + 1, .mark "." :: .ident x :: ts => .ok (.dot x, ts)
+  | n + 1, .mark "[" :: ts => do
+    let (es, ts) ← pArgs n ts
+    let (_, ts) ← takeMark "]" ts
+    return (.list es, ts)
   | n + 1, .mark "(" :: ts => do
     let (e, ts) ← pExpr n ts
     let (_, ts) ← takeMark ")" ts

@@ -53,7 +53,8 @@ theorem hostOf_ok (hp : p.Ok) : S.OsOk (M.scontract p.text) (hostOf M p.text) :=
   have hz : osOfText p.text = 0 := by
     have hd := hp.headed
     exact foldl_keep fun d h => by have := hd d h; cases d <;> first | exact this.elim | rfl
-  exact S.osOk_refusingOs (by rw [CodeModel.scontract, hz]; rfl) (by rw [CodeModel.scontract, hz]; rfl)
-    (by rw [CodeModel.scontract, hz]; rfl)
+  exact S.osOk_refusingOs (by rw [CodeModel.scontract, contractOf, hz]; rfl)
+      (by rw [CodeModel.scontract, contractOf, hz]; rfl)
+    (by rw [CodeModel.scontract, contractOf, hz]; rfl)
 
 end Gabbro.Core.Lang.M0a.OnS.Forward

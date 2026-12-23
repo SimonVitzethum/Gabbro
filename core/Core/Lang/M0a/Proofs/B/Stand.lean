@@ -266,17 +266,17 @@ def Safely (M : Nat) (s : Atom) (N : Regs) : Prop :=
     | .more x h => absurd h x.off
     | _ => True
 
-/-- The words behind the handle registers are those of the living arrays. -/
-theorem own_sum {f : Nat → Reg} : ∀ {vs : Homes} {s : Vals} {m : Nat → Option (List Nat)},
+/-- The words behind the handle registers, in whole pages, are those of the living arrays. -/
+theorem own_pages {f : Nat → Reg} : ∀ {vs : Homes} {s : Vals} {m : Nat → Option (List Nat)},
     (∀ k ws, m k = some ws → ∃ v ∈ vs.zip s, ∃ a n l, v.1.2 = .arr a n ∧ f a = k ∧ v.2.2 = .arr l ∧
       ws.length = max 1 l.length) → ∀ l : List Nat, l.Nodup →
-    (l.map fun k => ((m k).map List.length).getD 0).sum ≤ s.held := by
+    (l.map fun k => wholePages (((m k).map List.length).getD 0)).sum ≤ s.held := by
   have bare : ∀ {m : Nat → Option (List Nat)}, (∀ k, m k = none) → ∀ l : List Nat,
-      (l.map fun k => ((m k).map List.length).getD 0).sum = 0 := by
+      (l.map fun k => wholePages (((m k).map List.length).getD 0)).sum = 0 := by
     intro m h l
     induction l with
     | nil => rfl
-    | cons k l ih => rw [List.map_cons, List.sum_cons, ih, h k]; rfl
+    | cons k l ih => rw [List.map_cons, List.sum_cons, ih, h k]; exact wholePages_zero
   intro vs
   induction vs with
   | nil =>
@@ -301,7 +301,7 @@ theorem own_sum {f : Nat → Reg} : ∀ {vs : Homes} {s : Vals} {m : Nat → Opt
       by_cases hx : ∃ a n us, v.2 = .arr a n ∧ x.2 = .arr us
       · obtain ⟨a, n, us, h1, h2⟩ := hx
         -- the array of the first variable apart from the others
-        have hc : Vals.held (x :: s) = max 1 us.length + Vals.held s := by
+        have hc : Vals.held (x :: s) = wholePages (max 1 us.length) + Vals.held s := by
           rw [Vals.held, List.map_cons, List.sum_cons, h2]
           rfl
         have ha : ((m (f a)).map List.length).getD 0 ≤ max 1 us.length ∨ ∃ e ∈ vs.zip s, ∃ b n l, e.1.2 = .arr b n ∧
@@ -326,14 +326,16 @@ theorem own_sum {f : Nat → Reg} : ∀ {vs : Homes} {s : Vals} {m : Nat → Opt
               · cases h1.symm.trans h3
                 exact absurd h4.symm hka
               · exact ⟨e, he, b, n', l', h3, h4, h5⟩) (l.erase (f a)) (hl.erase _)
-          have he : ((l.erase (f a)).map fun k => (((if k = f a then none else m k).map List.length).getD 0)) =
-              (l.erase (f a)).map fun k => ((m k).map List.length).getD 0 := List.map_congr_left fun k hk => by
+          have he : ((l.erase (f a)).map fun k => wholePages (((if k = f a then none else m k).map List.length).getD
+              0)) =
+              (l.erase (f a)).map fun k => wholePages (((m k).map List.length).getD 0) := List.map_congr_left fun k hk
+                  => by
             rw [if_neg (List.Nodup.mem_erase_iff hl |>.mp hk).1]
           rw [he] at h'
           rw [hc]
           by_cases hm : f a ∈ l
           · rw [((List.perm_cons_erase hm).map _).sum_nat, List.map_cons, List.sum_cons]
-            exact Nat.add_le_add ha h'
+            exact Nat.add_le_add (wholePages_mono ha) h'
           · rw [List.erase_of_not_mem hm] at h'
             exact Nat.le_trans h' (Nat.le_add_left _ _)
         · rw [hc]
@@ -355,6 +357,13 @@ theorem own_sum {f : Nat → Reg} : ∀ {vs : Homes} {s : Vals} {m : Nat → Opt
           · exact ⟨e, he, b, n', l', h3, h4, h5, h6⟩
         · rw [Vals.held, Vals.held, List.map_cons, List.sum_cons]
           exact Nat.le_add_left _ _
+
+/-- The words behind the handle registers are at most those of the living arrays. -/
+theorem own_sum {f : Nat → Reg} {vs : Homes} {s : Vals} {m : Nat → Option (List Nat)}
+    (h : ∀ k ws, m k = some ws → ∃ v ∈ vs.zip s, ∃ a n l, v.1.2 = .arr a n ∧ f a = k ∧ v.2.2 = .arr l ∧
+      ws.length = max 1 l.length) (l : List Nat) (hl : l.Nodup) :
+    (l.map fun k => ((m k).map List.length).getD 0).sum ≤ s.held :=
+  Nat.le_trans (sum_wholePages _ l) (own_pages h l hl)
 
 /-- The registers of a new start, of the machine. -/
 structure Regs.Reset (M : Regs) : Prop where
@@ -406,7 +415,7 @@ theorem Prog.Ok.stand {p : Prog} (hp : p.Ok) {M0 : Regs} (h0 : M0.Reset)
         refine ⟨fun hb => h4 (hw.symm.trans hb), (h3.arr a (hs a (.head _))).trans h6, fun l hl => ?_⟩
         show _ + z.2.num (wordReg p.text w) ≤ _
         rw [hw]
-        exact Nat.le_trans (Nat.add_le_add_right (hsum h7 l hl) _) h8
+        exact Nat.le_trans (Nat.add_le_add (hsum h7 l hl) (le_wholePages _)) h8
       | free a => exact ⟨fun hb => h4 ((h3.arr a (hs a (.head _))).symm.trans hb), trivial⟩
       | send q v c => exact ⟨fun hb => h4 fun he => hb ((h3.num q (hs q (.head _))).trans he), trivial⟩
       | more x on => exact (x.off on).elim

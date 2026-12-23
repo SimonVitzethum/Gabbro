@@ -78,14 +78,14 @@ theorem Roomy.handles (h : Roomy R B L) : ∃ l : List Nat, l.Nodup ∧ L = l.ma
     rw [h6, h9]
     exact List.mem_map.mpr ⟨a, ha, rfl⟩
 
-/-- The rooms fit into the memory next to a new array. -/
+/-- The rooms fit into the memory next to a new array, in whole pages. -/
 theorem Roomy.fits (h : Roomy R B L) {a s w : Nat} (hi : InHand M (.allocS a s w) R) :
-    (L.map Prod.snd).sum + R.num w ≤ M := by
+    (L.map fun c => wholePages c.2).sum + wholePages (R.num w) ≤ M := by
   obtain ⟨_, vs, t, h1, _, _, h2⟩ := hi
   obtain ⟨l, h3, rfl⟩ := h.handles
   refine Nat.le_trans (Nat.add_le_add_right ?_ _) h2
   rw [List.map_map]
-  exact own_sum (f := id) (m := R.arr) (fun k ws hk => by
+  exact own_pages (f := id) (m := R.arr) (fun k ws hk => by
     obtain ⟨v, hv, n, l, h4, h5, h6⟩ := h1 k ws hk
     exact ⟨v, hv, k, n, l, h4, rfl, h5, h6⟩) l h3
 
@@ -93,7 +93,7 @@ theorem Roomy.fits (h : Roomy R B L) {a s w : Nat} (hi : InHand M (.allocS a s w
 structure Within (M : Nat) (u : Mid) : Prop where
   fine : u.over = false → FineOn (Sound M) u.rest u.regs u.now
   roomy : Roomy u.regs u.base u.rooms
-  sum : (u.rooms.map Prod.snd).sum ≤ M
+  sum : (u.rooms.map fun c => wholePages c.2).sum ≤ M
 
 theorem setArr_arr (R : Regs) (a b : Nat) (w : Option (List Nat)) : (R.setArr a w).arr b = if b = a then w else R.arr b := rfl
 
@@ -146,7 +146,7 @@ theorem Within.step (h : Within M u) (hs : u.Step e v) : Within M v := by
     | @drop R B L a k K ws h1 =>
       refine Nat.le_trans ?_ h.sum
       by_cases hc : (B a, ws.length) ∈ L
-      · rw [((List.perm_cons_erase hc).map Prod.snd).sum_nat, List.map_cons, List.sum_cons]
+      · rw [((List.perm_cons_erase hc).map fun c => wholePages c.2).sum_nat, List.map_cons, List.sum_cons]
         exact Nat.le_add_left _ _
       · rw [List.erase_of_not_mem hc]
     | _ => exact h.sum

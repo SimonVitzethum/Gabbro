@@ -58,17 +58,10 @@ namespace Carries
 variable {x y : Execution} {n : Nat} (L : Carries x y n)
 include L
 
-theorem clocked (c : Ctx) {i : Nat} (hi : i < n) :
-    y.elapsedWith (fun k => match y.event k with | some e => y.domainAtDet e.ctx k | .none => 0) (y.domainAtDet c i) i =
-      x.elapsedWith (fun k => match x.event k with | some e => x.domainAtDet e.ctx k | .none => 0)
-        (x.domainAtDet c i) i := by
-  rw [L.domainDet c hi]
-  refine L.elapsedWith (Nat.le_of_lt hi) _ fun k p hk _ => ?_
-  have hk := Nat.lt_trans hk hi
-  rw [L.event k hk]
-  cases x.event k with
-  | none => rfl
-  | some e => exact L.domainDet _ hk
+theorem clockTicks (isolated : Nat → Bool) (c : Ctx) {i : Nat} (hi : i < n) :
+    y.clockTicks isolated c i = x.clockTicks isolated c i := by
+  rw [clockTicks_eq, clockTicks_eq, L.domainDet c hi]
+  exact L.ticksBy (Nat.le_of_lt hi) fun k p hk _ => by rw [L.domainDet p.1 (Nat.lt_trans hk hi)]
 
 theorem emits {hw : Hw} {dur : Instr → Nat} {c : Ctx} {i : Nat} (hi : i < n) {t t' : TCtl} {ins : Instr} {e : Ev}
     (h : Emits x hw dur c i t ins e t') : Emits y hw dur c i t ins e t' := by
@@ -109,10 +102,7 @@ theorem emits {hw : Hw} {dur : Instr → Nat} {c : Ctx} {i : Nat} (hi : i < n) {
   | clock r v h1 =>
       have hd := L.domainDet c hi
       rw [← hd]
-      refine .clock r v ⟨fun h => ?_, fun h => ?_⟩
-      · rw [L.timelineBefore hi']
-        exact h1.1 (by rw [← hd]; exact h)
-      · exact (h1.2 (by rw [← hd]; exact h)).trans (L.clocked c hi).symm
+      exact .clock r v (by rw [L.startNo hi', L.clockTicks _ c hi]; exact h1)
   | crypto key nonce purpose algo nv ai nf h1 h2 =>
       refine .crypto key nonce purpose algo nv ai nf (aut h1) ?_
       cases nonce with
@@ -259,13 +249,7 @@ theorem transient {code : Code} {hw : Hw} {c : Ctx} {i : Nat} (hi : i < n) {dn :
       exact .emit lab h1 h2 h3 h4 h5 (L.emits hi h6) h7 (by rw [L.durRegion, L.upTo hi']; exact h8) ih
   | clock lab h1 h2 h3 h4 _ ih =>
       simp only [← L.view _ hi', ← L.touchOf _ _ hi'] at ih ⊢
-      refine .clock lab h1 h2 h3 ?_ ih
-      obtain ⟨dm, h5, h6, h7⟩ := h4
-      refine ⟨dm, L.domainAt hi h5, by rw [L.timelineBefore hi']; exact h6, fun h => ?_⟩
-      obtain ⟨f, h8, h9⟩ := h7 h
-      refine ⟨f, fun k e p hk he hp => ?_, by rw [L.elapsedWith hi' dm fun _ _ _ _ => rfl]; exact h9⟩
-      have hk' := Nat.lt_trans hk hi
-      exact L.domainAt hk' (h8 k e p hk (by rw [← L.event k hk']; exact he) hp)
+      exact .clock lab h1 h2 h3 (by rw [L.startNo hi', L.clockTicks _ c hi]; exact h4) ih
   | stale idx h1 h2 h3 h4 _ ih =>
       simp only [← L.view _ hi', ← L.touchOf _ _ hi'] at ih ⊢
       refine .stale idx h1 h2 (by rw [L.bypassAt hi']; exact h3) ?_ ih

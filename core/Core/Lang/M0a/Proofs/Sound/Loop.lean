@@ -272,7 +272,8 @@ theorem Prog.Ok.sound {p : Prog} (hp : p.Ok) : p.Sound := fun _ h => by
   obtain ⟨_, ways, h1, _⟩ := hp.checked
   exact (good_all p.body h1 start_of h).1
 
-/-- At every moment of a run of an accepted program its living arrays take at most the `memory` of its domain. -/
+/-- At every moment of a run of an accepted program its living arrays take in whole pages at most the
+    `memory` of its domain. -/
 theorem Prog.Ok.within {p : Prog} (hp : p.Ok) {tr : List Exchange} {s : Vals} (h : p.Runs p.number tr (.cut s)) :
     s.held ≤ p.decls.memory := by
   obtain ⟨_, ways, h1, _⟩ := hp.checked

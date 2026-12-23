@@ -16,13 +16,12 @@ namespace Gabbro.Core.Goal
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-/-- Not degenerate. Accepted programs exist; selected rows can hold; conditional premise bundles hold
-    accepted at full strength. Every S/A/B event, step and transient kind occurs
-    in an accepted run, except the kinds rows 24–27 and 29/31 (and, for the texts that select them,
-    rows 28/30) forbid: accepted texts select those rows, so
-    their steps occur only without the row (the refuters below). Each breakable leg is broken by a refused
-    program (well-formed texts except where noted). Ideal/probabilistic premises are satisfiable
-    non-trivially; each bound kind is broken by a refused program declaring only it. -/
+/-- Not degenerate. Accepted programs exist; selected rows can hold; conditional premise bundles hold accepted at full
+    strength. Every S/A/B event, step and transient kind occurs in an accepted run, except the kinds rows 24–27 and
+    29/31 (and, for the texts that select them, rows 28/30) forbid: accepted texts select those rows, so their steps
+    occur only without the row (the refuters below). Each breakable leg is broken by a refused program (well-formed
+    texts except where noted). Ideal/probabilistic premises are satisfiable non-trivially; each bound kind is broken by
+    a refused program declaring only it. -/
 
 def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   M.NonVacuousHead ∧
@@ -73,6 +72,13 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     12 ∉ rowsOfText p ∧ 7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧ 19 ∈ rowsOfText p ∧
     24 ∈ rowsOfText p ∧ 25 ∈ rowsOfText p ∧ 26 ∈ rowsOfText p ∧ 27 ∈ rowsOfText p ∧
     29 ∈ rowsOfText p ∧ 31 ∈ rowsOfText p ∧ ForcedRowsBut12 M p) ∧
+  -- The frequency: a text with a secret that states neither row 37 nor the open channel is refused for that alone; with
+  -- either of the two one is accepted.
+  (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ SecretTrigger M p ∧ 37 ∉ rowsOfText p ∧ opensFrequency p = false ∧
+    7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧ 19 ∈ rowsOfText p ∧
+    24 ∈ rowsOfText p ∧ 25 ∈ rowsOfText p ∧ 26 ∈ rowsOfText p ∧ 27 ∈ rowsOfText p ∧
+    29 ∈ rowsOfText p ∧ 31 ∈ rowsOfText p ∧ ForcedRowsBut37 M p) ∧
+  (∀ b, ∃ p, M.accepts p ∧ SecretTrigger M p ∧ opensFrequency p = b) ∧
   (∀ bus, ∃ p c, decide (2 ^ 64 ≤ c) = bus ∧ ¬ M.accepts p ∧ WellFormedText p ∧ (M.decl p).outside c = true ∧
     (32 * (c % 2 ^ 64)) ∉ rowsOfText p ∧ 7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧ 19 ∈ rowsOfText p ∧
     24 ∈ rowsOfText p ∧ 25 ∈ rowsOfText p ∧ 26 ∈ rowsOfText p ∧ 27 ∈ rowsOfText p ∧

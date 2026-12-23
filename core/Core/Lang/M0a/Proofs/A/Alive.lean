@@ -99,7 +99,7 @@ theorem Alive.within (h : Alive p hw u) : LiveWithin u.ref 0 p.limit := by
     obtain ⟨h4, h5⟩ := hp.away ho
     rw [h.tidy.owner b x h1, h.dom, h4] at h3
     exact h5 h3
-  refine Nat.le_trans ?_ (show p.decls.memory ≤ p.limit by rw [Prog.limit, Nat.add_assoc]; exact Nat.le_add_right _ _)
+  refine Nat.le_trans ?_ (show p.decls.memory ≤ p.limit from Nat.le_add_right _ _)
   obtain ⟨_, _, _, _, ⟨_, _, h1, _⟩ | ⟨_, h1, _⟩⟩ := h.stand hp hw'
   · cases bs with
     | nil => exact Nat.zero_le _

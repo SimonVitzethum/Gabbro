@@ -223,23 +223,7 @@ theorem TransientB.determined (R : Into x y c i) (hfr : (x.free i).isSome = true
     | @clock _ _ _ _ _ _ _ cr' v' _ lab' hi' _ _ hv' h₂ =>
       cases hj hs hi hi'
       have : v = v' := by
-        obtain ⟨dm, h1, h2, h3⟩ := hv
-        obtain ⟨dm', h1', h2', h3'⟩ := hv'
-        cases R.domain h1 h1'
-        rw [R.timelineBefore (Nat.le_refl i)] at h2'
-        cases hiso : hw.isolated dm with
-        | false => exact (h2 hiso).trans (h2' hiso).symm
-        | true =>
-          obtain ⟨f, hf, h4⟩ := h3 hiso
-          obtain ⟨g, hg, h5⟩ := h3' hiso
-          rw [h4, h5]
-          refine congrArg (· + _) (R.elapsedWith (Nat.le_refl i) dm fun k p hk hp => ?_).symm
-          obtain ⟨e, he, hp⟩ := Option.bind_eq_some_iff.mp hp
-          have he' : e.ofHw = false ∧ e.ctx = p.1 := by cases e <;> cases hp <;> exact ⟨rfl, rfl⟩
-          have h6 := hf k e p hk he hp
-          have h7 := hg k e p hk (R.old hk he) hp
-          rw [← he'.2] at h6 h7
-          exact ((R.prior hk he he'.1).domain h6 h7).symm
+        rw [hv, hv', R.startNo (Nat.le_refl i), R.clockTicks]
       subst this
       have hd' := hs.put cr v 0 0
       rw [R.viewData hs, R.touchData hs hd'] at h₂

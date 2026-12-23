@@ -41,11 +41,10 @@ def Ev.WritesMem : Ev → Nat → Prop
   | .wrap _ _ dest, l => l = dest
   | _, _ => False
 
-/-- Spatial safety of accesses: an access lies inside the extent of the cell of its
-    handle, inside the 64-bit address word, the cell was created before the access, and
-    a write needs the write right and never goes to a cell of code. A queued device write is
-    a write (`kind = .write`, as in A) and is checked exactly as a writing access, so
-    incoherent DMA is no less checked than coherent. -/
+/-- Spatial safety of accesses: an access lies inside the extent of the cell of its handle, inside the 64-bit address
+    word, the cell was created before the access, and a write needs the write right and never goes to a cell of code. A
+    queued device write is a write (`kind = .write`, as in A) and is checked exactly as a writing access, so incoherent
+    DMA is no less checked than coherent. -/
 def SpatialAccess (x : Execution) : Prop :=
   (∀ i h e a d, x.event i = some (.access h e a d) →
     (e.kind.writes = true → h.write = true) ∧ e.loc < 2 ^ 64 ∧
@@ -78,18 +77,15 @@ def Execution.Reclaims (x : Execution) (i : Nat) (h : Handle) : Prop :=
     ∃ r c h' shp, x.event r = some (.revoke c h' shp) ∧ h'.base = h.base ∧ h'.gen = h.gen ∧ Hb x r i ∧
       ¬ x.CrashBetween r i
 
-/-- Temporal safety: every handle-using event (other than grant/share, see `Confined`/`SharesConfined`)
-uses a held handle of a cell alive there, or frees a revoked cell (`Reclaims`); a wrap destination and crypto nonce
-  cell likewise. A drain
-lands a pending device write present at its word (the newest one for `drainDev`, the named one for
-`drainDevTo`): no drain of an empty queue. The newest
-queued device write a drain takes: its cell alive at the write, not ended before the drain, and its handle
-not lost by the writing context after the write and before the drain without a giving-back in between
-(loss need not happen-before the drain; lost-given-back-lost bars it even without a happens-before path,
-as A's index-ordered `Usable` recheck bars it; a protect/revoke/free/quarantine between bars it); a
-read-only handle is never healed by a protect (protect is loss and, for read-only alone, giving-back, so
-any such loss bars the drain; in the package `SpatialAccess` bars a read-only writing device write). A
-cell is ended at most once and created once. -/
+/-- Temporal safety: every handle-using event (other than grant/share, see `Confined`/`SharesConfined`) uses a held
+handle of a cell alive there, or frees a revoked cell (`Reclaims`); a wrap destination and crypto nonce cell likewise. A
+drain lands a pending device write present at its word (the newest one for `drainDev`, the named one for `drainDevTo`):
+no drain of an empty queue. The newest queued device write a drain takes: its cell alive at the write, not ended before
+the drain, and its handle not lost by the writing context after the write and before the drain without a giving-back in
+between (loss need not happen-before the drain; lost-given-back-lost bars it even without a happens-before path, as A's
+index-ordered `Usable` recheck bars it; a protect/revoke/free/quarantine between bars it); a read-only handle is never
+healed by a protect (protect is loss and, for read-only alone, giving-back, so any such loss bars the drain; in the
+package `SpatialAccess` bars a read-only writing device write). A cell is ended at most once and created once. -/
 def Temporal (x : Execution) : Prop :=
   (∀ i ev c h, x.event i = some ev → ev.Uses c h → x.Holds c h i ∧ x.LiveAt i h.base h.gen ∨ x.Reclaims i h) ∧
   (∀ i c key dest, x.event i = some (.wrap c key dest) →
@@ -150,12 +146,11 @@ def Execution.StartedAt (x : Execution) (c : Ctx) (i : Nat) : Prop :=
     ∀ k, s < k → k < i → x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm
 
 /-- Erasures and the words of comparisons, nonces and wraps are ordered: an access or device write of a context of the
-program through a handle, or the drain of one, and an erasure of its cell are ordered by happens-before, so no access
-    of the program sees or leaves half-erased data (an outside party's are not: what it writes is no secret of the
-    program, what it reads it was cleared for, and only the revoke after the erasure orders them, as in A); and a
-    word a comparison, a nonce or a wrap touches is ordered by
-    happens-before with every access or other such event
-    that writes it and with every erasure of its cell, as A's race freedom orders them. -/
+    program through a handle, or the drain of one, and an erasure of its cell are ordered by happens-before, so no
+    access of the program sees or leaves half-erased data (an outside party's are not: what it writes is no secret of
+    the program, what it reads it was cleared for, and only the revoke after the erasure orders them, as in A); and a
+    word a comparison, a nonce or a wrap touches is ordered by happens-before with every access or other such event that
+    writes it and with every erasure of its cell, as A's race freedom orders them. -/
 def ErasesOrdered (x : Execution) : Prop :=
   (∀ i j h e a d c h', x.event i = some (.access h e a d) → x.event j = some (.erase c h') →
     x.StartedAt e.ctx i → ¬ x.TakenOver e.ctx j → h'.base = h.base → h'.gen = h.gen → Hb x i j ∨ Hb x j i) ∧
@@ -180,8 +175,7 @@ def ErasesOrdered (x : Execution) : Prop :=
     Hb x i j ∨ Hb x j i
 
 /-- The answer `a` is the current answer to its question at event `i`: it is an answer that happened before `i`, and no
-other answer to the same question for the
-    same context lies between. -/
+    other answer to the same question for the same context lies between. -/
 def Execution.Current (x : Execution) (a i : Nat) : Prop :=
   ∃ c m, x.event a = some (.recv c m) ∧ Hb x a i ∧ ¬ x.CrashBetween a i ∧
     ∀ b m', x.event b = some (.recv c m') → m'.qid = m.qid → b ≠ a → ¬ (Hb x a b ∧ Hb x b i)
@@ -269,12 +263,11 @@ def JoinEnded (x : Execution) : Prop :=
       k < j → x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm
 
 /-- Reads-from is real for the reads that name their source: an access that names the event it reads from names a write
-access to the same address, or an allocation
-    or erasure that set it to zero, or a fault that set the word, each occurring before it and none of them happening
-    after it, and the value it returns is the one
-    written there. A plain read (`rf = none`) is not bound by this leg over abstract executions; it is bound
-    by `FaithfulB`, which ties its value to the start word (and a named source to that source, coherently). A run that
-    breaks this is still a run of B; it violates this guarantee. -/
+    access to the same address, or an allocation or erasure that set it to zero, or a fault that set the word, each
+    occurring before it and none of them happening after it, and the value it returns is the one written there. A plain
+    read (`rf = none`) is not bound by this leg over abstract executions; it is bound by `FaithfulB`, which ties its
+    value to the start word (and a named source to that source, coherently). A run that breaks this is still a run of B;
+    it violates this guarantee. -/
 def ReadsFromReal (x : Execution) : Prop :=
   ∀ j h e a d i, x.event j = some (.access h e a d) → e.rf = some i →
     (∃ h' e' a' d', x.event i = some (.access h' e' a' d') ∧ e'.kind.writes = true ∧ e'.loc = e.loc ∧
@@ -304,10 +297,9 @@ def ReadsFromReal (x : Execution) : Prop :=
     (x.ResetsAt i e.loc ∧ i < j ∧ ¬ Hb x j i ∧ (e.kind = .read → e.value = 0))
 
 /-- A crash ends the memory of its start, as on S and in A: an event of a program context uses, grants or shares no
-handle to a cell created before a crash that lies
-    between the creation and the event (the durable cell is created again after a crash, and keeps its contents); and
-    every cell that overlaps the durable region the
-    text declares (`dur`: word address and number of words) is that region and keeps its contents (`KeepsAt`). -/
+    handle to a cell created before a crash that lies between the creation and the event (the durable cell is created
+    again after a crash, and keeps its contents); and every cell that overlaps the durable region the text declares
+    (`dur`: word address and number of words) is that region and keeps its contents (`KeepsAt`). -/
 def CrashScoped (x : Execution) (outside : Ctx → Bool) (dur : Option (Nat × Nat)) : Prop :=
   (∀ i e c h, x.event i = some e → (e.Uses c h ∨ (∃ d a shp, e = .grant c d h a shp) ∨ ∃ d shp, e = .share c d h shp) →
     outside c = false → ∀ a size owner label kind purpose, x.Created a h.base size h.gen owner label kind purpose →

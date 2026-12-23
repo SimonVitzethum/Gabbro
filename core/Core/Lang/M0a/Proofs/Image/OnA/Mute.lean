@@ -57,7 +57,7 @@ theorem act_run {i : Instr} {r : Nat → Option Step} {l : Ctl} (hc : Calm decl 
     rw [he] at this
     cases this) hc.main h0 he hi (h _ _)
   have hl : upd u.ctl 0 l 0 = l := upd_self ..
-  exact ⟨_, _, _, _, _, _, .cons _ hs (.refl _), ⟨_, u.wallTimeline, _, i.readsArrival,
+  exact ⟨_, _, _, _, _, _, .cons _ hs (.refl _), ⟨_, (u.ref.clockTicks hw.isolated 0), _, i.readsArrival,
     exec_eq (h _ _) (by show upd u.ctl 0 l 0 = l; exact hl), rfl, rfl⟩, rfl, hl⟩
 
 /-- An instruction that shows nothing. -/

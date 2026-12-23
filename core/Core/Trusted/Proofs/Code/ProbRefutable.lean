@@ -21,7 +21,10 @@ def emptyCode : Code := { instr := fun _ => none, entry := fun _ => 0 }
 def plainHw : Hw :=
   { dur := fun _ _ => 1, timingCell := fun _ => 0, touch := fun w _ _ => w, isolated := fun _ => false,
     hash := fun a b => a + b, confined := fun _ => false, faults := false,
-    outsideTouches := fun _ => false, wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, cpuFaults := false, crashes := false, specBarrier := false, mca := false, memPartitioned := fun _ => true, corePartitioned := fun _ => true, stableHw := true, imageIntact := true, noPartialReset := true, zeroesFresh := true }
+    outsideTouches := fun _ => false, wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0,
+    clock := fun _ _ => 0, cpuFaults := false, crashes := false, specBarrier := false, mca := false,
+        memPartitioned := fun _ => true, corePartitioned := fun _ => true, stableHw := true, imageIntact := true,
+        noPartialReset := true, zeroesFresh := true }
 
 /-- Declarations with the given probabilistic bounds and nothing else. -/
 def probDecl (ends : List (Ctx × Nat × Nat × Nat)) : Decl :=
@@ -251,8 +254,8 @@ theorem wait_of_valid_idle (A : Adversary) (hA : A.ValidF true emptyCode privacy
         simp only [idleStart] at hstart
         cases hstart
       | clockJump hdev =>
-        simp only [plainHw, List.foldl_append, List.foldl_cons, List.foldl_nil] at hdev
-        exact absurd hdev (Nat.lt_irrefl _)
+        obtain ⟨_, _, hdev⟩ := hdev
+        exact absurd hdev (Nat.lt_irrefl 0)
       | undSet _ _ _ hstart _ _ _ =>
         simp only [idleStart] at hstart
         cases hstart

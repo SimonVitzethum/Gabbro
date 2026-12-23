@@ -1,5 +1,7 @@
 module
 
+public import Core.Trusted.Proofs.Platform.S.Whole.Pages
+public import Core.Lang.M0a.Proofs.Decls.Pages
 public import Core.Lang.M0a.Proofs.Image.Run.Step
 public import Core.Lang.M0a.Proofs.Image.Conjuncts
 public import Core.Lang.M0a.Proofs.Run.Rows
@@ -55,11 +57,6 @@ theorem tells_start {I : Img} {T : Mid → Due → Pt → Prop} {o : Mid} {d₀ 
     {hw : S.SHw} (R : Runs I T o d₀) (H : Host I img os hw) : Tells I T o img [] (S.SState.start os) :=
   ⟨nofun, nofun, nofun, o, d₀, _, alive_start R H, o, Told.nil, behind_self fun b n => (R.plain b n).1⟩
 
-/-- Whole pages for `x` bytes. -/
-theorem round_up (x : Nat) : x ≤ (x + 4095) / 4096 * 4096 := by
-  have h : x + 4095 < (x + 4095) / 4096 * 4096 + 4096 := Nat.lt_div_mul_add (Nat.succ_pos 4095)
-  exact Nat.le_of_lt_succ (Nat.lt_of_add_lt_add_right (n := 4095) h)
-
 theorem own_high : ownBase + (8 * 2 ^ 28 + 4095) ≤ 2 ^ 47 := by
   rw [ownBase]
   exact Nat.le_of_ble_eq_true rfl
@@ -95,15 +92,22 @@ variable (M : CodeModel) (hr : M.srules = srules) (ho : M.ownMemory = ownMemory)
 
 include ho in
 /-- What the loader maps for a program. -/
+theorem loaded_text (hp : p.Ok) : M.loaded p.text =
+    if p.code.slots = 0 then [] else [(ownBase, (8 * p.code.slots + 4095) / 4096 * 4096)] := by
+  have h3 : (8 * p.code.slots + 4095) / 4096 * 4096 ≤ 8 * 2 ^ 28 + 4095 :=
+    Nat.le_trans (Nat.div_mul_le_self _ _) (Nat.add_le_add_right (Nat.mul_le_mul_left 8 hp.small.2.1) _)
+  rw [CodeModel.loaded_page, ho, ownMemory_text]
+  split
+  · rfl
+  · exact in_range (ownBase, (8 * p.code.slots + 4095) / 4096 * 4096) (Nat.le_refl _) own_page (Nat.mul_mod_left _ _)
+      (Nat.le_trans (Nat.add_le_add_left h3 _) own_high)
+
+include ho in
+/-- The private memory lies in what the loader maps. -/
 theorem loaded_own (hp : p.Ok) (h0 : p.code.slots ≠ 0) :
     ∃ n, 8 * p.code.slots ≤ n ∧ (8 * ownWord, n) ∈ M.loaded p.text := by
   refine ⟨_, round_up (8 * p.code.slots), ?_⟩
-  have h3 : (8 * p.code.slots + 4095) / 4096 * 4096 ≤ 8 * 2 ^ 28 + 4095 :=
-    Nat.le_trans (Nat.div_mul_le_self _ _) (Nat.add_le_add_right (Nat.mul_le_mul_left 8 hp.small.2.1) _)
-  rw [CodeModel.loaded, ho, ownMemory_text, if_neg h0,
-    in_range (ownBase, (8 * p.code.slots + 4095) / 4096 * 4096) (Nat.le_refl _)
-      own_page (Nat.mul_mod_left _ _)
-      (Nat.le_trans (Nat.add_le_add_left h3 _) own_high)]
+  rw [loaded_text M ho hp, if_neg h0]
   exact List.mem_singleton.mpr rfl
 
 /-- The machine a text admits, as far as the image needs it. -/
@@ -114,7 +118,7 @@ theorem prog_hw (hp : p.Ok) {hw : S.SHw} (hh : M.hwOkS p.text hw) : (hw.freeTold
   have row : ∀ {i}, i ∈ rowsNamed ∨ i = 29 ∨ i = 30 → i % 32 = i → ∃ j ∈ M.rowsOfS p.text, j % 32 = i :=
     fun {i} h h' => ⟨i, hp.rows h, h'⟩
   have named : ∀ {i}, i ∈ rowsNamed → i % 32 = i → ∃ j ∈ M.rowsOfS p.text, j % 32 = i := fun h => row (.inl h)
-  obtain ⟨h, hrow, _, told, _, _, _, _, _, _, hfault, _, _, _, _, _, _, _, r7, r18, _, r29, r30, _, _, r24, r25, r26,
+  obtain ⟨h, hrow, _, told, _, _, _, _, _, _, hfault, _, _, _, _, _, _, _, _, r7, r18, _, r29, r30, _, _, r24, r25, r26,
     r27, _, _, hconf, _⟩ := hh
   refine ⟨told, Bool.eq_false_iff.mpr fun hf => ?_, r7 (named (row_named ?_) rfl), r29 (row (.inr (.inl rfl)) rfl),
     r30 (row (.inr (.inr rfl)) rfl), r18 (named (row_named ?_) rfl), r24 (named (row_named ?_) rfl),
@@ -133,8 +137,8 @@ theorem prog_os (hp : p.Ok) {os : S.Os} (hos : S.OsOk (M.scontract p.text) os) :
   have hz : osOfText p.text = 0 := by
     have hd := hp.headed
     exact foldl_keep fun d h => by have := hd d h; cases d <;> first | exact this.elim | rfl
-  refine ⟨by rw [CodeModel.scontract, hz]; rfl, by rw [CodeModel.scontract, hz]; rfl,
-    by rw [CodeModel.scontract, hz]; rfl, fun x => ?_, hos.zeroesMaps ?_, fun h0 => ?_⟩
+  refine ⟨by rw [CodeModel.scontract, contractOf, hz]; rfl, by rw [CodeModel.scontract, contractOf, hz]; rfl,
+    by rw [CodeModel.scontract, contractOf, hz]; rfl, fun x => ?_, hos.zeroesMaps ?_, fun h0 => ?_⟩
   · rw [hos.persists]
     simp only [CodeModel.scontract, hp.headed.durable]
   · rw [contract_zeroes]

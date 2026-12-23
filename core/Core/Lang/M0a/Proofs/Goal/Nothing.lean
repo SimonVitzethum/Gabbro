@@ -100,15 +100,14 @@ section model
 variable (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
 
 theorem goal_clockPrefixA : ∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false →
-    h.noRestore = true →
-    Gabbro.Core.Ref.ClockPrefix (fun d => DeclLine.isolated d ∈ declLines p)
+    Gabbro.Core.Ref.ClockPrefix (fun d => DeclLine.isolated d ∈ declLines p) h.clock
       (fun sr => ∃ (ctl : Ctx → Ctl) (ua : Nat → Nat) (es : List (Option CEv)) (u : CSys),
         ReachesBy (M.step p h) ⟨sr.1, ctl, ua, []⟩ es u ∧ sr.2 = emitted CEv.emit es) :=
-  fun _ _ _ hh hf hc hr => clockPrefixA hh hf hc hr
+  fun _ _ _ hh _ _ => clockPrefixA hh
 
 theorem goal_clockPrefixB : ∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false →
-    Gabbro.Core.Axiomatic.ClockPrefix (fun d => DeclLine.isolated d ∈ declLines p) (M.execsB p h) :=
-  fun _ _ hp hh hf hc => clockPrefixB hp hh hf hc
+    Gabbro.Core.Axiomatic.ClockPrefix (fun d => DeclLine.isolated d ∈ declLines p) h.clock (M.execsB p h) :=
+  fun _ _ _ hh _ _ => clockPrefixB hh
 
 include ha
 

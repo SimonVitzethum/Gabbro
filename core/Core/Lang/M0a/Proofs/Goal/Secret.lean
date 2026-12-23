@@ -228,7 +228,7 @@ theorem goal_secureFree : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFault
       fun x hx i c m hm => ((hx.2.2.2.1 i c m hm).1).trans (hl _), probA_of M ha he hp hh ?_ hs.1 hsafe,
     probB_of M ha he hp hh (fun x hx => hx.1) (fun x hx => hx.2.1)
       fun x hx i c m hm => ((hx.2.2.2.1 i c m hm).1).trans (hl _)⟩, cls.probGuarantees, cls.probGuaranteesB⟩
-  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -,
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -,
     hf, -⟩ := hs
   exact hf
 

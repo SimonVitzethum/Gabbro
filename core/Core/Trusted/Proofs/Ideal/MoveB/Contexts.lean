@@ -29,7 +29,7 @@ inductive ThreadAny (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl →
       x.LateAt evs → p.ins = ins → p.ticked = false →
       ThreadAny x code hw c { t' with owed := some p } evs → ThreadAny x code hw c t evs
   | emit {t t' : TCtl} {ins : Instr} {i : Nat} {e : Ev} {evs : List (Nat × Ev)} (p : Pending) (dur : Instr → Nat)
-      (w : List (Ctx × Nat) → Nat) :
+      (w : Nat → List (Ctx × Nat) → Nat) :
       t.owed = none → code.instr t.pc = some ins →
       Emits x (Hw.under hw w) dur c i (t.atJoin code.joinAt) ins e t' → p.ins = ins → p.ticked = false →
       ThreadAny x code hw c { t' with owed := some p } evs → ThreadAny x code hw c t ((i, e) :: evs)
@@ -72,13 +72,13 @@ section
 
 variable {x : Execution} {code : Code} {hw : Hw} {c : Ctx}
 
-/-- An instruction runs as it does under some wall clock. -/
+/-- An instruction runs as it does under some clock. -/
 theorem Emits.under {dur : Instr → Nat} {i : Nat} {t t' : TCtl} {ins : Instr} {e : Ev}
     (h : Emits x hw dur c i t ins e t') : ∃ w, Emits x (Hw.under hw w) dur c i t ins e t' := by
   cases h with
-  | clock r v h1 => exact ⟨fun _ => v, .clock (hw := Hw.under hw fun _ => v) r v ⟨fun _ => rfl, fun h => nomatch h⟩⟩
-  | crypto key nonce purpose algo nv ai nf h1 h2 => exact ⟨fun _ => 0, .crypto key nonce purpose algo nv ai nf h1 h2⟩
-  | _ => refine ⟨fun _ => 0, ?_⟩; constructor <;> assumption
+  | clock r v h1 => exact ⟨fun _ _ => v, .clock (hw := Hw.under hw fun _ _ => v) r v rfl⟩
+  | crypto key nonce purpose algo nv ai nf h1 h2 => exact ⟨fun _ _ => 0, .crypto key nonce purpose algo nv ai nf h1 h2⟩
+  | _ => refine ⟨fun _ _ => 0, ?_⟩; constructor <;> assumption
 
 theorem StopTail.any {dm i : Nat} {t : TCtl} {evs : List (Nat × Ev)} (h : Ended x hw c dm i t evs) :
     TailAny hw c evs :=

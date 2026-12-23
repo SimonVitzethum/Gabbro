@@ -2,10 +2,13 @@ module
 
 public import Core.Trusted.Proofs.AB.Run.Sim
 public import Core.Trusted.Proofs.AB.Read.Timing
+public import Core.Trusted.Proofs.Code.ClockTicks
+public import Core.Trusted.Proofs.Code.Time
 
 /-
   The timing of the reading follows A's timing: at every point of a run of A, the states of the timing cells
-  B reads before the next event are A's, and so is the timeline of the ticks before it.
+  B reads before the next event are A's, and so are the timeline before it, the number of the start and the ticks
+  the clocks go by.
 -/
 
 @[expose] public section
@@ -121,43 +124,6 @@ def tickDom (dom : Ctx → Domain) (dR : Option (Nat × Nat)) (run : Run) (k : N
   | some (.spec c _ _ _ _ _ _) => ((State.empty dom dR).after (run.take k)).dom c
   | _ => 0
 
-/-- A naming of domains right at the ticks and at the transient runs is right at every event that charges time. -/
-theorem tickOf_domainAt {x : Execution} {f : Nat → Nat} {n : Nat}
-    (hF : ∀ k c' d rd, k < n → x.event k = some (.tick c' d rd) → x.DomainAt c' k (f k))
-    (hFspec : ∀ k c' pc n' cell w ds sc, k < n → x.event k = some (.spec c' pc n' cell w sc ds) →
-      x.DomainAt c' k (f k)) :
-    ∀ k e p, k < n → x.event k = some e → e.tickOf = some p → x.DomainAt p.1 k (f k) := by
-  intro k e p hk he hp
-  cases e with
-  | tick c' d rd => cases hp; exact hF k _ _ _ hk he
-  | spec c' pc n' cell w sc ds => cases hp; exact hFspec k _ _ _ _ _ _ _ hk he
-  | _ => cases hp
-
-theorem apply_elapsed_tick (s : State) (c : Ctx) (dur d : Nat) (rd : Bool) :
-    (Step.apply s (.tick c dur rd)).elapsed d = s.elapsed d + (if s.dom c = d then dur else 0) := by
-  show (upd s.elapsed (s.dom c) (s.elapsed (s.dom c) + dur)) d = _
-  unfold upd
-  by_cases h : s.dom c = d
-  · subst h
-    rw [if_pos rfl, if_pos rfl]
-  · rw [if_neg (fun e => h e.symm), if_neg h, Nat.add_zero]
-
-theorem apply_elapsed_spec (s : State) (c pc n cell w ds : Nat) (sc : List TChoice) (d : Nat) :
-    (Step.apply s (.spec c pc n cell w sc ds)).elapsed d = s.elapsed d + (if s.dom c = d then ds else 0) := by
-  show (upd s.elapsed (s.dom c) (s.elapsed (s.dom c) + ds)) d = _
-  unfold upd
-  by_cases h : s.dom c = d
-  · subst h
-    rw [if_pos rfl, if_pos rfl]
-  · rw [if_neg (fun e => h e.symm), if_neg h, Nat.add_zero]
-
-theorem apply_elapsed_notick (s : State) (r : Step) (h : ∀ c dur rd, r ≠ .tick c dur rd)
-    (hspec : ∀ c pc n cell w sc ds, r ≠ .spec c pc n cell w sc ds)
-    (hr : ∀ snap : Snap, r ≠ .restore snap) :
-    (r.apply s).elapsed = s.elapsed := by
-  cases r <;> first | rfl | exact absurd rfl (h _ _ _) | exact absurd rfl (hspec _ _ _ _ _ _ _) |
-    exact absurd rfl (hr _)
-
 theorem apply_archElapsed_tick (s : State) (c : Ctx) (dur d : Nat) (rd : Bool) :
     (Step.apply s (.tick c dur rd)).archElapsed d =
       s.archElapsed d + (if s.dom c = d then dur else 0) := by
@@ -174,59 +140,71 @@ theorem apply_archElapsed_notick (s : State) (r : Step) (h : ∀ c dur rd, r ≠
   cases r <;> first | rfl | exact absurd rfl (h _ _ _) | exact absurd rfl (hr _)
 
 theorem readStep_tickOf {s : State} {evs : List Ev} {r : Step} (h : ∀ c dur rd, r ≠ .tick c dur rd)
-    (hspec : ∀ c pc n cell w sc ds, r ≠ .spec c pc n cell w sc ds)
-    (hr : ∀ snap : Snap, r ≠ .restore snap) :
+    (hspec : ∀ c pc n cell w sc ds, r ≠ .spec c pc n cell w sc ds) :
     (readStep s evs r).tickOf = none := by
+  cases r <;> first | rfl | exact absurd rfl (h _ _ _) | exact absurd rfl (hspec _ _ _ _ _ _ _)
+
+theorem apply_ticks_notick (s : State) (r : Step) (h : ∀ c dur rd, r ≠ .tick c dur rd)
+    (hspec : ∀ c pc n cell w sc ds, r ≠ .spec c pc n cell w sc ds) (h1 : r ≠ .crash) (h2 : r ≠ .crashWarm) :
+    (r.apply s).ticks = s.ticks := by
   cases r <;> first | rfl | exact absurd rfl (h _ _ _) | exact absurd rfl (hspec _ _ _ _ _ _ _) |
-    exact absurd rfl (hr _)
+    exact absurd rfl h1 | exact absurd rfl h2
 
-theorem elapsedWith_succ (x : Execution) (f : Nat → Nat) (dm j : Nat) :
-    x.elapsedWith f dm (j + 1) =
-      x.elapsedWith f dm j + ((x.event j).bind Ev.tickOf).elim 0 fun p => if f j = dm then p.2 else 0 := by
-  unfold Execution.elapsedWith
-  rw [List.range_succ, List.map_append, List.sum_append]
-  simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, Nat.add_zero]
+/-- One more step whose clock entry is `(c, dm, d)`: the ticks both sides keep grow alike. -/
+theorem ticks_push {q : Domain → Bool} {B : List (Ctx × Nat)} {A : List (Ctx × Domain × Nat)} {c dm d : Nat}
+    (h : B = (A.filter fun p => q p.2.1).map fun p => (p.1, p.2.2)) :
+    B ++ ((some (c, d)).filter fun _ => q dm).toList =
+      ((A ++ [(c, dm, d)]).filter fun p => q p.2.1).map fun p => (p.1, p.2.2) := by
+  rw [List.filter_append, List.map_append, ← h]
+  congr 1
+  cases hq : q dm with
+  | true =>
+    have h1 : ([(c, dm, d)].filter fun p => q p.2.1) = [(c, dm, d)] := List.filter_cons_of_pos hq
+    rw [h1]
+    rfl
+  | false =>
+    have h1 : ([(c, dm, d)].filter fun p => q p.2.1) = [] :=
+      List.filter_cons_of_neg fun h2 => Bool.false_ne_true (hq.symm.trans h2)
+    rw [h1]
+    rfl
 
-/-- The time B charges a domain in the reading, each tick to the domain A charges it to, is A's elapsed
-    time of the domain. -/
-theorem elapsed_read (dom : Ctx → Domain) (run : Run)
-    (hres : ∀ snap : Snap, .restore snap ∉ run) :
-    ∀ τ, τ ≤ run.length → ∀ d, (readX dom dR ua run).elapsedWith (tickDom dom dR run) d τ =
-      ((State.empty dom dR).after (run.take τ)).elapsed d := by
+/-- At every point of the run the reading is in A's start, and the ticks before it with no crash in between, kept by
+    the domain A charges them to, are A's. -/
+theorem ticks_read (dom : Ctx → Domain) (run : Run) (q : Domain → Bool) : ∀ τ, τ ≤ run.length →
+    (readX dom dR ua run).startNo τ = ((State.empty dom dR).after (run.take τ)).starts ∧
+    (readX dom dR ua run).ticksBy (fun p k => q (((State.empty dom dR).after (run.take k)).dom p.1)) τ =
+      (((State.empty dom dR).after (run.take τ)).ticks.filter fun p => q p.2.1).map fun p => (p.1, p.2.2) := by
   intro τ
   induction τ with
-  | zero => intro _ _; rfl
+  | zero => intro _; exact ⟨rfl, rfl⟩
   | succ τ ih =>
-    intro hτ d
-    have hl : τ < run.length := by omega
-    rw [elapsedWith_succ, ih (by omega) d, after_succ _ run hl]
-    have hget : run[τ]? = some run[τ] := List.getElem?_eq_getElem hl
+    intro hτ
+    have hl : τ < run.length := hτ
+    obtain ⟨ih1, ih2⟩ := ih (Nat.le_of_lt hl)
+    have he := readX_at (ua := ua) (dR := dR) (dom := dom) hl rfl
+    rw [after_succ _ run hl]
+    by_cases h1 : run[τ] = .crash
+    · rw [h1] at he ⊢
+      have hc : (readX dom dR ua run).crashAt τ = true := crashAt_iff.mpr (Or.inl he)
+      rw [startNo_succ, ticksBy_succ_crash hc, hc, ih1]
+      exact ⟨rfl, rfl⟩
+    by_cases h2 : run[τ] = .crashWarm
+    · rw [h2] at he ⊢
+      have hc : (readX dom dR ua run).crashAt τ = true := crashAt_iff.mpr (Or.inr he)
+      rw [startNo_succ, ticksBy_succ_crash hc, hc, ih1]
+      exact ⟨rfl, rfl⟩
+    have hc : (readX dom dR ua run).crashAt τ = false := by
+      rw [show (readX dom dR ua run).crashAt τ = _ from congrArg (fun o => Option.any _ o) he]
+      cases hr : run[τ] <;> first | rfl | exact absurd hr h1 | exact absurd hr h2
+    rw [startNo_succ, ticksBy_succ hc, hc, ih1, starts_apply _ _ h1 h2,
+      show (readX dom dR ua run).tickAt τ = _ from congrArg (fun o => Option.bind o Ev.tickOf) he]
+    refine ⟨rfl, ?_⟩
     cases hr : run[τ] with
-    | tick c dur _rd =>
-      rw [readX_at hl hr, apply_elapsed_tick]
-      have htd : tickDom dom dR run τ = ((State.empty dom dR).after (run.take τ)).dom c := by
-        unfold tickDom
-        rw [hget, hr]
-      show _ + (if tickDom dom dR run τ = d then dur else 0) = _
-      rw [htd]
-    | spec c pc n cell w sc ds =>
-      rw [readX_at hl hr, apply_elapsed_spec]
-      have htd : tickDom dom dR run τ = ((State.empty dom dR).after (run.take τ)).dom c := by
-        unfold tickDom
-        rw [hget, hr]
-      show _ + (if tickDom dom dR run τ = d then ds else 0) = _
-      rw [htd]
+    | tick c d _ => exact ticks_push ih2
+    | spec c _ _ _ _ _ d => exact ticks_push ih2
     | _ =>
-      have hresτ : ∀ snap : Snap, run[τ] ≠ .restore snap :=
-        fun snap heq => hres snap (by rw [← heq]; exact List.getElem_mem hl)
-      have htick : (readStep ((State.empty dom dR).after (run.take τ))
-          (readRun (State.empty dom dR) [] (run.take τ)) run[τ]).tickOf = none :=
-        readStep_tickOf (fun _ _ _ h => by rw [hr] at h; cases h) (fun _ _ _ _ _ _ _ h => by rw [hr] at h; cases h) hresτ
-      have hnel : (Step.apply ((State.empty dom dR).after (run.take τ)) run[τ]).elapsed =
-          ((State.empty dom dR).after (run.take τ)).elapsed :=
-        apply_elapsed_notick _ _ (fun _ _ _ h => by rw [hr] at h; cases h) (fun _ _ _ _ _ _ _ h => by rw [hr] at h; cases h)
-          hresτ
-      rw [readX_at hl hr, ← hr, Option.bind_some, htick, hnel]
-      rfl
+      rw [← hr, Option.bind_some, readStep_tickOf (by rw [hr]; exact nofun) (by rw [hr]; exact nofun),
+        apply_ticks_notick _ _ (by rw [hr]; exact nofun) (by rw [hr]; exact nofun) h1 h2, ih2]
+      exact List.append_nil _
 
 end Gabbro.Core.AB

@@ -11,7 +11,7 @@ public import Core.Trusted.Platform.Devices
   Words with numbers: consttime, row, terminates, devicebase, os, confined, isolated, partitioned, bounded, pagebound;
   budget, memlimit, holdlimit, outside, domain, release, reveal, level, expected, share, label, durable, switch, entry;
   uniform (`uniform q n`: question `q` draws below `n`, each value alike); recover, random, device, privacy, protocol,
-  sends, asks, faults, session, guess, ends, channel. Words alone: deterministic, and the rows reliable,
+  sends, asks, faults, session, guess, ends, channel. Words alone: deterministic, openfrequency, and the rows reliable,
   dataindependent, reliablecompute, nocrash, multicopy, specbarrier. Every other row is selected by its
   number, `row n`. -/
 
@@ -66,6 +66,8 @@ inductive DeclLine where
   | reveal (c : Ctx) (n : Nat)
   /-- `declare channel n p l`: what is sent with number `n` is meant for party `p`, at level `l`. -/
   | channel (n : Nat) (p : Ctx) (l : Nat)
+  /-- `declare openfrequency`: the clock frequency may tell something about labelled values. -/
+  | openFrequency
 /-- The pieces of `cs` between separators, without empty pieces. -/
 def splitChars (sep : Char → Bool) (cs : List Char) : List (List Char) :=
   (cs.foldr (fun ch acc => if sep ch then [] :: acc else
@@ -278,6 +280,7 @@ def declOfWords : List (List Char) → Option DeclLine
           else declList k [a, b]
       | _, _ => declList k [a, b]
   | [k] => if k == "deterministic".toList then some .deterministic
+      else if k == "openfrequency".toList then some .openFrequency
       else if k == "reliable".toList then some (.row 3)
       else if k == "dataindependent".toList then some (.row 5)
       else if k == "reliablecompute".toList then some (.row 7)
