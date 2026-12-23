@@ -1,4 +1,4 @@
-// A board whose serial device has registers of 32 bits. Its timer and two megabytes of its memory belong to the firmware.
+// A board whose serial device has registers of 32 bits. The firmware keeps its timer and two megabytes of its memory.
 // No line of kernel/ or of a driver knows it.
 
 use drivers.ns16550.Ns16550, drivers.ns16550.Registers, kernel.board.Board, kernel.board.Console;
