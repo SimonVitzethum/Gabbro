@@ -1082,7 +1082,13 @@ clause of `SRealises`). So no image turns a bounded number of takes into a call 
 the program gives up, not even where A would hang on another answer or on a fault that S did not have. And a thread of S
 asks only what its context asked: at every answered call, look and wait of a run of S, its context has on A, in the same
 start, asked the question more often than it was answered (`AsksAsA`). So a look that finds nothing hides no question
-from the comparison, and a thread stands at a look, and is excused as one that waits, only while a question is open. A thread at a look waits for the outside as a context at a `take` does (`WaitsOutside`), so a program
+from the comparison, and a thread stands at a look, and is excused as one that waits, only while a question is open.
+A question of a context is open while the context asked it in this start more often than answers to it reached the context
+in this start (`openAsk` on A, `Execution.OpenAsk` on B, each counted on its own machine). A `take` shows nothing while its
+question is open, and the newest answer otherwise. Every answer counts: one that comes before it was asked for, or a second
+one, counts for the next question, and a question never asked shows what arrived, as a linked message does. A crash begins
+both counts anew. An effect that cites an answer as its authority needs one that came after the ask.
+A thread at a look waits for the outside as a context at a `take` does (`WaitsOutside`), so a program
 that looks without a bound keeps the progress leg on both. The runs of A an image has to realise include those that leave
 a question unanswered (`AnswersAsked`: an answer comes after its question, where its context, not yet ended, stands at an instruction that reads it: a `take` of the
 question or an effect that cites the answer as its authority. One that comes earlier is seen by nothing before that
@@ -1461,7 +1467,7 @@ duration or shape values of the run; the label, an instruction immediate and thu
 is excluded by decision) up to a request receive the same answer there (grant or refusal, base and
 generation); an inserted earlier request changes the history sequence and decouples later answers.
 An answer an effect rests on is current when it is its receiving context's last take for its question before
-the effect: a program context's last take as its shadow records it, an outside context's newest received
+the effect: a program context's last take as its shadow records it (a take that shows nothing leaves none), an outside context's newest received
 answer (A: `newestReceived` tagged with the receiving context, crash epoch and receipt index, compared by
 that origin; B: its newest receive event for that question before the effect with no crash between
 receive and effect (`¬CrashBetween`), which binds the origin; a crash empties A's `received` list and
