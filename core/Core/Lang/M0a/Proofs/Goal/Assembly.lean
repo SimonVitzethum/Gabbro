@@ -11,6 +11,7 @@ public import Core.Lang.M0a.Proofs.Live.OnB
 public import Core.Lang.M0a.Proofs.Image.OnA.Realises
 public import Core.Lang.M0a.Proofs.Image.OnA.Ends
 public import Core.Lang.M0a.Proofs.Image.Taint.Goal
+public import Core.Lang.M0a.Proofs.Image.Forward.Realises
 public import Core.Lang.M0a.Proofs.Goal.Bounded
 public import Core.Lang.M0a.Proofs.Goal.Code
 public import Core.Lang.M0a.Proofs.Goal.Compose
@@ -22,8 +23,8 @@ public import Core.Lang.M0a.Proofs.Goal.Portable
 public import Core.Lang.M0a.Proofs.Goal.Secret
 
 /-
-  The goal of the stage put together (`goal_of`): every conjunct that is proved is used, and every one that is open is a
-  premise in the wording of the goal. The premises are the open list; a premise goes when its theorem arrives.
+  The goal of the stage put together (`goal_of`): for a model with the checker, the elaboration, the sites, the
+  loader and the forms of the stage, every conjunct but `NonVacuous` holds.
 -/
 
 @[expose] public section
@@ -87,13 +88,12 @@ theorem goal_effectsFree (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
     aAnswersFrom M ha he p h hp hr s ctl ua h2 h3 h4 h5, goal_answersBFrom M ha he p h hp hr hf hc t0 img ua0 h6⟩
 
 /-- What is left of `GabbroGoal` for a model with the checker, the elaboration, the sites, the loader and the forms of
-    the stage is `NonVacuous`, given the conjuncts that are open. No theorem of the goal: the stage is too small for
-    `NonVacuous`, whose place is a later stage. -/
+    the stage is `NonVacuous`. No theorem of the goal: the stage is too small for `NonVacuous`, whose place is a later
+    stage. -/
 theorem goal_of (M : CodeModel)
     (ha : ∀ t, M.accepts t = accepts t) (he : ∀ t, M.elaborate t = elaborateText t) (hsite : M.siteOf = siteOfAddr)
     (hrules : M.srules = srules) (hown : M.ownMemory = ownMemory)
-    (hload : M.loadFree = canonicalLoaderFreeCtl)
-    (forwardS : ForwardLeg M) : M.NonVacuous ↔ GabbroGoal M := by
+    (hload : M.loadFree = canonicalLoaderFreeCtl) : M.NonVacuous ↔ GabbroGoal M := by
   have form : ∀ t, accepts t = true → ∀ c l, (c, l) ∈ entriesOfText t → l ∈ M.srules.formStartLines t := by
     intro t h c l hc
     rw [hrules]
@@ -120,7 +120,7 @@ theorem goal_of (M : CodeModel)
       (runs_noDownFlow M ha hrules hown) (runs_storesWithinLabel M ha hrules hown)
       (runs_answersCurrent M ha hrules hown) (goal_system M ha hrules hown),
     fun p hp => ⟨goal_osCatalogue M ha he p hp, goal_durableMappable M ha he p hp,
-      (image_conjuncts M ha hrules p hp).1, ⟨OnS.realises_back M ha hrules hown he hp, forwardS p hp,
+      (image_conjuncts M ha hrules p hp).1, ⟨OnS.realises_back M ha hrules hown he hp, OnS.forward_leg M hrules hown ha he p hp,
         OnS.realises_stores M ha hrules hown hp, OnS.stalls_as_a M ha hrules hown hp⟩,
       goal_entryBound M ha he form p hp, goal_bounded M ha he p hp, goal_closed M ha he p hp,
       (image_conjuncts M ha hrules p hp).2,
@@ -144,5 +144,9 @@ theorem stage_ownMemory : stage.ownMemory = ownMemory :=
   h ownMemory
 
 theorem stage_loadFree : stage.loadFree = canonicalLoaderFreeCtl := rfl
+
+/-- Every conjunct of the goal but `NonVacuous` holds for the model of the stage. -/
+theorem stage_goal : stage.NonVacuous ↔ GabbroGoal stage :=
+  goal_of stage (fun _ => rfl) (fun _ => rfl) stage_siteOf stage_srules stage_ownMemory stage_loadFree
 
 end Gabbro.Core.Lang.M0a
