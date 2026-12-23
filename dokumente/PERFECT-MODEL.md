@@ -48,8 +48,8 @@ outside answer where it arrives, the overwrite of storage that held a secret, sp
 that handles high data, budget enforcement only for declared budgets, and the branch after a relaxed atomic load on
 AArch64 and RISC-V. A program that uses none of these runs as a plain compiled program.
 
-Some hardware rows a secret needs are settings of the machine, not of the code that handles it. A text selects rows 5,
-12 and 15, and they hold for every context of its machine, as soon as it has one of these: a keyed operation (`mac`,
+Some hardware rows a secret needs are settings of the machine, not of the code that handles it. A text selects rows 12
+and 15, and they hold for every context of its machine, as soon as it has one of these: a keyed operation (`mac`,
 `crypto`, `wrap`, the allocation of a key cell; it selects rows 10 and 23 too); a label above zero on a question, on
 the clearance of an outside party, on a domain (with a device or without: a clock read there has that label), on a
 channel, on an allocation (durable contents keep the label of theirs) or on a send; a
@@ -58,23 +58,50 @@ compares. No label comes from anywhere else, so a text that has none of these ho
 leftovers. Each but the keyed operations also selects the host contract that hides what a call shows the host. The list
 is wider than the secrets a text really holds: a public random number costs these rows too.
 
-Time that follows no value has two rows. Row 5 (`dataIndependent`) says that at one clock frequency no duration follows
-one, and row 37 (`fixedFrequency`) that the frequency follows none either; constant time holds over cycles with the
-first and over seconds with both. A fixed frequency cannot be had per domain: the cores of a package share its power
-budget, so what one of them computes moves the frequency of all. A text of the list above therefore says one of two
-things: it selects row 37, or it names the channel through the frequency open (`declare openfrequency`). With neither it
-is refused, and with both (`FrequencyStated`). For a text that names the channel open, one claim is absent: what is seen
-from outside, through the frequency, of the operands of arithmetic and comparisons and of the words memory accesses
-move. The timed and the probabilistic legs over S leave out exactly these observations (`S.observe`); those over A and B
-compare runs with the same noise, and a change of the frequency is noise. The open channel also covers what a clock
-reading inside the program tells through the frequency: a count of cycles against a counter of constant rate, or the
-time another context took. The legs over A and B say nothing about it, for a reading there differs between two runs only
-as their steps and their noise do. Order, addresses, cycles and every other claim
-hold for such a text as for one that selects row 37.
+Time that follows no value has two rows. Row 5 (`dataIndependent`) says that at one clock frequency no duration
+follows one, and row 37 (`fixedFrequency`) that the frequency follows none either; constant time holds over cycles
+with the first and over seconds with both. Neither can be had everywhere: the cores of a package share its power
+budget, so what one of them computes moves the frequency of all, and on some processors only the operating system may
+switch the data-independent timing mode on. A text of the list above therefore says for each how it stands
+(`TimingStated`, `FrequencyStated`): it selects the row, or it names the channel open. With neither it is refused, and
+with both. `declare openfrequency` opens the frequency alone. `declare opentiming` opens the time operands take, and
+the frequency with it, for what shows in cycles shows in seconds.
 
-The data-independent timing mode, the store-bypass setting and the predictor mitigations exist
-per hardware thread; the rows still ask for them everywhere, and a form of the rows by domain, under which only the
-domains with secrets pay for these, is open work. The goal forces them on no other text.
+What stays for every text of the list, whatever it names open: no branch, address, loop count or instruction of
+operand-dependent work on a labelled value; no transient run off the text (row 12); no transient load past an older store of
+its own to the same word, which would show old contents and not only a time (`Hw.storeBypass`, row 12); nothing left in
+the buffers or registers of a core, neither as a value nor by the time or the trace of an instruction that does not
+name the register (row 15).
+
+One claim is absent for a text that names a channel open: that an observer learns nothing of the operands of
+arithmetic and comparisons and of the words memory accesses move, by the frequency, or, with `opentiming`, by any time
+those instructions take, a prefetcher that follows values included. The timed and the probabilistic legs over S leave
+out exactly these operands (`S.observe`), and nothing else: the order of the steps, the addresses, the branches, every
+output and every byte the host reads stay in the comparison, on hardware of every kind the other rows admit.
+
+Over A and B a duration is part of the run, so for a text with `opentiming` the legs that compare two runs (`SecureA`,
+`Secure`, `ProbNoninterferent(B)`, and privacy and guessing in `ProbGuarantees(B)`) hold on hardware where no operand
+moves a duration (`timeKept`, the content of row 5), and say nothing on hardware where one does. In plain words: on
+such a processor the program itself may read a secret off its clock. Two clock readings around an addition of secret
+words may differ with the words, the program may store or send the difference, and everything after it may follow the
+secret; the declared levels then do not bound what a reading tells, nor does a declared privacy budget or guessing
+bound. Who names the channel open accepts this too. A text that reads no clock has no such way: on hardware whose
+operands move durations each of its contexts does, but for the times, exactly what it does on the same hardware with
+those times taken away, and there the legs hold (`untimed_noninterference`, from the portability legs). What remains
+is the time itself, as an observer outside measures it, and the order among the contexts, which the scheduler may let
+follow that time. Every leg about one run (memory, races, locks, budgets, effects, the clock of an isolated domain)
+holds for such a text on all hardware its rows admit.
+
+For a text with `openfrequency` alone the legs over A and B stand unchanged. They compare runs with the same noise,
+and a change of the frequency is noise. The open channel also covers what a clock reading inside the program tells
+through the frequency: a count of cycles against a counter of constant rate, or the time another context took. The
+legs say nothing about it, for a reading there differs between two runs only as their steps and their noise do.
+
+The data-independent timing mode, the store-bypass setting and the predictor mitigations exist per hardware thread. An
+operating system that lets a process switch the store bypass and the mitigations but not the timing mode can host a
+text with secrets that names the timing open. The rows still ask for the settings everywhere, and a form of the rows
+by domain, under which only the domains with secrets pay for these, is open work. The goal forces them on no other
+text.
 
 Only hardware rows are premises of safety, information flow and erasure: every other environment party (outside
 software, firmware services, guests, network peers, confined devices) may break its row (§2.4); only progress
@@ -109,7 +136,7 @@ at least as much; M12 is reached when every one of them is. The coverage, measur
 |---|---|---|
 | refinement of the ideal run, same effects in the same order | `RefinesIdeal (impl M p h)`, over B `implB`, over S `RefinesIdealS`: the units of every run within the declared fault envelope are whole (§3.4) | whole units stated over A, B and S; over A and B they follow from the memory legs and rows 7, 24, 27 and 30 (`refinesA_accepted`, `refinesB_accepted`). That a run with whole units, its units taken in one piece, is again a run is proved over A up to memory faults and the write-backs of §3.4, and over B up to memory faults as an execution but for time (`rearrangedB_accepted`); over S whole units follow from the guarantees over S and row 30 (`refinesS_accepted`), and the run is proved a run again up to memory faults (`rearrangedS_accepted`) |
 | safety legs of §2.2 over A and over B | `AGuarantees`, `BGuarantees`, `execsA → execsB`; for a text with a fault envelope on faulting memory too, in every run that stays within it (`WithinEnvelope(B)`, on S `faultsIn tr ≤ k`) | stated; secrecy, effect sites, flows and answer currency under memory faults, and an envelope for faults of registers and execution units (row 7 is selected by every text), are open |
-| noninterference at every observer level, timed, and in probability | `SecureA`, `Secure`, `ProbNoninterferent(B)` | stated |
+| noninterference at every observer level, timed, and in probability | `SecureA`, `Secure`, `ProbNoninterferent(B)`, over S `S.Secure`; for a text that names the timing of its operands open, over A and B on hardware where no operand moves a duration (`timeKept`), over S on all with the operands left out (§1) | stated |
 | progress per context under hardware and host fairness | `Progresses`, `Continues`, `ProgressesB` | stated |
 | determinism (per context: courses prefix-comparable; the other run's course is a prefix of the renamed course of a run in which the context ended, and equal when it ended in both), composition, portability (over S within the fault envelope: past it a fault may make private words shared, and what a load then sees depends on the depth of the store buffer; over A unconditional; over B conditional on the MCA direction, with sequential consistency stated for `ScOnly ∧ ClockFree` alongside and unconditional for accepted texts, whose outside or device writers select row 9), sequential consistency, masked faults, probabilistic bounds and privacy budgets | `DeterministicRuns`, `SystemKept(B)`, `SameThreads` legs, `FaultsMasked`, `ProbGuarantees(B)` | stated |
 | effects only where the text names them | `EffectsFaithful(B)`; that a site is ever acted on is no promise (an error path no run takes is safe), only `NonVacuous` shows an accepted text that acts on every site, one behind a branch on an answer and one in a loop (`SiteReached(B)`) | stated |
@@ -534,7 +561,7 @@ observes the timeline sum up to that step. Row 29
 (`stableHw`), selected by every accepted text (`rowsOfText` itself appends it), holds every row
 field over the whole run; the clock frequency may move under it, since durations follow the timing
 cell and a noise step sets the cell of every domain that is not core-partitioned (a fixed frequency
-is part of rows 1, 2 and 5 only, for isolated domains and secrets). Without row 29 the modelled effects are a fault or register
+is part of rows 1, 2 and 37 only). Without row 29 the modelled effects are a fault or register
 glitch where their own fields forbid them, a crash, warm restart or write-back where crashes are
 excluded, a noise step on a partitioned timing cell or on the cell of a domain that is not
 core-partitioned, a patched transient run (no speculation
@@ -563,9 +590,10 @@ counterpart in `hwOkS`: row 9 always holds on x86 TSO; rows 4 and 14 hold only o
 no duration or flush step for them to bind (like rows 13/21). Row `32n + 4` bounds an instruction by `n` per
 unit of its work (`workWords`): one unit, and one more for each word an allocation, an erasure or a persist goes
 through, each page a cell is mapped, unmapped or protected by, and each handle a forced exit passes on, so a budget
-over them counts the cell's size. On S, row 37 binds `SHw.fixedFreq`, and row 5's store-bypass half binds
-`SHw.storeBypass = false` — the deployment duty is `SSBD` on, not `DOITM` timing (`doit` keeps its
-timing meaning). A transient run does not end with its thread: past a stop or a domain switch it goes on in the
+over them counts the cell's size. On S, row 37 binds `SHw.fixedFreq`, row 5 binds `SHw.doit` and
+`SHw.valPrefetch = false`, and row 12 binds `SHw.storeBypass = false`: the deployment duty is `SSBD` on, a control
+apart from the timing mode.
+A transient run does not end with its thread: past a stop or a domain switch it goes on in the
 following code with the registers it has (`Instr.passable`), on A and B as on S; a switch may also be taken with its
 registers cleared. Three speculation rows name the rest of the transient envelope, each field defaulting
 to the vulnerable case: row 12 (`speculationFollowsCode`) holds only with `Hw.rsbSafe` and `Hw.bhiSafe`
@@ -633,8 +661,9 @@ pending writes forgotten) has no step yet; today every queued write is forgotten
   limit (without it the declared bound itself need not hold), row 30 always (also selected by
   `rowsOfText` itself), row `3` without a fault envelope, row `17` with a declared random
   question or guessing
-  bound, rows `5`, `10`, `12`, `15` and `23` with a keyed operation or a key allocation, rows `5`, `12`
-  and `15` with a secret (a label above zero anywhere: a declared question label, the clearance of an
+  bound, rows `10`, `12`, `15` and `23` with a keyed operation or a key allocation, rows `12`
+  and `15` with a secret, and with either rows `5` and `37` or the named channel in place
+  of each (a label above zero anywhere: a declared question label, the clearance of an
   outside party whose provided memory carries that label, or the domain level of a declared device whose
   writes carry it; a declared random, privacy or guessing bound, a labelled allocation or send, or a
   constant-time comparison), row `32c` for every declared outside party and every declared device `c`, and rows `9`, `13`, `21`, `22`
@@ -903,9 +932,9 @@ clean at the call, and so is the child.
 A transient run shows no leftover either, on hardware whose speculation follows the code and which samples no buffer
 (rows 12 `speculationFollowsCode` and 15 `bufferSamplingOff`): the same script runs as long, takes the same time and shows the
 same whatever the registers not yet written hold (`Code.WritesFirst.transient`, `transientB`, `ClearsFirst.transient`;
-on A and B by row 5 `dataIndependent` too: the time of an instruction and the trace it leaves follow no register it
-neither reads nor writes, a division, an allocation, a hash and a send, whose time is free otherwise, included).
-So no leftover reaches an instruction, transient ones included, exactly in the texts that select rows 5, 12 and 15: every
+on A and B row 15 says so of the time of an instruction and the trace it leaves: they follow no register it neither
+reads nor writes, a division, an allocation, a hash and a send, whose time is free otherwise, included).
+So no leftover reaches an instruction, transient ones included, exactly in the texts that select rows 12 and 15: every
 text with a label above zero or a key is forced to (§1), and every other text may. In a text that does not select them
 a transient run may be sent past the writes from the entry on, and a stale buffer may be sampled, so a leftover may
 show in a time or a trace; so may the time of an instruction that does not name the register. That breaks no guarantee of such a text. What it holds itself is public, its leftovers of an
@@ -1679,6 +1708,7 @@ name.
 | Processors that leave and return | their contexts end or move first | form |
 | Shared units (siblings, links, controllers, caches) | part of `partitioned`; else a channel the time legs count | row |
 | Frequency and power states | row 37 `fixedFrequency`; a text with a secret that does not select it names the channel open (§1) | row |
+| Data-independent timing mode | row 5 `dataIndependent`; a text with a secret that does not select it names the channel open (§1) | row |
 | Machine checks, interrupts that cannot be masked | an event with an owner, or the end of the run | form |
 | Interrupt levels and priorities | handlers of a higher level interrupt lower ones, locks lend priority, a bound on every response | form |
 | Devices that vanish | reads give any value, open work never ends; waits end with a failure, and lent memory returns after the translation unit has cut the device off | form |
