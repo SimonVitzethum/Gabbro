@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.AB.CrashSetsC
+public import Core.Trusted.Proofs.AB.CrashSets.C
 
 @[expose] public section
 

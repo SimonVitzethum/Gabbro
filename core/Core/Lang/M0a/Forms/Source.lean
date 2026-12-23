@@ -114,8 +114,8 @@ inductive ItemKind where
   | deterministic
   /-- `declare p: faults(n);`: name `p`, that of the entry, number `n`. -/
   | faults
-  /-- `declare r: policy(open_channels: [.clock_frequency]);`: name `r`, number zero; one where the list is
-      `[.instruction_time, .value_prefetch, .clock_frequency]`: the time an operand takes shows in all three. -/
+  /-- `declare r: policy(open_channels: [.clock_frequency]);`: name `r`, number zero; one for the channel
+      `.instruction_time`, which opens the frequency too: what shows in cycles shows in seconds. -/
   | openChannels
   deriving DecidableEq, Repr
 
