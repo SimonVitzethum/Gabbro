@@ -34,7 +34,9 @@ region, a refused outside answer) is not an error.
 
 **The checker decides everything that can be written.** Every clause a program can write lies in a decidable
 clause language, and the checker decides it completely: a true clause is accepted, a false one is refused with a
-counterexample. There are no run-time checks of clauses, no proofs of clauses and no user premise. Every
+counterexample. Deciding a clause has a step limit the program states; a clause not decided within it is refused by
+that name, never called false. There are no proofs of clauses and no user premise, and no clause is checked at run
+time unless the program writes that check itself, with the path taken when it fails. Every
 guarantee — memory safety, authority, isolation, race freedom, lock discipline, deadlock freedom, TOCTOU freedom,
 the contracts and invariants as written, bounds, the budgets of isolation domains, freedom from resource leaks,
 information flow and the erasure of secrets — holds for EVERY accepted program.
@@ -1100,10 +1102,11 @@ without flags has one configuration.
   clause decided valid through its verification conditions in the clause language (§2.1); data shared with a
   handler is accessed by the interrupted context only under the mask, and a lock shared between a handler and the
   context it interrupts is refused.
-- There is no user premise, no proof of a clause and no run-time check of a clause. What cannot be expressed in
-  the clause language cannot be written; what can be written is decided. A program whose clauses are true but
-  whose written invariants or measures are too weak for its verification conditions is refused with the failing
-  condition, and is accepted once the invariant is strong enough.
+- There is no user premise and no proof of a clause, and no clause is checked at run time unless the program writes
+  that check itself, with the path taken when it fails. What cannot be expressed in the clause language cannot be
+  written; what can be written is decided, or refused by that name above the step limit the program states. A program
+  whose clauses are true but whose written invariants or measures are too weak for its verification conditions is
+  refused with the failing condition, and is accepted once the invariant is strong enough.
 - `Accepted` may use only the syntax, `I` and the catalogue (whitelist); never the machines A, B or S, the image, runs or the
   error notion. `I` never mentions `Accepted`. The real checker is a separate algorithm that decides `Local`
   exactly: `checker_correct : C.accepts E = true ↔ Local E` (a phase B obligation beside the goal), and

@@ -1,23 +1,24 @@
-// The driver of a common serial controller. W is the width of its registers, STRIDE their distance.
+// The driver of a common serial controller. W is the type of its registers, and one begins STEP times
+// the size of W behind the other; so for every board they are aligned and do not overlap.
 
 use kernel.board.Console, std.cpu, std.drivers;
 
-pub layout Registers[W: register_word, STRIDE: usize] {
+pub layout Registers[W: register_word, STEP: usize in 1 ..= 64] {
     data: register[W, .write] at 0;
     @bank(1)
     divisor_low: register[W, .write] at 0;
     @bank(1)
-    divisor_high: register[W, .write] at STRIDE;
-    line: register[W, .write] at 3 * STRIDE;
-    status: register[W, .read] at 5 * STRIDE { can_send: bool at 5; }
+    divisor_high: register[W, .write] at STEP * size_of::[W]();
+    line: register[W, .write] at 3 * STEP * size_of::[W]();
+    status: register[W, .read] at 5 * STEP * size_of::[W]() { can_send: bool at 5; }
 }
 
-pub record Ns16550[W: register_word, STRIDE: usize] {
-    pub uart: device[Registers[W, STRIDE]];
+pub record Ns16550[W: register_word, STEP: usize in 1 ..= 64] {
+    pub uart: device[Registers[W, STEP]];
     pub divisor: u16;
 }
 
-implement[W: register_word, STRIDE: usize] drivers.Prepared for Ns16550[W, STRIDE] {
+implement[W: register_word, STEP: usize in 1 ..= 64] drivers.Prepared for Ns16550[W, STEP] {
     fn prepare(self: &mut Self) -> unit else drivers.NotReady {
         self.uart.line.write(0x83);
         self.uart.divisor_low.write((self.divisor & 0xFF) as W);
@@ -26,7 +27,7 @@ implement[W: register_word, STRIDE: usize] drivers.Prepared for Ns16550[W, STRID
     }
 }
 
-implement[W: register_word, STRIDE: usize] Console for Ns16550[W, STRIDE] {
+implement[W: register_word, STEP: usize in 1 ..= 64] Console for Ns16550[W, STEP] {
     fn write(self: &mut Self, bytes: &[]u8) -> unit else Failed {
         for byte in bytes {
             while !self.uart.status.can_send.read() bounded 100_000 {

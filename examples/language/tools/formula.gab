@@ -1,0 +1,100 @@
+// Reads a formula such as "3 4 + 5 *" from the first argument, keeps it as a tree, computes it and prints it with
+// parentheses. The nodes of the tree lie in an arena and name one another by item, a plain number, so the tree is freed
+// in one step. A node is added after its parts and has a larger number, which is the measure of the recursion.
+
+use std.files, std.host, std.list.List, std.memory, std.memory.arena, std.memory.item, std.text;
+
+declare app: domain(level: .public, memory: 1 << 20);
+
+const LARGEST: usize = 100;
+
+pub union Operation { plus; times; }
+
+pub union Formula {
+    number(value: u64);
+    pair(operation: Operation, left: item[Formula], right: item[Formula]);
+}
+
+fn main(handoff: host.handoff) on start(domain: app) {
+    if handoff.count() < 2 {
+        files.print("usage: formula 'TEXT'\n") else { }
+        return;
+    }
+    show(handoff.argument(1)) else { files.print("this is no formula, or its value is too large\n") else { } }
+}
+
+fn show(source: &[]u8) -> unit else Failed {
+    let mut tree = memory.allocate_arena::[Formula](LARGEST)?;
+    defer { tree.free(); }
+    let root = read(source, &mut tree)?;
+    if root.index >= LARGEST { return else Failed(); }
+    let value = value_of(&tree, root)?;
+    let mut line = List.create::[u8](1024)?;
+    defer { line.free(); }
+    write(&tree, root, &mut line)?;
+    line.append(" = ")?;
+    text.append_integer(&mut line, value)?;
+    line.append("\n")?;
+    files.print(line.items())?;
+}
+
+/// A number becomes a node; an operation takes the last two nodes that belong to nothing yet.
+fn read(source: &[]u8, tree: &mut arena[Formula]) -> item[Formula] else Failed {
+    let mut waiting = List.create::[item[Formula]](LARGEST)?;
+    defer { waiting.free(); }
+    let mut rest = source;
+    while rest.len > 0 {
+        let (word, after) = text.field(rest, separator: ' ');
+        rest = after;
+        if text.same(word, "+") || text.same(word, "*") {
+            let right = waiting.pop() else { return else Failed(); }
+            let left = waiting.pop() else { return else Failed(); }
+            let operation: Operation = select(text.same(word, "+"), .plus, .times);
+            waiting.push(tree.add(.pair(operation: operation, left: left, right: right))?)?;
+        } else {
+            let value = text.read_integer::[u64](word)?;
+            waiting.push(tree.add(.number(value: value))?)?;
+        }
+    }
+    let root = waiting.pop() else { return else Failed(); }
+    if waiting.len > 0 { return else Failed(); }
+    return root;
+}
+
+pub fn value_of(tree: &arena[Formula], at: item[Formula]) -> u64 else Failed
+    requires at.index < LARGEST
+    decreases at.index
+{
+    match tree.get(at)? {
+        .number(value) => { return value; }
+        .pair(operation, left, right) => {
+            if left.index >= at.index || right.index >= at.index { return else Failed(); }
+            let a = value_of(tree, *left)?;
+            let b = value_of(tree, *right)?;
+            match operation {
+                .plus => { return (a +? b)?; }
+                .times => { return (a *? b)?; }
+            }
+        }
+    }
+}
+
+fn write(tree: &arena[Formula], at: item[Formula], line: &mut List[u8]) -> unit else Failed
+    requires at.index < LARGEST
+    decreases at.index
+{
+    match tree.get(at)? {
+        .number(value) => { text.append_integer(line, value)?; }
+        .pair(operation, left, right) => {
+            if left.index >= at.index || right.index >= at.index { return else Failed(); }
+            line.append("(")?;
+            write(tree, *left, line)?;
+            match operation {
+                .plus => { line.append(" + ")?; }
+                .times => { line.append(" * ")?; }
+            }
+            write(tree, *right, line)?;
+            line.append(")")?;
+        }
+    }
+}

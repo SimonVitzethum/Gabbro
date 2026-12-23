@@ -16,9 +16,9 @@ of its own.
 The user of Gabbro writes the logic of a program and selects named facts about hardware and environment. The language
 carries everything else: memory safety, freedom from races and deadlock, declared contracts and invariants, bounds,
 isolation, information flow. The checker decides every clause that can be written. A program is accepted, or it is
-refused with the place and the values that show the error; there is no "unknown" and no proof to be written. A
-condition whose decision would take more than the declared number of steps is refused by name, at the same place by
-every checker.
+refused with the place and the values that show the error; no proof is written. Deciding a clause has a limit of
+steps that the program states. A clause that is not decided within it is refused by that name, at the same place by every
+checker, and never called false. No clause runs in the program unless its author writes that, `check p else { ... }`.
 
 Every error that can occur in an accepted program is a defect of the model, the checker or the compiler and is
 repaired there. A result that the language defines and the program handles, such as the `else` of a refused
@@ -131,13 +131,16 @@ architecture lacks; there the form is refused or its result is computed by code.
 | caches at `lend` and `take_back` where the device does not see them | `clwb`, `clflushopt` | `dc cvac`, `dc civac`, each with `dsb` | `cbo.clean`, `cbo.flush` with `Zicbom`, else - |
 | `code.publish` | call: a serialising instruction on each processor | n, call: `dc cvau`, `ic ivau`, `dsb`, and `isb` on each | n, call: `fence.i` on each |
 | `d.r.start` | `sfence` for streamed data, else plain | `dmb oshst` | `fence w,o` |
+| `loan.before_device` | nothing; `sfence` behind streamed stores | `dmb oshst` | `fence w,o` |
+| the order behind a register or a value that tells what a device wrote | nothing | `dmb oshld` | `fence i,r` |
+| `loan.before_reading` | `mfence` | `dmb osh` | `fence w,r` |
 | ports | `in`, `out` | window of the bus | window of the bus |
-| `memory.stream`; the order behind it at a handover | `movnt`; `sfence` | `stnp`; `dmb` | hint, else ordinary store; `fence` |
 | `memory.prefetch` | `prefetch` | `prfm` | `Zicbop`, else nothing |
-| a program with labels, `state.constant_time` | model register: data independent timing, no store bypass; clock without turbo steps | `DIT`, `SSBS`; clock fixed by the platform | instructions of `Zkt`; no mode, so it needs the promise |
+| a program with labels, `state.constant_time` | model register: data independent timing, no store bypass | `DIT`, `SSBS` | instructions of `Zkt`; no mode, so it needs the promise |
+| `needs .fixed_frequency` | clock without turbo steps | clock fixed by the platform | the same |
 | calls `to firmware` | table of functions with the calling rules of the firmware | `smc` or `hvc` | `ecall` with extension and function number |
 | `messages`, `message_target` | address of the local controllers, or an entry of the remapping unit | `ITS` or `GICv2m` frame | file of the `IMSIC` |
-| a loan to a device that no unit stands before | n: copy to and from its second memory | the same | the same |
+| `loans.room` for a device that no unit stands before | n: its second memory, the copy is a call of the program | the same | the same |
 | `cpu.speculation_barrier` | `lfence` | `sb`, or `dsb; isb` | none is specified; needs the promise, else refused |
 | `bits.count_ones`, `leading_zeros` | `popcnt`, `lzcnt` | `cnt`, `clz` | `Zbb`, else n |
 | `bits.carryless_multiply` | `pclmulqdq` | `pmull` | `Zbc`, else n |
