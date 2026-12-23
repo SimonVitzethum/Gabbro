@@ -46,20 +46,20 @@ theorem translation_region_guarded (ts ps : Nat) :
     (translationProgram ts ps)[15]? = some (.arith .lt 17 7 16) ∧
     (translationProgram ts ps)[16]? = some (.branch 17 18) ∧
     (translationProgram ts ps)[17]? = some (.jump 25) ∧ entersOnlyFrom (translationProgram ts ps) 18 24 [16] = true ∧
-    (translationProgram ts ps)[20]? = some (.load 8 4 7 .rlx 0 1) ∧
-    (translationProgram ts ps)[21]? = some (.branch 8 44) ∧
-    (translationProgram ts ps)[22]? = some (.load 8 1 7 .rlx 0 1) ∧
-    (translationProgram ts ps)[24]? = some (.branch 8 44) ∧
+    (translationProgram ts ps)[20]? = some (.load 6 4 7 .rlx 0 1) ∧
+    (translationProgram ts ps)[21]? = some (.branch 6 44) ∧
+    (translationProgram ts ps)[22]? = some (.load 6 1 7 .rlx 0 1) ∧
+    (translationProgram ts ps)[24]? = some (.branch 6 44) ∧
     (translationProgram ts ps)[30]? = some (.jump 9) ∧ (translationProgram ts ps)[43]? = some (.jump 9) ∧
     entersOnlyFrom (translationProgram ts ps) 44 47 [21, 24] = true ∧
-    (translationProgram ts ps)[44]? = some (.load 9 0 2 .rlx 0 1) ∧
+    (translationProgram ts ps)[44]? = some (.load 16 0 2 .rlx 0 1) ∧
     (translationProgram ts ps)[45]? = some (.const 18 ps) ∧
-    (translationProgram ts ps)[46]? = some (.arith .lt 19 9 18) ∧
+    (translationProgram ts ps)[46]? = some (.arith .lt 19 16 18) ∧
     (translationProgram ts ps)[47]? = some (.branch 19 49) ∧
     entersOnlyFrom (translationProgram ts ps) 49 58 [47] = true ∧
-    (translationProgram ts ps)[50]? = some (.arith .div 21 8 20) ∧
-    (translationProgram ts ps)[51]? = some (.arith .mod 22 8 20) ∧
-    (translationProgram ts ps)[53]? = some (.arith .lt 24 21 23) ∧
+    (translationProgram ts ps)[50]? = some (.arith .div 17 6 20) ∧
+    (translationProgram ts ps)[51]? = some (.arith .mod 22 6 20) ∧
+    (translationProgram ts ps)[53]? = some (.arith .lt 24 17 23) ∧
     (translationProgram ts ps)[54]? = some (.branch 24 25) ∧
     (translationProgram ts ps)[55]? = some (.branch 10 57) ∧ (translationProgram ts ps)[56]? = some (.jump 31) ∧
     (translationProgram ts ps)[57]? = some (.branch 22 31) ∧ (translationProgram ts ps)[58]? = some (.jump 25) ∧

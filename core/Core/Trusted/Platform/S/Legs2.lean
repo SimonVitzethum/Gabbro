@@ -46,7 +46,7 @@ the wrap step `w`: by a store
     the issuing thread's buffered
     call store at its exit or an ordinary buffered store of the stopped thread (both drained into memory
     by the stop), by a locked exchange or successful compare-exchange writing memory directly, or
-    silently drained by a mapping call of its thread (its buffer and the answer's stores). -/
+    silently drained by a mapping or unmapping call of its thread (its buffer and the answer's stores). -/
 def WrapHealed (w m dest : Nat) (own : Option Nat) : Prop :=
   (∃ s₂ k₂ rip₂ t₂ o₂, tr[m]? = some (s₂, SEv.exec k₂ rip₂) ∧ own = some k₂ ∧ s₂.threads k₂ = some t₂ ∧
     (∃ r, img.code rip₂ = some (.store o₂ r)) ∧ t₂.addr o₂ ≤ dest ∧ dest + 8 ≤ t₂.addr o₂ + 8 ∧ w < m) ∨
@@ -63,7 +63,7 @@ def WrapHealed (w m dest : Nat) (own : Option Nat) : Prop :=
         read64 s₂.mem (t₂.addr o₂) % wordMod = t₂.reg .rax % wordMod)) ∧
     t₂.addr o₂ ≤ dest ∧ dest + 8 ≤ t₂.addr o₂ + 8 ∧ w < m) ∨
   (∃ s₂ k₂ n args r ps t₂ p o, tr[m]? = some (s₂, SEv.call k₂ n args r ps) ∧ s₂.threads k₂ = some t₂ ∧
-    (img.io.maps n args r).isSome ∧ p ∈ t₂.buf ++ wordPendings ps ∧ p.addr ≤ dest ∧
+    img.io.drains n args r = true ∧ p ∈ t₂.buf ++ wordPendings ps ∧ p.addr ≤ dest ∧
     dest + 8 ≤ p.addr + p.bytes.length ∧
     w < m ∧ w < o ∧ o ≤ m ∧ ¬ CrashBetween tr o m ∧
     ((∃ s₃ rip₃ t₃ o₃ r₃, tr[o]? = some (s₃, SEv.exec k₂ rip₃) ∧ img.code rip₃ = some (.store o₃ r₃) ∧
@@ -104,7 +104,8 @@ def CryptoHygiene : Prop :=
     (∃ k, tr.thread i = some k ∧ HoldsAt tr img k key i) ∧
     (∀ nv, nonce = some nv → ∃ c base size label, LiveKindAt tr img c i 2 nv ∧ Allocates tr img c base size label ∧
       base ≤ nv ∧ nv < base + size ∧ ∃ k, tr.thread i = some k ∧ HoldsAt tr img k base i) ∧
-    (nonce = none → ∀ j, j ≠ i → KeyOf tr img j key → CrashBetween tr j i ∨ CrashBetween tr i j) ∧
+    (2 ^ 63 ≤ p → nonce = none) ∧
+    (nonce = none → p < 2 ^ 63 → ∀ j, j ≠ i → KeyOf tr img j key → CrashBetween tr j i ∨ CrashBetween tr i j) ∧
     ∀ j v, j ≠ i → KeyOf tr img j key → NonceAt tr img i v → NonceAt tr img j v →
       CrashBetween tr j i ∨ CrashBetween tr i j) ∧
   (∀ (i : Nat) (s : SState) k rip d kr a, tr[i]? = some (s, SEv.exec k rip) → img.code rip = some (.mac d kr a) →
@@ -214,12 +215,16 @@ def ProtocolsKept : Prop :=
     ∀ i j k k' q q' v v', i < j → tr.output img i k ch q v → tr.output img j k' ch q' v' → ¬ CrashBetween tr i j →
       SHb tr img i j
 
-/-- Reach on S: a context with a declared reach outputs only on its channels, asks only its questions, gives
-    nothing to an outside party or a device, and starts only contexts within its reach. -/
+/-- Reach on S: a context uses declared channels only (a random question goes to no party), and one with a declared
+    reach outputs only on its channels, asks only its questions, gives nothing to an outside party or a device, and
+    starts only contexts within its reach. -/
 def ReachKept : Prop :=
+  (∀ i k ch q v, tr.output img i k ch q v → (img.decl.channel ch).isSome = true) ∧
+  (∀ i k q, (∃ l r, tr.input img i k q l r) ∨ tr.missed img i k q → img.decl.random q = [] →
+    (img.decl.channel q).isSome = true) ∧
   ∀ i k c chs qs, tr.thread i = some k → tr.ctx img i k = some c → img.decl.reach c = some (chs, qs) →
     (∀ ch q v, tr.output img i k ch q v → ch ∈ chs) ∧
-    (∀ q l r, tr.input img i k q l r → q ∈ qs) ∧
+    (∀ q, (∃ l r, tr.input img i k q l r) ∨ tr.missed img i k q → q ∈ qs) ∧
     (∀ to base keep w, tr.op img i = some (.give to base keep w) → img.decl.outside to = false ∧
       img.decl.device to = false) ∧
     (∀ t c', tr.starts i t → tr.ctx img (i + 1) t = some c' → ∃ chs' qs', img.decl.reach c' = some (chs', qs') ∧
@@ -230,8 +235,11 @@ def argRegs : List GReg := [.rdi, .rsi, .rdx, .r10, .r8, .r9]
 
 /-- Releases on S: an output marked as a release is made by a thread of a context that may release on its
     channel, and its payload is the result of a release function (a keyed hash or a comparison in constant time), as
-    A's `Ctl.rel` requires. -/
+    A's `Ctl.rel` requires; and a context reveals at most as many comparisons between two crashes as the text allows. -/
 def ReleasesDeclared : Prop :=
+  (∀ c i j, (∀ k s, i ≤ k → k < j → tr[k]? ≠ some (s, .crash) ∧ tr[k]? ≠ some (s, .crashWarm)) →
+    ((List.range tr.length).countP fun k => decide (i ≤ k ∧ k < j) && (tr.reveals img k).any (·.1 == c)) ≤
+      img.decl.reveal c) ∧
   (∀ i k ch q v, tr.output img i k ch q v → tr.op img i = some .released →
     ∃ c, tr.ctx img i k = some c ∧ img.decl.release c ch = true) ∧
   ∀ (i : Nat) (s : SState) k n args r ps, tr[i]? = some (s, SEv.call k n args r ps) → tr.op img i = some .released →
@@ -275,6 +283,7 @@ def SOp.effectRegs : SOp → List GReg
   | .wrap k d => [k, d]
   | .protect b => [b]
   | .revoke b => [b]
+  | .finishPrivate b => [b]
   | _ => []
 
 /-- Current answers on S, as on A and B: an answer stored to memory and loaded back is followed through memory
@@ -336,10 +345,10 @@ def AnswersCurrent : Prop :=
       | _ => []) → (tr.taint img i).taken k q = some j
 
 /-- Accesses others can see are marked: a plain load or store of a word that another thread also accesses in the run,
-that a party outside the image
-    writes or reads, or that lies in a window open to a party (which reads it), carries the mark `shared` (or is
-    atomic), so S's ideal run shows it,
-    as A shows an access to a shared cell; a thread that polls a window reaches the end of a unit at each poll. -/
+that a party outside the image writes or reads, that lies in a window open to a party (which reads it), in a region
+another thread allocated or ends (unless a stop stands the accessing thread still before) or in a line another thread
+flushes, carries the mark `shared` (or is atomic), so S's ideal run shows it, as A shows an access to a cell that was
+given or shared; a thread that polls a window reaches the end of a unit at each poll. -/
 def SharedMarked : Prop :=
   ∀ (i : Nat) (acc : SAccess) (s : SState) (k rip : Nat), tr.access img i = some acc →
     tr[i]? = some (s, SEv.exec k rip) → acc.locked = false →
@@ -349,7 +358,13 @@ def SharedMarked : Prop :=
         a < acc.addr + 8) ∨
       (∃ (j : Nat) (s' : SState) (party a : Nat), tr[j]? = some (s', SEv.outsideRead party a) ∧ acc.addr ≤ a ∧
         a < acc.addr + 8) ∨
-      ∃ party a, acc.addr ≤ a ∧ a < acc.addr + 8 ∧ WindowOpen tr img hw party a i false) →
+      (∃ party a, acc.addr ≤ a ∧ a < acc.addr + 8 ∧ WindowOpen tr img hw party a i false) ∨
+      (∃ c base size label k', Allocates tr img c base size label ∧ LiveAt tr img c i ∧ base ≤ acc.addr ∧
+        acc.addr + 8 ≤ base + size ∧ k' ≠ acc.thread ∧ (tr.thread c = some k' ∨ ∃ f, i < f ∧
+          tr.thread f = some k' ∧ EndsRegion tr img f base ∧ (∀ m s l, c < m → m < f → ¬ Allocates tr img m base s l) ∧
+          ∀ m s' kk, i < m → m < f → tr[m]? ≠ some (s', SEv.stopNow acc.thread kk))) ∨
+      ∃ (j : Nat) (s' : SState) (k' a : Nat), tr[j]? = some (s', SEv.flush k' a) ∧ k' ≠ acc.thread ∧
+        a / 64 * 64 < acc.addr + 8 ∧ acc.addr < a / 64 * 64 + 64) →
     img.ann rip = some .shared ∨ isAtomicMark (img.ann rip) = true
 
 /-- The further guarantees of a run of a compiled program on S. -/

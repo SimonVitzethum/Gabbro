@@ -68,6 +68,51 @@ theorem ofHw_of_capEnded {r : Step} {e : Cap} (h : r.capEnded = some e) : r.ofHw
 theorem ofHw_of_touchStep {r : Step} {l : Loc} (h : r.ReadsMem l ∨ r.WritesMem l) : r.ofHw = false := by
   cases r <;> first | rfl | (rcases h with h | h <;> cases h)
 
+/-- A run in which no comparison is told keeps the count of revealed comparisons. -/
+theorem releasesDeclared_of_silent {decl : Decl} {init : State} {steps : Run}
+    (h : AllSteps init steps (releaseDeclaredAt decl))
+    (hs : steps.all (fun r => match r with | .ctEq _ _ _ _ (some _) => false | _ => true) = true) :
+    ReleasesDeclared decl init steps := by
+  refine ⟨h, fun c i j _ => Nat.le_trans (Nat.le_of_eq (List.countP_eq_zero.mpr fun k _ hk => ?_)) (Nat.zero_le _)⟩
+  have hk2 := (Bool.and_eq_true_iff.mp hk).2
+  cases hr : steps[k]? with
+  | none => rw [hr] at hk2; cases hk2
+  | some r =>
+    rw [hr] at hk2
+    have ha := List.all_eq_true.mp hs r (List.mem_of_getElem? hr)
+    have ht : Step.tells c r = true := hk2
+    cases r with
+    | ctEq c' a b d told => cases told with
+      | none => cases ht
+      | some v => cases ha
+    | _ => cases ht
+
+/-- A run that releases nothing, neither by a send nor by a comparison, keeps what is declared to be released. -/
+theorem releasesDeclared_of_quiet {decl : Decl} {init : State} {steps : Run}
+    (hs : steps.all (fun r => match r with
+      | .ctEq _ _ _ _ (some _) => false
+      | .send _ _ _ released _ => !released
+      | _ => true) = true) :
+    ReleasesDeclared decl init steps := by
+  refine releasesDeclared_of_silent ?_ (List.all_eq_true.mpr fun r hr => ?_)
+  · induction steps generalizing init with
+    | nil => exact allSteps_done _
+    | cons r rs ih =>
+      have ha := List.all_eq_true.mp hs
+      refine allSteps_step ?_ (ih (List.all_eq_true.mpr fun q hq => ha q (List.mem_cons_of_mem _ hq)))
+      have h1 := ha r List.mem_cons_self
+      cases r with
+      | send c m ch released a => cases released with
+        | false => exact fun h => by cases h
+        | true => cases h1
+      | _ => exact True.intro
+  · have ha := List.all_eq_true.mp hs r hr
+    cases r with
+    | ctEq c' a b d told => cases told with
+      | none => rfl
+      | some v => cases ha
+    | _ => rfl
+
 /-- A run of one context is race-free. -/
 def Step.noDrain : Step → Bool
   | .drainDev _ => false
@@ -91,7 +136,7 @@ theorem raceFree_of_oneCtx {init : State} {run : Run} {c : Ctx} (h : ∀ r ∈ r
     (hdrainTo : ∀ c v e val, Step.drainDevTo c v e val ∉ run) :
     RaceFree init run := by
   refine ⟨fun i j hr => ?_, fun i f c' cap e _shp hi _ he _ _ hfi => ?_, fun i c' d' z cz e _shp hi hz hzi _ =>
-    stepHb_of_oneCtx h hzi hz hi rfl rfl, fun w z c' v ev a d cz e hw _ _ _ hz hwz _ _ _ =>
+    Or.inl (stepHb_of_oneCtx h hzi hz hi rfl rfl), fun w z c' v ev a d cz e hw _ _ _ hz hwz _ _ _ =>
     stepHb_of_oneCtx h hwz hw hz rfl rfl, fun i f c' d' cap e _shp hi _ he _ _ hfi => ?_,
     fun i f via cz e hi hf hfi _ => ?_⟩
   · rcases hr with ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, hi, hj, hc, _, hn1, hn2⟩ |
@@ -99,7 +144,7 @@ theorem raceFree_of_oneCtx {init : State} {run : Run} {c : Ctx} (h : ∀ r ∈ r
       ⟨c', v, ev, a, d, c'', e, hi4, hj, _, _, _, _, hn1, hn2⟩ |
       ⟨ri, l, c2, v2, e2, a2, d2, hri, htouch, hj5, _, _, hn1, hn2⟩ |
       ⟨ri, rj, l, hri, hrj, hw6, ht6, hne6, hn1, hn2⟩ |
-      ⟨c', a, b, d, e, hi7, he, _, hij, hn⟩ |
+      ⟨c', a, b, d, t, e, hi7, he, _, hij, hn⟩ |
       ⟨c', key, n, p, al, d, e, hi8, he, _, hij, hn⟩ |
       ⟨ri9, l9, c9, e9, hri9, ht9, hj9, _, _, hn1, hn2⟩ |
       ⟨c10, v10, ev10, a10, d10, l10, cw10, vw10, ew10, hi10, hj10, _, _, _, _, hn1, hn2⟩ |

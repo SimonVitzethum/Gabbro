@@ -82,7 +82,7 @@ theorem xErase_po23 : xErase.po 2 3 := ⟨by omega, _, _, rfl, rfl, rfl, rfl, rf
 theorem xErase_ends : ∀ f base gen, xErase.Ends f base gen → f = 2 ∧ base = 0 ∧ gen = 0 := by
   intro f base gen hE
   simp only [Execution.Ends] at hE
-  rcases hE with ⟨c, h, d, shp, heq, hb, hg⟩ | ⟨c, h, _, heq, hb, hg⟩ | ⟨c, h, _, heq, hb, hg⟩
+  rcases hE with ⟨c, h, d, shp, heq, hb, hg, -⟩ | ⟨c, h, _, heq, hb, hg⟩ | ⟨c, h, _, heq, hb, hg⟩
   · rcases xErase_cases f _ heq with ⟨hf, he⟩ | ⟨hf, he⟩ | ⟨hf, he⟩ | ⟨hf, he⟩
     · cases he
     · cases he
@@ -156,7 +156,7 @@ theorem xErase_temporal : Temporal xErase := by
       obtain ⟨hHh, hctx⟩ := hu'
       subst hHh
       subst hctx
-      refine ⟨?_, ?_⟩
+      refine Or.inl ⟨?_, ?_⟩
       · exact ⟨0, Hb.po xErase_po01, Or.inl ⟨1, 0, 1, .data, 0, 0, _, _, rfl, rfl⟩,
           fun l h1 h2 => xErase_noLoses _ _ _ (by
             have a1 := xErase_hb 0 l h1
@@ -172,7 +172,7 @@ theorem xErase_temporal : Temporal xErase := by
       obtain ⟨hctx, hHh⟩ := hu'
       subst hHh
       subst hctx
-      refine ⟨?_, ?_⟩
+      refine Or.inl ⟨?_, ?_⟩
       · exact ⟨0, (Hb.po xErase_po01).trans (Hb.po xErase_po12), Or.inl ⟨1, 0, 1, .data, 0, 0, _, _, rfl, rfl⟩,
           fun l h1 h2 => xErase_noLoses _ _ _ (by
             have a1 := xErase_hb 0 l h1

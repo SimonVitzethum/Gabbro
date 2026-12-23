@@ -111,7 +111,8 @@ theorem Emits.preempt_erfuellbar :
       Emits x hw dur c i t (.preempt r) (.preempt c (t.reg r) (x.heldList (t.reg r) i)
         (joinLabel (joinLabel ((x.heldList (t.reg r) i).foldl
           (fun a h => joinLabel a (x.createdLabelAt h i)) 0) (t.lab r)) t.ctlLab))
-        (t.put r (distinct (x.heldList (t.reg r) i)).length (joinLabel (1 <<< 64) t.ctlLab)).next := by
+        (t.put r (distinct (x.heldList (t.reg r) i)).length (joinLabel (joinLabel (joinLabel (hw.domLevel (x.domainAtDet c i)) (x.shapeAt i)) (joinLabel
+          ((x.heldList (t.reg r) i).foldl (fun a h => joinLabel a (x.createdLabelAt h i)) 0) (t.lab r))) t.ctlLab)).next := by
   refine ⟨Execution.ofList [.spawn 0 1 0] (fun _ => 0), hwZero, fun _ => 0, 0, 1,
     { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0, ?_⟩
   refine Emits.preempt 0 (by decide) (Or.inr ⟨0, 0, 0, rfl, by omega, fun k hk1 hk2 => ⟨fun _ => by omega, fun _ => by omega⟩⟩)

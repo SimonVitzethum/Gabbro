@@ -19,7 +19,7 @@ theorem emptyRun_guarantees {decl : Decl} {hw : Hw} {init : State}
     refine ⟨?_, ?_, ?_, ?_⟩
     · intro k st hk; cases hk
     · intro i j _ _ _ _ _ _ _ _ hi; cases hi
-    · intro i j _ _ _ _ _ _ _ hi; cases hi
+    · intro i j _ _ _ _ _ _ _ _ hi; cases hi
     · intro i j _ _ _ _ _ _ hi; cases hi
   · intro k st hk; cases hk
   · intro k st hk; cases hk
@@ -29,7 +29,7 @@ theorem emptyRun_guarantees {decl : Decl} {hw : Hw} {init : State}
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro i j h
       rcases h with ⟨_,_,_,_,_,_,_,_,_,_,hi,_⟩ | ⟨_,_,hi,_⟩ | ⟨_,_,_,_,hi,_⟩ |
-        ⟨_,_,_,_,_,_,_,hi,_⟩ | ⟨_,_,_,_,_,_,_,hi,_⟩ | ⟨_,_,_,hi,_⟩ | ⟨_,_,_,_,_,hi,_⟩ |
+        ⟨_,_,_,_,_,_,_,hi,_⟩ | ⟨_,_,_,_,_,_,_,hi,_⟩ | ⟨_,_,_,hi,_⟩ | ⟨_,_,_,_,_,_,hi,_⟩ |
         ⟨_,_,_,_,_,_,_,hi,_⟩ | ⟨_,_,_,_,hi,_⟩ | ⟨_,_,_,_,_,_,_,_,_,hi,_,_,_,_,_,_,_⟩ |
         ⟨_,_,_,_,_,_,_,_,_,hi,_,_,_,_,_,_,_⟩ | ⟨_,_,_,_,_,hi,_,_,_,_,_⟩ |
         ⟨_,_,_,_,_,_,hi,_,_,_,_,_,_,_⟩ | ⟨_,_,_,_,_,_,_,_,_,hi,_,_,_,_⟩ |

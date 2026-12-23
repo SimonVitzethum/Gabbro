@@ -41,9 +41,15 @@ theorem notEnded_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
     | _ => first | exact (ho : False).elim | (simp only [Step.capUsed, reduceCtorEq] at hu; done)
   · cases r <;> first | (simp only [Step.capUsed, reduceCtorEq] at hu; done) | cases hT
 
-/-- A step that uses a handle uses a usable one of its context. -/
+/-- The step gives back the memory of a revoked cell: it uses no live cell. -/
+def Reclaiming (s : State) : Step → Prop
+  | .free _ via _ _ => Reclaims s via
+  | _ => False
+
+/-- A step that uses a handle uses a usable one of its context, unless it gives back a revoked cell. -/
 theorem usable_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {k : Nat} {r : Step} {cap : Cap} (h : run[k]? = some r) (hu : r.capUsed = some cap) :
+    {k : Nat} {r : Step} {cap : Cap} (h : run[k]? = some r) (hu : r.capUsed = some cap)
+    (hnr : ¬ Reclaiming ((State.empty dom dR).after (run.take k)) r := by exact id) :
     Usable ((State.empty dom dR).after (run.take k)) r.ctx cap := by
   obtain ⟨hk, hr⟩ := List.getElem?_eq_some_iff.mp h
   have hs := allSteps_at hR.guar.memorySafe hk
@@ -51,7 +57,7 @@ theorem usable_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
   rw [hr] at hs hc
   cases r with
   | access c v ev a d => cases hu; exact hs.1
-  | free c v d shp => cases hu; exact hs.1
+  | free c v d shp => cases hu; exact hs.elim (·.1) fun h => (hnr h).elim
   | quarantine c v => cases hu; exact hs
   | protect c v => cases hu; exact hs
   | crypto c key n p al d => cases hu; exact hs.1
@@ -66,10 +72,11 @@ theorem usable_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
 
 /-- B finds the handle a step of A uses held by the step's context. -/
 theorem holds_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {k : Nat} {r : Step} {cap : Cap} (h : run[k]? = some r) (hu : r.capUsed = some cap) :
+    {k : Nat} {r : Step} {cap : Cap} (h : run[k]? = some r) (hu : r.capUsed = some cap)
+    (hnr : ¬ Reclaiming ((State.empty dom dR).after (run.take k)) r := by exact id) :
     (readX dom dR run).Holds r.ctx (toHandle cap) k := by
   have hk : k < run.length := (List.getElem?_eq_some_iff.mp h).1
-  obtain ⟨g, hg, hgive, hnone⟩ := held_inv dom run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) k (Nat.le_of_lt hk) r.ctx cap (usable_of_use hR h hu).1
+  obtain ⟨g, hg, hgive, hnone⟩ := held_inv dom run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) k (Nat.le_of_lt hk) r.ctx cap (usable_of_use hR h hu hnr).1
     (notEnded_of_use hR h hu)
   have hhw : (readStep ((State.empty dom dR).after (run.take k)) (readRun (State.empty dom dR) [] (run.take k)) r).ofHw =
       false := by
@@ -129,6 +136,7 @@ theorem run_protect_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {h
     context by an event that synchronises with the exit. -/
 theorem created_preempt {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     (n : Nat) (ihU : ∀ k, k < n → ∀ r cap, run[k]? = some r → r.capUsed = some cap →
+      ¬ Reclaiming ((State.empty dom dR).after (run.take k)) r →
       ∃ a size o lb kd p, (readX dom dR run).Created a cap.loc size cap.gen o lb kd p ∧ Hb (readX dom dR run) a k) :
     ∀ s, s ≤ n → ∀ c₀ c'' cap shp, run[s]? = some (.preempt c₀ c'' shp) →
       cap ∈ ((State.empty dom dR).after (run.take s)).held c'' →
@@ -167,15 +175,15 @@ theorem created_preempt {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
   · obtain ⟨cap', a', _, hrg, hcap'⟩ := run_grant_of hge
     have hc' := toHandle_inj hcap'
     subst hc'
-    obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := ihU g (by omega) _ cap' hrg rfl
+    obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := ihU g (by omega) _ cap' hrg rfl id
     exact ⟨a0, size, o, lb, kd, p, hcr, Hb.trans hb (hord _ hrg (Or.inl ⟨d, _, a', _, rfl⟩))⟩
   · obtain ⟨cap', _, hrg, hcap'⟩ := run_share_of hge
     have hc' := toHandle_inj hcap'
     subst hc'
-    obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := ihU g (by omega) _ cap' hrg rfl
+    obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := ihU g (by omega) _ cap' hrg rfl id
     exact ⟨a0, size, o, lb, kd, p, hcr, Hb.trans hb (hord _ hrg (Or.inr ⟨d, _, _, rfl⟩))⟩
   · obtain ⟨via, hrg, hvia⟩ := run_protect_of hge
-    obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := ihU g (by omega) _ via hrg rfl
+    obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := ihU g (by omega) _ via hrg rfl id
     have hl : via.loc = cap.loc := (congrArg Handle.base hvia).trans hb0
     have hg : via.gen = cap.gen := (congrArg Handle.gen hvia).trans hg0
     rw [hl, hg] at hcr
@@ -193,13 +201,14 @@ theorem created_preempt {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
 /-- The cell of a handle a step of A uses was created before the step in B's happens-before. -/
 theorem created_hb {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
     ∀ n k, k < n → ∀ r cap, run[k]? = some r → r.capUsed = some cap →
+      ¬ Reclaiming ((State.empty dom dR).after (run.take k)) r →
       ∃ a size o lb kd p, (readX dom dR run).Created a cap.loc size cap.gen o lb kd p ∧ Hb (readX dom dR run) a k := by
   intro n
   induction n with
   | zero => intro k hk; omega
   | succ n ih =>
-    intro k hk r cap hr hu
-    obtain ⟨s, hsk, hgives, _⟩ := holds_of_use hR hr hu
+    intro k hk r cap hr hu hnr
+    obtain ⟨s, hsk, hgives, _⟩ := holds_of_use hR hr hu hnr
     have hsk' := hR.hb s k hsk
     rcases hgives with ⟨size, o, lb, kd, p, du, ly, shp, hes, _⟩ |
       ⟨size, o, lb, kd, p, du, ly, shp, content, hes, _⟩ | ⟨d, a, shp2, hes⟩ | ⟨d, shp2, hes⟩ |
@@ -207,19 +216,19 @@ theorem created_hb {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
     · exact ⟨s, size, o, lb, kd, p, Or.inl ⟨r.ctx, du, ly, shp, hes⟩, hsk⟩
     · exact ⟨s, size, o, lb, kd, p, Or.inr ⟨r.ctx, du, ly, shp, content, hes⟩, hsk⟩
     · obtain ⟨cap', a', _, hrs, hcap⟩ := run_grant_of hes
-      obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := ih s (by omega) _ cap' hrs rfl
+      obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := ih s (by omega) _ cap' hrs rfl id
       have hl : cap'.loc = cap.loc := congrArg Handle.base hcap
       have hg : cap'.gen = cap.gen := congrArg Handle.gen hcap
       rw [hl, hg] at hcr
       exact ⟨a0, size, o, lb, kd, p, hcr, Hb.trans hb hsk⟩
     · obtain ⟨cap', _, hrs, hcap⟩ := run_share_of hes
-      obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := ih s (by omega) _ cap' hrs rfl
+      obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := ih s (by omega) _ cap' hrs rfl id
       have hl : cap'.loc = cap.loc := congrArg Handle.base hcap
       have hg : cap'.gen = cap.gen := congrArg Handle.gen hcap
       rw [hl, hg] at hcr
       exact ⟨a0, size, o, lb, kd, p, hcr, Hb.trans hb hsk⟩
     · obtain ⟨via, hrs, hvia⟩ := run_protect_of hes
-      obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := ih s (by omega) _ via hrs rfl
+      obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := ih s (by omega) _ via hrs rfl id
       have hl : via.loc = cap.loc := (congrArg Handle.base hvia).trans hb0
       have hg : via.gen = cap.gen := (congrArg Handle.gen hvia).trans hg0
       rw [hl, hg] at hcr

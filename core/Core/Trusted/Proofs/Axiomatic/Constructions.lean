@@ -51,7 +51,7 @@ theorem emptyEx_noHb (a b : Nat) : ¬ Hb emptyEx a b := by
   | trans _ _ ih1 _ => exact ih1
 
 theorem emptyEx_wf : emptyEx.WellFormed := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i
     rw [emptyEx_event]
     exact ⟨fun h => (by cases h), fun h => absurd h (Nat.not_lt_zero i)⟩
@@ -64,6 +64,7 @@ theorem emptyEx_wf : emptyEx.WellFormed := by
   · intro k i hk _; rcases hk with hk | hk <;> exact (emptyEx_event_none hk).elim
   · intro k j hk _ _; rcases hk with hk | hk <;> exact (emptyEx_event_none hk).elim
   · intro i j h; exact (emptyEx_noHb i j h).elim
+  · intro i j h; exact h.elim
 
 
 def oneAccess : Execution :=
@@ -126,7 +127,7 @@ theorem oneAccess_noHb (a b : Nat) : ¬ Hb oneAccess a b := by
 
 theorem oneAccess_independent_spatial : ∃ x : Execution, x.WellFormed ∧ ¬ Spatial x := by
   refine ⟨oneAccess, ?_, ?_⟩
-  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro i
       by_cases h : i = 0
       · subst h
@@ -149,6 +150,7 @@ theorem oneAccess_independent_spatial : ∃ x : Execution, x.WellFormed ∧ ¬ S
     · intro k j hk _ _
       rcases hk with hk | hk <;> cases oneAccess_event_some hk
     · intro i j h; exact (oneAccess_noHb i j h).elim
+    · intro i j h; exact h.elim
   · intro h
     obtain ⟨_, _, n, size, owner, label, kind, purpose, hc, _⟩ :=
       h.1.1 0 ⟨0, 0, true⟩ ⟨0, .read, 0, .na, 0, none, 1, 0, 0⟩ none 0 oneAccess_event_zero

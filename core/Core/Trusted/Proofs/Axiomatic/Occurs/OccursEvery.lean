@@ -70,7 +70,7 @@ theorem xAF_wf : xAF.WellFormed := ofList_wellFormed _ _ xAF_noSw
 
 /-- Spatial safety of the allocation-failure run: it has no access and no comparison. -/
 theorem xAF_spatial : Spatial xAF := by
-  refine ⟨⟨?_, ?_⟩, fun i _ _ _ _ _ _ hi => by
+  refine ⟨⟨?_, ?_⟩, fun i _ _ _ _ _ _ _ hi => by
     rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq⟩
   · intro i h e a d hi
     rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -185,11 +185,11 @@ theorem xAF_askProvenance : AskProvenance xAF := by
 
 /-- Constant time of the allocation-failure run: it compares nothing. -/
 theorem xAF_constTime : ConstTime xAF (some 0) := by
-  intro i c a b dur fa fb n hi _
+  intro i c a b dur fa fb told n hi _
   rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- No downward flow in the allocation-failure run: it sends nothing. -/
-theorem xAF_noDownFlow : NoDownFlow xAF := by
+theorem xAF_noDownFlow : NoDownFlow xAF (fun ch => ch) := by
   intro i c m ch r a hi
   rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
@@ -206,7 +206,7 @@ theorem xAF_cryptoHygiene : CryptoHygiene xAF := by
     rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c key dest hi
     rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c a b dur fa fb hct
+  · intro i c a b dur fa fb told hct
     rcases xAF_cases i _ hct with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i hi
     rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -237,7 +237,7 @@ theorem xAF_budgetsMet : BudgetsMet xAF (fun _ => some 0) := by
   exact Nat.zero_le b
 
 /-- The allocation-failure run is consistent. -/
-theorem xAF_consistent : Consistent xAF (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) true :=
+theorem xAF_consistent : Consistent xAF (fun ch => ch) (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) true :=
   ⟨xAF_wf, xAF_spatial, xAF_temporal, xAF_disjoint, xAF_raceFree, xAF_current, xAF_noLeak,
     xAF_confined, xAF_lockDiscipline, xAF_askProvenance, xAF_constTime, xAF_noDownFlow,
     xAF_cryptoHygiene, xAF_erasure, xAF_budgetsMet, required_ofList _ _ rfl, crash_ofList _ _ rfl,
@@ -258,8 +258,8 @@ def GuaranteesIndependent : Prop :=
   ∀ k, k < guaranteeCount → ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) →
     Bool)
     (outside : Gabbro.Core.Ref.Ctx → Bool),
-    (∀ j, j < guaranteeCount → j ≠ k → (GuaranteeList x d budget recover outside true)[j]!) ∧
-      ¬ (GuaranteeList x d budget recover outside true)[k]!
+    (∀ j, j < guaranteeCount → j ≠ k → (GuaranteeList x (fun ch => ch) d budget recover outside true)[j]!) ∧
+      ¬ (GuaranteeList x (fun ch => ch) d budget recover outside true)[k]!
 
 /-- Every kind of event except `restore` occurs in some consistent run, with the parameters
     (`d`, budget, recover, outside) chosen freely per event kind. `restore` is excepted because
@@ -268,14 +268,14 @@ def GuaranteesIndependent : Prop :=
     not among those 19. -/
 def EveryEventOccurs : Prop :=
   ∀ e : Ev, e ≠ .restore → (∀ k v, e ≠ .hwFlip k v) → e ≠ .fork → ∃ (x : Execution) (d : Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
-    (outside : Gabbro.Core.Ref.Ctx → Bool), Consistent x d budget recover outside true ∧ ∃ i f, x.event i = some f ∧
+    (outside : Gabbro.Core.Ref.Ctx → Bool), Consistent x (fun ch => ch) d budget recover outside true ∧ ∃ i f, x.event i = some f ∧
       f.ctorIdx = e.ctorIdx
 
 /-- No consistent execution contains a restore: `Consistent` includes `CryptoHygiene`, whose
     last clause forbids the restore event in every execution. -/
 theorem not_consistent_restore {x : Execution} {d : Nat} {budget : Nat → Option Nat}
     {recover : (Nat → Nat) → Bool} {outside : Gabbro.Core.Ref.Ctx → Bool}
-    (h : Consistent x d budget recover outside true) : ∀ i, x.event i ≠ some .restore := by
+    (h : Consistent x (fun ch => ch) d budget recover outside true) : ∀ i, x.event i ≠ some .restore := by
   intro i hi
   obtain ⟨_, _, _, _, _, _, ⟨_, hr⟩, _⟩ := h.cryptoHygiene
   exact hr i hi

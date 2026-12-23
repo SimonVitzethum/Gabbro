@@ -112,9 +112,16 @@ def durableView (r : Option (Nat × Nat)) (w : Nat → Nat) (l : Nat) : Nat :=
 def entriesOfText (text : String) : List (Nat × Nat) :=
   (declLines text).filterMap fun d => match d with | .entry c l => some (c, l) | _ => none
 
-/-- The label a program text declares for the answers to question `q` (`declare label Q N`), or zero. -/
+/-- The party and the level a program text declares for channel `n` (`declare channel N P L`), if any. -/
+def channelOfText (text : String) (n : Nat) : Option (Ctx × Nat) :=
+  (declLines text).foldl
+    (fun o d => match d with | .channel n' p l => if n' = n then some (p, l) else o | _ => o) none
+
+/-- The label of the answers to question `q`: the one the text declares (`declare label Q N`, or zero), joined with the
+    declared level of the channel `q`, for a message on a channel is as secret as what travels on it. -/
 def labelOfText (text : String) (q : Nat) : Nat :=
-  (declLines text).foldl (fun n d => match d with | .label q' m => if q' = q then m else n | _ => n) 0
+  (declLines text).foldl (fun n d => match d with | .label q' m => if q' = q then m else n | _ => n) 0 |||
+    (channelOfText text q).elim 0 Prod.snd
 
 /-- The domain every context of a program text starts in. -/
 def domainsOfText (text : String) (c : Ctx) : Domain :=
@@ -147,6 +154,9 @@ def Decl.ofText (text : String) : Decl where
   release := fun c ch => (declLines text).any fun d => match d with
     | .release c' ch' => c' == c && ch' == ch
     | _ => false
+  reveal := fun c => (declLines text).foldl (fun n d => match d with
+    | .reveal c' m => if c' = c then m else n
+    | _ => n) 0
   level := levelOfText text
   deterministic := (declLines text).any fun d => match d with
     | .deterministic => true
@@ -183,6 +193,7 @@ def Decl.ofText (text : String) : Decl where
   session := fun ch => (declLines text).foldl
     (fun o d => match d with | .session ch' q side ts => if ch' = ch then some (q, side, ts) else o | _ => o) none
   device := fun c => (declLines text).any fun l => match l with | .device _ c' _ => c' == c | _ => false
+  channel := channelOfText text
 /-- The constants of a declared device, in the order of the declaration. -/
 def paramsOf (ns : List Nat) : Gabbro.Core.LibAB.DeviceParams :=
   { qbase := ns.getD 0 0, stride := ns.getD 1 1, bit := ns.getD 2 0, dom := ns.getD 3 0, purpose := ns.getD 4 0,

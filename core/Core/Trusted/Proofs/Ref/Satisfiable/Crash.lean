@@ -43,7 +43,7 @@ theorem crashRun_crypto : CryptoHygienic (State.empty fun _ => 0) crashRun := by
   · intro i j _ _ dest _ _ ev _ _ hi
     have hlt : i < 4 := (List.getElem?_eq_some_iff.mp hi).1
     interval_cases i <;> cases hi
-  · intro i j _ _ dest _ a b _ hi
+  · intro i j _ _ dest _ a b _ _ hi
     have hlt : i < 4 := (List.getElem?_eq_some_iff.mp hi).1
     interval_cases i <;> cases hi
   · intro i j _ _ dest _ via hi
@@ -129,7 +129,7 @@ theorem crashRun_erfuellbar : ABundle crashDecl { hwZero with persistAtomic8 := 
       crashRun_typed, ?_, ?_, ?_, ?_, crashRun_reads⟩, ?_, protocolsKept_none, ?_⟩
   all_goals (try refine leakFree_of_all ?_)
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
-  all_goals first | exact True.intro | exact fun _ => rfl
+  all_goals first | exact True.intro | exact releasesDeclared_of_quiet rfl | exact fun _ => rfl
 
 /-- A proper tear exists: 256 takes its first byte from 0 and its second from 258. -/
 theorem tornOf_erfuellbar : ∃ v, TornOf (fun a => a = 0 ∨ a = 258) v ∧ v ≠ 0 ∧ v ≠ 258 := by

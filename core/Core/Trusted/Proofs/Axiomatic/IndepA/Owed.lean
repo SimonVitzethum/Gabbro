@@ -63,7 +63,7 @@ theorem noLeak_of_held {x : Execution}
       (∀ i c d h shp, x.event i = some (.switchDomain c d shp) → x.Holds c h i → x.CellSettled h i) ∧
       (∀ i c d l r shp, x.event i = some (.switchDomain c d shp) → x.LockSettled c l r i) ∧
       ∀ i c₀ c hs l r shp, x.event i = some (.preempt c₀ c hs shp) → x.LockSettled c l r i) : NoLeak x :=
-  ⟨fun i c h' shp he ho => h.1 i c h' shp he ho.holds, h.2.1,
+  ⟨fun i c h' shp he ho => ⟨(h.1 i c h' shp he ho.holds).1, fun hp => (h.1 i c h' shp he ho.holds).2 hp.1⟩, h.2.1,
     fun i c d h' shp he ho => h.2.2.1 i c d h' shp he ho.holds, h.2.2.2.1, h.2.2.2.2⟩
 
 /-- A handle whose only givings are grants and shares by outside parties, and whose cell its holder never touches,

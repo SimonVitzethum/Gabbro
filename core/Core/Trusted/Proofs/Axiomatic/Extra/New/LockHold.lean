@@ -46,7 +46,7 @@ theorem lockish_of (h : lockishOk evs = true) {i : Nat} {e : Ev}
 theorem lockish_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : lockishOk evs = true) (d : Option Nat) (recover : (Nat → Nat) → Bool)
     (hcr : (evs.all fun e => !e.isCrash) = true) (hwf : (Execution.ofList evs dom).WellFormed)
     (hld : LockDiscipline (Execution.ofList evs dom)) (hex : LockExclusive (Execution.ofList evs dom)) :
-    ∀ j, j < guaranteeCount → (GuaranteeList (Execution.ofList evs dom) d (fun _ => none) recover o true)[j]! := by
+    ∀ j, j < guaranteeCount → (GuaranteeList (Execution.ofList evs dom) (fun ch => ch) d (fun _ => none) recover o true)[j]! := by
   have hs : ∀ {i : Nat} {e : Ev}, (Execution.ofList evs dom).event i = some e → lockishEv e = true :=
     fun he => lockish_of h he
   intro j hj
@@ -55,7 +55,7 @@ theorem lockish_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : lockishOk evs
   · show (Execution.ofList evs dom).WellFormed
     exact hwf
   · show Spatial (Execution.ofList evs dom)
-    refine ⟨⟨fun i hh e a du hi => ?_, fun i hh e hi => ?_⟩, fun i c a b d fa fb hi => ?_⟩ <;>
+    refine ⟨⟨fun i hh e a du hi => ?_, fun i hh e hi => ?_⟩, fun i c a b d fa fb told hi => ?_⟩ <;>
     · have := hs hi; cases this
   · show Temporal (Execution.ofList evs dom)
     refine ⟨fun i ev c hh hi hu => ?_, fun i c key dest hi => ?_,
@@ -118,9 +118,9 @@ theorem lockish_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : lockishOk evs
     rw [cites_of_lockish (hs he)] at hcite
     cases hcite
   · show ConstTime (Execution.ofList evs dom) d
-    intro i c a b dur fa fb n hi
+    intro i c a b dur fa fb told n hi
     have := hs hi; cases this
-  · show NoDownFlow (Execution.ofList evs dom)
+  · show NoDownFlow (Execution.ofList evs dom) (fun ch => ch)
     intro i c m ch r a hi
     have := hs hi
     cases a with
@@ -130,7 +130,7 @@ theorem lockish_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : lockishOk evs
       exact decide_eq_true_eq.mp this
   · show CryptoHygiene (Execution.ofList evs dom)
     refine ⟨fun i hh e a du hi => ?_, fun i c key nonce purpose algo du _ hi => ?_, fun i c key dest hi => ?_,
-      fun i c a b dur fa fb hi => ?_, fun i c key dest j h e a d _ hi => ?_,
+      fun i c a b dur fa fb told hi => ?_, fun i c key dest j h e a d _ hi => ?_,
       fun i c key dest j c' a b dur fa fb _ hi => ?_,
       ⟨⟨fun i c key dest j c' hh hi => ?_, fun i hi => ?_⟩, fun i hi => ?_⟩⟩ <;>
       (have := hs hi; cases this)
@@ -369,7 +369,7 @@ theorem xHoldLong_lockFifo : LockFifo xHoldLong := by
 
 /-- The hold run keeps every one of the nineteen guarantees of B. -/
 theorem xHoldLong_guarantees : ∀ j, j < guaranteeCount →
-    (GuaranteeList xHoldLong (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true)[j]! := by
+    (GuaranteeList xHoldLong (fun ch => ch) (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true)[j]! := by
   intro j hj
   have hj' : j < 19 := hj
   interval_cases j
@@ -436,7 +436,7 @@ theorem xHoldLong_guarantees : ∀ j, j < guaranteeCount →
   · exact xHoldLong_lockDiscipline
   · intro i e a c m he hcite _
     rcases xHoldLong_cases _ _ he with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> cases hcite
-  · intro i c a b dur fa fb n hi _
+  · intro i c a b dur fa fb told n hi _
     rcases xHoldLong_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c m ch r a hi
     rcases xHoldLong_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -448,7 +448,7 @@ theorem xHoldLong_guarantees : ∀ j, j < guaranteeCount →
       rcases xHoldLong_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i c key dest hi
       rcases xHoldLong_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · intro i c a b dur fa fb hct
+    · intro i c a b dur fa fb told hct
       rcases xHoldLong_cases _ _ hct with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i c key dest hi
       rcases xHoldLong_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -478,7 +478,7 @@ theorem extraHold : ∀ j, j < 20 → j + 19 ≠ 24 → (bExtraList xHoldLong PH
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
     | exact outsideCleared_of rfl rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
-    | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
+    | exact releasesDeclared_all _ (Nat.le_of_ble_eq_true rfl) | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
     | exact switchesDeclared_of rfl | exact faithfulB_of rfl | exact joinEnded_of rfl

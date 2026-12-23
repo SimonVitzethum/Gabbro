@@ -14,14 +14,15 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
 
-/-- No data flows down a channel explicitly: a send keeps the label of its data within its channel; a declared
+/-- No data flows down a channel explicitly: a send keeps the label of its data within its channel's level; a declared
     release leaves its payload out of its label, as in A. Flow through control is followed by `FlowsKeptB`. -/
-def NoDownFlow (x : Execution) : Prop :=
-  ∀ i c m ch r a, x.event i = some (.send c m ch r a) → Flows m.label ch
+def NoDownFlow (x : Execution) (chan : Nat → Nat) : Prop :=
+  ∀ i c m ch r a, x.event i = some (.send c m ch r a) → Flows m.label (chan ch)
 
 /-- Cryptographic hygiene: no access touches a key cell; a crypto operation uses a key cell for its own
     purpose, algorithm chosen by no outside answer, nonce from a nonce cell whose value no other operation
-    with the same key (base+gen) uses (without a nonce only the one operation with that key), on a held
+    with the same key (base+gen) uses (without a nonce only the one operation with that key, a tag purpose apart), on a
+      held
     handle with the claimed nonce the value the update `nf` names (the start word if none); a wrap takes a key cell
     and writes at a live data cell outside the durable region (not code/key/nonce) through a held writable
     handle; the key leaves only by wrap; a constant-time comparison reads no key cell; key/nonce/wrap cells
@@ -35,7 +36,8 @@ def CryptoHygiene (x : Execution) : Prop :=
     ∀ n size owner label purpose, x.Created n h.base size h.gen owner label .key purpose → False) ∧
   (∀ i c key nonce purpose algo d nf, x.event i = some (.crypto c key nonce purpose algo d nf) →
     (∃ n size owner label, x.Created n key.base size key.gen owner label .key purpose ∧ 0 < size) ∧ algo = none ∧
-    (nonce = none → ∀ j c' key' nonce' purpose' algo' d' nf', j ≠ i →
+    (TagPurpose purpose → nonce = none) ∧
+    (nonce = none → ¬ TagPurpose purpose → ∀ j c' key' nonce' purpose' algo' d' nf', j ≠ i →
       x.event j = some (.crypto c' key' nonce' purpose' algo' d' nf') → key'.base ≠ key.base ∨ key'.gen ≠ key.gen) ∧
     ∀ nl v, nonce = some (nl, v) →
       (∃ hn, x.Holds c hn i ∧ hn.base = nl ∧ x.LiveAt i hn.base hn.gen ∧
@@ -54,14 +56,14 @@ def CryptoHygiene (x : Execution) : Prop :=
     (match x.durRegion with
     | some (b, n) => ¬ (b ≤ dest ∧ dest < b + n)
     | none => True)) ∧
-  (∀ i c a b dur fa fb, x.event i = some (.ctEq c a b dur fa fb) →
+  (∀ i c a b dur fa fb told, x.event i = some (.ctEq c a b dur fa fb told) →
     (∀ n size owner label purpose, x.Created n a.base size a.gen owner label .key purpose → False) ∧
     (∀ n size owner label purpose, x.Created n b.base size b.gen owner label .key purpose → False)) ∧
   (∀ i c key dest j h e a d, x.event i = some (.wrap c key dest) → x.event j = some (.access h e a d) →
     i < j → e.loc = dest → e.kind ≠ .write →
     ∃ k, x.ConvergesAt k dest ∧ i < k ∧ k < j) ∧
-  (∀ i c key dest j c' a b dur fa fb, x.event i = some (.wrap c key dest) →
-    x.event j = some (.ctEq c' a b dur fa fb) → i < j →
+  (∀ i c key dest j c' a b dur fa fb told, x.event i = some (.wrap c key dest) →
+    x.event j = some (.ctEq c' a b dur fa fb told) → i < j →
     ((a.base = dest ∧ b.base ≠ dest) ∨ (b.base = dest ∧ a.base ≠ dest)) →
     ∃ k, x.ConvergesAt k dest ∧ i < k ∧ k < j) ∧
   ((∀ i c key dest j c' h, x.event i = some (.wrap c key dest) → x.event j = some (.persist c' h) →
@@ -86,9 +88,44 @@ def Execution.EndsLife (x : Execution) (i : Nat) (h : Handle) : Prop :=
   (∃ c shp, x.event i = some (.quarantine c h shp)) ∨
   (∃ c shp, x.event i = some (.revoke c h shp))
 
+/-- Context `c` runs at event `i` in domain `d`, by index, as A: started, not ended, and in the domain. -/
+def Execution.RunsIn (x : Execution) (c : Ctx) (d i : Nat) : Prop :=
+  x.StartedAt c i ∧
+    (∀ e, e < i → (∃ shp, x.event e = some (.endCtx c shp) ∨ ∃ c₀ hs, x.event e = some (.preempt c₀ c hs shp)) →
+      ∃ k, e < k ∧ k < i ∧ (x.event k = some .crash ∨ x.event k = some .crashWarm)) ∧ x.domainAtIdx c i = d
+
+/-- The cell at `base` stays at event `i` in the domain `d` that `c` leaves there: another running context of the
+    domain (by index, as A) holds a handle of the live cell. The cell is the youngest there: what was written before a
+    crash is in the durable cell created again since, which keeps it (`KeepsAt`). -/
+def Execution.StaysInDomain (x : Execution) (c : Ctx) (d base i : Nat) : Prop :=
+  ∃ c' h size, c' ≠ c ∧ x.RunsIn c' d i ∧ h.base = base ∧ x.cellsAt i base = some (size, h.gen, .live) ∧
+    ∃ s, s < i ∧ x.Gives c' h s ∧ ∀ l, s < l → l < i → ¬ x.Loses c' h l
+/-- The cell at `base` is at event `i` the durable cell of the domain `d`, left in place: created for `d` with the
+    extent of the declared durable region, and live while no context at all (started or not, a device neither) holds a
+    handle of it, or freed with no creation at its base since the last crash; by index as A. The end of its last holder
+    may leave it so (`NoLeak`), as a crash does; only a creation for the same domain keeps its contents (`KeepsAt`). -/
+def Execution.LeftDurable (x : Execution) (d base i : Nat) : Prop :=
+  ∃ n size gen label kind purpose st, x.Created n base size gen d label kind purpose ∧ n < i ∧
+    x.cellsAt i base = some (size, gen, st) ∧ x.durRegion = some (base, size) ∧
+    ((st = .live ∧ ∀ c h s, h.base = base → h.gen = gen → s < i → x.Gives c h s → ∃ l, s < l ∧ l < i ∧ x.Loses c h l) ∨
+      (st = .freed ∧ ∃ k, (x.event k = some .crash ∨ x.event k = some .crashWarm) ∧ k < i ∧
+        ∀ u size' gen' o l kd p, k < u → u < i → ¬ x.Created u base size' gen' o l kd p))
+/-- The domain `d` answers at event `i` for the secret context `c` wrote at `w` into the cell at `base`: the domain of
+    `c` in the same start; after a crash the owner of the cell that was the youngest there at the last crash, whoever
+    wrote, as only the owner reaches a durable cell again (`KeepsAt`). By index, as A's records go (`ownedSecrets`). -/
+def Execution.AnswersFor (x : Execution) (c : Ctx) (w base d i : Nat) : Prop :=
+  (x.DomainAt c w d ∧ ∀ k, w < k → k < i → x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm) ∨
+  ∃ k n size gen label kind purpose, (x.event k = some .crash ∨ x.event k = some .crashWarm) ∧ w < k ∧ k < i ∧
+    (∀ u, k < u → u < i → x.event u ≠ some .crash ∧ x.event u ≠ some .crashWarm) ∧
+    x.Created n base size gen d label kind purpose ∧ n < k ∧
+    ∀ u size' gen' o l kd p, n < u → u < k → ¬ x.Created u base size' gen' o l kd p
 /-- Erasure: when a context switches out of a domain, every write of secret data (label above zero) that
-    any context of that domain made before the switch has been erased before it: the word was zeroed after
-    the write and happens-before the switch (erasure of a covering cell, a non-keeping creation covering it,
+    domain answers for (`AnswersFor`: its own contexts made it in this start, or it owned the cell at the last crash)
+    before the switch into a cell that does not stay there with another context
+    (`StaysInDomain`) and is not the durable cell nobody holds (`LeftDurable`) has been erased before it: the word was
+    zeroed after
+    the write and happens-before the switch, or by a context that still runs in the domain at the switch and carries
+    the erasure when it leaves (erasure of a covering cell, a non-keeping creation covering it,
     or a fault writing zero, counted by execution order as A counts them), or a crash lies between and the
     word is outside the durable region. And, as in A (`SecretsErased`), every word written into a secret
     cell of that domain still reached by the newest covering creation at its base, all covering creations
@@ -100,9 +137,10 @@ def Execution.EndsLife (x : Execution) (i : Nat) (h : Handle) : Prop :=
 def Erasure (x : Execution) (outside : Ctx → Bool) : Prop :=
   (∀ i c d' shp, x.event i = some (.switchDomain c d' shp) → ∀ d, x.DomainAt c i d →
     ∀ w h e a dur, x.event w = some (.access h e a dur) → e.kind.writes = true → 0 < e.label →
-      x.DomainAt e.ctx w d → w < i →
-        (∃ z, ((∃ c h, x.event z = some (.erase c h) ∧ x.Covers h e.loc) ∧
-            (Hb x w z ∨ (x.TakenOver e.ctx z ∧ w < z)) ∧ Hb x z i) ∨
+      x.AnswersFor e.ctx w h.base d i → w < i → ¬ x.StaysInDomain c d h.base i →
+      ¬ x.LeftDurable d h.base i →
+        (∃ z, ((∃ c' h, x.event z = some (.erase c' h) ∧ x.Covers h e.loc ∧ (Hb x z i ∨ z < i ∧ x.RunsIn c' d i)) ∧
+            (Hb x w z ∨ (x.TakenOver e.ctx z ∧ w < z))) ∨
           (((∃ c base size gen owner label kind purpose d ly shp, x.event z = some (.alloc c base size gen owner label
               kind purpose d ly shp) ∧ base ≤ e.loc ∧ e.loc < base + size ∧ ¬ x.KeepsAt z) ∨
             x.FreshAt z e.loc ∨
@@ -110,6 +148,7 @@ def Erasure (x : Execution) (outside : Ctx → Bool) : Prop :=
         (x.CrashBetween w i ∧ ∀ b n, x.durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n))) ∧
   (∀ i c d' shp, x.event i = some (.switchDomain c d' shp) → ∀ d, x.DomainAt c i d →
     ∀ w h e a dur, x.event w = some (.access h e a dur) → e.kind.writes = true → outside e.ctx = false → w < i →
+      ¬ x.StaysInDomain c d h.base i → ¬ x.LeftDurable d h.base i →
       (∃ n size label kind purpose, x.Created n h.base size h.gen d label kind purpose ∧ 0 < label) →
       (∀ u c' size' gen' o' l' k' p' d'' ly' shp, w < u → u < i →
         (x.event u = some (.alloc c' h.base size' gen' o' l' k' p' d'' ly' shp) ∨

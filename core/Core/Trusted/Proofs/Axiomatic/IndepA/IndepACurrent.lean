@@ -209,7 +209,7 @@ theorem runCurrent_temporal : Temporal runCurrent := by
     · cases heq
       obtain ⟨rfl, hctx⟩ := huses
       subst hctx
-      refine ⟨?_, ?_⟩
+      refine Or.inl ⟨?_, ?_⟩
       · have eAlloc : runCurrent.event 0 =
             some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1)) 0) := rfl
         have hg : Execution.Gives runCurrent 0 ⟨0, 0, true⟩ 0 :=

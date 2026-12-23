@@ -391,7 +391,7 @@ theorem secZeroE_lowInputs {y : Execution} (hy : secZeroE y) :
 
 /-- No timed observation at level `0` in any prefix: answers and ticks are not observed. -/
 theorem secZeroE_lowOutputs {y : Execution} (hy : secZeroE y) :
-    y.lowOutputs hwZero (fun _ => false) (fun _ => true) (fun _ => 0) (fun _ _ => false) (fun _ => 0)
+    y.lowOutputs hwZero (fun _ => false) (fun _ => true) (fun _ => 0) (fun _ _ => false) (fun ch => ch) (fun _ => 0)
       (fun _ => false) 0 = [] := by
   simp only [secZeroE] at hy
   rcases hy with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl

@@ -33,16 +33,22 @@ def pickOf (ℓ : Nat) (ch : Choice) : Option CEv :=
   | e => e
 
 /-- Two choices of an adversary are the same at level `ℓ`: an act of the program is the choice of its context
-    (and of the base, when both allocate, and of the outcome, when both try to allocate: the provider grants or
-    refuses), never of what the program does there (which step it is, whether
-    others see it); a fault of a register is the choice of the register and its contents, never of the address
-    the program is at when it strikes (a fault strikes at a time); every other choice as `pickOf` shows it.
+    (and of the base and the contents, when both allocate, and of the outcome, when both try to allocate: the provider
+    grants or refuses), never of what the program does there (which step it is, whether
+    others see it); a fault of a register is the choice of the register, its contents and the address it goes to, never
+    of the address the program is at when it strikes (a fault strikes at a time); a crash is also the choice of what
+    the registers hold after it (`SameLeft`); every other choice as `pickOf` shows it.
     No allocation generation is compared, unlike in B: a choice carries none, and the generation follows
     from the state the step runs in. -/
 def PickMatch (ℓ : Nat) (a b : Choice) : Prop :=
   actOf a.1 = actOf b.1 ∧ (∀ x y, allocBase a.1 = some x → allocBase b.1 = some y → x = y) ∧
     glitchOf a.1 = glitchOf b.1 ∧ (actOf a.1 = none → glitchOf a.1 = none → pickOf ℓ a = pickOf ℓ b) ∧
-    (∀ x y, allocOutcome a.1 = some x → allocOutcome b.1 = some y → x = y)
+    (∀ x y, allocOutcome a.1 = some x → allocOutcome b.1 = some y → x = y) ∧ SameLeft a b
+
+/-- The comparison result a step reveals. -/
+def toldOf : Option CEv → Option Nat
+  | some (.act _ (some (.ctEq _ _ _ _ told)) ..) => told
+  | _ => none
 
 /-- The adversary decides from what the observer sees (`obs`): on histories it reaches with the same
     observation it makes the same choice. -/
@@ -50,18 +56,24 @@ def Adversary.BlindAtF {Obs : Type} (fresh : Bool) (decl : Decl) (u₀ : CSys) (
     (A : Adversary) : Prop :=
   ∀ h h', ReachedF fresh decl u₀ A h → ReachedF fresh decl u₀ A h' → obs h = obs h' → PickMatch ℓ (A h) (A h')
 
-/-- Two adversaries make the same choices on histories they reach with the same observation: they differ
-    only in secret payloads. -/
+/-- Two adversaries make the same choices on histories they reach with the same observation: they differ only in secret
+    payloads. The result of a revealed comparison is such a choice where both make one: in the runs of `Hw.simulated`,
+    of which the leg speaks, the adversary picks it, whatever the secrets are. -/
 def Adversary.SameLowF {Obs : Type} (fresh : Bool) (decl : Decl) (u₀ : CSys) (ℓ : Nat) (obs : List Choice → Obs)
     (A A' : Adversary) : Prop :=
-  ∀ h h', ReachedF fresh decl u₀ A h → ReachedF fresh decl u₀ A' h' → obs h = obs h' → PickMatch ℓ (A h) (A' h')
+  ∀ h h', ReachedF fresh decl u₀ A h → ReachedF fresh decl u₀ A' h' → obs h = obs h' →
+    PickMatch ℓ (A h) (A' h') ∧ ∀ x y, toldOf (A h).1 = some x → toldOf (A' h').1 = some y → x = y
 
 /-- Noninterference in probability at level `ℓ` for observation `obs`: any two valid adversaries deciding
     from what the observer sees and agreeing on what it sees give every observation set the same
     probability after every step count. Declared weights positive (else zero-sum collapses probabilities to
     `0` past a draw); each adversary lets a random answer arrive at most once per ask only under row 17;
     probabilities are `probOfF hw.freshRandom`'s (payload drawn afresh only under row 17, else the
-    adversary's, as in `ProbGuarantees`). All premises speak of the same `ReachedF hw.freshRandom` histories. -/
+    adversary's, as in `ProbGuarantees`). The goal asks for it over `Hw.simulated`, as the possibilistic legs: the
+    results told are picked from what the observer sees. The hardware's own adversary computes them, so it is one of
+    these only where each result is the same on all histories that look the same, as with a stored secret. Of a
+    comparison with a drawn secret the leg does not speak (`SecureA` does, run by run). All premises speak of the same
+    `ReachedF hw.freshRandom` histories. -/
 def ProbNoninterferent {Obs : Type} (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Nat)
     (obs : List Choice → Obs) : Prop :=
   (∀ q ws, decl.random q = ws → ws ≠ [] → 0 < ws.sum) ∧

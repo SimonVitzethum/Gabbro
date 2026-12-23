@@ -26,7 +26,8 @@ public import Mathlib.Data.Nat.Pairing
 namespace Gabbro.Core.Ref
 
 /-- What an instruction shows the hardware before it executes: its address, the values of the registers, the
-    memory address it accesses (zero when none) and the bases of the cells it names by handle. -/
+    memory address it accesses (zero when none) and the bases of the cells it names by handle, an extent it works
+    on as a whole after its base (`cellBases`). -/
 structure View where
   pc : Nat
   reg : Reg → Nat
@@ -41,7 +42,7 @@ structure Touch where
   addr : Nat
   before : Reg → Nat
   after : Reg → Nat
-  /-- The bases of the cells the instruction names by handle. -/
+  /-- The bases of the cells the instruction names by handle, with the extent it works on as a whole. -/
   bases : List Nat
   /-- The payload of the answer the instruction takes (zero for every other instruction): the host's work on
       an input may follow its value. -/
@@ -77,8 +78,8 @@ structure Hw where
   /-- The hardware or the host may stop the machine (a power loss, a reset, the host ending the program);
       the scheduler and the outside never can. -/
   crashes : Bool
-  /-- A write becomes visible to every other context at once (multi-copy atomicity; x86 and Arm v8 for
-      normal memory are; RISC-V's base model is not multi-copy atomic, its TSO is an optional extension). -/
+  /-- A write becomes visible to every other context at once (multi-copy atomicity; x86, Arm v8 for
+      normal memory and RISC-V's RVWMO are; ARMv7 and POWER are not). -/
   mca : Bool
   /-- The timing cells the outside shares (other software on the same core or cache): it may change their
       state at any time. -/
@@ -108,6 +109,14 @@ structure Hw where
   /-- The host takes a send in time and footprint independent of its payload (the host contract states a
       blind path, `S.SysIO.blind`); a program's rows tie it to its contract (`Goal.CodeModel.rowsHold`). -/
   blindHost : Bool := false
+  /-- The label of a clock reading in a domain: the level the text declares for it (tied in `Goal.CodeModel.rowsHold`).
+      Noninterference with times lets no reading there depend on anything above; zero where no secret exists. -/
+  domLevel : Nat → Nat := fun _ => 0
+  /-- How many comparisons a context may reveal in one start (`Decl.reveal`, tied likewise): where it may, the result
+      of each is public. -/
+  reveals : Ctx → Nat := fun _ => 0
+  /-- No hardware: in the runs that stand for others in noninterference (`Hw.simulated`) a revealed result is free. -/
+  freeTold : Bool := false
   /-- The words of a page: an IOMMU and a host's memory protection map whole pages, so a party confined to a
       cell reaches every word of the pages its extent touches. -/
   pageWords : Nat := 512
@@ -212,14 +221,21 @@ structure Hw where
       thread migration, so a `noise` step may set `d`'s timing cell. Default: unselected (coupled). -/
   corePartitioned : Nat → Bool := fun _ => false
 
+/-- The hardware on which noninterference builds its secret-free runs: as `h`, but the result of a comparison the
+    program reveals is given from outside, so such a run knows of the secrets what the program declared to tell. -/
+abbrev Hw.simulated (h : Hw) : Hw := { h with freeTold := true }
+
 /-- The cryptographic hardness row 23 (`crypto`) assumes of the hardware's keyed hash and key store, selected by a
     text that uses a keyed operation or a key allocation. Every clause speaks of what a machine of 64-bit words
     has: key cells at bases and generations below `2 ^ 64`, data words below `2 ^ 64`, and the output modulo
-    `2 ^ 64` a register holds; so a finite key store and a keyed hash of fixed width can meet it. The keyed hash
+    `2 ^ 64` a register holds; so a finite key store and a keyed hash of fixed width (HMAC with a fixed
+    key size of at least 128 bits) can meet it. The keyed hash
     reveals nothing of its data to one who lacks the key (the outputs the keys reach are the same at every
     datum); distinct key cells hold distinct keys; and a known datum with its output determines neither the key
     nor the output at any other datum (another key agrees at the datum and differs at the other). No clause
-    claims injectivity, collision resistance or unforgeability of the hash or the keyed hash: equality of a
+    claims anything of several outputs of one key: finitely many outputs can determine the key of a finite store, so
+    such a clause would be false of every real keyed hash, and tags of one key keep the label of their data
+    (`TagPurpose`) instead. None claims injectivity, collision resistance or unforgeability: equality of a
     digest or a tag is no authenticity, and whether an image is genuine is program logic (`Genuine`). -/
 def Hw.CryptoOk (h : Hw) : Prop :=
   (∀ d₁ d₂ b g, d₁ < 2 ^ 64 → d₂ < 2 ^ 64 → b < 2 ^ 64 → g < 2 ^ 64 → ∃ b' g', b' < 2 ^ 64 ∧ g' < 2 ^ 64 ∧
@@ -280,12 +296,15 @@ structure Row where
 def OnPages (h : Hw) (base size l : Nat) : Prop :=
   base / h.pageWords * h.pageWords ≤ l ∧ l < (base + size + h.pageWords - 1) / h.pageWords * h.pageWords
 
-/-- The words an allocation clears, read from the view, on hardware with `pw` words per page (zero for every other
-    instruction). -/
-def allocWords (pw : Nat) (ins : Instr) (v : View) : Nat := match ins with
+/-- The work of an instruction beyond a fixed step, read from the view, on hardware with `pw` words per page: the words
+    an allocation, an erasure or a persist goes through, the pages a cell is mapped, unmapped or protected by, the
+    handles a forced exit passes on (zero for every other instruction). -/
+def workWords (pw : Nat) (ins : Instr) (v : View) : Nat := match ins with
   | .alloc _ sz .. => v.reg sz
   | .allocS _ _ sz .. => v.reg sz
   | .allocP _ _ pages .. => v.reg pages * pw
+  | .erase _ | .persist _ | .preempt _ => v.bases.getD 1 0
+  | .free _ | .quarantine _ | .revoke _ | .protect _ | .grant .. | .share .. => v.bases.getD 1 0 / pw
   | _ => 0
 
 /-- Exactly the row kinds with a catalogue row: 0 to 31. Kinds beyond 31 have no row and are refused by
@@ -301,11 +320,12 @@ def rowKinds : List Nat :=
     frequency, pinned placement, bandwidth partitioning); kind 2: domain `arg` has a timing cell no
     other domain/outside uses and its core is partitioned as in kind 1 (rows 1/2 hold only with
     time-partitioned shared state, row 14); kind 3 reliable memory; kind 4 bounds every
-    instruction's duration by `arg` (allocation per word cleared); kind 5 timing independent of values
+    instruction's duration by `arg` per unit of its work (`workWords`); kind 5 timing independent of values
     (no store bypass/prediction/value-following prefetch, fixed frequency; durations depend on
     instruction, addresses, cells named and branch outcomes only, division/hash/send/take/allocation
     timing free; the touch-independence clause holds only without buffer sampling — with sampling
-    the timing-cell update may depend on sampled values, and row 15 covers sampling); kind 6:
+    the timing-cell update may depend on sampled values, and row 15 covers sampling; the time and the touch of
+    every instruction, those free ones too, follow no register it neither reads nor writes (`Instr.flow`)); kind 6:
     constant-time comparisons take exactly `arg`; kind 7 reliable registers/units;
     kind 8 never stops by itself; kind 9 multi-copy-atomic; kind 10 speculation barrier at every fence
     (a timing flush serialises transient execution only with it: a flush without a serialising fence
@@ -342,7 +362,7 @@ def catalogue (i : Nat) : Row :=
       h.outsideTouches (h.timingCell (i / 32)) = false ∧ h.memPartitioned (i / 32) = true ∧
       h.corePartitioned (i / 32) = true⟩
   | 3 => ⟨"reliable", fun h => h.faults = false⟩
-  | 4 => ⟨"bounded", fun h => 0 < i / 32 ∧ ∀ ins w v, h.dur ins w v ≤ i / 32 * (1 + allocWords h.pageWords ins v)⟩
+  | 4 => ⟨"bounded", fun h => 0 < i / 32 ∧ ∀ ins w v, h.dur ins w v ≤ i / 32 * (1 + workWords h.pageWords ins v)⟩
   | 5 => ⟨"dataIndependent", fun h =>
       ((∀ ins w v v', (∀ o r a b, ins = .arith o r a b → o ≠ .div ∧ o ≠ .mod) →
         (∀ k sz lb kd pu ly ex, ins ≠ .alloc k sz lb kd pu ly ex) → (∀ k st sz lb kd pu ly ex, ins ≠ .allocS k st sz lb
@@ -357,7 +377,12 @@ def catalogue (i : Nat) : Row :=
           h.blindHost = true ∧ ∀ r, r ≠ pl → t.before r = t'.before r) →
         (∀ m q, ins = .take m q → h.blindHost = true ∧ t.before q = t'.before q) →
         t.pc = t'.pc → t.next = t'.next → t.addr = t'.addr → t.bases = t'.bases → h.touch w ins t = h.touch w ins t') ∧
-      h.storeBypass = false⟩
+      h.storeBypass = false ∧
+      (∀ ins w v v', v.pc = v'.pc → v.addr = v'.addr → v.bases = v'.bases →
+        (∀ r ∈ ins.flow.2.1, v.reg r = v'.reg r) → h.dur ins w v = h.dur ins w v') ∧
+      (h.bufferSampling = false → ∀ ins w t t', t.pc = t'.pc → t.next = t'.next → t.addr = t'.addr →
+        t.bases = t'.bases → t.taken = t'.taken → (∀ r ∈ ins.flow.2.1, t.before r = t'.before r) →
+        (∀ r ∈ ins.flow.1, t.after r = t'.after r) → h.touch w ins t = h.touch w ins t')⟩
   | 6 => ⟨"compare", fun h => 0 < i / 32 ∧ ∀ r a b w v, h.dur (.ctEq r a b) w v = i / 32⟩
   | 7 => ⟨"reliableCompute", fun h => h.cpuFaults = false⟩
   | 8 => ⟨"noCrash", fun h => h.crashes = false⟩

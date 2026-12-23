@@ -17,15 +17,16 @@ namespace Gabbro.Core.Ref
 
 /-- A finite run as indexed states and labels. -/
 theorem reaches_indexed {code : Code} {decl : Decl} {hw : Hw} {u s : CSys}
-    (h : Reaches (CStep code decl hw) u s) :
+    {es : List (Option CEv)} (h : ReachesBy (CStep code decl hw) u es s) :
     ∃ (k : Nat) (p : Nat → CSys) (l : Nat → Option CEv), p 0 = u ∧ p k = s ∧
-      ∀ j, j < k → CStep code decl hw (p j) (l j) (p (j + 1)) := by
+      (∀ j, j < k → CStep code decl hw (p j) (l j) (p (j + 1))) ∧ ∀ j, j < k → l j ∈ es := by
   induction h with
-  | refl s => exact ⟨0, fun _ => s, fun _ => none, rfl, rfl, fun j hj => absurd hj (Nat.not_lt_zero j)⟩
-  | @cons s0 t u e hst _ ih =>
-    obtain ⟨k, p, l, hp0, hpk, hstep⟩ := ih
+  | refl s => exact ⟨0, fun _ => s, fun _ => none, rfl, rfl, fun j hj => absurd hj (Nat.not_lt_zero j),
+      fun j hj => absurd hj (Nat.not_lt_zero j)⟩
+  | @cons s0 t u e es hst _ ih =>
+    obtain ⟨k, p, l, hp0, hpk, hstep, hmem⟩ := ih
     refine ⟨k + 1, fun j => if j = 0 then s0 else p (j - 1), fun j => if j = 0 then e else l (j - 1),
-      rfl, ?_, ?_⟩
+      rfl, ?_, ?_, ?_⟩
     · show (if k + 1 = 0 then s0 else p (k + 1 - 1)) = u
       rw [if_neg (Nat.succ_ne_zero k), Nat.add_sub_cancel]
       exact hpk
@@ -42,6 +43,10 @@ theorem reaches_indexed {code : Code} {decl : Decl} {hw : Hw} {u s : CSys}
         rw [if_neg (Nat.succ_ne_zero j), if_neg (Nat.succ_ne_zero j), if_neg (Nat.succ_ne_zero (j + 1)),
           Nat.add_sub_cancel, Nat.add_sub_cancel]
         exact hstep j (by omega)
+    · intro j hj
+      cases j with
+      | zero => exact List.mem_cons_self
+      | succ j => exact List.mem_cons_of_mem _ (hmem j (by omega))
 
 /-- A finite run takes one more step at its end. -/
 theorem fairProgress_reachesBy_snoc {Sys Ev : Type} {step : Sys → Option Ev → Sys → Prop} {s t u : Sys}
@@ -71,9 +76,13 @@ theorem waits_reachesBy {code : Code} {decl : Decl} {hw : Hw} {st : Nat → CSys
 
 /-- Progress on every fair run from `u₀` gives progress as a possibility from every reachable state: the
     context can act again, or a reachable state has it waiting for the outside or forced out. The fair run from the state
-    never lets the outside act, and it neither faults nor crashes, so the leg's premises hold there. -/
+    never lets the outside act, and it neither faults nor crashes, so the leg's premises hold there; it stays `within`
+    the fault envelope when the way to the state does. -/
 theorem progress_possible {code : Code} {decl : Decl} {hw : Hw} {u₀ s : CSys} {dev : Ctx → Bool}
-    (hprog : ∀ state label, IsInfRun code decl hw u₀ state label → FairRun code decl hw state label →
+    {within : List (Option CEv) → Prop} {es₀ : List (Option CEv)}
+    (hwithin : ∀ ls, (∀ x ∈ ls, x ∈ es₀ ∨ ∀ l v, x ≠ some (.env (.fault l v))) → within ls)
+    (hprog : ∀ state label, IsInfRun code decl hw u₀ state label → (∀ n, within ((List.range n).map label)) →
+      FairRun code decl hw state label →
       (∃ N, ∀ m, N ≤ m → (∀ l v, label m ≠ some (.env (.fault l v))) ∧
         (∀ c pc r v cap, label m ≠ some (.glitch c pc r v cap)) ∧
         (∀ c pc r v cap npc, label m ≠ some (.glitchPc c pc r v cap npc)) ∧
@@ -81,11 +90,11 @@ theorem progress_possible {code : Code} {decl : Decl} {hw : Hw} {u₀ s : CSys} 
       ∀ n c, (state n).ref.started c = true → decl.outside c = false → dev c = false → (state n).ref.ended c = false →
         ∃ m, n ≤ m ∧ (AdvancesAt code dev decl.outside state label m c ∨
           (state m).ref.ended c = true ∨ ∃ t, n ≤ t ∧ t ≤ m ∧ (label t = some (.env .crash) ∨ label t = some (.env .crashWarm))))
-    (hreach : Reaches (CStep code decl hw) u₀ s) (c : Ctx) (hst : s.ref.started c = true)
+    (hreach : ReachesBy (CStep code decl hw) u₀ es₀ s) (c : Ctx) (hst : s.ref.started c = true)
     (ho : decl.outside c = false) (hd : dev c = false) (hen : s.ref.ended c = false) :
     ∃ es t, ReachesBy (CStep code decl hw) s es t ∧
       ((∃ r v d cell w rd, some (CEv.act c r v d cell w rd) ∈ es) ∨ Waiting code dev t c ∨ t.ref.ended c = true) := by
-  obtain ⟨k, p, l, hp0, hpk, hstep⟩ := reaches_indexed hreach
+  obtain ⟨k, p, l, hp0, hpk, hstep, hmem⟩ := reaches_indexed hreach
   obtain ⟨st, lb, ⟨hst0, hrun⟩, hfair, hkind⟩ := fairRun_exists code decl hw s
   let state : Nat → CSys := fun n => if n < k then p n else st (n - k)
   let label : Nat → Option CEv := fun n => if n < k then l n else lb (n - k)
@@ -144,7 +153,16 @@ theorem progress_possible {code : Code} {decl : Decl} {hw : Hw} {u₀ s : CSys} 
     rcases hkind (m - k) with hn | ⟨_, _, _, _, _, _, _, hn⟩ | ⟨_, hn⟩ <;> rw [hn] <;>
       exact ⟨fun _ _ h => (by cases h), fun _ _ _ _ _ h => (by cases h),
         fun _ _ _ _ _ _ h => (by cases h), fun h => (by cases h), fun h => (by cases h)⟩
-  obtain ⟨m, hkm, hadv⟩ := hprog state label hinf hfair' hfin k c (by rw [hsk]; exact hst) ho hd
+  have hin : ∀ n, within ((List.range n).map label) := by
+    refine fun n => hwithin _ fun x hx => ?_
+    obtain ⟨j, -, rfl⟩ := List.mem_map.mp hx
+    by_cases hj : j < k
+    · rw [show label j = l j from if_pos hj]
+      exact Or.inl (hmem j hj)
+    · refine Or.inr ?_
+      rw [hlabel_ge j (Nat.le_of_not_lt hj)]
+      rcases hkind (j - k) with hn | ⟨_, _, _, _, _, _, _, hn⟩ | ⟨_, hn⟩ <;> rw [hn] <;> exact fun _ _ h => (by cases h)
+  obtain ⟨m, hkm, hadv⟩ := hprog state label hinf hin hfair' hfin k c (by rw [hsk]; exact hst) ho hd
     (by rw [hsk]; exact hen)
   obtain ⟨es0, hr0⟩ := waits_reachesBy (m - k) 0 (fun i _ _ => hrun i)
   rw [Nat.zero_add, hst0] at hr0
@@ -172,17 +190,25 @@ namespace Gabbro.Core.Goal
 
 open Gabbro.Core.Ref
 
-/-- The goal implies progress as a possibility: from every reachable state of an accepted program, a started
+/-- The goal implies progress as a possibility: from every state of an accepted program reached within its fault envelope, a started
     context of the program (no device) that has not ended can act again, comes to wait for the outside, or is
     forced out. -/
 theorem goal_progress_possible {M : CodeModel} (hg : GabbroGoal M) {p : String} {h : Hw}
     (hacc : M.accepts p) (hrows : M.rowsHold p h)
-    (hcpu : h.cpuFaults = false) {s : CSys} (hreach : Reaches (M.step p h) (M.init p) s)
+    (hcpu : h.cpuFaults = false) {s : CSys} {es₀ : List (Option CEv)}
+    (hreach : ReachesBy (M.step p h) (M.init p) es₀ s) (henv : WithinEnvelope (M.decl p) es₀)
     (c : Ctx) (hst : s.ref.started c = true) (ho : (M.decl p).outside c = false)
     (hd : deviceCtx p c = false) (hen : s.ref.ended c = false) :
     ∃ es t, ReachesBy (M.step p h) s es t ∧ ((∃ r v d cell w rd, some (CEv.act c r v d cell w rd) ∈ es) ∨
       Waiting (M.code p) (deviceCtx p) t c ∨ t.ref.ended c = true) :=
   have hprog := hg.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  progress_possible (dev := deviceCtx p) (fun state label hi hf hfin => hprog p h hacc hrows hcpu state label hi hf hfin) hreach c hst ho hd hen
+  progress_possible (dev := deviceCtx p) (within := WithinEnvelope (M.decl p)) (es₀ := es₀)
+    (fun ls hls k pt hk => by
+      obtain ⟨ws, h1, h2⟩ := henv k pt hk
+      refine ⟨ws, h1, fun l v hl => ?_⟩
+      rcases hls _ hl with h3 | h3
+      · exact h2 l v h3
+      · exact absurd rfl (h3 l v))
+    (fun state label hi hin hf hfin => hprog p h hacc hrows hcpu state label hi hf hin hfin) hreach c hst ho hd hen
 
 end Gabbro.Core.Goal

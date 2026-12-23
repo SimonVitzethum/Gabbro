@@ -84,7 +84,9 @@ theorem runTemporal_not_temporal : ¬ Temporal runTemporal := by
   intro h
   obtain ⟨ht, _, _⟩ := h
   have huse := ht 0 (Ev.erase 0 ⟨7, 3, true⟩) 0 ⟨7, 3, true⟩ rfl (And.intro rfl rfl)
-  obtain ⟨hholds, _⟩ := huse
+  obtain ⟨hholds, _⟩ | ⟨_, ⟨_, _, _, _, hf, _⟩, _⟩ := huse
+  swap
+  · cases hf
   obtain ⟨s, hbs, _, _⟩ := hholds
   have hlt := hb_forward_of (fun a b (hh : runTemporal.po a b) => hh.1) runTemporal_sw hbs
   omega
@@ -171,12 +173,12 @@ theorem runTemporal_askprovenance : AskProvenance runTemporal := by
   cases heq
 
 theorem runTemporal_consttime : ConstTime runTemporal (some 0) := by
-  intro i c a b dur fa fb n hct hn
+  intro i c a b dur fa fb told n hct hn
   cases hn
   obtain ⟨rfl, heq⟩ := runTemporal_event i _ hct
   cases heq
 
-theorem runTemporal_nodownflow : NoDownFlow runTemporal := by
+theorem runTemporal_nodownflow : NoDownFlow runTemporal (fun ch => ch) := by
   intro i c m ch r a hs
   obtain ⟨rfl, heq⟩ := runTemporal_event i _ hs
   cases heq
@@ -192,7 +194,7 @@ theorem runTemporal_cryptohygiene : CryptoHygiene runTemporal := by
   · intro i c key dest hwr
     obtain ⟨rfl, heq⟩ := runTemporal_event i _ hwr
     cases heq
-  · intro i c a b dur fa fb hct
+  · intro i c a b dur fa fb told hct
     constructor <;> intro n size owner label purpose hc
     · obtain ⟨rfl, heq⟩ := runTemporal_event i _ hct
       cases heq
@@ -232,8 +234,8 @@ theorem runTemporal_budgetsmet : BudgetsMet runTemporal (fun _ => none) := by
 
 /-- Temporal safety is independent: some run breaks it and satisfies all other guarantees. -/
 theorem temporal_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 2 → (GuaranteeList runTemporal (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true)[j]!) ∧
-    ¬ (GuaranteeList runTemporal (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true)[2]! := by
+    (∀ j, j < guaranteeCount → j ≠ 2 → (GuaranteeList runTemporal (fun ch => ch) (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true)[j]!) ∧
+    ¬ (GuaranteeList runTemporal (fun ch => ch) (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true)[2]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj22 : j < 19 := hj
@@ -259,7 +261,7 @@ theorem temporal_independent_core :
       exact runTemporal_askprovenance
     · show ConstTime runTemporal (some 0)
       exact runTemporal_consttime
-    · show NoDownFlow runTemporal
+    · show NoDownFlow runTemporal (fun ch => ch)
       exact runTemporal_nodownflow
     · show CryptoHygiene runTemporal
       exact runTemporal_cryptohygiene
@@ -280,8 +282,8 @@ theorem temporal_independent_core :
 theorem temporal_independent :
     ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
       (outside : Gabbro.Core.Ref.Ctx → Bool),
-      (∀ j, j < guaranteeCount → j ≠ 2 → (GuaranteeList x d budget recover outside true)[j]!) ∧
-      ¬ (GuaranteeList x d budget recover outside true)[2]! :=
+      (∀ j, j < guaranteeCount → j ≠ 2 → (GuaranteeList x (fun ch => ch) d budget recover outside true)[j]!) ∧
+      ¬ (GuaranteeList x (fun ch => ch) d budget recover outside true)[2]! :=
   ⟨runTemporal, some 0, fun _ => none, fun _ => true, fun _ => false, temporal_independent_core⟩
 
 end Gabbro.Core.Axiomatic

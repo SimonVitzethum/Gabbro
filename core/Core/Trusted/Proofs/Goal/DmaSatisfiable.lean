@@ -330,6 +330,10 @@ theorem temporal_drain_refutable :
     · rfl
 
   obtain ⟨-, hne, -⟩ := hT 3 0 1 ⟨0, 0, true⟩ _ rfl hnew
-  exact hne ⟨2, by omega, Or.inl ⟨0, ⟨0, 0, true⟩, 0, 0, rfl, rfl, rfl⟩⟩
+  refine hne ⟨2, by omega, Or.inl ⟨0, ⟨0, 0, true⟩, 0, 0, rfl, rfl, rfl, ?_⟩⟩
+  rintro ⟨r, c, h, shp, hr, he, _⟩
+  match r, hr with
+  | 0, _ => cases he
+  | 1, _ => cases he
 
 end Gabbro.Core.Goal

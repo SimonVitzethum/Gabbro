@@ -148,7 +148,7 @@ structure RunGuarantees (decl : Decl) (init : State) (run : Run) (hw : Hw) : Pro
   memorySafe : MemorySafe init run
   toctouFree : ToctouFree init run
   leakFree : LeakFree init run
-  noDownFlow : NoDownFlow init run
+  noDownFlow : NoDownFlow decl.channelLevel init run
   cryptoHygienic : CryptoHygienic init run
   erasure : Erasure decl.outside init run
   confinement : Confinement init run

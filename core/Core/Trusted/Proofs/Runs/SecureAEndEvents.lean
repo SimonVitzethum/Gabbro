@@ -88,7 +88,7 @@ theorem aReadEndZ_lowInputs :
 /-- The timed observations of the ending secret run at level `0`: the question at `1`, the send at `101`
     and the end at `102`, all at wall times. -/
 theorem aReadEndS_lowOutputs :
-    (aReadOf aTrEndS).lowOutputs hwEnd declIso.outside hwEnd.confined declIso.clearance declIso.release
+    (aReadOf aTrEndS).lowOutputs hwEnd declIso.outside hwEnd.confined declIso.clearance declIso.release declIso.channelLevel
         declIso.level hwEnd.isolated 0 =
       [(Gabbro.Core.Axiomatic.Obs.asked 0 0, 1), (Gabbro.Core.Axiomatic.Obs.sent 0 0 0 0, 101),
         (Gabbro.Core.Axiomatic.Obs.ctxEnded 0, 102)] := by
@@ -98,7 +98,7 @@ theorem aReadEndS_lowOutputs :
 
 /-- The same timed observations of the ending zeroed run. -/
 theorem aReadEndZ_lowOutputs :
-    (aReadOf aTrEndZ).lowOutputs hwEnd declIso.outside hwEnd.confined declIso.clearance declIso.release
+    (aReadOf aTrEndZ).lowOutputs hwEnd declIso.outside hwEnd.confined declIso.clearance declIso.release declIso.channelLevel
         declIso.level hwEnd.isolated 0 =
       [(Gabbro.Core.Axiomatic.Obs.asked 0 0, 1), (Gabbro.Core.Axiomatic.Obs.sent 0 0 0 0, 101),
         (Gabbro.Core.Axiomatic.Obs.ctxEnded 0, 102)] := by

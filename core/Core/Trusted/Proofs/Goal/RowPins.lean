@@ -15,14 +15,10 @@ namespace Gabbro.Core.Goal
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-/-- Generic pin satisfiability: a pin text (lines in the pin set, no repeated key, no
-    session/random/guess/outside/device declaration, label `0` at `1`, `os 1`) missing exactly
-    row `missing` among the forced rows satisfies `ForcedRows` whole on the empty-code model. -/
-theorem pin_erfuellbar {ds : List DeclLine} {missing : Nat}
-    (hmem : ∀ d ∈ ds, d = .row 3 ∨ d = .row 5 ∨ d = .row 7 ∨ d = .row 12 ∨ d = .row 15 ∨
-      d = .row 18 ∨ d = .row 19 ∨ d = .row 24 ∨ d = .row 25 ∨ d = .row 26 ∨ d = .row 27 ∨
-      d = .row 31 ∨ d = .label 0 1 ∨ d = .os 1 ∨ d = .budget 0 10)
-    (hnd : (ds.filterMap DeclLine.key).Nodup) (hne : ds ≠ [])
+/-- Generic pin satisfiability: a well-formed pin text (no session/random/guess/outside/device declaration, `os 1`)
+    missing exactly row `missing` among the forced rows satisfies `ForcedRowsBut11` whole on the empty-code model. -/
+theorem pin_of_wellFormed {ds : List DeclLine} {missing : Nat}
+    (hwf : WellFormedText (printDeclText ds))
     (hsession : ∀ ch, (Decl.ofText (printDeclText ds)).session ch = none)
     (hrandom : ∀ q, (Decl.ofText (printDeclText ds)).random q = [])
     (hguess : ∀ q, (Decl.ofText (printDeclText ds)).guess q = none)
@@ -34,15 +30,11 @@ theorem pin_erfuellbar {ds : List DeclLine} {missing : Nat}
     (hin : ∀ k ∈ ([3, 5, 7, 12, 15, 18, 19, 24, 25, 26, 27, 29, 31] : List Nat),
       k ≠ missing → k ∈ rowsOfText (printDeclText ds))
     (hout : missing ∉ rowsOfText (printDeclText ds))
-    (hmissing : missing = 24 ∨ missing = 25 ∨ missing = 26 ∨ missing = 27) :
-    ∃ (M : CodeModel) (p : String), WellFormedText p ∧
+    (hmissing : missing = 11 ∨ missing = 24 ∨ missing = 25 ∨ missing = 26 ∨ missing = 27) :
+    ∃ (M : CodeModel) (p : String), p = printDeclText ds ∧ WellFormedText p ∧
       (∀ k ∈ ([3, 5, 7, 12, 15, 18, 19, 24, 25, 26, 27, 29, 31] : List Nat),
         k ≠ missing → k ∈ rowsOfText p) ∧
-      missing ∉ rowsOfText p ∧ ForcedRows M p := by
-  have hprint : ∀ d ∈ ds, DeclPrintable d := by
-    intro d hd
-    rcases hmem d hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-      rfl | rfl | rfl <;> exact True.intro
+      missing ∉ rowsOfText p ∧ ForcedRowsBut11 M p := by
   set M : CodeModel := {
     elaborate := fun _ => ⟨fun _ => none, fun _ => 0⟩,
     accepts := fun _ => false, siteOf := fun _ _ => none,
@@ -122,9 +114,38 @@ theorem pin_erfuellbar {ds : List DeclLine} {missing : Nat}
     rintro (⟨c, n, hn⟩ | ⟨l, n, hn⟩)
     · rw [hbudgetM c] at hn; cases hn
     · rw [hholdM l] at hn; cases hn
-  refine ⟨M, P, printDeclText_wellFormed hne hmem hnd, hin, hout,
+  refine ⟨M, P, rfl, hwf, hin, hout,
     ⟨hClock, hSess, hFault, hRand, hGuess, hCrypto, fun _ => ⟨h5, h12, h15, hosM⟩, hOut, hDev,
       hBounded⟩⟩
+
+/-- Generic pin satisfiability: a pin text (lines in the pin set, no repeated key, no
+    session/random/guess/outside/device declaration, label `0` at `1`, `os 1`) missing exactly
+    row `missing` among the forced rows satisfies `ForcedRows` whole on the empty-code model. -/
+theorem pin_erfuellbar {ds : List DeclLine} {missing : Nat}
+    (hmem : ∀ d ∈ ds, d = .row 3 ∨ d = .row 5 ∨ d = .row 7 ∨ d = .row 12 ∨ d = .row 15 ∨
+      d = .row 18 ∨ d = .row 19 ∨ d = .row 24 ∨ d = .row 25 ∨ d = .row 26 ∨ d = .row 27 ∨
+      d = .row 31 ∨ d = .label 0 1 ∨ d = .os 1 ∨ d = .budget 0 10)
+    (hnd : (ds.filterMap DeclLine.key).Nodup) (hne : ds ≠ [])
+    (hsession : ∀ ch, (Decl.ofText (printDeclText ds)).session ch = none)
+    (hrandom : ∀ q, (Decl.ofText (printDeclText ds)).random q = [])
+    (hguess : ∀ q, (Decl.ofText (printDeclText ds)).guess q = none)
+    (houtside : ∀ c, (Decl.ofText (printDeclText ds)).outside c = false)
+    (hdev : devicesOfText (printDeclText ds) = [])
+    (hbudget : ∀ c, (Decl.ofText (printDeclText ds)).budget c = none)
+    (hhold : ∀ l, (Decl.ofText (printDeclText ds)).holdLimit l = none)
+    (hdurable : durableOfText (printDeclText ds) = none)
+    (hos : osOfText (printDeclText ds) = 1)
+    (hin : ∀ k ∈ ([3, 5, 7, 12, 15, 18, 19, 24, 25, 26, 27, 29, 31] : List Nat),
+      k ≠ missing → k ∈ rowsOfText (printDeclText ds))
+    (hout : missing ∉ rowsOfText (printDeclText ds))
+    (hmissing : missing = 24 ∨ missing = 25 ∨ missing = 26 ∨ missing = 27) :
+    ∃ (M : CodeModel) (p : String), WellFormedText p ∧
+      (∀ k ∈ ([3, 5, 7, 12, 15, 18, 19, 24, 25, 26, 27, 29, 31] : List Nat),
+        k ≠ missing → k ∈ rowsOfText p) ∧
+      missing ∉ rowsOfText p ∧ ForcedRows M p := by
+  obtain ⟨M, p, rfl, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩ := pin_of_wellFormed (printDeclText_wellFormed hne hmem hnd) hsession hrandom hguess houtside
+    hdev hbudget hhold hos hin hout (Or.inr hmissing)
+  exact ⟨M, _, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, fun h => absurd hdurable h⟩
 
 /-- Row 24's pin text: rows 3, 5, 7, 12, 15, 18, 19, 25–27, 31, question `0` at label `1`, `os 1`. -/
 def pin24Ds : List DeclLine :=
@@ -222,6 +243,10 @@ theorem row24Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
       intro l
       show (declLines (printDeclText pin24Ds)).foldl (fun o d => match d with
         | .holdLimit l' m => if l' = l then some m else o | _ => o) none = none
+      rw [pin24Ds_declLines]
+      rfl)
+    (by
+      unfold durableOfText
       rw [pin24Ds_declLines]
       rfl)
     (by
@@ -348,6 +373,10 @@ theorem row25Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
       intro l
       show (declLines (printDeclText pin25Ds)).foldl (fun o d => match d with
         | .holdLimit l' m => if l' = l then some m else o | _ => o) none = none
+      rw [pin25Ds_declLines]
+      rfl)
+    (by
+      unfold durableOfText
       rw [pin25Ds_declLines]
       rfl)
     (by

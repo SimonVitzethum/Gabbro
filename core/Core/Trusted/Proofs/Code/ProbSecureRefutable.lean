@@ -74,11 +74,17 @@ theorem secretAdv_fst (v : Nat) (h : List Choice) (hr : ReachedF true (secDecl) 
 theorem secretAdv_match (v w : Nat) {h h' : List Choice} (hr : ReachedF true (secDecl) emptyStart (secretAdv v) h)
     (hr' : ReachedF true (secDecl) emptyStart (secretAdv w) h') : PickMatch 0 (secretAdv v h) (secretAdv w h') := by
   refine ⟨?_, fun x y hx => ?_, ?_, fun _ _ => by rw [secretAdv_view v h hr, secretAdv_view w h' hr'],
-    fun x y hx => ?_⟩
+    fun x y hx => ?_, ?_, fun x y hx => ?_⟩
   · rw [secretAdv_fst v h hr, secretAdv_fst w h' hr']; rfl
   · rw [secretAdv_fst v h hr] at hx; cases hx
   · rw [secretAdv_fst v h hr, secretAdv_fst w h' hr']; rfl
   · rw [secretAdv_fst v h hr] at hx; cases hx
+  · unfold restartOf; rw [secretAdv_fst v h hr, secretAdv_fst w h' hr']
+  · rw [secretAdv_fst v h hr] at hx; cases hx
+
+theorem secretAdv_told (v : Nat) (h : List Choice) : toldOf (secretAdv v h).1 = none := by
+  unfold secretAdv
+  split <;> rfl
 
 theorem secretAdv_valid (v : Nat) (hv : v < 2 ^ 64) : (secretAdv v).ValidF true emptyCode (secDecl) plainHw emptyStart := by
   intro h d _ _
@@ -111,7 +117,7 @@ theorem probNoninterferent_refutable :
   have hb : ∀ v, (secretAdv v).BlindAtF true (secDecl) emptyStart 0 (firstAnswer 0) := fun v _ _ hr hr' _ =>
     secretAdv_match v v hr hr'
   have hs : (secretAdv 5).SameLowF true (secDecl) emptyStart 0 (firstAnswer 0) (secretAdv 0) := fun _ _ hr hr' _ =>
-    secretAdv_match 5 0 hr hr'
+    ⟨secretAdv_match 5 0 hr hr', fun _ _ hx => by rw [secretAdv_told] at hx; cases hx⟩
   have honce : ∀ v, plainHw.freshRandom = true →
       (secretAdv v).OncePerAskF plainHw.freshRandom secDecl emptyStart :=
     fun v hf => by rw [show plainHw.freshRandom = false from rfl] at hf; cases hf

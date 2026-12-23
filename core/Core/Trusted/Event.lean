@@ -20,6 +20,9 @@ def joinLabel (a b : Nat) : Nat := a ||| b
 
 /-- An address. -/
 abbrev Loc := Nat
+/-- A purpose with bit 63 is a tag purpose: its keys serve the keyed hash only, any number of times, and a tag keeps the
+label of its data. A key of any other purpose serves once without a nonce, and that one tag is a release's result. -/
+abbrev TagPurpose (purpose : Nat) : Prop := 2 ^ 63 ≤ purpose
 
 /-- An address computed from a base and an offset: it wraps around at `2 ^ 64`, as the processor's address
     arithmetic does, so an offset can reach every word, below the base too. -/

@@ -40,23 +40,41 @@ theorem takenPayload_rel {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCt
       rfl
   | _ => rfl
 
-theorem cellBases_rel {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (hrel : CtlRel evs c τ l t)
-    (i : Instr) : cellBases l i = t.cellBases i := by
-  cases i <;> simp only [cellBases, TCtl.cellBases, ← hrel.cap, hrel.reg] <;> rfl
+/-- B records, before event `n`, the size A's state holds for each base and as many handles for each context. -/
+def SizeRel (s : State) (x : Execution) (n : Nat) : Prop :=
+  (∀ b, (x.cellsAt n b).elim 0 Prod.fst = (s.cells b).elim 0 Cell.size) ∧
+    ∀ c, (x.heldList c n).length = (s.held c).length
+
+theorem sizeRel_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
+    {n : Nat} (hn : n ≤ run.length) : SizeRel ((State.empty dom dR).after (run.take n)) (readX dom dR run) n := by
+  have hr := not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic
+  refine ⟨fun b => ?_, fun c => ?_⟩
+  · have h := cellsAt_after (dR := dR) dom dom run hr n hn b
+    show ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).cellsAt n b).elim 0 Prod.fst = _
+    rw [h]
+    cases ((State.empty dom dR).after (run.take n)).cells b <;> rfl
+  · have h := heldList_read (dR := dR) dom dom run c hr hn
+    show ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).heldList c n).length = _
+    rw [h, List.length_map]
+
+theorem cellBases_rel {s : State} {x : Execution} {n : Nat} (hS : SizeRel s x n) {evs : List Ev} {c : Ctx} {τ : Nat}
+    {l : Ctl} {t : TCtl} (hrel : CtlRel evs c τ l t) (i : Instr) : cellBases s l i = t.cellBases x n i := by
+  cases i <;> simp only [cellBases, TCtl.cellBases, hS.1, hS.2, ← hrel.cap, hrel.reg] <;> rfl
 
 /-- What an instruction shows the timing state is the same seen from A's controls and B's agreeing ones. -/
-theorem touchOf_rel {evs evs' : List Ev} {c : Ctx} {τ τ' : Nat} {l l' : Ctl} {t t' : TCtl}
-    (h : CtlRel evs c τ l t) (h' : CtlRel evs' c τ' l' t') (ins : Instr) : touchOf l l' ins = t.touchOf t' ins := by
-  show (⟨l.pc, l'.pc, touchAddr l ins, l.reg, l'.reg, cellBases l ins, takenPayload l' ins⟩ : Touch) =
-    ⟨t.pc, t'.pc, t.touchAddr ins, t.reg, t'.reg, t.cellBases ins, t'.takenPayload ins⟩
-  rw [touchAddr_rel h ins, cellBases_rel h ins, takenPayload_rel h' ins, h.pc, h'.pc, h.reg, h'.reg]
+theorem touchOf_rel {s : State} {x : Execution} {n : Nat} (hS : SizeRel s x n) {evs evs' : List Ev} {c : Ctx} {τ τ' : Nat} {l l' : Ctl} {t t' : TCtl}
+    (h : CtlRel evs c τ l t) (h' : CtlRel evs' c τ' l' t') (ins : Instr) :
+    touchOf s l l' ins = t.touchOf x n t' ins := by
+  show (⟨l.pc, l'.pc, touchAddr l ins, l.reg, l'.reg, cellBases s l ins, takenPayload l' ins⟩ : Touch) =
+    ⟨t.pc, t'.pc, t.touchAddr ins, t.reg, t'.reg, t.cellBases x n ins, t'.takenPayload ins⟩
+  rw [touchAddr_rel h ins, cellBases_rel hS h ins, takenPayload_rel h' ins, h.pc, h'.pc, h.reg, h'.reg]
 
 /-- Agreeing controls show the same view to the hardware. -/
-theorem view_rel {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl}
-    (h : CtlRel evs c τ l t) (ins : Instr) : ctlView l ins = t.view ins := by
-  show (⟨l.pc, l.reg, touchAddr l ins, cellBases l ins⟩ : View) =
-    ⟨t.pc, t.reg, t.touchAddr ins, t.cellBases ins⟩
-  rw [touchAddr_rel h ins, cellBases_rel h ins, h.pc, h.reg]
+theorem view_rel {s : State} {x : Execution} {n : Nat} (hS : SizeRel s x n) {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl}
+    (h : CtlRel evs c τ l t) (ins : Instr) : ctlView s l ins = t.view x n ins := by
+  show (⟨l.pc, l.reg, touchAddr l ins, cellBases s l ins⟩ : View) =
+    ⟨t.pc, t.reg, t.touchAddr ins, t.cellBases x n ins⟩
+  rw [touchAddr_rel h ins, cellBases_rel hS h ins, h.pc, h.reg]
 
 /-- The cell at `base` is past generation `g`, or in generation `g` and not live. -/
 def Dead (base g : Nat) (s : State) : Prop :=
@@ -144,7 +162,7 @@ theorem dead_stays (s₀ : State) (run : Run) {base g a : Nat} (h0 : Dead base g
 theorem ends_step {dom : Ctx → Domain} {run : Run} {f base g : Nat} (h : (readX dom dR run).Ends f base g) :
     ∃ hf : f < run.length, ∃ c via, via.loc = base ∧ via.gen = g ∧
       ((∃ d shp, run[f] = .free c via d shp) ∨ (∃ shp, run[f] = .quarantine c via shp) ∨ (∃ shp, run[f] = .revoke c via shp)) := by
-  rcases h with ⟨c, h, d, shp, he, hb, hg⟩ | ⟨c, h, shp, he, hb, hg⟩ | ⟨c, h, shp, he, hb, hg⟩
+  rcases h with ⟨c, h, d, shp, he, hb, hg, -⟩ | ⟨c, h, shp, he, hb, hg⟩ | ⟨c, h, shp, he, hb, hg⟩
   all_goals
     obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[f]? = _)
     refine ⟨hk, ?_⟩
@@ -179,7 +197,9 @@ theorem noEnds (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empty
     rw [after_succ _ run hk]
     subst hb hgv
     rcases hr with ⟨d, shp, hr⟩ | ⟨shp, hr⟩ | ⟨shp, hr⟩ <;> rw [hr] at hsafe ⊢
-    · obtain ⟨⟨_, cell', hc', hl', hg'⟩, _⟩ := hsafe
+    · obtain ⟨cell', hc', hg'⟩ : ∃ cell', ((State.empty dom dR).after (run.take f)).cells via.loc = some cell' ∧
+          via.gen = cell'.gen := by
+        rcases hsafe with ⟨⟨_, cell', hc', _, hg'⟩, _⟩ | ⟨_, _, cell', hc', _, hg'⟩ <;> exact ⟨cell', hc', hg'⟩
       exact ⟨{ cell' with state := .freed }, by rw [apply_free_cells, if_pos rfl, hc']; try rfl,
         Nat.le_of_eq hg', fun _ h => by cases h⟩
     · obtain ⟨_, cell', hc', hl', hg'⟩ := hsafe
@@ -194,6 +214,13 @@ theorem noEnds (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empty
   cases hc'
   exact hnl hg hl
 
+/-- A cell live at a point of a memory-safe run was not revoked before. -/
+theorem not_revokedBefore (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empty dom dR) run)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) {τ : Nat} (hτ : τ ≤ run.length) {base g : Nat} {cell : Cell}
+    (hc : ((State.empty dom dR).after (run.take τ)).cells base = some cell) (hg : cell.gen = g)
+    (hl : cell.state = .live) : ¬ (readX dom dR run).RevokedBefore base g τ := fun ⟨k, c, h, shp, hk, he, h1, h2⟩ =>
+  noEnds dom run hms hres hτ hc hg hl k hk (Or.inr (Or.inr ⟨c, h, shp, he, h1, h2⟩))
+
 /-- A step's reading writes what the step writes. -/
 theorem stores_read {s : State} {pre : List Ev} {st : Step} : (readStep s pre st).stores = Step.stores (some st) := by
   cases st <;> rfl
@@ -207,7 +234,7 @@ theorem readStep_from_lt {s : State} {pre : List Ev} {r : Step} {w : Nat} (h : (
     split at h'
     · cases h'
     · exact visibleUpdate_lt h'
-  | ctEq c a b d =>
+  | ctEq c a b d t =>
     rcases (h : visibleUpdate s.durRegion pre a.loc = some w ∨ visibleUpdate s.durRegion pre b.loc = some w) with
       h' | h'
     · exact visibleUpdate_lt h'

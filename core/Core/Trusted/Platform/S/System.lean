@@ -18,23 +18,17 @@ public import Core.Trusted.Platform.S.Prob
 
 namespace Gabbro.Core.S
 
-/-- Effects on S reach the outside only through the host contract: every system call the code makes is one the contract
-    classifies (an input, an output, a mapping of memory, the start, the exit or the stop of a thread), so the code has
-    no effect on a device or the host that the program text does not name through its channels, questions and mappings.
-    That every effect of the program comes from a site of its text, and every site acts as it names, is stated over A
-    (`EffectsFaithful`) and carried to S by `Goal.SRealises`, which makes each context of S realise the operations of A
-    in order. -/
+/-- Effects on S reach the outside only through the host contract: every system call the code makes is one the
+    contract classifies (an input, an output, a mapping or an unmapping of memory, the start, the exit, the stop or the
+    awaited end of a thread), so the code has no effect on a device or the host that the program text does not name
+    through its channels, questions and mappings. That every effect of the program comes from a site of its text, and
+    every site acts as it names, is stated over A (`EffectsFaithful`) and carried to S by `Goal.SRealises`, which makes
+    each context of S realise the operations of A in order. -/
 def EffectsFaithful (img : SImage) (os : Os) (hw : SHw) : Prop :=
-  ∀ tr, Runs img os hw tr → ∀ (i : Nat) (s : SState) k n args r ps, tr[i]? = some (s, SEv.call k n args r ps) →
+  ∀ tr, RunsWithin img os hw tr → ∀ (i : Nat) (s : SState) k n args r ps, tr[i]? = some (s, SEv.call k n args r ps) →
     (img.io.output n args).isSome ∨ (img.io.input n args).isSome ∨ img.io.mapsKind n args ∨
     (img.io.grants n args).isSome ∨ (img.io.revokes n args).isSome ∨ img.io.spawns n = true ∨ os.exits n = true ∨
-    img.io.stops n = true
-
-/-- The words (eight bytes) the faults of a trace hit, each counted once, as A and B count them. -/
-def faultsIn (tr : STrace) : Nat :=
-  (tr.filterMap fun p => match p.2 with
-    | .fault a _ => some (a / 8)
-    | _ => none).eraseDups.length
+    img.io.stops n = true ∨ (img.io.unmaps n args).isSome ∨ (img.io.awaits n args).isSome
 
 /-- What context `c` sent and received, in order: outputs (channel, question, payload, and the memory sent with
     it) and inputs (question, answer, and the stores the host made with it: address, length and bytes of each). -/
@@ -151,11 +145,12 @@ def SLink.dstOf (l : SLink) (e : Nat × Nat × Nat × Nat) : Nat :=
 /-- The two ends of a link, each with its program, channel, peer program and peer channel. -/
 def SLink.ends (l : SLink) : List (Nat × Nat × Nat × Nat) := [(l.a, l.ch₁, l.b, l.ch₂), (l.b, l.ch₂, l.a, l.ch₁)]
 /-- The two programs of a link declare its session dually (same transitions, opposite sides), and the link
-    respects labels, as A's `LinksFlow`: each sending channel's label flows into the peer's arrival label. -/
+    respects labels, as A's `LinksFlow`: each sending channel's level flows into the peer's arrival label. -/
 def DualLink (imgs : Nat → SImage) (l : SLink) : Prop :=
   ∃ q q' side ts, (imgs l.a).decl.session l.ch₁ = some (q, side, ts) ∧
     (imgs l.b).decl.session l.ch₂ = some (q', !side, ts) ∧
-    LFlows l.ch₁ ((imgs l.b).decl.qlabel l.ch₂) ∧ LFlows l.ch₂ ((imgs l.a).decl.qlabel l.ch₁)
+    LFlows ((imgs l.a).decl.channelLevel l.ch₁) ((imgs l.b).decl.qlabel l.ch₂) ∧
+    LFlows ((imgs l.b).decl.channelLevel l.ch₂) ((imgs l.a).decl.qlabel l.ch₁)
 /-- At most one link out of each (program, channel), as A's `DualSessions` keeps one wire out of each
     program and channel; feeding a channel from several links stays allowed. -/
 def SourceUnique (w : List SLink) : Prop :=
@@ -391,7 +386,7 @@ def SystemKept (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n
         ∃ z, SessionWalks ts 0 (endStretch imgs trs dlv e side i m) z) ∧
     (∀ l ∈ w, ∀ e ∈ l.ends, ∀ i j v, dlv e.1 i = some j →
       SendsOn (imgs e.1) (trs e.1) i e.2.1 v →
-      LFlows e.2.1 ((imgs e.2.2.1).decl.qlabel e.2.2.2)) ∧
+      LFlows ((imgs e.1).decl.channelLevel e.2.1) ((imgs e.2.2.1).decl.qlabel e.2.2.2)) ∧
     ((∀ k i, crashAt (trs k) i = false) → CallersBelow imgs w → ∀ k t th s, k < n →
       SRun (imgs k) (oss k) (hws k) (SState.start (oss k)) (trs k) s → s.threads t = some th → th.done = false →
       t ∉ s.stopping.map Prod.fst →

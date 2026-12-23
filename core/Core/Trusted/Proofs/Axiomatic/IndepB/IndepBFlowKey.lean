@@ -239,7 +239,7 @@ theorem xFlow_memory :
     have hc := xFlow_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
-  · intro i c a b dur _ _ _ hi
+  · intro i c a b dur _ _ _ _ hi
     have hc := xFlow_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
@@ -273,7 +273,7 @@ theorem xFlow_rest : Current xFlow ∧ CryptoHygiene xFlow ∧ Erasure xFlow (fu
     have hc := xFlow_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
-  · intro i c a b dur fa fb hct
+  · intro i c a b dur fa fb told hct
     constructor <;> intro n size owner label purpose hc
     · have hc := xFlow_cases i _ hct
       rcases hc with ⟨_, heq⟩
@@ -317,15 +317,15 @@ theorem xFlow_rest : Current xFlow ∧ CryptoHygiene xFlow ∧ Erasure xFlow (fu
       (by show (0:ℕ) ≤ 0; omega)
 
 /-- The flow run violates no downward flow: its label exceeds the channel without release. -/
-theorem xFlow_viol : ¬ NoDownFlow xFlow := by
+theorem xFlow_viol : ¬ NoDownFlow xFlow (fun ch => ch) := by
   intro h
   have h5 : Flows 5 3 := h 0 0 ⟨0, 5, 42⟩ 3 false none rfl
   exact absurd h5 (by decide)
 
 /-- No downward flow is independent: the flow run satisfies every other guarantee. -/
 theorem noDownFlow_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 11 → (GuaranteeList xFlow (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) true)[j]!) ∧
-    ¬ (GuaranteeList xFlow (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) true)[11]! := by
+    (∀ j, j < guaranteeCount → j ≠ 11 → (GuaranteeList xFlow (fun ch => ch) (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) true)[j]!) ∧
+    ¬ (GuaranteeList xFlow (fun ch => ch) (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) true)[11]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj' : j < 19 := hj
@@ -349,11 +349,11 @@ theorem noDownFlow_independent_core :
     · show CrashConsistent xFlow (fun _ => true) true; exact crash_ofList _ _ rfl
     · show LockExclusive xFlow; exact exclusive_ofList _ _ rfl
     · show ReadsFromReal xFlow; exact readsFromReal_ofList _ _ rfl
-  · show ¬ NoDownFlow xFlow; exact xFlow_viol
+  · show ¬ NoDownFlow xFlow (fun ch => ch); exact xFlow_viol
 
 theorem noDownFlow_independent : ∃ x d budget recover outside,
-    (∀ j, j < guaranteeCount → j ≠ 11 → (GuaranteeList x d budget recover outside true)[j]!) ∧
-    ¬ (GuaranteeList x d budget recover outside true)[11]! :=
+    (∀ j, j < guaranteeCount → j ≠ 11 → (GuaranteeList x (fun ch => ch) d budget recover outside true)[j]!) ∧
+    ¬ (GuaranteeList x (fun ch => ch) d budget recover outside true)[11]! :=
   ⟨xFlow, some 0, fun _ => some 0, fun _ => true, fun _ => false, noDownFlow_independent_core⟩
 
 end Gabbro.Core.Axiomatic

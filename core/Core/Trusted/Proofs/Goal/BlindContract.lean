@@ -47,7 +47,9 @@ theorem blindContractRefuser_erfuellbar : ∃ (M : CodeModel) (p : String),
     blindDs31_declLines
   have hlab : labelOfText P 0 = 1 := by
     show (declLines P).foldl (fun n d => match d with
-      | .label q' m => if q' = 0 then m else n | _ => n) 0 = 1
+      | .label q' m => if q' = 0 then m else n | _ => n) 0 |||
+      ((declLines P).foldl (fun o d => match d with
+        | .channel n' p l => if n' = 0 then some (p, l) else o | _ => o) none).elim 0 Prod.snd = 1
     rw [hdl]
     rfl
   have hos : osOfText P = 0 := by
@@ -180,7 +182,8 @@ theorem blindContractRefuser_erfuellbar : ∃ (M : CodeModel) (p : String),
     · rw [hbudget c] at hn; cases hn
     · rw [hhold l] at hn; cases hn
   have hForced : ForcedRowsButOs M P := by
-    refine ⟨hClock, hSess, hFault, hRand, hGuess, hCrypto, fun _ => ⟨h5, h12, h15⟩, hOut, ?_, hBounded⟩
+    refine ⟨hClock, hSess, hFault, hRand, hGuess, hCrypto, fun _ => ⟨h5, h12, h15⟩, hOut, ?_, hBounded,
+      fun h => absurd (by unfold durableOfText; rw [hdl]; rfl) h⟩
     exact hDev
   have hWF : WellFormedText P := blindDs31_wellFormed
   refine ⟨M, P, hWF,
@@ -327,9 +330,10 @@ theorem row31Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
     · rw [hdev] at h; exact absurd rfl h
     · rw [houtside c] at hc; cases hc
   refine ⟨M, P, blindDsOs_wellFormed, hnot31, h7, h18, h19, h24, h25, h26, h27, h29,
-    ⟨hClock, hSess, hFault, hRand, hGuess, hCrypto, fun _ => ⟨h5, h12, h15, hos⟩, hOut, hDev, by
+    ⟨hClock, hSess, hFault, hRand, hGuess, hCrypto, fun _ => ⟨h5, h12, h15, hos⟩, hOut, hDev, (by
       rintro (⟨c, n, hn⟩ | ⟨l, n, hn⟩)
       · rw [hbudget c] at hn; cases hn
-      · rw [hhold l] at hn; cases hn⟩⟩
+      · rw [hhold l] at hn; cases hn),
+      fun h => absurd (by unfold durableOfText; rw [hdl]; rfl) h⟩⟩
 
 end Gabbro.Core.Goal

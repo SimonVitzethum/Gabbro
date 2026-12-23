@@ -53,7 +53,7 @@ theorem run_revoke_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {h 
 /-- The cell component of `NoLeak` at a step of `c` (an end or a domain switch) whose leak and race
 facts are given: every cell whose handle `c` owes there has ended before, in happens-before. -/
 theorem noLeak_cell {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {i : Nat} {c : Ctx} {e : Ev} {r : Step}
+    {i : Nat} {c : Ctx} {e : Ev} {r : Step} (dur : Bool)
     (he : (readX dom dR run).event i = some e) (hctx : e.ctx = c) (hof : e.ofHw = false)
     (hri : run[i]? = some r)
     (hnend : ((State.empty dom dR).after (run.take i)).ended c = false)
@@ -61,7 +61,7 @@ theorem noLeak_cell {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
       ((State.empty dom dR).after (run.take i)).cells cap.loc = some cell → cap.gen = cell.gen →
         ((State.empty dom dR).after (run.take i)).started
           (((State.empty dom dR).after (run.take i)).creator cap.loc cap.gen) = true →
-        cell.state ≠ .live)
+        (dur = true → dR ≠ some (cap.loc, cell.size)) → cell.state ≠ .live)
     (hrace : ∀ f cap e, Owes (State.empty dom dR) run i c cap →
       (run[f]?).bind Step.capEnded = some e → e.loc = cap.loc → e.gen = cap.gen → f < i →
         StepHb run f i) :
@@ -71,8 +71,9 @@ theorem noLeak_cell {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
         ∃ content, (readX dom dR run).event n =
           some (.allocFresh c' h.base size h.gen o lb k pu du ly shp content)) →
         (readX dom dR run).StartedAt c' i) →
+      (dur = true → ¬ (readX dom dR run).DurableCell h) →
       ∃ f, (readX dom dR run).Ends f h.base h.gen ∧ Hb (readX dom dR run) f i := by
-  intro h ho hprog
+  intro h ho hprog hndur
   have hil : i < run.length := (List.getElem?_eq_some_iff.mp hri).1
   have hh := ho.holds
   have hcap := owes_read hR ho hil
@@ -92,7 +93,7 @@ theorem noLeak_cell {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
       exact ⟨c', du, ly, shp', kd', ex, shp₂, Or.inr ⟨c', du, ly, shp', cv', hea⟩, Or.inr ⟨cv', hea⟩, Or.inr ⟨content₂, hra⟩, hgen⟩
   have hloc : (ofHandle h).loc = h.base := rfl
   have hgn : (ofHandle h).gen = h.gen := rfl
-  rcases alloc_fate hR hra (i - (a + 1)) (by omega) with ⟨cell, hcell, hcg, hlive⟩ | ⟨f, e, h1, h2, h3, h4, h5⟩ |
+  rcases alloc_fate hR hra (i - (a + 1)) (by omega) with ⟨cell, hcell, hcg, hlive, hsize⟩ | ⟨f, e, h1, h2, h3, h4, h5, cell, h6, h7, h8⟩ |
     ⟨f, h1, h2, h3⟩
   rotate_left 2
   · exfalso
@@ -134,7 +135,10 @@ theorem noLeak_cell {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
         exact gives_noCrash hR hcr s c h rfl rfl hg hcrs
   · rw [show a + 1 + (i - (a + 1)) = i by omega] at hcell
     exfalso
-    refine hleak1 _ hcap cell (by rw [hloc]; exact hcell) (by rw [hgn, hcg, hgen]) ?_ hlive
+    refine hleak1 _ hcap cell (by rw [hloc]; exact hcell) (by rw [hgn, hcg, hgen]) ?_ ?_ hlive
+    rotate_left 1
+    · intro hd heq
+      exact hndur hd ⟨a, size, o, lb, kd, p, by rw [← hsize]; exact heq, ‹(readX dom dR run).Created a _ _ _ _ _ _ _›⟩
     have hcr : ((State.empty dom dR).after (run.take i)).creator (ofHandle h).loc (ofHandle h).gen = c' := by
       exact creator_of_creation hR hai (Nat.le_of_lt hil) hea hra hgen
     rw [hcr]
@@ -153,7 +157,9 @@ theorem noLeak_cell {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
     | free c'' via d shp =>
       have h3' : via = e := Option.some.inj (h3 : some via = some e)
       subst h3'
-      exact Or.inl ⟨c'', toHandle via, d, shp, ev_of_run hget, h4, h5⟩
+      exact Or.inl ⟨c'', toHandle via, d, shp, ev_of_run hget, h4, h5,
+        not_revokedBefore dom run hR.guar.memorySafe (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic)
+          (by omega) h6 (h7.trans h5) h8⟩
     | quarantine c'' via shp =>
       have h3' : via = e := Option.some.inj (h3 : some via = some e)
       subst h3'
@@ -183,7 +189,7 @@ theorem noLeak_cell_order {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
     (fun k e' h2 hek hck hfk => Hb.po ⟨h2, _, _, hek, he, hck.trans hctx.symm, hfk, hof⟩) (Or.inl hnend)
   have hloc : (ofHandle h).loc = h.base := rfl
   have hgn : (ofHandle h).gen = h.gen := rfl
-  rcases hf with ⟨c', h', d, shp, hev, hb, hg⟩ | ⟨c', h', shp, hev, hb, hg⟩ |
+  rcases hf with ⟨c', h', d, shp, hev, hb, hg, _⟩ | ⟨c', h', shp, hev, hb, hg⟩ |
     ⟨c', h', shp, hev, hb, hg⟩
   · obtain ⟨via, hr, hvia⟩ := run_free_of hev
     exact stepHb_read hR (hrace f _ via hcap (by simp only [hr, Option.bind_some, Step.capEnded])

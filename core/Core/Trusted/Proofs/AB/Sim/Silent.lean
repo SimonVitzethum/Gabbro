@@ -33,7 +33,8 @@ theorem sim_silent {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : Lis
     (hx : Exec hw s c l d tl i none l') (hrel : CtlRel evs c τ l t)
     (htake : TakeFacts evs domB dR c τ n (newestReceived s c))
     (hpick : (Execution.ofList evs domB dR).heldList c n = (s.held c).map toHandle)
-    (hshape : s.shapeLab = (Execution.ofList evs domB dR).shapeAt n) :
+    (hshape : s.shapeLab = (Execution.ofList evs domB dR).shapeAt n)
+    (hat : AtTick (Execution.ofList evs domB dR) c n) :
     ∃ t', Silent (Execution.ofList evs domB dR) hw.hash c n t i t' ∧ CtlRel evs c τ l' t' := by
   have hctl : l.ctlLab = t.ctlLab := hrel.ctlLab
   cases hx with
@@ -55,15 +56,15 @@ theorem sim_silent {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : Lis
     obtain ⟨hsome, hnone⟩ := htake (l.reg q)
     cases hn : newestReceived s c (l.reg q) with
     | none =>
-      refine ⟨_, Silent.takeNone m q (fun j msg he hq hb => hnone hn j msg he (by rw [hrel.reg]; exact hq) hb), ?_⟩
+      refine ⟨_, Silent.takeNone m q (fun j msg he hq hb => hnone hn j msg he (by rw [hrel.reg]; exact hq) hb) hat, ?_⟩
       exact hrel.take m q none none (Or.inl ⟨rfl, rfl⟩)
     | some m0 =>
       obtain ⟨j, hj, hev, hq, hnc, hb, hncb, hmax⟩ := hsome m0 hn
       refine ⟨_, Silent.take m q j (toMessage m0) hev (by rw [← hrel.reg]; exact hq) hb hncb
-        (fun j' msg' he hq' hb' hnc' => hmax j' msg' he (by rw [hrel.reg]; exact hq') hb' hnc'), ?_⟩
+        (fun j' msg' he hq' hb' hnc' => hmax j' msg' he (by rw [hrel.reg]; exact hq') hb' hnc') hat, ?_⟩
       exact hrel.take m q (some m0) (some (j, toMessage m0)) (Or.inr ⟨m0, j, rfl, rfl, hj, hev, hnc⟩)
   | pick k i =>
-    refine ⟨_, Silent.pick k i, ?_⟩
+    refine ⟨_, Silent.pick k i hat, ?_⟩
     have hh : ((Execution.ofList evs domB dR).heldList c n)[t.reg i]?.getD noHandle =
         toHandle (((s.held c)[l.reg i]?).getD noCap) := by
       rw [hpick, ← hrel.reg, List.getElem?_map]

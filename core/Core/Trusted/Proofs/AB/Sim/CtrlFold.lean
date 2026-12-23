@@ -27,10 +27,10 @@ theorem ctrlFold_stopTail {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {τs
     (hsz : τs + 2 < x.size)
     (hend : x.event τs = some (.endCtx c (t.atJoin code.joinAt).ctlLab))
     (htick : x.event (τs + 1) =
-      some (.tick c (hw.dur .stop (x.uarchAt (τs + 1) (hw.timingCell dm)) (t.view .stop)) false))
+      some (.tick c (hw.dur .stop (x.uarchAt τs (hw.timingCell dm)) (t.view x τs .stop)) false))
     (htouch : x.event (τs + 1 + 1) =
       some (.touch c (hw.timingCell dm)
-        (hw.touch (x.uarchAt (τs + 1 + 1) (hw.timingCell dm)) .stop (t.touchOf t.cleared .stop))))
+        (hw.touch (x.uarchAt (τs + 1 + 1) (hw.timingCell dm)) .stop (t.touchOf x τs t.cleared .stop))))
     (hsplit : evsFrom x c (τs + 1 + 1 + 1) = L ++ evsFrom x c τ)
     (hL : ∀ p ∈ L, ∃ m, p.2 = .recv c m) (hτ : τ < x.size)
     (hev : x.event τ = some eFin) (hfin : CtrlStep x code hw c τ t.cleared eFin t')
@@ -70,11 +70,11 @@ theorem ctrlFold_stopTail {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {τs
     by_contra hle
     push_neg at hle
     have hmem : (τs + 1 + 1, .touch c (hw.timingCell dm)
-        (hw.touch (x.uarchAt (τs + 1 + 1) (hw.timingCell dm)) .stop (t.touchOf t.cleared .stop)))
+        (hw.touch (x.uarchAt (τs + 1 + 1) (hw.timingCell dm)) .stop (t.touchOf x τs t.cleared .stop)))
         ∈ evsFrom x c τ :=
       (mem_evsFrom hdom _ _ rfl _).mpr ⟨hle, htouch, Or.inl ⟨rfl, rfl⟩⟩
     have hmem' : (τs + 1 + 1, .touch c (hw.timingCell dm)
-        (hw.touch (x.uarchAt (τs + 1 + 1) (hw.timingCell dm)) .stop (t.touchOf t.cleared .stop)))
+        (hw.touch (x.uarchAt (τs + 1 + 1) (hw.timingCell dm)) .stop (t.touchOf x τs t.cleared .stop)))
         ∈ evsFrom x c (τs + 1 + 1 + 1) := by
       rw [hsplit]
       exact List.mem_append_right _ hmem
@@ -93,12 +93,12 @@ theorem ctrlFold_stopTail {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {τs
       subst hm
       exact CtrlFold.cons (CtrlStep.recv (t := t) (j := j) m)
         (ihL t (fun q hq => hL q (List.mem_cons_of_mem _ hq)))
-  refine ⟨evs0 ++ [(τs, .endCtx c (t.atJoin code.joinAt).ctlLab), (τs + 1, .tick c (hw.dur .stop (x.uarchAt (τs + 1) (hw.timingCell dm)) (t.view .stop)) false), (τs + 1 + 1, .touch c (hw.timingCell dm) (hw.touch (x.uarchAt (τs + 1 + 1) (hw.timingCell dm)) .stop (t.touchOf t.cleared .stop)))] ++
+  refine ⟨evs0 ++ [(τs, .endCtx c (t.atJoin code.joinAt).ctlLab), (τs + 1, .tick c (hw.dur .stop (x.uarchAt τs (hw.timingCell dm)) (t.view x τs .stop)) false), (τs + 1 + 1, .touch c (hw.timingCell dm) (hw.touch (x.uarchAt (τs + 1 + 1) (hw.timingCell dm)) .stop (t.touchOf x τs t.cleared .stop)))] ++
     L ++ [(τ, eFin)], ?_, ?_, ?_⟩
   · exact ctrlFold_append (ctrlFold_append (ctrlFold_append hfold0 (CtrlFold.cons (CtrlStep.endCtx hins rfl)
         (CtrlFold.cons (CtrlStep.tickAny) (CtrlFold.cons (CtrlStep.touchAny) CtrlFold.nil))))
       (hLfold _ _ hL)) (CtrlFold.cons (hfin) CtrlFold.nil)
-  · have hmem : ∀ q ∈ evs0 ++ [(τs, .endCtx c (t.atJoin code.joinAt).ctlLab), (τs + 1, .tick c (hw.dur .stop (x.uarchAt (τs + 1) (hw.timingCell dm)) (t.view .stop)) false), (τs + 1 + 1, .touch c (hw.timingCell dm) (hw.touch (x.uarchAt (τs + 1 + 1) (hw.timingCell dm)) .stop (t.touchOf t.cleared .stop)))] ++
+  · have hmem : ∀ q ∈ evs0 ++ [(τs, .endCtx c (t.atJoin code.joinAt).ctlLab), (τs + 1, .tick c (hw.dur .stop (x.uarchAt τs (hw.timingCell dm)) (t.view x τs .stop)) false), (τs + 1 + 1, .touch c (hw.timingCell dm) (hw.touch (x.uarchAt (τs + 1 + 1) (hw.timingCell dm)) .stop (t.touchOf x τs t.cleared .stop)))] ++
         L ++ [(τ, eFin)],
         q.1 < τ + 1 ∧ x.event q.1 = some q.2 ∧
         ((q.2.ctx = c ∧ q.2.ofHw = false) ∨ q.2 = .crash ∨ q.2 = .crashWarm) := by
@@ -137,13 +137,13 @@ theorem ctrlFold_stopTail {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {τs
           subst hee
           exact List.mem_append_left _ (List.mem_append_left _
             (List.mem_append_right _ (List.mem_cons_self)))
-        · have hee : e' = .tick c (hw.dur .stop (x.uarchAt (τs + 1) (hw.timingCell dm)) (t.view .stop)) false :=
+        · have hee : e' = .tick c (hw.dur .stop (x.uarchAt τs (hw.timingCell dm)) (t.view x τs .stop)) false :=
             Option.some.inj (he'.symm.trans htick)
           subst hee
           exact List.mem_append_left _ (List.mem_append_left _
             (List.mem_append_right _ (List.mem_cons_of_mem _ (List.mem_cons_self))))
         · have hee : e' = .touch c (hw.timingCell dm)
-              (hw.touch (x.uarchAt (τs + 1 + 1) (hw.timingCell dm)) .stop (t.touchOf t.cleared .stop)) :=
+              (hw.touch (x.uarchAt (τs + 1 + 1) (hw.timingCell dm)) .stop (t.touchOf x τs t.cleared .stop)) :=
             Option.some.inj (he'.symm.trans htouch)
           subst hee
           exact List.mem_append_left _ (List.mem_append_left _
@@ -191,11 +191,14 @@ theorem upto_ctrlFold {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {t₀ : 
     refine ⟨[], CtrlFold.nil, fun p hp => absurd hp List.not_mem_nil, ?_⟩
     intro j e _ _ hj
     omega
-  | silent dm w _ hown hins hs hdm ih =>
+  | @silent τ t t' ins dm w _ hown hins hs hdm hw ih =>
     obtain ⟨evs, hfold, hmem, hcomp⟩ := ih
     refine ⟨evs, ?_, hmem, hcomp⟩
-    simpa only [List.append_nil] using ctrlFold_append hfold (CtrlFold.silent hown hins hs hdm CtrlFold.nil)
-  | @emit τ t t' ins e dm w hup hown hins hem hdm hτ he hc ih =>
+    have hf := ctrlFold_append hfold (CtrlFold.silent (w := w) hown hins hs hdm CtrlFold.nil)
+    unfold TCtl.view TCtl.touchOf at hf ⊢
+    rw [List.append_nil, silent_cellBases hs t (nextIndex x (evsFrom x c τ)) τ] at hf
+    exact hf
+  | @emit τ t t' ins e dm w hup hown hins hem hdm hw hτ he hc ih =>
     obtain ⟨evs, hfold, hmem, hcomp⟩ := ih
     refine ⟨evs ++ [(τ, e)], ctrlFold_append hfold (CtrlFold.cons (CtrlStep.emit hown hins hem hdm) CtrlFold.nil), ?_, ?_⟩
     · intro p hp
@@ -210,9 +213,10 @@ theorem upto_ctrlFold {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {t₀ : 
       · have hee : e' = e := Option.some.inj (he'.symm.trans he)
         subst hee
         exact List.mem_append_right _ (List.mem_singleton_self _)
-  | @tick τ t p hup hown htk hw' hτ he ih =>
+  | @tick τ t p hup hown htk hτ he ih =>
     obtain ⟨evs, hfold, hmem, hcomp⟩ := ih
-    refine ⟨evs ++ [(τ, .tick c (hw.dur _ _ _) _)], ctrlFold_append hfold (CtrlFold.cons (CtrlStep.tickOwed hown htk hw') CtrlFold.nil), ?_, ?_⟩
+    refine ⟨evs ++ [(τ, .tick c (hw.dur _ _ _) _)],
+      ctrlFold_append hfold (CtrlFold.cons (CtrlStep.tickOwed hown htk) CtrlFold.nil), ?_, ?_⟩
     · intro p hp
       rcases List.mem_append.mp hp with hp | hp
       · obtain ⟨h1, h2, h3⟩ := hmem p hp

@@ -15,7 +15,7 @@ namespace Gabbro.Core.Ref
 theorem isolated_hw_of_rowsHold {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw}
     (hrows : Gabbro.Core.Goal.CodeModel.rowsHold M p h) :
     ∀ d, DeclLine.isolated d ∈ declLines p → h.isolated d = true := by
-  obtain ⟨hcat0, -, -⟩ := hrows
+  obtain ⟨hcat0, -⟩ := hrows
   intro d hd
   have hmem : 32 * d + 1 ∈ rowsOfText p := by
     have h1 : 32 * d + 1 ∈ (declLines p).flatMap (fun l => match l with

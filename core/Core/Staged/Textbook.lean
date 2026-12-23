@@ -34,7 +34,7 @@ def spatialSafeAt (s : State) : Step → Prop
         (ev.kind.writes = true → via.write = true) ∧ (ev.kind.writes = true → cell.exec = false) ∧
         cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧
         ev.loc - via.loc + ev.width ≤ cell.size
-  | .ctEq _ a b _ => (∃ cell, s.cells a.loc = some cell ∧ cell.state = .live ∧ a.gen = cell.gen ∧ 0 < cell.size) ∧
+  | .ctEq _ a b _ _ => (∃ cell, s.cells a.loc = some cell ∧ cell.state = .live ∧ a.gen = cell.gen ∧ 0 < cell.size) ∧
       ∃ cell, s.cells b.loc = some cell ∧ cell.state = .live ∧ b.gen = cell.gen ∧ 0 < cell.size
   | _ => True
 
@@ -48,13 +48,14 @@ def memorySafe_spatialAussage : Prop :=
 /-! Temporal safety: no use of a handle (`Step.capUsed`, both handles of a comparison, the wrap destination and a
 cryptographic nonce cell) of a freed or quarantined cell, no double free and no stale generation; the acting context
 holds the handle and the state before the step still names the cell live and of the handle's generation. This includes
-grants and shares. -/
+grants and shares. The one free of a cell a revoke ended gives its memory back (`Reclaims`). -/
 
 def temporalSafeAt (s : State) (st : Step) : Prop :=
   (∀ cap, st.capUsed = some cap → cap ∈ s.held st.ctx ∧
-    ∃ cell, s.cells cap.loc = some cell ∧ cell.state = .live ∧ cap.gen = cell.gen) ∧
+    (∃ cell, s.cells cap.loc = some cell ∧ cell.state = .live ∧ cap.gen = cell.gen) ∨
+      ∃ c d shp, st = .free c cap d shp ∧ Reclaims s cap) ∧
   (match st with
-   | .ctEq c a b _ => (a ∈ s.held c ∧ ∃ cell, s.cells a.loc = some cell ∧ cell.state = .live ∧ a.gen = cell.gen) ∧
+   | .ctEq c a b _ _ => (a ∈ s.held c ∧ ∃ cell, s.cells a.loc = some cell ∧ cell.state = .live ∧ a.gen = cell.gen) ∧
        (b ∈ s.held c ∧ ∃ cell, s.cells b.loc = some cell ∧ cell.state = .live ∧ b.gen = cell.gen)
    | .wrap c _ dest => ∃ dcap, dcap ∈ s.held c ∧ dcap.loc = dest ∧ dcap.write = true ∧
        ∃ cell, s.cells dest = some cell ∧ cell.state = .live ∧ dcap.gen = cell.gen
@@ -151,11 +152,11 @@ question. -/
 def toctouFree_noStaleAussage : Prop :=
   ∀ (init : State) (steps : Run), ToctouFree init steps → NoStaleEffect init steps
 
-/-! Clean context end: a context owes no live allocation. -/
+/-! Clean context end: a context owes no live allocation but the durable cell. -/
 
 def ctxEndsCleanAt (owes : Ctx → Cap → Prop) (s : State) : Step → Prop
   | .endCtx c shp => ¬ ∃ cap, owes c cap ∧ ∃ cell, s.cells cap.loc = some cell ∧ cap.gen = cell.gen ∧
-      s.started (s.creator cap.loc cap.gen) = true ∧ cell.state = .live
+      s.started (s.creator cap.loc cap.gen) = true ∧ s.durRegion ≠ some (cap.loc, cell.size) ∧ cell.state = .live
   | _ => True
 
 /-- Contexts end clean in a run: every step satisfies `ctxEndsCleanAt` in the state before it. -/

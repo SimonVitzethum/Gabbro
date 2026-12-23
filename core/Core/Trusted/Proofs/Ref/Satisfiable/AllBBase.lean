@@ -27,7 +27,7 @@ theorem clockRun_leakFree : LeakFree (State.empty fun _ => 0) clockRun := by
   unfold clockRun
   repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_)
   all_goals first
-    | exact True.intro
+    | exact True.intro | exact releasesDeclared_of_quiet rfl
     | (simp only [leakFreeAtAll, leakFreeAt]
        refine ⟨?_, ?_⟩
        · intro l r hl
@@ -40,11 +40,11 @@ theorem clockRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0
   have hcrypto : CryptoHygienic (State.empty fun _ => 0) clockRun := by
     refine ⟨?_, ?_, ?_, ?_⟩
     · repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_)
-      all_goals exact True.intro
+      all_goals first | exact True.intro | exact releasesDeclared_of_quiet rfl
     · intro i j _ _ dest _ _ ev _ _ hi
       have hlt : i < 1 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> cases hi
-    · intro i j _ _ dest _ a b _ hi
+    · intro i j _ _ dest _ a b _ _ hi
       have hlt : i < 1 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> cases hi
     · intro i j _ _ dest _ via hi
@@ -57,7 +57,7 @@ theorem clockRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0
   all_goals (try refine leakFree_of_all ?_)
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
   all_goals first
-    | exact True.intro
+    | exact True.intro | exact releasesDeclared_of_quiet rfl
     | rfl
     | exact ⟨rfl, List.Mem.head _⟩
     | exact List.Mem.head _
@@ -78,7 +78,7 @@ theorem resetRun_leakFree : LeakFree (State.empty fun _ => 0) resetRun := by
   unfold resetRun
   repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_)
   all_goals first
-    | exact True.intro
+    | exact True.intro | exact releasesDeclared_of_quiet rfl
     | (simp only [leakFreeAtAll, leakFreeAt]
        refine ⟨?_, ?_⟩
        · intro l r hl
@@ -91,11 +91,11 @@ theorem resetRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0
   have hcrypto : CryptoHygienic (State.empty fun _ => 0) resetRun := by
     refine ⟨?_, ?_, ?_, ?_⟩
     · repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_)
-      all_goals exact True.intro
+      all_goals first | exact True.intro | exact releasesDeclared_of_quiet rfl
     · intro i j _ _ dest _ _ ev _ _ hi
       have hlt : i < 1 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> cases hi
-    · intro i j _ _ dest _ a b _ hi
+    · intro i j _ _ dest _ a b _ _ hi
       have hlt : i < 1 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> cases hi
     · intro i j _ _ dest _ via hi
@@ -108,7 +108,7 @@ theorem resetRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0
   all_goals (try refine leakFree_of_all ?_)
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
   all_goals first
-    | exact True.intro
+    | exact True.intro | exact releasesDeclared_of_quiet rfl
     | rfl
     | exact ⟨rfl, List.Mem.head _⟩
     | exact List.Mem.head _

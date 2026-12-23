@@ -171,7 +171,7 @@ def capAt (n : Nat) : Cap := { loc := n, gen := 0, write := true }
 def cryptoRun : Run :=
   [.alloc 0 1 1 0 .key 3 0 secretLayout false 0, .alloc 0 2 1 0 .nonce 0 0 secretLayout false 0,
    .crypto 0 (capAt 1) (some 2) 3 none 0, .alloc 0 3 1 0 .data 0 0 secretLayout false 0, .wrap 0 (capAt 1) 3,
-   .ctEq 0 (capAt 3) (capAt 3) 7]
+   .ctEq 0 (capAt 3) (capAt 3) 7 none]
 
 theorem cryptoRun_memorySafe : MemorySafe (State.empty fun _ => 0) cryptoRun := by
   unfold MemorySafe
@@ -193,7 +193,8 @@ theorem cryptoRun_crypto : CryptoHygienic (State.empty fun _ => 0) cryptoRun := 
     (allSteps_step ⟨⟨_, rfl, rfl, rfl, Nat.lt_succ_self 0⟩, rfl, (fun n hn => by
         cases hn
         exact ⟨⟨_, rfl, rfl, Nat.lt_succ_self 0⟩, ⟨capAt 2, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩, rfl⟩,
-          fun h => by cases h⟩), (fun h => by cases h), (fun h => by cases h)⟩
+          fun h => by cases h⟩), (fun h => absurd h (not_tagPurpose (Nat.le_of_ble_eq_true rfl))),
+        Or.inr ⟨(fun h => by cases h), (fun h => by cases h)⟩⟩
     (allSteps_step True.intro (allSteps_step ⟨⟨_, rfl, rfl, Nat.lt_succ_self 0⟩, _, rfl, rfl, rfl, capAt 3,
       ⟨List.Mem.head _, _, rfl, rfl, rfl⟩, rfl, rfl⟩ (allSteps_step
       ⟨fun cell h => by
@@ -216,7 +217,7 @@ theorem cryptoRun_crypto : CryptoHygienic (State.empty fun _ => 0) cryptoRun := 
     have h1 : i < 6 := (List.getElem?_eq_some_iff.mp hi).1
     have h2 : j < 6 := (List.getElem?_eq_some_iff.mp hj).1
     interval_cases i <;> cases hi <;> interval_cases j <;> cases hj
-  · intro i j _ _ dest _ a b _ hi hj _ hor
+  · intro i j _ _ dest _ a b _ _ hi hj _ hor
     have h1 : i < 6 := (List.getElem?_eq_some_iff.mp hi).1
     have h2 : j < 6 := (List.getElem?_eq_some_iff.mp hj).1
     interval_cases i <;> cases hi <;> interval_cases j <;> cases hj <;>
@@ -257,7 +258,7 @@ theorem wrapErase_erfuellbar : CryptoHygienic (State.empty fun _ => 0) wrapErase
     have h2 : j < 5 := (List.getElem?_eq_some_iff.mp hj).1
     interval_cases i <;> interval_cases j <;> cases hi <;> cases hj
     exact ⟨3, _, by omega, by omega, rfl, ⟨_, rfl, Nat.le_refl 3, Nat.lt_succ_self 3⟩⟩
-  · intro i j _ _ dest _ a b _ hi hj _ hor
+  · intro i j _ _ dest _ a b _ _ hi hj _ hor
     have h1 : i < 5 := (List.getElem?_eq_some_iff.mp hi).1
     have h2 : j < 5 := (List.getElem?_eq_some_iff.mp hj).1
     interval_cases i <;> cases hi <;> interval_cases j <;> cases hj
@@ -281,10 +282,10 @@ theorem cryptoRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 
       ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, protocolsKept_none, ?_⟩
   all_goals (try refine leakFree_of_all ?_)
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
-  all_goals (first | exact True.intro | intro _hcoh)
+  all_goals (first | exact True.intro | exact releasesDeclared_of_quiet rfl | intro _hcoh)
   all_goals (try refine leakFree_of_all ?_)
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
-  all_goals exact True.intro
+  all_goals first | exact True.intro | exact releasesDeclared_of_quiet rfl
 
 /-- A cell whose rights are kept and which is then quarantined, a cell revoked, a context spawned and a cell
     shared with it, and a cell granted to context `0`, which runs. -/
@@ -356,7 +357,7 @@ theorem cellRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0)
     · intro i j _ _ dest _ _ ev _ _ hi
       have hlt : i < 10 := by have hh := (List.getElem?_eq_some_iff.mp hi).1; simpa only [cellRun, List.length_cons, List.length_nil] using hh
       interval_cases i <;> simp only [cellRun] at hi <;> cases hi
-    · intro i j _ _ dest _ a b _ hi
+    · intro i j _ _ dest _ a b _ _ hi
       have hlt : i < 10 := by have hh := (List.getElem?_eq_some_iff.mp hi).1; simpa only [cellRun, List.length_cons, List.length_nil] using hh
       interval_cases i <;> simp only [cellRun] at hi <;> cases hi
     · intro i j _ _ dest _ via hi
@@ -369,7 +370,7 @@ theorem cellRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0)
       ?_, ?_, ?_, ?_, cellRun_shares, ?_⟩, ?_, protocolsKept_none, ?_⟩
   all_goals (try refine leakFree_of_all ?_)
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
-  all_goals first | exact True.intro | rfl | (intro _ h; cases h; done) | (intro h; cases h; done) |
+  all_goals first | exact True.intro | exact releasesDeclared_of_quiet rfl | rfl | (intro _ h; cases h; done) | (intro h; cases h; done) |
     exact ⟨fun h => (by rcases h with h | h <;> cases h), fun _ _ => rfl⟩ |
     exact fun _ => ⟨fun h => (by rcases h with h | h <;> cases h), fun _ => ⟨rfl, Or.inl rfl⟩⟩
 

@@ -87,7 +87,8 @@ theorem Exec.preempt_erfuellbar :
       Exec hw s c l d tl (.preempt r) (some (.preempt c (l.reg r)
         (joinLabel (joinLabel ((s.held (l.reg r)).foldl (fun a h => joinLabel a (cellLabel s h)) 0) (l.lab r))
           l.ctlLab)))
-        (l.set r (distinct (s.held (l.reg r))).length (joinLabel (1 <<< 64) l.ctlLab)).next := by
+        (l.set r (distinct (s.held (l.reg r))).length (joinLabel (joinLabel (joinLabel (hw.domLevel (s.dom c)) s.shapeLab) (joinLabel
+          ((s.held (l.reg r)).foldl (fun a h => joinLabel a (cellLabel s h)) 0) (l.lab r))) l.ctlLab)).next := by
   refine ⟨hwZero, { State.empty (fun _ => 0) none with started := fun _ => true }, 0,
     { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0, [], 0, ?_⟩
   refine Exec.preempt 0 ⟨by decide, rfl, rfl, fun l rk hl => ?_, fun l => rfl⟩

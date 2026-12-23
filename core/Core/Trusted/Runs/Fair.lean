@@ -141,9 +141,11 @@ def BoundedFairRun (code : Code) (decl : Decl) (hw : Hw) (k : Nat) (state : Nat 
     faults, register faults and crashes it advances within `n * k` steps, unless it ends or the machine
     crashes within that window. Faults and register faults may occur at any step of the window and count
     within the bound; only their eventual end (and the crashes') is assumed, as in the progress legs, so a
-    fault that rewrites the word a context waits on at every load does not excuse it for ever. -/
-def SharesKept (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (device : Ctx → Bool) : Prop :=
-  (∀ es u c n, ReachesBy (CStep code decl hw) u₀ es u → u.ref.started c = true → decl.outside c = false →
+    fault that rewrites the word a context waits on at every load does not excuse it for ever. The runs are those
+    whose events are `within` the declared fault envelope. -/
+def SharesKept (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (device : Ctx → Bool)
+    (within : List (Option CEv) → Prop) : Prop :=
+  (∀ es u c n, ReachesBy (CStep code decl hw) u₀ es u → within es → u.ref.started c = true → decl.outside c = false →
     device c = false → u.ref.ended c = false → decl.share (u.ref.dom c) = some n → 0 < n →
     Waiting code device u c ∨ ∃ es' u' st v d cell w rd t, ReachesBy (CStep code decl hw) u es' u' ∧ es'.length < n ∧
       (∀ e ∈ es', e ≠ some (.env .crash) ∧ e ≠ some (.env .crashWarm) ∧ (∀ l v, e ≠ some (.env (.fault l v))) ∧
@@ -152,7 +154,8 @@ def SharesKept (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (device : Ctx
       CStep code decl hw u' (some (CEv.act c (some st) v d cell w rd)) t ∧
         st.synchronizes (fun d => decl.outside d && !device d) = true ∧
       st.givesFresh u'.ref) ∧
-  ∀ k state label, IsInfRun code decl hw u₀ state label → BoundedFairRun code decl hw k state label → 0 < k →
+  ∀ k state label, IsInfRun code decl hw u₀ state label → (∀ n, within ((List.range n).map label)) →
+    BoundedFairRun code decl hw k state label → 0 < k →
     (∃ N', ∀ m, N' ≤ m → label m ≠ some (.env .crash) ∧ label m ≠ some (.env .crashWarm)) →
     (∃ N, ∀ m, N ≤ m → (∀ l v, label m ≠ some (.env (.fault l v))) ∧
       (∀ c pc r v cap, label m ≠ some (.glitch c pc r v cap)) ∧

@@ -112,6 +112,10 @@ theorem row26Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
       rw [pin26Ds_declLines]
       rfl)
     (by
+      unfold durableOfText
+      rw [pin26Ds_declLines]
+      rfl)
+    (by
       show (declLines (printDeclText pin26Ds)).foldl (fun b d => match d with
         | .os n => n | _ => b) 0 = 1
       rw [pin26Ds_declLines]
@@ -235,6 +239,10 @@ theorem row27Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
       intro l
       show (declLines (printDeclText pin27Ds)).foldl (fun o d => match d with
         | .holdLimit l' m => if l' = l then some m else o | _ => o) none = none
+      rw [pin27Ds_declLines]
+      rfl)
+    (by
+      unfold durableOfText
       rw [pin27Ds_declLines]
       rfl)
     (by

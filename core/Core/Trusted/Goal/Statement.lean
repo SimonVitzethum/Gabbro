@@ -53,7 +53,9 @@ def GabbroGoal (M : CodeModel) : Prop :=
   (∀ p, M.accepts p → 19 ∈ M.rowsOf p) ∧
   -- A text with a durable region never assumes `noCrash` (row 8): its legs then bind on runs with crashes, which are
   -- its real histories of starts, so the contents a start finds carry the label, kind and nonces of the earlier one.
-  (∀ p, M.accepts p → durableOfText p ≠ none → 8 ∉ M.rowsOf p) ∧
+  -- It selects row 11 (`persistAtomic`): A and B restart with whole words, so where a crash may leave a torn one an
+  -- S run that shows it has no run there (`SRealises`), nor on a processor that tears no word (`S.Portable`).
+  (∀ p, M.accepts p → durableOfText p ≠ none → 8 ∉ M.rowsOf p ∧ 11 ∈ M.rowsOf p) ∧
   (∀ p, M.accepts p → (∃ ch q side ts, (M.decl p).session ch = some (q, side, ts)) →
     20 ∈ M.rowsOf p) ∧
   (∀ p, M.accepts p → (M.decl p).faults = none → 3 ∈ M.rowsOf p) ∧
@@ -70,13 +72,14 @@ def GabbroGoal (M : CodeModel) : Prop :=
       ∃ pc k st sz lb pu ly ex, (M.code p).instr pc =
         some (.allocS k st sz lb 1 pu ly ex)) →
     5 ∈ M.rowsOf p ∧ 10 ∈ M.rowsOf p ∧ 12 ∈ M.rowsOf p ∧ 15 ∈ M.rowsOf p ∧ 23 ∈ M.rowsOf p) ∧
-  -- A text holding a secret (any label above zero: question, outside clearance, device writes at its domain
-  -- level, a bound, a labelled allocation/send, or a constant-time comparison) selects rows 5, 12, 15 and
-  -- the blind S contract `os 1`. The trigger overapproximates deliberately.
+  -- A text holding a secret (any label above zero: of a question, a party, a domain, a channel, an allocation (durable
+  -- contents keep that of theirs) or a send; a random answer, a bound or a constant-time comparison) selects rows 5,
+  -- 12, 15 and the blind S contract `os 1`. The trigger overapproximates deliberately.
   (∀ p, M.accepts p →
     ((∃ q, labelOfText p q ≠ 0) ∨
       (∃ c, (M.decl p).clearance c ≠ 0) ∨
-      (∃ c, (M.decl p).device c = true ∧ (M.decl p).level (domainsOfText p c) ≠ 0) ∨
+      (∃ d, (M.decl p).level d ≠ 0) ∨
+      (∃ n, (M.decl p).channelLevel n ≠ 0) ∨
       (∃ q, (M.decl p).random q ≠ []) ∨
       (∃ q a b, (M.decl p).privacy q = some (a, b)) ∨
       (∃ q a b k, (M.decl p).guess q = some (a, b, k)) ∨
@@ -137,33 +140,37 @@ def GabbroGoal (M : CodeModel) : Prop :=
       AdmissibleCtl (M.code p) ctl → ∀ x, M.execsAFrom p h s ctl ua x →
       ∃ t0, CtlAgrees ctl t0 ∧ AdmissibleTCtl (M.code p) t0 ∧ M.execsBFrom p h t0 s.durable ua x)) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false → ∀ ℓ, M.SecureA p h ℓ ∧ M.Secure p h ℓ
-    (M.execsB p h) ∧
-    ProbNoninterferent (M.code p) (M.decl p) h (M.init p) ℓ (M.lowObs p h ℓ) ∧
-    ProbNoninterferentB (M.execsB p h) (M.decl p) (M.initDom p) ℓ (M.lowObsB p h ℓ) h.freshRandom) ∧
+    (M.execsB p) ∧
+    ProbNoninterferent (M.code p) (M.decl p) h.simulated (M.init p) ℓ (M.lowObs p h.simulated ℓ) ∧
+    ProbNoninterferentB (M.execsB p h.simulated) (M.decl p) (M.initDom p) ℓ (M.lowObsB p h.simulated ℓ) h.freshRandom) ∧
   -- The relational and probabilistic legs hold from every free start on both machines, under the
   -- same fault gates as the canonical legs: secrecy under `faults = false`, the probabilistic
-  -- guarantees under `cpuFaults = false` only.
+  -- guarantees under `cpuFaults = false`, for adversaries within the fault envelope.
   (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → ∀ ℓ
     (s : State) (ctl : Ctx → Ctl) (ua : Nat → Nat) (t0 : Ctx → TCtl) (img ua0 : Nat → Nat),
     AdmissibleStart s →
     s.dom = M.initDom p → s.durRegion = durableOfText p → AdmissibleCtl (M.code p) ctl →
     AdmissibleTCtl (M.code p) t0 →
     (h.faults = false → M.SecureAFrom p h ℓ ⟨s, ctl, ua, []⟩ s ∧
-      M.Secure p h ℓ (M.execsBFrom p h t0 img ua0) ∧
-      ProbNoninterferent (M.code p) (M.decl p) h ⟨s, ctl, ua, []⟩ ℓ (M.lowObsFrom p h ℓ ⟨s, ctl, ua, []⟩ s) ∧
-      ProbNoninterferentB (M.execsBFrom p h t0 img ua0) (M.decl p) (M.initDom p) ℓ
-        (M.lowObsBFrom p h ℓ (M.execsBFrom p h t0 img ua0)) h.freshRandom) ∧
-    ProbGuarantees (M.code p) (M.decl p) h ⟨s, ctl, ua, []⟩ ℓ ∧
-    ProbGuaranteesB (M.execsBFrom p h t0 img ua0) (M.decl p) h.outsideTouches h.wall h.isolated
+      M.Secure p h ℓ (fun h => M.execsBFrom p h t0 img ua0) ∧
+      ProbNoninterferent (M.code p) (M.decl p) h.simulated ⟨s, ctl, ua, []⟩ ℓ (M.lowObsFrom p h.simulated ℓ ⟨s, ctl,
+        ua, []⟩ s) ∧
+      ProbNoninterferentB (M.execsBFrom p h.simulated t0 img ua0) (M.decl p) (M.initDom p) ℓ
+        (M.lowObsBFrom p h.simulated ℓ (M.execsBFrom p h.simulated t0 img ua0)) h.freshRandom) ∧
+    ProbGuarantees (M.code p) (M.decl p) h ⟨s, ctl, ua, []⟩ ℓ (WithinEnvelope (M.decl p)) ∧
+    ProbGuaranteesB (InEnvelopeB (M.decl p) (M.execsBFrom p h t0 img ua0)) (M.decl p) h.outsideTouches h.wall h.isolated
       h.freshRandom ℓ (M.initDom p)) ∧
-  (∀ p h, M.accepts p → M.rowsHold p h → IdealRun.RefinesIdeal (impl M p h) (M.init p) ∧
-    IdealRun.RefinesIdeal (implB (M.code p) (fun x => ∃ w, M.execsB p
-      { h with isolated := fun _ => false, wall := w } x)
-      (M.decl p).outside (durableOfText p)) [] ∧
+  -- From here on every leg on what runs do binds within the fault envelope, as the per-run legs do: past it the copies
+  -- that mask a fault are wrong together, and an address, a lock or a loop count read from memory is anything. The
+  -- coupling of A to B and the portability of A and B hold without it: they compare machines, whatever the program
+  -- does. Portability of S holds within it only (`S.Portable`): past it a fault may turn the private words of two
+  -- threads into shared ones, their loads then pass their buffered stores where the buffer is deep, and hardware that
+  -- holds one store has no run with that outcome.
+  (∀ p h, M.accepts p → M.rowsHold p h → M.RefinesA p h (M.init p) ∧
+    IdealRun.RefinesIdeal (implB (InEnvelopeB (M.decl p) (M.execsB p h)) (M.decl p).outside (durableOfText p)) [] ∧
     (∀ (s : State) (ctl : Ctx → Ctl) (ua : Nat → Nat), AdmissibleStart s → s.dom = M.initDom p →
       s.durRegion = durableOfText p → AdmissibleCtl (M.code p) ctl →
-      IdealRun.RefinesIdeal (impl M p h) ⟨s, ctl, ua, []⟩) ∧
-    (∀ os hw, M.hwOkS p hw → S.OsOk (M.scontract p) os → (S.implS (M.simage p) os hw).Lawful)) ∧
+      M.RefinesA p h ⟨s, ctl, ua, []⟩)) ∧
   -- Fairness is row 19: every accepted text selects it, and the fields are the named assumption that
   -- real runs are fair -- no step reads them, and no `h.fair` gate stands before a leg. The legs
   -- quantify over fair runs themselves (`FairRun`/`Fair` for progress, `BoundedFairRun`/`BoundedFair`
@@ -174,7 +181,8 @@ def GabbroGoal (M : CodeModel) : Prop :=
     IsInfRun (M.code p) (M.decl p) h (M.init p) state label → FairRun (M.code p) (M.decl p) h state label →
     M.Progresses p state label) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → M.Continues p h) ∧
-  (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → ProgressesB (M.execsB p h) (M.code p) h
+  (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false →
+    ProgressesB (InEnvelopeB (M.decl p) (M.execsB p h)) (M.code p) h
     (fun c => (M.decl p).outside c || deviceCtx p c)
     (deviceCtx p)) ∧
   -- Progress and continuation hold from every free start on both machines.
@@ -186,13 +194,14 @@ def GabbroGoal (M : CodeModel) : Prop :=
     (∀ state label, IsInfRun (M.code p) (M.decl p) h ⟨s, ctl, ua, []⟩ state label →
       FairRun (M.code p) (M.decl p) h state label → M.Progresses p state label) ∧
     M.ContinuesFrom p h ⟨s, ctl, ua, []⟩ ∧
-    ProgressesB (M.execsBFrom p h t0 img ua0) (M.code p) h (fun c => (M.decl p).outside c || deviceCtx p c)
+    ProgressesB (InEnvelopeB (M.decl p) (M.execsBFrom p h t0 img ua0)) (M.code p) h
+      (fun c => (M.decl p).outside c || deviceCtx p c)
       (deviceCtx p)) ∧
   -- Sequential consistency, unconditional for accepted texts: a text with outside or device
   -- writers selects row 9 (`multiCopyAtomic`, above), so `rowsHold` gives `h.mca = true`
   -- whenever an outside write can occur (and without one the coupling needs no premise).
   (∀ p h, M.accepts p → M.rowsHold p h → Code.ScOnly (M.code p) → Code.ClockFree (M.code p) →
-    ∀ x, M.execsB p h x → ∃ y, M.execsA p h y ∧ SameThreadsComm x y) ∧
+    ∀ x, M.execsB p h x → WithinEnvelopeB (M.decl p) x → ∃ y, M.execsA p h y ∧ SameThreadsComm x y) ∧
   (∀ p h h', M.accepts p → M.rowsHold p h → M.rowsHold p h' → h.confined = h'.confined → h.hash = h'.hash → h.mac =
     h'.mac → h.keyOf = h'.keyOf →
     h.faults = h'.faults → h.cpuFaults = h'.cpuFaults → h.crashes = h'.crashes → h.pageWords = h'.pageWords →
@@ -200,18 +209,20 @@ def GabbroGoal (M : CodeModel) : Prop :=
     (∀ x, M.execsA p h x → ∃ y, M.execsA p h' y ∧ SameThreads Ev.untimed x y) ∧
     ((h'.mca = true → h.mca = true) → ∀ x, M.execsB p h x → ∃ y, M.execsB p h' y ∧ SameThreads Ev.untimed x y)) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → (M.decl p).deterministic = true → h.cpuFaults = false →
-    DeterministicRuns (M.execsA p h) (M.decl p).outside ∧ DeterministicRuns (M.execsB p h) (M.decl p).outside) ∧
+    DeterministicRuns (InEnvelopeB (M.decl p) (M.execsA p h)) (M.decl p).outside ∧
+      DeterministicRuns (InEnvelopeB (M.decl p) (M.execsB p h)) (M.decl p).outside) ∧
   -- The source policy is row 17 (`h.freshRandom`,
   -- passed to B): the legs bind once-per-ask only there (on S the structural `OnceS` (always,
   -- and implied by `ValidSF`)),
   -- and draw a random answer's payload afresh at the declared weights only there; without it the
   -- payload is the adversary's (on S, the host's answer under the selected contract).
   (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → ∀ ℓ,
-    ProbGuarantees (M.code p) (M.decl p) h (M.init p) ℓ ∧ ProbGuaranteesB (M.execsB p h) (M.decl p) h.outsideTouches
-      h.wall h.isolated h.freshRandom ℓ (M.initDom p)) ∧
+    ProbGuarantees (M.code p) (M.decl p) h (M.init p) ℓ (WithinEnvelope (M.decl p)) ∧
+      ProbGuaranteesB (InEnvelopeB (M.decl p) (M.execsB p h)) (M.decl p) h.outsideTouches h.wall h.isolated
+        h.freshRandom ℓ (M.initDom p)) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false →
-    SharesKept (M.code p) (M.decl p) h (M.init p) (deviceCtx p) ∧
-      SharesKeptB (M.execsB p h) (M.code p) h (fun c => (M.decl p).outside c || deviceCtx p c)
+    SharesKept (M.code p) (M.decl p) h (M.init p) (deviceCtx p) (WithinEnvelope (M.decl p)) ∧
+      SharesKeptB (InEnvelopeB (M.decl p) (M.execsB p h)) (M.code p) h (fun c => (M.decl p).outside c || deviceCtx p c)
       (deviceCtx p) (M.decl p).share) ∧
   -- Shares and determinism hold from every free start on both machines.
   (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false →
@@ -219,11 +230,13 @@ def GabbroGoal (M : CodeModel) : Prop :=
     AdmissibleStart s →
     s.dom = M.initDom p → s.durRegion = durableOfText p → AdmissibleCtl (M.code p) ctl →
     AdmissibleTCtl (M.code p) t0 →
-    SharesKept (M.code p) (M.decl p) h ⟨s, ctl, ua, []⟩ (deviceCtx p) ∧
-    SharesKeptB (M.execsBFrom p h t0 img ua0) (M.code p) h (fun c => (M.decl p).outside c || deviceCtx p c)
+    SharesKept (M.code p) (M.decl p) h ⟨s, ctl, ua, []⟩ (deviceCtx p) (WithinEnvelope (M.decl p)) ∧
+    SharesKeptB (InEnvelopeB (M.decl p) (M.execsBFrom p h t0 img ua0)) (M.code p) h
+      (fun c => (M.decl p).outside c || deviceCtx p c)
       (deviceCtx p) (M.decl p).share ∧
-    ((M.decl p).deterministic = true → DeterministicRuns (M.execsAFrom p h s ctl ua) (M.decl p).outside ∧
-      DeterministicRuns (M.execsBFrom p h t0 img ua0) (M.decl p).outside)) ∧
+    ((M.decl p).deterministic = true →
+      DeterministicRuns (InEnvelopeB (M.decl p) (M.execsAFrom p h s ctl ua)) (M.decl p).outside ∧
+      DeterministicRuns (InEnvelopeB (M.decl p) (M.execsBFrom p h t0 img ua0)) (M.decl p).outside)) ∧
   -- Composition holds under the same fault gate as the single-program legs: a fault step may flip
   -- the word that selects which message a program sends, so linked traces need not walk the session
   -- protocol on faulting hardware. A ranked wiring (`Wiring.Ranked`) is part of composite
@@ -257,8 +270,8 @@ def GabbroGoal (M : CodeModel) : Prop :=
       (deviceCtx p) ∧
     EffectsFaithfulB (M.execsB p h) (M.code p) h (M.decl p).outside (sitesOf p)
       (M.siteOf p) (deviceCtx p) ∧
-    FlowsKept (M.step p h) (M.code p) (M.decl p).level (M.init p) ∧ FlowsKeptB (M.execsB p h) (M.code p) h (M.decl
-      p).outside (M.decl p).level ∧
+    FlowsKept (M.step p h) (M.code p) (M.decl p).level (M.decl p).channelLevel (M.init p) ∧
+    FlowsKeptB (M.execsB p h) (M.code p) h (M.decl p).outside (M.decl p).level (M.decl p).channelLevel ∧
     AnswersCurrent (M.step p h) (M.code p) (M.init p) (M.decl p).outside ∧
       AnswersCurrentB (M.execsB p h) (M.code p) h (M.decl p).outside)
       ∧
@@ -271,15 +284,11 @@ def GabbroGoal (M : CodeModel) : Prop :=
     EffectsFaithful (M.step p h) ⟨s, ctl, ua, []⟩ (sitesOf p) (M.siteOf p) (deviceCtx p) ∧
     EffectsFaithfulB (M.execsBFrom p h t0 img ua0) (M.code p) h (M.decl p).outside (sitesOf p)
       (M.siteOf p) (deviceCtx p) ∧
-    FlowsKept (M.step p h) (M.code p) (M.decl p).level ⟨s, ctl, ua, []⟩ ∧
-    FlowsKeptB (M.execsBFrom p h t0 img ua0) (M.code p) h (M.decl p).outside (M.decl p).level ∧
+    FlowsKept (M.step p h) (M.code p) (M.decl p).level (M.decl p).channelLevel ⟨s, ctl, ua, []⟩ ∧
+    FlowsKeptB (M.execsBFrom p h t0 img ua0) (M.code p) h (M.decl p).outside (M.decl p).level
+      (M.decl p).channelLevel ∧
     AnswersCurrent (M.step p h) (M.code p) ⟨s, ctl, ua, []⟩ (M.decl p).outside ∧
     AnswersCurrentB (M.execsBFrom p h t0 img ua0) (M.code p) h (M.decl p).outside) ∧
-  -- A site counts as reached on any hardware the selected rows admit, so code that runs only after a crash counts.
-  (∀ p, M.accepts p → ∀ s, s < (sitesOf p).length → ∃ h, M.rowsHold p h ∧
-    SiteReached (M.step p h) (M.init p) (M.siteOf p) (deviceCtx p) s ∧
-    SiteReachedB (M.execsB p h) (M.code p) h (M.decl p).outside (M.siteOf p)
-      (deviceCtx p) s) ∧
   (∀ p h k pt, M.accepts p → M.rowsHold p h → (M.decl p).faults = some (k, pt) →
     FaultsMasked (M.execsA p h) (M.decl p).outside k pt ∧ FaultsMasked (M.execsB p h) (M.decl p).outside k pt) ∧
   -- Fault masking holds from every free start on both machines.
@@ -315,9 +324,8 @@ def GabbroGoal (M : CodeModel) : Prop :=
   -- start image and timing-cell state), as A's does from every free start above.
   (∀ p h, M.accepts p → M.rowsHold p h → ∀ (t0 : Ctx → TCtl) (img ua0 : Nat → Nat),
     AdmissibleTCtl (M.code p) t0 →
-    IdealRun.RefinesIdeal (implB (M.code p) (fun x => ∃ w, M.execsBFrom p
-      { h with isolated := fun _ => false, wall := w } t0 img ua0 x)
-      (M.decl p).outside (durableOfText p)) []) ∧
+    IdealRun.RefinesIdeal (implB (InEnvelopeB (M.decl p) (M.execsBFrom p h t0 img ua0)) (M.decl p).outside
+      (durableOfText p)) []) ∧
   -- Time isolation, clock prefix form, over A: for a domain the text declares `isolated`
   -- (rowsOfText selects `32d + 1` for the declaration; `32d + 2` and `14` are forced above, so
   -- its timing cell is its own and flushed), every clock reading of its contexts equals the

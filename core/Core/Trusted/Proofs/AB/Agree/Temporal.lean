@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.AB.Agree.Life.LifeB
+public import Core.Trusted.Proofs.AB.Agree.Life.Reclaim
 
 /-
   A and B agree on temporal safety and on confinement: every event of the reading that uses, grants or
@@ -20,15 +20,15 @@ open Gabbro.Core.Axiomatic
 variable {dR : Option (Nat × Nat)}
 
 theorem readStep_ctEq_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx} {a b : Handle} {d : Nat}
-    {fa fb : Option Nat} (hr : readStep s evs r = .ctEq c a b d fa fb) :
-    ∃ a' b', r = .ctEq c a' b' d ∧ toHandle a' = a ∧ toHandle b' = b := by
+    {fa fb t : Option Nat} (hr : readStep s evs r = .ctEq c a b d fa fb t) :
+    ∃ a' b', r = .ctEq c a' b' d t ∧ toHandle a' = a ∧ toHandle b' = b := by
   cases r with
-  | ctEq c' a' b' d' => cases hr; exact ⟨a', b', rfl, rfl, rfl⟩
+  | ctEq c' a' b' d' t' => cases hr; exact ⟨a', b', rfl, rfl, rfl⟩
   | _ => cases hr
 
 /-- A comparison of A is made by a context that has not ended. -/
 theorem notEnded_ctEq {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {k : Nat} {c : Ctx} {a b : Cap} {d : Nat} (h : run[k]? = some (.ctEq c a b d)) :
+    {k : Nat} {c : Ctx} {a b : Cap} {d : Nat} {t : Option Nat} (h : run[k]? = some (.ctEq c a b d t)) :
     ((State.empty dom dR).after (run.take k)).ended c = false := by
   obtain ⟨hk, hr⟩ := List.getElem?_eq_some_iff.mp h
   have ho := allSteps_at hR.origin hk
@@ -51,19 +51,19 @@ theorem created_hb_holds {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
   · exact ⟨s, size, o, lb, kd, p, Or.inl ⟨c, du, ly, shp, hes⟩, hsk⟩
   · exact ⟨s, size, o, lb, kd, p, Or.inr ⟨c, du, ly, shp, content, hes⟩, hsk⟩
   · obtain ⟨cap', a', _, hrs, hcap⟩ := run_grant_of hes
-    obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := created_hb hR (s + 1) s (Nat.lt_succ_self s) _ cap' hrs rfl
+    obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := created_hb hR (s + 1) s (Nat.lt_succ_self s) _ cap' hrs rfl id
     have hl : cap'.loc = h.base := congrArg Handle.base hcap
     have hg : cap'.gen = h.gen := congrArg Handle.gen hcap
     rw [hl, hg] at hcr
     exact ⟨a0, size, o, lb, kd, p, hcr, Hb.trans hb hsk⟩
   · obtain ⟨cap', _, hrs, hcap⟩ := run_share_of hes
-    obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := created_hb hR (s + 1) s (Nat.lt_succ_self s) _ cap' hrs rfl
+    obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := created_hb hR (s + 1) s (Nat.lt_succ_self s) _ cap' hrs rfl id
     have hl : cap'.loc = h.base := congrArg Handle.base hcap
     have hg : cap'.gen = h.gen := congrArg Handle.gen hcap
     rw [hl, hg] at hcr
     exact ⟨a0, size, o, lb, kd, p, hcr, Hb.trans hb hsk⟩
   · obtain ⟨via, hrs, hvia⟩ := run_protect_of hes
-    obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := created_hb hR (s + 1) s (Nat.lt_succ_self s) _ via hrs rfl
+    obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := created_hb hR (s + 1) s (Nat.lt_succ_self s) _ via hrs rfl id
     have hl : via.loc = h.base := (congrArg Handle.base hvia).trans hb0
     have hg : via.gen = h.gen := (congrArg Handle.gen hvia).trans hg0
     rw [hl, hg] at hcr
@@ -81,12 +81,12 @@ theorem created_hb_holds {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
 /-- A comparison of the reading uses held handles of live cells. -/
 theorem ctEq_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {i : Nat} {c : Ctx} {a b h : Handle} {d : Nat} {fa fb : Option Nat}
-    (he : (readX dom dR run).event i = some (.ctEq c a b d fa fb))
+    (he : (readX dom dR run).event i = some (.ctEq c a b d fa fb t))
     (hh : h = a ∨ h = b) :
     (readX dom dR run).Holds c h i ∧ (readX dom dR run).LiveAt i h.base h.gen := by
   obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
   obtain ⟨a', b', hr, ha, hb⟩ := readStep_ctEq_inv hs.symm
-  have hri : run[i]? = some (.ctEq c a' b' d) := by rw [List.getElem?_eq_getElem hk, hr]
+  have hri : run[i]? = some (.ctEq c a' b' d t) := by rw [List.getElem?_eq_getElem hk, hr]
   have hms := allSteps_at hR.guar.memorySafe hk
   rw [hr] at hms
   obtain ⟨cap, hcapU, rfl⟩ : ∃ cap, Usable ((State.empty dom dR).after (run.take i)) c cap ∧ toHandle cap = h := by
@@ -129,7 +129,7 @@ theorem ctEq_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
     by_cases hkf : StepHb run i f
     · exact stepHb_read hR hkf
     · refine (hR.guar.raceFree.1 i f (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-        ⟨c, a', b', d, via, hri, hend, ?_, hgt, hkf⟩)))))))).elim
+        ⟨c, a', b', d, _, via, hri, hend, ?_, hgt, hkf⟩)))))))).elim
       rcases hcap with rfl | rfl
       · exact Or.inl ⟨hb', hg'⟩
       · exact Or.inr ⟨hb', hg'⟩
@@ -137,7 +137,7 @@ theorem ctEq_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
 /-- An event of the reading that uses a handle is the reading of a step of A that uses it. -/
 theorem use_of_ev {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {i : Nat} {ev : Ev} {c : Ctx} {h : Handle} (he : (readX dom dR run).event i = some ev) (hu : ev.Uses c h)
-    (hne : ∀ c a b d fa fb, ev ≠ .ctEq c a b d fa fb) :
+    (hne : ∀ c a b d fa fb t, ev ≠ .ctEq c a b d fa fb t) :
     ∃ r cap, run[i]? = some r ∧ r.capUsed = some cap ∧ toHandle cap = h ∧ r.ctx = c := by
   obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
   have hr : run[i]? = some run[i] := List.getElem?_eq_getElem hk
@@ -174,18 +174,11 @@ theorem use_of_ev {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
   | revoke c0 v =>
     obtain ⟨h1, h2⟩ := hu
     exact ⟨_, v, hr, rfl, h2.symm, h1.symm⟩
-  | ctEq c0 a b d => exact (hne _ _ _ _ _ _ rfl).elim
+  | ctEq c0 a b d t => exact (hne _ _ _ _ _ _ _ rfl).elim
   | devWrite c0 v E =>
     obtain ⟨h1, h2⟩ := hu
     exact ⟨_, v, hr, rfl, h1.symm, hctx.symm.trans h2⟩
   | _ => exact hu.elim
-
-/-- A step that ends a cell uses its handle. -/
-theorem end_used {dom : Ctx → Domain} {run : Run} {f base g : Nat} (h : (readX dom dR run).Ends f base g) :
-    ∃ r cap, run[f]? = some r ∧ r.capUsed = some cap ∧ cap.loc = base ∧ cap.gen = g := by
-  obtain ⟨hfl, c, via, hb, hg, hr⟩ := ends_step h
-  refine ⟨run[f], via, List.getElem?_eq_getElem hfl, ?_, hb, hg⟩
-  rcases hr with ⟨d, _shp, hr⟩ | ⟨_shp, hr⟩ | ⟨_shp, hr⟩ <;> rw [hr] <;> rfl
 
 /-- Every grant of the reading of a run of A passes a handle its context holds, of a live cell. -/
 theorem agree_confined {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :

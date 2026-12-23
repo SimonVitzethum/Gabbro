@@ -19,7 +19,7 @@ theorem crashConsistent_refutable : ∃ decl init run, ¬ CrashConsistent decl i
     for a crash. -/
 theorem crashConsistent_independent (d : Nat) :
     ∃ init run, ¬ CrashConsistent noRecoverDecl init run true ∧ MemorySafe init run ∧ ToctouFree init run ∧
-      LeakFree init run ∧ NoDownFlow init run ∧ CryptoHygienic init run ∧ Erasure (fun _ => false) init run ∧
+      LeakFree init run ∧ NoDownFlow (fun ch => ch) init run ∧ CryptoHygienic init run ∧ Erasure (fun _ => false) init run ∧
       Confinement init run ∧ LockDiscipline init run ∧ AskProvenance init run ∧ ConstTime d init run ∧
       RaceFree init run ∧ BudgetsMet (fun _ => none) init run ∧ Required init run ∧
       ClausesHold init run ∧ BoundsMet trivialDecl init run ∧ Faithful init run := by

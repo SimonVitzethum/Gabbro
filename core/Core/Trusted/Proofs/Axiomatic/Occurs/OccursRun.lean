@@ -90,7 +90,7 @@ def occursEvs : List Ev :=
     .clockRead 0 0,
     .lockAcquire 0 0 5,
     .lockRelease 0 0,
-    .ctEq 0 occursH0 occursH0 0 none none,
+    .ctEq 0 occursH0 occursH0 0 none none none,
     .fence 0 .na,
     .fence 0 .na,
     .clause 0 true,
@@ -279,11 +279,11 @@ theorem uniqLockRelease : ∀ i c l, occursEvs[i]? = some (.lockRelease c l) →
   have hb := occursEvLt i _ h
   interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl⟩
 
-theorem uniqCtEq : ∀ i c a b dur fa fb, occursEvs[i]? = some (.ctEq c a b dur fa fb) →
-    i = 34 ∧ c = 0 ∧ a = occursH0 ∧ b = occursH0 ∧ dur = 0 ∧ fa = none ∧ fb = none := by
-  intro i c a b dur fa fb h
+theorem uniqCtEq : ∀ i c a b dur fa fb t, occursEvs[i]? = some (.ctEq c a b dur fa fb t) →
+    i = 34 ∧ c = 0 ∧ a = occursH0 ∧ b = occursH0 ∧ dur = 0 ∧ fa = none ∧ fb = none ∧ t = none := by
+  intro i c a b dur fa fb told h
   have hb := occursEvLt i _ h
-  interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+  interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 theorem uniqCrash : ∀ i, occursEvs[i]? = some .crash → i = 0 := by
   intro i h

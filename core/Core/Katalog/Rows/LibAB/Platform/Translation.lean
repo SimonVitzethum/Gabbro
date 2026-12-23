@@ -45,7 +45,7 @@ theorem translationProgram_sticky (ts ps : Nat) :
     (List.range 59).filter (fun a => match (translationProgram ts ps)[a]? with
       | some (.store 4 ..) => true
       | _ => false) = [23, 41] ∧
-    (translationProgram ts ps)[23]? = some (.store 4 7 8 .rlx 0 1 none) ∧
+    (translationProgram ts ps)[23]? = some (.store 4 7 6 .rlx 0 1 none) ∧
     (translationProgram ts ps)[41]? = some (.store 4 7 0 .rlx 0 1 none) := ⟨rfl, rfl, rfl⟩
 
 /-- The profile holds of every instruction the code fetches. -/

@@ -26,13 +26,13 @@ def Ev.Uses : Ev → Ctx → Handle → Prop
   | .erase c h, c', h' => c' = c ∧ h' = h
   | .persist c h, c', h' => c' = c ∧ h' = h
   | .revoke c h shp, c', h' => c' = c ∧ h' = h
-  | .ctEq c a b _ _ _, c', h' => c' = c ∧ (h' = a ∨ h' = b)
+  | .ctEq c a b _ _ _ _, c', h' => c' = c ∧ (h' = a ∨ h' = b)
   | _, _, _ => False
 
 /-- A word an event reads from memory besides an access: a word a comparison compares, the nonce of a cryptographic
 operation, as A's `Step.ReadsMem`. -/
 def Ev.ReadsMem : Ev → Nat → Prop
-  | .ctEq _ a b _ _ _, l => l = a.base ∨ l = b.base
+  | .ctEq _ a b _ _ _ _, l => l = a.base ∨ l = b.base
   | .crypto _ _ (some (n, _)) .., l => l = n
   | _, _ => False
 
@@ -61,14 +61,26 @@ def SpatialAccess (x : Execution) : Prop :=
 /-- Spatial safety of comparisons: a comparison compares the base words of two cells of positive size created before the
 comparison, so neither word lies outside its cell. -/
 def SpatialCompare (x : Execution) : Prop :=
-  ∀ i c a b dur fa fb, x.event i = some (.ctEq c a b dur fa fb) → ∀ h, h = a ∨ h = b →
+  ∀ i c a b dur fa fb told, x.event i = some (.ctEq c a b dur fa fb told) → ∀ h, h = a ∨ h = b →
     ∃ n size owner label kind purpose, x.Created n h.base size h.gen owner label kind purpose ∧ 0 < size ∧ n < i
 
 /-- Spatial safety: accesses and comparisons stay inside the cells of their handles. -/
 def Spatial (x : Execution) : Prop := SpatialAccess x ∧ SpatialCompare x
 
+/-- The cell `(base, gen)` is freed by event `f`. -/
+def Execution.Frees (x : Execution) (f base gen : Nat) : Prop :=
+  ∃ c h d shp, x.event f = some (.free c h d shp) ∧ h.base = base ∧ h.gen = gen
+
+/-- The free `i` gives back the memory of a revoked cell of the handle: once, after the revoke, in the same start (as
+    A's `Reclaims`). -/
+def Execution.Reclaims (x : Execution) (i : Nat) (h : Handle) : Prop :=
+  h.write = true ∧ x.Frees i h.base h.gen ∧ (∀ f, x.Frees f h.base h.gen → f = i) ∧
+    ∃ r c h' shp, x.event r = some (.revoke c h' shp) ∧ h'.base = h.base ∧ h'.gen = h.gen ∧ Hb x r i ∧
+      ¬ x.CrashBetween r i
+
 /-- Temporal safety: every handle-using event (other than grant/share, see `Confined`/`SharesConfined`)
-uses a held handle of a cell alive there; a wrap destination and crypto nonce cell likewise. A drain
+uses a held handle of a cell alive there, or frees a revoked cell (`Reclaims`); a wrap destination and crypto nonce
+  cell likewise. A drain
 lands a pending device write present at its word (the newest one for `drainDev`, the named one for
 `drainDevTo`): no drain of an empty queue. The newest
 queued device write a drain takes: its cell alive at the write, not ended before the drain, and its handle
@@ -79,7 +91,7 @@ read-only handle is never healed by a protect (protect is loss and, for read-onl
 any such loss bars the drain; in the package `SpatialAccess` bars a read-only writing device write). A
 cell is ended at most once and created once. -/
 def Temporal (x : Execution) : Prop :=
-  (∀ i ev c h, x.event i = some ev → ev.Uses c h → x.Holds c h i ∧ x.LiveAt i h.base h.gen) ∧
+  (∀ i ev c h, x.event i = some ev → ev.Uses c h → x.Holds c h i ∧ x.LiveAt i h.base h.gen ∨ x.Reclaims i h) ∧
   (∀ i c key dest, x.event i = some (.wrap c key dest) →
     ∃ hd, x.Holds c hd i ∧ hd.base = dest ∧ hd.write = true ∧ x.LiveAt i hd.base hd.gen) ∧
   (∀ i c key nl v purpose algo dur nf, x.event i = some (.crypto c key (some (nl, v)) purpose algo dur nf) →
@@ -100,13 +112,9 @@ def Temporal (x : Execution) : Prop :=
     ¬ ∃ k, Hb x w k ∧ k < i ∧ x.Loses e.ctx h k ∧
       (h.write = false ∨ ∀ g, k ≤ g → g < i → ¬ x.Gives e.ctx h g))
 
-/-- The cell `(base, gen)` is freed by event `f`. -/
-def Execution.Frees (x : Execution) (f base gen : Nat) : Prop :=
-  ∃ c h d shp, x.event f = some (.free c h d shp) ∧ h.base = base ∧ h.gen = gen
-
 /-- Allocations do not overlap: every created cell has positive size within the address word, and of two
     cells with overlapping extents, one is freed before the other is created, or a crash, which ends every
-    cell, lies between them; a quarantined or revoked cell is never reused in its start. -/
+    cell, lies between them; a quarantined cell is never reused in its start, a revoked one after it is freed. -/
 def Disjoint (x : Execution) : Prop :=
   (∀ a b s g o l k p, x.Created a b s g o l k p → 0 < s ∧ b + s ≤ 2 ^ 64) ∧
   ∀ a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2,
@@ -215,18 +223,23 @@ inductive Execution.Owes (x : Execution) : Ctx → Handle → Nat → Prop
       x.event s = some ev → ev.ctx = c → ev.Touches h.base → x.cellsAt s h.base = some (z, h.gen, st) →
       x.ByProgram h s → x.Owes c h i
 
+/-- The cell of `h` is the durable cell: its creation has exactly the extent of the declared durable region. -/
+def Execution.DurableCell (x : Execution) (h : Handle) : Prop :=
+  ∃ a size d label kind purpose, x.durRegion = some (h.base, size) ∧ x.Created a h.base size h.gen d label kind purpose
+
 /-- No leak: when a context ends or changes its domain, every earlier end of a cell whose handle it owes
     happens-before the end (as A's `RaceFree` orders it, with no restriction on the cell's creator), and
     every cell whose handle it owes and that a context of the program created (`StartedAt`: memory an outside
     party provided is its own to take back, as A's `LeakFree` premise `started`) has been ended (a crash loses
     every handle, so this is per start), and it holds no lock and has no outstanding ticket (a crash releases
-    every lock and ticket). A domain change loses the context's handles as an end does, so it owes the same
-    clauses. When a context is forced out, its handles pass to the context forcing it out (named by the forced
+    every lock and ticket). An end may leave the durable cell in place, as a crash does; a later start recreates it
+    (`KeepsAt`). A domain change loses the context's handles as an end does, so it owes the same clauses and the
+    durable cell too. When a context is forced out, its handles pass to the context forcing it out (named by the forced
     exit's handle list); the clause checks only that it holds no lock and has no outstanding ticket. -/
 def NoLeak (x : Execution) : Prop :=
   (∀ i c h shp, x.event i = some (.endCtx c shp) → x.Owes c h i →
     (∀ f, x.Ends f h.base h.gen → f < i → Hb x f i) ∧
-    (x.ByProgram h i → ∃ f, x.Ends f h.base h.gen ∧ Hb x f i)) ∧
+    (x.ByProgram h i ∧ ¬ x.DurableCell h → ∃ f, x.Ends f h.base h.gen ∧ Hb x f i)) ∧
   (∀ i c l r shp, x.event i = some (.endCtx c shp) → (∀ a, x.event a = some (.lockAcquire c l r) → Hb x a i →
         x.CrashBetween a i ∨ ∃ t, Hb x a t ∧ Hb x t i ∧ x.event t = some (.lockRelease c l)) ∧
       ∀ w, x.event w = some (.lockWait c l) → Hb x w i →

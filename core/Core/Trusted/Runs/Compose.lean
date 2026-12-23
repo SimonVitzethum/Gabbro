@@ -255,10 +255,11 @@ def SessionDone (decls : Nat → Decl) (l : Link) (state : Nat → (Nat → CSys
     (label : Nat → Nat → Option CEv) (d : Bool) : Prop :=
   ∃ t₁, ∀ t, t₁ ≤ t → ∃ c, CleanCut decls l state label t c ∧ (∀ c', CleanCut decls l state label t c' → c' d ≤ c d) ∧
     SeesDone decls l state label d (c d) t
-/-- The links respect labels: the label of each sending channel flows into the label the receiving program
+/-- The links respect labels: the level of each sending channel flows into the label the receiving program
     declares for the question its messages arrive as, so a link never makes a message less secret. -/
 def LinksFlow (decls : Nat → Decl) (w : Wiring) : Prop :=
-  ∀ l ∈ w, Flows l.ch₁ ((decls l.b).qlabel l.q₂) ∧ Flows l.ch₂ ((decls l.a).qlabel l.q₁)
+  ∀ l ∈ w, Flows ((decls l.a).channelLevel l.ch₁) ((decls l.b).qlabel l.q₂) ∧
+    Flows ((decls l.b).channelLevel l.ch₂) ((decls l.a).qlabel l.q₁)
 /-- The links go up a ranking of the programs: side `false` of every link (the caller) ranks below side `true` (the
     callee), so no chain of calls across programs comes back to where it started. Each program is checked alone, so a
     cycle of callers (`a` calls `b` calls `c` calls `a`, each waiting on its callee while owing a reply) is excluded by

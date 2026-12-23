@@ -266,7 +266,7 @@ theorem reading_clockJump {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
           · rw [tick_at hτl0 hrun] at hi; cases hi
           · rw [touch_at hτl hrun1] at hi; cases hi
         · refine ih (τ + 1 + 1) hτl hdrop' ?_ ?_ i (by omega) c d hi
-          · show Step.apply u.ref (.tick c' (hw.dur ins (u.uarch (hw.timingCell (u.ref.dom c'))) (ctlView (u.ctl c') ins)) ins.readsArrival) = _
+          · show Step.apply u.ref (.tick c' (hw.dur ins (u.uarch (hw.timingCell (u.ref.dom c'))) (ctlView u.ref (u.ctl c') ins)) ins.readsArrival) = _
             rw [after_succ _ run hτl, hrun1, after_succ _ run hτl0, hrun, hu]
             rfl
           · exact timeInv_set (u := ⟨u.ref, u.ctl, u.uarch, u.timeline ++ [(c', _, _)]⟩) hτl hrun1 rfl rfl rfl rfl
@@ -287,7 +287,7 @@ theorem reading_clockJump {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
           · rw [tick_at hτl1 hrun1] at hi; cases hi
           · rw [touch_at hτl hrun2] at hi; cases hi
         · refine ih (τ + 1 + 1 + 1) hτl hdrop' ?_ ?_ i (by omega) c d hi
-          · show Step.apply (Step.apply u.ref r) (.tick c' (hw.dur ins (u.uarch (hw.timingCell (u.ref.dom c'))) (ctlView (u.ctl c') ins)) ins.readsArrival) = _
+          · show Step.apply (Step.apply u.ref r) (.tick c' (hw.dur ins (u.uarch (hw.timingCell (u.ref.dom c'))) (ctlView u.ref (u.ctl c') ins)) ins.readsArrival) = _
             rw [after_succ _ run hτl, hrun2, after_succ _ run hτl1, hrun1, after_succ _ run hτl0, hrun, hu]
             rfl
           · exact timeInv_set (u := ⟨u.ref, u.ctl, u.uarch, u.timeline ++ [(c', _, _)]⟩) hτl hrun2 rfl rfl rfl rfl

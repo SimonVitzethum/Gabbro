@@ -195,13 +195,13 @@ theorem xSpatial_temporal : Temporal xSpatial := by
       obtain ⟨h1, h2⟩ := hu
       subst h1
       subst h2
-      exact ⟨xSpatial_holds, xSpatial_live⟩
+      exact Or.inl ⟨xSpatial_holds, xSpatial_live⟩
     · cases he
       have hu' : h = hSread ∧ eOut.ctx = c := hu
       obtain ⟨hHh, hctx⟩ := hu'
       subst hHh
       subst hctx
-      exact ⟨xSpatial_holdsRead, xSpatial_live2⟩
+      exact Or.inl ⟨xSpatial_holdsRead, xSpatial_live2⟩
   · intro i c key dest hev
     rcases xSpatial_cases i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro i c key nl v purpose algo dur nf hev
@@ -359,7 +359,7 @@ theorem xSpatial_noEffectLeak : Current xSpatial ∧ NoLeak xSpatial ∧ Confine
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 /-- The spatial run keeps locks, provenance, phases, time, barriers, jumps and flows. -/
 theorem xSpatial_controlFlow :
-    LockDiscipline xSpatial ∧ AskProvenance xSpatial ∧ ConstTime xSpatial (some 0) ∧ NoDownFlow xSpatial := by
+    LockDiscipline xSpatial ∧ AskProvenance xSpatial ∧ ConstTime xSpatial (some 0) ∧ NoDownFlow xSpatial (fun ch => ch) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · constructor
     · intro i c l rank hi
@@ -371,7 +371,7 @@ theorem xSpatial_controlFlow :
   · intro _ _ i c m _ _ hi
     have hc := xSpatial_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c a b dur _ _ _ hi
+  · intro i c a b dur _ _ _ _ hi
     have hc := xSpatial_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c m ch r a hi
@@ -399,7 +399,7 @@ theorem xSpatial_rest :
     · intro i c key dest hi
       have hc := xSpatial_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · intro i c a b dur fa fb hct
+    · intro i c a b dur fa fb told hct
       constructor <;> intro n size owner label purpose hc
       · have hc := xSpatial_cases i _ hct
         rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -441,8 +441,8 @@ theorem xSpatial_viol : ¬ Spatial xSpatial := by
 
 /-- Spatial safety is independent: the spatial run satisfies every other guarantee. -/
 theorem spatial_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 1 → (GuaranteeList xSpatial (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false) true)[j]!) ∧
-    ¬ (GuaranteeList xSpatial (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false) true)[1]! := by
+    (∀ j, j < guaranteeCount → j ≠ 1 → (GuaranteeList xSpatial (fun ch => ch) (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false) true)[j]!) ∧
+    ¬ (GuaranteeList xSpatial (fun ch => ch) (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false) true)[1]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj' : j < 19 := hj
@@ -458,7 +458,7 @@ theorem spatial_independent_core :
     · show LockDiscipline xSpatial; exact xSpatial_controlFlow.1
     · show AskProvenance xSpatial; exact xSpatial_controlFlow.2.1
     · show ConstTime xSpatial (some 0); exact xSpatial_controlFlow.2.2.1
-    · show NoDownFlow xSpatial; exact xSpatial_controlFlow.2.2.2
+    · show NoDownFlow xSpatial (fun ch => ch); exact xSpatial_controlFlow.2.2.2
     · show CryptoHygiene xSpatial; exact xSpatial_rest.1
     · show Erasure xSpatial (fun _ => false); exact xSpatial_rest.2.1
     · show BudgetsMet xSpatial (fun _ => some 8); exact xSpatial_rest.2.2
@@ -469,8 +469,8 @@ theorem spatial_independent_core :
   · show ¬ Spatial xSpatial; exact xSpatial_viol
 
 theorem spatial_independent : ∃ x d budget recover outside,
-    (∀ j, j < guaranteeCount → j ≠ 1 → (GuaranteeList x d budget recover outside true)[j]!) ∧
-    ¬ (GuaranteeList x d budget recover outside true)[1]! :=
+    (∀ j, j < guaranteeCount → j ≠ 1 → (GuaranteeList x (fun ch => ch) d budget recover outside true)[j]!) ∧
+    ¬ (GuaranteeList x (fun ch => ch) d budget recover outside true)[1]! :=
   ⟨xSpatial, some 0, fun _ => some 8, fun _ => true, fun _ => false, spatial_independent_core⟩
 
 end Gabbro.Core.Axiomatic

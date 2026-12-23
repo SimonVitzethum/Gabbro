@@ -74,12 +74,12 @@ theorem xJoin_wf : xJoin.WellFormed := ofList_wellFormed _ _ xJoin_noSw
 
 /-- The join run keeps every one of the nineteen guarantees of B. -/
 theorem xJoin_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guaranteeCount →
-    (GuaranteeList xJoin (some 0) (fun _ => none) (fun _ => true) o true)[j]! := by
+    (GuaranteeList xJoin (fun ch => ch) (some 0) (fun _ => none) (fun _ => true) o true)[j]! := by
   intro j hj
   have hj' : j < 19 := hj
   interval_cases j
   · exact xJoin_wf
-  · refine ⟨⟨fun i h e a d hi => ?_, fun i h e hi => ?_⟩, fun i c a b d fa fb hi => ?_⟩ <;>
+  · refine ⟨⟨fun i h e a d hi => ?_, fun i h e hi => ?_⟩, fun i c a b d fa fb told hi => ?_⟩ <;>
       (obtain ⟨_, heq⟩ := xJoin_cases _ _ hi; cases heq)
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro i ev c h hi hu
@@ -144,7 +144,7 @@ theorem xJoin_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarant
   · intro i e a c m he hcite _
     obtain ⟨_, rfl⟩ := xJoin_cases _ _ he
     cases hcite
-  · intro i c a b dur fa fb n hi _
+  · intro i c a b dur fa fb told n hi _
     obtain ⟨_, heq⟩ := xJoin_cases _ _ hi; cases heq
   · intro i c m ch r a hi
     obtain ⟨_, heq⟩ := xJoin_cases _ _ hi; cases heq
@@ -156,7 +156,7 @@ theorem xJoin_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarant
       obtain ⟨_, heq⟩ := xJoin_cases _ _ hi; cases heq
     · intro i c key dest hi
       obtain ⟨_, heq⟩ := xJoin_cases _ _ hi; cases heq
-    · intro i c a b dur fa fb hct
+    · intro i c a b dur fa fb told hct
       obtain ⟨_, heq⟩ := xJoin_cases _ _ hct; cases heq
     · intro i c key dest hi
       obtain ⟨_, heq⟩ := xJoin_cases _ _ hi; cases heq
@@ -220,7 +220,7 @@ theorem xJoin_faithfulLockSilent : FaithfulB xJoin ∧ LockFifo xJoin ∧ Preemp
       · obtain ⟨_, heq⟩ := xJoin_cases _ _ hj; cases heq
 
 /-- The join run breaks `JoinEnded` and keeps every other leg of the goal over B. -/
-theorem indepJoin : (∀ j, j < 19 → (GuaranteeList xJoin (some 0) (fun _ => none) (fun _ => true)
+theorem indepJoin : (∀ j, j < 19 → (GuaranteeList xJoin (fun ch => ch) (some 0) (fun _ => none) (fun _ => true)
       (fun _ => false) true)[j]!) ∧
     (∀ j, j < 16 → (bExtraList xJoin PJoin).getD j True) ∧
     FaithfulB xJoin ∧ LockFifo xJoin ∧ PreemptSilent xJoin (fun _ => false) ∧ ¬ JoinEnded xJoin := by
@@ -230,7 +230,7 @@ theorem indepJoin : (∀ j, j < 19 → (GuaranteeList xJoin (some 0) (fun _ => n
     interval_cases j <;> first
       | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
       | exact outsideCleared_of rfl rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
-      | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
+      | exact releasesDeclared_all _ (Nat.le_of_ble_eq_true rfl) | exact typed_of rfl | exact protocolsKept_none _
       | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
       | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
       | exact switchesDeclared_of rfl
@@ -318,7 +318,7 @@ theorem xLock_lockExclusive : LockExclusive xLock := by
 
 /-- The lock run keeps every one of the nineteen guarantees of B. -/
 theorem xLock_guarantees : ∀ j, j < guaranteeCount →
-    (GuaranteeList xLock (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true)[j]! :=
+    (GuaranteeList xLock (fun ch => ch) (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true)[j]! :=
   lockish_guarantees rfl _ _ rfl xLock_wf xLock_lockDiscipline xLock_lockExclusive
 
 /-- The lock run keeps every further leg but its ticket leg and the legs beyond the nineteen. -/
@@ -358,7 +358,7 @@ theorem xLock_faithfulJoinSilent : FaithfulB xLock ∧ JoinEnded xLock ∧ Preem
       · obtain ⟨_, heq⟩ := xLock_cases _ _ hj; cases heq
 
 /-- The lock run breaks `LockFifo` and keeps every other leg of the goal over B. -/
-theorem indepLock : (∀ j, j < 19 → (GuaranteeList xLock (some 0) (fun _ => none) (fun _ => true)
+theorem indepLock : (∀ j, j < 19 → (GuaranteeList xLock (fun ch => ch) (some 0) (fun _ => none) (fun _ => true)
       (fun _ => false) true)[j]!) ∧
     (∀ j, j < 16 → (bExtraList xLock PLock).getD j True) ∧
     FaithfulB xLock ∧ JoinEnded xLock ∧ PreemptSilent xLock (fun _ => false) ∧ ¬ LockFifo xLock := by
@@ -368,7 +368,7 @@ theorem indepLock : (∀ j, j < 19 → (GuaranteeList xLock (some 0) (fun _ => n
     interval_cases j <;> first
       | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
       | exact outsideCleared_of rfl rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
-      | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
+      | exact releasesDeclared_all _ (Nat.le_of_ble_eq_true rfl) | exact typed_of rfl | exact protocolsKept_none _
       | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
       | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
       | exact switchesDeclared_of rfl

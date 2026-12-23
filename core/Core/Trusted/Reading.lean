@@ -36,8 +36,8 @@ def toCellKind (k : Kind) (exec : Bool) : CellKind :=
   | .nonce => .nonce).withExec exec
 
 /-- The B index of the newest receipt of the message `m` by context `c` among the events read so far;
-    for the phantom answer (payload `2 ^ 64`, which no receipt bears) the index just past the events
-    read so far, which `AuthIdx` accepts at any index past the citing event (see there), so the reading
+    for the phantom answer (payload `2 ^ 64`, which no receipt bears) the index just past the citing event, which
+    comes after the events read so far (the one index `AuthIdx` accepts for it, see there), so the reading
     of a phantom-citing step is an event of B, as the phantom itself is in A. -/
 def answerIndex (evs : List Ev) (c : Ctx) (m : Msg) : Option Nat :=
   let found : Option Nat := (List.range evs.length).reverse.find? fun k => match evs[k]? with
@@ -87,8 +87,8 @@ def readStep (s : State) (evs : List Ev) : Step → Ev
   | .lockAcquire c l rank => .lockAcquire c l rank
   | .lockRelease c l => .lockRelease c l
   | .ask c q => .ask c q
-  | .ctEq c a b dur => .ctEq c (toHandle a) (toHandle b) dur (visibleUpdate s.durRegion evs a.loc)
-      (visibleUpdate s.durRegion evs b.loc)
+  | .ctEq c a b dur told => .ctEq c (toHandle a) (toHandle b) dur (visibleUpdate s.durRegion evs a.loc)
+      (visibleUpdate s.durRegion evs b.loc) told
   | .protect c via shp => .protect c (toHandle via) shp
   | .fence c o => .fence c o
   | .revoke c via shp => .revoke c (toHandle via) shp

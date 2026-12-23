@@ -23,8 +23,8 @@ theorem thread_access_readValue {x : Execution} {code : Code} {hw : Hw} {c : Ctx
       ReadValue x e.loc e.rf e.value := by
   induction h with
   | done t => intro p hp; cases hp
-  | silent dm w hown hins hsil hdm _ ih => exact ih
-  | emit dm w hown hins hem hdm _ ih =>
+  | silent dm w hown hins hsil hdm _ _ _ ih => exact ih
+  | emit dm w hown hins hem hdm _ _ ih =>
     intro p hp hh e a d hp2 hk
     rcases List.mem_cons.mp hp with rfl | hpm
     · subst hp2
@@ -33,7 +33,7 @@ theorem thread_access_readValue {x : Execution} {code : Code} {hw : Hw} {c : Ctx
       | swap r k off v order ty width rf old lb _ _ _ => cases hk
       | store k off v order ty width auth ai _ => cases hk
     · exact ih p hpm hh e a d hp2 hk
-  | tick hown hticked hu _ ih =>
+  | tick hown hticked _ ih =>
     intro p hp hh e a d hp2 hk
     rcases List.mem_cons.mp hp with rfl | hpm
     · cases hp2

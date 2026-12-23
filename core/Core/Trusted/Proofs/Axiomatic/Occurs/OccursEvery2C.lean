@@ -65,7 +65,7 @@ theorem xCrashW_wf : xCrashW.WellFormed := ofList_wellFormed _ _ xCrashW_noSw
 
 /-- Spatial safety of the crashWarm run: it has no access and no comparison. -/
 theorem xCrashW_spatial : Spatial xCrashW := by
-  refine ⟨⟨?_, ?_⟩, fun i _ _ _ _ _ _ hi => by
+  refine ⟨⟨?_, ?_⟩, fun i _ _ _ _ _ _ _ hi => by
     rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega⟩
   · intro i h e a d hi
     rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
@@ -182,11 +182,11 @@ theorem xCrashW_askProvenance : AskProvenance xCrashW := by
 
 /-- Constant time of the crashWarm run: it compares nothing. -/
 theorem xCrashW_constTime : ConstTime xCrashW (some 0) := by
-  intro i c a b dur fa fb n hi _
+  intro i c a b dur fa fb told n hi _
   rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
 
 /-- No downward flow in the crashWarm run: it sends nothing. -/
-theorem xCrashW_noDownFlow : NoDownFlow xCrashW := by
+theorem xCrashW_noDownFlow : NoDownFlow xCrashW (fun ch => ch) := by
   intro i c m ch r a hi
   rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
 
@@ -203,7 +203,7 @@ theorem xCrashW_cryptoHygiene : CryptoHygiene xCrashW := by
     rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
   · intro i c key dest hi
     rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
-  · intro i c a b dur fa fb hct
+  · intro i c a b dur fa fb told hct
     rcases xCrashW_cases i _ hct with ⟨_, heq⟩; cases heq
   · intro i hi
     rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
@@ -235,7 +235,7 @@ theorem xCrashW_budgetsMet : BudgetsMet xCrashW (fun _ => some 0) := by
   exact Nat.zero_le b
 
 /-- The crashWarm run is consistent. -/
-theorem xCrashW_consistent : Consistent xCrashW (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) true :=
+theorem xCrashW_consistent : Consistent xCrashW (fun ch => ch) (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) true :=
   ⟨xCrashW_wf, xCrashW_spatial, xCrashW_temporal, xCrashW_disjoint, xCrashW_raceFree, xCrashW_current, xCrashW_noLeak,
     xCrashW_confined, xCrashW_lockDiscipline, xCrashW_askProvenance, xCrashW_constTime, xCrashW_noDownFlow,
     xCrashW_cryptoHygiene, xCrashW_erasure, xCrashW_budgetsMet, required_ofList _ _ rfl, (fun k _ img _ => rfl),
@@ -272,7 +272,7 @@ theorem everyEventOccurs : EveryEventOccurs := by
   | lockAcquire _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 32, _, occursAtLockAcquire, rfl⟩
   | lockRelease _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 33, _, occursAtLockRelease, rfl⟩
   | ask _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 24, _, occursAtAsk, rfl⟩
-  | ctEq _ _ _ _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 34, _, occursAtCtEq, rfl⟩
+  | ctEq _ _ _ _ _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 34, _, occursAtCtEq, rfl⟩
   | crash => exact ⟨occursX, 0, _, _, _, occursConsistent, 0, _, occursAtCrash, rfl⟩
   | persist _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 12, _, occursAtPersist, rfl⟩
   | mark _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 39, _, occursAtMark, rfl⟩

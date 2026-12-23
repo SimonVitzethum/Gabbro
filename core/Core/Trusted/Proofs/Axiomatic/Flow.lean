@@ -16,8 +16,8 @@ theorem CryptoHygiene.wrapClauses_of_noWrap {x : Execution}
     (∀ i c key dest j h' e a d, x.event i = some (.wrap c key dest) → x.event j = some (.access h' e a d) →
       i < j → e.loc = dest → e.kind ≠ .write →
       ∃ k, x.ConvergesAt k dest ∧ i < k ∧ k < j) ∧
-    (∀ i c key dest j c' a b dur fa fb, x.event i = some (.wrap c key dest) →
-      x.event j = some (.ctEq c' a b dur fa fb) → i < j →
+    (∀ i c key dest j c' a b dur fa fb told, x.event i = some (.wrap c key dest) →
+      x.event j = some (.ctEq c' a b dur fa fb told) → i < j →
       ((a.base = dest ∧ b.base ≠ dest) ∨ (b.base = dest ∧ a.base ≠ dest)) →
       ∃ k, x.ConvergesAt k dest ∧ i < k ∧ k < j) ∧
     ((∀ i c key dest j c' hh, x.event i = some (.wrap c key dest) → x.event j = some (.persist c' hh) →
@@ -27,7 +27,7 @@ theorem CryptoHygiene.wrapClauses_of_noWrap {x : Execution}
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro i c key dest j _ _ _ _ hi
     exact absurd hi (h i c key dest)
-  · intro i c key dest j _ _ _ _ _ _ hi
+  · intro i c key dest j _ _ _ _ _ _ _ hi
     exact absurd hi (h i c key dest)
   · refine ⟨?_, ?_⟩
     · intro i c key dest j _ _ hi
@@ -108,11 +108,11 @@ theorem cryptoErasure_erfuellbar :
     refine ⟨⟨0, 1, 0, 0, 5, Or.inl ⟨0, 0, _, _, rfl⟩, Nat.zero_lt_one⟩,
       ⟨2, 1, 0, 0, 0, .data, 0, 1, Or.inl ⟨0, 0, _, _, rfl⟩, rfl, Nat.zero_lt_one, hlive, rfl,
         ⟨wrapDestH, hholds, rfl, rfl, rfl⟩⟩, True.intro⟩
-  · intro i c a b dur fa fb hi
+  · intro i c a b dur fa fb told hi
     rcases wrapX_cases i _ hi with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
   · intro i c key dest j h e a d _ hj
     rcases wrapX_cases j _ hj with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
-  · intro i c key dest j c' a b dur fa fb _ hj
+  · intro i c key dest j c' a b dur fa fb told _ hj
     rcases wrapX_cases j _ hj with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
   · refine ⟨?_, ?_⟩
     · intro i c key dest j c' hh hi hj hij _

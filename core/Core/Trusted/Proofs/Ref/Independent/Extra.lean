@@ -36,7 +36,7 @@ theorem shares_of_confinement {init : State} {run : Run} (h : Confinement init r
   | share c d cap => exact hm
   | _ => exact True.intro
 
-theorem stores_of_noDownFlow {init : State} {run : Run} (h : NoDownFlow init run) :
+theorem stores_of_noDownFlow {chan : Nat → Nat} {init : State} {run : Run} (h : NoDownFlow chan init run) :
     StoresWithinLabelRun init run := by
   intro k st hk
   have hm := h k st hk

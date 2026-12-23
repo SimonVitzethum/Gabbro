@@ -83,9 +83,9 @@ theorem occursNoDrainTo {i : Nat} {h : Handle} {e : Event} {v : Nat}
     Option.some.injEq] at hev2 <;> cases hev2
 
 theorem occursSpatial : Spatial occursX := by
-  refine ⟨?_, fun i cc aa bb dd fa fb hev h hh => ?_⟩
+  refine ⟨?_, fun i cc aa bb dd fa fb told hev h hh => ?_⟩
   swap
-  · obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqCtEq i cc aa bb dd fa fb hev
+  · obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqCtEq i cc aa bb dd fa fb _ hev
     rcases hh with rfl | rfl <;> exact ⟨1, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, by decide⟩
   refine ⟨?_, ?_⟩
   · intro i h e a d hev
@@ -102,6 +102,7 @@ theorem occursSpatial : Spatial occursX := by
 theorem occursTemporal : Temporal occursX := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩⟩
   · intro i ev c h hev huses
+    refine Or.inl ?_
     cases ev with
     | alloc _ _ _ _ _ _ _ _ _ shp => cases huses
     | allocFail _ _ _ _ _ _ _ _ _ _ => cases huses
@@ -199,9 +200,9 @@ theorem occursTemporal : Temporal occursX := by
     | lockAcquire _ _ _ => cases huses
     | lockRelease _ _ => cases huses
     | ask _ _ => cases huses
-    | ctEq cc aa bb dd fa fb =>
+    | ctEq cc aa bb dd fa fb t =>
       obtain ⟨h1, h2⟩ := huses
-      obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqCtEq i cc aa bb dd fa fb hev
+      obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqCtEq i cc aa bb dd fa fb _ hev
       subst h1
       rcases h2 with rfl | rfl <;> exact ⟨holdsH0ctEq, liveH0at34⟩
     | protect cpr hpr shp =>
@@ -358,12 +359,12 @@ theorem occursAskProvenance : AskProvenance occursX := by
   cases h
 
 theorem occursConstTime : ConstTime occursX (some 0) := by
-  intro i c a b dur fa fb n hev hn
+  intro i c a b dur fa fb told n hev hn
   cases hn
-  obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqCtEq i c a b dur fa fb hev
+  obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqCtEq i c a b dur fa fb told hev
   rfl
 
-theorem occursNoDownFlow : NoDownFlow occursX := by
+theorem occursNoDownFlow : NoDownFlow occursX (fun ch => ch) := by
   intro i c m ch r a hev
   obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqSend i c m ch r a hev
   exact (by decide)

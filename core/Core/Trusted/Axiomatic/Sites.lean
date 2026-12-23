@@ -33,19 +33,23 @@ inductive Visits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
   | silent {t t' u : TCtl} {ins : Instr} {evs rest : List (Nat × Ev)} (dm w : Nat) :
       t.owed = none → code.instr t.pc = some ins → Silent x hw.hash c (nextIndex x evs) (t.atJoin code.joinAt) ins t' →
       x.DomainAt c (nextIndex x evs) dm →
-      Visits x code hw c { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ }
+      x.uarchAt (nextIndex x evs) (hw.timingCell dm) = w →
+      Visits x code hw c { t' with owed := some ⟨ins, t.view x (nextIndex x evs) ins, t.touchOf x (nextIndex x evs) t'
+        ins, hw.timingCell dm, w, false⟩ }
         evs u rest →
       Visits x code hw c t evs u rest
   /-- An instruction with an event, then on. -/
   | emit {t t' u : TCtl} {ins : Instr} {i : Nat} {e : Ev} {evs rest : List (Nat × Ev)} (dm w : Nat) :
       t.owed = none → code.instr t.pc = some ins →
-      Emits x hw (fun ins' => hw.dur ins' w (t.view ins')) c i (t.atJoin code.joinAt) ins e t' → x.DomainAt c i dm →
-      Visits x code hw c { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ }
+      Emits x hw (fun ins' => hw.dur ins' w (t.view x i ins')) c i (t.atJoin code.joinAt) ins e t' → x.DomainAt c i dm →
+      x.uarchAt i (hw.timingCell dm) = w →
+      Visits x code hw c { t' with owed := some ⟨ins, t.view x i ins, t.touchOf x i t' ins, hw.timingCell dm, w, false⟩
+        }
         evs u rest →
       Visits x code hw c t ((i, e) :: evs) u rest
   /-- The tick of the last instruction, then on. -/
   | tick {t u : TCtl} {p : Pending} {i : Nat} {evs rest : List (Nat × Ev)} :
-      t.owed = some p → p.ticked = false → x.uarchAt i p.cell = p.w →
+      t.owed = some p → p.ticked = false →
       Visits x code hw c { t with owed := some { p with ticked := true } } evs u rest →
       Visits x code hw c t ((i, .tick c (hw.dur p.ins p.w p.view) p.ins.readsArrival) :: evs) u rest
   /-- The touch of the last instruction, then on. -/
@@ -78,7 +82,7 @@ inductive Visits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
   /-- The context stops, the tick and touch of its stop and answers follow, then a crash or a warm restart,
       then on from the entry (as `Thread.stopCrash`). -/
   | stopCrash {t t0 u : TCtl} {i k : Nat} {e : Ev} {evs rest rest' : List (Nat × Ev)} (dm : Nat) :
-      t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → Ended x hw c dm t evs →
+      t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → Ended x hw c dm i t evs →
       e = .crash ∨ e = .crashWarm → RestartTCtlOk code c t0 → Visits x code hw c t0 rest u rest' →
       Visits x code hw c t ((i, .endCtx c (t.atJoin code.joinAt).ctlLab) :: (evs ++ (k, e) :: rest)) u rest'
 
@@ -130,11 +134,11 @@ def EffectsFaithfulB (E : Execution → Prop) (code : Code) (hw : Hw) (outside :
   ∀ x, E x → ∀ c evs u rest ins, outside c = false → isDevice c = false → x.Runs c → x.EventsOf c evs →
     ∀ t0, RestartTCtlOk code c t0 → Visits x code hw c t0 evs u rest → u.owed = none →
     code.instr u.pc = some ins →
-    (∀ w i e t' ef, Emits x hw (fun ins' => hw.dur ins' w (u.view ins')) c i (u.atJoin code.joinAt) ins e t' →
+    (∀ w i e t' ef, Emits x hw (fun ins' => hw.dur ins' w (u.view x i ins')) c i (u.atJoin code.joinAt) ins e t' →
       e.effect = some ef → ∃ s es, siteOf u.pc = some s ∧ sites[s]? = some es ∧ ef ∈ es) ∧
     (∀ s es, siteOf u.pc = some s → sites[s]? = some es →
       ins ≠ .stop ∧ (∀ t', ¬ Silent x hw.hash c (nextIndex x rest) (u.atJoin code.joinAt) ins t') ∧
-      ∀ w i e t', Emits x hw (fun ins' => hw.dur ins' w (u.view ins')) c i (u.atJoin code.joinAt) ins e t' →
+      ∀ w i e t', Emits x hw (fun ins' => hw.dur ins' w (u.view x i ins')) c i (u.atJoin code.joinAt) ins e t' →
         ∃ ef, e.effect = some ef ∧ ef ∈ es)
 
 /-- Site `s` is reached in some execution in `E` by a context of the program that runs no device: the context
@@ -144,6 +148,6 @@ def SiteReachedB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx
   ∃ x c evs u i e rest ins w t', E x ∧ outside c = false ∧ isDevice c = false ∧ x.Runs c ∧ x.EventsOf c evs ∧
     Visits x code hw c (TCtl.init code c) evs u ((i, e) :: rest) ∧ siteOf u.pc = some s ∧ u.owed = none ∧
     code.instr u.pc = some ins ∧
-    Emits x hw (fun ins' => hw.dur ins' w (u.view ins')) c i (u.atJoin code.joinAt) ins e t'
+    Emits x hw (fun ins' => hw.dur ins' w (u.view x i ins')) c i (u.atJoin code.joinAt) ins e t'
 
 end Gabbro.Core.Axiomatic

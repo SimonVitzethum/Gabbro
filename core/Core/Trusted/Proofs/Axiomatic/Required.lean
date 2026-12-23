@@ -75,8 +75,8 @@ def Ev.isCtEq : Ev → Bool
 /-- An event list without a comparison keeps spatial safety of comparisons. -/
 theorem spatialCompare_ofList (evs : List Ev) (dom0 : Ref.Ctx → Nat) (h : (evs.all fun e => !e.isCtEq) = true) :
     SpatialCompare (Execution.ofList evs dom0 dur0) := by
-  intro i c a b d fa fb hi
-  have hmem : Ev.ctEq c a b d fa fb ∈ evs := List.mem_of_getElem? hi
+  intro i c a b d fa fb told hi
+  have hmem : Ev.ctEq c a b d fa fb told ∈ evs := List.mem_of_getElem? hi
   have hall := List.all_eq_true.mp h _ hmem
   cases hall
 

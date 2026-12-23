@@ -113,10 +113,11 @@ def aMarkList : Step → List (Nat × Nat)
   | .protect .. => [(19, 0)]
   | _ => []
 
-/-- The same operation as S marks it. -/
+/-- The same operation as S marks it; private memory of the image is none (`S.privateKind`, no kind of A). -/
 def sMarkOf : S.SOpV → Option (Nat × Nat)
-  | .alloc _ size label kind purpose ly => some (0, Nat.pair label (Nat.pair kind (Nat.pair (size / 8)
-      (Nat.pair purpose (slotCode ((List.range (size / 8)).map fun w => decide ((8 * w, 8) ∈ ly)))))))
+  | .alloc _ size label kind purpose ly => if kind = S.privateKind then none else
+    some (0, Nat.pair label (Nat.pair kind (Nat.pair (size / 8) (Nat.pair purpose
+      (slotCode ((List.range (size / 8)).map fun w => decide ((8 * w, 8) ∈ ly)))))))
   | .finishRegion _ reuse => some (1, if reuse then 1 else 0)
   | .give t _ keep w => some (if keep then 3 else 2, Nat.pair t (if w then 1 else 0))
   | .acquire l rank => some (4, Nat.pair l rank)
@@ -136,6 +137,7 @@ def sMarkOf : S.SOpV → Option (Nat × Nat)
   | .revoke _ => some (18, 0)
   | .protect _ => some (19, 0)
   | .shared => none
+  | .finishPrivate _ => none
 
 /-- The marked operations of context `c` in a run of A, in order. -/
 def aMarksOf (run : Run) (c : Ctx) : List (Nat × Nat) :=
@@ -146,25 +148,5 @@ def sMarksOf (img : S.SImage) (tr : S.STrace) (c : Nat) : List (Nat × Nat) :=
   (List.range tr.length).filterMap fun i => match tr.thread i with
     | some k => if tr.ctx img i k = some c then (tr.op img i).bind sMarkOf else none
     | none => none
-
-/-- A step of context `c` that is an instruction's own: no answer arriving for it, no tick, touch or transient
-    run of it, and no step of the hardware. -/
-def OwnStep (c : Ctx) (st : Step) : Prop :=
-  st.ctx = c ∧ st.ofHw = false ∧ (match st with
-    | .recv .. | .tick .. | .touch .. | .spec .. => False
-    | _ => True)
-
-/-- In a run of A, the outside answers only questions asked, and at once, as an input call of S does: every
-    answer arrives after its context asked its question, with no crash, no other answer to that question for
-    that context and no instruction of that context between; and after an ask, the asking context executes no
-    further instruction before the answer arrives. On S an answer exists only as the result of an input call,
-    which returns it to the asking thread before the thread goes on, so only such runs of A can be done on S. -/
-def AnswersAsked (run : Run) : Prop :=
-  (∀ (i : Nat) (c : Ctx) (m : Msg), run[i]? = some (Step.recv c m) → ∃ j : Nat, j < i ∧
-    run[j]? = some (Step.ask c m.qid) ∧ ∀ k : Nat, j < k → k < i →
-      run[k]? ≠ some Step.crash ∧ run[k]? ≠ some Step.crashWarm ∧
-      (∀ m' : Msg, run[k]? = some (Step.recv c m') → m'.qid ≠ m.qid) ∧ ∀ st, run[k]? = some st → ¬ OwnStep c st) ∧
-  ∀ (j : Nat) (c : Ctx) (q : Nat), run[j]? = some (Step.ask c q) → ∀ (k : Nat) st, j < k → run[k]? = some st →
-    OwnStep c st → ∃ i m, j < i ∧ i < k ∧ run[i]? = some (Step.recv c m) ∧ m.qid = q
 
 end Gabbro.Core.Goal

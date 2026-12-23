@@ -16,6 +16,12 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
 
+/-- The run revokes the one cell at `164`. -/
+theorem occursNotRevoked {b g n : Nat} (hb : b ≠ 164) : ¬ occursX.RevokedBefore b g n := by
+  rintro ⟨r, c, h, shp, _, hr, h1, _⟩
+  obtain ⟨rfl, rfl, rfl⟩ := uniqRevoke r c h shp hr
+  exact hb h1.symm
+
 theorem liveH0at42 : occursX.LiveAt 42 100 0 := by
   refine ⟨1, 1, 0, 0, .data, 0, ?_, ?_,
     fun ⟨k, hk, hak, _⟩ => by
@@ -168,31 +174,38 @@ theorem occursNoLeakSwitch :
       obtain ⟨-, -, hg0, -, -, -, ha⟩ := hA
       rcases ha with ⟨-, hb, -, -⟩ | ⟨-, hb, -, -⟩ | ⟨-, hb, -, -⟩ | ⟨-, hb, -, -⟩ | ⟨-, hb, -, -⟩ |
         ⟨-, hb, -, -⟩ | ⟨-, hb, -, -⟩ | ⟨-, hb, -, -⟩ | ⟨-, hb, -, -⟩ | ⟨-, hb, -, -⟩
-      · exact ⟨42, Or.inl ⟨0, occursH0, 0, 0, rfl, hb.symm, hg0.symm⟩,
+      · exact ⟨42, Or.inl ⟨0, occursH0, 0, 0, rfl, hb.symm, hg0.symm,
+          occursNotRevoked (by rw [hb]; exact Nat.ne_of_beq_eq_false rfl)⟩,
           Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
-      · exact ⟨43, Or.inl ⟨0, occursH1, 0, 0, rfl, hb.symm, hg0.symm⟩,
+      · exact ⟨43, Or.inl ⟨0, occursH1, 0, 0, rfl, hb.symm, hg0.symm,
+          occursNotRevoked (by rw [hb]; exact Nat.ne_of_beq_eq_false rfl)⟩,
           Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
       · exact ⟨19, Or.inr (Or.inl ⟨0, occursHq, 0, rfl, hb.symm, hg0.symm⟩),
           Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
-      · exact ⟨20, Or.inl ⟨0, occursHf, 0, 0, rfl, hb.symm, hg0.symm⟩,
+      · exact ⟨20, Or.inl ⟨0, occursHf, 0, 0, rfl, hb.symm, hg0.symm,
+          occursNotRevoked (by rw [hb]; exact Nat.ne_of_beq_eq_false rfl)⟩,
           Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
       · exact ⟨21, Or.inr (Or.inr ⟨0, occursHr, 0, rfl, hb.symm, hg0.symm⟩),
           Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
-      · exact ⟨44, Or.inl ⟨0, occursHe, 0, 0, rfl, hb.symm, hg0.symm⟩,
+      · exact ⟨44, Or.inl ⟨0, occursHe, 0, 0, rfl, hb.symm, hg0.symm,
+          occursNotRevoked (by rw [hb]; exact Nat.ne_of_beq_eq_false rfl)⟩,
           Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
-      · exact ⟨45, Or.inl ⟨0, occursH196, 0, 0, rfl, hb.symm, hg0.symm⟩,
+      · exact ⟨45, Or.inl ⟨0, occursH196, 0, 0, rfl, hb.symm, hg0.symm,
+          occursNotRevoked (by rw [hb]; exact Nat.ne_of_beq_eq_false rfl)⟩,
           Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
       · exact ⟨46, Or.inr (Or.inl ⟨0, occursHpR, 0, rfl, hb.symm, hg0.symm⟩),
           Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
-      · exact ⟨47, Or.inl ⟨0, occursHkey, 0, 0, rfl, hb.symm, hg0.symm⟩,
+      · exact ⟨47, Or.inl ⟨0, occursHkey, 0, 0, rfl, hb.symm, hg0.symm,
+          occursNotRevoked (by rw [hb]; exact Nat.ne_of_beq_eq_false rfl)⟩,
           Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
-      · exact ⟨48, Or.inl ⟨0, occursH500, 0, 0, rfl, hb.symm, hg0.symm⟩,
+      · exact ⟨48, Or.inl ⟨0, occursH500, 0, 0, rfl, hb.symm, hg0.symm,
+          occursNotRevoked (by rw [hb]; exact Nat.ne_of_beq_eq_false rfl)⟩,
           Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
     · obtain ⟨size, owner, label, kind, purpose, dur, _, _, _, hes, _⟩ := hg
       exact (allocFreshCases s 0 h.base size h.gen owner label kind purpose dur _ _ _ hes).elim
     · obtain ⟨d, a, shp, hes⟩ := hg
       obtain ⟨rfl, rfl, -, rfl, rfl, rfl⟩ := uniqGrant s d 0 h a shp hes
-      exact ⟨43, Or.inl ⟨0, occursH1, 0, 0, rfl, rfl, rfl⟩,
+      exact ⟨43, Or.inl ⟨0, occursH1, 0, 0, rfl, rfl, rfl, occursNotRevoked (Nat.ne_of_beq_eq_false rfl)⟩,
         Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
     · obtain ⟨d, shp, hes⟩ := hg
       exact absurd hes (occursNoShare s d 0 h shp)

@@ -32,6 +32,8 @@ structure OsContract where
   /-- Signals may end a blocking call (`SStep.intr`): the contract excludes them where `false`
       (`OsOk.signalsAgree`). Default `true`. -/
   signals : Bool := true
+  /-- The ranges the loader maps with the image of the program (`Goal.CodeModel.loaded`). -/
+  loaded : List (Nat × Nat) := []
 
 /-- The memory `v` and `v'` agree wherever the call `n` with `args` reads under the contract `c`. -/
 def SameReads (c : OsContract) (n : Nat) (args : List Nat) (v v' : Bytes) : Prop :=
@@ -90,9 +92,8 @@ structure OsOk (c : OsContract) (os : Os) : Prop where
   exits : ∀ n, os.exits n = true ↔ n = c.exitCall
   /-- Exactly the stop calls signal a thread, the one their first argument names (a stop that names the
       calling thread has no step: the thread waits for ever, as on A): the call returns at once and the
-      signalled thread stands still at its next instruction boundary (`SStep.stopNow`), its already
-      buffered stores draining on meanwhile (also before the standstill), as with a signal to another
-      thread (`tgkill`). -/
+      signalled thread executes nothing more and stands still once its buffered stores have drained
+      (`SStep.stopNow`), as with a signal to another thread (`tgkill`). -/
   stops : ∀ n args k, os.stops n args = some k ↔ c.io.stops n = true ∧ k = args.getD 0 0
   /-- The start call may return any word: the machine returns the index of the thread it starts. -/
   spawnAnswers : ∀ hist n args view mapped r, (os.spawn hist n args).isSome → r < 2 ^ 64 →
@@ -139,8 +140,9 @@ structure OsOk (c : OsContract) (os : Os) : Prop where
   /-- The calls that block are the contract's: a host blocks an input or output exactly where the contract classifies it
   as blocking, so no host invents or drops a blocking call. -/
   blocksAgree : ∀ n args, os.blocks n args = c.io.blocks n args
-  /-- A host-chosen range an answer maps lies apart from every range mapped in this start: the host chooses it from the
-  mapped ranges every answer is given, as a kernel chooses a fresh range from its own mappings. -/
+  /-- A host-chosen range an answer maps lies apart from every range mapped in this start and not unmapped: the host
+    chooses it from the mapped ranges every answer is given, as a kernel chooses a fresh range from its own mappings.
+    -/
   disjointMaps : ∀ hist n args view mapped r ps a len a' len', os.answer hist n args view mapped r ps →
     os.maps n args r = some (a, len) → (a', len') ∈ mapped → os.fixed n = true ∨ a + len ≤ a' ∨ a' + len' ≤ a
   /-- Where the contract selects row 17 (`freshRandom`), the host's random service is fresh: it carries the
@@ -179,32 +181,46 @@ structure OsOk (c : OsContract) (os : Os) : Prop where
   fillFault : ∀ hist n args view mapped r ps, os.answer hist n args view mapped r ps →
     (∃ a len, c.io.fills n args = some (a, len)) →
     ∀ p ∈ ps, covered mapped p.addr p.bytes.length = true
+  /-- The host's looks are the contract's, and a look asks a question and never waits: at every look the outside
+      chooses whether an answer is there (`SStep.miss`) and which (`inputsFree`), so a program may find none each time,
+      and one at any later look. -/
+  looksAgree : ∀ n args, os.looks n args = c.io.looks n args ∧
+    (c.io.looks n args = true → (c.io.input n args).isSome = true ∧ c.io.blocks n args = false)
+  /-- A call takes no mapping but the one the contract says it gives back. A host may refuse with an answer other than
+      zero, or answer zero and leave the range mapped (`Os.leavesMapped`); it never hands a range out again that is
+      still mapped. -/
+  unmapsAgree : ∀ n args, os.unmaps n args = c.io.unmaps n args
+  /-- A program that starts has the memory it is loaded with. -/
+  loads : os.loaded = c.loaded
+  /-- The host waits for a thread to end exactly where the contract says a call does. -/
+  awaitsAgree : ∀ n args, os.awaits n args = c.io.awaits n args
 
 /-- The generic contract: call `0` asks the question `rdi` and returns the answer in `rax`; call `1` sends `rdx` on
-channel `rdi` as an answer to
-    question `rsi`, with the memory `[r10, r10 + r8)`; call `2` maps `rdi` bytes at the address it returns; call `3`
-    starts a thread at `rdi` with the
-    stack `rsi`; call `4` ends the calling thread; call `5` maps `rsi` bytes at the address `rdi`; call `6` opens to
-    party `rdi` a window onto `rdx`
-    bytes at `rsi`, writable when `r10` is not zero, and call `7` closes the window of party `rdi` at `rsi`; call `8`
-    signals the thread `rdi`, which stands still at its next instruction boundary, its already buffered
-    stores draining on meanwhile (a stop of the calling thread has no step; S blocks per thread, A per
-    context, so a program whose
-    threads share a context and
-    stop each other does not run on S as on A, `SRealises`). Every call keeps every register but `rax`, `rcx` and `r11`,
-    and the flags (as Linux keeps
-    them on x86-64). A mapping succeeds only with a 4 KiB-aligned result inside the user range `[2 ^ 32, 2 ^ 47)` (the
-    image lies below it) — 4 KiB
-    ranges by definition of this contract, a host with larger pages keeping another contract — and a fixed mapping never
-    replaces an earlier one
-    (overlap is refused, `MemSafe`); any other result is a failure, which maps nothing. Every other call is no call of
-    the contract (which
-    `S.EffectsFaithful` refuses). -/
+    channel `rdi` as an answer to question `rsi`, with the memory `[r10, r10 + r8)`; call `2` maps `rdi` bytes at the
+    address it returns; call `3` starts a thread at `rdi` with the stack `rsi`; call `4` ends the calling thread; call
+    `5` maps `rsi` bytes at the address `rdi`; call `6` opens to party `rdi` a window onto `rdx` bytes at `rsi`,
+    writable when `r10` is not zero, and call `7` closes the window of party `rdi` at `rsi`; call `8` signals the
+    thread `rdi`, which executes nothing more and stands still once its buffered stores have drained (a
+    stop of the calling thread has no step; S blocks per thread, A per context, so a program whose
+    threads share a context and stop each other does not run on S as on A, `SRealises`). Every call keeps every
+    register but `rax`, `rcx` and `r11`, and the flags (as Linux keeps them on x86-64). A mapping succeeds only with a
+    4 KiB-aligned result inside the user range `[2 ^ 32, 2 ^ 47)` (the image lies below it) — 4 KiB ranges by
+    definition of this contract, a host with larger pages keeping another contract — and a fixed mapping never
+    replaces an earlier one (overlap is refused, `MemSafe`); any other result is a failure, which maps nothing. Call
+    `9` asks the question `rdi` and never waits, with `rdx` not zero: with an answer it returns it in `rax` and keeps
+    `rdx`, without one it returns zero in both, so `rdx` tells the thread which (a receive that does not wait; the
+    receive calls of a given kernel lay their answer down otherwise, and its contract states its own registers). Call
+    `10` gives the mapping of `rsi` bytes at `rdi` back whole (`munmap`): answered with zero, it is no longer mapped,
+    and the host may map there again; answered with another word, it stays. Call `11` returns once the
+    thread `rdi` has ended, by its exit or by a stop (a wait for a thread's exit, or a suspension that returns when the
+    thread stands still): only after it does a program that stopped a thread use what it took over from it. Every other
+    call is no call of the contract (which `S.EffectsFaithful` refuses). -/
 def genericContract : OsContract where
   io :=
     { output := fun n args => if n = 1 then some (args.getD 0 0, args.getD 1 0, args.getD 2 0) else none
       payloadArg := fun n => if n = 1 then some 2 else none
-      input := fun n args => if n = 0 then some (args.getD 0 0) else none
+      input := fun n args => if n = 0 then some (args.getD 0 0) else if n = 9 ∧ args.getD 2 0 ≠ 0 then
+        some (args.getD 0 0) else none
       maps := fun n args r => if (n = 2 ∨ n = 5 ∧ r = args.getD 0 0) ∧ 2 ^ 32 ≤ r ∧ r % 4096 = 0 ∧
           r + args.getD (if n = 2 then 0 else 1) 0 ≤ 2 ^ 47 then some (r, args.getD (if n = 2 then 0 else 1) 0)
         else none
@@ -217,7 +233,10 @@ def genericContract : OsContract where
       revokes := fun n args => if n = 7 then some (args.getD 0 0, args.getD 1 0) else none
       spawns := fun n => decide (n = 3)
       stops := fun n => decide (n = 8)
-      blocks := fun n _ => n == 0 }
+      blocks := fun n _ => n == 0
+      looks := fun n args => decide (n = 9 ∧ args.getD 2 0 ≠ 0)
+      unmaps := fun n args => if n = 10 then some (args.getD 0 0, args.getD 1 0) else none
+      awaits := fun n args => if n = 11 then some (args.getD 0 0) else none }
   spawnCall := 3
   exitCall := 4
   zeroesMaps := true
@@ -234,21 +253,16 @@ def osCatalogue : Nat → Option OsContract
   | 1 => some blindContract
   | _ => none
 
-/-- The host the generic contract describes, concretely: it answers input calls freely (call `0` blocks until an outside
-act), output calls from their
-    arguments (payload argument excluded) and the bytes of the range it reads — with `-EFAULT`
-    (`2 ^ 64 - 14`) and no stores where that range is not covered by mapped ranges — mapping calls `2`
-    with a 4 KiB-aligned
-    address at or above `2 ^ 32`
-    ending by `2 ^ 47` that lies apart from every mapped range when one exists (the contract maps it), else with zero,
-    spawn calls with any word,
-    fixed-mapping calls with the requested address when it maps and with the error `-22` (or `-12` at that address, so
-    no failure reads as success)
-    when it does not, and every other call with zero; it never stores, starts a thread exactly for the start call at the
-    passed entry and stack, exits
-    exactly for the exit call, stops exactly for the stop call naming its first argument, and backs no persistent
-    memory. It keeps the generic
-    contract, blind output path included: its output answer never reads the payload argument. -/
+/-- The host the generic contract describes, concretely: it answers input calls freely (call `0` blocks until an
+    outside act), output calls from their arguments (payload argument excluded) and the bytes of the range it reads —
+    with `-EFAULT` (`2 ^ 64 - 14`) and no stores where that range is not covered by mapped ranges — mapping calls `2`
+    with a 4 KiB-aligned address at or above `2 ^ 32` ending by `2 ^ 47` that lies apart from every mapped range when
+    one exists (the contract maps it), else with zero, spawn calls with any word, fixed-mapping calls with the
+    requested address when it maps and with the error `-22` (or `-12` at that address, so no failure reads as success)
+    when it does not, a look for an answer with any word, and every other call with zero; it never stores, starts a
+    thread exactly for the start call at the passed entry and stack, exits exactly for the exit call, stops exactly
+    for the stop call naming its first argument, and backs no persistent memory. It keeps the generic contract, blind
+    output path included: its output answer never reads the payload argument. -/
 def genericOs : Os where
   answer := fun _ n args view mapped r ps => ps = [] ∧
     if n = 0 then r < 2 ^ 64
@@ -264,6 +278,7 @@ def genericOs : Os where
     else if n = 5 then r = if (args.getD 0 0 % 4096 = 0 ∧ 2 ^ 32 ≤ args.getD 0 0 ∧
         args.getD 0 0 + args.getD 1 0 ≤ 2 ^ 47) then args.getD 0 0 % 2 ^ 64
       else if args.getD 0 0 = 2 ^ 64 - 22 then 2 ^ 64 - 12 else 2 ^ 64 - 22
+    else if n = 9 then r < 2 ^ 64
     else r = 0
   spawn := fun _ n args => if n = 3 then some (args.getD 0 0, args.getD 1 0) else none
   exits := fun n => decide (n = 4)
@@ -274,6 +289,9 @@ def genericOs : Os where
   spawnFlags := fun _ _ _ _ => ⟨false, false, false, false, false, false⟩
   stops := fun n args => if n = 8 then some (args.getD 0 0) else none
   blocks := fun n _ => n == 0
+  looks := fun n args => decide (n = 9 ∧ args.getD 2 0 ≠ 0)
+  unmaps := fun n args => if n = 10 then some (args.getD 0 0, args.getD 1 0) else none
+  awaits := fun n args => if n = 11 then some (args.getD 0 0) else none
   maps := fun n args r => if (n = 2 ∨ n = 5 ∧ r = args.getD 0 0) ∧ 2 ^ 32 ≤ r ∧ r % 4096 = 0 ∧
       r + args.getD (if n = 2 then 0 else 1) 0 ≤ 2 ^ 47 then some (r, args.getD (if n = 2 then 0 else 1) 0)
     else none

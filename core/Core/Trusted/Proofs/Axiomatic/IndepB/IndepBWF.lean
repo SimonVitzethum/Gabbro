@@ -31,7 +31,7 @@ theorem xWfBad_event (i : Nat) : xWfBad.event i = none := rfl
 theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧ RaceFree xWfBad ∧
     Current xWfBad ∧ NoLeak xWfBad ∧ Confined xWfBad ∧
     LockDiscipline xWfBad ∧ AskProvenance xWfBad ∧ ConstTime xWfBad (some 0) ∧
-    NoDownFlow xWfBad ∧ CryptoHygiene xWfBad ∧ Erasure xWfBad (fun _ => false) ∧
+    NoDownFlow xWfBad (fun ch => ch) ∧ CryptoHygiene xWfBad ∧ Erasure xWfBad (fun _ => false) ∧
     BudgetsMet xWfBad (fun _ => some 0) := by
   have hsize : ∀ a b s g o l k p, xWfBad.Created a b s g o l k p →
       0 < s ∧ b + s ≤ 2 ^ 64 := by
@@ -39,7 +39,7 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
     rcases ha with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
       rw [xWfBad_event] at heq <;> cases heq
   refine ⟨?_, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · refine ⟨⟨?_, ?_⟩, fun i _ _ _ _ _ _ hi => by rw [xWfBad_event] at hi; cases hi⟩
+  · refine ⟨⟨?_, ?_⟩, fun i _ _ _ _ _ _ _ hi => by rw [xWfBad_event] at hi; cases hi⟩
     intro i h e a d hi
     rw [xWfBad_event] at hi
     cases hi
@@ -148,7 +148,7 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
   · intro _ _ i c m _ _ hi
     rw [xWfBad_event] at hi
     cases hi
-  · intro i c a b dur _ _ _ hi
+  · intro i c a b dur _ _ _ _ hi
     rw [xWfBad_event] at hi
     cases hi
   · intro i c m ch r a hi
@@ -164,7 +164,7 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
     · intro i c key dest hi
       rw [xWfBad_event] at hi
       cases hi
-    · intro i c a b dur fa fb hct
+    · intro i c a b dur fa fb told hct
       constructor <;> intro n size owner label purpose hc
       · rw [xWfBad_event] at hct
         cases hct
@@ -210,8 +210,8 @@ theorem xWfBad_viol : ¬ xWfBad.WellFormed := by
 
 /-- Well-formedness is independent: the ill-formed run satisfies every other guarantee. -/
 theorem wellFormed_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 0 → (GuaranteeList xWfBad (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) true)[j]!) ∧
-    ¬ (GuaranteeList xWfBad (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) true)[0]! := by
+    (∀ j, j < guaranteeCount → j ≠ 0 → (GuaranteeList xWfBad (fun ch => ch) (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) true)[j]!) ∧
+    ¬ (GuaranteeList xWfBad (fun ch => ch) (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) true)[0]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj' : j < 19 := hj
@@ -227,7 +227,7 @@ theorem wellFormed_independent_core :
     · show LockDiscipline xWfBad; exact xWfBad_rest.2.2.2.2.2.2.2.1
     · show AskProvenance xWfBad; exact xWfBad_rest.2.2.2.2.2.2.2.2.1
     · show ConstTime xWfBad (some 0); exact xWfBad_rest.2.2.2.2.2.2.2.2.2.1
-    · show NoDownFlow xWfBad; exact xWfBad_rest.2.2.2.2.2.2.2.2.2.2.1
+    · show NoDownFlow xWfBad (fun ch => ch); exact xWfBad_rest.2.2.2.2.2.2.2.2.2.2.1
     · show CryptoHygiene xWfBad; exact xWfBad_rest.2.2.2.2.2.2.2.2.2.2.2.1
     · show Erasure xWfBad (fun _ => false); exact xWfBad_rest.2.2.2.2.2.2.2.2.2.2.2.2.1
     · show BudgetsMet xWfBad (fun _ => some 0); exact xWfBad_rest.2.2.2.2.2.2.2.2.2.2.2.2.2
@@ -247,8 +247,8 @@ theorem wellFormed_independent_core :
   · show ¬ xWfBad.WellFormed; exact xWfBad_viol
 
 theorem wellFormed_independent : ∃ x d budget recover outside,
-    (∀ j, j < guaranteeCount → j ≠ 0 → (GuaranteeList x d budget recover outside true)[j]!) ∧
-    ¬ (GuaranteeList x d budget recover outside true)[0]! :=
+    (∀ j, j < guaranteeCount → j ≠ 0 → (GuaranteeList x (fun ch => ch) d budget recover outside true)[j]!) ∧
+    ¬ (GuaranteeList x (fun ch => ch) d budget recover outside true)[0]! :=
   ⟨xWfBad, some 0, fun _ => some 0, fun _ => true, fun _ => false, wellFormed_independent_core⟩
 
 

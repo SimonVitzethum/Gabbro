@@ -63,7 +63,7 @@ theorem allSteps_cons_of {P : State → Step → Prop} {s : State} {t : Step} {r
 /-- Declarations that ask for nothing: no budget, no memory limit, every clause and the recovery invariant
     true, no outside party. -/
 def trivialDecl : Decl :=
-  { constDuration := some 7, budget := fun _ => none, memLimit := fun _ => none, holdLimit := fun _ => none,
+  { channel := fun _ => some (1, 0), constDuration := some 7, budget := fun _ => none, memLimit := fun _ => none, holdLimit := fun _ => none,
     recover := fun _ => true, outside := fun _ => false, clearance := fun _ => 0,
     release := fun _ _ => false,
     level := fun _ => 0, deterministic := false,
@@ -167,8 +167,8 @@ theorem faithfulAt_access_write {s : State} {c : Ctx} {cap : Cap} {ev : Event} {
     cases h
 
 /-- An access that stores data of label zero lets no data flow down. -/
-theorem noDownFlowAt_access {s : State} {c : Ctx} {cap : Cap} {ev : Event} {a : Option Msg} {d : Nat}
-    (h : ev.label = 0) : noDownFlowAt s (.access c cap ev a d) := by
+theorem noDownFlowAt_access {chan : Nat → Nat} {s : State} {c : Ctx} {cap : Cap} {ev : Event} {a : Option Msg} {d : Nat}
+    (h : ev.label = 0) : noDownFlowAt chan s (.access c cap ev a d) := by
   intro _
   rw [h]
   exact Nat.zero_and _
@@ -204,7 +204,7 @@ theorem refSatisfyingRunNonTrivial :
       decl.memLimit = (fun _ => some 64) ∧ decl.holdLimit = (fun _ => some 1000) ∧ (∃ k : Nat, steps[k]? = some Step.crash) ∧
       MemorySafe (State.empty dom dur) steps ∧ RaceFree (State.empty dom dur) steps ∧
       ToctouFree (State.empty dom dur) steps ∧
-      LeakFree (State.empty dom dur) steps ∧ NoDownFlow (State.empty dom dur) steps ∧
+      LeakFree (State.empty dom dur) steps ∧ NoDownFlow (fun ch => ch) (State.empty dom dur) steps ∧
       CryptoHygienic (State.empty dom dur) steps ∧
       Erasure (fun _ => false) (State.empty dom dur) steps ∧ Confinement (State.empty dom dur) steps ∧
       ClausesHold (State.empty dom dur) steps ∧ CrashConsistent decl (State.empty dom dur) steps false ∧
@@ -269,7 +269,7 @@ theorem refSatisfyingRunNonTrivial :
     · intro i j _ _ dest _ _ ev _ _ hi
       have hlt : i < 3 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> simp only [steps, allocStep, accessStep, List.getElem?_cons_zero, List.getElem?_cons_succ] at hi <;> cases hi
-    · intro i j _ _ dest _ a b _ hi
+    · intro i j _ _ dest _ a b _ _ hi
       have hlt : i < 3 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> simp only [steps, allocStep, accessStep, List.getElem?_cons_zero, List.getElem?_cons_succ] at hi <;> cases hi
     · intro i j _ _ dest _ via hi

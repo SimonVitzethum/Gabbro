@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Properties2
+public import Core.Trusted.Proofs.Ref.Given
 
 /-
   What a context owes on A: an owed handle is held, the leak and race obligations over all held handles give
@@ -35,7 +36,7 @@ theorem Owes.held {init : State} {steps : Run} {k : Nat} {c : Ctx} {cap : Cap} (
       exact List.mem_cons_self
   | give hk _ =>
     rcases hk with ⟨a, shp, hk⟩ | ⟨shp, hk⟩ <;> rw [after_step hk] <;> simp only [Step.apply, upd, ↓reduceIte] <;>
-      exact List.mem_cons_self
+      exact mem_given.mpr (Or.inl rfl)
   | @protect k c via cap shp hk _ hl hg ih =>
     rw [after_step hk]
     simp only [Step.apply, upd, ↓reduceIte]
@@ -43,7 +44,7 @@ theorem Owes.held {init : State} {steps : Run} {k : Nat} {c : Ctx} {cap : Cap} (
   | force hk hne _ ih =>
     rw [after_step hk]
     simp only [Step.apply, upd, if_neg (Ne.symm hne), ↓reduceIte]
-    exact List.mem_append_right _ ih
+    exact List.mem_append_left _ ih
   | used _ _ _ _ h _ => exact h
 
 /-- A context of the program that uses a returned cell owes it: whoever gave it the handle, using a cell a context of
@@ -82,7 +83,8 @@ theorem returnedRun_owes (t : Run) :
 
 /-- So a run that ends the context there leaks. -/
 theorem returnedRun_leaks : ¬ LeakFree (State.empty fun _ => 0) (returnedRun ++ [.endCtx 0 0]) := fun h =>
-  (h 4 (.endCtx 0 0) rfl).1 { loc := 8, gen := 0, write := true } (returnedRun_owes _) _ rfl rfl rfl rfl
+  (h 4 (.endCtx 0 0) rfl).1 { loc := 8, gen := 0, write := true } (returnedRun_owes _) _ rfl rfl
+    ⟨rfl, fun h => by change none = some _ at h; cases h⟩ rfl
 
 /-- The leak obligation of a step over every handle the context holds. -/
 def leakFreeAtAll (s : State) : Step → Prop := leakFreeAt (fun c cap => cap ∈ s.held c) s

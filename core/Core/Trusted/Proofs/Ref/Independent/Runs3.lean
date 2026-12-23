@@ -164,6 +164,9 @@ theorem indep_crashImages : IndependentLeg 14 := by
       | exact fun _ => rfl
       | exact Or.inr rfl
       | exact Or.inl rfl
+      | exact releasesDeclared_of_quiet rfl
+      | exact ⟨fun _ => rfl, fun _ h => by cases h⟩
+      | exact ⟨fun _ _ => rfl, fun _ h => by cases h⟩
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 
@@ -222,6 +225,9 @@ theorem indep_confinement : IndependentLeg 6 := by
       | exact fun _ => rfl
       | exact Or.inr rfl
       | exact Or.inl rfl
+      | exact releasesDeclared_of_quiet rfl
+      | exact ⟨fun _ => rfl, fun _ h => by cases h⟩
+      | exact ⟨fun _ _ => rfl, fun _ h => by cases h⟩
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 
@@ -280,6 +286,9 @@ theorem indep_lock : IndependentLeg 7 := by
       | exact fun _ => rfl
       | exact Or.inr rfl
       | exact Or.inl rfl
+      | exact releasesDeclared_of_quiet rfl
+      | exact ⟨fun _ => rfl, fun _ h => by cases h⟩
+      | exact ⟨fun _ _ => rfl, fun _ h => by cases h⟩
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 
@@ -338,6 +347,9 @@ theorem indep_ask : IndependentLeg 8 := by
       | exact fun _ => rfl
       | exact Or.inr rfl
       | exact Or.inl rfl
+      | exact releasesDeclared_of_quiet rfl
+      | exact ⟨fun _ => rfl, fun _ h => by cases h⟩
+      | exact ⟨fun _ _ => rfl, fun _ h => by cases h⟩
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 
@@ -396,6 +408,9 @@ theorem indep_constTime : IndependentLeg 9 := by
       | exact fun _ => rfl
       | exact Or.inr rfl
       | exact Or.inl rfl
+      | exact releasesDeclared_of_quiet rfl
+      | exact ⟨fun _ => rfl, fun _ h => by cases h⟩
+      | exact ⟨fun _ _ => rfl, fun _ h => by cases h⟩
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 

@@ -164,15 +164,15 @@ theorem waitingB_pollAsked_erfuellbar :
         (rcases pollExecB_event_cases hk with h | h | h | h | h | h | h | h | h | h | h | h | h | h <;>
           cases h)
   · rw [pollEvsB_eq]
-    refine Visits.silent 0 0 rfl rfl (Silent.const 0 7) (pollExecB_domainAt _) ?_
-    refine Visits.tick (p := ⟨.const 0 7, _, _, 0, 0, false⟩) rfl rfl rfl ?_
+    refine Visits.silent 0 0 rfl rfl (Silent.const 0 7) (pollExecB_domainAt _) rfl ?_
+    refine Visits.tick (p := ⟨.const 0 7, _, _, 0, 0, false⟩) rfl rfl ?_
     refine Visits.touch (p := ⟨_, _, _, 0, 0, true⟩) rfl rfl ?_
-    refine Visits.emit 0 0 rfl rfl (Emits.ask 0) (pollExecB_domainAt _) ?_
-    refine Visits.tick (p := ⟨.ask 0, _, _, 0, 0, false⟩) rfl rfl rfl ?_
+    refine Visits.emit 0 0 rfl rfl (Emits.ask 0) (pollExecB_domainAt _) rfl ?_
+    refine Visits.tick (p := ⟨.ask 0, _, _, 0, 0, false⟩) rfl rfl ?_
     refine Visits.touch (p := ⟨_, _, _, 0, 0, true⟩) rfl rfl ?_
     refine Visits.answer ?_
     refine Visits.silent 0 0 rfl rfl
-      (Silent.take 0 0 8 ⟨7, 0, 0⟩ rfl rfl ?_ ?_ ?_) (pollExecB_domainAt _) ?_
+      (Silent.take 0 0 8 ⟨7, 0, 0⟩ rfl rfl ?_ ?_ ?_ nofun) (pollExecB_domainAt _) rfl ?_
     · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
     · rintro ⟨k, hk, -, -⟩
       rcases hk with hk | hk
@@ -180,10 +180,10 @@ theorem waitingB_pollAsked_erfuellbar :
       · exact (hnocash k).2 hk
     · intro j' msg' hj' _ _ _
       exact Or.inl (hrecv j' msg' hj')
-    refine Visits.tick (p := ⟨.take 0 0, _, _, 0, 0, false⟩) rfl rfl rfl ?_
+    refine Visits.tick (p := ⟨.take 0 0, _, _, 0, 0, false⟩) rfl rfl ?_
     refine Visits.touch (p := ⟨_, _, _, 0, 0, true⟩) rfl rfl ?_
-    refine Visits.emit 0 0 rfl rfl (Emits.ask 0) (pollExecB_domainAt _) ?_
-    refine Visits.tick (p := ⟨.ask 0, _, _, 0, 0, false⟩) rfl rfl rfl ?_
+    refine Visits.emit 0 0 rfl rfl (Emits.ask 0) (pollExecB_domainAt _) rfl ?_
+    refine Visits.tick (p := ⟨.ask 0, _, _, 0, 0, false⟩) rfl rfl ?_
     refine Visits.touch (p := ⟨_, _, _, 0, 0, true⟩) rfl rfl ?_
     exact Visits.here (.done _)
   · exact ⟨11, rfl, fun k _ => hnocash k⟩

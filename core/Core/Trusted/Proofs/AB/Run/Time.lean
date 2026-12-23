@@ -121,6 +121,18 @@ def tickDom (dom : Ctx → Domain) (dR : Option (Nat × Nat)) (run : Run) (k : N
   | some (.spec c _ _ _ _ _ _) => ((State.empty dom dR).after (run.take k)).dom c
   | _ => 0
 
+/-- A naming of domains right at the ticks and at the transient runs is right at every event that charges time. -/
+theorem tickOf_domainAt {x : Execution} {f : Nat → Nat} {n : Nat}
+    (hF : ∀ k c' d rd, k < n → x.event k = some (.tick c' d rd) → x.DomainAt c' k (f k))
+    (hFspec : ∀ k c' pc n' cell w ds sc, k < n → x.event k = some (.spec c' pc n' cell w sc ds) →
+      x.DomainAt c' k (f k)) :
+    ∀ k e p, k < n → x.event k = some e → e.tickOf = some p → x.DomainAt p.1 k (f k) := by
+  intro k e p hk he hp
+  cases e with
+  | tick c' d rd => cases hp; exact hF k _ _ _ hk he
+  | spec c' pc n' cell w sc ds => cases hp; exact hFspec k _ _ _ _ _ _ _ hk he
+  | _ => cases hp
+
 theorem apply_elapsed_tick (s : State) (c : Ctx) (dur d : Nat) (rd : Bool) :
     (Step.apply s (.tick c dur rd)).elapsed d = s.elapsed d + (if s.dom c = d then dur else 0) := by
   show (upd s.elapsed (s.dom c) (s.elapsed (s.dom c) + dur)) d = _

@@ -171,7 +171,7 @@ theorem wrcEx_hb_cases {i j : Nat} (h : Hb wrcEx i j) :
           | inr h2 => exact Or.inr ⟨h1.1, h2.2⟩
 
 theorem wrcEx_wellFormed : wrcEx.WellFormed := by
-  refine ⟨wrcEx_domain, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨wrcEx_domain, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i j e1 e2 hpo hev1 hev2
     cases wrcEx_po_cases hpo with
     | inl hp =>
@@ -257,6 +257,10 @@ theorem wrcEx_wellFormed : wrcEx.WellFormed := by
         | inr hp => obtain ⟨rfl, rfl⟩ := hp; decide
     | sw hsw => exact (wrcEx_sw_false hsw).elim
     | trans _ _ ih1 ih2 => exact Nat.lt_trans ih1 ih2
+  · intro i j h
+    change (i = 1 ∧ j = 2) ∨ (i = 3 ∧ j = 4) at h
+    change i < 5 ∧ j < 5
+    omega
 
 theorem wrcEx_rf_cases {w r : Nat} (h : Rf wrcEx w r) :
     (w = 0 ∧ r = 1) ∨ (w = 2 ∧ r = 3) := by

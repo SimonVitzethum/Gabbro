@@ -150,7 +150,7 @@ theorem xRf_temporal : Temporal xRf := by
       obtain ⟨hHh, hctx⟩ := hu'
       subst hHh
       subst hctx
-      refine ⟨?_, ?_⟩
+      refine Or.inl ⟨?_, ?_⟩
       · exact ⟨0, Hb.po xRf_po01, Or.inl ⟨1, 0, 0, .data, 0, 0, _, _, rfl, rfl⟩,
           fun l _ _ => xRf_noEndsLoses.2 _ _ _⟩
       · exact ⟨0, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, Hb.po xRf_po01, noCrashBetween_ofList rfl,
@@ -300,7 +300,7 @@ theorem xRf_noEffectLeak : Current xRf ∧ NoLeak xRf ∧ Confined xRf := by
     (try rcases hi with hi | hi) <;> have hc := xRf_cases i _ hi <;> rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 /-- The reads-from run keeps locks, provenance, phases, time, barriers, jumps and flows. -/
 theorem xRf_controlFlow :
-    LockDiscipline xRf ∧ AskProvenance xRf ∧ ConstTime xRf (some 0) ∧ NoDownFlow xRf := by
+    LockDiscipline xRf ∧ AskProvenance xRf ∧ ConstTime xRf (some 0) ∧ NoDownFlow xRf (fun ch => ch) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · constructor
     · intro i c l rank hi
@@ -311,7 +311,7 @@ theorem xRf_controlFlow :
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro _ _ i c m _ _ hi
     (try rcases hi with hi | hi) <;> have hc := xRf_cases i _ hi <;> rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c a b dur _ _ _ hi
+  · intro i c a b dur _ _ _ _ hi
     (try rcases hi with hi | hi) <;> have hc := xRf_cases i _ hi <;> rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c m ch r a hi
     (try rcases hi with hi | hi) <;> have hc := xRf_cases i _ hi <;> rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -349,7 +349,7 @@ theorem xRf_crypto : CryptoHygiene xRf := by
     rcases xRf_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c key dest hi
     rcases xRf_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c a b dur fa fb hct
+  · intro i c a b dur fa fb told hct
     constructor <;> intro n size owner label purpose hc
     · rcases xRf_cases i _ hct with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · rcases xRf_cases i _ hct with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -397,8 +397,8 @@ theorem xRf_viol : ¬ ReadsFromReal xRf := by
 
 /-- Real reads-from is independent: the reads-from run satisfies every other guarantee. -/
 theorem readsFrom_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 18 → (GuaranteeList xRf (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) true)[j]!) ∧
-    ¬ (GuaranteeList xRf (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) true)[18]! := by
+    (∀ j, j < guaranteeCount → j ≠ 18 → (GuaranteeList xRf (fun ch => ch) (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) true)[j]!) ∧
+    ¬ (GuaranteeList xRf (fun ch => ch) (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) true)[18]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj' : j < 19 := hj
@@ -414,7 +414,7 @@ theorem readsFrom_independent_core :
     · show LockDiscipline xRf; exact xRf_controlFlow.1
     · show AskProvenance xRf; exact xRf_controlFlow.2.1
     · show ConstTime xRf (some 0); exact xRf_controlFlow.2.2.1
-    · show NoDownFlow xRf; exact xRf_controlFlow.2.2.2
+    · show NoDownFlow xRf (fun ch => ch); exact xRf_controlFlow.2.2.2
     · show CryptoHygiene xRf; exact xRf_crypto
     · show Erasure xRf (fun _ => false); exact xRf_rest.1
     · show BudgetsMet xRf (fun _ => some 0); exact xRf_rest.2
@@ -425,8 +425,8 @@ theorem readsFrom_independent_core :
   · show ¬ ReadsFromReal xRf; exact xRf_viol
 
 theorem readsFrom_independent : ∃ x d budget recover outside,
-    (∀ j, j < guaranteeCount → j ≠ 18 → (GuaranteeList x d budget recover outside true)[j]!) ∧
-    ¬ (GuaranteeList x d budget recover outside true)[18]! :=
+    (∀ j, j < guaranteeCount → j ≠ 18 → (GuaranteeList x (fun ch => ch) d budget recover outside true)[j]!) ∧
+    ¬ (GuaranteeList x (fun ch => ch) d budget recover outside true)[18]! :=
   ⟨xRf, some 0, fun _ => some 0, fun _ => true, fun _ => false, readsFrom_independent_core⟩
 
 end Gabbro.Core.Axiomatic

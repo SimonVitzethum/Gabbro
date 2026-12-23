@@ -66,7 +66,7 @@ theorem runGuarantees_nil (decl : Decl) (init : State) (hw : Hw) :
     · refine fun i j c₀ key₀ dest c₁ via₀ ev authBy₀ dur₀ hi => ?_
       simp only [List.getElem?_nil] at hi
       cases hi
-    · refine fun i j c₀ key₀ dest c₂ a b dur₁ hi => ?_
+    · refine fun i j c₀ key₀ dest c₂ a b dur₁ _ hi => ?_
       simp only [List.getElem?_nil] at hi
       cases hi
     · refine fun i j c₀ key₀ dest c₂ via hi => ?_

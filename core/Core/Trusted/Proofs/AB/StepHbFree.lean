@@ -114,7 +114,9 @@ theorem freeAlloc_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
   have hms := allSteps_at hR.guar.memorySafe hil
   rw [List.getElem?_eq_getElem hil] at hI
   rw [Option.some.inj hI] at hms
-  obtain ⟨⟨_, cell, hcell, _, hgen⟩, _⟩ := hms
+  obtain ⟨cell, hcell, hgen⟩ : ∃ cell, ((State.empty dom dR).after (run.take i)).cells cap.loc = some cell ∧
+      cap.gen = cell.gen := by
+    rcases hms with ⟨⟨_, cell, hcell, _, hgen⟩, _⟩ | ⟨_, _, cell, hcell, _, hgen⟩ <;> exact ⟨cell, hcell, hgen⟩
   have hg := gen_last_alloc (dR := dR) (dom := dom) ha (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (i - (a + 1)) (by omega) (fun k k1 k2 => hno k k1 (by omega))
   rw [show a + 1 + (i - (a + 1)) = i by omega, hcell] at hg
   have hcg := hgen.trans (Option.some.inj hg)

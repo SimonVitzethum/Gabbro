@@ -5,7 +5,7 @@ public import Core.Trusted.Proofs.AB.Sim.Upto
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery2
 public import Core.Trusted.Proofs.Ref.Satisfiable.All
 public import Core.Trusted.Proofs.Runs.SecureAIsolated
-public import Core.Trusted.Proofs.Platform.S.Satisfiable
+public import Core.Trusted.Proofs.Platform.S.Satisfiable.Satisfiable
 public import Core.Trusted.Proofs.Platform.S.Contract2
 /- Satisfiability of the stale-division choice (`TChoice.divStale`): it is taken whole by a
    single A `CStep.spec` and in a B thread derivation, each at hardware whose fields of rows
@@ -68,7 +68,7 @@ theorem divStaleBOccurs_erfuellbar :
         TakenWhole 1 [TChoice.divStale (some 1) 0] := by
   have hspawn : ∀ (s c0 c d' : Nat), ([.tick 1 1 false,
         .touch 1 0 ((divStaleHw : Hw).touch 0 (.const 0 7)
-          ((TCtl.init divStaleCode 1).touchOf
+          ((TCtl.init divStaleCode 1).touchOf (Execution.ofList [] (fun _ => 0) none) 0
             (((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).put 0 7
               ((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).ctlLab).next (.const 0 7))),
         .spec 0 0 1 ((divStaleHw : Hw).timingCell 0) 0 [TChoice.divStale (some 1) 0] 0] :
@@ -84,7 +84,7 @@ theorem divStaleBOccurs_erfuellbar :
   refine ⟨divStaleCode, divStaleHw,
     Execution.ofList [.tick 1 1 false,
       .touch 1 0 ((divStaleHw : Hw).touch 0 (.const 0 7)
-        ((TCtl.init divStaleCode 1).touchOf
+        ((TCtl.init divStaleCode 1).touchOf (Execution.ofList [] (fun _ => 0) none) 0
           (((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).put 0 7
             ((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).ctlLab).next (.const 0 7))),
       .spec 0 0 1 ((divStaleHw : Hw).timingCell 0) 0 [TChoice.divStale (some 1) 0] 0]
@@ -92,7 +92,7 @@ theorem divStaleBOccurs_erfuellbar :
   have hdomAt : ∀ (c i : Nat), c ≤ 1 → i ≤ 2 →
       (Execution.ofList [.tick 1 1 false,
         .touch 1 0 ((divStaleHw : Hw).touch 0 (.const 0 7)
-          ((TCtl.init divStaleCode 1).touchOf
+          ((TCtl.init divStaleCode 1).touchOf (Execution.ofList [] (fun _ => 0) none) 0
             (((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).put 0 7
               ((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).ctlLab).next (.const 0 7))),
         .spec 0 0 1 ((divStaleHw : Hw).timingCell 0) 0 [TChoice.divStale (some 1) 0] 0]
@@ -104,14 +104,14 @@ theorem divStaleBOccurs_erfuellbar :
       rcases (show s = 0 ∨ s = 1 from by omega) with rfl | rfl
       · have ha' : ([.tick 1 1 false,
             .touch 1 0 ((divStaleHw : Hw).touch 0 (.const 0 7)
-              ((TCtl.init divStaleCode 1).touchOf
+              ((TCtl.init divStaleCode 1).touchOf (Execution.ofList [] (fun _ => 0) none) 0
                 (((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).put 0 7
                   ((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).ctlLab).next (.const 0 7))),
             .spec 0 0 1 ((divStaleHw : Hw).timingCell 0) 0 [TChoice.divStale (some 1) 0] 0] :
             List Ev)[0]? = some a := ha
         have hev' : ([.tick 1 1 false,
             .touch 1 0 ((divStaleHw : Hw).touch 0 (.const 0 7)
-              ((TCtl.init divStaleCode 1).touchOf
+              ((TCtl.init divStaleCode 1).touchOf (Execution.ofList [] (fun _ => 0) none) 0
                 (((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).put 0 7
                   ((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).ctlLab).next (.const 0 7))),
             .spec 0 0 1 ((divStaleHw : Hw).timingCell 0) 0 [TChoice.divStale (some 1) 0] 0] :
@@ -120,14 +120,14 @@ theorem divStaleBOccurs_erfuellbar :
         cases hev'
       · have ha' : ([.tick 1 1 false,
             .touch 1 0 ((divStaleHw : Hw).touch 0 (.const 0 7)
-              ((TCtl.init divStaleCode 1).touchOf
+              ((TCtl.init divStaleCode 1).touchOf (Execution.ofList [] (fun _ => 0) none) 0
                 (((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).put 0 7
                   ((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).ctlLab).next (.const 0 7))),
             .spec 0 0 1 ((divStaleHw : Hw).timingCell 0) 0 [TChoice.divStale (some 1) 0] 0] :
             List Ev)[1]? = some a := ha
         have hev' : ([.tick 1 1 false,
             .touch 1 0 ((divStaleHw : Hw).touch 0 (.const 0 7)
-              ((TCtl.init divStaleCode 1).touchOf
+              ((TCtl.init divStaleCode 1).touchOf (Execution.ofList [] (fun _ => 0) none) 0
                 (((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).put 0 7
                   ((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).ctlLab).next (.const 0 7))),
             .spec 0 0 1 ((divStaleHw : Hw).timingCell 0) 0 [TChoice.divStale (some 1) 0] 0] :
@@ -137,7 +137,7 @@ theorem divStaleBOccurs_erfuellbar :
     · exact absurd hs (hspawn s c0 c d')
   have hfold : CtrlFold (Execution.ofList [.tick 1 1 false,
         .touch 1 0 ((divStaleHw : Hw).touch 0 (.const 0 7)
-          ((TCtl.init divStaleCode 1).touchOf
+          ((TCtl.init divStaleCode 1).touchOf (Execution.ofList [] (fun _ => 0) none) 0
             (((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).put 0 7
               ((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).ctlLab).next (.const 0 7))),
         .spec 0 0 1 ((divStaleHw : Hw).timingCell 0) 0 [TChoice.divStale (some 1) 0] 0]
@@ -145,26 +145,26 @@ theorem divStaleBOccurs_erfuellbar :
       divStaleCode divStaleHw 1 (TCtl.init divStaleCode 1)
       [(0, .tick 1 1 false),
         (1, .touch 1 0 ((divStaleHw : Hw).touch 0 (.const 0 7)
-          ((TCtl.init divStaleCode 1).touchOf
+          ((TCtl.init divStaleCode 1).touchOf (Execution.ofList [] (fun _ => 0) none) 0
             (((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).put 0 7
               ((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).ctlLab).next (.const 0 7))))]
       { (((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).put 0 7
           ((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).ctlLab).next with
         owed := none } := by
     refine CtrlFold.silent (w := 0) rfl rfl (Silent.const 0 7) (hdomAt 1 0 le_rfl (by omega)) ?_
-    refine CtrlFold.cons (CtrlStep.tickOwed (p := ⟨.const 0 7, (TCtl.init divStaleCode 1).view (.const 0 7),
-      (TCtl.init divStaleCode 1).touchOf
+    refine CtrlFold.cons (CtrlStep.tickOwed (p := ⟨.const 0 7, (TCtl.init divStaleCode 1).view (Execution.ofList [] (fun _ => 0) none) 0 (.const 0 7),
+      (TCtl.init divStaleCode 1).touchOf (Execution.ofList [] (fun _ => 0) none) 0
         (((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).put 0 7
           ((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).ctlLab).next (.const 0 7),
-      (divStaleHw : Hw).timingCell 0, 0, false⟩) rfl rfl rfl) ?_
-    exact CtrlFold.cons (CtrlStep.touchOwed (p := ⟨.const 0 7, (TCtl.init divStaleCode 1).view (.const 0 7),
-      (TCtl.init divStaleCode 1).touchOf
+      (divStaleHw : Hw).timingCell 0, 0, false⟩) rfl rfl) ?_
+    exact CtrlFold.cons (CtrlStep.touchOwed (p := ⟨.const 0 7, (TCtl.init divStaleCode 1).view (Execution.ofList [] (fun _ => 0) none) 0 (.const 0 7),
+      (TCtl.init divStaleCode 1).touchOf (Execution.ofList [] (fun _ => 0) none) 0
         (((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).put 0 7
           ((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).ctlLab).next (.const 0 7),
       (divStaleHw : Hw).timingCell 0, 0, true⟩) rfl rfl) CtrlFold.nil
   have hevFrom : Gabbro.Core.AB.evsFrom (Execution.ofList [.tick 1 1 false,
         .touch 1 0 ((divStaleHw : Hw).touch 0 (.const 0 7)
-          ((TCtl.init divStaleCode 1).touchOf
+          ((TCtl.init divStaleCode 1).touchOf (Execution.ofList [] (fun _ => 0) none) 0
             (((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).put 0 7
               ((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).ctlLab).next (.const 0 7))),
         .spec 0 0 1 ((divStaleHw : Hw).timingCell 0) 0 [TChoice.divStale (some 1) 0] 0]
@@ -172,7 +172,7 @@ theorem divStaleBOccurs_erfuellbar :
       [(2, .spec 0 0 1 ((divStaleHw : Hw).timingCell 0) 0 [TChoice.divStale (some 1) 0] 0)] := by
     have hnm0 : ∀ e, (Execution.ofList [.tick 1 1 false,
           .touch 1 0 ((divStaleHw : Hw).touch 0 (.const 0 7)
-            ((TCtl.init divStaleCode 1).touchOf
+            ((TCtl.init divStaleCode 1).touchOf (Execution.ofList [] (fun _ => 0) none) 0
               (((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).put 0 7
                 ((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).ctlLab).next (.const 0 7))),
           .spec 0 0 1 ((divStaleHw : Hw).timingCell 0) 0 [TChoice.divStale (some 1) 0] 0]
@@ -181,7 +181,7 @@ theorem divStaleBOccurs_erfuellbar :
       have hee : e = .tick 1 1 false := by
         have h0 : (Execution.ofList [.tick 1 1 false,
             .touch 1 0 ((divStaleHw : Hw).touch 0 (.const 0 7)
-              ((TCtl.init divStaleCode 1).touchOf
+              ((TCtl.init divStaleCode 1).touchOf (Execution.ofList [] (fun _ => 0) none) 0
                 (((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).put 0 7
                   ((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).ctlLab).next (.const 0 7))),
             .spec 0 0 1 ((divStaleHw : Hw).timingCell 0) 0 [TChoice.divStale (some 1) 0] 0]
@@ -193,24 +193,24 @@ theorem divStaleBOccurs_erfuellbar :
       · cases h1
     have hnm1 : ∀ e, (Execution.ofList [.tick 1 1 false,
           .touch 1 0 ((divStaleHw : Hw).touch 0 (.const 0 7)
-            ((TCtl.init divStaleCode 1).touchOf
+            ((TCtl.init divStaleCode 1).touchOf (Execution.ofList [] (fun _ => 0) none) 0
               (((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).put 0 7
                 ((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).ctlLab).next (.const 0 7))),
           .spec 0 0 1 ((divStaleHw : Hw).timingCell 0) 0 [TChoice.divStale (some 1) 0] 0]
           (fun _ => 0) none).event 1 = some e → ¬ Gabbro.Core.AB.Mine 0 e := by
       intro e hev hmine
       have hee : e = .touch 1 0 ((divStaleHw : Hw).touch 0 (.const 0 7)
-            ((TCtl.init divStaleCode 1).touchOf
+            ((TCtl.init divStaleCode 1).touchOf (Execution.ofList [] (fun _ => 0) none) 0
               (((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).put 0 7
                 ((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).ctlLab).next (.const 0 7))) := by
         have h1 : (Execution.ofList [.tick 1 1 false,
             .touch 1 0 ((divStaleHw : Hw).touch 0 (.const 0 7)
-              ((TCtl.init divStaleCode 1).touchOf
+              ((TCtl.init divStaleCode 1).touchOf (Execution.ofList [] (fun _ => 0) none) 0
                 (((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).put 0 7
                   ((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).ctlLab).next (.const 0 7))),
             .spec 0 0 1 ((divStaleHw : Hw).timingCell 0) 0 [TChoice.divStale (some 1) 0] 0]
             (fun _ => 0) none).event 1 = some (.touch 1 0 ((divStaleHw : Hw).touch 0 (.const 0 7)
-              ((TCtl.init divStaleCode 1).touchOf
+              ((TCtl.init divStaleCode 1).touchOf (Execution.ofList [] (fun _ => 0) none) 0
                 (((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).put 0 7
                   ((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).ctlLab).next (.const 0 7)))) := rfl
         exact Option.some.inj (hev.symm.trans h1)
@@ -220,28 +220,28 @@ theorem divStaleBOccurs_erfuellbar :
       · cases h1
     calc Gabbro.Core.AB.evsFrom (Execution.ofList [.tick 1 1 false,
           .touch 1 0 ((divStaleHw : Hw).touch 0 (.const 0 7)
-            ((TCtl.init divStaleCode 1).touchOf
+            ((TCtl.init divStaleCode 1).touchOf (Execution.ofList [] (fun _ => 0) none) 0
               (((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).put 0 7
                 ((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).ctlLab).next (.const 0 7))),
           .spec 0 0 1 ((divStaleHw : Hw).timingCell 0) 0 [TChoice.divStale (some 1) 0] 0]
           (fun _ => 0) none) 0 0
         = Gabbro.Core.AB.evsFrom (Execution.ofList [.tick 1 1 false,
           .touch 1 0 ((divStaleHw : Hw).touch 0 (.const 0 7)
-            ((TCtl.init divStaleCode 1).touchOf
+            ((TCtl.init divStaleCode 1).touchOf (Execution.ofList [] (fun _ => 0) none) 0
               (((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).put 0 7
                 ((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).ctlLab).next (.const 0 7))),
           .spec 0 0 1 ((divStaleHw : Hw).timingCell 0) 0 [TChoice.divStale (some 1) 0] 0]
           (fun _ => 0) none) 0 1 := Gabbro.Core.AB.evsFrom_other hnm0
       _ = Gabbro.Core.AB.evsFrom (Execution.ofList [.tick 1 1 false,
           .touch 1 0 ((divStaleHw : Hw).touch 0 (.const 0 7)
-            ((TCtl.init divStaleCode 1).touchOf
+            ((TCtl.init divStaleCode 1).touchOf (Execution.ofList [] (fun _ => 0) none) 0
               (((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).put 0 7
                 ((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).ctlLab).next (.const 0 7))),
           .spec 0 0 1 ((divStaleHw : Hw).timingCell 0) 0 [TChoice.divStale (some 1) 0] 0]
           (fun _ => 0) none) 0 2 := Gabbro.Core.AB.evsFrom_other hnm1
       _ = (2, .spec 0 0 1 ((divStaleHw : Hw).timingCell 0) 0 [TChoice.divStale (some 1) 0] 0) :: Gabbro.Core.AB.evsFrom (Execution.ofList [.tick 1 1 false,
           .touch 1 0 ((divStaleHw : Hw).touch 0 (.const 0 7)
-            ((TCtl.init divStaleCode 1).touchOf
+            ((TCtl.init divStaleCode 1).touchOf (Execution.ofList [] (fun _ => 0) none) 0
               (((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).put 0 7
                 ((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).ctlLab).next (.const 0 7))),
           .spec 0 0 1 ((divStaleHw : Hw).timingCell 0) 0 [TChoice.divStale (some 1) 0] 0]
@@ -251,7 +251,7 @@ theorem divStaleBOccurs_erfuellbar :
   rw [hevFrom]
   refine Gabbro.Core.Axiomatic.Thread.spec (w := 0) (ds := 0) (n := 1) (pc := 0) (i := 2) (sc := [TChoice.divStale (some 1) 0]) 0 rfl (hdomAt 0 2 (by omega) le_rfl) rfl (Nat.le_refl 1) (Or.inl ?_) (Gabbro.Core.Axiomatic.Thread.done _)
   refine TransientB.divStale (o := .div) (r := 0) (a := 0) (b := 0) (v := 7) (lb := 0) (some 1) 0 ?_ ?_ ?_
-    (Or.inl ⟨1, TCtl.init divStaleCode 1, _, _, rfl, Or.inr rfl, hfold, rfl, ?_, ?_, ?_⟩)
+    (Or.inl ⟨1, TCtl.init divStaleCode 1, _, _, rfl, Or.inr rfl, hfold, fun _ h => (by cases h), rfl, ?_, ?_, ?_⟩)
     TransientB.done
   · rfl
   · exact Or.inl rfl
@@ -267,7 +267,7 @@ theorem divStaleBOccurs_erfuellbar :
     · have hee : e' = .tick 1 1 false := by
         have h0 : (Execution.ofList [.tick 1 1 false,
             .touch 1 0 ((divStaleHw : Hw).touch 0 (.const 0 7)
-              ((TCtl.init divStaleCode 1).touchOf
+              ((TCtl.init divStaleCode 1).touchOf (Execution.ofList [] (fun _ => 0) none) 0
                 (((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).put 0 7
                   ((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).ctlLab).next (.const 0 7))),
             .spec 0 0 1 ((divStaleHw : Hw).timingCell 0) 0 [TChoice.divStale (some 1) 0] 0]
@@ -277,17 +277,17 @@ theorem divStaleBOccurs_erfuellbar :
       subst hee
       exact List.mem_cons_self
     · have hee : e' = .touch 1 0 ((divStaleHw : Hw).touch 0 (.const 0 7)
-          ((TCtl.init divStaleCode 1).touchOf
+          ((TCtl.init divStaleCode 1).touchOf (Execution.ofList [] (fun _ => 0) none) 0
             (((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).put 0 7
               ((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).ctlLab).next (.const 0 7))) := by
         have h1 : (Execution.ofList [.tick 1 1 false,
             .touch 1 0 ((divStaleHw : Hw).touch 0 (.const 0 7)
-              ((TCtl.init divStaleCode 1).touchOf
+              ((TCtl.init divStaleCode 1).touchOf (Execution.ofList [] (fun _ => 0) none) 0
                 (((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).put 0 7
                   ((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).ctlLab).next (.const 0 7))),
             .spec 0 0 1 ((divStaleHw : Hw).timingCell 0) 0 [TChoice.divStale (some 1) 0] 0]
             (fun _ => 0) none).event 1 = some (.touch 1 0 ((divStaleHw : Hw).touch 0 (.const 0 7)
-              ((TCtl.init divStaleCode 1).touchOf
+              ((TCtl.init divStaleCode 1).touchOf (Execution.ofList [] (fun _ => 0) none) 0
                 (((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).put 0 7
                   ((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).ctlLab).next (.const 0 7)))) := rfl
         rw [h1] at he'
@@ -300,20 +300,20 @@ theorem divStaleBOccurs_erfuellbar :
 def divStaleTopPin {code : Code} {hw : Hw} {s : State} {c : Ctx} {tl : List (Ctx × Nat)}
     {l : Ctl} {w w' ds : Nat} {c' : Option Ctx} {rr : Reg} {o : ArithOp} {r a b : Reg}
     (h : Transient code hw s c tl [] [] 1 l w w' ds [.divStale c' rr]) : Prop :=
-  ∃ _ : Transient code hw s c tl [(c, hw.dur (.arith o r a b) w (ctlView l (.arith o r a b)))] [] 0
+  ∃ _ : Transient code hw s c tl [(c, hw.dur (.arith o r a b) w (ctlView s l (.arith o r a b)))] [] 0
     (l.set r 7 (joinLabel (1 <<< 64) (joinLabel (joinLabel (l.lab a) (l.lab b)) l.ctlLab))).next
     (hw.touch w (.arith o r a b)
-      (touchOf l (l.set r 7 (joinLabel (1 <<< 64)
+      (touchOf s l (l.set r 7 (joinLabel (1 <<< 64)
         (joinLabel (joinLabel (l.lab a) (l.lab b)) l.ctlLab))).next (.arith o r a b))) w' ds [], True
 
 /-- The B form of `divStaleTopPin`. -/
 def divStaleTopPinB {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {i : Nat} {t : TCtl}
     {w w' ds : Nat} {c' : Option Ctx} {rr : Reg} {o : ArithOp} {r a b : Reg}
     (h : TransientB x code hw c i [] [] 1 t w w' ds [.divStale c' rr]) : Prop :=
-  ∃ _ : TransientB x code hw c i [(c, hw.dur (.arith o r a b) w (t.view (.arith o r a b)))] [] 0
+  ∃ _ : TransientB x code hw c i [(c, hw.dur (.arith o r a b) w (t.view x i (.arith o r a b)))] [] 0
     (t.put r 7 (joinLabel (1 <<< 64) (joinLabel (joinLabel (t.lab a) (t.lab b)) t.ctlLab))).next
     (hw.touch w (.arith o r a b)
-      (t.touchOf (t.put r 7 (joinLabel (1 <<< 64)
+      (t.touchOf x i (t.put r 7 (joinLabel (1 <<< 64)
         (joinLabel (joinLabel (t.lab a) (t.lab b)) t.ctlLab))).next (.arith o r a b))) w' ds [], True
 
 /-- The top-label case of the stale-division choice is taken whole by a single `CStep.spec`:
@@ -325,7 +325,7 @@ theorem divTopCOccurs_erfuellbar :
         (TChoice.divStale none 7) ∈ sc ∧ TakenWhole n sc) ∧
       (∀ c' rr, ((u.ref.withRegs decl u.ctl).regOf c' rr).1 ≠ 7) ∧
       (∃ h : Transient code hw (u.ref.withRegs decl u.ctl) 0 u.wallTimeline [] [] 1
-          { u.ctl 0 with pc := (u.ctl 0).pc } (u.uarch (hw.timingCell (u.ref.dom 0))) (hw.touch (u.uarch (hw.timingCell (u.ref.dom 0))) (.arith .div 0 0 0) (touchOf { u.ctl 0 with pc := (u.ctl 0).pc } ({ u.ctl 0 with pc := (u.ctl 0).pc }.set 0 7 (joinLabel (1 <<< 64) (joinLabel (joinLabel ({ u.ctl 0 with pc := (u.ctl 0).pc }.lab 0) ({ u.ctl 0 with pc := (u.ctl 0).pc }.lab 0)) { u.ctl 0 with pc := (u.ctl 0).pc }.ctlLab))).next (.arith .div 0 0 0))) (hw.dur (.arith .div 0 0 0) (u.uarch (hw.timingCell (u.ref.dom 0))) (ctlView { u.ctl 0 with pc := (u.ctl 0).pc } (.arith .div 0 0 0)) + 0) [TChoice.divStale none 7], divStaleTopPin (o := .div) (r := 0) (a := 0) (b := 0) h) ∧
+          { u.ctl 0 with pc := (u.ctl 0).pc } (u.uarch (hw.timingCell (u.ref.dom 0))) (hw.touch (u.uarch (hw.timingCell (u.ref.dom 0))) (.arith .div 0 0 0) (touchOf (u.ref.withRegs decl u.ctl) { u.ctl 0 with pc := (u.ctl 0).pc } ({ u.ctl 0 with pc := (u.ctl 0).pc }.set 0 7 (joinLabel (1 <<< 64) (joinLabel (joinLabel ({ u.ctl 0 with pc := (u.ctl 0).pc }.lab 0) ({ u.ctl 0 with pc := (u.ctl 0).pc }.lab 0)) { u.ctl 0 with pc := (u.ctl 0).pc }.ctlLab))).next (.arith .div 0 0 0))) (hw.dur (.arith .div 0 0 0) (u.uarch (hw.timingCell (u.ref.dom 0))) (ctlView (u.ref.withRegs decl u.ctl) { u.ctl 0 with pc := (u.ctl 0).pc } (.arith .div 0 0 0)) + 0) [TChoice.divStale none 7], divStaleTopPin (o := .div) (r := 0) (a := 0) (b := 0) h) ∧
       hw.divStaleSafe = false ∧ hw.bufferSampling = false ∧ hw.specFollowsCode = true ∧
       hw.noUndeclaredAccess = true ∧ hw.residentPrivate = true ∧
       hw.noPhysicalObservation = true ∧ hw.noRestore = true := by
@@ -381,7 +381,7 @@ theorem divTopBOccurs_erfuellbar :
       hw.divStaleSafe = false ∧ hw.bufferSampling = false ∧ hw.specFollowsCode = true ∧
       hw.noUndeclaredAccess = true ∧ hw.residentPrivate = true ∧
       hw.noPhysicalObservation = true ∧ hw.noRestore = true ∧
-      (∃ h : TransientB x code hw 0 0 [] [] 1 (TCtl.init code 0) (x.uarchAt 0 (hw.timingCell 0)) (hw.touch (x.uarchAt 0 (hw.timingCell 0)) (.arith .div 0 0 0) ((TCtl.init code 0).touchOf ((TCtl.init code 0).put 0 7 (joinLabel (1 <<< 64) (joinLabel (joinLabel ((TCtl.init code 0).lab 0) ((TCtl.init code 0).lab 0)) (TCtl.init code 0).ctlLab))).next (.arith .div 0 0 0))) (hw.dur (.arith .div 0 0 0) (x.uarchAt 0 (hw.timingCell 0)) ((TCtl.init code 0).view (.arith .div 0 0 0)) + 0)
+      (∃ h : TransientB x code hw 0 0 [] [] 1 (TCtl.init code 0) (x.uarchAt 0 (hw.timingCell 0)) (hw.touch (x.uarchAt 0 (hw.timingCell 0)) (.arith .div 0 0 0) ((TCtl.init code 0).touchOf x 0 ((TCtl.init code 0).put 0 7 (joinLabel (1 <<< 64) (joinLabel (joinLabel ((TCtl.init code 0).lab 0) ((TCtl.init code 0).lab 0)) (TCtl.init code 0).ctlLab))).next (.arith .div 0 0 0))) (hw.dur (.arith .div 0 0 0) (x.uarchAt 0 (hw.timingCell 0)) ((TCtl.init code 0).view x 0 (.arith .div 0 0 0)) + 0)
           [TChoice.divStale none 7], divStaleTopPinB (o := .div) (r := 0) (a := 0) (b := 0) h) ∧
       ∃ i, x.event i = some (.spec 0 0 1 (hw.timingCell 0) 0 [TChoice.divStale none 7] 0) ∧
         TakenWhole 1 [TChoice.divStale none 7] := by

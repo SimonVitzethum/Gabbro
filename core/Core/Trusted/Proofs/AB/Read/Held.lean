@@ -51,10 +51,39 @@ theorem map_protect (l : List Cap) (via : Cap) :
   · have hx2 : ¬ ((toHandle x).base = via.loc ∧ (toHandle x).gen = via.gen) := hx
     rw [if_neg hx, if_neg hx2]
 
+/-- One step of A starts and restarts the contexts B counts as the program's. -/
+theorem ownStep_read (s : State) (evs : List Ev) (r : Step) {own : List Ctx}
+    (hr : ∀ snap : Snap, r ≠ .restore snap) (ho : ∀ c, c ∈ own ↔ s.started c = true) (c : Ctx) :
+    c ∈ ownStep own (readStep s evs r) ↔ (Step.apply s r).started c = true := by
+  cases r with
+  | spawn c₀ c' d =>
+    change c ∈ c' :: own ↔ (if c = c' then true else s.started c) = true
+    rw [List.mem_cons, ho c]
+    split
+    · next h => exact ⟨fun _ => rfl, fun _ => Or.inl h⟩
+    · next h => exact ⟨fun hc => hc.resolve_left h, Or.inr⟩
+  | crash =>
+    change c ∈ [0] ↔ decide (c = 0) = true
+    rw [List.mem_singleton, decide_eq_true_iff]
+  | crashWarm =>
+    change c ∈ [0] ↔ decide (c = 0) = true
+    rw [List.mem_singleton, decide_eq_true_iff]
+  | restore snap => exact absurd rfl (hr snap)
+  | _ => exact ho c
+
+/-- B's place for a passed handle is A's. -/
+theorem given_read {s : State} {own : List Ctx} (ho : ∀ c, c ∈ own ↔ s.started c = true) (c' d : Ctx) (cap : Cap) :
+    (if c' ∈ own then toHandle cap :: (s.held d).map toHandle else (s.held d).map toHandle ++ [toHandle cap]) =
+      (s.given c' d cap).map toHandle := by
+  unfold State.given
+  by_cases h : s.started c' = true
+  · rw [if_pos ((ho c').mpr h), if_pos h, List.map_cons]
+  · rw [if_neg (fun h' => h ((ho c').mp h')), if_neg h, List.map_append, List.map_cons, List.map_nil]
+
 /-- One step of A changes the handles of `c` as its reading changes B's list. -/
-theorem heldStep_read (c : Ctx) (s : State) (evs : List Ev) (r : Step)
-    (hr : ∀ snap : Snap, r ≠ .restore snap) :
-    heldStep c ((s.held c).map toHandle) (readStep s evs r) = ((Step.apply s r).held c).map toHandle := by
+theorem heldStep_read (c : Ctx) (s : State) (evs : List Ev) (r : Step) {own : List Ctx}
+    (hr : ∀ snap : Snap, r ≠ .restore snap) (ho : ∀ c, c ∈ own ↔ s.started c = true) :
+    heldStep c own ((s.held c).map toHandle) (readStep s evs r) = ((Step.apply s r).held c).map toHandle := by
   cases r with
   | alloc c' base size label kind purpose dur layout exec shp =>
     by_cases h : c' = c
@@ -70,7 +99,8 @@ theorem heldStep_read (c : Ctx) (s : State) (evs : List Ev) (r : Step)
   | grant c' d cap a =>
     by_cases hd : d = c
     · subst hd
-      simp only [readStep, heldStep, Step.apply, upd, eq_self_iff_true, ↓reduceIte, List.map_cons]
+      simp only [readStep, heldStep, Step.apply, upd, eq_self_iff_true, ↓reduceIte]
+      exact given_read ho c' d cap
     · by_cases h : c' = c
       · subst h
         simp only [readStep, heldStep, Step.apply, upd, hd, Ne.symm hd, eq_self_iff_true, ↓reduceIte,
@@ -95,7 +125,8 @@ theorem heldStep_read (c : Ctx) (s : State) (evs : List Ev) (r : Step)
   | share c' d cap =>
     by_cases hd : d = c
     · subst hd
-      simp only [readStep, heldStep, Step.apply, upd, eq_self_iff_true, ↓reduceIte, List.map_cons]
+      simp only [readStep, heldStep, Step.apply, upd, eq_self_iff_true, ↓reduceIte]
+      exact given_read ho c' d cap
     · simp only [readStep, heldStep, Step.apply, upd, hd, Ne.symm hd, ↓reduceIte]
   | endCtx c' =>
     by_cases h : c' = c
@@ -130,16 +161,23 @@ theorem heldStep_read (c : Ctx) (s : State) (evs : List Ev) (r : Step)
   | _ => rfl
 
 theorem foldl_readRun (c : Ctx) (rs : Run) (hr : ∀ snap : Snap, .restore snap ∉ rs) :
-    ∀ (s : State) (acc : List Ev), acc.foldl (heldStep c) [] = (s.held c).map toHandle →
-      (readRun s acc rs).foldl (heldStep c) [] = ((s.after rs).held c).map toHandle := by
+    ∀ (s : State) (acc : List Ev),
+      (∀ c', c' ∈ (acc.foldl (fun p e => (ownStep p.1 e, heldStep c p.1 p.2 e)) ([0], [])).1 ↔ s.started c' = true) →
+      (acc.foldl (fun p e => (ownStep p.1 e, heldStep c p.1 p.2 e)) ([0], [])).2 = (s.held c).map toHandle →
+      ((readRun s acc rs).foldl (fun p e => (ownStep p.1 e, heldStep c p.1 p.2 e)) ([0], [])).2 =
+        ((s.after rs).held c).map toHandle := by
   induction rs with
-  | nil => exact fun _ _ h => h
+  | nil => exact fun _ _ _ h => h
   | cons r rs ih =>
-    intro s acc h
+    intro s acc ho h
+    have hr' : ∀ snap : Snap, r ≠ .restore snap := fun snap heq => hr snap (heq ▸ List.mem_cons_self)
     apply ih (fun snap hmem => hr snap (List.mem_cons_of_mem r hmem)) (Step.apply s r)
       (acc ++ [readStep s acc r])
-    rw [List.foldl_append, List.foldl_cons, List.foldl_nil, h,
-      heldStep_read c s acc r (fun snap heq => hr snap (heq ▸ List.mem_cons_self))]
+    · intro c'
+      rw [List.foldl_append, List.foldl_cons, List.foldl_nil]
+      exact ownStep_read s acc r hr' ho c'
+    · rw [List.foldl_append, List.foldl_cons, List.foldl_nil, h]
+      exact heldStep_read c s acc r hr' ho
 
 theorem filterMap_range_get (evs : List Ev) : ∀ n, n ≤ evs.length →
     (List.range n).filterMap (fun i => evs[i]?) = evs.take n := by
@@ -162,7 +200,8 @@ theorem heldList_read (dom : Ctx → Domain) (domB : Ctx → Nat) (run : Run) (c
     rw [readRun_length]
     simp only [List.length_nil]
     omega
-  show ((List.range τ).filterMap fun i => (readRun (State.empty dom dR) [] run)[i]?).foldl (heldStep c) [] = _
+  show (((List.range τ).filterMap fun i => (readRun (State.empty dom dR) [] run)[i]?).foldl
+    (fun p e => (ownStep p.1 e, heldStep c p.1 p.2 e)) ([0], [])).2 = _
   rw [filterMap_range_get _ τ hlen]
   obtain ⟨l, hl⟩ := readRun_prefix ((State.empty dom dR).after (run.take τ)) (readRun (State.empty dom dR) [] (run.take τ))
     (run.drop τ)
@@ -173,7 +212,10 @@ theorem heldList_read (dom : Ctx → Domain) (domB : Ctx → Nat) (run : Run) (c
     simp only [List.length_nil]
     omega
   rw [h1, List.take_append_of_le_length (by omega), List.take_of_length_le (by omega)]
-  exact foldl_readRun c _ (fun snap hmem => hres snap (List.mem_of_mem_take hmem)) _ [] rfl
+  exact foldl_readRun c _ (fun snap hmem => hres snap (List.mem_of_mem_take hmem)) _ []
+    (fun c' => by
+      change c' ∈ [0] ↔ decide (c' = 0) = true
+      rw [List.mem_singleton, decide_eq_true_iff]) rfl
 
 /-- One step of A changes the locks held as its reading changes the folded lock state. -/
 theorem lockStep_read {s : State} {evs : List Ev} {lk : Nat → Option (Ctx × Nat)} {r : Step}

@@ -73,6 +73,11 @@ def Step.ctx : Step → Ctx
 /-- Context `c` holds the handle `cap`, and it names the live allocation of its generation. -/
 def Usable (s : State) (c : Ctx) (cap : Cap) : Prop :=
   cap ∈ s.held c ∧ ∃ cell, s.cells cap.loc = some cell ∧ cell.state = .live ∧ cap.gen = cell.gen
+/-- A free gives back the memory of a revoked cell of the handle: no holder and no device translation reaches it any
+    more (a stale access under hardware without row 21, or a write still queued, would break memory safety itself). -/
+def Reclaims (s : State) (via : Cap) : Prop :=
+  via.write = true ∧ (via.loc, via.gen) ∈ s.revoked ∧
+    ∃ cell, s.cells via.loc = some cell ∧ cell.state = .quarantined ∧ via.gen = cell.gen
 /-- Memory safety: every access inside a live allocation, at a layout slot whose width ends inside the cell, through a
     held handle of its generation (write right for writes), address inside the word; every slot positive width; every
     new allocation positive size, ends inside the word, overlaps only freed cells, apart from the durable region or
@@ -102,7 +107,7 @@ def memorySafeAt (s : State) : Step → Prop
         (ev.kind.writes = true → via.write = true) ∧ cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧
         (ev.kind.writes = true → cell.exec = false) ∧ ev.loc - via.loc + ev.width ≤ cell.size ∧
         ∀ vp ps sz, (vp, ps, sz) ∈ s.aliases → vp ≠ ps → ¬ (vp ≤ ev.loc ∧ ev.loc < vp + sz)
-  | .free c via .. => Usable s c via ∧ (via.write = true ∨ s.creator via.loc via.gen = c)
+  | .free c via .. => Usable s c via ∧ (via.write = true ∨ s.creator via.loc via.gen = c) ∨ Reclaims s via
   | .quarantine c via shp => Usable s c via
   | .crypto c key nonce .. => Usable s c key ∧ ∀ n, nonce = some n → ∃ ncap, Usable s c ncap ∧ ncap.loc = n
   | .wrap c key dest => Usable s c key ∧ ∃ cell, s.cells dest = some cell ∧ cell.state = .live ∧ 0 < cell.size ∧
@@ -111,7 +116,7 @@ def memorySafeAt (s : State) : Step → Prop
   | .persist c via => Usable s c via
   | .revoke c via shp => Usable s c via
   | .protect c via _ => Usable s c via
-  | .ctEq c a b _ => Usable s c a ∧ Usable s c b ∧ (∃ cell, s.cells a.loc = some cell ∧ 0 < cell.size) ∧
+  | .ctEq c a b _ _ => Usable s c a ∧ Usable s c b ∧ (∃ cell, s.cells a.loc = some cell ∧ 0 < cell.size) ∧
       ∃ cell, s.cells b.loc = some cell ∧ 0 < cell.size
   | .grant c _ cap _ _ => Usable s c cap
   | .share c _ cap _ => Usable s c cap
@@ -323,7 +328,7 @@ def Step.capEnded : Step → Option Cap
 operation. A persist reads its whole cell, which has no single location here; its unordered durable outcomes are
 `CrashImages`' claim, so it is not a `ReadsMem` word. -/
 def Step.ReadsMem : Step → Loc → Prop
-  | .ctEq _ a b _, l => l = a.loc ∨ l = b.loc
+  | .ctEq _ a b _ _, l => l = a.loc ∨ l = b.loc
   | .crypto _ _ (some n) .., l => l = n
   | _, _ => False
 /-- A word a step writes to memory besides an access: the destination of a wrap. -/
@@ -364,7 +369,7 @@ def StepRace (init : State) (run : Run) (i j : Nat) : Prop :=
     ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
   (∃ ri rj l, run[i]? = some ri ∧ run[j]? = some rj ∧ ri.WritesMem l ∧ (rj.ReadsMem l ∨ rj.WritesMem l) ∧ i ≠ j ∧
     ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
-  (∃ c a b d e, run[i]? = some (.ctEq c a b d) ∧ (run[j]?).bind Step.capEnded = some e ∧
+  (∃ c a b d t e, run[i]? = some (.ctEq c a b d t) ∧ (run[j]?).bind Step.capEnded = some e ∧
     ((e.loc = a.loc ∧ e.gen = a.gen) ∨ (e.loc = b.loc ∧ e.gen = b.gen)) ∧ i < j ∧ ¬ StepHb run i j) ∨
   (∃ c key n p al d e, run[i]? = some (.crypto c key (some n) p al d) ∧ (run[j]?).bind Step.capEnded = some e ∧
     e.loc = n ∧ i < j ∧ ¬ StepHb run i j) ∨
@@ -420,10 +425,13 @@ inductive Owes (init : State) (steps : Run) : Nat → Ctx → Cap → Prop
       cap ∈ (init.after (steps.take (k + 1))).held st.ctx →
       (init.after (steps.take k)).started ((init.after (steps.take k)).creator cap.loc cap.gen) = true →
       Owes init steps (k + 1) st.ctx cap
+/-- Context `c` runs in domain `d`: started, not ended, and in the domain. -/
+def State.RunsIn (s : State) (c : Ctx) (d : Domain) : Prop := s.started c = true ∧ s.ended c = false ∧ s.dom c = d
 /-- Race freedom over the run with `stepSync` synchronisations only (no release sequences; stronger than C11
     race freedom): locks, spawns, joins, questions, crashes, freed-memory reuse, release-acquire accesses;
     every cell end after every earlier use of it; a context ends only after every end of a cell it still
-    owes a handle of; domain-leaving only after every erasure of a secret its domain wrote; every erasure after every
+    owes a handle of; domain-leaving only after every erasure of a secret its domain wrote, unless the eraser still runs
+    in the domain (its own leaving carries the erasure, its end does not); every erasure after every
     earlier same-start write of a covered word by a context of the program; domain-leaving only after every end
     of a still-owed cell (as at end); a cell ends only after every erasure covering a secret record of it. -/
 def RaceFree (init : State) (steps : Run) : Prop :=
@@ -433,7 +441,7 @@ def RaceFree (init : State) (steps : Run) : Prop :=
   (∀ i c d' z cz e shp, steps[i]? = some (.switchDomain c d' shp) → steps[z]? = some (.erase cz e) → z < i →
     (∃ l b g, ((init.after (steps.take i)).dom c, l, b, g) ∈ (init.after (steps.take z)).secretWrites ∧ e.loc ≤ l ∧
       l < e.loc + ((init.after (steps.take z)).cells e.loc).elim 1 Cell.size) →
-    StepHb steps z i) ∧
+    StepHb steps z i ∨ (init.after (steps.take i)).RunsIn cz ((init.after (steps.take i)).dom c)) ∧
   (∀ w z c v ev a d cz e, steps[w]? = some (.access c v ev a d) → ev.kind.writes = true →
     (init.after (steps.take w)).started c = true → ¬ TakenOver steps c z →
     steps[z]? = some (.erase cz e) → w < z → e.loc ≤ ev.loc →

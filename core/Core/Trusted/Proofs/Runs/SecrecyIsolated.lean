@@ -294,7 +294,7 @@ theorem isoE_lowInputs {y : Execution} (hy : isoE y) :
 
 /-- No timed observation at level `0` in any prefix: answers and ticks are not observed. -/
 theorem isoE_lowOutputs {y : Execution} (hy : isoE y) :
-    y.lowOutputs hwZero (fun _ => false) (fun _ => true) (fun _ => 0) (fun _ _ => false) (fun d => d)
+    y.lowOutputs hwZero (fun _ => false) (fun _ => true) (fun _ => 0) (fun _ _ => false) (fun ch => ch) (fun d => d)
       (fun _ => true) 0 = [] := by
   simp only [isoE] at hy
   rcases hy with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl

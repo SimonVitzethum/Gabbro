@@ -67,6 +67,12 @@ theorem declOfWords_level {d : Domain} {n : Nat} :
       and_false, false_and, and_true, true_and, or_true, true_or, or_false, false_or,
       ite_true, ite_false]
 
+theorem declOfWords_reveal {c : Ctx} {n : Nat} :
+    declOfWords (declWordsOf (.reveal c n)) = some (.reveal c n) := by
+  simp only [List.filterMap_nil, List.all_nil, List.length_nil, List.filterMap_cons, id_eq, decide_true, List.map_nil, List.all_cons, Option.isSome_some, List.isEmpty_cons, declOfWords, declWordsOf, natOfChars_numWord, beq_iff_eq, String.reduceToList, List.cons.injEq, Char.reduceEq, Bool.or_eq_true,
+      and_false, false_and, and_true, true_and, or_true, true_or, or_false, false_or,
+      ite_true, ite_false]
+
 theorem declOfWords_terminates {c : Ctx} :
     declOfWords (declWordsOf (.terminates c)) = some (.terminates c) := by
   simp only [List.filterMap_nil, List.all_nil, List.length_nil, List.filterMap_cons, id_eq, decide_true, List.map_nil, List.all_cons, Option.isSome_some, List.isEmpty_cons, declOfWords, declWordsOf, natOfChars_numWord, beq_iff_eq, String.reduceToList, List.cons.injEq, Char.reduceEq, Bool.or_eq_true,
@@ -132,6 +138,11 @@ theorem declOfWords_privacy {q p r : Nat} :
   simp only [List.filterMap_nil, List.all_nil, List.length_nil, List.filterMap_cons, id_eq, decide_true, List.map_nil, List.all_cons, Option.isSome_some, List.isEmpty_cons, declOfWords, declWordsOf, declList, List.map_cons, natOfChars_numWord, beq_iff_eq, String.reduceToList, List.cons.injEq, Char.reduceEq, Bool.or_eq_true,
       and_false, false_and, and_true, true_and, or_true, true_or, or_false, false_or,
       ite_true, ite_false]
+
+theorem declOfWords_channel {n p l : Nat} :
+    declOfWords (declWordsOf (.channel n p l)) = some (.channel n p l) := by
+  simp only [declOfWords, declWordsOf, declList, List.map_cons, List.map_nil, natOfChars_numWord, beq_iff_eq,
+    String.reduceToList, List.cons.injEq, Char.reduceEq, and_false, false_and, and_true, true_and, ↓reduceIte]
 
 theorem declOfWords_guess {q p r k : Nat} :
     declOfWords (declWordsOf (.guess q p r k)) = some (.guess q p r k) := by
@@ -336,6 +347,8 @@ theorem declOfWords_printDecl {d : DeclLine} (h : DeclPrintable d) :
   | recover atoms => exact declOfWords_recover h
   | release c ch => exact declOfWords_release
   | level d n => exact declOfWords_level
+  | reveal c n => exact declOfWords_reveal
+  | channel n p l => exact declOfWords_channel
   | deterministic => exact declOfWords_deterministic
   | random q ws => exact declOfWords_random h
   | ends c n p r => exact declOfWords_ends
@@ -358,3 +371,14 @@ theorem declOfWords_printDecl {d : DeclLine} (h : DeclPrintable d) :
   | entry c line => exact declOfWords_entry
   | isolated n => exact declOfWords_isolated
 
+
+/-- A uniform draw below `n` is declared by its size: every value has the weight one. -/
+theorem declOfWords_uniform {q n : Nat} :
+    declOfWords ["uniform".toList, numWord q, numWord n] = some (.random q (List.replicate n 1)) := by
+  simp only [declOfWords, natOfChars_numWord, beq_iff_eq, String.reduceToList, List.cons.injEq, Char.reduceEq,
+      and_false, false_and, and_true, true_and, ite_true, ite_false]
+
+/-- The declared weights of a uniform draw below `n` add up to `n`, one for each of its `n` values. -/
+theorem uniform_weights (n : Nat) : (List.replicate n 1).sum = n ∧ (List.replicate n 1).length = n := by
+  refine ⟨?_, List.length_replicate⟩
+  rw [List.sum_replicate_nat, Nat.mul_one]

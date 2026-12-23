@@ -96,7 +96,7 @@ theorem simple_noSw (h : simpleOk evs = true) : ∀ i j, ¬ Sw (Execution.ofList
 /-- An execution of simple events keeps every one of the nineteen guarantees of B. -/
 theorem simple_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : simpleOk evs = true) (d : Option Nat) (recover : (Nat → Nat) → Bool)
     (hcr : (evs.all fun e => !e.isCrash) = true) :
-    ∀ j, j < guaranteeCount → (GuaranteeList (Execution.ofList evs dom) d (fun _ => none) recover o true)[j]! := by
+    ∀ j, j < guaranteeCount → (GuaranteeList (Execution.ofList evs dom) (fun ch => ch) d (fun _ => none) recover o true)[j]! := by
   have hs : ∀ {i : Nat} {e : Ev}, (Execution.ofList evs dom).event i = some e → simpleEv e = true :=
     fun he => simple_of h he
   intro j hj
@@ -105,7 +105,7 @@ theorem simple_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : simpleOk evs =
   · show (Execution.ofList evs dom).WellFormed
     exact ofList_wellFormed _ _ (simple_noSw h)
   · show Spatial (Execution.ofList evs dom)
-    refine ⟨⟨fun i hh e a du hi => ?_, fun i hh e hi => ?_⟩, fun i c a b d fa fb hi => ?_⟩ <;>
+    refine ⟨⟨fun i hh e a du hi => ?_, fun i hh e hi => ?_⟩, fun i c a b d fa fb told hi => ?_⟩ <;>
       (have := hs hi; cases this)
   · show Temporal (Execution.ofList evs dom)
     refine ⟨fun i ev c hh hi hu => ?_, fun i c key dest hi => ?_,
@@ -183,10 +183,10 @@ theorem simple_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : simpleOk evs =
     rw [cites_of_simple (hs he)] at hcite
     cases hcite
   · show ConstTime (Execution.ofList evs dom) d
-    intro i c a b dur fa fb n hi
+    intro i c a b dur fa fb told n hi
     have := hs hi
     cases this
-  · show NoDownFlow (Execution.ofList evs dom)
+  · show NoDownFlow (Execution.ofList evs dom) (fun ch => ch)
     intro i c m ch r a hi
     have := hs hi
     cases a with
@@ -196,7 +196,7 @@ theorem simple_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : simpleOk evs =
       exact decide_eq_true_eq.mp this
   · show CryptoHygiene (Execution.ofList evs dom)
     refine ⟨fun i hh e a du hi => ?_, fun i c key nonce purpose algo du _ hi => ?_, fun i c key dest hi => ?_,
-      fun i c a b dur fa fb hi => ?_, fun i c key dest j h e a d _ hi => ?_,
+      fun i c a b dur fa fb told hi => ?_, fun i c key dest j h e a d _ hi => ?_,
       fun i c key dest j c' a b dur fa fb _ hi => ?_,
       ⟨⟨fun i c key dest j c' hh hi => ?_, fun i hi => ?_⟩, fun i hi => ?_⟩⟩ <;>
       (have := hs hi; cases this)

@@ -29,7 +29,7 @@ theorem consistent_single_dev (e0 : Ev)
     (hres : e0 ≠ .restore) (hfork : e0 ≠ .fork)
     (hct : e0.isCtEq = false) (hreq : e0.isRequire = false) (hcrash : e0.isCrash = false)
     (hacq : e0.isAcquire = false) (hnorf : e0.noRf = true) :
-    Consistent (Execution.ofList [e0] (fun _ => 0)) (some 0) (fun _ => none) (fun _ => true)
+    Consistent (Execution.ofList [e0] (fun _ => 0)) (fun ch => ch) (some 0) (fun _ => none) (fun _ => true)
       (fun _ => false) true := by
   have hcontra : ∀ {ctor : Ev} {i : Nat},
       (Execution.ofList [e0] (fun _ => 0)).event i = some ctor →
@@ -155,7 +155,7 @@ theorem consistent_single_dev (e0 : Ev)
     obtain ⟨_, rfl⟩ := hmem i e hi
     rw [hcites] at hc
     cases hc
-  · intro i c a b dur fa fb n hev _
+  · intro i c a b dur fa fb told n hev _
     exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
   · intro i c m ch r a hev
     exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
@@ -166,11 +166,11 @@ theorem consistent_single_dev (e0 : Ev)
       exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
     · intro i c key dest hev
       exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
-    · intro i c a b dur fa fb hev
+    · intro i c a b dur fa fb told hev
       exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
     · intro i c key dest j h e a d hev _ _ _
       exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
-    · intro i c key dest j c' a b dur fa fb hev _ _ _
+    · intro i c key dest j c' a b dur fa fb told hev _ _ _
       exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
     · intro i c key dest j c' h hev _ _ _
       exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim

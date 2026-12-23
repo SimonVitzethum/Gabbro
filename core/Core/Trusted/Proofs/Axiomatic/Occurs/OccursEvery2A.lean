@@ -99,7 +99,7 @@ theorem xDrainBoth_noEndsLoses : (∀ f base gen, ¬ xDrainBoth.Ends f base gen)
 /-- The drain run is consistent: the allocation gives the handle both device writes use, the
     landed drain takes the first and the drain takes the second as newest, and nothing else
     happens. -/
-theorem xDrainBoth_consistent : Consistent xDrainBoth (some 0) (fun _ => none) (fun _ => true)
+theorem xDrainBoth_consistent : Consistent xDrainBoth (fun ch => ch) (some 0) (fun _ => none) (fun _ => true)
     (fun _ => false) true := by
   have hsize : ∀ a b s g o l k p, xDrainBoth.Created a b s g o l k p →
       0 < s ∧ b + s ≤ 2 ^ 64 := by
@@ -141,7 +141,7 @@ theorem xDrainBoth_consistent : Consistent xDrainBoth (some 0) (fun _ => none) (
         obtain ⟨hHh, hctx⟩ := hu
         subst hHh
         subst hctx
-        refine ⟨?_, ?_⟩
+        refine Or.inl ⟨?_, ?_⟩
         · exact ⟨0, Hb.po xDrainBoth_po01, Or.inl ⟨1, 0, 0, .data, 0, 0, _, _, rfl, rfl⟩,
             fun l _ _ => xDrainBoth_noEndsLoses.2 _ _ _⟩
         · exact ⟨0, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, Hb.po xDrainBoth_po01,
@@ -153,7 +153,7 @@ theorem xDrainBoth_consistent : Consistent xDrainBoth (some 0) (fun _ => none) (
         obtain ⟨hHh, hctx⟩ := hu
         subst hHh
         subst hctx
-        refine ⟨?_, ?_⟩
+        refine Or.inl ⟨?_, ?_⟩
         · exact ⟨0, Hb.po (ofList_po_mk _ _ _ _ _ _ (by omega) rfl rfl rfl rfl rfl),
             Or.inl ⟨1, 0, 0, .data, 0, 0, _, _, rfl, rfl⟩,
             fun l _ _ => xDrainBoth_noEndsLoses.2 _ _ _⟩
@@ -347,7 +347,7 @@ theorem xDrainBoth_consistent : Consistent xDrainBoth (some 0) (fun _ => none) (
   · intro i e a c m hi hc _
     rcases xDrainBoth_cases i _ hi with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ <;>
       cases hc
-  · intro i c a b dur fa fb n hi _
+  · intro i c a b dur fa fb told n hi _
     rcases xDrainBoth_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;>
       cases heq
   · intro i c m ch r a hi
@@ -363,13 +363,13 @@ theorem xDrainBoth_consistent : Consistent xDrainBoth (some 0) (fun _ => none) (
     · intro i c key dest hi
       rcases xDrainBoth_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;>
         cases heq
-    · intro i c a b dur fa fb hi
+    · intro i c a b dur fa fb told hi
       rcases xDrainBoth_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;>
         cases heq
     · intro i c key dest j h e a d hi _ _ _
       rcases xDrainBoth_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;>
         cases heq
-    · intro i c key dest j c' a b dur fa fb hi _ _ _
+    · intro i c key dest j c' a b dur fa fb told hi _ _ _
       rcases xDrainBoth_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;>
         cases heq
     · intro i c key dest j c' h hi _ _ _
@@ -417,7 +417,7 @@ theorem xFlush_cases : ∀ i (e : Ev), xFlush.event i = some e → i = 0 ∧ e =
   exact ⟨rfl, h'.symm⟩
 
 /-- The flush run is consistent. -/
-theorem xFlush_consistent : Consistent xFlush (some 0) (fun _ => none) (fun _ => true)
+theorem xFlush_consistent : Consistent xFlush (fun ch => ch) (some 0) (fun _ => none) (fun _ => true)
     (fun _ => false) true :=
   consistent_single_dev _ xFlush_cases (fun c h hu => False.elim hu) rfl
     (by intro k hk
@@ -440,7 +440,7 @@ theorem xUndR_cases : ∀ i (e : Ev), xUndR.event i = some e → i = 0 ∧ e = .
   exact ⟨rfl, h'.symm⟩
 
 /-- The undeclared-read run is consistent. -/
-theorem xUndR_consistent : Consistent xUndR (some 0) (fun _ => none) (fun _ => true)
+theorem xUndR_consistent : Consistent xUndR (fun ch => ch) (some 0) (fun _ => none) (fun _ => true)
     (fun _ => false) true :=
   consistent_single_dev _ xUndR_cases (fun c h hu => False.elim hu) rfl
     (by intro k hk
@@ -463,7 +463,7 @@ theorem xUndW_cases : ∀ i (e : Ev), xUndW.event i = some e → i = 0 ∧ e = .
   exact ⟨rfl, h'.symm⟩
 
 /-- The undeclared-write run is consistent. -/
-theorem xUndW_consistent : Consistent xUndW (some 0) (fun _ => none) (fun _ => true)
+theorem xUndW_consistent : Consistent xUndW (fun ch => ch) (some 0) (fun _ => none) (fun _ => true)
     (fun _ => false) true :=
   consistent_single_dev _ xUndW_cases (fun c h hu => False.elim hu) rfl
     (by intro k hk
@@ -487,7 +487,7 @@ theorem xUndS_cases : ∀ i (e : Ev), xUndS.event i = some e →
   exact ⟨rfl, h'.symm⟩
 
 /-- The undeclared-register run is consistent. -/
-theorem xUndS_consistent : Consistent xUndS (some 0) (fun _ => none) (fun _ => true)
+theorem xUndS_consistent : Consistent xUndS (fun ch => ch) (some 0) (fun _ => none) (fun _ => true)
     (fun _ => false) true :=
   consistent_single_dev _ xUndS_cases (fun c h hu => False.elim hu) rfl
     (by intro k hk

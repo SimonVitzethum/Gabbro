@@ -101,8 +101,8 @@ theorem cellLabel_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ �
 
 /-- No write of the reading of a memory-safe run without downward flow stores data above the label of its
     cell. -/
-theorem agree_storesWithinLabel {dom : Ctx → Domain} {run : Run} (hms : MemorySafe (State.empty dom dR) run)
-    (hnd : Gabbro.Core.Ref.NoDownFlow (State.empty dom dR) run)
+theorem agree_storesWithinLabel {chan : Nat → Nat} {dom : Ctx → Domain} {run : Run} (hms : MemorySafe (State.empty dom dR) run)
+    (hnd : Gabbro.Core.Ref.NoDownFlow chan (State.empty dom dR) run)
     (hres : ∀ snap : Snap, .restore snap ∉ run) : StoresWithinLabel (readX dom dR run) := by
   refine ⟨fun i hd e a d he hw lb hlb => ?_, fun i hd e he hw lb hlb => ?_⟩
   · obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)

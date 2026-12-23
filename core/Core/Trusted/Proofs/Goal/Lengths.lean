@@ -113,17 +113,14 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
     rw [hrowsS] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
     rcases hi with rfl | rfl | rfl <;> exact absurd hm (by decide)
-  refine ⟨h, ?_, ?_, rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+  refine ⟨h, ?_, ?_, rfl, rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (fun _ => rfl), ⟨0, rfl⟩, ?_, ⟨rfl, ?_⟩⟩
   · intro i hi
     rw [hrowsS] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
     rcases hi with rfl | rfl | rfl
-    · refine ⟨?_, ?_, rfl⟩
-      · intro ins w v v' _ _ _ _ _ _ _ _ _ _
-        rfl
-      · intro _ ins w t t' _ _ _ _ _ _ _ _ _ _ _
-        rfl
+    · exact ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, rfl,
+        fun _ _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ _ _ _ _ _ => rfl⟩
     · rfl
     · rfl
   · exact ⟨⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩
@@ -223,7 +220,7 @@ theorem rowsHold_erfuellbar : ∃ (M : CodeModel) (p : String) (h : Hw), M.rowsH
     bufferSampling := false, specBarrier := true, specFollowsCode := true, rsbSafe := true, bhiSafe := true,
     divStaleSafe := true, cpuFaults := false,
     faults := false, crashes := false, dmaCoherent := true, iommuFlushOnRevoke := true,
-    persistAtomic8 := true, blindHost := false, specWindow := 0, stableHw := true, noPartialReset := true } with hhdef
+    persistAtomic8 := true, blindHost := false, domLevel := fun _ => 0, reveals := fun _ => 0, freeTold := false, specWindow := 0, stableHw := true, noPartialReset := true } with hhdef
   set M : CodeModel := {
     elaborate := fun _ => ⟨fun _ => none, fun _ => 0⟩,
     accepts := fun _ => true, siteOf := fun _ _ => none,
@@ -254,16 +251,13 @@ theorem rowsHold_erfuellbar : ∃ (M : CodeModel) (p : String) (h : Hw), M.rowsH
   have hfault : (M.decl "declare dataindependent\n").faults = none := rfl
   have hrows : M.rowsOf "declare dataindependent\n" = [5, 29, 30] := by
     simp only [CodeModel.rowsOf, htext]
-  refine ⟨M, "declare dataindependent\n", h, ⟨?_, ?_, rfl⟩, hfault, rfl, rfl⟩
+  refine ⟨M, "declare dataindependent\n", h, ⟨?_, ?_, rfl, rfl, rfl, rfl⟩, hfault, rfl, rfl⟩
   · intro i hi
     rw [hrows] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
     rcases hi with rfl | rfl | rfl
-    · refine ⟨?_, ?_, rfl⟩
-      · intro ins w v v' _ _ _ _ _ _ _ _ _ _
-        rfl
-      · intro _ ins w t t' _ _ _ _ _ _ _ _ _ _ _
-        rfl
+    · exact ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, rfl,
+        fun _ _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ _ _ _ _ _ => rfl⟩
     · rfl
     · rfl
   · exact ⟨⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩
@@ -280,7 +274,7 @@ theorem rowsHold_faulty_erfuellbar : ∃ (M : CodeModel) (p : String) (h : Hw), 
     bufferSampling := false, specBarrier := true, specFollowsCode := true, rsbSafe := true, bhiSafe := true,
     divStaleSafe := true, cpuFaults := false,
     faults := true, crashes := false, dmaCoherent := true, iommuFlushOnRevoke := true,
-    persistAtomic8 := true, blindHost := false, specWindow := 0, stableHw := true, noPartialReset := true } with hhdef
+    persistAtomic8 := true, blindHost := false, domLevel := fun _ => 0, reveals := fun _ => 0, freeTold := false, specWindow := 0, stableHw := true, noPartialReset := true } with hhdef
   set M : CodeModel := {
     elaborate := fun _ => ⟨fun _ => none, fun _ => 0⟩,
     accepts := fun _ => true, siteOf := fun _ _ => none,
@@ -312,7 +306,7 @@ theorem rowsHold_faulty_erfuellbar : ∃ (M : CodeModel) (p : String) (h : Hw), 
   have htext0 : rowsOfText "declare faults 1\n" = [29, 30] := rfl
   have hrows : M.rowsOf "declare faults 1\n" = [29, 30] := by
     simp only [CodeModel.rowsOf, htext0]
-  refine ⟨M, "declare faults 1\n", h, ⟨?_, ?_, rfl⟩, ⟨1, none, hf⟩, rfl, rfl⟩
+  refine ⟨M, "declare faults 1\n", h, ⟨?_, ?_, rfl, rfl, rfl, rfl⟩, ⟨1, none, hf⟩, rfl, rfl⟩
   · intro i hi
     rw [hrows] at hi
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hi

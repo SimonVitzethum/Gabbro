@@ -14,7 +14,7 @@ def witBProps (sh : Shadow Nat) : Prop :=
   sh.capAns 0 = [0] ∧ sh.ans 2 = [] ∧ sh.ans 3 = [] ∧ sh.ctl = []
 
 def witBP (t : TCtl) (sh : Shadow Nat) (evs : List (Nat × Ev)) : Prop :=
-  (t.pc = 0 ∧ t.owed = none ∧ sh = Shadow.empty ∧ evs = witBEv0) ∨
+  (t.pc = 0 ∧ t.owed = none ∧ (∃ la lk, sh = Shadow.start la lk) ∧ evs = witBEv0) ∨
   (t.pc = 1 ∧ (∃ p, t.owed = some p ∧ p.ins = .pick 0 1 ∧ p.ticked = false) ∧
     witBProps sh ∧ evs = witBEv0) ∨
   (t.pc = 1 ∧ (∃ p, t.owed = some p ∧ p.ins = .pick 0 1 ∧ p.ticked = true) ∧
@@ -83,7 +83,7 @@ theorem witBStages {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} {u : TC
   induction h with
   | here _ =>
     intro hp
-    rcases hp with ⟨hpc, hno, rfl, rfl⟩ | ⟨hpc, _, _, rfl⟩ | ⟨hpc, _, _, rfl⟩ | ⟨hpc, howed, hprops, rfl⟩ |
+    rcases hp with ⟨hpc, hno, ⟨la, lk, rfl⟩, rfl⟩ | ⟨hpc, _, _, rfl⟩ | ⟨hpc, _, _, rfl⟩ | ⟨hpc, howed, hprops, rfl⟩ |
       ⟨hpc, _, _, rfl⟩ | ⟨hpc, _, _, rfl⟩ | ⟨hpc, howed, hprops, rfl⟩
     · exact Or.inl ⟨rfl, Or.inl hpc⟩
     · exact Or.inl ⟨rfl, Or.inr hpc⟩
@@ -92,9 +92,9 @@ theorem witBStages {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} {u : TC
     · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hpc⟩)))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hpc⟩))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, hpc, howed, hprops⟩))))
-  | silent dm0 w0 howed0 hins0 hsil _ hsub ih =>
+  | silent dm0 w0 howed0 hins0 hsil _ _ hsub ih =>
     intro hp
-    rcases hp with ⟨hpc, hno, rfl, rfl⟩ | ⟨hpc, howed, -, -⟩ | ⟨hpc, howed, -, -⟩ | ⟨hpc, -, -, -⟩ |
+    rcases hp with ⟨hpc, hno, ⟨la, lk, rfl⟩, rfl⟩ | ⟨hpc, howed, -, -⟩ | ⟨hpc, howed, -, -⟩ | ⟨hpc, -, -, -⟩ |
       ⟨hpc, howed, -, -⟩ | ⟨hpc, howed, -, -⟩ | ⟨hpc, -, -, -⟩
     · rw [hpc] at hins0
       cases hins0
@@ -108,12 +108,13 @@ theorem witBStages {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} {u : TC
             interval_cases r
             exact Nat.le_refl 0⟩⟩
         rw [if_pos hcond]
-      have hplant : Shadow.plantTo witBX witCode hwZero witOutside 0 2 Shadow.empty =
-          { Shadow.empty with faultsTo := 2, shape := 8, shapeAns := [0] } := by
-        simp only [show List.range 2 = [0, 1] from rfl, Shadow.plantTo, Shadow.empty, Ev.ctx,
+      have hplant : Shadow.plantTo witBX witCode hwZero witOutside 0 2 (Shadow.start la lk) =
+          { Shadow.start la lk with faultsTo := 2, shape := 8, shapeAns := [0] } := by
+        simp only [show List.range 2 = [0, 1] from rfl, Shadow.plantTo, Shadow.start, Shadow.empty, Ev.ctx,
           List.foldl_cons, List.foldl_nil, hev0, hev1, Ev.shapeCarrying, Ev.shapeContrib, hrecv,
-          show decide ((1 : Nat) ≠ 0) = true from rfl]
-        rfl
+          show decide ((1 : Nat) ≠ 0) = true from rfl, Nat.le_refl, if_true, Bool.false_and, Bool.false_eq_true,
+          if_false, Nat.zero_add, Bool.true_and, ne_eq, Nat.one_ne_zero, not_false_eq_true, decide_true]
+        all_goals rfl
       refine ih (Or.inr (Or.inl ⟨congrArg Nat.succ hpc, ⟨_, rfl, rfl, rfl⟩, ?_, rfl⟩))
       simp only [ShadowVisits.clearFor, Shadow.step, Instr.flow, Shadow.inAns, Shadow.ctlAns,
         Shadow.at, show nextIndex witBX witBEv0 = 2 from rfl, hplant, tookB, freeLabB,
@@ -136,7 +137,7 @@ theorem witBStages {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} {u : TC
       cases howed0
     · rw [hpc] at hins0
       cases hins0
-  | emit dm0 w0 howed0 hins0 hem _ hsub ih =>
+  | emit dm0 w0 howed0 hins0 hem _ _ hsub ih =>
     intro hp
     rcases hp with ⟨hpc, hno, -, -⟩ | ⟨hpc, howed, -, -⟩ | ⟨hpc, howed, -, -⟩ | ⟨hpc, -, hprops, hev⟩ |
       ⟨hpc, howed, -, -⟩ | ⟨hpc, howed, -, -⟩ | ⟨hpc, -, -, -⟩
@@ -179,7 +180,7 @@ theorem witBStages {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} {u : TC
       cases howed0
     · rw [hpc] at hins0
       cases hins0
-  | tick ht1 ht2 _ hsub ih =>
+  | tick ht1 ht2 hsub ih =>
     intro hp
     rcases hp with ⟨hpc, hno, -, -⟩ | ⟨hpc, howed, hprops, hev⟩ | ⟨hpc, howed, hprops, hev⟩ |
       ⟨hpc, howed, hprops, hev⟩ | ⟨hpc, howed, hprops, hev⟩ | ⟨hpc, howed, hprops, hev⟩ |
@@ -289,7 +290,7 @@ theorem answersCurrentB_erfuellbar :
       cases hout
     by_cases hc0 : c = 0
     · subst hc0
-      have hq := witBStages hderiv (Or.inl ⟨(restart_entry hst).1, (restart_entry hst).2, rfl, witBEventsOf0 hev⟩)
+      have hq := witBStages hderiv (Or.inl ⟨(restart_entry hst).1, (restart_entry hst).2, ⟨_, _, rfl⟩, witBEventsOf0 hev⟩)
       rcases hq with ⟨hrest, hpc⟩ | ⟨hrest, hpc⟩ | ⟨hrest, hpc, -, hprops⟩ | ⟨hrest, hpc⟩ |
         ⟨hrest, hpc⟩ | ⟨hrest, -, -, -⟩
       · simp only [witBEv0] at hrest
@@ -343,9 +344,9 @@ theorem answersCurrentB_erfuellbar :
     · have hev0 : evs = [] := witBEventsOfNe hc0 hc1 hev
       subst hev0
       cases hderiv with
-      | silent _ _ _ _ _ _ hsub =>
+      | silent _ _ _ _ _ _ _ hsub =>
         cases hsub with
-        | silent _ _ h1 _ _ _ _ => cases h1
+        | silent _ _ h1 _ _ _ _ _ => cases h1
   · intro x hx c evs t0 u sh i rest shp hout hev hst hderiv howed hins j hj
     subst hx
     have hc1 : c ≠ 1 := by
@@ -355,7 +356,7 @@ theorem answersCurrentB_erfuellbar :
       cases hout
     by_cases hc0 : c = 0
     · subst hc0
-      have hq := witBStages hderiv (Or.inl ⟨(restart_entry hst).1, (restart_entry hst).2, rfl, witBEventsOf0 hev⟩)
+      have hq := witBStages hderiv (Or.inl ⟨(restart_entry hst).1, (restart_entry hst).2, ⟨_, _, rfl⟩, witBEventsOf0 hev⟩)
       rcases hq with ⟨hrest, -⟩ | ⟨hrest, -⟩ | ⟨hrest, -, -, -⟩ | ⟨hrest, -⟩ | ⟨hrest, -⟩ |
         ⟨hrest, -, -, -⟩ <;>
         first
@@ -364,9 +365,9 @@ theorem answersCurrentB_erfuellbar :
     · have hev0 : evs = [] := witBEventsOfNe hc0 hc1 hev
       subst hev0
       cases hderiv with
-      | silent _ _ _ _ _ _ hsub =>
+      | silent _ _ _ _ _ _ _ hsub =>
         cases hsub with
-        | silent _ _ h1 _ _ _ _ => cases h1
+        | silent _ _ h1 _ _ _ _ _ => cases h1
 
 
 end Gabbro.Core.Axiomatic

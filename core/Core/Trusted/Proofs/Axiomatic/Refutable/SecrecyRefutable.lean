@@ -99,7 +99,7 @@ def secretAnswer (v : Nat) : Execution := Execution.ofList [.recv 0 ⟨0, 1, v�
 
 /-- Noninterference at level `0` can fail: the only execution has a secret answer `5`. -/
 theorem noninterferent_refutable (hw : Hw) :
-    ¬ NoninterferentAt (fun x => x = secretAnswer 5) hw (fun _ => false) (fun _ => true) (fun _ => 0) (fun _ _ => false) (fun _ => 0) (fun _ => false) (fun _ => false) (fun _ => 0) 0 := by
+    ¬ NoninterferentAt (fun x => x = secretAnswer 5) (fun x => x = secretAnswer 5) hw (fun _ => false) (fun _ => true) (fun _ => 0) (fun _ _ => false) (fun ch => ch) (fun _ => 0) (fun _ => false) (fun _ => false) (fun _ => 0) 0 := by
   intro h
   obtain ⟨x', hx', hz, _⟩ := h (secretAnswer 5) rfl
   subst hx'
@@ -109,7 +109,7 @@ theorem noninterferent_refutable (hw : Hw) :
 /-- Noninterference at level `0` can hold of a set with an execution: its secret answer is zero. -/
 theorem noninterferent_satisfiable (hw : Hw) :
     (∃ x, x = secretAnswer 0) ∧
-      NoninterferentAt (fun x => x = secretAnswer 0) hw (fun _ => false) (fun _ => true) (fun _ => 0) (fun _ _ => false) (fun _ => 0) (fun _ => false) (fun _ => false) (fun _ => 0) 0 := by
+      NoninterferentAt (fun x => x = secretAnswer 0) (fun x => x = secretAnswer 0) hw (fun _ => false) (fun _ => true) (fun _ => 0) (fun _ _ => false) (fun ch => ch) (fun _ => 0) (fun _ => false) (fun _ => false) (fun _ => 0) 0 := by
   have hrefl : (secretAnswer 0).Extends (secretAnswer 0) := by
     refine ⟨Nat.le_refl _, rfl, ?_, ?_⟩
     · intro i _
@@ -145,7 +145,7 @@ theorem noninterferent_satisfiable (hw : Hw) :
   exact ⟨secretAnswer 0, rfl, hzero, (sameAlloc_refl _), rfl, rfl, rfl, rfl, rfl,
     fun z hz _ => by subst hz; exact ⟨secretAnswer 0, rfl, hrefl, hzero, (sameAlloc_refl _),
       rfl, rfl, rfl, rfl, rfl⟩,
-    fun z hz _ => by subst hz; exact ⟨secretAnswer 0, rfl, hrefl, (sameAlloc_refl _),
+    fun z hz _ _ => by subst hz; exact ⟨secretAnswer 0, rfl, hrefl, (sameAlloc_refl _),
       rfl, rfl, rfl, rfl, rfl⟩⟩
 
 
@@ -155,8 +155,8 @@ def specExec : Execution := Execution.ofList [.spec 0 0 3 0 0 [] 0] (fun _ => 0)
 /-- Noninterference of the singleton set `{specExec}`: the transient length stands in its noise record,
     so a secret-dependent transient length would have to be matched by its secret-free counterpart. -/
 theorem specDuration_erfuellbar :
-    NoninterferentAt (fun x => x = specExec) hwZero (fun _ => false) (fun _ => true) (fun _ => 0)
-        (fun _ _ => false) (fun _ => 0) (fun _ => false) (fun _ => false) (fun _ => 0) 0 ∧
+    NoninterferentAt (fun x => x = specExec) (fun x => x = specExec) hwZero (fun _ => false) (fun _ => true) (fun _ => 0)
+        (fun _ _ => false) (fun ch => ch) (fun _ => 0) (fun _ => false) (fun _ => false) (fun _ => 0) 0 ∧
       specExec.noiseList = [.spec 0 0 3 0 0 [] 0] := by
   have hz : specExec.SecretsZero (fun _ => false) (fun _ => 0) 0 := by
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -185,6 +185,6 @@ theorem specDuration_erfuellbar :
   subst hx
   exact ⟨specExec, rfl, hz, (sameAlloc_refl _), rfl, rfl, rfl, rfl, rfl,
     fun z hzE _ => by subst hzE; exact ⟨specExec, rfl, hrefl, hz, (sameAlloc_refl _), rfl, rfl, rfl, rfl, rfl⟩,
-    fun z hzE _ => by subst hzE; exact ⟨specExec, rfl, hrefl, (sameAlloc_refl _), rfl, rfl, rfl, rfl, rfl⟩⟩
+    fun z hzE _ _ => by subst hzE; exact ⟨specExec, rfl, hrefl, (sameAlloc_refl _), rfl, rfl, rfl, rfl, rfl⟩⟩
 
 end Gabbro.Core.Axiomatic

@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Runs.Forms
+public import Core.Trusted.Runs.Registers
 
 /-
   Flow through control and the provenance of answers, as legs over the code of A (and, with the same rules,
@@ -14,51 +14,6 @@ public import Core.Trusted.Runs.Forms
 @[expose] public section
 
 namespace Gabbro.Core.Ref
-
-/-- The registers an instruction writes and reads: number registers written, number registers read, handle
-    registers written, handle registers read. -/
-def Instr.flow : Instr → List Reg × List Reg × List Reg × List Reg
-  | .const r _ => ([r], [], [], [])
-  | .arith _ r a b => ([r], [a, b], [], [])
-  | .branch r _ => ([], [r], [], [])
-  | .alloc k size .. => ([], [size], [k], [])
-  | .allocS k st size .. => ([st], [size], [k], [])
-  | .allocP k st pages .. => ([st], [pages], [k], [])
-  | .free k => ([], [], [], [k])
-  | .load r k off .. => ([r], [off], [], [k])
-  | .store k off v _ _ _ auth => ([], [off, v] ++ auth.toList, [], [k])
-  | .swap r k off v .. => ([r], [off, v], [], [k])
-  | .send qid payload _ _ _ auth => ([], [qid, payload] ++ auth.toList, [], [])
-  | .ask qid => ([], [qid], [], [])
-  | .take _ q => ([], [q], [], [])
-  | .grant k dst auth => ([], [dst] ++ auth.toList, [], [k])
-  | .pick k i => ([], [i], [k], [])
-  | .quarantine k => ([], [], [], [k])
-  | .revoke k => ([], [], [], [k])
-  | .erase k => ([], [], [], [k])
-  | .persist k => ([], [], [], [k])
-  | .protect k => ([], [], [], [k])
-  | .spawn st c _ => ([st], [c], [], [])
-  | .join c => ([], [c], [], [])
-  | .clock r => ([r], [], [], [])
-  | .crypto key nonce _ algo => ([], algo.toList, [], [key] ++ nonce.toList)
-  | .wrap key dest => ([], [], [], [key, dest])
-  | .ctEq r a b => ([r], [], [], [a, b])
-  | .assert r => ([], [r], [], [])
-  | .msgPayload r _ => ([r], [], [], [])
-  | .msgPresent r _ => ([r], [], [], [])
-  | .share k dst => ([], [dst], [], [k])
-  | .hash r a b => ([r], [a, b], [], [])
-  | .mac r key data _ => ([r], [data], [], [key])
-  | .preempt r => ([r], [r], [], [])
-  | _ => ([], [], [], [])
-
-/-- The instruction has an effect beyond its registers: it reaches memory, a handle, a lock, a context or the
-    outside. -/
-def Instr.effect : Instr → Bool
-  | .const .. | .arith .. | .jump _ | .branch .. | .take .. | .pick .. | .clock _ | .ctEq .. | .assert _
-  | .msgPayload .. | .msgPresent .. | .hash .. | .fence _ | .flushTiming | .mark _ | .require _ | .load .. => false
-  | _ => true
 
 /-- What the legs follow of one context beyond the machine, with answers named by `α`: the label of each number
     and handle register with the control it was written under, the answers each depends on, the open branches
@@ -100,6 +55,10 @@ variable {α : Type}
 def Shadow.empty : Shadow α :=
   ⟨fun _ => 0, fun _ => 0, fun _ => [], fun _ => [], [], fun _ => none, fun _ => 0, 0, fun _ => [], 0, 0, []⟩
 
+/-- The shadow of a context from the control it starts with: its registers hold what the loader, or a crash, left in
+    them, with the labels that carries, so an effect that reads one before the code wrote it is judged by them. -/
+def Shadow.start (lab capLab : Reg → Nat) : Shadow α := { Shadow.empty with lab, capLab }
+
 /-- A register a fault of the processor set carries a value of the fault's choosing, not the program's:
     taint it with bit 64, so no flow from it reaches a cell or channel below that bit (`FlowsKept`), and
     record the phantom answer `ph` (one no take produced: on A the phantom tag, on B an event index
@@ -118,10 +77,10 @@ def Shadow.taintReg (sh : Shadow α) (ph : α) (r : Reg) : Shadow α :=
 def Shadow.clearMem (sh : Shadow α) (b sz : Nat) : Shadow α :=
   { sh with memAns := fun x => if b ≤ x ∧ x < b + sz then [] else sh.memAns x }
 
-/-- The shadow a crash leaves: nothing but the answers of the words of durable memory (`inDur`), which keep
-    their contents across it. -/
-def Shadow.keepDur (sh : Shadow α) (inDur : Nat → Bool) : Shadow α :=
-  { Shadow.empty with
+/-- The shadow a crash leaves: the labels of the control the context restarts with (`lab`, `capLab`) and the answers of
+    the words of durable memory (`inDur`), which keep their contents across it. -/
+def Shadow.keepDur (sh : Shadow α) (inDur : Nat → Bool) (lab capLab : Reg → Nat) : Shadow α :=
+  { Shadow.start lab capLab with
     memAns := fun x => if inDur x then sh.memAns x else []
     faultsTo := sh.faultsTo
     shape := sh.shape
@@ -201,8 +160,7 @@ def Step.shapeContrib : Step → Nat
 def Shadow.step (sh0 : Shadow α) (pc : Nat) (ins : Instr) (join : Option Nat) (post : Reg → Nat)
     (postCap : Reg → Nat)
     (msgAns : Reg → List α) (took : Option (Nat × Option α)) (words : List Nat)
-    (tookLab freeLab : Nat)
-    (ph : α) (phQ : Nat) : Shadow α :=
+    (freeLab : Nat) (ph : α) (phQ : Nat) : Shadow α :=
   let sh0 := sh0.at pc
   let as0 := sh0.inAns ins msgAns
   let sh := match ins, words with
@@ -228,12 +186,12 @@ def Shadow.step (sh0 : Shadow α) (pc : Nat) (ins : Instr) (join : Option Nat) (
       shape := sh.shape ||| lb
       shapeAns := sh.shapeAns ++ sh0.shapeAnsOf ins msgAns }
   | .take m _ =>
-    let sh := { sh with msgLab := fun x => if x = m then lb ||| sh.course ||| tookLab else sh.msgLab x }
+    let sh := { sh with msgLab := fun x => if x = m then lb ||| sh.course else sh.msgLab x }
     match took with
     | some (q, a) => { sh with taken := fun x => if x = q then a else sh.taken x }
     | none => sh
   | .clock r => { sh with
-      lab := fun q => if q = r then post q ||| lb ||| sh.course ||| (1 <<< 64) else sh.lab q,
+      lab := fun q => if q = r then post q ||| lb ||| sh.course else sh.lab q,
       ans := fun q => if q = r then ph :: as else sh.ans q,
       taken := fun x => if x = phQ then some ph else sh.taken x }
   | _ =>
@@ -332,9 +290,9 @@ def lastTakenTagged (s : State) (ep : Nat) (c : Ctx) : List Ans :=
     | none => none).foldr (fun a acc => if acc.any (fun a' => a'.qid == a.qid) then acc else a :: acc) []
 
 /-- The shadow of each context after the first `k` steps of a trace of A from `u₀`: a step of a context moves its
-    shadow, and a crash starts every shadow anew. -/
+    shadow, and a crash starts every shadow anew, from the control it leaves. -/
 noncomputable def shadowOf (code : Code) (u₀ : CSys) (tr : List (Option CEv × CSys)) : Nat → Ctx → Shadow Ans
-  | 0, _ => Shadow.empty
+  | 0, c => .start (u₀.ctl c).lab (u₀.ctl c).capLab
   | k + 1, c =>
     match (tr[k]?).map Prod.fst with
     | some (some (.act c' r _ _ _ _ _)) =>
@@ -349,9 +307,6 @@ noncomputable def shadowOf (code : Code) (u₀ : CSys) (tr : List (Option CEv ×
               | .take _ q => some (l.reg q, newestTagged (preState u₀ tr k).ref (crashEpoch tr k) c (l.reg q))
               | _ => none)
             (ins.memWords (fun r => (l.cap r).loc) l.addr)
-            (match ins with
-              | .take _ q => ((newestReceived (preState u₀ tr k).ref c (l.reg q)).elim 0 Msg.label)
-              | _ => 0)
             (match ins with
               | .free kk | .grant kk _ _ | .share kk _ | .quarantine kk | .revoke kk | .protect kk =>
                   cellLabel (preState u₀ tr k).ref (l.cap kk)
@@ -403,8 +358,10 @@ noncomputable def shadowOf (code : Code) (u₀ : CSys) (tr : List (Option CEv ×
         | none, _ => shC
     | some (some (.env .crash)) =>
       (shadowOf code u₀ tr k c).keepDur (preState u₀ tr k).ref.inDurable
+        ((preState u₀ tr (k + 1)).ctl c).lab ((preState u₀ tr (k + 1)).ctl c).capLab
     | some (some (.env .crashWarm)) =>
       (shadowOf code u₀ tr k c).keepDur (preState u₀ tr k).ref.inDurable
+        ((preState u₀ tr (k + 1)).ctl c).lab ((preState u₀ tr (k + 1)).ctl c).capLab
     | some (some (.glitch c' _ r _ _)) =>
       if c' = c then (shadowOf code u₀ tr k c).taintReg .phantom r else shadowOf code u₀ tr k c
     | some (some (.glitchPc c' _ r _ _ npc)) =>
@@ -423,12 +380,12 @@ noncomputable def shadowOf (code : Code) (u₀ : CSys) (tr : List (Option CEv ×
     | _ => shadowOf code u₀ tr k c
 
 /-- Flows through control in A: every effect, with what it reads and its open control, stays within the
-    level of its observers: a send within its channel, a question at level zero, a write/end/erasure/
+    level of its observers: a send within its channel's level, a question at level zero, a write/end/erasure/
     narrowing/wrap/handle-passing within its cell (a write under control above zero only into a cell of
     the context's own domain), a creation within the cell's label, a domain change within that domain's
-    level, a clock-read value at the top bit, and a start/join/lock/unlock/end/forced-exit only at level
+    level, and a start/join/lock/unlock/end/forced-exit only at level
     zero with course at level zero (no branch on higher data since the start). -/
-def FlowsKept (step : CSys → Option CEv → CSys → Prop) (code : Code) (level : Nat → Nat) (u₀ : CSys) : Prop :=
+def FlowsWithin (step : CSys → Option CEv → CSys → Prop) (code : Code) (level chan : Nat → Nat) (u₀ : CSys) : Prop :=
   ∀ tr, Trace step u₀ tr → ∀ k c r v d cell w rd ins, (tr[k]?).map Prod.fst = some (some (.act c r v d cell w rd)) →
     code.instr ((preState u₀ tr k).ctl c).pc = some ins →
     let u := preState u₀ tr k
@@ -436,7 +393,7 @@ def FlowsKept (step : CSys → Option CEv → CSys → Prop) (code : Code) (leve
     let sh := (shadowOf code u₀ tr k c).at l.pc
     let lb := sh.inLab ins
     match ins with
-    | .send qid payload label ch released _ => Flows (sh.sendLab qid payload label released (l.rel payload)) ch
+    | .send qid payload label ch released _ => Flows (sh.sendLab qid payload label released (l.rel payload)) (chan ch)
     | .ask _ => (sh.course ||| lb) = 0
     | .alloc _ _ label .. => Flows (lb ||| u.ref.shapeLab) label
     | .allocS _ _ _ label .. => Flows (lb ||| u.ref.shapeLab) label
@@ -451,7 +408,14 @@ def FlowsKept (step : CSys → Option CEv → CSys → Prop) (code : Code) (leve
     | .wrap h d => Flows lb (cellLabel u.ref (l.cap h)) ∧ Flows lb (cellLabel u.ref (l.cap d))
     | .switchDomain dm => Flows lb (level dm)
     | .spawn .. | .join _ | .lock .. | .unlock _ | .stop | .preempt _ => (sh.course ||| lb) = 0
-    | _ => True
+    | .const .. | .arith .. | .jump _ | .branch .. | .load .. | .fence _ | .take .. | .pick .. | .clock _ | .ctEq ..
+    | .mark _ | .require _ | .assert _ | .msgPayload .. | .msgPresent .. | .hash .. | .flushTiming => True
+
+/-- The effects of A stay within their levels (`FlowsWithin`), and the text writes every register before it reads it
+    (`Code.WritesFirst`): both runs the relational legs compare hold what the same loader or crash left, so those legs
+    do not see it shown by an address, a branch or a time. -/
+def FlowsKept (step : CSys → Option CEv → CSys → Prop) (code : Code) (level chan : Nat → Nat) (u₀ : CSys) : Prop :=
+  code.WritesFirst ∧ FlowsWithin step code level chan u₀
 
 /-- The last take of the tagged receipt `a`'s own receiving context in A at step `k`, symmetrically
     to B (`TakenByB` binds the same origin by its receive event): a program context's is its shadow's

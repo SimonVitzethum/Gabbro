@@ -37,6 +37,8 @@ def DeclLine.key : DeclLine → Option (Nat × Nat)
   | .label q _ => some (20, q)
   | .durable _ _ => some (21, 0)
   | .entry c _ => some (22, c)
+  | .reveal c _ => some (23, c)
+  | .channel n _ _ => some (24, n)
   | .row _ | .recover _ | .release _ _ | .deterministic | .ends .. | .terminates _ | .switch _ _
     | .isolated _ => none
 
@@ -66,7 +68,8 @@ def deviceQuestionsDisjoint (ps₁ ps₂ : List Nat) : Prop :=
     non-degenerate (ending `0 < p ≤ r`, privacy `0 < r ≤ p`, guessing `p < r` with `0 < k`, share >0;
     ending-time counts ≥1 step); random weights sum >0, number ≤ `2 ^ 64`; guessing only of random
     questions, privacy only of non-random; no entry names an outside party, no shared entry line; no item
-    twice (`DeclLine.key`); privacy/guessing answers above-lowest and outside-unreadable; recovery only
+    twice (`DeclLine.key`); a channel's party is a declared party or device that may read its
+    level; privacy/guessing answers above-lowest and outside-unreadable; recovery only
     with a positive durable region holding every atom's words; asking devices declare queue base, two
     asking devices' progressions disjoint; monitor secure ≠ normal; no correctable parameter zero; device
     base >0; every word < `2 ^ 64`; sends+asks both-or-neither; row kinds in `rowKinds` (0–31),
@@ -120,6 +123,7 @@ def DeclsWellFormed (text : String) : Prop :=
     (∀ c n, some (DeclLine.outside c n) ∈ declsOf text → c < 2 ^ 64 ∧ n < 2 ^ 64) ∧
     (∀ c d, some (DeclLine.domain c d) ∈ declsOf text → c < 2 ^ 64 ∧ d < 2 ^ 64) ∧
     (∀ c ch, some (DeclLine.release c ch) ∈ declsOf text → c < 2 ^ 64 ∧ ch < 2 ^ 64) ∧
+    (∀ c n, some (DeclLine.reveal c n) ∈ declsOf text → c < 2 ^ 64 ∧ n < 2 ^ 64) ∧
     (∀ d n, some (DeclLine.level d n) ∈ declsOf text → d < 2 ^ 64 ∧ n < 2 ^ 64) ∧
     (∀ q ws, some (DeclLine.random q ws) ∈ declsOf text → q < 2 ^ 64 ∧ ∀ w ∈ ws, w < 2 ^ 64) ∧
     (∀ c n p r, some (DeclLine.ends c n p r) ∈ declsOf text → c < 2 ^ 64 ∧ n < 2 ^ 64 ∧ r < 2 ^ 64) ∧
@@ -147,6 +151,9 @@ def DeclsWellFormed (text : String) : Prop :=
     (∀ c l, some (DeclLine.entry c l) ∈ declsOf text → c < 2 ^ 64 ∧ l < 2 ^ 64) ∧
     (∀ d e, some (DeclLine.switch d e) ∈ declsOf text → d < 2 ^ 64 ∧ e < 2 ^ 64) ∧
     (∀ n, some (DeclLine.isolated n) ∈ declsOf text → n < 2 ^ 64) ∧
+    (∀ n p l, some (DeclLine.channel n p l) ∈ declsOf text → n < 2 ^ 64 ∧ p < 2 ^ 64 ∧ l < 2 ^ 64 ∧
+      ((∃ k, some (DeclLine.outside p k) ∈ declsOf text ∧ Flows l k) ∨
+        ∃ dv ps, some (DeclLine.device dv p ps) ∈ declsOf text ∧ Flows l (levelOfText text (domainsOfText text p)))) ∧
     ((declLines text).filterMap DeclLine.key).Nodup ∧
     (∀ q p r c k, (some (DeclLine.privacy q p r) ∈ declsOf text ∨ ∃ g, some (DeclLine.guess q p r g) ∈ declsOf text) →
       some (DeclLine.outside c k) ∈ declsOf text → ¬ Flows (labelOfText text q) k) ∧

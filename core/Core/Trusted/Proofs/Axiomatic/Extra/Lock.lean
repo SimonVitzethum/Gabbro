@@ -245,7 +245,7 @@ theorem xRank_lockFifo : LockFifo xRank := by
 
 /-- The rank run keeps every one of the nineteen guarantees of B. -/
 theorem xRank_guarantees : ∀ j, j < guaranteeCount →
-    (GuaranteeList xRank (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true)[j]! := by
+    (GuaranteeList xRank (fun ch => ch) (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true)[j]! := by
   intro j hj
   have hj' : j < 19 := hj
   interval_cases j
@@ -312,7 +312,7 @@ theorem xRank_guarantees : ∀ j, j < guaranteeCount →
   · exact xRank_lockDiscipline
   · intro i e a c m he hcite _
     rcases xRank_cases _ _ he with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> cases hcite
-  · intro i c a b dur fa fb n hi _
+  · intro i c a b dur fa fb told n hi _
     rcases xRank_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c m ch r a hi
     rcases xRank_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -324,7 +324,7 @@ theorem xRank_guarantees : ∀ j, j < guaranteeCount →
       rcases xRank_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i c key dest hi
       rcases xRank_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · intro i c a b dur fa fb hct
+    · intro i c a b dur fa fb told hct
       rcases xRank_cases _ _ hct with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i c key dest hi
       rcases xRank_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -354,7 +354,7 @@ theorem extraRank : ∀ j, j < 20 → j + 19 ≠ 31 → (bExtraList xRank PRank)
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
     | exact outsideCleared_of rfl rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
-    | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
+    | exact releasesDeclared_all _ (Nat.le_of_ble_eq_true rfl) | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
     | exact switchesDeclared_of rfl | exact faithfulB_of rfl | exact joinEnded_of rfl

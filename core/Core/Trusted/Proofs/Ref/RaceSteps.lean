@@ -110,7 +110,7 @@ theorem raceFree_of_cells {init : State} {run : Run} (h : (run.filter Step.touch
   rintro i j (⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, ha, hb, ⟨_, hctx, _⟩, _, _, _⟩ | ⟨u, e, hu, he, _, _, hij, _⟩ |
     ⟨cw, key, dest, e, hw, he, _, hij, _⟩ | ⟨ca, va, eva, aa, da, ce, ee, hacc, here, _, _, _, _⟩ |
     ⟨ri, l, c2, v2, e2, a2, d2, hri, htouch, hj5, _, _, _, _⟩ | ⟨ri, rj, l, hri, hrj, hw6, ht6, hne6, _, _⟩ |
-    ⟨c7, a7, b7, d7, e, hi7, he, _, hij, _⟩ | ⟨c8, key8, n8, p8, al8, d8, e, hi8, he, _, hij, _⟩ |
+    ⟨c7, a7, b7, d7, t7, e, hi7, he, _, hij, _⟩ | ⟨c8, key8, n8, p8, al8, d8, e, hi8, he, _, hij, _⟩ |
     ⟨ri9, l9, c9, e9, hri9, ht9, hj9, _, _, _⟩ |
     ⟨c10, v10, ev10, a10, d10, l10, cw10, vw10, ew10, ha10, hb10, _, _, _, _, _, _⟩ |
     ⟨l11, cw11, vw11, ew11, c11, v11, ev11, a11, d11, ha11, hb11, _, _, _, _, _, _⟩ |

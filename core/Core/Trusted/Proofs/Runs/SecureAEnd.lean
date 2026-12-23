@@ -68,9 +68,9 @@ theorem secureAEnd_extension_erfuellbar :
       (aReadOf tr').lowInputs declIso.outside declIso.clearance hwEnd.wall hwEnd.isolated 0 =
         (aReadOf tr).lowInputs declIso.outside declIso.clearance hwEnd.wall hwEnd.isolated 0 ∧
       noiseOf tr' = noiseOf tr ∧
-      (aReadOf tr').lowOutputs hwEnd declIso.outside hwEnd.confined declIso.clearance declIso.release
+      (aReadOf tr').lowOutputs hwEnd declIso.outside hwEnd.confined declIso.clearance declIso.release declIso.channelLevel
           declIso.level hwEnd.isolated 0 =
-        (aReadOf tr).lowOutputs hwEnd declIso.outside hwEnd.confined declIso.clearance declIso.release
+        (aReadOf tr).lowOutputs hwEnd declIso.outside hwEnd.confined declIso.clearance declIso.release declIso.channelLevel
           declIso.level hwEnd.isolated 0 ∧
       sharedSeen hwEnd tr' = sharedSeen hwEnd tr ∧
       enabledChanges aEndCode declIso hwEnd aU0 0 tr' = enabledChanges aEndCode declIso hwEnd aU0 0 tr ∧
@@ -80,9 +80,9 @@ theorem secureAEnd_extension_erfuellbar :
           (aReadOf z').lowInputs declIso.outside declIso.clearance hwEnd.wall hwEnd.isolated 0 =
             (aReadOf z).lowInputs declIso.outside declIso.clearance hwEnd.wall hwEnd.isolated 0 ∧
           noiseOf z' = noiseOf z ∧
-          (aReadOf z').lowOutputs hwEnd declIso.outside hwEnd.confined declIso.clearance declIso.release
+          (aReadOf z').lowOutputs hwEnd declIso.outside hwEnd.confined declIso.clearance declIso.release declIso.channelLevel
               declIso.level hwEnd.isolated 0 =
-            (aReadOf z).lowOutputs hwEnd declIso.outside hwEnd.confined declIso.clearance declIso.release
+            (aReadOf z).lowOutputs hwEnd declIso.outside hwEnd.confined declIso.clearance declIso.release declIso.channelLevel
               declIso.level hwEnd.isolated 0 ∧
           sharedSeen hwEnd z' = sharedSeen hwEnd z ∧
           enabledChanges aEndCode declIso hwEnd aU0 0 z' = enabledChanges aEndCode declIso hwEnd aU0 0 z) ∧
@@ -91,9 +91,9 @@ theorem secureAEnd_extension_erfuellbar :
           (aReadOf z').lowInputs declIso.outside declIso.clearance hwEnd.wall hwEnd.isolated 0 =
             (aReadOf z).lowInputs declIso.outside declIso.clearance hwEnd.wall hwEnd.isolated 0 ∧
           noiseOf z' = noiseOf z ∧
-          (aReadOf z').lowOutputs hwEnd declIso.outside hwEnd.confined declIso.clearance declIso.release
+          (aReadOf z').lowOutputs hwEnd declIso.outside hwEnd.confined declIso.clearance declIso.release declIso.channelLevel
               declIso.level hwEnd.isolated 0 =
-            (aReadOf z).lowOutputs hwEnd declIso.outside hwEnd.confined declIso.clearance declIso.release
+            (aReadOf z).lowOutputs hwEnd declIso.outside hwEnd.confined declIso.clearance declIso.release declIso.channelLevel
               declIso.level hwEnd.isolated 0 ∧
           sharedSeen hwEnd z' = sharedSeen hwEnd z ∧
           enabledChanges aEndCode declIso hwEnd aU0 0 z' = enabledChanges aEndCode declIso hwEnd aU0 0 z) := by
@@ -155,9 +155,9 @@ theorem secureAEnd_extension_erfuellbar :
         obtain ⟨c, m, rfl, hlabel⟩ := hE' e he
         exact ⟨c, AB.toMessage m, rfl, hlabel⟩
     have houtZ : (aReadOf (aTrEndZ ++ suf')).lowOutputs hwEnd declIso.outside hwEnd.confined
-          declIso.clearance declIso.release declIso.level hwEnd.isolated 0 =
+          declIso.clearance declIso.release declIso.channelLevel declIso.level hwEnd.isolated 0 =
         (aReadOf aTrEndZ).lowOutputs hwEnd declIso.outside hwEnd.confined
-          declIso.clearance declIso.release declIso.level hwEnd.isolated 0 := by
+          declIso.clearance declIso.release declIso.channelLevel declIso.level hwEnd.isolated 0 := by
       obtain ⟨E', hEv, hE'⟩ := aReadOf_append (tr := aTrEndZ) (suf := suf')
         (P := fun m => m.label = 1) (fun p hp => by
           obtain ⟨c, m, h1, h2, -⟩ := hsuf'prop p hp
@@ -179,9 +179,9 @@ theorem secureAEnd_extension_erfuellbar :
         obtain ⟨c, m, rfl, hlabel⟩ := hE' e he
         exact ⟨c, AB.toMessage m, rfl, hlabel⟩
     have houtS : (aReadOf (aTrEndS ++ suf)).lowOutputs hwEnd declIso.outside hwEnd.confined
-          declIso.clearance declIso.release declIso.level hwEnd.isolated 0 =
+          declIso.clearance declIso.release declIso.channelLevel declIso.level hwEnd.isolated 0 =
         (aReadOf aTrEndS).lowOutputs hwEnd declIso.outside hwEnd.confined
-          declIso.clearance declIso.release declIso.level hwEnd.isolated 0 := by
+          declIso.clearance declIso.release declIso.channelLevel declIso.level hwEnd.isolated 0 := by
       obtain ⟨E', hEv, hE'⟩ := aReadOf_append (tr := aTrEndS) (suf := suf)
         (P := fun m => m.label = 1) (fun p hp => by
           obtain ⟨c, m, h1, h2, -⟩ := hclass p hp
@@ -272,9 +272,9 @@ theorem secureAEnd_extension_erfuellbar :
         obtain ⟨c, m, rfl, hlabel⟩ := hE' e he
         exact ⟨c, AB.toMessage m, rfl, hlabel⟩
     have houtZ : (aReadOf (aTrEndZ ++ suf')).lowOutputs hwEnd declIso.outside hwEnd.confined
-          declIso.clearance declIso.release declIso.level hwEnd.isolated 0 =
+          declIso.clearance declIso.release declIso.channelLevel declIso.level hwEnd.isolated 0 =
         (aReadOf aTrEndZ).lowOutputs hwEnd declIso.outside hwEnd.confined
-          declIso.clearance declIso.release declIso.level hwEnd.isolated 0 := by
+          declIso.clearance declIso.release declIso.channelLevel declIso.level hwEnd.isolated 0 := by
       obtain ⟨E', hEv, hE'⟩ := aReadOf_append (tr := aTrEndZ) (suf := suf')
         (P := fun m => m.label = 1) (fun p hp => by
           obtain ⟨c, m, h1, h2, -⟩ := hclass' p hp
@@ -296,9 +296,9 @@ theorem secureAEnd_extension_erfuellbar :
         obtain ⟨c, m, rfl, hlabel⟩ := hE' e he
         exact ⟨c, AB.toMessage m, rfl, hlabel⟩
     have houtS : (aReadOf (aTrEndS ++ suf)).lowOutputs hwEnd declIso.outside hwEnd.confined
-          declIso.clearance declIso.release declIso.level hwEnd.isolated 0 =
+          declIso.clearance declIso.release declIso.channelLevel declIso.level hwEnd.isolated 0 =
         (aReadOf aTrEndS).lowOutputs hwEnd declIso.outside hwEnd.confined
-          declIso.clearance declIso.release declIso.level hwEnd.isolated 0 := by
+          declIso.clearance declIso.release declIso.channelLevel declIso.level hwEnd.isolated 0 := by
       obtain ⟨E', hEv, hE'⟩ := aReadOf_append (tr := aTrEndS) (suf := suf)
         (P := fun m => m.label = 1) (fun p hp => by
           obtain ⟨c, m, h1, h2, -⟩ := hsufprop p hp
@@ -366,9 +366,9 @@ theorem secureAEnd_realExtension_erfuellbar :
         (aReadOf (aTrEndZ.take 10 ++ suf')).lowInputs declIso.outside declIso.clearance hwEnd.wall hwEnd.isolated 0 ∧
       noiseOf (aTrEndS.take 7 ++ suf) = noiseOf (aTrEndZ.take 10 ++ suf') ∧
       (aReadOf (aTrEndS.take 7 ++ suf)).lowOutputs hwEnd declIso.outside hwEnd.confined
-          declIso.clearance declIso.release declIso.level hwEnd.isolated 0 =
+          declIso.clearance declIso.release declIso.channelLevel declIso.level hwEnd.isolated 0 =
         (aReadOf (aTrEndZ.take 10 ++ suf')).lowOutputs hwEnd declIso.outside hwEnd.confined
-          declIso.clearance declIso.release declIso.level hwEnd.isolated 0 ∧
+          declIso.clearance declIso.release declIso.channelLevel declIso.level hwEnd.isolated 0 ∧
       sharedSeen hwEnd (aTrEndS.take 7 ++ suf) = sharedSeen hwEnd (aTrEndZ.take 10 ++ suf') ∧
       enabledChanges aEndCode declIso hwEnd aU0 0 (aTrEndS.take 7 ++ suf) =
         enabledChanges aEndCode declIso hwEnd aU0 0 (aTrEndZ.take 10 ++ suf') ∧

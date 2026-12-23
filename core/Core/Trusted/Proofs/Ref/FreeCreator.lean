@@ -18,7 +18,7 @@ namespace Gabbro.Core.Ref
 theorem memorySafeAt_free_of_creator {s : State} {c : Ctx} {via : Cap} {d shp : Nat}
     (hU : Usable s c via) (hc : s.creator via.loc via.gen = c) :
     memorySafeAt s (.free c via d shp) :=
-  ⟨hU, Or.inr hc⟩
+  Or.inl ⟨hU, Or.inr hc⟩
 
 /-- A free through a usable read-only handle by a context that did not create the
     cell does not satisfy `memorySafeAt`. -/
@@ -26,11 +26,12 @@ theorem not_memorySafeAt_free_of_noncreator {s : State} {c : Ctx} {via : Cap} {d
     (hU : Usable s c via) (hw : via.write = false) (hc : s.creator via.loc via.gen ≠ c) :
     ¬ memorySafeAt s (.free c via d shp) := by
   intro h
-  obtain ⟨-, h2⟩ := h
-  rcases h2 with h2 | h2
+  rcases h with ⟨-, h2 | h2⟩ | ⟨h2, -⟩
   · rw [hw] at h2
     cases h2
   · exact hc h2
+  · rw [hw] at h2
+    cases h2
 
 /-- The one live cell of the creator pair, at base `0` with generation `0`. -/
 def freeCreatorCell : Cell where

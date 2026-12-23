@@ -16,7 +16,7 @@ theorem CryptoHygienic.mk_of_allSteps {init : State} {steps : Run}
   refine ⟨ha, ?_, ?_, ?_⟩
   · intro i j _ _ _ _ _ ev _ _ hi
     exact absurd hi (h i _ _ _)
-  · intro i j _ _ _ _ a b _ hi
+  · intro i j _ _ _ _ a b _ _ hi
     exact absurd hi (h i _ _ _)
   · intro i j _ _ _ _ via hi
     exact absurd hi (h i _ _ _)

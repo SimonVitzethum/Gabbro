@@ -37,11 +37,11 @@ def CodeModel.NonVacuousHead (M : CodeModel) : Prop :=
     Trace (M.step p h) (M.init p) tr ∧
     ¬ (M.readOf p tr).SecretsZero (M.decl p).outside (M.decl p).clearance ℓ ∧ ∃ c ch q v t,
       (Obs.sent c ch q v, t) ∈ (M.readOf p tr).lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance
-        (M.decl p).release (M.decl p).level h.isolated ℓ) ∧
+        (M.decl p).release (M.decl p).channelLevel (M.decl p).level h.isolated ℓ) ∧
   (∃ p h ℓ x, M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧ M.execsB p h x ∧
     ¬ x.SecretsZero (M.decl p).outside (M.decl p).clearance ℓ ∧
     ∃ c ch q v t, (Obs.sent c ch q v, t) ∈ x.lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance
-      (M.decl p).release (M.decl p).level h.isolated ℓ) ∧
+      (M.decl p).release (M.decl p).channelLevel (M.decl p).level h.isolated ℓ) ∧
   (∃ p os hw ℓ tr, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧ S.Runs (M.simage p) os hw tr ∧
     (∃ y ∈ S.inputs (M.simage p) false ℓ tr, y.2.1 ≠ 0) ∧
     ∃ ch q v b t, S.SObs.out ch q v b t ∈ S.observe (M.simage p) hw ℓ tr) ∧
@@ -77,7 +77,7 @@ def CodeModel.NonVacuousHead (M : CodeModel) : Prop :=
     h.faults = h'.faults ∧ h.cpuFaults = h'.cpuFaults ∧ h.crashes = h'.crashes ∧ h.pageWords = h'.pageWords ∧
     (h'.mca = true → h.mca = true) ∧ Code.ClockFree (M.code p) ∧
     (∃ pc ins w v s t e c, (M.code p).instr pc = some ins ∧ (s.ctl c).pc = pc ∧
-      w = s.uarch (h.timingCell (s.ref.dom c)) ∧ v = ctlView (s.ctl c) ins ∧
+      w = s.uarch (h.timingCell (s.ref.dom c)) ∧ v = ctlView s.ref (s.ctl c) ins ∧
       h.dur ins w v ≠ h'.dur ins w v ∧ Reaches (M.step p h) (M.init p) s ∧
       M.step p h s (some e) t ∧ Step.tick c (h.dur ins w v) ins.readsArrival ∈ CEv.emit e)) ∧
   -- The A-to-B coupling is witnessed jointly: one accepted text and hardware stand under an A
@@ -238,12 +238,13 @@ def CodeModel.NonVacuousHead (M : CodeModel) : Prop :=
     fun _ _ _ _ => ⟨false, false, false,
     false, false, false⟩, fun _ _ => none,
       fun _ _ => 0, fun _ => ⟨false, false, false, false, false, false⟩, fun _ _ regs _ => regs, fun _ _ _ f =>
-        f, fun _ _ => false, fun _ _ _ => none, fun _ => false, true, 1, true, fun _ => 0, true, true⟩
+        f, fun _ _ => false, fun _ _ _ => none, fun _ => false, true, 1, true, fun _ => 0, true, true,
+      fun _ _ => false, fun _ _ => none, fun _ _ => false, [], fun _ _ => none⟩
       ⟨false, false, none, false, fun _ _ => 0, fun _ _ => 0, fun _ _ => 0, fun _ => 0, fun _ => 0,
         false, false, false, false,
         false, false, fun _ => false, 4096,
           false, false, false, true, true, true, true, false, false, false, fun _ => false, false, true,
-          false, false, false, fun _ => false⟩).length →
+          false, false, false, fun _ => false, fun _ _ => false⟩).length →
     ∃ p os hw, ¬ M.accepts p ∧ WellFormedText p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
       ¬ (sImageList (M.simage p) os hw).getD j True)
 

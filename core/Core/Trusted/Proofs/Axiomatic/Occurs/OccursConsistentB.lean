@@ -54,10 +54,10 @@ theorem occursCryptoHygiene : CryptoHygiene occursX := by
   · intro i c key nonce purpose algo d nf hev
     obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqCrypto i c key nonce purpose algo d nf hev
     have hC9 : occursX.Created 9 300 1 0 0 0 .key 5 := Or.inl ⟨0, 0, _, _, rfl⟩
-    refine ⟨?_, ?_, ?_, ?_⟩
+    refine ⟨?_, ?_, fun _ => rfl, ?_, ?_⟩
     · exact ⟨9, 1, 0, 0, hC9, by decide⟩
     · rfl
-    · intro _ j c' key' nonce' purpose' algo' d' nf' hne hej
+    · intro _ _ j c' key' nonce' purpose' algo' d' nf' hne hej
       exact Or.inl fun _ => hne (uniqCrypto j c' key' nonce' purpose' algo' d' nf' hej).1
     · intro nl v hn
       cases hn
@@ -70,8 +70,8 @@ theorem occursCryptoHygiene : CryptoHygiene occursX := by
     · exact ⟨100, 1, 0, 0, 0, .data, 0, 1, hD1, by decide, by decide, liveH0at15, by decide, occursH0, holdsH0wrap,
         rfl, rfl, rfl⟩
     · exact True.intro
-  · intro i c a b dur fa fb hev
-    obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqCtEq i c a b dur fa fb hev
+  · intro i c a b dur fa fb told hev
+    obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqCtEq i c a b dur fa fb told hev
     constructor <;> intro n size owner label purpose hc
     · have ha' : ∃ c dur ly shp, occursX.event n =
         some (.alloc c 100 size 0 owner label .key purpose dur ly shp) := by
@@ -135,9 +135,9 @@ theorem occursCryptoHygiene : CryptoHygiene occursX := by
     obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqWrap i c key dest hi
     obtain ⟨rfl, rfl, rfl, _, _⟩ := uniqAccess j h e a d hj
     exact absurd hb (by omega)
-  · intro i c key dest j c' a b dur fa fb hi hj _ hor
+  · intro i c key dest j c' a b dur fa fb told hi hj _ hor
     obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqWrap i c key dest hi
-    obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqCtEq j c' a b dur fa fb hj
+    obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqCtEq j c' a b dur fa fb told hj
     rcases hor with ⟨_, hne⟩ | ⟨_, hne⟩ <;> exact (hne rfl).elim
   · refine ⟨⟨?_, ?_⟩, ?_⟩
     · intro i c key dest j c' hh hi hj hb _
@@ -200,7 +200,7 @@ theorem occursBudgetsMet : BudgetsMet occursX (fun _ => none) := by
   cases hb'
 
 /-- The witness run is consistent. -/
-theorem occursConsistent : Consistent occursX (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true :=
+theorem occursConsistent : Consistent occursX (fun ch => ch) (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true :=
   ⟨occursWf, occursSpatial, occursTemporal, occursDisjoint, occursRaceFree, occursCurrent,
     occursNoLeak, occursConfined, occursLockDiscipline, occursAskProvenance,
     occursConstTime, occursNoDownFlow, occursCryptoHygiene, occursErasure, occursBudgetsMet,

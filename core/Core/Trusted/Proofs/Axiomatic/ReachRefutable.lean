@@ -22,7 +22,7 @@ def noReachDecl : Decl := { probDecl [] with reach := fun _ => some ([], []) }
 theorem reachKept_refutable :
     ¬ ReachKept noReachDecl (State.empty fun _ => 0) [.send 0 ⟨0, 0, 0⟩ 0 false none] := by
   intro h
-  have h0 := h 0 _ List.getElem?_cons_zero ([], []) rfl
+  have h0 := (h 0 _ List.getElem?_cons_zero).2 ([], []) rfl
   cases h0
 
 end Gabbro.Core.Ref
@@ -34,9 +34,9 @@ open Gabbro.Core.Ref
 /-- A send of a context with an empty reach breaks reach in B. -/
 theorem execution_reachKept_refutable :
     ¬ (Execution.ofList [.send 0 ⟨0, 0, 0⟩ 0 false none] fun _ => 0).ReachKept (fun _ => some ([], []))
-      fun _ => false := by
+      (fun _ => false) (fun _ => some (1, 0)) (fun _ => []) := by
   intro h
-  have h0 := h 0 _ List.getElem?_cons_zero ([], []) rfl
+  have h0 := (h 0 _ List.getElem?_cons_zero).2 ([], []) rfl
   cases h0
 
 /-- The execution whose only event is a fault of the memory. -/
@@ -63,7 +63,8 @@ theorem faultsMasked_refutable : ¬ FaultsMasked (fun x => x = faultOnly) (fun _
 
 /-- The empty execution. -/
 def noEventExec : Execution :=
-  ⟨0, fun _ => none, fun _ _ => False, fun _ _ => False, fun _ => 0, none, fun _ => 0, fun _ => 0⟩
+  ⟨0, fun _ => none, fun _ _ => False, fun _ _ => False, fun _ => 0, none, fun _ => 0, fun _ => 0,
+    fun _ => none⟩
 
 /-- Predicate nonemptiness only (not the goal leg's premise bundle; see the bundle lemma below): the widened
     `FaultsMasked` over the two-element set of the faulty and the empty execution, with a bound of one fault. -/
@@ -308,7 +309,7 @@ theorem FaultsMasked_erfuellbar :
     bufferSampling := false, specBarrier := true, specFollowsCode := true, rsbSafe := true, bhiSafe := true,
     divStaleSafe := true, cpuFaults := false,
     faults := true, crashes := false, dmaCoherent := true, iommuFlushOnRevoke := true,
-    persistAtomic8 := true, blindHost := false, specWindow := 0, stableHw := true, noPartialReset := true } with hhdef
+    persistAtomic8 := true, blindHost := false, domLevel := fun _ => 0, reveals := fun _ => 0, freeTold := false, specWindow := 0, stableHw := true, noPartialReset := true } with hhdef
   set M : Gabbro.Core.Goal.CodeModel := {
     elaborate := fun _ => ⟨fun _ => none, fun _ => 0⟩,
     accepts := fun _ => true, siteOf := fun _ _ => none,
@@ -379,7 +380,7 @@ theorem FaultsMasked_erfuellbar :
       · exact Or.inl ⟨hlt, e1, e2, he1, he2, by rw [hctx1, hctx2], hw1, hw2⟩
       · exact absurd heq hij
       · exact Or.inr ⟨hgt, e2, e1, he2, he1, by rw [hctx2, hctx1], hw2, hw1⟩
-  refine ⟨M, "declare faults 0\n", h, rfl, ⟨?_, ?_, rfl⟩, hf,
+  refine ⟨M, "declare faults 0\n", h, rfl, ⟨?_, ?_, rfl, rfl, rfl, rfl⟩, hf,
     faultsMasked_zero hpoA, faultsMasked_zero hpoB⟩
   · intro i hi
     rw [hrows] at hi

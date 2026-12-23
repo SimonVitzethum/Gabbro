@@ -79,8 +79,9 @@ result of a release function. -/
 def Ctl.set (l : Ctl) (r : Reg) (v lb : Nat) : Ctl :=
   { l with reg := upd l.reg r (v % 2 ^ 64), lab := upd l.lab r lb, rel := upd l.rel r false }
 
-/-- Set a register to the result `v` of a release function, of label `lb`. -/
-def Ctl.setRel (l : Ctl) (r : Reg) (v lb : Nat) : Ctl := { l.set r v lb with rel := upd l.rel r true }
+/-- Set a register to the result `v` of a release function (where `rel` says so), of label `lb`. -/
+def Ctl.setRel (l : Ctl) (r : Reg) (v lb : Nat) (rel : Bool := true) : Ctl :=
+  { l.set r v lb with rel := upd l.rel r rel }
 
 /-- The label of the open control: every branch not yet joined. -/
 def Ctl.ctlLab (l : Ctl) : Nat := l.ctl.foldl (fun a e => a ||| e.1) 0
@@ -199,11 +200,12 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
           (released && l.rel payload)
           (authMsg s c l auth))) l.next
   | ask (qid : Reg) : Exec hw s c l d tl (.ask qid) (some (.ask c (l.reg qid))) l.next
+  /-- Whether an answer came is public: the register carries the label of the question's number and of the control,
+      found or not. What was taken keeps its own label, which its payload carries (`msgPayload`). -/
   | take (m : Reg) (qid : Reg) :
       Exec hw s c l d tl (.take m qid) none { l with
         msg := upd l.msg m (newestReceived s c (l.reg qid)),
-        msgLab := upd l.msgLab m (joinLabel (joinLabel (l.lab qid) ((newestReceived s c (l.reg qid)).elim 0
-          Msg.label)) l.ctlLab),
+        msgLab := upd l.msgLab m (joinLabel (l.lab qid) l.ctlLab),
         taken := upd l.taken m s.received.length,
         pc := l.pc + 1 }
   | grant (k : Reg) (dst : Reg) (auth : Option Reg) : Exec hw s c l d tl (.grant k dst auth) (some (.grant c (l.reg dst)
@@ -231,7 +233,8 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
       (some (.switchDomain c dom l.ctlLab)) l.cleared
   | clock (r : Reg) (v : Nat) : (hw.isolated (s.dom c) = true → v = s.elapsed (s.dom c)) ∧ (hw.isolated (s.dom c) =
     false → v = hw.wall tl) →
-      Exec hw s c l d tl (.clock r) (some (.clockRead c v)) (l.set r v (joinLabel (1 <<< 64) l.ctlLab)).next
+      Exec hw s c l d tl (.clock r) (some (.clockRead c v)) (l.set r v (joinLabel (hw.domLevel (s.dom c))
+        l.ctlLab)).next
   | hash (r : Reg) (a : Reg) (b : Reg) :
       Exec hw s c l d tl (.hash r a b) none (l.set r (hw.hash (l.reg a) (l.reg b)) (joinLabel (joinLabel (l.lab a)
         (l.lab b)) l.ctlLab)).next
@@ -245,10 +248,14 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
   | lockWait (lk : Nat) (rank : Nat) : s.ticket c lk = none → Exec hw s c l d tl (.lock lk rank) (some (.lockWait c lk))
     l
   | unlock (lk : Nat) : Exec hw s c l d tl (.unlock lk) (some (.lockRelease c lk)) l.next
-  | ctEq (r : Reg) (a : Reg) (b : Reg) :
-      Exec hw s c l d tl (.ctEq r a b) (some (.ctEq c (l.cap a) (l.cap b) d))
-        (l.setRel r (if s.word (l.cap a).loc = s.word (l.cap b).loc then 1 else 0)
-          (joinLabel (joinLabel (joinLabel (s.wordLabel (l.cap a) (l.cap a).loc) (s.wordLabel (l.cap b) (l.cap b).loc))
+  /-- A comparison in constant time gives one bit. In a context that declares reveals the bit is public and the step
+      records it (`told`); elsewhere it carries the labels of the words. -/
+  | ctEq (r : Reg) (a : Reg) (b : Reg) (v : Nat) : v ≤ 1 → (hw.freeTold = false ∨ hw.reveals c = 0 →
+        v = if s.word (l.cap a).loc = s.word (l.cap b).loc then 1 else 0) →
+      Exec hw s c l d tl (.ctEq r a b)
+        (some (.ctEq c (l.cap a) (l.cap b) d (if hw.reveals c = 0 then none else some v)))
+        (l.setRel r v (joinLabel (joinLabel (if hw.reveals c = 0 then
+          joinLabel (s.wordLabel (l.cap a) (l.cap a).loc) (s.wordLabel (l.cap b) (l.cap b).loc) else 0)
             (joinLabel (l.capLab a) (l.capLab b))) l.ctlLab)).next
   | mark (p : Nat) : Exec hw s c l d tl (.mark p) (some (.mark c p)) l.next
   | require (p : Nat) : Exec hw s c l d tl (.require p) (some (.require c p)) l.next
@@ -264,14 +271,15 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
   | mac (r key data : Reg) (purpose : Nat) :
       Exec hw s c l d tl (.mac r key data purpose) (some (.crypto c (l.cap key) none purpose none d))
         (l.setRel r (hw.mac (hw.keyOf (l.cap key).loc (l.cap key).gen) (l.reg data)) (joinLabel (joinLabel (l.lab data)
-          (l.capLab key)) l.ctlLab)).next
+          (l.capLab key)) l.ctlLab) (decide (¬ TagPurpose purpose))).next
   | flushTiming : Exec hw s c l d tl .flushTiming none l.next
   | preempt (r : Reg) : l.reg r ≠ c ∧ s.started (l.reg r) = true ∧ s.ended (l.reg r) = false ∧ (∀ lk rk, s.locks lk ≠
     some (l.reg r, rk)) ∧ (∀ lk, s.ticket (l.reg r) lk = none) →
       Exec hw s c l d tl (.preempt r) (some (.preempt c (l.reg r)
         (joinLabel (joinLabel ((s.held (l.reg r)).foldl (fun a h => joinLabel a (cellLabel s h)) 0) (l.lab r))
           l.ctlLab))) (l.set r (distinct (s.held (l.reg r))).length
-        (joinLabel (1 <<< 64) l.ctlLab)).next
+        (joinLabel (joinLabel (joinLabel (hw.domLevel (s.dom c)) s.shapeLab) (joinLabel
+          ((s.held (l.reg r)).foldl (fun a h => joinLabel a (cellLabel s h)) 0) (l.lab r))) l.ctlLab)).next
     /-- A failed allocation: the provider may refuse any allocation (it need not say why, and a request no base admits
       or one of size zero always fails); the instruction still runs, creates nothing, and the handle register gets
       `noCap`. -/
@@ -423,8 +431,8 @@ def visibleTo (s : State) : Option Step → Bool
   | some (.quarantine _ via shp) => s.sharedCells.contains via.loc
   | some (.revoke _ via shp) => s.sharedCells.contains via.loc
   | some (.protect _ via _) => s.sharedCells.contains via.loc
-  | some (.wrap _ _ dest) => s.sharedCells.contains dest
-  | some (.ctEq _ a b _) => s.sharedCells.contains a.loc || s.sharedCells.contains b.loc
+  | some (.wrap _ key dest) => s.sharedCells.contains key.loc || s.sharedCells.contains dest
+  | some (.ctEq _ a b _ _) => s.sharedCells.contains a.loc || s.sharedCells.contains b.loc
   | some (.crypto _ key nonce ..) =>
       s.sharedCells.contains key.loc || (match nonce with | some l => s.sharedCells.contains l | none => false)
   | some (.clause ..) => false
@@ -441,11 +449,13 @@ def touchAddr (l : Ctl) : Instr → Nat
   | _ => 0
 
 /-- What an instruction reaches besides its access: the bases of cells named by handle register (a nonce cell and a
-wrap destination included) and bookkeeping entries by number: their lines are what it touches. -/
-def cellBases (l : Ctl) : Instr → List Nat
-  | .free k | .quarantine k | .revoke k | .erase k | .persist k => [(l.cap k).loc]
-  | .protect k => [(l.cap k).loc]
-  | .grant k dst _ | .share k dst => [(l.cap k).loc, l.reg dst]
+wrap destination included) and bookkeeping entries by number: their lines are what it touches. An instruction that works
+on a whole cell names the cell's size after its base, a forced exit the number of handles it passes on. -/
+def cellBases (s : State) (l : Ctl) : Instr → List Nat
+  | .free k | .quarantine k | .revoke k | .erase k | .persist k | .protect k =>
+      [(l.cap k).loc, (s.cells (l.cap k).loc).elim 0 Cell.size]
+  | .grant k dst _ | .share k dst => [(l.cap k).loc, (s.cells (l.cap k).loc).elim 0 Cell.size, l.reg dst]
+  | .preempt c => [l.reg c, (s.held (l.reg c)).length]
   | .pick _ i => [l.reg i]
   | .load _ k .. | .store k .. | .swap _ k .. => [(l.cap k).loc]
   | .ctEq _ a b => [(l.cap a).loc, (l.cap b).loc]
@@ -453,7 +463,7 @@ def cellBases (l : Ctl) : Instr → List Nat
   | .wrap key dest => [(l.cap key).loc, (l.cap dest).loc]
   | .mac _ key _ _ => [(l.cap key).loc]
   | .ask q | .take _ q => [l.reg q]
-  | .spawn _ c _ | .join c | .preempt c => [l.reg c]
+  | .spawn _ c _ | .join c => [l.reg c]
   | _ => []
 
 /-- The payload of the answer an instruction took into its message register, seen from the control after it. -/
@@ -461,12 +471,12 @@ def takenPayload (l' : Ctl) : Instr → Nat
   | .take m _ => ((l'.msg m).map (·.payload)).getD 0
   | _ => 0
 
-/-- What an instruction shows the hardware before it executes. -/
-def ctlView (l : Ctl) (i : Instr) : View := ⟨l.pc, l.reg, touchAddr l i, cellBases l i⟩
+/-- What an instruction shows the hardware before it executes in state `s`. -/
+def ctlView (s : State) (l : Ctl) (i : Instr) : View := ⟨l.pc, l.reg, touchAddr l i, cellBases s l i⟩
 
 /-- What an instruction executed from `l` to `l'` shows the timing state. -/
-def touchOf (l l' : Ctl) (i : Instr) : Touch :=
-  ⟨l.pc, l'.pc, touchAddr l i, l.reg, l'.reg, cellBases l i, takenPayload l' i⟩
+def touchOf (s : State) (l l' : Ctl) (i : Instr) : Touch :=
+  ⟨l.pc, l'.pc, touchAddr l i, l.reg, l'.reg, cellBases s l i, takenPayload l' i⟩
 
 /-- The word a reference step writes, with its value: what a later load of a transient run may be forwarded from the
 store buffer. -/

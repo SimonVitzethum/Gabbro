@@ -11,7 +11,10 @@ namespace Gabbro.Core.Ref
 theorem indep_erasure : IndependentLeg 5 := by
   refine ⟨trivialDecl, unitPageHw, fun _ => 0, runErasure, ?_, fun i hi hne => ?_⟩
   · intro h
-    exact (h 3 _ rfl).2 (0, 1, 1, 0) (List.Mem.head _) rfl
+    rcases (h 3 _ rfl).2 (0, 1, 1, 0) (List.Mem.head _) rfl with
+      ⟨d, _, hne, ⟨hst, _⟩, _⟩ | ⟨_, _, _, hd, _⟩
+    · exact hne (decide_eq_true_iff.mp hst)
+    · cases hd
   · have hleak : LeakFree (State.empty fun _ => 0) runErasure := by
       refine leakFree_of_all ?_
       unfold runErasure
@@ -36,7 +39,7 @@ theorem indep_erasure : IndependentLeg 5 := by
       · exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; exact Nat.le_of_ble_eq_true rfl, _, rfl,
           Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl, fun _ => rfl, Nat.le_refl 1,
           fun vp ps sz hm => by cases hm⟩
-      · exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, Or.inl rfl⟩
+      · exact Or.inl ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, Or.inl rfl⟩
     have hctx : ∀ r ∈ runErasure, r.ctx = 0 := oneCtx_of_all rfl
     rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
     all_goals first | exact absurd rfl hne | omega | skip
@@ -97,6 +100,7 @@ theorem indep_erasure : IndependentLeg 5 := by
          intro cap hc
          obtain ⟨h1, h2⟩ := hc
          exact (((decide_eq_false_iff_not).mp (Eq.mp (Bool.not_eq_true' _) h2)) h1).elim)
+      | exact releasesDeclared_of_quiet rfl
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 

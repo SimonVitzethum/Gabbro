@@ -71,6 +71,12 @@ theorem wordOk_declWordsOf (d : DeclLine) {w : List Char} (hw : w ∈ declWordsO
     · exact wordOk_level_word
     · exact wordOk_numWord _
     · exact wordOk_numWord _
+  | reveal c n =>
+    simp only [declWordsOf, List.mem_cons, List.not_mem_nil, or_false] at hw
+    rcases hw with rfl|rfl|rfl
+    · exact wordOk_reveal_word
+    · exact wordOk_numWord _
+    · exact wordOk_numWord _
   | terminates c =>
     simp only [declWordsOf, List.mem_cons, List.not_mem_nil, or_false] at hw
     rcases hw with rfl|rfl
@@ -154,6 +160,13 @@ theorem wordOk_declWordsOf (d : DeclLine) {w : List Char} (hw : w ∈ declWordsO
     simp only [declWordsOf, List.mem_cons, List.not_mem_nil, or_false] at hw
     rcases hw with rfl|rfl|rfl|rfl
     · exact wordOk_privacy_word
+    · exact wordOk_numWord _
+    · exact wordOk_numWord _
+    · exact wordOk_numWord _
+  | channel n p l =>
+    simp only [declWordsOf, List.mem_cons, List.not_mem_nil, or_false] at hw
+    rcases hw with rfl|rfl|rfl|rfl
+    · exact wordOk_channel_word
     · exact wordOk_numWord _
     · exact wordOk_numWord _
     · exact wordOk_numWord _

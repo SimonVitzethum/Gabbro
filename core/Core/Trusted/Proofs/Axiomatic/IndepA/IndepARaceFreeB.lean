@@ -87,12 +87,12 @@ theorem runRaceFree_askprovenance : AskProvenance runRaceFree := by
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runRaceFree_consttime : ConstTime runRaceFree (some 0) := by
-  intro i c a b dur fa fb n hct hn
+  intro i c a b dur fa fb told n hct hn
   cases hn
   rcases runRaceFree_event i _ hct with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
-theorem runRaceFree_nodownflow : NoDownFlow runRaceFree := by
+theorem runRaceFree_nodownflow : NoDownFlow runRaceFree (fun ch => ch) := by
   intro i c m ch r a hs
   rcases runRaceFree_event i _ hs with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
@@ -125,7 +125,7 @@ theorem runRaceFree_cryptohygiene : CryptoHygiene runRaceFree := by
   · intro i c key dest hwr
     rcases runRaceFree_event i _ hwr with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-  · intro i c a b dur fa fb hct
+  · intro i c a b dur fa fb told hct
     constructor <;> intro n size owner label purpose hc
     · rcases runRaceFree_event i _ hct with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
         ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
@@ -162,8 +162,8 @@ theorem runRaceFree_budgetsmet : BudgetsMet runRaceFree (fun _ => none) := by
 
 /-- Race freedom is independent: some run breaks it and satisfies all other guarantees. -/
 theorem racefree_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 4 → (GuaranteeList runRaceFree (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true)[j]!) ∧
-    ¬ (GuaranteeList runRaceFree (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true)[4]! := by
+    (∀ j, j < guaranteeCount → j ≠ 4 → (GuaranteeList runRaceFree (fun ch => ch) (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true)[j]!) ∧
+    ¬ (GuaranteeList runRaceFree (fun ch => ch) (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true)[4]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj22 : j < 19 := hj
@@ -189,7 +189,7 @@ theorem racefree_independent_core :
       exact runRaceFree_askprovenance
     · show ConstTime runRaceFree (some 0)
       exact runRaceFree_consttime
-    · show NoDownFlow runRaceFree
+    · show NoDownFlow runRaceFree (fun ch => ch)
       exact runRaceFree_nodownflow
     · show CryptoHygiene runRaceFree
       exact runRaceFree_cryptohygiene
@@ -210,8 +210,8 @@ theorem racefree_independent_core :
 theorem racefree_independent :
     ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
       (outside : Gabbro.Core.Ref.Ctx → Bool),
-      (∀ j, j < guaranteeCount → j ≠ 4 → (GuaranteeList x d budget recover outside true)[j]!) ∧
-      ¬ (GuaranteeList x d budget recover outside true)[4]! :=
+      (∀ j, j < guaranteeCount → j ≠ 4 → (GuaranteeList x (fun ch => ch) d budget recover outside true)[j]!) ∧
+      ¬ (GuaranteeList x (fun ch => ch) d budget recover outside true)[4]! :=
   ⟨runRaceFree, some 0, fun _ => none, fun _ => true, fun _ => false, racefree_independent_core⟩
 
 end Gabbro.Core.Axiomatic

@@ -5,7 +5,7 @@ public import Core.Trusted.Proofs.AB.Sim.Upto
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery2
 public import Core.Trusted.Proofs.Ref.Satisfiable.All
 public import Core.Trusted.Proofs.Runs.SecureAIsolated
-public import Core.Trusted.Proofs.Platform.S.Satisfiable
+public import Core.Trusted.Proofs.Platform.S.Satisfiable.Satisfiable
 public import Core.Trusted.Proofs.Platform.S.Contract2
 
 /- Satisfiability of the premise bundles of the repaired occurrence conjuncts of
@@ -56,7 +56,7 @@ theorem evOccurs_erfuellbar (e : Ev)
     (_h8 : ∀ c pc nxt, e ≠ .physObsCF c pc nxt) (_hflip : ∀ k v, e ≠ .hwFlip k v)
     (_hfork : e ≠ .fork) :
     ∃ (x : Execution) (d : Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
-      (outside : Ctx → Bool), Consistent x d budget recover outside true ∧
+      (outside : Ctx → Bool), Consistent x (fun ch => ch) d budget recover outside true ∧
       ∃ i f, x.event i = some f ∧ f.ctorIdx = e.ctorIdx := by
   exact everyEventOccurs e h5 _hflip _hfork
 
@@ -187,7 +187,7 @@ theorem sevOccurs_erfuellbar (e : SEv)
   | stopNow j k =>
     have hstep := @SStep.stopNow (fun _ => none) genericOs shwZero
       { SState.start genericOs with stopping := [(0, 1)] } 1 0
-      (Thread.start genericOs.startRegs genericOs.startFlags) rfl rfl (List.Mem.head _) (by decide)
+      (Thread.start genericOs.startRegs genericOs.startFlags) rfl rfl (List.Mem.head _) (by decide) rfl
     exact ⟨_, genericOs, shwZero, _, _, _, hstep, rfl, rfl, rfl, rfl, rfl⟩
   | undWrite party a v => exact absurd rfl (h0 party a v)
   | undRead party a => exact absurd rfl (h1 party a)
@@ -226,6 +226,9 @@ theorem sevOccurs_erfuellbar (e : SEv)
   | physObsCF k rip nxt => exact absurd rfl (h11 k rip nxt)
   | intr k =>
     obtain ⟨s, s', hs, -, -⟩ := intr_erfuellbar
+    exact ⟨_, genericOs, shwZero, s, s', _, hs, rfl, rfl, rfl, rfl, rfl⟩
+  | miss k =>
+    obtain ⟨s, s', hs⟩ := miss_erfuellbar k
     exact ⟨_, genericOs, shwZero, s, s', _, hs, rfl, rfl, rfl, rfl, rfl⟩
   | hwFlip k v =>
     exact ⟨fun _ => none, genericOs, shwZero, SState.start genericOs, _, _, SStep.hwFlip (.inl rfl),

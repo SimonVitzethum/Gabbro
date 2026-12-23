@@ -52,19 +52,35 @@ def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
       e ≠ .allocFresh c base size gen owner label kind purpose dur ly shp content) → ∃ p h, M.accepts p ∧
     M.rowsHold p h ∧ ∃ x i e', M.execsB p h x ∧ x.event i = some e' ∧ e'.ctorIdx = e.ctorIdx) ∧
   -- Accepted clock-read occurrence, on A and on B: a text that reads the clock (so row 28 is
-  -- forced for it) is accepted, and a run under hardware selecting the row reads the clock
+  -- forced for it), branches on it and stores after it, is accepted, and a run under hardware selecting the row reads
+  -- the clock
   -- observing a positive timeline sum up to that step (the read observes elapsed time; on A
   -- the sum of the state's wall timeline, on B the sum of the timeline before the event). A
   -- checker refusing every clock-reading text would satisfy the general conjuncts above,
   -- which exclude clockRead, but not these.
   (∃ p h s t e c v, M.accepts p ∧ M.rowsHold p h ∧ 28 ∈ rowsOfText p ∧
-    (∃ pc r, (M.code p).instr pc = some (.clock r)) ∧
+    (∃ pc pc' r t k q v o ty w a, (M.code p).instr pc = some (.clock r) ∧
+      (M.code p).instr (pc + 1) = some (.branch r t) ∧ pc < pc' ∧ (M.code p).instr pc' = some (.store k q v o ty w a)) ∧
     Reaches (M.step p h) (M.init p) s ∧ M.step p h s (some e) t ∧
     Step.clockRead c v ∈ CEv.emit e ∧ 0 < v ∧ v = (s.wallTimeline.map Prod.snd).sum) ∧
   (∃ p h x i c v, M.accepts p ∧ M.rowsHold p h ∧ 28 ∈ rowsOfText p ∧
-    (∃ pc r, (M.code p).instr pc = some (.clock r)) ∧
+    (∃ pc pc' r t k q v o ty w a, (M.code p).instr pc = some (.clock r) ∧
+      (M.code p).instr (pc + 1) = some (.branch r t) ∧ pc < pc' ∧ (M.code p).instr pc' = some (.store k q v o ty w a)) ∧
     M.execsB p h x ∧ x.event i = some (.clockRead c v) ∧
     0 < v ∧ v = ((x.timelineBefore i).map Prod.snd).sum) ∧
+  -- An accepted login (`declare reveal`), on A and B: a secret an answer brought is compared, the text branches on the
+  -- result behind a speculation barrier (without one a transient run branches on it before it is told) and asks, and
+  -- both results are told.
+  (∃ p h pc pc₁ pc₂ r x y g q o, M.accepts p ∧ M.rowsHold p h ∧ 10 ∈ rowsOfText p ∧
+    (M.code p).instr pc = some (.ctEq r x y) ∧ (M.code p).instr (pc + 1) = some (.fence o) ∧
+    (∀ k, pc < k → k < pc₁ → ∃ o', (M.code p).instr k = some (.fence o')) ∧ pc + 1 < pc₁ ∧ pc₁ < pc₂ ∧
+    (M.code p).instr pc₁ = some (.branch r g) ∧ (M.code p).instr pc₂ = some (.ask q) ∧
+    (∀ v ≤ 1, ∃ s t e c c' a b d m, Reaches (M.step p h) (M.init p) s ∧ (s.ctl c).pc = pc ∧
+      M.step p h s (some e) t ∧ Step.ctEq c a b d (some v) ∈ CEv.emit e ∧ (c', m) ∈ s.ref.received ∧ 0 < m.label ∧
+      s.ref.word a.loc = m.payload ∧ 0 < cellLabel s.ref a) ∧
+    ∀ v ≤ 1, ∃ z i j w c c' a b d m fb, M.execsB p h z ∧ z.event i = some (.ctEq c a b d (some w) fb (some v)) ∧
+      z.event j = some (.recv c' m) ∧ j < i ∧ 0 < m.label ∧ z.UpdateValue w a.base m.payload ∧
+      0 < z.createdLabelAt a i) ∧
   (∀ ch : TChoice, ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ s t c pc n cell w ch' sc ds,
     Reaches (M.step p h) (M.init p) s ∧ M.step p h s (some (.spec c pc n cell w sc ds)) t ∧ ch' ∈ sc ∧
     ch'.ctorIdx = ch.ctorIdx ∧ TakenWhole n sc) ∧
@@ -216,7 +232,8 @@ def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
     h.zeroesFresh = false ∧ ReachesBy (M.step p h) (M.init p) es u ∧
     (∃ pre post, emitted CEv.emit es =
       pre ++ [.allocFresh c base size label kind purpose dur layout exec shape content] ++ post ∧
-      NoDownFlow (M.start p) pre ∧ ¬ NoDownFlow (M.start p) (emitted CEv.emit es))) ∧
+      NoDownFlow (M.decl p).channelLevel (M.start p) pre ∧
+        ¬ NoDownFlow (M.decl p).channelLevel (M.start p) (emitted CEv.emit es))) ∧
   (∃ p h x i c base size gen owner label kind purpose dur ly shp content,
     h.zeroesFresh = false ∧ M.execsB p h x ∧
     x.event i = some (.allocFresh c base size gen owner label kind purpose dur ly shp content) ∧
@@ -333,12 +350,12 @@ def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
     (M.code p).instr (s.ctl c).pc = some (.arith o r a b) ∧ (o = .div ∨ o = .mod) ∧
     TChoice.divStale (some c') rr ∈ sc ∧ TakenWhole n sc ∧
     ℓ < ((s.ref.withRegs (M.decl p) s.ctl).regOf c' rr).2 ∧
-    h.touch w (.arith o r a b) (touchOf (s.ctl c) (((s.ctl c).set r
+    h.touch w (.arith o r a b) (touchOf s.ref (s.ctl c) (((s.ctl c).set r
       ((s.ref.withRegs (M.decl p) s.ctl).regOf c' rr).1
       (joinLabel ((s.ref.withRegs (M.decl p) s.ctl).regOf c' rr).2
         (joinLabel (joinLabel ((s.ctl c).lab a) ((s.ctl c).lab b)) (s.ctl c).ctlLab))).next)
       (.arith o r a b)) ≠
-    h.touch w (.arith o r a b) (touchOf (s.ctl c) (((s.ctl c).set r 0
+    h.touch w (.arith o r a b) (touchOf s.ref (s.ctl c) (((s.ctl c).set r 0
       (joinLabel ((s.ref.withRegs (M.decl p) s.ctl).regOf c' rr).2
         (joinLabel (joinLabel ((s.ctl c).lab a) ((s.ctl c).lab b)) (s.ctl c).ctlLab))).next)
       (.arith o r a b)) ∧
@@ -359,13 +376,13 @@ def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
     (∀ j e, x.event j = some e → ((e.ctx = c' ∧ e.ofHw = false) ∨ e = .crash ∨
       e = .crashWarm) → j < i → (j, e) ∈ evss) ∧
     ℓ < ts.lab rr ∧
-    h.touch w (.arith o r a b) (t.touchOf ((t.put r (ts.reg rr)
+    h.touch w (.arith o r a b) (t.touchOf x i ((t.put r (ts.reg rr)
       (joinLabel (ts.lab rr) (joinLabel (joinLabel (t.lab a) (t.lab b)) t.ctlLab))).next)
       (.arith o r a b)) ≠
-    h.touch w (.arith o r a b) (t.touchOf ((t.put r 0
+    h.touch w (.arith o r a b) (t.touchOf x i ((t.put r 0
       (joinLabel (ts.lab rr) (joinLabel (joinLabel (t.lab a) (t.lab b)) t.ctlLab))).next)
       (.arith o r a b)) ∧
-    ¬ M.Secure p h ℓ (M.execsB p h)) ∧
+    ¬ M.Secure p h ℓ (M.execsB p)) ∧
   (∃ x : Execution, (∀ i h e v w, x.event i = some (.drainDevTo h e v) →
     pendingDevWriteAt x.event e.loc w i h e → x.LiveAt w h.base h.gen ∧
     ¬ x.EndedBefore h.base h.gen i ∧
@@ -429,6 +446,12 @@ def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
     ∃ w, pendingDevWriteAt x.event e.loc w i h e) ∧
     ∃ i h e v, x.event i = some (.drainDevTo h e v)) ∧
   (∃ x : Execution, ¬ ∀ i h e v, x.event i = some (.drainDevTo h e v) →
-    ∃ w, pendingDevWriteAt x.event e.loc w i h e)
+    ∃ w, pendingDevWriteAt x.event e.loc w i h e) ∧
+  -- Row 11 (`persistAtomic`): a text with a durable region S can map is refused with every other forced row present and
+  -- without row 8.
+  (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ durableOfText p ≠ none ∧ durableMappableS p ∧ 8 ∉ rowsOfText p ∧
+    11 ∉ rowsOfText p ∧ 7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧ 19 ∈ rowsOfText p ∧ 24 ∈ rowsOfText p ∧
+    25 ∈ rowsOfText p ∧ 26 ∈ rowsOfText p ∧ 27 ∈ rowsOfText p ∧ 29 ∈ rowsOfText p ∧ 31 ∈ rowsOfText p ∧
+    ForcedRowsBut11 M p)
 
 end Gabbro.Core.Goal

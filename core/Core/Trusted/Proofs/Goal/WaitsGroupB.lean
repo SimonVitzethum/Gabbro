@@ -28,7 +28,7 @@ open Gabbro.Core.Axiomatic
 /-- Satisfiable: a waiting group in B — the empty executions of the two programs (ExecutionOf by
     the reading of the empty A run), crash-free, both contexts waiting at the fed `take`. -/
 theorem waitsGroupWitnessB_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessB := by
-  obtain ⟨h, _, hkey, hfaults, hcpufaults, -, -, hcoh⟩ := waitModel_witness_hw
+  obtain ⟨h, _, hkey, hfaults, hcpufaults, -, -, hcoh, -⟩ := waitModel_witness_hw
   have hexecB : ∀ k, k < 2 → waitModel.execsB ([waitTextA, waitTextB].getD k "")
       h (Execution.ofList [] (waitModel.initDom ([waitTextA, waitTextB].getD k ""))
         (durableOfText ([waitTextA, waitTextB].getD k ""))) := by
@@ -172,7 +172,7 @@ theorem waitsGroupWitnessS_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessS 
         fun h => (Bool.false_ne_true (show (false = true) from h)).elim,
         fun h => (Bool.false_ne_true (show (false = true) from h)).elim,
         fun h => (Bool.false_ne_true (show (false = true) from h)).elim, hg.blindPayload,
-        hg.faultAnswer, rfl, hg.fillFault⟩
+        hg.faultAnswer, rfl, hg.fillFault, hg.looksAgree, hg.unmapsAgree, rfl, hg.awaitsAgree⟩
   have hcode : ∀ p a, (waitModel.simage p).code a =
       (if a = 0 then some S.SInstr.syscall else none) := by
     intro p a

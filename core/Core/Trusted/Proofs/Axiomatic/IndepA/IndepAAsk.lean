@@ -175,11 +175,11 @@ theorem runAskProvenance_not_askprovenance : ¬ AskProvenance runAskProvenance :
   rcases runAskProvenance_event q _ hq with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runAskProvenance_consttime : ConstTime runAskProvenance (some 0) := by
-  intro i c a b dur fa fb n hct hn
+  intro i c a b dur fa fb told n hct hn
   cases hn
   rcases runAskProvenance_event i _ hct with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
-theorem runAskProvenance_nodownflow : NoDownFlow runAskProvenance := by
+theorem runAskProvenance_nodownflow : NoDownFlow runAskProvenance (fun ch => ch) := by
   intro i c m ch r a hs
   rcases runAskProvenance_event i _ hs with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
   · cases heq
@@ -194,7 +194,7 @@ theorem runAskProvenance_cryptohygiene : CryptoHygiene runAskProvenance := by
     rcases runAskProvenance_event i _ hcr with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro i c key dest hwr
     rcases runAskProvenance_event i _ hwr with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-  · intro i c a b dur fa fb hct
+  · intro i c a b dur fa fb told hct
     constructor <;> intro n size owner label purpose hc
     · rcases runAskProvenance_event i _ hct with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
     · rcases runAskProvenance_event i _ hct with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
@@ -223,8 +223,8 @@ theorem runAskProvenance_budgetsmet : BudgetsMet runAskProvenance (fun _ => none
 
 /-- Answer provenance is independent: some run breaks it and satisfies all other guarantees. -/
 theorem askprovenance_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 9 → (GuaranteeList runAskProvenance (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true)[j]!) ∧
-    ¬ (GuaranteeList runAskProvenance (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true)[9]! := by
+    (∀ j, j < guaranteeCount → j ≠ 9 → (GuaranteeList runAskProvenance (fun ch => ch) (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true)[j]!) ∧
+    ¬ (GuaranteeList runAskProvenance (fun ch => ch) (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true)[9]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj22 : j < 19 := hj
@@ -250,7 +250,7 @@ theorem askprovenance_independent_core :
       exact runAskProvenance_lockdiscipline
     · show ConstTime runAskProvenance (some 0)
       exact runAskProvenance_consttime
-    · show NoDownFlow runAskProvenance
+    · show NoDownFlow runAskProvenance (fun ch => ch)
       exact runAskProvenance_nodownflow
     · show CryptoHygiene runAskProvenance
       exact runAskProvenance_cryptohygiene
@@ -271,8 +271,8 @@ theorem askprovenance_independent_core :
 theorem askprovenance_independent :
     ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
       (outside : Gabbro.Core.Ref.Ctx → Bool),
-      (∀ j, j < guaranteeCount → j ≠ 9 → (GuaranteeList x d budget recover outside true)[j]!) ∧
-      ¬ (GuaranteeList x d budget recover outside true)[9]! :=
+      (∀ j, j < guaranteeCount → j ≠ 9 → (GuaranteeList x (fun ch => ch) d budget recover outside true)[j]!) ∧
+      ¬ (GuaranteeList x (fun ch => ch) d budget recover outside true)[9]! :=
   ⟨runAskProvenance, some 0, fun _ => none, fun _ => true, fun _ => false, askprovenance_independent_core⟩
 
 end Gabbro.Core.Axiomatic

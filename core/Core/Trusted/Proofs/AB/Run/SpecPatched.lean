@@ -20,6 +20,7 @@ variable {dR : Option (Nat × Nat)}
 theorem sim_transient_patched {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (hR : RunOk decl hw dom dR run) {c : Ctx} {τ : Nat} (hτl : τ < run.length) {e₀ : Ev}
     (he : (readRun (State.empty dom dR) [] run)[τ]? = some e₀) (hctx : e₀.ctx = c) (hhw : e₀.ofHw = false)
+    (hnr : ∀ m, e₀ ≠ .recv c m)
     (hst : ((State.empty dom dR).after (run.take τ)).started c = true) {tl : List (Ctx × Nat)}
     (htl : (readX dom dR run).timelineBefore τ = tl)
     (hF : ∀ k c' d _rd, k < τ → (readX dom dR run).event k = some (.tick c' d _rd) →
@@ -48,6 +49,8 @@ theorem sim_transient_patched {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx �
   have hτs : τ < (readX dom dR run).size := by rw [readX_size]; exact hτl
   have hev := evsFrom_mine (c := c) hτs he hctx hhw
   have E := emitCtx_of hR hτl he hctx hhw hst
+  have hS : SizeRel (((State.empty dom dR).after (run.take τ)).withRegs decl ctlτ) (readX dom dR run) τ :=
+    sizeRel_run hR (Nat.le_of_lt hτl)
   induction htr with
   | stop => exact fun _ _ => TransientB.done
   | @stale done fw n l w w' ds r k off order ty width v lb f c' a' sc i hins hsb hmem _ ih =>
@@ -89,11 +92,11 @@ theorem sim_transient_patched {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx �
         ({ hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw).bufferSampling = true := by
       rw [← hloc]
       exact hsb
-    rw [congrArg (({ hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw).dur (.load r k off order ty width) w) (view_rel hrel (.load r k off order ty width))]
+    rw [congrArg (({ hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw).dur (.load r k off order ty width) w) (view_rel hS hrel (.load r k off order ty width))]
     refine TransientB.stale (lb := lb) i hins' hsb' hp hrv ?_
     have hrel' := (hrel.set r v lb).next
     have h1 := ih _ hrel'
-    rw [touchOf_rel hrel hrel' _, view_rel hrel (.load r k off order ty width)] at h1
+    rw [touchOf_rel hS hrel hrel' _, view_rel hS hrel (.load r k off order ty width)] at h1
     exact h1
   | @redirect done fw n l w w' ds sc pc' hfc _ ih =>
     intro t hrel
@@ -108,20 +111,20 @@ theorem sim_transient_patched {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx �
       show wrapLoc ((l.cap k).loc + l.reg off) = wrapLoc ((t.cap k).base + t.reg off)
       rw [hrel.reg, ← hrel.cap k]
       rfl
-    rw [congrArg (({ hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw).dur (.load r k off order ty width) w) (view_rel hrel (.load r k off order ty width))]
+    rw [congrArg (({ hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw).dur (.load r k off order ty width) w) (view_rel hS hrel (.load r k off order ty width))]
     refine TransientB.forward (lb := lb) i hins' hfw (by rw [← hloc]; exact haddr) ?_
     have hrel' := (hrel.set r v lb).next
     have h1 := ih _ hrel'
-    rw [touchOf_rel hrel hrel' _, view_rel hrel (.load r k off order ty width)] at h1
+    rw [touchOf_rel hS hrel hrel' _, view_rel hS hrel (.load r k off order ty width)] at h1
     exact h1
   | @pass done fw n l w w' ds i sc hins hkind _ ih =>
     intro t hrel
     have hins' : code.instr t.pc = some i := by rw [← hrel.pc]; exact hins
-    rw [congrArg (({ hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw).dur i w) (view_rel hrel i)]
+    rw [congrArg (({ hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw).dur i w) (view_rel hS hrel i)]
     refine TransientB.pass hins' hkind ?_
     have hrel' := hrel.next
     have h1 := ih _ hrel'
-    rw [touchOf_rel hrel hrel' i, view_rel hrel i] at h1
+    rw [touchOf_rel hS hrel hrel' i, view_rel hS hrel i] at h1
     exact h1
   | @squash done fw l w ch sc hnf =>
     intro t hrel
@@ -199,26 +202,26 @@ theorem sim_transient_patched {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx �
     have hrv := readValue_vis (dR := dR) (domB := dom) (evs := readRun (State.empty dom dR) [] run) hvis
       (fun kk hk => (reading_get_prefix _ run hk hτl').symm) (readRun_take_length _ run hτl') huw a
     rw [empty_after_durRegion _ _ _ (fun snap hmem => not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap (List.mem_of_mem_take hmem)), ← upTo_readX (dR := dR) dom run hτl'] at hrv
-    rw [congrArg (({ hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw).dur (.load r k off order ty width) w) (view_rel hrel (.load r k off order ty width))]
+    rw [congrArg (({ hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw).dur (.load r k off order ty width) w) (view_rel hS hrel (.load r k off order ty width))]
     refine TransientB.current (lb := lb) a hins' hsamp hrv ?_
     have hrel' := (hrel.set r (((State.empty dom dR).after (run.take τ)).word a) lb).next
     have h1 := ih _ hrel'
-    rw [touchOf_rel hrel hrel' _, view_rel hrel (.load r k off order ty width)] at h1
+    rw [touchOf_rel hS hrel hrel' _, view_rel hS hrel (.load r k off order ty width)] at h1
     exact h1
   | @regSample done fw n l w w' ds r k off order ty width v lb sc c' rr hins hsamp hv hlb _ ih =>
     intro t hrel
     have hins' : code.instr t.pc = some (.load r k off order ty width) := by rw [← hrel.pc]; exact hins
-    rw [congrArg (({ hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw).dur (.load r k off order ty width) w) (view_rel hrel (.load r k off order ty width))]
+    rw [congrArg (({ hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw).dur (.load r k off order ty width) w) (view_rel hS hrel (.load r k off order ty width))]
     by_cases hout : decl.outside c' = false
     · obtain ⟨t', evs, hfold', hreg', hlab', hmem', hcomp'⟩ := hfold c' hout
       simp only [hout] at hv hlb
       refine TransientB.regSample (v := v) (lb := lb) c' rr hins' hsamp
-        ⟨TCtl.init code c', t', evs, Or.inr rfl, hfold', ?_, ?_, hmem', hcomp'⟩ ?_
+        ⟨TCtl.init code c', t', evs, Or.inr rfl, hfold', (fun _ h => nomatch h), ?_, ?_, hmem', hcomp'⟩ ?_
       · exact hv.trans (congrFun hreg' rr).symm
       · exact hlb.trans (congrFun hlab' rr).symm
       · have hrel' := (hrel.set r v lb).next
         have h1 := ih _ hrel'
-        rw [touchOf_rel hrel hrel' _, view_rel hrel (.load r k off order ty width)] at h1
+        rw [touchOf_rel hS hrel hrel' _, view_rel hS hrel (.load r k off order ty width)] at h1
         exact h1
     · have hout' : decl.outside c' = true := by
         cases h : decl.outside c' with
@@ -234,17 +237,17 @@ theorem sim_transient_patched {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx �
         simp only [State.withRegs, hout'] at h2
         exact h2
       refine TransientB.regSample (v := v) (lb := lb) c' rr hins' hsamp
-        ⟨TCtl.init code c', t', evs, Or.inr rfl, hfold', ?_, ?_, hmem', hcomp'⟩ ?_
+        ⟨TCtl.init code c', t', evs, Or.inr rfl, hfold', (fun _ h => nomatch h), ?_, ?_, hmem', hcomp'⟩ ?_
       · rw [hv0, congrFun hreg' rr]
       · rw [hlb0, congrFun hlab' rr]
       · have hrel' := (hrel.set r v lb).next
         have h1 := ih _ hrel'
-        rw [touchOf_rel hrel hrel' _, view_rel hrel (.load r k off order ty width)] at h1
+        rw [touchOf_rel hS hrel hrel' _, view_rel hS hrel (.load r k off order ty width)] at h1
         exact h1
   | @divStale done fw n l w w' ds o r a b v lb sc c' rr hins ho hsamp hv hlb _ ih =>
     intro t hrel
     have hins' : code.instr t.pc = some (.arith o r a b) := by rw [← hrel.pc]; exact hins
-    rw [congrArg (({ hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw).dur (.arith o r a b) w) (view_rel hrel (.arith o r a b))]
+    rw [congrArg (({ hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw).dur (.arith o r a b) w) (view_rel hS hrel (.arith o r a b))]
     cases c' with
     | some c' =>
       simp only [Option.elim_some] at hv hlb
@@ -252,7 +255,7 @@ theorem sim_transient_patched {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx �
       · obtain ⟨t', evs, hfold', hreg', hlab', hmem', hcomp'⟩ := hfold c' hout
         simp only [hout] at hv hlb
         refine TransientB.divStale (v := v) (lb := lb) (some c') rr hins' ho hsamp
-          (Or.inl ⟨c', TCtl.init code c', t', evs, rfl, Or.inr rfl, hfold', ?_, ?_, hmem', hcomp'⟩) ?_
+          (Or.inl ⟨c', TCtl.init code c', t', evs, rfl, Or.inr rfl, hfold', (fun _ h => nomatch h), ?_, ?_, hmem', hcomp'⟩) ?_
         · exact hv.trans (congrFun hreg' rr).symm
         · rw [hlb]
           congr 1
@@ -260,7 +263,7 @@ theorem sim_transient_patched {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx �
           · rw [hrel.lab, hrel.ctlLab]
         · have hrel' := (hrel.set r v lb).next
           have h1 := ih _ hrel'
-          rw [touchOf_rel hrel hrel' _, view_rel hrel (.arith o r a b)] at h1
+          rw [touchOf_rel hS hrel hrel' _, view_rel hS hrel (.arith o r a b)] at h1
           exact h1
       · have hout' : decl.outside c' = true := by
           cases h : decl.outside c' with
@@ -277,14 +280,14 @@ theorem sim_transient_patched {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx �
           simp only [State.withRegs, hout'] at h2
           exact h2
         refine TransientB.divStale (v := v) (lb := lb) (some c') rr hins' ho hsamp
-          (Or.inl ⟨c', TCtl.init code c', t', evs, rfl, Or.inr rfl, hfold', ?_, ?_, hmem', hcomp'⟩) ?_
+          (Or.inl ⟨c', TCtl.init code c', t', evs, rfl, Or.inr rfl, hfold', (fun _ h => nomatch h), ?_, ?_, hmem', hcomp'⟩) ?_
         · rw [hv0, congrFun hreg' rr]
         · rw [hlb0, hrel.lab, hrel.ctlLab]
           exact congrArg (fun x => joinLabel x (joinLabel (joinLabel (t.lab a) (t.lab b)) t.ctlLab))
             (congrFun hlab' rr).symm
         · have hrel' := (hrel.set r v lb).next
           have h1 := ih _ hrel'
-          rw [touchOf_rel hrel hrel' _, view_rel hrel (.arith o r a b)] at h1
+          rw [touchOf_rel hS hrel hrel' _, view_rel hS hrel (.arith o r a b)] at h1
           exact h1
     | none =>
       rw [Option.elim_none] at hv hlb
@@ -292,56 +295,57 @@ theorem sim_transient_patched {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx �
       · rw [hlb, hrel.lab, hrel.ctlLab]
       · have hrel' := (hrel.set r v lb).next
         have h1 := ih _ hrel'
-        rw [touchOf_rel hrel hrel' _, view_rel hrel (.arith o r a b)] at h1
+        rw [touchOf_rel hS hrel hrel' _, view_rel hS hrel (.arith o r a b)] at h1
         exact h1
   | @alloc done fw n l w w' ds k size label kind purpose layout exec sc base hins _ ih =>
     intro t hrel
     have hins' : code.instr t.pc = some (.alloc k size label kind purpose layout exec) := by
       rw [← hrel.pc]; exact hins
-    rw [congrArg (({ hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw).dur (.alloc k size label kind purpose layout exec) w) (view_rel hrel (.alloc k size label kind purpose layout exec))]
+    rw [congrArg (({ hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw).dur (.alloc k size label kind purpose layout exec) w) (view_rel hS hrel (.alloc k size label kind purpose layout exec))]
     refine TransientB.alloc base hins' ?_
     have hrel' := hrel.withCap k ⟨base, 0, true⟩
     have h1 := ih _ hrel'
-    rw [touchOf_rel hrel hrel' _, view_rel hrel (.alloc k size label kind purpose layout exec)] at h1
+    rw [touchOf_rel hS hrel hrel' _, view_rel hS hrel (.alloc k size label kind purpose layout exec)] at h1
     exact h1
   | @allocS done fw n l w w' ds k st size label kind purpose layout exec sc base hins _ ih =>
     intro t hrel
     have hins' : code.instr t.pc = some (.allocS k st size label kind purpose layout exec) := by
       rw [← hrel.pc]; exact hins
-    rw [congrArg (({ hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw).dur (.allocS k st size label kind purpose layout exec) w) (view_rel hrel (.allocS k st size label kind purpose layout exec))]
+    rw [congrArg (({ hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw).dur (.allocS k st size label kind purpose layout exec) w) (view_rel hS hrel (.allocS k st size label kind purpose layout exec))]
     refine TransientB.allocS base hins' ?_
     have hrel' := (hrel.withCap k ⟨base, 0, true⟩).set st 1 0
     have h1 := ih _ hrel'
-    rw [touchOf_rel hrel hrel' _, view_rel hrel (.allocS k st size label kind purpose layout exec)] at h1
+    rw [touchOf_rel hS hrel hrel' _, view_rel hS hrel (.allocS k st size label kind purpose layout exec)] at h1
     exact h1
   | @allocP done fw n l w w' ds k st pages label purpose sc base hins _ ih =>
     intro t hrel
     have hins' : code.instr t.pc = some (.allocP k st pages label purpose) := by
       rw [← hrel.pc]; exact hins
-    rw [congrArg (({ hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw).dur (.allocP k st pages label purpose) w) (view_rel hrel (.allocP k st pages label purpose))]
+    rw [congrArg (({ hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw).dur (.allocP k st pages label purpose) w) (view_rel hS hrel (.allocP k st pages label purpose))]
     refine TransientB.allocP base hins' ?_
     have hrel' := (hrel.withCap k ⟨base, 0, true⟩).set st 1 0
     have h1 := ih _ hrel'
-    rw [touchOf_rel hrel hrel' _, view_rel hrel (.allocP k st pages label purpose)] at h1
+    rw [touchOf_rel hS hrel hrel' _, view_rel hS hrel (.allocP k st pages label purpose)] at h1
     exact h1
   | @step done fw n l l' w w' ds i r sc hins htrans hpass hnc hns hx _ ih =>
     intro t hrel
     have hins' : code.instr t.pc = some i := by rw [← hrel.pc]; exact hins
-    rw [congrArg (({ hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw).dur i w) (view_rel hrel i)]
+    rw [congrArg (({ hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw).dur i w) (view_rel hS hrel i)]
     cases r with
     | none =>
       obtain ⟨t', hs, hrel'⟩ := sim_silent hx hrel (takeFacts_of hR (Nat.le_of_lt hτl) hev rfl)
         (heldList_read dom dom run c (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (Nat.le_of_lt hτl)) (shapeLab_after_take (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) τ (Nat.le_of_lt hτl))
+        (fun m h => hnr m (Option.some.inj (he.symm.trans h)))
       refine TransientB.silent l'.lab hins' htrans hpass hs ?_
       have h1 := ih _ hrel'.lab'
-      rw [touchOf_rel hrel hrel' i, view_rel hrel i] at h1
+      rw [touchOf_rel hS hrel hrel' i, view_rel hS hrel i] at h1
       exact h1
     | some st =>
       by_cases hstop : i = .stop
       · subst hstop
         exact absurd (show true = false from hpass) Bool.noConfusion
-      · obtain ⟨t', e, hne, hem, hsteq, hreads, hvisE, hrel'⟩ := sim_emitT_start (fun ins' => ({ hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw).dur ins' w (t.view ins')) (exec_of_withRegs hx)
-          (congrArg (({ hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw).dur i w) (view_rel hrel i)) hstop (fun _ _ _ h => hns _ _ _ (congrArg some h)) hrel E he hctx hhw htl
+      · obtain ⟨t', e, hne, hem, hsteq, hreads, hvisE, hrel'⟩ := sim_emitT_start (fun ins' => ({ hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw).dur ins' w (t.view (readX dom dR run) τ ins')) (exec_of_withRegs hx)
+          (congrArg (({ hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw).dur i w) (view_rel hS hrel i)) hstop (fun _ _ _ h => hns _ _ _ (congrArg some h)) hrel E he hctx hhw htl
           (domainAtDet_readX_eq hR E.dom)
           (fun k c' d _rd hk hek => domainAtDet_readX_eq hR (hF k c' d _rd hk hek))
           (fun k c' pc n cell w ds sc hk hek => domainAtDet_readX_eq hR (hFspec k c' pc n cell w ds sc hk hek))
@@ -357,21 +361,21 @@ theorem sim_transient_patched {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx �
           (fun w hw => by have hl := readStep_from_lt ((hreads w).mp hw); rw [E.hlen] at hl; exact hl)
           ((hvisE _ _).mpr hvis) ?_
         · have h1 := ih _ hrel'
-          rw [touchOf_rel hrel hrel' i, view_rel hrel i, ← stores_read (s := (State.empty dom dR).after (run.take τ))
+          rw [touchOf_rel hS hrel hrel' i, view_rel hS hrel i, ← stores_read (s := (State.empty dom dR).after (run.take τ))
             (pre := readRun (State.empty dom dR) [] (run.take τ)), ← hsteq] at h1
           exact h1
   | @clock done fw n l w w' ds cr v sc hins htrans hpass hv _ ih =>
     intro t hrel
     have hins' : code.instr t.pc = some (.clock cr) := by rw [← hrel.pc]; exact hins
-    rw [congrArg (({ hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw).dur (.clock cr) w) (view_rel hrel (.clock cr))]
+    rw [congrArg (({ hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw).dur (.clock cr) w) (view_rel hS hrel (.clock cr))]
     refine TransientB.clock (v := v) ((l.set cr v 0).next.lab) hins' htrans hpass ?_ ?_
     · refine ⟨((State.empty dom dR).after (run.take τ)).dom c, E.dom,
         fun hiso => by rw [htl]; exact hv.2 hiso,
-        fun hiso => ⟨tickDom dom dR run, hF, by
+        fun hiso => ⟨tickDom dom dR run, tickOf_domainAt hF hFspec, by
           rw [elapsed_read dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) τ (Nat.le_of_lt hτl) _]; exact hv.1 hiso⟩⟩
     · have h1 := ih _ ((hrel.set cr v 0).next.lab')
-      rw [touchOf_rel hrel ((hrel.set cr v 0).next.lab') (.clock cr),
-        view_rel hrel (.clock cr)] at h1
+      rw [touchOf_rel hS hrel ((hrel.set cr v 0).next.lab') (.clock cr),
+        view_rel hS hrel (.clock cr)] at h1
       exact h1
 
 end Gabbro.Core.AB

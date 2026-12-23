@@ -109,7 +109,7 @@ def SpawnsConfined (x : Execution) (device : Ctx → Bool) : Prop :=
 /-- Constant time: when a fixed duration `d` is declared, every comparison carries it. It carries the selected
     row `compare` into the execution; timing secrecy is the timed noninterference of the goal. -/
 def ConstTime (x : Execution) (d : Option Nat) : Prop :=
-  ∀ i c a b dur fa fb n, x.event i = some (.ctEq c a b dur fa fb) → d = some n → dur = n
+  ∀ i c a b dur fa fb told n, x.event i = some (.ctEq c a b dur fa fb told) → d = some n → dur = n
 /-- `v` is torn from the values satisfying `vals`: every byte of `v` is the byte at that position
 of some value satisfying `vals` — the closure of repeated tears within a word, as in A. -/
 def Execution.TornOf (vals : Nat → Prop) (v : Nat) : Prop :=

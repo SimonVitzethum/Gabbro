@@ -153,14 +153,16 @@ inductive Upto (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (t₀ : TCtl) :
   | silent {τ : Nat} {t t' : TCtl} {ins : Instr} (dm w : Nat) : Upto x code hw c t₀ τ t → t.owed = none →
       code.instr t.pc = some ins → Silent x hw.hash c (nextIndex x (evsFrom x c τ)) (t.atJoin code.joinAt) ins t' →
       x.DomainAt c (nextIndex x (evsFrom x c τ)) dm →
-      Upto x code hw c t₀ τ { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ }
+      x.uarchAt (nextIndex x (evsFrom x c τ)) (hw.timingCell dm) = w →
+      Upto x code hw c t₀ τ { t' with owed := some ⟨ins, t.view x τ ins, t.touchOf x τ t' ins, hw.timingCell dm, w, false⟩ }
   | emit {τ : Nat} {t t' : TCtl} {ins : Instr} {e : Ev} (dm w : Nat) : Upto x code hw c t₀ τ t →
       t.owed = none → code.instr t.pc = some ins →
-      Emits x hw (fun i => hw.dur i w (t.view i)) c τ (t.atJoin code.joinAt) ins e t' → x.DomainAt c τ dm → τ < x.size →
+      Emits x hw (fun i => hw.dur i w (t.view x τ i)) c τ (t.atJoin code.joinAt) ins e t' → x.DomainAt c τ dm →
+      x.uarchAt τ (hw.timingCell dm) = w → τ < x.size →
       x.event τ = some e → e.ctx = c →
-      Upto x code hw c t₀ (τ + 1) { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ }
+      Upto x code hw c t₀ (τ + 1) { t' with owed := some ⟨ins, t.view x τ ins, t.touchOf x τ t' ins, hw.timingCell dm, w, false⟩ }
   | tick {τ : Nat} {t : TCtl} {p : Pending} : Upto x code hw c t₀ τ t → t.owed = some p → p.ticked = false →
-      x.uarchAt τ p.cell = p.w → τ < x.size → x.event τ = some (.tick c (hw.dur p.ins p.w p.view) p.ins.readsArrival) →
+      τ < x.size → x.event τ = some (.tick c (hw.dur p.ins p.w p.view) p.ins.readsArrival) →
       Upto x code hw c t₀ (τ + 1) { t with owed := some { p with ticked := true } }
   | touch {τ : Nat} {t : TCtl} {p : Pending} : Upto x code hw c t₀ τ t → t.owed = some p → p.ticked = true →
       τ < x.size → x.event τ = some (.touch c p.cell (hw.touch (x.uarchAt τ p.cell) p.ins p.touch)) →
@@ -188,9 +190,9 @@ inductive Upto (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (t₀ : TCtl) :
   | restart {τs τ : Nat} {t t' : TCtl} {L : List (Nat × Ev)} (dm : Nat) : Upto x code hw c t₀ τs t →
       t.owed = none → code.instr t.pc = some .stop → x.DomainAt c τs dm → τs + 2 < x.size →
       x.event τs = some (.endCtx c (t.atJoin code.joinAt).ctlLab) →
-      x.event (τs + 1) = some (.tick c (hw.dur .stop (x.uarchAt (τs + 1) (hw.timingCell dm)) (t.view .stop)) false) →
+      x.event (τs + 1) = some (.tick c (hw.dur .stop (x.uarchAt τs (hw.timingCell dm)) (t.view x τs .stop)) false) →
       x.event (τs + 1 + 1) =
-        some (.touch c (hw.timingCell dm) (hw.touch (x.uarchAt (τs + 1 + 1) (hw.timingCell dm)) .stop (t.touchOf t.cleared .stop))) →
+        some (.touch c (hw.timingCell dm) (hw.touch (x.uarchAt (τs + 1 + 1) (hw.timingCell dm)) .stop (t.touchOf x τs t.cleared .stop))) →
       evsFrom x c (τs + 1 + 1 + 1) = L ++ evsFrom x c τ →
       (∀ p ∈ L, ∃ m, p.2 = .recv c m) →
       τ < x.size → x.event τ = some .crash → RestartTCtlOk code c t' →
@@ -206,9 +208,9 @@ inductive Upto (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (t₀ : TCtl) :
   | stopResetDev {τs τ : Nat} {t : TCtl} {L : List (Nat × Ev)} (dm : Nat) : Upto x code hw c t₀ τs t →
       t.owed = none → code.instr t.pc = some .stop → x.DomainAt c τs dm → τs + 2 < x.size →
       x.event τs = some (.endCtx c (t.atJoin code.joinAt).ctlLab) →
-      x.event (τs + 1) = some (.tick c (hw.dur .stop (x.uarchAt (τs + 1) (hw.timingCell dm)) (t.view .stop)) false) →
+      x.event (τs + 1) = some (.tick c (hw.dur .stop (x.uarchAt τs (hw.timingCell dm)) (t.view x τs .stop)) false) →
       x.event (τs + 1 + 1) =
-        some (.touch c (hw.timingCell dm) (hw.touch (x.uarchAt (τs + 1 + 1) (hw.timingCell dm)) .stop (t.touchOf t.cleared .stop))) →
+        some (.touch c (hw.timingCell dm) (hw.touch (x.uarchAt (τs + 1 + 1) (hw.timingCell dm)) .stop (t.touchOf x τs t.cleared .stop))) →
       evsFrom x c (τs + 1 + 1 + 1) = L ++ evsFrom x c τ →
       (∀ p ∈ L, ∃ m, p.2 = .recv c m) →
       τ < x.size → x.event τ = some (.resetDev c) →
@@ -222,9 +224,9 @@ inductive Upto (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (t₀ : TCtl) :
   | stopCrashWarm {τs τ : Nat} {t t' : TCtl} {L : List (Nat × Ev)} (dm : Nat) : Upto x code hw c t₀ τs t →
       t.owed = none → code.instr t.pc = some .stop → x.DomainAt c τs dm → τs + 2 < x.size →
       x.event τs = some (.endCtx c (t.atJoin code.joinAt).ctlLab) →
-      x.event (τs + 1) = some (.tick c (hw.dur .stop (x.uarchAt (τs + 1) (hw.timingCell dm)) (t.view .stop)) false) →
+      x.event (τs + 1) = some (.tick c (hw.dur .stop (x.uarchAt τs (hw.timingCell dm)) (t.view x τs .stop)) false) →
       x.event (τs + 1 + 1) =
-        some (.touch c (hw.timingCell dm) (hw.touch (x.uarchAt (τs + 1 + 1) (hw.timingCell dm)) .stop (t.touchOf t.cleared .stop))) →
+        some (.touch c (hw.timingCell dm) (hw.touch (x.uarchAt (τs + 1 + 1) (hw.timingCell dm)) .stop (t.touchOf x τs t.cleared .stop))) →
       evsFrom x c (τs + 1 + 1 + 1) = L ++ evsFrom x c τ →
       (∀ p ∈ L, ∃ m, p.2 = .recv c m) →
       τ < x.size → x.event τ = some .crashWarm → RestartTCtlOk code c t' →
@@ -240,10 +242,10 @@ inductive Upto (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (t₀ : TCtl) :
 /-- The tail after a stop: its tick and touch, then answers. -/
 theorem stopTail_build {x : Execution} {hw : Hw} {c : Ctx} {dm τs : Nat} {t : TCtl} {L : List (Nat × Ev)}
     (hL : ∀ p ∈ L, ∃ m, p.2 = .recv c m) :
-    StopTail x hw c dm t
-      ((τs + 1, .tick c (hw.dur .stop (x.uarchAt (τs + 1) (hw.timingCell dm)) (t.view .stop)) false) ::
+    StopTail x hw c dm τs t
+      ((τs + 1, .tick c (hw.dur .stop (x.uarchAt τs (hw.timingCell dm)) (t.view x τs .stop)) false) ::
         (τs + 1 + 1, .touch c (hw.timingCell dm)
-          (hw.touch (x.uarchAt (τs + 1 + 1) (hw.timingCell dm)) .stop (t.touchOf t.cleared .stop))) :: L) := by
+          (hw.touch (x.uarchAt (τs + 1 + 1) (hw.timingCell dm)) .stop (t.touchOf x τs t.cleared .stop))) :: L) := by
   have hnt : ∀ p ∈ L, ¬ ∃ d _rd, p.2 = .tick c d _rd := by
     rintro p hp ⟨d, _rd, hd⟩
     obtain ⟨m, hm⟩ := hL p hp
@@ -294,23 +296,37 @@ theorem emits_ofHw {x : Execution} {hw : Hw} {dur : Instr → Nat} {c : Ctx} {i 
     {e : Ev} (h : Emits x hw dur c i t ins e t') : e.ofHw = false := by
   cases h <;> rfl
 
+/-- An instruction without an event works on no cell as a whole, so what it shows the hardware does not depend on
+    where in the execution it runs. -/
+theorem silent_cellBases {x : Execution} {hashf : Nat → Nat → Nat} {c : Ctx} {n : Nat} {t₁ t' : TCtl} {ins : Instr}
+    (h : Silent x hashf c n t₁ ins t') (t : TCtl) (i j : Nat) : t.cellBases x i ins = t.cellBases x j ins := by
+  cases h <;> rfl
+
 /-- A forward derivation and a thread for the rest give a thread from the start. -/
 theorem upto_thread {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {t₀ t : TCtl} {τ : Nat}
-    (h : Upto x code hw c t₀ τ t) :
+    (hfree : ∀ k, x.free k = none) (h : Upto x code hw c t₀ τ t) :
     Thread x code hw c t (evsFrom x c τ) → Thread x code hw c t₀ (evsFrom x c 0) := by
+  have restarts : ∀ {k : Nat} {t : TCtl}, RestartTCtlOk code c t → x.RestartsAt code c k t :=
+    fun {k _} h => ⟨h, fun _ h2 => nomatch (hfree k).symm.trans h2⟩
   induction h with
   | start => exact id
-  | silent dm w _ hown hins hs hdm ih => exact fun ht => ih (Thread.silent dm w hown hins hs hdm ht)
-  | emit dm w _ hown hins hem hdm hτ he hc ih =>
+  | silent dm w _ hown hins hs hdm hw' ih => 
+    intro ht
+    apply ih
+    refine Thread.silent dm w hown hins hs hdm hw' (fun _ j _ _ _ _ _ _ _ h => nomatch (hfree j).symm.trans h) ?_
+    unfold TCtl.view TCtl.touchOf at ht ⊢
+    rw [silent_cellBases hs _ (nextIndex x (evsFrom x c _)) _]
+    exact ht
+  | emit dm w _ hown hins hem hdm hw' hτ he hc ih =>
     intro ht
     apply ih
     rw [evsFrom_mine hτ he hc (emits_ofHw hem)]
-    exact Thread.emit dm w hown hins hem hdm ht
-  | tick _ hown htk hw' hτ he ih =>
+    exact Thread.emit dm w hown hins hem hdm hw' ht
+  | tick _ hown htk hτ he ih =>
     intro ht
     apply ih
     rw [evsFrom_mine (c := c) hτ he rfl rfl]
-    exact Thread.tick hown htk hw' ht
+    exact Thread.tick hown htk ht
   | touch _ hown htk hτ he ih =>
     intro ht
     apply ih
@@ -335,7 +351,7 @@ theorem upto_thread {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {t₀ t : 
     intro ht
     apply ih
     rw [evsFrom_crash hτ he]
-    exact Thread.crash hr ht
+    exact Thread.crash (restarts hr) ht
   | resetDev _ hτ he ih =>
     intro ht
     apply ih
@@ -356,7 +372,7 @@ theorem upto_thread {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {t₀ t : 
     apply ih
     rw [evsFrom_mine (c := c) (by omega) hend rfl rfl, evsFrom_mine (c := c) (by omega) htick rfl rfl,
       evsFrom_mine (c := c) hsz htouch rfl rfl, hsplit, evsFrom_crash hτ hev]
-    exact Thread.stopCrash dm hown hins hdm (stopTail_build hL) hr ht
+    exact Thread.stopCrash dm hown hins hdm (stopTail_build hL) (restarts hr) ht
   | stopResetDev dm _ hown hins hdm hsz hend htick htouch hsplit hL hτ hev ih =>
     intro ht
     apply ih
@@ -367,13 +383,13 @@ theorem upto_thread {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {t₀ t : 
     intro ht
     apply ih
     rw [evsFrom_crashWarm hτ he]
-    exact Thread.crashWarm hr ht
+    exact Thread.crashWarm (restarts hr) ht
   | stopCrashWarm dm _ hown hins hdm hsz hend htick htouch hsplit hL hτ hev hr ih =>
     intro ht
     apply ih
     rw [evsFrom_mine (c := c) (by omega) hend rfl rfl, evsFrom_mine (c := c) (by omega) htick rfl rfl,
       evsFrom_mine (c := c) hsz htouch rfl rfl, hsplit, evsFrom_crashWarm hτ hev]
-    exact Thread.stopCrashWarm dm hown hins hdm (stopTail_build hL) hr ht
+    exact Thread.stopCrashWarm dm hown hins hdm (stopTail_build hL) (restarts hr) ht
   | undSet _ hg hown hτ he ih =>
     intro ht
     apply ih

@@ -51,12 +51,17 @@ structure SDecl where
   qlabel : Nat → Nat
   durable : Option (Nat × Nat)
   switches : Nat → Nat → Bool := fun d e => d = e
+  reveal : Nat → Nat := fun _ => 0
   /-- The contexts the text declares as devices: on S part of the host, never run by a thread of the image. -/
   device : Nat → Bool := fun _ => false
+  /-- The party and the level of each declared channel, as A's `Decl.channel`. -/
+  channel : Nat → Option (Nat × Nat) := fun _ => none
 
 /-- The label of what a party outside the image writes and may read: the clearance of an outside party, the level
     of the domain a device runs in. -/
 def SDecl.partyLabel (d : SDecl) (p : Nat) : Nat := if d.device p then d.level (d.domain0 p) else d.clearance p
+/-- The level of what is sent on channel `n`, zero where the text declares none, as A's `Decl.channelLevel`. -/
+def SDecl.channelLevel (d : SDecl) (n : Nat) : Nat := (d.channel n).elim 0 Prod.snd
 
 /-- How system calls carry the language's input and output, as the host contract lays it down: which calls
     send `(channel, question, payload)` to the outside and which range of memory they send with it, which ask
@@ -103,6 +108,20 @@ structure SysIO where
   /-- The calls that block before they answer (a blocking input or output): the thread waits until an outside act makes
   exactly this call ready (`SStep.outsideOffer`); the host keeps this classification (`OsOk.blocksAgree`). -/
   blocks : Nat → List Nat → Bool := fun _ _ => false
+  /-- The input calls that never wait: such a call returns an answer and that there is one, or finds none
+      (`SStep.miss`), as the outside chooses at every look (`OsOk.looksAgree`). It realises A's `take`, which goes on
+      either way. -/
+  looks : Nat → List Nat → Bool := fun _ _ => false
+  /-- The calls that give a mapping back to the host, with the range they name: the answer zero says it is gone. -/
+  unmaps : Nat → List Nat → Option (Nat × Nat) := fun _ _ => none
+  /-- The calls that wait for a thread to end, with the thread: such a call returns once it has (its own exit or its
+      standstill after a stop), so what the caller does next comes after everything a thread it stopped did. -/
+  awaits : Nat → List Nat → Option Nat := fun _ _ => none
+
+/-- The call `n` answered with `r` brings its thread's stores and its own to memory before it returns: it maps memory,
+    or is an unmap answered with zero (the page is gone for every processor, so no store on its way outlives it). -/
+def SysIO.drains (io : SysIO) (n : Nat) (args : List Nat) (r : Nat) : Bool :=
+  (io.maps n args r).isSome || ((io.unmaps n args).isSome && r == 0)
 
 /-- Labels are sets of compartments, one per bit: data of label `a` may flow to a party of label `b` when every
     compartment of `a` is one of `b`; data computed from two values carries both their compartments (`|||`). -/
@@ -114,6 +133,36 @@ structure SImage where
   ann : Nat → Option SOp
   decl : SDecl
   io : SysIO
+  /-- The ranges the loader maps with the image at every start, before its first instruction. -/
+  loaded : List (Nat × Nat) := []
+
+/-- The instruction goes on at the next address and leaves the flags as they are. -/
+def SInstr.passesFlags : SInstr → Bool
+  | .movRI .. | .movRR .. | .load .. | .store .. | .setcc .. | .xchg .. | .mfence | .lfence | .clflush .. => true
+  | _ => false
+
+/-- Where a jump goes. -/
+def SInstr.target : SInstr → Option Nat
+  | .jmp k | .jcc _ k => some k
+  | _ => none
+
+/-- The flags at `rip` are those of a comparison inside the bracket `ctBegin` … `ctEnd` that ends there, for a thread
+    that started at `entry`: a `cmp` of two registers comes after the `ctBegin`, no instruction between it and `rip`
+    sets the flags or jumps, and no jump and no start enters the bracket past its begin. -/
+def SImage.ctCompared (img : SImage) (rip entry : Nat) : Prop :=
+  ∃ b j, b ≤ j ∧ j < rip ∧ img.ann b = some .ctBegin ∧ (∀ i, b ≤ i → i < rip → img.ann i ≠ some .ctEnd) ∧
+    (∃ x y, img.code j = some (.cmp x y)) ∧ (∀ i, j < i → i < rip → (img.code i).any SInstr.passesFlags = true) ∧
+    ∀ k, b < k → k ≤ rip → k ≠ entry ∧ ∀ a, (img.code a).bind SInstr.target ≠ some k
+
+open Classical in
+/-- The instruction at `rip`, run by a thread that started at `entry`, gives the result of a comparison in constant
+    time (`setcc` on equality at its end, on the flags of its own `cmp`, as A and B tell the result of `ctEq` alone) of
+    a context that reveals its comparisons (`declare reveal`). -/
+noncomputable def SImage.reveals (img : SImage) (rip entry : Nat) : Bool :=
+  match img.ann rip, img.code rip with
+  | some .ctEnd, some (.setcc _ .e) =>
+    (img.decl.ctxOf entry).any (fun c => img.decl.reveal c != 0) && decide (img.ctCompared rip entry)
+  | _, _ => false
 
 /-- A run of an image: the steps taken from a state, each with the state before it. -/
 inductive SRun (img : SImage) (os : Os) (hw : SHw) : SState → List (SState × SEv) → SState → Prop where
@@ -138,6 +187,7 @@ def STrace.thread (tr : STrace) (i : Nat) : Option Nat :=
     | .trap k => some k
     | .wait k => some k
     | .intr k => some k
+    | .miss k => some k
     | .stopNow _ k => some k
     | _ => none
 
@@ -153,7 +203,16 @@ def STrace.op (tr : STrace) (img : SImage) (i : Nat) : Option SOpV :=
   match tr[i]? with
   | some (s, .exec k rip) => (img.ann rip).bind fun o => (s.threads k).map fun t => o.read t
   | some (s, .call k ..) => (s.threads k).bind fun t => (img.ann t.rip).map fun o => o.read t
-  | some (s, .intr k) => (s.threads k).bind fun t => (img.ann t.rip).map fun o => o.read t
+  | some (s, .intr k) | some (s, .miss k) => (s.threads k).bind fun t => (img.ann t.rip).map fun o => o.read t
+  | _ => none
+
+/-- The comparison step `i` reveals: its context, its thread and the register that takes the result. -/
+noncomputable def STrace.reveals (tr : STrace) (img : SImage) (i : Nat) : Option (Nat × Nat × GReg) :=
+  match tr[i]? with
+  | some (s, .exec k rip) => match s.threads k, img.code rip with
+    | some t, some (.setcc d _) =>
+      if img.reveals rip t.entry then (img.decl.ctxOf t.entry).map fun c => (c, k, d) else none
+    | _, _ => none
   | _ => none
 
 /-- A crash lies strictly between the steps `a` and `b`. -/
@@ -213,6 +272,11 @@ def STrace.input (tr : STrace) (img : SImage) (i k q l r : Nat) : Prop :=
   (∃ s t, tr[i]? = some (s, SEv.intr k) ∧ s.threads k = some t ∧
     img.io.input (t.reg .rax) t.args = some q ∧ l = img.decl.qlabel q ∧ r = wordMod - 4)
 
+/-- The step at `i` is a look of thread `k` for an answer to the question `q` that finds none: a question asked, and no
+    input. -/
+def STrace.missed (tr : STrace) (img : SImage) (i k q : Nat) : Prop :=
+  ∃ s t, tr[i]? = some (s, SEv.miss k) ∧ s.threads k = some t ∧ img.io.input (t.reg .rax) t.args = some q
+
 /-- A memory access of an instruction: its thread, the address of its eight bytes, whether it writes, the
     value it writes, whether it is a locked instruction, and whether it is atomic (locked, or marked atomic
     and on an aligned word). -/
@@ -255,15 +319,14 @@ def STrace.storesIn (tr : STrace) (img : SImage) (k a n : Nat) : Nat :=
     | some (_, .call k' _ _ _ ps) => if k' = k then (wordPendings ps).length else 0
     | _ => 0).sum
 
-/-- The stores of thread `k` that reached memory in the steps `[a, n)`: by a drain step, and silently by a
-    mapping call of `k` (its buffer and the answer's stores) and by a trap of `k` (its buffer). A stop of
-    `k` drains nothing by itself: its buffer reaches memory by drain steps, before and after the
-    standstill. -/
+/-- The stores of thread `k` that reached memory in the steps `[a, n)`: by a drain step, and silently by a mapping or
+    unmapping call of `k` (`SysIO.drains`: its buffer and the answer's stores) and by a trap of `k` (its buffer). The
+    buffer of a stopped thread reaches memory by drain steps, all before its standstill (`SStep.stopNow`). -/
 def STrace.drainsIn (tr : STrace) (img : SImage) (k a n : Nat) : Nat :=
   ((List.range (n - a)).map fun i => match tr[a + i]? with
     | some (_, .drain k' _) => if k' = k then 1 else 0
     | some (s, .call k' nn args r ps) =>
-      (if k' = k ∧ (img.io.maps nn args r).isSome then
+      (if k' = k ∧ img.io.drains nn args r = true then
         (s.threads k).elim 0 (·.buf.length) + (wordPendings ps).length else 0)
     | some (s, .trap k') => if k' = k then (s.threads k).elim 0 (·.buf.length) else 0
     | _ => 0).sum
@@ -274,22 +337,29 @@ def STrace.stopEnds (tr : STrace) (i j k : Nat) (u : Thread) : Prop :=
   ∃ s, tr[i]? = some (s, SEv.stopNow j k) ∧ j ≠ k ∧ s.threads j = some u
 
 /-- The store at `s` is the one that reaches memory at `d`: both in the same start, and as many stores of
-    the thread were issued before `s` in that start as reached memory before `d` (buffers drain in order). -/
+    the thread were issued before `s` in that start as reached memory before `d` (buffers drain in order); or a call of
+    the thread brings it there with the rest of the buffer (`SysIO.drains`). -/
 def STrace.DrainOf (tr : STrace) (img : SImage) (s d : Nat) : Prop :=
   ∃ k rip o r st t a, tr[s]? = some (st, SEv.exec k rip) ∧ img.code rip = some (.store o r) ∧
     st.threads k = some t ∧ a ≤ s ∧ s < d ∧
     (a = 0 ∨ ∃ sc, tr[a - 1]? = some (sc, SEv.crash) ∨ ∃ sc,
       tr[a - 1]? = some (sc, SEv.crashWarm)) ∧ ¬ CrashBetween tr (a - 1) (d + 1) ∧
-    (∃ sd p, tr[d]? = some (sd, SEv.drain k p) ∧ p = ⟨t.addr o, bytesOf (t.reg r)⟩ ∧
-      tr.storesIn img k a s = tr.drainsIn img k a d)
+    ((∃ sd p, tr[d]? = some (sd, SEv.drain k p) ∧ p = ⟨t.addr o, bytesOf (t.reg r)⟩ ∧
+      tr.storesIn img k a s = tr.drainsIn img k a d) ∨
+    ∃ sd n args r' ps, tr[d]? = some (sd, SEv.call k n args r' ps) ∧ img.io.drains n args r' = true ∧
+      tr.drainsIn img k a d ≤ tr.storesIn img k a s)
 
-/-- The step at `m` puts a byte at the address `a` into memory: a drained store, a locked write, a write
-    of an outside party or a fault of memory. -/
+/-- The step at `m` puts a byte at the address `a` into memory: a drained store, a locked write, a write of an outside
+    party, a fault of memory, or a call that zeroes a range it maps or drains its thread's buffer. -/
 def STrace.WritesMem (tr : STrace) (img : SImage) (m a : Nat) : Prop :=
   (∃ s k p, tr[m]? = some (s, SEv.drain k p) ∧ p.addr ≤ a ∧ a < p.addr + p.bytes.length) ∨
   (∃ acc, tr.access img m = some acc ∧ acc.locked = true ∧ acc.addr ≤ a ∧ a < acc.addr + 8) ∨
   (∃ s party v, tr[m]? = some (s, SEv.outside party a v)) ∨
-  ∃ s v, tr[m]? = some (s, SEv.fault a v)
+  (∃ s v, tr[m]? = some (s, SEv.fault a v)) ∨
+  ∃ s k n args r ps, tr[m]? = some (s, SEv.call k n args r ps) ∧ img.io.drains n args r = true ∧
+    ((∃ p, img.io.maps n args r = some p ∧ p.1 ≤ a ∧ a < p.1 + p.2 ∧
+        ∀ b l, img.decl.durable = some (b, l) → a < 8 * b ∨ 8 * b + 8 * l ≤ a) ∨
+      ∃ p ∈ (s.threads k).elim [] Thread.buf ++ wordPendings ps, p.addr ≤ a ∧ a < p.addr + p.bytes.length)
 
 /-- Thread `k` reads the word at `a` from memory at step `j`, not from its own store buffer. -/
 def STrace.ReadsMemory (tr : STrace) (j k a : Nat) : Prop :=
@@ -298,8 +368,9 @@ def STrace.ReadsMemory (tr : STrace) (j k a : Nat) : Prop :=
 /-- Synchronisation on S: a store before its arrival; an arrived atomic store before an atomic read of
     its word from memory with no intervening write of the word; locked instructions on one word in order,
     and a locked instruction before such a read; a spawn with empty buffer before the new thread; an exit
-    or stop leaving the ending thread's buffer empty before a join of its context; every step of a thread,
+    leaving the thread's buffer empty, or a stop, before a join of its context; every step of a thread,
     every drain of its buffer and every give to its context with empty buffer before a stop of it;
+    an unmap answered with zero before a later mapping over its range (the host hands out no range it still takes back);
     every step around a crash. -/
 def STrace.Sync (tr : STrace) (img : SImage) (i j : Nat) : Prop :=
   i < j ∧
@@ -320,7 +391,10 @@ def STrace.Sync (tr : STrace) (img : SImage) (i j : Nat) : Prop :=
       ∃ k th c base keep w, tr.thread i = some k ∧ tr.threadAt (i + 1) k = some th ∧ th.buf = [] ∧
         tr.op img i = some (.give c base keep w) ∧ tr.ctx img j t = some c) ∧ ¬ CrashBetween tr i j) ∨
     (∃ s, tr[j]? = some (s, SEv.crash) ∨ tr[j]? = some (s, SEv.crashWarm)) ∨
-      (∃ s, tr[i]? = some (s, SEv.crash) ∨ tr[i]? = some (s, SEv.crashWarm)))
+      (∃ s, tr[i]? = some (s, SEv.crash) ∨ tr[i]? = some (s, SEv.crashWarm)) ∨
+      (∃ s k n args ps p s' k' n' args' r' ps' q, tr[i]? = some (s, SEv.call k n args 0 ps) ∧
+        img.io.unmaps n args = some p ∧ tr[j]? = some (s', SEv.call k' n' args' r' ps') ∧
+        img.io.maps n' args' r' = some q ∧ p.1 < q.1 + q.2 ∧ q.1 < p.1 + p.2 ∧ ¬ CrashBetween tr i j))
 
 /-- Happens-before on S: program order of each thread's instructions and system calls within a start, and
     synchronisation, closed under transitivity. -/

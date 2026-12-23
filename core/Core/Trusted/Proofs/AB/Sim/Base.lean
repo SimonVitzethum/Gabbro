@@ -125,11 +125,11 @@ theorem CtlRel.set {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h 
     rw [h.rel]
 
 theorem CtlRel.setRel {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t)
-    (r : Reg) (v lb : Nat) : CtlRel evs c τ (l.setRel r v lb) (t.putRel r v lb) := by
+    (r : Reg) (v lb : Nat) (rel : Bool := true) : CtlRel evs c τ (l.setRel r v lb rel) (t.putRel r v lb rel) := by
   have hs := h.set r v lb
   refine ⟨hs.pc, hs.reg, hs.lab, hs.capLab, hs.msgLab, hs.ctl, hs.cap, hs.msg, ?_⟩
   funext q
-  show (if q = r then true else l.rel q) = (if q = r then true else t.rel q)
+  show (if q = r then rel else l.rel q) = (if q = r then rel else t.rel q)
   rw [h.rel]
 
 theorem CtlRel.jump {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t)
@@ -153,25 +153,22 @@ theorem CtlRel.take {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} {n
     (m q : Reg) (am : Option Msg) (bm : Option (Nat × Message)) (hm : MsgRel evs c τ am bm) :
     CtlRel evs c τ { l with
         msg := upd l.msg m am
-        msgLab := upd l.msgLab m (joinLabel (joinLabel (l.lab q) (am.elim 0 Msg.label)) l.ctlLab)
+        msgLab := upd l.msgLab m (joinLabel (l.lab q) l.ctlLab)
         taken := upd l.taken m n
         pc := l.pc + 1 }
       { t with
         msg := fun r => if r = m then bm else t.msg r
         msgLab := fun r => if r = m then
-          joinLabel (joinLabel (t.lab q) ((bm.map fun p => p.2.label).getD 0)) t.ctlLab
+          joinLabel (t.lab q) t.ctlLab
           else t.msgLab r
         pc := t.pc + 1 } := by
   refine ⟨by show l.pc + 1 = t.pc + 1; rw [h.pc], h.reg, h.lab, h.capLab, ?_, h.ctl, h.cap, fun r => ?_, h.rel⟩
   · funext r
-    show (if r = m then joinLabel (joinLabel (l.lab q) (am.elim 0 Msg.label)) l.ctlLab else l.msgLab r) =
-      (if r = m then joinLabel (joinLabel (t.lab q) ((bm.map fun p => p.2.label).getD 0)) t.ctlLab
+    show (if r = m then joinLabel (l.lab q) l.ctlLab else l.msgLab r) =
+      (if r = m then joinLabel (t.lab q) t.ctlLab
         else t.msgLab r)
     by_cases hr : r = m
     · rw [if_pos hr, if_pos hr, h.lab, h.ctlLab]
-      have hlab : (am.elim 0 Msg.label) = ((bm.map fun p => p.2.label).getD 0) := by
-        rcases hm with ⟨rfl, rfl⟩ | ⟨msg, j, rfl, rfl, _, _, _⟩ <;> rfl
-      rw [hlab]
     · rw [if_neg hr, if_neg hr, h.msgLab]
   · show MsgRel evs c τ (if r = m then am else l.msg r) (if r = m then bm else t.msg r)
     by_cases hr : r = m

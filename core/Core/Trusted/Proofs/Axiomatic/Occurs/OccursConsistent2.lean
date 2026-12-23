@@ -16,7 +16,7 @@ open Gabbro.Core.Ref
 /-- Consistency holds exactly when every entry of the guarantee list holds. -/
 theorem consistent_iff_list (x : Execution) (d : Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
     (outside : Gabbro.Core.Ref.Ctx → Bool) :
-    Consistent x d budget recover outside true ↔ ∀ j, j < guaranteeCount → (GuaranteeList x d budget recover outside true)[j]! := by
+    Consistent x (fun ch => ch) d budget recover outside true ↔ ∀ j, j < guaranteeCount → (GuaranteeList x (fun ch => ch) d budget recover outside true)[j]! := by
   constructor
   · intro h j hj
     have hj' : j < 19 := hj

@@ -35,7 +35,7 @@ theorem freshRun_leakFree : LeakFree (State.empty fun _ => 0) freshRun := by
   unfold freshRun
   repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_)
   all_goals first
-    | exact True.intro
+    | exact True.intro | exact releasesDeclared_of_quiet rfl
     | (simp only [leakFreeAtAll, leakFreeAt]
        refine ⟨?_, ?_⟩
        · intro l r hl
@@ -48,11 +48,11 @@ theorem freshRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0
   have hcrypto : CryptoHygienic (State.empty fun _ => 0) freshRun := by
     refine ⟨?_, ?_, ?_, ?_⟩
     · repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_)
-      all_goals exact True.intro
+      all_goals first | exact True.intro | exact releasesDeclared_of_quiet rfl
     · intro i j _ _ dest _ _ ev _ _ hi
       have hlt : i < 1 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> cases hi
-    · intro i j _ _ dest _ a b _ hi
+    · intro i j _ _ dest _ a b _ _ hi
       have hlt : i < 1 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> cases hi
     · intro i j _ _ dest _ via hi
@@ -65,7 +65,7 @@ theorem freshRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0
   all_goals (try refine leakFree_of_all ?_)
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
   all_goals first
-    | exact True.intro
+    | exact True.intro | exact releasesDeclared_of_quiet rfl
     | rfl
     | exact ⟨rfl, List.Mem.head _⟩
     | exact List.Mem.head _
@@ -95,7 +95,7 @@ theorem warmRun_leakFree : LeakFree (State.empty fun _ => 0) warmRun := by
   unfold warmRun
   repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_)
   all_goals first
-    | exact True.intro
+    | exact True.intro | exact releasesDeclared_of_quiet rfl
     | (simp only [leakFreeAtAll, leakFreeAt]
        refine ⟨?_, ?_⟩
        · intro l r hl
@@ -108,11 +108,11 @@ theorem warmRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0)
   have hcrypto : CryptoHygienic (State.empty fun _ => 0) warmRun := by
     refine ⟨?_, ?_, ?_, ?_⟩
     · repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_)
-      all_goals exact True.intro
+      all_goals first | exact True.intro | exact releasesDeclared_of_quiet rfl
     · intro i j _ _ dest _ _ ev _ _ hi
       have hlt : i < 1 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> cases hi
-    · intro i j _ _ dest _ a b _ hi
+    · intro i j _ _ dest _ a b _ _ hi
       have hlt : i < 1 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> cases hi
     · intro i j _ _ dest _ via hi
@@ -128,7 +128,7 @@ theorem warmRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0)
   all_goals (try refine leakFree_of_all ?_)
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
   all_goals first
-    | exact True.intro
+    | exact True.intro | exact releasesDeclared_of_quiet rfl
     | rfl
     | exact ⟨rfl, List.Mem.head _⟩
     | exact List.Mem.head _
@@ -208,7 +208,7 @@ theorem not_memorySafe_warmDrain {dom : Ctx → Domain} {via : Cap} {ev : Event}
 /-- An unzeroed fresh allocation, a read, and a send at the top label into channel `0` is not
     downward-flow free: the send step's label is top, and top does not flow to `0`. -/
 theorem not_noDownFlow_freshSend {dom : Ctx → Domain} {via : Cap} {ev : Event} :
-    ¬ NoDownFlow (State.empty dom dR)
+    ¬ NoDownFlow (fun ch => ch) (State.empty dom dR)
       [.allocFresh 0 0 1 0 .data 0 0 (fun _ => none) false 0 (fun _ => 0),
        .access 0 via ev none 0,
        .send 0 ⟨0, 1 <<< 64, 0⟩ 0 false none] := by
@@ -262,7 +262,7 @@ theorem drainToRun_faithful : Faithful (State.empty fun _ => 0) drainToRun := by
 theorem drainToRun_raceFree : RaceFree (State.empty fun _ => 0) drainToRun := by
   have h : ∀ r ∈ drainToRun, r.ctx = 0 := oneCtx_of_all rfl
   refine ⟨fun i j hr => ?_, fun i f c' cap e shp hi _ he _ _ hfi => ?_, fun i c' d' z cz e shp hi hz hzi _ =>
-    stepHb_of_oneCtx h hzi hz hi rfl rfl, fun w z c' v ev a d cz e hw _ _ _ hz hwz _ _ _ =>
+    Or.inl (stepHb_of_oneCtx h hzi hz hi rfl rfl), fun w z c' v ev a d cz e hw _ _ _ hz hwz _ _ _ =>
     stepHb_of_oneCtx h hwz hw hz rfl rfl, fun i f c' d' cap e shp hi _ he _ _ hfi => ?_,
     fun i f via cz e hi he hfi _ => ?_⟩
   · rcases hr with ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, hi, hj, hc, _, hn1, hn2⟩ |
@@ -270,7 +270,7 @@ theorem drainToRun_raceFree : RaceFree (State.empty fun _ => 0) drainToRun := by
       ⟨c', v, ev, a, d, c'', e, hi4, hj, _, _, _, _, hn1, hn2⟩ |
       ⟨ri, l, c2, v2, e2, a2, d2, hri, htouch, hj5, _, _, hn1, hn2⟩ |
       ⟨ri, rj, l, hri, hrj, hw6, ht6, hne6, hn1, hn2⟩ |
-      ⟨c', a, b, d, e, hi7, he, _, hij, hn⟩ |
+      ⟨c', a, b, d, t, e, hi7, he, _, hij, hn⟩ |
       ⟨c', key, n, p, al, d, e, hi8, he, _, hij, hn⟩ |
       ⟨ri9, l9, c9, e9, hri9, ht9, hj9, _, _, hn1, hn2⟩ |
       ⟨c10, v10, ev10, a10, d10, l10, cw10, vw10, ew10, hi10, hj10, _, _, _, _, hn1, hn2⟩ |
@@ -366,11 +366,11 @@ theorem drainToRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ =>
   have hcrypto : CryptoHygienic (State.empty fun _ => 0) drainToRun := by
     refine ⟨?_, ?_, ?_, ?_⟩
     · repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_)
-      all_goals exact True.intro
+      all_goals first | exact True.intro | exact releasesDeclared_of_quiet rfl
     · intro i j _ _ dest _ _ ev _ _ hi
       have hlt : i < 3 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> cases hi
-    · intro i j _ _ dest _ a b _ hi
+    · intro i j _ _ dest _ a b _ _ hi
       have hlt : i < 3 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> cases hi
     · intro i j _ _ dest _ via hi
@@ -386,7 +386,7 @@ theorem drainToRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ =>
   all_goals (try refine leakFree_of_all ?_)
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
   all_goals first
-    | exact True.intro
+    | exact True.intro | exact releasesDeclared_of_quiet rfl
     | rfl
     | exact ⟨rfl, List.Mem.head _⟩
     | exact List.Mem.head _

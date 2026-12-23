@@ -43,78 +43,79 @@ def CodeModel.NonVacuousMid (M : CodeModel) : Prop :=
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
     ∃ ℓ, ¬ M.SecureA p h ℓ) ∧
   (∃ p h ℓ, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
-    ¬ ProbNoninterferent (M.code p) (M.decl p) h (M.init p)
-    ℓ (M.lowObs p h ℓ)) ∧
+    ¬ ProbNoninterferent (M.code p) (M.decl p) h.simulated (M.init p)
+    ℓ (M.lowObs p h.simulated ℓ)) ∧
   (∃ p h ℓ, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
-    ¬ ProbNoninterferentB (M.execsB p h) (M.decl p)
-    (M.initDom p) ℓ (M.lowObsB p h ℓ) h.freshRandom) ∧
+    ¬ ProbNoninterferentB (M.execsB p h.simulated) (M.decl p)
+    (M.initDom p) ℓ (M.lowObsB p h.simulated ℓ) h.freshRandom) ∧
   (∃ p h ℓ, ∃ A A' : Adversary, M.accepts p ∧ M.rowsHold p h ∧
     (∃ hs, ReachedF h.freshRandom (M.decl p) (M.init p) A hs ∧ ReachedF h.freshRandom (M.decl p) (M.init p) A' hs ∧
       A hs ≠ A' hs) ∧
-    A.ValidF h.freshRandom (M.code p) (M.decl p) h (M.init p) ∧ A'.ValidF h.freshRandom (M.code p) (M.decl p)
-      h (M.init p) ∧
-    A.BlindAtF h.freshRandom (M.decl p) (M.init p) ℓ (M.lowObs p h ℓ) ∧ A'.BlindAtF h.freshRandom (M.decl p) (M.init p)
-      ℓ (M.lowObs p h ℓ) ∧
-    A.SameLowF h.freshRandom (M.decl p) (M.init p) ℓ (M.lowObs p h ℓ) A' ∧
+    A.ValidF h.freshRandom (M.code p) (M.decl p) h.simulated (M.init p) ∧ A'.ValidF h.freshRandom (M.code p) (M.decl p)
+      h.simulated (M.init p) ∧
+    A.BlindAtF h.freshRandom (M.decl p) (M.init p) ℓ (M.lowObs p h.simulated ℓ) ∧ A'.BlindAtF h.freshRandom (M.decl p)
+      (M.init p)
+      ℓ (M.lowObs p h.simulated ℓ) ∧
+    A.SameLowF h.freshRandom (M.decl p) (M.init p) ℓ (M.lowObs p h.simulated ℓ) A' ∧
     (h.freshRandom = true → A.OncePerAskF h.freshRandom (M.decl p) (M.init p)) ∧
     (h.freshRandom = true → A'.OncePerAskF h.freshRandom (M.decl p) (M.init p))) ∧
   (∃ p h ℓ, ∃ A A' : AdversaryB, M.accepts p ∧ M.rowsHold p h ∧
     (∃ hs, ReachedBF h.freshRandom (M.decl p) (M.initDom p) A hs ∧ ReachedBF h.freshRandom (M.decl p) (M.initDom p)
       A' hs ∧ A hs ≠ A' hs) ∧
-    A.ValidF h.freshRandom (M.execsB p h) (M.decl p) (M.initDom p) ∧ A'.ValidF h.freshRandom (M.execsB p h) (M.decl p)
+    A.ValidF h.freshRandom (M.execsB p h.simulated) (M.decl p) (M.initDom p) ∧ A'.ValidF h.freshRandom (M.execsB p
+      h.simulated) (M.decl p)
       (M.initDom p) ∧
-    A.BlindAtF h.freshRandom (M.decl p) (M.initDom p) ℓ (M.lowObsB p h ℓ) ∧ A'.BlindAtF h.freshRandom (M.decl p)
-      (M.initDom p) ℓ (M.lowObsB p h ℓ) ∧
-    A.SameLowF h.freshRandom (M.decl p) (M.initDom p) ℓ (M.lowObsB p h ℓ) A' ∧
+    A.BlindAtF h.freshRandom (M.decl p) (M.initDom p) ℓ (M.lowObsB p h.simulated ℓ) ∧ A'.BlindAtF h.freshRandom (M.decl
+      p)
+      (M.initDom p) ℓ (M.lowObsB p h.simulated ℓ) ∧
+    A.SameLowF h.freshRandom (M.decl p) (M.initDom p) ℓ (M.lowObsB p h.simulated ℓ) A' ∧
     (h.freshRandom = true → A.OncePerAskF h.freshRandom (M.decl p) (M.initDom p)) ∧
     (h.freshRandom = true → A'.OncePerAskF h.freshRandom (M.decl p) (M.initDom p))) ∧
   (∃ p, ¬ M.accepts p ∧ ¬ DeclsWellFormed p) ∧
   (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ (S.osCatalogue (osOfText p)).isNone) ∧
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
-    ∃ ℓ, ¬ M.Secure p h ℓ (M.execsB p h)) ∧
+    ∃ ℓ, ¬ M.Secure p h ℓ (M.execsB p)) ∧
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = true ∧ h.cpuFaults = false ∧
-    ¬ IdealRun.RefinesIdeal (impl M p h) (M.init p)) ∧
+    ¬ M.RefinesA p h (M.init p)) ∧
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = true ∧
-    ¬ IdealRun.RefinesIdeal (implB (M.code p) (fun x => ∃ w, M.execsB p
-      { h with isolated := fun _ => false, wall := w } x)
-      (M.decl p).outside (durableOfText p)) []) ∧
+    ¬ IdealRun.RefinesIdeal (implB (InEnvelopeB (M.decl p) (M.execsB p h)) (M.decl p).outside (durableOfText p)) []) ∧
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
-    ¬ IdealRun.RefinesIdeal (impl M p h) (M.init p)) ∧
+    ¬ M.RefinesA p h (M.init p)) ∧
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
-    ¬ IdealRun.RefinesIdeal (implB (M.code p) (fun x => ∃ w, M.execsB p
-      { h with isolated := fun _ => false, wall := w } x)
-      (M.decl p).outside (durableOfText p)) []) ∧
+    ¬ IdealRun.RefinesIdeal (implB (InEnvelopeB (M.decl p) (M.execsB p h)) (M.decl p).outside (durableOfText p)) []) ∧
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.cpuFaults = false ∧ ∃ state label,
     IsInfRun (M.code p) (M.decl p) h (M.init p) state label ∧ FairRun (M.code p) (M.decl p) h state label ∧
     ¬ M.Progresses p state label) ∧
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.cpuFaults = false ∧ ¬ M.Continues p h) ∧
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.cpuFaults = false ∧
-    ¬ ProgressesB (M.execsB p h) (M.code p) h (fun c =>
+    ¬ ProgressesB (InEnvelopeB (M.decl p) (M.execsB p h)) (M.code p) h (fun c =>
     (M.decl p).outside c || deviceCtx p c)
     (deviceCtx p)) ∧
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ Code.ScOnly (M.code p) ∧ Code.ClockFree (M.code p) ∧
-    ∃ x, M.execsB p h x ∧ x.NoOutsideWrites (M.decl p).outside ∧ ∀ y, M.execsA p h y → ¬ SameThreadsComm x y) ∧
+    ∃ x, M.execsB p h x ∧ WithinEnvelopeB (M.decl p) x ∧ x.NoOutsideWrites (M.decl p).outside ∧
+      ∀ y, M.execsA p h y → ¬ SameThreadsComm x y) ∧
   -- The `mca` branch of the SC leg has its own refuter: on hardware that is not multi-copy
   -- atomic (`mca = false`) an execution in which the device writes `w1` then `w2` and the
   -- program reads `w2` before `w1` (outside writes present, so the first disjunct fails too)
   -- has no sequentially consistent A run with the same threads.
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ Code.ScOnly (M.code p) ∧
     Code.ClockFree (M.code p) ∧ h.mca = false ∧
-    ∃ x, M.execsB p h x ∧ ¬ x.NoOutsideWrites (M.decl p).outside ∧
+    ∃ x, M.execsB p h x ∧ WithinEnvelopeB (M.decl p) x ∧ ¬ x.NoOutsideWrites (M.decl p).outside ∧
       ∀ y, M.execsA p h y → ¬ SameThreadsComm x y) ∧
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ (M.decl p).deterministic = true ∧ h.cpuFaults = false ∧
-    ¬ DeterministicRuns (M.execsA p h) (M.decl p).outside) ∧
+    ¬ DeterministicRuns (InEnvelopeB (M.decl p) (M.execsA p h)) (M.decl p).outside) ∧
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ (M.decl p).deterministic = true ∧ h.cpuFaults = false ∧
-    ¬ DeterministicRuns (M.execsB p h) (M.decl p).outside) ∧
+    ¬ DeterministicRuns (InEnvelopeB (M.decl p) (M.execsB p h)) (M.decl p).outside) ∧
   (∀ k, k < 5 → ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ ProbOnly (M.decl p) k ∧ h.cpuFaults = false ∧
-    ¬ ProbGuarantees (M.code p) (M.decl p) h (M.init p) 0) ∧
+    ¬ ProbGuarantees (M.code p) (M.decl p) h (M.init p) 0 (WithinEnvelope (M.decl p))) ∧
   (∀ k, k < 5 → ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ ProbOnly (M.decl p) k ∧ h.cpuFaults = false ∧
-    ¬ ProbGuaranteesB (M.execsB p h) (M.decl p) h.outsideTouches h.wall h.isolated h.freshRandom 0 (M.initDom p)) ∧
+    ¬ ProbGuaranteesB (InEnvelopeB (M.decl p) (M.execsB p h)) (M.decl p) h.outsideTouches h.wall h.isolated
+      h.freshRandom 0 (M.initDom p)) ∧
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.cpuFaults = false ∧
-    ¬ SharesKept (M.code p) (M.decl p) h (M.init p) (deviceCtx
-    p)) ∧
+    ¬ SharesKept (M.code p) (M.decl p) h (M.init p) (deviceCtx p)
+      (WithinEnvelope (M.decl p))) ∧
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.cpuFaults = false ∧
-    ¬ SharesKeptB (M.execsB p h) (M.code p) h (fun c =>
+    ¬ SharesKeptB (InEnvelopeB (M.decl p) (M.execsB p h)) (M.code p) h (fun c =>
     (M.decl p).outside c || deviceCtx p c)
       (deviceCtx p) (M.decl p).share) ∧
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
@@ -126,11 +127,21 @@ def CodeModel.NonVacuousMid (M : CodeModel) : Prop :=
     p).outside
       (sitesOf p) (M.siteOf p) (deviceCtx p)) ∧
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
-    ¬ FlowsKept (M.step p h) (M.code p) (M.decl p).level
-    (M.init p)) ∧
+    (M.code p).WritesFirst ∧ ¬ FlowsKept (M.step p h) (M.code p) (M.decl p).level
+    (M.decl p).channelLevel (M.init p)) ∧
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
-    ¬ FlowsKeptB (M.execsB p h) (M.code p) h (M.decl
-    p).outside (M.decl p).level) ∧
+    (M.code p).WritesFirst ∧ ¬ FlowsKeptB (M.execsB p h) (M.code p) h (M.decl
+    p).outside (M.decl p).level (M.decl p).channelLevel) ∧
+  -- The rule on leftovers has refuters of its own: a refused text all of whose effects flow well on A and B and which
+  -- only reads a register before it writes it, and one whose image shows nothing on any run and only does not clear
+  -- first. So neither `Code.WritesFirst` nor `S.ClearedFirst` can be dropped from its leg.
+  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
+    ¬ (M.code p).WritesFirst ∧
+    FlowsWithin (M.step p h) (M.code p) (M.decl p).level (M.decl p).channelLevel (M.init p) ∧
+    FlowsWithinB (M.execsB p h) (M.code p) h (M.decl p).outside (M.decl p).level (M.decl p).channelLevel) ∧
+  (∃ p os hw, ¬ M.accepts p ∧ WellFormedText p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
+    (∃ tr, S.Runs (M.simage p) os hw tr ∧ ¬ S.ClearedFirst tr (M.simage p)) ∧
+    ∀ tr, S.Runs (M.simage p) os hw tr → S.FlowsWithin tr (M.simage p)) ∧
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
     ¬ AnswersCurrent (M.step p h) (M.code p) (M.init p) (M.decl p).outside) ∧
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
@@ -159,13 +170,19 @@ def CodeModel.NonVacuousMid (M : CodeModel) : Prop :=
     (∀ k, k < ps.length → M.hwOkS (ps.getD k "") (hws k) ∧ S.OsOk (M.scontract (ps.getD k "")) (oss k)) ∧
     (∀ k, k < ps.length → (hws k).faults = false ∧ (hws k).cpuFaults = false) ∧
     ¬ S.SystemKept (fun k => M.simage (ps.getD k "")) oss hws ps.length w) ∧
-  (∃ p s, ¬ M.accepts p ∧ WellFormedText p ∧ s < (sitesOf p).length ∧ (∃ h, M.rowsHold p h) ∧ ∀ h, M.rowsHold p h →
-    ¬ SiteReached (M.step p h) (M.init p) (M.siteOf p) (deviceCtx p) s ∧
-    ¬ SiteReachedB (M.execsB p h) (M.code p) h (M.decl p).outside (M.siteOf p)
-      (deviceCtx p) s) ∧
-  (∃ p h s, M.accepts p ∧ M.rowsHold p h ∧ s < (sitesOf p).length ∧
-    SiteReached (M.step p h) (M.init p) (M.siteOf p) (deviceCtx p) s ∧
-    SiteReachedB (M.execsB p h) (M.code p) h (M.decl p).outside (M.siteOf p) (deviceCtx p) s) ∧
+  -- An accepted text whose effects all happen, on A and on B: a site behind a branch on an answer (the branch may jump
+  -- past it), a site of another effect in a loop (a context comes back to it from the jump behind it), and every site
+  -- of the text is acted on in some run. No accepted text owes this: an error path no run takes is safe and accepted.
+  (∃ p h pa pb pl pj l t r m q sb sl eb el, M.accepts p ∧ M.rowsHold p h ∧
+    (M.code p).instr pa = some (.take m q) ∧ (M.code p).instr (pa + 1) = some (.msgPayload r m) ∧
+    (M.code p).instr (pa + 2) = some (.branch r t) ∧ pa + 2 < pb ∧ pb < t ∧
+    (M.code p).instr pj = some (.jump l) ∧ l ≤ pl ∧ pl < pj ∧
+    (∃ u u' c, Reaches (M.step p h) (M.init p) u ∧ deviceCtx p c = false ∧ u.ref.started c = true ∧
+      (u.ctl c).pc = pj ∧ Reaches (M.step p h) u u' ∧ (u'.ctl c).pc = pl) ∧
+    M.siteOf p pb = some sb ∧ M.siteOf p pl = some sl ∧ (sitesOf p)[sb]? = some [eb] ∧ (sitesOf p)[sl]? = some [el] ∧
+    eb ≠ el ∧ ∀ s, s < (sitesOf p).length →
+      SiteReached (M.step p h) (M.init p) (M.siteOf p) (deviceCtx p) s ∧
+      SiteReachedB (M.execsB p h) (M.code p) h (M.decl p).outside (M.siteOf p) (deviceCtx p) s) ∧
   (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ ¬ M.EntryBound p) ∧
   (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ ¬ Code.Bounded (M.code p)) ∧
   (∃ p, ¬ M.accepts p ∧ ¬ WellFormedText p ∧ ¬ Code.Closed (M.elaborate p) ∧
@@ -178,13 +195,13 @@ def CodeModel.NonVacuousMid (M : CodeModel) : Prop :=
   (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ ¬ (∀ pc i, pc + 1 = deviceBaseOfText p → (M.code p).instr pc = some i → (∃ t,
     i = .jump t) ∨ i = .stop)) ∧
   (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ ¬ durableMappableS p) ∧
-  (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ durableOfText p ≠ none ∧ 8 ∈ M.rowsOf p) ∧
+  (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ durableOfText p ≠ none ∧ 8 ∈ M.rowsOf p ∧ 11 ∈ M.rowsOf p) ∧
   (∃ p, M.accepts p ∧ durableOfText p ≠ none) ∧
   (∃ p, ¬ M.accepts p ∧ (stripText? 0 p.toList) = none) ∧
   (∀ p, M.accepts p → ∃ h, M.rowsHold p h) ∧
   (∀ p, M.accepts p → ∃ hw os, M.hwOkS p hw ∧ S.OsOk (M.scontract p) os) ∧
   (∃ p h es u, M.accepts p ∧ M.rowsHold p h ∧ h.cpuFaults = false ∧ ReachesBy (M.step p h) (M.init p) es u ∧
-    AnswersAsked (emitted CEv.emit es) ∧ (∃ (i : Nat) (c : Ctx) (m : Msg), (emitted CEv.emit es)[i]? = some (Step.recv c
+    M.AnswersAsked p h (M.init p) es u ∧ (∃ (i : Nat) (c : Ctx) (m : Msg), (emitted CEv.emit es)[i]? = some (Step.recv c
       m)) ∧
     (∀ c d cap a shp, (M.decl p).outside c = true → Step.grant c d cap a shp ∉ emitted CEv.emit es) ∧
     (∀ c d cap shp, (M.decl p).outside c = true → Step.share c d cap shp ∉ emitted CEv.emit es)) ∧
@@ -336,8 +353,8 @@ def CodeModel.NonVacuousMid (M : CodeModel) : Prop :=
       S.observe (M.simage p) hw 0 (S.traceOf os (S.beforeHwS h)) ≠ S.observe (M.simage p) hw 0 (S.traceOf os
         (S.beforeHwS h'))) ∧
   (∃ p h, M.accepts p ∧ M.rowsHold p h ∧ IdealRun.RunWithUnit (impl M p h) (M.init p)) ∧
-  (∃ p h, M.accepts p ∧ M.rowsHold p h ∧ IdealRun.RunWithUnit (implB (M.code p) (fun x => ∃ w, M.execsB p { h with
-    isolated := fun _ => false, wall := w } x) (M.decl p).outside (durableOfText p)) []) ∧
+  (∃ p h, M.accepts p ∧ M.rowsHold p h ∧ IdealRun.RunWithUnit (implB (M.execsB p h) (M.decl p).outside
+    (durableOfText p)) []) ∧
   (∃ p os hw, ∃ tr : S.STrace, ∃ s, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧ hw.sampling = true ∧
     S.SRun (M.simage p) os hw (S.SState.start os) tr s ∧
     S.OutsideKeeps tr (M.simage p) hw hw.confined ∧ (∀ c, IdealRun.Done (S.implS (M.simage p) os hw) c s) ∧
@@ -346,7 +363,7 @@ def CodeModel.NonVacuousMid (M : CodeModel) : Prop :=
       (S.implS (M.simage p) os hw).visible (some (.exec j a₁, S.touchedWords (M.simage p) os s₁ (.exec j a₁))) = false ∧
       ¬ IdealRun.Done (S.implS (M.simage p) os hw) j s₂) ∧
     ((tr.map fun q => some (q.2, S.touchedWords (M.simage p) os q.1 q.2)).filter
-      (S.implS (M.simage p) os hw).shown).length ≥ 2)
+      (S.implS (M.simage p) os hw).visible).length ≥ 2)
 
 /-- The rest of `CodeModel.NonVacuous`: the premise witnesses and refuters of
     `CodeModel.NonVacuousMid` together with the occurrence conjuncts of `CodeModel.NonVacuousTail`. -/

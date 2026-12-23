@@ -26,6 +26,14 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
 
+/-- Without a spawn no cell stays in the domain that context `0` leaves: no other context runs. -/
+theorem not_stays_of_no_spawn {x : Execution} (h : ∀ s c₀ c d, x.event s ≠ some (.spawn c₀ c d)) (d b i : Nat) :
+    ¬ x.StaysInDomain 0 d b i := by
+  rintro ⟨c', _, _, hne, hst, _⟩
+  rcases hst with hst | ⟨s, c₀, d', hs, _⟩
+  · exact hne hst
+  · exact h s c₀ c' d' hs
+
 /-- A plain hardware choice for the parameter bundle: unit durations, one timing cell, nothing confined,
     no faults (the value of `plainHw` on the A side). -/
 def BParams.hwPlain : Hw :=
@@ -51,18 +59,20 @@ structure BParams where
   switches : Nat → Nat → Bool
   device : Ctx → Bool := fun _ => false
   hw : Hw
+  /-- Large enough for every execution stated here to reveal all its comparisons. -/
+  reveal : Ctx → Nat := fun _ => 1000
 
 /-- The legs of B beyond `GuaranteeList`, in the order of the goal. -/
 def bExtraList (x : Execution) (P : BParams) : List Prop :=
   [MemoryWithin x P.limit, StoresWithinLabel x, ClausesKept x, OutsideCleared x P.hw P.outside P.clearance,
-   SharesConfined x, HoldWithin x P.holdLimit, x.ReleasesDeclared P.release, Typed x, x.ProtocolsKept P.protocol,
-   x.ReachKept P.reach P.outside, AskOnce x, SpawnsConfined x P.device, LockRanked x, ErasesOrdered x,
+   SharesConfined x, HoldWithin x P.holdLimit, x.ReleasesDeclared P.release P.reveal, Typed x, x.ProtocolsKept P.protocol,
+   x.ReachKept P.reach P.outside (fun _ => some (1, 0)) (fun _ => []), AskOnce x, SpawnsConfined x P.device, LockRanked x, ErasesOrdered x,
    CrashScoped x P.outside P.dur, x.SwitchesDeclared P.switches, FaithfulB x, JoinEnded x, LockFifo x,
    PreemptSilent x P.outside]
 
 /-- Every leg of B, as the goal lists them. -/
 def bFullList (x : Execution) (P : BParams) : List Prop :=
-  GuaranteeList x P.d P.budget P.recover P.outside true ++ bExtraList x P
+  GuaranteeList x (fun ch => ch) P.d P.budget P.recover P.outside true ++ bExtraList x P
 
 /-- The number of legs of B. -/
 def bLegCount : Nat := 39
@@ -76,7 +86,7 @@ def BLegsIndependent : Prop :=
     change declared. -/
 def BParams.neutral (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool) : BParams :=
   ⟨d, budget, recover, fun _ => none, fun _ => false, fun _ => 0, fun _ => none, fun _ _ => true, fun _ => none,
-   fun _ => none, none, fun _ _ => true, fun _ => false, BParams.hwPlain⟩
+   fun _ => none, none, fun _ _ => true, fun _ => false, BParams.hwPlain, fun _ => 1000⟩
 
 theorem memoryWithin_none (x : Execution) : MemoryWithin x (fun _ => none) := by
   intro i d lim h
@@ -87,17 +97,20 @@ theorem holdWithin_none (x : Execution) : HoldWithin x (fun _ => none) := by
   intro i c l rank lim _ h
   cases h
 
-theorem releasesDeclared_all (x : Execution) : x.ReleasesDeclared (fun _ _ => true) := by
-  intro i c m ch a _
-  rfl
+theorem releasesDeclared_all (x : Execution) {n : Nat} (hn : x.size ≤ n) :
+    x.ReleasesDeclared (fun _ _ => true) fun _ => n := by
+  refine ⟨fun i c m ch a _ => rfl, fun c i j _ => ?_⟩
+  refine Nat.le_trans List.countP_le_length (Nat.le_trans (Nat.le_of_eq List.length_range) hn)
 
 theorem protocolsKept_none (x : Execution) : x.ProtocolsKept (fun _ => none) := by
   intro ch ts h
   cases h
 
-theorem reachKept_none (x : Execution) (outside : Ctx → Bool) : x.ReachKept (fun _ => none) outside := by
+theorem reachKept_none (x : Execution) (outside : Ctx → Bool) :
+    x.ReachKept (fun _ => none) outside (fun _ => some (1, 0)) (fun _ => []) := by
   intro i e _
-  cases e <;> first | exact True.intro | (intro r h; cases h)
+  cases e <;> first | exact True.intro | (intro r h; cases h) | exact ⟨fun _ => rfl, fun r h => by cases h⟩ |
+    exact ⟨fun _ _ => rfl, fun r h => by cases h⟩
 
 /-- The legs that read a declaration hold under the neutral parameters, and the others follow from the nine
     facts about the execution. -/
@@ -107,7 +120,8 @@ theorem extra_of_neutral {x : Execution} {d : Option Nat} {budget : Nat → Opti
     (h9 : CrashScoped x (fun _ => false) none) (h10 : x.SwitchesDeclared (fun _ _ => true))
     (h11 : ∀ cl, OutsideCleared x (BParams.neutral d budget recover).hw (fun _ => false) cl)
     (h12 : FaithfulB x) (h13 : JoinEnded x) (h14 : LockFifo x)
-    (h15 : PreemptSilent x (fun _ => false)) :
+    (h15 : PreemptSilent x (fun _ => false))
+    (h16 : x.size ≤ 1000 := by exact Nat.le_of_ble_eq_true rfl) :
     ∀ j, j < 20 → (bExtraList x (BParams.neutral d budget recover)).getD j True := by
   intro j hj
   rcases j with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | j
@@ -117,7 +131,7 @@ theorem extra_of_neutral {x : Execution} {d : Option Nat} {budget : Nat → Opti
   · exact h11 _
   · exact h3
   · exact holdWithin_none x
-  · exact releasesDeclared_all x
+  · exact releasesDeclared_all x h16
   · exact h4
   · exact protocolsKept_none x
   · exact reachKept_none x _

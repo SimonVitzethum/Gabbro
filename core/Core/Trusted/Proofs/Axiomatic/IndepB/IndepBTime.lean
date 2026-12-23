@@ -23,14 +23,14 @@ open Gabbro.Core.Ref
 def hT : Handle := ⟨5, 0, true⟩
 
 /-- The event list for constant-time independence: a cell and one mistimed comparison of it. -/
-def evsT : List Ev := [.alloc 0 5 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0, .ctEq 0 hT hT 1 none none]
+def evsT : List Ev := [.alloc 0 5 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0, .ctEq 0 hT hT 1 none none none]
 
 /-- The run for constant-time independence. -/
 def xTime : Execution := Execution.ofList evsT (fun _ => 0)
 
 /-- The events of the time run are its allocation and its comparison. -/
 theorem xTime_cases : ∀ i (e : Ev), xTime.event i = some e →
-    (i = 0 ∧ e = .alloc 0 5 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0) ∨ (i = 1 ∧ e = .ctEq 0 hT hT 1 none none) := by
+    (i = 0 ∧ e = .alloc 0 5 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0) ∨ (i = 1 ∧ e = .ctEq 0 hT hT 1 none none none) := by
   intro i e h
   have h' : evsT[i]? = some e := h
   have hlt : i < 2 := (List.getElem?_eq_some_iff.mp h').1
@@ -40,7 +40,7 @@ theorem xTime_cases : ∀ i (e : Ev), xTime.event i = some e →
 
 /-- Membership in the time list is the allocation or the comparison. -/
 theorem xTime_mem_cases : ∀ {e : Ev}, e ∈ evsT →
-    e = .alloc 0 5 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0 ∨ e = .ctEq 0 hT hT 1 none none := by
+    e = .alloc 0 5 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0 ∨ e = .ctEq 0 hT hT 1 none none none := by
   intro e he
   simp only [evsT, List.mem_cons, List.not_mem_nil, or_false] at he
   exact he
@@ -112,7 +112,7 @@ theorem xTime_temporal : Temporal xTime := by
     · obtain ⟨rfl, hh⟩ := hu
       have hh' : h = hT := by rcases hh with hh | hh <;> exact hh
       subst hh'
-      exact ⟨xTime_holds, xTime_live⟩
+      exact Or.inl ⟨xTime_holds, xTime_live⟩
   · intro i c key dest hev
     rcases xTime_cases i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro i c key nl v purpose algo dur nf hev
@@ -160,7 +160,7 @@ theorem xTime_memory : Spatial xTime ∧ Disjoint xTime ∧ RaceFree xTime ∧
     · cases heq2
     · cases heq2
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · refine ⟨⟨?_, ?_⟩, fun i c a b dur fa fb hi h hh => ?_⟩
+  · refine ⟨⟨?_, ?_⟩, fun i c a b dur fa fb told hi h hh => ?_⟩
     · intro i h e a d hi
       rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i h e hi
@@ -239,7 +239,7 @@ theorem xTime_crypto : CryptoHygiene xTime := by
     rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c key dest hi
     rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c a b dur fa fb hct
+  · intro i c a b dur fa fb told hct
     constructor <;> intro n size owner label purpose hc
     · rcases xTime_cases i _ hct with ⟨_, heq⟩ | ⟨_, heq⟩
       · cases heq
@@ -270,7 +270,7 @@ theorem xTime_crypto : CryptoHygiene xTime := by
 
 /-- The time run satisfies every control, flow and secret guarantee but time. -/
 theorem xTime_rest :
-    LockDiscipline xTime ∧ AskProvenance xTime ∧ NoDownFlow xTime ∧ Erasure xTime (fun _ => false) ∧ BudgetsMet xTime (fun _ => some 8) := by
+    LockDiscipline xTime ∧ AskProvenance xTime ∧ NoDownFlow xTime (fun ch => ch) ∧ Erasure xTime (fun _ => false) ∧ BudgetsMet xTime (fun _ => some 8) := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · constructor
     · intro i c l rank hi
@@ -296,13 +296,13 @@ theorem xTime_rest :
 /-- The time run violates constant time: its comparison does not take the declared duration. -/
 theorem xTime_viol : ¬ ConstTime xTime (some 0) := by
   intro h
-  have hdur := h 1 0 hT hT 1 none none 0 rfl rfl
+  have hdur := h 1 0 hT hT 1 none none none 0 rfl rfl
   cases hdur
 
 /-- Constant time is independent: the time run satisfies every other guarantee. -/
 theorem constTime_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 10 → (GuaranteeList xTime (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false) true)[j]!) ∧
-    ¬ (GuaranteeList xTime (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false) true)[10]! := by
+    (∀ j, j < guaranteeCount → j ≠ 10 → (GuaranteeList xTime (fun ch => ch) (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false) true)[j]!) ∧
+    ¬ (GuaranteeList xTime (fun ch => ch) (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false) true)[10]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj' : j < 19 := hj
@@ -318,7 +318,7 @@ theorem constTime_independent_core :
     · show LockDiscipline xTime; exact xTime_rest.1
     · show AskProvenance xTime; exact xTime_rest.2.1
     · exact (hne rfl).elim
-    · show NoDownFlow xTime; exact xTime_rest.2.2.1
+    · show NoDownFlow xTime (fun ch => ch); exact xTime_rest.2.2.1
     · show CryptoHygiene xTime; exact xTime_crypto
     · show Erasure xTime (fun _ => false); exact xTime_rest.2.2.2.1
     · show BudgetsMet xTime (fun _ => some 8); exact xTime_rest.2.2.2.2
@@ -329,8 +329,8 @@ theorem constTime_independent_core :
   · show ¬ ConstTime xTime (some 0); exact xTime_viol
 
 theorem constTime_independent : ∃ x d budget recover outside,
-    (∀ j, j < guaranteeCount → j ≠ 10 → (GuaranteeList x d budget recover outside true)[j]!) ∧
-    ¬ (GuaranteeList x d budget recover outside true)[10]! :=
+    (∀ j, j < guaranteeCount → j ≠ 10 → (GuaranteeList x (fun ch => ch) d budget recover outside true)[j]!) ∧
+    ¬ (GuaranteeList x (fun ch => ch) d budget recover outside true)[10]! :=
   ⟨xTime, some 0, fun _ => some 8, fun _ => true, fun _ => false, constTime_independent_core⟩
 
 end Gabbro.Core.Axiomatic

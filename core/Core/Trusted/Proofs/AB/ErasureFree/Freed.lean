@@ -109,7 +109,9 @@ theorem freed_erased {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     have hms := allSteps_at hR.guar.memorySafe hkl
     have hst : run[k] = .free c via dur shp := Option.some.inj ((List.getElem?_eq_getElem hkl).symm.trans hk)
     rw [hst] at her hms
-    obtain ⟨⟨_, cellk, hck, _, hgk⟩, _⟩ := hms
+    obtain ⟨cellk, hck, hgk⟩ : ∃ cell, ((State.empty dom dR).after (run.take k)).cells via.loc = some cell ∧
+        via.gen = cell.gen := by
+      rcases hms with ⟨⟨_, cellk, hck, _, hgk⟩, _⟩ | ⟨_, _, cellk, hck, _, hgk⟩ <;> exact ⟨cellk, hck, hgk⟩
     obtain ⟨c1, hc1, -, hflow, hcov1⟩ := cell_fields_keeps (dom := dom) (dR := dR) (m := m) hres hlo hcov (k - m)
       (by omega) hc0 (fun k' h1' h2' c' size' lb' kd' p' du' ly' ex' shp' hk' =>
         (hno k' h1' (by omega) c' size' lb' kd' p' du' ly' ex' shp' hk').elim)

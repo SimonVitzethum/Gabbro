@@ -6,7 +6,7 @@ public import Core.Trusted.Axiomatic.ComposeB
 public import Core.Trusted.Axiomatic.IdealB
 public import Core.Trusted.Axiomatic.OfEvents
 public import Core.Trusted.Proofs.Code.ProbRefutable
-public import Core.Trusted.Proofs.Ideal.IdealSound
+public import Core.Trusted.Proofs.Ideal.Courses
 public import Core.Trusted.Proofs.Axiomatic.Extra.LegsTwo
 
 /-

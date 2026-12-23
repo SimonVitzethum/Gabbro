@@ -194,11 +194,11 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
     cases hstep with
     | @act c i r l _ _ _ _ _ hx =>
       have h1 : ∀ d, ((applyOpt u.ref r).charge c
-            (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))).elapsed d =
+            (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView u.ref (u.ctl c) i))).elapsed d =
           u.ref.elapsed d + (durOf d u.ref (CEv.emit (some (.act c r (visibleTo u.ref r)
-            (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))
+            (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView u.ref (u.ctl c) i))
             (h.timingCell (u.ref.dom c))
-            (h.touch (u.uarch (h.timingCell (u.ref.dom c))) i (touchOf (u.ctl c) l i))
+            (h.touch (u.uarch (h.timingCell (u.ref.dom c))) i (touchOf u.ref (u.ctl c) l i))
             i.readsArrival)))).sum := by
         intro d
         cases r with
@@ -218,50 +218,50 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
           simp only [CEv.emit, Option.toList_some, applyOpt, List.append_assoc]
           rw [durOf_append]
           simp only [List.sum_append, State.after, List.foldl_cons, List.foldl_nil]
-          have hdomtk : ((Step.tick c (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i)) i.readsArrival).apply (r'.apply u.ref)).dom c =
+          have hdomtk : ((Step.tick c (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView u.ref (u.ctl c) i)) i.readsArrival).apply (r'.apply u.ref)).dom c =
               (r'.apply u.ref).dom c := rfl
           by_cases hd : (r'.apply u.ref).dom c = d
           · have hch : ((r'.apply u.ref).charge c
-                (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))).elapsed d =
+                (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView u.ref (u.ctl c) i))).elapsed d =
                 (r'.apply u.ref).elapsed d +
-                (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i)) := by
+                (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView u.ref (u.ctl c) i)) := by
               simp only [State.charge, upd]
               rw [if_pos hd.symm, hd]
             have htk : (durOf d (r'.apply u.ref)
-                [.tick c (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))
+                [.tick c (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView u.ref (u.ctl c) i))
                   i.readsArrival, .touch c (h.timingCell (u.ref.dom c))
                   (h.touch (u.uarch (h.timingCell (u.ref.dom c))) i
-                    (touchOf (u.ctl c) l i))]).sum =
-                (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i)) := by
+                    (touchOf u.ref (u.ctl c) l i))]).sum =
+                (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView u.ref (u.ctl c) i)) := by
               simp only [durOf, Step.dur, Step.ofHw, Step.ctx, hdomtk, hd, and_true, if_true, and_false, if_false, List.append_nil, List.sum_append, List.sum_cons, List.sum_nil, Nat.add_zero]
             have hgoal : ((r'.apply u.ref).charge c
-                (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))).elapsed d =
+                (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView u.ref (u.ctl c) i))).elapsed d =
                 u.ref.elapsed d + ((durOf d u.ref [r']).sum +
                   (durOf d (r'.apply u.ref)
-                    [.tick c (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))
+                    [.tick c (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView u.ref (u.ctl c) i))
                       i.readsArrival, .touch c (h.timingCell (u.ref.dom c))
                       (h.touch (u.uarch (h.timingCell (u.ref.dom c))) i
-                        (touchOf (u.ctl c) l i))]).sum) := by rw [hch, h2, htk, Nat.add_assoc]
+                        (touchOf u.ref (u.ctl c) l i))]).sum) := by rw [hch, h2, htk, Nat.add_assoc]
             rw [hgoal, htk]
           · have hch : ((r'.apply u.ref).charge c
-                (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))).elapsed d =
+                (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView u.ref (u.ctl c) i))).elapsed d =
                 (r'.apply u.ref).elapsed d := by
               simp only [State.charge, upd]
               rw [if_neg (fun e => hd e.symm)]
             have htk : (durOf d (r'.apply u.ref)
-                [.tick c (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))
+                [.tick c (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView u.ref (u.ctl c) i))
                   i.readsArrival, .touch c (h.timingCell (u.ref.dom c))
                   (h.touch (u.uarch (h.timingCell (u.ref.dom c))) i
-                    (touchOf (u.ctl c) l i))]).sum = 0 := by
+                    (touchOf u.ref (u.ctl c) l i))]).sum = 0 := by
               simp only [durOf, Step.dur, Step.ofHw, Step.ctx, hdomtk, hd, and_true, if_true, and_false, if_false, List.append_nil, List.sum_append, List.sum_cons, List.sum_nil, Nat.add_zero]
             have hgoal : ((r'.apply u.ref).charge c
-                (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))).elapsed d =
+                (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView u.ref (u.ctl c) i))).elapsed d =
                 u.ref.elapsed d + ((durOf d u.ref [r']).sum +
                   (durOf d (r'.apply u.ref)
-                    [.tick c (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))
+                    [.tick c (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView u.ref (u.ctl c) i))
                       i.readsArrival, .touch c (h.timingCell (u.ref.dom c))
                       (h.touch (u.uarch (h.timingCell (u.ref.dom c))) i
-                        (touchOf (u.ctl c) l i))]).sum) := by omega
+                        (touchOf u.ref (u.ctl c) l i))]).sum) := by omega
             rw [hgoal, htk]
       refine ⟨fun d => h1 d, ?_, ?_⟩
       · cases r
@@ -270,15 +270,15 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
           rfl
       · intro k c₁ v hread hiso
         have hklen : k < (CEv.emit (some (.act c r (visibleTo u.ref r)
-            (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))
+            (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView u.ref (u.ctl c) i))
             (h.timingCell (u.ref.dom c))
-            (h.touch (u.uarch (h.timingCell (u.ref.dom c))) i (touchOf (u.ctl c) l i))
+            (h.touch (u.uarch (h.timingCell (u.ref.dom c))) i (touchOf u.ref (u.ctl c) l i))
             i.readsArrival))).length :=
           (List.getElem?_eq_some_iff.mp hread).1
         have hlen3 : (CEv.emit (some (.act c r (visibleTo u.ref r)
-            (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))
+            (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView u.ref (u.ctl c) i))
             (h.timingCell (u.ref.dom c))
-            (h.touch (u.uarch (h.timingCell (u.ref.dom c))) i (touchOf (u.ctl c) l i))
+            (h.touch (u.uarch (h.timingCell (u.ref.dom c))) i (touchOf u.ref (u.ctl c) l i))
             i.readsArrival))).length ≤ 3 := by
           cases r <;> simp only [CEv.emit, Option.toList_none, Option.toList_some, List.nil_append, List.length_cons, List.length_nil, List.length_append] <;> omega
         have hk3 : k < 3 := lt_of_lt_of_le hklen hlen3

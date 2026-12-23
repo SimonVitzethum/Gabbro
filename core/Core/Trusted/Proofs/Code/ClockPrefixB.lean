@@ -102,15 +102,15 @@ theorem thread_clockRead {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {t : 
           (x.domainAtDet c i) i) := by
   induction h with
   | done t => cases hm
-  | silent dm w _ _ _ _ _ ih => exact ih hm
-  | emit dm w _ _ hem _ _ ih =>
+  | silent dm w _ _ _ _ _ _ _ ih => exact ih hm
+  | emit dm w _ _ hem _ _ _ ih =>
     rw [List.mem_cons] at hm
     rcases hm with hhead | hm
     · cases hhead
       cases hem with
       | clock r v0 hprem => exact hprem
     · exact ih hm
-  | tick _ _ _ _ ih =>
+  | tick _ _ _ ih =>
     rw [List.mem_cons] at hm
     rcases hm with hhead | hm
     · cases congrArg Prod.snd hhead

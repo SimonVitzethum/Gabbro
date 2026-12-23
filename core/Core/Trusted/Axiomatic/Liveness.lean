@@ -26,16 +26,13 @@ def Execution.Extends (x y : Execution) : Prop :=
   x.size ≤ y.size ∧ y.domain0 = x.domain0 ∧ (∀ i, i < x.size → y.event i = x.event i) ∧
     ∀ i j, i < x.size → j < x.size → (y.po i j ↔ x.po i j) ∧ (y.handoff i j ↔ x.handoff i j)
 
-/-- The event is an action of its context: an instruction it executes. Answers arriving, faults of memory and
-    of registers, crashes and the timing events of the hardware (touches, transient runs, noise, write-backs)
-    are not, though `Ev.ctx` files the hardware's events under context 0. -/
+/-- The event is an action of its context: an instruction it executes. Answers arriving, faults of registers, a
+    register an undeclared party sets, a partial reset, the timing events (touches, transient runs) and every event
+    of the hardware (`Ev.ofHw`) are not, though `Ev.ctx` files the hardware's events under context 0. -/
 def Ev.acts : Ev → Bool
   | .recv .. => false
-  | .fault .. => false
-  | .glitch .. | .glitchPc .. => false
-  | .crash => false
-  | .crashWarm => false
-  | e => !e.timing
+  | .glitch .. | .glitchPc .. | .undSet .. | .resetDev .. => false
+  | e => !e.timing && !e.ofHw
 
 /-- Context `c` acts in event `i`: an action of `c` (`Ev.acts`). -/
 def Execution.ActsIn (x : Execution) (c i : Nat) : Prop :=

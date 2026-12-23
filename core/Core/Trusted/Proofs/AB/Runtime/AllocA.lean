@@ -194,7 +194,8 @@ theorem apply_alive {base g sz : Nat} {s : State} {r : Step} (h : Alive base g s
     | free c via dur shp =>
       by_cases hb : base = via.loc
       · subst hb
-        obtain ⟨⟨_, cell', hc', _, hgen⟩, _⟩ := hms
+        obtain ⟨cell', hc', hgen⟩ : ∃ cell', s.cells via.loc = some cell' ∧ via.gen = cell'.gen := by
+          rcases hms with ⟨⟨_, cell', hc', _, hgen⟩, _⟩ | ⟨_, _, cell', hc', _, hgen⟩ <;> exact ⟨cell', hc', hgen⟩
         rw [hc] at hc'
         cases hc'
         exact Or.inr (Or.inl ⟨c, via, dur, shp, rfl, rfl, hgen.trans hg⟩)
