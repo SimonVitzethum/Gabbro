@@ -9,6 +9,9 @@ pub record Datagrams {
     pub receiving: locked[optional[Packets], .outside];
 }
 
+/// The longest message that is sent, so that the lock is held for a short time and no packet is cut on its way.
+pub const LONGEST: usize = 1_400;
+
 /// Opens the way from the address `here`, once; before that every message is lost.
 pub fn Datagrams.open(self: &Self, here: Address, until: deadline) -> unit else Failed
     uses allocate, wait, ask host.system
@@ -30,6 +33,7 @@ pub fn Datagrams.open(self: &Self, here: Address, until: deadline) -> unit else 
 
 implement[P: party] carrier.Carrier[P] for Datagrams {
     fn send(self: &Self, message: &[]u8) {
+        if message.len > LONGEST { return; }
         with s = self.sending.lock() {
             if let .some(way) = s { way.send(self.to, message) else { } }
         }
