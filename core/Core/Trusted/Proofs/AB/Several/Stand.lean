@@ -31,6 +31,11 @@ def NoRaceOnA (code : Code) (decl : Decl) (hw : Hw) (dom : Ctx → Domain) : Pro
   ∀ es u, ReachesBy (CStep code decl hw) (codeInit code dom none) es u → (∀ o ∈ es, CEv.Acts o) → ∀ i j,
     ¬ StepRace (State.empty dom none) (emitted CEv.emit es) i j
 
+/-- Every run of the code on A by its instructions alone is memory safe and confined. -/
+def SafeOnA (code : Code) (decl : Decl) (hw : Hw) (dom : Ctx → Domain) : Prop :=
+  ∀ es u, ReachesBy (CStep code decl hw) (codeInit code dom none) es u → (∀ o ∈ es, CEv.Acts o) →
+    MemorySafe (State.empty dom none) (emitted CEv.emit es) ∧ Confinement (State.empty dom none) (emitted CEv.emit es)
+
 /-- The run `run` of A, of instructions alone, reaches `u` and reads as `L`. -/
 structure Reached (code : Code) (decl : Decl) (hw : Hw) (dom : Ctx → Domain) (u : CSys) (run : Run) (L : List Ev) :
     Prop where
@@ -102,21 +107,25 @@ structure Standing (code : Code) (decl : Decl) (hw : Hw) (dom : Ctx → Domain) 
   reached : Reached code decl hw dom u run L
   track : Track x n run ix
   even : Even x n u.ref
+  neat : Neat x n
   same : ∀ c, decl.outside c = false → threadOf c L = threadOf c (x.eventsTo n)
   along : ∀ c, decl.outside c = false → Along x code hw n u c
 
-/-- What the execution is to be: contexts of the program alone share its memory, in a machine that does not crash, and
-    the code is race free on A. -/
+/-- What the execution is to be: contexts of the program alone share its memory, in a machine that does not crash and
+    whose fresh memory is zero (row 31), and the code is memory safe, confined and race free on A. -/
 structure Several (code : Code) (decl : Decl) (hw : Hw) (dom : Ctx → Domain) (x : Execution) : Prop where
   wf : x.WellFormed
   rt : Runtime x
   handoff : x.handoff = canonicalHandoff x.event
   dur : x.durRegion = none
+  dom0 : x.domain0 = dom
+  zero : hw.zeroesFresh = true
   plain : ∀ i e, x.event i = some e → e.Shared
   inside : ∀ i e, x.event i = some e → (∃ cell w, e = .noise cell w) ∨ (decl.outside e.ctx = false ∧ e.ofHw = false)
   begun : ∀ i e, x.event i = some e → e.ofHw = false → e.ctx ≠ 0 → decl.outside e.ctx = false →
     ∃ s c₀ d, s < i ∧ x.event s = some (.spawn c₀ e.ctx d)
   threaded : ∀ pc ins, code.instr pc = some ins → ins.Threaded
+  safe : SafeOnA code decl hw dom
   free : NoRaceOnA code decl hw dom
 
 theorem Several.up (S : Several code decl hw dom x) : x.Up := fun k h => by
@@ -168,6 +177,7 @@ theorem Standing.idle (S : Several code decl hw dom x) (H : Standing code decl h
   reached := H.reached
   track := H.track.skip he hi
   even := H.even.idle he hi
+  neat := H.neat.idle he hi
   same c hc := by rw [H.same c hc, x.eventsTo_succ he, threadOf_append, ht, List.append_nil]
   along c hc := by
     by_cases h : e.Of c

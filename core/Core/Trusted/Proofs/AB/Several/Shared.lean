@@ -1,0 +1,243 @@
+module
+
+public import Core.Trusted.Proofs.AB.Several.Light
+
+/-
+  What `serialised` asks for holds together in an execution in which two contexts run, one started by the other, and
+  both take the same lock, the second waiting while the first holds it (`serialised_erfuellbar`).
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Axiomatic
+
+open Gabbro.Core.Ref Gabbro.Core.AB
+
+variable {decl : Decl} {hw : Hw} {code : Code} {dom : Ctx → Domain} {u : CSys} {c : Ctx} {ins : Instr}
+
+/-- The machine after a context ran an instruction. -/
+def _root_.Gabbro.Core.Ref.CSys.ran (hw : Hw) (u : CSys) (c : Ctx) (i : Instr) (r : Option Step) (l : Ctl) : CSys :=
+  ⟨Step.apply (applyOpt u.ref r) (.tick c (u.cost hw c i) i.readsArrival), upd u.ctl c l,
+    upd u.uarch (hw.timingCell (u.ref.dom c))
+      (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) i (touchOf u.ref (u.ctl c) l i)),
+    u.timeline ++ [(c, (applyOpt u.ref r).dom c, u.cost hw c i)]⟩
+
+/-- From `u` the code can run light steps of its instructions, those of `want` among them. -/
+def Works (code : Code) (decl : Decl) (hw : Hw) (u : CSys) (want : List Step) : Prop :=
+  ∃ es u', ReachesBy (CStep code decl hw) u es u' ∧ (∀ o ∈ es, CEv.Acts o) ∧
+    AllSteps u.ref (emitted CEv.emit es) (LightAt decl hw) ∧ ∀ st ∈ want, st ∈ emitted CEv.emit es
+
+theorem Works.done : Works code decl hw u [] :=
+  ⟨[], u, .refl _, nofun, allSteps_done _, nofun⟩
+
+theorem Works.act {want : List Step} {r : Option Step} {l' : Ctl} (hc : decl.outside c = false)
+    (hs : u.ref.started c = true) (h0 : u.ref.ended c = false) (hi : code.instr (u.ctl c).pc = some ins)
+    (hx : Exec hw u.ref c ((u.ctl c).atJoin code) (u.cost hw c ins) (u.ref.clockTicks hw.isolated c) ins r l')
+    (hl : ∀ st, r = some st → LightAt decl hw u.ref st) (h : Works code decl hw (u.ran hw c ins r l') want) :
+    Works code decl hw u (r.toList ++ want) := by
+  obtain ⟨es, u', h1, h2, h3, h4⟩ := h
+  have hf : ¬ CodeFinal decl u := fun h => by
+    have := h c hs hc
+    rw [h0] at this
+    cases this
+  refine ⟨_ :: es, u', .cons _ (.act hf hc hs h0 hi hx) h1, fun o ho => ?_, ?_, fun st hst => ?_⟩
+  · rcases List.mem_cons.mp ho with rfl | ho
+    · trivial
+    · exact h2 o ho
+  · have hp : ∀ s st, st.Paces → LightAt decl hw s st := fun s st h => by
+      cases st <;> first | exact h.elim | exact ⟨trivial, trivial, trivial, trivial, trivial⟩
+    cases r with
+    | none => exact allSteps_step (hp _ _ trivial) (allSteps_step (hp _ _ trivial) h3)
+    | some r => exact allSteps_step (hl r rfl) (allSteps_step (hp _ _ trivial) (allSteps_step (hp _ _ trivial) h3))
+  · rcases List.mem_append.mp hst with h5 | h5
+    · exact List.mem_append_left _ (List.mem_append_left _ h5)
+    · exact List.mem_append_right _ (h4 st h5)
+
+/-- A program of two contexts: context `0` starts context `1` in the domain `d`; both take lock `0`, free it and end. -/
+def meeting (d r : Nat) : Code where
+  instr
+    | 0 => some (.const 0 1)
+    | 1 => some (.spawn 1 0 d)
+    | 2 => some (.lock 0 r)
+    | 3 => some (.unlock 0)
+    | 4 => some .stop
+    | _ => none
+  entry
+    | 0 => 0
+    | _ => 2
+
+theorem meeting_threaded (d r : Nat) : ∀ pc ins, (meeting d r).instr pc = some ins → ins.Threaded
+  | 0, _, h | 1, _, h | 2, _, h | 3, _, h | 4, _, h => by cases h; trivial
+  | _ + 5, _, h => by cases h
+
+/-- Its instructions touch no memory. -/
+theorem meeting_light {d r : Nat} {u u' : CSys} {es : List (Option CEv)}
+    (h : ReachesBy (CStep (meeting d r) decl hw) u es u') : (∀ o ∈ es, CEv.Acts o) →
+      ∀ st ∈ emitted CEv.emit es, st.Light := by
+  induction h with
+  | refl => exact fun _ _ h => by cases h
+  | cons e h1 _ ih =>
+    intro h2 st hst
+    rcases List.mem_append.mp (show st ∈ CEv.emit e ++ emitted CEv.emit _ from hst) with h3 | h3
+    swap
+    · exact ih (fun o ho => h2 o (List.mem_cons_of_mem _ ho)) st h3
+    cases h1 with
+    | @act c _ q _ _ _ _ _ hi hx =>
+      rcases List.mem_append.mp (show st ∈ q.toList ++ _ from h3) with h4 | h4
+      · cases q with
+        | none => cases h4
+        | some q =>
+          cases List.mem_singleton.mp h4
+          revert hi
+          generalize (Ctl.pc _) = pc
+          intro hi
+          match pc, hi with
+          | 0, hi | 1, hi | 2, hi | 3, hi | 4, hi => cases hi; cases hx <;> trivial
+          | _ + 5, hi => cases hi
+      · rcases List.mem_cons.mp h4 with rfl | h4
+        · trivial
+        · cases List.mem_singleton.mp h4
+          trivial
+    | _ => exact (h2 _ List.mem_cons_self).elim
+
+/-- Only context `0` starts another, and it does so while context `1` has not started: an instruction of the program
+    keeps to that, and the code of a context never goes back. -/
+theorem meeting_step {d r t : Nat} {s : State} {l l' : Ctl} {tl : List (Ctx × Nat)} {q : Option Step}
+    (hx : Exec hw s c l t tl ins q l') (hi : (meeting d r).instr l.pc = some ins) (h1 : c ≠ 0 → 2 ≤ l.pc)
+    (h2 : c = 0 → s.started 1 = true → 2 ≤ l.pc) (h4 : l.pc = 1 → l.reg 0 = 1) :
+    (∀ st, q = some st → confinementAt s st) ∧ l.pc ≤ l'.pc ∧
+      ((applyOpt s q).started 1 = true → s.started 1 = true ∨ c = 0 ∧ 2 ≤ l'.pc) ∧ (l'.pc = 1 → l'.reg 0 = 1) := by
+  generalize hp : l.pc = pc at hi h1 h2 h4
+  match pc, hi with
+  | 0, hi =>
+    cases hi
+    cases hx
+    exact ⟨nofun, hp ▸ Nat.le_succ _, .inl, fun _ => rfl⟩
+  | 2, hi | 3, hi | 4, hi =>
+    cases hi
+    cases hx <;> exact ⟨fun st h => by cases h <;> trivial, by first | exact hp ▸ Nat.le_refl _ |
+      exact hp ▸ Nat.le_succ _,
+      .inl, fun h => by first | cases hp.symm.trans h | cases (congrArg (· + 1) hp).symm.trans h⟩
+  | 1, hi =>
+    have h0 : c = 0 := Classical.byContradiction fun h => by cases Nat.le_of_succ_le_succ (h1 h)
+    cases hi
+    cases hx with
+    | spawn =>
+      refine ⟨fun st h => ?_, hp ▸ Nat.le_succ _, fun _ => .inr ⟨h0, Nat.succ_le_succ (Nat.le_of_eq hp.symm)⟩,
+        fun h => by cases (congrArg (· + 1) hp).symm.trans h⟩
+      cases h
+      show s.started (l.reg 0) = false
+      rw [h4 rfl]
+      cases h3 : s.started 1 with
+      | false => rfl
+      | true => cases Nat.le_of_succ_le_succ (h2 h0 h3)
+    | spawnFail => exact ⟨fun st h => by cases h; trivial, hp ▸ Nat.le_succ _, .inl,
+        fun h => by cases (congrArg (· + 1) hp).symm.trans h⟩
+  | _ + 5, hi => cases hi
+
+/-- Every run of the program is confined: context `1` starts once. -/
+theorem meeting_confined {d r : Nat} {u u' : CSys} {es : List (Option CEv)}
+    (h : ReachesBy (CStep (meeting d r) decl hw) u es u') : (∀ o ∈ es, CEv.Acts o) →
+      (∀ c, (c ≠ 0 → 2 ≤ (u.ctl c).pc) ∧ ((u.ctl c).pc = 1 → (u.ctl c).reg 0 = 1)) →
+        (u.ref.started 1 = true → 2 ≤ (u.ctl 0).pc) →
+        Confinement u.ref (emitted CEv.emit es) := by
+  induction h with
+  | refl => exact fun _ _ _ => allSteps_done _
+  | cons e h1 _ ih =>
+    intro h2 h3 h4
+    have ih := ih fun o ho => h2 o (List.mem_cons_of_mem _ ho)
+    cases h1 with
+    | @act c _ q l' _ _ _ _ hi hx =>
+      obtain ⟨g1, g2, g3, g4⟩ := meeting_step hx hi (h3 c).1 (fun h => h ▸ h4) (h3 c).2
+      have ih := ih (fun c' => by
+          by_cases h5 : c' = c
+          · subst h5
+            simp only [upd, if_true]
+            exact ⟨fun hc' => Nat.le_trans ((h3 c').1 hc') g2, g4⟩
+          · simp only [upd, h5, if_false]
+            exact h3 c') (fun h5 => by
+          rcases g3 h5 with h6 | ⟨rfl, h6⟩
+          · by_cases h7 : 0 = c
+            · subst h7
+              simp only [upd, if_true]
+              exact Nat.le_trans (h4 h6) g2
+            · simp only [upd, h7, if_false]
+              exact h4 h6
+          · simp only [upd, if_true]
+            exact h6)
+      cases q with
+      | none => exact allSteps_step trivial (allSteps_step trivial ih)
+      | some q => exact allSteps_step (g1 q rfl) (allSteps_step trivial (allSteps_step trivial ih))
+    | _ => exact (h2 _ List.mem_cons_self).elim
+
+/-- Every run of the program on A is memory safe and confined. -/
+theorem meeting_safe (d r : Nat) : SafeOnA (meeting d r) decl hw dom := fun es u h h1 =>
+  ⟨fun k st hk => by
+      have h2 := meeting_light h h1 st (List.mem_of_getElem? hk)
+      cases st <;> first | exact h2.elim | trivial,
+    meeting_confined h h1 (fun c => by cases c <;> first | exact ⟨fun h => (h rfl).elim, nofun⟩ |
+        exact ⟨fun _ => Nat.le_refl _, nofun⟩)
+      (fun h2 => by cases h2)⟩
+
+/-- Both contexts run, take the lock in turn and end. -/
+theorem meeting_works (d r : Nat) (h0 : decl.outside 0 = false) (h1 : decl.outside 1 = false) :
+    Works (meeting d r) decl hw (codeInit (meeting d r) dom none) [.spawn 0 1 d, .lockWait 0 0, .lockAcquire 0 0 r,
+      .lockWait 1 0, .lockRelease 0 0, .lockAcquire 1 0 r, .lockRelease 1 0, .endCtx 0 0, .endCtx 1 0] := by
+  have ok : ∀ {s : State} {q : Step}, q.Light → lockDisciplineAt s q → confinementAt s q → outsideClearAt decl hw s q →
+      leakFreeAt (fun _ _ => False) s q → ∀ st, some q = some st → LightAt decl hw s st := by
+    intro s q g1 g2 g3 g4 g5 st h
+    cases h
+    exact ⟨g1, g2, g3, g4, g5⟩
+  refine Works.act (c := 0) (r := none) h0 rfl rfl rfl (.const 0 1) nofun ?_
+  refine Works.act (c := 0) h0 rfl rfl rfl (.spawn 1 0 d) (ok trivial trivial rfl h1 trivial) ?_
+  refine Works.act (c := 0) h0 rfl rfl rfl (.lockWait 0 r rfl) (ok trivial rfl trivial trivial trivial) ?_
+  refine Works.act (c := 0) h0 rfl rfl rfl (.lock 0 r rfl rfl)
+    (ok trivial ⟨fun _ _ h => (by cases h), rfl, fun _ h => (by cases h), rfl⟩ trivial trivial trivial) ?_
+  refine Works.act (c := 1) h1 rfl rfl rfl (.lockWait 0 r rfl) (ok trivial rfl trivial trivial trivial) ?_
+  refine Works.act (c := 0) h0 rfl rfl rfl (.unlock 0) (ok trivial ⟨r, rfl⟩ trivial trivial trivial) ?_
+  refine Works.act (c := 1) h1 rfl rfl rfl (.lock 0 r rfl rfl) (ok trivial
+    ⟨fun l' _ h => (by cases l' <;> cases h), rfl, fun _ h => (by cases h; rfl), rfl⟩ trivial trivial trivial) ?_
+  refine Works.act (c := 1) h1 rfl rfl rfl (.unlock 0) (ok trivial ⟨r, rfl⟩ trivial trivial trivial) ?_
+  refine Works.act (c := 0) h0 rfl rfl rfl .stop (ok trivial trivial trivial trivial
+    ⟨fun _ h => h.elim, fun l' _ h => (by cases l' <;> cases h), fun l' => by cases l' <;> rfl⟩) ?_
+  exact Works.act (c := 1) h1 rfl rfl rfl .stop (ok trivial trivial trivial trivial
+    ⟨fun _ h => h.elim, fun l' _ h => (by cases l' <;> cases h), fun l' => by cases l' <;> rfl⟩) .done
+
+theorem readRun_mem {st : Step} {e : Ev} (he : ∀ s evs, readStep s evs st = e) : ∀ (rs : Run) (s : State)
+    (evs : List Ev), (st ∈ rs ∨ e ∈ evs) → e ∈ readRun s evs rs
+  | [], _, _, h => h.resolve_left List.not_mem_nil
+  | r :: rs, s, evs, h => readRun_mem he rs (r.apply s) (evs ++ [readStep s evs r]) (by
+      rcases h with h | h
+      · rcases List.mem_cons.mp h with rfl | h
+        · exact .inr (List.mem_append_right _ (List.mem_singleton.mpr (he _ _).symm))
+        · exact .inl h
+      · exact .inr (List.mem_append_left _ h))
+
+/-- What `serialised` asks for holds together, on all coherent hardware that clears fresh memory, in an execution
+    in which context `0` starts context `1` and both take the same lock. -/
+theorem serialised_erfuellbar (decl : Decl) (dom : Ctx → Domain) (d r : Nat) (hb : ∀ d, decl.budget d = none)
+    (hh : ∀ l, decl.holdLimit l = none) (hm : ∀ d, decl.memLimit d = none) (h0 : decl.outside 0 = false)
+    (h1 : decl.outside 1 = false) (hcoh : hw.dmaCoherent = true)
+    (hz : hw.zeroesFresh = true) :
+    ∃ (code : Code) (x : Execution), ExecutionOfFrom code hw decl.outside decl.device decl.clearance dom
+      (TCtl.init code) (fun _ => 0) (fun _ => 0) x ∧ x.durRegion = none ∧
+      (∀ pc ins, code.instr pc = some ins → ins.Threaded) ∧ x.Alone decl.outside ∧ hw.zeroesFresh = true ∧
+      SafeOnA code decl hw dom ∧
+      NoRaceOnA code decl hw dom ∧
+      ∀ e ∈ [Ev.spawn 0 1 d, .lockAcquire 0 0 r, .lockAcquire 1 0 r], ∃ i, x.event i = some e := by
+  obtain ⟨es, u, h2, h3, h4, h5⟩ := meeting_works (hw := hw) (dom := dom) d r h0 h1
+  have hg := light_guarantees hb hh hm (fun _ => rfl) h4
+  obtain ⟨h6, h7, h8⟩ := serialised_of_run (meeting_threaded d r) h2 h3 hg hcoh
+  refine ⟨_, _, h6, h7, meeting_threaded d r, h8, hz, meeting_safe d r,
+    fun es u h ha => light_noRace (meeting_light h ha), fun e he => ?_⟩
+  have key : ∀ st, st ∈ emitted CEv.emit es → (∀ s evs, readStep s evs st = e) → ∃ i, (Execution.ofList
+      (readRun (State.empty dom none) [] (emitted CEv.emit es)) dom none).event i = some e := fun st h9 h10 =>
+    List.mem_iff_getElem?.mp (readRun_mem h10 _ _ _ (.inl h9))
+  rcases List.mem_cons.mp he with rfl | he
+  · exact key (.spawn 0 1 d) (h5 _ List.mem_cons_self) fun _ _ => rfl
+  rcases List.mem_cons.mp he with rfl | he
+  · exact key (.lockAcquire 0 0 r) (h5 _ (List.mem_of_getElem? (i := 2) rfl)) fun _ _ => rfl
+  cases List.mem_singleton.mp he
+  exact key (.lockAcquire 1 0 r) (h5 _ (List.mem_of_getElem? (i := 5) rfl)) fun _ _ => rfl
+
+end Gabbro.Core.Axiomatic
