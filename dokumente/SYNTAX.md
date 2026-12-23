@@ -5563,7 +5563,8 @@ each place holds what the same place of the other holds. Four side conditions co
    - for numbers that are not negative and every two products or quotients of the condition, `a <= c && b <= d ==> a * b
      <= c * d` and `a <= c && d <= b ==> a / b <= c / d`, where a number `x` is also the product `x * 1`;
    - `a * b` lies between the smallest and the largest product of the bounds of `a` and of `b`, and `a / b` likewise for
-     `a >= 0`, `b > 0`; the bounds of a number are the smallest and largest value that the linear facts give it;
+     `a >= 0`, `b > 0`; a bound of one factor alone counts too, `k <= a && 0 <= b ==> k * b <= a * b`; the bounds of a
+     number are the smallest and largest value that the linear facts give it, with the literals chosen so far;
    - for `n > 0`: `a == (a / n) * n + a % n`, `0 <= a % n < n`, and for `a >= 0` also `a % n <= a` and `a / n <= a`.
    Sums are multiplied out first, so `a * (b + c)` is `a * b + a * c`. A `*%` of two unknown words is worked bit by bit,
    after both sides were brought into one normal form of a ring.
