@@ -1,0 +1,174 @@
+module
+
+public import Core.Lang.M0a.Exchanges
+public import Core.Lang.M0a.Proofs.Run.World
+
+/-
+  A step of a run is one of the program, which executes the instruction at its address, or one of the outside or the
+  hardware, which changes nothing the program relies on.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Lang.M0a
+
+open Gabbro.Core.Ref
+
+/-- From `u` to `v` nothing changed that the program relies on, but number registers in `D`. -/
+structure Near (decl : Decl) (hw : Hw) (D : Reg → Prop) (u v : CSys) : Prop where
+  world : World decl hw.pageWords v.ref
+  ended : v.ref.ended 0 = u.ref.ended 0
+  kept : Kept u.ref v.ref
+  firm : Firm u.ref v.ref
+  cap : (v.ctl 0).cap = (u.ctl 0).cap
+  msg : (v.ctl 0).msg = (u.ctl 0).msg
+  reg : ∀ q, ¬ D q → (v.ctl 0).reg q = (u.ctl 0).reg q
+
+variable {code : Code} {decl : Decl} {hw : Hw}
+
+theorem Near.refl {u : CSys} (h : World decl hw.pageWords u.ref) (D : Reg → Prop) : Near decl hw D u u :=
+  ⟨h, rfl, Kept.refl _, .refl _, rfl, rfl, fun _ _ => rfl⟩
+
+theorem Near.trans {D E F : Reg → Prop} {u v w : CSys} (h : Near decl hw D u v) (h' : Near decl hw E v w)
+    (hd : ∀ q, D q → F q) (he : ∀ q, E q → F q) : Near decl hw F u w :=
+  ⟨h'.world, h'.ended.trans h.ended, h.kept.trans h'.kept, h.firm.trans h'.firm, h'.cap.trans h.cap,
+    h'.msg.trans h.msg, fun q hq => (h'.reg q fun h => hq (he q h)).trans (h.reg q fun h => hq (hd q h))⟩
+
+theorem Near.weaken {D F : Reg → Prop} {u v : CSys} (h : Near decl hw D u v) (hd : ∀ q, D q → F q) : Near decl hw F u v :=
+  ⟨h.world, h.ended, h.kept, h.firm, h.cap, h.msg, fun q hq => h.reg q fun h => hq (hd q h)⟩
+
+/-- Context 0 executes instruction `i` between `u` and `v`, with the exchanges `tr`. -/
+def Acts (code : Code) (hw : Hw) (u : CSys) (i : Instr) (tr : List Exchange) (v : CSys) : Prop :=
+  ∃ d tl r rd, Exec hw u.ref 0 ((u.ctl 0).atJoin code) d tl i r (v.ctl 0) ∧
+    v.ref = Step.apply (applyOpt u.ref r) (.tick 0 d rd) ∧ tr = shown u.ref (u.ctl 0) r i
+
+/-- What charges time changes nothing else. -/
+theorem charge_world {pw : Nat} {s t : State} (h : World decl pw s) (h1 : t.cells = s.cells) (h2 : t.word = s.word)
+    (h3 : t.held = s.held) (h4 : t.started = s.started) (h5 : t.durRegion = s.durRegion) (h6 : t.creator = s.creator)
+    (h7 : t.devCache = s.devCache) (h8 : t.received = s.received) : World decl pw t ∧ Kept s t :=
+  ⟨h.same h4 h5 h1 h6 (by rw [h3]; exact h.held) (by rw [h7]; exact h.cache) (by rw [h8]; exact h.words),
+    Kept.same h1 h6 h2⟩
+
+theorem upd_self {α : Type} (f : Ctx → α) (c : Ctx) (x : α) : upd f c x c = x := if_pos rfl
+
+theorem exec_eq {s : State} {c : Ctx} {k l m : Ctl} {d : Nat} {tl : List (Ctx × ℕ)} {i : Instr} {r : Option Step}
+    (h : Exec hw s c k d tl i r l) (e : m = l) : Exec hw s c k d tl i r m := by
+  rw [e]
+  exact h
+
+theorem afterOutside_main {r : Step} {ctl : Ctx → Ctl} (h1 : r ≠ .crash) (h2 : r ≠ .crashWarm)
+    (h3 : ∀ d, r ≠ .resetDev d) : afterOutside code r ctl = ctl := by
+  cases r with
+  | crash => exact absurd rfl h1
+  | crashWarm => exact absurd rfl h2
+  | resetDev d => exact absurd rfl (h3 d)
+  | _ => rfl
+
+/-- A step is one of the program or leaves it alone. -/
+theorem step_cases {u v : CSys} {e : Option CEv} (hc : Calm decl hw) (hu : World decl hw.pageWords u.ref)
+    (h : CStep code decl hw u e v) (hn : ¬ Crash e) :
+    (Near decl hw (fun _ => False) u v ∧ (v.ctl 0).pc = (u.ctl 0).pc ∧ seen code u e = []) ∨
+      ∃ i, u.ref.ended 0 = false ∧ code.instr (u.ctl 0).pc = some i ∧ Acts code hw u i (seen code u e) v := by
+  have ff : ∀ {b : Bool}, b = true → b = false → False := fun h h' => by rw [h] at h'; cases h'
+  cases h with
+  | @act c i r l h1 h2 h3 h4 h5 h6 =>
+    have h0 : c = 0 := by
+      rw [hu.started] at h3
+      exact decide_eq_true_eq.mp h3
+    subst h0
+    refine .inr ⟨i, h4, h5, _, u.wallTimeline, r, i.readsArrival, ?_, rfl, ?_⟩
+    · exact exec_eq h6 (by show upd u.ctl 0 l 0 = l; exact upd_self ..)
+    · rw [seen, h5]
+      rfl
+  | @env r ctl' h1 h2 =>
+    have h3 : r ≠ .crash := fun h => hn (.inl (by rw [h]))
+    have h4 : r ≠ .crashWarm := fun h => hn (.inr (by rw [h]))
+    obtain ⟨h5, h6, h7⟩ := outside_world hu hc h1 h3 h4
+    have h8 : ctl' = u.ctl := (h2.2 ⟨h3, h4⟩).trans (afterOutside_main h3 h4 fun d hd => by
+      rw [hd] at h1
+      exact ff hc.reset h1.1)
+    subst h8
+    exact .inl ⟨⟨h5, congrFun h7 0, h6, outside_firm hc h1 h3 h4, rfl, rfl, fun _ _ => rfl⟩, rfl, rfl⟩
+  | spec =>
+    obtain ⟨h1, h2⟩ := charge_world (t := State.charge u.ref _ _) hu rfl rfl rfl rfl rfl rfl rfl rfl
+    exact .inl ⟨⟨h1, rfl, h2, .same rfl rfl rfl, rfl, rfl, fun _ _ => rfl⟩, rfl, rfl⟩
+  | noise | clockJump => exact .inl ⟨⟨hu, rfl, Kept.refl _, .refl _, rfl, rfl, fun _ _ => rfl⟩, rfl, rfl⟩
+  | undRegRead | physObsCF => exact .inl ⟨Near.refl hu _, rfl, rfl⟩
+  | glitch _ h | glitchPc _ h =>
+    rcases h with h | h
+    · exact (ff h hc.cpuFaults).elim
+    · exact (ff hc.stable h).elim
+  | undSet _ h => exact (ff hc.undeclared h).elim
+  | restore h => exact (ff hc.restore h).elim
+
+/-- A run from the address of an instruction: the program never moves, or it executes the instruction. -/
+theorem first_act {n : Nat} {u v : CSys} {tr : List Exchange} {i : Instr} (hc : Calm decl hw)
+    (h : Goes code decl hw n u tr v) : World decl hw.pageWords u.ref → code.instr (u.ctl 0).pc = some i →
+    (tr = [] ∧ Near decl hw (fun _ => False) u v ∧ (v.ctl 0).pc = (u.ctl 0).pc) ∨
+      ∃ u' w t t' n', n' < n ∧ Near decl hw (fun _ => False) u u' ∧ (u'.ctl 0).pc = (u.ctl 0).pc ∧
+        Acts code hw u' i t w ∧ Goes code decl hw n' w t' v ∧ tr = t ++ t' := by
+  induction h with
+  | refl => exact fun hu _ => .inl ⟨rfl, .refl hu _, rfl⟩
+  | @step n u v w e tr hs hn hg ih =>
+    intro hu hi
+    rcases step_cases hc hu hs hn with ⟨h1, h2, h3⟩ | ⟨j, _, h1, h2⟩
+    · rw [h3, List.nil_append]
+      rcases ih h1.world (by rw [h2]; exact hi) with h | ⟨u', w', t, t', n', h4, h5, h6, h7, h8, h9⟩
+      · exact .inl ⟨h.1, h1.trans h.2.1 (fun _ => id) fun _ => id, h.2.2.trans h2⟩
+      · exact .inr ⟨u', w', t, t', n', Nat.lt_succ_of_lt h4, h1.trans h5 (fun _ => id) fun _ => id, h6.trans h2, h7,
+          h8, h9⟩
+    · rw [hi] at h1
+      cases h1
+      exact .inr ⟨u, v, _, tr, n, Nat.lt_succ_self n, Near.refl hu _, rfl, h2, hg, rfl⟩
+
+/-- The program can execute an instruction whose meaning allows it, whatever time `d` it takes. -/
+theorem act_step {u : CSys} {i : Instr} {r : Nat → Option Step} {l : Ctl} (hc : Calm decl hw)
+    (hu : World decl hw.pageWords u.ref) (he : u.ref.ended 0 = false) (hi : code.instr (u.ctl 0).pc = some i)
+    (h : ∀ d tl, Exec hw u.ref 0 ((u.ctl 0).atJoin code) d tl i (r d) l) :
+    ∃ v d rd, Goes code decl hw 1 u (shown u.ref (u.ctl 0) (r d) i) v ∧
+      Acts code hw u i (shown u.ref (u.ctl 0) (r d) i) v ∧ v.ref = Step.apply (applyOpt u.ref (r d)) (.tick 0 d rd) := by
+  have h0 : u.ref.started 0 = true := by
+    rw [hu.started]
+    rfl
+  have hs := CStep.act (decl := decl) (fun hf => by
+    have := hf 0 h0 hc.main
+    rw [he] at this
+    cases this) hc.main h0 he hi (h _ _)
+  have hg := Goes.step hs (fun h => by rcases h with h | h <;> cases h) (.refl _)
+  rw [seen, hi, Option.elim, List.append_nil] at hg
+  have hl : upd u.ctl 0 l 0 = l := upd_self ..
+  exact ⟨_, _, i.readsArrival, hg, ⟨_, u.wallTimeline, _, i.readsArrival,
+    exec_eq (h _ _) (by show upd u.ctl 0 l 0 = l; exact hl), rfl, rfl⟩, rfl⟩
+
+/-- After its end the program shows nothing more. -/
+theorem ended_quiet {n : Nat} {u v : CSys} {tr : List Exchange} (hc : Calm decl hw) (h : Goes code decl hw n u tr v) :
+    World decl hw.pageWords u.ref → u.ref.ended 0 = true → tr = [] := by
+  induction h with
+  | refl => exact fun _ _ => rfl
+  | step hs hn _ ih =>
+    intro hu he
+    rcases step_cases hc hu hs hn with ⟨h1, _, h3⟩ | ⟨_, h1, _⟩
+    · rw [h3, ih h1.world (h1.ended.trans he)]
+      rfl
+    · rw [he] at h1
+      cases h1
+
+theorem Goes.trans {n m : Nat} {u v w : CSys} {tr tr' : List Exchange} (h : Goes code decl hw n u tr v)
+    (h' : Goes code decl hw m v tr' w) : ∃ k, Goes code decl hw k u (tr ++ tr') w := by
+  induction h with
+  | refl => exact ⟨_, h'⟩
+  | step hs hn _ ih =>
+    obtain ⟨k, hk⟩ := ih h'
+    exact ⟨_, by rw [List.append_assoc]; exact .step hs hn hk⟩
+
+/-- Every run without a crash, event by event, is one with exchanges. -/
+theorem goes_of_reaches {u v : CSys} {es : List (Option CEv)} (h : ReachesBy (CStep code decl hw) u es v) :
+    (∀ e ∈ es, ¬ Crash e) → ∃ tr, Goes code decl hw es.length u tr v := by
+  induction h with
+  | refl => exact fun _ => ⟨[], .refl _⟩
+  | cons e hs _ ih =>
+    intro hn
+    obtain ⟨tr, ht⟩ := ih fun e he => hn e (List.mem_cons_of_mem _ he)
+    exact ⟨_, .step hs (hn e List.mem_cons_self) ht⟩
+
+end Gabbro.Core.Lang.M0a

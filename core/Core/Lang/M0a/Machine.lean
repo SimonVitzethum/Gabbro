@@ -1,0 +1,220 @@
+module
+
+public import Core.Lang.M0a.Instr
+public import Core.Lang.M0a.Meaning
+
+/-
+  What the lines of a tree of core text do, between the source and the instructions: registers for numbers, handles and
+  messages, a handle standing for the words of its living array. The exchanges are those of the source.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Lang.M0a
+
+open Gabbro.Core.Ref
+
+/-- The registers of the text: numbers, the arrays of the handles, and the answers of the message registers. -/
+structure Regs where
+  num : Nat → Nat
+  arr : Nat → Option (List Nat)
+  msg : Nat → Option Nat
+
+/-- Write `v` into number register `r`, which keeps its low 64 bits. -/
+def Regs.set (R : Regs) (r v : Nat) : Regs := { R with num := upd R.num r (v % wordBound) }
+/-- Put an array, or nothing, behind handle register `a`. -/
+def Regs.setArr (R : Regs) (a : Nat) (ws : Option (List Nat)) : Regs := { R with arr := upd R.arr a ws }
+/-- Put an answer, or nothing, into message register `m`. -/
+def Regs.setMsg (R : Regs) (m : Nat) (w : Option Nat) : Regs := { R with msg := upd R.msg m w }
+
+/-- The value of an expression. -/
+def KExpr.val (R : Regs) : KExpr → Nat
+  | .lit n => n % wordBound
+  | .reg r => R.num r
+  | .bin o a b => o.eval (a.val R) (b.val R) % wordBound
+
+/-- What an instruction line does, with its exchanges; an allocation and a look have an outcome for each choice of the
+    outside. -/
+inductive Atom.Does : Regs → Atom → List Exchange → Regs → Prop where
+  | load {R : Regs} {x a i w : Nat} {ws : List Nat} :
+      R.arr a = some ws → ws[R.num i]? = some w → Atom.Does R (.load x a i) [] (R.set x w)
+  | store {R : Regs} {a i v : Nat} {ws : List Nat} : R.arr a = some ws → R.num i < ws.length →
+      Atom.Does R (.store a i v) [] (R.setArr a (some (ws.set (R.num i) (R.num v))))
+  | granted {R : Regs} {a s w : Nat} : R.num w ≠ 0 → Atom.Does R (.allocS a s w) [.room (R.num w) true]
+      ((R.setArr a (some (List.replicate (R.num w) 0))).set s 1)
+  | refused {R : Regs} {a s w : Nat} : R.num w ≠ 0 → Atom.Does R (.allocS a s w) [.room (R.num w) false]
+      ((R.setArr a none).set s 0)
+  | free {R : Regs} {a : Nat} {ws : List Nat} : R.arr a = some ws → Atom.Does R (.free a) [] (R.setArr a none)
+  | send {R : Regs} {z v c : Nat} : R.num z = c → Atom.Does R (.send z v c) [.send c (R.num v)] R
+  | ask {R : Regs} {z : Nat} : Atom.Does R (.ask z) [.ask (R.num z)] R
+  | take {R : Regs} {m p : Nat} {w : Option Nat} : (∀ x ∈ w, x < wordBound) →
+      Atom.Does R (.take m p) [.look (R.num p) w] (R.setMsg m w)
+  | present {R : Regs} {h m : Nat} : Atom.Does R (.present h m) [] (R.set h (if (R.msg m).isSome then 1 else 0))
+  | payload {R : Regs} {x m : Nat} : Atom.Does R (.payload x m) [] (R.set x ((R.msg m).getD 0))
+  | assert {R : Regs} {r : Nat} : R.num r ≠ 0 → Atom.Does R (.assert r) [] R
+
+/-- An instruction line that breaks a guarantee: an access outside an array, a second `free`, an allocation of nothing,
+    a wrong clause. -/
+def Atom.Breaks (R : Regs) : Atom → Prop
+  | .load _ a i => ∀ ws, R.arr a = some ws → ws.length ≤ R.num i
+  | .store a i _ => ∀ ws, R.arr a = some ws → ws.length ≤ R.num i
+  | .allocS _ _ w => R.num w = 0
+  | .free a => R.arr a = none
+  | .send z _ c => R.num z ≠ c
+  | .assert r => R.num r = 0
+  | .ask _ | .take .. | .present .. | .payload .. | .stop => False
+
+/-- How the lines of a tree go on: to the end of the tree, to a `stop`, only watched up to here, or to a line that
+    breaks a guarantee. -/
+inductive End where
+  | fin (R : Regs)
+  | ret
+  | cut
+  | wrong
+
+/-- The run does not reach the end of its tree. -/
+def End.stops : End → Prop
+  | .fin _ => False
+  | _ => True
+
+/-- The runs of a tree. -/
+inductive Lines : Regs → KCode → List Exchange → End → Prop where
+  | cut (R : Regs) (k : KCode) : Lines R k [] .cut
+  | done (R : Regs) : Lines R .done [] (.fin R)
+  | stop (R : Regs) (k : KCode) : Lines R (.atom .stop k) [] .ret
+  | set {R : Regs} {r : Nat} {e : KExpr} {k : KCode} {tr : List Exchange} {o : End} :
+      Lines (R.set r (e.val R)) k tr o → Lines R (.set r e k) tr o
+  | atom {R S : Regs} {a : Atom} {k : KCode} {ev tr : List Exchange} {o : End} :
+      a.Does R ev S → Lines S k tr o → Lines R (.atom a k) (ev ++ tr) o
+  | breaks {R : Regs} {a : Atom} {k : KCode} : a.Breaks R → Lines R (.atom a k) [] .wrong
+  | cond {R S : Regs} {r : Nat} {x k : KCode} {tr tr' : List Exchange} {o : End} :
+      Lines R (if R.num r = 0 then .done else x) tr (.fin S) → Lines S k tr' o → Lines R (.cond r x k) (tr ++ tr') o
+  | condStop {R : Regs} {r : Nat} {x k : KCode} {tr : List Exchange} {o : End} :
+      Lines R (if R.num r = 0 then .done else x) tr o → o.stops → Lines R (.cond r x k) tr o
+  | alt {R S : Regs} {r : Nat} {x e k : KCode} {tr tr' : List Exchange} {o : End} :
+      Lines R (if R.num r = 0 then e else x) tr (.fin S) → Lines S k tr' o → Lines R (.alt r x e k) (tr ++ tr') o
+  | altStop {R : Regs} {r : Nat} {x e k : KCode} {tr : List Exchange} {o : End} :
+      Lines R (if R.num r = 0 then e else x) tr o → o.stops → Lines R (.alt r x e k) tr o
+  | loopEnd {R : Regs} {r : Nat} {x k : KCode} {tr : List Exchange} {o : End} :
+      R.num r = 0 → Lines R k tr o → Lines R (.loop r x k) tr o
+  | loopPass {R S : Regs} {r : Nat} {x k : KCode} {tr tr' : List Exchange} {o : End} :
+      R.num r ≠ 0 → Lines R x tr (.fin S) → Lines S (.loop r x k) tr' o → Lines R (.loop r x k) (tr ++ tr') o
+  | loopStop {R : Regs} {r : Nat} {x k : KCode} {tr : List Exchange} {o : End} :
+      R.num r ≠ 0 → Lines R x tr o → o.stops → Lines R (.loop r x k) tr o
+
+/-- The lines `k` from `R` go on exactly as `m` from `S`: what lies between shows nothing. -/
+def Onto (R : Regs) (k : KCode) (S : Regs) (m : KCode) : Prop := ∀ tr o, Lines R k tr o ↔ Lines S m tr o
+
+theorem Onto.refl (R : Regs) (k : KCode) : Onto R k R k := fun _ _ => Iff.rfl
+
+theorem Onto.trans {R S T : Regs} {k m l : KCode} (h : Onto R k S m) (h' : Onto S m T l) : Onto R k T l :=
+  fun tr o => (h tr o).trans (h' tr o)
+
+theorem onto_set (R : Regs) (r : Nat) (e : KExpr) (k : KCode) : Onto R (.set r e k) (R.set r (e.val R)) k := by
+  intro tr o
+  constructor
+  · intro h
+    cases h with
+    | cut => exact .cut _ _
+    | set h => exact h
+  · exact .set
+
+/-- A line that shows nothing and has one outcome. -/
+theorem onto_atom {R S : Regs} {a : Atom} (h : a.Does R [] S) (h1 : ∀ ev T, a.Does R ev T → ev = [] ∧ T = S)
+    (h2 : ¬ a.Breaks R) (h3 : a ≠ .stop) (k : KCode) : Onto R (.atom a k) S k := by
+  intro tr o
+  constructor
+  · intro hl
+    cases hl with
+    | cut => exact .cut _ _
+    | stop => exact absurd rfl h3
+    | atom hd hl =>
+      obtain ⟨rfl, rfl⟩ := h1 _ _ hd
+      exact hl
+    | breaks hb => exact absurd hb h2
+  · exact fun hl => .atom h hl
+
+theorem onto_load {R : Regs} {x a i w : Nat} {ws : List Nat} (h : R.arr a = some ws) (hw : ws[R.num i]? = some w)
+    (k : KCode) : Onto R (.atom (.load x a i) k) (R.set x w) k := by
+  refine onto_atom (.load h hw) (fun ev T hd => ?_) (fun hb => ?_) (fun e => by cases e) k
+  · cases hd with
+    | load h' hw' =>
+      rw [h] at h'
+      cases h'
+      rw [hw] at hw'
+      cases hw'
+      exact ⟨rfl, rfl⟩
+  · have := (List.getElem?_eq_some_iff.mp hw).1
+    exact absurd (hb ws h) (Nat.not_le.mpr this)
+
+theorem onto_store {R : Regs} {a i v : Nat} {ws : List Nat} (h : R.arr a = some ws) (hi : R.num i < ws.length)
+    (k : KCode) : Onto R (.atom (.store a i v) k) (R.setArr a (some (ws.set (R.num i) (R.num v)))) k := by
+  refine onto_atom (.store h hi) (fun ev T hd => ?_) (fun hb => absurd (hb ws h) (Nat.not_le.mpr hi))
+    (fun e => by cases e) k
+  cases hd with
+  | store h' _ =>
+    rw [h] at h'
+    cases h'
+    exact ⟨rfl, rfl⟩
+
+theorem onto_free {R : Regs} {a : Nat} {ws : List Nat} (h : R.arr a = some ws) (k : KCode) :
+    Onto R (.atom (.free a) k) (R.setArr a none) k := by
+  refine onto_atom (.free h) (fun ev T hd => ?_) (fun hb => ?_) (fun e => by cases e) k
+  · cases hd
+    exact ⟨rfl, rfl⟩
+  · rw [Atom.Breaks, h] at hb
+    cases hb
+
+theorem onto_present (R : Regs) (h m : Nat) (k : KCode) :
+    Onto R (.atom (.present h m) k) (R.set h (if (R.msg m).isSome then 1 else 0)) k :=
+  onto_atom .present (fun ev T hd => by cases hd; exact ⟨rfl, rfl⟩) (fun hb => hb) (fun e => by cases e) k
+
+theorem onto_payload (R : Regs) (x m : Nat) (k : KCode) :
+    Onto R (.atom (.payload x m) k) (R.set x ((R.msg m).getD 0)) k :=
+  onto_atom .payload (fun ev T hd => by cases hd; exact ⟨rfl, rfl⟩) (fun hb => hb) (fun e => by cases e) k
+
+theorem onto_assert {R : Regs} {r : Nat} (h : R.num r ≠ 0) (k : KCode) : Onto R (.atom (.assert r) k) R k :=
+  onto_atom (.assert h) (fun ev T hd => by cases hd; exact ⟨rfl, rfl⟩) h (fun e => by cases e) k
+
+/-- A block not entered. -/
+theorem onto_skip {R : Regs} {r : Nat} (h : R.num r = 0) (x k : KCode) : Onto R (.cond r x k) R k := by
+  intro tr o
+  constructor
+  · intro hl
+    cases hl with
+    | cut => exact .cut _ _
+    | cond h1 h2 =>
+      rw [if_pos h] at h1
+      cases h1
+      exact h2
+    | condStop h1 h2 =>
+      rw [if_pos h] at h1
+      cases h1
+      · exact .cut _ _
+      · cases h2
+  · intro hl
+    exact .cond (tr := []) (by rw [if_pos h]; exact .done R) hl
+
+/-- A block that shows nothing and comes to its end. -/
+theorem onto_enter {R S : Regs} {r : Nat} (h : R.num r ≠ 0) {x : KCode} (hx : Onto R x S .done) (k : KCode) :
+    Onto R (.cond r x k) S k := by
+  intro tr o
+  constructor
+  · intro hl
+    cases hl with
+    | cut => exact .cut _ _
+    | cond h1 h2 =>
+      rw [if_neg h] at h1
+      have := (hx _ _).mp h1
+      cases this
+      exact h2
+    | condStop h1 h2 =>
+      rw [if_neg h] at h1
+      have := (hx _ _).mp h1
+      cases this
+      · exact .cut _ _
+      · cases h2
+  · intro hl
+    exact .cond (tr := []) (by rw [if_neg h]; exact (hx _ _).mpr (.done S)) hl
+
+end Gabbro.Core.Lang.M0a

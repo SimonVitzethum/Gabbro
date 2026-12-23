@@ -1,0 +1,173 @@
+module
+
+public import Core.Lang.M0a.Image.Shape
+public import Core.Lang.M0a.Proofs.Image.Sim.Lines
+public import Core.Lang.M0a.Proofs.Image.Sim.Word
+
+/-
+  One thread of machine S as the image sees it, and what it means that its code follows the lines of a tree: each move
+  of the thread is an instruction without a mark, or a marked one or a call that is one step of the lines, for every
+  answer the contract lets the host give.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Lang.M0a.OnS
+
+open Gabbro.Core
+
+/-- A thread: the next instruction, its registers and flags, the memory as it reads it, and the mapped ranges. -/
+structure Pt where
+  rip : Nat
+  reg : S.GReg → Nat
+  flags : S.Flags
+  view : S.Bytes
+  mapped : List (Nat × Nat)
+
+/-- The address of an operand. -/
+def Pt.addr (p : Pt) (o : S.Mem) : Nat := S.word (p.reg o.base + o.disp)
+/-- A register is set. -/
+def Pt.set (p : Pt) (r : S.GReg) (v : Nat) : Pt := { p with reg := fun q => if q = r then S.word v else p.reg q }
+/-- On to the next instruction. -/
+def Pt.next (p : Pt) : Pt := { p with rip := p.rip + 1 }
+
+/-- An instruction without a call or a fence; `fr` are the flags it leaves undefined. -/
+def Pt.after (p : Pt) (fr : S.Flags) : S.SInstr → Pt
+  | .movRI d n => (p.set d n).next
+  | .movRR d s => (p.set d (p.reg s)).next
+  | .load d o => (p.set d (S.read64 p.view (p.addr o))).next
+  | .store o s => { p.next with view := S.Pending.apply ⟨p.addr o, S.bytesOf (p.reg s)⟩ p.view }
+  | .alu o d s => { (p.set d (o.eval (p.reg d) (p.reg s))).next with flags := S.aluFlags fr o (p.reg d) (p.reg s) }
+  | .div s =>
+    { ((p.set .rax ((p.reg .rdx * S.wordMod + p.reg .rax) / p.reg s)).set .rdx
+        ((p.reg .rdx * S.wordMod + p.reg .rax) % p.reg s)).next with flags := fr }
+  | .cmp a b => { p.next with flags := S.cmpFlags (p.reg a) (p.reg b) }
+  | .jmp t => { p with rip := t }
+  | .jcc cc t => if cc.holds p.flags then { p with rip := t } else p.next
+  | .setcc d cc => (p.set d (S.word (p.reg d / 256 * 256 + if cc.holds p.flags then 1 else 0))).next
+  | _ => p
+
+/-- The instructions `Pt.after` runs. -/
+def simple : S.SInstr → Bool
+  | .movRI .. | .movRR .. | .load .. | .store .. | .alu .. | .div .. | .cmp .. | .jmp .. | .jcc .. | .setcc .. => true
+  | _ => false
+
+/-- The image: its instructions with their marks, the words of private memory, and the register of the size of each
+    cell. -/
+structure Img where
+  code : Nat → Option (S.SInstr × Option S.SOp)
+  own : Nat
+  size : Nat → Nat
+
+/-- The first word of private memory. -/
+def ownWord : Nat := 2 ^ 29
+
+/-- Where a program is between two marks that belong together: before private memory is marked, in its lines, between
+    the call that made a room and its mark, between the mark that ends a room and the call that gives it back, or after
+    the end of private memory. -/
+inductive Due where
+  | before
+  | no
+  | room (b n : Nat)
+  | gone (b n : Nat)
+  | left
+
+/-- An access of the program: a word of private memory or of a room it has. -/
+def Reaches (I : Img) (u : Mid) (d : Due) (a : Nat) : Prop :=
+  d = .no ∧ ∃ l, a = 8 * l ∧ ∃ c, c ∈ (ownWord, I.own) :: u.rooms ∧ c.1 ≤ l ∧ l < c.1 + c.2
+
+/-- The instruction neither traps nor touches memory the program does not have. -/
+def Allowed (I : Img) (u : Mid) (d : Due) (p : Pt) : S.SInstr → Prop
+  | .load _ o | .store o _ => Reaches I u d (p.addr o)
+  | .div s => p.reg s ≠ 0 ∧ (p.reg .rdx * S.wordMod + p.reg .rax) / p.reg s < S.wordMod
+  | _ => True
+
+/-- What a call leaves: `r` in `rax`, and words nobody relies on in `rcx` and `r11`. -/
+def Pt.answer (p : Pt) (r c e : Nat) : Pt := (((p.set .rax r).set .rcx c).set .r11 e).next
+
+/-- The contract maps `n` words at word `b`. -/
+def Maps (b n : Nat) : Prop := ownWord ≤ b ∧ b % 512 = 0 ∧ b + n ≤ mapWords
+
+/-- One move of the thread; `T` holds after it. -/
+inductive Takes (I : Img) (T : Mid → Due → Pt → Prop) : Mid → Due → Pt → Prop where
+  | go {u : Mid} {d : Due} {p : Pt} {i : S.SInstr} : I.code p.rip = some (i, none) → simple i = true →
+      Allowed I u d p i → (∀ fr, T u d (p.after fr i)) → Takes I T u d p
+  | held {u v : Mid} {p : Pt} {r g : S.GReg} {n : Nat} : I.code p.rip = some (.movRI g n, some (.clause r)) →
+      p.reg r ≠ 0 → u.Step (some .held) v → T v .no (p.set g n).next → Takes I T u .no p
+  | drop {u v : Mid} {p : Pt} {r g : S.GReg} {n b s : Nat} :
+      I.code p.rip = some (.movRI g n, some (.finishRegion r true)) →
+      p.reg r = 8 * b → u.Step (some (.drop b s)) v → (8 * b, 8 * s) ∈ p.mapped → (b, s) ∈ u.rooms →
+      (∀ c ∈ v.rooms, Off (b, s) c) → T v (.gone b s) (p.set g n).next → Takes I T u .no p
+  | given {u : Mid} {p : Pt} {r l g : S.GReg} {n b s : Nat} :
+      I.code p.rip = some (.movRI g n, some (.alloc r l 0 0 0)) →
+      p.reg r = 8 * b → p.reg l = 8 * s → T u .no (p.set g n).next → Takes I T u (.room b s) p
+  | enter {u : Mid} {p : Pt} {r l g : S.GReg} {n : Nat} :
+      I.code p.rip = some (.movRI g n, some (.alloc r l 0 S.privateKind 0)) →
+      p.reg r = 8 * ownWord → p.reg l = 8 * I.own → I.own ≠ 0 → T u .no (p.set g n).next → Takes I T u .before p
+  | leave {u : Mid} {p : Pt} {r g : S.GReg} {n : Nat} : I.code p.rip = some (.movRI g n, some (.finishPrivate r)) →
+      p.reg r = 8 * ownWord → I.own ≠ 0 → T u .left (p.set g n).next → Takes I T u .no p
+  | map {u : Mid} {p : Pt} {n : Nat} : I.code p.rip = some (.syscall, none) → p.reg .rax = 2 → p.reg .rdi = 8 * n →
+      0 < n → n ≤ mapWords →
+      (∀ b c e, Maps b n → (∀ q ∈ p.mapped, 8 * b + 8 * n ≤ q.1 ∨ q.1 + q.2 ≤ 8 * b) →
+        ∃ v, u.Step (some (.room b n)) v ∧ T v (.room b n)
+          { p.answer (8 * b) c e with view := S.zeroed p.view (8 * b) (8 * n), mapped := (8 * b, 8 * n) :: p.mapped }) →
+      (∃ v, u.Step (some (.noRoom n)) v ∧ ∀ r c e, r < 2 ^ 64 → (∀ b, r = 8 * b → ¬ Maps b n) →
+        T v .no (p.answer r c e)) → Takes I T u .no p
+  | unmap {u : Mid} {p : Pt} {b n : Nat} : I.code p.rip = some (.syscall, none) → p.reg .rax = 10 →
+      p.reg .rdi = 8 * b → p.reg .rsi = 8 * n → (∀ r c e, r < 2 ^ 64 → T u .no (p.answer r c e)) →
+      (∀ c e, T u .no { p.answer 0 c e with mapped := p.mapped.erase (8 * b, 8 * n) }) → Takes I T u (.gone b n) p
+  | send {u v : Mid} {p : Pt} {c x : Nat} : I.code p.rip = some (.syscall, none) → p.reg .rax = 1 → p.reg .rdi = c →
+      p.reg .rsi = c → p.reg .rdx = x → p.reg .r10 = 0 → p.reg .r8 = 0 → u.Step (some (.send c x)) v →
+      (∀ r c e, r < 2 ^ 64 → T v .no (p.answer r c e)) → Takes I T u .no p
+  | look {u : Mid} {p : Pt} {q : Nat} : I.code p.rip = some (.syscall, none) → p.reg .rax = 9 → p.reg .rdi = q →
+      p.reg .rdx = 1 →
+      (∀ w, w < 2 ^ 64 → ∃ v, u.Step (some (.look q (some w))) v ∧ ∀ c e, T v .no (p.answer w c e)) →
+      (∃ v, u.Step (some (.look q none)) v ∧ ∀ c e, T v .no
+        ((((p.set .rax 0).set .rdx 0).set .rcx c).set .r11 e).next) → Takes I T u .no p
+  | exit {u v : Mid} {d : Due} {p : Pt} : I.code p.rip = some (.syscall, none) → p.reg .rax = 4 →
+      d = .left ∨ d = .no ∧ I.own = 0 → u.rooms = [] → u.Step none v → v.over = true → Takes I T u d p
+
+theorem Takes.mono {I : Img} {T T' : Mid → Due → Pt → Prop} (h : ∀ u d p, T u d p → T' u d p) {u : Mid} {d : Due}
+    {p : Pt} (ht : Takes I T u d p) : Takes I T' u d p := by
+  cases ht with
+  | go h1 h2 h3 h4 => exact .go h1 h2 h3 fun fr => h _ _ _ (h4 fr)
+  | held h1 h2 h3 h4 => exact .held h1 h2 h3 (h _ _ _ h4)
+  | drop h1 h2 h3 h4 h5 h6 h7 => exact .drop h1 h2 h3 h4 h5 h6 (h _ _ _ h7)
+  | given h1 h2 h3 h4 => exact .given h1 h2 h3 (h _ _ _ h4)
+  | enter h1 h2 h3 h4 h5 => exact .enter h1 h2 h3 h4 (h _ _ _ h5)
+  | leave h1 h2 h3 h4 => exact .leave h1 h2 h3 (h _ _ _ h4)
+  | map h1 h2 h3 h4 h5 h6 h7 =>
+    exact .map h1 h2 h3 h4 h5 (fun b c e hm hq => let ⟨v, h8, h9⟩ := h6 b c e hm hq; ⟨v, h8, h _ _ _ h9⟩)
+      (let ⟨v, h8, h9⟩ := h7; ⟨v, h8, fun r c e hr hb => h _ _ _ (h9 r c e hr hb)⟩)
+  | unmap h1 h2 h3 h4 h5 h6 =>
+    exact .unmap h1 h2 h3 h4 (fun r c e hr => h _ _ _ (h5 r c e hr)) fun c e => h _ _ _ (h6 c e)
+  | send h1 h2 h3 h4 h5 h6 h7 h8 h9 => exact .send h1 h2 h3 h4 h5 h6 h7 h8 fun r c e hr => h _ _ _ (h9 r c e hr)
+  | look h1 h2 h3 h4 h5 h6 =>
+    exact .look h1 h2 h3 h4 (fun w hw => let ⟨v, h7, h8⟩ := h5 w hw; ⟨v, h7, fun c e => h _ _ _ (h8 c e)⟩)
+      (let ⟨v, h7, h8⟩ := h6; ⟨v, h7, fun c e => h _ _ _ (h8 c e)⟩)
+  | exit h1 h2 h3 h4 h5 h6 => exact .exit h1 h2 h3 h4 h5 h6
+
+/-- A step of the lines no instruction shows: one without a deed, a question, or a room larger than any host has. -/
+def Quiet : Option Deed → Prop
+  | none | some (.ask _) => True
+  | some (.noRoom n) => mapWords < n
+  | _ => False
+
+/-- `T` holds after finitely many moves on every way, while the lines go along. -/
+inductive Leads (I : Img) (T : Mid → Due → Pt → Prop) : Mid → Due → Pt → Prop where
+  | here {u : Mid} {d : Due} {p : Pt} : T u d p → Leads I T u d p
+  | quiet {u v : Mid} {e : Option Deed} {d : Due} {p : Pt} : u.Step e v → Quiet e → Leads I T v d p → Leads I T u d p
+  | move {u : Mid} {d : Due} {p : Pt} (T' : Mid → Due → Pt → Prop) : Takes I T' u d p →
+      (∀ u d p, T' u d p → Leads I T u d p) → Leads I T u d p
+
+theorem Leads.take {I : Img} {T : Mid → Due → Pt → Prop} {u : Mid} {d : Due} {p : Pt} (h : Takes I (Leads I T) u d p) :
+    Leads I T u d p := .move _ h fun _ _ _ => id
+
+theorem Leads.trans {I : Img} {T T' : Mid → Due → Pt → Prop} {u : Mid} {d : Due} {p : Pt} (h : Leads I T u d p)
+    (ht : ∀ u d p, T u d p → Leads I T' u d p) : Leads I T' u d p := by
+  induction h with
+  | here h => exact ht _ _ _ h
+  | quiet h1 h2 _ ih => exact .quiet h1 h2 ih
+  | move T' h _ ih => exact .move T' h ih
+
+end Gabbro.Core.Lang.M0a.OnS

@@ -1,0 +1,169 @@
+module
+
+public import Core.Lang.M0a.Token
+
+/-
+  The abstract syntax of the minimal language. The statements of a block are one inductive family in which every form
+  carries the statements after it, so a proof over programs is a structural induction with one case a form, and a later
+  stage adds constructors at the end.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Lang.M0a
+
+/-- The types of words. -/
+inductive Ty where
+  | u64 | usize
+  deriving DecidableEq, Repr
+
+/-- The operators between numbers; the last three wrap. -/
+inductive Op where
+  | add | sub | mul | div | mod | addW | subW | mulW
+  deriving DecidableEq, Repr
+
+/-- The comparisons. -/
+inductive CmpOp where
+  | eq | ne | lt | le | gt | ge
+  deriving DecidableEq, Repr
+
+/-- A number. -/
+inductive Num where
+  | lit (n : Nat)
+  | var (x : Name)
+  | len (a : Name)
+  | paren (e : Num)
+  | cast (e : Num) (t : Ty)
+  | bin (o : Op) (a b : Num)
+  deriving DecidableEq, Repr
+
+/-- A comparison of two numbers. -/
+structure Cmp where
+  op : CmpOp
+  a : Num
+  b : Num
+  deriving DecidableEq, Repr
+
+/-- A condition: its comparisons from left to right, at least one. -/
+structure Cond where
+  first : Cmp
+  more : List Cmp
+  deriving DecidableEq, Repr
+
+/-- All comparisons of a condition. -/
+def Cond.all (c : Cond) : List Cmp := c.first :: c.more
+
+/-- The statements of a block, each form with the statements `k` after it. -/
+inductive Body where
+  /-- The end of the block. -/
+  | done
+  /-- `return;` -/
+  | ret
+  /-- `let x: t = e;` -/
+  | letNum (x : Name) (mu : Bool) (t : Option Ty) (e : Num) (k : Body)
+  /-- `x = e;` -/
+  | setNum (x : Name) (e : Num) (k : Body)
+  /-- `let x = a[e];` -/
+  | letLoad (x : Name) (mu : Bool) (a : Name) (e : Num) (k : Body)
+  /-- `x = a[e];` -/
+  | setLoad (x a : Name) (e : Num) (k : Body)
+  /-- `a[e] = f;` -/
+  | store (a : Name) (e f : Num) (k : Body)
+  /-- `let a = memory.allocate_slice::[u64](e) else {h}` -/
+  | alloc (a : Name) (mu : Bool) (e : Num) (h k : Body)
+  /-- `a.free();` -/
+  | free (a : Name) (k : Body)
+  /-- `c.send(e);` -/
+  | send (c : Name) (e : Num) (k : Body)
+  /-- `let p = q.ask(e);` -/
+  | ask (p q : Name) (e : Num) (k : Body)
+  /-- `let x = p.poll(n) else {h}` -/
+  | poll (x : Name) (mu : Bool) (p : Name) (n : Nat) (h k : Body)
+  /-- `if c {t}` -/
+  | ite (c : Cond) (t k : Body)
+  /-- `if c {t} else {e}` -/
+  | alt (c : Cond) (t e k : Body)
+  /-- `while c invariant .. decreases m {b}` -/
+  | loop (c : Cond) (invs : List Cond) (m : Num) (b k : Body)
+  /-- `assert c;` -/
+  | assert (c : Cond) (k : Body)
+  deriving DecidableEq, Repr
+
+/-- The parts of a measure: without parentheses and `as` around it, the two sides of a `-`, else the number itself. -/
+def Num.measure : Num → Num × Option Num
+  | .paren e => e.measure
+  | .cast e _ => e.measure
+  | .bin .sub a b => (a, some b)
+  | e => (e, none)
+
+/-- Whether the control never reaches the end of a block: its last statement is `return`, or an `if` whose blocks both
+    end. -/
+def Body.ends : Body → Bool
+  | .done => false
+  | .ret => true
+  | .alt _ t e .done => t.ends && e.ends
+  | .alt _ _ _ k => k.ends
+  | .letNum _ _ _ _ k | .setNum _ _ k | .letLoad _ _ _ _ k | .setLoad _ _ _ k | .store _ _ _ k
+  | .alloc _ _ _ _ k | .free _ k | .send _ _ k | .ask _ _ _ k | .poll _ _ _ _ _ k | .ite _ _ k
+  | .loop _ _ _ _ k | .assert _ k => k.ends
+
+/-- The variables a block assigns, however deep. -/
+def Body.assigned : Body → List Name
+  | .done | .ret => []
+  | .setNum x _ k | .setLoad x _ _ k => x :: k.assigned
+  | .letNum _ _ _ _ k | .letLoad _ _ _ _ k | .store _ _ _ k | .free _ k | .send _ _ k | .ask _ _ _ k
+  | .assert _ k => k.assigned
+  | .alloc _ _ _ h k | .poll _ _ _ _ h k | .ite _ h k | .loop _ _ _ h k => h.assigned ++ k.assigned
+  | .alt _ t e k => t.assigned ++ e.assigned ++ k.assigned
+
+/-- The channels a block sends to and the questions it asks, once for each place. -/
+def Body.exchanges : Body → List Name
+  | .done | .ret => []
+  | .send c _ k | .ask _ c _ k => c :: k.exchanges
+  | .letNum _ _ _ _ k | .letLoad _ _ _ _ k | .store _ _ _ k | .free _ k | .setNum _ _ k | .setLoad _ _ _ k
+  | .assert _ k => k.exchanges
+  | .alloc _ _ _ h k | .poll _ _ _ _ h k | .ite _ h k | .loop _ _ _ h k => h.exchanges ++ k.exchanges
+  | .alt _ t e k => t.exchanges ++ e.exchanges ++ k.exchanges
+
+/-- The questions a block asks, once for each place. -/
+def Body.asked : Body → List Name
+  | .done | .ret => []
+  | .ask _ q _ k => q :: k.asked
+  | .letNum _ _ _ _ k | .letLoad _ _ _ _ k | .store _ _ _ k | .free _ k | .setNum _ _ k | .setLoad _ _ _ k
+  | .assert _ k | .send _ _ k => k.asked
+  | .alloc _ _ _ h k | .poll _ _ _ _ h k | .ite _ h k | .loop _ _ _ h k => h.asked ++ k.asked
+  | .alt _ t e k => t.asked ++ e.asked ++ k.asked
+
+/-- No allocation and no question stands inside a loop (`inLoop`: the block is inside one). -/
+def Body.placesOk (inLoop : Bool) : Body → Bool
+  | .done | .ret => true
+  | .alloc _ _ _ h k => !inLoop && h.placesOk inLoop && k.placesOk inLoop
+  | .ask _ _ _ k => !inLoop && k.placesOk inLoop
+  | .letNum _ _ _ _ k | .letLoad _ _ _ _ k | .store _ _ _ k | .free _ k | .setNum _ _ k | .setLoad _ _ _ k
+  | .assert _ k | .send _ _ k => k.placesOk inLoop
+  | .poll _ _ _ _ h k | .ite _ h k => h.placesOk inLoop && k.placesOk inLoop
+  | .loop _ _ _ b k => b.placesOk true && k.placesOk inLoop
+  | .alt _ t e k => t.placesOk inLoop && e.placesOk inLoop && k.placesOk inLoop
+
+/-- A channel or a question that goes to a party. -/
+structure Link where
+  name : Name
+  isQuestion : Bool
+  party : Name
+  deriving DecidableEq, Repr
+
+/-- A program: its declarations in the order of the text, by kind, and the body of its entry. -/
+structure Prog where
+  /-- `use std.memory;` stands in the text. -/
+  usesMemory : Bool
+  /-- The names of the domains with their `memory`; a program has one. -/
+  domains : List (Name × Nat)
+  parties : List Name
+  links : List Link
+  entry : Name
+  /-- The domain the entry starts in. -/
+  home : Name
+  body : Body
+  deriving DecidableEq, Repr
+
+end Gabbro.Core.Lang.M0a
