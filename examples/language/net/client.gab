@@ -1,0 +1,56 @@
+// A program with secrets on an ordinary system: it agrees on keys with a server, proves that both saw the same messages
+// and sends one line that nobody between them can read or change. Its messages have a simple form of their own; the key
+// schedule and the records are those of TLS 1.3. Who answers is not proven here: for that the server signs `hello`, as
+// in net.login.
+//
+// An ordinary system lets the clock frequency follow the work and promises nothing about it. So the program says that
+// this channel is open; a machine for keys has a fixed frequency, and there the line reads: needs .fixed_frequency;
+
+use net.handshake, net.handshake.Handshake, std.crypto, std.files, std.sockets, std.sockets.Address,
+    std.sockets.Connection, std.time;
+
+declare rules: policy(open_channel: .clock_frequency);
+declare app: domain(level: .secret, memory: 1 << 22);
+
+const TEXT: usize = 32;
+
+fn main() on start(domain: app) {
+    let until = time.within(time.seconds(10));
+    let mut connection = Connection.open(Address(host: sockets.HERE, port: 7002), until: until) else {
+        files.print("nobody answers\n") else { }
+        return;
+    }
+    greet(&mut connection, until) else { files.print("the handshake failed\n") else { } }
+    connection.close();
+}
+
+fn greet(connection: &mut Connection, until: instant) -> unit else Failed {
+    let (mine, public) = handshake.start();
+    let mut both: [64]u8 = [0; 64];
+    both[0 ..< 32].copy_from(&public);
+    exchange(connection, &public, &mut both[32 ..< 64], until) else {
+        mine.destroy();
+        return else Failed();
+    }
+    let hello = crypto.hash(&both);
+    let keys = Handshake.begin(mine, both[32 ..< 64].array(), &hello)?;
+    let mut their_proof: [32]u8 = [0; 32];
+    connection.read_exactly(&mut their_proof, until: until) else {
+        keys.destroy();
+        return else Failed();
+    }
+    let (sender, receiver, my_proof) = keys.end(&hello, &their_proof, &hello)?;
+    let mut protection = sender;
+    receiver.close();
+    defer { protection.close(); }
+    connection.write(&my_proof, until: until)?;
+    let mut inner: [TEXT + 1]secret[u8] = [0; 33];
+    let mut packet: [TEXT + 22]u8 = uninit;
+    handshake.say(&mut protection, "a line of thirty-two characters\n", &mut inner, &out packet)?;
+    connection.write(&packet, until: until)?;
+}
+
+fn exchange(connection: &mut Connection, mine: &[]u8, theirs: &mut []u8, until: instant) -> unit else Failed {
+    connection.write(mine, until: until)?;
+    connection.read_exactly(theirs, until: until)?;
+}
