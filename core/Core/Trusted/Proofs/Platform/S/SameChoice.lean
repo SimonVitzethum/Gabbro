@@ -21,10 +21,10 @@ theorem allPublicS_erfuellbar (ℓ : Nat) (hq : ∀ q, img.decl.qlabel q = 0) (h
   ⟨fun q => by rw [hq, Nat.zero_and], fun p => by rw [hp, Nat.zero_and], fun d => by rw [hd, Nat.zero_and],
     fun a b s l k p h => by rw [hr a b s l k p h, Nat.zero_and], hk⟩
 
-/-- No thread stands at an instruction that reaches an address that is not mapped: such an access runs or traps as the
-    hardware decides, and `MemSafe` refuses it. -/
+/-- No running thread stands at an instruction that reaches an address that is not mapped: such an access runs or
+    traps as the hardware decides, and `MemSafe` refuses it. -/
 def NoBadAccess (img : SImage) (s : SState) : Prop :=
-  ∀ k t o, s.threads k = some t → ((∃ d, img.code t.rip = some (.load d o)) ∨
+  ∀ k t o, s.threads k = some t → t.done = false → ((∃ d, img.code t.rip = some (.load d o)) ∨
     (∃ r, img.code t.rip = some (.store o r)) ∨
     (∃ r, img.code t.rip = some (.xchg o r)) ∨ (∃ r, img.code t.rip = some (.cmpxchg o r)) ∨
     img.code t.rip = some (.clflush o)) → ¬ badAddr s (t.addr o)
@@ -83,7 +83,7 @@ theorem undef_agree {i : SInstr} {w u : Nat × Nat × Flags}
 theorem exec_not_trap {s s₁ s₂ : SState} {k r : Nat} (hb : NoBadAccess img s)
     (h₁ : SStep img.code os hw s (.exec k r) s₁) (h₂ : SStep img.code os hw s (.trap k) s₂) : False := by
   cases h₁ with
-  | @exec _ t t' i m' ht _ _ hi he hx _ _ hsp _ =>
+  | @exec _ t t' i m' ht hd₀ _ hi he hx _ _ hsp _ =>
     have key : ∀ {t₀ : Thread}, s.threads k = some t₀ → t = t₀ := fun h => Option.some.inj (ht.symm.trans h)
     cases h₂ with
     | trap ht' _ _ hc hn _ =>
@@ -106,7 +106,7 @@ theorem exec_not_trap {s s₁ s₂ : SState} {k r : Nat} (hb : NoBadAccess img s
         cases he.symm.trans hj
     | memTrap ht' _ _ _ hc hba _ =>
       cases key ht'
-      exact hb k t _ ht hc hba
+      exact hb k t _ ht hd₀ hc hba
 
 /-- A trap leaves one state, whatever trapped. -/
 theorem trap_state {s s' : SState} {k : Nat} (h : SStep img.code os hw s (.trap k) s') :
@@ -291,7 +291,7 @@ theorem openRuns_erfuellbar (os : Os) (hst : hw.stableHw = true) (hnr : hw.noRes
     (hr : ∀ a b s l k p, img.ann a = some (.alloc b s l k p) → l = 0) (hc : ∀ a, img.code a = none) :
     OpenRuns img os hw ℓ :=
   ⟨allPublicS_erfuellbar ℓ hq hp hd hr fun ⟨a, _, _, _, h⟩ => (by rw [hc a] at h; cases h), hst, hnr,
-    fun _ _ _ _ _ _ _ _ h _ => by
+    fun _ _ _ _ _ _ _ _ _ h _ => by
     rw [hc] at h
     rcases h with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | h <;> cases h⟩
 
@@ -454,7 +454,8 @@ theorem SAdversary.sameStep {A A' : SAdversary} (ho : OpenRuns img os hw ℓ) (h
         · cases h2
         · cases h1; cases h2
           obtain ⟨h5, rfl⟩ := h1'.determined ho.stable ho.noRestore (ho.mapped A h hA hr) h2'
-            (by show SEv.call k 0 _ d ps = SEv.call k 0 _ d ps; rw [hq]) ⟨(fun j p q hj => by cases hj), fun _ _ _ _ _ _ hj => by cases hj⟩
+            (by show SEv.call k 0 _ d ps = SEv.call k 0 _ d ps; rw [hq])
+            ⟨(fun j p q hj => by cases hj), fun _ _ _ _ _ _ hj => by cases hj⟩
             fun k rip t t₁ t₂ d cc he => by cases he
           rw [h5]
 
