@@ -15,7 +15,7 @@ fn keep(old: own[execution], q: &mut cpu.quiet) {
 /// Switch: `keep` receives this thread once it is saved, and gives it to the queue.
 pub fn give_way() uses write ready, switch, quiet, machine {
     with q = cpu.interrupts_off() {
-        if let .some(next) = ready.mine_mut(&mut q).next() { cpu.switch::[keep](&mut q, next); }
+        if let .some(next) = ready.mine_mut(q).next() { cpu.switch::[keep](q, next); }
     }
 }
 
