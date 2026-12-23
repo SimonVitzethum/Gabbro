@@ -581,7 +581,7 @@ inward: its own, then what it reaches as a borrow, an owner, a loan or a guard. 
 function for exactly this type stands before one for all of its shape, so on an `own[space]` `space.free(self:
 own[space])` before `own.free`; what every place has, such as `replace`, comes last. An `f` is a method of the type or a
 function of an interface that it implements, for a type parameter one that its bounds name. If two are left, the call is
-refused [`name-ambiguous`] and says which it means, by the interface or the type: `Weighed.weight(&stone)`.
+refused [`name-ambiguous`], and the program names the interface or the type: `Weighed.weight(&stone)`.
 
 An `invariant` holds whenever a value of the type can be seen by code outside the statement sequence that changes it: at
 every call, return, handover, end of a borrow and of a `with` [`invariant-broken`], not in between.
