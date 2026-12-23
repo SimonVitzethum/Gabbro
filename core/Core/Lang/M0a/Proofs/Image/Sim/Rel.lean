@@ -54,8 +54,8 @@ structure Rel (P : Plan I) (M : Nat) (u : Mid) (d : Due) (p : Pt) : Prop where
   at_ : ∃ o, Follow P u.rest o u.now p.rip ∧ Owes P u.regs p o
   holds : Holds P u.regs u.base u.rooms p
 
-/-- The same at another instruction than `l`. -/
-def Next (P : Plan I) (M l : Nat) (u : Mid) (d : Due) (p : Pt) : Prop := Rel P M u d p ∧ p.rip ≠ l
+/-- The same at an instruction behind `l`. -/
+def Next (P : Plan I) (M l : Nat) (u : Mid) (d : Due) (p : Pt) : Prop := Rel P M u d p ∧ l < p.rip
 
 variable {P : Plan I} {M l n : Nat} {u v : Mid} {p q : Pt} {R V : Regs} {B B' : Nat → Nat} {L L' : List (Nat × Nat)}
   {k m x : KCode} {K : List KCode} {o o' : Owed} {e : Option Deed}
