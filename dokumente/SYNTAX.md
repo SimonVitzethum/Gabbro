@@ -3242,8 +3242,8 @@ level. A deadline is a name for a moment: it has no `==` and no order and does n
 does not drift: `next = next.plus(period); time.sleep_until(next);`.
 
 **An `instant`** is a reading of the clock, for programs that measure. Instants are compared, `time.between(a, b)` is
-the time from one to the other, and `d.read()` tells which one a deadline names, as a wheel of timers needs. Both need
-`clock`, so a domain above `.public` has neither (section 13.1).
+the time from one to the other, and `d.read()` tells which one a deadline names, as a wheel of timers needs. `time.now`
+and `d.read` need `clock`, so a domain above `.public` has neither (section 13.1).
 
 **Who ends the wait.** In a kernel a deadline is the time of the counter that the timer compares, in a hosted program
 that of the clock of its system. Each wait hands this moment over, to the timer, as `.until` to the system, or to a
