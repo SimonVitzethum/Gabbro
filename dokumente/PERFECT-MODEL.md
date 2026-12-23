@@ -1104,9 +1104,9 @@ without flags has one configuration.
   context it interrupts is refused.
 - There is no user premise and no proof of a clause, and no clause is checked at run time unless the program writes
   that check itself, with the path taken when it fails. What cannot be expressed in the clause language cannot be
-  written; what can be written is decided, or refused by that name above the step limit the program states. A program whose clauses are true but
-  whose written invariants or measures are too weak for its verification conditions is refused with the failing
-  condition, and is accepted once the invariant is strong enough.
+  written; what can be written is decided, or refused by that name above the step limit the program states. A program
+  whose clauses are true but whose written invariants or measures are too weak for its verification conditions is
+  refused with the failing condition, and is accepted once the invariant is strong enough.
 - `Accepted` may use only the syntax, `I` and the catalogue (whitelist); never the machines A, B or S, the image, runs or the
   error notion. `I` never mentions `Accepted`. The real checker is a separate algorithm that decides `Local`
   exactly: `checker_correct : C.accepts E = true ↔ Local E` (a phase B obligation beside the goal), and
