@@ -1109,8 +1109,8 @@ fn rooms(size: usize) -> (text: own[[]u8], index: own[[]u32]) else OutOfMemory {
 }
 ```
 
-What only ends a value does not fail: `x.free()`, `file.close()`, `queue.close(until)`. Where the end can lose something,
-a second operation ends the value and tells it: `file.finish()`, `loan.take_back()`.
+What only ends a value does not fail: `x.free()`, `file.close()`, `queue.close(until)`. Where the end can lose
+something, a second operation ends the value and tells it: `file.finish()`, `loan.take_back()`.
 
 ## 9. Statements and loops
 
@@ -2789,7 +2789,10 @@ pub fn slice.get[T: type](self: &[]T, index: usize) -> &T from self else Outside
 pub fn slice.first[T: type](self: &[]T) -> &T from self else Outside;
 pub fn slice.split[T: type](self: &[]T, at_index: usize) -> (left: &[]T, right: &[]T) from self
     requires at_index <= self.len;
-pub fn slice.swap[T: type](self: &mut []T, i: usize, j: usize) requires i < self.len && j < self.len;
+pub fn slice.swap[T: type](self: &mut []T, i: usize, j: usize) requires i < self.len && j < self.len
+    ensures same_bits(self[i], old(self[j])) && same_bits(self[j], old(self[i]))
+    ensures forall k in 0 ..< self.len: k != i && k != j ==> same_bits(self[k], old(self[k]))
+    ensures elements(self) == old(elements(self));
 pub fn slice.array[N: usize, T: type](self: &[]T) -> &[N]T from self requires self.len == N;
 pub fn slice.fill[T: plain](self: &mut []T, value: T) ensures forall i in 0 ..< self.len: self[i] == value
     costs 16 * self.len;
@@ -5163,11 +5166,14 @@ formula     = formula ( "&&" | "||" | "==>" ) formula | "!" formula | truth | pr
             | word ( "==" | "!=" | "<" | "<=" | ">" | ">=" ) word
             | float ( "==" | "!=" | "<" | "<=" | ">" | ">=" ) float | "same_bits" "(" value "," value ")"
             | value ( "==" | "!=" ) value | elements ( "==" | "!=" ) elements | "distinct" "(" slice ")"
+            | range "==" range
             | ( "given" | "given_empty" ) "(" places "," place ")" ;
 property    = ( "forall" | "exists" ) INDEX [ "," INDEX ] "in" number "..<" number ":" [ guard "==>" ] body ;
 guard       = guard ( "&&" | "||" ) guard | INDEX ( "<=" | "==" ) INDEX
-            | INDEX ( "<" | "<=" | "==" | "!=" | ">=" | ">" ) number ;
+            | ( INDEX | above ) ( "<" | "<=" | "==" | "!=" | ">=" | ">" ) number ;
+above       = "(" INDEX "-" "1" ")" "/" "2" ;
 body        = formula ;
+range       = slice "[" number "..<" number "]" ;
 number      = INT | scalar | slice ".len" | number "as" TYPE | number ( "+" | "-" ) number | number "*" number
             | number ( "/" | "%" ) number | "select" "(" formula "," number "," number ")"
             | "sum_of" "(" INDEX "in" number "..<" number ":" number ")" ;
@@ -5181,11 +5187,15 @@ float       = scalar | FLOAT ;
 program without `uses`, loops and failure, which are unfolded, a `match` or `if` as a choice between its branches; a
 call that is not unfolded because it is recursive or an operation of an opaque type is an unknown function of its
 arguments. `value` is of any plain or opaque type without floats, whole arrays included; `same_bits` compares values of
-every type, linear ones too, and is `==` for those without floats. Five side conditions complete the grammar:
+every type, linear ones too, and is `==` for those without floats. Two `range`s are equal when they are equally long and
+each place holds what the same place of the other holds. Four side conditions complete the grammar:
 
-1. In a `body` an index occurs only as a whole subscript, `a[i]`, `a[i].f` or `a[i][n]`. `a[i + 1]`, `a[b[i]]`, and `i`
-   outside a subscript are not admitted; neither is `i < j` for two indices. "Sorted" is therefore written with two
-   indices, `i <= j ==> a[i] <= a[j]`, and "all different" with `distinct`.
+1. In a `body` an index `i` occurs in three ways only: as a whole subscript, `a[i]`, `a[i].f` or `a[i][n]` with a number
+   `n` without an index; alone on one side of a comparison with an element, `a[i] <= i + n`, where the body holds
+   nothing but comparisons without factors; and as the place above in a heap, where the body is `a[(i - 1) / 2] <= a[i]`
+   or the same with `>=`. `a[i + 1]`, `a[b[i]]` and `i < j` for two indices are not admitted. "Sorted" is therefore
+   written with two indices, `i <= j ==> a[i] <= a[j]`, "all different" with `distinct`, and a shift by `n` places with
+   two ranges, `a[0 ..< m] == old(a[n ..< n + m])`.
 2. Quantifiers do not nest. A range with constant bounds and at most 64 elements is written out, without rule 1.
 3. In `a * b` one factor, and in `a / b` and `a % b` the divisor, is a constant or a number to which the facts leave at
    most 64 values, which are tried one by one. Everything else is refused. The *program* may multiply and divide two
@@ -5199,8 +5209,43 @@ every type, linear ones too, and is `==` for those without floats. Five side con
    Sums are multiplied out first, so `a * (b + c)` is `a * b + a * c`. A `*%` of two unknown words is worked bit by bit,
    after both sides were brought into one normal form of a ring.
 4. The summand of a `sum_of` reads arrays at the index as a `body` does, or is a constant, `select(p, 1, 0)` to count.
-5. An array that stands in a property with two indices stands in no `sum_of`, `elements` or `distinct` of the clauses
-   known at the same place.
+
+**Three kinds of facts.** What a clause can say about whole arrays is of the kind *order*, the properties with two
+indices and equal ranges, of the kind *heap*, those with the place above, or of the kind *count*, with `sum_of`,
+`elements` and `distinct`. Properties with one index and everything without one belong to each kind. No procedure is
+known that always ends when facts of two kinds meet, so each goal uses the facts of one, and those of the others are
+left out for it; nothing is refused for standing beside them. A goal of a kind uses that kind, a goal of none is tried
+with each, in this order. One goal that itself speaks of two kinds is refused by its form; it is written as two clauses,
+as `sort.ascending` does:
+
+```gabbro
+// std/sort.gab, excerpt
+pub fn ascending[T: integer](xs: &mut []T)
+    ensures forall i, j in 0 ..< xs.len: i <= j ==> xs[i] <= xs[j]
+    ensures elements(xs) == old(elements(xs))
+    costs 21_000 + 400_000 * xs.len
+{
+    let n = xs.len;
+    for done in 0 ..< n / 2
+        invariant forall i in 2 * (n / 2 - done) + 1 ..< n: xs[i] <= xs[(i - 1) / 2]
+        invariant elements(xs) == old(elements(xs))
+    {
+        lower(xs, n / 2 - 1 - done, n);
+    }
+    for done in 1 ..< n
+        invariant forall i in 1 ..< n - done + 1: xs[i] <= xs[(i - 1) / 2]
+        invariant forall i in 0 ..< n - done + 1: done > 1 ==> xs[i] <= xs[n - done + 1]
+        invariant forall i, j in n - done + 1 ..< n: i <= j ==> xs[i] <= xs[j]
+        invariant elements(xs) == old(elements(xs))
+    {
+        let last = n - done;
+        xs.swap(0, last);
+        lower(xs, 0, last);
+    }
+}
+```
+
+The first two invariants of the second loop are of the kind heap and of none, the third is an order, the fourth a count.
 
 **One procedure.** A verification condition is one goal with the facts known at its place. There is one for each goal,
 never one for each way to it: where ways meet, a variable that they leave with different values becomes a new unknown
@@ -5224,23 +5269,34 @@ may decide in another way, but accepts and refuses as this one does.
 | `word` | bit vectors of at most 128 bits | translation to propositional logic | `2^b`, `b` the bits of the unknowns |
 | `value`, unknown functions | equality | congruence closure | `m^2` |
 | `float` | order with NaN and two zeros | the order of the patterns as whole numbers | as difference logic |
-| `property` | array property fragment | one instance per index term and index variable, at most two variables | `t^2` instances of the parts above, `t` the index terms |
-| `sum_of` | arrays as powers of the element theory, with cardinalities | one unknown count per kind of element | as linear arithmetic, over `2^p` kinds, `p` the predicates on one element |
+| `property` | array property fragment | one instance per index term and index variable, at most two variables; beside `a[i] <= i + n` also at the places before and after each term | `t^2` instances of the parts above, `t` the index terms |
+| `property` with the place above | an order that falls or rises towards place 0 | as before, at the index terms and all places above them, at most 64 each | `64 * t` instances |
+| equal `range`s | - | an index term in one range gives its partner in the other, once for each fact and term | `t` times the facts |
+| `sum_of` | arrays as powers of the element theory, with cardinalities | one unknown count per kind of element, for each stretch between two bounds of ranges | as linear arithmetic, over `2^p` kinds, `p` the predicates on one element |
 | `elements`, `distinct` | multisets with cardinality | reduction to linear arithmetic | as linear arithmetic |
 | `ring`, `given` | intervals on a circle of `2^w` places | comparison of end points by bit vectors | `t^2` comparisons |
 
-There are three answers, and no fourth:
+There are four answers:
 
 | Answer | When | Then |
 |---|---|---|
 | it holds | every choice ended in a contradiction | accepted |
-| it is false | computed with the values that were found, it is | refused with them, by the name of its clause (section 7.2) |
+| it is false | computed with the values that were found, it is, and every fact known at the place is true, also those that were left out | refused with them, by the name of its clause (section 7.2) |
+| it needs two kinds | the values break a fact that was left out, or an equality of ranges that was followed once | refused with that fact [`clause-mixed`], never called false; an `assert` of one kind between them says what the goal needs of the other |
 | not decided | the steps are used up | [`clause-undecided`] with their number, and a hint at an `assert` of what is missing and at `check` |
 
 One more case is no answer but a matter of form: the values that were found break the goal only because a product or
 quotient that the *program* computed has another value than rule 3 knows. Then the goal needs more of it than the
 clauses can say, and is refused with that product, a clause by [`clause-form`], an operation by its own name; an `if` or
-a `check` in the program supplies the fact. So enough steps decide every condition that is not refused by its form.
+a `check` in the program supplies the fact.
+
+**Why the values exist.** Where no instance contradicts another, the places that no index term names get values. With
+two indices each takes that of the nearest term, so the order holds. In a heap each takes that of the nearest place
+above it that has one, which place 0 always has, so each place equals the one above. With `a[i] <= i + n` both sides
+grow evenly between two terms, so what holds at the ends of a stretch holds in it. Enough steps thus give each condition
+one of the first two answers when its facts are of one kind, a heap has no other property over all its places beside it,
+and each range is equal to one other at most. In the remaining cases the third answer is possible; the values are
+computed stretch by stretch, so testing them needs no pass over the places.
 
 **Limits** follow from the text, never from the clock or memory of a checker. A *step* is a literal chosen or taken
 back, a coefficient written, a pair of terms or index terms compared, or a bit of a word visited. They are counted in
@@ -5772,6 +5828,7 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `invariant-broken` | an invariant that may not hold where the value becomes visible | change the fields that belong together before the next call or the end of the block |
 | `clause-needed` | a private function or loop for which inference finds no sufficient clause; the span is the place for it | write the clause at the place shown; the candidates found are listed |
 | `clause-form` | a clause outside the grammar of section 22.7; the span is the smallest expression that leaves it | name a part with `let`, use `view` for products of extents, or `check` |
+| `clause-mixed` | a goal that holds or fails with facts of two kinds together, which no procedure decides (22.7); the report names the fact that was left out | an `assert` of one kind before it, which says what the goal needs of the other, or `check` |
 | `clause-undecided` | a clause that was not decided within its steps; the report gives their number | an `assert` of what is missing before it, a smaller function, more `@clause_steps`, or `check` |
 | `clause-too-large` | a condition larger than the declared `clause_size`, or above a limit of section 22.7 | split the function, or `assert` in between |
 | `check-impossible` | a `check` of what only clauses have, or code cannot compute | a clause, or a condition over values |

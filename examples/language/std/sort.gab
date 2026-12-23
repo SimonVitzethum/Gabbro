@@ -1,42 +1,101 @@
-// Sorting in place, without memory of its own. Values of any type are only exchanged, so owners are sorted as well.
+// Sorting in place, without memory of its own, by a heap: a tree in the array whose places `2 * i + 1` and `2 * i + 2`
+// lie below place `i`.
 
 /// `true` where `a` comes before `b`.
 pub type Less[T: type] = fn(a: &T, b: &T) -> bool
     costs 1000;
 
+/// Values of any type are only exchanged, so owners are sorted as well. That each value stays is promised; the order is
+/// as good as `F`.
 pub fn by[F: Less[T], T: type](xs: &mut []T)
+    ensures elements(xs) == old(elements(xs))
     costs 20_000 + 400_000 * xs.len
 {
     let n = xs.len;
-    for done in 0 ..< n / 2 { sink::[F](xs, n / 2 - 1 - done, n); }
-    for done in 1 ..< n {
+    for done in 0 ..< n / 2
+        invariant elements(xs) == old(elements(xs))
+    {
+        sink::[F](xs, n / 2 - 1 - done, n);
+    }
+    for done in 1 ..< n
+        invariant elements(xs) == old(elements(xs))
+    {
         let last = n - done;
         xs.swap(0, last);
         sink::[F](xs, 0, last);
     }
 }
 
-pub fn ascending[T: number](xs: &mut []T)
-    costs 21_000 + 400_000 * xs.len
-{
-    by::[is_below](xs);
-}
-
-fn is_below[T: number](a: &T, b: &T) -> bool { return *a < *b; }
-
 /// Moves the value at `start` down in the heap `xs[0 ..< end]` until neither place below holds a later one.
 fn sink[F: Less[T], T: type](xs: &mut []T, start: usize, end: usize)
     requires start < end && end <= xs.len
+    ensures elements(xs) == old(elements(xs))
     costs 200_000
 {
     let mut here = start;
     while here < end / 2
         invariant here < end
+        invariant elements(xs) == old(elements(xs))
         decreases end - here
     {
         let mut next = 2 * here + 1;
         if next + 1 < end && F(&xs[next], &xs[next + 1]) { next += 1; }
         if !F(&xs[here], &xs[next]) { return; }
+        xs.swap(here, next);
+        here = next;
+    }
+}
+
+pub fn ascending[T: integer](xs: &mut []T)
+    ensures forall i, j in 0 ..< xs.len: i <= j ==> xs[i] <= xs[j]
+    ensures elements(xs) == old(elements(xs))
+    costs 21_000 + 400_000 * xs.len
+{
+    let n = xs.len;
+    for done in 0 ..< n / 2
+        invariant forall i in 2 * (n / 2 - done) + 1 ..< n: xs[i] <= xs[(i - 1) / 2]
+        invariant elements(xs) == old(elements(xs))
+    {
+        lower(xs, n / 2 - 1 - done, n);
+    }
+    for done in 1 ..< n
+        invariant forall i in 1 ..< n - done + 1: xs[i] <= xs[(i - 1) / 2]
+        invariant forall i in 0 ..< n - done + 1: done > 1 ==> xs[i] <= xs[n - done + 1]
+        invariant forall i, j in n - done + 1 ..< n: i <= j ==> xs[i] <= xs[j]
+        invariant elements(xs) == old(elements(xs))
+    {
+        let last = n - done;
+        xs.swap(0, last);
+        lower(xs, 0, last);
+    }
+}
+
+/// Moves the value at `start` down in the heap `xs[0 ..< end]`, which is in order below `start`, until all of it from
+/// `start` on is in order.
+fn lower[T: integer](xs: &mut []T, start: usize, end: usize)
+    requires start < end && end <= xs.len
+    requires forall i in 2 * start + 3 ..< end: xs[i] <= xs[(i - 1) / 2]
+    requires forall i in 0 ..< end: end < xs.len ==> xs[i] <= xs[end]
+    ensures forall i in 2 * start + 1 ..< end: xs[i] <= xs[(i - 1) / 2]
+    ensures forall i in 0 ..< end: end < xs.len ==> xs[i] <= xs[end]
+    ensures forall i in end ..< xs.len: xs[i] == old(xs[i])
+    ensures elements(xs) == old(elements(xs))
+    costs 200_000
+{
+    let mut here = start;
+    while here < end / 2
+        invariant here < end && (here == start || here > 2 * start)
+        invariant forall i in 2 * start + 1 ..< end: (i - 1) / 2 != here ==> xs[i] <= xs[(i - 1) / 2]
+        invariant here > start && 2 * here + 1 < end ==> xs[2 * here + 1] <= xs[(here - 1) / 2]
+        invariant here > start && 2 * here + 2 < end ==> xs[2 * here + 2] <= xs[(here - 1) / 2]
+        invariant forall i in 0 ..< end: end < xs.len ==> xs[i] <= xs[end]
+        invariant forall i in end ..< xs.len: xs[i] == old(xs[i])
+        invariant elements(xs) == old(elements(xs))
+        decreases end - here
+    {
+        let mut next = 2 * here + 1;
+        if next + 1 < end && xs[next] < xs[next + 1] { next += 1; }
+        if xs[next] <= xs[here] { return; }
         xs.swap(here, next);
         here = next;
     }
