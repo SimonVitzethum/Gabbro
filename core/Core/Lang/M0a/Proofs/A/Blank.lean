@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.Shown
 public import Core.Lang.M0a.Proofs.Decls.Rows
 public import Core.Trusted.Code
 public import Core.Trusted.Runs.Registers
@@ -121,10 +122,10 @@ theorem Blank.exec_ (hf : code.WritesFirst) (hi : code.instr l.pc = some i) (hfo
       split
       · exact join_zero (o1 q (.head _)) o3
       · exact h.msgLab k
-    · replace hx : upd l.msg m (newestReceived s me (l.reg q)) k = some x := hx
+    · replace hx : upd l.msg m (shownAnswer s me (l.reg q)) k = some x := hx
       rw [upd] at hx
       split at hx
-      · obtain ⟨p, hp, rfl⟩ := Option.map_eq_some_iff.mp hx
+      · obtain ⟨p, hp, rfl⟩ := Option.map_eq_some_iff.mp (newest_of_shown hx).2
         exact hm p (List.mem_filter.mp (List.mem_of_getLast? hp)).1
       · exact h.msg k x hx
   | msgPresent x m =>

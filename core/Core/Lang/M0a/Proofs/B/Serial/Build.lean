@@ -62,9 +62,9 @@ include hp hs
 
 /-- An event of the program that A has no step for. -/
 theorem Mirrors.calm (R : Ran p hw t0 x) (H : Mirrors p hw x n u L W) {e : Ev} (he : x.event n = some e)
-    (hc : Ev.Calm e) (hr : ∀ m, e ≠ .recv 0 m)
+    (hc : Ev.Calm e) (hr : ∀ m, e ≠ .recv 0 m) (hq : ∀ q, e ≠ .ask 0 q)
     (h : ∀ c, threadOf c W = threadOf c [e] ++ threadOf c W') : Mirrors p hw x (n + 1) u L W' :=
-  H.skip he (H.meet.idle (idle_calm (R.solo hp hs) he hc hr)) fun c _ => h c
+  H.skip he (H.meet.idle (idle_calm (R.solo hp hs) he hc hr hq)) fun c _ => h c
 
 /-- An answer arrives in A as it does in B. -/
 theorem Mirrors.recv (R : Ran p hw t0 x) (H : Mirrors p hw x n u L []) {m : Message}
@@ -74,7 +74,7 @@ theorem Mirrors.recv (R : Ran p hw t0 x) (H : Mirrors p hw x n u L []) {m : Mess
   refine ⟨_, _, H.env he (r := .recv 0 ⟨m.qid, m.label, m.payload⟩) (ctl' := u.ctl)
     ⟨H.meet.started, h1.trans (hp.headed.label _).symm, h2, fun h => absurd (hp.headed.random _) h⟩
     ⟨fun h => (by rcases h with h | h <;> cases h), fun _ => rfl⟩
-    (H.meet.recv (m := ⟨m.qid, m.label, m.payload⟩) he rfl rfl rfl rfl rfl ?_ rfl rfl rfl) rfl
+    (H.meet.recv (m := ⟨m.qid, m.label, m.payload⟩) he rfl rfl rfl rfl rfl ?_ rfl rfl rfl rfl) rfl
     fun _ _ => .inr rfl, rfl, rfl⟩
   exact H.meet.fresh
 
@@ -161,12 +161,12 @@ theorem Mirrors.stop (R : Ran p hw t0 x) (H : Mirrors p hw x n u L []) {t : TCtl
     (he : x.event n = some (.endCtx 0 (t.atJoin (elaborateText p.text).joinAt).ctlLab))
     (h1 : (elaborateText p.text).instr t.pc = some .stop) : ∃ u' L', Mirrors p hw x (n + 1) u' L' [] := by
   rw [O.join.zero] at he
-  have hM := H.meet.idle (idle_calm (R.solo hp hs) he trivial fun _ h => by cases h)
+  have hM := H.meet.idle (idle_calm (R.solo hp hs) he trivial (fun _ h => by cases h) fun _ h => by cases h)
   have hz : ((u.ctl 0).atJoin (elaborateText p.text)).ctlLab = 0 := A.join.zero
   obtain ⟨u', L', h8, -⟩ := H.act (m := n + 1) (W' := []) (hp.calm hs).main h0 (by rw [A.pc]; exact h1) .stop
     (by
       rw [hz]
-      exact hM.congr rfl rfl rfl rfl (Nat.or_zero _) rfl rfl rfl rfl) fun c hc => by
+      exact hM.congr rfl rfl rfl rfl (Nat.or_zero _) rfl rfl rfl rfl rfl) fun c hc => by
         rw [hz]
         show threadOf c L ++ (threadOf c [.endCtx 0 0] ++ threadOf c [.tick 0 0 false]) = _
         rw [threadOf_nil (e := .tick 0 0 false) (.inr rfl), List.append_nil, List.append_nil, H.same c hc,

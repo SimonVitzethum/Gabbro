@@ -76,6 +76,13 @@ public import Core.Trusted.Proofs.Platform.S.CallArgs
 public import Core.Trusted.Proofs.Platform.S.Leftover
 public import Core.Trusted.Proofs.Platform.S.FaultLabels
 public import Core.Trusted.Proofs.Runs.Flow.LeftoverRefuters
+public import Core.Trusted.Proofs.Asked
+public import Core.Trusted.Proofs.Asked.Counts
+public import Core.Trusted.Proofs.Asked.Look
+public import Core.Trusted.Proofs.Asked.Loop
+public import Core.Trusted.Proofs.Asked.LoopB
+public import Core.Trusted.Proofs.Asked.Rounds
+public import Core.Trusted.Proofs.Shown
 public import Core.Trusted.Proofs.Untimed
 public import Core.Trusted.Platform.S.Regions
 public import Core.Trusted.Proofs.Code.AskRuns
@@ -443,6 +450,7 @@ public import Core.Trusted.Proofs.Platform.DeviceStart
 public import Core.Trusted.Proofs.Solo.Reads
 public import Core.Trusted.Proofs.Solo.Safe
 public import Core.Trusted.Proofs.Solo.Shade
+public import Core.Trusted.Proofs.Solo.Tally
 public import Core.Trusted.Proofs.Solo.Threads
 public import Core.Trusted.Proofs.Solo.Walk
 public import Core.Trusted.Proofs.Solo.Within

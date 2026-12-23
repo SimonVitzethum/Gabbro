@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.Shown
 public import Core.Trusted.Runs.Prob
 public import Core.Trusted.Axiomatic.Secrecy
 public import Core.Trusted.Reading
@@ -180,7 +181,7 @@ theorem aStepS3 : CStep aCode aDecl aHw aSU2 (some (.act 0 none (visibleTo aSU2.
   · rfl
   · rfl
   · rfl
-  · exact Exec.take 0 0
+  · exact Exec.takes 0 0 (shown_closed (Nat.lt_irrefl 1))
 
 theorem aStepS4 : CStep aCode aDecl aHw aSU3 (some (.act 0 none (visibleTo aSU3.ref none) (aDur (.msgPayload 1 0) aSU3) (aHw.timingCell (aSU3.ref.dom 0)) (aHw.touch (aSU3.uarch (aHw.timingCell (aSU3.ref.dom 0))) (.msgPayload 1 0) (touchOf aSU3.ref (aSU3.ctl 0) ((((aSU3.ctl 0).atJoin aCode).set 1 ((((aSU3.ctl 0).atJoin aCode).msg 0).elim 0 Msg.payload) (joinLabel (joinLabel ((((aSU3.ctl 0).atJoin aCode).msg 0).elim 0 Msg.label) (((aSU3.ctl 0).atJoin aCode).msgLab 0)) ((aSU3.ctl 0).atJoin aCode).ctlLab)).next) (.msgPayload 1 0))) false)) aSU4 := by
   refine CStep.act ?_ ?_ ?_ ?_ ?_ ?_
@@ -264,7 +265,7 @@ theorem aStepZ3 : CStep aCode aDecl aHw aZU2 (some (.act 0 none (visibleTo aZU2.
   · rfl
   · rfl
   · rfl
-  · exact Exec.take 0 0
+  · exact Exec.takes 0 0 (shown_closed (Nat.lt_irrefl 1))
 
 theorem aStepZ4 : CStep aCode aDecl aHw aZU3 (some (.act 0 none (visibleTo aZU3.ref none) (aDur (.msgPayload 1 0) aZU3) (aHw.timingCell (aZU3.ref.dom 0)) (aHw.touch (aZU3.uarch (aHw.timingCell (aZU3.ref.dom 0))) (.msgPayload 1 0) (touchOf aZU3.ref (aZU3.ctl 0) ((((aZU3.ctl 0).atJoin aCode).set 1 ((((aZU3.ctl 0).atJoin aCode).msg 0).elim 0 Msg.payload) (joinLabel (joinLabel ((((aZU3.ctl 0).atJoin aCode).msg 0).elim 0 Msg.label) (((aZU3.ctl 0).atJoin aCode).msgLab 0)) ((aZU3.ctl 0).atJoin aCode).ctlLab)).next) (.msgPayload 1 0))) false)) aZU4 := by
   refine CStep.act ?_ ?_ ?_ ?_ ?_ ?_

@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.Asked
 public import Core.Trusted.Proofs.Ideal.Later.Order
 
 /-
@@ -171,6 +172,45 @@ theorem heldAt {c : Ctx} {j j' : Nat} (h : At x y j j') :
     rw [(L.still j h1 c).1, (L.still j h1 c).2, (L.still j' (h.past h1) c).1, (L.still j' (h.past h1) c).2]
     exact ⟨rfl, rfl⟩
 
+/-- Ticks and touches leave no mark on what is asked and answered. -/
+theorem picked_at {j j' : Nat} (h : At x y j j') {P : Option Ev → Bool} (hP : ∀ e, e.owing = true → P (some e) = false)
+    (h0 : P none = false) : y.picked P j' = x.picked P j := by
+  have lt : ∀ k, k < x.size → (k < j' ↔ k < j) := fun k hk => by
+    by_cases hj : j < x.size
+    · rw [h.same hj]
+    · have := h.past (Nat.le_of_not_lt hj)
+      omega
+  have px : ∀ k, P (x.event k) = true → k < x.size := fun k hk => Nat.lt_of_not_le fun h1 => by
+    rw [L.none k h1, h0] at hk
+    cases hk
+  have ev : ∀ k, P (y.event k) = true → y.event k = x.event k := fun k hk =>
+    (L.cases k).resolve_right fun ⟨_, e, h1, h2⟩ => by
+      rw [h1, hP e h2] at hk
+      cases hk
+  have cut : ∀ k, k < x.size → (y.CutBefore k j' ↔ x.CutBefore k j) := fun k hk => by
+    refine exists_congr fun i => ?_
+    rw [L.ev (e := .crash), L.ev (e := .crashWarm)]
+    constructor
+    · rintro ⟨h1, h2, h3⟩
+      have hi := L.ltc h2
+      exact ⟨(lt i hi).mp h1, h2, (L.hb hk hi).mp h3⟩
+    · rintro ⟨h1, h2, h3⟩
+      have hi := L.ltc h2
+      exact ⟨(lt i hi).mpr h1, h2, (L.hb hk hi).mpr h3⟩
+  refine Nat.le_antisymm (picked_le id (fun _ _ _ _ _ _ h => h) fun k h1 h2 h3 => ?_)
+    (picked_le id (fun _ _ _ _ _ _ h => h) fun k h1 h2 h3 => ?_)
+  · have h4 := ev k h2
+    rw [h4] at h2
+    have hk := px k h2
+    exact ⟨(lt k hk).mp h1, h2, fun h => h3 ((cut k hk).mpr h)⟩
+  · have hk := px k h2
+    exact ⟨(lt k hk).mpr h1, (congrArg P (L.event k hk)).trans h2, fun h => h3 ((cut k hk).mp h)⟩
+
+theorem openAsk {c q j j' : Nat} (h : At x y j j') : y.OpenAsk j' c q ↔ x.OpenAsk j c q := by
+  rw [Execution.OpenAsk, Execution.OpenAsk, askCount_eq, askCount_eq, recvCount_eq, recvCount_eq,
+    L.picked_at h (P := evAsks c q) (fun e he => by cases e <;> first | rfl | cases he) rfl,
+    L.picked_at h (P := evAnswers c q) (fun e he => by cases e <;> first | rfl | cases he) rfl]
+
 theorem silent {hf : Nat → Nat → Nat} {c : Ctx} {j j' : Nat} (h : At x y j j') {t t' : TCtl} {ins : Instr}
     (hs : Silent x hf c j t ins t') : Silent y hf c j' t ins t' := by
   have at_ : AtTick x c j → AtTick y c j' := fun h0 m h6 => by
@@ -191,16 +231,16 @@ theorem silent {hf : Nat → Nat → Nat} {c : Ctx} {j j' : Nat} (h : At x y j j
   | pick k i h0 =>
       rw [← (L.heldAt (c := c) h).1, ← (L.heldAt (c := c) h).2]
       exact .pick k i (at_ h0)
-  | take m q i msg h1 h2 h3 h4 h5 h0 =>
+  | take m q i msg h1 h2 h3 h4 h5 hq h0 =>
       have hi := L.lt h1
       refine .take m q i msg (L.old h1) h2 ((h.hb i hi).mpr h3) (fun h6 => h4 ((L.crashBetween hi h).mp h6))
-        (fun k msg' h6 h7 h8 h9 => ?_) (at_ h0)
+        (fun k msg' h6 h7 h8 h9 => ?_) (fun h => hq ((L.openAsk ‹At x y j j'›).mp h)) (at_ h0)
       have h6 := L.ev.mp h6
       have hk := L.lt h6
       rw [L.hb hk hi]
       exact h5 k msg' h6 h7 ((h.hb k hk).mp h8) fun h10 => h9 ((L.crashBetween hk h).mpr h10)
   | takeNone m q h1 h0 =>
-      refine .takeNone m q (fun k msg h2 h3 h4 => ?_) (at_ h0)
+      refine .takeNone m q (h1.imp (L.openAsk h).mpr fun h1 k msg h2 h3 h4 => ?_) (at_ h0)
       have h2 := L.ev.mp h2
       have hk := L.lt h2
       exact (L.crashBetween hk h).mpr (h1 k msg h2 h3 ((h.hb k hk).mp h4))

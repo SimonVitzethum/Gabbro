@@ -60,6 +60,7 @@ theorem shadow {c : Bool} (H : Host (treeImg k) img os hw) (W : Willing (treeImg
     (hM : M ≤ 2 ^ 38)
     (hr : k.regCount < 2 ^ 30) (hlo : ∀ q ∈ os.loaded, q.1 + q.2 ≤ 2 ^ 42) (hcr : c = true → hw.crashes = true)
     (hlook : ∀ {l u v q}, Story (Mid.first k) l u → u.Step (some (.look q none)) v → q ∉ Lang.M0a.answered [] (exs l))
+    (honce : ∀ {l u v q}, Story (Mid.first k) l u → u.Step (some (.ask q)) v → q ∉ asksOf (exs l))
     (hask : ∀ {l u v q}, Story (Mid.first k) l u → u.Step (some (.ask q)) v → q ≠ 0) :
     Follower c (Mid.first k) (Shadows k (treePlan k ro hl) M img os hw) where
   first := by
@@ -106,6 +107,7 @@ theorem shadow {c : Bool} (H : Host (treeImg k) img os hw) (W : Willing (treeImg
   fresh := fun h h1 => by
     cases h1
     exact hlook h.story (.take nofun)
+  once := fun h h1 => honce h.story h1
   asks := fun h => hask h.story .ask
   closes := fun h => by
     obtain ⟨_, _, _, h1, _⟩ := h.run

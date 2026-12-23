@@ -126,27 +126,20 @@ def BoundedFairChainB (E : Execution → Prop) (outside : Ctx → Bool) (b : Nat
     ∃ m e, n ≤ m ∧ chainSteps xs outside n m < b ∧ chainEvent xs m = some e ∧ e.ctx = c ∧
       (e.acts = true ∨ ∃ cell w, e = .touch c cell w)
 
-/-- Context `c` waits for the outside at the end of `x`, as A's `Waiting`: following the code it has come to a take of a
-    question asked since the last crash with no untaken answer since; or to a lock another context holds since the last
-    crash that itself waits for the outside; or to a join of a context not ended since the last crash that waits for the
-    outside; or to a load from a cell a declared device holds a handle to while the device waits at a take of its asked
-    question (all answers since taken); or to a forced exit whose victim holds a lock/ticket for one at the end that
-    itself waits for the outside. Every context of the chain is started and has not ended (a join on one never started
-    waits for ever); a cycle of waits is a deadlock, not waiting for the outside. In poll cases `∀ f, x.Ends f h.base
-    h.gen → f < n` says the polled cell (creation index `n`) is live at the end of `x` (no end/crash at or after its
-    creation). -/
+/-- Context `c` waits for the outside at the end of `x`, as A's `Waiting`: following the code it has come to a take of
+    an open question (`OpenAsk`); or to a lock another context holds since the last crash that itself waits for the
+    outside; or to a join of a context not ended since the last crash that waits for the outside; or to a load from a
+    cell a declared device holds a handle to while the device waits at a take of its open question; or to a forced exit
+    whose victim holds a lock/ticket for one at the end that itself waits for the outside. Every context of the chain is
+    started and has not ended (a join on one never started waits for ever); a cycle of waits is a deadlock, not waiting
+    for the outside. In poll cases `∀ f, x.Ends f h.base h.gen → f < n` says the polled cell (creation index `n`) is
+    live at the end of `x` (no end/crash at or after its creation). -/
 inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) (device : Ctx → Bool) : Ctx → Prop where
   | answer {c : Ctx} {evs : List (Nat × Ev)} {t0 u : TCtl} {m q : Reg} :
       x.NotEnded c → x.EventsOf c evs → RestartTCtlOk code c t0 → Visits x code hw c t0 evs u [] →
       u.owed = none →
       code.instr u.pc = some (.take m q) →
-      (∃ i, x.event i = some (.ask c (u.reg q)) ∧ ∀ k, i < k → x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm) →
-      (∀ j msg, x.event j = some (.recv c msg) → msg.qid = u.reg q → (∃ k,
-        j < k ∧ (x.event k = some .crash ∨ x.event k = some .crashWarm)) ∨
-        ∃ j' msg', u.msg m = some (j', msg') ∧ msg'.qid = u.reg q ∧ (j' = j ∨ Hb x j j')) →
-      (∀ j' msg', u.msg m = some (j', msg') → msg'.qid = u.reg q →
-        ∃ i, j' < i ∧ x.event i = some (.ask c (u.reg q))) →
-      x.WaitingB code hw device c
+      x.OpenAsk x.size c (u.reg q) → x.WaitingB code hw device c
   | lock {c d : Ctx} {evs : List (Nat × Ev)} {t0 u : TCtl} {lk rank : Nat} :
       x.NotEnded c → x.EventsOf c evs → RestartTCtlOk code c t0 → Visits x code hw c t0 evs u [] →
       u.owed = none →
@@ -185,14 +178,7 @@ inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) (device : C
       x.NotEnded d → x.StartedThisStart d → x.EventsOf d evs' →
       RestartTCtlOk code d t0' → Visits x code hw d t0' evs' u' [] → u'.owed = none →
       code.instr u'.pc = some (.take tm tq) →
-      (∃ i, x.event i = some (.ask d (u'.reg tq)) ∧ ∀ k, i < k →
-        x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm) →
-      (∀ j msg, x.event j = some (.recv d msg) → msg.qid = u'.reg tq →
-        (∃ k, j < k ∧ (x.event k = some .crash ∨ x.event k = some .crashWarm)) ∨
-        ∃ j' msg', u'.msg tm = some (j', msg') ∧ msg'.qid = u'.reg tq ∧ (j' = j ∨ Hb x j j')) →
-      (∀ j' msg', u'.msg tm = some (j', msg') → msg'.qid = u'.reg tq →
-        ∃ i, j' < i ∧ x.event i = some (.ask d (u'.reg tq))) →
-      x.WaitingB code hw device c
+      x.OpenAsk x.size d (u'.reg tq) → x.WaitingB code hw device c
   | preempt {c : Ctx} {evs : List (Nat × Ev)} {t0 u : TCtl} {r : Reg} :
       x.NotEnded c → x.EventsOf c evs → RestartTCtlOk code c t0 → Visits x code hw c t0 evs u [] →
       u.owed = none →

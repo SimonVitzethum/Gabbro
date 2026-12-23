@@ -60,7 +60,7 @@ theorem recv_counted (hR : RunOk decl hw dom dR run) (hf : hw.freshRandom = true
     cases he
     have h2 := h1.2.2.2 hm hf
     obtain ⟨h3, h4⟩ := counts_agree (dR := dR) (ua := ua) (dom := dom) c m'.qid
-      (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) i hi
+      (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) i (Nat.le_of_lt hi)
     show Execution.recvCount _ i c m'.qid < Execution.askCount _ i c m'.qid
     rw [h3, h4, List.countP_eq_length_filter, List.count, List.countP_eq_length_filter]
     exact h2

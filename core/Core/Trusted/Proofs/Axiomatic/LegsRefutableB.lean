@@ -215,7 +215,8 @@ theorem waitsOnB_notEnded_erfuellbar : ∃ (w : Wiring) (code : Code) (hw : Hw) 
     rcases hi with hi | ⟨_, _, _, hi⟩ <;> rw [h1] at hi <;> cases hi
   refine ⟨[⟨0, 1, 0, 0, 0, 0, 0, 0⟩], { instr := fun _ => some (.take 0 0), entry := fun _ => 0 },
     plainHw, 1, 0, emptyExec, 0, ⟨[], TCtl.init _ 0, TCtl.init _ 0, 0, 0, Or.inl rfl, hne, emptyExec_eventsOf 0,
-    Or.inr rfl, .here (.done _), rfl, rfl, ⟨⟨0, 1, 0, 0⟩, by rw [ho]; exact List.mem_cons_self, rfl, rfl, rfl⟩, ?_⟩, hne⟩
+    Or.inr rfl, .here (.done _), rfl, rfl, ⟨⟨0, 1, 0, 0⟩, by rw [ho]; exact List.mem_cons_self, rfl, rfl, rfl⟩,
+      .inr ?_⟩, hne⟩
   intro j msg hj
   have h1 : emptyExec.event j = none := List.getElem?_nil
   rw [h1] at hj

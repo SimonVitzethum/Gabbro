@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.AB.OnceCountsB
 public import Core.Trusted.Proofs.AB.Run.Spec
 public import Core.Trusted.Proofs.AB.Run.SpecPatched
 public import Core.Trusted.Proofs.AB.Run.SpecRun
@@ -65,6 +66,7 @@ theorem simInv_silent {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
   · have hx' := hx
     rw [hu] at hx'
     obtain ⟨t', hs, hrel'⟩ := sim_silent hx' (hrel.atJoin code) (takeFacts_of hR (Nat.le_of_lt hτl0) hev rfl)
+      (fun q => openAsk_agree _ q (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (Nat.le_of_lt hτl0))
       (heldList_read dom dom run c (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (Nat.le_of_lt hτl0)) (shapeLab_after_take (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) τ (Nat.le_of_lt hτl0))
       (fun _ h => nomatch he.symm.trans h)
     have hup1 := Upto.silent (u.ref.dom c) (u.uarch (hw.timingCell (u.ref.dom c))) hup hown

@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.Shown
 public import Core.Trusted.Runs.Flow
 import Mathlib.Data.List.Induction
 
@@ -109,5 +110,17 @@ theorem newest_spec (s : State) (ep : Nat) (c : Ctx) (z : Nat) :
       · rfl
       · obtain ⟨h8, h9⟩ := decide_eq_true_eq.mp hx
         exact decide_eq_true ⟨h8, by rw [h9]; exact h7⟩
+
+/-- What a take shows, by its receipt and as it hands it out: nothing at an open question. -/
+theorem shown_spec (s : State) (ep : Nat) (c : Ctx) (z : Nat) :
+    (shownTagged s ep c z = none ∧ shownAnswer s c z = none) ∨ ∃ i x,
+      shownTagged s ep c z = some (.receipt c ep i x) ∧
+      shownAnswer s c z = some x ∧ x.qid = z ∧
+        lastReceivedIdx s s.received.length (fun e => decide (e.1 = c ∧ e.2 = x)) = some (i, x) := by
+  by_cases ho : openAsk s c z
+  · exact .inl ⟨if_pos ho, if_pos ho⟩
+  · rw [show shownTagged s ep c z = newestTagged s ep c z from if_neg ho,
+      show shownAnswer s c z = newestReceived s c z from if_neg ho]
+    exact newest_spec s ep c z
 
 end Gabbro.Core.Lang.M0a

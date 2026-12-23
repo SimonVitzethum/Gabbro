@@ -17,22 +17,22 @@ variable {code : Code} {decl : Decl} {hw : Hw} {ρ : Nat → Reg} {t : Reg} {W :
 /-- What the induction shows of a run of a tree. -/
 def Performs (code : Code) (decl : Decl) (hw : Hw) (ρ : Nat → Reg) (t : Reg) (W : List Nat) (R : Regs) (k : KCode)
     (tr : List Exchange) (o : End) : Prop :=
-  ∀ {j a b : Nat} {A : List Nat} {u : CSys}, AllAt (Holding code) a (k.instrs ρ t j a) → (∀ r ∈ k.regs, r ∈ W) →
-    Carries decl hw ρ W R u → (u.ctl 0).pc = a → Ready b A u.ref → b + space hw.pageWords tr ≤ 2 ^ 64 → Steady A tr →
+  ∀ {j a b : Nat} {A : Tale} {u : CSys}, AllAt (Holding code) a (k.instrs ρ t j a) → (∀ r ∈ k.regs, r ∈ W) →
+    Carries decl hw ρ W R u → (u.ctl 0).pc = a → Ready b A u.ref → b + space hw.pageWords tr ≤ 2 ^ 64 → A.Fits tr →
     Gets code decl hw ρ W u tr o (a + k.size) b A
 
 /-- A block, then what comes behind it. -/
-theorem Gets.block {S : Regs} {u : CSys} {e e' b : Nat} {A : List Nat} {o : End} {tr tr' : List Exchange}
-    (h : Gets code decl hw ρ W u tr (.fin S) e b A) (hs : Steady A (tr ++ tr'))
+theorem Gets.block {S : Regs} {u : CSys} {e e' b : Nat} {A : Tale} {o : End} {tr tr' : List Exchange}
+    (h : Gets code decl hw ρ W u tr (.fin S) e b A) (hs : A.Fits (tr ++ tr'))
     (hf : b + space hw.pageWords (tr ++ tr') ≤ 2 ^ 64)
     (h' : ∀ w b' A', Carries decl hw ρ W S w → (w.ctl 0).pc = e → Ready b' A' w.ref →
-      b' + space hw.pageWords tr' ≤ 2 ^ 64 → Steady A' tr' → Gets code decl hw ρ W w tr' o e' b' A') :
+      b' + space hw.pageWords tr' ≤ 2 ^ 64 → A'.Fits tr' → Gets code decl hw ρ W w tr' o e' b' A') :
     Gets code decl hw ρ W u (tr ++ tr') o e' b A := by
   obtain ⟨m, w, b', h1, h2, h3, h4, h5⟩ := h
-  exact .after h1 h2 rfl (h' w b' _ h3 h4 h5 ((fits_append hf).2 b' h2) (steady_append hs).2)
+  exact .after h1 h2 rfl (h' w b' _ h3 h4 h5 ((fits_append hf).2 b' h2) hs.append.2)
 
 /-- Over a jump. -/
-theorem Gets.jump {S : Regs} {u : CSys} {q e b : Nat} {A : List Nat} {o : End} {tr : List Exchange}
+theorem Gets.jump {S : Regs} {u : CSys} {q e b : Nat} {A : Tale} {o : End} {tr : List Exchange}
     (hc : Calm decl hw) (hn : Names ρ t W) (hu : Carries decl hw ρ W S u) (hb : Ready b A u.ref)
     (hi : code.instr (u.ctl 0).pc = some (.jump q))
     (h : ∀ w, Carries decl hw ρ W S w → (w.ctl 0).pc = q → Ready b A w.ref → Gets code decl hw ρ W w tr o e b A) :
@@ -67,9 +67,9 @@ theorem performs (hc : Calm decl hw) (hn : Names ρ t W) {R : Regs} {k : KCode} 
   | @atom R S s k ev tr o hd _ ih =>
     intro j a b A u hl hr hu hp hb hf hs
     obtain ⟨m, v, b', h1, h2, h3, h4, h5⟩ := atom_run hc hn (fun r h => hr r (List.mem_append_left _ h)) hu
-      (by rw [hp]; exact hl.1) hd hb (fits_append hf).1 (steady_append hs).1
+      (by rw [hp]; exact hl.1) hd hb (fits_append hf).1 hs.append.1
     have := ih hl.2 (fun r h => hr r (List.mem_append_right _ h)) h2 (by rw [h3, hp]) h4 ((fits_append hf).2 b' h5)
-      (steady_append hs).2
+      hs.append.2
     rw [Nat.add_assoc, Nat.add_comm 1] at this
     exact .after h1 h5 rfl this
   | @cond R S r x k tr tr' o _ _ ihx ihk =>
@@ -79,7 +79,7 @@ theorem performs (hc : Calm decl hw) (hn : Names ρ t W) {R : Regs} {k : KCode} 
     obtain ⟨h3, h4, h5⟩ := AllAt.append.mp h3
     rw [length_instrs_code] at h4 h5
     have hk : ∀ w b' A', Carries decl hw ρ W S w → (w.ctl 0).pc = a + x.size + 3 → Ready b' A' w.ref →
-        b' + space hw.pageWords tr' ≤ 2 ^ 64 → Steady A' tr' →
+        b' + space hw.pageWords tr' ≤ 2 ^ 64 → A'.Fits tr' →
         Gets code decl hw ρ W w tr' o (a + (KCode.cond r x k).size) b' A' := fun w b' A' hw hp hb hf hs => by
       have := ihk (j := j + x.len + 2) (a := a + x.size + 3)
         (by rw [show a + 1 + 1 + x.size + 1 = a + x.size + 3 by omega] at h5; exact h5)
@@ -88,11 +88,11 @@ theorem performs (hc : Calm decl hw) (hn : Names ρ t W) {R : Regs} {k : KCode} 
     refine .via (open_carries hc hn hu (hr r (.head _)) hp h1 h2) hb fun w hw hb => ?_
     by_cases hz : R.num r = 0
     · rw [if_pos hz] at hw ihx
-      have := ihx (j := 0) (a := a + x.size + 3) trivial nofun hw.1 hw.2 hb (fits_append hf).1 (steady_append hs).1
+      have := ihx (j := 0) (a := a + x.size + 3) trivial nofun hw.1 hw.2 hb (fits_append hf).1 hs.append.1
       exact this.block hs hf hk
     · rw [if_neg hz] at hw ihx
       refine (ihx h3 (fun s hs => hr s (.tail _ (List.mem_append_left _ hs))) hw.1 hw.2 hb (fits_append hf).1
-        (steady_append hs).1).block hs hf fun w b' A' hw hp hb hf hs => ?_
+        hs.append.1).block hs hf fun w b' A' hw hp hb hf hs => ?_
       exact .jump hc hn hw hb (by rw [hp]; exact h4) fun w hw hp hb => hk w b' A' hw hp hb hf hs
   | @condStop R r x k tr o _ ho ihx =>
     intro j a b A u hl hr hu hp hb hf hs
@@ -115,7 +115,7 @@ theorem performs (hc : Calm decl hw) (hn : Names ρ t W) {R : Regs} {k : KCode} 
     rw [length_instrs_code] at h4 h5
     rw [List.length_append, List.length_cons, length_instrs_code, length_instrs_code] at h6 h7
     have hk : ∀ w b' A', Carries decl hw ρ W S w → (w.ctl 0).pc = a + x.size + e.size + 3 → Ready b' A' w.ref →
-        b' + space hw.pageWords tr' ≤ 2 ^ 64 → Steady A' tr' →
+        b' + space hw.pageWords tr' ≤ 2 ^ 64 → A'.Fits tr' →
         Gets code decl hw ρ W w tr' o (a + (KCode.alt r x e k).size) b' A' := fun w b' A' hw hp hb hf hs => by
       refine .jump (q := a + x.size + e.size + 4) hc hn hw hb (by
         rw [hp, show a + x.size + e.size + 3 = a + 1 + 1 + (x.size + (e.size + 1)) by omega]; exact h6)
@@ -130,11 +130,11 @@ theorem performs (hc : Calm decl hw) (hn : Names ρ t W) {R : Regs} {k : KCode} 
       refine (ihx (j := j + x.len + 2) (a := a + x.size + 3)
         (by rw [show a + 1 + 1 + x.size + 1 = a + x.size + 3 by omega] at h5; exact h5)
         (fun s hs => hr s (.tail _ (List.mem_append_right _ (List.mem_append_left _ hs)))) hw.1 hw.2 hb (fits_append hf).1
-        (steady_append hs).1).block hs hf fun w b' A' hw hp hb hf hs => ?_
+        hs.append.1).block hs hf fun w b' A' hw hp hb hf hs => ?_
       exact hk w b' A' hw (by rw [hp]; omega) hb hf hs
     · rw [if_neg hz] at hw ihx
       refine (ihx h3 (fun s hs => hr s (.tail _ (List.mem_append_left _ hs))) hw.1 hw.2 hb (fits_append hf).1
-        (steady_append hs).1).block hs hf fun w b' A' hw hp hb hf hs => ?_
+        hs.append.1).block hs hf fun w b' A' hw hp hb hf hs => ?_
       exact .jump hc hn hw hb (by rw [hp]; exact h4) fun w hw hp hb => hk w b' A' hw hp hb hf hs
   | @altStop R r x e k tr o _ ho ihx =>
     intro j a b A u hl hr hu hp hb hf hs
@@ -175,7 +175,7 @@ theorem performs (hc : Calm decl hw) (hn : Names ρ t W) {R : Regs} {k : KCode} 
     refine .via (open_carries hc hn hu (hr r (.head _)) hp h1 h2) hb fun w hw hb => ?_
     rw [if_neg hz] at hw
     refine (ihx h3 (fun s hs => hr s (.tail _ (List.mem_append_left _ hs))) hw.1 hw.2 hb (fits_append hf).1
-      (steady_append hs).1).block hs hf fun w b' A' hw hp hb hf hs => ?_
+      hs.append.1).block hs hf fun w b' A' hw hp hb hf hs => ?_
     exact .jump hc hn hw hb (by rw [hp]; exact h4) fun w hw hp hb => ihk hl' hr' hw hp hb hf hs
   | @loopStop R r x k tr o hz _ ho ihx =>
     intro j a b A u hl hr hu hp hb hf hs

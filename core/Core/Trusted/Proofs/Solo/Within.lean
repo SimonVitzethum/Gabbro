@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.Asked
 public import Core.Trusted.Proofs.Solo.Safe
 public import Core.Trusted.Axiomatic.Reach
 
@@ -194,7 +195,8 @@ theorem Dutiful.askOnce : AskOnce x := fun j c q he => by
     obtain ⟨h3, h4⟩ := Bool.and_eq_true_iff.mp h
     cases beq_iff_eq.mp h3
     cases beq_iff_eq.mp h4
-    rw [Bool.not_eq_true', decide_eq_false_iff_not, S.wf.crash_iff he] at h2
+    rw [Bool.not_eq_true', decide_eq_false_iff_not, S.wf.cutBefore ((S.wf.domain _).mp (Option.isSome_iff_exists.mpr
+      ⟨_, he⟩)), S.wf.crash_iff he] at h2
     exact h1 k (hz.within hk (S.not_down he' rfl) fun u h5 h6 h7 => h2 ⟨u, h7, h5, h6⟩) hk he'
   · cases h
 

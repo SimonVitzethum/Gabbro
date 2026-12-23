@@ -117,6 +117,17 @@ def readsFrom (s : State) (l : Loc) : Option Nat :=
 def newestReceived (s : State) (c : Ctx) (q : Nat) : Option Msg :=
   ((s.received.filter fun p => decide (p.1 = c ∧ p.2.qid = q)).getLast?).map Prod.snd
 
+/-- Context `c` has an open question `q`: in this start it asked `q` more often than answers to `q` reached it. Every
+    answer counts, one that came before the question or came twice too: it is there for the next question. -/
+def openAsk (s : State) (c : Ctx) (q : Nat) : Prop :=
+  s.received.countP (fun p => p.1 == c && p.2.qid == q) < s.askedBy.count (c, q)
+
+open Classical in
+/-- What a take of question `q` shows context `c`: nothing while the question is open, else the newest answer. A
+    question never asked shows what arrived, as the messages of a link. -/
+noncomputable def shownAnswer (s : State) (c : Ctx) (q : Nat) : Option Msg :=
+  if openAsk s c q then none else newestReceived s c q
+
 /-- The answer an effect cites as its authority: the newest answer to the question in the register `q` that context `c`
     received, or, when the instruction names a question register (`some q`) but no answer to it has arrived, a phantom
     answer no receipt carries (payload `2 ^ 64`, which no receipt bears), so an effect citing a missing answer fails
@@ -199,7 +210,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
       found or not. What was taken keeps its own label, which its payload carries (`msgPayload`). -/
   | take (m : Reg) (qid : Reg) :
       Exec hw s c l d tl (.take m qid) none { l with
-        msg := upd l.msg m (newestReceived s c (l.reg qid)),
+        msg := upd l.msg m (shownAnswer s c (l.reg qid)),
         msgLab := upd l.msgLab m (joinLabel (l.lab qid) l.ctlLab),
         taken := upd l.taken m s.received.length,
         pc := l.pc + 1 }

@@ -213,4 +213,14 @@ theorem Story.look (hp : p.Ok) (h : Story (.first p.code) l u) (hs : u.Step (som
   rw [answers_none h2]
   exact ask_num (Prog.asked_before h1)
 
+/-- Where a story asks a question, it has not asked it since the last crash. -/
+theorem Story.first (hp : p.Ok) (h : Story (.first p.code) l u) (hs : u.Step (some (.ask q)) v) :
+    q ∉ asksOf (exs l) := by
+  have hv : v.over = false := by cases hs; rfl
+  obtain ⟨o, h1⟩ : ∃ o, p.Runs p.number (exs l ++ [.ask q]) o :=
+    hp.traceNew Regs.new_zero (R := Regs.zero) (h.went rfl (step_source hs) (hs.went hv went_cut))
+  have h2 := hp.asks_nodup h1
+  rw [asksOf_append] at h2
+  exact fun hq => (List.nodup_append.mp h2).2.2 q hq q List.mem_cons_self rfl
+
 end Gabbro.Core.Lang.M0a.OnS

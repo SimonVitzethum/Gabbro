@@ -112,7 +112,7 @@ theorem Solo.carries : Carries x (x.snoc 0 e) x.size where
           exact ⟨x.size, .pick k i atEnd, T.domainAt hd⟩
       | take m q i msg h1 h2 h3 => exact absurd (not_past S.wf hh h3) (Nat.not_lt.mpr hj)
       | takeNone m q h1 h0 =>
-          refine ⟨x.size + 1, .takeNone m q (fun k msg h2 h3 h4 => ?_) fun m h => ?_, T.domainAt hd⟩
+          refine ⟨x.size + 1, .takeNone m q (.inr fun k msg h2 h3 h4 => ?_) fun m h => ?_, T.domainAt hd⟩
           · exact absurd (not_past T.wy rfl h4) (Nat.lt_irrefl _)
           · cases (T.wy.end_ (Nat.le_refl _)).symm.trans h
       | const r v => exact ⟨0, .const r v, T.domainAt hd⟩

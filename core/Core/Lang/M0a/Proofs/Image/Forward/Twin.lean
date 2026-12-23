@@ -85,7 +85,7 @@ theorem exec_twin {s : State} {d d' : Nat} {tl tl' : List (Ctx × Nat)} {x x' : 
   | take g q =>
     cases h'
     refine pcs ⟨congrArg (· + 1) hj.pc, ?_, fun r hr => hj.reg r (kept_of hr), fun k hk => hj.cap k (kept_of hk)⟩ rfl
-    show upd (m'.atJoin code).msg g (newestReceived s 0 ((m'.atJoin code).reg q)) = _
+    show upd (m'.atJoin code).msg g (shownAnswer s 0 ((m'.atJoin code).reg q)) = _
     rw [hj.msg, hj.reg q (hr q (.head _))]
   | msgPayload r g => cases h'; exact pcs (hj.set (by rw [hj.msg])) rfl
   | msgPresent r g => cases h'; exact pcs (hj.set (by rw [hj.msg])) rfl

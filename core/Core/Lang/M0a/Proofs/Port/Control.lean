@@ -129,12 +129,13 @@ theorem Ported.silent {h h' : Nat → Nat → Nat} {c : Ctx} {n : Nat} {t t' : T
   | jump k => exact .jump k
   | branchTaken r k h => exact .branchTaken r k h
   | branchNext r k h => exact .branchNext r k h
-  | take m q j msg h1 h2 h3 h4 h5 h6 =>
+  | take m q j msg h1 h2 h3 h4 h5 h6 h7 =>
     have hj := P.back h1 rfl
     have key := Silent.take (hashf := h') (t := moved f none t) m q (f j) msg (P.recv_to h1) h2
       (P.hb_iff.mpr (by rw [hj]; exact h3)) (fun h => h4 (by have := P.crashBetween.mp h; rwa [hj] at this))
       (fun j' msg' k1 k2 k3 k4 => (h5 _ _ (P.recv_of k1) k2 (P.hb_of k3) fun h => k4 (P.crashBetween.mpr h)).imp
-        (fun h => by rw [← h, P.fg]) fun h => P.hb_iff.mpr (by rw [hj]; exact h)) (calm h6)
+        (fun h => by rw [← h, P.fg]) fun h => P.hb_iff.mpr (by rw [hj]; exact h))
+        (fun h => h6 (P.openAsk.mp h)) (calm h7)
     refine cast (congrArg (Silent y h' c n (moved f none t) (.take m q)) ?_) key
     refine congrArg (fun ms : Reg → Option (Nat × Message) => ({ moved f none t with
       msg := ms, msgLab := fun r => if r = m then joinLabel (t.lab q) t.ctlLab else t.msgLab r,
@@ -146,7 +147,8 @@ theorem Ported.silent {h h' : Nat → Nat → Nat} {c : Ctx} {n : Nat} {t t' : T
     · rw [if_neg hr]; exact (congrArg (Option.map _) (if_neg hr)).symm
   | takeNone m q h1 h2 =>
     have key := Silent.takeNone (hashf := h') (t := moved f none t) m q
-      (fun j msg k1 k2 k3 => P.crashBetween.mpr (h1 _ _ (P.recv_of k1) k2 (P.hb_of k3))) (calm h2)
+      (h1.imp P.openAsk.mpr fun h1 j msg k1 k2 k3 => P.crashBetween.mpr (h1 _ _ (P.recv_of k1) k2 (P.hb_of k3)))
+      (calm h2)
     refine cast (congrArg (Silent y h' c n (moved f none t) (.take m q)) ?_) key
     refine congrArg (fun ms : Reg → Option (Nat × Message) => ({ moved f none t with
       msg := ms, msgLab := fun r => if r = m then joinLabel (t.lab q) t.ctlLab else t.msgLab r,

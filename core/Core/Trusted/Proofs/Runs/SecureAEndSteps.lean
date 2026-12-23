@@ -49,7 +49,7 @@ theorem endStepSTake1 : CStep aEndCode declIso hwEnd aSU1 (some (.act 0 none (vi
   · rfl
   · rfl
   · rfl
-  · exact Exec.take 0 0
+  · exact Exec.takes 0 0 (shown_missing rfl)
 
 theorem endStepZTake1 : CStep aEndCode declIso hwEnd aZU1 (some (.act 0 none (visibleTo aZU1.ref none) (aDurEnd (.take 0 0) aZU1) (hwEnd.timingCell (aZU1.ref.dom 0)) (hwEnd.touch (aZU1.uarch (hwEnd.timingCell (aZU1.ref.dom 0))) (.take 0 0) (touchOf aZU1.ref (aZU1.ctl 0) { ((aZU1.ctl 0).atJoin aCode) with msg := upd ((aZU1.ctl 0).atJoin aCode).msg 0 (newestReceived aZU1.ref 0 (((aZU1.ctl 0).atJoin aCode).reg 0)), msgLab := upd ((aZU1.ctl 0).atJoin aCode).msgLab 0 (joinLabel (((aZU1.ctl 0).atJoin aCode).lab 0) ((aZU1.ctl 0).atJoin aCode).ctlLab), taken := upd ((aZU1.ctl 0).atJoin aCode).taken 0 aZU1.ref.received.length, pc := ((aZU1.ctl 0).atJoin aCode).pc + 1 } (.take 0 0))) true)) aZTake1 := by
   refine @CStep.act aEndCode declIso hwEnd _ _ _ _ _ ?_ ?_ ?_ ?_ ?_ ?_
@@ -61,7 +61,7 @@ theorem endStepZTake1 : CStep aEndCode declIso hwEnd aZU1 (some (.act 0 none (vi
   · rfl
   · rfl
   · rfl
-  · exact Exec.take 0 0
+  · exact Exec.takes 0 0 (shown_missing rfl)
 
 theorem endStepS1 : CStep aEndCode declIso hwEnd aU0 (some (.act 0 (some (.ask 0 ((aU0.ctl 0).reg 0))) (visibleTo aU0.ref (some (.ask 0 ((aU0.ctl 0).reg 0)))) (aDurEnd (.ask 0) aU0) (hwEnd.timingCell (aU0.ref.dom 0)) (hwEnd.touch (aU0.uarch (hwEnd.timingCell (aU0.ref.dom 0))) (.ask 0) (touchOf aU0.ref (aU0.ctl 0) ((aU0.ctl 0).next) (.ask 0))) false)) aSU1 := by
   refine @CStep.act aEndCode declIso hwEnd _ _ _ _ _ ?_ ?_ ?_ ?_ ?_ ?_
@@ -91,7 +91,7 @@ theorem endStepS3 : CStep aEndCode declIso hwEnd aSU2 (some (.act 0 none (visibl
   · rfl
   · rfl
   · rfl
-  · exact Exec.take 0 0
+  · exact Exec.takes 0 0 (shown_closed (Nat.lt_irrefl 1))
 
 theorem endStepS4 : CStep aEndCode declIso hwEnd aSU3 (some (.act 0 none (visibleTo aSU3.ref none) (aDurEnd (.msgPayload 1 0) aSU3) (hwEnd.timingCell (aSU3.ref.dom 0)) (hwEnd.touch (aSU3.uarch (hwEnd.timingCell (aSU3.ref.dom 0))) (.msgPayload 1 0) (touchOf aSU3.ref (aSU3.ctl 0) ((((aSU3.ctl 0).atJoin aCode).set 1 ((((aSU3.ctl 0).atJoin aCode).msg 0).elim 0 Msg.payload) (joinLabel (joinLabel ((((aSU3.ctl 0).atJoin aCode).msg 0).elim 0 Msg.label) (((aSU3.ctl 0).atJoin aCode).msgLab 0)) ((aSU3.ctl 0).atJoin aCode).ctlLab)).next) (.msgPayload 1 0))) false)) aSU4 := by
   refine @CStep.act aEndCode declIso hwEnd _ _ _ _ _ ?_ ?_ ?_ ?_ ?_ ?_
@@ -186,7 +186,7 @@ theorem endStepZ3 : CStep aEndCode declIso hwEnd aZU2 (some (.act 0 none (visibl
   · rfl
   · rfl
   · rfl
-  · exact Exec.take 0 0
+  · exact Exec.takes 0 0 (shown_closed (Nat.lt_irrefl 1))
 
 theorem endStepZ4 : CStep aEndCode declIso hwEnd aZU3 (some (.act 0 none (visibleTo aZU3.ref none) (aDurEnd (.msgPayload 1 0) aZU3) (hwEnd.timingCell (aZU3.ref.dom 0)) (hwEnd.touch (aZU3.uarch (hwEnd.timingCell (aZU3.ref.dom 0))) (.msgPayload 1 0) (touchOf aZU3.ref (aZU3.ctl 0) ((((aZU3.ctl 0).atJoin aCode).set 1 ((((aZU3.ctl 0).atJoin aCode).msg 0).elim 0 Msg.payload) (joinLabel (joinLabel ((((aZU3.ctl 0).atJoin aCode).msg 0).elim 0 Msg.label) (((aZU3.ctl 0).atJoin aCode).msgLab 0)) ((aZU3.ctl 0).atJoin aCode).ctlLab)).next) (.msgPayload 1 0))) false)) aZU4 := by
   refine @CStep.act aEndCode declIso hwEnd _ _ _ _ _ ?_ ?_ ?_ ?_ ?_ ?_

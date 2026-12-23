@@ -102,12 +102,13 @@ def startA (code : Code) (dom : Ctx → Domain) (w : Loc → Nat) : CSys :=
 
 theorem start_stands {code : Code} {decl : Decl} {hw : Hw} {ρ : Nat → Reg} {t : Reg} {W : List Nat}
     {dom : Ctx → Domain} {w : Loc → Nat} {k : KCode} (hl : Lies code ρ t W (code.entry 0) k []) :
-    Stands code decl hw ρ t W (dom 0) (.first k) [] (startA code dom w) :=
+    Stands code decl hw ρ t W (dom 0) (.first k) ⟨[], []⟩ (startA code dom w) :=
   have h1 : Begins code decl hw (startA code dom w) :=
     ⟨⟨fun _ => rfl, rfl, fun _ _ _ _ h => (by cases h), fun _ _ h => (by cases h), fun _ _ _ h => (by cases h),
       fun _ h => (by cases h), fun _ h => (by cases h)⟩, fun _ => rfl, fun _ _ _ h => (by cases h.1), rfl, fun _ =>
           .inr rfl⟩
-  On.stands ⟨(h1.whole ρ W 0).1, nofun, fun _ _ hx => (by cases hx), fun _ _ h => absurd rfl h, ⟨rfl, rfl⟩, hl⟩ rfl
+  On.stands ⟨(h1.whole ρ W 0).1, ⟨nofun, nofun, fun _ => Nat.zero_le _⟩, fun _ _ hx => (by cases hx),
+    fun _ _ h => absurd rfl h, ⟨rfl, rfl⟩, hl⟩ rfl
 
 theorem behind_eq {d : Due} {w u : Mid} (h : Behind d w u) (hd : ∀ b n, d ≠ .room b n) : w = u := by
   cases d with
@@ -198,7 +199,8 @@ theorem prog_explained (hp : p.Ok) {os : S.Os} {hw : S.SHw} {tr : S.STrace} {s :
   have hfil : ∀ x : List Shown, x.filter (fun e => !(M.sdeclOf p.text).device e.1) = x := fun x =>
     List.filter_eq_self.mpr fun e _ => by rw [hdev]; rfl
   obtain ⟨es, b, h4, h5, h6, h7⟩ := story_onA (hp.calm hsel) Prog.Ok.names hpw rfl (prog_lies hp)
-    (start_stands (prog_lies hp)) h2 (fun hn => hcr.trans (hl.crashes hn)) fun l₁ u v q _ hu hs => (hu.look hp hs).1
+    (start_stands (prog_lies hp)) h2 (fun hn => hcr.trans (hl.crashes hn)) (fun l₁ u v q _ hu hs => (hu.look hp hs).1)
+    fun l₁ u v q _ hu hs => hu.first hp hs
   refine ⟨es, b, h4, ?_, ?_, ?_, fun c _ _ => ?_, fun c _ _ => ?_, fun i c q ha => ?_⟩
   · exact Nat.le_trans (Nat.le_of_eq (congrArg List.length (no_faults h5.shows.sound))) (Nat.zero_le _)
   · exact (no_glitches h5.sound).trans hseen.no_glitch.symm

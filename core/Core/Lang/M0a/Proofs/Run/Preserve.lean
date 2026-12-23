@@ -19,7 +19,7 @@ variable {p : Prog} {hw : Hw}
 
 /-- Every run of the lines of a program is one of machine A from the start of its text. -/
 theorem Prog.Ok.performs (hp : p.Ok) (hw' : Selected p.text hw) {tr : List Exchange} {o : End}
-    (h : Lines Regs.zero p.code tr o) (hf : space hw.pageWords tr ≤ 2 ^ 64) (hs : Steady [] tr) :
+    (h : Lines Regs.zero p.code tr o) (hf : space hw.pageWords tr ≤ 2 ^ 64) (hs : Tale.Fits ⟨[], []⟩ tr) :
     ∃ n u, PlaysA p.text hw n tr u ∧ (o = .ret → u.ref.ended 0 = true) := by
   have hc := hp.calm hw'
   have he := hp.entry 0
@@ -29,9 +29,10 @@ theorem Prog.Ok.performs (hp : p.Ok) (hw' : Selected p.text hw) {tr : List Excha
       (codeInit (elaborateText p.text) (domainsOfText p.text) none) tr u ∧ (o = .ret → u.ref.ended 0 = true) := by
     generalize elaborateText p.text = code at he hl ⊢
     generalize Decl.ofText p.text = decl at hc ⊢
-    obtain ⟨n, u, _, h1, _, h2⟩ := M0a.performs hc hn h (b := 0) (A := []) hl (fun _ => id)
+    obtain ⟨n, u, _, h1, _, h2⟩ := M0a.performs hc hn h (b := 0) (A := ⟨[], []⟩) hl (fun _ => id)
       (zero_carries decl hw _ _ code (domainsOfText p.text)) ((init_pc code _).trans he)
-      ⟨fun _ _ h => (by cases h), fun _ h => (by cases h)⟩ (by rw [Nat.zero_add]; exact hf) hs
+      ⟨fun _ _ h => (by cases h), fun _ h => (by cases h), fun _ h => (by cases h), fun _ => Nat.zero_le _⟩
+        (by rw [Nat.zero_add]; exact hf) hs
     exact ⟨n, u, h1, fun ho => by rw [ho] at h2; exact h2⟩
   rwa [← hp.headed.durable] at this
 
@@ -49,7 +50,7 @@ theorem Prog.Ok.played (hp : p.Ok) (hw' : Selected p.text hw) {tr : List Exchang
   have ends : ∀ {e'}, Lines Regs.zero (((p.bodyOf 0).low p.number [] 0).1.app (.atom .stop .done)) tr e' → (o.over →
       e' = .ret) →
       ∃ n u, PlaysA p.text hw n tr u ∧ (o.over → u.ref.ended 0 = true) := fun hl he =>
-    let ⟨n, u, h3, h4⟩ := hp.performs hw' (hcode ▸ hl) hf (hp.steady h)
+    let ⟨n, u, h3, h4⟩ := hp.performs hw' (hcode ▸ hl) hf (hp.fits h)
     ⟨n, u, h3, fun ho => h4 (he ho)⟩
   cases o with
   | fin s =>

@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.Asked
 public import Core.Trusted.Proofs.Ideal.MoveB.Steps
 
 /-
@@ -141,6 +142,40 @@ theorem Ev.recite_eq {g : Nat → Nat} {e e' : Ev} (h : e.recite g = e') (h' : e
   have h1 : e.refers = false := by rw [← Ev.recite_refers g e, h]; exact h'
   rw [← h, Ev.recite_plain g h1]
 
+namespace Level
+
+variable {x y : Execution} {f : Nat → Nat} {m o : Nat} {c : Ctx}
+
+theorem picked_le (L : Level x y f m o c) {n : Nat} (hn : n ≠ m) {P : Option Ev → Bool}
+    (hP : ∀ e, P (some e) = true → e.refers = false ∧ e.still = false) (h0 : P none = false) :
+    x.picked P n ≤ y.picked P (f n) := by
+  refine Axiomatic.picked_le f (fun a b _ _ _ _ h => L.inj h) fun k h1 h2 h3 => ?_
+  cases he : x.event k with
+  | none => rw [he, h0] at h2; cases h2
+  | some e =>
+      rw [he] at h2
+      obtain ⟨h4, h5⟩ := hP e h2
+      refine ⟨(L.lt_iff (L.ne he h5) hn).mpr h1, (congrArg P (L.same h4 he)).trans h2, fun ⟨i, h6, h7, h8⟩ => ?_⟩
+      obtain ⟨h9, h10⟩ := L.symm.fell h7
+      have hi : f i ≠ m := fun h => h10 (by rw [← h, L.inv])
+      exact h3 ⟨f i, (L.lt_iff hi hn).mp (by rw [L.inv]; exact h6), h9, (L.hb _ _ hi).mp (by rw [L.inv]; exact h8)⟩
+
+theorem picked (L : Level x y f m o c) {n : Nat} (hn : n ≠ m) {P : Option Ev → Bool}
+    (hP : ∀ e, P (some e) = true → e.refers = false ∧ e.still = false) (h0 : P none = false) :
+    y.picked P (f n) = x.picked P n := by
+  have h := L.symm.picked_le (L.fm hn) hP h0
+  rw [L.inv] at h
+  exact Nat.le_antisymm h (L.picked_le hn hP h0)
+
+/-- The exchange of a quiet event opens and closes no question. -/
+theorem openAsk (L : Level x y f m o c) {n d q : Nat} (hn : n ≠ m) : y.OpenAsk (f n) d q ↔ x.OpenAsk n d q := by
+  rw [Execution.OpenAsk, Execution.OpenAsk, askCount_eq, askCount_eq, recvCount_eq, recvCount_eq,
+    L.picked hn (P := evAsks d q) (fun e h => by cases evAsks_iff.mp h; exact ⟨rfl, rfl⟩) rfl,
+    L.picked hn (P := evAnswers d q) (fun e h => by obtain ⟨_, h, _⟩ := evAnswers_iff.mp h; cases h; exact ⟨rfl,
+      rfl⟩) rfl]
+
+end Level
+
 namespace Exchanged
 
 variable {x y : Execution} {f : Nat → Nat} {m o : Nat} {c : Ctx}
@@ -172,12 +207,12 @@ theorem silent (K : Exchanged x y f m o c) {hash : Nat → Nat → Nat} {d : Ctx
   | branchNext r k h => exact .branchNext r k h
   | hash r a b => exact .hash r a b
   | flushTiming => exact .flushTiming
-  | take a q j msg h1 h2 h3 h4 h5 h0 =>
+  | take a q j msg h1 h2 h3 h4 h5 hq h0 =>
       have hn : n ≠ m := fun h => Bool.false_ne_true (hn h).symm
       have hj := L.ne h1 rfl
       have h6 := Silent.take (x := y) (hashf := hash) (c := d) (n := f n) (t := t.recite f) a q (f j) msg
         (K.same rfl h1) h2 ((L.hb _ _ hn).mpr h3) (fun h => h4 (L.crashBetween_back hn h))
-        (fun j' msg' k1 k2 k3 k4 => ?_) (at_ h0)
+        (fun j' msg' k1 k2 k3 k4 => ?_) (fun h => hq ((L.openAsk hn).mp h)) (at_ h0)
       · refine (congrArg (Silent y hash d (f n) (t.recite f) (.take a q)) ?_).mp h6
         refine congrArg (fun M => ({ t with msg := M, msgLab := _, pc := t.pc + 1 } : TCtl)) (funext fun r => ?_)
         show (if r = a then some (f j, msg) else (t.msg r).map _) = (if r = a then some (j, msg) else t.msg r).map _
@@ -192,7 +227,7 @@ theorem silent (K : Exchanged x y f m o c) {hash : Nat → Nat → Nat} {d : Ctx
   | takeNone a q h5 h0 =>
       have hn : n ≠ m := fun h => Bool.false_ne_true (hn h).symm
       have h6 := Silent.takeNone (x := y) (hashf := hash) (c := d) (n := f n) (t := t.recite f) a q
-        (fun j' msg' k1 k2 k3 => ?_) (at_ h0)
+        (h5.imp (L.openAsk hn).mpr fun h5 j' msg' k1 k2 k3 => ?_) (at_ h0)
       · refine (congrArg (Silent y hash d (f n) (t.recite f) (.take a q)) ?_).mp h6
         refine congrArg (fun M => ({ t with msg := M, msgLab := _, pc := t.pc + 1 } : TCtl)) (funext fun r => ?_)
         show (if r = a then none else (t.msg r).map _) = (if r = a then none else t.msg r).map _

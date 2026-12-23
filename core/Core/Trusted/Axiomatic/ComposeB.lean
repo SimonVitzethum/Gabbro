@@ -126,24 +126,22 @@ def SessionDoneB (decls : Nat → Decl) (l : Link) (xs : Nat → Execution) (dlv
     SeesDoneB decls l xs dlv k i (xs k).size
 /-- Context `c` of program `k` waits at the end of `x` for a linked message from program `k'`: it has started in this
     start, has not ended since the last crash (as every context of `WaitingB` has not), and come to a take of a question
-    that a link from `k'` feeds to `c` (`Feeds`, context-exact, as arrivals land only at the wire's `dst`), of which
-    every answer since the last crash is one it has taken (as `WaitingB`), in any round of the session. -/
+    that a link from `k'` feeds to `c` (`Feeds`, context-exact, as arrivals land only at the wire's `dst`) that is open
+    or of which every answer since the last crash is one it has taken, in any round of the session. -/
 def WaitsOnB (w : Wiring) (code : Code) (hw : Hw) (k k' : Nat) (x : Execution) (c : Ctx) : Prop :=
   ∃ evs t0 u m q, x.StartedThisStart c ∧ x.NotEnded c ∧ x.EventsOf c evs ∧ RestartTCtlOk code c t0 ∧
     Visits x code hw c t0 evs u [] ∧
     u.owed = none ∧ code.instr u.pc = some (.take m q) ∧ w.Feeds k' k c (u.reg q) ∧
-    ∀ j msg, x.event j = some (.recv c msg) → msg.qid = u.reg q → (∃ i,
-      (x.event i = some .crash ∨ x.event i = some .crashWarm) ∧ Hb x j i) ∨
-      ∃ j' msg', u.msg m = some (j', msg') ∧ (j' = j ∨ Hb x j j')
+    (x.OpenAsk x.size c (u.reg q) ∨ ∀ j msg, x.event j = some (.recv c msg) → msg.qid = u.reg q →
+      x.CutBefore j x.size ∨ ∃ j' msg', u.msg m = some (j', msg') ∧ (j' = j ∨ Hb x j j'))
 /-- Context `c` of program `k` waits at the end of `x` at question `qid` for a linked message
     from program `k'`: `WaitsOnB` with the waiting question named (`u.reg q = qid`). -/
 def WaitsOnBQ (w : Wiring) (code : Code) (hw : Hw) (k k' : Nat) (x : Execution) (c qid : Ctx) : Prop :=
   ∃ evs t0 u m q, x.StartedThisStart c ∧ x.NotEnded c ∧ x.EventsOf c evs ∧ RestartTCtlOk code c t0 ∧
     Visits x code hw c t0 evs u [] ∧
     u.owed = none ∧ code.instr u.pc = some (.take m q) ∧ u.reg q = qid ∧ w.Feeds k' k c qid ∧
-    ∀ j msg, x.event j = some (.recv c msg) → msg.qid = u.reg q → (∃ i,
-      (x.event i = some .crash ∨ x.event i = some .crashWarm) ∧ Hb x j i) ∨
-      ∃ j' msg', u.msg m = some (j', msg') ∧ (j' = j ∨ Hb x j j')
+    (x.OpenAsk x.size c qid ∨ ∀ j msg, x.event j = some (.recv c msg) → msg.qid = u.reg q →
+      x.CutBefore j x.size ∨ ∃ j' msg', u.msg m = some (j', msg') ∧ (j' = j ∨ Hb x j j'))
 /-- A send at event `i` of chain step `t` by program `k` over wire `x` is *expected* by waiting context `(x.prog,
     x.dst)` from `t₀` on if at some chain step `t' ≥ t₀` that context waits (`WaitsOnBQ`) at question `x.qid` for a
     linked message from `k`: a loss or crash elsewhere excuses no eternal waiting. -/

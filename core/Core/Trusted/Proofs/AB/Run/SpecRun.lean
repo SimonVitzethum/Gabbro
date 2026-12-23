@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.AB.OnceCountsB
 public import Core.Trusted.Proofs.AB.Run.Spec
 public import Core.Trusted.Proofs.AB.Run.DomainDet
 public import Core.Trusted.Proofs.AB.Run.Clock
@@ -329,6 +330,7 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
     cases r with
     | none =>
       obtain ⟨t', hs, hrel'⟩ := sim_silent hx hrel (takeFacts_of hR (Nat.le_of_lt hτl) hev rfl)
+        (fun q => openAsk_agree _ q (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (Nat.le_of_lt hτl))
         (heldList_read dom dom run c (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (Nat.le_of_lt hτl)) (shapeLab_after_take (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) τ (Nat.le_of_lt hτl))
         (fun m h => hnr m (Option.some.inj (he.symm.trans h)))
       refine TransientB.silent l'.lab hins' htrans hpass hs ?_

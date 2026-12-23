@@ -162,6 +162,10 @@ theorem Solo.takeAtEnd (hf : Nat → Nat → Nat) (m q : Reg) (t : TCtl) : ∃ t
     rcases snoc_cases S.wf h with ⟨-, h⟩ | ⟨-, h⟩
     · exact h
     · cases h
+  have opens : ∀ {d r}, (x.snoc 0 (.tick 0 d r)).OpenAsk x.size 0 (t.reg q) ↔ x.OpenAsk x.size 0 (t.reg q) :=
+    fun {d r} => (S.twin (e := .tick 0 d r) hh rfl).openAsk (Nat.le_refl _)
+  by_cases hq : x.OpenAsk x.size 0 (t.reg q)
+  · exact ⟨_, fun d r => .takeNone m q (.inl (opens.mpr hq)) tick⟩
   rcases S.newestAnswer (t.reg q) with ⟨i, msg, h1, h2, h3, h4, h5⟩ | h
   · refine ⟨{ t with
       msg := fun r => if r = m then some (i, msg) else t.msg r
@@ -169,7 +173,7 @@ theorem Solo.takeAtEnd (hf : Nat → Nat → Nat) (m q : Reg) (t : TCtl) : ∃ t
       pc := t.pc + 1 }, fun d r => ?_⟩
     have T := S.twin (e := .tick 0 d r) hh rfl
     refine .take m q i msg (T.old h1 h2) h3 (T.wy.hbSame (T.old h1 h2) (snoc_last (c := 0)) rfl rfl rfl h1)
-      (fun h => ?_) (fun k msg' h6 h7 h8 h9 => ?_) tick
+      (fun h => ?_) (fun k msg' h6 h7 h8 h9 => ?_) (fun h => hq (opens.mp h)) tick
     · obtain ⟨k, h6, h7, h8⟩ := between.mp h
       exact h4 k h6 h7 h8
     · have h10 := h5 k msg' (old h6) h7 fun j h11 h12 h13 => h9 (between.mpr ⟨j, h11, h12, h13⟩)
@@ -179,7 +183,7 @@ theorem Solo.takeAtEnd (hf : Nat → Nat → Nat) (m q : Reg) (t : TCtl) : ∃ t
   · exact ⟨{ t with
       msg := fun r => if r = m then none else t.msg r
       msgLab := fun r => if r = m then joinLabel (t.lab q) t.ctlLab else t.msgLab r
-      pc := t.pc + 1 }, fun d r => .takeNone m q (fun k msg h1 h2 _ => between.mpr (h k msg (old h1) h2)) tick⟩
+      pc := t.pc + 1 }, fun d r => .takeNone m q (.inr fun k msg h1 h2 _ => between.mpr (h k msg (old h1) h2)) tick⟩
 
 end
 end Gabbro.Core.Axiomatic

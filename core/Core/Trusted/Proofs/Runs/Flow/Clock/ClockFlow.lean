@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.Runs.Flow.WritesFirst
 public import Core.Trusted.Runs.Flow
+public import Core.Trusted.Proofs.Shown
 public import Core.Trusted.Platform.DevicesSoc
 public import Core.Trusted.Platform.Devices
 
@@ -93,6 +94,12 @@ theorem newestReceived_public {s : State} (h : ∀ p ∈ s.received, p.2.label =
   | none => rfl
   | some e => exact h e ((List.mem_filter.mp (List.mem_of_getLast? hl)).1)
 
+theorem shownAnswer_public {s : State} (h : ∀ p ∈ s.received, p.2.label = 0) (c : Ctx) (q : Nat) :
+    (shownAnswer s c q).elim 0 Msg.label = 0 := by
+  by_cases ho : openAsk s c q
+  · rw [shown_open ho]; rfl
+  · rw [shown_closed ho]; exact newestReceived_public h c q
+
 /-- What one polling instruction leaves of public labels. -/
 structure Leaves (U : Prop) (i : Instr) (l l' : Ctl) : Prop where
   ctl : ∀ e ∈ l'.ctl, e.1 = 0
@@ -176,17 +183,17 @@ theorem Exec.leaves {U : Prop} {hw : Hw} {s : State} {c : Ctx} {l l' : Ctl} {d :
   | send => exact .next hc hm rfl rfl rfl
   | ask => exact .next hc hm rfl rfl rfl
   | take m q =>
-    have hn := hrecv.imp_left fun h => newestReceived_public h c (l.reg q)
+    have hn := hrecv.imp_left fun h => shownAnswer_public h c (l.reg q)
     refine ⟨hc, fun q => ⟨fun h => (by cases h), fun _ h => h⟩, fun q => ⟨fun h => (by cases h), fun _ h => h⟩,
       fun x => ?_, List.mem_singleton.mpr rfl⟩
     by_cases hx : x = m
     · subst hx
       refine ⟨(if_pos rfl).trans (joinLabel_zero (hlab q List.mem_cons_self) hctl), ?_⟩
-      change ((if x = x then newestReceived s c (l.reg q) else l.msg x)).elim 0 Msg.label = 0 ∨ U
+      change ((if x = x then shownAnswer s c (l.reg q) else l.msg x)).elim 0 Msg.label = 0 ∨ U
       rw [if_pos rfl]
       exact hn
     · refine ⟨(if_neg hx).trans (hm x).1, ?_⟩
-      change ((if x = m then newestReceived s c (l.reg q) else l.msg x)).elim 0 Msg.label = 0 ∨ U
+      change ((if x = m then shownAnswer s c (l.reg q) else l.msg x)).elim 0 Msg.label = 0 ∨ U
       rw [if_neg hx]
       exact (hm x).2
   | clock r v => exact .setNext hc hm rfl rfl rfl (joinLabel_zero hdom hctl)

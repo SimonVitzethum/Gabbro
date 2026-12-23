@@ -83,7 +83,7 @@ theorem Mirrors.act (hm : (Decl.ofText p.text).outside 0 = false) (H : Mirrors p
     cases this
   have hst := CStep.act hf hm H.meet.started h0 hi hx
   have hr := H.run.step hst (by cases r <;> rfl)
-  refine ⟨_, _, ⟨hr, hM.congr rfl rfl rfl rfl rfl rfl rfl rfl rfl, fun c hc => ?_⟩, ?_, rfl⟩
+  refine ⟨_, _, ⟨hr, hM.congr rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl, fun c hc => ?_⟩, ?_, rfl⟩
   swap
   · show upd u.ctl 0 l' 0 = l'
     unfold upd

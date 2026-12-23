@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Runs.Compose
+public import Core.Trusted.Proofs.Shown
 public import Core.Trusted.Proofs.Code.ProbRefutable
 
 /-
@@ -103,7 +104,8 @@ theorem waitsOn_erfuellbar : ∃ (w : Wiring) (code : Code) (k k' : Nat) (u : CS
     { ref := { State.empty (fun _ => 0) with started := fun _ => true },
       ctl := fun _ => Ctl.init { instr := fun _ => some (.take 0 0), entry := fun _ => 0 } 0,
       uarch := fun _ => 0, timeline := [] }, 0, ?_⟩
-  exact ⟨0, 0, rfl, rfl, rfl, Or.inl rfl, ⟨0, 1, 0, 0⟩, by rw [ho]; exact List.mem_cons_self, rfl, rfl, rfl⟩
+  exact ⟨0, 0, rfl, rfl, rfl, Or.inl (shown_none_iff.mpr (.inr rfl)), ⟨0, 1, 0, 0⟩,
+    by rw [ho]; exact List.mem_cons_self, rfl, rfl, rfl⟩
 
 /-- A message the session does not allow breaks the walk: side `true` may not speak first. -/
 theorem walksSession_refutable : walksSession [(0, false, 0, 1)] 0 [(true, 0)] = none := rfl
@@ -146,13 +148,13 @@ theorem waitsOn_notEnded_erfuellbar : ∃ (w : Wiring) (code : Code) (k k' : Nat
 theorem waitsOn_deadNotWaits_erfuellbar : ∃ (w : Wiring) (code : Code) (k k' : Nat) (u : CSys) (c : Ctx),
     u.ref.started c = true ∧ u.ref.ended c = true ∧
       (∃ m q, code.instr (u.ctl c).pc = some (.take m q) ∧
-        (newestReceived u.ref c ((u.ctl c).reg q) = none ∨ (u.ctl c).msg m = newestReceived u.ref c ((u.ctl c).reg q)) ∧
+        (shownAnswer u.ref c ((u.ctl c).reg q) = none ∨ (u.ctl c).msg m = shownAnswer u.ref c ((u.ctl c).reg q)) ∧
         w.Feeds k' k c ((u.ctl c).reg q)) ∧ ¬ WaitsOn w code k k' u c := by
   have ho : Wiring.out [⟨0, 1, 0, 0, 0, 0, 0, 0⟩] 0 = [⟨0, 1, 0, 0⟩] := rfl
   refine ⟨[⟨0, 1, 0, 0, 0, 0, 0, 0⟩], { instr := fun _ => some (.take 0 0), entry := fun _ => 0 }, 1, 0,
     { ref := { State.empty (fun _ => 0) with started := fun _ => true, ended := fun _ => true },
       ctl := fun _ => Ctl.init { instr := fun _ => some (.take 0 0), entry := fun _ => 0 } 0,
-      uarch := fun _ => 0, timeline := [] }, 0, rfl, rfl, ⟨0, 0, rfl, Or.inl rfl,
+      uarch := fun _ => 0, timeline := [] }, 0, rfl, rfl, ⟨0, 0, rfl, Or.inl (shown_none_iff.mpr (.inr rfl)),
       ⟨0, 1, 0, 0⟩, by rw [ho]; exact List.mem_cons_self, rfl, rfl, rfl⟩, ?_⟩
   rintro ⟨m, q, -, hend, -⟩
   exact absurd hend (by decide)
@@ -193,14 +195,7 @@ theorem waiting_pollAsked_erfuellbar :
     (by intro h; cases h) rfl
     List.mem_cons_self (List.mem_cons_of_mem _ List.mem_cons_self) rfl rfl rfl
     ⟨⟨1, 0, 0, 0, .data, 0, .live, fun _ => none, false⟩, rfl, rfl, rfl,
-      by show (0 : Nat) < 1; omega⟩ rfl rfl rfl List.mem_cons_self (show (1 : Nat) < 2 by omega) ?_
-  intro k msg hk _
-  have hk' : ([(1, ⟨7, 0, 0⟩)] : List (Ctx × Msg))[k]? = some (1, msg) := hk
-  cases k with
-  | zero => exact Nat.zero_lt_one
-  | succ k =>
-    rw [List.getElem?_cons_succ, List.getElem?_nil] at hk'
-    cases hk'
+      by show (0 : Nat) < 1; omega⟩ rfl rfl rfl (show (1 : Nat) < 2 by omega)
 
 /-- Code whose only instruction joins the context in register `0`. -/
 def joinCode : Code :=

@@ -67,7 +67,7 @@ theorem aStepSTake1 : CStep aCode aDecl aHw aSU1 (some (.act 0 none (visibleTo a
   · rfl
   · rfl
   · rfl
-  · exact Exec.take 0 0
+  · exact Exec.takes 0 0 (shown_missing rfl)
 
 /-- The take action available from the state after the ask (for enabledness there; the traces take
     the answer first). -/
@@ -83,7 +83,7 @@ theorem aStepZTake1 : CStep aCode aDecl aHw aZU1 (some (.act 0 none (visibleTo a
   · rfl
   · rfl
   · rfl
-  · exact Exec.take 0 0
+  · exact Exec.takes 0 0 (shown_missing rfl)
 
 /-- At every state of the aSState run, context `0` and no other can act: the next instruction is
     always there, and no other context is started. -/

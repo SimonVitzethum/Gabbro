@@ -51,7 +51,7 @@ def Ev.shapeCarrying : Ev → Bool
 
 /-- The `taken` map of `Shadow.step` over one instruction of B, as a function of the map before it:
     a take overwrites the entry for its question (with `none` when it took no answer), a clock takes
-    the timeline phantom, every other instruction (a domain switch, a `takeNone` included) keeps it. -/
+    the timeline phantom, every other instruction (a domain switch included) keeps it. -/
 def takenStepB (x : Execution) (tk : Nat → Option Nat) (ins : Instr) (t t' : TCtl) : Nat → Option Nat :=
   match ins with
   | .take m q => fun qq => if qq = t.reg q then (t'.msg m).map Prod.fst else tk qq
@@ -125,8 +125,8 @@ inductive TakenVisitsB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
 
 /-- Index `j` is the last answer context `c'` took for question `q` before bound `i`, symmetrically
     to A (`takenBy`): a program context's is the `taken` map its visits reach before `i` (every event
-    of `c'` before `i` visited, none from `i` on; only the last take per question counts, a domain
-    switch or a `takeNone` keeping it); an outside context takes nothing, so its last answer is its
+    of `c'` before `i` visited, none from `i` on; only the last take per question counts, an empty one leaving none, and
+    a domain switch keeps it); an outside context takes nothing, so its last answer is its
     newest receive for `q` before `i`, no crash between (`¬x.CrashBetween j i`): `j` names that receive. -/
 def TakenByB (x : Execution) (code : Code) (hw : Hw) (outside : Ctx → Bool) (c' : Ctx) (q j i : Nat) :
     Prop :=

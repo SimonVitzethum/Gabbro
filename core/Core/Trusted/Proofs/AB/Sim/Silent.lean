@@ -1,11 +1,13 @@
 module
 
 public import Core.Trusted.Proofs.AB.Sim.Base
+public import Core.Trusted.Proofs.Shown
 
 /-
   A step of a context of A that records nothing is a silent step of B with agreeing controls, given what B's
   `take` and `pick` need at the context's next event: the newest answer A finds is the newest receipt that
-  happens before that event, and the handles A holds, in A's order, are B's list of held handles there.
+  happens before that event, a question is open on A exactly where it is open on B, and the handles A holds,
+  in A's order, are B's list of held handles there.
 -/
 
 @[expose] public section
@@ -32,6 +34,7 @@ theorem sim_silent {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : Lis
     {evs : List Ev} {domB : Ctx → Nat} {τ n : Nat} {t : TCtl}
     (hx : Exec hw s c l d tl i none l') (hrel : CtlRel evs c τ l t)
     (htake : TakeFacts evs domB dR ua c τ n (newestReceived s c))
+    (hopen : ∀ q, (Execution.ofList evs domB dR (ua0 := ua)).OpenAsk n c q ↔ openAsk s c q)
     (hpick : (Execution.ofList evs domB dR (ua0 := ua)).heldList c n = (s.held c).map toHandle)
     (hshape : s.shapeLab = (Execution.ofList evs domB dR (ua0 := ua)).shapeAt n)
     (hat : AtTick (Execution.ofList evs domB dR (ua0 := ua)) c n) :
@@ -54,15 +57,31 @@ theorem sim_silent {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : Lis
     exact hrel.branched r (l.pc + 1)
   | take m q =>
     obtain ⟨hsome, hnone⟩ := htake (l.reg q)
+    have hq : (Execution.ofList evs domB dR (ua0 := ua)).OpenAsk n c (t.reg q) ↔ openAsk s c (l.reg q) := by
+      rw [← hrel.reg]
+      exact hopen _
+    by_cases ho : openAsk s c (l.reg q)
+    · refine ⟨_, Silent.takeNone m q (.inl (hq.mpr ho)) hat, ?_⟩
+      have h := hrel.take (n := s.received.length) m q none none (Or.inl ⟨rfl, rfl⟩)
+      rw [← shown_open ho] at h
+      exact h
+    replace hq := fun h => ho (hq.mp h)
+    have hs := shown_closed ho
     cases hn : newestReceived s c (l.reg q) with
     | none =>
-      refine ⟨_, Silent.takeNone m q (fun j msg he hq hb => hnone hn j msg he (by rw [hrel.reg]; exact hq) hb) hat, ?_⟩
-      exact hrel.take m q none none (Or.inl ⟨rfl, rfl⟩)
+      refine ⟨_, Silent.takeNone m q (.inr fun j msg he hq hb => hnone hn j msg he
+        (by rw [hrel.reg]; exact hq) hb) hat, ?_⟩
+      have h := hrel.take (n := s.received.length) m q none none (Or.inl ⟨rfl, rfl⟩)
+      rw [← hs.trans hn] at h
+      exact h
     | some m0 =>
-      obtain ⟨j, hj, hev, hq, hnc, hb, hncb, hmax⟩ := hsome m0 hn
-      refine ⟨_, Silent.take m q j (toMessage m0) hev (by rw [← hrel.reg]; exact hq) hb hncb
-        (fun j' msg' he hq' hb' hnc' => hmax j' msg' he (by rw [hrel.reg]; exact hq') hb' hnc') hat, ?_⟩
-      exact hrel.take m q (some m0) (some (j, toMessage m0)) (Or.inr ⟨m0, j, rfl, rfl, hj, hev, hnc⟩)
+      obtain ⟨j, hj, hev, hqid, hnc, hb, hncb, hmax⟩ := hsome m0 hn
+      refine ⟨_, Silent.take m q j (toMessage m0) hev (by rw [← hrel.reg]; exact hqid) hb hncb
+        (fun j' msg' he hq' hb' hnc' => hmax j' msg' he (by rw [hrel.reg]; exact hq') hb' hnc') hq hat, ?_⟩
+      have h := hrel.take (n := s.received.length) m q (some m0) (some (j, toMessage m0))
+        (Or.inr ⟨m0, j, rfl, rfl, hj, hev, hnc⟩)
+      rw [← hs.trans hn] at h
+      exact h
   | pick k i =>
     refine ⟨_, Silent.pick k i hat, ?_⟩
     have hh : ((Execution.ofList evs domB dR (ua0 := ua)).heldList c n)[t.reg i]?.getD noHandle =

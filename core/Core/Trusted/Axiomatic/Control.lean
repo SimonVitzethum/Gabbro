@@ -73,21 +73,25 @@ def Execution.SwitchesDeclared (x : Execution) (sw : Nat → Nat → Bool) : Pro
   (∀ i c d shp, x.event i = some (.switchDomain c d shp) → ∀ d0, x.DomainAt c i d0 → sw d0 d = true) ∧
   ∀ i c c' d, x.event i = some (.spawn c c' d) → d = x.domain0 c'
 
+/-- A crash among the first `j` events comes after event `k`: `k` is not of the start that runs at `j`. -/
+def Execution.CutBefore (x : Execution) (k j : Nat) : Prop :=
+  ∃ i, i < j ∧ (x.event i = some .crash ∨ x.event i = some .crashWarm) ∧ Hb x k i
 open Classical in
-/-- The asks of context `c` to question `q` among the first `j` events with no crash between the ask
-    and `j`. -/
+/-- The asks of context `c` to question `q` among the first `j` events, in the start that runs at `j`. -/
 noncomputable def Execution.askCount (x : Execution) (j c q : Nat) : Nat :=
   ((List.range j).countP fun k => match x.event k with
-    | some (.ask c' q') => (c' == c && q' == q) && !(decide (x.CrashBetween k j))
+    | some (.ask c' q') => (c' == c && q' == q) && !(decide (x.CutBefore k j))
     | _ => false)
 
 open Classical in
-/-- The answers to question `q` that context `c` received among the first `j` events with no crash
-    between the receipt and `j`. -/
+/-- The answers to question `q` that context `c` received among the first `j` events, in the start that runs at `j`. -/
 noncomputable def Execution.recvCount (x : Execution) (j c q : Nat) : Nat :=
   ((List.range j).countP fun k => match x.event k with
-    | some (.recv c' m) => (c' == c && m.qid == q) && !(decide (x.CrashBetween k j))
+    | some (.recv c' m) => (c' == c && m.qid == q) && !(decide (x.CutBefore k j))
     | _ => false)
+/-- Context `c` has an open question `q` at `j`: in this start more of its events before `j` ask `q` than receive an
+    answer to `q`. -/
+def Execution.OpenAsk (x : Execution) (j c q : Nat) : Prop := x.recvCount j c q < x.askCount j c q
 /-- A question is asked only when no question of the same context to the same question is still
     unanswered in this start: at every ask, the asks of the context to the question before it with no
     crash between them are no more than the answers to the question it received before it with no

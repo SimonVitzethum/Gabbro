@@ -25,12 +25,12 @@ def startedBy : Option Step → Bool
   | _ => false
 
 /-- What an instruction of context `me` with the reference step `r` exchanges, in state `s` with the registers `l`. -/
-def shown (s : State) (l : Ctl) (r : Option Step) (i : Instr) (me : Ctx := 0) : List Exchange :=
+noncomputable def shown (s : State) (l : Ctl) (r : Option Step) (i : Instr) (me : Ctx := 0) : List Exchange :=
   match i with
   | .send _ v _ c _ _ => [.send c (l.reg v)]
   | .ask z => [.ask (l.reg z)]
   | .allocS _ _ w .. => [.room (l.reg w) (granted r)]
-  | .take _ p => [.look (l.reg p) ((newestReceived s me (l.reg p)).map Msg.payload)]
+  | .take _ p => [.look (l.reg p) ((shownAnswer s me (l.reg p)).map Msg.payload)]
   | .spawn _ c _ => [.start (l.reg c) (startedBy r)]
   | .join c => [.wait (l.reg c)]
   | .mark p => [.mark p]
@@ -38,7 +38,7 @@ def shown (s : State) (l : Ctl) (r : Option Step) (i : Instr) (me : Ctx := 0) : 
   | _ => []
 
 /-- What an event of a run exchanges: only context 0, the program, has exchanges here. -/
-def seen (code : Code) (u : CSys) : Option CEv → List Exchange
+noncomputable def seen (code : Code) (u : CSys) : Option CEv → List Exchange
   | some (.act c r ..) => if c = 0 then (code.instr (u.ctl 0).pc).elim [] fun i => shown u.ref (u.ctl 0) r i else []
   | _ => []
 

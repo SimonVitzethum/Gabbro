@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.Shown
 public import Core.Trusted.Proofs.Satisfied.Hardware
 public import Core.Trusted.Proofs.Platform.Drive
 public import Core.Trusted.Proofs.Decl.PrintDeclText
@@ -9,9 +10,9 @@ public import Core.Trusted.Properties2
   A question a thread of S waits for while signals may end its call. The core text asks one question and looks once;
   where no answer is there, or the answer `2 ^ 64 - 4`, it asks a second question and takes only its answer. The image
   waits at a blocking call for the first, takes `2 ^ 64 - 4` for no answer, whether a signal or the host left it, and
-  looks for the second until one comes. No question is asked twice, so an old answer is never taken for a new one
-  (`ask_keeps_answer`, `ask_unanswered`), and a run in which the first answer never comes stands still on both
-  machines.
+  looks for the second until one comes. An ask shows nothing until its own answer comes (`ask_shows_nothing`), and
+  asking again before that breaks a guarantee (`ask_unanswered`); a run in which the first answer never comes stands
+  still on both machines.
 -/
 
 @[expose] public section
@@ -20,11 +21,16 @@ namespace Gabbro.Core
 
 namespace Ref
 
-/-- A question asked again shows the answer to its last asking until the next one comes. -/
-theorem ask_keeps_answer (s : State) (c : Ctx) (q : Nat) :
-    newestReceived (Step.apply s (.ask c q)) c q = newestReceived s c q := rfl
+/-- A question asked again shows nothing until the next answer comes. -/
+theorem ask_shows_nothing {s : State} {c : Ctx} {q : Nat}
+    (h : s.received.countP (fun p => p.1 == c && p.2.qid == q) ≤ s.askedBy.count (c, q)) :
+    shownAnswer (Step.apply s (.ask c q)) c q = none := by
+  refine shown_open ?_
+  show s.received.countP _ < (s.askedBy ++ [(c, q)]).count (c, q)
+  rw [List.count_append, List.count_singleton_self]
+  exact Nat.lt_succ_of_le h
 
-/-- So a text that takes that answer for no answer and asks once more breaks the provenance of its questions. -/
+/-- A text that asks once more before that answer comes breaks the provenance of its questions. -/
 theorem ask_unanswered {s : State} {c : Ctx} {q : Nat}
     (h : s.askedBy.count (c, q) = s.received.countP (fun p => p.1 == c && p.2.qid == q)) :
     ¬ askProvenanceAt (Step.apply s (.ask c q)) (.ask c q) := by

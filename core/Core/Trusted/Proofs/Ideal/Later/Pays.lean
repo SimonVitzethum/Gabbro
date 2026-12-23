@@ -193,28 +193,12 @@ theorem ExecutionOfFrom.pays (h : ExecutionOfFrom code hw outside device clearan
     exact this
 
 theorem Later.recvCount (L : Later x y) {i q : Nat} (hi : i < x.size) : y.recvCount i c q = x.recvCount i c q := by
-  rw [Execution.recvCount, Execution.recvCount]
-  refine List.countP_congr fun k hk => ?_
-  have hk := Nat.lt_trans (List.mem_range.mp hk) hi
-  rw [L.event k hk]
-  cases x.event k with
-  | none => rfl
-  | some e =>
-      cases e <;> first
-        | exact Iff.rfl
-        | exact iff_of_eq (congrArg (fun b => (_ && !b) = true) (decide_eq_decide.mpr (L.crashB hk hi)))
+  rw [recvCount_eq, recvCount_eq]
+  exact L.picked_at (L.at_ i hi) (fun e he => by cases e <;> first | rfl | cases he) rfl
 
 theorem Later.askCount (L : Later x y) {i q : Nat} (hi : i < x.size) : y.askCount i c q = x.askCount i c q := by
-  rw [Execution.askCount, Execution.askCount]
-  refine List.countP_congr fun k hk => ?_
-  have hk := Nat.lt_trans (List.mem_range.mp hk) hi
-  rw [L.event k hk]
-  cases x.event k with
-  | none => rfl
-  | some e =>
-      cases e <;> first
-        | exact Iff.rfl
-        | exact iff_of_eq (congrArg (fun b => (_ && !b) = true) (decide_eq_decide.mpr (L.crashB hk hi)))
+  rw [askCount_eq, askCount_eq]
+  exact L.picked_at (L.at_ i hi) (fun e he => by cases e <;> first | rfl | cases he) rfl
 
 end
 

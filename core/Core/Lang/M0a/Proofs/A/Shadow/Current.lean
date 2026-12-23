@@ -129,10 +129,10 @@ theorem Told.next (h : Told sh s ep l xs) (h1 : sh'.taken = sh.taken) (h2 : Ment
 
 /-- A look takes an answer no register depends on yet. -/
 theorem Told.look (h : Told sh s ep l xs) {m : Reg} {z : Nat} (hz : z ∉ answered [] xs)
-    (h1 : sh'.taken = fun x => if x = z then newestTagged s ep 0 z else sh.taken x) (h2 : Mentions (Now sh) sh')
-    (h3 : l'.msg = upd l.msg m (newestReceived s 0 z)) (h4 : l'.taken = upd l.taken m s.received.length)
+    (h1 : sh'.taken = fun x => if x = z then shownTagged s ep 0 z else sh.taken x) (h2 : Mentions (Now sh) sh')
+    (h3 : l'.msg = upd l.msg m (shownAnswer s 0 z)) (h4 : l'.taken = upd l.taken m s.received.length)
     (h5 : s'.received = s.received) :
-    Told sh' s' ep l' (xs ++ [.look z ((newestReceived s 0 z).map Msg.payload)]) := by
+    Told sh' s' ep l' (xs ++ [.look z ((shownAnswer s 0 z).map Msg.payload)]) := by
   have more : ∀ a, Now sh a → Now sh' a := fun a ha => by
     rw [Now, h1]
     dsimp only
@@ -146,7 +146,7 @@ theorem Told.look (h : Told sh s ep l xs) {m : Reg} {z : Nat} (hz : z ∉ answer
     split at hq
     · rename_i he
       subst he
-      rcases newest_spec s ep 0 q with ⟨h6, _⟩ | ⟨i, x, h6, h7, h8, _⟩
+      rcases shown_spec s ep 0 q with ⟨h6, _⟩ | ⟨i, x, h6, h7, h8, _⟩
       · rw [h6] at hq
         cases hq
       · rw [h6] at hq
@@ -160,7 +160,7 @@ theorem Told.look (h : Told sh s ep l xs) {m : Reg} {z : Nat} (hz : z ∉ answer
     split at hx
     · rename_i he
       rw [if_pos he]
-      rcases newest_spec s ep 0 z with ⟨_, h6⟩ | ⟨i, y, h6, h7, h8, h9⟩
+      rcases shown_spec s ep 0 z with ⟨_, h6⟩ | ⟨i, y, h6, h7, h8, h9⟩
       · rw [h6] at hx
         cases hx
       · rw [h7] at hx
