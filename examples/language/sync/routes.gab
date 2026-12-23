@@ -15,10 +15,10 @@ static routes_writer: locked[writer[routes_writer]] = locked.new(writer.new());
 
 pub fn port_of(target: u32) -> u32 else Missing uses read routes {
     with r = readers.enter() {
-        let mut here = routes.get(&r) else { return else .no_route; }
+        let mut here = routes.get(r) else { return else .no_route; }
         loop bounded 1000 {
             if here.target == target { return here.port; }
-            here = here.next.get(&r) else { return else .no_route; }
+            here = here.next.get(r) else { return else .no_route; }
         } else { return else .too_many; }
     }
 }

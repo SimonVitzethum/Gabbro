@@ -4,6 +4,8 @@
 
 use linux.calls, std.host, std.pages;
 
+needs .atomic_exchange;
+
 pub const READABLE: u16 = 1;
 pub const WRITABLE: u16 = 4;
 

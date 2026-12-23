@@ -46,7 +46,7 @@ pub record Packet {
     invariant length <= data.len;
 }
 
-pub interface Consumer { fn receive(self: &mut Self, packet: Packet); }
+pub interface Consumer { fn receive(self: &mut Self, packet: Packet) uses of Self; }
 
 pub fn Receiver.wait(self: &mut Receiver, until: deadline) -> unit else Timeout uses ask arrived, wait event {
     let pending = arrived.ask();
@@ -58,7 +58,7 @@ pub fn Receiver.wait(self: &mut Receiver, until: deadline) -> unit else Timeout 
 }
 
 pub fn Receiver.receive_all[C: Consumer](self: &mut Receiver, consumer: &mut C) -> usize
-    uses device board.nic, allocate
+    uses device board.nic, allocate, of C
 {
     let mut lengths: [SLOTS]usize = [0; SLOTS];
     let mut filled = loans.batch::[SLOTS, pages, board.nic, .write]();
