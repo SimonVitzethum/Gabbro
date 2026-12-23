@@ -191,12 +191,12 @@ def CodeModel.initOn (M : CodeModel) (p : String) (s₀ : S.SState) : CSys :=
   M.initFrom p fun l => S.read64 s₀.durable (8 * l)
 /-- In the run of A along `es` to `u`, the outside answers only questions asked, as an input call of S does: every
     answer comes after its context asked its question, with no crash and no other answer to that question for that
-    context between, and it comes where the context reads it: at a `take` of the question, or at an effect that
-    cites the answer (`Instr.answerRead`). An answer that comes earlier is seen by nothing before that place, so
-    a run with it differs only in where an answer nobody has looked at arrives; and an image needs one system
-    call for a question, at the `take`, not one at the `ask` too. An image that looks once and ignores a later
-    answer realises none of a program that looks again. A question may stay without an answer: its context goes
-    on as A's `take` lets it, and so must a thread of S (`S.SStep.miss`). -/
+    context between, and it comes where the context, not yet ended, reads it: at a `take` of the question, or at an
+    effect that cites the answer (`Instr.answerRead`). An answer that comes earlier is seen by nothing before that
+    place, and one to an ended context by nothing at all, so a run with it differs only in where an answer nobody has
+    looked at arrives; every leg over A binds it too. An image needs one system call for a question, at the `take`.
+    One that looks once and ignores a later answer realises none of a program that looks again. A question may stay
+    without an answer: its context goes on as A's `take` lets it, and so must a thread of S (`S.SStep.miss`). -/
 def CodeModel.AnswersAsked (M : CodeModel) (p : String) (h : Hw) (u₀ : CSys) (es : List (Option CEv)) (u : CSys) :
     Prop :=
   ∀ es₁ c m es₂, es = es₁ ++ some (.env (.recv c m)) :: es₂ → ∃ j : Nat,
@@ -205,7 +205,7 @@ def CodeModel.AnswersAsked (M : CodeModel) (p : String) (h : Hw) (u₀ : CSys) (
       st ≠ .crash ∧ st ≠ .crashWarm ∧ ∀ m', st = .recv c m' → m'.qid ≠ m.qid) ∧
     ∃ v i q, ReachesBy (M.step p h) u₀ es₁ v ∧
       ReachesBy (M.step p h) v (some (.env (.recv c m)) :: es₂) u ∧
-      (M.code p).instr (v.ctl c).pc = some i ∧ i.answerRead = some q ∧ (v.ctl c).reg q = m.qid
+      (M.code p).instr (v.ctl c).pc = some i ∧ i.answerRead = some q ∧ (v.ctl c).reg q = m.qid ∧ v.ref.ended c = false
 
 /-- The questions `q` context `c` asked in a run of A since its last crash. -/
 def asksOpen (run : Run) (c q : Nat) : Nat :=

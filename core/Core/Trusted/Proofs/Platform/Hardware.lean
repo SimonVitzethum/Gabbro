@@ -93,6 +93,33 @@ theorem catalogue_monotonicClock_erfuellbar :
   rw [List.foldl_append]
   exact Nat.le_refl _
 
+/-- Row 28 says nothing of the word a program reads from a clock, but that it is zero before the first step: a register
+    keeps the reading modulo `2 ^ 64` (`Ctl.set`), and some clock of the row shows any chosen word after any steps. So
+    on A too the words two reads find may go down, and no order of them can be asked of an image. -/
+theorem catalogue_monotonicClock_any (f : List (Nat × Nat) → Nat) :
+    ∃ h : Hw, h.PlatformOk ∧ (catalogue 28).holds h ∧ ∀ tl, tl ≠ [] → h.wall tl % 2 ^ 64 = f tl % 2 ^ 64 := by
+  obtain ⟨h, hh⟩ := Hw.CryptoOk_erfuellbar
+  let sum : List (Nat × Nat) → Nat := fun tl => tl.foldl (fun acc p => acc + p.2 + 1) 0
+  have hs : ∀ tl x, sum (tl ++ [x]) = sum tl + x.2 + 1 := fun tl x => by
+    show (tl ++ [x]).foldl (fun acc p => acc + p.2 + 1) 0 = _
+    rw [List.foldl_append]
+    rfl
+  refine ⟨{ h with pageWords := 512, dur := fun _ _ _ => 1,
+                   wall := fun tl => if tl = [] then 0 else sum tl * 2 ^ 64 + f tl % 2 ^ 64 },
+    ⟨⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩, ⟨rfl, fun tl x => ?_⟩, fun tl ht => ?_⟩
+  · show (if tl = [] then 0 else sum tl * 2 ^ 64 + f tl % 2 ^ 64) + x.2 ≤
+      if tl ++ [x] = [] then 0 else sum (tl ++ [x]) * 2 ^ 64 + f (tl ++ [x]) % 2 ^ 64
+    rw [if_neg (List.append_ne_nil_of_right_ne_nil _ (List.cons_ne_nil _ _)), hs]
+    have h1 : (if tl = [] then 0 else sum tl * 2 ^ 64 + f tl % 2 ^ 64) ≤ sum tl * 2 ^ 64 + 2 ^ 64 := by
+      split
+      · exact Nat.zero_le _
+      · exact Nat.add_le_add_left (Nat.le_of_lt (Nat.mod_lt _ (Nat.two_pow_pos 64))) _
+    refine Nat.le_trans (Nat.add_le_add h1 (Nat.le_mul_of_pos_right x.2 (Nat.two_pow_pos 64))) ?_
+    rw [Nat.add_mul, Nat.add_mul, Nat.one_mul, Nat.add_right_comm]
+    exact Nat.le_add_right _ _
+  · show (if tl = [] then 0 else sum tl * 2 ^ 64 + f tl % 2 ^ 64) % 2 ^ 64 = _
+    rw [if_neg ht, Nat.add_mod, Nat.mul_mod_left, Nat.zero_add, Nat.mod_mod, Nat.mod_mod]
+
 /-- Row 29 (`stableHw`) is satisfiable with the platform premises. -/
 theorem catalogue_stableHw_erfuellbar :
     ∃ h : Hw, h.PlatformOk ∧ (catalogue 29).holds h := by

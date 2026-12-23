@@ -55,7 +55,7 @@ theorem opened_of : ∀ {r : Ref.Run} {j : Nat} {b : Bool}, r[j]? = some (.ask 0
 theorem asked_of {M : CodeModel} {t : String} {h : Hw} {u₀ u : CSys} {es : List (Option CEv)}
     (ha : M.AnswersAsked t h u₀ es u) : Asked (M.code t) (M.decl t) h u₀ es := by
   intro es₁ m es₂ he
-  obtain ⟨j, h1, h2, v, i, q, h3, _, h4, h5, h6⟩ := ha es₁ 0 m es₂ he
+  obtain ⟨j, h1, h2, v, i, q, h3, _, h4, h5, h6, _⟩ := ha es₁ 0 m es₂ he
   exact ⟨opened_of h1 h2, v, i, q, h3, h4, h5, h6⟩
 
 variable {p : Prog}
