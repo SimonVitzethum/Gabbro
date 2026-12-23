@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.Ref.RaceSteps
 public import Core.Trusted.Proofs.Solo.Walk
+public import Core.Trusted.Reading
 
 /-
   A run of A beside an execution of B with several contexts: every step of the run belongs to an event of the execution
@@ -14,18 +15,20 @@ public import Core.Trusted.Proofs.Solo.Walk
 
 namespace Gabbro.Core.Axiomatic
 
-open Gabbro.Core.Ref
+open Gabbro.Core.Ref Gabbro.Core.AB
 
 /-- The event changes nothing but time and the timing cells. -/
 def Ev.idle : Ev → Bool
   | .tick .. | .touch .. | .spec .. | .noise .. => true
   | _ => false
 
-/-- The events a context makes by plain accesses, locks, starts, joins and its end, and those of time. -/
+/-- The events a context makes by plain accesses, by creating, freeing and passing on cells, by locks, starts, joins and
+    its end, and those of time. -/
 def Ev.Shared : Ev → Prop
   | .access _ e a _ => e.order = .na ∧ e.kind ≠ .rmw ∧ a = none
   | .lockWait .. | .lockAcquire .. | .lockRelease .. | .spawn .. | .spawnFail .. | .join .. | .endCtx ..
-  | .tick .. | .touch .. | .spec .. | .noise .. => True
+  | .tick .. | .touch .. | .spec .. | .noise .. | .alloc .. | .allocFail .. | .free .. | .share .. => True
+  | .grant _ _ _ a _ => a = none
   | _ => False
 
 /-- The step does what the event does, up to the value of an access, its source and its duration. -/
@@ -40,6 +43,14 @@ inductive Does : Step → Ev → Prop where
   | spawnFail (c c' d : Nat) : Does (.spawnFail c c' d) (.spawnFail c c' d)
   | join (c c' : Nat) : Does (.join c c') (.join c c')
   | endCtx (c shp : Nat) : Does (.endCtx c shp) (.endCtx c shp)
+  | alloc {c b m lb pu d d' g o : Nat} {k : Kind} {k' : CellKind} {ly : Nat → Option (Nat × Nat)} {ex : Bool}
+      {shp : Nat} : Does (.alloc c b m lb k pu d ly ex shp) (.alloc c b m g o lb k' pu d' ly shp)
+  | allocFail {c m lb pu d d' o o' : Nat} {k : Kind} {k' : CellKind} {ly : Nat → Option (Nat × Nat)} {ex : Bool}
+      {shp : Nat} : Does (.allocFail c m lb k pu d ly ex o shp) (.allocFail c m lb k' pu d' ly ex o' shp)
+  | free {c d d' shp : Nat} {via : Cap} : Does (.free c via d shp) (.free c (toHandle via) d' shp)
+  | grant {c c' shp : Nat} {cap : Cap} {a : Option Msg} {a' : Option Nat} :
+      Does (.grant c c' cap a shp) (.grant c c' (toHandle cap) a' shp)
+  | share {c c' shp : Nat} {cap : Cap} : Does (.share c c' cap shp) (.share c c' (toHandle cap) shp)
 
 /-- The tick or the touch of an instruction. -/
 def _root_.Gabbro.Core.Ref.Step.Paces : Step → Prop
@@ -49,7 +60,7 @@ def _root_.Gabbro.Core.Ref.Step.Paces : Step → Prop
 /-- The steps a tracked run is made of. -/
 def _root_.Gabbro.Core.Ref.Step.tracked : Step → Bool
   | .access .. | .lockWait .. | .lockAcquire .. | .lockRelease .. | .spawn .. | .spawnFail .. | .join .. | .endCtx ..
-  | .tick .. | .touch .. => true
+  | .tick .. | .touch .. | .alloc .. | .allocFail .. | .free .. | .grant .. | .share .. => true
   | _ => false
 
 theorem Does.ctx {st : Step} {e : Ev} (h : Does st e) : st.ctx = e.ctx ∧ st.ofHw = false ∧ e.ofHw = false := by

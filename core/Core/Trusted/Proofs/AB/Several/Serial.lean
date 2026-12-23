@@ -55,7 +55,27 @@ theorem Standing.act (S : Several code decl hw dom x) (H : Standing code decl hw
       · rw [h] at h8; cases h8
       · exact ⟨st', List.mem_append_left _ List.mem_cons_self, h8⟩)
   obtain ⟨es, h8, h8', h9⟩ := hR.by_
-  have hO := hT.orders S.wf S.handoff S.plain (init := State.empty dom none) (by rw [h9]; exact S.free es u' h8 h8')
+  have hS := S.safe es u' h8 h8'
+  rw [← h9] at hS
+  -- the step is safe where A stands, so B's record of the cells stays neat
+  have hN : Neat x (n + 1) := by
+    rcases hr with ⟨-, h10⟩ | ⟨st', rfl, h10, h11⟩
+    · exact H.neat.idle he h10
+    · rw [show (some st').toList = [st'] from rfl] at hS
+      have h12 : (run ++ ([st'] ++ [p, q]))[run.length]? = some st' := by
+        rw [List.getElem?_append_right (Nat.le_refl _), Nat.sub_self]; rfl
+      have h13 : (State.empty dom none).after ((run ++ ([st'] ++ [p, q])).take run.length) = u.ref := by
+        rw [List.take_left]
+        exact H.reached.ref.symm
+      have h14 := hS.1 _ _ h12
+      have h15 := hS.2 _ _ h12
+      rw [h13] at h14 h15
+      refine H.even.neat S.plain H.neat he h10 h11 ?_ h14 h15
+      have h16 := revoked_none (dom := dom) (fun _ _ => H.track.tracked) run.length (Nat.le_refl _)
+      rw [Before, List.take_length] at h16
+      rw [H.reached.ref]
+      exact h16
+  have hO := hT.orders S.wf S.handoff hN S.plain hS.1 (by rw [h9]; exact S.free es u' h8 h8')
   have hE : Even x (n + 1) (applyOpt u.ref r) := by
     rcases hr with ⟨rfl, h10⟩ | ⟨st', rfl, h10, h11⟩
     · exact H.even.idle he h10
@@ -63,7 +83,7 @@ theorem Standing.act (S : Several code decl hw dom x) (H : Standing code decl hw
   have hend : u'.ref.ended = (applyOpt u.ref r).ended := by
     rw [h6]
     cases p <;> first | exact hp.elim | (cases q <;> first | exact hq.elim | rfl)
-  refine ⟨u', _, _, L', hR, hT, by rw [h6]; exact (hE.pace hp).pace hq, fun c' hc' => ?_, fun c' hc' => ?_⟩
+  refine ⟨u', _, _, L', hR, hT, by rw [h6]; exact (hE.pace hp).pace hq, hN, fun c' hc' => ?_, fun c' hc' => ?_⟩
   · rw [h7, H.same c' hc', x.eventsTo_succ he, threadOf_append, ht hO]
   · by_cases h : c' = c
     · subst h
@@ -114,13 +134,15 @@ theorem Standing.next (S : Several code decl hw dom x) (H : Standing code decl h
     | emit t t' ins _ dm h3 h4 h5 h6 =>
       have C := hA.2.1.atJoin code
       have hi := S.threaded _ _ h4
-      obtain ⟨st, l', g1, g2, g3, g4, g5⟩ := alike_emits S.plain H.even C hi h5
+      obtain ⟨st, l', g1, g2, g3, g4, g5⟩ := alike_emits S.plain S.wf S.rt S.zero H.even H.neat he C hi h5
         (fun m r h => H.even.locks.turn S.wf S.rt S.up (by rw [he, h]))
         (fun m h => H.even.locks.idle S.wf S.rt S.up (by rw [he, h]))
         (fun c' h => by
           obtain ⟨i, shp, h7 | ⟨_, _, _, h7⟩, h8, -⟩ := S.rt.joinEnded n _ c' (by rw [he, h])
           · exact H.even.ended i c' shp h8 h7
-          · exact (S.plain _ _ h7).elim) (u.cost hw c ins) (u.ref.clockTicks hw.isolated c)
+          · exact (S.plain _ _ h7).elim)
+        (fun o h => (H.neat.owner S.plain S.wf he hh (by rw [hcx]; exact h)).trans
+          (by rw [hcx]; exact (H.even.dom c).symm)) (u.cost hw c ins) (u.ref.clockTicks hw.isolated c)
       -- the race freedom of A orders the writes of the word before the load
       have back : x.Ordered (n + 1) → e.Returns fun m _ w => w = u.ref.word m := by
         intro hO h ev a d h7 h8

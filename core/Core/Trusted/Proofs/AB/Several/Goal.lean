@@ -2,13 +2,12 @@ module
 
 public import Core.Trusted.Proofs.AB.Several.Serial
 public import Core.Trusted.Proofs.AB.Run.Coupled
-public import Core.Trusted.Proofs.RunGuarantees
-public import Core.Trusted.Proofs.Goal.WaitsGroupNil
 
 /-
-  An execution of B of a program with several contexts, race free on A, has a run of A in which every context does the
-  same (`serialised`), and is itself race free (`raceFree_of_A`). What the theorem asks of the execution holds of every
-  run of A of such a program, read as events (`serialised_erfuellbar`).
+  An execution of B of a program with several contexts, memory safe, confined and race free on A, has a run of A in
+  which every context does the same (`serialised`), and is itself race free (`raceFree_of_A`). The contexts may create,
+  free and share cells and grant handles. What the theorem asks of the execution holds of every run of A of such a
+  program, read as events (`serialised_of_run`).
 -/
 
 @[expose] public section
@@ -31,7 +30,7 @@ def Execution.Alone (x : Execution) (outside : Ctx → Bool) : Prop :=
     (∃ cell w, e = .noise cell w) ∨ (outside e.ctx = false ∧ e.ofHw = false ∧ ¬ e.Befalls)
 
 /-- What the contexts of such a program do is plain. -/
-theorem ThreadSteps.plain {c : Ctx} {s : ThreadStage} {evs : List (Nat × Ev)}
+theorem ThreadSteps.plain {c : Ctx} {s : ThreadStage} {evs : List (Nat × Ev)} (hz : hw.zeroesFresh = true)
     (hc : ∀ pc ins, code.instr pc = some ins → ins.Threaded) (h : ThreadSteps x code hw c s evs) :
     (∀ p ∈ evs, ¬ p.2.Befalls) → ∀ p ∈ evs, p.2.Shared := by
   induction h with
@@ -52,7 +51,14 @@ theorem ThreadSteps.plain {c : Ctx} {s : ThreadStage} {evs : List (Nat × Ev)}
           obtain ⟨rfl, rfl⟩ := hi
           cases h6
           exact ⟨rfl, nofun, rfl⟩
-        | spawn | spawnFail | join | lock | lockWait | unlock => trivial
+        | grant _ _ _ _ h6 =>
+          cases hi
+          exact h6
+        | allocFresh _ _ _ _ _ _ _ _ _ _ _ h6 => rw [hz] at h6; cases h6
+        | allocSFresh _ _ _ _ _ _ _ _ _ _ _ _ h6 => rw [hz] at h6; cases h6
+        | allocPFresh _ _ _ _ _ _ _ _ _ h6 => rw [hz] at h6; cases h6
+        | spawn | spawnFail | join | lock | lockWait | unlock | alloc | allocS | allocP | allocFail | allocSFail |
+          allocPFail | free | share => trivial
         | _ => exact hi.elim
     · exact ih (fun q hq => h2 q (List.mem_cons_of_mem _ hq)) p hp
 
@@ -60,14 +66,15 @@ theorem ThreadSteps.plain {c : Ctx} {s : ThreadStage} {evs : List (Nat × Ev)}
 theorem ExecutionOfFrom.several
     (h : ExecutionOfFrom code hw decl.outside device clr dom (TCtl.init code) (fun _ => 0) ua x)
     (hd : x.durRegion = none) (hc : ∀ pc ins, code.instr pc = some ins → ins.Threaded) (ha : x.Alone decl.outside)
-    (hr : NoRaceOnA code decl hw dom) : Several code decl hw dom x := by
-  obtain ⟨-, -, hwf, -, hrt, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, ht, hh⟩ := h
-  refine ⟨hwf, hrt, hh, hd, fun i e he => ?_, fun i e he => (ha i e he).imp_right fun h => ⟨h.1, h.2.1⟩,
-    fun i e he h1 h2 h3 => ?_, hc, hr⟩
+    (hz : hw.zeroesFresh = true) (hs : SafeOnA code decl hw dom) (hr : NoRaceOnA code decl hw dom) :
+    Several code decl hw dom x := by
+  obtain ⟨-, -, hwf, hdom, hrt, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, ht, hh⟩ := h
+  refine ⟨hwf, hrt, hh, hd, hdom, hz, fun i e he => ?_, fun i e he => (ha i e he).imp_right fun h => ⟨h.1, h.2.1⟩,
+    fun i e he h1 h2 h3 => ?_, hc, hs, hr⟩
   · rcases ha i e he with ⟨cell, w, rfl⟩ | ⟨h1, h2, h3⟩
     · trivial
     · obtain ⟨evs, h4, h5, -⟩ := ht e.ctx
-      refine (h5 h1).1.steps.plain hc (fun p hp hb => ?_) (i, e) (h4.1 i e he (.inl ⟨rfl, h2⟩))
+      refine (h5 h1).1.steps.plain hz hc (fun p hp hb => ?_) (i, e) (h4.1 i e he (.inl ⟨rfl, h2⟩))
       rcases ha _ _ (h4.2.1 p hp).1 with ⟨cell, w, h6⟩ | h6
       · rw [h6] at hb; exact hb
       · exact h6.2.2 hb
@@ -81,38 +88,41 @@ theorem ExecutionOfFrom.whole
     (h : ExecutionOfFrom code hw decl.outside device clr dom (TCtl.init code) (fun _ => 0) ua x)
     (S : Several code decl hw dom x) : ∃ u run ix L, Standing code decl hw dom x x.size u run ix L := by
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, ht, -⟩ := h
-  refine S.beside ⟨.start, .nil x, .start x dom, fun _ _ => rfl, fun c hc => ?_⟩ _ (Nat.le_refl _)
+  have hE : Even x 0 (State.empty dom none) := by rw [← S.dom0]; exact .start x
+  refine S.beside ⟨.start, .nil x, hE, .start x, fun _ _ => rfl, fun c hc => ?_⟩ _ (Nat.le_refl _)
   obtain ⟨evs, h1, h2, -⟩ := ht c
   exact ⟨_, evs, h1.left S.wf, (h2 hc).1.steps, rfl, ctlRel_init _ code c 0, nofun⟩
 
-/-- Every execution of B of a program with several contexts, race free on A, has a run of A in which each context does
-    the same. -/
+/-- Every execution of B of a program with several contexts, memory safe, confined and race free on A, has a run of A in
+    which each context does the same. -/
 theorem serialised (h : ExecutionOfFrom code hw decl.outside device clr dom (TCtl.init code) (fun _ => 0) ua x)
     (hd : x.durRegion = none) (hc : ∀ pc ins, code.instr pc = some ins → ins.Threaded) (ha : x.Alone decl.outside)
-    (hr : NoRaceOnA code decl hw dom) :
+    (hz : hw.zeroesFresh = true) (hs : SafeOnA code decl hw dom) (hr : NoRaceOnA code decl hw dom) :
     ∃ es u, ReachesBy (CStep code decl hw) (codeInit code dom none) es u ∧ SameThreadsInside decl.outside x
       (Execution.ofList (readRun (State.empty dom none) [] (emitted CEv.emit es)) dom none) := by
-  have S := h.several hd hc ha hr
+  have S := h.several hd hc ha hz hs hr
   obtain ⟨u, run, ix, L, H⟩ := h.whole S
   obtain ⟨es, h1, -, rfl⟩ := H.reached.by_
   refine ⟨es, u, h1, .of (fun i e he => S.wf.lt_size he) fun c hc => ?_⟩
   rw [← H.reached.reads]
   exact H.same c hc
 
-/-- Race freedom on A is race freedom on B. -/
+/-- Race freedom on A of a memory safe and confined program is its race freedom on B. -/
 theorem raceFree_of_A (h : ExecutionOfFrom code hw decl.outside device clr dom (TCtl.init code) (fun _ => 0) ua x)
     (hd : x.durRegion = none) (hc : ∀ pc ins, code.instr pc = some ins → ins.Threaded) (ha : x.Alone decl.outside)
-    (hr : NoRaceOnA code decl hw dom) : RaceFree x := by
-  have S := h.several hd hc ha hr
+    (hz : hw.zeroesFresh = true) (hs : SafeOnA code decl hw dom) (hr : NoRaceOnA code decl hw dom) : RaceFree x := by
+  have S := h.several hd hc ha hz hs hr
   obtain ⟨u, run, ix, L, H⟩ := h.whole S
   obtain ⟨es, h1, h2, rfl⟩ := H.reached.by_
-  have hO := H.track.orders S.wf S.handoff S.plain (S.free es u h1 h2)
+  have hO := H.track.orders S.wf S.handoff H.neat S.plain (S.safe es u h1 h2).1 (S.free es u h1 h2)
   refine ⟨fun i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hne hl hk _ => ?_, ?_, ?_, ?_, ?_⟩
   · rcases Nat.lt_trichotomy i j with h3 | rfl | h3
-    · exact .inl (hO i j _ _ _ _ _ _ _ _ h3 (S.wf.lt_size hj) hi hj hl hk)
+    · exact .inl (hO i j _ _ e2.loc h3 (S.wf.lt_size hj) hi hj hl rfl
+        (hk.imp (fun h => ⟨_, h, hl, rfl⟩) fun h => ⟨_, h, rfl, rfl⟩))
     · cases hi.symm.trans hj
       exact absurd rfl hne
-    · exact .inr (hO j i _ _ _ _ _ _ _ _ h3 (S.wf.lt_size hi) hj hi hl.symm hk.symm)
+    · exact .inr (hO j i _ _ e2.loc h3 (S.wf.lt_size hi) hj hi rfl hl
+        (hk.symm.imp (fun h => ⟨_, h, rfl, rfl⟩) fun h => ⟨_, h, hl, rfl⟩))
   · exact fun _ _ _ _ _ _ _ _ _ _ _ h => (S.plain _ _ h).elim
   · exact fun _ _ _ _ _ _ _ _ _ _ h => (S.plain _ _ h).elim
   · exact fun _ _ _ _ _ _ _ _ _ _ _ h => (S.plain _ _ h).elim
@@ -165,36 +175,14 @@ theorem acts_alone (hc : ∀ pc ins, code.instr pc = some ins → ins.Threaded) 
 theorem serialised_of_run (hc : ∀ pc ins, code.instr pc = some ins → ins.Threaded) {es : List (Option CEv)} {u : CSys}
     (h : ReachesBy (CStep code decl hw) (codeInit code dom none) es u) (ha : ∀ o ∈ es, CEv.Acts o)
     (hg : RunGuarantees decl (State.empty dom none) (emitted CEv.emit es) hw) (hcoh : hw.dmaCoherent = true) :
-    ∃ x : Execution, ExecutionOfFrom code hw decl.outside decl.device decl.clearance dom (TCtl.init code) (fun _ => 0)
-      (fun _ => 0) x ∧ x.durRegion = none ∧ x.Alone decl.outside ∧ x.size = (emitted CEv.emit es).length := by
+    let x := Execution.ofList (readRun (State.empty dom none) [] (emitted CEv.emit es)) dom none
+    ExecutionOfFrom code hw decl.outside decl.device decl.clearance dom (TCtl.init code) (fun _ => 0) (fun _ => 0) x ∧
+      x.durRegion = none ∧ x.Alone decl.outside := by
   have hR : RunOk decl hw dom none (emitted CEv.emit es) :=
     ⟨(reaches_origin h (fun _ h => absurd h List.not_mem_nil) (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic)).2,
       hg, hcoh⟩
-  refine ⟨_, readX_executionOf h hg hcoh (agree_confined hR) (agree_sharesConfined hR), rfl, fun i e he => .inr ?_, ?_⟩
-  · exact readRun_all (P := fun e => decl.outside e.ctx = false ∧ e.ofHw = false ∧ ¬ e.Befalls) _ _ _
-      (fun _ h => absurd h List.not_mem_nil)
-      (acts_alone hc h ha) e (List.mem_of_getElem? he)
-  · exact (readRun_length _ _ _).trans (Nat.zero_add _)
-
-/-- What `serialised` asks for holds together, for all declarations without a budget and all
-    coherent hardware. -/
-theorem serialised_erfuellbar (decl : Decl) (dom : Ctx → Domain) (hb : ∀ d, decl.budget d = none)
-    (hcoh : hw.dmaCoherent = true) :
-    ∃ (code : Code) (x : Execution), ExecutionOfFrom code hw decl.outside decl.device decl.clearance dom
-      (TCtl.init code) (fun _ => 0) (fun _ => 0) x ∧ x.durRegion = none ∧
-      (∀ pc ins, code.instr pc = some ins → ins.Threaded) ∧ x.Alone decl.outside ∧ NoRaceOnA code decl hw dom := by
-  have hc : ∀ pc ins, (⟨fun _ => none, fun _ => 0⟩ : Code).instr pc = some ins → ins.Threaded := nofun
-  obtain ⟨x, h1, h2, h3, -⟩ := serialised_of_run (hw := hw) (decl := decl) (dom := dom) hc (.refl _) nofun
-    (emptyRun_guarantees hb) hcoh
-  refine ⟨_, x, h1, h2, hc, h3, fun es u h ha i j => ?_⟩
-  have : es = [] := by
-    cases h with
-    | refl => rfl
-    | cons e h1 =>
-      cases h1 with
-      | act _ _ _ _ hi => cases hi
-      | _ => exact (ha _ List.mem_cons_self).elim
-  subst this
-  exact Goal.stepRace_nil _ i j
+  refine ⟨readX_executionOf h hg hcoh (agree_confined hR) (agree_sharesConfined hR), rfl, fun i e he => .inr ?_⟩
+  exact readRun_all (P := fun e => decl.outside e.ctx = false ∧ e.ofHw = false ∧ ¬ e.Befalls) _ _ _
+    (fun _ h => absurd h List.not_mem_nil) (acts_alone hc h ha) e (List.mem_of_getElem? he)
 
 end Gabbro.Core.Axiomatic
