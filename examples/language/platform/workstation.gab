@@ -1,12 +1,16 @@
 // The board of compute/histogram.gab: one image for the accelerators of three makers, all of them behind a driver, and
 // for none. A program that drives the device itself writes .discovered instead. The functions for the devices stay.
+//
+// .lend_in_place(gpu) is a line of the contract of both drivers: they map pages of the program for the device, and
+// remove the mapping before they answer that a loan has ended. For a driver that copies instead the line is wrong.
 
 use compute.histogram.ComputeBoard, platform.linux_x86_64;
 
 declare system_driver: party(level: .public);
 declare vendor_driver: party(level: .public);
 
-declare workstation: platform(like: linux_x86_64, has: [.unaligned_access, .device_coherent]);
+declare workstation: platform(like: linux_x86_64,
+    has: [.unaligned_access, .data_independent_time, .device_coherent, .lend_in_place(gpu)]);
 
 implement ComputeBoard for workstation {
     declare gpu: accelerator(units: [

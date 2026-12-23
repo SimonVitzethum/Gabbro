@@ -3,13 +3,34 @@
 // Numbers and flags are those of the kernel's own tables. The memory of the program is what mmap promises for a private
 // mapping of no file; 13 is the signal for writing to a closed connection, 25 the one for a file above its limit;
 // 2 and 15 ask the program to end.
+//
+// The library's own calls: 0x25_0F00 starts a thread of this process that shares all it has and clears its word at
+// the end. 9 and 1 wait for and wake a word, in the variants that also hear the end of a thread, with a time of clock
+// 1, which never runs backwards; clock 0 has the date.
+//
+// Durations that do not depend on data: the makers promise them for processors without the mode DOITM. One with that
+// mode keeps the promise only while the system turns the mode on, which this kernel does not do by itself; a build for
+// such a machine takes the line out. Nothing is promised of the clock frequency.
 
 declare linux_x86_64: platform(
-    architecture: .x86_64, byte_order: .little, boot: .hosted, system: linux, has: [.unaligned_access],
+    architecture: .x86_64, byte_order: .little, boot: .hosted, system: linux,
+    has: [.unaligned_access, .data_independent_time],
     memory: .from_system(take: "mmap", arguments: [0, .bytes, 3, 0x22, 0xFFFF_FFFF, 0], give: "munmap"),
     ignored_signals: [13, 25], stop_signals: [2, 15],
     values: [value(name: "O_DIRECTORY", is: 0x1_0000)],
+    library: library_calls(start_thread: "clone", end_thread: "exit", sleep: "futex_sleep", wake: "futex_wake",
+        clock: "clock", date: "date", random: "getrandom", end_program: "exit_group"),
     calls: [
+        call(name: "clone", number: 56, waits: false, arguments: [.exactly(0x25_0F00), .stack,
+            .exactly(0), .cleared, .exactly(0)]),
+        call(name: "exit", number: 60, arguments: [.number]),
+        call(name: "exit_group", number: 231, arguments: [.number]),
+        call(name: "futex_sleep", number: 202, arguments: [.word, .exactly(9), .number, .until, .exactly(0),
+            .exactly(0xFFFF_FFFF)]),
+        call(name: "futex_wake", number: 202, waits: false, arguments: [.word, .exactly(1), .number, .exactly(0),
+            .exactly(0), .exactly(0)]),
+        call(name: "clock", number: 228, waits: false, arguments: [.exactly(1), .time]),
+        call(name: "date", number: 228, waits: false, arguments: [.exactly(0), .time]),
         call(name: "read", number: 0, arguments: [.number, .writes(length: 2), .number]),
         call(name: "write", number: 1, arguments: [.number, .reads(length: 2), .number]),
         call(name: "openat", number: 257, arguments: [.number, .reads(most: 4096), .number, .number]),

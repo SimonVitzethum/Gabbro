@@ -31,15 +31,13 @@ fn main() on start(domain: app, endless: true) {
     }
 }
 
-fn attend(attendant: Attendant) on worker(domain: app, count: 1, endless: true) {
-    let mut own_attendant = attendant;
-    loop { own_attendant.serve(); }
+fn attend(mut attendant: Attendant) on worker(domain: app, count: 1, endless: true) {
+    loop { attendant.serve(); }
 }
 
-fn echo(connection: Connection) on task {
-    let mut own_connection = connection;
-    talk(&mut own_connection) else { }
-    own_connection.close();
+fn echo(mut connection: Connection) on task {
+    talk(&mut connection) else { }
+    connection.close();
 }
 
 fn talk(connection: &mut Connection) -> unit else Failed {
