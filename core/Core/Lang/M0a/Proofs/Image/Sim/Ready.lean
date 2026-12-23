@@ -24,7 +24,7 @@ def Moving (I : Img) (T : Mid → Due → Pt → Prop) (u : Mid) (d : Due) (p : 
   ∃ v, Quiets u v ∧ Takes I (Leads I T) v d p
 
 theorem Leads.moving {l : Nat} (h : Leads I (Next P M l) u d p) (hl : p.rip = l) : Moving I (Rel P M) u d p := by
-  obtain ⟨v, h1, h2⟩ := h.moves fun _ _ hn => hn.2 hl
+  obtain ⟨v, h1, h2⟩ := h.moves fun _ _ hn => Nat.ne_of_gt hn.2 hl
   exact ⟨v, h1, h2.mono fun _ _ _ h => h.trans fun _ _ _ h => .here h.1⟩
 
 /-- A thread at a line moves on. -/

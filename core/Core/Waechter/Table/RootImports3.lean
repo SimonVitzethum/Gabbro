@@ -156,6 +156,16 @@ public import Core.Lang.M0a.Proofs.Image.Legs.Few
 public import Core.Lang.M0a.Proofs.Image.Legs.Marks
 public import Core.Lang.M0a.Proofs.Image.Legs.Program
 public import Core.Lang.M0a.Proofs.Image.Compare.Secure
+public import Core.Lang.M0a.Proofs.Image.Live.Down
+public import Core.Lang.M0a.Proofs.Image.Live.Ways
+public import Core.Lang.M0a.Proofs.Image.Live.Goes
+public import Core.Lang.M0a.Proofs.Image.Live.Fair
+public import Core.Lang.M0a.Proofs.Image.Live.Program
+public import Core.Lang.M0a.Proofs.Image.Live.Step
+public import Core.Lang.M0a.Proofs.Image.Live.Moves
+public import Core.Lang.M0a.Proofs.Live.Stops
+public import Core.Lang.M0a.Proofs.Live.Loops
+public import Core.Lang.M0a.Proofs.Live.Body
 public import Core.Lang.M0a.Proofs.Image.Compare.Call
 public import Core.Lang.M0a.Proofs.Image.Compare.Follow
 public import Core.Lang.M0a.Proofs.Image.Compare.Instr
