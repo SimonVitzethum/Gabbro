@@ -17,21 +17,24 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref Gabbro.Core.AB
 
-/-- The event changes nothing but time and the timing cells. -/
+/-- The event changes nothing but time, the timing cells and the translations a device keeps. -/
 def Ev.idle : Ev → Bool
-  | .tick .. | .touch .. | .spec .. | .noise .. => true
+  | .tick .. | .touch .. | .spec .. | .noise .. | .flushDev .. => true
   | _ => false
 
-/-- The events a context makes by plain accesses, by creating, freeing and passing on cells, by locks, starts, joins and
+/-- The events a context makes by plain accesses, an outside party by relaxed ones, by creating, freeing and passing
+    on cells, by locks, starts, joins and
     its end, and those of time. -/
 def Ev.Shared : Ev → Prop
-  | .access _ e a _ => e.order = .na ∧ e.kind ≠ .rmw ∧ a = none
+  | .access _ e a _ => (e.order = .na ∨ e.order = .rlx) ∧ e.kind ≠ .rmw ∧ a = none
   | .lockWait .. | .lockAcquire .. | .lockRelease .. | .spawn .. | .spawnFail .. | .join .. | .endCtx ..
-  | .tick .. | .touch .. | .spec .. | .noise .. | .alloc .. | .allocFail .. | .free .. | .share .. => True
+  | .tick .. | .touch .. | .spec .. | .noise .. | .flushDev .. | .alloc .. | .allocFail .. | .free .. |
+    .share .. => True
   | .grant _ _ _ a _ => a = none
   | _ => False
 
-/-- The step does what the event does, up to the value of an access, its source and its duration. -/
+/-- The step does what the event does, up to the value of an access, its source and its duration. A handle an outside
+    party grants away may be shared by the step: that takes less from the party, so it can do no less. -/
 inductive Does : Step → Ev → Prop where
   | access {c : Ctx} {via : Cap} {ev ev' : Event} {au : Option Msg} {d d' : Nat} {h : Handle} {a : Option Nat} :
       ev.ctx = c → ev'.ctx = c → ev'.kind = ev.kind → ev'.loc = ev.loc → ev'.order = ev.order →
@@ -51,6 +54,8 @@ inductive Does : Step → Ev → Prop where
   | grant {c c' shp : Nat} {cap : Cap} {a : Option Msg} {a' : Option Nat} :
       Does (.grant c c' cap a shp) (.grant c c' (toHandle cap) a' shp)
   | share {c c' shp : Nat} {cap : Cap} : Does (.share c c' cap shp) (.share c c' (toHandle cap) shp)
+  | lend {c c' shp : Nat} {cap : Cap} {a : Option Nat} :
+      Does (.share c c' cap shp) (.grant c c' (toHandle cap) a shp)
 
 /-- The tick or the touch of an instruction. -/
 def _root_.Gabbro.Core.Ref.Step.Paces : Step → Prop

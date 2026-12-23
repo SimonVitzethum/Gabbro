@@ -1,15 +1,18 @@
 module
 
-public import Core.Trusted.Proofs.AB.Several.Alike
+public import Core.Trusted.Proofs.AB.Several.Beside.Alike
+public import Core.Trusted.Proofs.AB.Several.Beside.Beyond
 public import Core.Trusted.Proofs.AB.Sim.Upto
+public import Core.Trusted.Proofs.AB.Run.Theorem.TheoremUnd
 public import Core.Trusted.Proofs.Code.FairProgress
 public import Core.Trusted.Proofs.Solo.Answers
 public import Core.Trusted.Proofs.Solo.Threads
 
 /-
   A run of A beside an execution of B with several contexts, up to an event (`Standing`): the run is tracked, its state
-  stands where the execution does, and every context of the program has done the same in both. An event that is only
-  time needs no step of A (`Standing.idle`); an instruction is one step of A (`Reached.act`).
+  stands where the execution does (`Footing`), and every context of the program has done the same in both. An event that
+  is only time needs no step of A (`Standing.idle`); an instruction is one step of A (`Reached.act`), and so is what an
+  outside party does (`Reached.env`).
 -/
 
 @[expose] public section
@@ -21,22 +24,23 @@ open Gabbro.Core.Ref Gabbro.Core.AB
 variable {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {x : Execution} {n c : Nat} {u u' : CSys}
   {run : Run} {ix : List Nat} {L : List Ev} {evs : List (Nat × Ev)} {e : Ev}
 
-/-- A context of the program runs an instruction. -/
+/-- A context of the program runs an instruction, or an outside party accesses, makes or shares a cell. -/
 def _root_.Gabbro.Core.Ref.CEv.Acts : Option CEv → Prop
   | some (.act ..) => True
+  | some (.env st) => st.Lends
   | _ => False
 
-/-- No run of the code on A by its instructions alone has a data race. -/
+/-- No run of the code on A by its instructions and what outside parties do has a data race. -/
 def NoRaceOnA (code : Code) (decl : Decl) (hw : Hw) (dom : Ctx → Domain) : Prop :=
   ∀ es u, ReachesBy (CStep code decl hw) (codeInit code dom none) es u → (∀ o ∈ es, CEv.Acts o) → ∀ i j,
     ¬ StepRace (State.empty dom none) (emitted CEv.emit es) i j
 
-/-- Every run of the code on A by its instructions alone is memory safe and confined. -/
+/-- Every run of the code on A by its instructions and what outside parties do is memory safe and confined. -/
 def SafeOnA (code : Code) (decl : Decl) (hw : Hw) (dom : Ctx → Domain) : Prop :=
   ∀ es u, ReachesBy (CStep code decl hw) (codeInit code dom none) es u → (∀ o ∈ es, CEv.Acts o) →
     MemorySafe (State.empty dom none) (emitted CEv.emit es) ∧ Confinement (State.empty dom none) (emitted CEv.emit es)
 
-/-- The run `run` of A, of instructions alone, reaches `u` and reads as `L`. -/
+/-- The run `run` of A, of instructions and what outside parties do, reaches `u` and reads as `L`. -/
 structure Reached (code : Code) (decl : Decl) (hw : Hw) (dom : Ctx → Domain) (u : CSys) (run : Run) (L : List Ev) :
     Prop where
   by_ : ∃ es, ReachesBy (CStep code decl hw) (codeInit code dom none) es u ∧ (∀ o ∈ es, CEv.Acts o) ∧
@@ -61,6 +65,11 @@ theorem Reached.step (h : Reached code decl hw dom u run L) {o : Option CEv} (hs
     rfl
   · rw [List.foldl_append, ← h3, hr]
 
+/-- The tick of an instruction that does not read what arrived is in no thread. -/
+theorem threadOf_quiet {ins : Instr} (h : ins.readsArrival = false) (c c' : Ctx) (L : List Ev) :
+    L ++ threadOf c' [.tick c 0 ins.readsArrival] = L := by
+  rw [threadOf_nil (.inr (by rw [h]; rfl)), List.append_nil]
+
 /-- The time an instruction of context `c` takes in `u`. -/
 abbrev _root_.Gabbro.Core.Ref.CSys.cost (hw : Hw) (u : CSys) (c : Ctx) (ins : Instr) : Nat :=
   hw.dur ins (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView u.ref (u.ctl c) ins)
@@ -68,19 +77,21 @@ abbrev _root_.Gabbro.Core.Ref.CSys.cost (hw : Hw) (u : CSys) (c : Ctx) (ins : In
 /-- A context of A runs an instruction. -/
 theorem Reached.act (h : Reached code decl hw dom u run L) (hc : decl.outside c = false)
     (hs : u.ref.started c = true) (h0 : u.ref.ended c = false) {ins : Instr} {r : Option Step} {l' : Ctl}
-    (hi : code.instr (u.ctl c).pc = some ins) (hq : ins.readsArrival = false)
+    (hi : code.instr (u.ctl c).pc = some ins)
     (hx : Exec hw u.ref c ((u.ctl c).atJoin code) (u.cost hw c ins) (u.ref.clockTicks hw.isolated c) ins r l') :
     ∃ u' L' p q, p.Paces ∧ q.Paces ∧ p.ctx = c ∧ q.ctx = c ∧ p.ofHw = false ∧ q.ofHw = false ∧
       Reached code decl hw dom u' (run ++ (r.toList ++ [p, q])) L' ∧ u'.ctl = upd u.ctl c l' ∧
       u'.ref = q.apply (p.apply (applyOpt u.ref r)) ∧
-      ∀ c', threadOf c' L' = threadOf c' L ++ threadOf c' (r.toList.map (readStep u.ref L)) := by
+      ∀ c', threadOf c' L' = threadOf c' L ++ (threadOf c' (r.toList.map (readStep u.ref L)) ++
+        threadOf c' [.tick c 0 ins.readsArrival]) := by
   have hf : ¬ CodeFinal decl u := fun h => by
     have := h c hs hc
     rw [h0] at this
     cases this
   refine ⟨_, _, .tick c _ _, .touch c _ _, trivial, trivial, rfl, rfl, rfl, rfl,
     h.step (.act hf hc hs h0 hi hx) trivial (by cases r <;> rfl), rfl, rfl, fun c' => ?_⟩
-  have h1 : ∀ d, threadOf c' [Ev.tick c d ins.readsArrival] = [] := fun d => threadOf_nil (.inr (by rw [hq]; rfl))
+  have h1 : ∀ d, threadOf c' [Ev.tick c d ins.readsArrival] = threadOf c' [.tick c 0 ins.readsArrival] :=
+    fun d => threadOf_untimed rfl
   have h2 : ∀ a b, threadOf c' [Ev.touch c a b] = [] := fun a b => threadOf_nil (.inl rfl)
   cases r with
   | none =>
@@ -89,30 +100,62 @@ theorem Reached.act (h : Reached code decl hw dom u run L) (hc : decl.outside c 
     rfl
   | some r =>
     show threadOf c' (((L ++ [readStep u.ref L r]) ++ [Ev.tick c _ ins.readsArrival]) ++ [.touch c _ _]) = _
-    rw [threadOf_append, threadOf_append, threadOf_append, h1, h2, List.append_nil, List.append_nil]
+    rw [threadOf_append, threadOf_append, threadOf_append, h1, h2, List.append_nil, List.append_assoc]
     rfl
+
+/-- An outside party of A takes a step. -/
+theorem Reached.env (h : Reached code decl hw dom u run L) {st : Step} (hl : st.Lends)
+    (ho : OutsideStep decl hw hw.confined hw.faults hw.crashes u.ref st) :
+    ∃ u', Reached code decl hw dom u' (run ++ [st]) (L ++ [readStep u.ref L st]) ∧ u'.ctl = u.ctl ∧
+      u'.ref = st.apply u.ref := by
+  refine ⟨⟨st.apply u.ref, u.ctl, u.uarch, u.timeline⟩, h.step (.env ho ⟨fun h => ?_, fun _ => ?_⟩) hl rfl, rfl, rfl⟩
+  · rcases h with rfl | rfl <;> exact hl.elim
+  · cases st <;> first | rfl | exact hl.elim
+
+/-- Words of A are words of the hardware. -/
+theorem Reached.word (h : Reached code decl hw dom u run L) (hT : ∀ (i : Nat) (st : Step), run[i]? = some st →
+    st.tracked = true) (l : Nat) : u.ref.word l < 2 ^ 64 := by
+  obtain ⟨⟨es, h1, -, rfl⟩, -, h3⟩ := h
+  have none : ∀ {st : Step}, st.tracked = false → st ∉ emitted CEv.emit es := fun h4 h5 => by
+    obtain ⟨i, h6⟩ := List.mem_iff_getElem?.mp h5
+    rw [hT i _ h6] at h4
+    cases h4
+  have h4 := word_lt_take h1 (fun _ _ => Nat.two_pow_pos 64) (fun _ => Nat.two_pow_pos 64) (fun _ => Nat.two_pow_pos 64)
+    (fun _ h => by cases h) (fun _ => none rfl) (fun _ _ => none rfl) (emitted CEv.emit es).length l
+  rw [List.take_length] at h4
+  rw [h3]
+  exact h4
 
 /-- Where a context of A stands against its stage in B. -/
 def Abeam (u : CSys) (c : Ctx) : ThreadStage → Prop
-  | .run t => u.ref.ended c = false ∧ CtlRel [] c 0 (u.ctl c) t ∧ ∀ p, t.owed = some p → p.ins.readsArrival = false
+  | .run t => u.ref.ended c = false ∧ CtlRel [] c 0 (u.ctl c) t ∧ ∀ p, t.owed = some p → p.ticked = false →
+      p.ins.readsArrival = false
   | .over .. => True
 
 /-- A context of A stands where it stands in B before event `n`, with the rest of its events before it. -/
 def Along (x : Execution) (code : Code) (hw : Hw) (n : Nat) (u : CSys) (c : Ctx) : Prop :=
   ∃ s evs, Left x c n evs ∧ ThreadSteps x code hw c s evs ∧ Abeam u c s
 
-/-- A run of A stands beside the events of `x` before `n`. -/
-structure Standing (code : Code) (decl : Decl) (hw : Hw) (dom : Ctx → Domain) (x : Execution) (n : Nat) (u : CSys)
+/-- A run of A and its state beside the events of `x` before `n`. -/
+structure Footing (code : Code) (decl : Decl) (hw : Hw) (dom : Ctx → Domain) (x : Execution) (n : Nat) (u : CSys)
     (run : Run) (ix : List Nat) (L : List Ev) : Prop where
   reached : Reached code decl hw dom u run L
   track : Track x n run ix
   even : Even x n u.ref
+  hands : Hands decl.outside x n u.ref
   neat : Neat x n
+  beyond : Beyond decl hw x n u.ref
+
+/-- A run of A stands beside the events of `x` before `n`: each context of the program did the same in both. -/
+structure Standing (code : Code) (decl : Decl) (hw : Hw) (dom : Ctx → Domain) (x : Execution) (n : Nat) (u : CSys)
+    (run : Run) (ix : List Nat) (L : List Ev) : Prop extends Footing code decl hw dom x n u run ix L where
   same : ∀ c, decl.outside c = false → threadOf c L = threadOf c (x.eventsTo n)
   along : ∀ c, decl.outside c = false → Along x code hw n u c
 
-/-- What the execution is to be: contexts of the program alone share its memory, in a machine that does not crash and
-    whose fresh memory is zero (row 31), and the code is memory safe, confined and race free on A. -/
+/-- What the execution is to be: contexts of the program share its memory by plain accesses and locks, and outside
+    parties act as B lets them, in a machine that does not crash and whose fresh memory is zero (row 31); the code is
+    memory safe, confined and race free on A. Where there is an outside party, a revoke flushes its translations
+    (row 21) and pages are not empty. -/
 structure Several (code : Code) (decl : Decl) (hw : Hw) (dom : Ctx → Domain) (x : Execution) : Prop where
   wf : x.WellFormed
   rt : Runtime x
@@ -120,8 +163,11 @@ structure Several (code : Code) (decl : Decl) (hw : Hw) (dom : Ctx → Domain) (
   dur : x.durRegion = none
   dom0 : x.domain0 = dom
   zero : hw.zeroesFresh = true
+  pages : ∀ c, decl.outside c = true → hw.iommuFlushOnRevoke = true ∧ hw.pageWords ≠ 0
   plain : ∀ i e, x.event i = some e → e.Shared
-  inside : ∀ i e, x.event i = some e → (∃ cell w, e = .noise cell w) ∨ (decl.outside e.ctx = false ∧ e.ofHw = false)
+  doing : ∀ i e, x.event i = some e → (∃ cell w, e = .noise cell w) ∨ e.ofHw = false
+  own : ∀ i h ev a d, x.event i = some (.access h ev a d) → decl.outside ev.ctx = false → ev.order = .na
+  foreign : ∀ i e, x.event i = some e → e.ofHw = false → decl.outside e.ctx = true → Foreign x decl hw i e
   begun : ∀ i e, x.event i = some e → e.ofHw = false → e.ctx ≠ 0 → decl.outside e.ctx = false →
     ∃ s c₀ d, s < i ∧ x.event s = some (.spawn c₀ e.ctx d)
   threaded : ∀ pc ins, code.instr pc = some ins → ins.Threaded
@@ -171,14 +217,16 @@ theorem Along.pass (hw' : x.WellFormed) (A : Along x code hw n u c) (he : x.even
 
 /-- An event that is only time needs no step of A. -/
 theorem Standing.idle (S : Several code decl hw dom x) (H : Standing code decl hw dom x n u run ix L)
-    (he : x.event n = some e) (hi : e.idle = true) (ht : ∀ c, threadOf c [e] = [])
+    (he : x.event n = some e) (hi : e.idle = true) (ht : ∀ c, decl.outside c = false → threadOf c [e] = [])
     (ha : ∀ c, e.Of c → decl.outside c = false → Along x code hw (n + 1) u c) :
     Standing code decl hw dom x (n + 1) u run ix L where
   reached := H.reached
   track := H.track.skip he hi
   even := H.even.idle he hi
   neat := H.neat.idle he hi
-  same c hc := by rw [H.same c hc, x.eventsTo_succ he, threadOf_append, ht, List.append_nil]
+  hands := H.hands.idle he hi
+  beyond := H.beyond.idle he hi
+  same c hc := by rw [H.same c hc, x.eventsTo_succ he, threadOf_append, ht c hc, List.append_nil]
   along c hc := by
     by_cases h : e.Of c
     · exact ha c h hc

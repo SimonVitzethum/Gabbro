@@ -1,7 +1,7 @@
 module
 
-public import Core.Trusted.Proofs.AB.Several.Reuse
-public import Core.Trusted.Proofs.AB.Several.Book
+public import Core.Trusted.Proofs.AB.Several.Memory.Reuse
+public import Core.Trusted.Proofs.AB.Several.Memory.Book
 
 /-
   Happens-before of a tracked run is happens-before of the execution (`Track.hb`), and where the run is memory safe and
@@ -126,8 +126,7 @@ theorem Track.sync (T : Track x n run ix) (hh : x.handoff = canonicalHandoff x.e
   · obtain ⟨_, h4, h5⟩ := T.does h1 ha id
     cases h5 with
     | access _ _ _ _ h6 =>
-      rw [← h6, (hP _ _ h4).1] at h2
-      cases h2
+      rcases (hP _ _ h4).1 with h7 | h7 <;> (rw [← h6, h7] at h2; cases h2)
   iterate 9 exact (none h1 rfl).elim
   -- a handle to the steps of the context it is granted to or shared with
   · obtain ⟨_, h5, h6⟩ := T.does h1 ha id
@@ -137,11 +136,12 @@ theorem Track.sync (T : Track x n run ix) (hh : x.handoff = canonicalHandoff x.e
     rw [hh]
     exact ⟨hab, .inr (.inl ⟨c, c', _, _, _, e', h5, h7, h8.symm.trans h3, h9⟩)⟩
   · obtain ⟨_, h5, h6⟩ := T.does h1 ha id
-    cases h6
     obtain ⟨e', h7, h8, -, h9, -⟩ := T.step j e b h2 hb
     refine .inr (.inl ?_)
     rw [hh]
-    exact ⟨hab, .inr (.inr (.inr (.inl ⟨c, c', _, _, e', h5, h7, h8.symm.trans h3, h9⟩)))⟩
+    cases h6 with
+    | share => exact ⟨hab, .inr (.inr (.inr (.inl ⟨c, c', _, _, e', h5, h7, h8.symm.trans h3, h9⟩)))⟩
+    | lend => exact ⟨hab, .inr (.inl ⟨c, c', _, _, _, e', h5, h7, h8.symm.trans h3, h9⟩)⟩
 
 /-- Happens-before of the run is happens-before of the execution. -/
 theorem Track.hb (T : Track x n run ix) (hw : x.WellFormed) (hh : x.handoff = canonicalHandoff x.event)
@@ -179,16 +179,26 @@ def Ev.Sets (l v : Nat) : Ev → Prop
   | .alloc _ b m .. => (b ≤ l ∧ l < b + m) ∧ v = 0
   | _ => False
 
-/-- Before event `n` the events that concern a word are ordered as their indices, where one of them changes it. -/
+/-- The event is a plain access or makes a cell. The other events that concern a word are the relaxed accesses of
+    outside
+    parties, which are not ordered among themselves. -/
+def Ev.Sharp : Ev → Prop
+  | .access _ e _ _ => e.order = .na
+  | .alloc .. => True
+  | _ => False
+
+/-- Before event `n` the events that concern a word are ordered as their indices, where one of them changes it and one
+    is
+    sharp. -/
 def Execution.Ordered (x : Execution) (n : Nat) : Prop :=
   ∀ a b e e' l, a < b → b < n → x.event a = some e → x.event b = some e' → e.On l → e'.On l →
-    ((∃ v, e.Sets l v) ∨ ∃ v, e'.Sets l v) → Hb x a b
+    (e.Sharp ∨ e'.Sharp) → ((∃ v, e.Sets l v) ∨ ∃ v, e'.Sets l v) → Hb x a b
 
-theorem Does.on {st : Step} {e : Ev} (h : Does st e) {l : Nat} (h1 : e.On l) : st.On l ∧ ((∃ v, e.Sets l v) →
-    st.Alters l) := by
+theorem Does.on {st : Step} {e : Ev} (h : Does st e) {l : Nat} (h1 : e.On l) : st.On l ∧ (e.Sharp → st.Sharp) ∧
+    ((∃ v, e.Sets l v) → st.Alters l) := by
   cases h with
-  | access _ _ h2 h3 => exact ⟨h3.symm.trans h1, fun ⟨_, h4⟩ => ⟨h3.symm.trans h1, h2 ▸ h4.1⟩⟩
-  | alloc => exact ⟨h1, fun ⟨_, h4⟩ => h4.1⟩
+  | access _ _ h2 h3 h5 => exact ⟨h3.symm.trans h1, h5.symm.trans, fun ⟨_, h4⟩ => ⟨h3.symm.trans h1, h2 ▸ h4.1⟩⟩
+  | alloc => exact ⟨h1, id, fun ⟨_, h4⟩ => h4.1⟩
   | _ => exact h1.elim
 
 /-- Where the run is memory safe and has no race, the events that concern one word are ordered. -/
@@ -196,17 +206,17 @@ theorem Track.orders (T : Track x n run ix) (hw : x.WellFormed) (hh : x.handoff 
     (N : Neat x n) (hP : ∀ i e, x.event i = some e → e.Shared) {dom : Ctx → Domain}
     (hS : MemorySafe (State.empty dom none) run) (hr : ∀ i j, ¬ StepRace (State.empty dom none) run i j) :
     x.Ordered n := by
-  intro a b e e' l hab hbn ha hb h1 h2 h3
+  intro a b e e' l hab hbn ha hb h1 h2 h0 h3
   have busy : ∀ {e : Ev}, e.On l → e.idle = false := fun {e} h => by cases e <;> first | rfl | exact h.elim
   obtain ⟨i, st, h4, h5, h6⟩ := T.event a _ (Nat.lt_trans hab hbn) ha (busy h1)
   obtain ⟨j, st', h7, h8, h9⟩ := T.event b _ hbn hb (busy h2)
   have h10 : StepHb run i j := by
     refine ordered (fun _ _ => T.tracked) hS hr (fun k c v ev au d h => ?_) (T.lt h5 h8 hab) h4 h7 (h6.on h1).1
-      (h9.on h2).1 (h3.imp (h6.on h1).2 (h9.on h2).2)
+      (h9.on h2).1 (h0.imp (h6.on h1).2.1 (h9.on h2).2.1) (h3.imp (h6.on h1).2.2 (h9.on h2).2.2)
     obtain ⟨κ, hκ⟩ := T.at h
     obtain ⟨_, h10, h11⟩ := T.does h hκ id
     cases h11 with
-    | access c1 _ _ _ c5 => exact ⟨c5.symm.trans (hP _ _ h10).1, c1⟩
+    | access c1 => exact c1
   rcases T.hb hw hh N hP h10 h5 h8 with h11 | h11
   · exact absurd hab (by rw [h11]; exact Nat.lt_irrefl _)
   · exact h11

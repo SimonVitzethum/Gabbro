@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.AB.Several.Locks
+public import Core.Trusted.Proofs.AB.Several.Beside.Locks
 public import Core.Trusted.Proofs.Solo.Walk
 
 /-

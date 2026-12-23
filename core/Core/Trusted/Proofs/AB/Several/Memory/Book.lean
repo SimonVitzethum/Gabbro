@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.AB.Several.Track
+public import Core.Trusted.Proofs.AB.Several.Beside.Track
 
 /-
   The cells an execution of B records, by index (`Execution.cellsAt`), where its allocations count the cells at a base,
@@ -97,7 +97,7 @@ theorem record_step (he : x.event n = some e) (hp : e.Shared) (b : Nat) :
         cases h
         exact hb hb'.symm
   | access | lockWait | lockAcquire | lockRelease | spawn | spawnFail | join | endCtx | tick | touch | allocFail |
-    grant | share | spec | noise =>
+    grant | share | spec | noise | flushDev =>
     refine .inr (other ?_ ?_ rfl)
     · rintro m g lb ⟨_, _, _, _, _, _, _, h⟩
       cases h
@@ -176,6 +176,23 @@ theorem counts (N : Neat x n) (hn : n ≤ x.size) {m g : Nat} {st : CellState} (
       · exact h7 a e' m lb g₃ h11 h15 h13 h14
       · cases he.symm.trans h13
         exact absurd h14 (h8 _ _ _)
+
+/-- A freed cell is never live again. -/
+theorem dead (N : Neat x n) (hn : n ≤ x.size) {f c d shp m : Nat} {h : Handle} (hf : f < n)
+    (he : x.event f = some (.free c h d shp)) : x.cellsAt n h.base ≠ some (m, h.gen, .live) := by
+  intro h1
+  obtain ⟨m₁, h2⟩ := N.named f _ h hf he ⟨_, _, _, rfl⟩
+  have h3 : x.cellsAt (f + 1) h.base = some (m₁, h.gen, .freed) := by
+    rcases record_step he trivial h.base with ⟨_, _, _, ⟨_, _, _, _, _, _, _, h3⟩, -⟩ | ⟨-, -, ⟨-, h3⟩ | ⟨h3, -⟩⟩
+    · cases h3
+    · rw [h3, h2]; rfl
+    · exact absurd ⟨_, _, _, rfl⟩ (h3 h rfl)
+  by_cases h4 : ∃ a e m lb g, f + 1 ≤ a ∧ a < n ∧ x.event a = some e ∧ e.Lays h.base m g lb
+  · obtain ⟨a, e, m, lb, g, h5, h6, h7, h8⟩ := h4
+    obtain ⟨_, _, _, h9, -, h10⟩ := counts hP hd N hn h3 n hf (Nat.le_refl _)
+    cases h1.symm.trans h9
+    exact Nat.lt_irrefl _ (h10 a e m lb g h5 h6 h7 h8)
+  · cases h1.symm.trans (stays hP hd h3 n hf hn fun k e h5 h6 h7 m g lb h8 => h4 ⟨k, e, m, lb, g, h5, h6, h7, h8⟩)
 
 /-- An allocation of B covers no cell that stands at its index and is not freed. -/
 theorem vacant (hw : x.WellFormed) (hr : Runtime x) (N : Neat x n) (hn : n < x.size) {m g lb b' m' g' : Nat}
