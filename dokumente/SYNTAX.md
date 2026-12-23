@@ -3466,7 +3466,7 @@ pub fn Card.read(self: &mut Card, number: u31, target: &mut [512]u8) -> unit els
   the window goes back; if the device cannot be stopped the pages stay in quarantine.
 - In `Card.read` the handler of the message adds 1 to `answers` and wakes who waits. `seen` is read before the start, so
   an answer that comes at once ends the wait. The loop has a bound for messages of an earlier sector or without a cause,
-  the wait a deadline, since a device may never answer. The message says only that it is worth to look: `done.read()`
+  the wait a deadline, since a device may never answer. The message says only that looking is worthwhile: `done.read()`
   tells what is ready, and it is the fence without which `copy_in` would be refused.
 
 ## 18. Guests, monitors and loaded code
