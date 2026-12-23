@@ -4,9 +4,9 @@
 // mapping of no file; 13 is the signal for writing to a closed connection, 25 the one for a file above its limit;
 // 2 and 15 ask the program to end.
 //
-// Processors from version 8.1 on have .atomic_exchange, which the waiting of a socket needs. Programs may set the
-// bit DIT, for equal durations. On some processors it does not hold the prefetcher that follows values, so nothing
-// is said here; a build for the others adds .closable(.instruction_time).
+// The processor has version 8.1 or later: from there on it has .atomic_exchange, which the waiting of a socket needs.
+// Programs may set the bit DIT, for equal durations. On some processors it does not hold the prefetcher that follows
+// values, so nothing is said here; a build for the others adds .closable(.instruction_time).
 
 declare linux_aarch64: platform(
     architecture: .aarch64, byte_order: .little, boot: .hosted, system: linux,
@@ -50,8 +50,8 @@ declare linux_aarch64: platform(
         call(name: "setsockopt", number: 208, waits: false, arguments: [.number, .number, .number, .reads(length: 4),
             .number]),
         call(name: "accept4", number: 242, arguments: [.number, .writes(most: 128), .length_of(1), .number]),
-        call(name: "sendto", number: 206, arguments: [.number, .reads(length: 2), .number, .number, .reads(length: 5),
-            .number]),
+        call(name: "sendto", number: 206, waits: false, arguments: [.number, .reads(length: 2), .number,
+            .exactly(0x40), .reads(length: 5), .number]),
         call(name: "recvfrom", number: 207, arguments: [.number, .writes(length: 2), .number, .number,
             .writes(most: 128), .length_of(4)]),
         call(name: "ppoll", number: 73, arguments: [.writes(length: 1, each: 8), .number, .writes(most: 16),

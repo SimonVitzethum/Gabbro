@@ -61,7 +61,8 @@ declare app: domain(level: .public, memory: 1 << 20);
 fn main() on start(domain: app) { files.print("hello\n"); }
 ```
 
-The next one needs no system: `console` is somebody outside, reached by a channel.
+The next one needs no system: `console` is somebody outside, reached by a channel. The way there names the platform
+(section 12.3).
 
 ```gabbro
 use std.memory;
@@ -347,7 +348,7 @@ of sections 2, 16 and 19; these are larger:
 | A log on a disk | [storage/log](../examples/language/storage/log.gab) | an `ondisk` layout, order by `flush`, what a crash leaves |
 | Words of a file; list, map, short text, sorting | [tools/words](../examples/language/tools/words.gab), [std/list](../examples/language/std/list.gab), [std/map](../examples/language/std/map.gab), [std/short](../examples/language/std/short.gab), [std/sort](../examples/language/std/sort.gab) | an application; library modules whole, with linear elements |
 | A tree in an arena | [tools/formula](../examples/language/tools/formula.gab) | `item`, the measure of a recursion |
-| Asking others | [net/nearest](../examples/language/net/nearest.gab), [net/login](../examples/language/net/login.gab), [sync/routes](../examples/language/sync/routes.gab) | two tasks of which the first counts, a protocol, a list read without waiting |
+| Asking others | [net/nearest](../examples/language/net/nearest.gab), [net/datagrams](../examples/language/net/datagrams.gab), [net/login](../examples/language/net/login.gab), [sync/routes](../examples/language/sync/routes.gab) | two tasks of which the first counts, the way to a party, a protocol, a list read without waiting |
 | A device found at run time; a guest with a disk | [drivers/card](../examples/language/drivers/card.gab), [guest/disk](../examples/language/guest/disk.gab) | a bus, a message as interrupt, loans whose type names a local (17.4); `guest.run`, one answer for each access |
 | Counting, matrix products on every family | [compute/histogram](../examples/language/compute/histogram.gab), [platform/workstation](../examples/language/platform/workstation.gab), [compute/product](../examples/language/compute/product.gab), [compute/sparse](../examples/language/compute/sparse.gab) | shared atomics, dispatch, tiles, a matrix unit; indices from data without a test in the kernel |
 | Kernels and batches | [compute/scaled](../examples/language/compute/scaled.gab), [compute/smooth](../examples/language/compute/smooth.gab), [compute/keep](../examples/language/compute/keep.gab), [compute/service](../examples/language/compute/service.gab) | dispatch, `hand_over`, group memory, reserving, several devices with batches on their way |
@@ -783,12 +784,12 @@ A missing clause on a `pub` function is refused only when the function needs it:
 `requires` says or touches more than `uses` says [`contract-missing`].
 
 The items of `uses` are `read P`, `write P` (a static or a part of it), `lock L`, `shared L`, `send C`, `ask Q`, `ask p`
-for a party `p` (every question and host call to it, with the wait for the answer), `device D`, `allocate`, `wait`,
-`wait event`, `wait processors` (section 11.2), `start F` and `join F` (may start the entry `F`, may wait for its end),
-`switch` (may give the processor to another thread), `quiet` (turns interrupts off for a right of its own), `random`,
-`clock`, `machine` (what is neither memory nor a declared device: timer, interrupt lines, other processors, the order in
-which others see accesses, traces, the name of a moment), and `of X`: what `X` uses, a function given as a parameter, a
-type by the functions of its interfaces, or another module by its private statics.
+for a party `p` (every question and host call to it), `device D`, `allocate`, `wait`, `wait event`, `wait processors`
+(section 11.2), `start F` and `join F` (may start the entry `F`, may wait for its end), `switch` (may give the processor
+to another thread), `quiet` (turns interrupts off for a right of its own), `random`, `clock`, `machine` (what is neither
+memory nor a declared device: timer, interrupt lines, other processors, the order in which others see accesses, traces,
+the name of a moment), and `of X`: what `X` uses, a function given as a parameter, a type by the functions of its
+interfaces, or another module by its private statics.
 
 **What is private stays so.** A static that is not `pub` has no name outside its module. A function that reaches one by
 a call says `of M` with the module `M` that it calls; it stands for the private statics of `M` and for every `of` in the
@@ -796,9 +797,9 @@ a call says `of M` with the module `M` that it calls; it stands for the private 
 it `of sockets`. For the order of locks, races and handlers the checker counts what stands behind the name, and the
 report prints it.
 
-Another first word is refused [`unknown-use`]. A function without `wait` and without the `ask` of a party never blocks.
-An interface function with `uses of Self` leaves its effects to the implementation: a caller has those of the type at
-hand in its own `uses`, a generic one `of T`. A function parameter that no `uses of F` covers has none.
+Another first word is refused [`unknown-use`]. A function without `wait` never blocks. An interface function with `uses
+of Self` leaves its effects to the implementation: a caller has those of the type at hand in its own `uses`, a generic
+one `of T`. A function parameter that no `uses of F` covers has none.
 
 **Effects.** A call has an effect if its function has a `uses`, written or inferred, or a parameter through which others
 notice it: a `&mut`, a `&out`, a linear value, or a `&` of what others may change while it is borrowed, which are the
@@ -2193,10 +2194,8 @@ declare crew: workers(domain: app, count: 2, stack: 16384, tasks: 256);
 
 fn look_up(first: u64, second: u64) -> u64 else Failed on task {
     let a = look.spawn(crew, first)?;
-    let b = look.spawn(crew, second) else {
-        a.cancel();
-        return else Failed();
-    }
+    defer else { a.cancel(); }
+    let b = look.spawn(crew, second)?;
     match tasks.first(a, b)? {
         .left(value) | .right(value) => { return value; }
     }
@@ -2295,11 +2294,14 @@ after its wait has failed is dropped; what holds for a device is in section 17.1
 the program or its platform names a *carrier*, a value that takes messages there and brings the answers, over a
 connection, a pipe or shared pages: `declare near_link: driver[carrier.Carrier[near_store]](link);`. Without one, a
 channel, question or session to this party is refused for the target [`role-unfilled`]. So a module that asks says whom
-and what, and only the program says how. The library puts a `Header` before each message. One waiting context receives
-for all and gives each answer to the question that it names; what fits none is dropped. A carrier may lose, repeat or
-change messages like the way itself: its answers are outside values, and who must know that they come from the party
-uses a `signed_question` (section 13.3). Its effects are covered by `ask` and `send`, and it takes only locks that a
-driver may take [`driver-lock`].
+and what, and only the program says how. The library puts a `Header` before each message. Two entities of one party
+whose names give the same eight bytes there are refused when the program is built [`name-twice`]; one gets another name.
+One waiting context receives for all and gives each answer to the question that it names; what fits none is dropped. A
+carrier may lose, repeat or change messages like the way itself: its answers are outside values, and who must know that
+they come from the party uses a `signed_question` (section 13.3). Its effects are covered by `ask` and `send`. Messages
+are sent under any lock, so its `send` takes only locks that a driver may take [`driver-lock`]; its `receive` runs where
+a wait for the outside may stand. [net/datagrams.gab](../examples/language/net/datagrams.gab) is a carrier over packets
+of the network, and [net/nearest.gab](../examples/language/net/nearest.gab) a program that asks over it.
 
 ```gabbro
 // std/carrier.gab
@@ -3217,7 +3219,7 @@ These modules are Gabbro text of the example tree and used like any other. Their
 An error names its cause, so a program can answer a missing file otherwise than a full disk. A name is text without a
 zero byte. Bytes that are read are added to a list of the caller, at most `most` where that is a parameter. Every wait
 for a connection takes the deadline at which it ends, so many small steps never add up to more. In `uses` each has
-`allocate`, `ask host.system` and, with `until`, `wait event`, as far as it needs them.
+`allocate`, `ask host.system` and, unless the call returns at once, `wait event`.
 
 ```gabbro
 // linux/files.gab, signatures
@@ -3274,9 +3276,11 @@ pub fn Connection.finish(self: &mut Connection);  // Nothing more comes from her
 pub fn Connection.split(self: Connection) -> (reader: Connection, writer: Connection) else Rejected[Connection];
 /// Single messages of at most `LONGEST` bytes, which may be lost, doubled or overtaken.
 pub fn Packets.open(address: Address) -> Packets else SocketError;
-pub fn Packets.send(self: &mut Packets, to: Address, bytes: &[]u8, until: deadline) -> unit else SocketError;
+pub fn Packets.send(self: &mut Packets, to: Address, bytes: &[]u8) -> unit else SocketError;  // Does not wait
 /// Tells who sent the message, as far as the network can be believed.
-pub fn Packets.receive(self: &mut Packets, target: &mut List[u8], until: deadline) -> Address else SocketError;
+pub fn Packets.receive(self: &mut Packets, target: &mut []u8, until: deadline)
+    -> (length: usize, from: Address) else SocketError;
+pub fn Packets.split(self: Packets) -> (reader: Packets, writer: Packets) else Rejected[Packets];
 ```
 
 ## 15. Time and budgets
@@ -6171,7 +6175,7 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `name-unknown` | a name that nothing in scope has; the report gives the nearest names | `use` the module, or one of the names given |
 | `access-private` | a private declaration or field used in another module | a `pub` function of that module, or `pub` at the field |
 | `name-shadowed` | in stage M0.0a: a declaration with the name of a standard declaration | another name |
-| `name-twice` | two declarations, or a field and a method, with one name | another name for the inner one |
+| `name-twice` | two declarations, or a field and a method, with one name; two entities of a party whose full names have one hash (12.3) | another name for the inner one, or for one of the two |
 | `declaration-cycle` | modules, constants or type names that need each other in a circle, a type that is a part of itself; the report prints the way round | a third module for what both need; `own[T]`, `handle[P]` or `item[T]` in the place of `T` |
 | `name-ambiguous` | a call `x.f(a)` for which two interfaces, or a type and an interface, have an `f` | `I.f(&x, a)` |
 | `dyn-form` | `dyn I` for an interface whose functions use `Self` beside `self`, take `self` by value or have parameters in brackets, or that has constants | a type parameter, `[T: I]`; an interface of its own for what serves behind `dyn` |
@@ -6185,7 +6189,7 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `attribute-impossible` | an attribute that the compiler cannot honour here | remove it, or do as the report says |
 | `not-constant` | a run-time value where section 5 asks for a constant, such as `[n]u8` or `when n > 4` | `if`; memory of a run-time size from `memory.allocate_slice`; a `requires` in place of a range in a type |
 | `capability-missing` | use of an ability that the target or the enclosing condition does not provide, such as a `lend` that would have to copy | `needs c;`, or the code under `when target.has(c)` with an `else` |
-| `role-unfilled` | a role of an interface that the platform description leaves out, fills twice or fills with another type | fill the role in the `implement` of the description |
+| `role-unfilled` | a role of an interface that the platform description leaves out, fills twice or fills with another type; a party that is sent to or asked and has no carrier | fill the role in the `implement` of the description; `declare c: driver[carrier.Carrier[p]](...)` |
 | `platform-fact-outside` | an address, port or line number outside a platform description | a role in the interface of the board, the number in its description |
 | `not-in-model` | a form whose core extension does not exist | the form named in the report, until the extension exists |
 | `overflow-possible` | `+ - * << as` whose result may not fit; the report gives operand values | a range in the type, a `requires`, a test before, or `+%`, `+\|`, `+?` |
