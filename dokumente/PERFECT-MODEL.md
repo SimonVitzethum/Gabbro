@@ -546,8 +546,20 @@ isolated domain and one of another domain. Without the row a reading is an arbit
 start and the same steps, so it may go back, and a `clockJump` step may occur, which says that the
 hardware is of that kind and adds an entry to the outside's time. The time at which a party outside
 sees something is not a reading: it is `Hw.wall` of all steps, over crashes too, and no row bounds
-it, so the timed legs hold for an outside clock of any precision. Row 28 is carried by A and B: S
-has no clock of its own, so its `clockJump` step is occurrence-only.
+it, so the timed legs hold for an outside clock of any precision. S has no clock of its own: a program
+reads the time there with a call of its host contract (`SysIO.times`, call `12` of the generic
+contract), which is a call of the contract only where the text selects row 28 (`OsContract.clock`,
+`S.EffectsFaithful`). Its first argument names the clock: `0` the common one, any other number that of
+one isolated domain. The host promises of the readings of one clock in one start, whichever threads
+make them, that none is below an earlier one, and that the clock has moved by one at least with every
+`m` readings, for one `m` of the host, until it stands at the last word (`OsOk.timeForward`,
+`readings_forward`); so a program on S that polls the clock for a deadline comes to it, as on A. A
+crash is marked in the history of the host, and a start begins every clock anew. Nothing relates two
+clocks, and nothing else is promised, not even that a program first reads a number below `2 ^ 63`: on
+A too the clock may have passed it before the program looks. `SRealises` states that what a program
+does with a reading on S is what A allows: every run of S exchanges with the outside what a run of A
+does whose clock keeps row 28, and every such run of A has a host that keeps the contract. The
+`clockJump` step of S is occurrence-only.
 A clock reading
 is labelled with the declared level of the domain it is made in (`Hw.domLevel`, which `rowsHold`
 ties to the text), joined with the control it is made under: timed non-interference allows the
