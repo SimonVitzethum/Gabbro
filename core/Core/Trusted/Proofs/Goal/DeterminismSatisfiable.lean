@@ -164,13 +164,14 @@ theorem twoEvent_pre {e0 e1 : Ev}
         · intro _
           obtain ⟨c, b, s, g, o, l, k, p, d, ly, shp, he0eq⟩ := halloc
           exact Or.inr (Or.inr (Or.inl
-            ⟨c, b, s, g, o, l, k, p, d, ly, shp, by rw [he0, he0eq]⟩))
+            ⟨b, s, g, o, l, k, p, Or.inl ⟨c, d, ly, shp, by rw [he0, he0eq]⟩⟩))
       · constructor
         · intro h
           obtain ⟨c, m, ch, r, a, he1eq⟩ := hsend
           rcases h with ⟨c', m', he⟩ | ⟨c', v, he⟩ |
-            ⟨c', b, s, g, o, l, k, p, d, ly, shp, he⟩ |
+            ⟨b, s, g, o, l, k, p, ⟨c', d, ly, shp, he⟩ | ⟨c', d, ly, shp, w, he⟩⟩ |
             ⟨c', s, l, k, p, d, ly, ex, o', shp, he⟩ | ⟨c', c'', d, he | he⟩ | ⟨e, he, ho, -⟩ | ⟨e, j, he, hread, -⟩
+          · rw [he1, he1eq] at he; cases he
           · rw [he1, he1eq] at he; cases he
           · rw [he1, he1eq] at he; cases he
           · rw [he1, he1eq] at he; cases he
@@ -189,7 +190,7 @@ theorem twoEvent_pre {e0 e1 : Ev}
     · constructor
       · intro h
         rcases h with ⟨c, m, he⟩ | ⟨c, v, he⟩ |
-          ⟨c, b, s, g, o, l, k, p, d, ly, shp, he⟩ |
+          ⟨b, s, g, o, l, k, p, ⟨c, d, ly, shp, he⟩ | ⟨c, d, ly, shp, w, he⟩⟩ |
           ⟨c, s, l, k, p, d, ly, ex, o, shp, he⟩ | ⟨c, c', d, he | he⟩ | ⟨e, he, -, -⟩ | ⟨e, j, he, -, -⟩ <;>
           rw [henv i (by omega)] at he <;> cases he
       · intro h; omega

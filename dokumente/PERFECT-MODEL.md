@@ -1430,37 +1430,22 @@ first semantic commit (M0; the scaffolding commit before it holds only the shape
 ratchet:
 1. `core/` depends only on Mathlib and its own modules (its lakefile requires nothing else); every module is reached from `Core.lean`; every file has fewer
    than 500 lines.
-2. `Accepted` whitelist (syntax, `I`, catalogue) and the reverse guard (`I` does not mention `Accepted`).
-3. Hash pins: the shape (`Frame`, `NonEmpty`, `Refines`, `NI`, `NINonEmpty`, `GabbroGoalForm`, `GabbroNIForm`, `Erasure`, `BudgetsMet`,
-   `Safety`, `SafetyNonEmpty`, `GabbroSafetyForm`, `GabbroPortableForm`, `GabbroSCForm`,
-   `HardwareCore`, the split of the catalogue into hardware and environment rows, `WithinEnvelope`, `FaultyRuns`, `FaultNonEmpty`, `GabbroFaultsForm`, `GabbroComposeForm`,
-   `GabbroDeterministicForm`, `GabbroAttestedForm`, `GabbroDPForm`, `Configs`, `TimeIsolation`,
-   `TimingSemantics`, `GabbroConfinedForm`) and the six safety properties of §2.2 with their closure free
-   of `I`, `Sim`, `Refines` and `Accepted`, `Impl` with its error steps and unit decompositions, the generic
-   derivation of `I` and its outcome type, the clause language and its verification-condition calculus,
-   `Denotes`, `Parse`, `Sim`, `Hangs`, `LowEquivalent`, every catalogue row.
-4. The closing guard (from M12): one argument-free `R₀ : Frame` with every field bound to its approved concrete
-   constant; the exported `theorem gabbro_goal : GabbroGoalForm R₀` and `theorem gabbro_ni : GabbroNIForm R₀`; the guard checks their
-   elaborated types, each field binding of `R₀`, their transitive semantic dependencies down to explicit trusted
-   roots, and the axiom set (`propext`, `Classical.choice`, `Quot.sound`). It also checks that `Accepted` of
-   `R₀` unfolds to `Local` of §3.2 with the outside rule of §4 and the clause decision of §2.1 inside it, and
-   that the public projections of §2.1 and the releases of `LowEquivalent` are the pinned label constants; beside
-   the goal, `gabbro_ni` proves NI non-degenerate (`NINonEmpty`: an accepted program, an admitted run of it, a second environment and a start
-   that jointly satisfy the whole comparison premise of `NI`, and in the two runs the same high question receives
-   different high answers; and a program refused only by the flow rule whose two runs differ in their low traces).
-5. The registry of §3.1, indexed by each actual constructor of the reference AST and of the base calculus, with
-   typed proofs (not names): each SURFACE constructor carries its `Parse` rule, its translation into `Base`, a
-   source occurrence as `Realises` evidence and its joint satisfiability (`_satisfiable`); each BASE construct
-   carries its `Impl` rule with error steps, units and mover proofs, its `Den` clause with its case of
-   `impl_den`, and its preservation lemma; each runtime-only construct (e.g. a continuation node created when an
-   `.await` resumes) carries a checked runtime-origin proof. A constructor without its complete entry fails the
-   build — so a constructor enters `core/` only together with all of it. The base calculus is closed: a new
-   surface form that needs a new base construct adds it with its full entry, and a guard counts the base
-   constructs so that growth is a reviewed decision.
-6. No `_ =>` in `Impl`, the derivation of `I`, the rules and the fundamental proofs; no hardware or stop kind outside the catalogue.
+2. The checker is a computed function of the text: no `core/` definition the model of a goal theorem uses is
+   noncomputable or replaced by other code, so acceptance cannot speak about the runs of a program.
+3. Hash pins of the goal with everything it depends on, of the non-vacuity statements, of the clause statements and of
+   the configuration of the guards itself; the safety properties of §2.2 depend on nothing of acceptance or refinement.
+   A pinned statement of tier 1 has a satisfiability lemma. A pin moves only after its statement change was reviewed.
+4. The guard of the goal, found by the shape of the type whatever the name: a theorem that ends in `GabbroGoal` has no
+   premise and a closed model; `GabbroLegs` (every leg without `NonVacuous`, for a stage of the language too small for
+   it) may be proved for every model with some property, and for a closed model without premise. Both depend on exactly
+   `propext`, `Classical.choice` and `Quot.sound`.
+5. A form of the language enters only with its case in one pinned theorem over the whole inductive family: that `lower`
+   keeps its meaning (§8.7 item 2). `lower`, the checker and that theorem are total functions of the family, so a
+   constructor without its rule, its check and its proof does not build.
+6. No hardware or stop kind outside the catalogue.
 7. No `sorry`, `admit`, `native_decide`, `axiom`, `unsafe`, `_zeuge`, `decide +kernel`, no witness modules.
 8. Fast builds: `core/` is elaborated under `maxHeartbeats` 100 000 (half of Lean's default,
-   set in its lakefile, whose budget arguments guardian 1 pins exactly); a source scan fails
+   set in its lakefile, whose budget arguments the acceptance compares exactly); a source scan fails
    the build on any `set_option` in a `core/` source outside `Core.Waechter` (there is no
    allowed source option; the budget names `maxHeartbeats`, `synthInstance.maxHeartbeats` and
    `maxRecDepth` are covered by the general ban), on `decide` over anything but small finite goals, on `simp`,
@@ -1470,9 +1455,9 @@ ratchet:
    audit) catch the soundness consequences of such expansions, and the fast-build policy for
    macro expansions beyond them is open work. Proofs go by structure (`induction`,
    `cases`, named lemmas, `simp only [...]`, `omega` on small goals), never by evaluating programs, strings or
-   large terms. Budget, measured from the build log by the lead's acceptance: every declaration under 2 s, every
-   module under 30 s, a full build of `core/` under 15 min with 12 threads; a slower module is a finding and is
-   fixed before more is built on it.
+   large terms. Budget: every declaration under 2 s, every
+   module under 30 s, a full build of `core/` under 15 min with 12 threads. The acceptance reads the times of the
+   modules it builds: above 30 s is a finding, above 120 s it is red.
 9. Trusted size: tier 1 is exactly the modules under `core/Core/Trusted/` outside `Proofs/`, minus tier 3
    (the module list `trustedBaseModules` in `Core/Waechter/Package.lean`); the guard
    counts the lines of those files in the build log and fails above `trustedBaseLimit` (15495; today
@@ -1688,7 +1673,7 @@ The model is built in the package `core/`, the only Lean package of the reposito
 - Porting, never importing: a piece of older work or of an unmerged branch enters `core/` as a copy rewritten onto
   `core/`'s definitions, with its statement reviewed (AGENTS.md §7).
 - `core/` is green at every commit: the guards of §6 hold from the first semantic commit (M0), so a constructor enters only with
-  its complete registry entry, and no step leaves a red build behind.
+  its rule, its check and its proof, and no step leaves a red build behind.
 - The compiler path is the seed chain (`translate` → C1 → end compiler; §8.7 item 6 and PLAN-COMPILER-READY,
   phase B), built on `core/`.
 - Each step is merged on its own after a green build of `core/`; sizes are new Lean lines (ranges); no other plan
@@ -1714,7 +1699,7 @@ does not count as done. Sizes are ranges of new Lean lines.
 | **G4 Stack and cost bounds** | stack depth and cost of every declared bound measured from the state, as legs of A and B | M₀.4 |
 | **G5 The ideal run is determined and progresses** | `I.Determined` and `I.Progress` for accepted programs | M₀.5 |
 | **G6 Modules and attestation** | the module, measurement and attestation forms with the linking theorem (§8.2 item 5) and `gabbro_attested`; `Genuine` stays the one premise about a module's bytes | M₀.5 |
-| **M12 Closing** | every row of the table of §2 is stated; zero open registry entries; the closing guard of §6 | all |
+| **M12 Closing** | every row of the table of §2 is stated; `GabbroGoal` is proved for the whole language and is among the theorems the acceptance measures | all |
 
 Critical path: H → M₀.0a → M₀.0b → M₀.1 → M₀.2 → M₀.3 → M₀.4 → M₀.5. G2–G6 follow
 the step they depend on.
