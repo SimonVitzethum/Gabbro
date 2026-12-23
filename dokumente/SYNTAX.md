@@ -397,10 +397,10 @@ the flag values. Each branch is checked once under its condition, and its names 
 **Capabilities.** `needs c;` states that a module needs the ability, instruction or promise `c` of section 24; `fn
 f(...) needs c` states it for one function. On a target without `c` the module, or the call of `f`, is refused
 [`capability-missing`] unless it stands under `when target.has(c)`, a fact of the image, or `if cpu.has(c)`, a fact of
-the processors: it is true only where all have `c` on which the context may run. To test once instead of at every call,
-a program stores a function value (section 7.5). A promise about the hardware (`.device_coherent`, `.persist_atomic`)
-becomes the row of the catalogue it names; a program can rely on no other hardware fact. What depends on a board stands
-in a platform description (section 21.1).
+the processors: it is true only where all have `c` on which the context may run. A form that rests on a capability needs
+it without a word. To test once instead of at every call, a program stores a function value (section 7.5). A promise
+about the hardware (`.device_coherent`, `.persist_atomic`) becomes the row of the catalogue it names; a program can rely
+on no other hardware fact. What depends on a board stands in a platform description (section 21.1).
 
 ```gabbro
 // std/target.gab
@@ -603,12 +603,13 @@ an opaque standard type states its own (section 3.4).
 | linear | no | when an operation consumes it, exactly once on every path [`value-leaked`], [`used-after-move`] | `own`, `lent`, `started`, `pending`, `key` |
 | borrow | a `&` yes, a `&mut` no | after its last use, at the latest with its block; it is stored nowhere (section 7.3) | `&T`, `&mut T`, parts of a slice |
 
-What gives a right or proves something is never plain: a loan, a key, the rank of a lane among others (section 19.8). So
-no copy of it exists, nothing makes one from bytes, and none comes back from outside as itself. What a plain value tells
-of a right, as an address, a handle or an index does, whoever takes it tests, or a loan confines him (section 10.5). The
-interface `plain` is implemented by exactly the plain types, `readable` by those of them that hold no label, function
-value or `deadline`: two functions with one body may be one, so nothing asks whether they are the same. `==` of arrays,
-records and unions compares part by part.
+Before a call that never returns, and before an endless loop without `break`, a linear value need not be consumed: it
+stays in use there. What gives a right or proves something is never plain: a loan, a key, the rank of a lane among
+others (section 19.8). So no copy of it exists, nothing makes one from bytes, and none comes back from outside as
+itself. What a plain value tells of a right, as an address, a handle or an index does, whoever takes it tests, or a loan
+confines him (section 10.5). The interface `plain` is implemented by exactly the plain types, `readable` by those of
+them that hold no label, function value or `deadline`: two functions with one body may be one, so nothing asks whether
+they are the same. `==` of arrays, records and unions compares part by part.
 
 A plain value is copied by use. The last use of a local is a move and copies nothing. Reading a value above 64 bytes out
 of a place that stays in use is written `x.copy()` [`large-copy`]. The interface `small` is implemented by the plain
@@ -1255,11 +1256,9 @@ pub fn slice.parts[T: type](self: &mut []T, by: &offsets) -> passes[[]T] from se
 ### 10.1 Owners
 
 `memory.allocate(v)` makes an object that holds `v` and returns its owner, `own[T]`; `allocate_slice::[T](n)` makes an
-array. `x.f`, `x[i]`, `*x` and `&x` reach through an owner. An owner that is not consumed is refused [`value-leaked`],
-except before a call that never returns or an endless loop without `break`: there it stays in use. A freed owner is
-moved, so no use can follow [`used-after-move`], and no borrow is alive when it is freed [`borrow-conflict`]. A record
-or array is consumed when every linear part has been moved out or is `none`. A linear place is assigned only when it is
-moved out or `none`.
+array. `x.f`, `x[i]`, `*x` and `&x` reach through an owner. A freed owner is moved, so no use can follow, and no borrow
+is alive when it is freed [`borrow-conflict`]. A record or array is consumed when every linear part has been moved out
+or is `none`. A linear place is assigned only when it is moved out or `none`.
 
 **Memory without contents.** `let mut buffer: [4096]u8 = uninit;` reserves space and writes nothing. The checker tracks
 which part is written, per variable and as one prefix per array; reading elsewhere is refused [`read-before-write`]. The
@@ -1815,8 +1814,8 @@ fn run(xs: own[[]u64]) -> u64 {
 }
 ```
 
-An owner passed to `start` moves to the new context. A borrow cannot be passed [`borrow-escapes`], except inside `with t
-= parallel.scope() { ... }`, where `t.start(f, args)` accepts borrows, and the block ends after all jobs.
+An owner passed to `start` moves to the new context, and no borrow goes there (section 7.3), except inside `with t =
+parallel.scope() { ... }`, where `t.start(f, args)` takes borrows and the block ends after all jobs.
 
 A `static` is a constant value, has one of the types below, which carry their own rule for sharing, or is an array or
 record of such [`unshared-static`]. There is no plain mutable global.
@@ -1870,10 +1869,14 @@ fn count() on interrupt(line: .timer, priority: 1) {
 ```
 
 **What the type decides.** A `locked` value cannot be taken while a spinning lock is held or preemption or interrupts
-are off [`wait-under-lock`], nor in an interrupt entry [`wait-in-handler`]. An interrupt entry takes only
-`spin_locked[T, .interrupt]`. An unmaskable entry, and `on exception`, since the code that raised it may hold any lock,
-takes none, only `try_lock` of a lock that nothing but unmaskable entries take. Both are refused with
-[`interrupt-deadlock`]. A call that never returns stands under no guard but its `quiet` [`guard-across-wait`].
+are off [`wait-under-lock`], nor in an interrupt entry, which neither waits nor switches [`wait-in-handler`] and takes
+only `spin_locked[T, .interrupt]`. An unmaskable entry, and `on exception`, since the code that raised it may hold any
+lock, takes none, only `try_lock` of a lock that nothing but unmaskable entries take. Both are refused with
+[`interrupt-deadlock`].
+
+**Guards and others who run.** No guard is held where its context goes away or gives the processor to another one: at a
+wait of a task, at a switch, at a call that never returns; and what `per_context` or `per_cpu` gives, at no wait at all.
+Only the `quiet` that such an operation takes stays [`guard-across-wait`].
 
 **Kinds of waiting.** This table has all of them. Holding something else than it says is refused [`wait-under-lock`].
 
@@ -1999,8 +2002,8 @@ The others are abilities:
 | `.atomic_small` | what changes a place of 1 or 2 bytes, single bits aside |
 | `.atomic_float` | `fetch_add`, `fetch_min` and `fetch_max` of floats |
 
-Where one is missing the form is refused [`capability-missing`], and the program says itself how often it tries, with
-`compare_exchange_weak` in a loop with `bounded`: no loop is hidden behind an operation.
+Where one is missing the program says itself how often it tries, with `compare_exchange_weak` in a loop with `bounded`:
+no loop is hidden behind an operation.
 
 **One width.** What an atomic does while an access of another width touches a part of it, vendors leave open. So a place
 that is atomic is accessed as a whole, at one width, for as long as the memory has its type [`atomic-width`]: it lies at
@@ -2175,8 +2178,7 @@ pub fn stealing.steal(self: &Self) -> optional[T];
 ### 11.8 Data per context
 
 `per_context[T]` has one `T` for each context. `with m = x.mine() { ... }` gives it as `&mut T` at no cost; for the
-checker it is a lock of its own, so nobody takes it twice [`guard-twice`] or across a switch or wait
-[`guard-across-wait`].
+checker it is a lock of its own, so nobody takes it twice [`guard-twice`], and it ends before a wait (section 11.2).
 
 ```gabbro
 // std/core.gab, continued
@@ -2204,8 +2206,8 @@ fn look_up(first: u64, second: u64) -> u64 else Failed on task {
 
 `f.spawn(e, args)` takes a place for the state of the task, of a size known at compile time, from the pool `e`, workers
 declared with `tasks:`. The value is a `started[f]` like that of a worker. Between waits, which `uses` and the call
-show, a task runs without interruption by other tasks of its worker. A guard is not held across a wait
-[`guard-across-wait`], and a borrow only of the task's own state.
+show, a task runs without interruption by other tasks of its worker. A borrow is held across a wait only of the task's
+own state.
 
 Such workers are library code that takes ready tasks from stealing deques. A wait for an accelerator, a question, an
 atomic or a lock in a task frees the worker; a host call that waits holds it. So `std.sockets` never waits in a call of
@@ -3552,11 +3554,10 @@ pub fn table.take(self: &mut table, i: usize) -> stale else NoTable requires i <
 | `fn f() on interrupt(line: .unmaskable, stack: n)` | cannot be held off; see below |
 
 The compiler generates vectors, frames, the acknowledgement and the end of the interrupt. A handler runs with interrupts
-off, takes only locks of its level (section 11.2), neither waits nor uses `cpu.switch` [`wait-in-handler`] and has a
-bound (section 22.8). A way that ends in a call of type `never`, such as one that stops the machine after an error,
-returns to nobody, so its waits and steps are not counted; the entry `.fatal` consists of such ways. `priority` says
-which waiting line comes first and what `cpu.priority(p)` holds off. A handler hands work on through an atomic or
-`wake`. A line has one handler [`line-twice`].
+off, may hold and wait for what section 11.2 says, and has a bound (section 22.8). A way that ends in a call of type
+`never`, such as one that stops the machine after an error, returns to nobody, so its waits and steps are not counted;
+the entry `.fatal` consists of such ways. `priority` says which waiting line comes first and what `cpu.priority(p)`
+holds off. A handler hands work on through an atomic or `wake`. A line has one handler [`line-twice`].
 
 **Levels.** No line interrupts a handler unless it is `nested: true`; then those of higher `priority` do, and need
 `.interrupt_priorities`. Such a handler is given no `quiet` and takes one for a section, `with q =
@@ -3737,8 +3738,8 @@ what `f` calls, computes with them; a switch saves and loads no others. The `cos
 `cpu.switch::[then](q, next)` suspends the running thread, hands it to `then` and continues `next`. `q` is the `&mut
 cpu.quiet` of the caller; `then` is a function of the program, `fn then(old: own[execution], q: &mut cpu.quiet)`, which
 runs on the stack of `next`, after every register of the old thread has been saved. After `finish` it receives an
-`ended` with `old.stack() -> own[pages]`; at that call the thread holds no linear value [`value-leaked`]. No guard but
-the `quiet` is held across a switch [`guard-across-wait`]. When the thread is resumed the call returns.
+`ended` with `old.stack() -> own[pages]`; at that call the thread holds no linear value [`value-leaked`]. When the
+thread is resumed the call returns.
 
 `then` runs when the old thread may already go on elsewhere, or has no stack any more. So what it needs from there is a
 value (section 7.3):
@@ -4223,10 +4224,9 @@ name is an ordinary bit field of the device in the same word. `units` serves for
 and for a length in blocks, `less_one` for a length stored minus one. Without braces a `device_address` is a `u64`.
 
 The program writes such a field, in a register or in memory, by `write`: the address or part first, then the ordinary
-fields by name, and those not named are zero. An assignment gives an address alone, so it is refused where ordinary
-fields stand beside it [`type-mismatch`]. Two halves of a register that lie in different words are two stores, in the
-order of the braces. A field for the low half alone needs a device declared with `address_bits: 32`, whose loans lie
-below that limit.
+fields as in every register. An assignment gives an address alone, so it is refused where ordinary fields stand beside
+it [`type-mismatch`]. Two halves of a register that lie in different words are two stores, in the order of the braces. A
+field for the low half alone needs a device declared with `address_bits: 32`, whose loans lie below that limit.
 
 ```gabbro
 layout Controller {
@@ -4519,7 +4519,7 @@ pub fn static_choice.set(self: &static_choice, value: bool) uses wait processors
 Domains declared `isolated: true` share no state that a clock could reveal. Memory for them is taken with
 `pages.allocate_at(count, .colors_of(d))`. `cpu.switch_domain(q, d)`, when one of the two domains is isolated, clears
 the state the hardware's row names and takes a fixed time; `q` is the `cpu.quiet` of the caller. Threads of one
-processor core belong to one domain at each moment. A target that can do neither refuses it [`capability-missing`].
+processor core belong to one domain at each moment. 
 
 ## 19. Accelerators
 
