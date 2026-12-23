@@ -42,16 +42,16 @@ program's own logic.
 
 ## Status
 
-The whole project is one Lean 4 package, [`core/`](core/) (590 Lean files, about 133 000 lines, on Mathlib).
+The whole project is one Lean 4 package, [`core/`](core/) (1 044 Lean files, about 222 000 lines, on Mathlib).
 
 | Part | Where | State |
 |---|---|---|
-| **The trusted base** — everything a reader must trust | [`core/Core/Trusted/`](core/Core/Trusted/) without `Proofs/` | About 18 900 lines, capped by a size guard. Machines A (a state machine with per-step guarantees), B (an event graph with happens-before, independent of A) and S (x86-64, for fuzzing and the bootstrap proof), the declaration semantics, and the goal statement `GabbroGoal`. Imports only Mathlib. |
+| **The trusted base** — everything a reader must trust | [`core/Core/Trusted/`](core/Core/Trusted/) without `Proofs/` | About 22 600 lines, capped by a size guard. Machines A (a state machine with per-step guarantees), B (an event graph with happens-before, independent of A) and S (x86-64, for fuzzing and the bootstrap proof), the declaration semantics, and the goal statement `GabbroGoal`. Imports only Mathlib. |
 | **The goal statement** | [`Goal/Statement.lean`](core/Core/Trusted/Goal/Statement.lean), [`Goal/StatementNonVacuous.lean`](core/Core/Trusted/Goal/StatementNonVacuous.lean) | Stated: refinement of the ideal run, the safety legs over A and B, noninterference (timed and probabilistic), progress, determinism, portability, sequential consistency, faithful effects. `NonVacuous` requires every leg to be exercised and every refusal to happen, so the goal cannot hold trivially. Open items are listed in [PERFECT-MODEL §2](dokumente/PERFECT-MODEL.md). |
-| **Every leg for one program** | `core/Core/Trusted/Proofs/K3/` | Proved: `k3_goal_legs : GabbroGoalLegs M0`, every leg of the goal for a model whose checker accepts one program, on the three standard axioms. |
-| **The goal is satisfiable (K3)** | `core/Core/Trusted/Proofs/K3/M1/` | In progress: `goal_satisfiable : ∃ M, GabbroGoal M` with a model `M1` of 18 programs that exercises every part of `NonVacuous`. |
-| **The language forms** | `core/Core/Lang/` (planned) | Open (M₀.1): blocks, loops, regions and calls are translated into core text outside the trusted base, with one proved theorem per form. |
-| **The checker** | — | Open (M₀.3): `accepts` as a computed function of the text that decides every clause or refuses. |
+| **Every leg for the first stage** | [`core/Core/Lang/M0a/`](core/Core/Lang/M0a/) | Proved: `stage_legs : GabbroLegs stage`, every leg of the goal except `NonVacuous`, for every accepted program of a small first language (arithmetic, branch, bounded loop, allocation, load and store, free, send and receive), on the three standard axioms. |
+| **The whole goal** | `core/Core/Lang/` | Open: `goal_satisfiable : ∃ M, GabbroGoal M` needs a language with a form for every kind of step (M₀.0b). |
+| **The language forms** | `core/Core/Lang/` | The forms of the first stage, translated into core text with a proved theorem; the rest is open (M₀.0b, M₀.1). |
+| **The checker** | `core/Core/Lang/M0a/` | `accepts` of the first stage is a computed function that accepts or refuses; the checker of the whole language is open (M₀.3). |
 | **The compiler** | — | Not started: a translation to x86-64 with a proof per language form, a first compiler in Gabbro built by it, then the full compiler written in Gabbro, for x86-64, AArch64 and RISC-V 64 through target tables. |
 
 ## How it works
@@ -98,7 +98,7 @@ work of the model, not an accepted gap.
 
 | ✅ True today | ❌ Not true yet |
 |---|---|
-| "Every leg of the goal is proved for a model with one accepted program, on the standard axioms." | "The goal theorem is proved for the language." |
+| "Every leg of the goal except `NonVacuous` is proved for every accepted program of the first stage of the language, on the standard axioms." | "The goal theorem is proved for the language." |
 | "The trusted base is small, standalone and size-capped." | "Gabbro is verified." |
 | | "This binary is verified." / "The compiler is verified." |
 
@@ -112,18 +112,18 @@ disk (Mathlib about 7 GB, the build of `core/` about 4 GB) and 16–32 GB of RAM
 git clone -b dev https://github.com/SimonVitzethum/Gabbro && cd Gabbro/core
 lake exe cache get                      # precompiled Mathlib
 LEAN_NUM_THREADS=4 lake build           # the whole model, with its package guard
-mkdir -p .lake/check && printf 'import Core\n#print axioms Gabbro.Core.Goal.k3_goal_legs\n' > .lake/check/Axioms.lean
+mkdir -p .lake/check && printf 'import Core\n#print axioms Gabbro.Core.Lang.M0a.stage_legs\n' > .lake/check/Axioms.lean
 lake env lean .lake/check/Axioms.lean
 ```
 
 The last command should print exactly the three standard axioms:
 
 ```text
-'Gabbro.Core.Goal.k3_goal_legs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gabbro.Core.Lang.M0a.stage_legs' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
 
-The full acceptance — build, axioms, forbidden tokens, module layout, the pinned elaboration budget and an independent
-recheck of the whole export by the verified checker con-leche — is `./instrumente/abnahme.py`.
+The full acceptance — the build with its guards, the pinned elaboration budget, build times, type and axioms of the
+proved goal theorems, and an independent recheck of the whole export by the verified checker con-leche — is `./instrumente/abnahme.py`.
 
 What the axiom list can't tell you is whether the *statement* is the right one. That is the part worth reading:
 [`Goal/Statement.lean`](core/Core/Trusted/Goal/Statement.lean) and the coverage table in
@@ -136,7 +136,8 @@ The order of [PERFECT-MODEL §8](dokumente/PERFECT-MODEL.md); each step is merge
 | Step | Goal | State |
 |---|---|---|
 | **H** Hygiene | tier 1 holds definitions and statements only | done |
-| **K3** The goal is satisfiable | `goal_satisfiable : ∃ M, GabbroGoal M` | in progress (one program done, 18-program model under way) |
+| **M₀.0a** The minimal language | every leg but `NonVacuous` for every accepted program of a minimal language | done |
+| **M₀.0b** Every step kind | a form for every kind of step; `goal_satisfiable : ∃ M, GabbroGoal M` | in progress |
 | **M₀.1** Syntax | the forms in `Lang/`, outside the trusted base, with a proved translation per form | open |
 | **M₀.2** Fragments | every form elaborates into a fragment of instructions with its interface | open |
 | **M₀.3** Checker | `accepts` decides every clause or refuses | open |
@@ -202,7 +203,7 @@ meant to sit underneath kernels and compilers should be made of something like i
 - **Contributing code:** a change starts in the Lean model; no guarantee is ever weakened to make a build green; no
   `sorry`, `native_decide`, `axiom` or `unsafe`; Lean files stay below 500 lines; commits follow
   [Conventional Commits](https://www.conventionalcommits.org/). Work lands on `dev`; `master` moves only when the
-  guardian (`instrumente/abnahme.py`) is green. The full rules are in [AGENTS.md](AGENTS.md).
+  acceptance (`instrumente/abnahme.py`) is green. The full rules are in [AGENTS.md](AGENTS.md).
 
 ## License
 

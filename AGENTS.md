@@ -37,7 +37,7 @@ verified" before the deployed checker and compiler are the ones in the statement
 - **Four assumptions, nothing else:** the user's program logic, the Lean kernel, the selected hardware rows, the
   declared contract of a hosted program's OS. Firmware, runtimes, libraries and services are none of these; any other
   limit is open work of the model.
-- **Axioms:** every proved goal theorem (`GOALS` in `instrumente/pruefe-lean.py`) depends on exactly `propext`,
+- **Axioms:** every proved goal theorem (`GOALS` in `instrumente/abnahme.py`) depends on exactly `propext`,
   `Classical.choice`, `Quot.sound`.
 
 ## 3. The trusted base
@@ -155,4 +155,4 @@ was measured. Estimates as ranges with the critical path.
 | Architecture of the trusted base | `dokumente/PLAN-TRUSTED-BASE.md` |
 | Tests against hardware and attackers (no part of any proof) | `tests/README.md` |
 | Plans | `dokumente/` (`PLAN-COMPILER-READY.md` first) |
-| The guardian | `instrumente/abnahme.py` → `instrumente/pruefe-lean.py` |
+| The acceptance | `instrumente/abnahme.py` |
