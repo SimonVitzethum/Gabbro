@@ -75,11 +75,12 @@ theorem confined (hb : Bare img.decl) : S.Confined tr img hw := by
     rw [K.host.io] at h1
     have h1 : n = 8 := (decide_eq_true_iff (p := n = 8)).mp h1
     subst h1
-    rcases h2 with h2 | h2 | h2 | h2 | h2
+    rcases h2 with h2 | h2 | h2 | h2 | h2 | h2
     · cases h2
     · cases h2
     · cases h2
     · cases h2.1
+    · cases h2
     · cases h2
 
 /-- The step that ends a thread is its exit, and it has no region then. -/
@@ -110,7 +111,7 @@ theorem exits (h : tr.ends i k ∨ tr.endsEnd fin i k) : k = 0 ∧ tr.thread i =
       · show I.mine ++ (f i).mid.rooms = []
         rw [h6, Img.mine, if_pos h4]
         rfl
-    | map h4 | noMap h4 | send h4 | look h4 | unmap h4 => rw [h4] at h2; cases h2
+    | map h4 | noMap h4 | send h4 | look h4 | unmap h4 | wait h4 => rw [h4] at h2; cases h2
   rcases h with (⟨s, k', n, args, r, ps, hq, h1, h2⟩ | ⟨_, _, hq, _⟩ | ⟨_, _, hq, _⟩) |
     (⟨k', n, args, r, ps, s, hq, h1, h2, h3⟩ | ⟨_, _, hq, _⟩ | ⟨_, _, hq, _⟩)
   · refine key hq h1 ?_

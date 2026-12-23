@@ -50,8 +50,9 @@ theorem waitAdversary_once (fresh : Bool) (decl : Decl) (u₀ : CSys) :
 open Classical in
 /-- The probabilistic guarantees can fail: context `0` has not ended after no step with probability one,
     above the declared bound zero. -/
-theorem probGuarantees_refutable :
-    ¬ ProbGuarantees emptyCode (probDecl [(0, 0, 1, 1)]) plainHw (codeInit emptyCode fun _ => 0) 0 (fun _ => True) := by
+theorem probGuarantees_refutable {kept : Prop} :
+    ¬ ProbGuarantees emptyCode (probDecl [(0, 0, 1, 1)]) plainHw (codeInit emptyCode fun _ => 0) 0 (fun _ => True)
+      kept := by
   intro h
   obtain ⟨-, hpos⟩ := h
   obtain ⟨h1, -⟩ := hpos (waitAdversary _) (waitAdversary_valid _ _ _ _ _)
@@ -66,7 +67,7 @@ theorem probGuarantees_refutable :
 
 /-- The probabilistic guarantees hold of a program that declares no probabilistic bound. -/
 theorem probGuarantees_satisfiable (code : Code) (hw : Hw) (u₀ : CSys) (ℓ : Nat)
-    (within : List (Option CEv) → Prop) : ProbGuarantees code (probDecl []) hw u₀ ℓ within := by
+    (within : List (Option CEv) → Prop) (kept : Prop) : ProbGuarantees code (probDecl []) hw u₀ ℓ within kept := by
   refine ⟨fun q ws hq hne => absurd hq.symm hne, fun A _ _ _ => ?_⟩
   refine ⟨fun c n p r hm => ?_, fun c hc => ?_, fun c b hb => ?_, fun q p r A' hq => ?_,
     fun q p r b hq => ?_⟩
@@ -329,8 +330,8 @@ theorem expOf_eq_of_idle (A A' : Adversary)
 /-- The probabilistic guarantees hold of a declaration whose only bound is a unit privacy factor, over
     the whole run: from the idle start every valid adversary only waits, so two such adversaries give
     every event over sends, times, shared cells and enabled changes the same probability. -/
-theorem probGuarantees_privacyFull_erfuellbar :
-    ProbGuarantees emptyCode privacyDecl plainHw idleStart 0 (fun _ => True) := by
+theorem probGuarantees_privacyFull_erfuellbar {kept : Prop} :
+    ProbGuarantees emptyCode privacyDecl plainHw idleStart 0 (fun _ => True) kept := by
   refine ⟨fun q ws hq hne => absurd hq.symm hne, fun A hA _ _ => ⟨?_, ?_, ?_, ?_, ?_⟩⟩
   · intro c n p r hm
     change (c, n, p, r) ∈ ([] : List (Ctx × Nat × Nat × Nat)) at hm
@@ -340,7 +341,7 @@ theorem probGuarantees_privacyFull_erfuellbar :
   · intro c b hb
     change (none : Option Nat) = some b at hb
     cases hb
-  · intro q p r A' hpriv _ hA'Valid _ _ _ _ k T
+  · intro q p r A' hpriv _ _ hA'Valid _ _ _ _ k T
     have hpr : p = 1 ∧ r = 1 := by
       change (some (1, 1) : Option (Nat × Nat)) = some (p, r) at hpriv
       injection hpriv with h1

@@ -41,6 +41,9 @@ theorem Twin.step (H : Host (treeImg k) img os hw) (hcr : hw'.crashes = hw.crash
   | miss hk hd hi hl =>
     obtain ⟨rfl, rfl⟩ := h.at hk
     exact h.miss H ha hd hi hl rfl rfl rfl rfl rfl rfl rfl
+  | intr hk hd hb hi hl hg =>
+    obtain ⟨rfl, rfl⟩ := h.at hk
+    exact h.intr H ha hd hi hb hl hg rfl rfl rfl rfl rfl rfl rfl
   | @wait _ t₂ hk hd hi hb hbl =>
     obtain ⟨rfl, rfl⟩ := h.at hk
     have step := S.SStep.wait (code := img.code) (os := os) (hw := hw') h.first' (h.mate.done.trans hd)

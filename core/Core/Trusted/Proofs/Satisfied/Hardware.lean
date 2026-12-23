@@ -58,18 +58,17 @@ theorem goodHw_row {h : Hw} (hc : h.CryptoOk) (blind : Bool) (lvl rev : Nat → 
     · rw [if_pos ha]
       exact rfl
     · rw [if_neg ha]
-      exact ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, rfl,
-        fun _ _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ _ _ _ _ _ => rfl⟩
+      exact ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl⟩
   | 6, _ => exact ⟨by rw [h6 rfl]; omega, fun _ _ _ _ _ => (h6 rfl).symm⟩
   | 7, _ => exact rfl
   | 8, _ => exact rfl
   | 9, _ => exact rfl
   | 10, _ => exact rfl
   | 11, _ => exact rfl
-  | 12, _ => exact ⟨rfl, rfl, rfl⟩
+  | 12, _ => exact ⟨⟨rfl, rfl, rfl⟩, rfl⟩
   | 13, _ => exact rfl
   | 14, _ => exact ⟨fun _ _ _ _ => rfl, fun _ _ _ _ => rfl⟩
-  | 15, _ => exact ⟨rfl, rfl⟩
+  | 15, _ => exact ⟨⟨rfl, rfl⟩, fun _ _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ _ _ _ _ => rfl⟩
   | 16, _ => exact Nat.pow_le_pow_right (n := 2) (by omega) (h16 rfl)
   | 17, _ => exact rfl
   | 18, _ => exact rfl
@@ -113,8 +112,8 @@ theorem hwOkS_good {h : Hw} (hc : h.CryptoOk) (M : CodeModel) (p : String) (hk :
   refine ⟨goodHw h false (fun _ => 0) (fun _ => 0), fun i hi => goodHw_row hc _ _ _ (hk i hi),
     goodHw_platform h _ _ _, rfl, rfl, rfl, rfl, rfl, (contractOf_page p).symm, nofun, nofun, nofun,
     fun i => Nat.mod_lt _ (Nat.two_pow_pos 32),
-    fun i j hi hj hij => ?_, fun _ => ⟨rfl, rfl, rfl⟩, fun _ => rfl, fun _ => rfl, fun _ => ⟨rfl, rfl⟩,
-    fun _ => ⟨rfl, rfl, rfl⟩, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl,
+    fun i j hi hj hij => ?_, fun _ => ⟨rfl, rfl⟩, fun _ => rfl, fun _ => rfl, fun _ => ⟨rfl, rfl⟩,
+    fun _ => ⟨rfl, rfl, rfl, rfl⟩, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl,
     fun _ _ => rfl, fun _ => rfl, fun _ => rfl,
     fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, ⟨0, rfl⟩, fun c => ?_, rfl, fun _ _ => rfl⟩
   · show i % 2 ^ 32 < j % 2 ^ 32

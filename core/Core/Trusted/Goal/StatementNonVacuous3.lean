@@ -357,7 +357,7 @@ def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
       (joinLabel ((s.ref.withRegs (M.decl p) s.ctl).regOf c' rr).2
         (joinLabel (joinLabel ((s.ctl c).lab a) ((s.ctl c).lab b)) (s.ctl c).ctlLab))).next)
       (.arith o r a b)) ∧
-    ¬ M.SecureA p h ℓ) ∧
+    timeKept p h ∧ ¬ M.SecureA p h ℓ) ∧
   (∃ p h ℓ x i c pc n cell w sc ds c' rr o r a b t t0a evsa t0s ts evss,
     h.divStaleSafe = false ∧ h.bufferSampling = false ∧ h.specFollowsCode = true ∧
     M.execsB p h x ∧ x.event i = some (.spec c pc n cell w sc ds) ∧ pc = t.pc ∧
@@ -380,7 +380,7 @@ def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
     h.touch w (.arith o r a b) (t.touchOf x i ((t.put r 0
       (joinLabel (ts.lab rr) (joinLabel (joinLabel (t.lab a) (t.lab b)) t.ctlLab))).next)
       (.arith o r a b)) ∧
-    ¬ M.Secure p h ℓ (M.execsB p)) ∧
+    timeKept p h ∧ ¬ M.Secure p h ℓ (M.execsB p)) ∧
   (∃ x : Execution, (∀ i h e v w, x.event i = some (.drainDevTo h e v) →
     pendingDevWriteAt x.event e.loc w i h e → x.LiveAt w h.base h.gen ∧
     ¬ x.EndedBefore h.base h.gen i ∧

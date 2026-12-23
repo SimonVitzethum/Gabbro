@@ -17,8 +17,9 @@ open Gabbro.Core Gabbro.Core.Ref Gabbro.Core.Goal
 
 /-- A start leads to the first line, by instructions only. -/
 theorem start_arrives {k : KCode} {M : Nat} {ro : Nat → Role} (hs : k.slots ≤ 2 ^ 28) (ht : By ro .no k)
-    (hf : Fine (Sound M) (fun _ => True) Regs.zero k) (hc : Closes k) {p : Pt} (hp : Fresh k.slots p) :
-    Arrives (treePlan k ro) M (Mid.first k) (.first k.slots) p := by
+    (hf : Fine (Sound M) (fun _ => True) Regs.zero k) (hc : Closes k) (hl : Slack k ro) {p : Pt}
+    (hp : Fresh k.slots p) :
+    Arrives (treePlan k ro hl) M (Mid.first k) (.first k.slots) p := by
   obtain ⟨hr, hv, ho⟩ := hp
   have hall : Stand (treeImg k) 0 k.fullImage := AllAt.of_get fun i x hx => by rw [Nat.zero_add]; exact hx
   rw [KCode.fullImage] at hall
@@ -39,8 +40,8 @@ theorem start_arrives {k : KCode} {M : Nat} {ro : Nat → Role} (hs : k.slots �
   -- the last step of a start, with or without private memory
   have last : ∀ s : Pt, s.rip = (prologue k.slots).length → s.view = q.view → s.mapped = q.mapped →
       (∀ g, g ≠ .rax → s.reg g = q.reg g) → s.reg .rax = 0 →
-      Rel (treePlan k ro) M (Mid.first k) .no s := fun s hs1 hs2 hs3 hs4 hs5 => by
-    refine ⟨rfl, rfl, hf, ⟨.no, ⟨⟨?_, plan_typed ht⟩, hc⟩, trivial⟩, first_holds _ hs ?_ ?_ ?_ ?_⟩
+      Rel (treePlan k ro hl) M (Mid.first k) .no s := fun s hs1 hs2 hs3 hs4 hs5 => by
+    refine ⟨rfl, rfl, hf, ⟨.no, ⟨⟨?_, plan_typed ht hl⟩, hc⟩, trivial⟩, first_holds _ hs ?_ ?_ ?_ ?_⟩
     · show Stand _ s.rip _
       rw [hs1]
       rw [Nat.zero_add] at h2
@@ -85,7 +86,7 @@ def Gone (s : S.SState) : Prop :=
   ∃ t, s.threads = (fun j => if j = 0 then some t else none) ∧ t.entry = 0 ∧ t.done = true ∧ s.stopping = []
 
 /-- Instructions lead to the line. -/
-theorem arrives (H : Host I img os hw) (W : Willing os) (A : At os v d t s) (h : Arrives P M v d (ptOf t s)) :
+theorem arrives (H : Host I img os hw) (W : Willing I os) (A : At os v d t s) (h : Arrives P M v d (ptOf t s)) :
     ∃ tr s', Went img os hw s tr s' [] (owe d) ∧ Stood P M os v s' := by
   obtain ⟨tr, t', s', d', N, h1, h2, h3, h4, _⟩ := drive H W h rfl rfl (A.same rfl)
   have hd : d' = .no := h4.due
@@ -93,7 +94,7 @@ theorem arrives (H : Host I img os hw) (W : Willing os) (A : At os v d t s) (h :
   exact ⟨tr, s', h1.cast rfl (by rw [h2]; exact (List.append_nil N).symm), t', h3.same rfl, h4⟩
 
 /-- **The machine does the step of the lines that was chosen**, with its exchanges and marks and no others. -/
-theorem Stood.goes (H : Host I img os hw) (W : Willing os) (h : Stood P M os u s) (hs : u.Step e v)
+theorem Stood.goes (H : Host I img os hw) (W : Willing I os) (h : Stood P M os u s) (hs : u.Step e v)
     (hv : v.over = false) (hcan : Can s.mapped e) :
     ∃ tr s', Went img os hw s tr s' (seen e) (marked e) ∧ Stood P M os v s' := by
   obtain ⟨t, A, hr⟩ := h
@@ -120,7 +121,7 @@ theorem Stood.goes (H : Host I img os hw) (W : Willing os) (h : Stood P M os u s
   exact ⟨_, s₃, ((h1.trans g1).trans f1).cast (List.append_nil _) g2.symm, f2⟩
 
 /-- The end of the program is that of the thread. -/
-theorem Stood.ends (H : Host I img os hw) (W : Willing os) (h : Stood P M os u s) (hs : u.Step none v)
+theorem Stood.ends (H : Host I img os hw) (W : Willing I os) (h : Stood P M os u s) (hs : u.Step none v)
     (hv : v.over = true) : ∃ tr s', Went img os hw s tr s' [] [] ∧ Gone s' := by
   obtain ⟨t, A, hr⟩ := h
   obtain ⟨tr₁, t₁, s₁, d₁, N₁, h1, h2, h3, h4, _⟩ := drive H W (strides hr) rfl rfl (A.same rfl)
@@ -141,7 +142,7 @@ theorem Stood.ends (H : Host I img os hw) (W : Willing os) (h : Stood P M os u s
   | given _ _ _ h | enter _ _ _ _ h | leave _ _ _ h => exact (stay h).elim
   | unmap _ _ _ _ _ h => exact (stay (h 0 0)).elim
   | held _ _ h | drop _ _ h | send _ _ _ _ _ _ _ h => cases (only h).1
-  | map _ _ _ _ _ _ h | look _ _ _ _ _ h => cases (only h.choose_spec.1).1
+  | map _ _ _ _ _ _ h | look _ _ _ _ _ h | wait _ _ _ _ _ h => cases (only h.choose_spec.1).1
   | exit hc hx _ _ h _ =>
     have hx : t₁.reg .rax = 4 := hx
     obtain ⟨r, hr, ha⟩ := W.ends s₁.hist t₁.args (t₁.view s₁.mem) s₁.mapped
@@ -159,30 +160,32 @@ theorem Stood.ends (H : Host I img os hw) (W : Willing os) (h : Stood P M os u s
       · rw [if_neg h0, if_neg h0, if_neg h0]
 
 /-- A machine that was just started comes to the first line. -/
-theorem starts {k : KCode} {ro : Nat → Role} {img : S.SImage} (H : Host (treeImg k) img os hw) (W : Willing os)
-    (hs : k.slots ≤ 2 ^ 28) (ht : By ro .no k) (hf : Fine (Sound M) (fun _ => True) Regs.zero k) (hc : Closes k)
-    {r : S.GReg → Nat} {f : S.Flags} (h1 : s.threads = fun j => if j = 0 then some (S.Thread.start r f) else none)
+theorem starts {k : KCode} {ro : Nat → Role} {img : S.SImage} (H : Host (treeImg k) img os hw)
+    (W : Willing (treeImg k) os) (hs : k.slots ≤ 2 ^ 28) (ht : By ro .no k)
+    (hf : Fine (Sound M) (fun _ => True) Regs.zero k) (hc : Closes k) (hl : Slack k ro) {r : S.GReg → Nat} {f : S.Flags}
+    (h1 : s.threads = fun j => if j = 0 then some (S.Thread.start r f) else none)
     (hm : ∀ x, s.mem x = 0) (h2 : s.mapped = os.loaded) (h3 : s.stopping = []) :
-    ∃ tr s', Went img os hw s tr s' [] [] ∧ Stood (treePlan k ro) M os (Mid.first k) s' := by
+    ∃ tr s', Went img os hw s tr s' [] [] ∧ Stood (treePlan k ro hl) M os (Mid.first k) s' := by
   have hd : owe (.first k.slots) = [] := by rw [Due.first]; split <;> rfl
   rw [← hd]
   refine arrives H W (t := S.Thread.start r f) ⟨h1, rfl, rfl, h3, fun g => word_lt _, rfl, rfl, ?_⟩
-    (start_arrives hs ht hf hc (fresh_start hm (by rw [h2]; exact H.own)))
+    (start_arrives hs ht hf hc hl (fresh_start hm (by rw [h2]; exact H.own)))
   rw [Due.first]
   split <;> exact h2
 
 /-- A crash, and the way to the first line again. -/
-theorem crashes {k : KCode} {ro : Nat → Role} {img : S.SImage} (H : Host (treeImg k) img os hw) (W : Willing os)
-    (hs : k.slots ≤ 2 ^ 28) (ht : By ro .no k) (hf : Fine (Sound M) (fun _ => True) Regs.zero k) (hc : Closes k)
-    (hh : hw.crashes = true) (h0 : ∃ t, s.threads = (fun j => if j = 0 then some t else none) ∧ t.entry = 0) :
-    ∃ tr s', Went img os hw s tr s' [crashExchange] [] ∧ Stood (treePlan k ro) M os (Mid.first k) s' := by
+theorem crashes {k : KCode} {ro : Nat → Role} {img : S.SImage} (H : Host (treeImg k) img os hw)
+    (W : Willing (treeImg k) os) (hs : k.slots ≤ 2 ^ 28) (ht : By ro .no k)
+    (hf : Fine (Sound M) (fun _ => True) Regs.zero k) (hc : Closes k) (hl : Slack k ro) (hh : hw.crashes = true)
+    (h0 : ∃ t, s.threads = (fun j => if j = 0 then some t else none) ∧ t.entry = 0) :
+    ∃ tr s', Went img os hw s tr s' [crashExchange] [] ∧ Stood (treePlan k ro hl) M os (Mid.first k) s' := by
   obtain ⟨s₁, h1⟩ : ∃ s₁, S.SStep img.code os hw s .crash s₁ := ⟨_, .crash hh⟩
   have h4 : ∃ r f, s₁.threads = (fun j => if j = 0 then some (S.Thread.start r f) else none) ∧ (∀ x, s₁.mem x = 0) ∧
       s₁.mapped = os.loaded ∧ s₁.stopping = [] := by
     cases h1
     exact ⟨_, _, rfl, fun x => if_neg (by rw [H.persistent]; exact nofun), rfl, rfl⟩
   obtain ⟨r, f, h5, h6, h7, h8⟩ := h4
-  obtain ⟨tr, s', h2, h3⟩ := starts (M := M) H W hs ht hf hc h5 h6 h7 h8
+  obtain ⟨tr, s', h2, h3⟩ := starts (M := M) H W hs ht hf hc hl h5 h6 h7 h8
   exact ⟨_, s', (Went.one (img := img) h1 ⟨h0, trivial⟩).trans h2, h3⟩
 
 end Gabbro.Core.Lang.M0a.OnS.Forward

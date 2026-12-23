@@ -238,14 +238,14 @@ theorem agree_grantRuns {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
     (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ i c d h, ((∃ a shp, (readX dom dR ua run).event i = some (.grant c d h a shp)) ∨
         ∃ shp, (readX dom dR ua run).event i = some (.share c d h shp)) → decl.outside c = false →
-      decl.outside d = false → (readX dom dR ua run).StartedAt d i ∧
-      (decl.device d = false → ∀ e shp, e < i → ((readX dom dR ua run).event e = some (.endCtx d shp) ∨
+      decl.outside d = false → decl.device d = false → (readX dom dR ua run).StartedAt d i ∧
+      (∀ e shp, e < i → ((readX dom dR ua run).event e = some (.endCtx d shp) ∨
           ∃ c₀ hs shp, (readX dom dR ua run).event e = some (.preempt c₀ d hs shp)) →
         ∃ k, e ≤ k ∧ k < i ∧ ((readX dom dR ua run).event k = some .crash ∨
           (readX dom dR ua run).event k = some .crashWarm)) := by
-  intro i c d h hev houtc hout
+  intro i c d h hev houtc hout hdev
   have hstate : i < run.length ∧ ((State.empty dom dR).after (run.take i)).started d = true ∧
-      (((State.empty dom dR).after (run.take i)).ended d = false ∨ decl.device d = true) := by
+      ((State.empty dom dR).after (run.take i)).ended d = false := by
     rcases hev with ⟨a, shp, hev⟩ | ⟨shp, hev⟩
     · obtain ⟨hk, hstep⟩ := reading_at (hev : (readRun (State.empty dom dR) [] run)[i]? = _)
       have ho := allSteps_at hoc hk
@@ -253,7 +253,7 @@ theorem agree_grantRuns {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
       cases r with
       | grant c' d' cap a' shp' =>
         cases hstep
-        exact ⟨hk, (ho houtc).2 hout⟩
+        exact ⟨hk, (ho houtc).2 hout hdev⟩
       | _ => cases hstep
     · obtain ⟨hk, hstep⟩ := reading_at (hev : (readRun (State.empty dom dR) [] run)[i]? = _)
       have ho := allSteps_at hoc hk
@@ -261,10 +261,10 @@ theorem agree_grantRuns {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
       cases r with
       | share c' d' cap shp' =>
         cases hstep
-        exact ⟨hk, (ho houtc).2 hout⟩
+        exact ⟨hk, (ho houtc).2 hout hdev⟩
       | _ => cases hstep
   obtain ⟨hk, hst, hend⟩ := hstate
-  refine ⟨?_, fun hdev e _shp he hee => ?_⟩
+  refine ⟨?_, fun e _shp he hee => ?_⟩
   · exact startedAt_of_started hres (Nat.le_of_lt hk) hst
   · have hended : ((State.empty dom dR).after (run.take (e + 1))).ended d = true := by
       rcases hee with hee | ⟨c₀, hs, _shp, hee⟩
@@ -279,7 +279,7 @@ theorem agree_grantRuns {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
         show (if d = d then true else _) = true
         rw [if_pos rfl]
     obtain ⟨k, h1, h2, h3⟩ := crash_between_of_ended hres hended (i - (e + 1)) (by omega)
-      (by rw [show e + 1 + (i - (e + 1)) = i by omega]; exact hend.resolve_right (fun h => by rw [h] at hdev; cases hdev))
+      (by rw [show e + 1 + (i - (e + 1)) = i by omega]; exact hend)
     refine ⟨k, by omega, by omega, ?_⟩
     rcases h3 with h3 | h3
     · exact Or.inl (reading_at_step h3)

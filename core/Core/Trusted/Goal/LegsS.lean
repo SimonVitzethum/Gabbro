@@ -32,7 +32,7 @@ def CodeModel.sdeclOf (M : CodeModel) (p : String) : S.SDecl :=
     terminates := d.terminates, expected := d.expected, privacy := d.privacy, guess := d.guess,
     qlabel := labelOfText p, durable := durableOfText p, switches := d.switches,
     device := fun c => (devicesOfText p).any fun dv => dv.2.1 == c, channel := d.channel,
-    openFrequency := opensFrequency p }
+    openFrequency := opensFrequency p, openTiming := opensTiming p }
 /-- The host contract `p` names in the catalogue; a text that names none has the generic one. -/
 def contractOf (p : String) : S.OsContract := (S.osCatalogue (osOfText p)).getD S.genericContract
 /-- The memory `p` is loaded with: what its image asks for, in whole pages of the user range; a file that asks for
@@ -88,11 +88,12 @@ def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
     (hw.faults = true → h.faults = true) ∧ (hw.cpuFaults = true → h.cpuFaults = true) ∧
     (∀ i, hw.retAddr i < 2 ^ 32) ∧
     (∀ i j, ((M.simage p).code i).isSome → ((M.simage p).code j).isSome → i < j → hw.retAddr i < hw.retAddr j) ∧
-    (5 ∈ M.rowsOfS p → hw.doit = true ∧ hw.valPrefetch = false ∧ hw.storeBypass = false) ∧
+    (5 ∈ M.rowsOfS p → hw.doit = true ∧ hw.valPrefetch = false) ∧
     (h.fixedFreq = true → hw.fixedFreq = true) ∧
     ((∃ i ∈ M.rowsOfS p, i % 32 = 10) → hw.specBarrier = true) ∧ ((∃ i ∈ M.rowsOfS p, i % 32 = 15) → hw.sampling =
       false ∧ hw.divStaleSafe = true) ∧
-    ((∃ i ∈ M.rowsOfS p, i % 32 = 12) → hw.specFollowsCode = true ∧ hw.rsbSafe = true ∧ hw.bhiSafe = true) ∧
+    ((∃ i ∈ M.rowsOfS p, i % 32 = 12) → hw.specFollowsCode = true ∧ hw.rsbSafe = true ∧
+      hw.bhiSafe = true ∧ hw.storeBypass = false) ∧
     ((∃ i ∈ M.rowsOfS p, i % 32 = 7) → hw.cpuFaults = false) ∧
     ((∃ i ∈ M.rowsOfS p, i % 32 = 18) → hw.imageIntact = true) ∧
     ((∃ i ∈ M.rowsOfS p, i % 32 = 28) → hw.monotonicClock = true) ∧

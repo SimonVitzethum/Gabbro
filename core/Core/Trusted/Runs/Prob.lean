@@ -318,9 +318,10 @@ def StepsWithoutEnd (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (c : Ctx
     bounds hold to the first crash/memory fault (taken exactly when hardware has them), every private source
     is differentially private over the whole run (sent messages with times, shared timing cells, enabled
     changes) against adversaries deciding from their view and alike but for one answer to it, and no such
-    adversary guesses a declared random secret above its declared probability over the whole run. -/
+    adversary guesses a declared random secret above its declared probability over the whole run (these two
+    where `kept`: in a text that names the timing of its operands open, on hardware where none shows). -/
 def ProbGuarantees (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Nat)
-    (within : List (Option CEv) → Prop) : Prop :=
+    (within : List (Option CEv) → Prop) (kept : Prop) : Prop :=
   (∀ q ws, decl.random q = ws → ws ≠ [] → 0 < ws.sum) ∧ ∀ A, A.ValidF hw.freshRandom code decl hw u₀ →
     (hw.freshRandom = true → A.OncePerAskF hw.freshRandom decl u₀) →
     (∀ h, ReachedF hw.freshRandom decl u₀ A h → within (h.map Prod.fst)) →
@@ -331,7 +332,7 @@ def ProbGuarantees (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Na
       probOfF hw.freshRandom decl u₀ A (fun h => StepsWithoutEnd code decl hw u₀ c n (beforeHw h)) k ≤ ε) ∧
     (∀ c b, decl.expected c = some b → ∀ k, expOfF hw.freshRandom decl u₀ A (fun h => (actsCount c (beforeHw h) : ℚ))
       k [] ≤ b) ∧
-    (∀ q p r A', decl.privacy q = some (p, r) → A.BlindF hw.freshRandom code decl hw u₀ ℓ →
+    (∀ q p r A', decl.privacy q = some (p, r) → kept → A.BlindF hw.freshRandom code decl hw u₀ ℓ →
       A'.ValidF hw.freshRandom code decl hw u₀ →
       (hw.freshRandom = true → A'.OncePerAskF hw.freshRandom decl u₀) →
       (∀ h, ReachedF hw.freshRandom decl u₀ A' h → within (h.map Prod.fst)) →
@@ -342,7 +343,7 @@ def ProbGuarantees (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Na
           enabledChanges code decl hw u₀ ℓ h)) k ≤
           (p : ℚ) / r * probOfF hw.freshRandom decl u₀ A' (fun h => T (sendsOf h, sendTimes hw h, sharedSeen hw h,
             enabledChanges code decl hw u₀ ℓ h)) k) ∧
-    (∀ q p r b, decl.guess q = some (p, r, b) → decl.random q ≠ [] → A.BlindF hw.freshRandom code decl hw u₀ ℓ →
+    (∀ q p r b, decl.guess q = some (p, r, b) → kept → decl.random q ≠ [] → A.BlindF hw.freshRandom code decl hw u₀ ℓ →
       ∀ (G : (List (Option CEv) × List (Ctx × Nat × Nat × Nat) × List ((Nat → Option Nat) × Nat) × List Nat) ×
           List ((Ctx → Prop) × Nat) → Nat) k,
         probOfF hw.freshRandom decl u₀ A (fun h => answersAll h ≤ b ∧

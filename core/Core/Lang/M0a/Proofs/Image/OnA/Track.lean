@@ -43,6 +43,12 @@ theorem Alive.asks (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive I T u
     cases hq
     obtain ⟨v', h7, _⟩ := h5
     exact ⟨rfl, v, v', h1, hv, h7⟩
+  | wait _ _ hx h3 _ h5 =>
+    rw [show t.reg .rax = _ from hx] at hq
+    rw [show S.genericContract.io.input 0 t.args = some (t.reg .rdi) from rfl, show t.reg .rdi = _ from h3] at hq
+    cases hq
+    obtain ⟨v', h7, _⟩ := h5
+    exact ⟨rfl, v, v', h1, hv, h7⟩
 
 /-- What a thread that asks in a step does. -/
 theorem asks_step {i c q : Nat} (h : sAsks img tr i c q) (hi : tr[i]? = some (s, e))

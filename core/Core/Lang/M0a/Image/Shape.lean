@@ -151,9 +151,11 @@ def freeI (a n : Nat) : SCode :=
 def sendI (z v c : Nat) : SCode :=
   plain [.movRI .rdi (S.word c), getI .rsi z, getI .rdx v, .movRI .rax 1, .syscall]
 
-/-- *take m p*: call 9, which leaves in `rdx` whether there was an answer. -/
+/-- *take m p*: call 9, which leaves in `rdx` whether there was an answer. Where the answer goes into the register of
+    its own question the program waits for it: call 0 blocks until there is one, or until a signal ends it with
+    `2 ^ 64 - 4`. -/
 def takeI (m p : Nat) : SCode :=
-  plain [getI .rdi p, .movRI .rsi 0, .movRI .rdx 1, .movRI .rax 9, .syscall, putI m .rax]
+  plain [getI .rdi p, .movRI .rsi 0, .movRI .rdx 1, .movRI .rax (if m = p then 0 else 9), .syscall, putI m .rax]
 
 /-- *msgPresent h m*, the line after the `take`. -/
 def presentI (h : Nat) : SCode := plain [putI h .rdx]

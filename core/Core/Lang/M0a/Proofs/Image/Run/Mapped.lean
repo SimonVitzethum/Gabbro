@@ -86,7 +86,7 @@ theorem Mapped.reaches (h : Mapped I u d s.mapped) (hf : I.own ≤ 2 ^ 28) {a : 
 structure Alive (I : Img) (T : Mid → Due → Pt → Prop) (u : Mid) (d : Due) (t : S.Thread) (s : S.SState) : Prop where
   only : s.threads = fun j => if j = 0 then some t else none
   entry : t.entry = 0
-  awake : t.blocked = false
+  awake : t.blocked = true → I.waits
   still : s.stopping = []
   small : ∀ g, t.reg g < 2 ^ 64
   kept : Mapped I u d s.mapped
@@ -120,8 +120,8 @@ theorem Alive.exec (h : Alive I T u d t s) (hf : hw.freeTold = fun _ _ => false)
     (hl : ∀ fr, Leads I T v d' ((ptOf t s).after fr i)) : Alive I T v d' t' s' := by
   obtain ⟨e1, e2, e3, e4, fr, e5⟩ := exec_pt (mp := s.mapped) hf he hi
   have hp : ptOf t' s' = (ptOf t s).after fr i := by rw [ptOf, h2, h3, e1]; exact e5
-  refine ⟨h1.trans (funext fun j => ?_), e4.trans h.entry, e3.trans h.awake, h4.trans h.still, ?_, by rw [h3]; exact hk,
-    fun _ => by rw [hp]; exact hl fr, fun h => ?_, fun h => ?_⟩
+  refine ⟨h1.trans (funext fun j => ?_), e4.trans h.entry, fun hb => h.awake (e3 ▸ hb), h4.trans h.still, ?_,
+    by rw [h3]; exact hk, fun _ => by rw [hp]; exact hl fr, fun h => ?_, fun h => ?_⟩
   · rw [h.only]
     show (if j = 0 then some t' else if j = 0 then some t else none) = if j = 0 then some t' else none
     by_cases h0 : j = 0
@@ -158,7 +158,7 @@ structure Runs (I : Img) (T : Mid → Due → Pt → Prop) (o : Mid) (d₀ : Due
 theorem Alive.first {d₀ : Due} (R : Runs I T o d₀) (H : Host I img os hw) {r : S.GReg → Nat} {f : S.Flags}
     (h1 : s.threads = fun j => if j = 0 then some (S.Thread.start r f) else none) (hm : ∀ x, s.mem x = 0)
     (h2 : s.mapped = os.loaded) (h3 : s.stopping = []) : Alive I T o d₀ (S.Thread.start r f) s := by
-  refine ⟨h1, rfl, rfl, h3, fun g => word_lt _, ⟨?_, by rw [h2]; exact H.own, fun b n h => absurd h (R.plain b n).2⟩,
+  refine ⟨h1, rfl, nofun, h3, fun g => word_lt _, ⟨?_, by rw [h2]; exact H.own, fun b n h => absurd h (R.plain b n).2⟩,
     fun _ => R.first _ (fresh_start hm (by rw [h2]; exact H.own)), nofun, nofun⟩
   rw [R.empty]
   exact nofun

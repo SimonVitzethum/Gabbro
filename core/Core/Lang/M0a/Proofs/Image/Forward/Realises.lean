@@ -85,7 +85,7 @@ theorem prog_forth (hp : p.Ok) {h : Hw} {w : Loc → Nat} {es : List (Option CEv
         sOutsideBytes tr party = (aOutsideWrites (emitted CEv.emit es) party).flatMap wordBytes) ∧
       (∀ c, (M.decl p.text).outside c = false → (M.sdeclOf p.text).device c = false →
         sMarksOf (M.simage p.text) tr c = aMarksOf (emitted CEv.emit es) c) ∧ M.EndRel p.text tr s u := by
-  obtain ⟨ro, F⟩ := prog_shadow M hr ho hp hh
+  obtain ⟨ro, _, F⟩ := prog_shadow M hr ho hp hh
   rw [hcr] at F
   have H := prog_fits hp hsel
   have main := fun es ha => follows H F (start_begins (dom := domainsOfText p.text) (w := w)) rfl es ha

@@ -307,14 +307,15 @@ def observations (hw : SHw) (ℓ : Nat) (tr : STrace) : List SObs :=
     seen ++ stored ++ osStored ++ given ++ drained ++ micro ++ outRead
 
 /-- What the observer at `ℓ` sees on the hardware `hw`: the operands of arithmetic and comparisons and the words memory
-accesses move, except where
-    the hardware's time is independent of its data (`SHw.doit`), its clock frequency is fixed (`SHw.fixedFreq`) or the
-    text names that channel open (`SDecl.openFrequency`: then nothing is claimed of it), no prefetcher follows values
-    (`SHw.valPrefetch`), and no co-resident party samples the buffers (`SHw.sampling`); the bytes the host reads always
-    appear. Data-independent cycles alone hide neither a frequency channel nor value-following prefetch. -/
+    accesses move, except where no co-resident party samples the buffers (`SHw.sampling`) and either the text names the
+    channel through the time of its operands open (`SDecl.openTiming`) or the hardware's time is independent of its data
+    (`SHw.doit`), its clock frequency is fixed (`SHw.fixedFreq`) or the text names that channel open
+    (`SDecl.openFrequency`), and no prefetcher follows values (`SHw.valPrefetch`); the bytes the host reads always
+    appear. -/
 def observe (hw : SHw) (ℓ : Nat) (tr : STrace) : List SObs :=
   (observations img hw ℓ tr).filter fun o =>
-    !(hw.doit && !hw.sampling && (hw.fixedFreq || img.decl.openFrequency) && !hw.valPrefetch &&
+    !(!hw.sampling && (img.decl.openTiming ||
+        hw.doit && (hw.fixedFreq || img.decl.openFrequency) && !hw.valPrefetch) &&
       match o with | .aluOp .. | .valOp .. => true | _ => false)
 
 /-- The arguments of call `n` as a host with a blind output path answers from them: the payload of an output

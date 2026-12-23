@@ -21,7 +21,7 @@ def Stood (P : Plan I) (M : Nat) (os : S.Os) (u : Mid) (s : S.SState) : Prop :=
   ∃ t, At os u .no t s ∧ Rel P M u .no (ptOf t s)
 
 /-- The machine does the step `e`, and may be before the next line still. -/
-theorem act (H : Host I img os hw) (W : Willing os) (hu : u.over = false) (hv : v.over = false) (A : At os u d t s)
+theorem act (H : Host I img os hw) (W : Willing I os) (hu : u.over = false) (hv : v.over = false) (A : At os u d t s)
     (ho : owe d = []) (h : Act P M u d (ptOf t s)) (hs : u.Step e v) (hcan : Can s.mapped e) :
     ∃ tr t' s' d' N, Went img os hw s tr s' (seen e) N ∧ marked e = N ++ owe d' ∧ At os v d' t' s' ∧
       Arrives P M v d' (ptOf t' s') := by
@@ -126,6 +126,38 @@ theorem act (H : Host I img os hw) (W : Willing os) (hu : u.over = false) (hv : 
       rfl
     rw [this, show t.reg .rdi = c from h1, show t.reg .rsi = c from h2, show t.reg .rdx = x from h3]
     rfl
+  | @wait _ q hc hw' hx h1 hy hz =>
+    have h0 : t.reg .rax = 0 := hx
+    have word : ∀ r, r < 2 ^ 64 → e = some (.look q (some r)) → ∃ tr t' s' d' N, Went img os hw s tr s' (seen e) N ∧
+        marked e = N ++ owe d' ∧ At os v d' t' s' ∧ Arrives P M v d' (ptOf t' s') := by
+      rintro r hr rfl
+      obtain ⟨w, h, ht⟩ := hy r hr
+      have : v = w := by
+        rcases step_det hs h with h | ⟨n, h | ⟨_, h⟩, _⟩ | ⟨_, x, y, h5, h6, h7⟩
+        · exact h.2
+        · cases h
+        · cases h
+        · cases h5; cases h6; exact absurd rfl h7
+      subst this
+      obtain ⟨tr, t', s', c, e, h2, h3, h4⟩ := A.woken H hc hw' h0 hr (W.wakes _ _ _ _ _ hr)
+        (rooms h.rooms_eq A.maps)
+      refine ⟨tr, t', s', .no, [], h2.cast ?_ rfl, rfl, h3, h4 ▸ (ht c e).2⟩
+      rw [show t.reg .rdi = q from h1]
+      rfl
+    obtain ⟨w, h, ht⟩ := hz
+    rcases step_det hs h with ⟨rfl, rfl⟩ | ⟨n, _, h | ⟨_, h⟩, _⟩ | ⟨q', x, y, h2, h3, h4⟩
+    · obtain ⟨tr, t', s', c, e, h2, h3, h4, _⟩ := A.broken H hc hw' h0 (W.breaks hw') (rooms h.rooms_eq A.maps)
+      exact ⟨tr, t', s', .no, [], h2, rfl, h3, h4 ▸ (ht c e).2⟩
+    · cases h
+    · cases h
+    · cases h3
+      cases x with
+      | none => exact absurd rfl h4
+      | some r =>
+        subst h2
+        refine word r ?_ rfl
+        cases hs with
+        | take h => exact h r rfl
   | @look _ q hc hx h1 h3 hy hz =>
     have h4 : t.reg .rdx ≠ 0 := by rw [show t.reg .rdx = 1 from h3]; exact nofun
     -- the answer chosen, or none

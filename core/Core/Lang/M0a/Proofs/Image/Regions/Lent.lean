@@ -164,11 +164,12 @@ theorem Lent.step (L : Lent M tr img i u d) (H : Host I img os hw) (hL : Ledger 
         exact congrArg some (Prod.ext h2 h3)
       · exact (show c ∈ u'.rooms from hv.symm ▸ hc)
     | send h1 _ _ hs => exact go (by rw [h1]; exact H.maps_other (by omega) (by omega) _ _) rfl hs.rooms_eq
-    | look h1 _ _ hs => exact go (by rw [h1]; exact H.maps_other (by omega) (by omega) _ _) rfl hs.rooms_eq
+    | look h1 _ _ hs | wait h1 _ hs =>
+      exact go (by rw [h1]; exact H.maps_other (by omega) (by omega) _ _) rfl hs.rooms_eq
     | exit h1 h2 _ hs =>
       refine go (by rw [h1]; exact H.maps_other (by omega) (by omega) _ _) ?_ hs.rooms_eq
       rcases h2 with rfl | ⟨rfl, _⟩ <;> rfl
-  | miss he _ _ _ _ _ _ hv hs =>
+  | miss he _ _ _ _ _ _ hv hs | intr _ he _ _ _ _ _ hv hs =>
     obtain ⟨h1, h2⟩ := same rfl (hs.rooms_eq.trans (quiets_rooms hv))
     exact L.quiet hq (by rw [he]; exact nofun) h1 h2
 

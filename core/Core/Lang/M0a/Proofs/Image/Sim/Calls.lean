@@ -59,13 +59,76 @@ theorem ask_form {z : Nat} (h : Rel P M ⟨R, B, L, .atom (.ask z) k, K, false�
   exact ⟨_, .ask, trivial, rfl, rfl, Mid.Step.fine (u := ⟨R, B, L, _, _, _⟩) .ask h.fine rfl,
     ⟨.no, h.next p rfl, trivial⟩, h.holds⟩
 
+/-- *take m m*: the thread waits, until there is an answer or a signal ends the call. -/
+theorem wait_form {m : Nat} {o o' : Owed} (h : Starts P M R B L (.take m m) k K p o o') (ho : o = .asks m)
+    (ho' : o' = .waits m) (hm : P.Is m .loose) :
+    Leads I (Next P M p.rip) ⟨R, B, L, .atom (.take m m) k, K, false⟩ .no p := by
+  subst ho ho'
+  have hs := h.stand
+  rw [Atom.image, takeI, if_pos rfl] at hs
+  refine fetch_leads (t := P.tmp) h.holds.fixed hm.placed rfl h.owes (h.holds.words.num m) hs.1
+    fun q1 k1 r1 e1 _ => ?_
+  refine num_leads (t := P.tmp) rfl (by rw [r1]; exact hs.2.1) fun q2 k2 r2 _ f2 => ?_
+  refine num_leads (t := P.tmp) rfl (by rw [r2, r1]; exact hs.2.2.1) fun q3 k3 r3 e3 f3 => ?_
+  refine num_leads (t := P.tmp) rfl (by rw [r3, r2, r1]; exact hs.2.2.2.1) fun q4 k4 r4 e4 f4 => ?_
+  have H4 := (((h.holds.frame k1).frame k2).frame k3).frame k4
+  have hdx : q4.reg .rdx = 1 := (f4 .rdx nofun).trans (e3.trans (word_small one_word))
+  -- what ended the call is kept, and the flag says that something did
+  have last : ∀ (w : Option Nat) (hw : ∀ y ∈ w, y < wordBound) (n c e : Nat), n < 2 ^ 64 →
+      (w = some n ∨ w = none ∧ n = 2 ^ 64 - 4) →
+      Leads I (Next P M p.rip) ⟨R.setMsg m w, B, L, k, K, false⟩ .no (q4.answer n c e) := fun w hw n c e hn hwn => by
+    have hf := H4.frame (frame_answer (r := n) (c := c) (e := e))
+    have hr0 : (q4.answer n c e).rip = p.rip + 5 := by show q4.rip + 1 = _; rw [r4, r3, r2, r1]
+    have ha : (q4.answer n c e).reg .rax = n := word_small hn
+    refine put_leads hf.fixed hm.placed (by rw [hr0]; exact hs.2.2.2.2.2.1) ?_
+    rw [ha]
+    have hr : ((q4.answer n c e).put m n).next.rip = p.rip + 6 := by
+      show ((q4.answer n c e).put m n).rip + 1 = _
+      rw [put_rip, hr0]
+    refine close' (n := 6) (Mid.Step.fine (u := ⟨R, B, L, _, _, _⟩) (.take hw) h.fine rfl) (h.next _ hr) ?_
+      ((hf.setLoose hm hn (h.holds.words.setMsg m hw) rfl (fun _ _ => rfl) fun x hx => if_neg hx).frame frame_next) hr
+      (Nat.succ_ne_zero _)
+    refine ⟨?_, ?_⟩
+    · show ((q4.answer n c e).put m n).reg .rdx = 1
+      rw [put_reg rfl]
+      exact hdx
+    · show Heard _ m (seat ((q4.answer n c e).put m n) m)
+      rw [seat_put hn]
+      have h1 : (R.setMsg m w).msg m = w := if_pos rfl
+      exact ⟨hn, by rw [h1]; exact hwn⟩
+  refine .take (.wait (q := R.num m) (by rw [r4, r3, r2, r1]; exact hs.2.2.2.2.1) (P.waits m hm.1 hm.2.1).1 e4 ?_
+    (fun w hw => ?_) ⟨_, .take nofun, fun c e => last none nofun _ c e (Nat.sub_lt (Nat.two_pow_pos 64)
+      (Nat.succ_pos 3)) (.inr ⟨rfl, rfl⟩)⟩)
+  · rw [f4 .rdi nofun, f3 .rdi nofun, f2 .rdi nofun, e1]
+  · have hw' : ∀ y ∈ some w, y < wordBound := fun y hy => by cases hy; exact hw
+    exact ⟨_, .take hw', fun c e => last _ hw' w c e hw (.inl rfl)⟩
+
+/-- A thread at the line *take m m* comes to the call that waits, by instructions only. -/
+theorem wait_ready {w : Mid} {m : Nat} (h : Rel P M ⟨R, B, L, .atom (.take m m) k, K, false⟩ d p) :
+    Leads I (fun _ e q => e = .no ∧ I.code q.rip = some (.syscall, none) ∧ I.waits ∧ q.reg .rax = 0) w d p := by
+  obtain ⟨rfl, o, o', h⟩ := h.starts nofun
+  rcases h.fit with ⟨_, _, hm, hx⟩ | ⟨ho, _, _, hm⟩
+  · exact absurd rfl (hm.ne hx nofun)
+  subst ho
+  have hs := h.stand
+  rw [Atom.image, takeI, if_pos rfl] at hs
+  refine fetch_leads (t := P.tmp) h.holds.fixed hm.placed rfl h.owes (h.holds.words.num m) hs.1
+    fun q1 _ r1 _ _ => ?_
+  refine num_leads (t := P.tmp) rfl (by rw [r1]; exact hs.2.1) fun q2 _ r2 _ _ => ?_
+  refine num_leads (t := P.tmp) rfl (by rw [r2, r1]; exact hs.2.2.1) fun q3 _ r3 _ _ => ?_
+  refine num_leads (t := P.tmp) rfl (by rw [r3, r2, r1]; exact hs.2.2.2.1) fun q4 _ r4 e4 _ => ?_
+  exact .here ⟨rfl, by rw [r4, r3, r2, r1]; exact hs.2.2.2.2.1, (P.waits m hm.1 hm.2.1).1, e4⟩
+
 /-- *take m p*. -/
 theorem take_form {m x : Nat} (h : Rel P M ⟨R, B, L, .atom (.take m x) k, K, false⟩ d p) :
     Leads I (Next P M p.rip) ⟨R, B, L, .atom (.take m x) k, K, false⟩ d p := by
   obtain ⟨rfl, o, o', h⟩ := h.starts nofun
-  obtain ⟨_, ho', hm, hx⟩ := h.fit
+  rcases h.fit with ⟨_, ho', hm, hx⟩ | ⟨ho, ho', rfl, hm⟩
+  swap
+  · exact wait_form h ho ho' hm
   subst ho'
   have hs := h.stand
+  rw [Atom.image, takeI, if_neg (hm.ne hx nofun)] at hs
   refine fetch_leads (t := P.tmp) h.holds.fixed hx.placed rfl (h.holds.num x hx) (h.holds.words.num x) hs.1
     fun q1 k1 r1 e1 _ => ?_
   refine num_leads (t := P.tmp) rfl (by rw [r1]; exact hs.2.1) fun q2 k2 r2 _ f2 => ?_

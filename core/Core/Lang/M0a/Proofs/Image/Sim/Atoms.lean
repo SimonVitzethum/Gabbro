@@ -128,11 +128,32 @@ theorem load_form {x c i : Nat} (h : Rel P M ⟨R, B, L, .atom (.load x c i) k, 
 theorem payload_form {x m : Nat} (h : Rel P M ⟨R, B, L, .atom (.payload x m) k, K, false⟩ d p) :
     Leads I (Next P M p.rip) ⟨R, B, L, .atom (.payload x m) k, K, false⟩ d p := by
   obtain ⟨rfl, o, o', h⟩ := h.starts nofun
-  obtain ⟨_, ho', hx, hm⟩ := h.fit
   have hv : (R.msg m).getD 0 < 2 ^ 64 := by
     cases hw : R.msg m with
     | none => exact Nat.two_pow_pos 64
     | some w => exact h.holds.words.msg m w hw
+  rcases h.fit with ⟨_, ho', hx, hm⟩ | ⟨ho, ho', hn, hx, hm⟩
+  swap
+  · -- the word of a wait
+    subst ho'
+    have hO := h.owes
+    rw [ho] at hO
+    refine fetch_leads (t := P.tmp) h.holds.fixed hm.placed rfl rfl hO.2.1 h.stand.1 fun q k1 r1 e1 f1 => ?_
+    refine put_leads (h.holds.frame k1).fixed hx.placed (by rw [r1]; exact h.stand.2.1) ?_
+    rw [e1]
+    have hr : (q.put x (seat p m)).next.rip = p.rip + 2 := by
+      show (q.put x (seat p m)).rip + 1 = _
+      rw [put_rip, r1]
+    refine close (n := 2) .payload trivial h.fine (h.next _ hr) ?_ (((h.holds.frame k1).setLoose hx hO.2.1
+      (h.holds.words.set x _) rfl (fun y hy => set_num_ne R _ hy) fun _ _ => rfl).frame frame_next) hr
+      (Nat.succ_ne_zero _)
+    refine ⟨?_, ?_, set_val x hv⟩
+    · show (q.put x (seat p m)).reg .rdx = 1
+      rw [put_reg rfl, f1 .rdx nofun]
+      exact hO.1
+    · show Heard _ m (seat (q.put x (seat p m)) x)
+      rw [seat_put hO.2.1]
+      exact hO.2
   refine fetch_leads (t := P.tmp) h.holds.fixed hm.placed rfl (h.holds.msg m hm) hv h.stand.1 fun q k1 r1 e1 _ => ?_
   exact put_close (n := 1) h.fine .payload trivial ho' e1 hv hx (h.holds.frame k1)
     (by rw [r1]; exact h.stand.2.1) r1 h.next
@@ -141,8 +162,29 @@ theorem payload_form {x m : Nat} (h : Rel P M ⟨R, B, L, .atom (.payload x m) k
 theorem present_form {x m : Nat} (h : Rel P M ⟨R, B, L, .atom (.present x m) k, K, false⟩ d p) :
     Leads I (Next P M p.rip) ⟨R, B, L, .atom (.present x m) k, K, false⟩ d p := by
   obtain ⟨rfl, o, o', h⟩ := h.starts nofun
-  obtain ⟨ho, ho', hx⟩ := h.fit
   have hO := h.owes
+  rcases h.fit with ⟨ho, ho', hx⟩ | ⟨y, ho, ho', hn, hx⟩
+  swap
+  · -- the thread holds that there was an answer, whatever ended the wait
+    subst ho'
+    rw [ho] at hO
+    obtain ⟨h1, ⟨h2, h3⟩, h4⟩ := hO
+    refine put_leads h.holds.fixed hx.placed h.stand.1 ?_
+    rw [h1]
+    have hr : (p.put x 1).next.rip = p.rip + 1 := by
+      show (p.put x 1).rip + 1 = _
+      rw [put_rip]
+    have hy : seat (p.put x 1).next y = seat p y := seat_other (Ne.symm hn)
+    refine close (n := 1) .present trivial h.fine (h.next _ hr) ?_ ((h.holds.setLoose hx one_word
+      (h.holds.words.set x _) rfl (fun y hy => set_num_ne R _ hy) fun _ _ => rfl).frame frame_next) hr
+      (Nat.succ_ne_zero _)
+    refine ⟨hn, seat_put one_word, by rw [hy]; exact h2, ?_⟩
+    rw [hy, set_num_ne R _ (Ne.symm hn), h4]
+    rcases h3 with h3 | ⟨h3, h5⟩
+    · rw [h3]
+      exact .inl ⟨set_val x one_word, rfl⟩
+    · rw [h3]
+      exact .inr ⟨set_val x (Nat.two_pow_pos 64), rfl, h5⟩
   rw [ho] at hO
   exact put_close (n := 0) h.fine .present trivial ho' hO (by split <;> exact Nat.le_of_ble_eq_true rfl) hx h.holds
     h.stand.1 rfl h.next

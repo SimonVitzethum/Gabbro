@@ -116,6 +116,9 @@ def CodeModel.execsBFrom (M : CodeModel) (p : String) (h : Hw) (t0 : Ctx → TCt
       shp = (M.decl p).clearance c) ∧
     ∀ i c d h shp, x.event i = some (.share c d h shp) → (M.decl p).outside c = true →
       shp = (M.decl p).clearance c
+/-- What the two-run legs ask of the hardware where text `p` names the channel through the time of its operands open:
+    that no operand moves a duration or a trace (row 5). A text that selects the row has it from there. -/
+def timeKept (p : String) (h : Hw) : Prop := opensTiming p = true → (catalogue 5).holds h
 /-- The set of executions `E h` of program `p` is noninterferent at observer level `ℓ` under the declared
     outside parties, clearances, releases and domain levels and the confinement of the hardware choice `h`. -/
 def CodeModel.Secure (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) (E : Hw → Execution → Prop) : Prop :=

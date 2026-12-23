@@ -80,6 +80,18 @@ theorem pin_frequency {ds : List DeclLine} (h : ds.all pinLine = true) : opensFr
   have h1 := List.all_eq_true.mp h d hd
   cases d <;> first | exact Bool.false_ne_true | cases h1
 
+/-- Nor through the time of its operands. -/
+theorem pin_openTiming {ds : List DeclLine} (h : ds.all pinLine = true) : opensTiming (printDeclText ds) = false := by
+  unfold opensTiming
+  rw [pin_declLines h]
+  refine List.any_eq_false.mpr fun d hd => ?_
+  have h1 := List.all_eq_true.mp h d hd
+  cases d <;> first | exact Bool.false_ne_true | cases h1
+
+theorem pin_timing {ds : List DeclLine} (h : ds.all pinLine = true) (hk : (rowsOfLines ds).contains 5 = true) :
+    TimingStated (printDeclText ds) :=
+  ⟨fun _ => pin_openTiming h, fun _ => pin_row h hk⟩
+
 theorem pin_stated {ds : List DeclLine} (h : ds.all pinLine = true) (hk : (rowsOfLines ds).contains 37 = true) :
     FrequencyStated (printDeclText ds) :=
   ⟨fun _ => pin_frequency h, fun _ => pin_row h hk⟩

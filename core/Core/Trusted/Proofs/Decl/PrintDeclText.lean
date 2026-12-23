@@ -137,10 +137,12 @@ theorem wordOk_declWordsOf (d : DeclLine) {w : List Char} (hw : w ∈ declWordsO
     simp only [declWordsOf, List.mem_cons, List.not_mem_nil, or_false] at hw
     rcases hw with rfl
     · exact wordOk_deterministic_word
-  | openFrequency =>
+  | opens timing =>
     simp only [declWordsOf, List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl
-    exact wordOk_openfrequency_word
+    subst hw
+    cases timing
+    · exact wordOk_openfrequency_word
+    · exact wordOk_opentiming_word
   | recover atoms =>
     simp only [declWordsOf, List.mem_cons, List.not_mem_nil, or_false] at hw
     rcases hw with rfl|hw
@@ -268,7 +270,7 @@ theorem headerLine_joinWords_printDeclWords (d : DeclLine) :
     simp only [isAssignHead, hno, Bool.false_and]
   simp only [headerLine, hhead, ↓reduceIte]
   rw [wordsOf_printDeclWords, printDeclWords]
-  cases d <;> first | rfl | (cases ‹Option Nat› <;> rfl)
+  cases d <;> first | rfl | (cases ‹Option Nat› <;> rfl) | (cases ‹Bool› <;> rfl)
 
 theorem takeWhile_all_true {p : List Char → Bool} {ls : List (List Char)}
     (h : ∀ l ∈ ls, p l = true) : ls.takeWhile p = ls := by

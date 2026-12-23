@@ -422,7 +422,7 @@ abbrev AdversaryB.BlindF (freshRandom : Bool) (E : Execution → Prop) (decl : D
     replaying/correlated included). -/
 def ProbGuaranteesB (E : Execution → Prop) (decl : Decl) (shared : Nat → Bool) (wall : List (Ctx × Nat) → Nat) (isolated
   : Nat → Bool) (freshRandom : Bool) (ℓ : Nat)
-    (dom0 : Ctx → Nat) : Prop :=
+    (dom0 : Ctx → Nat) (kept : Prop) : Prop :=
   (∀ q ws, decl.random q = ws → ws ≠ [] → 0 < ws.sum) ∧ ∀ A : AdversaryB, A.ValidF freshRandom E decl dom0 →
     (freshRandom = true → A.OncePerAskF freshRandom decl dom0) →
     (∀ c n p r, (c, n, p, r) ∈ decl.ends → ∀ k,
@@ -432,7 +432,7 @@ def ProbGuaranteesB (E : Execution → Prop) (decl : Decl) (shared : Nat → Boo
       probBF freshRandom decl dom0 A (fun h => StepsWithoutEndB E decl.outside dom0 c n (beforeHwB h)) k ≤ ε) ∧
     (∀ c b, decl.expected c = some b → ∀ k,
       expBF freshRandom decl dom0 A (fun h => ((lastExec dom0 (beforeHwB h)).actsOf c : ℚ)) k ≤ b) ∧
-    (∀ q p r A', decl.privacy q = some (p, r) → A.BlindF freshRandom E decl shared wall isolated ℓ dom0 →
+    (∀ q p r A', decl.privacy q = some (p, r) → kept → A.BlindF freshRandom E decl shared wall isolated ℓ dom0 →
       A'.ValidF freshRandom E decl dom0 →
       (freshRandom = true → A'.OncePerAskF freshRandom decl dom0) →
       A'.BlindF freshRandom E decl shared wall isolated ℓ dom0 →
@@ -444,7 +444,7 @@ def ProbGuaranteesB (E : Execution → Prop) (decl : Decl) (shared : Nat → Boo
           (p : ℚ) / r * probBF freshRandom decl dom0 A' (fun h => T ((lastExec dom0 h).sends,
             (lastExec dom0 h).sendTimes wall isolated, (lastExec dom0 h).sharedSeen shared wall,
             enabledChangesB E decl wall isolated ℓ dom0 h)) k) ∧
-    (∀ q p r b, decl.guess q = some (p, r, b) → decl.random q ≠ [] →
+    (∀ q p r b, decl.guess q = some (p, r, b) → kept → decl.random q ≠ [] →
       A.BlindF freshRandom E decl shared wall isolated ℓ dom0 →
       ∀ (G : List (List (Option (Ev × Bool)) × List (Ctx × Nat × Nat × Nat) × List ((Nat → Option Nat) × Nat) ×
           List Nat) × List ((Ctx → Prop) × Nat) → Nat) k,

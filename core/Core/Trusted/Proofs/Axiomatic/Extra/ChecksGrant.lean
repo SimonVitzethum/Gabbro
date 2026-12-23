@@ -46,7 +46,7 @@ def sharesRun (evs : List Ev) : Bool :=
 
 theorem outsideCleared_of {hw : Hw} (h : grantsRun evs = true) (hs : sharesRun evs = true) (cl : Ctx → Nat) :
     OutsideCleared (Execution.ofList evs dom) hw (fun _ => false) cl := by
-  refine ⟨fun i c d hh _ _ ho => (by rcases ho with h | h <;> cases h), fun i c d hh he _ _ => ?_,
+  refine ⟨fun i c d hh _ _ ho => (by rcases ho with h | h <;> cases h), fun i c d hh he _ _ _ => ?_,
     fun _ _ _ _ _ => rfl, fun _ _ _ _ _ _ => rfl⟩
   have hg : grantRunsAt evs i d = true := by
     rcases he with ⟨a, shp, he⟩ | ⟨shp, he⟩
@@ -61,7 +61,7 @@ theorem outsideCleared_of {hw : Hw} (h : grantsRun evs = true) (hs : sharesRun e
   simp only [grantRunsAt, Bool.and_eq_true, Bool.or_eq_true, List.any_eq_true, List.all_eq_true,
     List.mem_range, decide_eq_true_eq] at hg
   obtain ⟨h0, hend⟩ := hg
-  refine ⟨?_, fun _ e _shp he hee => ?_⟩
+  refine ⟨?_, fun e _shp he hee => ?_⟩
   · rcases h0 with h0 | ⟨s, hs, hsp, hnc⟩
     · exact Or.inl h0
     · obtain ⟨c₀, dm, hes⟩ := spawnedCtx_some hsp

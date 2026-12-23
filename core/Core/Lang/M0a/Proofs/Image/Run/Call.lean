@@ -58,6 +58,12 @@ theorem Host.stores (H : Host I img os hw) {hist n args view mapped r ps} (h : o
   rw [hio] at h1
   cases h1
 
+/-- Call `0` waits. -/
+theorem Host.blocks_zero (H : Host I img os hw) (h0 : t.reg .rax = 0) : os.blocks (t.reg .rax) t.args = true := by
+  obtain ⟨c, hk, hio, _⟩ := H.keeps
+  rw [hk.blocksAgree, hio]
+  exact beq_iff_eq.mpr h0
+
 /-- What a call of a thread of context `0` exchanges. -/
 theorem shown_call (H : Host I img os hw) (h : Alive I T u d t s) {n : Nat} (h8 : n ≠ 8) (args : List Nat) (r : Nat) :
     shownBy img (s, .call 0 n args r []) =
@@ -94,6 +100,18 @@ theorem miss_mark (H : Host I img os hw) (h : Alive I T u d t s) (hc : I.code t.
   show (img.ann t.rip).map _ = _
   cases img.ann t.rip <;> rfl
 
+theorem intr_mark (H : Host I img os hw) (h : Alive I T u d t s) (hc : I.code t.rip = some (.syscall, none)) :
+    markBy img 0 (s, .intr 0) = none := by
+  refine (op_mark H h (r := t.rip) rfl rfl ?_ hc).trans rfl
+  show (s.threads 0).bind (fun t => (img.ann t.rip).map fun o => o.read t) = _
+  rw [h.zero]
+  show (img.ann t.rip).map _ = _
+  cases img.ann t.rip <;> rfl
+
+theorem wait_mark : markBy img 0 (s, .wait 0) = none := by
+  rw [markBy]
+  exact ite_self _
+
 /-- The machine after an answered call. -/
 theorem Alive.called (H : Host I img os hw) (h : Alive I T u d t s) (h3 : t.reg .rax ≠ 3) (h8 : t.reg .rax ≠ 8)
     {d' : Due} (hk : Mapped I v d' (mappedAfter os t r s.mapped))
@@ -103,7 +121,7 @@ theorem Alive.called (H : Host I img os hw) (h : Alive I T u d t s) (h3 : t.reg 
     Alive I T v d' (answered os hw t r) (S.callState os hw s 0 t r []) := by
   obtain ⟨e1, e2, e3, _⟩ := call_state H (s := s) (k := 0) (r := r) h3 h8
   obtain ⟨c, e, e5⟩ := call_pt H (s := s) (k := 0) (r := r) h3 h8 h.small
-  refine ⟨e1.trans (funext fun j => ?_), h.entry, rfl, e2.trans h.still, ?_, by rw [e3]; exact hk,
+  refine ⟨e1.trans (funext fun j => ?_), h.entry, nofun, e2.trans h.still, ?_, by rw [e3]; exact hk,
     fun hd => by rw [e5]; exact hl hd c e, fun h => (ho h).1, fun h => (ho h).2⟩
   · rw [h.only]
     show (if j = 0 then some (answered os hw t r) else if j = 0 then some t else none) = _
@@ -305,6 +323,28 @@ theorem Alive.calls (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive I T 
       have h7 := h6.deed hs
       rw [show (Deed.mark (some (.look q (some r)))).toList = [] from rfl, List.append_nil] at h7
       exact ⟨w, h7, rfl⟩
+  | @wait _ q hc _ hx h1 hy _ =>
+    have hx : t.reg .rax = 0 := hx
+    refine ⟨call_mark H h hc, ?_⟩
+    obtain ⟨hv, hmp⟩ := plain_call (r := r) H (by rw [hx]; exact nofun) (by rw [hx]; exact nofun)
+      (by rw [hx]; exact nofun) (t.view s.mem) s.mapped
+    obtain ⟨w, hs, hl⟩ := hy r hr
+    have hsh : shownBy img (s, .call 0 (t.reg .rax) t.args r []) = Deed.shown (some (.look q (some r))) := by
+      rw [shown_call H h (by rw [hx]; exact nofun), hx]
+      show some (0, false, 0, t.reg .rdi, S.word r, []) = _
+      rw [word_small hr, show t.reg .rdi = q from h1]
+      rfl
+    rw [hsh]
+    refine ⟨w, .no, _, h.called H (by rw [hx]; exact nofun) (by rw [hx]; exact nofun) ?_ (fun _ c e => ?_)
+      (fun he => by rw [H.not_exits (by rw [hx]; exact nofun)] at he; cases he), ?_⟩
+    · rw [hmp]
+      exact hk.same hs.rooms_eq
+    · rw [hv, hmp]
+      exact hl c e
+    · obtain ⟨y, h6, rfl⟩ := hp
+      have h7 := h6.deed hs
+      rw [show (Deed.mark (some (.look q (some r)))).toList = [] from rfl, List.append_nil] at h7
+      exact ⟨w, h7, rfl⟩
   | @exit w _ _ hc hx hdue _ hs hov =>
     have hx : t.reg .rax = 4 := hx
     refine ⟨call_mark H h hc, ?_⟩
@@ -344,7 +384,7 @@ theorem Alive.misses (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive I T
   cases ht with
   | go hc hs => rw [hcode hc] at hs; cases hs
   | held hc | drop hc | given hc | enter hc | leave hc => exact (move hc).elim
-  | map _ hx | unmap _ hx | send _ hx | exit _ hx => exact absurd (other hx) nofun
+  | map _ hx | unmap _ hx | send _ hx | wait _ _ hx | exit _ hx => exact absurd (other hx) nofun
   | @look _ q hc _ _ _ _ hz =>
     refine ⟨miss_mark H h hc, ?_⟩
     obtain ⟨w, hs, hl⟩ := hz
@@ -370,5 +410,61 @@ theorem Alive.misses (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive I T
       rw [show (Deed.shown (some (.look q none))).toList = [] from rfl, List.append_nil,
         show (Deed.mark (some (.look q none))).toList = [] from rfl, List.append_nil] at h7
       exact ⟨w, h7, rfl⟩
+
+/-- The host waits only where the lines do. -/
+theorem Alive.waiting (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive I T u d t s) (hd : t.done = false)
+    (hi : img.code t.rip = some .syscall) (hb : os.blocks (t.reg .rax) t.args = true) :
+    ∃ v v' q, d = .no ∧ Quiets u v ∧ I.waits ∧ I.code t.rip = some (.syscall, none) ∧ t.reg .rdi = q ∧
+      v.Step (some (.look q none)) v' ∧
+      ∀ c e, Leads I T v' .no ((ptOf t s).answer (2 ^ 64 - 4) c e) := by
+  obtain ⟨v, hq, ht⟩ := R.on _ _ _ (h.on hd)
+  have hcode : ∀ {i m}, I.code (ptOf t s).rip = some (i, m) → i = .syscall := fun {i m} hc => by
+    rw [H.code, show I.code t.rip = some (i, m) from hc] at hi
+    exact Option.some.inj hi
+  have move : ∀ {g n m}, I.code (ptOf t s).rip = some (.movRI g n, m) → False := fun hc => by cases hcode hc
+  have h0 : t.reg .rax = 0 := by
+    obtain ⟨c, hc, hio, _⟩ := H.keeps
+    rw [hc.blocksAgree, hio] at hb
+    exact beq_iff_eq.mp hb
+  have other : ∀ {n : Nat}, (ptOf t s).reg .rax = n → n = 0 := fun hx => (show t.reg .rax = _ from hx) ▸ h0
+  cases ht with
+  | go hc hs => rw [hcode hc] at hs; cases hs
+  | held hc | drop hc | given hc | enter hc | leave hc => exact (move hc).elim
+  | map _ hx | unmap _ hx | send _ hx | look _ hx | exit _ hx => exact absurd (other hx) nofun
+  | wait hc hw _ hr _ hz =>
+    obtain ⟨w, hs, hl⟩ := hz
+    exact ⟨v, w, _, rfl, hq, hw, hc, hr, hs, hl⟩
+
+/-- A signal ends the wait: the lines find no answer. -/
+theorem Alive.signalled (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive I T u d t s)
+    (hp : PastFrom l₀ o d u X N) (hd : t.done = false) (hi : img.code t.rip = some .syscall)
+    (hb : os.blocks (t.reg .rax) t.args = true) {s' : S.SState} {c e : Nat}
+    (h1 : s'.threads = fun j => if j = 0 then
+      some { (((t.set .rax (2 ^ 64 - 4)).set .rcx c).set .r11 e).next with blocked := false } else s.threads j)
+    (h2 : s'.mem = s.mem) (h3 : s'.mapped = s.mapped) (h4 : s'.stopping = s.stopping) :
+    markBy img 0 (s, .intr 0) = none ∧ OnwardFrom l₀ I T o s' X N := by
+  obtain ⟨v, w, q, rfl, hq, _, hc, _, hs, hl⟩ := h.waiting R H hd hi hb
+  refine ⟨intr_mark H h hc, ?_⟩
+  have hk := h.kept.same (quiets_rooms hq)
+  refine ⟨w, .no, { (((t.set .rax (2 ^ 64 - 4)).set .rcx c).set .r11 e).next with blocked := false },
+    ⟨h1.trans (funext fun j => ?_), h.entry, nofun, h4.trans h.still, ?_, ?_, fun _ => ?_, ?_, fun _ _ _ => nofun⟩, ?_⟩
+  · rw [h.only]
+    show (if j = 0 then some _ else if j = 0 then some t else none) = if j = 0 then some _ else none
+    by_cases h0 : j = 0
+    · rw [if_pos h0, if_pos h0]
+    · rw [if_neg h0, if_neg h0, if_neg h0]
+  · exact answer_small (p := ptOf t s) h.small (2 ^ 64 - 4) c e
+  · rw [h3]
+    exact hk.same hs.rooms_eq
+  · rw [ptOf, h2, h3]
+    exact hl c e
+  · intro h
+    rw [show t.done = true from h] at hd
+    cases hd
+  · obtain ⟨y, h6, rfl⟩ := hp.quiets hq
+    have h7 := h6.deed hs
+    rw [show (Deed.shown (some (.look q none))).toList = [] from rfl, List.append_nil,
+      show (Deed.mark (some (.look q none))).toList = [] from rfl, List.append_nil] at h7
+    exact ⟨w, h7, rfl⟩
 
 end Gabbro.Core.Lang.M0a.OnS

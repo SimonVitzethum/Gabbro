@@ -32,7 +32,7 @@ theorem row24Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
     pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl,
     pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl,
     ⟨pin_clock rfl, hq.session, fun _ => pin_row rfl rfl, hq.random, hq.guess, fun h => (hq.crypto h).elim,
-      fun _ => ⟨pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl, (pin_os rfl).trans rfl, pin_stated rfl rfl⟩,
+      fun _ => ⟨pin_timing rfl rfl, pin_row rfl rfl, pin_row rfl rfl, (pin_os rfl).trans rfl, pin_stated rfl rfl⟩,
       hq.outside, hq.devices, pin_bounded rfl rfl, pin_durable rfl rfl⟩⟩
 
 /-- Row 25's pin text. -/
@@ -54,7 +54,7 @@ theorem row25Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
     pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl,
     pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl,
     ⟨pin_clock rfl, hq.session, fun _ => pin_row rfl rfl, hq.random, hq.guess, fun h => (hq.crypto h).elim,
-      fun _ => ⟨pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl, (pin_os rfl).trans rfl, pin_stated rfl rfl⟩,
+      fun _ => ⟨pin_timing rfl rfl, pin_row rfl rfl, pin_row rfl rfl, (pin_os rfl).trans rfl, pin_stated rfl rfl⟩,
       hq.outside, hq.devices, pin_bounded rfl rfl, pin_durable rfl rfl⟩⟩
 
 /-- Row 26's pin text. -/
@@ -76,7 +76,7 @@ theorem row26Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
     pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl,
     pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl,
     ⟨pin_clock rfl, hq.session, fun _ => pin_row rfl rfl, hq.random, hq.guess, fun h => (hq.crypto h).elim,
-      fun _ => ⟨pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl, (pin_os rfl).trans rfl, pin_stated rfl rfl⟩,
+      fun _ => ⟨pin_timing rfl rfl, pin_row rfl rfl, pin_row rfl rfl, (pin_os rfl).trans rfl, pin_stated rfl rfl⟩,
       hq.outside, hq.devices, pin_bounded rfl rfl, pin_durable rfl rfl⟩⟩
 
 /-- Row 27's pin text. -/
@@ -98,7 +98,7 @@ theorem row27Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
     pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl,
     pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl,
     ⟨pin_clock rfl, hq.session, fun _ => pin_row rfl rfl, hq.random, hq.guess, fun h => (hq.crypto h).elim,
-      fun _ => ⟨pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl, (pin_os rfl).trans rfl, pin_stated rfl rfl⟩,
+      fun _ => ⟨pin_timing rfl rfl, pin_row rfl rfl, pin_row rfl rfl, (pin_os rfl).trans rfl, pin_stated rfl rfl⟩,
       hq.outside, hq.devices, pin_bounded rfl rfl, pin_durable rfl rfl⟩⟩
 
 end Gabbro.Core.Goal

@@ -14,7 +14,7 @@ namespace Gabbro.Core.Lang.M0a.OnS.Forward
 open Gabbro.Core Gabbro.Core.Ref Gabbro.Core.Goal
 
 /-- It may give any place, refuse, answer any word, and takes memory back. -/
-theorem willing (c : S.OsContract) : Willing (S.refusingOs c) where
+theorem willing {I : Img} (c : S.OsContract) (hs : I.waits → c.signals = true) : Willing I (S.refusingOs c) where
   maps := fun hist args view mapped b n h1 h2 h3 => by
     have h4 := fits_maps.mpr h2
     refine .inl ⟨rfl, ?_⟩
@@ -42,6 +42,8 @@ theorem willing (c : S.OsContract) : Willing (S.refusingOs c) where
     rw [if_neg (nofun : (4 : Nat) ≠ 0), if_neg (nofun : (4 : Nat) ≠ 1), if_neg (nofun : (4 : Nat) ≠ 2),
       if_neg (nofun : (4 : Nat) ≠ 3), if_neg (nofun : (4 : Nat) ≠ 5), if_neg (nofun : (4 : Nat) ≠ 9)]⟩⟩
   leaves := fun _ => rfl
+  wakes := fun _ _ _ _ _ hw => .inl ⟨rfl, by rw [if_pos rfl]; exact hw⟩
+  breaks := hs
 
 variable {p : Prog} (M : CodeModel) (ho : M.ownMemory = ownMemory)
 

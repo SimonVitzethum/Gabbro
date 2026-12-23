@@ -68,6 +68,17 @@ theorem Alive.calls_far (H : Host I img os hw) (h : Bound I u d t s) (ht : Takes
       exact h.kept.same hs.rooms_eq
     · rw [hv, hmp]
       exact hl c e
+  | @wait _ q hc _ hx h1 hy _ =>
+    have hx : t.reg .rax = 0 := hx
+    obtain ⟨hv, hmp⟩ := plain_call (r := r) H (by rw [hx]; exact nofun) (by rw [hx]; exact nofun)
+      (by rw [hx]; exact nofun) (t.view s.mem) s.mapped
+    obtain ⟨w, hs, hl⟩ := hy r hr
+    refine .inr (h.answered H (by rw [hx]; exact nofun) (by rw [hx]; exact nofun) (by rw [hx]; exact nofun)
+      (v := w) (d' := .no) ?_ hT fun c e => ?_)
+    · rw [hmp]
+      exact h.kept.same hs.rooms_eq
+    · rw [hv, hmp]
+      exact hl c e
   | exit hc hx =>
     have hx : t.reg .rax = 4 := hx
     refine .inl ⟨OnS.answered os hw t r, ?_, (H.exits _).mpr hx⟩
@@ -93,7 +104,7 @@ theorem Alive.misses_far (H : Host I img os hw) (h : Bound I u d t s) (hd : t.do
   cases ht with
   | go hc hs => rw [hcode hc] at hs; cases hs
   | held hc | drop hc | given hc | enter hc | leave hc => exact (move hc).elim
-  | map _ hx | unmap _ hx | send _ hx | exit _ hx => exact absurd (other hx) nofun
+  | map _ hx | unmap _ hx | send _ hx | wait _ _ hx | exit _ hx => exact absurd (other hx) nofun
   | look _ _ _ _ _ hz =>
     obtain ⟨w, hs, hl⟩ := hz
     have hp : ptOf ((((t.set .rax 0).set .rdx 0).set .rcx c).set .r11 e).next s' =
@@ -115,7 +126,7 @@ theorem Alive.misses_far (H : Host I img os hw) (h : Bound I u d t s) (hd : t.do
       exact hl c e
 
 /-- Every step of the thread ends it or goes along its way. -/
-theorem Alive.strides (R : Runs I Nowhere o d₀) (H : Host I img os hw) (h : Bound I u d t s) (hd : t.done = false)
+theorem Alive.strides (R : Quits I o d₀) (H : Host I img os hw) (h : Bound I u d t s) (hd : t.done = false)
     (ht : Takes I T' u d (ptOf t s)) (hT : ∀ u d p, T' u d p → Leads I Nowhere u d p)
     (hs : S.SStep img.code os hw s e s') (ho : Own e) (hth : e.thread = some 0) : Ended s' ∨ At I T' s' := by
   cases hs with
@@ -128,7 +139,7 @@ theorem Alive.strides (R : Runs I Nowhere o d₀) (H : Host I img os hw) (h : Bo
     exact h.calls_far H ht hT hi hr ha
   | wait hk _ hi hb =>
     obtain ⟨rfl, rfl⟩ := h.unique hk
-    rw [(H.asks (h.asked R H hd hi)).1] at hb
+    rw [(H.asks (h.asked R.toRuns H hd hi) (R.calls H h hd hi)).1] at hb
     cases hb
   | miss hk _ hi hl =>
     obtain ⟨rfl, rfl⟩ := h.unique hk
@@ -137,7 +148,7 @@ theorem Alive.strides (R : Runs I Nowhere o d₀) (H : Host I img os hw) (h : Bo
 
 /-- On a fair run that crashes no more the thread ends. -/
 theorem Lone.ends {st : Nat → S.SState} {lb : Nat → S.SEv} {n : Nat} (L : Lone img os hw st lb n)
-    (F : S.Fair img os hw st lb) (R : Runs I Nowhere o d₀) (H : Host I img os hw) {p : Pt}
+    (F : S.Fair img os hw st lb) (R : Quits I o d₀) (H : Host I img os hw) {p : Pt}
     (hl : Leads I Nowhere u d p) : ∀ {m t}, n ≤ m → Bound I u d t (st m) → t.done = false →
       ptOf t (st m) = p → ∃ i, n ≤ i ∧ Ended (st i) := by
   induction hl with
@@ -177,7 +188,7 @@ theorem image_ends {t : String} (ht : M.accepts t) {os : S.Os} {hw : S.SHw} (hos
     induction m with
     | zero => rw [h.1]; exact .nil _
     | succ m ih => rw [S.prefixOf_succ]; exact ih.snoc (h.2.1 m)
-  obtain ⟨u, d, t, hb, _⟩ := (tells_run R H (run n) (tells_start R H) (h.2.2 n)).1.on
+  obtain ⟨u, d, t, hb, _⟩ := (tells_run R.toRuns H (run n) (tells_start R.toRuns H) (h.2.2 n)).1.on
   by_cases hd : t.done = true
   · exact ⟨n, Nat.le_refl _, t, hb.zero, hd⟩
   have L : Lone (M.simage p.text) os hw st lb n := by

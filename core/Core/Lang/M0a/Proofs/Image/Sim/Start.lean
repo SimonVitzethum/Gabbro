@@ -19,7 +19,8 @@ open Gabbro.Core Gabbro.Core.Ref
 variable {I : Img} {T : Mid → Due → Pt → Prop} {u : Mid} {d : Due} {p : Pt} {k : KCode} {N : Nat} {c : Prog}
 
 /-- The image of a tree. -/
-def treeImg (k : KCode) : Img := ⟨fun i => k.fullImage[i]?, k.slots, k.sizeReg⟩
+def treeImg (k : KCode) : Img :=
+  ⟨fun i => k.fullImage[i]?, k.slots, k.sizeReg, ∃ m, KLine.atom (.take m m) ∈ k.lines⟩
 
 theorem inside_regs : ∀ {k : KCode}, (∀ r ∈ k.regs, r < N) → k.Inside N := by
   intro k
@@ -60,8 +61,11 @@ theorem cellOf_slot : ∀ {r i : Nat}, cellOf r = .slot i → r = i + 5
   | 0, _, h | 1, _, h | 2, _, h | 3, _, h | 4, _, h => by cases h
   | _ + 5, _, h => by cases h; rfl
 
+/-- Only the lines of a wait have loose registers. -/
+def Slack (k : KCode) (ro : Nat → Role) : Prop := ∀ r, ro r = .loose → (treeImg k).waits ∧ 3 ≤ k.depth
+
 /-- The plan of the image of a tree whose registers have the roles `ro`. -/
-def treePlan (k : KCode) (ro : Nat → Role) : Plan (treeImg k) where
+def treePlan (k : KCode) (ro : Nat → Role) (hw : Slack k ro) : Plan (treeImg k) where
   regs := k.regCount
   role := ro
   tmp := k.tmp
@@ -71,6 +75,7 @@ def treePlan (k : KCode) (ro : Nat → Role) : Plan (treeImg k) where
     show i < k.regCount - 5
     omega
   room := Nat.le_refl _
+  waits := fun r _ => hw r
 
 theorem expr_depth {r : Nat} {e : KExpr} (h : KLine.set r e ∈ k.lines) : e.depth ≤ k.depth :=
   (foldl_max _ 0).2 _ (List.mem_map_of_mem (f := KLine.depth) h)
@@ -97,8 +102,8 @@ theorem sizeReg_line {a s w : Nat} (h : KLine.atom (.allocS a s w) ∈ k.lines)
     · cases hx
 
 /-- The roles of the registers of a tree are those of its plan. -/
-theorem plan_typed {ro : Nat → Role} (h : By ro .no k) :
-    Typed (treePlan k ro).Is (treePlan k ro).Reads .no k := by
+theorem plan_typed {ro : Nat → Role} (h : By ro .no k) (hw : Slack k ro) :
+    Typed (treePlan k ro hw).Is (treePlan k ro hw).Reads .no k := by
   refine Typed.mono (N := k.regCount) (fun r hr ρ hρ he => ⟨hr, he, fun h => absurd h hρ⟩)
     (fun r e hl hi hx => ⟨fun x hx' => ⟨hi x hx', hx x hx', nofun⟩, expr_depth hl⟩)
     (fun a s w hl ha _ he => ⟨ha, he, fun _ => sizeReg_line hl h.sizes⟩) (inside_count k) h
@@ -182,8 +187,8 @@ theorem first_holds (P : Plan I) (hs : I.own ≤ 2 ^ 28) (hv : ∀ l, l < ownWor
 
 /-- A start leads to the first line. -/
 theorem start_leads {M : Nat} {ro : Nat → Role} (hs : k.slots ≤ 2 ^ 28) (ht : By ro .no k)
-    (hf : Fine (Sound M) (fun _ => True) Regs.zero k) (hc : Closes k) (hp : Fresh k.slots p) :
-    Leads (treeImg k) (Rel (treePlan k ro) M) (Mid.first k) (.first k.slots) p := by
+    (hf : Fine (Sound M) (fun _ => True) Regs.zero k) (hc : Closes k) (hl : Slack k ro)
+    (hp : Fresh k.slots p) : Leads (treeImg k) (Rel (treePlan k ro hl) M) (Mid.first k) (.first k.slots) p := by
   obtain ⟨hr, hv, ho⟩ := hp
   have hall : Stand (treeImg k) 0 k.fullImage := AllAt.of_get fun i x hx => by rw [Nat.zero_add]; exact hx
   rw [KCode.fullImage] at hall
@@ -204,8 +209,8 @@ theorem start_leads {M : Nat} {ro : Nat → Role} (hs : k.slots ≤ 2 ^ 28) (ht 
   -- the last step of a start, with or without private memory
   have last : ∀ s : Pt, s.rip = (prologue k.slots).length → s.view = q.view → s.mapped = q.mapped →
       (∀ g, g ≠ .rax → s.reg g = q.reg g) → s.reg .rax = 0 →
-      Rel (treePlan k ro) M (Mid.first k) .no s := fun s hs1 hs2 hs3 hs4 hs5 => by
-    refine ⟨rfl, rfl, hf, ⟨.no, ⟨⟨?_, plan_typed ht⟩, hc⟩, trivial⟩, first_holds _ hs ?_ ?_ ?_ ?_⟩
+      Rel (treePlan k ro hl) M (Mid.first k) .no s := fun s hs1 hs2 hs3 hs4 hs5 => by
+    refine ⟨rfl, rfl, hf, ⟨.no, ⟨⟨?_, plan_typed ht hl⟩, hc⟩, trivial⟩, first_holds _ hs ?_ ?_ ?_ ?_⟩
     · show Stand _ s.rip _
       rw [hs1]
       rw [Nat.zero_add] at h2

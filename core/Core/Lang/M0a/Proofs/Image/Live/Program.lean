@@ -31,7 +31,7 @@ theorem image_goes_on {t : String} (ht : M.accepts t) {os : S.Os} {hw : S.SHw} (
   have bound : ∀ {tr s k t}, S.SRun (M.simage p.text) os hw (S.SState.start os) tr s →
       S.OutsideKeeps tr (M.simage p.text) hw hw.confined → s.threads k = some t →
       k = 0 ∧ ∃ u d, Bound (treeImg p.code) u d t s := fun h1 h2 hk => by
-    obtain ⟨u, d, t', h3, _⟩ := (tells_run R H h1 (tells_start R H) h2).1.on
+    obtain ⟨u, d, t', h3, _⟩ := (tells_run R.toRuns H h1 (tells_start R.toRuns H) h2).1.on
     obtain ⟨rfl, rfl⟩ := h3.unique hk
     exact ⟨rfl, u, d, h3⟩
   refine ⟨fun st lb h _ hf _ n k t hk hd => ?_, fun tr s k t h1 h2 hk hd _ => .inr ?_⟩

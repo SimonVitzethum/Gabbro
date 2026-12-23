@@ -97,7 +97,7 @@ theorem Dutiful.cleared {clearance : Ctx → Nat} {device : Ctx → Bool} {level
       ¬ outside c = false := fun h h' => by
     have hc := (S.grants h).1
     rcases h with ⟨_, _, h⟩ | ⟨_, h⟩ <;> cases (ho _ _ h rfl hc).symm.trans h'
-  refine ⟨fun i c d h he hc _ => ?_, fun i c d h he hc _ => (no he hc).elim, fun _ _ _ _ he => False.elim (S.usual he),
+  refine ⟨fun i c d h he hc _ => ?_, fun i c d h he hc _ _ => (no he hc).elim, fun _ _ _ _ he => False.elim (S.usual he),
     fun _ _ _ _ _ he => False.elim (S.usual he)⟩
   rcases he with he | he | ⟨-, _, _, _, _, he, -⟩
   · exact (no (.inl he) hc).elim

@@ -41,12 +41,12 @@ def CodeModel.NonVacuousMid (M : CodeModel) : Prop :=
     ∃ x, M.execsBFrom p h t0 img ua0 x ∧ ¬ M.BGuaranteesOf p ((M.decl p).recoverFrom img) h x) ∧
   (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ ¬ M.SRealises p) ∧
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
-    ∃ ℓ, ¬ M.SecureA p h ℓ) ∧
+    timeKept p h ∧ ∃ ℓ, ¬ M.SecureA p h ℓ) ∧
   (∃ p h ℓ, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
-    ¬ ProbNoninterferent (M.code p) (M.decl p) h.simulated (M.init p)
+    timeKept p h ∧ ¬ ProbNoninterferent (M.code p) (M.decl p) h.simulated (M.init p)
     ℓ (M.lowObs p h.simulated ℓ)) ∧
   (∃ p h ℓ, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
-    ¬ ProbNoninterferentB (M.execsB p h.simulated) (M.decl p)
+    timeKept p h ∧ ¬ ProbNoninterferentB (M.execsB p h.simulated) (M.decl p)
     (M.initDom p) ℓ (M.lowObsB p h.simulated ℓ) h.freshRandom) ∧
   (∃ p h ℓ, ∃ A A' : Adversary, M.accepts p ∧ M.rowsHold p h ∧
     (∃ hs, ReachedF h.freshRandom (M.decl p) (M.init p) A hs ∧ ReachedF h.freshRandom (M.decl p) (M.init p) A' hs ∧
@@ -74,7 +74,7 @@ def CodeModel.NonVacuousMid (M : CodeModel) : Prop :=
   (∃ p, ¬ M.accepts p ∧ ¬ DeclsWellFormed p) ∧
   (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ (S.osCatalogue (osOfText p)).isNone) ∧
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
-    ∃ ℓ, ¬ M.Secure p h ℓ (M.execsB p)) ∧
+    timeKept p h ∧ ∃ ℓ, ¬ M.Secure p h ℓ (M.execsB p)) ∧
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = true ∧ h.cpuFaults = false ∧
     ¬ M.RefinesA p h (M.init p)) ∧
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = true ∧
@@ -107,10 +107,10 @@ def CodeModel.NonVacuousMid (M : CodeModel) : Prop :=
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ (M.decl p).deterministic = true ∧ h.cpuFaults = false ∧
     ¬ DeterministicRuns (InEnvelopeB (M.decl p) (M.execsB p h)) (M.decl p).outside) ∧
   (∀ k, k < 5 → ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ ProbOnly (M.decl p) k ∧ h.cpuFaults = false ∧
-    ¬ ProbGuarantees (M.code p) (M.decl p) h (M.init p) 0 (WithinEnvelope (M.decl p))) ∧
+    ¬ ProbGuarantees (M.code p) (M.decl p) h (M.init p) 0 (WithinEnvelope (M.decl p)) (timeKept p h)) ∧
   (∀ k, k < 5 → ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ ProbOnly (M.decl p) k ∧ h.cpuFaults = false ∧
     ¬ ProbGuaranteesB (InEnvelopeB (M.decl p) (M.execsB p h)) (M.decl p) h.outsideTouches h.wall h.isolated
-      h.freshRandom 0 (M.initDom p)) ∧
+      h.freshRandom 0 (M.initDom p) (timeKept p h)) ∧
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.cpuFaults = false ∧
     ¬ SharesKept (M.code p) (M.decl p) h (M.init p) (deviceCtx p)
       (WithinEnvelope (M.decl p))) ∧

@@ -56,8 +56,9 @@ structure SDecl where
   device : Nat → Bool := fun _ => false
   /-- The party and the level of each declared channel, as A's `Decl.channel`. -/
   channel : Nat → Option (Nat × Nat) := fun _ => none
-  /-- The text names the channel through the clock frequency open. -/
+  /-- The text names open the channel through the clock frequency, and that through the time of its operands. -/
   openFrequency : Bool := false
+  openTiming : Bool := false
 
 /-- The label of what a party outside the image writes and may read: the clearance of an outside party, the level
     of the domain a device runs in. -/

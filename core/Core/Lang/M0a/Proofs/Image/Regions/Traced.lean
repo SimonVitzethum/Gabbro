@@ -37,7 +37,7 @@ theorem Does.called (hd : Does I os o d₀ s t e s' t' u d u' d') {a r : Nat} {a
   subst he
   cases hd with
   | still hs => exact hs.elim
-  | crash he | go he | mark he | miss he => cases he
+  | crash he | go he | mark he | miss he | intr _ he => cases he
   | call he h1 h2 _ _ hv hc =>
     cases he
     exact ⟨rfl, rfl, rfl, rfl, h1, h2, _, quiets_rooms hv, hc⟩
@@ -48,13 +48,13 @@ theorem Does.over (hd : Does I os o d₀ s t e s' t' u d u' d') (h : t.done = tr
   cases hd with
   | still _ _ h1 => exact h1.trans h
   | crash h1 => exact absurd h1 he
-  | go _ h1 | mark _ h1 | call _ h1 | miss _ h1 => rw [h] at h1; cases h1
+  | go _ h1 | mark _ h1 | call _ h1 | miss _ h1 | intr _ _ h1 => rw [h] at h1; cases h1
 
 /-- A thread that ended marks nothing. -/
 theorem Does.on (hd : Does I os o d₀ s t e s' t' u d u' d') (hq : tr[i]? = some (s, e)) {x : S.SOpV}
     (hx : tr.op img i = some x) : t.done = false := by
   cases hd with
-  | go _ h1 | mark _ h1 | call _ h1 | miss _ h1 => exact h1
+  | go _ h1 | mark _ h1 | call _ h1 | miss _ h1 | intr _ _ h1 => exact h1
   | crash he => subst he; rw [S.STrace.op, hq] at hx; cases hx
   | still hs => rw [S.STrace.op, hq] at hx; cases e <;> first | exact hs.elim | cases hx
 
@@ -117,7 +117,7 @@ theorem Does.access (hd : Does I os o d₀ s t e s' t' u d u' d') (H : Host I im
   | still hs => exact (none_ (fun r he => by subst he; exact hs) (by cases e <;> first | exact hs.elim | exact hs)).elim
   | crash he => exact (none_ (fun r h1 => by rw [he] at h1; cases h1) (by rw [he]; exact True.intro)).elim
   | call he => exact (none_ (fun r h1 => by rw [he] at h1; cases h1) (by rw [he]; exact rfl)).elim
-  | miss he => exact (none_ (fun r h1 => by rw [he] at h1; cases h1) (by rw [he]; exact rfl)).elim
+  | miss he | intr _ he => exact (none_ (fun r h1 => by rw [he] at h1; cases h1) (by rw [he]; exact rfl)).elim
   | mark he _ _ hc =>
     subst he
     obtain ⟨_, x, g, _, h1 | h1⟩ := shown_access H h hq hc rfl ha <;> cases h1.1

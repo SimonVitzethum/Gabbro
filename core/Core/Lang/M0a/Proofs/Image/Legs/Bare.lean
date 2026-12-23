@@ -147,7 +147,7 @@ theorem Seen.effect (h : Seen img tr s) (hx : ∀ n, os.exits n = true ↔ n = 4
       (img.io.grants n args).isSome ∨ (img.io.revokes n args).isSome ∨ img.io.spawns n = true ∨ os.exits n = true ∨
       img.io.stops n = true ∨ (img.io.unmaps n args).isSome ∨ (img.io.awaits n args).isSome := by
   rw [h.io]
-  rcases h.calls _ (List.mem_of_getElem? hq) k n args r ps rfl with rfl | rfl | rfl | ⟨rfl, h2⟩ | rfl
+  rcases h.calls _ (List.mem_of_getElem? hq) k n args r ps rfl with rfl | rfl | rfl | ⟨rfl, h2⟩ | rfl | rfl
   · exact .inl rfl
   · exact .inr (.inr (.inl (.inl rfl)))
   · exact .inr (.inr (.inr (.inr (.inr (.inr (.inl ((hx 4).mpr rfl)))))))
@@ -157,5 +157,6 @@ theorem Seen.effect (h : Seen img tr s) (hx : ∀ n, os.exits n = true ↔ n = 4
     rw [if_neg (Nat.succ_ne_zero 8), if_pos ⟨rfl, h2⟩]
     rfl
   · exact .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inl rfl))))))))
+  · exact .inr (.inl rfl)
 
 end Gabbro.Core.Lang.M0a.OnS

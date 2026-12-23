@@ -43,14 +43,16 @@ theorem Wiping.found (hD : ∀ x, S.Taint.inDurable img x = false) {q : S.SState
 /-- The code at a step. -/
 theorem Does.kind (hd : Does I os o d₀ s t e s' t' u d v d') : (Still e ∨ e = .crash) ∨
     (∃ j m, e = .exec 0 t.rip ∧ I.code t.rip = some (j, m) ∧ simple j = true) ∨
-    ((∃ r, e = .call 0 (t.reg .rax) t.args r []) ∨ e = .miss 0) ∧ I.code t.rip = some (.syscall, none) := by
+    ((∃ r, e = .call 0 (t.reg .rax) t.args r []) ∨ e = .miss 0 ∨ e = .intr 0 ∧ I.waits) ∧
+      I.code t.rip = some (.syscall, none) := by
   cases hd with
   | still he => exact .inl (.inl he)
   | crash he => exact .inl (.inr he)
   | go he _ _ hc hs => exact .inr (.inl ⟨_, _, he, hc, hs⟩)
   | mark he _ _ hc => exact .inr (.inl ⟨_, _, he, hc, rfl⟩)
   | call he _ _ hc => exact .inr (.inr ⟨.inl ⟨_, he⟩, hc⟩)
-  | miss he _ _ hc => exact .inr (.inr ⟨.inr he, hc⟩)
+  | miss he _ _ hc => exact .inr (.inr ⟨.inr (.inl he), hc⟩)
+  | intr hw he _ _ hc => exact .inr (.inr ⟨.inr (.inr ⟨he, hw⟩), hc⟩)
 
 /-- One step of the walk. -/
 theorem Does.wiping (hd : Does I os o d₀ s t e s' t' u d v d') (H : Host I img os hw) (ht : s.threads 0 = some t)
@@ -78,6 +80,9 @@ theorem Does.wiping (hd : Does I os o d₀ s t e s' t' u d v d') (H : Host I img
   | miss he _ _ hc =>
     subst he
     exact (h.blank hc (fun _ _ => nofun) fun _ _ => nofun).missed.wiping
+  | intr _ he _ _ hc =>
+    subst he
+    exact ((h.blank hc (fun _ _ => nofun) fun _ _ => nofun).broken ht).wiping
 
 /-- The labels at every place. -/
 theorem Walk.wiping (W : Walk I T o d₀ os tr fin f) (H : Host I img os hw) (h0 : Wiping I S.Taint.start 0)
@@ -130,10 +135,11 @@ theorem Traced.writeLabel (i : Nat) : tr.writeLabel img i = 0 := by
       split
       · next h1 => cases h1; exact absurd rfl (h _ _)
       · rfl
-    rcases hd.kind with (he | he) | ⟨j, m, he, hc, hs⟩ | ⟨⟨r, he⟩ | he, _⟩
+    rcases hd.kind with (he | he) | ⟨j, m, he, hc, hs⟩ | ⟨⟨r, he⟩ | he | ⟨he, _⟩, _⟩
     · exact no fun _ _ h => by rw [h] at he; exact he
     · exact no fun _ _ h => by rw [he] at h; cases h
     · exact of he hc hs
+    · exact no fun _ _ h => by rw [he] at h; cases h
     · exact no fun _ _ h => by rw [he] at h; cases h
     · exact no fun _ _ h => by rw [he] at h; cases h
 

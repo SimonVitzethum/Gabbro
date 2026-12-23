@@ -37,11 +37,19 @@ def Follow (P : Plan I) : List KCode → Owed → KCode → Nat → Prop
   | m :: K, o, k, l => Here P o k l ∧ ∃ l', (l + (P.tree k l).length = l' ∨
       I.code (l + (P.tree k l).length) = some (.jmp l', none)) ∧ Follow P K .no m l'
 
+/-- What a wait left is `w`: the answer, or `2 ^ 64 - 4` where there was none. -/
+def Heard (R : Regs) (m w : Nat) : Prop := w < 2 ^ 64 ∧ (R.msg m = some w ∨ R.msg m = none ∧ w = 2 ^ 64 - 4)
+
 /-- What the line before left. -/
 def Owes (P : Plan I) (R : Regs) (p : Pt) : Owed → Prop
   | .no => True
   | .size w => P.Is w .size ∧ seat p w = R.num w
   | .took m => p.reg .rdx = if (R.msg m).isSome then 1 else 0
+  | .asks m => seat p m = R.num m
+  | .waits m => p.reg .rdx = 1 ∧ Heard R m (seat p m)
+  | .reads m y => p.reg .rdx = 1 ∧ Heard R m (seat p y) ∧ R.num y = (R.msg m).getD 0
+  | .got h y => h ≠ y ∧ seat p h = 1 ∧ seat p y < 2 ^ 64 ∧
+    (R.num h = 1 ∧ R.num y = seat p y ∨ R.num h = 0 ∧ R.num y = 0 ∧ seat p y = 2 ^ 64 - 4)
 
 /-- What holds at every line of an accepted program whose memory is `M`. -/
 def Sound (M : Nat) (a : Atom) (S : Regs) : Prop := ¬ a.Breaks S ∧ InHand M a S
@@ -106,7 +114,7 @@ theorem owed_size {w : Nat} (h : Typed P.Is P.Reads (.size w) k) :
     ∃ s k', k = .atom (.allocS (w + 1) s w) k' ∧ P.Is (w + 1) .hand ∧ P.Is s .num ∧ Typed P.Is P.Reads .no k' := by
   cases k with
   | done => cases h
-  | set => cases h.1
+  | set => rcases h with ⟨h, _⟩ | ⟨_, _, h, _⟩ <;> cases h
   | cond | loop | alt => cases h.1
   | atom a k =>
     obtain ⟨o', h1, h2⟩ := h
@@ -117,16 +125,73 @@ theorem owed_size {w : Nat} (h : Typed P.Is P.Reads (.size w) k) :
       subst h4 h5
       exact ⟨s, k, rfl, h6, h7, h2⟩
     | more x on => exact (x.off on).elim
+    | take | payload => rcases h1 with h1 | h1 <;> cases h1.1
+    | present => rcases h1 with h1 | ⟨_, h1⟩ <;> cases h1.1
     | _ => cases h1.1
 
 theorem length_plain (is : List S.SInstr) : (plain is).length = is.length := List.length_map _
 
+/-- The word of a wait: what the thread holds and what the registers of the text say have the same value. -/
+theorem answer_val {h y w : Nat} (hw : w < 2 ^ 64)
+    (hr : R.num h = 1 ∧ R.num y = w ∨ R.num h = 0 ∧ R.num y = 0 ∧ w = 2 ^ 64 - 4) : (KExpr.answer h y).val R = w := by
+  have h1 : (1 + 2 ^ 64 - 1 % 2 ^ 64 % 2 ^ 64) % 2 ^ 64 * (4 % 2 ^ 64) % 2 ^ 64 = 0 := rfl
+  have h2 : ((0 + 2 ^ 64 - 1 % 2 ^ 64 % 2 ^ 64) % 2 ^ 64 * (4 % 2 ^ 64) % 2 ^ 64 + 0) % 2 ^ 64 = 2 ^ 64 - 4 := rfl
+  show ((R.num h + 2 ^ 64 - 1 % 2 ^ 64 % 2 ^ 64) % 2 ^ 64 * (4 % 2 ^ 64) % 2 ^ 64 + R.num y) % 2 ^ 64 = w
+  rcases hr with ⟨h3, h4⟩ | ⟨h3, h4, rfl⟩
+  · rw [h3, h4, h1, Nat.zero_add, Nat.mod_eq_of_lt hw]
+  · rw [h3, h4, h2]
+
+/-- The last line of a wait. -/
+theorem answer_form {r h y : Nat} (hf : FineOn (Sound M) K R (.set r (.answer h y) k))
+    (hF : Follow P K (.got h y) (.set r (.answer h y) k) p.rip) (hO : Owes P R p (.got h y))
+    (hH : Holds P R B L p) (h1 : P.Is h .loose) (h2 : P.Is y .loose) (h3 : P.Is r .num)
+    (ht : Typed P.Is P.Reads .no k) :
+    Leads I (Next P M p.rip) ⟨R, B, L, .set r (.answer h y) k, K, false⟩ .no p := by
+  obtain ⟨hn, h4, h5, h6⟩ := hO
+  have hs := hF.here.stand
+  rw [Plan.tree, KCode.image] at hs
+  obtain ⟨hs, hk⟩ := stand_app.mp hs
+  obtain ⟨hs, hp⟩ := stand_plain.mp hs
+  -- the registers as the thread holds them
+  let V : Regs := { R with num := fun x => if x = h then 1 else if x = y then seat p y else R.num x }
+  have hV : ∀ x, V.num x < wordBound := fun x => by
+    show (if x = h then 1 else if x = y then seat p y else R.num x) < _
+    split
+    · exact one_word
+    · split
+      · exact h5
+      · exact hH.words.num x
+  have hv1 : V.num h = 1 := if_pos rfl
+  have hv2 : V.num y = seat p y := (if_neg (Ne.symm hn)).trans (if_pos rfl)
+  have hK : Kept p V P.tmp (.answer h y) := fun x hx => by
+    rcases answer_regs.mp hx with rfl | rfl
+    · exact ⟨P.fits _ h1.1, h4.trans hv1.symm⟩
+    · exact ⟨P.fits _ h2.1, hv2.symm⟩
+  refine eval_leads hV (.answer h y) hH.fixed hK
+    (Nat.le_trans (Nat.add_le_add_left (P.waits h h1.1 h1.2.1).2 _) P.room) hs fun q hq hr he => ?_
+  have hH' := hH.frame hq
+  refine put_leads hH'.fixed h3.placed (by rw [hr]; exact hp.1) ?_
+  rw [he, answer_val h5 (.inl ⟨hv1, hv2⟩), ← answer_val (R := R) h5 h6]
+  have hrip : (q.put r ((KExpr.answer h y).val R)).next.rip =
+      p.rip + (plain ((KExpr.answer h y).evalI P.tmp ++ [putI r .rax])).length := by
+    show (q.put r _).rip + 1 = _
+    rw [put_rip, hr, length_plain, List.length_append]
+    rfl
+  refine close (o' := .no) .set trivial hf ?_ trivial
+    ((hH'.setNum h3 (val_lt hH.words.num _)).frame frame_next) hrip
+    (by rw [length_plain, List.length_append]; exact Nat.succ_ne_zero _)
+  rw [hrip]
+  refine Follow.past (m := .set r (.answer h y) k) ⟨hk, ht⟩ ?_ (fun h => h) hF
+  rw [Plan.tree, Plan.tree, KCode.image, List.length_append, Nat.add_assoc]
+
 /-- *set r e*. -/
 theorem set_form {r : Nat} {e : KExpr} {d : Due} (h : Rel P M ⟨R, B, L, .set r e k, K, false⟩ d p) :
     Leads I (Next P M p.rip) ⟨R, B, L, .set r e k, K, false⟩ d p := by
-  obtain ⟨rfl, _, hf, ⟨o, hF, _⟩, hH⟩ := h
-  dsimp only at hf hF hH
-  obtain ⟨rfl, hX, o', hro, ht⟩ := hF.here.typed
+  obtain ⟨rfl, _, hf, ⟨o, hF, hO⟩, hH⟩ := h
+  dsimp only at hf hF hH hO
+  rcases hF.here.typed with ⟨rfl, hX, o', hro, ht⟩ | ⟨h, y, rfl, rfl, h1, h2, h3, ht⟩
+  swap
+  · exact answer_form hf hF hO hH h1 h2 h3 ht
   have hs := hF.here.stand
   rw [Plan.tree, KCode.image] at hs
   obtain ⟨h1, h2⟩ := stand_app.mp hs
@@ -134,7 +199,7 @@ theorem set_form {r : Nat} {e : KExpr} {d : Due} (h : Rel P M ⟨R, B, L, .set r
   have hv := val_lt hH.words.num e
   have hlen : (plain (e.evalI P.tmp ++ [putI r .rax])).length = (e.evalI P.tmp).length + 1 := by
     rw [length_plain, List.length_append]; rfl
-  have hP : Placed I r := hro.elim (fun h => h.2.placed) fun h => h.2.placed
+  have hP : Placed I r := hro.elim (fun h => h.2.placed) fun h => h.elim (fun h => h.2.placed) fun h => h.2.placed
   have hstep : (⟨R, B, L, .set r e k, K, false⟩ : Mid).Step none ⟨R.set r (e.val R), B, L, k, K, false⟩ := .set
   refine eval_leads hH.words.num e hH.fixed (hH.kept hX) (Nat.le_trans (Nat.add_le_add_left hX.2 _) P.room) h3
     fun q hq hr he => ?_
@@ -149,14 +214,16 @@ theorem set_form {r : Nat} {e : KExpr} {d : Due} (h : Rel P M ⟨R, B, L, .set r
     refine Follow.past (m := .set r e k) ⟨h2, ht⟩ ?_ (fun h => h) hF
     rw [Plan.tree, Plan.tree, KCode.image, List.length_append, Nat.add_assoc]
   refine close hstep trivial hf hF' ?_ ?_ hrip (by rw [hlen]; exact Nat.succ_ne_zero _)
-  · rcases hro with ⟨rfl, _⟩ | ⟨rfl, hr⟩
+  · rcases hro with ⟨rfl, _⟩ | ⟨rfl, hr⟩ | ⟨rfl, hr⟩
     · exact True.intro
     · exact ⟨hr, (seat_put hv).trans (set_val r hv).symm⟩
+    · exact (seat_put hv).trans (set_val r hv).symm
   · refine Holds.frame ?_ frame_next
-    rcases hro with ⟨_, hr⟩ | ⟨rfl, hr⟩
+    rcases hro with ⟨_, hr⟩ | ⟨rfl, hr⟩ | ⟨_, hr⟩
     · exact hH'.setNum hr hv
     · obtain ⟨s, k', rfl, _⟩ := owed_size ht
       exact hH'.setSize hr hv (hstep.fine hf rfl).here.2.1
+    · exact hH'.setLoose hr hv (hH.words.set r _) rfl (fun x hx => set_num_ne R _ hx) fun _ _ => rfl
 
 /-- The test of a register. -/
 theorem test_leads {T : Mid → Due → Pt → Prop} {r t : Nat} (hH : Holds P R B L p) (hr : P.Is r .num)

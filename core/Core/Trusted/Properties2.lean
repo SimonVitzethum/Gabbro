@@ -149,11 +149,11 @@ abbrev MayReach (decl : Decl) (hw : Hw) (s : State) (d : Ctx) (cap : Cap) : Prop
 /-- The program passes no cell to an outside party or declared device that may not reach it (`MayReach`), by a grant, a
     share or a forced exit, which hands every handle of the victim to the context that forces it; what an outside party
     passes on is its own act, seen by `Secure`; no outside party is started as a program context; the
-    program's grant/share to a program context goes to one that runs or to a device (its bus side has the handles after
-    it ended); no context forces out an outside party, and a device only its bus side. -/
+    program's grant/share to a program context goes to one that runs or to a device: a driver hands a device its memory
+    before it lets it run; no context forces out an outside party, and a device only its bus side. -/
 def outsideClearAt (decl : Decl) (hw : Hw) (s : State) : Step → Prop
   | .grant c d cap _ _ | .share c d cap _ => decl.outside c = false → MayReach decl hw s d cap ∧
-      (decl.outside d = false → s.started d = true ∧ (s.ended d = false ∨ decl.device d = true))
+      (decl.outside d = false → decl.device d = false → s.started d = true ∧ s.ended d = false)
   | .spawn _ c' _ => decl.outside c' = false
   | .preempt c c' _ => decl.outside c' = false ∧ (decl.device c' = true ↔ c = busSide c') ∧
       (decl.outside c = false → ∀ cap, Usable s c' cap → MayReach decl hw s c cap)

@@ -81,9 +81,9 @@ theorem keeping_ok (M : CodeModel) {t : String} {h : Hw} {c : Bool}
   rw [CodeModel.hwOkS, hR]
   exact ⟨paged h c, hrow, paged_ok hp, rfl, rfl, rfl, rfl, paged_words, (contractOf_page _).symm, id, nofun, nofun,
       keeping_ret_lt, hmono,
-    fun _ => ⟨rfl, rfl, rfl⟩, fun _ => rfl, fun _ => rfl, fun _ => ⟨rfl, rfl⟩, fun _ => ⟨rfl, rfl, rfl⟩, fun _ => rfl,
-    fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl,
-    fun _ => rfl, fun _ => rfl, fun _ => rfl, ⟨0, rfl⟩, keeping_confined, rfl, fun _ _ => rfl⟩
+    fun _ => ⟨rfl, rfl⟩, fun _ => rfl, fun _ => rfl, fun _ => ⟨rfl, rfl⟩, fun _ => ⟨rfl, rfl, rfl, rfl⟩,
+    fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ _ => rfl, fun _ => rfl, fun _ => rfl,
+    fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, ⟨0, rfl⟩, keeping_confined, rfl, fun _ _ => rfl⟩
 
 variable (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (hr : M.srules = srules)
 

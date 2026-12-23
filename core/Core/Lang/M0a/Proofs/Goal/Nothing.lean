@@ -49,8 +49,8 @@ theorem Headed.ends : (Decl.ofText text).ends = [] := by
   cases d <;> first | exact this.elim | rfl
 
 /-- A text that declares no bound keeps its probabilistic guarantees on machine A. -/
-theorem Headed.probGuarantees {code : Code} {hw : Hw} {u₀ : CSys} {ℓ : Nat} {within : List (Option CEv) → Prop} :
-    ProbGuarantees code (Decl.ofText text) hw u₀ ℓ within := by
+theorem Headed.probGuarantees {code : Code} {hw : Hw} {u₀ : CSys} {ℓ : Nat} {within : List (Option CEv) → Prop}
+    {kept : Prop} : ProbGuarantees code (Decl.ofText text) hw u₀ ℓ within kept := by
   refine ⟨fun q ws h hn => absurd (h.symm.trans (cls.random q)) hn, fun A _ _ _ => ⟨fun c n p r h => ?_, fun c h => ?_,
     fun c b h => ?_, fun q p r A' h => ?_, fun q p r b h => ?_⟩⟩
   · rw [cls.ends] at h
@@ -66,8 +66,8 @@ theorem Headed.probGuarantees {code : Code} {hw : Hw} {u₀ : CSys} {ℓ : Nat} 
 
 /-- A text that declares no bound keeps its probabilistic guarantees on machine B. -/
 theorem Headed.probGuaranteesB {E : Execution → Prop} {shared : Nat → Bool} {wall : List (Ctx × Nat) → Nat}
-    {isolated : Nat → Bool} {fresh : Bool} {ℓ : Nat} {dom0 : Ctx → Nat} :
-    ProbGuaranteesB E (Decl.ofText text) shared wall isolated fresh ℓ dom0 := by
+    {isolated : Nat → Bool} {fresh : Bool} {ℓ : Nat} {dom0 : Ctx → Nat} {kept : Prop} :
+    ProbGuaranteesB E (Decl.ofText text) shared wall isolated fresh ℓ dom0 kept := by
   refine ⟨fun q ws h hn => absurd (h.symm.trans (cls.random q)) hn, fun A _ _ => ⟨fun c n p r h => ?_, fun c h => ?_,
     fun c b h => ?_, fun q p r A' h => ?_, fun q p r b h => ?_⟩⟩
   · rw [cls.ends] at h
@@ -121,9 +121,9 @@ theorem goal_deterministic : ∀ p h, M.accepts p → M.rowsHold p h → (M.decl
   cases hd
 
 theorem goal_probGuarantees : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → ∀ ℓ,
-    ProbGuarantees (M.code p) (M.decl p) h (M.init p) ℓ (WithinEnvelope (M.decl p)) ∧
+    ProbGuarantees (M.code p) (M.decl p) h (M.init p) ℓ (WithinEnvelope (M.decl p)) (timeKept p h) ∧
       ProbGuaranteesB (InEnvelopeB (M.decl p) (M.execsB p h)) (M.decl p) h.outsideTouches h.wall h.isolated
-        h.freshRandom ℓ (M.initDom p) := by
+        h.freshRandom ℓ (M.initDom p) (timeKept p h) := by
   intro p h hp _ _ ℓ
   obtain ⟨_, _, _, _, hc⟩ := model_headed M ha hp
   exact ⟨hc.probGuarantees, hc.probGuaranteesB⟩

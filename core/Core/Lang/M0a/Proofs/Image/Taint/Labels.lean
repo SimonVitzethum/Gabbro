@@ -171,6 +171,12 @@ theorem Blank.missed (h : Blank τ) : Blank (S.Taint.step0 img τ (s, .miss 0)) 
   refine ⟨⟨h.pcs, h.buf, h.mem, h.dur, h.shape⟩, fun q => ?_, h.flag⟩
   exact ite_blank h.args (ite_blank (pc_blank h.pcs) (ite_blank (or_zero h.flag (pc_blank h.pcs)) (h.reg q)))
 
+/-- A signal that ends a wait. -/
+theorem Blank.broken (h : Blank τ) (ht : s.threads 0 = some t) : Blank (S.Taint.step0 img τ (s, .intr 0)) := by
+  simp only [S.Taint.step0, ht]
+  refine ⟨⟨h.pcs, h.buf, h.mem, h.dur, h.shape⟩, fun q => ?_, h.flag⟩
+  exact ite_blank h.args (ite_blank (pc_blank h.pcs) (ite_blank (or_zero h.flag (pc_blank h.pcs)) (h.reg q)))
+
 /-- A start. -/
 theorem Wiping.begin (h : Wiping I τ rip) (h0 : Wiping I S.Taint.start 0) :
     Wiping I (S.Taint.step0 img τ (s, .crash)) 0 :=

@@ -48,9 +48,10 @@ theorem Walk.always (W : Walk I T o d₀ os tr fin f) {P : Mid → Prop} (h0 : P
     | call _ _ _ _ _ hv hc =>
       have hu := hq hv hu
       cases hc with
-      | map _ _ _ _ _ _ h | noMap _ _ _ h | send _ _ _ h | look _ _ _ h | exit _ _ _ h => exact hs _ _ _ h hu
+      | map _ _ _ _ _ _ h | noMap _ _ _ h | send _ _ _ h | look _ _ _ h | exit _ _ _ h | wait _ _ h =>
+        exact hs _ _ _ h hu
       | unmap => exact hu
-    | miss _ _ _ _ _ _ _ hv h => exact hs _ _ _ h (hq hv hu)
+    | miss _ _ _ _ _ _ _ hv h | intr _ _ _ _ _ _ _ hv h => exact hs _ _ _ h (hq hv hu)
 
 /-- The words behind a handle. -/
 def Regs.size (R : Regs) (a : Nat) : Nat := ((R.arr a).map List.length).getD 0

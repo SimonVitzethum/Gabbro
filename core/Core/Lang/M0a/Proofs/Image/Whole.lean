@@ -84,7 +84,7 @@ theorem sits_atom (a : Atom) {l hi : Nat} (ha : ∀ r ∈ a.writes ++ a.reads, I
   | ask q => exact sits_nil
   | take x q =>
     exact Sits.plain (straight_cons (straight_getI _ (ha _ (more mem))) (straight_cons (z _) (straight_cons (n rfl)
-      (straight_cons (n rfl) (straight_cons straight_syscall (straight_cons (straight_putI _ (ha _ mem))
+      (straight_cons (n (by split <;> rfl)) (straight_cons straight_syscall (straight_cons (straight_putI _ (ha _ mem))
       straight_nil)))))) (pl ▸ hl)
   | present h x => exact Sits.plain (straight_cons (straight_putI _ (ha _ mem)) straight_nil) (pl ▸ hl)
   | payload x q =>

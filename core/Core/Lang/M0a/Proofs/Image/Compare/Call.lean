@@ -64,8 +64,8 @@ theorem Twin.call (H : Host (treeImg k) img os hw) (ha : ∀ a, Marking (img.ann
     ∃ tr' s₁' t₁ t₁' b₁, Twin k.fullImage (S.callState os hw s 0 t r []) s₁' t₁ t₁' b₁ ∧
       Follows img os hw' s' tr' s₁' [(s, .call 0 (t.reg .rax) t.args r [])] := by
   obtain ⟨m, hm, ham, _, hr', hn⟩ := at_code H hi h.scans
-  have h3 : t.reg .rax ≠ 3 := by rcases hq with h | h | h | ⟨h, _⟩ | h <;> rw [h] <;> exact nofun
-  have h8 : t.reg .rax ≠ 8 := by rcases hq with h | h | h | ⟨h, _⟩ | h <;> rw [h] <;> exact nofun
+  have h3 : t.reg .rax ≠ 3 := by rcases hq with h | h | h | ⟨h, _⟩ | h | h <;> rw [h] <;> exact nofun
+  have h8 : t.reg .rax ≠ 8 := by rcases hq with h | h | h | ⟨h, _⟩ | h | h <;> rw [h] <;> exact nofun
   have ex : t'.reg .rax = t.reg .rax := h.mate.rax
   have ea := h.mate.args
   have hsp : os.spawn s'.hist (t'.reg .rax) t'.args = none := by
@@ -161,6 +161,46 @@ theorem Twin.miss (H : Host (treeImg k) img os hw) (ha : ∀ a, Marking (img.ann
   have h2 : g ≠ .rcx := fun h => nomatch h2 h
   show (if g = .r11 then _ else if g = .rcx then _ else ((t'.set .rax 0).set .rdx 0).reg g) =
     if g = .r11 then _ else if g = .rcx then _ else ((t.set .rax 0).set .rdx 0).reg g
+  rw [if_neg h1, if_neg h1, if_neg h2, if_neg h2]
+  exact hm₂.regs g h1 fun h => absurd h h2
+
+/-- A signal that ends a wait, on twins. -/
+theorem Twin.intr (H : Host (treeImg k) img os hw) (ha : ∀ a, Marking (img.ann a))
+    (h : Twin k.fullImage s s' t t' b) (hd : t.done = false) (hi : img.code t.rip = some .syscall)
+    (hb : t.blocked = true)
+    (hl : os.blocks (t.reg .rax) t.args = true) (hg : os.signals = true) {c e : Nat}
+    (h1 : s₁.threads = fun j => if j = 0 then
+      some { (((t.set .rax (S.wordMod - 4)).set .rcx c).set .r11 e).next with blocked := false } else s.threads j)
+    (h2 : s₁.mem = s.mem) (h3 : s₁.starts = s.starts) (h4 : s₁.mapped = s.mapped)
+    (h5 : s₁.offer = s.offer.erase (0, t.reg .rax)) (h6 : s₁.hist = s.hist) (h7 : s₁.stopping = s.stopping) :
+    ∃ tr' s₁' t₁ t₁' b₁, Twin k.fullImage s₁ s₁' t₁ t₁' b₁ ∧ Follows img os hw' s' tr' s₁' [(s, .intr 0)] := by
+  obtain ⟨m, hm, ham, _, hr', hn⟩ := at_code H hi h.scans
+  obtain ⟨u, c', e', step, u1, u2, u3, u4, u5, u6, u7, u8⟩ : ∃ u c e, S.SStep img.code os hw' s' (.intr 0) u ∧
+      u.threads = (fun j => if j = 0 then some { (((t'.set .rax (S.wordMod - 4)).set .rcx c).set .r11 e).next with
+        blocked := false } else s'.threads j) ∧ u.mem = s'.mem ∧ u.starts = s'.starts ∧ u.mapped = s'.mapped ∧
+      u.offer = s'.offer.erase (0, t'.reg .rax) ∧ u.hist = s'.hist ∧ u.stopping = s'.stopping ∧
+      u.flushing = s'.flushing :=
+    ⟨_, _, _, S.SStep.intr h.first' (h.mate.done.trans hd) (h.mate.blocked.trans hb) (by rw [h.mate.rip]; exact hi)
+      (by rw [h.mate.rax, h.mate.args]; exact hl) hg h.free', rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+  have small : ∀ {u : S.Thread} (c e : Nat), (∀ g, u.reg g < 2 ^ 64) →
+      ∀ g, (((u.set .rax (S.wordMod - 4)).set .rcx c).set .r11 e).next.reg g < 2 ^ 64 := fun {u} c e hu =>
+    set_small (p := ⟨0, _, u.flags, s.mem, []⟩) (set_small (p := ⟨0, _, u.flags, s.mem, []⟩)
+      (set_small (p := ⟨0, u.reg, u.flags, s.mem, []⟩) hu .rax (S.wordMod - 4)) .rcx c) .r11 e
+  have h9 : S.STrace.op [(s', .intr 0)] img 0 = S.STrace.op [(s, .intr 0)] img 0 := by
+    show ((s'.threads 0).bind fun t => (img.ann t.rip).map fun o => o.read t) = (s.threads 0).bind _
+    rw [h.first, h.first']
+    exact h.op (ha _) (by rw [ham]; exact hr')
+  have hm₂ := h.mate.put .rax (S.wordMod - 4)
+  refine ⟨_, u, _, _, false, ⟨h1.trans (only_set h.only _), u1.trans (only_set h.only' _),
+    ⟨congrArg (· + 1) h.mate.rip, h.mate.flags, h.mate.done, rfl, h.mate.entry, fun g h1 h2 => ?_⟩,
+    small _ _ h.small, small _ _ h.small', hn, h.buf, by rw [h2]; exact u2.trans h.mem,
+    u3.trans (h.starts.trans h3.symm), u4.trans (h.mapped.trans h4.symm),
+    u5.trans (Eq.trans (by rw [h.mate.rax, h.offer]) h5.symm), u6.trans (h.hist.trans h6.symm),
+    h7.trans h.still, u7.trans h.still', u8.trans h.flushing⟩,
+    .same step nofun rfl nofun (h.acts (congrArg (fun o => some (o, 0, [], 0, [2])) h9))⟩
+  have h2 : g ≠ .rcx := fun h => nomatch h2 h
+  show (if g = .r11 then _ else if g = .rcx then _ else (t'.set .rax (S.wordMod - 4)).reg g) =
+    if g = .r11 then _ else if g = .rcx then _ else (t.set .rax (S.wordMod - 4)).reg g
   rw [if_neg h1, if_neg h1, if_neg h2, if_neg h2]
   exact hm₂.regs g h1 fun h => absurd h h2
 

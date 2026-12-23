@@ -23,6 +23,7 @@ structure Plan (I : Img) where
   deep : Nat
   fits : ∀ r, r < regs → ∀ i, cellOf r = .slot i → i < tmp
   room : tmp + deep ≤ I.own
+  waits : ∀ r, r < regs → role r = .loose → I.waits ∧ 3 ≤ deep
 
 variable {I : Img} {P : Plan I}
 
@@ -143,6 +144,14 @@ theorem Holds.setSize (h : Holds P R B L p) (hr : P.Is r .size) (hv : v < 2 ^ 64
       refine ⟨hc.is.ne hr nofun, fun he => ?_⟩
       rw [← he, hc.is.2.2 rfl, hw] at ha
       cases ha
+
+/-- A loose register may hold any word. -/
+theorem Holds.setLoose (h : Holds P R B L p) (hr : P.Is r .loose) (hv : v < 2 ^ 64) {S : Regs} (hS : S.Words)
+    (ha : S.arr = R.arr) (hn : ∀ x, x ≠ r → S.num x = R.num x) (hm : ∀ x, x ≠ r → S.msg x = R.msg x) :
+    Holds P S B L (p.put r v) :=
+  h.put hr hv hS ha (fun x hx => (hn x (hx.ne hr nofun)).trans (if_neg (hx.ne hr nofun)).symm)
+    (fun x hx => (congrArg (·.getD 0) (hm x (hx.ne hr nofun))).trans (if_neg (hx.ne hr nofun)).symm)
+    fun a ws hw => ⟨(h.cell a ws hw).is.ne hr nofun, (h.cell a ws hw).size.ne hr nofun⟩
 
 theorem Holds.setMsg (h : Holds P R B L p) (hr : P.Is m .msg) {w : Option Nat} (hw : ∀ x ∈ w, x < wordBound) :
     Holds P (R.setMsg m w) B L (p.put m (w.getD 0)) := by
