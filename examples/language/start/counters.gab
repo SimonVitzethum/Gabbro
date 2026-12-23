@@ -1,0 +1,23 @@
+// Step 8: two workers and a number that both change. The number lies inside its lock, so nobody reaches it without.
+
+declare app: domain(level: .public, memory: 1 << 20);
+
+static total: locked[u64] = locked.new(0);
+
+fn add(count: u32) on worker(domain: app, count: 2) {
+    for _ in 0 ..< count {
+        with t = total.lock() { *t +%= 1; }
+    }
+}
+
+fn main() -> u8 on start(domain: app) {
+    let first = add.start(1000) else { return 1; }
+    let second = add.start(1000) else {
+        first.wait();
+        return 1;
+    }
+    first.wait();
+    second.wait();
+    with t = total.lock() { if *t != 2000 { return 1; } }
+    return 0;
+}

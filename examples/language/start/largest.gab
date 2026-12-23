@@ -1,0 +1,30 @@
+// Step 1: functions on numbers and arrays. No index can leave the array, so nothing is tested at run time.
+
+pub fn largest(xs: &[8]u32) -> u32 {
+    let mut best = xs[0];
+    for i in 1 ..< 8 {
+        if xs[i] > best { best = xs[i]; }
+    }
+    return best;
+}
+
+/// How often `wanted` occurs. `+%` wraps where a sum gets too large; `+` would be refused if it could.
+pub fn count(xs: &[]u32, wanted: u32) -> u32 {
+    let mut found: u32 = 0;
+    for i in 0 ..< xs.len {
+        if xs[i] == wanted { found +%= 1; }
+    }
+    return found;
+}
+
+pub fn reverse(xs: &mut [8]u32) {
+    let mut low: usize = 0;
+    let mut high: usize = 7;
+    while low < high {
+        let x = xs[low];
+        xs[low] = xs[high];
+        xs[high] = x;
+        low += 1;
+        high -= 1;
+    }
+}

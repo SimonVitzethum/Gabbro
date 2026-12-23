@@ -1,0 +1,31 @@
+// Step 2: records, unions and calls that can fail.
+
+pub record Size {
+    pub width: u32;
+    pub height: u32;
+}
+
+pub union Shape {
+    square(side: u32);
+    rectangle(size: Size);
+    empty;
+}
+
+/// `*?` fails with Overflow where the product does not fit; `?` hands the failure on.
+pub fn area(shape: &Shape) -> u32 else Overflow {
+    match shape {
+        .square(side) => { return (*side *? *side)?; }
+        .rectangle(size) => { return (size.width *? size.height)?; }
+        .empty => { return 0; }
+    }
+}
+
+pub fn area_of_both(a: &Shape, b: &Shape) -> u32 else Overflow {
+    return (area(a)? +? area(b)?)?;
+}
+
+/// `else` gives another value instead.
+pub fn is_large(shape: &Shape) -> bool {
+    let covered = area(shape) else 0xFFFF_FFFF;
+    return covered > 1000;
+}

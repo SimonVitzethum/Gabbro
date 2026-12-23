@@ -12,10 +12,10 @@ whose extension is missing is refused with [`not-in-model`]; it is never accepte
 
 | To | Read |
 |---|---|
-| write a program | part I; first sections 1, 2 and 6 to 11 without 11.4 and 11.5; section 3 has every word, mark, kind and type in tables |
+| write a program | sections 1 and 2, then the path at the end of section 2 |
 | write programs that talk to others, keep secrets or survive crashes | besides 12, 13, 10.6 and 15 |
-| write a kernel, a driver, a monitor | part II, sections 16, 17, 18 and 21, then 25 |
-| write kernels for accelerators, or draw | sections 19 and 20 |
+| write a kernel, a driver, a monitor | the path in section 16, then 17, 18, 21 and 25 |
+| write kernels for accelerators, or draw | the path in section 19, then 20 |
 | build the parser, the checker or the compiler | part III |
 
 # Part I: The language
@@ -190,20 +190,25 @@ device, a use of the pages too early and a loan that is never ended are type err
 | `resolve.ask(name)` | `pending[resolve]` | `wait`, `abandon` |
 | `f.start(a)`, `k.dispatch(q, a)` | `started[f]`, `ticket[k, A]` with the type of `a` | `wait` |
 
-**A path through part I.** Each step is a few pages, and its example uses nothing from a later one:
+**A path through part I.** Each step is a few pages. Its first program is short, whole and uses nothing from a later
+step; the programs in the last column are larger and may. `&xs` lends a value to a function that reads it, `&mut xs` to
+one that changes it; step 3 has the rest of that.
 
-| Step | You can then write | Read | Example |
-|---|---|---|---|
-| 1 | a function on numbers and arrays that cannot leave them | 6.2, 6.7, 9.1, 9.3 | [std/sort](../examples/language/std/sort.gab) |
-| 2 | records, cases, and calls that fail | 6.4, 6.5, 8 | [std/short](../examples/language/std/short.gab) |
-| 3 | objects with an owner, and lend them to functions | 10.1, the table in 7.3 | [std/list](../examples/language/std/list.gab) |
-| 4 | trees and graphs | 10.2, 10.7 | [tools/formula](../examples/language/tools/formula.gab) |
-| 5 | clauses, and tell a false one from an undecided one | 7.1, 7.2 | [std/map](../examples/language/std/map.gab) |
-| 6 | a tool with files, a client, a deadline | 12.5, 14.3, 15 | [tools/words](../examples/language/tools/words.gab) |
-| 7 | several contexts and the data they share | 11.1, 11.2, 11.3 | [server/main](../examples/language/server/main.gab) |
-| 8 | a program with secrets | 13.1 to 13.3 | [net/client](../examples/language/net/client.gab) |
+| Step | You can then write | Read | First program | Then |
+|---|---|---|---|---|
+| 1 | a function on numbers and arrays that cannot leave them | 6.1, 6.2, 6.7, 9.1, 9.3 | [start/largest](../examples/language/start/largest.gab) | |
+| 2 | records, cases, and calls that fail | 6.4, 6.5, 8 | [start/shapes](../examples/language/start/shapes.gab) | |
+| 3 | objects with an owner, and lend them to functions | 10.1, the table in 7.3 | [start/letter](../examples/language/start/letter.gab) | |
+| 4 | modules, interfaces and code for many types | 5, 7.4, 7.5 | [start/boxes](../examples/language/start/boxes.gab) | [std/sort](../examples/language/std/sort.gab), [std/short](../examples/language/std/short.gab) |
+| 5 | lists, trees and graphs | 10.2, 10.7 | the program in 10.7 | [std/list](../examples/language/std/list.gab), [tools/formula](../examples/language/tools/formula.gab) |
+| 6 | clauses, and tell a false one from an undecided one | 7.1, 7.2 | [start/account](../examples/language/start/account.gab) | [std/map](../examples/language/std/map.gab) |
+| 7 | a tool with files, a client, a deadline | 12.5, 14.3, 15 | [start/lines](../examples/language/start/lines.gab) | [tools/words](../examples/language/tools/words.gab) |
+| 8 | several contexts and the data they share | 9.2, 11.1 to 11.3 | [start/counters](../examples/language/start/counters.gab) | [server/main](../examples/language/server/main.gab) |
+| 9 | a program with secrets | 13.1 to 13.3 | the program in 13.1 | [net/client](../examples/language/net/client.gab) |
 
-After step 3 the rest can be read in any order. Section 3 has all words, marks, kinds and types in tables.
+After step 4 the rest can be read in any order. A kernel has a path of its own at the beginning of section 16, code for
+accelerators one at the beginning of section 19. Section 3 has all words, marks, kinds and types in tables, section 28
+the refusals and what to do about each.
 
 ## 3. All forms
 
@@ -334,6 +339,8 @@ The folder [examples/language](../examples/language) is one source tree: `kernel
 
 | Program | Files | It shows |
 |---|---|---|
+| First programs | [start/largest](../examples/language/start/largest.gab), [start/shapes](../examples/language/start/shapes.gab), [start/letter](../examples/language/start/letter.gab), [start/boxes](../examples/language/start/boxes.gab), [start/account](../examples/language/start/account.gab), [start/lines](../examples/language/start/lines.gab), [start/counters](../examples/language/start/counters.gab) | the steps of section 2 |
+| Small kernels; a small program for an accelerator | [kernel/hello](../examples/language/kernel/hello.gab), [kernel/ticks](../examples/language/kernel/ticks.gab), [kernel/turns](../examples/language/kernel/turns.gab); [compute/first](../examples/language/compute/first.gab) | the paths of sections 16 and 19 |
 | The values of a kernel; a scheduler | [kernel/tour](../examples/language/kernel/tour.gab), [kernel/threads](../examples/language/kernel/threads.gab) | `quiet`, a loan, a thread; ownership of threads, `cpu.switch`, clauses with `forall` |
 | One kernel, three boards | [kernel/main](../examples/language/kernel/main.gab), [kernel/board](../examples/language/kernel/board.gab), [drivers/ns16550](../examples/language/drivers/ns16550.gab), [drivers/pl011](../examples/language/drivers/pl011.gab), [platform/pc](../examples/language/platform/pc.gab), [platform/virt_arm](../examples/language/platform/virt_arm.gab), [platform/vision_five_2](../examples/language/platform/vision_five_2.gab) | start, address spaces, two user programs, timer, system calls; a new board is one file |
 | A second processor | [kernel/processors](../examples/language/kernel/processors.gab), [drivers/claim_controller](../examples/language/drivers/claim_controller.gab), [drivers/compare_timer](../examples/language/drivers/compare_timer.gab), [platform/pair](../examples/language/platform/pair.gab) | an interrupt controller and a timer that are of no known kind |
@@ -2994,8 +3001,43 @@ pub fn pause_until(t: instant) uses clock;
 
 ## 16. Kernel
 
-The operations of this section have one meaning on every target; [LANGUAGE.md](LANGUAGE.md) shows how each is realised,
-[kernel/tour.gab](../examples/language/kernel/tour.gab) has a short function for each of the first four rows.
+The operations of this section have one meaning on every target; [LANGUAGE.md](LANGUAGE.md) shows how each is realised.
+A kernel begins small. This one is whole: it prints a line and halts, and if something goes wrong it says where.
+
+```gabbro
+// kernel/hello.gab, whole
+use kernel.board.Board, std.boot, std.cpu, std.text;
+
+declare board: platform[Board];
+declare hello: executable(format: .platform, entry: first);
+
+fn first(handoff: boot.handoff, q: &mut cpu.quiet) -> never on arrival(.kernel, stack: 16384) {
+    board.console.write("hello\n") else { }
+    cpu.stop(q);
+}
+
+/// No lock and no memory: the code that failed may hold the one and have used up the other.
+fn broken(x: &cpu.fault, q: &mut cpu.quiet) -> never on exception(.fatal, stack: 8192) {
+    board.console.write("broken at ") else { }
+    board.console.write(&text.hexadecimal(x.position())) else { }
+    board.console.write("\n") else { }
+    cpu.stop(q);
+}
+```
+
+`first` is where the machine enters it, `board` a description that says what the machine has, so the kernel names no
+address; `cpu.quiet` states that interrupts are off. **The path from here:**
+
+| Step | The kernel | Read | Program |
+|---|---|---|---|
+| 1 | prints a line and halts | 21.1, 16.1, 17.1 to its second table, *Faults* in 16.3 | [kernel/hello](../examples/language/kernel/hello.gab), [drivers/ns16550](../examples/language/drivers/ns16550.gab), [platform/virt_arm](../examples/language/platform/virt_arm.gab) |
+| 2 | has a timer | the rest of 16.3 to *Levels*, 16.4 to its table | [kernel/ticks](../examples/language/kernel/ticks.gab) |
+| 3 | changes between threads | 16.5 to *The scheduler* | [kernel/turns](../examples/language/kernel/turns.gab) |
+| 4 | maps memory and runs user programs | 10.4, 10.5, 16.2, 16.6 | [kernel/main](../examples/language/kernel/main.gab) |
+| 5 | drives a device that uses memory | 17.1 to 17.4 | [drivers/card](../examples/language/drivers/card.gab) |
+| 6 | runs on several processors | 11.2, 16.4 | [kernel/processors](../examples/language/kernel/processors.gab) |
+
+[kernel/tour](../examples/language/kernel/tour.gab) has a short function for each of the first four rows here:
 
 | I want to | I use | Section |
 |---|---|---|
@@ -3163,17 +3205,8 @@ register of the code, in a program without labels [`flow-forbidden`]. To return 
 changed, the fault comes again. After `.breakpoint` and `.watchpoint` the program goes on. Accepted code raises a fault
 only at a place whose translation is being changed (section 16.2), in memory that fails, or where the hardware does. A
 fault in a handler, or when a stack is used up, is `.fatal`. That handler has a stack of its own, can rely on nothing
-that others hold, and halts. It prints through a driver whose functions take `&Self`, so without a lock:
-
-```gabbro
-// kernel/hello.gab, excerpt
-fn broken(x: &cpu.fault, q: &mut cpu.quiet) -> never on exception(.fatal, stack: 8192) {
-    board.console.write("broken at ") else { }
-    board.console.write(&text.hexadecimal(x.position())) else { }
-    board.console.write("\n") else { }
-    cpu.stop(q);
-}
-```
+that others hold, and halts. It prints through a driver whose functions take `&Self`, so without a lock; `broken` in
+[kernel/hello.gab](../examples/language/kernel/hello.gab) does so.
 
 **When it runs.** Whenever the line is not held off, a handler may start: early, twice, or without a cause. So no clause
 knows how often it ran, and what a device has done tells a register or a flag in memory, not the interrupt. That a line
@@ -4030,6 +4063,57 @@ core belong to one domain at each moment. A target that can do neither refuses i
 ## 19. Accelerators
 
 An accelerator is a device that runs Gabbro functions: a graphics, tensor or signal processor, with one set of forms.
+Such a function is a *kernel*. A whole program with one, which doubles 1024 numbers:
+
+```gabbro
+// compute/first.gab, whole
+use compute.histogram.ComputeBoard, std.accelerator, std.pages, std.time;
+
+declare app: domain(level: .public, memory: 1 << 20);
+declare board: platform[ComputeBoard];
+
+/// Runs once for each place of `xs`, 64 lanes side by side.
+fn double(xs: &mut []u32) on grid(xs.len, group: 64) { xs[lane.index] *%= 2; }
+
+fn main() -> u8 on start(domain: app) {
+    let last = run() else { return 1; }
+    if last != 2046 { return 2; }
+    return 0;
+}
+
+fn run() -> u32 else Failed {
+    if accelerator.count_of::[board.gpu]() == 0 { return else Failed(); }
+    let limit = time.within(time.seconds(1));
+    let mut queue = accelerator.open::[board.gpu](0, slots: 1, until: limit) else { return else Failed(); }
+    defer { queue.close(limit) else { } }
+    let mut numbers = pages.allocate_slice::[u32](1024)?;
+    for i in 0 ..< numbers.len { numbers[i] = i as u32; }
+    let loan = lend numbers to board.gpu for .read_write else e {
+        e.value.free();
+        return else Failed();
+    }
+    let ticket = double.dispatch(&mut queue, xs: loan) else e {
+        e.free();
+        return else Failed();
+    }
+    let done = ticket.wait(until: limit)?;
+    let doubled = done.xs.take_back()?;
+    let last = doubled[1023];
+    doubled.free();
+    return last;
+}
+```
+
+The numbers are lent to the device, as to any other (section 10.5), the ticket holds them while the kernel runs, and
+`take_back` returns them. **The path from here:**
+
+| Step | You can then | Read | Program |
+|---|---|---|---|
+| 1 | run one kernel | 19.1 to *Memory*, the first example of 19.3 | [compute/first](../examples/language/compute/first.gab) |
+| 2 | let the lanes of a group work together | the rest of 19.1 | [compute/histogram](../examples/language/compute/histogram.gab) |
+| 3 | record several kernels at once, and chain work without waiting | the rest of 19.3 | [compute/scaled](../examples/language/compute/scaled.gab) |
+| 4 | keep memory at the device, use several devices | 19.4, 19.7 | [compute/service](../examples/language/compute/service.gab) |
+| 5 | choose places by data; use the units for matrices | 19.8; 19.5 | [compute/radix](../examples/language/compute/radix.gab), [compute/product](../examples/language/compute/product.gab) |
 
 ### 19.1 Kernels
 

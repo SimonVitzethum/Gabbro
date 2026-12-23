@@ -1,0 +1,37 @@
+// A whole program with one kernel. It doubles 1024 numbers on an accelerator and takes them back.
+
+use compute.histogram.ComputeBoard, std.accelerator, std.pages, std.time;
+
+declare app: domain(level: .public, memory: 1 << 20);
+declare board: platform[ComputeBoard];
+
+/// Runs once for each place of `xs`, 64 lanes side by side.
+fn double(xs: &mut []u32) on grid(xs.len, group: 64) { xs[lane.index] *%= 2; }
+
+fn main() -> u8 on start(domain: app) {
+    let last = run() else { return 1; }
+    if last != 2046 { return 2; }
+    return 0;
+}
+
+fn run() -> u32 else Failed {
+    if accelerator.count_of::[board.gpu]() == 0 { return else Failed(); }
+    let limit = time.within(time.seconds(1));
+    let mut queue = accelerator.open::[board.gpu](0, slots: 1, until: limit) else { return else Failed(); }
+    defer { queue.close(limit) else { } }
+    let mut numbers = pages.allocate_slice::[u32](1024)?;
+    for i in 0 ..< numbers.len { numbers[i] = i as u32; }
+    let loan = lend numbers to board.gpu for .read_write else e {
+        e.value.free();
+        return else Failed();
+    }
+    let ticket = double.dispatch(&mut queue, xs: loan) else e {
+        e.free();
+        return else Failed();
+    }
+    let done = ticket.wait(until: limit)?;
+    let doubled = done.xs.take_back()?;
+    let last = doubled[1023];
+    doubled.free();
+    return last;
+}

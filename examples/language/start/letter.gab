@@ -1,0 +1,34 @@
+// Step 3: an object with one owner. Who has the owner ends it; a borrow, `&` or `&mut`, only lends it for a call.
+
+use std.memory;
+
+pub record Letter {
+    text: [64]u8;
+    length: usize in 0 ..= 64;
+}
+
+pub record Full;
+
+/// The header says that the function allocates.
+pub fn begin() -> own[Letter] else Failed uses allocate {
+    return memory.allocate(Letter(text: [0; 64], length: 0)) else { return else Failed(); }
+}
+
+pub fn write(letter: &mut Letter, byte: u8) -> unit else Full {
+    if letter.length == 64 { return else Full(); }
+    letter.text[letter.length] = byte;
+    letter.length += 1;
+}
+
+pub fn length(letter: &Letter) -> usize { return letter.length; }
+
+/// The letter is moved into this function and ends here. Without `free` the checker refuses it [value-leaked].
+pub fn throw_away(letter: own[Letter]) { letter.free(); }
+
+pub fn try_it() -> usize else Failed uses allocate {
+    let mut letter = begin()?;
+    write(&mut letter, 'a') else { }
+    let n = length(&letter);
+    throw_away(letter);
+    return n;
+}
