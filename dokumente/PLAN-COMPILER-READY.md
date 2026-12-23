@@ -100,6 +100,12 @@ Grouped by stream. IDs are used in §5–§7. Estimates: LOC / full `core/` buil
 
 ### S — the seed chain (R1)
 
+The seed chain is `translate` → C1 → end compiler, on x86-64 only (PERFECT-MODEL §8.7 items 6 and 7): `translate` is the
+Lean function from accepted programs to machine code with one proved rule per form; C1 is the small compiler written in
+Gabbro whose image the Lean kernel checks; C1 compiles the end compiler. A lowering named in the rows below is a rule of
+`translate`. Measured first, on a small program of the minimal language: the time and memory of the kernel check per
+function. If it does not stay within the limits of AGENTS.md §4, that is a finding about the shape of `translate`.
+
 | ID | Item | Estimate |
 |---|---|---|
 | S1 | rest of the language forms: `spec fn` with typed parameters, nested records in table slots, substring (needs a language decision) | 300–800 / 1–2 / 8–15 |
@@ -242,7 +248,7 @@ holds. The designs are in §4 and the plan.
 | C7 | the compiler's own Gabbro sources (front end, checker fold, lowering, passes, emitter) | later, in Gabbro; not estimated |
 | C8 | performance: ≥ 100 % of the faster of `gcc -O3`/`clang -O3` per workload class and ISA | later, in Gabbro; not estimated |
 | C9 | (phase C) the image theorem for the compiler's own images, under the same image gate as B6 (PERFECT-MODEL §8): concurrent `lower_ok`/`emit_ok` (thread machine over machine B, lock refinement, stop mapping, layout, start), reusing the G side of B6, with privileged and entry cells | 20 000–50 000 |
-| C10 | (phase C) **no trusting-trust attack.** The compiler's output is a function of its source and its diversity seed (C13; proved, also for the concurrent passes of C9: the image is independent of the thread schedule). The seed chain (Z0/V0) compiles the compiler's sources into B₁, B₁ compiles them into B₂, B₂ into B₃, all with one recorded seed; by C9 every Bᵢ from the second on refines that one function, so B₂ = B₃ byte for byte is a theorem, and the deployed compiler contains nothing but its compiled sources. Anyone can rebuild the chain and compare the bytes; hidden code could only sit in what runs the seed chain (the Lean toolchain), which is the trusted base | 3 000–8 000 |
+| C10 | (phase C) **no trusting-trust attack.** The compiler's output is a function of its source and its diversity seed (C13; proved, also for the concurrent passes of C9: the image is independent of the thread schedule). C1, whose bytes the Lean kernel has checked, compiles the compiler's sources into B₁, B₁ compiles them into B₂, B₂ into B₃, all with one recorded seed; by C9 every Bᵢ from the second on refines that one function, so B₂ = B₃ byte for byte is a theorem, and the deployed compiler contains nothing but its compiled sources. Anyone can rebuild the chain and compare the bytes; hidden code could only sit in the Lean kernel that checked the bytes of C1, which is one of the four assumptions | 3 000–8 000 |
 | C13 | (phase C) **diversified images, with the distribution proved** (MACHINE-IR-PLAN §5). Every image is built with a diversity seed that permutes function and block order, data placement, stack slots, location assignment and row choice among equal-cost options and inserts seeded padding, never touching a declared layout; release builds draw the seed, debug builds use seed 0. `gabbro_diverse`, over the compiler and the model, with four parts: (a) **same behaviour**: for every source and every two seeds both images refine the same `I`; (b) **the seed is the only source of variation**: the image is a function of source and seed alone (no clock, path, environment or thread schedule enters, also for the concurrent passes), so the layout's distribution is exactly the image of the seed's distribution; (c) **several sources**: the seed is the XOR of the draws of every selected random source — hardware generators read directly by the compiler (`RDSEED`/`RDRAND`, `RNDR`, the RISC-V entropy source, a TPM), each a hardware row with its draw law — plus any further input (an environment source, a seed the user supplies); the seed is uniform as soon as ONE of them is uniform and independent of the others, whatever the others are, even chosen adversarially without seeing that one; (d) **placement bound**: for every function, block, global and stack slot not fixed by a declared layout, and every fixed address or offset, the probability that the image places it there is at most `2^-k` for the declared entropy `k`, proved for the compiler's seeded choice functions (a uniform shuffle from seed bits, uniform padding) over the probability semantics of B11. C9 and C10 hold for every seed (C10: `B₂ = B₃` for equal seeds) | 12 000–30 000 |
 | C14 | (phase C) **re-randomisation at run time** (MACHINE-IR-PLAN §5, LOW-LEVEL-SYNTAX-PLAN §4.9): images that carry their cells, relocation table and stack maps; the relinker that builds a new arrangement from a fresh seed; the switch of every thread at its safe point (return addresses, function values, vectors, entry tables) proved to carry each state to the corresponding state of the new arrangement, as `update module` with the identity migration; every new arrangement satisfies C13 (same behaviour, placement bound `2^-k` independent of earlier arrangements); execute-only mapping where a row offers it | 5 000–12 000 |
 | C12 | accelerator targets: GIR kernel functions, SIMT as vector code, space classes and scoped events, matrix, ray tracing and texture cell families (MACHINE-IR-PLAN §4.4); `lower_ok`/`tile_ok`/`emit_ok` instantiated for GPU tables (AMD RDNA/CDNA and Intel Xe to bytes; vendor-compiler families through their named environment row); M as kernels on the accelerator | 25 000–70 000 |
@@ -452,7 +458,7 @@ bounds are claimed.
 ## 5. Phases and order
 
 **Order: the model first**, built in `core/` by the steps M0–M10 and M12 of
-[PERFECT-MODEL.md](PERFECT-MODEL.md) §8; then the seed chain (Z0/V0 → Z1 → end compiler); then the compiler on
+[PERFECT-MODEL.md](PERFECT-MODEL.md) §8; then the seed chain (`translate` → C1 → end compiler); then the compiler on
 GIR and the kernel. This section is authoritative for the order across phases; inside phase A, PERFECT-MODEL §8 governs.
 
 ```
@@ -460,7 +466,7 @@ Phase A  the model in `core/`: PERFECT-MODEL §8, M0–M10 and M12 (there is no 
          S8–S10, A1–A4, A6, B7–B22 and B25–B46 including the model side of B7 and B11, C11, the §0 forms, P1); ends with
          `GabbroGoal : GabbroZielForm R₀` (R4 is part of it)
    │
-Phase B  the seed chain on the finished model (Z0/V0 → Z1 → end compiler); the checker connected to `accepts`; A5;
+Phase B  the seed chain on the finished model (`translate` → C1 → end compiler); the checker connected to `accepts`; A5;
          the image theorem B6, closed only after image liveness (B7, image side) and the B11 distribution lift
          for images
    │

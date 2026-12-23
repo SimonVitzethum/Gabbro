@@ -101,7 +101,7 @@ less than an item it covers. The coverage, measured on `dev`:
 | `WithinBounds`: stack, memory, cost, time | `budgetsMet`, `boundsMet` (live words, hold time), `MemoryWithin`, `HoldWithin` | **partial: G4 (stack and cost bounds)** |
 | `I.Determined`, `I.Progress` | — | **open: G5** |
 | genuine modules loaded at run time, `gabbro_attested` | — | **open: G6 (with the module and measurement forms)** |
-| the image of every target | machine S for x86-64 (its whole scope: fuzzing and the seed proof); every target through its table and the image gate (B6/C9) | **outside §8: image gate** |
+| the image of every target | machine S for x86-64: every form x86-64 can run has a translation rule into the instructions of S and a proved theorem per form (§8.7 item 6), a form of another target is refused for x86-64 by name; every other target through its table and the image gate (B6/C9) | **outside §8: image gate** |
 
 The definitions below keep the vocabulary of the promise (`Denotes`, `Runs`, `I`); where it differs from the
 built names, the built names of `Trusted/` are the definition.
@@ -1612,8 +1612,8 @@ The model is built in the package `core/`, the only Lean package of the reposito
   `core/`'s definitions, with its statement reviewed (AGENTS.md §7).
 - `core/` is green at every commit: the guards of §6 hold from the first semantic commit (M0), so a constructor enters only with
   its complete registry entry, and no step leaves a red build behind.
-- The compiler path is the seed chain (Z0/V0 → Z1 → end compiler; PLAN-COMPILER-READY, phase B), built on
-  `core/`.
+- The compiler path is the seed chain (`translate` → C1 → end compiler; §8.7 item 6 and PLAN-COMPILER-READY,
+  phase B), built on `core/`.
 - Each step is merged on its own after a green build of `core/`; sizes are new Lean lines (ranges); no other plan
   text restates them.
 
@@ -2103,7 +2103,7 @@ machine code are not part of the model.
 Critical path and order: the table of §8. Scope: every
 model item of [PLAN-COMPILER-READY.md](PLAN-COMPILER-READY.md) is inside a step above (the L rows, S8–S10, A1–A4, A6,
 B7–B22, B25–B46, C11); the compiler and the kernel are not: the compiler path is the seed chain
-(Z0/V0 → Z1 → end compiler); the compiler and the kernel are built on `core/` directly and get easier
+(`translate` → C1 → end compiler; §8.7 item 6); the compiler and the kernel are built on `core/` directly and get easier
 through it.
 
 ### 8.7 The text of the goal is the core text; the forms lie outside the trusted base
@@ -2133,6 +2133,16 @@ while the trusted base stays the size of A, B and the goal (§7):
 5. **Order.** The `if`/`else`/`while` blocks and assignments that `elaborateText` reads today move to `Lang/` with
    M₀.1, leaving one core line per instruction in tier 1; then calls (K1.3) and every form of the inventory in
    M₀.1–M₀.2.
+6. **From core text to x86-64.** `translate` in `core/Core/Lang/` is one rule per core instruction into
+   instructions of S, each with a proved theorem; with item 2 this gives one theorem per form: the machine code of
+   the form does what the form says. The generic theorem over whole programs is composed from these and speaks of
+   every accepted program. The rules and their proofs are not trusted; S, the encoding of its instructions and the
+   image format are. A form without a rule is refused by name, never approximated. S grows with the forms: it holds
+   every x86-64 instruction a rule uses, with the behaviour the vendors state.
+7. **The bootstrap.** x86-64 is its only target. C1 is a small compiler written in Gabbro, proved in Lean to compute
+   `translate`. Its image is the byte string for which the Lean kernel has checked `translate C1 = bytes`, function
+   by function; what computed the bytes is not trusted, so neither a C compiler nor the Lean runtime is. C1 compiles
+   the end compiler, which is written in Gabbro and compiles itself.
 
 The user never writes core text: it is the representation the checker and the compiler read, as AGENTS.md §2
 requires of every instruction-shaped interface.

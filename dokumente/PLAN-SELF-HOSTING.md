@@ -38,9 +38,10 @@ already exist.
 
 | Part | Written in | Does |
 |---|---|---|
-| seed chain | Lean, over the model in `core/` | provides the first checker and compiler on the finished model: Z0/V0 → Z1 → end compiler |
-| end compiler | Gabbro, built by the seed chain | `gpruef` and `gkomp` (the checker and the compiler of §1) |
-| self-hosting | Gabbro | the compiled `gkomp` compiles its own source; the compiled compiler compiles itself again (fixpoint), and diverse double compilation compares the seed-chain output with the compiled compiler's output |
+| `translate` | Lean, over the model in `core/` | the translation of accepted programs to x86-64, one proved rule per form (PERFECT-MODEL §8.7 item 6) |
+| C1 | Gabbro, translated by `translate` | the first compiler: small, x86-64 only, no optimisation, proved to compute `translate`; the Lean kernel checks the bytes of its image |
+| end compiler | Gabbro, built by C1 | `gpruef` and `gkomp` (the checker and the compiler of §1) |
+| self-hosting | Gabbro | the compiled `gkomp` compiles its own source; the compiled compiler compiles itself again (fixpoint), and diverse double compilation compares C1's output with the compiled compiler's output |
 
 The order and gates of the seed chain are those of
 [PLAN-COMPILER-READY.md](PLAN-COMPILER-READY.md), phase B. A construct enters the checker and the
@@ -195,7 +196,7 @@ measured on a bare-metal harness.
 
 ## 9. Decisions
 
-0. The bootstrap (§2): the seed chain in Lean over the model in `core/` (Z0/V0 → Z1 → end compiler);
+0. The bootstrap (§2): the seed chain in Lean over the model in `core/` (`translate` → C1 → end compiler);
    the end compiler is written in Gabbro and compiles itself. No handwritten C or Rust, no assembly
    and no unvalidated code on the bootstrap path.
 

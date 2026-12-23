@@ -333,7 +333,7 @@ axioms, and the guard (layout, standalone imports, pins) is green.
 30. **Machine S and the compilation theorem.** S is the part of x86-64 the language compiles to
    (`Platform/S`): threads with the sixteen registers, a byte memory under x86-TSO, the instructions `mov`,
    `add`/`sub`/`and`/`or`/`xor`/`imul`, `div`, `cmp`, `jmp`/`jcc`, the locked `xchg`/`cmpxchg`, `mfence` and
-   `syscall`; no devices (assumed emulated behind system calls). S covers x86-64 only, and that is its whole scope: S serves fuzzing and makes the seed proof easier; the other targets are reached through their target tables and the image gate (B6/C9), not through an S of their own. S assumes only the hardware and the
+   `syscall`; no devices (assumed emulated behind system calls). S covers x86-64 only; it serves fuzzing and is the target of the proved translation of every form x86-64 can run, on which the bootstrap rests (PERFECT-MODEL §8.7 items 6 and 7); it grows by the instructions those rules use, their encoding and the image format. The other targets are reached through their target tables and the image gate (B6/C9), not through an S of their own. S assumes only the hardware and the
    operating system's contract for system calls (`Os`). S is independent of A and B. It depends only on the
    instruction rules `M₀` defines with its syntax: for every syntax form, a minimal sequence of S
    instructions and the rule under which it runs without a check at run time (only data from outside is

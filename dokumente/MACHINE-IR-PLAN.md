@@ -308,7 +308,7 @@ Every theorem with a ∀-over-syntax premise gets its `_satisfiable` lemma (AGEN
 
 ## 12. Order of work
 
-1. **The seed chain on the finished model** in `core/` (Z0/V0 → Z1 → end compiler), which builds the
+1. **The seed chain on the finished model** in `core/` (`translate` → C1 → end compiler), which builds the
    compiler written in Gabbro.
 2. **Proof duties in Lean** over the generic model for the passes of the compiler written in Gabbro,
    with an initial Lean proof covering the derivation from the compiler's source.

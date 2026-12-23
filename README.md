@@ -46,13 +46,13 @@ The whole project is one Lean 4 package, [`core/`](core/) (590 Lean files, about
 
 | Part | Where | State |
 |---|---|---|
-| **The trusted base** — everything a reader must trust | [`core/Core/Trusted/`](core/Core/Trusted/) without `Proofs/` | About 18 900 lines, capped by a size guard. Machines A (a state machine with per-step guarantees), B (an event graph with happens-before, independent of A) and S (x86-64, for fuzzing and the seed proof), the declaration semantics, and the goal statement `GabbroGoal`. Imports only Mathlib. |
+| **The trusted base** — everything a reader must trust | [`core/Core/Trusted/`](core/Core/Trusted/) without `Proofs/` | About 18 900 lines, capped by a size guard. Machines A (a state machine with per-step guarantees), B (an event graph with happens-before, independent of A) and S (x86-64, for fuzzing and the bootstrap proof), the declaration semantics, and the goal statement `GabbroGoal`. Imports only Mathlib. |
 | **The goal statement** | [`Goal/Statement.lean`](core/Core/Trusted/Goal/Statement.lean), [`Goal/StatementNonVacuous.lean`](core/Core/Trusted/Goal/StatementNonVacuous.lean) | Stated: refinement of the ideal run, the safety legs over A and B, noninterference (timed and probabilistic), progress, determinism, portability, sequential consistency, faithful effects. `NonVacuous` requires every leg to be exercised and every refusal to happen, so the goal cannot hold trivially. Open items are listed in [PERFECT-MODEL §2](dokumente/PERFECT-MODEL.md). |
 | **Every leg for one program** | `core/Core/Trusted/Proofs/K3/` | Proved: `k3_goal_legs : GabbroGoalLegs M0`, every leg of the goal for a model whose checker accepts one program, on the three standard axioms. |
 | **The goal is satisfiable (K3)** | `core/Core/Trusted/Proofs/K3/M1/` | In progress: `goal_satisfiable : ∃ M, GabbroGoal M` with a model `M1` of 18 programs that exercises every part of `NonVacuous`. |
 | **The language forms** | `core/Core/Lang/` (planned) | Open (M₀.1): blocks, loops, regions and calls are translated into core text outside the trusted base, with one proved theorem per form. |
 | **The checker** | — | Open (M₀.3): `accepts` as a computed function of the text that decides every clause or refuses. |
-| **The compiler** | — | Not started: a seed chain proved down to machine bytes, then the compiler written in Gabbro, for x86-64, AArch64 and RISC-V 64 through target tables. |
+| **The compiler** | — | Not started: a translation to x86-64 with a proof per language form, a first compiler in Gabbro built by it, then the full compiler written in Gabbro, for x86-64, AArch64 and RISC-V 64 through target tables. |
 
 ## How it works
 
@@ -86,7 +86,7 @@ work of the model, not an accepted gap.
 |---|---|
 | **Goal theorem** (`GabbroGoal`) | The single statement of what the language promises, over every accepted program and every run. |
 | **Leg** | One conjunct of the goal: a safety, flow, progress or refinement property over machine A, B or S. |
-| **Machine A / B / S** | A: an operational state machine. B: an axiomatic event graph. S: x86-64 for fuzzing and the seed proof. |
+| **Machine A / B / S** | A: an operational state machine. B: an axiomatic event graph. S: x86-64, the target of the bootstrap translation, and fuzzing. |
 | **Trusted base** | `core/Core/Trusted/` without its `Proofs/`: what a reader must trust. |
 | **`NonVacuous`** | The part of the goal that forces every leg to be exercised and every refusal to occur. |
 | **Catalogue row** | A named assumption about hardware or a host OS that a program selects, never writes. |

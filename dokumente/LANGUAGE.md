@@ -1344,8 +1344,8 @@ and their return checks apply in both builds.
 **The seed chain comes first; the Gabbro compiler follows.** What the checker refused never reaches an emitter, and an unlowered
 form is refused **by name**, not guessed.
 
-* **Seed chain — bootstrap first.** It lowers checked Gabbro step by step to the next compiler generation, so that an error in one
-  compiler generation cannot carry over into the next.
+* **Seed chain — bootstrap first, x86-64 only.** A translation in Lean with a proved rule per form turns a small compiler written
+  in Gabbro into machine code; the Lean kernel checks the bytes, and that compiler builds the full one.
 * **The Gabbro compiler — planned.** Written in Gabbro, lowering to the machine IR GIR and emitting native code through
   target tables for x86-64, AArch64 and RISC-V 64, every pass proved, no translation validation:
   [`MACHINE-IR-PLAN.md`](MACHINE-IR-PLAN.md).
