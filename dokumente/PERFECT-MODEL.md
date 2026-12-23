@@ -1604,6 +1604,75 @@ broken guarantee in the small bases. Bases and the completeness theorem are fini
 a change is red until a deliberate re-pin. The goal theorems are the legs of the bases (§8.4). `dokumente/PLAN-TRUSTED-BASE.md` holds the
 order of the work.
 
+### 7.2 What machines the model covers
+
+**A and B are neutral.** They name no architecture, vendor, instruction or register, and fix no size that differs
+between machines: the width of an address, the sizes of pages, the number and kinds of processors, the memory nodes
+and what the clocks promise are parameters of the hardware (`Hw`), bounded or named by rows. A concept enters A and B
+only when it has the same meaning on every architecture that has it; the way one architecture does it is a row or an
+entry of its platform table (tier 3), never a rule of A or B. A program that selects no row naming a target is
+`TargetNeutral` (§2) and means the same on all of them.
+
+**S serves the bootstrap.** S describes x86-64 as far as the translation of §8.7 and the safety of what the bootstrap
+runs need it. A feature of servers, accelerators or other architectures enters A and B as a neutral concept and the
+platform tables as a row; it enters S only when a translation rule uses its instruction.
+
+**Every feature has a class.** What a program, a driver or an attacker can notice of a supported platform is exactly
+one of: a **form** (the language has a form for it, with rules in A and B and in the target), a **row** (a named
+ability or promise), **compiler** (only the compiler uses it, and no program can tell), or **refused**, with the
+reason. Adding a platform compares its table with the vendor's feature list. A feature without a class is open work of
+the model, never a silent assumption. A row of the table that `core/` has no rule for yet is refused by the checker by
+name.
+
+| | Concept in A and B | Class |
+|---|---|---|
+| Address width | a parameter; the checker's limit on memory follows it; room for every accepted size is found, a theorem, up to the bound the row states; above it a refused allocation is a typed failure | row |
+| Page sizes | a parameter with one or several sizes | row |
+| Memory nodes (NUMA) | a node is a name on a memory domain with its own limit; the node changes no result, a theorem, only time | form |
+| Memory that fails | an uncorrectable error is an event of the holder: no word of the page is read, the holder ends or handles it; the loss of a node is the same for all its domains | form |
+| Memory added or removed | a node appears; it leaves only after its domains gave it back | form |
+| Attached and pooled memory (CXL) | for one host a node; durable, a durable domain; shared between hosts, outside memory | row |
+| Clocks | whether clocks of different processors agree; without the row a value is compared only on the processor it was read on | row |
+| Kinds of processors | abilities belong to a set of processors, and a context that uses one runs only there | form |
+| Processors that leave and return | their contexts end or move first | form |
+| Shared units (siblings, links, controllers, caches) | part of `partitioned`; else a channel the time legs count | row |
+| Frequency and power states | part of `fixed_frequency`; else a channel the time legs count | row |
+| Machine checks, interrupts that cannot be masked | an event with an owner, or the end of the run | form |
+| Interrupt levels and priorities | handlers of a higher level interrupt lower ones, locks lend priority, a bound on every response | form |
+| Devices that vanish | reads give any value, open work never ends; waits end with a failure, and lent memory returns after the translation unit has cut the device off | form |
+| Virtual functions and queues | each a device of its own with its own translation | form |
+| Shared address spaces, devices that reach each other | loans, with the rules of DMA | form |
+| Remote memory access (RDMA) | the remote host is an outside party that holds a loan | form |
+| Several accelerators | each a holder; collectives are library code over loans | form |
+| Confidential guests | the host is hostile: its memory and answers are outside; private and shared pages, attestation | form |
+| Update and move of a running program | the state is handed over by a protocol; a snapshot that runs twice is excluded by `noRestore` or is a declared fork | form |
+| Several hosts | hosts are parties; agreement is library code with its own invariants | form |
+| 32-bit targets, protection without translation | the address width is a parameter, and a protected range takes the place of a page | row |
+| Memory types | uncached, write-combining and device memory: a type of the mapping with its own order | form |
+| Streaming stores | stores that bypass the caches are ordered only by their fence | form |
+| Accesses of different widths to one place, unaligned accesses | one order, or refused; an access that may tear is no atomic one | form |
+| Spurious, lost and merged interrupts | an interrupt says "look", never "it happened once" | form |
+| Order of device writes and their interrupt | a completion is trusted only after a read or a flag that orders it | form |
+| Page faults of devices, memory that migrates between processor and accelerator | the move changes no value, only time | form |
+| Reset of a hung accelerator | its work ends with a failure, its loans come back | form |
+| Time taken by the layers below (firmware, hypervisor) | a bound of the row; without it time bounds do not hold | row |
+| Watchdog | resets the machine unless it is served in time | form |
+| Observation of the memory bus, encrypted memory | with the row the bus shows addresses only, without freshness unless the row says so | row |
+| Caches written by devices (DDIO) | a channel between tenants, part of `partitioned` | row |
+| Interrupts delivered to user programs | the interrupt form without the kernel | form |
+| Storage by zones, flush and forced writes | writes append in a zone; durable only after a flush | form |
+| Known errors of a processor | a table per model; the compiler avoids them or refuses the model | compiler |
+| Memory tagging, shadow stacks, pointer authentication | defence in depth, never a premise | compiler |
+| Programmable logic (FPGA) | a device with a declared program; loading one is a loan | form |
+
+Refused: transactional memory (its fall-back is a lock), new microcode in a running processor, memory before its
+controller works, exact cycle counts, protection keys (a type holds the right), machine code a program writes itself.
+
+No entry costs run time in a program that does not use it. Order: what touches the order of memory first (memory
+types, streaming stores, accesses of different widths, interrupts and the order of device writes), then the parameters
+nothing may fix as a constant (address width, page sizes, clocks, kinds of processors), then memory, interrupts,
+devices, guests; the 32-bit targets come after x86-64.
+
 ## 8. Building `core/` — the plan
 
 The model is built in the package `core/`, the only Lean package of the repository. Rules:
@@ -1954,7 +2023,8 @@ nothing and projects nothing.
 
 8. **Nothing else changes state.** `core/` contains no state and no step of the language outside
    `Core/Trusted` and libAB; the package guard refuses a declaration that names a state or a step anywhere
-   else. Forms enter `M₀` one by one, each as elaboration into code.
+   else. The relations in `Core/Lang/` that say what a form does (§8.7 item 2) are no machine: the guard refuses
+   an import of `Core/Lang/` outside itself and the package root, so no trusted text and no goal names them. Forms enter `M₀` one by one, each as elaboration into code.
 
 Order: (a) the instruction set, its meaning in A and B, the goal over `CodeModel`, the removal of every
 other state machine and the guard of item 8; the devices of libAB and the driver kit for any device;
@@ -2070,7 +2140,7 @@ stretch of a context as one indivisible unit (a step is visible only when anothe
 can see it: an access to a cell that was ever shared or an atomic access, synchronisation, the outside,
 authority passing, starting, ending, durability), so the refinement says that every interleaving is
 equivalent to one in which private work runs undivided; B checks hold limits (`HoldWithin`); the guard refuses any inductive relation
-between two values of one type of Core outside the base machines and libAB, whatever its name. Timing: the duration of an
+between two values of one type of Core outside the base machines, libAB and `Core/Lang/`, whatever its name. Timing: the duration of an
 instruction depends on the state of its domain's timing cell (`Hw.timingCell`, shared or partitioned by the
 hardware row), every instruction changes that state (`Hw.touch`), and the clock of a time-partitioned domain
 shows its own elapsed time; a text declaring `isolated n` selects the partition row `32n + 2`
@@ -2137,8 +2207,8 @@ while the trusted base stays the size of A, B and the goal (§7):
    instructions of S, each with a proved theorem; with item 2 this gives one theorem per form: the machine code of
    the form does what the form says. The generic theorem over whole programs is composed from these and speaks of
    every accepted program. The rules and their proofs are not trusted; S, the encoding of its instructions and the
-   image format are. A form without a rule is refused by name, never approximated. S grows with the forms: it holds
-   every x86-64 instruction a rule uses, with the behaviour the vendors state.
+   image format are. A form without a rule is refused by name, never approximated. S grows with the rules
+   and with nothing else (§7.2): it holds every x86-64 instruction a rule uses, with the behaviour the vendors state.
 7. **The bootstrap.** x86-64 is its only target. C1 is a small compiler written in Gabbro, proved in Lean to compute
    `translate`. Its image is the byte string for which the Lean kernel has checked `translate C1 = bytes`, function
    by function; what computed the bytes is not trusted, so neither a C compiler nor the Lean runtime is. C1 compiles
