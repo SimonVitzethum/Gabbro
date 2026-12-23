@@ -19,7 +19,7 @@ abbrev Book := (Loc → Option Nat) × List (Loc × Nat × Nat × Ctx)
 
 /-- One step more. -/
 def bookStep (a : Book) : Step → Book
-  | .alloc c base size .. =>
+  | .alloc c base size .. | .allocFresh c base size .. =>
     (upd a.1 base (some ((a.1 base).elim 0 (· + 1))), a.2 ++ [(base, (a.1 base).elim 0 (· + 1), size, c)])
   | _ => a
 
@@ -27,11 +27,11 @@ def bookStep (a : Book) : Step → Book
 def book (r : Ref.Run) : Book := r.foldl bookStep (fun _ => none, [])
 
 theorem creations_eq (r : Ref.Run) : creations r = (book r).2 := by
-  have h : ∀ (r : Ref.Run) (a : Book), r.foldl (fun (acc : Book) st => match st with
-      | .alloc c base size .. =>
+  have h : ∀ (r : Ref.Run) (a : Book), r.foldl (fun (acc : Book) st => match st.allocExtent with
+      | some (base, size) =>
         let g := (acc.1 base).elim 0 (· + 1)
-        (upd acc.1 base (some g), acc.2 ++ [(base, g, size, c)])
-      | _ => acc) a = r.foldl bookStep a := by
+        (upd acc.1 base (some g), acc.2 ++ [(base, g, size, st.ctx)])
+      | none => acc) a = r.foldl bookStep a := by
     intro r
     induction r with
     | nil => exact fun _ => rfl
@@ -68,7 +68,7 @@ theorem Made.snoc {b g : Nat} (h : Made r c b g) : Made (r ++ [x]) c b g := by
   refine ⟨n, ?_⟩
   rw [book_snoc]
   cases x with
-  | alloc => exact List.mem_append_left _ h
+  | alloc | allocFresh => exact List.mem_append_left _ h
   | _ => exact h
 
 /-- A step that passes nothing on, and reaches only what its context made. -/

@@ -350,7 +350,7 @@ theorem allocRun_crashScoped :
     CrashScoped none trivialDecl.outside (State.empty fun _ => 0) allocRun := by
   unfold CrashScoped allocRun
   refine allSteps_step ?_ (allSteps_done _)
-  refine ⟨fun _ cap hcap => ?_, fun c base size label kind purpose d ly ex _shp b n _ hd _ _ => ?_⟩
+  refine ⟨fun _ cap hcap => ?_, fun _ _ _ _ _ hd _ _ => ?_⟩
   · cases hcap
   · cases hd
 

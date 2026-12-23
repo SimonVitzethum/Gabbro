@@ -273,7 +273,7 @@ theorem flatMap_eq_nil_of_forall {α β : Type} {f : α → List β} {l : List �
 observations keep their times. -/
 theorem lowOutputs_ofList_append_recv {E E' : List Ev}
     (hE : ∀ e ∈ E, match e with
-      | .access .. | .alloc .. | .erase .. | .free .. | .quarantine .. | .revoke .. |
+      | .access .. | .alloc .. | .allocFresh .. | .erase .. | .free .. | .quarantine .. | .revoke .. |
           .protect .. | .wrap .. | .clockRead .. => False
       | _ => True)
     (hE' : ∀ e ∈ E', ∃ c m, e = .recv c m ∧ m.label = 1) :
