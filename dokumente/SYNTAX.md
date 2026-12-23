@@ -5698,13 +5698,14 @@ one of the first two answers when its facts are of one kind, a heap has no other
 and each range is equal to one other at most. In the remaining cases [`clause-mixed`] is possible; the values are
 computed stretch by stretch, so testing them needs no pass over the places.
 
-**Limits** follow from the text, never from the clock or memory of a checker. A *step* is a literal chosen or taken
-back, a coefficient written, a pair of terms or index terms compared, or a bit of a word visited. They are counted in
-the reference procedure, whose text is its Lean definition in the checker of `core/`. It is a function of the condition
-and nothing else, so also near the limit every checker gives the same answer. A condition is refused before the search
-[`clause-too-large`] where, functions unfolded and short ranges written out, it has more than the `clause_size` of the
-policy in different expressions, 256 unknown numbers, 4096 bits of unknown words, 64 index terms `t` for a property with
-one index or 32 for one with two, or 8 predicates `p`. The report names the most expensive conditions.
+**Limits** follow from the text, never from the clock or memory of a checker. A *step* is a literal chosen, taken back
+or looked at in a clause, a coefficient written, a term computed with the values that were found, for a word each of its
+bits, or a pair of arguments or index terms compared. They are counted in the reference procedure, whose text is its
+Lean definition in the checker of `core/`. It is a function of the condition and nothing else, so also near the limit
+every checker gives the same answer. A condition is refused before the search [`clause-too-large`] where, functions
+unfolded and short ranges written out, it has more than the `clause_size` of the policy in different expressions, 256
+unknown numbers, 4096 bits of unknown words, 64 index terms `t` for a property with one index or 32 for one with two, or
+8 predicates `p`. The report names the most expensive conditions.
 
 **Numbers without width on a machine with words.** Every `number` has a range that follows from the types of its parts.
 The core text of a clause represents it by as many words as that range needs, at most four, so no intermediate result
@@ -5716,7 +5717,7 @@ function, a quantifier is a loop over its range. The compiler erases all of it b
 
 The candidates and the procedure are fixed, so two checkers accept the same programs. Nothing is inferred across
 modules; the `pub` clauses are all that is known there. What a policy leaves out is `hold_steps: 100_000`, `instances:
-4096`, `clause_size: 10_000`, `clause_steps: 1_000_000`, `constant_steps: 10_000_000` and `checks` without a limit; an
+4096`, `clause_size: 10_000`, `clause_steps: 10_000_000`, `constant_steps: 10_000_000` and `checks` without a limit; an
 entry without `stack:` gets what it needs.
 
 **Loops.** For a loop let `V` be the integer variables that a pass changes and `T` the terms *value of `v` before the
@@ -6104,7 +6105,7 @@ parallel and is reused until the text or an interface it uses changes. All of it
 | Feature | Cost |
 |---|---|
 | ownership and borrows | `n` times the borrows alive at one time; one query for two indices of one array |
-| clauses | one condition for each goal, however many ways lead to it; each at most its `clause_steps`, a million unless the source says more |
+| clauses | one condition for each goal, however many ways lead to it; each at most its `clause_steps`, ten million unless the source says more |
 | loop invariants | the candidates of section 22.8, at most `v * t` for each loop, each removed at most once |
 | ranges and overflow; disjointness of passes and lanes | one bounded query for each operation that ranges leave open; one for each pair of accesses to one array in a phase |
 
