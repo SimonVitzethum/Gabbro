@@ -290,7 +290,7 @@ An argument with `?` may be left out; `to p` stands behind the declaration.
 | `tag_context` | `both_sides?: bool, raw?: bool` | a purpose of tags (13.3) |
 | `traffic_keys` | `most?: usize, mine?: &[]u8, theirs?: &[]u8` | `to p`: keys for sealing that the party `p` knows too, as it hands them over or by the labels of a protocol for its two directions (13.3) |
 | `reveal` | `from_level: level_name, by: function, through?: channel_name, times?: u64, values?: u64, loss?: u32` | which function may lower a label, and how often (13.2) |
-| `policy` | `deterministic?: bool, open_channels?: &[]timing_channel, faults?: fault_kind, hold_steps?: u64, instances?: u32, clause_size?: u64, clause_steps?: u64, checks?: u32, constant_steps?: u64` | rules and limits for the whole program, in its program file (6.3, 7.2, 7.4, 11.2, 13.1, 13.5, 22.7) |
+| `policy` | `deterministic?: bool, open_channel?: timing_channel, faults?: fault_kind, hold_steps?: u64, instances?: u32, clause_size?: u64, clause_steps?: u64, checks?: u32, constant_steps?: u64` | rules and limits for the whole program, in its program file (6.3, 7.2, 7.4, 11.2, 13.1, 13.5, 22.7) |
 | `workers` | `domain: domain, count: usize, stack: usize, tasks?: usize` | a pool of contexts; with `tasks` it runs tasks (9.4, 11.9) |
 | `driver[I: interface_name]` | `implementation?: I` | the value or static that serves a role: a device of the board, the heap, the pages, the scheduler (21.1, 16.11, 16.5) |
 | `platform[I: interface_name]` | those of section 21.1 | a board |
@@ -361,16 +361,21 @@ of sections 2, 16 and 19; these are larger:
 
 **Modules.** A file is a module; its path below the source root is its name (`net/ring.gab` is `net.ring`). `use
 net.ring;` brings the name `ring` into scope, `use net.ring.Ring;` one declaration, `use ... as n;` renames, `pub use`
-re-exports. The first name of a path may be a dependency named in the build file. Modules form no cycle
-[`module-cycle`]. Declarations and record fields are private unless `pub` [`access-private`]; a record with a private
-field is built and taken apart only in its module. Another module is checked against the `pub` declarations, their
-clauses and the layouts, statics and lock order they mention, so a change of a body never rechecks its users.
+re-exports. The first name of a path may be a dependency named in the build file. Declarations and record fields are
+private unless `pub` [`access-private`]; a record with a private field is built and taken apart only in its module.
+Another module is checked against the `pub` declarations, their clauses and the layouts, statics and lock order they
+mention, so a change of a body never rechecks its users.
 
 **Names.** A name is looked up in this order: locals and parameters, generic parameters, declarations of the module,
 names brought by `use`, `std.core`; one that none has is refused [`name-unknown`]. A local is known from its declaration
 to the end of its block. Names of `std.core` may be hidden, by a local and by a declaration of the module; no other name
 that is known there may [`name-twice`]. The name of a module counts only before a `.`. The order of declarations in a
 module has no meaning.
+
+**Nothing needs itself.** Modules form no cycle, and the value of a constant and the meaning of a type name do not lead
+back to themselves. A type is no part of itself either, since it would have no size: `record Node { next:
+optional[Node]; }` is refused, and what only refers to a `Node` ends the chain, an owner, a handle, an item or a
+`published`: `next: optional[own[Node]];`. All of these are [`declaration-cycle`], and the report prints the way round.
 
 **Configurations.** `when c { ... } else { ... }` selects declarations or statements at compile time, by facts of
 `std.target` and flags; a condition on a run-time value is refused [`when-not-constant`]:
@@ -411,7 +416,7 @@ pub fn flag(name: &[]u8, default: bool) -> bool;
 | Type | Meaning |
 |---|---|
 | `bool`, `unit`, `never` | truth value; the type with one value; the type of a call that does not return |
-| `u1` ... `u128`, `i2` ... `i128`, `usize`, `isize` | integers of that many bits; `usize` has the width of an address of the target, `target.address_bits` |
+| `u1` ... `u128`, `i2` ... `i128`, `usize`, `isize` | integers of that many bits (an `i1` would hold only 0 and -1 and is no type); `usize` has the width of an address of the target, `target.address_bits` |
 | `u32 in 0 ..< N` | an integer with a range; the range is part of the type |
 | `f16`, `bf16`, `f32`, `f64` | IEEE 754 binary floating point |
 | `f8`, `f8_wide` | floats of 8 bits, both with `-0.0`: 4 exponent and 3 fraction bits, up to 448, one NaN of each sign and no infinity; 5 and 2, with infinities and NaNs as in IEEE 754; elements of matrices, only converted and stored elsewhere |
@@ -556,7 +561,7 @@ is the only conditional expression; other choices assign in `if` or `match`: `le
 pub record Range {
     pub start: u64;
     pub count: u64 in 0 ..= 1 << 20;
-    invariant start <= (1 << 48);
+    invariant start <= 1 << 48;
 }
 
 fn Range.end(self: &Range) -> u64 { return self.start + self.count; }
@@ -570,6 +575,13 @@ fn sample() -> u64 {
 A record is built by naming every field. The compiler may reorder fields and choose padding; exact placement is a
 `layout`. `fn R.f(self: ...)` declares a method; it must stand in the module of `R` [`foreign-method`]. `x.f(a)` calls
 it and borrows `x` as `self` asks. A method and a field of one record have different names [`name-twice`].
+
+**Which function `x.f(a)` calls** does not depend on the arguments. The types of `x` are looked through from the outside
+inward: its own, then what it reaches as a borrow, an owner, a loan or a guard. The first with an `f` decides. A
+function for exactly this type stands before one for all of its shape, so on an `own[space]` `space.free(self:
+own[space])` before `own.free`; what every place has, such as `replace`, comes last. An `f` is a method of the type or a
+function of an interface that it implements, for a type parameter one that its bounds name. If two are left, the call is
+refused [`name-ambiguous`] and says which it means, by the interface or the type: `Weighed.weight(&stone)`.
 
 An `invariant` holds whenever a value of the type can be seen by code outside the statement sequence that changes it: at
 every call, return, handover, end of a borrow and of a `with` [`invariant-broken`], not in between.
@@ -624,7 +636,8 @@ none: `some(T)` is declared, `.some(x)` built and `.some(x)` matched. A pattern 
 is left out holds nothing linear [`value-leaked`]. A `match` on a value binds the fields as values, one on a borrow, as
 `r` here, binds borrows of the fields, `&mut` ones behind a `&mut`: `*count` is the number. `match` covers every case
 [`match-incomplete`], no case twice [`match-overlap`]; `_` matches the rest and is refused when nothing is left.
-Integers match literals and ranges.
+Integers match literals and ranges. A `&[]u8` matches texts, `match verb { "get" => { ... } _ => { ... } }`, one after
+another, each at the cost of `text.same`; labelled bytes do not [`secret-timing`].
 
 Where one case counts, it stands alone. `let .some(x) = e else { ... }` binds what the case holds for the rest of the
 block; the `else` runs for every other case and does not reach its end [`handler-falls-through`]. `if let .some(x) = e {
@@ -951,7 +964,10 @@ it requires no more, ensures no less, uses and costs no more, decided once where
 `&dyn I` and `own[dyn I]` carry a value with the function table of its type; every call through it is an indirect call.
 The clauses of the interface functions are the contract. An `implement` has them without repeating them; what it writes
 itself conforms to them by the same decision. Behind `dyn I` nobody sees the implementation, so one that uses more than
-the items beside `of Self` say becomes no `dyn I` [`contract-mismatch`].
+the items beside `of Self` say becomes no `dyn I` [`contract-mismatch`]. Nor does anybody see the type. So `dyn I`
+exists only if every function of `I` takes `self` behind a borrow, names `Self` nowhere else and has no parameters in
+brackets, and `I` has no constants [`dyn-form`]: `less(self: &Self, other: &Self)` of `Ordered` would compare values of
+two types.
 
 ```gabbro
 pub interface Sink { fn write(self: &mut Self, bytes: &[]u8) -> unit else Rejected[usize]; }
@@ -1691,6 +1707,9 @@ fn sum(tree: &optional[own[Node]], deepest: usize) -> u64 else Outside
 }
 ```
 
+With the heap of the library each node of this tree takes a page (section 10.1). A program with many small nodes
+declares a heap of its own (section 16.11), and no line of the tree changes.
+
 **Items.** In an arena a part is a plain value, so a union or record holds as many as it likes, `item[[]T]` for a list
 of unknown length among them, and copying the tree is copying its array. A node is added after its parts; so the part
 has the smaller `index`, which one comparison shows and which then is the measure.
@@ -1870,7 +1889,7 @@ static queue: locked[Queue] = locked.new(Queue(items: [0; CAPACITY], head: 0, co
 
 fn has_room(q: &Queue) -> bool { return q.count < CAPACITY; }
 
-pub fn put(value: u64, until: instant) -> unit else Timeout uses lock queue, wait event {
+pub fn put(value: u64, until: instant) -> unit else Timeout uses lock queue, wait event, clock {
     with q = queue.lock_when::[has_room](until: until)? {
         q.items[(q.head + q.count) % CAPACITY] = value;
         q.count += 1;
@@ -1951,7 +1970,7 @@ pub fn atomic.exchange_take[V: type](self: &Self, expected: T, value: T, place: 
 pub fn atomic.fetch_add(self: &Self, value: T, o: order) -> T;
 // also: swap, fetch_sub, fetch_and, fetch_or, fetch_xor, fetch_min, fetch_max
 /// Bit `n` before, which is 1 or 0 after it; one instruction on every target.
-pub fn atomic.set_bit[T: integer](self: &Self, n: u32, o: order) -> bool requires (n as usize) < 8 * size_of::[T]();
+pub fn atomic.set_bit[T: integer](self: &Self, n: u32, o: order) -> bool requires n as usize < 8 * size_of::[T]();
 // also: clear_bit
 /// Sleeps while the atomic holds `value`; `wake` wakes up to `count` sleepers.
 pub fn atomic.wait_while(self: &Self, value: T, until: instant) -> unit else Timeout uses wait event;
@@ -2404,6 +2423,44 @@ then takes memory of labelled elements. Inside a module the mark is inferred. `s
 `min`, `max`, `std.bits`, `std.cipher` and what cannot fail in `std.simd` have it. A flow to a lower level is refused
 with the path of the flow [`flow-forbidden`]. Only the operations of 13.2 lower a label.
 
+**The level of a domain** says who may see what its contexts load and how long they take. A labelled value is therefore
+held and computed on only in a domain that has its level, `declare vault: domain(level: .secret, ...)`; elsewhere a
+function that touches one is refused where it is started [`flow-forbidden`]. And the time of such a domain is not for
+everybody: its contexts read no clock and wait for no deadline. What has `clock` in its `uses` is refused there
+[`secret-clock`].
+
+So a program with secrets and deadlines has two domains. The context that holds the secrets starts a worker of a public
+domain for each step that talks to the world, and waits for its end, `job.wait()`, which needs no deadline: the worker
+has one. What passes between them is public or sealed. The price is one start and one end for each step.
+
+```gabbro
+use std.time;
+
+declare vault: domain(level: .secret, memory: 1 << 20);
+declare front: domain(level: .public, memory: 1 << 20);
+declare clerk: party(level: .public);
+declare next_number: question[u64, u64] to clerk;
+declare friend: party(level: .secret);
+declare numbers: channel[u64] to friend;
+
+fn ask_number(last: u64) -> u64 else Timeout on worker(domain: front, count: 1) {
+    let pending = next_number.ask(last);
+    return pending.wait(until: time.within(time.seconds(1)))?;
+}
+
+fn keep() on start(domain: vault) {
+    let job = ask_number.start(0) else { return; }
+    let number = job.wait() else 0;
+    numbers.send(number);
+}
+
+fn keep_alone() on start(domain: vault) { // refused [secret-clock]: the time of the vault may tell its secrets
+    let pending = next_number.ask(0);
+    let number = pending.wait(until: time.within(time.seconds(1))) else 0;
+    numbers.send(number);
+}
+```
+
 **Generic code.** A labelled type stands for a type parameter only where nothing but moving is asked of it: it
 implements `plain`, `small` and `zeroable` as its contents do and no other interface of `std.core`, neither `readable`,
 which has `==`, nor `number`, `wire` or `atomic_word` [`type-mismatch`]. So a list, a queue or a lock holds secrets like
@@ -2468,7 +2525,7 @@ the last column and on this hardware thread alone where the setting belongs to o
 names, the module with the entry `on start`, or `on arrival(.kernel)`:
 
 ```gabbro
-declare rules: policy(open_channels: [.instruction_time]);
+declare rules: policy(open_channel: .instruction_time);
 ```
 
 ```gabbro
@@ -2477,19 +2534,19 @@ pub union timing_channel { clock_frequency; instruction_time; }
 ```
 
 A program with a label or an operation under a key, for which a channel is neither closed, closable nor named is refused
-[`channel-unstated`], and the report gives the line to write. The list has one entry; `.clock_frequency` beside
-`.instruction_time`, which has it in it, is refused [`declaration-argument`]. A channel that is named and yet closed on
-one of the targets stays closed there; the build report lists for each target what is open. A module that relies on a
-channel being closed says `needs .closed(.clock_frequency);`, and is refused where it is open [`capability-missing`].
-Only the program file opens a channel [`policy-misplaced`], so no library does it for a program.
+[`channel-unstated`], and the report gives the line to write. One name is enough, since `.instruction_time` has the
+other channel in it. A channel that is named and yet closed on one of the targets stays closed there; the build report
+lists for each target what is open. A module that relies on a channel being closed says `needs
+.closed(.clock_frequency);`, and is refused where it is open [`capability-missing`]. Only the program file opens a
+channel [`policy-misplaced`], so no library does it for a program.
 
 *What an open channel means.* Where `.instruction_time` is open and the processor has no fixed instruction times, a
-program that reads its own clock may learn a secret from it: two readings around an addition of labelled numbers may
-differ with the numbers. The reading has no label, so the program may store it, send it or decide by it. Levels, the
-budgets of a `reveal`, privacy budgets and bounds on guessing do not limit what is learned so. A program that reads no
-clock tells it only to who measures its answers from outside. `.clock_frequency` alone opens the same way, but through
-the frequency only: a count of cycles beside a clock of constant rate. Everything else in this section holds with every
-channel open: no branch, address or number of steps depends on a labelled value.
+public domain of the program may learn a secret from its clock: two readings around the wait for a worker that adds
+labelled numbers may differ with the numbers. The readings have no label, so it may store them, send them or decide by
+them. Levels, the budgets of a `reveal`, privacy budgets and bounds on guessing do not limit what is learned so. A
+program without such readings tells it only to who measures its answers from outside. `.clock_frequency` alone opens the
+same way, but through the frequency only: a count of cycles beside a clock of constant rate. Everything else in this
+section holds with every channel open: no branch, address or number of steps depends on a labelled value.
 
 *What is never open.* A load may for a moment see what was there before an earlier store, such as a secret that was just
 erased. The compiler excludes this for every program with a label, by a setting of the processor or a barrier; a target
@@ -2503,20 +2560,26 @@ user program what its kernel can close.
 that no prefetcher finds an address in them. Section 26.2 has the cost. This makes the channel narrower and is no
 promise: it stays open and is named.
 
-**An answer at a fixed time** hides from who waits for it how long the work took:
+**An answer at a fixed time** hides from who waits for it how long the work took. The time `t` came with the guess from
+the public domain, and a worker of that domain waits for it:
 
 ```gabbro
 use std.time;
 
+declare door: domain(level: .public, memory: 1 << 16);
 declare visitor: party(level: .public);
 declare verdicts: channel[u8](level: .public) to visitor;
-declare verdict: reveal(from_level: .secret, through: verdicts, by: judge);
+declare verdict: reveal(from_level: .secret, by: judge, times: 1 << 40);
 
-fn judge(guess: &[32]u8, right: &[32]secret[u8]) {
-    let t = time.within(time.milliseconds(2));
-    let same = *guess == *right;
+fn judge(guess: &[32]u8, t: instant, right: &[32]secret[u8]) {
+    let fits = verdict.open(*guess == *right) else false;
+    let job = answer.start(fits, t) else { return; }
+    job.wait();
+}
+
+fn answer(fits: bool, t: instant) on worker(domain: door, count: 1) {
     time.sleep_until(t);
-    verdicts.reveal(select::[u8](same, 1, 0));
+    verdicts.send(select::[u8](fits, 1, 0));
 }
 ```
 
@@ -3137,7 +3200,8 @@ pub fn Packets.receive(self: &mut Packets, target: &mut List[u8], until: instant
 
 ## 15. Time and budgets
 
-Every operation that may wait takes `until: t`; a deadline is passed on as a value and not renewed at every level.
+Every operation that may wait takes `until: t`; a deadline is passed on as a value and not renewed at every level. To
+wait for it reads the clock, so a call with `until:` uses `clock`, and the signatures of the library do not repeat that.
 
 `with time.limit(d) { ... } else { ... }` runs a block that must end within `d`: interrupts and preemption are off, no
 wait, no allocation and no unbounded loop occurs in it, and its bound follows from the duration rows of the target
@@ -3167,7 +3231,7 @@ pub fn between(a: instant, b: instant) -> duration;  // Zero where `b` is not af
 pub fn duration.whole_milliseconds(self: duration) -> u64;  // also: whole_nanoseconds
 /// Seconds since the beginning of 1970, UTC, as somebody set them: they may jump, and nothing follows from them.
 pub fn date() -> i64 else Unsupported uses clock;
-pub fn sleep_until(t: instant) uses wait event;
+pub fn sleep_until(t: instant) uses wait event, clock;
 @guard pub fn limit(d: duration) -> timed_section else Timeout;
 pub fn pause_at_least(d: duration) uses clock;
 pub fn pause_until(t: instant) uses clock;
@@ -5540,6 +5604,7 @@ its `defer` and on, costs nothing.
 | `a \|\| b` | `let mut r = a; if !r { r = b; }`, then `r` |
 | `let .c(x) = e else { E }` and the rest `R` of the block; `if let .c(x) = e { S } else { E }` | `match e { .c(x) => { R } _ => { E } }`; `match e { .c(x) => { S } _ => { E } }` |
 | `match` on a union | a branch on the tag, and access to the payload in the branch |
+| `match s { "a" => { A } _ => { E } }` | `if text.same(s, "a") { A } else { E }`, with `s` evaluated once |
 | `defer { D }`, `defer else { D }` | each exit of the block sets `way` to its number and goes to the end of the block; there `D` stands once, for `defer else` behind `if` over the numbers of the failing exits, the last `defer` first; then a `match` on `way` goes on. The value of a `return` is computed before |
 | `with g = e { B }`, with `else { E }` | acquire, `B`, and the release as a `defer`; `E` stands once, behind a flag for the failure of the acquisition, for `time.limit` that of the end |
 | `x.f(a)` for a method | `T.f(&x, a)`, `T.f(&mut x, a)` or `T.f(x, a)` as `self` says |
@@ -5678,8 +5743,8 @@ pub fn add_pairs(a: vec[u8, 32], b: vec[i8, 32]) -> vec[i16, 16]
 {
     let mut sums: vec[i16, 16] = [0; 16];
     for i in 0 ..< 16 {
-        let first = (a[2 * i] as i32) * (b[2 * i] as i32);
-        let second = (a[2 * i + 1] as i32) * (b[2 * i + 1] as i32);
+        let first = a[2 * i] as i32 * b[2 * i] as i32;
+        let second = a[2 * i + 1] as i32 * b[2 * i + 1] as i32;
         sums[i] = saturate::[i16](first + second);
     }
     return sums;
@@ -5969,7 +6034,9 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `access-private` | a private declaration or field used in another module | a `pub` function of that module, or `pub` at the field |
 | `name-shadowed` | in stage M0.0a: a declaration with the name of a standard declaration | another name |
 | `name-twice` | two declarations, or a field and a method, with one name | another name for the inner one |
-| `module-cycle` | modules that use each other in a circle | move what both need into a third module |
+| `declaration-cycle` | modules, constants or type names that need each other in a circle, a type that is a part of itself; the report prints the way round | a third module for what both need; `own[T]`, `handle[P]` or `item[T]` in the place of `T` |
+| `name-ambiguous` | a call `x.f(a)` for which two interfaces, or a type and an interface, have an `f` | `I.f(&x, a)` |
+| `dyn-form` | `dyn I` for an interface whose functions use `Self` beside `self`, take `self` by value or have parameters in brackets, or that has constants | a type parameter, `[T: I]`; an interface of its own for what serves behind `dyn` |
 | `foreign-method` | a method declared outside the module of its type | a function with a parameter, or an interface of this module |
 | `type-mismatch` | a value of another type than the place expects | convert (`as`, `convert`), lend (`&x`, `&mut x`) or read (`*x`) |
 | `type-needed` | a literal, `.case` or generic argument whose type follows from nothing | `let x: T =`, or `f::[T](...)` |
@@ -6061,7 +6128,8 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `durable-shared` | durable memory given to a device, guest or party | copy it into pages |
 | `answer-stale` | a decision on an answer that is not the last one taken for its question | decide on the last answer |
 | `key-from-public` | bytes for a key that were public before the call | `generate`, or bytes that came in with their label |
-| `channel-unstated` | a program with a label on a target that leaves a channel of section 13.1 open which the program file does not name | the line `policy(open_channels: [...])` that the report gives |
+| `channel-unstated` | a program with a label on a target that leaves a channel of section 13.1 open which the program file does not name | the line `policy(open_channel: ...)` that the report gives |
+| `secret-clock` | a clock or a wait with a deadline in a domain above `.public` | a worker of a public domain that waits, and `job.wait()` for it (13.1) |
 | `flow-forbidden` | a value that reaches a lower level; the report lists the path | a channel of that level, or a declared `reveal` |
 | `secret-timing` | a branch, index, bound, failure, division or operation of floats that depends on a secret | `select`, `std.bits`, a loop over all elements |
 | `reveal-undeclared` | a `reveal` that no `declare` permits here | `declare r: reveal(...)` for this function |

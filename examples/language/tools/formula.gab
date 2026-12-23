@@ -46,19 +46,25 @@ fn read(source: &[]u8, tree: &mut arena[Formula]) -> item[Formula] else Failed {
     while rest.len > 0 {
         let (word, after) = text.field(rest, separator: ' ');
         rest = after;
-        if text.same(word, "+") || text.same(word, "*") {
-            let right = waiting.pop() else { return else Failed(); }
-            let left = waiting.pop() else { return else Failed(); }
-            let operation: Operation = select(text.same(word, "+"), .plus, .times);
-            waiting.push(tree.add(.pair(operation: operation, left: left, right: right))?)?;
-        } else {
-            let value = text.read_integer::[u64](word)?;
-            waiting.push(tree.add(.number(value))?)?;
+        match word {
+            "+" => { join(.plus, &mut waiting, tree)?; }
+            "*" => { join(.times, &mut waiting, tree)?; }
+            _ => {
+                let value = text.read_integer::[u64](word)?;
+                waiting.push(tree.add(.number(value))?)?;
+            }
         }
     }
     let root = waiting.pop() else { return else Failed(); }
     if waiting.len > 0 { return else Failed(); }
     return root;
+}
+
+/// The last two nodes become the parts of a new one.
+fn join(operation: Operation, waiting: &mut List[item[Formula]], tree: &mut arena[Formula]) -> unit else Failed {
+    let right = waiting.pop() else { return else Failed(); }
+    let left = waiting.pop() else { return else Failed(); }
+    waiting.push(tree.add(.pair(operation: operation, left: left, right: right))?)?;
 }
 
 pub fn value_of(tree: &arena[Formula], at: item[Formula]) -> u64 else Failed

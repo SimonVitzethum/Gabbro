@@ -61,24 +61,26 @@ fn answer(request: &[]u8, store: &Store, reply: &mut List[u8]) -> unit else OutO
     let (verb, rest) = text.field(request, separator: ' ');
     let (name, value) = text.field(rest, separator: ' ');
     let key = Short.of::[32](name) else { return reply.append("name too long\n")?; }
-    if text.same(verb, "get") {
-        with entries = store.lock() {
-            let found = entries.get(&key) else { return reply.append("nothing\n")?; }
-            reply.append(found.text())?;
+    match verb {
+        "get" => {
+            with entries = store.lock() {
+                let found = entries.get(&key) else { return reply.append("nothing\n")?; }
+                reply.append(found.text())?;
+            }
+            reply.append("\n")?;
         }
-        return reply.append("\n")?;
-    }
-    if text.same(verb, "set") {
-        let kept = Short.of::[256](value) else { return reply.append("value too long\n")?; }
-        with entries = store.lock() {
-            entries.put(key, kept) else { return reply.append("full\n")?; }
-            text.append_integer(reply, entries.len)?;
+        "set" => {
+            let kept = Short.of::[256](value) else { return reply.append("value too long\n")?; }
+            with entries = store.lock() {
+                entries.put(key, kept) else { return reply.append("full\n")?; }
+                text.append_integer(reply, entries.len)?;
+            }
+            reply.append(" names\n")?;
         }
-        return reply.append(" names\n")?;
+        "stop" => {
+            stopping.store(true, .relaxed);
+            reply.append("stopping\n")?;
+        }
+        _ => { reply.append("unknown request\n")?; }
     }
-    if text.same(verb, "stop") {
-        stopping.store(true, .relaxed);
-        return reply.append("stopping\n")?;
-    }
-    return reply.append("unknown request\n")?;
 }
