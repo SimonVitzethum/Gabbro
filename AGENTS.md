@@ -19,7 +19,7 @@ violation visible so the goal theorem cannot be proved. It is never booked as in
 "not claimed" or the program's own logic.
 
 Order of work: the goal theorem over the Lean model in `core/` → a checker and compiler verified down to the bytes
-(the seed chain, then the compiler in Gabbro) → a kernel in Gabbro, with no assembly anywhere. Never say "Gabbro is
+(the seed chain: a proved translation to x86-64, a first compiler in Gabbro, then the end compiler) → a kernel in Gabbro, with no assembly anywhere. Never say "Gabbro is
 verified" before the deployed checker and compiler are the ones in the statement.
 
 ## 2. The goal theorem — never weaken it
@@ -70,7 +70,8 @@ definitions and statements only, under a size guard.
   `grep -rnwE 'simp|simp_all|simpa' <files> | grep -vE '(simp|simp_all|simpa) only|@\[simp'` must be empty.
 - **Fast proofs:** every declaration in seconds (`maxHeartbeats` 100000), every module well under two minutes and 2 GiB.
   Never evaluate strings, whole programs, runs or images in the kernel; prove from general lemmas and the program's
-  text/code facts. A slow module is a finding.
+  text/code facts. A slow module is a finding. One exception: the equation `translate C1 = bytes` of the bootstrap
+  image (PERFECT-MODEL §8.7 item 6), checked function by function under the same limits.
 - **Factor, don't multiply:** a recurring proof pattern becomes one general lemma. Never generate Lean text with a
   script.
 - **Tactics that hold:** `split`, not `split_ifs`; `cases h : … with` for `Except`/`Option`; `match`/`termination_by` for
