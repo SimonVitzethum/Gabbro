@@ -335,12 +335,11 @@ exactly once (6.4).
 ## 4. Programs
 
 The folder [examples/language](../examples/language) is one source tree: `kernel/main.gab` there is the module
-`kernel.main`. Every name is declared in the tree or in a standard module.
+`kernel.main`. Every name is declared in the tree or in a standard module. The programs to begin with stand in the paths
+of sections 2, 16 and 19; these are larger:
 
 | Program | Files | It shows |
 |---|---|---|
-| First programs | [start/largest](../examples/language/start/largest.gab), [start/shapes](../examples/language/start/shapes.gab), [start/letter](../examples/language/start/letter.gab), [start/boxes](../examples/language/start/boxes.gab), [start/account](../examples/language/start/account.gab), [start/lines](../examples/language/start/lines.gab), [start/counters](../examples/language/start/counters.gab) | the steps of section 2 |
-| Small kernels; a small program for an accelerator | [kernel/hello](../examples/language/kernel/hello.gab), [kernel/ticks](../examples/language/kernel/ticks.gab), [kernel/turns](../examples/language/kernel/turns.gab); [compute/first](../examples/language/compute/first.gab) | the paths of sections 16 and 19 |
 | The values of a kernel; a scheduler | [kernel/tour](../examples/language/kernel/tour.gab), [kernel/threads](../examples/language/kernel/threads.gab) | `quiet`, a loan, a thread; ownership of threads, `cpu.switch`, clauses with `forall` |
 | One kernel, three boards | [kernel/main](../examples/language/kernel/main.gab), [kernel/board](../examples/language/kernel/board.gab), [drivers/ns16550](../examples/language/drivers/ns16550.gab), [drivers/pl011](../examples/language/drivers/pl011.gab), [platform/pc](../examples/language/platform/pc.gab), [platform/virt_arm](../examples/language/platform/virt_arm.gab), [platform/vision_five_2](../examples/language/platform/vision_five_2.gab) | start, address spaces, two user programs, timer, system calls; a new board is one file |
 | A second processor | [kernel/processors](../examples/language/kernel/processors.gab), [drivers/claim_controller](../examples/language/drivers/claim_controller.gab), [drivers/compare_timer](../examples/language/drivers/compare_timer.gab), [platform/pair](../examples/language/platform/pair.gab) | an interrupt controller and a timer that are of no known kind |

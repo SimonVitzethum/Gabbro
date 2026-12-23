@@ -30,7 +30,7 @@ Rust is the largest source of the surface syntax and of the idea that ownership 
 
 | Language | Form | In Gabbro |
 |---|---|---|
-| Eiffel | contracts of a routine, class invariants, `old` | clauses in the head of a function, `invariant` in a record; they are decided, never tested at run time |
+| Eiffel | contracts of a routine, class invariants, `old` | clauses in the head of a function, `invariant` in a record; they are decided; only one that its author writes as `check` can run |
 | Dafny | the words `requires`, `ensures`, `invariant`, `decreases`; `==>`, `forall`, `exists` in clauses | the same words; every clause that can be written is decided, so there are no proofs and no hints for a prover beyond `assert` |
 | Zig | `+%`, `-%`, `*%` for wrapping and `+\|`, `-\|`, `*\|` for saturating arithmetic | the same operators; `+?`, `-?`, `*?` are new: they fail when the result does not fit |
 | Go | `defer`; the length before the element in `[]T` and `[N]T` | `defer` runs at the end of its block, not of its function |
