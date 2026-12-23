@@ -75,7 +75,9 @@ theorem mem_pieces_line (l : KLine) : ∀ r ∈ l.regs, regName r ∈ pieces l.t
   | atom a =>
     intro r hr
     rw [KLine.text, pieces, splitChars_words (alnum_atom a)]
-    cases a <;>
+    cases a
+    case more => exact (Extra.off _ (by assumption)).elim
+    all_goals
     simp only [KLine.regs, Atom.reads, Atom.writes, List.mem_append, List.mem_cons, List.not_mem_nil, or_false,
       false_or] at hr <;>
     simp only [Atom.words, List.mem_cons]

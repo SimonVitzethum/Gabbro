@@ -105,7 +105,9 @@ theorem Joined.stand (hp : p.Ok) (J : Joined p x n t z len M0 M tr) {s : Atom}
     (h : (elaborateText p.text).instr t.pc = some (s.instr id)) : Safely p.decls.memory s M ∧
       ∀ ev N, s.Does M ev N → ∃ o, p.Runs p.number (tr ++ ev) o := by
   rcases hp.stand J.reset J.path with h1 | ⟨s', h1, h2, h3⟩
-  · rcases h1 with ⟨_, _, h1⟩ | ⟨_, _, _, _, h1⟩ | ⟨_, h1⟩ | ⟨_, _, h1⟩ <;> cases s <;> cases h.symm.trans h1
+  · cases s with
+    | more x on => exact (x.off on).elim
+    | _ => rcases h1 with ⟨_, _, h1⟩ | ⟨_, _, _, _, h1⟩ | ⟨_, h1⟩ | ⟨_, _, h1⟩ <;> cases h.symm.trans h1
   · cases Atom.instr_inj (Option.some.inj (h.symm.trans h1))
     exact ⟨h2, h3⟩
 

@@ -94,10 +94,6 @@ theorem legs_of (M : CodeModel)
     (ha : ∀ t, M.accepts t = accepts t) (he : ∀ t, M.elaborate t = elaborateText t) (hsite : M.siteOf = siteOfAddr)
     (hrules : M.srules = srules) (hown : M.ownMemory = ownMemory)
     (hload : M.loadFree = canonicalLoaderFreeCtl) : GabbroLegs M := by
-  have form : ∀ t, accepts t = true → ∀ c l, (c, l) ∈ entriesOfText t → l ∈ M.srules.formStartLines t := by
-    intro t h c l hc
-    rw [hrules]
-    exact accepts_formStart _ h hc
   have guaranteesA := aGuarantees M ha he
   have guaranteesAFree := aGuaranteesFrom M ha he
   have guaranteesB := goal_B M ha he
@@ -121,7 +117,7 @@ theorem legs_of (M : CodeModel)
     fun p hp => ⟨goal_osCatalogue M ha he p hp, goal_durableMappable M ha he p hp,
       (image_conjuncts M ha hrules p hp).1, ⟨OnS.realises_back M ha hrules hown he hp, OnS.forward_leg M hrules hown ha he p hp,
         OnS.realises_stores M ha hrules hown hp, OnS.stalls_as_a M ha hrules hown hp⟩,
-      goal_entryBound M ha he form p hp, goal_bounded M ha he p hp, goal_closed M ha he p hp,
+      goal_entryBound M ha he p hp, goal_bounded M ha he p hp, goal_closed M ha he p hp,
       (image_conjuncts M ha hrules p hp).2,
       goal_noAlloc M ha he p hp, goal_belowDevices M ha he p hp, goal_jumps M ha he p hp, goal_branches M ha he p hp,
       goal_lastInstr M ha he p hp⟩,

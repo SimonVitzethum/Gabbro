@@ -128,6 +128,7 @@ theorem hears_on (F : Follower c o Q) (hn : Names ρ t W) {m : Msg} (h : Stage c
           exact if_pos ⟨rfl, rfl⟩
         · intro c q hm
           cases List.mem_singleton.mp hm
+      | more x on => exact (x.off on).elim
       | _ => cases h8
 
 /-- An event the program does not notice. -/

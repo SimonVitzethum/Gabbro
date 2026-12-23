@@ -61,6 +61,7 @@ theorem Stretch.unanswered (hp : p.Ok) (hw' : Selected p.text hw) (h : Stretch p
       obtain ⟨o, h7⟩ := hp.traceNew (h1.new _) (h4.cut (.take (w := none) nofun))
       rw [h6, h3.1.num z' (h4.regs _ (List.mem_append_right _ (.head _)))]
       exact steady_look (hp.steady h7)
+    | more x on => exact (x.off on).elim
     | _ => cases h5
 
 /-- The answer is the last its question got. -/

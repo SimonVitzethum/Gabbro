@@ -25,7 +25,7 @@ theorem alnum_head (l : HLine) : ∀ w ∈ l.words, Alnum w := by
   rcases List.mem_cons.mp hw with rfl | hw
   · exact .lit rfl
   · rcases List.mem_cons.mp hw with rfl | hw
-    · cases l <;> exact .lit rfl
+    · cases l <;> first | exact (declOff _ (by assumption)).elim | exact .lit rfl
     · obtain ⟨n, _, rfl⟩ := List.mem_map.mp hw
       exact .dec n
 
@@ -85,7 +85,8 @@ theorem declOfWords_head (l : HLine) : declOfWords (l.parts.1 :: l.parts.2.map d
     simp only [HLine.parts, List.map_cons, List.map_nil, declOfWords, declList, beq_iff_eq, String.reduceToList,
       List.cons.injEq, Char.reduceEq, List.cons_ne_nil, and_false, false_and, ↓reduceIte, natOfChars_decimal,
       HLine.toDecl, Bool.or_eq_true, or_false]
-  | domain c d | level c d | memLimit c d | outside c d | entry c d =>
+  | more d h => exact (declOff d h).elim
+  | domain c d | level c d | memLimit c d | outside c d =>
     simp only [HLine.parts, List.map_cons, List.map_nil, declOfWords, beq_iff_eq, String.reduceToList,
       List.cons.injEq, Char.reduceEq, List.cons_ne_nil, and_false, false_and, ↓reduceIte, natOfChars_decimal,
       HLine.toDecl]
@@ -95,7 +96,8 @@ theorem headerLine_head (l : HLine) : headerLine (joinWords l.words) = true := b
   have hn : isAssignHead (joinWords l.words) = false := by
     simp only [isAssignHead, contains_false ((Wordy.join hw).ne (d := '=') rfl (cne rfl)), Bool.false_and]
   have hk : (l.parts.1 == "=".toList) = false := by
-    cases l <;> simp only [HLine.parts, String.reduceToList, beq_eq_false_iff_ne, ne_eq, List.cons.injEq, Char.reduceEq,
+    cases l <;> first | exact (declOff _ (by assumption)).elim |
+      simp only [HLine.parts, String.reduceToList, beq_eq_false_iff_ne, ne_eq, List.cons.injEq, Char.reduceEq,
       false_and, not_false_eq_true]
   simp only [headerLine, hn, Bool.false_eq_true, ↓reduceIte, wordsOf_words hw]
   simp only [HLine.words, beq_self_eq_true, hk, Bool.not_false, Bool.and_self]
@@ -151,7 +153,9 @@ theorem headerLine_text (l : KLine) : headerLine l.text = false := by
   | set r e => exact headerLine_reg r _
   | atom a =>
     have h := wordsOf_words (alnum_atom a)
-    cases a <;> exact headerLine_false h rfl
+    cases a
+    case more => exact (Extra.off _ (by assumption)).elim
+    all_goals exact headerLine_false h rfl
   | ifL r => exact headerLine_lit (w := ['i', 'f']) rfl rfl _
   | whileL r => exact headerLine_lit (w := ['w', 'h', 'i', 'l', 'e']) rfl rfl _
   | elseL => exact headerLine_lit (w := ['}']) rfl rfl _

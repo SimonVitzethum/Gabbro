@@ -34,7 +34,9 @@ theorem declareLine_text (l : KLine) : declareLine l.text = false := by
     exact Bool.false_ne_true
   | atom a =>
     have h := wordsOf_words (alnum_atom a)
-    cases a <;> exact declareLine_false h rfl rfl
+    cases a
+    case more => exact (Extra.off _ (by assumption)).elim
+    all_goals exact declareLine_false h rfl rfl
   | ifL r =>
     refine declareLine_false (c := 'i') (w := ['f']) (ws := splitChars isSepChar (regName r ++ [' ', '{'])) ?_ rfl rfl
     refine splitChars_word (sep := isSepChar) (w := ['i', 'f']) _ (List.cons_ne_nil _ _) (fun c hc => ?_) rfl
@@ -68,7 +70,7 @@ theorem headerLines_ne : headerLines limit parties links questions ≠ [] := by
 
 theorem shape_decls {k : KCode} {d : DeclLine}
     (h : some d ∈ declsOf (coreText (headerLines limit parties links questions) k)) :
-    HeadShape limit parties links questions (headerLines limit parties links questions).length d := by
+    HeadShape limit parties links questions d := by
   rw [declsOf_core headerLines_ne] at h
   obtain ⟨l, hl, he⟩ := List.mem_map.mp h
   cases he
@@ -88,15 +90,13 @@ theorem declLines_core (k : KCode) : declLines (coreText (headerLines limit part
   | cons l h ih => rw [List.map_cons, List.filterMap_cons, ih, List.map_cons]; rfl
 
 /-- A text whose declarations are those of a header is well declared. -/
-theorem declsWellFormed_of (hf : HeadFits limit parties links questions) {text : String} {last : Nat}
-    (cls : ∀ {d}, some d ∈ declsOf text → HeadShape limit parties links questions last d) (hlast : last < 2 ^ 64)
+theorem declsWellFormed_of (hf : HeadFits limit parties links questions) {text : String}
+    (cls : ∀ {d}, some d ∈ declsOf text → HeadShape limit parties links questions d)
     (hsome : ∀ d ∈ declsOf text, d.isSome = true)
     (hout : ∀ p, 1 ≤ p ∧ p ≤ parties → some (DeclLine.outside p 0) ∈ declsOf text)
     (hsends : some (DeclLine.sends 0 ((List.range links.length).map (· + 1))) ∈ declsOf text)
     (hasks : some (DeclLine.asks 0 questions) ∈ declsOf text)
     (hkeys : ((declLines text).filterMap DeclLine.key).Nodup)
-    (hentry : ((splitCharsAll (· == '\n') (stripText 0 text.toList)).takeWhile headerLine).length ≤ last ∧
-      last < (splitCharsAll (· == '\n') (stripText 0 text.toList)).length)
     (hafter : ∀ line ∈ (splitChars (· == '\n') (stripText 0 text.toList)).dropWhile headerLine,
       declareLine line = false ∨ isAssignHead line = true) :
     DeclsWellFormed text := by
@@ -129,18 +129,8 @@ theorem declsWellFormed_of (hf : HeadFits limit parties links questions) {text :
     | exact fun _ _ h _ => (cls h).elim
     | skip
   · exact hsome
-  · intro c₁ l c₂ h1 h2
-    exact (cls h1).1.trans (cls h2).1.symm
   · intro k h
     exact Nat.not_succ_le_zero 0 (cls h).1
-  · intro c l k h1 h2
-    have h1 := (cls h1).1
-    have h2 := (cls h2).1
-    rw [h1] at h2
-    exact Nat.not_succ_le_zero 0 h2
-  · intro c l h
-    rw [(cls h).2]
-    exact hentry
   · intro i h
     obtain ⟨h1, h2, h3, h4, h5, h6⟩ := row h
     refine ⟨h1, h2, fun h => ?_, fun h => absurd h h5, ?_⟩
@@ -177,9 +167,6 @@ theorem declsWellFormed_of (hf : HeadFits limit parties links questions) {text :
     refine ⟨z h1, fun ch hc => ?_⟩
     rw [h2] at hc
     exact ll (hf.question ch hc).2
-  · intro c l h
-    obtain ⟨h1, h2⟩ := cls h
-    exact ⟨z h1, Nat.lt_of_le_of_lt (Nat.le_of_eq h2) hlast⟩
   · intro n p l h
     obtain ⟨h1, h2, h3, h4⟩ := cls h
     have hp := hf.party p (List.mem_of_getElem? h3)
@@ -201,22 +188,17 @@ theorem declsWellFormed_of (hf : HeadFits limit parties links questions) {text :
   · exact hafter
 
 /-- The declarations of a core text are well formed. -/
-theorem declsWellFormed_core (hf : HeadFits limit parties links questions) {k : KCode} (hk : k.lines ≠ []) :
+theorem declsWellFormed_core (hf : HeadFits limit parties links questions) {k : KCode} :
     DeclsWellFormed (coreText (headerLines limit parties links questions) k) := by
   have hh := @headerLines_ne limit parties links questions
-  refine declsWellFormed_of hf shape_decls hf.length_lt ?_ (fun p hp => mem_decls (mem_head_outside hp))
-    (mem_decls mem_head_sends.1) (mem_decls mem_head_sends.2) ?_ ?_ ?_
+  refine declsWellFormed_of hf shape_decls ?_ (fun p hp => mem_decls (mem_head_outside hp))
+    (mem_decls mem_head_sends.1) (mem_decls mem_head_sends.2) ?_ ?_
   · intro d hd
     rw [declsOf_core hh] at hd
     obtain ⟨l, _, rfl⟩ := List.mem_map.mp hd
     rfl
   · rw [declLines_core]
     exact nodup_keys _ _ _ _
-  · have h1 := rawLines_core hh k
-    rw [rawLines] at h1
-    rw [h1, takeWhile_core, List.length_map, coreLines, List.length_append, List.length_map, List.length_map]
-    have := List.length_pos_iff.mpr hk
-    omega
   · rw [pieces_core hh, dropWhile_core]
     intro line hl
     obtain ⟨l, _, rfl⟩ := List.mem_map.mp hl

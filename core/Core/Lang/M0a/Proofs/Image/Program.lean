@@ -1,6 +1,7 @@
 module
 
 public import Core.Lang.M0a.Proofs.Decls.Program
+public import Core.Lang.M0a.Proofs.Image.Place
 public import Core.Lang.M0a.Proofs.Image.Read
 public import Core.Lang.M0a.Proofs.Image.Whole
 
@@ -52,7 +53,9 @@ theorem length_evalI {N : Nat} (hN : 6 ≤ N) : ∀ (e : KExpr) (t : Nat), (e.ev
     split <;> simp only [List.length_append, List.length_cons, List.length_nil] <;> omega
 
 theorem length_atom (a : Atom) (l : Nat) : (a.image size m l).length ≤ 28 := by
-  cases a <;> exact Nat.le_of_ble_eq_true rfl
+  cases a
+  case more => exact (Extra.off _ (by assumption)).elim
+  all_goals exact Nat.le_of_ble_eq_true rfl
 
 /-- The characters of the lines, without the line ends. -/
 def KCode.chars (k : KCode) : Nat := (k.lines.map fun l => l.text.length).sum
@@ -139,15 +142,10 @@ theorem code_lines_ne (p : Prog) : p.code.lines ≠ [] := by
   rw [Prog.code, app_lines]
   exact List.append_ne_nil_of_right_ne_nil _ (List.cons_ne_nil _ _)
 
-/-- The code form of the text of a program, and its header, which has no code. -/
-theorem forms_text (p : Prog) : ∃ a b, srules.forms p.text = [a, b] ∧ template a = [] ∧ readCode b = some p.code ∧
-    a.toList = endLines (p.headLines.map fun l => joinWords l.words) ∧ splitText p.text = (a, b) := by
-  have hh : p.headLines ≠ [] := headerLines_ne
-  have h := splitText_core hh (code_lines_ne p)
-  refine ⟨(splitText p.text).1, (splitText p.text).2, rfl, ?_, ?_, ?_, rfl⟩
-  · rw [Prog.text, h, template, readCode_head hh, Option.elim_none]
-  · rw [Prog.text, h, readCode_lines (code_lines_ne p)]
-  · rw [Prog.text, h, String.toList_ofList]
+/-- The code of the text of a program is read back as its tree. -/
+theorem readCode_text (p : Prog) : readCode (splitText p.text).2 = some p.code := by
+  rw [Prog.text, splitText_core (show p.headLines ≠ [] from headerLines_ne) (code_lines_ne p)]
+  exact readCode_lines (code_lines_ne p)
 
 theorem reloc_zero (c : SCode) : c.map (fun q => (q.1.reloc 0, q.2)) = c := by
   refine (List.map_congr_left fun q _ => ?_).trans (List.map_id c)
@@ -155,17 +153,21 @@ theorem reloc_zero (c : SCode) : c.map (fun q => (q.1.reloc 0, q.2)) = c := by
   cases i <;> rfl
 
 /-- The image of the text of a program is the image of its code tree. -/
-theorem code_text (p : Prog) : srules.code p.text = p.code.fullImage := by
-  obtain ⟨a, b, h1, h2, h3, _⟩ := forms_text p
-  have h4 : template b = p.code.fullImage := by rw [template, h3, Option.elim_some]
-  rw [S.Rules.code, h1]
-  simp only [S.layout, show srules.template = template from rfl, h2, h4, List.map_nil, List.nil_append, List.length_nil,
-    Nat.add_zero, List.append_nil, reloc_zero]
+theorem Prog.Ok.code_text (hp : p.Ok) : srules.code p.text = p.code.fullImage := by
+  have h : template p.text = p.code.fullImage := by rw [template, readCode_text, Option.elim_some]
+  rw [S.Rules.code, srules_forms, formsOf_one hp.noEntry, S.layout, S.layout,
+    List.append_nil, reloc_zero, srules_template, h]
+
+/-- **The image of an accepted text is made by the rules alone.** Every code line has a rule, so the call that stands
+    for a line without one is only in the code of a refused text. -/
+theorem accepted_hasRules {t : String} (h : accepts t = true) :
+    refusedLine (splitText t).2 = none ∧ ∃ k, readCode (splitText t).2 = some k ∧ srules.code t = k.fullImage := by
+  obtain ⟨p, hp, rfl⟩ := accepts_program h
+  exact ⟨refused_none (readCode_text p), p.code, readCode_text p, hp.code_text⟩
 
 theorem ownMemory_text (p : Prog) : ownMemory p.text =
     if p.code.slots = 0 then none else some (ownBase, (8 * p.code.slots + 4095) / 4096 * 4096) := by
-  obtain ⟨a, b, _, _, h3, _, h5⟩ := forms_text p
-  rw [ownMemory, h5, h3, Option.bind_some]
+  rw [ownMemory, readCode_text, Option.bind_some]
 
 /-- The forms make up every text. -/
 theorem srules_splits (t : String) : srules.Splits t := splits template t

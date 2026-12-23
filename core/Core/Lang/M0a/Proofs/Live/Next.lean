@@ -81,6 +81,7 @@ theorem Joined.goes (hp : p.Ok) (S : Solo x hw) (hh : x.handoff = canonicalHando
       · exact rfl
       · exact none_ nofun
       · exact nofun
+    | more x on => exact (x.off on).elim
     | assert r =>
       refine ⟨_, S.does hh h0 h1 ?_ ?_ ?_ (.assert r)⟩
       · exact rfl

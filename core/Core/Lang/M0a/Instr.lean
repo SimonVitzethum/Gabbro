@@ -37,6 +37,7 @@ def Atom.instr (ρ : Nat → Reg) : Atom → Instr
   | .payload x m => .msgPayload (ρ x) (ρ m)
   | .assert r => .assert (ρ r)
   | .stop => .stop
+  | .more x _ => x.instr ρ
 
 /-- The registers of an expression. -/
 def KExpr.regs : KExpr → List Nat
@@ -56,6 +57,7 @@ def Atom.reads : Atom → List Nat
   | .present _ m | .payload _ m => [m]
   | .assert r => [r]
   | .stop => []
+  | .more x _ => x.reads
 
 /-- The registers an instruction line writes. -/
 def Atom.writes : Atom → List Nat
@@ -64,7 +66,8 @@ def Atom.writes : Atom → List Nat
   | .take m _ => [m]
   | .present h _ => [h]
   | .payload x _ => [x]
-  | _ => []
+  | .more x _ => x.writes
+  | .store .. | .free _ | .send .. | .ask _ | .assert _ | .stop => []
 
 /-- The registers of a line. -/
 def KLine.regs : KLine → List Nat

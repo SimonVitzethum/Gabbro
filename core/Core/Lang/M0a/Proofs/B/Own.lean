@@ -200,6 +200,7 @@ def InHand (M : Nat) : Atom → Regs → Prop
   | .allocS a _ w, S => S.arr a = none ∧
       ∃ (vs : Homes) (s : Vals), Own vs s S ∧ vs.Apart ∧ s.length = vs.length ∧ s.held + S.num w ≤ M
   | .stop, S => ∀ a, S.arr a = none
+  | .more x h, _ => absurd h x.off
   | _, _ => True
 
 /-- How a block that began with `s` and `R` ends: its arrays have their owners, some of them variables of the block. -/

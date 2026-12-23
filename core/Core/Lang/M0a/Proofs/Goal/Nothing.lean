@@ -21,8 +21,8 @@ open Gabbro.Core.Ref Gabbro.Core.Axiomatic Gabbro.Core.Goal
 
 section headed
 
-variable {limit parties : Nat} {links questions : List Nat} {last : Nat} {text : String}
-variable (cls : Headed limit parties links questions last text)
+variable {limit parties : Nat} {links questions : List Nat} {text : String}
+variable (cls : Headed limit parties links questions text)
 
 include cls
 
@@ -117,7 +117,7 @@ theorem goal_deterministic : ∀ p h, M.accepts p → M.rowsHold p h → (M.decl
     DeterministicRuns (InEnvelopeB (M.decl p) (M.execsA p h)) (M.decl p).outside ∧
       DeterministicRuns (InEnvelopeB (M.decl p) (M.execsB p h)) (M.decl p).outside := by
   intro p h hp _ hd
-  obtain ⟨_, _, _, _, _, hc⟩ := model_headed M ha hp
+  obtain ⟨_, _, _, _, hc⟩ := model_headed M ha hp
   rw [show (M.decl p).deterministic = false from hc.deterministic] at hd
   cases hd
 
@@ -126,7 +126,7 @@ theorem goal_probGuarantees : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuF
       ProbGuaranteesB (InEnvelopeB (M.decl p) (M.execsB p h)) (M.decl p) h.outsideTouches h.wall h.isolated
         h.freshRandom ℓ (M.initDom p) := by
   intro p h hp _ _ ℓ
-  obtain ⟨_, _, _, _, _, hc⟩ := model_headed M ha hp
+  obtain ⟨_, _, _, _, hc⟩ := model_headed M ha hp
   exact ⟨hc.probGuarantees, hc.probGuaranteesB⟩
 
 theorem goal_shares : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false →
@@ -134,7 +134,7 @@ theorem goal_shares : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = 
       SharesKeptB (InEnvelopeB (M.decl p) (M.execsB p h)) (M.code p) h (fun c => (M.decl p).outside c || deviceCtx p c)
       (deviceCtx p) (M.decl p).share := by
   intro p h hp _ _
-  obtain ⟨_, _, _, _, _, hc⟩ := model_headed M ha hp
+  obtain ⟨_, _, _, _, hc⟩ := model_headed M ha hp
   exact ⟨hc.sharesKept, hc.sharesKeptB⟩
 
 theorem goal_sharesFree : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false →
@@ -150,7 +150,7 @@ theorem goal_sharesFree : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFault
       DeterministicRuns (InEnvelopeB (M.decl p) (M.execsAFrom p h s ctl ua)) (M.decl p).outside ∧
       DeterministicRuns (InEnvelopeB (M.decl p) (M.execsBFrom p h t0 img ua0)) (M.decl p).outside) := by
   intro p h hp _ _ s ctl ua t0 img ua0 _ _ _ _ _
-  obtain ⟨_, _, _, _, _, hc⟩ := model_headed M ha hp
+  obtain ⟨_, _, _, _, hc⟩ := model_headed M ha hp
   refine ⟨hc.sharesKept, hc.sharesKeptB, fun hd => ?_⟩
   rw [show (M.decl p).deterministic = false from hc.deterministic] at hd
   cases hd
@@ -158,7 +158,7 @@ theorem goal_sharesFree : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFault
 theorem goal_faultsMasked : ∀ p h k pt, M.accepts p → M.rowsHold p h → (M.decl p).faults = some (k, pt) →
     FaultsMasked (M.execsA p h) (M.decl p).outside k pt ∧ FaultsMasked (M.execsB p h) (M.decl p).outside k pt := by
   intro p h k pt hp _ hf
-  obtain ⟨_, _, _, _, _, hc⟩ := model_headed M ha hp
+  obtain ⟨_, _, _, _, hc⟩ := model_headed M ha hp
   exact absurd (hf.symm.trans hc.faults) (Option.some_ne_none _)
 
 theorem goal_faultsMaskedFree : ∀ p h k pt, M.accepts p → M.rowsHold p h → (M.decl p).faults = some (k, pt) →
@@ -169,7 +169,7 @@ theorem goal_faultsMaskedFree : ∀ p h k pt, M.accepts p → M.rowsHold p h →
     FaultsMasked (M.execsAFrom p h s ctl ua) (M.decl p).outside k pt ∧
     FaultsMasked (M.execsBFrom p h t0 img ua0) (M.decl p).outside k pt := by
   intro p h k pt hp _ hf
-  obtain ⟨_, _, _, _, _, hc⟩ := model_headed M ha hp
+  obtain ⟨_, _, _, _, hc⟩ := model_headed M ha hp
   exact absurd (hf.symm.trans hc.faults) (Option.some_ne_none _)
 
 section guarantees

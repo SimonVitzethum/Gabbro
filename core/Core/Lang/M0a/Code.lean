@@ -1,5 +1,6 @@
 module
 
+public import Core.Lang.M0a.Forms.Core
 public import Core.Staged.Decl.PrintDecl
 public import Core.Staged.Decl.PrintText
 public import Core.Trusted.Decl.Elaborate
@@ -24,17 +25,24 @@ inductive KExpr where
 
 /-- The instruction lines a program of the minimal language needs. -/
 inductive Atom where
+  /-- The template has no test of the index. -/
   | load (x a i : Nat)
+  /-- The template has no test of the index. -/
   | store (a i v : Nat)
+  /-- The template's mark of an allocation also stands for a size of zero words. -/
   | allocS (a s w : Nat)
+  /-- The template leaves the contents to the line `erase` before it. -/
   | free (a : Nat)
   | send (z v c : Nat)
   | ask (z : Nat)
   | take (m p : Nat)
   | present (h m : Nat)
+  /-- The template carries the mark `use` of the question. -/
   | payload (x m : Nat)
   | assert (r : Nat)
   | stop
+  /-- A line of a thin form. -/
+  | more (x : Extra) (h : x.on = true)
   deriving DecidableEq
 
 /-- Lines of core text. -/
@@ -59,19 +67,6 @@ def KCode.app : KCode → KCode → KCode
   | .cond r t k, b => .cond r t (k.app b)
   | .alt r t e k, b => .alt r t e (k.app b)
   | .loop r t k, b => .loop r t (k.app b)
-
-/-- The last digit of a number. -/
-def digit (n : Nat) : Char := ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'][n % 10]'(Nat.mod_lt _ (Nat.succ_pos 9))
-
-/-- A number in decimal, without leading zeros. -/
-def decimal (n : Nat) : List Char := if n < 10 then [digit n] else decimal (n / 10) ++ [digit n]
-termination_by n
-decreasing_by
-  exact Nat.div_lt_self (Nat.lt_of_lt_of_le (Nat.succ_pos 9) (Nat.not_lt.mp ‹_›))
-    (Nat.lt_add_left 8 Nat.one_lt_two)
-
-/-- The name of register `n`. -/
-def regName (n : Nat) : List Char := 'r' :: decimal n
 
 /-- The sign of an operation. -/
 def opSign : ArithOp → Char
@@ -102,6 +97,7 @@ def Atom.stmt : Atom → Stmt
   | .payload x m => .msgPayload (.name (regName x)) (.name (regName m))
   | .assert r => .assert (.name (regName r))
   | .stop => .stop
+  | .more x _ => x.stmt
 
 /-- The words of an instruction line. -/
 def Atom.words : Atom → List (List Char)
@@ -116,6 +112,7 @@ def Atom.words : Atom → List (List Char)
   | .payload x m => ["msgPayload".toList, regName x, regName m]
   | .assert r => ["assert".toList, regName r]
   | .stop => ["stop".toList]
+  | .more x _ => x.words
 
 /-- A line of the tree as it is written. -/
 inductive KLine where
@@ -161,8 +158,8 @@ inductive HLine where
   | channel (n p l : Nat)
   | sends (c : Nat) (chs : List Nat)
   | asks (c : Nat) (qs : List Nat)
-  | entry (c line : Nat)
-  deriving DecidableEq
+  /-- A declaration of a thin form. -/
+  | more (d : DeclLine) (h : declOn d = true)
 
 /-- The declaration a line of the header is. -/
 def HLine.toDecl : HLine → DeclLine
@@ -175,7 +172,7 @@ def HLine.toDecl : HLine → DeclLine
   | .channel n p l => .channel n p l
   | .sends c chs => .sends c chs
   | .asks c qs => .asks c qs
-  | .entry c line => .entry c line
+  | .more d _ => d
 
 /-- The word after `declare` in a line of the header, and its numbers. -/
 def HLine.parts : HLine → List Char × List Nat
@@ -188,7 +185,7 @@ def HLine.parts : HLine → List Char × List Nat
   | .channel n p l => ("channel".toList, [n, p, l])
   | .sends c chs => ("sends".toList, c :: chs)
   | .asks c qs => ("asks".toList, c :: qs)
-  | .entry c line => ("entry".toList, [c, line])
+  | .more d h => absurd h (declOff d)
 
 /-- The words of a line of the header. -/
 def HLine.words (l : HLine) : List (List Char) := "declare".toList :: l.parts.1 :: l.parts.2.map decimal

@@ -111,8 +111,8 @@ theorem memoryWithin (hM : ∀ i, i ≤ tr.length → ((f i).mid.rooms.map Prod.
 end Traced
 
 /-- The memory limit of a program leaves room for its private memory. -/
-theorem limit_fits {p : Prog} {R : Nat} {parties : Nat} {links questions : List Nat} {last : Nat}
-    (cls : Headed p.limit parties links questions last p.text) (hR : (Ref.Decl.ofText p.text).memLimit R = some c) :
+theorem limit_fits {p : Prog} {R : Nat} {parties : Nat} {links questions : List Nat}
+    (cls : Headed p.limit parties links questions p.text) (hR : (Ref.Decl.ofText p.text).memLimit R = some c) :
     (treeImg p.code).own + p.decls.memory ≤ c := by
   obtain ⟨_, rfl⟩ := Headed.memLimit cls hR
   have h := p.slots_le.2

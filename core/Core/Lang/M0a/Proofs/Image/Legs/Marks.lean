@@ -100,6 +100,7 @@ theorem marked_atom (hm : Marking m) (a : Atom) (l : Nat) : Marked (a.image size
     refine Marked.append (marked_plain ?_) (.cons rfl (.inr (.inr (.inr (.inl rfl)))) (marked_plain rfl))
     simp only [List.all_cons, List.all_nil, tame_getI, tame_movRI, tame_alu, tame_cmp, tame_jcc, Bool.and_true]
   | ask => exact marked_nil
+  | more x on => exact (x.off on).elim
   | assert r => exact .cons (tame_getI _ r) (.inl rfl) (.cons rfl (.inr (.inr (.inr (.inr (.inl rfl))))) marked_nil)
   | stop => exact Marked.append (marked_plain rfl) (.cons rfl hm (marked_plain rfl))
 

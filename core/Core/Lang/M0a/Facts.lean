@@ -1,6 +1,6 @@
 module
 
-public import Core.Lang.M0a.Token
+public import Core.Lang.M0a.Parse.Token
 
 /-
   The facts of a place of the program: for each two values `v`, `w` the least `k` with `v <= w + k` that follows from
