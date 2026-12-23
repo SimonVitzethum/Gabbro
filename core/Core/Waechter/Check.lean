@@ -200,7 +200,8 @@ private meta def hasDuplicateCoreType (tys : List Expr) : Bool :=
   let core := coreBinderFilter tys
   core.any (fun d => (core.filter (· == d)).length ≥ 2)
 
-/-- Only the base machines and libAB define steps: outside `Core/Trusted` and libAB no
+/-- Only the base machines and libAB define steps: outside `Core/Trusted`, libAB and `Core/Lang`
+    (whose relations no trusted module and no goal can import, `machineModuleAllowed`) no
     declaration relates two values of one type of `Core` (a relation between states is a step
     or a run of a machine beside A and B), whatever its name (PERFECT-MODEL §8.6 item 8).
     Checked on every sort (`Prop` and `Type` alike): an inductive's own binders (implicit ones
@@ -228,7 +229,7 @@ private meta def stateMachineErrors (env : Environment) (decls : Array Name) : M
   for name in decls do
     let some idx := env.getModuleIdxFor? name | continue
     let mod := env.header.modules[idx.toNat]!.module
-    if (`Core.Trusted).isPrefixOf mod || (`Core.Katalog.Rows.LibAB).isPrefixOf mod then continue
+    if machineModuleAllowed mod then continue
     if valueRelationAllowlist.contains name then continue
     match env.find? name with
     | some (.inductInfo iv) =>
