@@ -443,7 +443,7 @@ The operator says what happens when a result does not fit; nothing is tested uns
 | Written | Meaning | Cost |
 |---|---|---|
 | `a + b`, `-`, `*`, `<<`, `-a` | the exact result; the checker decides that it fits, else [`overflow-possible`] | one operation |
-| `a +% b`, `-%`, `*%`, `<<%` | the result modulo two to the width | one operation |
+| `a +% b`, `-%`, `*%`, `<<%` | the number of the type that equals the result modulo two to the width | one operation |
 | `a +\| b`, `-\|`, `*\|` | the nearest value that fits | the target's saturating form or a selection |
 | `a +? b`, `-?`, `*?` | the exact result, or the `else` channel of type `Overflow` | an overflow test |
 | `a / b`, `a % b` | rounds toward zero; the checker decides `b != 0`, and no `MIN / -1` [`division-by-zero`] | one operation; a routine on vectors and accelerators (section 26.2) |
@@ -5679,11 +5679,10 @@ There are three answers:
 |---|---|---|
 | it holds | every choice ended in a contradiction | accepted |
 | it is false | computed with the values that were found, it is, and every fact known at the place is true, also those that were left out | refused with them, by the name of its clause (section 7.2) |
-
 | not decided | the steps are used up | [`clause-undecided`] with their number, and a hint at an `assert` of what is missing and at `check` |
 
-Two cases are no answer but a matter of form, like a clause outside the grammar: the goal lies outside what is decided,
-is refused with the place that makes it so, and is never called false.
+Two cases are no answer but a matter of form, like a clause outside the grammar: the goal then lies outside what is
+decided. It is refused with the place that makes it so, and never called false.
 
 - The values break a fact that was left out, or an equality of ranges that was followed once: the goal needs facts of
   two kinds together [`clause-mixed`]. An `assert` of one kind between them says what it needs of the other.
