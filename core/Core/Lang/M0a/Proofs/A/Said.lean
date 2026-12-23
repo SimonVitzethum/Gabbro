@@ -26,11 +26,11 @@ theorem foldl_said {β : Type} {f : β → DeclLine → β} {v : β} : ∀ {l : 
       · exact .inl (h b)
       · exact .inr ⟨e, he, h⟩
 
-variable {limit parties : Nat} {links questions : List Nat} {last : Nat} {text : String}
+variable {limit parties : Nat} {links questions : List Nat} {text : String}
 
 section headed
 
-variable (cls : Headed limit parties links questions last text)
+variable (cls : Headed limit parties links questions text)
 
 include cls
 
@@ -150,15 +150,15 @@ theorem Prog.Ok.home : domainsOfText p.text 0 = 0 :=
   hp.headed.domain (p.declared (l := .domain 0 0) (by
     rw [Prog.headLines_eq, headerLines_eq]
     exact List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _
-      (List.mem_append_left _ List.mem_cons_self))))))
+      List.mem_cons_self)))))
 
 /-- Each outside party stands in a domain of its own. -/
 theorem Prog.Ok.away {c : Nat} (hc : (Decl.ofText p.text).outside c = true) : domainsOfText p.text c = c ∧ c ≠ 0 := by
   have hl := hp.headed.outside hc
   refine ⟨hp.headed.domain (p.declared (l := .domain c c) ?_), Nat.ne_of_gt hl.1⟩
   rw [Prog.headLines_eq, headerLines_eq]
-  exact List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _
-    (List.mem_flatMap.mpr ⟨c, numbers_mem hl, List.mem_cons_of_mem _ List.mem_cons_self⟩))))
+  exact List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _
+    (List.mem_flatMap.mpr ⟨c, numbers_mem hl, List.mem_cons_of_mem _ List.mem_cons_self⟩)))
 
 theorem Prog.Ok.reachOf : (Decl.ofText p.text).reach 0 = some (p.linkNumbers, p.questionNumbers) := by
   have h := hp.headed.reachOf
@@ -174,8 +174,7 @@ theorem Prog.Ok.channel {n : Nat} (h : n ∈ p.linkNumbers) : ((Decl.ofText p.te
   rw [hp.headed.declared (p.declared (l := .channel n (p.links.map fun l => p.partyNumber l.party)[n - 1] 0) ?_)]
   · rfl
   · rw [Prog.headLines_eq, headerLines_eq]
-    refine List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ (List.mem_map.mpr ⟨(n, _), ?_,
-      rfl⟩)))
+    refine List.mem_append_left _ (List.mem_append_right _ (List.mem_map.mpr ⟨(n, _), ?_, rfl⟩))
     refine List.mem_iff_getElem?.mpr ⟨n - 1, List.getElem?_zip_eq_some.mpr ⟨?_, List.getElem?_eq_getElem hi⟩⟩
     rw [List.getElem?_map, List.getElem?_range hi]
     exact congrArg some (Nat.sub_add_cancel hl.1)

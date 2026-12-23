@@ -28,8 +28,8 @@ theorem Prog.Ok.rows {p : Prog} (hp : p.Ok) {i : Nat} (hi : i ∈ rowsNamed ∨ 
     rw [show p.text = coreText (headerLines _ _ _ _) p.code from rfl, declLines_core]
     refine List.mem_map.mpr ⟨.row i, ?_, rfl⟩
     rw [headerLines_eq]
-    exact List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _
-      (List.mem_append_right _ (List.mem_map.mpr ⟨i, hi, rfl⟩)))))
+    exact List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _
+      (List.mem_map.mpr ⟨i, hi, rfl⟩))))
   · exact .inl hi
   · exact .inr (.inl hi)
 
@@ -48,8 +48,8 @@ theorem Prog.Ok.confinedRows {p : Prog} (hp : p.Ok) {c : Nat} (hc : (Decl.ofText
   rw [show p.text = coreText (headerLines _ _ _ _) p.code from rfl, declLines_core]
   refine List.mem_map.mpr ⟨.confined c, ?_, rfl⟩
   rw [headerLines_eq]
-  exact List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _
-    (List.mem_flatMap.mpr ⟨c, numbers_mem hl, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)⟩))))
+  exact List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _
+    (List.mem_flatMap.mpr ⟨c, numbers_mem hl, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)⟩)))
 
 theorem accepts_confined {t : String} (h : accepts t = true) {c : Nat} (hc : (Decl.ofText t).outside c = true) :
     32 * (c % 2 ^ 64) ∈ rowsOfText t := by
@@ -134,10 +134,10 @@ theorem static_conjuncts :
     refine .inl ?_
     simp only [rowsNamed, List.mem_cons, List.not_mem_nil, or_false]
     exact h
-  have cls : ∀ {t}, M.accepts t = true → ∃ a b c d e, Headed a b c d e t := by
+  have cls : ∀ {t}, M.accepts t = true → ∃ a b c d, Headed a b c d t := by
     intro t h
     obtain ⟨p, hp, rfl⟩ := accepts_program (ha' h)
-    exact ⟨_, _, _, _, _, hp.headed⟩
+    exact ⟨_, _, _, _, hp.headed⟩
   refine ⟨fun p h => (accepts_wellFormed (ha' h)).1, fun p h => (accepts_wellFormed (ha' h)).2.1,
     fun p h => (accepts_wellFormed (ha' h)).2.2, row 7 (mem (by omega)), row 18 (mem (by omega)),
     row 29 (.inr (.inl rfl)), row 30 (.inr (.inr rfl)), ?_, row 19 (mem (by omega)), ?_, ?_,
@@ -148,19 +148,19 @@ theorem static_conjuncts :
   · rintro p h ⟨pc, r, hi⟩
     exact (hm h hi).elim
   · intro p h hd
-    obtain ⟨_, _, _, _, _, hc⟩ := cls h
+    obtain ⟨_, _, _, _, hc⟩ := cls h
     exact absurd hc.durable hd
   · rintro p h ⟨ch, q, side, ts, hs⟩
-    obtain ⟨_, _, _, _, _, hc⟩ := cls h
+    obtain ⟨_, _, _, _, hc⟩ := cls h
     exact absurd (hs.symm.trans (hc.session ch)) (Option.some_ne_none _)
-  · rintro p h (⟨c, n, hs⟩ | ⟨c, n, hs⟩) <;> obtain ⟨_, _, _, _, _, hc⟩ := cls h
+  · rintro p h (⟨c, n, hs⟩ | ⟨c, n, hs⟩) <;> obtain ⟨_, _, _, _, hc⟩ := cls h
     · exact absurd (hs.symm.trans (hc.budget c)) (Option.some_ne_none _)
     · exact absurd (hs.symm.trans (hc.holdLimit c)) (Option.some_ne_none _)
   · rintro p h ⟨q, hs⟩
-    obtain ⟨_, _, _, _, _, hc⟩ := cls h
+    obtain ⟨_, _, _, _, hc⟩ := cls h
     exact absurd (hc.random q) hs
   · rintro p h ⟨q, a, b, k, hs⟩
-    obtain ⟨_, _, _, _, _, hc⟩ := cls h
+    obtain ⟨_, _, _, _, hc⟩ := cls h
     exact absurd (hs.symm.trans (hc.guess q)) (Option.some_ne_none _)
   · rintro p h (⟨pc, r, k, d, pu, hi⟩ | ⟨pc, k, n, pu, al, hi⟩ | ⟨pc, k, d, hi⟩ | ⟨pc, k, sz, lb, pu, ly, ex, hi⟩ |
       ⟨pc, k, st, sz, lb, pu, ly, ex, hi⟩)
@@ -170,7 +170,7 @@ theorem static_conjuncts :
     · exact (hm h hi).elim
     · exact absurd (hm h hi).2.1 Nat.one_ne_zero
   · intro p h hs
-    obtain ⟨_, _, _, _, _, hc⟩ := cls h
+    obtain ⟨_, _, _, _, hc⟩ := cls h
     exfalso
     rcases hs with ⟨q, hs⟩ | ⟨c, hs⟩ | ⟨d, hs⟩ | ⟨n, hs⟩ | ⟨q, hs⟩ | ⟨q, a, b, hs⟩ | ⟨q, a, b, k, hs⟩ |
       ⟨pc, k, sz, lb, kd, pu, ly, ex, hi, hs⟩ | ⟨pc, k, st, sz, lb, kd, pu, ly, ex, hi, hs⟩ |

@@ -143,16 +143,8 @@ theorem Prog.Ok.entry {p : Prog} (hp : p.Ok) (c : Ctx) : (elaborateText p.text).
   have hh : p.headLines ≠ [] := headerLines_ne
   have h : (((entriesOfText p.text).find? (fun e => e.1 == c)).map Prod.snd).getD (headerLen p.text) =
       p.headLines.length := by
-    cases hf : (entriesOfText p.text).find? (fun e => e.1 == c) with
-    | none => exact headerLen_core hh _
-    | some e =>
-      obtain ⟨d, hd, hc⟩ := List.mem_filterMap.mp (List.mem_of_find?_eq_some hf)
-      have hs := hp.headed d hd
-      cases d with
-      | entry c' l' =>
-        cases hc
-        exact hs.2
-      | _ => cases hc
+    rw [hp.noEntry]
+    exact headerLen_core hh _
   exact (congrArg (addrOfText p.text) h).trans (addrOfText_core hh _)
 
 /-- The text of a program in order whose lines are fed writes every register before it reads it. -/

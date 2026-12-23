@@ -311,6 +311,7 @@ theorem body_low (g : Decls) (num : Name → Nat) (b : Body) : Low g num b := by
   | ite c t k iht ih => exact low_ite iht ih
   | alt c t e k iht ihe ih => exact low_alt iht ihe ih
   | loop c invs m b k ihb ih => exact low_loop ihb ih
+  | more f on => exact (f.off on).elim
   | assert c k ih => exact low_assert ih
 
 /-- The text of a program in order writes every register before it reads it. -/

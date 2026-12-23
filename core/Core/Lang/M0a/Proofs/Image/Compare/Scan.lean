@@ -156,6 +156,7 @@ theorem scan_atom (size : Nat → Nat) {m : Option S.SOp} (hm : m = none ∨ m =
     show scan false ((getI .rax m', none) :: _) = true
     rw [scan_getI]
     exact scan_putI (.inl rfl) x
+  | .more x h => (x.off h).elim
   | .assert r => scan_getI .rax r
   | .stop => by
     rcases hm with rfl | rfl <;> rfl
@@ -294,6 +295,7 @@ theorem clear_atom (a : SCode) {c : SCode} (h : scan false c = true) : ∀ x : A
   | .present x _ => clear_none (List.filterMap_cons_none (goes_putI .rdx none x))
   | .payload x m' => clear_none ((List.filterMap_cons_none (goes_getI .rax none m')).trans
       (List.filterMap_cons_none (goes_putI .rax none x)))
+  | .more x h => (x.off h).elim
   | .assert r => clear_none (List.filterMap_cons_none (goes_getI .rax none r))
   | .stop => by
     intro t ht

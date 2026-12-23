@@ -43,6 +43,7 @@ theorem ready {d : Due} {p : Pt} {R : Regs} {B : Nat → Nat} {L : List (Nat × 
     | atom a k ih =>
       intro h
       cases a with
+      | more x on => exact (x.off on).elim
       | load => exact (load_form h).moving rfl
       | store => exact (store_form h).moving rfl
       | allocS => exact (alloc_form h).moving rfl
@@ -80,6 +81,7 @@ theorem ready {d : Due} {p : Pt} {R : Regs} {B : Nat → Nat} {L : List (Nat × 
     | atom a k ih =>
       intro h
       cases a with
+      | more x on => exact (x.off on).elim
       | load => exact (load_form h).moving rfl
       | store => exact (store_form h).moving rfl
       | allocS => exact (alloc_form h).moving rfl

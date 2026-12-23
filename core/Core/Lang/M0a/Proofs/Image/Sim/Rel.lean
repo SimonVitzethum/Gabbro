@@ -116,6 +116,7 @@ theorem owed_size {w : Nat} (h : Typed P.Is P.Reads (.size w) k) :
       cases h3
       subst h4 h5
       exact ⟨s, k, rfl, h6, h7, h2⟩
+    | more x on => exact (x.off on).elim
     | _ => cases h1.1
 
 theorem length_plain (is : List S.SInstr) : (plain is).length = is.length := List.length_map _

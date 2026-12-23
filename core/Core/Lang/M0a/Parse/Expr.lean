@@ -154,6 +154,7 @@ def pPrimary : Nat → Parser Raw
   | 0, _ => .error .syntaxError
   | _ + 1, .ident x :: ts => .ok (.name x, ts)
   | _ + 1, .int k :: ts => .ok (.int k, ts)
+  | _ + 1, .key "true" :: ts => .ok (.name "true".toList, ts)
   | _ + 1, .mark "." :: .ident x :: ts => .ok (.dot x, ts)
   | n + 1, .mark "(" :: ts => do
     let (e, ts) ← pExpr n ts

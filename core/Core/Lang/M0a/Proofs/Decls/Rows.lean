@@ -39,7 +39,9 @@ theorem instrForm_expr (ρ : Nat → Reg) (e : KExpr) : ∀ d t, ∀ i ∈ e.ins
       exact trivial
 
 theorem instrForm_atom (ρ : Nat → Reg) (a : Atom) : InstrForm (a.instr ρ) := by
-  cases a <;> first
+  cases a
+  case more => exact (Extra.off _ (by assumption)).elim
+  all_goals first
     | exact trivial
     | exact ⟨rfl, rfl, rfl⟩
     | exact ⟨rfl, rfl, rfl, rfl⟩
@@ -101,13 +103,13 @@ theorem foldl_or {β : Type} (P : β → Prop) {f : β → DeclLine → β} : �
 
 section rows
 
-variable {limit parties : Nat} {links questions : List Nat} {last : Nat} {text : String}
+variable {limit parties : Nat} {links questions : List Nat} {text : String}
 
 /-- The declarations of the text are those of a header. -/
-def Headed (limit parties : Nat) (links questions : List Nat) (last : Nat) (text : String) : Prop :=
-  ∀ d ∈ declLines text, HeadShape limit parties links questions last d
+def Headed (limit parties : Nat) (links questions : List Nat) (text : String) : Prop :=
+  ∀ d ∈ declLines text, HeadShape limit parties links questions d
 
-variable (cls : Headed limit parties links questions last text)
+variable (cls : Headed limit parties links questions text)
 
 include cls
 

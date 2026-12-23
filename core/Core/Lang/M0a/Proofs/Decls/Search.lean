@@ -166,6 +166,7 @@ theorem ofBody_finds : Search.Finds Body.size ofBody := by
       simp only [Body.size, Nat.add_le_add_iff_right, Nat.max_le] at hn
       exact miss <| miss <| miss <| miss <| miss <| miss <| miss <| miss <| miss <| miss <| miss <|
         miss <| miss <| miss <| miss <| ofCond_finds c n hn.1 _ <| ih k hn.2 _ h
+    | more f on => exact absurd on f.off
 
 theorem ofLink_finds : Search.Finds Link.size ofLink := fun l n hn _ _ h =>
   have h1 := Nat.max_le.mp hn
@@ -177,10 +178,12 @@ theorem ofDomain_finds : Search.Finds domainSize ofDomain := fun d n hn _ _ h =>
 
 /-- The search finds every program of its size. -/
 theorem ofProg_finds : Search.Finds Prog.size ofProg := fun p n hn _ _ h => by
+  obtain ⟨u, ds, ps, ls, e, o, b, is⟩ := p
+  cases noItems is
   simp only [Prog.size, Nat.max_le] at hn
-  exact ofBool_finds p.usesMemory <| ofLists_finds ofDomain_finds p.domains n hn.1 _ <|
-    ofLists_finds ofName_finds p.parties n hn.2.1 _ <| ofLists_finds ofLink_finds p.links n hn.2.2.1 _ <|
-    ofName_finds p.entry n hn.2.2.2.1 _ <| ofName_finds p.home n hn.2.2.2.2.1 _ <|
-    ofBody_finds p.body n hn.2.2.2.2.2 _ h
+  exact ofBool_finds u <| ofLists_finds ofDomain_finds ds n hn.1 _ <|
+    ofLists_finds ofName_finds ps n hn.2.1 _ <| ofLists_finds ofLink_finds ls n hn.2.2.1 _ <|
+    ofName_finds e n hn.2.2.2.1 _ <| ofName_finds o n hn.2.2.2.2.1 _ <|
+    ofBody_finds b n hn.2.2.2.2.2 _ h
 
 end Gabbro.Core.Lang.M0a

@@ -15,7 +15,8 @@ namespace Gabbro.Core.Lang.M0a
 /-- Sends the answer to its one question on, or ends without one. -/
 def Prog.asker : Prog :=
   ⟨false, [(['d'], 0)], [['p']], [⟨['q'], true, ['p']⟩, ⟨['c'], false, ['p']⟩], ['m'], ['d'],
-    .ask ['a'] ['q'] (.lit 1) <| .poll ['x'] false ['a'] 1 .ret <| .send ['c'] (.var ['x']) .done⟩
+    .ask ['a'] ['q'] (.lit 1) <| .poll ['x'] false ['a'] 1 .ret <| .send ['c'] (.var ['x']) .done,
+    []⟩
 
 /-- Fills an array in a loop, reads it back, and sends what it read if it is what was written. -/
 def Prog.filler : Prog :=
@@ -27,7 +28,7 @@ def Prog.filler : Prog :=
         .setNum ['n'] (.bin .add (.var ['n']) (.lit 1)) .done) <|
     .letLoad ['x'] false ['a'] (.lit 0) <|
     .free ['a'] <|
-    .ite ⟨⟨.eq, .var ['x'], .lit 1⟩, []⟩ (.send ['c'] (.var ['x']) .done) .done⟩
+    .ite ⟨⟨.eq, .var ['x'], .lit 1⟩, []⟩ (.send ['c'] (.var ['x']) .done) .done, []⟩
 
 /-- A program that the checker of programs accepts is in order if its lines have room within the limit. -/
 theorem Prog.ok_of {p : Prog} (h : p.accept = .ok ())

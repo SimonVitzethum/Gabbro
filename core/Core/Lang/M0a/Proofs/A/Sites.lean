@@ -177,7 +177,9 @@ theorem lineSites_form (l : KLine) : lineSites l.text = match l with
       | w :: _ => (effectsOfWord w).map fun e => [e]
       | [] => []) = _
     rw [splitChars_words (alnum_atom a)]
-    cases a <;> rfl
+    cases a
+    case more => exact (Extra.off _ (by assumption)).elim
+    all_goals rfl
   | _ => rfl
 
 section count

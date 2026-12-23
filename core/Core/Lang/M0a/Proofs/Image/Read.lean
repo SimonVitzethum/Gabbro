@@ -28,7 +28,9 @@ theorem readExpr_expr : ∀ e : KExpr, readExpr e.expr = some e
     rfl
 
 theorem readAtom_stmt (a : Atom) : readAtom a.stmt = some a := by
-  cases a <;> simp only [readAtom, Atom.stmt, regOfOperand, regOf_regName] <;> rfl
+  cases a
+  case more x h => exact readAtom_extra x h
+  all_goals simp only [readAtom, Atom.stmt, regOfOperand, regOf_regName] <;> rfl
 
 /-- What may follow a block: its end, or the end of the text. -/
 def EndsBlock : List LineForm → Prop
@@ -134,35 +136,5 @@ theorem splitText_core {h : List HLine} (hh : h ≠ []) {k : KCode} (hk : k.line
     exact no_newline (h := h) (k := k) l (List.mem_append_left _ hl') hn
   · intro he
     exact hk (List.map_eq_nil_iff.mp he)
-
-theorem endLines_eq : ∀ ls : List (List Char), endLines ls = joinLines (ls ++ [[]])
-  | [] => rfl
-  | l :: ls => by
-    have hne : (ls ++ [[]]).isEmpty = false := by cases ls <;> rfl
-    rw [List.cons_append, joinLines, hne, ← endLines_eq ls]
-    simp only [endLines, List.flatMap_cons, List.append_assoc, List.cons_append, List.nil_append, Bool.false_eq_true,
-      ↓reduceIte]
-
-/-- The header has no code. -/
-theorem readCode_head {h : List HLine} (hh : h ≠ []) :
-    readCode (String.ofList (endLines (h.map fun l => joinWords l.words))) = none := by
-  have hs : ∀ l ∈ (h.map fun l => joinWords l.words) ++ [[]], Seg l ∧ '\n' ∉ l := by
-    intro l hl
-    rcases List.mem_append.mp hl with hl | hl
-    · refine ⟨?_, no_newline (h := h) (k := .done) l (List.mem_append_left _ hl)⟩
-      obtain ⟨x, _, rfl⟩ := List.mem_map.mp hl
-      exact Seg.wordy (Wordy.join (alnum_head x))
-    · rw [List.mem_singleton.mp hl]
-      exact ⟨Seg.nil, List.not_mem_nil⟩
-  have hf : lineForms (String.ofList (endLines (h.map fun l => joinWords l.words))) =
-      ((h.map fun (l : HLine) => joinWords l.words) ++ [[]]).map classifyLine := by
-    rw [lineForms, rawLines, String.toList_ofList, endLines_eq,
-      stripText_plain (Seg.joinLines fun l hl => (hs l hl).1).plain,
-      splitCharsAll_joinLines (List.append_ne_nil_of_right_ne_nil _ (List.cons_ne_nil _ _)) fun l hl => (hs l hl).2]
-  cases h with
-  | nil => exact absurd rfl hh
-  | cons x h =>
-    rw [readCode, hf]
-    simp only [List.map_cons, List.cons_append, classifyLine_head, readTree]
 
 end Gabbro.Core.Lang.M0a

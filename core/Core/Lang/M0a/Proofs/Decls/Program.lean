@@ -55,6 +55,7 @@ theorem accepts_program {text : String} (h : accepts text = true) : ∃ p : Prog
 theorem Prog.Ok.accepts {p : Prog} (hp : p.Ok) : accepts p.text = true := by
   obtain ⟨_, _, h⟩ := bind_ok hp.accept
   obtain ⟨_, _, h⟩ := bind_ok h
+  obtain ⟨_, h, _⟩ := bind_ok h
   have h1 : p.fitsText p.text = true := by
     rw [Prog.fitsText, hp.accept, Bool.and_eq_true, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq]
     exact ⟨⟨rfl, rfl⟩, hp.short⟩
@@ -103,7 +104,7 @@ theorem length_front (limit parties : Nat) (links questions : List Nat) :
       omega
   have h := h ((List.range parties).map (· + 1))
   rw [List.length_map, List.length_range] at h
-  rw [headerLines_eq, List.length_append, headFront, List.length_append, List.length_append, List.length_append,
+  rw [headerLines_eq, List.length_append, List.length_append, List.length_append,
     List.length_map (as := List.zip _ _), List.length_zip, List.length_map, List.length_range,
     Nat.min_self]
   omega
@@ -182,6 +183,26 @@ theorem Prog.Ok.head : HeadFits p.limit p.parties.length (p.links.map fun l => p
   · rw [List.length_map]
     exact question_link hq
 
+omit hp in
+theorem Prog.headed (p : Prog) : Headed p.limit p.parties.length (p.links.map fun l => p.partyNumber l.party)
+    p.questionNumbers p.text := by
+  intro d hd
+  obtain ⟨o, ho, he⟩ := List.mem_filterMap.mp hd
+  rw [show o = some d from he] at ho
+  exact shape_decls ho
+
+theorem Prog.Ok.headed : Headed p.limit p.parties.length (p.links.map fun l => p.partyNumber l.party)
+    p.questionNumbers p.text := p.headed
+
+/-- No line gives an entry: the only context with code is context `0`, whose code follows the header. -/
+theorem Prog.Ok.noEntry : entriesOfText p.text = [] := by
+  refine List.eq_nil_iff_forall_not_mem.mpr fun e he => ?_
+  obtain ⟨d, hd, hc⟩ := List.mem_filterMap.mp he
+  have hs := hp.headed d hd
+  cases d with
+  | entry c l => exact hs.elim
+  | _ => cases hc
+
 /-- The text of a program in order is well formed. -/
 theorem Prog.Ok.wellFormed : WellFormedText p.text := by
   have hf := hp.head
@@ -191,7 +212,7 @@ theorem Prog.Ok.wellFormed : WellFormedText p.text := by
     have h1 := length_forms p.code
     rw [KCode.forms, h, Prog.code_whole, KCode.whole, len_app] at h1
     exact Nat.succ_ne_zero _ h1.symm
-  have hd : DeclsWellFormed p.text := declsWellFormed_core hf hl
+  have hd : DeclsWellFormed p.text := declsWellFormed_core hf
   refine ⟨strip?_core _ _, ascii_core _ _, hd, fun i f hi => ?_, fun c l hc => ?_⟩
   · by_cases h : i < headerLen p.text
     · exact .inl h
@@ -202,25 +223,8 @@ theorem Prog.Ok.wellFormed : WellFormedText p.text := by
         exact Nat.not_lt.mp h), List.getElem?_map] at hi
       obtain ⟨l, _, rfl⟩ := Option.map_eq_some_iff.mp hi
       exact namesRead_form l
-  · obtain ⟨d, hd, hc⟩ := List.mem_filterMap.mp hc
-    have hs := shape_decls (k := p.code) (limit := p.limit) (parties := p.parties.length)
-      (links := p.links.map fun l => p.partyNumber l.party) (questions := p.questionNumbers) (d := d) (by
-        obtain ⟨o, ho, he⟩ := List.mem_filterMap.mp hd
-        rw [show o = some d from he] at ho
-        exact ho)
-    cases d with
-    | entry c' l' =>
-      cases hc
-      rw [hs.2, ← Prog.headLines_eq, show p.text = coreText p.headLines p.code from rfl, addrOfText_core hh]
-      exact placed_whole hh p.lowBody.1 (Nat.le_refl _) (Nat.le_add_right _ _)
-    | _ => cases hc
-
-theorem Prog.Ok.headed : Headed p.limit p.parties.length (p.links.map fun l => p.partyNumber l.party) p.questionNumbers
-    p.headLines.length p.text := by
-  intro d hd
-  obtain ⟨o, ho, he⟩ := List.mem_filterMap.mp hd
-  rw [show o = some d from he] at ho
-  exact shape_decls ho
+  · rw [hp.noEntry] at hc
+    cases hc
 
 /-- Every instruction of the text of a program is one of the forms of the stage. -/
 theorem Prog.Ok.instrForm {pc : Nat} {i : Instr} (h : (elaborateText p.text).instr pc = some i) : InstrForm i := by

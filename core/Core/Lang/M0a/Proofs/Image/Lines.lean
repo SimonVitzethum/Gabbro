@@ -135,6 +135,7 @@ theorem low_inside (num : Name → Nat) : ∀ (b : Body) (vs : Homes) (n : Nat),
     have h10 := (h7 (max 1 (k.low num vs u.2).2) (by omega)).app (h1.mono (by omega))
     exact assertAll_inside h (by omega) (test_inside h (by omega) (by omega)
       (by exact ⟨by omega, measureStart_inside h (by omega) h10 m (by omega), h8⟩) c) invs n (by omega)
+  | .more f on _ _ _ _ _, _, _, _ => (f.off on).elim
   | .assert c k, vs, n, h => by
     have h1 := low_inside num k vs (n + 1) (h.mono (Nat.le_succ n))
     have h2 := low_le num k vs (n + 1)
@@ -233,6 +234,7 @@ theorem low_lines (num : Name → Nat) : ∀ (b : Body) (vs : Homes) (n : Nat),
     simp only [KCode.lines, List.length_cons, List.length_append, List.cons_append] at h3
     simp only [Body.low]
     omega
+  | .more f on _ _ _ _ _, _, _ => (f.off on).elim
   | .assert c k, vs, n => by
     have h1 := low_lines num k vs (n + 1)
     have h3 := test_lines (vs := vs) n (.atom (.assert n) (k.low num vs (n + 1)).1) c

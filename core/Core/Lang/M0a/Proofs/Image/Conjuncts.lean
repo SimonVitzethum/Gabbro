@@ -140,57 +140,20 @@ theorem image_code (R : S.Rules) (t : String) (d : S.SDecl) (c : S.OsContract) :
 theorem Prog.Ok.image_closed (hp : p.Ok) (d : S.SDecl) (c : S.OsContract) :
     S.codeClosed (srules.image p.text d c).code := by
   obtain ⟨n, hn, hs⟩ := hp.image_sits
-  rw [image_code, code_text]
+  rw [image_code, hp.code_text]
   exact closed_of_sits hn hs
 
-theorem Prog.Ok.entries (hp : p.Ok) {c l : Nat} (h : (c, l) ∈ entriesOfText p.text) :
-    c = 0 ∧ l = p.headLines.length := by
-  obtain ⟨d, hd, hc⟩ := List.mem_filterMap.mp h
-  have hs := hp.headed d hd
-  cases d with
-  | entry c' l' =>
-    cases hc
-    exact hs
-  | _ => cases hc
-
-theorem count_endLines : ∀ {ls : List (List Char)}, (∀ l ∈ ls, '\n' ∉ l) →
-    ((endLines ls).filter (· == '\n')).length = ls.length
-  | [], _ => rfl
-  | l :: ls, h => by
-    have h1 : l.filter (· == '\n') = [] := List.filter_eq_nil_iff.mpr fun c hc he =>
-      h l List.mem_cons_self (beq_iff_eq.mp he ▸ hc)
-    have h2 := count_endLines fun x hx => h x (List.mem_cons_of_mem l hx)
-    rw [endLines] at h2
-    simp only [endLines, List.flatMap_cons, List.filter_append, h1, List.nil_append, List.length_append, h2,
-      List.length_cons]
-    exact Nat.add_comm 1 _
-
-/-- The forms of the text begin at line `0` and at the first line after the header, both at address `0`. -/
-theorem formStarts_text (p : Prog) : S.formStarts srules.template 0 0 (srules.forms p.text) =
-    [(0, 0), (p.headLines.length, 0)] := by
-  obtain ⟨a, b, h1, h2, _, h4, _⟩ := forms_text p
-  have h5 : (a.toList.filter (· == '\n')).length = p.headLines.length := by
-    rw [h4, count_endLines ?_, List.length_map]
-    exact fun l hl => no_newline (h := p.headLines) (k := .done) l (List.mem_append_left _ hl)
-  rw [h1]
-  simp only [S.formStarts, show srules.template = template from rfl, h2, h5, List.length_nil, Nat.zero_add]
+/-- The one form of the text begins at line `0` and address `0`. -/
+theorem Prog.Ok.formStarts (hp : p.Ok) :
+    S.formStarts srules.template 0 0 (srules.forms p.text) = [(0, 0)] := by
+  rw [srules_forms, formsOf_one hp.noEntry]
+  rfl
 
 /-- Context `0` begins at address `0` of the image, and no other address begins a context. -/
 theorem Prog.Ok.ctxOf (hp : p.Ok) (a : Nat) :
     srules.ctxOf p.text (entriesOfText p.text) a = if a = 0 then some 0 else none := by
-  rw [S.Rules.ctxOf, formStarts_text]
-  split
-  · rename_i c hc
-    obtain ⟨e, he, rfl⟩ := Option.map_eq_some_iff.mp hc
-    obtain ⟨h1, h2⟩ := hp.entries (List.mem_of_find?_eq_some he)
-    have h3 := List.find?_some he
-    have h4 : ([(0, 0), (p.headLines.length, 0)].find? fun f => f.1 == e.2).map Prod.snd = some 0 := by
-      have h5 : ((0 : Nat) == p.headLines.length) = false := beq_false_of_ne fun h =>
-        (show p.headLines ≠ [] from headerLines_ne) (List.length_eq_zero_iff.mp h.symm)
-      simp only [List.find?, h2, h5, beq_self_eq_true, Option.map_some]
-    rw [h4, beq_iff_eq, Option.some.injEq] at h3
-    rw [if_pos h3.symm, h1]
-  · rfl
+  rw [S.Rules.ctxOf, hp.formStarts, hp.noEntry]
+  rfl
 
 section model
 
@@ -208,46 +171,9 @@ theorem image_conjuncts : ∀ t, M.accepts t → (M.srules.code t).length ≤ 2 
   intro t h
   rw [ha] at h
   obtain ⟨p, hp, rfl⟩ := accepts_program h
-  refine ⟨by rw [hr, code_text]; exact hp.image_length, ?_⟩
+  refine ⟨by rw [hr, hp.code_text]; exact hp.image_length, ?_⟩
   rw [CodeModel.simage, hr]
   exact hp.image_closed _ _
-
-/-- Every declared entry is usable, on A and in the image. -/
-theorem image_entryBound (he : ∀ t, M.elaborate t = elaborateText t) : ∀ t, M.accepts t → M.EntryBound t := by
-  intro t h
-  rw [ha] at h
-  obtain ⟨p, hp, rfl⟩ := accepts_program h
-  have hd := hp.headed
-  have hh : p.headLines ≠ [] := headerLines_ne
-  have hcode : M.code p.text = elaborateText p.text := by
-    rw [CodeModel.code, hd.devices, he]
-    rfl
-  have haddr : addrOfText p.text p.headLines.length = p.headLines.length := addrOfText_core hh _
-  have hlen : headerLen p.text = p.headLines.length := headerLen_core hh _
-  have hent : ∀ c, (M.code p.text).entry c = p.headLines.length := fun c => by rw [hcode]; exact hp.entry c
-  have hat : (elaborateText p.text).instr p.headLines.length ≠ none := by
-    rw [show p.text = coreText p.headLines p.code from rfl, instr_core hh, if_neg (Nat.lt_irrefl _), Nat.sub_self,
-      List.getElem?_eq_getElem (by
-        rw [length_instrs_code, show p.code.size = p.lowBody.1.size + 1 from size_whole p.lowBody.1]
-        exact Nat.succ_pos _)]
-    exact nofun
-  have hlow : p.headLines.length < deviceBaseOfText p.text := by
-    rw [hd.deviceBase]
-    cases h : (elaborateText p.text).instr p.headLines.length with
-    | none => exact absurd h hat
-    | some i => exact (hp.placed h).1
-  have hsame : ∀ {c₁ l₁ c₂ l₂ : Nat} {q : Prop}, (c₁, l₁) ∈ entriesOfText p.text → (c₂, l₂) ∈ entriesOfText p.text →
-      c₁ ≠ c₂ → q := fun h1 h2 h => absurd ((hp.entries h1).1.trans (hp.entries h2).1.symm) h
-  refine ⟨fun c l h _ => ?_, fun _ _ _ _ h1 h2 h => hsame h1 h2 h, fun c _ => (hent c).symm ▸ hlow, fun c _ _ => ?_,
-    fun c _ => ?_, fun c l h => ?_, fun _ _ _ _ h1 h2 h => hsame h1 h2 h⟩
-  · rw [(hp.entries h).2, haddr]
-    exact ⟨hent c, hlow, hcode ▸ hat⟩
-  · rw [hlen, haddr]
-    exact hent c
-  · rw [hent, hcode]
-    exact hat
-  · rw [(hp.entries h).2, hr, S.Rules.formStartLines, formStarts_text]
-    exact List.mem_cons_of_mem _ List.mem_cons_self
 
 end model
 

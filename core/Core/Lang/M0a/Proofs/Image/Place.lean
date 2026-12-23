@@ -83,6 +83,7 @@ theorem place_atom (x : Atom) (l a : Nat) : x.image size m (l + a) = place a (x.
   | present h m' => exact (place_plain (noTarget_cons (q _ _) noTarget_nil) a).symm
   | payload x m' => exact (place_plain (noTarget_cons (g _ _) (noTarget_cons (q _ _) noTarget_nil)) a).symm
   | ask => rfl
+  | more x on => exact (x.off on).elim
   | assert r =>
     show assertI r = [((getI .rax r).reloc a, none), _]
     rw [g]

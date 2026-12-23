@@ -1,8 +1,8 @@
 module
 
 public import Core.Lang.M0a.CheckProg
-public import Core.Lang.M0a.Lower
-public import Core.Lang.M0a.Parse
+public import Core.Lang.M0a.Image.Workers
+public import Core.Lang.M0a.Parse.Program
 public import Core.Lang.M0a.Search
 
 /-
@@ -39,16 +39,15 @@ def Prog.questionNumbers (p : Prog) : List Nat :=
   (p.linkNumbers.zip p.links).filterMap fun x => if x.2.isQuestion then some x.1 else none
 
 /-- The lines of a header that say what a program of one domain declares: its memory limit `limit`, the number of its
-    parties, the party of each link, and the questions among the links. The last line gives the entry: the line after
-    it. -/
+    parties, the party of each link, and the questions among the links. No line gives the entry of context `0`: its
+    code begins at the line after the header. -/
 def headerLines (limit parties : Nat) (links : List Nat) (questions : List Nat) : List HLine :=
   let ps := (List.range parties).map (· + 1)
-  let h := [.domain 0 0, .level 0 0, .memLimit 0 limit] ++
+  [.domain 0 0, .level 0 0, .memLimit 0 limit] ++
     rowsNamed.map (fun r => .row r) ++
     ps.flatMap (fun p => [.outside p 0, .domain p p, .confined p]) ++
     (((List.range links.length).map (· + 1)).zip links).map (fun x => .channel x.1 x.2 0) ++
     [.sends 0 ((List.range links.length).map (· + 1)), .asks 0 questions]
-  h ++ [.entry 0 (h.length + 1)]
 
 /-- The header of the core text of a program. -/
 def Prog.headLines (p : Prog) : List HLine :=
@@ -57,11 +56,14 @@ def Prog.headLines (p : Prog) : List HLine :=
 /-- The core text of a program. -/
 def Prog.text (p : Prog) : String := coreText p.headLines p.code
 
-/-- The program is accepted: it is in order, a host can map its memory, and its size is within the limit. -/
+/-- The program is accepted: it is in order, a host can map its memory, its size is within the limit, and its workers
+    keep the limits of the stage. -/
 def Prog.accept (p : Prog) : Res Unit := do
   p.check
   need (p.limit ≤ hostWords) .budgetExceeded
   need (p.size ≤ sizeLimit) .textTooLong
+  need (p.items.all Item.startsNone) .startInWorker
+  need (p.items.all (Item.fits p.number)) .workerTooLong
 
 /-- The characters a core text may have: beyond it the image would not fit the machine (its code has at most `2 ^ 32`
     bytes, and the elaboration numbers a register by its place among the words of the text). -/

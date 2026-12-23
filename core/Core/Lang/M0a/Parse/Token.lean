@@ -17,12 +17,14 @@ abbrev Name := List Char
 /-- The bound of a machine word. -/
 abbrev wordBound : Nat := 2 ^ 64
 
-/-- Why a text is refused. `textTooLong` is a limit of the checker of core texts, no fault of a source text. -/
+/-- Why a text is refused. `textTooLong` is a limit of the checker of core texts, no fault
+    of a source text. The last three are limits of the stage: a form it does not have yet, a start of a context outside
+    the first one, and a function of a worker with more code than the room every one of them gets. -/
 inductive Refusal where
   | syntaxError | notInModel | overflowPossible | declarationUnused | nameTwice | nameUnknown | nameShadowed
   | typeMismatch | typeNeeded | divisionByZero | statementUnreached | invariantBroken | noMeasure | usedAfterMove
   | assignImmutable | indexUnproven | budgetExceeded | requiresUnproven | valueLeaked | assertUnproven
-  | handlerFallsThrough | failureUnhandled | textTooLong
+  | handlerFallsThrough | failureUnhandled | textTooLong | formNotBuilt | startInWorker | workerTooLong
   deriving DecidableEq, Repr
 
 /-- The name of a refusal as the language writes it. -/
@@ -50,6 +52,9 @@ def Refusal.name : Refusal → String
   | .handlerFallsThrough => "handler-falls-through"
   | .failureUnhandled => "failure-unhandled"
   | .textTooLong => "text-too-long"
+  | .formNotBuilt => "form-not-built"
+  | .startInWorker => "start-in-worker"
+  | .workerTooLong => "worker-too-long"
 
 /-- The result of a pass of the checker. -/
 abbrev Res := Except Refusal
@@ -67,11 +72,11 @@ inductive Tok where
 
 /-- The reserved words. -/
 def reserved : List String :=
-  ["after", "as", "assert", "at", "bounded", "break", "const", "continue", "costs", "declare", "decreases", "defer",
-   "dyn", "else", "ensures", "exists", "false", "fn", "for", "forall", "from", "if", "implement", "in", "interface",
-   "invariant", "layout", "lend", "let", "loop", "match", "mut", "needs", "on", "out", "protocol", "pub", "record",
-   "requires", "return", "static", "sum_of", "to", "true", "type", "uninit", "union", "use", "uses", "when", "while",
-   "with"]
+  ["after", "as", "assert", "at", "bounded", "break", "check", "const", "continue", "costs", "declare", "decreases",
+   "defer", "dyn", "else", "ensures", "exists", "false", "fn", "for", "forall", "from", "if", "implement", "in",
+   "interface", "invariant", "layout", "lend", "let", "loop", "match", "mut", "needs", "on", "out", "protocol", "pub",
+   "record", "requires", "return", "static", "sum_of", "to", "true", "type", "uninit", "union", "use", "uses", "when",
+   "while", "with"]
 
 /-- The marks of two characters, tried before those of one. -/
 def marks2 : List (Char × Char) :=

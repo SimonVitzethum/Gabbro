@@ -52,8 +52,8 @@ theorem Ran_erfuellbar (hp : p.Ok) (hs : Selected p.text hw) :
 
 /-- The guarantees of an execution in which the program context does its duty, for a text of the stage. -/
 theorem _root_.Gabbro.Core.Axiomatic.Dutiful.guarantees {M : CodeModel} {d : Decl} {text : String}
-    {B limit parties last : Nat} {links questions : List Nat} (D : Dutiful x hw B)
-    (cls : Headed limit parties links questions last text) (hB : B ≤ limit) (hd : ∀ w, d.recover w = true)
+    {B limit parties : Nat} {links questions : List Nat} (D : Dutiful x hw B)
+    (cls : Headed limit parties links questions text) (hB : B ≤ limit) (hd : ∀ w, d.recover w = true)
     (h1 : ∀ i e, x.event i = some e → e.ofHw = false → e.ctx ≠ 0 → (Decl.ofText text).outside e.ctx = true)
     (h2 : ∀ i e, x.event i = some e → e.ofHw = false → e.ctx ≠ 0 → x.domain0 e.ctx ≠ 0)
     (h3 : ∀ c, (Decl.ofText text).outside c = false → ∃ evs, x.EventsOf c evs)

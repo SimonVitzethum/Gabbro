@@ -27,7 +27,7 @@ theorem HeadFits_erfuellbar : HeadFits 100 1 [1, 1] [2] where
   limit_lt := by omega
   parties_lt := by omega
   links_lt := by show 2 < _; omega
-  length_lt := by show 24 < _; omega
+  length_lt := by show 23 < _; omega
   party := by
     intro p hp
     simp only [List.mem_cons, List.not_mem_nil, or_false, or_self] at hp
@@ -39,7 +39,7 @@ theorem HeadFits_erfuellbar : HeadFits 100 1 [1, 1] [2] where
     omega
 
 /-- The declarations of a header. -/
-def HeadShape (limit parties : Nat) (links questions : List Nat) (last : Nat) : DeclLine → Prop
+def HeadShape (limit parties : Nat) (links questions : List Nat) : DeclLine → Prop
   | .domain c d => c = 0 ∧ d = 0 ∨ 1 ≤ c ∧ c ≤ parties ∧ d = c
   | .level d n => d = 0 ∧ n = 0
   | .memLimit d n => d = 0 ∧ n = limit
@@ -48,24 +48,14 @@ def HeadShape (limit parties : Nat) (links questions : List Nat) (last : Nat) : 
   | .channel c p l => 1 ≤ c ∧ c ≤ links.length ∧ links[c - 1]? = some p ∧ l = 0
   | .sends c cs => c = 0 ∧ cs = (List.range links.length).map (· + 1)
   | .asks c cs => c = 0 ∧ cs = questions
-  | .entry c l => c = 0 ∧ l = last
   | _ => False
 
-/-- The lines of a header before the entry. -/
-def headFront (limit parties : Nat) (links questions : List Nat) : List HLine :=
-  [.domain 0 0, .level 0 0, .memLimit 0 limit] ++
+theorem headerLines_eq (limit parties : Nat) (links questions : List Nat) :
+    headerLines limit parties links questions = [.domain 0 0, .level 0 0, .memLimit 0 limit] ++
     rowsNamed.map (fun r => .row r) ++
     ((List.range parties).map (· + 1)).flatMap (fun p => [.outside p 0, .domain p p, .confined p]) ++
     (((List.range links.length).map (· + 1)).zip links).map (fun x => .channel x.1 x.2 0) ++
-    [.sends 0 ((List.range links.length).map (· + 1)), .asks 0 questions]
-
-theorem headerLines_eq (limit parties : Nat) (links questions : List Nat) :
-    headerLines limit parties links questions = headFront limit parties links questions ++
-      [.entry 0 (headerLines limit parties links questions).length] := by
-  have h : (headerLines limit parties links questions).length = (headFront limit parties links questions).length + 1 :=
-    List.length_append
-  rw [h]
-  rfl
+    [.sends 0 ((List.range links.length).map (· + 1)), .asks 0 questions] := rfl
 
 theorem mem_numbers {n p : Nat} (h : p ∈ (List.range n).map (· + 1)) : 1 ≤ p ∧ p ≤ n := by
   obtain ⟨i, hi, rfl⟩ := List.mem_map.mp h
@@ -91,55 +81,52 @@ theorem mem_zip_numbers {links : List Nat} {c p : Nat}
 
 theorem shape_head {limit parties : Nat} {links questions : List Nat} {l : HLine}
     (h : l ∈ headerLines limit parties links questions) :
-    HeadShape limit parties links questions (headerLines limit parties links questions).length l.toDecl := by
+    HeadShape limit parties links questions l.toDecl := by
   rw [headerLines_eq] at h
   rcases List.mem_append.mp h with h | h
   · rcases List.mem_append.mp h with h | h
     · rcases List.mem_append.mp h with h | h
       · rcases List.mem_append.mp h with h | h
-        · rcases List.mem_append.mp h with h | h
-          · simp only [List.mem_cons, List.not_mem_nil, or_false] at h
-            rcases h with rfl | rfl | rfl
-            · exact .inl ⟨rfl, rfl⟩
-            · exact ⟨rfl, rfl⟩
-            · exact ⟨rfl, rfl⟩
-          · obtain ⟨r, hr, rfl⟩ := List.mem_map.mp h
-            exact .inl hr
-        · obtain ⟨p, hp, h⟩ := List.mem_flatMap.mp h
-          have hp := mem_numbers hp
-          simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+        · simp only [List.mem_cons, List.not_mem_nil, or_false] at h
           rcases h with rfl | rfl | rfl
-          · exact ⟨hp.1, hp.2, rfl⟩
-          · exact .inr ⟨hp.1, hp.2, rfl⟩
-          · exact .inr ⟨p, hp.1, hp.2, rfl⟩
-      · obtain ⟨⟨c, p⟩, hp, rfl⟩ := List.mem_map.mp h
-        have hp := mem_zip_numbers hp
-        exact ⟨hp.1, hp.2.1, hp.2.2, rfl⟩
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at h
-      rcases h with rfl | rfl
-      · exact ⟨rfl, rfl⟩
-      · exact ⟨rfl, rfl⟩
-  · rw [List.mem_singleton.mp h]
-    exact ⟨rfl, rfl⟩
+          · exact .inl ⟨rfl, rfl⟩
+          · exact ⟨rfl, rfl⟩
+          · exact ⟨rfl, rfl⟩
+        · obtain ⟨r, hr, rfl⟩ := List.mem_map.mp h
+          exact .inl hr
+      · obtain ⟨p, hp, h⟩ := List.mem_flatMap.mp h
+        have hp := mem_numbers hp
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+        rcases h with rfl | rfl | rfl
+        · exact ⟨hp.1, hp.2, rfl⟩
+        · exact .inr ⟨hp.1, hp.2, rfl⟩
+        · exact .inr ⟨p, hp.1, hp.2, rfl⟩
+    · obtain ⟨⟨c, p⟩, hp, rfl⟩ := List.mem_map.mp h
+      have hp := mem_zip_numbers hp
+      exact ⟨hp.1, hp.2.1, hp.2.2, rfl⟩
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+    rcases h with rfl | rfl
+    · exact ⟨rfl, rfl⟩
+    · exact ⟨rfl, rfl⟩
 
 theorem mem_head_outside {limit parties : Nat} {links questions : List Nat} {p : Nat} (h : 1 ≤ p ∧ p ≤ parties) :
     HLine.outside p 0 ∈ headerLines limit parties links questions := by
   rw [headerLines_eq]
-  exact List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _
-    (List.mem_flatMap.mpr ⟨p, numbers_mem h, List.mem_cons_self⟩))))
+  exact List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _
+    (List.mem_flatMap.mpr ⟨p, numbers_mem h, List.mem_cons_self⟩)))
 
 theorem mem_head_sends {limit parties : Nat} {links questions : List Nat} :
     HLine.sends 0 ((List.range links.length).map (· + 1)) ∈ headerLines limit parties links questions ∧
       HLine.asks 0 questions ∈ headerLines limit parties links questions := by
   rw [headerLines_eq]
-  exact ⟨List.mem_append_left _ (List.mem_append_right _ List.mem_cons_self),
-    List.mem_append_left _ (List.mem_append_right _ (List.mem_cons_of_mem _ List.mem_cons_self))⟩
+  exact ⟨List.mem_append_right _ List.mem_cons_self,
+      List.mem_append_right _ (List.mem_cons_of_mem _ List.mem_cons_self)⟩
 
 /-- The keys of the lines of a header. -/
 theorem keys_head (limit parties : Nat) (links questions : List Nat) :
     ((headerLines limit parties links questions).map HLine.toDecl).filterMap DeclLine.key =
       [(5, 0), (6, 0), (2, 0)] ++ (((List.range parties).map (· + 1)).flatMap fun p => [(4, p), (5, p)]) ++
-        (((List.range links.length).map (· + 1)).zip links).map (fun x => (24, x.1)) ++ [(16, 0), (17, 0), (22, 0)] := by
+        (((List.range links.length).map (· + 1)).zip links).map (fun x => (24, x.1)) ++ [(16, 0), (17, 0)] := by
   have h1 : ((rowsNamed.map fun r => HLine.row r).map HLine.toDecl).filterMap DeclLine.key = [] := rfl
   have h2 : ∀ ps : List Nat, ((ps.flatMap fun p => [HLine.outside p 0, .domain p p, .confined p]).map
       HLine.toDecl).filterMap DeclLine.key = ps.flatMap fun p => [(4, p), (5, p)] := by
@@ -157,9 +144,8 @@ theorem keys_head (limit parties : Nat) (links questions : List Nat) :
     | cons z zs ih =>
       rw [List.map_cons, List.map_cons, List.map_cons, ← ih]
       rfl
-  rw [headerLines_eq, headFront, List.map_append, List.map_append, List.map_append, List.map_append, List.map_append,
-    List.filterMap_append, List.filterMap_append, List.filterMap_append, List.filterMap_append, List.filterMap_append,
-    h1, h2, h3, List.append_nil, List.append_assoc _ _ (List.filterMap _ _)]
+  rw [headerLines_eq, List.map_append, List.map_append, List.map_append, List.map_append, List.filterMap_append,
+    List.filterMap_append, List.filterMap_append, List.filterMap_append, h1, h2, h3, List.append_nil]
   rfl
 
 theorem nodup_numbers (n : Nat) : ((List.range n).map (· + 1)).Nodup :=
@@ -235,12 +221,11 @@ theorem nodup_keys (limit parties : Nat) (links questions : List Nat) :
       List.not_mem_nil, List.nodup_nil, and_self, or_false]
   · intro a ha b hb he
     subst he
-    have hb : a.1 = 16 ∨ a.1 = 17 ∨ a.1 = 22 := by
+    have hb : a.1 = 16 ∨ a.1 = 17 := by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hb
-      rcases hb with rfl | rfl | rfl
+      rcases hb with rfl | rfl
       · exact .inl rfl
-      · exact .inr (.inl rfl)
-      · exact .inr (.inr rfl)
+      · exact .inr rfl
     rcases List.mem_append.mp ha with ha | ha
     · rcases List.mem_append.mp ha with ha | ha
       · simp only [List.mem_cons, List.not_mem_nil, or_false] at ha
