@@ -1210,6 +1210,12 @@ space is passed on as `&out buffer`. After `ensures written(buffer) == n` the pa
 `own[T]` is short for `own[T, heap]`: the type of an owner remembers where its memory goes back to. The heap of a
 program is the allocator of the library or one of its own (section 16.11).
 
+**Whole pages.** The `memory` of a domain limits, in words, what its host gives it: the pages of the program itself and
+all it was given and has not returned. The host gives whole pages, in a kernel those of the smallest size of the target,
+and the allocator of the library takes them for each object anew. So an object of 8 bytes that is allocated alone takes
+a page, 512 words where a page has 4096 bytes. What is small and many shares one allocation: a list, a map, an arena
+(section 10.2) or a pool (section 10.3), or a heap of the program (section 16.11).
+
 **Cost of an allocation.** An operation with `allocate` in its `uses` and no `costs` takes at most `800 + 2 * b` steps,
 `b` the bytes of its result that it writes; one that returns `unwritten` memory writes none.
 
@@ -2448,43 +2454,54 @@ without an early end. The platform description names further instructions whose 
 
 This is the base. It rests on how the code computes and on no setting of the processor, so it holds on every target.
 
-**Channels of the hardware.** Four things remain that the code cannot decide. Each is *closed*, or the program says that
+**Channels of the hardware.** Two things remain that the code cannot decide. Each is *closed*, or the program says that
 it is *open*:
 
 | Channel | While it is open | Closed for |
 |---|---|---|
-| `.instruction_time` | an instruction that is listed as constant, an addition or a multiplication, may take longer for some values | code that handles labels |
-| `.store_bypass` | a load may for a moment see what was there before an earlier store, such as a secret that was just erased | code that handles labels, up to the end of its last erasure |
-| `.value_prefetch` | a prefetcher may take a labelled value in memory for an address, and load from there | the address space, as long as it holds a label |
-| `.clock_frequency` | seconds, though not cycles, may tell something about labelled values, since the frequency follows the power that the work takes. What the program itself reads from a clock is included | the whole machine |
+| `.clock_frequency` | seconds, though not cycles, may tell something about labelled values, since the frequency follows the power that the work takes | the whole machine |
+| `.instruction_time` | an instruction that is listed as constant, an addition or a multiplication, may take longer for some values, and a prefetcher may take a labelled value in memory for an address. The frequency is open too, since what shows in cycles shows in seconds | code that handles labels; for the prefetcher the address space, as long as it holds a label |
 
 The platform description says for each what this target has: `.closed(c)` in its `has:`, the channel never exists there;
 `.closable(c)`, software at the place of this program can close it. Then the compiler does so itself, for the code of
-the last column and on this hardware thread alone where the setting belongs to one. Whatever is neither stands in the
-*program file*, the module with the entry `on start`, or `on arrival(.kernel)`:
+the last column and on this hardware thread alone where the setting belongs to one. What is neither, the *program file*
+names, the module with the entry `on start`, or `on arrival(.kernel)`:
 
 ```gabbro
-declare rules: policy(open_channels: [.clock_frequency, .value_prefetch]);
+declare rules: policy(open_channels: [.instruction_time]);
 ```
 
 ```gabbro
 // std/core.gab, continued
-pub union timing_channel { instruction_time; store_bypass; value_prefetch; clock_frequency; }
+pub union timing_channel { clock_frequency; instruction_time; }
 ```
 
 A program with a label or an operation under a key, for which a channel is neither closed, closable nor named is refused
-[`channel-unstated`], and the report gives the line to write. A channel that is named and yet closed on one of the
-targets stays closed there; the build report lists for each target what is open. Nothing else said in this section
-depends on it. A module that relies on a channel being closed says `needs .closed(.clock_frequency);`, and is refused
-where it is open [`capability-missing`]. Only the program file opens channels [`policy-misplaced`], so no library does
-it for a program.
+[`channel-unstated`], and the report gives the line to write. The list has one entry; `.clock_frequency` beside
+`.instruction_time`, which has it in it, is refused [`declaration-argument`]. A channel that is named and yet closed on
+one of the targets stays closed there; the build report lists for each target what is open. A module that relies on a
+channel being closed says `needs .closed(.clock_frequency);`, and is refused where it is open [`capability-missing`].
+Only the program file opens a channel [`policy-misplaced`], so no library does it for a program.
+
+*What an open channel means.* Where `.instruction_time` is open and the processor has no fixed instruction times, a
+program that reads its own clock may learn a secret from it: two readings around an addition of labelled numbers may
+differ with the numbers. The reading has no label, so the program may store it, send it or decide by it. Levels, the
+budgets of a `reveal`, privacy budgets and bounds on guessing do not limit what is learned so. A program that reads no
+clock tells it only to who measures its answers from outside. `.clock_frequency` alone opens the same way, but through
+the frequency only: a count of cycles beside a clock of constant rate. Everything else in this section holds with every
+channel open: no branch, address or number of steps depends on a labelled value.
+
+*What is never open.* A load may for a moment see what was there before an earlier store, such as a secret that was just
+erased. The compiler excludes this for every program with a label, by a setting of the processor or a barrier; a target
+that has neither and does not promise `.no_store_bypass` is refused [`capability-missing`]. The end of a labelled value
+also erases it in registers and buffers of the processor.
 
 `user.run` and `guest.run` restore the settings that the program or guest had; `state.constant_time(true)` closes for a
 user program what its kernel can close.
 
 *What the compiler may do about an open channel.* It can store labelled values combined by `^` with a random word, so
-that no prefetcher finds an address in them, and put a barrier behind the stores of code that handles labels. Section
-26.2 has the cost. This makes a channel narrower and is no promise: the channel stays open and is named.
+that no prefetcher finds an address in them. Section 26.2 has the cost. This makes the channel narrower and is no
+promise: it stays open and is named.
 
 **An answer at a fixed time** hides from who waits for it how long the work took:
 
@@ -5569,7 +5586,7 @@ no other instruction depends on it; the checker reads it, the compiler erases it
 | `compare_exchange`, `fetch_...` | one access that reads and writes | X2 |
 | `locked`, `spin_locked`, `lock()` | `lock`, `unlock` with rank from `after`; `declare holdlimit` | core; preemption and interrupts X6 |
 | `try_lock`, `lock_until`, `rw_locked`, arrays of locks | lock instructions with status, mode and register name | X8 |
-| `queue.chain` | one cell for each processor with the first block of a list | X29 |
+| `queue.chain` | one cell for each processor with the first block of a list | X28 |
 | `lock_when`, `wait_while`, `wake`; `published`, `readers.enter` | sleep and wake on a word; a grace period | X7; X9 |
 | `on start`, `on worker`, `start`, `wait` | `declare entry`, `declare domain`, `spawn st c d`, `join`, `stop`; a refused start is `st = 0` | core |
 | `per_context`; tasks, deques | a cell per context, whose guard is a check only; library code | core; library, with X2 and X7 |
@@ -5607,7 +5624,7 @@ no other instruction depends on it; the checker reads it, the compiler erases it
 | `dispatch`, `ticket` | the command processor of libAB and a question | library |
 | matrix and texture units; graphics stages | device programs of libAB with the exact meaning | library, over X10 and X12 |
 | `protected` | the rows for faults, `declare faults`, checks in code | core |
-| labels | `declare consttime` and the row `dataIndependent`, which closes three channels of section 13.1 for the whole machine and run. An open frequency needs X25, another open channel X28 | core; settings for parts of the program, or left in `user.run` and `guest.run`, X21: until then they stay on |
+| labels | `declare consttime` and the row `dataIndependent`, which closes `.instruction_time` for the whole machine and run. What says how the frequency stands, and every open channel, need X25 | core; settings for parts of the program, or left in `user.run` and `guest.run`, X21: until then they stay on |
 
 The extensions, in the order in which they are worth having:
 
@@ -5636,9 +5653,8 @@ The extensions, in the order in which they are worth having:
 | X22 | arguments of the outside | `declare os`, for a system or firmware, gives for each argument a number, a constant, or a cell to read, to write or to keep; a call that differs is refused | hosted programs with calls of their own |
 | X23 | ends of a key | a secret that two programs share names the end that seals; machine B refuses two that seal under one | two programs in one statement |
 | X24 | entries of a translation | the states empty, present, lent and leaving; each processor keeps an entry until it confirms, and an access by an old one is an event | mappers, code that is made executable |
-| X25 | the clock frequency | the row `dataIndependent` speaks of cycles alone. A new row `fixedFrequency` says that a cycle takes one time, and `declare openfrequency` that it may not; a text with labels or operations under a key has exactly one of the two. Constant time is stated over cycles, with the row over seconds too | programs with a label whose program file opens the channel; until then [`not-in-model`] |
-| X28 | open channels of the processor | the row `dataIndependent` in three, `instructionTime`, `storeBypass`, `valuePrefetch`, each selected or declared open; constant time is stated without what an open one shows | programs with a label on a target that closes one of the three neither itself nor by software; until then [`not-in-model`] |
-| X29 | lists that are handed over | a cell that holds the first block of a list: one `swap` hands over this block and all that its owners reach, and an exchange with a new first block gives that block the old ones | `queue.chain`; until then [`not-in-model`] |
+| X25 | how the channels stand | a new row `fixedFrequency` says that a cycle takes one time. A text with labels or operations under a key selects the row `dataIndependent` or has the line `declare opentiming`, and selects `fixedFrequency` or has `declare openfrequency`; `opentiming` opens the frequency too. Neither and both are refused. Loads that pass stores, and what is left in buffers and registers, stay closed for every such text. Constant time is stated over cycles with the first row and over seconds with both; with a line in place of a row, without what the open channel shows | every program with a label or an operation under a key; until then [`not-in-model`] |
+| X28 | lists that are handed over | a cell that holds the first block of a list: one `swap` hands over this block and all that its owners reach, and an exchange with a new first block gives that block the old ones | `queue.chain`; until then [`not-in-model`] |
 | X26 | levels of interrupts | a mask with a level; delivery inside a handler of a lower level; a lock of level `.interrupt` raises the mask to the highest; time bounds count the handlers above | `nested: true`, `deadline:` of a handler; until then [`not-in-model`] |
 | X27 | parts that come, go or fail | a node with its own limit that appears and leaves when nothing of it is in use; an access that ends in the event *memory lost* for the holder of the page; an ability that holds on a set of processors | the first four rows of section 16.12 |
 | X20 | released loan | `grant` and `share` with the mark `released`, admitted where the context has a declared release for this holder | labelled memory for a device (13.2) |
@@ -5709,8 +5725,9 @@ catalogue in `core/Core/Trusted/Platform/Hardware.lean`; it is selected by `need
 | `.confined`, `.isolated_memory`, `.partitioned` | promise | `confined`, `isolated`, `partitioned`; selected with devices, parties and isolated domains |
 | `.reliable_memory`, `.reliable_processor` | promise | `reliable`, selected without a fault policy; `reliableCompute`, always |
 | `.bounded_time`, `.monotonic_clock` | promise | `bounded`, `monotonicClock`; selected with limits and clock reads |
-| `.closed(c)`, for the channel `c` of section 13.1 | promise | `dataIndependent` for the first three; `fixedFrequency` for `.clock_frequency`, X25 |
+| `.closed(c)`, for the channel `c` of section 13.1 | promise | `fixedFrequency` for `.clock_frequency`, X25; `dataIndependent` for `.instruction_time` |
 | `.closable(c)` | ability | the program or the system below it has a setting that closes `c`; the compiler uses it |
+| `.no_store_bypass` | promise | no load passes an earlier store to its place; needed for labels only where the architecture has neither a setting nor a barrier for it, on RISC-V (section 13.1) |
 | `.equal_time_compare` | promise | `compare` |
 | `.speculation_barrier`, `.speculation_follows_code`, `.buffer_sampling_off` | promise | rows of the same names |
 | `.time_flush` | promise | `timingFlush` |
@@ -5815,6 +5832,7 @@ duration rows of the target bound (section 15). The build report names each plac
 | a `.relaxed` load whose result is used | a branch that is never taken; on an accelerator the wait for the value before the next store | on x86-64 |
 | a field of a layout in the byte order that the processor does not have | one to five instructions that turn the bytes | where the orders agree |
 | a field of more than one byte in a layout without `@align` (section 6.6) | an access for each byte | with `.unaligned_access` |
+| an object that is allocated alone, with the allocator of the library | the rest of its last page; in a hosted program a call of the system to take and one to return it | in a list, map, arena or pool, but for their own memory |
 | `/`, `%`, `sqrt` | a routine of 10 to 40 instructions for whole numbers in vectors and for all numbers on accelerators, several times as many there for 64 bits | for single numbers on processors; with `flushed` |
 | `min`, `max` of floats, which give the number beside a NaN and order `-0.0` before `0.0` | up to four instructions | where one instruction has this rule |
 | `f32` on accelerators | code of several steps for each operation | with `.float32_subnormals`; with `flushed` |
@@ -5831,8 +5849,8 @@ duration rows of the target bound (section 15). The build report names each plac
 | the end of a labelled value | 16 steps for each byte that is overwritten | for a value without a label |
 | an access to labelled data that a wrong prediction could reach | a barrier | without labels |
 | code that handles labels, where a channel is `.closable` | the setting on, and off again: two writes of a register of the processor, in a hosted program at most one call of the system for each context | where the channel is closed or open |
-| labelled values in memory while `.value_prefetch` is open | at most `^` with a random word for each load and store | where it is closed |
-| code that handles labels while `.store_bypass` is open | at most one barrier behind its stores | where it is closed |
+| labelled values in memory while `.instruction_time` is open | at most `^` with a random word for each load and store | where it is closed |
+| code that handles labels, so that no load passes a store | the setting for it, or at most one barrier behind its stores | with `.no_store_bypass`; without labels |
 
 ### 26.3 What checking costs
 
@@ -6043,7 +6061,7 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `durable-shared` | durable memory given to a device, guest or party | copy it into pages |
 | `answer-stale` | a decision on an answer that is not the last one taken for its question | decide on the last answer |
 | `key-from-public` | bytes for a key that were public before the call | `generate`, or bytes that came in with their label |
-| `channel-unstated` | a program with a label on a target that leaves a channel of section 13.1 open which the program file does not name | the line `policy(open_channels: ...)` that the report gives |
+| `channel-unstated` | a program with a label on a target that leaves a channel of section 13.1 open which the program file does not name | the line `policy(open_channels: [...])` that the report gives |
 | `flow-forbidden` | a value that reaches a lower level; the report lists the path | a channel of that level, or a declared `reveal` |
 | `secret-timing` | a branch, index, bound, failure, division or operation of floats that depends on a secret | `select`, `std.bits`, a loop over all elements |
 | `reveal-undeclared` | a `reveal` that no `declare` permits here | `declare r: reveal(...)` for this function |
@@ -6052,7 +6070,8 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `fault-policy-missing` | `protected` without a declared fault policy | `policy(faults: .single_bit)` |
 | `crash-unsafe` | durable contents after some crash that may violate the invariant | persist the data before the word that makes it valid |
 | `time-unprovable` | a time limit that does not follow from the rows of the target, or an interrupt handler without a bound | a bound for each loop, less work, or a larger limit |
-| `budget-exceeded` | shares or memory of domains above what the platform or a stage has | smaller shares, or more memory in the stage |
+| `budget-exceeded` | shares or memory of domains above what the platform or a stage has | smaller shares, less memory |
+| `memory-needed` | a domain of the first stage whose `memory` is less than its arrays take in whole pages | the number of words that the message gives |
 | `deadline-unmet` | a periodic entry or a handler that may miss its deadline | less work in the entry, a longer `deadline:`, or a `period:` at the lines above it |
 | `image-too-large` | an item that does not fit the format or place of its image | another `base:`, format or place |
 | `text-too-long` | a program of the first stage whose core text or depth is over its limit | a shorter program |
@@ -6231,7 +6250,7 @@ hold, as in the source; nothing divides by zero in a comparison that is not reac
 | `let x = e;`, `let mut x: T = e;`, `x = e;` | types; for `x = e;` `x` is `mut` [`assign-immutable`] | `x = [e]` |
 | `let x = a[e];`, also `let mut` and `: u64`, `x = a[e];` | `a` lives [`used-after-move`]; `e < a.len` [`index-unproven`]; the type is `u64` | `i = [e]`, `load x a i na 0 1` |
 | `a[e] = f;` | the same; `a` is `mut` [`assign-immutable`] | `i = [e]`, `v = [f]`, `store a i v na 0 1` |
-| `let a = memory.allocate_slice::[u64](e) else {..}`, also `let mut` | the largest lengths of the living arrays and of this one, each taken where the array was allocated and as at least 1, sum to at most `memory` [`budget-exceeded`]; then `a.len == e` | `n = [e]`, `w = (n + (n = 0))`, `allocS a s w 0 0 0`, `f = (s = 0)`, `if f {`, block, `}` |
+| `let a = memory.allocate_slice::[u64](e) else {..}`, also `let mut` | the largest lengths of the living arrays and of this one, each taken where the array was allocated, as at least 1 and in whole pages of the host (512 words each), sum to at most `memory` [`memory-needed`]: the host gives away nothing smaller than a page; then `a.len == e` | `n = [e]`, `w = (n + (n = 0))`, `allocS a s w 0 0 0`, `f = (s = 0)`, `if f {`, block, `}` |
 | `a.free();` | `a` lives; then it does not | `free a` |
 | `c.send(e);` | | `v = [e]`, `z = C`, `send z v 0 C 0` |
 | `let p = q.ask(e);`, not `let mut` | one place in the text for each `q`, outside loops [`not-in-model`] | `v = [e]`, `p = Q`, `send p v 0 Q 0`, `ask p`: who asks waits, so the question is sent before |
@@ -6260,9 +6279,9 @@ not end, nothing lives there [`value-leaked`].
 **Header.** The text starts with these lines and has no blank ones. Parties are numbered `P` from 1 in the order of
 their declarations, channels and questions together from 1 in theirs; `C` and `Q` are these numbers.
 
-- `declare domain 0 0`, `declare level 0 0`, `declare memlimit 0 N`, `N` the `memory` of the domain and one word more
-  for each register of the text, `r0` to the last, and for each `(` of the most that are open at one place of it; an `N`
-  above `2^38`, 2 TiB, for which a host may have no place, is refused [`budget-exceeded`];
+- `declare domain 0 0`, `declare level 0 0`, `declare memlimit 0 N`, `N` the `memory` of the domain and the whole pages
+  that hold one word for each register of the text, `r0` to the last, and for each `(` of the most that are open at one
+  place of it; an `N` above the words a host maps, `2^38`, is refused [`budget-exceeded`];
 - `declare row R` for the hardware rows 3, 7, 9, 13, 18, 19, 21, 22, 24, 25, 26, 27, 31; the model asks 9, 13, 21 and 22
   of a program with a party, which every one here has;
 - for one party after the other `declare outside P 0`, `declare domain P P` and `declare confined P`; its memory counts
@@ -6281,7 +6300,7 @@ arguments of a call of the host set to 0; all registers of the processor and its
 entry, before anything depends on them, and after every `mac`, which this stage has none of.
 
 In these examples `log` is a channel, `second` a question, `n` a word from outside, `i` a `mut` word equal to 0, and
-`xs` a `mut` array of 8 words, freed at the end. The domain has 64 words.
+`xs` a `mut` array of 8 words, freed at the end. The domain has 1024 words, two pages, of which `xs` takes one.
 
 <!-- m0a -->
 | Form | Accepted | Refused |
@@ -6299,7 +6318,7 @@ In these examples `log` is a channel, `second` a question, `n` a word from outsi
 | `as` | `let a: usize = n as usize;` | `let a: usize = n;` [`type-mismatch`] |
 | read | `let a = xs[n as usize % xs.len];` | `let a = xs[n];` [`index-unproven`] |
 | write | `if n < 8 { xs[n] = 1; }` | `xs[xs.len] = 1;` [`index-unproven`] |
-| allocate | `let ys = memory.allocate_slice::[u64](56) else { xs.free(); return; } ys.free();` | `let ys = memory.allocate_slice::[u64](57) else { xs.free(); return; } ys.free();` [`budget-exceeded`] |
+| allocate | `let ys = memory.allocate_slice::[u64](512) else { xs.free(); return; } ys.free();` | `let ys = memory.allocate_slice::[u64](513) else { xs.free(); return; } ys.free();` [`memory-needed 1536`] |
 | `else` | `let ys = memory.allocate_slice::[u64](0) else { xs.free(); return; } ys.free();` | `let ys = memory.allocate_slice::[u64](1) else { i = 1; } ys.free();` [`handler-falls-through`] |
 | free | `if n == 0 { xs.free(); return; }` | `xs.free();` [`used-after-move`] |
 | send | `log.send(xs.len as u64);` | `log.send(xs.len);` [`type-mismatch`] |
@@ -6319,7 +6338,7 @@ In these examples `log` is a channel, `second` a question, `n` a word from outsi
 | clause | `assert n >= i && i <= 8 * 2;` | `assert i * n == 0;` [`not-in-model`] |
 | `return` | `if n > 8 { xs.free(); return; }` | `if n > 8 { return; }` [`value-leaked`] |
 | number of looks | `let p = second.ask(1); let a = p.poll(9) else { xs.free(); return; }` | `let p = second.ask(1); let a = p.poll(0) else { xs.free(); return; }` [`requires-unproven`] |
-| memory, unreached | `if 1 as u64 > 2 { let ys = memory.allocate_slice::[u64](99) else { xs.free(); return; } ys.free(); }` | `if 2 as u64 > 1 { let ys = memory.allocate_slice::[u64](99) else { xs.free(); return; } ys.free(); }` [`budget-exceeded`] |
+| memory, unreached | `if 1 as u64 > 2 { let ys = memory.allocate_slice::[u64](999) else { xs.free(); return; } ys.free(); }` | `if 2 as u64 > 1 { let ys = memory.allocate_slice::[u64](999) else { xs.free(); return; } ys.free(); }` [`memory-needed 1536`] |
 | unreached | `if 1 as u64 > 2 { i = n * n; }` | `if 1 as u64 > 2 { xs.free(); }` [`value-leaked`] |
 | constants, unreached | `if 1 as u64 > 2 { i = 1 -% 2; }` | `if 1 as u64 > 2 { i = 1 - 2; }` [`overflow-possible`] |
 | measure | `while i < 8 decreases (8 - i) as u64 { i = i + 1; }` | `while i < 8 decreases i { i = i + 1; }` [`no-measure`] |
@@ -6364,7 +6383,7 @@ fn main() on start(domain: app) {
 ```text
 declare domain 0 0       declare row 25         r17 = ((r8 < r16) = 0)    r24 = ((r8 < r16) = 0)
 declare level 0 0        declare row 26         assert r17                assert r24
-declare memlimit 0 1058  declare row 27         r18 = ((64 < r8) = 0)     r25 = ((64 < r8) = 0)
+declare memlimit 0 1536  declare row 27         r18 = ((64 < r8) = 0)     r25 = ((64 < r8) = 0)
 declare row 3            declare row 31         assert r18                assert r25
 declare row 7            declare outside 1 0    r19 = (r16 < r8)          r26 = ((r8 < r16) = 0)
 declare row 9            declare domain 1 1     while r19 {               assert r26

@@ -144,9 +144,8 @@ architecture lacks; there the form is refused or its result is computed by code.
 | `loan.before_reading` | `mfence` | `dmb osh` | `fence w,r` |
 | ports | `in`, `out` | window of the bus | window of the bus |
 | `memory.prefetch` | `prefetch` | `prfm` | `Zicbop`, else nothing |
-| closing `.instruction_time` | `DOITM`, only for the system below; processors without that mode promise it | `DIT`, also in a program | nothing to set: `Zkt` promises it, or the channel stays open |
-| closing `.store_bypass` | `SSBD`, a call of the system for a program; else `lfence` | `SSBS`, also in a program; else `ssbb` | a promise, or open; `fence` |
-| closing `.value_prefetch` | a model register, only for the system below | a promise, or open | a promise, or open |
+| closing `.instruction_time` | `DOITM` and a model register for the prefetcher, only for the system below; processors without that mode and without such a prefetcher promise it | `DIT`, also in a program, where it holds the prefetcher too; else open | nothing to set: `Zkt` and no such prefetcher promise it, or the channel stays open |
+| no load passes an earlier store | `SSBD`, a call of the system for a program; else `lfence` | `SSBS`, also in a program; else `ssbb` | the promise `.no_store_bypass` |
 | closing `.clock_frequency` | clock without turbo steps | clock fixed by the platform | the same |
 | calls `to firmware` | table of functions with the calling rules of the firmware | `smc` or `hvc` | `ecall` with extension and function number |
 | `messages`, `message_target` | address of the local controllers, or an entry of the remapping unit | `ITS` or `GICv2m` frame | file of the `IMSIC` |
