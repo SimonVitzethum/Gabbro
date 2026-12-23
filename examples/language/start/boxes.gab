@@ -13,16 +13,13 @@ pub fn Box.new() -> Self { return Box(items: [.none; N]); }
 
 /// Gives back what lay at the place before.
 pub fn Box.put(self: &mut Self, place: usize in 0 ..< N, item: T) -> optional[T] {
-    return self.items[place].replace(.some(value: item));
+    return self.items[place].replace(.some(item));
 }
 
 pub fn Box.weight(self: &Self) -> u32 {
     let mut sum: u32 = 0;
     for item in &self.items {
-        match item {
-            .some(value) => { sum +|= value.weight(); }
-            .none => { }
-        }
+        if let .some(value) = item { sum +|= value.weight(); }
     }
     return sum;
 }

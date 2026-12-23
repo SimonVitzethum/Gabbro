@@ -9,9 +9,9 @@ pub union FileError {
     no_room;
     /// A name or a line longer than the caller admits.
     too_long;
-    no_memory(cause: OutOfMemory);
+    no_memory(OutOfMemory);
     /// Any other cause, with the number of the system.
-    other(cause: host.Refused);
+    other(host.Refused);
 }
 
 fn error_of(e: host.Refused) -> FileError {
@@ -20,7 +20,7 @@ fn error_of(e: host.Refused) -> FileError {
         calls.NOT_ALLOWED | calls.NO_PERMISSION | calls.READ_ONLY => { return .not_allowed; }
         calls.EXISTS => { return .name_taken; }
         calls.NO_ROOM | calls.NO_SHARE => { return .no_room; }
-        _ => { return .other(cause: e); }
+        _ => { return .other(e); }
     }
 }
 
@@ -115,7 +115,7 @@ pub fn File.read_line(self: &mut File, line: &mut List[u8], most: usize) -> bool
         let byte = self.buffer.bytes()[self.start];
         self.start += 1;
         if byte == '\n' { return true; }
-        line.push(byte) else { return else .no_memory(cause: OutOfMemory()); }
+        line.push(byte) else { return else .no_memory(OutOfMemory()); }
     }
     return else .too_long;
 }
@@ -193,23 +193,24 @@ pub fn File.seek(self: &mut File, place: u64) -> unit else FileError requires pl
     self.end = 0;
 }
 
-/// Fails when the end of what was written did not reach the system; the file is closed all the same.
-@ends pub fn File.close(self: File) -> unit else FileError uses ask host.system {
+/// Ends the file after its last bytes went to the system; fails when they did not get there.
+@ends pub fn File.finish(self: File) -> unit else FileError uses ask host.system {
     let mut file = self;
-    let mut lost: optional[FileError] = .none;
-    if file.writes { file.flush() else e { lost = .some(value: e); } }
-    calls.close(file.number) else { }
-    file.buffer.free();
-    match lost {
-        .some(value: e) => { return else e; }
-        .none => { }
-    }
+    defer { file.close(); }
+    if file.writes { file.flush()?; }
 }
 
-/// Writes to the standard output of the program at once.
-pub fn print(bytes: &[]u8) -> unit else FileError uses allocate, ask host.system { print_to(1, bytes)?; }
+/// Ends the file without a word about bytes that still wait in the buffer: they are lost.
+@ends pub fn File.close(self: File) uses ask host.system {
+    calls.close_quietly(self.number);
+    self.buffer.free();
+}
 
-pub fn print_error(bytes: &[]u8) -> unit else FileError uses allocate, ask host.system { print_to(2, bytes)?; }
+/// A message for whoever runs the program, at once. What the system does not take is lost; a program whose output
+/// counts writes to `File.output()`.
+pub fn print(bytes: &[]u8) uses allocate, ask host.system { print_to(1, bytes) else { } }
+
+pub fn print_error(bytes: &[]u8) uses allocate, ask host.system { print_to(2, bytes) else { } }
 
 fn print_to(number: u32, bytes: &[]u8) -> unit else FileError uses allocate, ask host.system {
     let mut file = File(number: number, writes: true, buffer: pages.allocate(1)?, start: 0, end: 0);
@@ -257,7 +258,7 @@ const NAME_AT: usize = 19;
 /// Appends the names in a folder to `target`, each with a zero behind it.
 pub fn names_in(folder: &[]u8, target: &mut List[u8]) -> unit else FileError uses allocate, ask host.system {
     let mut file = open_as(folder, host.value("O_DIRECTORY"), writes: false)?;
-    defer { file.close() else { } }
+    defer { file.close(); }
     for _ in 0 ..< 1 << 20 {
         let count = calls.list(file.number, &mut file.buffer, file.buffer.len) else e { return else error_of(e); }
         if count == 0 { return; }
@@ -277,7 +278,7 @@ fn append_names(entries: &[]u8, target: &mut List[u8]) -> unit else FileError us
         let size = entry.size as usize;
         if size <= NAME_AT || size > rest.len { return else .too_long; }
         for byte in &rest[NAME_AT ..< size] {
-            target.push(*byte) else { return else .no_memory(cause: OutOfMemory()); }
+            target.push(*byte) else { return else .no_memory(OutOfMemory()); }
             if *byte == 0 { break; }
         }
         at += size;

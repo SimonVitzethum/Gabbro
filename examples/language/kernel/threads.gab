@@ -34,7 +34,7 @@ implement thread.Scheduler for Queue {
     fn add(self: &mut Self, thread: own[execution]) -> usize else Rejected[own[execution]] {
         let place = (self.head + self.count) % PLACES;
         if self.count == PLACES || self.places[place].is_some() { return else Rejected(value: thread); }
-        self.places[place] = .some(value: thread);
+        self.places[place] = .some(thread);
         self.count += 1;
         return place;
     }
@@ -59,10 +59,7 @@ fn take_next() -> optional[own[execution]] uses lock queue {
 fn preempt(q: &mut cpu.quiet) on interrupt(line: .timer, priority: 1) {
     timer.set(q, time.within(time.milliseconds(5)));
     let running = cpu.interrupted(q) else { return; }
-    match take_next() {
-        .some(thread) => { running.switch::[enqueue](thread); }
-        .none => { }
-    }
+    if let .some(thread) = take_next() { running.switch::[enqueue](thread); }
 }
 
 fn enqueue(old: own[execution], q: &mut cpu.quiet) {

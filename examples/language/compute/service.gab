@@ -36,24 +36,15 @@ fn open_unit(index: usize, values: &lent[[]f32, board.gpu, .read]) -> Unit else 
     requires index < accelerator.count_of::[board.gpu]() && values.len == WIDTH * WIDTH
 {
     let limit = time.within(time.seconds(1));
-    let mut queue = accelerator.open::[board.gpu](index, slots: 8, until: limit) else { return else Failed(); }
-    let place = queue.allocate_slice::[f32](WIDTH * WIDTH) else {
-        queue.close(limit) else { }
-        return else Failed();
-    }
+    let mut queue = accelerator.open::[board.gpu](index, slots: 8, until: limit)?;
+    defer else { queue.close(limit); }
+    let place = queue.allocate_slice::[f32](WIDTH * WIDTH)?;
     let copying = accelerator.copy.dispatch(&mut queue, source: values, target: place) else e {
         e.free();
-        queue.close(limit) else { }
         return else Failed();
     }
-    let done = copying.wait(until: limit) else {
-        queue.close(limit) else { }
-        return else Failed();
-    }
-    let shared = done.target.into_common() else {
-        queue.close(limit) else { }
-        return else Failed();
-    }
+    let done = copying.wait(until: limit)?;
+    let shared = done.target.into_common()?;
     return Unit(queue: queue, shared: shared, flying: [.none; FLYING], next: 0);
 }
 
@@ -63,28 +54,22 @@ fn Unit.submit(self: &mut Unit, x: floats, y: floats) -> optional[floats] else F
 {
     let n = self.next;
     let mut answer: optional[floats] = .none;
-    match self.flying[n].take() {
-        .some(old) => {
-            let done = old.wait(until: time.within(time.milliseconds(100))) else {
-                x.free() else { }
-                y.free() else { }
-                return else Failed();
-            }
-            done.w.free() else { }
-            done.x.free() else { }
-            answer = .some(value: done.y);
+    if let .some(old) = self.flying[n].take() {
+        let done = old.wait(until: time.within(time.milliseconds(100))) else {
+            x.free();
+            y.free();
+            return else Failed();
         }
-        .none => { }
+        done.w.free();
+        done.x.free();
+        answer = .some(done.y);
     }
     let started = apply.dispatch(&mut self.queue, w: self.shared.another(), x: x, y: y) else e {
         e.free();
-        match answer {
-            .some(ready) => { ready.free() else { } }
-            .none => { }
-        }
+        if let .some(ready) = answer { ready.free(); }
         return else Failed();
     }
-    self.flying[n] = .some(value: started);
+    self.flying[n] = .some(started);
     self.next = (n + 1) % FLYING;
     return answer;
 }

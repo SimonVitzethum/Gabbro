@@ -12,5 +12,5 @@ fn first(handoff: boot.handoff, q: &mut cpu.quiet) -> never on arrival(.kernel, 
 
 fn tick(q: &mut cpu.quiet) on interrupt(line: .timer, priority: 1) {
     timer.set(q, time.within(time.seconds(1)));
-    board.console.write(".") else { }
+    board.console.write(".");
 }

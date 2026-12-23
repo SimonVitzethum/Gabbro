@@ -29,10 +29,8 @@ pub record Slabs { lists: spin_locked[Lists, .interrupt]; }
 pub static slabs: Slabs = Slabs(lists: spin_locked.new(Lists(first: [.none; CLASSES])));
 
 fn fits(list: &optional[own[FreeBlock, .block]], size: usize) -> bool {
-    match list {
-        .some(value: b) => { return b.size == size && b.room == size && b.unit == size; }
-        .none => { return true; }
-    }
+    let .some(b) = list else { return true; }
+    return b.size == size && b.room == size && b.unit == size;
 }
 
 fn size_of_class(class: usize) -> usize
@@ -65,13 +63,10 @@ implement memory.Provider for Slabs {
     fn take(self: &Self, size: usize) -> own[block] else OutOfMemory uses lock self.lists, allocate {
         let class = class_of(size);
         with l = self.lists.lock() {
-            match l.first[class].take() {
-                .some(node) => {
-                    let (value, rest) = node.take_apart();
-                    l.first[class] = value.next;
-                    return rest;
-                }
-                .none => { }
+            if let .some(node) = l.first[class].take() {
+                let (value, rest) = node.take_apart();
+                l.first[class] = value.next;
+                return rest;
             }
         }
         let fresh = pages.allocate(1)?;
@@ -83,7 +78,7 @@ implement memory.Provider for Slabs {
         let class = class_of(size);
         with l = self.lists.lock() {
             let next = l.first[class].take();
-            l.first[class] = .some(value: b.make(FreeBlock(size: size, next: next)));
+            l.first[class] = .some(b.make(FreeBlock(size: size, next: next)));
         }
     }
 }

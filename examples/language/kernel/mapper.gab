@@ -7,9 +7,9 @@
 use std.pages, std.space, std.translation;
 
 pub union MapError {
-    no_memory(frame: own[pages]);
-    in_use(frame: own[pages]);
-    large_page_here(frame: own[pages]);
+    no_memory(own[pages]);
+    in_use(own[pages]);
+    large_page_here(own[pages]);
 }
 
 pub fn map_page(memory: &space, address: u64, frame: own[pages], allowed: right) -> unit else MapError
@@ -24,13 +24,13 @@ pub fn map_page(memory: &space, address: u64, frame: own[pages], allowed: right)
         {
             let i = translation.index(address, here.level);
             if here.state(i) == .empty {
-                let table = translation.create(here.level - 1) else { return else .no_memory(frame: frame); }
+                let table = translation.create(here.level - 1) else { return else .no_memory(frame); }
                 here.set_branch(i, table);
             }
-            here = here.child(i) else { return else .large_page_here(frame: frame); }
+            here = here.child(i) else { return else .large_page_here(frame); }
         }
         let last = translation.index(address, 0);
-        if here.state(last) != .empty { return else .in_use(frame: frame); }
+        if here.state(last) != .empty { return else .in_use(frame); }
         here.set_leaf(last, frame, allowed);
     }
 }
@@ -40,7 +40,7 @@ pub fn unmap_page(memory: &space, address: u64) -> optional[own[pages]] uses wai
     let old = take_entry(memory, address) else { return .none; }
     let gone = old.invalidate() else { return .none; }
     match gone {
-        .frame(value) => { return .some(value: value); }
+        .frame(value) => { return .some(value); }
         .common(value) => {
             value.free();
             return .none;

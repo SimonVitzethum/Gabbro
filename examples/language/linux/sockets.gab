@@ -5,7 +5,7 @@
 use linux.calls, linux.ready, std.host, std.list.List, std.pages, std.time;
 
 pub union SocketError {
-    timeout(cause: Timeout);
+    timeout(Timeout);
     /// The other side ended the connection.
     closed;
     refused;
@@ -13,8 +13,8 @@ pub union SocketError {
     in_use;
     not_allowed;
     too_long;
-    no_memory(cause: OutOfMemory);
-    other(cause: host.Refused);
+    no_memory(OutOfMemory);
+    other(host.Refused);
 }
 
 fn error_of(e: host.Refused) -> SocketError {
@@ -22,21 +22,21 @@ fn error_of(e: host.Refused) -> SocketError {
         calls.CLOSED | calls.RESET => { return .closed; }
         calls.NOBODY_THERE => { return .refused; }
         calls.NO_WAY | calls.NO_HOST => { return .unreachable; }
-        calls.TIMED_OUT => { return .timeout(cause: Timeout()); }
+        calls.TIMED_OUT => { return .timeout(Timeout()); }
         calls.IN_USE => { return .in_use; }
         calls.NOT_ALLOWED | calls.NO_PERMISSION => { return .not_allowed; }
-        _ => { return .other(cause: e); }
+        _ => { return .other(e); }
     }
 }
 
 /// A machine: `127.0.0.1` is `.four(0x7F00_0001)`; the sixteen bytes of the longer form are written as they are read.
-pub union Host { four(number: u32); six(bytes: [16]u8); }
+pub union Host { four(u32); six([16]u8); }
 
 pub record Address { pub host: Host; pub port: u16; }
 
 /// For `Listener.open` and `Packets.open`: every address of this machine, and it alone.
-pub const EVERY: Host = .six(bytes: [0; 16]);
-pub const HERE: Host = .four(number: 0x7F00_0001);
+pub const EVERY: Host = .six([0; 16]);
+pub const HERE: Host = .four(0x7F00_0001);
 
 layout Short {
     family: u16 at 0;
@@ -82,9 +82,9 @@ fn put_address(page: &mut pages, address: Address) -> usize ensures result <= 28
 
 fn get_address(page: &pages) -> Address {
     let long = page.as_layout::[Long]();
-    if long.family == SIX { return Address(host: .six(bytes: long.host), port: long.port as u16); }
+    if long.family == SIX { return Address(host: .six(long.host), port: long.port as u16); }
     let short = page.as_layout::[Short]();
-    return Address(host: .four(number: short.host as u32), port: short.port as u16);
+    return Address(host: .four(short.host as u32), port: short.port as u16);
 }
 
 pub record Listener {
@@ -117,15 +117,9 @@ pub record Packets {
 /// Listens for connections to `address`. Several contexts may do so at one address, each with a listener of its own.
 pub fn Listener.open(address: Address) -> Listener else SocketError uses allocate, ask host.system {
     let mut page = pages.allocate(1)?;
-    let number = bound(address, STREAM, &mut page) else e {
-        page.free();
-        return else e;
-    }
-    calls.listen(number, 128) else e {
-        calls.close(number) else { }
-        page.free();
-        return else error_of(e);
-    }
+    defer else { page.free(); }
+    let number = bound(address, STREAM, &mut page)?;
+    calls.listen(number, 128) else e { return else dropped(number, e); }
     return Listener(number: number, page: page);
 }
 
@@ -141,7 +135,7 @@ fn bound(address: Address, kind: u32, page: &mut pages) -> u32 else SocketError 
 }
 
 fn dropped(number: u32, e: host.Refused) -> SocketError uses ask host.system {
-    calls.close(number) else { }
+    calls.close_quietly(number);
     return error_of(e);
 }
 
@@ -149,15 +143,10 @@ pub fn Listener.accept(self: &mut Listener, until: instant) -> Connection else S
     uses allocate, clock, wait event, ask host.system
 {
     let page = pages.allocate(1)?;
-    let buffer = pages.allocate(4) else {
-        page.free();
-        return else .no_memory(cause: OutOfMemory());
-    }
-    let number = self.next(until) else e {
-        page.free();
-        buffer.free();
-        return else e;
-    }
+    defer else { page.free(); }
+    let buffer = pages.allocate(4)?;
+    defer else { buffer.free(); }
+    let number = self.next(until)?;
     return whole(number, get_address(&self.page), page, buffer);
 }
 
@@ -174,33 +163,30 @@ fn Listener.next(self: &mut Listener, until: instant) -> u32 else SocketError us
             continue;
         }
         return number;
-    } else { return else .timeout(cause: Timeout()); }
+    } else { return else .timeout(Timeout()); }
 }
 
 pub fn Listener.close(self: Listener) uses ask host.system {
-    calls.close(self.number) else { }
+    calls.close_quietly(self.number);
     self.page.free();
 }
 
 pub fn Connection.open(address: Address, until: instant) -> Connection else SocketError
     uses allocate, clock, wait event, ask host.system
 {
-    let page = pages.allocate(1)?;
-    let buffer = pages.allocate(4) else {
-        page.free();
-        return else .no_memory(cause: OutOfMemory());
-    }
-    let number = calls.socket(family_of(address.host), STREAM | NO_WAITING, 0) else e {
-        page.free();
-        buffer.free();
-        return else error_of(e);
-    }
-    let mut opened = whole(number, address, page, buffer);
-    opened.reach(until) else e {
-        opened.close();
-        return else e;
-    }
+    let mut opened = unconnected(address)?;
+    defer else { opened.close(); }
+    opened.reach(until)?;
     return opened;
+}
+
+fn unconnected(address: Address) -> Connection else SocketError uses allocate, ask host.system {
+    let page = pages.allocate(1)?;
+    defer else { page.free(); }
+    let buffer = pages.allocate(4)?;
+    defer else { buffer.free(); }
+    let number = calls.socket(family_of(address.host), STREAM | NO_WAITING, 0) else e { return else error_of(e); }
+    return whole(number, address, page, buffer);
 }
 
 /// The first call begins; a later one tells how it ended.
@@ -215,7 +201,7 @@ fn Connection.reach(self: &mut Connection, until: instant) -> unit else SocketEr
             continue;
         }
         return;
-    } else { return else .timeout(cause: Timeout()); }
+    } else { return else .timeout(Timeout()); }
 }
 
 /// Appends what has arrived to `target` and tells how many bytes; waits for the first, 0 is the end.
@@ -252,7 +238,7 @@ pub fn Connection.read_line(self: &mut Connection, line: &mut List[u8], most: us
         let byte = self.buffer.bytes()[self.start];
         self.start += 1;
         if byte == '\n' { return; }
-        line.push(byte) else { return else .no_memory(cause: OutOfMemory()); }
+        line.push(byte) else { return else .no_memory(OutOfMemory()); }
     }
     return else .too_long;
 }
@@ -270,7 +256,7 @@ fn Connection.fill(self: &mut Connection, until: instant) -> unit else SocketErr
         self.start = 0;
         self.end = count.min(self.buffer.len);
         return;
-    } else { return else .timeout(cause: Timeout()); }
+    } else { return else .timeout(Timeout()); }
 }
 
 /// Returns when the system has taken all bytes; whether they arrive only an answer of the other side tells.
@@ -291,7 +277,7 @@ pub fn Connection.write(self: &mut Connection, bytes: &[]u8, until: instant) -> 
             continue;
         }
         done += count.min(part);
-    } else { return else .timeout(cause: Timeout()); }
+    } else { return else .timeout(Timeout()); }
 }
 
 /// Tells the other side that nothing more comes; reading goes on.
@@ -303,15 +289,10 @@ pub fn Connection.split(self: Connection) -> (reader: Connection, writer: Connec
 {
     if !self.reads || !self.writes { return else Rejected(value: self); }
     let page = pages.allocate(1) else { return else Rejected(value: self); }
-    let buffer = pages.allocate(1) else {
-        page.free();
-        return else Rejected(value: self);
-    }
-    let second = calls.twin(self.number) else {
-        page.free();
-        buffer.free();
-        return else Rejected(value: self);
-    }
+    defer else { page.free(); }
+    let buffer = pages.allocate(1) else { return else Rejected(value: self); }
+    defer else { buffer.free(); }
+    let second = calls.twin(self.number) else { return else Rejected(value: self); }
     let writer = Connection(number: second, reads: false, writes: true, peer: self.peer, page: page, buffer: buffer,
         start: 0, end: 0);
     let mut reader = self;
@@ -320,7 +301,7 @@ pub fn Connection.split(self: Connection) -> (reader: Connection, writer: Connec
 }
 
 pub fn Connection.close(self: Connection) uses ask host.system {
-    calls.close(self.number) else { }
+    calls.close_quietly(self.number);
     self.page.free();
     self.buffer.free();
 }
@@ -330,15 +311,10 @@ pub const LONGEST: usize = 65_507;
 
 pub fn Packets.open(address: Address) -> Packets else SocketError uses allocate, ask host.system {
     let mut page = pages.allocate(1)?;
-    let buffer = pages.allocate(pages.needed(LONGEST).max(1)) else {
-        page.free();
-        return else .no_memory(cause: OutOfMemory());
-    }
-    let number = bound(address, PACKETS, &mut page) else e {
-        page.free();
-        buffer.free();
-        return else e;
-    }
+    defer else { page.free(); }
+    let buffer = pages.allocate(pages.needed(LONGEST).max(1))?;
+    defer else { buffer.free(); }
+    let number = bound(address, PACKETS, &mut page)?;
     return Packets(number: number, page: page, buffer: buffer);
 }
 
@@ -355,7 +331,7 @@ pub fn Packets.send(self: &mut Packets, to: Address, bytes: &[]u8, until: instan
             continue;
         }
         return;
-    } else { return else .timeout(cause: Timeout()); }
+    } else { return else .timeout(Timeout()); }
 }
 
 /// Appends the next message to `target` and tells who sent it, as far as the network can be believed.
@@ -370,11 +346,11 @@ pub fn Packets.receive(self: &mut Packets, target: &mut List[u8], until: instant
         }
         target.append(&self.buffer.bytes()[0 ..< count.min(self.buffer.len)])?;
         return get_address(&self.page);
-    } else { return else .timeout(cause: Timeout()); }
+    } else { return else .timeout(Timeout()); }
 }
 
 pub fn Packets.close(self: Packets) uses ask host.system {
-    calls.close(self.number) else { }
+    calls.close_quietly(self.number);
     self.page.free();
     self.buffer.free();
 }

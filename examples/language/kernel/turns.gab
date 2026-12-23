@@ -20,7 +20,7 @@ fn first(handoff: boot.handoff, q: &mut cpu.quiet) -> never on arrival(.kernel, 
 
 fn speak(letter: u8) -> never {
     loop {
-        board.console.write(&[letter]) else { }
+        board.console.write(&[letter]);
         with q = cpu.interrupts_off() {
             match ready.mine_mut(&mut q).next() {
                 .some(next) => { cpu.switch::[keep](&mut q, next); }
