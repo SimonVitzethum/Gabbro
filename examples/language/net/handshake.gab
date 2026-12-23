@@ -47,22 +47,27 @@ pub fn Handshake.sender(self: &mut Handshake) -> records.Sender else crypto.Used
     return records.sender(&mut self.mine)?;
 }
 
+pub fn Handshake.destroy(self: Handshake) {
+    self.mine.destroy();
+    self.theirs.destroy();
+    self.master.destroy();
+}
+
 /// Checks the last message of the server and gives the protection of data, with what the last message of this end says.
-pub fn Handshake.end(self: Handshake, proven: &[32]u8, their_proof: &[32]u8, done: &[32]u8)
+pub fn Handshake.end(mut self: Handshake, proven: &[32]u8, their_proof: &[32]u8, done: &[32]u8)
     -> (sender: records.Sender, receiver: records.Receiver, my_proof: [32]u8) else Failed
 {
-    let mut h = self;
     defer {
-        h.mine.destroy();
-        h.theirs.destroy();
-        h.master.destroy();
+        self.mine.destroy();
+        self.theirs.destroy();
+        self.master.destroy();
     }
-    let their_key = h.theirs.mac_key("finished")?;
+    let their_key = self.theirs.mac_key("finished")?;
     defer { their_key.destroy(); }
     their_key.verify_raw(their_last, proven, their_proof)?;
-    let my_key = h.mine.mac_key("finished")?;
+    let my_key = self.mine.mac_key("finished")?;
     defer { my_key.destroy(); }
-    let (mine, theirs) = data_keys.directions(&mut h.master, done)?;
+    let (mine, theirs) = data_keys.directions(&mut self.master, done)?;
     let mut mine_now = mine;
     let mut theirs_now = theirs;
     defer {

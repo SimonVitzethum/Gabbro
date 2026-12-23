@@ -229,6 +229,18 @@ pub fn Connection.read(self: &mut Connection, target: &mut List[u8], until: inst
     return count;
 }
 
+/// Fills `target`; an end of the connection before that is `.closed`.
+pub fn Connection.read_exactly(self: &mut Connection, target: &mut []u8, until: instant) -> unit else SocketError
+    uses clock, wait event, ask host.system
+{
+    for place in target {
+        if self.start == self.end { self.fill(until)?; }
+        if self.start == self.end { return else .closed; }
+        *place = self.buffer.bytes()[self.start];
+        self.start += 1;
+    }
+}
+
 /// Appends one line without its end to `line`. One of more than `most` bytes is `.too_long`, and an end of the
 /// connection before the end of the line is `.closed`.
 pub fn Connection.read_line(self: &mut Connection, line: &mut List[u8], most: usize, until: instant)

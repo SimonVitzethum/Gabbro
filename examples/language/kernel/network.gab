@@ -1,8 +1,11 @@
 // Receiving from a network device: the driver keeps 64 buffers with the device and takes back all that are filled
 // with one invalidation. No packet is copied and no page is cleared for it: its pages were lent to the device and now
-// belong to the consumer. length comes from the device and is compared before it is used.
+// belong to the consumer. That needs a unit that ends the device's right; a board without one is refused. length comes
+// from the device and is compared before it is used.
 
 use std.atomics, std.loans, std.pages, std.time;
+
+needs .lend_in_place(board.nic);
 
 const SLOTS: usize = 64;
 const SIZE: usize = 2048;
