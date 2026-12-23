@@ -4,12 +4,13 @@
 // mapping of no file; 13 is the signal for writing to a closed connection, 25 the one for a file above its limit;
 // 2 and 15 ask the program to end.
 //
-// Durations that do not depend on data are what the architecture promises for processors with the bit DIT, which the
-// start of the program sets. Nothing is promised of the clock frequency.
+// Programs may set the bits DIT, for equal durations, and SSBS, for loads and stores in order. Nothing is said of the
+// prefetchers and of the clock frequency.
 
 declare linux_aarch64: platform(
     architecture: .aarch64, byte_order: .little, boot: .hosted, system: linux,
-    has: [.unaligned_access, .data_independent_time],
+    has: [.unaligned_access, .monotonic_clock, .closable(.instruction_time), .closable(.store_bypass)],
+    clock: .counter(scale: .own),
     memory: .from_system(take: "mmap", arguments: [0, .bytes, 3, 0x22, 0xFFFF_FFFF, 0], give: "munmap"),
     ignored_signals: [13, 25], stop_signals: [2, 15],
     values: [value(name: "O_DIRECTORY", is: 0x4000)],

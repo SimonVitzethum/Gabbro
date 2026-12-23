@@ -8,13 +8,15 @@
 // the end. 9 and 1 wait for and wake a word, in the variants that also hear the end of a thread, with a time of clock
 // 1, which never runs backwards; clock 0 has the date.
 //
-// Durations that do not depend on data: the makers promise them for processors without the mode DOITM. One with that
-// mode keeps the promise only while the system turns the mode on, which this kernel does not do by itself; a build for
-// such a machine takes the line out. Nothing is promised of the clock frequency.
+// Of the channels of the hardware only one can be closed from here: prctl keeps loads from passing stores. The mode for
+// equal durations, DOITM, and the prefetchers belong to the kernel, which leaves them as they are. So a program with
+// secrets names the other three. A build for a processor that always keeps equal durations adds .closed for that one.
+//
+// The counter of the processor runs evenly on every machine that this description is for, so the time costs no call.
 
 declare linux_x86_64: platform(
     architecture: .x86_64, byte_order: .little, boot: .hosted, system: linux,
-    has: [.unaligned_access, .data_independent_time],
+    has: [.unaligned_access, .monotonic_clock, .closable(.store_bypass)], clock: .counter(scale: .own),
     memory: .from_system(take: "mmap", arguments: [0, .bytes, 3, 0x22, 0xFFFF_FFFF, 0], give: "munmap"),
     ignored_signals: [13, 25], stop_signals: [2, 15],
     values: [value(name: "O_DIRECTORY", is: 0x1_0000)],

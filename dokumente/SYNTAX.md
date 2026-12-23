@@ -283,14 +283,14 @@ An argument with `?` may be left out; `to p` stands behind the declaration.
 | `domain` | `level: level_name, memory: usize, share?: u8, isolated?: bool, node?: u16` | an isolation domain with limits of memory, in words of 8 bytes, and of processor time (15, 18.4); the node its memory comes from (16.12) |
 | `party` | `level: level_name, domain?: domain, signs?: [32]u8` | somebody outside: a service, a peer, a host, a person; `level` is what it may learn, `signs` the key that its signatures fit |
 | `channel[T: wire]` | `level?: level_name` | `to p`: messages in one direction; `level` is the highest that is sent, without it that of `p` (12.3) |
-| `question[Q: wire, R: wire]` | `level?: level_name, random?: bool, start?: register_name, by?: interrupt, value?: register_name` | `to p`: a request with an answer (12.3, 13.4, 17.1) |
+| `question[Q: wire, R: wire]` | `level?: level_name, random?: random.source, start?: register_name, by?: interrupt, value?: register_name` | `to p`: a request with an answer (12.3, 13.4, 17.1) |
 | `signed_question[Q: wire, R: wire]` | `level?: level_name` | the same with a proof of origin (13.3) |
 | `session[P: protocol_name]` | `side: session_side, level?: level_name, authentic?: bool` | `to p`: a connection by the protocol `P` (12.4) |
 | `outside_call[F: function_type]` | `name: &[]u8` | `to p`: a call into the system or the firmware below, as the platform describes it (12.5, 16.10) |
 | `tag_context` | `both_sides?: bool, raw?: bool` | a purpose of tags (13.3) |
 | `traffic_keys` | `most?: usize, mine?: &[]u8, theirs?: &[]u8` | `to p`: keys for sealing that the party `p` knows too, as it hands them over or by the labels of a protocol for its two directions (13.3) |
 | `reveal` | `from_level: level_name, by: function, through?: channel_name, times?: u64, values?: u64, loss?: u32` | which function may lower a label, and how often (13.2) |
-| `policy` | `deterministic?: bool, open_channel?: timing_channel, faults?: fault_kind, hold_steps?: u64, instances?: u32, clause_size?: u64, clause_steps?: u64, checks?: u32, constant_steps?: u64` | rules and limits for the whole program, in its program file (6.3, 7.2, 7.4, 11.2, 13.1, 13.5, 22.7) |
+| `policy` | `deterministic?: bool, open_channels?: &[]timing_channel, faults?: fault_kind, hold_steps?: u64, instances?: u32, clause_size?: u64, clause_steps?: u64, checks?: u32, constant_steps?: u64` | rules and limits for the whole program, in its program file (6.3, 7.2, 7.4, 11.2, 13.1, 13.5, 22.7) |
 | `workers` | `domain: domain, count: usize, stack: usize, tasks?: usize` | a pool of contexts; with `tasks` it runs tasks (9.4, 11.9) |
 | `driver[I: interface_name]` | `implementation?: I` | the value or static that serves a role: a device of the board, the heap, the pages, the scheduler (21.1, 16.11, 16.5) |
 | `platform[I: interface_name]` | those of section 21.1 | a board |
@@ -855,7 +855,7 @@ twice.
 | Where | a borrow is a parameter, a local or a result, never a part of a record, union, static or heap object | `borrow-stored` |
 | Begin | the borrows of a call begin together, when all its arguments have been computed from left to right; so `f(r, r.len())` is allowed | |
 | End | after its last use, at the latest with its block; a borrow that came as a result keeps its sources lent until then | |
-| Reach | it does not outlive its place, and is not handed to `start`, `spawn` or a dispatch outside a scope | `borrow-escapes` |
+| Reach | it does not outlive its place, and is given to nothing that runs later, below | `borrow-escapes` |
 | Reading | while a `&` lives, its place is not written, moved, freed or lent as `&mut` | `borrow-conflict` |
 | Writing | while a `&mut` lives, its place is not touched under another name | `borrow-conflict` |
 | Lending on | a name `r` of type `&mut T` is lent on where a `&mut T` or `&T` is expected, as a receiver, and by `let a = r;`; `r` rests until the new borrow has ended and serves again then. It is written `r`, never `&mut *r`; a part is `&mut r.f` | `borrow-conflict` |
@@ -865,6 +865,14 @@ twice.
 | Size | behind a `&mut` parameter the length, the number of pages and the extents are at every return those of the call | `length-mismatch` |
 | `&out` | everything is written before the return, or `ensures written` says how much; the caller reads no more | `out-unwritten`, `read-before-write` |
 | Guards | a guard stands only behind `with`, and is not held across a wait | `guard-escapes`, `guard-across-wait` |
+
+**What runs later takes values.** Code may run when the frame of whoever named it is gone: a context that `start`,
+`spawn` or `prepare` makes, a kernel that is dispatched, an entry, and each function that a signature takes as `F:
+later`, such as the one after a `cpu.switch`. No borrow reaches it from there [`borrow-escapes`]: what it is given is a
+plain value, which is copied, or a linear one, which is moved. One exception has a wall around it, a scope: the block of
+`parallel.scope()` ends only when all it started has ended, so there an argument may borrow what outlives the block.
+Rights without a place in memory, `&mut cpu.quiet` or the `&cpu.fault` of a handler, come from the processor itself and
+not from a caller.
 
 ### 7.4 Generics
 
@@ -953,15 +961,17 @@ complete; about computation they are a beginning, which any program continues (s
 - A function with a parameter `F: function` that calls `F` is there a second time with `_with` behind its name. It takes
   one more argument, a `&C` of any type, behind those without a name, and hands it to each call of `F` as the last one:
   `queue.lock_when_with::[has_room_for](&size, until: t)`, `sort.by_with::[nearer](&mut points, &origin)`.
+- `F: later` instead says that `F` runs after the call has given its stack away (section 7.3). Its `_with` takes a `C`
+  that is no borrow, and moves or copies it: `cpu.switch_with::[park](&mut q, next, place)`.
 - A type parameter that is a place (`D: device`) is given by the name of a declared entity or static. So the
   `pending[question[Q, R]]` of a signature is `pending[q]` in a program, with the name of the question.
 - A parameter of type `unit` is left out at a call. Standard modules name one another without `use`.
 
 Five rules hold for every signature, also where its text does not repeat them:
 
-1. *A function that is handed over.* A call with a parameter `F: function` has everything that `F` has in its `uses` and
-   `costs`, but for `paused.switch` (section 16.3). One that runs under a lock of the library, as that of `lock_when`,
-   uses nothing [`contract-mismatch`].
+1. *A function that is handed over.* A call with a parameter `F: function` or `F: later` has everything that `F` has in
+   its `uses` and `costs`, but for `paused.switch` (section 16.3). One that runs under a lock of the library, as that of
+   `lock_when`, uses nothing [`contract-mismatch`].
 2. *Nothing linear is lost.* No operation drops what holds something linear [`value-leaked`].
 3. *A failure changes nothing* but what the error or a comment says, and gives linear arguments back; one marked `@ends`
    has ended its argument all the same. An `&out` parameter then counts as not written.
@@ -1555,7 +1565,7 @@ answer came was kept, unless a later flush was answered, nor that a sector is wh
 /// A name stands at one region of the program [`made-twice`].
 pub fn durable.region(name: &[]u8, version: u32) -> Self;
 /// `F` turns the contents of an older version into this one; after any crash either of them is present.
-pub fn durable.region_from[F: function](name: &[]u8, version: u32) -> Self;
+pub fn durable.region_from[F: later](name: &[]u8, version: u32) -> Self;
 @guard pub fn durable.lock(self: &Self) -> &mut durable_contents[L] from self uses wait;
 /// Begins to keep `part` as it is now, durable at the next `persist`.
 pub fn durable_contents.write_back[T: plain](self: &Self, part: &T) costs 16 * size_of::[T]();
@@ -2330,40 +2340,67 @@ value, and no operator or function of floats takes one, since small numbers take
 [`secret-timing`]: labelled fractions are whole numbers with a fixed point. This holds in every function of every
 program; no clause or policy switches it on or off. `select` and `std.bits` serve instead, `select(a, true, b)` for *a
 or b* of two labelled truth values, and `a == b` of labelled values or arrays is a `secret[bool]` that is computed
-without an early end. A program with a label selects the promise `.data_independent_time`: the hardware keeps to it,
-counted in cycles. Without it the program is refused [`capability-missing`].
+without an early end. The platform description names further instructions whose time is known to vary, such as
+`variable_time: [.multiply_wide]`; the compiler computes them for labelled values by others.
 
-**The clock frequency** is a channel of its own. It follows the power that the work takes, and so the values, unless it
-is fixed, which few systems do. So a program with a label says in its *program file*, the module with the entry `on
-start`, what holds for it, and one that says nothing is refused [`frequency-unstated`]:
+This is the base. It rests on how the code computes and on no setting of the processor, so it holds on every target.
 
-| The program file has | Then |
-|---|---|
-| `needs .fixed_frequency;` | the target promises that a cycle always takes the same time, and no duration in seconds depends on a labelled value either |
-| `declare rules: policy(open_channel: .clock_frequency);` | the frequency may tell something about labelled values. The build report repeats this; everything else said here holds |
+**Channels of the hardware.** Four things remain that the code cannot decide. Each is *closed*, or the program says that
+it is *open*:
+
+| Channel | While it is open | Closed for |
+|---|---|---|
+| `.instruction_time` | an instruction that is listed as constant, an addition or a multiplication, may take longer for some values | code that handles labels |
+| `.store_bypass` | a load may for a moment see what was there before an earlier store, such as a secret that was just erased | code that handles labels, up to the end of its last erasure |
+| `.value_prefetch` | a prefetcher may take a labelled value in memory for an address, and load from there | the address space, as long as it holds a label |
+| `.clock_frequency` | seconds, though not cycles, may tell something about labelled values, since the frequency follows the power that the work takes. What the program itself reads from a clock is included | the whole machine |
+
+The platform description says for each what this target has: `.closed(c)` in its `has:`, the channel never exists there;
+`.closable(c)`, software at the place of this program can close it. Then the compiler does so itself, for the code of
+the last column and on this hardware thread alone where the setting belongs to one. Whatever is neither stands in the
+*program file*, the module with the entry `on start`, or `on arrival(.kernel)`:
+
+```gabbro
+declare rules: policy(open_channels: [.clock_frequency, .value_prefetch]);
+```
 
 ```gabbro
 // std/core.gab, continued
-pub union timing_channel { clock_frequency; }
+pub union timing_channel { instruction_time; store_bypass; value_prefetch; clock_frequency; }
 ```
 
-No other channel can be opened. Both lines together, a `policy` outside the program file, or such a `needs` in a library
-that a program with an open channel uses, are refused [`policy-misplaced`]; so no library opens the channel for a
-program, and none hides that it relies on a closed one.
+A program with a label for which a channel is neither closed, closable nor named is refused [`channel-unstated`], and
+the report gives the line to write. A channel that is named and yet closed on one of the targets stays closed there; the
+build report lists for each target what is open. Nothing else said in this section depends on it. A module that relies
+on a channel being closed says `needs .closed(.clock_frequency);`, and is refused where it is open
+[`capability-missing`]. Only the program file opens channels [`policy-misplaced`], so no library does it for a program.
 
-`random.public` costs the settings of the machine too: a random source is a question that may be secret, whatever is
-done with this answer, so a program that draws from one selects `.data_independent_time` and runs in the mode described
-below. It needs no line about the frequency, since none of its values has a label.
+`user.run` and `guest.run` restore the settings that the program or guest had; `state.constant_time(true)` closes for a
+user program what its kernel can close.
 
-**The price** is paid by the address space that holds a secret. A program with a label runs in the mode of the processor
-in which durations do not depend on data, no load passes an earlier store and no prefetcher follows values. `user.run`
-and `guest.run` leave this mode and enter it again, so user programs and guests run at full speed; one that has secrets
-of its own runs in the mode too, `state.constant_time(true)`.
+*What the compiler may do about an open channel.* It can store labelled values combined by `^` with a random word, so
+that no prefetcher finds an address in them, and put a barrier behind the stores of code that handles labels. Section
+26.2 has the cost. This makes a channel narrower and is no promise: the channel stays open and is named.
 
-A hosted program cannot enter it on every processor, so the promise in the description of its system says that the
-system does. The mode is not narrower than the program, because code without labels would betray a secret too: outside
-the mode its load can pass the store that erased one, and a prefetcher takes one that lies beside its data for an
-address. So a kernel leaves secrets to a user program in that mode.
+**An answer at a fixed time** hides from who waits for it how long the work took:
+
+```gabbro
+use std.time;
+
+declare visitor: party(level: .public);
+declare verdicts: channel[u8](level: .public) to visitor;
+declare verdict: reveal(from_level: .secret, through: verdicts, by: judge);
+
+fn judge(guess: &[32]u8, right: &[32]secret[u8]) {
+    let t = time.within(time.milliseconds(2));
+    let same = *guess == *right;
+    time.sleep_until(t);
+    verdicts.reveal(select::[u8](same, 1, 0));
+}
+```
+
+The work must have ended by then, which its `costs` and the duration rows of the target show; else the answer comes late
+by as much as it took too long. Other threads of the same machine may still measure the work itself.
 
 **Speculation.** Secret data is not reachable by a mispredicted path: the compiler places a barrier where an index or
 branch could be passed speculatively before an access to a secret. `cpu.speculation_barrier()` is the operation.
@@ -2612,12 +2649,18 @@ Memory and registers that held a labelled value are overwritten when the value e
 at the end of a context. That costs 16 steps more for each byte. `erase(&mut x)` does it earlier.
 
 `random.fill(&out x)` and `random.next::[T]()` draw from the declared random source, `declare rng: question[unit,
-u64](random: true) to random_unit;`, a hosted program without one from its system; the results are secret.
-`random.public::[T]()` draws a number for everyone to see: the seed of a map, the name of a session. Its cost is in
-section 13.1.
+u64](random: .secret) to random_unit;`, a hosted program without one from its system; the results are secret.
+
+`random.public::[T]()` gives a number for everyone to see, such as the seed of a map. It asks a question of its own,
+`declare seeds: question[unit, u64](random: .public) to random_unit;`, which is like any other of level `.public`: the
+answer is a word from outside, about which nothing is known, not even that it differs from the last. So a program that
+only draws seeds holds no secret and pays for none. What rests on numbers that nobody can guess draws them itself from
+the secret source and takes none as an argument: `generate`, `exchange_begin`, `noisy`. And `import` refuses bytes that
+become labelled only at the call, since they were public [`key-from-public`].
 
 ```gabbro
 // std/random.gab
+pub union source { secret; public; }
 pub fn fill(x: &out []secret[u8]) uses random costs 1200 * x.len;
 pub fn next[T: integer]() -> secret[T] uses random;
 pub fn public[T: integer]() -> T uses random;
@@ -3089,7 +3132,7 @@ pub fn program(name: &[]u8) -> &[]u8 from embedded ensures result.len > 0;
 pub fn bytes(name: &[]u8) -> &[]u8 from embedded;
 // std/cpu.gab
 pub union mode { kernel; monitor; hypervisor; mode(width: u8, translation: bool); }
-pub fn continue_in[F: function](m: mode, s: &space, stack: own[pages]) -> never uses of F;
+pub fn continue_in[F: later](m: mode, s: &space, stack: own[pages]) -> never uses of F;
 ```
 
 ### 16.2 Address spaces
@@ -3339,7 +3382,7 @@ pub fn stop(q: &mut quiet) -> never uses switch;
 pub fn stopped(n: usize) -> bool;
 pub fn idle(q: &mut quiet, depth: u8) uses wait event;  // May lose state of the processor, which the operation restores
 pub fn relax();  // For a short spin
-pub fn set_performance(q: &quiet, p: u8);  // Refused beside a selected `.fixed_frequency` [`capability-missing`]
+pub fn set_performance(q: &quiet, p: u8);  // Refused where `.clock_frequency` is closed [`capability-missing`]
 pub fn has(c: target.capability) -> bool;
 pub fn speculation_barrier();
 pub fn switch_domain(q: &mut quiet, d: domain_name) costs 8000;  // section 18.4
@@ -3356,7 +3399,7 @@ pub interface Driver {
 }
 // std/power.gab
 /// Continues in `F` after waking; then every device is in the state `reset`.
-pub fn suspend[F: function](q: &mut cpu.quiet) -> unit else Failed uses wait event, of F costs 400_000;
+pub fn suspend[F: later](q: &mut cpu.quiet) -> unit else Failed uses wait event, of F costs 400_000;
 pub fn off() -> never;  // also: restart
 ```
 
@@ -3371,6 +3414,31 @@ cpu.quiet` of the caller; `then` is a function of the program, `fn then(old: own
 runs on the stack of `next`, after every register of the old thread has been saved. After `finish` it receives an
 `ended` with `old.stack() -> own[pages]`; at that call the thread holds no linear value [`value-leaked`]. No guard but
 the `quiet` is held across a switch [`guard-across-wait`]. When the thread is resumed the call returns.
+
+`then` runs when the old thread may already go on elsewhere, or has no stack any more. So what it needs from there is a
+value (section 7.3):
+
+```gabbro
+use std.cpu, std.pages;
+
+static parked: spin_locked[[8]optional[own[execution]], .interrupt] = spin_locked.new([.none; 8]);
+
+fn park(old: own[execution], q: &mut cpu.quiet, place: usize in 0 ..< 8) {
+    let before: optional[own[execution]];
+    with p = parked.lock() { before = p[place].replace(.some(value: old)); }
+    let .none = before else { cpu.stop(q); }
+}
+
+fn park_at(old: own[execution], q: &mut cpu.quiet, place: &usize) { park(old, q, *place % 8); }
+
+fn sleep_at(place: usize in 0 ..< 8, q: &mut cpu.quiet, next: own[execution]) {
+    cpu.switch_with::[park](q, next, place);
+}
+
+fn sleep_near(place: usize, q: &mut cpu.quiet, next: own[execution]) {
+    cpu.switch_with::[park_at](q, next, &place); // refused [borrow-escapes]: `place` lies on the stack that is left
+}
+```
 
 **The scheduler.** Sleeping locks, `sleep_until` and every `wait` suspend threads. In a kernel they use the scheduler of
 the program, `declare threads: driver[thread.Scheduler](queues);`, where `queues` is a static of type `per_cpu[S]` or
@@ -3418,16 +3486,16 @@ implement[N: usize] Scheduler for fair_queue[N] {
     fn next(self: &mut Self) -> optional[own[execution]];
 }
 // std/fiber.gab
-@ends pub fn switch[F: function](next: own[execution]) uses switch, of F costs 480 + 4 * cpu.execution_size();
-@ends pub fn finish[F: function](next: own[execution]) -> never uses switch, of F costs 480 + 4 * cpu.execution_size();
+@ends pub fn switch[F: later](next: own[execution]) uses switch, of F costs 480 + 4 * cpu.execution_size();
+@ends pub fn finish[F: later](next: own[execution]) -> never uses switch, of F costs 480 + 4 * cpu.execution_size();
 // std/cpu.gab, continued
-@ends pub fn switch[F: function](q: &mut quiet, next: own[execution])
+@ends pub fn switch[F: later](q: &mut quiet, next: own[execution])
     uses switch, of F costs 480 + 4 * execution_size();
 /// `F` runs after the end of the handler; only its locks count there.
-@ends pub fn paused.switch[F: function](self: paused, next: own[execution])
+@ends pub fn paused.switch[F: later](self: paused, next: own[execution])
     costs 480 + 4 * execution_size();
 /// Ends the running thread and continues `next`; `begin` leaves an `on arrival` entry for the first thread.
-@ends pub fn finish[F: function](q: &mut quiet, next: own[execution]) -> never uses switch, of F
+@ends pub fn finish[F: later](q: &mut quiet, next: own[execution]) -> never uses switch, of F
     costs 480 + 4 * execution_size();
 @ends pub fn begin(q: &mut quiet, next: own[execution]) -> never uses switch costs 480 + 4 * execution_size();
 pub fn execution_size() -> usize ensures result <= 1 << 17;  // The bytes of all registers a thread can have
@@ -4761,6 +4829,8 @@ Every description has `architecture`, `byte_order`, `boot` and `has`; a hosted o
 | `start_processors` | `.firmware`, `.interrupt`, `.release_address([a, b, ...])` with one place for each processor, `.none`: how `cpu.start` reaches a processor |
 | `like` | another description, whose arguments hold where this one has none |
 | `system`, `calls` | the folder with the modules of a hosting system; the calls of the system or firmware, `[call(name:, number:, arguments:), ...]`, where needed with `extension:`, `table:` and `slot:`, `waits:`, `gives:` (sections 12.5, 16.10) |
+| `clock` | in a hosted system `.call`, the entry `clock` of the library, which holds where nothing is said; or `.counter(scale:)`, a counter that a program reads without a call, `scale: .own` where the processor tells its frequency, else the nanoseconds of `1 << 32` steps. It needs `.monotonic_clock` (section 15) |
+| `variable_time` | instructions whose duration follows their operands, beside division (section 13.1) |
 | `library` | `library_calls(start_thread:, end_thread:, sleep:, wake:, clock:, date:, random:, end_program:)`, each the name of an entry of `calls` (section 12.5) |
 | `values`, `ignored_signals`, `stop_signals` | constants of the system that differ between architectures; the signals that a stranger can cause; those that ask the program to end (section 12.5) |
 | `firmware_calls` | `.monitor` or `.hypervisor`, the level that answers calls by number (section 16.10); absent where the architecture has one way |
@@ -4932,21 +5002,22 @@ stands in parentheses, `a && (forall i in 0 ..< n: p)`.
 ```ebnf
 block           = "{" { statement } "}" ;
 statement       = let_stmt | attributed | if_stmt | match_stmt | with_stmt | when_stmt | loop_stmt | block
-                | "defer" block | "assert" clause ";" | "check" clause "else" block | return_stmt
+                | "defer" [ "else" ] block | "assert" clause ";" | "check" clause "else" block | return_stmt
                 | ( "break" | "continue" ) [ IDENT ] ";"
                 | expr ( assign_op tail | end ) ;
 attributed      = attribute { attribute } ( let_stmt | loop_stmt ) ;
-let_stmt        = "let" binding [ ":" type ] ( ";" | "=" tail ) ;
+let_stmt        = "let" ( binding [ ":" type ] ( ";" | "=" tail ) | one_case "=" expr "else" block ) ;
 binding         = [ "mut" ] IDENT | "_" | "(" binding { "," binding } ")" ;
 tail            = expr end ;
 end             = ";" | "else" ( [ IDENT ] block | expr ";" ) ;
 assign_op       = "=" | "+=" | "-=" | "*=" | "/=" | "%=" | "&=" | "|=" | "^=" | "<<=" | ">>=" | "+%=" | "-%="
                 | "*%=" | "<<%=" | "+|=" | "-|=" | "*|=" ;
 return_stmt     = "return" ( ";" | "else" expr ";" | IDENT ":" expr { "," IDENT ":" expr } ";" | tail ) ;
-if_stmt         = "if" expr block [ "else" ( if_stmt | block ) ] ;
+if_stmt         = "if" [ "let" one_case "=" ] expr block [ "else" ( if_stmt | block ) ] ;
 when_stmt       = "when" expr block [ "else" ( when_stmt | block ) ] ;
 match_stmt      = "match" expr "{" { pattern { "|" pattern } "=>" block } "}" ;
-pattern         = "_" | "." IDENT [ "(" part { "," part } ")" ] | bound [ range_op bound ] ;
+one_case        = "." IDENT [ "(" part { "," part } ")" ] ;
+pattern         = "_" | one_case | bound [ range_op bound ] ;
 part            = [ IDENT ":" ] binding ;  bound = [ "-" ] literal | path ;
 with_stmt       = "with" guard { "," guard } block [ "else" [ IDENT ] block ] ;
 guard           = [ IDENT "=" ] expr ;
@@ -5279,7 +5350,7 @@ no other instruction depends on it; the checker reads it, the compiler erases it
 | `dispatch`, `ticket` | the command processor of libAB and a question | library |
 | matrix and texture units; graphics stages | device programs of libAB with the exact meaning | library, over X10 and X12 |
 | `protected` | the rows for faults, `declare faults`, checks in code | core |
-| labels | `declare consttime` and the row `dataIndependent`, which holds for the whole machine and run and contains the fixed frequency: `needs .fixed_frequency`. An open channel needs X25 | core; the mode left in `user.run` and `guest.run` X21, until then it stays on |
+| labels | `declare consttime` and the row `dataIndependent`, which closes three channels of section 13.1 for the whole machine and run. An open frequency needs X25, another open channel X28 | core; settings for parts of the program, or left in `user.run` and `guest.run`, X21: until then they stay on |
 
 The extensions, in the order in which they are worth having:
 
@@ -5304,11 +5375,12 @@ The extensions, in the order in which they are worth having:
 | X14 | modes | entry modes, privilege, continuation in another mode | loaders, firmware, kernels |
 | X15 | durable ranges | `persist` of a part; recovery conditions over ranges | logs in durable memory |
 | X18 | special stores | one store of 16 to 64 bytes to a device; a store with an answer | queues of recent devices |
-| X21 | constant time by address space | the mode of the row `dataIndependent` as a state of each processor: on in every step of the program, off in those of user programs and guests that do not ask for it | full speed of `user.run` and `guest.run` beside a label |
+| X21 | settings against channels for a part of a run | the row `dataIndependent` as a state of each hardware thread: on in the steps that handle labels and until their last erasure is visible, for the prefetcher in all steps of an address space with a label; off elsewhere, in user programs and guests too | full speed beside a label |
 | X22 | arguments of the outside | `declare os`, for a system or firmware, gives for each argument a number, a constant, or a cell to read, to write or to keep; a call that differs is refused | hosted programs with calls of their own |
 | X23 | ends of a key | a secret that two programs share names the end that seals; machine B refuses two that seal under one | two programs in one statement |
 | X24 | entries of a translation | the states empty, present, lent and leaving; each processor keeps an entry until it confirms, and an access by an old one is an event | mappers, code that is made executable |
 | X25 | the clock frequency | the row `dataIndependent` speaks of cycles alone; a new row `fixedFrequency` says that a cycle takes one time. Constant time is stated over cycles with the first row, and over seconds with both | programs with a label whose program file opens the channel; until then [`not-in-model`] |
+| X28 | open channels of the processor | the row `dataIndependent` in three, `instructionTime`, `storeBypass`, `valuePrefetch`, each selected or declared open; constant time is stated without what an open one shows | programs with a label on a target that closes one of the three neither itself nor by software; until then [`not-in-model`] |
 | X26 | levels of interrupts | a mask with a level; delivery inside a handler of a lower level; a lock of level `.interrupt` raises the mask to the highest; time bounds count the handlers above | `nested: true`, `deadline:` of a handler; until then [`not-in-model`] |
 | X27 | parts that come, go or fail | a node with its own limit that appears and leaves when nothing of it is in use; an access that ends in the event *memory lost* for the holder of the page; an ability that holds on a set of processors | the first four rows of section 16.12 |
 | X20 | released loan | `grant` and `share` with the mark `released`, admitted where the context has a declared release for this holder | labelled memory for a device (13.2) |
@@ -5378,8 +5450,9 @@ catalogue in `core/Core/Trusted/Platform/Hardware.lean`; it is selected by `need
 | `.confined`, `.isolated_memory`, `.partitioned` | promise | `confined`, `isolated`, `partitioned`; selected with devices, parties and isolated domains |
 | `.reliable_memory`, `.reliable_processor` | promise | `reliable`, selected without a fault policy; `reliableCompute`, always |
 | `.bounded_time`, `.monotonic_clock` | promise | `bounded`, `monotonicClock`; selected with limits and clock reads |
-| `.data_independent_time`, `.equal_time_compare` | promise | `dataIndependent`, `compare` |
-| `.fixed_frequency` | promise | the clock frequency is fixed; selected only by `needs` in the program file (section 13.1); a part of `dataIndependent` until X25 |
+| `.closed(c)`, for the channel `c` of section 13.1 | promise | `dataIndependent` for the first three; `fixedFrequency` for `.clock_frequency`, X25 |
+| `.closable(c)` | ability | the program or the system below it has a setting that closes `c`; the compiler uses it |
+| `.equal_time_compare` | promise | `compare` |
 | `.speculation_barrier`, `.speculation_follows_code`, `.buffer_sampling_off` | promise | rows of the same names |
 | `.time_flush` | promise | `timingFlush` |
 | `.lend_in_place(y)` | promise | `confined`, for the device or accelerator `y`: a unit stands before it (`transfers: .translated`), or the contract of the system says that it takes the right back. Every `lend` to a device selects it; one found at run time has it (17.1) |
@@ -5414,9 +5487,10 @@ There is no assembly in Gabbro and no intrinsic of a compiler. These tasks have 
   their maker, which is foreign code inside the program (section 12.6).
 - *Other programs, kinds and times of files, calendars, certificates of web servers*: `std` has nothing for them. A
   program declares the calls (section 12.5), and writes the rest, such as RSA and the curves of NIST, in Gabbro.
-- *The clock frequency*, where the program file opens that channel (section 13.1). Who can start the work again and
-  again and measures its seconds, or the power it takes, may then find out bits of a key, which has been done over a
-  network. Order, addresses and numbers of cycles still tell nothing. The program file and the build report show it.
+- *Channels of the hardware* that the program file names as open, the clock frequency before all (section 13.1). Who can
+  start the work again and again and measures its seconds, or the power it takes, may then find out bits of a key, which
+  has been done over a network. Order, addresses and numbers of cycles still tell nothing. The program file and the
+  build report show it.
 - *Floats on labelled values*; *SHA-384*, and so the suites of TLS that need it: `std.crypto` has SHA-256.
 - *Writing back a whole cache*: `lend` and `persist` name what they maintain. *The guest side of a confidential
   machine*.
@@ -5492,7 +5566,9 @@ duration rows of the target bound (section 15). The build report names each plac
 | `user.run`, or code of a kernel that computes with vectors | the exchange of their registers, `8 * cpu.vector_state_bytes` steps | until another state or such code uses them |
 | the end of a labelled value | 16 steps for each byte that is overwritten | for a value without a label |
 | an access to labelled data that a wrong prediction could reach | a barrier | without labels |
-| a label anywhere in the program, or `random.public` | the mode for constant time in the whole address space (section 13.1) | for user programs and guests without secrets |
+| code that handles labels, where a channel is `.closable` | the setting on, and off again: two writes of a register of the processor, in a hosted program at most one call of the system for each context | where the channel is closed or open |
+| labelled values in memory while `.value_prefetch` is open | at most `^` with a random word for each load and store | where it is closed |
+| code that handles labels while `.store_bypass` is open | at most one barrier behind its stores | where it is closed |
 
 ### 26.3 What checking costs
 
@@ -5693,7 +5769,7 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `race-possible` | a plain access to a place that another context may touch at the same time | a lock, an atomic, or one context that has it |
 | `guard-across-wait` | a guard held across a wait of a task or a switch of threads | end the `with` before the wait |
 | `declaration-argument` | a `declare` with an unknown, missing or wrong argument | the arguments of section 3.3 |
-| `policy-misplaced` | a policy or a line about the frequency outside the program file, or both lines about the frequency | the program file, with one of the two lines |
+| `policy-misplaced` | a policy outside the program file | the program file |
 | `declaration-unused` | a declared entity that nothing uses | remove it |
 | `outside-type` | a type that crosses the boundary without fixed bytes, or comes in with invalid bit patterns | a layout with fixed places, `be[T]`, or `decode` |
 | `approximate-result` | an operation whose result may differ between runs or targets in a deterministic program | the exact function, or no `deterministic` |
@@ -5701,7 +5777,8 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `shared-access` | a plain read of memory that another party can write, also by a function that takes it as `&T` | copy it first, `shared.copy_in`, and test the copy |
 | `durable-shared` | durable memory given to a device, guest or party | copy it into pages |
 | `answer-stale` | a decision on an answer that is not the last one taken for its question | decide on the last answer |
-| `frequency-unstated` | a program with a label whose program file neither needs a fixed clock frequency nor opens that channel | one of the two lines of section 13.1 |
+| `key-from-public` | bytes for a key that were public before the call | `generate`, or bytes that came in with their label |
+| `channel-unstated` | a program with a label on a target that leaves a channel of section 13.1 open which the program file does not name | the line `policy(open_channels: ...)` that the report gives |
 | `flow-forbidden` | a value that reaches a lower level; the report lists the path | a channel of that level, or a declared `reveal` |
 | `secret-timing` | a branch, index, bound, failure, division or operation of floats that depends on a secret | `select`, `std.bits`, a loop over all elements |
 | `reveal-undeclared` | a `reveal` that no `declare` permits here | `declare r: reveal(...)` for this function |
