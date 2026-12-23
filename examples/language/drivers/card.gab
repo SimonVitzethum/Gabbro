@@ -56,14 +56,14 @@ pub fn Card.open(w: &mut own[boot.window], found: &bus.Found, memory: own[pages]
 }
 
 pub fn Card.read(self: &mut Card, number: u31, target: &mut [512]u8) -> unit else Failed
-    uses read answers, wait event, clock
+    uses read answers, wait event, machine
 {
-    let deadline = time.within(time.seconds(1));
+    let until = time.within(time.seconds(1));
     let mut seen = answers.load(.acquire);
     self.registers.sector.start(number as u32);
     let mut answer = self.registers.done.read();
     while answer.number != number bounded 16 {
-        answers.wait_while(seen, until: deadline)?;
+        answers.wait_while(seen, until: until)?;
         seen = answers.load(.acquire);
         answer = self.registers.done.read();
     } else { return else Failed(); }

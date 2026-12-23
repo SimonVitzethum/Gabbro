@@ -27,7 +27,7 @@ pub fn product(queue: &mut accelerator.queue[board.gpu], starts: &indices, colum
     requires starts.len == y.len + 1 && columns.len == values.len
     requires forall r in 0 ..< starts.len: starts[r] as usize <= values.len
     requires forall k in 0 ..< columns.len: columns[k] as usize < x.len
-    uses device board.gpu, wait event, clock
+    uses device board.gpu, wait event, machine
 {
     let ticket = multiply.dispatch(queue, starts: starts, columns: columns, values: values, x: x, y: y) else {
         return else Failed();
