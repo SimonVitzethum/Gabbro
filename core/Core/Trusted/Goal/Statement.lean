@@ -6,7 +6,8 @@ public import Core.Trusted.Goal.StatementNonVacuous
 
 /-
   The goal statement: the model is not degenerate (`CodeModel.NonVacuous`), and every accepted program keeps
-  every leg over A, B and S (`GabbroGoal`). The model and the legs are in `Goal.Legs` and `Goal.LegsS`.
+  every leg over A, B and S (`GabbroLegs`); `GabbroGoal` is the two together. The model and the legs are in
+  `Goal.Legs` and `Goal.LegsS`.
 -/
 
 @[expose] public section
@@ -15,10 +16,10 @@ namespace Gabbro.Core.Goal
 
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
-/-- The goal over the trusted base for the model `M`, under the one catalogue of rows (and the program's own code
-    ends below its declared device base, so no device program replaces any of it). -/
-def GabbroGoal (M : CodeModel) : Prop :=
-  M.NonVacuous ∧
+/-- Every leg of the goal over the trusted base for the model `M`, under the one catalogue of rows (and the program's
+    own code ends below its declared device base, so no device program replaces any of it). Named apart from
+    `NonVacuous`, so that a stage of the language too small for it still has a statement that says something. -/
+def GabbroLegs (M : CodeModel) : Prop :=
   (∀ p, M.accepts p → DeclsWellFormed p) ∧
   (∀ p, M.accepts p → WellFormedText p) ∧
   (∀ p, M.accepts p → (stripText? 0 p.toList).isSome) ∧
@@ -303,7 +304,7 @@ def GabbroGoal (M : CodeModel) : Prop :=
     FaultsMasked (M.execsBFrom p h t0 img ua0) (M.decl p).outside k pt) ∧
   (∀ p, M.srules.Splits p) ∧
   S.SGoal M.srules M.sdeclOf M.scontract (fun p => M.accepts p = true) M.hwOkS ∧
-  ∀ p, M.accepts p → (S.osCatalogue (osOfText p)).isSome ∧ durableMappableS p ∧ (M.srules.code p).length ≤ 2 ^ 32 ∧
+  (∀ p, M.accepts p → (S.osCatalogue (osOfText p)).isSome ∧ durableMappableS p ∧ (M.srules.code p).length ≤ 2 ^ 32 ∧
     M.SRealises p ∧ M.EntryBound p ∧ Code.Bounded (M.code p) ∧
     Code.Closed (M.elaborate p) ∧ S.codeClosed (M.simage p).code ∧
     (∀ pc k size label kind purpose layout exec, (M.code p).instr pc ≠
@@ -312,7 +313,7 @@ def GabbroGoal (M : CodeModel) : Prop :=
     (∀ pc t, pc < deviceBaseOfText p → (M.code p).instr pc = some (.jump t) → t < deviceBaseOfText p) ∧
     (∀ pc r t, pc < deviceBaseOfText p → (M.code p).instr pc = some (.branch r t) → t < deviceBaseOfText p) ∧
     (∀ pc i, pc + 1 = deviceBaseOfText p → (M.code p).instr pc = some i →
-      (∃ t, i = .jump t) ∨ i = .stop) ∧
+      (∃ t, i = .jump t) ∨ i = .stop)) ∧
   (∀ p pc, M.siteOf p pc = siteOfAddr p pc) ∧
   -- An `isolated n` declaration selects the partition row `32 * n + 2` (domain `n` has a timing
   -- cell no other domain or outside party uses, with partitioned memory) and row 14
@@ -346,5 +347,9 @@ def GabbroGoal (M : CodeModel) : Prop :=
   -- rewind at `.restore`; A's does, and row 27 (forced above) excludes the restore step.
   (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false →
     Gabbro.Core.Axiomatic.ClockPrefix (fun d => DeclLine.isolated d ∈ declLines p) (M.execsB p h))
+
+/-- The goal over the trusted base for the model `M`: the model is not degenerate, and every leg holds. -/
+def GabbroGoal (M : CodeModel) : Prop :=
+  M.NonVacuous ∧ GabbroLegs M
 
 end Gabbro.Core.Goal

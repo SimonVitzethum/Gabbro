@@ -1,7 +1,7 @@
 /-
   File:      Core.lean
-  Subject:   The package root of the new Gabbro model (`dokumente/PERFECT-MODEL.md`). Every module of `core/` is
-             reached from here; `core/` never imports `grammatik/`.
+  Subject:   The package root of the Gabbro model (`dokumente/PERFECT-MODEL.md`). Every module of `core/` is
+             reached from here.
 -/
 module
 public import Core.Waechter.RootImports
@@ -375,7 +375,6 @@ public import Core.Trusted.Proofs.Decl.PrintTextTheorems
 public import Core.Trusted.Proofs.Decl.DeviceNamesTheorems
 public import Core.Trusted.Proofs.Decl.PrintDeclTheorems
 public import Core.Trusted.Proofs.Decl.ParseStmt
-public import Core.Trusted.Proofs.Decl.RegistryStmt
 public import Core.Trusted.Proofs.Decl.Lexed
 public import Core.Trusted.Proofs.Decl.LexedAtUnique
 public import Core.Trusted.Proofs.Decl.LexedTokensUnique

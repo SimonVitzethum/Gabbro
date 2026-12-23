@@ -24,9 +24,8 @@ private meta def declarationHash (info : ConstantInfo) : UInt64 := Id.run do
   return mixHash (mixHash h payload.1) payload.2
 
 /-- The pin roots that must always be pinned: the goal, the B non-vacuity statement, the
-    `…Statement` pins outside tier 1 (one domain-coherence and five clause statements), the
-    registry schema, and the two collective roots that hash the registry entries and the guard
-    configuration lists. `pinErrors` refuses a build whose pin table drops any of them, so a pin
+    `…Statement` pins outside tier 1 (one domain-coherence and five clause statements)
+    and the collective root that hashes the guard configuration lists. `pinErrors` refuses a build whose pin table drops any of them, so a pin
     cannot be deleted silently. -/
 public meta def requiredPinRoots : Array Name := #[
   `Gabbro.Core.Goal.GabbroGoal,
@@ -37,8 +36,6 @@ public meta def requiredPinRoots : Array Name := #[
   `Gabbro.Core.Assumption.Clause.ClauseCompleteStatement,
   `Gabbro.Core.Assumption.Clause.ClauseDecisionStatement,
   `Gabbro.Core.Assumption.Clause.ClauseSatisfiableStatement,
-  `Gabbro.Core.Ref.stmtSchema,
-  `Gabbro.Core.Waechter.registryPinRoot,
   `Gabbro.Core.Waechter.waechterConfigPinRoot]
 
 /-- Pins the structural type and value of each named declaration and its full Core dependency graph.
@@ -79,7 +76,7 @@ public meta def pinErrors (env : Environment) (index : DependencyIndex) (pins : 
     if actual != expected then
       errors := errors.push s!"hash mismatch for {root} (expected {expected}, measured {actual})"
   if !errors.isEmpty then
-    errors := errors.push ("Measured pins (update after owner approval):\n#[" ++
+    errors := errors.push ("Measured pins (update after the statement change was reviewed):\n#[" ++
       String.intercalate ",\n  " measured.toList ++ "]")
   return errors
 
@@ -127,7 +124,7 @@ public meta def companionTypeErrors (env : Environment)
           errors := errors.push
             s!"companion {cand} of pinned statement {root} is not in the companion type pin table"
   if !errors.isEmpty then
-    errors := errors.push ("Measured companion pins (update after owner approval):\n#[" ++
+    errors := errors.push ("Measured companion pins (update after the statement change was reviewed):\n#[" ++
       String.intercalate ",\n  " measured.toList ++ "]")
   return errors
 

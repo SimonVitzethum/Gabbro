@@ -100,7 +100,6 @@ private meta def localTacticMacro (input : InputContext) (ts : Array TokenAt) (i
 
 public meta structure SourceAudit where
   errors : Array String
-  wildcardArms : Array Position
 
 /-- Token text with quoted-identifier brackets removed and a leading `_root_.` stripped, so
     `«sorryAx»` and `_root_.of_decide_eq_true` compare like their plain spellings. -/
@@ -139,7 +138,6 @@ public meta def auditSource (env : Environment) (source : Source) : SourceAudit 
   let input := mkInputContext source.input source.path.toString
   let ts := tokens env input
   let mut errors := #[]
-  let mut wildcardArms := #[]
   let mut examplePosition : Option Position := none
   let excluded := ["sorry", "admit", "native_decide", "axiom", "unsafe", "partial", "of_decide_eq_true"]
   let witnessName := source.moduleName.toString.toLower
@@ -208,8 +206,6 @@ public meta def auditSource (env : Environment) (source : Source) : SourceAudit 
          "import", "module", "public", "private", "protected", "noncomputable", "unsafe",
          "partial", "#check_core", "#check_decisions"].contains nt then
       examplePosition := none
-    if t.text == "_" && (after == "=>" || after == "↦") then
-      wildcardArms := wildcardArms.push (input.fileMap.toPosition t.pos)
-  return ⟨errors, wildcardArms⟩
+  return ⟨errors⟩
 
 end Gabbro.Core.Waechter

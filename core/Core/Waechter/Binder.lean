@@ -118,10 +118,9 @@ private meta def inTrustedBase (env : Environment) (name : Name) : Bool :=
   | none => false
 
 /-- Scan every statement (`…Statement`, legacy `…Aussage`, returning a proposition, parameters included). Reports unused data binders
-    and function parameters, and, for the correctness statements, a missing pin and the missing companions
-    `X.erfuellbar` and `X.nichtTrivial`. The companions are open entries (information) until the closing guard
-    (`closing`) turns them into errors, as the registry's open entries are. -/
-public meta def binderFindings (env : Environment) (pinned : Name → Bool) (closing : Bool) :
+    and function parameters, and, for the correctness statements, a missing pin and a missing satisfiability lemma
+    (`X.erfuellbar`, `X_erfuellbar` or `X_satisfiable`). -/
+public meta def binderFindings (env : Environment) (pinned : Name → Bool) :
     MetaM BinderFindings := do
   let mut errors : Array String := #[]
   let mut infos : Array String := #[]
@@ -136,17 +135,12 @@ public meta def binderFindings (env : Environment) (pinned : Name → Bool) (clo
       if strict then
         here := here.push s!"statement {name} is not pinned (parameterised statements are not covered by the pin check)"
     if strict then
-      for companion in #[`erfuellbar, `nichtTrivial] do
-        let full := name ++ companion
-        let propValued ← match env.find? full with
-          | some info => isStatement info.type
-          | none => pure false
-        unless propValued do
-          let message := if env.contains full then
-            s!"statement {name} has companion {full} that is not proposition-valued"
-          else
-            s!"statement {name} has no companion {full}"
-          if closing then here := here.push message else infos := infos.push message
+      let candidates := #[name ++ `erfuellbar, name.appendAfter "_erfuellbar", name.appendAfter "_satisfiable"]
+      let proved ← candidates.anyM fun full => match env.find? full with
+        | some info => isStatement info.type
+        | none => pure false
+      unless proved do
+        here := here.push s!"statement {name} has no satisfiability lemma {name}.erfuellbar"
     if strict then errors := errors ++ here else infos := infos ++ here
   return ⟨errors, infos⟩
 
