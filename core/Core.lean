@@ -215,9 +215,9 @@ public import Core.Trusted.Proofs.AB.Agree.Protocol
 public import Core.Trusted.Proofs.AB.StepHbFree
 public import Core.Trusted.Proofs.AB.CrashUpdates
 public import Core.Trusted.Proofs.AB.CrashSets
-public import Core.Trusted.Proofs.AB.CrashSetsA
-public import Core.Trusted.Proofs.AB.CrashSetsB
-public import Core.Trusted.Proofs.AB.CrashSetsC
+public import Core.Trusted.Proofs.AB.CrashSets.A
+public import Core.Trusted.Proofs.AB.CrashSets.B
+public import Core.Trusted.Proofs.AB.CrashSets.C
 public import Core.Trusted.Proofs.AB.Agree.Step.StepHb
 public import Core.Trusted.Proofs.AB.Agree.Step.StepHbA
 public import Core.Trusted.Proofs.AB.Agree.Step.StepHbB0

@@ -1,0 +1,167 @@
+module
+
+public import Core.Trusted.Proofs.Ref.RaceSteps
+public import Core.Trusted.Proofs.Solo.Walk
+
+/-
+  A run of A beside an execution of B with several contexts: every step of the run belongs to an event of the execution
+  (`Track`), in the order of the indices. The tick and the touch of an instruction belong to its event, or to its tick
+  where it has none, wherever B puts them. Happens-before of the run is then happens-before of the execution
+  (`Track.hb`), so what the race freedom of A orders is ordered in B.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Axiomatic
+
+open Gabbro.Core.Ref
+
+/-- The event changes nothing but time and the timing cells. -/
+def Ev.idle : Ev → Bool
+  | .tick .. | .touch .. | .spec .. | .noise .. => true
+  | _ => false
+
+/-- The events a context makes by plain accesses, locks, starts, joins and its end, and those of time. -/
+def Ev.Shared : Ev → Prop
+  | .access _ e a _ => e.order = .na ∧ e.kind ≠ .rmw ∧ a = none
+  | .lockWait .. | .lockAcquire .. | .lockRelease .. | .spawn .. | .spawnFail .. | .join .. | .endCtx ..
+  | .tick .. | .touch .. | .spec .. | .noise .. => True
+  | _ => False
+
+/-- The step does what the event does, up to the value of an access, its source and its duration. -/
+inductive Does : Step → Ev → Prop where
+  | access {c : Ctx} {via : Cap} {ev ev' : Event} {au : Option Msg} {d d' : Nat} {h : Handle} {a : Option Nat} :
+      ev.ctx = c → ev'.ctx = c → ev'.kind = ev.kind → ev'.loc = ev.loc → ev'.order = ev.order →
+      Does (.access c via ev au d) (.access h ev' a d')
+  | lockWait (c l : Nat) : Does (.lockWait c l) (.lockWait c l)
+  | lockAcquire (c l r : Nat) : Does (.lockAcquire c l r) (.lockAcquire c l r)
+  | lockRelease (c l : Nat) : Does (.lockRelease c l) (.lockRelease c l)
+  | spawn (c c' d : Nat) : Does (.spawn c c' d) (.spawn c c' d)
+  | spawnFail (c c' d : Nat) : Does (.spawnFail c c' d) (.spawnFail c c' d)
+  | join (c c' : Nat) : Does (.join c c') (.join c c')
+  | endCtx (c shp : Nat) : Does (.endCtx c shp) (.endCtx c shp)
+
+/-- The tick or the touch of an instruction. -/
+def _root_.Gabbro.Core.Ref.Step.Paces : Step → Prop
+  | .tick .. | .touch .. => True
+  | _ => False
+
+/-- The steps a tracked run is made of. -/
+def _root_.Gabbro.Core.Ref.Step.tracked : Step → Bool
+  | .access .. | .lockWait .. | .lockAcquire .. | .lockRelease .. | .spawn .. | .spawnFail .. | .join .. | .endCtx ..
+  | .tick .. | .touch .. => true
+  | _ => false
+
+theorem Does.ctx {st : Step} {e : Ev} (h : Does st e) : st.ctx = e.ctx ∧ st.ofHw = false ∧ e.ofHw = false := by
+  cases h with
+  | access h1 h2 => exact ⟨h2.symm, rfl, rfl⟩
+  | _ => exact ⟨rfl, rfl, rfl⟩
+
+theorem Does.tracked {st : Step} {e : Ev} (h : Does st e) : st.tracked = true := by cases h <;> rfl
+
+theorem Step.paces_tracked {st : Step} (h : st.Paces) : st.tracked = true := by
+  cases st <;> first | rfl | exact h.elim
+
+/-- Every step of `run` belongs to the event of `x` before `n` that `ix` names for it: in order, in its context, and
+    every event that is more than time has its step. -/
+structure Track (x : Execution) (n : Nat) (run : Run) (ix : List Nat) : Prop where
+  length : ix.length = run.length
+  mono : ix.Pairwise (· ≤ ·)
+  below : ∀ a ∈ ix, a < n
+  step : ∀ (i : Nat) (st : Step) (a : Nat), run[i]? = some st → ix[i]? = some a →
+    ∃ e, x.event a = some e ∧ st.ctx = e.ctx ∧ st.ofHw = false ∧ e.ofHw = false ∧ (Does st e ∨ st.Paces)
+  event : ∀ (a : Nat) (e : Ev), a < n → x.event a = some e → e.idle = false → ∃ (i : Nat) (st : Step),
+    run[i]? = some st ∧ ix[i]? = some a ∧ Does st e
+
+variable {x : Execution} {n : Nat} {run : Run} {ix : List Nat}
+
+theorem Track.nil (x : Execution) : Track x 0 [] [] :=
+  ⟨rfl, .nil, nofun, nofun, fun _ _ h => absurd h (Nat.not_lt_zero _)⟩
+
+/-- An event that is only time needs no step. -/
+theorem Track.skip (T : Track x n run ix) {e : Ev} (he : x.event n = some e) (hi : e.idle = true) :
+    Track x (n + 1) run ix where
+  length := T.length
+  mono := T.mono
+  below a h := Nat.lt_succ_of_lt (T.below a h)
+  step := T.step
+  event a e' h h1 h2 := by
+    rcases Nat.lt_succ_iff_lt_or_eq.mp h with h3 | rfl
+    · exact T.event a e' h3 h1 h2
+    · cases he.symm.trans h1
+      rw [hi] at h2
+      cases h2
+
+/-- The steps that belong to the next event. -/
+theorem Track.append (T : Track x n run ix) {e : Ev} (he : x.event n = some e) (hh : e.ofHw = false) {rs : List Step}
+    (h1 : ∀ st ∈ rs, st.ctx = e.ctx ∧ st.ofHw = false ∧ (Does st e ∨ st.Paces))
+    (h2 : e.idle = false → ∃ st ∈ rs, Does st e) :
+    Track x (n + 1) (run ++ rs) (ix ++ List.replicate rs.length n) where
+  length := by rw [List.length_append, List.length_append, List.length_replicate, T.length]
+  mono := List.pairwise_append.mpr ⟨T.mono, List.pairwise_replicate.mpr (.inr (Nat.le_refl _)), fun a ha b hb => by
+    rw [(List.mem_replicate.mp hb).2]
+    exact Nat.le_of_lt (T.below a ha)⟩
+  below a h := by
+    rcases List.mem_append.mp h with h | h
+    · exact Nat.lt_succ_of_lt (T.below a h)
+    · rw [(List.mem_replicate.mp h).2]
+      exact Nat.lt_succ_self n
+  step i st a h3 h4 := by
+    by_cases hi : i < run.length
+    · rw [List.getElem?_append_left hi] at h3
+      rw [List.getElem?_append_left (by rw [T.length]; exact hi)] at h4
+      exact T.step i st a h3 h4
+    · rw [List.getElem?_append_right (Nat.le_of_not_lt hi)] at h3
+      rw [List.getElem?_append_right (by rw [T.length]; exact Nat.le_of_not_lt hi)] at h4
+      have h5 := (List.mem_replicate.mp (List.mem_of_getElem? h4)).2
+      subst h5
+      obtain ⟨h6, h7, h8⟩ := h1 st (List.mem_of_getElem? h3)
+      exact ⟨e, he, h6, h7, hh, h8⟩
+  event a e' h h3 h4 := by
+    rcases Nat.lt_succ_iff_lt_or_eq.mp h with h5 | rfl
+    · obtain ⟨i, st, h6, h7, h8⟩ := T.event a e' h5 h3 h4
+      refine ⟨i, st, ?_, ?_, h8⟩
+      · rw [List.getElem?_append_left (List.getElem?_eq_some_iff.mp h6).1, h6]
+      · rw [List.getElem?_append_left (List.getElem?_eq_some_iff.mp h7).1, h7]
+    · cases he.symm.trans h3
+      obtain ⟨st, h6, h7⟩ := h2 h4
+      obtain ⟨i, hi, h8⟩ := List.mem_iff_getElem.mp h6
+      refine ⟨run.length + i, st, ?_, ?_, h7⟩
+      · rw [List.getElem?_append_right (Nat.le_add_right _ _), Nat.add_sub_cancel_left, List.getElem?_eq_getElem hi, h8]
+      · rw [List.getElem?_append_right (by rw [T.length]; exact Nat.le_add_right _ _), T.length,
+          Nat.add_sub_cancel_left, List.getElem?_replicate, if_pos hi]
+
+theorem Track.tracked (T : Track x n run ix) {i : Nat} {st : Step} (h : run[i]? = some st) : st.tracked = true := by
+  have h1 : i < ix.length := by
+    rw [T.length]
+    exact (List.getElem?_eq_some_iff.mp h).1
+  obtain ⟨_, _, _, _, _, h2 | h2⟩ := T.step i st _ h (List.getElem?_eq_getElem h1)
+  · exact h2.tracked
+  · exact Step.paces_tracked h2
+
+/-- A later step belongs to no earlier event. -/
+theorem Track.le (T : Track x n run ix) {i j a b : Nat} (hi : ix[i]? = some a) (hj : ix[j]? = some b) (h : i < j) :
+    a ≤ b := by
+  obtain ⟨h1, rfl⟩ := List.getElem?_eq_some_iff.mp hi
+  obtain ⟨h2, rfl⟩ := List.getElem?_eq_some_iff.mp hj
+  exact List.pairwise_iff_getElem.mp T.mono i j h1 h2 h
+
+theorem Track.lt (T : Track x n run ix) {i j a b : Nat} (hi : ix[i]? = some a) (hj : ix[j]? = some b) (h : a < b) :
+    i < j := by
+  rcases Nat.lt_trichotomy i j with h1 | rfl | h1
+  · exact h1
+  · cases hi.symm.trans hj
+    exact absurd h (Nat.lt_irrefl _)
+  · exact absurd (T.le hj hi h1) (Nat.not_le.mpr h)
+
+/-- The event of a step that is more than the pace of an instruction. -/
+theorem Track.does (T : Track x n run ix) {i a : Nat} {st : Step} (h1 : run[i]? = some st) (h2 : ix[i]? = some a)
+    (h3 : ¬ st.Paces) : ∃ e, x.event a = some e ∧ Does st e := by
+  obtain ⟨e, h4, _, _, _, h5⟩ := T.step i st a h1 h2
+  exact ⟨e, h4, h5.resolve_right h3⟩
+
+/-- Every step has its event. -/
+theorem Track.at (T : Track x n run ix) {i : Nat} {st : Step} (h : run[i]? = some st) : ∃ a, ix[i]? = some a :=
+  ⟨_, List.getElem?_eq_getElem (by rw [T.length]; exact (List.getElem?_eq_some_iff.mp h).1)⟩
+
+end Gabbro.Core.Axiomatic

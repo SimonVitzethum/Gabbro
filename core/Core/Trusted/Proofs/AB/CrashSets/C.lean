@@ -1,7 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.AB.CrashUpdates
-public import Core.Trusted.Proofs.AB.CrashSetsB
+public import Core.Trusted.Proofs.AB.CrashSets.B
 
 /- A step of A sets a word exactly when B reads it as a zeroing, fresh creation, partial reset
    or fault of the word, and updates of A and B agree. Split out of `Agree/Crash` for size. -/
