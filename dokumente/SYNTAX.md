@@ -343,7 +343,7 @@ of sections 2, 16 and 19; these are larger:
 | The values of a kernel; a scheduler | [kernel/tour](../examples/language/kernel/tour.gab), [kernel/threads](../examples/language/kernel/threads.gab) | `quiet`, a loan, a thread; ownership of threads, `cpu.switch`, clauses with `forall` |
 | One kernel, three boards | [kernel/main](../examples/language/kernel/main.gab), [kernel/board](../examples/language/kernel/board.gab), [drivers/ns16550](../examples/language/drivers/ns16550.gab), [drivers/pl011](../examples/language/drivers/pl011.gab), [platform/pc](../examples/language/platform/pc.gab), [platform/virt_arm](../examples/language/platform/virt_arm.gab), [platform/vision_five_2](../examples/language/platform/vision_five_2.gab) | start, address spaces, two user programs, timer, system calls; a new board is one file |
 | A second processor | [kernel/processors](../examples/language/kernel/processors.gab), [drivers/claim_controller](../examples/language/drivers/claim_controller.gab), [drivers/compare_timer](../examples/language/drivers/compare_timer.gab), [platform/pair](../examples/language/platform/pair.gab) | an interrupt controller and a timer that are of no known kind |
-| Mapping one page; a heap | [kernel/mapper](../examples/language/kernel/mapper.gab), [kernel/slabs](../examples/language/kernel/slabs.gab) | page tables of any number of levels, `rank`, waiting after the lock; a list inside the freed memory, an invariant |
+| Mapping one page; a heap | [kernel/mapper](../examples/language/kernel/mapper.gab), [std/slabs](../examples/language/std/slabs.gab) | page tables of any number of levels, `rank`, waiting after the lock; a list inside the freed memory, an invariant |
 | Receiving from a network device | [kernel/network](../examples/language/kernel/network.gab) | buffers lent to a device, taken back in batches |
 | Rings without locks | [sync/ring](../examples/language/sync/ring.gab), [sync/fanout](../examples/language/sync/fanout.gab) | `given` and `given_empty`; several contexts that compete for one place |
 | A server | [server/main](../examples/language/server/main.gab), [server/echo](../examples/language/server/echo.gab), [linux/calls](../examples/language/linux/calls.gab), [linux/files](../examples/language/linux/files.gab), [linux/sockets](../examples/language/linux/sockets.gab), [linux/ready](../examples/language/linux/ready.gab), [platform/linux_x86_64](../examples/language/platform/linux_x86_64.gab), [platform/linux_aarch64](../examples/language/platform/linux_aarch64.gab) | workers, a shared map and requests with a deadline; the library of its system |
@@ -1256,7 +1256,8 @@ program is the allocator of the library or one of its own (section 16.11).
 all it was given and has not returned. The host gives whole pages, in a kernel those of the smallest size of the target,
 and the allocator of the library takes them for each object anew. So an object of 8 bytes that is allocated alone takes
 a page, 512 words where a page has 4096 bytes. What is small and many shares one allocation: a list, a map, an arena
-(section 10.2) or a pool (section 10.3), or a heap of the program (section 16.11).
+(section 10.2) or a pool (section 10.3). For single small objects a program declares the heap `std.slabs`, which cuts
+pages into blocks, or one of its own (section 16.11).
 
 **Cost of an allocation.** An operation with `allocate` in its `uses` and no `costs` takes at most `800 + 2 * b` steps,
 `b` the bytes of its result that it writes; one that returns `unwritten` memory writes none.
@@ -1733,8 +1734,8 @@ fn sum(tree: &optional[own[Node]], deepest: usize) -> u64 else Outside
 }
 ```
 
-With the heap of the library each node of this tree takes a page (section 10.1). A program with many small nodes
-declares a heap of its own (section 16.11), and no line of the tree changes.
+Without a word about it each node of this tree takes a page (section 10.1). With `declare heap:
+driver[memory.Provider](slabs.blocks);` the nodes come from the heap `std.slabs`, and no line of the tree changes.
 
 **Items.** In an arena a part is a plain value, so a union or record holds as many as it likes, `item[[]T]` for a list
 of unknown length among them, and copying the tree is copying its array. A node is added after its parts; so the part
@@ -1876,8 +1877,10 @@ is involved the deadline is missing, `started.wait()`. What stays is asked with 
 `read()` and `read_until(t)`, `done()` and `done_until(t)`.
 
 `locked[T, .outside]` has no `lock()`: whoever wants it states with `lock_until(t)` how long the holder's wait may delay
-him. A processor with interrupts off confirms nothing, and one that spins for a lock may have them off; therefore an
-entry of a table is taken under the lock and its `stale` ended after it.
+him. In a hosted program both levels of a spinning lock are the same: the system may take the processor from the holder,
+so who waits sleeps after some turns until the lock is free. A processor with interrupts off confirms nothing, and one
+that spins for a lock may have them off; therefore an entry of a table is taken under the lock and its `stale` ended
+after it.
 
 **Order.** `static b: locked[B] after a = ...;` allows `b` to be taken while `a` is held. Taking a lock while holding
 one that is not before it is refused [`lock-order`], and so is a cycle of `after`. Several locks of an array are taken
@@ -2659,12 +2662,14 @@ pub record Spent;
 
 ### 13.3 Keys and authentication
 
-`key[p]` holds a key of 32 bytes for one purpose `p`: `.authenticate`, `.wrap`, `.sign`, `.derive`. It is linear and not
-readable; an operation of another purpose is refused [`key-purpose`]. The purpose goes into the key: `import`, `derive`
-and `unwrap` give keys that depend on it, so the same bytes imported for two purposes are two keys. Only
-`.authenticate_raw` and `.sign_raw`, for what a foreign protocol prescribes, take the bytes as they are. A key for
-encryption has the type of what it does and names its algorithm: `sealer[A]`, `opener[A]`, `sector_key`. `A` is a type
-with the sizes `KEY`, `NONCE` and `TAG`, `crypto.Aes128Gcm`, `Aes256Gcm` or `ChaCha20Poly1305`; no party chooses it.
+`key[p]` holds a key of 32 bytes for one purpose `p`: `.authenticate`, `.wrap`, `.sign`, `.derive`. Like everything that
+holds one, a `sealer` or a `session_secret`, it counts as labelled, so a domain of level `.public` holds none
+[`flow-forbidden`]: whoever sees what a cipher loads sees the key. It is linear and not readable; an operation of
+another purpose is refused [`key-purpose`]. The purpose goes into the key: `import`, `derive` and `unwrap` give keys
+that depend on it, so the same bytes imported for two purposes are two keys. Only `.authenticate_raw` and `.sign_raw`,
+for what a foreign protocol prescribes, take the bytes as they are. A key for encryption has the type of what it does
+and names its algorithm: `sealer[A]`, `opener[A]`, `sector_key`. `A` is a type with the sizes `KEY`, `NONCE` and `TAG`,
+`crypto.Aes128Gcm`, `Aes256Gcm` or `ChaCha20Poly1305`; no party chooses it.
 
 **Sealing** needs a nonce that is never used twice with one key. So the right to seal is a `sealer[A]`: the only copy of
 a fresh key together with its counter. No signature takes a nonce for sealing, and an imported key is an `opener[A]`,
@@ -3277,7 +3282,7 @@ pub fn duration.whole_milliseconds(self: duration) -> u64;  // also: whole_nanos
 /// Seconds since the beginning of 1970, UTC, as somebody set them: they may jump, and nothing follows from them.
 pub fn date() -> i64 else Unsupported uses clock;
 pub fn sleep_until(until: deadline) uses wait event;
-@guard pub fn limit(d: duration) -> timed_section else Timeout;
+@guard pub fn limit(d: duration) -> timed_section else Timeout uses machine;
 pub fn pause_at_least(d: duration) uses machine;
 pub fn pause_until(until: deadline) uses machine;
 ```
@@ -3868,7 +3873,7 @@ pub union event { cycles; instructions; cache_misses; branch_misses; raw(u32); }
 @fresh pub fn start(s: &cpu.steady, e: event) -> counter from s else NoCounter;
 @fresh pub fn start_every(s: &cpu.steady, e: event, count: u64) -> counter from s else NoCounter requires count >= 1000;
 pub fn counter.read(self: &counter) -> u64 uses clock;
-@ends pub fn counter.stop(self: counter) -> u64;
+@ends pub fn counter.stop(self: counter) -> u64 uses clock;
 // std/debug.gab
 pub record NoSlot;
 pub record frame { pub position: u32; }
@@ -3925,9 +3930,9 @@ the processor when the `&mut` borrow ends. Memory keeps its kind as long as it h
 first kind holds atomics: a loan for the second or third of a type with one is refused [`memory-kind`]. The compiler may
 write a whole copy past the caches; it ends with the barrier that this needs, so no program sees it.
 
-**Heaps.** `declare heap: driver[memory.Provider](slabs);` names a static whose type implements `memory.Provider` as the
-source of `memory`; a type whose size is above `largest` or whose alignment is above `unit` takes whole pages. Without
-the declaration `memory` is the allocator of the library over `pages`. Another heap is used by name,
+**Heaps.** `declare heap: driver[memory.Provider](slabs.blocks);` names a static whose type implements `memory.Provider`
+as the source of `memory`; a type whose size is above `largest` or whose alignment is above `unit` takes whole pages.
+Without the declaration `memory` is the allocator of the library over `pages`. Another heap is used by name,
 `memory.allocate_in::[packets](v) -> own[T, packets]`, and `x.free()` returns the memory to it. Pages come from the
 allocator of the library or from `declare frames: driver[pages.Provider](buddy);`, a static whose type implements
 `pages.Provider`: `begin` receives the free areas at the start, `take` and `give` move runs of pages. From `p.number` a
@@ -3936,7 +3941,7 @@ buddy allocator knows the neighbour with which `pages.join` succeeds.
 **Building a heap.** A `block` is a piece of memory without type and contents, held by its owner. Blocks come from whole
 pages by `p.into_block(unit: u)`, are cut and joined, become objects by `b.make(v)` and come back by `x.take_apart()`. A
 free block of a list holds an object that contains the owner of the next one, so a free list needs no memory of its own.
-[kernel/slabs.gab](../examples/language/kernel/slabs.gab) is a complete slab allocator.
+[std/slabs.gab](../examples/language/std/slabs.gab) is a complete slab allocator, for kernels and hosted programs.
 
 ```gabbro
 // std/core.gab, continued

@@ -8,17 +8,9 @@ use compute.histogram.ComputeBoard, std.accelerator, std.float, std.matrix, std.
 declare board: platform[ComputeBoard];
 
 /// The shape for sums of f32 over products of f16.
-fn high() -> usize ensures result == matrix.rows::[f32, f16, f16]() {
-    return matrix.rows::[f32, f16, f16]();
-}
-
-fn wide() -> usize ensures result == matrix.columns::[f32, f16, f16]() {
-    return matrix.columns::[f32, f16, f16]();
-}
-
-fn deep() -> usize ensures result == matrix.inner::[f32, f16, f16]() {
-    return matrix.inner::[f32, f16, f16]();
-}
+fn high() -> usize { return matrix.rows::[f32, f16, f16](); }
+fn wide() -> usize { return matrix.columns::[f32, f16, f16](); }
+fn deep() -> usize { return matrix.inner::[f32, f16, f16](); }
 
 /// The tiles of `size` that cover `elements`.
 fn parts(elements: usize, size: usize in 1 ..= 64) -> usize {

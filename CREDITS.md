@@ -36,6 +36,7 @@ Rust is the largest source of the surface syntax and of the idea that ownership 
 | Zig | `+%`, `-%`, `*%` for wrapping and `+\|`, `-\|`, `*\|` for saturating arithmetic | the same operators; `+?`, `-?`, `*?` are new: they fail when the result does not fit |
 | Zig | `errdefer` | `defer else { ... }` |
 | Go | `defer`; the length before the element in `[]T` and `[N]T` | `defer` runs at the end of its block, not of its function |
+| Go | a deadline as a value that every wait below takes, as in its `context` | `until:` and the type `deadline`, a name for a moment that the program cannot read |
 | Swift | `a ..< b`; `.name` for a member of the expected type; arguments with the name of their parameter | the same |
 | Python | `with` for a block that holds something | `with q = queue.lock() { ... }`; the value is a right and cannot leave the block |
 | C | blocks in braces, `;`, compound assignment, most operators | `&`, `\|`, `^` and shifts are not mixed with other operators without parentheses |

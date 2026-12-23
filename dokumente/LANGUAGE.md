@@ -118,6 +118,8 @@ architecture lacks; there the form is refused or its result is computed by code.
 | `interrupts.call` | local controller, ICR | SGI | firmware call or IMSIC |
 | `timer.set` | deadline register or local counter | `CNTP_CVAL_EL0`; in a guest `CNTV_CVAL_EL0` | `stimecmp` or firmware call |
 | `time.now` | `rdtscp`, `lfence; rdtsc` | `isb`, `CNTPCT_EL0`, the counter of `timer.set`; in a hosted program and a guest `CNTVCT_EL0` | `rdtime` |
+| `time.within` in a domain above `.public` | hosted: a call of the system, `clock_gettime`; in a kernel n: an interrupt to itself whose entry, of a public domain, reads the counter | the same | the same |
+| the end of a wait `until:` in a hosted program | the absolute time to `futex`, or to a `timerfd` that `ppoll` waits for together with the file | the same | the same |
 | `cpu.wait_for_interrupt` | n: `sti; hlt; cli`, whose first two are not separated | n: `wfi`, then on and off | n: `wfi`, then on and off |
 | `cpu.relax` | `pause` | `yield`, `isb` | `pause` |
 | `cpu.start` | n, call: INIT, SIPI | call: PSCI | call: SBI HSM |
@@ -132,7 +134,11 @@ architecture lacks; there the form is refused or its result is computed by code.
 | `compare_exchange_weak` | as above | as above | `Zacas`, else `lr`, `sc` once |
 | `set_bit`, `clear_bit` | `lock bts`, `lock btr` | `ldset`, `ldclr` | `amoor`, `amoand` |
 | `fetch_add` | `lock xadd` | `ldadd` | `amoadd` |
-| `fetch_min`, `fetch_and` with result | - | `ldsmin`, `ldclr` | `amomin`, `amoand` |
+| `fetch_min`, `fetch_max` | - | `ldsmin`, `ldsmax` | `amomin`, `amomax` |
+| `fetch_and`, `fetch_or` with a used result | - | `ldclr`, `ldset` | `amoand`, `amoor` |
+| the same without it | `lock and`, `lock or` | the same | the same |
+| `fetch_add`, `swap` of 1 and 2 bytes | `lock xadd`, `xchg` | `ldaddb`, `swpb` and the like | `Zabha`, else - |
+| `fetch_add` of floats | - | `ldfadd` with `FEAT_LSFE`, else - | - |
 | `cpu.interrupts_off` for one lock | flags saved in a register | `daif` saved in a register | `csrrci`, value kept |
 | `atomic_double` | `lock cmpxchg16b` | `casp` | `Zacas`, else - |
 | `wait_while` for a processor | `monitor`, `mwait` or `umwait`, else sleep | `wfe` | `Zawrs`, else sleep |
