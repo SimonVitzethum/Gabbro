@@ -22,14 +22,14 @@ pub fn map_page(memory: &space, address: u64, frame: own[pages], allowed: right)
         while here.level > 0
             decreases here.level
         {
-            let i = translation.index(address, here.level);
+            let i = here.index(address);
             if here.state(i) == .empty {
                 let table = translation.create(here.level - 1) else { return else .no_memory(frame); }
                 here.set_branch(i, table);
             }
             here = here.child(i) else { return else .large_page_here(frame); }
         }
-        let last = translation.index(address, 0);
+        let last = here.index(address);
         if here.state(last) != .empty { return else .in_use(frame); }
         here.set_leaf(last, frame, allowed);
     }
@@ -58,8 +58,8 @@ fn take_entry(memory: &space, address: u64) -> translation.stale else translatio
         while here.level > 0
             decreases here.level
         {
-            here = here.child(translation.index(address, here.level))?;
+            here = here.child(here.index(address))?;
         }
-        return here.take(translation.index(address, 0))?;
+        return here.take(here.index(address))?;
     }
 }

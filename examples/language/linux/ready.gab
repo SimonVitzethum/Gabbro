@@ -41,7 +41,7 @@ layout Span {
 /// Waits until `file` is ready for `event`; it may also return early, so the caller tries and waits again. `page` is
 /// memory for the call.
 pub fn wait(file: u32, event: u16, page: &mut pages, until: instant) -> unit else Timeout
-    uses clock, wait event, ask host.system
+    uses read bell, write places, clock, wait event, ask host.system
 {
     if time.passed(until) { return else Timeout(); }
     let signal = bell.load(.acquire);
@@ -97,7 +97,7 @@ pub record Attendant {
     invariant questions.len >= 8 * (PLACES + 1);
 }
 
-pub fn Attendant.open() -> Attendant else Failed uses allocate, ask host.system {
+pub fn Attendant.open() -> Attendant else Failed uses write bell, allocate, ask host.system {
     let questions = pages.allocate(2)?;
     defer else { questions.free(); }
     let page = pages.allocate(1)?;
@@ -107,7 +107,7 @@ pub fn Attendant.open() -> Attendant else Failed uses allocate, ask host.system 
     return Attendant(signal: signal, questions: questions, page: page);
 }
 
-pub fn Attendant.close(self: Attendant) uses ask host.system {
+pub fn Attendant.close(self: Attendant) uses write bell, write places, ask host.system {
     bell.store(0, .release);
     for place in &places { finish(place); }
     calls.close_quietly(self.signal);
@@ -117,7 +117,7 @@ pub fn Attendant.close(self: Attendant) uses ask host.system {
 
 /// Waits for whatever comes first, a second at most, and wakes whom it concerns. Question 0 is the signal, question
 /// `i + 1` belongs to place `i`; the system skips a file whose number has all bits set.
-pub fn Attendant.serve(self: &mut Attendant) uses clock, ask host.system {
+pub fn Attendant.serve(self: &mut Attendant) uses write places, clock, ask host.system {
     let nobody: u32 = 0xFFFF_FFFF;
     let list = self.questions.as_slice_mut::[Question]();
     list[0] = Question(file: self.signal, event: READABLE, answer: 0);

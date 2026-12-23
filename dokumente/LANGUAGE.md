@@ -158,13 +158,13 @@ architecture lacks; there the form is refused or its result is computed by code.
 | `add_carry` | `adc` | `adcs` | n: `add`, `sltu` |
 | `multiply_wide` | `mul` | n: `mul`, `umulh` | n: `mul`, `mulhu` |
 | `a +\| b` for vectors | `padds`, `paddus` for 8 and 16 bits, else n | `sqadd`, `uqadd` | `vsadd`, `vsaddu` |
-| `simd.multiply_fixed`, `average` | `pmulhrsw`, `pavgb` | `sqrdmulh`, `urhadd` | `vsmul`, `vaaddu` with the rounding mode set |
+| `simd.multiply_fixed`, `average` | `pmulhrsw`, a comparison and an exclusive or; `pavgb` | `sqrdmulh`, `urhadd` | `vsmul`, `vaaddu` with the rounding mode set |
 | `simd` | SSE to AVX-512 | NEON, SVE | V |
 | `mask.to_bits` | `pmovmskb` | n: `shrn`, or `addv` with weights | `vmv.x.s` of the mask |
 | `simd.absolute_difference`, its sum | `psadbw` for the sum of bytes | `uabd`, `uabal` | n: `vwsubu`, `vmax` |
 | `std.cipher` rounds | `aesenc`, `sha256rnds2` | n: `aese`, `aesmc`, `sha256h` | `aes64esm`, `sha256sum0`, else n |
 | directed rounding | embedded rounding, or n: mode set and reset | n: mode set and reset | a field of the instruction |
-| `shuffle`, `table_lookup` | `pshufb`, `vpermb` | `tbl` | `vrgather` |
+| `shuffle`, `table_lookup` | `pshufb`, `vpermb`; for lanes outside the table a saturating addition or a mask before | `tbl` | `vrgather` |
 | `fma` | `vfmadd` | `fmadd` | `fmadd.d` |
 | `crypto` blocks | `aesenc`, `sha256rnds2` | `aese`, `sha256h` | `Zkn`, else n |
 | `random` | `rdseed` | `RNDRRS` where present | `seed` where present |

@@ -11,7 +11,8 @@ Rust is the largest source of the surface syntax and of the idea that ownership 
 |---|---|
 | `fn f(x: T) -> R { ... }` | the same head; failure (`else E`) and clauses follow it; no expression at the end of a body is its result, `return` is written |
 | `let`, `let mut` | the same; a name cannot be declared twice while it is known |
-| `let x = e else { ... }` | the `else` receives every failure of `e`, not a pattern that does not match; it is the only path a failure takes besides `?` |
+| `let x = e else { ... }` | the `else` receives every failure of `e`; it is the only path a failure takes besides `?` |
+| `let Some(x) = e else { ... }`, `if let` | `let .some(x) = e else { ... }`, `if let .some(x) = e { ... }`, for one case of a union only |
 | `e?` | the same; there is no conversion trait: another error type fits only as the one case of a union that holds it, or as a record without fields |
 | ownership, moves, `&T`, `&mut T` | the same distinction of one writer or many readers; no lifetime parameters: a result names its source with `from`; owned values are ended by a written call, not at the end of a scope; `&out T` is new |
 | `&[T]`, `[T; N]`, `[v; N]` | slices and arrays with the length in front, `&[]T`, `[N]T`; `[v; N]` as a value is the same |
@@ -33,6 +34,7 @@ Rust is the largest source of the surface syntax and of the idea that ownership 
 | Eiffel | contracts of a routine, class invariants, `old` | clauses in the head of a function, `invariant` in a record; they are decided; only one that its author writes as `check` can run |
 | Dafny | the words `requires`, `ensures`, `invariant`, `decreases`; `==>`, `forall`, `exists` in clauses | the same words; every clause that can be written is decided, so there are no proofs and no hints for a prover beyond `assert` |
 | Zig | `+%`, `-%`, `*%` for wrapping and `+\|`, `-\|`, `*\|` for saturating arithmetic | the same operators; `+?`, `-?`, `*?` are new: they fail when the result does not fit |
+| Zig | `errdefer` | `defer else { ... }` |
 | Go | `defer`; the length before the element in `[]T` and `[N]T` | `defer` runs at the end of its block, not of its function |
 | Swift | `a ..< b`; `.name` for a member of the expected type; arguments with the name of their parameter | the same |
 | Python | `with` for a block that holds something | `with q = queue.lock() { ... }`; the value is a right and cannot leave the block |
