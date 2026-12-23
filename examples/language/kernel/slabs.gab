@@ -37,7 +37,7 @@ fn fits(list: &optional[own[FreeBlock, .block]], size: usize) -> bool {
 
 fn size_of_class(class: usize) -> usize
     requires class < CLASSES
-    ensures result >= 32 && result <= 2048
+    ensures result >= 32 && result <= 2048 && result & (result -% 1) == 0
 {
     return 32 << class;
 }
@@ -75,7 +75,7 @@ implement memory.Provider for Slabs {
             }
         }
         let fresh = pages.allocate(1)?;
-        return self.cut(fresh.into_block(unit: size), class);
+        return self.cut(fresh.into_block(unit: size_of_class(class)), class);
     }
 
     fn give(self: &Self, b: own[block]) uses lock self.lists {
