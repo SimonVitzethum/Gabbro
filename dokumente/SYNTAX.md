@@ -154,15 +154,11 @@ declare arrived: question[u32, u32](start: .go, by: board.nic_line, value: .rece
 
 fn receive() -> own[pages] else Failed {
     let packet = pages.allocate(1)?;
-    let loan = lend packet to board.nic for .write else full {
-        full.value.free();
-        return else Failed();
-    }
+    defer else { packet.free(); }
+    let loan = lend packet to board.nic for .write?;
+    defer else { loan.free(); }
     board.nic.buffer.write(loan.address(0, 2048));
-    let pending = arrived.begin(1) else {
-        loan.free();
-        return else Failed();
-    }
+    let pending = arrived.begin(1)?;
     let size = pending.wait(until: time.within(time.seconds(1))) else 0;
     let filled = loan.take_back()?;
     if size == 0 {
@@ -1114,27 +1110,30 @@ fn use_it() -> u32 else StoreError {
 
 - `f()?` fails as `f` did. The error type of the function is that of `f`; or a union with exactly one case whose only
   field has that type, and the error is wrapped in it; or `Failed`, which says that the caller learns no more, and the
-  error is dropped if it holds nothing linear. Otherwise `?` is refused [`type-mismatch`].
+  error is dropped. Otherwise `?` is refused [`type-mismatch`].
 - `f() else v` gives `v` instead. `v` is evaluated only on failure.
 - An `else` behind a statement belongs to the whole expression before it, whose last operation is what fails: a call, `a
   +? b`, a `lend`. A part inside that can fail has a `?` or its own `else` in parentheses, `x = a + (f() else 0);`, else
   it is refused [`failure-unhandled`]; so is `a + f() else 0`, and an `else` where nothing fails
   [`statement-unreached`].
-- `f() else e { ... }` runs the block with the error in `e`. The name may be omitted, but not where the error holds a
-  linear value and the block ends otherwise than in a call that never returns [`value-leaked`]. A block after `let x =`
-  does not reach its end [`handler-falls-through`]; after a plain call it may. `return else e;` fails.
+- `f() else e { ... }` runs the block with the error in `e`. The name may be omitted. A block after `let x =` does not
+  reach its end [`handler-falls-through`]; after a plain call it may. `return else e;` fails.
 
 The error type of a function of the program contains no borrow. A linear value handed to a call that fails comes back in
 the error: `Rejected[T]` holds it as `value`, `Apart[T]` two of them, `NotStarted[f]` the arguments, borrows among them.
-It comes back as it was, so what was written as `.none` in it needs no handling. Only an operation that ends its
-argument in any case keeps it, such as `take_back` or a `wait`; those carry `@ends` in their signatures. A failure is a
-flag beside the result and costs one test where it is handled.
+It comes back as it was, so what was written as `.none` in it needs no handling. Where the error has no name, by an
+`else` without one or a `?` that drops it, each value in it is back under the name of the local or field from which the
+call took it: `queue.add(thread) else { thread.free(); }`. If one has no such name, or two arguments have its type, the
+error must be named [`value-leaked`]. Only an operation that ends its argument in any case keeps it, such as `take_back`
+or a `wait`; those carry `@ends` in their signatures. A failure is a flag beside the result and costs one test where it
+is handled.
 
 `defer { ... }` runs its block when the enclosing block is left, on every exit, the last one first. `defer else { ... }`
 runs only when a failure leaves the block, by `return else` or `?`: it takes back what a function has begun and cannot
-finish. Both contain no `return`, `break` or `continue` out of themselves [`defer-leaves`]. The value of a `return` is
-computed before they run. What a `defer` consumes counts as consumed, for `defer else` on the ways that fail; on the
-others it is handed on:
+finish, on each way for the values that are still there, so one that was handed on is no longer its concern. Both
+contain no `return`, `break` or `continue` out of themselves [`defer-leaves`]. The value of a `return` is computed
+before they run. What a `defer` consumes counts as consumed, for `defer else` on the ways that fail; on the others it is
+handed on:
 
 ```gabbro
 use std.memory;
@@ -1152,7 +1151,7 @@ fn parse(input: &[]u8) -> u32 else ParseError {
     return work[0];
 }
 
-/// Room for the text and for its index, or neither.
+/// Room for a text and for its index, or neither.
 fn rooms(size: usize) -> (text: own[[]u8], index: own[[]u32]) else OutOfMemory {
     let text = memory.allocate_slice::[u8](size)?;
     defer else { text.free(); }
@@ -1443,7 +1442,7 @@ interface Office {
 declare office: platform[Office];
 
 fn print(p: own[pages]) -> own[pages] else Quarantined {
-    let loan = lend p to office.printer for .read else refused { return refused.value; }
+    let loan = lend p to office.printer for .read else { return p; }
     look_at(&loan);
     return loan.take_back()?;
 }
@@ -1451,13 +1450,13 @@ fn print(p: own[pages]) -> own[pages] else Quarantined {
 fn look_at(p: &pages) { }
 
 fn use_what_is_lent(p: own[pages]) -> own[pages] else Quarantined {
-    let loan = lend p to office.printer for .read else refused { return refused.value; }
+    let loan = lend p to office.printer for .read else { return p; }
     look_at(&p); // refused [used-after-move]: p is the loan now
     return loan.take_back()?;
 }
 
 fn write_what_is_read(p: own[pages]) -> own[pages] else Quarantined {
-    let mut loan = lend p to office.printer for .read else refused { return refused.value; }
+    let mut loan = lend p to office.printer for .read else { return p; }
     fill(&mut loan); // refused [type-mismatch]: the printer still reads
     return loan.take_back()?;
 }
@@ -1466,11 +1465,11 @@ fn fill(p: &mut pages) { }
 
 fn forget(p: own[pages]) {
     let loan = lend p to office.printer for .read
-    else refused { return refused.value.free(); } // refused [value-leaked]
+    else { return p.free(); } // refused [value-leaked]
 }
 
 fn mix_up(p: own[pages]) -> own[pages] else Quarantined {
-    let loan = lend p to office.printer for .read else refused { return refused.value; }
+    let loan = lend p to office.printer for .read else { return p; }
     return scanned(loan)?; // refused [type-mismatch]: a loan names its holder
 }
 
@@ -1564,10 +1563,8 @@ when target.has(.lend_in_place(wire_board.sender)) {
     type Outgoing = lent[pages, wire_board.sender, .read];
 
     fn outgoing(p: own[pages]) -> Outgoing else Failed {
-        return lend p to wire_board.sender for .read else refused {
-            refused.value.free();
-            return else Failed();
-        }
+        defer else { p.free(); }
+        return lend p to wire_board.sender for .read?;
     }
 } else {
     type Outgoing = lent[pages, wire_board.sender, .shared];
@@ -1809,8 +1806,8 @@ fn count_all(xs: own[[]u64]) -> u64 on worker(domain: app, count: 4) {
 }
 
 fn run(xs: own[[]u64]) -> u64 {
-    let job = count_all.start(xs) else e {
-        e.arguments.xs.free();
+    let job = count_all.start(xs) else {
+        xs.free();
         return 0;
     }
     return job.wait();
@@ -2317,7 +2314,8 @@ pub interface Carrier[P: party] {
 }
 ```
 
-A declared question with `random: true` draws from the hardware's random source; its answer is secret unless revealed.
+A question declared with `random: .secret` draws from the hardware's random source; its answer is secret unless
+revealed.
 
 ```gabbro
 // std/core.gab, continued
@@ -2427,7 +2425,9 @@ cause. All calls go to one party, `host.system`. `system: linux` in the platform
 closes its connection before the answer is written. The description of a hosted platform lists these signals,
 `ignored_signals: [13, 25]`; the start of the program tells the system to ignore them, and the call then fails like any
 other. That the list is complete, that no file of the system shows the memory of the program for writing, and what the
-calls do, is the contract of the system: the description is its text, and nothing else is believed of the system.
+calls do, is the contract of the system: the description is its text, and nothing else is believed of the system. A
+program with a label takes one line more, which the build report lists: how long a call takes, and what it leaves in a
+cache, may follow the place and the size of what the system is given, and not what stands in it.
 
 Who has the right to end the program can do so: that is a crash. A system that asks first does it by a signal,
 `stop_signals: [2, 15]`; then the program goes on, `host.asked_to_stop()` says so, and it can end its work and destroy
@@ -2627,11 +2627,11 @@ channel [`policy-misplaced`], so no library does it for a program.
 *What an open channel means.* Where `.instruction_time` is open and the processor has no fixed instruction times, a
 public domain of the program may learn a secret from its clock: two readings around the wait for a worker that adds
 labelled numbers may differ with the numbers. The readings have no label, so it may store them, send them or decide by
-them; a deadline tells every domain one bit of such a kind, whether it is over. Levels, the budgets of a `reveal`,
-privacy budgets and bounds on guessing do not limit what is learned so. A program without readings and deadlines tells
-it only to who measures its answers from outside. `.clock_frequency` alone opens the same way, but through the frequency
-only: a count of cycles beside a clock of constant rate. Everything else in this section holds with every channel open:
-no branch, address or number of steps depends on a labelled value.
+them; each look at a deadline tells every domain one bit of such a kind, whether it is over, so many deadlines are a
+clock. Levels, the budgets of a `reveal`, privacy budgets and bounds on guessing do not limit what is learned so. A
+program without readings and deadlines tells it only to who measures its answers from outside. `.clock_frequency` alone
+opens the same way, but through the frequency only: a count of cycles beside a clock of constant rate. Everything else
+in this section holds with every channel open: no branch, address or number of steps depends on a labelled value.
 
 *What is never open.* A load may for a moment see what was there before an earlier store, such as a secret that was just
 erased. The compiler excludes this for every program with a label, by a setting of the processor or a barrier; a target
@@ -2938,8 +2938,10 @@ pub fn extend(measurement: &[32]u8) uses machine;
 ### 13.5 Faults
 
 `protected[T, .detect]`, `.correct` and `.authenticated` store a value with a check, with enough copies to repair it, or
-with a tag. Every read has an `else Fault`. `declare rules: policy(faults: .single_bit);` selects the kind of fault that
-is masked; without it `protected` is refused [`fault-policy-missing`].
+with a tag, in memory as on the stack. Every read has an `else Fault`. What is protected is a value from its `write` to
+its `read`; what a program computes in between stays under the promise `.reliable_processor`, until a function can run
+twice and compare (X29, section 23). `declare rules: policy(faults: .single_bit);` selects the kind of fault that is
+masked; without it `protected` is refused [`fault-policy-missing`].
 
 ```gabbro
 // std/core.gab, continued
@@ -3795,10 +3797,8 @@ fn steer() -> never {
 }
 
 fn begin_to_steer(stack: own[pages], q: &mut cpu.quiet) -> unit else Failed {
-    let mut thread = steer.prepare(stack: stack) else refused {
-        refused.arguments.stack.free();
-        return else Failed();
-    }
+    defer else { stack.free(); }
+    let mut thread = steer.prepare(stack: stack)?;
     thread.set_priority(200);
     ready.mine_mut(q).add(thread) else { cpu.stop(q); }
 }
@@ -4544,15 +4544,11 @@ fn run() -> u32 else Failed {
     let mut queue = accelerator.open::[board.gpu](0, slots: 1, until: limit)?;
     defer { queue.close(limit); }
     let mut numbers = pages.allocate_slice::[u32](1024)?;
+    defer else { numbers.free(); }
     for i in 0 ..< numbers.len { numbers[i] = i as u32; }
-    let loan = lend numbers to board.gpu for .read_write else e {
-        e.value.free();
-        return else Failed();
-    }
-    let ticket = double.dispatch(&mut queue, xs: loan) else e {
-        e.free();
-        return else Failed();
-    }
+    let loan = lend numbers to board.gpu for .read_write?;
+    defer else { loan.free(); }
+    let ticket = double.dispatch(&mut queue, xs: loan)?;
     let done = ticket.wait(until: limit)?;
     let doubled = done.xs.take_back()?;
     let last = doubled[1023];
@@ -4807,7 +4803,7 @@ dispatches for as long as no kernel gets the loan to write, for ever after `into
 comes back from a device is an outside value. So a kernel that needs a fact about contents, such as indices below a
 length, gets it from a loan of program memory for `.read` (section 10.5), or from one `accelerator.copy`, which
 `ensures` that the copy is equal. A family without `.checked_code` (section 19.7) gives no `ensures`: there a kernel
-uses `get`. A refused dispatch returns the arguments in its error `e`, and `e.free()` ends the loans among them.
+uses `get`. A refused dispatch gives its arguments back like any other call (section 8).
 
 A ticket is linear. A `wait` that fails gives the work up: its memory is in *quarantine* until the work has ended after
 all, or the device was reset. Nothing uses memory in quarantine, whoever still has a name for it: a `dispatch` with such
@@ -5384,7 +5380,7 @@ plus            = "+" | "-" | "+%" | "-%" | "+|" | "-|" | "+?" | "-?" ;
 converted       = unary { "as" value_type } ;
 value_type      = name_type | "[" [ expr ] "]" value_type ;
 unary           = ( "-" | "!" | "~" | "*" | "&" [ "mut" | "out" ] ) unary
-                | "lend" unary "to" unary "for" [ "." ] IDENT | postfix ;
+                | "lend" unary "to" unary "for" [ "." ] IDENT [ "?" ] | postfix ;
 postfix         = primary { "." IDENT | "(" [ arguments ] ")" | "[" source { "," source } "]"
                   | "::" "[" generic_args "]" | "?" } ;
 primary         = IDENT | literal | "." IDENT | "uninit" | "(" expr [ "else" expr ] ")" | "[" [ elements ] "]"
@@ -5403,12 +5399,12 @@ literal         = INT | FLOAT | STRING | CHAR | "true" | "false" ;
 | 6, 7 | `+ - +% -% +\| -\| +? -?`, then `* / % *% *\| *?` | to the left |
 | 6 and 7 together, or one of `&`, `\|`, `^`, or one shift | bit operators | a bit operator is mixed with no other operator below level 5 without parentheses |
 | 8 | `as` | to the left |
-| 9 | prefix `- ! ~ * & &mut &out`, `lend x to y for r` with `r` one word | to the right |
+| 9 | prefix `- ! ~ * & &mut &out`, `lend x to y for r` with `r` one word and maybe a `?` | to the right |
 | 10 (strongest) | `. ( ) [ ] ::[ ] ?` | to the left |
 
 So `a && b ==> c` is `(a && b) ==> c`, `x & m == 0` is `(x & m) == 0`, `*p as u32` is `(*p) as u32`, `a + b << 2` is an
-error, and so is `lend x to y for .read?`: that is `(lend x to y for .read)?`. A `forall` or `exists` behind an operator
-stands in parentheses, `a && (forall i in 0 ..< n: p)`.
+error, and the `?` of `lend x to y for .read?` belongs to the whole `lend`, since a right is a word. A `forall` or
+`exists` behind an operator stands in parentheses, `a && (forall i in 0 ..< n: p)`.
 
 ### 22.4 Statements
 
@@ -5635,26 +5631,30 @@ may decide in another way, but accepts and refuses as this one does.
 | `elements`, `distinct` | multisets with cardinality | reduction to linear arithmetic | as linear arithmetic |
 | `ring`, `given` | intervals on a circle of `2^w` places | comparison of end points by bit vectors | `t^2` comparisons |
 
-There are four answers:
+There are three answers:
 
 | Answer | When | Then |
 |---|---|---|
 | it holds | every choice ended in a contradiction | accepted |
 | it is false | computed with the values that were found, it is, and every fact known at the place is true, also those that were left out | refused with them, by the name of its clause (section 7.2) |
-| it needs two kinds | the values break a fact that was left out, or an equality of ranges that was followed once | refused with that fact [`clause-mixed`], never called false; an `assert` of one kind between them says what the goal needs of the other |
+
 | not decided | the steps are used up | [`clause-undecided`] with their number, and a hint at an `assert` of what is missing and at `check` |
 
-One more case is no answer but a matter of form: the values that were found break the goal only because a product or
-quotient that the *program* computed has another value than rule 3 knows. Then the goal needs more of it than the
-clauses can say, and is refused with that product, a clause by [`clause-form`], an operation by its own name; an `if` or
-a `check` in the program supplies the fact.
+Two cases are no answer but a matter of form, like a clause outside the grammar: the goal lies outside what is decided,
+is refused with the place that makes it so, and is never called false.
+
+- The values break a fact that was left out, or an equality of ranges that was followed once: the goal needs facts of
+  two kinds together [`clause-mixed`]. An `assert` of one kind between them says what it needs of the other.
+- The values break the goal only because a product or quotient that the *program* computed has another value than rule 3
+  knows: the goal needs more of it than the clauses can say. A clause is refused by [`clause-form`], an operation by its
+  own name; an `if` or a `check` in the program supplies the fact.
 
 **Why the values exist.** Where no instance contradicts another, the places that no index term names get values. With
 two indices each takes that of the nearest term, so the order holds. In a heap each takes that of the nearest place
 above it that has one, which place 0 always has, so each place equals the one above. With `a[i] <= i + n` both sides
 grow evenly between two terms, so what holds at the ends of a stretch holds in it. Enough steps thus give each condition
 one of the first two answers when its facts are of one kind, a heap has no other property over all its places beside it,
-and each range is equal to one other at most. In the remaining cases the third answer is possible; the values are
+and each range is equal to one other at most. In the remaining cases [`clause-mixed`] is possible; the values are
 computed stretch by stretch, so testing them needs no pass over the places.
 
 **Limits** follow from the text, never from the clock or memory of a checker. A *step* is a literal chosen or taken
@@ -5738,7 +5738,7 @@ its `defer` and on, costs nothing.
 | `let .c(x) = e else { E }` and the rest `R` of the block; `if let .c(x) = e { S } else { E }` | `match e { .c(x) => { R } _ => { E } }`; `match e { .c(x) => { S } _ => { E } }` |
 | `match` on a union | a branch on the tag, and access to the payload in the branch |
 | `match s { "a" => { A } _ => { E } }` | `if text.same(s, "a") { A } else { E }`, with `s` evaluated once |
-| `defer { D }`, `defer else { D }` | each exit of the block sets `way` to its number and goes to the end of the block; there `D` stands once, for `defer else` behind `if` over the numbers of the failing exits, the last `defer` first; then a `match` on `way` goes on. The value of a `return` is computed before |
+| `defer { D }`, `defer else { D }` | each exit of the block sets `way` to its number and goes to the end of the block; there `D` stands once, for `defer else` behind `if` over the numbers of the failing exits on which its values are still there, the last `defer` first; then a `match` on `way` goes on. The value of a `return` is computed before |
 | `with g = e { B }`, with `else { E }` | acquire, `B`, and the release as a `defer`; `E` stands once, behind a flag for the failure of the acquisition, for `time.limit` that of the end |
 | `x.f(a)` for a method | `T.f(&x, a)`, `T.f(&mut x, a)` or `T.f(x, a)` as `self` says |
 | `lock_when::[p](until: t)` | lock; while `p` fails: release, sleep on the word of the lock, lock |
@@ -5777,7 +5777,7 @@ no other instruction depends on it; the checker reads it, the compiler erases it
 | `memory.allocate...`, `pages.allocate`, `free` with the library's heap | `allocS`, `allocP`, `free` | core |
 | `block`, `make`, `take_apart`, a heap of the program | a cell carved out of a page's cell, with its own generation, and given back | X16 |
 | `place.replace`, `take`; `protect`, read-only sharing | `load`, `store`; `protect` | core |
-| the layout of an object in the core text | a layout number in the allocation line | X1 |
+| the layout of an object in the core text; a gap of it | a layout number in the allocation line; a field that holds zeros and that no line reads | X1 |
 | field and index access | `load`, `store` with `ty` and `width` | core for words, X4 for smaller and larger; X4 owes the race of two accesses that overlap at different widths |
 | pool, arena, slot, handle | one cell per object, or `allocS` from the supply; inside given memory X16 | core |
 | `atomic` load, store, `swap`, `fence` | `load`, `store`, `swap`, `fence` with an order | core |
@@ -5785,6 +5785,7 @@ no other instruction depends on it; the checker reads it, the compiler erases it
 | `locked`, `spin_locked`, `lock()` | `lock`, `unlock` with rank from `after`; `declare holdlimit` | core; preemption and interrupts X6 |
 | `try_lock`, `lock_until`, `rw_locked`, arrays of locks | lock instructions with status, mode and register name | X8 |
 | `queue.chain` | one cell for each processor with the first block of a list | X28 |
+| X29 | faults of a run | a function or a block that runs twice and compares, or three times and votes, with its inputs read again, and its stack, return addresses and code under a check; the size of the tag of `.authenticated` and the probability at which a change passes | kernels under radiation or where neighbouring rows of memory are disturbed |
 | `lock_when`, `wait_while`, `wake`; `published`, `readers.enter` | sleep and wake on a word; a grace period | X7; X9 |
 | `on start`, `on worker`, `start`, `wait` | `declare entry`, `declare domain`, `spawn st c d`, `join`, `stop`; a refused start is `st = 0` | core |
 | `per_context`; tasks, deques | a cell per context, whose guard is a check only; library code | core; library, with X2 and X7 |
@@ -5822,8 +5823,8 @@ no other instruction depends on it; the checker reads it, the compiler erases it
 | `on grid`, barriers, subgroups, scoped atomics | contexts per lane, group cells, a barrier of a scope | X12 |
 | `dispatch`, `ticket` | the command processor of libAB and a question | library |
 | matrix and texture units; graphics stages | device programs of libAB with the exact meaning | library, over X10 and X12 |
-| `protected` | the rows for faults, `declare faults`, checks in code | core |
-| labels | `declare consttime` and the row `dataIndependent`, which closes `.instruction_time` for the whole machine and run. What says how the frequency stands, and every open channel, need X25 | core; settings for parts of the program, or left in `user.run` and `guest.run`, X21: until then they stay on |
+| `protected` | the rows for faults, `declare faults`, checks in code | core; functions and blocks that repeat their work, and a bound for `.authenticated`, X29 |
+| labels | `declare consttime`; for `.instruction_time` the row `dataIndependent` or `declare opentiming`, for `.clock_frequency` the row `fixedFrequency` or `declare openfrequency`, of each two one, for the whole machine and run | core; settings for parts of the program, or left in `user.run` and `guest.run`, X21: until then they stay on |
 
 The extensions, in the order in which they are worth having:
 
@@ -5852,7 +5853,7 @@ The extensions, in the order in which they are worth having:
 | X22 | arguments of the outside | `declare os`, for a system or firmware, gives for each argument a number, a constant, or a cell to read, to write or to keep; a call that differs is refused | hosted programs with calls of their own |
 | X23 | ends of a key | a secret that two programs share names the end that seals; machine B refuses two that seal under one | two programs in one statement |
 | X24 | entries of a translation | the states empty, present, lent and leaving; each processor keeps an entry until it confirms, and an access by an old one is an event | mappers, code that is made executable |
-| X25 | how the channels stand | a new row `fixedFrequency` says that a cycle takes one time. A text with labels or operations under a key selects the row `dataIndependent` or has the line `declare opentiming`, and selects `fixedFrequency` or has `declare openfrequency`; `opentiming` opens the frequency too. Neither and both are refused. Loads that pass stores, and what is left in buffers and registers, stay closed for every such text. Constant time is stated over cycles with the first row and over seconds with both; with a line in place of a row, without what the open channel shows | every program with a label or an operation under a key; until then [`not-in-model`] |
+| X25 | what a load may see | a row `noStoreBypass`: no load passes an earlier store to its place, also not for a moment | programs with a label on a target that has neither a setting nor a barrier for it |
 | X28 | lists that are handed over | a cell that holds the first block of a list: one `swap` hands over this block and all that its owners reach, and an exchange with a new first block gives that block the old ones | `queue.chain`; until then [`not-in-model`] |
 | X26 | levels of interrupts | a mask with a level; delivery inside a handler of a lower level; a lock of level `.interrupt` raises the mask to the highest; time bounds count the handlers above | `nested: true`, `deadline:` of a handler; until then [`not-in-model`] |
 | X27 | parts that come, go or fail | a node with its own limit that appears and leaves when nothing of it is in use; an access that ends in the event *memory lost* for the holder of the page; an ability that holds on a set of processors | the first four rows of section 16.12 |
@@ -5908,7 +5909,8 @@ body. It is an operation of the library that needs a right, and there the list i
 ### 24.2 Abilities and promises
 
 *Ability*: the target can do it; without it the form is refused, or stands under `when`. *Promise*: a row of the
-catalogue in `core/Core/Trusted/Platform/Hardware.lean`; it is selected by `needs` or by the form that rests on it.
+catalogue in `core/Core/Trusted/Platform/Hardware.lean`, or one that comes there with the extension named beside it; it
+is selected by `needs` or by the form that rests on it.
 
 | Capability | Kind | Meaning or row |
 |---|---|---|
@@ -5924,15 +5926,15 @@ catalogue in `core/Core/Trusted/Platform/Hardware.lean`; it is selected by `need
 | `.confined`, `.isolated_memory`, `.partitioned` | promise | `confined`, `isolated`, `partitioned`; selected with devices, parties and isolated domains |
 | `.reliable_memory`, `.reliable_processor` | promise | `reliable`, selected without a fault policy; `reliableCompute`, always |
 | `.bounded_time`, `.monotonic_clock` | promise | `bounded`, `monotonicClock`; selected with limits and clock reads |
-| `.closed(c)`, for the channel `c` of section 13.1 | promise | `fixedFrequency` for `.clock_frequency`, X25; `dataIndependent` for `.instruction_time` |
+| `.closed(c)`, for the channel `c` of section 13.1 | promise | `fixedFrequency` for `.clock_frequency`; `dataIndependent` for `.instruction_time` |
 | `.closable(c)` | ability | the program or the system below it has a setting that closes `c`; the compiler uses it |
-| `.no_store_bypass` | promise | no load passes an earlier store to its place; needed for labels only where the architecture has neither a setting nor a barrier for it, on RISC-V (section 13.1) |
+| `.no_store_bypass` | promise | `noStoreBypass`, with X25: no load passes an earlier store to its place; needed for labels only where the architecture has neither a setting nor a barrier for it, on RISC-V (section 13.1) |
 | `.equal_time_compare` | promise | `compare` |
 | `.speculation_barrier`, `.speculation_follows_code`, `.buffer_sampling_off` | promise | rows of the same names |
 | `.time_flush` | promise | `timingFlush` |
 | `.lend_in_place(y)` | promise | `confined`, for the device or accelerator `y`: a unit stands before it (`transfers: .translated`), or the contract of the system says that it takes the right back. Every `lend` to a device selects it; one found at run time has it (17.1) |
 | `.device_coherent`, `.translation_flush` | promise | `dmaCoherent`, `iommuFlush` |
-| `.message_ordered`, `.interrupts_delivered` | promise | `messageOrdered`: a message comes after the earlier stores of its device (17.2); `lineDelivered`, selected by an entry `on interrupt` (16.3) |
+| `.message_ordered`, `.interrupts_delivered` | promise | `messageOrdered`, with X13: a message comes after the earlier stores of its device (17.2); `lineDelivered`, with X6, selected by an entry `on interrupt` (16.3) |
 | `.persist_atomic` | promise | `persistAtomic` |
 | `.random_source`, `.cryptography`, `.authentic_link` | promise | `freshRandom`, `crypto`, `authenticLink` |
 | `.no_signals`, `.no_crash`, `.multi_copy_atomic` | promise | `noSignals`, `noCrash`, `multiCopyAtomic` |
@@ -5966,6 +5968,8 @@ There is no assembly in Gabbro and no intrinsic of a compiler. These tasks have 
   start the work again and again and measures its seconds, or the power it takes, may then find out bits of a key, which
   has been done over a network. Order, addresses and numbers of cycles still tell nothing. The program file and the
   build report show it.
+- *A bound on guessing*, `declare guess` of the core text, is written by no program: how often a secret may be tried is
+  `times:` of its `reveal` (section 13.2), and how many values it has is seen from its type.
 - *Floats on labelled values*; *SHA-384*, and so the suites of TLS that need it: `std.crypto` has SHA-256.
 - *Writing back a whole cache*: `lend` and `persist` name what they maintain. *The guest side of a confidential
   machine*.
