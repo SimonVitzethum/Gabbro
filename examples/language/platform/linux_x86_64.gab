@@ -16,7 +16,7 @@
 
 declare linux_x86_64: platform(
     architecture: .x86_64, byte_order: .little, boot: .hosted, system: linux,
-    has: [.unaligned_access, .monotonic_clock], clock: .counter(scale: .own),
+    has: [.unaligned_access, .monotonic_clock, .atomic_exchange], clock: .counter(scale: .own),
     memory: .from_system(take: "mmap", arguments: [0, .bytes, 3, 0x22, 0xFFFF_FFFF, 0], give: "munmap"),
     ignored_signals: [13, 25], stop_signals: [2, 15],
     values: [value(name: "O_DIRECTORY", is: 0x1_0000)],
