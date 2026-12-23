@@ -37,7 +37,7 @@ Six ideas carry the language. Every rule in this document follows from them.
    change has types of its own, listed in section 7.3, and the rule ends only there. It holds for all types alike, so
    neither equal types nor another view of the same bytes make an exception.
 4. **What is decided costs nothing.** Clauses (`requires`, `ensures`, `invariant`, `assert`, `decreases`, `uses`,
-   `costs`) are decided by the checker and erased by the compiler. What a program cannot do is a fact that saves run
+   `costs`) are decided by the checker and erased by the compiler; one that shall run instead is written `check`. What a program cannot do is a fact that saves run
    time everywhere; nobody promises it, and nothing is undefined when someone is wrong (section 27).
 5. **What costs or can fail is written.** No operation checks, allocates, copies, locks, waits, dispatches indirectly or
    initialises without a word in the source that says so. A failure leaves a call only through `else` and `?`.
@@ -209,6 +209,7 @@ Section 3 has all words, marks, kinds and types in tables; with it every program
 | `when`, `needs` | `when target.has(c) { }` | selected at compile time; the ability the code asks of the hardware (5) |
 | `requires`, `ensures` | `ensures result < n` | what the caller owes; what holds after (7.1) |
 | `invariant`, `assert`, `decreases` | `invariant count <= N;` | what holds for every value or before every pass; what holds here; the measure by which a loop or recursion ends (7.2, 9.3) |
+| `check` | `check a *% b == 1 else { return; }` | the one clause that runs: a condition the checker could not decide (7.2) |
 | `forall`, `exists`, `in`, `sum_of` | `forall i in 0 ..< n: xs[i] < 9` | for every, for some; the sum of the terms; in clauses only (7.2) |
 | `uses`, `costs` | `uses lock table, wait` | what the function touches or waits for; its most steps (7.1) |
 | `on` | `fn main() on start(domain: app)` | an entry, started by the system, by `start`, by the hardware or by a dispatch (11.1); `for ... on` runs passes on several workers (9.4) |
@@ -243,6 +244,7 @@ be honoured is refused [`attribute-impossible`]. The last five are for the libra
 |---|---|
 | `@align(n)` | a field or static starts at a multiple of `n` bytes, and nothing else lies in the blocks of `n` bytes that it uses; `@align(target.cache_line)` keeps two contexts from disturbing each other |
 | `@size(n)`, `@bank(n)` | a layout has `n` bytes (6.6); a register that a mode bit of the device selects (17.1) |
+| `@clause_steps(n)` | behind the first word of a clause: the steps that may be taken to decide it (7.2) |
 | `@inline(.always)`, `@inline(.never)`, `@tail` | code generation of a function (7.5) |
 | `@constant_time` | the function takes labelled arguments: nothing in it takes longer for one value than for another (13.1); in an interface, every implementation has it |
 | `@opaque(.k)` | hides the contents of a type and states its kind; all such types are in section 3.4 |
@@ -269,7 +271,7 @@ An argument with `?` may be left out; `to p` stands behind the declaration.
 | `tag_context` | `both_sides?: bool, raw?: bool` | a purpose of tags (13.3) |
 | `traffic_keys` | `most?: usize, mine?: &[]u8, theirs?: &[]u8` | `to p`: keys for sealing that the party `p` knows too, as it hands them over or by the labels of a protocol for its two directions (13.3) |
 | `reveal` | `from_level: level_name, by: function, through?: channel_name, times?: u64, values?: u64, loss?: u32` | which function may lower a label, and how often (13.2) |
-| `policy` | `deterministic?: bool, faults?: fault_kind, hold_steps?: u64, instances?: u32, clause_size?: u64, constant_steps?: u64` | rules and limits for the whole program (6.3, 22.7, 7.4, 11.2, 13.5) |
+| `policy` | `deterministic?: bool, faults?: fault_kind, hold_steps?: u64, instances?: u32, clause_size?: u64, clause_steps?: u64, checks?: u32, constant_steps?: u64` | rules and limits for the whole program (6.3, 7.2, 7.4, 11.2, 13.5, 22.7) |
 | `workers` | `domain: domain, count: usize, stack: usize, tasks?: usize` | a pool of contexts; with `tasks` it runs tasks (9.4, 11.9) |
 | `driver[I: interface_name]` | `implementation?: I` | the value or static that serves a role: a device of the board, the heap, the pages, the scheduler (21.1, 16.11, 16.5) |
 | `platform[I: interface_name]` | those of section 21.1 | a board |
@@ -709,8 +711,8 @@ or passed as a `&mut self` receiver is declared `mut`, unless it is itself a `&m
 ### 7.2 The clause language
 
 A clause is an expression of type `bool` over parameters, locals, statics the function holds, `result`, `error` and
-`old(...)`. `assert p;` is a clause inside a body: decided there, then known. It never becomes a test and is the usual
-answer to [`clause-needed`]. `assert false;` states that its place is never reached and ends the path. In a clause
+`old(...)`. `assert p;` is a clause inside a body: decided there, then known. It never runs and is the usual answer to
+[`clause-needed`]. `assert false;` states that its place is never reached and ends the path. In a clause
 integers have no width: `a + b` cannot overflow, and `a as T` is `a`.
 
 ```gabbro
@@ -736,8 +738,41 @@ A clause adds, subtracts and compares numbers as it likes. It multiplies where o
 values, and otherwise only the usual laws of order are known. It speaks about all elements of an array, `forall i in 0
 ..< n: a[i] < b`, about two, `i <= j ==> a[i] <= a[j]`, about their sum, and about bit patterns of words. It calls
 functions of the program that have no effect and no loop. Section 22.7 has the exact set; the rest is refused
-[`clause-undecidable`]. A refused clause comes with values that break it: [`requires-unproven`] at a call,
+[`clause-form`]. A false clause is refused with values that break it: [`requires-unproven`] at a call,
 [`ensures-unproven`] at a return, [`assert-unproven`], [`invariant-broken`] where others see the value.
+
+**The step limit.** Deciding one clause takes at most the `clause_steps` of the policy, counted alike on every machine.
+One that is not decided by then is refused by that name, with the steps taken [`clause-undecided`], and never called
+false. A clause that is worth more says so behind its first word, `assert @clause_steps(40_000_000) p;`, and the build
+report shows it.
+
+**The exception: a clause that runs.** `check p else { ... }` is for a condition that always holds as far as the author
+knows, and that the checker cannot decide:
+
+```gabbro
+/// The inverse of an odd number modulo 2^64.
+pub fn inverse_of(n: u64) -> u64 else Failed
+    requires n % 2 == 1
+    ensures n *% result == 1
+{
+    let mut x = n;
+    for i in 0 ..< 5 { x = x *% (2 -% n *% x); }
+    check n *% x == 1 else { return else Failed(); }
+    return x;
+}
+```
+
+| The checker finds `p` | Then |
+|---|---|
+| true | no code is made, and the report calls the `check` needless |
+| false for some values | it is refused with them [`assert-unproven`]: what data may make false is tested by an `if` |
+| undecided within the limit, or outside section 22.7 | `p` runs. If it is false the block does, which leaves [`handler-falls-through`]; after it `p` is known, as after an `if` |
+
+`p` holds only what code can compute, so no `old`, `written`, `given` and the like [`check-impossible`], and nothing
+labelled [`secret-timing`]. A quantifier runs as a loop over its range, numbers have no width there either, and what it
+reads is proven as in any expression. The steps count in `costs`. No other clause ever runs and the compiler adds none; a
+caller may write a `check` before a call. Each stands in the build report with its cost, and `checks: n` of the policy
+is the most a program may have, 0 for none [`check-limit`].
 
 ### 7.3 Borrows
 
@@ -1636,7 +1671,7 @@ pub record Ring[T: type, N: usize] {
 ```
 
 `ring(a, from, to)` is the set of places `a[k % a.len]` for `k` counted from `from` up to `to` with wrap-around; the
-length of `a` is a power of two [`clause-undecidable`]. `given(P, a)` reads: the places `P`, taken at a value of `a`,
+length of `a` is a power of two [`clause-form`]. `given(P, a)` reads: the places `P`, taken at a value of `a`,
 belong to the context that reads this value; they were handed over by the store that wrote it. A set `P` is a place, an
 array part or a `ring`. `given_empty(P, a)` hands over places without contents: whoever gets them writes them first, and
 gives them away again after moving the value out. So the elements may be linear, and no element is initialised or
@@ -3751,7 +3786,7 @@ pub fn slice.place[T: plain](self: &mut []T, starts: &offsets, block: usize, ran
         -> lent[offsets, D, .read_write] else OutOfMemory
     ensures result.blocks == blocks && result.serves(queue.device) uses allocate;
 /// For sums that come back from a device: tests that none is less than the one before.
-pub fn offsets.check(sums: own[[]u32, pages]) -> own[offsets, pages] else Rejected[own[[]u32, pages]]
+pub fn offsets.from_sums(sums: own[[]u32, pages]) -> own[offsets, pages] else Rejected[own[[]u32, pages]]
     requires sums.len > 0 ensures result.blocks == old(sums.len) - 1 costs 800 + 16 * sums.len;
 @field pub fn offsets.blocks(self: &offsets) -> usize;
 pub fn appender.of(xs: own[[]T, pages]) -> own[Self, pages];
@@ -4075,7 +4110,7 @@ lane: two lanes of a group with one bucket differ in the rank, and lanes with an
 [`passes-conflict`]. Ranks from two calls of `rank_by` do not differ in this sense, and no lane gets the rank of
 another, since a rank is not plain. The result is deterministic. `xs.parts(&starts)` gives the blocks to the passes of a
 `for ... on` on the processor. Sums that a device wrote prove nothing there: `take_back` returns them as `[]u32`, of
-which `offsets.check` makes `offsets` again by one pass.
+which `offsets.from_sums` makes `offsets` again by one pass.
 
 **By reserving.** `appender[T]` is an array with an atomic counter, from which each lane reserves elements that nobody
 else gets, `let place = kept.reserve(1) else { return; }`; one that it does not write keeps what it held. Their order
@@ -4294,7 +4329,7 @@ documents the declaration after it. Comments are not part of the syntax tree; th
 
 A number has no suffix; its type comes from where it is used. In `0 ..< n` the zero is an `INT`.
 
-Of the 52 reserved words (section 3.1) the five that only join two parts, `at`, `to`, `from`, `after` and `on`, are
+Of the 53 reserved words (section 3.1) the five that only join two parts, `at`, `to`, `from`, `after` and `on`, are
 names as well, `span.from`: they stand only where a part is complete and no name could follow. There are no other words
 with grammatical meaning. The names of standard types and operations (`u32`, `atomic`, `locked`, `.acquire`) are
 ordinary identifiers of the module `std.core`, which every module sees; one declared again is refused [`name-shadowed`].
@@ -4323,11 +4358,11 @@ static_item     = "static" IDENT ":" type [ "after" path { "," path } ] "=" expr
 type_item       = "type" IDENT [ generic_params ] "=" ( type | fn_type ) ";" ;
 fn_type         = "fn" signature ;
 record_item     = "record" IDENT [ generic_params ] ( ";" | "{" { member } "}" ) ;
-member          = "invariant" expr ";" | { attribute } [ "pub" ] IDENT ":" type ";" ;
+member          = "invariant" clause ";" | { attribute } [ "pub" ] IDENT ":" type ";" ;
 union_item      = "union" IDENT [ generic_params ] [ ":" type ] "{" { case } "}" ;
 case            = IDENT [ "(" params ")" ] [ "=" expr ] ";" ;
 layout_item     = "layout" IDENT [ generic_params ] "{" { place } "}" ;
-place           = "invariant" expr ";"
+place           = "invariant" clause ";"
                 | { attribute } IDENT ":" type "at" expr ( ";" | "{" { place } "}" ) ;
 interface_item  = "interface" IDENT [ generic_params ] "{" { interface_part } "}" ;
 interface_part  = { attribute } "fn" IDENT [ generic_params ] signature ";" | "const" IDENT ":" type ";"
@@ -4344,8 +4379,9 @@ generic_param   = IDENT ":" ( "type" | name_type { "+" name_type } ) ;
 signature       = "(" [ params ] ")" [ "->" result ] [ "else" type ] clauses ;
 params          = param { "," param } ;  param = IDENT ":" type ;
 result          = ( type | "(" params ")" ) [ "from" path { "," path } ] ;
-clauses         = [ "on" expr ] { "requires" expr } { "ensures" [ "else" ] expr } [ "uses" use { "," use } ]
-                  [ "costs" arguments ] [ "decreases" expr ] [ "needs" expr { "," expr } ] ;
+clauses         = [ "on" expr ] { "requires" clause } { "ensures" [ "else" ] clause } [ "uses" use { "," use } ]
+                  [ "costs" arguments ] [ "decreases" clause ] [ "needs" expr { "," expr } ] ;
+clause          = [ "@" IDENT "(" arguments ")" ] expr ;
 use             = IDENT [ use_place ] ;  use_place = IDENT { "." IDENT | "[" expr "]" } ;
 ```
 
@@ -4400,7 +4436,7 @@ error, and so is `lend x to y for .read?`: that is `(lend x to y for .read)?`.
 ```ebnf
 block           = "{" { statement } "}" ;
 statement       = let_stmt | attributed | if_stmt | match_stmt | with_stmt | when_stmt | loop_stmt | block
-                | "defer" block | "assert" expr ";" | return_stmt | ( "break" | "continue" ) [ IDENT ] ";"
+                | "defer" block | "assert" clause ";" | "check" clause "else" block | return_stmt | ( "break" | "continue" ) [ IDENT ] ";"
                 | expr ( assign_op tail | end ) ;
 attributed      = attribute { attribute } ( let_stmt | loop_stmt ) ;
 let_stmt        = "let" binding [ ":" type ] ( ";" | "=" tail ) ;
@@ -4419,7 +4455,7 @@ with_stmt       = "with" guard { "," guard } block [ "else" [ IDENT ] block ] ;
 guard           = [ IDENT "=" ] expr ;
 loop_stmt       = [ IDENT ":" ] ( "while" expr | "for" binding "in" source [ "on" expr ] | "loop" )
                   { loop_clause } block [ "else" block ] ;
-loop_clause     = "bounded" expr | "invariant" expr | "decreases" expr ;
+loop_clause     = "bounded" expr | "invariant" clause | "decreases" clause ;
 ```
 
 **One semicolon rule.** A statement or declaration ends with `;` unless its last token is `}`. Lists have no comma after
@@ -4491,7 +4527,7 @@ with the expected type; what is still open is written with `::[...]` [`type-need
 ### 22.7 The admitted clauses
 
 A clause (section 7.2) is an expression of this grammar. It is read over syntax trees, so it needs no rule for grouping.
-A clause outside it is refused with the smallest expression that leaves it [`clause-undecidable`].
+A clause outside it is refused with the smallest expression that leaves it [`clause-form`].
 
 ```ebnf clause
 formula     = formula ( "&&" | "||" | "==>" ) formula | "!" formula | truth | property
@@ -4531,15 +4567,25 @@ every type, linear ones too, and is `==` for those without floats. Four side con
    - `a * b` lies between the smallest and the largest product of the bounds of `a` and of `b`, and `a / b` likewise for
      `a >= 0`, `b > 0`; the bounds of a number are the smallest and largest value that the linear facts give it;
    - for `n > 0`: `a == (a / n) * n + a % n`, `0 <= a % n < n`, and for `a >= 0` also `a % n <= a` and `a / n <= a`.
-   What needs more is refused [`clause-undecidable`].
+   Sums are multiplied out first, so `a * (b + c)` is `a * b + a * c`. Of a `*%` of two unknown words of more than 32
+   bits only the laws of a ring are known: both sides are brought into one normal form.
 4. The summand of a `sum_of` reads arrays at the index as a `body` does, or is a constant, `select(p, 1, 0)` to count.
 
-**The procedures.** A verification condition is one goal with the facts known at its place. There is one for each goal,
+**One procedure.** A verification condition is one goal with the facts known at its place. There is one for each goal,
 never one for each way to it: where ways meet, a variable that they leave with different values becomes a new unknown
-`x` with the fact `p ==> x == v` for each way, `p` its condition, and the other facts of a way stand under its `p`. The
-condition is split into parts by the theory of its terms; parts share only equalities between numbers.
+`x` with the fact `p ==> x == v` for each way, `p` its condition, and the other facts of a way stand under its `p`. One
+search decides it, whatever kinds of terms it mixes:
 
-| Part | Theory | Procedure | Bound, `m` the size of the condition |
+1. It looks for values that make the facts true and the goal false. The comparisons, equalities and properties in the
+   condition are its *literals*; it takes them in the order of the text, first as true, then as false, and draws what
+   one forces at once.
+2. After each choice every part of the table below looks for a contradiction among the literals of its kind, and hands
+   the equalities and bounds of numbers that follow to the others. A scalar that is a `number` here and a `word` there,
+   as `x` in `x & 7 == 0 && x + 8 <= n`, is for the numbers the sum of its bits, `2^i * b_i`, each 0 or 1.
+3. Where all literals are chosen without a contradiction, the parts give a value to each unknown. The condition is
+   computed with these values and exact arithmetic, every product, word and sum in it.
+
+| Kind of term | Theory | Procedure | Bound, `m` the size of the condition |
 |---|---|---|---|
 | comparisons of `x`, `x + n`, `x - y` | difference logic | shortest paths | `m^3` |
 | other `number` | linear integer arithmetic | cuts and branching over at most `v` variables | `2^(c * v * log m)` |
@@ -4551,38 +4597,36 @@ condition is split into parts by the theory of its terms; parts share only equal
 | `elements`, `distinct` | multisets with cardinality | reduction to linear arithmetic | as linear arithmetic |
 | `ring`, `given` | intervals on a circle of `2^w` places | comparison of end points by bit vectors | `t^2` comparisons |
 
-Within its theory every procedure proves the condition or gives values that break it. Three more rules:
+There are three answers, and no fourth:
 
-- An array that a two-index property speaks about and that also stands in `sum_of`, `elements` or `distinct` needs both
-  theories at once. The condition then consists of the goal and the facts of the goal's own theory. If it does not hold,
-  the report names the facts left aside [`clause-mixed`]; an `assert` of the needed consequence is the repair.
-- Where a scalar stands in a `number` and in a `word`, as `x` in `x & 7 == 0 && x + 8 <= n`, the parts of the condition
-  that reach it are all read as words of as many bits as their ranges need. When the unknowns of these parts have more
-  than 512 bits together, the condition is refused with the name of the scalar [`clause-mixed`].
-- What is too large follows from the condition, never from the work of a checker. After functions are unfolded and short
-  ranges written out, the size is the sum over the different expressions in it, two being the same when their texts are:
+| Answer | When | Then |
+|---|---|---|
+| it holds | every choice ended in a contradiction | accepted |
+| it is false | computed with the values that were found, it is | refused with them, by the name of its clause (section 7.2) |
+| not decided | the steps are used up; or values were found that do not break it, and no others do | [`clause-undecided`] with the steps, or with the terms at which the search knew too little, and a hint at an `assert` of what is missing and at `check` |
 
-  | Expression | Adds |
-  |---|---|
-  | a path, a constant, a sum, a difference, a comparison of numbers or values, a connective, `select`, `given` | 1 |
-  | `*`, `/`, `%` with a constant; with a number of `k` possible values; otherwise | 1; `k`; the number of all such products and quotients |
-  | a comparison or operation of words of `w` bits; a shift by an unknown amount; `*%` of two unknown words | `w`; `8 * w`; `w * w` |
-  | a property with a guard and body of size `b`, for one index; for two | `t * b`; `t * t * b`, `t` the different indices at which the condition reads its arrays, plus the two bounds |
-  | `sum_of`, `elements`, `distinct` | `2^p`, `p` the different conditions that the condition puts on one element |
+Without the limit the third answer has only two sources: a product of two unknowns (rule 3), and an array that stands
+both in a property with two indices and in a `sum_of`, `elements` or `distinct`, whose theories share more than numbers.
 
-  Above the `clause_size` of the policy it is refused with its size [`clause-too-large`]; any other is decided, however
-  long a checker needs. One that is stopped before its answer has accepted nothing.
+**Limits** follow from the text, never from the clock or memory of a checker. A *step* is a literal chosen or taken
+back, a coefficient written, a pair of terms or index terms compared, or a bit of a word visited. The search is a
+function of the condition and nothing else, so every checker takes the same steps. A condition is refused before the
+search [`clause-too-large`] where, functions unfolded and short ranges written out, it has more than the `clause_size`
+of the policy in different expressions, 256 unknown numbers, 4096 bits of unknown words, 64 index terms `t` for a
+property with one index or 32 for one with two, or 8 predicates `p`. The report names the most expensive conditions.
 
 **Numbers without width on a machine with words.** Every `number` has a range that follows from the types of its parts.
 The core text of a clause represents it by as many words as that range needs, at most four, so no intermediate result
-wraps; a clause whose range needs more than 255 bits is refused [`clause-undecidable`]. `old(e)` is saved at the entry
-of the function, a quantifier is a loop over its range. The compiler erases all of it (section 23).
+wraps; a clause whose range needs more than 255 bits is refused [`clause-form`]. `old(e)` is saved at the entry
+of the function, a quantifier is a loop over its range. The compiler erases all of it but a `check` that was not decided
+(section 23).
 
 ### 22.8 What is inferred
 
 The candidates and the procedure are fixed, so two checkers accept the same programs. Nothing is inferred across
 modules; the `pub` clauses are all that is known there. What a policy leaves out is `hold_steps: 100_000`, `instances:
-4096`, `clause_size: 1_000_000` and `constant_steps: 10_000_000`; an entry without `stack:` gets what it needs.
+4096`, `clause_size: 10_000`, `clause_steps: 1_000_000`, `constant_steps: 10_000_000` and `checks` without a limit; an
+entry without `stack:` gets what it needs.
 
 **Loops.** For a loop let `V` be the integer variables that a pass changes and `T` the terms *value of `v` before the
 loop*, the operands of the comparisons in the loop's condition, `xs.len` for every array indexed in the loop, and the
@@ -4648,7 +4692,8 @@ its theorem states that both mean the same. Spans of the result point at the ori
 "Instr" is `core/Core/Trusted/Instr.lean`; "declare" is a line of `core/Core/Trusted/Decl/Text.lean`.
 
 Clauses become core code that computes a value and ends in `assert`. It writes only registers and cells of its own, so
-no other instruction depends on it; the checker reads it, the compiler erases it, and no bound of steps counts it.
+no other instruction depends on it; the checker reads it, the compiler erases it, and no bound of steps counts it. A
+`check` that was not decided is an ordinary `branch` over the code of its condition, and stays.
 
 | Clause form | Core code | Status |
 |---|---|---|
@@ -5237,7 +5282,7 @@ parallel and is reused until the text or an interface it uses changes. All of it
 | Feature | Cost |
 |---|---|
 | ownership and borrows | `n` times the borrows alive at one time; one query for two indices of one array |
-| clauses | one condition for each goal, however many ways lead to it; the bounds of section 22.7; a condition has at most the `clause_size` of the policy, and only the exponents of that table can make it slow |
+| clauses | one condition for each goal, however many ways lead to it; each at most its `clause_steps`, a million unless the source says more |
 | loop invariants | the candidates of section 22.8, at most `v * t` for each loop, each removed at most once |
 | ranges and overflow; disjointness of passes and lanes | one bounded query for each operation that ranges leave open; one for each pair of accesses to one array in a phase |
 
@@ -5288,14 +5333,16 @@ the error; for a generic instance or a derived form also the chain of spans from
 | `layout-outside` | a field beyond the size of its layout |
 | `invariant-broken` | an invariant that may not hold where the value becomes visible |
 | `clause-needed` | a private function or loop for which inference finds no sufficient clause; the span is the place for it |
-| `clause-undecidable` | a clause outside the clause grammar; the span is the smallest expression that leaves it |
-| `clause-mixed` | a goal that would need facts of two theories about one array or one large scalar; the report lists the facts left aside |
-| `clause-too-large` | a condition larger than the declared `clause_size` |
+| `clause-form` | a clause outside the grammar of section 22.7; the span is the smallest expression that leaves it |
+| `clause-undecided` | a clause that was not decided within its steps; the report gives the steps taken, or the terms at which the search knew too little |
+| `clause-too-large` | a condition larger than the declared `clause_size`, or above a limit of section 22.7 |
+| `check-impossible` | a `check` of what only clauses have, or code cannot compute |
+| `check-limit` | more `check`s than the policy allows |
 | `contract-missing` | a `pub` function that needs a clause it does not state |
 | `contract-mismatch` | a function or implementation that does not conform to the contract of the type or interface |
 | `requires-unproven` | a call whose `requires` may be false |
 | `ensures-unproven` | a return at which `ensures` may be false, or a body that may take more than its `costs` |
-| `assert-unproven` | an `assert` that may be false |
+| `assert-unproven` | an `assert` or a `check` that is false for some values |
 | `unknown-use` | an item of `uses` with an unknown first word |
 | `out-unwritten` | an `&out` parameter that is not written completely |
 | `borrow-conflict` | a use of a place that is borrowed exclusively, or a change of one that is borrowed |
@@ -5313,7 +5360,7 @@ the error; for a generic instance or a derived form also the chain of spans from
 | `no-measure` | a loop or recursion without a decreasing measure or bound |
 | `stack-too-small` | an entry whose stack need exceeds its stack |
 | `failure-unhandled` | a call that can fail without `else` or `?` |
-| `handler-falls-through` | a handler after `let` or an assignment that reaches its end |
+| `handler-falls-through` | a handler after `let` or an assignment, or the block of a `check`, that reaches its end |
 | `statement-unreached` | a statement that no way reaches, after `return`, `break`, `continue` or a call that never returns |
 | `defer-leaves` | a `defer` block that leaves itself by `return`, `break` or `continue` |
 | `guard-escapes` | a guard that is stored, returned or passed on |

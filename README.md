@@ -26,9 +26,10 @@ contracts and invariants, time and memory bounds, isolation and information flow
 supported target.
 
 The checker decides everything that can be written: every clause lies in a decidable clause language and is decided
-completely — true, and the program is accepted; false, and it is refused with a counterexample. There are no run-time
-checks of clauses, no `unsafe`, no integer → pointer casts and no assembly; memory from outside comes as a region,
-never from a number.
+completely — true, and the program is accepted; false, and it is refused with a counterexample; not decided within the
+step limit the program states, and it is refused by that name. No clause is checked at run time unless the program writes
+that check itself, with the path taken when it fails. There is no `unsafe`, no integer → pointer cast and no assembly;
+memory from outside comes as a region, never from a number.
 
 What acceptance means is one statement in Lean, the **goal theorem** `GabbroGoal`: for every program text the checker
 accepts and every run of it, on every machine of the model, every guarantee holds. Any run of an accepted program that
