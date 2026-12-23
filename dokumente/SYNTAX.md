@@ -1132,10 +1132,10 @@ is handled.
 
 `defer { ... }` runs its block when the enclosing block is left, on every exit, the last one first. `defer else { ... }`
 runs only when a failure leaves the block, by `return else` or `?`: it takes back what a function has begun and cannot
-finish, on each way for the values that are still there, so one that was handed on is no longer its concern. Both
-contain no `return`, `break` or `continue` out of themselves [`defer-leaves`]. The value of a `return` is computed
-before they run. What a `defer` consumes counts as consumed, for `defer else` on the ways that fail; on the others it is
-handed on:
+finish, on each way on which the values that it ends are still there. One that was handed on is no longer its concern;
+if only some of them were, the block is refused [`used-after-move`] and becomes two. Both contain no `return`, `break`
+or `continue` out of themselves [`defer-leaves`]. The value of a `return` is computed before they run. What a `defer`
+consumes counts as consumed, for `defer else` on the ways that fail; on the others it is handed on:
 
 ```gabbro
 use std.memory;
@@ -3554,10 +3554,10 @@ pub fn table.take(self: &mut table, i: usize) -> stale else NoTable requires i <
 | `fn f() on interrupt(line: .unmaskable, stack: n)` | cannot be held off; see below |
 
 The compiler generates vectors, frames, the acknowledgement and the end of the interrupt. A handler runs with interrupts
-off, may hold and wait for what section 11.2 says, and has a bound (section 22.8). A way that ends in a call of type
-`never`, such as one that stops the machine after an error, returns to nobody, so its waits and steps are not counted;
-the entry `.fatal` consists of such ways. `priority` says which waiting line comes first and what `cpu.priority(p)`
-holds off. A handler hands work on through an atomic or `wake`. A line has one handler [`line-twice`].
+off and has a bound (section 22.8); which locks it takes, and that it never waits, is in section 11.2. A way that ends
+in a call of type `never`, such as one that stops the machine after an error, returns to nobody, so its waits and steps
+are not counted; the entry `.fatal` consists of such ways. `priority` says which waiting line comes first and what
+`cpu.priority(p)` holds off. A handler hands work on through an atomic or `wake`. A line has one handler [`line-twice`].
 
 **Levels.** No line interrupts a handler unless it is `nested: true`; then those of higher `priority` do, and need
 `.interrupt_priorities`. Such a handler is given no `quiet` and takes one for a section, `with q =
