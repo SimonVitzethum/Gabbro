@@ -66,7 +66,7 @@ pub fn value_of(tree: &arena[Formula], at: item[Formula]) -> u64 else Failed
     decreases at.index
 {
     match tree.get(at)? {
-        .number(value) => { return value; }
+        .number(value) => { return *value; }
         .pair(operation, left, right) => {
             if left.index >= at.index || right.index >= at.index { return else Failed(); }
             let a = value_of(tree, *left)?;
@@ -84,7 +84,7 @@ fn write(tree: &arena[Formula], at: item[Formula], line: &mut List[u8]) -> unit 
     decreases at.index
 {
     match tree.get(at)? {
-        .number(value) => { text.append_integer(line, value)?; }
+        .number(value) => { text.append_integer(line, *value)?; }
         .pair(operation, left, right) => {
             if left.index >= at.index || right.index >= at.index { return else Failed(); }
             line.append("(")?;

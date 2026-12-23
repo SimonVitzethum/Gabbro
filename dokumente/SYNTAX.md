@@ -37,9 +37,9 @@ Six ideas carry the language. Every rule in this document follows from them.
    change has types of its own, listed in section 7.3, and the rule ends only there. It holds for all types alike, so
    neither equal types nor another view of the same bytes make an exception.
 4. **What is decided costs nothing.** Clauses (`requires`, `ensures`, `invariant`, `assert`, `decreases`, `uses`,
-   `costs`) are decided by the checker and erased by the compiler; one that shall run instead is written `check`. What a
-   program cannot do is a fact that saves run time everywhere; nobody promises it, and nothing is undefined when someone
-   is wrong (section 27).
+   `costs`) are decided by the checker and erased by the compiler; only a `check` may run, and only if the checker
+   cannot decide it. What a program cannot do is a fact that saves run time everywhere; nobody promises it, and nothing
+   is undefined when someone is wrong (section 27).
 5. **What costs or can fail is written.** No operation checks, allocates, copies, locks, waits, dispatches indirectly or
    initialises without a word in the source that says so. A failure leaves a call only through `else` and `?`.
 6. **The outside is not believed.** What another program, a device, a host or a fault delivers is a value of its type
@@ -362,8 +362,9 @@ clauses and the layouts, statics and lock order they mention, so a change of a b
 
 **Names.** A name is looked up in this order: locals and parameters, generic parameters, declarations of the module,
 names brought by `use`, `std.core`; one that none has is refused [`name-unknown`]. A local is known from its declaration
-to the end of its block. It may hide a name of `std.core`, and no other name known there [`name-twice`]. The name of a
-module counts only before a `.`. The order of declarations in a module has no meaning.
+to the end of its block. Names of `std.core` may be hidden, by a local and by a declaration of the module; no other name
+that is known there may [`name-twice`]. The name of a module counts only before a `.`. The order of declarations in a
+module has no meaning.
 
 **Configurations.** `when c { ... } else { ... }` selects declarations or statements at compile time, by facts of
 `std.target` and flags; a condition on a run-time value is refused [`when-not-constant`]:
@@ -382,12 +383,15 @@ the flag values. Each branch is checked once under its condition, and its names 
 **Capabilities.** `needs c;` states that a module needs the ability, instruction or promise `c` of section 25; `fn
 f(...) needs c` states it for one function. On a target without `c` the module, or the call of `f`, is refused
 [`capability-missing`] unless it stands under `when target.has(c)`, a fact of the image, or `if cpu.has(c)`, a fact of
-the processor that runs it; to test once instead of at every call, a program stores a function value (section 7.5). A
-promise about the hardware (`.device_coherent`, `.persist_atomic`) becomes the row of the catalogue it names; a program
-can rely on no other hardware fact. What depends on a board stands in a platform description (section 21.1).
+the processors: it is true only where all have `c` on which the context may run. To test once instead of at every call,
+a program stores a function value (section 7.5). A promise about the hardware (`.device_coherent`, `.persist_atomic`)
+becomes the row of the catalogue it names; a program can rely on no other hardware fact. What depends on a board stands
+in a platform description (section 21.1).
 
 ```gabbro
 // std/target.gab
+pub const address_bits: u32;           // 64 on x86-64, AArch64 and RISC-V
+pub const half: usize = 1 << (address_bits - 1);  // Above every length
 pub const cache_line: usize;
 pub const vector_bytes: usize;
 pub fn has(c: capability) -> bool;
@@ -401,7 +405,7 @@ pub fn flag(name: &[]u8, default: bool) -> bool;
 | Type | Meaning |
 |---|---|
 | `bool`, `unit`, `never` | truth value; the type with one value; the type of a call that does not return |
-| `u1` ... `u128`, `i2` ... `i128`, `usize`, `isize` | integers of that many bits; `usize` has the width of an address, 64 bits on every target |
+| `u1` ... `u128`, `i2` ... `i128`, `usize`, `isize` | integers of that many bits; `usize` has the width of an address of the target, `target.address_bits` |
 | `u32 in 0 ..< N` | an integer with a range; the range is part of the type |
 | `f16`, `bf16`, `f32`, `f64` | IEEE 754 binary floating point |
 | `f8`, `f8_wide` | floats of 8 bits, both with `-0.0`: 4 exponent and 3 fraction bits, up to 448, one NaN of each sign and no infinity; 5 and 2, with infinities and NaNs as in IEEE 754; elements of matrices, only converted and stored elsewhere |
@@ -601,7 +605,7 @@ union Request: u8 {
 
 fn blocks(r: &Request) -> u64 {
     match r {
-        .read(count) | .write(count) => { return count as u64; }
+        .read(count) | .write(count) => { return *count as u64; }
         .flush => { return 0; }
     }
 }
@@ -610,9 +614,11 @@ fn blocks(r: &Request) -> u64 {
 A union value is one case with its fields. `: u8` and `= 1` fix the tag for storage and wire; without them the compiler
 chooses, and uses unused values of a field where possible. A pattern `.name(a, b)` binds the fields `a` and `b`, and
 `.name(a: x)` the field `a` to the name `x`; the only field of a case is bound under any name, `.name(x)`. A name that
-is no field is refused [`name-unknown`]; a field that is left out holds nothing linear [`value-leaked`]. `match` covers
-every case [`match-incomplete`], no case twice [`match-overlap`]; `_` matches the rest and is refused when nothing is
-left. Integers match literals and ranges. A field of a case is reached only through `match`.
+is no field is refused [`name-unknown`]; a field that is left out holds nothing linear [`value-leaked`]. A `match` on a
+value binds the fields as values, one on a borrow, as `r` here, binds borrows of the fields, `&mut` ones behind a
+`&mut`: `*count` is the number. `match` covers every case [`match-incomplete`], no case twice [`match-overlap`]; `_`
+matches the rest and is refused when nothing is left. Integers match literals and ranges. A field of a case is reached
+only through `match`.
 
 `.name` is short for `T.name` where the expected type `T` is known: arguments, assignments with a declared type,
 patterns, returns. Elsewhere the type is written: `Request.flush`. `optional[T]` is the union `some(value: T)`, `none`.
@@ -660,8 +666,8 @@ Bytes become a typed value in one way: `decode::[L](bytes) -> &L else Malformed`
 ### 6.7 Arrays and slices
 
 `[N]T` is a value of `N` elements; `[a, b, c]` and `[v; N]` build it. `xs.len` is its length. No object is larger than
-half the address space, so a length and a `size_of` lie below `1 << 63` and the sum of two never overflows. `&xs[a ..<
-b]` borrows a part. `xs.split(n) -> (left: ..., right: ...)` gives two disjoint parts of a borrow to read,
+half the address space, so a length and a `size_of` lie below `target.half` and the sum of two never overflows. `&xs[a
+..< b]` borrows a part. `xs.split(n) -> (left: ..., right: ...)` gives two disjoint parts of a borrow to read,
 `xs.split_mut(n)` of a `&mut` slice, `xs.swap(i, j)` exchanges two elements, `xs.get(i) else ...` tests.
 `xs.copy_from(&ys)` copies, decided or refused when the lengths may differ [`length-mismatch`]; `xs.fill(v)` fills;
 `xs.move_within(source: a, target: b, count: n)` copies overlapping parts. `[v; N]` evaluates the constant expression
@@ -763,11 +769,12 @@ fn Accounts.move(self: &mut Accounts, source: usize, target: usize, amount: u64)
 ```
 
 A clause adds, subtracts and compares numbers as it likes. It multiplies where one factor is a constant or has few
-values, and otherwise only the usual laws of order are known. It speaks about all elements of an array, `forall i in 0
-..< n: a[i] < b`, about two, `i <= j ==> a[i] <= a[j]`, about their sum, and about bit patterns of words. It calls
-functions of the program that have no effect and no loop. Section 22.7 has the exact set; the rest is refused
-[`clause-form`]. A false clause is refused with values that break it: [`requires-unproven`] at a call,
-[`ensures-unproven`] at a return, [`assert-unproven`], [`invariant-broken`] where others see the value.
+values. It speaks about all elements of an array, `forall i in 0 ..< n: a[i] < b`, about two, `i <= j ==> a[i] <= a[j]`,
+about their sum, and about bit patterns of words. It calls functions of the program that have no effect and no loop.
+Section 22.7 has the exact set; the rest is refused by its form [`clause-form`], such as a product of two unknown
+numbers: the extents of a matrix are those of its `view`. A false clause is refused with values that break it:
+[`requires-unproven`] at a call, [`ensures-unproven`] at a return, [`assert-unproven`], [`invariant-broken`] where
+others see the value.
 
 **The step limit.** Deciding one clause takes at most the `clause_steps` of the policy, counted alike on every machine.
 One that is not decided by then is refused by that name, with the steps taken [`clause-undecided`], and never called
@@ -794,7 +801,7 @@ pub fn inverse_of(n: u64) -> u64 else Failed
 |---|---|
 | true | no code is made, and the report calls the `check` needless |
 | false for some values | it is refused with them [`assert-unproven`]: what data may make false is tested by an `if` |
-| undecided within the limit, or outside section 22.7 | `p` runs. If it is false the block does, which leaves [`handler-falls-through`]; after it `p` is known, as after an `if` |
+| undecided within the limit, or refused as `clause-form` | `p` runs. If it is false the block does, which leaves [`handler-falls-through`]; after it `p` is known, as after an `if` |
 
 `p` holds only what code can compute, so no `old`, `written`, `given` and the like [`check-impossible`], and nothing
 labelled [`secret-timing`]. A quantifier runs as a loop over its range, numbers have no width there either, and what it
@@ -916,7 +923,8 @@ pub interface Sink { fn write(self: &mut Self, bytes: &[]u8) -> unit else Reject
 fn greet(target: &mut dyn Sink) -> unit else Rejected[usize] { target.write("hello\n")?; }
 ```
 
-There are no closures, because they would hide a borrow, an owner or an allocation; a record with an interface serves.
+There are no closures, because they would hide a borrow, an owner or an allocation. A function of the library that takes
+a function takes its context beside it (`_with`, section 7.6); elsewhere a record with an interface serves.
 
 Recursion has a measure that decreases [`no-measure`] and thereby a stack bound; the stack need of every entry is
 decided and fits its stack [`stack-too-small`]. In a function marked `@tail` every `return f(x);` compiles to a jump; it
@@ -934,8 +942,11 @@ complete; about computation they are a beginning, which any program continues (s
   stands for `T`, `size_of::[T]()` is the size of all its elements. `costs_of::[F]()` is the bound of a function given
   as a parameter; one of an interface what the body costs.
 - `// also: g, h` behind a signature declares `g` and `h` with the same one.
-- A function that makes an `&` from the `&` of a slice, a view or `pages` is there a second time, with `_mut` behind its
-  name and `&mut` in the place of both, `split_mut`.
+- A function that makes an `&` from the `&` of a slice, a view, `pages`, an arena or a pool is there a second time, with
+  `_mut` behind its name and `&mut` in the place of both: `split_mut`, `get_mut`.
+- A function with a parameter `F: function` that calls `F` is there a second time with `_with` behind its name. It takes
+  one more argument, a `&C` of any type, behind those without a name, and hands it to each call of `F` as the last one:
+  `queue.lock_when_with::[has_room_for](&size, until: t)`, `sort.by_with::[nearer](&mut points, &origin)`.
 - A type parameter that is a place (`D: device`) is given by the name of a declared entity or static. So the
   `pending[question[Q, R]]` of a signature is `pending[q]` in a program, with the name of the question.
 - A parameter of type `unit` is left out at a call. Standard modules name one another without `use`.
@@ -1115,9 +1126,10 @@ pub fn slice.parts[T: type](self: &mut []T, by: &offsets) -> parts_of[T] from se
 
 `memory.allocate(v)` makes an object that holds `v` and returns its owner, `own[T]`; `allocate_slice::[T](n)` makes an
 array. `x.f`, `x[i]`, `*x` and `&x` reach through an owner. An owner that is not consumed is refused [`value-leaked`],
-except at a call that never returns: there it stays in use. A freed owner is moved, so no use can follow
-[`used-after-move`], and no borrow is alive when it is freed [`borrow-conflict`]. A record or array is consumed when
-every linear part has been moved out or is `none`. A linear place is assigned only when it is moved out or `none`.
+except before a call that never returns or an endless loop without `break`: there it stays in use. A freed owner is
+moved, so no use can follow [`used-after-move`], and no borrow is alive when it is freed [`borrow-conflict`]. A record
+or array is consumed when every linear part has been moved out or is `none`. A linear place is assigned only when it is
+moved out or `none`.
 
 **Memory without contents.** `let mut buffer: [4096]u8 = uninit;` reserves space and writes nothing. The checker tracks
 which part is written, per variable and as one prefix per array; reading elsewhere is refused [`read-before-write`]. The
@@ -1175,10 +1187,12 @@ pub fn copy_tolerant(source: &[]u8, target: &out []u8) -> unit else MemoryFault 
 
 ### 10.2 Arenas
 
-An arena holds many objects of one type that end together. `a.add(v)` takes the next place, at the cost of an addition
-and a comparison, and gives its `item[T]`, a plain number that a record may keep, so objects of an arena point to one
-another (section 10.7). `a.get(i)` compares it once with the number of objects. An item of another arena or of the time
-before a `reset` is not refused; it names another object of the same type, or none.
+An arena holds many objects of one type that end together, at most `1 << 32`. `a.add(v)` takes the next place, at the
+cost of an addition and a comparison, and gives its `item[T]`, a plain value of 8 bytes that a record may keep, so
+objects of an arena point to one another (section 10.7). It holds the place and the *mark* of the arena, a number of 32
+bits that each `allocate_arena` and each `reset` takes anew. `a.get(i)` compares both, so an item of another arena or of
+the time before a `reset` is `Outside`. Marks repeat after `1 << 32` of them; an item as old as that may name another
+object of the same type, never anything else.
 
 ```gabbro
 // std/memory.gab, continued
@@ -1251,7 +1265,7 @@ pub fn needed(bytes: usize) -> usize ensures result * size() >= bytes && result 
 @fresh pub fn allocate_value[T: zeroable]() -> own[T, pages] else OutOfMemory uses allocate;
 pub fn join(a: own[pages], b: own[pages]) -> own[pages] else Apart[own[pages]]
     ensures result.count == old(a.count) + old(b.count);
-@field pub fn pages.count(self: &pages) -> usize ensures result > 0 && result * size() < 1 << 63;
+@field pub fn pages.count(self: &pages) -> usize ensures result > 0 && result * size() < target.half;
 @field pub fn unwritten.count(self: &unwritten[pages]) -> usize;
 /// The number of the first page; pages side by side have numbers side by side. It gives no right to anything.
 @field pub fn pages.number(self: &pages) -> u64;
@@ -1550,7 +1564,7 @@ Which form objects take that point to one another follows from who ends them:
 | The objects | Form | What a record keeps |
 |---|---|---|
 | each is held by one other: a list, a tree whose parts are cut off and moved | owners | `optional[own[Node]]` |
-| are made one after another and end together: a syntax tree, a graph, all that one request needs | `arena[T]` (section 10.2) | `item[T]`, a plain number |
+| are made one after another and end together: a syntax tree, a graph, all that one request needs | `arena[T]` (section 10.2) | `item[T]`, tested at each use |
 | come and go one by one while others point to them | `pool[T, N]` (section 10.3) | `handle[P]`, tested at each use |
 | are read by several contexts, and end with the last one | `own[common[T]]` (section 10.5) | `own[common[T]]` |
 
@@ -1598,9 +1612,9 @@ fn sum(tree: &optional[own[Node]], deepest: usize) -> u64 else Outside
 }
 ```
 
-**Items.** In an arena a part is a number, so a union or record holds as many as it likes, `item[[]T]` for a list of
-unknown length among them, and copying the tree is copying its array. A node is added after its parts; so the part has
-the smaller `index`, which one comparison shows and which then is the measure.
+**Items.** In an arena a part is a plain value, so a union or record holds as many as it likes, `item[[]T]` for a list
+of unknown length among them, and copying the tree is copying its array. A node is added after its parts; so the part
+has the smaller `index`, which one comparison shows and which then is the measure.
 [tools/formula.gab](../examples/language/tools/formula.gab) reads, computes and prints a formula in this way:
 
 ```gabbro
@@ -1879,19 +1893,22 @@ or a `ring`. `given_empty(P, a)` hands over places without contents: whoever get
 away again after moving the value out. So the elements may be linear, and no element is initialised or tested. The
 checker applies these rules, and only they give or take places:
 
-1. **One giver.** The stores to `a` come from one context, decided from the `uses` of the entries, or are successful
-   `compare_exchange` operations, whose winner is the giver [`handover-conflict`]. The giver knows `a` exactly.
+1. **One giver.** The stores to `a` come from one context, decided from the `uses` of the entries, or from the winner of
+   a `compare_exchange` [`handover-conflict`]: he gives by the exchange itself, and by one `store` later if no other
+   operation of the program begins at the value that he wrote. The giver knows `a` exactly.
 2. **Giving.** At `a.store(v, .release)` the giver holds every place in `P(v)` that is not in `P(old)`; after it, it
    holds none of them. A store of another order that adds a place is refused [`order-invalid`].
 3. **Taking.** `let v = a.load(.acquire)` gives the places in `P(v)` to the reader if it is the only context that takes
    by `a` and the giver of all other atomics in `P`. A `.relaxed` load gives nothing. Where several contexts compete for
-   `a` itself, the one whose `a.compare_exchange(v, w, .acquire)` succeeds holds what is in `P(v)` and not in `P(w)`;
-   the queue of [sync/fanout.gab](../examples/language/sync/fanout.gab) is built so. Where they compete for another
-   atomic `b` of `P`, which only grows, `b.exchange_take(old, new, &place, .acquire_release)` moves the contents of the
-   one place between `P(old)` and `P(new)` to the winner. A loser has seen nothing.
-4. **Old values.** A load that takes may return an older value than the last one. For it the invariant must only grow:
-   with the other atomics fixed, a later value `v'` of `a` has `P(v)` inside `P(v')`, decided once at the record
-   [`handover-conflict`]. An old value then gives fewer places, never wrong ones.
+   `a` itself, the one whose `a.compare_exchange(v, w, .acquire)` succeeds holds what is in `P(v)` and not in `P(w)`. In
+   the queue of [sync/fanout.gab](../examples/language/sync/fanout.gab) he writes `HELD`, from which nobody else goes
+   on, and later stores `FULL` or `EMPTY` with `.release`. Where they compete for another atomic `b` of `P`, which only
+   grows, `b.exchange_take(old, new, &place, .acquire_release)` moves the contents of the one place between `P(old)` and
+   `P(new)` to the winner. A loser has seen nothing.
+4. **Old values.** A `load` may return an older value than the last one. So where one takes by `a`, the invariant only
+   grows: with the other atomics fixed, a later value `v'` of `a` has `P(v)` inside `P(v')`, decided at the record
+   [`handover-conflict`]. An old value then gives fewer places, never wrong ones. An exchange reads the last value and
+   needs no such rule.
 5. **Start and end.** When the record is built, the builder holds all places and gives them by the values it writes;
    places given empty are built as `uninit`. A record with linear values ends only where no place has contents.
 
@@ -2119,6 +2136,7 @@ included, hold for the pair. A peer that is not such a program is a `party` and 
 ```gabbro
 // std/core.gab, continued
 @fresh pub fn session.open(self: &Self, until: instant) -> link[Self, .first_state] else Timeout uses wait event;
+pub union session_side { first; second; }
 pub fn link.send[M: wire](self: Self, message: M) -> link[S, .next_state];
 @ends pub fn link.receive(self: Self, until: instant) -> received[S, X] else Timeout uses wait event;
 @ends pub fn link.close(self: Self);
@@ -2193,7 +2211,7 @@ none of them; the description names them in `library: library_calls(...)`:
 |---|---|
 | `start_thread`, `end_thread` | an entry `on worker`, a pool of `workers` |
 | `sleep`, `wake` | `locked`, `locked_groups`, `wait_while`, `wait` of a worker or task, `sleep_until`, `parallel` |
-| `clock` | `time.now`, and so every `until:` and `time.limit` |
+| `clock` | `time.now`, and so `time.within`, `time.passed` and `time.limit`: a call of the system each time, some hundred instructions; a wait with `until:` hands the time over and reads no clock itself |
 | `date` | `time.date` |
 | `random` | `std.random` in a program without a source of its own; the keys that `std.crypto` makes |
 | `end_program` | every program: the end of its entry `on start` |
@@ -2303,10 +2321,10 @@ fn tell(x: secret[u64]) {
 **Constant time.** No branch, loop bound, index, address, failure, or operand of `/` and `%` depends on a labelled
 value, and no operator or function of floats takes one, since small numbers take longer on many processors
 [`secret-timing`]: labelled fractions are whole numbers with a fixed point. This holds in every function of every
-program; no clause or policy switches it on or off. `select` and `std.bits` serve instead, and `a == b` of labelled
-values or arrays is a `secret[bool]` that is computed without an early end. A program with a label selects the promise
-`.data_independent_time`: the hardware keeps to it, counted in cycles. Without it the program is refused
-[`capability-missing`].
+program; no clause or policy switches it on or off. `select` and `std.bits` serve instead, `select(a, true, b)` for *a
+or b* of two labelled truth values, and `a == b` of labelled values or arrays is a `secret[bool]` that is computed
+without an early end. A program with a label selects the promise `.data_independent_time`: the hardware keeps to it,
+counted in cycles. Without it the program is refused [`capability-missing`].
 
 **The clock frequency** is a channel of its own. It follows the power that the work takes, and so the values, unless it
 is fixed, which few systems do. So a program with a label says in its *program file*, the module with the entry `on
@@ -2319,7 +2337,11 @@ start`, what holds for it, and one that says nothing is refused [`frequency-unst
 
 No other channel can be opened. Both lines together, a `policy` outside the program file, or such a `needs` in a library
 that a program with an open channel uses, are refused [`declaration-argument`]; so no library opens the channel for a
-program, and none hides that it relies on a closed one. `random.public` selects none of this: its number has no label.
+program, and none hides that it relies on a closed one.
+
+`random.public` costs the settings of the machine too: a random source is a question that may be secret, whatever is
+done with this answer, so a program that draws from one selects `.data_independent_time` and runs in the mode described
+below. It needs no line about the frequency, since none of its values has a label.
 
 **The price** is paid by the address space that holds a secret. A program with a label runs in the mode of the processor
 in which durations do not depend on data, no load passes an earlier store and no prefetcher follows values. `user.run`
@@ -2579,8 +2601,8 @@ at the end of a context. That costs 16 steps more for each byte. `erase(&mut x)`
 
 `random.fill(&out x)` and `random.next::[T]()` draw from the declared random source, `declare rng: question[unit,
 u64](random: true) to random_unit;`, a hosted program without one from its system; the results are secret.
-`random.public::[T]()` draws a number for everyone to see: the seed of a map, the name of a session. It makes no program
-one with secrets.
+`random.public::[T]()` draws a number for everyone to see: the seed of a map, the name of a session. Its cost is in
+section 13.1.
 
 ```gabbro
 // std/random.gab
@@ -2603,6 +2625,7 @@ is masked; without it `protected` is refused [`fault-policy-missing`].
 ```gabbro
 // std/core.gab, continued
 pub union protection { detect; correct; authenticated; }
+pub union fault_kind { single_bit; double_bit; }  // In one word between two reads
 pub record Fault;
 pub fn protected.new(value: T) -> Self;
 pub fn protected.read(self: &Self) -> T else Fault;
@@ -2639,7 +2662,7 @@ pub fn convert[T: integer, S: integer](x: S) -> T else Overflow;
 pub fn wrap[T: integer, S: integer](x: S) -> T;
 pub fn saturate[T: number, S: number](x: S) -> T;
 pub fn bits_as[T: number, S: number](x: S) -> T;
-pub fn size_of[T: type]() -> usize ensures result < 1 << 63;
+pub fn size_of[T: type]() -> usize ensures result < target.half;
 pub fn precision[T: floating]() -> u32 ensures result >= 8 && result <= 53;
 pub fn align_of[T: type]() -> usize ensures result > 0 && result <= 4096;
 pub fn costs_of[F: function]() -> usize;
@@ -2768,7 +2791,7 @@ the number of bits a `T` holds: 11 for `f16`, 8 for `bf16`, 24 for `f32`, 53 for
 // std/simd.gab
 pub fn chunks[T: number](xs: &[]T) -> all_chunks[T, .native] from xs;
 pub fn chunks_of[N: usize, T: number](xs: &[]T) -> all_chunks[T, N] from xs requires N > 0;
-@field pub fn chunk.start(self: &Self) -> usize ensures result < 1 << 63;
+@field pub fn chunk.start(self: &Self) -> usize ensures result < target.half;
 @field pub fn chunk.len(self: &Self) -> usize ensures result > 0;
 pub fn chunk.load(self: &Self) -> vec[T, N] requires self.len == N costs 16 * N;
 pub fn chunk.load_or(self: &Self, fill: T) -> vec[T, N] costs 16 * N;
@@ -3008,6 +3031,9 @@ the same image, and does not return; every step of the generated sequence is one
 kernel_file: executable(format: .direct, entry: first);` describes a file to build [`image-too-large`].
 
 ```gabbro
+// std/core.gab, continued
+/// `.platform` is the file that fits `boot:` of the description.
+pub union executable_format { platform; direct; firmware; sector; reset; hosted; }
 // std/boot.gab
 pub record handoff { pub memory: memory; pub devices: own[window]; pub tables: tables; }
 // std/embedded.gab
@@ -3142,6 +3168,8 @@ stand behind the operations of the table. Their calls are direct.
 [platform/pair.gab](../examples/language/platform/pair.gab) uses both.
 
 ```gabbro
+// std/core.gab, continued
+pub union trigger { level; level_low; edge; edge_falling; }
 // std/cpu.gab, continued
 pub record Held;
 pub record fault_address { pub value: u64; pub write: bool; }
@@ -3464,11 +3492,14 @@ free block of a list holds an object that contains the owner of the next one, so
 
 ```gabbro
 // std/core.gab, continued
-@field pub fn own.room(self: &own[T, .block]) -> usize;  // also: unit
+@field pub fn own.room(self: &own[T, .block]) -> usize;
+/// The place and the size are multiples of it, a power of two.
+@field pub fn own.unit(self: &own[T, .block]) -> usize ensures result > 0 && result & (result -% 1) == 0;
 /// Ends the object and returns its contents and its memory.
 pub fn own.take_apart(self: own[T, .block]) -> (value: T, rest: own[block])
     ensures result.rest.size == old(self.room) && result.rest.unit == old(self.unit);
-@field pub fn block.size(self: &block) -> usize;  // also: unit
+@field pub fn block.size(self: &block) -> usize;
+@field pub fn block.unit(self: &block) -> usize ensures result > 0 && result & (result -% 1) == 0;
 /// Cuts after `count` bytes.
 pub fn block.split(self: own[block], count: usize) -> (left: own[block], right: own[block])
     requires count > 0 && count < self.size && count % self.unit == 0
@@ -3508,8 +3539,8 @@ pub interface Provider {
         uses of Self;
     fn give(self: &Self, p: own[pages]) uses of Self;
 }
-/// One block, whose start and size are multiples of `unit`.
-pub fn pages.into_block(self: own[pages], unit: usize) -> own[block] requires unit > 0 && 4096 % unit == 0
+pub fn pages.into_block(self: own[pages], unit: usize) -> own[block]
+    requires unit > 0 && unit <= 4096 && unit & (unit -% 1) == 0
     ensures result.size == old(self.len) && result.unit == unit;
 ```
 
@@ -4512,7 +4543,7 @@ use program.board.Board;
 
 declare arm_board: platform(
     architecture: .aarch64, byte_order: .little, page_sizes: [4096], translation_levels: 4, processors: 4,
-    boot: .direct, interrupt_controller: .distributor(shared: 0x0800_0000, processor: 0x080A_0000),
+    boot: .direct, interrupt_controller: .distributor(shared: 0x0800_0000, processor: 0x0801_0000),
     timer: .per_processor(line: 30), memory: [area(start: 0x4000_0000, size: 0x0800_0000)],
     has: [.unaligned_access, .address_tags]);
 
@@ -4629,12 +4660,14 @@ documents the declaration after it. Comments are not part of the syntax tree; th
 | `STRING` | characters between `"`; escapes `\n \t \r \0 \\ \" \xHH`; its type is `&[]u8` | `"ok\n"` |
 | `CHAR` | one character or escape between `'`; its type is `u8` | `'a'` |
 
-A number has no suffix; its type comes from where it is used. In `0 ..< n` the zero is an `INT`.
+A number has no suffix; its type comes from where it is used. A `-` before one is an operator and takes all that follows
+it, so `-1.abs()` is `-(1.abs())`; `(-1).abs()` is written for the other, and the printer writes these parentheses. In
+`0 ..< n` the zero is an `INT`.
 
 Of the 53 reserved words (section 3.1) the five that only join two parts, `at`, `to`, `from`, `after` and `on`, are
 names as well, `span.from`: they stand only where a part is complete and no name could follow. There are no other words
 with grammatical meaning. The names of standard types and operations (`u32`, `atomic`, `locked`, `.acquire`) are
-ordinary identifiers of the module `std.core`, which every module sees; one declared again is refused [`name-shadowed`].
+ordinary identifiers of the module `std.core`, which every module sees and may declare anew for itself (section 5).
 
 Punctuation: `{ } ( ) [ ] ; , : . :: @ _ -> =>`; operators are listed in section 22.3. Notation: `"x"` is a token,
 `UPPER` a token class of section 22.1, `[ a ]` optional, `{ a }` repeated, `|` a choice.
@@ -4866,28 +4899,32 @@ float       = scalar | FLOAT ;
 program without `uses`, loops and failure, which are unfolded, a `match` or `if` as a choice between its branches; a
 call that is not unfolded because it is recursive or an operation of an opaque type is an unknown function of its
 arguments. `value` is of any plain or opaque type without floats, whole arrays included; `same_bits` compares values of
-every type, linear ones too, and is `==` for those without floats. Four side conditions complete the grammar:
+every type, linear ones too, and is `==` for those without floats. Five side conditions complete the grammar:
 
 1. In a `body` an index occurs only as a whole subscript, `a[i]`, `a[i].f` or `a[i][n]`. `a[i + 1]`, `a[b[i]]`, and `i`
    outside a subscript are not admitted; neither is `i < j` for two indices. "Sorted" is therefore written with two
    indices, `i <= j ==> a[i] <= a[j]`, and "all different" with `distinct`.
 2. Quantifiers do not nest. A range with constant bounds and at most 64 elements is written out, without rule 1.
 3. In `a * b` one factor, and in `a / b` and `a % b` the divisor, is a constant or a number to which the facts leave at
-   most 64 values, which are tried one by one. Otherwise the result is unknown but for these facts:
+   most 64 values, which are tried one by one. Everything else is refused. The *program* may multiply and divide two
+   unknowns, `n * n`; for the clauses the result is then a number of its own, known by these facts:
    - `a * b == b * a`; `0 * b == 0` and `(a + 1) * b == a * b + b`;
    - for numbers that are not negative and every two products or quotients of the condition, `a <= c && b <= d ==> a * b
      <= c * d` and `a <= c && d <= b ==> a / b <= c / d`, where a number `x` is also the product `x * 1`;
    - `a * b` lies between the smallest and the largest product of the bounds of `a` and of `b`, and `a / b` likewise for
      `a >= 0`, `b > 0`; the bounds of a number are the smallest and largest value that the linear facts give it;
    - for `n > 0`: `a == (a / n) * n + a % n`, `0 <= a % n < n`, and for `a >= 0` also `a % n <= a` and `a / n <= a`.
-   Sums are multiplied out first, so `a * (b + c)` is `a * b + a * c`. Of a `*%` of two unknown words of more than 32
-   bits only the laws of a ring are known: both sides are brought into one normal form.
+   Sums are multiplied out first, so `a * (b + c)` is `a * b + a * c`. A `*%` of two unknown words is worked bit by bit,
+   after both sides were brought into one normal form of a ring.
 4. The summand of a `sum_of` reads arrays at the index as a `body` does, or is a constant, `select(p, 1, 0)` to count.
+5. An array that stands in a property with two indices stands in no `sum_of`, `elements` or `distinct` of the clauses
+   known at the same place.
 
 **One procedure.** A verification condition is one goal with the facts known at its place. There is one for each goal,
 never one for each way to it: where ways meet, a variable that they leave with different values becomes a new unknown
 `x` with the fact `p ==> x == v` for each way, `p` its condition, and the other facts of a way stand under its `p`. One
-search decides it, whatever kinds of terms it mixes:
+search decides it, whatever kinds of terms it mixes. This is the *reference procedure*, and it is normative: a checker
+may decide in another way, but accepts and refuses as this one does.
 
 1. It looks for values that make the facts true and the goal false. The comparisons, equalities and properties in the
    condition are its *literals*; it takes them in the order of the text, first as true, then as false, and draws what
@@ -4916,17 +4953,20 @@ There are three answers, and no fourth:
 |---|---|---|
 | it holds | every choice ended in a contradiction | accepted |
 | it is false | computed with the values that were found, it is | refused with them, by the name of its clause (section 7.2) |
-| not decided | the steps are used up; or values were found that do not break it, and no others do | [`clause-undecided`] with the steps, or with the terms at which the search knew too little, and a hint at an `assert` of what is missing and at `check` |
+| not decided | the steps are used up | [`clause-undecided`] with their number, and a hint at an `assert` of what is missing and at `check` |
 
-Without the limit the third answer has only two sources: a product of two unknowns (rule 3), and an array that stands
-both in a property with two indices and in a `sum_of`, `elements` or `distinct`, whose theories share more than numbers.
+One more case is no answer but a matter of form: the values that were found break the goal only because a product or
+quotient that the *program* computed has another value than rule 3 knows. Then the goal needs more of it than the
+clauses can say, and is refused with that product, a clause by [`clause-form`], an operation by its own name; an `if` or
+a `check` in the program supplies the fact. So enough steps decide every condition that is not refused by its form.
 
 **Limits** follow from the text, never from the clock or memory of a checker. A *step* is a literal chosen or taken
-back, a coefficient written, a pair of terms or index terms compared, or a bit of a word visited. The search is a
-function of the condition and nothing else, so every checker takes the same steps. A condition is refused before the
-search [`clause-too-large`] where, functions unfolded and short ranges written out, it has more than the `clause_size`
-of the policy in different expressions, 256 unknown numbers, 4096 bits of unknown words, 64 index terms `t` for a
-property with one index or 32 for one with two, or 8 predicates `p`. The report names the most expensive conditions.
+back, a coefficient written, a pair of terms or index terms compared, or a bit of a word visited. They are counted in
+the reference procedure, whose text is its Lean definition in the checker of `core/`. It is a function of the condition
+and nothing else, so also near the limit every checker gives the same answer. A condition is refused before the search
+[`clause-too-large`] where, functions unfolded and short ranges written out, it has more than the `clause_size` of the
+policy in different expressions, 256 unknown numbers, 4096 bits of unknown words, 64 index terms `t` for a property with
+one index or 32 for one with two, or 8 predicates `p`. The report names the most expensive conditions.
 
 **Numbers without width on a machine with words.** Every `number` has a range that follows from the types of its parts.
 The core text of a clause represents it by as many words as that range needs, at most four, so no intermediate result
@@ -4963,7 +5003,9 @@ lists it and names the condition that failed [`clause-needed`]; one that the fir
 a call the bound of its callee for these arguments, a loop its passes times the bound of one pass. The passes are the
 length of the range, array or slice of a `for`, `it.left()` for a `Sequence`, `n` for `bounded n`, and otherwise the
 value of the measure before the loop plus one; or, where the checker decides `2 * m1 <= m0` for the measure `m0` at the
-start and `m1` at the end of each pass, the bits of its type plus one, as in `find` of section 7.1.
+start and `m1` at the end of each pass, or `v1 >= 2 * v0 + 1` for a variable of the condition that its other side
+bounds, the bits of the type plus one, as in `find` of section 7.1 and in
+[std/sort.gab](../examples/language/std/sort.gab).
 
 An endless loop or a callee without a bound has none. That is refused only where one is owed: a written `costs`
 [`ensures-unproven`], a spinning lock [`hold-too-long`], a `time.limit` or interrupt handler [`time-unprovable`], a
@@ -5124,7 +5166,7 @@ grammar. The characters 9, 10, 13 and 32 separate tokens, and so does a comment,
 the end of the text. No `IDENT` is one of the reserved words
 
 ```text
-after as assert at bounded break const continue costs declare decreases defer dyn else ensures exists false fn
+after as assert at bounded break check const continue costs declare decreases defer dyn else ensures exists false fn
 for forall from if implement in interface invariant layout lend let loop match mut needs on out protocol pub
 record requires return static sum_of to true type uninit union use uses when while with
 ```
@@ -5545,6 +5587,8 @@ There is no assembly in Gabbro and no intrinsic of a compiler. These tasks have 
 - *Names of machines*: `std.sockets` takes addresses. A program asks a name server of its choice by `Packets`.
 - *Transfers without a copy to a device that no translation unit stands before*, and to a system or program below or
   beside a hosted one: nothing could end the loan. They have a room of their own (section 10.5).
+- *Systems whose calls have no fixed numbers*, Windows and macOS among them: they are entered only through a library of
+  their maker, which is foreign code inside the program (section 12.6).
 - *Other programs, kinds and times of files, calendars, certificates of web servers*: `std` has nothing for them. A
   program declares the calls (section 12.5), and writes the rest, such as RSA and the curves of NIST, in Gabbro.
 - *The clock frequency*, where the program file opens that channel (section 13.1). Who can start the work again and
@@ -5567,7 +5611,9 @@ There is no assembly in Gabbro and no intrinsic of a compiler. These tasks have 
   real-time classes of POSIX: later threads could overtake for ever (section 16.5). *Queues for one kind of work, or
   with a priority*: the device orders them. *One loan for `.read` to devices of different roles*: each gets its own, or
   a copy.
-- *Targets with addresses of 32 bits*; *protection keys* of pages: a right is held by a type, not by a register.
+- *Protection keys* of pages: a right is held by a type, not by a register. *Targets with addresses of 32 bits*, or with
+  protected ranges in place of pages: no rule of the language fixes a width, but the table of architectures has only
+  three of 64 bits.
 - *Raw identification registers*: `target.has(f)` tells what a program may use. *Probes at any function of a running
   program*: `static_choice` places them. *Flags for inexact floats*: directed rounding and `fma` tell the same.
 - *Guests of a different instruction set* need an emulator written in Gabbro. A guest moves to another machine only if
@@ -5627,7 +5673,7 @@ the error; for a generic instance or a derived form also the chain of spans from
 | `body-missing` | a function without a body or constant without a value outside an interface or standard module |
 | `name-unknown` | a name that nothing in scope has; the report gives the nearest names |
 | `access-private` | a private declaration or field used in another module |
-| `name-shadowed` | a declaration with the name of a standard declaration |
+| `name-shadowed` | in stage M0.0a: a declaration with the name of a standard declaration |
 | `name-twice` | two declarations, or a field and a method, with one name |
 | `module-cycle` | modules that use each other in a circle |
 | `foreign-method` | a method declared outside the module of its type |
