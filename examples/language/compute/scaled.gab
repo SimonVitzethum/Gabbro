@@ -42,13 +42,15 @@ fn blur_and_add(first: &mut accelerator.queue[board.gpu], second: &mut accelerat
     -> accelerator.ticket[add_scaled, device_floats, device_floats] else Failed
     requires front.len == back.len
 {
-    let blurred = blur_often.dispatch(first, front: front, back: back, times: 8) else e {
-        e.free();
-        return else Failed();
+    defer else {
+        front.free();
+        back.free();
     }
+    let blurred = blur_often.dispatch(first, front: front, back: back, times: 8)?;
     let held = blurred.hand_over();
-    return add_scaled.dispatch(second, a: 1.0, x: held.back, y: held.front) else e {
-        e.free();
-        return else Failed();
+    defer else {
+        held.front.free();
+        held.back.free();
     }
+    return add_scaled.dispatch(second, a: 1.0, x: held.back, y: held.front)?;
 }

@@ -33,8 +33,8 @@ pub fn move_page(old: lent[pages, space, .read_write], new_space: &space, place:
     uses wait processors
 {
     let page = old.take_back()?;
-    let moved = lend page to new_space[place] for .read else full {
-        full.value.free();
+    let moved = lend page to new_space[place] for .read else {
+        page.free();
         return else Quarantined();
     }
     return moved;
