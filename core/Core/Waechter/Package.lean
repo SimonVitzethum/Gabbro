@@ -268,9 +268,15 @@ private meta def declaredName? (line : String) : Option String :=
   | _ => none
 
 /-- Only the base machines and libAB define states and steps: every change of state of the language
-    happens on A, on B or in a libAB program running on them. -/
-private meta def machineModuleAllowed (m : Name) : Bool :=
-  (`Core.Trusted).isPrefixOf m || (`Core.Katalog.Rows.LibAB).isPrefixOf m
+    happens on A, on B or in a libAB program running on them. The relations of `Core.Lang` say what a form of
+    the language does (PERFECT-MODEL §8.7 item 2); they are no machine, since no module outside `Core.Lang`
+    but the package root imports them (`packageErrors`), so neither the goal nor anything trusted names one. -/
+public meta def machineModuleAllowed (m : Name) : Bool :=
+  (`Core.Trusted).isPrefixOf m || (`Core.Katalog.Rows.LibAB).isPrefixOf m || (`Core.Lang).isPrefixOf m
+
+/-- The modules that may import `Core.Lang`: itself, the package root and the root's import tables. -/
+private meta def langImportAllowed (m : Name) : Bool :=
+  (`Core.Lang).isPrefixOf m || [`Core, `Core.Waechter.RootImports, `Core.Waechter.Table.RootImports3].contains m
 
 /-- The cores of the two base machines and the modules each must not reach by imports: a leg stated over
     A and again over B is redundant only while neither core reads a definition of the other
@@ -307,6 +313,10 @@ public meta def packageErrors (sources : Array Source) : Array String × NameSet
     let lines := lineCount source.input
     if lines >= 500 then
       errors := errors.push s!"{source.path} has {lines} lines (must be below 500)"
+    unless langImportAllowed source.moduleName do
+      for imp in source.header.imports do
+        if (`Core.Lang).isPrefixOf imp.module then
+          errors := errors.push s!"{source.path} imports {imp.module}: only the language itself and the package root import Core.Lang, so that no trusted text and no goal names its relations"
     unless machineModuleAllowed source.moduleName do
       for line in (normalizedLines source.input).splitOn "\n" do
         if let some n := declaredName? line then
