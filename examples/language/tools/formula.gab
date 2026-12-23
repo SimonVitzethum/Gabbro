@@ -11,16 +11,16 @@ const LARGEST: usize = 100;
 pub union Operation { plus; times; }
 
 pub union Formula {
-    number(value: u64);
+    number(u64);
     pair(operation: Operation, left: item[Formula], right: item[Formula]);
 }
 
 fn main(handoff: host.handoff) on start(domain: app) {
     if handoff.count() < 2 {
-        files.print("usage: formula 'TEXT'\n") else { }
+        files.print_error("usage: formula 'TEXT'\n");
         return;
     }
-    show(handoff.argument(1)) else { files.print("this is no formula, or its value is too large\n") else { } }
+    show(handoff.argument(1)) else { files.print_error("this is no formula, or its value is too large\n"); }
 }
 
 fn show(source: &[]u8) -> unit else Failed {
@@ -35,7 +35,7 @@ fn show(source: &[]u8) -> unit else Failed {
     line.append(" = ")?;
     text.append_integer(&mut line, value)?;
     line.append("\n")?;
-    files.print(line.items())?;
+    files.print(line.items());
 }
 
 /// A number becomes a node; an operation takes the last two nodes that belong to nothing yet.
@@ -53,7 +53,7 @@ fn read(source: &[]u8, tree: &mut arena[Formula]) -> item[Formula] else Failed {
             waiting.push(tree.add(.pair(operation: operation, left: left, right: right))?)?;
         } else {
             let value = text.read_integer::[u64](word)?;
-            waiting.push(tree.add(.number(value: value))?)?;
+            waiting.push(tree.add(.number(value))?)?;
         }
     }
     let root = waiting.pop() else { return else Failed(); }

@@ -17,7 +17,7 @@ pub interface Blocks {
     fn flush(self: &mut Self) -> unit else Failed uses wait event;
 }
 
-pub union LogError { full; disk(cause: Failed); }
+pub union LogError { full; disk(Failed); }
 
 pub interface Replay { fn entry(self: &mut Self, number: u64, data: &[DATA]u8); }
 

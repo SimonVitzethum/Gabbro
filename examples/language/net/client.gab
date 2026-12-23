@@ -18,10 +18,10 @@ const TEXT: usize = 32;
 fn main() on start(domain: app) {
     let until = time.within(time.seconds(10));
     let mut connection = Connection.open(Address(host: sockets.HERE, port: 7002), until: until) else {
-        files.print("nobody answers\n") else { }
+        files.print_error("nobody answers\n");
         return;
     }
-    greet(&mut connection, until) else { files.print("the handshake failed\n") else { } }
+    greet(&mut connection, until) else { files.print_error("the handshake failed\n"); }
     connection.close();
 }
 

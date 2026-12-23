@@ -97,7 +97,7 @@ implement interrupts.Controller for ClaimController {
     fn take(self: &Self, processor: usize) -> optional[u32] {
         let line = self.claims.parts[part_of(processor)].claim.take();
         if line == 0 { return .none; }
-        return .some(value: line);
+        return .some(line);
     }
 
     fn finish(self: &Self, processor: usize, line: u32) {

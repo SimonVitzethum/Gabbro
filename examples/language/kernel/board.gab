@@ -1,6 +1,7 @@
 // What the kernel asks of a board. Every description in platform/ fills it.
 
 /// `&Self`: every context reaches the console, also the handler of a fault while somebody else prints.
-pub interface Console { fn write(self: &Self, bytes: &[]u8) -> unit else Failed; }
+/// What the device does not take in time is lost.
+pub interface Console { fn write(self: &Self, bytes: &[]u8); }
 
 pub interface Board { declare console: driver[Console]; }

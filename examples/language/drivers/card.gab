@@ -47,14 +47,9 @@ fn prepare(card: &device[Registers]) -> unit else Failed {
 
 pub fn Card.open(w: &mut own[boot.window], found: &bus.Found, memory: own[pages]) -> Card else own[pages] {
     let card = bus.open::[Registers](w, found, region: 0) else { return else memory; }
-    prepare(&card) else {
-        w.join(card.close());
-        return else memory;
-    }
-    let loan = lend memory to card for .shared else refused {
-        w.join(card.close());
-        return else refused.value;
-    }
+    defer else { w.join(card.close()); }
+    prepare(&card) else { return else memory; }
+    let loan = lend memory to card for .shared else refused { return else refused.value; }
     card.memory.write(loan.address(0, 4096));
     card.message.write(card_messages.target(0, cpu: 0));
     return Card(registers: card, memory: loan);
@@ -75,10 +70,6 @@ pub fn Card.read(self: &mut Card, number: u31, target: &mut [512]u8) -> unit els
 }
 
 pub fn Card.close(self: Card, w: &mut own[boot.window]) -> own[pages] else Quarantined {
-    let memory = self.memory.take_back() else {
-        w.join(self.registers.close());
-        return else Quarantined();
-    }
-    w.join(self.registers.close());
-    return memory;
+    defer { w.join(self.registers.close()); }
+    return self.memory.take_back()?;
 }

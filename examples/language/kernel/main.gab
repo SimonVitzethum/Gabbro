@@ -58,16 +58,11 @@ fn load(program: &[]u8) -> Program else OutOfMemory
     requires program.len > 0
 {
     let mut text = pages.allocate(pages.needed(program.len))?;
+    defer else { text.free(); }
     text.write(0, program);
-    let stack = pages.allocate(STACK_PAGES) else {
-        text.free();
-        return else OutOfMemory();
-    }
-    let memory = space.create() else {
-        text.free();
-        stack.free();
-        return else OutOfMemory();
-    }
+    let stack = pages.allocate(STACK_PAGES)?;
+    defer else { stack.free(); }
+    let memory = space.create()?;
     let text_place = lend text to memory[TEXT] for .execute else { panic(); }
     let bottom = STACK_TOP - (STACK_PAGES * pages.size()) as u64;
     let stack_place = lend stack to memory[bottom] for .read_write else { panic(); }
@@ -91,15 +86,13 @@ fn run_program(program: Program) -> never {
             .fault | .illegal => { break; }
         }
     }
-    p.text.free() else { panic(); }
-    p.stack.free() else { panic(); }
+    p.text.free();
+    p.stack.free();
     p.memory.free() else { panic(); }
     with q = cpu.interrupts_off() {
         loop {
-            match ready.mine_mut(&mut q).next() {
-                .some(next) => { cpu.finish::[bury](&mut q, next); }
-                .none => { cpu.wait_for_interrupt(&mut q); }
-            }
+            if let .some(next) = ready.mine_mut(&mut q).next() { cpu.finish::[bury](&mut q, next); }
+            cpu.wait_for_interrupt(&mut q);
         }
     }
 }
@@ -112,10 +105,7 @@ fn keep(old: own[execution], q: &mut cpu.quiet) {
 
 fn yield_processor() {
     with q = cpu.interrupts_off() {
-        match ready.mine_mut(&mut q).next() {
-            .some(next) => { cpu.switch::[keep](&mut q, next); }
-            .none => { }
-        }
+        if let .some(next) = ready.mine_mut(&mut q).next() { cpu.switch::[keep](&mut q, next); }
     }
 }
 
@@ -136,7 +126,7 @@ fn write_line(memory: &space, start: u64, length: u64) -> u64 {
     let mut line: [LINE]u8 = uninit;
     user.copy_in(memory, start, &out line[0 ..< count]) else { return FAILED; }
     with n = lines.lock() {
-        board.console.write(&line[0 ..< count]) else { return FAILED; }
+        board.console.write(&line[0 ..< count]);
         *n +%= 1;
     }
     return length;

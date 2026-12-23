@@ -38,7 +38,7 @@ type device_floats = lent[[]f32, board.gpu, .read_write];
 
 /// `hand_over` gives the loans back at once, so the second kernel is started before the first has ended.
 fn blur_and_add(first: &mut accelerator.queue[board.gpu], second: &mut accelerator.queue[board.gpu],
-                                front: device_floats, back: device_floats)
+    front: device_floats, back: device_floats)
     -> accelerator.ticket[add_scaled, device_floats, device_floats] else Failed
     requires front.len == back.len
 {

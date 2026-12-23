@@ -16,10 +16,10 @@ const SHOWN: usize = 10;
 
 fn main(handoff: host.handoff) on start(domain: app) {
     if handoff.count() < 2 {
-        files.print("usage: words FILE\n") else { }
+        files.print_error("usage: words FILE\n");
         return;
     }
-    report(handoff.argument(1)) else { files.print("this did not work\n") else { } }
+    report(handoff.argument(1)) else { files.print_error("this did not work\n"); }
 }
 
 fn report(name: &[]u8) -> unit else Failed {
@@ -29,10 +29,7 @@ fn report(name: &[]u8) -> unit else Failed {
     let mut order = List.create::[Entry](counts.len)?;
     defer { order.free(); }
     for place in counts.entries() {
-        match place {
-            .some(value: item) => { order.push(Entry(word: item.key, count: item.value))?; }
-            .none => { }
-        }
+        if let .some(item) = place { order.push(Entry(word: item.key, count: item.value))?; }
     }
     sort.by::[more_frequent](order.items_mut());
     let mut line = List.create::[u8](64)?;
@@ -44,7 +41,7 @@ fn report(name: &[]u8) -> unit else Failed {
         line.append(" ")?;
         line.append(entry.word.text())?;
         line.append("\n")?;
-        files.print(line.items())?;
+        files.print(line.items());
     }
 }
 
@@ -53,7 +50,7 @@ fn more_frequent(a: &Entry, b: &Entry) -> bool { return a.count > b.count; }
 /// Words end at a space or a line end; one of more than 32 bytes is not counted.
 fn count_file(name: &[]u8, counts: &mut Map[Word, u64]) -> unit else Failed {
     let mut file = File.open(name, .read)?;
-    defer { file.close() else { } }
+    defer { file.close(); }
     let mut bytes = List.create::[u8](4096)?;
     defer { bytes.free(); }
     loop bounded 1 << 20 {

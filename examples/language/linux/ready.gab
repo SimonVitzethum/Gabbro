@@ -99,15 +99,10 @@ pub record Attendant {
 
 pub fn Attendant.open() -> Attendant else Failed uses allocate, ask host.system {
     let questions = pages.allocate(2)?;
-    let page = pages.allocate(1) else {
-        questions.free();
-        return else Failed();
-    }
-    let signal = calls.new_signal(0, 0x800) else {
-        questions.free();
-        page.free();
-        return else Failed();
-    }
+    defer else { questions.free(); }
+    let page = pages.allocate(1)?;
+    defer else { page.free(); }
+    let signal = calls.new_signal(0, 0x800)?;
     bell.store(signal +% 1, .release);
     return Attendant(signal: signal, questions: questions, page: page);
 }
@@ -115,7 +110,7 @@ pub fn Attendant.open() -> Attendant else Failed uses allocate, ask host.system 
 pub fn Attendant.close(self: Attendant) uses ask host.system {
     bell.store(0, .release);
     for place in &places { finish(place); }
-    calls.close(self.signal) else { }
+    calls.close_quietly(self.signal);
     self.questions.free();
     self.page.free();
 }

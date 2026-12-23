@@ -75,10 +75,8 @@ pub fn Handshake.end(mut self: Handshake, proven: &[32]u8, their_proof: &[32]u8,
         theirs_now.destroy();
     }
     let sender = records.sender(&mut mine_now)?;
-    let receiver = records.receiver(&mut theirs_now) else {
-        sender.close();
-        return else Failed();
-    }
+    defer else { sender.close(); }
+    let receiver = records.receiver(&mut theirs_now)?;
     return sender: sender, receiver: receiver, my_proof: my_key.tag_raw(my_last, done);
 }
 

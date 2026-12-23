@@ -65,3 +65,6 @@ pub const NO_HOST: u32 = 113;
 pub const ALREADY: u32 = 114;
 pub const IN_PROGRESS: u32 = 115;
 pub const NO_SHARE: u32 = 122;
+
+/// Gives the number of a file or socket back. The system ends it in every case, so a refusal tells nothing.
+pub fn close_quietly(number: u32) uses ask host.system { close(number) else { } }
