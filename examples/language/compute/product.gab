@@ -47,7 +47,7 @@ fn multiply(a: &view[f16, 2], b: &view[f16, 2], c: &mut view[f16, 2])
 pub fn product(queue: &mut accelerator.queue[board.gpu], a: &lent[view[f16, 2], board.gpu, .read],
         b: &lent[view[f16, 2], board.gpu, .read]) -> lent[view[f16, 2], board.gpu, .read_write] else Failed
     requires a.extents[1] == b.extents[0]
-    uses device board.gpu, allocate, wait event, clock
+    uses device board.gpu, allocate, wait event, machine
 {
     let c = queue.allocate_view::[f16, 2]([a.extents[0], b.extents[1]])?;
     let started = multiply.dispatch(queue, a: a, b: b, c: c) else e {

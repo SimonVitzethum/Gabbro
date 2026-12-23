@@ -2,7 +2,7 @@
 // with tasks one worker has an Attendant: it asks for all connections with one call and wakes who waits, so a task that
 // waits frees its worker. The functions of std.sockets use whichever is there.
 
-use linux.calls, std.host, std.pages, std.time;
+use linux.calls, std.host, std.pages;
 
 pub const READABLE: u16 = 1;
 pub const WRITABLE: u16 = 4;
@@ -33,6 +33,7 @@ layout Question {
     answer: u16 at 6;
 }
 
+/// A time as the system reads it.
 layout Span {
     seconds: u64 at 0;
     nanoseconds: u64 at 8;
@@ -40,10 +41,9 @@ layout Span {
 
 /// Waits until `file` is ready for `event`; it may also return early, so the caller tries and waits again. `page` is
 /// memory for the call.
-pub fn wait(file: u32, event: u16, page: &mut pages, until: instant) -> unit else Timeout
-    uses read bell, write places, clock, wait event, ask host.system
+pub fn wait(file: u32, event: u16, page: &mut pages, until: deadline) -> unit else Timeout
+    uses read bell, write places, wait event, ask host.system
 {
-    if time.passed(until) { return else Timeout(); }
     let signal = bell.load(.acquire);
     if signal == 0 { return ask(file, event, page, until)?; }
     let place = free_place() else { return ask(file, event, page, until)?; }
@@ -74,19 +74,19 @@ fn ring(signal: u32, page: &mut pages) uses ask host.system {
     calls.write(signal, page, 8) else { }
 }
 
-/// One question for one file, whose call holds this context.
-fn ask(file: u32, event: u16, page: &mut pages, until: instant) -> unit else Timeout uses clock, ask host.system {
-    let mut span = pages.allocate(1) else { return else Timeout(); }
-    defer { span.free(); }
-    page.write(0, bytes_of(&Question(file: file, event: event, answer: 0)));
-    set_span(&mut span, until);
-    let ready = calls.poll(page, 1, &mut span) else 0;
-    if ready == 0 && time.passed(until) { return else Timeout(); }
-}
-
-fn set_span(span: &mut pages, until: instant) uses clock {
-    let left = time.between(time.now(), until).whole_nanoseconds();
-    span.write(0, bytes_of(&Span(seconds: left / 1_000_000_000, nanoseconds: left % 1_000_000_000)));
+/// One question for two files, whose call holds this context: the second is a timer of the system that is ready from
+/// `until` on. So the system ends the wait, and nobody here looks at a clock.
+fn ask(file: u32, event: u16, page: &mut pages, until: deadline) -> unit else Timeout
+    uses wait event, ask host.system
+{
+    let timer = calls.new_timer(1, 0x8_0800) else { return else Timeout(); }
+    defer { calls.close_quietly(timer); }
+    calls.set_timer(timer, until) else { return else Timeout(); }
+    let both = [Question(file: file, event: event, answer: 0), Question(file: timer, event: READABLE, answer: 0)];
+    page.write(0, bytes_of(&both));
+    calls.poll_alone(page, both.len) else { return; }
+    let answers = page.as_slice::[Question]();
+    if answers[0].answer == 0 && answers[1].answer != 0 { return else Timeout(); }
 }
 
 /// The worker that asks for all. One entry of the program opens it and calls `serve` until the program ends.
@@ -117,7 +117,7 @@ pub fn Attendant.close(self: Attendant) uses write bell, write places, ask host.
 
 /// Waits for whatever comes first, a second at most, and wakes whom it concerns. Question 0 is the signal, question
 /// `i + 1` belongs to place `i`; the system skips a file whose number has all bits set.
-pub fn Attendant.serve(self: &mut Attendant) uses write places, clock, ask host.system {
+pub fn Attendant.serve(self: &mut Attendant) uses write places, ask host.system {
     let nobody: u32 = 0xFFFF_FFFF;
     let list = self.questions.as_slice_mut::[Question]();
     list[0] = Question(file: self.signal, event: READABLE, answer: 0);
@@ -127,7 +127,7 @@ pub fn Attendant.serve(self: &mut Attendant) uses write places, clock, ask host.
         let file = select(waits, place.file.load(.relaxed), nobody);
         list[i + 1] = Question(file: file, event: wrap::[u16](place.event.load(.relaxed)), answer: 0);
     }
-    set_span(&mut self.page, time.within(time.seconds(1)));
+    self.page.write(0, bytes_of(&Span(seconds: 1, nanoseconds: 0)));
     calls.poll(&mut self.questions, PLACES + 1, &mut self.page) else { return; }
     let answers = self.questions.as_slice::[Question]();
     if answers[0].answer != 0 { calls.read(self.signal, &mut self.page, 8) else { } }

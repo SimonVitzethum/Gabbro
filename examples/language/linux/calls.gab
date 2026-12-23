@@ -21,6 +21,8 @@ type SendCall = fn(file: u32, data: &pages, count: usize, flags: u32, address: &
 type ReceiveCall = fn(file: u32, data: &mut pages, count: usize, flags: u32, address: &mut pages) -> usize
     else host.Refused;
 type PollCall = fn(files: &mut pages, count: usize, time: &mut pages) -> usize else host.Refused;
+type PollAloneCall = fn(files: &mut pages, count: usize) -> usize else host.Refused;
+type TimerCall = fn(timer: u32, until: deadline) -> u32 else host.Refused;
 type SignalCall = fn(first: u32, flags: u32) -> u32 else host.Refused;
 
 pub declare read: outside_call[ReadCall](name: "read") to host.system;
@@ -45,6 +47,10 @@ pub declare accept: outside_call[AcceptCall](name: "accept4") to host.system;
 pub declare send: outside_call[SendCall](name: "sendto") to host.system;
 pub declare receive: outside_call[ReceiveCall](name: "recvfrom") to host.system;
 pub declare poll: outside_call[PollCall](name: "ppoll") to host.system;
+/// Without a time of its own.
+pub declare poll_alone: outside_call[PollAloneCall](name: "ppoll_alone") to host.system;
+pub declare new_timer: outside_call[SignalCall](name: "timerfd_create") to host.system;
+pub declare set_timer: outside_call[TimerCall](name: "timerfd_settime") to host.system;
 pub declare new_signal: outside_call[SignalCall](name: "eventfd2") to host.system;
 
 /// Causes with a name, equal on every architecture of the list.

@@ -318,10 +318,10 @@ exactly once (6.4).
 | loans | 10.5 | `lent[T: type, Y: holder, R: right]`, `loans.batch_of[N: usize, T: type, Y: holder, R: right]`, `drain[T: type]` | `shared.exposed[T: type]` | `device_address[Y: holder, R: right, N: usize]`, `device_part[Y: holder, R: right]` | - |
 | memory that survives | 10.6 | - | `durable[L: wire]`, `durable_contents[L: wire]` | - | - |
 | locks and shared data | 11.2 to 11.5, 11.8, 16.4 | `retired[T: type]` | `locked[T: type, K: lock_use]`, `rw_locked[T: type]`, `spin_locked[T: type, L: lock_level]`, `atomic[T: atomic_word]`, `published[T: type, W: static_place]`, `writer[W: static_place]`, `readers.section`, `per_context[T: type]`, `per_cpu[T: type]` | - | `locks.both_guards[T: type]` |
-| contexts, messages | 9.4, 11.1, 11.6, 11.7, 11.9 | `started[F: function]` | `parallel.lanes`, `parallel.job_scope`, `queue.fifo[T: type, N: usize]`, `queue.chain[T: type]`, `queue.linked[T: type]`, `deque.stealing[T: type, N: usize]`, `deque.near_end[T: type, N: usize]` | - | - |
+| contexts, messages | 9.4, 11.1, 11.6, 11.7, 11.9 | `started[F: function]` | `parallel.job_scope`, `queue.fifo[T: type, N: usize]`, `queue.chain[T: type]`, `queue.linked[T: type]`, `deque.stealing[T: type, N: usize]`, `deque.near_end[T: type, N: usize]` | - | - |
 | the outside | 12 | `pending[Q: question_name]`, `link[S: session_name, X: state_name]` | `host.handoff` | - | - |
 | secrets | 13 | `signed_pending[Q: wire, R: wire]`, `key[P: key_purpose]`, `crypto.sealer[A: Sealing]`, `crypto.opener[A: Sealing]`, `crypto.sector_key`, `crypto.session_secret[D: direction]`, `crypto.exchange` | - | `secret[T: plain, L: level_name]`, `attest.proof`, `protected[T: plain, H: protection]` | - |
-| time, targets | 15, 21 | - | `time.timed_section` | `target.capability`, `instant`, `duration` | - |
+| time, targets | 15, 21 | - | `time.timed_section` | `target.capability`, `deadline`, `instant`, `duration` | - |
 | start, spaces | 16.1, 16.2 | `boot.memory`, `boot.window`, `space`, `translation.stale` | `translation.table` | `boot.tables` | - |
 | processors, interrupts | 16.3, 16.4 | `interrupts.line` | `cpu.quiet`, `cpu.steady`, `cpu.fault`, `cpu.tally` | `interrupts.message_target`, `cpu.cpu_set` | `cpu.paused` |
 | threads, user programs, tracing | 16.5, 16.6, 16.8 | `execution`, `ended`, `counters.counter`, `debug.watchpoint` | `thread.fair_queue[N: usize]`, `thread.priority_queue[N: usize]` | `user.state` | - |
@@ -378,7 +378,7 @@ optional[Node]; }` is refused, and what only refers to a `Node` ends the chain, 
 `published`: `next: optional[own[Node]];`. All of these are [`declaration-cycle`], and the report prints the way round.
 
 **Configurations.** `when c { ... } else { ... }` selects declarations or statements at compile time, by facts of
-`std.target` and flags; a condition on a run-time value is refused [`when-not-constant`]:
+`std.target` and flags; a condition on a run-time value is refused [`not-constant`]:
 
 ```gabbro
 use std.target;
@@ -387,6 +387,12 @@ const TRACE: bool = target.flag("trace", default: false);
 
 when TRACE { const TRACE_SLOTS: usize = 4096; } else { const TRACE_SLOTS: usize = 1; }
 ```
+
+**Constant values.** The compiler knows literals, constants, generic arguments, facts of `std.target`, and what
+operators and functions without an effect make of these. It needs such a value for the length in `[N]T`, the bounds of a
+range in a type, the places of a layout, the arguments of a generic name, an attribute or a declaration, the value of a
+`const` or `static`, and a `when`. A run-time value there is refused [`not-constant`]: a slice carries its length, a
+`requires` relates two parameters.
 
 Every configuration that the flags allow is accepted or refused, also the ones that are never built; the refusal names
 the flag values. Each branch is checked once under its condition, and its names are visible where the condition holds.
@@ -419,7 +425,7 @@ pub fn flag(name: &[]u8, default: bool) -> bool;
 | `u1` ... `u128`, `i2` ... `i128`, `usize`, `isize` | integers of that many bits (an `i1` would hold only 0 and -1 and is no type); `usize` has the width of an address of the target, `target.address_bits` |
 | `u32 in 0 ..< N` | an integer with a range; the range is part of the type |
 | `f16`, `bf16`, `f32`, `f64` | IEEE 754 binary floating point |
-| `f8`, `f8_wide` | floats of 8 bits, both with `-0.0`: 4 exponent and 3 fraction bits, up to 448, one NaN of each sign and no infinity; 5 and 2, with infinities and NaNs as in IEEE 754; elements of matrices, only converted and stored elsewhere |
+| `f8`, `f8_wide` | floats of 8 bits, both with `-0.0`: 4 exponent and 3 fraction bits, up to 448, one NaN of each sign and no infinity; 5 and 2, with infinities and NaNs as in IEEE 754; elements of matrices. They implement `number`, not `floating`: elsewhere they are stored, compared and converted |
 | `flushed[f32]`, of the other floats too | the same numbers with operators that may count a subnormal one as zero (section 6.3) |
 | `vec[T, N]`, `mask[N]` | a vector of `N` lanes; one truth value per lane |
 | `[N]T`, `[]T` | an array of `N` elements; a slice, always behind a borrow or an owner |
@@ -438,20 +444,22 @@ The operator says what happens when a result does not fit; nothing is tested uns
 
 | Written | Meaning | Cost |
 |---|---|---|
-| `a + b`, `-`, `*`, `<<` | the exact result; the checker decides that it fits, else [`overflow-possible`] | one operation |
+| `a + b`, `-`, `*`, `<<`, `-a` | the exact result; the checker decides that it fits, else [`overflow-possible`] | one operation |
 | `a +% b`, `-%`, `*%`, `<<%` | the result modulo two to the width | one operation |
 | `a +\| b`, `-\|`, `*\|` | the nearest value that fits | the target's saturating form or a selection |
 | `a +? b`, `-?`, `*?` | the exact result, or the `else` channel of type `Overflow` | an overflow test |
 | `a / b`, `a % b` | rounds toward zero; the checker decides `b != 0`, and no `MIN / -1` [`division-by-zero`] | one operation; a routine on vectors and accelerators (section 26.2) |
-| `a >> b` | shift; copies the sign of a signed value; the checker decides `b` below the width [`shift-too-far`] | one operation |
+| `a >> b` | shift; copies the sign of a signed value | one operation |
 
-Expressions of literals are computed exactly at compile time, those with a named constant from the value that its type
-holds. Both operands of an operator have the same base type [`type-mismatch`]. A comparison in a condition narrows the
-ranges in the branch: after `if i < xs.len {`, `xs[i]` is accepted. An index that nothing proves is refused
-[`index-unproven`]; write a condition or `xs.get(i)`.
+The count of every shift, `<<` and `<<%` too, is decided to lie below the width [`shift-too-far`], since processors do
+not agree on what a larger one does. Expressions of literals are computed exactly at compile time, those with a named
+constant from the value that its type holds. Both operands of an operator have the same base type [`type-mismatch`]. A
+comparison in a condition narrows the ranges in the branch: after `if i < xs.len {`, `xs[i]` is accepted. An index that
+nothing proves is refused [`index-unproven`]; write a condition or `xs.get(i)`.
 
 Conversions: `x as T` keeps the value and is decided like `+` [`overflow-possible`]; from an integer to a float it
-rounds to nearest, from a float to an integer it does not exist. `convert::[T](x)` returns `T` or takes the `else`
+rounds to nearest. From a float it leads only to a float that holds every value of the first [`type-mismatch`]:
+`float.round_to` and `float.round_to_int` say how the others round. `convert::[T](x)` returns `T` or takes the `else`
 channel. `wrap::[T](x)` keeps the low bits, `saturate::[T](x)` gives the nearest value (zero for a NaN),
 `bits_as::[T](x)` the same bit pattern in a type of the same width, lane 0 of a `vec` in the lowest bits.
 
@@ -591,7 +599,7 @@ an opaque standard type states its own (section 3.4).
 
 | Kind | Copied | Ends | Examples |
 |---|---|---|---|
-| plain | yes, by use | by itself | numbers, `bool`, function values, handles, instants, addresses of loans |
+| plain | yes, by use | by itself | numbers, `bool`, function values, handles, deadlines, instants, addresses of loans |
 | unique | no | with its place, once nothing linear is in it | `atomic`, `locked`, `pool`, `cpu.quiet` |
 | linear | no | when an operation consumes it, exactly once on every path [`value-leaked`], [`used-after-move`] | `own`, `lent`, `started`, `pending`, `key` |
 | borrow | a `&` yes, a `&mut` no | after its last use, at the latest with its block; it is stored nowhere (section 7.3) | `&T`, `&mut T`, parts of a slice |
@@ -599,7 +607,9 @@ an opaque standard type states its own (section 3.4).
 What gives a right or proves something is never plain: a loan, a key, the rank of a lane among others (section 19.8). So
 no copy of it exists, nothing makes one from bytes, and none comes back from outside as itself. What a plain value tells
 of a right, as an address, a handle or an index does, whoever takes it tests, or a loan confines him (section 10.5). The
-interface `plain` is implemented by exactly the plain types, `readable` by those of them that hold no label.
+interface `plain` is implemented by exactly the plain types, `readable` by those of them that hold no label, function
+value or `deadline`: two functions with one body may be one, so nothing asks whether they are the same. `==` of arrays,
+records and unions compares part by part.
 
 A plain value is copied by use. The last use of a local is a move and copies nothing. Reading a value above 64 bytes out
 of a place that stays in use is written `x.copy()` [`large-copy`]. The interface `small` is implemented by the plain
@@ -615,10 +625,10 @@ stays.
 ### 6.5 Unions and `match`
 
 ```gabbro
-union Request: u8 {
-    read(block: u64, count: u32) = 1;
-    write(block: u64, count: u32) = 2;
-    flush = 3;
+union Request {
+    read(block: u64, count: u32);
+    write(block: u64, count: u32);
+    flush;
 }
 
 fn blocks(r: &Request) -> u64 {
@@ -629,15 +639,15 @@ fn blocks(r: &Request) -> u64 {
 }
 ```
 
-A union value is one case with its fields. `: u8` and `= 1` fix the tag for storage and wire; without them the compiler
-chooses, and uses unused values of a field where possible. Two or more fields of a case have names; a single one has
-none: `some(T)` is declared, `.some(x)` built and `.some(x)` matched. A pattern `.name(a, b)` binds the fields `a` and
-`b`, and `.name(a: x)` the field `a` to the name `x`. A name that is no field is refused [`name-unknown`]; a field that
-is left out holds nothing linear [`value-leaked`]. A `match` on a value binds the fields as values, one on a borrow, as
-`r` here, binds borrows of the fields, `&mut` ones behind a `&mut`: `*count` is the number. `match` covers every case
-[`match-incomplete`], no case twice [`match-overlap`]; `_` matches the rest and is refused when nothing is left.
-Integers match literals and ranges. A `&[]u8` matches texts, `match verb { "get" => { ... } _ => { ... } }`, one after
-another, each at the cost of `text.same`; labelled bytes do not [`secret-timing`].
+A union value is one case with its fields. The compiler chooses how the case is stored and uses unused values of a field
+where possible; a format prescribed from outside is a layout with a number in it (section 6.6). Two or more fields of a
+case have names; a single one has none: `some(T)` is declared, `.some(x)` built and `.some(x)` matched. A pattern
+`.name(a, b)` binds the fields `a` and `b`, and `.name(a: x)` the field `a` to the name `x`. A name that is no field is
+refused [`name-unknown`]; a field that is left out holds nothing linear [`value-leaked`]. A `match` on a value binds the
+fields as values, one on a borrow, as `r` here, binds borrows of the fields, `&mut` ones behind a `&mut`: `*count` is
+the number. `match` covers every case [`match-incomplete`], no case twice [`match-overlap`]; `_` matches the rest and is
+refused when nothing is left. Integers match literals and ranges. A `&[]u8` matches texts, `match verb { "get" => { ...
+} _ => { ... } }`, one after another, each at the cost of `text.same`; labelled bytes do not [`secret-timing`].
 
 Where one case counts, it stands alone. `let .some(x) = e else { ... }` binds what the case holds for the rest of the
 block; the `else` runs for every other case and does not reach its end [`handler-falls-through`]. `if let .some(x) = e {
@@ -698,9 +708,10 @@ byte is read and written bytewise. `@align(8)` before a layout says that it alwa
 fields that lie at a multiple of their size are accessed at once on every target. A layout with a `register` or an
 `atomic` in it is aligned to the largest of its fields without being told.
 
-Bytes become a typed value in one way: `decode::[L](bytes) -> &L else Malformed` tests the length, the alignment if `L`
-has one, and the invariants of `L`, and returns a view of the same bytes, without a copy. `bytes_of(&x)` is the opposite
-direction.
+Bytes become a typed value in one way: `decode::[L](bytes) -> &L else Malformed` takes the first `size_of::[L]()` bytes
+and fails if there are fewer. It tests the alignment if `L` has one, and the invariants of `L`, and returns a view of
+the same bytes, without a copy. What stands behind them is the caller's: `bytes.len == size_of::[L]()` where nothing
+may. `bytes_of(&x)` is the opposite direction.
 
 ### 6.7 Arrays and slices
 
@@ -756,7 +767,7 @@ record NotFound;
 | `ensures p` | holds at a normal return; `result` is the result, `old(e)` the value at entry | inferred; on `pub`: `true` |
 | `ensures else p` | holds at a failing return; `error` is the error value | the same |
 | `uses ...` | everything the function may touch besides its parameters, and the atomics it uses through a `&` parameter | inferred; required on `pub` if not empty |
-| `costs n` | at most `n` steps (section 15); `costs steps: n, stack: m, memory: k` bounds more | inferred; on `pub`: no bound is known |
+| `costs n` | at most `n` steps (section 15); `costs steps: n, stack: m, memory: k` also at most `m` bytes of stack and `k` bytes that it allocates | inferred; on `pub`: no bound is known |
 | `decreases e` | a measure for recursion | inferred for a decreasing parameter |
 | `on e` | the function is an entry: where and when it runs (section 11.1) | an ordinary function |
 | `needs c` | capability | inferred from the body; required on `pub` |
@@ -768,11 +779,20 @@ The items of `uses` are `read P`, `write P` (a static or a part of it), `lock L`
 for a party `p` (every question and host call to it, with the wait for the answer), `device D`, `allocate`, `wait`,
 `wait event`, `wait processors` (section 11.2), `start F` and `join F` (may start the entry `F`, may wait for its end),
 `switch` (may give the processor to another thread), `quiet` (turns interrupts off for a right of its own), `random`,
-`clock`, and `of X`: what `X` uses, a function given as a parameter, or a type by the functions of its interfaces.
+`clock`, `machine` (what is neither memory nor a declared device: timer, interrupt lines, other processors, the order in
+which others see accesses, traces, the name of a moment), and `of X`: what `X` uses, a function given as a parameter, or
+a type by the functions of its interfaces.
 
 Another first word is refused [`unknown-use`]. A function without `wait` and without the `ask` of a party never blocks.
 An interface function with `uses of Self` leaves its effects to the implementation: a caller has those of the type at
 hand in its own `uses`, a generic one `of T`. A function parameter that no `uses of F` covers has none.
+
+**Effects.** A call has an effect if its function has a `uses`, written or inferred, or a parameter through which others
+notice it: a `&mut`, a `&out`, a linear value, or a `&` of what others may change while it is borrowed, which are the
+types at the end of section 7.3, what contains one, and a right that waits for somebody, such as `pending`, `ticket`,
+`started` or a `group` of lanes. Any other call depends on its arguments alone, and what a `&` reaches counts as an
+argument. Only such calls are merged, moved, dropped or run at once (section 26.1), and only they are refused where
+their result is not used.
 
 **Calls.** Arguments are given in the order of the parameters; the first `n` without names, the rest with `name: value`.
 A missing, surplus, repeated or wrongly named argument is refused [`argument-mismatch`]. The operands of an operator and
@@ -1010,10 +1030,11 @@ and computing are section 14. About authority (rights, devices, order, waiting, 
 complete; about computation they are a beginning, which any program continues (section 24.1). How to read them:
 
 - The attributes are those of section 3.2, the types without fields those of section 3.4.
-- `costs` bounds the steps of the body in core text; a signature without its body and without `costs` takes at most 32
-  in `std.core` and 256 elsewhere, and 16 more for each byte of a value of a type parameter that it moves. Where a slice
-  stands for `T`, `size_of::[T]()` is the size of all its elements. `costs_of::[F]()` is the bound of a function given
-  as a parameter; one of an interface what the body costs.
+- `costs` bounds the steps of the body in core text, beside 32 that each call may take, for an empty slice too; a
+  signature without its body and without `costs` takes at most 32 in `std.core` and 256 elsewhere, and 16 more for each
+  byte of a value of a type parameter that it moves. Where a slice stands for `T`, `size_of::[T]()` is the size of all
+  its elements. `costs_of::[F]()` is the bound of a function given as a parameter; one of an interface what the body
+  costs.
 - `// also: g, h` behind a signature declares `g` and `h` with the same one.
 - A function that makes an `&` from the `&` of a slice, a view, `pages`, an arena or a pool is there a second time, with
   `_mut` behind its name and `&mut` in the place of both: `split_mut`, `get_mut`.
@@ -1139,10 +1160,11 @@ something, a second operation ends the value and tells it: `file.finish()`, `loa
 
 `let x = e;` binds a value once; `let mut x = e;` a variable. `let (left, right) = xs.split(n);` takes apart a result
 with named parts, in their order; such a function returns with `return left: a, right: b;`. `_` drops a plain value,
-never a linear one [`value-leaked`]. A call without effects whose result is not used is refused, and so is any other
-expression alone, such as `x == 3;` [`result-unused`]; so is a statement that no way reaches [`statement-unreached`]. `x
-op= e` means `x = x op e` with `x` evaluated once. The left side, and what `&mut` borrows, is a place: a variable, a
-part of one or the end of a reference [`not-a-place`].
+never a linear one [`value-leaked`]. A call without an effect (section 7.1) whose result, not `unit`, is not used is
+refused, and so is any other expression alone, such as `x == 3;` [`result-unused`]. One with the result `unit` is a
+hint, `cpu.relax();`, that may be dropped. So is a statement that no way reaches [`statement-unreached`]. `x op= e`
+means `x = x op e` with `x` evaluated once. The left side, and what `&mut` borrows, is a place: a variable, a part of
+one or the end of a reference [`not-a-place`].
 
 ### 9.2 Scopes: `with`
 
@@ -1158,7 +1180,7 @@ order. If an acquisition can fail, `else` follows the block and runs without the
 |---|---|
 | `for i in a ..< b { }` | once per integer; `a ..= b` includes `b` |
 | `for x in &a { }`, `for x in &mut a { }` | once per element of the array or slice, `x` a borrow of it; a variable that is a borrow already is named alone, `for x in xs` |
-| `for x in it { }` | until `it.next()` returns `none`, for a type that implements `Sequence`, whose `left()` falls; a linear `it` is consumed by the loop, which then has no `break`. The library has two of its own: `passes[T]` gives a borrow of each `T`, as `simd.chunks(xs)` does, `drain[T]` is linear and gives each `T` itself |
+| `for x in it { }` | until `it.next()` returns `none`, for a type that implements `Sequence`, whose `left()` falls; a linear `it` is consumed by the loop, which then is left at its end only, by no `break`, `return` or `?` [`value-leaked`]. The library has two of its own: `passes[T]` gives a borrow of each `T`, as `simd.chunks(xs)` does, `drain[T]` is linear and gives each `T` itself |
 | `while c { }` | while `c` holds |
 | `loop { }` | until `break` or `return` |
 
@@ -1185,26 +1207,30 @@ checker asks for it. `break name;` and `continue name;` refer to a loop labelled
 
 ### 9.4 Loops over several workers
 
-`for i in r on e { ... }` runs the passes of a `for` on the lanes or workers of `e` and continues when all have ended.
+`for i in r on p { ... }` divides the passes of a `for` among the workers of the pool `p` and continues when all have
+ended.
 
 ```gabbro
-use std.parallel;
+declare app: domain(level: .public, memory: 1 << 20);
+declare crew: workers(domain: app, count: 7, stack: 65536);
 
-fn scale(xs: &mut []f32, factor: f32) {
-    for x in xs on parallel.workers(8) {
-        *x *= factor;
-    }
+fn scale(xs: &mut []f32, factor: f32) uses wait {
+    for x in xs on crew { *x *= factor; }
 }
 ```
 
+The context that begins the loop works too and takes over every part that no worker has begun. So a pool that is busy,
+or a loop inside a loop of the same pool, costs time and never stands still. It waits like for the end of a function
+(section 11.2): no sleeping lock is held that a pass takes.
+
 Two passes never write the same place, and none reads what another writes [`passes-conflict`], decided from the index
-expressions; so the result is the same on every schedule. `parallel.reduce::[add](&xs)` folds in a fixed tree order.
-Workers are contexts of a declared pool. Places chosen by data are section 19.8.
+expressions; so the result is the same on every schedule. `crew.reduce::[add](&xs)` folds in a fixed tree order. Places
+chosen by data are section 19.8.
 
 ```gabbro
 // std/parallel.gab
-pub fn workers(count: usize) -> lanes;
-pub fn reduce[F: function, T: small](xs: &[]T) -> T requires xs.len > 0 costs 1600 + xs.len * (32 + costs_of::[F]());
+pub fn workers.reduce[F: function, T: small](self: &workers, xs: &[]T) -> T requires xs.len > 0 uses wait
+    costs 1600 + xs.len * (32 + costs_of::[F]());
 @guard pub fn scope() -> job_scope;
 pub fn slice.parts[T: type](self: &mut []T, by: &offsets) -> passes[[]T] from self;
 ```
@@ -1818,8 +1844,8 @@ fn wrong_order() uses lock account, lock beats, wait {
     }
 }
 
-fn pause(t: instant) uses lock account, wait event {
-    with n = account.lock() { time.sleep_until(t); } // refused [wait-under-lock]: nobody knows how long
+fn pause(until: deadline) uses lock account, wait event {
+    with n = account.lock() { time.sleep_until(until); } // refused [wait-under-lock]: nobody knows how long
 }
 
 fn count() on interrupt(line: .timer, priority: 1) {
@@ -1840,6 +1866,7 @@ takes none, only `try_lock` of a lock that nothing but unmaskable entries take. 
 |---|---|---|---|
 | a spinning lock | `lock L` | the holder, after a bounded number of steps | spinning locks before `L`, `cpu.quiet`; under one of level `.interrupt` only others of that level [`interrupt-deadlock`] |
 | a sleeping lock, readers (`reclaim`) | `wait` | the holder, who waits only for later locks or until a deadline | sleeping locks before it |
+| the passes of a loop `on` a pool | `wait` | its workers, and the context itself for parts that none began | sleeping locks that no pass takes |
 | the end of `F` | `join F`, `wait` | `F`, which ends; one declared `endless` is waited for by an entry that is so itself [`deadline-missing`] | sleeping locks that `F` does not take; for an `endless` one as in the last row |
 | the other processors, until each has confirmed: the end of a loan to a space or guest, `invalidate` of `translation`, a loan for `.execute`, `code.publish` | `wait processors` | they, at their next instruction with interrupts on | sleeping locks; no spinning lock, no `cpu.quiet` |
 | an answer, a message, a condition, a deadline, an interrupt, a call of the system, a user program or guest | `wait event` | somebody the program does not control, or a deadline | no lock but `locked[T, .outside]` |
@@ -1889,7 +1916,7 @@ static queue: locked[Queue] = locked.new(Queue(items: [0; CAPACITY], head: 0, co
 
 fn has_room(q: &Queue) -> bool { return q.count < CAPACITY; }
 
-pub fn put(value: u64, until: instant) -> unit else Timeout uses lock queue, wait event, clock {
+pub fn put(value: u64, until: deadline) -> unit else Timeout uses lock queue, wait event {
     with q = queue.lock_when::[has_room](until: until)? {
         q.items[(q.head + q.count) % CAPACITY] = value;
         q.count += 1;
@@ -1908,13 +1935,13 @@ pub fn locked.into_contents(self: Self) -> T;  // Ends the lock
 @guard pub fn spin_locked.lock(self: &Self) -> &mut T from self;
 /// Neither sleeps nor spins.
 @guard pub fn locked.try_lock(self: &Self) -> &mut T from self else Busy;  // also: spin_locked.try_lock
-@guard pub fn locked.lock_until(self: &Self, until: instant) -> &mut T from self else Timeout uses wait;
+@guard pub fn locked.lock_until(self: &Self, until: deadline) -> &mut T from self else Timeout uses wait;
 // also: rw_locked.write_until
 @guard pub fn rw_locked.write(self: &Self) -> &mut T from self uses wait;
 @guard pub fn rw_locked.read(self: &Self) -> &T from self uses wait;
-@guard pub fn rw_locked.read_until(self: &Self, until: instant) -> &T from self else Timeout uses wait;
+@guard pub fn rw_locked.read_until(self: &Self, until: deadline) -> &T from self else Timeout uses wait;
 /// Enters when `P` holds.
-@guard pub fn locked.lock_when[P: predicate](self: &Self, until: instant) -> &mut T from self else Timeout
+@guard pub fn locked.lock_when[P: predicate](self: &Self, until: deadline) -> &mut T from self else Timeout
     ensures P(result) uses wait event costs 240 + costs_of::[P]();
 // std/locks.gab
 pub record SameLock;
@@ -1939,13 +1966,23 @@ An order that the operation cannot have is refused [`order-invalid`]; a target t
 accesses refuses them [`capability-missing`]. No later store becomes visible before a `.relaxed` load whose result is
 used, so a value can never justify itself: on weakly ordered processors the compiler puts a branch that is never taken
 behind the load, an accelerator waits for the value (section 26.2). With the capability `.atomic_double` an atomic holds
-two words as well, `atomic[[2]u64]`. A loop that waits by loads is bounded (section 9.3), or uses `wait_while`.
+two words as well, `atomic[[2]u64]`, for `load` and `compare_exchange`. A loop that waits by loads is bounded (section
+9.3), or uses `wait_while`.
 
 **One instruction.** Each of these operations is one instruction, so it ends after a number of steps that nobody else
-changes. Where a target lacks it, an ability is missing: `.atomic_bits` for the result of `fetch_and`, `fetch_or` and
-`fetch_xor`, `.atomic_min` for that of `fetch_min` and `fetch_max`, `.atomic_exchange` for `compare_exchange`. The form
-is refused there [`capability-missing`], and the program says itself how often it tries, with `compare_exchange_weak` in
-a loop with `bounded`. Without a use of the result, and for `fetch_add`, `swap` and single bits, every target has one.
+changes. Every target has one for `load` and `store`, and for integers of 4 and 8 bytes for `fetch_add`, `fetch_sub`,
+`swap`, single bits, and `fetch_and`, `fetch_or`, `fetch_xor` whose result is not used. The others are abilities:
+
+| Ability | One instruction for |
+|---|---|
+| `.atomic_bits` | the result of `fetch_and`, `fetch_or` and `fetch_xor` |
+| `.atomic_min` | `fetch_min` and `fetch_max` |
+| `.atomic_exchange` | `compare_exchange` |
+| `.atomic_small` | what changes a place of 1 or 2 bytes, single bits aside |
+| `.atomic_float` | `fetch_add`, `fetch_min` and `fetch_max` of floats |
+
+Where one is missing the form is refused [`capability-missing`], and the program says itself how often it tries, with
+`compare_exchange_weak` in a loop with `bounded`: no loop is hidden behind an operation.
 
 **One width.** What an atomic does while an access of another width touches a part of it, vendors leave open. So a place
 that is atomic is accessed as a whole, at one width, for as long as the memory has its type [`atomic-width`]: it lies at
@@ -1969,16 +2006,16 @@ pub fn atomic.exchange_take[V: type](self: &Self, expected: T, value: T, place: 
 /// contexts, so `fetch_add` on a float is refused under `deterministic` [`approximate-result`].
 pub fn atomic.fetch_add(self: &Self, value: T, o: order) -> T;
 // also: swap, fetch_sub, fetch_and, fetch_or, fetch_xor, fetch_min, fetch_max
-/// Bit `n` before, which is 1 or 0 after it; one instruction on every target.
+/// Bit `n` before, which is 1 or 0 after it, of a `T` of 4 or 8 bytes.
 pub fn atomic.set_bit[T: integer](self: &Self, n: u32, o: order) -> bool requires n as usize < 8 * size_of::[T]();
 // also: clear_bit
 /// Sleeps while the atomic holds `value`; `wake` wakes up to `count` sleepers.
-pub fn atomic.wait_while(self: &Self, value: T, until: instant) -> unit else Timeout uses wait event;
+pub fn atomic.wait_while(self: &Self, value: T, until: deadline) -> unit else Timeout uses wait event;
 pub fn atomic.wake(self: &Self, count: usize) costs 32 + 160 * count;
 // std/atomics.gab
 /// Orders the accesses around it. Not on an accelerator, where an atomic or a barrier says whose are meant
 /// [`kernel-form`].
-pub fn fence(o: order);
+pub fn fence(o: order) uses machine;
 ```
 
 ### 11.4 Handing over data with an atomic
@@ -2065,9 +2102,9 @@ pub fn retired.reclaim(self: Self) -> own[T] uses wait;
 // std/queue.gab
 pub fn fifo.new() -> Self;
 pub fn fifo.try_push(self: &Self, value: T) -> unit else Rejected[T];
-pub fn fifo.push(self: &Self, value: T, until: instant) -> unit else Rejected[T] uses wait event;
+pub fn fifo.push(self: &Self, value: T, until: deadline) -> unit else Rejected[T] uses wait event;
 pub fn fifo.try_pop(self: &Self) -> T else Empty;
-pub fn fifo.pop(self: &Self, until: instant) -> T else Timeout uses wait event;
+pub fn fifo.pop(self: &Self, until: deadline) -> T else Timeout uses wait event;
 ```
 
 `queue.chain[T]` has no limit: any number of contexts put work into it, interrupt handlers too, and one takes all that
@@ -2171,7 +2208,7 @@ pub fn started.stop(self: &Self);
     else Failed
     uses join A, join B, wait;
 /// Waits until one of the tasks has ended and tells which; all stay where they are.
-pub fn next[F: function](running: &[]optional[started[F]], until: instant) -> usize else Timeout
+pub fn next[F: function](running: &[]optional[started[F]], until: deadline) -> usize else Timeout
     ensures result < running.len && running[result].is_some() uses wait costs 64 * running.len;
 ```
 
@@ -2226,7 +2263,7 @@ layout Address { value: be[u32] at 0; }
 declare resolver: party(level: .public);
 declare resolve: question[Lookup, Address] to resolver;
 
-pub fn address_of(name_hash: u64) -> u32 else Timeout uses ask resolve, wait event, clock {
+pub fn address_of(name_hash: u64) -> u32 else Timeout uses ask resolve, wait event, machine {
     let pending = resolve.ask(Lookup(name_hash: name_hash));
     return pending.wait(until: time.within(time.seconds(2)))?.value;
 }
@@ -2247,7 +2284,7 @@ pub fn channel.reveal[L: level_name](self: &Self, value: secret[T, L]);
 @fresh pub fn question.ask(self: &Self, value: Q) -> pending[Self];
 pub fn question.restart(self: &Self);
 /// Takes the newest answer; `wait_endless` is for entries that never end, `poll` looks `times` times without a clock.
-@ends pub fn pending.wait[Q: wire, R: wire](self: pending[question[Q, R]], until: instant) -> R else Timeout
+@ends pub fn pending.wait[Q: wire, R: wire](self: pending[question[Q, R]], until: deadline) -> R else Timeout
     uses wait event;
 @ends pub fn pending.wait_endless[Q: wire, R: wire](self: pending[question[Q, R]]) -> R uses wait event;
 @ends pub fn pending.poll[Q: wire, R: wire](self: pending[question[Q, R]], times: u64) -> R else Timeout
@@ -2280,10 +2317,10 @@ included, hold for the pair. A peer that is not such a program is a `party` and 
 
 ```gabbro
 // std/core.gab, continued
-@fresh pub fn session.open(self: &Self, until: instant) -> link[Self, .first_state] else Timeout uses wait event;
+@fresh pub fn session.open(self: &Self, until: deadline) -> link[Self, .first_state] else Timeout uses wait event;
 pub union session_side { first; second; }
 pub fn link.send[M: wire](self: Self, message: M) -> link[S, .next_state];
-@ends pub fn link.receive(self: Self, until: instant) -> received[S, X] else Timeout uses wait event;
+@ends pub fn link.receive(self: Self, until: deadline) -> received[S, X] else Timeout uses wait event;
 @ends pub fn link.close(self: Self);
 ```
 
@@ -2323,6 +2360,7 @@ number: 1, arguments: [.number, .reads(length: 2), .number]), ...]`, and the dec
 | `.keeps(length: i)` | `&lent[...]`, a loan to `host.system`: the system uses it after the call too |
 | `.exactly(n)`, `.length_of(i)` | nothing: the compiler passes the constant, or the address of a word of its own with the length of argument `i` |
 | `.takes(length: i)` | nothing: memory that the system removes, in a call that only `end:` names |
+| `.until(at: n)` | a `deadline`: the system gets it in seconds and nanoseconds behind `n` bytes of zero, such as for a timer that it waits for together with files |
 
 Memory in which the system looks for further addresses is described with the layout, `.reads(length: 1, holds: Part)`,
 whose addresses are fields of type `device_address`. So no number of a program is ever an address. A call that none of
@@ -2356,21 +2394,21 @@ none of them; the description names them in `library: library_calls(...)`:
 |---|---|
 | `start_thread`, `end_thread` | an entry `on worker`, a pool of `workers` |
 | `sleep`, `wake` | `locked`, `locked_groups`, `wait_while`, `wait` of a worker or task, `sleep_until`, `parallel` |
-| `clock` | `time.now`, and so `time.within`, `time.passed` and `time.limit`: where the description of the platform names a counter (section 21), one read of it and a multiplication, else a call of the system each time, some hundred instructions; the source is the same. A wait with `until:` hands the time over and reads no clock itself |
+| `clock` | `time.now`, `time.within`, `time.passed` and `time.limit`: where the description of the platform names a counter (section 21), one read of it and a multiplication, else a call of the system each time, some hundred instructions; the source is the same. In a domain above `.public` always the call, whose answer is public (section 13.1). A wait with `until:` hands the time over and needs neither |
 | `date` | `time.date` |
 | `random` | `std.random` in a program without a source of its own; the keys that `std.crypto` makes |
 | `end_program` | every program: the end of its entry `on start` |
 
 A program that uses a form whose role the description lacks is refused with the names of the form and the role
 [`role-unfilled`]; what no program uses may be missing. The calls are entries of `calls:` like any other, and for their
-own arguments there are five more words, which stand in no other call [`outside-type`]:
+own arguments there are five more words, which stand in no other call [`outside-type`] but for `.until`:
 
 | Argument | What the library passes and the system promises |
 |---|---|
 | `.stack` | the end of memory that becomes the stack of a new thread; the compiler generates its first and last instructions |
 | `.cleared` | a word of 4 bytes that the system sets to 0, with a `wake` for it, when the thread has left its stack |
 | `.word` | a word of 4 bytes. `sleep` waits only while it has the value of the next `.number`, tested together with the start of the wait, so no `wake` in between is lost; it may return early, and the library looks again |
-| `.until` | a time of the `clock` at which `sleep` returns, or 0 for never |
+| `.until` | the deadline, a time of the `clock` in seconds and nanoseconds, at which `sleep` returns, or 0 for never |
 | `.time` | the place for a time, seconds and nanoseconds |
 
 `gives: .memory(length: 1, end: "munmap")` of a call says that the answer is memory of the size in argument 1, whose
@@ -2393,8 +2431,9 @@ pub record Unknown;
 pub record Refused { pub cause: u32; }
 /// A constant of the platform description, known to the compiler; a name that it lacks is refused [`role-unfilled`].
 pub fn value(name: &[]u8) -> u32;
-pub fn asked_to_stop() -> bool;  // Somebody asked the program to end. The second one waits for that.
-pub fn wait_for_stop(until: instant) -> unit else Timeout uses wait event;
+/// Somebody asked the program to end. The second one waits for that.
+pub fn asked_to_stop() -> bool uses ask host.system;
+pub fn wait_for_stop(until: deadline) -> unit else Timeout uses wait event;
 /// The number of arguments, one of them, and a variable of the environment.
 pub fn handoff.count(self: &handoff) -> usize;
 pub fn handoff.argument(self: &handoff, i: usize) -> &[]u8 from self requires i < self.count();
@@ -2426,38 +2465,36 @@ with the path of the flow [`flow-forbidden`]. Only the operations of 13.2 lower 
 **The level of a domain** says who may see what its contexts load and how long they take. A labelled value is therefore
 held and computed on only in a domain that has its level, `declare vault: domain(level: .secret, ...)`; elsewhere a
 function that touches one is refused where it is started [`flow-forbidden`]. And the time of such a domain is not for
-everybody: its contexts read no clock and wait for no deadline. What has `clock` in its `uses` is refused there
-[`secret-clock`].
+everybody: a reading of the clock there has the level of the domain, since it may tell how long the work with the
+secrets took. What has `clock` in its `uses` is refused there [`secret-clock`]. Keys are labelled too, so they live only
+in such a domain.
 
-So a program with secrets and deadlines has two domains. The context that holds the secrets starts a worker of a public
-domain for each step that talks to the world, and waits for its end, `job.wait()`, which needs no deadline: the worker
-has one. What passes between them is public or sealed. The price is one start and one end for each step.
+**A deadline needs no clock.** `time.within(d)` gives a `deadline`, the moment `d` from now as whoever keeps the time
+names it: the system, or the timer of the kernel. The program passes it to each `until:`, stores and copies it, and
+cannot look at it. A name for a moment and the word that it is over are answers from outside like any other of level
+`.public`, and no branch on a secret decides when the program asks for them. So a program with secrets has time limits
+in the one domain that holds the secrets:
 
 ```gabbro
 use std.time;
 
 declare vault: domain(level: .secret, memory: 1 << 20);
-declare front: domain(level: .public, memory: 1 << 20);
 declare clerk: party(level: .public);
 declare next_number: question[u64, u64] to clerk;
 declare friend: party(level: .secret);
 declare numbers: channel[u64] to friend;
 
-fn ask_number(last: u64) -> u64 else Timeout on worker(domain: front, count: 1) {
-    let pending = next_number.ask(last);
-    return pending.wait(until: time.within(time.seconds(1)))?;
-}
-
 fn keep() on start(domain: vault) {
-    let job = ask_number.start(0) else { return; }
-    let number = job.wait() else 0;
-    numbers.send(number);
+    let until = time.within(time.seconds(2));
+    let first = next_number.ask(0).wait(until: until) else 0;
+    let second = next_number.ask(first).wait(until: until) else 0; // Both together take two seconds at most
+    numbers.send(first +| second);
 }
 
-fn keep_alone() on start(domain: vault) { // refused [secret-clock]: the time of the vault may tell its secrets
-    let pending = next_number.ask(0);
-    let number = pending.wait(until: time.within(time.seconds(1))) else 0;
-    numbers.send(number);
+fn keep_time() on start(domain: vault) { // refused [secret-clock]: the time of the vault may tell its secrets
+    let begin = time.now();
+    let number = next_number.ask(0).wait(until: time.within(time.seconds(1))) else 0;
+    numbers.send(number +| time.between(begin, time.now()).whole_milliseconds());
 }
 ```
 
@@ -2543,10 +2580,11 @@ channel [`policy-misplaced`], so no library does it for a program.
 *What an open channel means.* Where `.instruction_time` is open and the processor has no fixed instruction times, a
 public domain of the program may learn a secret from its clock: two readings around the wait for a worker that adds
 labelled numbers may differ with the numbers. The readings have no label, so it may store them, send them or decide by
-them. Levels, the budgets of a `reveal`, privacy budgets and bounds on guessing do not limit what is learned so. A
-program without such readings tells it only to who measures its answers from outside. `.clock_frequency` alone opens the
-same way, but through the frequency only: a count of cycles beside a clock of constant rate. Everything else in this
-section holds with every channel open: no branch, address or number of steps depends on a labelled value.
+them; a deadline tells every domain one bit of such a kind, whether it is over. Levels, the budgets of a `reveal`,
+privacy budgets and bounds on guessing do not limit what is learned so. A program without readings and deadlines tells
+it only to who measures its answers from outside. `.clock_frequency` alone opens the same way, but through the frequency
+only: a count of cycles beside a clock of constant rate. Everything else in this section holds with every channel open:
+no branch, address or number of steps depends on a labelled value.
 
 *What is never open.* A load may for a moment see what was there before an earlier store, such as a secret that was just
 erased. The compiler excludes this for every program with a label, by a setting of the processor or a barrier; a target
@@ -2560,25 +2598,18 @@ user program what its kernel can close.
 that no prefetcher finds an address in them. Section 26.2 has the cost. This makes the channel narrower and is no
 promise: it stays open and is named.
 
-**An answer at a fixed time** hides from who waits for it how long the work took. The time `t` came with the guess from
-the public domain, and a worker of that domain waits for it:
+**An answer at a fixed time** hides from who waits for it how long the work took. The deadline began with the guess:
 
 ```gabbro
 use std.time;
 
-declare door: domain(level: .public, memory: 1 << 16);
 declare visitor: party(level: .public);
 declare verdicts: channel[u8](level: .public) to visitor;
 declare verdict: reveal(from_level: .secret, by: judge, times: 1 << 40);
 
-fn judge(guess: &[32]u8, t: instant, right: &[32]secret[u8]) {
+fn judge(guess: &[32]u8, answer_at: deadline, right: &[32]secret[u8]) {
     let fits = verdict.open(*guess == *right) else false;
-    let job = answer.start(fits, t) else { return; }
-    job.wait();
-}
-
-fn answer(fits: bool, t: instant) on worker(domain: door, count: 1) {
-    time.sleep_until(t);
+    time.sleep_until(answer_at);
     verdicts.send(select::[u8](fits, 1, 0));
 }
 ```
@@ -2713,7 +2744,7 @@ declare bank: party(level: .public);
 declare ask_bank: signed_question[Transfer, Receipt] to bank;
 
 pub fn transfer(k: &key[.authenticate], number: u64, amount: u64) -> u64 else crypto.AnswerError
-    uses ask ask_bank, wait event, clock
+    uses ask ask_bank, wait event, machine
 {
     let pending = ask_bank.ask(Transfer(number: number, amount: amount), key: k);
     return pending.wait(until: time.within(time.seconds(3)))?.balance;
@@ -2728,7 +2759,7 @@ b` steps, `b` the bytes of its slices, and `3_200_000` more if it signs, verifie
 pub union key_purpose { authenticate; wrap; sign; derive; authenticate_raw; sign_raw; }
 /// Signs the request; `wait` verifies, and returns only the answer to this request.
 @fresh pub fn signed_question.ask(self: &Self, value: Q, key: &key[.authenticate]) -> signed_pending[Q, R];
-@ends pub fn signed_pending.wait(self: Self, until: instant) -> R else crypto.AnswerError uses wait event;
+@ends pub fn signed_pending.wait(self: Self, until: deadline) -> R else crypto.AnswerError uses wait event;
 @ends pub fn signed_pending.abandon(self: Self);
 // std/crypto.gab
 pub record Forged; pub record Used; pub record Exhausted;
@@ -2850,9 +2881,9 @@ pub fn next[T: integer]() -> secret[T] uses random;
 pub fn public[T: integer]() -> T uses random;
 // std/attest.gab
 /// States which image runs; `verify` checks the proof of another machine, `extend` records a stage of the start.
-pub fn quote(challenge: &[32]u8, until: instant) -> proof else Unsupported uses wait event costs 3_200_000;
+pub fn quote(challenge: &[32]u8, until: deadline) -> proof else Unsupported uses wait event costs 3_200_000;
 pub fn verify(p: &proof, expected: &[32]u8, challenge: &[32]u8) -> unit else crypto.Forged costs 3_200_000;
-pub fn extend(measurement: &[32]u8);
+pub fn extend(measurement: &[32]u8) uses machine;
 ```
 
 ### 13.5 Faults
@@ -3134,8 +3165,8 @@ These modules are Gabbro text of the example tree and used like any other. Their
 
 An error names its cause, so a program can answer a missing file otherwise than a full disk. A name is text without a
 zero byte. Bytes that are read are added to a list of the caller, at most `most` where that is a parameter. Every wait
-for a connection takes the instant at which it ends, so many small steps never add up to more. In `uses` each has
-`allocate`, `ask host.system` and, with `until`, `clock` and `wait event`, as far as it needs them.
+for a connection takes the deadline at which it ends, so many small steps never add up to more. In `uses` each has
+`allocate`, `ask host.system` and, with `until`, `wait event`, as far as it needs them.
 
 ```gabbro
 // linux/files.gab, signatures
@@ -3177,31 +3208,42 @@ pub const EVERY: Host = .six([0; 16]);  // All addresses of this machine; the ma
 pub const HERE: Host = .four(0x7F00_0001);
 /// Several contexts may listen at one address, each with a listener of its own.
 pub fn Listener.open(address: Address) -> Listener else SocketError;
-pub fn Listener.accept(self: &mut Listener, until: instant) -> Connection else SocketError;
+pub fn Listener.accept(self: &mut Listener, until: deadline) -> Connection else SocketError;
 pub fn Listener.close(self: Listener);  // also: Connection.close, Packets.close
 /// `c.peer` is the address of the other end.
-pub fn Connection.open(address: Address, until: instant) -> Connection else SocketError;
+pub fn Connection.open(address: Address, until: deadline) -> Connection else SocketError;
 /// How many bytes came, at least one; 0 is the end.
-pub fn Connection.read(self: &mut Connection, target: &mut List[u8], until: instant) -> usize else SocketError;
-pub fn Connection.read_exactly(self: &mut Connection, target: &mut []u8, until: instant) -> unit else SocketError;
-pub fn Connection.read_line(self: &mut Connection, line: &mut List[u8], most: usize, until: instant)
+pub fn Connection.read(self: &mut Connection, target: &mut List[u8], until: deadline) -> usize else SocketError;
+pub fn Connection.read_exactly(self: &mut Connection, target: &mut []u8, until: deadline) -> unit else SocketError;
+pub fn Connection.read_line(self: &mut Connection, line: &mut List[u8], most: usize, until: deadline)
     -> unit else SocketError;
 /// Returns when the system has taken all bytes; whether they arrive only an answer of the other side tells.
-pub fn Connection.write(self: &mut Connection, bytes: &[]u8, until: instant) -> unit else SocketError;
+pub fn Connection.write(self: &mut Connection, bytes: &[]u8, until: deadline) -> unit else SocketError;
 pub fn Connection.finish(self: &mut Connection);  // Nothing more comes from here; reading goes on
 /// Two halves, so that one context reads while another one writes; the first cannot write, the second not read.
 pub fn Connection.split(self: Connection) -> (reader: Connection, writer: Connection) else Rejected[Connection];
 /// Single messages of at most `LONGEST` bytes, which may be lost, doubled or overtaken.
 pub fn Packets.open(address: Address) -> Packets else SocketError;
-pub fn Packets.send(self: &mut Packets, to: Address, bytes: &[]u8, until: instant) -> unit else SocketError;
+pub fn Packets.send(self: &mut Packets, to: Address, bytes: &[]u8, until: deadline) -> unit else SocketError;
 /// Tells who sent the message, as far as the network can be believed.
-pub fn Packets.receive(self: &mut Packets, target: &mut List[u8], until: instant) -> Address else SocketError;
+pub fn Packets.receive(self: &mut Packets, target: &mut List[u8], until: deadline) -> Address else SocketError;
 ```
 
 ## 15. Time and budgets
 
-Every operation that may wait takes `until: t`; a deadline is passed on as a value and not renewed at every level. To
-wait for it reads the clock, so a call with `until:` uses `clock`, and the signatures of the library do not repeat that.
+Every operation that may wait takes `until:`, a `deadline`, which is passed on as a value and not renewed at every
+level. A deadline is a name for a moment: it has no `==` and no order and does not cross to a party [`type-mismatch`],
+[`outside-type`]. What it says to the program is that it is over, when a wait ends so. Work that comes back every period
+does not drift: `next = next.plus(period); time.sleep_until(next);`.
+
+**An `instant`** is a reading of the clock, for programs that measure. Instants are compared, `time.between(a, b)` is
+the time from one to the other, and `d.read()` tells which one a deadline names, as a wheel of timers needs. Both need
+`clock`, so a domain above `.public` has neither (section 13.1).
+
+**Who ends the wait.** In a kernel a deadline is the time of the counter that the timer compares, in a hosted program
+that of the clock of its system. Each wait hands this moment over, to the timer, as `.until` to the system, or to a
+timer of the system that is waited for together with the connection, as in
+[linux/ready.gab](../examples/language/linux/ready.gab). Nobody computes how much is left, so no wait reads the clock.
 
 `with time.limit(d) { ... } else { ... }` runs a block that must end within `d`: interrupts and preemption are off, no
 wait, no allocation and no unbounded loop occurs in it, and its bound follows from the duration rows of the target
@@ -3223,18 +3265,21 @@ the checker decides from `costs` that every deadline is met [`deadline-unmet`].
 
 ```gabbro
 // std/time.gab
-pub fn now() -> instant uses clock;  // Never runs backwards (row `.monotonic_clock`); `within` is `now` plus `d`
-pub fn within(d: duration) -> instant uses clock;
+pub fn within(d: duration) -> deadline uses machine;
 pub fn nanoseconds(n: u64) -> duration;  // also: microseconds, milliseconds, seconds
-pub fn passed(t: instant) -> bool uses clock;
+pub fn passed(until: deadline) -> bool uses machine;
+/// `d` later; the last moment that the clock can show where that is beyond it.
+pub fn deadline.plus(self: deadline, d: duration) -> deadline;
+pub fn deadline.read(self: deadline) -> instant uses clock;
+pub fn now() -> instant uses clock;  // Never runs backwards (row `.monotonic_clock`)
 pub fn between(a: instant, b: instant) -> duration;  // Zero where `b` is not after `a`
 pub fn duration.whole_milliseconds(self: duration) -> u64;  // also: whole_nanoseconds
 /// Seconds since the beginning of 1970, UTC, as somebody set them: they may jump, and nothing follows from them.
 pub fn date() -> i64 else Unsupported uses clock;
-pub fn sleep_until(t: instant) uses wait event, clock;
+pub fn sleep_until(until: deadline) uses wait event;
 @guard pub fn limit(d: duration) -> timed_section else Timeout;
-pub fn pause_at_least(d: duration) uses clock;
-pub fn pause_until(t: instant) uses clock;
+pub fn pause_at_least(d: duration) uses machine;
+pub fn pause_until(until: deadline) uses machine;
 ```
 
 # Part II: Machines
@@ -3512,15 +3557,15 @@ pub interface Controller {
     fn call(self: &Self, processor: usize) requires processor < cpu.most;
     fn called(self: &Self, processor: usize) requires processor < cpu.most;
 }
-pub fn enable(line: interrupt_name);  // also: disable
-pub fn route(line: interrupt_name, processor: usize) requires processor < cpu.count();
-pub fn call(cpus: cpu.cpu_set);  // Raises the line `.call` on other processors
+pub fn enable(line: interrupt_name) uses machine;  // also: disable
+pub fn route(line: interrupt_name, processor: usize) requires processor < cpu.count() uses machine;
+pub fn call(cpus: cpu.cpu_set) uses machine;  // Raises the line `.call` on other processors
 pub record NoLine;
 /// A line that firmware tables name at run time.
 @fresh pub fn line_of(w: &mut own[boot.window], number: u32) -> own[line] else NoLine;
-pub fn line.enable(self: &line);  // also: disable
-pub fn line.route(self: &line, processor: usize) requires processor < cpu.count();
-pub fn line.wait(self: &line, until: instant) -> unit else Timeout uses wait event;
+pub fn line.enable(self: &line) uses machine;  // also: disable
+pub fn line.route(self: &line, processor: usize) requires processor < cpu.count() uses machine;
+pub fn line.wait(self: &line, until: deadline) -> unit else Timeout uses wait event;
 @ends pub fn line.release(self: own[line]);
 pub fn bind[L: register_layout](m: messages_name, d: &device[L]) -> unit else Unsupported needs .interrupt_messages;
 pub fn messages.target(self: &messages, index: usize, cpu: usize) -> message_target;
@@ -3572,19 +3617,20 @@ pub fn topology(processor: usize, l: level) -> cpu_set requires processor < coun
 pub fn cpu_set.plus(self: cpu_set, processor: usize) -> cpu_set requires processor < count();
 pub fn cpu_set.has(self: &cpu_set, processor: usize) -> bool;
 /// Runs `on arrival(.processor)` on processor `n`; Unsupported too for one that runs. `stop` ends this processor.
-pub fn start(n: usize) -> unit else Unsupported requires n < count() costs 4000;
+pub fn start(n: usize) -> unit else Unsupported requires n < count() uses machine costs 4000;
 pub fn stop(q: &mut quiet) -> never uses switch;
-pub fn stopped(n: usize) -> bool;
+pub fn stopped(n: usize) -> bool uses machine;
 pub fn idle(q: &mut quiet, depth: u8) uses wait event;  // May lose state of the processor, which the operation restores
 pub fn relax();  // For a short spin
-pub fn set_performance(q: &quiet, p: u8);  // Refused where `.clock_frequency` is closed [`capability-missing`]
+pub fn set_performance(q: &quiet, p: u8)
+    uses machine;  // Refused where `.clock_frequency` is closed [`capability-missing`]
 pub fn has(c: target.capability) -> bool;
-pub fn speculation_barrier();
+pub fn speculation_barrier() uses machine;
 pub fn switch_domain(q: &mut quiet, d: domain_name) costs 8000;  // section 18.4
 pub fn zero_lines(x: &out []u8) costs 16 * x.len;
 // std/timer.gab
-pub fn set(q: &cpu.quiet, t: instant);  // The next interrupt `.timer` of this processor
-pub fn clear(q: &cpu.quiet);
+pub fn set(q: &cpu.quiet, at: deadline) uses machine;  // The next interrupt `.timer` of this processor
+pub fn clear(q: &cpu.quiet) uses machine;
 pub interface Driver {
     fn prepare_processor(self: &Self, processor: usize) -> unit else drivers.NotReady requires processor < cpu.most;
     fn rate(self: &Self) -> u64;
@@ -3595,7 +3641,7 @@ pub interface Driver {
 // std/power.gab
 /// Continues in `F` after waking; then every device is in the state `reset`.
 pub fn suspend[F: later](q: &mut cpu.quiet) -> unit else Failed uses wait event, of F costs 400_000;
-pub fn off() -> never;  // also: restart
+pub fn off() -> never uses machine;  // also: restart
 ```
 
 ### 16.5 Threads of kernel code
@@ -3821,7 +3867,7 @@ pub record NoCounter;
 pub union event { cycles; instructions; cache_misses; branch_misses; raw(u32); }
 @fresh pub fn start(s: &cpu.steady, e: event) -> counter from s else NoCounter;
 @fresh pub fn start_every(s: &cpu.steady, e: event, count: u64) -> counter from s else NoCounter requires count >= 1000;
-pub fn counter.read(self: &counter) -> u64;
+pub fn counter.read(self: &counter) -> u64 uses clock;
 @ends pub fn counter.stop(self: counter) -> u64;
 // std/debug.gab
 pub record NoSlot;
@@ -3834,7 +3880,7 @@ pub record frame { pub position: u32; }
 pub fn backtrace(frames: &out []frame) -> usize ensures result <= frames.len costs 32 * frames.len;
 // std/trace.gab
 /// Writes to a buffer of this processor; a no-op of zero bytes where tracing is configured off.
-pub fn point(name: &[]u8, a: u64, b: u64);
+pub fn point(name: &[]u8, a: u64, b: u64) uses machine;
 ```
 
 ### 16.9 Machine integrity
@@ -3955,14 +4001,14 @@ pub fn pages.into_block(self: own[pages], unit: usize) -> own[block]
 | memory that fails | the access gives no value but the fault `.memory_error`, whose handler ends the context or the program that has the page; that page is never given out again. `memory.copy_tolerant` meets the same error as a failure |
 | processors of several kinds | `has:` of the platform lists what all of them can do. What some can do stands behind a question that a `cpu.steady` keeps true: `with s = cpu.preemption_off() { if cpu.has_here(&s, .matrix_unit) { ... } }` [`capability-missing`] |
 | processors that leave | the program moves the threads of the processor's queue and routes its lines elsewhere, `cpu.stop(q)` ends it, `cpu.stopped(n)` tells, `cpu.start(n)` brings it back |
-| clocks that disagree | an `instant` needs the promise `.monotonic_clock`, which covers all processors; without it there is `cpu.ticks(&s)`, the counter of this processor, which means nothing on another |
+| clocks that disagree | a `deadline` and an `instant` need the promise `.monotonic_clock`, which covers all processors; without it there is `cpu.ticks(&s)`, the counter of this processor, which means nothing on another |
 | a watchdog | a driver of the program that its device resets the machine without; a periodic entry with a `deadline` serves it. A reset is for the program a loss of power, which can come at any time (section 10.6) |
 | addresses of another width, other page sizes | `target.address_bits`, `pages.size()`; limits follow from them |
 
 ```gabbro
 // std/pages.gab, continued
 /// Gives the memory of a node back, once every page of it was freed. A failure leaves the node in use.
-@fresh pub fn retire(n: node, until: instant) -> boot.memory else Timeout uses wait event;
+@fresh pub fn retire(n: node, until: deadline) -> boot.memory else Timeout uses wait event;
 // std/cpu.gab, continued
 pub fn has_here(s: &steady, c: target.capability) -> bool;
 pub fn ticks(s: &steady) -> u64 uses clock;
@@ -4211,14 +4257,14 @@ pub fn Card.open(w: &mut own[boot.window], found: &bus.Found, memory: own[pages]
 }
 
 pub fn Card.read(self: &mut Card, number: u31, target: &mut [512]u8) -> unit else Failed
-    uses read answers, wait event, clock
+    uses read answers, wait event, machine
 {
-    let deadline = time.within(time.seconds(1));
+    let until = time.within(time.seconds(1));
     let mut seen = answers.load(.acquire);
     self.registers.sector.start(number as u32);
     let mut answer = self.registers.done.read();
     while answer.number != number bounded 16 {
-        answers.wait_while(seen, until: deadline)?;
+        answers.wait_while(seen, until: until)?;
         seen = answers.load(.acquire);
         answer = self.registers.done.read();
     } else { return else Failed(); }
@@ -4300,7 +4346,7 @@ pub fn machine.refresh(self: &machine) uses wait processors costs 1600 + 400 * c
 /// From any context: inject an interrupt, force the processor out.
 pub fn machine.interrupt(self: &machine, index: u32, number: u32);
 pub fn machine.stop(self: &machine, index: u32);
-pub fn run(v: &mut processor, until: instant) -> exit from v
+pub fn run(v: &mut processor, until: deadline) -> exit from v
     uses wait event costs 2000 + 8 * cpu.vector_state_bytes;
 pub fn processor.state(self: &mut processor) -> &mut user.state from self;
 pub fn access.address(self: &access) -> u64;  // also: value
@@ -4368,9 +4414,9 @@ pub fn build[I: interface_name](text: &[]u8, into: own[pages], steps: usize) -> 
 pub fn publish[I: interface_name](l: loaded[I]) -> module[I] uses wait processors costs 8000 + 400 * cpu.count();
 pub fn loaded.discard(self: Self) -> own[pages];
 /// Waits until no call is inside.
-pub fn module.unload(self: Self, until: instant) -> own[pages] else Rejected[Self] uses wait event costs 8000;
+pub fn module.unload(self: Self, until: deadline) -> own[pages] else Rejected[Self] uses wait event costs 8000;
 /// Callers see the old or the new module; `F` takes over the state.
-pub fn module.exchange[F: function](self: Self, new: loaded[I], until: instant) -> Self else Kept[I] uses wait event
+pub fn module.exchange[F: function](self: Self, new: loaded[I], until: deadline) -> Self else Kept[I] uses wait event
     costs 8000;
 pub fn static_choice.is_on(self: &static_choice) -> bool;
 pub fn static_choice.set(self: &static_choice, value: bool) uses wait processors
@@ -4725,27 +4771,27 @@ pub fn count_of[D: device_name]() -> usize;
 /// The device has the ability, instruction or promise `c` (section 24).
 pub fn has[D: device_name](index: usize, c: target.capability) -> bool requires index < count_of::[D]();
 /// A queue of the device index; Unsupported where the machine has none of the listed families.
-@fresh pub fn open[D: device_name](index: usize, slots: usize, until: instant) -> own[queue[D]] else Unsupported
+@fresh pub fn open[D: device_name](index: usize, slots: usize, until: deadline) -> own[queue[D]] else Unsupported
     requires index < count_of::[D]() uses allocate, wait event costs 40000;
 /// Memory of work that has not ended by `until` stays in quarantine.
-@ends pub fn queue.close(self: own[Self], until: instant) uses wait event costs 40000;
+@ends pub fn queue.close(self: own[Self], until: deadline) uses wait event costs 40000;
 @field pub fn queue.device(self: &Self) -> usize;
 pub fn lent.serves(self: &Self, device: usize) -> bool;
 /// Stops and clears the device and ends the quarantine of its memory; work on its way has failed, as `wait` tells.
-pub fn queue.reset(self: &mut Self, until: instant) -> unit else Failed uses wait event costs 40000;
+pub fn queue.reset(self: &mut Self, until: deadline) -> unit else Failed uses wait event costs 40000;
 @fresh pub fn queue.allocate_slice[T: zeroable](self: &Self, count: usize) -> lent[[]T, D, .read_write] else OutOfMemory
         ensures result.len == count && result.serves(self.device) uses allocate;
 @fresh pub fn queue.allocate_view[T: zeroable, R: usize](self: &Self, extents: [R]usize)
         -> lent[view[T, R], D, .read_write] else OutOfMemory
         ensures result.serves(self.device) ensures forall k in 0 ..< R: result.extents[k] == extents[k] uses allocate;
-@ends pub fn ticket.wait(self: Self, until: instant) -> arguments[K, H] else Failed uses wait event;
+@ends pub fn ticket.wait(self: Self, until: deadline) -> arguments[K, H] else Failed uses wait event;
 @ends pub fn NotStarted.free(self: Self);  // Ends every loan that a refused dispatch returns, as `moving.free` does
 pub fn ticket.hand_over(self: Self) -> moving_arguments[K, H];
 pub fn ticket.done(self: &Self) -> bool;
 /// Waits like `wait` and leaves the ticket as it is.
-pub fn ticket.done_until(self: &Self, until: instant) -> bool uses wait event;
+pub fn ticket.done_until(self: &Self, until: deadline) -> bool uses wait event;
 pub fn NotStarted.quarantined(self: &Self) -> bool;  // A loan among the arguments is in quarantine
-@ends pub fn moving.wait(self: Self, until: instant) -> L else Failed uses wait event;
+@ends pub fn moving.wait(self: Self, until: deadline) -> L else Failed uses wait event;
 @ends pub fn moving.free(self: Self);  // Ends the loan and the memory when the work has ended, without waiting for it
 pub fn fill_zero[T: zeroable](target: &mut []T) on batch;
 pub fn copy[T: plain](source: &[]T, target: &mut []T) on batch requires source.len == target.len
@@ -5203,8 +5249,8 @@ type_item       = "type" IDENT [ generic_params ] "=" ( type | fn_type ) ";" ;
 fn_type         = "fn" signature ;
 record_item     = "record" IDENT [ generic_params ] ( ";" | "{" { member } "}" ) ;
 member          = "invariant" clause ";" | { attribute } [ "pub" ] IDENT ":" type ";" ;
-union_item      = "union" IDENT [ generic_params ] [ ":" type ] "{" { case } "}" ;
-case            = IDENT [ "(" ( type | param "," params ) ")" ] [ "=" expr ] ";" ;
+union_item      = "union" IDENT [ generic_params ] "{" { case } "}" ;
+case            = IDENT [ "(" ( type | param "," params ) ")" ] ";" ;
 layout_item     = "layout" IDENT [ generic_params ] "{" { place } "}" ;
 place           = "invariant" clause ";"
                 | { attribute } IDENT ":" type "at" expr ( ";" | "{" { place } "}" ) ;
@@ -5280,11 +5326,10 @@ stands in parentheses, `a && (forall i in 0 ..< n: p)`.
 
 ```ebnf
 block           = "{" { statement } "}" ;
-statement       = let_stmt | attributed | if_stmt | match_stmt | with_stmt | when_stmt | loop_stmt | block
+statement       = let_stmt | if_stmt | match_stmt | with_stmt | when_stmt | loop_stmt | block
                 | "defer" [ "else" ] block | "assert" clause ";" | "check" clause "else" block | return_stmt
                 | ( "break" | "continue" ) [ IDENT ] ";"
                 | expr ( assign_op tail | end ) ;
-attributed      = attribute { attribute } ( let_stmt | loop_stmt ) ;
 let_stmt        = "let" ( binding [ ":" type ] ( ";" | "=" tail ) | one_case "=" expr "else" block ) ;
 binding         = [ "mut" ] IDENT | "_" | "(" binding { "," binding } ")" ;
 tail            = expr end ;
@@ -5300,7 +5345,7 @@ pattern         = "_" | one_case | bound [ range_op bound ] ;
 part            = [ IDENT ":" ] binding ;  bound = [ "-" ] literal | path ;
 with_stmt       = "with" guard { "," guard } block [ "else" [ IDENT ] block ] ;
 guard           = [ IDENT "=" ] expr ;
-loop_stmt       = [ IDENT ":" ] ( "while" expr | "for" binding "in" source [ "on" expr ] | "loop" )
+loop_stmt       = [ IDENT ":" ] ( "while" expr | "for" ( IDENT | "_" ) "in" source [ "on" expr ] | "loop" )
                   { loop_clause } block [ "else" block ] ;
 loop_clause     = "bounded" expr | "invariant" clause | "decreases" clause ;
 ```
@@ -5609,7 +5654,7 @@ its `defer` and on, costs nothing.
 | `with g = e { B }`, with `else { E }` | acquire, `B`, and the release as a `defer`; `E` stands once, behind a flag for the failure of the acquisition, for `time.limit` that of the end |
 | `x.f(a)` for a method | `T.f(&x, a)`, `T.f(&mut x, a)` or `T.f(x, a)` as `self` says |
 | `lock_when::[p](until: t)` | lock; while `p` fails: release, sleep on the word of the lock, lock |
-| `for ... on parallel.workers(n)` | a start of the pool's workers on equal parts and a join |
+| `for ... on p` | a queue of equal parts, taken by the workers of `p` and the context itself, and a join |
 | a task | a union of its states, one per wait, and a function that advances it |
 | `dyn I` | a record of a borrow and a borrow of the function table |
 | `lend x to y for r` | `y.accept(x, r)`, a function of the holder's module over sections 16.2, 17.2 |
@@ -5657,7 +5702,8 @@ no other instruction depends on it; the checker reads it, the compiler erases it
 | `per_context`; tasks, deques | a cell per context, whose guard is a check only; library code | core; library, with X2 and X7 |
 | `per_cpu`, `cpu.quiet`, interrupt entries, `execution`, `cpu.switch`, `fiber.switch`, schedulers | interrupt delivery, masks and suspended threads as owned values | X6; `nested:` and `deadline:` X26 |
 | `channel.send`, `reveal`; `session` | `send` with label, channel, released; `declare session`, `sends`, `asks` | core |
-| `question.ask`, `ready`, `wait`, `poll` | `send`, `ask`, `take`, `msgPresent`, `msgPayload`; the deadline of `wait` by `clock` | core |
+| `question.ask`, `ready`, `wait`, `poll` | `send`, `ask`, `take`, `msgPresent`, `msgPayload` | core |
+| `time.within`, the end of a wait at its deadline | in a public domain `clock`; in one above it, and for every wait that sleeps, a question at label 0 to whoever keeps the time, whose answer is the moment or that it is over. It is asked where nothing that depends on a label decides (`FlowsWithin`), and its answer is one that every observer knows (`inputs`), so no step is labelled | core |
 | `outside_call`; with `stack:`; with `size:` | `declare os`, a question, `share` and `revoke` of the pages; `spawn`; `allocP` | core |
 | `arguments:` of a call to a system or firmware, `ignored_signals:` | the kind of each argument in `declare os`; the row `noSignals`, selected, for a system that was told to ignore them | X22; until then only numbers and pages |
 | `level`, `domain`, `party`, `reveal`, `policy` | `declare level`, `channel`, `budget`, `memlimit`, `share`, `outside`, `release`, `consttime` (for every text with a label), `deterministic` | core |
@@ -5778,7 +5824,7 @@ catalogue in `core/Core/Trusted/Platform/Hardware.lean`; it is selected by `need
 
 | Capability | Kind | Meaning or row |
 |---|---|---|
-| `.atomic_exchange`, `.atomic_bits`, `.atomic_min` | ability | one instruction for the operation (section 11.3); on x86-64 the first, on AArch64, a target from version 8.1 on, all, on RISC-V the last two and, with `Zacas`, the first |
+| `.atomic_exchange`, `.atomic_bits`, `.atomic_min`, `.atomic_small`, `.atomic_float` | ability | one instruction for the operation (section 11.3). x86-64 has the first and the fourth; AArch64, a target from version 8.1 on, the first four, and the last with `FEAT_LSFE`; RISC-V the second and third, the first with `Zacas`, the fourth with `Zabha`; accelerators as their family says |
 | `.atomic_double`, `.unaligned_access`, `.registers_wait` | ability | update of two words; any alignment for plain accesses; a processor can sleep until a word changes |
 | `.float16`, `.float64` (accelerators), `.bfloat16` | ability | the type exists |
 | `.address_tags`, `.global_pages`, `.large_pages`, `.device_large_pages`, `.execute_only` | ability | translation; all but the last change speed only |
@@ -5871,7 +5917,7 @@ Each row is a fact that the rules give and the checker decides; the compiler omi
 |---|---|---|---|
 | two names for one place, one of them writing (7.3) | every `&mut` and `&` parameter is without alias, inlined or not, in both directions | keeps values in registers across stores and calls; vectorises, reorders and splits loops without a test for overlap or a second version; moves a load out of a loop; drops a second test | a call that takes the place by `&mut` or writes it by `uses`; `with x.lock()` of the object; the types listed in 7.3 |
 | overflow, index outside, division by zero, shift too far (6.2) | each operator has its exact result | no tests; a counter in a wider register; addresses computed once per loop | `+?`, `get`, `convert`, which are written tests |
-| effects that the header omits (7.1) | a call without `uses` depends on its arguments only | merges equal calls, moves one, drops an unused one, since every call ends (9.3), runs two at once | `uses` items; across modules what the header says |
+| effects that the header omits (7.1) | a call without an effect depends on its arguments only | merges equal calls, moves one, drops an unused one, since every call ends (9.3), runs two at once | `uses` items; across modules what the header says |
 | hidden failure (8) | every exit of a call is in the text | moves code across a call that cannot fail; no tables for unwinding, no landing code | `else` |
 | reading memory without contents (10.1) | what is read was written | no zeroing for safety; `uninit` and `allocate_unwritten` cost nothing | `allocate` of `zeroable` arrays, which promises zeros |
 | unguarded sharing (11) | what a context or lock holder has, nobody else touches | plain accesses instead of atomic ones; values in registers during the whole `with` block | the end of the block; `atomic`, which gains nothing |
@@ -5903,7 +5949,7 @@ duration rows of the target bound (section 15). The build report names each plac
 | `f32` on accelerators | code of several steps for each operation | with `.float32_subnormals`; with `flushed` |
 | a float seen as bits under the policy `deterministic` | a comparison and a selection | on processors with a single NaN; without the policy |
 | `load_grouped`, `matrix.load` | bringing the tile into the order of the unit | where the unit takes rows as they lie |
-| `time.now` and what reads the clock, in a hosted program | a call of the system; where the platform names a counter, one read of it and a multiplication | in a kernel; in a wait with `until:` |
+| `time.now`, `time.within` and what reads the clock, in a hosted program | a call of the system; where the platform names a counter and the domain is public, one read of it and a multiplication | in a kernel; in a wait with `until:` |
 | `start`, `read`, `before_device` | the barrier towards the device | where stores and device accesses stay in order, but not for memory whose stores are combined |
 | `lend`, `take_back`, `free`, `split` | cleaning and invalidation of caches, the confirmation of all processors, as the bound in section 10.5 says | for coherent devices; after an entry was only added; where one instruction reaches all processors, or the space was active on this one only |
 | `activate` | invalidation of the old translations | where address spaces have tags |
@@ -5987,8 +6033,8 @@ fn add_up() -> u64 {
     return sum;
 }
 
-fn wait_with_it(t: instant) {
-    with n = own_count.mine() { time.sleep_until(t); } // refused [guard-across-wait]: a task gives its worker away
+fn wait_with_it(until: deadline) {
+    with n = own_count.mine() { time.sleep_until(until); } // refused [guard-across-wait]: a task gives its worker away
 }
 
 fn fill(xs: &mut []u32) on grid(xs.len) {
@@ -6045,7 +6091,7 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `assign-immutable` | a change of a name or place that is not `mut` | `let mut`, or `&mut` in the header |
 | `unknown-attribute` | an attribute that does not exist | one of section 3.2 |
 | `attribute-impossible` | an attribute that the compiler cannot honour here | remove it, or do as the report says |
-| `when-not-constant` | a `when` condition that needs a run-time value | `if` |
+| `not-constant` | a run-time value where section 5 asks for a constant, such as `[n]u8` or `when n > 4` | `if`; memory of a run-time size from `memory.allocate_slice`; a `requires` in place of a range in a type |
 | `capability-missing` | use of an ability that the target or the enclosing condition does not provide, such as a `lend` that would have to copy | `needs c;`, or the code under `when target.has(c)` with an `else` |
 | `role-unfilled` | a role of an interface that the platform description leaves out, fills twice or fills with another type | fill the role in the `implement` of the description |
 | `platform-fact-outside` | an address, port or line number outside a platform description | a role in the interface of the board, the number in its description |
@@ -6129,7 +6175,7 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `answer-stale` | a decision on an answer that is not the last one taken for its question | decide on the last answer |
 | `key-from-public` | bytes for a key that were public before the call | `generate`, or bytes that came in with their label |
 | `channel-unstated` | a program with a label on a target that leaves a channel of section 13.1 open which the program file does not name | the line `policy(open_channel: ...)` that the report gives |
-| `secret-clock` | a clock or a wait with a deadline in a domain above `.public` | a worker of a public domain that waits, and `job.wait()` for it (13.1) |
+| `secret-clock` | a reading of the clock in a domain above `.public` | a `deadline` for what must end in time; a worker of a public domain for what must be measured (13.1) |
 | `flow-forbidden` | a value that reaches a lower level; the report lists the path | a channel of that level, or a declared `reveal` |
 | `secret-timing` | a branch, index, bound, failure, division or operation of floats that depends on a secret | `select`, `std.bits`, a loop over all elements |
 | `reveal-undeclared` | a `reveal` that no `declare` permits here | `declare r: reveal(...)` for this function |
@@ -6216,15 +6262,15 @@ names of `std.core` [`name-shadowed`]:
 ```text
 Apart Busy Empty Failed Fault Malformed NotStarted OutOfMemory Outside Overflow Quarantined Rejected Sequence Spent
 Stale Timeout Unsupported accelerator align_of appender atomic atomic_word be bf16 bits_as block bool bytes_of channel
-cleared common convert copying costs_of decode decode_mut device device_address device_part domain driver durable
-durable_contents duration either ended erase executable execution f16 f32 f64 f8 f8_wide firmware_table floating
-flushed fma grid grid_id group group_id group_memory handle instant integer interrupt inverted isize key key_purpose
-lane lane_id lane_scope lent less_one level link lock_level lock_use locked memory messages never number offsets
-optional order outside_call own pages party pending per_context per_cpu pipeline plain platform policy
-pool precision protected protection provides published question rank register register_access register_value
-register_word retired reveal right rw_locked same_bits saturate scan_kind secret select session signed_pending
-signed_question size_of slot small space spin_locked started static_choice subgroup subgroup_id system_register
-tag_context traffic_keys unit units unwritten usage usize view wire workers wrap writer zeroable
+cleared common convert copying costs_of deadline decode decode_mut device device_address device_part domain driver
+durable durable_contents duration either ended erase executable execution f16 f32 f64 f8 f8_wide firmware_table
+floating flushed fma grid grid_id group group_id group_memory handle instant integer interrupt inverted isize key
+key_purpose lane lane_id lane_scope lent less_one level link lock_level lock_use locked memory messages never number
+offsets optional order outside_call own pages party pending per_context per_cpu pipeline plain platform policy pool
+precision protected protection provides published question rank register register_access register_value register_word
+retired reveal right rw_locked same_bits saturate scan_kind secret select session signed_pending signed_question
+size_of slot small space spin_locked started static_choice subgroup subgroup_id system_register tag_context
+traffic_keys unit units unwritten usage usize view wire workers wrap writer zeroable
 ```
 <!-- end -->
 

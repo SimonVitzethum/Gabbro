@@ -139,8 +139,8 @@ fn dropped(number: u32, e: host.Refused) -> SocketError uses ask host.system {
     return error_of(e);
 }
 
-pub fn Listener.accept(self: &mut Listener, until: instant) -> Connection else SocketError
-    uses allocate, clock, wait event, ask host.system
+pub fn Listener.accept(self: &mut Listener, until: deadline) -> Connection else SocketError
+    uses allocate, wait event, ask host.system
 {
     let page = pages.allocate(1)?;
     defer else { page.free(); }
@@ -155,7 +155,7 @@ fn whole(number: u32, peer: Address, page: own[pages], buffer: own[pages]) -> Co
         end: 0);
 }
 
-fn Listener.next(self: &mut Listener, until: instant) -> u32 else SocketError uses clock, wait event, ask host.system {
+fn Listener.next(self: &mut Listener, until: deadline) -> u32 else SocketError uses wait event, ask host.system {
     loop bounded 1 << 20 {
         let number = calls.accept(self.number, &mut self.page, NO_WAITING) else e {
             if e.cause != calls.AGAIN { return else error_of(e); }
@@ -171,8 +171,8 @@ pub fn Listener.close(self: Listener) uses ask host.system {
     self.page.free();
 }
 
-pub fn Connection.open(address: Address, until: instant) -> Connection else SocketError
-    uses allocate, clock, wait event, ask host.system
+pub fn Connection.open(address: Address, until: deadline) -> Connection else SocketError
+    uses allocate, wait event, ask host.system
 {
     let mut opened = unconnected(address)?;
     defer else { opened.close(); }
@@ -190,8 +190,8 @@ fn unconnected(address: Address) -> Connection else SocketError uses allocate, a
 }
 
 /// The first call begins; a later one tells how it ended.
-fn Connection.reach(self: &mut Connection, until: instant) -> unit else SocketError
-    uses clock, wait event, ask host.system
+fn Connection.reach(self: &mut Connection, until: deadline) -> unit else SocketError
+    uses wait event, ask host.system
 {
     loop bounded 1 << 20 {
         let size = put_address(&mut self.page, self.peer);
@@ -205,8 +205,8 @@ fn Connection.reach(self: &mut Connection, until: instant) -> unit else SocketEr
 }
 
 /// Appends what has arrived to `target` and tells how many bytes; waits for the first, 0 is the end.
-pub fn Connection.read(self: &mut Connection, target: &mut List[u8], until: instant) -> usize else SocketError
-    uses allocate, clock, wait event, ask host.system
+pub fn Connection.read(self: &mut Connection, target: &mut List[u8], until: deadline) -> usize else SocketError
+    uses allocate, wait event, ask host.system
 {
     if self.start == self.end { self.fill(until)?; }
     let count = self.end - self.start;
@@ -216,8 +216,8 @@ pub fn Connection.read(self: &mut Connection, target: &mut List[u8], until: inst
 }
 
 /// Fills `target`; an end of the connection before that is `.closed`.
-pub fn Connection.read_exactly(self: &mut Connection, target: &mut []u8, until: instant) -> unit else SocketError
-    uses clock, wait event, ask host.system
+pub fn Connection.read_exactly(self: &mut Connection, target: &mut []u8, until: deadline) -> unit else SocketError
+    uses wait event, ask host.system
 {
     for place in target {
         if self.start == self.end { self.fill(until)?; }
@@ -229,8 +229,8 @@ pub fn Connection.read_exactly(self: &mut Connection, target: &mut []u8, until: 
 
 /// Appends one line without its end to `line`. One of more than `most` bytes is `.too_long`, and an end of the
 /// connection before the end of the line is `.closed`.
-pub fn Connection.read_line(self: &mut Connection, line: &mut List[u8], most: usize, until: instant)
-    -> unit else SocketError uses allocate, clock, wait event, ask host.system
+pub fn Connection.read_line(self: &mut Connection, line: &mut List[u8], most: usize, until: deadline)
+    -> unit else SocketError uses allocate, wait event, ask host.system
 {
     for _ in 0 ..= most {
         if self.start == self.end { self.fill(until)?; }
@@ -243,8 +243,8 @@ pub fn Connection.read_line(self: &mut Connection, line: &mut List[u8], most: us
     return else .too_long;
 }
 
-fn Connection.fill(self: &mut Connection, until: instant) -> unit else SocketError
-    uses clock, wait event, ask host.system
+fn Connection.fill(self: &mut Connection, until: deadline) -> unit else SocketError
+    uses wait event, ask host.system
 {
     if !self.reads { return else .not_allowed; }
     loop bounded 1 << 20 {
@@ -260,8 +260,8 @@ fn Connection.fill(self: &mut Connection, until: instant) -> unit else SocketErr
 }
 
 /// Returns when the system has taken all bytes; whether they arrive only an answer of the other side tells.
-pub fn Connection.write(self: &mut Connection, bytes: &[]u8, until: instant) -> unit else SocketError
-    uses clock, wait event, ask host.system
+pub fn Connection.write(self: &mut Connection, bytes: &[]u8, until: deadline) -> unit else SocketError
+    uses wait event, ask host.system
 {
     if !self.writes { return else .not_allowed; }
     let mut done: usize = 0;
@@ -318,8 +318,8 @@ pub fn Packets.open(address: Address) -> Packets else SocketError uses allocate,
     return Packets(number: number, page: page, buffer: buffer);
 }
 
-pub fn Packets.send(self: &mut Packets, to: Address, bytes: &[]u8, until: instant) -> unit else SocketError
-    uses clock, wait event, ask host.system
+pub fn Packets.send(self: &mut Packets, to: Address, bytes: &[]u8, until: deadline) -> unit else SocketError
+    uses wait event, ask host.system
 {
     if bytes.len > LONGEST || bytes.len > self.buffer.len { return else .too_long; }
     self.buffer.write(0, bytes);
@@ -335,8 +335,8 @@ pub fn Packets.send(self: &mut Packets, to: Address, bytes: &[]u8, until: instan
 }
 
 /// Appends the next message to `target` and tells who sent it, as far as the network can be believed.
-pub fn Packets.receive(self: &mut Packets, target: &mut List[u8], until: instant) -> Address else SocketError
-    uses allocate, clock, wait event, ask host.system
+pub fn Packets.receive(self: &mut Packets, target: &mut List[u8], until: deadline) -> Address else SocketError
+    uses allocate, wait event, ask host.system
 {
     loop bounded 1 << 20 {
         let count = calls.receive(self.number, &mut self.buffer, self.buffer.len, 0, &mut self.page) else e {

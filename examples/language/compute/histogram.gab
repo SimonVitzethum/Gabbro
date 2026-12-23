@@ -23,7 +23,7 @@ fn histogram(samples: &[]u8, bins: &mut [BINS]atomic[u32]) on grid(samples.len, 
 pub fn count_samples(queue: &mut accelerator.queue[board.gpu], samples: &lent[[]u8, board.gpu, .read],
         bins: &mut lent[[BINS]atomic[u32], board.gpu, .read_write]) -> unit else Failed
     requires samples.len % BINS == 0
-    uses device board.gpu, wait event, clock
+    uses device board.gpu, wait event, machine
 {
     let counted = histogram.dispatch(queue, samples: samples, bins: bins)?;
     counted.wait(until: time.within(time.milliseconds(100)))?;

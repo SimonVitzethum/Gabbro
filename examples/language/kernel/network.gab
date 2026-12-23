@@ -48,7 +48,7 @@ pub record Packet {
 
 pub interface Consumer { fn receive(self: &mut Self, packet: Packet); }
 
-pub fn Receiver.wait(self: &mut Receiver, until: instant) -> unit else Timeout uses ask arrived, wait event, clock {
+pub fn Receiver.wait(self: &mut Receiver, until: deadline) -> unit else Timeout uses ask arrived, wait event {
     let pending = arrived.ask();
     if self.ring[self.next].state.load(.acquire) == FILLED {
         pending.abandon();

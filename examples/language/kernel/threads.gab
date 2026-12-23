@@ -73,7 +73,7 @@ fn stop(kept: own[execution], q: &mut cpu.quiet) -> never {
 }
 
 /// Gives a new thread to the processors and wakes those that idle.
-pub fn add(thread: own[execution]) -> unit else Rejected[own[execution]] uses lock queue {
+pub fn add(thread: own[execution]) -> unit else Rejected[own[execution]] uses lock queue, machine {
     put(thread)?;
     interrupts.call(cpu.others());
 }
@@ -81,7 +81,7 @@ pub fn add(thread: own[execution]) -> unit else Rejected[own[execution]] uses lo
 fn look_again() on interrupt(line: .call, priority: 1) { }
 
 /// Where a processor begins: with the first thread that is ready.
-pub fn run_next(q: &mut cpu.quiet) -> never uses lock queue, switch, wait event, clock {
+pub fn run_next(q: &mut cpu.quiet) -> never uses lock queue, switch, wait event, machine {
     timer.set(q, time.within(time.milliseconds(5)));
     loop {
         match take_next() {

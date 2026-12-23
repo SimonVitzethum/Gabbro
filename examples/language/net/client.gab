@@ -3,8 +3,7 @@
 // schedule and the records are those of TLS 1.3. Who answers is not proven here: for that the server signs `hello`, as
 // in net.login.
 //
-// The keys live in one domain, the network in another. What the second one sees is public or sealed, and it alone reads
-// the clock.
+// The keys live in the one domain of the program. It reads no clock: the system ends each wait at `until`.
 //
 // An ordinary system lets the clock frequency follow the work, and leaves the mode for equal durations and the
 // prefetchers of the processor as they are. So the program names this channel, which has the frequency in it. On a
@@ -16,68 +15,51 @@ use net.handshake, net.handshake.Handshake, std.crypto, std.files, std.sockets, 
 
 declare rules: policy(open_channel: .instruction_time);
 declare vault: domain(level: .secret, memory: 1 << 22);
-declare network: domain(level: .public, memory: 1 << 22);
 
 const TEXT: usize = 32;
 const PACKET: usize = TEXT + 22;
 
-/// What the server said, and the connection for the rest until `until`.
-record Meeting { connection: Connection; hello: [32]u8; proof: [32]u8; until: instant; }
+/// What the server said.
+record Answer { hello: [32]u8; proof: [32]u8; }
 
 fn main() on start(domain: vault) {
     greet() else { files.print_error("no server that can be trusted\n"); }
 }
 
 fn greet() -> unit else Failed {
+    let until = time.within(time.seconds(10));
+    let mut connection = Connection.open(Address(host: sockets.HERE, port: 7002), until: until)?;
+    defer { connection.close(); }
     let (mine, public) = handshake.start();
-    let hello_sent = meet.start(public) else { mine.destroy(); return else Failed(); }
-    let met = hello_sent.wait() else { mine.destroy(); return else Failed(); }
-    let (proof, packet) = seal_line(mine, public, &met) else {
-        met.connection.close();
-        return else Failed();
-    }
-    let last_sent = finish.start(met.connection, proof, packet, met.until) else e {
-        e.arguments.connection.close();
-        return else Failed();
-    }
-    last_sent.wait()?;
+    let answer = meet(&mut connection, &public, until) else { mine.destroy(); return else Failed(); }
+    let (proof, packet) = seal_line(mine, public, &answer)?;
+    connection.write(&proof, until: until)?;
+    connection.write(&packet, until: until)?;
 }
 
-/// The part with the keys: checks the proof of the server, gives that of this end and one sealed line.
-fn seal_line(mine: crypto.exchange, public: [32]u8, met: &Meeting)
+/// Both ends say hello; the server also proves that it saw both.
+fn meet(connection: &mut Connection, public: &[32]u8, until: deadline) -> Answer else Failed {
+    connection.write(public, until: until)?;
+    let mut answer = Answer(hello: [0; 32], proof: [0; 32]);
+    connection.read_exactly(&mut answer.hello, until: until)?;
+    connection.read_exactly(&mut answer.proof, until: until)?;
+    return answer;
+}
+
+/// Checks the proof of the server, gives that of this end and one sealed line.
+fn seal_line(mine: crypto.exchange, public: [32]u8, answer: &Answer)
     -> (proof: [32]u8, packet: [PACKET]u8) else Failed
 {
     let mut both: [64]u8 = [0; 64];
     both[0 ..< 32].copy_from(&public);
-    both[32 ..< 64].copy_from(&met.hello);
+    both[32 ..< 64].copy_from(&answer.hello);
     let hello = crypto.hash(&both);
-    let keys = Handshake.begin(mine, &met.hello, &hello)?;
-    let (mut sender, receiver, proof) = keys.end(&hello, &met.proof, &hello)?;
+    let keys = Handshake.begin(mine, &answer.hello, &hello)?;
+    let (mut sender, receiver, proof) = keys.end(&hello, &answer.proof, &hello)?;
     receiver.close();
     defer { sender.close(); }
     let mut inner: [TEXT + 1]secret[u8] = [0; TEXT + 1];
     let mut packet: [PACKET]u8 = uninit;
     handshake.say(&mut sender, "a line of thirty-two characters\n", &mut inner, &out packet)?;
     return proof: proof, packet: packet;
-}
-
-/// Both ends say hello; the server also proves that it saw both.
-fn meet(public: [32]u8) -> Meeting else Failed on worker(domain: network, count: 1) {
-    let until = time.within(time.seconds(10));
-    let mut connection = Connection.open(Address(host: sockets.HERE, port: 7002), until: until)?;
-    defer else { connection.close(); }
-    connection.write(&public, until: until)?;
-    let mut hello: [32]u8 = [0; 32];
-    connection.read_exactly(&mut hello, until: until)?;
-    let mut proof: [32]u8 = [0; 32];
-    connection.read_exactly(&mut proof, until: until)?;
-    return Meeting(connection: connection, hello: hello, proof: proof, until: until);
-}
-
-fn finish(mut connection: Connection, proof: [32]u8, packet: [PACKET]u8, until: instant) -> unit else Failed
-    on worker(domain: network, count: 1)
-{
-    defer { connection.close(); }
-    connection.write(&proof, until: until)?;
-    connection.write(&packet, until: until)?;
 }
