@@ -118,6 +118,8 @@ structure SysIO where
   /-- The calls that wait for a thread to end, with the thread: such a call returns once it has (its own exit or its
       standstill after a stop), so what the caller does next comes after everything a thread it stopped did. -/
   awaits : Nat → List Nat → Option Nat := fun _ _ => none
+  /-- The calls that read the time, of the clock their first argument names (`OsOk.timeForward`). -/
+  times : Nat → Bool := fun _ => false
   /-- The bytes of a page: the host maps memory in whole pages. -/
   pageBytes : Nat
 
@@ -144,6 +146,8 @@ structure SImage where
   loaded : List (Nat × Nat) := []
   /-- The contract of its host zeroes a fresh range (row 31): only then a mapping wipes labels (`Taint.step0`). -/
   zeroesMaps : Bool := false
+  /-- The contract of its host has the call that reads the time (row 28): only then the image may make it. -/
+  clock : Bool := false
 
 /-- The instruction goes on at the next address and leaves the flags as they are. -/
 def SInstr.passesFlags : SInstr → Bool

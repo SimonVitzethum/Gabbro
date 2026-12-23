@@ -172,7 +172,8 @@ theorem waitsGroupWitnessS_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessS 
         fun h => (Bool.false_ne_true (show (false = true) from h)).elim,
         fun h => (Bool.false_ne_true (show (false = true) from h)).elim,
         fun h => (Bool.false_ne_true (show (false = true) from h)).elim, hg.blindPayload,
-        hg.faultAnswer, rfl, hg.fillFault, hg.looksAgree, hg.unmapsAgree, rfl, hg.awaitsAgree⟩
+        hg.faultAnswer, rfl, hg.fillFault, hg.looksAgree, hg.unmapsAgree, rfl, hg.awaitsAgree,
+        fun h => (Bool.false_ne_true (show (false = true) from h)).elim⟩
   have hcode : ∀ p a, (waitModel.simage p).code a =
       (if a = 0 then some S.SInstr.syscall else none) := by
     intro p a

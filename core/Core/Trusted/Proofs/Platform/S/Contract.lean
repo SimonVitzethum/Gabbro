@@ -8,11 +8,41 @@ public import Core.Trusted.Platform.S.Machine
 
 namespace Gabbro.Core.S
 
+/-- What a blind host may not learn of an entry is no reading of a clock. -/
+theorem readings_blind {hist hist' : HostHist} (h : HistBlindEq blindContract hist hist') (c : Nat) :
+    readings genericContract.io hist c = readings genericContract.io hist' c := by
+  have key : ∀ l : HostHist, readings genericContract.io (l.map (blindBlankEntry blindContract.io)) c =
+      readings genericContract.io l c := by
+    intro l
+    rw [readings, readings, List.foldl_map]
+    congr 1
+    funext t e
+    obtain ⟨k, n, args, r, ps⟩ := e
+    by_cases hn : n = 1
+    · subst hn
+      rfl
+    · have h1 : blindBlankEntry blindContract.io (k, n, args, r, ps) = (k, n, args, r, ps) := by
+        show (if (if n = 1 then some (args.getD 0 0, args.getD 1 0, args.getD 2 0) else none).isSome = true then _
+          else _) = _
+        rw [if_neg hn]
+        rfl
+      rw [h1]
+  rw [← key hist, ← key hist', show hist.map (blindBlankEntry blindContract.io) = _ from h]
+
+/-- The generic host reads a clock that never goes back within a start, whatever the text selects. -/
+theorem genericOs_time {hist : HostHist} {n : Nat} {args : List Nat} {view : Bytes} {mapped : List (Nat × Nat)}
+    {r : Nat} {ps : List Pending} (hn : genericContract.io.times n = true)
+    (h : genericOs.answer hist n args view mapped r ps) :
+    ClockGoes 2 (readings genericContract.io hist (args.getD 0 0)) r := by
+  have hn' : n = 12 := eq_of_beq hn
+  subst hn'
+  exact h.2.1
+
 theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract genericOs := by
   have hpos : 0 < 2 ^ 64 := Nat.lt_of_lt_of_le (by decide) (Nat.le_self_pow (Nat.ne_of_gt (by decide : 64 > 0)) 2)
   have hg : OsOk genericContract genericOs := by
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro hist n args view mapped
       by_cases h0 : n = 0
       · exact ⟨0, [], rfl, by rw [if_pos h0]; exact hpos⟩
@@ -33,11 +63,16 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
             · exact ⟨0, [], rfl, by rw [if_neg h0, if_neg h1, if_neg h2, if_pos h3]; exact hpos⟩
             · by_cases h5 : n = 5
               · exact ⟨_, [], rfl, by rw [if_neg h0, if_neg h1, if_neg h2, if_neg h3, if_pos h5]⟩
-              · refine ⟨0, [], rfl, ?_⟩
+              · refine ⟨if n = 12 then 2 ^ 64 - 1 else 0, [], rfl, ?_⟩
                 rw [if_neg h0, if_neg h1, if_neg h2, if_neg h3, if_neg h5]
-                split
-                · exact hpos
-                · rfl
+                by_cases h9 : n = 9
+                · subst h9
+                  exact hpos
+                rw [if_neg h9]
+                by_cases h12 : n = 12
+                · rw [if_pos h12, if_pos h12]
+                  exact ⟨fun _ _ _ => Nat.min_le_right _ _, Nat.sub_lt hpos (by decide)⟩
+                · rw [if_neg h12, if_neg h12]
     · intro hist n args view mapped r ps h
       obtain ⟨-, hcond⟩ := h
       by_cases h0 : n = 0
@@ -68,7 +103,9 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
               · rw [if_neg h0, if_neg h1, if_neg h2, if_neg h3, if_neg h5] at hcond
                 split at hcond
                 · exact hcond
-                · rw [hcond]; exact hpos
+                · split at hcond
+                  · exact hcond.2
+                  · rw [hcond]; exact hpos
     · intro hist n args view view' mapped r r' ps ps' hinput hanswer _ hr' _ hps'
       have hn0 : n = 0 ∨ n = 9 := by
         by_contra hn
@@ -293,12 +330,13 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
     · exact fun n args => rfl
     · rfl
     · exact fun n args => rfl
+    · exact nofun
   refine ⟨hg, ⟨hg.total, hg.answerWord, hg.inputsFree, hg.readsOnly, hg.stores, hg.spawns, hg.exits,
     hg.stops, hg.spawnAnswers, hg.spawnFails, hg.stopAnswer, hg.mapsFixed, hg.persists, ?_,
     fun _ _ _ _ _ _ => rfl, hg.revokeAnswer, hg.keepsRegs, hg.keepsFlags, hg.mapsAgree, hg.fixedAgree, hg.blocksAgree,
     hg.disjointMaps, hg.freshRandom, hg.zeroesMaps, hg.fairSched, ?_, hg.faultAnswer,
-    hg.signalsAgree, hg.fillFault, hg.looksAgree, hg.unmapsAgree, hg.loads, hg.awaitsAgree⟩⟩
-  intro hist hist' n args args' view mapped r ps _ hblind _ hlen hagree hanswer
+    hg.signalsAgree, hg.fillFault, hg.looksAgree, hg.unmapsAgree, hg.loads, hg.awaitsAgree, nofun⟩⟩
+  intro hist hist' n args args' view mapped r ps hsame hblind _ hlen hagree hanswer
   obtain ⟨hps, hcond⟩ := hanswer
   subst hps
   by_cases hn1 : n = 1
@@ -328,6 +366,7 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
         rw [if_neg hn1] at hc1
         cases hc1)
     subst hargs
+    rw [readings_blind hsame] at hcond
     exact ⟨rfl, hcond⟩
   · intro hb n args hout
     have hn1 : n = 1 := by

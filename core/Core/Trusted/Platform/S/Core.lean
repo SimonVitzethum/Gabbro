@@ -205,9 +205,10 @@ structure Pending where
   bytes : List Nat
 
 /-- The host history: every call answered so far in this run (calling thread, call number, arguments,
-    result and stores), in order; the host's answer relation reads it (`Os.answer`). A crash keeps it
-    (the host survives the machine), and a fresh start state begins with the empty history. -/
+    result and stores), in order; the host's answer relation reads it (`Os.answer`). A crash keeps it, marked with
+    `restartMark` (no call has that number), and a fresh start state begins with the empty history. -/
 abbrev HostHist := List (Nat × Nat × List Nat × Nat × List Pending)
+def restartMark : Nat × Nat × List Nat × Nat × List Pending := (0, 2 ^ 64, [], 0, [])
 
 /-- The memory with a buffered store applied. -/
 def Pending.apply (p : Pending) (m : Bytes) : Bytes :=
@@ -267,7 +268,7 @@ structure SState where
       ready and the answering call consumes; several threads may be ready at once. -/
   offer : List (Nat × Nat) := []
   /-- The host history of this run: every call answered so far (thread, number, arguments, result, stores),
-      in order, read by `Os.answer`; a crash keeps it, a fresh start begins empty. -/
+      in order, read by `Os.answer`; a crash keeps and marks it, a fresh start begins empty. -/
   hist : HostHist := []
   /-- The stops a stop call has signalled and not yet taken effect (`SStep.stopNow`): pairs (signalled
       thread, stopping thread); the signalled thread executes no further instruction but is not yet ended.

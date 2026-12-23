@@ -37,10 +37,12 @@ theorem willing {I : Img} (c : S.OsContract) (hs : I.waits → c.signals = true)
   gives := fun hist args view mapped => by
     refine .inl ⟨rfl, ?_⟩
     rw [if_neg (nofun : (10 : Nat) ≠ 0), if_neg (nofun : (10 : Nat) ≠ 1), if_neg (nofun : (10 : Nat) ≠ 2),
-      if_neg (nofun : (10 : Nat) ≠ 3), if_neg (nofun : (10 : Nat) ≠ 5), if_neg (nofun : (10 : Nat) ≠ 9)]
+      if_neg (nofun : (10 : Nat) ≠ 3), if_neg (nofun : (10 : Nat) ≠ 5), if_neg (nofun : (10 : Nat) ≠ 9),
+      if_neg (nofun : (10 : Nat) ≠ 12)]
   ends := fun hist args view mapped => ⟨0, Nat.two_pow_pos 64, .inl ⟨rfl, by
     rw [if_neg (nofun : (4 : Nat) ≠ 0), if_neg (nofun : (4 : Nat) ≠ 1), if_neg (nofun : (4 : Nat) ≠ 2),
-      if_neg (nofun : (4 : Nat) ≠ 3), if_neg (nofun : (4 : Nat) ≠ 5), if_neg (nofun : (4 : Nat) ≠ 9)]⟩⟩
+      if_neg (nofun : (4 : Nat) ≠ 3), if_neg (nofun : (4 : Nat) ≠ 5), if_neg (nofun : (4 : Nat) ≠ 9),
+      if_neg (nofun : (4 : Nat) ≠ 12)]⟩⟩
   leaves := fun _ => rfl
   wakes := fun _ _ _ _ _ hw => .inl ⟨rfl, by rw [if_pos rfl]; exact hw⟩
   breaks := hs

@@ -105,6 +105,8 @@ theorem image_kept {t : String} (ht : M.accepts t) {hw : S.SHw} (hh : M.hwOkS t 
   · rw [b.persistent]
     simp only [CodeModel.scontract, hp.headed.durable]
   · obtain ⟨⟨⟨s', h1⟩, h2⟩, _⟩ := hrun
-    exact (prog_seen M hr ho hp hos hh h1 h2).effect (prog_host M hr ho hp hos hh).exits hq
+    have h := (prog_seen M hr ho hp hos hh h1 h2).effect (prog_host M hr ho hp hos hh).exits hq
+    exact .imp_right (.imp_right (.imp_right (.imp_right (.imp_right (.imp_right (.imp_right (.imp_right
+      (.imp_right .inl)))))))) h
 
 end Gabbro.Core.Lang.M0a.OnS

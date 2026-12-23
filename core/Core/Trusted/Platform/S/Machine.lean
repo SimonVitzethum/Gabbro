@@ -219,14 +219,14 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
         ⟨fun j => if j = 0 then some (Thread.start (os.restartRegs (s.starts + 1)) (os.restartFlags (s.starts + 1)))
           else none, fun x => if os.persistent x then s.durable x else 0,
           s.durable, s.stale.map (fun e => (e.1, e.2.1, e.2.2.1, [])), s.starts + 1, s.quot, [], os.loaded, [],
-          s.hist, [], []⟩
+          s.hist ++ [restartMark], [], []⟩
   | crashWarm {s : SState} :
       (hw.crashes = true ∨ hw.stableHw = false) ∧ hw.noPartialReset = false →
       SStep code os hw s .crashWarm
         ⟨fun j => if j = 0 then some (Thread.start (os.restartRegs (s.starts + 1)) (os.restartFlags (s.starts + 1)))
           else none, fun x => if os.persistent x then s.durable x else 0,
           s.durable, s.stale.map (fun e => (e.1, e.2.1, e.2.2.1,
-            [])), s.starts + 1, s.quot, [], s.mapped, [], s.hist, [], []⟩
+            [])), s.starts + 1, s.quot, [], s.mapped, [], s.hist ++ [restartMark], [], []⟩
   | fault {s : SState} {a v : Nat} :
       (hw.faults = true ∨ hw.stableHw = false) → v < 256 → SStep code os hw s (.fault a v)
         ⟨s.threads, setByte s.mem a v, if os.persistent a then setByte s.durable a v else s.durable,

@@ -97,6 +97,11 @@ theorem osOk_refusingOs {c : OsContract} (hio : c.io = genericContract.io) (h3 :
     looksAgree := fun n args => by rw [hio]; exact hg.looksAgree n args
     unmapsAgree := fun n args => by rw [hio]; exact hg.unmapsAgree n args
     loads := rfl
-    awaitsAgree := fun n args => by rw [hio]; exact hg.awaitsAgree n args }
+    awaitsAgree := fun n args => by rw [hio]; exact hg.awaitsAgree n args
+    timeForward := fun _ => ⟨2, Nat.two_pos, fun hist n args view mapped r ps hn h => by
+      rw [hio] at hn ⊢
+      exact h.elim (genericOs_time hn) fun h => by
+        rw [h.1] at hn
+        exact (Bool.false_ne_true hn).elim⟩ }
 
 end Gabbro.Core.S

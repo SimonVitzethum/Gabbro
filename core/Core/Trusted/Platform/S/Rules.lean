@@ -80,6 +80,7 @@ def Rules.image (R : Rules) (p : String) (d : SDecl) (c : OsContract) : SImage w
   io := c.io
   loaded := c.loaded
   zeroesMaps := c.zeroesMaps
+  clock := c.clock
 
 /-- The statements about the code of one program on S, under every operating system that keeps the host
     contract `c` and on the hardware `hw`: every run within the declared fault envelope keeps every guarantee,

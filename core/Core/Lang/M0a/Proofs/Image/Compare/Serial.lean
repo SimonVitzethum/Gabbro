@@ -67,7 +67,8 @@ theorem Twin.step (H : Host (treeImg k) img os hw) (hcr : hw'.crashes = hw.crash
       S.Thread.start (os.restartRegs (s.starts + 1)) (os.restartFlags (s.starts + 1)), false, ?_,
       .same step nofun trivial nofun (h.acts rfl)⟩
     refine ⟨rfl, by rw [h.starts], ⟨rfl, rfl, rfl, rfl, rfl, fun _ _ _ => rfl⟩, fun _ => word_lt _,
-      fun _ => word_lt _, (scan_full k).1, rfl, ?_, congrArg (· + 1) h.starts, rfl, rfl, h.hist, rfl, rfl, rfl⟩
+      fun _ => word_lt _, (scan_full k).1, rfl, ?_, congrArg (· + 1) h.starts, rfl, rfl,
+      congrArg (· ++ [S.restartMark]) h.hist, rfl, rfl, rfl⟩
     funext x
     show (if os.persistent x then _ else 0) = if os.persistent x then _ else 0
     rw [H.persistent]

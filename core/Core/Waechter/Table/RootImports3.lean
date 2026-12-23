@@ -416,6 +416,7 @@ public import Core.Trusted.Proofs.Satisfied.NoiseSeen
 public import Core.Trusted.Proofs.Satisfied.NoiseHolds
 public import Core.Trusted.Proofs.Satisfied.Refuted
 public import Core.Trusted.Proofs.Satisfied.Waiting
+public import Core.Trusted.Proofs.Satisfied.Clock
 public import Core.Trusted.Proofs.Satisfied.Takeover
 public import Core.Trusted.Proofs.Platform.DeviceStart
 public import Core.Trusted.Proofs.Solo.Reads
