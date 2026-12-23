@@ -4883,10 +4883,11 @@ body: if the last statement is an `if`, each of its blocks that does not end giv
 one, and their facts are not joined. If the body ends, there is nothing to decide. The same arrays and pending answers
 live at the end of each way as at the start [`used-after-move`].
 
-**Memory.** A text keeps any number of values at once. Beside the registers of the processor the image has one word of
-memory for each register of the text and one for each level at which operations are nested in it, where the left side
-waits for the right; the header makes room for them (below). An allocation stands outside loops [`not-in-model`], so the
-number of its calls of the host is read off the text.
+**Limits.** A text keeps any number of values at once: what has no register of the processor has a word of memory, one
+for each register of the text and one for each level at which operations are nested in it, where the left side waits for
+the right; the header makes room for all of them (below). A core text has at most `2^24` characters, line ends included
+[`text-too-long`], so that its code fits the machine. An allocation stands outside loops [`not-in-model`], so the number
+of its calls of the host is read off the text.
 
 **Core text.** Registers are named `r0`, `r1`, ... in the order in which they first appear in the text. Each that holds
 a number or a handle, so all but the `m` of a poll, is written before it is read, on every way through the text and also
@@ -4909,7 +4910,7 @@ hold, as in the source; nothing divides by zero in a comparison that is not reac
 | `let a = memory.allocate_slice::[u64](e) else {..}`, also `let mut` | the largest lengths of the living arrays and of this one, each taken where the array was allocated and as at least 1, sum to at most `memory` [`budget-exceeded`]; then `a.len == e` | `n = [e]`, `w = (n + (n = 0))`, `allocS a s w 0 0 0`, `f = (s = 0)`, `if f {`, block, `}` |
 | `a.free();` | `a` lives; then it does not | `free a` |
 | `c.send(e);` | | `v = [e]`, `z = C`, `send z v 0 C 0` |
-| `let p = q.ask(e);` | one place in the text for each `q`, outside loops [`not-in-model`] | `v = [e]`, `p = Q`, `send p v 0 Q 0`, `ask p`: who asks waits, so the question is sent before |
+| `let p = q.ask(e);`, not `let mut` | one place in the text for each `q`, outside loops [`not-in-model`] | `v = [e]`, `p = Q`, `send p v 0 Q 0`, `ask p`: who asks waits, so the question is sent before |
 | `let x = p.poll(INT) else {..}`, also `let mut` and `: u64` | `INT` is not 0 [`requires-unproven`]; `p` lives; then it does not, also in the block | see below |
 | `if c {..}`, `if c {..} else {..}` | if both blocks reach the end, the same values live [`value-leaked`] | *test* `r`, `if r {`, block, with `else` the line `} else {` and its block, `}` |
 | `while c invariant.. decreases.. {..}` | see above | see below |
@@ -4937,7 +4938,7 @@ their declarations, channels and questions together from 1 in theirs; `C` and `Q
 
 - `declare domain 0 0`, `declare level 0 0`, `declare memlimit 0 N`, `N` the `memory` of the domain and one word more
   for each register of the text, `r0` to the last, and for each `(` of the most that are open at one place of it; an `N`
-  of `2^64` or more is no number of the core text and refused [`budget-exceeded`];
+  above `2^38`, 2 TiB, for which a host may have no place, is refused [`budget-exceeded`];
 - `declare row R` for the hardware rows 3, 7, 9, 13, 18, 19, 21, 22, 24, 25, 26, 27, 31; the model asks 9, 13, 21 and 22
   of a program with a party, which every one here has;
 - for one party after the other `declare outside P 0`, `declare domain P P` and `declare confined P`; its memory counts
@@ -4979,6 +4980,7 @@ In these examples `log` is a channel, `second` a question, `n` a word from outsi
 | free | `if n == 0 { xs.free(); return; }` | `xs.free();` [`used-after-move`] |
 | send | `log.send(xs.len as u64);` | `log.send(xs.len);` [`type-mismatch`] |
 | ask | `let p = second.ask(n); let a = p.poll(9) else { xs.free(); return; }` | `let p = second.ask(n);` [`value-leaked`] |
+| ask, `mut` | `let p = second.ask(n); let mut a = p.poll(9) else { xs.free(); return; }` | `let mut p = second.ask(n); let a = p.poll(9) else { xs.free(); return; }` [`not-in-model`] |
 | poll | `let p = second.ask(1); let mut a = p.poll(1) else { xs.free(); return; } a = 0;` | `let p = second.ask(1); let a = p.poll(9);` [`failure-unhandled`] |
 | name | `if i < n { let a = n; i = a; }` | `if i < n { let a = n; } i = a;` [`name-unknown`] |
 | `a.len` | `let a = xs.len;` | `let mut ys = memory.allocate_slice::[u64](8) else { xs.free(); return; } ys.free(); let a = ys.len;` [`used-after-move`] |
@@ -5348,9 +5350,10 @@ the error; for a generic instance or a derived form also the chain of spans from
 | `fault-policy-missing` | `protected` without a declared fault policy |
 | `crash-unsafe` | durable contents after some crash that may violate the invariant |
 | `time-unprovable` | a time limit that does not follow from the rows of the target, or an interrupt handler without a bound |
-| `budget-exceeded` | shares or memory of domains above what the platform has |
+| `budget-exceeded` | shares or memory of domains above what the platform or a stage has |
 | `deadline-unmet` | a periodic entry that may miss its deadline |
 | `image-too-large` | an item that does not fit the format or place of its image |
+| `text-too-long` | a program of the first stage whose core text is longer than its limit |
 | `rights-unsupported` | rights that the translation of the target cannot express |
 | `wait-in-handler` | a wait, allocation or unmasked lock in an interrupt handler |
 | `line-twice` | two handlers for one line or exception |
