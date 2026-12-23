@@ -135,6 +135,8 @@ structure SImage where
   io : SysIO
   /-- The ranges the loader maps with the image at every start, before its first instruction. -/
   loaded : List (Nat × Nat) := []
+  /-- The contract of its host zeroes a fresh range (row 31): only then a mapping wipes labels (`Taint.step0`). -/
+  zeroesMaps : Bool := false
 
 /-- The instruction goes on at the next address and leaves the flags as they are. -/
 def SInstr.passesFlags : SInstr → Bool

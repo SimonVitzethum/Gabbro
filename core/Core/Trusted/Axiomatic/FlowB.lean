@@ -167,11 +167,9 @@ noncomputable def ShadowVisits.clearFor (x : Execution) (idx dm : Nat) (sh : Sha
     let owner := match x.event idx with
       | some (.alloc _ _ _ _ o _ _ _ _ _ _) => o
       | _ => dm
-    let prev := ((List.range idx).filterMap (fun a => match x.event a with
-      | some (.alloc _ b _ _ o l kk _ _ _ _) => if b == base then some (o, l, kk) else none
-      | _ => none)).getLast?
+    let prev := ((List.range idx).filter fun a => allocAt base (x.event a)).getLast?.bind fun a => allocKey (x.event a)
     match x.durRegion with
-    | some (b, n) => if b = base ∧ sz = n ∧ prev.all fun p => decide (Flows p.2.1 label ∧ p.1 = owner ∧
+    | some (b, n) => if b = base ∧ sz = n ∧ prev.all fun p => decide (Flows p.1 label ∧ p.2.1 = owner ∧
         p.2.2 = (cellKindOf kind).withExec exec) then sh else sh.clearMem base sz
     | none => sh.clearMem base sz
   | .allocS k st size label kind _ _ exec =>
@@ -180,11 +178,9 @@ noncomputable def ShadowVisits.clearFor (x : Execution) (idx dm : Nat) (sh : Sha
     let owner := match x.event idx with
       | some (.alloc _ _ _ _ o _ _ _ _ _ _) => o
       | _ => dm
-    let prev := ((List.range idx).filterMap (fun a => match x.event a with
-      | some (.alloc _ b _ _ o l kk _ _ _ _) => if b == base then some (o, l, kk) else none
-      | _ => none)).getLast?
+    let prev := ((List.range idx).filter fun a => allocAt base (x.event a)).getLast?.bind fun a => allocKey (x.event a)
     match x.durRegion with
-    | some (b, n) => if b = base ∧ sz = n ∧ prev.all fun p => decide (Flows p.2.1 label ∧ p.1 = owner ∧
+    | some (b, n) => if b = base ∧ sz = n ∧ prev.all fun p => decide (Flows p.1 label ∧ p.2.1 = owner ∧
         p.2.2 = (cellKindOf kind).withExec exec) then sh else sh.clearMem base sz
     | none => sh.clearMem base sz
   | .allocP k _ _ label _ =>
@@ -195,11 +191,9 @@ noncomputable def ShadowVisits.clearFor (x : Execution) (idx dm : Nat) (sh : Sha
     let owner := match x.event idx with
       | some (.alloc _ _ _ _ o _ _ _ _ _ _) => o
       | _ => dm
-    let prev := ((List.range idx).filterMap (fun a => match x.event a with
-      | some (.alloc _ b _ _ o l kk _ _ _ _) => if b == base then some (o, l, kk) else none
-      | _ => none)).getLast?
+    let prev := ((List.range idx).filter fun a => allocAt base (x.event a)).getLast?.bind fun a => allocKey (x.event a)
     match x.durRegion with
-    | some (b, n) => if b = base ∧ sz = n ∧ prev.all fun p => decide (Flows p.2.1 label ∧ p.1 = owner ∧
+    | some (b, n) => if b = base ∧ sz = n ∧ prev.all fun p => decide (Flows p.1 label ∧ p.2.1 = owner ∧
         p.2.2 = (cellKindOf 0).withExec false) then sh else sh.clearMem base sz
     | none => sh.clearMem base sz
   | .erase k => sh.clearMem (t.cap k).base (x.eraseSize (t.cap k))
