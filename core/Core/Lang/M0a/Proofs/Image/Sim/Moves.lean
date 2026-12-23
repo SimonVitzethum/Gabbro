@@ -59,9 +59,6 @@ structure Img where
   own : Nat
   size : Nat → Nat
 
-/-- The first word of private memory. -/
-def ownWord : Nat := 2 ^ 29
-
 /-- Where a program is between two marks that belong together: before private memory is marked, in its lines, between
     the call that made a room and its mark, between the mark that ends a room and the call that gives it back, or after
     the end of private memory. -/
@@ -84,9 +81,6 @@ def Allowed (I : Img) (u : Mid) (d : Due) (p : Pt) : S.SInstr → Prop
 
 /-- What a call leaves: `r` in `rax`, and words nobody relies on in `rcx` and `r11`. -/
 def Pt.answer (p : Pt) (r c e : Nat) : Pt := (((p.set .rax r).set .rcx c).set .r11 e).next
-
-/-- The contract maps `n` words at word `b`. -/
-def Maps (b n : Nat) : Prop := ownWord ≤ b ∧ b % 512 = 0 ∧ b + n ≤ mapWords
 
 /-- One move of the thread; `T` holds after it. -/
 inductive Takes (I : Img) (T : Mid → Due → Pt → Prop) : Mid → Due → Pt → Prop where

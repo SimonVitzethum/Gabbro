@@ -234,7 +234,7 @@ theorem alloc_form {a s w : Nat} (h : Rel P M ⟨R, B, L, .atom (.allocS a s w) 
   · obtain ⟨hb', hoff⟩ := H8.fresh hpos hm.1 hd
     have hst : (⟨R, B, L, .atom (.allocS a s w) k, K, false⟩ : Mid).Step (some (.room b (R.num w)))
         ⟨(R.setArr a (some (List.replicate (R.num w) 0))).set s 1, upd B a b, (b, R.num w) :: L, k, K, false⟩ :=
-      .room hn0 hoff
+      .room hn0 hoff hm
     refine ⟨_, hst, ?_⟩
     have hbb : 8 * b < 2 ^ 64 := Nat.lt_of_le_of_lt (Nat.le_trans (Nat.le_add_right _ _) (fits_maps.mpr hm).2.2)
       (Nat.le_of_ble_eq_true rfl)

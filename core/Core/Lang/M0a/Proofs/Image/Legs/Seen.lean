@@ -126,8 +126,9 @@ theorem prog_seen (M : CodeModel) (hr : M.srules = srules) (ho : M.ownMemory = o
     obtain ⟨u, d, t, h3, _⟩ := (h2 _ q _ (split_at hi)).on
     exact ⟨u, d, t, h3⟩
   have hread := no_read H hout h1.calls
-  obtain ⟨u, d, t, h4, w, h5, _⟩ := h1.on
-  refine ⟨fun q hq => let ⟨u, d, t, h⟩ := cut q hq; h.alone, h4.alone, fun q hq => ?_, h1.calls, h5.marks, H.ctx, H.io,
+  obtain ⟨u, d, t, h4, w, ⟨l, h5, h7, h8⟩, _⟩ := h1.on
+  refine ⟨fun q hq => let ⟨u, d, t, h⟩ := cut q hq; h.alone, h4.alone, fun q hq => ?_, h1.calls,
+    Told.marks ⟨l, h5, h7, h8⟩, H.ctx, H.io,
     hcode, hann⟩
   obtain ⟨u, d, t, h6⟩ := cut q hq
   obtain ⟨i, hi⟩ := List.getElem?_of_mem hq

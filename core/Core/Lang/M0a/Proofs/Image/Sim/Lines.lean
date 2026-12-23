@@ -1,5 +1,6 @@
 module
 
+public import Core.Lang.M0a.Image.Shape
 public import Core.Lang.M0a.Proofs.B.Spot
 
 /-
@@ -36,6 +37,12 @@ inductive Deed where
 /-- Two rooms without a common word. -/
 def Off (c d : Nat × Nat) : Prop := c.1 + c.2 ≤ d.1 ∨ d.1 + d.2 ≤ c.1
 
+/-- The first word of private memory. -/
+def ownWord : Nat := 2 ^ 29
+
+/-- The contract maps `n` words at word `b`. -/
+def Maps (b n : Nat) : Prop := ownWord ≤ b ∧ b % 512 = 0 ∧ b + n ≤ mapWords
+
 /-- One line, or the step from the end of a block to what stands behind it. -/
 inductive Mid.Step : Mid → Option Deed → Mid → Prop where
   | pop {R B L k K} : Mid.Step ⟨R, B, L, .done, k :: K, false⟩ none ⟨R, B, L, k, K, false⟩
@@ -45,7 +52,7 @@ inductive Mid.Step : Mid → Option Deed → Mid → Prop where
   | store {R B L a i v k K} {ws : List Nat} : R.arr a = some ws → R.num i < ws.length →
       Mid.Step ⟨R, B, L, .atom (.store a i v) k, K, false⟩ none
         ⟨R.setArr a (some (ws.set (R.num i) (R.num v))), B, L, k, K, false⟩
-  | room {R B L a s w k K b} : R.num w ≠ 0 → (∀ c ∈ L, Off (b, R.num w) c) →
+  | room {R B L a s w k K b} : R.num w ≠ 0 → (∀ c ∈ L, Off (b, R.num w) c) → Maps b (R.num w) →
       Mid.Step ⟨R, B, L, .atom (.allocS a s w) k, K, false⟩ (some (.room b (R.num w)))
         ⟨(R.setArr a (some (List.replicate (R.num w) 0))).set s 1, upd B a b, (b, R.num w) :: L, k, K, false⟩
   | noRoom {R B L a s w k K} : R.num w ≠ 0 →
@@ -114,7 +121,7 @@ theorem Mid.Step.fine {u v : Mid} {d : Option Deed} (h : u.Step d v) (hf : FineO
   | set => exact hf.past fun _ h => ⟨fun hl => h.at_ (.set hl), fun hl => h.fin (.set hl)⟩
   | load h1 h2 => exact act (.load h1 h2) hf
   | store h1 h2 => exact act (.store h1 h2) hf
-  | room h1 _ => exact act (.granted h1) hf
+  | room h1 _ _ => exact act (.granted h1) hf
   | noRoom h1 => exact act (.refused h1) hf
   | drop h1 => exact act (.free h1) hf
   | send h1 => exact act (.send h1) hf

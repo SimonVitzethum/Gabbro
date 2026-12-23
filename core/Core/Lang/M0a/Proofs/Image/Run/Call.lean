@@ -14,7 +14,7 @@ namespace Gabbro.Core.Lang.M0a.OnS
 open Gabbro.Core Gabbro.Core.Goal
 
 variable {I : Img} {T : Mid → Due → Pt → Prop} {o u v : Mid} {d d₀ : Due} {t : S.Thread} {s : S.SState}
-  {img : S.SImage} {os : S.Os} {hw : S.SHw} {X : List Shown} {N : List (Nat × Nat)} {r : Nat}
+  {img : S.SImage} {os : S.Os} {hw : S.SHw} {X : List Shown} {N : List (Nat × Nat)} {l₀ : List (Option Deed)} {r : Nat}
 
 /-- The generic contract maps the room asked for exactly where the image takes the answer. -/
 theorem Host.maps_two (H : Host I img os hw) (args : List Nat) (r : Nat) :
@@ -99,12 +99,12 @@ theorem Alive.called (H : Host I img os hw) (h : Alive I T u d t s) (h3 : t.reg 
     {d' : Due} (hk : Mapped I v d' (mappedAfter os t r s.mapped))
     (hl : os.exits (t.reg .rax) = false → ∀ c e, Leads I T v d' { (ptOf t s).answer r c e with
       view := viewAfter os t r (t.view s.mem), mapped := mappedAfter os t r s.mapped })
-    (ho : os.exits (t.reg .rax) = true → v.over = true) :
+    (ho : os.exits (t.reg .rax) = true → v.over = true ∧ ∀ b n, d' ≠ .room b n) :
     Alive I T v d' (answered os hw t r) (S.callState os hw s 0 t r []) := by
   obtain ⟨e1, e2, e3, _⟩ := call_state H (s := s) (k := 0) (r := r) h3 h8
   obtain ⟨c, e, e5⟩ := call_pt H (s := s) (k := 0) (r := r) h3 h8 h.small
   refine ⟨e1.trans (funext fun j => ?_), h.entry, rfl, e2.trans h.still, ?_, by rw [e3]; exact hk,
-    fun hd => by rw [e5]; exact hl hd c e, ho⟩
+    fun hd => by rw [e5]; exact hl hd c e, fun h => (ho h).1, fun h => (ho h).2⟩
   · rw [h.only]
     show (if j = 0 then some (answered os hw t r) else if j = 0 then some t else none) = _
     by_cases h0 : j = 0
@@ -121,10 +121,10 @@ theorem plain_call (H : Host I img os hw) (h2 : t.reg .rax ≠ 2) (h5 : t.reg .r
   exact ⟨rfl, rfl⟩
 
 /-- An answered call is the deed of a line, and no other is made. -/
-theorem Alive.calls (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive I T u d t s) (hp : Past o d u X N)
+theorem Alive.calls (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive I T u d t s) (hp : PastFrom l₀ o d u X N)
     (hd : t.done = false) (hi : img.code t.rip = some .syscall) (hr : r < 2 ^ 64) {ps : List S.Pending}
     (ha : os.answer s.hist (t.reg .rax) t.args (t.view s.mem) s.mapped r ps) :
-    markBy img 0 (s, .call 0 (t.reg .rax) t.args r ps) = none ∧ Onward I T o (S.callState os hw s 0 t r ps)
+    markBy img 0 (s, .call 0 (t.reg .rax) t.args r ps) = none ∧ OnwardFrom l₀ I T o (S.callState os hw s 0 t r ps)
       (X ++ (shownBy img (s, .call 0 (t.reg .rax) t.args r ps)).toList) N := by
   have hps := H.stores ha
   subst hps
@@ -221,7 +221,7 @@ theorem Alive.calls (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive I T 
       rw [hx, H.unmaps_ten, ← hb, ← hn]
       rfl
     have hv : viewAfter os t r (t.view s.mem) = t.view s.mem := by rw [viewAfter, hm]
-    have hpv : Past o .no v X N := hp
+    have hpv : PastFrom l₀ o .no v X N := hp
     rw [hsh, append_none]
     by_cases h0 : r = 0 ∧ os.leavesMapped (t.reg .rax) t.args = false
     · have hmp : mappedAfter os t r s.mapped = s.mapped.erase (8 * b, 8 * n) := by
@@ -315,7 +315,7 @@ theorem Alive.calls (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive I T 
       rfl
     rw [hsh, append_none]
     refine ⟨w, d, _, h.called H (by rw [hx]; exact nofun) (by rw [hx]; exact nofun) ?_ (fun he => ?_)
-      (fun _ => hov), ?_⟩
+      (fun _ => ⟨hov, fun b n he => by rw [he] at hdue; exact hdue.elim nofun fun h => nomatch h.1⟩), ?_⟩
     · rw [hmp]
       exact hk.same hs.rooms_eq
     · rw [(H.exits _).mpr hx] at he
@@ -323,12 +323,12 @@ theorem Alive.calls (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive I T 
     · exact hp.quiets (.single ⟨none, hs, trivial⟩)
 
 /-- A look that finds nothing. -/
-theorem Alive.misses (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive I T u d t s) (hp : Past o d u X N)
+theorem Alive.misses (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive I T u d t s) (hp : PastFrom l₀ o d u X N)
     (hd : t.done = false) (hi : img.code t.rip = some .syscall) (hlk : os.looks (t.reg .rax) t.args = true)
     {s' : S.SState} {c e : Nat} (h1 : s'.threads = fun j => if j = 0 then
       some ((((t.set .rax 0).set .rdx 0).set .rcx c).set .r11 e).next else s.threads j)
     (h2 : s'.mem = s.mem) (h3 : s'.mapped = s.mapped) (h4 : s'.stopping = s.stopping) :
-    markBy img 0 (s, .miss 0) = none ∧ Onward I T o s' X N := by
+    markBy img 0 (s, .miss 0) = none ∧ OnwardFrom l₀ I T o s' X N := by
   obtain ⟨v, hq, ht⟩ := R.on _ _ _ (h.on hd)
   have hp := hp.quiets hq
   have hk := h.kept.same (quiets_rooms hq)
@@ -349,7 +349,7 @@ theorem Alive.misses (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive I T
     refine ⟨miss_mark H h hc, ?_⟩
     obtain ⟨w, hs, hl⟩ := hz
     refine ⟨w, .no, ((((t.set .rax 0).set .rdx 0).set .rcx c).set .r11 e).next,
-      ⟨h1.trans (funext fun j => ?_), h.entry, h.awake, h4.trans h.still, ?_, ?_, fun _ => ?_, ?_⟩, ?_⟩
+      ⟨h1.trans (funext fun j => ?_), h.entry, h.awake, h4.trans h.still, ?_, ?_, fun _ => ?_, ?_, fun h => ?_⟩, ?_⟩
     · rw [h.only]
       show (if j = 0 then some _ else if j = 0 then some t else none) = if j = 0 then some _ else none
       by_cases h0 : j = 0
@@ -364,6 +364,7 @@ theorem Alive.misses (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive I T
     · intro h
       rw [show t.done = true from h] at hd
       cases hd
+    · exact fun _ _ => nofun
     · obtain ⟨y, h6, rfl⟩ := hp
       have h7 := h6.deed hs
       rw [show (Deed.shown (some (.look q none))).toList = [] from rfl, List.append_nil,

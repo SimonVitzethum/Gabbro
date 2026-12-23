@@ -41,15 +41,19 @@ theorem prog_runs (hp : p.Ok) : ∃ T, Runs (treeImg p.code) T (Mid.first p.code
   rw [Due.first]
   split <;> exact ⟨nofun, nofun⟩
 
-/-- The start of the machine is the start of the lines. -/
-theorem tells_start {I : Img} {T : Mid → Due → Pt → Prop} {o : Mid} {d₀ : Due} {img : S.SImage} {os : S.Os}
-    {hw : S.SHw} (R : Runs I T o d₀) (H : Host I img os hw) : Tells I T o img [] (S.SState.start os) := by
-  refine ⟨nofun, nofun, nofun, o, d₀, _,
-    .first R H (r := os.startRegs) (f := os.startFlags) rfl (fun x => ?_) rfl rfl, o, .nil,
-    behind_self fun b n => (R.plain b n).1⟩
+/-- A thread that begins the lines. -/
+theorem alive_start {I : Img} {T : Mid → Due → Pt → Prop} {o : Mid} {d₀ : Due} {img : S.SImage} {os : S.Os}
+    {hw : S.SHw} (R : Runs I T o d₀) (H : Host I img os hw) :
+    Alive I T o d₀ (S.Thread.start os.startRegs os.startFlags) (S.SState.start os) := by
+  refine .first R H (r := os.startRegs) (f := os.startFlags) rfl (fun x => ?_) rfl rfl
   show (if os.persistent x = true then os.startDurable x % 256 else 0) = 0
   rw [H.persistent]
   rfl
+
+/-- The start of the machine is the start of the lines. -/
+theorem tells_start {I : Img} {T : Mid → Due → Pt → Prop} {o : Mid} {d₀ : Due} {img : S.SImage} {os : S.Os}
+    {hw : S.SHw} (R : Runs I T o d₀) (H : Host I img os hw) : Tells I T o img [] (S.SState.start os) :=
+  ⟨nofun, nofun, nofun, o, d₀, _, alive_start R H, o, Told.nil, behind_self fun b n => (R.plain b n).1⟩
 
 /-- Whole pages for `x` bytes. -/
 theorem round_up (x : Nat) : x ≤ (x + 4095) / 4096 * 4096 := by
