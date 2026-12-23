@@ -129,7 +129,7 @@ theorem prog_shadow (hp : p.Ok) {hw : S.SHw} (hh : M.hwOkS p.text hw) : ∃ ro h
   have hl : Slack p.code ro := fun r h => absurd h (hro.2 (fun _ => nofun) r)
   refine ⟨ro, hl, shadow (prog_host M hr ho hp hos hh) (willing _ fun h => absurd h (prog_awake p)) hs ht hf hc
     hl ?_ hreg ?_ id
-    (fun h h1 => (h.look hp h1).1) fun h h1 => story_asks hp h h1⟩
+    (fun h h1 => (h.look hp h1).1) (fun h h1 => h.first hp h1) fun h h1 => story_asks hp h h1⟩
   · have := hp.mapped
     rw [p.limit_eq, hostWords] at this
     exact Nat.le_trans (Nat.le_add_right _ _) this

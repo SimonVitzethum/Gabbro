@@ -62,27 +62,10 @@ theorem liveAt {i b g : Nat} (hi : i < n) (he : ∀ f, n ≤ f → ¬ y.Ends f b
 
 theorem count {i : Nat} (hi : i < n) (c : Ctx) (m : Nat) :
     y.recvCount i c m = x.recvCount i c m ∧ y.askCount i c m = x.askCount i c m := by
-  have crash : ∀ k, y.CrashBetween k i ↔ x.CrashBetween k i := fun k =>
-    ⟨T.symm.crashBetween hi, T.crashBetween hi⟩
-  constructor
-  · rw [Execution.recvCount, Execution.recvCount]
-    refine List.countP_congr fun k hk => ?_
-    rw [T.event k (Nat.lt_trans (List.mem_range.mp hk) hi)]
-    cases x.event k with
-    | none => rfl
-    | some e =>
-        cases e <;> first
-          | exact Iff.rfl
-          | exact iff_of_eq (congrArg (fun b => (_ && !b) = true) (decide_eq_decide.mpr (crash k)))
-  · rw [Execution.askCount, Execution.askCount]
-    refine List.countP_congr fun k hk => ?_
-    rw [T.event k (Nat.lt_trans (List.mem_range.mp hk) hi)]
-    cases x.event k with
-    | none => rfl
-    | some e =>
-        cases e <;> first
-          | exact Iff.rfl
-          | exact iff_of_eq (congrArg (fun b => (_ && !b) = true) (decide_eq_decide.mpr (crash k)))
+  have he : ∀ k, k < i → y.event k = x.event k := fun k hk => T.event k (Nat.lt_trans hk hi)
+  have h := fun k hk => cutBefore_congr he (fun j k _ hk => T.hb j k (Nat.lt_trans hk hi)) (k := k) hk
+  rw [askCount_eq, askCount_eq, recvCount_eq, recvCount_eq]
+  exact ⟨picked_congr he h, picked_congr he h⟩
 
 end Twin
 

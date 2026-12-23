@@ -63,7 +63,7 @@ theorem askOnce_of_fresh {x : Execution}
 
 open Classical in
 theorem askAgain_refusedB {x : Execution} {i j : Nat} {c q : Nat} (hij : i < j) (hi : x.event i = some (.ask c q))
-    (hj : x.event j = some (.ask c q)) (hc : ¬ x.CrashBetween i j)
+    (hj : x.event j = some (.ask c q)) (hc : ¬ x.CutBefore i j)
     (hr : ∀ k m, k < j → x.event k = some (.recv c m) → m.qid ≠ q) : ¬ AskOnce x := fun h => by
   have h1 := h j c q hj
   have h0 : x.recvCount j c q = 0 := by

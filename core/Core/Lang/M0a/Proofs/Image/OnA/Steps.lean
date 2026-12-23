@@ -14,7 +14,7 @@ namespace Gabbro.Core.Lang.M0a.OnS
 open Gabbro.Core Gabbro.Core.Ref Gabbro.Core.Goal
 
 variable {code : Code} {decl : Decl} {hw : Hw} {ρ : Nat → Reg} {t : Reg} {W : List Nat} {D : Domain} {u v : Mid}
-  {A : List Nat} {a b : CSys} {R : Regs} {B : Nat → Nat} {L : List (Nat × Nat)} {K : List KCode} {k : KCode}
+  {A : Tale} {a b : CSys} {R : Regs} {B : Nat → Nat} {L : List (Nat × Nat)} {K : List KCode} {k : KCode}
   {d : Option Deed}
 
 theorem says_ask {z : Nat} : Says [Step.ask 0 z] [some (.ask z)] := by
@@ -54,8 +54,8 @@ theorem room_come {g s w c : Nat} (hc : Calm decl hw) (hn : Names ρ t W) (hpw :
       (fun e x hx hs => ?_) hnew
       (by show _ + (a.ctl 0).reg (ρ w) ≤ _; rw [hw']; exact Nat.le_trans h2.2.2 hmax)
       (fun _ _ h' => by rw [h.carries.world.durable] at h'; cases h')) (fun d => ?_) (fun d => ?_)
-      fun d rd b hb hl hS hk => ⟨hS, by rw [hb]; exact h.heard, fun e x hx hs => ?_, fun r hr hne => ?_,
-        by rw [hb]; exact h.dom, hk⟩
+      fun d rd b hb hl hS hk => ⟨hS, h.past.same (by rw [hb]; rfl) (by rw [hb]; rfl), fun e x hx hs => ?_,
+        fun r hr hne => ?_, by rw [hb]; exact h.dom, hk⟩
   · show e + x.size ≤ c ∨ c + (a.ctl 0).reg (ρ w) ≤ e
     rw [hw']
     exact (h1 _ (h.rooms e x hx hs).2).symm
@@ -88,7 +88,8 @@ theorem noRoom_come {g s w : Nat} (hc : Calm decl hw) (hn : Names ρ t W)
   refine line_run (ev := [.room (R.num w) false]) (r := fun d => some (.allocFail 0 _ 0 (kindOf 0) 0 d
     (fun _ => some (0, 1)) false _ _)) hc hn h (.refused h0) (fun d tl => .allocSFail ..) (fun d => ?_)
     (fun d => says_one rfl rfl rfl (fun _ _ => rfl) rfl) fun d rd b hb hl hS hk =>
-      ⟨hS, by rw [hb]; exact h.heard, by rw [hb]; exact h.rooms, fun r hr hne => ?_, by rw [hb]; exact h.dom, hk⟩
+      ⟨hS, h.past.same (by rw [hb]; rfl) (by rw [hb]; rfl), by rw [hb]; exact h.rooms,
+        fun r hr hne => ?_, by rw [hb]; exact h.dom, hk⟩
   · show [Exchange.room ((a.ctl 0).reg (ρ w)) false] = _
     rw [hw']
   · rw [hl]
@@ -105,7 +106,8 @@ theorem drop_come {g : Nat} {ws : List Nat} (hc : Calm decl hw) (hn : Names ρ t
   have hb' : ((a.ctl 0).cap (ρ g)).loc = B g := h.base g hg (by rw [h0]; exact nofun)
   refine line_run (ev := []) (r := fun d => some (.free 0 _ d _)) hc hn h (.free h0) (fun d tl => .free _)
     (fun _ => rfl) (fun _ => says_drop) fun d rd b hb hl hS hk =>
-      ⟨hS, by rw [hb]; exact h.heard, fun e x hx hs => ?_, fun r hr hne => ?_, by rw [hb]; exact h.dom, hk⟩
+      ⟨hS, h.past.same (by rw [hb]; rfl) (by rw [hb]; rfl), fun e x hx hs => ?_,
+        fun r hr hne => ?_, by rw [hb]; exact h.dom, hk⟩
   · rw [hb] at hx
     replace hx : upd a.ref.cells ((a.ctl 0).cap (ρ g)).loc ((a.ref.cells ((a.ctl 0).cap (ρ g)).loc).map
       fun (c : Ref.Cell) => { c with state := .freed }) e = some x := hx
@@ -121,23 +123,24 @@ theorem drop_come {g : Nat} {ws : List Nat} (hc : Calm decl hw) (hn : Names ρ t
     exact h.base r hr fun h' => hne ((if_neg he).trans h')
 
 /-- Every step of the lines is a run of machine A that shows its deed; a look that finds nothing asks what is not
-    answered. -/
+    answered, and an ask is the first of its question. -/
 theorem step_onA (hc : Calm decl hw) (hn : Names ρ t W) (hpw : hw.pageWords = 512) (hs : u.Step d v)
-    (h : Stands code decl hw ρ t W D u A a) (hq : ∀ q, d = some (.look q none) → q ∉ A) :
-    Comes code decl hw ρ t W D a (lineOf d) v (Lang.M0a.answered A (exOf d)) := by
+    (h : Stands code decl hw ρ t W D u A a) (hq : ∀ q, d = some (.look q none) → q ∉ A.answered)
+    (hz : ∀ q, d = some (.ask q) → q ∉ A.asked) :
+    Comes code decl hw ρ t W D a (lineOf d) v (A.after (exOf d)) := by
   have hs' := hs
   have num : ∀ {R B L s k K} r, On code decl hw ρ t W D ⟨R, B, L, .atom s k, K, false⟩ A a → r ∈ s.writes ++ s.reads →
       (a.ctl 0).reg (ρ r) = R.num r := fun r h hr => h.carries.num r (h.lies.atom.2.1 r hr)
-  have same : A ⊆ A := List.Subset.refl A
+  have same : A.answered ⊆ A.answered ∧ A.asked ⊆ A.asked := ⟨List.Subset.refl _, List.Subset.refl _⟩
   cases hs with
   | pop | set | skip | enter | other | one | leave | again => exact quiet_onA hc hn hs' h nofun
   | load h1 h2 =>
     exact line_same (r := fun d => some (.access 0 _ _ none d)) hc hn (h.on rfl) (.load h1 h2) (fun d tl => .load ..)
-      (fun _ => rfl) (fun _ => says_still rfl rfl rfl (fun _ _ => rfl) rfl) (fun _ => ⟨rfl, rfl, rfl, rfl⟩) rfl
+      (fun _ => rfl) (fun _ => says_still rfl rfl rfl (fun _ _ => rfl) rfl) (fun _ => ⟨rfl, rfl, rfl, rfl, rfl⟩) rfl
       (fun _ => id) same
   | @store R B L g i w k K ws h1 h2 =>
     refine line_same (r := fun d => some (.access 0 _ _ _ d)) hc hn (h.on rfl) (.store h1 h2) (fun d tl => .store ..)
-      (fun _ => rfl) (fun _ => says_still rfl rfl rfl (fun _ _ => rfl) rfl) (fun _ => ⟨rfl, rfl, rfl, rfl⟩) rfl
+      (fun _ => rfl) (fun _ => says_still rfl rfl rfl (fun _ _ => rfl) rfl) (fun _ => ⟨rfl, rfl, rfl, rfl, rfl⟩) rfl
       (fun r hr => ?_) same
     by_cases he : r = g
     · rw [he, h1]
@@ -150,7 +153,7 @@ theorem step_onA (hc : Calm decl hw) (hn : Names ρ t W) (hpw : hw.pageWords = 5
     have hz := (num z (h.on rfl) (.head _)).trans h1
     have hw := num w (h.on rfl) (.tail _ (.head _))
     refine line_same (r := fun _ => some (.send 0 _ c _ _)) hc hn (h.on rfl) (.send h1) (fun d tl => .send ..)
-      (fun _ => ?_) (fun _ => ?_) (fun _ => ⟨rfl, rfl, rfl, rfl⟩) rfl (fun _ => id) same
+      (fun _ => ?_) (fun _ => ?_) (fun _ => ⟨rfl, rfl, rfl, rfl, rfl⟩) rfl (fun _ => id) same
     · show [Exchange.send c ((a.ctl 0).reg (ρ w))] = _
       rw [hw]
       rfl
@@ -158,26 +161,28 @@ theorem step_onA (hc : Calm decl hw) (hn : Names ρ t W) (hpw : hw.pageWords = 5
       rw [hz, hw]
       exact says_send
   | @ask R B L z k K =>
-    have hz := num z (h.on rfl) (.head _)
-    refine line_same (r := fun _ => some (.ask 0 _)) hc hn (h.on rfl) .ask (fun d tl => .ask _)
-      (fun _ => ?_) (fun _ => ?_) (fun _ => ⟨rfl, rfl, rfl, rfl⟩) rfl (fun _ => id) same
+    have h0 := h.on rfl
+    have hq := num z h0 (.head _)
+    refine line_run (r := fun _ => some (.ask 0 _)) hc hn h0 .ask (fun d tl => .ask _) (fun _ => ?_) (fun _ => ?_)
+      fun d rd b hb hl hS hk => ⟨hS, h0.past.ask (hz _ rfl) (by rw [hb]; rfl) (by rw [hb, ← hq]; rfl),
+        by rw [hb]; exact h0.rooms, by rw [hl]; exact h0.base, by rw [hb]; exact h0.dom, hk⟩
     · show [Exchange.ask ((a.ctl 0).reg (ρ z))] = _
-      rw [hz]
+      rw [hq]
       rfl
     · show Says [Step.ask 0 ((a.ctl 0).reg (ρ z))] _
-      rw [hz]
+      rw [hq]
       exact says_ask
   | take h1 => exact take_run hc hn (h.on rfl) h1 fun hw => hq _ (by rw [hw])
   | present =>
     exact line_same (r := fun _ => none) hc hn (h.on rfl) .present (fun d tl => .msgPresent ..) (fun _ => rfl)
-      (fun _ => .nil) (fun _ => ⟨rfl, rfl, rfl, rfl⟩) rfl (fun _ => id) same
+      (fun _ => .nil) (fun _ => ⟨rfl, rfl, rfl, rfl, rfl⟩) rfl (fun _ => id) same
   | payload =>
     exact line_same (r := fun _ => none) hc hn (h.on rfl) .payload (fun d tl => .msgPayload ..) (fun _ => rfl)
-      (fun _ => .nil) (fun _ => ⟨rfl, rfl, rfl, rfl⟩) rfl (fun _ => id) same
+      (fun _ => .nil) (fun _ => ⟨rfl, rfl, rfl, rfl, rfl⟩) rfl (fun _ => id) same
   | @held R B L r k K h1 =>
     have hr := num r (h.on rfl) (.head _)
     refine line_same (r := fun _ => some (.clause 0 _)) hc hn (h.on rfl) (.assert h1) (fun d tl => .assert _)
-      (fun _ => rfl) (fun _ => ?_) (fun _ => ⟨rfl, rfl, rfl, rfl⟩) rfl (fun _ => id) same
+      (fun _ => rfl) (fun _ => ?_) (fun _ => ⟨rfl, rfl, rfl, rfl, rfl⟩) rfl (fun _ => id) same
     show Says [Step.clause 0 (decide ((a.ctl 0).reg (ρ r) ≠ 0))] _
     rw [hr, decide_eq_true h1]
     exact says_one rfl rfl rfl (fun _ _ => rfl) rfl
@@ -186,24 +191,26 @@ theorem step_onA (hc : Calm decl hw) (hn : Names ρ t W) (hpw : hw.pageWords = 5
 /-- A crash takes the program back to its beginning. -/
 theorem crash_onA {o : Mid} (h : Stands code decl hw ρ t W D u A a) (hr : hw.crashes = true)
     (ho : o = .first k) (hl : Lies code ρ t W (code.entry 0) k []) :
-    Comes code decl hw ρ t W D a [none] o [] := by
+    Comes code decl hw ρ t W D a [none] o ⟨[], []⟩ := by
   subst ho
   have hs : CStep code decl hw a (some (.env .crash)) ⟨Step.apply a.ref .crash, Ctl.init code, a.uarch, a.timeline⟩ :=
     .env (.inl hr) ⟨fun _ _ => .inr rfl, fun h => absurd rfl h.1⟩
   have h1 : Begins code decl hw ⟨Step.apply a.ref .crash, Ctl.init code, a.uarch, a.timeline⟩ :=
     .crash h.world fun _ => .inr rfl
   refine ⟨_, _, .cons _ hs (.refl _), voice_env says_crash, On.stands (hu := rfl)
-    ⟨(h1.whole ρ W 0).1, nofun, fun b x hx hs => ?_, fun _ _ h => absurd rfl h, ⟨h.dom.2, h.dom.2⟩, hl⟩⟩
+    ⟨(h1.whole ρ W 0).1, ⟨nofun, nofun, fun _ => Nat.zero_le _⟩, fun b x hx hs => ?_, fun _ _ h => absurd rfl h,
+      ⟨h.dom.2, h.dom.2⟩, hl⟩⟩
   obtain ⟨y, _, rfl⟩ := Option.map_eq_some_iff.mp hx
   exact absurd rfl hs
 
 /-- Every story of the lines is a run of machine A. -/
 theorem story_onA {o : Mid} {l : List (Option Deed)} (hc : Calm decl hw) (hn : Names ρ t W) (hpw : hw.pageWords = 512)
-    (ho : o = .first k) (hl : Lies code ρ t W (code.entry 0) k []) (h0 : Stands code decl hw ρ t W D o [] a)
+    (ho : o = .first k) (hl : Lies code ρ t W (code.entry 0) k []) (h0 : Stands code decl hw ρ t W D o ⟨[], []⟩ a)
     (h : Story o l u) : (none ∈ l → hw.crashes = true) →
     (∀ l₁ u v q, l₁ <+: l → Story o l₁ u → u.Step (some (.look q none)) v → q ∉ Lang.M0a.answered [] (exs l₁)) →
+    (∀ l₁ u v q, l₁ <+: l → Story o l₁ u → u.Step (some (.ask q)) v → q ∉ asksOf (exs l₁)) →
     ∃ es b, ReachesBy (CStep code decl hw) a es b ∧ Voice es l ∧
-      Stands code decl hw ρ t W D u (Lang.M0a.answered [] (exs l)) b ∧
+      Stands code decl hw ρ t W D u (Tale.after ⟨[], []⟩ (exs l)) b ∧
       ∀ l₁, l₁ <+: l → ∃ es₁ es₂, es = es₁ ++ es₂ ∧ Voice es₁ l₁ := by
   have more : ∀ {l l' : List (Option Deed)} {es es' : List (Option CEv)}, Voice (es ++ es') (l ++ l') →
       (∀ l₁, l₁ <+: l → ∃ es₁ es₂, es = es₁ ++ es₂ ∧ Voice es₁ l₁) → ∀ x, l' = [x] →
@@ -216,33 +223,37 @@ theorem story_onA {o : Mid} {l : List (Option Deed)} (hc : Calm decl hw) (hn : N
       exact ⟨es₁, es₂ ++ es', List.append_assoc .., h1⟩
   induction h with
   | nil =>
-    refine fun _ _ => ⟨[], a, .refl a, .nil, h0, fun l₁ hp => ?_⟩
+    refine fun _ _ _ => ⟨[], a, .refl a, .nil, h0, fun l₁ hp => ?_⟩
     rw [List.prefix_nil.mp hp]
     exact ⟨[], [], rfl, .nil⟩
   | step _ hs ih =>
-    intro h1 h2
-    obtain ⟨es, b, h3, h4, h5, h6⟩ := ih h1 h2
-    obtain ⟨es', c, h7, h8, h9⟩ := step_onA hc hn hpw hs h5 nofun
+    intro h1 h2 h0
+    obtain ⟨es, b, h3, h4, h5, h6⟩ := ih h1 h2 h0
+    obtain ⟨es', c, h7, h8, h9⟩ := step_onA hc hn hpw hs h5 nofun nofun
     have h10 := h4.append h8
     rw [show ∀ l : List (Option Deed), l ++ lineOf none = l from List.append_nil] at h10
     refine ⟨es ++ es', c, reaches_trans h3 h7, h10, h9, fun l₁ hp => ?_⟩
     obtain ⟨es₁, es₂, rfl, h11⟩ := h6 l₁ hp
     exact ⟨es₁, es₂ ++ es', List.append_assoc .., h11⟩
   | @deed l u v e hu hs ih =>
-    intro h1 h2
-    obtain ⟨es, b, h3, h4, h5, h6⟩ := ih (fun h => h1 (List.mem_append_left _ h)) fun l₁ u v q hp =>
-      h2 l₁ u v q (hp.trans (List.prefix_append _ _))
-    obtain ⟨es', c, h7, h8, h9⟩ := step_onA hc hn hpw hs h5 fun q he => h2 l u v q (List.prefix_append _ _) hu (he ▸ hs)
+    intro h1 h2 h0
+    obtain ⟨es, b, h3, h4, h5, h6⟩ := ih (fun h => h1 (List.mem_append_left _ h))
+      (fun l₁ u v q hp => h2 l₁ u v q (hp.trans (List.prefix_append _ _)))
+      fun l₁ u v q hp => h0 l₁ u v q (hp.trans (List.prefix_append _ _))
+    obtain ⟨es', c, h7, h8, h9⟩ := step_onA hc hn hpw hs h5
+      (fun q he => by rw [Tale.after_answered]; exact h2 l u v q (List.prefix_append _ _) hu (he ▸ hs))
+      fun q he hm => h0 l u v q (List.prefix_append _ _) hu (he ▸ hs) ((Tale.after_asked hm).elim id nofun)
     have h10 := h4.append h8
     refine ⟨es ++ es', c, reaches_trans h3 h7, h10, ?_, more h10 h6 _ rfl⟩
     rw [exs_snoc]
-    show Stands code decl hw ρ t W D v (Lang.M0a.answered [] (exs l ++ exOf (some e))) c
-    rw [answered_append]
+    show Stands code decl hw ρ t W D v (Tale.after ⟨[], []⟩ (exs l ++ exOf (some e))) c
+    rw [Tale.after_append]
     exact h9
   | @crash l u hu ih =>
-    intro h1 h2
-    obtain ⟨es, b, h3, h4, h5, h6⟩ := ih (fun h => h1 (List.mem_append_left _ h)) fun l₁ u v q hp =>
-      h2 l₁ u v q (hp.trans (List.prefix_append _ _))
+    intro h1 h2 h0
+    obtain ⟨es, b, h3, h4, h5, h6⟩ := ih (fun h => h1 (List.mem_append_left _ h))
+      (fun l₁ u v q hp => h2 l₁ u v q (hp.trans (List.prefix_append _ _)))
+      fun l₁ u v q hp => h0 l₁ u v q (hp.trans (List.prefix_append _ _))
     obtain ⟨es', c, h7, h8, h9⟩ := crash_onA h5 (h1 (List.mem_append_right _ (.head _))) ho hl
     have h10 := h4.append h8
     refine ⟨es ++ es', c, reaches_trans h3 h7, h10, ?_, more h10 h6 _ rfl⟩

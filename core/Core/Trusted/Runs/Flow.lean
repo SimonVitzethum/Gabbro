@@ -265,6 +265,11 @@ def newestTagged (s : State) (ep : Nat) (c : Ctx) (q : Nat) : Option Ans :=
   (lastReceivedIdx s s.received.length (fun e => decide (e.1 = c ∧ e.2.qid = q))).map fun p =>
     Ans.receipt c ep p.1 p.2
 
+open Classical in
+/-- What a take of `q` shows (`shownAnswer`), tagged: an empty take leaves no answer to `q` current. -/
+noncomputable def shownTagged (s : State) (ep : Nat) (c : Ctx) (q : Nat) : Option Ans :=
+  if openAsk s c q then none else newestTagged s ep c q
+
 /-- The crashes and warm restarts among the first `k` steps of `tr`, each of which empties `received`: the receipt
     epoch at step `k`. -/
 def crashEpoch (tr : List (Option CEv × CSys)) (k : Nat) : Nat :=
@@ -304,7 +309,7 @@ noncomputable def shadowOf (code : Code) (u₀ : CSys) (tr : List (Option CEv ×
           let sh := (shadowOf code u₀ tr k c).step l.pc ins (code.joinAt l.pc) l'.lab l'.capLab
             (fun m => msgAnsOf (preState u₀ tr k).ref (crashEpoch tr k) c l m)
             (match ins with
-              | .take _ q => some (l.reg q, newestTagged (preState u₀ tr k).ref (crashEpoch tr k) c (l.reg q))
+              | .take _ q => some (l.reg q, shownTagged (preState u₀ tr k).ref (crashEpoch tr k) c (l.reg q))
               | _ => none)
             (ins.memWords (fun r => (l.cap r).loc) l.addr)
             (match ins with

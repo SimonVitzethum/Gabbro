@@ -115,10 +115,10 @@ theorem Silent.sameData (hirr : ∀ j, ¬ Hb x j j) {f : Nat → Nat → Nat} {n
   obtain ⟨h1, h2, h3, h4⟩ := hs
   cases h1; cases h2; cases h3; cases h4
   cases h₁ with
-  | take m q j ms hj hq hb hc hl _ =>
+  | take m q j ms hj hq hb hc hl ho _ =>
     cases h₂ with
-    | takeNone _ _ hn _ => exact (hc (hn j ms hj hq hb)).elim
-    | take _ _ j' ms' hj' hq' hb' hc' hl' _ =>
+    | takeNone _ _ hn _ => exact (hn.elim ho fun hn => hc (hn j ms hj hq hb)).elim
+    | take _ _ j' ms' hj' hq' hb' hc' hl' _ _ =>
       have hjj : j = j' := by
         rcases hl j' ms' hj' hq' hb' hc' with h | h
         · exact h.symm
@@ -131,7 +131,7 @@ theorem Silent.sameData (hirr : ∀ j, ¬ Hb x j j) {f : Nat → Nat → Nat} {n
   | takeNone m q hn _ =>
     cases h₂ with
     | takeNone => exact ⟨rfl, rfl, rfl, rfl⟩
-    | take _ _ j ms hj hq hb hc hl _ => exact (hc (hn j ms hj hq hb)).elim
+    | take _ _ j ms hj hq hb hc hl ho _ => exact (hn.elim ho fun hn => hc (hn j ms hj hq hb)).elim
   | _ =>
     cases h₂ <;> first
       | exact ⟨rfl, rfl, rfl, rfl⟩
@@ -141,10 +141,10 @@ theorem Silent.sameData (hirr : ∀ j, ¬ Hb x j j) {f : Nat → Nat → Nat} {n
 theorem Silent.determined (hirr : ∀ j, ¬ Hb x j j) {f : Nat → Nat → Nat} {n : Nat} {t t₁ t₂ : TCtl} {ins : Instr}
     (h₁ : Silent x f c n t ins t₁) (h₂ : Silent x f c n t ins t₂) : t₁ = t₂ := by
   cases h₁ with
-  | take m q j ms hj hq hb hc hl _ =>
+  | take m q j ms hj hq hb hc hl ho _ =>
     cases h₂ with
-    | takeNone _ _ hn _ => exact (hc (hn j ms hj hq hb)).elim
-    | take _ _ j' ms' hj' hq' hb' hc' hl' _ =>
+    | takeNone _ _ hn _ => exact (hn.elim ho fun hn => hc (hn j ms hj hq hb)).elim
+    | take _ _ j' ms' hj' hq' hb' hc' hl' _ _ =>
       have hjj : j = j' := by
         rcases hl j' ms' hj' hq' hb' hc' with h | h
         · exact h.symm
@@ -157,7 +157,7 @@ theorem Silent.determined (hirr : ∀ j, ¬ Hb x j j) {f : Nat → Nat → Nat} 
   | takeNone m q hn _ =>
     cases h₂ with
     | takeNone => rfl
-    | take _ _ j ms hj hq hb hc hl _ => exact (hc (hn j ms hj hq hb)).elim
+    | take _ _ j ms hj hq hb hc hl ho _ => exact (hn.elim ho fun hn => hc (hn j ms hj hq hb)).elim
   | _ =>
     cases h₂ <;> first
       | rfl

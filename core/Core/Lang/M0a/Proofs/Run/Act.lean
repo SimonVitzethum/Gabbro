@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.Shown
 public import Core.Lang.M0a.Proofs.Run.Expr
 public import Core.Lang.M0a.Proofs.Run.Store
 
@@ -231,9 +232,9 @@ theorem did_assert {r : Nat} (hn : Names ρ t W) (hu : Carries decl hw ρ W R u 
   exact (near_next hu.world (Kept.refl _) (.refl _) rfl h2 (by rw [hl]; rfl) (by rw [hl]; rfl) (by rw [hl]; rfl)).took hn hu
     (by rw [hl]; rfl) (.assert hb)
 
-theorem newest_word {pw q : Nat} {s : State} {m : Msg} (h : World decl pw s mo) (hm : newestReceived s me q = some m) :
+theorem newest_word {pw q : Nat} {s : State} {m : Msg} (h : World decl pw s mo) (hm : shownAnswer s me q = some m) :
     m.payload < wordBound := by
-  obtain ⟨p, hp, rfl⟩ := Option.map_eq_some_iff.mp hm
+  obtain ⟨p, hp, rfl⟩ := Option.map_eq_some_iff.mp (newest_of_shown hm).2
   exact h.words p (List.mem_filter.mp (List.mem_of_getLast? hp)).1
 
 theorem did_take {m p : Nat} (hn : Names ρ t W) (hm : m ∈ W) (hp : p ∈ W) (hu : Carries decl hw ρ W R u me mo)
@@ -242,7 +243,7 @@ theorem did_take {m p : Nat} (hn : Names ρ t W) (hm : m ∈ W) (hp : p ∈ W) (
   generalize hl : v.ctl me = l at h1
   cases h1
   rw [h3]
-  show Took decl hw ρ W R _ u [.look ((u.ctl me).reg (ρ p)) ((newestReceived u.ref me ((u.ctl me).reg (ρ p))).map
+  show Took decl hw ρ W R _ u [.look ((u.ctl me).reg (ρ p)) ((shownAnswer u.ref me ((u.ctl me).reg (ρ p))).map
     Msg.payload)] v me mo
   obtain ⟨h4, h5⟩ := tick_world (d := d) (rd := rd) hu.world
   replace h2 : v.ref = Step.apply u.ref (.tick me d rd) := h2
@@ -258,7 +259,7 @@ theorem did_take {m p : Nat} (hn : Names ρ t W) (hm : m ∈ W) (hp : p ∈ W) (
     rw [upd, upd]
     by_cases he : r = m
     · rw [if_pos he, if_pos (congrArg ρ he)]
-      exact congrArg (fun q => (newestReceived u.ref me q).map Msg.payload) (hu.num p hp)
+      exact congrArg (fun q => (shownAnswer u.ref me q).map Msg.payload) (hu.num p hp)
     · rw [if_neg he, if_neg fun h => he (hn.inj r hr m hm h)]
       exact hu.msg r hr
   · rw [hl]

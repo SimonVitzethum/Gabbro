@@ -13,7 +13,7 @@ namespace Gabbro.Core.Lang.M0a
 open Gabbro.Core.Ref
 
 variable {code : Code} {decl : Decl} {hw : Hw} {ρ : Nat → Reg} {t : Reg} {W : List Nat} {R S : Regs} {u : CSys}
-  {ev : List Exchange} {b : Nat} {A : List Nat}
+  {ev : List Exchange} {b : Nat} {A : Tale}
 
 /-- A new room of `n` words at the next page. -/
 theorem room_run {a s w : Nat} (hc : Calm decl hw) (hn : Names ρ t W)
@@ -35,7 +35,8 @@ theorem room_run {a s w : Nat} (hc : Calm decl hw) (hn : Names ρ t W)
       (by show 0 < (u.ctl 0).reg (ρ w); rw [hw']; exact Nat.pos_of_ne_zero h0) (fun _ _ => pageUp_mod _ _)
       (fun d x hx _ => .inl (Nat.le_trans (hb.cells d x hx).2 h1)) (fun x hx => by rw [hnone] at hx; cases hx)
       (by show _ + (u.ctl 0).reg (ρ w) ≤ _; rw [hw']; exact Nat.le_trans h3 hle)
-      (fun _ _ h => by rw [hu.world.durable] at h; cases h)) (fun d => ?_) (fun d => ⟨fun e x hx => ?_, hb.heard⟩) h3
+      (fun _ _ h => by rw [hu.world.durable] at h; cases h)) (fun d => ?_)
+      (fun d => ⟨fun e x hx => ?_, hb.past.same rfl rfl⟩) h3
   · show [Exchange.room ((u.ctl 0).reg (ρ w)) true] = _
     rw [hw']
   · by_cases he : e = pageUp hw.pageWords b
@@ -50,17 +51,17 @@ theorem room_run {a s w : Nat} (hc : Calm decl hw) (hn : Names ρ t W)
 /-- A line on machine A, with the outside doing its part. -/
 theorem atom_run {a : Atom} (hc : Calm decl hw) (hn : Names ρ t W) (hr : ∀ r ∈ a.writes ++ a.reads, r ∈ W)
     (hu : Carries decl hw ρ W R u) (hi : code.instr (u.ctl 0).pc = some (a.instr ρ)) (hd : a.Does R ev S)
-    (hb : Ready b A u.ref) (hle : b + space hw.pageWords ev ≤ 2 ^ 64) (hs : Steady A ev) :
+    (hb : Ready b A u.ref) (hle : b + space hw.pageWords ev ≤ 2 ^ 64) (hs : A.Fits ev) :
     Done code decl hw ρ W u ev S b A := by
   have hd' := hd
   cases hd with
   | more => exact (Extra.off _ (by assumption)).elim
   | @load x a i w ws h1 h2 =>
     exact can (r := fun d => some (.access 0 _ _ none d)) hc hn hr hu hi hd' (fun d tl => .load ..) (fun _ => rfl)
-      (fun _ => hb.same rfl rfl) (Nat.le_refl b)
+      (fun _ => hb.same rfl rfl rfl) (Nat.le_refl b)
   | @store a i w ws h1 h2 =>
     exact can (r := fun d => some (.access 0 _ _ _ d)) hc hn hr hu hi hd' (fun d tl => .store ..) (fun _ => rfl)
-      (fun _ => hb.same rfl rfl) (Nat.le_refl b)
+      (fun _ => hb.same rfl rfl rfl) (Nat.le_refl b)
   | @granted a s w h1 =>
     rw [space, List.map_cons, List.map_nil, List.sum_singleton] at hle
     exact room_run hc hn hr hu hi h1 hb hle
@@ -72,7 +73,7 @@ theorem atom_run {a : Atom} (hc : Calm decl hw) (hn : Names ρ t W) (hr : ∀ r 
     rw [hu.num w (hr w (.tail _ (.tail _ (.head _))))]
   | @free a ws h1 =>
     refine can (r := fun d => some (.free 0 _ d _)) hc hn hr hu hi hd' (fun d tl => .free _) (fun _ => rfl)
-      (fun _ => ⟨fun e x hx => ?_, hb.heard⟩) (Nat.le_refl b)
+      (fun _ => ⟨fun e x hx => ?_, hb.past.same rfl rfl⟩) (Nat.le_refl b)
     replace hx : upd u.ref.cells _ ((u.ref.cells _).map fun (c : Ref.Cell) =>
         { c with state := .freed }) e = some x := hx
     rw [upd] at hx
@@ -88,7 +89,8 @@ theorem atom_run {a : Atom} (hc : Calm decl hw) (hn : Names ρ t W) (hr : ∀ r 
     rw [hu.num v (hr v (.tail _ (.head _)))]
   | @ask z =>
     refine can (r := fun _ => some (.ask 0 _)) hc hn hr hu hi hd' (fun d tl => .ask _) (fun _ => ?_)
-      (fun _ => hb.same rfl rfl) (Nat.le_refl b)
+      (fun _ => ⟨hb.cells, hb.past.ask hs.1 rfl
+        (congrArg (fun q => u.ref.askedBy ++ [((0 : Ctx), q)]) (hu.num z (hr z (.head _))))⟩) (Nat.le_refl b)
     show [Exchange.ask ((u.ctl 0).reg (ρ z))] = _
     rw [hu.num z (hr z (.head _))]
   | @take m p w h1 =>
@@ -98,7 +100,7 @@ theorem atom_run {a : Atom} (hc : Calm decl hw) (hn : Names ρ t W) (hr : ∀ r 
       refine can (r := fun _ => none) hc hn hr hu hi hd' (fun d tl => .take ..) (fun _ => ?_) (fun _ => hb)
         (Nat.le_refl b)
       show [Exchange.look ((u.ctl 0).reg (ρ p)) _] = _
-      rw [hp, newest_none hb hs.1]
+      rw [hp, hb.past.none hs.1]
       rfl
     | some x =>
       obtain ⟨v, h2, h2', h3, h4, h5, h6⟩ := hear (q := R.num p) hc hn hu hb (h1 x rfl) hi hp
@@ -122,25 +124,25 @@ theorem atom_run {a : Atom} (hc : Calm decl hw) (hn : Names ρ t W) (hr : ∀ r 
 
 /-- Where a run of a tree has come to on machine A: behind the tree at address `e`, at the end of the program, or
     anywhere. -/
-def Come (decl : Decl) (hw : Hw) (ρ : Nat → Reg) (W : List Nat) (e b : Nat) (A : List Nat) (v : CSys) : End → Prop
+def Come (decl : Decl) (hw : Hw) (ρ : Nat → Reg) (W : List Nat) (e b : Nat) (A : Tale) (v : CSys) : End → Prop
   | .fin S => Carries decl hw ρ W S v ∧ (v.ctl 0).pc = e ∧ Ready b A v.ref
   | .ret => v.ref.ended 0 = true
   | _ => True
 
 /-- Machine A comes from `u` to where a run with exchanges `tr` and end `o` comes to. -/
 def Gets (code : Code) (decl : Decl) (hw : Hw) (ρ : Nat → Reg) (W : List Nat) (u : CSys) (tr : List Exchange) (o : End)
-    (e b : Nat) (A : List Nat) : Prop :=
-  ∃ m v b', Plays code decl hw m u tr v ∧ b' ≤ b + space hw.pageWords tr ∧ Come decl hw ρ W e b' (answered A tr) v o
+    (e b : Nat) (A : Tale) : Prop :=
+  ∃ m v b', Plays code decl hw m u tr v ∧ b' ≤ b + space hw.pageWords tr ∧ Come decl hw ρ W e b' (A.after tr) v o
 
-theorem Gets.after {o : End} {e b' : Nat} {A' : List Nat} {tr tr' : List Exchange} {w : CSys} {m : Nat}
-    (h : Plays code decl hw m u tr w) (hb : b' ≤ b + space hw.pageWords tr) (hA : A' = answered A tr)
+theorem Gets.after {o : End} {e b' : Nat} {A' : Tale} {tr tr' : List Exchange} {w : CSys} {m : Nat}
+    (h : Plays code decl hw m u tr w) (hb : b' ≤ b + space hw.pageWords tr) (hA : A' = A.after tr)
     (h' : Gets code decl hw ρ W w tr' o e b' A') : Gets code decl hw ρ W u (tr ++ tr') o e b A := by
   obtain ⟨k, v, c, h1, h2, h3⟩ := h'
   obtain ⟨l, h4⟩ := h.trans h1
   refine ⟨l, v, c, h4, ?_, ?_⟩
   · rw [space_append, ← Nat.add_assoc]
     exact Nat.le_trans h2 (Nat.add_le_add_right hb _)
-  · rw [answered_append, ← hA]
+  · rw [Tale.after_append, ← hA]
     exact h3
 
 theorem Come.stop {o : End} {e e' : Nat} {v : CSys} (h : Come decl hw ρ W e b A v o) (ho : o.stops) :
@@ -159,7 +161,7 @@ theorem Gets.via {P Q : CSys → Prop} {o : End} {e : Nat} {tr : List Exchange} 
     (hb : Ready b A u.ref) (h' : ∀ w, P w → Ready b A w.ref → Gets code decl hw ρ W w tr o e b A) :
     Gets code decl hw ρ W u tr o e b A := by
   obtain ⟨m, w, h1, h2, h3⟩ := h.1 rfl rfl
-  exact .after h1 (Nat.le_refl b) rfl (h' w h3 (hb.same h2.1 h2.2))
+  exact .after h1 (Nat.le_refl b) rfl (h' w h3 (hb.same h2.1 h2.2.1 h2.2.2))
 
 theorem fits_append {pw : Nat} {tr tr' : List Exchange} (h : b + space pw (tr ++ tr') ≤ 2 ^ 64) :
     b + space pw tr ≤ 2 ^ 64 ∧ ∀ b', b' ≤ b + space pw tr → b' + space pw tr' ≤ 2 ^ 64 := by

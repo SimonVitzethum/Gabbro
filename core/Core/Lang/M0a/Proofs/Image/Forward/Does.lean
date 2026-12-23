@@ -116,7 +116,7 @@ structure Moved (code : Code) (decl : Decl) (hw : Hw) (ρ : Nat → Reg) (t : Re
   over : u'.over = false
   tells : Tells decl (CEv.emit e) (lineOf d)
   line : Line code decl hw ρ t W u' v
-  received : v.ref.received = x.ref.received
+  past : ∀ {A : Tale}, A.Of x.ref → (∀ q, d = some (.ask q) → q ∉ A.asked) → (A.after (exOf d)).Of v.ref
 
 /-- Every instruction line but a request for memory, a look and a `stop`. -/
 theorem line_did (hc : Calm decl hw) (hn : Names ρ t W) (h : Line code decl hw ρ t W ⟨R', B, L', .atom a k, K, false⟩ x)
@@ -140,17 +140,20 @@ theorem line_did (hc : Calm decl hw) (hn : Names ρ t W) (h : Line code decl hw 
     cases g1
     cases hdo with
     | load h3 h4 =>
-      exact ⟨none, _, ⟨.load h3 h4, rfl, ht (still rfl rfl), hl _ _, by rw [g2]; rfl⟩, nofun, nofun, .inl (hq nofun)⟩
+      exact ⟨none, _, ⟨.load h3 h4, rfl, ht (still rfl rfl), hl _ _, fun h _ => h.same (by rw [g2]; rfl)
+        (by rw [g2]; rfl)⟩, nofun, nofun, .inl (hq nofun)⟩
   | store g j w =>
     cases g1
     cases hdo with
     | store h3 h4 =>
-      exact ⟨none, _, ⟨.store h3 h4, rfl, ht (still rfl rfl), hl _ _, by rw [g2]; rfl⟩, nofun, nofun, .inl (hq nofun)⟩
+      exact ⟨none, _, ⟨.store h3 h4, rfl, ht (still rfl rfl), hl _ _, fun h _ => h.same (by rw [g2]; rfl)
+        (by rw [g2]; rfl)⟩, nofun, nofun, .inl (hq nofun)⟩
   | free g =>
     cases g1
     cases hdo with
     | free h3 =>
-      exact ⟨some _, _, ⟨.drop h3, rfl, ht (.of says_drop), hl _ _, by rw [g2]; rfl⟩, nofun, nofun, .inl (hq nofun)⟩
+      exact ⟨some _, _, ⟨.drop h3, rfl, ht (.of says_drop), hl _ _, fun h _ => h.same (by rw [g2]; rfl)
+        (by rw [g2]; rfl)⟩, nofun, nofun, .inl (hq nofun)⟩
   | send z w c =>
     cases g1
     have hz := hr z (.head _)
@@ -158,7 +161,8 @@ theorem line_did (hc : Calm decl hw) (hn : Names ρ t W) (h : Line code decl hw 
     have hzc : R'.num z = c := Classical.not_not.mp hb
     generalize hsh : shown _ _ _ _ = sh at hdo
     cases hdo
-    refine ⟨some _, _, ⟨.send hzc, rfl, ht (.of ?_), hl _ _, by rw [g2]; rfl⟩, nofun, nofun, .inl (hq nofun)⟩
+    refine ⟨some _, _, ⟨.send hzc, rfl, ht (.of ?_), hl _ _, fun h _ => h.same (by rw [g2]; rfl) (by rw [g2]; rfl)⟩,
+      nofun, nofun, .inl (hq nofun)⟩
     show Says [Step.send 0 ⟨(x.ctl 0).reg (ρ z), _, (x.ctl 0).reg (ρ w)⟩ c false none] _
     rw [hz, hw', hzc]
     exact says_send
@@ -167,7 +171,9 @@ theorem line_did (hc : Calm decl hw) (hn : Names ρ t W) (h : Line code decl hw 
     have hz := hr z (.head _)
     generalize hsh : shown _ _ _ _ = sh at hdo
     cases hdo
-    refine ⟨some _, _, ⟨.ask, rfl, ht (.of ?_), hl _ _, by rw [g2]; rfl⟩, nofun, nofun, .inr ⟨z, rfl, fun c q hm => ?_⟩⟩
+    refine ⟨some _, _, ⟨.ask, rfl, ht (.of ?_), hl _ _,
+      fun h h' => h.ask (h' _ rfl) (by rw [g2]; rfl) (by rw [g2, ← hz]; rfl)⟩, nofun, nofun, .inr ⟨z, rfl,
+        fun c q hm => ?_⟩⟩
     · show Says [Step.ask 0 ((x.ctl 0).reg (ρ z))] _
       rw [hz]
       exact says_ask
@@ -184,18 +190,21 @@ theorem line_did (hc : Calm decl hw) (hn : Names ρ t W) (h : Line code decl hw 
   | present g m' =>
     cases g1
     cases hdo
-    exact ⟨none, _, ⟨.present, rfl, ht .nil, hl _ _, by rw [g2]; rfl⟩, nofun, nofun, .inl (hq nofun)⟩
+    exact ⟨none, _, ⟨.present, rfl, ht .nil, hl _ _, fun h _ => h.same (by rw [g2]; rfl) (by rw [g2]; rfl)⟩, nofun,
+      nofun, .inl (hq nofun)⟩
   | payload z m' =>
     cases g1
     cases hdo
-    exact ⟨none, _, ⟨.payload, rfl, ht .nil, hl _ _, by rw [g2]; rfl⟩, nofun, nofun, .inl (hq nofun)⟩
+    exact ⟨none, _, ⟨.payload, rfl, ht .nil, hl _ _, fun h _ => h.same (by rw [g2]; rfl) (by rw [g2]; rfl)⟩, nofun,
+      nofun, .inl (hq nofun)⟩
   | more x on => exact (x.off on).elim
   | assert r =>
     cases g1
     have hz := hr r (.head _)
     cases hdo with
     | assert h3 =>
-      refine ⟨some _, _, ⟨.held h3, rfl, ht (.of ?_), hl _ _, by rw [g2]; rfl⟩, nofun, nofun, .inl (hq nofun)⟩
+      refine ⟨some _, _, ⟨.held h3, rfl, ht (.of ?_), hl _ _, fun h _ => h.same (by rw [g2]; rfl) (by rw [g2]; rfl)⟩,
+        nofun, nofun, .inl (hq nofun)⟩
       show Says [Step.clause 0 (decide ((x.ctl 0).reg (ρ r) ≠ 0))] _
       rw [hz, decide_eq_true h3]
       exact says_one rfl rfl rfl (fun _ _ => rfl) rfl
@@ -203,7 +212,8 @@ theorem line_did (hc : Calm decl hw) (hn : Names ρ t W) (h : Line code decl hw 
 /-- A request for memory: refused, or granted, and then the lines may have the room at any place. -/
 theorem alloc_did {g s w : Nat} (hc : Calm decl hw) (hn : Names ρ t W)
     (h : Line code decl hw ρ t W ⟨R', B, L', .atom (.allocS g s w) k, K, false⟩ x)
-    (hd : Did code hw x i y e v) (hb : R'.num w ≠ 0) : v.ref.received = x.ref.received ∧
+    (hd : Did code hw x i y e v) (hb : R'.num w ≠ 0) :
+      (v.ref.received = x.ref.received ∧ v.ref.askedBy = x.ref.askedBy) ∧
       (∀ c q, Step.ask c q ∉ CEv.emit e) ∧
       ((∃ u', Moved code decl hw ρ t W ⟨R', B, L', .atom (.allocS g s w) k, K, false⟩ x e
           (some (.noRoom (R'.num w))) u' v) ∨
@@ -227,26 +237,28 @@ theorem alloc_did {g s w : Nat} (hc : Calm decl hw) (hn : Names ρ t W)
     rw [hw'] at hdo
     cases hdo with
     | refused h3 =>
-      exact ⟨by rw [g2]; rfl, hq nofun, .inl ⟨_, .noRoom h3, rfl, ht (.of (says_one rfl rfl rfl (fun _ _ => rfl) rfl)),
-        hl _ _, by rw [g2]; rfl⟩⟩
+      exact ⟨⟨by rw [g2]; rfl, by rw [g2]; rfl⟩, hq nofun, .inl ⟨_, .noRoom h3, rfl, ht (.of (says_one rfl rfl rfl
+        (fun _ _ => rfl) rfl)),
+        hl _ _, fun h _ => h.same (by rw [g2]; rfl) (by rw [g2]; rfl)⟩⟩
   | allocS _ _ _ _ _ _ _ _ base =>
     replace hdo : Atom.Does R' (.allocS g s w) [.room ((x.ctl 0).reg (ρ w)) true] S := hdo
     rw [hw'] at hdo
     cases hdo with
     | granted h3 =>
-      refine ⟨by rw [g2]; rfl, hq nofun, .inr fun b => ⟨ht (.of ?_), hl _ _⟩⟩
+      refine ⟨⟨by rw [g2]; rfl, by rw [g2]; rfl⟩, hq nofun, .inr fun b => ⟨ht (.of ?_), hl _ _⟩⟩
       have := says_room (b := base) (n := R'.num w) (d := d') (sh := joinLabel ((x.ctl 0).lab (ρ w))
         ((x.ctl 0).atJoin code).ctlLab)
       show Says [Step.alloc 0 base ((x.ctl 0).reg (ρ w)) 0 (kindOf 0) 0 d' (fun _ => some (0, 1)) false _] _
       rw [hw']
       exact ⟨this.ex, this.marks, this.other, this.asks, this.sound⟩
 
-/-- A look: it finds the newest answer that arrived. -/
+/-- A look: it finds the newest answer that arrived, unless its question is open. -/
 theorem take_did {m p : Nat} (hc : Calm decl hw) (hn : Names ρ t W)
     (h : Line code decl hw ρ t W ⟨R', B, L', .atom (.take m p) k, K, false⟩ x) (hd : Did code hw x i y e v) :
-    v.ref.received = x.ref.received ∧ (∀ c q, Step.ask c q ∉ CEv.emit e) ∧ Tells decl (CEv.emit e) [] ∧
+    (v.ref.received = x.ref.received ∧ v.ref.askedBy = x.ref.askedBy) ∧ (∀ c q,
+      Step.ask c q ∉ CEv.emit e) ∧ Tells decl (CEv.emit e) [] ∧
       Line code decl hw ρ t W
-        ⟨R'.setMsg m ((newestReceived x.ref 0 (R'.num p)).map Msg.payload), B, L', k, K, false⟩ v := by
+        ⟨R'.setMsg m ((shownAnswer x.ref 0 (R'.num p)).map Msg.payload), B, L', k, K, false⟩ v := by
   obtain ⟨S, hi, hdo, hl, hr⟩ := line_next hc hn h hd nofun id
   subst hi
   have ht := fun {l} => hd.tells (l := l) hc.main
@@ -255,11 +267,11 @@ theorem take_did {m p : Nat} (hc : Calm decl hw) (hn : Names ρ t W)
   have hp := hr p (.head _)
   generalize v.ctl 0 = n at g1
   cases g1
-  replace hdo : Atom.Does R' (.take m p) [.look ((x.ctl 0).reg (ρ p)) ((newestReceived x.ref 0 ((x.ctl 0).reg
+  replace hdo : Atom.Does R' (.take m p) [.look ((x.ctl 0).reg (ρ p)) ((shownAnswer x.ref 0 ((x.ctl 0).reg
     (ρ p))).map Msg.payload)] S := hdo
   rw [hp] at hdo
   cases hdo
-  exact ⟨by rw [g2]; rfl, hq nofun, ht .nil, hl _ _⟩
+  exact ⟨⟨by rw [g2]; rfl, by rw [g2]; rfl⟩, hq nofun, ht .nil, hl _ _⟩
 
 /-- `stop` ends the program, and leaves it without a register. -/
 theorem stop_did (hc : Calm decl hw) (h : Line code decl hw ρ t W ⟨R', B, L', .atom .stop k, K, false⟩ x)

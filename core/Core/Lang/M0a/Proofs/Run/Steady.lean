@@ -1,6 +1,6 @@
 module
 
-public import Core.Lang.M0a.Proofs.Run.Once
+public import Core.Lang.M0a.Proofs.Run.Places
 public import Core.Lang.M0a.Proofs.Sound.Loop
 
 /-
@@ -209,5 +209,32 @@ theorem Prog.Ok.steady (hp : p.Ok) {tr : List Exchange} {o : Outcome} (h : p.Run
   · refine steady_join h1.1 ?_
     rw [Prog.opening, h1.2]
     exact hp.steadyAt p.zero_context (by rw [p.bodyOf_zero]; exact h)
+
+theorem asksOf_requires : ∀ ps : List Nat, asksOf (ps.map .require) = []
+  | [] => rfl
+  | _ :: ps => asksOf_requires ps
+
+theorem asksOf_opening (point : Name → Nat) : ∀ (l : List Static) (n : Nat), asksOf (openingFrom point n l) = []
+  | [], _ => rfl
+  | s :: l, n => by
+    have h := asksOf_opening point l (n + 1)
+    rw [openingFrom, show s.after.map (fun x => Exchange.require (point x)) = (s.after.map point).map .require from
+      List.map_map.symm, asksOf_append, asksOf_requires]
+    exact h
+
+/-- Nor does it ask a question again. -/
+theorem Prog.Ok.asks_nodup (hp : p.Ok) {tr : List Exchange} {o : Outcome} (h : p.Runs p.number tr o) :
+    (asksOf tr).Nodup := by
+  have h1 := asksOf_opening p.point p.statics 1
+  rcases h with ⟨_, _, h⟩ | ⟨tr', rfl, h⟩
+  · rw [show openingFrom p.point 1 p.statics = tr ++ _ from h.symm, asksOf_append] at h1
+    rw [(List.append_eq_nil_iff.mp h1).1]
+    exact .nil
+  · rw [asksOf_append, Prog.opening, h1]
+    have h := p.bodyOf_zero.symm ▸ h
+    exact (hp.asked_nodup p.zero_context).sublist (asks_of_run h (hp.placedOnce p.zero_context).2)
+
+theorem Prog.Ok.fits (hp : p.Ok) {tr : List Exchange} {o : Outcome} (h : p.Runs p.number tr o) :
+    Tale.Fits ⟨[], []⟩ tr := Tale.fits (hp.steady h) (hp.asks_nodup h) fun _ _ => List.not_mem_nil
 
 end Gabbro.Core.Lang.M0a

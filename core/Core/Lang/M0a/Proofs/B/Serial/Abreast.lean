@@ -169,14 +169,15 @@ theorem exec_silent (hp : p.Ok) (hwf : x.WellFormed) (M : Meet x n s) {e : Ev} (
     refine ⟨_, fun _ _ => .branchNext r k (by rw [ha.1]; exact h3), ?_⟩
     rw [A.pc]
     exact A.branch ha.2
-  | take m q j a h3 h4 h5 h6 h7 =>
+  | take m q j a h3 h4 h5 h6 h7 hq =>
     have ha := A.reg q (hr q List.mem_cons_self)
     refine ⟨_, fun _ _ => .take m q, congrArg (· + 1) A.pc, fun q h => A.reg q fun hd => h ⟨hd, List.not_mem_nil⟩,
       fun k h => A.cap k fun hk => h ⟨hk, List.not_mem_nil⟩, fun r => ?_, fun r => ?_, A.ctl⟩
-    · show (if r = m then newestReceived s 0 (l₀.reg q) else l₀.msg r).map toMessage =
+    · show (if r = m then shownAnswer s 0 (l₀.reg q) else l₀.msg r).map toMessage =
         (if r = m then some (j, a) else t₀.msg r).map Prod.snd
       split
-      · rw [ha.1]; exact M.took hwf he hc hh h3 h4 h5 h6 h7
+      · rw [ha.1, shown_closed fun h => hq ((M.tallied.openAsk hwf _).mp h)]
+        exact M.took hwf he hc hh h3 h4 h5 h6 h7
       · exact A.msg r
     · show (if r = m then _ else _) = 0
       split
@@ -186,10 +187,13 @@ theorem exec_silent (hp : p.Ok) (hwf : x.WellFormed) (M : Meet x n s) {e : Ev} (
     have ha := A.reg q (hr q List.mem_cons_self)
     refine ⟨_, fun _ _ => .take m q, congrArg (· + 1) A.pc, fun q h => A.reg q fun hd => h ⟨hd, List.not_mem_nil⟩,
       fun k h => A.cap k fun hk => h ⟨hk, List.not_mem_nil⟩, fun r => ?_, fun r => ?_, A.ctl⟩
-    · show (if r = m then newestReceived s 0 (l₀.reg q) else l₀.msg r).map toMessage =
+    · show (if r = m then shownAnswer s 0 (l₀.reg q) else l₀.msg r).map toMessage =
         (if r = m then none else t₀.msg r).map Prod.snd
       split
-      · rw [ha.1, M.tookNone hwf he hc hh h3]; rfl
+      · rw [ha.1]
+        refine congrArg (Option.map toMessage) (Classical.byCases shown_open fun hq => ?_)
+        rw [shown_closed hq]
+        exact M.tookNone hwf he hc hh (h3.resolve_left fun h => hq ((M.tallied.openAsk hwf _).mpr h))
       · exact A.msg r
     · show (if r = m then _ else _) = 0
       split

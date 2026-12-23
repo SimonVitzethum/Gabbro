@@ -28,11 +28,11 @@ def Rests (code : Code) (ρ : Nat → Reg) (t : Reg) (W : List Nat) : Nat → Li
 def Lies (code : Code) (ρ : Nat → Reg) (t : Reg) (W : List Nat) (a : Nat) (k : KCode) (K : List KCode) : Prop :=
   (∃ j, AllAt (Holding code) a (k.instrs ρ t j a)) ∧ (∀ r ∈ k.regs, r ∈ W) ∧ Rests code ρ t W (a + k.size) K
 
-/-- The program stands on machine A before the line, with only questions in `A` answered. -/
+/-- The program stands on machine A before the line, with `A` behind it. -/
 structure On (code : Code) (decl : Decl) (hw : Hw) (ρ : Nat → Reg) (t : Reg) (W : List Nat) (D : Domain) (u : Mid)
-    (A : List Nat) (a : CSys) : Prop where
+    (A : Tale) (a : CSys) : Prop where
   carries : Carries decl hw ρ W u.regs a
-  heard : ∀ m ∈ a.ref.received, m.2.qid ∈ A
+  past : A.Of a.ref
   rooms : ∀ b x, a.ref.cells b = some x → x.state ≠ .freed → x.size ≠ 0 ∧ (b, x.size) ∈ u.rooms
   base : ∀ r ∈ W, u.regs.arr r ≠ none → ((a.ctl 0).cap (ρ r)).loc = u.base r
   dom : a.ref.dom 0 = D ∧ a.ref.startDom 0 = D
@@ -40,7 +40,7 @@ structure On (code : Code) (decl : Decl) (hw : Hw) (ρ : Nat → Reg) (t : Reg) 
 
 /-- The same, or it has ended. -/
 structure Stands (code : Code) (decl : Decl) (hw : Hw) (ρ : Nat → Reg) (t : Reg) (W : List Nat) (D : Domain) (u : Mid)
-    (A : List Nat) (a : CSys) : Prop where
+    (A : Tale) (a : CSys) : Prop where
   world : World decl hw.pageWords a.ref
   dom : a.ref.dom 0 = D ∧ a.ref.startDom 0 = D
   over : u.over = true → a.ref.ended 0 = true
@@ -48,11 +48,11 @@ structure Stands (code : Code) (decl : Decl) (hw : Hw) (ρ : Nat → Reg) (t : R
 
 /-- From `a` a run of A that shows the deeds comes to where `v` stands. -/
 def Comes (code : Code) (decl : Decl) (hw : Hw) (ρ : Nat → Reg) (t : Reg) (W : List Nat) (D : Domain) (a : CSys)
-    (l : List (Option Deed)) (v : Mid) (A : List Nat) : Prop :=
+    (l : List (Option Deed)) (v : Mid) (A : Tale) : Prop :=
   ∃ es b, ReachesBy (CStep code decl hw) a es b ∧ Voice es l ∧ Stands code decl hw ρ t W D v A b
 
 variable {code : Code} {decl : Decl} {hw : Hw} {ρ : Nat → Reg} {t : Reg} {W : List Nat} {D : Domain} {u v : Mid}
-  {A : List Nat} {a b : CSys} {R : Regs} {B : Nat → Nat} {L : List (Nat × Nat)} {K : List KCode} {k x e : KCode}
+  {A : Tale} {a b : CSys} {R : Regs} {B : Nat → Nat} {L : List (Nat × Nat)} {K : List KCode} {k x e : KCode}
   {r p : Nat}
 
 theorem On.stands (h : On code decl hw ρ t W D u A a) (hu : u.over = false) : Stands code decl hw ρ t W D u A a :=
@@ -69,7 +69,7 @@ theorem On.move (h : On code decl hw ρ t W D u A a) (h1 : Alike a b) (h2 : Carr
     (h5 : v.base = u.base) (h6 : v.rooms = u.rooms) (h7 : Lies code ρ t W (b.ctl 0).pc v.now v.rest) :
     On code decl hw ρ t W D v A b where
   carries := h2
-  heard := by rw [h1.received]; exact h.heard
+  past := h.past.same h1.received h1.askedBy
   rooms := by rw [h1.cells, h6]; exact h.rooms
   base r hr hn := by rw [h3, h5]; exact h.base r hr (h4 r hn)
   dom := ⟨h1.dom.1.trans h.dom.1, h1.dom.2.trans h.dom.2⟩

@@ -143,11 +143,11 @@ def Silent : Instr → Prop
 def Idle (code : Code) (v : CSys) (me : Ctx := 0) : Prop := ∃ i, code.instr (v.ctl me).pc = some i ∧ Silent i
 
 /-- From `u` context `me` goes to a state with `P` and shows nothing on the way, where `M` holds; where the program is
-    context 0 alone and the outside does nothing, the cells and the answers stay the same. -/
+    context 0 alone and the outside does nothing, the cells, the questions and the answers stay the same. -/
 def Thru (code : Code) (decl : Decl) (hw : Hw) (M : CSys → Prop) (u : CSys) (P : CSys → Prop)
     (me : Ctx := 0) (mo : Crowd := .alone) : Prop :=
-  (me = 0 → mo = .alone → ∃ m w, Plays code decl hw m u [] w ∧ (w.ref.cells = u.ref.cells ∧ w.ref.received =
-      u.ref.received) ∧ P w) ∧
+  (me = 0 → mo = .alone → ∃ m w, Plays code decl hw m u [] w ∧ (w.ref.cells = u.ref.cells ∧
+      w.ref.received = u.ref.received ∧ w.ref.askedBy = u.ref.askedBy) ∧ P w) ∧
     ∀ n tr v, Walk code decl hw me mo n u tr v → (tr = [] ∧ v.ref.ended me = false ∧ M v) ∨
       ∃ m w, m < n ∧ Walk code decl hw me mo m w tr v ∧ P w
 
@@ -159,7 +159,7 @@ theorem Thru.trans {M P Q : CSys → Prop} (h : Thru code decl hw M u P me mo)
     obtain ⟨m, w, h1, hs, h2⟩ := h.1 h0 h0'
     obtain ⟨m', w', h3, hs', h4⟩ := (h' w h2).1 h0 h0'
     obtain ⟨k, h5⟩ := h1.trans h3
-    exact ⟨k, w', h5, ⟨hs'.1.trans hs.1, hs'.2.trans hs.2⟩, h4⟩
+    exact ⟨k, w', h5, ⟨hs'.1.trans hs.1, hs'.2.1.trans hs.2.1, hs'.2.2.trans hs.2.2⟩, h4⟩
   · intro n tr v hg
     rcases h.2 n tr v hg with h1 | ⟨m, w, h1, h2, h3⟩
     · exact .inl h1
@@ -189,7 +189,7 @@ theorem thru_act {i : Instr} {M P : CSys → Prop} (hM : ∀ v, Near decl hw
     obtain ⟨l, h⟩ := h
     obtain ⟨v, d, rd, h1, h1', h2, hv⟩ := act_step (r := fun _ => none) hc hu he hi h
     obtain ⟨h3, h4⟩ := h' u _ v (Near.refl hu _) rfl h2
-    exact ⟨1, v, by rw [h3] at h1 h1'; exact ⟨h1, h1'⟩, ⟨by rw [hv]; rfl, by rw [hv]; rfl⟩, h4⟩
+    exact ⟨1, v, by rw [h3] at h1 h1'; exact ⟨h1, h1'⟩, ⟨by rw [hv]; rfl, by rw [hv]; rfl, by rw [hv]; rfl⟩, h4⟩
   · intro n tr v hg
     rcases first_act hg hu hi with ⟨h1, h2, h3⟩ | ⟨u', w, t, t', n', h1, h2, h3, h4, h5, h6⟩
     · exact .inl ⟨h1, h2.ended.trans he, hM v h2 ⟨i, by rw [h3]; exact hi, hq⟩⟩

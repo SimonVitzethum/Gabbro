@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Axiomatic.ComposeB
+public import Core.Trusted.Proofs.Asked
 public import Core.Trusted.Axiomatic.Timing
 public import Core.Trusted.Proofs.Code.ProbRefutable
 public import Mathlib.Tactic.FinCases
@@ -139,6 +140,10 @@ theorem waitingB_pollAsked_erfuellbar :
     intro k
     constructor <;> intro hk <;>
       (rcases pollExecB_event_cases hk with h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h)
+  have hopen : ∀ n, pollExecB.OpenAsk n 0 7 ↔
+      ((List.range n).countP fun k => evAnswers 0 7 (pollExecB.event k)) <
+        (List.range n).countP fun k => evAsks 0 7 (pollExecB.event k) := fun n => by
+    rw [Execution.OpenAsk, askCount_eq, recvCount_eq, picked_plain hnocash, picked_plain hnocash]
   refine ⟨pollExecB, pollCodeB, plainHw, fun c => c == 0, 1, ?_⟩
   refine Execution.WaitingB.pollAsked (c := 1) (d := 0) (evs := []) (evs' := pollEvsB)
     (u := TCtl.init pollCodeB 1)
@@ -153,7 +158,7 @@ theorem waitingB_pollAsked_erfuellbar :
     (tm := 0) (tq := 0) (h := ⟨0, 0, true⟩) hnot1 hev1 (Or.inr rfl) (.here (.done _)) rfl rfl (by decide) rfl
     (by rw [hheld1]; exact List.mem_cons_self) (by rw [hheld0]; exact List.mem_cons_self)
     rfl rfl rfl ?_ hnot0 (Or.inl rfl) pollExecB_eventsOf (Or.inr rfl) ?_ rfl rfl
-    ?_ ?_ ?_
+    ((hopen _).mpr (Nat.le_of_ble_eq_true rfl))
   · refine ⟨0, 1, 0, 0, .data, 0, Or.inl ⟨2, 0, fun _ => none, _, rfl⟩, by decide, ?_, ?_⟩
     · intro f hf
       rcases hf with ⟨_, _, _, _, hf, -, -⟩ | ⟨_, _, _, hf, -, -⟩ | ⟨_, _, _, hf, -, -⟩ <;>
@@ -172,7 +177,8 @@ theorem waitingB_pollAsked_erfuellbar :
     refine Visits.touch (p := ⟨_, _, _, 0, 0, true⟩) rfl rfl ?_
     refine Visits.answer ?_
     refine Visits.silent 0 0 rfl rfl
-      (Silent.take 0 0 8 ⟨7, 0, 0⟩ rfl rfl ?_ ?_ ?_ nofun) (pollExecB_domainAt _) rfl ?_
+      (Silent.take 0 0 8 ⟨7, 0, 0⟩ rfl rfl ?_ ?_ ?_ (fun h => Nat.lt_irrefl 1 ((hopen 9).mp h)) nofun)
+        (pollExecB_domainAt _) rfl ?_
     · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
     · rintro ⟨k, hk, -, -⟩
       rcases hk with hk | hk
@@ -186,14 +192,5 @@ theorem waitingB_pollAsked_erfuellbar :
     refine Visits.tick (p := ⟨.ask 0, _, _, 0, 0, false⟩) rfl rfl ?_
     refine Visits.touch (p := ⟨_, _, _, 0, 0, true⟩) rfl rfl ?_
     exact Visits.here (.done _)
-  · exact ⟨11, rfl, fun k _ => hnocash k⟩
-  · intro j msg hj _
-    have hj8 : j = 8 := hrecv j msg hj
-    subst hj8
-    exact Or.inr ⟨8, ⟨7, 0, 0⟩, rfl, rfl, Or.inl rfl⟩
-  · intro j' msg' hj' _
-    have hj8 : j' = 8 := (congrArg Prod.fst (Option.some.inj hj')).symm
-    subst hj8
-    exact ⟨11, by omega, rfl⟩
 
 end Gabbro.Core.Axiomatic

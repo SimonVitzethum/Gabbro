@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.Asked
 public import Core.Lang.M0a.Proofs.Port.Told
 public import Core.Trusted.Proofs.Ideal.MoveB.Folds
 
@@ -86,6 +87,46 @@ theorem crashBetween {a b : Nat} : y.CrashBetween a b ↔ x.CrashBetween (g a) (
   · rintro ⟨k, h1, h2, h3⟩
     obtain ⟨h4, h5⟩ := P.crash_to h1
     exact ⟨f k, h4, P.hb_iff.mpr (by rw [h5]; exact h2), P.hb_iff.mpr (by rw [h5]; exact h3)⟩
+
+theorem cutBefore {a b : Nat} : y.CutBefore a b ↔ x.CutBefore (g a) (g b) := by
+  constructor
+  · rintro ⟨k, h1, h2, h3⟩
+    exact ⟨g k, (P.mono _ _).mpr h1, P.crash_of h2, P.hb_of h3⟩
+  · rintro ⟨k, h1, h2, h3⟩
+    obtain ⟨h4, h5⟩ := P.crash_to h2
+    exact ⟨f k, (P.lt_left h5).mpr h1, h4, P.hb_iff.mpr (by rw [h5]; exact h3)⟩
+
+/-- The events of one start that a test picks are as many in both, if the test picks none that is gone. -/
+theorem picked {T : Option Ev → Bool} (h0 : T none = false) (hg : ∀ e, gone e = true → T (some e) = false)
+    (ht : ∀ e e', Told f e e' → T (some e') = T (some e)) (n : Nat) : y.picked T n = x.picked T (g n) := by
+  have stay : ∀ {k}, T (x.event k) = true → g (f k) = k := fun {k} h => P.gf k fun e he => by
+    cases hx : gone e with
+    | false => rfl
+    | true => rw [he, hg e hx] at h; cases h
+  refine Nat.le_antisymm (picked_le g (fun a b _ _ _ _ h => by rw [← P.fg a, h, P.fg]) fun k h1 h2 h3 => ?_)
+    (picked_le f (fun a b _ _ ha hb h => by rw [← stay ha, h, stay hb]) fun k h1 h2 h3 => ?_)
+  · refine ⟨(P.mono _ _).mpr h1, ?_, fun h => h3 (P.cutBefore.mpr h)⟩
+    rcases P.ev k with ⟨h4, h5⟩ | ⟨e, e', h4, h5, h6⟩
+    · rw [h5, h0] at h2
+      cases h2
+    · rw [h4, ← ht e e' h6, ← h5]
+      exact h2
+  · have h4 := stay h2
+    refine ⟨(P.lt_left h4).mpr h1, ?_, fun h => h3 (by have := P.cutBefore.mp h; rwa [h4] at this)⟩
+    rcases P.ev (f k) with ⟨h5, _⟩ | ⟨e, e', h5, h6, h7⟩
+    · rw [h4] at h5
+      rw [h5, h0] at h2
+      cases h2
+    · rw [h4] at h5
+      rw [h6, ht e e' h7, ← h5]
+      exact h2
+
+/-- The same questions are open. -/
+theorem openAsk {n c q : Nat} : y.OpenAsk n c q ↔ x.OpenAsk (g n) c q := by
+  rw [Execution.OpenAsk, Execution.OpenAsk, askCount_eq, askCount_eq, recvCount_eq, recvCount_eq,
+    P.picked (T := evAsks c q) rfl (fun e h => by cases e <;> first | rfl | cases h) (fun e e' h => by cases h <;> rfl),
+    P.picked (T := evAnswers c q) rfl (fun e h => by cases e <;> first | rfl | cases h)
+      fun e e' h => by cases h <;> rfl]
 
 theorem created_to {a b s gn o l : Nat} {k : CellKind} {p : Nat} (h : x.Created a b s gn o l k p) :
     y.Created (f a) b s gn o l k p ∧ g (f a) = a := by

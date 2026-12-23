@@ -132,13 +132,14 @@ inductive Silent (x : Execution) (hashf : Nat → Nat → Nat) (c : Ctx) (n : Na
   | take (m q : Reg) (j : Nat) (msg : Message) :
       x.event j = some (.recv c msg) → msg.qid = t.reg q → Hb x j n → ¬ x.CrashBetween j n →
       (∀ j' msg', x.event j' = some (.recv c msg') → msg'.qid = t.reg q → Hb x j' n → ¬ x.CrashBetween j' n →
-        j' = j ∨ Hb x j' j) → AtTick x c n →
+        j' = j ∨ Hb x j' j) → ¬ x.OpenAsk n c (t.reg q) → AtTick x c n →
       Silent x hashf c n t (.take m q) { t with
         msg := fun r => if r = m then some (j, msg) else t.msg r,
         msgLab := fun r => if r = m then joinLabel (t.lab q) t.ctlLab else t.msgLab r,
         pc := t.pc + 1 }
   | takeNone (m q : Reg) :
-      (∀ j msg, x.event j = some (.recv c msg) → msg.qid = t.reg q → Hb x j n → x.CrashBetween j n) → AtTick x c n →
+      (x.OpenAsk n c (t.reg q) ∨ ∀ j msg, x.event j = some (.recv c msg) → msg.qid = t.reg q → Hb x j n →
+        x.CrashBetween j n) → AtTick x c n →
       Silent x hashf c n t (.take m q) { t with
         msg := fun r => if r = m then none else t.msg r,
         msgLab := fun r => if r = m then joinLabel (t.lab q) t.ctlLab else t.msgLab r,

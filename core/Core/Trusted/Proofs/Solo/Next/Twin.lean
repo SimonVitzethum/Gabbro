@@ -1,4 +1,5 @@
 module
+public import Core.Trusted.Proofs.Asked
 public import Core.Trusted.Proofs.Runs.Flow.Same.Reads
 public import Core.Trusted.Proofs.AB.Sim.Upto
 
@@ -124,6 +125,9 @@ theorem readsAt {i l v : Nat} {rf : Option Nat} (hi : i < n) (h : ReadsAt x i l 
     have hu := T.symm.ltl h9 hi
     exact h6 u (T.symm.updates hu h7) ((T.hb _ _ hu).mp h8) ((T.hb _ _ hi).mp h9)
 
+theorem openAsk {j c q : Nat} (hj : j ≤ n) : y.OpenAsk j c q ↔ x.OpenAsk j c q :=
+  openAsk_congr (fun k hk => T.event k (Nat.lt_of_lt_of_le hk hj)) fun i k _ hk => T.hb i k (Nat.lt_of_lt_of_le hk hj)
+
 /-- An instruction without an event reads at an index below `n` the same in both. -/
 theorem silent {hf : Nat → Nat → Nat} {c : Ctx} {j : Nat} (hj : j < n) {t t' : TCtl} {ins : Instr}
     (h : Silent x hf c j t ins t') : Silent y hf c j t ins t' := by
@@ -141,15 +145,15 @@ theorem silent {hf : Nat → Nat → Nat} {c : Ctx} {j : Nat} (hj : j < n) {t t'
   | pick k i h0 =>
       rw [← T.heldList c (Nat.le_of_lt hj), ← T.shapeAt (Nat.le_of_lt hj)]
       exact .pick k i (at_ h0)
-  | take m q i msg h1 h2 h3 h4 h5 h0 =>
+  | take m q i msg h1 h2 h3 h4 h5 hq h0 =>
       have hi := T.ltl h3 hj
       refine .take m q i msg (T.old hi h1) h2 ((T.hb _ _ hj).mpr h3) (fun h => h4 (T.symm.crashBetween hj h))
-        (fun k msg' h6 h7 h8 h9 => ?_) (at_ h0)
+        (fun k msg' h6 h7 h8 h9 => ?_) (fun h => hq ((T.openAsk (Nat.le_of_lt hj)).mp h)) (at_ h0)
       have hk := T.symm.ltl h8 hj
       exact (h5 k msg' (T.symm.old hk h6) h7 ((T.hb _ _ hj).mp h8) fun h => h9 (T.crashBetween hj h)).imp_right
         (T.hb _ _ hi).mpr
   | takeNone m q h1 h0 =>
-      refine .takeNone m q (fun k msg h2 h3 h4 => ?_) (at_ h0)
+      refine .takeNone m q (h1.imp (T.openAsk (Nat.le_of_lt hj)).mpr fun h1 k msg h2 h3 h4 => ?_) (at_ h0)
       have hk := T.symm.ltl h4 hj
       exact T.crashBetween hj (h1 k msg (T.symm.old hk h2) h3 ((T.hb _ _ hj).mp h4))
 

@@ -59,16 +59,17 @@ theorem tells_none {x : Step} (hm : decl.outside 0 = false) (h1 : aExchangesAll 
 theorem outside_tells {s : State} {x : Step} (hc : Calm decl hw) (hw' : World decl hw.pageWords s)
     (h : OutsideStep decl hw hw.confined hw.faults hw.crashes s x) (h1 : x ≠ .crash) (h2 : x ≠ .crashWarm)
     (h3 : ∀ c m, x ≠ .recv c m) :
-    Tells decl [x] [] ∧ (x.apply s).received = s.received ∧ ∀ c q, x ≠ .ask c q := by
+    Tells decl [x] [] ∧ (x.apply s).received = s.received ∧
+      (x.apply s).askedBy = s.askedBy ∧ ∀ c q, x ≠ .ask c q := by
   have ff : ∀ {b : Bool}, b = true → b = false → False := fun h h' => by rw [h] at h'; cases h'
   have hm := hc.main
   cases x with
   | recv c m => exact absurd rfl (h3 c m)
   | crash => exact absurd rfl h1
   | crashWarm => exact absurd rfl h2
-  | access | alloc | grant | share => exact ⟨tells_none hm rfl (.inl h.1), rfl, nofun⟩
-  | flushDev => exact ⟨tells_none hm rfl (.inr (.inr rfl)), rfl, nofun⟩
-  | writeBack => exact ⟨tells_none hm rfl (.inr (.inr rfl)), rfl, nofun⟩
+  | access | alloc | grant | share => exact ⟨tells_none hm rfl (.inl h.1), rfl, rfl, nofun⟩
+  | flushDev => exact ⟨tells_none hm rfl (.inr (.inr rfl)), rfl, rfl, nofun⟩
+  | writeBack => exact ⟨tells_none hm rfl (.inr (.inr rfl)), rfl, rfl, nofun⟩
   | allocFresh => exact (ff hc.zeroes h.2.2.2.1).elim
   | devWrite => exact (ff hc.coherent h.2.1).elim
   | drainDev => exact (ff hc.coherent h.1).elim
@@ -107,6 +108,7 @@ structure Unseen (decl : Decl) (hw : Hw) (u : CSys) (e : Option CEv) (v : CSys) 
   ctl : v.ctl 0 = u.ctl 0
   tells : Tells decl (CEv.emit e) []
   received : v.ref.received = u.ref.received
+  askedBy : v.ref.askedBy = u.ref.askedBy
   asks : ∀ c q, Step.ask c q ∉ CEv.emit e
   ref : v.ref = goOn e u.ref
   idle : ∀ x b d cell w rd, e ≠ some (.act 0 x b d cell w rd)
@@ -161,14 +163,15 @@ theorem event_cases {e : Option CEv} (hc : Calm decl hw) (hu : World decl hw.pag
         exact decide_eq_true_eq.mp this
       subst h0
       exact .inr (.inl ⟨m, rfl, h9, rfl, h1.2.2.1, rfl, rfl⟩)
-    · obtain ⟨g1, g2, g3⟩ := outside_tells hc hu h1 h3 h4 fun c m h => hr ⟨c, m, h⟩
-      exact .inl ⟨h9, rfl, g1, g2, none_ g3, rfl, fun _ _ _ _ _ _ h => by cases h⟩
+    · obtain ⟨g1, g2, g4, g3⟩ := outside_tells hc hu h1 h3 h4 fun c m h => hr ⟨c, m, h⟩
+      exact .inl ⟨h9, rfl, g1, g2, g4, none_ g3, rfl, fun _ _ _ _ _ _ h => by cases h⟩
   | spec =>
     obtain ⟨h1, h2⟩ := charge_world (t := State.charge u.ref _ _) hu rfl rfl rfl rfl rfl rfl rfl rfl
-    exact .inl ⟨⟨h1, rfl, h2, .same rfl rfl rfl, rfl, rfl, fun _ _ => rfl⟩, rfl, quiet rfl rfl, rfl, none_ nofun,
+    exact .inl ⟨⟨h1, rfl, h2, .same rfl rfl rfl, rfl, rfl, fun _ _ => rfl⟩, rfl, quiet rfl rfl, rfl, rfl, none_ nofun,
       goOn_spec.symm, fun _ _ _ _ _ _ h => by cases h⟩
   | noise | clockJump =>
-    exact .inl ⟨⟨hu, rfl, Kept.refl _, .refl _, rfl, rfl, fun _ _ => rfl⟩, rfl, quiet rfl rfl, rfl, none_ nofun, rfl,
+    exact .inl ⟨⟨hu, rfl, Kept.refl _, .refl _, rfl, rfl, fun _ _ => rfl⟩, rfl, quiet rfl rfl, rfl, rfl,
+      none_ nofun, rfl,
       fun _ _ _ _ _ _ h => by cases h⟩
   | undRegRead h | physObsCF h => first | exact (ff hc.undeclared h).elim | exact (ff hc.physical h).elim
   | glitch _ h | glitchPc _ h =>

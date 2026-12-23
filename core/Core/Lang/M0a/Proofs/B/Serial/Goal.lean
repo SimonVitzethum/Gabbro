@@ -77,21 +77,22 @@ theorem Mirrors.go (R : Ran p hw t0 x) (H : Mirrors p hw x n u L W) {s s' : Thre
       intro cell d tk ht
       cases B <;> first | rfl | cases ht
     -- an event A has no step for, which leaves the control as it is
-    have plain : ∀ t t', s = .run t → Ev.Calm e → (∀ m, e ≠ .recv 0 m) → t'.pc = t.pc → t'.reg = t.reg →
-        t'.cap = t.cap → t'.msg = t.msg → t'.lab = t.lab → t'.capLab = t.capLab → t'.msgLab = t.msgLab →
-        t'.ctl = t.ctl → owing t' = [] → (∀ c, threadOf c (owing t) = threadOf c [e]) →
+    have plain : ∀ t t', s = .run t → Ev.Calm e → (∀ m, e ≠ .recv 0 m) → (∀ q, e ≠ .ask 0 q) → t'.pc = t.pc →
+        t'.reg = t.reg → t'.cap = t.cap → t'.msg = t.msg → t'.lab = t.lab → t'.capLab = t.capLab →
+        t'.msgLab = t.msgLab → t'.ctl = t.ctl → owing t' = [] → (∀ c, threadOf c (owing t) = threadOf c [e]) →
         ∃ u' L' W', Mirrors p hw x (n + 1) u' L' W' ∧ Beside p u' evs (.run t') W' := by
-      intro t t' ht h1 h2 e1 e2 e3 e4 e5 e6 e7 e8 h3 h4
+      intro t t' ht h1 h2 hq e1 e2 e3 e4 e5 e6 e7 e8 h3 h4
       obtain ⟨h5, rfl, ⟨D, K, h6, h7⟩, -⟩ := run t ht
-      refine ⟨u, L, owing t', H.calm hp hs R he h1 h2 fun c => ?_, .run t' D K h5 (h6.same e1 e5 e6 e7 e4 e8)
+      refine ⟨u, L, owing t', H.calm hp hs R he h1 h2 hq fun c => ?_, .run t' D K h5 (h6.same e1 e5 e6 e7 e4 e8)
         (h7.same e1 e2 e3 e4) fun h => absurd h3 h⟩
       rw [h3, h4 c]
       exact (List.append_nil _).symm
-    have after : ∀ cell d tk, s = .over cell d tk → Ev.Calm e → (∀ m, e ≠ .recv 0 m) → (∀ c, threadOf c [e] = []) →
+    have after : ∀ cell d tk, s = .over cell d tk → Ev.Calm e → (∀ m, e ≠ .recv 0 m) → (∀ q, e ≠ .ask 0 q) →
+        (∀ c, threadOf c [e] = []) →
         ∃ u' L' W', Mirrors p hw x (n + 1) u' L' W' ∧ Beside p u' evs (.over cell d tk) W' := by
-      intro cell d tk ht h1 h2 h3
+      intro cell d tk ht h1 h2 hq h3
       cases over _ _ _ ht
-      refine ⟨u, L, [], H.calm hp hs R he h1 h2 fun c => ?_, .over _ _ _⟩
+      refine ⟨u, L, [], H.calm hp hs R he h1 h2 hq fun c => ?_, .over _ _ _⟩
       rw [h3 c]; rfl
     cases h with
     | answer _ m =>
@@ -119,7 +120,7 @@ theorem Mirrors.go (R : Ran p hw t0 x) (H : Mirrors p hw x n u L W) {s s' : Thre
         h2 h3 rfl rfl
       exact ⟨u', L', [], h8, h9⟩
     | tick t q h1 h2 =>
-      refine plain t _ rfl trivial (fun _ h => by cases h) rfl rfl rfl rfl rfl rfl rfl rfl ?_ fun c => ?_
+      refine plain t _ rfl trivial nofun nofun rfl rfl rfl rfl rfl rfl rfl rfl ?_ fun c => ?_
       · show (if true = false ∧ _ then _ else _) = _
         rw [if_neg fun h => by cases h.1]
       · unfold owing
@@ -130,14 +131,14 @@ theorem Mirrors.go (R : Ran p hw t0 x) (H : Mirrors p hw x n u L W) {s s' : Thre
         | true => rw [if_pos ⟨rfl, rfl⟩]; exact threadOf_untimed rfl
         | false => rw [if_neg fun h => by cases h.2]; exact (threadOf_nil (.inr rfl)).symm
     | touch t q h1 h2 =>
-      refine plain t _ rfl trivial (fun _ h => by cases h) rfl rfl rfl rfl rfl rfl rfl rfl rfl fun c => ?_
+      refine plain t _ rfl trivial nofun nofun rfl rfl rfl rfl rfl rfl rfl rfl rfl fun c => ?_
       unfold owing
       rw [h1]
       show threadOf c (if q.ticked = false ∧ q.ins.readsArrival = true then _ else _) = _
       rw [h2, if_neg fun h => by cases h.1]
       exact (threadOf_nil (.inl rfl)).symm
     | spec t pc m w ds sc dm h1 =>
-      refine plain t _ rfl trivial (fun _ h => by cases h) rfl rfl rfl rfl rfl rfl rfl rfl (owing_none h1) fun c => ?_
+      refine plain t _ rfl trivial nofun nofun rfl rfl rfl rfl rfl rfl rfl rfl (owing_none h1) fun c => ?_
       rw [owing_none h1]
       exact (threadOf_nil (.inl rfl)).symm
     | stop t dm h1 h2 =>
@@ -146,9 +147,9 @@ theorem Mirrors.go (R : Ran p hw t0 x) (H : Mirrors p hw x n u L W) {s s' : Thre
       obtain ⟨u', L', h8⟩ := H.stop hp hs R h5 h6 h7 he h2
       exact ⟨u', L', [], h8, .over _ _ _⟩
     | overTick cell d tk =>
-      exact after _ _ _ rfl trivial (fun _ h => by cases h) fun c => threadOf_nil (.inr rfl)
+      exact after _ _ _ rfl trivial nofun nofun fun c => threadOf_nil (.inr rfl)
     | overTouch cell d tk =>
-      exact after _ _ _ rfl trivial (fun _ h => by cases h) fun c => threadOf_nil (.inl rfl)
+      exact after _ _ _ rfl trivial nofun nofun fun c => threadOf_nil (.inl rfl)
 
 /-- A runs beside the program of B until the last event. -/
 theorem Mirrors.serial (R : Ran p hw t0 x) {s : ThreadStage} {evs : List (Nat × Ev)}

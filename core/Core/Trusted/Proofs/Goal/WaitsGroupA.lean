@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.Shown
 public import Core.Trusted.Goal.LegsS
 public import Core.Trusted.Proofs.AB.Run.Theorem
 public import Core.Trusted.Proofs.AB.Run.Theorem.TheoremMain
@@ -290,7 +291,7 @@ theorem waitsGroupWitnessA_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessA 
     · refine ⟨?_, (1, 0), List.mem_cons_of_mem _ (List.mem_singleton_self _), ?_⟩
       · show (0 : Nat) < 2
         omega
-      · exact ⟨0, 0, rfl, rfl, rfl, Or.inl rfl,
+      · exact ⟨0, 0, rfl, rfl, rfl, Or.inl (shown_none_iff.mpr (.inr rfl)),
           ⟨0, 0, 0, 0⟩, by
             show (⟨0, 0, 0, 0⟩ : Wire) ∈ Wiring.out [⟨0, 1, 0, 0, 0, 0, 0, 0⟩] 1
             have ho : Wiring.out [⟨0, 1, 0, 0, 0, 0, 0, 0⟩] 1 = [⟨0, 0, 0, 0⟩] := rfl
@@ -301,7 +302,7 @@ theorem waitsGroupWitnessA_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessA 
         exact List.mem_cons_self, ?_⟩
       · show (1 : Nat) < 2
         omega
-      · exact ⟨0, 0, rfl, rfl, rfl, Or.inl rfl,
+      · exact ⟨0, 0, rfl, rfl, rfl, Or.inl (shown_none_iff.mpr (.inr rfl)),
           ⟨0, 1, 0, 0⟩, by
             show (⟨0, 1, 0, 0⟩ : Wire) ∈ Wiring.out [⟨0, 1, 0, 0, 0, 0, 0, 0⟩] 0
             have ho : Wiring.out [⟨0, 1, 0, 0, 0, 0, 0, 0⟩] 0 = [⟨0, 1, 0, 0⟩] := rfl

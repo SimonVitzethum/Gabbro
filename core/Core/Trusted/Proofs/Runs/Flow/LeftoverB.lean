@@ -186,9 +186,10 @@ theorem Silent.sameBut (h : t.SameBut D K u) {f : Nat → Nat → Nat} {n : Nat}
     exact ⟨_, .branchTaken r k (by rw [← hR r List.mem_cons_self]; exact h1), h.goto rfl _ _⟩
   | branchNext r k h1 =>
     exact ⟨_, .branchNext r k (by rw [← hR r List.mem_cons_self]; exact h1), h.goto (congrArg (· + 1) h.pc) _ _⟩
-  | take m q j msg h1 h2 h3 h4 h5 h6 =>
+  | take m q j msg h1 h2 h3 h4 h5 h7 h6 =>
     refine ⟨_, .take m q j msg h1 (by rw [← hR q List.mem_cons_self]; exact h2) h3 h4
-      (by rw [← hR q List.mem_cons_self]; exact h5) h6, ⟨congrArg (· + 1) h.pc, ?_, h.next.reg, h.next.cap⟩⟩
+      (by rw [← hR q List.mem_cons_self]; exact h5) (by rw [← hR q List.mem_cons_self]; exact h7) h6, ⟨congrArg
+        (· + 1) h.pc, ?_, h.next.reg, h.next.cap⟩⟩
     change (fun r => if r = m then _ else t.msg r) = fun r => if r = m then _ else u.msg r
     rw [h.msg]
   | takeNone m q h1 h6 =>

@@ -111,12 +111,12 @@ inductive SysStep (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → H
       SysStep codes decls hws n w (u, buf) (fun _ => none) (u, buf)
 /-- Context `c` of program `k` waits for a linked message from program `k'`: it has started, has not ended (as every
     context of A's `Waiting` has not), and its next instruction takes a question a link from `k'` feeds to `c` (`Feeds`,
-    context-exact, as `deliver` addresses only `dst`) with no message it has not taken yet (none at all, or only the one
-    it took last, as A's `Waiting`), in any round of the session. -/
+    context-exact, as `deliver` addresses only `dst`) and shows no message it has not taken yet (none at all, as at an
+    open question, or only the one it took last), in any round of the session. -/
 def WaitsOn (w : Wiring) (code : Code) (k k' : Nat) (u : CSys) (c : Ctx) : Prop :=
-  ∃ m q, u.ref.started c = true ∧ u.ref.ended c = false ∧ code.instr (u.ctl c).pc = some (.take m q) ∧ (newestReceived
-    u.ref c ((u.ctl c).reg q) = none ∨
-    (u.ctl c).msg m = newestReceived u.ref c ((u.ctl c).reg q)) ∧ w.Feeds k' k c ((u.ctl c).reg q)
+  ∃ m q, u.ref.started c = true ∧ u.ref.ended c = false ∧ code.instr (u.ctl c).pc = some (.take m q) ∧
+    (shownAnswer u.ref c ((u.ctl c).reg q) = none ∨ (u.ctl c).msg m = shownAnswer u.ref c ((u.ctl c).reg q)) ∧
+    w.Feeds k' k c ((u.ctl c).reg q)
 /-- From step `t₀` on, context `c` of program `k` waits for ever for a linked message from program `k'`: no
     message from `k'` reaches it any more, and, since a take never blocks and a waiting context polls, it comes
     again and again to a take of a question fed by a link from `k'` with nothing new to take. -/
@@ -130,8 +130,8 @@ def StuckOn (w : Wiring) (code : Code) (k k' : Nat) (state : Nat → Nat → CSy
 def WaitsOnQ (w : Wiring) (code : Code) (k k' : Nat) (u : CSys) (c qid : Nat) : Prop :=
   ∃ m q, u.ref.started c = true ∧ u.ref.ended c = false ∧
     code.instr (u.ctl c).pc = some (.take m q) ∧ (u.ctl c).reg q = qid ∧
-    (newestReceived u.ref c ((u.ctl c).reg q) = none ∨
-      (u.ctl c).msg m = newestReceived u.ref c ((u.ctl c).reg q)) ∧ w.Feeds k' k c qid
+    (shownAnswer u.ref c ((u.ctl c).reg q) = none ∨
+      (u.ctl c).msg m = shownAnswer u.ref c ((u.ctl c).reg q)) ∧ w.Feeds k' k c qid
 /-- A send at step `t` by program `k` delivering `(j, c, m)` is *expected* by waiting context `(j, c)` from `t₀` on if
     at some step `t' ≥ t₀` that context waits (`WaitsOnQ`) at question `m.qid` for a linked message from `k`:
     a loss or crash elsewhere excuses no eternal waiting. -/

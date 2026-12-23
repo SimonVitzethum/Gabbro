@@ -101,7 +101,7 @@ theorem isoStepSTake1 : CStep aCode declIso hwIso aSU1 (some (.act 0 none (visib
   · rfl
   · rfl
   · rfl
-  · exact Exec.take 0 0
+  · exact Exec.takes 0 0 (shown_missing rfl)
 theorem isoStepZTake1 : CStep aCode declIso hwIso aZU1 (some (.act 0 none (visibleTo aZU1.ref none) (aDurIso (.take 0 0) aZU1) (hwIso.timingCell (aZU1.ref.dom 0)) (hwIso.touch (aZU1.uarch (hwIso.timingCell (aZU1.ref.dom 0))) (.take 0 0) (touchOf aZU1.ref (aZU1.ctl 0) { ((aZU1.ctl 0).atJoin aCode) with msg := upd ((aZU1.ctl 0).atJoin aCode).msg 0 (newestReceived aZU1.ref 0 (((aZU1.ctl 0).atJoin aCode).reg 0)), msgLab := upd ((aZU1.ctl 0).atJoin aCode).msgLab 0 (joinLabel (((aZU1.ctl 0).atJoin aCode).lab 0) ((aZU1.ctl 0).atJoin aCode).ctlLab), taken := upd ((aZU1.ctl 0).atJoin aCode).taken 0 aZU1.ref.received.length, pc := ((aZU1.ctl 0).atJoin aCode).pc + 1 } (.take 0 0))) true)) aZTake1 := by
   refine @CStep.act aCode declIso hwIso _ _ _ _ _ ?_ ?_ ?_ ?_ ?_ ?_
   · intro hfin
@@ -112,7 +112,7 @@ theorem isoStepZTake1 : CStep aCode declIso hwIso aZU1 (some (.act 0 none (visib
   · rfl
   · rfl
   · rfl
-  · exact Exec.take 0 0
+  · exact Exec.takes 0 0 (shown_missing rfl)
 theorem isoStepS1 : CStep aCode declIso hwIso aU0 (some (.act 0 (some (.ask 0 ((aU0.ctl 0).reg 0))) (visibleTo aU0.ref (some (.ask 0 ((aU0.ctl 0).reg 0)))) (aDurIso (.ask 0) aU0) (hwIso.timingCell (aU0.ref.dom 0)) (hwIso.touch (aU0.uarch (hwIso.timingCell (aU0.ref.dom 0))) (.ask 0) (touchOf aU0.ref (aU0.ctl 0) ((aU0.ctl 0).next) (.ask 0))) false)) aSU1 := by
   refine @CStep.act aCode declIso hwIso _ _ _ _ _ ?_ ?_ ?_ ?_ ?_ ?_
   · intro hfin
@@ -135,7 +135,7 @@ theorem isoStepS3 : CStep aCode declIso hwIso aSU2 (some (.act 0 none (visibleTo
   · rfl
   · rfl
   · rfl
-  · exact Exec.take 0 0
+  · exact Exec.takes 0 0 (shown_closed (Nat.lt_irrefl 1))
 
 theorem isoStepS4 : CStep aCode declIso hwIso aSU3 (some (.act 0 none (visibleTo aSU3.ref none) (aDurIso (.msgPayload 1 0) aSU3) (hwIso.timingCell (aSU3.ref.dom 0)) (hwIso.touch (aSU3.uarch (hwIso.timingCell (aSU3.ref.dom 0))) (.msgPayload 1 0) (touchOf aSU3.ref (aSU3.ctl 0) ((((aSU3.ctl 0).atJoin aCode).set 1 ((((aSU3.ctl 0).atJoin aCode).msg 0).elim 0 Msg.payload) (joinLabel (joinLabel ((((aSU3.ctl 0).atJoin aCode).msg 0).elim 0 Msg.label) (((aSU3.ctl 0).atJoin aCode).msgLab 0)) ((aSU3.ctl 0).atJoin aCode).ctlLab)).next) (.msgPayload 1 0))) false)) aSU4 := by
   refine @CStep.act aCode declIso hwIso _ _ _ _ _ ?_ ?_ ?_ ?_ ?_ ?_
@@ -219,7 +219,7 @@ theorem isoStepZ3 : CStep aCode declIso hwIso aZU2 (some (.act 0 none (visibleTo
   · rfl
   · rfl
   · rfl
-  · exact Exec.take 0 0
+  · exact Exec.takes 0 0 (shown_closed (Nat.lt_irrefl 1))
 
 theorem isoStepZ4 : CStep aCode declIso hwIso aZU3 (some (.act 0 none (visibleTo aZU3.ref none) (aDurIso (.msgPayload 1 0) aZU3) (hwIso.timingCell (aZU3.ref.dom 0)) (hwIso.touch (aZU3.uarch (hwIso.timingCell (aZU3.ref.dom 0))) (.msgPayload 1 0) (touchOf aZU3.ref (aZU3.ctl 0) ((((aZU3.ctl 0).atJoin aCode).set 1 ((((aZU3.ctl 0).atJoin aCode).msg 0).elim 0 Msg.payload) (joinLabel (joinLabel ((((aZU3.ctl 0).atJoin aCode).msg 0).elim 0 Msg.label) (((aZU3.ctl 0).atJoin aCode).msgLab 0)) ((aZU3.ctl 0).atJoin aCode).ctlLab)).next) (.msgPayload 1 0))) false)) aZU4 := by
   refine @CStep.act aCode declIso hwIso _ _ _ _ _ ?_ ?_ ?_ ?_ ?_ ?_

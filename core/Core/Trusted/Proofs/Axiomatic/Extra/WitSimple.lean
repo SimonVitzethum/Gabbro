@@ -140,7 +140,7 @@ theorem extraAsk : ∀ j, j < 20 → j + 19 ≠ 29 → (bExtraList xAsk PAsk).ge
     | exact lockFifo_of rfl | exact preemptSilent_of_noPreempt (ofList_wellFormed _ _ (simple_noSw rfl)) rfl | exact (hne rfl).elim
 
 theorem askCount_one {x : Execution} {c q : Nat}
-    (h0 : x.event 0 = some (.ask c q)) (hnc : ¬ x.CrashBetween 0 1) :
+    (h0 : x.event 0 = some (.ask c q)) (hnc : ¬ x.CutBefore 0 1) :
     x.askCount 1 c q = 1 := by
   classical
   unfold Execution.askCount
@@ -158,8 +158,8 @@ theorem indepAsk : (∀ j, j < bLegCount → j ≠ 29 → (bFullList xAsk PAsk).
     ¬ (bFullList xAsk PAsk).getD 29 True := by
   refine ⟨bFull_of (fun j hj _ => simple_guarantees rfl _ _ rfl j hj) extraAsk, fun h => ?_⟩
   have h' : AskOnce xAsk := h
-  have hnc : ¬ xAsk.CrashBetween 0 1 := by
-    rintro ⟨k, hk, _, _⟩
+  have hnc : ¬ xAsk.CutBefore 0 1 := by
+    rintro ⟨k, _, hk, _⟩
     rcases hk with hk | hk <;> have hm := List.mem_of_getElem? hk
     · simp only [xAsk, Execution.ofList, evsAsk, List.mem_cons, List.not_mem_nil, or_false] at hm
       rcases hm with h2 | h2 <;> cases h2

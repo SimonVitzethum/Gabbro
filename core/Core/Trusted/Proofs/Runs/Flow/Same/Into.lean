@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Proofs.Runs.Flow.Same.Below
 public import Core.Trusted.Proofs.AB.Run.DomainDet
 public import Core.Trusted.Proofs.Axiomatic.Flow
+public import Core.Trusted.Proofs.Asked
 public import Core.Trusted.Proofs.Runs.Flow.DeterminedB
 
 /-
@@ -220,7 +221,7 @@ omit R in
 theorem _root_.Gabbro.Core.Axiomatic.Silent.atTick {f : Nat → Nat → Nat} {n : Nat} {t t' : TCtl} {ins : Instr}
     (h : Silent x f c n t ins t') (hr : ins.readsArrival = true) : AtTick x c n := by
   cases h with
-  | take _ _ _ _ _ _ _ _ _ h | takeNone _ _ _ h | pick _ _ h => exact h
+  | take _ _ _ _ _ _ _ _ _ _ h | takeNone _ _ _ h | pick _ _ h => exact h
   | _ => cases hr
 
 omit R in
@@ -229,6 +230,9 @@ omit R in
 theorem _root_.Gabbro.Core.Axiomatic.Silent.not_answer {f : Nat → Nat → Nat} {n : Nat} {t t' : TCtl} {ins : Instr}
     {m : Message} (he : x.event n = some (.recv c m)) (hr : ins.readsArrival = true) : ¬ Silent x f c n t ins t' :=
   fun h => h.atTick hr m he
+
+theorem openAsk {q : Nat} : y.OpenAsk i c q ↔ x.OpenAsk i c q :=
+  openAsk_congr R.event fun j k _ hk => R.hb j k hk
 
 /-- An instruction without an event does the same in both. -/
 theorem silent {f : Nat → Nat → Nat} {t t' : TCtl} {ins : Instr} (h : Silent x f c i t ins t')
@@ -247,15 +251,15 @@ theorem silent {f : Nat → Nat → Nat} {t t' : TCtl} {ins : Instr} (h : Silent
   | pick k j _ =>
       rw [← R.heldList c (Nat.le_refl i), ← R.shapeAt (Nat.le_refl i)]
       exact .pick k j (hy rfl)
-  | take m q j msg h1 h2 h3 h4 h5 _ =>
+  | take m q j msg h1 h2 h3 h4 h5 ho _ =>
       have hj := R.ltx h3
       refine .take m q j msg (R.old hj h1) h2 (R.hby hj h1 (R.recvLeads _)) (fun h => h4 (R'.crashBetween h))
-        (fun j' msg' h6 h7 h8 h9 => ?_) (hy rfl)
+        (fun j' msg' h6 h7 h8 h9 => ?_) (fun h => ho (R.openAsk.mp h)) (hy rfl)
       have hj' := R'.ltx h8
       exact (h5 j' msg' (R'.old hj' h6) h7 (R'.hby hj' h6 (R'.recvLeads _)) fun h => h9 (R.crashBetween h)).imp_right
         (R.hb j' j hj).mpr
   | takeNone m q h1 _ =>
-      refine .takeNone m q (fun j msg h2 h3 h4 => ?_) (hy rfl)
+      refine .takeNone m q (h1.imp R.openAsk.mpr fun h1 j msg h2 h3 h4 => ?_) (hy rfl)
       have hj := R'.ltx h4
       exact R.crashBetween (h1 j msg (R'.old hj h2) h3 (R'.hby hj h2 (R'.recvLeads _)))
 

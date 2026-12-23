@@ -17,10 +17,11 @@ variable {x : Execution} {hw : Hw} {p : Prog} {n z : Nat} {s s' : State} {l : Ct
   {t0 : Ctx → TCtl}
 
 /-- An event that changes no cell and brings the program no answer changes nothing `Meet` says. -/
-theorem idle_calm (S : Solo x hw) {e : Ev} (he : x.event n = some e) (hc : Ev.Calm e) (hr : ∀ m, e ≠ .recv 0 m) :
-    x.Idle n := by
+theorem idle_calm (S : Solo x hw) {e : Ev} (he : x.event n = some e) (hc : Ev.Calm e) (hr : ∀ m, e ≠ .recv 0 m)
+    (hq : ∀ q, e ≠ .ask 0 q) : x.Idle n := by
   have K := still_calm he hc
-  refine ⟨K.up, K.mine, K.puts, fun b g h => ?_, fun m h => hr m (Option.some.inj (he.symm.trans h)), fun cs b => ?_⟩
+  refine ⟨K.up, K.mine, K.puts, fun b g h => ?_, fun m h => hr m (Option.some.inj (he.symm.trans h)),
+    fun q h => hq q (Option.some.inj (he.symm.trans h)), fun cs b => ?_⟩
   · obtain ⟨_, _, _, h, -⟩ := S.frees h
     exact K.free _ _ _ h
   · rw [he]
@@ -54,7 +55,7 @@ theorem _root_.Gabbro.Core.Axiomatic.Meet.grown (hp : p.Ok) (hs : Selected p.tex
   have hk : s.keeps c b m 0 .data false = false := by unfold State.keeps; rw [M.dur]
   refine M.alloc (R.solo hp hs) (R.dutiful hp hs).tidy he (cell := ⟨m, s.dom c, (s.cells b).elim 0 fun cell =>
     cell.gen + 1, 0, .data, pu, .live, ly, false⟩) rfl ((M.gen b).trans hg.symm) rfl rfl rfl rfl rfl
-    rfl ?_ ?_ rfl ?_ rfl
+    rfl ?_ ?_ rfl ?_ rfl rfl
   · show s.shapeLab ||| 0 = 0
     rw [M.shape]; rfl
   · show s.freshFree.filter _ = []
@@ -97,10 +98,10 @@ theorem exec_emit (hp : p.Ok) (hs : Selected p.text hw) (R : Ran p hw t0 x) (M :
   generalize l.atJoin (elaborateText p.text) = l₀ at A ⊢
   generalize t.atJoin (elaborateText p.text).joinAt = t₀ at A h2 hO
   -- an event that changes no cell
-  have quiet : Ev.Calm e → (∀ m, e ≠ .recv 0 m) → ∀ {s' : State}, s'.started 0 = s.started 0 →
+  have quiet : Ev.Calm e → (∀ m, e ≠ .recv 0 m) → (∀ q, e ≠ .ask 0 q) → ∀ {s' : State}, s'.started 0 = s.started 0 →
       s'.durRegion = s.durRegion → s'.dom = s.dom → s'.startDom = s.startDom → s'.shapeLab = s.shapeLab →
       s'.freshFree = s.freshFree → s'.cells = s.cells → s'.word = s.word → s'.received = s.received →
-      Meet x (n + 1) s' := fun h3 h4 => (M.idle (idle_calm S he h3 h4)).congr
+      s'.askedBy = s.askedBy → Meet x (n + 1) s' := fun h3 h4 h5 => (M.idle (idle_calm S he h3 h4 h5)).congr
   cases h2 with
   | load r k off o ty w rf v lb h3 h4 h5 =>
     obtain ⟨rfl, rfl, rfl⟩ := hi
@@ -109,8 +110,9 @@ theorem exec_emit (hp : p.Ok) (hs : Selected p.text hw) (R : Ran p hw t0 x) (M :
     have ha := A.addr (hk k List.mem_cons_self) (hr off List.mem_cons_self)
     obtain ⟨a, m, -, h6, h7, -, h8, h9⟩ := hd
     have hv : v = s.word (l₀.addr k off) := by rw [ha]; exact M.reads S (ht n) h6 h7 h8 h9 he rfl rfl h3 h4
-    refine ⟨_, _, .load r k off .na 0 1, A.put ?_ hv.symm, quiet (by intro h; cases h) nofun rfl rfl rfl rfl rfl rfl rfl
-      rfl rfl, rfl, fun evs => ?_⟩
+    refine ⟨_, _, .load r k off .na 0 1, A.put ?_ hv.symm, quiet
+      (by intro h; cases h) nofun nofun rfl rfl rfl rfl rfl rfl
+      rfl rfl rfl rfl, rfl, fun evs => ?_⟩
     · have hw' : s.wordLabel (l₀.cap k) (l₀.addr k off) = 0 := by
         rw [State.wordLabel, M.fresh, if_neg List.not_mem_nil]
         exact M.open_ S (ht n) hc.1 h6 h7
@@ -127,7 +129,8 @@ theorem exec_emit (hp : p.Ok) (hs : Selected p.text hw) (R : Ran p hw t0 x) (M :
     have ha := A.addr (hk k List.mem_cons_self) (hr off List.mem_cons_self)
     have hl : joinLabel (joinLabel (l₀.lab v) (l₀.lab off)) (joinLabel (l₀.capLab k) l₀.ctlLab) = 0 := by
       rw [ho.2, hv.2, hc.2, A.zero]; rfl
-    refine ⟨_, _, .store k off v .na 0 1 none, A.pass, M.store he rfl rfl rfl rfl rfl ?_ rfl ?_ rfl, rfl, fun evs => ?_⟩
+    refine ⟨_, _, .store k off v .na 0 1 none, A.pass, M.store he rfl rfl rfl rfl rfl ?_ rfl ?_ rfl rfl, rfl,
+      fun evs => ?_⟩
     · show s.freshFree.filter _ = []
       rw [M.fresh]; rfl
     · show upd s.word (l₀.addr k off) (l₀.reg v) = _
@@ -144,7 +147,7 @@ theorem exec_emit (hp : p.Ok) (hs : Selected p.text hw) (R : Ran p hw t0 x) (M :
         obtain ⟨a, m, -, h6, h7, -⟩ := hd
         exact M.open_ S (ht n) hc.1 h6 h7
       rw [this, hc.2, A.zero]; rfl
-    refine ⟨_, _, .free k, A.pass, M.free he rfl rfl rfl rfl ?_ rfl ?_ rfl rfl, rfl, fun evs => ?_⟩
+    refine ⟨_, _, .free k, A.pass, M.free he rfl rfl rfl rfl ?_ rfl ?_ rfl rfl rfl, rfl, fun evs => ?_⟩
     · show s.shapeLab ||| joinLabel (joinLabel (cellLabel s (l₀.cap k)) (l₀.capLab k)) l₀.ctlLab = 0
       rw [hl, M.shape]; rfl
     · rw [← hc.1]; rfl
@@ -186,7 +189,7 @@ theorem exec_emit (hp : p.Ok) (hs : Selected p.text hw) (R : Ran p hw t0 x) (M :
     have hl : joinLabel (l₀.lab sz) l₀.ctlLab = 0 := by rw [hn.2, A.zero]; rfl
     have hl' : joinLabel (joinLabel (l₀.lab sz) l₀.ctlLab) s.shapeLab = 0 := by rw [hl, M.shape]; rfl
     refine ⟨_, _, .allocSFail k st sz 0 0 0 _ false, ⟨congrArg (· + 1) A.pc, fun q h => ?_, fun q h => ?_, A.msg,
-      A.take, A.ctl⟩, quiet trivial nofun rfl rfl rfl rfl rfl rfl rfl rfl rfl, rfl, fun evs => ?_⟩
+      A.take, A.ctl⟩, quiet trivial nofun nofun rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl, rfl, fun evs => ?_⟩
     · show (if q = st then 0 % 2 ^ 64 else l₀.reg q) = (if q = st then 0 % 2 ^ 64 else t₀.reg q) ∧
         (if q = st then _ else l₀.lab q) = 0
       by_cases hq : q = st
@@ -208,7 +211,8 @@ theorem exec_emit (hp : p.Ok) (hs : Selected p.text hw) (R : Ran p hw t0 x) (M :
     cases h3
     have hq := A.reg q (hr q List.mem_cons_self)
     have hv := A.reg pp (hr pp (List.mem_cons_of_mem _ List.mem_cons_self))
-    refine ⟨_, _, .send q pp 0 ch false none, A.pass, quiet trivial nofun rfl rfl rfl rfl rfl rfl rfl rfl rfl, rfl,
+    refine ⟨_, _, .send q pp 0 ch false none, A.pass,
+      quiet trivial nofun nofun rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl, rfl,
       fun evs => ?_⟩
     have hl : joinLabel (joinLabel (joinLabel 0 (l₀.lab q)) (if (false && l₀.rel pp) = true then 0 else l₀.lab pp))
         l₀.ctlLab = 0 := by
@@ -219,12 +223,14 @@ theorem exec_emit (hp : p.Ok) (hs : Selected p.text hw) (R : Ran p hw t0 x) (M :
     exact congrArg (fun lb => Ev.send 0 ⟨t₀.reg q, lb, t₀.reg pp⟩ ch false none) (Eq.symm hz)
   | ask q =>
     have hq := A.reg q (hr q List.mem_cons_self)
-    refine ⟨_, _, .ask q, A.pass, quiet trivial nofun rfl rfl rfl rfl rfl rfl rfl rfl rfl, rfl, fun evs => ?_⟩
+    refine ⟨_, _, .ask q, A.pass, M.ask S he rfl rfl rfl rfl rfl M.fresh rfl rfl rfl
+      (by rw [← hq.1]; rfl), rfl, fun evs => ?_⟩
     show Ev.ask 0 (l₀.reg q) = .ask 0 (t₀.reg q)
     rw [hq.1]
   | assert r =>
     have hq := A.reg r (hr r List.mem_cons_self)
-    refine ⟨_, _, .assert r, A.pass, quiet trivial nofun rfl rfl rfl rfl rfl rfl rfl rfl rfl, rfl, fun evs => ?_⟩
+    refine ⟨_, _, .assert r, A.pass, quiet trivial nofun nofun rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl, rfl,
+      fun evs => ?_⟩
     show Ev.clause 0 (decide (l₀.reg r ≠ 0)) = .clause 0 (decide (t₀.reg r ≠ 0))
     rw [hq.1]
   | allocSFresh => rcases S.ev _ _ he with h | h | h <;> cases h

@@ -27,6 +27,7 @@ structure Follower (crashes : Bool) (o : Mid) (Q : List (Option Deed) → Mid �
   crash : ∀ {l u}, crashes = true → Q l u → Q (l ++ [none]) o
   sound : ∀ {l R B L a k K}, Q l ⟨R, B, L, .atom a k, K, false⟩ → ¬ a.Breaks R
   fresh : ∀ {l u v q w}, Q l u → u.Step (some (.look q w)) v → q ∉ Lang.M0a.answered [] (exs l)
+  once : ∀ {l u v q}, Q l u → u.Step (some (.ask q)) v → q ∉ asksOf (exs l)
   asks : ∀ {l R B L z k K}, Q l ⟨R, B, L, .atom (.ask z) k, K, false⟩ → R.num z ≠ 0
   closes : ∀ {l R B L}, ¬ Q l ⟨R, B, L, .done, [], false⟩
 
@@ -92,26 +93,21 @@ theorem opened_shut (h : Opened q r = false) (h' : ∀ c q', Step.ask c q' ∉ r
     rw [Opened, List.foldl_append] at hb
     exact absurd (open_keep h' hb) (by rw [show r.foldl _ _ = _ from h]; exact nofun)
 
-theorem newest_none (h : ∀ x ∈ s.received, x.2.qid ≠ q) : newestReceived s 0 q = none := by
-  rw [newestReceived, List.filter_eq_nil_iff.mpr fun x hx hd => h x hx (decide_eq_true_eq.mp hd).2]
-  rfl
+/-- What is behind the story since its last crash. -/
+def since (l : List (Option Deed)) : Tale := Tale.after ⟨[], []⟩ (exs l)
 
-theorem newest_last {l : List (Ctx × Msg)} {m : Msg} (h : s.received = l ++ [(0, m)]) :
-    newestReceived s 0 m.qid = some m := by
-  have h1 : [((0 : Ctx), m)].filter (fun p => decide (p.1 = 0 ∧ p.2.qid = m.qid)) = [(0, m)] :=
-    List.filter_eq_self.mpr fun x hx => by rw [List.mem_singleton.mp hx]; exact decide_eq_true ⟨rfl, rfl⟩
-  rw [newestReceived, h, List.filter_append, h1, List.getLast?_concat]
-  rfl
+theorem since_go {d : Deed} (h : ((since l).after d.ex).Of s) : (since (l ++ [some d])).Of s := by
+  rw [since, exs_snoc]
+  show (Tale.after ⟨[], []⟩ (exs l ++ d.ex)).Of s
+  rw [Tale.after_append]
+  exact h
 
-theorem newest_eq {t : State} (h : t.received = s.received) : newestReceived t 0 q = newestReceived s 0 q := by
-  rw [newestReceived, newestReceived, h]
+theorem since_answered (h : q ∉ Lang.M0a.answered [] (exs l)) : q ∉ (since l).answered := by
+  rw [since, Tale.after_answered]
+  exact h
 
-theorem answered_go {d : Deed} (h : q ∈ Lang.M0a.answered [] (exs l)) :
-    q ∈ Lang.M0a.answered [] (exs (l ++ [some d])) := by
-  rw [exs_snoc]
-  show q ∈ Lang.M0a.answered [] (exs l ++ d.ex)
-  rw [answered_append]
-  exact answered_sub h
+theorem since_asked (h : q ∉ asksOf (exs l)) : q ∉ (since l).asked :=
+  fun hm => (Tale.after_asked hm).elim h nofun
 
 variable {code : Code} {decl : Decl} {hw : Hw} {ρ : Nat → Reg} {t : Reg} {W : List Nat} {u v : CSys}
   {Q : List (Option Deed) → Mid → Prop} {o : Mid} {P : CSys → Prop} {es : List (Option CEv)} {e : Option CEv}
@@ -137,11 +133,11 @@ inductive Stage (code : Code) (decl : Decl) (hw : Hw) (ρ : Nat → Reg) (t : Re
   | over {m : Mid} : u.ref.ended 0 = true → World decl hw.pageWords u.ref → (∀ q, (u.ctl 0).reg q = 0) → Q l m →
       m.over = true → Stage code decl hw ρ t W Q l r u
   | going {m : Mid} : Q l m → m.over = false → Soon code decl hw (Line code decl hw ρ t W m) u →
-      (∀ x ∈ u.ref.received, x.2.qid ∈ Lang.M0a.answered [] (exs l)) → Stage code decl hw ρ t W Q l r u
+      (since l).Of u.ref → Stage code decl hw ρ t W Q l r u
   | ahead {R B L m p w k K} : Q l ⟨R.setMsg m (some w), B, L, k, K, false⟩ →
       Line code decl hw ρ t W ⟨R, B, L, .atom (.take m p) k, K, false⟩ u →
-      (newestReceived u.ref 0 (R.num p)).map Msg.payload = some w →
-      (∀ x ∈ u.ref.received, x.2.qid ∈ Lang.M0a.answered [] (exs l)) → Opened (R.num p) r = false →
+      (shownAnswer u.ref 0 (R.num p)).map Msg.payload = some w →
+      (since l).Of u.ref → Opened (R.num p) r = false →
       Stage code decl hw ρ t W Q l r u
 
 /-- The next stage, after the steps `r'`. -/

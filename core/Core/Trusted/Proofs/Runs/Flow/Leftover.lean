@@ -215,7 +215,7 @@ theorem Exec.sameBut (h : l.SameBut D K m) {d d' : Nat} {i : Instr} {r : Option 
     rw [h.addr (hk k List.mem_cons_self) (hr off List.mem_cons_self), hR v h0]
   | take a q =>
     refine ⟨_, _, .take a q, ⟨congrArg (· + 1) h.pc, ?_, h.next.reg, h.next.cap⟩, rfl, fun _ _ _ h => nomatch h⟩
-    change upd l.msg a (newestReceived s c (l.reg q)) = upd m.msg a (newestReceived s c (m.reg q))
+    change upd l.msg a (shownAnswer s c (l.reg q)) = upd m.msg a (shownAnswer s c (m.reg q))
     rw [h.msg, hR q List.mem_cons_self]
   | pick k j =>
     exact ⟨_, _, .pick k j, h.withCapLab k (by rw [hR j List.mem_cons_self]) _ _, rfl, fun _ _ _ h => nomatch h⟩

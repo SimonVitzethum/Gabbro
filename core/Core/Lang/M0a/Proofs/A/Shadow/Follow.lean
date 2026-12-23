@@ -38,7 +38,7 @@ theorem shadow_act {r : Option Step} {v rd : Bool} {d cell w : Nat} {i : Instr}
         (msgAnsOf (preState u₀ tr k).ref (crashEpoch tr k) 0 ((preState u₀ tr k).ctl 0))
         (match i with
           | .take _ q => some (((preState u₀ tr k).ctl 0).reg q,
-              newestTagged (preState u₀ tr k).ref (crashEpoch tr k) 0 (((preState u₀ tr k).ctl 0).reg q))
+              shownTagged (preState u₀ tr k).ref (crashEpoch tr k) 0 (((preState u₀ tr k).ctl 0).reg q))
           | _ => none) words fl .clock (2 ^ 64) ∧
       (shadowOf code u₀ tr (k + 1) 0 = sh ∨ ∃ b n, shadowOf code u₀ tr (k + 1) 0 = sh.clearMem b n) := by
   rw [shadowOf, h]

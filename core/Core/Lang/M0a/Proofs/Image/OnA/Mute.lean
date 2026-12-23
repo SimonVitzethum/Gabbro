@@ -15,16 +15,18 @@ open Gabbro.Core Gabbro.Core.Ref Gabbro.Core.Goal
 
 variable {code : Code} {decl : Decl} {hw : Hw} {ρ : Nat → Reg} {t : Reg} {W : List Nat} {R : Regs} {u v : CSys}
 
-/-- Cells, answers and the domain of the program are as before. -/
+/-- Cells, questions, answers and the domain of the program are as before. -/
 structure Alike (u v : CSys) : Prop where
   cells : v.ref.cells = u.ref.cells
   received : v.ref.received = u.ref.received
+  askedBy : v.ref.askedBy = u.ref.askedBy
   dom : v.ref.dom 0 = u.ref.dom 0 ∧ v.ref.startDom 0 = u.ref.startDom 0
 
-theorem Alike.refl (u : CSys) : Alike u u := ⟨rfl, rfl, rfl, rfl⟩
+theorem Alike.refl (u : CSys) : Alike u u := ⟨rfl, rfl, rfl, rfl, rfl⟩
 
 theorem Alike.trans {u v w : CSys} (h : Alike u v) (h' : Alike v w) : Alike u w :=
-  ⟨h'.cells.trans h.cells, h'.received.trans h.received, h'.dom.1.trans h.dom.1, h'.dom.2.trans h.dom.2⟩
+  ⟨h'.cells.trans h.cells, h'.received.trans h.received, h'.askedBy.trans h.askedBy,
+    h'.dom.1.trans h.dom.1, h'.dom.2.trans h.dom.2⟩
 
 /-- From `u` a run that shows nothing comes to a state with `P`. -/
 def Mute (code : Code) (decl : Decl) (hw : Hw) (u : CSys) (P : CSys → Prop) : Prop :=
@@ -67,7 +69,8 @@ theorem mute_act {i : Instr} {P : CSys → Prop} (hc : Calm decl hw) (hu : World
     (h' : ∀ tr w, Acts code hw u i tr w → P w) : Mute code decl hw u P := by
   obtain ⟨l, h⟩ := h
   obtain ⟨d, b, cell, w, rd, v, h1, h2, h3, _⟩ := act_run (r := fun _ => none) hc hu he hi h
-  exact ⟨_, v, h1, voice_act .nil, ⟨by rw [h3]; rfl, by rw [h3]; rfl, by rw [h3]; exact ⟨rfl, rfl⟩⟩, h' _ v h2⟩
+  exact ⟨_, v, h1, voice_act .nil, ⟨by rw [h3]; rfl, by rw [h3]; rfl, by rw [h3]; rfl, by rw [h3]; exact ⟨rfl, rfl⟩⟩,
+    h' _ v h2⟩
 
 /-- An instruction that writes the low bits of `x` into number register `r` and does nothing else. -/
 theorem mute_set {i : Instr} {r : Reg} {x : Nat} (hc : Calm decl hw) (hu : World decl hw.pageWords u.ref)

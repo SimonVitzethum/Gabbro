@@ -137,9 +137,10 @@ theorem Silent.alike (h : t.Alike D K u) {f : Nat → Nat → Nat} {n : Nat} {in
   | branchNext r k h1 =>
     exact ⟨_, .branchNext r k (by rw [← hR r List.mem_cons_self]; exact h1),
       h.branched (hr r List.mem_cons_self) (congrArg (· + 1) h.pc)⟩
-  | take m q j msg h1 h2 h3 h4 h5 h6 =>
+  | take m q j msg h1 h2 h3 h4 h5 h7 h6 =>
     exact ⟨_, .take m q j msg h1 (by rw [← hR q List.mem_cons_self]; exact h2) h3 h4
-      (by rw [← hR q List.mem_cons_self]; exact h5) h6, h.took m _ (by rw [hL q List.mem_cons_self, hl])⟩
+      (by rw [← hR q List.mem_cons_self]; exact h5) (by rw [← hR q List.mem_cons_self]; exact h7) h6, h.took m _
+        (by rw [hL q List.mem_cons_self, hl])⟩
   | takeNone m q h1 h6 =>
     exact ⟨_, .takeNone m q (by rw [← hR q List.mem_cons_self]; exact h1) h6,
       h.took m _ (by rw [hL q List.mem_cons_self, hl])⟩

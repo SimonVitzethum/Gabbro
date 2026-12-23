@@ -25,7 +25,7 @@ theorem Meet.pass (M : Meet x n s) (hd : ¬ x.Down n) (hf : ∀ b g, ¬ x.Frees 
       x.Newest a l (n + 1) w v → s'.word l = v)
     (T : ∀ q m, newestReceived s' 0 q = some m → x.Told (n + 1) q (toMessage m))
     (L : ∀ q, newestReceived s' 0 q = none → ∀ j m, j < n + 1 → x.event j = some (.recv 0 m) → m.qid = q →
-      ∃ k, j < k ∧ k < n + 1 ∧ x.Down k) : Meet x (n + 1) s' where
+      ∃ k, j < k ∧ k < n + 1 ∧ x.Down k) (C : Tallied x (n + 1) s') : Meet x (n + 1) s' where
   started := e1.trans M.started
   dur := e2.trans M.dur
   dom := by rw [e3]; exact M.dom
@@ -47,6 +47,7 @@ theorem Meet.pass (M : Meet x n s) (hd : ¬ x.Down n) (hf : ∀ b g, ¬ x.Frees 
   word := W
   told := T
   silent := L
+  tallied := C
 
 theorem Meet.told_next (M : Meet x n s) (hd : ¬ x.Down n) (hr : ∀ m, x.event n ≠ some (.recv 0 m))
     (e : s'.received = s.received) : (∀ q m, newestReceived s' 0 q = some m → x.Told (n + 1) q (toMessage m)) ∧
@@ -68,11 +69,13 @@ theorem Meet.store (M : Meet x n s) {h : Handle} {l v lb d : Nat}
     (he : x.event n = some (.access h ⟨0, .write, l, .na, v, none, 1, 0, lb⟩ none d))
     (e1 : s'.started 0 = s.started 0) (e2 : s'.durRegion = s.durRegion) (e3 : s'.dom = s.dom)
     (e4 : s'.startDom = s.startDom) (e5 : s'.shapeLab = s.shapeLab) (e6 : s'.freshFree = []) (e7 : s'.cells = s.cells)
-    (e8 : s'.word = upd s.word l v) (e9 : s'.received = s.received) : Meet x (n + 1) s' := by
+    (e8 : s'.word = upd s.word l v) (e9 : s'.received = s.received) (e10 : s'.askedBy = s.askedBy) :
+    Meet x (n + 1) s' := by
   have hd : ¬ x.Down n := by rintro (h | h) <;> cases he.symm.trans h
   have ht := M.told_next hd (fun m h => by cases he.symm.trans h) e9
   refine M.pass hd (fun b g ⟨_, _, _, _, h, _⟩ => by cases he.symm.trans h) (fun cs b => by rw [he]; rfl) e1 e2 e3 e4 e5
     e6 e7 (fun a b m g h1 h2 l' h3 h4 w v' h5 => ?_) ht.1 ht.2
+    (M.tallied.next hd (fun m h => by cases he.symm.trans h) (fun q h => by cases he.symm.trans h) e9 e10)
   have ha : a ≠ n := by
     rintro rfl
     obtain ⟨_, _, _, h1⟩ := h1
@@ -97,11 +100,32 @@ theorem Meet.store (M : Meet x n s) {h : Handle} {l v lb d : Nat}
     cases he.symm.trans h6
     exact hl rfl
 
+/-- The program context asks. -/
+theorem Meet.ask (S : Solo x hw) (M : Meet x n s) {q : Nat} (he : x.event n = some (.ask 0 q))
+    (e1 : s'.started 0 = s.started 0) (e2 : s'.durRegion = s.durRegion) (e3 : s'.dom = s.dom)
+    (e4 : s'.startDom = s.startDom) (e5 : s'.shapeLab = s.shapeLab) (e6 : s'.freshFree = []) (e7 : s'.cells = s.cells)
+    (e8 : s'.word = s.word) (e9 : s'.received = s.received) (e10 : s'.askedBy = s.askedBy ++ [(0, q)]) :
+    Meet x (n + 1) s' := by
+  have hd : ¬ x.Down n := S.not_down he rfl
+  have ht := M.told_next hd (fun m h => by cases he.symm.trans h) e9
+  refine M.pass hd (fun b g ⟨_, _, _, _, h, _⟩ => by cases he.symm.trans h) (fun cs b => by rw [he]; rfl) e1 e2 e3 e4 e5
+    e6 e7 (fun a b m g h1 h2 l' h3 h4 w v' h5 => ?_) ht.1 ht.2 (M.tallied.ask he e9 e10)
+  have ha : a ≠ n := by
+    rintro rfl
+    obtain ⟨_, _, _, h1⟩ := h1
+    cases he.symm.trans h1
+  have h2 := h2.back ha
+  rw [e8]
+  refine M.word a b m g h1 h2 l' h3 h4 w v' (h5.back h2.lt fun v'' => ?_)
+  rintro ⟨_, _, _, h6⟩
+  cases he.symm.trans h6
+
 /-- An answer reaches the program context. -/
 theorem Meet.recv (M : Meet x n s) {m : Msg} (he : x.event n = some (.recv 0 (toMessage m)))
     (e1 : s'.started 0 = s.started 0) (e2 : s'.durRegion = s.durRegion) (e3 : s'.dom = s.dom)
     (e4 : s'.startDom = s.startDom) (e5 : s'.shapeLab = s.shapeLab) (e6 : s'.freshFree = []) (e7 : s'.cells = s.cells)
-    (e8 : s'.word = s.word) (e9 : s'.received = s.received ++ [(0, m)]) : Meet x (n + 1) s' := by
+    (e8 : s'.word = s.word) (e9 : s'.received = s.received ++ [(0, m)])
+    (e10 : s'.askedBy = s.askedBy) : Meet x (n + 1) s' := by
   have hd : ¬ x.Down n := by rintro (h | h) <;> cases he.symm.trans h
   have hN : ∀ q, newestReceived s' 0 q = if m.qid = q then some m else newestReceived s 0 q := fun q => by
     unfold newestReceived
@@ -116,7 +140,8 @@ theorem Meet.recv (M : Meet x n s) {m : Msg} (he : x.event n = some (.recv 0 (to
       rw [if_neg hq, List.filter_cons_of_neg (p := fun p : Ctx × Msg => decide (p.1 = 0 ∧ p.2.qid = q)) h',
         List.filter_nil, List.append_nil]
   refine M.pass hd (fun b g ⟨_, _, _, _, h, _⟩ => by cases he.symm.trans h) (fun cs b => by rw [he]; rfl) e1 e2 e3 e4 e5
-    e6 e7 (fun a b m' g h1 h2 l' h3 h4 w v' h5 => ?_) (fun q m' h => ?_) fun q h j m' h2 h3 h4 => ?_
+    e6 e7 (fun a b m' g h1 h2 l' h3 h4 w v' h5 => ?_) (fun q m' h => ?_) (fun q h j m' h2 h3 h4 => ?_)
+    (M.tallied.recv he rfl e9 e10)
   · have ha : a ≠ n := by
       rintro rfl
       obtain ⟨_, _, _, h1⟩ := h1
@@ -179,6 +204,7 @@ theorem Meet.crash (M : Meet x n s) (he : x.event n = some .crash) : Meet x (n +
     rcases Nat.lt_succ_iff_lt_or_eq.mp h1 with h4 | rfl
     · exact ⟨n, h4, Nat.lt_succ_self n, .inl he⟩
     · cases he.symm.trans h2
+  tallied := .crash (.inl he) rfl rfl
 
 /-- Every word of a cell has a last value. -/
 theorem Execution.Newest.exists (x : Execution) {a l : Nat} : ∀ {N : Nat}, a < N → ∃ w v, x.Newest a l N w v := by
@@ -219,14 +245,17 @@ theorem Meet.empty (x : Execution) : Meet x 0 (State.empty x.domain0 none) where
   word _ _ _ _ _ h := absurd h.lt (Nat.not_lt_zero _)
   told _ _ h := by cases h
   silent _ _ _ _ h := absurd h (Nat.not_lt_zero _)
+  tallied := .empty rfl rfl
 
 /-- An event of the outside that is no allocation and no crash changes nothing `Meet` says. -/
 theorem Meet.beside (S : Solo x hw) (M : Meet x n s) {e : Ev} (he : x.event n = some e) (ho : ¬ e.Of 0)
     (ha : ∀ c b m g o l k pu d ly sh, e ≠ .alloc c b m g o l k pu d ly sh) : Meet x (n + 1) s := by
   have K := Execution.Still.of_other he ho
-  refine M.idle ⟨K.up, K.mine, K.puts, fun b g h => ?_, fun m h => ?_, fun cs b => ?_⟩
+  refine M.idle ⟨K.up, K.mine, K.puts, fun b g h => ?_, fun m h => ?_, fun q h => ?_, fun cs b => ?_⟩
   · obtain ⟨_, _, _, h, -⟩ := S.frees h
     exact K.free _ _ _ h
+  · cases he.symm.trans h
+    exact ho (.inl ⟨rfl, rfl⟩)
   · cases he.symm.trans h
     exact ho (.inl ⟨rfl, rfl⟩)
   · rw [he]

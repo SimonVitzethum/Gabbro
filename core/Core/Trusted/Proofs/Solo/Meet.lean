@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.Solo.Change
+public import Core.Trusted.Proofs.Solo.Tally
 
 /-
   A state of A that has followed the first events of a solo execution of B (`Meet`): the same cells, the words of the
@@ -37,12 +38,13 @@ structure Meet (x : Execution) (n : Nat) (s : State) : Prop where
   told : ∀ q m, newestReceived s 0 q = some m → x.Told n q (toMessage m)
   silent : ∀ q, newestReceived s 0 q = none → ∀ j m, j < n → x.event j = some (.recv 0 m) → m.qid = q →
     ∃ k, j < k ∧ k < n ∧ x.Down k
+  tallied : Tallied x n s
 
 /-- Only what `Meet` reads matters. -/
 theorem Meet.congr (M : Meet x n s) (h1 : s'.started 0 = s.started 0) (h2 : s'.durRegion = s.durRegion)
     (h3 : s'.dom = s.dom) (h4 : s'.startDom = s.startDom) (h5 : s'.shapeLab = s.shapeLab)
     (h6 : s'.freshFree = s.freshFree) (h7 : s'.cells = s.cells) (h8 : s'.word = s.word)
-    (h9 : s'.received = s.received) : Meet x n s' where
+    (h9 : s'.received = s.received) (h10 : s'.askedBy = s.askedBy) : Meet x n s' where
   started := h1.trans M.started
   dur := h2.trans M.dur
   dom := by rw [h3]; exact M.dom
@@ -55,6 +57,7 @@ theorem Meet.congr (M : Meet x n s) (h1 : s'.started 0 = s.started 0) (h2 : s'.d
   word := by rw [h8]; exact M.word
   told q m := by unfold newestReceived; rw [h9]; exact M.told q m
   silent q := by unfold newestReceived; rw [h9]; exact M.silent q
+  tallied := M.tallied.congr h9 h10
 
 /-- What event `n` is not, for the parts of `Meet` it keeps. -/
 theorem Execution.Alive.back {a b g : Nat} (h : x.Alive a b g (n + 1)) (ha : a ≠ n) : x.Alive a b g n where
@@ -88,6 +91,7 @@ structure Execution.Idle (x : Execution) (n : Nat) : Prop where
   puts : ∀ l v, ¬ x.Puts n l v
   frees : ∀ b g, ¬ x.Frees n b g
   told : ∀ m, x.event n ≠ some (.recv 0 m)
+  asks : ∀ q, x.event n ≠ some (.ask 0 q)
   cells : ∀ cs b, Execution.cellsStep (x.event n) cs b = cs b
 
 theorem Meet.idle (M : Meet x n s) (h : x.Idle n) : Meet x (n + 1) s where
@@ -118,6 +122,7 @@ theorem Meet.idle (M : Meet x n s) (h : x.Idle n) : Meet x (n + 1) s where
     · obtain ⟨k, h6, h7, h8⟩ := M.silent q h1 j m h5 h3 h4
       exact ⟨k, h6, Nat.lt_succ_of_lt h7, h8⟩
     · exact absurd h3 (h.told m)
+  tallied := M.tallied.next h.up h.told h.asks rfl rfl
 
 /-- A new cell overlaps no cell in use. -/
 theorem Meet.vacant (S : Solo x hw) (ht : ∀ n, x.Tidy n) (M : Meet x n s) {b m g o l pu : Nat} {k : CellKind}
@@ -144,7 +149,7 @@ theorem Meet.alloc (S : Solo x hw) (ht : ∀ n, x.Tidy n) (M : Meet x n s) {c b 
     (e1 : s'.started 0 = s.started 0) (e2 : s'.durRegion = s.durRegion) (e3 : s'.dom = s.dom)
     (e4 : s'.startDom = s.startDom) (e5 : s'.shapeLab = 0) (e6 : s'.freshFree = [])
     (e7 : s'.cells = upd s.cells b (some cell)) (e8 : s'.word = fun l => if b ≤ l ∧ l < b + m then 0 else s.word l)
-    (e9 : s'.received = s.received) : Meet x (n + 1) s' := by
+    (e9 : s'.received = s.received) (e10 : s'.askedBy = s.askedBy) : Meet x (n + 1) s' := by
   have hc : x.Created n b m g o 0 k pu := .inl ⟨_, _, _, _, he⟩
   have hd : ¬ x.Down n := by rintro (h | h) <;> cases he.symm.trans h
   have hf : ∀ b g, ¬ x.Frees n b g := by rintro b g ⟨_, _, _, _, h, _⟩; cases he.symm.trans h
@@ -152,7 +157,7 @@ theorem Meet.alloc (S : Solo x hw) (ht : ∀ n, x.Tidy n) (M : Meet x n s) {c b 
   have hr : ∀ m, x.event n ≠ some (.recv 0 m) := fun m h => by cases he.symm.trans h
   refine ⟨e1.trans M.started, e2.trans M.dur, by rw [e3]; exact M.dom, by rw [e4]; exact M.startDom, e5, e6,
     fun b' c' h => ?_, fun b' => ?_, fun b' c' h h' => ?_, fun a b' m' g' h5 h6 l h7 h8 w v h9 => ?_, fun q m' h => ?_,
-    fun q h j m' h5 h6 h7 => ?_⟩
+    fun q h j m' h5 h6 h7 => ?_, M.tallied.next hd hr (fun q h => by cases he.symm.trans h) e9 e10⟩
   · rw [e7] at h
     change (if b' = b then some cell else s.cells b') = some c' at h
     split at h
@@ -218,13 +223,14 @@ theorem Meet.free (M : Meet x n s) {h : Handle} {d sh : Nat} (he : x.event n = s
     (e1 : s'.started 0 = s.started 0) (e2 : s'.durRegion = s.durRegion) (e3 : s'.dom = s.dom)
     (e4 : s'.startDom = s.startDom) (e5 : s'.shapeLab = 0) (e6 : s'.freshFree = s.freshFree)
     (e7 : s'.cells = upd s.cells h.base ((s.cells h.base).map fun c => { c with state := .freed }))
-    (e8 : s'.word = s.word) (e9 : s'.received = s.received) : Meet x (n + 1) s' := by
+    (e8 : s'.word = s.word) (e9 : s'.received = s.received) (e10 : s'.askedBy = s.askedBy) : Meet x (n + 1) s' := by
   have hd : ¬ x.Down n := by rintro (h | h) <;> cases he.symm.trans h
   have hp : ∀ l v, ¬ x.Puts n l v := by rintro l v ⟨_, _, _, h⟩; cases he.symm.trans h
   have hr : ∀ m, x.event n ≠ some (.recv 0 m) := fun m h => by cases he.symm.trans h
   refine ⟨e1.trans M.started, e2.trans M.dur, by rw [e3]; exact M.dom, by rw [e4]; exact M.startDom, e5,
     e6.trans M.fresh, fun b' c' h1 => ?_, fun b' => ?_, fun b' c' h1 h' => ?_,
-    fun a b' m' g' h5 h6 l h7 h8 w v h9 => ?_, fun q m' h1 => ?_, fun q h1 j m' h5 h6 h7 => ?_⟩
+    fun a b' m' g' h5 h6 l h7 h8 w v h9 => ?_, fun q m' h1 => ?_, fun q h1 j m' h5 h6 h7 => ?_,
+    M.tallied.next hd hr (fun q h => by cases he.symm.trans h) e9 e10⟩
   · rw [e7] at h1
     change (if b' = h.base then _ else s.cells b') = some c' at h1
     split at h1
