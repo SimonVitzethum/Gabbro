@@ -112,7 +112,8 @@ theorem reading_drainDev {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
 /-- A device write in the reading comes from incoherent DMA hardware. -/
 theorem reading_devWrite {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (horig : AllSteps (State.empty dom dR) run (Origin decl hw)) :
-    ∀ i h e, (readX dom dR ua run).event i = some (.devWrite h e) → hw.dmaCoherent = false := by
+    ∀ i h e, (readX dom dR ua run).event i = some (.devWrite h e) →
+      hw.dmaCoherent = false ∧ IsWord e.value := by
   intro i h e hi
   obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] run)[i]? = _)
   have ho := allSteps_at horig hk
@@ -121,7 +122,8 @@ theorem reading_devWrite {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     rw [hr] at ho he
     rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨hT, _⟩
     · exact hp.elim
-    · exact ho.2.1
+    · cases he
+      exact ⟨ho.2.1, ho.2.2.2.2.2.2.2.2⟩
     · cases hT
   | _ => rw [hr] at he; cases he
 

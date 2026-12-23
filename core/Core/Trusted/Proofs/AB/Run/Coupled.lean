@@ -119,7 +119,7 @@ theorem allocFresh_pinned (hx : ExecutionOfFrom code hw outside device clearance
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h1, _⟩ := hx
   obtain ⟨evs, h2, _, h3⟩ := h1 c
   rcases h3 ho _ (h2.1 i _ h (.inl ⟨rfl, rfl⟩)) with ⟨_, h4⟩ | ⟨_, _, h4, _⟩ | ⟨_, _, h4, _⟩ | h4 | h4 |
-    ⟨_, _, _, _, _, _, h4, _⟩ | ⟨_, _, _, _, _, _, _, h4, h7, _, _, _, _, _, _, _, h5, h6⟩ | ⟨_, _, _, h4, _⟩ |
+    ⟨_, _, _, _, _, _, h4, _⟩ | ⟨_, _, _, _, _, _, _, h4, h7, _, _, _, _, _, _, _, _, h5, h6⟩ | ⟨_, _, _, h4, _⟩ |
     ⟨_, _, _, h4, _⟩ | ⟨_, _, _, h4, _⟩ | ⟨_, _, h4⟩ | ⟨_, h4⟩ <;> cases h4
   exact ⟨h5, h6, h7⟩
 

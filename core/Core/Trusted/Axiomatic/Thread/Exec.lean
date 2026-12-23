@@ -8,32 +8,32 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
 
-/-- `x` is an execution of `code` in B on `hw` from entry controls `t0` and start image `img`/`ua0`: every context
-    follows the code from its start control, again after every crash from a `RestartTCtlOk` control (a context other
-    than `0` only after a spawn since the last crash; a forced-out context does nothing until the next crash but receive
-    answers, and, forced out between two instructions, its last event before the exit, answers aside, ends an
-    instruction with its touch, is a transient run, a hardware register change or a crash), outside parties write (a
-    confined one only through held writable handles, or a stale translation it kept, on its cell's pages; row 13, else
-    queued as `devWrite`; a drain of a queued write needs a newest pending device write at its word, as in A, or names
-    any one pending device write (`drainDevTo`), landing its value or, without row 11, a value torn between the old word
-    and it), touch shared timing cells, preempt only without row 22 — except that the bus side of a device takes the
-    device over at any time, with its handles —, reach no key cell through a live translation, and grant/share only to
-    non-device parties; faults and crashes only as `hw` allows; the runtime holds; handoff is canonical. The start image
-    seeds first reads and the crash image (`img`) and timing fold (`ua0`), both zero at the canonical start; an outside
-    access records its cell's slot pair, else free, as in A. -/
+/-- `v` is what one word of memory holds. Whatever the outside puts into memory is that, and any such number may be. -/
+def IsWord (v : Nat) : Prop := v < 2 ^ 64
+/-- `x` is an execution of `code` in B on `hw` from entry controls `t0` and start image `img`/`ua0`. Every context
+    follows the code from its start control, again after every crash from a `RestartTCtlOk` control (one other than `0`
+    only after a spawn since the last crash; a forced-out one only receives answers until the next crash and, forced out
+    between two instructions, its last event before, answers aside, ends an instruction with its touch, is a transient
+    run, a hardware register change or a crash). Outside parties write words (a confined one only through held writable
+    handles or a stale translation, on its cell's pages; without row 13 queued as `devWrite`; a drain lands the newest
+    pending device write at its word or, as `drainDevTo`, any one, without row 11 torn with the old word), touch shared
+    timing cells, preempt only without row 22 — but the bus side of a device takes the device over at any time, with its
+    handles —, reach no key cell through a live translation, and grant/share only to non-device parties. Faults and
+    crashes only as `hw` allows; the runtime holds; handoff is canonical. `img` seeds first reads and the crash image,
+    `ua0` the timing fold; an outside access records its cell's slot pair, else free. -/
 def ExecutionOfFrom (code : Code) (hw : Hw) (outside device : Ctx → Bool) (clearance : Ctx → Nat)
     (dom0 : Ctx → Nat) (t0 : Ctx → TCtl) (img ua0 : Nat → Nat) (x : Execution) : Prop :=
   x.img0 = img ∧ x.ua0 = ua0 ∧ x.WellFormed ∧ x.domain0 = dom0 ∧ Runtime x ∧
     (∀ i l v, x.event i = some (.fault l v) → hw.faults = true ∨ hw.stableHw = false) ∧
-  (∀ i l v, x.event i = some (.undRead l v) → hw.noUndeclaredAccess = false ∧ v < 2 ^ 64) ∧
-  (∀ i l v, x.event i = some (.undWrite l v) → hw.noUndeclaredAccess = false ∧ v < 2 ^ 64) ∧
+  (∀ i l v, x.event i = some (.undRead l v) → hw.noUndeclaredAccess = false ∧ l < 2 ^ 64 ∧ v < 2 ^ 64) ∧
+  (∀ i l v, x.event i = some (.undWrite l v) → hw.noUndeclaredAccess = false ∧ l < 2 ^ 64 ∧ IsWord v) ∧
   (∀ i c pc r v h npc, x.event i = some (.undSet c pc r v h npc) →
     hw.noUndeclaredAccess = false ∧ outside c = false ∧ v < 2 ^ 64 ∧ npc < 2 ^ 64) ∧
   (∀ i c r v, x.event i = some (.undRegRead c r v) → hw.noUndeclaredAccess = false ∧ v < 2 ^ 64) ∧
   (∀ i vp ps sz, x.event i = some (.aliasPage vp ps sz) → hw.residentPrivate = false ∧ vp ≠ ps ∧
     0 < sz ∧ vp + sz ≤ 2 ^ 64 ∧ ps + sz ≤ 2 ^ 64) ∧
-  (∀ i l v, x.event i = some (.copyOut l v) → hw.residentPrivate = false ∧ v < 2 ^ 64) ∧
-  (∀ i l v, x.event i = some (.physObs l v) → hw.noPhysicalObservation = false ∧ v < 2 ^ 64) ∧
+  (∀ i l v, x.event i = some (.copyOut l v) → hw.residentPrivate = false ∧ l < 2 ^ 64 ∧ v < 2 ^ 64) ∧
+  (∀ i l v, x.event i = some (.physObs l v) → hw.noPhysicalObservation = false ∧ l < 2 ^ 64 ∧ v < 2 ^ 64) ∧
   (∀ i c pc nxt, x.event i = some (.physObsCF c pc nxt) → hw.noPhysicalObservation = false ∧ nxt < 2 ^ 64) ∧
   (∀ i, x.event i = some .restore → hw.noRestore = false) ∧
   (∀ i, x.event i = some .fork → hw.noRestore = false) ∧
@@ -51,12 +51,12 @@ def ExecutionOfFrom (code : Code) (hw : Hw) (outside device : Ctx → Bool) (cle
   (∀ i l, x.event i = some (.drainDev l) → hw.dmaCoherent = false ∧
     ∃ w h e, newestDevWriteAt x.event l w i h e) ∧
   (∀ i h e v, x.event i = some (.drainDevTo h e v) → hw.dmaCoherent = false ∧
-    (∃ w, pendingDevWriteAt x.event e.loc w i h e) ∧ e.kind = .write ∧ e.value < 2 ^ 64 ∧
-    v < 2 ^ 64 ∧ (hw.persistAtomic8 = true → v = e.value) ∧
+    (∃ w, pendingDevWriteAt x.event e.loc w i h e) ∧ e.kind = .write ∧ IsWord e.value ∧
+    IsWord v ∧ (hw.persistAtomic8 = true → v = e.value) ∧
     (hw.persistAtomic8 = false → Execution.TornOf
       (fun a => (∃ u, visibleUpdate x.durRegion (x.upTo i) e.loc = some u ∧ x.UpdateValue u e.loc a) ∨
         (visibleUpdate x.durRegion (x.upTo i) e.loc = none ∧ a = x.seedVal e.loc) ∨ a = e.value) v)) ∧
-  (∀ i h e, x.event i = some (.devWrite h e) → hw.dmaCoherent = false) ∧
+  (∀ i h e, x.event i = some (.devWrite h e) → hw.dmaCoherent = false ∧ IsWord e.value) ∧
   (∀ c, ∃ evs, x.EventsOf c evs ∧
     (outside c = false → Thread x code hw c (t0 c) evs ∧
       (c ≠ 0 → ∀ p ∈ evs, p.2 ≠ .crash ∧ p.2 ≠ .crashWarm → ∃ s c₀ d,
@@ -74,7 +74,7 @@ def ExecutionOfFrom (code : Code) (hw : Hw) (outside device : Ctx → Bool) (cle
     (outside c = true → ∀ p ∈ evs, (∃ m, p.2 = .recv c m) ∨ (∃ h e, p.2 = .access h e none 0 ∧
       (e.kind = .write ∨ e.kind = .read) ∧ e.order = .rlx ∧ e.label = 0 ∧
       (e.kind = .read → ReadValue x e.loc e.rf e.value) ∧
-      (e.kind = .write → hw.dmaCoherent = true) ∧
+      (e.kind = .write → hw.dmaCoherent = true) ∧ IsWord e.value ∧
         (hw.confined c = true → (x.Holds c h p.1 ∨ x.StaleBefore hw c h p.1) ∧
           (e.kind = .write → h.write = true) ∧
         ((∀ r c' h' shp, r < p.1 → x.event r = some (.revoke c' h' shp) →
@@ -113,7 +113,7 @@ def ExecutionOfFrom (code : Code) (hw : Hw) (outside device : Ctx → Bool) (cle
       (∃ base size gen owner label purpose content,
         p.2 = .allocFresh c base size gen owner label .data purpose 0 (rawLayout size) label content ∧
         hw.zeroesFresh = false ∧ c < 2 ^ 64 ∧
-        (∀ b n, x.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧
+        (∀ b n, x.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧ (∀ l, IsWord (content l)) ∧
         0 < size ∧ base % hw.pageWords = 0 ∧ size % hw.pageWords = 0 ∧ base + size ≤ 2 ^ 64 ∧
         gen = ((x.cellsAt p.1 base).elim 0 fun c => c.2.1 + 1) ∧ label = clearance c ∧ owner = dom0 c) ∨
       (∃ d h shp, p.2 = .grant c d h none shp ∧ device d = false ∧ shp = clearance c ∧

@@ -75,12 +75,13 @@ theorem Ported.outsideAct {hw hw' : Hw} (W : SameWorld hw hw') {outside device :
     {clearance dom0 : Ctx → Nat} {c : Ctx} {i : Nat} {e : Ev} (hs : Simple e)
     (H : OutsideAct x hw outside device clearance dom0 c (g i, e)) :
     OutsideAct y hw' outside device clearance dom0 c (i, timed f 0 e) := by
-  rcases H with ⟨m, rfl⟩ | ⟨h, a, rfl, h1, h2, h3, h4, -, h6⟩ | ⟨_, _, rfl, -⟩ | rfl | rfl |
+  rcases H with ⟨m, rfl⟩ | ⟨h, a, rfl, h1, h2, h3, h4, -, hv, h6⟩ | ⟨_, _, rfl, -⟩ | rfl | rfl |
     ⟨base, size, gen, owner, label, purpose, rfl, -, h2, h3, h4, h5, h6, h7, h8, h9⟩ | ⟨_, _, _, _, _, _, _, rfl, -⟩ |
     ⟨d, h, shp, rfl, h1, h2, h3, h4, h5⟩ | ⟨d, h, shp, rfl, h1, h2, h3, h4, h5⟩ | ⟨_, _, _, rfl, -⟩ | ⟨l, gn, rfl⟩ |
     ⟨_, rfl⟩
   · exact .inl ⟨m, rfl⟩
-  · refine .inr (.inl ⟨h, _, rfl, h1, h2, h3, fun hr => P.readValue (h4 hr), fun _ => W.there.dma, fun hc => ?_⟩)
+  · refine .inr (.inl ⟨h, _, rfl, h1, h2, h3, fun hr => P.readValue (h4 hr), fun _ => W.there.dma, hv,
+      fun hc => ?_⟩)
     obtain ⟨h7, h8, -, n, c', size, o, lb, k, pu, du, ly, shp, h9, h10, h11, h12⟩ := h6 (by rw [W.confined]; exact hc)
     have h9 := h9.resolve_right fun ⟨_, h⟩ => (P.simple _ _ h).elim
     obtain ⟨du', h13⟩ := P.alloc_to h9

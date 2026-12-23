@@ -475,4 +475,5 @@ public import Core.Trusted.Proofs.AB.Several.Beside.Serial
 public import Core.Trusted.Proofs.AB.Several.Goal
 public import Core.Trusted.Proofs.AB.Several.Light
 public import Core.Trusted.Proofs.AB.Several.Roam
+public import Core.Trusted.Proofs.AB.Several.Rows
 public import Core.Trusted.Proofs.AB.Several.Shared

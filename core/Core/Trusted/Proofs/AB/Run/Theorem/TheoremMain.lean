@@ -147,12 +147,12 @@ theorem readX_executionOfFrom {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx �
         right
         left
         rw [hr] at ho hctx hep
-        obtain ⟨hout, hcoh2, hconf, _, hkind, horder, hrf, hlab, ha, hdur, _, _⟩ := ho
+        obtain ⟨hout, hcoh2, hconf, _, hkind, horder, hrf, hlab, ha, hdur, hword, _⟩ := ho
         have hoc : o = c := hctx
         subst hoc
         subst ha
         subst hdur
-        refine ⟨_, _, hep, hkind, horder, hlab, fun hk => ?_, fun hwk => hcoh2 hwk, fun hconfc => ?_⟩
+        refine ⟨_, _, hep, hkind, horder, hlab, fun hk => ?_, fun hwk => hcoh2 hwk, hword, fun hconfc => ?_⟩
         · have hAread : ev.kind = .read := hk
           have hfaith := allSteps_at (hg.faithful hcoh) hpl
           rw [hr] at hfaith
@@ -270,7 +270,7 @@ theorem readX_executionOfFrom {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx �
           rw [cellsAt_after dom dom _ (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) p.1 (Nat.le_of_lt hpl) base]
           cases hc : ((State.empty dom dR).after ((emitted CEv.emit es).take p.1)).cells base <;> rfl
         have hdomc := outside_dom_eq_dom horig hg hc (Nat.le_of_lt hpl)
-        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, _, hep, hz, hpart, ?_, hpos, hpb, hps, hbnd,
+        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, _, hep, hz, hpart, ?_, hcontent, hpos, hpb, hps, hbnd,
           ⟨hgen, hlab, hdomc⟩⟩))))))
         exact fun b n hd => hdr b n ((empty_after_durRegion _ _ _ (fun snap hmem => not_mem_restore_of_cryptoHygienic hg.cryptoHygienic snap (List.mem_of_mem_take hmem))).trans hd)
       | grant c' d cap a shp =>
