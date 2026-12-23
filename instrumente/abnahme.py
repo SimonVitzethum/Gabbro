@@ -4,20 +4,21 @@
     ./instrumente/abnahme.py [--no-build]
 
 Stages; each prints what it measured:
-  1. build:   `lake build` of `core/`. The package root runs the guards of PERFECT-MODEL §6 (`#check_core`: imports and
+  1. build:   `lake build` of `core/` from its sources: the earlier build of the package (not of Mathlib) is deleted
+              first, so nothing rests on old artifacts and every module is timed. The package root runs the guards of PERFECT-MODEL §6 (`#check_core`: imports and
               reachability, tier-1 size, pins, forbidden tokens and axioms of every declaration, fast proofs), so a
               green build includes them; they are not repeated here.
   2. budget:  `core/lakefile.toml` carries exactly the elaboration budget (PERFECT-MODEL §6.8), which no guard inside
               the build can see.
-  3. times:   the modules built in stage 1 stay below the time limit (PERFECT-MODEL §6.8); slower than the target is
-              listed as a finding.
+  3. times:   every module stays below the time limit (PERFECT-MODEL §6.8); slower than the target is listed as a
+              finding.
   4. goal:    every theorem of GOALS has exactly the type named here and depends on exactly the three standard axioms;
               the stage also says whether the whole goal `GabbroGoal` is among them.
   5. recheck: the export of `core/` is checked again by con-leche in its verified mode, the external checker proved
               in Lean never to accept a theorem of type `False`.
 
 Exit 0 green, 1 red, 2 not measured (something could not run). `--no-build` skips the stages 1 and 3."""
-import os, pathlib, re, subprocess, sys, time, tomllib
+import os, pathlib, re, shutil, subprocess, sys, time, tomllib
 
 CORE = pathlib.Path(__file__).resolve().parent.parent / "core"
 ENV = {**os.environ, "LC_ALL": "C", "LEAN_NUM_THREADS": os.environ.get("LEAN_NUM_THREADS", "8")}
@@ -51,13 +52,15 @@ def seconds(t):
 
 
 def build(log):
+    shutil.rmtree(CORE / ".lake" / "build", ignore_errors=True)
+    start = time.time()
     rc, out = run(["lake", "build"], 5400)
     log.append(out)
     jobs = re.findall(r"Build completed successfully \((\d+) jobs\)", out)
     if rc in (124, 127): return say("build", UNMEASURED, out.strip()[-200:])
     if rc or not jobs:
         return say("build", RED, f"lake build rc={rc}", [l[:300] for l in out.splitlines() if l.startswith("error")])
-    return say("build", GREEN, f"{jobs[-1]} jobs, guards included")
+    return say("build", GREEN, f"{jobs[-1]} jobs from the sources in {time.time() - start:.0f} s, guards included")
 
 
 def budget():
@@ -72,7 +75,10 @@ def times(log):
     built = [(seconds(t), m) for m, t in re.findall(r"Built (Core[\w.]*)[^(\n]*\(([^)\n]+)\)", "".join(log))]
     over = [f"{m}: {s:.0f} s" for s, m in sorted(built, reverse=True) if s > (ROOT_LIMIT if m == "Core" else LIMIT)]
     slow = [f"finding: {m}: {s:.0f} s" for s, m in sorted(built, reverse=True) if s > TARGET and m != "Core"]
-    return say("times", RED if over else GREEN, f"{len(built)} modules built now, {len(slow)} above {TARGET} s, "
+    modules = len(list(CORE.glob("Core/**/*.lean"))) + 1
+    if len({m for _, m in built}) < modules:
+        return say("times", UNMEASURED, f"only {len({m for _, m in built})} of {modules} modules have a time")
+    return say("times", RED if over else GREEN, f"{modules} modules, {len(slow)} above {TARGET} s, "
                f"{len(over)} above the limit", over or slow)
 
 
