@@ -55,15 +55,15 @@ fn read(source: &[]u8, tree: &mut arena[Formula]) -> item[Formula] else Failed {
             }
         }
     }
-    let root = waiting.pop() else { return else Failed(); }
+    let root = waiting.pop()?;
     if waiting.len > 0 { return else Failed(); }
     return root;
 }
 
 /// The last two nodes become the parts of a new one.
 fn join(operation: Operation, waiting: &mut List[item[Formula]], tree: &mut arena[Formula]) -> unit else Failed {
-    let right = waiting.pop() else { return else Failed(); }
-    let left = waiting.pop() else { return else Failed(); }
+    let right = waiting.pop()?;
+    let left = waiting.pop()?;
     waiting.push(tree.add(.pair(operation: operation, left: left, right: right))?)?;
 }
 

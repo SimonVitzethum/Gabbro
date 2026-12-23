@@ -12,14 +12,14 @@ pub const DATA: usize = 4016;
 
 /// A disk or a file. `flush` returns when everything written before it is kept.
 pub interface Blocks {
-    fn read(self: &mut Self, block: u64, target: &out [4096]u8) -> unit else Failed uses wait event;
-    fn write(self: &mut Self, block: u64, source: &[4096]u8) -> unit else Failed uses wait event;
-    fn flush(self: &mut Self) -> unit else Failed uses wait event;
+    fn read(self: &mut Self, block: u64, target: &out [4096]u8) -> unit else Failed uses of Self;
+    fn write(self: &mut Self, block: u64, source: &[4096]u8) -> unit else Failed uses of Self;
+    fn flush(self: &mut Self) -> unit else Failed uses of Self;
 }
 
 pub union LogError { full; disk(Failed); }
 
-pub interface Replay { fn entry(self: &mut Self, number: u64, data: &[DATA]u8); }
+pub interface Replay { fn entry(self: &mut Self, number: u64, data: &[DATA]u8) uses of Self; }
 
 layout Block {
     number: u64 at 0;
@@ -39,7 +39,7 @@ pub record Log {
 
 /// Gives every whole entry of the log `name` to `into`, in order, and continues after the last.
 pub fn open[D: Blocks, R: Replay](disk: &mut D, name: [32]u8, blocks: u64, into: &mut R) -> Log else Failed
-    uses wait event, random
+    uses of D, of R, random
 {
     let mut log = Log(next: 0, blocks: blocks, opened: random.public::[u64](), before: name);
     while log.next < blocks
@@ -59,7 +59,7 @@ pub fn open[D: Blocks, R: Replay](disk: &mut D, name: [32]u8, blocks: u64, into:
 }
 
 /// The number of the entry. It is kept once a `disk.flush()` after this call has returned.
-pub fn Log.append[D: Blocks](self: &mut Log, disk: &mut D, data: &[DATA]u8) -> u64 else LogError uses wait event {
+pub fn Log.append[D: Blocks](self: &mut Log, disk: &mut D, data: &[DATA]u8) -> u64 else LogError uses of D {
     if self.next == self.blocks { return else .full; }
     let number = self.next;
     let mut block = Block(number: number, opened: self.opened, before: self.before, data: data.copy(), digest: [0; 32]);

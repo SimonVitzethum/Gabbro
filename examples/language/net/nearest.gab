@@ -16,7 +16,7 @@ fn look(key: u64) -> u64 else Timeout on task {
 }
 
 fn look_up(first: u64, second: u64) -> u64 else Failed on task {
-    let a = look.spawn(crew, first) else { return else Failed(); }
+    let a = look.spawn(crew, first)?;
     let b = look.spawn(crew, second) else {
         a.cancel();
         return else Failed();

@@ -4,12 +4,13 @@
 // mapping of no file; 13 is the signal for writing to a closed connection, 25 the one for a file above its limit;
 // 2 and 15 ask the program to end.
 //
-// Programs may set the bit DIT, for equal durations. On some processors it does not hold the prefetcher that follows
-// values, so nothing is said here; a build for the others adds .closable(.instruction_time).
+// Processors from version 8.1 on have .atomic_exchange, which the waiting of a socket needs. Programs may set the
+// bit DIT, for equal durations. On some processors it does not hold the prefetcher that follows values, so nothing
+// is said here; a build for the others adds .closable(.instruction_time).
 
 declare linux_aarch64: platform(
     architecture: .aarch64, byte_order: .little, boot: .hosted, system: linux,
-    has: [.unaligned_access, .monotonic_clock],
+    has: [.unaligned_access, .monotonic_clock, .atomic_exchange],
     clock: .counter(scale: .own),
     memory: .from_system(take: "mmap", arguments: [0, .bytes, 3, 0x22, 0xFFFF_FFFF, 0], give: "munmap"),
     ignored_signals: [13, 25], stop_signals: [2, 15],
