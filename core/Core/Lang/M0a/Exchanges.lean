@@ -1,0 +1,45 @@
+module
+
+public import Core.Lang.M0a.Meaning
+public import Core.Trusted.Runs.CodeTransient
+
+/-
+  The exchanges of a run of machine A with the outside, in the terms of the source: what context 0, the program, sends,
+  the questions it waits for, the memory it asks for, and what its looks for an answer find.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Lang.M0a
+
+open Gabbro.Core.Ref
+
+/-- The allocation was granted. -/
+def granted : Option Step → Bool
+  | some (.alloc ..) | some (.allocFresh ..) => true
+  | _ => false
+
+/-- What an instruction with the reference step `r` exchanges, in state `s` with the registers `l`. -/
+def shown (s : State) (l : Ctl) (r : Option Step) : Instr → List Exchange
+  | .send _ v _ c _ _ => [.send c (l.reg v)]
+  | .ask z => [.ask (l.reg z)]
+  | .allocS _ _ w .. => [.room (l.reg w) (granted r)]
+  | .take _ p => [.look (l.reg p) ((newestReceived s 0 (l.reg p)).map Msg.payload)]
+  | _ => []
+
+/-- What an event of a run exchanges. -/
+def seen (code : Code) (u : CSys) : Option CEv → List Exchange
+  | some (.act _ r ..) => (code.instr (u.ctl 0).pc).elim [] (shown u.ref (u.ctl 0) r)
+  | _ => []
+
+/-- The event is a crash, after which the program starts again. -/
+def Crash (e : Option CEv) : Prop := e = some (.env .crash) ∨ e = some (.env .crashWarm)
+
+/-- Runs of machine A without a crash, with their length and their exchanges: every step of the program, of the outside
+    and of the hardware that is no crash. -/
+inductive Goes (code : Code) (decl : Decl) (hw : Hw) : Nat → CSys → List Exchange → CSys → Prop where
+  | refl (u : CSys) : Goes code decl hw 0 u [] u
+  | step {n : Nat} {u v w : CSys} {e : Option CEv} {tr : List Exchange} : CStep code decl hw u e v → ¬ Crash e →
+      Goes code decl hw n v tr w → Goes code decl hw (n + 1) u (seen code u e ++ tr) w
+
+end Gabbro.Core.Lang.M0a

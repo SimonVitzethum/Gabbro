@@ -1,0 +1,186 @@
+module
+
+public import Core.Lang.M0a.Proofs.Image.Sim.Rel
+
+/-
+  The instructions of the lines that load, store, copy an answer and check a clause, a theorem a form.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Lang.M0a.OnS
+
+open Gabbro.Core Gabbro.Core.Ref
+
+variable {I : Img} {P : Plan I} {M : Nat} {T : Mid → Due → Pt → Prop} {u : Mid} {d : Due} {p : Pt} {R : Regs}
+  {B : Nat → Nat} {L : List (Nat × Nat)} {k : KCode} {K : List KCode} {a : Atom}
+
+/-- What a line that is no `stop` begins with. -/
+structure Starts (P : Plan I) (M : Nat) (R : Regs) (B : Nat → Nat) (L : List (Nat × Nat)) (a : Atom) (k : KCode)
+    (K : List KCode) (p : Pt) (o o' : Owed) : Prop where
+  fine : FineOn (Sound M) K R (.atom a k)
+  sound : Sound M a R
+  holds : Holds P R B L p
+  fit : Fit1 P.Is o a o'
+  owes : Owes P R p o
+  stand : Stand I p.rip (a.image I.size (ownEnd I.own) p.rip)
+  next : ∀ q : Pt, q.rip = p.rip + (a.image I.size (ownEnd I.own) p.rip).length → Follow P K o' k q.rip
+
+theorem Rel.starts (h : Rel P M ⟨R, B, L, .atom a k, K, false⟩ d p) (ha : a ≠ .stop) :
+    d = .no ∧ ∃ o o', Starts P M R B L a k K p o o' := by
+  obtain ⟨rfl, _, hf, ⟨o, hF, hO⟩, hH⟩ := h
+  obtain ⟨o', h1, ht⟩ := hF.here.typed
+  obtain ⟨h2, h3⟩ := stand_app.mp hF.here.stand
+  refine ⟨rfl, o, o', hf, hf.here, hH, h1, hO, h2, fun q hq => ?_⟩
+  rw [hq]
+  refine Follow.past (m := .atom a k) ⟨h3, ht⟩ ?_ (fun h => h.resolve_left ha) hF
+  exact (Nat.add_assoc _ _ _).trans (congrArg (p.rip + ·) (List.length_append (as := a.image I.size _ p.rip)).symm)
+
+/-- Every word a program has lies below `2 ^ 47`. -/
+theorem word_addr {l : Nat} (h : l < mapWords) : 8 * l < 2 ^ 64 :=
+  Nat.lt_of_lt_of_le (Nat.mul_lt_mul_of_pos_left h (Nat.succ_pos 7)) (Nat.le_of_ble_eq_true rfl)
+
+/-- The address of a word of a cell. -/
+theorem word_leads {c i : Nat} {ws : List Nat} (hH : Holds P R B L p) (hc : R.arr c = some ws) (hi : P.Is i .num)
+    (hl : R.num i < ws.length) (hs : Stand I p.rip (plain (wordAt c i)))
+    (hn : ∀ q, Frame I P.tmp p q → q.rip = p.rip + 5 → q.reg .rax = 8 * (B c + R.num i) → Leads I T u .no q) :
+    Leads I T u .no p := by
+  have hC := hH.cell c ws hc
+  have hr := hH.rooms _ hC.room
+  dsimp only at hr
+  have ha : B c + R.num i < mapWords := Nat.lt_of_lt_of_le (Nat.add_lt_add_left hl _) hr.2.2.1
+  have hb := word_addr ha
+  have hb1 : 8 * B c < 2 ^ 64 := Nat.lt_of_le_of_lt (Nat.mul_le_mul_left 8 (Nat.le_add_right _ _)) hb
+  have hb2 : R.num i * 8 < 2 ^ 64 := by
+    rw [Nat.mul_comm]
+    exact Nat.lt_of_le_of_lt (Nat.mul_le_mul_left 8 (Nat.le_add_left _ _)) hb
+  refine fetch_leads (t := P.tmp) hH.fixed hC.is.placed rfl hC.at_ hb1 hs.1 fun q1 k1 r1 e1 _ => ?_
+  have hH1 := hH.frame k1
+  refine fetch_leads (t := P.tmp) hH1.fixed hi.placed rfl (hH1.num i hi) (hH.words.num i) (by rw [r1]; exact hs.2.1)
+    fun q2 k2 r2 e2 f2 => ?_
+  refine num_leads (t := P.tmp) rfl (by rw [r2, r1]; exact hs.2.2.1) fun q3 k3 r3 e3 f3 => ?_
+  refine alu_leads (t := P.tmp) rfl (by rw [r3, r2, r1]; exact hs.2.2.2.1) fun q4 k4 r4 e4 f4 => ?_
+  refine alu_leads (t := P.tmp) rfl (by rw [r4, r3, r2, r1]; exact hs.2.2.2.2.1) fun q5 k5 r5 e5 _ => ?_
+  refine hn q5 ((((k1.trans k2).trans k3).trans k4).trans k5) (by rw [r5, r4, r3, r2, r1]) ?_
+  rw [e5, f4 .rax nofun, f3 .rax nofun, f2 .rax nofun, e1, e4, f3 .rcx nofun, e2, e3]
+  show S.word (S.word (8 * B c + S.word (S.word (R.num i * S.word 8)))) = _
+  rw [show S.word 8 = 8 from rfl, word_small hb2, word_small hb2, Nat.mul_comm (R.num i), ← Nat.mul_add,
+    word_small hb, word_small hb]
+
+/-- The word the program reaches with it. -/
+theorem word_reaches {c i : Nat} {ws : List Nat} {m : KCode} (hH : Holds P R B L p) (hc : R.arr c = some ws)
+    (hl : R.num i < ws.length) {g : S.GReg} (hg : p.reg g = 8 * (B c + R.num i)) :
+    p.addr ⟨g, 0⟩ = 8 * (B c + R.num i) ∧ Reaches I ⟨R, B, L, m, K, false⟩ .no (p.addr ⟨g, 0⟩) := by
+  have hC := hH.cell c ws hc
+  have hr := hH.rooms _ hC.room
+  have ha : p.addr ⟨g, 0⟩ = 8 * (B c + R.num i) := by
+    show S.word (p.reg g + 0) = _
+    rw [hg]
+    exact word_small (word_addr (Nat.lt_of_lt_of_le (Nat.add_lt_add_left hl _) hr.2.2.1))
+  exact ⟨ha, rfl, _, ha, _, List.mem_cons_of_mem _ hC.room, Nat.le_add_right _ _, Nat.add_lt_add_left hl _⟩
+
+theorem inside_cell {c i : Nat} (h : ¬ ∀ ws, R.arr c = some ws → ws.length ≤ R.num i) :
+    ∃ ws, R.arr c = some ws ∧ R.num i < ws.length := by
+  obtain ⟨ws, h⟩ := Classical.not_forall.mp h
+  obtain ⟨h1, h2⟩ := Classical.not_imp.mp h
+  exact ⟨ws, h1, Nat.not_le.mp h2⟩
+
+/-- `rax` into a number register, as the last instruction of a line. -/
+theorem put_close {l n x v : Nat} {m : KCode} {e : Option Deed} {o' : Owed} (hf : FineOn (Sound M) K R m)
+    (hs : (⟨R, B, L, m, K, false⟩ : Mid).Step e ⟨R.set x v, B, L, k, K, false⟩) (hq : Quiet e) (ho : o' = .no)
+    {g : S.GReg} (hg : p.reg g = v) (hv : v < 2 ^ 64) (hx : P.Is x .num) (hH : Holds P R B L p)
+    (hc : I.code p.rip = some (putI x g, none)) (hr : p.rip = l + n)
+    (hF : ∀ q : Pt, q.rip = l + n + 1 → Follow P K o' k q.rip) :
+    Leads I (Next P M l) ⟨R, B, L, m, K, false⟩ .no p := by
+  subst ho
+  refine put_leads hH.fixed hx.placed hc ?_
+  rw [hg]
+  have hrip : (p.put x v).next.rip = l + n + 1 := by
+    show (p.put x v).rip + 1 = _
+    rw [put_rip, hr]
+  exact close (n := n + 1) hs hq hf (hF _ hrip) trivial ((hH.setNum hx hv).frame frame_next) hrip (Nat.succ_ne_zero _)
+
+/-- *load x a i*. -/
+theorem load_form {x c i : Nat} (h : Rel P M ⟨R, B, L, .atom (.load x c i) k, K, false⟩ d p) :
+    Leads I (Next P M p.rip) ⟨R, B, L, .atom (.load x c i) k, K, false⟩ d p := by
+  obtain ⟨rfl, o, o', h⟩ := h.starts nofun
+  obtain ⟨_, ho', hx, hi⟩ := h.fit
+  obtain ⟨ws, hc, hl⟩ := inside_cell h.sound.1
+  obtain ⟨h1, h2⟩ := stand_plain.mp h.stand
+  have hw := List.getElem?_eq_getElem hl
+  have hv : ws[R.num i] < 2 ^ 64 := h.holds.words.arr c ws hc _ (List.getElem_mem hl)
+  refine word_leads h.holds hc hi hl h1 fun q k1 r1 e1 => ?_
+  have hH := h.holds.frame k1
+  obtain ⟨h3, h4⟩ := word_reaches (K := K) (m := .atom (.load x c i) k) hH hc hl e1
+  refine .take (.go (i := .load .rax ⟨.rax, 0⟩) (by rw [r1]; exact h2.1) rfl h4 fun _ => ?_)
+  show Leads I _ _ .no (q.set .rax (S.read64 q.view (q.addr ⟨.rax, 0⟩))).next
+  rw [h3]
+  have he : S.read64 q.view (8 * (B c + R.num i)) = ws[R.num i] := (hH.cell c ws hc).words _ _ hw
+  rw [he]
+  refine put_close (n := 6) h.fine (.load hc hw) trivial ho' (g := .rax) (word_small hv) hv hx
+    (hH.frame ((frame_set rfl _).trans frame_next)) ?_ ?_ h.next
+  · show I.code (q.rip + 1) = _
+    rw [r1]; exact h2.2.1
+  · show q.rip + 1 = _
+    rw [r1]
+
+/-- *msgPayload x m*. -/
+theorem payload_form {x m : Nat} (h : Rel P M ⟨R, B, L, .atom (.payload x m) k, K, false⟩ d p) :
+    Leads I (Next P M p.rip) ⟨R, B, L, .atom (.payload x m) k, K, false⟩ d p := by
+  obtain ⟨rfl, o, o', h⟩ := h.starts nofun
+  obtain ⟨_, ho', hx, hm⟩ := h.fit
+  have hv : (R.msg m).getD 0 < 2 ^ 64 := by
+    cases hw : R.msg m with
+    | none => exact Nat.two_pow_pos 64
+    | some w => exact h.holds.words.msg m w hw
+  refine fetch_leads (t := P.tmp) h.holds.fixed hm.placed rfl (h.holds.msg m hm) hv h.stand.1 fun q k1 r1 e1 _ => ?_
+  exact put_close (n := 1) h.fine .payload trivial ho' e1 hv hx (h.holds.frame k1)
+    (by rw [r1]; exact h.stand.2.1) r1 h.next
+
+/-- *msgPresent h m*, the line after the look. -/
+theorem present_form {x m : Nat} (h : Rel P M ⟨R, B, L, .atom (.present x m) k, K, false⟩ d p) :
+    Leads I (Next P M p.rip) ⟨R, B, L, .atom (.present x m) k, K, false⟩ d p := by
+  obtain ⟨rfl, o, o', h⟩ := h.starts nofun
+  obtain ⟨ho, ho', hx⟩ := h.fit
+  have hO := h.owes
+  rw [ho] at hO
+  exact put_close (n := 0) h.fine .present trivial ho' hO (by split <;> exact Nat.le_of_ble_eq_true rfl) hx h.holds
+    h.stand.1 rfl h.next
+
+/-- *store a i v*. -/
+theorem store_form {c i v : Nat} (h : Rel P M ⟨R, B, L, .atom (.store c i v) k, K, false⟩ d p) :
+    Leads I (Next P M p.rip) ⟨R, B, L, .atom (.store c i v) k, K, false⟩ d p := by
+  obtain ⟨rfl, o, o', h⟩ := h.starts nofun
+  obtain ⟨_, ho', hi, hv⟩ := h.fit
+  subst ho'
+  obtain ⟨ws, hc, hl⟩ := inside_cell h.sound.1
+  obtain ⟨h1, h2⟩ := stand_plain.mp h.stand
+  have hb := h.holds.words.num v
+  refine word_leads h.holds hc hi hl h1 fun q k1 r1 e1 => ?_
+  have hH := h.holds.frame k1
+  refine fetch_leads (t := P.tmp) hH.fixed hv.placed rfl (hH.num v hv) hb (by rw [r1]; exact h2.1)
+    fun q2 k2 r2 e2 f2 => ?_
+  have hH2 := hH.frame k2
+  obtain ⟨h3, h4⟩ := word_reaches (K := K) (m := .atom (.store c i v) k) hH2 hc hl ((f2 .rax nofun).trans e1)
+  refine .take (.go (i := .store ⟨.rax, 0⟩ .rcx) (by rw [r2, r1]; exact h2.2.1) rfl h4 fun _ => ?_)
+  show Leads I _ _ .no { q2.next with view := S.Pending.apply ⟨q2.addr ⟨.rax, 0⟩, S.bytesOf (q2.reg .rcx)⟩ q2.view }
+  rw [h3, e2]
+  have hr : q2.next.rip = p.rip + 7 := by show q2.rip + 1 = _; rw [r2, r1]
+  exact close (n := 7) (.store hc hl) trivial h.fine (h.next _ hr) trivial
+    ((hH2.write hc hl hb).frame (.of (fun _ _ => rfl) rfl rfl)) hr (Nat.succ_ne_zero _)
+
+/-- *assert r*. -/
+theorem assert_form {r : Nat} (h : Rel P M ⟨R, B, L, .atom (.assert r) k, K, false⟩ d p) :
+    Leads I (Next P M p.rip) ⟨R, B, L, .atom (.assert r) k, K, false⟩ d p := by
+  obtain ⟨rfl, o, o', h⟩ := h.starts nofun
+  obtain ⟨_, ho', hr⟩ := h.fit
+  subst ho'
+  refine fetch_leads (t := P.tmp) h.holds.fixed hr.placed rfl (h.holds.num r hr) (h.holds.words.num r) h.stand.1
+    fun q k1 r1 e1 _ => ?_
+  have hs : (⟨R, B, L, .atom (.assert r) k, K, false⟩ : Mid).Step (some .held) ⟨R, B, L, k, K, false⟩ := .held h.sound.1
+  have hrip : (q.set .rax 0).next.rip = p.rip + 2 := congrArg (· + 1) r1
+  refine .take (.held (r := .rax) (by rw [r1]; exact h.stand.2.1) (by rw [e1]; exact h.sound.1) hs ?_)
+  exact close' (n := 2) (hs.fine h.fine rfl) (h.next _ hrip) trivial
+    (h.holds.frame (k1.trans ((frame_set rfl _).trans frame_next))) hrip (Nat.succ_ne_zero _)
+
+end Gabbro.Core.Lang.M0a.OnS

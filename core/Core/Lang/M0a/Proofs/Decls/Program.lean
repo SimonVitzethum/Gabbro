@@ -1,0 +1,206 @@
+module
+
+public import Core.Lang.M0a.Raise
+public import Core.Lang.M0a.Proofs.Decls.Rows
+public import Core.Lang.M0a.Proofs.Place.Reads
+
+/-
+  An accepted core text is the text of a program in order, and it is well formed.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Lang.M0a
+
+open Gabbro.Core.Ref
+
+theorem need_ok {b : Bool} {e : Refusal} {u : Unit} (h : need b e = .ok u) : b = true := by
+  cases b with
+  | true => rfl
+  | false => cases h
+
+theorem bind_ok {α β : Type} {x : Res α} {f : α → Res β} {b : β} (h : (x >>= f) = .ok b) :
+    ∃ a, x = .ok a ∧ f a = .ok b := by
+  cases x with
+  | ok a => exact ⟨a, rfl, h⟩
+  | error e => cases h
+
+theorem forM_ok {α : Type} {f : α → Res Unit} : ∀ {l : List α} {u : Unit}, l.forM f = .ok u →
+    ∀ x ∈ l, f x = .ok ()
+  | [], _, _, x, hx => by cases hx
+  | a :: l, u, h, x, hx => by
+    obtain ⟨_, h1, h2⟩ := bind_ok (x := f a) (f := fun _ => l.forM f) h
+    rcases List.mem_cons.mp hx with rfl | hx
+    · exact h1
+    · exact forM_ok h2 x hx
+
+/-- What the checker found: the program is in order, a host can map its memory, and its text is not too long. -/
+structure Prog.Ok (p : Prog) : Prop where
+  accept : p.accept = .ok ()
+  short : p.text.toList.length ≤ textLimit
+
+/-- An accepted text is the text of a program in order. -/
+theorem accepts_program {text : String} (h : accepts text = true) : ∃ p : Prog, p.Ok ∧ p.text = text := by
+  rw [accepts, Option.any_eq_true] at h
+  obtain ⟨p, _, h⟩ := h
+  rw [Prog.fitsText, Bool.and_eq_true, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h
+  obtain ⟨⟨h1, h2⟩, h3⟩ := h
+  refine ⟨p, ⟨?_, by rw [h2]; exact h3⟩, h2⟩
+  cases ha : p.accept with
+  | ok u => rfl
+  | error e => rw [ha] at h1; cases h1
+
+theorem joinLines_length : ∀ {ls : List (List Char)}, (∀ l ∈ ls, l ≠ []) → ls.length ≤ (joinLines ls).length
+  | [], _ => Nat.le_refl _
+  | l :: ls, h => by
+    have ih := joinLines_length fun x hx => h x (List.mem_cons_of_mem l hx)
+    have hl := List.length_pos_iff.mpr (h l List.mem_cons_self)
+    rw [joinLines, List.length_append, List.length_cons]
+    split
+    · rename_i he
+      rw [List.isEmpty_iff.mp he, List.length_nil]
+      omega
+    · rw [List.length_cons]
+      omega
+
+theorem length_front (limit parties : Nat) (links questions : List Nat) :
+    parties + links.length ≤ (headerLines limit parties links questions).length := by
+  have h : ∀ ps : List Nat, ps.length ≤
+      (ps.flatMap fun p => [HLine.outside p 0, .domain p p, .confined p]).length := by
+    intro ps
+    induction ps with
+    | nil => exact Nat.le_refl _
+    | cons p ps ih =>
+      rw [List.flatMap_cons, List.length_append, List.length_cons, List.length_cons]
+      omega
+  have h := h ((List.range parties).map (· + 1))
+  rw [List.length_map, List.length_range] at h
+  rw [headerLines_eq, List.length_append, headFront, List.length_append, List.length_append, List.length_append,
+    List.length_map (as := List.zip _ _), List.length_zip, List.length_map, List.length_range,
+    Nat.min_self]
+  omega
+
+theorem coreText_length (h : List HLine) (k : KCode) : h.length + k.lines.length ≤ (coreText h k).toList.length := by
+  rw [coreText_toList]
+  refine Nat.le_trans (Nat.le_of_eq ?_) (joinLines_length coreLines_ne)
+  rw [coreLines, List.length_append, List.length_map, List.length_map]
+
+theorem textLimit_lt : textLimit < 2 ^ 64 ∧ 32 * textLimit < 2 ^ 64 := by
+  refine ⟨Nat.pow_lt_pow_right Nat.one_lt_two (by omega), ?_⟩
+  show 2 ^ 5 * 2 ^ 24 < 2 ^ 64
+  rw [← Nat.pow_add]
+  exact Nat.pow_lt_pow_right Nat.one_lt_two (by omega)
+
+section program
+
+variable {p : Prog}
+
+theorem Prog.code_whole : p.code = p.lowBody.1.whole := rfl
+
+theorem Prog.headLines_eq : p.headLines =
+    headerLines p.limit p.parties.length (p.links.map fun l => p.partyNumber l.party) p.questionNumbers := rfl
+
+theorem question_link {q : Nat} (h : q ∈ p.questionNumbers) : 1 ≤ q ∧ q ≤ p.links.length := by
+  obtain ⟨x, hx, h⟩ := List.mem_filterMap.mp h
+  split at h
+  · cases h
+    exact mem_numbers (List.of_mem_zip hx).1
+  · cases h
+
+variable (hp : p.Ok)
+
+include hp
+
+/-- The memory of an accepted program is no more than a host can map. -/
+theorem Prog.Ok.mapped : p.limit ≤ hostWords := by
+  obtain ⟨_, _, h⟩ := bind_ok hp.accept
+  exact decide_eq_true_eq.mp (need_ok h)
+
+theorem Prog.Ok.limit : p.limit < 2 ^ 64 := Nat.lt_of_le_of_lt hp.mapped (Nat.le_of_ble_eq_true rfl)
+
+/-- The parts of the check. -/
+theorem Prog.Ok.checked : p.header = .ok () ∧ ∃ ways, p.body.check p.decls .start = .ok ways ∧
+    ways.all (fun w => w.vars.all fun s => !s.living) = true := by
+  obtain ⟨_, h, _⟩ := bind_ok hp.accept
+  obtain ⟨ways, h1, h⟩ := bind_ok h
+  obtain ⟨_, h2, h⟩ := bind_ok h
+  exact ⟨h, ways, h1, need_ok h2⟩
+
+theorem Prog.Ok.linked : ∀ l ∈ p.links, l.party ∈ p.parties := by
+  have h := hp.checked.1
+  obtain ⟨_, _, h⟩ := bind_ok h
+  obtain ⟨_, _, h⟩ := bind_ok h
+  obtain ⟨_, _, h⟩ := bind_ok h
+  obtain ⟨_, _, h⟩ := bind_ok h
+  obtain ⟨_, h, _⟩ := bind_ok h
+  intro l hl
+  exact List.contains_iff_mem.mp (need_ok (forM_ok h l hl))
+
+theorem Prog.Ok.head : HeadFits p.limit p.parties.length (p.links.map fun l => p.partyNumber l.party)
+    p.questionNumbers := by
+  have h1 := length_front p.limit p.parties.length (p.links.map fun l => p.partyNumber l.party) p.questionNumbers
+  have h2 := coreText_length p.headLines p.code
+  have h3 := hp.short
+  rw [show p.text = coreText p.headLines p.code from rfl] at h3
+  rw [← Prog.headLines_eq] at h1
+  have h4 : p.headLines.length ≤ textLimit := by omega
+  have h5 : p.parties.length ≤ textLimit := by omega
+  refine ⟨hp.limit, Nat.lt_of_le_of_lt (Nat.mul_le_mul_left 32 h5) textLimit_lt.2,
+    Nat.lt_of_le_of_lt (by omega) textLimit_lt.1, Nat.lt_of_le_of_lt h4 textLimit_lt.1, fun q hq => ?_, fun q hq => ?_⟩
+  · obtain ⟨l, hl, rfl⟩ := List.mem_map.mp hq
+    refine ⟨Nat.succ_pos _, ?_⟩
+    exact List.findIdx_lt_length_of_exists ⟨_, hp.linked l hl, beq_self_eq_true _⟩
+  · rw [List.length_map]
+    exact question_link hq
+
+/-- The text of a program in order is well formed. -/
+theorem Prog.Ok.wellFormed : WellFormedText p.text := by
+  have hf := hp.head
+  have hh : p.headLines ≠ [] := headerLines_ne
+  have hl : p.code.lines ≠ [] := by
+    intro h
+    have h1 := length_forms p.code
+    rw [KCode.forms, h, Prog.code_whole, KCode.whole, len_app] at h1
+    exact Nat.succ_ne_zero _ h1.symm
+  have hd : DeclsWellFormed p.text := declsWellFormed_core hf hl
+  refine ⟨strip?_core _ _, ascii_core _ _, hd, fun i f hi => ?_, fun c l hc => ?_⟩
+  · by_cases h : i < headerLen p.text
+    · exact .inl h
+    · rw [show headerLen p.text = p.headLines.length from headerLen_core hh _] at h
+      refine .inr ⟨lineReads_core hh p.lowBody.1 (Nat.not_lt.mp h) hi, ?_⟩
+      rw [show lineForms p.text = _ from lineForms_core hh _, List.getElem?_append_right (by
+        rw [List.length_map]
+        exact Nat.not_lt.mp h), List.getElem?_map] at hi
+      obtain ⟨l, _, rfl⟩ := Option.map_eq_some_iff.mp hi
+      exact namesRead_form l
+  · obtain ⟨d, hd, hc⟩ := List.mem_filterMap.mp hc
+    have hs := shape_decls (k := p.code) (limit := p.limit) (parties := p.parties.length)
+      (links := p.links.map fun l => p.partyNumber l.party) (questions := p.questionNumbers) (d := d) (by
+        obtain ⟨o, ho, he⟩ := List.mem_filterMap.mp hd
+        rw [show o = some d from he] at ho
+        exact ho)
+    cases d with
+    | entry c' l' =>
+      cases hc
+      rw [hs.2, ← Prog.headLines_eq, show p.text = coreText p.headLines p.code from rfl, addrOfText_core hh]
+      exact placed_whole hh p.lowBody.1 (Nat.le_refl _) (Nat.le_add_right _ _)
+    | _ => cases hc
+
+theorem Prog.Ok.headed : Headed p.limit p.parties.length (p.links.map fun l => p.partyNumber l.party) p.questionNumbers
+    p.headLines.length p.text := by
+  intro d hd
+  obtain ⟨o, ho, he⟩ := List.mem_filterMap.mp hd
+  rw [show o = some d from he] at ho
+  exact shape_decls ho
+
+/-- Every instruction of the text of a program is one of the forms of the stage. -/
+theorem Prog.Ok.instrForm {pc : Nat} {i : Instr} (h : (elaborateText p.text).instr pc = some i) : InstrForm i := by
+  rw [show p.text = coreText p.headLines p.code from rfl, instr_core (show p.headLines ≠ [] from headerLines_ne)] at h
+  split at h
+  · cases h
+  · obtain ⟨x, hx, rfl⟩ := Option.map_eq_some_iff.mp h
+    exact instrForm_code _ _ _ _ _ x (List.mem_of_getElem? hx)
+
+end program
+
+end Gabbro.Core.Lang.M0a
