@@ -16,9 +16,6 @@ open Gabbro.Core.Ref
 /-- No run of the program goes wrong: what the checker decides. -/
 def Prog.Sound (p : Prog) : Prop := ∀ tr, ¬ p.Runs p.number tr .wrong
 
-theorem Prog.Sound_erfuellbar : ∃ p : Prog, p.Sound :=
-  ⟨⟨false, [], [], [], [], [], .ret⟩, fun _ h => by cases h with | wrong h => exact h⟩
-
 /-- The registers at the start. -/
 def Regs.zero : Regs := ⟨fun _ => 0, fun _ => none, fun _ => none⟩
 

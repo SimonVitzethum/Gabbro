@@ -1,6 +1,7 @@
 module
 
 public import Core.Lang.M0a.Exchanges
+public import Core.Lang.M0a.Proofs.Run.Served
 public import Core.Lang.M0a.Proofs.Run.World
 
 /-
@@ -34,7 +35,8 @@ theorem Near.trans {D E F : Reg → Prop} {u v w : CSys} (h : Near decl hw D u v
   ⟨h'.world, h'.ended.trans h.ended, h.kept.trans h'.kept, h.firm.trans h'.firm, h'.cap.trans h.cap,
     h'.msg.trans h.msg, fun q hq => (h'.reg q fun h => hq (he q h)).trans (h.reg q fun h => hq (hd q h))⟩
 
-theorem Near.weaken {D F : Reg → Prop} {u v : CSys} (h : Near decl hw D u v) (hd : ∀ q, D q → F q) : Near decl hw F u v :=
+theorem Near.weaken {D F : Reg → Prop} {u v : CSys} (h : Near decl hw D u v)
+    (hd : ∀ q, D q → F q) : Near decl hw F u v :=
   ⟨h.world, h.ended, h.kept, h.firm, h.cap, h.msg, fun q hq => h.reg q fun h => hq (hd q h)⟩
 
 /-- Context 0 executes instruction `i` between `u` and `v`, with the exchanges `tr`. -/
@@ -126,7 +128,9 @@ theorem act_step {u : CSys} {i : Instr} {r : Nat → Option Step} {l : Ctl} (hc 
     (hu : World decl hw.pageWords u.ref) (he : u.ref.ended 0 = false) (hi : code.instr (u.ctl 0).pc = some i)
     (h : ∀ d tl, Exec hw u.ref 0 ((u.ctl 0).atJoin code) d tl i (r d) l) :
     ∃ v d rd, Goes code decl hw 1 u (shown u.ref (u.ctl 0) (r d) i) v ∧
-      Acts code hw u i (shown u.ref (u.ctl 0) (r d) i) v ∧ v.ref = Step.apply (applyOpt u.ref (r d)) (.tick 0 d rd) := by
+      Served code decl hw u (unfound (shown u.ref (u.ctl 0) (r d) i)) v ∧
+      Acts code hw u i (shown u.ref (u.ctl 0) (r d) i) v ∧ v.ref = Step.apply (applyOpt u.ref (r d))
+          (.tick 0 d rd) := by
   have h0 : u.ref.started 0 = true := by
     rw [hu.started]
     rfl
@@ -136,8 +140,11 @@ theorem act_step {u : CSys} {i : Instr} {r : Nat → Option Step} {l : Ctl} (hc 
     cases this) hc.main h0 he hi (h _ _)
   have hg := Goes.step hs (fun h => by rcases h with h | h <;> cases h) (.refl _)
   rw [seen, hi, Option.elim, List.append_nil] at hg
+  have hv := Served.act (code := code) (ev := unfound (shown u.ref (u.ctl 0) (r _) i)) hs (exec_byMain (h _ []))
+    (fun _ hq => exec_ask (k := u.ctl 0) (h _ []) rfl hq) (fun _ _ => look_unfound) (.refl _)
+  rw [List.append_nil] at hv
   have hl : upd u.ctl 0 l 0 = l := upd_self ..
-  exact ⟨_, _, i.readsArrival, hg, ⟨_, u.wallTimeline, _, i.readsArrival,
+  exact ⟨_, _, i.readsArrival, hg, hv, ⟨_, u.wallTimeline, _, i.readsArrival,
     exec_eq (h _ _) (by show upd u.ctl 0 l 0 = l; exact hl), rfl, rfl⟩, rfl⟩
 
 /-- After its end the program shows nothing more. -/
@@ -160,6 +167,17 @@ theorem Goes.trans {n m : Nat} {u v w : CSys} {tr tr' : List Exchange} (h : Goes
   | step hs hn _ ih =>
     obtain ⟨k, hk⟩ := ih h'
     exact ⟨_, by rw [List.append_assoc]; exact .step hs hn hk⟩
+
+/-- A run with these exchanges in which the outside does nothing but answer. -/
+def Plays (code : Code) (decl : Decl) (hw : Hw) (n : Nat) (u : CSys) (tr : List Exchange) (v : CSys) : Prop :=
+  Goes code decl hw n u tr v ∧ Served code decl hw u tr v
+
+theorem Plays.refl (u : CSys) : Plays code decl hw 0 u [] u := ⟨.refl u, .refl u⟩
+
+theorem Plays.trans {n m : Nat} {u v w : CSys} {tr tr' : List Exchange} (h : Plays code decl hw n u tr v)
+    (h' : Plays code decl hw m v tr' w) : ∃ k, Plays code decl hw k u (tr ++ tr') w :=
+  let ⟨k, h1⟩ := h.1.trans h'.1
+  ⟨k, h1, h.2.trans h'.2⟩
 
 /-- Every run without a crash, event by event, is one with exchanges. -/
 theorem goes_of_reaches {u v : CSys} {es : List (Option CEv)} (h : ReachesBy (CStep code decl hw) u es v) :

@@ -83,7 +83,13 @@ guarantee rests on the content of an outside answer.
 legs of A, B and S over every run of every accepted program text, with `M.NonVacuous`. Its text is pinned by
 hash and not restated here. The statements of this section are the PROMISE it must reach: every item is a
 conjunct of `GabbroGoal` or an open step of §8 that adds one (a strengthening), and `GabbroGoal` never says
-less than an item it covers. The coverage, measured on `dev`:
+less than an item it covers.
+
+There is one exported theorem, and it is `GabbroGoal M₀`. The names `gabbro_goal`, `gabbro_ni`, `gabbro_safety`,
+`gabbro_faults`, `gabbro_compose`, `gabbro_deterministic`, `gabbro_attested`, `gabbro_dp`, `gabbro_confined`,
+`gabbro_portable` and `gabbro_sc` below are names of promises, not of further theorems: each is written out as a
+statement so that a reader can hold the goal against it. A promise is kept only when conjuncts of `GabbroGoal` say
+at least as much; M12 is reached when every one of them is. The coverage, measured on `dev`:
 
 | Promise item | Conjunct of `GabbroGoal` | State |
 |---|---|---|
@@ -102,6 +108,8 @@ less than an item it covers. The coverage, measured on `dev`:
 | `TimeIsolation` over pairs of runs | the clock prefix legs over A (`Ref.ClockPrefix`, with `noRestore`) and over B (`Axiomatic.ClockPrefix`) as conjuncts under the forced rows `32n + 1`, `32n + 2` and `14` of an `isolated n` declaration, under the fault gate (every clock reading equals the start's elapsed time of the domain plus the sum of the domain's own step/event durations strictly before the read; B start value `0`); refuted at its deterministic domain `0` by a tick of `5` before a read of `7` | **prefix form stated; the strong form (the isolated domain's durations, hence readings, independent of every other domain) is open — a cell shared by grant between the isolated domain and another domain whose written value steers the isolated domain's control flow makes its durations differ (timed noninterference carries the observation equality meanwhile); the A leg is proved (`clockPrefixA`, `Proofs/Code/Time.lean`, with `noRestore`); the B leg (`Axiomatic.ClockPrefix`) is proved (`clockPrefixB`, `Proofs/Code/ClockPrefixB.lean`) and stands as a conjunct at the end of `GabbroGoal`, under the same fault gates and without `noRestore`: `Emits.clock` is pinned to `domainAtDet` (the domain of the read, and the domain at every tick/spec index before it), every clock read of a thread of B is such an `Emits.clock`, and on `Execution.ofList` readings `domainAtDet` equals every domain `DomainAt` names (`domainAtDet_readX_eq`, `Proofs/AB/Run/DomainDet.lean`, by uniqueness of `DomainAt` under the reading's spawn confinement), hence A's `s.dom` at the clock, tick and transient indices; the pin removes from the executions of B only clock values of executions that break `SpawnsConfined`. B counts `.restore` as a hardware event that does not rewind the clock: a restore is excluded from the reading of A by `CryptoHygienic` and from the goal by the forced row 27 (`noRestore`) ** |
 | `WithinBounds`: stack, memory, cost, time | `budgetsMet`, `boundsMet` (live words, hold time), `MemoryWithin`, `HoldWithin` | **partial: G4 (stack and cost bounds)** |
 | `I.Determined`, `I.Progress` | — | **open: G5** |
+| `InvariantsPreserved`: every declared invariant holds wherever it must | a clause a core text carries is never false when it is reached, over A, B and S; the recovery invariant holds at every crash | **partial: that every written invariant stands at every point where it must hold is open with its forms (M₀.1–M₀.3)** |
+| `gabbro_confined`: a component acts only with authority it was granted | — | **open: G6 (a component is a module)** |
 | genuine modules loaded at run time, `gabbro_attested` | — | **open: G6 (with the module and measurement forms)** |
 | the image of every target | machine S for x86-64: every form x86-64 can run has a translation rule into the instructions of S and a proved theorem per form (§8.7 item 6), a form of another target is refused for x86-64 by name; every other target through its table and the image gate (B6/C9) | **outside §8: image gate** |
 
@@ -192,11 +200,9 @@ def NINonEmpty : Prop :=
                                                           -- domain A really differs while B is compared
 ```
 
-**2.1 What the names mean.** `#print axioms` of `gabbro_goal`, `gabbro_ni`, `gabbro_safety`, `gabbro_faults`, `gabbro_compose`, `gabbro_deterministic`, `gabbro_attested`, `gabbro_dp`,
-`gabbro_confined`, `gabbro_portable` and `gabbro_sc` is exactly `propext`, `Classical.choice`,
-`Quot.sound`. Every name above is ONE pinned concrete definition, never a parameter: the statement of M12 is over
-these constants, and the guard of §6 checks the types of the eleven theorems against this text and pins every definition
-it depends on down to the approved foundations (a wrapper with an unchanged hash over a changed helper fails).
+**2.1 What the names mean.** `#print axioms` of the goal theorem is exactly `propext`, `Classical.choice`,
+`Quot.sound`. `GabbroGoal` is ONE pinned concrete definition, and the pin covers every definition it depends on (a
+wrapper with an unchanged hash over a changed helper fails).
 Bindings that are part of the definitions:
 - Text: `a` is raw text. An independent, source-spanned parse relation accounts for EVERY semantic token of `a`
   (a parser that reads `print 1; print 2` as `print 1` violates it); the reference parser and the deployed parser
@@ -1700,7 +1706,7 @@ does not count as done. Sizes are ranges of new Lean lines.
 | **G3 Two-run erasure and time isolation** | `Erasure` and `TimeIsolation` of §2 over pairs of runs of A and executions of B as conjuncts | M₀.5 |
 | **G4 Stack and cost bounds** | stack depth and cost of every declared bound measured from the state, as legs of A and B | M₀.4 |
 | **G5 The ideal run is determined and progresses** | `I.Determined` and `I.Progress` for accepted programs | M₀.5 |
-| **G6 Modules and attestation** | the module, measurement and attestation forms with the linking theorem (§8.2 item 5) and `gabbro_attested`; `Genuine` stays the one premise about a module's bytes | M₀.5 |
+| **G6 Modules and attestation** | the module, measurement and attestation forms with the linking theorem (§8.2 item 5), `gabbro_attested` and `gabbro_confined`; `Genuine` stays the one premise about a module's bytes | M₀.5 |
 | **M12 Closing** | every row of the table of §2 is stated; `GabbroGoal` is proved for the whole language and is among the theorems the acceptance measures | all |
 
 Critical path: H → M₀.0a → M₀.0b → M₀.1 → M₀.2 → M₀.3 → M₀.4 → M₀.5. G2–G6 follow

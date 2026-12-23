@@ -3,11 +3,12 @@ module
 public import Core.Lang.M0a.Header
 
 /-
-  From a core text back to a program that has it. The goal speaks of core texts, so its checker finds the program itself:
-  every variable is a changeable `u64` named after its register, `usize` places get a conversion, and `+`, `-`, `*` are
-  read as the wrapping ones, which mean the same wherever the plain ones are accepted. Which of the clauses before a
-  loop are its invariants is the one choice; the most that the end of a pass repeats and the checker accepts are taken.
-  Nothing here is trusted: the checker compares the text of the program it finds.
+  From a core text back to a program that has it. The goal speaks of core texts, so its checker finds the program
+  itself: every variable is a changeable `u64` named after its register, `usize` places get a conversion, and `+`,
+  `-`, `*` are read as the wrapping ones, which mean the same wherever the plain ones are accepted. Which of the
+  clauses before a loop are its invariants is the one choice; the most that the end of a pass repeats and the checker
+  accepts are taken. Nothing here is trusted: the checker compares the text of the program it finds, and where this
+  way finds none it looks through all programs, so it accepts exactly the texts of programs in order (`accepts_iff`).
 -/
 
 @[expose] public section
@@ -294,15 +295,18 @@ def raise (text : String) : Option Prog := do
   let b ← raiseBody p.decls link (16 * gs.length + 64 * forms.length + 64) gs.dropLast [] .start
   return { p with body := b }
 
-/-- The characters a core text may have: beyond it the image would not fit the machine (its code has at most `2 ^ 32`
-    bytes, and the elaboration numbers a register by its place among the words of the text). -/
-def textLimit : Nat := 2 ^ 24
-
 /-- `p` is an accepted program with the core text `text`. -/
 def Prog.fitsText (p : Prog) (text : String) : Bool :=
   p.accept.toOption.isSome && p.text == text && decide (text.toList.length ≤ textLimit)
 
-/-- The checker of core texts: it finds an accepted program with this text. -/
-def accepts (text : String) : Bool := (raise text).any fun p => p.fitsText text
+/-- An accepted program with the core text `text`: the one read back from it, else the first of all programs up to the
+    limit of size. The first way is quick; the second decides, and only its answer matters. The compiler needs neither:
+    each text it gives out is accepted (`compile_accepts`). -/
+def accepted? (text : String) : Option {p : Prog // p.fitsText text = true} :=
+  let ask (p : Prog) := if h : p.fitsText text = true then some ⟨p, h⟩ else none
+  (raise text).bind ask <|> ofProg sizeLimit ask
+
+/-- The checker of core texts: there is an accepted program with this text. -/
+def accepts (text : String) : Bool := (accepted? text).isSome
 
 end Gabbro.Core.Lang.M0a

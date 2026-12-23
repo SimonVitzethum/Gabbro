@@ -18,9 +18,14 @@ open Gabbro.Core.Ref Gabbro.Core.Goal
 /-- The start of a text on machine A. -/
 def start (text : String) : CSys := codeInit (elaborateText text) (domainsOfText text) (durableOfText text)
 
-/-- The runs of a text on machine A without a crash: `Runs text hw n tr u` goes in `n` steps to `u` and exchanges `tr`. -/
+/-- The runs of a text on machine A without a crash: `Runs text hw n tr u` goes in `n` steps to `u` and exchanges
+    `tr`. -/
 def RunsA (text : String) (hw : Hw) (n : Nat) (tr : List Exchange) (u : CSys) : Prop :=
   Goes (elaborateText text) (Decl.ofText text) hw n (start text) tr u
+
+/-- Such a run in which the outside does nothing but answer, each time where the program looks for the answer. -/
+def PlaysA (text : String) (hw : Hw) (n : Nat) (tr : List Exchange) (u : CSys) : Prop :=
+  Plays (elaborateText text) (Decl.ofText text) hw n (start text) tr u
 
 theorem empty_world (decl : Decl) (pw : Nat) (dom : Ctx → Domain) : World decl pw (State.empty dom none) where
   started _ := rfl
@@ -73,7 +78,8 @@ theorem Prog.Ok.names : Names (wordReg p.text) (tempBase p.text) p.code.regs :=
 theorem Prog.Ok.holding : AllAt (Holding (elaborateText p.text)) p.headLines.length
     (p.code.instrs (wordReg p.text) (tempBase p.text) p.headLines.length p.headLines.length) := by
   refine AllAt.of_get fun i x hx => ?_
-  rw [Holding, show p.text = coreText p.headLines p.code from rfl, instr_core (show p.headLines ≠ [] from headerLines_ne),
+  rw [Holding, show p.text = coreText p.headLines p.code from rfl, instr_core
+    (show p.headLines ≠ [] from headerLines_ne),
     if_neg (Nat.not_lt.mpr (Nat.le_add_right _ i)), Nat.add_sub_cancel_left]
   exact congrArg (Option.map Prod.fst) hx
 
@@ -88,7 +94,8 @@ theorem Prog.Ok.follows (hp : p.Ok) (hw' : Selected p.text hw) {n : Nat} {tr : L
   rw [RunsA, start, hp.headed.durable] at h
   generalize elaborateText p.text = code at h he hl ⊢
   generalize Decl.ofText p.text = decl at h hc ⊢
-  exact lines_back hc hn p.code hl (fun _ => id) (hp.spot Regs.new_zero) (zero_whole decl hw _ _ _ code _) ((init_pc code _).trans he) h
+  exact lines_back hc hn p.code hl (fun _ => id) (hp.spot Regs.new_zero) (zero_whole decl hw _ _ _ code _)
+      ((init_pc code _).trans he) h
 
 /-- Every run of machine A over the text of a program in order that never goes wrong, with everything the outside may do
     on hardware with the selected rows, does the exchanges of a run of the source; and where the program has ended on A,
