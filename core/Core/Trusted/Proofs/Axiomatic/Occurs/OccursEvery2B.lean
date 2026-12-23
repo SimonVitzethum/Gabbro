@@ -28,7 +28,7 @@ theorem xCopyO_cases : ∀ i (e : Ev), xCopyO.event i = some e → i = 0 ∧ e =
   exact ⟨rfl, h'.symm⟩
 
 /-- The copy-out run is consistent. -/
-theorem xCopyO_consistent : Consistent xCopyO (some 0) (fun _ => none) (fun _ => true)
+theorem xCopyO_consistent : Consistent xCopyO (fun ch => ch) (some 0) (fun _ => none) (fun _ => true)
     (fun _ => false) true :=
   consistent_single_dev _ xCopyO_cases (fun c h hu => False.elim hu) rfl
     (by intro k hk
@@ -51,7 +51,7 @@ theorem xPhysO_cases : ∀ i (e : Ev), xPhysO.event i = some e → i = 0 ∧ e =
   exact ⟨rfl, h'.symm⟩
 
 /-- The physical-observation run is consistent. -/
-theorem xPhysO_consistent : Consistent xPhysO (some 0) (fun _ => none) (fun _ => true)
+theorem xPhysO_consistent : Consistent xPhysO (fun ch => ch) (some 0) (fun _ => none) (fun _ => true)
     (fun _ => false) true :=
   consistent_single_dev _ xPhysO_cases (fun c h hu => False.elim hu) rfl
     (by intro k hk
@@ -74,7 +74,7 @@ theorem xUndRR_cases : ∀ i (e : Ev), xUndRR.event i = some e → i = 0 ∧ e =
   simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
   exact ⟨rfl, h'.symm⟩
 
-theorem xUndRR_consistent : Consistent xUndRR (some 0) (fun _ => none) (fun _ => true)
+theorem xUndRR_consistent : Consistent xUndRR (fun ch => ch) (some 0) (fun _ => none) (fun _ => true)
     (fun _ => false) true :=
   consistent_single_dev _ xUndRR_cases (fun c h hu => False.elim hu) rfl
     (by intro k hk
@@ -95,7 +95,7 @@ theorem xAliasP_cases : ∀ i (e : Ev), xAliasP.event i = some e → i = 0 ∧ e
   simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
   exact ⟨rfl, h'.symm⟩
 
-theorem xAliasP_consistent : Consistent xAliasP (some 0) (fun _ => none) (fun _ => true)
+theorem xAliasP_consistent : Consistent xAliasP (fun ch => ch) (some 0) (fun _ => none) (fun _ => true)
     (fun _ => false) true :=
   consistent_single_dev _ xAliasP_cases (fun c h hu => False.elim hu) rfl
     (by intro k hk
@@ -116,7 +116,7 @@ theorem xPhysCF_cases : ∀ i (e : Ev), xPhysCF.event i = some e → i = 0 ∧ e
   simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
   exact ⟨rfl, h'.symm⟩
 
-theorem xPhysCF_consistent : Consistent xPhysCF (some 0) (fun _ => none) (fun _ => true)
+theorem xPhysCF_consistent : Consistent xPhysCF (fun ch => ch) (some 0) (fun _ => none) (fun _ => true)
     (fun _ => false) true :=
   consistent_single_dev _ xPhysCF_cases (fun c h hu => False.elim hu) rfl
     (by intro k hk
@@ -137,7 +137,7 @@ theorem xClockJ_cases : ∀ i (e : Ev), xClockJ.event i = some e → i = 0 ∧ e
   simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
   exact ⟨rfl, h'.symm⟩
 
-theorem xClockJ_consistent : Consistent xClockJ (some 0) (fun _ => none) (fun _ => true)
+theorem xClockJ_consistent : Consistent xClockJ (fun ch => ch) (some 0) (fun _ => none) (fun _ => true)
     (fun _ => false) true :=
   consistent_single_dev _ xClockJ_cases (fun c h hu => False.elim hu) rfl
     (by intro k hk
@@ -158,7 +158,7 @@ theorem xReset_cases : ∀ i (e : Ev), xReset.event i = some e → i = 0 ∧ e =
   simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
   exact ⟨rfl, h'.symm⟩
 
-theorem xReset_consistent : Consistent xReset (some 0) (fun _ => none) (fun _ => true)
+theorem xReset_consistent : Consistent xReset (fun ch => ch) (some 0) (fun _ => none) (fun _ => true)
     (fun _ => false) true :=
   consistent_single_dev _ xReset_cases (fun c h hu => False.elim hu) rfl
     (by intro k hk
@@ -179,7 +179,7 @@ theorem xGlitchPc_cases : ∀ i (e : Ev), xGlitchPc.event i = some e → i = 0 �
   simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
   exact ⟨rfl, h'.symm⟩
 
-theorem xGlitchPc_consistent : Consistent xGlitchPc (some 0) (fun _ => none) (fun _ => true)
+theorem xGlitchPc_consistent : Consistent xGlitchPc (fun ch => ch) (some 0) (fun _ => none) (fun _ => true)
     (fun _ => false) true :=
   consistent_single_dev _ xGlitchPc_cases (fun c h hu => False.elim hu) rfl
     (by intro k hk
@@ -236,7 +236,7 @@ theorem xFresh_wf : xFresh.WellFormed := ofList_wellFormed _ _ xFresh_noSw
 
 /-- Spatial safety of the unzeroed-allocation run: it has no access and no comparison. -/
 theorem xFresh_spatial : Spatial xFresh := by
-  refine ⟨⟨?_, ?_⟩, fun i _ _ _ _ _ _ hi => by
+  refine ⟨⟨?_, ?_⟩, fun i _ _ _ _ _ _ _ hi => by
     rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega⟩
   · intro i h e a d hi
     rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
@@ -358,11 +358,11 @@ theorem xFresh_askProvenance : AskProvenance xFresh := by
 
 /-- Constant time of the unzeroed-allocation run: it compares nothing. -/
 theorem xFresh_constTime : ConstTime xFresh (some 0) := by
-  intro i c a b dur fa fb n hi _
+  intro i c a b dur fa fb told n hi _
   rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
 
 /-- No downward flow in the unzeroed-allocation run: it sends nothing. -/
-theorem xFresh_noDownFlow : NoDownFlow xFresh := by
+theorem xFresh_noDownFlow : NoDownFlow xFresh (fun ch => ch) := by
   intro i c m ch r a hi
   rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
 
@@ -379,7 +379,7 @@ theorem xFresh_cryptoHygiene : CryptoHygiene xFresh := by
     rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
   · intro i c key dest hi
     rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
-  · intro i c a b dur fa fb hct
+  · intro i c a b dur fa fb told hct
     rcases xFresh_cases i _ hct with ⟨_, heq⟩; cases heq
   · intro i hi
     rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
@@ -411,7 +411,7 @@ theorem xFresh_budgetsMet : BudgetsMet xFresh (fun _ => some 0) := by
   exact Nat.zero_le b
 
 /-- The unzeroed-allocation run is consistent. -/
-theorem xFresh_consistent : Consistent xFresh (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) true :=
+theorem xFresh_consistent : Consistent xFresh (fun ch => ch) (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) true :=
   ⟨xFresh_wf, xFresh_spatial, xFresh_temporal, xFresh_disjoint, xFresh_raceFree, xFresh_current, xFresh_noLeak,
     xFresh_confined, xFresh_lockDiscipline, xFresh_askProvenance, xFresh_constTime, xFresh_noDownFlow,
     xFresh_cryptoHygiene, xFresh_erasure, xFresh_budgetsMet, required_ofList _ _ rfl, crash_ofList _ _ rfl,

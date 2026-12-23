@@ -27,9 +27,11 @@ theorem alloc_fate {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
     ∀ d, a + 1 + d ≤ run.length →
       (∃ cell, ((State.empty dom dR).after (run.take (a + 1 + d))).cells base = some cell ∧
         cell.gen = (((State.empty dom dR).after (run.take a)).cells base).elim 0 (fun cell => cell.gen + 1) ∧
-        cell.state = .live) ∨
+        cell.state = .live ∧ cell.size = size) ∨
       (∃ f e, a < f ∧ f < a + 1 + d ∧ (run[f]?).bind Step.capEnded = some e ∧ e.loc = base ∧
-        e.gen = (((State.empty dom dR).after (run.take a)).cells base).elim 0 (fun cell => cell.gen + 1)) ∨
+        e.gen = (((State.empty dom dR).after (run.take a)).cells base).elim 0 (fun cell => cell.gen + 1) ∧
+        ∃ cell, ((State.empty dom dR).after (run.take f)).cells base = some cell ∧ cell.gen = e.gen ∧
+          cell.state = .live) ∨
       ∃ f, a < f ∧ f < a + 1 + d ∧ (run[f]? = some .crash ∨ run[f]? = some .crashWarm) := by
   have hal : a < run.length := by
     rcases ha with ha | ⟨content, ha⟩ <;> exact (List.getElem?_eq_some_iff.mp ha).1
@@ -40,7 +42,7 @@ theorem alloc_fate {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
     left
     refine ⟨⟨size, ((State.empty dom dR).after (run.take a)).dom c,
       (((State.empty dom dR).after (run.take a)).cells base).elim 0 (fun cell => cell.gen + 1), lb, kd, p, .live, ly, ex⟩,
-      ?_, rfl, rfl⟩
+      ?_, rfl, rfl, rfl⟩
     rw [show a + 1 + 0 = a + 1 from rfl, after_succ _ run hal]
     rcases ha with ha | ⟨content, ha⟩ <;> rw [List.getElem?_eq_getElem hal] at ha
     · rw [Option.some.inj ha, apply_alloc_cells, if_pos rfl]
@@ -48,7 +50,7 @@ theorem alloc_fate {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
   | succ d ih =>
     intro hd
     have hk : a + 1 + d < run.length := by omega
-    rcases ih (by omega) with ⟨cell, hcell, hgen, hlive⟩ | ⟨f, e, h1, h2, h3, h4, h5⟩ | ⟨f, h1, h2, h3⟩
+    rcases ih (by omega) with ⟨cell, hcell, hgen, hlive, hsize⟩ | ⟨f, e, h1, h2, h3, h4, h5⟩ | ⟨f, h1, h2, h3⟩
     · rw [show a + 1 + (d + 1) = a + 1 + d + 1 from rfl, after_succ _ run hk]
       have hms := allSteps_at hR.guar.memorySafe hk
       have hget : run[a + 1 + d]? = some run[a + 1 + d] := List.getElem?_eq_getElem hk
@@ -61,7 +63,7 @@ theorem alloc_fate {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
           have := hms.2.1 cell (by rw [← hb]; exact hcell)
           rw [hlive] at this
           cases this
-        · exact Or.inl ⟨cell, hcell, hgen, hlive⟩
+        · exact Or.inl ⟨cell, hcell, hgen, hlive, hsize⟩
       | allocFresh c' b' s' l' k' p' d' y' x' shp content =>
         rw [apply_allocFresh_cells]
         split
@@ -70,17 +72,20 @@ theorem alloc_fate {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
           have := hms.2.1 cell (by rw [← hb]; exact hcell)
           rw [hlive] at this
           cases this
-        · exact Or.inl ⟨cell, hcell, hgen, hlive⟩
+        · exact Or.inl ⟨cell, hcell, hgen, hlive, hsize⟩
       | free c' via d' shp =>
         rw [apply_free_cells]
         split
         · next hb =>
           rw [hr] at hms
-          obtain ⟨_, cell', hcell', _, hg'⟩ := hms.1
+          obtain ⟨cell', hcell', hg'⟩ : ∃ cell', ((State.empty dom dR).after (run.take (a + 1 + d))).cells via.loc =
+              some cell' ∧ via.gen = cell'.gen := by
+            rcases hms with ⟨⟨_, cell', h1, _, h2⟩, _⟩ | ⟨_, _, cell', h1, _, h2⟩ <;> exact ⟨cell', h1, h2⟩
           rw [← hb, hcell] at hcell'
           cases hcell'
-          exact Or.inr (Or.inl ⟨a + 1 + d, via, by omega, by omega, by rw [hget, hr]; rfl, hb.symm, hg'.trans hgen⟩)
-        · exact Or.inl ⟨cell, hcell, hgen, hlive⟩
+          exact Or.inr (Or.inl ⟨a + 1 + d, via, by omega, by omega, by rw [hget, hr]; rfl, hb.symm, hg'.trans hgen,
+            cell, hcell, hg'.symm, hlive⟩)
+        · exact Or.inl ⟨cell, hcell, hgen, hlive, hsize⟩
       | quarantine c' via =>
         rw [apply_quarantine_cells]
         split
@@ -89,8 +94,9 @@ theorem alloc_fate {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
           obtain ⟨_, cell', hcell', _, hg'⟩ := hms
           rw [← hb, hcell] at hcell'
           cases hcell'
-          exact Or.inr (Or.inl ⟨a + 1 + d, via, by omega, by omega, by rw [hget, hr]; rfl, hb.symm, hg'.trans hgen⟩)
-        · exact Or.inl ⟨cell, hcell, hgen, hlive⟩
+          exact Or.inr (Or.inl ⟨a + 1 + d, via, by omega, by omega, by rw [hget, hr]; rfl, hb.symm, hg'.trans hgen,
+            cell, hcell, hg'.symm, hlive⟩)
+        · exact Or.inl ⟨cell, hcell, hgen, hlive, hsize⟩
       | revoke c' via =>
         rw [apply_revoke_cells]
         split
@@ -99,15 +105,16 @@ theorem alloc_fate {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
           obtain ⟨_, cell', hcell', _, hg'⟩ := hms
           rw [← hb, hcell] at hcell'
           cases hcell'
-          exact Or.inr (Or.inl ⟨a + 1 + d, via, by omega, by omega, by rw [hget, hr]; rfl, hb.symm, hg'.trans hgen⟩)
-        · exact Or.inl ⟨cell, hcell, hgen, hlive⟩
+          exact Or.inr (Or.inl ⟨a + 1 + d, via, by omega, by omega, by rw [hget, hr]; rfl, hb.symm, hg'.trans hgen,
+            cell, hcell, hg'.symm, hlive⟩)
+        · exact Or.inl ⟨cell, hcell, hgen, hlive, hsize⟩
       | crash => exact Or.inr (Or.inr ⟨a + 1 + d, by omega, by omega, Or.inl (by rw [hget, hr])⟩)
       | crashWarm => exact Or.inr (Or.inr ⟨a + 1 + d, by omega, by omega, Or.inr (by rw [hget, hr])⟩)
       | restore snap =>
         exact absurd (hr ▸ List.getElem_mem hk) (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap)
       | _ =>
         rw [apply_cells_other _ _ rfl]
-        exact Or.inl ⟨cell, hcell, hgen, hlive⟩
+        exact Or.inl ⟨cell, hcell, hgen, hlive, hsize⟩
     · exact Or.inr (Or.inl ⟨f, e, h1, by omega, h3, h4, h5⟩)
     · exact Or.inr (Or.inr ⟨f, h1, by omega, h3⟩)
 
@@ -133,15 +140,15 @@ theorem created_of_holds {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
   · exact ⟨s, size, o, lb, kd, p, Or.inl ⟨c, du, ly, shp, hes⟩, hsi'⟩
   · exact ⟨s, size, o, lb, kd, p, Or.inr ⟨c, du, ly, shp, content, hes⟩, hsi'⟩
   · obtain ⟨cap, a', _, hrs, hcap⟩ := run_grant_of hes
-    obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := created_hb hR (s + 1) s (Nat.lt_succ_self s) _ cap hrs rfl
+    obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := created_hb hR (s + 1) s (Nat.lt_succ_self s) _ cap hrs rfl id
     rw [show cap.loc = h.base from congrArg Handle.base hcap, show cap.gen = h.gen from congrArg Handle.gen hcap] at hcr
     exact ⟨a0, size, o, lb, kd, p, hcr, by have := hR.hb _ _ hb; omega⟩
   · obtain ⟨cap, _, hrs, hcap⟩ := run_share_of hes
-    obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := created_hb hR (s + 1) s (Nat.lt_succ_self s) _ cap hrs rfl
+    obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := created_hb hR (s + 1) s (Nat.lt_succ_self s) _ cap hrs rfl id
     rw [show cap.loc = h.base from congrArg Handle.base hcap, show cap.gen = h.gen from congrArg Handle.gen hcap] at hcr
     exact ⟨a0, size, o, lb, kd, p, hcr, by have := hR.hb _ _ hb; omega⟩
   · obtain ⟨via, hrs, hvia⟩ := run_protect_of hes
-    obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := created_hb hR (s + 1) s (Nat.lt_succ_self s) _ via hrs rfl
+    obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := created_hb hR (s + 1) s (Nat.lt_succ_self s) _ via hrs rfl id
     rw [show via.loc = h.base from (congrArg Handle.base hvia).trans hb0,
       show via.gen = h.gen from (congrArg Handle.gen hvia).trans hg0] at hcr
     exact ⟨a0, size, o, lb, kd, p, hcr, by have := hR.hb _ _ hb; omega⟩
@@ -331,17 +338,17 @@ theorem gives_noCrash {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     · rw [hb, hg] at hes
       exact reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) a s _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ cv0 content (by omega) (Or.inr hea) (Or.inr hes)
   · obtain ⟨cap', a'', _, hrs, hcap'⟩ := run_grant_of hes
-    refine noCrash_of_use hR hrs rfl (a := a) (size := size) (o := o) (lb := lb) (kd := kd) (p := p) ?_ ⟨f, hfB, hf1, hf2⟩
+    refine noCrash_of_use hR hrs rfl id (a := a) (size := size) (o := o) (lb := lb) (kd := kd) (p := p) ?_ ⟨f, hfB, hf1, hf2⟩
     rw [show cap'.loc = base from (congrArg Handle.base hcap').trans hb,
       show cap'.gen = gen from (congrArg Handle.gen hcap').trans hg]
     exact hcr
   · obtain ⟨cap', _, hrs, hcap'⟩ := run_share_of hes
-    refine noCrash_of_use hR hrs rfl (a := a) (size := size) (o := o) (lb := lb) (kd := kd) (p := p) ?_ ⟨f, hfB, hf1, hf2⟩
+    refine noCrash_of_use hR hrs rfl id (a := a) (size := size) (o := o) (lb := lb) (kd := kd) (p := p) ?_ ⟨f, hfB, hf1, hf2⟩
     rw [show cap'.loc = base from (congrArg Handle.base hcap').trans hb,
       show cap'.gen = gen from (congrArg Handle.gen hcap').trans hg]
     exact hcr
   · obtain ⟨via, hrs, hvia⟩ := run_protect_of hes
-    refine noCrash_of_use hR hrs rfl (a := a) (size := size) (o := o) (lb := lb) (kd := kd) (p := p) ?_ ⟨f, hfB, hf1, hf2⟩
+    refine noCrash_of_use hR hrs rfl id (a := a) (size := size) (o := o) (lb := lb) (kd := kd) (p := p) ?_ ⟨f, hfB, hf1, hf2⟩
     rw [show via.loc = base from ((congrArg Handle.base hvia).trans hb0).trans hb,
       show via.gen = gen from ((congrArg Handle.gen hvia).trans hg0).trans hg]
     exact hcr

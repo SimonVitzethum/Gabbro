@@ -20,11 +20,6 @@ def tookB (t t' : TCtl) : Instr → Option (Nat × Option Nat)
   | .take m q => some (t.reg q, (t'.msg m).map Prod.fst)
   | _ => none
 
-/-- The label of the answer a take put into a message register (zero when it took none), as A's `take`. -/
-def tookLabB (t' : TCtl) : Instr → Nat
-  | .take m _ => ((t'.msg m).map fun p => p.2.label).getD 0
-  | _ => 0
-
 /-- The label of the cell a free, grant, share, quarantine or revoke names, and for a preempt the labels of
     the cells of the handles that pass on, for the shape the shadow collects (zero for every other
     instruction). -/
@@ -71,20 +66,24 @@ inductive TakenVisitsB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
       Thread x code hw c t evs → TakenVisitsB x code hw c t tk evs t tk evs
   | silent {t t' u : TCtl} {tk tk' tk'' : Nat → Option Nat} {ins : Instr} {evs rest : List (Nat × Ev)} (dm w : Nat) :
       t.owed = none → code.instr t.pc = some ins → Silent x hw.hash c (nextIndex x evs) (t.atJoin code.joinAt) ins t' →
-      x.DomainAt c (nextIndex x evs) dm → tk' = takenStepB x tk ins t t' →
-      TakenVisitsB x code hw c { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ }
+      x.DomainAt c (nextIndex x evs) dm →
+      x.uarchAt (nextIndex x evs) (hw.timingCell dm) = w → tk' = takenStepB x tk ins t t' →
+      TakenVisitsB x code hw c { t' with owed := some ⟨ins, t.view x (nextIndex x evs) ins, t.touchOf x (nextIndex x
+        evs) t' ins, hw.timingCell dm, w, false⟩ }
         tk' evs u tk'' rest →
       TakenVisitsB x code hw c t tk evs u tk'' rest
   | emit {t t' u : TCtl} {tk tk' tk'' : Nat → Option Nat} {ins : Instr} {i : Nat} {e : Ev}
       {evs rest : List (Nat × Ev)} (dm w : Nat) :
       t.owed = none → code.instr t.pc = some ins →
-      Emits x hw (fun ins' => hw.dur ins' w (t.view ins')) c i (t.atJoin code.joinAt) ins e t' → x.DomainAt c i dm →
+      Emits x hw (fun ins' => hw.dur ins' w (t.view x i ins')) c i (t.atJoin code.joinAt) ins e t' → x.DomainAt c i dm →
+      x.uarchAt i (hw.timingCell dm) = w →
       tk' = takenStepB x tk ins t t' →
-      TakenVisitsB x code hw c { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ }
+      TakenVisitsB x code hw c { t' with owed := some ⟨ins, t.view x i ins, t.touchOf x i t' ins, hw.timingCell dm, w,
+        false⟩ }
         tk' evs u tk'' rest →
       TakenVisitsB x code hw c t tk ((i, e) :: evs) u tk'' rest
   | tick {t u : TCtl} {tk : Nat → Option Nat} {p : Pending} {i : Nat} {evs rest : List (Nat × Ev)} :
-      t.owed = some p → p.ticked = false → x.uarchAt i p.cell = p.w →
+      t.owed = some p → p.ticked = false →
       TakenVisitsB x code hw c { t with owed := some { p with ticked := true } } tk evs u tk rest →
       TakenVisitsB x code hw c t tk ((i, .tick c (hw.dur p.ins p.w p.view) p.ins.readsArrival) :: evs) u tk rest
   | touch {t u : TCtl} {tk : Nat → Option Nat} {p : Pending} {i : Nat} {evs rest : List (Nat × Ev)} :
@@ -118,7 +117,7 @@ inductive TakenVisitsB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
       TakenVisitsB x code hw c t tk ((i, .glitchPc c t.pc r v h npc) :: evs) u tk rest
   | stopCrash {t t0 u : TCtl} {tk tk' : Nat → Option Nat} {i k : Nat} {e : Ev}
       {evs rest rest' : List (Nat × Ev)} (dm : Nat) :
-      t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → Ended x hw c dm t evs →
+      t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → Ended x hw c dm i t evs →
       e = .crash ∨ e = .crashWarm → RestartTCtlOk code c t0 →
       TakenVisitsB x code hw c t0 (fun _ => none) rest u tk' rest' →
       TakenVisitsB x code hw c t tk ((i, .endCtx c (t.atJoin code.joinAt).ctlLab) ::
@@ -247,31 +246,33 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (outside : Ctx �
       Thread x code hw c t evs → ShadowVisits x code hw outside c t sh evs t sh evs
   | silent {t t' u : TCtl} {sh sh' : Shadow Nat} {ins : Instr} {evs rest : List (Nat × Ev)} (dm w : Nat) :
       t.owed = none → code.instr t.pc = some ins → Silent x hw.hash c (nextIndex x evs) (t.atJoin code.joinAt) ins t' →
-      x.DomainAt c (nextIndex x evs) dm →
+      x.DomainAt c (nextIndex x evs) dm → x.uarchAt (nextIndex x evs) (hw.timingCell dm) = w →
       ShadowVisits x code hw outside c
-        { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ }
+        { t' with owed := some ⟨ins, t.view x (nextIndex x evs) ins, t.touchOf x (nextIndex x evs) t' ins,
+          hw.timingCell dm, w, false⟩ }
         (ShadowVisits.clearFor x (nextIndex x evs) dm
           ((Shadow.plantTo x code hw outside c (nextIndex x evs) sh).step t.pc ins
           (code.joinAt t.pc) t'.lab t'.capLab (fun m => ((t.msg m).map Prod.fst).toList) (tookB t t' ins)
-          (ins.memWords (fun r => (t.cap r).base) t.addr) (tookLabB t' ins)
+          (ins.memWords (fun r => (t.cap r).base) t.addr)
           (freeLabB x (nextIndex x evs) t ins) (x.size + 1) (2 ^ 64)) ins t t')
         evs u sh' rest →
       ShadowVisits x code hw outside c t sh evs u sh' rest
   | emit {t t' u : TCtl} {sh sh' : Shadow Nat} {ins : Instr} {i : Nat} {e : Ev} {evs rest : List (Nat × Ev)}
       (dm w : Nat) :
       t.owed = none → code.instr t.pc = some ins →
-      Emits x hw (fun ins' => hw.dur ins' w (t.view ins')) c i (t.atJoin code.joinAt) ins e t' → x.DomainAt c i dm →
+      Emits x hw (fun ins' => hw.dur ins' w (t.view x i ins')) c i (t.atJoin code.joinAt) ins e t' → x.DomainAt c i dm →
+      x.uarchAt i (hw.timingCell dm) = w →
       ShadowVisits x code hw outside c
-        { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ }
+        { t' with owed := some ⟨ins, t.view x i ins, t.touchOf x i t' ins, hw.timingCell dm, w, false⟩ }
         (ShadowVisits.clearForEv x i dm ((Shadow.plantTo x code hw outside c i sh).step t.pc ins (code.joinAt t.pc)
           t'.lab t'.capLab (fun m =>
           ((t.msg m).map Prod.fst).toList) (tookB t t' ins)
-          (ins.memWords (fun r => (t.cap r).base) t.addr) (tookLabB t' ins) (freeLabB x i t ins)
+          (ins.memWords (fun r => (t.cap r).base) t.addr) (freeLabB x i t ins)
           (x.size + 1) (2 ^ 64)) e ins t t')
         evs u sh' rest →
       ShadowVisits x code hw outside c t sh ((i, e) :: evs) u sh' rest
   | tick {t u : TCtl} {sh sh' : Shadow Nat} {p : Pending} {i : Nat} {evs rest : List (Nat × Ev)} :
-      t.owed = some p → p.ticked = false → x.uarchAt i p.cell = p.w →
+      t.owed = some p → p.ticked = false →
       ShadowVisits x code hw outside c { t with owed := some { p with ticked := true } } sh evs u sh' rest →
       ShadowVisits x code hw outside c t sh
         ((i, .tick c (hw.dur p.ins p.w p.view) p.ins.readsArrival) :: evs) u sh' rest
@@ -291,9 +292,9 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (outside : Ctx �
         ShadowVisits x code hw outside c t sh ((i, .recv c m) :: evs) u sh' rest
   | crash {t t0 u : TCtl} {sh sh' : Shadow Nat} {i : Nat} {e : Ev} {evs rest : List (Nat × Ev)} :
       e = .crash ∨ e = .crashWarm → RestartTCtlOk code c t0 →
-      ShadowVisits x code hw outside c t0 (sh.keepDur fun l => match x.durRegion with
+      ShadowVisits x code hw outside c t0 (sh.keepDur (fun l => match x.durRegion with
         | some (b, n) => decide (b ≤ l ∧ l < b + n)
-        | none => false) evs u sh' rest →
+        | none => false) t0.lab t0.capLab) evs u sh' rest →
       ShadowVisits x code hw outside c t sh ((i, e) :: evs) u sh' rest
   | glitch {t u : TCtl} {sh sh' : Shadow Nat} {i : Nat} {r : Reg} {v : Nat} {h : Handle}
       {evs rest : List (Nat × Ev)} :
@@ -310,11 +311,11 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (outside : Ctx �
       ShadowVisits x code hw outside c t sh ((i, .glitchPc c t.pc r v h npc) :: evs) u sh' rest
   | stopCrash {t t0 u : TCtl} {sh sh' : Shadow Nat} {i k : Nat} {e : Ev}
       {evs rest rest' : List (Nat × Ev)} (dm : Nat) :
-      t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → Ended x hw c dm t evs →
+      t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → Ended x hw c dm i t evs →
       e = .crash ∨ e = .crashWarm → RestartTCtlOk code c t0 →
-      ShadowVisits x code hw outside c t0 (sh.keepDur fun l => match x.durRegion with
+      ShadowVisits x code hw outside c t0 (sh.keepDur (fun l => match x.durRegion with
         | some (b, n) => decide (b ≤ l ∧ l < b + n)
-        | none => false) rest u sh' rest' →
+        | none => false) t0.lab t0.capLab) rest u sh' rest' →
       ShadowVisits x code hw outside c t sh
         ((i, .endCtx c (t.atJoin code.joinAt).ctlLab) :: (evs ++ (k, e) :: rest)) u sh' rest'
 
@@ -322,14 +323,15 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (outside : Ctx �
     `E`, the effect, with what it reads and its open control, stays within the level of those who see it
     (a start, a join, taking and releasing a lock, the end of a context and forcing one out only at level zero
     with a course at level zero, as in A: they decide which contexts can act, and when). -/
-def FlowsKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx → Bool) (level : Nat → Nat) : Prop :=
+def FlowsWithinB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx → Bool) (level chan : Nat → Nat) :
+    Prop :=
   (∀ x, E x → ∀ c evs t0 u sh i e rest ins w t', outside c = false → x.EventsOf c evs → RestartTCtlOk code c t0 →
-    ShadowVisits x code hw outside c t0 Shadow.empty evs u sh ((i, e) :: rest) → u.owed = none →
+    ShadowVisits x code hw outside c t0 (.start t0.lab t0.capLab) evs u sh ((i, e) :: rest) → u.owed = none →
     code.instr u.pc = some ins →
-    Emits x hw (fun ins' => hw.dur ins' w (u.view ins')) c i (u.atJoin code.joinAt) ins e t' →
+    Emits x hw (fun ins' => hw.dur ins' w (u.view x i ins')) c i (u.atJoin code.joinAt) ins e t' →
     match ins with
     | .send qid payload label ch released _ => Flows ((sh.at u.pc).sendLab qid payload label released (u.rel payload))
-      ch
+      (chan ch)
     | .ask _ => ((sh.at u.pc).course ||| (sh.at u.pc).inLab ins) = 0
     | .alloc _ _ label .. => Flows ((sh.at u.pc).inLab ins ||| x.shapeAt i) label
     | .allocS _ _ _ label .. => Flows ((sh.at u.pc).inLab ins ||| x.shapeAt i) label
@@ -351,11 +353,17 @@ def FlowsKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx �
     | .switchDomain dm => Flows ((sh.at u.pc).inLab ins) (level dm)
     | .spawn .. | .join _ | .lock .. | .unlock _ | .stop | .preempt _ =>
       ((sh.at u.pc).course ||| (sh.at u.pc).inLab ins) = 0
-    | _ => True) ∧
+    | .const .. | .arith .. | .jump _ | .branch .. | .load .. | .fence _ | .take .. | .pick .. | .clock _ | .ctEq ..
+    | .mark _ | .require _ | .assert _ | .msgPayload .. | .msgPresent .. | .hash .. | .flushTiming => True) ∧
   ∀ x, E x → ∀ c evs t0 u sh i rest shp, outside c = false → x.EventsOf c evs → RestartTCtlOk code c t0 →
-    ShadowVisits x code hw outside c t0 Shadow.empty evs u sh
+    ShadowVisits x code hw outside c t0 (.start t0.lab t0.capLab) evs u sh
       ((i, .endCtx c shp) :: rest) → u.owed = none →
     code.instr u.pc = some .stop → ((sh.at u.pc).course ||| (sh.at u.pc).inLab .stop) = 0
+
+/-- The effects of B stay within their levels, and the text writes every register before it reads it, as in A. -/
+def FlowsKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx → Bool) (level chan : Nat → Nat) :
+    Prop :=
+  code.WritesFirst ∧ FlowsWithinB E code hw outside level chan
 
 /-- Current answers in B, as in A; the clock's timeline phantom (`x.size + 1`) is current itself. An
     answer is current when it is the last answer its receiving context took for its question before the
@@ -363,13 +371,13 @@ def FlowsKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx �
     context its newest receive before the effect with no crash between (as in A). -/
 def AnswersCurrentB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx → Bool) : Prop :=
   (∀ x, E x → ∀ c evs t0 u sh i e rest ins w t', outside c = false → x.EventsOf c evs → RestartTCtlOk code c t0 →
-    ShadowVisits x code hw outside c t0 Shadow.empty evs u sh ((i, e) :: rest) → u.owed = none →
+    ShadowVisits x code hw outside c t0 (.start t0.lab t0.capLab) evs u sh ((i, e) :: rest) → u.owed = none →
     code.instr u.pc = some ins →
-    Emits x hw (fun ins' => hw.dur ins' w (u.view ins')) c i (u.atJoin code.joinAt) ins e t' →
+    Emits x hw (fun ins' => hw.dur ins' w (u.view x i ins')) c i (u.atJoin code.joinAt) ins e t' →
     ∀ j ∈ (sh.at u.pc).deps ins (fun m => ((u.msg m).map Prod.fst).toList),
       j = x.size + 1 ∨ ∃ c' msg, x.event j = some (.recv c' msg) ∧ TakenByB x code hw outside c' msg.qid j i) ∧
   ∀ x, E x → ∀ c evs t0 u sh i rest shp, outside c = false → x.EventsOf c evs → RestartTCtlOk code c t0 →
-    ShadowVisits x code hw outside c t0 Shadow.empty evs u sh
+    ShadowVisits x code hw outside c t0 (.start t0.lab t0.capLab) evs u sh
       ((i, .endCtx c shp) :: rest) → u.owed = none →
     code.instr u.pc = some .stop →
     ∀ j ∈ (sh.at u.pc).deps .stop (fun m => ((u.msg m).map Prod.fst).toList),

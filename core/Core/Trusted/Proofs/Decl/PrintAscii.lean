@@ -26,15 +26,16 @@ theorem printableAscii_declare : ∀ c ∈ "declare".toList, PrintableAscii c :=
   simp only [String.reduceToList, List.mem_cons, List.not_mem_nil, or_false] at hc
   rcases hc with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact ⟨by decide, by decide⟩
 
-/-- The words of a row, label, budget or operating-system declaration are printable ASCII. -/
+/-- The words of a row, label, budget, operating-system or durable-region declaration are printable ASCII. -/
 theorem printableAscii_printDeclWords {d : DeclLine}
-    (hd : (∃ i, d = .row i) ∨ (∃ q n, d = .label q n) ∨ (∃ n, d = .os n) ∨ ∃ c n, d = .budget c n) :
+    (hd : (∃ i, d = .row i) ∨ (∃ q n, d = .label q n) ∨ (∃ n, d = .os n) ∨ (∃ c n, d = .budget c n) ∨
+      ∃ b n, d = .durable b n) :
     ∀ w ∈ printDeclWords d, ∀ c ∈ w, PrintableAscii c := by
   intro w hw c hc
   simp only [printDeclWords, List.mem_cons] at hw
   rcases hw with rfl | hw
   · exact printableAscii_declare c hc
-  · rcases hd with ⟨i, rfl⟩ | ⟨q, n, rfl⟩ | ⟨n, rfl⟩ | ⟨b, n, rfl⟩ <;>
+  · rcases hd with ⟨i, rfl⟩ | ⟨q, n, rfl⟩ | ⟨n, rfl⟩ | ⟨b, n, rfl⟩ | ⟨b, n, rfl⟩ <;>
       simp only [declWordsOf, List.mem_cons, List.not_mem_nil, or_false] at hw
     · rcases hw with rfl | rfl
       · simp only [String.reduceToList, List.mem_cons, List.not_mem_nil, or_false] at hc
@@ -54,10 +55,16 @@ theorem printableAscii_printDeclWords {d : DeclLine}
         rcases hc with rfl | rfl | rfl | rfl | rfl | rfl <;> exact ⟨by decide, by decide⟩
       · exact printableAscii_numWord _ c hc
       · exact printableAscii_numWord _ c hc
+    · rcases hw with rfl | rfl | rfl
+      · simp only [String.reduceToList, List.mem_cons, List.not_mem_nil, or_false] at hc
+        rcases hc with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact ⟨by decide, by decide⟩
+      · exact printableAscii_numWord _ c hc
+      · exact printableAscii_numWord _ c hc
 
 /-- The character premise of `WellFormedText` holds of a printed text of such declarations. -/
 theorem printDeclText_ascii {ds : List DeclLine}
-    (hds : ∀ d ∈ ds, (∃ i, d = .row i) ∨ (∃ q n, d = .label q n) ∨ (∃ n, d = .os n) ∨ ∃ c n, d = .budget c n) :
+    (hds : ∀ d ∈ ds, (∃ i, d = .row i) ∨ (∃ q n, d = .label q n) ∨ (∃ n, d = .os n) ∨ (∃ c n, d = .budget c n) ∨
+      ∃ b n, d = .durable b n) :
     ∀ c ∈ (printDeclText ds).toList, c = '\n' ∨ c = '\t' ∨ (32 ≤ c.toNat ∧ c.toNat ≤ 126) := by
   intro c hc
   rw [show (printDeclText ds).toList = joinLines (ds.map fun d => joinWords (printDeclWords d)) from

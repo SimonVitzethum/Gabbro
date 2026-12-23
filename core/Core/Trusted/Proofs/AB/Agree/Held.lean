@@ -52,7 +52,7 @@ theorem apply_held_keep (s : State) (r : Step) (hr : ∀ snap : Snap, r ≠ .res
   | grant c' d' cap' a shp' =>
     show cap ∈ (if c = d' then _ else (if c = c' then _ else s.held c)) ∨ _
     split
-    · next h => subst h; exact Or.inl (List.mem_cons_of_mem _ hc)
+    · next h => subst h; exact Or.inl (mem_given.mpr (Or.inr hc))
     · next hd =>
       split
       · next h =>
@@ -102,7 +102,7 @@ theorem apply_held_keep (s : State) (r : Step) (hr : ∀ snap : Snap, r ≠ .res
     left
     show cap ∈ (if c = d' then _ else s.held c)
     split
-    · next h => subst h; exact List.mem_cons_of_mem _ hc
+    · next h => subst h; exact mem_given.mpr (Or.inr hc)
     · exact hc
   | resetDev d =>
     show cap ∈ (if c = d then [] else s.held c) ∨ _
@@ -114,7 +114,7 @@ theorem apply_held_keep (s : State) (r : Step) (hr : ∀ snap : Snap, r ≠ .res
   | crashWarm => exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))
   | crash => exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))
   | preempt c₀ c' shp =>
-    show cap ∈ (if c = c' then [] else (if c = c₀ then s.held c₀ ++ s.held c' else s.held c)) ∨ _
+    show cap ∈ (if c = c' then [] else (if c = c₀ then s.held c' ++ s.held c₀ else s.held c)) ∨ _
     split
     · next h =>
       subst h
@@ -122,7 +122,7 @@ theorem apply_held_keep (s : State) (r : Step) (hr : ∀ snap : Snap, r ≠ .res
     · split
       · next h =>
         subst h
-        exact Or.inl (List.mem_append_left _ hc)
+        exact Or.inl (List.mem_append_right _ hc)
       · exact Or.inl hc
   | switchDomain c' d shp =>
     show cap ∈ (if c = c' then [] else s.held c) ∨ _
@@ -278,14 +278,14 @@ theorem gives_to_held {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     rw [Option.some.inj hrs]
     show _ ∈ (if c = c then _ else _)
     rw [if_pos rfl]
-    exact List.mem_cons_self ..
+    exact mem_given.mpr (Or.inl rfl)
   · obtain ⟨cap, _, hrs, hcap⟩ := run_share_of hes
     rw [List.getElem?_eq_getElem hsl] at hrs
     refine finish cap hcap ?_
     rw [Option.some.inj hrs]
     show _ ∈ (if c = c then _ else _)
     rw [if_pos rfl]
-    exact List.mem_cons_self ..
+    exact mem_given.mpr (Or.inl rfl)
   · obtain ⟨via, hrs, hvia⟩ := run_protect_of hes
     have hv : via ∈ ((State.empty dom dR).after (run.take s)).held c := (usable_of_use hR hrs rfl).1
     rw [List.getElem?_eq_getElem hsl] at hrs
@@ -306,7 +306,7 @@ theorem gives_to_held {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     rw [hrr]
     show cap ∈ (if c = c3 then [] else (if c = c then _ ++ _ else _))
     rw [if_neg (fun h => hne h.symm), if_pos rfl]
-    exact List.mem_append_right _ hcap
+    exact List.mem_append_left _ hcap
 
 /-- A handle B finds held by `c` at an event of `c` is in A's list of `c`'s handles there. -/
 theorem holds_to_held {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)

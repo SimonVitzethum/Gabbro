@@ -119,12 +119,12 @@ theorem xRead_noEndsLoses : (∀ f base gen, ¬ xRead.Ends f base gen) ∧
 
 /-- The read run keeps every one of the nineteen guarantees of B. -/
 theorem xRead_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guaranteeCount →
-    (GuaranteeList xRead (some 0) (fun _ => some 0) (fun _ => true) o true)[j]! := by
+    (GuaranteeList xRead (fun ch => ch) (some 0) (fun _ => some 0) (fun _ => true) o true)[j]! := by
   intro j hj
   have hj' : j < 19 := hj
   interval_cases j
   · exact xRead_wf
-  · refine ⟨⟨?_, ?_⟩, fun i c a b d fa fb hi => ?_⟩
+  · refine ⟨⟨?_, ?_⟩, fun i c a b d fa fb told hi => ?_⟩
     · intro i h e a d hi
       rcases xRead_cases i _ hi with ⟨_, heq⟩ | ⟨rfl, he⟩
       · cases heq
@@ -146,6 +146,7 @@ theorem xRead_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarant
       · exact (hu : False).elim
       · cases he
         obtain ⟨rfl, rfl⟩ := hu
+        refine Or.inl ?_
         exact ⟨⟨0, Hb.po xRead_po01, Or.inl ⟨1, 0, 0, .data, 0, 0, _, _, rfl, rfl⟩,
           fun l _ _ => xRead_noEndsLoses.2 _ _ _⟩,
           ⟨0, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, Hb.po xRead_po01,
@@ -254,7 +255,7 @@ theorem xRead_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarant
       (rcases xRead_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq)
   · intro i e a c m he hcite _
     rcases xRead_cases _ _ he with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> cases hcite
-  · intro i c a b dur fa fb n hi _
+  · intro i c a b dur fa fb told n hi _
     rcases xRead_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c m ch r a hi
     rcases xRead_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -267,7 +268,7 @@ theorem xRead_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarant
       rcases xRead_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i c key dest hi
       rcases xRead_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · intro i c a b dur fa fb hct
+    · intro i c a b dur fa fb told hct
       rcases xRead_cases i _ hct with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i c key dest hi
       rcases xRead_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -341,7 +342,7 @@ theorem xRead_joinFifoSilent : JoinEnded xRead ∧ LockFifo xRead ∧ PreemptSil
       · rcases xRead_cases _ _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- The read run breaks `FaithfulB` and keeps every other leg of the goal over B. -/
-theorem indepFaithful : (∀ j, j < 19 → (GuaranteeList xRead (some 0) (fun _ => some 0) (fun _ => true)
+theorem indepFaithful : (∀ j, j < 19 → (GuaranteeList xRead (fun ch => ch) (some 0) (fun _ => some 0) (fun _ => true)
       (fun _ => false) true)[j]!) ∧
     (∀ j, j < 16 → (bExtraList xRead PRead).getD j True) ∧
     JoinEnded xRead ∧ LockFifo xRead ∧ PreemptSilent xRead (fun _ => false) ∧ ¬ FaithfulB xRead := by
@@ -351,7 +352,7 @@ theorem indepFaithful : (∀ j, j < 19 → (GuaranteeList xRead (some 0) (fun _ 
     interval_cases j <;> first
       | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
       | exact outsideCleared_of rfl rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
-      | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
+      | exact releasesDeclared_all _ (Nat.le_of_ble_eq_true rfl) | exact typed_of rfl | exact protocolsKept_none _
       | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
       | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
       | exact switchesDeclared_of rfl

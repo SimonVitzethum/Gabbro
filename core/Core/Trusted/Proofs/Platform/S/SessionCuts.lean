@@ -1,7 +1,7 @@
 module
 
 public import Core.Trusted.Platform.S.System
-public import Core.Trusted.Proofs.Platform.S.SatisfiableSteps
+public import Core.Trusted.Proofs.Platform.S.Satisfiable.SatisfiableSteps
 
 /-
   The clean cuts of a link on S (`CleanCut`) and the complete sessions (`SessionDone`): without any crash the session

@@ -22,7 +22,7 @@ theorem BoundsMet_refutable : ∃ decl init run, ¬ BoundsMet decl init run :=
     the memory limit, while every other guarantee holds. -/
 theorem BoundsMet_independent :
     ∃ init run, ¬ BoundsMet zeroMemDecl init run ∧ MemorySafe init run ∧ ToctouFree init run ∧
-      LeakFree init run ∧ NoDownFlow init run ∧ CryptoHygienic init run ∧ Erasure (fun _ => false) init run ∧
+      LeakFree init run ∧ NoDownFlow (fun ch => ch) init run ∧ CryptoHygienic init run ∧ Erasure (fun _ => false) init run ∧
       Confinement init run ∧ LockDiscipline init run ∧ AskProvenance init run ∧ ConstTime (some 7) init run ∧
       RaceFree init run ∧ BudgetsMet (fun _ => none) init run ∧ Required init run ∧
       CrashConsistent zeroMemDecl init run true ∧ ClausesHold init run ∧ Faithful init run := by

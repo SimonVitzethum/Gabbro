@@ -23,26 +23,30 @@ theorem agree_temporal {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
     Gabbro.Core.Axiomatic.Temporal (readX dom dR run) := by
   refine ⟨fun i ev c h he hu => ?_, fun i c key dest he => ?_, fun i c key nl v purpose algo dur nf he => ?_, fun f g base gen hf hg => ?_, fun a b base s1 s2 gen o1 o2 l1 l2 k1 k2 p1 p2 ha hb => ?_,
     fun i l w h e hi hnew => ?_, fun i l hi => ?_, ⟨fun i hh e v hi => ?_, fun i hh e v w hi hpend => ?_⟩⟩
-  · by_cases hct : ∃ c' a b d fa fb, ev = .ctEq c' a b d fa fb
-    · obtain ⟨c', a, b, d, fa, fb, rfl⟩ := hct
+  · by_cases hct : ∃ c' a b d fa fb t, ev = .ctEq c' a b d fa fb t
+    · obtain ⟨c', a, b, d, fa, fb, t, rfl⟩ := hct
       obtain ⟨rfl, hh⟩ := hu
-      exact ctEq_use hR he hh
-    · have hne : ∀ c' a b d fa fb, ev ≠ .ctEq c' a b d fa fb := fun c' a b d fa fb h => hct ⟨c', a, b, d, fa, fb, h⟩
+      exact Or.inl (ctEq_use hR he hh)
+    · have hne : ∀ c' a b d fa fb t, ev ≠ .ctEq c' a b d fa fb t := fun c' a b d fa fb t h => hct ⟨c', a, b, d, fa, fb, t, h⟩
       obtain ⟨r, cap, hr, hcu, hcap, hc⟩ := use_of_ev hR he hu hne
       subst hcap hc
-      exact ⟨holds_of_use hR hr hcu, live_of_use hR hr hcu⟩
+      by_cases hrec : Reclaiming ((State.empty dom dR).after (run.take i)) r
+      · cases r with
+        | free c via d shp => cases hcu; exact Or.inr (reclaims_of_free hR hr hrec)
+        | _ => exact hrec.elim
+      · exact Or.inl ⟨holds_of_use hR hr hcu hrec, live_of_use hR hr hcu hrec⟩
   · have h := (agree_cryptoHygiene hR).2.2.1 i c key dest he
     obtain ⟨_, ⟨b, size, gen, owner, label, kind, purpose, n, _, hb, _, hlive, _, hd, hholds, hdb, hdg, hwr⟩, _⟩ := h
     exact ⟨hd, hholds, hdb.trans hb, hwr, by rw [hdb, hdg]; exact hlive⟩
   · have h := (agree_cryptoHygiene hR).2.1 i c key (some (nl, v)) purpose algo dur nf he
-    obtain ⟨_, _, _, hnc⟩ := h
+    obtain ⟨_, _, _, _, hnc⟩ := h
     obtain ⟨hn, hh, hb, hl, _⟩ := (hnc nl v rfl).1
     exact ⟨hn, hh, hb, hl⟩
   · have once : ∀ f g, f < g → (readX dom dR run).Ends f base gen → (readX dom dR run).Ends g base gen → False := by
       intro f g hfg hf hg
-      obtain ⟨r, cap, hr, hcu, hl, hgn⟩ := end_used hg
+      obtain ⟨r, cap, hr, hcu, hl, hgn, hnr⟩ := end_used hR hg
       have hgl : g < run.length := (List.getElem?_eq_some_iff.mp hr).1
-      obtain ⟨_, cell, hcell, hlive, hgen⟩ := usable_of_use hR hr hcu
+      obtain ⟨_, cell, hcell, hlive, hgen⟩ := usable_of_use hR hr hcu hnr
       rw [hl] at hcell
       exact noEnds dom run hR.guar.memorySafe (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (Nat.le_of_lt hgl) hcell (hgen.symm.trans hgn) hlive f hfg hf
     rcases Nat.lt_trichotomy f g with h | h | h

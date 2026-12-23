@@ -107,7 +107,7 @@ theorem xEx2_crypto : CryptoHygiene xEx2 := by
   · intro i c key dest hi
     have hc := xEx2_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c a b dur fa fb hct
+  · intro i c a b dur fa fb told hct
     constructor <;> intro n size owner label purpose hc
     · have hc := xEx2_cases i _ hct
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -127,7 +127,7 @@ theorem xEx2_crypto : CryptoHygiene xEx2 := by
 
 /-- The exclusion run satisfies every control, flow and secret guarantee but time. -/
 theorem xEx2_rest :
-    LockDiscipline xEx2 ∧ AskProvenance xEx2 ∧ NoDownFlow xEx2 ∧ Erasure xEx2 (fun _ => false) ∧ BudgetsMet xEx2 (fun _ => some 8) := by
+    LockDiscipline xEx2 ∧ AskProvenance xEx2 ∧ NoDownFlow xEx2 (fun ch => ch) ∧ Erasure xEx2 (fun _ => false) ∧ BudgetsMet xEx2 (fun _ => some 8) := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · exact xEx2_lockDiscipline
   · intro _ _ i c m _ _ hi
@@ -151,7 +151,7 @@ theorem xEx2_rest :
 
 /-- The exclusion run keeps constant time: it has no comparison. -/
 theorem xEx2_const : ConstTime xEx2 (some 0) := by
-  intro i c a b dur fa fb n hi hn
+  intro i c a b dur fa fb told n hi hn
   cases hn
   have hc := xEx2_cases i _ hi
   rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -171,8 +171,8 @@ theorem xEx2_viol : ¬ LockExclusive xEx2 := by
 
 /-- Mutual exclusion is independent: the exclusion run satisfies every other guarantee. -/
 theorem xEx2_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 17 → (GuaranteeList xEx2 (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false) true)[j]!) ∧
-    ¬ (GuaranteeList xEx2 (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false) true)[17]! := by
+    (∀ j, j < guaranteeCount → j ≠ 17 → (GuaranteeList xEx2 (fun ch => ch) (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false) true)[j]!) ∧
+    ¬ (GuaranteeList xEx2 (fun ch => ch) (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false) true)[17]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj' : j < 19 := hj
@@ -188,7 +188,7 @@ theorem xEx2_independent_core :
     · show LockDiscipline xEx2; exact xEx2_rest.1
     · show AskProvenance xEx2; exact xEx2_rest.2.1
     · show ConstTime xEx2 (some 0); exact xEx2_const
-    · show NoDownFlow xEx2; exact xEx2_rest.2.2.1
+    · show NoDownFlow xEx2 (fun ch => ch); exact xEx2_rest.2.2.1
     · show CryptoHygiene xEx2; exact xEx2_crypto
     · show Erasure xEx2 (fun _ => false); exact xEx2_rest.2.2.2.1
     · show BudgetsMet xEx2 (fun _ => some 8); exact xEx2_rest.2.2.2.2

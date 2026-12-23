@@ -41,7 +41,7 @@ theorem tickClockRun_leakFree : LeakFree (State.empty fun _ => 0) tickClockRun :
   unfold tickClockRun
   repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_)
   all_goals first
-    | exact True.intro
+    | exact True.intro | exact releasesDeclared_of_quiet rfl
     | (simp only [leakFreeAtAll, leakFreeAt]
        refine ⟨?_, ?_⟩
        · intro l r hl
@@ -59,7 +59,7 @@ theorem tickClockRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ 
     · intro i j _ _ dest _ _ ev _ _ hi
       have hlt : i < 2 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> simp only [tickClockRun] at hi <;> cases hi
-    · intro i j _ _ dest _ a b _ hi
+    · intro i j _ _ dest _ a b _ _ hi
       have hlt : i < 2 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> simp only [tickClockRun] at hi <;> cases hi
     · intro i j _ _ dest _ via hi
@@ -76,6 +76,7 @@ theorem tickClockRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ 
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
   all_goals first
     | exact True.intro
+    | exact releasesDeclared_of_quiet rfl
     | rfl
     | exact ⟨rfl, List.Mem.head _⟩
     | exact List.Mem.head _
@@ -188,7 +189,7 @@ theorem tickClockB_noSw : ∀ i j, ¬ Sw tickClockB i j := by
 theorem tickClockB_wf : tickClockB.WellFormed := ofList_wellFormed _ _ tickClockB_noSw
 
 theorem tickClockB_spatial : Spatial tickClockB := by
-  refine ⟨⟨?_, ?_⟩, fun i _ _ _ _ _ _ hi => by
+  refine ⟨⟨?_, ?_⟩, fun i _ _ _ _ _ _ _ hi => by
     rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega⟩
   · intro i h e a d hi
     rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
@@ -302,10 +303,10 @@ theorem tickClockB_askProvenance : AskProvenance tickClockB := by
   rcases tickClockB_cases i e hi with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> cases hc
 
 theorem tickClockB_constTime : ConstTime tickClockB (some 0) := by
-  intro i c a b dur fa fb n hi _
+  intro i c a b dur fa fb told n hi _
   rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
 
-theorem tickClockB_noDownFlow : NoDownFlow tickClockB := by
+theorem tickClockB_noDownFlow : NoDownFlow tickClockB (fun ch => ch) := by
   intro i c m ch r a hi
   rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
 
@@ -320,7 +321,7 @@ theorem tickClockB_cryptoHygiene : CryptoHygiene tickClockB := by
     rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
   · intro i c key dest hi
     rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
-  · intro i c a b dur fa fb hct
+  · intro i c a b dur fa fb told hct
     rcases tickClockB_cases i _ hct with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i hi
     rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
@@ -360,7 +361,7 @@ theorem tickClockB_readsFromReal : ReadsFromReal tickClockB := by
 
 /-- The tick-clock execution is consistent. -/
 theorem tickClockB_consistent :
-    Consistent tickClockB (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true :=
+    Consistent tickClockB (fun ch => ch) (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true :=
   ⟨tickClockB_wf, tickClockB_spatial, tickClockB_temporal, tickClockB_disjoint,
     tickClockB_raceFree, tickClockB_current, tickClockB_noLeak, tickClockB_confined,
     tickClockB_lockDiscipline, tickClockB_askProvenance, tickClockB_constTime,
@@ -372,7 +373,7 @@ theorem tickClockB_consistent :
     positive timeline sum (the elapsed time `5`). -/
 theorem evClockRead_erfuellbar : ∃ (x : Execution) (d : Nat) (budget : Nat → Option Nat)
     (recover : (Nat → Nat) → Bool) (outside : Ctx → Bool),
-    Consistent x (some d) budget recover outside true ∧
+    Consistent x (fun ch => ch) (some d) budget recover outside true ∧
     ∃ i c v, x.event i = some (.clockRead c v) ∧ 0 < v ∧
       v = ((x.timelineBefore i).map Prod.snd).sum :=
   ⟨tickClockB, 0, fun _ => none, fun _ => true, fun _ => false, tickClockB_consistent,
@@ -410,7 +411,8 @@ theorem crypto_satisfiable : ∃ (code : Code) (hw : Hw),
   rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
     rfl | rfl
   · rfl
-  · exact ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, rfl⟩
+  · exact ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, rfl,
+      fun _ _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ _ _ _ _ _ => rfl⟩
   · rfl
   · rfl
   · exact ⟨rfl, rfl, rfl⟩
@@ -434,7 +436,7 @@ theorem crypto_satisfiable : ∃ (code : Code) (hw : Hw),
 theorem portabilityRun_erfuellbar : ∃ (code : Code) (decl : Decl) (h h' : Hw)
     (s t : CSys) (e : CEv) (c pc : Nat) (ins : Instr) (w : Nat) (v : View),
     code.instr pc = some ins ∧ (s.ctl c).pc = pc ∧
-    w = s.uarch (h.timingCell (s.ref.dom c)) ∧ v = ctlView (s.ctl c) ins ∧
+    w = s.uarch (h.timingCell (s.ref.dom c)) ∧ v = ctlView s.ref (s.ctl c) ins ∧
     h ≠ h' ∧ h.confined = h'.confined ∧ h.hash = h'.hash ∧ h.mac = h'.mac ∧
     h.keyOf = h'.keyOf ∧ h.faults = h'.faults ∧ h.cpuFaults = h'.cpuFaults ∧
     h.crashes = h'.crashes ∧ h.pageWords = h'.pageWords ∧
@@ -449,7 +451,7 @@ theorem portabilityRun_erfuellbar : ∃ (code : Code) (decl : Decl) (h h' : Hw)
   set s : CSys := codeInit code (fun _ => 0) none with hs
   have hstep : ∃ t e, CStep code trivialDecl hw s (some e) t ∧
       Step.tick 0 (hw.dur .stop (s.uarch (hw.timingCell (s.ref.dom 0)))
-        (ctlView (s.ctl 0) .stop)) Instr.stop.readsArrival ∈ CEv.emit e := by
+        (ctlView s.ref (s.ctl 0) .stop)) Instr.stop.readsArrival ∈ CEv.emit e := by
     refine ⟨_, _, @CStep.act code trivialDecl hw s 0 .stop
       (some (.endCtx 0 ((s.ctl 0).atJoin code).ctlLab)) ((s.ctl 0).atJoin code).cleared
       ?_ ?_ ?_ ?_ ?_ Exec.stop, ?_⟩
@@ -465,7 +467,7 @@ theorem portabilityRun_erfuellbar : ∃ (code : Code) (decl : Decl) (h h' : Hw)
       exact List.mem_append.mpr (Or.inr List.mem_cons_self)
   obtain ⟨t, e, hstepc, hstepm⟩ := hstep
   refine ⟨code, trivialDecl, hw, hw', s, t, e, 0, 0, .stop,
-    s.uarch (hw.timingCell (s.ref.dom 0)), ctlView (s.ctl 0) .stop,
+    s.uarch (hw.timingCell (s.ref.dom 0)), ctlView s.ref (s.ctl 0) .stop,
     rfl, rfl, rfl, rfl, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_, by decide,
     Reaches.refl _, hstepc, hstepm⟩
   · intro heq

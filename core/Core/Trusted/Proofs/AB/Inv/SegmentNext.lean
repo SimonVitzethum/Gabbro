@@ -212,8 +212,8 @@ theorem segment_next {s : State} {evs : List Ev} {r : Step}
       exact ⟨(fun hh => by cases hh), (fun hh => by cases hh), (fun d hh => by cases hh),
         (fun h' e'' v' => Or.inl (fun hh => by cases hh))⟩)
       (by simpa only [Step.apply] using hmem)
-  | ctEq a1 a2 a3 a4 =>
-    exact key (.ctEq a1 a2 a3 a4) (fun e' heq => by
+  | ctEq a1 a2 a3 a4 a5 =>
+    exact key (.ctEq a1 a2 a3 a4 a5) (fun e' heq => by
       subst heq; simp only [readStep]
       exact ⟨(fun hh => by cases hh), (fun hh => by cases hh), (fun d hh => by cases hh),
         (fun h' e'' v' => Or.inl (fun hh => by cases hh))⟩)

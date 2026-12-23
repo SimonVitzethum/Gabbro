@@ -36,7 +36,7 @@ theorem memorySafeWX_refutable : ∃ init run, ¬ MemorySafe init run := by
   cases hfalse
 
 theorem memorySafeWX_independent :
-    ∃ init run, ¬ MemorySafe init run ∧ ToctouFree init run ∧ LeakFree init run ∧ NoDownFlow init run ∧
+    ∃ init run, ¬ MemorySafe init run ∧ ToctouFree init run ∧ LeakFree init run ∧ NoDownFlow (fun ch => ch) init run ∧
       CryptoHygienic init run ∧ Erasure (fun _ => false) init run ∧ Confinement init run ∧ LockDiscipline init run ∧
       AskProvenance init run ∧ ConstTime (some 7) init run ∧ RaceFree init run ∧
       BudgetsMet (fun _ => none) init run ∧ Required init run ∧ CrashConsistent trivialDecl init run true ∧
@@ -78,7 +78,7 @@ theorem memorySafeWX_independent :
       interval_cases i
       simp only [step] at hi
       cases hi
-    · intro i j _ _ dest _ a b _ hi
+    · intro i j _ _ dest _ a b _ _ hi
       have hlt : i < 1 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i
       simp only [step] at hi

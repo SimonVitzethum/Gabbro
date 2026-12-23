@@ -40,7 +40,7 @@ theorem Erasure_free_refutable :
     while every other guarantee holds for the same run. -/
 theorem Erasure_independent :
     ∃ init run, ¬ Erasure (fun _ => false) init run ∧ MemorySafe init run ∧ ToctouFree init run ∧ LeakFree init run ∧
-      NoDownFlow init run ∧ CryptoHygienic init run ∧ Confinement init run ∧ LockDiscipline init run ∧
+      NoDownFlow (fun ch => ch) init run ∧ CryptoHygienic init run ∧ Confinement init run ∧ LockDiscipline init run ∧
       AskProvenance init run ∧ ConstTime (some 7) init run ∧ RaceFree init run ∧
       BudgetsMet (fun _ => none) init run ∧ Required init run ∧ CrashConsistent trivialDecl init run true ∧
       ClausesHold init run ∧ BoundsMet trivialDecl init run ∧ Faithful init run := by
@@ -57,7 +57,9 @@ theorem Erasure_independent :
     intro h
     simp only [erasureAt, SecretsErased] at h
     exact Bool.false_ne_true (h.1 7 secretCell rfl rfl (by decide)
-      (fun h => by cases h) 0 7 (List.mem_singleton_self _) (Nat.le_refl 7) (by decide))
+      (fun h => by cases h) (fun ⟨_, _, _, _, hu, _⟩ => List.not_mem_nil hu.1)
+      (fun ⟨_, _, _, hd, _⟩ => by cases hd) 0 7
+      (List.mem_singleton_self _) (Nat.le_refl 7) (by decide))
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · refine leakFree_of_all ?_

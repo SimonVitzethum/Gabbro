@@ -222,7 +222,7 @@ theorem xGr_noEffectLeak : Current xGr ∧ NoLeak xGr ∧ Confined xGr := by
       omega
 /-- The grant run keeps locks, provenance, time and flows. -/
 theorem xGr_controlFlow :
-    LockDiscipline xGr ∧ AskProvenance xGr ∧ ConstTime xGr (some 0) ∧ NoDownFlow xGr := by
+    LockDiscipline xGr ∧ AskProvenance xGr ∧ ConstTime xGr (some 0) ∧ NoDownFlow xGr (fun ch => ch) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · constructor
     · intro i c l rank hi
@@ -231,7 +231,7 @@ theorem xGr_controlFlow :
       rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro _ _ i c m _ _ hi
     rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c a b dur _ _ _ hi
+  · intro i c a b dur _ _ _ _ hi
     rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c m ch r a hi
     rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -245,7 +245,7 @@ theorem xGr_rest : CryptoHygiene xGr ∧ (∀ o : Gabbro.Core.Ref.Ctx → Bool, 
     rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c key dest hi
     rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c a b dur fa fb hct
+  · intro i c a b dur fa fb told hct
     constructor <;> intro n size owner label purpose hc
     · rcases xGr_cases i _ hct with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · rcases xGr_cases i _ hct with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -269,7 +269,7 @@ theorem xGr_rest : CryptoHygiene xGr ∧ (∀ o : Gabbro.Core.Ref.Ctx → Bool, 
       (by show (0:ℕ) ≤ 0; omega)
 
 theorem xGr_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guaranteeCount →
-    (GuaranteeList xGr (some 0) (fun _ => some 0) (fun _ => true) o true)[j]! := by
+    (GuaranteeList xGr (fun ch => ch) (some 0) (fun _ => some 0) (fun _ => true) o true)[j]! := by
   intro j hj
   have hj' : j < 19 := hj
   interval_cases j
@@ -301,7 +301,7 @@ theorem extraShareBad : ∀ j, j < 20 → j + 19 ≠ 23 → (bExtraList xShB PSh
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
     | exact outsideCleared_of rfl rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
-    | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
+    | exact releasesDeclared_all _ (Nat.le_of_ble_eq_true rfl) | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
     | exact switchesDeclared_of rfl | exact faithfulB_of rfl | exact joinEnded_of rfl
@@ -323,7 +323,7 @@ theorem extraGrant : ∀ j, j < 20 → j + 19 ≠ 22 → (bExtraList xGr PGrant)
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
     | exact outsideCleared_of rfl rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
-    | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
+    | exact releasesDeclared_all _ (Nat.le_of_ble_eq_true rfl) | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
     | exact switchesDeclared_of rfl | exact faithfulB_of rfl | exact joinEnded_of rfl

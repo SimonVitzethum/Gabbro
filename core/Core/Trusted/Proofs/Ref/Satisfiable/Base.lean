@@ -227,7 +227,7 @@ theorem typedRun_of_memorySafe {dom : Ctx → Domain} {run : Run}
           exact (hmsn.2.2.2.2.2.1 off ty w (hs0.symm ▸ hoff) hl).1
         | _ => cases hsn
     exact ⟨cell, h1, hlo, h5, fun _ => h6, hposw (ev.loc - via.loc) ev.ty ev.width ((Nat.sub_lt_iff_lt_add' hlo).mpr hlt) h5, h7, h8⟩
-  | free c via d shp => exact hm.2
+  | free c via d shp => exact hm.elim (·.2) fun h => Or.inl h.1
   | erase c via => exact hm.2
   | undRegRead c r v => exact (hm : False).elim
   | aliasPage virt phys size => exact (hm : False).elim
@@ -319,7 +319,7 @@ theorem allocRun_crypto : CryptoHygienic (State.empty fun _ => 0) allocRun := by
       change [Step.alloc 0 1 1 1 .data 0 0 oneWordLayout false 0][i + 1]? = some _ at hi
       rw [List.getElem?_cons_succ, List.getElem?_nil] at hi
       cases hi
-  · intro i j _ _ dest _ a b _ hi
+  · intro i j _ _ dest _ a b _ _ hi
     have hlt : i < 1 := (List.getElem?_eq_some_iff.mp hi).1
     cases i with
     | zero => cases hi
@@ -374,7 +374,9 @@ theorem allocRun_form :
     allocRun_crashScoped, ?_⟩
   all_goals (try refine leakFree_of_all ?_)
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
-  all_goals exact True.intro
+  all_goals first
+    | exact True.intro
+    | exact releasesDeclared_of_quiet rfl
 
 /-- The abstract conjunct form of the guarantees of A, with crash scoping and declared switches, is jointly
     satisfiable on a run in which the form really occurs: the one-step allocation run above. -/

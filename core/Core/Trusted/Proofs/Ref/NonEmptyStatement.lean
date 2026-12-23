@@ -54,7 +54,7 @@ def RefNonEmptyStatement : Prop :=
   (∃ init steps, ¬ RaceFree init steps) ∧
   (∃ init steps, ¬ ToctouFree init steps) ∧
   (∃ init steps, ¬ LeakFree init steps) ∧
-  (∃ init steps, ¬ NoDownFlow init steps) ∧
+  (∃ init steps, ¬ NoDownFlow (fun ch => ch) init steps) ∧
   (∃ init steps, ¬ CryptoHygienic init steps) ∧
   (∃ init steps, ¬ Erasure (fun _ => false) init steps) ∧
   (∃ init steps, ¬ Confinement init steps) ∧
@@ -70,7 +70,7 @@ def RefNonEmptyStatement : Prop :=
       Step.crash) ∧
     MemorySafe (State.empty dom dur) steps ∧ RaceFree (State.empty dom dur) steps ∧
     ToctouFree (State.empty dom dur) steps ∧
-    LeakFree (State.empty dom dur) steps ∧ NoDownFlow (State.empty dom dur) steps ∧
+    LeakFree (State.empty dom dur) steps ∧ NoDownFlow (fun ch => ch) (State.empty dom dur) steps ∧
     CryptoHygienic (State.empty dom dur) steps ∧ Erasure (fun _ => false) (State.empty dom dur) steps ∧
     Confinement (State.empty dom dur) steps ∧ ClausesHold (State.empty dom dur) steps ∧
     CrashConsistent decl (State.empty dom dur) steps false ∧
@@ -97,7 +97,7 @@ def RefNonEmptyStatement2 : Prop :=
       ∧
     MemorySafe (State.empty dom dur) steps ∧ RaceFree (State.empty dom dur) steps ∧
     ToctouFree (State.empty dom dur) steps ∧
-    LeakFree (State.empty dom dur) steps ∧ NoDownFlow (State.empty dom dur) steps ∧
+    LeakFree (State.empty dom dur) steps ∧ NoDownFlow (fun ch => ch) (State.empty dom dur) steps ∧
     CryptoHygienic (State.empty dom dur) steps ∧ Erasure (fun _ => false) (State.empty dom dur) steps ∧
     Confinement (State.empty dom dur) steps ∧ LockDiscipline (State.empty dom dur) steps ∧
     AskProvenance (State.empty dom dur) steps ∧

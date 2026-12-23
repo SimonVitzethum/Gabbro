@@ -6,7 +6,13 @@ public import Core.Trusted.Ref.MachineBaseB
 
 namespace Gabbro.Core.Ref
 
-  /-- The state after one step. `alloc` zeroes a new cell's words in memory and durable contents
+/-- The secret writes a crash leaves on record: those of durable words, each owed from then on by the owner of the cell
+    it was written into, whoever wrote it. Only the owner can reach the cell again (`State.keeps`); the domain that
+    wrote could neither erase the word nor pass it on. -/
+def State.ownedSecrets (s : State) : List (Domain × Loc × Loc × Nat) :=
+  (s.secretWrites.filter fun w => s.inDurable w.2.1).map fun w => ((s.cells w.2.2.1).elim w.1 Cell.owner, w.2)
+
+/-- The state after one step. `alloc` zeroes a new cell's words in memory and durable contents
     (only the durable cell kept by `State.keeps` keeps its contents, and a secret there is
     still owed its erasure); without row 31, `allocFresh` leaves the earlier owner's free contents,
     labelled top where read unwritten. An erasure, a non-keeping creation covering a word and a
@@ -57,7 +63,8 @@ def Step.apply (s : State) : Step → State
         shapeLab := s.shapeLab ||| shape
         cells := upd s.cells via.loc ((s.cells via.loc).map fun (cell : Cell) => { cell with state := .freed })
         devCache := (match s.cells via.loc with
-          | some cell => if cell.gen = via.gen then s.staleEntries via cell.size ++ s.devCache else s.devCache
+          | some cell => if cell.gen = via.gen ∧ cell.state = .live then s.staleEntries via cell.size ++ s.devCache
+            else s.devCache
           | none => s.devCache)
         held := upd s.held c ((s.held c).filter fun x => x ≠ via) })
   | .access c via ev _ dur =>
@@ -78,7 +85,7 @@ def Step.apply (s : State) : Step → State
       { s with shapeLab := s.shapeLab ||| shape,
                capCtxs := d :: c :: s.capCtxs,
                devCache := s.loseEntries c cap ++ s.devCache,
-               held := upd (upd s.held c ((s.held c).filter fun x => decide (x ≠ cap))) d (cap :: s.held d),
+               held := upd (upd s.held c ((s.held c).filter fun x => decide (x ≠ cap))) d (s.given c d cap),
                sharedCells := cap.loc :: s.sharedCells }
   | .quarantine c via shp =>
       { s with
@@ -171,7 +178,7 @@ def Step.apply (s : State) : Step → State
         cells := fun l => (s.cells l).map fun cell => { cell with state := .freed }
         held := fun _ => []
         written := s.written.filter fun p => s.inDurable p.2
-        secretWrites := s.secretWrites.filter fun w => s.inDurable w.2.1
+        secretWrites := s.ownedSecrets
         word := s.durable
         dirty := []
         devPending := []
@@ -197,7 +204,7 @@ def Step.apply (s : State) : Step → State
         cells := fun l => (s.cells l).map fun cell => { cell with state := .freed }
         held := fun _ => []
         written := s.written.filter fun p => s.inDurable p.2
-        secretWrites := s.secretWrites.filter fun w => s.inDurable w.2.1
+        secretWrites := s.ownedSecrets
         word := s.durable
         dirty := []
         locks := fun _ => none
@@ -221,7 +228,7 @@ def Step.apply (s : State) : Step → State
       { s with
         shapeLab := s.shapeLab ||| shape
         capCtxs := d :: c :: s.capCtxs
-        held := upd s.held d (cap :: s.held d)
+        held := upd s.held d (s.given c d cap)
         sharedCells := cap.loc :: s.sharedCells }
   | .fault l v =>
       { s with
@@ -242,7 +249,7 @@ def Step.apply (s : State) : Step → State
   | .preempt c c' shp =>
       { s with shapeLab := s.shapeLab ||| shp, ended := upd s.ended c' true,
                capCtxs := c :: c' :: s.capCtxs,
-               held := upd (upd s.held c (s.held c ++ s.held c')) c' [],
+               held := upd (upd s.held c (s.held c' ++ s.held c)) c' [],
                sharedCells := (s.held c').map Cap.loc ++ s.sharedCells, forced := c' :: s.forced }
   | .devWrite c via ev =>
       ({ s with

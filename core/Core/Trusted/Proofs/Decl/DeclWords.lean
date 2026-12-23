@@ -79,6 +79,13 @@ theorem wordOk_level_word : WordOk "level".toList :=
       simp only [String.reduceToList, List.mem_cons, List.not_mem_nil, or_false] at hc
       rcases hc with rfl|rfl|rfl|rfl|rfl <;> rfl)
 
+theorem wordOk_reveal_word : WordOk "reveal".toList :=
+  wordOk_of_all_isAlphanum (by simp only [String.reduceToList]; exact List.cons_ne_nil _ _)
+    (by
+      intro c hc
+      simp only [String.reduceToList, List.mem_cons, List.not_mem_nil, or_false] at hc
+      rcases hc with rfl|rfl|rfl|rfl|rfl|rfl <;> rfl)
+
 theorem wordOk_deterministic_word : WordOk "deterministic".toList :=
   wordOk_of_all_isAlphanum (by simp only [String.reduceToList]; exact List.cons_ne_nil _ _)
     (by
@@ -115,6 +122,13 @@ theorem wordOk_expected_word : WordOk "expected".toList :=
       rcases hc with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> rfl)
 
 theorem wordOk_privacy_word : WordOk "privacy".toList :=
+  wordOk_of_all_isAlphanum (by simp only [String.reduceToList]; exact List.cons_ne_nil _ _)
+    (by
+      intro c hc
+      simp only [String.reduceToList, List.mem_cons, List.not_mem_nil, or_false] at hc
+      rcases hc with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> rfl)
+
+theorem wordOk_channel_word : WordOk "channel".toList :=
   wordOk_of_all_isAlphanum (by simp only [String.reduceToList]; exact List.cons_ne_nil _ _)
     (by
       intro c hc

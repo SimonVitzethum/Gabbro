@@ -77,7 +77,7 @@ theorem ofList_some_bound {evs : List Ev} {dom0 : Ctx → Nat}
 theorem ofList_wf (evs : List Ev) (dom0 : Ctx → Nat)
     (hsw : ∀ i j, Sw (Execution.ofList evs dom0 dur0) i j → i < j) :
     (Execution.ofList evs dom0 dur0).WellFormed := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i
     constructor
     · intro h
@@ -169,5 +169,8 @@ theorem ofList_wf (evs : List Ev) (dom0 : Ctx → Nat)
     exact Hb.sw (Or.inr (Or.inl ⟨hkj, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hk', e, he'⟩))))))⟩))
   · intro i j h
     exact hb_forward_of (ofList_po_forward evs dom0) hsw h
+  · intro i j h
+    obtain ⟨_, _, _, h1, h2, _⟩ := h
+    exact ⟨(List.getElem?_eq_some_iff.mp h1).1, (List.getElem?_eq_some_iff.mp h2).1⟩
 
 end Gabbro.Core.Axiomatic

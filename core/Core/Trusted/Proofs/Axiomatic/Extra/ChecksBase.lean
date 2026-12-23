@@ -43,7 +43,7 @@ def eraseClash : Ev → Ev → Bool
 
 /-- The event reads the word `l` besides an access (`Ev.ReadsMem`), as a test. -/
 def readsB : Ev → Nat → Bool
-  | .ctEq _ a b _ _ _, l => decide (l = a.base) || decide (l = b.base)
+  | .ctEq _ a b _ _ _ _, l => decide (l = a.base) || decide (l = b.base)
   | .crypto _ _ (some (n, _)) .., l => decide (l = n)
   | _, _ => false
 
@@ -54,7 +54,7 @@ def writesB : Ev → Nat → Bool
 
 theorem readsB_of {e : Ev} {l : Nat} (h : e.ReadsMem l) : readsB e l = true := by
   cases e with
-  | ctEq c a b d fa fb =>
+  | ctEq c a b d fa fb t =>
     rcases h with h | h
     · show (decide (l = a.base) || decide (l = b.base)) = true
       rw [decide_eq_true h, Bool.true_or]

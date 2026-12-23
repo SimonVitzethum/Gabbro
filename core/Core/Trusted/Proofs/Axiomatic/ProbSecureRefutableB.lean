@@ -20,6 +20,10 @@ open Gabbro.Core.Ref
 /-- The secret answer with payload `v`. -/
 def secretB (v : Nat) : Message := ⟨0, 1, v⟩
 
+/-- A record of what the environment decided where it decides nothing. -/
+def idleFree : Free := ⟨fun _ => ⟨0, fun _ => 0, fun _ => noHandle, fun _ => none, fun _ => 0, fun _ => 0, fun _ => 0,
+  [], fun _ => false, none⟩, 0⟩
+
 /-- The execution of `n` secret answers `v` arriving at context `0`. -/
 def recvExec (n v : Nat) : Execution where
   size := n
@@ -27,6 +31,7 @@ def recvExec (n v : Nat) : Execution where
   po i j := i < j ∧ j < n
   handoff _ _ := False
   domain0 _ := 0
+  free i := if i < n then some idleFree else none
 
 /-- The outside lets one more secret answer `v` arrive. -/
 def advB (v : Nat) : AdversaryB := fun h => recvExec (h.length + 1) v
@@ -58,6 +63,14 @@ theorem advB_reached (v : Nat) {h : List Execution} (hr : ReachedBF true (probDe
     simp only [rndBF, rndB_none, lastExec_snoc, List.length_append, List.length_singleton]
     exact recvExec_shape (h.length + 1) v
 
+theorem advB_free (v : Nat) {h : List Execution} (hr : ReachedBF true (probDecl []) (fun _ => 0) (advB v) h) :
+    ∀ i, i < (lastExec (fun _ => 0) h).size → (lastExec (fun _ => 0) h).free i = some idleFree := by
+  cases hr with
+  | nil => exact fun i hi => absurd hi (Nat.not_lt_zero _)
+  | step d _ _ =>
+    simp only [rndBF, rndB_none, lastExec_snoc]
+    exact fun _ hi => if_pos hi
+
 theorem advB_new (v : Nat) {h : List Execution} (hr : ReachedBF true (probDecl []) (fun _ => 0) (advB v) h) :
     newEvent (fun _ => 0) h (advB v h) = some (.recv 0 (secretB v)) := by
   unfold newEvent
@@ -68,10 +81,8 @@ theorem advB_new (v : Nat) {h : List Execution} (hr : ReachedBF true (probDecl [
 theorem advB_valid (v : Nat) : (advB v).ValidF true (fun _ => True) (probDecl []) (fun _ => 0) := by
   intro h d hr _
   have hp := advB_reached v hr
-  simp only [fillBF]
-  unfold fillB
-  rw [advB_new v hr]
-  refine ⟨⟨?_, ?_, ?_, ?_⟩, ?_, trivial⟩
+  simp only [pickBF, rndBF, rndB_none]
+  refine ⟨⟨?_, ?_, ?_, ?_⟩, ?_, trivial, ?_, ?_, fun i hi => if_neg (Nat.not_lt.mpr hi)⟩
   · rw [hp.1]
     exact Nat.le_succ _
   · rw [hp.2.1]
@@ -79,14 +90,21 @@ theorem advB_valid (v : Nat) : (advB v).ValidF true (fun _ => True) (probDecl []
   · intro i hi
     rw [hp.1] at hi
     rw [hp.2.2.1 i hi]
-    show (if i = h.length + 1 - 1 then _ else (if i < h.length + 1 then some (Ev.recv 0 (secretB v)) else none)) = _
-    rw [if_neg (by omega), if_pos (by omega)]
+    show (if i < h.length + 1 then some (Ev.recv 0 (secretB v)) else none) = _
+    rw [if_pos (by omega)]
   · intro i j hi hj
     rw [hp.1] at hi hj
     rw [(hp.2.2.2 i j hi hj).1, (hp.2.2.2 i j hi hj).2]
     exact ⟨⟨fun h => h.1, fun h => ⟨h, by omega⟩⟩, Iff.rfl⟩
   · rw [hp.1]
     rfl
+  · show (if h.length + 1 - 1 < h.length + 1 then some idleFree else none).isSome = true
+    rw [if_pos (by omega)]
+    rfl
+  · intro i hi
+    rw [advB_free v hr i hi]
+    rw [hp.1] at hi
+    exact if_pos (Nat.lt_succ_of_lt hi)
 
 theorem advB_pick (v : Nat) {h : List Execution} (hr : ReachedBF true (probDecl []) (fun _ => 0) (advB v) h) :
     (newEvent (fun _ => 0) h (advB v h)).map (pickB (probDecl []) 0 (advB v h)) = some (.recv 0 (secretB 0)) := by
@@ -104,18 +122,24 @@ theorem no_stale {i : Nat} {p : Nat × Nat} {P : Prop} (h : ([] : List (Nat × N
 theorem stale_single {i : Nat} {p q : Nat × Nat} (h : [q][i]? = some p) : p = q :=
   List.mem_singleton.mp (List.mem_of_getElem? h)
 
+/-- What each event records: nothing that a chain could tell. -/
+theorem advB_freeLast (v : Nat) (h : List Execution) : (advB v h).free ((advB v h).size - 1) = some idleFree :=
+  if_pos (show h.length + 1 - 1 < h.length + 1 by omega)
+
 theorem advB_match (v w : Nat) {h h' : List Execution} (hr : ReachedBF true (probDecl []) (fun _ => 0) (advB v) h)
     (hr' : ReachedBF true (probDecl []) (fun _ => 0) (advB w) h') :
     PickMatchB (probDecl []) 0 (advB v h) (advB w h') (newEvent (fun _ => 0) h (advB v h))
       (newEvent (fun _ => 0) h' (advB w h')) := by
   refine ⟨?_, fun p q hp => ?_, fun p q hp => ?_, ?_, fun _ _ => by rw [advB_pick v hr, advB_pick w hr'],
-    fun p q hp => ?_, fun i p q hp => ?_⟩
+    fun p q hp => ?_, fun i p q hp => ?_,
+    (advB_freeLast v h).trans (advB_freeLast w h').symm, fun p q hp => ?_⟩
   · rw [advB_new v hr, advB_new w hr']; rfl
   · rw [advB_new v hr] at hp; cases hp
   · rw [advB_new v hr] at hp; cases hp
   · rw [advB_new v hr, advB_new w hr']; rfl
   · rw [advB_new v hr] at hp; cases hp
   · rw [advB_new v hr] at hp; exact no_stale hp
+  · rw [advB_new v hr] at hp; cases hp
 
 open Classical in
 /-- A program read from the write just before it is not stale: no update lies after the one it reads from. -/
@@ -192,7 +216,7 @@ theorem pickMatchB_shiftedRf_erfuellbar :
         ((some shiftRead1).bind (fun e => match e with | .access _ ev _ _ => ev.rf | _ => none)) := by
   refine ⟨?_, ?_⟩
   · refine ⟨rfl, fun p q hp => (by cases hp), fun p q hp => (by cases hp), rfl, ?_,
-      fun p q hp => (by cases hp), fun i p q hp hq _ => ?_⟩
+      fun p q hp => (by cases hp), fun i p q hp hq _ => ?_, rfl, fun p q hp => (by cases hp)⟩
     · intro hn _
       have hact : (some shiftRead0).bind (progCtx (probDecl [])) = some 0 := rfl
       rw [hact] at hn
@@ -232,9 +256,10 @@ theorem pickMatchB_mac_erfuellbar :
         (some (.alloc 0 100 1 3 0 0 .key 0 0 (fun _ => none) 0))
         (some (.alloc 0 100 1 99 0 0 .key 0 0 (fun _ => none) 0)) := by
   refine ⟨⟨rfl, fun p q hp hq => by cases hp; cases hq; rfl, fun p q hp hq => by cases hp; cases hq; rfl,
-      rfl, ?_, fun p q hp hq => by cases hp; cases hq; rfl, fun i p q hp => no_stale hp⟩,
+      rfl, ?_, fun p q hp hq => by cases hp; cases hq; rfl, fun i p q hp => no_stale hp, rfl,
+      fun p q hp hq => by cases hp; cases hq; rfl⟩,
     ⟨rfl, fun p q hp => (by cases hp), fun p q hp => (by cases hp), rfl, ?_,
-      fun p q hp => (by cases hp), fun i p q hp => no_stale hp⟩, rfl, ?_⟩
+      fun p q hp => (by cases hp), fun i p q hp => no_stale hp, rfl, fun p q hp => (by cases hp)⟩, rfl, ?_⟩
   · intro hn _
     have hact : (some (.alloc 0 100 1 3 0 0 .key 0 0 (fun _ => none) 0)).bind
         (progCtx (probDecl [])) = some 0 := rfl
@@ -261,9 +286,9 @@ theorem pickMatchB_noise_erfuellbar :
       ¬ PickMatchB (probDecl []) 0 (Execution.ofList [] (fun _ => 0)) (Execution.ofList [] (fun _ => 0))
         (some (.writeBack 1)) (some (.writeBack 0)) := by
   refine ⟨⟨rfl, fun p q hp => (by cases hp), fun p q hp => (by cases hp), rfl, fun _ _ => rfl,
-      fun p q hp => (by cases hp), fun i p q hp => no_stale hp⟩, ?_,
+      fun p q hp => (by cases hp), fun i p q hp => no_stale hp, rfl, fun p q hp => (by cases hp)⟩, ?_,
     ⟨rfl, fun p q hp => (by cases hp), fun p q hp => (by cases hp), rfl, fun _ _ => rfl,
-      fun p q hp => (by cases hp), fun i p q hp => no_stale hp⟩, ?_⟩
+      fun p q hp => (by cases hp), fun i p q hp => no_stale hp, rfl, fun p q hp => (by cases hp)⟩, ?_⟩
   · intro hm
     have hp := hm.2.2.2.2.1 rfl rfl
     change (some (.noise 0 1) : Option Ev) = some (.noise 0 0) at hp
@@ -288,7 +313,9 @@ theorem probNoninterferentB_refutable :
   have hb : ∀ v, (advB v).BlindAtF true (probDecl []) (fun _ => 0) 0 (fun h => (lastExec (fun _ => 0) h).firstAnswer 0) :=
     fun v _ _ hr hr' _ => advB_match v v hr hr'
   have hs : (advB 5).SameLowF true (probDecl []) (fun _ => 0) 0 (fun h => (lastExec (fun _ => 0) h).firstAnswer 0)
-      (advB 0) := fun _ _ hr hr' _ => advB_match 5 0 hr hr'
+      (advB 0) := fun _ _ hr hr' _ => ⟨advB_match 5 0 hr hr', fun _ _ hx => by
+        rw [advB_new 5 hr] at hx
+        cases hx⟩
   have honce : ∀ v, true = true → (advB v).OncePerAskF true (probDecl []) (fun _ => 0) :=
     fun v _ _ c m _ _ hrand => (hrand rfl).elim
   have he := h.2 _ _ (advB_valid 5) (advB_valid 0) (honce 5) (honce 0) (hb 5) (hb 0) hs 1

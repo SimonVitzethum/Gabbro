@@ -64,7 +64,7 @@ theorem emitted_block {code : Code} {decl : Decl} {hw : Hw} :
               Option.some.injEq] at hr
             subst hr
             refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-              ⟨hw.dur ins (s.uarch (hw.timingCell (s.ref.dom c))) (ctlView (s.ctl c) ins), ins.readsArrival, ?_⟩))))))
+              ⟨hw.dur ins (s.uarch (hw.timingCell (s.ref.dom c))) (ctlView s.ref (s.ctl c) ins), ins.readsArrival, ?_⟩))))))
             rw [(exec_ctx hx).1]
             rfl
           · simp only [CEv.emit, Option.toList, List.cons_append, List.nil_append, List.getElem?_cons_succ,

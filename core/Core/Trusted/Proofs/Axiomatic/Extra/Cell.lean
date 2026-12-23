@@ -153,7 +153,7 @@ theorem xCell_temporal : Temporal (xCell lbl wl ly) := by
       obtain ⟨hHh, hctx⟩ := hu'
       subst hHh
       subst hctx
-      refine ⟨?_, ?_⟩
+      refine Or.inl ⟨?_, ?_⟩
       · exact ⟨0, Hb.po xCell_po01, Or.inl ⟨1, 0, lbl, .data, 0, 0, _, _, rfl, rfl⟩,
           fun l _ _ => xCell_noEndsLoses.2 _ _ _⟩
       · exact ⟨0, 1, 0, lbl, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, Hb.po xCell_po01, noCrashBetween_ofList rfl,
@@ -302,7 +302,7 @@ theorem xCell_noEffectLeak : Current (xCell lbl wl ly) ∧ NoLeak (xCell lbl wl 
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 /-- The cell run keeps locks, provenance, phases, time, barriers, jumps and flows. -/
 theorem xCell_controlFlow :
-    LockDiscipline (xCell lbl wl ly) ∧ AskProvenance (xCell lbl wl ly) ∧ ConstTime (xCell lbl wl ly) (some 0) ∧ NoDownFlow (xCell lbl wl ly) := by
+    LockDiscipline (xCell lbl wl ly) ∧ AskProvenance (xCell lbl wl ly) ∧ ConstTime (xCell lbl wl ly) (some 0) ∧ NoDownFlow (xCell lbl wl ly) (fun ch => ch) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · constructor
     · intro i c l rank hi
@@ -314,7 +314,7 @@ theorem xCell_controlFlow :
   · intro _ _ i c m _ _ hi
     have hc := xCell_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c a b dur _ _ _ hi
+  · intro i c a b dur _ _ _ _ hi
     have hc := xCell_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c m ch r a hi
@@ -349,7 +349,7 @@ theorem xCell_crypto : CryptoHygiene (xCell lbl wl ly) := by
     rcases xCell_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c key dest hi
     rcases xCell_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c a b dur fa fb hct
+  · intro i c a b dur fa fb told hct
     constructor <;> intro n size owner label purpose hc
     · rcases xCell_cases i _ hct with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · rcases xCell_cases i _ hct with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -364,7 +364,7 @@ theorem xCell_crypto : CryptoHygiene (xCell lbl wl ly) := by
 
 /-- The cell run keeps every one of the nineteen guarantees of B. -/
 theorem xCell_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guaranteeCount →
-    (GuaranteeList (xCell lbl wl ly) (some 0) (fun _ => some 0) (fun _ => true) o true)[j]! := by
+    (GuaranteeList (xCell lbl wl ly) (fun ch => ch) (some 0) (fun _ => some 0) (fun _ => true) o true)[j]! := by
   intro j hj
   have hj' : j < 19 := hj
   interval_cases j

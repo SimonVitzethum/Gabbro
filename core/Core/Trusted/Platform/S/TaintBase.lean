@@ -36,8 +36,8 @@ structure Taint where
   /-- The answers each byte of memory was last written with (by a store drained to memory, a locked
       instruction, a host call's stores or an outside write clearing them). -/
   memAns : Nat → List (Nat × Nat)
-  /-- The answers the durable copy of each byte was last flushed or evicted with (a fault writing a
-      durable byte replaces them), so a crash restores the answers of the durable contents. -/
+  /-- The answers the durable copy of each byte was last flushed or evicted with, so a crash restores the answers of the
+      durable contents. -/
   durAns : Nat → List (Nat × Nat)
   /-- The step of the last input of each thread to each question. -/
   taken : Nat → Nat → Option Nat
@@ -47,10 +47,10 @@ structure Taint where
       faulting division of any thread may read transiently; a crash keeps it, as the core does. -/
   quot : Nat
   /-- The label of the memory shape, as A's `State.shapeLab` and B's `Execution.shapeAt`: the labels of
-      every successful mapping (its call's arguments and control) and of every region end (its base
+      every successful mapping and every unmap (its call's arguments and control) and of every region end (its base
       register's label and the thread's control) so far, in every thread; a crash keeps it. Whether a
       later mapping succeeds depends on which ranges are already mapped, so the result register of a
-      mapping call carries it. -/
+      mapping or unmapping call carries it. -/
   shape : Nat
   /-- The answers the shape label depends on, as `shape` collects them: a mapping call's result carries the
       shape answers from before it, and a successful mapping or region end adds its own (its arguments and
@@ -62,6 +62,13 @@ def Taint.zero : Taint :=
   ⟨fun _ _ => 0, fun _ => 0, fun _ => [], fun _ => [], fun _ => 0, fun _ => 0, fun _ _ => false, fun _ => false,
     fun _ => false, fun _ _ => [], fun _ => [], fun _ => [], fun _ => [], fun _ => [], fun _ _ => none, 0, 0, 0,
     []⟩
+
+/-- The labels of a start, the first and every one after a crash: the registers and the flags hold what the loader or
+    the machine left in them, whatever that was, as over A and B, until the text writes them; only the stack pointer is
+    set for it by the operating system. A keyed hash leaves the same bit in what it leaves undefined: what the hardware
+    holds of the key may stand there. -/
+def Taint.start : Taint :=
+  { Taint.zero with reg := fun _ q => if q = .rsp then 0 else 1 <<< 64, flag := fun _ => 1 <<< 64 }
 
 /-- The label of the control of thread `k`: of every conditional jump it has not joined since. -/
 def Taint.pc (τ : Taint) (k : Nat) : Nat := (τ.pcs k).foldl (fun l e => l ||| e.1) 0
@@ -130,6 +137,18 @@ def Taint.memAnsCrash (img : SImage) (memAns : Nat → List (Nat × Nat)) : Nat 
   fun x => match img.decl.durable with
     | some (b, n) => if 8 * b ≤ x ∧ x < 8 * (b + n) then memAns x else []
     | none => []
+
+/-- From address `rip`, with the labels `reg` and `flag`, the text first writes what it did not put into a register or
+    the flags itself (bit 64: what a start left, or a keyed hash of its key), from constants: only constants are moved
+    and clean registers compared until every register and the flags are clean. -/
+inductive SImage.ClearsFirst (img : SImage) : (GReg → Nat) → Nat → Nat → Prop where
+  | clean {reg : GReg → Nat} {flag rip : Nat} : (∀ q, reg q &&& (1 <<< 64) = 0) → flag &&& (1 <<< 64) = 0 →
+      img.ClearsFirst reg flag rip
+  | const {reg : GReg → Nat} {flag rip v : Nat} {d : GReg} : img.code rip = some (.movRI d v) →
+      img.ClearsFirst (fun q => if q = d then 0 else reg q) flag (rip + 1) → img.ClearsFirst reg flag rip
+  | cmp {reg : GReg → Nat} {flag rip : Nat} {a b : GReg} : img.code rip = some (.cmp a b) →
+      reg a &&& (1 <<< 64) = 0 → reg b &&& (1 <<< 64) = 0 → img.ClearsFirst reg 0 (rip + 1) →
+      img.ClearsFirst reg flag rip
 
 /-- The label of a word a transient run sampled from `src`: of the register, flags, buffer store or
     memory word it names in the label state, and the top bit (as on A, a fault's register) for a stale

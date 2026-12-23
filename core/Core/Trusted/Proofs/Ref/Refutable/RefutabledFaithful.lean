@@ -20,7 +20,7 @@ theorem Faithful_refutable : ∃ init run, ¬ Faithful init run :=
     event as one of context 1. Memory safety, race freedom and every other guarantee hold. -/
 theorem Faithful_independent :
     ∃ init run, ¬ Faithful init run ∧ MemorySafe init run ∧ ToctouFree init run ∧ LeakFree init run ∧
-      NoDownFlow init run ∧ CryptoHygienic init run ∧ Erasure (fun _ => false) init run ∧ Confinement init run ∧
+      NoDownFlow (fun ch => ch) init run ∧ CryptoHygienic init run ∧ Erasure (fun _ => false) init run ∧ Confinement init run ∧
       LockDiscipline init run ∧ AskProvenance init run ∧ ConstTime (some 7) init run ∧
       RaceFree init run ∧ BudgetsMet (fun _ => none) init run ∧ Required init run ∧
       CrashConsistent trivialDecl init run true ∧ ClausesHold init run ∧ BoundsMet trivialDecl init run := by
@@ -83,7 +83,7 @@ theorem Faithful_independent :
     · intro i j _ _ dest _ _ ev _ _ hi
       have hlt : i < 2 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> simp only [allocStep, accessStep, List.getElem?_cons_zero, List.getElem?_cons_succ] at hi <;> cases hi
-    · intro i j _ _ dest _ a b _ hi
+    · intro i j _ _ dest _ a b _ _ hi
       have hlt : i < 2 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> simp only [allocStep, accessStep, List.getElem?_cons_zero, List.getElem?_cons_succ] at hi <;> cases hi
     · intro i j _ _ dest _ via hi

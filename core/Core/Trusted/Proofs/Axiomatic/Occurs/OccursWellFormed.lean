@@ -81,7 +81,7 @@ theorem occursHbForward : ∀ i j, Hb occursX i j → i < j := by
 
 /-- The witness run is well formed. -/
 theorem occursWf : occursX.WellFormed := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i
     constructor
     · intro h
@@ -155,5 +155,8 @@ theorem occursWf : occursX.WellFormed := by
     have he' : occursEvs[j]? = some e := he
     exact Hb.sw (Or.inr (Or.inl ⟨hkj, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hk', e, he'⟩))))))⟩))
   · exact occursHbForward
+  · intro i j h
+    obtain ⟨_, _, _, h1, h2, _⟩ := h
+    exact ⟨(List.getElem?_eq_some_iff.mp h1).1, (List.getElem?_eq_some_iff.mp h2).1⟩
 
 end Gabbro.Core.Axiomatic

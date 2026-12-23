@@ -58,6 +58,8 @@ inductive Input where
   | fault (loc value : Nat)
   | provided (d base size gen label : Nat)
   | handed (d r base gen label : Nat) (isGrant : Bool)
+  /-- The result of a comparison the program reveals: an input at every level, so what follows from it is no leak. -/
+  | told (c : Ctx) (v : Nat)
   deriving DecidableEq
 
 /-- The outside party `d` belongs to the observer at level `ℓ`. -/
@@ -132,9 +134,9 @@ open Classical in
 /-- What the observer at `ℓ` sees of an event, under the declared releases: a write is seen where the
     observer can then or later (before any update of its location) read its cell or location. -/
 noncomputable def Execution.obsOf (x : Execution) (hw : Hw) (outside conf : Ctx → Bool) (clearance : Ctx → Nat)
-    (release : Ctx → Nat → Bool) (ℓ i : Nat) : Option Ev → Option Obs
+    (release : Ctx → Nat → Bool) (chan : Nat → Nat) (ℓ i : Nat) : Option Ev → Option Obs
   | some (.send c m ch rel _) =>
-    if outside c = false ∧ Flows ch ℓ then
+    if outside c = false ∧ Flows (chan ch) ℓ then
       some (.sent c ch m.qid (if rel = true ∧ release c ch = true then 0 else m.payload))
     else none
   | some (.ask c q) => if outside c = false then some (.asked c q) else none
@@ -215,6 +217,7 @@ noncomputable def Execution.inputOf (x : Execution) (outside : Ctx → Bool) (cl
   | some .crash => some .crash
   | some .crashWarm => some .crash
   | some (.fault l v) => some (.fault l v)
+  | some (.ctEq c _ _ _ _ _ (some v)) => some (.told c v)
   | _ => none
 
 open Classical in
@@ -235,9 +238,9 @@ noncomputable def Execution.viewOf (x : Execution) (outside : Ctx → Bool) (lev
     the program sees (`obsOf`) and what arrives at it is timed by the wall clock, while what a context of a
     domain of the observer reads (`viewOf`) is timed in that domain, whose contexts are the observer there. -/
 noncomputable def Execution.lowOutputs (x : Execution) (hw : Hw) (outside conf : Ctx → Bool) (clearance : Ctx → Nat)
-    (release : Ctx → Nat → Bool) (level : Nat → Nat) (isolated : Nat → Bool) (ℓ : Nat) : List (Obs × Nat) :=
+    (release : Ctx → Nat → Bool) (chan level : Nat → Nat) (isolated : Nat → Bool) (ℓ : Nat) : List (Obs × Nat) :=
   (List.range x.size).flatMap fun i =>
-    (x.obsOf hw outside conf clearance release ℓ i (x.event i)).toList.map (fun o => (o, x.wallAt hw.wall i)) ++
+    (x.obsOf hw outside conf clearance release chan ℓ i (x.event i)).toList.map (fun o => (o, x.wallAt hw.wall i)) ++
       (x.viewOf outside level ℓ i).toList.map (fun o => (o, x.timeAt hw.wall isolated i))
 
 /-- The inputs at level `ℓ` with their times, in the order of the events: a matching run must let them
@@ -328,37 +331,50 @@ noncomputable def Execution.enabledChangesB (x : Execution) (E : Execution → P
   changesB ((List.range (x.size + 1)).map fun j => ((fun c => outside c = false ∧ EnabledB E (x.truncate j) c),
     x.obsTime wall isolated level ℓ j))
 
+/-- The comparison results `x` reveals, in order. -/
+def Execution.toldBits (x : Execution) : List Nat :=
+  (List.range x.size).filterMap fun i => match x.event i with
+    | some (.ctEq _ _ _ _ _ _ told) => told
+    | _ => none
+
 /-- `E` is noninterferent at `ℓ`: every execution is matched by a secret-free one with the same timed inputs,
     touches, transient starts, observations, shared cells and enabled changes, with no event-count condition;
-    every extension of an execution is matched by a secret-free extension of its match, and conversely. -/
-def NoninterferentAt (E : Execution → Prop) (hw : Hw) (outside conf : Ctx → Bool) (clearance : Ctx → Nat)
-    (release : Ctx → Nat → Bool) (level : Nat → Nat) (isolated shared : Nat → Bool)
+    every extension of an execution is matched by a secret-free extension of its match, and conversely while the
+    match reveals nothing more. The secret-free ones are of `E'`, where the results of revealed comparisons are free
+    and, as inputs, the same: the observer learns nothing but them (`E'` is `E` for a program that reveals none). -/
+def NoninterferentAt (E E' : Execution → Prop) (hw : Hw) (outside conf : Ctx → Bool) (clearance : Ctx → Nat)
+    (release : Ctx → Nat → Bool) (chan level : Nat → Nat) (isolated shared : Nat → Bool)
     (wall : List (Ctx × Nat) → Nat) (ℓ : Nat) : Prop :=
-  ∀ x, E x → ∃ x', E x' ∧ x'.SecretsZero outside clearance ℓ ∧ x'.SameAllocatorChoices x ∧
+  ∀ x, E x → ∃ x', E' x' ∧ x'.SecretsZero outside clearance ℓ ∧ x'.SameAllocatorChoices x ∧
     x'.lowInputs outside clearance wall isolated ℓ = x.lowInputs outside clearance wall
     isolated ℓ ∧ x'.noiseList = x.noiseList ∧
-    x'.lowOutputs hw outside conf clearance release level isolated ℓ = x.lowOutputs hw outside conf clearance release
-      level isolated ℓ ∧
-    x'.sharedSeen shared wall = x.sharedSeen shared wall ∧ x'.enabledChangesB E outside wall isolated level ℓ =
+    x'.lowOutputs hw outside conf clearance release chan level isolated ℓ =
+      x.lowOutputs hw outside conf clearance release chan level isolated ℓ ∧
+    x'.sharedSeen shared wall = x.sharedSeen shared wall ∧ x'.enabledChangesB E' outside wall isolated level ℓ =
       x.enabledChangesB E outside wall isolated level ℓ ∧
-    (∀ z, E z → x.Extends z → ∃ z', E z' ∧ x'.Extends z' ∧ z'.SecretsZero outside clearance ℓ ∧
+    (∀ z, E z → x.Extends z → ∃ z', E' z' ∧ x'.Extends z' ∧ z'.SecretsZero outside clearance ℓ ∧
       z'.SameAllocatorChoices z ∧
       z'.lowInputs outside clearance wall isolated
       ℓ = z.lowInputs outside clearance wall isolated ℓ ∧ z'.noiseList = z.noiseList ∧
-      z'.lowOutputs hw outside conf clearance release level isolated ℓ = z.lowOutputs hw outside conf clearance release
-        level isolated ℓ ∧
-      z'.sharedSeen shared wall = z.sharedSeen shared wall ∧ z'.enabledChangesB E outside wall isolated level ℓ =
+      z'.lowOutputs hw outside conf clearance release chan level isolated ℓ =
+        z.lowOutputs hw outside conf clearance release chan level isolated ℓ ∧
+      z'.sharedSeen shared wall = z.sharedSeen shared wall ∧ z'.enabledChangesB E' outside wall isolated level ℓ =
         z.enabledChangesB E outside wall isolated level ℓ) ∧
-    (∀ z', E z' → x'.Extends z' → ∃ z, E z ∧ x.Extends z ∧ z'.SameAllocatorChoices z ∧
+    (∀ z', E' z' → x'.Extends z' → z'.toldBits = x'.toldBits → ∃ z, E z ∧ x.Extends z ∧ z'.SameAllocatorChoices z ∧
       z'.lowInputs outside clearance wall isolated ℓ = z.lowInputs outside clearance
       wall isolated ℓ ∧ z'.noiseList = z.noiseList ∧
-      z'.lowOutputs hw outside conf clearance release level isolated ℓ = z.lowOutputs hw outside conf clearance release
-        level isolated ℓ ∧
-      z'.sharedSeen shared wall = z.sharedSeen shared wall ∧ z'.enabledChangesB E outside wall isolated level ℓ =
+      z'.lowOutputs hw outside conf clearance release chan level isolated ℓ =
+        z.lowOutputs hw outside conf clearance release chan level isolated ℓ ∧
+      z'.sharedSeen shared wall = z.sharedSeen shared wall ∧ z'.enabledChangesB E' outside wall isolated level ℓ =
         z.enabledChangesB E outside wall isolated level ℓ)
 
-/-- Releases are declared: every send marked as a release goes on a channel on which its context may release. -/
-def Execution.ReleasesDeclared (x : Execution) (release : Ctx → Nat → Bool) : Prop :=
-  ∀ i c m ch a, x.event i = some (.send c m ch true a) → release c ch = true
+/-- Releases are declared: every send marked as a release goes on a channel on which its context may release, and
+    between two crashes a context reveals the results of at most `reveal c` comparisons. -/
+def Execution.ReleasesDeclared (x : Execution) (release : Ctx → Nat → Bool) (reveal : Ctx → Nat) : Prop :=
+  (∀ i c m ch a, x.event i = some (.send c m ch true a) → release c ch = true) ∧
+  ∀ c i j, (∀ k, i ≤ k → k < j → x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm) →
+    ((List.range x.size).countP fun k => decide (i ≤ k ∧ k < j) && (x.event k).any fun e => match e with
+      | .ctEq c' _ _ _ _ _ (some _) => c' == c
+      | _ => false) ≤ reveal c
 
 end Gabbro.Core.Axiomatic

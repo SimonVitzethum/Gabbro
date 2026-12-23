@@ -211,7 +211,7 @@ theorem inputOf_recv_label1 {x : Execution} {c : Ctx} {m : Message} (hm : m.labe
 above `0`. -/
 theorem lowInputs_ofList_append_recv {E E' : List Ev}
     (hE : ∀ e ∈ E, match e with
-      | .access .. | .crash | .crashWarm | .fault .. => False
+      | .access .. | .crash | .crashWarm | .fault .. | .ctEq .. => False
       | .recv _ m => m.label = 1
       | _ => True)
     (hE' : ∀ e ∈ E', ∃ c m, e = .recv c m ∧ m.label = 1) :
@@ -278,9 +278,9 @@ theorem lowOutputs_ofList_append_recv {E E' : List Ev}
       | _ => True)
     (hE' : ∀ e ∈ E', ∃ c m, e = .recv c m ∧ m.label = 1) :
     (Execution.ofList (E ++ E') (fun _ => 0) none).lowOutputs hwEnd declIso.outside
-        hwEnd.confined declIso.clearance declIso.release declIso.level hwEnd.isolated 0 =
+        hwEnd.confined declIso.clearance declIso.release declIso.channelLevel declIso.level hwEnd.isolated 0 =
       (Execution.ofList E (fun _ => 0) none).lowOutputs hwEnd declIso.outside hwEnd.confined
-        declIso.clearance declIso.release declIso.level hwEnd.isolated 0 := by
+        declIso.clearance declIso.release declIso.channelLevel declIso.level hwEnd.isolated 0 := by
   have hE'wall : ∀ e ∈ E', ∃ c m, e = .recv c m := fun e he => by
     obtain ⟨c, m, h1, -⟩ := hE' e he
     exact ⟨c, m, h1⟩
@@ -291,7 +291,7 @@ theorem lowOutputs_ofList_append_recv {E E' : List Ev}
   rw [hsize, range_add_local, flatMap_append_local]
   have hnil : ((List.range E'.length).map (fun j => E.length + j)).flatMap (fun i =>
       (((Execution.ofList (E ++ E') (fun _ => 0) none).obsOf hwEnd declIso.outside
-          hwEnd.confined declIso.clearance declIso.release 0 i
+          hwEnd.confined declIso.clearance declIso.release declIso.channelLevel 0 i
           ((Execution.ofList (E ++ E') (fun _ => 0) none).event i)).toList.map
             (fun o => (o, (Execution.ofList (E ++ E') (fun _ => 0) none).wallAt hwEnd.wall i)) ++
         ((Execution.ofList (E ++ E') (fun _ => 0) none).viewOf declIso.outside
@@ -349,9 +349,9 @@ theorem lowOutputs_ofList_append_recv {E E' : List Ev}
       have heE : e ∈ E := List.mem_of_getElem? hEv
       have hm := hE e heE
       have hobs : (Execution.ofList (E ++ E') (fun _ => 0) none).obsOf hwEnd declIso.outside
-            hwEnd.confined declIso.clearance declIso.release 0 i (some e) =
+            hwEnd.confined declIso.clearance declIso.release declIso.channelLevel 0 i (some e) =
           (Execution.ofList E (fun _ => 0) none).obsOf hwEnd declIso.outside hwEnd.confined
-            declIso.clearance declIso.release 0 i (some e) := by
+            declIso.clearance declIso.release declIso.channelLevel 0 i (some e) := by
         cases e <;> first | exact False.elim hm | rfl
       have hv1 : (Execution.ofList (E ++ E') (fun _ => 0) none).viewOf declIso.outside
             declIso.level 0 i = none := by

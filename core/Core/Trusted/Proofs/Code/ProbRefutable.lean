@@ -48,11 +48,11 @@ open Classical in
 /-- The probabilistic guarantees can fail: context `0` has not ended after no step with probability one,
     above the declared bound zero. -/
 theorem probGuarantees_refutable :
-    ¬ ProbGuarantees emptyCode (probDecl [(0, 0, 1, 1)]) plainHw (codeInit emptyCode fun _ => 0) 0 := by
+    ¬ ProbGuarantees emptyCode (probDecl [(0, 0, 1, 1)]) plainHw (codeInit emptyCode fun _ => 0) 0 (fun _ => True) := by
   intro h
   obtain ⟨-, hpos⟩ := h
   obtain ⟨h1, -⟩ := hpos (waitAdversary _) (waitAdversary_valid _ _ _ _ _)
-    (fun _ => waitAdversary_once _ _ _)
+    (fun _ => waitAdversary_once _ _ _) (fun _ _ => True.intro)
   have hb := h1 0 0 1 1 (List.mem_singleton_self _) 0
   have hp : probOfF plainHw.freshRandom (probDecl [(0, 0, 1, 1)]) (codeInit emptyCode fun _ => 0) (waitAdversary (codeInit emptyCode fun _ => 0))
       (fun h => StepsWithoutEnd emptyCode (probDecl [(0, 0, 1, 1)]) plainHw (codeInit emptyCode fun _ => 0) 0 0 (beforeHw h)) 0 = 1 := by
@@ -62,9 +62,9 @@ theorem probGuarantees_refutable :
   norm_num at hb
 
 /-- The probabilistic guarantees hold of a program that declares no probabilistic bound. -/
-theorem probGuarantees_satisfiable (code : Code) (hw : Hw) (u₀ : CSys) (ℓ : Nat) :
-    ProbGuarantees code (probDecl []) hw u₀ ℓ := by
-  refine ⟨fun q ws hq hne => absurd hq.symm hne, fun A _ _ => ?_⟩
+theorem probGuarantees_satisfiable (code : Code) (hw : Hw) (u₀ : CSys) (ℓ : Nat)
+    (within : List (Option CEv) → Prop) : ProbGuarantees code (probDecl []) hw u₀ ℓ within := by
+  refine ⟨fun q ws hq hne => absurd hq.symm hne, fun A _ _ _ => ?_⟩
   refine ⟨fun c n p r hm => ?_, fun c hc => ?_, fun c b hb => ?_, fun q p r A' hq => ?_,
     fun q p r b hq => ?_⟩
   · cases hm
@@ -166,7 +166,8 @@ theorem blind_allocator_erfuellbar :
         congrArg (List.countP (fun e => (allocBase e).isSome)) h1
       rw [countP_allocBase_viewOf, countP_allocBase_viewOf] at h2
       exact h2
-    refine ⟨rfl, ?_, rfl, ?_, Or.inl rfl, ?_⟩
+    refine ⟨rfl, ?_, rfl, ?_, Or.inl rfl, ?_, rfl,
+      fun x y hx hy => (Option.some.inj hx).symm.trans (Option.some.inj hy)⟩
     · intro x y hx hy
       have hx' : x = h.countP (fun ch => (allocBase ch.1).isSome) := (Option.some.inj hx).symm
       have hy' : y = h'.countP (fun ch => (allocBase ch.1).isSome) := (Option.some.inj hy).symm
@@ -326,8 +327,8 @@ theorem expOf_eq_of_idle (A A' : Adversary)
     the whole run: from the idle start every valid adversary only waits, so two such adversaries give
     every event over sends, times, shared cells and enabled changes the same probability. -/
 theorem probGuarantees_privacyFull_erfuellbar :
-    ProbGuarantees emptyCode privacyDecl plainHw idleStart 0 := by
-  refine ⟨fun q ws hq hne => absurd hq.symm hne, fun A hA _ => ⟨?_, ?_, ?_, ?_, ?_⟩⟩
+    ProbGuarantees emptyCode privacyDecl plainHw idleStart 0 (fun _ => True) := by
+  refine ⟨fun q ws hq hne => absurd hq.symm hne, fun A hA _ _ => ⟨?_, ?_, ?_, ?_, ?_⟩⟩
   · intro c n p r hm
     change (c, n, p, r) ∈ ([] : List (Ctx × Nat × Nat × Nat)) at hm
     cases hm
@@ -336,7 +337,7 @@ theorem probGuarantees_privacyFull_erfuellbar :
   · intro c b hb
     change (none : Option Nat) = some b at hb
     cases hb
-  · intro q p r A' hpriv _ hA'Valid _ _ _ k T
+  · intro q p r A' hpriv _ hA'Valid _ _ _ _ k T
     have hpr : p = 1 ∧ r = 1 := by
       change (some (1, 1) : Option (Nat × Nat)) = some (p, r) at hpriv
       injection hpriv with h1

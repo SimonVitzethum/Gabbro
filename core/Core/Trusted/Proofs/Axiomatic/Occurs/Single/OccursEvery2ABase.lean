@@ -81,7 +81,7 @@ theorem xDevW_noEndsLoses : (∀ f base gen, ¬ xDevW.Ends f base gen) ∧
 
 /-- The device-write run is consistent: the allocation gives the handle the device write uses, in
     its generation, inside its extent, at its layout slot, and nothing else happens. -/
-theorem xDevW_consistent : Consistent xDevW (some 0) (fun _ => none) (fun _ => true)
+theorem xDevW_consistent : Consistent xDevW (fun ch => ch) (some 0) (fun _ => none) (fun _ => true)
     (fun _ => false) true := by
   have hsize : ∀ a b s g o l k p, xDevW.Created a b s g o l k p →
       0 < s ∧ b + s ≤ 2 ^ 64 := by
@@ -115,7 +115,7 @@ theorem xDevW_consistent : Consistent xDevW (some 0) (fun _ => none) (fun _ => t
         obtain ⟨hHh, hctx⟩ := hu
         subst hHh
         subst hctx
-        refine ⟨?_, ?_⟩
+        refine Or.inl ⟨?_, ?_⟩
         · exact ⟨0, Hb.po xDevW_po01, Or.inl ⟨1, 0, 0, .data, 0, 0, _, _, rfl, rfl⟩,
             fun l _ _ => xDevW_noEndsLoses.2 _ _ _⟩
         · exact ⟨0, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, Hb.po xDevW_po01, noCrashBetween_ofList rfl,
@@ -197,7 +197,7 @@ theorem xDevW_consistent : Consistent xDevW (some 0) (fun _ => none) (fun _ => t
       rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i e a c m hi hc _
     rcases xDevW_cases i _ hi with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> cases hc
-  · intro i c a b dur fa fb n hi _
+  · intro i c a b dur fa fb told n hi _
     rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c m ch r a hi
     rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -208,11 +208,11 @@ theorem xDevW_consistent : Consistent xDevW (some 0) (fun _ => none) (fun _ => t
       rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i c key dest hi
       rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · intro i c a b dur fa fb hi
+    · intro i c a b dur fa fb told hi
       rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i c key dest j h e a d hi _ _ _
       rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · intro i c key dest j c' a b dur fa fb hi _ _ _
+    · intro i c key dest j c' a b dur fa fb told hi _ _ _
       rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i c key dest j c' h hi _ _ _
       rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq

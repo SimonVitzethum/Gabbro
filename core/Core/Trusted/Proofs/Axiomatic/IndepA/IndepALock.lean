@@ -200,12 +200,12 @@ theorem runLockDiscipline_askprovenance : AskProvenance runLockDiscipline := by
   cases heq
 
 theorem runLockDiscipline_consttime : ConstTime runLockDiscipline (some 0) := by
-  intro i c a b dur fa fb n hct hn
+  intro i c a b dur fa fb told n hct hn
   cases hn
   obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hct
   cases heq
 
-theorem runLockDiscipline_nodownflow : NoDownFlow runLockDiscipline := by
+theorem runLockDiscipline_nodownflow : NoDownFlow runLockDiscipline (fun ch => ch) := by
   intro i c m ch r a hs
   obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hs
   cases heq
@@ -221,7 +221,7 @@ theorem runLockDiscipline_cryptohygiene : CryptoHygiene runLockDiscipline := by
   · intro i c key dest hwr
     obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hwr
     cases heq
-  · intro i c a b dur fa fb hct
+  · intro i c a b dur fa fb told hct
     constructor <;> intro n size owner label purpose hc
     · obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hct
       cases heq
@@ -261,8 +261,8 @@ theorem runLockDiscipline_budgetsmet : BudgetsMet runLockDiscipline (fun _ => no
 
 /-- Lock discipline is independent: some run breaks it and satisfies all other guarantees. -/
 theorem lockdiscipline_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 8 → (GuaranteeList runLockDiscipline (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true)[j]!) ∧
-    ¬ (GuaranteeList runLockDiscipline (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true)[8]! := by
+    (∀ j, j < guaranteeCount → j ≠ 8 → (GuaranteeList runLockDiscipline (fun ch => ch) (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true)[j]!) ∧
+    ¬ (GuaranteeList runLockDiscipline (fun ch => ch) (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true)[8]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj22 : j < 19 := hj
@@ -288,7 +288,7 @@ theorem lockdiscipline_independent_core :
       exact runLockDiscipline_askprovenance
     · show ConstTime runLockDiscipline (some 0)
       exact runLockDiscipline_consttime
-    · show NoDownFlow runLockDiscipline
+    · show NoDownFlow runLockDiscipline (fun ch => ch)
       exact runLockDiscipline_nodownflow
     · show CryptoHygiene runLockDiscipline
       exact runLockDiscipline_cryptohygiene
@@ -309,8 +309,8 @@ theorem lockdiscipline_independent_core :
 theorem lockdiscipline_independent :
     ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
       (outside : Gabbro.Core.Ref.Ctx → Bool),
-      (∀ j, j < guaranteeCount → j ≠ 8 → (GuaranteeList x d budget recover outside true)[j]!) ∧
-      ¬ (GuaranteeList x d budget recover outside true)[8]! :=
+      (∀ j, j < guaranteeCount → j ≠ 8 → (GuaranteeList x (fun ch => ch) d budget recover outside true)[j]!) ∧
+      ¬ (GuaranteeList x (fun ch => ch) d budget recover outside true)[8]! :=
   ⟨runLockDiscipline, some 0, fun _ => none, fun _ => true, fun _ => false, lockdiscipline_independent_core⟩
 
 end Gabbro.Core.Axiomatic

@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Logic.Relation
 public import Core.Trusted.Platform.S.Contract
 public import Core.Trusted.Platform.S.Legs
 public import Core.Trusted.Platform.S.Machine
@@ -18,10 +19,10 @@ theorem osOk_erfuellbar (c : OsContract)
     (h3 : c.spawnCall = 3) (h4 : c.exitCall = 4) : ∃ os, OsOk c os := by
   have transfer : ∀ {c₀ : OsContract}, OsOk c₀ genericOs → c.io = c₀.io →
       c₀.spawnCall = 3 → c₀.exitCall = 4 → c₀.io.input = genericContract.io.input →
-      OsOk c { genericOs with persistent := c.persistent, signals := c.signals } := by
+      OsOk c { genericOs with persistent := c.persistent, signals := c.signals, loaded := c.loaded } := by
     intro c₀ hg hio h3₀ h4₀ hinput0
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · exact hg.total
     · exact hg.answerWord
     · intro hist n args view view' mapped r r' ps ps' hinput hanswer hcovered hr' hbytes hps'
@@ -92,13 +93,19 @@ theorem osOk_erfuellbar (c : OsContract)
       refine ⟨rfl, ?_⟩
       intro hist hist' n args view view' mapped mapped' r ps hinput hanswer
       rw [hio, hinput0] at hinput
-      have hn0 : n = 0 := by
+      have hn0 : n = 0 ∨ n = 9 := by
         by_contra hn
-        change (if n = 0 then some (args.getD 0 0) else none).isSome = true at hinput
-        rw [if_neg hn] at hinput; cases hinput
-      subst hn0
+        change (if n = 0 then some (args.getD 0 0) else if n = 9 ∧ args.getD 2 0 ≠ 0 then
+          some (args.getD 0 0) else none).isSome = true at hinput
+        rw [if_neg fun h => hn (.inl h), if_neg fun h => hn (.inr h.1)] at hinput; cases hinput
       obtain ⟨hps, hcond⟩ := hanswer
-      exact ⟨hps, by rw [if_pos rfl]; exact hcond⟩
+      refine ⟨hps, ?_⟩
+      rcases hn0 with rfl | rfl
+      · rw [if_pos rfl]; exact hcond
+      · rw [if_neg (Nat.ne_of_gt (by decide : 9 > 0)), if_neg (Nat.ne_of_gt (by decide : 9 > 1)),
+          if_neg (Nat.ne_of_gt (by decide : 9 > 2)), if_neg (Nat.ne_of_gt (by decide : 9 > 3)),
+          if_neg (Nat.ne_of_gt (by decide : 9 > 5)), if_pos rfl] at hcond ⊢
+        exact hcond
     · intro _
       rfl
     · intro _
@@ -113,6 +120,16 @@ theorem osOk_erfuellbar (c : OsContract)
     · intro hist n args view mapped r ps hanswer hfills p hp
       rw [hio] at hfills
       exact hg.fillFault hist n args view mapped r ps hanswer hfills p hp
+    · intro n args
+      rw [hio]
+      exact hg.looksAgree n args
+    · intro n args
+      rw [hio]
+      exact hg.unmapsAgree n args
+    · rfl
+    · intro n args
+      rw [hio]
+      exact hg.awaitsAgree n args
   rcases hc with hc | hc
   · exact ⟨_, transfer osOk_genericOs.1 hc rfl rfl rfl⟩
   · exact ⟨_, transfer osOk_genericOs.2 hc rfl rfl rfl⟩
@@ -148,7 +165,8 @@ theorem osOk_spawnFails_erfuellbar : ∃ os, OsOk genericContract os ∧ OsOk bl
         hg.disjointMaps hist n args view mapped r ps a len a' len' h.1,
       ?_, hg.zeroesMaps, hg.fairSched, hg.blindPayload,
       fun hist n args view mapped r ps a len h => hg.faultAnswer hist n args view mapped r ps a len h.1,
-      hg.signalsAgree, fun hist n args view mapped r ps h => hg.fillFault hist n args view mapped r ps h.1⟩
+      hg.signalsAgree, fun hist n args view mapped r ps h => hg.fillFault hist n args view mapped r ps h.1,
+      hg.looksAgree, hg.unmapsAgree, hg.loads, hg.awaitsAgree⟩
     · intro hist n args view mapped
       by_cases h3 : n = 3
       · subst h3
@@ -197,6 +215,13 @@ theorem osOk_spawnFails_erfuellbar : ∃ os, OsOk genericContract os ∧ OsOk bl
   exact ⟨fullOs, key _ (Or.inl rfl) osOk_genericOs.1, key _ (Or.inr rfl) osOk_genericOs.2,
     [], [default], [], (0, 0), rfl, rfl⟩
 
+/-- Satisfiable: a thread at the look `9` of the generic contract, with `rdx` not zero, finds no answer. -/
+theorem miss_erfuellbar (k : Nat) : ∃ s s', SStep (fun _ => some SInstr.syscall) genericOs shwZero s (.miss k) s' :=
+  ⟨{ SState.start genericOs with
+      threads := fun _ => some { Thread.start genericOs.startRegs genericOs.startFlags with
+        reg := fun q => if q = .rax then 9 else if q = .rdx then 1 else 0 } },
+    _, SStep.miss rfl rfl rfl rfl List.not_mem_nil⟩
+
 /-- The blocking wait is satisfiable: the first thread of the generic host, at call `0` (a blocking input of
     the generic contract), waits. -/
 theorem wait_erfuellbar : ∃ s e s', SStep (fun a => if a = 0 then some SInstr.syscall else none)
@@ -224,7 +249,7 @@ theorem call_offer_erfuellbar : ∃ s s', SStep (fun _ => some SInstr.syscall) g
       offer := [(0, 0)] }, _,
     @SStep.call _ genericOs shwZero _ 0 0
       { (Thread.start genericOs.startRegs genericOs.startFlags) with blocked := true } []
-      rfl rfl rfl ?_ ?_ ?_ ?_ hpos ?_ ?_ List.not_mem_nil, rfl, rfl⟩
+      rfl rfl rfl ?_ ?_ ?_ ?_ hpos ?_ ?_ List.not_mem_nil (genericOs_awaits (by decide)), rfl, rfl⟩
   · show genericOs.stops 0 [0, 0, 0, 0, 0, 0] ≠ some 0
     change (if (0 : Nat) = 8 then some ([0, 0, 0, 0, 0, 0].getD 0 0) else none) ≠ some 0
     rw [if_neg (by decide : ¬ ((0 : Nat) = 8))]
@@ -357,7 +382,7 @@ theorem efault_erfuellbar : ∃ s s', SStep (fun _ => some SInstr.syscall) gener
         some (((Thread.start genericOs.startRegs genericOs.startFlags).set .rax 1).set .r8 8) else none },
     _, @SStep.call _ genericOs shwZero _ 0 (2 ^ 64 - 14)
       (((Thread.start genericOs.startRegs genericOs.startFlags).set .rax 1).set .r8 8) []
-      rfl rfl rfl ?_ ?_ ?_ ?_ (Nat.sub_lt hpos (by decide)) ?_ ?_ List.not_mem_nil⟩
+      rfl rfl rfl ?_ ?_ ?_ ?_ (Nat.sub_lt hpos (by decide)) ?_ ?_ List.not_mem_nil (genericOs_awaits (by decide))⟩
   · show genericOs.stops 1 [0, 0, 0, 0, 8, 0] ≠ some 0
     change (if (1 : Nat) = 8 then some ([0, 0, 0, 0, 8, 0].getD 0 0) else none) ≠ some 0
     rw [if_neg (by decide : ¬ ((1 : Nat) = 8))]
@@ -392,7 +417,11 @@ theorem noLeak_erasure_erfuellbar (img : SImage) (s : SState) : NoLeak [] img s 
       · rw [List.getElem?_nil] at h
         cases h
       · cases h
-  · constructor
+  · refine ⟨?_, ?_, ?_, ?_⟩
+    · intro f base c size label hf
+      rcases hf with ⟨_, hf⟩ | hf | hf <;> cases hf
+    · intro i st k n args r ps htr
+      rw [List.getElem?_nil] at htr; cases htr
     · intro i k kt st htr
       rw [List.getElem?_nil] at htr; cases htr
     · intro i k d' hthread
@@ -409,5 +438,29 @@ theorem sampleBufDead_erfuellbar : ∃ (s : SState) (hw : SHw),
   refine ⟨{ SState.start genericOs with threads := fun j => if j = 0 then some deadBufThread else none },
     { shwZero with sampling := true }, rfl, deadBufThread, rfl, rfl, ?_⟩
   intro h; cases h
+
+/-- An answer arrives on a processor of every store-buffer depth: a call a thread with an empty store buffer makes
+    on one hardware is made with the same answer, the same stores of the host and the same state after it on every
+    other one that differs in the depth of the buffer. -/
+theorem SStep.call_every_depth {code : Nat → Option SInstr} {os : Os} {hw : SHw} {s s' : SState} {k n r : Nat}
+    {args : List Nat} {ps : List Pending} {t : Thread} (d : Option Nat) (ht : s.threads k = some t)
+    (hb : t.buf = []) (h : SStep code os hw s (.call k n args r ps) s') :
+    SStep code os { hw with bufLimit := d } s (.call k n args r ps) s' := by
+  cases h with
+  | call h1 h2 h3 h4 h5 _ h7 h8 h9 h10 h11 h12 =>
+    rw [ht] at h1; cases h1
+    exact .call ht h2 h3 h4 h5 (fun m _ => by rw [hb]; exact Nat.zero_le _) h7 h8 h9 h10 h11 h12
+
+/-- A thread may finish every earlier store before a call: the buffer drains in as many steps as it holds stores. -/
+theorem drains_before_call {code : Nat → Option SInstr} {os : Os} {hw : SHw} {k : Nat} :
+    ∀ (ps : List Pending) (s : SState) (t : Thread), s.threads k = some t → t.buf = ps →
+      ∃ s' t', Relation.ReflTransGen (fun a b => ∃ p, SStep code os hw a (.drain k p) b) s s' ∧
+        s'.threads k = some t' ∧ t'.buf = [] ∧ t'.reg = t.reg ∧ t'.rip = t.rip
+  | [], s, t, ht, hb => ⟨s, t, .refl, ht, hb, rfl, rfl⟩
+  | p :: ps, s, t, ht, hb => by
+    obtain ⟨st, h, hst⟩ : ∃ st, SStep code os hw s (.drain k p) st ∧ st.threads k = some { t with buf := ps } :=
+      ⟨_, .drain ht hb, if_pos rfl⟩
+    obtain ⟨s', t', h1, h2, h3, h4, h5⟩ := drains_before_call ps st { t with buf := ps } hst rfl
+    exact ⟨s', t', .head ⟨p, h⟩ h1, h2, h3, h4, h5⟩
 
 end Gabbro.Core.S

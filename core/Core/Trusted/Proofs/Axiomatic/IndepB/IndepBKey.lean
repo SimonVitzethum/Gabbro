@@ -147,7 +147,7 @@ theorem xKey_temporal : Temporal xKey := by
       obtain ⟨hHh, hctx⟩ := hu'
       subst hHh
       subst hctx
-      refine ⟨?_, ?_⟩
+      refine Or.inl ⟨?_, ?_⟩
       · exact ⟨0, Hb.po xKey_po01, Or.inl ⟨1, 0, 0, .key, 0, 0, _, _, rfl, rfl⟩,
           fun l _ _ => xKey_noEndsLoses.2 _ _ _⟩
       · exact ⟨0, 1, 0, 0, .key, 0, Or.inl ⟨0, 0, _, _, rfl⟩, Hb.po xKey_po01, noCrashBetween_ofList rfl,
@@ -297,7 +297,7 @@ theorem xKey_noEffectLeak : Current xKey ∧ NoLeak xKey ∧ Confined xKey := by
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 /-- The key run keeps locks, provenance, phases, time, barriers, jumps and flows. -/
 theorem xKey_controlFlow :
-    LockDiscipline xKey ∧ AskProvenance xKey ∧ ConstTime xKey (some 0) ∧ NoDownFlow xKey := by
+    LockDiscipline xKey ∧ AskProvenance xKey ∧ ConstTime xKey (some 0) ∧ NoDownFlow xKey (fun ch => ch) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · constructor
     · intro i c l rank hi
@@ -309,7 +309,7 @@ theorem xKey_controlFlow :
   · intro _ _ i c m _ _ hi
     have hc := xKey_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c a b dur _ _ _ hi
+  · intro i c a b dur _ _ _ _ hi
     have hc := xKey_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c m ch r a hi
@@ -345,8 +345,8 @@ theorem xKey_viol : ¬ CryptoHygiene xKey := by
 
 /-- Cryptographic hygiene is independent: the key run satisfies every other guarantee. -/
 theorem cryptoHygiene_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 12 → (GuaranteeList xKey (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) true)[j]!) ∧
-    ¬ (GuaranteeList xKey (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) true)[12]! := by
+    (∀ j, j < guaranteeCount → j ≠ 12 → (GuaranteeList xKey (fun ch => ch) (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) true)[j]!) ∧
+    ¬ (GuaranteeList xKey (fun ch => ch) (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) true)[12]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj' : j < 19 := hj
@@ -362,7 +362,7 @@ theorem cryptoHygiene_independent_core :
     · show LockDiscipline xKey; exact xKey_controlFlow.1
     · show AskProvenance xKey; exact xKey_controlFlow.2.1
     · show ConstTime xKey (some 0); exact xKey_controlFlow.2.2.1
-    · show NoDownFlow xKey; exact xKey_controlFlow.2.2.2
+    · show NoDownFlow xKey (fun ch => ch); exact xKey_controlFlow.2.2.2
     · exact (hne rfl).elim
     · show Erasure xKey (fun _ => false); exact xKey_rest.1
     · show BudgetsMet xKey (fun _ => some 0); exact xKey_rest.2
@@ -373,8 +373,8 @@ theorem cryptoHygiene_independent_core :
   · show ¬ CryptoHygiene xKey; exact xKey_viol
 
 theorem cryptoHygiene_independent : ∃ x d budget recover outside,
-    (∀ j, j < guaranteeCount → j ≠ 12 → (GuaranteeList x d budget recover outside true)[j]!) ∧
-    ¬ (GuaranteeList x d budget recover outside true)[12]! :=
+    (∀ j, j < guaranteeCount → j ≠ 12 → (GuaranteeList x (fun ch => ch) d budget recover outside true)[j]!) ∧
+    ¬ (GuaranteeList x (fun ch => ch) d budget recover outside true)[12]! :=
   ⟨xKey, some 0, fun _ => some 0, fun _ => true, fun _ => false, cryptoHygiene_independent_core⟩
 
 end Gabbro.Core.Axiomatic

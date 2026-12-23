@@ -55,7 +55,7 @@ theorem ofList_hb_lt {evs : List Ev} {dom0 : Ctx → Nat}
 theorem ofList_wellFormed (evs : List Ev) (dom0 : Ctx → Nat)
     (hsw : ∀ i j, ¬ Sw (Execution.ofList evs dom0 dur0) i j) :
     (Execution.ofList evs dom0 dur0).WellFormed := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i
     simp only [ofList_event, ofList_size]
     constructor
@@ -135,6 +135,9 @@ theorem ofList_wellFormed (evs : List Ev) (dom0 : Ctx → Nat)
     have he' : evs[j]? = some e := he
     exact Hb.sw (Or.inr (Or.inl ⟨hkj, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hk', e, he'⟩))))))⟩))
   · exact ofList_hb_lt hsw
+  · intro i j h
+    obtain ⟨_, _, _, h1, h2, _⟩ := h
+    exact ⟨(List.getElem?_eq_some_iff.mp h1).1, (List.getElem?_eq_some_iff.mp h2).1⟩
 
 /-- An event-list run meets every budget once the list length times the per-event duration
     bound fits: every indexed event lies below the length, and every charged duration is

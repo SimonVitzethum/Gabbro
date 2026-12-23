@@ -258,7 +258,7 @@ theorem xReq_crypto : CryptoHygiene xReq := by
     have hc := xReq_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
-  · intro i c a b dur fa fb hct
+  · intro i c a b dur fa fb told hct
     constructor <;> intro n size owner label purpose hc
     · have hc := xReq_cases i _ hct
       rcases hc with ⟨_, heq⟩
@@ -283,7 +283,7 @@ theorem xReq_crypto : CryptoHygiene xReq := by
 
 /-- The requirement run satisfies every control, flow and secret guarantee but time. -/
 theorem xReq_rest :
-    LockDiscipline xReq ∧ AskProvenance xReq ∧ NoDownFlow xReq ∧ Erasure xReq (fun _ => false) ∧ BudgetsMet xReq (fun _ => some 8) := by
+    LockDiscipline xReq ∧ AskProvenance xReq ∧ NoDownFlow xReq (fun ch => ch) ∧ Erasure xReq (fun _ => false) ∧ BudgetsMet xReq (fun _ => some 8) := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · constructor
     · intro i c l rank hi
@@ -327,7 +327,7 @@ theorem xReq_rest :
 
 /-- The requirement run violates constant time: its requirement does not take the declared duration. -/
 theorem xReq_const : ConstTime xReq (some 0) := by
-  intro i c a b dur fa fb n hi hn
+  intro i c a b dur fa fb told n hi hn
   cases hn
   have hc := xReq_cases i _ hi
   rcases hc with ⟨_, heq⟩
@@ -343,8 +343,8 @@ theorem xReq_viol : ¬ Required xReq := by
 
 /-- Order obligations are independent: the requirement run satisfies every other guarantee. -/
 theorem required_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 15 → (GuaranteeList xReq (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false) true)[j]!) ∧
-    ¬ (GuaranteeList xReq (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false) true)[15]! := by
+    (∀ j, j < guaranteeCount → j ≠ 15 → (GuaranteeList xReq (fun ch => ch) (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false) true)[j]!) ∧
+    ¬ (GuaranteeList xReq (fun ch => ch) (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false) true)[15]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj' : j < 19 := hj
@@ -360,7 +360,7 @@ theorem required_independent_core :
     · show LockDiscipline xReq; exact xReq_rest.1
     · show AskProvenance xReq; exact xReq_rest.2.1
     · show ConstTime xReq (some 0); exact xReq_const
-    · show NoDownFlow xReq; exact xReq_rest.2.2.1
+    · show NoDownFlow xReq (fun ch => ch); exact xReq_rest.2.2.1
     · show CryptoHygiene xReq; exact xReq_crypto
     · show Erasure xReq (fun _ => false); exact xReq_rest.2.2.2.1
     · show BudgetsMet xReq (fun _ => some 8); exact xReq_rest.2.2.2.2
@@ -371,8 +371,8 @@ theorem required_independent_core :
   · show ¬ Required xReq; exact xReq_viol
 
 theorem required_independent : ∃ x d budget recover outside,
-    (∀ j, j < guaranteeCount → j ≠ 15 → (GuaranteeList x d budget recover outside true)[j]!) ∧
-    ¬ (GuaranteeList x d budget recover outside true)[15]! :=
+    (∀ j, j < guaranteeCount → j ≠ 15 → (GuaranteeList x (fun ch => ch) d budget recover outside true)[j]!) ∧
+    ¬ (GuaranteeList x (fun ch => ch) d budget recover outside true)[15]! :=
   ⟨xReq, some 0, fun _ => some 8, fun _ => true, fun _ => false, required_independent_core⟩
 
 end Gabbro.Core.Axiomatic

@@ -256,7 +256,7 @@ theorem flagData_survives (dom : Ctx → Domain) (b : Nat) (img : Loc → Nat) (
 /-- A thread's end and a domain switch are passed transiently on A, with the registers the run has. -/
 theorem pass_end_erfuellbar (code : Code) (hw : Hw) (s : State) (c : Ctx) (tl : List (Ctx × Nat)) (l : Ctl) (w : Nat)
     (i : Instr) (hi : code.instr l.pc = some i) (h : i = .stop ∨ ∃ d, i = .switchDomain d) :
-    Transient code hw s c tl [] [] 1 l w (hw.touch w i (touchOf l l.next i)) (hw.dur i w (ctlView l i) + 0) [.pass] ∧
+    Transient code hw s c tl [] [] 1 l w (hw.touch w i (touchOf s l l.next i)) (hw.dur i w (ctlView s l i) + 0) [.pass] ∧
       l.next.reg = l.reg := by
   refine ⟨Transient.pass hi ?_ Transient.stop, rfl⟩
   rcases h with rfl | h
@@ -389,7 +389,7 @@ theorem flagDataB_survives (dom : Ctx → Nat) (b : Nat) (img : Nat → Nat) (hv
 /-- A thread's end and a domain switch are passed transiently on B, with the registers the run has. -/
 theorem passB_end_erfuellbar (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat) (t : TCtl) (w : Nat)
     (ins : Instr) (hi : code.instr t.pc = some ins) (h : ins = .stop ∨ ∃ d, ins = .switchDomain d) :
-    TransientB x code hw c i [] [] 1 t w (hw.touch w ins (t.touchOf t.next ins)) (hw.dur ins w (t.view ins) + 0)
+    TransientB x code hw c i [] [] 1 t w (hw.touch w ins (t.touchOf x i t.next ins)) (hw.dur ins w (t.view x i ins) + 0)
       [.pass] ∧ t.next.reg = t.reg := by
   refine ⟨TransientB.pass hi ?_ TransientB.done, rfl⟩
   rcases h with rfl | h

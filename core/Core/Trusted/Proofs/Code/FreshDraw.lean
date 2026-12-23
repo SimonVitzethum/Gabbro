@@ -235,6 +235,7 @@ theorem drawS_none_of {img : S.SImage} (h : ∀ q, img.decl.random q = []) (ch :
       | aliasPage virt phys size => rfl
       | physObsCF k rip nxt => rfl
       | intr k => rfl
+      | miss k => rfl
       | hwFlip k v => rfl
       | fork => rfl
       | glitchPc k r v npc fl => rfl
@@ -432,7 +433,7 @@ theorem onceS_of_validF {img : S.SImage} {os : S.Os} {hw : S.SHw} {A : S.SAdvers
     obtain ⟨s', hs'⟩ : ∃ s', (S.pickSF img os hw A h d).2 = s' := ⟨_, rfl⟩
     rw [hs'] at hstep
     cases hstep with
-    | call hk _ hcodei _ _ _ _ _ _ _ _ =>
+    | call hk _ hcodei _ _ _ _ _ _ _ _ _ =>
       exact ⟨_, hk, hcodei, rfl, rfl⟩
 
 end Gabbro.Core.Goal.ProbFresh

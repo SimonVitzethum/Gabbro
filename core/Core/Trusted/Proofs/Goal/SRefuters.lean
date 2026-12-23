@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Goal.StatementNonVacuous3
 public import Core.Trusted.Platform.S.Machine
+public import Core.Trusted.Proofs.Platform.S.Contract
 
 /- Satisfiability of the S conjuncts added for the R13S repairs (`Goal.StatementNonVacuous3`):
    the memory-trap refuter (a load outside every mapped range traps and breaks `MemSafe`), the
@@ -62,7 +63,7 @@ theorem memTrap_refuter_erfuellbar :
       | succ i =>
         simp only [List.getElem?_cons_succ, List.getElem?_nil] at h; cases h
   · intro h5
-    exact h5.2.2.2.2.2.2.2.2.2.1 0 _ 0 rfl
+    exact h5.2.2.2.2.2.2.2.2.2.2.1 0 _ 0 rfl
 
 /-- Satisfiable: a signal ends a blocking call — the first thread waits at the blocking input call
     and is then interrupted (`SStep.wait`, then `SStep.intr`), an occurrence in a run. -/
@@ -129,7 +130,7 @@ theorem efault_refuter_erfuellbar :
         (Thread.start os1.startRegs os1.startFlags) (2 ^ 64 - 14) []) := by
     refine @SStep.call _ os1 shwZero _ 0 (2 ^ 64 - 14)
       (Thread.start os1.startRegs os1.startFlags) []
-      rfl rfl rfl ?_ ?_ ?_ ?_ (Nat.sub_lt hpos (by decide)) ?_ ?_ List.not_mem_nil
+      rfl rfl rfl ?_ ?_ ?_ ?_ (Nat.sub_lt hpos (by decide)) ?_ ?_ List.not_mem_nil (genericOs_awaits (n := 1) (args := [0, 0, 0, 0, 8, 0]) (by decide))
     · show genericOs.stops 1 [0, 0, 0, 0, 8, 0] ≠ some 0
       change (if (1 : Nat) = 8 then some ([0, 0, 0, 0, 8, 0].getD 0 0) else none) ≠ some 0
       rw [if_neg (by decide : ¬ ((1 : Nat) = 8))]

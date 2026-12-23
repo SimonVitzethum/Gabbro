@@ -63,7 +63,8 @@ theorem onceSecret_alike (v w : Nat) (fresh : Bool) (free : Option (Nat × Nat))
   | nil =>
     cases h' with
     | nil =>
-      refine ⟨rfl, fun x y hx => (by cases hx), rfl, fun _ _ => rfl, ?_, fun x y hx => (by cases hx)⟩
+      refine ⟨rfl, fun x y hx => (by cases hx), rfl, fun _ _ => rfl, ?_, fun x y hx => (by cases hx), rfl,
+        fun x y hx => (by cases hx)⟩
       rcases hfree with rfl | hf
       · exact Or.inl rfl
       · exact Or.inr ⟨0, 0, 0, secretMsg v, hf, rfl, rfl, rfl⟩
@@ -72,7 +73,8 @@ theorem onceSecret_alike (v w : Nat) (fresh : Bool) (free : Option (Nat × Nat))
     cases h' with
     | nil => cases hlen
     | cons ch' h' =>
-      exact ⟨rfl, fun x y hx => (by cases hx), rfl, fun _ _ => rfl, Or.inl rfl, fun x y hx => (by cases hx)⟩
+      exact ⟨rfl, fun x y hx => (by cases hx), rfl, fun _ _ => rfl, Or.inl rfl, fun x y hx => (by cases hx), rfl,
+        fun x y hx => (by cases hx)⟩
 
 /-- Satisfiable: the premises of the privacy clause over A hold of two adversaries that differ in the first
     answer to a private question. -/
@@ -108,8 +110,8 @@ theorem alikeBF_of_none {fresh : Bool} {E : Execution → Prop} {decl : Decl} {s
     (h : A.AlikeF fresh E decl shared wall isolated ℓ dom0 none A') (free : Option (Nat × Nat)) :
     A.AlikeF fresh E decl shared wall isolated ℓ dom0 free A' := by
   intro hh hh' hr hr' hv he
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ := h hh hh' hr hr' hv he
-  refine ⟨h1, h2, h3, h4, h5, Or.inl ?_, h7, h8⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9⟩ := h hh hh' hr hr' hv he
+  refine ⟨h1, h2, h3, h4, h5, Or.inl ?_, h7, h8, h9⟩
   rcases h6 with h6 | ⟨q, k, c, m, hf, -⟩
   · exact h6
   · cases hf
@@ -121,7 +123,7 @@ theorem eq_of_some {α : Type} {o : Option α} : ∀ p q, o = some p → o = som
 /-- Every added event is the same choice as itself, however stale the write it reads from. -/
 theorem pickMatchB_self (decl : Decl) (ℓ : Nat) (x : Execution) (a : Option Ev) : PickMatchB decl ℓ x x a a :=
   ⟨rfl, eq_of_some, eq_of_some, rfl, fun _ _ => rfl, eq_of_some,
-    fun _ p q hp hq _ => congrArg Prod.snd (eq_of_some p q hp hq)⟩
+    fun _ p q hp hq _ => congrArg Prod.snd (eq_of_some p q hp hq), rfl, eq_of_some⟩
 
 /-- Two writes of the word `0` and a read of it from the write at `w`. -/
 def staleExec (w : Nat) : Execution :=
@@ -149,7 +151,7 @@ theorem pickMatchB_stale_erfuellbar :
     | k + 3, hk => rcases hk with hk | hk <;> cases hk
   obtain ⟨n, h0⟩ : ∃ n, staleB (probDecl []) (staleExec 0) (staleRead 0) = [(0, n + 1)] :=
     staleB_older hr rfl hu hs Nat.zero_lt_one (Nat.lt_succ_self 1)
-  exact absurd (h.2.2.2.2.2.2 0 (0, 0) (0, n + 1)
+  exact absurd (h.2.2.2.2.2.2.1 0 (0, 0) (0, n + 1)
     (congrArg (fun L : List (Nat × Nat) => L[0]?) h1) (congrArg (fun L : List (Nat × Nat) => L[0]?) h0) rfl)
     (Nat.succ_ne_zero n).symm
 
@@ -163,6 +165,7 @@ def onceExec (n v : Nat) : Execution where
   po i j := i < j ∧ j < n
   handoff _ _ := False
   domain0 _ := 0
+  free i := if i < n then some idleFree else none
 
 /-- The outside lets one more answer arrive, the first with payload `v`. -/
 def onceB (v : Nat) : AdversaryB := fun h => onceExec (h.length + 1) v
@@ -190,12 +193,25 @@ theorem onceB_reached (v : Nat) (fresh : Bool) {h : List Execution}
     simp only [rndBF_privacy_none, lastExec_snoc, List.length_append, List.length_singleton]
     exact ⟨rfl, rfl, fun _ hi => if_pos hi, fun _ _ _ hj => ⟨⟨fun h => h.1, fun h => ⟨h, hj⟩⟩, Iff.rfl⟩⟩
 
+theorem onceB_free (v : Nat) (fresh : Bool) {h : List Execution}
+    (hr : ReachedBF fresh privacyDecl (fun _ => 0) (onceB v) h) :
+    ∀ i, i < (lastExec (fun _ => 0) h).size → (lastExec (fun _ => 0) h).free i = some idleFree := by
+  cases hr with
+  | nil => exact fun i hi => absurd hi (Nat.not_lt_zero _)
+  | step d _ _ =>
+    simp only [rndBF_privacy_none, lastExec_snoc]
+    exact fun _ hi => if_pos hi
+
 theorem onceB_new (v : Nat) (fresh : Bool) {h : List Execution}
     (hr : ReachedBF fresh privacyDecl (fun _ => 0) (onceB v) h) :
     newEvent (fun _ => 0) h (onceB v h) = some (.recv 0 (onceMsg v h.length)) := by
   unfold newEvent
   rw [(onceB_reached v fresh hr).1, if_pos (show h.length < (onceB v h).size from Nat.lt_succ_self _)]
   exact if_pos (Nat.lt_succ_self _)
+
+/-- What each event records: nothing that a chain could tell. -/
+theorem onceB_freeLast (v : Nat) (h : List Execution) : (onceB v h).free ((onceB v h).size - 1) = some idleFree :=
+  if_pos (Nat.lt_succ_self h.length)
 
 /-- Two such adversaries decide alike, but for the first answer to question `0` where their answers differ. -/
 theorem onceB_alike (v w : Nat) (fresh : Bool) (free : Option (Nat × Nat)) (hfree : v = w ∨ free = some (0, 0)) :
@@ -212,7 +228,8 @@ theorem onceB_alike (v w : Nat) (fresh : Bool) (free : Option (Nat × Nat)) (hfr
   dsimp only
   rw [ha, hb]
   refine ⟨rfl, fun p q hp => (by cases hp), fun p q hp => (by cases hp), rfl, fun _ _ => rfl, ?_,
-    fun p q hp => (by cases hp), fun i p q hp => no_stale hp⟩
+    fun p q hp => (by cases hp), fun i p q hp => no_stale hp,
+    (onceB_freeLast v h).trans (onceB_freeLast w h').symm, fun p q hp => (by cases hp)⟩
   rcases hfree with rfl | hf
   · exact Or.inl rfl
   · cases h with
@@ -225,27 +242,25 @@ theorem onceB_valid (v : Nat) (fresh : Bool) :
   have hp := onceB_reached v fresh hr
   have hext : ∀ x : Execution, x.size = h.length + 1 → x.domain0 = (fun _ => 0) → x.durRegion = none →
       (∀ i, i < h.length → x.event i = some (.recv 0 (onceMsg v i))) → (∀ i j, x.po i j ↔ i < j ∧ j < h.length + 1) →
-      (∀ i j, x.handoff i j ↔ False) →
-      (lastExec (fun _ => 0) h).Extends x ∧ x.size = (lastExec (fun _ => 0) h).size + 1 ∧ True := by
-    intro x hs hd _ hev hpo hho
+      (∀ i j, x.handoff i j ↔ False) → (∀ i, x.free i = if i < h.length + 1 then some idleFree else none) →
+      (lastExec (fun _ => 0) h).Extends x ∧ x.size = (lastExec (fun _ => 0) h).size + 1 ∧ True ∧
+        (x.free (x.size - 1)).isSome = true ∧ (∀ i, i < (lastExec (fun _ => 0) h).size →
+          x.free i = (lastExec (fun _ => 0) h).free i) ∧ ∀ i, x.size ≤ i → x.free i = none := by
+    intro x hs hd _ hev hpo hho hfr
     refine ⟨⟨by rw [hp.1, hs]; exact Nat.le_succ _, by rw [hp.2.1, hd], fun i hi => ?_, fun i j hi hj => ?_⟩,
-      by rw [hp.1, hs], trivial⟩
+      by rw [hp.1, hs], trivial, by rw [hfr, if_pos (by omega)]; rfl, fun i hi => ?_,
+      fun i hi => by rw [hfr, if_neg (by omega)]⟩
     · rw [hp.1] at hi
       rw [hp.2.2.1 i hi, hev i hi]
     · rw [hp.1] at hi hj
       rw [(hp.2.2.2 i j hi hj).1, (hp.2.2.2 i j hi hj).2, hpo, hho]
       exact ⟨⟨fun h => h.1, fun h => ⟨h, by omega⟩⟩, Iff.rfl⟩
-  have hbase : ∀ i, i < h.length → (onceB v h).event i = some (.recv 0 (onceMsg v i)) :=
-    fun i hi => if_pos (Nat.lt_succ_of_lt hi)
-  cases fresh with
-  | false => exact hext _ rfl rfl rfl hbase (fun _ _ => Iff.rfl) (fun _ _ => Iff.rfl)
-  | true =>
-    simp only [fillBF]
-    unfold fillB
-    rw [onceB_new v true hr]
-    refine hext _ rfl rfl rfl (fun i hi => ?_) (fun _ _ => Iff.rfl) (fun _ _ => Iff.rfl)
-    show (if i = h.length + 1 - 1 then _ else (onceB v h).event i) = _
-    rw [if_neg (by omega), hbase i hi]
+    · rw [onceB_free v fresh hr i hi, hfr]
+      rw [hp.1] at hi
+      exact if_pos (Nat.lt_succ_of_lt hi)
+  simp only [pickBF, rndBF_privacy_none]
+  exact hext _ rfl rfl rfl (fun i hi => if_pos (Nat.lt_succ_of_lt hi)) (fun _ _ => Iff.rfl) (fun _ _ => Iff.rfl)
+    fun _ => rfl
 
 /-- Satisfiable: the premises of the privacy clause over B hold of two adversaries that differ in the first
     answer to a private question. -/
@@ -275,11 +290,18 @@ namespace Gabbro.Core.S
 theorem alikeSF_of_none {img : SImage} {os : Os} {hw : SHw} {ℓ : Nat} {A A' : SAdversary}
     (h : AlikeSF img os hw ℓ none A A') (free : Option (Nat × Nat)) : AlikeSF img os hw ℓ free A A' := by
   intro hh hh' hr hr' hv ho hs he
-  obtain ⟨h1, h2⟩ := h hh hh' hr hr' hv ho hs he
-  refine ⟨h1, Or.inl ?_⟩
+  obtain ⟨h1, hu, h2⟩ := h hh hh' hr hr' hv ho hs he
+  refine ⟨h1, hu, Or.inl ?_⟩
   rcases h2 with h2 | ⟨q, j, k, n, args, r, ps, hf, -⟩
   · exact h2
   · cases hf
+
+/-- A step that leaves nothing undefined and is no transient run agrees with every other there. -/
+theorem sameUndef_nil {img : SImage} {a b : SChoice} (h : undefS img a = [])
+    (hs : ∀ k sc o, a.1 ≠ some (.spec k sc o)) : SameUndef img a b := by
+  refine ⟨fun i p q h1 => ?_, fun k _ sc _ o _ h1 _ => (hs k sc o h1).elim⟩
+  rw [h, List.getElem?_nil] at h1
+  cases h1
 
 /-- The host answers the first call with `r` and waits from then on. -/
 def onceS (os : Os) (n : Nat) (args : List Nat) (r : Nat) : SAdversary
@@ -307,7 +329,7 @@ theorem alikeSF_pair_erfuellbar (img : SImage) (os : Os) (hw : SHw) (ℓ q n : N
     | nil =>
       cases h' with
       | nil =>
-        refine ⟨(hview r).trans (hview r').symm, ?_⟩
+        refine ⟨(hview r).trans (hview r').symm, fun _ => sameUndef_nil rfl (fun _ _ _ h => by cases h), ?_⟩
         rcases hfree with rfl | hf
         · exact Or.inl rfl
         · exact Or.inr ⟨q, 0, 0, n, args, r, [], hf, rfl, rfl, hin⟩
@@ -315,7 +337,7 @@ theorem alikeSF_pair_erfuellbar (img : SImage) (os : Os) (hw : SHw) (ℓ q n : N
     | cons ch h =>
       cases h' with
       | nil => cases hlen
-      | cons ch' h' => exact ⟨rfl, Or.inl rfl⟩
+      | cons ch' h' => exact ⟨rfl, fun _ => sameUndef_nil rfl (fun _ _ _ h => by cases h), Or.inl rfl⟩
   refine ⟨onceS os n args 0, onceS os n args 1, hall 0 0 _ (Or.inl rfl), hall 1 1 _ (Or.inl rfl),
     ⟨0, hall 0 1 _ (Or.inr rfl)⟩, fun h => ?_⟩
   have h1 : some (SEv.call 0 n args 0 []) = some (SEv.call 0 n args 1 []) := congrArg Prod.fst h

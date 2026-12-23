@@ -200,9 +200,12 @@ theorem runNoLeak_not_noleak : ¬ NoLeak runNoLeak := by
       have l2 := runNoLeak_fwd _ _ h2l
       omega⟩
   have hend : runNoLeak.event 1 = some (Ev.endCtx 0 0) := rfl
-  have hleak := (h.1 1 0 ⟨0, 0, true⟩ 0 hend hholds).2 fun n c' _ _ _ _ _ _ _ _ hn => by
+  have hleak := (h.1 1 0 ⟨0, 0, true⟩ 0 hend hholds).2 ⟨fun n c' _ _ _ _ _ _ _ _ hn => by
     rcases hn with hn | ⟨content, hn⟩ <;>
-      rcases runNoLeak_event n _ hn with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> exact Or.inl rfl
+      rcases runNoLeak_event n _ hn with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> exact Or.inl rfl, by
+    rintro ⟨_, _, _, _, _, _, hd, _⟩
+    change none = some _ at hd
+    cases hd⟩
   obtain ⟨f, hends, _⟩ := hleak
   exact runNoLeak_noEnds f 0 0 hends
 
@@ -222,11 +225,11 @@ theorem runNoLeak_askprovenance : AskProvenance runNoLeak := by
   rcases runNoLeak_event i _ hrecv with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runNoLeak_consttime : ConstTime runNoLeak (some 0) := by
-  intro i c a b dur fa fb n hct hn
+  intro i c a b dur fa fb told n hct hn
   cases hn
   rcases runNoLeak_event i _ hct with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
-theorem runNoLeak_nodownflow : NoDownFlow runNoLeak := by
+theorem runNoLeak_nodownflow : NoDownFlow runNoLeak (fun ch => ch) := by
   intro i c m ch r a hs
   rcases runNoLeak_event i _ hs with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
@@ -238,7 +241,7 @@ theorem runNoLeak_cryptohygiene : CryptoHygiene runNoLeak := by
     rcases runNoLeak_event i _ hcr with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro i c key dest hwr
     rcases runNoLeak_event i _ hwr with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-  · intro i c a b dur fa fb hct
+  · intro i c a b dur fa fb told hct
     constructor <;> intro n size owner label purpose hc
     · rcases runNoLeak_event i _ hct with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
     · rcases runNoLeak_event i _ hct with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
@@ -267,8 +270,8 @@ theorem runNoLeak_budgetsmet : BudgetsMet runNoLeak (fun _ => none) := by
 
 /-- No-leak is independent: some run breaks it and satisfies all other guarantees. -/
 theorem noleak_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 6 → (GuaranteeList runNoLeak (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true)[j]!) ∧
-    ¬ (GuaranteeList runNoLeak (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true)[6]! := by
+    (∀ j, j < guaranteeCount → j ≠ 6 → (GuaranteeList runNoLeak (fun ch => ch) (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true)[j]!) ∧
+    ¬ (GuaranteeList runNoLeak (fun ch => ch) (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true)[6]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj22 : j < 19 := hj
@@ -294,7 +297,7 @@ theorem noleak_independent_core :
       exact runNoLeak_askprovenance
     · show ConstTime runNoLeak (some 0)
       exact runNoLeak_consttime
-    · show NoDownFlow runNoLeak
+    · show NoDownFlow runNoLeak (fun ch => ch)
       exact runNoLeak_nodownflow
     · show CryptoHygiene runNoLeak
       exact runNoLeak_cryptohygiene
@@ -315,8 +318,8 @@ theorem noleak_independent_core :
 theorem noleak_independent :
     ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
       (outside : Gabbro.Core.Ref.Ctx → Bool),
-      (∀ j, j < guaranteeCount → j ≠ 6 → (GuaranteeList x d budget recover outside true)[j]!) ∧
-      ¬ (GuaranteeList x d budget recover outside true)[6]! :=
+      (∀ j, j < guaranteeCount → j ≠ 6 → (GuaranteeList x (fun ch => ch) d budget recover outside true)[j]!) ∧
+      ¬ (GuaranteeList x (fun ch => ch) d budget recover outside true)[6]! :=
   ⟨runNoLeak, some 0, fun _ => none, fun _ => true, fun _ => false, noleak_independent_core⟩
 
 end Gabbro.Core.Axiomatic

@@ -109,12 +109,12 @@ theorem runCurrent_askprovenance : AskProvenance runCurrent := by
   · cases heq
 
 theorem runCurrent_consttime : ConstTime runCurrent (some 0) := by
-  intro i c a b dur fa fb n hct hn
+  intro i c a b dur fa fb told n hct hn
   cases hn
   rcases runCurrent_event i _ hct with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
-theorem runCurrent_nodownflow : NoDownFlow runCurrent := by
+theorem runCurrent_nodownflow : NoDownFlow runCurrent (fun ch => ch) := by
   intro i c m ch r a hs
   rcases runCurrent_event i _ hs with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
@@ -141,7 +141,7 @@ theorem runCurrent_cryptohygiene : CryptoHygiene runCurrent := by
   · intro i c key dest hwr
     rcases runCurrent_event i _ hwr with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-  · intro i c a b dur fa fb hct
+  · intro i c a b dur fa fb told hct
     constructor <;> intro n size owner label purpose hc
     · rcases runCurrent_event i _ hct with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
         ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
@@ -178,8 +178,8 @@ theorem runCurrent_budgetsmet : BudgetsMet runCurrent (fun _ => none) := by
 
 /-- Currency is independent: some run breaks it and satisfies all other guarantees. -/
 theorem current_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 5 → (GuaranteeList runCurrent (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true)[j]!) ∧
-    ¬ (GuaranteeList runCurrent (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true)[5]! := by
+    (∀ j, j < guaranteeCount → j ≠ 5 → (GuaranteeList runCurrent (fun ch => ch) (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true)[j]!) ∧
+    ¬ (GuaranteeList runCurrent (fun ch => ch) (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true)[5]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj22 : j < 19 := hj
@@ -205,7 +205,7 @@ theorem current_independent_core :
       exact runCurrent_askprovenance
     · show ConstTime runCurrent (some 0)
       exact runCurrent_consttime
-    · show NoDownFlow runCurrent
+    · show NoDownFlow runCurrent (fun ch => ch)
       exact runCurrent_nodownflow
     · show CryptoHygiene runCurrent
       exact runCurrent_cryptohygiene
@@ -226,8 +226,8 @@ theorem current_independent_core :
 theorem current_independent :
     ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
       (outside : Gabbro.Core.Ref.Ctx → Bool),
-      (∀ j, j < guaranteeCount → j ≠ 5 → (GuaranteeList x d budget recover outside true)[j]!) ∧
-      ¬ (GuaranteeList x d budget recover outside true)[5]! :=
+      (∀ j, j < guaranteeCount → j ≠ 5 → (GuaranteeList x (fun ch => ch) d budget recover outside true)[j]!) ∧
+      ¬ (GuaranteeList x (fun ch => ch) d budget recover outside true)[5]! :=
   ⟨runCurrent, some 0, fun _ => none, fun _ => true, fun _ => false, current_independent_core⟩
 
 end Gabbro.Core.Axiomatic

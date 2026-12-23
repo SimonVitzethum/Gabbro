@@ -122,7 +122,9 @@ def beforeHwS (h : List SChoice) : List SChoice :=
     of code, the arguments of a call, any other answer, or the bytes of a store or of the memory (an input's host
     stores show with its answer, where its label is within `ℓ`, else only where they go: the host's time follows the
     addresses it stores to, and the whole range it fills is touched whatever it stores). A trap
-    shows as a step of its thread: the scheduler picks the thread, the hardware decides whether it traps. -/
+    shows as a step of its thread: the scheduler picks the thread, the hardware decides whether it traps. The bits an
+    instruction leaves undefined, in a script too, are no part of it (`SameUndef` compares them in a text without a
+    secret, `AllPublicS`). -/
 def viewS (img : SImage) (ℓ : Nat) : Option SEv → Option SEv
   | some (.exec k _) => some (.exec k 0)
   | some (.call k n args r ps) =>
@@ -134,12 +136,38 @@ def viewS (img : SImage) (ℓ : Nat) : Option SEv → Option SEv
   | some (.trap k) => some (.exec k 0)
   | some (.drain k _) => some (.drain k ⟨0, []⟩)
   | some (.flush k _) => some (.flush k 0)
-  | some (.spec k sc _) => some (.spec k sc [])
+  | some (.spec k sc _) => some (.spec k (sc.map fun | .exec _ => .exec | e => e) [])
   | some (.sampled src _) => some (.sampled src 0)
   | some (.outside party a v) =>
     if img.decl.partyLabel party &&& ℓ = img.decl.partyLabel party then some (.outside party a v)
     else some (.outside party a 0)
   | e => e
+
+/-- What an executed instruction leaves undefined, as the hardware chose it (`SInstr.undef`): the event shows none of
+    it. -/
+def undefS (img : SImage) (ch : SChoice) : List (Option Nat) :=
+  match ch.1 with
+  | some (.exec k rip) => ((img.code rip).bind fun i => (ch.2.threads k).map fun t => i.undef t.free).getD []
+  | _ => []
+/-- Two picks make the same choice of a bit both leave undefined, at the instruction and in the script of a transient
+    run. -/
+def SameUndef (img : SImage) (a b : SChoice) : Prop :=
+  (∀ (i p q : Nat), (undefS img a)[i]? = some (some p) → (undefS img b)[i]? = some (some q) → p = q) ∧
+  ∀ k k' sc sc' o o', a.1 = some (.spec k sc o) → b.1 = some (.spec k' sc' o') → sc = sc'
+/-- The image computes with a key: the key store of the hardware then holds a secret of the program. -/
+def SImage.keyed (img : SImage) : Prop := ∃ rip d k a, img.code rip = some (.mac d k a)
+/-- The text has no secret above `ℓ`: every answer, every write of an outside party, every domain, whose clock reads
+    have its level, and every region it creates, the durable one with what a start finds there included, is within `ℓ`,
+    and the image has no key, which is a secret of the hardware no observer may see. No vendor says what a bit an
+    instruction leaves undefined is made of: it may carry what the machine holds, a leftover in the registers and the
+    flags included. So such a bit is a public choice of the hardware only in such a text, and a secret payload, from the
+    first step on, in every other. -/
+structure AllPublicS (img : SImage) (ℓ : Nat) : Prop where
+  question : ∀ q, img.decl.qlabel q &&& ℓ = img.decl.qlabel q
+  party : ∀ p, img.decl.partyLabel p &&& ℓ = img.decl.partyLabel p
+  domain : ∀ d, img.decl.level d &&& ℓ = img.decl.level d
+  region : ∀ rip b s l k p, img.ann rip = some (.alloc b s l k p) → l &&& ℓ = l
+  keyless : ¬ img.keyed
 
 section
 variable (img : SImage) (os : Os) (hw : SHw)
@@ -147,12 +175,15 @@ variable (img : SImage) (os : Os) (hw : SHw)
 def enabledSeenS (h : List SChoice) : List (Nat → Prop) :=
   (List.range (h.length + 1)).map fun j k => Enabled img os hw (lastS os (h.take j)) k
 /-- The adversaries pick alike where the observer at `ℓ` sees alike, and which threads can step after each
-    step (as over A and B). -/
+    step (as over A and B), the bits an instruction leaves undefined included where the text has no secret above `ℓ`
+    (`AllPublicS`). -/
 def BlindSF (ℓ : Nat) (A A' : SAdversary) : Prop :=
   ∀ h h', ReachedSF img os hw A h → ReachedSF img os hw A' h' →
     (h.map fun ch => viewS img ℓ ch.1) = (h'.map fun ch => viewS img ℓ ch.1) →
     enabledSeenS img os hw h = enabledSeenS img os hw h' →
-    observe img hw ℓ (traceOf os h) = observe img hw ℓ (traceOf os h') → viewS img ℓ (A h).1 = viewS img ℓ (A' h').1
+    observe img hw ℓ (traceOf os h) = observe img hw ℓ (traceOf os h') →
+    viewS img ℓ (A h).1 = viewS img ℓ (A' h').1 ∧
+      (AllPublicS img ℓ → SameUndef img (A h) (A' h'))
 /-- The answer to a question that is not random the step gives, which the adversary chooses. -/
 def privAnswerS (ch : SChoice) : Option (Nat × List (List Nat)) :=
   match ch.1 with
@@ -172,6 +203,17 @@ def answersButS (q : Nat) (h : List SChoice) : List (Nat × Nat × Nat) :=
       | some q' => if q' = q then none else some (k, q', r)
       | none => none
     | _ => none
+/-- The revealed comparison a pick after `h` makes, with its thread and result. -/
+noncomputable def toldS (h : List SChoice) (ch : SChoice) : List (Nat × Option Nat) :=
+  tolds img ((ch.1.toList.map fun e => (lastS os h, e)) ++ [(ch.2, SEv.crash)])
+/-- Two adversaries pick the same result of a revealed comparison where the observer sees alike and both make one, as
+    `SameLowF` over A and B asks: the leg speaks of the runs in which the result is free (`freeTold`), as `Secure`. -/
+def ToldAlikeS (ℓ : Nat) (A A' : SAdversary) : Prop :=
+  ∀ h h', ReachedSF img os hw A h → ReachedSF img os hw A' h' →
+    (h.map fun ch => viewS img ℓ ch.1) = (h'.map fun ch => viewS img ℓ ch.1) →
+    enabledSeenS img os hw h = enabledSeenS img os hw h' →
+    observe img hw ℓ (traceOf os h) = observe img hw ℓ (traceOf os h') →
+    ∀ x ∈ toldS img os h (A h), ∀ y ∈ toldS img os h' (A' h'), x = y
 /-- Noninterference in probability on S at `ℓ`: any two valid adversaries that pick alike where the observer
     sees alike give every set of observations, with which threads can step after each step (as the observer
     of A and B sees it), the same probability after every number of steps. The probabilities are those of
@@ -181,7 +223,7 @@ def ProbSecure (ℓ : Nat) : Prop :=
   (∀ q ws, img.decl.random q = ws → ws ≠ [] → 0 < ws.sum) ∧
   ∀ A A', ValidSF img os hw A → ValidSF img os hw A' → OnceS img os hw A → OnceS img os hw A' →
     BlindSF img os hw ℓ A A →
-    BlindSF img os hw ℓ A' A' → BlindSF img os hw ℓ A A' →
+    BlindSF img os hw ℓ A' A' → BlindSF img os hw ℓ A A' → ToldAlikeS img os hw ℓ A A' →
     ∀ k (T : List SObs × List (Nat → Prop) → Prop),
       probSF img os hw A (fun h => T (observe img hw ℓ (traceOf os h), enabledSeenS img os hw h)) k =
         probSF img os hw A' (fun h => T (observe img hw ℓ (traceOf os h), enabledSeenS img os hw h)) k
@@ -227,10 +269,12 @@ def AlikeSF (ℓ : Nat) (free : Option (Nat × Nat)) (A A' : SAdversary) : Prop 
     (h.map fun ch => viewS img ℓ ch.1) = (h'.map fun ch => viewS img ℓ ch.1) →
     observe img hw ℓ (traceOf os h) = observe img hw ℓ (traceOf os h') → outsS img os h = outsS img os h' →
     enabledSeenS img os hw h = enabledSeenS img os hw h' → viewS img ℓ (A h).1 = viewS img ℓ (A' h').1 ∧
+    (AllPublicS img ℓ → SameUndef img (A h) (A' h')) ∧
     (privAnswerS img (A h) = privAnswerS img (A' h') ∨ ∃ q j k n args r ps, free = some (q, j) ∧
       answersOfS img q h = j ∧ (A h).1 = some (.call k n args r ps) ∧ img.io.input n args = some q)
 /-- The probabilistic guarantees on S, unconditionally: the declared random weights are positive, and
-    for every valid adversary (the payload of a random answer is drawn afresh at the declared weights only under
+    for every valid adversary that stays within the declared fault envelope (the
+    payload of a random answer is drawn afresh at the declared weights only under
     row 17, `os.freshRandom`; without the field it is the host's answer, replaying ones included, as
     over A and B, and a text that declares random weights or a guessing bound must select the row for
     the goal to promise the bounds, `Goal.GabbroGoal`): up to the first crash or fault of memory every declared
@@ -242,6 +286,7 @@ def AlikeSF (ℓ : Nat) (free : Option (Nat × Nat)) (A A' : SAdversary) : Prop 
     step guesses a random answer better than declared. -/
 def ProbGuaranteesS : Prop :=
   (∀ q ws, img.decl.random q = ws → ws ≠ [] → 0 < ws.sum) ∧ ∀ A, ValidSF img os hw A → OnceS img os hw A →
+    (∀ h, ReachedSF img os hw A h → InEnvelope img (traceOf os h)) →
     (∀ c n p r, (c, n, p, r) ∈ img.decl.ends → ∀ m,
       probSF img os hw A (fun h => WithoutEndS img os c n (beforeHwS h)) m ≤ 1 - (p : ℚ) / r) ∧
     (∀ c, img.decl.terminates c = true → ∀ ε : ℚ, 0 < ε → ∃ n, ∀ m,
@@ -250,6 +295,7 @@ def ProbGuaranteesS : Prop :=
       m ≤ b)
       ∧
     (∀ q p r A' ℓ, img.decl.privacy q = some (p, r) → ValidSF img os hw A' → OnceS img os hw A' →
+      (∀ h, ReachedSF img os hw A' h → InEnvelope img (traceOf os h)) →
       (∃ j, AlikeSF img os hw ℓ (some (q, j)) A A') →
       AlikeSF img os hw ℓ none A A → AlikeSF img os hw ℓ none A' A' →
       ∀ m (T : List SObs × List (Nat → Prop) × List ((Nat × Nat × Nat) × List Nat) → Prop),

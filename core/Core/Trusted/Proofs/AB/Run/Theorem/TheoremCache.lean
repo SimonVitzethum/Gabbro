@@ -112,6 +112,23 @@ theorem mem_capCtxs_of_held {dom : Ctx → Domain} {run : Run}
     | _ =>
       exact ih (by omega) c x hx
 
+/-- An entry of the device cache after the end of a cell was there before, or the end left it for a holder. -/
+theorem mem_devCache_ended {s : State} {via : Cap} {e : Ctx × Loc × Nat × Nat} {p : Cell → Prop} [DecidablePred p]
+    (h : e ∈ (match s.cells via.loc with
+      | some cell => if p cell then s.staleEntries via cell.size ++ s.devCache else s.devCache
+      | none => s.devCache)) :
+    e ∈ s.devCache ∨ ∃ cell, s.cells via.loc = some cell ∧ p cell ∧ e ∈ s.staleEntries via cell.size := by
+  cases hc : s.cells via.loc with
+  | none => rw [hc] at h; exact Or.inl h
+  | some cell =>
+    rw [hc] at h
+    have h' : e ∈ (if p cell then s.staleEntries via cell.size ++ s.devCache else s.devCache) := h
+    by_cases hp : p cell
+    · rw [if_pos hp] at h'
+      exact (List.mem_append.mp h').elim (fun h1 => Or.inr ⟨cell, rfl, hp, h1⟩) Or.inl
+    · rw [if_neg hp] at h'
+      exact Or.inl h'
+
 /-- A device translation cache entry still present after the first `n` steps was seeded by the
 ending or losing step at its index (whose cell it names, for the context that held the handle),
 and no flush of its window and no crash came since. -/
@@ -120,7 +137,7 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run}
     ∀ n, n ≤ run.length → ∀ (c0 : Ctx) (l : Loc) (g sz : Nat),
       (c0, l, g, sz) ∈ ((State.empty dom dR).after (run.take n)).devCache →
       ∃ (r : Nat) (hrlen : r < run.length) (c' : Ctx) (via' : Cap) (cell : Cell), r < n ∧
-        ((∃ shp, run[r] = .revoke c' via' shp) ∨ (∃ d shp, run[r] = .free c' via' d shp) ∨
+        ((∃ shp, run[r] = .revoke c' via' shp) ∨ (∃ d shp, run[r] = .free c' via' d shp ∧ cell.state = .live) ∨
           (∃ shp, run[r] = .quarantine c' via' shp) ∨ (∃ d a shp, run[r] = .grant c0 d via' a shp) ∨
           (∃ shp, run[r] = .endCtx c0 shp) ∨ (∃ d shp, run[r] = .switchDomain c0 d shp)) ∧
         via'.loc = l ∧ via'.gen = g ∧
@@ -143,19 +160,20 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run}
     intro h
     cases st with
     | revoke c' via' _shp | free c' via' _ _ | quarantine c' via' _shp =>
-      cases hcell : ((State.empty dom dR).after (run.take n)).cells via'.loc with
-      | none =>
-        change (c0, l, g, sz) ∈ (match ((State.empty dom dR).after (run.take n)).cells via'.loc with
-          | some cell => if cell.gen = via'.gen then
-              ((State.empty dom dR).after (run.take n)).staleEntries via' cell.size ++
-                ((State.empty dom dR).after (run.take n)).devCache
-            else ((State.empty dom dR).after (run.take n)).devCache
-          | none => ((State.empty dom dR).after (run.take n)).devCache) at h
-        rw [hcell] at h
-        obtain ⟨r, hrlen, ce, via0, cell0, hr, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hcap0,
-          hheld0, hfree, hnocr0⟩ := ih (by omega) c0 l g sz h
-        refine ⟨r, hrlen, ce, via0, cell0, by omega, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hcap0,
-          hheld0, ?_, ?_⟩
+      have h : (c0, l, g, sz) ∈ ((State.empty dom dR).after (run.take n)).devCache ∨
+          ∃ cell, ((State.empty dom dR).after (run.take n)).cells via'.loc = some cell ∧ (cell.gen = via'.gen ∧
+            ∀ d shp, run[n] = .free c' via' d shp → cell.state = .live) ∧
+            (c0, l, g, sz) ∈ ((State.empty dom dR).after (run.take n)).staleEntries via' cell.size := by
+        first
+          | exact (mem_devCache_ended (p := fun cell => cell.gen = via'.gen) h).imp id fun ⟨cell, h1, h2, h3⟩ =>
+              ⟨cell, h1, ⟨h2, fun _ _ hf => by rw [hgenx] at hf; cases hf⟩, h3⟩
+          | exact (mem_devCache_ended (p := fun cell => cell.gen = via'.gen ∧ cell.state = .live) h).imp id
+              fun ⟨cell, h1, h2, h3⟩ => ⟨cell, h1, ⟨h2.1, fun _ _ _ => h2.2⟩, h3⟩
+      rcases h with htail | ⟨cell, hcell, ⟨hgen, hlive⟩, hhead⟩
+      · obtain ⟨r, hrlen, ce, via0, cell0, hr, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hcap0,
+          hheld0, hfree, hnocr0⟩ := ih (by omega) c0 l g sz htail
+        refine ⟨r, hrlen, ce, via0, cell0, by omega, hstep, hloc, hgen0, hcell0, hgen00, hsz0,
+          hcap0, hheld0, ?_, ?_⟩
         · intro f hf1 hf2 _ hcon
           by_cases hf3 : f < n
           · exact hfree f hf1 hf3 (by omega) hcon
@@ -170,82 +188,26 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run}
             subst hkn
             rw [hgenx] at hkcon
             cases hkcon
-      | some cell =>
-        by_cases hgen : cell.gen = via'.gen
-        · change (c0, l, g, sz) ∈ (match ((State.empty dom dR).after (run.take n)).cells via'.loc with
-            | some cell => if cell.gen = via'.gen then
-                ((State.empty dom dR).after (run.take n)).staleEntries via' cell.size ++
-                  ((State.empty dom dR).after (run.take n)).devCache
-              else ((State.empty dom dR).after (run.take n)).devCache
-            | none => ((State.empty dom dR).after (run.take n)).devCache) at h
-          rw [hcell] at h
-          simp only [hgen, ↓reduceIte] at h
-          simp only [State.staleEntries] at h
-          rcases List.mem_append.mp h with hhead | htail
-          · obtain ⟨d, hdmem, hd⟩ := List.mem_filterMap.mp hhead
-            by_cases hheld : (((State.empty dom dR).after (run.take n)).held d).any
-                (fun x => x.loc == via'.loc && x.gen == via'.gen) = true
-            · simp only [hheld, ↓reduceIte] at hd
-              injection hd with hd'
-              simp only [Prod.mk.injEq] at hd'
-              obtain ⟨rfl, hloc', hgen', hsz'⟩ := hd'
-              rw [hloc'] at hcell
-              obtain ⟨x, hxmem, hx⟩ := List.any_eq_true.mp hheld
-              refine ⟨n, by omega, c', via', cell, Nat.lt_succ_self n, ?_, hloc', hgen', hcell,
-                hgen.trans hgen', hsz', hdmem,
-                ⟨x, hxmem, beq_iff_eq.mp (Eq.mp (Bool.and_eq_true _ _) hx).1,
-                  beq_iff_eq.mp (Eq.mp (Bool.and_eq_true _ _) hx).2⟩,
-                fun f hf1 hf2 _ _ => by omega, fun k hk1 hk2 _ _ => by omega⟩
-              first
-                | exact Or.inl ⟨_, hgenx⟩
-                | exact Or.inr (Or.inl ⟨_, _, hgenx⟩)
-                | exact Or.inr (Or.inr (Or.inl ⟨_, hgenx⟩))
-            · simp only [hheld, ↓reduceIte] at hd
-              cases hd
-          · obtain ⟨r, hrlen, ce, via0, cell0, hr, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hcap0,
-              hheld0, hfree, hnocr0⟩ := ih (by omega) c0 l g sz htail
-            refine ⟨r, hrlen, ce, via0, cell0, by omega, hstep, hloc, hgen0, hcell0, hgen00, hsz0,
-              hcap0, hheld0, ?_, ?_⟩
-            · intro f hf1 hf2 _ hcon
-              by_cases hf3 : f < n
-              · exact hfree f hf1 hf3 (by omega) hcon
-              · have hfn : f = n := by omega
-                subst hfn
-                rw [hgenx] at hcon
-                cases hcon
-            · intro k hk1 hk2 _ hkcon
-              by_cases hk3 : k < n
-              · exact hnocr0 k hk1 hk3 (by omega) hkcon
-              · have hkn : k = n := by omega
-                subst hkn
-                rw [hgenx] at hkcon
-                cases hkcon
-        · change (c0, l, g, sz) ∈ (match ((State.empty dom dR).after (run.take n)).cells via'.loc with
-            | some cell => if cell.gen = via'.gen then
-                ((State.empty dom dR).after (run.take n)).staleEntries via' cell.size ++
-                  ((State.empty dom dR).after (run.take n)).devCache
-              else ((State.empty dom dR).after (run.take n)).devCache
-            | none => ((State.empty dom dR).after (run.take n)).devCache) at h
-          rw [hcell] at h
-          simp only [hgen, ↓reduceIte] at h
-          obtain ⟨r, hrlen, ce, via0, cell0, hr, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hcap0,
-            hheld0, hfree, hnocr0⟩ := ih (by omega) c0 l g sz h
-          refine ⟨r, hrlen, ce, via0, cell0, by omega, hstep, hloc, hgen0, hcell0, hgen00, hsz0,
-            hcap0, hheld0, ?_, ?_⟩
-          · intro f hf1 hf2 _ hcon
-            by_cases hf3 : f < n
-            · exact hfree f hf1 hf3 (by omega) hcon
-            · have hfn : f = n := by omega
-              subst hfn
-              rw [hgenx] at hcon
-              cases hcon
-          · intro k hk1 hk2 _ hkcon
-            by_cases hk3 : k < n
-            · exact hnocr0 k hk1 hk3 (by omega) hkcon
-            · have hkn : k = n := by omega
-              subst hkn
-              rw [hgenx] at hkcon
-              cases hkcon
+      · obtain ⟨d, hdmem, hd⟩ := List.mem_filterMap.mp hhead
+        by_cases hheld : (((State.empty dom dR).after (run.take n)).held d).any
+            (fun x => x.loc == via'.loc && x.gen == via'.gen) = true
+        · simp only [hheld, ↓reduceIte] at hd
+          injection hd with hd'
+          simp only [Prod.mk.injEq] at hd'
+          obtain ⟨rfl, hloc', hgen', hsz'⟩ := hd'
+          rw [hloc'] at hcell
+          obtain ⟨x, hxmem, hx⟩ := List.any_eq_true.mp hheld
+          refine ⟨n, by omega, c', via', cell, Nat.lt_succ_self n, ?_, hloc', hgen', hcell,
+            hgen.trans hgen', hsz', hdmem,
+            ⟨x, hxmem, beq_iff_eq.mp (Eq.mp (Bool.and_eq_true _ _) hx).1,
+              beq_iff_eq.mp (Eq.mp (Bool.and_eq_true _ _) hx).2⟩,
+            fun f hf1 hf2 _ _ => by omega, fun k hk1 hk2 _ _ => by omega⟩
+          first
+            | exact Or.inl ⟨_, hgenx⟩
+            | exact Or.inr (Or.inl ⟨_, _, hgenx, hlive _ _ hgenx⟩)
+            | exact Or.inr (Or.inr (Or.inl ⟨_, hgenx⟩))
+        · simp only [hheld, ↓reduceIte] at hd
+          cases hd
     | flushDev cf' loc' gen' =>
       change (c0, l, g, sz) ∈ (((State.empty dom dR).after (run.take n)).devCache.filter
         (fun e => !(e.1 = cf' ∧ e.2.1 = loc' ∧ e.2.2.1 = gen'))) at h

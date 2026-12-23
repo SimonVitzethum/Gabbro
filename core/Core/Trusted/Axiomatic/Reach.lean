@@ -4,12 +4,13 @@ public import Core.Trusted.Axiomatic.Behaviour
 public import Core.Trusted.Decl
 
 /-
-  Confinement of components: a context with a declared reach sends only on the channels and asks only the questions of
-  its reach, passes no handle to an outside party or a declared device (the goal names devices as outside here), starts
-  only contexts whose declared reach lies within its own, and forces no context out (a forced exit hands it the victim's
-  handles, authority it was not granted). So a component (a library, a dependency) declared with a reach reaches nothing
-  of the outside beyond it, whatever its code does, and neither do the contexts it starts; what the program itself hands
-  it (a handle to a device's mailbox) is authority the program grants it.
+  Confinement of components: a context of the program uses only declared channels, each the name of one party; one
+  with a declared reach sends only on the channels and asks only the questions of its reach, passes no handle to an
+  outside party or a declared device (the goal names devices as outside here), starts only contexts whose declared
+  reach lies within its own, and forces no context out (a forced exit hands it the victim's handles, authority it was
+  not granted). So a component (a library, a dependency) declared with a reach reaches nothing of the outside beyond
+  it, whatever its code does, and neither do the contexts it starts; what the program itself hands it (a handle to a
+  device's mailbox) is authority the program grants it.
  -/
 
 @[expose] public section
@@ -19,10 +20,11 @@ namespace Gabbro.Core.Ref
 /-- The reach `r` lies within the reach `r'`. -/
 def reachWithin (r r' : List Nat × List Nat) : Prop := (∀ ch ∈ r.1, ch ∈ r'.1) ∧ ∀ q ∈ r.2, q ∈ r'.2
 
-/-- A step keeps the declared reach of its context. -/
+/-- A step keeps the declared reach of its context, and a context of the program uses declared channels only (a random
+    question goes to the machine's own source, to no party). -/
 def reachAt (decl : Decl) (_ : State) : Step → Prop
-  | .send c _ ch _ _ => ∀ r, decl.reach c = some r → ch ∈ r.1
-  | .ask c q => ∀ r, decl.reach c = some r → q ∈ r.2
+  | .send c _ ch _ _ => decl.mayUse c ch ∧ ∀ r, decl.reach c = some r → ch ∈ r.1
+  | .ask c q => (decl.random q = [] → decl.mayUse c q) ∧ ∀ r, decl.reach c = some r → q ∈ r.2
   | .grant c d _ _ _ => ∀ r, decl.reach c = some r → decl.outside d = false
   | .share c d _ _ => ∀ r, decl.reach c = some r → decl.outside d = false
   | .spawn c c' _ => ∀ r, decl.reach c = some r → ∃ r', decl.reach c' = some r' ∧ reachWithin r' r
@@ -38,10 +40,11 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
 
-/-- An event keeps the declared reach of its context. -/
-def reachOk (reach : Ctx → Option (List Nat × List Nat)) (outside : Ctx → Bool) : Ev → Prop
-  | .send c _ ch _ _ => ∀ r, reach c = some r → ch ∈ r.1
-  | .ask c q => ∀ r, reach c = some r → q ∈ r.2
+/-- An event keeps the declared reach of its context and uses declared channels only, as in A. -/
+def reachOk (reach : Ctx → Option (List Nat × List Nat)) (outside : Ctx → Bool) (channel : Nat → Option (Ctx × Nat))
+    (random : Nat → List Nat) : Ev → Prop
+  | .send c _ ch _ _ => (outside c = false → (channel ch).isSome = true) ∧ ∀ r, reach c = some r → ch ∈ r.1
+  | .ask c q => (random q = [] → outside c = false → (channel q).isSome = true) ∧ ∀ r, reach c = some r → q ∈ r.2
   | .grant c d _ _ _ => ∀ r, reach c = some r → outside d = false
   | .share c d _ _ => ∀ r, reach c = some r → outside d = false
   | .spawn c c' _ => ∀ r, reach c = some r → ∃ r', reach c' = some r' ∧ reachWithin r' r
@@ -49,9 +52,9 @@ def reachOk (reach : Ctx → Option (List Nat × List Nat)) (outside : Ctx → B
   | _ => True
 
 /-- Reach in an execution of B: every event keeps the declared reach of its context. -/
-def Execution.ReachKept (x : Execution) (reach : Ctx → Option (List Nat × List Nat)) (outside : Ctx → Bool) :
-    Prop :=
-  ∀ i e, x.event i = some e → reachOk reach outside e
+def Execution.ReachKept (x : Execution) (reach : Ctx → Option (List Nat × List Nat)) (outside : Ctx → Bool)
+    (channel : Nat → Option (Ctx × Nat)) (random : Nat → List Nat) : Prop :=
+  ∀ i e, x.event i = some e → reachOk reach outside channel random e
 
 /-- The faults of the memory in the execution hit at most `k` words, each counted once (as on S). -/
 def Execution.FaultsAtMost (x : Execution) (k : Nat) : Prop :=
@@ -98,7 +101,7 @@ def Execution.envUpTo (x : Execution) (outside : Ctx → Bool) (n : Option Nat) 
 /-- Faults of memory are masked: every execution in `E` with at most `k` memory faults has a fault-free
 execution in `E` (register faults fixed to those of the faulty execution by `envUpTo`, not masked) in which
 every context received/sent/passed/created/ended/erased/persisted/spawned/joined/forced-out/switched/
-ended/wrapped/operated/compared/wrote as it did, in the same order of those events: exactly when it
+ended/wrapped/operated/compared/protected/locked/wrote as it did, in the same order of those events: exactly when it
 detected no fault, at least those before detection at point `p` when it detected one; with `p` none, faults
 are corrected undetected. After detection a context follows its own fault logic under every other guarantee.
 `p` is a memory-fault detection only (no fault-free execution marks it). The comparison execution has

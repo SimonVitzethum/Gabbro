@@ -11,8 +11,8 @@ namespace Gabbro.Core.S
 theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract genericOs := by
   have hpos : 0 < 2 ^ 64 := Nat.lt_of_lt_of_le (by decide) (Nat.le_self_pow (Nat.ne_of_gt (by decide : 64 > 0)) 2)
   have hg : OsOk genericContract genericOs := by
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro hist n args view mapped
       by_cases h0 : n = 0
       · exact ⟨0, [], rfl, by rw [if_pos h0]; exact hpos⟩
@@ -33,7 +33,11 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
             · exact ⟨0, [], rfl, by rw [if_neg h0, if_neg h1, if_neg h2, if_pos h3]; exact hpos⟩
             · by_cases h5 : n = 5
               · exact ⟨_, [], rfl, by rw [if_neg h0, if_neg h1, if_neg h2, if_neg h3, if_pos h5]⟩
-              · exact ⟨0, [], rfl, by rw [if_neg h0, if_neg h1, if_neg h2, if_neg h3, if_neg h5]⟩
+              · refine ⟨0, [], rfl, ?_⟩
+                rw [if_neg h0, if_neg h1, if_neg h2, if_neg h3, if_neg h5]
+                split
+                · exact hpos
+                · rfl
     · intro hist n args view mapped r ps h
       obtain ⟨-, hcond⟩ := h
       by_cases h0 : n = 0
@@ -61,13 +65,16 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
                   by_cases he : args.getD 0 0 = 2 ^ 64 - 22
                   · rw [if_pos he] at hcond; rw [hcond]; exact Nat.sub_lt hpos (by decide)
                   · rw [if_neg he] at hcond; rw [hcond]; exact Nat.sub_lt hpos (by decide)
-              · rw [if_neg h0, if_neg h1, if_neg h2, if_neg h3, if_neg h5] at hcond; rw [hcond]; exact hpos
+              · rw [if_neg h0, if_neg h1, if_neg h2, if_neg h3, if_neg h5] at hcond
+                split at hcond
+                · exact hcond
+                · rw [hcond]; exact hpos
     · intro hist n args view view' mapped r r' ps ps' hinput hanswer _ hr' _ hps'
-      have hn0 : n = 0 := by
+      have hn0 : n = 0 ∨ n = 9 := by
         by_contra hn
-        change (if n = 0 then some (args.getD 0 0) else none).isSome = true at hinput
-        rw [if_neg hn] at hinput; cases hinput
-      subst hn0
+        change (if n = 0 then some (args.getD 0 0) else if n = 9 ∧ args.getD 2 0 ≠ 0 then
+          some (args.getD 0 0) else none).isSome = true at hinput
+        rw [if_neg fun h => hn (.inl h), if_neg fun h => hn (.inr h.1)] at hinput; cases hinput
       obtain ⟨hps, -⟩ := hanswer
       subst hps
       have hps' : ps' = [] := by
@@ -75,11 +82,17 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
         · exact List.map_eq_nil_iff.mp h
         · exact h
       subst hps'
-      exact ⟨rfl, by rw [if_pos rfl]; exact hr'⟩
+      refine ⟨rfl, ?_⟩
+      rcases hn0 with rfl | rfl
+      · rw [if_pos rfl]; exact hr'
+      · rw [if_neg (Nat.ne_of_gt (by decide : 9 > 0)), if_neg (Nat.ne_of_gt (by decide : 9 > 1)),
+          if_neg (Nat.ne_of_gt (by decide : 9 > 2)), if_neg (Nat.ne_of_gt (by decide : 9 > 3)),
+          if_neg (Nat.ne_of_gt (by decide : 9 > 5)), if_pos rfl]
+        exact hr'
     · intro hist n args v v' mapped r ps hinput hsame hanswer
       have hn0 : n ≠ 0 := by
         intro hn; subst hn
-        change (if 0 = 0 then some (args.getD 0 0) else none) = none at hinput
+        change (some (args.getD 0 0) : Option Nat) = none at hinput
         cases hinput
       obtain ⟨rfl, hcond⟩ := hanswer
       refine ⟨rfl, ?_⟩
@@ -163,7 +176,7 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
       obtain ⟨-, hcond⟩ := hanswer
       rwa [if_neg (Nat.ne_of_gt (by decide : 8 > 0)), if_neg (Nat.ne_of_gt (by decide : 8 > 1)),
         if_neg (Nat.ne_of_gt (by decide : 8 > 2)), if_neg (Nat.ne_of_gt (by decide : 8 > 3)),
-        if_neg (Nat.ne_of_gt (by decide : 8 > 5))] at hcond
+        if_neg (Nat.ne_of_gt (by decide : 8 > 5)), if_neg (Nat.ne_of_lt (by decide : 8 < 9))] at hcond
     · intro hist n args view mapped r ps hfixed hanswer hr
       change decide (n = 5) = true at hfixed
       rw [decide_eq_true_eq] at hfixed
@@ -212,7 +225,7 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
       obtain ⟨-, hcond⟩ := hanswer
       rwa [if_neg (Nat.ne_of_gt (by decide : 7 > 0)), if_neg (Nat.ne_of_gt (by decide : 7 > 1)),
         if_neg (Nat.ne_of_gt (by decide : 7 > 2)), if_neg (Nat.ne_of_gt (by decide : 7 > 3)),
-        if_neg (Nat.ne_of_gt (by decide : 7 > 5))] at hcond
+        if_neg (Nat.ne_of_gt (by decide : 7 > 5)), if_neg (Nat.ne_of_lt (by decide : 7 < 9))] at hcond
     · intro n args regs f r _
       rfl
     · intro n args regs f _
@@ -267,11 +280,24 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
     · intro hist n args view mapped r ps hanswer _ p hp
       obtain ⟨hps, -⟩ := hanswer
       subst hps; cases hp
+    · intro n args
+      refine ⟨rfl, fun hl => ?_⟩
+      change decide (n = 9 ∧ args.getD 2 0 ≠ 0) = true at hl
+      rw [decide_eq_true_eq] at hl
+      obtain ⟨rfl, h2⟩ := hl
+      refine ⟨?_, rfl⟩
+      show (if 9 = 0 then some (args.getD 0 0) else if 9 = 9 ∧ args.getD 2 0 ≠ 0 then
+        some (args.getD 0 0) else none).isSome = true
+      rw [if_neg (Nat.ne_of_gt (by decide : 9 > 0)), if_pos ⟨rfl, h2⟩]
+      rfl
+    · exact fun n args => rfl
+    · rfl
+    · exact fun n args => rfl
   refine ⟨hg, ⟨hg.total, hg.answerWord, hg.inputsFree, hg.readsOnly, hg.stores, hg.spawns, hg.exits,
     hg.stops, hg.spawnAnswers, hg.spawnFails, hg.stopAnswer, hg.mapsFixed, hg.persists, ?_,
     fun _ _ _ _ _ _ => rfl, hg.revokeAnswer, hg.keepsRegs, hg.keepsFlags, hg.mapsAgree, hg.fixedAgree, hg.blocksAgree,
     hg.disjointMaps, hg.freshRandom, hg.zeroesMaps, hg.fairSched, ?_, hg.faultAnswer,
-    hg.signalsAgree, hg.fillFault⟩⟩
+    hg.signalsAgree, hg.fillFault, hg.looksAgree, hg.unmapsAgree, hg.loads, hg.awaitsAgree⟩⟩
   intro hist hist' n args args' view mapped r ps _ hblind _ hlen hagree hanswer
   obtain ⟨hps, hcond⟩ := hanswer
   subst hps
@@ -311,5 +337,11 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
       cases hout
     subst hn1
     rfl
+
+/-- The generic host waits for a thread only at its waiting call. -/
+theorem genericOs_awaits {n : Nat} {args : List Nat} (h : n ≠ 11) {p : Nat → Prop} :
+    ∀ j, genericOs.awaits n args = some j → p j := fun j hj => by
+  have h1 : genericOs.awaits n args = none := if_neg h
+  rw [h1] at hj; cases hj
 
 end Gabbro.Core.S

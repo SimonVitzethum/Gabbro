@@ -162,7 +162,7 @@ theorem mpEx_hb_cases {i j : Nat} (h : Hb mpEx i j) :
           | inr h2 => exact Or.inr ⟨h1.1, h2.2⟩
 
 theorem mpEx_wellFormed : mpEx.WellFormed := by
-  refine ⟨mpEx_domain, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨mpEx_domain, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i j e1 e2 hpo hev1 hev2
     cases mpEx_po_cases hpo with
     | inl hp =>
@@ -240,6 +240,10 @@ theorem mpEx_wellFormed : mpEx.WellFormed := by
         | inr hp => obtain ⟨rfl, rfl⟩ := hp; decide
     | sw hsw => exact (mpEx_sw_false hsw).elim
     | trans _ _ ih1 ih2 => exact Nat.lt_trans ih1 ih2
+  · intro i j h
+    change (i = 0 ∧ j = 1) ∨ (i = 2 ∧ j = 3) at h
+    change i < 4 ∧ j < 4
+    omega
 
 theorem mpEx_rf_cases {w r : Nat} (h : Rf mpEx w r) : w = 1 ∧ r = 2 := by
   obtain ⟨h1, e1, a1, d1, hev, hrf⟩ := h

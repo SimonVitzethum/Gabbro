@@ -171,7 +171,7 @@ inductive Step where
   /-- Register the question `qid` with the outside. -/
   | ask (c : Ctx) (qid : Nat)
     /-- Compare two cell values at a fixed, value-independent duration. -/
-  | ctEq (c : Ctx) (a b : Cap) (dur : Nat)
+  | ctEq (c : Ctx) (a b : Cap) (dur : Nat) (told : Option Nat)
     /-- Make the handle `via` read-only: a handle to pass on that its receiver (a device, another context) can read and
     not write (it may still end the cell's life by a quarantine or a revocation, as every holder may). -/
   | protect (c : Ctx) (via : Cap) (shape : Label)
@@ -284,7 +284,7 @@ inductive Step where
       hardware without row 24 (`Hw.noUndeclaredAccess = false`) takes this step (the `CStep.undRegRead` step, which
       binds `v` to the register's value); every accepted text selects the row. A context that ends by `stop` hands over
       its cleared control (`Ctl.cleared`), so a read after its end finds every register empty; a preempted context keeps
-      its control (it resumes) and is protected only by this step's row gate. -/
+      its control (though it runs no more) and is protected only by this step's row gate. -/
   | undRegRead (c : Ctx) (r : Reg) (v : Nat)
     /-- The host maps the physical range `[phys, phys + size)` also at `[virt, virt + size)` (row 25, `residentPrivate`:
       host remapping, merging or aliasing of pages): the triple is recorded in `State.aliases`, and an access at a

@@ -128,6 +128,11 @@ def State.staleEntries (s : State) (via : Cap) (size : Nat) : List (Ctx Ã— Loc Ã
   s.capCtxs.filterMap fun d => if (s.held d).any (fun x => x.loc == via.loc && x.gen == via.gen)
     then some (d, via.loc, via.gen, size) else none
 
+/-- The handles of `d` once `c` passed it `cap`: a context of the program passes it to the front, an outside party
+(never started) to the back, so what an outside party gives moves no handle the program picks by its place. -/
+def State.given (s : State) (c d : Ctx) (cap : Cap) : List Cap :=
+  if s.started c then cap :: s.held d else s.held d ++ [cap]
+
 /-- The translation entry losing `cap` by `c` itself leaves in the device cache, whether `c` ends
 the cell, grants the handle away, ends, or changes domain: the gate is held-any at the loss time
 (held, not proven cached; the entry is the adversary's stale translation). -/

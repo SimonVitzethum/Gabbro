@@ -27,7 +27,7 @@ theorem refAskProvenanceViolated : ∃ init steps, ¬ AskProvenance init steps :
   omega
 
 theorem refConstTimeViolated : ∃ d init steps, ¬ ConstTime d init steps := by
-  let step : Step := .ctEq 0 ⟨1, 0, false⟩ ⟨2, 0, false⟩ 9
+  let step : Step := .ctEq 0 ⟨1, 0, false⟩ ⟨2, 0, false⟩ 9 none
   let init : State := State.empty (fun _ => 0)
   refine ⟨some 5, init, [step], ?_⟩
   apply notAllSteps_of_notAt
@@ -54,7 +54,7 @@ theorem refSatisfyingRunAll :
       (∃ i j : Nat, ∃ c l r, steps[i]? = some (Step.lockAcquire c l r) ∧ steps[j]? = some (Step.lockRelease c l) ∧ i < j) ∧
       MemorySafe (State.empty dom dur) steps ∧ RaceFree (State.empty dom dur) steps ∧
       ToctouFree (State.empty dom dur) steps ∧
-      LeakFree (State.empty dom dur) steps ∧ NoDownFlow (State.empty dom dur) steps ∧
+      LeakFree (State.empty dom dur) steps ∧ NoDownFlow (fun ch => ch) (State.empty dom dur) steps ∧
       CryptoHygienic (State.empty dom dur) steps ∧ Erasure (fun _ => false) (State.empty dom dur) steps ∧
       Confinement (State.empty dom dur) steps ∧ LockDiscipline (State.empty dom dur) steps ∧
       AskProvenance (State.empty dom dur) steps ∧ ConstTime (some 7) (State.empty dom dur) steps ∧
@@ -127,7 +127,7 @@ theorem refSatisfyingRunAll :
     · intro i j _ _ dest _ _ ev _ _ hi
       have hlt : i < 6 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> simp only [steps, allocStep, accessStep, List.getElem?_cons_zero, List.getElem?_cons_succ] at hi <;> cases hi
-    · intro i j _ _ dest _ a b _ hi
+    · intro i j _ _ dest _ a b _ _ hi
       have hlt : i < 6 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> simp only [steps, allocStep, accessStep, List.getElem?_cons_zero, List.getElem?_cons_succ] at hi <;> cases hi
     · intro i j _ _ dest _ via hi

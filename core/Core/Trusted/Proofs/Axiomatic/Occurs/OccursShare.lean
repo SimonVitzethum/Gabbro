@@ -241,7 +241,7 @@ theorem xShare_noEffectLeak : Current xShare ∧ NoLeak xShare ∧ Confined xSha
     rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 /-- The share run keeps locks, provenance, time and flows. -/
 theorem xShare_controlFlow :
-    LockDiscipline xShare ∧ AskProvenance xShare ∧ ConstTime xShare (some 0) ∧ NoDownFlow xShare := by
+    LockDiscipline xShare ∧ AskProvenance xShare ∧ ConstTime xShare (some 0) ∧ NoDownFlow xShare (fun ch => ch) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · constructor
     · intro i c l rank hi
@@ -250,7 +250,7 @@ theorem xShare_controlFlow :
       rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro _ _ i c m _ _ hi
     rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c a b dur _ _ _ hi
+  · intro i c a b dur _ _ _ _ hi
     rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c m ch r a hi
     rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -264,7 +264,7 @@ theorem xShare_rest : CryptoHygiene xShare ∧ Erasure xShare (fun _ => false) �
     rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c key dest hi
     rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c a b dur fa fb hct
+  · intro i c a b dur fa fb told hct
     constructor <;> intro n size owner label purpose hc
     · rcases xShare_cases i _ hct with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · rcases xShare_cases i _ hct with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -287,7 +287,7 @@ theorem xShare_rest : CryptoHygiene xShare ∧ Erasure xShare (fun _ => false) �
       (by show (0:ℕ) ≤ 0; omega)
 
 /-- The share run is consistent. -/
-theorem xShare_consistent : Consistent xShare (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) true :=
+theorem xShare_consistent : Consistent xShare (fun ch => ch) (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) true :=
   ⟨xShare_wf, xShare_spatial, xShare_temporal, xShare_disjointRace.1, xShare_disjointRace.2,
     xShare_noEffectLeak.1, xShare_noEffectLeak.2.1, xShare_noEffectLeak.2.2,
     xShare_controlFlow.1, xShare_controlFlow.2.1, xShare_controlFlow.2.2.1, xShare_controlFlow.2.2.2,

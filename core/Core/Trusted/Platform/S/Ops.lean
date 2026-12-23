@@ -56,6 +56,12 @@ inductive SOp where
   | revoke (base : GReg)
   /-- A plain access that other threads or parties outside the image also access: S's ideal run shows it. -/
   | shared
+  /-- The private region at `base` ends (`privateKind`): memory of the image alone, no operation of the language. -/
+  | finishPrivate (base : GReg)
+
+/-- The kind an allocation mark gives to private memory of the image, where the compiler keeps values it has no
+    register for: no cell of the language has it (`Goal.kindNum`), and the marks of A do not show it. -/
+def privateKind : Nat := 3
 
 /-- The operation with its operands read: register operands become words. -/
 inductive SOpV where
@@ -79,6 +85,7 @@ inductive SOpV where
   | protect (base : Nat)
   | revoke (base : Nat)
   | shared
+  | finishPrivate (base : Nat)
   deriving DecidableEq
 
 /-- The layout of a region of `size` bytes on S is one eight-byte slot at every word offset inside it. -/
@@ -106,6 +113,7 @@ def SOp.read (t : Thread) : SOp → SOpV
   | .protect b => .protect (t.reg b)
   | .revoke b => .revoke (t.reg b)
   | .shared => .shared
+  | .finishPrivate b => .finishPrivate (t.reg b)
 
 /-- The addresses the code goes on to after instruction `i` at address `rip` on every way that does not end
     there: a system call may end the thread (an exit, or a stop of the thread by itself, whose number the code

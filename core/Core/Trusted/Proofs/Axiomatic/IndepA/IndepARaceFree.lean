@@ -366,7 +366,7 @@ theorem runRaceFree_temporal : Temporal runRaceFree := by
     · cases heq
       obtain ⟨rfl, hctx⟩ := huses
       subst hctx
-      refine ⟨?_, ?_⟩
+      refine Or.inl ⟨?_, ?_⟩
       · have eGrant : runRaceFree.event 2 =
             some (Ev.share 0 1 ⟨0, 0, true⟩ 0) := rfl
         have hg : Execution.Gives runRaceFree 1 ⟨0, 0, true⟩ 2 := Or.inr (Or.inr (Or.inr (Or.inl ⟨0, 0, eGrant⟩)))
@@ -391,7 +391,7 @@ theorem runRaceFree_temporal : Temporal runRaceFree := by
     · cases heq
       obtain ⟨rfl, hctx⟩ := huses
       subst hctx
-      refine ⟨?_, ?_⟩
+      refine Or.inl ⟨?_, ?_⟩
       · have eAlloc : runRaceFree.event 0 =
             some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1)) 0) := rfl
         have hg : Execution.Gives runRaceFree 0 ⟨0, 0, true⟩ 0 :=

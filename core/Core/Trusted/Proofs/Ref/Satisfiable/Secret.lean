@@ -55,11 +55,11 @@ theorem secretRun_memorySafe : MemorySafe (State.empty fun _ => 0) secretRun := 
     (allSteps_step ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; omega, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl,
       rfl, fun _ => rfl, Nat.le_refl 1, fun vp ps sz hm => by cases hm⟩
     (allSteps_step ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, rfl⟩
-    (allSteps_step ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, Or.inl rfl⟩
+    (allSteps_step (Or.inl ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, Or.inl rfl⟩)
     (allSteps_step True.intro
     (allSteps_step True.intro (allSteps_done _))))))
 
-theorem secretRun_noDownFlow : NoDownFlow (State.empty fun _ => 0) secretRun := by
+theorem secretRun_noDownFlow {chan : Nat → Nat} : NoDownFlow chan (State.empty fun _ => 0) secretRun := by
   unfold NoDownFlow secretRun
   exact allSteps_step True.intro (allSteps_step (fun _ => rfl) (allSteps_step True.intro (allSteps_step True.intro
     (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _))))))
@@ -78,7 +78,7 @@ theorem secretRun_crypto : CryptoHygienic (State.empty fun _ => 0) secretRun := 
   · intro i j _ _ dest _ _ ev _ _ hi
     have hlt : i < 6 := (List.getElem?_eq_some_iff.mp hi).1
     interval_cases i <;> cases hi
-  · intro i j _ _ dest _ a b _ hi
+  · intro i j _ _ dest _ a b _ _ hi
     have hlt : i < 6 := (List.getElem?_eq_some_iff.mp hi).1
     interval_cases i <;> cases hi
   · intro i j _ _ dest _ via hi
@@ -96,7 +96,7 @@ theorem secretRun_erasure : Erasure trivialDecl.outside (State.empty fun _ => 0)
   exact allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro
     (allSteps_step ⟨(by intro _ _ _ _ _ _ hw; rw [hw0] at hw; cases hw),
       (by intro _ hw; rw [hs0] at hw; cases hw)⟩
-    (allSteps_step ⟨fun _ _ _ _ _ _ _ _ hw => (by cases hw), fun _ hw => by cases hw⟩
+    (allSteps_step ⟨fun _ _ _ _ _ _ _ _ _ _ hw => (by cases hw), fun _ hw _ => by cases hw⟩
     (allSteps_step True.intro (allSteps_done _))))))
 
 theorem secretRun_leakFree : LeakFree (State.empty fun _ => 0) secretRun := by
@@ -149,7 +149,7 @@ theorem secretRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 
       secretRun_typed, ?_, ?_, secretRun_stores, ?_, secretRun_reads⟩, ?_, protocolsKept_none, ?_⟩
   all_goals (try refine leakFree_of_all ?_)
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
-  all_goals exact True.intro
+  all_goals first | exact True.intro | exact releasesDeclared_of_quiet rfl
 
 /-- The handle of the cell of the total-layout run. -/
 def totalCap : Cap := { loc := 10, gen := 0, write := true }

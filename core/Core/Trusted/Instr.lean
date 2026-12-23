@@ -120,7 +120,7 @@ inductive Instr where
   | flushTiming
     /-- Force the context named by register `r` out (guest exit forced by timer/interrupt): it ends between
       two instructions once it holds/wait for no lock (until then the exit waits), handles passing to this
-      context after its own; `r` then holds the count of distinct handles passed. Only its spawner in this
+      context before its own; `r` then holds the count of distinct handles passed. Only its spawner in this
       start may do so (`confinementAt`), never a declared-device context. The exit lands between two
       instructions: a multiword instruction (erasure, zeroing allocation, keyed hash) is never half done
       (the generated exit path completes or rolls it back). -/
@@ -210,6 +210,13 @@ def Instr.transient (barrier followsCode : Bool) : Instr → Bool
   | .preempt _ => false
   | _ => true
 
+/-- The register with the question whose newest answer the instruction reads as it runs: a `take`, or an effect that
+    cites the answer as its authority (`authMsg`). No other instruction tells whether an answer has arrived. -/
+def Instr.answerRead : Instr → Option Reg
+  | .take _ q => some q
+  | .store _ _ _ _ _ _ auth | .send _ _ _ _ _ auth | .grant _ _ auth | .crypto _ _ _ auth => auth
+  | _ => none
+
 /-- A silent instruction that reads an arrival: its tick is visible unconditionally. -/
 def Instr.readsArrival : Instr → Bool | .take .. => true | .pick .. => true | _ => false
 
@@ -238,5 +245,44 @@ open Classical in
 /-- The nearest join of the branch at `b`, if it has one. -/
 noncomputable def Code.joinAt (code : Code) (b : Nat) : Option Nat :=
   if h : ∃ j, code.IsJoin b j then some (Classical.choose h) else none
+
+/-- The registers an instruction writes and reads: number registers written, number registers read, handle
+    registers written, handle registers read. -/
+def Instr.flow : Instr → List Reg × List Reg × List Reg × List Reg
+  | .const r _ => ([r], [], [], [])
+  | .arith _ r a b => ([r], [a, b], [], [])
+  | .branch r _ => ([], [r], [], [])
+  | .alloc k size .. => ([], [size], [k], [])
+  | .allocS k st size .. => ([st], [size], [k], [])
+  | .allocP k st pages .. => ([st], [pages], [k], [])
+  | .free k => ([], [], [], [k])
+  | .load r k off .. => ([r], [off], [], [k])
+  | .store k off v _ _ _ auth => ([], [off, v] ++ auth.toList, [], [k])
+  | .swap r k off v .. => ([r], [off, v], [], [k])
+  | .send qid payload _ _ _ auth => ([], [qid, payload] ++ auth.toList, [], [])
+  | .ask qid => ([], [qid], [], [])
+  | .take _ q => ([], [q], [], [])
+  | .grant k dst auth => ([], [dst] ++ auth.toList, [], [k])
+  | .pick k i => ([], [i], [k], [])
+  | .quarantine k => ([], [], [], [k])
+  | .revoke k => ([], [], [], [k])
+  | .erase k => ([], [], [], [k])
+  | .persist k => ([], [], [], [k])
+  | .protect k => ([], [], [], [k])
+  | .spawn st c _ => ([st], [c], [], [])
+  | .join c => ([], [c], [], [])
+  | .clock r => ([r], [], [], [])
+  | .crypto key nonce _ algo => ([], algo.toList, [], [key] ++ nonce.toList)
+  | .wrap key dest => ([], [], [], [key, dest])
+  | .ctEq r a b => ([r], [], [], [a, b])
+  | .assert r => ([], [r], [], [])
+  | .msgPayload r _ => ([r], [], [], [])
+  | .msgPresent r _ => ([r], [], [], [])
+  | .share k dst => ([], [dst], [], [k])
+  | .hash r a b => ([r], [a, b], [], [])
+  | .mac r key data _ => ([r], [data], [], [key])
+  | .preempt r => ([r], [r], [], [])
+  | .jump _ | .fence _ | .stop | .switchDomain _ | .lock .. | .unlock _ | .mark _ | .require _ | .flushTiming =>
+    ([], [], [], [])
 
 end Gabbro.Core.Ref

@@ -80,12 +80,12 @@ theorem held_sub (s : State) (r : Step) (hr : ∀ snap : Snap, r ≠ .restore sn
       exact Or.inl (mem_filter_ne h).1
     · exact Or.inl h
   | grant c0 d cap0 auth =>
-    change cap ∈ (if c = d then cap0 :: s.held d else
+    change cap ∈ (if c = d then s.given c0 d cap0 else
       (if c = c0 then (s.held c0).filter (fun x => decide (x ≠ cap0)) else s.held c)) at h
     split at h
     · next hd =>
       subst hd
-      rcases List.mem_cons.mp h with he | hm
+      rcases mem_given.mp h with he | hm
       · exact Or.inr ⟨rfl, he⟩
       · exact Or.inl hm
     · split at h
@@ -94,11 +94,11 @@ theorem held_sub (s : State) (r : Step) (hr : ∀ snap : Snap, r ≠ .restore sn
         exact Or.inl (mem_filter_ne h).1
       · exact Or.inl h
   | share c0 d cap0 =>
-    change cap ∈ (if c = d then cap0 :: s.held d else s.held c) at h
+    change cap ∈ (if c = d then s.given c0 d cap0 else s.held c) at h
     split at h
     · next hd =>
       subst hd
-      rcases List.mem_cons.mp h with he | hm
+      rcases mem_given.mp h with he | hm
       · exact Or.inr ⟨rfl, he⟩
       · exact Or.inl hm
     · exact Or.inl h
@@ -131,7 +131,7 @@ theorem held_sub (s : State) (r : Step) (hr : ∀ snap : Snap, r ≠ .restore sn
     change cap ∈ ([] : List Cap) at h
     exact absurd h List.not_mem_nil
   | preempt c0 c' =>
-    change cap ∈ (if c = c' then [] else (if c = c0 then s.held c0 ++ s.held c' else s.held c)) at h
+    change cap ∈ (if c = c' then [] else (if c = c0 then s.held c' ++ s.held c0 else s.held c)) at h
     split at h
     · exact absurd h List.not_mem_nil
     · next hcc =>
@@ -139,8 +139,8 @@ theorem held_sub (s : State) (r : Step) (hr : ∀ snap : Snap, r ≠ .restore sn
       · next hc =>
         subst hc
         rcases List.mem_append.mp h with h1 | h2
-        · exact Or.inl h1
-        · exact Or.inr ⟨rfl, fun he => hcc he.symm, h2⟩
+        · exact Or.inr ⟨rfl, fun he => hcc he.symm, h1⟩
+        · exact Or.inl h2
       · exact Or.inl h
   | switchDomain c0 d =>
     change cap ∈ (if c = c0 then [] else s.held c) at h
@@ -222,7 +222,7 @@ theorem lose_kept {s : State} {pre : List Ev} {r : Step} {x : Execution} {n : Na
   · obtain ⟨cap0, auth, rfl, hh⟩ := readStep_grant_inv he
     have hc := toHandle_inj hh
     subst cap0
-    change cap ∈ (if c = d then cap :: s.held d else
+    change cap ∈ (if c = d then s.given c d cap else
       (if c = c then (s.held c).filter (fun x => decide (x ≠ cap)) else s.held c)) at h
     by_cases hcd : c = d
     · subst hcd

@@ -29,7 +29,7 @@ def noReleaseDecl : Decl :=
 theorem releasesDeclared_refutable :
     ¬ ReleasesDeclared noReleaseDecl (State.empty fun _ => 0) [.send 0 ⟨0, 0, 0⟩ 0 true none] := by
   intro h
-  exact Bool.false_ne_true (h 0 _ List.getElem?_cons_zero rfl)
+  exact Bool.false_ne_true (h.1 0 _ List.getElem?_cons_zero rfl)
 
 end Gabbro.Core.Ref
 
@@ -40,15 +40,16 @@ open Gabbro.Core.Ref
 /-- An execution whose only event is a send marked as a release breaks the release leg of B when nothing is
     declared. -/
 theorem execution_releasesDeclared_refutable :
-    ¬ (Execution.ofList [.send 0 ⟨0, 0, 0⟩ 0 true none] fun _ => 0).ReleasesDeclared fun _ _ => false := by
+    ¬ (Execution.ofList [.send 0 ⟨0, 0, 0⟩ 0 true none] fun _ => 0).ReleasesDeclared (fun _ _ => false) fun _ => 0 := by
   intro h
-  exact Bool.false_ne_true (h 0 0 ⟨0, 0, 0⟩ 0 none List.getElem?_cons_zero)
+  exact Bool.false_ne_true (h.1 0 0 ⟨0, 0, 0⟩ 0 none List.getElem?_cons_zero)
 
 /-- A send marked as a release on a channel without a declared release is an observation. -/
 theorem obsOf_undeclared_release (x : Execution) (hw : Hw) (outside conf : Ctx → Bool) (clearance : Ctx → Nat)
-    (release : Ctx → Nat → Bool) (ℓ i c : Nat) (m : Message) (ch : Nat) (a : Option Nat)
-    (ho : outside c = false) (hch : Flows ch ℓ) (hr : release c ch = false) :
-    x.obsOf hw outside conf clearance release ℓ i (some (.send c m ch true a)) = some (.sent c ch m.qid m.payload) := by
+    (release : Ctx → Nat → Bool) (chan : Nat → Nat) (ℓ i c : Nat) (m : Message) (ch : Nat) (a : Option Nat)
+    (ho : outside c = false) (hch : Flows (chan ch) ℓ) (hr : release c ch = false) :
+    x.obsOf hw outside conf clearance release chan ℓ i (some (.send c m ch true a)) =
+      some (.sent c ch m.qid m.payload) := by
   show ite _ _ _ = _
   rw [if_pos ⟨ho, hch⟩, if_neg (fun h => Bool.false_ne_true (hr ▸ h.2))]
 

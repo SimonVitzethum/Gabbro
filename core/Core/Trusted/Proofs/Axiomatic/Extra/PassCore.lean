@@ -234,7 +234,7 @@ theorem xShB_noEffectLeak : Current xShB ∧ NoLeak xShB ∧ Confined xShB := by
     rcases xShB_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 /-- The unheld share run keeps locks, provenance, time and flows. -/
 theorem xShB_controlFlow :
-    LockDiscipline xShB ∧ AskProvenance xShB ∧ ConstTime xShB (some 0) ∧ NoDownFlow xShB := by
+    LockDiscipline xShB ∧ AskProvenance xShB ∧ ConstTime xShB (some 0) ∧ NoDownFlow xShB (fun ch => ch) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · constructor
     · intro i c l rank hi
@@ -243,7 +243,7 @@ theorem xShB_controlFlow :
       rcases xShB_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro _ _ i c m _ _ hi
     rcases xShB_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c a b dur _ _ _ hi
+  · intro i c a b dur _ _ _ _ hi
     rcases xShB_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c m ch r a hi
     rcases xShB_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -257,7 +257,7 @@ theorem xShB_rest : CryptoHygiene xShB ∧ (∀ o : Gabbro.Core.Ref.Ctx → Bool
     rcases xShB_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c key dest hi
     rcases xShB_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c a b dur fa fb hct
+  · intro i c a b dur fa fb told hct
     constructor <;> intro n size owner label purpose hc
     · rcases xShB_cases i _ hct with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · rcases xShB_cases i _ hct with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -281,7 +281,7 @@ theorem xShB_rest : CryptoHygiene xShB ∧ (∀ o : Gabbro.Core.Ref.Ctx → Bool
       (by show (0:ℕ) ≤ 0; omega)
 
 theorem xShB_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guaranteeCount →
-    (GuaranteeList xShB (some 0) (fun _ => some 0) (fun _ => true) o true)[j]! := by
+    (GuaranteeList xShB (fun ch => ch) (some 0) (fun _ => some 0) (fun _ => true) o true)[j]! := by
   intro j hj
   have hj' : j < 19 := hj
   interval_cases j

@@ -233,7 +233,7 @@ theorem xEx_crypto : CryptoHygiene xEx := by
   · intro i c key dest hi
     have hc := xEx_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c a b dur fa fb hct
+  · intro i c a b dur fa fb told hct
     constructor <;> intro n size owner label purpose hc
     · have hc := xEx_cases i _ hct
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -253,7 +253,7 @@ theorem xEx_crypto : CryptoHygiene xEx := by
 
 /-- The exclusion run satisfies every control, flow and secret guarantee but time. -/
 theorem xEx_rest :
-    LockDiscipline xEx ∧ AskProvenance xEx ∧ NoDownFlow xEx ∧ Erasure xEx (fun _ => false) ∧ BudgetsMet xEx (fun _ => some 8) := by
+    LockDiscipline xEx ∧ AskProvenance xEx ∧ NoDownFlow xEx (fun ch => ch) ∧ Erasure xEx (fun _ => false) ∧ BudgetsMet xEx (fun _ => some 8) := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · refine ⟨fun i c l rank _ => ⟨fun ⟨s, _, hpo, _⟩ => xEx_noPo s i hpo,
       fun s _ _ hpo _ _ => (xEx_noPo s i hpo).elim⟩, ?_⟩
@@ -286,7 +286,7 @@ theorem xEx_rest :
 
 /-- The exclusion run keeps constant time: it has no comparison. -/
 theorem xEx_const : ConstTime xEx (some 0) := by
-  intro i c a b dur fa fb n hi hn
+  intro i c a b dur fa fb told n hi hn
   cases hn
   have hc := xEx_cases i _ hi
   rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -302,8 +302,8 @@ theorem xEx_viol : ¬ LockExclusive xEx := by
 
 /-- Mutual exclusion is independent: the exclusion run satisfies every other guarantee. -/
 theorem lockExclusive_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 17 → (GuaranteeList xEx (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false) true)[j]!) ∧
-    ¬ (GuaranteeList xEx (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false) true)[17]! := by
+    (∀ j, j < guaranteeCount → j ≠ 17 → (GuaranteeList xEx (fun ch => ch) (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false) true)[j]!) ∧
+    ¬ (GuaranteeList xEx (fun ch => ch) (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false) true)[17]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj' : j < 19 := hj
@@ -319,7 +319,7 @@ theorem lockExclusive_independent_core :
     · show LockDiscipline xEx; exact xEx_rest.1
     · show AskProvenance xEx; exact xEx_rest.2.1
     · show ConstTime xEx (some 0); exact xEx_const
-    · show NoDownFlow xEx; exact xEx_rest.2.2.1
+    · show NoDownFlow xEx (fun ch => ch); exact xEx_rest.2.2.1
     · show CryptoHygiene xEx; exact xEx_crypto
     · show Erasure xEx (fun _ => false); exact xEx_rest.2.2.2.1
     · show BudgetsMet xEx (fun _ => some 8); exact xEx_rest.2.2.2.2
@@ -330,8 +330,8 @@ theorem lockExclusive_independent_core :
   · show ¬ LockExclusive xEx; exact xEx_viol
 
 theorem lockExclusive_independent : ∃ x d budget recover outside,
-    (∀ j, j < guaranteeCount → j ≠ 17 → (GuaranteeList x d budget recover outside true)[j]!) ∧
-    ¬ (GuaranteeList x d budget recover outside true)[17]! :=
+    (∀ j, j < guaranteeCount → j ≠ 17 → (GuaranteeList x (fun ch => ch) d budget recover outside true)[j]!) ∧
+    ¬ (GuaranteeList x (fun ch => ch) d budget recover outside true)[17]! :=
   ⟨xEx, some 0, fun _ => some 8, fun _ => true, fun _ => false, lockExclusive_independent_core⟩
 
 end Gabbro.Core.Axiomatic

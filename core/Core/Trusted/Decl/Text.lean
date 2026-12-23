@@ -9,10 +9,11 @@ public import Core.Trusted.Platform.Devices
   form selects its catalogue row where the gloss in `Decl.TextWords` (`rowsOfText`) says so
   (`consttime n` → row `32 * n + 6`); `declOfWords` below only parses each line into a `DeclLine`.
   Words with numbers: consttime, row, terminates, devicebase, os, confined, isolated, partitioned, bounded, pagebound;
-  budget, memlimit, holdlimit, outside, domain, release, level, expected, share, label, durable, switch, entry;
-  recover, random, device, privacy, protocol, sends, asks, faults, session, guess, ends. Words alone: deterministic,
-  and the rows reliable, dataindependent, reliablecompute, nocrash, multicopy, specbarrier. Every other row is selected
-  by its number, `row n`. -/
+  budget, memlimit, holdlimit, outside, domain, release, reveal, level, expected, share, label, durable, switch, entry;
+  uniform (`uniform q n`: question `q` draws below `n`, each value alike); recover, random, device, privacy, protocol,
+  sends, asks, faults, session, guess, ends, channel. Words alone: deterministic, and the rows reliable,
+  dataindependent, reliablecompute, nocrash, multicopy, specbarrier. Every other row is selected by its
+  number, `row n`. -/
 
 @[expose] public section
 
@@ -62,6 +63,9 @@ inductive DeclLine where
   /-- `declare isolated n`: domain `n` is isolated in time; `rowsOfText` selects rows `32 * n + 1`,
       `32 * n + 2` and `14`. -/
   | isolated (n : Nat)
+  | reveal (c : Ctx) (n : Nat)
+  /-- `declare channel n p l`: what is sent with number `n` is meant for party `p`, at level `l`. -/
+  | channel (n : Nat) (p : Ctx) (l : Nat)
 /-- The pieces of `cs` between separators, without empty pieces. -/
 def splitChars (sep : Char → Bool) (cs : List Char) : List (List Char) :=
   (cs.foldr (fun ch acc => if sep ch then [] :: acc else
@@ -198,6 +202,10 @@ def declList (k : List Char) (rest : List (List Char)) : Option DeclLine :=
     match rest.map natOfChars with
     | [some x, some y, some z] => some (.privacy x y z)
     | _ => none
+  else if k == "channel".toList then
+    match rest.map natOfChars with
+    | [some n, some p, some l] => some (.channel n p l)
+    | _ => none
   else if k == "protocol".toList then
     match rest.map natOfChars with
     | some ch :: ts =>
@@ -259,12 +267,14 @@ def declOfWords : List (List Char) → Option DeclLine
           else if k == "domain".toList then some (.domain x y)
           else if k == "release".toList then some (.release x y)
           else if k == "level".toList then some (.level x y)
+          else if k == "reveal".toList then some (.reveal x y)
           else if k == "expected".toList then some (.expected x y)
           else if k == "share".toList then some (.share x y)
           else if k == "label".toList then some (.label x y)
           else if k == "durable".toList then some (.durable x y)
           else if k == "switch".toList then some (.switch x y)
           else if k == "entry".toList then some (.entry x y)
+          else if k == "uniform".toList then some (.random x (List.replicate y 1))
           else declList k [a, b]
       | _, _ => declList k [a, b]
   | [k] => if k == "deterministic".toList then some .deterministic

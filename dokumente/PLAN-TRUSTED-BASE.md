@@ -103,13 +103,13 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    handed to every later event of the receiver). B has 19 independent guarantees (mutual exclusion included), A 15 step guarantees; each is
    refuted by a run that breaks only it. Barriers, device phases, declared jumps, suspension, erase-before-reuse
    and unmap-before-reuse are mapped onto order obligations by the abstraction.
-4. **The ideal run `I` in the trusted base.** (`Trusted/Ideal`): built from any implementation machine
-   (steps, the context of each step, visible steps, error steps). A unit of a context runs until its next
-   step would be visible, so the machine cannot choose its units; an ideal step is a whole error-free unit or
-   one error-free step of the environment. `RefinesIdeal` is stated at every cut where no context is inside a
-   unit. Proved: every ideal run is an error-free run of the implementation with the same visible labels; a
-   one-step machine refines it; a machine with a race (a value read between a visible step and the silent
-   write after it) does not.
+4. **The ideal run `I` in the trusted base.** (`Trusted/Ideal`): stated over any machine (steps, the context of each
+   step, visible steps, the words a step touches). A unit of a context is a visible step with the hidden steps up to
+   the next visible one, so the machine cannot choose its units. `RefinesIdeal` demands of every run that a hidden step
+   and a step of somebody else on one word have a visible step or the end of the hidden step's context between them.
+   Proved: such a run is, up to exchanging neighbours that touch no common word, one with every unit in one piece; a
+   one-step machine refines it, and so does any alternation of contexts on registers and timing cells over A and B; a
+   machine with a race (a value read between a visible step and the silent write after it) does not.
 5. **Differences of A and B.** Each by the stronger variant: a lock is acquired only when free (B
    states mutual exclusion); an effect cites only an answer its own context received; erasure covers whole
    cells and counts the creation of a cell as its zeroing in both; only freed memory is reused and a free is
@@ -184,7 +184,7 @@ axioms, and the guard (layout, standalone imports, pins) is green.
 16. **Plan guarantees, wave 4: probability.** (B11, B40): machine A as a decision process
    (`Runs/Prob`). An adversary, an arbitrary function of the history, picks every step, so the scheduler and
    every answer of the outside stay adversarial; only the answers to declared random questions
-   (`declare random Q W0 W1 …`) are drawn with their weights, independently. Probabilities and expectations
+   (`declare random Q W0 W1 …`, or `declare uniform Q N` for a uniform value below `N`) are drawn with their weights, independently. Probabilities and expectations
    are finite sums over the rationals for the first `n` steps. Under every valid adversary: every declared
    bound on ending holds (`declare ends C N P R`), every context declared to end ends almost surely
    (`declare terminates C`), every declared bound on the expected number of steps holds

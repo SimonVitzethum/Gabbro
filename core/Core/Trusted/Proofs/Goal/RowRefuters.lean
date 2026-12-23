@@ -52,8 +52,8 @@ theorem freshSend_refuter {dom : Ctx → Domain} {via : Cap} {ev : Event} :
        .access 0 via ev none 0,
        .send 0 ⟨0, 1 <<< 64, 0⟩ 0 false none] =
         pre ++ [.allocFresh 0 0 1 0 .data 0 0 (fun _ => none) false 0 (fun _ => 0)] ++ post ∧
-      NoDownFlow (State.empty dom dR) pre ∧
-      ¬ NoDownFlow (State.empty dom dR)
+      NoDownFlow (fun ch => ch) (State.empty dom dR) pre ∧
+      ¬ NoDownFlow (fun ch => ch) (State.empty dom dR)
         (pre ++ [.allocFresh 0 0 1 0 .data 0 0 (fun _ => none) false 0 (fun _ => 0)] ++ post) := by
   refine ⟨[], [.access 0 via ev none 0, .send 0 ⟨0, 1 <<< 64, 0⟩ 0 false none], rfl, ?_,
     not_noDownFlow_freshSend⟩

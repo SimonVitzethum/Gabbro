@@ -28,21 +28,23 @@ variable {dR : Option (Nat × Nat)}
     cell, and A uses only live cells. -/
 theorem noCrash_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {k : Nat} {r : Step} {cap : Cap} (h : run[k]? = some r) (hu : r.capUsed = some cap)
+    (hnr : ¬ Reclaiming ((State.empty dom dR).after (run.take k)) r)
     {a size o lb : Nat} {kd : CellKind} {p : Nat} (hcr : (readX dom dR run).Created a cap.loc size cap.gen o lb kd p) :
     ¬ (readX dom dR run).CrashBetween a k := by
   have hk : k < run.length := (List.getElem?_eq_some_iff.mp h).1
-  obtain ⟨_, cell, hcell, hlive, hgen⟩ := usable_of_use hR h hu
+  obtain ⟨_, cell, hcell, hlive, hgen⟩ := usable_of_use hR h hu hnr
   rw [hgen] at hcr
   exact noCrash_of_live hR (Nat.le_of_lt hk) hcell hlive hcr
 
 /-- The cell of a handle a step of A uses is alive at the step as B reads life. -/
 theorem live_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {k : Nat} {r : Step} {cap : Cap} (h : run[k]? = some r) (hu : r.capUsed = some cap) :
+    {k : Nat} {r : Step} {cap : Cap} (h : run[k]? = some r) (hu : r.capUsed = some cap)
+    (hnr : ¬ Reclaiming ((State.empty dom dR).after (run.take k)) r := by exact id) :
     (readX dom dR run).LiveAt k cap.loc cap.gen := by
   have hk : k < run.length := (List.getElem?_eq_some_iff.mp h).1
-  obtain ⟨a, size, o, lb, kd, p, hcr, hb⟩ := created_hb hR (k + 1) k (Nat.lt_succ_self k) r cap h hu
-  obtain ⟨_, cell, hcell, hlive, hgen⟩ := usable_of_use hR h hu
-  have hnc := noCrash_of_use hR h hu hcr
+  obtain ⟨a, size, o, lb, kd, p, hcr, hb⟩ := created_hb hR (k + 1) k (Nat.lt_succ_self k) r cap h hu hnr
+  obtain ⟨_, cell, hcell, hlive, hgen⟩ := usable_of_use hR h hu hnr
+  have hnc := noCrash_of_use hR h hu hnr hcr
   refine ⟨a, size, o, lb, kd, p, hcr, hb, hnc, fun f hf => ?_⟩
   rcases Nat.lt_trichotomy f k with hlt | heq | hgt
   · exact (noEnds dom run hR.guar.memorySafe (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (Nat.le_of_lt hk) hcell hgen.symm hlive f hlt hf).elim
@@ -126,24 +128,31 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       cases hstep
       have hri : run[i]? = some (.free c via d shp) := by
         rw [List.getElem?_eq_getElem hk, hr]
-      rcases hms.2 with hw | hcr
+      rcases hms with ⟨hus, hw | hcr⟩ | hrec
       · exact Or.inl hw
-      · obtain ⟨cell, hcell, hlive, hgen⟩ := hms.1.2
+      · obtain ⟨cell, hcell, hlive, hgen⟩ := hus.2
+        have hnr : ¬ Reclaiming ((State.empty dom dR).after (run.take i)) (.free c via d shp) := by
+          rintro ⟨_, _, cell', hc', hq, _⟩
+          rw [hcell] at hc'
+          cases hc'
+          rw [hlive] at hq
+          cases hq
         obtain ⟨a, size, owner, label, kind, purpose, dur, ly, shpA, ha, hev⟩ :=
           creator_reading_alloc hres (by omega) hcr ⟨cell, hcell, hgen.symm, hlive⟩
         have hevi : (readX dom dR run).event i = some (.free c (toHandle via) d shp) := by
           show (readRun (State.empty dom dR) [] run)[i]? = _
           rw [reading_at_step hri, readStep_free]
-        obtain ⟨-, -, -, -, -, -, -, -, -, hends⟩ := live_of_use hR hri rfl
+        obtain ⟨-, -, -, -, -, -, -, -, -, hends⟩ := live_of_use hR hri rfl hnr
         rcases hev with hev | ⟨cv, hev⟩
         · refine Or.inr ⟨a, size, owner, label, kind, purpose, dur, ly, shpA, Or.inl hev, ?_, ?_, hends⟩
           · exact Hb.po ⟨ha, .alloc c via.loc size via.gen owner label kind purpose dur ly shpA,
               .free c (toHandle via) d shp, hev, hevi, rfl, rfl, rfl⟩
-          · exact noCrash_of_use hR hri rfl (Or.inl ⟨c, dur, ly, shpA, hev⟩)
+          · exact noCrash_of_use hR hri rfl hnr (Or.inl ⟨c, dur, ly, shpA, hev⟩)
         · refine Or.inr ⟨a, size, owner, label, kind, purpose, dur, ly, shpA, Or.inr ⟨cv, hev⟩, ?_, ?_, hends⟩
           · exact Hb.po ⟨ha, .allocFresh c via.loc size via.gen owner label kind purpose dur ly shpA cv,
               .free c (toHandle via) d shp, hev, hevi, rfl, rfl, rfl⟩
-          · exact noCrash_of_use hR hri rfl (Or.inr ⟨c, dur, ly, shpA, cv, hev⟩)
+          · exact noCrash_of_use hR hri rfl hnr (Or.inr ⟨c, dur, ly, shpA, cv, hev⟩)
+      · exact Or.inl hrec.1
     | _ => cases hstep
   · obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
     have hms := allSteps_at hmsafe hk

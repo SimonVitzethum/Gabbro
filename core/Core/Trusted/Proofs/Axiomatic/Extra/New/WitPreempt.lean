@@ -148,12 +148,12 @@ theorem xPre_spawnsConfined : SpawnsConfined xPre (fun _ => false) := by
 
 /-- The preempt run keeps every one of the nineteen guarantees of B. -/
 theorem xPre_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guaranteeCount →
-    (GuaranteeList xPre (some 0) (fun _ => none) (fun _ => true) o true)[j]! := by
+    (GuaranteeList xPre (fun ch => ch) (some 0) (fun _ => none) (fun _ => true) o true)[j]! := by
   intro j hj
   have hj' : j < 19 := hj
   interval_cases j
   · exact xPre_wf
-  · refine ⟨⟨fun i h e a d hi => ?_, fun i h e hi => ?_⟩, fun i c a b d fa fb hi => ?_⟩ <;>
+  · refine ⟨⟨fun i h e a d hi => ?_, fun i h e hi => ?_⟩, fun i c a b d fa fb told hi => ?_⟩ <;>
       (rcases xPre_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq)
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro i ev c h hi hu
@@ -225,7 +225,7 @@ theorem xPre_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarante
       (rcases xPre_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq)
   · intro i e a c m he hcite _
     rcases xPre_cases _ _ he with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> cases hcite
-  · intro i c a b dur fa fb n hi _
+  · intro i c a b dur fa fb told n hi _
     rcases xPre_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c m ch r a hi
     rcases xPre_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
@@ -242,7 +242,7 @@ theorem xPre_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarante
       rcases xPre_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i c key dest hi
       rcases xPre_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · intro i c a b dur fa fb hct
+    · intro i c a b dur fa fb told hct
       rcases xPre_cases _ _ hct with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i c key dest hi
       rcases xPre_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -284,7 +284,7 @@ theorem xPre_faithfulJoinFifo : FaithfulB xPre ∧ JoinEnded xPre ∧ LockFifo x
     rcases xPre_cases _ _ h1 with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- The preempt run breaks `PreemptSilent` and keeps every other leg of the goal over B. -/
-theorem indepPreempt : (∀ j, j < 19 → (GuaranteeList xPre (some 0) (fun _ => none) (fun _ => true)
+theorem indepPreempt : (∀ j, j < 19 → (GuaranteeList xPre (fun ch => ch) (some 0) (fun _ => none) (fun _ => true)
       (fun _ => false) true)[j]!) ∧
     (∀ j, j < 16 → (bExtraList xPre PPre).getD j True) ∧
     FaithfulB xPre ∧ JoinEnded xPre ∧ LockFifo xPre ∧ ¬ PreemptSilent xPre (fun _ => false) := by
@@ -294,7 +294,7 @@ theorem indepPreempt : (∀ j, j < 19 → (GuaranteeList xPre (some 0) (fun _ =>
     interval_cases j <;> first
       | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
       | exact outsideCleared_of rfl rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
-      | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
+      | exact releasesDeclared_all _ (Nat.le_of_ble_eq_true rfl) | exact typed_of rfl | exact protocolsKept_none _
       | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl | exact xPre_spawnsConfined
       | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
       | exact switchesDeclared_of rfl

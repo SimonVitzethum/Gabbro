@@ -80,7 +80,9 @@ theorem xErase_noEffectLeak : Current xErase ∧ NoLeak xErase ∧ Confined xEra
           · have hb0 : h.base = 0 ∧ h.gen = 0 := by
               simp only [Ev.alloc.injEq] at he2
               exact ⟨he2.2.1, he2.2.2.2.1⟩
-            exact ⟨2, Or.inl ⟨0, hE, 0, 0, rfl, hb0.1.symm, hb0.2.symm⟩, Hb.po xErase_po23⟩
+            refine ⟨2, Or.inl ⟨0, hE, 0, 0, rfl, hb0.1.symm, hb0.2.symm, ?_⟩, Hb.po xErase_po23⟩
+            rintro ⟨r, _, _, _, _, hr, _⟩
+            rcases xErase_cases r _ hr with ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ <;> cases h
           · cases he2
           · cases he2
           · cases he2
@@ -108,7 +110,7 @@ theorem xErase_noEffectLeak : Current xErase ∧ NoLeak xErase ∧ Confined xEra
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 /-- The erasure run keeps locks, provenance, time and flows. -/
 theorem xErase_controlFlow : LockDiscipline xErase ∧ AskProvenance xErase ∧ ConstTime xErase (some 0) ∧
-    NoDownFlow xErase := by
+    NoDownFlow xErase (fun ch => ch) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · constructor
     · intro i c l rank hi
@@ -120,7 +122,7 @@ theorem xErase_controlFlow : LockDiscipline xErase ∧ AskProvenance xErase ∧ 
   · intro _ _ i c m _ _ hi
     have hc := xErase_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c a b dur _ _ _ hi
+  · intro i c a b dur _ _ _ _ hi
     have hc := xErase_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c m ch r a hi
@@ -148,7 +150,7 @@ theorem xErase_rest : CryptoHygiene xErase ∧ BudgetsMet xErase (fun _ => some 
     · intro i c key dest hi
       have hc := xErase_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · intro i c a b dur fa fb hct
+    · intro i c a b dur fa fb told hct
       constructor <;> intro n size owner label purpose hc
       · have hc := xErase_cases i _ hct
         rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -194,9 +196,15 @@ theorem xErase_viol : ¬ Erasure xErase (fun _ => false) := by
       · cases heq
       · omega), Or.inr ⟨fun s c0 d' hs _ => (by
       rcases xErase_cases s _ hs with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq), rfl⟩⟩
-  rcases h.1 3 0 5 0 rfl 0 hdom 1 hE eWrE none 0 rfl rfl (by show (0 : Nat) < 1; omega) hdom1
-    (by omega) with ⟨z, hzdisj⟩ | ⟨hcr, _⟩
-  · rcases hzdisj with ⟨⟨c, h, hev, -⟩, -, -⟩ | ⟨hz1, h1z, hz2⟩
+  have hnocr : ∀ k, 1 < k → k < 3 → xErase.event k ≠ some .crash ∧ xErase.event k ≠ some .crashWarm := by
+    refine fun k _ _ => ⟨fun hk => ?_, fun hk => ?_⟩ <;>
+      rcases xErase_cases k _ hk with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  rcases h.1 3 0 5 0 rfl 0 hdom 1 hE eWrE none 0 rfl rfl (by show (0 : Nat) < 1; omega) (Or.inl ⟨hdom1, hnocr⟩)
+    (by omega) (not_stays_of_no_spawn (fun s c₀ c d hs => by
+      rcases xErase_cases s _ hs with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq) _ _ _)
+    (fun ⟨_, _, _, _, _, _, _, _, _, _, hd, _⟩ => by cases hd)
+    with ⟨z, hzdisj⟩ | ⟨hcr, _⟩
+  · rcases hzdisj with ⟨⟨c, h, hev, -, -⟩, -⟩ | ⟨hz1, h1z, hz2⟩
     · rcases xErase_cases z _ hev with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · have hz2' : z = 2 := by omega
       subst hz2'
@@ -245,8 +253,8 @@ theorem ErasureB_free_refutable :
 /-- Erasure is independent: the erasure run satisfies every other guarantee. -/
 theorem erasure_independent_core :
     (∀ j, j < guaranteeCount → j ≠ 13 →
-      (GuaranteeList xErase (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false) true)[j]!) ∧
-    ¬ (GuaranteeList xErase (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false) true)[13]! := by
+      (GuaranteeList xErase (fun ch => ch) (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false) true)[j]!) ∧
+    ¬ (GuaranteeList xErase (fun ch => ch) (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false) true)[13]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj' : j < 19 := hj
@@ -262,7 +270,7 @@ theorem erasure_independent_core :
     · show LockDiscipline xErase; exact xErase_controlFlow.1
     · show AskProvenance xErase; exact xErase_controlFlow.2.1
     · show ConstTime xErase (some 0); exact xErase_controlFlow.2.2.1
-    · show NoDownFlow xErase; exact xErase_controlFlow.2.2.2
+    · show NoDownFlow xErase (fun ch => ch); exact xErase_controlFlow.2.2.2
     · show CryptoHygiene xErase; exact xErase_rest.1
     · exact (hne rfl).elim
     · show BudgetsMet xErase (fun _ => some 8); exact xErase_rest.2
@@ -273,8 +281,8 @@ theorem erasure_independent_core :
   · show ¬ Erasure xErase (fun _ => false); exact xErase_viol
 
 theorem erasure_independent : ∃ x d budget recover outside,
-    (∀ j, j < guaranteeCount → j ≠ 13 → (GuaranteeList x d budget recover outside true)[j]!) ∧
-    ¬ (GuaranteeList x d budget recover outside true)[13]! :=
+    (∀ j, j < guaranteeCount → j ≠ 13 → (GuaranteeList x (fun ch => ch) d budget recover outside true)[j]!) ∧
+    ¬ (GuaranteeList x (fun ch => ch) d budget recover outside true)[13]! :=
   ⟨xErase, some 0, fun _ => some 8, fun _ => true, fun _ => false, erasure_independent_core⟩
 
 end Gabbro.Core.Axiomatic

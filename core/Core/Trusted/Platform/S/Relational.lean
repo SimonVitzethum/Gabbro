@@ -24,6 +24,7 @@ def SEv.thread : SEv → Option Nat
   | .trap k => some k
   | .wait k => some k
   | .stopNow j _ => some j
+  | .miss k => some k
   | _ => none
 
 /-- The runs of an image from its start under `os` and `hw`, along which the outside writes only through
@@ -31,11 +32,20 @@ def SEv.thread : SEv → Option Nat
 def Runs (img : SImage) (os : Os) (hw : SHw) (tr : STrace) : Prop :=
   (∃ s, SRun img os hw (SState.start os) tr s) ∧ OutsideKeeps tr img hw hw.confined
 
+/-- The words (eight bytes) the faults of a trace hit, each counted once, as A and B count them. -/
+def faultsIn (tr : STrace) : Nat :=
+  (tr.filterMap fun p => match p.2 with | .fault a _ => some (a / 8) | _ => none).eraseDups.length
+/-- The memory faults of a trace stay within the envelope the text declares, as `Goal.WithinEnvelope` over A. -/
+def InEnvelope (img : SImage) (tr : STrace) : Prop := ∀ k pt, img.decl.faults = some (k, pt) → faultsIn tr ≤ k
+/-- The runs within the declared envelope. Every leg on what a run does binds on these: past the envelope the copies
+    that mask a fault are wrong together, so an address, a lock or a loop count read from memory is anything. -/
+def RunsWithin (img : SImage) (os : Os) (hw : SHw) (tr : STrace) : Prop := Runs img os hw tr ∧ InEnvelope img tr
 section
 variable (img : SImage)
 
 /-- The answers received whose declared label is within `ℓ` (low) or not (high): question, value and the
-    stores the operating system made with it, in order. -/
+    stores the operating system made with it, in order. A signal that ends the wait (`intr`) is known at every level,
+    whatever was asked: it carries no answer, and whether an answer came is public (`envIn`). -/
 def inputs (low : Bool) (ℓ : Nat) (tr : STrace) : List (Nat × Nat × List Pending) :=
   (List.range tr.length).filterMap fun i => match tr[i]? with
     | some (_, SEv.call _ n args r ps) => match img.io.input n args with
@@ -43,15 +53,21 @@ def inputs (low : Bool) (ℓ : Nat) (tr : STrace) : List (Nat × Nat × List Pen
       | none => none
     | some (s, SEv.intr k) => match s.threads k with
       | some t => match img.io.input (t.reg .rax) t.args with
-        | some q => if decide (img.decl.qlabel q &&& ℓ = img.decl.qlabel q) = low then
-            some (q, wordMod - 4, []) else none
+        | some q => if low then some (q, wordMod - 4, []) else none
         | none => none
       | none => none
     | _ => none
 
+/-- The results of the revealed comparisons, each with its thread, in order: inputs every observer may know. -/
+noncomputable def tolds (tr : STrace) : List (Nat × Option Nat) :=
+  (List.range tr.length).filterMap fun i => (tr.reveals img i).map fun r =>
+    (r.2.1, (tr[i + 1]?.bind (·.1.threads r.2.1)).map (·.reg r.2.2 % 256))
+
 /-- The environment steps of a run the observer at `ℓ` may know (`low`) or not: the writes of the parties
     outside the image within `ℓ` (`low`) or not, and, as known, every crash, fault, glitch, transient run (of
-    its thread, script blanked), sample source (value blanked), eviction, flush completion and signal (`intr`). -/
+    its thread, script blanked), sample source (value blanked), eviction, flush completion, signal (`intr`) and look
+    that finds no answer (`miss`): whether an answer came is public, at every level and for every question, as on A and
+    B. -/
 def envIn (low : Bool) (ℓ : Nat) (tr : STrace) : List (Nat × SEv) :=
   (List.range tr.length).filterMap fun i => match tr[i]? with
     | some (_, SEv.outside to a v) =>
@@ -72,6 +88,7 @@ def envIn (low : Bool) (ℓ : Nat) (tr : STrace) : List (Nat × SEv) :=
     | some (_, SEv.flushTorn k a mask) => if low then some (i, .flushTorn k a mask) else none
     | some (_, SEv.offer k n) => if low then some (i, .offer k n) else none
     | some (_, SEv.intr k) => if low then some (i, .intr k) else none
+    | some (_, SEv.miss k) => if low then some (i, .miss k) else none
     | _ => none
 
 /-- The step shows only microarchitectural observations: a transient run or a sample of a party sharing the core. -/
@@ -209,12 +226,14 @@ def observations (hw : SHw) (ℓ : Nat) (tr : STrace) : List SObs :=
     let seen : List SObs := match tr[i]? with
       | some (s, SEv.call k n args _ _) => match img.io.output n args, img.io.input n args with
         | some (ch, q, v), _ =>
-          if ch &&& ℓ = ch then
+          if img.decl.channelLevel ch &&& ℓ = img.decl.channelLevel ch then
             (if tr.op img i = some .released ∧ ∃ c, tr.ctx img i k = some c ∧ img.decl.release c ch = true then
               [.out ch q 0 (sentBytes img s k n args) time] else [.out ch q v (sentBytes img s k n args) time])
           else []
         | none, some q => [.ask q time]
         | none, none => []
+      | some (s, SEv.miss k) => (((s.threads k).bind fun t => img.io.input (t.reg .rax) t.args).map
+          fun q => .ask q time).toList
       | some (s, SEv.exec k rip) => match s.threads k, img.code rip with
         | some t, some (.load _ o) =>
           match tr.domainAt img k i with
@@ -256,7 +275,7 @@ def observations (hw : SHw) (ℓ : Nat) (tr : STrace) : List SObs :=
         | some t, some ins => (ins.micro t s.mem).map (SObs.ofMicro time)
         | _, _ => []
       | some (_, SEv.flush _ a) => [.touch a time]
-      | some (s, SEv.intr k) => (s.threads k).elim [] fun t =>
+      | some (s, SEv.intr k) | some (s, SEv.miss k) => (s.threads k).elim [] fun t =>
           [.call (t.reg .rax) (((List.range t.args.length).filterMap fun j =>
               if img.io.blind = true ∧ img.io.payloadArg (t.reg .rax) = some j then some 0
               else t.args[j]?) ++
@@ -336,9 +355,11 @@ def SameHostChoices (tr tr' : STrace) : Prop :=
 /-- Noninterference on S at `ℓ`: every run has a run with the same answers within `ℓ`, every other answer
     zero (with the bytes stored with it), the same writes of parties within `ℓ`, crashes, faults and glitches,
     every other party's write zero, and the same observations (with `timed`, at the same times and under the
-    same schedule); the host's free choices are taken as they were (`SameHostChoices`). -/
+    same schedule); the host's free choices are taken as they were (`SameHostChoices`). The secret-free run takes the
+    results of revealed comparisons as inputs (`freeTold`), the same ones: the observer learns nothing but them. -/
 def Secure (os : Os) (hw : SHw) (ℓ : Nat) (timed : Bool) : Prop :=
-  ∀ tr, Runs img os hw tr → ∃ tr', Runs img os hw tr' ∧ SameHostChoices img tr tr' ∧
+  ∀ tr, Runs img os hw tr → ∃ tr', Runs img os { hw with freeTold := img.reveals } tr' ∧
+    SameHostChoices img tr tr' ∧ tolds img tr' = tolds img tr ∧
     (∀ p ∈ inputs img false ℓ tr', p.2.1 = 0 ∧
     ∀ w ∈ p.2.2, ∀ b ∈ w.bytes, b = 0) ∧
     inputs img true ℓ tr' = inputs img true ℓ tr ∧ (∀ p ∈ envIn img false ℓ tr', p.2.written = 0) ∧
@@ -349,134 +370,6 @@ def Secure (os : Os) (hw : SHw) (ℓ : Nat) (timed : Bool) : Prop :=
     (if timed then observe img hw ℓ tr' = observe img hw ℓ tr
      else ((observations img hw ℓ tr').filter (! ·.micro)).map SObs.untimed =
         ((observations img hw ℓ tr).filter (! ·.micro)).map SObs.untimed)
-
-/-- The start the step `i` belongs to: the number of crashes before it. -/
-def STrace.startOf (tr : STrace) (i : Nat) : Nat :=
-  ((List.range i).filter fun m => match tr[m]? with
-    | some (_, SEv.crash) => true
-    | some (_, SEv.crashWarm) => true
-    | _ => false).length
-
-/-- The first step of the start of step `i`: the step after the last crash before it, or `0`. -/
-def STrace.startBegin (tr : STrace) (i : Nat) : Nat :=
-  (List.range i).foldl (fun b m => match tr[m]? with
-    | some (_, SEv.crash) => m + 1
-    | some (_, SEv.crashWarm) => m + 1
-    | _ => b) 0
-
-/-- The byte at `x`, as memory holds it before the step `i`, came into the start from outside it: it was left
-    by an earlier start in the durable region and not written since (every other byte of a new start reads
-    zero), or a fault or a party outside the image set it last. -/
-def STrace.ByteFromOutside (tr : STrace) (i x : Nat) : Prop :=
-  (0 < tr.startBegin i ∧ InDurable img x ∧ ∀ m, tr.startBegin i ≤ m → m < i → ¬ tr.WritesMem img m x) ∨
-  ∃ m s e, tr.startBegin i ≤ m ∧ m < i ∧ tr[m]? = some (s, e) ∧
-    ((∃ v, e = SEv.fault x v) ∨ ∃ p v, e = SEv.outside p x v) ∧
-    ∀ m', m < m' → m' < i → ¬ tr.WritesMem img m' x
-
-/-- What a start call answered with `r` tells: `1` where a thread starts, `0` where it fails (`OsOk.spawnFails`). -/
-def spawnTold (r : Nat) : Nat := if r = 2 ^ 64 - 1 then 0 else 1
-
-/-- One step of a context as its behaviour records it: a system call with its number, arguments, answer and
-    the memory it sends (so an output is recorded with its channel, question, payload and bytes); a load with
-    its address and the word it reads; any other instruction with its marked operation only. -/
-def stepRecord (tr : STrace) (i : Nat) : Option (Option SOpV × Nat × List Nat × Nat × List Nat) :=
-  match tr[i]? with
-  | some (s, SEv.call k n args r _) =>
-    some (tr.op img i, n, args, if img.io.spawns n = true then spawnTold r else r, sentBytes img s k n args)
-  | some (s, SEv.exec k' rip) => match s.threads k', img.code rip with
-    | some t, some (.load _ o) => some (tr.op img i, t.addr o, [], read64 (t.view s.mem) (t.addr o), [])
-    | some t, some (.xchg o _) | some t, some (.cmpxchg o _) =>
-      some (tr.op img i, t.addr o, [], read64 s.mem (t.addr o), [])
-    | _, _ => some (tr.op img i, 0, [], 0, [])
-  | _ => none
-
-/-- What context `c` does, in order: its marked operations, system calls (outputs with what they send) and
-    loaded words. -/
-def behaviour (tr : STrace) (c : Nat) : List (Option SOpV × Nat × List Nat × Nat × List Nat) :=
-  (List.range tr.length).filterMap fun i => match tr.thread i with
-    | some k => if tr.ctx img i k = some c then stepRecord img tr i else none
-    | none => none
-
-/-- The address `a` lies in a range a successful mapping call of the start `n` mapped in `tr`. -/
-def mappedAddr (tr : STrace) (n a : Nat) : Bool :=
-  (List.range tr.length).any fun j => tr.startOf j == n && match tr[j]? with
-    | some (st, SEv.call kk m args r pps) => match img.io.maps m args r with
-      | some (b, len) => decide (b ≤ a ∧ a < b + len)
-      | none => false
-    | some other => false
-    | none => false
-
-/-- The ranges a successful mapping call of the start `n` mapped in `tr`, in order. -/
-def mappedRanges (tr : STrace) (n : Nat) : List (Nat × Nat) :=
-  (List.range tr.length).filterMap fun j => if tr.startOf j = n then match tr[j]? with
-    | some (_, SEv.call _ m args r _) => img.io.maps m args r
-    | _ => none
-    else none
-
-/-- `θ` renames the addresses of `tr₁` to those of `tr₂` as a range translation of the mapped ranges
-    of the start `n`: corresponding ranges have equal length, `θ (b + k) = b' + k` inside them (and
-    `θ b = b'` at the base of a length-`0` range), and `θ` is the identity outside them. -/
-def RangeRenaming (tr₁ tr₂ : STrace) (n : Nat) (θ : Nat → Nat) : Prop :=
-  Function.Injective θ ∧
-  (mappedRanges img tr₁ n).length = (mappedRanges img tr₂ n).length ∧
-  (∀ (i b len b' len' : Nat), (mappedRanges img tr₁ n)[i]? = some (b, len) →
-    (mappedRanges img tr₂ n)[i]? = some (b', len') → len = len' ∧ θ b = b' ∧
-      ∀ k : Nat, k < len → θ (b + k) = b' + k) ∧
-  ∀ a : Nat, (∀ (b len : Nat), (b, len) ∈ mappedRanges img tr₁ n →
-      ¬ (b ≤ a ∧ a < b + len) ∧ ¬ (len = 0 ∧ a = b)) → θ a = a
-
-open Classical in
-/-- What context `c` does in the start `n`, under the determinism renaming `θ`: load addresses and call
-    arguments lying in a mapped range are renamed (the payload argument of an output stays); a mapping
-    answer is the renamed base on success, `0` on failure; every other answer, loaded and sent word stays. -/
-noncomputable def behaviourIn (θ : Nat → Nat) (tr : STrace) (c n : Nat) :
-    List (Option SOpV × Nat × List Nat × Nat × List Nat) :=
-  (List.range tr.length).filterMap fun i => if tr.startOf i = n then match tr.thread i with
-    | some k => if tr.ctx img i k = some c then match tr[i]? with
-      | some (s, SEv.call kk m args r pps) => some (tr.op img i, m,
-          args.mapIdx fun j a => if (img.io.output m args).isSome ∧ img.io.payloadArg m = some j then a
-            else if mappedAddr img tr n a then θ a else a,
-          if img.io.spawns m = true then spawnTold r else if img.io.mapsKind m args then
-            match img.io.maps m args r with | some _ => θ r + 1 | none => 0
-          else r,
-          sentBytes img s k m args)
-      | some (s, SEv.exec k' rip) => match s.threads k', img.code rip with
-        | some t, some (.load _ o) =>
-          some (tr.op img i, θ (t.addr o), [], read64 (t.view s.mem) (t.addr o), [])
-        | some t, some (.xchg o _) | some t, some (.cmpxchg o _) =>
-          some (tr.op img i, θ (t.addr o), [], read64 s.mem (t.addr o), [])
-        | tOpt, insOpt => some (tr.op img i, 0, [], 0, [])
-      | some other => none
-      | none => none
-      else none
-    | none => none
-    else none
-
-open Classical in
-/-- What context `c` is told in start `n` under `θ`: call answers and the operating system's stores (addresses
-    renamed), and words loaded with a byte from outside the start (address renamed, word as read). A mapping call
-    that brings no input tells whether it succeeded (`1`) or failed (`0`), which the host chooses; not its base. -/
-noncomputable def toldIn (θ : Nat → Nat) (tr : STrace) (c n : Nat) :
-    List (Nat × List Nat × Nat × List Pending) :=
-  (List.range tr.length).filterMap fun i => if tr.startOf i = n then match tr[i]? with
-    | some (s, SEv.call k m args r ps) =>
-      if (s.threads k).bind (fun t => img.decl.ctxOf t.entry) = some c then
-        some (0, [], if img.io.spawns m = true then spawnTold r
-          else if (img.io.input m args).isNone ∧ img.io.mapsKind m args then
-            (if (img.io.maps m args r).isSome then 1 else 0) else r,
-          ps.map fun p => ⟨θ p.addr, p.bytes⟩) else none
-    | some (s, SEv.exec k rip) => match s.threads k, img.code rip with
-      | some t, some (.load _ o) =>
-        if img.decl.ctxOf t.entry = some c ∧ ∃ x, t.addr o ≤ x ∧ x < t.addr o + 8 ∧
-            (∀ p ∈ t.buf, ¬ (p.addr ≤ x ∧ x < p.addr + p.bytes.length)) ∧ tr.ByteFromOutside img i x
-        then some (θ (t.addr o), [], read64 (t.view s.mem) (t.addr o), []) else none
-      | some t, some (.xchg o _) | some t, some (.cmpxchg o _) =>
-        if img.decl.ctxOf t.entry = some c ∧ ∃ x, t.addr o ≤ x ∧ x < t.addr o + 8 ∧ tr.ByteFromOutside img i x
-        then some (θ (t.addr o), [], read64 s.mem (t.addr o), []) else none
-      | _, _ => none
-    | _ => none
-    else none
-
 
 end
 

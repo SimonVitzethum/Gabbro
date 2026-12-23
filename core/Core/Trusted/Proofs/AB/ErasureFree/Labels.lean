@@ -42,7 +42,9 @@ theorem endsLife_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     | free c' vf _ _ =>
       simp only [readStep] at hs
       injection hs with _ hh _ _
-      obtain ⟨cellf, hcf, _, hgf⟩ := hmsw.1.2
+      obtain ⟨cellf, hcf, hgf⟩ : ∃ cell, ((State.empty dom dR).after (run.take k)).cells vf.loc = some cell ∧
+          vf.gen = cell.gen := by
+        rcases hmsw with ⟨⟨_, cellf, hcf, _, hgf⟩, _⟩ | ⟨_, _, cellf, hcf, _, hgf⟩ <;> exact ⟨cellf, hcf, hgf⟩
       exact ⟨vf, hk, by rw [hget]; rfl, (congrArg Handle.base hh).symm, (congrArg Handle.gen hh).symm, her, cellf, hcf, hgf⟩
     | _ => simp only [readStep] at hs; cases hs
   · obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
@@ -159,9 +161,8 @@ theorem agree_erasure_labels_free {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
         rw [hin'] at hnd
         cases hnd
     -- the record is gone at the end, so a step zeroing the word comes in between
-    have hgone : ((((State.empty dom dR).after (run.take w)).dom cw), E.loc, v.loc, v.gen) ∉
-        ((State.empty dom dR).after (run.take i)).secretWrites := by
-      intro hin
+    have hgone : ∀ d', (d', E.loc, v.loc, v.gen) ∉ ((State.empty dom dR).after (run.take i)).secretWrites := by
+      intro d' hin
       rcases herAt.2 _ hin with h1 | h1
       · exact h1 hvloc
       · exact h1 hvgen
@@ -177,14 +178,14 @@ theorem agree_erasure_labels_free {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
          (∃ l, run[k]? = some (.fault l 0) ∧ l = E.loc)) := by
       apply Classical.byContradiction
       intro hne
-      apply hgone
-      have := secret_stays (dR := dR) (dom := dom) (m := w + 1) (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (i - (w + 1)) (by omega) hrec
+      obtain ⟨d1, h1, -⟩ := secret_follows (init := State.empty dom dR) (m := w + 1) (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (i - (w + 1)) (by omega) hrec
         (fun k h1 h2 cz e' hk hl hg => hne ⟨k, by omega, by omega, Or.inl ⟨cz, e', hk, hl, hg⟩⟩)
         (fun k h1 h2 c b sz lb kd p du ly ex shp hk hkeep hb1 hb2 =>
           hne ⟨k, by omega, by omega, Or.inr (Or.inl ⟨c, b, sz, lb, kd, p, du, ly, ex, shp, hk, hkeep, hb1, hb2⟩)⟩)
         (fun k h1 h2 l hk hl => hne ⟨k, by omega, by omega, Or.inr (Or.inr (Or.inr ⟨l, hk, hl⟩))⟩)
         (fun k h1 h2 hk hnd => hcr ⟨k, by omega, by omega, hk, hnd⟩)
-      rwa [show w + 1 + (i - (w + 1)) = i by omega] at this
+      rw [show w + 1 + (i - (w + 1)) = i by omega] at h1
+      exact hgone d1 h1
     obtain ⟨z, hwz, hzi, hzP, hzmin⟩ : ∃ z, w < z ∧ z < i ∧
         ((∃ cz e', run[z]? = some (.erase cz e') ∧ e'.loc ≤ E.loc ∧
             E.loc < e'.loc + (((State.empty dom dR).after (run.take z)).cells e'.loc).elim 1 Cell.size) ∨
@@ -226,22 +227,21 @@ theorem agree_erasure_labels_free {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
           refine Or.inl (stepHb_read hR (hR.guar.raceFree.2.2.2.1 w z cw v E a' du' cz e' hgetw hwr hstw hto hrz hwz hzl hzh
             (fun k hk1 hk2 => ⟨fun hkcr => hcrash ⟨k, hk1, hk2, Or.inl hkcr⟩,
               fun hkcr => hcrash ⟨k, hk1, hk2, Or.inr hkcr⟩⟩)))
-      have hrecZ : ((((State.empty dom dR).after (run.take w)).dom cw), E.loc, v.loc, v.gen) ∈
-          ((State.empty dom dR).after (run.take z)).secretWrites := by
-        have hst := secret_stays (dR := dR) (dom := dom) (m := w + 1) (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (z - (w + 1)) (by omega) hrec
+      have hrecZ : ∃ d1, (d1, E.loc, v.loc, v.gen) ∈ ((State.empty dom dR).after (run.take z)).secretWrites := by
+        obtain ⟨d1, hst, -⟩ := secret_follows (init := State.empty dom dR) (m := w + 1) (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (z - (w + 1)) (by omega) hrec
           (fun k hk1 hk2 cz' e' hk hl hg => hzmin k (by omega) (by omega) (Or.inl ⟨cz', e', hk, hl, hg⟩))
           (fun k hk1 hk2 c' b' sz' lb' kd' p' du' ly' ex' shp' hk hkeep hb1' hb2' =>
             hzmin k (by omega) (by omega)
               (Or.inr (Or.inl ⟨c', b', sz', lb', kd', p', du', ly', ex', shp', hk, hkeep, hb1', hb2'⟩)))
           (fun k hk1 hk2 l hk hl => hzmin k (by omega) (by omega) (Or.inr (Or.inr (Or.inr ⟨l, hk, hl⟩))))
           (fun k hk1 hk2 hkcr hknd => hcr ⟨k, by omega, by omega, hkcr, hknd⟩)
-        rwa [show w + 1 + (z - (w + 1)) = z by omega] at hst
-      have hrecZ' : ((((State.empty dom dR).after (run.take w)).dom cw), E.loc, vf.loc, vf.gen) ∈
-          ((State.empty dom dR).after (run.take z)).secretWrites := by
-        rw [← hvloc, ← hvgen]; exact hrecZ
+        rw [show w + 1 + (z - (w + 1)) = z by omega] at hst
+        exact ⟨d1, hst⟩
+      obtain ⟨d1, hrecZ⟩ := hrecZ
+      rw [hvloc, hvgen] at hrecZ
       have hzi2 : Hb (readX dom dR run) z i :=
         stepHb_read hR (hR.guar.raceFree.2.2.2.2.2 i z vf cz e' hbind hrz hzi
-          ⟨_, E.loc, hrecZ', hzl, hzh⟩)
+          ⟨d1, E.loc, hrecZ, hzl, hzh⟩)
       exact Or.inl ⟨z, Or.inl ⟨⟨cz, toHandle e', ev_of_run (dom := dom) (dR := dR) hrz,
         covers_of_erase hR hrz hzl hzh⟩, hzw.imp id (fun h => ⟨hctxw.symm ▸ h.1, h.2⟩), hzi2⟩⟩
     · have hnk : ¬ (readX dom dR run).KeepsAt z := by

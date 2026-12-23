@@ -191,7 +191,7 @@ theorem row3Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
       fun _ => ⟨hmem 5 (by repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem)),
         hmem 12 (by repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem)),
         hmem 15 (by repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem)),
-        hos⟩, hOut, hDevF, hBounded⟩⟩
+        hos⟩, hOut, hDevF, hBounded, fun h => absurd (by unfold durableOfText; rw [hdl]; rfl) h⟩⟩
   · show ([(20, 0), (19, 0)] : List (Nat × Nat)).Nodup
     rw [List.nodup_cons]
     refine ⟨?_, by simp only [List.nodup_cons, List.nodup_nil, List.not_mem_nil,
@@ -363,7 +363,7 @@ theorem row4Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
       fun _ => ⟨hmem 5 (by repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem)),
         hmem 12 (by repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem)),
         hmem 15 (by repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem)),
-        hos⟩, hOut, hDevF⟩⟩
+        hos⟩, hOut, hDevF, fun h => absurd (by unfold durableOfText; rw [hdl]; rfl) h⟩⟩
   · show ([(20, 0), (19, 0), (1, 0)] : List (Nat × Nat)).Nodup
     rw [List.nodup_cons]
     refine ⟨?_, ?_⟩

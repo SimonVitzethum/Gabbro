@@ -25,7 +25,7 @@ theorem extraMem : ∀ j, j < 20 → j + 19 ≠ 19 → (bExtraList (xCell 0 0 (f
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
     | exact outsideCleared_of rfl rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
-    | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
+    | exact releasesDeclared_all _ (Nat.le_of_ble_eq_true rfl) | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
     | exact switchesDeclared_of rfl | exact faithfulB_of rfl | exact joinEnded_of rfl
@@ -58,7 +58,7 @@ theorem extraLabel : ∀ j, j < 20 → j + 19 ≠ 20 → (bExtraList (xCell 0 1 
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
     | exact outsideCleared_of rfl rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
-    | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
+    | exact releasesDeclared_all _ (Nat.le_of_ble_eq_true rfl) | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
     | exact switchesDeclared_of rfl | exact faithfulB_of rfl | exact joinEnded_of rfl
@@ -80,7 +80,7 @@ theorem extraTyped : ∀ j, j < 20 → j + 19 ≠ 26 → (bExtraList (xCell 0 0 
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
     | exact outsideCleared_of rfl rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
-    | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
+    | exact releasesDeclared_all _ (Nat.le_of_ble_eq_true rfl) | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
     | exact switchesDeclared_of rfl | exact faithfulB_of rfl | exact joinEnded_of rfl

@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Platform.S.Relational
+public import Core.Trusted.Platform.S.Behaviour
 
 /-
   Infinite runs on S and the legs over them: fairness of the scheduler, what advances a thread, progress,
@@ -27,11 +27,13 @@ def InfRun (os : Os) (hw : SHw) (st : Nat → SState) (lb : Nat → SEv) : Prop 
 def Enabled (os : Os) (hw : SHw) (s : SState) (k : Nat) : Prop := ∃ e s', SStep img.code os hw s e s' ∧ e.thread = some
   k
 
-/-- Thread `k` waits for the outside: it has entered its wait at a blocking call, or stands at one the
-    contract classifies as blocking (`SysIO.blocks`), input or output. -/
+/-- Thread `k` waits for the outside: it has entered its wait at a blocking call, or stands at one the contract
+    classifies as blocking (`SysIO.blocks`), input or output, or at a look for an answer (`SysIO.looks`), as A's context
+    waits at a `take`. That it waits for ever only where A's context may is `Goal.CodeModel.StallsAsA`, and that it
+    looks only while a question of its context is open is `Goal.CodeModel.AsksAsA`: no look without one excuses it. -/
 def WaitsOutside (s : SState) (k : Nat) : Prop :=
   ∃ t, s.threads k = some t ∧ t.done = false ∧ img.code t.rip = some .syscall ∧
-    (t.blocked = true ∨ img.io.blocks (t.reg .rax) t.args = true)
+    (t.blocked = true ∨ img.io.blocks (t.reg .rax) t.args = true ∨ img.io.looks (t.reg .rax) t.args = true)
 
 end
 
@@ -128,7 +130,7 @@ def SpinsOnOutside (os : Os) (hw : SHw) (st : Nat → SState) (lb : Nat → SEv)
     thread that has not exited advances again, or waits for the outside, unless the machine crashes first;
     threads that spin on each other never advance. -/
 def Progresses (os : Os) (hw : SHw) : Prop :=
-  ∀ st lb, InfRun img os hw st lb → Fair img os hw st lb →
+  ∀ st lb, InfRun img os hw st lb → (∀ n, InEnvelope img (prefixOf st lb n)) → Fair img os hw st lb →
     (∃ N, ∀ m, N ≤ m → (∀ a v, lb m ≠ .fault a v) ∧ (∀ k r v, lb m ≠ .glitch k r v) ∧
       (∀ k r v npc fl, lb m ≠ .glitchPc k r v npc fl) ∧ lb m ≠ .crash ∧ lb m ≠ .crashWarm) → ∀ n k t,
       (st n).threads k = some t → t.done = false →
@@ -141,13 +143,13 @@ def Progresses (os : Os) (hw : SHw) : Prop :=
     without a crash or a fault, to an advancing step; and on an infinite run under a scheduler fair with
     bound `b`, a thread of a domain with a share of `sh` that has not exited and is not under a pending
     stop advances, or waits for the outside, or spins on the outside, within `sh * b` steps, unless the
-    machine crashes first or the thread ends first (a thread signalled in the window ends at its
-    `stopNow`, which bounded fairness owes it within the bound). The premise asks only finitely many
-    crashes and a fault- and glitch-free tail, on A, B and S alike: unbounded faults could keep setting
-    back the word a thread waits on, so no share is promised through them. -/
+    machine crashes first or the thread ends or is signalled to stop first (it is then forced out, as a context on A at
+    its `preempt`; bounded fairness owes it the drains of its buffer and its `stopNow`). The premise asks only finitely
+    many crashes and a fault- and glitch-free tail, on A, B and S alike: unbounded faults could keep setting back the
+    word a thread waits on, so no share is promised through them. -/
 def SharesKept (os : Os) (hw : SHw) : Prop :=
-  (∀ tr s k t d sh, SRun img os hw (SState.start os) tr s → Runs img os hw tr → s.threads k = some t → t.done = false →
-    k ∉ s.stopping.map Prod.fst →
+  (∀ tr s k t d sh, SRun img os hw (SState.start os) tr s → RunsWithin img os hw tr → s.threads k = some t →
+    t.done = false → k ∉ s.stopping.map Prod.fst →
     img.decl.share d = some sh → DomainAtEnd tr img k t d →
     WaitsOutside img s k ∨ ∃ tr' s' m, SRun img os hw s tr' s' ∧ Runs img os hw (tr ++ tr') ∧ tr'.length ≤ sh ∧
       (∀ e ∈ tr', e.2 ≠ .crash ∧ e.2 ≠ .crashWarm ∧ (∀ a v, e.2 ≠ .fault a v) ∧
@@ -157,7 +159,7 @@ def SharesKept (os : Os) (hw : SHw) : Prop :=
       tr.length ≤ m ∧ m < tr.length + tr'.length ∧
       Advances img os hw (fun i => ((tr ++ tr')[i]?).elim s' Prod.fst) (fun i => ((tr ++ tr')[i]?).elim .crash Prod.snd)
         m k) ∧
-  ∀ b st lb, InfRun img os hw st lb → BoundedFair img os hw b st lb →
+  ∀ b st lb, InfRun img os hw st lb → (∀ n, InEnvelope img (prefixOf st lb n)) → BoundedFair img os hw b st lb →
     (∃ N, ∀ m, N ≤ m → lb m ≠ .crash ∧ lb m ≠ .crashWarm) →
     (∃ N, ∀ m, N ≤ m → (∀ a v, lb m ≠ .fault a v) ∧ (∀ k r v, lb m ≠ .glitch k r v) ∧
       (∀ k r v npc fl, lb m ≠ .glitchPc k r v npc fl)) → ∀ n k t d sh,
@@ -166,7 +168,7 @@ def SharesKept (os : Os) (hw : SHw) : Prop :=
     DomainAt (prefixOf st lb (n + 1)) img k n d →
     ∃ m, n ≤ m ∧ m < n + sh * b ∧ (Advances img os hw st lb m k ∨ WaitsOutside img (st m) k ∨
       SpinsOnOutside img os hw st lb m k ∨ lb m = .crash ∨ lb m = .crashWarm ∨
-        ∃ t', (st m).threads k = some t' ∧ t'.done = true)
+        k ∈ (st m).stopping.map Prod.fst ∨ ∃ t', (st m).threads k = some t' ∧ t'.done = true)
 
 /-- Every thread of a run that has not exited and is not under a pending stop waits for the outside or
     can go on, without a crash or a fault and
@@ -176,7 +178,7 @@ def SharesKept (os : Os) (hw : SHw) : Prop :=
     to end (as a context forced out is `ended` on A and falls out of `Continues` there): it executes
     nothing and ends at its `stopNow`, so no advance is promised for it. -/
 def Continues (os : Os) (hw : SHw) : Prop :=
-  ∀ tr s k t, SRun img os hw (SState.start os) tr s → Runs img os hw tr → s.threads k = some t → t.done = false →
+  ∀ tr s k t, SRun img os hw (SState.start os) tr s → RunsWithin img os hw tr → s.threads k = some t → t.done = false →
     k ∉ s.stopping.map Prod.fst →
     WaitsOutside img s k ∨ ∃ tr' s' m, SRun img os hw s tr' s' ∧ Runs img os hw (tr ++ tr') ∧
       (∀ e ∈ tr', e.2 ≠ .crash ∧ e.2 ≠ .crashWarm ∧ (∀ a v, e.2 ≠ .fault a v) ∧
@@ -192,24 +194,19 @@ def STrace.DoneIn (tr : STrace) (n : Nat) : Prop :=
   tr.startOf (tr.length - 1) = n ∧ ∀ s e, tr.getLast? = some (s, e) → ∀ k t, s.threads k = some t →
     t.done = true
 
-/-- Under the range renaming `θ` of the addresses of `tr₁`, the telling in the start `n` of both runs
-    agrees as far as both go. -/
-def ToldAgree (tr₁ tr₂ : STrace) (n : Nat) (θ : Nat → Nat) : Prop :=
-  RangeRenaming img tr₁ tr₂ n θ ∧ ∀ c', toldIn img θ tr₁ c' n <+: toldIn img (fun a => a) tr₂ c' n ∨
-    toldIn img (fun a => a) tr₂ c' n <+: toldIn img θ tr₁ c' n
-
-/-- Determinism on S: when some range renaming of a start's addresses makes the telling agree, some
-    such renaming also makes every context do the same in that start (a prefix of the other until one
-    stops; the same when both end the start with every thread done). A requested mapping's success,
-    failure and size are behaviour; the base the host chose is neither told nor behaviour as a number. -/
+/-- Determinism on S: where every context is told the same in the start `n` of two runs as far as both go, it does the
+    same there as far as both go, and exactly the same when it is told all the same and both end the start with every
+    thread done. The hosts may map at any address, also again where they unmapped: addresses are compared by the
+    mapping they lie in (`placed`). That a mapping succeeds, fails and how large it is is behaviour; its base is
+    neither told nor behaviour as a number. -/
 def Deterministic (os : Os) (hw : SHw) : Prop :=
-  img.decl.deterministic = true → hw.cpuFaults = false → ∀ tr₁ tr₂, Runs img os hw tr₁ → Runs img os hw tr₂
-    →
-    ∀ n, (∃ θ, ToldAgree img tr₁ tr₂ n θ) → ∃ θ, ToldAgree img tr₁ tr₂ n θ ∧
-      (∀ c, behaviourIn img θ tr₁ c n <+: behaviourIn img (fun a => a) tr₂ c n ∨
-        behaviourIn img (fun a => a) tr₂ c n <+: behaviourIn img θ tr₁ c n) ∧
-      ((∀ c', toldIn img θ tr₁ c' n = toldIn img (fun a => a) tr₂ c' n) → tr₁.DoneIn n → tr₂.DoneIn n →
-        ∀ c, behaviourIn img θ tr₁ c n = behaviourIn img (fun a => a) tr₂ c n)
+  img.decl.deterministic = true → hw.cpuFaults = false → ∀ tr₁ tr₂, RunsWithin img os hw tr₁ →
+    RunsWithin img os hw tr₂ → ∀ n,
+      (∀ c, toldIn img tr₁ tr₂ c n <+: toldIn img tr₂ tr₂ c n ∨ toldIn img tr₂ tr₂ c n <+: toldIn img tr₁ tr₂ c n) →
+      (∀ c, behaviourIn img tr₁ tr₂ c n <+: behaviourIn img tr₂ tr₂ c n ∨
+        behaviourIn img tr₂ tr₂ c n <+: behaviourIn img tr₁ tr₂ c n) ∧
+      ((∀ c, toldIn img tr₁ tr₂ c n = toldIn img tr₂ tr₂ c n) → tr₁.DoneIn n → tr₂.DoneIn n →
+        ∀ c, behaviourIn img tr₁ tr₂ c n = behaviourIn img tr₂ tr₂ c n)
 
 /-- The steps of the environment and the hardware along a run, in order: writes of outside parties, crashes,
     faults of memory and faults of the processor, and window hand-ons (`giveWin`); a run that stands for
@@ -232,7 +229,7 @@ def SCRun (tr : STrace) : Prop :=
     stores are locked) has a sequentially consistent run in which every context behaves the same, taking the
     same environment and hardware steps (`envSeq`). -/
 def SeqConsistent (os : Os) (hw : SHw) : Prop :=
-  ∀ tr, Runs img os hw tr →
+  ∀ tr, RunsWithin img os hw tr →
     (∀ (i : Nat) (s : SState) k rip o r, tr[i]? = some (s, SEv.exec k rip) → img.code rip = some (.store o r) →
       img.ann rip ≠ some .atomic) →
     ∃ tr', Runs img os hw tr' ∧ SCRun img tr' ∧ envSeq tr' = envSeq tr ∧ ∀ c, behaviour img tr' c =
@@ -244,12 +241,13 @@ leaves free (undefined flags,
     on every hardware with the
     same `hash`, `mac`, keys, crashes, memory and processor faults, confinement and page size, taking the same
     environment and hardware steps
-    (`envSeq`), in which every context behaves the same. -/
+    (`envSeq`), in which every context behaves the same. Within the fault envelope: past it a fault may turn private
+    words into shared ones, and which stores a load passes is then the depth of the buffer. -/
 def Portable (os : Os) (hw : SHw) : Prop :=
   ∀ hw' tr, hw'.hash = hw.hash → hw'.mac = hw.mac → hw'.keyOf = hw.keyOf → hw'.crashes = hw.crashes →
     hw'.faults = hw.faults → hw'.cpuFaults = hw.cpuFaults →
     hw'.confined = hw.confined → hw'.pageBytes = hw.pageBytes →
-    Runs img os hw tr → ∃ tr', Runs img os hw' tr' ∧ envSeq tr' = envSeq tr ∧ ∀ c, behaviour img tr' c =
+    RunsWithin img os hw tr → ∃ tr', Runs img os hw' tr' ∧ envSeq tr' = envSeq tr ∧ ∀ c, behaviour img tr' c =
       behaviour img tr c
 
 end

@@ -159,12 +159,13 @@ theorem xEr_temporal : Temporal xEr := by
     · exact (hu : False).elim
     · exact (hu : False).elim
     · obtain ⟨rfl, rfl⟩ := hu
+      refine Or.inl ?_
       exact ⟨⟨2, xEr_hb23, Or.inr (Or.inr (Or.inr (Or.inl ⟨0, 0, rfl⟩))), fun l h1 h2 _ => by
         have := xEr_hb _ _ h1
         have := xEr_hb _ _ h2
         omega⟩, xEr_live 3 (Hb.trans xEr_hb12 xEr_hb23)⟩
     · obtain ⟨rfl, rfl⟩ := hu
-      exact ⟨xEr_holds0 4 xEr_hb14, xEr_live 4 xEr_hb14⟩
+      exact Or.inl ⟨xEr_holds0 4 xEr_hb14, xEr_live 4 xEr_hb14⟩
   · rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases ha with ⟨c, dur, _, _, ha⟩ | ⟨c, dur, _, _, _, ha⟩ <;>
@@ -184,7 +185,7 @@ theorem xEr_temporal : Temporal xEr := by
   · rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 theorem xEr_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guaranteeCount →
-    (GuaranteeList xEr (some 0) (fun _ => none) (fun _ => true) o true)[j]! := by
+    (GuaranteeList xEr (fun ch => ch) (some 0) (fun _ => none) (fun _ => true) o true)[j]! := by
   intro j hj
   have hj' : j < 19 := hj
   interval_cases j
@@ -279,15 +280,15 @@ theorem xEr_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarantee
     intro i e a c m he hcite _
     rcases xEr_cases i _ he with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> cases hcite
   · show ConstTime xEr (some 0)
-    intro i c a b dur fa fb n hi
+    intro i c a b dur fa fb told n hi
     rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · show NoDownFlow xEr
+  · show NoDownFlow xEr (fun ch => ch)
     intro i c m ch r a hi
     rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · show CryptoHygiene xEr
     refine ⟨fun i h e a d hi n size owner label purpose hc => ?_, fun i c key nonce purpose algo d hc hi => ?_,
-      fun i c key dest hi => ?_, fun i c a b dur fa fb hi => ?_,
-      fun i c key dest j h e a d hi => ?_, fun i c key dest j c' a b dur fa fb hi => ?_,
+      fun i c key dest hi => ?_, fun i c a b dur fa fb told hi => ?_,
+      fun i c key dest j h e a d hi => ?_, fun i c key dest j c' a b dur fa fb told hi => ?_,
       ⟨⟨fun i c key dest j c' hh hi => ?_, fun i hi => ?_⟩, fun i hi => ?_⟩⟩
     · rcases hc with ⟨c, dur, _, _, hn⟩ | ⟨c, dur, _, _, _, hn⟩ <;>
         rcases xEr_cases n _ hn with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;>
@@ -322,7 +323,7 @@ theorem extraEr : ∀ j, j < 20 → j + 19 ≠ 32 → (bExtraList xEr PEr).getD 
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
     | exact outsideCleared_of rfl rfl _ | exact xEr_sharesConfined | exact holdWithin_none _
-    | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
+    | exact releasesDeclared_all _ (Nat.le_of_ble_eq_true rfl) | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact crashScoped_noCrash rfl
     | exact switchesDeclared_of rfl | exact faithfulB_of rfl | exact joinEnded_of rfl
@@ -352,7 +353,7 @@ theorem extraCr : ∀ j, j < 20 → j + 19 ≠ 33 → (bExtraList xCr PCr).getD 
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
     | exact outsideCleared_of rfl rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
-    | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
+    | exact releasesDeclared_all _ (Nat.le_of_ble_eq_true rfl) | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl
     | exact switchesDeclared_of rfl | exact faithfulB_of rfl | exact joinEnded_of rfl

@@ -76,13 +76,13 @@ public meta def trustedBaseModules : List Name := [
    `Core.Trusted.Decl.WellFormed, `Core.Trusted.Reading, `Core.Trusted.Ideal, `Core.Trusted.Instr,
    `Core.Trusted.Platform.Start, `Core.Trusted.Code, `Core.Trusted.Runs.CodeOutside,
    `Core.Trusted.Runs.CodeTransient,
-   `Core.Trusted.Axiomatic.Thread.Base, `Core.Trusted.Axiomatic.Thread.Base2,
+   `Core.Trusted.Axiomatic.Thread.Registers, `Core.Trusted.Axiomatic.Thread.Base, `Core.Trusted.Axiomatic.Thread.Base2,
    `Core.Trusted.Axiomatic.Thread.Exec, `Core.Trusted.Axiomatic.Thread.Ctrl,
    `Core.Trusted.Axiomatic.Thread, `Core.Trusted.Axiomatic.Bounds,
    `Core.Trusted.Axiomatic.Secrecy, `Core.Trusted.Axiomatic.Liveness, `Core.Trusted.Axiomatic.Behaviour,
    `Core.Trusted.Runs.Fair, `Core.Trusted.Runs.Draws, `Core.Trusted.Runs.Prob, `Core.Trusted.Runs.Compose,
    `Core.Trusted.Runs.Shared, `Core.Trusted.Runs.Forms, `Core.Trusted.Runs.ProbSecure,
-   `Core.Trusted.Runs.OnS, `Core.Trusted.Runs.Flow, `Core.Trusted.Axiomatic.FlowB,
+   `Core.Trusted.Runs.OnS, `Core.Trusted.Runs.Registers, `Core.Trusted.Runs.Flow, `Core.Trusted.Axiomatic.FlowB,
    `Core.Trusted.Axiomatic.Reach, `Core.Trusted.Axiomatic.ProbB, `Core.Trusted.Axiomatic.Timing,
    `Core.Trusted.Axiomatic.Sites, `Core.Trusted.Axiomatic.ComposeB, `Core.Trusted.Axiomatic.IdealB,
    `Core.Trusted.Goal.Legs, `Core.Trusted.Goal.LegsSteps, `Core.Trusted.Goal.Legs2, `Core.Trusted.Goal.LegsS,
@@ -104,7 +104,8 @@ public meta def trustedHardwareModules : List Name := [
    `Core.Trusted.Platform.S.Core, `Core.Trusted.Platform.S.Steps, `Core.Trusted.Platform.S.Machine,
    `Core.Trusted.Platform.S.Ops, `Core.Trusted.Platform.S.Trace, `Core.Trusted.Platform.S.TaintBase,
    `Core.Trusted.Platform.S.Taint,
-   `Core.Trusted.Platform.S.TraceOut, `Core.Trusted.Platform.S.Legs, `Core.Trusted.Platform.S.Legs2,
+   `Core.Trusted.Platform.S.TraceOut, `Core.Trusted.Platform.S.Regions, `Core.Trusted.Platform.S.Behaviour,
+   `Core.Trusted.Platform.S.Legs, `Core.Trusted.Platform.S.Legs2,
    `Core.Trusted.Platform.S.Relational, `Core.Trusted.Platform.S.Live, `Core.Trusted.Platform.S.IdealS,
    `Core.Trusted.Platform.S.Prob, `Core.Trusted.Platform.S.System, `Core.Trusted.Platform.S.Contract,
    `Core.Trusted.Platform.S.Rules]
@@ -151,13 +152,13 @@ public meta def trustedPureModules : List Name := trustedBaseModules ++ trustedH
     120 codepoints is itself an error (the width rule in `packageErrors`). The limit only falls;
     it rises only to the measured value when a verified finding requires tier-1 text that
     comment-only cuts cannot fit (PERFECT-MODEL §7 states the same rule). The value is the measured
-    size (15360 weighted lines). -/
-public meta def trustedBaseLimit : Nat := 15360
+    size (15497 weighted lines). -/
+public meta def trustedBaseLimit : Nat := 15497
 
 /-- The size limit of tier 3 (the hardware rows), in the same weighted lines as `trustedBaseLimit` and
     under the same width rule. The limit only falls; it rises only to the measured value under the
-    rule at `trustedBaseLimit`. The value is the measured size (6861 weighted lines). -/
-public meta def trustedHardwareLimit : Nat := 6861
+    rule at `trustedBaseLimit`. The value is the measured size (7088 weighted lines). -/
+public meta def trustedHardwareLimit : Nat := 7088
 
 /-- The module of the goal statement: every guarantee is read from its import closure. -/
 public meta def goalModule : Name := `Core.Trusted.Goal.Statement

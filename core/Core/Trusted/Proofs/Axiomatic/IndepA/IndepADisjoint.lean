@@ -148,9 +148,11 @@ theorem runDisjoint_not_disjoint : ¬ Disjoint runDisjoint := by
   obtain ⟨_, _, hdisj⟩ := hdisj
   rcases hdisj with ⟨f, hends, _⟩ | ⟨f, hends, _⟩ | hcr | hcr
   · obtain ⟨c, hh, d, hev, hb, hg⟩ := hends
-    exact runDisjoint_noEnds f 0 0 (Or.inl ⟨c, hh, d, hev, hb, hg⟩)
+    exact runDisjoint_noEnds f 0 0 (Or.inl ⟨c, hh, d, hev, hb, hg.1, hg.2, fun ⟨r, c, h, shp, _, hr, h1, h2⟩ =>
+      runDisjoint_noEnds r 0 0 (Or.inr (Or.inr ⟨c, h, shp, hr, h1, h2⟩))⟩)
   · obtain ⟨c, hh, d, hev, hb, hg⟩ := hends
-    exact runDisjoint_noEnds f 5 0 (Or.inl ⟨c, hh, d, hev, hb, hg⟩)
+    exact runDisjoint_noEnds f 5 0 (Or.inl ⟨c, hh, d, hev, hb, hg.1, hg.2, fun ⟨r, c, h, shp, _, hr, h1, h2⟩ =>
+      runDisjoint_noEnds r 5 0 (Or.inr (Or.inr ⟨c, h, shp, hr, h1, h2⟩))⟩)
   · exact noCrashBetween_ofList rfl hcr
   · exact noCrashBetween_ofList rfl hcr
 
@@ -212,11 +214,11 @@ theorem runDisjoint_askprovenance : AskProvenance runDisjoint := by
   rcases runDisjoint_event i _ hrecv with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runDisjoint_consttime : ConstTime runDisjoint (some 0) := by
-  intro i c a b dur fa fb n hct hn
+  intro i c a b dur fa fb told n hct hn
   cases hn
   rcases runDisjoint_event i _ hct with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
-theorem runDisjoint_nodownflow : NoDownFlow runDisjoint := by
+theorem runDisjoint_nodownflow : NoDownFlow runDisjoint (fun ch => ch) := by
   intro i c m ch r a hs
   rcases runDisjoint_event i _ hs with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
@@ -228,7 +230,7 @@ theorem runDisjoint_cryptohygiene : CryptoHygiene runDisjoint := by
     rcases runDisjoint_event i _ hcr with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro i c key dest hwr
     rcases runDisjoint_event i _ hwr with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-  · intro i c a b dur fa fb hct
+  · intro i c a b dur fa fb told hct
     constructor <;> intro n size owner label purpose hc
     · rcases runDisjoint_event i _ hct with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
     · rcases runDisjoint_event i _ hct with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
@@ -257,8 +259,8 @@ theorem runDisjoint_budgetsmet : BudgetsMet runDisjoint (fun _ => none) := by
 
 /-- Disjointness is independent: some run breaks it and satisfies all other guarantees. -/
 theorem disjoint_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 3 → (GuaranteeList runDisjoint (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true)[j]!) ∧
-    ¬ (GuaranteeList runDisjoint (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true)[3]! := by
+    (∀ j, j < guaranteeCount → j ≠ 3 → (GuaranteeList runDisjoint (fun ch => ch) (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true)[j]!) ∧
+    ¬ (GuaranteeList runDisjoint (fun ch => ch) (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true)[3]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj22 : j < 19 := hj
@@ -284,7 +286,7 @@ theorem disjoint_independent_core :
       exact runDisjoint_askprovenance
     · show ConstTime runDisjoint (some 0)
       exact runDisjoint_consttime
-    · show NoDownFlow runDisjoint
+    · show NoDownFlow runDisjoint (fun ch => ch)
       exact runDisjoint_nodownflow
     · show CryptoHygiene runDisjoint
       exact runDisjoint_cryptohygiene
@@ -305,8 +307,8 @@ theorem disjoint_independent_core :
 theorem disjoint_independent :
     ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
       (outside : Gabbro.Core.Ref.Ctx → Bool),
-      (∀ j, j < guaranteeCount → j ≠ 3 → (GuaranteeList x d budget recover outside true)[j]!) ∧
-      ¬ (GuaranteeList x d budget recover outside true)[3]! :=
+      (∀ j, j < guaranteeCount → j ≠ 3 → (GuaranteeList x (fun ch => ch) d budget recover outside true)[j]!) ∧
+      ¬ (GuaranteeList x (fun ch => ch) d budget recover outside true)[3]! :=
   ⟨runDisjoint, some 0, fun _ => none, fun _ => true, fun _ => false, disjoint_independent_core⟩
 
 end Gabbro.Core.Axiomatic

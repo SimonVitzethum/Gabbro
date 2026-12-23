@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.AB.NoLeakParts
 public import Core.Trusted.Proofs.AB.NoLeakCell
+public import Core.Trusted.Proofs.AB.Runtime.SeenA
 
 /-
   A and B agree on leak freedom. A handle B finds a context owing at its end is owed by it on A; its cell was
@@ -49,9 +50,13 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     simp only [leakFreeAt] at hleak
     exact ⟨noLeak_cell_order hR he rfl rfl hri hnend
         (fun f cap e hcap he2 hl hg hf => hR.guar.raceFree.2.1 i f c cap e shp hri hcap he2 hl hg hf) h hh,
-      fun hprog => noLeak_cell hR he rfl rfl hri hnend hleak.1
+      fun hprog => noLeak_cell hR true he rfl rfl hri hnend
+        (fun cap hcap cell hc hg hst hd => hleak.1 cap hcap cell hc hg ⟨hst, by
+          rw [empty_after_durRegion dom dR (run.take i) fun snap hm =>
+            not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap (List.mem_of_mem_take hm)]
+          exact hd rfl⟩)
         (fun f cap e hcap he2 hl hg hf => hR.guar.raceFree.2.1 i f c cap e shp hri hcap he2 hl hg hf)
-        h hh hprog⟩
+        h hh hprog.1 fun _ => hprog.2⟩
   · intro i c l r shp hev
     have hri : run[i]? = some (.endCtx c shp) := by
       obtain ⟨hk, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] run)[i]? = _)
@@ -89,9 +94,10 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     simp only [leakFreeAt] at hleak
     exact ⟨noLeak_cell_order hR he rfl rfl hri hnend
         (fun f cap e hcap he2 hl hg hf => hR.guar.raceFree.2.2.2.2.1 i f c d cap e shp hri hcap he2 hl hg hf) h hh,
-      fun hprog => noLeak_cell hR he rfl rfl hri hnend hleak.1
+      fun hprog => noLeak_cell hR false he rfl rfl hri hnend
+        (fun cap hcap cell hc hg hst _ => hleak.1 cap hcap cell hc hg hst)
         (fun f cap e hcap he2 hl hg hf => hR.guar.raceFree.2.2.2.2.1 i f c d cap e shp hri hcap he2 hl hg hf)
-        h hh hprog⟩
+        h hh hprog fun h => Bool.noConfusion h⟩
   · intro i c d l r shp hev
     have hri : run[i]? = some (.switchDomain c d shp) := by
       obtain ⟨hk, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] run)[i]? = _)

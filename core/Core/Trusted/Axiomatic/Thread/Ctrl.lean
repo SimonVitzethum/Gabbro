@@ -86,7 +86,8 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
         (hw.isolated (x.domainAtDet c i) = true →
           v = x.elapsedWith (fun k => match x.event k with | some e => x.domainAtDet e.ctx k | none => 0)
             (x.domainAtDet c i) i) →
-      Emits x hw dur c i t (.clock r) (.clockRead c v) (t.put r v (joinLabel (1 <<< 64) t.ctlLab)).next
+      Emits x hw dur c i t (.clock r) (.clockRead c v) (t.put r v (joinLabel (hw.domLevel (x.domainAtDet c i))
+        t.ctlLab)).next
   | crypto (key : Reg) (nonce : Option Reg) (purpose : Nat) (algo : Option Reg) (nv : Option (Loc × Nat))
       (ai : Option Nat) (nf : Option Nat) : AuthIdx x c i t algo ai →
       (match nonce, nv with
@@ -99,12 +100,14 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
   | lock (l rank : Nat) : Emits x hw dur c i t (.lock l rank) (.lockAcquire c l rank) t.next
   | lockWait (l rank : Nat) : Emits x hw dur c i t (.lock l rank) (.lockWait c l) t
   | unlock (l : Nat) : Emits x hw dur c i t (.unlock l) (.lockRelease c l) t.next
-  | ctEq (r a b : Reg) (va vb la lb : Nat) (fa fb : Option Nat) :
+  | ctEq (r a b : Reg) (va vb la lb v : Nat) (fa fb : Option Nat) : v ≤ 1 →
+      (hw.freeTold = false ∨ hw.reveals c = 0 → v = if va = vb then 1 else 0) →
       x.CellLabel i (t.cap a) la → x.CellLabel i (t.cap b) lb →
       ReadsAt x i (t.cap a).base fa va → ReadsAt x i (t.cap b).base fb vb →
-      Emits x hw dur c i t (.ctEq r a b) (.ctEq c (t.cap a) (t.cap b) (dur (.ctEq r a b)) fa fb)
-        (t.putRel r (if va = vb then 1 else 0) (joinLabel (joinLabel (joinLabel (x.wordLabel i (t.cap a).base la)
-          (x.wordLabel i (t.cap b).base lb)) (joinLabel (t.capLab a) (t.capLab
+      Emits x hw dur c i t (.ctEq r a b) (.ctEq c (t.cap a) (t.cap b) (dur (.ctEq r a b)) fa fb
+          (if hw.reveals c = 0 then none else some v))
+        (t.putRel r v (joinLabel (joinLabel (if hw.reveals c = 0 then joinLabel (x.wordLabel i (t.cap a).base la)
+          (x.wordLabel i (t.cap b).base lb) else 0) (joinLabel (t.capLab a) (t.capLab
           b))) t.ctlLab)).next
   | mark (p : Nat) : Emits x hw dur c i t (.mark p) (.mark c p) t.next
   | require (p : Nat) : Emits x hw dur c i t (.require p) (.require c p) t.next
@@ -115,7 +118,7 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
       Emits x hw dur c i t (.mac r key data purpose)
         (.crypto c (t.cap key) none purpose none (dur (.mac r key data purpose)) none)
         (t.putRel r (hw.mac (hw.keyOf (t.cap key).base (t.cap key).gen) (t.reg data)) (joinLabel (joinLabel (t.lab data)
-          (t.capLab key)) t.ctlLab)).next
+          (t.capLab key)) t.ctlLab) (decide (¬ TagPurpose purpose))).next
   /-- Passing handles are those the forced-out context holds there; a context still holding a lock/ticket in the
   folded record is not forced out (the fold clears a lock only on its named holder's release, so another
   context's release leaves the victim's entry standing, as `HoldsLock`/`NoLeak` read holding; under lock
@@ -129,7 +132,10 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
       Emits x hw dur c i t (.preempt r) (.preempt c (t.reg r) (x.heldList (t.reg r) i)
         (joinLabel (joinLabel ((x.heldList (t.reg r) i).foldl
           (fun a h => joinLabel a (x.createdLabelAt h i)) 0) (t.lab r)) t.ctlLab))
-        (t.put r (distinct (x.heldList (t.reg r) i)).length (joinLabel (1 <<< 64) t.ctlLab)).next
+        (t.put r (distinct (x.heldList (t.reg r) i)).length
+          (joinLabel (joinLabel (joinLabel (hw.domLevel (x.domainAtDet c i)) (x.shapeAt i)) (joinLabel
+            ((x.heldList (t.reg r) i).foldl (fun a h => joinLabel a (x.createdLabelAt h i)) 0) (t.lab r)))
+              t.ctlLab)).next
     /-- Failed allocation at `i` (as in A, `Code`): any allocation may be refused, one no base admits or of
       size zero always is; nothing created, handle register gets the empty handle. -/
   | allocFail (k size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool)
@@ -277,14 +283,14 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
 inductive CtrlStep (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (j : Nat) (t : TCtl) : Ev → TCtl → Prop where
   | recv (m : Message) : CtrlStep x code hw c j t (.recv c m) t
   | tickOwed {p : Pending} :
-      t.owed = some p → p.ticked = false → x.uarchAt j p.cell = p.w →
+      t.owed = some p → p.ticked = false →
       CtrlStep x code hw c j t (.tick c (hw.dur p.ins p.w p.view) p.ins.readsArrival)
         { t with owed := some { p with ticked := true } }
   | tickSilent {dm w : Nat} {ins : Instr} {t1 : TCtl} :
       t.owed = none → code.instr (t.atJoin code.joinAt).pc = some ins →
       Silent x hw.hash c j (t.atJoin code.joinAt) ins t1 → x.DomainAt c j dm →
-      CtrlStep x code hw c j t (.tick c (hw.dur ins w ((t.atJoin code.joinAt).view ins)) ins.readsArrival)
-        { t1 with owed := some ⟨ins, t.view ins, t.touchOf t1 ins, hw.timingCell dm, w, true⟩ }
+      CtrlStep x code hw c j t (.tick c (hw.dur ins w ((t.atJoin code.joinAt).view x j ins)) ins.readsArrival)
+        { t1 with owed := some ⟨ins, t.view x j ins, t.touchOf x j t1 ins, hw.timingCell dm, w, true⟩ }
   | tickAny {d : Nat} {rd : Bool} :
       CtrlStep x code hw c j t (.tick c d rd) t
   | touchOwed {p : Pending} :
@@ -295,10 +301,11 @@ inductive CtrlStep (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (j : Nat) (
       CtrlStep x code hw c j t (.touch c cell w) t
   | emit {dm w : Nat} {ins : Instr} {e : Ev} {t1 : TCtl} :
       t.owed = none → code.instr (t.atJoin code.joinAt).pc = some ins →
-      Emits x hw (fun ins' => hw.dur ins' w ((t.atJoin code.joinAt).view ins')) c j (t.atJoin code.joinAt) ins e t1 →
+      Emits x hw (fun ins' => hw.dur ins' w ((t.atJoin code.joinAt).view x j ins')) c j (t.atJoin code.joinAt) ins e t1
+        →
       x.DomainAt c j dm →
       CtrlStep x code hw c j t e
-        { t1 with owed := some ⟨ins, t.view ins, t.touchOf t1 ins, hw.timingCell dm, w, false⟩ }
+        { t1 with owed := some ⟨ins, t.view x j ins, t.touchOf x j t1 ins, hw.timingCell dm, w, false⟩ }
   | specStep {pc n cell w ds : Nat} {sc : List TChoice} :
       t.owed = none → pc = t.pc →
       CtrlStep x code hw c j t (.spec c pc n cell w sc ds) t
@@ -340,7 +347,7 @@ inductive CtrlFold (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → 
   | silent {j dm w : Nat} {ins : Instr} {t1 u : TCtl} {evs : List (Nat × Ev)} {t : TCtl} :
       t.owed = none → code.instr (t.atJoin code.joinAt).pc = some ins →
       Silent x hw.hash c j (t.atJoin code.joinAt) ins t1 → x.DomainAt c j dm →
-      CtrlFold x code hw c { t1 with owed := some ⟨ins, t.view ins, t.touchOf t1 ins,
+      CtrlFold x code hw c { t1 with owed := some ⟨ins, t.view x j ins, t.touchOf x j t1 ins,
         hw.timingCell dm, w, false⟩ } evs u →
       CtrlFold x code hw c t evs u
   | cons {t t' u : TCtl} {j : Nat} {e : Ev} {evs : List (Nat × Ev)} :

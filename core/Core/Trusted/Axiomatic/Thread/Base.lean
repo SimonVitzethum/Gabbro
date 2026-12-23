@@ -11,32 +11,6 @@ registers and handles of the control, the values reads return, the handles a
 @[expose] public section
 namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
-/-- What an executed instruction still owes: its tick, which charges the duration the instruction takes from
-    the state `w` of the timing cell `cell` of its context's domain (the state the cell has when the tick
-    comes), and then its touch, which changes that state; `ticked` once the tick has come. -/
-structure Pending where
-  ins : Instr
-  view : View
-  touch : Touch
-  cell : Nat
-  w : Nat
-  ticked : Bool
-/-- The control of one context in B: its address and registers; a message register holds the event
-    index of an answer together with the answer. -/
-structure TCtl where
-  pc : Nat
-  reg : Reg → Nat
-  cap : Reg → Handle
-  msg : Reg → Option (Nat × Message)
-  /-- The label of the value in each number register. -/
-  lab : Reg → Nat
-  capLab : Reg → Nat := fun _ => 0
-  msgLab : Reg → Nat := fun _ => 0
-  ctl : List (Nat × Nat) := []
-  /-- The number register holds the direct result of a release function. -/
-  rel : Reg → Bool
-  /-- What the last instruction owes while its tick or its touch has not come yet. -/
-  owed : Option Pending
 /-- The handle an empty handle register holds. -/
 def noHandle : Handle := ⟨0, 0, false⟩
 /-- The control after a domain switch, as A's `Ctl.cleared`: the next instruction, with every register empty. -/
@@ -66,6 +40,15 @@ def AdmissibleTCtl (code : Code) (ctl : Ctx → TCtl) : Prop :=
     or the canonical entry control. -/
 def RestartTCtlOk (code : Code) (c : Ctx) (t : TCtl) : Prop :=
   AdmissibleTCtlOne code c t ∨ t = TCtl.init code c
+/-- The control context `c` starts again with at the crash `i`: one it may restart with, the recorded one where the
+    execution records what the environment left (`Execution.free`). -/
+def Execution.RestartsAt (x : Execution) (code : Code) (c : Ctx) (i : Nat) (t : TCtl) : Prop :=
+  RestartTCtlOk code c t ∧ ∀ f, x.free i = some f → t = f.ctl c
+/-- An instruction without an event runs where the next event of its context is the first of `evs`: where the
+    execution records how many answers came between it and its tick, that many come first in `evs`. -/
+def Execution.LateAt (x : Execution) (evs : List (Nat × Ev)) : Prop :=
+  ∀ as j c d rd rest f, evs = as ++ (j, .tick c d rd) :: rest → (∀ p ∈ as, ∃ c' m, p.2 = .recv c' m) →
+    x.free j = some f → f.late = as.length
 /-- The address an access through handle register `k` and offset register `off` names, modulo `2 ^ 64`, as
     in A. -/
 def TCtl.addr (t : TCtl) (k off : Reg) : Nat := wrapLoc ((t.cap k).base + t.reg off)
@@ -75,30 +58,65 @@ def TCtl.touchAddr (t : TCtl) : Instr → Nat
   | .store k off .. => t.addr k off
   | .swap _ k off .. => t.addr k off
   | _ => 0
+/-- How the event `e` changes the handles context `c` holds, kept in the order machine A keeps them: the
+    handle of a cell it creates and a handle the program (`own`) passes to it come first, one an outside party
+    passes to it comes last, so it moves no handle the program picks by its place, a handle it loses is dropped,
+    a handle it protects changes in place, its end or a crash drops every handle, and a context that forces another
+    out takes its handles before its own. -/
+def heldStep (c : Ctx) (own : List Ctx) (hs : List Handle) : Ev → List Handle
+  | .alloc c' base _ gen .. => if c' = c then ⟨base, gen, true⟩ :: hs else hs
+  | .allocFresh c' base _ gen .. => if c' = c then ⟨base, gen, true⟩ :: hs else hs
+  | .resetDev c' => if c' = c then [] else hs
+  | .free c' h _ _ => if c' = c then hs.filter fun h' => h' ≠ h else hs
+  | .grant c' d h _ _ => if d = c then if c' ∈ own then h :: hs else hs ++ [h] else if c' = c then hs.filter fun h' =>
+    h' ≠ h else hs
+  | .quarantine c' h .. => if c' = c then hs.filter fun h' => h' ≠ h else hs
+  | .revoke c' h .. => if c' = c then hs.filter fun h' => h' ≠ h else hs
+  | .protect c' h .. => if c' = c then hs.map fun h' =>
+      if h'.base = h.base ∧ h'.gen = h.gen then { h' with write := false } else h'
+      else hs
+  | .share c' d h _ => if d = c then if c' ∈ own then h :: hs else hs ++ [h] else hs
+  | .endCtx c' .. => if c' = c then [] else hs
+  | .switchDomain c' _ .. => if c' = c then [] else hs
+  | .crash => []
+  | .crashWarm => []
+  | .preempt c₀ c' hs' .. => if c' = c then [] else if c₀ = c then hs' ++ hs else hs
+  | _ => hs
+/-- The contexts of the program after `e`: context `0` and every context spawned since the last crash. -/
+def ownStep (own : List Ctx) : Ev → List Ctx
+  | .spawn _ c _ => c :: own
+  | .crash | .crashWarm => [0]
+  | _ => own
+/-- The handles context `c` holds before event `n`, in order: the events before `n` applied in the order of
+    their indices, the order in which the run takes them. A `pick` reads its handle from this list. -/
+def Execution.heldList (x : Execution) (c : Ctx) (n : Nat) : List Handle :=
+  (((List.range n).filterMap x.event).foldl (fun p e => (ownStep p.1 e, heldStep c p.1 p.2 e)) ([0], [])).2
 /-- What an instruction reaches besides its memory access, as in A: cell bases by handle (a nonce cell and a wrap
-destination included) and entries of the bookkeeping by number. -/
-def TCtl.cellBases (t : TCtl) : Instr → List Nat
-  | .free k | .quarantine k | .revoke k | .erase k | .persist k => [(t.cap k).base]
-  | .protect k => [(t.cap k).base]
-  | .grant k dst _ | .share k dst => [(t.cap k).base, t.reg dst]
-  | .pick _ i => [t.reg i]
+destination included), the extent it works on as recorded before event `i`, and bookkeeping entries by number. -/
+def TCtl.cellBases (t : TCtl) (x : Execution) (i : Nat) : Instr → List Nat
+  | .free k | .quarantine k | .revoke k | .erase k | .persist k | .protect k =>
+      [(t.cap k).base, (x.cellsAt i (t.cap k).base).elim 0 Prod.fst]
+  | .grant k dst _ | .share k dst => [(t.cap k).base, (x.cellsAt i (t.cap k).base).elim 0 Prod.fst, t.reg dst]
+  | .preempt c => [t.reg c, (x.heldList (t.reg c) i).length]
+  | .pick _ r => [t.reg r]
   | .load _ k .. | .store k .. | .swap _ k .. => [(t.cap k).base]
   | .ctEq _ a b => [(t.cap a).base, (t.cap b).base]
   | .crypto key nonce _ _ => (t.cap key).base :: nonce.toList.map fun n => (t.cap n).base
   | .wrap key dest => [(t.cap key).base, (t.cap dest).base]
   | .mac _ key _ _ => [(t.cap key).base]
   | .ask q | .take _ q => [t.reg q]
-  | .spawn _ c _ | .join c | .preempt c => [t.reg c]
+  | .spawn _ c _ | .join c => [t.reg c]
   | _ => []
 /-- The payload of the answer an instruction took, seen from the control after it, as in A. -/
 def TCtl.takenPayload (t' : TCtl) : Instr → Nat
   | .take m _ => ((t'.msg m).map (·.2.payload)).getD 0
   | _ => 0
-/-- What an instruction shows the hardware before it executes from the control `t`. -/
-def TCtl.view (t : TCtl) (ins : Instr) : View := ⟨t.pc, t.reg, t.touchAddr ins, t.cellBases ins⟩
+/-- What an instruction at event `i` shows the hardware before it executes from the control `t`. -/
+def TCtl.view (t : TCtl) (x : Execution) (i : Nat) (ins : Instr) : View :=
+  ⟨t.pc, t.reg, t.touchAddr ins, t.cellBases x i ins⟩
 /-- What an instruction executed from `t` to `t'` shows the timing state. -/
-def TCtl.touchOf (t t' : TCtl) (ins : Instr) : Touch :=
-  ⟨t.pc, t'.pc, t.touchAddr ins, t.reg, t'.reg, t.cellBases ins, t'.takenPayload ins⟩
+def TCtl.touchOf (t : TCtl) (x : Execution) (i : Nat) (t' : TCtl) (ins : Instr) : Touch :=
+  ⟨t.pc, t'.pc, t.touchAddr ins, t.reg, t'.reg, t.cellBases x i ins, t'.takenPayload ins⟩
 /-- The next address. -/
 def TCtl.next (t : TCtl) : TCtl := { t with pc := t.pc + 1 }
 /-- The control after protecting handle register `k`: continue at the next address, and every
@@ -113,9 +131,9 @@ def TCtl.protectNext (t : TCtl) (k : Reg) : TCtl :=
 def TCtl.put (t : TCtl) (r : Reg) (v lb : Nat) : TCtl :=
   { t with reg := fun q => if q = r then v % 2 ^ 64 else t.reg q, lab := fun q => if q = r then lb else t.lab q,
            rel := fun q => if q = r then false else t.rel q }
-/-- Put the result `v` of a release function into a number register. -/
-def TCtl.putRel (t : TCtl) (r : Reg) (v lb : Nat) : TCtl :=
-  { t.put r v lb with rel := fun q => if q = r then true else t.rel q }
+/-- Put the result `v` of a release function (where `rel` says so) into a number register. -/
+def TCtl.putRel (t : TCtl) (r : Reg) (v lb : Nat) (rel : Bool := true) : TCtl :=
+  { t.put r v lb with rel := fun q => if q = r then rel else t.rel q }
 /-- The label of the open control: every branch not yet joined. -/
 def TCtl.ctlLab (t : TCtl) : Nat := t.ctl.foldl (fun a e => a ||| e.1) 0
 /-- The control after a branch on `r` to `k`: the branch's label opens on the control. -/
@@ -132,11 +150,11 @@ def cellKindOf : Nat → CellKind
   | _ => .nonce
 /-- The answer index an event at `i` of context `c` names for the authorising question register `a`: none
     when no register is named; otherwise the newest answer to `a`'s question received before `i` since the
-    last crash, taken by the event itself, or a phantom index `k > i` when there is no such answer (every
+    last crash, taken by the event itself, or the phantom index `i + 1` when there is no such answer (every
     receipt before `i` has a crash between it and `i`), so an effect citing a missing answer fails currency
-    visibly: `Current` at `k` would need `Hb x k i`, impossible for `k > i`. Any `k > i` qualifies (the
-    reading takes the index just past the citing event), and the phantom form is stable under extension.
-    An answer is used where it is read. -/
+    visibly: `Current` there would need `Hb x (i + 1) i`, which is impossible. One index, as the reading takes it: a
+    choice of the index would be one that no event of A has and that no adversary is seen to make. The phantom
+    form is stable under extension. An answer is used where it is read. -/
 def AuthIdx (x : Execution) (c : Ctx) (i : Nat) (t : TCtl) (a : Option Reg) (j : Option Nat) : Prop :=
   match a with
   | none => j = none
@@ -144,7 +162,7 @@ def AuthIdx (x : Execution) (c : Ctx) (i : Nat) (t : TCtl) (a : Option Reg) (j :
     (∃ k msg, j = some k ∧ x.event k = some (.recv c msg) ∧ msg.qid = t.reg q ∧ Hb x k i ∧ ¬ x.CrashBetween k i ∧
       ∀ k' msg', x.event k' = some (.recv c msg') → msg'.qid = t.reg q → Hb x k' i → ¬ x.CrashBetween k' i →
         k' = k ∨ Hb x k' k) ∨
-    (∃ k, j = some k ∧ i < k ∧ ∀ k' msg, x.event k' = some (.recv c msg) → msg.qid = t.reg q → Hb x k' i →
+    (j = some (i + 1) ∧ ∀ k' msg, x.event k' = some (.recv c msg) → msg.qid = t.reg q → Hb x k' i →
       x.CrashBetween k' i)
 /-- The value a read of word `l` returns: the value of the update it reads from (zero for an allocation or
     erasure), or the start word `x.seedVal l` when it names none. -/
@@ -159,7 +177,7 @@ def Ev.stores : Ev → List (Nat × Nat)
 /-- The event `e` names the update `w` as a source of what it reads: a read access, a comparison or a nonce. -/
 def Ev.ReadsFrom : Ev → Nat → Prop
   | .access _ ev _ _, w => ev.rf = some w
-  | .ctEq _ _ _ _ fa fb, w => fa = some w ∨ fb = some w
+  | .ctEq _ _ _ _ fa fb _, w => fa = some w ∨ fb = some w
   | .crypto _ _ _ _ _ _ nf, w => nf = some w
   | _, _ => False
 /-- The value `v` of the word `l` read at event `i` from the update `w` the event records, by an instruction
@@ -171,32 +189,6 @@ def ReadsAt (x : Execution) (i l : Nat) : Option Nat → Nat → Prop
   | some w, v => x.Updates w l ∧ x.UpdateValue w l v ∧ w < i ∧ ¬ Hb x i w ∧ x.Survives w l i ∧
       ∀ u, x.Updates u l → Hb x w u → Hb x u i → ¬ x.SurelySurvives u l i
   | none, v => v = x.seedVal l ∧ ∀ u, x.Updates u l → Hb x u i → ¬ x.SurelySurvives u l i
-/-- How the event `e` changes the handles context `c` holds, kept in the order machine A keeps them: the
-    handle of a cell it creates and a handle granted or shared to it come first, a handle it loses is dropped,
-    a handle it protects changes in place, its end or a crash drops every handle, and a context that forces another
-    out takes its handles after its own. -/
-def heldStep (c : Ctx) (hs : List Handle) : Ev → List Handle
-  | .alloc c' base _ gen .. => if c' = c then ⟨base, gen, true⟩ :: hs else hs
-  | .allocFresh c' base _ gen .. => if c' = c then ⟨base, gen, true⟩ :: hs else hs
-  | .resetDev c' => if c' = c then [] else hs
-  | .free c' h _ _ => if c' = c then hs.filter fun h' => h' ≠ h else hs
-  | .grant c' d h _ _ => if d = c then h :: hs else if c' = c then hs.filter fun h' => h' ≠ h else hs
-  | .quarantine c' h .. => if c' = c then hs.filter fun h' => h' ≠ h else hs
-  | .revoke c' h .. => if c' = c then hs.filter fun h' => h' ≠ h else hs
-  | .protect c' h .. => if c' = c then hs.map fun h' =>
-      if h'.base = h.base ∧ h'.gen = h.gen then { h' with write := false } else h'
-      else hs
-  | .share _ d h _ => if d = c then h :: hs else hs
-  | .endCtx c' .. => if c' = c then [] else hs
-  | .switchDomain c' _ .. => if c' = c then [] else hs
-  | .crash => []
-  | .crashWarm => []
-  | .preempt c₀ c' hs' .. => if c' = c then [] else if c₀ = c then hs ++ hs' else hs
-  | _ => hs
-/-- The handles context `c` holds before event `n`, in order: the events before `n` applied in the order of
-    their indices, the order in which the run takes them. A `pick` reads its handle from this list. -/
-def Execution.heldList (x : Execution) (c : Ctx) (n : Nat) : List Handle := ((List.range n).filterMap x.event).foldl
-  (heldStep c) []
 /-- How an event changes the locks held (the first fold) and the tickets with their next numbers (the second), as A
 records them. A release clears a lock only when the releasing context is the one the fold holds for that lock. -/
 def lockStep (lk : Nat → Option (Ctx × Nat)) : Ev → Nat → Option (Ctx × Nat)

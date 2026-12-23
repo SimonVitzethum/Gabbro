@@ -29,7 +29,7 @@ theorem agree_spatial {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.
     (hres : ∀ snap : Snap, .restore snap ∉ run) :
     Spatial (readX dom dR run) := by
   refine ⟨⟨fun i hd e a d he => ?_, fun i hd e he => ?_⟩,
-    fun i c a b dur fa fb he hx hhx => ?_⟩
+    fun i c a b dur fa fb told he hx hhx => ?_⟩
   · obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
     have hms := allSteps_at h hk
     generalize run[i] = r at hstep hms
@@ -209,7 +209,7 @@ theorem agree_spatial {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.
         rw [hgen]
     generalize run[i] = r at hstep hms
     cases r with
-    | ctEq c' a' b' d' =>
+    | ctEq c' a' b' d' t' =>
       cases hstep
       obtain ⟨hua, hub, hpa, hpb⟩ := hms
       rcases hhx with rfl | rfl
@@ -220,20 +220,21 @@ theorem agree_spatial {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.
 /-- Every comparison of the reading of a run whose comparisons take the declared duration takes it. -/
 theorem agree_constTime {d : Option Nat} {dom : Ctx → Domain} {run : Run}
     (h : Gabbro.Core.Ref.ConstTime d (State.empty dom dR) run) : Gabbro.Core.Axiomatic.ConstTime (readX dom dR run) d := by
-  intro i c a b dur fa fb n he hn
+  intro i c a b dur fa fb told n he hn
   obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
   have h' := allSteps_at h hk
   generalize run[i] = r at hstep h'
   cases r with
-  | ctEq c' a' b' dur' =>
+  | ctEq c' a' b' dur' t' =>
     cases hstep
     exact h' n hn
   | _ => cases hstep
 
 /-- Every send of the reading of a run without downward flow is a release or keeps its label within its
     channel. -/
-theorem agree_noDownFlow {dom : Ctx → Domain} {run : Run}
-    (h : Gabbro.Core.Ref.NoDownFlow (State.empty dom dR) run) : Gabbro.Core.Axiomatic.NoDownFlow (readX dom dR run) := by
+theorem agree_noDownFlow {chan : Nat → Nat} {dom : Ctx → Domain} {run : Run}
+    (h : Gabbro.Core.Ref.NoDownFlow chan (State.empty dom dR) run) :
+    Gabbro.Core.Axiomatic.NoDownFlow (readX dom dR run) chan := by
   intro i c m ch rel a he
   obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
   have h' := allSteps_at h hk

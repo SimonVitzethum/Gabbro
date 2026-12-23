@@ -172,7 +172,7 @@ theorem sbEx_hb_cases {i j : Nat} (h : Hb sbEx i j) :
           | inr h2 => exact Or.inr ⟨h1.1, h2.2⟩
 
 theorem sbEx_wellFormed : sbEx.WellFormed := by
-  refine ⟨sbEx_domain, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨sbEx_domain, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i j e1 e2 hpo hev1 hev2
     cases sbEx_po_cases hpo with
     | inl hp =>
@@ -250,6 +250,10 @@ theorem sbEx_wellFormed : sbEx.WellFormed := by
         | inr hp => obtain ⟨rfl, rfl⟩ := hp; decide
     | sw hsw => exact (sbEx_sw_false hsw).elim
     | trans _ _ ih1 ih2 => exact Nat.lt_trans ih1 ih2
+  · intro i j h
+    change (i = 0 ∧ j = 1) ∨ (i = 2 ∧ j = 3) at h
+    change i < 4 ∧ j < 4
+    omega
 
 theorem sbEx_rf_false {w r : Nat} (h : Rf sbEx w r) : False := by
   obtain ⟨h1, e1, a1, d1, hev, hrf⟩ := h

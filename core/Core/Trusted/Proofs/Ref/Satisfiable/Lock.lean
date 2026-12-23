@@ -59,7 +59,7 @@ theorem lockRun_erfuellbar : ABundle lockDecl hwZero (State.empty fun _ => 0) lo
     · intro i j _ _ dest _ _ ev _ _ hi
       have hlt : i < 10 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> simp only [lockRun] at hi <;> cases hi
-    · intro i j _ _ dest _ a b _ hi
+    · intro i j _ _ dest _ a b _ _ hi
       have hlt : i < 10 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> simp only [lockRun] at hi <;> cases hi
     · intro i j _ _ dest _ via hi
@@ -75,9 +75,9 @@ theorem lockRun_erfuellbar : ABundle lockDecl hwZero (State.empty fun _ => 0) lo
     protocolsKept_none, ?_⟩
   all_goals (try refine leakFree_of_all ?_)
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
-  all_goals (first | exact True.intro | intro _hcoh)
+  all_goals (first | exact True.intro | exact releasesDeclared_of_quiet rfl | intro _hcoh)
   all_goals (try refine leakFree_of_all ?_)
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
-  all_goals exact True.intro
+  all_goals first | exact True.intro | exact releasesDeclared_of_quiet rfl
 
 end Gabbro.Core.Ref

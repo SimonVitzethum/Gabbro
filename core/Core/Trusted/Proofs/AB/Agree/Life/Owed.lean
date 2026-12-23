@@ -61,7 +61,7 @@ theorem touches_read {s : State} {evs : List Ev} {r : Step} {l : Nat} (h : (read
     r.Touches l := by
   rcases h with ⟨c, h, h1 | ⟨d, a, shp, h1⟩ | ⟨d, shp, h1⟩, hl⟩ | h | h
   · cases r with
-    | ctEq c' a b dur =>
+    | ctEq c' a b dur t =>
       rcases h1.2 with rfl | rfl
       · exact Or.inr (Or.inl (Or.inl hl.symm))
       · exact Or.inr (Or.inl (Or.inr hl.symm))
@@ -83,7 +83,7 @@ theorem touches_read {s : State} {evs : List Ev} {r : Step} {l : Nat} (h : (read
     obtain ⟨_, _, rfl, _⟩ := h1
     exact Or.inl ⟨_, rfl, hl⟩
   · cases r with
-    | ctEq c' a b dur => exact Or.inr (Or.inl h)
+    | ctEq c' a b dur t => exact Or.inr (Or.inl h)
     | crypto c' key n p al d =>
       cases n with
       | none => exact absurd h (fun h => h)

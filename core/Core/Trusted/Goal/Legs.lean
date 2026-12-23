@@ -91,6 +91,8 @@ structure CodeModel where
       loader delivers every declared start unchanged with the free entry controls. -/
   loadFree : Code → (Ctx → Domain) → Option (Nat × Nat) → (Loc → Nat) →
     Option (State × (Ctx → Ctl)) := Gabbro.Core.Ref.canonicalLoaderFreeCtl
+  /-- The memory the image of a program keeps for itself, with base and size, which its file asks the loader for. -/
+  ownMemory : String → Option (Nat × Nat) := fun _ => none
 
 /-- The memory faults of the run `es` stay within the envelope the text declares: at most `k` words fault, each as often
     as it likes. A text without an envelope selects row 3, so its runs have no fault. -/
@@ -98,4 +100,6 @@ def WithinEnvelope (d : Decl) (es : List (Option CEv)) : Prop :=
   ∀ k pt, d.faults = some (k, pt) → ∃ ls : List Nat, ls.length ≤ k ∧ ∀ l v, some (.env (.fault l v)) ∈ es → l ∈ ls
 /-- `WithinEnvelope` for an execution of B. -/
 def WithinEnvelopeB (d : Decl) (x : Execution) : Prop := ∀ k pt, d.faults = some (k, pt) → x.FaultsAtMost k
+/-- The executions of `E` within the envelope `d` declares: what the legs over a set of executions of B range over. -/
+def InEnvelopeB (d : Decl) (E : Execution → Prop) : Execution → Prop := fun x => E x ∧ WithinEnvelopeB d x
 end Gabbro.Core.Goal

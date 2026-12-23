@@ -31,25 +31,26 @@ theorem created_hb_of_holds {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
   · exact ⟨s, size, o, lb, kd, p, Or.inl ⟨c, du, ly, shp, hes⟩, hsi⟩
   · exact ⟨s, size, o, lb, kd, p, Or.inr ⟨c, du, ly, shp, content, hes⟩, hsi⟩
   · obtain ⟨cap, a', _, hrs, hcap⟩ := run_grant_of hes
-    obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := created_hb hR (s + 1) s (Nat.lt_succ_self s) _ cap hrs rfl
+    obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := created_hb hR (s + 1) s (Nat.lt_succ_self s) _ cap hrs rfl id
     rw [show cap.loc = h.base from congrArg Handle.base hcap, show cap.gen = h.gen from congrArg Handle.gen hcap] at hcr
     exact ⟨a0, size, o, lb, kd, p, hcr, Hb.trans hb hsi⟩
   · obtain ⟨cap, _, hrs, hcap⟩ := run_share_of hes
-    obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := created_hb hR (s + 1) s (Nat.lt_succ_self s) _ cap hrs rfl
+    obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := created_hb hR (s + 1) s (Nat.lt_succ_self s) _ cap hrs rfl id
     rw [show cap.loc = h.base from congrArg Handle.base hcap, show cap.gen = h.gen from congrArg Handle.gen hcap] at hcr
     exact ⟨a0, size, o, lb, kd, p, hcr, Hb.trans hb hsi⟩
   · obtain ⟨via, hrs, hvia⟩ := run_protect_of hes
-    obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := created_hb hR (s + 1) s (Nat.lt_succ_self s) _ via hrs rfl
+    obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := created_hb hR (s + 1) s (Nat.lt_succ_self s) _ via hrs rfl id
     rw [show via.loc = h.base from (congrArg Handle.base hvia).trans hb0,
       show via.gen = h.gen from (congrArg Handle.gen hvia).trans hg0] at hcr
     exact ⟨a0, size, o, lb, kd, p, hcr, Hb.trans hb hsi⟩
 theorem toCellKind_key {k : Kind} {e : Bool} (h : toCellKind k e = .key) : k = .key := by
   cases e <;> cases k <;> first | rfl | cases h
 /-- A cell A keeps at `τ` with a generation matching a creation B finds was created with A's kind. -/
-theorem created_kind {dom : Ctx → Domain} {run : Run}
+theorem created_kind_purpose {dom : Ctx → Domain} {run : Run}
     (hres : ∀ snap : Snap, Step.restore snap ∉ run) {τ : Nat} (hτ : τ ≤ run.length) {base : Loc} {cell : Cell}
     (hc : ((State.empty dom dR).after (run.take τ)).cells base = some cell) {n size o lb : Nat} {k : CellKind} {p : Nat}
-    (hcr : (readX dom dR run).Created n base size cell.gen o lb k p) : k = toCellKind cell.kind cell.exec := by
+    (hcr : (readX dom dR run).Created n base size cell.gen o lb k p) :
+    k = toCellKind cell.kind cell.exec ∧ p = cell.purpose := by
   obtain ⟨n', c', du', shp', hn', he'⟩ := cells_created_kind dom run hres τ hτ base cell hc
   rcases hcr with ⟨c'', du'', ly'', shp'', he⟩ | ⟨c'', du'', ly'', shp'', cv'', he⟩
   · by_cases hnn : n = n'
@@ -58,8 +59,8 @@ theorem created_kind {dom : Ctx → Domain} {run : Run}
       · have h2 : (readRun (State.empty dom dR) [] run)[n]? = _ := he
         rw [he'] at h2
         injection h2 with h
-        injection h with _ _ _ _ _ _ hk
-        exact hk.symm
+        injection h with _ _ _ _ _ _ hk hp
+        exact ⟨hk.symm, hp.symm⟩
       · have h2 : (readRun (State.empty dom dR) [] run)[n]? = _ := he
         rw [he'] at h2
         cases h2
@@ -75,11 +76,18 @@ theorem created_kind {dom : Ctx → Domain} {run : Run}
       · have h2 : (readRun (State.empty dom dR) [] run)[n]? = _ := he
         rw [he'] at h2
         injection h2 with h
-        injection h with _ _ _ _ _ _ hk
-        exact hk.symm
+        injection h with _ _ _ _ _ _ hk hp
+        exact ⟨hk.symm, hp.symm⟩
     · rcases he' with he' | ⟨cv', he'⟩
       · exact (reading_freshGen _ run dom hres n n' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ cv'' (fun _ => 0) hnn (Or.inr he) (Or.inl he')).elim
       · exact (reading_freshGen _ run dom hres n n' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ cv'' cv' hnn (Or.inr he) (Or.inr he')).elim
+
+/-- The kind of a cell is the kind its creation gave it. -/
+theorem created_kind {dom : Ctx → Domain} {run : Run}
+    (hres : ∀ snap : Snap, Step.restore snap ∉ run) {τ : Nat} (hτ : τ ≤ run.length) {base : Loc} {cell : Cell}
+    (hc : ((State.empty dom dR).after (run.take τ)).cells base = some cell) {n size o lb : Nat} {k : CellKind} {p : Nat}
+    (hcr : (readX dom dR run).Created n base size cell.gen o lb k p) : k = toCellKind cell.kind cell.exec :=
+  (created_kind_purpose hres hτ hc hcr).1
 
 theorem apply_nonces_mono {x : (Loc × Nat) × Nat} (s : State) (r : Step) (hr : ∀ snap : Snap, r ≠ .restore snap) (h : x ∈ s.noncesSeen) :
     x ∈ (Step.apply s r).noncesSeen := by
@@ -197,11 +205,11 @@ theorem run_wrap_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {key 
 theorem key_created {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {i : Nat} {r : Step} {key : Cap} (hr : run[i]? = some r) (hu : r.capUsed = some key) {cell : Cell}
     (hcell : ((State.empty dom dR).after (run.take i)).cells key.loc = some cell) (hkind : cell.kind = .key)
-    (hpos : 0 < cell.size) :
+    (hpos : 0 < cell.size) (hnr : ¬ Reclaiming ((State.empty dom dR).after (run.take i)) r := by exact id) :
     ∃ n size owner label, (readX dom dR run).Created n (toHandle key).base size (toHandle key).gen owner label .key
       cell.purpose ∧ 0 < size := by
   have hil : i < run.length := (List.getElem?_eq_some_iff.mp hr).1
-  obtain ⟨_, cell', hcell', _, hgen⟩ := usable_of_use hR hr hu
+  obtain ⟨_, cell', hcell', _, hgen⟩ := usable_of_use hR hr hu hnr
   rw [hcell] at hcell'
   cases hcell'
   obtain ⟨n', c', du', shp', _, he'⟩ := cells_created_kind dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) i (Nat.le_of_lt hil) key.loc cell hcell

@@ -35,12 +35,50 @@ theorem agree_clauses {dom : Ctx → Domain} {run : Run} (h : ClausesHold (State
     exact h'
   | _ => cases hstep
 
+/-- What the reading of a run reveals, the run reveals, step by step. -/
+theorem agree_reveals {dom : Ctx → Domain} {run : Run} {reveal : Ctx → Nat}
+    (h : ∀ c i j, (∀ k, i ≤ k → k < j → run[k]? ≠ some .crash ∧ run[k]? ≠ some .crashWarm) →
+      ((List.range run.length).countP fun k => decide (i ≤ k ∧ k < j) && (run[k]?).any (Step.tells c)) ≤ reveal c)
+    (c : Ctx) (i j : Nat) (hc : ∀ k, i ≤ k → k < j →
+      (readX dom dR run).event k ≠ some .crash ∧ (readX dom dR run).event k ≠ some .crashWarm) :
+    ((List.range (readX dom dR run).size).countP fun k => decide (i ≤ k ∧ k < j) &&
+      ((readX dom dR run).event k).any fun e => match e with
+        | .ctEq c' _ _ _ _ _ (some _) => c' == c
+        | _ => false) ≤ reveal c := by
+  have hsize : (readX dom dR run).size = run.length := by
+    refine (readRun_length (State.empty dom dR) [] run).trans ?_
+    rw [List.length_nil, Nat.zero_add]
+  have hstep : ∀ k, (hk : k < run.length) → ∃ evs s, (readX dom dR run).event k = some (readStep s evs run[k]) := by
+    intro k hk
+    have hk' : k < (readRun (State.empty dom dR) [] run).length := Nat.lt_of_lt_of_eq hk hsize.symm
+    obtain ⟨_, hs⟩ := reading_at (List.getElem?_eq_getElem hk')
+    exact ⟨_, _, (List.getElem?_eq_getElem hk').trans (congrArg some hs)⟩
+  rw [hsize]
+  refine Nat.le_trans (Nat.le_of_eq (List.countP_congr fun k hk => ?_)) (h c i j fun k h1 h2 => ?_)
+  · have hlt := List.mem_range.mp hk
+    obtain ⟨evs, s, he⟩ := hstep k hlt
+    rw [he, List.getElem?_eq_getElem hlt]
+    generalize run[k] = r
+    cases r with
+    | ctEq c' a b d t => cases t <;> exact Iff.rfl
+    | _ => exact Iff.rfl
+  · by_cases hlt : k < run.length
+    · obtain ⟨evs, s, he⟩ := hstep k hlt
+      have h3 := hc k h1 h2
+      rw [he] at h3
+      rw [List.getElem?_eq_getElem hlt]
+      refine ⟨fun h4 => h3.1 ?_, fun h4 => h3.2 ?_⟩ <;> rw [Option.some.inj h4] <;> rfl
+    · rw [List.getElem?_eq_none_iff.mpr (Nat.le_of_not_lt hlt)]
+      exact ⟨nofun, nofun⟩
+
 /-- Every release of the reading of a run that releases only where it declares is declared. -/
 theorem agree_releases {decl : Decl} {dom : Ctx → Domain} {run : Run}
-    (h : ReleasesDeclared decl (State.empty dom dR) run) : (readX dom dR run).ReleasesDeclared decl.release := by
-  intro i c m ch a he
+    (h : ReleasesDeclared decl (State.empty dom dR) run) : (readX dom dR run).ReleasesDeclared decl.release decl.reveal := by
+  refine ⟨fun i c m ch a he => ?_, fun c i j hc => ?_⟩
+  rotate_left
+  · exact agree_reveals h.2 c i j hc
   obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
-  have h' := allSteps_at h hk
+  have h' := allSteps_at h.1 hk
   generalize run[i] = r at hstep h'
   cases r with
   | send c' m' ch' rel a' =>
@@ -50,7 +88,7 @@ theorem agree_releases {decl : Decl} {dom : Ctx → Domain} {run : Run}
 
 /-- The reading of a run that keeps the declared reach keeps it. -/
 theorem agree_reach {decl : Decl} {dom : Ctx → Domain} {run : Run} (h : ReachKept decl (State.empty dom dR) run) :
-    (readX dom dR run).ReachKept decl.reach decl.outside := by
+    (readX dom dR run).ReachKept decl.reach decl.outside decl.channel decl.random := by
   intro i e he
   obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
   have h' := allSteps_at h hk

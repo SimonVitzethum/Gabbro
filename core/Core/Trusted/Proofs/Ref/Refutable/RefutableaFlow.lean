@@ -12,13 +12,13 @@ import Mathlib.Tactic.IntervalCases
 
 namespace Gabbro.Core.Ref
 
-theorem NoDownFlow_refutable : ∃ init run, ¬ NoDownFlow init run :=
+theorem NoDownFlow_refutable : ∃ init run, ¬ NoDownFlow (fun ch => ch) init run :=
   refNoDownFlowViolated
 
 /-- Flow confinement is independent: sending secret data on a public channel without a declared
     release violates it, while every other guarantee holds for the same run. -/
 theorem NoDownFlow_independent :
-    ∃ init run, ¬ NoDownFlow init run ∧ MemorySafe init run ∧ ToctouFree init run ∧ LeakFree init run ∧
+    ∃ init run, ¬ NoDownFlow (fun ch => ch) init run ∧ MemorySafe init run ∧ ToctouFree init run ∧ LeakFree init run ∧
       CryptoHygienic init run ∧ Erasure (fun _ => false) init run ∧ Confinement init run ∧ LockDiscipline init run ∧
       AskProvenance init run ∧ ConstTime (some 7) init run ∧ RaceFree init run ∧
       BudgetsMet (fun _ => none) init run ∧ Required init run ∧ CrashConsistent trivialDecl init run true ∧

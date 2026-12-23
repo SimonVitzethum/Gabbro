@@ -113,11 +113,15 @@ def Execution.bypassAt (x : Execution) : Nat → List (Ctx × Nat × Nat × Bool
     a cryptographic operation. -/
 def Ev.RfVisible (dur : Option (Nat × Nat)) (pre : List Ev) : Ev → Prop
   | .access _ ev _ _ => ev.kind ≠ .write → ev.rf = visibleUpdate dur pre ev.loc
-  | .ctEq _ a b _ fa fb => fa = visibleUpdate dur pre a.base ∧ fb = visibleUpdate dur pre b.base
+  | .ctEq _ a b _ fa fb _ => fa = visibleUpdate dur pre a.base ∧ fb = visibleUpdate dur pre b.base
   | .crypto _ _ nonce _ _ _ nf => nf = nonce.bind fun p => visibleUpdate dur pre p.1
   | _ => True
+/-- No answer reaches context `c` at `n`. -/
+def AtTick (x : Execution) (c : Ctx) (n : Nat) : Prop := ∀ m, x.event n ≠ some (.recv c m)
 /-- An instruction step of context `c` that produces no event but its tick; `n` is the index of the
-    context's next event, which is that tick in a run of A (or the size of the run). -/
+    context's next event: that tick, as always in a run of A, or an answer that reaches the context before it (or the
+    size of the run). An instruction that reads what arrived (`Instr.readsArrival`) reads at its tick: no answer comes
+    between (`AtTick`), or the events would not show whether it took the answer, in no order a run of A has. -/
 inductive Silent (x : Execution) (hashf : Nat → Nat → Nat) (c : Ctx) (n : Nat) (t : TCtl) : Instr → TCtl → Prop where
   | const (r : Reg) (v : Nat) : Silent x hashf c n t (.const r v) (t.put r v t.ctlLab).next
   | arith (o : ArithOp) (r a b : Reg) : Silent x hashf c n t (.arith o r a b) (t.put r (o.eval (t.reg a) (t.reg b))
@@ -128,16 +132,16 @@ inductive Silent (x : Execution) (hashf : Nat → Nat → Nat) (c : Ctx) (n : Na
   | take (m q : Reg) (j : Nat) (msg : Message) :
       x.event j = some (.recv c msg) → msg.qid = t.reg q → Hb x j n → ¬ x.CrashBetween j n →
       (∀ j' msg', x.event j' = some (.recv c msg') → msg'.qid = t.reg q → Hb x j' n → ¬ x.CrashBetween j' n →
-        j' = j ∨ Hb x j' j) →
+        j' = j ∨ Hb x j' j) → AtTick x c n →
       Silent x hashf c n t (.take m q) { t with
         msg := fun r => if r = m then some (j, msg) else t.msg r,
-        msgLab := fun r => if r = m then joinLabel (joinLabel (t.lab q) msg.label) t.ctlLab else t.msgLab r,
+        msgLab := fun r => if r = m then joinLabel (t.lab q) t.ctlLab else t.msgLab r,
         pc := t.pc + 1 }
   | takeNone (m q : Reg) :
-      (∀ j msg, x.event j = some (.recv c msg) → msg.qid = t.reg q → Hb x j n → x.CrashBetween j n) →
+      (∀ j msg, x.event j = some (.recv c msg) → msg.qid = t.reg q → Hb x j n → x.CrashBetween j n) → AtTick x c n →
       Silent x hashf c n t (.take m q) { t with
         msg := fun r => if r = m then none else t.msg r,
-        msgLab := fun r => if r = m then joinLabel (joinLabel (t.lab q) 0) t.ctlLab else t.msgLab r,
+        msgLab := fun r => if r = m then joinLabel (t.lab q) t.ctlLab else t.msgLab r,
         pc := t.pc + 1 }
   | hash (r a b : Reg) :
       Silent x hashf c n t (.hash r a b) (t.put r (hashf (t.reg a) (t.reg b)) (joinLabel (joinLabel (t.lab a) (t.lab b))
@@ -148,7 +152,7 @@ inductive Silent (x : Execution) (hashf : Nat → Nat → Nat) (c : Ctx) (n : Na
   | msgPayload (r m : Reg) :
       Silent x hashf c n t (.msgPayload r m) (t.put r ((t.msg m).elim 0 fun p => p.2.payload) (joinLabel (joinLabel
         ((t.msg m).elim 0 fun p => p.2.label) (t.msgLab m)) t.ctlLab)).next
-  | pick (k i : Reg) :
+  | pick (k i : Reg) : AtTick x c n →
       Silent x hashf c n t (.pick k i)
         { t with cap := fun r => if r = k then ((x.heldList c n)[t.reg i]?).getD noHandle else t.cap r, capLab := fun r
           => if r = k then joinLabel (joinLabel (t.lab i) t.ctlLab) (x.shapeAt n) else t.capLab r, pc := t.pc + 1 }
@@ -186,23 +190,24 @@ def _root_.Gabbro.Core.Ref.TChoice.FitsB (x : Execution) (code : Code) (hw : Hw)
   | .divStale _ _ => (∃ r a b, code.instr t.pc = some (.arith .div r a b) ∨
       code.instr t.pc = some (.arith .mod r a b)) ∧
       (hw.bufferSampling = true ∨ hw.specFollowsCode = false ∨ hw.divStaleSafe = false)
-/-- What may follow the end of a context in domain `dm` from control `t` before a crash: the tick and the touch
-    of its stop, once each, and answers that still arrive. The touch is the ended leg's: it reads
-    the control the context ends with cleared (`TCtl.cleared`, as A's `stop` hands over
+/-- What may follow the end (event `i`) of a context in domain `dm` from control `t` before a crash: the tick and the
+    touch of its stop, once each, and answers that still arrive. Stop runs at `i`: its time and what it reads are
+    those there, as of every instruction (`Pending`); its touch changes what it finds. The touch is the ended leg's: it
+    reads the control the context ends with cleared (`TCtl.cleared`, as A's `stop` hands over
     `l.cleared`), so what follows the end sees no register of the ended thread. -/
-def StopTail (x : Execution) (hw : Hw) (c : Ctx) (dm : Nat) (t : TCtl) (evs : List (Nat × Ev)) : Prop :=
+def StopTail (x : Execution) (hw : Hw) (c : Ctx) (dm i : Nat) (t : TCtl) (evs : List (Nat × Ev)) : Prop :=
   (∀ p ∈ evs, (∃ m, p.2 = .recv c m) ∨
-    p.2 = .tick c (hw.dur .stop (x.uarchAt p.1 (hw.timingCell dm)) (t.view .stop)) false ∨
+    p.2 = .tick c (hw.dur .stop (x.uarchAt i (hw.timingCell dm)) (t.view x i .stop)) false ∨
     p.2 = .touch c (hw.timingCell dm) (hw.touch (x.uarchAt p.1 (hw.timingCell dm)) .stop
-      (t.touchOf t.cleared .stop))) ∧
+      (t.touchOf x i t.cleared .stop))) ∧
   (∀ p ∈ evs, ∀ q ∈ evs, (∃ d r, p.2 = .tick c d r) → (∃ d r, q.2 = .tick c d r) → p.1 = q.1) ∧
   (∀ p ∈ evs, ∀ q ∈ evs, (∃ a b, p.2 = .touch c a b) → (∃ a b, q.2 = .touch c a b) → p.1 = q.1)
-/-- The ended leg over B's controls: what may follow the end of context `c` from control
+/-- The ended leg over B's controls: what may follow the end (event `i`) of context `c` from control
     `t` is `StopTail` from `t`, whose touch reads `t.cleared` — the ended thread's registers
-    are empty to everything after its end (a preempted thread is not ended here: it keeps
-    its control and resumes, and `undRegRead`'s row gate alone protects it). -/
-def Ended (x : Execution) (hw : Hw) (c : Ctx) (dm : Nat) (t : TCtl) (evs : List (Nat × Ev)) : Prop :=
-  StopTail x hw c dm t evs
+    are empty to everything after its end (a preempted thread runs no more either, but
+    keeps its control, and `undRegRead`'s row gate alone protects it). -/
+def Ended (x : Execution) (hw : Hw) (c : Ctx) (dm i : Nat) (t : TCtl) (evs : List (Nat × Ev)) : Prop :=
+  StopTail x hw c dm i t evs
 /-- `evs` lists the events of context `c` and the crashes with their indices, in happens-before order. -/
 def Execution.EventsOf (x : Execution) (c : Ctx) (evs : List (Nat × Ev)) : Prop :=
   (∀ i e, x.event i = some e → ((e.ctx = c ∧ e.ofHw = false) ∨ e = .crash ∨ e = .crashWarm) → (i, e) ∈ evs) ∧

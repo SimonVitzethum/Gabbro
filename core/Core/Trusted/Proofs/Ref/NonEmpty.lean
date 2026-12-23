@@ -12,6 +12,10 @@ import Mathlib.Tactic.IntervalCases
 
 namespace Gabbro.Core.Ref
 
+/-- A small purpose is no tag purpose. -/
+theorem not_tagPurpose {p : Nat} (h : p < 256) : ¬ TagPurpose p :=
+  Nat.not_le.mpr (Nat.lt_of_lt_of_le h (Nat.pow_le_pow_right (n := 2) (i := 8) Nat.two_pos (Nat.le_of_ble_eq_true rfl)))
+
 /-- The step is a requirement. -/
 def Step.isRequire : Step → Bool
   | .require .. => true
@@ -118,10 +122,10 @@ theorem refLeakFreeViolated : ∃ init steps, ¬ LeakFree init steps := by
   have h1 := h 1 endStep rfl
   simp only [leakFreeAt] at h1
   have hcap : Owes init [allocStep, endStep] 1 0 cap := .made (k := 0) (st := allocStep) (size := 1) rfl rfl rfl rfl
-  have hne := h1.1 cap hcap cell rfl (by rfl) rfl
+  have hne := h1.1 cap hcap cell rfl (by rfl) ⟨rfl, fun h => by change none = some _ at h; cases h⟩
   exact hne rfl
 
-theorem refNoDownFlowViolated : ∃ init steps, ¬ NoDownFlow init steps := by
+theorem refNoDownFlowViolated : ∃ init steps, ¬ NoDownFlow (fun ch => ch) init steps := by
   let step : Step := .send 0 { qid := 0, label := 1, payload := 5 } 0 false none
   let init : State := State.empty (fun _ => 0)
   refine ⟨init, [step], ?_⟩
@@ -160,7 +164,9 @@ theorem refErasureViolated : ∃ init steps, ¬ Erasure (fun _ => false) init st
   intro h
   simp only [erasureAt, SecretsErased] at h
   exact Bool.false_ne_true (h.1 7 secretCell rfl rfl (by decide)
-    (fun h => by cases h) 0 7 (List.mem_singleton_self _) (Nat.le_refl 7) (by decide))
+    (fun h => by cases h) (fun ⟨_, _, _, _, hu, _⟩ => List.not_mem_nil hu.1)
+    (fun ⟨_, _, _, hd, _⟩ => by cases hd) 0 7
+      (List.mem_singleton_self _) (Nat.le_refl 7) (by decide))
 
 theorem refConfinementViolated : ∃ init steps, ¬ Confinement init steps := by
   let cap : Cap := { loc := 7, gen := 0, write := true }

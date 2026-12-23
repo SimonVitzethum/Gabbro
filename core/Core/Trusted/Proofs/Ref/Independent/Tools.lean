@@ -22,7 +22,7 @@ def unitPageHw : Hw := { plainHw with pageWords := 1 }
 /-- The core legs of A: the guarantees of a run, declared releases, protocols and reach. The explicit forms
     in `RunGuaranteesExtra` follow from them (`Independent.Extra`). -/
 def aCoreList (decl : Decl) (hw : Hw) (init : State) (run : Run) : List Prop :=
-  [MemorySafe init run, ToctouFree init run, LeakFree init run, NoDownFlow init run, CryptoHygienic init run,
+  [MemorySafe init run, ToctouFree init run, LeakFree init run, NoDownFlow decl.channelLevel init run, CryptoHygienic init run,
    Erasure decl.outside init run, Confinement init run, LockDiscipline init run, AskProvenance init run,
    ConstTime decl.constDuration init run, RaceFree init run,
    BudgetsMet decl.budget init run, Required init run, CrashConsistent decl init run true, CrashImages decl init run true,
@@ -141,7 +141,7 @@ theorem raceFree_of_atomic {init : State} {run : Run} (h : run.all Step.raceSafe
     fun i f via cz e hi hf hfi _ => ?_⟩
   · rcases hr with ⟨_, _, e1, _, _, _, _, e2, _, _, hi, hj, _, ha, _, _⟩ | ⟨_, e, _, he, _⟩ |
       ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, _, _, hj, _⟩ | ⟨ri, _, _, _, _, _, _, hri, ht, _⟩ |
-      ⟨ri, _, _, hri, _, hw, _⟩ | ⟨_, _, _, _, _, hi7, _⟩ | ⟨_, _, _, _, _, _, _, hi8, _⟩ |
+      ⟨ri, _, _, hri, _, hw, _⟩ | ⟨_, _, _, _, _, _, hi7, _⟩ | ⟨_, _, _, _, _, _, _, hi8, _⟩ |
       ⟨ri9, _, _, _, hri9, ht9, _⟩ | ⟨_, _, _, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
       ⟨_, _, _, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, hi, hj, _, _, _, _⟩ |
       ⟨_, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, hi, hj, _, _, _, _⟩ |

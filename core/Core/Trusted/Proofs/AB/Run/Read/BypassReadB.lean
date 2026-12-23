@@ -337,7 +337,7 @@ theorem rfVisible_readStep (s : State) (pre : List Ev) (r : Step) : (readStep s 
     intro hk
     show (if ev.kind = .write then none else _) = _
     rw [if_neg hk]
-  | ctEq c a b d => exact ⟨rfl, rfl⟩
+  | ctEq c a b d t => exact ⟨rfl, rfl⟩
   | crypto c key nonce purpose algo d =>
     show (nonce.bind fun n => visibleUpdate s.durRegion pre n) =
       (nonce.map fun n => (n, s.word n)).bind fun p => visibleUpdate s.durRegion pre p.1

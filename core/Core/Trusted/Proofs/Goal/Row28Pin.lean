@@ -230,9 +230,10 @@ theorem row28Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
          repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem),
       by rw [blind28DsOs_rows]
          repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem),
-      hos⟩, hOut, hDev, by
+      hos⟩, hOut, hDev, (by
       rintro (⟨c, n, hn⟩ | ⟨l, n, hn⟩)
       · rw [hbudget c] at hn; cases hn
-      · rw [hhold l] at hn; cases hn⟩⟩
+      · rw [hhold l] at hn; cases hn),
+      fun h => absurd (by unfold durableOfText; rw [hdl]; rfl) h⟩⟩
 
 end Gabbro.Core.Goal

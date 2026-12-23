@@ -81,6 +81,9 @@ theorem indep_race : IndependentLeg 10 := by
       | exact fun _ => rfl
       | exact Or.inr rfl
       | exact Or.inl rfl
+      | exact releasesDeclared_of_quiet rfl
+      | exact ⟨fun _ => rfl, fun _ h => by cases h⟩
+      | exact ⟨fun _ _ => rfl, fun _ h => by cases h⟩
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | (refine ⟨?_, ?_, ?_, by omega, by omega, ?_, ?_⟩ <;>
           first
@@ -128,6 +131,9 @@ theorem indep_budget : IndependentLeg 11 := by
       | exact fun _ => rfl
       | exact Or.inr rfl
       | exact Or.inl rfl
+      | exact releasesDeclared_of_quiet rfl
+      | exact ⟨fun _ => rfl, fun _ h => by cases h⟩
+      | exact ⟨fun _ _ => rfl, fun _ h => by cases h⟩
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 
@@ -168,6 +174,9 @@ theorem indep_required : IndependentLeg 12 := by
       | exact fun _ => rfl
       | exact Or.inr rfl
       | exact Or.inl rfl
+      | exact releasesDeclared_of_quiet rfl
+      | exact ⟨fun _ => rfl, fun _ h => by cases h⟩
+      | exact ⟨fun _ _ => rfl, fun _ h => by cases h⟩
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 
@@ -208,6 +217,9 @@ theorem indep_clause : IndependentLeg 15 := by
       | exact fun _ => rfl
       | exact Or.inr rfl
       | exact Or.inl rfl
+      | exact releasesDeclared_of_quiet rfl
+      | exact ⟨fun _ => rfl, fun _ h => by cases h⟩
+      | exact ⟨fun _ _ => rfl, fun _ h => by cases h⟩
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 
@@ -250,6 +262,9 @@ theorem indep_hold : IndependentLeg 16 := by
       | exact fun _ => rfl
       | exact Or.inr rfl
       | exact Or.inl rfl
+      | exact releasesDeclared_of_quiet rfl
+      | exact ⟨fun _ => rfl, fun _ h => by cases h⟩
+      | exact ⟨fun _ _ => rfl, fun _ h => by cases h⟩
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 
@@ -290,6 +305,9 @@ theorem indep_faithful : IndependentLeg 17 := by
       | exact fun _ => rfl
       | exact Or.inr rfl
       | exact Or.inl rfl
+      | exact releasesDeclared_of_quiet rfl
+      | exact ⟨fun _ => rfl, fun _ h => by cases h⟩
+      | exact ⟨fun _ _ => rfl, fun _ h => by cases h⟩
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | (refine ⟨?_, ?_, ?_, by omega, by omega, ?_, ?_⟩ <;>
           first
@@ -336,6 +354,9 @@ theorem indep_outside : IndependentLeg 18 := by
       | exact fun _ => rfl
       | exact Or.inr rfl
       | exact Or.inl rfl
+      | exact releasesDeclared_of_quiet rfl
+      | exact ⟨fun _ => rfl, fun _ h => by cases h⟩
+      | exact ⟨fun _ _ => rfl, fun _ h => by cases h⟩
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 
@@ -343,7 +364,7 @@ theorem indep_outside : IndependentLeg 18 := by
 theorem indep_release : IndependentLeg 19 := by
   refine ⟨trivialDecl, unitPageHw, fun _ => 0, runRelease, ?_, fun i hi hne => ?_⟩
   · intro h
-    have h1 := h 0 _ rfl rfl
+    have h1 := h.1 0 _ rfl rfl
     cases h1
   · have hctx : ∀ r ∈ runRelease, r.ctx = 0 := oneCtx_of_all rfl
     rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
@@ -376,6 +397,9 @@ theorem indep_release : IndependentLeg 19 := by
       | exact fun _ => rfl
       | exact Or.inr rfl
       | exact Or.inl rfl
+      | exact releasesDeclared_of_quiet rfl
+      | exact ⟨fun _ => rfl, fun _ h => by cases h⟩
+      | exact ⟨fun _ _ => rfl, fun _ h => by cases h⟩
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 
@@ -417,6 +441,9 @@ theorem indep_protocol : IndependentLeg 20 := by
       | exact fun _ => rfl
       | exact Or.inr rfl
       | exact Or.inl rfl
+      | exact releasesDeclared_of_quiet rfl
+      | exact ⟨fun _ => rfl, fun _ h => by cases h⟩
+      | exact ⟨fun _ _ => rfl, fun _ h => by cases h⟩
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 
@@ -424,7 +451,7 @@ theorem indep_protocol : IndependentLeg 20 := by
 theorem indep_reach : IndependentLeg 21 := by
   refine ⟨reachDecl, unitPageHw, fun _ => 0, runProtocol, ?_, fun i hi hne => ?_⟩
   · intro h
-    have h1 := h 0 _ rfl _ rfl
+    have h1 := (h 0 _ rfl).2 _ rfl
     cases h1
   · have hctx : ∀ r ∈ runProtocol, r.ctx = 0 := oneCtx_of_all rfl
     rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
@@ -457,6 +484,9 @@ theorem indep_reach : IndependentLeg 21 := by
       | exact fun _ => rfl
       | exact Or.inr rfl
       | exact Or.inl rfl
+      | exact releasesDeclared_of_quiet rfl
+      | exact ⟨fun _ => rfl, fun _ h => by cases h⟩
+      | exact ⟨fun _ _ => rfl, fun _ h => by cases h⟩
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 

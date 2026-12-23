@@ -241,9 +241,9 @@ theorem secZeroE_noiseList_eq {a b : Execution} (ha : secZeroE a) (hb : secZeroE
 
 /-- Timed observations agree over the ten prefixes (both empty). -/
 theorem secZeroE_lowOutputs_eq {a b : Execution} (ha : secZeroE a) (hb : secZeroE b) :
-    a.lowOutputs hwZero (fun _ => false) (fun _ => true) (fun _ => 0) (fun _ _ => false) (fun _ => 0)
+    a.lowOutputs hwZero (fun _ => false) (fun _ => true) (fun _ => 0) (fun _ _ => false) (fun ch => ch) (fun _ => 0)
         (fun _ => false) 0 =
-      b.lowOutputs hwZero (fun _ => false) (fun _ => true) (fun _ => 0) (fun _ _ => false) (fun _ => 0)
+      b.lowOutputs hwZero (fun _ => false) (fun _ => true) (fun _ => 0) (fun _ _ => false) (fun ch => ch) (fun _ => 0)
         (fun _ => false) 0 := by
   rw [secZeroE_lowOutputs ha, secZeroE_lowOutputs hb]
 

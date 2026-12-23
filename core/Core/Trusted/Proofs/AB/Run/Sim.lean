@@ -31,9 +31,9 @@ structure StopAt (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (τs : Nat) (
   ins : code.instr t.pc = some .stop
   dom : x.DomainAt c τs dm
   endc : x.event τs = some (.endCtx c (t.atJoin code.joinAt).ctlLab)
-  tick : x.event (τs + 1) = some (.tick c (hw.dur .stop (x.uarchAt (τs + 1) (hw.timingCell dm)) (t.view .stop)) false)
+  tick : x.event (τs + 1) = some (.tick c (hw.dur .stop (x.uarchAt τs (hw.timingCell dm)) (t.view x τs .stop)) false)
   touch : x.event (τs + 2) =
-    some (.touch c (hw.timingCell dm) (hw.touch (x.uarchAt (τs + 2) (hw.timingCell dm)) .stop (t.touchOf t.cleared .stop)))
+    some (.touch c (hw.timingCell dm) (hw.touch (x.uarchAt (τs + 2) (hw.timingCell dm)) .stop (t.touchOf x τs t.cleared .stop)))
   rest : Stopped x c (τs + 3) τ
 
 /-- The simulation of context `c` at point `τ` of the run with A in `u`. -/
@@ -258,10 +258,10 @@ theorem simInv_final {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain
   have hsz : (readX dom dR run).size ≤ τ := by rw [readX_size]; exact hτ
   have hdom := hR.wf.domain
   rcases h with ⟨t, hup, _⟩ | ⟨_, τs, t, dm, hlt, hup, hS, -, -⟩
-  · apply upto_thread hup
+  · apply upto_thread (fun _ => rfl) hup
     rw [evsFrom_ge hsz]
     exact Thread.done t
-  · apply upto_thread hup
+  · apply upto_thread (fun _ => rfl) hup
     have hτs : τs < (readX dom dR run).size := (hdom τs).mp (by rw [hS.endc]; rfl)
     have hτs1 : τs + 1 < (readX dom dR run).size := (hdom (τs + 1)).mp (by rw [hS.tick]; rfl)
     have hτs2 : τs + 1 + 1 < (readX dom dR run).size := (hdom (τs + 2)).mp (by rw [hS.touch]; rfl)
@@ -413,14 +413,14 @@ theorem simInv_ctrlFold {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Ru
         · exact absurd (hCond hcond) (hno e' he')
     obtain ⟨evsS, t', hfoldS, hregS, hlabS, hbS, hmemS, hcompS⟩ := hfoldStop hS.rest
     refine ⟨t', evs0 ++ [(τs, .endCtx c (t.atJoin code.joinAt).ctlLab),
-        (τs + 1, .tick c (hw.dur .stop ((readX dom dR run).uarchAt (τs + 1) (hw.timingCell dm)) (t.view .stop)) false),
+        (τs + 1, .tick c (hw.dur .stop ((readX dom dR run).uarchAt τs (hw.timingCell dm)) (t.view (readX dom dR run) τs .stop)) false),
         (τs + 1 + 1, .touch c (hw.timingCell dm)
-          (hw.touch ((readX dom dR run).uarchAt (τs + 1 + 1) (hw.timingCell dm)) .stop (t.touchOf t.cleared .stop)))] ++ evsS,
+          (hw.touch ((readX dom dR run).uarchAt (τs + 1 + 1) (hw.timingCell dm)) .stop (t.touchOf (readX dom dR run) τs t.cleared .stop)))] ++ evsS,
       ctrlFold_append (ctrlFold_append hfold0 (CtrlFold.cons (CtrlStep.endCtx hS.ins rfl)
         (show CtrlFold (readX dom dR run) code hw c t.cleared
-          [(τs + 1, .tick c (hw.dur .stop ((readX dom dR run).uarchAt (τs + 1) (hw.timingCell dm)) (t.view .stop)) false),
+          [(τs + 1, .tick c (hw.dur .stop ((readX dom dR run).uarchAt τs (hw.timingCell dm)) (t.view (readX dom dR run) τs .stop)) false),
             (τs + 1 + 1, .touch c (hw.timingCell dm)
-              (hw.touch ((readX dom dR run).uarchAt (τs + 1 + 1) (hw.timingCell dm)) .stop (t.touchOf t.cleared .stop)))] t.cleared from
+              (hw.touch ((readX dom dR run).uarchAt (τs + 1 + 1) (hw.timingCell dm)) .stop (t.touchOf (readX dom dR run) τs t.cleared .stop)))] t.cleared from
           CtrlFold.cons (CtrlStep.tickAny) (CtrlFold.cons (CtrlStep.touchAny) CtrlFold.nil)))) hfoldS,
       hregS.trans hreg0.symm, hlabS.trans hlab0.symm, ?_, ?_⟩
     · intro p hp
@@ -445,13 +445,13 @@ theorem simInv_ctrlFold {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Ru
           subst hee
           exact List.mem_append_left _ (List.mem_append_right _
             (List.mem_cons_self))
-        · have hee : e' = .tick c (hw.dur .stop ((readX dom dR run).uarchAt (τs + 1) (hw.timingCell dm)) (t.view .stop)) false :=
+        · have hee : e' = .tick c (hw.dur .stop ((readX dom dR run).uarchAt τs (hw.timingCell dm)) (t.view (readX dom dR run) τs .stop)) false :=
             Option.some.inj (he'.symm.trans hS.tick)
           subst hee
           exact List.mem_append_left _ (List.mem_append_right _
             (List.mem_cons_of_mem _ List.mem_cons_self))
         · have hee : e' = .touch c (hw.timingCell dm)
-              (hw.touch ((readX dom dR run).uarchAt (τs + 1 + 1) (hw.timingCell dm)) .stop (t.touchOf t.cleared .stop)) :=
+              (hw.touch ((readX dom dR run).uarchAt (τs + 1 + 1) (hw.timingCell dm)) .stop (t.touchOf (readX dom dR run) τs t.cleared .stop)) :=
             Option.some.inj (he'.symm.trans hS.touch)
           subst hee
           exact List.mem_append_left _ (List.mem_append_right _

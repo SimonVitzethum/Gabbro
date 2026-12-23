@@ -35,6 +35,9 @@ structure Decl where
   /-- The declared releases: context `c` may release data of any label on channel `ch` when `release c ch`.
       A send marked as a release is allowed only there, and only there is it not an observation. -/
   release : Ctx → Nat → Bool
+  /-- The declared reveals: context `c` may make at most `reveal c` comparisons in constant time in one start, and the
+      result of each is public. Noninterference counts each as an input: secrets stay secret up to these bits. -/
+  reveal : Ctx → Nat := fun _ => 0
   /-- The level of each domain: the contexts of a domain of level at most `ℓ` belong to the observer at
       level `ℓ`, so what they read and the clock they see must not depend on secrets above `ℓ`. -/
   level : Domain → Nat
@@ -78,6 +81,17 @@ structure Decl where
   switches : Domain → Domain → Bool := fun d e => d = e
   /-- The contexts that run a device the text declares: its row, not the program, starts and governs it. -/
   device : Ctx → Bool := fun _ => false
+  /-- The channels: for `channel n = some (p, l)`, the messages sent with number `n` are meant for party `p`, are
+      seen by everyone at level `l` and carry data of at most that level. The number is a name, no level. That `p`
+      answers the question `n` is the text's word only: an answer names no sender, and no leg uses who gave it. -/
+  channel : Nat → Option (Ctx × Nat) := fun _ => none
+
+/-- The level of what is sent on channel `n`: who sees a send, and which data it may carry. A channel the text does not
+    declare is public: everyone sees it, so it carries no secret. -/
+def Decl.channelLevel (d : Decl) (n : Nat) : Nat := (d.channel n).elim 0 Prod.snd
+
+/-- Context `c` may use number `n`: a program context (none that `outside` names) only a declared one. -/
+def Decl.mayUse (d : Decl) (c : Ctx) (n : Nat) : Prop := d.outside c = false → (d.channel n).isSome = true
 
 /-- The live allocations of domain `d` in `s` together take at most `lim` words: every duplicate-free list
     of bases of live cells owned by `d` has sizes summing to at most `lim`. A cell an outside party provides is

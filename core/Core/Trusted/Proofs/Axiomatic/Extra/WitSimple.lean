@@ -29,7 +29,7 @@ theorem extraClause : ∀ j, j < 20 → j + 19 ≠ 21 → (bExtraList xClause PC
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
     | exact outsideCleared_of rfl rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
-    | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
+    | exact releasesDeclared_all _ (Nat.le_of_ble_eq_true rfl) | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
     | exact switchesDeclared_of rfl | exact faithfulB_of rfl | exact joinEnded_of rfl
@@ -53,7 +53,7 @@ theorem extraRelease : ∀ j, j < 20 → j + 19 ≠ 25 → (bExtraList xRelease 
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
     | exact outsideCleared_of rfl rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
-    | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
+    | exact releasesDeclared_all _ (Nat.le_of_ble_eq_true rfl) | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
     | exact switchesDeclared_of rfl | exact faithfulB_of rfl | exact joinEnded_of rfl
@@ -62,8 +62,8 @@ theorem extraRelease : ∀ j, j < 20 → j + 19 ≠ 25 → (bExtraList xRelease 
 theorem indepRelease : (∀ j, j < bLegCount → j ≠ 25 → (bFullList xRelease PRelease).getD j True) ∧
     ¬ (bFullList xRelease PRelease).getD 25 True := by
   refine ⟨bFull_of (fun j hj _ => simple_guarantees rfl _ _ rfl j hj) extraRelease, fun h => ?_⟩
-  have h' : xRelease.ReleasesDeclared (fun _ _ => false) := h
-  exact Bool.false_ne_true (h' 0 0 _ 0 none rfl)
+  have h' : xRelease.ReleasesDeclared (fun _ _ => false) fun _ => 1000 := h
+  exact Bool.false_ne_true (h'.1 0 0 _ 0 none rfl)
 
 /-- A send on a channel whose protocol allows no message. -/
 def evsProtocol : List Ev := [.send 0 ⟨0, 0, 0⟩ 0 false none]
@@ -77,7 +77,7 @@ theorem extraProtocol : ∀ j, j < 20 → j + 19 ≠ 27 → (bExtraList xProtoco
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
     | exact outsideCleared_of rfl rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
-    | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
+    | exact releasesDeclared_all _ (Nat.le_of_ble_eq_true rfl) | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
     | exact switchesDeclared_of rfl | exact faithfulB_of rfl | exact joinEnded_of rfl
@@ -108,7 +108,7 @@ theorem extraReach : ∀ j, j < 20 → j + 19 ≠ 28 → (bExtraList xReach PRea
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
     | exact outsideCleared_of rfl rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
-    | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
+    | exact releasesDeclared_all _ (Nat.le_of_ble_eq_true rfl) | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
     | exact switchesDeclared_of rfl | exact faithfulB_of rfl | exact joinEnded_of rfl
@@ -117,8 +117,8 @@ theorem extraReach : ∀ j, j < 20 → j + 19 ≠ 28 → (bExtraList xReach PRea
 theorem indepReach : (∀ j, j < bLegCount → j ≠ 28 → (bFullList xReach PReach).getD j True) ∧
     ¬ (bFullList xReach PReach).getD 28 True := by
   refine ⟨bFull_of (fun j hj _ => simple_guarantees rfl _ _ rfl j hj) extraReach, fun h => ?_⟩
-  have h' : xReach.ReachKept (fun _ => some ([], [])) (fun _ => false) := h
-  have := h' 0 _ rfl ([], []) rfl
+  have h' : xReach.ReachKept (fun _ => some ([], [])) (fun _ => false) (fun _ => some (1, 0)) (fun _ => []) := h
+  have := (h' 0 _ rfl).2 ([], []) rfl
   cases this
 
 /-- One question asked twice in one start. -/
@@ -133,7 +133,7 @@ theorem extraAsk : ∀ j, j < 20 → j + 19 ≠ 29 → (bExtraList xAsk PAsk).ge
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
     | exact outsideCleared_of rfl rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
-    | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
+    | exact releasesDeclared_all _ (Nat.le_of_ble_eq_true rfl) | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
     | exact switchesDeclared_of rfl | exact faithfulB_of rfl | exact joinEnded_of rfl
@@ -182,7 +182,7 @@ theorem extraSpawn : ∀ j, j < 20 → j + 19 ≠ 30 → (bExtraList xSpawn PSpa
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
     | exact outsideCleared_of rfl rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
-    | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
+    | exact releasesDeclared_all _ (Nat.le_of_ble_eq_true rfl) | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
     | exact switchesDeclared_of rfl | exact faithfulB_of rfl | exact joinEnded_of rfl
@@ -206,7 +206,7 @@ theorem extraSwitch : ∀ j, j < 20 → j + 19 ≠ 34 → (bExtraList xSwitch PS
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
     | exact outsideCleared_of rfl rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
-    | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
+    | exact releasesDeclared_all _ (Nat.le_of_ble_eq_true rfl) | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
     | exact faithfulB_of rfl | exact joinEnded_of rfl

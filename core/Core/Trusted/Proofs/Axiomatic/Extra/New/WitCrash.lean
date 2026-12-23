@@ -90,9 +90,9 @@ theorem xCrashOnly_noEnds : ∀ f base gen, ¬ xCrashOnly.Ends f base gen := by
 /-- The crash-only run keeps every one of the nineteen guarantees of B but crash consistency, under a
 recovery invariant that admits nothing. -/
 theorem xCrashOnly_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 16 → (GuaranteeList xCrashOnly (some 0) (fun _ => none) (fun _ => false)
+    (∀ j, j < guaranteeCount → j ≠ 16 → (GuaranteeList xCrashOnly (fun ch => ch) (some 0) (fun _ => none) (fun _ => false)
       (fun _ => false) true)[j]!) ∧
-    ¬ (GuaranteeList xCrashOnly (some 0) (fun _ => none) (fun _ => false) (fun _ => false) true)[16]! := by
+    ¬ (GuaranteeList xCrashOnly (fun ch => ch) (some 0) (fun _ => none) (fun _ => false) (fun _ => false) true)[16]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj' : j < 19 := hj
@@ -195,10 +195,10 @@ theorem xCrashOnly_independent_core :
       obtain ⟨_, rfl⟩ := xCrashOnly_cases _ _ he
       cases hcite
     · show ConstTime xCrashOnly (some 0)
-      intro i c a b dur fa fb n hi _
+      intro i c a b dur fa fb told n hi _
       have hc := xCrashOnly_cases i _ hi
       cases hc.2
-    · show NoDownFlow xCrashOnly
+    · show NoDownFlow xCrashOnly (fun ch => ch)
       intro i c m ch r a hi
       have hc := xCrashOnly_cases i _ hi
       cases hc.2
@@ -213,7 +213,7 @@ theorem xCrashOnly_independent_core :
       · intro i c key dest hi
         have hc := xCrashOnly_cases i _ hi
         cases hc.2
-      · intro i c a b dur fa fb hct
+      · intro i c a b dur fa fb told hct
         have hc := xCrashOnly_cases i _ hct
         cases hc.2
       · intro i c key dest hi

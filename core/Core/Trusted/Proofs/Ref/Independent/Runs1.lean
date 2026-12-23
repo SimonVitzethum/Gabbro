@@ -32,7 +32,7 @@ def runErasure : Run :=
 def runConfinement : Run := [.spawn 0 0 0]
 def runLock : Run := [.lockRelease 0 1]
 def runAsk : Run := [.ask 0 1, .ask 0 1]
-def runConstTime : Run := [.alloc 0 1 1 0 .data 0 0 secretLayout false 0, .ctEq 0 (capAt 1) (capAt 1) 3]
+def runConstTime : Run := [.alloc 0 1 1 0 .data 0 0 secretLayout false 0, .ctEq 0 (capAt 1) (capAt 1) 3 none]
 
 /-- An access through a handle never held breaks only memory safety. -/
 theorem indep_memorySafe : IndependentLeg 0 := by
@@ -88,6 +88,9 @@ theorem indep_memorySafe : IndependentLeg 0 := by
       | exact fun _ => rfl
       | exact Or.inr rfl
       | exact Or.inl rfl
+      | exact releasesDeclared_of_quiet rfl
+      | exact ⟨fun _ => rfl, fun _ h => by cases h⟩
+      | exact ⟨fun _ _ => rfl, fun _ h => by cases h⟩
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 
@@ -145,6 +148,9 @@ theorem indep_toctou : IndependentLeg 1 := by
       | exact fun _ => rfl
       | exact Or.inr rfl
       | exact Or.inl rfl
+      | exact releasesDeclared_of_quiet rfl
+      | exact ⟨fun _ => rfl, fun _ h => by cases h⟩
+      | exact ⟨fun _ _ => rfl, fun _ h => by cases h⟩
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 
@@ -154,7 +160,7 @@ theorem indep_leak : IndependentLeg 2 := by
   · intro h
     have ho : Owes (State.empty fun _ => 0) runLeak 1 0 (capAt 1) :=
       .made (k := 0) (st := .alloc 0 1 1 0 .data 0 0 secretLayout false 0) (size := 1) rfl rfl rfl rfl
-    exact (h 1 _ rfl).1 (capAt 1) ho _ rfl rfl rfl rfl
+    exact (h 1 _ rfl).1 (capAt 1) ho _ rfl rfl ⟨rfl, fun h => by change none = some _ at h; cases h⟩ rfl
   · have hctx : ∀ r ∈ runLeak, r.ctx = 0 := oneCtx_of_all rfl
     rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
     all_goals first | exact absurd rfl hne | omega | skip
@@ -203,6 +209,9 @@ theorem indep_leak : IndependentLeg 2 := by
       | exact fun _ => rfl
       | exact Or.inr rfl
       | exact Or.inl rfl
+      | exact releasesDeclared_of_quiet rfl
+      | exact ⟨fun _ => rfl, fun _ h => by cases h⟩
+      | exact ⟨fun _ _ => rfl, fun _ h => by cases h⟩
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | (refine ⟨?_, ?_, ?_, by omega, by omega, ?_, ?_⟩ <;>
           first
@@ -265,6 +274,9 @@ theorem indep_downFlow : IndependentLeg 3 := by
       | exact fun _ => rfl
       | exact Or.inr rfl
       | exact Or.inl rfl
+      | exact releasesDeclared_of_quiet rfl
+      | exact ⟨fun _ => rfl, fun _ h => by cases h⟩
+      | exact ⟨fun _ _ => rfl, fun _ h => by cases h⟩
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 
@@ -321,6 +333,9 @@ theorem indep_crypto : IndependentLeg 4 := by
       | exact fun _ => rfl
       | exact Or.inr rfl
       | exact Or.inl rfl
+      | exact releasesDeclared_of_quiet rfl
+      | exact ⟨fun _ => rfl, fun _ h => by cases h⟩
+      | exact ⟨fun _ _ => rfl, fun _ h => by cases h⟩
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | (refine ⟨?_, ?_, ?_, by omega, by omega, ?_, ?_⟩ <;>
           first

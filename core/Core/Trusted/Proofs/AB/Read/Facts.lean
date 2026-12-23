@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Reading
+public import Core.Trusted.Proofs.Ref.Given
 public import Core.Trusted.Proofs.Code.Time
 
 /-

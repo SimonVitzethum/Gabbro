@@ -8,26 +8,46 @@ public import Core.Trusted.Properties
 @[expose] public section
 
 namespace Gabbro.Core.Ref
-/-- Every `written` entry for a word of a secret allocation of the domain comes from an outside party. A freed cell
-    counts only in the durable region, where its contents outlive a crash; elsewhere its words were erased before
-    the free (`CellErased`) or lost at the crash, and its address may hold other cells since.
+/-- The cell at `base` stays in the domain that `c` leaves: another running context of the domain holds a handle of it,
+    live. When the last context leaves, nothing stays. The cell is the one there now: a secret written before a crash is
+    in the durable cell created again since, which keeps it (`State.keeps`). -/
+def StaysInDomain (s : State) (c : Ctx) (base : Nat) : Prop :=
+  ∃ d cap, d ≠ c ∧ s.RunsIn d (s.dom c) ∧ Usable s d cap ∧ cap.loc = base
+/-- The cell at `base` is the durable cell of the domain that `c` leaves, left in place: that domain owns it, and it
+    is live and no context at all (started or not, a device neither) holds a handle of it, or a crash ended it and no
+    start created it again since. The end of its last holder may leave it so (`leakFreeAt`), as a crash does; its
+    contents stay with its owner, since only a creation for the same domain keeps them (`State.keeps`). A cell the
+    leaving context holds is not left, and one the program ended in this start is not either. -/
+def LeftDurable (s : State) (c : Ctx) (base : Nat) : Prop :=
+  ∃ cell, s.cells base = some cell ∧ cell.owner = s.dom c ∧ s.durRegion = some (base, cell.size) ∧
+    ((cell.state = .live ∧ ∀ d, ∀ cap ∈ s.held d, cap.loc = base → cap.gen ≠ cell.gen) ∨
+      (cell.state = .freed ∧ base ∉ s.sinceStart))
+/-- Every `written` entry for a word of a secret allocation of the domain of `c` comes from an outside party, unless the
+    cell stays there with another context (`StaysInDomain`) or is the durable cell nobody holds (`LeftDurable`). A
+    freed cell counts only in the durable region, where its contents outlive a crash; elsewhere its words were erased
+    before the free (`CellErased`) or lost at the crash, and its address may hold other cells since.
     Entries leave on zeroing (non-keeping creation, erasure, or fault writing zero to that word) or when a
     crash drops entries outside the durable region (zeroing nothing). Outside-written data (device DMA,
     host) is no domain secret: the outside knows it. -/
-def SecretsErased (outside : Ctx → Bool) (s : State) (d : Domain) : Prop :=
-  ∀ b cell, s.cells b = some cell → cell.owner = d → 0 < cell.label → (cell.state = .freed → s.inDurable b = true) →
-    ∀ c l, (c, l) ∈ s.written → b ≤ l → l < b + cell.size → outside c = true
+def SecretsErased (outside : Ctx → Bool) (s : State) (c : Ctx) : Prop :=
+  ∀ b cell, s.cells b = some cell → cell.owner = s.dom c → 0 < cell.label →
+    (cell.state = .freed → s.inDurable b = true) → ¬ StaysInDomain s c b → ¬ LeftDurable s c b →
+    ∀ w l, (w, l) ∈ s.written → b ≤ l → l < b + cell.size → outside w = true
 /-- One cell's secrets are erased: every word written into the cell `via` (of a secret generation) by an
     inside party was overwritten since, and no secret-write record of the cell remains. -/
 def CellErased (outside : Ctx → Bool) (s : State) (via : Cap) : Prop :=
   (∀ cell, s.cells via.loc = some cell → cell.gen = via.gen → 0 < cell.label →
     ∀ c l, (c, l) ∈ s.written → via.loc ≤ l → l < via.loc + cell.size → outside c = true) ∧
   ∀ w ∈ s.secretWrites, w.2.2.1 ≠ via.loc ∨ w.2.2.2 ≠ via.gen
-/-- Erasure: when a context leaves its domain, the domain's secret allocations are erased, and every secret its domain
-    wrote was erased through the cell it was written to; and when a cell's life ends (a free, a quarantine or a revoke
+/-- Erasure: when a context leaves its domain, the domain's secret allocations that no other running context of the
+  domain
+    holds are erased, and every secret its domain wrote was erased through the cell it was written to or stays there
+    (the durable cell that nobody holds stays too, `LeftDurable`);
+      and when a cell's life ends (a free, a quarantine or a revoke
     of it), the cell's secret words are erased before the step, so no trace of a secret outlives its cell. -/
 def erasureAt (outside : Ctx → Bool) (s : State) : Step → Prop
-  | .switchDomain c _ shp => SecretsErased outside s (s.dom c) ∧ ∀ w ∈ s.secretWrites, w.1 ≠ s.dom c
+  | .switchDomain c _ shp => SecretsErased outside s c ∧
+      ∀ w ∈ s.secretWrites, w.1 = s.dom c → StaysInDomain s c w.2.2.1 ∨ LeftDurable s c w.2.2.1
   | .free _ via _ _ => CellErased outside s via
   | .quarantine _ via _ => CellErased outside s via
   | .revoke _ via _ => CellErased outside s via
@@ -163,12 +183,13 @@ def ToctouFree (init : State) (steps : Run) : Prop := AllSteps init steps toctou
     context created (started: an outside party is never started; outside-provided memory is the outside's to take back;
     one it used is taken over), no lock, no outstanding ticket — every such allocation freed/quarantined/granted away,
     no successor waits on the dead context. Forced out: handles pass to the forcer; the clause checks only no
-    lock/ticket. Domain change loses handles as an end does, owing the same clause. `owes`: the handles owed in the
-    state (`Owes`; what the outside pushed on a context that never used it is not). -/
+    lock/ticket. An end may leave the durable cell in place, as a crash does: it stays live, labelled and unheld until a
+    later start recreates it (`State.keeps`). Domain change loses handles as an end does, owing the durable cell too.
+    `owes`: the handles owed in the state (`Owes`; what the outside pushed on a context that never used it is not). -/
 def leakFreeAt (owes : Ctx → Cap → Prop) (s : State) : Step → Prop
   | .endCtx c shp =>
       (∀ cap, owes c cap → ∀ cell, s.cells cap.loc = some cell → cap.gen = cell.gen →
-        s.started (s.creator cap.loc cap.gen) = true → cell.state ≠ .live) ∧
+        s.started (s.creator cap.loc cap.gen) = true ∧ s.durRegion ≠ some (cap.loc, cell.size) → cell.state ≠ .live) ∧
       (∀ l r, s.locks l ≠ some (c, r)) ∧ (∀ l, s.ticket c l = none)
   | .switchDomain c _ shp =>
       (∀ cap, owes c cap → ∀ cell, s.cells cap.loc = some cell → cap.gen = cell.gen →
@@ -180,20 +201,21 @@ def leakFreeAt (owes : Ctx → Cap → Prop) (s : State) : Step → Prop
 /-- Leak freedom of a run: every step satisfies `leakFreeAt` in the state before it. -/
 def LeakFree (init : State) (steps : Run) : Prop :=
   ∀ k st, steps[k]? = some st → leakFreeAt (Owes init steps k) (init.after (steps.take k)) st
-/-- No explicit downward flow: a send respects its channel label (a declared release's label leaves out its payload, the
-    release function's result, keeping question and declared label); a write stores no data above its cell's label. -/
-def noDownFlowAt (s : State) : Step → Prop
-  | .send _ m channel .. => Flows m.label channel
+/-- No explicit downward flow: a send respects its channel's level (`chan`; a declared release's label leaves out its
+    payload, the release function's result, not question and declared label); a write stores nothing above its
+    cell's label. -/
+def noDownFlowAt (chan : Nat → Nat) (s : State) : Step → Prop
+  | .send _ m channel .. => Flows m.label (chan channel)
   | .access _ via ev _ _ => ev.kind.writes = true → Flows ev.label (cellLabel s via)
   | .devWrite _ via ev => ev.kind.writes = true → Flows ev.label (cellLabel s via)
   | _ => True
 /-- No downward flow in a run: every step satisfies `noDownFlowAt`. -/
-def NoDownFlow (init : State) (steps : Run) : Prop := AllSteps init steps noDownFlowAt
+def NoDownFlow (chan : Nat → Nat) (init : State) (steps : Run) : Prop := AllSteps init steps (noDownFlowAt chan)
 /-- Cryptographic hygiene: a key cell is not read/written as data; constant-time comparison reads no key
     cell (one bit would be an equality oracle on the key word); a key serves only its purpose, its algorithm
     is not chosen by an outside answer, a nonce value is never reused with the same key, a key serves only
-    with nonces or exactly once nonce-less and for nothing else, a key leaves only by `wrap` into a data
-    cell outside the durable region, key/nonce cells have positive size. -/
+    with nonces or exactly once nonce-less and for nothing else, or for tags alone (`TagPurpose`), a key leaves
+    only by `wrap` into a data cell outside the durable region, key/nonce cells have positive size. -/
 def cryptoHygienicAt (s : State) : Step → Prop
   | .access _ via .. => ∀ cell, s.cells via.loc = some cell → cell.kind ≠ .key
   | .crypto c key nonce purpose algoFrom _ =>
@@ -202,11 +224,12 @@ def cryptoHygienicAt (s : State) : Step → Prop
       (∀ n, nonce = some n →
         (∃ cell, s.cells n = some cell ∧ cell.kind = .nonce ∧ 0 < cell.size) ∧
         (∃ ncap, Usable s c ncap ∧ ncap.loc = n) ∧ ((key.loc, key.gen), s.word n) ∉ s.noncesSeen) ∧
-      (key.loc, key.gen) ∉ s.keysOnce ∧ (nonce = none → (key.loc, key.gen) ∉ s.keysUsed)
+      (TagPurpose purpose → nonce = none) ∧ (TagPurpose purpose ∨
+        (key.loc, key.gen) ∉ s.keysOnce ∧ (nonce = none → (key.loc, key.gen) ∉ s.keysUsed))
   | .wrap c key dest => (∃ cell, s.cells key.loc = some cell ∧ cell.kind = .key ∧ 0 < cell.size) ∧
       ∃ dcell, s.cells dest = some dcell ∧ dcell.kind = .data ∧ s.inDurable dest = false ∧
         ∃ dcap, Usable s c dcap ∧ dcap.loc = dest ∧ dcap.write = true
-  | .ctEq _ a b _ => (∀ cell, s.cells a.loc = some cell → cell.kind ≠ .key) ∧
+  | .ctEq _ a b _ _ => (∀ cell, s.cells a.loc = some cell → cell.kind ≠ .key) ∧
       (∀ cell, s.cells b.loc = some cell → cell.kind ≠ .key)
   /- Row 27: a restore rewinds the key bookkeeping, so the run is never hygienic; a fork (clone)
     duplicates it onto a second branch, so the run is never hygienic either. -/
@@ -236,8 +259,8 @@ def CryptoHygienic (init : State) (steps : Run) : Prop :=
     i < j → ev.loc = dest → ev.kind ≠ .write →
     ∃ (k : Nat) (r : Step), i < k ∧ k < j ∧ steps[k]? = some r ∧
       r.writeConverges (init.after (steps.take k)) dest) ∧
-  (∀ (i j : Nat) (c₀ : Ctx) (key₀ : Cap) (dest : Loc) (c₂ : Ctx) (a b : Cap) (dur₁ : Nat),
-    steps[i]? = some (Step.wrap c₀ key₀ dest) → steps[j]? = some (Step.ctEq c₂ a b dur₁) →
+  (∀ (i j : Nat) (c₀ : Ctx) (key₀ : Cap) (dest : Loc) (c₂ : Ctx) (a b : Cap) (dur₁ : Nat) (told : Option Nat),
+    steps[i]? = some (Step.wrap c₀ key₀ dest) → steps[j]? = some (Step.ctEq c₂ a b dur₁ told) →
     i < j → ((a.loc = dest ∧ b.loc ≠ dest) ∨ (b.loc = dest ∧ a.loc ≠ dest)) →
     ∃ (k : Nat) (r : Step), i < k ∧ k < j ∧ steps[k]? = some r ∧
       r.writeConverges (init.after (steps.take k)) dest) ∧
@@ -271,7 +294,7 @@ def askProvenanceAt (s : State) : Step → Prop
 def AskProvenance (init : State) (steps : Run) : Prop := AllSteps init steps askProvenanceAt
 /-- Constant time: when a fixed duration is declared, every comparison step carries it. -/
 def ctEqDurAt (d : Option Nat) (_ : State) : Step → Prop
-  | .ctEq _ _ _ dur => ∀ n, d = some n → dur = n
+  | .ctEq _ _ _ dur _ => ∀ n, d = some n → dur = n
   | _ => True
 /-- Constant time in a run: with duration `d` declared every comparison takes it (`ctEqDurAt`). This leg
     carries a hardware row into the run, adding nothing: `declare consttime N` selects row `compare` (every
@@ -295,9 +318,17 @@ may release. -/
 def releaseDeclaredAt (decl : Decl) (_ : State) : Step → Prop
   | .send c _ channel released _ => released = true → decl.release c channel = true
   | _ => True
-/-- Releases are declared in a run: every step satisfies `releaseDeclaredAt`. -/
+/-- The step is a comparison of context `c` whose result it reveals. -/
+def Step.tells (c : Ctx) : Step → Bool
+  | .ctEq c' _ _ _ (some _) => c' == c
+  | _ => false
+/-- Releases are declared in a run: every step satisfies `releaseDeclaredAt`, and no context reveals more comparisons
+    without a crash between than the text allows it. -/
 def ReleasesDeclared (decl : Decl) (init : State) (steps : Run) : Prop :=
-  AllSteps init steps (releaseDeclaredAt decl)
+  AllSteps init steps (releaseDeclaredAt decl) ∧
+  ∀ c i j, (∀ k, i ≤ k → k < j → steps[k]? ≠ some .crash ∧ steps[k]? ≠ some .crashWarm) →
+    ((List.range steps.length).countP fun k => decide (i ≤ k ∧ k < j) && (steps[k]?).any (Step.tells c)) ≤
+      decl.reveal c
 /-- Domain changes are declared: a switch only where the text lets the current domain go (`declare switch`),
     so no budget/share/limit of its domain is escaped by an unnamed change; a spawn only into the text-declared
     start domain, as S starts every thread of a context there — a spawn changes no unfixed domain. -/

@@ -9,7 +9,7 @@ namespace Gabbro.Core.Ref
 
 /-- Every constant duration is refuted by a comparison step with a different duration. -/
 theorem constTime_refutable (d : Nat) : ∃ init run, ¬ ConstTime (some d) init run := by
-  let step : Step := .ctEq 0 ⟨1, 0, false⟩ ⟨2, 0, false⟩ (d + 1)
+  let step : Step := .ctEq 0 ⟨1, 0, false⟩ ⟨2, 0, false⟩ (d + 1) none
   let init : State := State.empty (fun _ => 0)
   refine ⟨init, [step], ?_⟩
   apply notAllSteps_of_notAt
@@ -21,7 +21,7 @@ theorem constTime_refutable (d : Nat) : ∃ init run, ¬ ConstTime (some d) init
     the context runs, and every other step property holds vacuously for the comparison. -/
 theorem constTime_independent (d : Nat) :
     ∃ init run, ¬ ConstTime (some d) init run ∧ MemorySafe init run ∧ ToctouFree init run ∧ LeakFree init run ∧
-      NoDownFlow init run ∧ CryptoHygienic init run ∧ Erasure (fun _ => false) init run ∧ Confinement init run ∧
+      NoDownFlow (fun ch => ch) init run ∧ CryptoHygienic init run ∧ Erasure (fun _ => false) init run ∧ Confinement init run ∧
       LockDiscipline init run ∧ AskProvenance init run ∧ RaceFree init run ∧
       BudgetsMet (fun _ => none) init run ∧ Required init run ∧ CrashConsistent trivialDecl init run true ∧
       ClausesHold init run ∧ BoundsMet trivialDecl init run ∧ Faithful init run := by
@@ -31,7 +31,7 @@ theorem constTime_independent (d : Nat) :
   let cell2 : Cell :=
     { size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live,
       layout := fun _ => none, exec := false }
-  let step : Step := .ctEq 0 ⟨1, 0, false⟩ ⟨2, 0, false⟩ (d + 1)
+  let step : Step := .ctEq 0 ⟨1, 0, false⟩ ⟨2, 0, false⟩ (d + 1) none
   let init : State :=
     { State.empty (fun _ => 0) with
       cells := fun l => if l = 1 then some cell1 else if l = 2 then some cell2 else none

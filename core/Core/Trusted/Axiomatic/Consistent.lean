@@ -7,8 +7,8 @@ public import Core.Trusted.Axiomatic.Flow
   guarantees of `GuaranteeList`. The full single-run set of the goal (`CodeModel.BGuarantees` in
   `Goal/Legs2`) adds the remaining legs stated there (limits, clauses, clearance, shares, releases,
   typing, protocols, reach, `AskOnce`, `SpawnsConfined`, `LockRanked`, `ErasesOrdered`, `CrashScoped`,
-  `SwitchesDeclared`); `d` is the constant duration, `budget` the domain budgets, `recover` the recovery
-  invariant and `outside` the outside parties. Relational guarantees compare sets of runs (`Secrecy`).
+  `SwitchesDeclared`); `chan` gives the channel levels, `d` the constant duration, `budget` the domain budgets,
+  `recover` the recovery invariant and `outside` the outside parties. Relational ones compare sets of runs (`Secrecy`).
 -/
 
 @[expose] public section
@@ -16,8 +16,8 @@ public import Core.Trusted.Axiomatic.Flow
 namespace Gabbro.Core.Axiomatic
 
 /-- A consistent run: well formed and satisfying all single-run guarantees. -/
-structure Consistent (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
-    (outside : Gabbro.Core.Ref.Ctx → Bool) (atomic : Bool) : Prop where
+structure Consistent (x : Execution) (chan : Nat → Nat) (d : Option Nat) (budget : Nat → Option Nat)
+    (recover : (Nat → Nat) → Bool) (outside : Gabbro.Core.Ref.Ctx → Bool) (atomic : Bool) : Prop where
   wellFormed : x.WellFormed
   spatial : Spatial x
   temporal : Temporal x
@@ -29,7 +29,7 @@ structure Consistent (x : Execution) (d : Option Nat) (budget : Nat → Option N
   lockDiscipline : LockDiscipline x
   askProvenance : AskProvenance x
   constTime : ConstTime x d
-  noDownFlow : NoDownFlow x
+  noDownFlow : NoDownFlow x chan
   cryptoHygiene : CryptoHygiene x
   erasure : Erasure x outside
   budgetsMet : BudgetsMet x budget
@@ -39,10 +39,10 @@ structure Consistent (x : Execution) (d : Option Nat) (budget : Nat → Option N
   readsFrom : ReadsFromReal x
 
 /-- The single-run guarantees of B in a fixed order; a consistent run satisfies all of them. -/
-def GuaranteeList (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
-    (outside : Gabbro.Core.Ref.Ctx → Bool) (atomic : Bool) : List Prop :=
+def GuaranteeList (x : Execution) (chan : Nat → Nat) (d : Option Nat) (budget : Nat → Option Nat)
+    (recover : (Nat → Nat) → Bool) (outside : Gabbro.Core.Ref.Ctx → Bool) (atomic : Bool) : List Prop :=
   [x.WellFormed, Spatial x, Temporal x, Disjoint x, RaceFree x, Current x, NoLeak x, Confined x,
-   LockDiscipline x, AskProvenance x, ConstTime x d, NoDownFlow x, CryptoHygiene x,
+   LockDiscipline x, AskProvenance x, ConstTime x d, NoDownFlow x chan, CryptoHygiene x,
    Erasure x outside, BudgetsMet x budget, Required x, CrashConsistent x recover atomic,
    LockExclusive x, ReadsFromReal x]
 

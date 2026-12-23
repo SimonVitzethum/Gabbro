@@ -164,10 +164,16 @@ theorem cell_stays {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
       split
       · next hb =>
         rw [hr] at hms
-        have hu := hms.1
         exfalso
-        refine noEnd via hb.symm (by rw [hr]; exact hu) (Or.inl ⟨c', toHandle via, d', shp, ?_, hb.symm, rfl⟩)
-        exact ev_of_run (by rw [List.getElem?_eq_getElem hk, hr])
+        rcases hms with ⟨hu, _⟩ | ⟨_, _, cell', hc', hq, _⟩
+        · obtain ⟨_, cell', hc', hl', hg'⟩ := id hu
+          refine noEnd via hb.symm (by rw [hr]; exact hu) (Or.inl ⟨c', toHandle via, d', shp, ?_, hb.symm, rfl,
+            not_revokedBefore dom run hR.guar.memorySafe (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic)
+              (Nat.le_of_lt hk) (by rw [hb]; exact hc') hg'.symm hl'⟩)
+          exact ev_of_run (by rw [List.getElem?_eq_getElem hk, hr])
+        · rw [← hb, hcur] at hc'
+          cases hc'
+          cases hq
       · exact hcur
     | quarantine c' via shp =>
       rw [apply_quarantine_cells]

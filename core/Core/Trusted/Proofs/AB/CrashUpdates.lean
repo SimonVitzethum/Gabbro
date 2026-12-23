@@ -64,11 +64,12 @@ theorem run_drainDev_of {dom : Ctx → Domain} {run : Run} {k l : Nat}
 
 /-- A's cover of a word by the cell of a usable handle is B's. -/
 theorem cover_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {u : Nat} {r : Step} {via : Cap} (hr : run[u]? = some r) (hu : r.capUsed = some via) (l : Loc) :
+    {u : Nat} {r : Step} {via : Cap} (hr : run[u]? = some r) (hu : r.capUsed = some via) (l : Loc)
+    (hnr : ¬ Reclaiming ((State.empty dom dR).after (run.take u)) r := by exact id) :
     (∃ cell, ((State.empty dom dR).after (run.take u)).cells via.loc = some cell ∧ via.loc ≤ l ∧ l < via.loc + cell.size) ↔
       (readX dom dR run).Covers (toHandle via) l := by
   have hul : u < run.length := (List.getElem?_eq_some_iff.mp hr).1
-  obtain ⟨_, cell, hcell, _, hgen⟩ := usable_of_use hR hr hu
+  obtain ⟨_, cell, hcell, _, hgen⟩ := usable_of_use hR hr hu hnr
   obtain ⟨n', c', du', shp', _, he'⟩ := cells_created_kind dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) u (Nat.le_of_lt hul) via.loc cell hcell
   constructor
   · rintro ⟨cell', hc', h1, h2⟩

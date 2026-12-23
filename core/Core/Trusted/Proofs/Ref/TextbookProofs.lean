@@ -27,7 +27,7 @@ theorem memorySafe_spatial : memorySafe_spatialAussage := by
       cases hcellU
       simp only [spatialSafeAt]
       exact ⟨cell, hcell, hlive, hgen, hle, hlt, hwrite, hexec, hlayout, hwidth⟩
-  | ctEq c a b dur =>
+  | ctEq c a b dur told =>
       simp only [memorySafeAt] at hms
       rcases hms with ⟨hua, hub, ⟨cellA, hcellA, hsizeA⟩, cellB, hcellB, hsizeB⟩
       simp only [Usable] at hua hub
@@ -65,29 +65,27 @@ theorem memorySafe_temporal : memorySafe_temporalAussage := by
         rcases hms with ⟨hus, _⟩
         simp only [Usable] at hus
         rcases hus with ⟨hheld, cell, hcell, hlive, hgen⟩
-        exact ⟨hheld, cell, hcell, hlive, hgen⟩
+        exact Or.inl ⟨hheld, cell, hcell, hlive, hgen⟩
     | free c via dur shp =>
         simp only [Step.capUsed, Option.some.injEq] at hcap
         subst hcap
-        simp only [memorySafeAt] at hms
-        rcases hms with ⟨hus, _⟩
-        simp only [Usable] at hus
-        rcases hus with ⟨hheld, cell, hcell, hlive, hgen⟩
-        exact ⟨hheld, cell, hcell, hlive, hgen⟩
+        rcases hms with ⟨⟨hheld, cell, hcell, hlive, hgen⟩, _⟩ | hrec
+        · exact Or.inl ⟨hheld, cell, hcell, hlive, hgen⟩
+        · exact Or.inr ⟨c, dur, shp, rfl, hrec⟩
     | quarantine c via =>
         simp only [Step.capUsed, Option.some.injEq] at hcap
         subst hcap
         simp only [memorySafeAt] at hms
         simp only [Usable] at hms
         rcases hms with ⟨hheld, cell, hcell, hlive, hgen⟩
-        exact ⟨hheld, cell, hcell, hlive, hgen⟩
+        exact Or.inl ⟨hheld, cell, hcell, hlive, hgen⟩
     | protect c via =>
         simp only [Step.capUsed, Option.some.injEq] at hcap
         subst hcap
         simp only [memorySafeAt] at hms
         simp only [Usable] at hms
         rcases hms with ⟨hheld, cell, hcell, hlive, hgen⟩
-        exact ⟨hheld, cell, hcell, hlive, hgen⟩
+        exact Or.inl ⟨hheld, cell, hcell, hlive, hgen⟩
     | crypto c key nonce purpose algo dur =>
         simp only [Step.capUsed, Option.some.injEq] at hcap
         subst hcap
@@ -95,7 +93,7 @@ theorem memorySafe_temporal : memorySafe_temporalAussage := by
         rcases hms with ⟨hus, _⟩
         simp only [Usable] at hus
         rcases hus with ⟨hheld, cell, hcell, hlive, hgen⟩
-        exact ⟨hheld, cell, hcell, hlive, hgen⟩
+        exact Or.inl ⟨hheld, cell, hcell, hlive, hgen⟩
     | wrap c key dest =>
         simp only [Step.capUsed, Option.some.injEq] at hcap
         subst hcap
@@ -103,7 +101,7 @@ theorem memorySafe_temporal : memorySafe_temporalAussage := by
         rcases hms with ⟨hus, _⟩
         simp only [Usable] at hus
         rcases hus with ⟨hheld, cell, hcell, hlive, hgen⟩
-        exact ⟨hheld, cell, hcell, hlive, hgen⟩
+        exact Or.inl ⟨hheld, cell, hcell, hlive, hgen⟩
     | erase c via =>
         simp only [Step.capUsed, Option.some.injEq] at hcap
         subst hcap
@@ -111,35 +109,35 @@ theorem memorySafe_temporal : memorySafe_temporalAussage := by
         rcases hms with ⟨hus, _⟩
         simp only [Usable] at hus
         rcases hus with ⟨hheld, cell, hcell, hlive, hgen⟩
-        exact ⟨hheld, cell, hcell, hlive, hgen⟩
+        exact Or.inl ⟨hheld, cell, hcell, hlive, hgen⟩
     | persist c via =>
         simp only [Step.capUsed, Option.some.injEq] at hcap
         subst hcap
         simp only [memorySafeAt] at hms
         simp only [Usable] at hms
         rcases hms with ⟨hheld, cell, hcell, hlive, hgen⟩
-        exact ⟨hheld, cell, hcell, hlive, hgen⟩
+        exact Or.inl ⟨hheld, cell, hcell, hlive, hgen⟩
     | revoke c via =>
         simp only [Step.capUsed, Option.some.injEq] at hcap
         subst hcap
         simp only [memorySafeAt] at hms
         simp only [Usable] at hms
         rcases hms with ⟨hheld, cell, hcell, hlive, hgen⟩
-        exact ⟨hheld, cell, hcell, hlive, hgen⟩
+        exact Or.inl ⟨hheld, cell, hcell, hlive, hgen⟩
     | grant c d cap0 auth =>
         simp only [Step.capUsed, Option.some.injEq] at hcap
         subst hcap
         simp only [memorySafeAt] at hms
         simp only [Usable] at hms
         rcases hms with ⟨hheld, cell, hcell, hlive, hgen⟩
-        exact ⟨hheld, cell, hcell, hlive, hgen⟩
+        exact Or.inl ⟨hheld, cell, hcell, hlive, hgen⟩
     | share c d cap0 =>
         simp only [Step.capUsed, Option.some.injEq] at hcap
         subst hcap
         simp only [memorySafeAt] at hms
         simp only [Usable] at hms
         rcases hms with ⟨hheld, cell, hcell, hlive, hgen⟩
-        exact ⟨hheld, cell, hcell, hlive, hgen⟩
+        exact Or.inl ⟨hheld, cell, hcell, hlive, hgen⟩
     | devWrite c via ev =>
         simp only [Step.capUsed, Option.some.injEq] at hcap
         subst hcap
@@ -147,12 +145,12 @@ theorem memorySafe_temporal : memorySafe_temporalAussage := by
         rcases hms with ⟨_, hus, _⟩
         simp only [Usable] at hus
         rcases hus with ⟨hheld, cell, hcell, hlive, hgen⟩
-        exact ⟨hheld, cell, hcell, hlive, hgen⟩
+        exact Or.inl ⟨hheld, cell, hcell, hlive, hgen⟩
     | _ =>
         simp only [Step.capUsed] at hcap
         cases hcap
   · cases st with
-    | ctEq c a b dur =>
+    | ctEq c a b dur told =>
         simp only [memorySafeAt] at hms
         rcases hms with ⟨hua, hub, _, _⟩
         simp only [Usable] at hua hub
@@ -283,8 +281,8 @@ theorem leakFree_clean : leakFree_cleanAussage := by
       simp only [leakFreeAt] at hl
       simp only [ctxEndsCleanAt]
       intro hcon
-      rcases hcon with ⟨cap, hcap, cell, hcell, hgen, hst, hlive⟩
-      exact hl.1 cap hcap cell hcell hgen hst hlive
+      rcases hcon with ⟨cap, hcap, cell, hcell, hgen, hst, hdur, hlive⟩
+      exact hl.1 cap hcap cell hcell hgen ⟨hst, hdur⟩ hlive
   | _ => simp only [ctxEndsCleanAt]
 
 end Gabbro.Core.Ref

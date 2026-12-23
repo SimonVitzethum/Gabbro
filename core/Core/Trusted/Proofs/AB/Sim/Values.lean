@@ -62,12 +62,12 @@ theorem authIdx_take {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → N
       fun k' msg' he' hq' hb' hnc' => hmax k' msg' he' (by rw [hrel.reg]; exact hq') hb' hnc'⟩
 
 /-- The answer index B's effect takes for an authority `a` at a point of A: the reading's index of the
-    newest answer, or the phantom index past the end of the execution when there is none. -/
-def authIdxB (x : Execution) (s : State) (c : Ctx) (l : Ctl) (pre : List Ev) : Option Reg → Option Nat
+    newest answer, or the phantom index past the citing event when there is none. -/
+def authIdxB (s : State) (c : Ctx) (l : Ctl) (pre : List Ev) : Option Reg → Option Nat
   | none => none
   | some q => match newestReceived s c (l.reg q) with
     | some m => answerIndex pre c m
-    | none => some (x.size + 1)
+    | none => some (pre.length + 1)
 
 /-- The event `e` with its cited answer index replaced by `j`. -/
 def withAi (j : Option Nat) : Ev → Ev
@@ -93,7 +93,7 @@ theorem authIdx_take_transient {s : State} {c : Ctx} {evs pre : List Ev} {domB :
     {l : Ctl} {t : TCtl} {e : Ev} (hrel : CtlRel evs c τ l t) (E : EmitCtx s c evs pre domB dR τ)
     (hτ : evs[τ]? = some e) (hctx : e.ctx = c) (hhw : e.ofHw = false) (a : Option Reg) :
     AuthIdx (Execution.ofList evs domB dR) c τ t a
-      (authIdxB (Execution.ofList evs domB dR) s c l pre a) := by
+      (authIdxB s c l pre a) := by
   cases a with
   | none => rfl
   | some q =>
@@ -101,9 +101,8 @@ theorem authIdx_take_transient {s : State} {c : Ctx} {evs pre : List Ev} {domB :
     unfold AuthIdx
     cases hn : newestReceived s c (l.reg q) with
     | none =>
-      refine Or.inr ⟨(Execution.ofList evs domB dR).size + 1, by simp only [authIdxB, hn],
-        by have hτl := (List.getElem?_eq_some_iff.mp hτ).1; show τ < evs.length + 1; omega,
-        fun k msg hk hq hb => hnone hn k msg hk (by rw [hrel.reg]; exact hq) hb⟩
+      refine Or.inr ⟨by simp only [authIdxB, hn, E.hlen], fun k msg hk hq hb =>
+        hnone hn k msg hk (by rw [hrel.reg]; exact hq) hb⟩
     | some m0 =>
       obtain ⟨j, hj, hev, hq, hnc, hb, hncb, hmax⟩ := hsome m0 hn
       have hjp : pre[j]? = some (.recv c (toMessage m0)) := by rw [E.hpre j hj]; exact hev

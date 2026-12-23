@@ -37,9 +37,9 @@ inductive Src where
     let a load bypass all but the oldest `nb` buffered stores, run past `mfence`, let a load sample a word from
     a source, run a locked instruction or `clflush`, go on past a faulting division with a quotient and a
     remainder from sources, or go on past a system call with the registers it has. The run ends where its script
-    ends. -/
+    ends. An execution names the word it leaves where the instruction leaves bits undefined. -/
 inductive SpecStep where
-  | exec
+  | exec (u : Nat × Nat × Flags := (0, 0, ⟨false, false, false, false, false, false⟩))
   | redirect (target : Nat)
   | sls
   | branch (target : Nat)
@@ -144,6 +144,8 @@ inductive SEv where
     faults compute or flips fields mid-run (`cpuFaults = true ∨ stableHw = false`) takes it,
     as `glitch`. -/
   | glitchPc (k : Nat) (r : GReg) (v npc : Nat) (fl : Flags)
+  /-- A look of thread `k` for an answer (`Os.looks`) finds none (`SStep.miss`). -/
+  | miss (k : Nat)
 
 /-- The thread after a row of the target table: `rcx`, `r11` and the flags as `u` gives them, `d` holds `v`. -/
 def Thread.afterRow (t : Thread) (u : Nat × Nat × Flags) (d : GReg) (v : Nat) : Thread :=
@@ -186,12 +188,31 @@ inductive Exec (hw : SHw) (start : Nat) (m : Bytes) (t : Thread) : SInstr → Th
   | hash (d a b : GReg) (u : Nat × Nat × Flags) :
       Exec hw start m t (.hash d a b) (t.afterRow u d (hw.hash (t.reg a)
         (t.reg b))) m
-  | setcc (d : GReg) (cc : Cond) :
-      Exec hw start m t (.setcc d cc) (t.set d (word (t.reg d / 256 * 256 + if cc.holds t.flags then 1 else 0))).next m
+  | setcc (d : GReg) (cc : Cond) (v : Nat) : v ≤ 1 →
+      (hw.freeTold t.rip t.entry = false → v = if cc.holds t.flags then 1 else 0) →
+      Exec hw start m t (.setcc d cc) (t.set d (word (t.reg d / 256 * 256 + v))).next m
   | mac (d k a : GReg) (u : Nat × Nat × Flags) :
       Exec hw start m t (.mac d k a) (t.afterRow u d (hw.mac (hw.keyOf (t.reg k)
         start) (t.reg a))) m
   | lfence : Exec hw start m t .lfence t.next m
+
+/-- What an instruction leaves undefined of `w` (`rcx`, `r11`, the flags as `Thread.free` gives them): the bits the
+    hardware is free to choose, each at its place, `none` where the instruction defines them. -/
+def SInstr.undef (w : Nat × Nat × Flags) : SInstr → List (Option Nat)
+  | .alu .and .. | .alu .or .. | .alu .xor .. => [none, none, none, none, none, some w.2.2.af.toNat]
+  | .alu .imul .. =>
+    [none, none, some w.2.2.zf.toNat, none, some w.2.2.pf.toNat, some w.2.2.af.toNat, some w.2.2.sf.toNat]
+  | .div _ => none :: none :: flagBits w.2.2
+  | .hash d .. | .mac d .. =>
+    (if d = .rcx then none else some w.1) :: (if d = .r11 then none else some w.2.1) :: flagBits w.2.2
+  | _ => []
+where
+  /-- Every flag, in the order of `Flags`. -/
+  flagBits (f : Flags) : List (Option Nat) :=
+    [f.zf, f.cf, f.pf, f.af, f.sf, f.ov].map fun b => some b.toNat
+
+/-- The word of thread `t` an instruction may leave undefined. -/
+def Thread.free (t : Thread) : Nat × Nat × Flags := (t.reg .rcx, t.reg .r11, t.flags)
 
 /-- The words of the 64-byte line of the address `a`, as records of kind `3`: a prefetcher that follows values
     reads the other words of a line it touches. -/
@@ -253,8 +274,8 @@ def wordPendings (ps : List Pending) : List Pending :=
     choice names one, with a source that holds a word the core forwards. -/
 def SpecStep.Fits (code : Nat → Option SInstr) (hw : SHw) (samp : Option Nat → Src → Option Nat) (start : Nat)
     (t : Thread) (m : Bytes) : SpecStep → Prop
-  | .exec => ∃ i t' m', code t.rip = some i ∧ i.encodable = true ∧ (i = .lfence → hw.specBarrier = false) ∧ i ≠ .syscall
-    ∧ Exec hw start m t i t' m'
+  | .exec u => ∃ i t' m', code t.rip = some i ∧ i.encodable = true ∧ (i = .lfence → hw.specBarrier = false) ∧
+    i ≠ .syscall ∧ Exec hw start m t i t' m' ∧ i.undef t'.free = i.undef u
   | .redirect _ => hw.specFollowsCode = false ∨ hw.rsbSafe = false ∨ hw.bhiSafe = false
   | .sls => ∃ k, code t.rip = some (.jmp k)
   | .branch target => ∃ cc k, code t.rip = some (.jcc cc k) ∧ (target = k ∨ target = t.rip + 1)
@@ -277,14 +298,17 @@ def SpecStep.Fits (code : Nat → Option SInstr) (hw : SHw) (samp : Option Nat �
     thread executes instructions it later undoes. A conditional jump goes the predicted way, a load may bypass
     buffered stores or take a word from a named source (`samp`, `SState.sampleOf`), `mfence`, `lfence` (where a
     barrier), locked instructions, `clflush`, a faulting division and a system call do not stop it; it ends at
-    any point or where a choice does not fit. The script holds every choice and no value. -/
+    any point or where a choice does not fit. The script holds every choice (the bits an instruction leaves undefined
+    too) and no value. -/
 inductive Transient (code : Nat → Option SInstr) (hw : SHw) (samp : Option Nat → Src → Option Nat) (start : Nat) :
     Thread → Bytes → List SpecStep → List (Nat × Nat × Nat) → Prop where
   | stop (t : Thread) (m : Bytes) : Transient code hw samp start t m [] []
-  | exec {t t' : Thread} {m m' : Bytes} {i : SInstr} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)} :
+  | exec {t t' : Thread} {m m' : Bytes} {i : SInstr} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)}
+    {u : Nat × Nat × Flags} :
       code t.rip = some i → i.encodable = true → (i = .lfence → hw.specBarrier = false) → i ≠ .syscall →
-      Exec hw start m t i t' m' →
-      Transient code hw samp start t' m' sc rest → Transient code hw samp start t m (.exec :: sc) (i.micro t m ++ rest)
+      Exec { hw with freeTold := fun _ _ => false } start m t i t' m' → i.undef t'.free = i.undef u →
+      Transient code hw samp start t' m' sc rest →
+      Transient code hw samp start t m (.exec u :: sc) (i.micro t m ++ rest)
   /-- An arbitrary redirect: only where speculation does not follow the code, or return or branch-history
     speculation can leave it (`rsbSafe`/`bhiSafe` false, row 12). -/
   | redirect {t : Thread} {m : Bytes} {target : Nat} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)} :

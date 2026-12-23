@@ -2,7 +2,7 @@ module
 
 public import Core.Trusted.Platform.S.Trace
 public import Core.Trusted.Platform.S.Legs2
-public import Core.Trusted.Proofs.Platform.S.Satisfiable
+public import Core.Trusted.Proofs.Platform.S.Satisfiable.Satisfiable
 import Mathlib.Tactic.IntervalCases
 
 @[expose] public section
@@ -160,7 +160,7 @@ theorem cryptoHygiene_wrap_erfuellbar : ∃ img tr, CryptoHygiene tr img ∧
     interval_cases i <;> rfl
   have hendsNever : ∀ f b, ¬ EndsRegion witWrapTrace witWrapImg f b := by
     intro f b h
-    rcases h with ⟨r, hh⟩ | hh
+    rcases h with ⟨r, hh⟩ | hh | hh
     · by_cases hf : f < 5
       · interval_cases f
         · rw [hop0] at hh; cases hh
@@ -169,7 +169,8 @@ theorem cryptoHygiene_wrap_erfuellbar : ∃ img tr, CryptoHygiene tr img ∧
         · rw [hop3] at hh; cases hh
         · rw [hop4] at hh; cases hh
       · rw [hopnone hf] at hh; cases hh
-    · by_cases hf : f < 5
+    all_goals
+      by_cases hf : f < 5
       · interval_cases f
         · rw [hop0] at hh; cases hh
         · rw [hop1] at hh; cases hh
@@ -208,7 +209,7 @@ theorem cryptoHygiene_wrap_erfuellbar : ∃ img tr, CryptoHygiene tr img ∧
   have hthread0 : witWrapTrace.thread 0 = some 0 := rfl
   have hthread1 : witWrapTrace.thread 1 = some 0 := rfl
   have hholdsKey : HoldsAt witWrapTrace witWrapImg 0 4096 2 := by
-    refine HoldsWith.given (w' := true) (hb (x := 0) (y := 2) (by omega) (by omega)) (hcrash _ _) ?_
+    refine HoldsBy.given (w' := true) (hb (x := 0) (y := 2) (by omega) (by omega)) (hcrash _ _) ?_
       (fun h => by cases h) ?_
     · exact Or.inl ⟨8, 0, halloc0, hthread0, rfl⟩
     · intro l hl1 hl2 hlos
@@ -219,7 +220,7 @@ theorem cryptoHygiene_wrap_erfuellbar : ∃ img tr, CryptoHygiene tr img ∧
       subst hl
       exact hlos1 0 4096 hlos
   have hholdsDest : HoldsWith witWrapTrace witWrapImg 0 8192 2 true := by
-    refine HoldsWith.given (w' := true) (hb (x := 1) (y := 2) (by omega) (by omega)) (hcrash _ _) ?_
+    refine HoldsBy.given (w' := true) (hb (x := 1) (y := 2) (by omega) (by omega)) (hcrash _ _) ?_
       (fun h => h) ?_
     · exact Or.inl ⟨8, 0, halloc1, hthread1, rfl⟩
     · intro l hl1 hl2 _
@@ -351,7 +352,7 @@ theorem wrapHealed_drain_erfuellbar : ∃ img tr, WrapHealed tr img 0 2 8192 (so
     le_rfl, Or.inl ⟨1, by omega, ?_⟩⟩)
   refine ⟨0, 3, ⟨.rbx, 0⟩, .rax, witWrapState 3, { witWrapThread with rip := 3 }, 0, rfl, rfl, rfl,
     by omega, by omega, Or.inl rfl, ?_,
-    ⟨witWrapState 3, ⟨8192, [0, 0, 0, 0, 0, 0, 0, 0]⟩, rfl, rfl, rfl⟩⟩
+    .inl ⟨witWrapState 3, ⟨8192, [0, 0, 0, 0, 0, 0, 0, 0]⟩, rfl, rfl, rfl⟩⟩
   rintro ⟨k, s, hk1, hk2, hk⟩
   interval_cases k
   · change (some (witWrapState 3, SEv.exec 0 3)) = some (s, SEv.crash) at hk

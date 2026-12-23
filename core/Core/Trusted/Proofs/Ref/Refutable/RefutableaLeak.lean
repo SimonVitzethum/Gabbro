@@ -18,7 +18,7 @@ theorem LeakFree_refutable : ∃ init run, ¬ LeakFree init run :=
 /-- Leak freedom is independent: allocating and then ending the context without freeing violates
     it, while every other guarantee holds for the same run. -/
 theorem LeakFree_independent :
-    ∃ init run, ¬ LeakFree init run ∧ MemorySafe init run ∧ ToctouFree init run ∧ NoDownFlow init run ∧
+    ∃ init run, ¬ LeakFree init run ∧ MemorySafe init run ∧ ToctouFree init run ∧ NoDownFlow (fun ch => ch) init run ∧
       CryptoHygienic init run ∧ Erasure (fun _ => false) init run ∧ Confinement init run ∧ LockDiscipline init run ∧
       AskProvenance init run ∧ ConstTime (some 7) init run ∧ RaceFree init run ∧
       BudgetsMet (fun _ => none) init run ∧ Required init run ∧ CrashConsistent trivialDecl init run true ∧
@@ -35,7 +35,7 @@ theorem LeakFree_independent :
     have h1 := h 1 endStep rfl
     simp only [leakFreeAt] at h1
     have hcap : Owes init [allocStep, endStep] 1 0 cap := .made (k := 0) (st := allocStep) (size := 1) rfl rfl rfl rfl
-    have hne := h1.1 cap hcap cell rfl (by rfl) rfl
+    have hne := h1.1 cap hcap cell rfl (by rfl) ⟨rfl, fun h => by change none = some _ at h; cases h⟩
     exact hne rfl
   · apply allSteps_double_of
     · refine ⟨?_, ?_, fun h => (by cases h), by omega, by show (7 : Nat) + 1 ≤ 2 ^ 64; omega, ?_, fun _ _ hd => (by cases hd)⟩

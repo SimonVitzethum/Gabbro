@@ -27,16 +27,21 @@ def CodeModel.sdeclOf (M : CodeModel) (p : String) : S.SDecl :=
   { ctxOf := M.srules.ctxOf p (entriesOfText p), outside := fun c => d.outside c && decide (c < 2 ^ 64),
     domain0 := domainsOfText p, level := d.level,
     clearance := d.clearance, memLimit := d.memLimit, budget := d.budget, share := d.share,
-    holdLimit := d.holdLimit, reach := d.reach, release := d.release, protocol := d.protocol,
+    holdLimit := d.holdLimit, reach := d.reach, release := d.release, reveal := d.reveal, protocol := d.protocol,
     session := d.session, ctDuration := d.constDuration, recover := fun b => d.recover (fun l => S.read64 b (8 * l)),
     deterministic := d.deterministic, faults := d.faults, random := d.random, ends := d.ends,
     terminates := d.terminates, expected := d.expected, privacy := d.privacy, guess := d.guess,
     qlabel := labelOfText p, durable := durableOfText p, switches := d.switches,
-    device := fun c => (devicesOfText p).any fun dv => dv.2.1 == c }
+    device := fun c => (devicesOfText p).any fun dv => dv.2.1 == c, channel := d.channel }
+/-- The memory `p` is loaded with: what its image asks for, in whole pages of the user range; a file that asks for
+    anything else is loaded without. -/
+def CodeModel.loaded (M : CodeModel) (p : String) : List (Nat × Nat) :=
+  ((M.ownMemory p).filter fun r => 2 ^ 32 ≤ r.1 ∧ r.1 % 4096 = 0 ∧ r.2 % 4096 = 0 ∧
+    r.1 + r.2 ≤ 2 ^ 47).toList
 /-- `p`'s selected host contract, the text's durable region being the persistently backed memory (every
     other byte is lost at a crash); no contract named selects index `0` (`osOfText` folds from `0`), the
     generic contract — so the default does apply to such a text. -/
-def CodeModel.scontract (_ : CodeModel) (p : String) : S.OsContract :=
+def CodeModel.scontract (M : CodeModel) (p : String) : S.OsContract :=
   { (S.osCatalogue (osOfText p)).getD S.genericContract with
     persistent := fun x => match durableOfText p with
       | some (b, n) => decide (8 * b ≤ x ∧ x < 8 * b + 8 * n)
@@ -44,10 +49,12 @@ def CodeModel.scontract (_ : CodeModel) (p : String) : S.OsContract :=
     freshRandom := (rowsOfText p).contains 17,
     fairSched := (rowsOfText p).contains 19,
     zeroesMaps := (rowsOfText p).contains 31,
-    signals := !(rowsOfText p).contains 22 }
+    signals := !(rowsOfText p).contains 22,
+    loaded := M.loaded p }
 /-- The image of program `p` on machine S: the code its rules produce, with its declarations and the
     classification of system calls of its host contract. -/
-def CodeModel.simage (M : CodeModel) (p : String) : S.SImage := M.srules.image p (M.sdeclOf p) (M.scontract p).io
+def CodeModel.simage (M : CodeModel) (p : String) : S.SImage :=
+  M.srules.image p (M.sdeclOf p) (M.scontract p)
 /-- Program `p`'s rows on S: exactly its A rows, nothing added. Row 7 (`reliableCompute`) holds on S only
     where selected (every accepted text does, `GabbroGoal`); `hwOkS` then excludes a processor fault. The
     model's S image selects no row: a keyed hash it computes where A's code computes none must keep S's
@@ -71,7 +78,8 @@ def durableMappableS (p : String) : Prop :=
     (no S leg rests on the monotonic-clock clause). No counter exposed, no supervisor access: duties in PERFECT-MODEL
     §7. -/
 def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
-  ∃ h, (∀ i ∈ M.rowsOfS p, (catalogue i).holds h) ∧ h.PlatformOk ∧ hw.hash = h.hash ∧ hw.mac = h.mac ∧
+  ∃ h, (∀ i ∈ M.rowsOfS p, (catalogue i).holds h) ∧ h.PlatformOk ∧ (hw.freeTold = fun _ _ => false) ∧ hw.hash = h.hash
+    ∧ hw.mac = h.mac ∧
     hw.keyOf = h.keyOf ∧ hw.pageBytes = 8 * h.pageWords ∧ hw.pageBytes = 4096 ∧
     (hw.crashes = true → h.crashes = true) ∧
     (hw.faults = true → h.faults = true) ∧ (hw.cpuFaults = true → h.cpuFaults = true) ∧
@@ -167,39 +175,138 @@ def CodeModel.EndRel (M : CodeModel) (p : String) (tr : S.STrace) (s : S.SState)
        (M.simage p).decl.ctxOf t.entry = some c ∧
        (t.done || (s.stopping.map Prod.fst).contains k) = u.ref.ended c ∧
        S.DomainAtEnd tr (M.simage p) k t (u.ref.dom c))
-/-- `p` runs on S as meant: every S run (contract-keeping OS, row-admitted hardware) exchanges with the outside, in one
-    order context by context, what some A run does, and each program context realises the same marked operations in
-    order (ends/domains tied by `EndRel`). Plain memory behaviour between marks is not tied (no register/PC/memory
-    correspondence yet). Forward: outside-step values untied (backward demands byte equality); host-call stores tied. An
-    S trap has no A image, so forward runs have none. (Full discussion in PERFECT-MODEL §7.) -/
+/-- What context `c` shows in a run of A and in a trace of S: its marked operations, and what it exchanged with the
+    outside, in order. -/
+def aShown (es : List (Option CEv)) (c : Ctx) : List (Nat × Nat) × List (Nat × Bool × Nat × Nat × Nat × List Nat) :=
+  (aMarksOf (emitted CEv.emit es) c, (aExchangesAll (emitted CEv.emit es)).filter (·.1 == c))
+def sShown (img : S.SImage) (tr : S.STrace) (c : Nat) :
+    List (Nat × Nat) × List (Nat × Bool × Nat × Nat × Nat × List Nat) :=
+  (sMarksOf img tr c, (S.exchangesAll img tr).filter (·.1 == c))
+/-- The start of A with the words `w` found in the durable region of `p`, everything else as in `CodeModel.init`. -/
+def CodeModel.initFrom (M : CodeModel) (p : String) (w : Loc → Nat) : CSys :=
+  { M.init p with ref := State.at (M.initDom p) (durableOfText p) w }
+/-- The start of A that matches the start `s₀` of S: its durable words are the bytes the host left there
+    (`Os.startDurable`, free as on a disk used before), eight to a word. -/
+def CodeModel.initOn (M : CodeModel) (p : String) (s₀ : S.SState) : CSys :=
+  M.initFrom p fun l => S.read64 s₀.durable (8 * l)
+/-- In the run of A along `es` to `u`, the outside answers only questions asked, as an input call of S does: every
+    answer comes after its context asked its question, with no crash and no other answer to that question for that
+    context between, and it comes where the context reads it: at a `take` of the question, or at an effect that
+    cites the answer (`Instr.answerRead`). An answer that comes earlier is seen by nothing before that place, so
+    a run with it differs only in where an answer nobody has looked at arrives; and an image needs one system
+    call for a question, at the `take`, not one at the `ask` too. An image that looks once and ignores a later
+    answer realises none of a program that looks again. A question may stay without an answer: its context goes
+    on as A's `take` lets it, and so must a thread of S (`S.SStep.miss`). -/
+def CodeModel.AnswersAsked (M : CodeModel) (p : String) (h : Hw) (u₀ : CSys) (es : List (Option CEv)) (u : CSys) :
+    Prop :=
+  ∀ es₁ c m es₂, es = es₁ ++ some (.env (.recv c m)) :: es₂ → ∃ j : Nat,
+    (emitted CEv.emit es₁)[j]? = some (Step.ask c m.qid) ∧
+    (∀ (k : Nat) st, j < k → (emitted CEv.emit es₁)[k]? = some st →
+      st ≠ .crash ∧ st ≠ .crashWarm ∧ ∀ m', st = .recv c m' → m'.qid ≠ m.qid) ∧
+    ∃ v i q, ReachesBy (M.step p h) u₀ es₁ v ∧
+      ReachesBy (M.step p h) v (some (.env (.recv c m)) :: es₂) u ∧
+      (M.code p).instr (v.ctl c).pc = some i ∧ i.answerRead = some q ∧ (v.ctl c).reg q = m.qid
+
+/-- The questions `q` context `c` asked in a run of A since its last crash. -/
+def asksOpen (run : Run) (c q : Nat) : Nat :=
+  run.foldl (fun n st => match st with
+    | .crash | .crashWarm => 0
+    | .ask c' q' => if c' = c ∧ q' = q then n + 1 else n
+    | _ => n) 0
+/-- The answers to `q` context `c` got in a list of exchanges since its last crash. -/
+def answersIn (l : List (Nat × Bool × Nat × Nat × Nat × List Nat)) (c q : Nat) : Nat :=
+  l.foldl (fun n e => if e = crashExchange then 0
+    else if (e.1, e.2.1, e.2.2.1, e.2.2.2.1) = (c, false, 0, q) then n + 1 else n) 0
+/-- A thread of context `c` asks the outside the question `q` at step `i`: a call that is answered, a look that finds
+    nothing, a wait at the call, or a signal that ends it. -/
+def sAsks (img : S.SImage) (tr : S.STrace) (i c q : Nat) : Prop :=
+  ∃ s e k t, tr[i]? = some (s, e) ∧ s.threads k = some t ∧ img.decl.ctxOf t.entry = some c ∧
+    ((∃ n args r ps, e = .call k n args r ps ∧ img.io.input n args = some q) ∨
+      (e = .miss k ∨ e = .wait k ∨ e = .intr k) ∧ img.io.input (t.reg .rax) t.args = some q)
+/-- A thread of S asks only what its context asked in the run of A: at every ask of S the run of A has come to a point,
+    in the same start and with no exchange S has not made yet, at which the context has asked the question more often
+    than it was answered. So a look that finds nothing hides no question from the comparison, and no image looks where
+    nothing is asked. -/
+def CodeModel.AsksAsA (M : CodeModel) (p : String) (tr : S.STrace) (es : List (Option CEv)) : Prop :=
+  ∀ i c q, sAsks (M.simage p) tr i c q → ∃ m,
+    let seen := S.exchangesAll (M.simage p) (tr.take i)
+    let done := (aExchangesAll (emitted CEv.emit (es.take m))).filter (fun e => !(M.sdeclOf p).device e.1)
+    done <+: seen ∧ done.count crashExchange = seen.count crashExchange ∧
+      answersIn seen c q < asksOpen (emitted CEv.emit (es.take m)) c q
+/-- The run of A along `es` to `u` explains the trace `tr` of S that ends in `s`: no more words hit by faults of memory,
+    the same faults of registers, the same exchanges with the outside in the same order, the same marked operations of
+    each context, the same contexts started and ended, and every question S asks (`AsksAsA`). -/
+def CodeModel.Matches (M : CodeModel) (p : String) (tr : S.STrace) (s : S.SState) (es : List (Option CEv))
+    (u : CSys) : Prop :=
+  ((emitted CEv.emit es).filter (fun r => match r with | .fault .. => true | _ => false)).length ≤
+    (tr.filter fun q => match q.2 with | .fault .. => true | _ => false).length ∧
+  (es.filterMap fun e => match e with
+    | some (.glitch c ..) => some c | some (.glitchPc c ..) => some c | _ => none) =
+    (tr.filterMap fun q => match q.2 with
+      | .glitch k _ _ => (q.1.threads k).bind fun t => (M.simage p).decl.ctxOf t.entry
+      | .glitchPc k _ _ _ _ => (q.1.threads k).bind fun t => (M.simage p).decl.ctxOf t.entry
+      | _ => none) ∧
+  S.exchangesAll (M.simage p) tr =
+    (aExchangesAll (emitted CEv.emit es)).filter (fun e => !(M.sdeclOf p).device e.1) ∧
+  (∀ c, (M.decl p).outside c = false → (M.sdeclOf p).device c = false →
+    sMarksOf (M.simage p) tr c = aMarksOf (emitted CEv.emit es) c) ∧
+  M.EndRel p tr s u ∧ M.AsksAsA p tr es
+/-- On the fair infinite run `st`, `lb` of S the thread `k` of context `c` neither ends nor shows anything from step `n`
+    on: it waits at an input call the host never answers, looks for an answer again and again, or computes. -/
+def CodeModel.StandsStillS (M : CodeModel) (p : String) (os : S.Os) (hw : S.SHw) (st : Nat → S.SState)
+    (lb : Nat → S.SEv) (k c n : Nat) : Prop :=
+  S.OsOk (M.scontract p) os ∧ M.hwOkS p hw ∧ S.InfRun (M.simage p) os hw st lb ∧
+  (∀ m, S.InEnvelope (M.simage p) (S.prefixOf st lb m)) ∧ S.Fair (M.simage p) os hw st lb ∧
+  ∀ m, n ≤ m → (∃ t, (st m).threads k = some t ∧ t.done = false ∧ k ∉ (st m).stopping.map Prod.fst ∧
+      (M.simage p).decl.ctxOf t.entry = some c) ∧
+    sShown (M.simage p) (S.prefixOf st lb m) c = sShown (M.simage p) (S.prefixOf st lb n) c
+/-- A has an infinite run, fair to every context but the devices (which on S are part of the host and may do nothing),
+    that explains the whole run of S and nothing beyond it (`Matches`, again and again in both runs: the same answers to
+    every context, no more faults, the same contexts ended), in which `c` runs on for ever after showing what its
+    thread showed before step `n` and shows nothing more. -/
+def CodeModel.MayStandStill (M : CodeModel) (p : String) (hw : S.SHw) (st : Nat → S.SState) (lb : Nat → S.SEv)
+    (c n : Nat) : Prop :=
+  ∃ h state label n', M.rowsHold p h ∧ h.hash = hw.hash ∧ h.mac = hw.mac ∧ h.keyOf = hw.keyOf ∧
+    h.crashes = hw.crashes ∧ h.faults = hw.faults ∧ h.cpuFaults = hw.cpuFaults ∧
+    IsInfRun (M.code p) (M.decl p) h (M.initOn p (st 0)) state label ∧
+    (∀ d, (M.sdeclOf p).device d = false → (∀ i, ∃ j, i ≤ j ∧ Enabled (M.code p) (M.decl p) h (state j) d) →
+      ∀ i, ∃ j, i ≤ j ∧ ActsAt label j d) ∧
+    (∀ j, ∃ m i, j ≤ m ∧ j ≤ i ∧ M.Matches p (S.prefixOf st lb m) (st m) ((List.range i).map label) (state i)) ∧
+    ∀ i, n' ≤ i → (state i).ref.started c = true ∧ (state i).ref.ended c = false ∧
+      aShown ((List.range i).map label) c = sShown (M.simage p) (S.prefixOf st lb n) c
+/-- A thread of S stands still for ever only where the context of A may. An image that waits where the program asks a
+    bounded number of times and goes on is none: there A's context goes on in every such run. -/
+def CodeModel.StallsAsA (M : CodeModel) (p : String) : Prop :=
+  ∀ os hw st lb k c n, M.StandsStillS p os hw st lb k c n → M.MayStandStill p hw st lb c n
+/-- `p` runs on S as meant, from every content of its durable region, the same in both runs (`initOn`): every S run
+    (contract-keeping OS, row-admitted hardware) exchanges with the outside, in
+    one order context by context, what some A run does, each program context realises the same marked operations
+    in order (ends/domains tied by `EndRel`), and no thread asks what its context did not (`Matches`). Plain memory
+    behaviour between marks is not tied (no register/PC/memory
+    correspondence yet), and a thread stands still for ever only where A's context may (`StallsAsA`). Forward:
+    outside-step values untied (backward demands byte equality); host-call stores tied. An S trap has no A image, so
+    forward runs have none. (Full discussion in PERFECT-MODEL §7.) -/
 def CodeModel.SRealises (M : CodeModel) (p : String) : Prop :=
   (∀ os hw tr s, S.OsOk (M.scontract p) os → M.hwOkS p hw → S.SRun (M.simage p) os hw (S.SState.start os) tr s →
-    S.OutsideKeeps tr (M.simage p) hw hw.confined →
+    S.OutsideKeeps tr (M.simage p) hw hw.confined → S.InEnvelope (M.simage p) tr →
     (∀ (i : Nat) st k rip t c, tr[i]? = some (st, S.SEv.exec k rip) → st.threads k = some t →
       (M.simage p).decl.ctxOf t.entry = some c → (M.sdeclOf p).device c = false) ∧
     ∃ h es u, M.rowsHold p h ∧ h.hash = hw.hash ∧ h.mac = hw.mac ∧ h.keyOf = hw.keyOf ∧ h.crashes = hw.crashes ∧
       h.faults = hw.faults ∧
-      h.cpuFaults = hw.cpuFaults ∧ hw.pageBytes = 8 * h.pageWords ∧ ReachesBy (M.step p h) (M.init p) es u ∧
-      ((emitted CEv.emit es).filter (fun r => match r with | .fault .. => true | _ => false)).length ≤
-        (tr.filter fun q => match q.2 with | .fault .. => true | _ => false).length ∧
-      (es.filterMap fun e => match e with
-        | some (.glitch c ..) => some c | some (.glitchPc c ..) => some c | _ => none) =
-        (tr.filterMap fun q => match q.2 with
-          | .glitch k _ _ => (q.1.threads k).bind fun t => (M.simage p).decl.ctxOf t.entry
-          | .glitchPc k _ _ _ _ => (q.1.threads k).bind fun t => (M.simage p).decl.ctxOf t.entry
-          | _ => none) ∧
-      S.exchangesAll (M.simage p) tr =
-        (aExchangesAll (emitted CEv.emit es)).filter (fun e => !(M.sdeclOf p).device e.1) ∧
-      (∀ c, (M.decl p).outside c = false → (M.sdeclOf p).device c = false →
-        sMarksOf (M.simage p) tr c = aMarksOf (emitted CEv.emit es) c) ∧ M.EndRel p tr s u) ∧
-  (∀ h es u, M.rowsHold p h → ReachesBy (M.step p h) (M.init p) es u → AnswersAsked (emitted CEv.emit es) →
+      h.cpuFaults = hw.cpuFaults ∧ hw.pageBytes = 8 * h.pageWords ∧
+      ReachesBy (M.step p h) (M.initOn p (S.SState.start os)) es u ∧
+      M.Matches p tr s es u) ∧
+  (∀ w h es u, (∀ l, w l < 2 ^ 64) → M.rowsHold p h → ReachesBy (M.step p h) (M.initFrom p w) es u →
+    WithinEnvelope (M.decl p) es →
+    M.AnswersAsked p h (M.initFrom p w) es u →
     (∀ c d cap a shp, (M.decl p).outside c = true → Step.grant c d cap a shp ∉ emitted CEv.emit es) →
     (∀ c d cap shp, (M.decl p).outside c = true → Step.share c d cap shp ∉ emitted CEv.emit es) →
     h.cpuFaults = false →
     ∀ hw : S.SHw, M.hwOkS p hw → hw.keyOf = h.keyOf →
     hw.hash = h.hash → hw.mac = h.mac → hw.crashes = h.crashes → hw.faults = h.faults → hw.cpuFaults = h.cpuFaults →
     hw.pageBytes = 8 * h.pageWords →
-    ∃ os tr s, S.OsOk (M.scontract p) os ∧ S.SRun (M.simage p) os hw (S.SState.start os) tr s ∧
+    ∃ os tr s, S.OsOk (M.scontract p) os ∧ M.initOn p (S.SState.start os) = M.initFrom p w ∧
+      S.SRun (M.simage p) os hw (S.SState.start os) tr s ∧
       S.OutsideKeeps tr (M.simage p) hw hw.confined ∧
       S.exchangesAll (M.simage p) tr =
         (aExchangesAll (emitted CEv.emit es)).filter (fun e => !(M.sdeclOf p).device e.1) ∧
@@ -210,7 +317,8 @@ def CodeModel.SRealises (M : CodeModel) (p : String) : Prop :=
   (Code.ScOnly (M.code p) → ∀ os hw tr s, S.OsOk (M.scontract p) os → M.hwOkS p hw →
     S.SRun (M.simage p) os hw (S.SState.start os) tr s → ∀ (i : Nat) (st : S.SState) k rip o r,
       tr[i]? = some (st, S.SEv.exec k rip) →
-      (M.simage p).code rip = some (.store o r) → (M.simage p).ann rip ≠ some .atomic)
+      (M.simage p).code rip = some (.store o r) → (M.simage p).ann rip ≠ some .atomic) ∧
+  M.StallsAsA p
 /-- The legs of a run of an image on S ending in `s`, one by one. -/
 def sRunList (tr : S.STrace) (img : S.SImage) (hw : S.SHw) (s : S.SState) : List Prop :=
   [S.MemSafe tr img, S.Disjoint tr img, S.RaceFree tr img, S.LockDiscipline tr img, S.LockExclusive tr img,
@@ -222,7 +330,8 @@ def sRunList (tr : S.STrace) (img : S.SImage) (hw : S.SHw) (s : S.SState) : List
    S.SharedMarked tr img hw]
 /-- The legs of the code of an image on S that compare runs or follow runs without end, one by one. -/
 def sImageList (img : S.SImage) (os : S.Os) (hw : S.SHw) : List Prop :=
-  [∀ ℓ, S.Secure img os hw ℓ false, ∀ ℓ, S.Secure img os hw ℓ true, ∀ ℓ, S.ProbSecure img os hw ℓ,
+  [∀ ℓ, S.Secure img os hw ℓ false, ∀ ℓ, S.Secure img os hw ℓ true,
+   ∀ ℓ, S.ProbSecure img os { hw with freeTold := img.reveals } ℓ,
    S.ProbGuaranteesS img os hw, S.Deterministic img os hw, S.SeqConsistent img os hw, S.Portable img os hw,
    S.Progresses img os hw, S.SharesKept img os hw, S.Continues img os hw, S.RefinesIdealS img os hw, S.EffectsFaithful
      img os hw,

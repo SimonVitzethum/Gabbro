@@ -37,9 +37,9 @@ theorem takeover_write_erfuellbar {decl : Decl} {hw : Hw} {conf : Ctx → Bool} 
           ty := ty } none 0) := by
   have hmem : cap ∈ (Step.apply s (.preempt (busSide c) c 0)).held (busSide c) := by
     change cap ∈ (if busSide c = c then [] else
-      if busSide c = busSide c then s.held (busSide c) ++ s.held c else s.held (busSide c))
+      if busSide c = busSide c then s.held c ++ s.held (busSide c) else s.held (busSide c))
     rw [if_neg (busSide_ne c), if_pos rfl]
-    exact List.mem_append_right _ hheld
+    exact List.mem_append_left _ hheld
   refine ⟨⟨hbus, hprog, hstart, Or.inr ⟨hdev, rfl, rfl⟩⟩, hbus, fun _ => hcoh, fun _ => Or.inl ⟨hmem, fun _ => hwr,
     Or.inl ⟨hrev, cell, hcell, hgen, hkind, hpage, fun _ _ => Or.inr ?_⟩⟩, rfl, Or.inl rfl, rfl, rfl, rfl, rfl, rfl,
     hv, fun h => by cases h⟩
@@ -69,7 +69,7 @@ theorem raceFree_of_ordered {init : State} {run : Run} (hall : ∀ r ∈ run, r.
     fun i f c d cap e shp hi _ _ _ _ _ => (hno hi rfl).elim, fun i f via cz e _ hf _ _ => (hno hf rfl).elim⟩
   rcases hr with ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, hi, hj, hc, _, hn1, hn2⟩ |
     ⟨u, e, hu, he, _, _, hij, hn⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, _, _, hj, _⟩ |
-    ⟨ri, l, _, _, _, _, _, hri, ht, _⟩ | ⟨ri, rj, l, hri, _, hw, _⟩ | ⟨_, _, _, _, _, hi, _⟩ |
+    ⟨ri, l, _, _, _, _, _, hri, ht, _⟩ | ⟨ri, rj, l, hri, _, hw, _⟩ | ⟨_, _, _, _, _, _, hi, _⟩ |
     ⟨_, _, _, _, _, _, _, hi, _⟩ | ⟨ri, l, _, _, hri, ht, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, hj, _⟩ |
     ⟨_, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hj, _⟩ | ⟨_, _, _, _, _, _, hi, _⟩ |
     ⟨_, _, _, _, _, _, _, _, _, _, hj, _⟩ | ⟨_, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _⟩

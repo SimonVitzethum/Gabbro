@@ -1,6 +1,5 @@
 module
-public import Core.Trusted.Axiomatic.Vocabulary
-public import Core.Trusted.Platform.Hardware
+public import Core.Trusted.Axiomatic.Thread.Registers
 /- A run of machine B: a finite set of events (indices below `size`) with the relations the axioms read. Program order
 orders the events of one context.
    Synchronisation is derived from the events: a release write read by an acquire read, a lock hand-over, spawn and
@@ -25,6 +24,8 @@ structure Execution where
       `ua0` (the `uarchAt` fold seed); both zero at the canonical start. -/
   img0 : Nat → Nat := fun _ => 0
   ua0 : Nat → Nat := fun _ => 0
+  /-- What the environment decided at an event without the event showing it, where it is recorded. -/
+  free : Nat → Option Free := fun _ => none
 /-- The word `l` at the start of `x`: `x.img0 l` inside the durable region, zero outside it. -/
 def Execution.seedVal (x : Execution) (l : Nat) : Nat :=
   match x.durRegion with
@@ -125,10 +126,10 @@ inductive Hb (x : Execution) : Nat → Nat → Prop where
   | sw {i j : Nat} : Sw x i j → Hb x i j
   | trans {i j k : Nat} : Hb x i j → Hb x j k → Hb x i k
 /-- The run is well formed: events exist exactly below `size`; program order is a strict total order on each context's
-    events, relating only one context's events; a hand-over goes from lock release→acquire, question→answer,
-    grant/share→receiver event, any event→crash, crash→any event, free→ later allocation, or lock wait→lock wait; every
-    event happens-before every later crash and every crash happens-before every later event, so a crash separates what
-    `LiveAt`/`Holds`/`CrashBetween` read from happens-before alone; indices follow happens-before. -/
+    events, relating only one context's events and no index beyond them; a hand-over goes from lock release→acquire,
+    question→answer, grant/share→receiver event, any event→crash, crash→any event, free→ later allocation, or
+    lock wait→lock wait; every event happens-before every later crash and every crash happens-before every later event,
+    so a crash separates what `LiveAt`/`Holds`/`CrashBetween` read from happens-before alone; indices follow it. -/
 structure Execution.WellFormed (x : Execution) : Prop where
   domain : ∀ i, (x.event i).isSome = true ↔ i < x.size
   poSameCtx : ∀ i j e1 e2, x.po i j → x.event i = some e1 → x.event j = some e2 → e1.ctx = e2.ctx
@@ -153,14 +154,18 @@ structure Execution.WellFormed (x : Execution) : Prop where
   crashOut : ∀ k j, (x.event k = some .crash ∨ x.event k = some .crashWarm) →
     (∃ e, x.event j = some e) → k < j → Hb x k j
   hbForward : ∀ i j, Hb x i j → i < j
+  poIn : ∀ i j, x.po i j → i < x.size ∧ j < x.size
 /-- The cell `(base, gen)` was created by event `a` with the given extent, owner, label, kind, purpose. -/
 def Execution.Created (x : Execution) (a base size gen owner label : Nat) (kind : CellKind) (purpose : Nat) : Prop :=
   (∃ c dur ly shp, x.event a = some (.alloc c base size gen owner label kind purpose dur ly shp)) ∨
   (∃ c dur ly shp content, x.event a = some (.allocFresh c base size gen owner label kind purpose dur ly shp content))
+/-- A revoke before `f` ended the cell `(base, gen)`: a free of it at `f` ends nothing, it gives the memory back. -/
+def Execution.RevokedBefore (x : Execution) (base gen f : Nat) : Prop :=
+  ∃ r c h shp, r < f ∧ x.event r = some (.revoke c h shp) ∧ h.base = base ∧ h.gen = gen
 /-- Event `f` ends the life of the cell `(base, gen)`: a free, a quarantine or a revoke, which quarantines the cell of
 the revoked handle. -/
 def Execution.Ends (x : Execution) (f base gen : Nat) : Prop :=
-  (∃ c h d shp, x.event f = some (.free c h d shp) ∧ h.base = base ∧ h.gen = gen) ∨
+  (∃ c h d shp, x.event f = some (.free c h d shp) ∧ h.base = base ∧ h.gen = gen ∧ ¬ x.RevokedBefore base gen f) ∨
   (∃ c h shp, x.event f = some (.quarantine c h shp) ∧ h.base = base ∧ h.gen = gen) ∨
   (∃ c h shp, x.event f = some (.revoke c h shp) ∧ h.base = base ∧ h.gen = gen)
 /-- Some event before `i` ends the life of the cell `(base, gen)`: the cell is ended there, by a revoke, a free or a

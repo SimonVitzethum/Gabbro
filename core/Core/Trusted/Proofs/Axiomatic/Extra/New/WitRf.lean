@@ -154,9 +154,9 @@ theorem xRf2_faithful : FaithfulB xRf2 := by
 
 /-- The reads-from run keeps every one of the nineteen guarantees of B but reads-from. -/
 theorem xRf2_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 18 → (GuaranteeList xRf2 (some 0) (fun _ => some 0) (fun _ => true)
+    (∀ j, j < guaranteeCount → j ≠ 18 → (GuaranteeList xRf2 (fun ch => ch) (some 0) (fun _ => some 0) (fun _ => true)
       (fun _ => false) true)[j]!) ∧
-    ¬ (GuaranteeList xRf2 (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) true)[18]! := by
+    ¬ (GuaranteeList xRf2 (fun ch => ch) (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) true)[18]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj' : j < 19 := hj
@@ -198,12 +198,14 @@ theorem xRf2_independent_core :
         · exact (hu : False).elim
         · cases heq
           obtain ⟨rfl, rfl⟩ := hu
+          refine Or.inl ?_
           exact ⟨⟨0, Hb.po xRf2_po01, Or.inl ⟨1, 0, 0, .data, 0, 0, _, _, rfl, rfl⟩,
             fun l _ _ => xRf2_noEndsLoses.2 _ _ _⟩,
             ⟨0, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, Hb.po xRf2_po01,
               noCrashBetween_ofList rfl, fun f hf => (xRf2_noEndsLoses.1 f 0 0 hf).elim⟩⟩
         · cases heq
           obtain ⟨rfl, rfl⟩ := hu
+          refine Or.inl ?_
           exact ⟨⟨0, Hb.po xRf2_po02, Or.inl ⟨1, 0, 0, .data, 0, 0, _, _, rfl, rfl⟩,
             fun l _ _ => xRf2_noEndsLoses.2 _ _ _⟩,
             ⟨0, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, Hb.po xRf2_po02,
@@ -308,9 +310,9 @@ theorem xRf2_independent_core :
       intro i e a c m he hcite _
       rcases xRf2_cases _ _ he with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> cases hcite
     · show ConstTime xRf2 (some 0)
-      intro i c a b dur fa fb n hi _
+      intro i c a b dur fa fb told n hi _
       rcases xRf2_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · show NoDownFlow xRf2
+    · show NoDownFlow xRf2 (fun ch => ch)
       intro i c m ch r a hi
       rcases xRf2_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · show CryptoHygiene xRf2
@@ -323,7 +325,7 @@ theorem xRf2_independent_core :
         rcases xRf2_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
       · intro i c key dest hi
         rcases xRf2_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-      · intro i c a b dur fa fb hct
+      · intro i c a b dur fa fb told hct
         rcases xRf2_cases _ _ hct with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
       · intro i c key dest hi
         rcases xRf2_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq

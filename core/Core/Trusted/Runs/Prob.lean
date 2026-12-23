@@ -197,11 +197,30 @@ def actOf : Option CEv → Option Ctx
   | some (.act c ..) => some c
   | _ => none
 
-/-- A fault of a register without its address: context, register and contents. -/
-def glitchOf : Option CEv → Option (Ctx × Nat × Nat × Cap)
-  | some (.glitch c _ r v cap) => some (c, r, v, cap)
-  | some (.glitchPc c _ r v cap _) => some (c, r, v, cap)
+/-- A fault of a register without the address it strikes at: context, register, contents and the address it goes to,
+    if it sets one. -/
+def glitchOf : Option CEv → Option (Ctx × Nat × Nat × Cap × Option Nat)
+  | some (.glitch c _ r v cap) => some (c, r, v, cap, none)
+  | some (.glitchPc c _ r v cap npc) => some (c, r, v, cap, some npc)
   | _ => none
+
+/-- The contents of the cell an allocation makes, if the step makes one: zero (`none`) or what was left there. -/
+def allocContent : Option CEv → Option (Option (Loc → Nat))
+  | some (.act _ (some (.alloc ..)) ..) => some none
+  | some (.act _ (some (.allocFresh _ _ _ _ _ _ _ _ _ _ content)) ..) => some (some content)
+  | _ => none
+
+/-- The controls a crash starts the contexts again with, if the step is one. -/
+def restartOf (ch : Choice) : Option (Ctx → Ctl) :=
+  match ch.1 with
+  | some (.env .crash) | some (.env .crashWarm) => some ch.2.ctl
+  | _ => none
+
+/-- Two choices leave the same behind where the environment is free and the label of the step does not tell: what the
+    registers hold after a crash, and what a fresh cell holds. Both are public choices of the environment here, whose
+    labels are top in the state all the same (a program that lets them reach an output is refused by the flow legs). -/
+def SameLeft (a b : Choice) : Prop :=
+  restartOf a = restartOf b ∧ ∀ x y, allocContent a.1 = some x → allocContent b.1 = some y → x = y
 
 /-- The payload of an answer to a private question the step lets arrive, which the adversary chooses. -/
 def privPayload (decl : Decl) : Option CEv → Option Nat
@@ -229,9 +248,9 @@ noncomputable def enabledChanges (code : Code) (decl : Decl) (hw : Hw) (u₀ : C
 
 /-- `A` and `A'` decide alike from their views only: on histories they cannot tell apart they make the same
     decisions, as `PickMatch` reads them (which context acts, never what the program does there; the base of an
-    allocation and whether it is granted; which register a fault strikes; every other step as the view shows it;
-    which private answer arrives, never a random draw's value); `free = some (q, k)` excepts the payload of the
-    answer to `q` that comes after `k` earlier ones. The view includes enabled changes. -/
+    allocation, what it holds and whether it is granted; what a crash leaves; which register a fault strikes; every
+    other step as the view shows it; which private answer arrives, never a random draw's value); `free = some (q, k)`
+    excepts the payload of the answer to `q` that comes after `k` earlier ones. The view includes enabled changes. -/
 def Adversary.AlikeF (fresh : Bool) (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Nat)
     (free : Option (Nat × Nat)) (A A' : Adversary) : Prop :=
   ∀ h h', ReachedF fresh decl u₀ A h → ReachedF fresh decl u₀ A' h' → advView decl hw h = advView decl hw h' →
@@ -242,7 +261,7 @@ def Adversary.AlikeF (fresh : Bool) (code : Code) (decl : Decl) (hw : Hw) (u₀ 
     (actOf (A h).1 = none → glitchOf (A h).1 = none → viewOf decl (A h) = viewOf decl (A' h')) ∧
     (privPayload decl (A h).1 = privPayload decl (A' h').1 ∨ ∃ q k c m, free = some (q, k) ∧ answersTo q h = k ∧
       (A h).1 = some (.env (.recv c m)) ∧ m.qid = q) ∧
-    (∀ x y, allocOutcome (A h).1 = some x → allocOutcome (A' h').1 = some y → x = y)
+    (∀ x y, allocOutcome (A h).1 = some x → allocOutcome (A' h').1 = some y → x = y) ∧ SameLeft (A h) (A' h')
 
 /-- The adversary decides from its view only: it decides as itself wherever it cannot tell histories apart. -/
 abbrev Adversary.BlindF (fresh : Bool) (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Nat) (A : Adversary)
@@ -292,16 +311,19 @@ def StepsWithoutEnd (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (c : Ctx
     ∀ ch ∈ h, ∀ v d cell w rd shp, ch.1 ≠ some (.act c (some (.endCtx c shp)) v d cell w rd)
 
 /-- The probabilistic guarantees of `code` from `u₀` at level `ℓ`: declared random weights positive; and
-    for every valid adversary (each random answer arriving once per ask only under row 17 `freshRandom`,
+    for every valid adversary whose histories are `within` the declared fault envelope (each random answer
+    arriving once per ask only under row 17 `freshRandom`,
     payload drawn afresh at the declared weights only there; without the field the payload is the
     adversary's, so every valid adversary counts, replaying/correlated included), ending and expected-step
     bounds hold to the first crash/memory fault (taken exactly when hardware has them), every private source
     is differentially private over the whole run (sent messages with times, shared timing cells, enabled
     changes) against adversaries deciding from their view and alike but for one answer to it, and no such
     adversary guesses a declared random secret above its declared probability over the whole run. -/
-def ProbGuarantees (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Nat) : Prop :=
+def ProbGuarantees (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Nat)
+    (within : List (Option CEv) → Prop) : Prop :=
   (∀ q ws, decl.random q = ws → ws ≠ [] → 0 < ws.sum) ∧ ∀ A, A.ValidF hw.freshRandom code decl hw u₀ →
     (hw.freshRandom = true → A.OncePerAskF hw.freshRandom decl u₀) →
+    (∀ h, ReachedF hw.freshRandom decl u₀ A h → within (h.map Prod.fst)) →
     (∀ c n p r, (c, n, p, r) ∈ decl.ends → ∀ k,
       probOfF hw.freshRandom decl u₀ A (fun h => StepsWithoutEnd code decl hw u₀ c n (beforeHw h)) k ≤ 1 - (p : ℚ) / r)
         ∧
@@ -312,6 +334,7 @@ def ProbGuarantees (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Na
     (∀ q p r A', decl.privacy q = some (p, r) → A.BlindF hw.freshRandom code decl hw u₀ ℓ →
       A'.ValidF hw.freshRandom code decl hw u₀ →
       (hw.freshRandom = true → A'.OncePerAskF hw.freshRandom decl u₀) →
+      (∀ h, ReachedF hw.freshRandom decl u₀ A' h → within (h.map Prod.fst)) →
       A'.BlindF hw.freshRandom code decl hw u₀ ℓ → (∃ k, A.AlikeF hw.freshRandom code decl hw u₀ ℓ (some (q, k)) A') →
       ∀ k (T : List (Ctx × Nat × Nat × Nat) × List Nat × List ((Nat → Option Nat) × Nat) ×
         List ((Ctx → Prop) × Nat) → Prop),

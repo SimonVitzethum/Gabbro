@@ -36,7 +36,8 @@ variable {dR : Option (Nat × Nat)}
 theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
     ∀ i c d' shp, (readX dom dR run).event i = some (.switchDomain c d' shp) → ∀ d, (readX dom dR run).DomainAt c i d →
     ∀ w h e a dur, (readX dom dR run).event w = some (.access h e a dur) → e.kind.writes = true →
-      decl.outside e.ctx = false → w < i →
+      decl.outside e.ctx = false → w < i → ¬ (readX dom dR run).StaysInDomain c d h.base i →
+        ¬ (readX dom dR run).LeftDurable d h.base i →
       (∃ n size label kind purpose, (readX dom dR run).Created n h.base size h.gen d label kind purpose ∧ 0 < label) →
       (∀ u c' size' gen' o' l' k' p' d'' ly' shp, w < u → u < i →
         ((readX dom dR run).event u = some (.alloc c' h.base size' gen' o' l' k' p' d'' ly' shp) ∨
@@ -56,7 +57,7 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
         ∃ v, (readX dom dR run).Faults z e.loc v ∧ v = 0) ∧ w < z ∧ z < i) ∨
       ((∃ k, ((readX dom dR run).event k = some .crash ∨ (readX dom dR run).event k = some .crashWarm) ∧ w < k ∧ k < i) ∧
         ∀ b n, (readX dom dR run).durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n)) := by
-  intro i c d' shp he d hdi w h e a dur hew hwr hout hwi ⟨n, size, label, kind, purpose, hcr, hlab⟩ hnoalloc hnewest
+  intro i c d' shp he d hdi w h e a dur hew hwr hout hwi hnst hnld ⟨n, size, label, kind, purpose, hcr, hlab⟩ hnoalloc hnewest
   obtain ⟨u', c', size', gen', o', l', k', p', d'', ly', shp', hu'i, heu', hcov', hown', hlab', hnonew⟩ := hnewest
   have hri := run_switch_of he
   have hil : i < run.length := (List.getElem?_eq_some_iff.mp hri).1
@@ -194,7 +195,9 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
         rw [hlabu] at hl''
         omega
       by_cases hfd : cell''.state = .freed → ((State.empty dom dR).after (run.take i)).inDurable v.loc = true
-      · have := her.1 v.loc cell'' hc'' (by rw [ho'', hownu, hown', hdc]) hpos hfd cw E.loc hin hlo hcov''
+      · have := her.1 v.loc cell'' hc'' (by rw [ho'', hownu, hown', hdc]) hpos hfd
+          (fun hs => hnst (hdc ▸ stays_read hres (Nat.le_of_lt hil) hs))
+          (fun hs => hnld (hdc ▸ leftDurable_read hR (Nat.le_of_lt hil) hs)) cw E.loc hin hlo hcov''
         rw [← hctxw] at this
         rw [this] at hout
         cases hout

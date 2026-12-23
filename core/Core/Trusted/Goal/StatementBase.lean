@@ -48,7 +48,7 @@ def CryptoTrigger (M : CodeModel) (p : String) : Prop :=
 /-- The text holds a secret (the secret trigger of `GabbroGoal`, deliberately overapproximating). -/
 def SecretTrigger (M : CodeModel) (p : String) : Prop :=
   (∃ q, labelOfText p q ≠ 0) ∨ (∃ c, (M.decl p).clearance c ≠ 0) ∨
-    (∃ c, (M.decl p).device c = true ∧ (M.decl p).level (domainsOfText p c) ≠ 0) ∨
+    (∃ d, (M.decl p).level d ≠ 0) ∨ (∃ n, (M.decl p).channelLevel n ≠ 0) ∨
     (∃ q, (M.decl p).random q ≠ []) ∨ (∃ q a b, (M.decl p).privacy q = some (a, b)) ∨
     (∃ q a b k, (M.decl p).guess q = some (a, b, k)) ∨
     (∃ pc k sz lb kd pu ly ex, (M.code p).instr pc = some (.alloc k sz lb kd pu ly ex) ∧ lb ≠ 0) ∨
@@ -124,12 +124,16 @@ def ForcedBounded4 (M : CodeModel) (p : String) : Prop :=
   (((∃ c n, (M.decl p).budget c = some n) ∨ (∃ l n, (M.decl p).holdLimit l = some n)) →
     ∃ m, 32 * m + 4 ∈ rowsOfText p)
 
+/-- A durable region forces row 11 and excludes row 8. -/
+def ForcedDurable (M : CodeModel) (p : String) : Prop :=
+  (durableOfText p ≠ none → 8 ∉ M.rowsOf p ∧ 11 ∈ M.rowsOf p)
+
 /-- `ForcedRows` without its row-28 conjunct: the row-28 pin carries this, its text reading the
     clock without selecting the row (`28 ∉ rowsOfText p` in the pin). -/
 def ForcedRowsBut28 (M : CodeModel) (p : String) : Prop :=
   ForcedSession20 M p ∧ ForcedFault3 M p ∧ ForcedRandom17 M p ∧ ForcedGuess17 M p ∧
     ForcedCrypto M p ∧ ForcedSecret M p ∧ ForcedOutside M p ∧ ForcedDevices M p ∧
-    ForcedBounded4 M p
+    ForcedBounded4 M p ∧ ForcedDurable M p
 
 /-- `ForcedRowsBut28` with its row-28 conjunct: the conditional rows `GabbroGoal` forces for a
     text beyond the always rows, the row-28 implication whole. The row-24–27 pins carry it whole;
@@ -137,55 +141,61 @@ def ForcedRowsBut28 (M : CodeModel) (p : String) : Prop :=
 def ForcedRows (M : CodeModel) (p : String) : Prop :=
   ForcedClock28 M p ∧ ForcedRowsBut28 M p
 
+/-- `ForcedRows` without the durable component: the row-11 pin's bundle (the pin states the durable region and that row
+    8 is absent itself). -/
+def ForcedRowsBut11 (M : CodeModel) (p : String) : Prop :=
+  ForcedClock28 M p ∧ ForcedSession20 M p ∧ ForcedFault3 M p ∧ ForcedRandom17 M p ∧ ForcedGuess17 M p ∧
+    ForcedCrypto M p ∧ ForcedSecret M p ∧ ForcedOutside M p ∧ ForcedDevices M p ∧ ForcedBounded4 M p
+
 /-- `ForcedRows` without the two row-17 components: the row-17 pin's bundle. -/
 def ForcedRowsBut17 (M : CodeModel) (p : String) : Prop :=
   ForcedClock28 M p ∧ ForcedSession20 M p ∧ ForcedFault3 M p ∧ ForcedCrypto M p ∧
-    ForcedSecret M p ∧ ForcedOutside M p ∧ ForcedDevices M p ∧ ForcedBounded4 M p
+    ForcedSecret M p ∧ ForcedOutside M p ∧ ForcedDevices M p ∧ ForcedBounded4 M p ∧ ForcedDurable M p
 
 /-- `ForcedRows` without the session component: the row-20 pin's bundle. -/
 def ForcedRowsBut20 (M : CodeModel) (p : String) : Prop :=
   ForcedClock28 M p ∧ ForcedFault3 M p ∧ ForcedRandom17 M p ∧ ForcedGuess17 M p ∧
     ForcedCrypto M p ∧ ForcedSecret M p ∧ ForcedOutside M p ∧ ForcedDevices M p ∧
-    ForcedBounded4 M p
+    ForcedBounded4 M p ∧ ForcedDurable M p
 
 /-- `ForcedRows` without the fault component: the row-3 pin's bundle (the pin states
     `(M.decl p).faults = none` itself). -/
 def ForcedRowsBut3 (M : CodeModel) (p : String) : Prop :=
   ForcedClock28 M p ∧ ForcedSession20 M p ∧ ForcedRandom17 M p ∧ ForcedGuess17 M p ∧
     ForcedCrypto M p ∧ ForcedSecret M p ∧ ForcedOutside M p ∧ ForcedDevices M p ∧
-    ForcedBounded4 M p
+    ForcedBounded4 M p ∧ ForcedDurable M p
 
 /-- `ForcedRows` without the bounded component: the row-4 pin's bundle (the pin states the
     declared budget or hold limit itself). -/
 def ForcedRowsBut4 (M : CodeModel) (p : String) : Prop :=
   ForcedClock28 M p ∧ ForcedSession20 M p ∧ ForcedFault3 M p ∧ ForcedRandom17 M p ∧
     ForcedGuess17 M p ∧ ForcedCrypto M p ∧ ForcedSecret M p ∧ ForcedOutside M p ∧
-    ForcedDevices M p
+    ForcedDevices M p ∧ ForcedDurable M p
 
 /-- `ForcedRows` with rows 12 dropped from both consequents that force it: the row-12 pin's bundle. -/
 def ForcedRowsBut12 (M : CodeModel) (p : String) : Prop :=
   ForcedClock28 M p ∧ ForcedSession20 M p ∧ ForcedFault3 M p ∧ ForcedRandom17 M p ∧
     ForcedGuess17 M p ∧ ForcedCryptoNo12 M p ∧ ForcedSecretNo12 M p ∧ ForcedOutside M p ∧
-    ForcedDevices M p ∧ ForcedBounded4 M p
+    ForcedDevices M p ∧ ForcedBounded4 M p ∧ ForcedDurable M p
 
 /-- `ForcedRows` with row 23 dropped from the crypto consequent: the row-23 pin's bundle. -/
 def ForcedRowsBut23 (M : CodeModel) (p : String) : Prop :=
   ForcedClock28 M p ∧ ForcedSession20 M p ∧ ForcedFault3 M p ∧ ForcedRandom17 M p ∧
     ForcedGuess17 M p ∧ ForcedCryptoNo23 M p ∧ ForcedSecret M p ∧ ForcedOutside M p ∧
-    ForcedDevices M p ∧ ForcedBounded4 M p
+    ForcedDevices M p ∧ ForcedBounded4 M p ∧ ForcedDurable M p
 
 /-- `ForcedRows` with the blind contract dropped from the secret consequent: the blind pin's
   bundle (the pin states `osOfText p ≠ 1` itself). -/
 def ForcedRowsButOs (M : CodeModel) (p : String) : Prop :=
   ForcedClock28 M p ∧ ForcedSession20 M p ∧ ForcedFault3 M p ∧ ForcedRandom17 M p ∧
     ForcedGuess17 M p ∧ ForcedCrypto M p ∧ ForcedSecretNoOs M p ∧ ForcedOutside M p ∧
-    ForcedDevices M p ∧ ForcedBounded4 M p
+    ForcedDevices M p ∧ ForcedBounded4 M p ∧ ForcedDurable M p
 
 /-- `ForcedRows` without the outside-confinement component: the row-`32 * c` pin's bundle (the
     pin states the confinement of every other party itself). -/
 def ForcedRowsButOutside (M : CodeModel) (p : String) : Prop :=
   ForcedClock28 M p ∧ ForcedSession20 M p ∧ ForcedFault3 M p ∧ ForcedRandom17 M p ∧
     ForcedGuess17 M p ∧ ForcedCrypto M p ∧ ForcedSecret M p ∧ ForcedDevices M p ∧
-    ForcedBounded4 M p
+    ForcedBounded4 M p ∧ ForcedDurable M p
 
 end Gabbro.Core.Goal

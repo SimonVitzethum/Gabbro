@@ -18,7 +18,7 @@ public import Mathlib.Data.Nat.Basic
   S has a `#GP`/`#PF` image (`SStep.memTrap`): a load, store, locked access or `clflush` to a non-canonical
   address or outside `SState.mapped` traps as a faulting division does (the legs forbid it, `MemSafe`),
   and a host call reading outside the mapped ranges is answered `-EFAULT` (`OsOk`); transient accesses
-  stay over-approximated. S has no unmapping or protection change.
+  stay over-approximated. Only calls change a mapping (`Os.maps`, `Os.unmaps`); S has no protection change.
 
   Two things are assumed and nothing else: x86-64 hardware executes these instructions so (with the
   rows `hash` and `mac` as the target table gives them; the bits an instruction leaves undefined are
@@ -260,8 +260,8 @@ structure SState where
   /-- The flushes issued and not yet written back, with thread and address: `clflush` is weakly ordered
       (without `CLFLUSHOPT`/`mfence` it may take effect while younger stores are pending), so it completes later. -/
   flushing : List (Nat × Nat) := []
-  /-- The ranges mapped in this start (`Os.maps`, fixed ones included): the host is given them with every answer
-      (`Os.answer`), and keeps a host-chosen range apart from all of them (`OsOk.disjointMaps`). -/
+  /-- The ranges mapped in this start and not unmapped (`Os.maps`, `Os.unmaps`): the host is given them with every
+    answer (`Os.answer`), and keeps a host-chosen range apart from all of them (`OsOk.disjointMaps`). -/
   mapped : List (Nat × Nat) := []
   /-- The outside acts outstanding for blocking calls: the (thread, call number) each outside offer made
       ready and the answering call consumes; several threads may be ready at once. -/
@@ -284,8 +284,8 @@ structure SState where
 structure SHw where
   crashes : Bool
   faults : Bool
-  /-- With `some n`, a store buffer holds at most `n + 1` stores; every x86-64 processor holds at least one,
-      and they differ in how many more. -/
+  /-- With `some n`, a store buffer holds at most `n + 1` stores, at least one on every x86-64 processor. The
+      host's own stores in an answer drain as it makes them: an answer of any length arrives everywhere. -/
   bufLimit : Option Nat
   /-- A fault of the processor sets a general register (`SEv.glitch`), and with `SEv.glitchPc` the
       instruction pointer and flags too; the fetched code keeps its value. -/
@@ -389,6 +389,9 @@ structure SHw where
   /-- The core (and package) is partitioned for domain `d` (rows 1 and 2; bound by `hwOkS`):
       a dedicated core with SMT off, fixed frequency and pinned placement. -/
   corePartitioned : Nat → Bool := fun _ => false
+  /-- Where (instruction, entry) the result of a comparison is free, as `Hw.freeTold` on A and B: nowhere on hardware
+      (`hwOkS`), at the revealed comparisons (`SImage.reveals`) in the secret-free runs noninterference takes. -/
+  freeTold : Nat → Nat → Bool := fun _ _ => false
 
 /-- The trivial S hardware choice: no crashes or faults, no store-buffer bound, unit flags. -/
 def shwZero : SHw where
@@ -410,12 +413,10 @@ def shwZero : SHw where
   confined := fun _ => false
   pageBytes := 4096
   splitDetect := false
-/-- The contract of the operating system for system calls: for call `n` with arguments `args`, the host
-    history so far and the memory as the thread reads it, the results it
-    may return, the stores it may make into the thread's memory, whether the call starts a thread (at the instruction
-    and with the stack the contract
-    names), and whether it ends the calling thread. Which calls are the program's inputs, outputs and mappings of memory
-    its rules say (`SysIO`). -/
+/-- The contract of the operating system for system calls: for call `n` with arguments `args`, the host history so far
+    and the memory as the thread reads it, the results it may return, the stores it may make into the thread's memory,
+    whether the call starts a thread (at the instruction and with the stack the contract names), and whether it ends the
+    calling thread. Which calls are the program's inputs, outputs and mappings of memory its rules say (`SysIO`). -/
 structure Os where
   /-- `answer hist n args view mapped r ps`: with the host history `hist` (every earlier call and answer
       of this run, with its calling thread), the ranges mapped in this start (`mapped`, which the host sees as
@@ -438,12 +439,9 @@ structure Os where
       registers, as `clone` does, or set any others), so a program may rely on none of them. -/
   spawnRegs : Nat → List Nat → (GReg → Nat) → Flags → GReg → Nat
   spawnFlags : Nat → List Nat → (GReg → Nat) → Flags → Flags
-  /-- The thread the call signals a stop to, if any (a call that names its own thread has no
-      step, as a context that
-      preempts itself has none on A): the call returns at once, the signalled thread stands still at its
-      next instruction boundary (`SStep.stopNow`; its already buffered stores drain on meanwhile
-      by ordinary drain steps, also before the standstill), as with a signal to another thread
-      (`tgkill`). A repeated stop of an already signalled thread signals nothing new. -/
+  /-- The thread the call signals a stop to, if any (a call that names its own thread has no step, as a context that
+      preempts itself has none on A): the call returns at once, the signalled thread executes nothing more and stands
+      still once its buffer has drained (`SStep.stopNow`). A repeated stop of a signalled thread signals nothing new. -/
   stops : Nat → List Nat → Option Nat := fun _ _ => none
   /-- The registers and flags the first thread of start `n` (after `n` crashes) begins with. -/
   restartRegs : Nat → GReg → Nat := fun _ _ => 0
@@ -454,26 +452,20 @@ structure Os where
   callRegs : Nat → List Nat → (GReg → Nat) → Flags → GReg → Nat := fun _ _ regs _ => regs
   callFlags : Nat → List Nat → (GReg → Nat) → Flags → Flags := fun _ _ _ f => f
   /-- The calls that block (a blocking input or output): the thread waits (`SStep.wait`, `blocked`) until an
-      outside act makes exactly this call ready (`SStep.outsideOffer`) and answers only with its answer (`SStep.call`).
-      -/
+      outside act makes exactly this call ready (`SStep.outsideOffer`) and answers only with its answer. -/
   blocks : Nat → List Nat → Bool := fun _ _ => false
-  /-- The ranges a call maps memory into, as the contract classifies them: the machine zeroes a fresh range
-      exactly where `zeroesMaps` holds (persistent bytes keep their contents either way) and keeps
-      host-chosen ranges apart. -/
+  /-- The ranges a call maps memory into, as the contract classifies them: the machine zeroes a fresh range exactly
+      where `zeroesMaps` holds (persistent bytes keep their contents either way) and keeps host-chosen ranges apart. -/
   maps : Nat → List Nat → Nat → Option (Nat × Nat) := fun _ _ _ => none
   /-- The mappings at an address the program passes. -/
   fixed : Nat → Bool := fun _ => false
-  /-- The platform owes fair runs (row 19, `fair`): this field is the named assumption and no step of
-      the machine reads it; every accepted text selects the row (`GabbroGoal`), its contract carries
-      the selection (`OsOk.fairSched`), so real runs are fair: a thread that can step again and again
-      does step again and again (`Fair`), and bounded fair. The progress legs on S quantify over fair
-      runs, the shares leg over runs fair with every positive bound (no leg takes this field's bound
-      below as its bound); the fields name the host's duty that the runs it produces are such runs,
-      never a scheduler's semantics. -/
+  /-- The platform owes fair runs (row 19, `fair`): the named assumption, which no step of the machine reads. Every
+      accepted text selects the row (`OsOk.fairSched`), so in real runs a thread that can step again and again does
+      (`Fair`), with a bound. The progress legs on S quantify over fair runs, the shares leg over runs fair with every
+      positive bound; the fields name the host's duty, never a scheduler's semantics. -/
   fairSched : Bool := false
-  /-- The bound of the fair scheduler row 19 names as the platform's assumption; the contract duty
-      (`OsOk.fairSched`) requires it positive where row 19 is selected. No leg uses this field's
-      value as its bound (the shares leg quantifies over every bound). -/
+  /-- The bound of the fair scheduler row 19 names, positive where the row is selected (`OsOk.fairSched`). No leg uses
+      this field's value as its bound (the shares leg quantifies over every bound). -/
   fairBound : Nat := 0
   /-- The host's random service answers each input that asks a declared random question with a fresh draw,
       independent of every earlier answer and of the memory and mappings the host has seen (row 17,
@@ -486,12 +478,20 @@ structure Os where
       program may not read its first persistent contents as if they were fresh; outside `persistent`
       a start reads zero. The default is the zero contents. -/
   startDurable : Bytes := fun _ => 0
-  /-- The host zeroes a fresh range it maps (row 31, `zeroesFresh`; `OsOk.zeroesMaps` binds it and
-      `callState` zeroes only under it): without it a fresh range holds the earlier bytes. -/
+  /-- The host zeroes a fresh range it maps (row 31, `OsOk.zeroesMaps`); without it the range holds earlier bytes. -/
   zeroesMaps : Bool := true
   /-- A signal may end a blocking call (`SStep.intr`, `-EINTR`), unless the contract excludes signals
       (`OsOk.signalsAgree`). Default `true`. -/
   signals : Bool := true
+  /-- The input calls that may find no answer and go on without one (`SStep.miss`). -/
+  looks : Nat → List Nat → Bool := fun _ _ => false
+  /-- The mapping a call that answers zero takes out of the mapped ranges, unless the host leaves it there. -/
+  unmaps : Nat → List Nat → Option (Nat × Nat) := fun _ _ => none
+  leavesMapped : Nat → List Nat → Bool := fun _ _ => false
+  /-- The ranges the loader maps with the image at every start; where it cannot, the program does not start. -/
+  loaded : List (Nat × Nat) := []
+  /-- The thread the call waits for: it returns once that thread has ended (`SStep.call`). -/
+  awaits : Nat → List Nat → Option Nat := fun _ _ => none
 
 /-- The arguments of a system call. -/
 def Thread.args (t : Thread) : List Nat := [t.reg .rdi, t.reg .rsi, t.reg .rdx, t.reg .r10, t.reg .r8, t.reg .r9]

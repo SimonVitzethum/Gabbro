@@ -71,16 +71,18 @@ def Rules.ctxOf (R : Rules) (p : String) (entries : List (Nat × Nat)) (a : Nat)
   | some c => some c
   | none => if a = 0 then some 0 else none
 
-/-- The image of a program text under the rules, with the declarations `d` and the classification of system
-    calls `io` the trusted base read from it. -/
-def Rules.image (R : Rules) (p : String) (d : SDecl) (io : SysIO) : SImage where
+/-- The image of a program text under the rules, with the declarations `d` and the host contract `c` (its classification
+    of system calls, and what the loader maps with the image) the trusted base read from it. -/
+def Rules.image (R : Rules) (p : String) (d : SDecl) (c : OsContract) : SImage where
   code a := ((R.code p)[a]?).map Prod.fst
   ann a := ((R.code p)[a]?).bind Prod.snd
   decl := d
-  io := io
+  io := c.io
+  loaded := c.loaded
 
 /-- The statements about the code of one program on S, under every operating system that keeps the host
-    contract `c` and on the hardware `hw`: every run within the declared fault envelope keeps every guarantee; the code
+    contract `c` and on the hardware `hw`: every run within the declared fault envelope keeps every guarantee,
+    and every statement below on what runs do binds within it too; the code
     is noninterferent at every level on hardware without memory faults (both as on A and B), without and with time and
     in probability, keeps its probabilistic guarantees, is deterministic where declared, sequentially consistent without
     plain atomic stores, portable across store-buffer depths, makes progress and keeps its shares under a fair
@@ -91,8 +93,9 @@ def ImageKept (img : SImage) (c : OsContract) (hw : SHw) : Prop :=
   (∀ x, c.persistent x = Taint.inDurable img x) ∧
   ∀ os, OsOk c os →
     (∀ tr s, SRun img os hw (SState.start os) tr s → OutsideKeeps tr img hw hw.confined →
-      (∀ k pt, img.decl.faults = some (k, pt) → faultsIn tr ≤ k) → Guarantees tr img hw s ∧ Guarantees2 tr img hw) ∧
-    (hw.faults = false → ∀ ℓ, Secure img os hw ℓ false ∧ Secure img os hw ℓ true ∧ ProbSecure img os hw ℓ) ∧
+      InEnvelope img tr → Guarantees tr img hw s ∧ Guarantees2 tr img hw) ∧
+    (hw.faults = false → ∀ ℓ, Secure img os hw ℓ false ∧ Secure img os hw ℓ true ∧ ProbSecure img os { hw with freeTold
+      := img.reveals } ℓ) ∧
     ProbGuaranteesS img os hw ∧ Deterministic img os hw ∧ SeqConsistent img os hw ∧ Portable img os hw ∧
     Progresses img os hw ∧ SharesKept img os hw ∧ Continues img os hw ∧ RefinesIdealS img os hw ∧ EffectsFaithful img os
       hw ∧
@@ -107,12 +110,12 @@ def ImageKept (img : SImage) (c : OsContract) (hw : SHw) : Prop :=
     flip the word selecting the message. -/
 def SGoal (R : Rules) (declOf : String → SDecl) (contractOf : String → OsContract)
     (accepts : String → Prop) (hwOk : String → SHw → Prop) : Prop :=
-  (∀ p, accepts p → R.Splits p ∧ ∀ hw, hwOk p hw → ImageKept (R.image p (declOf p) (contractOf p).io) (contractOf p) hw)
+  (∀ p, accepts p → R.Splits p ∧ ∀ hw, hwOk p hw → ImageKept (R.image p (declOf p) (contractOf p)) (contractOf p) hw)
     ∧
   ∀ (ps : List String) (oss : Nat → Os) (hws : Nat → SHw) (w : List SLink), (∀ p ∈ ps, accepts p) →
     (∀ k, k < ps.length → hwOk (ps.getD k "") (hws k) ∧ OsOk (contractOf (ps.getD k "")) (oss k)) →
     (∀ k, k < ps.length → (hws k).faults = false ∧ (hws k).cpuFaults = false) →
-    SystemKept (fun k => R.image (ps.getD k "") (declOf (ps.getD k "")) (contractOf (ps.getD k "")).io) oss hws
+    SystemKept (fun k => R.image (ps.getD k "") (declOf (ps.getD k "")) (contractOf (ps.getD k ""))) oss hws
       ps.length w
 
 end Gabbro.Core.S

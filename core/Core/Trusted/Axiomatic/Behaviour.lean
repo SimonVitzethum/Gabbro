@@ -24,7 +24,7 @@ def Ev.untimed : Ev → Ev
   | .send c m ch r _ => .send c m ch r none
   | .grant c d h _ shp => .grant c d h none shp
   | .crypto c k n p _ _ _ => .crypto c k n p none 0 none
-  | .ctEq c a b _ _ _ => .ctEq c a b 0 none none
+  | .ctEq c a b _ _ _ told => .ctEq c a b 0 none none told
   | .tick c _ rd => .tick c 0 rd
   | .spec c pc n _ _ sc ds => .spec c pc n 0 0 sc ds
   | e => e
@@ -163,12 +163,12 @@ def Ev.isAccessWrite : Ev → Bool
   | _ => false
 
 /-- An authority or control effect whose occurrence `FaultsMasked` compares before a detection: passing or receiving a
-handle, creating, ending or erasing a cell, persisting, spawning, joining, forcing a context out, switching a domain,
-ending a context, wrapping, a cryptographic operation or a comparison. -/
+handle, creating, ending, erasing or protecting a cell, persisting, spawning, joining, forcing a context out, switching
+a domain, ending a context, wrapping, a cryptographic operation, a comparison, or taking or releasing a lock. -/
 def Ev.isEffect : Ev → Bool
   | .grant .. | .share .. | .alloc .. | .allocFail .. | .free .. | .quarantine .. | .revoke .. | .erase ..
   | .persist .. | .spawn .. | .spawnFail .. | .join .. | .preempt .. | .switchDomain .. | .endCtx .. | .wrap ..
-  | .crypto .. | .ctEq .. => true
+  | .crypto .. | .ctEq .. | .protect .. | .lockAcquire .. | .lockRelease .. => true
   | _ => false
 
 /-- Base and generation of the instance `(base, gen)` under the renaming `θ` of instance codes. -/
@@ -193,7 +193,7 @@ def Ev.renamed (θ : Nat → Nat) : Ev → Ev
   | .quarantine c h shp => .quarantine c (h.renamed θ) shp
   | .crypto c k n p a d f => .crypto c (k.renamed θ) (n.map fun q => (addrRenamed θ q.1, q.2)) p a d f
   | .wrap c k dest => .wrap c (k.renamed θ) (addrRenamed θ dest)
-  | .ctEq c a b d x y => .ctEq c (a.renamed θ) (b.renamed θ) d x y
+  | .ctEq c a b d x y told => .ctEq c (a.renamed θ) (b.renamed θ) d x y told
   | .protect c h shp => .protect c (h.renamed θ) shp
   | .revoke c h shp => .revoke c (h.renamed θ) shp
   | .erase c h => .erase c (h.renamed θ)

@@ -59,7 +59,7 @@ theorem miscRun_leakFree : LeakFree (State.empty fun _ => 0) miscRun := by
   unfold miscRun
   repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_)
   all_goals first
-    | exact True.intro
+    | exact True.intro | exact releasesDeclared_of_quiet rfl
     | (simp only [leakFreeAtAll, leakFreeAt]
        refine ⟨?_, ?_⟩
        · intro l r hl
@@ -73,11 +73,11 @@ theorem miscRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0)
   have hcrypto : CryptoHygienic (State.empty fun _ => 0) miscRun := by
     refine ⟨?_, ?_, ?_, ?_⟩
     · repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_)
-      all_goals exact True.intro
+      all_goals first | exact True.intro | exact releasesDeclared_of_quiet rfl
     · intro i j _ _ dest _ _ ev _ _ hi
       have hlt : i < 21 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> simp only [miscRun] at hi <;> cases hi
-    · intro i j _ _ dest _ a b _ hi
+    · intro i j _ _ dest _ a b _ _ hi
       have hlt : i < 21 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> simp only [miscRun] at hi <;> cases hi
     · intro i j _ _ dest _ via hi
@@ -90,7 +90,7 @@ theorem miscRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0)
   all_goals (try refine leakFree_of_all ?_)
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
   all_goals first
-    | exact True.intro
+    | exact True.intro | exact releasesDeclared_of_quiet rfl
     | rfl
     | exact ⟨rfl, List.Mem.head _⟩
     | exact List.Mem.head _
@@ -99,6 +99,8 @@ theorem miscRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0)
     | exact ⟨rfl, ⟨fun h => (by cases h), fun h => absurd h (zero_ne_busSide 1)⟩,
         fun _ _ _ h => (by rcases h with h | h <;> cases h)⟩
     | exact Nat.zero_le _
+    | exact ⟨fun _ => rfl, fun _ h => by cases h⟩
+    | exact ⟨fun _ _ => rfl, fun _ h => by cases h⟩
     | (intro _ h; cases h; done)
     | (intro h; cases h; done)
 
@@ -119,7 +121,7 @@ theorem devRun_leakFree : LeakFree (State.empty fun _ => 0) devRun := by
   unfold devRun
   repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_)
   all_goals first
-    | exact True.intro
+    | exact True.intro | exact releasesDeclared_of_quiet rfl
     | (simp only [leakFreeAtAll, leakFreeAt]
        refine ⟨?_, ?_⟩
        · intro l r hl
@@ -132,7 +134,7 @@ theorem devRun_leakFree : LeakFree (State.empty fun _ => 0) devRun := by
 theorem devRun_raceFree : RaceFree (State.empty fun _ => 0) devRun := by
   have h : ∀ r ∈ devRun, r.ctx = 0 := oneCtx_of_all rfl
   refine ⟨fun i j hr => ?_, fun i f c' cap e shp hi _ he _ _ hfi => ?_, fun i c' d' z cz e shp hi hz hzi _ =>
-    stepHb_of_oneCtx h hzi hz hi rfl rfl, fun w z c' v ev a d cz e hw _ _ _ hz hwz _ _ _ =>
+    Or.inl (stepHb_of_oneCtx h hzi hz hi rfl rfl), fun w z c' v ev a d cz e hw _ _ _ hz hwz _ _ _ =>
     stepHb_of_oneCtx h hwz hw hz rfl rfl, fun i f c' d' cap e shp hi _ he _ _ hfi => ?_,
     fun i f via cz e hi hf hfi _ => ?_⟩
   · rcases hr with ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, hi, hj, hc, _, hn1, hn2⟩ |
@@ -140,7 +142,7 @@ theorem devRun_raceFree : RaceFree (State.empty fun _ => 0) devRun := by
       ⟨c', v, ev, a, d, c'', e, hi4, hj, _, _, _, _, hn1, hn2⟩ |
       ⟨ri, l, c2, v2, e2, a2, d2, hri, htouch, hj5, _, _, hn1, hn2⟩ |
       ⟨ri, rj, l, hri, hrj, hw6, ht6, hne6, hn1, hn2⟩ |
-      ⟨c', a, b, d, e, hi7, he, _, hij, hn⟩ |
+      ⟨c', a, b, d, t, e, hi7, he, _, hij, hn⟩ |
       ⟨c', key, n, p, al, d, e, hi8, he, _, hij, hn⟩ |
       ⟨ri9, l9, c9, e9, hri9, ht9, hj9, _, _, hn1, hn2⟩ |
       ⟨c10, v10, ev10, a10, d10, l10, cw10, vw10, ew10, hi10, hj10, _, _, _, _, hn1, hn2⟩ |
@@ -245,7 +247,7 @@ theorem devRun_memorySafe : MemorySafe (State.empty fun _ => 0) devRun := by
   exact allSteps_step True.intro (allSteps_done _)
 
 /-- The device run stores nothing above its cell's label (label `0` throughout). -/
-theorem devRun_noDownFlow : NoDownFlow (State.empty fun _ => 0) devRun := by
+theorem devRun_noDownFlow {chan : Nat → Nat} : NoDownFlow chan (State.empty fun _ => 0) devRun := by
   unfold NoDownFlow devRun
   refine allSteps_step True.intro (allSteps_step (fun _ => rfl)
     (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _))))
@@ -270,11 +272,11 @@ theorem devRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0) 
   have hcrypto : CryptoHygienic (State.empty fun _ => 0) devRun := by
     refine ⟨?_, ?_, ?_, ?_⟩
     · repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_)
-      all_goals exact True.intro
+      all_goals first | exact True.intro | exact releasesDeclared_of_quiet rfl
     · intro i j _ _ dest _ _ ev _ _ hi
       have hlt : i < 4 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> simp only [devRun] at hi <;> cases hi
-    · intro i j _ _ dest _ a b _ hi
+    · intro i j _ _ dest _ a b _ _ hi
       have hlt : i < 4 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> simp only [devRun] at hi <;> cases hi
     · intro i j _ _ dest _ via hi
@@ -287,7 +289,7 @@ theorem devRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0) 
   all_goals (try refine leakFree_of_all ?_)
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
   all_goals first
-    | exact True.intro
+    | exact True.intro | exact releasesDeclared_of_quiet rfl
     | rfl
     | exact ⟨rfl, List.Mem.head _⟩
     | exact List.Mem.head _
