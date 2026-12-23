@@ -275,7 +275,7 @@ An argument with `?` may be left out; `to p` stands behind the declaration.
 | Kind | Arguments | Declares |
 |---|---|---|
 | `level` | `above: level_name` | a security level above a named one; `level.public` and `level.secret` exist (13.1) |
-| `domain` | `level: level_name, memory: usize, share?: u8, isolated?: bool` | an isolation domain with limits of memory, in words of 8 bytes, and of processor time (15, 18.4) |
+| `domain` | `level: level_name, memory: usize, share?: u8, isolated?: bool, node?: u16` | an isolation domain with limits of memory, in words of 8 bytes, and of processor time (15, 18.4); the node its memory comes from (16.12) |
 | `party` | `level: level_name, domain?: domain, signs?: [32]u8` | somebody outside: a service, a peer, a host, a person; `level` is what it may learn, `signs` the key that its signatures fit |
 | `channel[T: wire]` | `level?: level_name` | `to p`: messages in one direction; `level` is the highest that is sent, without it that of `p` (12.3) |
 | `question[Q: wire, R: wire]` | `level?: level_name, random?: bool, start?: register_name, by?: interrupt, value?: register_name` | `to p`: a request with an answer (12.3, 13.4, 17.1) |
@@ -335,7 +335,7 @@ The folder [examples/language](../examples/language) is one source tree: `kernel
 | Program | Files | It shows |
 |---|---|---|
 | The values of a kernel; a scheduler | [kernel/tour](../examples/language/kernel/tour.gab), [kernel/threads](../examples/language/kernel/threads.gab) | `quiet`, a loan, a thread; ownership of threads, `cpu.switch`, clauses with `forall` |
-| One kernel, five boards | [kernel/main](../examples/language/kernel/main.gab), [kernel/board](../examples/language/kernel/board.gab), [drivers/ns16550](../examples/language/drivers/ns16550.gab), [platform/pc](../examples/language/platform/pc.gab), [platform/vision_five_2](../examples/language/platform/vision_five_2.gab) | start, address spaces, two user programs, timer, system calls; a new board is one file |
+| One kernel, three boards | [kernel/main](../examples/language/kernel/main.gab), [kernel/board](../examples/language/kernel/board.gab), [drivers/ns16550](../examples/language/drivers/ns16550.gab), [drivers/pl011](../examples/language/drivers/pl011.gab), [platform/pc](../examples/language/platform/pc.gab), [platform/virt_arm](../examples/language/platform/virt_arm.gab), [platform/vision_five_2](../examples/language/platform/vision_five_2.gab) | start, address spaces, two user programs, timer, system calls; a new board is one file |
 | A second processor | [kernel/processors](../examples/language/kernel/processors.gab), [drivers/claim_controller](../examples/language/drivers/claim_controller.gab), [drivers/compare_timer](../examples/language/drivers/compare_timer.gab), [platform/pair](../examples/language/platform/pair.gab) | an interrupt controller and a timer that are of no known kind |
 | Mapping one page; a heap | [kernel/mapper](../examples/language/kernel/mapper.gab), [kernel/slabs](../examples/language/kernel/slabs.gab) | page tables of any number of levels, `rank`, waiting after the lock; a list inside the freed memory, an invariant |
 | Receiving from a network device | [kernel/network](../examples/language/kernel/network.gab) | buffers lent to a device, taken back in batches |
@@ -1766,7 +1766,8 @@ the clauses of `thread.Scheduler` (section 16.5). So no circle of contexts, proc
 
 **Hold time.** The number of steps under a spinning lock is bounded, inferred, and at most the `hold_steps` of the
 policy [`hold-too-long`]. A thread that needs a device for longer than a deadline can bound keeps the *state* of the
-device under the lock, not the lock: it sets `d.busy` in one `with`, waits, and clears it in a second.
+device under the lock, not the lock: it sets `d.busy` in one `with`, waits, and clears it in a second. So a driver that
+waits for each byte it prints is used by threads, or without a lock, and not under a spinning one.
 
 **Conditions.** `lock_when::[has_room](until: t)` of a `locked` value waits until the predicate holds and enters with
 the lock held. It has a deadline, because no local rule decides that another context will make the predicate true
@@ -2857,6 +2858,7 @@ There is no format string: a line is a few appends, and each value has the type 
 | `read_integer[I: integer](bytes: &[]u8) -> I else Malformed` | the decimal number that all of `bytes` write | 200 * bytes.len |
 | `read_float[F: floating](bytes: &[]u8) -> F else Malformed` | the same for a decimal fraction, rounded to nearest | unbounded |
 | `append_integer[I: integer](target: &mut list.List[u8], value: I) -> unit else OutOfMemory uses allocate`, `append_hexadecimal` | `value` in decimal digits; in hexadecimal ones, all of them | 8000 + 32 * target.len |
+| `hexadecimal(value: u64) -> [16]u8` | the 16 hexadecimal digits of `value` | 400 |
 | `append_float[F: floating](target: &mut list.List[u8], value: F) -> unit else OutOfMemory uses allocate` | the shortest decimal fraction that `read_float` turns into `value` | unbounded |
 
 **`std.cipher`.** The steps of FIPS 197, 180-4 and 202 in the names used there, in constant time.
@@ -3129,18 +3131,49 @@ pub fn table.take(self: &mut table, i: usize) -> stale else NoTable requires i <
 | Form | Meaning |
 |---|---|
 | `fn f(q: &mut cpu.quiet) on interrupt(line: l, priority: p)` | handler of a line of the platform; the parameter may be left out |
-| `line: .timer`, `line: .call` | the timer of this processor; a call from another processor |
+| `line: .timer`, `line: .call`, `line: .counter` | the timer of this processor; a call from another processor; a counter that ran over (section 16.8) |
+| `fn f() on interrupt(line: l, priority: p, nested: true)` | handler that lines of higher priority interrupt |
 | `fn f(index: usize) on interrupt(line: .messages(m), priority: p)` | handler of the messages `m`; `index` tells which |
 | `fn f(x: &mut cpu.fault) on exception(.page_fault)` | also `.illegal_instruction`, `.arithmetic`, `.breakpoint`, `.watchpoint`, `.memory_error` |
-| `fn f(x: &cpu.fault) -> never on exception(.fatal, stack: n)` | an event the hardware cannot recover from |
+| `fn f(x: &cpu.fault, q: &mut cpu.quiet) -> never on exception(.fatal, stack: n)` | an event that nothing recovers from |
 | `fn f() on interrupt(line: .unmaskable, stack: n)` | cannot be held off; see below |
 
 The compiler generates vectors, frames, the acknowledgement and the end of the interrupt. A handler runs with interrupts
 off, takes only locks of its level (section 11.2), neither waits nor uses `cpu.switch` [`wait-in-handler`] and has a
 bound (section 22.8). A way that ends in a call of type `never`, such as one that stops the machine after an error,
-returns to nobody, so its waits and steps are not counted; the entry `.fatal` consists of such ways. No other line
-interrupts it: `priority` says which waiting line comes first and what `cpu.priority(p)` holds off. A handler hands work
-on through an atomic or `wake`. A line has one handler [`line-twice`].
+returns to nobody, so its waits and steps are not counted; the entry `.fatal` consists of such ways. `priority` says
+which waiting line comes first and what `cpu.priority(p)` holds off. A handler hands work on through an atomic or
+`wake`. A line has one handler [`line-twice`].
+
+**Levels.** No line interrupts a handler unless it is `nested: true`; then those of higher `priority` do, and need
+`.interrupt_priorities`. Such a handler is given no `quiet` and takes one for a section, `with q =
+cpu.interrupts_off()`; a lock of level `.interrupt` lends whoever holds it the highest level, here as everywhere. It
+takes the processor from nobody [`wait-in-handler`]. The stack of a processor has room for the largest handler of each
+priority [`stack-too-small`].
+
+**A bound for the answer.** `period: p` holds a line off until `p` has passed since its handler began, so no device
+takes the whole processor. `deadline: d` lets the checker decide that the handler has ended `d` after its line was
+raised [`deadline-unmet`]: it adds the longest section with interrupts off, the handler, and those of the same and of
+higher priority, as often as their `period` admits.
+
+**Faults.** A handler `on exception` runs in the context in whose code the fault arose. `x.cause()` says what happened
+and `x.position()` where, a place in the text of the image; `x.address()` is the place in memory, `x.register(r)` a
+register of the code, in a program without labels [`flow-forbidden`]. To return is to repeat the access. So a handler of
+`.page_fault` mends the cause first, by a `lend` for instance, or ends in a call that never returns; if nothing has
+changed, the fault comes again. After `.breakpoint` and `.watchpoint` the program goes on. Accepted code raises a fault
+only at a place whose translation is being changed (section 16.2), in memory that fails, or where the hardware does. A
+fault in a handler, or when a stack is used up, is `.fatal`. That handler has a stack of its own, can rely on nothing
+that others hold, and halts. It prints through a driver whose functions take `&Self`, so without a lock:
+
+```gabbro
+// kernel/hello.gab, excerpt
+fn broken(x: &cpu.fault, q: &mut cpu.quiet) -> never on exception(.fatal, stack: 8192) {
+    board.console.write("broken at ") else { }
+    board.console.write(&text.hexadecimal(x.position())) else { }
+    board.console.write("\n") else { }
+    cpu.stop(q);
+}
+```
 
 **When it runs.** Whenever the line is not held off, a handler may start: early, twice, or without a cause. So no clause
 knows how often it ran, and what a device has done tells a register or a flag in memory, not the interrupt. That a line
@@ -3179,10 +3212,17 @@ pub record fault_address { pub value: u64; pub write: bool; }
 @guard pub fn priority(p: u8) -> priority_held needs .interrupt_priorities;
 pub fn quiet.steady(self: &quiet) -> &steady from self;
 pub fn interrupted(q: &mut quiet) -> paused from q else Held;  // The thread that the running handler interrupted
+pub fn interrupted_position(q: &quiet) -> u64;  // As that of a fault, for any code that was interrupted
 pub fn paused.quiet(self: &mut paused) -> &mut quiet from self;
 /// Idles until a handler ran and returns with interrupts off; one that came in before ends it at once, so none is lost.
 pub fn wait_for_interrupt(q: &mut quiet) uses wait event;
-pub fn fault.address(self: &fault) -> fault_address;
+/// `other` has the number of the architecture.
+pub union fault_cause { no_mapping; no_right; bad_instruction; division; breakpoint; watchpoint; broken_memory;
+    stack_full; other(number: u64); }
+pub fn fault.cause(self: &fault) -> fault_cause;
+pub fn fault.position(self: &fault) -> u64;  // In the text of the image, or above it for no place there
+pub fn fault.address(self: &fault) -> fault_address;  // 0 for a fault that is not of memory
+pub fn fault.register(self: &fault, r: register) -> u64;
 // std/interrupts.gab
 pub interface Controller {
     fn lines(self: &Self) -> u32;
@@ -3381,6 +3421,8 @@ pub union fault_access { read; write; execute; }
 pub union Exchange[T: atomic_word] { fault; found(value: T); }
 pub fn state.create(entry: u64, stack: u64, argument: u64) -> state;
 pub fn state.set_result(self: &mut state, value: u64);
+/// Messages to this target interrupt the program while it runs, without the kernel.
+pub fn state.accept(self: &mut state, target: interrupts.message_target) needs .user_interrupts;
 pub fn state.constant_time(self: &mut state, on: bool);  // While it is on the program runs in the mode of section 13.1
 /// `set` fails for a register that would change the rights of the kernel.
 pub fn state.get(self: &state, r: cpu.register) -> u64 else Unsupported;
@@ -3412,13 +3454,16 @@ register after `throttle.find(&q) else ...`. A register that one of the operatio
 ### 16.8 Counters, debugging, tracing
 
 A running counter and a watched place are rights with an end like any other. A counter counts on this processor while a
-`cpu.steady` keeps the thread there. What is watched is borrowed, so only what a lock or atomic holds changes.
+`cpu.steady` keeps the thread there. One that is started with `start_every(s, e, n)` raises the line `.counter` after
+every `n` events; `cpu.interrupted_position(q)` tells the handler where the processor was, which is all that a profile
+by samples needs. What is watched is borrowed, so only what a lock or atomic holds changes.
 
 ```gabbro
 // std/counters.gab
 pub record NoCounter;
 pub union event { cycles; instructions; cache_misses; branch_misses; raw(number: u32); }
 @fresh pub fn start(s: &cpu.steady, e: event) -> counter from s else NoCounter;
+@fresh pub fn start_every(s: &cpu.steady, e: event, count: u64) -> counter from s else NoCounter requires count >= 1000;
 pub fn counter.read(self: &counter) -> u64;
 @ends pub fn counter.stop(self: counter) -> u64;
 // std/debug.gab
@@ -3542,6 +3587,28 @@ pub interface Provider {
 pub fn pages.into_block(self: own[pages], unit: usize) -> own[block]
     requires unit > 0 && unit <= 4096 && unit & (unit -% 1) == 0
     ensures result.size == old(self.len) && result.unit == unit;
+```
+
+### 16.12 Machines that are large, change or fail
+
+| What a machine has | Form |
+|---|---|
+| several memory nodes | `pages.node_of(p)`, `pages.allocate_at(n, .near(node))`; `domain(..., node: 1)`, whose memory comes from that node of the platform. Where memory lies changes durations, never a result |
+| memory that comes or goes | `pages.begin` once more, for what firmware or a host adds; `pages.retire(node, until: t)` gives out no more pages of the node and ends when all have come back |
+| memory that fails | the access gives no value but the fault `.memory_error`, whose handler ends the context or the program that has the page; that page is never given out again. `memory.copy_tolerant` meets the same error as a failure |
+| processors of several kinds | `has:` of the platform lists what all of them can do. What some can do stands behind a question that a `cpu.steady` keeps true: `with s = cpu.preemption_off() { if cpu.has_here(&s, .matrix_unit) { ... } }` [`capability-missing`] |
+| processors that leave | the program moves the threads of the processor's queue and routes its lines elsewhere, `cpu.stop(q)` ends it, `cpu.stopped(n)` tells, `cpu.start(n)` brings it back |
+| clocks that disagree | an `instant` needs the promise `.monotonic_clock`, which covers all processors; without it there is `cpu.ticks(&s)`, the counter of this processor, which means nothing on another |
+| a watchdog | a driver of the program that its device resets the machine without; a periodic entry with a `deadline` serves it. A reset is for the program a loss of power, which can come at any time (section 10.6) |
+| addresses of another width, other page sizes | `target.address_bits`, `pages.size()`; limits follow from them |
+
+```gabbro
+// std/pages.gab, continued
+/// Gives the memory of a node back, once every page of it was freed. A failure leaves the node in use.
+pub fn retire(n: node, until: instant) -> boot.memory else Timeout uses wait event;
+// std/cpu.gab, continued
+pub fn has_here(s: &steady, c: target.capability) -> bool;
+pub fn ticks(s: &steady) -> u64 uses clock;
 ```
 
 ## 17. Devices
@@ -3816,6 +3883,23 @@ pub fn Card.read(self: &mut Card, number: u31, target: &mut [512]u8) -> unit els
   an answer that comes at once ends the wait. The loop has a bound for messages of an earlier sector or without a cause,
   the wait a deadline, since a device may never answer. The message says only that looking is worthwhile: `done.read()`
   tells what is ready, and it is the fence without which `copy_in` would be refused.
+
+### 17.5 What else devices do
+
+None of this has a verb of its own; each row says which forms of the sections before cover it.
+
+| | Form |
+|---|---|
+| a device vanishes | its registers give any value of their type, its questions end by their deadline, and `take_back` returns when the unit has cut it off. `d.close()` ends it; `bus.at` tells what is there now |
+| a device hangs | the program resets it by its registers and calls `transfer.restart()`; a queue of an accelerator by `accelerator.reset`. Work that was open ends as `Failed`, and its loans can be taken back |
+| one device in several parts, for several holders | each part that has a number on the bus is found by `bus.at` and is a device of its own, with its own translation (section 17.3); a queue with registers of its own is a `region` |
+| a device that translates by the space of a program | `g.attach(&s)`. A place without a page is the exception `.device_fault`; its handler lends the page and returns, and the device repeats the access, or the transfer fails |
+| devices that reach one another | the window of the second is lent to the first (section 17.2) |
+| memory reached from another machine | the network device holds the loan, `lend p to nic for .shared`, and serves the other machine out of it. What is written there is an outside value that may come at any time; an answer by a question orders it, a session says from whom it is, and `take_back` ends it |
+| logic that is loaded (FPGA) | the device that loads is a device like others: the design, `embedded.bytes("filter.design")`, is lent to it for `.read`, and a question tells that it runs. Its registers are a `region` then, and what the design does is confined like any device |
+| storage in zones, forced writes | a question that appends and answers with the place; durable is what a `flush` answered (section 10.6) |
+| interrupts that reach a user program | `on interrupt(line: .messages(m), priority: 1)` in a hosted program, with `.user_interrupts`; its kernel hands over the target, `state.accept(m.target(i, cpu))` |
+| a running program that is replaced or moved | the old one sends its state over a channel or a session, the new one tests it like any outside value (sections 12.4, 18.3). Two that go on from one state are excluded by the row `noRestore` |
 
 ## 18. Guests, monitors and loaded code
 
@@ -4231,6 +4315,8 @@ and `d` [`kernel-mismatch`]. The queue, rings, tables, doorbells and fences of t
 // std/accelerator.gab
 /// How many devices of D the machine has, at most the `most` of its declaration.
 pub fn count_of[D: device_name]() -> usize;
+/// Ends the work of a device that hangs: its tickets fail, and their loans can be taken back.
+pub fn reset[D: device_name](index: usize) requires index < count_of::[D]() uses wait event;
 /// The device has the ability, instruction or promise `c` (section 25).
 pub fn has[D: device_name](index: usize, c: target.capability) -> bool requires index < count_of::[D]();
 /// A queue of the device index; Unsupported where the machine has none of the listed families.
@@ -4562,7 +4648,7 @@ A role layout names fields without places. The description gives the places, may
 for (the rest is written as zero and read as nothing), and may state that a bit has the opposite sense (`inverted`).
 Devices that differ in how they are driven, or that need steps before the first use, are a *driver role*: `declare
 console: driver[Console];`, filled with a record that implements the interface, `declare console:
-driver[Console](Pl011(uart: uart0, divisor: 26));`.
+driver[Console](Pl011(uart: uart0, divisor: 833));`.
 
 Calls to it are direct, and its `prepare` runs before the first entry;
 [kernel/main.gab](../examples/language/kernel/main.gab) uses one. The operations of the library over a driver (`memory`,
@@ -5085,7 +5171,7 @@ no other instruction depends on it; the checker reads it, the compiler erases it
 | `lock_when`, `wait_while`, `wake`; `published`, `readers.enter` | sleep and wake on a word; a grace period | X7; X9 |
 | `on start`, `on worker`, `start`, `wait` | `declare entry`, `declare domain`, `spawn st c d`, `join`, `stop`; a refused start is `st = 0` | core |
 | `per_context`; tasks, deques | a cell per context, whose guard is a check only; library code | core; library, with X2 and X7 |
-| `per_cpu`, `cpu.quiet`, interrupt entries, `execution`, `cpu.switch`, `fiber.switch`, schedulers | interrupt delivery, masks and suspended threads as owned values | X6 |
+| `per_cpu`, `cpu.quiet`, interrupt entries, `execution`, `cpu.switch`, `fiber.switch`, schedulers | interrupt delivery, masks and suspended threads as owned values | X6; `nested:` and `deadline:` X26 |
 | `channel.send`, `reveal`; `session` | `send` with label, channel, released; `declare session`, `sends`, `asks` | core |
 | `question.ask`, `ready`, `wait`, `poll` | `send`, `ask`, `take`, `msgPresent`, `msgPayload`; the deadline of `wait` by `clock` | core |
 | `outside_call`; with `stack:`; with `size:` | `declare os`, a question, `share` and `revoke` of the pages; `spawn`; `allocP` | core |
@@ -5149,6 +5235,8 @@ The extensions, in the order in which they are worth having:
 | X23 | ends of a key | a secret that two programs share names the end that seals; machine B refuses two that seal under one | two programs in one statement |
 | X24 | entries of a translation | the states empty, present, lent and leaving; each processor keeps an entry until it confirms, and an access by an old one is an event | mappers, code that is made executable |
 | X25 | the clock frequency | the row `dataIndependent` speaks of cycles alone; a new row `fixedFrequency` says that a cycle takes one time. Constant time is stated over cycles with the first row, and over seconds with both | programs with a label whose program file opens the channel; until then [`not-in-model`] |
+| X26 | levels of interrupts | a mask with a level; delivery inside a handler of a lower level; a lock of level `.interrupt` raises the mask to the highest; time bounds count the handlers above | `nested: true`, `deadline:` of a handler; until then [`not-in-model`] |
+| X27 | parts that come, go or fail | a node with its own limit that appears and leaves when nothing of it is in use; an access that ends in the event *memory lost* for the holder of the page; an ability that holds on a set of processors | the first four rows of section 16.12 |
 | X20 | released loan | `grant` and `share` with the mark `released`, admitted where the context has a declared release for this holder | labelled memory for a device (13.2) |
 
 ## 24. The first two stages
@@ -5530,9 +5618,11 @@ The bodies that have rows are public, so a program copies or calls them. Such mo
 | `std.matrix` | outer and dot products of tiles | `AMX` | `SME` | - | matrix cores |
 
 The name of a function is a capability: `target.has(add_pairs)` is true where a row exists, and `needs add_pairs`
-refuses the program where it does not and names the nearest row with the same types. With type arguments the question is
-about that instance, `needs bits.deposit::[u64]`. For labelled arguments only a row whose duration does not depend on
-them counts. An estimate (`std.approx`, names in `_approx`) has a bound in place of a body, proved for its row.
+refuses the program where it does not and names the nearest row with the same types. The build report lists each call
+that runs its body because the processor has no row, with its place and its steps, as it does for accelerators (section
+19.7). With type arguments the question is about that instance, `needs bits.deposit::[u64]`. For labelled arguments only
+a row whose duration does not depend on them counts. An estimate (`std.approx`, names in `_approx`) has a bound in place
+of a body, proved for its row.
 
 What a machine does to the *world*, to memory of others, devices, order, waiting or its own state, is no function with a
 body. It is an operation of the library that needs a right, and there the list is closed.
@@ -5547,7 +5637,7 @@ catalogue in `core/Core/Trusted/Platform/Hardware.lean`; it is selected by `need
 | `.atomic_double`, `.unaligned_access`, `.registers_wait` | ability | update of two words; any alignment for plain accesses; a processor can sleep until a word changes |
 | `.float16`, `.float64` (accelerators), `.bfloat16` | ability | the type exists |
 | `.address_tags`, `.global_pages`, `.large_pages`, `.device_large_pages`, `.execute_only` | ability | translation; all but the last change speed only |
-| `.interrupt_messages`, `.interrupt_priorities`, `.unmaskable_interrupts`; `.whole_store`, `.answered_store`; `.guests`, `.nested_guests`, `.confidential_guests` | ability | sections 16.3; 17.1; 18.1 |
+| `.interrupt_messages`, `.interrupt_priorities`, `.unmaskable_interrupts`, `.user_interrupts`; `.whole_store`, `.answered_store`; `.guests`, `.nested_guests`, `.confidential_guests` | ability | sections 16.3, 17.5; 17.1; 18.1 |
 | `.memory_tags`, `.pointer_authentication`, `.shadow_stack` | ability | used by the compiler as a second defence; no meaning in the language |
 | `.subgroup(n)`, `.cooperative_grid`, `.unified_memory`, `.device_to_device` | ability | accelerators |
 | `.checked_code` | ability | the final code of the family comes from the verified compiler (section 19.7) |
@@ -5607,10 +5697,9 @@ There is no assembly in Gabbro and no intrinsic of a compiler. These tasks have 
   and the way of a picture to a screen, which is a driver or a party that gets the image as a loan.
 - *A group that waits for another group*, as the fastest scans do: groups need not run at the same time.
 - *Units that search for rays*: what they find at an edge has no common rule. A kernel walks a tree in memory.
-- *Handlers that interrupt one another*: longer work belongs to a thread. *Strict priority among threads*, as the
-  real-time classes of POSIX: later threads could overtake for ever (section 16.5). *Queues for one kind of work, or
-  with a priority*: the device orders them. *One loan for `.read` to devices of different roles*: each gets its own, or
-  a copy.
+- *Strict priority among threads*, as the real-time classes of POSIX: later threads could overtake for ever (section
+  16.5). *Queues for one kind of work, or with a priority*: the device orders them. *One loan for `.read` to devices of
+  different roles*: each gets its own, or a copy.
 - *Protection keys* of pages: a right is held by a type, not by a register. *Targets with addresses of 32 bits*, or with
   protected ranges in place of pages: no rule of the language fixes a width, but the table of architectures has only
   three of 64 bits.

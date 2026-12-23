@@ -2,7 +2,7 @@
 // timer and serves a system call that writes to a console. It knows the console only as a driver role
 // (kernel/board.gab). The user programs are separate images, compiled from one source for each architecture.
 
-use kernel.board.Board, kernel.board.Console, std.boot, std.cpu, std.embedded, std.pages, std.space,
+use kernel.board.Board, std.boot, std.cpu, std.embedded, std.pages, std.space,
     std.thread, std.time, std.timer, std.user;
 
 declare board: platform[Board];
@@ -23,7 +23,8 @@ record Program {
 }
 
 static ready: per_cpu[thread.fair_queue[8]] = per_cpu.new(thread.fair_queue_empty());
-static console: locked[driver[Console]] = locked.new(board.console);
+/// The number of lines written. Who holds it writes a whole line.
+static lines: locked[u64] = locked.new(0);
 
 fn first(handoff: boot.handoff, q: &mut cpu.quiet) -> never on arrival(.kernel, stack: 16384) {
     pages.begin(handoff.memory);
@@ -134,8 +135,9 @@ fn write_line(memory: &space, start: u64, length: u64) -> u64 {
     let count = length as usize;
     let mut line: [LINE]u8 = uninit;
     user.copy_in(memory, start, &out line[0 ..< count]) else { return FAILED; }
-    with c = console.lock() {
-        c.write(&line[0 ..< count]) else { return FAILED; }
+    with n = lines.lock() {
+        board.console.write(&line[0 ..< count]) else { return FAILED; }
+        *n +%= 1;
     }
     return length;
 }

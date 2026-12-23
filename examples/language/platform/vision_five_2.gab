@@ -1,23 +1,5 @@
-// A board that was not planned for: its serial device has registers four bytes apart, its timer belongs to the
-// firmware, and so do two megabytes of its memory. It is this one file; no line of kernel/ or of a driver differs.
-//
-// All in which five boards differ:
-//
-//                         pc                virt_arm      virt_riscv       raspberry_pi_4    vision_five_2
-//   architecture          .x86_64           .aarch64      .riscv64         .aarch64          .riscv64
-//   translation_levels    4                 4             3                4                 3
-//   boot                  .firmware         .direct       .direct          .direct           .direct
-//   memory                from firmware     0x4000_0000   0x8000_0000      from firmware     from firmware
-//   reserved              -                 -             2 MiB            firmware's table  2 MiB
-//   interrupt controller  local and shared  distributor   platform level   distributor       platform level
-//   timer                 line 48           line 30       line 5           line 30           firmware, line 5
-//   coherent devices      yes               yes           yes              no                no
-//   console driver        Ns16550[u8, 1]    Pl011         Ns16550[u8, 1]   PinnedPl011       Ns16550[u32, 4]
-//   its window            ports 0x3F8       0x0900_0000   0x1000_0000      0xFE20_1000       0x1000_0000
-//
-// Pl011 is a second driver of the role; PinnedPl011 is a record of the device of the pins and a Pl011, whose prepare
-// switches the pins to the serial device first. This kernel lends to spaces only; the two boards whose devices do not
-// see the caches need X13 (section 23 of SYNTAX.md).
+// A board whose serial device has registers of 32 bits. Its timer and two megabytes of its memory belong to the firmware.
+// No line of kernel/ or of a driver knows it.
 
 use drivers.ns16550.Ns16550, drivers.ns16550.Registers, kernel.board.Board, kernel.board.Console;
 
@@ -28,7 +10,7 @@ declare vision_five_2: platform(
     interrupt_controller: .platform_level(address: 0x0C00_0000, contexts: [2, 4, 6, 8]), timer: .firmware(line: 5),
     has: []);
 
-declare uart0: device[Registers[u32, 4]](window: 0x1000_0000, transfers: .none);
+declare uart0: device[Registers[u32, 1]](window: 0x1000_0000, transfers: .none);
 
 implement Board for vision_five_2 {
     declare console: driver[Console](Ns16550(uart: uart0, divisor: 13));
