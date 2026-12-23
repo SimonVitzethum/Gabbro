@@ -1003,9 +1003,11 @@ asks only what its context asked: at every answered call, look and wait of a run
 start, asked the question more often than it was answered (`AsksAsA`). So a look that finds nothing hides no question
 from the comparison, and a thread stands at a look, and is excused as one that waits, only while a question is open. A thread at a look waits for the outside as a context at a `take` does (`WaitsOutside`), so a program
 that looks without a bound keeps the progress leg on both. The runs of A an image has to realise include those that leave
-a question unanswered (`AnswersAsked`: an answer comes after its question, where its context stands at an instruction that reads it: a `take` of the
+a question unanswered (`AnswersAsked`: an answer comes after its question, where its context, not yet ended, stands at an instruction that reads it: a `take` of the
 question or an effect that cites the answer as its authority. One that comes earlier is seen by nothing before that
-place, so an image pays one system call for a question, at the `take`, and none at the `ask`). Both runs start with the same words in the durable region, whatever a former use of the disk left there
+place, and one to an ended context by nothing at all; a thread that has ended makes no call, so no image has that
+exchange. This narrows only which runs of A an image has to realise: every leg over A holds in runs with such answers
+too. So an image pays one system call for a question, at the `take`, and none at the `ask`). Both runs start with the same words in the durable region, whatever a former use of the disk left there
 (`CodeModel.initOn`: eight bytes of `Os.startDurable` to a word, and no other byte is persistent, `OsOk.persists`): from
 every such content each run of S has its run of A, and each run of A its run of S on a host that hands the content over.
 So an image that looks once and ignores what comes later realises no program that looks again. The memory a
