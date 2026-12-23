@@ -70,9 +70,9 @@ theorem ThreadSteps.plain {c : Ctx} {s : ThreadStage} {evs : List (Nat × Ev)} (
         | _ => exact hi.elim
     · exact ih (fun q hq => h2 q (List.mem_cons_of_mem _ hq)) p hp
 
-/-- Where there is an outside party, a revoke flushes the translations it kept (row 21), and pages are not empty (row
-    0).
-    Without the first a party that passes a handle on reaches the cell still, which is not memory safe on A either. -/
+/-- Where there is an outside party, a revoke flushes the translations it kept (row 21), and pages are not empty.
+    Without the first a party that passes a handle on reaches the cell still, which is not memory safe on A either.
+    An accepted text has both (`pages_of_text`). -/
 def Pages (decl : Decl) (hw : Hw) : Prop :=
   ∀ c, decl.outside c = true → hw.iommuFlushOnRevoke = true ∧ hw.pageWords ≠ 0
 
@@ -100,7 +100,7 @@ theorem ExecutionOfFrom.several
       · cases h1
       · exact h.2.2 h2
     obtain ⟨evs, h4, -, h5⟩ := ht e.ctx
-    rcases h5 h2 (i, e) (h4.1 i e he (.inl ⟨rfl, h1⟩)) with ⟨_, h⟩ | ⟨h, ev, h6, h7, h8, -, -, h9, h10⟩ |
+    rcases h5 h2 (i, e) (h4.1 i e he (.inl ⟨rfl, h1⟩)) with ⟨_, h⟩ | ⟨h, ev, h6, h7, h8, -, -, h9, -, h10⟩ |
       ⟨_, _, h, -⟩ | h | h | ⟨_, _, _, _, _, _, h6, -, h7⟩ | ⟨_, _, _, _, _, _, _, h, -⟩ |
       ⟨d, h, shp, h6, h7, h8, h9, -, h10⟩ | ⟨d, h, shp, h6, h7, h8, h9, -, h10⟩ | ⟨_, _, _, h, -⟩ | ⟨_, _, h⟩ | ⟨_, h⟩
     · replace h : e = _ := h; rw [h] at h3; exact h3.elim

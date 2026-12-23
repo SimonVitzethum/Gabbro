@@ -17,11 +17,12 @@ open Gabbro.Core.Ref
 /-- What the hardware or an undeclared party may do under the rows, as in `ExecutionOfFrom`. -/
 def Ev.Allowed (hw : Hw) (outside : Ctx → Bool) : Ev → Prop
   | .fault _ _ => hw.faults = true ∨ hw.stableHw = false
-  | .undRead _ v | .undWrite _ v | .undRegRead _ _ v => hw.noUndeclaredAccess = false ∧ v < 2 ^ 64
+  | .undRead l v | .undWrite l v => hw.noUndeclaredAccess = false ∧ l < 2 ^ 64 ∧ v < 2 ^ 64
+  | .undRegRead _ _ v => hw.noUndeclaredAccess = false ∧ v < 2 ^ 64
   | .undSet c _ _ v _ npc => hw.noUndeclaredAccess = false ∧ outside c = false ∧ v < 2 ^ 64 ∧ npc < 2 ^ 64
   | .aliasPage vp ps sz => hw.residentPrivate = false ∧ vp ≠ ps ∧ 0 < sz ∧ vp + sz ≤ 2 ^ 64 ∧ ps + sz ≤ 2 ^ 64
-  | .copyOut _ v => hw.residentPrivate = false ∧ v < 2 ^ 64
-  | .physObs _ v => hw.noPhysicalObservation = false ∧ v < 2 ^ 64
+  | .copyOut l v => hw.residentPrivate = false ∧ l < 2 ^ 64 ∧ v < 2 ^ 64
+  | .physObs l v => hw.noPhysicalObservation = false ∧ l < 2 ^ 64 ∧ v < 2 ^ 64
   | .physObsCF _ _ nxt => hw.noPhysicalObservation = false ∧ nxt < 2 ^ 64
   | .restore | .fork => hw.noRestore = false
   | .hwFlip k _ => hw.stableHw = false ∨ (k = 18 ∧ hw.imageIntact = false)
@@ -31,7 +32,8 @@ def Ev.Allowed (hw : Hw) (outside : Ctx → Bool) : Ev → Prop
       (∃ d, hw.timingCell d = cell ∧ hw.corePartitioned d = false) ∨ hw.stableHw = false
   | .writeBack _ => hw.crashes = true ∨ hw.stableHw = false
   | .resetDev _ => hw.noPartialReset = false
-  | .drainDev _ | .devWrite _ _ => hw.dmaCoherent = false
+  | .drainDev _ => hw.dmaCoherent = false
+  | .devWrite _ e => hw.dmaCoherent = false ∧ IsWord e.value
   | _ => True
 
 /-- What an outside party does, as in `ExecutionOfFrom`. -/
@@ -40,7 +42,7 @@ def OutsideAct (x : Execution) (hw : Hw) (outside device : Ctx → Bool) (cleara
   (∃ m, p.2 = .recv c m) ∨ (∃ h e, p.2 = .access h e none 0 ∧
       (e.kind = .write ∨ e.kind = .read) ∧ e.order = .rlx ∧ e.label = 0 ∧
       (e.kind = .read → ReadValue x e.loc e.rf e.value) ∧
-      (e.kind = .write → hw.dmaCoherent = true) ∧
+      (e.kind = .write → hw.dmaCoherent = true) ∧ IsWord e.value ∧
         (hw.confined c = true → (x.Holds c h p.1 ∨ x.StaleBefore hw c h p.1) ∧
           (e.kind = .write → h.write = true) ∧
         ((∀ r c' h' shp, r < p.1 → x.event r = some (.revoke c' h' shp) →
@@ -79,7 +81,7 @@ def OutsideAct (x : Execution) (hw : Hw) (outside device : Ctx → Bool) (cleara
       (∃ base size gen owner label purpose content,
         p.2 = .allocFresh c base size gen owner label .data purpose 0 (rawLayout size) label content ∧
         hw.zeroesFresh = false ∧ c < 2 ^ 64 ∧
-        (∀ b n, x.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧
+        (∀ b n, x.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧ (∀ l, IsWord (content l)) ∧
         0 < size ∧ base % hw.pageWords = 0 ∧ size % hw.pageWords = 0 ∧ base + size ≤ 2 ^ 64 ∧
         gen = ((x.cellsAt p.1 base).elim 0 fun c => c.2.1 + 1) ∧ label = clearance c ∧ owner = dom0 c) ∨
       (∃ d h shp, p.2 = .grant c d h none shp ∧ device d = false ∧ shp = clearance c ∧
