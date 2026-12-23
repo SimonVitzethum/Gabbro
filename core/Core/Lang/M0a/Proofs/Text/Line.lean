@@ -1,6 +1,7 @@
 module
 
 public import Core.Lang.M0a.Proofs.Text.Expr
+public import Core.Lang.M0a.Proofs.Text.Extra
 public import Core.Lang.M0a.Proofs.Text.Strip
 
 /-
@@ -142,13 +143,17 @@ theorem execFlag_zero (a b c : List Char) :
     List.cons.injEq, Char.reduceEq, false_and, ↓reduceIte]
 
 theorem parseLineWords_atom (a : Atom) : parseLineWords a.words = some a.stmt := by
-  cases a <;>
+  cases a
+  case more x _ => exact parseLineWords_extra x
+  all_goals
   simp only [Atom.words, parseLineWords, beq_iff_eq, String.reduceToList, List.cons.injEq, Char.reduceEq,
     List.cons_ne_nil, Bool.or_eq_true, and_false, false_and, and_true, true_and, or_true, true_or, or_false, false_or,
     execFlag_zero, parseOperand_regName, natWord_decimal, decimal_zero, decimal_one, ite_true, ite_false, ↓reduceIte] <;> rfl
 
 theorem alnum_atom (a : Atom) : ∀ w ∈ a.words, Alnum w := by
-  cases a <;>
+  cases a
+  case more x _ => exact alnum_extra x
+  all_goals
   simp only [Atom.words, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] <;>
   repeat' (first | exact Alnum.reg _ | exact Alnum.dec _ | exact Alnum.lit rfl | apply And.intro)
 

@@ -74,6 +74,7 @@ def Atom.gets : Atom → List Cell
   | .send z v _ => [(false, z), (false, v)]
   | .ask z => [(false, z)]
   | .take _ p => [(false, p)]
+  | .more x h => (x.off h).elim
   | .assert r => [(false, r)]
   | .present .. | .payload .. | .stop => []
 
@@ -83,7 +84,8 @@ def Atom.puts : Atom → List Cell
   | .allocS a s _ => [(false, s), (true, a)]
   | .present h _ => [(false, h)]
   | .payload x _ => [(false, x)]
-  | _ => []
+  | .store .. | .free _ | .send .. | .ask _ | .take .. | .assert _ | .stop => []
+  | .more x h => absurd h x.off
 
 /-- With the registers `L` written, every line of the tree reads only registers written before it. -/
 def KCode.Fed : KCode → List Cell → Prop

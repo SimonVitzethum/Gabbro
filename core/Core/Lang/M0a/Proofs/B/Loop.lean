@@ -162,6 +162,7 @@ theorem owned_all (hn : ∀ x, num x < wordBound) (b : Body) : Owned d num b := 
   | ite c t k iht ih => exact owned_ite iht ih
   | alt c t e k iht ihe ih => exact owned_alt iht ihe ih
   | loop c invs m b k ihb ih => exact owned_loop hn ihb ih
+  | more f on => exact (f.off on).elim
   | assert c k ih => exact owned_assert ih
 
 end Gabbro.Core.Lang.M0a

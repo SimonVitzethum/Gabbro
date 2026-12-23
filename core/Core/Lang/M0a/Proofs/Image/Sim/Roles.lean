@@ -35,6 +35,7 @@ def Fit1 (Q : Nat → Role → Prop) (o : Owed) : Atom → Owed → Prop
   | .ask z, o' | .assert z, o' => o = .no ∧ o' = .no ∧ Q z .num
   | .take m p, o' => o = .no ∧ o' = .took m ∧ Q m .msg ∧ Q p .num
   | .present h m, o' => o = .took m ∧ o' = .no ∧ Q h .num
+  | .more x h, _ => absurd h x.off
   | .payload x m, o' => o = .no ∧ o' = .no ∧ Q x .num ∧ Q m .msg
 
 /-- Every line uses its registers in their roles, where `Q r ρ` says that `r` has the role `ρ`, and `X` is what holds of
@@ -53,6 +54,7 @@ theorem Fit1.mono {N : Nat} {o o' : Owed} {a : Atom} (hq : ∀ r, r < N → ∀ 
   have hw : ∀ r ∈ a.writes, ∀ ρ, ρ ≠ .hand → Q r ρ → Q' r ρ := fun r hr => hq r (hi r (List.mem_append_left _ hr))
   have hr : ∀ r ∈ a.reads, ∀ ρ, ρ ≠ .hand → Q r ρ → Q' r ρ := fun r hr => hq r (hi r (List.mem_append_right _ hr))
   cases a with
+  | more x on => exact (x.off on).elim
   | load =>
     exact ⟨h.1, h.2.1, hw _ List.mem_cons_self _ nofun h.2.2.1,
       hr _ (List.mem_cons_of_mem _ List.mem_cons_self) _ nofun h.2.2.2⟩

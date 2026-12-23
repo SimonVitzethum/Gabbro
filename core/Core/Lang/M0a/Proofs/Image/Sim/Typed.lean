@@ -365,6 +365,7 @@ theorem typed_low (num : Name → Nat) : ∀ (b : Body) (vs : Homes) (n : Nat) (
     subst hu
     exact ⟨ro', s8, assertAll_by hbv (test_by hbv e0 (by exact ⟨rfl, e0, h8, h6⟩) c) invs n
       fun i hi => old i (by omega) (by omega)⟩
+  | .more f on _ _ _ _ _, _, _, _, _, _ => (f.off on).elim
   | .assert c k, vs, n, ro, h, hb => by
     have s1 := grow_same (n := n) nums hb.zero rfl
     obtain ⟨ro', s2, h2⟩ := typed_low num k vs (n + 1) (grow ro n nums) (h.mono (Nat.le_succ n)) (s1.by h hb)

@@ -254,5 +254,6 @@ def Body.check (g : Decls) : Body → Place → Res (List Place)
   | .assert c k, p => do
     c.ty g p.vars
     k.check g { p with facts := ← assumeAll true (some .assertUnproven) p.vars c.all p.facts }
+  | .more f h .., _ => absurd h f.off
 
 end Gabbro.Core.Lang.M0a

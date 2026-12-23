@@ -38,6 +38,7 @@ theorem strides (h : Rel P M u d p) : Stride P M u d p := by
         exact close (o' := .no) .pop trivial hf hF trivial (hH.frame (.of (fun _ _ => rfl) rfl rfl))
   | atom a k =>
     cases a with
+    | more x on => exact (x.off on).elim
     | load => exact load_form h
     | store => exact store_form h
     | allocS => exact alloc_form h

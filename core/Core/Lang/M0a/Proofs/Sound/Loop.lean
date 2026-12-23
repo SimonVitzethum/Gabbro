@@ -264,6 +264,7 @@ theorem good_all : ∀ b, Good d num b
   | .ite _ t k => good_ite (good_all t) (good_all k)
   | .alt _ t e k => good_alt (good_all t) (good_all e) (good_all k)
   | .loop _ _ _ b k => good_loop (good_all b) (good_all k)
+  | .more f on _ _ _ _ _ => (f.off on).elim
   | .assert _ k => good_assert (good_all k)
 
 /-- The checker is sound: no run of an accepted program goes wrong. -/

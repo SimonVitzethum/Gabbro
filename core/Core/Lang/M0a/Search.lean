@@ -46,6 +46,8 @@ def Body.size : Body → Nat
   | .alt c t e k => max c.size (max t.size (max e.size k.size)) + 1
   | .loop c is m b k => max c.size (max (listSize Cond.size is) (max m.size (max b.size k.size))) + 1
   | .assert c k => max c.size k.size + 1
+  | .more _ _ xs es b e k =>
+    max (listSize nameSize xs) (max (listSize Num.size es) (max b.size (max e.size k.size))) + 1
 
 def Link.size (l : Link) : Nat := max (nameSize l.name) (nameSize l.party)
 
@@ -95,6 +97,7 @@ def ofCmp : Search Cmp := fun n _ f =>
 
 def ofCond : Search Cond := fun n _ f => ofCmp n fun c => ofLists ofCmp n fun cs => f ⟨c, cs⟩
 
+/-- Every body; one with a statement of a thin form that is off does not exist. -/
 def ofBody : Search Body
   | 0, _, _ => none
   | n + 1, _, f =>
@@ -125,7 +128,7 @@ def ofDomain : Search (Name × Nat) := fun n _ f => ofName n fun x => ofNat n fu
 
 def ofProg : Search Prog := fun n _ f =>
   ofBool fun u => ofLists ofDomain n fun ds => ofLists ofName n fun ps => ofLists ofLink n fun ls =>
-    ofName n fun e => ofName n fun h => ofBody n fun b => f ⟨u, ds, ps, ls, e, h, b⟩
+    ofName n fun e => ofName n fun h => ofBody n fun b => f ⟨u, ds, ps, ls, e, h, b, []⟩
 
 /-- The largest size of a program: a deeper one is refused, as a text of too many characters is. -/
 def sizeLimit : Nat := 2 ^ 24

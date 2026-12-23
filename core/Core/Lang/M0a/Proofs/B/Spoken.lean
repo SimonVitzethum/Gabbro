@@ -284,6 +284,7 @@ theorem exchanges_known : ∀ {b : Body} {p : Place} {ps : List Place}, b.check 
     obtain ⟨_, _, h⟩ := bind_ok h
     obtain ⟨_, _, h⟩ := bind_ok h
     exact List.append_subset.mpr ⟨exchanges_known (b := r) h1, exchanges_known (b := k) h⟩
+  | .more f on _ _ _ _ _, _, _, _ => (f.off on).elim
   | .assert _ k, _, _, h => bind_then h fun _ h => bind_then h fun _ h => exchanges_known (b := k) h
 
 /-- An accepted program asks each question once, outside of loops. -/
@@ -310,6 +311,7 @@ theorem asked_exchanges : ∀ {b : Body}, b.asked ⊆ b.exchanges
   | .done | .ret => List.nil_subset _
   | .ask _ _ _ k => List.cons_subset_cons _ (asked_exchanges (b := k))
   | .send _ _ k => fun _ h => List.mem_cons_of_mem _ (asked_exchanges (b := k) h)
+  | .more f on _ _ _ _ _ => (f.off on).elim
   | .letNum _ _ _ _ k | .letLoad _ _ _ _ k | .store _ _ _ k | .free _ k | .setNum _ _ k | .setLoad _ _ _ k
   | .assert _ k => asked_exchanges (b := k)
   | .alloc _ _ _ h k | .poll _ _ _ _ h k | .ite _ h k | .loop _ _ _ h k =>
@@ -356,9 +358,9 @@ theorem Prog.link_declared {x : Name} (hx : x ∈ p.links.map Link.name) :
   rw [Prog.text, Prog.headLines, declLines_core]
   refine List.mem_map.mpr ⟨.channel (p.number x) (p.partyNumber l.party) 0, ?_, rfl⟩
   rw [headerLines_eq]
-  refine List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ (List.mem_map.mpr
+  refine List.mem_append_left _ (List.mem_append_right _ (List.mem_map.mpr
     ⟨(p.number x, p.partyNumber l.party),
-      List.mem_of_getElem? (i := (p.links.map Link.name).findIdx (· == x)) ?_, rfl⟩)))
+      List.mem_of_getElem? (i := (p.links.map Link.name).findIdx (· == x)) ?_, rfl⟩))
   rw [List.getElem?_zip_eq_some, List.getElem?_map, List.getElem?_map, hi, List.length_map, List.getElem?_range hl]
   exact ⟨rfl, rfl⟩
 

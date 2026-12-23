@@ -37,7 +37,10 @@ theorem size_text (e : KExpr) : e.size ≤ e.text.length := by
       List.length_cons, List.length_cons, List.length_cons]
     omega
 
-theorem atom_text (a : Atom) : 1 ≤ (KLine.atom a).text.length := by cases a <;> exact Nat.succ_le_succ (Nat.zero_le _)
+theorem atom_text (a : Atom) : 1 ≤ (KLine.atom a).text.length := by
+  cases a
+  case more => exact (Extra.off _ (by assumption)).elim
+  all_goals exact Nat.succ_le_succ (Nat.zero_le _)
 
 /-- A tree has at most as many instructions as its lines have characters. -/
 theorem size_lines (k : KCode) : k.size ≤ ((k.lines.map KLine.text).map List.length).sum := by

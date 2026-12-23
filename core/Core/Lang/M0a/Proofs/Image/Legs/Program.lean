@@ -17,9 +17,9 @@ theorem simage_decl (M : CodeModel) (t : String) : (M.simage t).decl = M.sdeclOf
 
 section headed
 
-variable {limit parties : Nat} {links questions : List Nat} {last : Nat} {text : String}
+variable {limit parties : Nat} {links questions : List Nat} {text : String}
 
-theorem sdecl_bare (M : CodeModel) (cls : Headed limit parties links questions last text) : Bare (M.sdeclOf text) where
+theorem sdecl_bare (M : CodeModel) (cls : Headed limit parties links questions text) : Bare (M.sdeclOf text) where
   durable := cls.durable
   budget := cls.budget
   protocol _ := foldl_keep fun d hd => by have := cls d hd; cases d <;> first | exact this.elim | rfl

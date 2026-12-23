@@ -16,6 +16,7 @@ def Atom.Soft (n : Nat) : Atom → Prop
   | .load x .. | .present x _ | .payload x _ => n ≤ x
   | .send .. | .ask _ | .take .. | .assert _ => True
   | .store .. | .allocS .. | .free _ | .stop => False
+  | .more x h => absurd h x.off
 
 /-- So do the lines of the tree. -/
 def KCode.Soft (n : Nat) : KCode → Prop
@@ -57,7 +58,9 @@ theorem KCode.Soft.past {tr : List Exchange} {e : End} (h : Lines R k tr e) : k.
   | loopPass _ _ _ ih1 ih2 => exact fun hs T he => (ih1 hs.1 _ rfl).trans (ih2 hs T he)
 
 theorem Atom.Soft.hand {a : Atom} (h : a.Soft n) : InHand M a R := by
-  cases a <;> first | trivial | exact h.elim
+  cases a
+  case more => exact (Extra.off _ (by assumption)).elim
+  all_goals first | trivial | exact h.elim
 
 theorem KCode.Soft.hand {tr : List Exchange} {b : Atom} (h : Spot R k tr b S) : k.Soft n → InHand M b S := by
   induction h with

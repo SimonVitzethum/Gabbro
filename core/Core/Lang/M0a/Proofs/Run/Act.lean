@@ -291,6 +291,7 @@ theorem did {a : Atom} (hc : Calm decl hw) (hn : Names ρ t W) (hs : a ≠ .stop
   | take m p => exact did_take hn (hr _ (.head _)) (hr _ (.tail _ (.head _))) hu h
   | present h' m => exact did_present hn (hr _ (.head _)) (hr _ (.tail _ (.head _))) hu h
   | payload x m => exact did_payload hn (hr _ (.head _)) (hr _ (.tail _ (.head _))) hu h
+  | more x on => exact (x.off on).elim
   | assert r => exact did_assert hn hu h
   | stop => exact absurd rfl hs
 

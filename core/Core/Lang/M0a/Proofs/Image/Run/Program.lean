@@ -155,9 +155,9 @@ theorem prog_host (hp : p.Ok) {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M.scontrac
   have hf : p.code.slots ≤ 2 ^ 28 := hp.small.2.1
   refine ⟨fun l => ?_, fun l => ?_, fun l i h => ?_, ?_, hio, ⟨M.scontract p.text, hos, g1, g2, g3⟩, g4, g5, hf, g6,
     fun c hc => ?_, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩
-  · rw [hi, image_code, code_text]
+  · rw [hi, image_code, hp.code_text]
     rfl
-  · rw [hi, image_ann, code_text]
+  · rw [hi, image_ann, hp.code_text]
     rfl
   · rw [hi] at h
     exact (hp.image_closed (M.sdeclOf p.text) (M.scontract p.text) l i h).1

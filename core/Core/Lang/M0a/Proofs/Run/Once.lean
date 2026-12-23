@@ -120,6 +120,7 @@ theorem waits_gone {x : Name} : ∀ {s : Vals}, s.find x = some (.ans q) → s.w
 theorem placesOk_asked : ∀ {b : Body}, b.placesOk true = true → b.asked = []
   | .done, _ | .ret, _ => rfl
   | .alloc _ _ _ _ _, h | .ask _ _ _ _, h => by cases h
+  | .more f on _ _ _ _ _, _ => (f.off on).elim
   | .letNum _ _ _ _ k, h | .letLoad _ _ _ _ k, h | .store _ _ _ k, h | .free _ k, h | .setNum _ _ k, h
   | .setLoad _ _ _ k, h | .assert _ k, h | .send _ _ k, h => placesOk_asked (b := k) h
   | .poll _ _ _ _ a k, h | .ite _ a k, h | .loop _ _ _ a k, h => by

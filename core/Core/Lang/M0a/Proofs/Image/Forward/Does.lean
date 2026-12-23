@@ -69,6 +69,7 @@ theorem same_breaks (hb : a.Breaks R) (h : Same L R R') (hg : a.gets ⊆ L) : a.
   | allocS g s w => exact (h.num w (hg (.head _))).symm.trans hb
   | free g => exact (congrFun h.arr g).symm.trans hb
   | send z w c => exact fun hc => hb ((h.num z (hg (.head _))).trans hc)
+  | more x on => exact (x.off on).elim
   | assert r => exact (h.num r (hg (.head _))).symm.trans hb
   | _ => exact hb
 
@@ -98,6 +99,7 @@ theorem line_next (hc : Calm decl hw) (hn : Names ρ t W)
       (hf.2 m hm).mono (List.subset_append_right _ _)⟩, fun r hr => ?_⟩
     refine (hcar.num r (h2 r (List.mem_append_right _ ?_))).trans (hsame.num r (hf.1.1 hr))
     cases a with
+    | more x on => exact (x.off on).elim
     | load x g j | store g j w | allocS g s w | free g | send z w c | ask z | take m p | assert j =>
       simp only [Atom.gets, List.mem_cons, Prod.mk.injEq, true_and, Bool.false_eq_true, false_and, List.not_mem_nil,
         or_false, reduceCtorEq] at hr <;>
@@ -186,6 +188,7 @@ theorem line_did (hc : Calm decl hw) (hn : Names ρ t W) (h : Line code decl hw 
     cases g1
     cases hdo
     exact ⟨none, _, ⟨.payload, rfl, ht .nil, hl _ _, by rw [g2]; rfl⟩, nofun, nofun, .inl (hq nofun)⟩
+  | more x on => exact (x.off on).elim
   | assert r =>
     cases g1
     have hz := hr r (.head _)

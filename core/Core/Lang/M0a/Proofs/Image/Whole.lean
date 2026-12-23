@@ -90,6 +90,7 @@ theorem sits_atom (a : Atom) {l hi : Nat} (ha : ∀ r ∈ a.writes ++ a.reads, I
   | payload x q =>
     exact Sits.plain (straight_cons (straight_getI _ (ha _ (more mem))) (straight_cons (straight_putI _ (ha _ mem))
       straight_nil)) (pl ▸ hl)
+  | more x on => exact (x.off on).elim
   | assert r =>
     exact Sits.straight (fun x hx => (List.mem_cons.mp hx).elim (fun e => e ▸ straight_getI _ (ha _ mem)) fun hx =>
       (List.mem_singleton.mp hx) ▸ z _) hl

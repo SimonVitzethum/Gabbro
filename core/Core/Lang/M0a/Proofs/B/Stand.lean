@@ -263,6 +263,7 @@ def Safely (M : Nat) (s : Atom) (N : Regs) : Prop :=
     | .allocS a _ w => N.arr a = none ∧ ∀ l : List Nat, l.Nodup →
         (l.map fun k => ((N.arr k).map List.length).getD 0).sum + N.num w ≤ M
     | .stop => ∀ a, N.arr a = none
+    | .more x h => absurd h x.off
     | _ => True
 
 /-- The words behind the handle registers are those of the living arrays. -/
@@ -408,6 +409,7 @@ theorem Prog.Ok.stand {p : Prog} (hp : p.Ok) {M0 : Regs} (h0 : M0.Reset)
         exact Nat.le_trans (Nat.add_le_add_right (hsum h7 l hl) _) h8
       | free a => exact ⟨fun hb => h4 ((h3.arr a (hs a (.head _))).symm.trans hb), trivial⟩
       | send q v c => exact ⟨fun hb => h4 fun he => hb ((h3.num q (hs q (.head _))).trans he), trivial⟩
+      | more x on => exact (x.off on).elim
       | assert r => exact ⟨fun hb => h4 ((h3.num r (hs r (.head _))).symm.trans hb), trivial⟩
       | stop =>
         refine ⟨fun hb => hb, fun a => ?_⟩

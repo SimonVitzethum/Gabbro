@@ -4,9 +4,10 @@ public import Core.Lang.M0a.Image.Read
 public import Core.Lang.M0a.Image.Shape
 
 /-
-  The rules of the translation to machine S. A text has two forms: its header, which has no code, and its code lines,
-  whose template is the image of their tree. So the code begins at address `0` and at the line the header names as the
-  entry of context `0`. A text that is no core text has no code.
+  The rules of the translation to machine S. The first form of a text is its header, which has no code, with the lines
+  of context `0`, whose template is the image of their tree; so the code of context `0` begins at address `0`. A line
+  without a rule makes the form a call with a number the contract has not, an effect no text has: only refused texts
+  have such a line (`accepted_hasRules`).
 -/
 
 @[expose] public section
@@ -21,11 +22,21 @@ def splitText (text : String) : String × String :=
   let r := cutLines (headerLen text) text.toList
   (String.ofList r.1, String.ofList r.2)
 
+/-- The number of the call that stands for a line without a rule: the contract has none with it. -/
+def noCall : Nat := 12
+
+/-- The code of a form with a line without a rule. -/
+def noRule : SCode := plain [.movRI .rax noCall, .syscall, .jmp 2]
+
 /-- The code of a form of the text. -/
-def template (form : String) : SCode := (readCode form).elim [] KCode.fullImage
+def template (form : String) : SCode := (readCode (splitText form).2).elim noRule KCode.fullImage
 
 /-- The rules of the translation to machine S. -/
 def srules : S.Rules := rules template
+
+theorem srules_forms (text : String) : srules.forms text = formsOf text := rfl
+
+theorem srules_template : srules.template = template := by rw [srules, rules]
 
 /-- The private memory of the image of a text, in whole pages. -/
 def ownMemory (text : String) : Option (Nat × Nat) :=

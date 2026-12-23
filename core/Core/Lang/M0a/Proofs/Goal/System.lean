@@ -19,7 +19,7 @@ open Gabbro.Core Gabbro.Core.Goal Gabbro.Core.Ref
 theorem declLines_empty : declLines "" = [] := by rfl
 
 theorem session_empty (ch : Nat) : (Decl.ofText "").session ch = none :=
-  Headed.session (limit := 0) (parties := 0) (links := []) (questions := []) (last := 0)
+  Headed.session (limit := 0) (parties := 0) (links := []) (questions := [])
     (fun d hd => by rw [declLines_empty] at hd; cases hd) ch
 
 variable (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
@@ -33,7 +33,7 @@ theorem simage_session {ps : List String} (hp : ∀ p ∈ ps, M.accepts p) (k ch
   cases h : ps[k]? with
   | none => exact session_empty ch
   | some p =>
-    obtain ⟨_, _, _, _, _, hc⟩ := model_headed M ha (hp p (List.mem_of_getElem? h))
+    obtain ⟨_, _, _, _, hc⟩ := model_headed M ha (hp p (List.mem_of_getElem? h))
     exact hc.session ch
 
 variable (hr : M.srules = srules) (ho : M.ownMemory = ownMemory)

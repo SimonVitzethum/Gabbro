@@ -36,7 +36,9 @@ theorem compileExpr_expr (text : String) (e : KExpr) :
 
 theorem elaborateStmt_atom (text : String) (addr : Nat → Nat) (a : Atom) :
     elaborateStmt (namedRegs text) (a.stmt.relocate addr) = a.instr (wordReg text) := by
-  cases a <;> rfl
+  cases a
+  case more x _ => exact elaborateStmt_extra (namedRegs text) addr x
+  all_goals rfl
 
 /-- The size of a form in a text. -/
 def sizeIn (text : String) (f : LineForm) : Nat := f.size (namedRegs text) (tempBase text)

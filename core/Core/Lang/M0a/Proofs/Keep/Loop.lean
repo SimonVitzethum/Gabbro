@@ -310,6 +310,7 @@ theorem keeps_body (hn : ∀ x, num x < wordBound) (b : Body) : Keeps num b := b
   | ite c t k iht ih => exact keeps_ite iht ih
   | alt c t e k iht ihe ih => exact keeps_alt iht ihe ih
   | loop c invs m b k ihb ih => exact keeps_loop ihb ih
+  | more f on => exact (f.off on).elim
   | assert c k ih => exact keeps_assert ih
 
 end Gabbro.Core.Lang.M0a

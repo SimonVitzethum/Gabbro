@@ -26,12 +26,21 @@ def Atom.ren (ρ : Nat → Reg) : Atom → Atom
   | .present h m => .present (ρ h) (ρ m)
   | .payload x m => .payload (ρ x) (ρ m)
   | .assert r => .assert (ρ r)
+  | .more x h => absurd h x.off
   | .stop => .stop
 
-theorem Atom.instr_ren (ρ : Nat → Reg) (s : Atom) : (s.ren ρ).instr id = s.instr ρ := by cases s <;> rfl
+theorem Atom.instr_ren (ρ : Nat → Reg) (s : Atom) : (s.ren ρ).instr id = s.instr ρ := by
+  cases s
+  case more => exact (Extra.off _ (by assumption)).elim
+  all_goals rfl
 
 theorem Atom.instr_inj {s s' : Atom} (h : s.instr id = s'.instr id) : s = s' := by
-  cases s <;> cases s' <;> cases h <;> rfl
+  cases s
+  case more => exact (Extra.off _ (by assumption)).elim
+  all_goals
+    cases s'
+    case more => exact (Extra.off _ (by assumption)).elim
+    all_goals cases h <;> rfl
 
 /-- One instruction: address and registers before and after it, with its exchanges. -/
 inductive Move (code : Code) : Nat × Regs → List Exchange → Nat × Regs → Prop where
@@ -70,34 +79,35 @@ theorem move_const {a r v : Nat} (h : code.instr a = some (.const r v)) (hm : Mo
   cases hm with
   | const h' => cases h.symm.trans h'; exact ⟨rfl, rfl⟩
   | arith h' | jump h' | branch h' => cases h.symm.trans h'
-  | @atom _ s _ _ _ h' => cases s <;> cases h.symm.trans h'
+  | @atom _ s _ _ _ h' => cases s <;> first | exact (Extra.off _ (by assumption)).elim | cases h.symm.trans h'
 
 theorem move_arith {a r b c : Nat} {o : ArithOp} (h : code.instr a = some (.arith o r b c))
     (hm : Move code (a, M) ev y) : ev = [] ∧ y = (a + 1, M.set r (o.eval (M.num b) (M.num c))) := by
   cases hm with
   | arith h' => cases h.symm.trans h'; exact ⟨rfl, rfl⟩
   | const h' | jump h' | branch h' => cases h.symm.trans h'
-  | @atom _ s _ _ _ h' => cases s <;> cases h.symm.trans h'
+  | @atom _ s _ _ _ h' => cases s <;> first | exact (Extra.off _ (by assumption)).elim | cases h.symm.trans h'
 
 theorem move_jump {a q : Nat} (h : code.instr a = some (.jump q)) (hm : Move code (a, M) ev y) :
     ev = [] ∧ y = (q, M) := by
   cases hm with
   | jump h' => cases h.symm.trans h'; exact ⟨rfl, rfl⟩
   | const h' | arith h' | branch h' => cases h.symm.trans h'
-  | @atom _ s _ _ _ h' => cases s <;> cases h.symm.trans h'
+  | @atom _ s _ _ _ h' => cases s <;> first | exact (Extra.off _ (by assumption)).elim | cases h.symm.trans h'
 
 theorem move_branch {a r q : Nat} (h : code.instr a = some (.branch r q)) (hm : Move code (a, M) ev y) :
     ev = [] ∧ y = (if M.num r = 0 then a + 1 else q, M) := by
   cases hm with
   | branch h' => cases h.symm.trans h'; exact ⟨rfl, rfl⟩
   | const h' | arith h' | jump h' => cases h.symm.trans h'
-  | @atom _ s _ _ _ h' => cases s <;> cases h.symm.trans h'
+  | @atom _ s _ _ _ h' => cases s <;> first | exact (Extra.off _ (by assumption)).elim | cases h.symm.trans h'
 
 theorem move_atom {a : Nat} {s : Atom} (h : code.instr a = some (s.instr ρ)) (hm : Move code (a, M) ev y) :
     y.1 = a + 1 ∧ (s.ren ρ).Does M ev y.2 := by
   rw [← s.instr_ren] at h
   cases hm with
-  | const h' | arith h' | jump h' | branch h' => cases s <;> cases h.symm.trans h'
+  | const h' | arith h' | jump h' | branch h' =>
+    cases s <;> first | exact (Extra.off _ (by assumption)).elim | cases h.symm.trans h'
   | atom h' hd => rw [Atom.instr_inj (Option.some.inj (h.symm.trans h'))]; exact ⟨rfl, hd⟩
 
 /-- The registers of the machine hold those of the text, and no array the text does not know. -/
@@ -248,6 +258,7 @@ theorem Carr.does (hn : Names ρ t W) (h : Carr ρ W R M) {s : Atom} (hs : ∀ r
     cases hd
     rw [h.msg m (hs m (.tail _ (.head _)))]
     exact ⟨_, .payload, h.setNum hn (hs r (.head _))⟩
+  | more x on => exact (x.off on).elim
   | assert r =>
     cases hd with
     | assert h1 => exact ⟨_, .assert (by rw [← h.num r (hs r (.head _))]; exact h1), h⟩

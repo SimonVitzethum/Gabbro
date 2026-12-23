@@ -144,6 +144,7 @@ def Body.stuck (s : Vals) : Body → Prop
   | .ite c _ _ | .alt c _ _ _ => c.run s = none
   | .loop c invs m _ _ => ¬ Holds s invs ∨ c.run s = none ∨ (c.run s = some true ∧ m.sides s = none)
   | .assert c _ => c.run s ≠ some true
+  | .more f h .. => absurd h f.off
 
 /-- The first `j` looks for the answer to question `q` find nothing. -/
 abbrev missed (q j : Nat) : List Exchange := List.replicate j (.look q none)

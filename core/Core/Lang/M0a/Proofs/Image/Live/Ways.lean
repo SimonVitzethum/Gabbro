@@ -97,6 +97,7 @@ theorem Rel.way (h : Rel P M u d p) : Leads I (Later P M u p) u d p := by
         exact ⟨rfl, rfl, hf, ⟨.no, hF, trivial⟩, hH.frame (.of (fun _ _ => rfl) rfl rfl)⟩
   | atom a k =>
     cases a with
+    | more x on => exact (x.off on).elim
     | load => exact (load_form h).later
     | store => exact (store_form h).later
     | allocS => exact (alloc_form h).later

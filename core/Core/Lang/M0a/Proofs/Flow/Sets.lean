@@ -79,10 +79,8 @@ theorem expr_flows {ρ : Nat → Reg} {S : Nat → List Cell} (e : KExpr) : ∀ 
         List.mem_cons_of_mem _ (h3 r (List.mem_append_right _ hr))⟩, flows_next (.inl rfl) ?_ ?_, trivial⟩
     · rw [h1 b hb (by omega), KExpr.sets, if_pos hc]
     · rw [s1]
-      exact List.Subset.refl _
     · rw [h1 b (by omega) (by omega), KExpr.sets, if_neg (by omega), if_pos hc]
     · rw [s2]
-      exact List.Subset.refl _
     · rw [← Nat.add_assoc, s2]
       exact List.cons_subset.mpr ⟨List.mem_cons_of_mem _ List.mem_cons_self,
         List.cons_subset.mpr ⟨List.mem_cons_self, List.nil_subset _⟩⟩
@@ -121,7 +119,6 @@ theorem Tabled.start {ρ : Nat → Reg} {t : Reg} {S : Nat → List Cell} {k : K
   · have := h.after
     rwa [hk] at this
   · rw [h.here a (Nat.le_refl a) (Nat.lt_add_of_pos_right (Nat.pos_of_ne_zero hk)), KCode.sets_start]
-    exact List.Subset.refl _
 
 theorem flows_jump {S : Nat → List Cell} {b q : Nat} {l : Option Nat} (h1 : S q ⊆ S b) (h2 : S (b + 1) ⊆ S b) :
     Flows S b (.jump q, l) := by
@@ -141,14 +138,21 @@ theorem flows_branch {S : Nat → List Cell} {b q : Nat} {r : Reg} {l : Option N
       exact h2
   · exact h2
 
-theorem atom_gets (ρ : Nat → Reg) (s : Atom) : gets (s.instr ρ) = s.gets.map (cell ρ) := by cases s <;> rfl
+theorem atom_gets (ρ : Nat → Reg) (s : Atom) : gets (s.instr ρ) = s.gets.map (cell ρ) := by
+  cases s
+  case more => exact (Extra.off _ (by assumption)).elim
+  all_goals rfl
 
-theorem atom_puts (ρ : Nat → Reg) (s : Atom) : puts (s.instr ρ) = s.puts.map (cell ρ) := by cases s <;> rfl
+theorem atom_puts (ρ : Nat → Reg) (s : Atom) : puts (s.instr ρ) = s.puts.map (cell ρ) := by
+  cases s
+  case more => exact (Extra.off _ (by assumption)).elim
+  all_goals rfl
 
 theorem atom_succs (ρ : Nat → Reg) (s : Atom) (b : Nat) :
     (s.instr ρ).succs b = [b + 1] ∨ (s.instr ρ).succs b = [] := by
   cases s with
   | stop => exact .inr rfl
+  | more x on => exact (x.off on).elim
   | _ => exact .inl rfl
 
 end Gabbro.Core.Lang.M0a

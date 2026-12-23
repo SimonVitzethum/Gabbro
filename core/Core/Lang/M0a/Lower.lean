@@ -169,6 +169,7 @@ def Body.low (num : Name → Nat) : Body → Homes → Nat → KCode × Nat
   | .assert c k, vs, n =>
     let r := k.low num vs (n + 1)
     (c.test vs n (.atom (.assert n) r.1), r.2)
+  | .more f h .., _, _ => absurd h f.off
 
 /-- The number of a channel or question: its place among them, from 1. -/
 def Prog.number (p : Prog) (x : Name) : Nat := (p.links.map Link.name).findIdx (· == x) + 1

@@ -67,6 +67,7 @@ def KLine.room : KLine → Nat
   | .atom (.take a b) | .atom (.present a b) | .atom (.payload a b) => a + b + 32
   | .atom (.free a) | .atom (.ask a) | .atom (.assert a) | .ifL a | .whileL a => a + 32
   | .atom .stop | .elseL | .endL => 32
+  | .atom (.more x h) => absurd h x.off
 
 theorem KLine.text_short : ∀ l : KLine, l.text.length + 1 ≤ l.room
   | .set r e => by
@@ -99,7 +100,9 @@ theorem KLine.text_short : ∀ l : KLine, l.text.length + 1 ≤ l.room
     have w12 : "na".toList.length = 2 := rfl
     rw [KLine.text]
     generalize (joinWords a.words).length = N at h0 ⊢
-    cases a <;> simp only [Atom.words, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, w1, w2, w3, w4, w5,
+    cases a
+    case more => exact (Extra.off _ (by assumption)).elim
+    all_goals simp only [Atom.words, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, w1, w2, w3, w4, w5,
       w6, w7, w8, w9, w10, w11, w12] at h0 <;> simp only [KLine.room]
     case load x a i => have := r x; have := r a; have := r i; omega
     case store x a i => have := r x; have := r a; have := r i; omega
@@ -126,7 +129,7 @@ theorem numbers_short : ∀ ns : List Nat,
     omega
 
 theorem HLine.kind_short (l : HLine) : l.parts.1.length ≤ 8 := by
-  cases l <;> exact Nat.le_of_ble_eq_true rfl
+  cases l <;> first | exact (declOff _ (by assumption)).elim | exact Nat.le_of_ble_eq_true rfl
 
 theorem HLine.text_short (l : HLine) : (joinWords l.words).length + 1 ≤ l.room := by
   have h1 := joinWords_short l.words

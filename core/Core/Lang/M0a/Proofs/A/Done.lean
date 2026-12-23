@@ -82,6 +82,7 @@ theorem did_mild {a : Atom} (hc : Calm decl hw) (hr : ∀ r ∈ a.writes ++ a.re
       obtain ⟨h1, h⟩ := Classical.not_imp.mp h
       exact ⟨ws, h1, Nat.not_le.mp h⟩
   cases a with
+  | more x on => exact (x.off on).elim
   | load x a i =>
     obtain ⟨ws, h1, h2⟩ := arr hb
     have ha := hr a (.tail _ (.head _))

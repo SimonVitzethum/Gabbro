@@ -108,6 +108,7 @@ theorem links_known : ∀ {b : Body} {p : Place} {ps : List Place}, b.check d p 
     obtain ⟨_, _, h⟩ := bind_ok h
     obtain ⟨_, _, h⟩ := bind_ok h
     exact List.append_subset.mpr ⟨links_known (b := r) h1, links_known (b := k) h⟩
+  | .more f on _ _ _ _ _, _, _, _ => (f.off on).elim
   | .assert _ k, _, _, h => bind_then h fun _ h => bind_then h fun _ h => links_known (b := k) h
 
 theorem Prog.link_name {x : Name} (h : x ∈ p.decls.channels ++ p.decls.questions) : x ∈ p.links.map Link.name := by
