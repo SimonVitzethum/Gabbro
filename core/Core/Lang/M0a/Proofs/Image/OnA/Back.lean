@@ -3,6 +3,7 @@ module
 public import Core.Lang.M0a.Proofs.Image.Legs.Program
 public import Core.Lang.M0a.Proofs.Image.OnA.Steps
 public import Core.Lang.M0a.Proofs.Image.OnA.Track
+import Core.Trusted.Proofs.Platform.S.Whole.Pages
 
 /-
   Every run of the image of an accepted text on machine S is explained by a run of machine A: the same exchanges and
@@ -87,7 +88,7 @@ theorem hardware (hp : p.Ok) {hw : S.SHw} (hh : M.hwOkS p.text hw) (hf : hw.faul
   rw [← hb] at g9
   exact ⟨h', ⟨hr, g5 h2, g9⟩, g1.trans h3.symm, g2.trans h4.symm, g3.trans h5.symm, g6, g7.trans hf.symm,
     g8.trans hc.symm, by rw [g4]; exact h6,
-    g4.trans (Nat.eq_of_mul_eq_mul_left (Nat.succ_pos 7) (h6.symm.trans h7))⟩
+    g4.trans (Nat.eq_of_mul_eq_mul_left (Nat.succ_pos 7) (h6.symm.trans (h7.trans (contractOf_page _))))⟩
 
 /-- The code of the program lies at its entry. -/
 theorem prog_lies (hp : p.Ok) : Lies (elaborateText p.text) (wordReg p.text) (tempBase p.text) p.code.regs

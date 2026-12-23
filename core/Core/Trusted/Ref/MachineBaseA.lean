@@ -81,24 +81,20 @@ structure Ctl where
     register `m`: an answer received at a later position is one the context has not taken. -/
   taken : Reg → Nat := fun _ => 0
 
-/-- A snapshot of the running state a host restore may return to (row 27, `Step.restore`): the
-    cells, the words and their durable contents, the handles and domains, the locks, the key and
-    nonce bookkeeping, the questions, answers and points reached and the elapsed time, and
-    `freshFree`, the words a fresh allocation left free — every field
-    of `State` but the event list and `capCtxs` — and the
-    control state of the contexts with the microarchitectural state, which a restore also sets back
-    exactly: the replay is visible in the run (the program executes the snapshotted steps again),
-    and independently the hygiene legs forbid the restore event itself, because the rewound key
-    bookkeeping lets a key be used twice. The device queues are no part of a snapshot (not rewinding
-    queued device writes is the stricter choice), and `devCache` stays NOT restored (device caches
-    are not part of a state snapshot; that is the stricter model). -/
+/-- A snapshot of the running state a host restore may return to (row 27, `Step.restore`): the cells, the words and
+    their durable contents, the handles and domains, the locks, the key and nonce bookkeeping, the questions, answers
+    and points reached, and `freshFree`, the words a fresh allocation left free — every field of `State` but the event
+    list and `capCtxs` — and the control state of the contexts with the microarchitectural state, which a restore also
+    sets back exactly: the replay is visible in the run (the program executes the snapshotted steps again), and
+    independently the hygiene legs forbid the restore event itself, because the rewound key bookkeeping lets a key be
+    used twice. The device queues are no part of a snapshot (not rewinding queued device writes is the stricter choice),
+    and `devCache` stays NOT restored (device caches are not part of a state snapshot; that is the stricter model). -/
 structure Snap where
   cells : Loc → Option Cell
   word : Loc → Nat
   held : Ctx → List Cap
   dom : Ctx → Domain
   ended : Ctx → Bool
-  elapsed : Domain → Nat
   noncesSeen : List ((Loc × Nat) × Nat)
   keysUsed : List (Loc × Nat)
   keysOnce : List (Loc × Nat)
@@ -250,22 +246,20 @@ inductive Step where
   | undWrite (l : Loc) (v : Nat)
     /-- An undeclared party sets register/handle/IP of `c` between two instructions (row 24). -/
   | undReg (c : Ctx) (pc : Nat) (r v : Nat) (cap : Cap) (npc : Nat)
-    /-- The host copies the word `l` out of memory to a place an observer can read (row 25:
-      a swap, hibernation or snapshot page, a core dump). The step itself is the copy: no state changes, and an
-      erasure of the word in memory does not reach it. Only
-      hardware without row 25 (`Hw.residentPrivate = false`) takes this step. -/
+    /-- The host copies the word `l` out of memory to a place an observer can read (row 25: a swap, hibernation or
+    snapshot page, a core dump). The step itself is the copy: no state changes, and an erasure of the word in memory
+    does not reach it. Only hardware without row 25 (`Hw.residentPrivate = false`) takes this step. -/
   | copyOut (l : Loc)
-    /-- A party observes the word `l` physically — by power, electromagnetic or bus measurement,
-      or by remanence after a power loss (row 26); no state changes.
-      Only hardware without row 26 (`Hw.noPhysicalObservation = false`) takes
-      this step. -/
+    /-- A party observes the word `l` physically — by power, electromagnetic or bus measurement, or by remanence after a
+    power loss (row 26); no state changes. Only hardware without row 26 (`Hw.noPhysicalObservation = false`) takes this
+    step. -/
   | physObs (l : Loc)
     /-- The host restores a snapshot of the running state (row 27: a snapshot restore, a rollback, a fork or a
       duplicate): the fields of `Snap` are set back exactly, key and nonce bookkeeping included. Only hardware without
       row 27 (`Hw.noRestore = false`) takes this step, and the snapshot may be any earlier state of the run. -/
   | restore (snap : Snap)
-    /-- The wall clock jumps by `(c, d)` (row 28): only hardware deviating from the monotonic clause
-      at the current timeline takes it; the reference state does not change. -/
+  /-- The clock jumps back: only hardware whose clock can show less after a further entry `(c, d)` (no row 28) takes
+      this step. The entry is in the outside's time only. -/
   | clockJump (c d : Nat)
     /-- A partial reset (FLR) of any started context `d`, program or device (row 30): the cells it
       created lose their contents, its handles and queued writes are forgotten, its cached
@@ -298,12 +292,11 @@ inductive Step where
       `undRead`'s is, no state changes). Only hardware without row 26 (`Hw.noPhysicalObservation = false`) takes this
       step, at observer level zero. -/
   | physObsCF (c : Ctx) (pc next : Nat)
-    /-- Firmware or privileged software flips a row field mid-run (row 29, `stableHw`): field `k`
-      takes value `v` from now on, so a guard that read the field before reads it differently
-      after. The step itself changes no reference state (the flipped semantics is not modelled
-      in every guard); it is visible in the run, and the legs refuse it (`TypedRun`): only
-      hardware without row 29 takes it, or without row 18 (`imageIntact`) at field `18`: a changed image.
-      Every accepted text selects both rows. -/
+    /-- Firmware or privileged software flips a row field mid-run (row 29, `stableHw`): field `k` takes value `v` from
+    now on, so a guard that read the field before reads it differently after. The step itself changes no reference state
+    (the flipped semantics is not modelled in every guard); it is visible in the run, and the legs refuse it
+    (`TypedRun`): only hardware without row 29 takes it, or without row 18 (`imageIntact`) at field `18`: a changed
+    image. Every accepted text selects both rows. -/
   | hwFlip (k v : Nat)
     /-- The host forks (clones) a snapshot of the running state (row 27, `noRestore`): both branches run on from the
       snapshot with the same key and nonce bookkeeping, so each may use `crypto(K, n)` again. The step itself changes no

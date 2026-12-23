@@ -99,13 +99,11 @@ include ho in
 /-- What the loader maps lies below the first place of a room. -/
 theorem loaded_low (hp : p.Ok) : ∀ q ∈ M.loaded p.text, q.1 + q.2 ≤ 2 ^ 42 := by
   intro q hq
-  rw [CodeModel.loaded, ho, ownMemory_text] at hq
+  rw [loaded_text M ho hp] at hq
   split at hq
   · cases hq
   · have h3 : (8 * p.code.slots + 4095) / 4096 * 4096 ≤ 8 * 2 ^ 28 + 4095 :=
       Nat.le_trans (Nat.div_mul_le_self _ _) (Nat.add_le_add_right (Nat.mul_le_mul_left 8 hp.small.2.1) _)
-    rw [in_range (ownBase, (8 * p.code.slots + 4095) / 4096 * 4096) (Nat.le_refl _) own_page (Nat.mul_mod_left _ _)
-      (Nat.le_trans (Nat.add_le_add_left h3 _) own_high)] at hq
     rw [List.mem_singleton.mp hq]
     exact Nat.le_trans (Nat.add_le_add_left h3 _) own_low
 
@@ -127,7 +125,7 @@ theorem prog_shadow (hp : p.Ok) {hw : S.SHw} (hh : M.hwOkS p.text hw) : ∃ ro, 
     (fun h h1 => (h.look hp h1).1) fun h h1 => story_asks hp h h1⟩
   · have := hp.mapped
     rw [Prog.limit, hostWords] at this
-    omega
+    exact Nat.le_trans (Nat.le_add_right _ _) this
   · rw [hos.loads]
     exact loaded_low M ho hp
 

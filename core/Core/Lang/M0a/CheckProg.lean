@@ -65,9 +65,32 @@ def Prog.header (p : Prog) : Res Unit := do
 /-- The place at the entry. -/
 def Place.start : Place := ⟨.start, [], []⟩
 
+/-- The number of allocations in a block. -/
+def Body.allocs : Body → Nat
+  | .done | .ret => 0
+  | .letNum _ _ _ _ k | .setNum _ _ k | .letLoad _ _ _ _ k | .setLoad _ _ _ k | .store _ _ _ k | .free _ k
+  | .send _ _ k | .ask _ _ _ k | .assert _ k => k.allocs
+  | .alloc _ _ _ h k => h.allocs + k.allocs + 1
+  | .poll _ _ _ _ b k | .ite _ b k | .loop _ _ _ b k => b.allocs + k.allocs
+  | .alt _ t e k => t.allocs + e.allocs + k.allocs
+
+/-- The `memory` the whole program needs if it needs `m` at its first `n` allocations: with that much the checker goes
+    on to the next allocation without room, at most once for each. -/
+def Prog.needs (p : Prog) : Nat → Nat → Nat
+  | 0, m => m
+  | n + 1, m => match p.body.check { p.decls with memory := m } .start with
+    | .error (.memoryNeeded m') => p.needs n m'
+    | _ => m
+
+/-- What the checker of the body says; where the `memory` is too small it names what the whole program needs. -/
+def Prog.ways (p : Prog) : Res (List Place) :=
+  match p.body.check p.decls .start with
+  | .error (.memoryNeeded m) => .error (.memoryNeeded (p.needs p.body.allocs m))
+  | r => r
+
 /-- The program is in order; what the checker of a program decides. -/
 def Prog.check (p : Prog) : Res Unit := do
-  let ways ← p.body.check p.decls .start
+  let ways ← p.ways
   need (ways.all fun w => w.vars.all fun s => !s.living) .valueLeaked
   p.header
 

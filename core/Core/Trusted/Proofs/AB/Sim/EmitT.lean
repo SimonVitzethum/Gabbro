@@ -35,15 +35,9 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
     (hx : Exec hw s c l d tl i (some r) l') (hd : d = dur i) (hstop : i ≠ .stop)
     (hrel : CtlRel evs c τ l t) (E : EmitCtx s c evs pre domB dR ua τ)
     (hτ : evs[τ]? = some e₀) (hctx₀ : e₀.ctx = c) (hhw₀ : e₀.ofHw = false)
-    (htl : (Execution.ofList evs domB dR (ua0 := ua)).timelineBefore τ = tl)
-    {F : Nat → Nat}
-    (hdet : (Execution.ofList evs domB dR (ua0 := ua)).domainAtDet c τ = s.dom c)
-    (hdetTick : ∀ k c' d _rd, k < τ → (Execution.ofList evs domB dR (ua0 := ua)).event k = some (.tick c' d _rd) →
-      (Execution.ofList evs domB dR (ua0 := ua)).domainAtDet c' k = F k)
-    (hdetSpec : ∀ k c' pc n cell w ds sc, k < τ →
-      (Execution.ofList evs domB dR (ua0 := ua)).event k = some (.spec c' pc n cell w sc ds) →
-      (Execution.ofList evs domB dR (ua0 := ua)).domainAtDet c' k = F k)
-    (hel : (Execution.ofList evs domB dR (ua0 := ua)).elapsedWith F (s.dom c) τ = s.elapsed (s.dom c)) :
+    (hsn : (Execution.ofList evs domB dR (ua0 := ua)).startNo τ = s.starts)
+    (htl : (Execution.ofList evs domB dR (ua0 := ua)).clockTicks hw.isolated c τ = tl)
+    (hdet : (Execution.ofList evs domB dR (ua0 := ua)).domainAtDet c τ = s.dom c) :
     ∃ t' e, Emits (Execution.ofList evs domB dR (ua0 := ua)) hw dur c τ t i e t' ∧
       e.stores = (readStep s pre r).stores ∧
       (∀ w, e.ReadsFrom w ↔ (readStep s pre r).ReadsFrom w) ∧
@@ -278,21 +272,8 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
     rw [← hctl] at hE
     exact ⟨_, readStep s pre (.switchDomain c dom l.ctlLab), hE, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, hrel.cleared.lab'⟩
   | clock r v hiv =>
-    have hcong : (Execution.ofList evs domB dR (ua0 := ua)).elapsedWith
-        (fun k => match (Execution.ofList evs domB dR (ua0 := ua)).event k with | some e => (Execution.ofList evs domB dR (ua0 := ua)).domainAtDet e.ctx k | none => 0)
-        (s.dom c) τ = s.elapsed (s.dom c) := by
-      rw [elapsedWith_congr (s.dom c) τ (fun k hk ht => ?_), hel]
-      cases hek : (Execution.ofList evs domB dR (ua0 := ua)).event k with
-      | none => rw [hek] at ht; exact absurd rfl ht
-      | some e =>
-        rw [hek] at ht
-        have hte : e.tickOf ≠ none := ht
-        cases e with
-        | tick c' d rd => exact hdetTick k c' d rd hk hek
-        | spec c' pc n cell w sc ds => exact hdetSpec k c' pc n cell w ds sc hk hek
-        | _ => exact absurd rfl hte
-    refine ⟨_, readStep s pre _, Emits.clock r v ⟨fun hiso => by rw [hdet] at hiso; rw [htl]; exact hiv.2 hiso,
-        fun hiso => by rw [hdet] at hiso ⊢; exact (hiv.1 hiso).trans hcong.symm⟩, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, ?_⟩
+    refine ⟨_, readStep s pre _, Emits.clock r v (by rw [hsn, htl]; exact hiv), rfl, fun w => Iff.rfl,
+        fun du pre' => Iff.rfl, ?_⟩
     rw [← hctl, hdet]
     exact (hrel.set r v (joinLabel (hw.domLevel (s.dom c)) l.ctlLab)).next.lab'
   | crypto key nonce purpose algo =>
@@ -365,15 +346,9 @@ theorem sim_emitT_start {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl 
     (hns : ∀ c₀ c' dm, r ≠ .spawnFail c₀ c' dm)
     (hrel : CtlRel evs c τ l t) (E : EmitCtx s c evs pre domB dR ua τ)
     (hτ : evs[τ]? = some e₀) (hctx₀ : e₀.ctx = c) (hhw₀ : e₀.ofHw = false)
-    (htl : (Execution.ofList evs domB dR (ua0 := ua)).timelineBefore τ = tl)
-    {F : Nat → Nat}
-    (hdet : (Execution.ofList evs domB dR (ua0 := ua)).domainAtDet c τ = s.dom c)
-    (hdetTick : ∀ k c' d _rd, k < τ → (Execution.ofList evs domB dR (ua0 := ua)).event k = some (.tick c' d _rd) →
-      (Execution.ofList evs domB dR (ua0 := ua)).domainAtDet c' k = F k)
-    (hdetSpec : ∀ k c' pc n cell w ds sc, k < τ →
-      (Execution.ofList evs domB dR (ua0 := ua)).event k = some (.spec c' pc n cell w sc ds) →
-      (Execution.ofList evs domB dR (ua0 := ua)).domainAtDet c' k = F k)
-    (hel : (Execution.ofList evs domB dR (ua0 := ua)).elapsedWith F (s.dom c) τ = s.elapsed (s.dom c)) :
+    (hsn : (Execution.ofList evs domB dR (ua0 := ua)).startNo τ = s.starts)
+    (htl : (Execution.ofList evs domB dR (ua0 := ua)).clockTicks hw.isolated c τ = tl)
+    (hdet : (Execution.ofList evs domB dR (ua0 := ua)).domainAtDet c τ = s.dom c) :
     ∃ t' e, (∀ c₀ c' dm, e ≠ .spawnFail c₀ c' dm) ∧ Emits (Execution.ofList evs domB dR (ua0 := ua)) hw dur c τ t i e t' ∧
       e.stores = (readStep s pre r).stores ∧
       (∀ w, e.ReadsFrom w ↔ (readStep s pre r).ReadsFrom w) ∧
@@ -390,7 +365,7 @@ theorem sim_emitT_start {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl 
       rw [← hrel.reg, ← hrel.lab, ← hrel.ctlLab, ← E.shapeEq] at hE
       exact hE
     | spawnFail => exact absurd rfl (hns _ _ _)
-  · obtain ⟨t', e, hem, hrest⟩ := sim_emitT dur hx hd hstop hrel E hτ hctx₀ hhw₀ htl hdet hdetTick hdetSpec hel
+  · obtain ⟨t', e, hem, hrest⟩ := sim_emitT dur hx hd hstop hrel E hτ hctx₀ hhw₀ hsn htl hdet
     refine ⟨t', e, ?_, hem, hrest⟩
     rintro c₀ c' dm rfl
     cases hem

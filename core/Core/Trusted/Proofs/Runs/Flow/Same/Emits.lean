@@ -132,11 +132,8 @@ theorem Emits.determined (R : Into x y c i) {dur : Instr → Nat} {t t₁ t₂ :
   | clock r v hv =>
     cases h₂ with
     | clock _ v' hv' =>
-      rw [dd, R.timelineBefore (Nat.le_refl i)] at hv'
       have : v = v' := by
-        cases hi : hw.isolated (x.domainAtDet c i) with
-        | true => exact (hv.2 hi).trans ((hv'.2 hi).trans R.clocked).symm
-        | false => exact (hv.1 hi).trans (hv'.1 hi).symm
+        rw [hv, hv', R.startNo (Nat.le_refl i), R.clockTicks]
       subst this
       rw [dd]
       exact ⟨rfl, rfl⟩

@@ -42,9 +42,9 @@ def GabbroLegs (M : CodeModel) : Prop :=
   (∀ p, M.accepts p → 18 ∈ M.rowsOf p) ∧
   -- Row 29 (`stableHw`) always: every row field holds over the whole run (no microcode or firmware change of
   -- the speculation or fault fields), so no selected row is silently switched off mid-run; the frequency may
-  -- move (`noise`), except where rows 1, 2 or 5 fix it. Row 28 (`monotonicClock`) with a clock read:
-  -- the wall clock then starts at zero and advances by every appended duration, as the clock legs
-  -- read it; without it a `clockJump` step may move the clock, backwards included.
+  -- move (`noise`), except where rows 1, 2 or 37 fix it. Row 28 (`monotonicClock`) with a clock read:
+  -- a reading then stays below `2 ^ 64` and goes forward within a start, as the clock legs state it; without it
+  -- a `clockJump` step may move the clock backwards.
   (∀ p, M.accepts p → 29 ∈ M.rowsOf p) ∧
   -- Row 30 (`noPartialReset`) likewise always: no started context, program or device, is reset
   -- mid-run while the rest runs on (a watchdog reset of one program context is a partial reset
@@ -72,10 +72,12 @@ def GabbroLegs (M : CodeModel) : Prop :=
       (∃ pc k sz lb pu ly ex, (M.code p).instr pc = some (.alloc k sz lb 1 pu ly ex)) ∨
       ∃ pc k st sz lb pu ly ex, (M.code p).instr pc =
         some (.allocS k st sz lb 1 pu ly ex)) →
-    5 ∈ M.rowsOf p ∧ 10 ∈ M.rowsOf p ∧ 12 ∈ M.rowsOf p ∧ 15 ∈ M.rowsOf p ∧ 23 ∈ M.rowsOf p) ∧
+    5 ∈ M.rowsOf p ∧ 10 ∈ M.rowsOf p ∧ 12 ∈ M.rowsOf p ∧ 15 ∈ M.rowsOf p ∧ 23 ∈ M.rowsOf p ∧ FrequencyStated p) ∧
   -- A text holding a secret (any label above zero: of a question, a party, a domain, a channel, an allocation (durable
   -- contents keep that of theirs) or a send; a random answer, a bound or a constant-time comparison) selects rows 5,
-  -- 12, 15 and the blind S contract `os 1`. The trigger overapproximates deliberately.
+  -- 12, 15 and the blind S contract `os 1`. The trigger overapproximates deliberately. It and a keyed operation also
+  -- select row 37 (`fixedFrequency`), or the text names that channel open: then S's timed legs leave out exactly the
+  -- operands seen through the frequency (`S.observe`), and nothing else (`FrequencyStated`).
   (∀ p, M.accepts p →
     ((∃ q, labelOfText p q ≠ 0) ∨
       (∃ c, (M.decl p).clearance c ≠ 0) ∨
@@ -90,7 +92,7 @@ def GabbroLegs (M : CodeModel) : Prop :=
       (∃ pc k st pg lb pu, (M.code p).instr pc = some (.allocP k st pg lb pu) ∧ lb ≠ 0) ∨
       (∃ pc q pl lb ch rel au, (M.code p).instr pc = some (.send q pl lb ch rel au) ∧ lb ≠ 0) ∨
       ∃ pc r a b, (M.code p).instr pc = some (.ctEq r a b)) →
-    5 ∈ M.rowsOf p ∧ 12 ∈ M.rowsOf p ∧ 15 ∈ M.rowsOf p ∧ osOfText p = 1) ∧
+    5 ∈ M.rowsOf p ∧ 12 ∈ M.rowsOf p ∧ 15 ∈ M.rowsOf p ∧ osOfText p = 1 ∧ FrequencyStated p) ∧
   -- Every declared outside party and device (its bus side) is confined (row `32 * c`): it touches only cells it holds.
   (∀ p c, M.accepts p → (M.decl p).outside c = true → 32 * (c % 2 ^ 64) ∈ M.rowsOf p) ∧
   -- A text with a device/outside party (writes through handles/cached translations) selects rows 9, 13, 21, 22
@@ -331,22 +333,22 @@ def GabbroLegs (M : CodeModel) : Prop :=
       (durableOfText p)) []) ∧
   -- Time isolation, clock prefix form, over A: for a domain the text declares `isolated`
   -- (rowsOfText selects `32d + 1` for the declaration; `32d + 2` and `14` are forced above, so
-  -- its timing cell is its own and flushed), every clock reading of its contexts equals the
-  -- start's elapsed time of the domain plus the sum of the domain's own step durations
-  -- strictly before the read. On A the elapsed time can rewind
-  -- only by a restore, which row 27 excludes; that premise is explicit here.
+  -- its timing cell is its own and flushed), every clock reading of its contexts is what the
+  -- hardware's clock reads of the domain's own steps since the start, strictly before the read.
   (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false →
-    h.noRestore = true →
-    Gabbro.Core.Ref.ClockPrefix (fun d => DeclLine.isolated d ∈ declLines p)
+    Gabbro.Core.Ref.ClockPrefix (fun d => DeclLine.isolated d ∈ declLines p) h.clock
       (fun sr => ∃ (ctl : Ctx → Ctl) (ua : Nat → Nat) (es : List (Option CEv)) (u : CSys),
         ReachesBy (M.step p h) ⟨sr.1, ctl, ua, []⟩ es u ∧ sr.2 = emitted CEv.emit es)) ∧
   -- Time isolation, clock prefix form, over B: the same reading over the executions of B, by the
-  -- deterministic domain (`domainAtDet`) and the durations of its events before the read. No
-  -- `noRestore` premise: the pinned `Emits.clock` charges ticks and transient runs by
-  -- `domainAtDet` only, and no other event of a thread of B is a clock read. B's clock does not
-  -- rewind at `.restore`; A's does, and row 27 (forced above) excludes the restore step.
+  -- deterministic domain (`domainAtDet`) and its events since the last crash before the read.
   (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false →
-    Gabbro.Core.Axiomatic.ClockPrefix (fun d => DeclLine.isolated d ∈ declLines p) (M.execsB p h))
+    Gabbro.Core.Axiomatic.ClockPrefix (fun d => DeclLine.isolated d ∈ declLines p) h.clock (M.execsB p h)) ∧
+  -- Clock readings go forward within a start, over A and over B: in the common time of the domains without one of their
+  -- own, and in the own time of each other domain.
+  (∀ p h, M.accepts p → M.rowsHold p h → Gabbro.Core.Ref.ClockForward h.isolated
+    (fun sr => ∃ (ctl : Ctx → Ctl) (ua : Nat → Nat) (es : List (Option CEv)) (u : CSys),
+      ReachesBy (M.step p h) ⟨sr.1, ctl, ua, []⟩ es u ∧ sr.2 = emitted CEv.emit es)) ∧
+  (∀ p h, M.accepts p → M.rowsHold p h → Gabbro.Core.Axiomatic.ClockForward h.isolated (M.execsB p h))
 
 /-- The goal over the trusted base for the model `M`: the model is not degenerate, and every leg holds. -/
 def GabbroGoal (M : CodeModel) : Prop :=

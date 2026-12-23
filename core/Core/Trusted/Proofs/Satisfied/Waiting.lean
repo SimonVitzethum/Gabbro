@@ -108,7 +108,7 @@ theorem waiting_contract : waitingModel.scontract waitingText = { S.blindContrac
   have h3 : [3, 7, 18, 19, 24, 25, 26, 27, 31, 29, 30].contains 19 = true := rfl
   have h4 : [3, 7, 18, 19, 24, 25, 26, 27, 31, 29, 30].contains 31 = true := rfl
   have h5 : [3, 7, 18, 19, 24, 25, 26, 27, 31, 29, 30].contains 22 = false := rfl
-  simp only [CodeModel.scontract, waiting_os, waiting_rows, hd, hl, h1, h2, h3, h4, h5, Bool.not_false]
+  simp only [CodeModel.scontract, contractOf, waiting_os, waiting_rows, hd, hl, h1, h2, h3, h4, h5, Bool.not_false]
 
 theorem waiting_osOk : S.OsOk (waitingModel.scontract waitingText) waitingOs := by
   rw [waiting_contract]

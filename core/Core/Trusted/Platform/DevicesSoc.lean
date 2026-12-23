@@ -15,21 +15,18 @@ open Gabbro.Core.Ref
 /-- A measurement and attestation unit (TPM-like). Its attestation key (handle `1`) lives in a cell the unit creates
     itself and never passes on, its measurement register in a register of the unit (data register `2`, zero at every
     start): no program can use the key or change the register, which only an extend changes, as a real register is
-    extend-only, and neither is on the bus. The key store is
-    volatile (`Hw.keyOf`), so the key is fresh at every start; that a verifier learns each start's key (a TPM
-    certifies a fresh attestation key under its persistent endorsement key) is a named assumption
-    (`Goal.Legs`).
-    A quote is the keyed hash, under the attestation key, of the hash of the register and the caller's nonce
-    (word `3`), as a TPM quote signs the register together with the caller's qualifying data: the quote names
-    the nonce it answers and the key never leaves the unit. No clause of the model makes the keyed hash
-    unforgeable or collision-resistant (`Hw.mac`, row 23, states its secrecy form only), and the opponent
-    is unbounded: equality of a tag is no authenticity, so that an old quote cannot pass for a new one is
-    not a consequence of any row — whether a quote is genuine is program logic (`Genuine`), whose
-    collision case no clause or declared bound excludes. A keyed
-    hash is deterministic, so under cryptographic hygiene a key without a nonce serves one operation; a unit
-    that quotes again takes a tag purpose (`TagPurpose`), whose quotes keep the label of what they name.
-    The unit creates its key cell with a status (register `10`); when the provider refuses it, the unit stays
-    idle at that point and never uses the empty handle. -/
+    extend-only, and neither is on the bus. The key store is volatile (`Hw.keyOf`), so the key is fresh at every start;
+    that a verifier learns each start's key (a TPM certifies a fresh attestation key under its persistent endorsement
+    key) is a named assumption (`Goal.Legs`). A quote is the keyed hash, under the attestation key, of the hash of the
+    register and the caller's nonce (word `3`), as a TPM quote signs the register together with the caller's qualifying
+    data: the quote names the nonce it answers and the key never leaves the unit. No clause of the model makes the keyed
+    hash unforgeable or collision-resistant (`Hw.mac`, row 23, states its secrecy form only), and the opponent is
+    unbounded: equality of a tag is no authenticity, so that an old quote cannot pass for a new one is not a consequence
+    of any row — whether a quote is genuine is program logic (`Genuine`), whose collision case no clause or declared
+    bound excludes. A keyed hash is deterministic, so under cryptographic hygiene a key without a nonce serves one
+    operation; a unit that quotes again takes a tag purpose (`TagPurpose`), whose quotes keep the label of what they
+    name. The unit creates its key cell with a status (register `10`); when the provider refuses it, the unit stays idle
+    at that point and never uses the empty handle. -/
 def tpmProgram (purpose : Nat) : List Instr :=
   [ .const 0 0, .const 1 1, .const 3 3, .const 5 4,
     .pick 0 0,

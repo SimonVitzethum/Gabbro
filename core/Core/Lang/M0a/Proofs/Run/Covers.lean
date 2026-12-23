@@ -65,7 +65,7 @@ theorem owned_sum (f : Nat → Nat) : ∀ (vs : Homes) (s : Vals) (as : List Nat
             exact absurd rfl hne
           · exact ⟨v, hv, m, k, h4, h5⟩
         rw [Vals.held, List.map_cons, List.sum_cons, h2, h3]
-        exact Nat.add_le_add_left this _
+        exact Nat.add_le_add (le_wholePages _) this
       · refine Nat.le_trans (ih vs as hn fun b hb => ?_) hh
         obtain ⟨v, hv, m, k, h4, h5⟩ := h b hb
         rw [List.zip_cons_cons] at hv
@@ -229,6 +229,7 @@ theorem did_covers {a : Atom} (hc : Calm decl hw) (hn : Names ρ t W) (hr : ∀ 
             obtain ⟨h5, h6⟩ := hbs.mem_erase_iff.mp hm
             obtain ⟨x, hx⟩ := hb b h6
             exact ⟨x, hold b h5 x hx⟩
+          have := le_wholePages (R.num w)
           omega
         · rw [hsum bs he]
           exact hv.room bs hbs fun b hm => by

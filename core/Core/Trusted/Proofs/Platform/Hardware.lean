@@ -55,7 +55,10 @@ theorem Hw.CryptoOk_erfuellbar : ∃ h : Hw, h.CryptoOk := by
     and the summed timeline as its clock (`CryptoOk` is row 23 now, no part of `PlatformOk`). -/
 theorem Hw.PlatformOk_erfuellbar : ∃ h : Hw, h.PlatformOk := by
   obtain ⟨h, _⟩ := Hw.CryptoOk_erfuellbar
-  exact ⟨{ h with pageWords := 512, dur := fun _ _ _ => 1, wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, dmaCoherent := true, iommuFlushOnRevoke := true, persistAtomic8 := true }, ⟨⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩⟩
+  exact ⟨{ h with
+      pageWords := 512, dur := fun _ _ _ => 1, wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0,
+      dmaCoherent := true, iommuFlushOnRevoke := true, persistAtomic8 := true }, ⟨⟨9, by decide, rfl⟩,
+          fun _ _ _ => Nat.zero_lt_one⟩⟩
 
 /-- Row 18 is satisfiable together with the platform premises: `PlatformOk` does not mention the field,
     so the platform witness with `imageIntact` set holds both. -/
@@ -68,57 +71,82 @@ theorem Hw.PlatformOk_imageIntact_erfuellbar : ∃ h : Hw, h.PlatformOk ∧ h.im
 theorem catalogue_crypto_erfuellbar :
     ∃ h : Hw, h.PlatformOk ∧ (catalogue 23).holds h := by
   obtain ⟨h, hh⟩ := Hw.CryptoOk_erfuellbar
-  exact ⟨{ h with pageWords := 512, dur := fun _ _ _ => 1, wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, dmaCoherent := true, iommuFlushOnRevoke := true, persistAtomic8 := true }, ⟨⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩, hh⟩
+  exact ⟨{ h with
+      pageWords := 512, dur := fun _ _ _ => 1, wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0,
+      dmaCoherent := true, iommuFlushOnRevoke := true, persistAtomic8 := true }, ⟨⟨9, by decide, rfl⟩,
+          fun _ _ _ => Nat.zero_lt_one⟩, hh⟩
 
 /-- The page-bound row is satisfiable together with the platform premises: the platform witness has 512-word pages,
     so it satisfies the bound `2 ^ 9` (row `32 * 9 + 16`), and no bound below its page size. -/
 theorem catalogue_pageBound_erfuellbar :
     ∃ h : Hw, h.PlatformOk ∧ (catalogue (32 * 9 + 16)).holds h ∧ ¬ (catalogue (32 * 8 + 16)).holds h := by
   obtain ⟨h, _⟩ := Hw.CryptoOk_erfuellbar
-  refine ⟨{ h with pageWords := 512, dur := fun _ _ _ => 1, wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, dmaCoherent := true, iommuFlushOnRevoke := true, persistAtomic8 := true },
+  refine ⟨{ h with
+      pageWords := 512, dur := fun _ _ _ => 1, wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0,
+      dmaCoherent := true, iommuFlushOnRevoke := true, persistAtomic8 := true },
     ⟨⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩, ?_, ?_⟩
   · show (512 : Nat) ≤ 2 ^ 9
     omega
   · show ¬ (512 : Nat) ≤ 2 ^ 8
     omega
 
-/-- Row 28 (`monotonicClock`) is satisfiable with the platform premises: the summed timeline clock. -/
-theorem catalogue_monotonicClock_erfuellbar :
-    ∃ h : Hw, h.PlatformOk ∧ (catalogue 28).holds h := by
-  obtain ⟨h, hh⟩ := Hw.CryptoOk_erfuellbar
-  refine ⟨{ h with pageWords := 512, dur := fun _ _ _ => 1, wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0 },
-    ⟨⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩, rfl, ?_⟩
-  intro tl x
-  show tl.foldl (fun acc p => acc + p.2) 0 + x.2 ≤ (tl ++ [x]).foldl (fun acc p => acc + p.2) 0
-  rw [List.foldl_append]
-  exact Nat.le_refl _
+/-- Row 5 (cycles independent of the data) is satisfiable with the platform premises, with row 37 (a cycle takes one
+    time) and without it: neither row holds the other. -/
+theorem catalogue_dataTime_erfuellbar (b : Bool) :
+    ∃ h : Hw, h.PlatformOk ∧ (catalogue 5).holds h ∧ ((catalogue 37).holds h ↔ b = true) := by
+  obtain ⟨h, _⟩ := Hw.PlatformOk_erfuellbar
+  exact ⟨{ h with
+      pageWords := 512, dur := fun _ _ _ => 1, touch := fun _ _ _ => 0, storeBypass := false, fixedFreq := b,
+      dmaCoherent := true, iommuFlushOnRevoke := true, persistAtomic8 := true },
+    ⟨⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩,
+    ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, rfl,
+      fun _ _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ _ _ _ _ _ => rfl⟩, Iff.rfl⟩
 
-/-- Row 28 says nothing of the word a program reads from a clock, but that it is zero before the first step: a register
-    keeps the reading modulo `2 ^ 64` (`Ctl.set`), and some clock of the row shows any chosen word after any steps. So
-    on A too the words two reads find may go down, and no order of them can be asked of an image. -/
-theorem catalogue_monotonicClock_any (f : List (Nat × Nat) → Nat) :
-    ∃ h : Hw, h.PlatformOk ∧ (catalogue 28).holds h ∧ ∀ tl, tl ≠ [] → h.wall tl % 2 ^ 64 = f tl % 2 ^ 64 := by
-  obtain ⟨h, hh⟩ := Hw.CryptoOk_erfuellbar
-  let sum : List (Nat × Nat) → Nat := fun tl => tl.foldl (fun acc p => acc + p.2 + 1) 0
-  have hs : ∀ tl x, sum (tl ++ [x]) = sum tl + x.2 + 1 := fun tl x => by
-    show (tl ++ [x]).foldl (fun acc p => acc + p.2 + 1) 0 = _
-    rw [List.foldl_append]
-    rfl
-  refine ⟨{ h with pageWords := 512, dur := fun _ _ _ => 1,
-                   wall := fun tl => if tl = [] then 0 else sum tl * 2 ^ 64 + f tl % 2 ^ 64 },
-    ⟨⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩, ⟨rfl, fun tl x => ?_⟩, fun tl ht => ?_⟩
-  · show (if tl = [] then 0 else sum tl * 2 ^ 64 + f tl % 2 ^ 64) + x.2 ≤
-      if tl ++ [x] = [] then 0 else sum (tl ++ [x]) * 2 ^ 64 + f (tl ++ [x]) % 2 ^ 64
-    rw [if_neg (List.append_ne_nil_of_right_ne_nil _ (List.cons_ne_nil _ _)), hs]
-    have h1 : (if tl = [] then 0 else sum tl * 2 ^ 64 + f tl % 2 ^ 64) ≤ sum tl * 2 ^ 64 + 2 ^ 64 := by
-      split
-      · exact Nat.zero_le _
-      · exact Nat.add_le_add_left (Nat.le_of_lt (Nat.mod_lt _ (Nat.two_pow_pos 64))) _
-    refine Nat.le_trans (Nat.add_le_add h1 (Nat.le_mul_of_pos_right x.2 (Nat.two_pow_pos 64))) ?_
-    rw [Nat.add_mul, Nat.add_mul, Nat.one_mul, Nat.add_right_comm]
-    exact Nat.le_add_right _ _
-  · show (if tl = [] then 0 else sum tl * 2 ^ 64 + f tl % 2 ^ 64) % 2 ^ 64 = _
-    rw [if_neg ht, Nat.add_mod, Nat.mul_mod_left, Nat.zero_add, Nat.mod_mod, Nat.mod_mod]
+/-- A clock whose first reading is `s` and that shows one more for every `n` units of time, until it stands at the last
+    word: what a host's clock is, whatever its first reading and its resolution. -/
+def countingClock (s n : Nat) (tl : List (Nat × Nat)) : Nat := min (s + (tl.map Prod.snd).sum / n) (2 ^ 64 - 1)
+
+/-- A bounded sum of a bounded sum is below the bounded sum of both. -/
+theorem min_step {a b c m : Nat} (h : a + b ≤ c) : min (min a m + b) m ≤ min c m := by
+  refine Nat.le_min.mpr ⟨Nat.le_trans (Nat.min_le_left _ _) ?_, Nat.min_le_right _ _⟩
+  exact Nat.le_trans (Nat.add_le_add_right (Nat.min_le_left _ _) _) h
+
+/-- Row 28 (`monotonicClock`) holds of every such clock: for every resolution and whatever each start of the machine
+    reads first below `2 ^ 63`, zero or not, more or less than the start before showed. -/
+theorem countingClock_holds {h : Hw} {f : Nat → Nat} {n : Nat} (hs : ∀ s, f s < 2 ^ 63) (hn : 0 < n)
+    (hc : h.clock = fun s => countingClock (f s) n) : (catalogue 28).holds h := by
+  refine ⟨n, hn, fun s => ⟨?_, fun tl => ?_, fun tl ext => ?_⟩⟩
+  · rw [hc]
+    refine Nat.lt_of_le_of_lt (Nat.min_le_left _ _) ?_
+    rw [List.map_nil, List.sum_nil, Nat.zero_div]
+    exact hs s
+  · rw [hc]
+    exact Nat.lt_of_le_of_lt (Nat.min_le_right _ _) (Nat.sub_lt (Nat.two_pow_pos 64) Nat.zero_lt_one)
+  · rw [hc]
+    show min (countingClock _ _ _ + _) _ ≤ countingClock _ _ _
+    rw [countingClock, countingClock, List.map_append, List.sum_append]
+    refine min_step ?_
+    rw [Nat.add_assoc]
+    refine Nat.add_le_add_left ((Nat.le_div_iff_mul_le hn).mpr ?_) _
+    rw [Nat.add_mul]
+    exact Nat.add_le_add (Nat.div_mul_le_self _ _) (Nat.div_mul_le_self _ _)
+
+/-- Row 28 is satisfiable with the platform premises, for every resolution and every first reading of each start. -/
+theorem catalogue_monotonicClock_erfuellbar {f : Nat → Nat} {n : Nat} (hs : ∀ s, f s < 2 ^ 63) (hn : 0 < n) :
+    ∃ h : Hw, h.PlatformOk ∧ (catalogue 28).holds h ∧ ∀ s, h.clock s [] = f s := by
+  obtain ⟨h, hh⟩ := Hw.PlatformOk_erfuellbar
+  refine ⟨{ h with clock := fun s => countingClock (f s) n }, hh, countingClock_holds hs hn rfl, fun s => ?_⟩
+  show min (f s + 0 / n) (2 ^ 64 - 1) = f s
+  rw [Nat.zero_div]
+  exact Nat.min_eq_left (Nat.le_sub_one_of_lt (Nat.lt_trans (hs s) (Nat.pow_lt_pow_right (by decide) (by decide))))
+
+/-- A clock of row 28 never stands still for good before its last word: from every reading below it, every later stretch
+    that takes long enough moves it. A clock that shows one number for ever does not have the row. -/
+theorem catalogue_monotonicClock_moves {h : Hw} (hr : (catalogue 28).holds h) : ∃ n, 0 < n ∧ ∀ s tl ext,
+    h.clock s tl < 2 ^ 64 - 1 → n ≤ (ext.map Prod.snd).sum → h.clock s tl < h.clock s (tl ++ ext) := by
+  obtain ⟨n, hn, h1⟩ := hr
+  refine ⟨n, hn, fun s tl ext h2 h3 => Nat.lt_of_lt_of_le (Nat.lt_min.mpr ⟨?_, h2⟩) ((h1 s).2.2 tl ext)⟩
+  exact Nat.lt_add_of_pos_right (Nat.div_pos h3 hn)
 
 /-- Row 29 (`stableHw`) is satisfiable with the platform premises. -/
 theorem catalogue_stableHw_erfuellbar :
@@ -177,5 +205,34 @@ theorem catalogue_isolatedPartitioned_erfuellbar :
                    corePartitioned := (fun _ => true),
                    timingCell := (fun d => d), outsideTouches := (fun _ => false) },
     hh0, ⟨rfl, rfl, rfl⟩, fun d hd => hd, rfl, rfl, rfl⟩
+
+/-- Row 28 holds together with every row a text selects beside it: those of every text, of a text with a secret or a
+    key, with a domain of its own time, with a budget, a session, a random answer or an outside party. -/
+theorem catalogue_clock_erfuellbar {f : Nat → Nat} {n : Nat} (hs : ∀ s, f s < 2 ^ 63) (hn : 0 < n) :
+    ∃ h : Hw, h.PlatformOk ∧ (∀ s, h.clock s [] = f s) ∧ ∀ i ∈ [28, 1, 2, 3, 36, 5, 37, 7, 8, 9, 10, 11, 12, 13, 14, 15,
+      17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 29, 30, 31], (catalogue i).holds h := by
+  obtain ⟨h0, hh0⟩ := Hw.CryptoOk_erfuellbar
+  refine ⟨{ h0 with
+      pageWords := 512, dur := fun _ _ _ => 1, touch := fun _ _ _ => 0, clock := fun s => countingClock (f s) n,
+      timingCell := fun d => d, outsideTouches := fun _ => false, isolated := fun _ => true,
+      memPartitioned := fun _ => true, corePartitioned := fun _ => true, faults := false, storeBypass := false,
+      fixedFreq := true, cpuFaults := false, crashes := false, mca := true, specBarrier := true, persistAtomic8 := true,
+      specFollowsCode := true, rsbSafe := true, bhiSafe := true, dmaCoherent := true, bufferSampling := false,
+      divStaleSafe := true, freshRandom := true, imageIntact := true, fair := true, fairBound := 1,
+      authenticLink := true, iommuFlushOnRevoke := true, noSignals := true, noUndeclaredAccess := true,
+      residentPrivate := true, noPhysicalObservation := true, noRestore := true, stableHw := true,
+      noPartialReset := true, zeroesFresh := true },
+    ⟨⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩, fun s => ?_, List.forall_mem_cons.mpr
+      ⟨countingClock_holds hs hn rfl, ?_⟩⟩
+  · show min (f s + 0 / n) (2 ^ 64 - 1) = f s
+    rw [Nat.zero_div]
+    exact Nat.min_eq_left (Nat.le_sub_one_of_lt (Nat.lt_trans (hs s) (Nat.pow_lt_pow_right (by decide) (by decide))))
+  · simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
+    exact ⟨⟨rfl, rfl, rfl⟩, ⟨fun _ h => h, rfl, rfl, rfl⟩, rfl, ⟨Nat.zero_lt_one, fun _ _ _ => Nat.le_mul_of_pos_right 1
+        (Nat.lt_of_lt_of_le Nat.zero_lt_one (Nat.le_add_right 1 _))⟩,
+      ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, rfl,
+        fun _ _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ _ _ _ _ _ => rfl⟩, rfl, rfl, rfl, rfl, rfl, rfl,
+      ⟨rfl, rfl, rfl⟩, rfl, ⟨fun _ _ _ _ => rfl, fun _ _ _ _ => rfl⟩, ⟨rfl, rfl⟩, rfl, rfl, ⟨rfl, Nat.zero_lt_one⟩, rfl,
+      rfl, rfl, hh0, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 end Gabbro.Core.Ref

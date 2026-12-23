@@ -61,7 +61,7 @@ theorem refinesA_accepted {M : CodeModel} (h7 : ∀ p, M.accepts p → 7 ∈ M.r
   refine ⟨refinesA_of_safe hr hn rfl rfl fun h1 h2 => ?_, fun s ctl ua hs hd hdur hctl =>
     refinesA_of_safe hr hn hs.2.2.1 (by
       obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -,
-        -, -, h1, -⟩ := hs
+        -, -, -, h1, -⟩ := hs
       exact h1) fun h1 h2 => ?_⟩
   · have h3 := hg p h ha hh hc h1 h2
     exact ⟨h3.1.memorySafe, h3.2.1.disjoint⟩

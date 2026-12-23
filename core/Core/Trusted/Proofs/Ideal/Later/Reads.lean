@@ -31,13 +31,6 @@ theorem uarchAt {i : Nat} (hi : i ≤ x.size) (cell : Nat) : y.uarchAt i cell = 
 theorem timelineBefore {i : Nat} (hi : i ≤ x.size) : y.timelineBefore i = x.timelineBefore i :=
   filterMap_agree fun k hk => by rw [L.event k (L.below hi hk)]
 
-theorem elapsedWith {i : Nat} (hi : i ≤ x.size) {f g : Nat → Nat} (dm : Nat)
-    (hf : ∀ k, k < i → f k = g k) : y.elapsedWith f dm i = x.elapsedWith g dm i := by
-  rw [Execution.elapsedWith, Execution.elapsedWith]
-  congr 1
-  refine List.map_congr_left fun k hk => ?_
-  rw [L.event k (L.below hi hk), hf k (List.mem_range.mp hk)]
-
 theorem bypassAt {i : Nat} (hi : i ≤ x.size) : y.bypassAt i = x.bypassAt i := by
   induction i with
   | zero => rfl

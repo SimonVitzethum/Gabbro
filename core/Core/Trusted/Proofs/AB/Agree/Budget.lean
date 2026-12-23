@@ -88,7 +88,6 @@ theorem arch_read (dom : Ctx → Domain) (run : Run)
             (evs := readRun (State.empty dom dR) [] (run.take τ)) (r := run[τ])
             (fun c dur _rd h => by rw [hr] at h; cases h)
             (fun c pc n cell w sc ds h => by rw [hr] at h; cases h)
-            (fun snap heq => hres snap (heq ▸ List.getElem_mem hl))
           rw [hst] at ht
           cases ht
         | _ => rfl

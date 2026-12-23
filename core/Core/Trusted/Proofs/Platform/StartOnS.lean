@@ -58,7 +58,8 @@ theorem in_bytes {b n l k : Nat} (hk : k < 8) (h : b ≤ l ∧ l < b + n) :
 theorem initFrom_admissible (M : CodeModel) (p : String) (w : Loc → Nat) :
     AdmissibleStart (M.initFrom p w).ref ∧ (M.initFrom p w).ref.dom = M.initDom p ∧
       (M.initFrom p w).ref.durRegion = durableOfText p := by
-  refine ⟨⟨rfl, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
+  refine ⟨⟨rfl, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
+      rfl, rfl,
     rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩, rfl, rfl⟩
   all_goals
     funext l

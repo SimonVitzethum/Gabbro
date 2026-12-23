@@ -46,7 +46,7 @@ def ExecutionOfFrom (code : Code) (hw : Hw) (outside device : Ctx → Bool) (cle
     (∃ d, hw.timingCell d = cell ∧ hw.corePartitioned d = false) ∨ hw.stableHw = false) ∧
   (∀ i l, x.event i = some (.writeBack l) → hw.crashes = true ∨ hw.stableHw = false) ∧
   (∀ i c d, x.event i = some (.clockJump c d) →
-    hw.wall (x.timelineBefore i ++ [(c, d)]) < hw.wall (x.timelineBefore i) + d) ∧
+    ∃ s tl, hw.clock s (tl ++ [(c, d)]) < hw.clock s tl) ∧
   (∀ i d, x.event i = some (.resetDev d) → hw.noPartialReset = false) ∧
   (∀ i l, x.event i = some (.drainDev l) → hw.dmaCoherent = false ∧
     ∃ w h e, newestDevWriteAt x.event l w i h e) ∧

@@ -12,11 +12,11 @@ namespace Gabbro.Core.Ref
 def State.ownedSecrets (s : State) : List (Domain × Loc × Loc × Nat) :=
   (s.secretWrites.filter fun w => s.inDurable w.2.1).map fun w => ((s.cells w.2.2.1).elim w.1 Cell.owner, w.2)
 
-/-- The state after one step. `alloc` zeroes a new cell's words in memory and durable contents
-    (only the durable cell kept by `State.keeps` keeps its contents, and a secret there is
-    still owed its erasure); without row 31, `allocFresh` leaves the earlier owner's free contents,
-    labelled top where read unwritten. An erasure, a non-keeping creation covering a word and a
-    fault writing zero discharge every secret written there; an erasure clears durable contents too. -/
+/-- The state after one step. `alloc` zeroes a new cell's words in memory and durable contents (only the durable cell
+    kept by `State.keeps` keeps its contents, and a secret there is still owed its erasure); without row 31,
+    `allocFresh` leaves the earlier owner's free contents, labelled top where read unwritten. An erasure, a non-keeping
+    creation covering a word and a fault writing zero discharge every secret written there; an erasure clears durable
+    contents too. -/
 def Step.apply (s : State) : Step → State
   | .alloc c base size label kind purpose dur layout exec shape =>
       let gen : Nat := (s.cells base).elim 0 fun cell => cell.gen + 1
@@ -198,7 +198,9 @@ def Step.apply (s : State) : Step → State
         freshFree := []
         aliases := []
         forced := []
-        sinceStart := [] }
+        sinceStart := []
+        ticks := []
+        starts := s.starts + 1 }
   | .crashWarm =>
       { s with
         cells := fun l => (s.cells l).map fun cell => { cell with state := .freed }
@@ -222,7 +224,9 @@ def Step.apply (s : State) : Step → State
         freshFree := []
         aliases := []
         forced := []
-        sinceStart := [] }
+        sinceStart := []
+        ticks := []
+        starts := s.starts + 1 }
   | .clause .. => s
   | .share c d cap shape =>
       { s with
@@ -317,7 +321,6 @@ def Step.apply (s : State) : Step → State
         held := snap.held
         dom := snap.dom
         ended := snap.ended
-        elapsed := snap.elapsed
         noncesSeen := snap.noncesSeen
         keysUsed := snap.keysUsed
         keysOnce := snap.keysOnce

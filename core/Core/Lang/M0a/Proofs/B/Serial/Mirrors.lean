@@ -73,7 +73,7 @@ theorem Mirrors.act (hm : (Decl.ofText p.text).outside 0 = false) (H : Mirrors p
     (h0 : u.ref.ended 0 = false) {ins : Instr} {r : Option Step} {l' : Ctl}
     (hi : (elaborateText p.text).instr (u.ctl 0).pc = some ins)
     (hx : Exec hw u.ref 0 ((u.ctl 0).atJoin (elaborateText p.text)) (hw.dur ins (u.uarch (hw.timingCell (u.ref.dom 0)))
-      (ctlView u.ref (u.ctl 0) ins)) u.wallTimeline ins r l') (hM : Meet x m (applyOpt u.ref r))
+      (ctlView u.ref (u.ctl 0) ins)) (u.ref.clockTicks hw.isolated 0) ins r l') (hM : Meet x m (applyOpt u.ref r))
     (hs : ∀ c, (Decl.ofText p.text).outside c = false → threadOf c L ++ (threadOf c (r.toList.map (readStep u.ref L)) ++
       threadOf c [.tick 0 0 ins.readsArrival]) = threadOf c (x.eventsTo m ++ W')) :
     ∃ u' L', Mirrors p hw x m u' L' W' ∧ u'.ctl 0 = l' ∧ u'.ref.ended = (applyOpt u.ref r).ended := by

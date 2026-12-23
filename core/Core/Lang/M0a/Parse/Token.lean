@@ -25,6 +25,8 @@ inductive Refusal where
   | typeMismatch | typeNeeded | divisionByZero | statementUnreached | invariantBroken | noMeasure | usedAfterMove
   | assignImmutable | indexUnproven | budgetExceeded | requiresUnproven | valueLeaked | assertUnproven
   | handlerFallsThrough | failureUnhandled | textTooLong | formNotBuilt | startInWorker | workerTooLong
+  /-- The `memory` of the domain has to be this many words. -/
+  | memoryNeeded (words : Nat)
   deriving DecidableEq, Repr
 
 /-- The name of a refusal as the language writes it. -/
@@ -55,6 +57,7 @@ def Refusal.name : Refusal → String
   | .formNotBuilt => "form-not-built"
   | .startInWorker => "start-in-worker"
   | .workerTooLong => "worker-too-long"
+  | .memoryNeeded words => "memory-needed " ++ toString words
 
 /-- The result of a pass of the checker. -/
 abbrev Res := Except Refusal

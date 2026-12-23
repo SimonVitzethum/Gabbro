@@ -114,6 +114,8 @@ inductive ItemKind where
   | deterministic
   /-- `declare p: faults(n);`: name `p`, that of the entry, number `n`. -/
   | faults
+  /-- `declare r: policy(open_channels: [.clock_frequency]);`: name `r`. -/
+  | openFrequency
   deriving DecidableEq, Repr
 
 /-- The thin form a declaration belongs to. -/
@@ -124,7 +126,7 @@ def ItemKind.thin : ItemKind → Thin
   | .durable => .durable
   | .plain => .order
   | .key => .keys
-  | .reveal | .guess | .privacy | .secret => .secrets
+  | .reveal | .guess | .privacy | .secret | .openFrequency => .secrets
   | .isolated => .domains
   | .session => .sessions
   | .terminates | .ends | .expected | .share | .budget | .deterministic | .faults => .bounds

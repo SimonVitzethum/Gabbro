@@ -82,10 +82,7 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
   | switchDomain (d : Nat) : Emits x hw dur c i t (.switchDomain d)
       (.switchDomain c d t.ctlLab) t.cleared
   | clock (r : Reg) (v : Nat) :
-      (hw.isolated (x.domainAtDet c i) = false → v = hw.wall (x.timelineBefore i)) ∧
-        (hw.isolated (x.domainAtDet c i) = true →
-          v = x.elapsedWith (fun k => match x.event k with | some e => x.domainAtDet e.ctx k | none => 0)
-            (x.domainAtDet c i) i) →
+      v = hw.clock (x.startNo i) (x.clockTicks hw.isolated c i) →
       Emits x hw dur c i t (.clock r) (.clockRead c v) (t.put r v (joinLabel (hw.domLevel (x.domainAtDet c i))
         t.ctlLab)).next
   | crypto (key : Reg) (nonce : Option Reg) (purpose : Nat) (algo : Option Reg) (nv : Option (Loc × Nat))
@@ -196,9 +193,8 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
           cap := fun r => if r = k then ⟨base, gen, true⟩ else t.cap r,
           capLab := fun r => if r = k then joinLabel (joinLabel (t.lab pages) t.ctlLab) (x.shapeAt i) else t.capLab r,
           pc := t.pc + 1 }).put st 1 (joinLabel (joinLabel (t.lab pages) t.ctlLab) (x.shapeAt i)))
-  /-- Failed page allocation, failure in `st` (as in `Code`): provider may refuse any allocation; one no
-    page-aligned base admits or of zero pages always fails; status label as in `allocP` (page count,
-    open control, `x.shapeAt i`). -/
+  /-- Failed page allocation, failure in `st` (as in `Code`): provider may refuse any allocation; one no page-aligned
+  base admits or of zero pages always fails; status label as in `allocP` (page count, open control, `x.shapeAt i`). -/
   | allocPFail (k st pages : Reg) (label purpose : Nat) (owner : Nat) :
       x.DomainAt c i owner →
       Emits x hw dur c i t (.allocP k st pages label purpose)
@@ -269,17 +265,15 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
           capLab := fun r => if r = k then joinLabel (joinLabel (t.lab pages) t.ctlLab) (x.shapeAt i) else t.capLab r,
           pc := t.pc + 1 }).put st 1 (joinLabel (joinLabel (t.lab pages) t.ctlLab) (x.shapeAt i)))
 
-/-- One event of context `c` at index `j` read forward from control `t` to `t'`, as `Thread`
-    reads its events backward: an answering message leaves the control; a tick discharges the
-    owed instruction (a silent one first, as `Thread.silent`, or the owed one as `Thread.tick`);
-    a touch discharges the owed touch and leaves nothing owed; an instruction with an event
-    runs as `Emits` and owes its tick and touch; a transient run, a clock jump and an answer
-    change no register; a glitch sets a register (and with it the address, `glitchPc`), an
-    undeclared set a register at the top label with its address; a crash or warm restart
-    starts again at an admissible entry control; a partial reset at the canonical entry; a
-    stop clears the control. The register transitions are exactly `Thread`'s; the catch-all
-    tick and touch (`tickAny`/`touchAny`) leave the whole control, owed included, unchanged —
-    they read events `Thread` has already discharged past, for register reconstruction only. -/
+/-- One event of context `c` at index `j` read forward from control `t` to `t'`, as `Thread` reads its events backward:
+    an answering message leaves the control; a tick discharges the owed instruction (a silent one first, as
+    `Thread.silent`, or the owed one as `Thread.tick`); a touch discharges the owed touch and leaves nothing owed; an
+    instruction with an event runs as `Emits` and owes its tick and touch; a transient run, a clock jump and an answer
+    change no register; a glitch sets a register (and with it the address, `glitchPc`), an undeclared set a register at
+    the top label with its address; a crash or warm restart starts again at an admissible entry control; a partial reset
+    at the canonical entry; a stop clears the control. The register transitions are exactly `Thread`'s; the catch-all
+    tick and touch (`tickAny`/`touchAny`) leave the whole control, owed included, unchanged — they read events `Thread`
+    has already discharged past, for register reconstruction only. -/
 inductive CtrlStep (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (j : Nat) (t : TCtl) : Ev → TCtl → Prop where
   | recv (m : Message) : CtrlStep x code hw c j t (.recv c m) t
   | tickOwed {p : Pending} :
@@ -328,15 +322,13 @@ inductive CtrlStep (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (j : Nat) (
   | endCtx {shp : Nat} :
       code.instr t.pc = some .stop → shp = (t.atJoin code.joinAt).ctlLab →
       CtrlStep x code hw c j t (.endCtx c shp) t.cleared
-  /-- Any non-hardware event of `c` read forward with the control unchanged — including a
-    program instruction event of `c` that this reading does not run as `Emits` or `Silent`,
-    and any event of a context that never started. With the fold's start any admissible entry
-    control (as in `TransientB.regSample`'s and `TransientB.divStale`'s premises), B's register
-    reconstruction therefore over-approximates A's: a fold may skip a register-changing event of `c`,
-    or start from an entry control whose registers differ from A's, so B may sample registers A does
-    not hold there (stopped or never-started registers at their entry labels included). This is the
-    safe direction: the premise is existential, so more folds only admit more B runs, and B's
-    legs quantify over all of them. -/
+  /-- Any non-hardware event of `c` read forward with the control unchanged — including a program instruction event of
+  `c` that this reading does not run as `Emits` or `Silent`, and any event of a context that never started. With the
+  fold's start any admissible entry control (as in `TransientB.regSample`'s and `TransientB.divStale`'s premises), B's
+  register reconstruction therefore over-approximates A's: a fold may skip a register-changing event of `c`, or start
+  from an entry control whose registers differ from A's, so B may sample registers A does not hold there (stopped or
+  never-started registers at their entry labels included). This is the safe direction: the premise is existential, so
+  more folds only admit more B runs, and B's legs quantify over all of them. -/
   | envAct {e : Ev} : e.ctx = c → e.ofHw = false → CtrlStep x code hw c j t e t
 
 /-- The control of context `c` after its events `evs` read forward from control `t` (in

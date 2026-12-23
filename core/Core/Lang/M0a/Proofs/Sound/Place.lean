@@ -1,5 +1,6 @@
 module
 
+public import Core.Lang.M0a.Proofs.Decls.Pages
 public import Core.Lang.M0a.CheckBody
 public import Core.Lang.M0a.Proofs.Flow.Body
 public import Core.Lang.M0a.Proofs.Sound.Num
@@ -359,8 +360,9 @@ theorem merge_sound {m : Place} {ws : List Place} (hm : merge p ws = .ok m) (hq 
   · rw [hs.2, ← hqs]
     exact hi m hm
 
-/-- The words the living arrays take, an empty one a word too. -/
-def Vals.held (s : Vals) : Nat := (s.map fun v => match v.2 with | .arr ws => max 1 ws.length | _ => 0).sum
+/-- The words the living arrays take in whole pages, an empty one a word too. -/
+def Vals.held (s : Vals) : Nat :=
+  (s.map fun v => match v.2 with | .arr ws => wholePages (max 1 ws.length) | _ => 0).sum
 
 theorem Vars.held (h : Vars num f σ vars s) : s.held ≤ M0a.held vars := by
   induction h with
@@ -373,10 +375,11 @@ theorem Vars.held (h : Vars num f σ vars s) : s.held ≤ M0a.held vars := by
     revert hf
     cases l.shape <;> cases v.2 <;> intro hf <;> first
       | exact hf.elim
-      | exact hf.2.1
+      | exact wholePages_mono hf.2.1
       | exact Nat.le_refl _
 
-/-- The run is not wrong, and where it is only watched up to here the living arrays take at most `M` words. -/
+/-- The run is not wrong, and where it is only watched up to here the living arrays take at most `M` words, in
+    whole pages. -/
 def Outcome.Fine (M : Nat) : Outcome → Prop
   | .wrong => False
   | .cut s => s.held ≤ M

@@ -71,27 +71,21 @@ def WrapHealed (w m dest : Nat) (own : Option Nat) : Prop :=
         (o = m ∧ p ∈ wordPendings ps)))
 
 /-- Cryptographic hygiene on S (kind `1` is a key region, kind `2` a nonce region): no access reaches a live key region;
-a cryptographic operation
-    uses a live key region of its own purpose that its thread holds and a nonce from a live nonce region its thread
-    holds, whose value no other
-    operation with the same key region uses, or no nonce and then a key region no other operation uses (a keyed hash is
-    deterministic, so two results
-    under one key compare their inputs); a wrap takes a live key region its thread holds and writes into a live region
-    outside the durable range that
-    is no key region, which its thread holds with the right to write; every keyed hash is such an operation on its key
-    register (as A's `mac` is a
-    cryptographic step without a nonce). Nonces are unique per key region in a start, and a key region used
-    without a nonce serves one operation in a start (each creation has its own key, `SHw.keyOf`). A key leaves
-    only by wrap, as in A and B: no window the host opens to a party outside the image covers a byte of a live
-    key region, and no system call sends or reads a byte of one. And as in A and B, no step reads a wrap's destination
-    word back — by a load, a locked
-    exchange or a locked compare-exchange overlapping it, a system call reading it, or a party outside reading it —
-    before a store of the reading
-    thread, a drain of a store issued after the wrap, or a locked exchange or successful compare-exchange has
-    overwritten the whole word with no crash
-    between the overwrite and the read (the drain of the wrap's own store is no such overwrite); a comparison reads
-    registers, so the load covers a comparison's read-back too, and transient reads are not steps of the run and are
-    not covered here, as in A and B. -/
+    a cryptographic operation uses a live key region of its own purpose that its thread holds and a nonce from a live
+    nonce region its thread holds, whose value no other operation with the same key region uses, or no nonce and then a
+    key region no other operation uses (a keyed hash is deterministic, so two results under one key compare their
+    inputs); a wrap takes a live key region its thread holds and writes into a live region outside the durable range
+    that is no key region, which its thread holds with the right to write; every keyed hash is such an operation on its
+    key register (as A's `mac` is a cryptographic step without a nonce). Nonces are unique per key region in a start,
+    and a key region used without a nonce serves one operation in a start (each creation has its own key, `SHw.keyOf`).
+    A key leaves only by wrap, as in A and B: no window the host opens to a party outside the image covers a byte of a
+    live key region, and no system call sends or reads a byte of one. And as in A and B, no step reads a wrap's
+    destination word back — by a load, a locked exchange or a locked compare-exchange overlapping it, a system call
+    reading it, or a party outside reading it — before a store of the reading thread, a drain of a store issued after
+    the wrap, or a locked exchange or successful compare-exchange has overwritten the whole word with no crash between
+    the overwrite and the read (the drain of the wrap's own store is no such overwrite); a comparison reads registers,
+    so the load covers a comparison's read-back too, and transient reads are not steps of the run and are not covered
+    here, as in A and B. -/
 def CryptoHygiene : Prop :=
   (∀ i a c, tr.access img i = some a → ¬ LiveKindAt tr img c i 1 a.addr) ∧
   (∀ i (s : SState) k n args r ps to base size w, tr[i]? = some (s, SEv.call k n args r ps) →
@@ -287,14 +281,11 @@ def SOp.effectRegs : SOp → List GReg
   | _ => []
 
 /-- Current answers on S, as on A and B: an answer stored to memory and loaded back is followed through memory
-(`Taint.memAns`, buffered stores
-    included). Every input that an effect of a thread depends on, through registers, flags, control or memory, is the
-    thread's last input to its
-    question (a thread a call starts takes over its parent's): a system call by its number and arguments, a write by its
-    value and address, a load by
-    the answers of the bytes it reads, an operation of the language by its register, a lock or a change of domain by its
-    control; an operation of the
-    language by every register it reads. -/
+    (`Taint.memAns`, buffered stores included). Every input that an effect of a thread depends on, through registers,
+    flags, control or memory, is the thread's last input to its question (a thread a call starts takes over its
+    parent's): a system call by its number and arguments, a write by its value and address, a load by the answers of the
+    bytes it reads, an operation of the language by its register, a lock or a change of domain by its control; an
+    operation of the language by every register it reads. -/
 def AnswersCurrent : Prop :=
   ∀ i k, tr.thread i = some k →
     ∀ q j, (q, j) ∈ (match tr[i]? with

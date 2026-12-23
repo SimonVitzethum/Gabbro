@@ -64,9 +64,15 @@ theorem open_live (h : Allocates tr img c b n l) (hl : LiveAt tr img c i) : Open
       rw [S.STrace.op, h5] at h
       cases h
 
-/-- **The memory limit.** -/
-theorem memoryWithin (hM : ∀ i, i ≤ tr.length → ((f i).mid.rooms.map Prod.snd).sum ≤ M)
-    (hl : ∀ d lim, img.decl.memLimit d = some lim → I.own + M ≤ lim) : S.MemoryWithin tr img := by
+/-- The words of the live regions are within the memory limit. -/
+theorem marksWithin (hM : ∀ i, i ≤ tr.length → ((f i).mid.rooms.map Prod.snd).sum ≤ M)
+    (hl : ∀ d lim, img.decl.memLimit d = some lim → I.own + M ≤ lim) :
+    ∀ i d lim, img.decl.memLimit d = some lim → ∀ cs : List Nat, cs.Nodup →
+      (∀ c ∈ cs, ∃ base size label k, Allocates tr img c base size label ∧ tr.thread c = some k ∧
+        DomainAt tr img k c d ∧ LiveAt tr img c i) →
+      (cs.map fun c => match tr.op img c with
+        | some (.alloc _ size ..) => (size + 7) / 8
+        | _ => 0).sum ≤ lim := by
   intro i d lim hd cs hc h
   let g : Nat → Nat × Nat := fun c => match tr.op img c with
     | some (.alloc b n ..) => (b / 8, n / 8)
@@ -110,13 +116,13 @@ theorem memoryWithin (hM : ∀ i, i ≤ tr.length → ((f i).mid.rooms.map Prod.
 
 end Traced
 
-/-- The memory limit of a program leaves room for its private memory. -/
+/-- The memory limit of a program leaves room for the pages of its private memory. -/
 theorem limit_fits {p : Prog} {R : Nat} {parties : Nat} {links questions : List Nat}
     (cls : Headed p.limit parties links questions p.text) (hR : (Ref.Decl.ofText p.text).memLimit R = some c) :
-    (treeImg p.code).own + p.decls.memory ≤ c := by
+    wholePages (treeImg p.code).own + p.decls.memory ≤ c := by
   obtain ⟨_, rfl⟩ := Headed.memLimit cls hR
-  have h := p.slots_le.2
-  show p.code.slots + _ ≤ p.decls.memory + p.lowBody.2 + p.code.depth
-  omega
+  show wholePages p.code.slots + _ ≤ p.decls.memory + wholePages (p.lowBody.2 + p.code.depth)
+  rw [Nat.add_comm]
+  exact Nat.add_le_add_left (wholePages_mono p.slots_le.2) _
 
 end Gabbro.Core.Lang.M0a.OnS

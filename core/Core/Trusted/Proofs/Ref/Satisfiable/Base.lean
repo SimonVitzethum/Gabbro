@@ -37,44 +37,6 @@ theorem noCrash_of_all {run : Run} (h : (run.all fun r => !r.isCrash) = true) :
 theorem oneCtx_of_all {run : Run} {c : Ctx} (h : (run.all fun r => r.ctx == c) = true) : ∀ r ∈ run, r.ctx = c :=
   fun r hr => Nat.eq_of_beq_eq_true (List.all_eq_true.mp h r hr)
 
-/-- A step adds at most its duration to the elapsed time of a domain. -/
-theorem elapsed_step (s : State) (r : Step) (d : Domain) (hr : ∀ snap : Snap, r ≠ .restore snap) :
-    (r.apply s).elapsed d ≤ s.elapsed d + r.dur := by
-  cases r with
-  | restore snap => exact absurd rfl (hr snap)
-  | tick c dur =>
-    show (upd s.elapsed (s.dom c) (s.elapsed (s.dom c) + dur)) d ≤ s.elapsed d + dur
-    simp only [upd]
-    split
-    · next h =>
-      subst h
-      exact Nat.le_refl _
-    · exact Nat.le_add_right _ _
-  | spec c _ _ _ _ _ durSum =>
-    show (upd s.elapsed (s.dom c) (s.elapsed (s.dom c) + durSum)) d ≤ s.elapsed d + durSum
-    simp only [upd]
-    split
-    · next h =>
-      subst h
-      exact Nat.le_refl _
-    · exact Nat.le_add_right _ _
-  | _ => exact Nat.le_add_right _ _
-
-theorem elapsed_after (s : State) (run : Run) (d : Domain)
-    (hres : ∀ snap : Snap, .restore snap ∉ run) :
-    (s.after run).elapsed d ≤ s.elapsed d + (run.map Step.dur).sum := by
-  revert hres
-  induction run generalizing s with
-  | nil =>
-    intro _
-    exact Nat.le_add_right _ _
-  | cons r rest ih =>
-    intro hres
-    have h1 := ih (r.apply s) (fun snap hmem => hres snap (List.mem_cons_of_mem r hmem))
-    have h2 := elapsed_step s r d (fun snap heq => hres snap (heq ▸ List.mem_cons_self))
-    simp only [List.map_cons, List.sum_cons]
-    exact Nat.le_trans h1 (by omega)
-
 /-- A step adds at most its architectural duration to the architectural elapsed time of a domain. -/
 theorem archElapsed_step (s : State) (r : Step) (d : Domain)
     (hr : ∀ snap : Snap, r ≠ .restore snap) :

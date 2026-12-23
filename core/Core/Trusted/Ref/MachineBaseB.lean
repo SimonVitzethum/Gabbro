@@ -15,10 +15,9 @@ a TRACE semantics. A step records what
 
 namespace Gabbro.Core.Ref
 
-/-- The state: `word` contents, `dom` per-context domain, `elapsed` summed duration per domain,
-`noncesSeen` used (key, nonce) pairs, `keysUsed`/`keysOnce` used keys (base, generation), `marked`
-points reached, `durable` crash fallback contents, `received` answers, `written` addresses since
-zeroing with writers. -/
+/-- The state: `word` contents, `dom` per-context domain, `ticks` the steps clocks go by, `noncesSeen` used (key, nonce)
+pairs, `keysUsed`/`keysOnce` used keys (base, generation), `marked` points reached, `durable` crash fallback contents,
+`received` answers, `written` addresses since zeroing with writers. -/
 structure State where
   cells : Loc → Option Cell
   word : Loc → Nat
@@ -26,7 +25,10 @@ structure State where
   dom : Ctx → Domain
   ended : Ctx → Bool
   events : List Event
-  elapsed : Domain → Nat
+  /-- The steps since the last crash that take time, each by its context, the domain it stood in and its duration. -/
+  ticks : List (Ctx × Domain × Nat)
+  /-- How often the machine crashed so far: the number of the start it is in. -/
+  starts : Nat := 0
   noncesSeen : List ((Loc × Nat) × Nat)
   keysUsed : List (Loc × Nat)
   keysOnce : List (Loc × Nat)
@@ -92,38 +94,35 @@ structure State where
     hardware 0). An allocation's status register carries this label. -/
   shapeLab : Label := 0
   /-- The architectural elapsed time per domain: the durations of ticks only. Speculative
-      durations charge `elapsed` (the clock and timeline) but no budget or hold limit. -/
+      durations charge `ticks` (the clock and timeline) but no budget or hold limit. -/
   archElapsed : Domain → Nat := fun _ => 0
     /-- Device translation caches: per-context stale (base, generation, extent) translations left by a
     revocation, free or quarantine and by the context's own loss of a handle, until that context's flush.
     `StaleAllowed` says when a device still accesses through one (row 21). -/
   devCache : List (Ctx × Loc × Nat × Nat) := []
-    /-- Device writes queued in the posted-write interconnect (no row 13), newest first; a drain
-    makes one queued value at its word the contents and drops only the named entry — `drainDev`
-    every queued write at its word, `drainDevTo` one occurrence, the oldest identical entry
-    (posted writes of different devices land in any order; a drain may name any pending entry).
-    A crash empties it. -/
+    /-- Device writes queued in the posted-write interconnect (no row 13), newest first; a drain makes one queued value
+    at its word the contents and drops only the named entry — `drainDev` every queued write at its word, `drainDevTo`
+    one occurrence, the oldest identical entry (posted writes of different devices land in any order; a drain may name
+    any pending entry). A crash empties it. -/
   devPending : List (Ctx × Cap × Event) := []
     /-- Contexts that have held a handle so far, in first-appearance order: the holders a revocation,
     free or quarantine leaves a stale `devCache` entry for. Kept through a crash like `lockRank`. -/
   capCtxs : List Ctx := []
   /-- Words a fresh allocation (row 31) left free and nothing has since valued: read at top label. -/
   freshFree : List Loc := []
-    /-- Foreign mappings the host made (row 25, `Step.aliasPage`): triples (virtual base, physical
-    base, extent in words) under which one physical range answers at a second address. An access
-    at a virtual address in such a triple (with virtual ≠ physical) is through the foreign
-    mapping, and `memorySafeAt`/`TypedRun` refuse it as not handle-based. A crash clears the
-    list, as it clears `devCache`. -/
+    /-- Foreign mappings the host made (row 25, `Step.aliasPage`): triples (virtual base, physical base, extent in
+    words) under which one physical range answers at a second address. An access at a virtual address in such a triple
+    (with virtual ≠ physical) is through the foreign mapping, and `memorySafeAt`/`TypedRun` refuse it as not
+    handle-based. A crash clears the list, as it clears `devCache`. -/
   aliases : List (Loc × Loc × Nat) := []
   /-- The register file a transient run of A reads (`TChoice.regSample` and `TChoice.divStale`): for
     each context and number register, the value and label the control holds where the `spec` step
     stands (the `CStep.spec` step fills it from the controls; a plain reference step never reads it). -/
   regOf : Ctx → Reg → Nat × Nat := fun _ _ => (0, 0)
 
-/-- The stale-translation entries ending the cell of `via` (of the given extent) leaves behind in
-    `devCache`: one entry per context that has held a handle and still holds a handle of the same
-    `(loc, gen)` before the ending step (the write right decides only whether a stale write is
-    admissible, not whether the translation was cached). -/
+/-- The stale-translation entries ending the cell of `via` (of the given extent) leaves behind in `devCache`: one entry
+    per context that has held a handle and still holds a handle of the same `(loc, gen)` before the ending step (the
+    write right decides only whether a stale write is admissible, not whether the translation was cached). -/
 def State.staleEntries (s : State) (via : Cap) (size : Nat) : List (Ctx × Loc × Nat × Nat) :=
   s.capCtxs.filterMap fun d => if (s.held d).any (fun x => x.loc == via.loc && x.gen == via.gen)
     then some (d, via.loc, via.gen, size) else none
@@ -152,7 +151,7 @@ def State.empty (dom : Ctx → Domain) (dur : Option (Nat × Nat) := none) : Sta
   dom := dom
   ended := fun _ => false
   events := []
-  elapsed := fun _ => 0
+  ticks := []
   noncesSeen := []
   keysUsed := []
   keysOnce := []
@@ -172,7 +171,6 @@ def Snap.ofState (s : State) (ctl : Ctx → Ctl) (uarch : Nat → Nat) : Snap wh
   held := s.held
   dom := s.dom
   ended := s.ended
-  elapsed := s.elapsed
   noncesSeen := s.noncesSeen
   keysUsed := s.keysUsed
   keysOnce := s.keysOnce
@@ -227,10 +225,9 @@ def State.inDurable (s : State) (l : Loc) : Bool :=
   | none => false
 
 /-- The contents of the earlier cell `cell` may pass to a new cell of the owner `owner`, label `label`, kind `kind` and
-executability `exec`: the same owner, the
-    same kind (and, for data, the same executability), and a label of the earlier cell that flows into `label`. So a key
-    never becomes data, data never a key or
-    code, and no other domain receives what one domain kept. -/
+    executability `exec`: the same owner, the same kind (and, for data, the same executability), and a label of the
+    earlier cell that flows into `label`. So a key never becomes data, data never a key or code, and no other domain
+    receives what one domain kept. -/
 def Cell.keepsFor (cell : Cell) (owner : Domain) (label : Label) (kind : Kind) (exec : Bool) : Bool :=
   decide (Flows cell.label label) && decide (cell.owner = owner) && decide (cell.kind = kind) &&
     decide (kind = .data → cell.exec = exec)
@@ -245,15 +242,18 @@ def State.keeps (s : State) (c : Ctx) (base size : Nat) (label : Label) (kind : 
   | none, _ => false
 
 /-- The duration a step charges to the domain of its context: only a tick charges, the duration of the instruction
-before it; the duration fields of other steps
-    record the duration of their instruction. -/
+    before it; the duration fields of other steps record the duration of their instruction. -/
 def Step.dur : Step → Nat
   | .tick _ d _ => d
   | .spec _ _ _ _ _ _ d => d
   | _ => 0
 
-/-- Charge the duration of a step to the domain of its context. -/
-def State.charge (s : State) (c : Ctx) (dur : Nat) : State :=
-  { s with elapsed := upd s.elapsed (s.dom c) (s.elapsed (s.dom c) + dur) }
+/-- Enter the duration of a step, with its context and the domain it stands in, among the steps clocks go by. -/
+def State.charge (s : State) (c : Ctx) (dur : Nat) : State := { s with ticks := s.ticks ++ [(c, s.dom c, dur)] }
+
+/-- The steps the clock of context `c` goes by: those since the last crash, and in a time-partitioned domain only the
+    steps of that domain. -/
+def State.clockTicks (s : State) (isolated : Domain → Bool) (c : Ctx) : List (Ctx × Nat) :=
+  (s.ticks.filter fun p => !isolated (s.dom c) || p.2.1 == s.dom c).map fun p => (p.1, p.2.2)
 
 end Gabbro.Core.Ref

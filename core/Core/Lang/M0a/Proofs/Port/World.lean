@@ -68,10 +68,10 @@ inductive Retimed : Step → Step → Prop
 
 /-- The states differ in the measured time only. -/
 inductive ButClock (s : State) : State → Prop
-  | mk (elapsed archElapsed : Domain → Nat) :
-      ButClock s { s with elapsed := elapsed, archElapsed := archElapsed }
+  | mk (ticks : List (Ctx × Domain × Nat)) (archElapsed : Domain → Nat) :
+      ButClock s { s with ticks := ticks, archElapsed := archElapsed }
 
-theorem ButClock.refl (s : State) : ButClock s s := .mk s.elapsed s.archElapsed
+theorem ButClock.refl (s : State) : ButClock s s := .mk s.ticks s.archElapsed
 
 theorem ButClock.apply {s s' : State} (h : ButClock s s') {r r' : Step} (hr : Retimed r r') :
     ButClock (r.apply s) (r'.apply s') := by
