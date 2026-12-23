@@ -99,8 +99,8 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    ends the life of its cell.
 3. **Generic building blocks.** Order obligations (`mark` of a point, `require` of a marked point; in B
    the mark is handed to the requirement), durability and crash (A tracks unpersisted writes per context; in B
-   every event is handed to a later crash), and the hand-over of a handle to another context (in B the grant is
-   handed to every later event of the receiver). B has 19 independent guarantees (mutual exclusion included), A 15 step guarantees; each is
+   every event is handed to a later crash), and the hand-over of a handle to another context (in A and B the grant is
+   ordered before every later step of the receiver). B has 19 independent guarantees (mutual exclusion included), A 15 step guarantees; each is
    refuted by a run that breaks only it. Barriers, device phases, declared jumps, suspension, erase-before-reuse
    and unmap-before-reuse are mapped onto order obligations by the abstraction.
 4. **The ideal run `I` in the trusted base.** (`Trusted/Ideal`): stated over any machine (steps, the context of each
@@ -220,8 +220,9 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    consistent accesses in one order that extends happens-before, in which a sequentially consistent read
    sees the latest sequentially consistent write of its word that no crash lies after, or a write that does
    not happen before it (runtime axiom `scOrder`, C11 §29.3; the reading satisfies it in the order of its
-   events). The leg: a program whose atomics are all sequentially consistent and that has no fence behaves in
-   B as in A in every execution without memory writes of the outside. Relaxed writes of an outside party
+   events). The leg: every context that is no outside party behaves, in a program whose atomics are all
+   sequentially consistent and that has no fence, in B as in A in every execution without memory writes of the
+   outside. Relaxed writes of an outside party
    (a device writing by DMA) may be seen in different orders by different contexts on hardware that is not
    multi-copy atomic, so no language can claim sequential consistency for them.
 21. **The outside sends what it likes.** An outside party may send any message to any running context

@@ -360,10 +360,11 @@ on EVERY run, fair or not, and follow from `Local` alone:
   registers only under linear device authority. This happens-before is **not** the RC11 graph: it has no
   fence edges and no release sequences (a releasing write synchronises only with an acquiring read that reads
   it directly, so it is narrower than RC11 there and race freedom over it is stronger, and the checker refuses
-  programs that would synchronise only by a fence or a release sequence), and B adds the language's own
-  hand-over edge (a grant or share received) that RC11 and A's `StepHb` do not have (a marked point and its
+  programs that would synchronise only by a fence or a release sequence), and both machines have the
+  language's own hand-over edge (a grant or share is ordered before every later step of its receiver), which
+  RC11 does not have (a marked point and its
   requirement are ordered by neither machine: the program must synchronise them, `Required`),
-  so B's order and the RC11 graph are incomparable in general; on code runs they agree wherever the checker
+  so their order and the RC11 graph are incomparable in general; on code runs they agree wherever the checker
   admits the synchronisation (locks, directly read release-acquire pairs, spawns and joins). One
   further edge is hardware order, not program synchronisation: an access or device write through a
   handle by an outside party happens-before a later revoke of the same handle (same generation, no
@@ -429,7 +430,8 @@ theorem gabbro_portable :                       -- the same behaviour on every t
       Runs E H₁ ρ₁ → Runs E H₂ ρ₂ → Refines E H₁ ρ₁ ι₁ → Refines E H₂ ρ₂ ι₂ →
       SameAnswers ρ₁ ρ₂ → SameChoices E ι₁ ι₂ → Effects ρ₁ = Effects ρ₂
 
-theorem gabbro_sc :                             -- data-race freedom gives sequential consistency
+theorem gabbro_sc :                             -- data-race freedom gives sequential consistency of every
+                                                -- context that is no outside party
   ∀ a E, Denotes a E → Accepted E → OnlySeqCst E → ∀ H ρ, HardwareCore (catalogue E) H → Runs E H ρ →
     ∃ ι, I.Runs E ι ∧ Refines E H ρ ι ∧ Interleaving ι
 ```
@@ -595,7 +597,7 @@ pending writes forgotten) has no step yet; today every queued write is forgotten
   writes carry it; a declared random, privacy or guessing bound, a labelled allocation or send, or a
   constant-time comparison), row `32c` for every declared outside party and every declared device `c`, and rows `9`, `13`, `21`, `22`
   with a declared device or outside party (row `9`, `multiCopyAtomic`, makes the sequential-consistency
-  coupling unconditional for accepted texts), row `32n + 2` (`partitioned`) with every `isolated n`
+  coupling of every context that is no outside party unconditional for accepted texts), row `32n + 2` (`partitioned`) with every `isolated n`
   declaration, and row `14` (`timingFlush`) always with an `isolated n` declaration, and row `20` with a declared session, so the `cpuFaults =
   false` premise of the legs follows from the visible rows through `rowsHold`, and `faults = false` only
   without a fault envelope.
@@ -1206,10 +1208,13 @@ of the compiler and the image.
   is stuck on a pending part of an instruction: every execution of B in which a started context has not ended goes
   on, inside the executions of B, to one where the
   context owes nothing, by at most its own tick and touch (`CodeModel.execsB_pays`, `CodeModel.execsBFrom_pays`).
-  Sequential consistency over B compares the threads
-  of two executions with the non-reading ticks dropped (the timing of instructions that read no answer, which
-an answer may pass and which an execution ending or crashing after an effect may lack); every effect, answer,
-reading tick and crash keeps its order.
+  Sequential consistency over B compares, for every context that is no outside party (the contexts of devices,
+  which run the text's code, included), the threads of two executions with the non-reading ticks dropped (the
+  timing of instructions that read no answer, which an answer may pass and which an execution ending or crashing
+  after an effect may lack); every effect, answer, reading tick and crash keeps its order. The own threads of the
+  outside parties are not compared: they are hardware that may buffer its stores towards itself, which A, taking
+  their writes one by one, does not show; every value a context of the program reads of them is compared in the
+  thread of that context.
 Handlers and NMIs are cut by the same rule and are movers against the steps
   of the unit they interrupt; their exclusion from a context is proved from the concrete mask, ownership and NMI
   semantics, never assumed from a local mask. Every `Impl` rule names its units and their mover proofs (registry,
