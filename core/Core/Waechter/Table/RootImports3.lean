@@ -184,6 +184,7 @@ public import Core.Lang.M0a.Proofs.Image.OnA.Path
 public import Core.Lang.M0a.Proofs.Image.OnA.Place
 public import Core.Lang.M0a.Proofs.Image.OnA.Realises
 public import Core.Lang.M0a.Proofs.Image.OnA.Steps
+public import Core.Lang.M0a.Proofs.Image.OnA.Ends
 public import Core.Lang.M0a.Proofs.Image.OnA.Track
 public import Core.Lang.M0a.Proofs.Image.OnA.Voice
 public import Core.Lang.M0a.Proofs.Image.OnA.Voiced
