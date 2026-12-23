@@ -313,17 +313,17 @@ exactly once (6.4).
 <!-- types -->
 | Types for | Section | linear | unique | plain | borrow |
 |---|---|---|---|---|---|
-| values | 6.3, 6.7, 14.2 | - | `view[T: type, R: usize]` | `flushed[T: floating]`, `be[T: integer]`, `inverted[T: plain]`, `cleared[T: plain]`, `less_one[T: integer]`, `units[N: usize, T: integer]` | `simd.chunk[T: number, N: usize]`, `simd.all_chunks[T: number, N: usize]` |
+| values | 6.3, 6.7, 14.2 | - | `view[T: type, R: usize]` | `flushed[T: floating]`, `be[T: integer]`, `inverted[T: plain]`, `cleared[T: plain]`, `less_one[T: integer]`, `units[N: usize, T: integer]` | `simd.chunk[T: number, N: usize]`, `passes[T: type]` |
 | memory | 10.1 to 10.4, 16.11 | `own[T: type, H: heap]`, `slot[P: static_place]` | `unwritten[T: type]`, `block`, `memory.arena[T: plain]`, `pool[T: type, N: usize]`, `common[T: type]`, `pages` | `handle[P: static_place]`, `memory.item[T: type]`, `pages.node` | - |
-| loans | 10.5 | `lent[T: type, Y: holder, R: right]`, `loans.batch_of[N: usize, T: type, Y: holder, R: right]`, `loans.returned[N: usize, T: type]` | `shared.exposed[T: type]` | `device_address[Y: holder, R: right, N: usize]`, `device_part[Y: holder, R: right]` | - |
+| loans | 10.5 | `lent[T: type, Y: holder, R: right]`, `loans.batch_of[N: usize, T: type, Y: holder, R: right]`, `drain[T: type]` | `shared.exposed[T: type]` | `device_address[Y: holder, R: right, N: usize]`, `device_part[Y: holder, R: right]` | - |
 | memory that survives | 10.6 | - | `durable[L: wire]`, `durable_contents[L: wire]` | - | - |
-| locks and shared data | 11.2 to 11.5, 11.8, 16.4 | `retired[T: type]` | `locked[T: type, K: lock_use]`, `rw_locked[T: type]`, `spin_locked[T: type, L: lock_level]`, `atomic[T: atomic_word]`, `published[T: type, W: static_place]`, `writer[W: static_place]`, `readers.section`, `per_context[T: type]`, `per_cpu[T: type]` | - | `locks.both_guards[T: type]`, `per_cpu_copies[T: type]` |
-| contexts, messages | 9.4, 11.1, 11.6, 11.7, 11.9 | `started[F: function]` | `parallel.lanes`, `parallel.job_scope`, `queue.fifo[T: type, N: usize]`, `deque.stealing[T: type, N: usize]`, `deque.near_end[T: type, N: usize]` | - | `parallel.parts_of[T: type]` |
+| locks and shared data | 11.2 to 11.5, 11.8, 16.4 | `retired[T: type]` | `locked[T: type, K: lock_use]`, `rw_locked[T: type]`, `spin_locked[T: type, L: lock_level]`, `atomic[T: atomic_word]`, `published[T: type, W: static_place]`, `writer[W: static_place]`, `readers.section`, `per_context[T: type]`, `per_cpu[T: type]` | - | `locks.both_guards[T: type]` |
+| contexts, messages | 9.4, 11.1, 11.6, 11.7, 11.9 | `started[F: function]` | `parallel.lanes`, `parallel.job_scope`, `queue.fifo[T: type, N: usize]`, `queue.chain[T: type]`, `queue.linked[T: type]`, `deque.stealing[T: type, N: usize]`, `deque.near_end[T: type, N: usize]` | - | - |
 | the outside | 12 | `pending[Q: question_name]`, `link[S: session_name, X: state_name]` | `host.handoff` | - | - |
 | secrets | 13 | `signed_pending[Q: wire, R: wire]`, `key[P: key_purpose]`, `crypto.sealer[A: Sealing]`, `crypto.opener[A: Sealing]`, `crypto.sector_key`, `crypto.session_secret[D: direction]`, `crypto.exchange` | - | `secret[T: plain, L: level_name]`, `attest.proof`, `protected[T: plain, H: protection]` | - |
 | time, targets | 15, 21 | - | `time.timed_section` | `target.capability`, `instant`, `duration` | - |
 | start, spaces | 16.1, 16.2 | `boot.memory`, `boot.window`, `space`, `translation.stale` | `translation.table` | `boot.tables` | - |
-| processors, interrupts | 16.3, 16.4 | `interrupts.line` | `cpu.quiet`, `cpu.steady`, `cpu.priority_held`, `cpu.fault`, `cpu.tally` | `interrupts.message_target`, `cpu.cpu_set` | `cpu.paused` |
+| processors, interrupts | 16.3, 16.4 | `interrupts.line` | `cpu.quiet`, `cpu.steady`, `cpu.fault`, `cpu.tally` | `interrupts.message_target`, `cpu.cpu_set` | `cpu.paused` |
 | threads, user programs, tracing | 16.5, 16.6, 16.8 | `execution`, `ended`, `counters.counter`, `debug.watchpoint` | `thread.fair_queue[N: usize]` | `user.state` | - |
 | devices | 17 | `iommu.isolated[D: device_name]`, `iommu.attached[D: device_name]`, `window.region[L: register_layout, D: device_name]` | `register[T: register_value, A: register_access]` | - | - |
 | guests, loaded code | 18 | `guest.access`, `guest.machine`, `guest.processor`, `code.loaded[I: interface_name]`, `code.module[I: interface_name]` | `world.world` | - | - |
@@ -1137,7 +1137,7 @@ order. If an acquisition can fail, `else` follows the block and runs without the
 |---|---|
 | `for i in a ..< b { }` | once per integer; `a ..= b` includes `b` |
 | `for x in &a { }`, `for x in &mut a { }` | once per element of the array or slice, `x` a borrow of it; a variable that is a borrow already is named alone, `for x in xs` |
-| `for x in it { }` | until `it.next()` returns `none`, for a type that implements `Sequence`, whose `left()` falls; a linear `it` is consumed by the loop, which then has no `break` |
+| `for x in it { }` | until `it.next()` returns `none`, for a type that implements `Sequence`, whose `left()` falls; a linear `it` is consumed by the loop, which then has no `break`. The library has two of its own: `passes[T]` gives a borrow of each `T`, as `simd.chunks(xs)` does, `drain[T]` is linear and gives each `T` itself |
 | `while c { }` | while `c` holds |
 | `loop { }` | until `break` or `return` |
 
@@ -1185,7 +1185,7 @@ Workers are contexts of a declared pool. Places chosen by data are section 19.8.
 pub fn workers(count: usize) -> lanes;
 pub fn reduce[F: function, T: small](xs: &[]T) -> T requires xs.len > 0 costs 1600 + xs.len * (32 + costs_of::[F]());
 @guard pub fn scope() -> job_scope;
-pub fn slice.parts[T: type](self: &mut []T, by: &offsets) -> parts_of[T] from self;
+pub fn slice.parts[T: type](self: &mut []T, by: &offsets) -> passes[[]T] from self;
 ```
 
 ## 10. Memory and ownership
@@ -1565,7 +1565,7 @@ pub record usage { pub accessed: bool; pub written: bool; }
 pub fn batch_of.add(self: &mut Self, loan: lent[T, Y, R]) requires self.count < N
     ensures self.count == old(self.count) + 1;
 @field pub fn batch_of.count(self: &Self) -> usize;
-pub fn batch_of.finish(self: Self) -> returned[N, T];
+pub fn batch_of.finish(self: Self) -> drain[optional[own[T]]];
 /// Pages that `Y` has for the whole run, for a holder that nothing stops; all zero, or what he left there.
 @fresh pub fn room[Y: holder](count: usize) -> lent[pages, Y, .shared] else OutOfMemory
     requires count > 0 ensures result.len == count * pages.size() uses allocate costs 1600 + 240 * count;
@@ -1813,6 +1813,10 @@ takes none, only `try_lock` of a lock that nothing but unmaskable entries take. 
 | the other processors, until each has confirmed: the end of a loan to a space or guest, `invalidate` of `translation`, a loan for `.execute`, `code.publish` | `wait processors` | they, at their next instruction with interrupts on | sleeping locks; no spinning lock, no `cpu.quiet` |
 | an answer, a message, a condition, a deadline, an interrupt, a call of the system, a user program or guest | `wait event` | somebody the program does not control, or a deadline | no lock but `locked[T, .outside]` |
 
+Two shapes write all of them. `x.wait(until: t)` ends the right `x` and gives what it stands for; where nothing outside
+is involved the deadline is missing, `started.wait()`. What stays is asked with a twin, `lock()` and `lock_until(t)`,
+`read()` and `read_until(t)`, `done()` and `done_until(t)`.
+
 `locked[T, .outside]` has no `lock()`: whoever wants it states with `lock_until(t)` how long the holder's wait may delay
 him. A processor with interrupts off confirms nothing, and one that spins for a lock may have them off; therefore an
 entry of a table is taken under the lock and its `stale` ended after it.
@@ -2024,6 +2028,37 @@ pub fn fifo.push(self: &Self, value: T, until: instant) -> unit else Rejected[T]
 pub fn fifo.try_pop(self: &Self) -> T else Empty;
 pub fn fifo.pop(self: &Self, until: instant) -> T else Timeout uses wait event;
 ```
+
+`queue.chain[T]` has no limit: any number of contexts put work into it, interrupt handlers too, and one takes all that
+is there. The room for the link is made before, so a `push` neither fails nor waits.
+
+```gabbro
+// std/queue.gab, continued
+/// `value` with room for the link.
+@fresh pub fn link[T: type](value: T) -> own[linked[T]] else OutOfMemory uses allocate;
+pub fn chain.new() -> Self;
+pub fn chain.push(self: &Self, node: own[linked[T]]) costs 160;
+/// Everything that was pushed, in no order that counts; what comes meanwhile stays for the next call. A `for` over it
+/// gives the values and frees their links.
+pub fn chain.take_all(self: &Self) -> drain[T] uses allocate costs 64 * cpu.count();
+```
+
+```gabbro
+use std.queue, std.queue.chain;
+
+static faults: chain[u32] = chain.new();
+
+fn report(number: u32) -> unit else OutOfMemory { faults.push(queue.link(number)?); }
+
+fn sum_of_faults() -> u64 {
+    let mut sum: u64 = 0;
+    for number in faults.take_all() { sum +|= number as u64; }
+    return sum;
+}
+```
+
+A chain has one head for each processor, or each context under a system, so `push` tries again only where a handler of
+the same processor or a `take_all` came between. Each context may take; no link is read by one that does not own it.
 
 ### 11.7 Work stealing
 
@@ -2899,8 +2934,8 @@ the number of bits a `T` holds: 11 for `f16`, 8 for `bf16`, 24 for `f32`, 53 for
 
 ```gabbro
 // std/simd.gab
-pub fn chunks[T: number](xs: &[]T) -> all_chunks[T, .native] from xs;
-pub fn chunks_of[N: usize, T: number](xs: &[]T) -> all_chunks[T, N] from xs requires N > 0;
+pub fn chunks[T: number](xs: &[]T) -> passes[chunk[T, .native]] from xs;
+pub fn chunks_of[N: usize, T: number](xs: &[]T) -> passes[chunk[T, N]] from xs requires N > 0;
 @field pub fn chunk.start(self: &Self) -> usize ensures result < target.half;
 @field pub fn chunk.len(self: &Self) -> usize ensures result > 0;
 pub fn chunk.load(self: &Self) -> vec[T, N] requires self.len == N costs 16 * N;
@@ -3322,8 +3357,8 @@ said of the end of a wait without a deadline rests on it.
 `running.switch::[then](next)` continues another one in its place, as `cpu.switch` does (section 16.5), after the
 interrupt has been acknowledged. The handler has ended then: `then` runs on the stack of `next`, still with interrupts
 off, and what it waits or costs is no part of the handler. It fails with `Held` while the interrupted code holds a
-spinning lock, a `quiet`, a `steady` or a priority, or is no thread but an `on arrival` entry; the line is then raised
-again afterwards.
+spinning lock, a `quiet` or a `steady`, or is no thread but an `on arrival` entry; the line is then raised again
+afterwards.
 
 **Messages.** A device that signals by writing a message gets its lines when it is found: `declare nic_messages:
 messages(count: 16);` reserves them, `interrupts.bind(nic_messages, &d) else Unsupported` connects them to one device,
@@ -3346,12 +3381,10 @@ pub record Held;
 pub record fault_address { pub value: u64; pub write: bool; }
 @guard pub fn interrupts_off() -> quiet uses quiet;
 @guard pub fn preemption_off() -> steady;
-/// Holds off lines up to priority `p`; gives no `quiet`.
-@guard pub fn priority(p: u8) -> priority_held needs .interrupt_priorities;
-pub fn quiet.steady(self: &quiet) -> &steady from self;
+/// Holds off lines up to priority `p` as well.
+@guard pub fn priority(p: u8) -> steady needs .interrupt_priorities;
 pub fn interrupted(q: &mut quiet) -> paused from q else Held;  // The thread that the running handler interrupted
 pub fn interrupted_position(q: &quiet) -> u64;  // As that of a fault, for any code that was interrupted
-pub fn paused.quiet(self: &mut paused) -> &mut quiet from self;
 /// Idles until a handler ran and returns with interrupts off; one that came in before ends it at once, so none is lost.
 pub fn wait_for_interrupt(q: &mut quiet) uses wait event;
 /// `other` has the number of the architecture.
@@ -3403,11 +3436,13 @@ interrupt entries interrupt them, so access needs a proof that nothing comes bet
 | `with q = cpu.interrupts_off()` | `cpu.quiet` | no maskable interrupt, no preemption | `x.mine_mut(&mut q)`, `x.mine(&q)` |
 | `with s = cpu.preemption_off()` | `cpu.steady` | no other context of this processor; interrupts still arrive | `x.shared(&s)`, for a `T` made of atomics only; `x.add(&s, n)`, which no interrupt divides, for a `cpu.tally` |
 
-An interrupt entry receives its `quiet` as a parameter, `fn tick(q: &mut cpu.quiet) on interrupt(...)`. A processor has
-one: `cpu.interrupts_off()` stands as `quiet` in `uses` and is refused where a `quiet` exists, also in the caller
-[`guard-twice`]; such a function takes it as a parameter. While a `&mut T` from `q` lives, `q` is in use, so there is no
-second one [`borrow-conflict`]; data used together stands in one record. An operation that opens interrupts or switches
-the thread takes `&mut q`, so no such borrow lives across it. An unmaskable entry has `x.shared_unmaskable()`.
+The stronger proof serves wherever the weaker is asked for: `&cpu.quiet` as `&cpu.steady`, and a `cpu.paused`, which
+holds the thread that a handler interrupted (section 16.3), as `&mut cpu.quiet`. An interrupt entry receives its `quiet`
+as a parameter, `fn tick(q: &mut cpu.quiet) on interrupt(...)`. A processor has one: `cpu.interrupts_off()` stands as
+`quiet` in `uses` and is refused where a `quiet` exists, also in the caller [`guard-twice`]; such a function takes it as
+a parameter. While a `&mut T` from `q` lives, `q` is in use, so there is no second one [`borrow-conflict`]; data used
+together stands in one record. An operation that opens interrupts or switches the thread takes `&mut q`, so no such
+borrow lives across it. An unmaskable entry has `x.shared_unmaskable()`.
 
 ```gabbro
 // std/core.gab, continued
@@ -3420,7 +3455,7 @@ pub fn per_cpu.counter() -> per_cpu[cpu.tally];  // A count with a part for each
 pub fn per_cpu.add(self: &per_cpu[cpu.tally], s: &cpu.steady, n: u64);
 pub fn per_cpu.total(self: &per_cpu[cpu.tally]) -> u64 costs 16 * cpu.most;
 /// The copies of all processors, for a loop.
-pub fn per_cpu.all[T: atomics_only](self: &Self) -> per_cpu_copies[T] from self;
+pub fn per_cpu.all[T: atomics_only](self: &Self) -> passes[T] from self;
 // std/cpu.gab, continued
 pub union level { core; cache; package; }
 pub union register { general(u8); program_counter; stack_pointer; status; thread_pointer; system(u32); }
@@ -3891,9 +3926,11 @@ Devices store an address in many ways, and the braces of the field say which. `a
 name is an ordinary bit field of the device in the same word. `units` serves for an address stored without its low bits
 and for a length in blocks, `less_one` for a length stored minus one. Without braces a `device_address` is a `u64`.
 
-The program writes the field as one value, in a register together with the ordinary fields by name; two halves of a
-register that lie in different words are two stores, in the order of the braces. A field for the low half alone needs a
-device declared with `address_bits: 32`, whose loans lie below that limit.
+The program writes such a field, in a register or in memory, by `write`: the address or part first, then the ordinary
+fields by name, and those not named are zero. An assignment gives an address alone, so it is refused where ordinary
+fields stand beside it [`type-mismatch`]. Two halves of a register that lie in different words are two stores, in the
+order of the braces. A field for the low half alone needs a device declared with `address_bits: 32`, whose loans lie
+below that limit.
 
 ```gabbro
 layout Controller {
@@ -3913,7 +3950,8 @@ layout Region {
 }
 ```
 
-`c.commands.write(address: loan.address(0, 4096), cycle: 1)` stores at once, `command.data = packet.part(0, n)` too.
+So a command in memory and one in a register are written alike, `region.data.write(packet.part(0, n), interrupt: 1)` and
+`c.commands.write(loan.address(0, 4096), cycle: 1)`, each at once.
 
 A field that may be empty, as the second buffer of a command or the end of a chain, has the type
 `optional[device_address[...]]` or `optional[device_part[...]]`; `.none` is stored as 0. No loan begins at address 0 of
@@ -4508,8 +4546,8 @@ batch takes the number of groups in each dimension from memory of the device, `g
 than the grid of the header has. The library has batches too, `accelerator.copy` and `fill_zero`.
 
 **Work that waits for work.** `ticket.hand_over()` gives the loans back at once, each `L` as `moving[L]`: on its way,
-and usable for nothing but the next dispatch, on whichever queue, `m.free()`, or `m.arrive(until: t) -> L else Failed`.
-A dispatch that takes a `moving` loan runs after the work the loan comes from, without the processor. `&m` lends it to
+and usable for nothing but the next dispatch, on whichever queue, `m.free()`, or `m.wait(until: t) -> L else Failed`. A
+dispatch that takes a `moving` loan runs after the work the loan comes from, without the processor. `&m` lends it to
 several readers, on several queues at the same time; `loan.split(n)` makes two loans, which two kernels may write.
 `blur_and_add` in [compute/scaled.gab](../examples/language/compute/scaled.gab) does so: `add_scaled.dispatch(second, a:
 1.0, x: held.back, y: held.front)`, with `held = blurred.hand_over()`.
@@ -4546,7 +4584,7 @@ pub fn ticket.done(self: &Self) -> bool;
 /// Waits like `wait` and leaves the ticket as it is.
 pub fn ticket.done_until(self: &Self, until: instant) -> bool uses wait event;
 pub fn NotStarted.quarantined(self: &Self) -> bool;  // A loan among the arguments is in quarantine
-@ends pub fn moving.arrive(self: Self, until: instant) -> L else Failed uses wait event;
+@ends pub fn moving.wait(self: Self, until: instant) -> L else Failed uses wait event;
 @ends pub fn moving.free(self: Self);  // Ends the loan and the memory when the work has ended, without waiting for it
 pub fn fill_zero[T: zeroable](target: &mut []T) on batch;
 pub fn copy[T: plain](source: &[]T, target: &mut []T) on batch requires source.len == target.len
@@ -5140,13 +5178,14 @@ operand of an operator, and, for a literal, by `as T`, which expects `T`, and by
    question of level `l` takes `secret[T, l]` for its `T`.
 8. `never` as every type.
 9. `&lent[T, Y, .read_write]` as `&lent[T, Y, .read]`. A dispatch takes the wider right also when the loan is moved.
-10. `T` as `graphics.smooth[T]` and `graphics.flat[T]`, and back (section 20).
-11. A number of type `T` as `vec[T, N]` or `matrix.tile[T, R, C]`: that number in every lane.
-12. A loan as what it lets the program do (section 10.5): `&lent[T, Y, r]` as `&T` for `.read`, `.watched` and
+10. `&cpu.quiet` as `&cpu.steady`, and `&mut cpu.paused` as `&mut cpu.quiet` or as either of these (section 16.4).
+11. `T` as `graphics.smooth[T]` and `graphics.flat[T]`, and back (section 20).
+12. A number of type `T` as `vec[T, N]` or `matrix.tile[T, R, C]`: that number in every lane.
+13. A loan as what it lets the program do (section 10.5): `&lent[T, Y, r]` as `&T` for `.read`, `.watched` and
     `.execute`; `&mut lent[T, Y, .watched]` as `&mut T`; for `.shared` as `&shared.exposed[T]`, with `&mut` as `&mut`.
-13. A stored form as its value and back, `be[T]`, `inverted[T]`, `cleared[T]`, `less_one[T]` and `units[N, T]` as `T`,
+14. A stored form as its value and back, `be[T]`, `inverted[T]`, `cleared[T]`, `less_one[T]` and `units[N, T]` as `T`,
     where a field is read or written, never behind a borrow.
-14. `device_address[Y, r, n]` as one for a narrower right or a shorter length, `device_part` for a narrower right.
+15. `device_address[Y, r, n]` as one for a narrower right or a shorter length, `device_part` for a narrower right.
 
 One may follow another, also inside `shared.exposed`: `&own[[8]u8, pages]` is a `&[]u8` by 4 and 3. No two orders give
 different values, so the checker needs none.
@@ -5980,7 +6019,7 @@ cleared common convert copying costs_of decode decode_mut device device_address 
 durable_contents duration either ended erase executable execution f16 f32 f64 f8 f8_wide firmware_table floating
 flushed fma grid grid_id group group_id group_memory handle instant integer interrupt inverted isize key key_purpose
 lane lane_id lane_scope lent less_one level link lock_level lock_use locked memory messages never number offsets
-optional order outside_call own pages party pending per_context per_cpu per_cpu_copies pipeline plain platform policy
+optional order outside_call own pages party pending per_context per_cpu pipeline plain platform policy
 pool precision protected protection provides published question rank register register_access register_value
 register_word retired reveal right rw_locked same_bits saturate scan_kind secret select session signed_pending
 signed_question size_of slot small space spin_locked started static_choice subgroup subgroup_id system_register

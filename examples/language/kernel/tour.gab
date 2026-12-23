@@ -22,9 +22,9 @@ pub fn give_way() uses switch, quiet {
 /// Interrupt: only a thread that can be taken off the processor comes as a value.
 fn tick(q: &mut cpu.quiet) on interrupt(line: .timer, priority: 1) {
     timer.set(q, time.within(time.milliseconds(10)));
-    ticks.add(q.steady(), 1);
+    ticks.add(q, 1);
     let mut running = cpu.interrupted(q) else { return; }
-    if let .some(next) = ready.mine_mut(running.quiet()).next() { running.switch::[keep](next); }
+    if let .some(next) = ready.mine_mut(&mut running).next() { running.switch::[keep](next); }
 }
 
 /// Loan: the page is free for the second space when no processor reaches it through the first.
