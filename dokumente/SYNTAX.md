@@ -253,8 +253,8 @@ the refusals and what to do about each.
 
 ### 3.2 Attributes
 
-An attribute controls representation or speed, never a result. The set is closed [`unknown-attribute`]; one that cannot
-be honoured is refused [`attribute-impossible`]. The last five are for the library.
+An attribute controls representation, speed or protection, never a result. The set is closed [`unknown-attribute`]; one
+that cannot be honoured is refused [`attribute-impossible`]. The last five are for the library.
 
 | Attribute | Effect |
 |---|---|
@@ -262,6 +262,7 @@ be honoured is refused [`attribute-impossible`]. The last five are for the libra
 | `@size(n)`, `@bank(n)` | a layout has `n` bytes (6.6); a register that a mode bit of the device selects (17.1) |
 | `@clause_steps(n)` | behind the first word of a clause: the steps that may be taken to decide it (7.2) |
 | `@inline(.always)`, `@inline(.never)`, `@tail` | code generation of a function (7.5) |
+| `@protected(.detect)`, `@protected(.correct)` | a function or a block runs more than once and compares (13.5, X29) |
 | `@constant_time` | the function takes labelled arguments: nothing in it takes longer for one value than for another (13.1); in an interface, every implementation has it |
 | `@opaque(.k)` | hides the contents of a type and states its kind; all such types are in section 3.4 |
 | `@guard` | the result exists only behind `with` (9.2) |
@@ -287,7 +288,7 @@ An argument with `?` may be left out; `to p` stands behind the declaration.
 | `tag_context` | `both_sides?: bool, raw?: bool` | a purpose of tags (13.3) |
 | `traffic_keys` | `most?: usize, mine?: &[]u8, theirs?: &[]u8` | `to p`: keys for sealing that the party `p` knows too, as it hands them over or by the labels of a protocol for its two directions (13.3) |
 | `reveal` | `from_level: level_name, by: function, through?: channel_name, times?: u64, values?: u64, loss?: u32` | which function may lower a label, and how often (13.2) |
-| `policy` | `deterministic?: bool, open_channel?: timing_channel, faults?: fault_kind, hold_steps?: u64, instances?: u32, clause_size?: u64, clause_steps?: u64, checks?: u32, constant_steps?: u64` | rules and limits for the whole program, in its program file (6.3, 7.2, 7.4, 11.2, 13.1, 13.5, 22.7) |
+| `policy` | `deterministic?: bool, open_channel?: timing_channel, faults?: fault_kind, most_faults?: u32, hold_steps?: u64, instances?: u32, clause_size?: u64, clause_steps?: u64, checks?: u32, constant_steps?: u64` | rules and limits for the whole program, in its program file (6.3, 7.2, 7.4, 11.2, 13.1, 13.5, 22.7) |
 | `workers` | `domain: domain, count: usize, stack: usize, tasks?: usize` | a pool of contexts; with `tasks` it runs tasks (9.4, 11.9) |
 | `driver[I: interface_name]` | `implementation?: I` | the value or static that serves a role: a device of the board, the heap, the pages, the scheduler (21.1, 16.11, 16.5) |
 | `platform[I: interface_name]` | those of section 21.1 | a board |
@@ -442,7 +443,7 @@ The operator says what happens when a result does not fit; nothing is tested uns
 | Written | Meaning | Cost |
 |---|---|---|
 | `a + b`, `-`, `*`, `<<`, `-a` | the exact result; the checker decides that it fits, else [`overflow-possible`] | one operation |
-| `a +% b`, `-%`, `*%`, `<<%` | the result modulo two to the width | one operation |
+| `a +% b`, `-%`, `*%`, `<<%` | the number of the type that equals the result modulo two to the width | one operation |
 | `a +\| b`, `-\|`, `*\|` | the nearest value that fits | the target's saturating form or a selection |
 | `a +? b`, `-?`, `*?` | the exact result, or the `else` channel of type `Overflow` | an overflow test |
 | `a / b`, `a % b` | rounds toward zero; the checker decides `b != 0`, and no `MIN / -1` [`division-by-zero`] | one operation; a routine on vectors and accelerators (section 26.2) |
@@ -1046,11 +1047,13 @@ complete; about computation they are a beginning, which any program continues (s
 - `// also: g, h` behind a signature declares `g` and `h` with the same one.
 - A function that makes an `&` from the `&` of a slice, a view, `pages`, an arena or a pool is there a second time, with
   `_mut` behind its name and `&mut` in the place of both: `split_mut`, `get_mut`.
-- A function with a parameter `F: function` that calls `F` is there a second time with `_with` behind its name. It takes
-  one more argument, a `&C` of any type, behind those without a name, and hands it to each call of `F` as the last one:
-  `queue.lock_when_with::[has_room_for](&size, until: t)`, `sort.by_with::[nearer](&mut points, &origin)`.
+- A function with a parameter `F` that is a function, `F: function` or `F` of a function type, and that calls `F` is
+  there a second time with `_with` behind its name. It takes one more argument, a `&C` of any type, behind those without
+  a name, and hands it to each call of `F` as the last one: `queue.lock_when_with::[has_room_for](&size, until: t)`,
+  `sort.by_with::[nearer](&mut points, &origin)`.
 - `F: later` instead says that `F` runs after the call has given its stack away (section 7.3). Its `_with` takes a `C`
-  that is no borrow, and moves or copies it: `cpu.switch_with::[park](q, next, place)`.
+  that is no borrow, and moves or copies it: `cpu.switch_with::[park](q, next, place)`. Where the call can fail, `C` is
+  plain, so a failure loses nothing.
 - A type parameter that is a place (`D: device`) is given by the name of a declared entity or static. So the
   `pending[question[Q, R]]` of a signature is `pending[q]` in a program, with the name of the question.
 - A parameter of type `unit` is left out at a call. Standard modules name one another without `use`.
@@ -2135,7 +2138,7 @@ is there. The room for the link is made before, so a `push` neither fails nor wa
 ```gabbro
 // std/queue.gab, continued
 /// `value` with room for the link.
-@fresh pub fn link[T: type](value: T) -> own[linked[T]] else OutOfMemory uses allocate;
+@fresh pub fn link[T: type](value: T) -> own[linked[T]] else Rejected[T] uses allocate;
 pub fn chain.new() -> Self;
 pub fn chain.push(self: &Self, node: own[linked[T]]) costs 160;
 /// Everything that was pushed, in no order that counts; what comes meanwhile stays for the next call. A `for` over it
@@ -2148,7 +2151,7 @@ use std.queue, std.queue.chain;
 
 static faults: chain[u32] = chain.new();
 
-fn report(number: u32) -> unit else OutOfMemory { faults.push(queue.link(number)?); }
+fn report(number: u32) -> unit else Rejected[u32] { faults.push(queue.link(number)?); }
 
 fn sum_of_faults() -> u64 {
     let mut sum: u64 = 0;
@@ -2943,9 +2946,10 @@ pub fn extend(measurement: &[32]u8) uses machine;
 
 `protected[T, .detect]`, `.correct` and `.authenticated` store a value with a check, with enough copies to repair it, or
 with a tag, in memory as on the stack. Every read has an `else Fault`. What is protected is a value from its `write` to
-its `read`; what a program computes in between stays under the promise `.reliable_processor`, until a function can run
-twice and compare (X29, section 23). `declare rules: policy(faults: .single_bit);` selects the kind of fault that is
-masked; without it `protected` is refused [`fault-policy-missing`].
+its `read`; what a program computes in between stays under the promise `.reliable_processor`, or runs more than once, as
+below. `declare rules: policy(faults: .single_bit, most_faults: 1);` selects the kind of fault that is masked and how
+many of them meet one value or one protected run, one where the policy does not say; without `faults:` `protected` is
+refused [`fault-policy-missing`].
 
 ```gabbro
 // std/core.gab, continued
@@ -2956,6 +2960,34 @@ pub fn protected.new(value: T) -> Self;
 pub fn protected.read(self: &Self) -> T else Fault;
 pub fn protected.write(self: &mut Self, value: T);
 ```
+
+**Work that runs more than once** (X29, section 23). `@protected(.detect)` or `@protected(.correct)` stands before a
+function or a block. How often it runs follows from the policy and is written nowhere: with at most `f` faults `f + 1`
+times to detect one, when all results must agree, and `2f + 1` times to correct them, when the result of more than `f`
+runs is taken. Every run reads its inputs again; its stack, its return addresses and its code are under the same check.
+A comparison without a result takes the `else` path that the source writes: a function fails with the error `Fault`,
+which its error type is or holds, and a block has an `else` behind it.
+
+```gabbro
+@protected(.correct)
+fn walk(tables: &[512]protected[u64, .correct], at: usize) -> u64 else Fault requires at < 512 {
+    return tables[at].read()?;
+}
+fn entry_of(tables: &[512]protected[u64, .correct]) -> u64 {
+    let mut found: u64 = 0;
+    @protected(.detect) {
+        found = walk(tables, 3) else 0;
+    } else {
+        return 0;
+    }
+    return found;
+}
+```
+
+What a run writes reaches the variables outside only after the comparison. So a protected function or block does nothing
+that cannot be repeated: no `uses` but reading, no wait, no message, and no linear value consumed that began outside
+[`attribute-impossible`]. A block without `else`, and a function whose error type has no `Fault`, are refused by the
+same name.
 
 ## 14. Values and computing
 
@@ -3289,7 +3321,7 @@ pub fn Packets.split(self: Packets) -> (reader: Packets, writer: Packets) else R
 
 Every operation that may wait takes `until:`, a `deadline`, which is passed on as a value and not renewed at every
 level. A deadline is a name for a moment: it has no `==` and no order and does not cross to a party [`type-mismatch`],
-[`outside-type`]; section 13.1 says who learns what from it. 
+[`outside-type`]; section 13.1 says who learns what from it.
 
 **An `instant`** is a reading of the clock, for programs that measure. Instants are compared, `time.between(a, b)` is
 the time from one to the other, and `d.read()` tells which one a deadline names, as a wheel of timers needs. `time.now`
@@ -4519,7 +4551,7 @@ pub fn static_choice.set(self: &static_choice, value: bool) uses wait processors
 Domains declared `isolated: true` share no state that a clock could reveal. Memory for them is taken with
 `pages.allocate_at(count, .colors_of(d))`. `cpu.switch_domain(q, d)`, when one of the two domains is isolated, clears
 the state the hardware's row names and takes a fixed time; `q` is the `cpu.quiet` of the caller. Threads of one
-processor core belong to one domain at each moment. 
+processor core belong to one domain at each moment.
 
 ## 19. Accelerators
 
@@ -5417,7 +5449,7 @@ block           = "{" { statement } "}" ;
 statement       = let_stmt | if_stmt | match_stmt | with_stmt | when_stmt | loop_stmt | block
                 | "defer" [ "else" ] block | "assert" clause ";" | "check" clause "else" block | return_stmt
                 | ( "break" | "continue" ) [ IDENT ] ";"
-                | expr ( assign_op tail | end ) ;
+                | attribute block [ "else" [ IDENT ] block ] | expr ( assign_op tail | end ) ;
 let_stmt        = "let" ( binding [ ":" type ] ( ";" | "=" tail ) | one_case "=" expr "else" block ) ;
 binding         = [ "mut" ] IDENT | "_" | "(" binding { "," binding } ")" ;
 tail            = expr end ;
@@ -5562,12 +5594,17 @@ each place holds what the same place of the other holds. Four side conditions co
    - `a * b == b * a`; `0 * b == 0` and `(a + 1) * b == a * b + b`;
    - for numbers that are not negative and every two products or quotients of the condition, `a <= c && b <= d ==> a * b
      <= c * d` and `a <= c && d <= b ==> a / b <= c / d`, where a number `x` is also the product `x * 1`;
-   - `a * b` lies between the smallest and the largest product of the bounds of `a` and of `b`, and `a / b` likewise for
-     `a >= 0`, `b > 0`; a bound of one factor alone counts too, `k <= a && 0 <= b ==> k * b <= a * b`; the bounds of a
-     number are the smallest and largest value that the linear facts give it, with the literals chosen so far;
+   - with `l <= a <= h` and `m <= b <= k` for the bounds of `a` and `b`: `a * b` lies between the smallest and the
+     largest of `l * m`, `l * k`, `h * m`, `h * k`; `l * b <= a * b <= h * b` for `b >= 0`, the other way round for `b
+     <= 0`, and the same with `a` and `b` exchanged; `l / k <= a / b <= h / m` for `l >= 0`, `m > 0`;
    - for `n > 0`: `a == (a / n) * n + a % n`, `0 <= a % n < n`, and for `a >= 0` also `a % n <= a` and `a / n <= a`.
-   Sums are multiplied out first, so `a * (b + c)` is `a * b + a * c`. A `*%` of two unknown words is worked bit by bit,
-   after both sides were brought into one normal form of a ring.
+   The *bounds* of a number, here and for the 64 values above, are taken in one case, that is, after every comparison of
+   the condition is chosen true or false (section 22.7): the smallest and the largest fraction with which the linear
+   facts of that case can be met, rounded inwards to a whole number; a number without one has no bound. The linear facts
+   are the chosen comparisons and what this rule has given before, and it is applied until nothing new follows. So the
+   answer does not depend on the order in which a checker works. Sums are multiplied out first, so `a * (b + c)` is `a *
+   b + a * c`. A `*%` of two unknown words is worked bit by bit, after both sides were brought into one normal form of a
+   ring.
 4. The summand of a `sum_of` reads arrays at the index as a `body` does, or is a constant, `select(p, 1, 0)` to count.
 
 **Three kinds of facts.** What a clause can say about whole arrays is of the kind *order*, the properties with two
@@ -5642,11 +5679,10 @@ There are three answers:
 |---|---|---|
 | it holds | every choice ended in a contradiction | accepted |
 | it is false | computed with the values that were found, it is, and every fact known at the place is true, also those that were left out | refused with them, by the name of its clause (section 7.2) |
-
 | not decided | the steps are used up | [`clause-undecided`] with their number, and a hint at an `assert` of what is missing and at `check` |
 
-Two cases are no answer but a matter of form, like a clause outside the grammar: the goal lies outside what is decided,
-is refused with the place that makes it so, and is never called false.
+Two cases are no answer but a matter of form, like a clause outside the grammar: the goal then lies outside what is
+decided. It is refused with the place that makes it so, and never called false.
 
 - The values break a fact that was left out, or an equality of ranges that was followed once: the goal needs facts of
   two kinds together [`clause-mixed`]. An `assert` of one kind between them says what it needs of the other.
@@ -5662,13 +5698,14 @@ one of the first two answers when its facts are of one kind, a heap has no other
 and each range is equal to one other at most. In the remaining cases [`clause-mixed`] is possible; the values are
 computed stretch by stretch, so testing them needs no pass over the places.
 
-**Limits** follow from the text, never from the clock or memory of a checker. A *step* is a literal chosen or taken
-back, a coefficient written, a pair of terms or index terms compared, or a bit of a word visited. They are counted in
-the reference procedure, whose text is its Lean definition in the checker of `core/`. It is a function of the condition
-and nothing else, so also near the limit every checker gives the same answer. A condition is refused before the search
-[`clause-too-large`] where, functions unfolded and short ranges written out, it has more than the `clause_size` of the
-policy in different expressions, 256 unknown numbers, 4096 bits of unknown words, 64 index terms `t` for a property with
-one index or 32 for one with two, or 8 predicates `p`. The report names the most expensive conditions.
+**Limits** follow from the text, never from the clock or memory of a checker. A *step* is a literal chosen, taken back
+or looked at in a clause, a coefficient written, a term computed with the values that were found, for a word each of its
+bits, or a pair of arguments or index terms compared. They are counted in the reference procedure, whose text is its
+Lean definition in the checker of `core/`. It is a function of the condition and nothing else, so also near the limit
+every checker gives the same answer. A condition is refused before the search [`clause-too-large`] where, functions
+unfolded and short ranges written out, it has more than the `clause_size` of the policy in different expressions, 256
+unknown numbers, 4096 bits of unknown words, 64 index terms `t` for a property with one index or 32 for one with two, or
+8 predicates `p`. The report names the most expensive conditions.
 
 **Numbers without width on a machine with words.** Every `number` has a range that follows from the types of its parts.
 The core text of a clause represents it by as many words as that range needs, at most four, so no intermediate result
@@ -5680,7 +5717,7 @@ function, a quantifier is a loop over its range. The compiler erases all of it b
 
 The candidates and the procedure are fixed, so two checkers accept the same programs. Nothing is inferred across
 modules; the `pub` clauses are all that is known there. What a policy leaves out is `hold_steps: 100_000`, `instances:
-4096`, `clause_size: 10_000`, `clause_steps: 1_000_000`, `constant_steps: 10_000_000` and `checks` without a limit; an
+4096`, `clause_size: 10_000`, `clause_steps: 10_000_000`, `constant_steps: 10_000_000` and `checks` without a limit; an
 entry without `stack:` gets what it needs.
 
 **Loops.** For a loop let `V` be the integer variables that a pass changes and `T` the terms *value of `v` before the
@@ -5790,7 +5827,7 @@ no other instruction depends on it; the checker reads it, the compiler erases it
 | `locked`, `spin_locked`, `lock()` | `lock`, `unlock` with rank from `after`; `declare holdlimit` | core; preemption and interrupts X6 |
 | `try_lock`, `lock_until`, `rw_locked`, arrays of locks | lock instructions with status, mode and register name | X8 |
 | `queue.chain` | one cell for each processor with the first block of a list | X28 |
-| X29 | faults of a run | a function or a block that runs twice and compares, or three times and votes, with its inputs read again, and its stack, return addresses and code under a check; the size of the tag of `.authenticated` and the probability at which a change passes | kernels under radiation or where neighbouring rows of memory are disturbed |
+| X29 | faults of a run | `@protected(.detect)` and `@protected(.correct)` on a function or a block: `f + 1` runs that agree, or `2f + 1` runs of which more than `f` agree, with the inputs read again, and stack, return addresses and code under a check; the size of the tag of `.authenticated` and the probability at which a change passes | kernels under radiation or where neighbouring rows of memory are disturbed |
 | `lock_when`, `wait_while`, `wake`; `published`, `readers.enter` | sleep and wake on a word; a grace period | X7; X9 |
 | `on start`, `on worker`, `start`, `wait` | `declare entry`, `declare domain`, `spawn st c d`, `join`, `stop`; a refused start is `st = 0` | core |
 | `per_context`; tasks, deques | a cell per context, whose guard is a check only; library code | core; library, with X2 and X7 |
@@ -6068,7 +6105,7 @@ parallel and is reused until the text or an interface it uses changes. All of it
 | Feature | Cost |
 |---|---|
 | ownership and borrows | `n` times the borrows alive at one time; one query for two indices of one array |
-| clauses | one condition for each goal, however many ways lead to it; each at most its `clause_steps`, a million unless the source says more |
+| clauses | one condition for each goal, however many ways lead to it; each at most its `clause_steps`, ten million unless the source says more |
 | loop invariants | the candidates of section 22.8, at most `v * t` for each loop, each removed at most once |
 | ranges and overflow; disjointness of passes and lanes | one bounded query for each operation that ranges leave open; one for each pair of accesses to one array in a phase |
 
