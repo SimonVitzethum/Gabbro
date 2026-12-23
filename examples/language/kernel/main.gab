@@ -28,20 +28,14 @@ static lines: locked[u64] = locked.new(0);
 
 fn first(handoff: boot.handoff, q: &mut cpu.quiet) -> never on arrival(.kernel, stack: 16384) {
     pages.begin(handoff.memory);
-    let stack = pages.allocate(STACK_PAGES) else { halt(q); }
-    let thread = launch.prepare(stack: stack) else { halt(q); }
+    let stack = pages.allocate(STACK_PAGES) else { cpu.stop(q); }
+    let thread = launch.prepare(stack: stack) else { cpu.stop(q); }
     timer.set(q, time.within(time.milliseconds(10)));
     cpu.begin(q, thread);
 }
 
 fn tick(q: &mut cpu.quiet) on interrupt(line: .timer, priority: 1) {
     timer.set(q, time.within(time.milliseconds(10)));
-}
-
-fn halt(q: &mut cpu.quiet) -> never {
-    loop {
-        cpu.wait_for_interrupt(q);
-    }
 }
 
 /// The first thread. Bytes become code only when every processor has confirmed, so loading needs interrupts on.
@@ -71,7 +65,7 @@ fn load(program: &[]u8) -> Program else OutOfMemory
 }
 
 fn panic() -> never {
-    with q = cpu.interrupts_off() { halt(q); }
+    with q = cpu.interrupts_off() { cpu.stop(q); }
 }
 
 fn run_program(program: Program) -> never {
@@ -100,7 +94,7 @@ fn run_program(program: Program) -> never {
 fn bury(old: ended, q: &mut cpu.quiet) { old.stack().free(); }
 
 fn keep(old: own[execution], q: &mut cpu.quiet) {
-    ready.mine_mut(q).add(old) else { halt(q); }
+    ready.mine_mut(q).add(old) else { cpu.stop(q); }
 }
 
 fn yield_processor() {

@@ -63,13 +63,7 @@ fn preempt(q: &mut cpu.quiet) on interrupt(line: .timer, priority: 1) {
 }
 
 fn enqueue(old: own[execution], q: &mut cpu.quiet) {
-    put(old) else full { stop(full.value, q); }
-}
-
-fn stop(kept: own[execution], q: &mut cpu.quiet) -> never {
-    loop {
-        cpu.wait_for_interrupt(q);
-    }
+    put(old) else { cpu.stop(q); }
 }
 
 /// Gives a new thread to the processors and wakes those that idle.

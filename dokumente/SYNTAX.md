@@ -624,6 +624,15 @@ or `T: floating`. A place of any type is exchanged with `place.replace(new)`, wh
 of type `optional[T]` with `place.take()`, which leaves `none`. So a linear value can leave a record or an array that
 stays.
 
+**Types that name a place.** `slot[nodes]` names a pool, `lent[Ring, nic, .shared]` and `region[L, nic]` a device. The
+name is that of a static or a declared entity, an immutable local, a parameter or an earlier field of the same record,
+and fields behind it; a guard stands for what it guards, so `n.insert(x)` behind `with n = nodes.lock()` gives a
+`slot[nodes]`. What is named stays: a pool, a device, a region, and a record or an array that holds one, is not
+assigned, not exchanged by `replace`, and no type parameter behind `&mut` stands for it [`place-named`]. It moves only
+by its name, out of a local or a field of one, and together with all that names it, into a record whose fields say the
+same. What an `optional` or another union holds has a name only inside its `match`, so an `optional[Card]` is emptied by
+`take` like any other. Therefore a slot needs no test, and a loan never outlives the device that holds it.
+
 ### 6.5 Unions and `match`
 
 ```gabbro
@@ -1183,13 +1192,16 @@ the block.
 |---|---|
 | `for i in a ..< b { }` | once per integer; `a ..= b` includes `b` |
 | `for x in &a { }`, `for x in &mut a { }` | once per element of the array or slice, `x` a borrow of it; a variable that is a borrow already is named alone, `for x in xs` |
-| `for x in it { }` | until `it.next()` returns `none`, for a type that implements `Sequence`, whose `left()` falls; a linear `it` is consumed by the loop, which then is left at its end only, by no `break`, `return` or `?` [`value-leaked`]. The library has two of its own: `passes[T]` gives a borrow of each `T`, as `simd.chunks(xs)` does, `drain[T]` is linear and gives each `T` itself |
+| `for x in xs { }`, `xs` an array or the owner of one | once per element, and `x` is the element itself; an owner frees its memory at the end |
+| `for x in it { }` | until `it.next()` returns `none`, for a type that implements `Sequence`, whose `left()` falls. The library has two of its own: `passes[T]` gives a borrow of each `T`, as `simd.chunks(xs)` does, `drain[T]` is linear and gives each `T` itself |
 | `while c { }` | while `c` holds |
 | `loop { }` | until `break` or `return` |
 
-The bounds of a `for` are evaluated once. Every loop ends: a `for` does; a `while` or `loop` needs a measure, inferred
-or written with `decreases` [`no-measure`]. Where the end depends on something outside the program, the loop has a
-bound, tested at run time, and an `else` for the case that it is used up:
+The bounds of a `for` are evaluated once. A source that is linear, `for area in areas { area.free(); }` with `areas:
+own[[]own[pages]]`, is consumed by the loop, which then is left at its end only, by no `break`, `return` or `?`
+[`value-leaked`]. Every loop ends: a `for` does; a `while` or `loop` needs a measure, inferred or written with
+`decreases` [`no-measure`]. Where the end depends on something outside the program, the loop has a bound, tested at run
+time, and an `else` for the case that it is used up:
 
 ```gabbro statements
 while !flag.load(.acquire) bounded 1000 {
@@ -1338,7 +1350,8 @@ pub fn arena.reset(self: &mut Self) ensures self.count == 0;
 
 `pool[T, N]` holds up to `N` objects at fixed places. Two kinds of reference exist:
 
-- `slot[P]` is the owner of one place of the pool `P` (a static or a field). It is linear, so `P[s]` needs no test.
+- `slot[P]` is the owner of one place of the pool `P`. It is linear and its pool stays (section 6.4), so `P[s]` needs no
+  test.
 - `handle[P]` is a number with a generation, copied freely, maybe stale. A place whose generations are used up is lost.
 
 A slot or handle used with another pool is refused [`wrong-pool`]. Without removals an array is enough.
@@ -3268,8 +3281,7 @@ pub fn Packets.receive(self: &mut Packets, target: &mut List[u8], until: deadlin
 
 Every operation that may wait takes `until:`, a `deadline`, which is passed on as a value and not renewed at every
 level. A deadline is a name for a moment: it has no `==` and no order and does not cross to a party [`type-mismatch`],
-[`outside-type`]; section 13.1 says who learns what from it. Work that comes back every period does not drift: `next =
-next.plus(period); time.sleep_until(next);`.
+[`outside-type`]; section 13.1 says who learns what from it. 
 
 **An `instant`** is a reading of the clock, for programs that measure. Instants are compared, `time.between(a, b)` is
 the time from one to the other, and `d.read()` tells which one a deadline names, as a wheel of timers needs. `time.now`
@@ -3295,8 +3307,38 @@ and at least `share` hundredths of each period. The sum of the shares of a proce
 | `} else {`, `}`; an instruction, also one that waits; clauses | 1; 1, without the time it waits; 0 |
 
 The `costs` of a kernel are the steps of one lane, those of a batch what the processor does to record it. How long one
-step takes at most is a duration row of the target. `on worker(..., period: p, deadline: d)` declares a periodic entry;
-the checker decides from `costs` that every deadline is met [`deadline-unmet`].
+step takes at most is a duration row of the target.
+
+**Work that comes back every period** is a loop, so what one pass leaves for the next is a local. The next moment is
+counted from the last one and not from now, so it does not drift, and a pass that was late is made up for at once:
+
+```gabbro
+use std.time;
+
+declare control: domain(level: .public, memory: 1 << 16, share: 20);
+
+layout Motor { position: register[u32, .read] at 0; power: register[u32, .write] at 4; }
+interface Axis { declare motor: device[Motor]; }
+declare axis: platform[Axis];
+
+fn steer(goal: u32) -> never on worker(domain: control, count: 1, endless: true) {
+    let period = time.milliseconds(1);
+    let mut power: u32 = 0;
+    let mut next = time.within(period);
+    loop {
+        time.sleep_until(next);
+        next = next.plus(period);
+        with time.limit(time.microseconds(50)) {
+            let position = axis.motor.position.read();
+            power = power -| position / 16 +| goal / 16;
+            axis.motor.power.write(power);
+        } else { axis.motor.power.write(0); }
+    }
+}
+```
+
+When a pass begins is up to the scheduler, which orders threads and promises no time. What must happen within a fixed
+time after a tick is the handler of a timer line with `period:` and `deadline:` (section 16.3).
 
 ```gabbro
 // std/time.gab
@@ -3447,7 +3489,8 @@ pub fn space.refresh(self: &space) uses wait processors costs 1600 + 400 * cpu.c
 @fresh pub fn space.another(self: &space) -> own[space];
 /// The first table, under a sleeping lock.
 @guard pub fn space.tables(self: &space) -> &mut translation.table from self uses wait;
-/// Ends an owner; the last one only when no loan, entry, `stale`, processor or device uses the space any more.
+/// Ends an owner; the last one only when no loan, entry, `stale` or device needs the space, and no processor has it
+/// activated or runs a program in it.
 @ends pub fn space.free(self: own[space]) -> unit else Rejected[own[space]] costs 2400;
 // std/translation.gab
 pub record NoTable;
@@ -3731,10 +3774,11 @@ implementation with priorities that rise by waiting; [kernel/threads.gab](../exa
 another.
 
 **Fixed priorities** are the other interface, `declare threads: driver[thread.PriorityScheduler](queues);`. It promises
-one thing: `next` gives the ready thread of the highest priority, and among equals the one that came first. The clauses
-follow one thread `n` at its place `p`, as above: `ahead(p)` counts the threads that go before it, `add` of another
-raises it only for one of higher priority, and `next` lowers it. A thread below is promised nothing; that it never runs
-is what the program says by its priorities, and no error. Two rules keep others from waiting on it without an end:
+one thing: `next` gives the ready thread of the highest priority, and among equals the one that came first. A thread
+waits with its `level`, the priority, and its `turn`; one that is added has a later turn than all that wait, only
+`raise` changes a level, and whoever has a thread before it still waits after `next`. A thread below is promised
+nothing; that it never runs is what the program says by its priorities, and no error. Two rules keep others from waiting
+on it without an end:
 
 - Who holds a `locked` value or is joined by `wait` *inherits* the highest priority of those that wait for it, until it
   releases or ends; the library moves it by `raise`. A section of readers is not interrupted by another thread.
@@ -3761,7 +3805,7 @@ fn begin_to_steer(stack: own[pages], q: &mut cpu.quiet) -> unit else Failed {
 ```
 
 A program names one of the two interfaces, so it has fair threads or fixed priorities. In both, work that must be done
-by a certain time is a periodic entry with a deadline (section 15) or an interrupt.
+by a certain time is a handler with a `deadline:` (section 16.3).
 
 **Threads without a kernel.** The same values serve user-space fibres: `fiber.switch::[then](next)` and
 `fiber.finish::[then](next)` in a context of a hosted program. A fibre may continue in another context.
@@ -3790,42 +3834,31 @@ pub fn execution.set_priority(self: &mut execution, priority: u8);
 @field pub fn execution.priority(self: &execution) -> u8;
 pub interface PriorityScheduler {
     fn holds(self: &Self, place: usize, number: u64) -> bool;
-    /// How many waiting threads go before the one at `place`, and its priority.
-    fn ahead(self: &Self, place: usize) -> usize;
     fn level(self: &Self, place: usize) -> u8;
-    /// The highest priority that waits, plus 1; 0 where none does.
-    fn highest(self: &Self) -> usize;
+    /// Among threads of one priority the lower turn goes first.
+    fn turn(self: &Self, place: usize) -> u64;
     fn add[P: usize, N: u64](self: &mut Self, thread: own[execution]) -> usize else Rejected[own[execution]]
         ensures self.holds(result, old(thread.number)) && self.level(result) == old(thread.priority)
-        ensures self.highest() == old(self.highest()).max(old(thread.priority) as usize + 1)
         ensures old(self.holds(P, N)) ==> self.holds(P, N) && self.level(P) == old(self.level(P))
-        ensures old(self.holds(P, N)) && old(thread.priority) <= old(self.level(P)) ==> self.ahead(P)
-            == old(self.ahead(P))
-        ensures else self.highest() == old(self.highest())
-        ensures else old(self.holds(P, N)) ==> self.holds(P, N) && self.ahead(P) == old(self.ahead(P));
-    fn next[P: usize, N: u64](self: &mut Self) -> optional[own[execution]]
-        ensures thread.level_of(&result) == old(self.highest()) && self.highest() <= old(self.highest())
-        ensures old(self.holds(P, N)) ==> thread.is(&result, N) || self.holds(P, N)
-            && self.level(P) == old(self.level(P)) && self.ahead(P) < old(self.ahead(P));
-    /// Gives the waiting thread `number` at least this priority, behind those that have it.
+            && self.turn(P) == old(self.turn(P)) && self.turn(P) < self.turn(result)
+        ensures else old(self.holds(P, N)) ==> self.holds(P, N) && self.level(P) == old(self.level(P))
+            && self.turn(P) == old(self.turn(P));
+    fn next[P: usize, N: u64, Q: usize, M: u64](self: &mut Self) -> optional[own[execution]]
+        ensures old(self.holds(P, N)) ==> thread.is(&result, N) || result.is_some() && self.holds(P, N)
+            && self.level(P) == old(self.level(P)) && self.turn(P) == old(self.turn(P))
+        ensures old(self.holds(P, N) && self.holds(Q, M) && (self.level(P) < self.level(Q)
+            || self.level(P) == self.level(Q) && self.turn(Q) < self.turn(P))) ==> self.holds(P, N);
+    /// Gives the waiting thread `number` at least this priority; its turn stays.
     fn raise[P: usize, N: u64](self: &mut Self, number: u64, priority: u8)
-        ensures old(self.holds(P, number)) ==> self.level(P) == old(self.level(P)).max(priority)
-        ensures old(self.holds(P, N)) ==> self.holds(P, N) && self.level(P) >= old(self.level(P))
-        ensures old(self.holds(P, N)) && (N == number || priority <= old(self.level(P))) ==> self.ahead(P)
-            <= old(self.ahead(P))
-        ensures self.highest() >= old(self.highest())
-        ensures self.highest() <= old(self.highest()).max(priority as usize + 1);
-}
-pub fn level_of(x: &optional[own[execution]]) -> usize {
-    let .some(t) = x else { return 0; }
-    return t.priority as usize + 1;
+        ensures old(self.holds(P, N)) ==> self.holds(P, N) && self.turn(P) == old(self.turn(P))
+        ensures old(self.holds(P, N)) && N != number ==> self.level(P) == old(self.level(P))
+        ensures old(self.holds(P, number)) ==> self.level(P) == old(self.level(P)).max(priority);
 }
 pub fn priority_queue_empty[N: usize]() -> priority_queue[N];
 implement[N: usize] PriorityScheduler for priority_queue[N] {
     fn holds(self: &Self, place: usize, number: u64) -> bool;
-    fn ahead(self: &Self, place: usize) -> usize;
     fn level(self: &Self, place: usize) -> u8;
-    fn highest(self: &Self) -> usize;
+    fn turn(self: &Self, place: usize) -> u64;
     fn add(self: &mut Self, thread: own[execution]) -> usize else Rejected[own[execution]];
     fn next(self: &mut Self) -> optional[own[execution]];
     fn raise(self: &mut Self, number: u64, priority: u8);
@@ -3857,10 +3890,12 @@ pub fn ended.stack(self: ended) -> own[pages];
 ### 16.6 User programs
 
 `user.run(&mut state, &space) -> user.exit` lowers the privilege and runs, translating by the space, until the program
-calls, faults or is interrupted. A call has a number and six word arguments; `set_result` stores the answer and steps
-past the call. A fault tells the address, whether it was a read, write or execution, and whether the place was mapped,
-which is what copy on write, growing stacks and loading on demand need; after the mapping `run` repeats the instruction.
-`match user.run(&mut state, &space)` has an arm for each ([kernel/main.gab](../examples/language/kernel/main.gab)).
+calls, faults or is interrupted. Once it has returned, the processor uses the space no more; what its translation cache
+still holds serves the next `run` and is dropped before the space is freed. A call has a number and six word arguments;
+`set_result` stores the answer and steps past the call. A fault tells the address, whether it was a read, write or
+execution, and whether the place was mapped, which is what copy on write, growing stacks and loading on demand need;
+after the mapping `run` repeats the instruction. `match user.run(&mut state, &space)` has an arm for each
+([kernel/main.gab](../examples/language/kernel/main.gab)).
 
 The vectors and floats of a user program stay in the processor until another state runs or code of the kernel computes
 with such numbers; only then they are exchanged, at the next `run` or at the start of that code, whose cost this is.
@@ -4056,7 +4091,7 @@ pub fn pages.into_block(self: own[pages], unit: usize) -> own[block]
 | processors of several kinds | `has:` of the platform lists what all of them can do. What some can do stands behind a question that a `cpu.steady` keeps true: `with s = cpu.preemption_off() { if cpu.has_here(&s, .matrix_unit) { ... } }` [`capability-missing`] |
 | processors that leave | the program moves the threads of the processor's queue and routes its lines elsewhere, `cpu.stop(q)` ends it, `cpu.stopped(n)` tells, `cpu.start(n)` brings it back |
 | clocks that disagree | a `deadline` and an `instant` need the promise `.monotonic_clock`, which covers all processors; without it there is `cpu.ticks(s)`, the counter of this processor, which means nothing on another |
-| a watchdog | a driver of the program that its device resets the machine without; a periodic entry with a `deadline` serves it. A reset is for the program a loss of power, which can come at any time (section 10.6) |
+| a watchdog | a driver of the program that its device resets the machine without; a loop with a period (section 15) serves it. A reset is for the program a loss of power, which can come at any time (section 10.6) |
 | addresses of another width, other page sizes | `target.address_bits`, `pages.size()`; limits follow from them |
 
 ```gabbro
@@ -4110,11 +4145,9 @@ stands before the device, and the text of a driver is one for all boards.
 address that a table of the firmware tells. Both give only devices that a unit stands before or whose transfers the
 library can switch off at the bus; any other needs a declaration.
 
-The name of the device, an immutable local, a parameter or an earlier field of the same record, stands as the holder in
-the types that depend on it. In a layout `self` is the device: the one with these registers, or, in a layout for memory,
-the holder of the loan through which it is seen. A name that a type mentions is not moved away alone: the device and its
-loans move together into a record whose fields say the same, and a second card is another name, so its loans fit no
-register of the first [`type-mismatch`].
+The name of the device stands as the holder in the types that depend on it (section 6.4). In a layout `self` is the
+device: the one with these registers, or, in a layout for memory, the holder of the loan through which it is seen. A
+second card is another name, so its loans fit no register of the first [`type-mismatch`].
 
 **Several windows.** Further registers of a device, in another window or at a place that it tells, are a
 `window.region[L, d]`, `let rings = found.region::[Rings](&mut w, base + offset)`. It has the operations of a device,
@@ -5673,7 +5706,7 @@ bounds, the bits of the type plus one, as in `find` of section 7.1 and in
 
 An endless loop or a callee without a bound has none. That is refused only where one is owed: a written `costs`
 [`ensures-unproven`], a spinning lock [`hold-too-long`], a `time.limit` or interrupt handler [`time-unprovable`], a
-period [`deadline-unmet`].
+`deadline:` of a handler [`deadline-unmet`].
 
 **Private functions.** `uses` and `needs` are computed from the body, bottom-up. `requires` is the conjunction of the
 conditions of the partial operations of the body that are not proven there and that can be written over the parameters
@@ -5767,7 +5800,7 @@ no other instruction depends on it; the checker reads it, the compiler erases it
 | `tag`, `verify`, `seal`, `open`, `wrap`, `hash`; `signed_question` | `mac` with the number of the context in `purpose`, `ctEq`, `crypto`, `wrap`, `hash` | core |
 | erasure; `random`; `time.now`; single cipher rounds | `erase`; `declare random` and its question; `clock`; code on words | core; the rounds over X3 |
 | `durable`, `persist` | `declare durable`, `recover`, `persist` | core for whole cells and equalities or orders of words, X15 beyond |
-| `time.limit`, periodic entries | `clock`, the row `bounded`, `declare budget` | core; the interrupt part X6 |
+| `time.limit`, `share` | `clock`, the row `bounded`, `declare budget` | core; the interrupt part X6 |
 | `cpu.switch_domain` | `switchDomain`, `declare switch`; `flushTiming` for isolated domains | core |
 | `translation.table`: `.leaving`, `take`, `stale.invalidate`, `set_leaf` | an entry as a value; a processor may use the old one until it has confirmed | X24; `lend` and `take_back` are core |
 | `set_code_leaf`, a loan for `.execute` | cells with the executable flag; a processor may run the old bytes until it has confirmed | X24, X5 |
@@ -6190,6 +6223,7 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `value-leaked` | a linear value that a path does not consume | consume it on that way: `free`, `take_back`, `wait`, or return it |
 | `made-twice` | a writer or a durable region that a second place of the program makes | make it once, in the first value of its static |
 | `wrong-pool` | a slot or handle used with another pool | the pool that made it |
+| `place-named` | a pool, a device or a region that is assigned, exchanged or given behind `&mut` for a type parameter, alone or in a record | empty it by its own operations; keep it in an `optional` |
 | `memory-kind` | a memory kind that the pages or the target cannot have | a loan for `.read_write`, or no atomic in the type |
 | `not-page-memory` | memory offered to a device, space or guest that is not whole pages | `pages.allocate_slice` or `allocate_value` |
 | `instance-limit` | more or deeper generic instances than declared | a parameter of a type `dyn I`, or a larger `instances:` |
@@ -6241,7 +6275,7 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `time-unprovable` | a time limit that does not follow from the rows of the target, or an interrupt handler without a bound | a bound for each loop, less work, or a larger limit |
 | `budget-exceeded` | shares or memory of domains above what the platform or a stage has | smaller shares, less memory |
 | `memory-needed` | a domain of the first stage whose `memory` is less than its arrays take in whole pages | the number of words that the message gives |
-| `deadline-unmet` | a periodic entry or a handler that may miss its deadline | less work in the entry, a longer `deadline:`, or a `period:` at the lines above it |
+| `deadline-unmet` | a handler that may miss its deadline | less work in the handler, a longer `deadline:`, or a `period:` at the lines above it |
 | `image-too-large` | an item that does not fit the format or place of its image | another `base:`, format or place |
 | `text-too-long` | a program of the first stage whose core text or depth is over its limit | a shorter program |
 | `rights-unsupported` | rights that the translation of the target cannot express | another right for that target |
