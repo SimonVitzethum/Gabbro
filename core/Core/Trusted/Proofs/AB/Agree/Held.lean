@@ -15,7 +15,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- The step makes the context `c` lose the handle `cap` from its list. -/
 def LosesStep (r : Step) (c : Ctx) (cap : Cap) : Prop :=
@@ -136,7 +136,7 @@ theorem apply_held_keep (s : State) (r : Step) (hr : ∀ snap : Snap, r ≠ .res
 
 /-- A step that makes a context lose a handle is read as an event by which B sees it lose it. -/
 theorem loses_read {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {cap : Cap} (hk : k < run.length)
-    (h : LosesStep run[k] c cap) : (readX dom dR run).Loses c (toHandle cap) k := by
+    (h : LosesStep run[k] c cap) : (readX dom dR ua run).Loses c (toHandle cap) k := by
   have hr : run[k]? = some run[k] := List.getElem?_eq_getElem hk
   rcases h with ⟨d, shp, he⟩ | ⟨d, a, shp, he, _⟩ | ⟨_shp, he⟩ | ⟨via, _shp, he, hloc, hgen⟩ | ⟨_shp, he⟩ | ⟨_shp, he⟩ | he | he | he | ⟨c₀, _shp, he⟩ | ⟨d, _shp, he⟩ <;> rw [he] at hr
   · exact Or.inr (Or.inl ⟨d, shp, ev_of_run hr⟩)
@@ -155,7 +155,7 @@ theorem loses_read {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {cap :
     lose it in between. -/
 theorem held_stays {dom : Ctx → Domain} {run : Run} {s i : Nat} {c : Ctx} {cap : Cap}
     (hres : ∀ snap : Snap, Step.restore snap ∉ run)
-    (hnl : ∀ k, s < k → k < i → ¬ (readX dom dR run).Loses c (toHandle cap) k) (hi : i ≤ run.length) :
+    (hnl : ∀ k, s < k → k < i → ¬ (readX dom dR ua run).Loses c (toHandle cap) k) (hi : i ≤ run.length) :
     ∀ d, s + 1 + d ≤ i → cap ∈ ((State.empty dom dR).after (run.take (s + 1))).held c →
       cap ∈ ((State.empty dom dR).after (run.take (s + 1 + d))).held c := by
   intro d
@@ -171,9 +171,9 @@ theorem held_stays {dom : Ctx → Domain} {run : Run} {s i : Nat} {c : Ctx} {cap
 
 /-- Every later event of the context a handle was given to happens after the giving. -/
 theorem gives_before {dom : Ctx → Domain} {run : Run} {c : Ctx} {h : Handle} {s k : Nat} {e' : Ev}
-    (hg : (readX dom dR run).Gives c h s) (hsk : s < k)
-    (hek : (readX dom dR run).event k = some e') (hck : e'.ctx = c) (hfk : e'.ofHw = false) :
-    Hb (readX dom dR run) s k := by
+    (hg : (readX dom dR ua run).Gives c h s) (hsk : s < k)
+    (hek : (readX dom dR ua run).event k = some e') (hck : e'.ctx = c) (hfk : e'.ofHw = false) :
+    Hb (readX dom dR ua run) s k := by
   rcases hg with ⟨_, _, _, _, _, _, _, shp, hes, _⟩ | ⟨_, _, _, _, _, _, _, shp, _, hes, _⟩ | ⟨d, a, shp2, hes⟩ |
     ⟨d, shp2, hes⟩ | ⟨h0, _, hes, _, _⟩ | ⟨c3, hs3, _shp, hes, _, _⟩
   · exact Hb.po ⟨hsk, _, _, hes, hek, hck.symm, rfl, hfk⟩
@@ -185,11 +185,11 @@ theorem gives_before {dom : Ctx → Domain} {run : Run} {c : Ctx} {h : Handle} {
 
 /-- A later forced exit of the context a handle was given to happens after the giving. -/
 theorem gives_forced {dom : Ctx → Domain} {run : Run} {c c₀ : Ctx} {h : Handle} {hs : List Handle} {s k shp : Nat}
-    (hg : (readX dom dR run).Gives c h s) (hsk : s < k)
-    (hek : (readX dom dR run).event k = some (.preempt c₀ c hs shp)) : Hb (readX dom dR run) s k := by
-  have fin : ∀ e, (readX dom dR run).event s = some e →
+    (hg : (readX dom dR ua run).Gives c h s) (hsk : s < k)
+    (hek : (readX dom dR ua run).event k = some (.preempt c₀ c hs shp)) : Hb (readX dom dR ua run) s k := by
+  have fin : ∀ e, (readX dom dR ua run).event s = some e →
       ((e.ctx = c ∧ e.ofHw = false) ∨ (∃ c₁ h1 a1 shp1, e = .grant c₁ c h1 a1 shp1) ∨
-        ∃ c₁ h1 shp1, e = .share c₁ c h1 shp1) → Hb (readX dom dR run) s k := fun e hes hc =>
+        ∃ c₁ h1 shp1, e = .share c₁ c h1 shp1) → Hb (readX dom dR ua run) s k := fun e hes hc =>
     Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hsk, Or.inl ⟨c₀, c, hs, e, shp, hek, hes, hc⟩⟩)))))
   rcases hg with ⟨_, _, _, _, _, _, _, shp, hes, _⟩ | ⟨_, _, _, _, _, _, _, shp, _, hes, _⟩ | ⟨d, a, shp2, hes⟩ |
     ⟨d, shp2, hes⟩ | ⟨h0, _, hes, _, _⟩ | ⟨c3, hs3, _shp, hes, _, _⟩
@@ -204,13 +204,13 @@ theorem gives_forced {dom : Ctx → Domain} {run : Run} {c c₀ : Ctx} {h : Hand
     events of the context before `i` happen before `i` and the context has not ended there, or every forced exit of it
     before `i` happens before `i`. -/
 theorem kept_between {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {s i : Nat} {c : Ctx} {h : Handle} (hil : i < run.length) (hg : (readX dom dR run).Gives c h s) (hsi' : s < i)
-    (hnl : ∀ l, Hb (readX dom dR run) s l → Hb (readX dom dR run) l i → ¬ (readX dom dR run).Loses c h l)
-    (hown : ∀ k e', k < i → (readX dom dR run).event k = some e' → e'.ctx = c → e'.ofHw = false →
-      Hb (readX dom dR run) k i)
+    {s i : Nat} {c : Ctx} {h : Handle} (hil : i < run.length) (hg : (readX dom dR ua run).Gives c h s) (hsi' : s < i)
+    (hnl : ∀ l, Hb (readX dom dR ua run) s l → Hb (readX dom dR ua run) l i → ¬ (readX dom dR ua run).Loses c h l)
+    (hown : ∀ k e', k < i → (readX dom dR ua run).event k = some e' → e'.ctx = c → e'.ofHw = false →
+      Hb (readX dom dR ua run) k i)
     (hnend : ((State.empty dom dR).after (run.take i)).ended c = false ∨ ∀ k c₀ hs shp, k < i →
-      (readX dom dR run).event k = some (.preempt c₀ c hs shp) → Hb (readX dom dR run) k i) :
-    ∀ k, s < k → k < i → ¬ (readX dom dR run).Loses c h k := by
+      (readX dom dR ua run).event k = some (.preempt c₀ c hs shp) → Hb (readX dom dR ua run) k i) :
+    ∀ k, s < k → k < i → ¬ (readX dom dR ua run).Loses c h k := by
   intro k h1 h2 hlos
   have hsr : ((readRun (State.empty dom dR) [] run)[s]?).isSome = true :=
     isSome_of_lt (by rw [readRun_length]; simp only [List.length_nil]; omega)
@@ -243,7 +243,7 @@ theorem kept_between {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
 
 /-- A handle B finds given to `c` at an event is in A's list of `c`'s handles right after it. -/
 theorem gives_to_held {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {s : Nat} {c : Ctx} {h : Handle} (hsl : s < run.length) (hg : (readX dom dR run).Gives c h s) :
+    {s : Nat} {c : Ctx} {h : Handle} (hsl : s < run.length) (hg : (readX dom dR ua run).Gives c h s) :
     ∃ cap, cap ∈ ((State.empty dom dR).after (run.take (s + 1))).held c ∧ toHandle cap = h := by
   have finish : ∀ cap, toHandle cap = h → cap ∈ ((State.empty dom dR).after (run.take (s + 1))).held c →
       ∃ cap, cap ∈ ((State.empty dom dR).after (run.take (s + 1))).held c ∧ toHandle cap = h :=
@@ -310,14 +310,14 @@ theorem gives_to_held {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
 
 /-- A handle B finds held by `c` at an event of `c` is in A's list of `c`'s handles there. -/
 theorem holds_to_held {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {i : Nat} {c : Ctx} {h : Handle} {e : Ev} (he : (readX dom dR run).event i = some e) (hctx : e.ctx = c)
-    (hhw : e.ofHw = false) (hh : (readX dom dR run).Holds c h i)
+    {i : Nat} {c : Ctx} {h : Handle} {e : Ev} (he : (readX dom dR ua run).event i = some e) (hctx : e.ctx = c)
+    (hhw : e.ofHw = false) (hh : (readX dom dR ua run).Holds c h i)
     (hnend : ((State.empty dom dR).after (run.take i)).ended c = false) :
     ∃ cap, cap ∈ ((State.empty dom dR).after (run.take i)).held c ∧ toHandle cap = h := by
   obtain ⟨s, hsi, hg, hnl⟩ := hh
   have hsi' := hR.hb _ _ hsi
   have hil : i < run.length := (reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)).1
-  have hnl' : ∀ cap, toHandle cap = h → ∀ k, s < k → k < i → ¬ (readX dom dR run).Loses c (toHandle cap) k := by
+  have hnl' : ∀ cap, toHandle cap = h → ∀ k, s < k → k < i → ¬ (readX dom dR ua run).Loses c (toHandle cap) k := by
     intro cap hcap
     rw [hcap]
     exact kept_between hR hil hg hsi' hnl

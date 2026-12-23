@@ -13,11 +13,11 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- The event the reading gives a step of the run. -/
 theorem ev_of_run {dom : Ctx → Domain} {run : Run} {k : Nat} {r : Step} (h : run[k]? = some r) :
-    (readX dom dR run).event k = some (readStep ((State.empty dom dR).after (run.take k))
+    (readX dom dR ua run).event k = some (readStep ((State.empty dom dR).after (run.take k))
       (readRun (State.empty dom dR) [] (run.take k)) r) :=
   reading_at_step h
 
@@ -109,7 +109,7 @@ theorem freeAlloc_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
     (hJ : (run[j]?).bind Step.allocExtent = some (b, s)) (hai : a < i)
     (ha : (run[a]?).bind Step.allocExtent = some (cap.loc, asz))
     (hno : ∀ k, a < k → k < i → ∀ sz, (run[k]?).bind Step.allocExtent ≠ some (cap.loc, sz))
-    (h1 : b < cap.loc + asz) (h2 : cap.loc < b + s) : Hb (readX dom dR run) i j := by
+    (h1 : b < cap.loc + asz) (h2 : cap.loc < b + s) : Hb (readX dom dR ua run) i j := by
   have hil : i < run.length := (List.getElem?_eq_some_iff.mp hI).1
   have hms := allSteps_at hR.guar.memorySafe hil
   rw [List.getElem?_eq_getElem hil] at hI
@@ -129,7 +129,7 @@ theorem freeAlloc_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
     | alloc c' b' sz' label kind purpose dur layout exec shp =>
       have ha' : (b', sz') = (cap.loc, asz) := Option.some.inj ha
       injection ha' with hb' hs'
-      have heA : (readX dom dR run).event a = some (.alloc c' b' sz'
+      have heA : (readX dom dR ua run).event a = some (.alloc c' b' sz'
           ((((State.empty dom dR).after (run.take a)).cells b').elim 0 fun cell => cell.gen + 1)
           (((State.empty dom dR).after (run.take a)).dom c') label (toCellKind kind exec) purpose dur layout shp) :=
         ev_of_run hra
@@ -145,8 +145,8 @@ theorem freeAlloc_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
           rw [← hb2] at h1
           rw [← hb2, ← hs2] at h2
           refine Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-            ⟨c, toHandle cap, d, asz, a, _, c2, b2, s2, _, _, _, _, _, _, _, ev_of_run hI', hai,
-              ⟨c', _, _, _, _, _, _, _, Or.inl heA, ?_⟩, _, Or.inl (ev_of_run hrj), h1, h2⟩))))⟩))
+            ⟨c, toHandle cap, d, asz, a, _, c2, b2, s2, _, _, _, _, _, _, _, ev_of_run (ua := ua) hI', hai,
+              ⟨c', _, _, _, _, _, _, _, Or.inl heA, ?_⟩, _, Or.inl (ev_of_run (ua := ua) hrj), h1, h2⟩))))⟩))
           intro a' c'' sz'' o'' l'' k'' p'' d'' shp'' ly'' haa' hai'
           refine ⟨fun heq' => ?_, fun content heq' => ?_⟩
           · have ha'l : a' < run.length := (reading_at heq').1
@@ -187,8 +187,8 @@ theorem freeAlloc_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
           rw [← hb2] at h1
           rw [← hb2, ← hs2] at h2
           refine Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-            ⟨c, toHandle cap, d, asz, a, _, c2, b2, s2, _, _, _, _, _, _, _, ev_of_run hI', hai,
-              ⟨c', _, _, _, _, _, _, _, Or.inl heA, ?_⟩, _, Or.inr ⟨content2, ev_of_run hrj⟩, h1, h2⟩))))⟩))
+            ⟨c, toHandle cap, d, asz, a, _, c2, b2, s2, _, _, _, _, _, _, _, ev_of_run (ua := ua) hI', hai,
+              ⟨c', _, _, _, _, _, _, _, Or.inl heA, ?_⟩, _, Or.inr ⟨content2, ev_of_run (ua := ua) hrj⟩, h1, h2⟩))))⟩))
           intro a' c'' sz'' o'' l'' k'' p'' d'' shp'' ly'' haa' hai'
           refine ⟨fun heq' => ?_, fun content heq' => ?_⟩
           · have ha'l : a' < run.length := (reading_at heq').1
@@ -227,7 +227,7 @@ theorem freeAlloc_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
     | allocFresh c' b' sz' label kind purpose dur layout exec shp content =>
       have ha' : (b', sz') = (cap.loc, asz) := Option.some.inj ha
       injection ha' with hb' hs'
-      have heA : (readX dom dR run).event a = some (.allocFresh c' b' sz'
+      have heA : (readX dom dR ua run).event a = some (.allocFresh c' b' sz'
           ((((State.empty dom dR).after (run.take a)).cells b').elim 0 fun cell => cell.gen + 1)
           (((State.empty dom dR).after (run.take a)).dom c') label (toCellKind kind exec) purpose dur layout shp content) :=
         ev_of_run hra
@@ -243,8 +243,8 @@ theorem freeAlloc_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
           rw [← hb2] at h1
           rw [← hb2, ← hs2] at h2
           refine Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-            ⟨c, toHandle cap, d, asz, a, _, c2, b2, s2, _, _, _, _, _, _, _, ev_of_run hI', hai,
-              ⟨c', _, _, _, _, _, _, _, Or.inr ⟨content, heA⟩, ?_⟩, _, Or.inl (ev_of_run hrj), h1, h2⟩))))⟩))
+            ⟨c, toHandle cap, d, asz, a, _, c2, b2, s2, _, _, _, _, _, _, _, ev_of_run (ua := ua) hI', hai,
+              ⟨c', _, _, _, _, _, _, _, Or.inr ⟨content, heA⟩, ?_⟩, _, Or.inl (ev_of_run (ua := ua) hrj), h1, h2⟩))))⟩))
           intro a' c'' sz'' o'' l'' k'' p'' d'' shp'' ly'' haa' hai'
           refine ⟨fun heq' => ?_, fun content heq' => ?_⟩
           · have ha'l : a' < run.length := (reading_at heq').1
@@ -285,8 +285,8 @@ theorem freeAlloc_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
           rw [← hb2] at h1
           rw [← hb2, ← hs2] at h2
           refine Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-            ⟨c, toHandle cap, d, asz, a, _, c2, b2, s2, _, _, _, _, _, _, _, ev_of_run hI', hai,
-              ⟨c', _, _, _, _, _, _, _, Or.inr ⟨content, heA⟩, ?_⟩, _, Or.inr ⟨content2, ev_of_run hrj⟩, h1, h2⟩))))⟩))
+            ⟨c, toHandle cap, d, asz, a, _, c2, b2, s2, _, _, _, _, _, _, _, ev_of_run (ua := ua) hI', hai,
+              ⟨c', _, _, _, _, _, _, _, Or.inr ⟨content, heA⟩, ?_⟩, _, Or.inr ⟨content2, ev_of_run (ua := ua) hrj⟩, h1, h2⟩))))⟩))
           intro a' c'' sz'' o'' l'' k'' p'' d'' shp'' ly'' haa' hai'
           refine ⟨fun heq' => ?_, fun content heq' => ?_⟩
           · have ha'l : a' < run.length := (reading_at heq').1

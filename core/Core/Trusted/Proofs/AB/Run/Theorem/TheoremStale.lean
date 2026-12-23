@@ -15,7 +15,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- Layout fact at an outside access/write step, from memory safety (the cell at the handle's
     base at index `n` is live, has this generation and slot layout at `ev.loc`). -/
@@ -36,7 +36,7 @@ theorem stale_of_devCache {hw : Hw} {dom : Ctx → Domain} {run : Run} {n : Nat}
     (hres : ∀ snap : Snap, Step.restore snap ∉ run) (hle : n ≤ run.length)
     (hio : hw.iommuFlushOnRevoke = false)
     (hcache : (o, hnd.loc, hnd.gen, sz) ∈ ((State.empty dom dR).after (run.take n)).devCache) :
-    (readX dom dR run).StaleBefore hw o (toHandle hnd) n := by
+    (readX dom dR ua run).StaleBefore hw o (toHandle hnd) n := by
   obtain ⟨r, _, c', via', cellU, hrlt, hstep, hloc', hgen', hcellU, hgenU, hszU, -, -, hfree,
     hnocr⟩ :=
     devCache_mem_revoke hres (run := run) n hle o hnd.loc hnd.gen sz hcache
@@ -93,22 +93,22 @@ theorem confined_transport {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
     (hout : decl.outside o = true)
     (hmem : LayoutAt dR dom run n hnd ev)
     (hconfA : ConfinedA hw ((State.empty dom dR).after (run.take n)) o hnd ev) :
-    ((readX dom dR run).Holds o (toHandle hnd) n ∨
-      (readX dom dR run).StaleBefore hw o (toHandle hnd) n) ∧
+    ((readX dom dR ua run).Holds o (toHandle hnd) n ∨
+      (readX dom dR ua run).StaleBefore hw o (toHandle hnd) n) ∧
     (ev.kind = .write → hnd.write = true) ∧
-    ((∀ r c' h' shp, r < n → (readX dom dR run).event r = some (.revoke c' h' shp) →
+    ((∀ r c' h' shp, r < n → (readX dom dR ua run).event r = some (.revoke c' h' shp) →
         ¬(h'.base = hnd.loc ∧ h'.gen = hnd.gen)) ∨
-      (readX dom dR run).StaleBefore hw o (toHandle hnd) n ∨
+      (readX dom dR ua run).StaleBefore hw o (toHandle hnd) n ∨
       (hw.iommuFlushOnRevoke = false ∧
-        ∃ r c' h' shp, r < n ∧ (readX dom dR run).event r = some (.revoke c' h' shp) ∧
+        ∃ r c' h' shp, r < n ∧ (readX dom dR ua run).event r = some (.revoke c' h' shp) ∧
           h'.base = hnd.loc ∧ h'.gen = hnd.gen ∧
-          ∀ f, r < f → f < n → (readX dom dR run).event f ≠ some (.flushDev o hnd.loc hnd.gen))) ∧
-    ∃ nn c' size oo lb k pu du ly shp, ((readX dom dR run).event nn =
+          ∀ f, r < f → f < n → (readX dom dR ua run).event f ≠ some (.flushDev o hnd.loc hnd.gen))) ∧
+    ∃ nn c' size oo lb k pu du ly shp, ((readX dom dR ua run).event nn =
         some (.alloc c' hnd.loc size hnd.gen oo lb k pu du ly shp) ∨
-      ∃ content, (readX dom dR run).event nn =
+      ∃ content, (readX dom dR ua run).event nn =
         some (.allocFresh c' hnd.loc size hnd.gen oo lb k pu du ly shp content)) ∧
-      (k = .key → (readX dom dR run).StaleBefore hw o (toHandle hnd) n) ∧ OnPages hw hnd.loc size ev.loc ∧
-      (¬ (readX dom dR run).EndedBefore hnd.loc hnd.gen n →
+      (k = .key → (readX dom dR ua run).StaleBefore hw o (toHandle hnd) n) ∧ OnPages hw hnd.loc size ev.loc ∧
+      (¬ (readX dom dR ua run).EndedBefore hnd.loc hnd.gen n →
         hnd.loc ≤ ev.loc → ev.loc < hnd.loc + size →
           ly (ev.loc - hnd.loc) = none ∨ ly (ev.loc - hnd.loc) = some (ev.ty, ev.width)) := by
   have hres := not_mem_restore_of_cryptoHygienic hg.cryptoHygienic
@@ -168,16 +168,16 @@ theorem confined_transport {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
               by_contra hne
               rw [hgenU] at he
               rw [← hgenNow] at he2
-              have hev : (readX dom dR run).event a =
+              have hev : (readX dom dR ua run).event a =
                     some (.alloc c'' hnd.loc cellU.size hnd.gen cellU.owner cellU.label
                       (toCellKind cellU.kind cellU.exec) cellU.purpose du cellU.layout shp) ∨
-                  ∃ content, (readX dom dR run).event a =
+                  ∃ content, (readX dom dR ua run).event a =
                     some (.allocFresh c'' hnd.loc cellU.size hnd.gen cellU.owner cellU.label
                       (toCellKind cellU.kind cellU.exec) cellU.purpose du cellU.layout shp content) := he
-              have hev2 : (readX dom dR run).event a2 =
+              have hev2 : (readX dom dR ua run).event a2 =
                     some (.alloc c2 hnd.loc cellNow.size hnd.gen cellNow.owner cellNow.label
                       (toCellKind cellNow.kind cellNow.exec) cellNow.purpose du2 cellNow.layout shp3) ∨
-                  ∃ content, (readX dom dR run).event a2 =
+                  ∃ content, (readX dom dR ua run).event a2 =
                     some (.allocFresh c2 hnd.loc cellNow.size hnd.gen cellNow.owner cellNow.label
                       (toCellKind cellNow.kind cellNow.exec) cellNow.purpose du2 cellNow.layout shp3 content) := he2
               rcases hev with hev | ⟨cv1, hev⟩ <;> rcases hev2 with hev2 | ⟨cv2, hev2⟩
@@ -217,13 +217,13 @@ theorem confined_transport {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
           · exact hlayoutLoss
           · exact hlayoutLoss
   · have hio : hw.iommuFlushOnRevoke = false := hoff hflush
-    have hstale : (readX dom dR run).StaleBefore hw o (toHandle hnd) n := stale_of_devCache hg.memorySafe hres hle hio hcache
-    have halloc : ∃ nn c' size oo lb k pu du ly shp, ((readX dom dR run).event nn =
+    have hstale : (readX dom dR ua run).StaleBefore hw o (toHandle hnd) n := stale_of_devCache hg.memorySafe hres hle hio hcache
+    have halloc : ∃ nn c' size oo lb k pu du ly shp, ((readX dom dR ua run).event nn =
           some (.alloc c' hnd.loc size hnd.gen oo lb k pu du ly shp) ∨
-        ∃ content, (readX dom dR run).event nn =
+        ∃ content, (readX dom dR ua run).event nn =
           some (.allocFresh c' hnd.loc size hnd.gen oo lb k pu du ly shp content)) ∧
-        (k = .key → (readX dom dR run).StaleBefore hw o (toHandle hnd) n) ∧ OnPages hw hnd.loc size ev.loc ∧
-        (¬ (readX dom dR run).EndedBefore hnd.loc hnd.gen n →
+        (k = .key → (readX dom dR ua run).StaleBefore hw o (toHandle hnd) n) ∧ OnPages hw hnd.loc size ev.loc ∧
+        (¬ (readX dom dR ua run).EndedBefore hnd.loc hnd.gen n →
           hnd.loc ≤ ev.loc → ev.loc < hnd.loc + size →
             ly (ev.loc - hnd.loc) = none ∨ ly (ev.loc - hnd.loc) = some (ev.ty, ev.width)) := by
       obtain ⟨r, _, c', via', cellU, hrlt, hstep, hloc', hgen', hcellU, hgenU, hszU, -, -, -, -⟩ :=
@@ -248,16 +248,16 @@ theorem confined_transport {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
             by_contra hne
             rw [hgenU] at he
             rw [← hgenNow] at he2
-            have hev : (readX dom dR run).event a =
+            have hev : (readX dom dR ua run).event a =
                   some (.alloc c'' hnd.loc cellU.size hnd.gen cellU.owner cellU.label
                     (toCellKind cellU.kind cellU.exec) cellU.purpose du cellU.layout shp) ∨
-                ∃ content, (readX dom dR run).event a =
+                ∃ content, (readX dom dR ua run).event a =
                   some (.allocFresh c'' hnd.loc cellU.size hnd.gen cellU.owner cellU.label
                     (toCellKind cellU.kind cellU.exec) cellU.purpose du cellU.layout shp content) := he
-            have hev2 : (readX dom dR run).event a2 =
+            have hev2 : (readX dom dR ua run).event a2 =
                   some (.alloc c2 hnd.loc cellNow.size hnd.gen cellNow.owner cellNow.label
                     (toCellKind cellNow.kind cellNow.exec) cellNow.purpose du2 cellNow.layout shp3) ∨
-                ∃ content, (readX dom dR run).event a2 =
+                ∃ content, (readX dom dR ua run).event a2 =
                   some (.allocFresh c2 hnd.loc cellNow.size hnd.gen cellNow.owner cellNow.label
                     (toCellKind cellNow.kind cellNow.exec) cellNow.purpose du2 cellNow.layout shp3 content) := he2
             rcases hev with hev | ⟨cv1, hev⟩ <;> rcases hev2 with hev2 | ⟨cv2, hev2⟩

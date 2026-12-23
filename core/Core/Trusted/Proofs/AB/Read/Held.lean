@@ -15,7 +15,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 theorem toHandle_inj {a b : Cap} (h : toHandle a = toHandle b) : a = b := by
   cases a
@@ -194,7 +194,7 @@ theorem filterMap_range_get (evs : List Ev) : ∀ n, n ≤ evs.length →
     after the first `τ` steps, in A's order. -/
 theorem heldList_read (dom : Ctx → Domain) (domB : Ctx → Nat) (run : Run) (c : Ctx) {τ : Nat}
     (hres : ∀ snap : Snap, .restore snap ∉ run) (hτ : τ ≤ run.length) :
-    (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).heldList c τ =
+    (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR (ua0 := ua)).heldList c τ =
       (((State.empty dom dR).after (run.take τ)).held c).map toHandle := by
   have hlen : τ ≤ (readRun (State.empty dom dR) [] run).length := by
     rw [readRun_length]
@@ -312,7 +312,7 @@ theorem foldl_readRun_ticketStep (rs : Run) (hr : ∀ snap : Snap, .restore snap
 /-- The locks folded over the reading before event `τ` are those A holds after the first `τ` steps. -/
 theorem locksAt_read (dom : Ctx → Domain) (domB : Ctx → Nat) (run : Run) {τ : Nat}
     (hres : ∀ snap : Snap, .restore snap ∉ run) (hτ : τ ≤ run.length) :
-    (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).locksAt τ =
+    (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR (ua0 := ua)).locksAt τ =
       ((State.empty dom dR).after (run.take τ)).locks := by
   have hlen : τ ≤ (readRun (State.empty dom dR) [] run).length := by
     rw [readRun_length]
@@ -336,7 +336,7 @@ theorem locksAt_read (dom : Ctx → Domain) (domB : Ctx → Nat) (run : Run) {τ
     first `τ` steps. -/
 theorem ticketsAt_read (dom : Ctx → Domain) (domB : Ctx → Nat) (run : Run) {τ : Nat}
     (hres : ∀ snap : Snap, .restore snap ∉ run) (hτ : τ ≤ run.length) :
-    (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).ticketsAt τ =
+    (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR (ua0 := ua)).ticketsAt τ =
       (((State.empty dom dR).after (run.take τ)).ticket, ((State.empty dom dR).after (run.take τ)).nextTicket) := by
   have hlen : τ ≤ (readRun (State.empty dom dR) [] run).length := by
     rw [readRun_length]

@@ -17,7 +17,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- A plain read of a code run returns the current word. -/
 theorem read_value {decl : Decl} {hw : Hw} {s : State} {c : Ctx} {via : Cap} {ev : Event} {a : Option Msg}
@@ -51,9 +51,9 @@ variable {R evs : List Ev} {dom : Ctx → Nat}
 
 /-- An update the reading finds surviving may still hold at a later event in B. -/
 theorem survives_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?)
-    (hfwd : ∀ i j, Hb (Execution.ofList R dom dR) i j → i < j) {w j : Nat} {l : Loc} (hj : j = evs.length)
+    (hfwd : ∀ i j, Hb (Execution.ofList R dom dR (ua0 := ua)) i j → i < j) {w j : Nat} {l : Loc} (hj : j = evs.length)
     (hs : survivesIn evs l w = true) (hkw : keepsIn dR evs w = false) :
-    (Execution.ofList R dom dR).Survives w l j := by
+    (Execution.ofList R dom dR (ua0 := ua)).Survives w l j := by
   intro k hk hwk hkj
   have hk1 := hfwd w k hwk
   have hk2 := hfwd k j hkj
@@ -125,7 +125,7 @@ theorem survives_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?)
               (fun c base size gen o lb k p du ly shp content hcon => by rw [hev] at hcon; cases hcon)
               (fun d hcon => by rw [hev] at hcon; cases hcon) hz hkw)
       · exact Or.inr (Or.inr (Or.inr (Or.inl (faults_of_in hpre (by omega) hf))))
-    · have hx : (Execution.ofList R dom dR).event w = evs[w]? := hpre w (by omega)
+    · have hx : (Execution.ofList R dom dR (ua0 := ua)).event w = evs[w]? := hpre w (by omega)
       cases he : evs[w]? with
       | none => simp only [undWritesIn, he, Bool.false_eq_true] at hu
       | some e =>
@@ -161,9 +161,9 @@ theorem survives_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?)
 
 /-- An update that certainly holds at a later event in B survives in the reading. -/
 theorem survivesIn_of_surely (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?)
-    (hfwd : ∀ i j, Hb (Execution.ofList R dom dR) i j → i < j) (hfresh : FreshGen (Execution.ofList R dom dR))
+    (hfwd : ∀ i j, Hb (Execution.ofList R dom dR (ua0 := ua)) i j → i < j) (hfresh : FreshGen (Execution.ofList R dom dR (ua0 := ua)))
     (hcov : CovInv evs) {u : Nat} {l : Loc} (hu : u < evs.length) (hjR : (R[evs.length]?).isSome = true)
-    (hs : (Execution.ofList R dom dR).SurelySurvives u l evs.length) : survivesIn evs l u = true := by
+    (hs : (Execution.ofList R dom dR (ua0 := ua)).SurelySurvives u l evs.length) : survivesIn evs l u = true := by
   by_cases hz : setsIn evs l u = true
   · exact survivesIn_iff.mpr (Or.inl hz)
   · apply survivesIn_iff.mpr

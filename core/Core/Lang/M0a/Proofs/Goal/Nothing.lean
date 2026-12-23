@@ -1,0 +1,213 @@
+module
+
+public import Core.Lang.M0a.Proofs.Goal.Static
+public import Core.Trusted.Goal.Statement
+public import Core.Trusted.Proofs.Code.ClockPrefixB
+public import Core.Trusted.Proofs.Code.Time
+public import Core.Trusted.Proofs.Ideal.Own.RefinesA
+public import Core.Trusted.Proofs.Ideal.Own.RefinesB
+
+/-
+  The conjuncts of the goal about what no text of the stage declares: shares, determinism, faults and the probabilistic
+  bounds; and those that hold of every model: the clock of isolated domains, and the refinement, which rests on the
+  guarantees of the runs.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Lang.M0a
+
+open Gabbro.Core.Ref Gabbro.Core.Axiomatic Gabbro.Core.Goal
+
+section headed
+
+variable {limit parties : Nat} {links questions : List Nat} {last : Nat} {text : String}
+variable (cls : Headed limit parties links questions last text)
+
+include cls
+
+theorem Headed.share (d : Nat) : (Decl.ofText text).share d = none :=
+  foldl_keep fun d hd => by have := cls d hd; cases d <;> first | exact this.elim | rfl
+theorem Headed.expected (c : Nat) : (Decl.ofText text).expected c = none :=
+  foldl_keep fun d hd => by have := cls d hd; cases d <;> first | exact this.elim | rfl
+theorem Headed.reveal : (Decl.ofText text).reveal = fun _ => 0 :=
+  funext fun _ => foldl_keep fun d hd => by have := cls d hd; cases d <;> first | exact this.elim | rfl
+
+theorem Headed.deterministic : (Decl.ofText text).deterministic = false := by
+  refine List.any_eq_false.mpr fun d hd h => ?_
+  have := cls d hd
+  cases d <;> first | exact this.elim | cases h
+
+theorem Headed.terminates (c : Nat) : (Decl.ofText text).terminates c = false := by
+  refine List.any_eq_false.mpr fun d hd h => ?_
+  have := cls d hd
+  cases d <;> first | exact this.elim | cases h
+
+theorem Headed.ends : (Decl.ofText text).ends = [] := by
+  refine List.filterMap_eq_nil_iff.mpr fun d hd => ?_
+  have := cls d hd
+  cases d <;> first | exact this.elim | rfl
+
+/-- A text that declares no bound keeps its probabilistic guarantees on machine A. -/
+theorem Headed.probGuarantees {code : Code} {hw : Hw} {u₀ : CSys} {ℓ : Nat} {within : List (Option CEv) → Prop} :
+    ProbGuarantees code (Decl.ofText text) hw u₀ ℓ within := by
+  refine ⟨fun q ws h hn => absurd (h.symm.trans (cls.random q)) hn, fun A _ _ _ => ⟨fun c n p r h => ?_, fun c h => ?_,
+    fun c b h => ?_, fun q p r A' h => ?_, fun q p r b h => ?_⟩⟩
+  · rw [cls.ends] at h
+    cases h
+  · rw [cls.terminates] at h
+    cases h
+  · rw [cls.expected] at h
+    cases h
+  · rw [cls.privacy] at h
+    cases h
+  · rw [cls.guess] at h
+    cases h
+
+/-- A text that declares no bound keeps its probabilistic guarantees on machine B. -/
+theorem Headed.probGuaranteesB {E : Execution → Prop} {shared : Nat → Bool} {wall : List (Ctx × Nat) → Nat}
+    {isolated : Nat → Bool} {fresh : Bool} {ℓ : Nat} {dom0 : Ctx → Nat} :
+    ProbGuaranteesB E (Decl.ofText text) shared wall isolated fresh ℓ dom0 := by
+  refine ⟨fun q ws h hn => absurd (h.symm.trans (cls.random q)) hn, fun A _ _ => ⟨fun c n p r h => ?_, fun c h => ?_,
+    fun c b h => ?_, fun q p r A' h => ?_, fun q p r b h => ?_⟩⟩
+  · rw [cls.ends] at h
+    cases h
+  · rw [cls.terminates] at h
+    cases h
+  · rw [cls.expected] at h
+    cases h
+  · rw [cls.privacy] at h
+    cases h
+  · rw [cls.guess] at h
+    cases h
+
+theorem Headed.sharesKept {code : Code} {hw : Hw} {u₀ : CSys} {device : Ctx → Bool}
+    {within : List (Option CEv) → Prop} : SharesKept code (Decl.ofText text) hw u₀ device within := by
+  refine ⟨fun _ _ _ _ _ _ _ _ _ _ h => ?_, fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h => ?_⟩ <;>
+  · rw [cls.share] at h
+    cases h
+
+theorem Headed.sharesKeptB {E : Execution → Prop} {code : Code} {hw : Hw} {outside device : Ctx → Bool} :
+    SharesKeptB E code hw outside device (Decl.ofText text).share := by
+  refine ⟨fun _ _ _ _ _ _ h => ?_, fun _ _ _ _ _ _ _ _ _ _ _ _ h => ?_⟩ <;>
+  · rw [cls.share] at h
+    cases h
+
+end headed
+
+section model
+
+variable (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
+
+theorem goal_clockPrefixA : ∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false →
+    h.noRestore = true →
+    Gabbro.Core.Ref.ClockPrefix (fun d => DeclLine.isolated d ∈ declLines p)
+      (fun sr => ∃ (ctl : Ctx → Ctl) (ua : Nat → Nat) (es : List (Option CEv)) (u : CSys),
+        ReachesBy (M.step p h) ⟨sr.1, ctl, ua, []⟩ es u ∧ sr.2 = emitted CEv.emit es) :=
+  fun _ _ _ hh hf hc hr => clockPrefixA hh hf hc hr
+
+theorem goal_clockPrefixB : ∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false →
+    Gabbro.Core.Axiomatic.ClockPrefix (fun d => DeclLine.isolated d ∈ declLines p) (M.execsB p h) :=
+  fun _ _ hp hh hf hc => clockPrefixB hp hh hf hc
+
+include ha
+
+theorem goal_deterministic : ∀ p h, M.accepts p → M.rowsHold p h → (M.decl p).deterministic = true →
+    h.cpuFaults = false →
+    DeterministicRuns (InEnvelopeB (M.decl p) (M.execsA p h)) (M.decl p).outside ∧
+      DeterministicRuns (InEnvelopeB (M.decl p) (M.execsB p h)) (M.decl p).outside := by
+  intro p h hp _ hd
+  obtain ⟨_, _, _, _, _, hc⟩ := model_headed M ha hp
+  rw [show (M.decl p).deterministic = false from hc.deterministic] at hd
+  cases hd
+
+theorem goal_probGuarantees : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → ∀ ℓ,
+    ProbGuarantees (M.code p) (M.decl p) h (M.init p) ℓ (WithinEnvelope (M.decl p)) ∧
+      ProbGuaranteesB (InEnvelopeB (M.decl p) (M.execsB p h)) (M.decl p) h.outsideTouches h.wall h.isolated
+        h.freshRandom ℓ (M.initDom p) := by
+  intro p h hp _ _ ℓ
+  obtain ⟨_, _, _, _, _, hc⟩ := model_headed M ha hp
+  exact ⟨hc.probGuarantees, hc.probGuaranteesB⟩
+
+theorem goal_shares : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false →
+    SharesKept (M.code p) (M.decl p) h (M.init p) (deviceCtx p) (WithinEnvelope (M.decl p)) ∧
+      SharesKeptB (InEnvelopeB (M.decl p) (M.execsB p h)) (M.code p) h (fun c => (M.decl p).outside c || deviceCtx p c)
+      (deviceCtx p) (M.decl p).share := by
+  intro p h hp _ _
+  obtain ⟨_, _, _, _, _, hc⟩ := model_headed M ha hp
+  exact ⟨hc.sharesKept, hc.sharesKeptB⟩
+
+theorem goal_sharesFree : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false →
+    ∀ (s : State) (ctl : Ctx → Ctl) (ua : Nat → Nat) (t0 : Ctx → TCtl) (img ua0 : Nat → Nat),
+    AdmissibleStart s →
+    s.dom = M.initDom p → s.durRegion = durableOfText p → AdmissibleCtl (M.code p) ctl →
+    AdmissibleTCtl (M.code p) t0 →
+    SharesKept (M.code p) (M.decl p) h ⟨s, ctl, ua, []⟩ (deviceCtx p) (WithinEnvelope (M.decl p)) ∧
+    SharesKeptB (InEnvelopeB (M.decl p) (M.execsBFrom p h t0 img ua0)) (M.code p) h
+      (fun c => (M.decl p).outside c || deviceCtx p c)
+      (deviceCtx p) (M.decl p).share ∧
+    ((M.decl p).deterministic = true →
+      DeterministicRuns (InEnvelopeB (M.decl p) (M.execsAFrom p h s ctl ua)) (M.decl p).outside ∧
+      DeterministicRuns (InEnvelopeB (M.decl p) (M.execsBFrom p h t0 img ua0)) (M.decl p).outside) := by
+  intro p h hp _ _ s ctl ua t0 img ua0 _ _ _ _ _
+  obtain ⟨_, _, _, _, _, hc⟩ := model_headed M ha hp
+  refine ⟨hc.sharesKept, hc.sharesKeptB, fun hd => ?_⟩
+  rw [show (M.decl p).deterministic = false from hc.deterministic] at hd
+  cases hd
+
+theorem goal_faultsMasked : ∀ p h k pt, M.accepts p → M.rowsHold p h → (M.decl p).faults = some (k, pt) →
+    FaultsMasked (M.execsA p h) (M.decl p).outside k pt ∧ FaultsMasked (M.execsB p h) (M.decl p).outside k pt := by
+  intro p h k pt hp _ hf
+  obtain ⟨_, _, _, _, _, hc⟩ := model_headed M ha hp
+  exact absurd (hf.symm.trans hc.faults) (Option.some_ne_none _)
+
+theorem goal_faultsMaskedFree : ∀ p h k pt, M.accepts p → M.rowsHold p h → (M.decl p).faults = some (k, pt) →
+    ∀ (s : State) (ctl : Ctx → Ctl) (ua : Nat → Nat) (t0 : Ctx → TCtl) (img ua0 : Nat → Nat),
+    AdmissibleStart s →
+    s.dom = M.initDom p → s.durRegion = durableOfText p → AdmissibleCtl (M.code p) ctl →
+    AdmissibleTCtl (M.code p) t0 →
+    FaultsMasked (M.execsAFrom p h s ctl ua) (M.decl p).outside k pt ∧
+    FaultsMasked (M.execsBFrom p h t0 img ua0) (M.decl p).outside k pt := by
+  intro p h k pt hp _ hf
+  obtain ⟨_, _, _, _, _, hc⟩ := model_headed M ha hp
+  exact absurd (hf.symm.trans hc.faults) (Option.some_ne_none _)
+
+section guarantees
+
+variable (hA : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → ∀ {es u},
+    ReachesBy (M.step p h) (M.init p) es u → WithinEnvelope (M.decl p) es → M.AGuarantees p h es)
+  (hAf : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false →
+    ∀ (s : State) (ctl : Ctx → Ctl) (ua : Nat → Nat), AdmissibleStart s → s.dom = M.initDom p →
+      s.durRegion = durableOfText p → AdmissibleCtl (M.code p) ctl → ∀ {es u},
+        ReachesBy (M.step p h) ⟨s, ctl, ua, []⟩ es u → WithinEnvelope (M.decl p) es →
+        M.AGuaranteesFrom p h s es)
+  (hB : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → ∀ x, M.execsB p h x →
+    WithinEnvelopeB (M.decl p) x → M.BGuarantees p h x)
+  (hBf : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false →
+    ∀ t0 (img ua0 : Nat → Nat), AdmissibleTCtl (M.code p) t0 → ∀ x, M.execsBFrom p h t0 img ua0 x →
+      WithinEnvelopeB (M.decl p) x → M.BGuaranteesOf p ((M.decl p).recoverFrom img) h x)
+
+include hB hBf
+
+theorem goal_refinesB : ∀ p h, M.accepts p → M.rowsHold p h → ∀ (t0 : Ctx → TCtl) (img ua0 : Nat → Nat),
+    AdmissibleTCtl (M.code p) t0 →
+    IdealRun.RefinesIdeal (implB (InEnvelopeB (M.decl p) (M.execsBFrom p h t0 img ua0)) (M.decl p).outside
+      (durableOfText p)) [] :=
+  fun p h hp hh => (refinesB_accepted (goal_row7 M ha) (goal_row24 M ha) (goal_row30 M ha) hB hBf p h hp hh).2
+
+include hA hAf
+
+theorem goal_refines : ∀ p h, M.accepts p → M.rowsHold p h → M.RefinesA p h (M.init p) ∧
+    IdealRun.RefinesIdeal (implB (InEnvelopeB (M.decl p) (M.execsB p h)) (M.decl p).outside (durableOfText p)) [] ∧
+    (∀ (s : State) (ctl : Ctx → Ctl) (ua : Nat → Nat), AdmissibleStart s → s.dom = M.initDom p →
+      s.durRegion = durableOfText p → AdmissibleCtl (M.code p) ctl →
+      M.RefinesA p h ⟨s, ctl, ua, []⟩) := by
+  intro p h hp hh
+  obtain ⟨h1, h2⟩ := refinesA_accepted (goal_row7 M ha) (goal_row27 M ha) (goal_row30 M ha) hA hAf p h hp hh
+  exact ⟨h1, (refinesB_accepted (goal_row7 M ha) (goal_row24 M ha) (goal_row30 M ha) hB hBf p h hp hh).1, h2⟩
+
+end guarantees
+
+end model
+
+end Gabbro.Core.Lang.M0a

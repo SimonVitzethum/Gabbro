@@ -15,7 +15,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- Removing repeated elements commutes with an injective map. -/
 theorem distinct_map_inj {α β : Type} [DecidableEq α] [DecidableEq β] (f : α → β) (hf : ∀ a b, f a = f b → a = b) :
@@ -53,13 +53,13 @@ theorem distinct_map_toHandle (l : List Cap) : distinct (l.map toHandle) = (dist
     creation over B either: the previous cell at its base, if the durable region is recreated exactly,
     does not flow into it. -/
 theorem not_keeps_premise {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat}
-    (E : EmitCtx s c evs pre domB dR τ) {base size label kind : Nat} {exec : Bool}
+    (E : EmitCtx s c evs pre domB dR ua τ) {base size label kind : Nat} {exec : Bool}
     (hkeep : s.keeps c base size label (kindOf kind) exec = false)
     (hτfresh : ∃ c₁ o₁ l₁ k₁ p₁ du ly shp cv, evs[τ]? =
       some (.allocFresh c₁ base size (((s.cells base).elim 0 (fun cell => cell.gen + 1))) o₁ l₁ k₁ p₁ du ly shp cv)) :
-    ∀ b n, (Execution.ofList evs domB dR).durRegion = some (b, n) → base = b → size = n →
+    ∀ b n, (Execution.ofList evs domB dR (ua0 := ua)).durRegion = some (b, n) → base = b → size = n →
       ∀ a' o' l' k' p', a' ≠ τ →
-        (Execution.ofList evs domB dR).Created a' base size
+        (Execution.ofList evs domB dR (ua0 := ua)).Created a' base size
           (((s.cells base).elim 0 (fun cell => cell.gen + 1)) - 1) o' l' k' p' →
         ¬ (Flows l' label ∧ o' = s.dom c ∧ k' = (cellKindOf kind).withExec exec) := by
   intro b n hdur hb hn a' o' l' k' p' hne hcr ⟨hfl, how, hkind⟩
@@ -96,7 +96,7 @@ theorem not_keeps_premise {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx 
         exact hcontra (by rw [E.hpre a' hlt, hev']; simp only [allocAt, decide_eq_true_eq])
     · obtain ⟨c₁, o₁, l₁, k₁, p₁, du₁, ly₁, shp₁, cv₁, hτev⟩ := hτfresh
       have hgen0 : (((s.cells base).elim 0 (fun cell => cell.gen + 1)) - 1) = 0 := by rw [hc]; rfl
-      have hevτ : (Execution.ofList evs domB dR).event τ =
+      have hevτ : (Execution.ofList evs domB dR (ua0 := ua)).event τ =
           some (.allocFresh c₁ base size 0 o₁ l₁ k₁ p₁ du₁ ly₁ shp₁ cv₁) := by
         rw [hc] at hτev
         exact hτev
@@ -112,7 +112,7 @@ theorem not_keeps_premise {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx 
       have h := E.vis.labels base
       rw [hc, E.hlen] at h
       simpa only [cellKey, Option.map_some] using h.symm
-    have hcells : (Execution.ofList evs domB dR).cellsAt τ base = some (cell.size, cell.gen, cell.state) := by
+    have hcells : (Execution.ofList evs domB dR (ua0 := ua)).cellsAt τ base = some (cell.size, cell.gen, cell.state) := by
       rw [E.cells base, hc]
       rfl
     obtain ⟨a0, c₁, o₁, l₁, k₁, p₁, du₁, ly₁, shp₁, ha0, hlk0, hev0⟩ :=
@@ -153,7 +153,7 @@ theorem not_keeps_premise {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx 
     have hcell : cell.label = l' ∧ cell.owner = o' ∧ toCellKind cell.kind cell.exec = k' := by
       have hcomp : l₁ = l' ∧ o₁ = o' ∧ k₁ = k' := by
         have hkey : allocKey evs[a']? = some (l', o', k') := by
-          show allocKey ((Execution.ofList evs domB dR).event a') = _
+          show allocKey ((Execution.ofList evs domB dR (ua0 := ua)).event a') = _
           rcases hcr with ⟨c₂, du₂, ly₂, shp₂, hev⟩ | ⟨c₂, du₂, ly₂, shp₂, cv₂, hev⟩ <;>
             simp only [allocKey, hev]
         have hkey0 : allocKey evs[a']? = some (l₁, o₁, k₁) := by

@@ -16,7 +16,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 theorem toHandle_inj {a b : Cap} (h : toHandle a = toHandle b) : a = b := by
   cases a
@@ -332,8 +332,8 @@ theorem new_gives {s : State} {pre : List Ev} {r : Step} {x : Execution} {n : Na
 theorem held_inv' (dom : Ctx → Domain) (run : Run) (domB : Ctx → Nat)
     (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ n, n ≤ run.length → ∀ c cap, cap ∈ ((State.empty dom dR).after (run.take n)).held c →
-      ∃ g, g < n ∧ (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).Gives c (toHandle cap) g ∧
-        ∀ l, g < l → l < n → ¬ (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).Loses c (toHandle cap) l := by
+      ∃ g, g < n ∧ (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR (ua0 := ua)).Gives c (toHandle cap) g ∧
+        ∀ l, g < l → l < n → ¬ (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR (ua0 := ua)).Loses c (toHandle cap) l := by
   intro n
   induction n with
   | zero =>
@@ -342,7 +342,7 @@ theorem held_inv' (dom : Ctx → Domain) (run : Run) (domB : Ctx → Nat)
   | succ n ih =>
     intro hn c cap h
     have hnl : n < run.length := by omega
-    have hev : (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).event n =
+    have hev : (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR (ua0 := ua)).event n =
         some (readStep ((State.empty dom dR).after (run.take n)) (readRun (State.empty dom dR) [] (run.take n)) run[n]) :=
       readRun_get _ run n hnl
     rw [after_succ _ run hnl] at h
@@ -362,8 +362,8 @@ theorem held_inv (dom : Ctx → Domain) (run : Run) (domB : Ctx → Nat)
     (hres : ∀ snap : Snap, .restore snap ∉ run) (n : Nat) (hn : n ≤ run.length) (c : Ctx)
     (cap : Cap) (h : cap ∈ ((State.empty dom dR).after (run.take n)).held c)
     (_ : ((State.empty dom dR).after (run.take n)).ended c = false) :
-    ∃ g, g < n ∧ (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).Gives c (toHandle cap) g ∧
-      ∀ l, g < l → l < n → ¬ (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).Loses c (toHandle cap) l :=
+    ∃ g, g < n ∧ (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR (ua0 := ua)).Gives c (toHandle cap) g ∧
+      ∀ l, g < l → l < n → ¬ (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR (ua0 := ua)).Loses c (toHandle cap) l :=
   held_inv' dom run domB hres n hn c cap h
 
 /-- An event that loses a handle of a context is an event of that context, a crash, or a forced exit of the
@@ -379,18 +379,18 @@ theorem loses_ctx {x : Execution} {c : Ctx} {h : Handle} {l : Nat} (hl : x.Loses
 /-- A handle given before `n` and not lost before `n` is held at an event `i` of the context or a crash from
     `n` on, if the context has no event in between and is not forced out in between. -/
 theorem holds_of_given {evs : List Ev} {domB : Ctx → Nat}
-    (hsw : ∀ i j, Sw (Execution.ofList evs domB dR) i j → i < j) {c : Ctx} {h : Handle} {n i g : Nat} {e : Ev}
-    (hni : n ≤ i) (hi : (Execution.ofList evs domB dR).event i = some e) (hctx : Mine c e)
-    (hnoc : ∀ l e', n ≤ l → l < i → (Execution.ofList evs domB dR).event l = some e' → ¬ Mine c e')
-    (hg : g < n) (hgive : (Execution.ofList evs domB dR).Gives c h g)
-    (hnone : ∀ l, g < l → l < n → ¬ (Execution.ofList evs domB dR).Loses c h l)
-    (hnop : ∀ l c₀ hs shp, n ≤ l → l < i → (Execution.ofList evs domB dR).event l ≠ some (.preempt c₀ c hs shp) := by
+    (hsw : ∀ i j, Sw (Execution.ofList evs domB dR (ua0 := ua)) i j → i < j) {c : Ctx} {h : Handle} {n i g : Nat} {e : Ev}
+    (hni : n ≤ i) (hi : (Execution.ofList evs domB dR (ua0 := ua)).event i = some e) (hctx : Mine c e)
+    (hnoc : ∀ l e', n ≤ l → l < i → (Execution.ofList evs domB dR (ua0 := ua)).event l = some e' → ¬ Mine c e')
+    (hg : g < n) (hgive : (Execution.ofList evs domB dR (ua0 := ua)).Gives c h g)
+    (hnone : ∀ l, g < l → l < n → ¬ (Execution.ofList evs domB dR (ua0 := ua)).Loses c h l)
+    (hnop : ∀ l c₀ hs shp, n ≤ l → l < i → (Execution.ofList evs domB dR (ua0 := ua)).event l ≠ some (.preempt c₀ c hs shp) := by
       intro l _ _ _ h1 h2; exact absurd h2 (by omega))
-    (hncw : ∀ l, n ≤ l → l < i → (Execution.ofList evs domB dR).event l ≠ some Ev.crashWarm := by
+    (hncw : ∀ l, n ≤ l → l < i → (Execution.ofList evs domB dR (ua0 := ua)).event l ≠ some Ev.crashWarm := by
       intro l h1 h2 _; exact absurd h2 (by omega)) :
-    (Execution.ofList evs domB dR).Holds c h i := by
+    (Execution.ofList evs domB dR (ua0 := ua)).Holds c h i := by
   have hgi : g < i := by omega
-  have hb : Hb (Execution.ofList evs domB dR) g i := by
+  have hb : Hb (Execution.ofList evs domB dR (ua0 := ua)) g i := by
     rcases (mine_iff.mp hctx) with hctx | hcr
     rotate_left
     · have hg' : (evs[g]?).isSome = true := by

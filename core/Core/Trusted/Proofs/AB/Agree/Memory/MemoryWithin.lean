@@ -13,17 +13,17 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- The reading of a run of A keeps every memory limit A keeps. -/
 theorem agree_memoryWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
-    MemoryWithin (readX dom dR run) decl.memLimit := by
+    MemoryWithin (readX dom dR ua run) decl.memLimit := by
   intro i d lim hlim cs hnd hcs
   have F : ∀ a ∈ cs, ∃ c base size gen lb kind purpose dur ly shp,
-      ((readX dom dR run).event a = some (.alloc c base size gen d lb kind purpose dur ly shp) ∨
-        ∃ content, (readX dom dR run).event a =
+      ((readX dom dR ua run).event a = some (.alloc c base size gen d lb kind purpose dur ly shp) ∨
+        ∃ content, (readX dom dR ua run).event a =
           some (.allocFresh c base size gen d lb kind purpose dur ly shp content)) ∧ a ≤ i ∧
-      i < run.length ∧ ¬ (readX dom dR run).CrashBetween a i ∧
+      i < run.length ∧ ¬ (readX dom dR ua run).CrashBetween a i ∧
       (∀ τ, a < τ → τ ≤ i → ((State.empty dom dR).after (run.take τ)).cells base =
         ((State.empty dom dR).after (run.take (a + 1))).cells base) ∧
       ∃ cell, ((State.empty dom dR).after (run.take (a + 1))).cells base = some cell ∧ cell.state = .live ∧
@@ -80,10 +80,10 @@ theorem agree_memoryWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
   | nil => exact Nat.zero_le _
   | cons a0 rest =>
     have hbase : ∀ a c base size gen lb kind purpose dur ly shp,
-        ((readX dom dR run).event a = some (.alloc c base size gen d lb kind purpose dur ly shp) ∨
-          ∃ content, (readX dom dR run).event a =
+        ((readX dom dR ua run).event a = some (.alloc c base size gen d lb kind purpose dur ly shp) ∨
+          ∃ content, (readX dom dR ua run).event a =
             some (.allocFresh c base size gen d lb kind purpose dur ly shp content)) →
-        allocBase (readX dom dR run) a = base ∧ (readX dom dR run).allocSize a = size := by
+        allocBase (readX dom dR ua run) a = base ∧ (readX dom dR ua run).allocSize a = size := by
       intro a c base size gen lb kind purpose dur ly shp he
       rcases he with he | ⟨cv, he⟩
       · unfold allocBase Execution.allocSize
@@ -93,7 +93,7 @@ theorem agree_memoryWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
         rw [he]
         exact ⟨rfl, rfl⟩
     have two : ∀ x y, x ∈ a0 :: rest → y ∈ a0 :: rest → x < y →
-        allocBase (readX dom dR run) x = allocBase (readX dom dR run) y → False := by
+        allocBase (readX dom dR ua run) x = allocBase (readX dom dR ua run) y → False := by
       intro x y hx hy hlt heq
       obtain ⟨_, bx, _, _, _, _, _, _, _, _, hex, _, _, _, hstx, cellx, hcx, hlx, _⟩ := F x hx
       obtain ⟨cy, by', sy, gy, lby, ky, py, dy, lyy, _, hey, hyi, _, _, _, _, _, _, _, _, _⟩ := F y hy
@@ -123,7 +123,7 @@ theorem agree_memoryWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
         have h1 := hms.2.1 cellx hcy
         rw [hlx] at h1
         cases h1
-    have hnodup : ((a0 :: rest).map (allocBase (readX dom dR run))).Nodup := by
+    have hnodup : ((a0 :: rest).map (allocBase (readX dom dR ua run))).Nodup := by
       refine List.Nodup.map_on (fun x hx y hy hxy => ?_) hnd
       by_contra hne
       rcases Nat.lt_or_gt_of_ne hne with h | h
@@ -131,15 +131,15 @@ theorem agree_memoryWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
       · exact two y x hy hx h hxy.symm
     have tail : ∀ (S : State), LiveWithin S d lim →
         (∀ a ∈ a0 :: rest, ∃ c base size gen lb kind purpose dur ly shp,
-          ((readX dom dR run).event a = some (.alloc c base size gen d lb kind purpose dur ly shp) ∨
-            ∃ content, (readX dom dR run).event a =
+          ((readX dom dR ua run).event a = some (.alloc c base size gen d lb kind purpose dur ly shp) ∨
+            ∃ content, (readX dom dR ua run).event a =
               some (.allocFresh c base size gen d lb kind purpose dur ly shp content)) ∧
           base ∈ S.sinceStart ∧
           ∃ cell, S.cells base = some cell ∧ cell.state = .live ∧
             cell.owner = d ∧ cell.size = size) →
-        ((a0 :: rest).map (readX dom dR run).allocSize).sum ≤ lim := by
+        ((a0 :: rest).map (readX dom dR ua run).allocSize).sum ≤ lim := by
       intro S hS cellAtS
-      have hmem : ∀ b ∈ (a0 :: rest).map (allocBase (readX dom dR run)),
+      have hmem : ∀ b ∈ (a0 :: rest).map (allocBase (readX dom dR ua run)),
           b ∈ S.sinceStart ∧ ∃ cell,
             S.cells b = some cell ∧ cell.state = .live ∧ cell.owner = d := by
         intro b hb
@@ -153,7 +153,7 @@ theorem agree_memoryWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
       · exact hsum
       · obtain ⟨_, base, size, _, _, _, _, _, _, _, he, _, cell, hc, _, _, hsz⟩ := cellAtS a ha
         obtain ⟨hb, hs⟩ := hbase _ _ _ _ _ _ _ _ _ _ _ he
-        show (readX dom dR run).allocSize a = (S.cells (allocBase (readX dom dR run) a)).elim 0 Cell.size
+        show (readX dom dR ua run).allocSize a = (S.cells (allocBase (readX dom dR ua run) a)).elim 0 Cell.size
         rw [hs, hb, hc, ← hsz]
         rfl
     by_cases hcase : i ∈ a0 :: rest
@@ -172,8 +172,8 @@ theorem agree_memoryWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
       have hB1 := (allSteps_at hR.guar.boundsMet hil0).1 d lim hlim
       rw [← after_succ _ run hil0] at hB1
       have cellAt1 : ∀ a ∈ a0 :: rest, ∃ c base size gen lb kind purpose dur ly shp,
-          ((readX dom dR run).event a = some (.alloc c base size gen d lb kind purpose dur ly shp) ∨
-            ∃ content, (readX dom dR run).event a =
+          ((readX dom dR ua run).event a = some (.alloc c base size gen d lb kind purpose dur ly shp) ∨
+            ∃ content, (readX dom dR ua run).event a =
               some (.allocFresh c base size gen d lb kind purpose dur ly shp content)) ∧
           base ∈ ((State.empty dom dR).after (run.take (i + 1))).sinceStart ∧
           ∃ cell, ((State.empty dom dR).after (run.take (i + 1))).cells base = some cell ∧
@@ -228,8 +228,8 @@ theorem agree_memoryWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
       have hB := (allSteps_at hR.guar.boundsMet hkl).1 d lim hlim
       rw [← after_succ _ run hkl, show i - 1 + 1 = i by omega] at hB
       have cellAt : ∀ a ∈ a0 :: rest, ∃ c base size gen lb kind purpose dur ly shp,
-          ((readX dom dR run).event a = some (.alloc c base size gen d lb kind purpose dur ly shp) ∨
-            ∃ content, (readX dom dR run).event a =
+          ((readX dom dR ua run).event a = some (.alloc c base size gen d lb kind purpose dur ly shp) ∨
+            ∃ content, (readX dom dR ua run).event a =
               some (.allocFresh c base size gen d lb kind purpose dur ly shp content)) ∧
           base ∈ ((State.empty dom dR).after (run.take i)).sinceStart ∧
           ∃ cell, ((State.empty dom dR).after (run.take i)).cells base = some cell ∧ cell.state = .live ∧

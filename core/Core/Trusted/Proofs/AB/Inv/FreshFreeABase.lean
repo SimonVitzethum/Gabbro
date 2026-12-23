@@ -18,7 +18,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 
 /-- `lastCreationAt` only reads the events below its index. -/
@@ -35,18 +35,18 @@ theorem lastCreationAt_congr {evs pre : List Ev} {b : Nat} :
 /-- `cellsAt` only reads the events below its index. -/
 theorem cellsAt_congr {evs pre : List Ev} {domB : Ctx → Nat} :
     ∀ τ, (∀ a, a < τ → evs[a]? = pre[a]?) → ∀ b,
-      (Execution.ofList evs domB dR).cellsAt τ b = (Execution.ofList pre domB dR).cellsAt τ b := by
+      (Execution.ofList evs domB dR (ua0 := ua)).cellsAt τ b = (Execution.ofList pre domB dR (ua0 := ua)).cellsAt τ b := by
   intro τ
   induction τ with
   | zero => intro _ b; rfl
   | succ τ ih =>
     intro h b
-    show Execution.cellsStep ((Execution.ofList evs domB dR).event τ)
-        ((Execution.ofList evs domB dR).cellsAt τ) b =
-      Execution.cellsStep ((Execution.ofList pre domB dR).event τ)
-        ((Execution.ofList pre domB dR).cellsAt τ) b
-    rw [show (Execution.ofList evs domB dR).event τ = evs[τ]? from rfl,
-      show (Execution.ofList pre domB dR).event τ = pre[τ]? from rfl, h τ (by omega)]
+    show Execution.cellsStep ((Execution.ofList evs domB dR (ua0 := ua)).event τ)
+        ((Execution.ofList evs domB dR (ua0 := ua)).cellsAt τ) b =
+      Execution.cellsStep ((Execution.ofList pre domB dR (ua0 := ua)).event τ)
+        ((Execution.ofList pre domB dR (ua0 := ua)).cellsAt τ) b
+    rw [show (Execution.ofList evs domB dR (ua0 := ua)).event τ = evs[τ]? from rfl,
+      show (Execution.ofList pre domB dR (ua0 := ua)).event τ = pre[τ]? from rfl, h τ (by omega)]
     congr 1
     funext b
     exact ih (fun a ha => h a (by omega)) b
@@ -86,7 +86,7 @@ theorem keepsIn_congr {evs pre : List Ev} {τ u : Nat} (h : ∀ a, a < τ → ev
 /-- `KeepsAt` only reads the events at or below its index. -/
 theorem keepsAt_congr {evs pre : List Ev} {domB : Ctx → Nat} {τ u : Nat}
     (h : ∀ a, a < τ → evs[a]? = pre[a]?) (hle : τ ≤ evs.length) (hle' : τ ≤ pre.length) (hu : u < τ) :
-    (Execution.ofList evs domB dR).KeepsAt u ↔ (Execution.ofList pre domB dR).KeepsAt u := by
+    (Execution.ofList evs domB dR (ua0 := ua)).KeepsAt u ↔ (Execution.ofList pre domB dR (ua0 := ua)).KeepsAt u := by
   have hu1 : u < evs.length := by omega
   have hu2 : u < pre.length := by omega
   rw [keepsAt_iff (R := evs) (evs := evs) (fun i _ => rfl) hu1,
@@ -95,16 +95,16 @@ theorem keepsAt_congr {evs pre : List Ev} {domB : Ctx → Nat} {τ u : Nat}
 /-- `Created` at an index below the bound only reads that event. -/
 theorem created_congr {evs pre : List Ev} {domB : Ctx → Nat} {τ n base size gen owner label purpose : Nat} {kind : CellKind}
     (h : ∀ a, a < τ → evs[a]? = pre[a]?) (hn : n < τ) :
-    (Execution.ofList evs domB dR).Created n base size gen owner label kind purpose ↔
-    (Execution.ofList pre domB dR).Created n base size gen owner label kind purpose := by
+    (Execution.ofList evs domB dR (ua0 := ua)).Created n base size gen owner label kind purpose ↔
+    (Execution.ofList pre domB dR (ua0 := ua)).Created n base size gen owner label kind purpose := by
   unfold Execution.Created
-  have heq : (Execution.ofList evs domB dR).event n = (Execution.ofList pre domB dR).event n := h n hn
+  have heq : (Execution.ofList evs domB dR (ua0 := ua)).event n = (Execution.ofList pre domB dR (ua0 := ua)).event n := h n hn
   rw [heq]
 
 /-- `FreshAt` only reads the events at or below its index. -/
 theorem freshAt_congr {evs pre : List Ev} {domB : Ctx → Nat} {τ u l : Nat}
     (h : ∀ a, a < τ → evs[a]? = pre[a]?) (hle : τ ≤ evs.length) (hle' : τ ≤ pre.length) (hu : u < τ) :
-    (Execution.ofList evs domB dR).FreshAt u l ↔ (Execution.ofList pre domB dR).FreshAt u l := by
+    (Execution.ofList evs domB dR (ua0 := ua)).FreshAt u l ↔ (Execution.ofList pre domB dR (ua0 := ua)).FreshAt u l := by
   unfold Execution.FreshAt
   constructor <;> rintro ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp, content, hev, hb1, hb2, hnk⟩
   · refine ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp, content, ?_, hb1, hb2, ?_⟩
@@ -120,19 +120,19 @@ theorem freshAt_congr {evs pre : List Ev} {domB : Ctx → Nat} {τ u l : Nat}
 
 /-- Erasures in the longer list erase cells created below the bound (the hypothesis the
     transport of `Updates` needs for its erasure arm). -/
-def EraseCreatedBound (dR : Option (Nat × Nat)) (evs : List Ev) (domB : Ctx → Nat) (τ : Nat) : Prop :=
+def EraseCreatedBound (dR : Option (Nat × Nat)) (ua : Nat → Nat) (evs : List Ev) (domB : Ctx → Nat) (τ : Nat) : Prop :=
   ∀ (w : Nat) (c : Ctx) (hh : Handle), w < τ →
-    (Execution.ofList evs domB dR).event w = some (.erase c hh) →
+    (Execution.ofList evs domB dR (ua0 := ua)).event w = some (.erase c hh) →
     ∀ n size owner label kind purpose,
-      (Execution.ofList evs domB dR).Created n hh.base size hh.gen owner label kind purpose → n < τ
+      (Execution.ofList evs domB dR (ua0 := ua)).Created n hh.base size hh.gen owner label kind purpose → n < τ
 
 /-- `Updates` only reads the events at or below its index, given that erasures below the bound
     erase cells created below the bound and the shorter list has exactly the bound's length. -/
 theorem updates_congr {evs pre : List Ev} {domB : Ctx → Nat} {τ w l : Nat}
     (h : ∀ a, a < τ → evs[a]? = pre[a]?) (hle : τ ≤ evs.length) (hle' : τ ≤ pre.length) (hw : w < τ)
-    (herase : EraseCreatedBound dR evs domB τ) (hprelen : pre.length = τ) :
-    (Execution.ofList evs domB dR).Updates w l ↔ (Execution.ofList pre domB dR).Updates w l := by
-  have heq : ∀ a, a < τ → (Execution.ofList evs domB dR).event a = (Execution.ofList pre domB dR).event a :=
+    (herase : EraseCreatedBound dR ua evs domB τ) (hprelen : pre.length = τ) :
+    (Execution.ofList evs domB dR (ua0 := ua)).Updates w l ↔ (Execution.ofList pre domB dR (ua0 := ua)).Updates w l := by
+  have heq : ∀ a, a < τ → (Execution.ofList evs domB dR (ua0 := ua)).event a = (Execution.ofList pre domB dR (ua0 := ua)).event a :=
     fun a ha => h a ha
   unfold Execution.Updates Execution.WritesAt Execution.Zeroes Execution.Faults
   constructor <;> intro hup
@@ -154,8 +154,8 @@ theorem updates_congr {evs pre : List Ev} {domB : Ctx → Nat} {τ w l : Nat}
             · exact Or.inr (Or.inr (Or.inr ⟨v', (heq k (by omega)).symm.trans hd, by
                 have h1 := hdId
                 unfold identAlive at h1 ⊢
-                rw [← identState_congr (f := (Execution.ofList pre domB dR).event)
-                  (g := (Execution.ofList evs domB dR).event)
+                rw [← identState_congr (f := (Execution.ofList pre domB dR (ua0 := ua)).event)
+                  (g := (Execution.ofList evs domB dR (ua0 := ua)).event)
                   (fun j hj => (heq j (by omega)).symm)] at h1
                 exact h1⟩)),
         fun k h1 h2 hk => hlt.2.2.1 k h1 h2 ((heq k (by omega)).trans hk),
@@ -163,8 +163,8 @@ theorem updates_congr {evs pre : List Ev} {domB : Ctx → Nat} {τ w l : Nat}
         fun k h1 h2 d hk => hlt.2.2.2.2.1 k h1 h2 d ((heq k (by omega)).trans hk),
         by
           unfold identAlive at hlt ⊢
-          rw [identState_congr (f := (Execution.ofList pre domB dR).event)
-            (g := (Execution.ofList evs domB dR).event) (fun j hj => (heq j (by omega)).symm)]
+          rw [identState_congr (f := (Execution.ofList pre domB dR (ua0 := ua)).event)
+            (g := (Execution.ofList evs domB dR (ua0 := ua)).event) (fun j hj => (heq j (by omega)).symm)]
           exact hlt.2.2.2.2.2⟩))
     · refine Or.inl (Or.inr (Or.inr (Or.inl ⟨hh, ee, vv, w', ?_, hl',
         ⟨?_, hww, hlw, hltw, ?_⟩⟩)))
@@ -179,8 +179,8 @@ theorem updates_congr {evs pre : List Ev} {domB : Ctx → Nat} {τ w l : Nat}
         exact absurd ((heq k (by omega)).trans hkEv) ((hseg.1 k hk1 hk2).2.2 d)
       · have h1 := hseg.2
         unfold identAlive at h1 ⊢
-        rw [← identState_congr (f := (Execution.ofList pre domB dR).event)
-          (g := (Execution.ofList evs domB dR).event) (fun j hj => (heq j (by omega)).symm)] at h1
+        rw [← identState_congr (f := (Execution.ofList pre domB dR (ua0 := ua)).event)
+          (g := (Execution.ofList evs domB dR (ua0 := ua)).event) (fun j hj => (heq j (by omega)).symm)] at h1
         exact h1
     · exact Or.inl (Or.inr (Or.inr (Or.inr ⟨l', vv, by rw [← heq w hw]; exact hev, hl'⟩)))
     · exact Or.inr (Or.inl (Or.inl ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp,
@@ -222,8 +222,8 @@ theorem updates_congr {evs pre : List Ev} {domB : Ctx → Nat} {τ w l : Nat}
             · exact Or.inr (Or.inr (Or.inr ⟨v', (heq k (by omega)).trans hd, by
                 have h1 := hdId
                 unfold identAlive at h1 ⊢
-                rw [identState_congr (f := (Execution.ofList evs domB dR).event)
-                  (g := (Execution.ofList pre domB dR).event)
+                rw [identState_congr (f := (Execution.ofList evs domB dR (ua0 := ua)).event)
+                  (g := (Execution.ofList pre domB dR (ua0 := ua)).event)
                   (fun j hj => heq j (by omega))]
                 exact h1⟩)),
         fun k h1 h2 hk => hlt.2.2.1 k h1 h2 ((heq k (by omega)).symm.trans hk),
@@ -231,8 +231,8 @@ theorem updates_congr {evs pre : List Ev} {domB : Ctx → Nat} {τ w l : Nat}
         fun k h1 h2 d hk => hlt.2.2.2.2.1 k h1 h2 d ((heq k (by omega)).symm.trans hk),
         by
           unfold identAlive at hlt ⊢
-          rw [identState_congr (f := (Execution.ofList evs domB dR).event)
-            (g := (Execution.ofList pre domB dR).event) (fun j hj => heq j (by omega))]
+          rw [identState_congr (f := (Execution.ofList evs domB dR (ua0 := ua)).event)
+            (g := (Execution.ofList pre domB dR (ua0 := ua)).event) (fun j hj => heq j (by omega))]
           exact hlt.2.2.2.2.2⟩))
     · refine Or.inl (Or.inr (Or.inr (Or.inl ⟨hh, ee, vv, w', ?_, hl',
         ⟨?_, hww, hlw, hltw, ?_⟩⟩)))
@@ -247,8 +247,8 @@ theorem updates_congr {evs pre : List Ev} {domB : Ctx → Nat} {τ w l : Nat}
         exact absurd ((heq k (by omega)).symm.trans hkEv) ((hseg.1 k hk1 hk2).2.2 d)
       · have h1 := hseg.2
         unfold identAlive at h1 ⊢
-        rw [identState_congr (f := (Execution.ofList evs domB dR).event)
-          (g := (Execution.ofList pre domB dR).event) (fun j hj => heq j (by omega))]
+        rw [identState_congr (f := (Execution.ofList evs domB dR (ua0 := ua)).event)
+          (g := (Execution.ofList pre domB dR (ua0 := ua)).event) (fun j hj => heq j (by omega))]
         exact h1
     · exact Or.inl (Or.inr (Or.inr (Or.inr ⟨l', vv, by rw [heq w hw]; exact hev, hl'⟩)))
     · exact Or.inr (Or.inl (Or.inl ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp,

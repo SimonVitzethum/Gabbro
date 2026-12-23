@@ -17,10 +17,10 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 /-- The reading of a run of A is temporally safe. -/
 theorem agree_temporal {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
-    Gabbro.Core.Axiomatic.Temporal (readX dom dR run) := by
+    Gabbro.Core.Axiomatic.Temporal (readX dom dR ua run) := by
   refine ⟨fun i ev c h he hu => ?_, fun i c key dest he => ?_, fun i c key nl v purpose algo dur nf he => ?_, fun f g base gen hf hg => ?_, fun a b base s1 s2 gen o1 o2 l1 l2 k1 k2 p1 p2 ha hb => ?_,
     fun i l w h e hi hnew => ?_, fun i l hi => ?_, ⟨fun i hh e v hi => ?_, fun i hh e v w hi hpend => ?_⟩⟩
   · by_cases hct : ∃ c' a b d fa fb t, ev = .ctEq c' a b d fa fb t
@@ -42,7 +42,7 @@ theorem agree_temporal {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
     obtain ⟨_, _, _, _, hnc⟩ := h
     obtain ⟨hn, hh, hb, hl, _⟩ := (hnc nl v rfl).1
     exact ⟨hn, hh, hb, hl⟩
-  · have once : ∀ f g, f < g → (readX dom dR run).Ends f base gen → (readX dom dR run).Ends g base gen → False := by
+  · have once : ∀ f g, f < g → (readX dom dR ua run).Ends f base gen → (readX dom dR ua run).Ends g base gen → False := by
       intro f g hfg hf hg
       obtain ⟨r, cap, hr, hcu, hl, hgn, hnr⟩ := end_used hR hg
       have hgl : g < run.length := (List.getElem?_eq_some_iff.mp hr).1
@@ -66,12 +66,12 @@ theorem agree_temporal {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
     obtain ⟨c2, v2, E2, hrw, hh2, hl2, hc2, -, -⟩ := run_devWrite_of hw_ev
     have hil : i < run.length := (List.getElem?_eq_some_iff.mp hri).1
     have hwlen : w < run.length := (List.getElem?_eq_some_iff.mp hrw).1
-    have hlive : (readX dom dR run).LiveAt w v2.loc v2.gen := live_of_use hR hrw rfl
+    have hlive : (readX dom dR ua run).LiveAt w v2.loc v2.gen := live_of_use hR hrw rfl
     have hh' : h = toHandle v2 ∧ e = E2 := by
       have h1 : (readRun (State.empty dom dR) [] run)[w]? = some (.devWrite (toHandle v2) E2) := by
         rw [reading_at_step hrw]
         simp only [readStep]
-      have h2 : (readX dom dR run).event w = some (.devWrite (toHandle v2) E2) := h1
+      have h2 : (readX dom dR ua run).event w = some (.devWrite (toHandle v2) E2) := h1
       rw [hw_ev] at h2
       have hpair := Option.some.inj h2
       injection hpair with hh1 he1
@@ -80,7 +80,7 @@ theorem agree_temporal {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
       intro k hk1 hk2 c' v' e' val'
       by_cases hnm : v' = v2 ∧ e' = E2
       · refine Or.inr (Or.inr ?_)
-        have hal : identAlive (readX dom dR run).event l h e w (k + 1) = true := identAlive_antitone (by omega) (by omega) hnoR.2
+        have hal : identAlive (readX dom dR ua run).event l h e w (k + 1) = true := identAlive_antitone (by omega) (by omega) hnoR.2
         unfold identAlive at hal ⊢
         rw [← hh'.1, ← hh'.2, hloc, identState_evOf_readX]
         exact hal
@@ -233,7 +233,7 @@ theorem agree_temporal {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
       have h1 : (readRun (State.empty dom dR) [] run)[w]? = some (.devWrite (toHandle v4) E4) := by
         rw [reading_at_step hrw4]
         simp only [readStep]
-      have h2 : (readX dom dR run).event w = some (.devWrite (toHandle v4) E4) := h1
+      have h2 : (readX dom dR ua run).event w = some (.devWrite (toHandle v4) E4) := h1
       rw [hw_ev] at h2
       have hpair := Option.some.inj h2
       injection hpair with hh1 he1
@@ -242,7 +242,7 @@ theorem agree_temporal {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
       intro k hk1 hk2 c' v' e' val'
       by_cases hnm : v' = v4 ∧ e' = E4
       · refine Or.inr (Or.inr ?_)
-        have hal : identAlive (readX dom dR run).event l h e w (k + 1) = true := identAlive_antitone (by omega) (by omega) hnoR.2
+        have hal : identAlive (readX dom dR ua run).event l h e w (k + 1) = true := identAlive_antitone (by omega) (by omega) hnoR.2
         unfold identAlive at hal ⊢
         rw [← hh4'.1, ← hh4'.2, hloc, identState_evOf_readX]
         exact hal
@@ -274,7 +274,7 @@ theorem agree_temporal {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
       have h2 := List.find?_some hfind
       exact decide_eq_true_iff.mp h2
     obtain ⟨w, hh, e, hev, hctx, hwr, hloc, hval, hwlt, hmax, hnodrain, hnocrash, hnoR, hnoTo⟩ := pending_find_reading hR i (Nat.le_of_lt hil) l c3 via3 ev3 hfind hloc3
-    have haliveKey : ∀ u, w < u → u ≤ i → identAlive (readX dom dR run).event l hh e w u = true := by
+    have haliveKey : ∀ u, w < u → u ≤ i → identAlive (readX dom dR ua run).event l hh e w u = true := by
       intro u
       induction u with
       | zero => intro hu _; exact absurd hu (Nat.not_lt_zero w)
@@ -288,7 +288,7 @@ theorem agree_temporal {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
           have hui : u < i := by omega
           unfold identAlive at ih' ⊢
           rw [identState_succ]
-          cases hevK : (readX dom dR run).event u with
+          cases hevK : (readX dom dR ua run).event u with
           | none =>
             simp only [identStep, hevK]
             exact ih'
@@ -398,10 +398,10 @@ theorem agree_temporal {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
               | _ =>
                 simp only [identStep, hevK]
                 exact ih'
-      have halT2 : identAlive (readX dom dR run).event e.loc hh e w i = true := by
+      have halT2 : identAlive (readX dom dR ua run).event e.loc hh e w i = true := by
         have h1 := haliveKeyT i hwlen (Nat.le_refl i)
         unfold identAlive at h1 ⊢
-        rw [hh', identState_congr (f := (readX dom dR run).event)
+        rw [hh', identState_congr (f := (readX dom dR ua run).event)
           (g := fun j_1 => (readRun (State.empty dom dR) [] (run.take i))[j_1]?) (fun a2 ha2 => by
             by_cases hjlt : i < run.length
             · exact prefix_get hjlt a2 (by
@@ -456,7 +456,7 @@ theorem agree_temporal {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
       injection hstep with hh' he' hv'
       subst he'
       obtain ⟨c2, v2, E2, hrw, hh2, hl2, hc2, -, -⟩ := run_devWrite_of hw_ev
-      have hlive : (readX dom dR run).LiveAt w v2.loc v2.gen := live_of_use hR hrw rfl
+      have hlive : (readX dom dR ua run).LiveAt w v2.loc v2.gen := live_of_use hR hrw rfl
       have hms := allSteps_at hR.guar.memorySafe hilen
       rw [hr] at hms
       obtain ⟨hmem, -, hu, hwr2, cell, hcell, -, -, -, -, -, -⟩ := hms

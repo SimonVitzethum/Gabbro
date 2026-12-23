@@ -23,7 +23,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 theorem filterMap_range_getElem {α : Type} (l : List α) :
     ∀ n, (List.range n).filterMap (fun i => l[i]?) = l.take n := by
@@ -38,7 +38,7 @@ theorem filterMap_range_getElem {α : Type} (l : List α) :
 
 /-- The first `n` events of the reading are the reading of the first `n` steps. -/
 theorem upTo_readX (dom : Ctx → Domain) (run : Run) {n : Nat} (hn : n ≤ run.length) :
-    (readX dom dR run).upTo n = readRun (State.empty dom dR) [] (run.take n) := by
+    (readX dom dR ua run).upTo n = readRun (State.empty dom dR) [] (run.take n) := by
   show (List.range n).filterMap (fun i => (readRun (State.empty dom dR) [] run)[i]?) = _
   rw [filterMap_range_getElem]
   obtain ⟨l, hl⟩ := reading_prefix (State.empty dom dR) run n
@@ -121,20 +121,20 @@ theorem pending_find_reading {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
     ∀ n, n ≤ run.length → ∀ (l : Loc) (c : Ctx) (v0 : Cap) (E : Event),
       (((State.empty dom dR).after (run.take n)).devPending.find? (fun p => p.2.2.loc = l)) = some (c, v0, E) →
       E.loc = l →
-      ∃ w h e, (readX dom dR run).event w = some (.devWrite h e) ∧ e.ctx = c ∧
+      ∃ w h e, (readX dom dR ua run).event w = some (.devWrite h e) ∧ e.ctx = c ∧
         e.kind.writes = true ∧ e.loc = l ∧ e.value = E.value ∧ w < n ∧
-        (∀ w' h' e', w < w' → w' < n → (readX dom dR run).event w' = some (.devWrite h' e') →
+        (∀ w' h' e', w < w' → w' < n → (readX dom dR ua run).event w' = some (.devWrite h' e') →
           e'.kind.writes = true → e'.loc ≠ l ∨
-            ∃ k, w' < k ∧ k < n ∧ ((readX dom dR run).event k = some (.drainDev l) ∨
-              (readX dom dR run).event k = some .crash ∨
-              (∃ d, (readX dom dR run).event k = some (.resetDev d)) ∨
-              ∃ v, (readX dom dR run).event k = some (.drainDevTo h' e' v) ∧
-                identAlive (readX dom dR run).event l h' e' w' (k + 1) = false)) ∧
-        (∀ k, w < k → k < n → (readX dom dR run).event k ≠ some (.drainDev l)) ∧
-        (∀ k, w < k → k < n → (readX dom dR run).event k ≠ some .crash) ∧
-        (∀ k, w < k → k < n → ∀ d, (readX dom dR run).event k ≠ some (.resetDev d)) ∧
-        ∀ k, w < k → k < n → ∀ h' e' v, (readX dom dR run).event k ≠ some (.drainDevTo h' e' v) ∨
-          ¬(h' = h ∧ e' = e) ∨ identAlive (readX dom dR run).event l h e w (k + 1) = true := by
+            ∃ k, w' < k ∧ k < n ∧ ((readX dom dR ua run).event k = some (.drainDev l) ∨
+              (readX dom dR ua run).event k = some .crash ∨
+              (∃ d, (readX dom dR ua run).event k = some (.resetDev d)) ∨
+              ∃ v, (readX dom dR ua run).event k = some (.drainDevTo h' e' v) ∧
+                identAlive (readX dom dR ua run).event l h' e' w' (k + 1) = false)) ∧
+        (∀ k, w < k → k < n → (readX dom dR ua run).event k ≠ some (.drainDev l)) ∧
+        (∀ k, w < k → k < n → (readX dom dR ua run).event k ≠ some .crash) ∧
+        (∀ k, w < k → k < n → ∀ d, (readX dom dR ua run).event k ≠ some (.resetDev d)) ∧
+        ∀ k, w < k → k < n → ∀ h' e' v, (readX dom dR ua run).event k ≠ some (.drainDevTo h' e' v) ∨
+          ¬(h' = h ∧ e' = e) ∨ identAlive (readX dom dR ua run).event l h e w (k + 1) = true := by
   intro n
   induction n with
   | zero => intro _ l c v0 E hf _; cases hf
@@ -143,7 +143,7 @@ theorem pending_find_reading {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
     have hnl : n < run.length := by omega
     have hf2 := allSteps_at (hR.guar.faithful hR.coh) hnl
     have hms2 := allSteps_at hR.guar.memorySafe hnl
-    have hev := readX_at (dR := dR) (dom := dom) hnl rfl
+    have hev := readX_at (ua := ua) (dR := dR) (dom := dom) hnl rfl
     rw [after_succ _ run hnl] at hf
     revert hf hf2 hms2 hev
     generalize run[n] = st

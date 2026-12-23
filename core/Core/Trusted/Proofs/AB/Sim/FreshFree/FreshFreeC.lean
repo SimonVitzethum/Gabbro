@@ -23,7 +23,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- A device write for `l` stands pending among the first `n` events: written, not yet drained,
     crashed or reset away. -/
@@ -128,9 +128,9 @@ theorem pending_append {pre : List Ev} {e : Ev} {l : Nat} :
 
 /-- A partial reset at the end zeroes a word exactly when the reset's zeroing reaches it. -/
 theorem resetsAt_append {pre : List Ev} {domB : Ctx → Nat} {dur : Option (Nat × Nat)} {d l : Nat} :
-    (Execution.ofList (pre ++ [.resetDev d]) domB dur).ResetsAt pre.length l ↔
+    (Execution.ofList (pre ++ [.resetDev d]) domB dur (ua0 := ua)).ResetsAt pre.length l ↔
     resetZeroes pre d l pre.length = true := by
-  have hevlen : (Execution.ofList (pre ++ [.resetDev d]) domB dur).event pre.length =
+  have hevlen : (Execution.ofList (pre ++ [.resetDev d]) domB dur (ua0 := ua)).event pre.length =
       some (.resetDev d) := by
     show (pre ++ [.resetDev d])[pre.length]? = some (.resetDev d)
     rw [List.getElem?_append_right (Nat.le_refl _)]

@@ -17,7 +17,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 theorem readStep_ctEq_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx} {a b : Handle} {d : Nat}
     {fa fb t : Option Nat} (hr : readStep s evs r = .ctEq c a b d fa fb t) :
@@ -42,8 +42,8 @@ theorem notEnded_ctEq {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
 
 /-- The cell of a handle a context holds was created before, in happens-before. -/
 theorem created_hb_holds {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {k : Nat} {c : Ctx} {h : Handle} (hh : (readX dom dR run).Holds c h k) :
-    ∃ a size o lb kd p, (readX dom dR run).Created a h.base size h.gen o lb kd p ∧ Hb (readX dom dR run) a k := by
+    {k : Nat} {c : Ctx} {h : Handle} (hh : (readX dom dR ua run).Holds c h k) :
+    ∃ a size o lb kd p, (readX dom dR ua run).Created a h.base size h.gen o lb kd p ∧ Hb (readX dom dR ua run) a k := by
   obtain ⟨s, hsk, hgives, _⟩ := hh
   rcases hgives with ⟨size, o, lb, kd, p, du, ly, shp, hes, _⟩ |
     ⟨size, o, lb, kd, p, du, ly, shp, content, hes, _⟩ | ⟨d, a, shp2, hes⟩ | ⟨d, shp2, hes⟩ |
@@ -81,9 +81,9 @@ theorem created_hb_holds {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
 /-- A comparison of the reading uses held handles of live cells. -/
 theorem ctEq_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {i : Nat} {c : Ctx} {a b h : Handle} {d : Nat} {fa fb : Option Nat}
-    (he : (readX dom dR run).event i = some (.ctEq c a b d fa fb t))
+    (he : (readX dom dR ua run).event i = some (.ctEq c a b d fa fb t))
     (hh : h = a ∨ h = b) :
-    (readX dom dR run).Holds c h i ∧ (readX dom dR run).LiveAt i h.base h.gen := by
+    (readX dom dR ua run).Holds c h i ∧ (readX dom dR ua run).LiveAt i h.base h.gen := by
   obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
   obtain ⟨a', b', hr, ha, hb⟩ := readStep_ctEq_inv hs.symm
   have hri : run[i]? = some (.ctEq c a' b' d t) := by rw [List.getElem?_eq_getElem hk, hr]
@@ -108,7 +108,7 @@ theorem ctEq_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
       cases hh
       rfl
   obtain ⟨g, hg, hgive, hnone⟩ := held_inv dom run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) i (Nat.le_of_lt hk) c cap hcapU.1 (notEnded_ctEq hR hri)
-  have hholds : (readX dom dR run).Holds c (toHandle cap) i :=
+  have hholds : (readX dom dR ua run).Holds c (toHandle cap) i :=
     holds_of_given hR.sw (Nat.le_refl i) (ev_of_run hri) (Or.inl ⟨ctx_of_run hR hri, rfl⟩)
       (fun l _ h1 h2 _ => absurd h2 (by omega)) hg hgive hnone
   refine ⟨hholds, ?_⟩
@@ -136,7 +136,7 @@ theorem ctEq_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
 
 /-- An event of the reading that uses a handle is the reading of a step of A that uses it. -/
 theorem use_of_ev {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {i : Nat} {ev : Ev} {c : Ctx} {h : Handle} (he : (readX dom dR run).event i = some ev) (hu : ev.Uses c h)
+    {i : Nat} {ev : Ev} {c : Ctx} {h : Handle} (he : (readX dom dR ua run).event i = some ev) (hu : ev.Uses c h)
     (hne : ∀ c a b d fa fb t, ev ≠ .ctEq c a b d fa fb t) :
     ∃ r cap, run[i]? = some r ∧ r.capUsed = some cap ∧ toHandle cap = h ∧ r.ctx = c := by
   obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
@@ -182,7 +182,7 @@ theorem use_of_ev {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
 
 /-- Every grant of the reading of a run of A passes a handle its context holds, of a live cell. -/
 theorem agree_confined {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
-    Gabbro.Core.Axiomatic.Confined (readX dom dR run) := by
+    Gabbro.Core.Axiomatic.Confined (readX dom dR ua run) := by
   intro i c d h a shp he
   obtain ⟨cap, a', _, hr, hcap⟩ := run_grant_of he
   subst hcap
@@ -190,7 +190,7 @@ theorem agree_confined {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
 
 /-- Every share of the reading of a run of A passes a handle its context holds, of a live cell. -/
 theorem agree_sharesConfined {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (hR : RunOk decl hw dom dR run) : SharesConfined (readX dom dR run) := by
+    (hR : RunOk decl hw dom dR run) : SharesConfined (readX dom dR ua run) := by
   intro i c d h shp he
   obtain ⟨cap, _, hr, hcap⟩ := run_share_of he
   subst hcap
@@ -199,7 +199,7 @@ theorem agree_sharesConfined {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
 /-- Every requirement of the reading of a run whose requirements follow a mark in A's happens-before follows
     that mark in B's, with no crash between. -/
 theorem agree_required {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    (h : RequiredOrdered run) : Gabbro.Core.Axiomatic.Required (readX dom dR run) := by
+    (h : RequiredOrdered run) : Gabbro.Core.Axiomatic.Required (readX dom dR ua run) := by
   intro i c p he
   obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
   generalize hr : run[i] = r at hstep
@@ -220,7 +220,7 @@ theorem agree_required {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
 
 /-- A send of the reading on a channel is the reading of a send of A there. -/
 theorem send_of_reading {dom : Ctx → Domain} {run : Run} {i : Nat} {c : Ctx} {m : Message} {ch : Nat} {r : Bool}
-    {a : Option Nat} (he : (readX dom dR run).event i = some (.send c m ch r a)) :
+    {a : Option Nat} (he : (readX dom dR ua run).event i = some (.send c m ch r a)) :
     ∃ c' m' a', run[i]? = some (.send c' m' ch r a') := by
   obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
   generalize hr : run[i] = st at hstep
@@ -234,7 +234,7 @@ theorem send_of_reading {dom : Ctx → Domain} {run : Run} {i : Nat} {c : Ctx} {
     and are ordered by happens-before, when they are in A. -/
 theorem agree_protocolsKept {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     {protocol : Nat → Option (List (Nat × Nat × Nat))} (hR : RunOk decl hw dom dR run)
-    (h : Gabbro.Core.Axiomatic.ProtocolsKept protocol run) : (readX dom dR run).ProtocolsKept protocol := by
+    (h : Gabbro.Core.Axiomatic.ProtocolsKept protocol run) : (readX dom dR ua run).ProtocolsKept protocol := by
   intro ch ts hp
   obtain ⟨hA, hord⟩ := h ch ts hp
   refine ⟨fun i j c c' m m' r r' a a' hij hi hj hnc => ?_, fun es ⟨is, hpw, hmem, hmap⟩ => ?_⟩
@@ -246,7 +246,7 @@ theorem agree_protocolsKept {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
   suffices hs : sentOnEvs ch es = sentOn ch run by
     rw [hs]
     exact hA
-  have his : is = (List.range run.length).filter (chanMember (readX dom dR run) ch) := by
+  have his : is = (List.range run.length).filter (chanMember (readX dom dR ua run) ch) := by
     refine sorted_eq _ _ (hpw.imp fun hb => hR.hb _ _ hb) (List.pairwise_lt_range.filter _) (fun x => ?_)
     rw [hmem, List.mem_filter, List.mem_range]
     constructor
@@ -263,8 +263,8 @@ theorem agree_protocolsKept {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
   rw [List.getElem?_eq_getElem hil]
   cases hr' : run[i] with
   | send c' m ch' rr a =>
-    have hev := readX_at (dR := dR) (dom := dom) hil hr'
-    have hq : chanMember (readX dom dR run) ch i = Nat.beq ch' ch := by
+    have hev := readX_at (ua := ua) (dR := dR) (dom := dom) hil hr'
+    have hq : chanMember (readX dom dR ua run) ch i = Nat.beq ch' ch := by
       unfold chanMember
       rw [hev]
       rfl
@@ -280,23 +280,23 @@ theorem agree_protocolsKept {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       show none = (if ch' = ch then some (some m.qid) else none)
       rw [if_neg hch]
   | crash =>
-    have hev := readX_at (dR := dR) (dom := dom) hil hr'
-    have hq : chanMember (readX dom dR run) ch i = true := by
+    have hev := readX_at (ua := ua) (dR := dR) (dom := dom) hil hr'
+    have hq : chanMember (readX dom dR ua run) ch i = true := by
       unfold chanMember
       rw [hev]
       rfl
     rw [hq, if_pos rfl, hev]
     rfl
   | crashWarm =>
-    have hev := readX_at (dR := dR) (dom := dom) hil hr'
-    have hq : chanMember (readX dom dR run) ch i = true := by
+    have hev := readX_at (ua := ua) (dR := dR) (dom := dom) hil hr'
+    have hq : chanMember (readX dom dR ua run) ch i = true := by
       unfold chanMember
       rw [hev]
       rfl
     rw [hq, if_pos rfl, hev]
     rfl
   | _ =>
-    have hev := readX_at (dR := dR) (dom := dom) hil hr'
+    have hev := readX_at (ua := ua) (dR := dR) (dom := dom) hil hr'
     split
     · rw [hev]
       rfl

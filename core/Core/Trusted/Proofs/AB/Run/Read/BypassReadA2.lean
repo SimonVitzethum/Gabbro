@@ -15,7 +15,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 theorem devPending_ctx_take {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (hR : RunOk decl hw dom dR run) :
@@ -64,41 +64,41 @@ theorem pending_find_reading_drainDevTo {decl : Decl} {hw : Hw} {dom : Ctx → D
     (ih : n ≤ run.length → ∀ (l : Loc) (c : Ctx) (v0 : Cap) (E : Event),
       (((State.empty dom dR).after (run.take n)).devPending.find? (fun p => p.2.2.loc = l)) = some (c, v0, E) →
       E.loc = l →
-      ∃ w h e, (readX dom dR run).event w = some (.devWrite h e) ∧ e.ctx = c ∧
+      ∃ w h e, (readX dom dR ua run).event w = some (.devWrite h e) ∧ e.ctx = c ∧
         e.kind.writes = true ∧ e.loc = l ∧ e.value = E.value ∧ w < n ∧
-        (∀ w' h' e', w < w' → w' < n → (readX dom dR run).event w' = some (.devWrite h' e') →
+        (∀ w' h' e', w < w' → w' < n → (readX dom dR ua run).event w' = some (.devWrite h' e') →
           e'.kind.writes = true → e'.loc ≠ l ∨
-            ∃ k, w' < k ∧ k < n ∧ ((readX dom dR run).event k = some (.drainDev l) ∨
-              (readX dom dR run).event k = some .crash ∨
-              (∃ d, (readX dom dR run).event k = some (.resetDev d)) ∨
-              ∃ v, (readX dom dR run).event k = some (.drainDevTo h' e' v) ∧
-                identAlive (readX dom dR run).event l h' e' w' (k + 1) = false)) ∧
-        (∀ k, w < k → k < n → (readX dom dR run).event k ≠ some (.drainDev l)) ∧
-        (∀ k, w < k → k < n → (readX dom dR run).event k ≠ some .crash) ∧
-        (∀ k, w < k → k < n → ∀ d, (readX dom dR run).event k ≠ some (.resetDev d)) ∧
-        ∀ k, w < k → k < n → ∀ h' e' v, (readX dom dR run).event k ≠ some (.drainDevTo h' e' v) ∨
-          ¬(h' = h ∧ e' = e) ∨ identAlive (readX dom dR run).event l h e w (k + 1) = true)
+            ∃ k, w' < k ∧ k < n ∧ ((readX dom dR ua run).event k = some (.drainDev l) ∨
+              (readX dom dR ua run).event k = some .crash ∨
+              (∃ d, (readX dom dR ua run).event k = some (.resetDev d)) ∨
+              ∃ v, (readX dom dR ua run).event k = some (.drainDevTo h' e' v) ∧
+                identAlive (readX dom dR ua run).event l h' e' w' (k + 1) = false)) ∧
+        (∀ k, w < k → k < n → (readX dom dR ua run).event k ≠ some (.drainDev l)) ∧
+        (∀ k, w < k → k < n → (readX dom dR ua run).event k ≠ some .crash) ∧
+        (∀ k, w < k → k < n → ∀ d, (readX dom dR ua run).event k ≠ some (.resetDev d)) ∧
+        ∀ k, w < k → k < n → ∀ h' e' v, (readX dom dR ua run).event k ≠ some (.drainDevTo h' e' v) ∨
+          ¬(h' = h ∧ e' = e) ∨ identAlive (readX dom dR ua run).event l h e w (k + 1) = true)
     {c1 : Ctx} {via1 : Cap} {ev0 : Event} {val0 : Nat}
-    (hev : (readX dom dR run).event n = some (readStep ((State.empty dom dR).after (run.take n))
+    (hev : (readX dom dR ua run).event n = some (readStep ((State.empty dom dR).after (run.take n))
       (readRun (State.empty dom dR) [] (run.take n)) (.drainDevTo c1 via1 ev0 val0)))
     {l : Loc} {c : Ctx} {v0 : Cap} {E : Event}
     (hf : (Step.apply ((State.empty dom dR).after (run.take n))
       (.drainDevTo c1 via1 ev0 val0)).devPending.find? (fun p => p.2.2.loc = l) = some (c, v0, E))
     (hlE : E.loc = l) :
-    ∃ w h e, (readX dom dR run).event w = some (.devWrite h e) ∧ e.ctx = c ∧
+    ∃ w h e, (readX dom dR ua run).event w = some (.devWrite h e) ∧ e.ctx = c ∧
       e.kind.writes = true ∧ e.loc = l ∧ e.value = E.value ∧ w < n + 1 ∧
-      (∀ w' h' e', w < w' → w' < n + 1 → (readX dom dR run).event w' = some (.devWrite h' e') →
+      (∀ w' h' e', w < w' → w' < n + 1 → (readX dom dR ua run).event w' = some (.devWrite h' e') →
         e'.kind.writes = true → e'.loc ≠ l ∨
-          ∃ k, w' < k ∧ k < n + 1 ∧ ((readX dom dR run).event k = some (.drainDev l) ∨
-            (readX dom dR run).event k = some .crash ∨
-            (∃ d, (readX dom dR run).event k = some (.resetDev d)) ∨
-            ∃ v, (readX dom dR run).event k = some (.drainDevTo h' e' v) ∧
-              identAlive (readX dom dR run).event l h' e' w' (k + 1) = false)) ∧
-      (∀ k, w < k → k < n + 1 → (readX dom dR run).event k ≠ some (.drainDev l)) ∧
-      (∀ k, w < k → k < n + 1 → (readX dom dR run).event k ≠ some .crash) ∧
-      (∀ k, w < k → k < n + 1 → ∀ d, (readX dom dR run).event k ≠ some (.resetDev d)) ∧
-      ∀ k, w < k → k < n + 1 → ∀ h' e' v, (readX dom dR run).event k ≠ some (.drainDevTo h' e' v) ∨
-        ¬(h' = h ∧ e' = e) ∨ identAlive (readX dom dR run).event l h e w (k + 1) = true := by
+          ∃ k, w' < k ∧ k < n + 1 ∧ ((readX dom dR ua run).event k = some (.drainDev l) ∨
+            (readX dom dR ua run).event k = some .crash ∨
+            (∃ d, (readX dom dR ua run).event k = some (.resetDev d)) ∨
+            ∃ v, (readX dom dR ua run).event k = some (.drainDevTo h' e' v) ∧
+              identAlive (readX dom dR ua run).event l h' e' w' (k + 1) = false)) ∧
+      (∀ k, w < k → k < n + 1 → (readX dom dR ua run).event k ≠ some (.drainDev l)) ∧
+      (∀ k, w < k → k < n + 1 → (readX dom dR ua run).event k ≠ some .crash) ∧
+      (∀ k, w < k → k < n + 1 → ∀ d, (readX dom dR ua run).event k ≠ some (.resetDev d)) ∧
+      ∀ k, w < k → k < n + 1 → ∀ h' e' v, (readX dom dR ua run).event k ≠ some (.drainDevTo h' e' v) ∨
+        ¬(h' = h ∧ e' = e) ∨ identAlive (readX dom dR ua run).event l h e w (k + 1) = true := by
   by_cases hl : l = ev0.loc
   · obtain rfl : l = ev0.loc := hl
     change ((((State.empty dom dR).after (run.take n)).devPending.reverse.eraseP
@@ -163,7 +163,7 @@ theorem pending_find_reading_drainDevTo {decl : Decl} {hw : Hw} {dom : Ctx → D
       rw [hlen2] at hevS
       cases hevS
     have hevK : ∀ k, k < n + 1 → ((readRun (State.empty dom dR) [] (run.take n)) ++
-        [Ev.drainDevTo (toHandle via1) ev0 val0])[k]? = (readX dom dR run).event k := by
+        [Ev.drainDevTo (toHandle via1) ev0 val0])[k]? = (readX dom dR ua run).event k := by
       intro k hk
       by_cases hkn : k < n
       · rw [get_snoc_lt (by rw [readRun_take_length _ _ (k := n) (by omega)]; exact hkn)]
@@ -203,7 +203,7 @@ theorem pending_find_reading_drainDevTo {decl : Decl} {hw : Hw} {dom : Ctx → D
         · refine Or.inr (Or.inr (Or.inr ⟨v, by rw [← hevKj]; exact hjc, ?_⟩))
           rw [← hloc']
           unfold identAlive at hjid ⊢
-          rw [identState_congr (f := (readX dom dR run).event)
+          rw [identState_congr (f := (readX dom dR ua run).event)
             (g := (fun j_1 => ((readRun (State.empty dom dR) [] (run.take n)) ++ [Ev.drainDevTo (toHandle via1) ev0 val0])[j_1]?)) (fun j hj => (hevK j (by omega)).symm)]
           exact hjid
       · exact Or.inl hloc'
@@ -269,7 +269,7 @@ theorem pending_find_reading_drainDevTo {decl : Decl} {hw : Hw} {dom : Ctx → D
             cases hncK
         rw [← hlE]
         unfold identAlive at halive ⊢
-        rw [identState_congr (f := (readX dom dR run).event)
+        rw [identState_congr (f := (readX dom dR ua run).event)
           (g := (fun j_1 => ((readRun (State.empty dom dR) [] (run.take n)) ++ [Ev.drainDevTo (toHandle via1) ev0 val0])[j_1]?)) (fun j hj => (hevK j (by omega)).symm)]
         exact halive
       · exact Or.inr (Or.inl hh)

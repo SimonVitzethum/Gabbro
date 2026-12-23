@@ -23,7 +23,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- The last event keeps its contents in the reading exactly when A keeps them. -/
 theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat × Nat)}
@@ -79,7 +79,7 @@ theorem memorySafe_snoc {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {run 
 
 /-- A recorded cell was created by the last allocation at its base before the current index. -/
 theorem cellsAt_some_creation {evs : List Ev} {domB : Ctx → Nat} :
-    ∀ τ b sz g st, (Execution.ofList evs domB dR).cellsAt τ b = some (sz, g, st) →
+    ∀ τ b sz g st, (Execution.ofList evs domB dR (ua0 := ua)).cellsAt τ b = some (sz, g, st) →
     ∃ a c o l k p du ly shp, a < τ ∧ lastKeyAt evs b τ = some (l, o, k) ∧
       (evs[a]? = some (.alloc c b sz g o l k p du ly shp) ∨
        ∃ cv, evs[a]? = some (.allocFresh c b sz g o l k p du ly shp cv)) := by
@@ -96,11 +96,11 @@ theorem cellsAt_some_creation {evs : List Ev} {domB : Ctx → Nat} :
       rw [List.range_succ, List.reverse_append]
       simp only [List.reverse_singleton, List.find?_append, List.find?_cons]
       by_cases h1 : allocAt b evs[τ]? = true <;> simp only [h1, ↓reduceIte] <;> rfl
-    have hstep : (Execution.ofList evs domB dR).cellsAt (τ + 1) b =
-        Execution.cellsStep ((Execution.ofList evs domB dR).event τ)
-          ((Execution.ofList evs domB dR).cellsAt τ) b := rfl
+    have hstep : (Execution.ofList evs domB dR (ua0 := ua)).cellsAt (τ + 1) b =
+        Execution.cellsStep ((Execution.ofList evs domB dR (ua0 := ua)).event τ)
+          ((Execution.ofList evs domB dR (ua0 := ua)).cellsAt τ) b := rfl
     rw [hstep] at h
-    have hevE : (Execution.ofList evs domB dR).event τ = evs[τ]? := rfl
+    have hevE : (Execution.ofList evs domB dR (ua0 := ua)).event τ = evs[τ]? := rfl
     rw [hevE] at h
     by_cases halloc : allocAt b evs[τ]? = true
     · cases hev : evs[τ]? with
@@ -131,7 +131,7 @@ theorem cellsAt_some_creation {evs : List Ev} {domB : Ctx → Nat} :
           rw [hlast]
           simp only [allocAt, hev, allocKey, ↓reduceIte, decide_eq_true_eq, eq_self_iff_true]
         | _ => simp only [allocAt, hev, reduceCtorEq] at halloc
-    · have hτ : ∃ st', (Execution.ofList evs domB dR).cellsAt τ b = some (sz, g, st') := by
+    · have hτ : ∃ st', (Execution.ofList evs domB dR (ua0 := ua)).cellsAt τ b = some (sz, g, st') := by
         cases hev : evs[τ]? with
         | none =>
           refine ⟨st, ?_⟩
@@ -152,7 +152,7 @@ theorem cellsAt_some_creation {evs : List Ev} {domB : Ctx → Nat} :
               simpa only [Execution.cellsStep, hev, hb1, ↓reduceIte, Option.map_some, Option.some.injEq] using h
           | free c₁ hh d shp =>
             by_cases hb1 : b = hh.base
-            · cases hcτ : (Execution.ofList evs domB dR).cellsAt τ b with
+            · cases hcτ : (Execution.ofList evs domB dR (ua0 := ua)).cellsAt τ b with
               | none =>
                 simp only [Execution.cellsStep, hev, if_pos hb1, hcτ, Option.map_none, reduceCtorEq] at h
               | some cell =>
@@ -165,7 +165,7 @@ theorem cellsAt_some_creation {evs : List Ev} {domB : Ctx → Nat} :
               simpa only [Execution.cellsStep, hev, hb1, ↓reduceIte, Option.map_some, Option.some.injEq] using h
           | quarantine c₁ hh =>
             by_cases hb1 : b = hh.base
-            · cases hcτ : (Execution.ofList evs domB dR).cellsAt τ b with
+            · cases hcτ : (Execution.ofList evs domB dR (ua0 := ua)).cellsAt τ b with
               | none =>
                 simp only [Execution.cellsStep, hev, if_pos hb1, hcτ, Option.map_none, reduceCtorEq] at h
               | some cell =>
@@ -178,7 +178,7 @@ theorem cellsAt_some_creation {evs : List Ev} {domB : Ctx → Nat} :
               simpa only [Execution.cellsStep, hev, hb1, ↓reduceIte, Option.map_some, Option.some.injEq] using h
           | revoke c₁ hh =>
             by_cases hb1 : b = hh.base
-            · cases hcτ : (Execution.ofList evs domB dR).cellsAt τ b with
+            · cases hcτ : (Execution.ofList evs domB dR (ua0 := ua)).cellsAt τ b with
               | none =>
                 simp only [Execution.cellsStep, hev, if_pos hb1, hcτ, Option.map_none, reduceCtorEq] at h
               | some cell =>
@@ -190,7 +190,7 @@ theorem cellsAt_some_creation {evs : List Ev} {domB : Ctx → Nat} :
             · refine ⟨st, ?_⟩
               simpa only [Execution.cellsStep, hev, hb1, ↓reduceIte, Option.map_some, Option.some.injEq] using h
           | crash =>
-            cases hcτ : (Execution.ofList evs domB dR).cellsAt τ b with
+            cases hcτ : (Execution.ofList evs domB dR (ua0 := ua)).cellsAt τ b with
             | none =>
               simp only [Execution.cellsStep, hev, hcτ, Option.map_none, reduceCtorEq] at h
             | some cell =>
@@ -200,7 +200,7 @@ theorem cellsAt_some_creation {evs : List Ev} {domB : Ctx → Nat} :
               obtain ⟨rfl, rfl, -⟩ := h
               first | exact hcτ | rfl
           | crashWarm =>
-            cases hcτ : (Execution.ofList evs domB dR).cellsAt τ b with
+            cases hcτ : (Execution.ofList evs domB dR (ua0 := ua)).cellsAt τ b with
             | none =>
               simp only [Execution.cellsStep, hev, hcτ, Option.map_none, reduceCtorEq] at h
             | some cell =>
@@ -223,9 +223,9 @@ theorem cellsAt_some_creation {evs : List Ev} {domB : Ctx → Nat} :
 theorem eraseCreatedBound_append {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB : Ctx → Nat}
     {run : Run} {r : Step} (hs : MemorySafe (State.empty dom dur) (run ++ [r]))
     (hfres : FreshGen (Execution.ofList (readRun (State.empty dom dur) [] run ++
-      [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB dur))
+      [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB dur (ua0 := ua)))
     (hres : ∀ snap : Snap, .restore snap ∉ run) :
-    EraseCreatedBound dur
+    EraseCreatedBound dur ua
       (readRun (State.empty dom dur) [] run ++
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB
       (readRun (State.empty dom dur) [] run).length := by
@@ -266,7 +266,7 @@ theorem eraseCreatedBound_append {dom : Ctx → Domain} {dur : Option (Nat × Na
       have hhbase : hh.base = via.loc := by
         rw [← hvia]
         rfl
-      have hcells : (Execution.ofList (readRun (State.empty dom dur) [] run) domB dur).cellsAt w hh.base =
+      have hcells : (Execution.ofList (readRun (State.empty dom dur) [] run) domB dur (ua0 := ua)).cellsAt w hh.base =
           some (szc, hh.gen, stc) := by
         rw [cellsAt_after dom domB run hres w (Nat.le_of_lt hwlen) hh.base, hhbase, hcell]
         simp only [hhgen]
@@ -277,7 +277,7 @@ theorem eraseCreatedBound_append {dom : Ctx → Domain} {dur : Option (Nat × Na
     | _ =>
       simp only [readStep, hstw2, reduceCtorEq] at hstev
   have ha0app : ∃ (c₁ : Ctx) (o₁ l₁ p₁ du₁ shp₁ : Nat) (k₁ : CellKind) (ly₁ : Nat → Option (Nat × Nat)), (Execution.ofList (readRun (State.empty dom dur) [] run ++
-        [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB dur).Created
+        [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB dur (ua0 := ua)).Created
       a0 hh.base szc hh.gen o₁ l₁ k₁ p₁ := by
     rcases hev0 with hev0 | ⟨cv0, hev0⟩
     · exact ⟨c₀, o₀, l₀, p₀, du₀, shp₀, k₀, ly₀, by

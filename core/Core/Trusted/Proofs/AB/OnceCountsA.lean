@@ -18,7 +18,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 theorem apply_asked_mono (s : State) (r : Step) (hr : r ≠ .crash ∧ r ≠ .crashWarm) {q : Nat} (h : q ∈ s.asked)
     (hres : ∀ snap : Snap, r ≠ .restore snap) :
@@ -88,7 +88,7 @@ theorem received_countP_apply {s : State} {r : Step} (hr : r ≠ .crash ∧ r �
         Nat.zero_add, h, if_false]
   | _ => simp only [Step.apply, State.charge, recvPred, Bool.false_eq_true, if_false, Nat.add_zero]
 
-theorem hb_lt_readX {dom : Ctx → Domain} {run : Run} {a b : Nat} (h : Hb (readX dom dR run) a b) :
+theorem hb_lt_readX {dom : Ctx → Domain} {run : Run} {a b : Nat} (h : Hb (readX dom dR ua run) a b) :
     a < b := by
   induction h with
   | po hp => exact hp.1
@@ -123,7 +123,7 @@ theorem hb_lt_readX {dom : Ctx → Domain} {run : Run} {a b : Nat} (h : Hb (read
 /-- A crash lies between two events of the reading exactly when a crash step of A lies between them. -/
 theorem crashBetween_readX {dom : Ctx → Domain} {run : Run} {k j : Nat}
     (hk : k < run.length) (hj : j < run.length) :
-    (readX dom dR run).CrashBetween k j ↔ ∃ m, k < m ∧ m < j ∧
+    (readX dom dR ua run).CrashBetween k j ↔ ∃ m, k < m ∧ m < j ∧
       (run[m]? = some .crash ∨ run[m]? = some .crashWarm) := by
   constructor
   · rintro ⟨m, hm, h1, h2⟩
@@ -254,10 +254,10 @@ theorem readStep_ne_recv {s : State} {evs : List Ev} {st : Step}
 between the endpoints. -/
 theorem askCount_step_other {dom : Ctx → Domain} {run : Run} {j c q : Nat} {s : State} {evs : List Ev}
     {r : Step}
-    (hevj : (readX dom dR run).event j = some (readStep s evs r))
+    (hevj : (readX dom dR ua run).event j = some (readStep s evs r))
     (hnotask : ∀ c' q', readStep s evs r ≠ .ask c' q')
-    (hiff : ∀ k, (readX dom dR run).CrashBetween k (j + 1) ↔ (readX dom dR run).CrashBetween k j) :
-    (readX dom dR run).askCount (j + 1) c q = (readX dom dR run).askCount j c q := by
+    (hiff : ∀ k, (readX dom dR ua run).CrashBetween k (j + 1) ↔ (readX dom dR ua run).CrashBetween k j) :
+    (readX dom dR ua run).askCount (j + 1) c q = (readX dom dR ua run).askCount j c q := by
   classical
   cases r with
   | ask c' q' => exact absurd rfl (hnotask c' q')
@@ -269,15 +269,15 @@ theorem askCount_step_other {dom : Ctx → Domain} {run : Run} {j c q : Nat} {s 
     first
       | (apply List.countP_congr; intro k _)
       | funext k
-    cases hek : (readX dom dR run).event k with
+    cases hek : (readX dom dR ua run).event k with
     | none => rfl
     | some e =>
       cases e with
       | ask c'' q'' =>
-        by_cases h1 : (readX dom dR run).CrashBetween k j
+        by_cases h1 : (readX dom dR ua run).CrashBetween k j
         · have h2 := (hiff k).mpr h1
           simp only [hek, decide_eq_true h1, decide_eq_true h2]
-        · have h2 : ¬ (readX dom dR run).CrashBetween k (j + 1) :=
+        · have h2 : ¬ (readX dom dR ua run).CrashBetween k (j + 1) :=
             fun h => h1 ((hiff k).mp h)
           simp only [hek, decide_eq_false h1, decide_eq_false h2]
       | _ => rfl
@@ -286,10 +286,10 @@ theorem askCount_step_other {dom : Ctx → Domain} {run : Run} {j c q : Nat} {s 
 between the endpoints. -/
 theorem recvCount_step_other {dom : Ctx → Domain} {run : Run} {j c q : Nat} {s : State} {evs : List Ev}
     {r : Step}
-    (hevj : (readX dom dR run).event j = some (readStep s evs r))
+    (hevj : (readX dom dR ua run).event j = some (readStep s evs r))
     (hnotrecv : ∀ c' (m : Msg), readStep s evs r ≠ .recv c' (toMessage m))
-    (hiff : ∀ k, (readX dom dR run).CrashBetween k (j + 1) ↔ (readX dom dR run).CrashBetween k j) :
-    (readX dom dR run).recvCount (j + 1) c q = (readX dom dR run).recvCount j c q := by
+    (hiff : ∀ k, (readX dom dR ua run).CrashBetween k (j + 1) ↔ (readX dom dR ua run).CrashBetween k j) :
+    (readX dom dR ua run).recvCount (j + 1) c q = (readX dom dR ua run).recvCount j c q := by
   classical
   cases r with
   | recv c' m => exact absurd rfl (hnotrecv c' m)
@@ -301,15 +301,15 @@ theorem recvCount_step_other {dom : Ctx → Domain} {run : Run} {j c q : Nat} {s
     first
       | (apply List.countP_congr; intro k _)
       | funext k
-    cases hek : (readX dom dR run).event k with
+    cases hek : (readX dom dR ua run).event k with
     | none => rfl
     | some e =>
       cases e with
       | recv c'' m =>
-        by_cases h1 : (readX dom dR run).CrashBetween k j
+        by_cases h1 : (readX dom dR ua run).CrashBetween k j
         · have h2 := (hiff k).mpr h1
           simp only [hek, decide_eq_true h1, decide_eq_true h2]
-        · have h2 : ¬ (readX dom dR run).CrashBetween k (j + 1) :=
+        · have h2 : ¬ (readX dom dR ua run).CrashBetween k (j + 1) :=
             fun h => h1 ((hiff k).mp h)
           simp only [hek, decide_eq_false h1, decide_eq_false h2]
       | _ => rfl

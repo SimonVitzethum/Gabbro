@@ -15,15 +15,15 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- The answer index the reading gives the authority an effect of A takes at `τ` is the one B's effect takes,
     when the effect cites a real newest answer. -/
 theorem authIdx_take {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat} {l : Ctl} {t : TCtl}
-    {e : Ev} (hrel : CtlRel evs c τ l t) (E : EmitCtx s c evs pre domB dR τ) (hτ : evs[τ]? = some e)
+    {e : Ev} (hrel : CtlRel evs c τ l t) (E : EmitCtx s c evs pre domB dR ua τ) (hτ : evs[τ]? = some e)
     (hctx : e.ctx = c) (hhw : e.ofHw = false) (a : Option Reg)
     (hreal : ∀ q, a = some q → ∃ m, newestReceived s c (l.reg q) = some m) :
-    AuthIdx (Execution.ofList evs domB dR) c τ t a
+    AuthIdx (Execution.ofList evs domB dR (ua0 := ua)) c τ t a
       ((authMsg s c l a).bind (answerIndex pre c)) := by
   cases a with
   | none => rfl
@@ -47,8 +47,8 @@ theorem authIdx_take {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → N
       rcases Nat.eq_or_lt_of_le hjk with h | h
       · exact h.symm
       · exfalso
-        have hbk : Hb (Execution.ofList evs domB dR) k τ := Hb.po ⟨hkl, _, _, hke, hτ, hctx.symm, rfl, hhw⟩
-        have hnck : ¬ (Execution.ofList evs domB dR).CrashBetween k τ := by
+        have hbk : Hb (Execution.ofList evs domB dR (ua0 := ua)) k τ := Hb.po ⟨hkl, _, _, hke, hτ, hctx.symm, rfl, hhw⟩
+        have hnck : ¬ (Execution.ofList evs domB dR (ua0 := ua)).CrashBetween k τ := by
           rintro ⟨m, hm, h1, h2⟩
           rcases hm with hm | hm
           · exact hnc m (by have := E.hb k m h1; omega) (E.hb m τ h2) hm
@@ -90,9 +90,9 @@ theorem withAi_rfVisible (j : Option Nat) (e : Ev) (du : Option (Nat × Nat)) (p
 
 /-- The answer index B's effect takes at `τ` for an authority of A, transient or not. -/
 theorem authIdx_take_transient {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat}
-    {l : Ctl} {t : TCtl} {e : Ev} (hrel : CtlRel evs c τ l t) (E : EmitCtx s c evs pre domB dR τ)
+    {l : Ctl} {t : TCtl} {e : Ev} (hrel : CtlRel evs c τ l t) (E : EmitCtx s c evs pre domB dR ua τ)
     (hτ : evs[τ]? = some e) (hctx : e.ctx = c) (hhw : e.ofHw = false) (a : Option Reg) :
-    AuthIdx (Execution.ofList evs domB dR) c τ t a
+    AuthIdx (Execution.ofList evs domB dR (ua0 := ua)) c τ t a
       (authIdxB s c l pre a) := by
   cases a with
   | none => rfl
@@ -116,8 +116,8 @@ theorem authIdx_take_transient {s : State} {c : Ctx} {evs pre : List Ev} {domB :
         rcases Nat.eq_or_lt_of_le hjk with h | h
         · exact h.symm
         · exfalso
-          have hbk : Hb (Execution.ofList evs domB dR) k τ := Hb.po ⟨hkl, _, _, hke, hτ, hctx.symm, rfl, hhw⟩
-          have hnck : ¬ (Execution.ofList evs domB dR).CrashBetween k τ := by
+          have hbk : Hb (Execution.ofList evs domB dR (ua0 := ua)) k τ := Hb.po ⟨hkl, _, _, hke, hτ, hctx.symm, rfl, hhw⟩
+          have hnck : ¬ (Execution.ofList evs domB dR (ua0 := ua)).CrashBetween k τ := by
             rintro ⟨m, hm, h1, h2⟩
             rcases hm with hm | hm
             · exact hnc m (by have := E.hb k m h1; omega) (E.hb m τ h2) hm

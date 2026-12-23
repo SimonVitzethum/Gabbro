@@ -14,7 +14,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- A revoked cell was revoked by a step of the run. -/
 theorem revoked_from (s₀ : State) (run : Run) (hres : ∀ snap : Snap, .restore snap ∉ run) :
@@ -142,14 +142,14 @@ theorem not_gone_of_free {s : State} {c : Ctx} {via : Cap} {d shp : Nat} (hs : m
 
 /-- An end of a cell in the reading of a guaranteed run is no return of a revoked one: the step uses the live cell. -/
 theorem end_used {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {f base g : Nat} (h : (readX dom dR run).Ends f base g) :
+    {f base g : Nat} (h : (readX dom dR ua run).Ends f base g) :
     ∃ r cap, run[f]? = some r ∧ r.capUsed = some cap ∧ cap.loc = base ∧ cap.gen = g ∧
       ¬ Reclaiming ((State.empty dom dR).after (run.take f)) r := by
   obtain ⟨hfl, c, via, hb, hg, hr⟩ := ends_step h
   refine ⟨run[f], via, List.getElem?_eq_getElem hfl, ?_, hb, hg, fun hrec => ?_⟩
   · rcases hr with ⟨d, _shp, hr⟩ | ⟨_shp, hr⟩ | ⟨_shp, hr⟩ <;> rw [hr] <;> rfl
   · rcases hr with ⟨d, shp, hr⟩ | ⟨_shp, hr⟩ | ⟨_shp, hr⟩ <;> rw [hr] at hrec
-    · have hef := ev_of_run (dR := dR) (dom := dom) ((List.getElem?_eq_getElem hfl).trans (congrArg some hr))
+    · have hef := ev_of_run (ua := ua) (dR := dR) (dom := dom) ((List.getElem?_eq_getElem hfl).trans (congrArg some hr))
       rcases h with ⟨c', h', d', shp', he, _, _, hnr⟩ | ⟨c', h', shp', he, _, _⟩ | ⟨c', h', shp', he, _, _⟩
       · rcases revoked_from _ run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) f (Nat.le_of_lt hfl) _
           hrec.2.1 with h0 | ⟨r, c1, cap, shp1, hrf, hr1, hp⟩
@@ -166,7 +166,7 @@ theorem end_used {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
 theorem reclaims_of_free {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {i : Nat} {c : Ctx} {via : Cap} {d shp : Nat} (hr : run[i]? = some (.free c via d shp))
     (hrec : Reclaims ((State.empty dom dR).after (run.take i)) via) :
-    (readX dom dR run).Reclaims i (toHandle via) := by
+    (readX dom dR ua run).Reclaims i (toHandle via) := by
   have hms := hR.guar.memorySafe
   have hres := not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic
   have hil : i < run.length := (List.getElem?_eq_some_iff.mp hr).1

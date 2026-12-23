@@ -18,14 +18,14 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- A device drain in the reading comes from incoherent DMA hardware and takes the newest queued
     device write at its word, as A's queue gate requires. -/
 theorem reading_drainDev {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (hR : RunOk decl hw dom dR run) :
-    ∀ i l, (readX dom dR run).event i = some (.drainDev l) → hw.dmaCoherent = false ∧
-      ∃ w h e, newestDevWriteAt (readX dom dR run).event l w i h e := by
+    ∀ i l, (readX dom dR ua run).event i = some (.drainDev l) → hw.dmaCoherent = false ∧
+      ∃ w h e, newestDevWriteAt (readX dom dR ua run).event l w i h e := by
   intro i l hi
   obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] run)[i]? = _)
   have ho := allSteps_at hR.origin hk
@@ -38,7 +38,7 @@ theorem reading_drainDev {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     obtain ⟨w, h, e, hev, -, hwr, hloc2, -, hlt2, hmax2, hnd2, hnc2, hnreset2⟩ :=
       pending_find_reading hR i hk.le l' c v0 E hmem hlocE
     have haliveKey : ∀ u, w < u → u ≤ i →
-      identAlive (readX dom dR run).event l' h e w u = true := by
+      identAlive (readX dom dR ua run).event l' h e w u = true := by
       intro u
       induction u with
       | zero => intro hu _; exact absurd hu (Nat.not_lt_zero w)
@@ -56,7 +56,7 @@ theorem reading_drainDev {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
           have hc4 := hnreset2.2 u hwu hult
           unfold identAlive at ih' ⊢
           rw [identState_succ]
-          cases hevK : (readX dom dR run).event u with
+          cases hevK : (readX dom dR ua run).event u with
           | none =>
             simp only [identStep, hevK]
             exact ih'
@@ -112,7 +112,7 @@ theorem reading_drainDev {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
 /-- A device write in the reading comes from incoherent DMA hardware. -/
 theorem reading_devWrite {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (horig : AllSteps (State.empty dom dR) run (Origin decl hw)) :
-    ∀ i h e, (readX dom dR run).event i = some (.devWrite h e) → hw.dmaCoherent = false := by
+    ∀ i h e, (readX dom dR ua run).event i = some (.devWrite h e) → hw.dmaCoherent = false := by
   intro i h e hi
   obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] run)[i]? = _)
   have ho := allSteps_at horig hk
@@ -199,7 +199,7 @@ theorem identAlive_take_of_hclear {dom : Ctx → Domain} {run : Run} {i w : Nat}
 /-- A write-back of the cache in the reading comes from hardware that may crash. -/
 theorem reading_writeBack {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (horig : AllSteps (State.empty dom dR) run (Origin decl hw)) :
-    ∀ i l, (readX dom dR run).event i = some (.writeBack l) → hw.crashes = true ∨ hw.stableHw = false := by
+    ∀ i l, (readX dom dR ua run).event i = some (.writeBack l) → hw.crashes = true ∨ hw.stableHw = false := by
   intro i l hi
   obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] run)[i]? = _)
   have ho := allSteps_at horig hk

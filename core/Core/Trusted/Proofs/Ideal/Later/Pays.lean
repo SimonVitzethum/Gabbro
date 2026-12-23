@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.Ideal.Later.Steps
 public import Core.Trusted.Proofs.Ideal.Later.Threads
 public import Core.Trusted.Proofs.Ideal.Later.Extend
 public import Core.Trusted.Goal.Legs2
@@ -56,7 +57,7 @@ theorem ExecutionOfFrom.later (h : ExecutionOfFrom code hw outside device cleara
     · obtain ⟨evs', h30, h31, h32⟩ := h28 d
       refine ⟨evs', L.others T hd h30, fun h => ?_, fun h p hp => ?_⟩
       · have h33 := h31 h
-        exact ⟨(h33.1.pays fun p hp => L.lt (h30.2.1 p hp).1).1 L, L.inside h30 h33.2⟩
+        exact ⟨(h33.1.pays fun p hp => L.lt (h30.2.1 p hp).1).1 (L.carries h3), L.inside h30 h33.2⟩
       · have hp' := L.lt (h30.2.1 p hp).1
         simp only [L.ev, L.holds hp', L.staleBefore hp', L.endedBefore, L.liveAt hp', L.readValue, L.startedAt,
           L.heldList, L.createdLabelAt, L.cellsAt, L.durRegion, ne_eq]
@@ -167,17 +168,19 @@ theorem ExecutionOfFrom.pays (h : ExecutionOfFrom code hw outside device clearan
     obtain ⟨evs, he, h, _⟩ := h28 c
     exact ⟨evs, he, h hc⟩
   have hb : ∀ p ∈ evs, p.1 < x.size := fun p hp => (hx.domain p.1).mp (by rw [(he.2.1 p hp).1]; rfl)
-  obtain ⟨o, t', ho, hp⟩ := (ht.pays hb).2.resolve_left (not_stopped hx he hn)
+  obtain ⟨t₁, -, hp⟩ := (ht.pays hb).2.resolve_left (not_stopped hx he hn)
+  obtain ⟨o, ho⟩ : ∃ o, t₁.owed = o := ⟨_, rfl⟩
   have hes := owes_owing (x := x) (hw := hw) (c := c) (o := o)
   have L := grow_later (c := c) hx hh fun e he => (hes e he).1
   have hwf := grow_wellFormed hx hh hes
   obtain ⟨j, T⟩ := owes_tail L
   have hy := h.later L hwf rfl T hc hs hn he hi (by
-    have := hp L x.size j [] (.done t')
-    rw [List.append_nil] at this
+    have := hp (L.carries hx) _ (Thread.pay x.size j (.done _))
+    rw [List.append_nil, ho] at this
     exact this)
   refine ⟨_, hy, L, ⟨⟨Nat.le_add_right _ _, rfl, L.event, fun i j hi hj => ⟨L.po hi hj, ?_⟩⟩,
-    Nat.add_le_add_left owes_length _, fun i e hi he => ?_⟩, _, t', L.own hwf T he, ho, fun rest hr => ?_⟩
+    Nat.add_le_add_left owes_length _, fun i e hi he => ?_⟩, _, { t₁ with owed := none }, L.own hwf T he, rfl,
+        fun rest hr => ?_⟩
   · rw [hh]
     exact L.canonical hi hj
   · have h1 := T.new _ ((T.mem i e hi).mp he)
@@ -188,7 +191,9 @@ theorem ExecutionOfFrom.pays (h : ExecutionOfFrom code hw outside device clearan
     · cases h2; exact Or.inl ⟨_, _, rfl⟩
     · cases h2; exact Or.inr ⟨_, _, rfl⟩
   · rw [List.append_assoc]
-    exact hp L x.size j rest hr
+    have := hp (L.carries hx) _ (Thread.pay x.size j hr)
+    rw [ho] at this
+    exact this
 
 theorem Later.recvCount (L : Later x y) {i q : Nat} (hi : i < x.size) : y.recvCount i c q = x.recvCount i c q := by
   rw [Execution.recvCount, Execution.recvCount]

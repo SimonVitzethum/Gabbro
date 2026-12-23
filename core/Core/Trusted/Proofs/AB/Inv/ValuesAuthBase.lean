@@ -9,9 +9,9 @@ public import Core.Trusted.Proofs.AB.Runtime.Seen
 namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 /-- The facts at point `τ` of an A run, in state `s` with the reading `pre` so far and the whole reading `evs`. -/
-structure EmitCtx (s : State) (c : Ctx) (evs pre : List Ev) (domB : Ctx → Nat) (dR : Option (Nat × Nat)) (τ : Nat) :
+structure EmitCtx (s : State) (c : Ctx) (evs pre : List Ev) (domB : Ctx → Nat) (dR : Option (Nat × Nat)) (ua : Nat → Nat) (τ : Nat) :
     Prop where
   durEq : s.durRegion = dR
   hpre : ∀ k, k < τ → pre[k]? = evs[k]?
@@ -19,29 +19,29 @@ structure EmitCtx (s : State) (c : Ctx) (evs pre : List Ev) (domB : Ctx → Nat)
   vis : VisInv s pre
   cl : ∀ cap cell, s.cells cap.loc = some cell → cap.gen = cell.gen →
     cell.state ≠ CellState.freed →
-    (Execution.ofList evs domB dR).CellLabel τ (toHandle cap) (cellLabel s cap)
-  dom : (Execution.ofList evs domB dR).DomainAt c τ (s.dom c)
-  hb : ∀ i j, Hb (Execution.ofList evs domB dR) i j → i < j
-  fresh : FreshGen (Execution.ofList evs domB dR)
+    (Execution.ofList evs domB dR (ua0 := ua)).CellLabel τ (toHandle cap) (cellLabel s cap)
+  dom : (Execution.ofList evs domB dR (ua0 := ua)).DomainAt c τ (s.dom c)
+  hb : ∀ i j, Hb (Execution.ofList evs domB dR (ua0 := ua)) i j → i < j
+  fresh : FreshGen (Execution.ofList evs domB dR (ua0 := ua))
   cov : CovInv pre
   here : (evs[τ]?).isSome = true
-  take : TakeFacts evs domB dR c τ τ (newestReceived s c)
-  held : ∀ c', (Execution.ofList evs domB dR).heldList c' τ = (s.held c').map toHandle
-  locksAt : (Execution.ofList evs domB dR).locksAt τ = s.locks
-  ticketsAt : (Execution.ofList evs domB dR).ticketsAt τ = (s.ticket, s.nextTicket)
-  cells : ∀ b, (Execution.ofList evs domB dR).cellsAt τ b =
+  take : TakeFacts evs domB dR ua c τ τ (newestReceived s c)
+  held : ∀ c', (Execution.ofList evs domB dR (ua0 := ua)).heldList c' τ = (s.held c').map toHandle
+  locksAt : (Execution.ofList evs domB dR (ua0 := ua)).locksAt τ = s.locks
+  ticketsAt : (Execution.ofList evs domB dR (ua0 := ua)).ticketsAt τ = (s.ticket, s.nextTicket)
+  cells : ∀ b, (Execution.ofList evs domB dR (ua0 := ua)).cellsAt τ b =
     (s.cells b).map fun c => (c.size, c.gen, c.state)
   startedB : ∀ c', s.started c' = true → c' = 0 ∨ ∃ k c0 d, evs[k]? = some (.spawn c0 c' d) ∧ k < τ ∧
       ∀ m, k < m → m < τ → evs[m]? ≠ some .crash ∧ evs[m]? ≠ some .crashWarm
   endedB : ∀ c', s.ended c' = false → ∀ e shp, e < τ →
       (evs[e]? = some (.endCtx c' shp) ∨ ∃ c0 hs shp, evs[e]? = some (.preempt c0 c' hs shp)) →
         ∃ k, e ≤ k ∧ k < τ ∧ (evs[k]? = some .crash ∨ evs[k]? = some .crashWarm)
-  shapeEq : s.shapeLab = (Execution.ofList evs domB dR).shapeAt τ
-  createdLab : ∀ cap, (Execution.ofList evs domB dR).createdLabelAt (toHandle cap) τ =
+  shapeEq : s.shapeLab = (Execution.ofList evs domB dR (ua0 := ua)).shapeAt τ
+  createdLab : ∀ cap, (Execution.ofList evs domB dR (ua0 := ua)).createdLabelAt (toHandle cap) τ =
       cellLabel s cap
   noUnd : ∀ (l v i : Nat), pre[i]? ≠ some (Ev.undWrite l v)
   /-- Fresh words of A at the point are exactly the words fresh in the reading at `τ`. -/
-  freshIn : ∀ l, l ∈ s.freshFree ↔ (Execution.ofList evs domB dR).FreshIn τ l
+  freshIn : ∀ l, l ∈ s.freshFree ↔ (Execution.ofList evs domB dR (ua0 := ua)).FreshIn τ l
 /-- The update a word shows after `pre` is an update among them, and A's word holds its value. -/
 theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisInv s pre)
     (hpre : ∀ k, k < τ → pre[k]? = evs[k]?) (hlen : pre.length = τ)
@@ -75,7 +75,7 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
       (∃ c base size gen owner label kind purpose dur ly shp content,
           evs[i]? = some (.allocFresh c base size gen owner label kind purpose dur ly shp content) ∧
             base ≤ addr ∧ addr < base + size ∧ content addr = s.word addr) ∨
-      (∃ l, (Execution.ofList evs domB dR).ResetsAt i l ∧ s.word addr = 0) ∨
+      (∃ l, (Execution.ofList evs domB dR (ua0 := ua)).ResetsAt i l ∧ s.word addr = 0) ∨
       evs[i]? = some (.fault addr (s.word addr))) := by
   have hword := hvis.word addr
   rw [hv] at hword

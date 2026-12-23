@@ -21,13 +21,13 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- Every access of the reading of a memory-safe run lies in the extent of the cell its handle names, and
     writes only through a writable handle. -/
 theorem agree_spatial {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.empty dom dR) run)
     (hres : ∀ snap : Snap, .restore snap ∉ run) :
-    Spatial (readX dom dR run) := by
+    Spatial (readX dom dR ua run) := by
   refine ⟨⟨fun i hd e a d he => ?_, fun i hd e he => ?_⟩,
     fun i c a b dur fa fb told he hx hhx => ?_⟩
   · obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
@@ -185,7 +185,7 @@ theorem agree_spatial {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.
     have hms := allSteps_at h hk
     have sized : ∀ x : Cap, Usable ((State.empty dom dR).after (run.take i)) c x →
         (∃ cell, ((State.empty dom dR).after (run.take i)).cells x.loc = some cell ∧ 0 < cell.size) →
-        ∃ n size owner label kind purpose, (readX dom dR run).Created n (toHandle x).base size (toHandle x).gen
+        ∃ n size owner label kind purpose, (readX dom dR ua run).Created n (toHandle x).base size (toHandle x).gen
           owner label kind purpose ∧ 0 < size ∧ n < i := by
       intro x hu hpos
       obtain ⟨_, cell, hcell, _, hgen⟩ := hu
@@ -219,7 +219,7 @@ theorem agree_spatial {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.
 
 /-- Every comparison of the reading of a run whose comparisons take the declared duration takes it. -/
 theorem agree_constTime {d : Option Nat} {dom : Ctx → Domain} {run : Run}
-    (h : Gabbro.Core.Ref.ConstTime d (State.empty dom dR) run) : Gabbro.Core.Axiomatic.ConstTime (readX dom dR run) d := by
+    (h : Gabbro.Core.Ref.ConstTime d (State.empty dom dR) run) : Gabbro.Core.Axiomatic.ConstTime (readX dom dR ua run) d := by
   intro i c a b dur fa fb told n he hn
   obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
   have h' := allSteps_at h hk
@@ -234,7 +234,7 @@ theorem agree_constTime {d : Option Nat} {dom : Ctx → Domain} {run : Run}
     channel. -/
 theorem agree_noDownFlow {chan : Nat → Nat} {dom : Ctx → Domain} {run : Run}
     (h : Gabbro.Core.Ref.NoDownFlow chan (State.empty dom dR) run) :
-    Gabbro.Core.Axiomatic.NoDownFlow (readX dom dR run) chan := by
+    Gabbro.Core.Axiomatic.NoDownFlow (readX dom dR ua run) chan := by
   intro i c m ch rel a he
   obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
   have h' := allSteps_at h hk

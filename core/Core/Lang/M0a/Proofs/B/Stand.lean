@@ -17,27 +17,28 @@ open Gabbro.Core.Ref
 variable {code : Code} {ρ : Nat → Reg} {t : Reg} {W : List Nat} {R : Regs} {M N : Regs} {z : Nat × Regs}
   {tr ev : List Exchange} {n : Nat}
 
-/-- The instructions of an expression: the run is still inside them, or they are done and `dst` has its value. -/
+/-- The instructions of an expression: the run is still inside them, or it has done them, one step each, and `dst` has
+    its value. -/
 theorem expr_path (hn : Names ρ t W) (e : KExpr) : ∀ {dst tmp : Reg} {a n : Nat} {M : Regs} {tr : List Exchange},
     AllAt (Has code) a (e.instrs ρ dst tmp) → (∀ r ∈ e.regs, r ∈ W) → t ≤ tmp → Carr ρ W R M →
-    Path code n (a, M) tr z → Quiet code z ∨ ∃ m N, m ≤ n ∧ Path code m (a + e.size, N) tr z ∧
+    Path code n (a, M) tr z → (Quiet code z ∧ n < e.size) ∨ ∃ m N, n = m + e.size ∧ Path code m (a + e.size, N) tr z ∧
       Off (fun q => q = dst ∨ tmp ≤ q) M N ∧ N.num dst = e.val R := by
   induction e with
   | lit c =>
     intro dst tmp a n M tr hl _ _ _ hp
     cases hp with
-    | refl => exact .inl (.inl ⟨_, _, hl.1⟩)
+    | refl => exact .inl ⟨.inl ⟨_, _, hl.1⟩, Nat.one_pos⟩
     | step hm hp =>
       obtain ⟨rfl, rfl⟩ := move_const hl.1 hm
-      exact .inr ⟨_, _, Nat.le_succ _, hp, (off_set _ _ _).trans (.refl (· = dst) _) (fun _ => .inl) (fun _ => .inl),
+      exact .inr ⟨_, _, rfl, hp, (off_set _ _ _).trans (.refl (· = dst) _) (fun _ => .inl) (fun _ => .inl),
         if_pos rfl⟩
   | reg r =>
     intro dst tmp a n M tr hl hr _ hc hp
     cases hp with
-    | refl => exact .inl (.inr (.inl ⟨_, _, _, _, hl.1⟩))
+    | refl => exact .inl ⟨.inr (.inl ⟨_, _, _, _, hl.1⟩), Nat.one_pos⟩
     | step hm hp =>
       obtain ⟨rfl, rfl⟩ := move_arith hl.1 hm
-      refine .inr ⟨_, _, Nat.le_succ _, hp, (off_set _ _ _).trans (.refl (· = dst) _) (fun _ => .inl) (fun _ => .inl),
+      refine .inr ⟨_, _, rfl, hp, (off_set _ _ _).trans (.refl (· = dst) _) (fun _ => .inl) (fun _ => .inl),
         (if_pos rfl).trans ?_⟩
       rw [hc.num r (hr r (List.mem_singleton.mpr rfl))]
       show Nat.lor _ _ % _ = _
@@ -54,22 +55,22 @@ theorem expr_path (hn : Names ρ t W) (e : KExpr) : ∀ {dst tmp : Reg} {a n : N
     have hb' : ∀ q, q = tmp + 1 ∨ tmp + 2 ≤ q → tmp ≤ q := fun q hq => hq.elim
       (fun h => h ▸ Nat.le_add_right _ 1) fun h => Nat.le_trans (Nat.le_add_right _ 2) h
     rcases ihx h1 (fun r h => hr r (List.mem_append_left _ h)) (Nat.le_trans ht (Nat.le_add_right _ 2)) hc hp with
-      hq | ⟨m1, N1, hm1, hp1, o1, v1⟩
-    · exact .inl hq
+      ⟨hq, hn1⟩ | ⟨m1, N1, hm1, hp1, o1, v1⟩
+    · exact .inl ⟨hq, by rw [KExpr.size]; omega⟩
     have hc1 := hc.off hn o1 fun q hq => Nat.le_trans ht (hb q hq)
     rcases ihy h2 (fun r h => hr r (List.mem_append_right _ h)) (Nat.le_trans ht (Nat.le_add_right _ 2)) hc1 hp1 with
-      hq | ⟨m2, N2, hm2, hp2, o2, v2⟩
-    · exact .inl hq
+      ⟨hq, hn2⟩ | ⟨m2, N2, hm2, hp2, o2, v2⟩
+    · exact .inl ⟨hq, by rw [KExpr.size]; omega⟩
     have h3 := h3.1
     rw [← Nat.add_assoc] at h3
     cases hp2 with
-    | refl => exact .inl (.inr (.inl ⟨_, _, _, _, h3⟩))
-    | step hm hp3 =>
+    | refl => exact .inl ⟨.inr (.inl ⟨_, _, _, _, h3⟩), by rw [KExpr.size]; omega⟩
+    | @step l _ _ _ _ _ hm hp3 =>
       obtain ⟨rfl, rfl⟩ := move_arith h3 hm
       have h4 : N2.num tmp = x.val R := (o2.num _ fun hq => hq.elim (fun h => Nat.succ_ne_self tmp h.symm)
         fun h => Nat.not_succ_le_self tmp (Nat.le_trans (Nat.le_succ _) h)).trans v1
-      refine .inr ⟨_, N2.set dst (o.eval (N2.num tmp) (N2.num (tmp + 1))),
-        Nat.le_trans (Nat.le_succ _) (Nat.le_trans hm2 hm1), ?_, (o1.trans o2 hb hb').trans
+      refine .inr ⟨l, N2.set dst (o.eval (N2.num tmp) (N2.num (tmp + 1))),
+        by rw [KExpr.size]; omega, ?_, (o1.trans o2 hb hb').trans
         (off_set N2 dst (o.eval (N2.num tmp) (N2.num (tmp + 1)))) (fun _ => .inr) fun _ => .inl, ?_⟩
       · rw [KExpr.size, ← Nat.add_assoc, ← Nat.add_assoc]
         exact hp3
@@ -148,12 +149,12 @@ theorem stands_all (hn : Names ρ t W) (k : KCode) : ∀ {j a n : Nat} {R M : Re
     rw [List.length_map, length_instrs] at h2
     have h1 := (AllAt.map (·, (none : Option Nat))).mp h1
     rcases expr_path hn e h1 (fun s hs => hr s (.tail _ (List.mem_append_left _ hs))) (Nat.le_refl t) hc hp with
-      hq | ⟨m, N, hm, hp, ho, hv⟩
+      ⟨hq, -⟩ | ⟨m, N, hm, hp, ho, hv⟩
     · exact .inl hq
     have := ih h2 (fun s hs => hr s (.tail _ (List.mem_append_right _ hs))) (hc.set (x := e.val R) hn ho
       (hr r (.head _)) (fun q => id) (by rw [hv, Nat.mod_eq_of_lt (val_lt hc.word e)])) hp
     rw [Nat.add_assoc] at this
-    exact this.lift (ev := []) hm (fun _ _ _ => .set) fun _ _ => .set
+    exact this.lift (ev := []) (hm ▸ Nat.le_add_right _ _) (fun _ _ _ => .set) fun _ _ => .set
   | atom s k ih =>
     intro j a n R M tr hl hr hc hp
     cases hp with

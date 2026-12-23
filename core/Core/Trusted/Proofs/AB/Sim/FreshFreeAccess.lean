@@ -8,24 +8,25 @@ public import Core.Trusted.Proofs.AB.Sim.FreshFree
 namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
+variable {ua : Nat → Nat}
+
 /-- Appended-step case of `freshFree_iff`: access. -/
 theorem freshFree_append_access {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB : Ctx → Nat}
-    {run : List Step} {l : Loc}
-    {c : Ctx} {via : Cap} {ev : Event} {authBy : Option Msg} {dstep : Nat}
+    {run : List Step} {l : Loc} {c : Ctx} {via : Cap} {ev : Event} {authBy : Option Msg} {dstep : Nat}
     (ih1 : l ∈ ((State.empty dom dur).after run).freshFree ↔
-      (Execution.ofList (readRun (State.empty dom dur) [] run) domB dur).FreshIn
+      (Execution.ofList (readRun (State.empty dom dur) [] run) domB dur (ua0 := ua)).FreshIn
         (readRun (State.empty dom dur) [] run).length l)
     (ih2 : List.find? (fun p => decide (p.2.2.loc = l)) ((State.empty dom dur).after run).devPending ≠ none ↔
       PendingAt (readRun (State.empty dom dur) [] run) (readRun (State.empty dom dur) [] run).length l)
     (hvis : VisInv ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run))
     (hcov : CovInv (readRun (State.empty dom dur) [] run))
     (hdurS : ((State.empty dom dur).after run).durRegion = dur)
-    (herase : EraseCreatedBound dur ((readRun (State.empty dom dur) [] run) ++
+    (herase : EraseCreatedBound dur ua ((readRun (State.empty dom dur) [] run) ++
       [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.access c via ev authBy dstep)]) domB
       (readRun (State.empty dom dur) [] run).length) :
     (l ∈ (Step.apply ((State.empty dom dur).after run) (.access c via ev authBy dstep)).freshFree ↔
       (Execution.ofList ((readRun (State.empty dom dur) [] run) ++
-        [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.access c via ev authBy dstep)]) domB dur).FreshIn
+        [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.access c via ev authBy dstep)]) domB dur (ua0 := ua)).FreshIn
         ((readRun (State.empty dom dur) [] run).length + 1) l) ∧
     ((Step.apply ((State.empty dom dur).after run) (.access c via ev authBy dstep)).devPending.find? (fun p => p.2.2.loc = l) ≠ none ↔
       PendingAt ((readRun (State.empty dom dur) [] run) ++
@@ -35,7 +36,7 @@ theorem freshFree_append_access {dom : Ctx → Domain} {dur : Option (Nat × Nat
       ((readRun (State.empty dom dur) [] run) ++ [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.access c via ev authBy dstep)])[a]? = (readRun (State.empty dom dur) [] run)[a]? := fun a ha => by
     rw [List.getElem?_append_left ha]
   have hevlen : (Execution.ofList ((readRun (State.empty dom dur) [] run) ++
-        [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.access c via ev authBy dstep)]) domB dur).event
+        [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.access c via ev authBy dstep)]) domB dur (ua0 := ua)).event
         (readRun (State.empty dom dur) [] run).length =
       some (readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.access c via ev authBy dstep)) := by
     show ((readRun (State.empty dom dur) [] run) ++ [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.access c via ev authBy dstep)])[(readRun (State.empty dom dur) [] run).length]? =
@@ -48,7 +49,7 @@ theorem freshFree_append_access {dom : Ctx → Domain} {dur : Option (Nat × Nat
     have hevlen' := hevlen
     have hupd : (Execution.ofList (readRun (State.empty dom dur) [] run ++
           [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
-            (.access c via ev authBy dstep)]) domB dur).Updates
+            (.access c via ev authBy dstep)]) domB dur (ua0 := ua)).Updates
           (readRun (State.empty dom dur) [] run).length l ↔
         ev.kind.writes = true ∧ ev.loc = l := by
       unfold Execution.Updates Execution.WritesAt Execution.Zeroes Execution.Faults
@@ -141,17 +142,17 @@ theorem freshFree_append_devWrite {dom : Ctx → Domain} {dur : Option (Nat × N
     {run : List Step} {l : Loc}
     {c : Ctx} {via : Cap} {ev : Event}
     (ih1 : l ∈ ((State.empty dom dur).after run).freshFree ↔
-      (Execution.ofList (readRun (State.empty dom dur) [] run) domB dur).FreshIn
+      (Execution.ofList (readRun (State.empty dom dur) [] run) domB dur (ua0 := ua)).FreshIn
         (readRun (State.empty dom dur) [] run).length l)
     (ih2 : List.find? (fun p => decide (p.2.2.loc = l)) ((State.empty dom dur).after run).devPending ≠ none ↔
       PendingAt (readRun (State.empty dom dur) [] run) (readRun (State.empty dom dur) [] run).length l)
         (hmsr : memorySafeAt ((State.empty dom dur).after run) (.devWrite c via ev))
-(herase : EraseCreatedBound dur ((readRun (State.empty dom dur) [] run) ++
+(herase : EraseCreatedBound dur ua ((readRun (State.empty dom dur) [] run) ++
       [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.devWrite c via ev)]) domB
       (readRun (State.empty dom dur) [] run).length) :
     (l ∈ (Step.apply ((State.empty dom dur).after run) (.devWrite c via ev)).freshFree ↔
       (Execution.ofList ((readRun (State.empty dom dur) [] run) ++
-        [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.devWrite c via ev)]) domB dur).FreshIn
+        [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.devWrite c via ev)]) domB dur (ua0 := ua)).FreshIn
         ((readRun (State.empty dom dur) [] run).length + 1) l) ∧
     ((Step.apply ((State.empty dom dur).after run) (.devWrite c via ev)).devPending.find? (fun p => p.2.2.loc = l) ≠ none ↔
       PendingAt ((readRun (State.empty dom dur) [] run) ++
@@ -161,7 +162,7 @@ theorem freshFree_append_devWrite {dom : Ctx → Domain} {dur : Option (Nat × N
       ((readRun (State.empty dom dur) [] run) ++ [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.devWrite c via ev)])[a]? = (readRun (State.empty dom dur) [] run)[a]? := fun a ha => by
     rw [List.getElem?_append_left ha]
   have hevlen : (Execution.ofList ((readRun (State.empty dom dur) [] run) ++
-        [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.devWrite c via ev)]) domB dur).event
+        [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.devWrite c via ev)]) domB dur (ua0 := ua)).event
         (readRun (State.empty dom dur) [] run).length =
       some (readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.devWrite c via ev)) := by
     show ((readRun (State.empty dom dur) [] run) ++ [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.devWrite c via ev)])[(readRun (State.empty dom dur) [] run).length]? =
@@ -173,12 +174,12 @@ theorem freshFree_append_devWrite {dom : Ctx → Domain} {dur : Option (Nat × N
   ·
     have hupd : ¬ (Execution.ofList (readRun (State.empty dom dur) [] run ++
           [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
-            (.devWrite c via ev)]) domB dur).Updates
+            (.devWrite c via ev)]) domB dur (ua0 := ua)).Updates
           (readRun (State.empty dom dur) [] run).length l := by
       intro hU
       have hevlen' : (Execution.ofList (readRun (State.empty dom dur) [] run ++
           [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
-            (.devWrite c via ev)]) domB dur).event
+            (.devWrite c via ev)]) domB dur (ua0 := ua)).event
           (readRun (State.empty dom dur) [] run).length =
           some (.devWrite (toHandle via) ev) := hevlen
       unfold Execution.Updates Execution.WritesAt Execution.Zeroes Execution.Faults at hU
@@ -246,16 +247,16 @@ theorem freshFree_append_drainDev {dom : Ctx → Domain} {dur : Option (Nat × N
     {run : List Step} {l : Loc}
     {l0 : Loc}
     (ih1 : l ∈ ((State.empty dom dur).after run).freshFree ↔
-      (Execution.ofList (readRun (State.empty dom dur) [] run) domB dur).FreshIn
+      (Execution.ofList (readRun (State.empty dom dur) [] run) domB dur (ua0 := ua)).FreshIn
         (readRun (State.empty dom dur) [] run).length l)
     (ih2 : List.find? (fun p => decide (p.2.2.loc = l)) ((State.empty dom dur).after run).devPending ≠ none ↔
       PendingAt (readRun (State.empty dom dur) [] run) (readRun (State.empty dom dur) [] run).length l)
-    (herase : EraseCreatedBound dur ((readRun (State.empty dom dur) [] run) ++
+    (herase : EraseCreatedBound dur ua ((readRun (State.empty dom dur) [] run) ++
       [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.drainDev l0)]) domB
       (readRun (State.empty dom dur) [] run).length) :
     (l ∈ (Step.apply ((State.empty dom dur).after run) (.drainDev l0)).freshFree ↔
       (Execution.ofList ((readRun (State.empty dom dur) [] run) ++
-        [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.drainDev l0)]) domB dur).FreshIn
+        [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.drainDev l0)]) domB dur (ua0 := ua)).FreshIn
         ((readRun (State.empty dom dur) [] run).length + 1) l) ∧
     ((Step.apply ((State.empty dom dur).after run) (.drainDev l0)).devPending.find? (fun p => p.2.2.loc = l) ≠ none ↔
       PendingAt ((readRun (State.empty dom dur) [] run) ++
@@ -265,7 +266,7 @@ theorem freshFree_append_drainDev {dom : Ctx → Domain} {dur : Option (Nat × N
       ((readRun (State.empty dom dur) [] run) ++ [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.drainDev l0)])[a]? = (readRun (State.empty dom dur) [] run)[a]? := fun a ha => by
     rw [List.getElem?_append_left ha]
   have hevlen : (Execution.ofList ((readRun (State.empty dom dur) [] run) ++
-        [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.drainDev l0)]) domB dur).event
+        [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.drainDev l0)]) domB dur (ua0 := ua)).event
         (readRun (State.empty dom dur) [] run).length =
       some (readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.drainDev l0)) := by
     show ((readRun (State.empty dom dur) [] run) ++ [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.drainDev l0)])[(readRun (State.empty dom dur) [] run).length]? =

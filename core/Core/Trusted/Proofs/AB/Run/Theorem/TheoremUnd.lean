@@ -16,7 +16,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat} {ctl₀ : Ctx → Ctl}
 
 /-- Along a code run from a starting state with registers, words, durable contents and queued
 device values below `2 ^ 64`, and with no restore or undeclared write emitted, every reached
@@ -353,15 +353,16 @@ theorem emitted_und_bounds {code : Code} {decl : Decl} {hw : Hw} :
 `2 ^ 64` by the word invariant along the run. -/
 theorem reading_undRead {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
     {es : List (Option CEv)} {u : CSys}
-    (hreach : ReachesBy (CStep code decl hw) (codeInit code dom dR) es u)
+    (hreg : ∀ c r, (ctl₀ c).reg r < 2 ^ 64)
+    (hreach : ReachesBy (CStep code decl hw) ⟨State.empty dom dR, ctl₀, ua, []⟩ es u)
     (hres : ∀ snap : Snap, .restore snap ∉ emitted CEv.emit es)
     (huw : ∀ l v, .undWrite l v ∉ emitted CEv.emit es) :
-    ∀ i l v, (readX dom dR (emitted CEv.emit es)).event i = some (.undRead l v) →
+    ∀ i l v, (readX dom dR ua (emitted CEv.emit es)).event i = some (.undRead l v) →
       hw.noUndeclaredAccess = false ∧ v < 2 ^ 64 := by
   intro i l v hi
   obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[i]? = _)
   have hkw : ∀ i l, ((State.empty dom dR).after ((emitted CEv.emit es).take i)).word l < 2 ^ 64 :=
-    word_lt_take hreach (fun c r => by show (0 : Nat) < 2 ^ 64; positivity) (fun l => by show (0 : Nat) < 2 ^ 64; positivity)
+    word_lt_take hreach hreg (fun l => by show (0 : Nat) < 2 ^ 64; positivity)
       (fun l => by show (0 : Nat) < 2 ^ 64; positivity) (fun p hp => by cases hp) hres huw
   have hb := emitted_und_bounds hreach i _ (List.getElem?_eq_getElem hk)
   cases hr : ((emitted CEv.emit es)[i] : Step) with
@@ -376,8 +377,8 @@ theorem reading_undRead {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
 below `2 ^ 64`. -/
 theorem reading_undWrite {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
     {es : List (Option CEv)} {u : CSys}
-    (hreach : ReachesBy (CStep code decl hw) (codeInit code dom dR) es u) :
-    ∀ i l v, (readX dom dR (emitted CEv.emit es)).event i = some (.undWrite l v) →
+    (hreach : ReachesBy (CStep code decl hw) ⟨State.empty dom dR, ctl₀, ua, []⟩ es u) :
+    ∀ i l v, (readX dom dR ua (emitted CEv.emit es)).event i = some (.undWrite l v) →
       hw.noUndeclaredAccess = false ∧ v < 2 ^ 64 := by
   intro i l v hi
   obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[i]? = _)
@@ -394,8 +395,8 @@ theorem reading_undWrite {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Do
 outside, and the value, address and register below their bounds. -/
 theorem reading_undSet {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
     {es : List (Option CEv)} {u : CSys}
-    (hreach : ReachesBy (CStep code decl hw) (codeInit code dom dR) es u) :
-    ∀ i c pc r v h npc, (readX dom dR (emitted CEv.emit es)).event i = some (.undSet c pc r v h npc) →
+    (hreach : ReachesBy (CStep code decl hw) ⟨State.empty dom dR, ctl₀, ua, []⟩ es u) :
+    ∀ i c pc r v h npc, (readX dom dR ua (emitted CEv.emit es)).event i = some (.undSet c pc r v h npc) →
       hw.noUndeclaredAccess = false ∧ decl.outside c = false ∧ v < 2 ^ 64 ∧ npc < 2 ^ 64 := by
   intro i c pc r v h npc hi
   obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[i]? = _)
@@ -412,15 +413,16 @@ theorem reading_undSet {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Doma
 `2 ^ 64` by the word invariant along the run. -/
 theorem reading_copyOut {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
     {es : List (Option CEv)} {u : CSys}
-    (hreach : ReachesBy (CStep code decl hw) (codeInit code dom dR) es u)
+    (hreg : ∀ c r, (ctl₀ c).reg r < 2 ^ 64)
+    (hreach : ReachesBy (CStep code decl hw) ⟨State.empty dom dR, ctl₀, ua, []⟩ es u)
     (hres : ∀ snap : Snap, .restore snap ∉ emitted CEv.emit es)
     (huw : ∀ l v, .undWrite l v ∉ emitted CEv.emit es) :
-    ∀ i l v, (readX dom dR (emitted CEv.emit es)).event i = some (.copyOut l v) →
+    ∀ i l v, (readX dom dR ua (emitted CEv.emit es)).event i = some (.copyOut l v) →
       hw.residentPrivate = false ∧ v < 2 ^ 64 := by
   intro i l v hi
   obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[i]? = _)
   have hkw : ∀ i l, ((State.empty dom dR).after ((emitted CEv.emit es).take i)).word l < 2 ^ 64 :=
-    word_lt_take hreach (fun c r => by show (0 : Nat) < 2 ^ 64; positivity) (fun l => by show (0 : Nat) < 2 ^ 64; positivity)
+    word_lt_take hreach hreg (fun l => by show (0 : Nat) < 2 ^ 64; positivity)
       (fun l => by show (0 : Nat) < 2 ^ 64; positivity) (fun p hp => by cases hp) hres huw
   have hb := (emitted_und_bounds hreach i _ (List.getElem?_eq_getElem hk)).2.2.2.1
   cases hr : ((emitted CEv.emit es)[i] : Step) with
@@ -435,15 +437,16 @@ theorem reading_copyOut {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
 observed word below `2 ^ 64` by the word invariant along the run. -/
 theorem reading_physObs {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
     {es : List (Option CEv)} {u : CSys}
-    (hreach : ReachesBy (CStep code decl hw) (codeInit code dom dR) es u)
+    (hreg : ∀ c r, (ctl₀ c).reg r < 2 ^ 64)
+    (hreach : ReachesBy (CStep code decl hw) ⟨State.empty dom dR, ctl₀, ua, []⟩ es u)
     (hres : ∀ snap : Snap, .restore snap ∉ emitted CEv.emit es)
     (huw : ∀ l v, .undWrite l v ∉ emitted CEv.emit es) :
-    ∀ i l v, (readX dom dR (emitted CEv.emit es)).event i = some (.physObs l v) →
+    ∀ i l v, (readX dom dR ua (emitted CEv.emit es)).event i = some (.physObs l v) →
       hw.noPhysicalObservation = false ∧ v < 2 ^ 64 := by
   intro i l v hi
   obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[i]? = _)
   have hkw : ∀ i l, ((State.empty dom dR).after ((emitted CEv.emit es).take i)).word l < 2 ^ 64 :=
-    word_lt_take hreach (fun c r => by show (0 : Nat) < 2 ^ 64; positivity) (fun l => by show (0 : Nat) < 2 ^ 64; positivity)
+    word_lt_take hreach hreg (fun l => by show (0 : Nat) < 2 ^ 64; positivity)
       (fun l => by show (0 : Nat) < 2 ^ 64; positivity) (fun p hp => by cases hp) hres huw
   have hb := (emitted_und_bounds hreach i _ (List.getElem?_eq_getElem hk)).2.2.2.2.1
   cases hr : ((emitted CEv.emit es)[i] : Step) with
@@ -457,8 +460,8 @@ theorem reading_physObs {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
 /-- A restore in the reading: hardware without the row. -/
 theorem reading_restore {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
     {es : List (Option CEv)} {u : CSys}
-    (hreach : ReachesBy (CStep code decl hw) (codeInit code dom dR) es u) :
-    ∀ i, (readX dom dR (emitted CEv.emit es)).event i = some .restore → hw.noRestore = false := by
+    (hreach : ReachesBy (CStep code decl hw) ⟨State.empty dom dR, ctl₀, ua, []⟩ es u) :
+    ∀ i, (readX dom dR ua (emitted CEv.emit es)).event i = some .restore → hw.noRestore = false := by
   intro i hi
   obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[i]? = _)
   have hb := (emitted_und_bounds hreach i _ (List.getElem?_eq_getElem hk)).2.2.2.2.2.1

@@ -8,7 +8,7 @@ public import Core.Trusted.Proofs.AB.Agree.Step.StepHbBFind
 namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 
 
@@ -18,9 +18,9 @@ variable {dR : Option (Nat × Nat)}
     certainly durable word-setting update, transferred by `must` and `sets_iff` exactly as A
     blocks it. Sources before the crash only: Hb on B becomes the index bound on A. -/
 theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    (atomic : Bool) {k : Nat} (hk : (readX dom dR run).event k = some .crash ∨
-      (readX dom dR run).event k = some .crashWarm) {img : Nat → Nat}
-    (h : (readX dom dR run).DurableImage k img atomic) :
+    (atomic : Bool) {k : Nat} (hk : (readX dom dR ua run).event k = some .crash ∨
+      (readX dom dR ua run).event k = some .crashWarm) {img : Nat → Nat}
+    (h : (readX dom dR ua run).DurableImage k img atomic) :
     DurableImageStep (State.empty dom dR) run k img atomic := by
   have hkS : ((readRun (State.empty dom dR) [] run)[k]?).isSome = true := by
     rcases hk with hk | hk <;> exact isSome_of_event hk
@@ -30,7 +30,7 @@ theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
     · exact Or.inl hk
     · exact Or.inr hk
   have must : ∀ u l, UpdatesStep (State.empty dom dR) run u l → u < k → MustPersistStep (State.empty dom dR) run u l k →
-      (readX dom dR run).MustPersist u l k := by
+      (readX dom dR ua run).MustPersist u l k := by
     intro u l hu huk hm
     obtain ⟨r, hr, _⟩ := id hu
     have huS := isSome_of_run (dR := dR) (dom := dom) hr
@@ -42,7 +42,7 @@ theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
       · exact ⟨p, c, h, hpe, hcov, stepHb_read hR hup, hb_to_crashWarm hpk (isSome_of_run hrp) hkr, (noCrash_iff hR huS (isSome_of_run hrp)).mpr hnc⟩
     · exfalso
       have hsp : ∀ (i : Nat) (c : Ctx) (d : Domain), run[i]? ≠ some (Step.spawn c 0 d) :=
-        fun i c d he => (agree_spawnOnce hR.guar.confinement (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic)).1 i c d (ev_of_run (dR := dR) (dom := dom) he)
+        fun i c d he => (agree_spawnOnce (ua := ua) hR.guar.confinement (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic)).1 i c d (ev_of_run (ua := ua) (dR := dR) (dom := dom) he)
       obtain ⟨k', hk1, hk2, hk3⟩ := stepHb_to_hw hsp hup (run_writeBack_of hwb) rfl (fun e => by cases e)
         (fun e => by cases e) (fun l e => by cases e) (fun c via ev val he => by cases he)
       rcases Nat.eq_or_lt_of_le hk1 with e | e
@@ -50,7 +50,7 @@ theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
         obtain ⟨r', hr', hw'⟩ := hu
         rcases hk3 with hk3 | hk3 <;> rw [hk3] at hr' <;> cases hr' <;> rcases hw' with h' | h' <;> cases h'
       · exact hnc k' hk3 e hk2
-  have mayBA : ∀ u' l, (readX dom dR run).Updates u' l → (readX dom dR run).MayPersist u' l k →
+  have mayBA : ∀ u' l, (readX dom dR ua run).Updates u' l → (readX dom dR ua run).MayPersist u' l k →
       MayPersistStep (State.empty dom dR) run u' l k := by
     intro u' l hu' hmay
     obtain ⟨r, hr, _⟩ := id (updates_BA hR hu')
@@ -94,7 +94,7 @@ theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
         exact (hms : False).elim
     · obtain ⟨rp, hrp, _⟩ := (persists_iff hR p l).mp hp
       exact Or.inr (Or.inl ⟨p, (persists_iff hR p l).mp hp,
-        fun hs => by have h1 := hR.hb _ _ (stepHb_read hR hs); have h2 := hR.hb _ _ hpu; omega, hR.hb _ _ hpk,
+        fun hs => by have h1 := (hR.hb (ua := ua)) _ _ (stepHb_read (ua := ua) hR hs); have h2 := hR.hb _ _ hpu; omega, hR.hb _ _ hpk,
         (noCrash_iff hR huS (isSome_of_run hrp)).mp hnc, hR.hb _ _ hpu⟩)
     · have hr2 := run_undWrite_of he
       have hlt : u' < run.length := (List.getElem?_eq_some_iff.mp hr2).1
@@ -103,7 +103,7 @@ theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
       rw [Option.some.inj hr2] at hms
       exact (hms : False).elim
   have must' : ∀ u l r, run[u]? = some r → r ≠ Step.crash → r ≠ Step.crashWarm → u < k →
-      MustPersistStep (State.empty dom dR) run u l k → (readX dom dR run).MustPersist u l k := by
+      MustPersistStep (State.empty dom dR) run u l k → (readX dom dR ua run).MustPersist u l k := by
     intro u l r hr hnc hncw huk hm
     have huS := isSome_of_run (dR := dR) (dom := dom) hr
     obtain ⟨p, hp, hup, hpk, hnc'⟩ := hm
@@ -116,9 +116,9 @@ theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
           (noCrash_iff hR huS (isSome_of_run hrp)).mpr hnc'⟩
     · exfalso
       have hsp : ∀ (i : Nat) (c : Ctx) (d : Domain), run[i]? ≠ some (Step.spawn c 0 d) :=
-        fun i c d he => (agree_spawnOnce hR.guar.confinement
+        fun i c d he => (agree_spawnOnce (ua := ua) hR.guar.confinement
           (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic)).1 i c d
-          (ev_of_run (dR := dR) (dom := dom) he)
+          (ev_of_run (ua := ua) (dR := dR) (dom := dom) he)
       obtain ⟨k', hk1, hk2, hk3⟩ := stepHb_to_hw hsp hup (run_writeBack_of hwb) rfl (fun e => by cases e)
         (fun e => by cases e) (fun l e => by cases e) (fun c via ev val he => by cases he)
       rcases Nat.eq_or_lt_of_le hk1 with e | e
@@ -127,7 +127,7 @@ theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
         · rw [hk3] at hr; cases hr; exact hnc rfl
         · rw [hk3] at hr; cases hr; exact hncw rfl
       · exact hnc' k' hk3 e hk2
-  have hd0 : ∀ l, (readX dom dR run).seedVal l = (State.empty dom dR).durable l := fun l => by
+  have hd0 : ∀ l, (readX dom dR ua run).seedVal l = (State.empty dom dR).durable l := fun l => by
     cases dR with
     | none => rfl
     | some bn =>
@@ -151,7 +151,7 @@ theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
       · exact hneg u' (updates_AB hR hu'') (stepHb_read hR hs) (hb_to_crashWarm hu'k (isSome_of_run hr') hkr)
           (must u' l hu'' hu'k hm)
     · right
-      have hd0 : (readX dom dR run).seedVal l = (State.empty dom dR).durable l := by
+      have hd0 : (readX dom dR ua run).seedVal l = (State.empty dom dR).durable l := by
         cases dR with
         | none => rfl
         | some bn =>
@@ -188,37 +188,37 @@ theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
           have hmB := must' us l rs hrs hnc hncw (by
             obtain ⟨p, _hp, hb', hpk, _hncl⟩ := hmA
             exact Nat.lt_trans (stepHb_lt hb') hpk) hmA
-          have hvB : (readX dom dR run).UpdateValue us l vs := by
+          have hvB : (readX dom dR ua run).UpdateValue us l vs := by
             by_cases hrd : ∃ d, rs = Step.resetDev d
             · obtain ⟨d, rfl⟩ := hrd
-              have hres := (sets_iff hR us l).mpr ⟨Step.resetDev d, hrs, hset⟩
+              have hres := (sets_iff (ua := ua) hR us l).mpr ⟨Step.resetDev d, hrs, hset⟩
               rcases hres with (hcase | hf) | hund
               · rcases hcase with hz | hfr
                 · rcases hz with ⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, he, -, -, -⟩ |
                     ⟨c, hh, he, -⟩
-                  · have hev2 : (readX dom dR run).event us = some (.resetDev d) :=
+                  · have hev2 : (readX dom dR ua run).event us = some (.resetDev d) :=
                       ev_of_run (dR := dR) (dom := dom) hrs
                     rw [he] at hev2
                     cases hev2
-                  · have hev2 : (readX dom dR run).event us = some (.resetDev d) :=
+                  · have hev2 : (readX dom dR ua run).event us = some (.resetDev d) :=
                       ev_of_run (dR := dR) (dom := dom) hrs
                     rw [he] at hev2
                     cases hev2
                 · rcases hfr with hfresh | hreset
                   · obtain ⟨c', base', size', gen', o', lb', kd', p', du', ly', shp', content', he',
                       -, -, -⟩ := hfresh
-                    have hev2 : (readX dom dR run).event us = some (.resetDev d) :=
+                    have hev2 : (readX dom dR ua run).event us = some (.resetDev d) :=
                       ev_of_run (dR := dR) (dom := dom) hrs
                     rw [he'] at hev2
                     cases hev2
                   · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨l, hreset, hvalA⟩)))
               · obtain ⟨v, he⟩ := hf
-                have hev2 : (readX dom dR run).event us = some (.resetDev d) :=
+                have hev2 : (readX dom dR ua run).event us = some (.resetDev d) :=
                   ev_of_run (dR := dR) (dom := dom) hrs
                 rw [he] at hev2
                 cases hev2
               · obtain ⟨l', v, he, -⟩ := hund
-                have hev2 : (readX dom dR run).event us = some (.resetDev d) :=
+                have hev2 : (readX dom dR ua run).event us = some (.resetDev d) :=
                   ev_of_run (dR := dR) (dom := dom) hrs
                 rw [he] at hev2
                 cases hev2
@@ -228,7 +228,7 @@ theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
                 subst hce
                 cases hset
               exact value_AB hrs hnd hnrd hndTo hvalA
-          have hsetB : (readX dom dR run).SetsWord us l := (sets_iff hR us l).mpr ⟨rs, hrs, hset⟩
+          have hsetB : (readX dom dR ua run).SetsWord us l := (sets_iff hR us l).mpr ⟨rs, hrs, hset⟩
           rcases haMust us vs hsetB hmB hvB with hEq | ⟨u', hu'B, hHb', hMay', hVal', hnhb⟩
           · exact Or.inl hEq
           · have hu'A := updates_BA hR hu'B
@@ -246,7 +246,7 @@ theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
 /-- The reading of a run of A keeps every recovery invariant A's crash images keep. -/
 theorem agree_crashConsistent {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (hR : RunOk decl hw dom dR run) :
-    CrashConsistent (readX dom dR run) decl.recover hw.persistAtomic8 := by
+    CrashConsistent (readX dom dR ua run) decl.recover hw.persistAtomic8 := by
   intro k hk img himg
   rcases hk with hk | hk
   · exact hR.guar.crashImages k (Or.inl ((crash_reading (dR := dR) (dom := dom)).mpr hk)) img

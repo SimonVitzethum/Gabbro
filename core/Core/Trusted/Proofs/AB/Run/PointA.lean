@@ -18,7 +18,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- A run of A from the empty state whose steps have their origin and keep A's guarantees. -/
 structure RunOk (decl : Decl) (hw : Hw) (dom : Ctx → Domain) (dR : Option (Nat × Nat)) (run : Run) : Prop where
@@ -32,15 +32,15 @@ theorem runOk_erfuellbar : ∃ decl hw dom dR, RunOk decl hw dom dR [] := by
   intro k st hk; cases hk
 
 theorem RunOk.sw {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h : RunOk decl hw dom dR run) :
-    ∀ i j, Sw (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) i j → i < j :=
+    ∀ i j, Sw (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)) i j → i < j :=
   reading_sw_forward (dR := dR) dom h.origin rfl h.guar.confinement h.guar.outsideCleared (h.guar.faithful h.coh)
 
 theorem RunOk.hb {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h : RunOk decl hw dom dR run) :
-    ∀ i j, Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) i j → i < j :=
+    ∀ i j, Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)) i j → i < j :=
   fun _ _ hb => hb_forward_of (ofList_po_forward _ dom) h.sw hb
 
 theorem RunOk.wf {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h : RunOk decl hw dom dR run) :
-    (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).WellFormed :=
+    (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).WellFormed :=
   reading_wf dom h.origin rfl h.guar.confinement h.guar.outsideCleared (h.guar.faithful h.coh)
 
 /-- A crash of the run is a crash of its reading, and back. -/
@@ -66,15 +66,15 @@ theorem crashWarm_reading {dom : Ctx → Domain} {run : Run} {k : Nat} :
 /-- What B's `take` needs at the next event of `c` from `τ` on holds for the newest answers A finds at `τ`. -/
 theorem takeFacts_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h : RunOk decl hw dom dR run)
     {τ : Nat} (hτ : τ ≤ run.length) {c : Ctx} {p : Nat × Ev} {rest : List (Nat × Ev)}
-    (hhead : evsFrom (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) c τ = p :: rest)
+    (hhead : evsFrom (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)) c τ = p :: rest)
     (hp1 : p.1 = τ) :
-    TakeFacts (readRun (State.empty dom dR) [] run) dom dR c τ p.1
+    TakeFacts (readRun (State.empty dom dR) [] run) dom dR ua c τ p.1
       (newestReceived ((State.empty dom dR).after (run.take τ)) c) := by
   obtain ⟨hτn, hn0, hc0, hfirst⟩ := evsFrom_head h.wf.domain _ τ rfl p rest hhead
   have hn0' : (readRun (State.empty dom dR) [] run)[p.1]? = some p.2 := hn0
   have hnR : ((readRun (State.empty dom dR) [] run)[p.1]?).isSome = true := by rw [hn0']; rfl
   -- a crash between a receipt before `τ` and the next event lies before `τ`
-  have hbetween : ∀ j, j < τ → (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).CrashBetween j p.1 →
+  have hbetween : ∀ j, j < τ → (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).CrashBetween j p.1 →
       ¬ NoCrashIn' run j τ := by
     rintro j hj ⟨k, hk, h1, h2⟩ hno
     have hjk := h.hb j k h1
@@ -87,7 +87,7 @@ theorem takeFacts_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
       · exact hfirst k _ (by omega) hkn hk (Or.inr rfl)
       · omega
   have hcross : ∀ j, j < τ → ¬ NoCrashIn' run j τ →
-      (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).CrashBetween j p.1 := by
+      (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).CrashBetween j p.1 := by
     intro j hj hno
     have : ∃ k, j < k ∧ k < τ ∧ (run[k]? = some .crash ∨ run[k]? = some .crashWarm) := by
       apply Classical.byContradiction
@@ -102,8 +102,8 @@ theorem takeFacts_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     · have hkR := (crashWarm_reading (dR := dR) (dom := dom)).mp hk
       exact ⟨k, Or.inr hkR, hb_to_crashWarm h1 hjR hkR, hb_from_crashWarm (by omega) hkR hnR⟩
   -- a receipt of `c` that happens before the next event lies before `τ`
-  have hbefore : ∀ j msg, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event j = some (.recv c msg) →
-      Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) j p.1 → j < τ := by
+  have hbefore : ∀ j msg, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event j = some (.recv c msg) →
+      Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)) j p.1 → j < τ := by
     intro j msg hej hb
     apply Nat.lt_of_not_le
     intro hge
@@ -144,7 +144,7 @@ theorem shapeLab_after_take {dom : Ctx → Domain} {run : Run}
     (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ τ, τ ≤ run.length →
       ((State.empty dom dR).after (run.take τ)).shapeLab =
-        (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).shapeAt τ := by
+        (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).shapeAt τ := by
   intro τ
   induction τ with
   | zero => intro _; rfl
@@ -155,8 +155,8 @@ theorem shapeLab_after_take {dom : Ctx → Domain} {run : Run}
       (List.getElem?_eq_getElem hτlt)
     rw [after_succ _ run hτlt]
     show (Step.apply ((State.empty dom dR).after (run.take τ)) run[τ]).shapeLab =
-      (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).shapeAt (τ + 1)
-    have hev' : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event τ =
+      (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).shapeAt (τ + 1)
+    have hev' : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event τ =
         some (readStep ((State.empty dom dR).after (run.take τ))
           (readRun (State.empty dom dR) [] (run.take τ)) run[τ]) := hev
     unfold Execution.shapeAt
@@ -164,57 +164,57 @@ theorem shapeLab_after_take {dom : Ctx → Domain} {run : Run}
     cases hstep : run[τ] with
     | alloc c base size label kind purpose dur layout exec shp =>
       show ((State.empty dom dR).after (run.take τ)).shapeLab ||| shp =
-        joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).shapeAt τ) shp
+        joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).shapeAt τ) shp
       rw [ih (by omega)]
       rfl
     | allocFresh c base size label kind purpose dur layout exec shp content =>
       show ((State.empty dom dR).after (run.take τ)).shapeLab ||| shp =
-        joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).shapeAt τ) shp
+        joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).shapeAt τ) shp
       rw [ih (by omega)]
       rfl
     | free c via dur shp =>
       show ((State.empty dom dR).after (run.take τ)).shapeLab ||| shp =
-        joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).shapeAt τ) shp
+        joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).shapeAt τ) shp
       rw [ih (by omega)]
       rfl
     | grant c d cap auth shp =>
       show ((State.empty dom dR).after (run.take τ)).shapeLab ||| shp =
-        joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).shapeAt τ) shp
+        joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).shapeAt τ) shp
       rw [ih (by omega)]
       rfl
     | share c d cap shp =>
       show ((State.empty dom dR).after (run.take τ)).shapeLab ||| shp =
-        joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).shapeAt τ) shp
+        joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).shapeAt τ) shp
       rw [ih (by omega)]
       rfl
     | quarantine c via shp =>
       show ((State.empty dom dR).after (run.take τ)).shapeLab ||| shp =
-        joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).shapeAt τ) shp
+        joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).shapeAt τ) shp
       rw [ih (by omega)]
       rfl
     | revoke c via shp =>
       show ((State.empty dom dR).after (run.take τ)).shapeLab ||| shp =
-        joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).shapeAt τ) shp
+        joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).shapeAt τ) shp
       rw [ih (by omega)]
       rfl
     | preempt c c' shp =>
       show ((State.empty dom dR).after (run.take τ)).shapeLab ||| shp =
-        joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).shapeAt τ) shp
+        joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).shapeAt τ) shp
       rw [ih (by omega)]
       rfl
     | endCtx c shp =>
       show ((State.empty dom dR).after (run.take τ)).shapeLab ||| shp =
-        joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).shapeAt τ) shp
+        joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).shapeAt τ) shp
       rw [ih (by omega)]
       rfl
     | switchDomain c d shp =>
       show ((State.empty dom dR).after (run.take τ)).shapeLab ||| shp =
-        joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).shapeAt τ) shp
+        joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).shapeAt τ) shp
       rw [ih (by omega)]
       rfl
     | protect c via shp =>
       show ((State.empty dom dR).after (run.take τ)).shapeLab ||| shp =
-        joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).shapeAt τ) shp
+        joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).shapeAt τ) shp
       rw [ih (by omega)]
       rfl
     | restore snap => exact absurd (hstep ▸ List.getElem_mem hτlt) (hres snap)
@@ -226,7 +226,7 @@ theorem shapeLab_after_take {dom : Ctx → Domain} {run : Run}
 theorem youngestAllocLabel_after_take {dom : Ctx → Domain} {run : Run}
     (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ τ, τ ≤ run.length → ∀ b,
-      (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).youngestAllocLabel b τ =
+      (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).youngestAllocLabel b τ =
         (((State.empty dom dR).after (run.take τ)).cells b).elim 0 Cell.label := by
   intro τ
   induction τ with
@@ -237,7 +237,7 @@ theorem youngestAllocLabel_after_take {dom : Ctx → Domain} {run : Run}
     have hev := reading_at_step (s₀ := State.empty dom dR)
       (List.getElem?_eq_getElem hτlt)
     rw [after_succ _ run hτlt]
-    have hev' : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event τ =
+    have hev' : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event τ =
         some (readStep ((State.empty dom dR).after (run.take τ))
           (readRun (State.empty dom dR) [] (run.take τ)) run[τ]) := hev
     unfold Execution.youngestAllocLabel
@@ -307,16 +307,16 @@ theorem youngestAllocLabel_after_take {dom : Ctx → Domain} {run : Run}
 theorem createdLabelAt_after_take {dom : Ctx → Domain} {run : Run}
     (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ τ, τ ≤ run.length → ∀ cap,
-      (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).createdLabelAt
+      (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).createdLabelAt
           (toHandle cap) τ =
         cellLabel ((State.empty dom dR).after (run.take τ)) cap := by
   intro τ hτ cap
   unfold Execution.createdLabelAt
-  show (match (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).cellsAt
+  show (match (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).cellsAt
         τ cap.loc with
       | some (_, g, st) =>
           if g = cap.gen ∧ st ≠ .freed then
-            (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).youngestAllocLabel
+            (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).youngestAllocLabel
               cap.loc τ
           else 1 <<< 64
       | none => 1 <<< 64) = cellLabel ((State.empty dom dR).after (run.take τ)) cap
@@ -328,7 +328,7 @@ theorem createdLabelAt_after_take {dom : Ctx → Domain} {run : Run}
     simp only [cellLabel, hc, Option.map_some]
     by_cases hg : cell.gen = cap.gen ∧ cell.state ≠ .freed
     · rw [if_pos hg, if_pos hg]
-      have hy : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).youngestAllocLabel
+      have hy : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).youngestAllocLabel
             cap.loc τ =
           (((State.empty dom dR).after (run.take τ)).cells cap.loc).elim 0 Cell.label :=
         youngestAllocLabel_after_take hres τ hτ cap.loc

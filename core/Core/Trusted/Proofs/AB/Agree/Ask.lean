@@ -17,7 +17,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 theorem noCrashIn_succ {run : Run} {j n : Nat} (h : NoCrashIn' run j n) (hn : run[n]? ≠ some .crash ∧ run[n]? ≠ some .crashWarm) :
     NoCrashIn' run j (n + 1) := by
@@ -148,8 +148,8 @@ theorem cite_asked {dom : Ctx → Domain} {run : Run} {i : Nat} (hi : i < run.le
     (hres : ∀ snap : Snap, .restore snap ∉ run) {c : Ctx} {msg : Msg}
     (hp : (c, msg) ∈ ((State.empty dom dR).after (run.take i)).prompted) {a : Nat}
     (ha : answerIndex (readRun (State.empty dom dR) [] (run.take i)) c msg = some a) :
-    ∃ q, (readX dom dR run).event q = some (.ask c msg.qid) ∧ Hb (readX dom dR run) q a ∧
-      (readX dom dR run).event a = some (.recv c (toMessage msg)) ∧ q < a ∧ a < i ∧ NoCrashIn' run q i := by
+    ∃ q, (readX dom dR ua run).event q = some (.ask c msg.qid) ∧ Hb (readX dom dR ua run) q a ∧
+      (readX dom dR ua run).event a = some (.recv c (toMessage msg)) ∧ q < a ∧ a < i ∧ NoCrashIn' run q i := by
   obtain ⟨j, hj, hrj, hq, hnj⟩ := prompted_from dom run hres i (Nat.le_of_lt hi) c msg hp
   obtain ⟨q, hqj, hrq, hnq⟩ := askedBy_from dom run hres j (by omega) c msg.qid hq
   have hjl : j < run.length := by omega
@@ -173,12 +173,12 @@ theorem cite_asked {dom : Ctx → Domain} {run : Run} {i : Nat} (hi : i < run.le
   obtain ⟨k, hk, _, hjk⟩ := answerIndex_some hjp
   rw [ha] at hk
   cases hk
-  have hae' : (readX dom dR run).event a = some (.recv c (toMessage msg)) := by
+  have hae' : (readX dom dR ua run).event a = some (.recv c (toMessage msg)) := by
     show (readRun (State.empty dom dR) [] run)[a]? = _
     rw [reading_get_prefix _ run hal (Nat.le_of_lt hi)]
     exact hae
   have hql : q < run.length := by omega
-  have hqe : (readX dom dR run).event q = some (.ask c msg.qid) := by
+  have hqe : (readX dom dR ua run).event q = some (.ask c msg.qid) := by
     show (readRun (State.empty dom dR) [] run)[q]? = _
     rw [readRun_get _ run q hql]
     obtain ⟨_, hr⟩ := List.getElem?_eq_some_iff.mp hrq
@@ -187,7 +187,7 @@ theorem cite_asked {dom : Ctx → Domain} {run : Run} {i : Nat} (hi : i < run.le
   have hask : ∃ c₁ q₁ m₂, (readRun (State.empty dom dR) [] run)[q]? = some (.ask c₁ q₁) ∧
       (readRun (State.empty dom dR) [] run)[a]? = some (.recv c₁ m₂) ∧ m₂.qid = q₁ :=
     ⟨c, msg.qid, toMessage msg, hqe, hae', rfl⟩
-  have hho : (readX dom dR run).handoff q a :=
+  have hho : (readX dom dR ua run).handoff q a :=
     ⟨by omega, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hask)))))⟩
   have hnc : NoCrashIn' run q i := by
     intro k h1 h2

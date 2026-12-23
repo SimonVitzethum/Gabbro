@@ -17,7 +17,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 theorem readStep_lockAcquire_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx} {l : Lock} {rank : Nat}
     (hr : readStep s evs r = .lockAcquire c l rank) : r = .lockAcquire c l rank := by
@@ -117,14 +117,14 @@ theorem ticket_none_between (dom : Ctx → Domain) (run : Run) (c : Ctx) (l : Lo
 theorem reading_waitBeforeAcquire {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (horig : AllSteps (State.empty dom dR) run (Origin decl hw))
     (hres : ∀ snap : Snap, .restore snap ∉ run)
-    (hfwd : ∀ i j, Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) i j → i < j) :
-    ∀ a c l r, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event a = some (.lockAcquire c l r) →
-      ∃ w, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event w = some (.lockWait c l) ∧
-        Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) w a ∧
-        ¬ (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).CrashBetween w a ∧
-        ∀ k r', (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event k = some (.lockAcquire c l r') →
-          Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) w k →
-          ¬ Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) k a := by
+    (hfwd : ∀ i j, Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)) i j → i < j) :
+    ∀ a c l r, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event a = some (.lockAcquire c l r) →
+      ∃ w, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event w = some (.lockWait c l) ∧
+        Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)) w a ∧
+        ¬ (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).CrashBetween w a ∧
+        ∀ k r', (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event k = some (.lockAcquire c l r') →
+          Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)) w k →
+          ¬ Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)) k a := by
   intro a c l r ha
   obtain ⟨hal, hep⟩ := reading_at (ha : (readRun (State.empty dom dR) [] run)[a]? = _)
   have hra := readStep_lockAcquire_inv hep.symm
@@ -161,14 +161,14 @@ theorem reading_waitBeforeAcquire {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
 theorem reading_waitOnce {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (horig : AllSteps (State.empty dom dR) run (Origin decl hw))
     (hres : ∀ snap : Snap, .restore snap ∉ run)
-    (hfwd : ∀ i j, Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) i j → i < j) :
-    ∀ w₁ w₂ c l, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event w₁ = some (.lockWait c l) →
-      (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event w₂ = some (.lockWait c l) →
-      Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) w₁ w₂ →
-      (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).CrashBetween w₁ w₂ ∨
-        ∃ a r, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event a = some (.lockAcquire c l r) ∧
-          Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) w₁ a ∧
-          Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) a w₂ := by
+    (hfwd : ∀ i j, Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)) i j → i < j) :
+    ∀ w₁ w₂ c l, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event w₁ = some (.lockWait c l) →
+      (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event w₂ = some (.lockWait c l) →
+      Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)) w₁ w₂ →
+      (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).CrashBetween w₁ w₂ ∨
+        ∃ a r, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event a = some (.lockAcquire c l r) ∧
+          Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)) w₁ a ∧
+          Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)) a w₂ := by
   intro w₁ w₂ c l h1 h2 hb
   have hlt := hfwd w₁ w₂ hb
   obtain ⟨hl1, he1⟩ := reading_at (h1 : (readRun (State.empty dom dR) [] run)[w₁]? = _)

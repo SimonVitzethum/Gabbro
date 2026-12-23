@@ -10,12 +10,12 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- A grant or share of the reading is one of the run, to the same context. -/
 theorem run_give_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c d : Ctx} {h : Handle}
-    (he : (∃ a shp, (readX dom dR run).event k = some (.grant c d h a shp)) ∨
-      ∃ shp, (readX dom dR run).event k = some (.share c d h shp)) :
+    (he : (∃ a shp, (readX dom dR ua run).event k = some (.grant c d h a shp)) ∨
+      ∃ shp, (readX dom dR ua run).event k = some (.share c d h shp)) :
     ∃ cap a' shp', run[k]? = some (.grant c d cap a' shp') ∨
       ∃ shp', run[k]? = some (.share c d cap shp') := by
   rcases he with ⟨a, shp, he⟩ | ⟨shp, he⟩
@@ -32,7 +32,7 @@ theorem run_give_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c d : Ctx} {h 
 
 /-- A forced exit of the reading is one of the run, of the same context. -/
 theorem run_preempt_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c₀ d : Ctx} {hs : List Handle}
-    (he : (readX dom dR run).event k = some (.preempt c₀ d hs shp)) : run[k]? = some (.preempt c₀ d shp) := by
+    (he : (readX dom dR ua run).event k = some (.preempt c₀ d hs shp)) : run[k]? = some (.preempt c₀ d shp) := by
   obtain ⟨hk, hst⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
   rw [List.getElem?_eq_getElem hk]
   revert hst
@@ -46,7 +46,7 @@ theorem run_preempt_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c₀ d : Ct
 
 /-- The reading of a race-free run of A is race-free. -/
 theorem agree_raceFree {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
-    Gabbro.Core.Axiomatic.RaceFree (readX dom dR run) := by
+    Gabbro.Core.Axiomatic.RaceFree (readX dom dR ua run) := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hloc hwr hat
     obtain ⟨c1, v1, E1, a1', d1', hri, hl1, hc1, hk1, ho1⟩ := run_access_of hi
@@ -145,7 +145,7 @@ theorem agree_raceFree {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
       have h1 : (readRun (State.empty dom dR) [] run)[w]? = some (.devWrite (toHandle v2) E2) := by
         rw [reading_at_step hrw]
         simp only [readStep]
-      have h2 : (readX dom dR run).event w = some (.devWrite (toHandle v2) E2) := h1
+      have h2 : (readX dom dR ua run).event w = some (.devWrite (toHandle v2) E2) := h1
       rw [hev'] at h2
       have hpair := Option.some.inj h2
       injection hpair with hh2 he2
@@ -156,7 +156,7 @@ theorem agree_raceFree {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
       intro k hk1 hk2 c' v' e'' val'
       by_cases hnm : v' = v2 ∧ e'' = E2
       · refine Or.inr (Or.inr ?_)
-        have hal : identAlive (readX dom dR run).event l h' e' w (k + 1) = true :=
+        have hal : identAlive (readX dom dR ua run).event l h' e' w (k + 1) = true :=
           identAlive_antitone (by omega) (by omega) hnoR.2
         unfold identAlive at hal ⊢
         rw [← hh'.1, ← hh'.2, hloc', identState_evOf_readX]
@@ -262,7 +262,7 @@ theorem agree_raceFree {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
       have h1 : (readRun (State.empty dom dR) [] run)[w]? = some (.devWrite (toHandle v2) E2) := by
         rw [reading_at_step hrw]
         simp only [readStep]
-      have h2 : (readX dom dR run).event w = some (.devWrite (toHandle v2) E2) := h1
+      have h2 : (readX dom dR ua run).event w = some (.devWrite (toHandle v2) E2) := h1
       rw [hev'] at h2
       have hpair := Option.some.inj h2
       injection hpair with hh2 he2
@@ -273,7 +273,7 @@ theorem agree_raceFree {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
       intro k hk1 hk2 c' v' e'' val'
       by_cases hnm : v' = v2 ∧ e'' = E2
       · refine Or.inr (Or.inr ?_)
-        have hal : identAlive (readX dom dR run).event l h' e' w (k + 1) = true :=
+        have hal : identAlive (readX dom dR ua run).event l h' e' w (k + 1) = true :=
           identAlive_antitone (by omega) (by omega) hnoR.2
         unfold identAlive at hal ⊢
         rw [← hh'.1, ← hh'.2, hloc', identState_evOf_readX]

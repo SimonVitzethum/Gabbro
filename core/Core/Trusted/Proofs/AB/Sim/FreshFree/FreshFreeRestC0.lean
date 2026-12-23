@@ -21,12 +21,14 @@ open Gabbro.Core.Axiomatic
 
 
 
+variable {ua : Nat → Nat}
+
 /-- The appended step's event stands at the append index in the reading. -/
 theorem append_event_length {dom : Ctx → Domain} {dur : Option (Nat × Nat)}
     {domB : Ctx → Nat} {run : List Step} {c : Ctx} {via : Cap} {ev : Event} {v : Nat} :
     (Execution.ofList ((readRun (State.empty dom dur) [] run) ++
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
-          (.drainDevTo c via ev v)]) domB dur).event
+          (.drainDevTo c via ev v)]) domB dur (ua0 := ua)).event
       (readRun (State.empty dom dur) [] run).length =
       some (readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
         (.drainDevTo c via ev v)) := by
@@ -57,7 +59,7 @@ theorem pendingDevWriteAt_append_drainDevTo {dom : Ctx → Domain} {dur : Option
         identAlive (fun j => (readRun (State.empty dom dur) [] run)[j]?) ev.loc (toHandle via) ev w0 (k + 1) = true) :
     pendingDevWriteAt (Execution.ofList ((readRun (State.empty dom dur) [] run) ++
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
-          (.drainDevTo c via ev v)]) domB dur).event ev.loc w0
+          (.drainDevTo c via ev v)]) domB dur (ua0 := ua)).event ev.loc w0
       (readRun (State.empty dom dur) [] run).length (toHandle via) ev := by
   refine ⟨?_, hw0w, rfl, hw0lt, fun k hk1 hk2 => ⟨?_, ?_, ?_⟩, ?_⟩
   · show ((readRun (State.empty dom dur) [] run) ++
@@ -87,7 +89,7 @@ theorem pendingDevWriteAt_append_drainDevTo {dom : Ctx → Domain} {dur : Option
     unfold identAlive at haliveRun ⊢
     rw [identState_congr (f := (Execution.ofList ((readRun (State.empty dom dur) [] run) ++
           [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
-            (.drainDevTo c via ev v)]) domB dur).event)
+            (.drainDevTo c via ev v)]) domB dur (ua0 := ua)).event)
       (g := fun j_1 => (readRun (State.empty dom dur) [] run)[j_1]?) (fun j hj => hpt j hj)]
     exact haliveRun
 
@@ -96,25 +98,25 @@ theorem pendingDevWriteAt_append_drainDevTo {dom : Ctx → Domain} {dur : Option
 theorem freshIn_append_drainDevTo {dom : Ctx → Domain} {dur : Option (Nat × Nat)}
     {domB : Ctx → Nat} {run : List Step} {l : Loc} {c : Ctx} {via : Cap} {ev : Event} {v : Nat}
     (ih1 : l ∈ ((State.empty dom dur).after run).freshFree ↔
-      (Execution.ofList (readRun (State.empty dom dur) [] run) domB dur).FreshIn
+      (Execution.ofList (readRun (State.empty dom dur) [] run) domB dur (ua0 := ua)).FreshIn
         (readRun (State.empty dom dur) [] run).length l)
-    (herase : EraseCreatedBound dur ((readRun (State.empty dom dur) [] run) ++
+    (herase : EraseCreatedBound dur ua ((readRun (State.empty dom dur) [] run) ++
       [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
         (.drainDevTo c via ev v)]) domB (readRun (State.empty dom dur) [] run).length)
     (hevlen : (Execution.ofList ((readRun (State.empty dom dur) [] run) ++
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
-          (.drainDevTo c via ev v)]) domB dur).event
+          (.drainDevTo c via ev v)]) domB dur (ua0 := ua)).event
       (readRun (State.empty dom dur) [] run).length =
       some (readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
         (.drainDevTo c via ev v)))
     (hupd : (Execution.ofList ((readRun (State.empty dom dur) [] run) ++
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
-          (.drainDevTo c via ev v)]) domB dur).Updates
+          (.drainDevTo c via ev v)]) domB dur (ua0 := ua)).Updates
       (readRun (State.empty dom dur) [] run).length ev.loc) :
     (l ∈ (Step.apply ((State.empty dom dur).after run) (.drainDevTo c via ev v)).freshFree ↔
       (Execution.ofList ((readRun (State.empty dom dur) [] run) ++
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
-          (.drainDevTo c via ev v)]) domB dur).FreshIn
+          (.drainDevTo c via ev v)]) domB dur (ua0 := ua)).FreshIn
         ((readRun (State.empty dom dur) [] run).length + 1) l) := by
   rw [freshIn_append herase]
   · by_cases hl : ev.loc = l

@@ -15,7 +15,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat} {t₀ : Ctx → TCtl}
 
 
 /-- A step of the program is read as no crash. -/
@@ -28,20 +28,20 @@ theorem readStep_noCrash {s s' : State} {evs : List Ev} {r : Step} (hp : ProgSte
 
 /-- Every context of the program follows its code in B through its events of the reading. -/
 theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (hR : RunOk decl hw dom dR run) (c : Ctx) (hc : decl.outside c = false) :
+    (hR : RunOk decl hw dom dR run) (ht₀ : ∀ c, RestartTCtlOk code c (t₀ c)) (c : Ctx) (hc : decl.outside c = false) :
     ∀ (u : CSys) (es : List (Option CEv)) (u_end : CSys), ReachesBy (CStep code decl hw) u es u_end →
       (∀ snap : Snap, .restore snap ∉ emitted CEv.emit es) →
       ∀ τ, τ ≤ run.length → run.drop τ = emitted CEv.emit es → u.ref = (State.empty dom dR).after (run.take τ) →
-      (∀ c', decl.outside c' = false → SimInv code hw dom dR run c' τ u) →
+      (∀ c', decl.outside c' = false → SimInv code hw dom dR ua t₀ run c' τ u) →
       (∀ c', decl.outside c' = true → ∃ t' evs,
-        CtrlFold (readX dom dR run) code hw c' (TCtl.init code c') evs t' ∧
+        CtrlFold (readX dom dR ua run) code hw c' (TCtl.init code c') evs t' ∧
         t'.reg = (fun _ => 0) ∧ t'.lab = (fun _ => 0) ∧
-        (∀ p ∈ evs, p.1 < τ ∧ (readX dom dR run).event p.1 = some p.2 ∧
+        (∀ p ∈ evs, p.1 < τ ∧ (readX dom dR ua run).event p.1 = some p.2 ∧
           ((p.2.ctx = c' ∧ p.2.ofHw = false) ∨ p.2 = .crash ∨ p.2 = .crashWarm)) ∧
-        (∀ j e, (readX dom dR run).event j = some e →
+        (∀ j e, (readX dom dR ua run).event j = some e →
           ((e.ctx = c' ∧ e.ofHw = false) ∨ e = .crash ∨ e = .crashWarm) → j < τ → (j, e) ∈ evs)) →
-      TimeInv dom dR run τ u →
-      Thread (readX dom dR run) code hw c (TCtl.init code c) (evsFrom (readX dom dR run) c 0) := by
+      TimeInv dom dR ua run τ u →
+      Thread (readX dom dR ua run) code hw c (t₀ c) (evsFrom (readX dom dR ua run) c 0) := by
   intro u es u_end hreach hres
   revert hres
   induction hreach with
@@ -100,17 +100,17 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
             exact simInv_emit hR hτl hrun hrun1 hrun2 hu hst' hend hins hx
               htime rfl (upd_self _ _ _) (hinv c₁ hc₁)
           · have hrc : r.ctx = c' := (exec_ctx hx).1
-            have hm0 : ∀ e', (readX dom dR run).event τ = some e' → ¬ Mine c₁ e' := fun e' he' => by
+            have hm0 : ∀ e', (readX dom dR ua run).event τ = some e' → ¬ Mine c₁ e' := fun e' he' => by
               rw [readX_at hτl0 hrun] at he'
               have hf := allSteps_at (hR.guar.faithful hR.coh) hτl0
               rw [hrun] at hf
               rw [← Option.some.inj he']
               exact not_mine (by rw [readStep_ctx hf, hrc]; exact Ne.symm hcc) (readStep_noCrash (exec_progStep hx))
-            have hm1 : ∀ e', (readX dom dR run).event (τ + 1) = some e' → ¬ Mine c₁ e' := fun e' he' => by
+            have hm1 : ∀ e', (readX dom dR ua run).event (τ + 1) = some e' → ¬ Mine c₁ e' := fun e' he' => by
               rw [tick_at hτl1 hrun1] at he'
               rw [← Option.some.inj he']
               exact not_mine (Ne.symm hcc) rfl
-            have hm2 : ∀ e', (readX dom dR run).event (τ + 1 + 1) = some e' → ¬ Mine c₁ e' := fun e' he' => by
+            have hm2 : ∀ e', (readX dom dR ua run).event (τ + 1 + 1) = some e' → ¬ Mine c₁ e' := fun e' he' => by
               rw [touch_at hτl hrun2] at he'
               rw [← Option.some.inj he']
               exact not_mine (Ne.symm hcc) rfl
@@ -150,13 +150,13 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
       · intro c₁ hc₁
         by_cases hcc : c₁ = c'
         · subst hcc
-          exact simInv_spec hR hτl hrun hu hst' hend' rfl rfl hfc hbound htr hinv hinvF htime (hinv c₁ hc₁)
+          exact simInv_spec hR hτl hrun hu hst' hend' rfl rfl hfc hbound htr ht₀ hinv hinvF htime (hinv c₁ hc₁)
         · refine simInv_other (fun e' he' => ?_) rfl rfl (hinv c₁ hc₁)
           have hee := Option.some.inj (he'.symm.trans (readX_at hτl hrun))
           subst hee
           exact not_mine (Ne.symm hcc) rfl
       · intro c₁ hout1
-        have hnotmine : ∀ e, (readX dom dR run).event τ = some e → ¬ Mine c₁ e := by
+        have hnotmine : ∀ e, (readX dom dR ua run).event τ = some e → ¬ Mine c₁ e := by
           intro e hev hmine
           have hee := Option.some.inj (hev.symm.trans (readX_at hτl hrun))
           rcases hmine with ⟨h1, -⟩ | h1
@@ -171,14 +171,14 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
         rw [after_succ _ run hτl, hrun, hu]
         rfl
       · intro c₁ hc₁
-        have he : (readX dom dR run).event τ = some (.noise cell w) := readX_at hτl hrun
-        have hτs : τ < (readX dom dR run).size := by rw [readX_size]; exact hτl
+        have he : (readX dom dR ua run).event τ = some (.noise cell w) := readX_at hτl hrun
+        have hτs : τ < (readX dom dR ua run).size := by rw [readX_size]; exact hτl
         refine simInv_other (fun e' he' => ?_) rfl rfl (hinv c₁ hc₁)
         rw [he] at he'
         rw [← Option.some.inj he']
         exact not_mine_hw rfl rfl
       · intro c₁ hout1
-        have hnotmine : ∀ e, (readX dom dR run).event τ = some e → ¬ Mine c₁ e := by
+        have hnotmine : ∀ e, (readX dom dR ua run).event τ = some e → ¬ Mine c₁ e := by
           intro e hev hmine
           have hee := Option.some.inj (hev.symm.trans (readX_at hτl hrun))
           rcases hmine with ⟨-, h2⟩ | h1
@@ -192,14 +192,14 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
         rw [after_succ _ run hτl, hrun, hu]
         rfl
       · intro c₁ hc₁
-        have he : (readX dom dR run).event τ = some (.clockJump c d) := readX_at hτl hrun
-        have hτs : τ < (readX dom dR run).size := by rw [readX_size]; exact hτl
+        have he : (readX dom dR ua run).event τ = some (.clockJump c d) := readX_at hτl hrun
+        have hτs : τ < (readX dom dR ua run).size := by rw [readX_size]; exact hτl
         refine simInv_other (fun e' he' => ?_) rfl rfl (hinv c₁ hc₁)
         rw [he] at he'
         rw [← Option.some.inj he']
         exact not_mine_hw rfl rfl
       · intro c₁ hout1
-        have hnotmine : ∀ e, (readX dom dR run).event τ = some e → ¬ Mine c₁ e := by
+        have hnotmine : ∀ e, (readX dom dR ua run).event τ = some e → ¬ Mine c₁ e := by
           intro e hev hmine
           have hee := Option.some.inj (hev.symm.trans (readX_at hτl hrun))
           rcases hmine with ⟨-, h2⟩ | h1
@@ -214,9 +214,9 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
         rw [after_succ _ run hτl, hrun, hu]
         rfl
       · intro c₁ hc₁
-        have he : (readX dom dR run).event τ = some (.glitch c' (u.ctl c').pc r v (toHandle cap)) :=
+        have he : (readX dom dR ua run).event τ = some (.glitch c' (u.ctl c').pc r v (toHandle cap)) :=
           readX_at hτl hrun
-        have hτs : τ < (readX dom dR run).size := by rw [readX_size]; exact hτl
+        have hτs : τ < (readX dom dR ua run).size := by rw [readX_size]; exact hτl
         by_cases hcc : c₁ = c'
         · subst hcc
           exact simInv_glitch (u := u) hcf rfl (upd_self u.ctl c₁ _) hend' hτs he (hinv c₁ hc₁)
@@ -225,7 +225,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
           rw [← Option.some.inj he']
           exact not_mine (Ne.symm hcc) rfl
       · intro c₁ hout1
-        have hnotmine : ∀ e, (readX dom dR run).event τ = some e → ¬ Mine c₁ e := by
+        have hnotmine : ∀ e, (readX dom dR ua run).event τ = some e → ¬ Mine c₁ e := by
           intro e hev hmine
           have hee := Option.some.inj (hev.symm.trans (readX_at hτl hrun))
           have hact : decl.outside c' = false := by assumption
@@ -242,9 +242,9 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
         rw [after_succ _ run hτl, hrun, hu]
         rfl
       · intro c₁ hc₁
-        have he : (readX dom dR run).event τ = some (.glitchPc c' (u.ctl c').pc r v (toHandle cap) npc) :=
+        have he : (readX dom dR ua run).event τ = some (.glitchPc c' (u.ctl c').pc r v (toHandle cap) npc) :=
           readX_at hτl hrun
-        have hτs : τ < (readX dom dR run).size := by rw [readX_size]; exact hτl
+        have hτs : τ < (readX dom dR ua run).size := by rw [readX_size]; exact hτl
         by_cases hcc : c₁ = c'
         · subst hcc
           exact simInv_glitchPc (u := u) hcf rfl (upd_self u.ctl c₁ _) hend' hn hτs he (hinv c₁ hc₁)
@@ -253,7 +253,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
           rw [← Option.some.inj he']
           exact not_mine (Ne.symm hcc) rfl
       · intro c₁ hout1
-        have hnotmine : ∀ e, (readX dom dR run).event τ = some e → ¬ Mine c₁ e := by
+        have hnotmine : ∀ e, (readX dom dR ua run).event τ = some e → ¬ Mine c₁ e := by
           intro e hev hmine
           have hee := Option.some.inj (hev.symm.trans (readX_at hτl hrun))
           have hact : decl.outside c' = false := by assumption
@@ -270,10 +270,10 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
         rw [after_succ _ run hτl, hrun, hu]
         rfl
       · intro c₁ hc₁
-        have he : (readX dom dR run).event τ =
+        have he : (readX dom dR ua run).event τ =
             some (.undSet c' (u.ctl c').pc r v (toHandle cap) npc) :=
           readX_at hτl hrun
-        have hτs : τ < (readX dom dR run).size := by rw [readX_size]; exact hτl
+        have hτs : τ < (readX dom dR ua run).size := by rw [readX_size]; exact hτl
         by_cases hcc : c₁ = c'
         · subst hcc
           exact simInv_undSet (u := u) hnd rfl (upd_self u.ctl c₁ _) hend' hτs he (hinv c₁ hc₁)
@@ -282,7 +282,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
           rw [← Option.some.inj he']
           exact not_mine (Ne.symm hcc) rfl
       · intro c₁ hout1
-        have hnotmine : ∀ e, (readX dom dR run).event τ = some e → ¬ Mine c₁ e := by
+        have hnotmine : ∀ e, (readX dom dR ua run).event τ = some e → ¬ Mine c₁ e := by
           intro e hev hmine
           have hee := Option.some.inj (hev.symm.trans (readX_at hτl hrun))
           have hact : decl.outside c' = false := by assumption
@@ -299,14 +299,14 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
         rw [after_succ _ run hτl, hrun, hu]
         rfl
       · intro c₁ hc₁
-        have he : (readX dom dR run).event τ = some (.undRegRead c' r v) := readX_at hτl hrun
-        have hτs : τ < (readX dom dR run).size := by rw [readX_size]; exact hτl
+        have he : (readX dom dR ua run).event τ = some (.undRegRead c' r v) := readX_at hτl hrun
+        have hτs : τ < (readX dom dR ua run).size := by rw [readX_size]; exact hτl
         refine simInv_other (fun e' he' => ?_) rfl rfl (hinv c₁ hc₁)
         rw [he] at he'
         rw [← Option.some.inj he']
         exact not_mine_hw rfl rfl
       · intro c₁ hout1
-        have hnotmine : ∀ e, (readX dom dR run).event τ = some e → ¬ Mine c₁ e := by
+        have hnotmine : ∀ e, (readX dom dR ua run).event τ = some e → ¬ Mine c₁ e := by
           intro e hev hmine
           have hee := Option.some.inj (hev.symm.trans (readX_at hτl hrun))
           rcases hmine with ⟨-, h2⟩ | h1
@@ -321,14 +321,14 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
         rw [after_succ _ run hτl, hrun, hu]
         rfl
       · intro c₁ hc₁
-        have he : (readX dom dR run).event τ = some (.physObsCF c' pc nxt) := readX_at hτl hrun
-        have hτs : τ < (readX dom dR run).size := by rw [readX_size]; exact hτl
+        have he : (readX dom dR ua run).event τ = some (.physObsCF c' pc nxt) := readX_at hτl hrun
+        have hτs : τ < (readX dom dR ua run).size := by rw [readX_size]; exact hτl
         refine simInv_other (fun e' he' => ?_) rfl rfl (hinv c₁ hc₁)
         rw [he] at he'
         rw [← Option.some.inj he']
         exact not_mine_hw rfl rfl
       · intro c₁ hout1
-        have hnotmine : ∀ e, (readX dom dR run).event τ = some e → ¬ Mine c₁ e := by
+        have hnotmine : ∀ e, (readX dom dR ua run).event τ = some e → ¬ Mine c₁ e := by
           intro e hev hmine
           have hee := Option.some.inj (hev.symm.trans (readX_at hτl hrun))
           rcases hmine with ⟨-, h2⟩ | h1

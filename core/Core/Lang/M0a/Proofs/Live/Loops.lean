@@ -53,7 +53,8 @@ theorem look_pass {p : Nat} (h : Pass (n + 2) (lookLines p n) T S) : lookSize n 
                 exact h1.1
               · exact Nat.succ_pos _
             · rename_i h1
-              have h2 : (V.set (n + 2) (KExpr.val V (.bin .land (KExpr.reg (n + 1)).isZero (.bin .lt (.lit 0) (.reg n))))).num n
+              have h2 : (V.set (n + 2) (KExpr.val V
+                  (.bin .land (KExpr.reg (n + 1)).isZero (.bin .lt (.lit 0) (.reg n))))).num n
                   = V.num n := set_num_ne _ _ (Nat.ne_of_lt (Nat.lt_add_of_pos_right Nat.two_pos))
               have h3 : 0 < V.num n := by
                 by_contra hz
@@ -132,7 +133,8 @@ theorem start_kept {k : KCode} (hu : m.Under vs x) (h : Lines R (measureStart vs
     split at h
     · rename_i hm
       rw [hm]
-      exact ⟨_, _, by dsimp only [KExpr.val]; rw [set_num]; exact Nat.mod_le _ _, fun r hr => set_num_ne _ _ (Nat.ne_of_lt hr), h⟩
+      exact ⟨_, _, by dsimp only [KExpr.val]; rw [set_num]; exact Nat.mod_le _ _, fun r hr => set_num_ne _ _
+          (Nat.ne_of_lt hr), h⟩
     · rename_i b hm
       rw [hm]
       cases h with

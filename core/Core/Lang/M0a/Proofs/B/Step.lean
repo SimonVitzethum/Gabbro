@@ -83,11 +83,11 @@ theorem Joined.place (S : Solo x hw) (J : Joined p x n t z len M0 M tr) {k off :
   rw [J.num, Nat.not_le] at h2
   exact ⟨ws, h1, h2, Nat.mod_eq_of_lt (Nat.lt_of_lt_of_le (Nat.add_lt_add_left h2 _) (J.cells.inside S h1))⟩
 
-/-- An instruction with an event keeps the control on a path. -/
+/-- An instruction with an event keeps the control on a path, one step longer. -/
 theorem Joined.emit (hp : p.Ok) (S : Solo x hw) (J : Joined p x n t z len M0 M tr) {dur : Instr → Nat} {ins : Instr}
     {e : Ev} {u : TCtl} (he : x.event n = some e) (h1 : (elaborateText p.text).instr t.pc = some ins)
     (h : Emits x hw dur 0 n (t.atJoin (elaborateText p.text).joinAt) ins e u) :
-    (∃ len' N ev, Joined p x (n + 1) u z len' M0 N (tr ++ ev)) ∧ Deed p x z n e := by
+    (∃ N ev, Joined p x (n + 1) u z (len + 1) M0 N (tr ++ ev)) ∧ Deed p x z n e := by
   have hi := hp.instrForm h1
   cases h with
   | load r k off o ty w rf v lb h2 h3 =>
@@ -97,7 +97,7 @@ theorem Joined.emit (hp : p.Ok) (S : Solo x hw) (J : Joined p x n t z len M0 M t
     rw [show (t.atJoin (elaborateText p.text).joinAt).addr k off = _ from h7] at h2 he ⊢
     have h8 := J.cells.load S h5 h6 h3 h2 he
     have hK := J.keep S he (fun h => by cases h)
-    refine ⟨⟨_, M.set r v, _, J.act (.atom (s := .load r k off) h1 (.load h5 (by rw [J.num]; exact h8)))
+    refine ⟨⟨M.set r v, _, J.act (.atom (s := .load r k off) h1 (.load h5 (by rw [J.num]; exact h8)))
       (setNum_reg J.num) J.msg J.said hK fun q h => by cases he.symm.trans h⟩, ?_⟩
     obtain ⟨a, H⟩ := J.cells.has k ws h5
     exact ⟨a, _, H.from_, H.mine, H.alive S J.cells.up, H.write, Nat.le_add_right _ _, Nat.add_lt_add_left h6 _⟩
@@ -108,7 +108,7 @@ theorem Joined.emit (hp : p.Ok) (S : Solo x hw) (J : Joined p x n t z len M0 M t
     obtain ⟨ws, h5, h6, h7⟩ := J.place S h4.1
     rw [show (t.atJoin (elaborateText p.text).joinAt).addr k off = _ from h7] at he ⊢
     have h8 := J.cells.store S h5 h6 he
-    refine ⟨⟨_, M.setArr k (some (ws.set (M.num off) (M.num v))), _, J.act
+    refine ⟨⟨M.setArr k (some (ws.set (M.num off) (M.num v))), _, J.act
       (.atom (s := .store k off v) h1 (.store h5 (by rw [J.num]; exact h6)))
       J.num J.msg J.said (by rw [J.num, J.num]; exact h8) fun q h => by cases he.symm.trans h⟩, ?_⟩
     obtain ⟨a, H⟩ := J.cells.has k ws h5
@@ -117,7 +117,7 @@ theorem Joined.emit (hp : p.Ok) (S : Solo x hw) (J : Joined p x n t z len M0 M t
     obtain ⟨h4, -⟩ := J.stand hp (s := .free k) h1
     obtain ⟨ws, h5⟩ := Option.ne_none_iff_exists'.mp h4.1
     have h8 := J.cells.free S h5 he
-    refine ⟨⟨_, M.setArr k none, _, J.act (.atom (s := .free k) h1 (.free h5)) J.num J.msg J.said h8
+    refine ⟨⟨M.setArr k none, _, J.act (.atom (s := .free k) h1 (.free h5)) J.num J.msg J.said h8
       fun q h => by cases he.symm.trans h⟩, ?_⟩
     obtain ⟨a, H⟩ := J.cells.has k ws h5
     exact ⟨a, _, H.from_, H.mine, H.alive S J.cells.up, H.write⟩
@@ -125,7 +125,7 @@ theorem Joined.emit (hp : p.Ok) (S : Solo x hw) (J : Joined p x n t z len M0 M t
     obtain ⟨rfl, rfl, rfl, rfl, rfl⟩ := hi
     obtain ⟨h4, -⟩ := J.stand hp (s := .allocS k st sz) h1
     have hm : x.Mine n b (t.reg sz) g := ⟨_, _, _, he⟩
-    refine ⟨⟨_, (M.setArr k (some (List.replicate (M.num sz) 0))).set st 1, _, J.act
+    refine ⟨⟨(M.setArr k (some (List.replicate (M.num sz) 0))).set st 1, _, J.act
       (.atom (s := .allocS k st sz) h1 (.granted h4.1)) (setNum_reg J.num) J.msg J.said
       (by rw [J.num]; exact J.cells.alloc S h4.2.1 hm) fun q h => by cases he.symm.trans h⟩, fun cs h9 h10 => ?_⟩
     have h11 := J.cells.room S (B := p.decls.memory - M.num sz) (fun l hl => Nat.le_sub_of_add_le (h4.2.2 l hl)) cs h9
@@ -138,7 +138,7 @@ theorem Joined.emit (hp : p.Ok) (S : Solo x hw) (J : Joined p x n t z len M0 M t
   | allocSFail k st sz l kd pu ly ex o h2 =>
     obtain ⟨rfl, rfl, rfl, rfl, rfl⟩ := hi
     obtain ⟨h4, -⟩ := J.stand hp (s := .allocS k st sz) h1
-    refine ⟨⟨_, (M.setArr k none).set st 0, _, J.act (.atom (s := .allocS k st sz) h1 (.refused h4.1))
+    refine ⟨⟨(M.setArr k none).set st 0, _, J.act (.atom (s := .allocS k st sz) h1 (.refused h4.1))
       (setNum_reg J.num) J.msg J.said ((J.keep S he trivial).other (fun q => ?_) fun q hq => ?_)
       fun q h => by cases he.symm.trans h⟩, trivial⟩
     · show (if q = k then none else M.arr q) = _
@@ -152,7 +152,7 @@ theorem Joined.emit (hp : p.Ok) (S : Solo x hw) (J : Joined p x n t z len M0 M t
     obtain ⟨h4, h5⟩ := J.stand hp (s := .send q pp ch) h1
     have hK := J.keep S he trivial
     have h6 := Atom.Does.send (v := pp) (Classical.not_not.mp h4.1)
-    refine ⟨⟨_, M, _, J.act (.atom (s := .send q pp ch) h1 h6) J.num J.msg J.said hK
+    refine ⟨⟨M, _, J.act (.atom (s := .send q pp ch) h1 h6) J.num J.msg J.said hK
       fun q h => by cases he.symm.trans h⟩, ?_⟩
     obtain ⟨o, h7⟩ := h5 _ _ h6
     rw [J.num] at h7
@@ -161,7 +161,7 @@ theorem Joined.emit (hp : p.Ok) (S : Solo x hw) (J : Joined p x n t z len M0 M t
     obtain ⟨-, h5⟩ := J.stand hp (s := .ask q) h1
     have hK := J.keep S he trivial
     have h6 := Atom.Does.ask (R := M) (z := q)
-    refine ⟨⟨_, M, _, J.act (.atom (s := .ask q) h1 h6) J.num J.msg J.said hK fun q' h => ?_⟩,
+    refine ⟨⟨M, _, J.act (.atom (s := .ask q) h1 h6) J.num J.msg J.said hK fun q' h => ?_⟩,
       ?_⟩
     · cases he.symm.trans h
       rw [J.num]
@@ -173,7 +173,7 @@ theorem Joined.emit (hp : p.Ok) (S : Solo x hw) (J : Joined p x n t z len M0 M t
     obtain ⟨h4, -⟩ := J.stand hp (s := .assert r) h1
     have hK := J.keep S he trivial
     have h5 : t.reg r ≠ 0 := by rw [← J.num]; exact h4.1
-    refine ⟨⟨_, M, _, J.act (.atom (s := .assert r) h1 (.assert h4.1)) J.num J.msg J.said hK
+    refine ⟨⟨M, _, J.act (.atom (s := .assert r) h1 (.assert h4.1)) J.num J.msg J.said hK
       fun q h => by cases he.symm.trans h⟩, ?_⟩
     exact decide_eq_true h5
   | allocSFresh => rcases S.ev _ _ he with h | h | h <;> cases h

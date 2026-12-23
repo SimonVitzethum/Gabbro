@@ -167,10 +167,10 @@ theorem Sound.go (R : Ran p hw t0 x) (S : Solo x hw) {s s' : ThreadStage} {e : E
   | emit t u ins e dm h1 h2 h3 h4 =>
     obtain ⟨z, len, M0, M, tr, J⟩ := A.at_ t rfl
     obtain ⟨D, K, O⟩ := A.open_ t rfl
-    obtain ⟨⟨len', M', ev', J'⟩, h6⟩ := J.emit hp S he h2 h3
+    obtain ⟨⟨M', ev', J'⟩, h6⟩ := J.emit hp S he h2 h3
     obtain ⟨O', h7⟩ := O.emit hp S he h2 h3 h6 A.tidy A.flat
     refine ⟨⟨J'.cells.tidy, flat fun _ => h7, ⟨z, J'.since⟩, ?_, ?_⟩, fun _ => ⟨h7, z, J.since, h6⟩⟩
-    · rintro _ ⟨⟩; exact ⟨z, len', M0, M', _, J'.same rfl rfl rfl rfl⟩
+    · rintro _ ⟨⟩; exact ⟨z, _, M0, M', _, J'.same rfl rfl rfl rfl⟩
     · rintro _ ⟨⟩; exact ⟨_, _, O'.same rfl rfl rfl rfl rfl rfl⟩
   | resetDev | glitch | glitchPc | undSet => rcases S.ev _ _ he with h | h | h <;> cases h
 

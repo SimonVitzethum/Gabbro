@@ -9,15 +9,15 @@ public import Core.Trusted.Proofs.AB.Runtime.SeenA
 namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 variable {R evs : List Ev} {dom : Ctx → Nat}
 /-- Reads of the reading name an update of their word that does not happen after them and return its value. -/
 theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run : Run}
     (horig : AllSteps (State.empty dom' dR) run (Origin decl hw)) (hms : MemorySafe (State.empty dom' dR) run)
-    (hfwd : ∀ i j, Hb (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR) i j → i < j)
+    (hfwd : ∀ i j, Hb (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR (ua0 := ua)) i j → i < j)
     (hres : ∀ snap : Snap, .restore snap ∉ run)
     (huw : ∀ l v, .undWrite l v ∉ run) (hcoh : hw.dmaCoherent = true) :
-    ReadsFromReal (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR) := by
+    ReadsFromReal (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR (ua0 := ua)) := by
   intro j h e a d i hj hrf
   obtain ⟨hk, he⟩ := reading_at (hj : (readRun (State.empty dom' dR) [] run)[j]? = _)
   obtain ⟨c, via, ev, authBy, hr, rfl⟩ := readStep_access_inv he.symm
@@ -42,7 +42,7 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
       have ho := allSteps_at horig hk
       rw [hr] at ho
       rw [read_value ho hrd hcoh, hword]
-    have hnot : ¬ Hb (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR) j i :=
+    have hnot : ¬ Hb (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR (ua0 := ua)) j i :=
       fun hb => by have := hfwd j i hb; rw [hlen] at hil; omega
     have hij : i < j := by have h := hil; rw [hlen] at h; exact h
     have hx := hpre i hil
@@ -351,7 +351,7 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
                       unfold identAlive at h1 ⊢
                       rw [← identState_congr (f := getElem? (readRun (State.empty dom' dR) [] run))
                         (g := fun j_1 => (readRun (State.empty dom' dR) [] (run.take j))[j_1]?)
-                        (fun j hj => (rfl : (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR).event j =
+                        (fun j hj => (rfl : (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR (ua0 := ua)).event j =
                         (readRun (State.empty dom' dR) [] run)[j]?).trans (hpre j (by omega)))] at h1
                       exact h1
                 · exact Or.inl hlocEq
@@ -394,7 +394,7 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
                   unfold identAlive at halivek ⊢
                   rw [← identState_congr (f := getElem? (readRun (State.empty dom' dR) [] run))
                     (g := fun j_1 => (readRun (State.empty dom' dR) [] (run.take j))[j_1]?)
-                    (fun j hj => (rfl : (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR).event j =
+                    (fun j hj => (rfl : (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR (ua0 := ua)).event j =
                         (readRun (State.empty dom' dR) [] run)[j]?).trans (hpre j (by omega)))] at halivek
                   exact halivek
                 · exact Or.inr (Or.inl hh2)
@@ -488,7 +488,7 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
                   unfold identAlive at haliveU ⊢
                   rw [← identState_congr (f := getElem? (readRun (State.empty dom' dR) [] run))
                     (g := fun j_1 => (readRun (State.empty dom' dR) [] (run.take j))[j_1]?)
-                    (fun j hj => (rfl : (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR).event j =
+                    (fun j hj => (rfl : (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR (ua0 := ua)).event j =
                         (readRun (State.empty dom' dR) [] run)[j]?).trans (hpre j (by omega)))] at haliveU
                   exact haliveU
               · rw [hval hrd]

@@ -16,7 +16,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- Whether a step sets the domain of context `c`: its spawn, a switch of it, or a crash. -/
 def isDomStep (c : Ctx) : Step → Bool
@@ -195,20 +195,20 @@ theorem domainAt_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (hres : ∀ snap : Snap, .restore snap ∉ run) {c : Ctx} {τ : Nat} {e : Ev}
     (he : (readRun (State.empty dom dR) [] run)[τ]? = some e) (hctx : e.ctx = c) (hhw : e.ofHw = false)
     (hst : ((State.empty dom dR).after (run.take τ)).started c = true) :
-    (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).DomainAt c τ
+    (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).DomainAt c τ
       (((State.empty dom dR).after (run.take τ)).dom c) := by
-  have hsw := reading_sw_forward (dR := dR) dom horig rfl hconf hout hf
-  have hfwd : ∀ i j, Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) i j → i < j :=
+  have hsw := reading_sw_forward (ua := ua) (dR := dR) dom horig rfl hconf hout hf
+  have hfwd : ∀ i j, Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)) i j → i < j :=
     fun _ _ hb => hb_forward_of (ofList_po_forward _ dom) hsw hb
   have hτl : τ < run.length := (reading_at he).1
   have heR : ((readRun (State.empty dom dR) [] run)[τ]?).isSome = true := by rw [he]; rfl
   -- the last spawn of `c` before `τ` gives the domain it starts in
   have hspawn : ∀ s c0 d, s < τ → run[s]? = some (.spawn c0 c d) →
       (∀ s' c1 d', s < s' → s' < τ → run[s']? ≠ some (.spawn c1 c d')) →
-      (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).StartDomainAt c τ d := by
+      (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).StartDomainAt c τ d := by
     intro s c0 d hs hsp hlastsp
     have hes := reading_at_step (s₀ := State.empty dom dR) hsp
-    have hhb : Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) s τ := by
+    have hhb : Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)) s τ := by
       by_cases hcr : ∃ k, s < k ∧ k < τ ∧ run[k]? = some .crash
       · obtain ⟨k, hsk, hkτ, hk⟩ := hcr
         have hkB : (readRun (State.empty dom dR) [] run)[k]? = some .crash := reading_at_step hk
@@ -224,7 +224,7 @@ theorem domainAt_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     have hr : run[t] = .spawn c1 c d' := readStep_spawn hre.symm
     exact hlastsp t c1 d' hlt htτ (by rw [List.getElem?_eq_getElem htl, hr])
   -- the domain `c` starts in, at `τ`
-  have hstart : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).StartDomainAt c τ
+  have hstart : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).StartDomainAt c τ
       (((State.empty dom dR).after (run.take τ)).startDom c) := by
     rcases startCase dom run c hres τ (Nat.le_of_lt hτl) with ⟨hnone, hsd⟩ | ⟨s, c0, hs, hset, hlastsp⟩
     · refine Or.inr ⟨fun s c0 d' hev hb => ?_, hsd.symm⟩
@@ -370,10 +370,10 @@ theorem domainAt_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     fold steps exactly with `Step.apply`'s `dom`/`startDom` on the run's steps. -/
 theorem domainAtIdx_readX {dom : Ctx → Domain} {run : Run}
     (hres : ∀ snap : Snap, .restore snap ∉ run) :
-    ∀ τ, τ ≤ run.length → ∀ c, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).domainAtIdx c τ =
+    ∀ τ, τ ≤ run.length → ∀ c, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).domainAtIdx c τ =
       ((State.empty dom dR).after (run.take τ)).dom c := by
   have key : ∀ τ, τ ≤ run.length → ∀ c,
-      (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).domIdxFrom c (dom c) τ =
+      (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).domIdxFrom c (dom c) τ =
         (((State.empty dom dR).after (run.take τ)).dom c,
           ((State.empty dom dR).after (run.take τ)).startDom c) := by
     intro τ
@@ -385,24 +385,24 @@ theorem domainAtIdx_readX {dom : Ctx → Domain} {run : Run}
       intro hτ c
       have hl : τ < run.length := by omega
       have ih' := ih (by omega) c
-      have hevX : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event τ = some
+      have hevX : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event τ = some
           (readStep ((State.empty dom dR).after (run.take τ))
             (readRun (State.empty dom dR) [] (run.take τ)) run[τ]) :=
         reading_at_step (s₀ := State.empty dom dR) (List.getElem?_eq_getElem hl)
-      have hfold : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).domIdxFrom c (dom c) (τ + 1) =
-          (match (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event τ with
+      have hfold : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).domIdxFrom c (dom c) (τ + 1) =
+          (match (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event τ with
           | some (.switchDomain c' d _) =>
-              if c' == c then (d, ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).domIdxFrom c (dom c) τ).2)
-              else (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).domIdxFrom c (dom c) τ
+              if c' == c then (d, ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).domIdxFrom c (dom c) τ).2)
+              else (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).domIdxFrom c (dom c) τ
           | some (.spawn _ c' d) =>
-              if c' == c then (d, d) else (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).domIdxFrom c (dom c) τ
+              if c' == c then (d, d) else (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).domIdxFrom c (dom c) τ
           | some .crash =>
-              (((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).domIdxFrom c (dom c) τ).2,
-                ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).domIdxFrom c (dom c) τ).2)
+              (((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).domIdxFrom c (dom c) τ).2,
+                ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).domIdxFrom c (dom c) τ).2)
           | some .crashWarm =>
-              (((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).domIdxFrom c (dom c) τ).2,
-                ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).domIdxFrom c (dom c) τ).2)
-          | _ => (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).domIdxFrom c (dom c) τ) :=
+              (((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).domIdxFrom c (dom c) τ).2,
+                ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).domIdxFrom c (dom c) τ).2)
+          | _ => (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).domIdxFrom c (dom c) τ) :=
         rfl
       rw [after_succ _ run hl, hfold, ih']
       cases hst : run[τ] with

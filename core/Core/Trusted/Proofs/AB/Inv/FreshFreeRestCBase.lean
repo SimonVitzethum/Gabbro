@@ -19,20 +19,22 @@ open Gabbro.Core.Axiomatic
 
 
 
+variable {ua : Nat → Nat}
+
 /-- Appended-step case of `freshFree_iff`: warm restart. Split out for its heartbeat budget. -/
 theorem freshFree_append_crashWarm {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB : Ctx → Nat}
     {run : List Step} {l : Loc}
     (ih1 : l ∈ ((State.empty dom dur).after run).freshFree ↔
-      (Execution.ofList (readRun (State.empty dom dur) [] run) domB dur).FreshIn
+      (Execution.ofList (readRun (State.empty dom dur) [] run) domB dur (ua0 := ua)).FreshIn
         (readRun (State.empty dom dur) [] run).length l)
     (ih2 : ((State.empty dom dur).after run).devPending.find? (fun p => p.2.2.loc = l) ≠ none ↔
       PendingAt (readRun (State.empty dom dur) [] run) (readRun (State.empty dom dur) [] run).length l)
-    (herase : EraseCreatedBound dur (readRun (State.empty dom dur) [] run ++
+    (herase : EraseCreatedBound dur ua (readRun (State.empty dom dur) [] run ++
       [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.crashWarm)]) domB
       (readRun (State.empty dom dur) [] run).length) :
     (l ∈ (Step.apply ((State.empty dom dur).after run) (.crashWarm)).freshFree ↔
       (Execution.ofList ((readRun (State.empty dom dur) [] run) ++
-        [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.crashWarm)]) domB dur).FreshIn
+        [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.crashWarm)]) domB dur (ua0 := ua)).FreshIn
         ((readRun (State.empty dom dur) [] run).length + 1) l) ∧
     ((Step.apply ((State.empty dom dur).after run) (.crashWarm)).devPending.find? (fun p => p.2.2.loc = l) ≠ none ↔
       PendingAt ((readRun (State.empty dom dur) [] run) ++
@@ -44,7 +46,7 @@ theorem freshFree_append_crashWarm {dom : Ctx → Domain} {dur : Option (Nat × 
         (readRun (State.empty dom dur) [] run)[a]? := fun a ha => by
     rw [List.getElem?_append_left ha]
   have hevlen : (Execution.ofList (readRun (State.empty dom dur) [] run ++
-        [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.crashWarm)]) domB dur).event
+        [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.crashWarm)]) domB dur (ua0 := ua)).event
         (readRun (State.empty dom dur) [] run).length =
       some (readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.crashWarm)) := by
     show ((readRun (State.empty dom dur) [] run) ++
@@ -91,7 +93,7 @@ theorem freshGen_append {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB
     {run : List Step} {r : Step}
     (hresrun : ∀ snap : Snap, .restore snap ∉ run) :
     FreshGen (Execution.ofList (readRun (State.empty dom dur) [] run ++
-      [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB dur) := by
+      [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB dur (ua0 := ua)) := by
   by_cases hr : ∃ snap : Snap, r = .restore snap
   · obtain ⟨snap, rfl⟩ := hr
     intro a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂ content₁ content₂ hne ha hb
@@ -141,14 +143,14 @@ theorem freshGen_append {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB
         simp only [Execution.ofList] at hb
         rw [List.getElem?_append_left hlt] at hb
         exact hb
-      exact reading_freshGenG (dR := dur) (State.empty dom dur) run dom hresrun a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂ content₁ content₂ hne ha' hb'
+      exact reading_freshGenG (ua := ua) (dR := dur) (State.empty dom dur) run dom hresrun a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂ content₁ content₂ hne ha' hb'
   · have hres' : ∀ snap : Snap, .restore snap ∉ run ++ [r] := by
       intro snap hmem
       rcases List.mem_append.mp hmem with hm | hm
       · exact hresrun snap hm
       · simp only [List.mem_singleton] at hm
         exact hr ⟨snap, hm.symm⟩
-    have h := reading_freshGen (dR := dur) (State.empty dom dur) (run ++ [r]) dom hres'
+    have h := reading_freshGen (ua := ua) (dR := dur) (State.empty dom dur) (run ++ [r]) dom hres'
     rwa [readRun_snoc] at h
 
 end Gabbro.Core.AB

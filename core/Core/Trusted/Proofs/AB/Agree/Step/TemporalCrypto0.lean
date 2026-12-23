@@ -16,7 +16,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- A to B for the drain clause of `Temporal`: if the pending cap is usable at the drain in
     A, no event between the device write and the drain loses it in B without giving it back
@@ -28,10 +28,10 @@ theorem drain_no_loses_of_usable {decl : Decl} {hw : Hw} {dom : Ctx → Domain} 
     (hi : run[i]? = some (.drainDev l)) (hh : toHandle cap = h) (hc : e.ctx = c)
     (hwr : h.write = true)
     (hu : Usable ((State.empty dom dR).after (run.take i)) c cap) :
-    ¬ ∃ k, Hb (readX dom dR run) w k ∧ k < i ∧
-      (readX dom dR run).Loses e.ctx h k ∧
+    ¬ ∃ k, Hb (readX dom dR ua run) w k ∧ k < i ∧
+      (readX dom dR ua run).Loses e.ctx h k ∧
       (h.write = false ∨
-        ∀ g, k ≤ g → g < i → ¬ (readX dom dR run).Gives e.ctx h g) := by
+        ∀ g, k ≤ g → g < i → ¬ (readX dom dR ua run).Gives e.ctx h g) := by
   rintro ⟨k, hb1, hki, hloses, hro | hnogive⟩
   · rw [hwr] at hro; cases hro
   have hil : i < run.length := (List.getElem?_eq_some_iff.mp hi).1
@@ -48,10 +48,10 @@ theorem not_usable_of_drain_loses {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
     (hR : RunOk decl hw dom dR run) {i w l : Nat} {h : Handle} {e : Event} {c : Ctx} {cap : Cap}
     (hi : run[i]? = some (.drainDev l)) (hh : toHandle cap = h) (hc : e.ctx = c)
     (hwr : h.write = true)
-    (hex : ∃ k, Hb (readX dom dR run) w k ∧ k < i ∧
-      (readX dom dR run).Loses e.ctx h k ∧
+    (hex : ∃ k, Hb (readX dom dR ua run) w k ∧ k < i ∧
+      (readX dom dR ua run).Loses e.ctx h k ∧
       (h.write = false ∨
-        ∀ g, k ≤ g → g < i → ¬ (readX dom dR run).Gives e.ctx h g)) :
+        ∀ g, k ≤ g → g < i → ¬ (readX dom dR ua run).Gives e.ctx h g)) :
     ¬ Usable ((State.empty dom dR).after (run.take i)) c cap :=
   fun hu => drain_no_loses_of_usable hR hi hh hc hwr hu hex
 

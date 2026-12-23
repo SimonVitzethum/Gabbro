@@ -18,13 +18,13 @@ open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 open Classical
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- The step of A at a life-ending event of the reading: the erased cell it ends, the erasure
     obligation at that step, and the live cell with its generation. -/
 theorem endsLife_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (hR : RunOk decl hw dom dR run) {k : Nat} {h : Handle}
-    (he : (readX dom dR run).EndsLife k h) :
+    (he : (readX dom dR ua run).EndsLife k h) :
     ∃ vf, k < run.length ∧ (run[k]?).bind Step.capEnded = some vf ∧ vf.loc = h.base ∧
       vf.gen = h.gen ∧
       CellErased decl.outside ((State.empty dom dR).after (run.take k)) vf ∧
@@ -80,21 +80,21 @@ theorem endsLife_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     erased between the write and the end. -/
 theorem agree_erasure_labels_free {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (hR : RunOk decl hw dom dR run) :
-    ∀ i h, (readX dom dR run).EndsLife i h → ∀ w hw' e a dur,
-      (readX dom dR run).event w = some (.access hw' e a dur) → e.kind.writes = true → 0 < e.label →
+    ∀ i h, (readX dom dR ua run).EndsLife i h → ∀ w hw' e a dur,
+      (readX dom dR ua run).event w = some (.access hw' e a dur) → e.kind.writes = true → 0 < e.label →
       hw'.base = h.base → hw'.gen = h.gen → w < i →
-        (∃ z, ((∃ c hh, (readX dom dR run).event z = some (.erase c hh) ∧
-              (readX dom dR run).Covers hh e.loc) ∧
-            (Hb (readX dom dR run) w z ∨ ((readX dom dR run).TakenOver e.ctx z ∧ w < z)) ∧ Hb (readX dom dR run) z i) ∨
+        (∃ z, ((∃ c hh, (readX dom dR ua run).event z = some (.erase c hh) ∧
+              (readX dom dR ua run).Covers hh e.loc) ∧
+            (Hb (readX dom dR ua run) w z ∨ ((readX dom dR ua run).TakenOver e.ctx z ∧ w < z)) ∧ Hb (readX dom dR ua run) z i) ∨
           (((∃ c base size gen owner label kind purpose d ly shp,
-            (readX dom dR run).event z =
+            (readX dom dR ua run).event z =
               some (.alloc c base size gen owner label kind purpose d ly shp) ∧
               base ≤ e.loc ∧ e.loc < base + size ∧
-              ¬ (readX dom dR run).KeepsAt z) ∨
-            (readX dom dR run).FreshAt z e.loc ∨
-            ∃ v, (readX dom dR run).Faults z e.loc v ∧ v = 0) ∧ w < z ∧ z < i)) ∨
-        ((readX dom dR run).CrashBetween w i ∧
-          ∀ b n, (readX dom dR run).durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n)) := by
+              ¬ (readX dom dR ua run).KeepsAt z) ∨
+            (readX dom dR ua run).FreshAt z e.loc ∨
+            ∃ v, (readX dom dR ua run).Faults z e.loc v ∧ v = 0) ∧ w < z ∧ z < i)) ∨
+        ((readX dom dR ua run).CrashBetween w i ∧
+          ∀ b n, (readX dom dR ua run).durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n)) := by
   intro i h hend w hw' e a dur hew hwr hlab hbase hgen hwi
   obtain ⟨vf, hil, hbind, hloc, hgen', herAt, -, -, -⟩ := endsLife_run hR hend
   -- the write is a step of A
@@ -214,7 +214,7 @@ theorem agree_erasure_labels_free {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
       ⟨c, b, sz, lb, kd, p, du, ly, ex, shp, hrz, hkeep, hb1, hb2⟩ |
       ⟨c, b, sz, lb, kd, p, du, ly, ex, shp, content, hrz, hkeep, hb1, hb2⟩ | ⟨l, hrz, hl⟩
     · have hgetz : run[z]? = some run[z] := List.getElem?_eq_getElem (by omega)
-      have hzw : Hb (readX dom dR run) w z ∨ (readX dom dR run).TakenOver cw z ∧ w < z := by
+      have hzw : Hb (readX dom dR ua run) w z ∨ (readX dom dR ua run).TakenOver cw z ∧ w < z := by
         by_cases hcrash : ∃ k, w < k ∧ k < z ∧ (run[k]? = some .crash ∨ run[k]? = some .crashWarm)
         · obtain ⟨k, hk1, hk2, hkcr⟩ := hcrash
           have hs1 : StepHb run w k :=
@@ -239,19 +239,19 @@ theorem agree_erasure_labels_free {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
         exact ⟨d1, hst⟩
       obtain ⟨d1, hrecZ⟩ := hrecZ
       rw [hvloc, hvgen] at hrecZ
-      have hzi2 : Hb (readX dom dR run) z i :=
+      have hzi2 : Hb (readX dom dR ua run) z i :=
         stepHb_read hR (hR.guar.raceFree.2.2.2.2.2 i z vf cz e' hbind hrz hzi
           ⟨d1, E.loc, hrecZ, hzl, hzh⟩)
       exact Or.inl ⟨z, Or.inl ⟨⟨cz, toHandle e', ev_of_run (dom := dom) (dR := dR) hrz,
         covers_of_erase hR hrz hzl hzh⟩, hzw.imp id (fun h => ⟨hctxw.symm ▸ h.1, h.2⟩), hzi2⟩⟩
-    · have hnk : ¬ (readX dom dR run).KeepsAt z := by
+    · have hnk : ¬ (readX dom dR ua run).KeepsAt z := by
         intro hk
         have hk2 := (keepsAt_run hR hrz).mp hk
         rw [hk2] at hkeep
         cases hkeep
       exact Or.inl ⟨z, Or.inr ⟨Or.inl ⟨c, b, sz, _, _, lb, _, p, du, ly, shp,
         ev_of_run (dom := dom) (dR := dR) hrz, hb1, hb2, hnk⟩, hwz, hzi⟩⟩
-    · have hnk : ¬ (readX dom dR run).KeepsAt z := by
+    · have hnk : ¬ (readX dom dR ua run).KeepsAt z := by
         intro hk
         have hk2 := (crypto_keepsAt_run_fresh hR hrz).mp hk
         rw [hk2] at hkeep

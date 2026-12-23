@@ -19,13 +19,13 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- A context of the reading of a run with answer provenance asks each question only when no question
     of the same context to the same question is still unanswered. -/
 theorem agree_askOnce {dom : Ctx → Domain} {run : Run} (h : AskProvenance (State.empty dom dR) run)
     (hres : ∀ snap : Snap, .restore snap ∉ run) :
-    AskOnce (readX dom dR run) := by
+    AskOnce (readX dom dR ua run) := by
   intro j c q hj
   obtain ⟨hki, hsi⟩ := reading_at (hj : (readRun (State.empty dom dR) [] run)[j]? = _)
   have hrj : run[j] = .ask c q := by
@@ -34,7 +34,7 @@ theorem agree_askOnce {dom : Ctx → Domain} {run : Run} (h : AskProvenance (Sta
     intro hsi
     cases r <;> cases hsi
     rfl
-  have hcnt := counts_agree (dR := dR) (c := c) (q := q) (dom := dom) (run := run) hres j hki
+  have hcnt := counts_agree (ua := ua) (dR := dR) (c := c) (q := q) (dom := dom) (run := run) hres j hki
   rw [hcnt.1, hcnt.2]
   have hap := allSteps_at h hki
   rw [hrj] at hap
@@ -57,10 +57,10 @@ theorem started_zero (dom : Ctx → Domain) (run : Run)
 /-- No context of the reading of a confined run is spawned twice in one start, and context `0` never. -/
 theorem agree_spawnOnce {dom : Ctx → Domain} {run : Run} (h : Confinement (State.empty dom dR) run)
     (hres : ∀ snap : Snap, .restore snap ∉ run) :
-    (∀ i c d, (readX dom dR run).event i ≠ some (.spawn c 0 d)) ∧
-    ∀ i j c₁ c₂ c' d₁ d₂, (readX dom dR run).event i = some (.spawn c₁ c' d₁) →
-      (readX dom dR run).event j = some (.spawn c₂ c' d₂) → i ≠ j →
-      (readX dom dR run).CrashBetween i j ∨ (readX dom dR run).CrashBetween j i := by
+    (∀ i c d, (readX dom dR ua run).event i ≠ some (.spawn c 0 d)) ∧
+    ∀ i j c₁ c₂ c' d₁ d₂, (readX dom dR ua run).event i = some (.spawn c₁ c' d₁) →
+      (readX dom dR ua run).event j = some (.spawn c₂ c' d₂) → i ≠ j →
+      (readX dom dR ua run).CrashBetween i j ∨ (readX dom dR ua run).CrashBetween j i := by
   refine ⟨fun i c d he => ?_, fun i j c₁ c₂ c' d₁ d₂ hi hj hne => ?_⟩
   · obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
     have hr : run[i] = .spawn c 0 d := by
@@ -83,7 +83,7 @@ theorem agree_spawnOnce {dom : Ctx → Domain} {run : Run} (h : Confinement (Sta
 theorem agree_spawnsConfined {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h : Confinement (State.empty dom dR) run)
     (hoc : Gabbro.Core.Ref.OutsideCleared decl hw (State.empty dom dR) run)
     (hres : ∀ snap : Snap, .restore snap ∉ run) :
-    SpawnsConfined (readX dom dR run) decl.device := by
+    SpawnsConfined (readX dom dR ua run) decl.device := by
   obtain ⟨h1, h2⟩ := agree_spawnOnce h hres
   refine ⟨h1, h2, fun j c c' hs shp he => ?_⟩
   obtain ⟨hk, hst⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[j]? = _)
@@ -112,7 +112,7 @@ theorem agree_spawnsConfined {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
 
 /-- A context B finds started by the program is started on A. -/
 theorem startedAt_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {c : Ctx} {i : Nat} (h : (readX dom dR run).StartedAt c i) (hi : i ≤ run.length) :
+    {c : Ctx} {i : Nat} (h : (readX dom dR ua run).StartedAt c i) (hi : i ≤ run.length) :
     ((State.empty dom dR).after (run.take i)).started c = true := by
   have hres := not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic
   rcases h with h0 | ⟨s, c₀, d, hs, hsi, hnc⟩

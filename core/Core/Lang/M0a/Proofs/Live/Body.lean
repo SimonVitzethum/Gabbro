@@ -37,7 +37,8 @@ theorem Homes.Clear.len (h : vs.Clear P) (h0 : ¬ P 0) (x : Name) : ¬ P (vs.len
     exact h v hv (false, r) (by rw [he]; exact List.mem_cons_of_mem _ List.mem_cons_self)
   · exact h0
 
-theorem looks_leaves (hn : ∀ r, n ≤ r → ¬ P r) (i p : Nat) {k : KCode} (hk : k.Leaves P) : (looks i p n k).Leaves P := by
+theorem looks_leaves (hn : ∀ r, n ≤ r → ¬ P r) (i p : Nat) {k : KCode} (hk : k.Leaves P) :
+    (looks i p n k).Leaves P := by
   rw [looks_app]
   exact ((looks_soft i p).leaves hn).app hk
 
@@ -79,7 +80,8 @@ theorem low_leaves (h0 : ¬ P 0) : ∀ (b : Body) {vs : Homes} {n : Nat}, vs.Cle
     intro vs n hv hn
     have hl := low_le num b vs (n + 5)
     refine ⟨hn _ (Nat.le_refl _), hn _ (Nat.le_succ _), hn _ (Nat.le_add_right _ 3), hn _ (Nat.le_add_right _ 4),
-      ihb hv (up (Nat.le_add_right _ 5) hn), ih (hv.cons fun c hc => ?_) (up (Nat.le_trans (Nat.le_add_right _ 5) hl) hn)⟩
+      ihb hv (up (Nat.le_add_right _ 5) hn), ih (hv.cons fun c hc => ?_)
+          (up (Nat.le_trans (Nat.le_add_right _ 5) hl) hn)⟩
     rcases List.mem_cons.mp hc with rfl | hc
     · exact hn _ (Nat.le_add_right _ 2)
     · rw [List.mem_singleton.mp hc]

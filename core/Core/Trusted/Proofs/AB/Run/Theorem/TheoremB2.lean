@@ -19,7 +19,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat} {ctl₀ : Ctx → Ctl}
 
 /-- The reading of a run of A is an execution of B, given that B finds every grant and share of the reading on
     a held handle of a live cell (`Agree.Temporal` proves both). -/
@@ -90,22 +90,22 @@ theorem forced_stays (dom : Ctx → Domain) (run : Run) (c : Ctx) {a : Nat}
     out has no tick, touch or transient run either. -/
 theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {c : Ctx} (hc : decl.outside c = false) :
-    ∀ j c₀ hs shp, (readX dom dR run).event j = some (.preempt c₀ c hs shp) →
-      ∀ p ∈ evsFrom (readX dom dR run) c 0, j < p.1 →
+    ∀ j c₀ hs shp, (readX dom dR ua run).event j = some (.preempt c₀ c hs shp) →
+      ∀ p ∈ evsFrom (readX dom dR ua run) c 0, j < p.1 →
         (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ p.2 = .crashWarm ∨
-        (∃ k, j < k ∧ k < p.1 ∧ ((readX dom dR run).event k = some .crash ∨
-          (readX dom dR run).event k = some .crashWarm)) ∨
+        (∃ k, j < k ∧ k < p.1 ∧ ((readX dom dR ua run).event k = some .crash ∨
+          (readX dom dR ua run).event k = some .crashWarm)) ∨
         (∃ c' d, p.2 = .clockJump c' d) ∨ p.2 = .resetDev c := by
   intro j c₀ hs shp hj p hp hjp
-  have hdom := hR.wf.domain
+  have hdom := (hR.wf (ua := ua)).domain
   obtain ⟨_, hpe, hpm⟩ := (mem_evsFrom hdom _ 0 rfl p).mp hp
   rcases mine_iff.mp hpm with hpc | hpcr
   rotate_left
   · rcases hpcr with hpcr | hpcr
     · exact Or.inr (Or.inl hpcr)
     · exact Or.inr (Or.inr (Or.inl hpcr))
-  by_cases hcr : ∃ k, j < k ∧ k < p.1 ∧ ((readX dom dR run).event k = some .crash ∨
-      (readX dom dR run).event k = some .crashWarm)
+  by_cases hcr : ∃ k, j < k ∧ k < p.1 ∧ ((readX dom dR ua run).event k = some .crash ∨
+      (readX dom dR ua run).event k = some .crashWarm)
   · exact Or.inr (Or.inr (Or.inr (Or.inl hcr)))
   obtain ⟨hjl, hjs⟩ := reading_at (hj : (readRun (State.empty dom dR) [] run)[j]? = _)
   have hrj : run[j] = .preempt c₀ c shp := by
@@ -309,8 +309,8 @@ theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
 below `2 ^ 64` by the step's own bound. -/
 theorem reading_undRegRead {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
     {es : List (Option CEv)} {u : CSys}
-    (hreach : ReachesBy (CStep code decl hw) (codeInit code dom dR) es u) :
-    ∀ i c r v, (readX dom dR (emitted CEv.emit es)).event i = some (.undRegRead c r v) →
+    (hreach : ReachesBy (CStep code decl hw) ⟨State.empty dom dR, ctl₀, ua, []⟩ es u) :
+    ∀ i c r v, (readX dom dR ua (emitted CEv.emit es)).event i = some (.undRegRead c r v) →
       hw.noUndeclaredAccess = false ∧ v < 2 ^ 64 := by
   intro i c r v hi
   obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[i]? = _)
@@ -327,8 +327,8 @@ theorem reading_undRegRead {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → 
 mapping's extent and bounds from the step itself. -/
 theorem reading_aliasPage {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
     {es : List (Option CEv)} {u : CSys}
-    (hreach : ReachesBy (CStep code decl hw) (codeInit code dom dR) es u) :
-    ∀ i virt phys size, (readX dom dR (emitted CEv.emit es)).event i = some (.aliasPage virt phys size) →
+    (hreach : ReachesBy (CStep code decl hw) ⟨State.empty dom dR, ctl₀, ua, []⟩ es u) :
+    ∀ i virt phys size, (readX dom dR ua (emitted CEv.emit es)).event i = some (.aliasPage virt phys size) →
       hw.residentPrivate = false ∧ virt ≠ phys ∧ 0 < size ∧ virt + size ≤ 2 ^ 64 ∧
         phys + size ≤ 2 ^ 64 := by
   intro i virt phys size hi
@@ -346,8 +346,8 @@ theorem reading_aliasPage {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
 address below `2 ^ 64` by the step's own bound. -/
 theorem reading_physObsCF {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
     {es : List (Option CEv)} {u : CSys}
-    (hreach : ReachesBy (CStep code decl hw) (codeInit code dom dR) es u) :
-    ∀ i c pc nxt, (readX dom dR (emitted CEv.emit es)).event i = some (.physObsCF c pc nxt) →
+    (hreach : ReachesBy (CStep code decl hw) ⟨State.empty dom dR, ctl₀, ua, []⟩ es u) :
+    ∀ i c pc nxt, (readX dom dR ua (emitted CEv.emit es)).event i = some (.physObsCF c pc nxt) →
       hw.noPhysicalObservation = false ∧ nxt < 2 ^ 64 := by
   intro i c pc nxt hi
   obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[i]? = _)
@@ -362,8 +362,8 @@ theorem reading_physObsCF {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
 
 theorem reading_fork {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
     {es : List (Option CEv)} {u : CSys}
-    (hreach : ReachesBy (CStep code decl hw) (codeInit code dom dR) es u) :
-    ∀ i, (readX dom dR (emitted CEv.emit es)).event i = some .fork → hw.noRestore = false := by
+    (hreach : ReachesBy (CStep code decl hw) ⟨State.empty dom dR, ctl₀, ua, []⟩ es u) :
+    ∀ i, (readX dom dR ua (emitted CEv.emit es)).event i = some .fork → hw.noRestore = false := by
   intro i hi
   obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[i]? = _)
   have hb := (emitted_und_bounds hreach i _ (List.getElem?_eq_getElem hk)).2.2.2.2.2.2.2.2.2.2
@@ -377,8 +377,8 @@ theorem reading_fork {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain
 
 theorem reading_hwFlip {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
     {es : List (Option CEv)} {u : CSys}
-    (hreach : ReachesBy (CStep code decl hw) (codeInit code dom dR) es u) :
-    ∀ i k v, (readX dom dR (emitted CEv.emit es)).event i = some (.hwFlip k v) →
+    (hreach : ReachesBy (CStep code decl hw) ⟨State.empty dom dR, ctl₀, ua, []⟩ es u) :
+    ∀ i k v, (readX dom dR ua (emitted CEv.emit es)).event i = some (.hwFlip k v) →
       hw.stableHw = false ∨ (k = 18 ∧ hw.imageIntact = false) := by
   intro i k v hi
   obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[i]? = _)

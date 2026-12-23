@@ -23,7 +23,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- Every leg A keeps holds in B for the reading of the run. -/
 theorem agree_all {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
@@ -31,18 +31,18 @@ theorem agree_all {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
     (hrel : ReleasesDeclared decl (State.empty dom dR) run)
     (hprot : Gabbro.Core.Axiomatic.ProtocolsKept decl.protocol run)
     (hreach : ReachKept decl (State.empty dom dR) run) :
-    Consistent (readX dom dR run) decl.channelLevel decl.constDuration decl.budget decl.recover decl.outside
+    Consistent (readX dom dR ua run) decl.channelLevel decl.constDuration decl.budget decl.recover decl.outside
         hw.persistAtomic8 ∧
-      MemoryWithin (readX dom dR run) decl.memLimit ∧
-      StoresWithinLabel (readX dom dR run) ∧ ClausesKept (readX dom dR run) ∧
-      Gabbro.Core.Axiomatic.OutsideCleared (readX dom dR run) hw decl.outside decl.clearance
+      MemoryWithin (readX dom dR ua run) decl.memLimit ∧
+      StoresWithinLabel (readX dom dR ua run) ∧ ClausesKept (readX dom dR ua run) ∧
+      Gabbro.Core.Axiomatic.OutsideCleared (readX dom dR ua run) hw decl.outside decl.clearance
         decl.device decl.level ∧
-      SharesConfined (readX dom dR run) ∧ HoldWithin (readX dom dR run) decl.holdLimit ∧
-      (readX dom dR run).ReleasesDeclared decl.release decl.reveal ∧ Typed (readX dom dR run) ∧
-      (readX dom dR run).ProtocolsKept decl.protocol ∧ (readX dom dR run).ReachKept decl.reach decl.outside decl.channel
+      SharesConfined (readX dom dR ua run) ∧ HoldWithin (readX dom dR ua run) decl.holdLimit ∧
+      (readX dom dR ua run).ReleasesDeclared decl.release decl.reveal ∧ Typed (readX dom dR ua run) ∧
+      (readX dom dR ua run).ProtocolsKept decl.protocol ∧ (readX dom dR ua run).ReachKept decl.reach decl.outside decl.channel
         decl.random ∧
-      AskOnce (readX dom dR run) ∧ SpawnsConfined (readX dom dR run) decl.device ∧ LockRanked (readX dom dR run) ∧
-      ErasesOrdered (readX dom dR run) :=
+      AskOnce (readX dom dR ua run) ∧ SpawnsConfined (readX dom dR ua run) decl.device ∧ LockRanked (readX dom dR ua run) ∧
+      ErasesOrdered (readX dom dR ua run) :=
   ⟨{ wellFormed := hR.wf
      spatial := agree_spatial hR.guar.memorySafe (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic)
      temporal := agree_temporal hR

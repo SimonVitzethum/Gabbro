@@ -18,17 +18,17 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 variable {R evs : List Ev} {dom : Ctx → Nat}
 /-- An update of B is one the reading counts. -/
-theorem updates_to_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfresh : FreshGen (Execution.ofList R dom dR))
+theorem updates_to_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfresh : FreshGen (Execution.ofList R dom dR (ua0 := ua)))
     (hcov : CovInv evs) {u : Nat} {l : Loc} (hu : u < evs.length)
-    (h : (Execution.ofList R dom dR).Updates u l) : effIn dR evs l u = true :=
+    (h : (Execution.ofList R dom dR (ua0 := ua)).Updates u l) : effIn dR evs l u = true :=
   updates_to_upd hpre hfresh hcov hu h
 /-- An update the reading counts is one of B. -/
 theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat} {l : Loc} (hu : u < evs.length)
-    (h : effIn dR evs l u = true) : (Execution.ofList R dom dR).Updates u l := by
-  have hx : (Execution.ofList R dom dR).event u = evs[u]? := hpre u hu
+    (h : effIn dR evs l u = true) : (Execution.ofList R dom dR (ua0 := ua)).Updates u l := by
+  have hx : (Execution.ofList R dom dR (ua0 := ua)).event u = evs[u]? := hpre u hu
   unfold effIn at h
   rw [Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true'] at h
   rcases h.1 with hup | hdrain
@@ -173,7 +173,7 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
                   · have h1 := hk0a
                     rw [← hl2]
                     unfold identAlive at h1 ⊢
-                    rw [← identState_congr (f := (Execution.ofList R dom dR).event)
+                    rw [← identState_congr (f := (Execution.ofList R dom dR (ua0 := ua)).event)
                       (g := fun j => evs[j]?) (fun j hj => hpre j (by omega))] at h1
                     exact h1
               · exact Or.inl hl2
@@ -215,7 +215,7 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
                 | false => rw [hb] at hall; simp only [Bool.not_false, reduceCtorEq] at hall
                 | true => rfl
               unfold identAlive at haliveU ⊢
-              rw [← identState_congr (f := (Execution.ofList R dom dR).event) (g := fun j => evs[j]?)
+              rw [← identState_congr (f := (Execution.ofList R dom dR (ua0 := ua)).event) (g := fun j => evs[j]?)
                 (fun j hj => hpre j (by omega))] at haliveU
               exact haliveU
           | _ => cases hpred
@@ -286,7 +286,7 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
                   | false => rw [hb] at hall; simp only [Bool.not_false, reduceCtorEq] at hall
                   | true => rfl
                 unfold identAlive at haliveU ⊢
-                rw [← identState_congr (f := (Execution.ofList R dom dR).event) (g := fun j => evs[j]?)
+                rw [← identState_congr (f := (Execution.ofList R dom dR (ua0 := ua)).event) (g := fun j => evs[j]?)
                   (fun j hj => hpre j (by omega))] at haliveU
                 exact haliveU
           | _ => cases hpred
@@ -296,7 +296,7 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
         cases hdrain
 /-- An event of context `c` happens before a later event `c` follows: one of its own or a crash. -/
 theorem hb_to_mine {c : Ctx} {j n : Nat} {e e' : Ev} (hjn : j < n) (hj : R[j]? = some e)
-    (hc : e.ctx = c ∧ e.ofHw = false) (hn : R[n]? = some e') (hm : Mine c e') : Hb (Execution.ofList R dom dR) j n := by
+    (hc : e.ctx = c ∧ e.ofHw = false) (hn : R[n]? = some e') (hm : Mine c e') : Hb (Execution.ofList R dom dR (ua0 := ua)) j n := by
   rcases mine_iff.mp hm with h | h
   · exact Hb.po ⟨hjn, _, _, hj, hn, hc.1.trans h.1.symm, hc.2, h.2⟩
   · rcases h with rfl | rfl

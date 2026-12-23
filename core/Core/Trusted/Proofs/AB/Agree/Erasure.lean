@@ -27,36 +27,36 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 
 /-- When a context of the reading of a run of A leaves a domain, every word a context of the program wrote into
     a secret cell of the domain that is still the newest at its base has been overwritten since, or a crash came
     since and the word lies outside the durable region. -/
 theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
-    ∀ i c d' shp, (readX dom dR run).event i = some (.switchDomain c d' shp) → ∀ d, (readX dom dR run).DomainAt c i d →
-    ∀ w h e a dur, (readX dom dR run).event w = some (.access h e a dur) → e.kind.writes = true →
-      decl.outside e.ctx = false → w < i → ¬ (readX dom dR run).StaysInDomain c d h.base i →
-        ¬ (readX dom dR run).LeftDurable d h.base i →
-      (∃ n size label kind purpose, (readX dom dR run).Created n h.base size h.gen d label kind purpose ∧ 0 < label) →
+    ∀ i c d' shp, (readX dom dR ua run).event i = some (.switchDomain c d' shp) → ∀ d, (readX dom dR ua run).DomainAt c i d →
+    ∀ w h e a dur, (readX dom dR ua run).event w = some (.access h e a dur) → e.kind.writes = true →
+      decl.outside e.ctx = false → w < i → ¬ (readX dom dR ua run).StaysInDomain c d h.base i →
+        ¬ (readX dom dR ua run).LeftDurable d h.base i →
+      (∃ n size label kind purpose, (readX dom dR ua run).Created n h.base size h.gen d label kind purpose ∧ 0 < label) →
       (∀ u c' size' gen' o' l' k' p' d'' ly' shp, w < u → u < i →
-        ((readX dom dR run).event u = some (.alloc c' h.base size' gen' o' l' k' p' d'' ly' shp) ∨
-          ∃ content, (readX dom dR run).event u =
+        ((readX dom dR ua run).event u = some (.alloc c' h.base size' gen' o' l' k' p' d'' ly' shp) ∨
+          ∃ content, (readX dom dR ua run).event u =
             some (.allocFresh c' h.base size' gen' o' l' k' p' d'' ly' shp content)) →
-          e.loc < h.base + size' → (readX dom dR run).KeepsAt u) →
+          e.loc < h.base + size' → (readX dom dR ua run).KeepsAt u) →
       (∃ u c' size' gen' o' l' k' p' d'' ly' shp, u < i ∧
-        ((readX dom dR run).event u = some (.alloc c' h.base size' gen' o' l' k' p' d'' ly' shp) ∨
-          ∃ content, (readX dom dR run).event u =
+        ((readX dom dR ua run).event u = some (.alloc c' h.base size' gen' o' l' k' p' d'' ly' shp) ∨
+          ∃ content, (readX dom dR ua run).event u =
             some (.allocFresh c' h.base size' gen' o' l' k' p' d'' ly' shp content)) ∧
           e.loc < h.base + size' ∧ o' = d ∧ 0 < l' ∧
         ∀ u' c'' size'' gen'' o'' l'' k'' p'' d''' ly'' shp, u < u' → u' < i →
-          (readX dom dR run).event u' ≠ some (.alloc c'' h.base size'' gen'' o'' l'' k'' p'' d''' ly'' shp) ∧
-          ∀ content, (readX dom dR run).event u' ≠
+          (readX dom dR ua run).event u' ≠ some (.alloc c'' h.base size'' gen'' o'' l'' k'' p'' d''' ly'' shp) ∧
+          ∀ content, (readX dom dR ua run).event u' ≠
             some (.allocFresh c'' h.base size'' gen'' o'' l'' k'' p'' d''' ly'' shp content)) →
-      (∃ z, ((readX dom dR run).Zeroes z e.loc ∨ (readX dom dR run).FreshAt z e.loc ∨
-        ∃ v, (readX dom dR run).Faults z e.loc v ∧ v = 0) ∧ w < z ∧ z < i) ∨
-      ((∃ k, ((readX dom dR run).event k = some .crash ∨ (readX dom dR run).event k = some .crashWarm) ∧ w < k ∧ k < i) ∧
-        ∀ b n, (readX dom dR run).durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n)) := by
+      (∃ z, ((readX dom dR ua run).Zeroes z e.loc ∨ (readX dom dR ua run).FreshAt z e.loc ∨
+        ∃ v, (readX dom dR ua run).Faults z e.loc v ∧ v = 0) ∧ w < z ∧ z < i) ∨
+      ((∃ k, ((readX dom dR ua run).event k = some .crash ∨ (readX dom dR ua run).event k = some .crashWarm) ∧ w < k ∧ k < i) ∧
+        ∀ b n, (readX dom dR ua run).durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n)) := by
   intro i c d' shp he d hdi w h e a dur hew hwr hout hwi hnst hnld ⟨n, size, label, kind, purpose, hcr, hlab⟩ hnoalloc hnewest
   obtain ⟨u', c', size', gen', o', l', k', p', d'', ly', shp', hu'i, heu', hcov', hown', hlab', hnonew⟩ := hnewest
   have hri := run_switch_of he
@@ -235,7 +235,7 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
         ⟨cz, e', hst, hz1, hz2⟩ | hst | ⟨hst, hnd⟩
     · exact absurd h' hkout
     · subst hst
-      have hnk : ¬ (readX dom dR run).KeepsAt k := by
+      have hnk : ¬ (readX dom dR ua run).KeepsAt k := by
         intro hK
         rw [(keepsAt_run hR hgk).mp hK] at hkeep
         cases hkeep
@@ -272,7 +272,7 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
 /-- When a context of the reading of a run of A leaves a domain, and when the reading ends a cell,
     its secrets are erased as B demands. -/
 theorem agree_erasure {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
-    Gabbro.Core.Axiomatic.Erasure (readX dom dR run) decl.outside :=
+    Gabbro.Core.Axiomatic.Erasure (readX dom dR ua run) decl.outside :=
   ⟨agree_erasure_labels hR, agree_erasure_cells hR, agree_erasure_labels_free hR,
     agree_erasure_cells_free hR⟩
 

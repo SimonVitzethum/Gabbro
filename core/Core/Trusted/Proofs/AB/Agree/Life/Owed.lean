@@ -18,7 +18,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- The handle of A a handle of B names. -/
 def ofHandle (h : Handle) : Cap := ⟨h.base, h.gen, h.write⟩
@@ -28,7 +28,7 @@ theorem ofHandle_toHandle (cap : Cap) : ofHandle (toHandle cap) = cap := rfl
 /-- A handle owed right after an event stays owed to `i` while B sees the context not lose it in between. -/
 theorem owes_stays {dom : Ctx → Domain} {run : Run} {s i : Nat} {c : Ctx} {h : Handle}
     (hres : ∀ snap : Snap, Step.restore snap ∉ run)
-    (hnl : ∀ k, s < k → k < i → ¬ (readX dom dR run).Loses c h k) (hi : i ≤ run.length) :
+    (hnl : ∀ k, s < k → k < i → ¬ (readX dom dR ua run).Loses c h k) (hi : i ≤ run.length) :
     ∀ d, s + 1 + d ≤ i → Owes (State.empty dom dR) run (s + 1) c (ofHandle h) →
       Owes (State.empty dom dR) run (s + 1 + d) c (ofHandle h) := by
   intro d
@@ -97,8 +97,8 @@ theorem touches_read {s : State} {evs : List Ev} {r : Step} {l : Nat} (h : (read
 theorem creator_of_creation {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {a i : Nat} {c' : Ctx} {base gen size o lb : Nat} {kd : CellKind} {p du : Nat} {ly : Nat → Option (Nat × Nat)}
     {shp' : Nat} {kd' : Kind} {ex : Bool} {shp₂ : Nat} (hai : a < i) (hil : i ≤ run.length)
-    (hea : (readX dom dR run).event a = some (.alloc c' base size gen o lb kd p du ly shp') ∨
-      ∃ content, (readX dom dR run).event a = some (.allocFresh c' base size gen o lb kd p du ly shp' content))
+    (hea : (readX dom dR ua run).event a = some (.alloc c' base size gen o lb kd p du ly shp') ∨
+      ∃ content, (readX dom dR ua run).event a = some (.allocFresh c' base size gen o lb kd p du ly shp' content))
     (hra : run[a]? = some (.alloc c' base size lb kd' p du ly ex shp₂) ∨
       ∃ content, run[a]? = some (.allocFresh c' base size lb kd' p du ly ex shp₂ content))
     (hgen : gen = (((State.empty dom dR).after (run.take a)).cells base).elim 0 (fun cell => cell.gen + 1)) :
@@ -111,7 +111,7 @@ theorem creator_of_creation {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
   · rw [show a + 1 + (i - (a + 1)) = i by omega] at hc'
     exact hc'
   · exfalso
-    have hek : (readX dom dR run).event k = some (.alloc c₂ base s₂
+    have hek : (readX dom dR ua run).event k = some (.alloc c₂ base s₂
         ((((State.empty dom dR).after (run.take k)).cells base).elim 0 (fun cell => cell.gen + 1)) _ _ _ _ _ _ shp₂) :=
       reading_at_step (s₀ := State.empty dom dR) h3
     rw [h4] at hek
@@ -120,7 +120,7 @@ theorem creator_of_creation {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     · exact reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) a k _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (fun _ => 0) (fun _ => 0) (by omega) (Or.inl hea) (Or.inl hek)
     · exact reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) a k _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ cv' (fun _ => 0) (by omega) (Or.inr hea) (Or.inl hek)
   · exfalso
-    have hek : (readX dom dR run).event k = some (.allocFresh c₂ base s₂
+    have hek : (readX dom dR ua run).event k = some (.allocFresh c₂ base s₂
         ((((State.empty dom dR).after (run.take k)).cells base).elim 0 (fun cell => cell.gen + 1)) _ _ _ _ _ _ shp₂ cv₂) :=
       reading_at_step (s₀ := State.empty dom dR) h3
     rw [h4] at hek
@@ -132,19 +132,19 @@ theorem creator_of_creation {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
 /-- A handle B finds owed by `c` at `i` is owed by `c` there on A, when the events of `c` before `i` happen
     before `i` and `c` has not ended there, or every forced exit of `c` before `i` happens before `i`. -/
 theorem owes_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {c : Ctx} {h : Handle} {i : Nat} (ho : (readX dom dR run).Owes c h i) (hil : i < run.length)
-    (hown : ∀ k e', k < i → (readX dom dR run).event k = some e' → e'.ctx = c → e'.ofHw = false →
-      Hb (readX dom dR run) k i)
+    {c : Ctx} {h : Handle} {i : Nat} (ho : (readX dom dR ua run).Owes c h i) (hil : i < run.length)
+    (hown : ∀ k e', k < i → (readX dom dR ua run).event k = some e' → e'.ctx = c → e'.ofHw = false →
+      Hb (readX dom dR ua run) k i)
     (hnend : ((State.empty dom dR).after (run.take i)).ended c = false ∨ ∀ k c₀ hs shp, k < i →
-      (readX dom dR run).event k = some (.preempt c₀ c hs shp) → Hb (readX dom dR run) k i) :
+      (readX dom dR ua run).event k = some (.preempt c₀ c hs shp) → Hb (readX dom dR ua run) k i) :
     Owes (State.empty dom dR) run i c (ofHandle h) := by
   have hres := not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic
   -- a handle owed right after its giving is still owed at `i`
-  have keep : ∀ {c h s i}, (readX dom dR run).Gives c h s → (readX dom dR run).Keeps c h s i → i < run.length →
-      (∀ k e', k < i → (readX dom dR run).event k = some e' → e'.ctx = c → e'.ofHw = false →
-        Hb (readX dom dR run) k i) →
+  have keep : ∀ {c h s i}, (readX dom dR ua run).Gives c h s → (readX dom dR ua run).Keeps c h s i → i < run.length →
+      (∀ k e', k < i → (readX dom dR ua run).event k = some e' → e'.ctx = c → e'.ofHw = false →
+        Hb (readX dom dR ua run) k i) →
       (((State.empty dom dR).after (run.take i)).ended c = false ∨ ∀ k c₀ hs shp, k < i →
-        (readX dom dR run).event k = some (.preempt c₀ c hs shp) → Hb (readX dom dR run) k i) →
+        (readX dom dR ua run).event k = some (.preempt c₀ c hs shp) → Hb (readX dom dR ua run) k i) →
       Owes (State.empty dom dR) run (s + 1) c (ofHandle h) → Owes (State.empty dom dR) run i c (ofHandle h) := by
     intro c h s i hg hk hil hown hnend ho
     have hsi := hR.hb _ _ hk.1
@@ -202,7 +202,7 @@ theorem owes_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
     have hor := allSteps_at hR.origin hsl
     rw [hrr] at hor
     have hend : ((State.empty dom dR).after (run.take s)).ended c' = false ∨ ∀ k c₀ hs shp, k < s →
-        (readX dom dR run).event k = some (.preempt c₀ c' hs shp) → Hb (readX dom dR run) k s := by
+        (readX dom dR ua run).event k = some (.preempt c₀ c' hs shp) → Hb (readX dom dR ua run) k s := by
       rcases hor with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨hT, _⟩
       · exact Or.inl hp
       · rcases ho.2.2.2 with ho | ⟨hdev, hbus, _⟩
@@ -238,8 +238,8 @@ theorem owes_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
     have hin' := held_stays hres (fun k h1 h2 => hnl k h1 (by omega)) (by omega : s + 1 ≤ run.length) (s - g)
       (by omega) hin
     rw [show g + 1 + (s - g) = s + 1 by omega] at hin'
-    have hcA := cellsAt_after (dR := dR) dom dom run hres s (Nat.le_of_lt hsl) cap.loc
-    rw [show (readX dom dR run).cellsAt s cap.loc = some (z, cap.gen, st) from hcell] at hcA
+    have hcA := cellsAt_after (ua := ua) (dR := dR) dom dom run hres s (Nat.le_of_lt hsl) cap.loc
+    rw [show (readX dom dR ua run).cellsAt s cap.loc = some (z, cap.gen, st) from hcell] at hcA
     cases hce : ((State.empty dom dR).after (run.take s)).cells cap.loc with
     | none => rw [hce] at hcA; cases hcA
     | some cell =>
@@ -248,8 +248,8 @@ theorem owes_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
       obtain ⟨a, c', o, l, k, p, du, ly, shp, has, _, hea⟩ := cellsAt_some_creation s cap.loc z cap.gen st hcell
       have hstart : ((State.empty dom dR).after (run.take s)).started
           (((State.empty dom dR).after (run.take s)).creator cap.loc cap.gen) = true := by
-        have hea' : (readX dom dR run).event a = some (.alloc c' cap.loc z cap.gen o l k p du ly shp) ∨
-            ∃ content, (readX dom dR run).event a = some (.allocFresh c' cap.loc z cap.gen o l k p du ly shp content) :=
+        have hea' : (readX dom dR ua run).event a = some (.alloc c' cap.loc z cap.gen o l k p du ly shp) ∨
+            ∃ content, (readX dom dR ua run).event a = some (.allocFresh c' cap.loc z cap.gen o l k p du ly shp content) :=
           hea
         have hcr : ((State.empty dom dR).after (run.take s)).creator cap.loc cap.gen = c' := by
           rcases hea' with he | ⟨cv, he⟩

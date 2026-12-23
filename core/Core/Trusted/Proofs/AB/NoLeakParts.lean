@@ -17,7 +17,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- After its allocation a cell of A stays live in its place, or a later step ends it. -/
 theorem alloc_fate {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
@@ -120,8 +120,8 @@ theorem alloc_fate {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
 
 /-- The cell of a handle B finds held at `i` was created before `i`. -/
 theorem created_of_holds {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {c : Ctx} {h : Handle} {i : Nat} (hh : (readX dom dR run).Holds c h i) :
-    ∃ a size o lb kd p, (readX dom dR run).Created a h.base size h.gen o lb kd p ∧ a < i := by
+    {c : Ctx} {h : Handle} {i : Nat} (hh : (readX dom dR ua run).Holds c h i) :
+    ∃ a size o lb kd p, (readX dom dR ua run).Created a h.base size h.gen o lb kd p ∧ a < i := by
   obtain ⟨s, hsi, hg, _⟩ := hh
   have hsi' := hR.hb _ _ hsi
   rcases hg with ⟨size, o, lb, kd, p, du, ly, shp, hes, _⟩ |
@@ -312,9 +312,9 @@ theorem creator_live {s₀ : State} (hs : AdmissibleStart s₀) {run : Run} (hre
     crash ends every cell and every handle, and a forced exit passes on only handles held since the crash. -/
 theorem gives_noCrash {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {a size o lb : Nat} {kd : CellKind} {p : Nat} {base gen : Nat}
-    (hcr : (readX dom dR run).Created a base size gen o lb kd p) :
-    ∀ s c h, h.base = base → h.gen = gen → (readX dom dR run).Gives c h s →
-      ¬ (readX dom dR run).CrashBetween a s := by
+    (hcr : (readX dom dR ua run).Created a base size gen o lb kd p) :
+    ∀ s c h, h.base = base → h.gen = gen → (readX dom dR ua run).Gives c h s →
+      ¬ (readX dom dR ua run).CrashBetween a s := by
   have hsome : ∀ n, n < run.length → ((readRun (State.empty dom dR) [] run)[n]?).isSome = true :=
     fun n hn => isSome_of_lt (by rw [readRun_length]; simp only [List.length_nil]; omega)
   intro s
@@ -379,20 +379,20 @@ theorem noLeak_locks {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     {i : Nat} {c : Ctx} {r : Step} (hri : run[i]? = some r) (hctx : r.ctx = c) (hof : r.ofHw = false)
     (hlock : ∀ l r', ((State.empty dom dR).after (run.take i)).locks l ≠ some (c, r'))
     (htick : ∀ l, ((State.empty dom dR).after (run.take i)).ticket c l = none) :
-    ∀ l r', (∀ a, (readX dom dR run).event a = some (.lockAcquire c l r') →
-        Hb (readX dom dR run) a i →
-        (readX dom dR run).CrashBetween a i ∨ ∃ t, Hb (readX dom dR run) a t ∧
-          Hb (readX dom dR run) t i ∧ (readX dom dR run).event t = some (.lockRelease c l)) ∧
-      ∀ w, (readX dom dR run).event w = some (.lockWait c l) → Hb (readX dom dR run) w i →
-        (readX dom dR run).CrashBetween w i ∨ ∃ a r'', (readX dom dR run).event a =
-          some (.lockAcquire c l r'') ∧ Hb (readX dom dR run) w a ∧ Hb (readX dom dR run) a i := by
+    ∀ l r', (∀ a, (readX dom dR ua run).event a = some (.lockAcquire c l r') →
+        Hb (readX dom dR ua run) a i →
+        (readX dom dR ua run).CrashBetween a i ∨ ∃ t, Hb (readX dom dR ua run) a t ∧
+          Hb (readX dom dR ua run) t i ∧ (readX dom dR ua run).event t = some (.lockRelease c l)) ∧
+      ∀ w, (readX dom dR ua run).event w = some (.lockWait c l) → Hb (readX dom dR ua run) w i →
+        (readX dom dR ua run).CrashBetween w i ∨ ∃ a r'', (readX dom dR ua run).event a =
+          some (.lockAcquire c l r'') ∧ Hb (readX dom dR ua run) w a ∧ Hb (readX dom dR ua run) a i := by
   intro l r'
   have hil : i < run.length := (List.getElem?_eq_some_iff.mp hri).1
   have hss : ∀ {k : Nat} {s : Step}, run[k]? = some s →
       ((readRun (State.empty dom dR) [] run)[k]?).isSome = true :=
     fun {k s} h => by rw [reading_at_step h]; exact rfl
   refine ⟨fun a ha hai => ?_, fun w hw hwi => ?_⟩
-  · by_cases hcr : (readX dom dR run).CrashBetween a i
+  · by_cases hcr : (readX dom dR ua run).CrashBetween a i
     · exact Or.inl hcr
     · right
       by_contra hno
@@ -404,20 +404,20 @@ theorem noLeak_locks {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
         constructor
         · intro htc
           apply hcr
-          have hkB : (readX dom dR run).event t = some .crash :=
+          have hkB : (readX dom dR ua run).event t = some .crash :=
             (crash_reading (dR := dR) (dom := dom)).mp htc
           exact ⟨t, Or.inl hkB, hb_to_crash ht1 (hss hacq) hkB, hb_from_crash ht2 hkB (hss hri)⟩
         · intro htc
           apply hcr
-          have hkB : (readX dom dR run).event t = some .crashWarm :=
+          have hkB : (readX dom dR ua run).event t = some .crashWarm :=
             (crashWarm_reading (dR := dR) (dom := dom)).mp htc
           exact ⟨t, Or.inr hkB, hb_to_crashWarm ht1 (hss hacq) hkB, hb_from_crashWarm ht2 hkB (hss hri)⟩
       have hnrel : ∀ t, a < t → t < i → run[t]? ≠ some (.lockRelease c l) := by
         intro t ht1 ht2 htr
-        have htB : (readX dom dR run).event t = some (.lockRelease c l) := ev_of_run htr
-        have hb1 : Hb (readX dom dR run) a t :=
+        have htB : (readX dom dR ua run).event t = some (.lockRelease c l) := ev_of_run htr
+        have hb1 : Hb (readX dom dR ua run) a t :=
           stepHb_read hR (StepHb.po ht1 hacq htr rfl rfl rfl)
-        have hb2 : Hb (readX dom dR run) t i :=
+        have hb2 : Hb (readX dom dR ua run) t i :=
           stepHb_read hR (StepHb.po ht2 htr hri hctx.symm rfl hof)
         exact hno t hb1 hb2 htB
       exact hlock l r' (held_forward hR.guar.lockDiscipline (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) hacq hai' (Nat.le_of_lt hil) hnc hnrel)

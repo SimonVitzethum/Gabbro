@@ -20,7 +20,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- Two events of the reading that some steps of A between them cannot reach without a crash have a crash
     between them. -/
@@ -28,7 +28,7 @@ theorem crash_between_of {dom : Ctx → Domain} {run : Run} {i j : Nat} (hij : i
     (hi : ((readRun (State.empty dom dR) [] run)[i]?).isSome = true)
     (hj : ((readRun (State.empty dom dR) [] run)[j]?).isSome = true)
     (hc : ∃ k, i < k ∧ k < j ∧ (run[k]? = some .crash ∨ run[k]? = some .crashWarm)) :
-    (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).CrashBetween i j := by
+    (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).CrashBetween i j := by
   obtain ⟨k, h1, h2, h3⟩ := hc
   rcases h3 with h3 | h3
   · obtain ⟨hk, hrk⟩ := List.getElem?_eq_some_iff.mp h3
@@ -45,10 +45,10 @@ theorem crash_between_of {dom : Ctx → Domain} {run : Run} {i j : Nat} (hij : i
 theorem spawn_crash {dom : Ctx → Domain} {run : Run} (h : Confinement (State.empty dom dR) run)
     (hres : ∀ snap : Snap, .restore snap ∉ run) {i j : Nat}
     {c₁ c₂ c' : Ctx} {d₁ d₂ : Nat}
-    (hi : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event i = some (.spawn c₁ c' d₁))
-    (hj : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event j = some (.spawn c₂ c' d₂))
+    (hi : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event i = some (.spawn c₁ c' d₁))
+    (hj : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event j = some (.spawn c₂ c' d₂))
     (hij : i < j) :
-    (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).CrashBetween i j := by
+    (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).CrashBetween i j := by
   obtain ⟨hki, hsi⟩ := reading_at (hi : (readRun (State.empty dom dR) [] run)[i]? = _)
   obtain ⟨hkj, hsj⟩ := reading_at (hj : (readRun (State.empty dom dR) [] run)[j]? = _)
   have hri : run[i] = .spawn c₁ c' d₁ := by
@@ -105,10 +105,10 @@ theorem spawn_crash {dom : Ctx → Domain} {run : Run} (h : Confinement (State.e
 theorem spawnsCrash_readX {dom : Ctx → Domain} {run : Run} (h : Confinement (State.empty dom dR) run)
     (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ i j c₁ c₂ c' d₁ d₂,
-      (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event i = some (.spawn c₁ c' d₁) →
-      (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event j = some (.spawn c₂ c' d₂) →
-      i ≠ j → (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).CrashBetween i j ∨
-        (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).CrashBetween j i := by
+      (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event i = some (.spawn c₁ c' d₁) →
+      (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event j = some (.spawn c₂ c' d₂) →
+      i ≠ j → (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).CrashBetween i j ∨
+        (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).CrashBetween j i := by
   intro i j c₁ c₂ c' d₁ d₂ hi hj hne
   rcases Nat.lt_or_gt_of_ne hne with hlt | hlt
   · exact Or.inl (spawn_crash h hres hi hj hlt)
@@ -168,8 +168,8 @@ theorem domainAtDet_eq_of_domainAt {x : Execution} (hwf : x.WellFormed) {c i d :
     domain lemmas give). -/
 theorem domainAtDet_readX_eq {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (hR : RunOk decl hw dom dR run) {c τ d : Nat}
-    (h : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).DomainAt c τ d) :
-    (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).domainAtDet c τ = d :=
+    (h : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).DomainAt c τ d) :
+    (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).domainAtDet c τ = d :=
   domainAtDet_eq_of_domainAt hR.wf
     (spawnsCrash_readX hR.guar.confinement (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic)) h
 

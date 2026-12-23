@@ -9,14 +9,14 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- A's happens-before on the steps of a run is part of B's on its reading. -/
 theorem stepHb_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {i j : Nat} (h : StepHb run i j) : Hb (readX dom dR run) i j := by
+    {i j : Nat} (h : StepHb run i j) : Hb (readX dom dR ua run) i j := by
   induction h with
   | po hij ha hb hc haf hbf =>
-    exact Hb.po ⟨hij, _, _, ev_of_run ha, ev_of_run hb, by rw [ctx_of_run hR ha, ctx_of_run hR hb]; exact hc,
+    exact Hb.po ⟨hij, _, _, ev_of_run (ua := ua) ha, ev_of_run (ua := ua) hb, by rw [ctx_of_run hR ha, ctx_of_run hR hb]; exact hc,
       by rw [readStep_ofHw]; exact haf, by rw [readStep_ofHw]; exact hbf⟩
   | sync hs => exact stepSync_read hR hs
   | trans _ _ ih1 ih2 => exact Hb.trans ih1 ih2
@@ -49,7 +49,7 @@ theorem outside_of_no_spawn {code : Code} {hw : Hw} {outside device : Ctx → Bo
     exact (hno ⟨s, c₀, d, Nat.lt_trans (hWF.hbForward s i hhb) hij, hsp⟩).elim
 /-- An access of the reading is the reading of an access step with the same address, context, kind and order. -/
 theorem run_access_of {dom : Ctx → Domain} {run : Run} {k : Nat} {h : Handle} {e : Event} {a : Option Nat} {d : Nat}
-    (he : (readX dom dR run).event k = some (.access h e a d)) :
+    (he : (readX dom dR ua run).event k = some (.access h e a d)) :
     ∃ c v E a' d', run[k]? = some (.access c v E a' d') ∧ e.loc = E.loc ∧ e.ctx = E.ctx ∧ e.kind = E.kind ∧
       e.order = E.order := by
   obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
@@ -68,7 +68,7 @@ theorem run_access_of {dom : Ctx → Domain} {run : Run} {k : Nat} {h : Handle} 
 /-- A device write of the reading is the reading of a device-write step with the same address,
     context, kind, order and generation. -/
 theorem run_devWrite_of {dom : Ctx → Domain} {run : Run} {k : Nat} {h : Handle} {e : Event}
-    (he : (readX dom dR run).event k = some (.devWrite h e)) :
+    (he : (readX dom dR ua run).event k = some (.devWrite h e)) :
     ∃ c v E, run[k]? = some (.devWrite c v E) ∧ toHandle v = h ∧ e.loc = E.loc ∧ e.ctx = E.ctx ∧
       e.kind = E.kind ∧ e.order = E.order := by
   obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
@@ -85,7 +85,7 @@ theorem run_devWrite_of {dom : Ctx → Domain} {run : Run} {k : Nat} {h : Handle
 
 /-- A drain of the reading is the reading of a drain step. -/
 theorem run_drain_of {dom : Ctx → Domain} {run : Run} {k : Nat} {l : Loc}
-    (he : (readX dom dR run).event k = some (.drainDev l)) : run[k]? = some (.drainDev l) := by
+    (he : (readX dom dR ua run).event k = some (.drainDev l)) : run[k]? = some (.drainDev l) := by
   obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
   rw [List.getElem?_eq_getElem hk]
   revert hs

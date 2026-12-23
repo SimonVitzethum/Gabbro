@@ -16,16 +16,16 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- The receipt the reading cites for an answer A finds newest at `i` is current at the event `i` of its
     context. -/
 theorem cite_current {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {i : Nat} (hi : i < run.length) {c : Ctx} {msg : Msg} {e : Ev}
-    (he : (readX dom dR run).event i = some e) (hctx : e.ctx = c) (hhw : e.ofHw = false)
+    (he : (readX dom dR ua run).event i = some e) (hctx : e.ctx = c) (hhw : e.ofHw = false)
     (hnew : NewestAnswer ((State.empty dom dR).after (run.take i)) c msg) {a : Nat}
     (ha : answerIndex (readRun (State.empty dom dR) [] (run.take i)) c msg = some a) :
-    (readX dom dR run).Current a i := by
+    (readX dom dR ua run).Current a i := by
   have hnr : newestReceived ((State.empty dom dR).after (run.take i)) c msg.qid = some msg := hnew
   have hrf : RecvFacts run i c msg.qid (some msg) := by
     rw [← hnr]
@@ -46,7 +46,7 @@ theorem cite_current {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
       have hkl := (List.getElem?_eq_some_iff.mp hkr).1
       omega
   rw [readRun_take_length _ run (Nat.le_of_lt hi)] at hal
-  have hae' : (readX dom dR run).event a = some (.recv c (toMessage msg)) := by
+  have hae' : (readX dom dR ua run).event a = some (.recv c (toMessage msg)) := by
     show (readRun (State.empty dom dR) [] run)[a]? = _
     rw [reading_get_prefix _ run hal (Nat.le_of_lt hi)]
     exact hae
@@ -77,7 +77,7 @@ theorem cite_current {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
 
 /-- No effect of the reading of a run of A rests on an answer a newer answer to its context has replaced. -/
 theorem agree_current {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
-    Gabbro.Core.Axiomatic.Current (readX dom dR run) := by
+    Gabbro.Core.Axiomatic.Current (readX dom dR ua run) := by
   refine ⟨fun i h ev a d he => ?_, fun i c m ch r a he => ?_, fun i c d h a shp he => ?_⟩
   all_goals
     obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
@@ -118,7 +118,7 @@ theorem agree_current {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     question that context asked before it arrived, with no crash between the asking, the answer and the
     event. -/
 theorem agree_askProvenance {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (hR : RunOk decl hw dom dR run) : Gabbro.Core.Axiomatic.AskProvenance (readX dom dR run) := by
+    (hR : RunOk decl hw dom dR run) : Gabbro.Core.Axiomatic.AskProvenance (readX dom dR ua run) := by
   intro i e a c m he hcite hrecv
   obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
   have h' := allSteps_at hR.guar.askProvenance hk
@@ -129,8 +129,8 @@ theorem agree_askProvenance {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
   subst hstep
   have key : ∀ (c₀ : Ctx) (msg : Msg), (c₀, msg) ∈ ((State.empty dom dR).after (run.take i)).prompted →
       answerIndex (readRun (State.empty dom dR) [] (run.take i)) c₀ msg = some a →
-      c₀ = c ∧ a < i ∧ ∃ q, (readX dom dR run).event q = some (.ask c m.qid) ∧ Hb (readX dom dR run) q a ∧
-        ¬ (readX dom dR run).CrashBetween q a ∧ ¬ (readX dom dR run).CrashBetween a i := by
+      c₀ = c ∧ a < i ∧ ∃ q, (readX dom dR ua run).event q = some (.ask c m.qid) ∧ Hb (readX dom dR ua run) q a ∧
+        ¬ (readX dom dR ua run).CrashBetween q a ∧ ¬ (readX dom dR ua run).CrashBetween a i := by
     intro c₀ msg hp ha
     obtain ⟨q, hq, hb, hae, hqa, hai, hnc⟩ := cite_asked hk (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) hp ha
     rw [hrecv] at hae

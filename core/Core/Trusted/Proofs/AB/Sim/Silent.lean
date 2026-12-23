@@ -15,27 +15,27 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- What B's `take` needs at the next event `n` of `c`, from the newest answers A finds. -/
-def TakeFacts (evs : List Ev) (domB : Ctx → Nat) (dR : Option (Nat × Nat)) (c : Ctx) (τ n : Nat) (newest : Nat → Option Msg) : Prop :=
+def TakeFacts (evs : List Ev) (domB : Ctx → Nat) (dR : Option (Nat × Nat)) (ua : Nat → Nat) (c : Ctx) (τ n : Nat) (newest : Nat → Option Msg) : Prop :=
   ∀ q, (∀ m, newest q = some m → ∃ j, j < τ ∧ evs[j]? = some (.recv c (toMessage m)) ∧ m.qid = q ∧
       (∀ k, j < k → k < τ → evs[k]? ≠ some .crash) ∧
-      Hb (Execution.ofList evs domB dR) j n ∧ ¬ (Execution.ofList evs domB dR).CrashBetween j n ∧
-      ∀ j' msg', (Execution.ofList evs domB dR).event j' = some (.recv c msg') → msg'.qid = q →
-        Hb (Execution.ofList evs domB dR) j' n → ¬ (Execution.ofList evs domB dR).CrashBetween j' n →
-        j' = j ∨ Hb (Execution.ofList evs domB dR) j' j) ∧
-    (newest q = none → ∀ j msg, (Execution.ofList evs domB dR).event j = some (.recv c msg) → msg.qid = q →
-      Hb (Execution.ofList evs domB dR) j n → (Execution.ofList evs domB dR).CrashBetween j n)
+      Hb (Execution.ofList evs domB dR (ua0 := ua)) j n ∧ ¬ (Execution.ofList evs domB dR (ua0 := ua)).CrashBetween j n ∧
+      ∀ j' msg', (Execution.ofList evs domB dR (ua0 := ua)).event j' = some (.recv c msg') → msg'.qid = q →
+        Hb (Execution.ofList evs domB dR (ua0 := ua)) j' n → ¬ (Execution.ofList evs domB dR (ua0 := ua)).CrashBetween j' n →
+        j' = j ∨ Hb (Execution.ofList evs domB dR (ua0 := ua)) j' j) ∧
+    (newest q = none → ∀ j msg, (Execution.ofList evs domB dR (ua0 := ua)).event j = some (.recv c msg) → msg.qid = q →
+      Hb (Execution.ofList evs domB dR (ua0 := ua)) j n → (Execution.ofList evs domB dR (ua0 := ua)).CrashBetween j n)
 
 theorem sim_silent {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List (Ctx × Nat)} {i : Instr} {l' : Ctl}
     {evs : List Ev} {domB : Ctx → Nat} {τ n : Nat} {t : TCtl}
     (hx : Exec hw s c l d tl i none l') (hrel : CtlRel evs c τ l t)
-    (htake : TakeFacts evs domB dR c τ n (newestReceived s c))
-    (hpick : (Execution.ofList evs domB dR).heldList c n = (s.held c).map toHandle)
-    (hshape : s.shapeLab = (Execution.ofList evs domB dR).shapeAt n)
-    (hat : AtTick (Execution.ofList evs domB dR) c n) :
-    ∃ t', Silent (Execution.ofList evs domB dR) hw.hash c n t i t' ∧ CtlRel evs c τ l' t' := by
+    (htake : TakeFacts evs domB dR ua c τ n (newestReceived s c))
+    (hpick : (Execution.ofList evs domB dR (ua0 := ua)).heldList c n = (s.held c).map toHandle)
+    (hshape : s.shapeLab = (Execution.ofList evs domB dR (ua0 := ua)).shapeAt n)
+    (hat : AtTick (Execution.ofList evs domB dR (ua0 := ua)) c n) :
+    ∃ t', Silent (Execution.ofList evs domB dR (ua0 := ua)) hw.hash c n t i t' ∧ CtlRel evs c τ l' t' := by
   have hctl : l.ctlLab = t.ctlLab := hrel.ctlLab
   cases hx with
   | const r v =>
@@ -65,7 +65,7 @@ theorem sim_silent {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : Lis
       exact hrel.take m q (some m0) (some (j, toMessage m0)) (Or.inr ⟨m0, j, rfl, rfl, hj, hev, hnc⟩)
   | pick k i =>
     refine ⟨_, Silent.pick k i hat, ?_⟩
-    have hh : ((Execution.ofList evs domB dR).heldList c n)[t.reg i]?.getD noHandle =
+    have hh : ((Execution.ofList evs domB dR (ua0 := ua)).heldList c n)[t.reg i]?.getD noHandle =
         toHandle (((s.held c)[l.reg i]?).getD noCap) := by
       rw [hpick, ← hrel.reg, List.getElem?_map]
       cases (s.held c)[l.reg i]? <;> rfl
@@ -75,7 +75,7 @@ theorem sim_silent {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : Lis
     · funext r
       show (if r = k then joinLabel (joinLabel (l.lab i) l.ctlLab) s.shapeLab else l.capLab r) =
         (if r = k then joinLabel (joinLabel (t.lab i) t.ctlLab)
-          ((Execution.ofList evs domB dR).shapeAt n) else t.capLab r)
+          ((Execution.ofList evs domB dR (ua0 := ua)).shapeAt n) else t.capLab r)
       by_cases hr : r = k
       · rw [if_pos hr, if_pos hr, hrel.lab, hrel.ctlLab, hshape]
       · rw [if_neg hr, if_neg hr, hrel.capLab]

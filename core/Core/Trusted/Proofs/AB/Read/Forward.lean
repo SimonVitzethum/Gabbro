@@ -20,7 +20,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-variable {dR : Option (Nat × Nat)}
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- A read of the reading names an event read before it. -/
 theorem readStep_rf_lt {s : State} {evs : List Ev} {r : Step} {h : Handle} {e : Event} {a : Option Nat}
@@ -250,7 +250,7 @@ theorem origin_ctx {decl : Decl} {hw : Hw} {s : State} {r : Step} (h : Origin de
 theorem reading_sw_forward {decl : Decl} {hw : Hw} {s₀ : State} {run : Run} (dom : Ctx → Nat)
     (horig : AllSteps s₀ run (Origin decl hw)) (h0 : s₀.started 0 = true)
     (hconf : Confinement s₀ run) (hout : OutsideCleared decl hw s₀ run) (hf : Faithful s₀ run) :
-    ∀ i j, Sw (Execution.ofList (readRun s₀ [] run) dom dR) i j → i < j := by
+    ∀ i j, Sw (Execution.ofList (readRun s₀ [] run) dom dR (ua0 := ua)) i j → i < j := by
   intro i j hsw
   rcases hsw with ⟨_, _, _, _, h2, e2, a2, d2, _, hj, _, _, _, hrf, _, hij⟩ | hh |
     ⟨c, c', d, e, hij, hi, hj, hctx, _⟩ |
@@ -276,7 +276,7 @@ theorem reading_sw_forward {decl : Decl} {hw : Hw} {s₀ : State} {run : Run} (d
 theorem reading_wf {decl : Decl} {hw : Hw} {s₀ : State} {run : Run} (dom : Ctx → Nat)
     (horig : AllSteps s₀ run (Origin decl hw)) (h0 : s₀.started 0 = true)
     (hconf : Confinement s₀ run) (hout : OutsideCleared decl hw s₀ run) (hf : Faithful s₀ run) :
-    (Execution.ofList (readRun s₀ [] run) dom dR).WellFormed :=
+    (Execution.ofList (readRun s₀ [] run) dom dR (ua0 := ua)).WellFormed :=
   ofList_wf _ _ (reading_sw_forward (dR := dR) dom horig h0 hconf hout hf)
 
 end Gabbro.Core.AB
