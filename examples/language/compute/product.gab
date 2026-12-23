@@ -42,10 +42,8 @@ pub fn product(queue: &mut accelerator.queue[board.gpu], a: &lent[view[f16, 2], 
     uses device board.gpu, allocate, wait event, machine
 {
     let c = queue.allocate_view::[f16, 2]([a.extents[0], b.extents[1]])?;
-    let started = multiply.dispatch(queue, a: a, b: b, c: c) else e {
-        e.free();
-        return else Failed();
-    }
+    defer else { c.free(); }
+    let started = multiply.dispatch(queue, a: a, b: b, c: c)?;
     let done = started.wait(until: time.within(time.seconds(1)))?;
     return done.c;
 }

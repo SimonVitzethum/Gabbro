@@ -20,15 +20,11 @@ fn run() -> u32 else Failed {
     let mut queue = accelerator.open::[board.gpu](0, slots: 1, until: limit)?;
     defer { queue.close(limit); }
     let mut numbers = pages.allocate_slice::[u32](1024)?;
+    defer else { numbers.free(); }
     for i in 0 ..< numbers.len { numbers[i] = i as u32; }
-    let loan = lend numbers to board.gpu for .read_write else e {
-        e.value.free();
-        return else Failed();
-    }
-    let ticket = double.dispatch(&mut queue, xs: loan) else e {
-        e.free();
-        return else Failed();
-    }
+    let loan = lend numbers to board.gpu for .read_write?;
+    defer else { loan.free(); }
+    let ticket = double.dispatch(&mut queue, xs: loan)?;
     let done = ticket.wait(until: limit)?;
     let doubled = done.xs.take_back()?;
     let last = doubled[1023];

@@ -320,25 +320,23 @@ pub fn Packets.open(address: Address) -> Packets else SocketError uses allocate,
     return Packets(number: number, page: page, buffer: buffer);
 }
 
-pub fn Packets.send(self: &mut Packets, to: Address, bytes: &[]u8, until: deadline) -> unit else SocketError
-    uses wait event, ask host.system, of ready
+/// Hands the message to the system at once. One for which it has no room is lost, as on the way.
+pub fn Packets.send(self: &mut Packets, to: Address, bytes: &[]u8) -> unit else SocketError
+    uses ask host.system
+    costs 4000 + 32 * bytes.len
 {
     if bytes.len > LONGEST || bytes.len > self.buffer.len { return else .too_long; }
     self.buffer.write(0, bytes);
-    loop bounded 1 << 20 {
-        let size = put_address(&mut self.page, to);
-        calls.send(self.number, &self.buffer, bytes.len, 0, &self.page, size as u32) else e {
-            if e.cause != calls.AGAIN { return else error_of(e); }
-            ready.wait(self.number, ready.WRITABLE, &mut self.page, until)?;
-            continue;
-        }
-        return;
-    } else { return else .timeout(Timeout()); }
+    let size = put_address(&mut self.page, to);
+    calls.send(self.number, &self.buffer, bytes.len, &self.page, size as u32) else e {
+        if e.cause != calls.AGAIN { return else error_of(e); }
+    }
 }
 
-/// Appends the next message to `target` and tells who sent it, as far as the network can be believed.
-pub fn Packets.receive(self: &mut Packets, target: &mut List[u8], until: deadline) -> Address else SocketError
-    uses allocate, wait event, ask host.system, of ready
+/// Puts the next message at the beginning of `target` and tells who sent it, as far as the network can be believed.
+pub fn Packets.receive(self: &mut Packets, target: &mut []u8, until: deadline)
+    -> (length: usize, from: Address) else SocketError
+    uses wait event, ask host.system, of ready
 {
     loop bounded 1 << 20 {
         let count = calls.receive(self.number, &mut self.buffer, self.buffer.len, 0, &mut self.page) else e {
@@ -346,9 +344,22 @@ pub fn Packets.receive(self: &mut Packets, target: &mut List[u8], until: deadlin
             ready.wait(self.number, ready.READABLE, &mut self.page, until)?;
             continue;
         }
-        target.append(&self.buffer.bytes()[0 ..< count.min(self.buffer.len)])?;
-        return get_address(&self.page);
+        if count > target.len || count > self.buffer.len { return else .too_long; }
+        target[0 ..< count].copy_from(&self.buffer.bytes()[0 ..< count]);
+        return length: count, from: get_address(&self.page);
     } else { return else .timeout(Timeout()); }
+}
+
+/// Two owners of one address, so that one context receives while another one sends.
+pub fn Packets.split(self: Packets) -> (reader: Packets, writer: Packets) else Rejected[Packets]
+    uses allocate, ask host.system
+{
+    let page = pages.allocate(1) else { return else Rejected(value: self); }
+    defer else { page.free(); }
+    let buffer = pages.allocate(pages.needed(LONGEST).max(1)) else { return else Rejected(value: self); }
+    defer else { buffer.free(); }
+    let second = calls.twin(self.number) else { return else Rejected(value: self); }
+    return reader: self, writer: Packets(number: second, page: page, buffer: buffer);
 }
 
 pub fn Packets.close(self: Packets) uses ask host.system {

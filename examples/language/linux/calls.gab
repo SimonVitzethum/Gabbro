@@ -16,7 +16,7 @@ type SocketCall = fn(family: u32, kind: u32, variant: u32) -> u32 else host.Refu
 type ListenCall = fn(file: u32, waiting: u32) -> u32 else host.Refused;
 type AcceptCall = fn(file: u32, address: &mut pages, flags: u32) -> u32 else host.Refused;
 type OptionCall = fn(file: u32, level: u32, name: u32, value: &pages, count: u32) -> u32 else host.Refused;
-type SendCall = fn(file: u32, data: &pages, count: usize, flags: u32, address: &pages, size: u32) -> usize
+type SendCall = fn(file: u32, data: &pages, count: usize, address: &pages, size: u32) -> usize
     else host.Refused;
 type ReceiveCall = fn(file: u32, data: &mut pages, count: usize, flags: u32, address: &mut pages) -> usize
     else host.Refused;
