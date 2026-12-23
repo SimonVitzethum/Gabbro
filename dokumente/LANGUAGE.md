@@ -76,7 +76,7 @@ The checker is a computed function in Lean, `accepts`. It is a sequence of passe
 ranges; layouts; ownership and borrows; loops and measures; effects, lock order and waiting; clauses; handovers and
 races; labels; sessions; budgets and times; and the check of a platform description. A pass has a cost bound with a
 stated degree (PERFECT-MODEL §8.5), and for each refusal there is a program that shows it and one next to it that is
-accepted. The list of refusals is section 28 of SYNTAX.md.
+accepted. The list of refusals is section 27 of SYNTAX.md.
 
 ## 6. Code generation
 
