@@ -324,7 +324,7 @@ exactly once (6.4).
 | time, targets | 15, 21 | - | `time.timed_section` | `target.capability`, `instant`, `duration` | - |
 | start, spaces | 16.1, 16.2 | `boot.memory`, `boot.window`, `space`, `translation.stale` | `translation.table` | `boot.tables` | - |
 | processors, interrupts | 16.3, 16.4 | `interrupts.line` | `cpu.quiet`, `cpu.steady`, `cpu.fault`, `cpu.tally` | `interrupts.message_target`, `cpu.cpu_set` | `cpu.paused` |
-| threads, user programs, tracing | 16.5, 16.6, 16.8 | `execution`, `ended`, `counters.counter`, `debug.watchpoint` | `thread.fair_queue[N: usize]` | `user.state` | - |
+| threads, user programs, tracing | 16.5, 16.6, 16.8 | `execution`, `ended`, `counters.counter`, `debug.watchpoint` | `thread.fair_queue[N: usize]`, `thread.priority_queue[N: usize]` | `user.state` | - |
 | devices | 17 | `iommu.isolated[D: device_name]`, `iommu.attached[D: device_name]`, `window.region[L: register_layout, D: device_name]` | `register[T: register_value, A: register_access]` | - | - |
 | guests, loaded code | 18 | `guest.access`, `guest.machine`, `guest.processor`, `code.loaded[I: interface_name]`, `code.module[I: interface_name]` | `world.world` | - | - |
 | kernels | 19.1, 19.2 | `copying` | `offsets`, `appender[T: plain]`, `lane_id`, `group_id`, `grid_id`, `subgroup_id`, `rank` | - | `group_memory[T: zeroable, N: usize]` |
@@ -678,11 +678,16 @@ conversion belongs to the access. `size_of::[L]()` is the size.
 
 A layout may have generic parameters and use them in places and types; that nothing overlaps is decided once for all
 arguments of their types, as for the registers of `layout Bank[W: register_word, STEP: usize in 1 ..= 64]` at multiples
-of `STEP * size_of::[W]()`. A `register_word` has at least 8 bits. A field that is not aligned is read and written
-bytewise unless the target has unaligned access.
+of `STEP * size_of::[W]()`. A `register_word` has at least 8 bits.
 
-Bytes become a typed value in one way: `decode::[L](bytes) -> &L else Malformed` tests the length and the invariants of
-`L` and returns a view of the same bytes, without a copy. `bytes_of(&x)` is the opposite direction.
+**Alignment.** A layout may begin at any byte. So on a target without `.unaligned_access` each field of more than one
+byte is read and written bytewise. `@align(8)` before a layout says that it always begins at a multiple of 8; then its
+fields that lie at a multiple of their size are accessed at once on every target. A layout with a `register` or an
+`atomic` in it is aligned to the largest of its fields without being told.
+
+Bytes become a typed value in one way: `decode::[L](bytes) -> &L else Malformed` tests the length, the alignment if `L`
+has one, and the invariants of `L`, and returns a view of the same bytes, without a copy. `bytes_of(&x)` is the opposite
+direction.
 
 ### 6.7 Arrays and slices
 
@@ -1910,6 +1915,12 @@ used, so a value can never justify itself: on weakly ordered processors the comp
 behind the load, an accelerator waits for the value (section 26.2). With the capability `.atomic_double` an atomic holds
 two words as well, `atomic[[2]u64]`. A loop that waits by loads is bounded (section 9.3), or uses `wait_while`.
 
+**One instruction.** Each of these operations is one instruction, so it ends after a number of steps that nobody else
+changes. Where a target lacks it, an ability is missing: `.atomic_bits` for the result of `fetch_and`, `fetch_or` and
+`fetch_xor`, `.atomic_min` for that of `fetch_min` and `fetch_max`, `.atomic_exchange` for `compare_exchange`. The form
+is refused there [`capability-missing`], and the program says itself how often it tries, with `compare_exchange_weak` in
+a loop with `bounded`. Without a use of the result, and for `fetch_add`, `swap` and single bits, every target has one.
+
 **One width.** What an atomic does while an access of another width touches a part of it, vendors leave open. So a place
 that is atomic is accessed as a whole, at one width, for as long as the memory has its type [`atomic-width`]: it lies at
 a multiple of its size, `T` is no `wire` where it contains an `atomic`, so `bytes_of`, `as_layout`, `as_slice` and
@@ -1932,6 +1943,9 @@ pub fn atomic.exchange_take[V: type](self: &Self, expected: T, value: T, place: 
 /// contexts, so `fetch_add` on a float is refused under `deterministic` [`approximate-result`].
 pub fn atomic.fetch_add(self: &Self, value: T, o: order) -> T;
 // also: swap, fetch_sub, fetch_and, fetch_or, fetch_xor, fetch_min, fetch_max
+/// Bit `n` before, which is 1 or 0 after it; one instruction on every target.
+pub fn atomic.set_bit[T: integer](self: &Self, n: u32, o: order) -> bool requires (n as usize) < 8 * size_of::[T]();
+// also: clear_bit
 /// Sleeps while the atomic holds `value`; `wake` wakes up to `count` sleepers.
 pub fn atomic.wait_while(self: &Self, value: T, until: instant) -> unit else Timeout uses wait event;
 pub fn atomic.wake(self: &Self, count: usize) costs 32 + 160 * count;
@@ -2315,7 +2329,7 @@ none of them; the description names them in `library: library_calls(...)`:
 |---|---|
 | `start_thread`, `end_thread` | an entry `on worker`, a pool of `workers` |
 | `sleep`, `wake` | `locked`, `locked_groups`, `wait_while`, `wait` of a worker or task, `sleep_until`, `parallel` |
-| `clock` | `time.now`, and so `time.within`, `time.passed` and `time.limit`: a call of the system each time, some hundred instructions; a wait with `until:` hands the time over and reads no clock itself |
+| `clock` | `time.now`, and so `time.within`, `time.passed` and `time.limit`: where the description of the platform names a counter (section 21), one read of it and a multiplication, else a call of the system each time, some hundred instructions; the source is the same. A wait with `until:` hands the time over and reads no clock itself |
 | `date` | `time.date` |
 | `random` | `std.random` in a program without a source of its own; the keys that `std.crypto` makes |
 | `end_program` | every program: the end of its entry `on start` |
@@ -3539,13 +3553,25 @@ the program, `declare threads: driver[thread.Scheduler](queues);`, where `queues
 place, `next` gives the one to run. `holds(p, n)` says that place `p` holds the thread with number `n`, and `ahead(p)`
 how many calls of `next` come before it. The clauses follow one thread: `add` neither moves nor delays a waiting one,
 `next` returns it or brings it nearer. So every ready thread is resumed after a number of calls that was fixed when it
-came in.
+came in: this scheduler is *fair*.
 
 A further function of the module that takes `&mut S`, to remove a thread for instance, carries the clause of `add` for
-every other thread. A stack instead of a queue is refused, and so is strict priority, under which later threads overtake
-without limit; weights, shares and priorities that rise by waiting are free. Work that must come first is a periodic
-entry with a deadline (section 15) or an interrupt. `thread.fair_queue[N]` is a ready implementation with priorities
-that rise by waiting; [kernel/threads.gab](../examples/language/kernel/threads.gab) is another.
+every other thread. A stack instead of a queue is refused, and so are fixed priorities, under which later threads
+overtake without limit; weights, shares and priorities that rise by waiting are free. `thread.fair_queue[N]` is a ready
+implementation with priorities that rise by waiting; [kernel/threads.gab](../examples/language/kernel/threads.gab) is
+another.
+
+**Fixed priorities** are the other interface, `declare threads: driver[thread.PriorityScheduler](queues);`. It promises
+one thing: `next` gives the ready thread of the highest priority, and among equals the one that came first. A thread
+below is promised nothing; that it never runs is what the program says by its priorities, and no error. Two rules keep
+others from waiting on it without an end:
+
+- Who holds a `locked` value or is joined by `wait` *inherits* the highest priority of those that wait for it, until it
+  releases or ends; the library moves it by `raise`. A section of readers is not interrupted by another thread.
+- Every other wait has a deadline here, also in entries that are `endless`, else it is refused [`deadline-missing`].
+
+A `static` names one of the two interfaces, so a program has fair threads or fixed priorities. In both, work that must
+be done by a certain time is a periodic entry with a deadline (section 15) or an interrupt.
 
 **Threads without a kernel.** The same values serve user-space fibres: `fiber.switch::[then](next)` and
 `fiber.finish::[then](next)` in a context of a hosted program. A fibre may continue in another context.
@@ -3566,11 +3592,30 @@ pub interface Scheduler {
         && self.ahead(P) < old(self.ahead(P));
 }
 pub fn is(x: &optional[own[execution]], number: u64) -> bool {
-    match x {
-        .some(t) => { return t.number == number; }
-        .none => { return false; }
-    }
+    let .some(t) = x else { return false; }
+    return t.number == number;
 }
+/// A thread has priority 0 until this; a greater number comes first.
+pub fn execution.set_priority(self: &mut own[execution], priority: u8);
+@field pub fn execution.priority(self: &execution) -> u8;
+pub interface PriorityScheduler {
+    /// The highest priority that waits, plus 1; 0 where none does.
+    fn highest(self: &Self) -> usize;
+    fn add(self: &mut Self, thread: own[execution]) -> unit else Rejected[own[execution]]
+        ensures self.highest() == old(self.highest()).max(old(thread.priority) as usize + 1)
+        ensures else self.highest() == old(self.highest());
+    fn next(self: &mut Self) -> optional[own[execution]]
+        ensures thread.level_of(&result) == old(self.highest()) && self.highest() <= old(self.highest());
+    /// Gives the waiting thread `number` at least this priority, behind those that have it.
+    fn raise(self: &mut Self, number: u64, priority: u8)
+        ensures self.highest() >= old(self.highest())
+        ensures self.highest() <= old(self.highest()).max(priority as usize + 1);
+}
+pub fn level_of(x: &optional[own[execution]]) -> usize {
+    let .some(t) = x else { return 0; }
+    return t.priority as usize + 1;
+}
+pub fn priority_queue_empty[N: usize]() -> priority_queue[N];  // Implements it for `N` threads
 pub fn fair_queue_empty[N: usize]() -> fair_queue[N];
 implement[N: usize] Scheduler for fair_queue[N] {
     fn holds(self: &Self, place: usize, number: u64) -> bool;
@@ -5463,6 +5508,7 @@ no other instruction depends on it; the checker reads it, the compiler erases it
 | `compare_exchange`, `fetch_...` | one access that reads and writes | X2 |
 | `locked`, `spin_locked`, `lock()` | `lock`, `unlock` with rank from `after`; `declare holdlimit` | core; preemption and interrupts X6 |
 | `try_lock`, `lock_until`, `rw_locked`, arrays of locks | lock instructions with status, mode and register name | X8 |
+| `queue.chain` | one cell for each processor with the first block of a list | X29 |
 | `lock_when`, `wait_while`, `wake`; `published`, `readers.enter` | sleep and wake on a word; a grace period | X7; X9 |
 | `on start`, `on worker`, `start`, `wait` | `declare entry`, `declare domain`, `spawn st c d`, `join`, `stop`; a refused start is `st = 0` | core |
 | `per_context`; tasks, deques | a cell per context, whose guard is a check only; library code | core; library, with X2 and X7 |
@@ -5531,6 +5577,7 @@ The extensions, in the order in which they are worth having:
 | X24 | entries of a translation | the states empty, present, lent and leaving; each processor keeps an entry until it confirms, and an access by an old one is an event | mappers, code that is made executable |
 | X25 | the clock frequency | the row `dataIndependent` speaks of cycles alone; a new row `fixedFrequency` says that a cycle takes one time. Constant time is stated over cycles with the first row, and over seconds with both | programs with a label whose program file opens the channel; until then [`not-in-model`] |
 | X28 | open channels of the processor | the row `dataIndependent` in three, `instructionTime`, `storeBypass`, `valuePrefetch`, each selected or declared open; constant time is stated without what an open one shows | programs with a label on a target that closes one of the three neither itself nor by software; until then [`not-in-model`] |
+| X29 | lists that are handed over | a cell that holds the first block of a list: one `swap` hands over this block and all that its owners reach, and an exchange with a new first block gives that block the old ones | `queue.chain`; until then [`not-in-model`] |
 | X26 | levels of interrupts | a mask with a level; delivery inside a handler of a lower level; a lock of level `.interrupt` raises the mask to the highest; time bounds count the handlers above | `nested: true`, `deadline:` of a handler; until then [`not-in-model`] |
 | X27 | parts that come, go or fail | a node with its own limit that appears and leaves when nothing of it is in use; an access that ends in the event *memory lost* for the holder of the page; an ability that holds on a set of processors | the first four rows of section 16.12 |
 | X20 | released loan | `grant` and `share` with the mark `released`, admitted where the context has a declared release for this holder | labelled memory for a device (13.2) |
@@ -5589,6 +5636,7 @@ catalogue in `core/Core/Trusted/Platform/Hardware.lean`; it is selected by `need
 
 | Capability | Kind | Meaning or row |
 |---|---|---|
+| `.atomic_exchange`, `.atomic_bits`, `.atomic_min` | ability | one instruction for the operation (section 11.3); on x86-64 the first, on AArch64, a target from version 8.1 on, all, on RISC-V the last two and, with `Zacas`, the first |
 | `.atomic_double`, `.unaligned_access`, `.registers_wait` | ability | update of two words; any alignment for plain accesses; a processor can sleep until a word changes |
 | `.float16`, `.float64` (accelerators), `.bfloat16` | ability | the type exists |
 | `.address_tags`, `.global_pages`, `.large_pages`, `.device_large_pages`, `.execute_only` | ability | translation; all but the last change speed only |
@@ -5654,9 +5702,10 @@ There is no assembly in Gabbro and no intrinsic of a compiler. These tasks have 
   and the way of a picture to a screen, which is a driver or a party that gets the image as a loan.
 - *A group that waits for another group*, as the fastest scans do: groups need not run at the same time.
 - *Units that search for rays*: what they find at an edge has no common rule. A kernel walks a tree in memory.
-- *Strict priority among threads*, as the real-time classes of POSIX: later threads could overtake for ever (section
-  16.5). *Queues for one kind of work, or with a priority*: the device orders them. *One loan for `.read` to devices of
-  different roles*: each gets its own, or a copy.
+- *Lists that several contexts change without a lock*: `queue.chain` and `published` are the two shapes, everything else
+  takes a lock. *Fair threads and fixed priorities in one program* (section 16.5). *Queues for one kind of work, or with
+  a priority*: the device orders them. *One loan for `.read` to devices of different roles*: each gets its own, or a
+  copy.
 - *Protection keys* of pages: a right is held by a type, not by a register. *Targets with addresses of 32 bits*, or with
   protected ranges in place of pages: no rule of the language fixes a width, but the table of architectures has only
   three of 64 bits.
@@ -5701,12 +5750,14 @@ duration rows of the target bound (section 15). The build report names each plac
 |---|---|---|
 | an atomic, `lock`, a handover | barriers and ordered instructions for the order it has | on strongly ordered processors, but for `.sequential` |
 | a `.relaxed` load whose result is used | a branch that is never taken; on an accelerator the wait for the value before the next store | on x86-64 |
+| a field of a layout in the byte order that the processor does not have | one to five instructions that turn the bytes | where the orders agree |
+| a field of more than one byte in a layout without `@align` (section 6.6) | an access for each byte | with `.unaligned_access` |
 | `/`, `%`, `sqrt` | a routine of 10 to 40 instructions for whole numbers in vectors and for all numbers on accelerators, several times as many there for 64 bits | for single numbers on processors; with `flushed` |
 | `min`, `max` of floats, which give the number beside a NaN and order `-0.0` before `0.0` | up to four instructions | where one instruction has this rule |
 | `f32` on accelerators | code of several steps for each operation | with `.float32_subnormals`; with `flushed` |
 | a float seen as bits under the policy `deterministic` | a comparison and a selection | on processors with a single NaN; without the policy |
 | `load_grouped`, `matrix.load` | bringing the tile into the order of the unit | where the unit takes rows as they lie |
-| `time.now` and what reads the clock, in a hosted program | a call of the system | in a kernel; in a wait with `until:` |
+| `time.now` and what reads the clock, in a hosted program | a call of the system; where the platform names a counter, one read of it and a multiplication | in a kernel; in a wait with `until:` |
 | `start`, `read`, `before_device` | the barrier towards the device | where stores and device accesses stay in order, but not for memory whose stores are combined |
 | `lend`, `take_back`, `free`, `split` | cleaning and invalidation of caches, the confirmation of all processors, as the bound in section 10.5 says | for coherent devices; after an entry was only added; where one instruction reaches all processors, or the space was active on this one only |
 | `activate` | invalidation of the old translations | where address spaces have tags |
