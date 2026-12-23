@@ -1,14 +1,15 @@
-// A heap of the program: objects of one size class are cut from whole pages, freed blocks form a list inside
-// themselves, larger objects take whole pages without asking the provider.
+// A heap for many small objects. A program takes it with one line,
+//     declare heap: driver[memory.Provider](slabs.blocks);
+// and none of its allocations changes: objects of one size class are cut from whole pages, freed blocks form a list
+// inside themselves, larger objects take whole pages without asking the provider.
 //
 // A block that was handed out twice cannot be written, because its owner exists once. The compiler passes sizes that
 // fit has rounded, a constant for each type, so a block comes back with the size it left with and nothing is stored
 // beside an object. That a list holds only blocks of its class is an invariant, decided and erased. An allocation
 // costs one lock and four accesses. The lock is of level .interrupt, so memory is freed under any other lock.
+// Whole pages that were cut stay with the heap.
 
 use std.memory, std.pages;
-
-declare heap: driver[memory.Provider](slabs);
 
 const CLASSES: usize = 7;
 const LARGEST: usize = 2048;
@@ -26,7 +27,8 @@ record Lists {
 
 pub record Slabs { lists: spin_locked[Lists, .interrupt]; }
 
-pub static slabs: Slabs = Slabs(lists: spin_locked.new(Lists(first: [.none; CLASSES])));
+/// The one heap of the program.
+pub static blocks: Slabs = Slabs(lists: spin_locked.new(Lists(first: [.none; CLASSES])));
 
 fn fits(list: &optional[own[FreeBlock, .block]], size: usize) -> bool {
     let .some(b) = list else { return true; }
