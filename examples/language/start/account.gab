@@ -1,0 +1,25 @@
+// Step 6: clauses. The checker decides each of them, and none is left in the program.
+
+pub record Account {
+    pub balance: u64;
+    pub limit: u64;
+    invariant balance <= limit;
+}
+
+pub fn Account.pay_in(self: &mut Account, amount: u64) -> unit else Full
+    ensures self.balance == old(self.balance) + amount
+    ensures else self.balance == old(self.balance)
+{
+    if amount > self.limit - self.balance { return else Full(); }
+    self.balance += amount;
+}
+
+/// The caller tests first; a call for which `amount` may be too large is refused.
+pub fn Account.pay_out(self: &mut Account, amount: u64)
+    requires amount <= self.balance
+    ensures self.balance == old(self.balance) - amount
+{
+    self.balance -= amount;
+}
+
+pub record Full;

@@ -1,0 +1,32 @@
+// Step 4: a module with an interface, a function for every type that has it, and a value that a user cannot build.
+
+pub interface Weighed { fn weight(self: &Self) -> u32; }
+
+pub record Stone { pub grams: u32; }
+
+implement Weighed for Stone { fn weight(self: &Self) -> u32 { return self.grams; } }
+
+/// `items` is private, so other modules change it only by the functions below.
+pub record Box[T: Weighed, N: usize] { items: [N]optional[T]; }
+
+pub fn Box.new() -> Self { return Box(items: [.none; N]); }
+
+/// Gives back what lay at the place before.
+pub fn Box.put(self: &mut Self, place: usize, item: T) -> optional[T]
+    requires place < N
+{
+    return self.items[place].replace(.some(value: item));
+}
+
+pub fn Box.weight(self: &Self) -> u32 {
+    let mut sum: u32 = 0;
+    for item in &self.items {
+        match item {
+            .some(value) => { sum +|= value.weight(); }
+            .none => { }
+        }
+    }
+    return sum;
+}
+
+pub fn heavier[T: Weighed](a: &T, b: &T) -> bool { return a.weight() > b.weight(); }

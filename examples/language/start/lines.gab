@@ -1,0 +1,30 @@
+// Step 7: a program under a system. It counts the lines of the file that its first argument names.
+
+use std.files, std.files.File, std.host, std.list.List, std.text;
+
+declare app: domain(level: .public, memory: 1 << 20);
+
+const LONGEST: usize = 4096;
+
+fn main(handoff: host.handoff) -> u8 on start(domain: app) {
+    if handoff.count() < 2 { return 2; }
+    count_lines(handoff.argument(1)) else { return 1; }
+    return 0;
+}
+
+fn count_lines(name: &[]u8) -> unit else Failed {
+    let mut file = File.open(name, .read)?;
+    defer { file.close() else { } }
+    let mut line = List.create::[u8](LONGEST)?;
+    defer { line.free(); }
+    let mut lines: u64 = 0;
+    loop bounded 1 << 30 {
+        line.clear();
+        if !file.read_line(&mut line, most: LONGEST)? { break; }
+        lines +%= 1;
+    } else { return else Failed(); }
+    line.clear();
+    text.append_integer(&mut line, lines)?;
+    line.append("\n")?;
+    files.print(line.items())?;
+}
