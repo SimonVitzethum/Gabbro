@@ -144,7 +144,10 @@ theorem site_one (hh : h ≠ [])
     have one : ∀ l : KLine, (lineSites l.text).length ≤ 1 := fun l => by
       rw [lineSites_form (ρ := id)]
       cases l with
-      | atom b => cases b <;> first | exact Nat.le_refl 1 | exact Nat.zero_le 1
+      | atom b => cases b with
+        | more x on => exact (x.off on).elim
+        | allocS | free | send | ask | assert => exact Nat.le_refl 1
+        | _ => exact Nat.zero_le 1
       | _ => exact Nat.zero_le 1
     obtain ⟨m, l, e, h1, h2, h3⟩ := count_all one hs
     cases l with

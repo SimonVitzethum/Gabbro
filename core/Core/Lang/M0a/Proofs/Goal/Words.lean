@@ -310,6 +310,7 @@ theorem Body.low_words {num : Name → Nat} (hn : ∀ x, num x < wordBound) {g :
     split
     · exact trivial
     · exact assertAll_words (measureEnd_words hm (test_words (k := .done) hc trivial)) hi
+  | more f on => exact (f.off on).elim
   | assert c k ih =>
     intro p ws h vs n
     obtain ⟨_, h1, h⟩ := bind_ok h

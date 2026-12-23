@@ -38,7 +38,7 @@ theorem Prog.mem_reach : .sends 0 ((List.range p.links.length).map (· + 1)) ∈
   have h : ∀ l ∈ [HLine.sends 0 ((List.range (p.links.map fun l => p.partyNumber l.party).length).map (· + 1)),
       .asks 0 p.questionNumbers], l ∈ p.headLines := fun l hl => by
     rw [Prog.headLines, headerLines_eq]
-    exact List.mem_append_left _ (List.mem_append_right _ hl)
+    exact List.mem_append_right _ hl
   have h1 := mem_declLines (h _ List.mem_cons_self) rfl
   have h2 := mem_declLines (h _ (List.mem_cons_of_mem _ List.mem_cons_self)) rfl
   rw [List.length_map] at h1
@@ -48,13 +48,13 @@ theorem Prog.mem_reach : .sends 0 ((List.range p.links.length).map (· + 1)) ∈
 theorem Prog.mem_domain {c : Nat} (h : 1 ≤ c ∧ c ≤ p.parties.length) : .domain c c ∈ declLines p.text := by
   refine mem_declLines (l := .domain c c) ?_ rfl
   rw [Prog.headLines, headerLines_eq]
-  refine List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _
-    (List.mem_flatMap.mpr ⟨c, numbers_mem h, List.mem_cons_of_mem _ List.mem_cons_self⟩))))
+  refine List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _
+    (List.mem_flatMap.mpr ⟨c, numbers_mem h, List.mem_cons_of_mem _ List.mem_cons_self⟩)))
 
 section rows
 
-variable {limit parties : Nat} {links questions cs : List Nat} {last c : Nat} {text : String}
-  (cls : Headed limit parties links questions last text)
+variable {limit parties : Nat} {links questions cs : List Nat} {c : Nat} {text : String}
+  (cls : Headed limit parties links questions text)
 include cls
 
 theorem Headed.recover (w : Nat → Nat) : (Decl.ofText text).recover w = true :=

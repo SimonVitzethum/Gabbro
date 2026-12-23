@@ -92,7 +92,9 @@ theorem KCode.Leaves.app {b : KCode} : ∀ {a : KCode}, a.Leaves P → b.Leaves 
 theorem KCode.Soft.leaves (hn : ∀ r, n ≤ r → ¬ P r) : ∀ {k : KCode}, k.Soft n → k.Leaves P
   | .done, _ => trivial
   | .set .., h => ⟨hn _ h.1, h.2.leaves hn⟩
-  | .atom a _, h => ⟨by cases a <;> first | exact trivial | exact hn _ h.1 | exact h.1.elim, h.2.leaves hn⟩
+  | .atom a _, h => ⟨by
+      cases a <;> first | exact (Extra.off _ (by assumption)).elim | exact trivial | exact hn _ h.1 |
+        exact h.1.elim, h.2.leaves hn⟩
   | .cond .., h | .loop .., h => ⟨h.1.leaves hn, h.2.leaves hn⟩
   | .alt .., h => ⟨h.1.leaves hn, h.2.1.leaves hn, h.2.2.leaves hn⟩
 

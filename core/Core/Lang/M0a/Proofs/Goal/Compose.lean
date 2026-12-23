@@ -26,7 +26,7 @@ theorem model_unwired {ps : List String} {w : Wiring} (hp : ∀ p ∈ ps, M.acce
   have h3 : M.accepts (ps.getD l.a "") := by
     rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h1]
     exact hp _ (List.getElem_mem h1)
-  obtain ⟨_, _, _, _, _, hc⟩ := model_headed M ha h3
+  obtain ⟨_, _, _, _, hc⟩ := model_headed M ha h3
   exact nomatch (hc.session l.ch₁).symm.trans h2
 
 theorem goal_compose :

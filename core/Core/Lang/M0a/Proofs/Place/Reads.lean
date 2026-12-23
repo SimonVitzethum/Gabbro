@@ -148,7 +148,9 @@ theorem lineReads_core {i : Nat} (hi : h.length ≤ i) {f : LineForm}
   have hb : ∀ a b : Bool, a = true → b = true → (a && b) = true := by rintro _ _ rfl rfl; rfl
   cases l with
   | set r e => exact hs
-  | atom a => cases a <;> exact hs
+  | atom a => cases a with
+    | more x on => exact (x.off on).elim
+    | _ => exact hs
   | ifL r => exact hb _ _ hall hs
   | elseL => exact hb _ _ hall hs
   | whileL r => exact hb _ _ hall hs
@@ -187,7 +189,9 @@ theorem namesRead_form (l : KLine) : namesRead l.form = true := by
       | elseL => cases ho
       | endL => cases ho
       | atom a =>
-        cases a <;>
+        cases a
+        case more => exact (Extra.off _ (by assumption)).elim
+        all_goals
         simp only [KLine.form, lineOperands, Atom.stmt, stmtOperands, Option.toList, List.append_nil, List.mem_cons,
           List.not_mem_nil, or_false] at ho
         all_goals first

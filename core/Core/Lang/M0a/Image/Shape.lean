@@ -178,6 +178,7 @@ def Atom.image (size : Nat → Nat) (m : Option S.SOp) : Atom → Nat → SCode
   | .payload x m', _ => payloadI x m'
   | .assert r, _ => assertI r
   | .stop, l => stopI m l
+  | .more x h, _ => absurd h x.off
 
 /-- Go to `t` where register `r` of the text is zero. -/
 def testI (r t : Nat) : SCode := plain [getI .rax r, .cmp .rax .r8, .jcc .e t]

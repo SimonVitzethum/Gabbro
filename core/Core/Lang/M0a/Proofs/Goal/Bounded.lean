@@ -53,7 +53,7 @@ theorem maxRegNum_core {h : List HLine} (hh : h ≠ []) (k : KCode) : maxRegNum 
       rfl
     · obtain ⟨l, _, rfl⟩ := List.mem_map.mp hf
       cases l with
-      | atom a => cases a <;> rfl
+      | atom a => cases a <;> first | exact (Extra.off _ (by assumption)).elim | rfl
       | _ => rfl
   rw [maxRegNum, this]
   rfl
@@ -91,6 +91,7 @@ theorem atom_bounded {ρ : Nat → Reg} (hρ : ∀ r, ρ r < 2 ^ 64) {a : Atom} 
   have h0 : 0 < 2 ^ 64 := lit_zero
   have h1 : 1 < 2 ^ 64 := lit_one
   cases a with
+  | more x on => exact (x.off on).elim
   | load => exact ⟨hρ _, hρ _, hρ _, h0, h1⟩
   | store => exact ⟨hρ _, hρ _, hρ _, h0, h1, nofun⟩
   | allocS => exact ⟨hρ _, hρ _, hρ _, h0, Nat.zero_le _, h0, fun _ _ _ hl => by cases hl; exact ⟨h0, h1⟩⟩

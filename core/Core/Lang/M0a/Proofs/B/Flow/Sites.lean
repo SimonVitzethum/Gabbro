@@ -29,7 +29,10 @@ def KLine.names : KLine → Option Effect
   | .atom a => (a.instr id).names
   | _ => none
 
-theorem Atom.names_instr (a : Atom) (ρ : Nat → Reg) : (a.instr ρ).names = (a.instr id).names := by cases a <;> rfl
+theorem Atom.names_instr (a : Atom) (ρ : Nat → Reg) : (a.instr ρ).names = (a.instr id).names := by
+  cases a
+  case more => exact (Extra.off _ (by assumption)).elim
+  all_goals rfl
 
 theorem names_expr (ρ : Nat → Reg) (e : KExpr) : ∀ d t, ∀ i ∈ e.instrs ρ d t, i.names = none := by
   induction e with
@@ -46,7 +49,9 @@ theorem names_expr (ρ : Nat → Reg) (e : KExpr) : ∀ d t, ∀ i ∈ e.instrs 
 /-! ### The words -/
 
 theorem effects_atom (a : Atom) : ∃ w ws, a.words = w :: ws ∧ effectsOfWord w = (a.instr id).names.toList := by
-  cases a <;> refine ⟨_, _, rfl, ?_⟩ <;>
+  cases a
+  case more => exact (Extra.off _ (by assumption)).elim
+  all_goals refine ⟨_, _, rfl, ?_⟩ <;>
   simp only [effectsOfWord, List.foldl_cons, List.foldl_nil, beq_iff_eq, String.reduceToList, List.cons.injEq,
     Char.reduceEq, List.cons_ne_nil, List.nil_eq, reduceCtorEq, and_false, false_and, and_true, true_and,
     ↓reduceIte] <;> rfl

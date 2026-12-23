@@ -106,25 +106,25 @@ variable {p : String} {h : Hw} (hp : M.accepts p = true) (hh : M.rowsHold p h)
 include ha hp
 
 theorem model_qlabel (q : Nat) : (M.decl p).qlabel q = 0 := by
-  obtain ⟨_, _, _, _, _, cls⟩ := model_headed M ha hp
+  obtain ⟨_, _, _, _, cls⟩ := model_headed M ha hp
   exact cls.label q
 
 theorem model_clearance (c : Nat) : (M.decl p).clearance c = 0 := by
-  obtain ⟨_, _, _, _, _, cls⟩ := model_headed M ha hp
+  obtain ⟨_, _, _, _, cls⟩ := model_headed M ha hp
   exact cls.clearance c
 
 theorem model_weights (q : Nat) (ws : List Nat) (h : (M.decl p).random q = ws) (hn : ws ≠ []) : 0 < ws.sum := by
-  obtain ⟨_, _, _, _, _, cls⟩ := model_headed M ha hp
+  obtain ⟨_, _, _, _, cls⟩ := model_headed M ha hp
   exact absurd (h.symm.trans (cls.random q)) hn
 
 theorem model_within (es : List (Option CEv)) : WithinEnvelope (M.decl p) es := by
-  obtain ⟨_, _, _, _, _, cls⟩ := model_headed M ha hp
+  obtain ⟨_, _, _, _, cls⟩ := model_headed M ha hp
   exact fun k pt hf => absurd (hf.symm.trans cls.faults) (Option.some_ne_none _)
 
 include hh
 
 theorem model_reveals (c : Nat) : h.reveals c = 0 := by
-  obtain ⟨_, _, _, _, _, cls⟩ := model_headed M ha hp
+  obtain ⟨_, _, _, _, cls⟩ := model_headed M ha hp
   rw [hh.2.2.2.2.1, show (M.decl p).reveal = fun _ => 0 from cls.reveal]
 
 theorem model_noRestore : h.noRestore = true := hh.1 27 (goal_row27 M ha p hp)
@@ -220,7 +220,7 @@ theorem goal_secureFree : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFault
       h.freshRandom ℓ (M.initDom p) := by
   intro p h hp hh hcpu ℓ s ctl ua t0 img ua0 hs hd hdr hctl _
   have hl := fun q => model_qlabel M ha hp q
-  obtain ⟨_, _, _, _, _, cls⟩ := model_headed M ha hp
+  obtain ⟨_, _, _, _, cls⟩ := model_headed M ha hp
   have hsafe := fun {es v} (hr : ReachesBy (M.step p h) ⟨s, ctl, ua, []⟩ es v) =>
     (hAf p h hp hh hcpu s ctl ua hs hd hdr hctl hr (model_within M ha hp _)).1.memorySafe
   refine ⟨fun _ => ⟨secureA_of M ha he hp hh, secureB_of M ha he hp hh (E := fun h => M.execsBFrom p h t0 img ua0)

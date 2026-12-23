@@ -120,6 +120,7 @@ theorem low_leaves (h0 : ¬ P 0) : ∀ (b : Body) {vs : Homes} {n : Nat}, vs.Cle
       · exact hl'
       · dsimp only
         omega
+  | more f on => exact (f.off on).elim
   | assert c k ih => exact fun hv hn => test_leaves hn c (Nat.le_refl _) ⟨trivial, ih hv (up (Nat.le_succ _) hn)⟩
 
 /-- The lines of a block whose last statement never lets the control pass never come to their end. -/
@@ -156,6 +157,7 @@ theorem low_never : ∀ (b : Body) {vs : Homes} {n : Nat}, b.ends = true → (b.
     show (assertAll _ _ _ _).Never
     rw [assertAll_app]
     exact (test (ih h).loop).app _
+  | more f on => exact (f.off on).elim
   | assert c k ih => exact fun h => test (ih h).atom
 
 theorem more_stops (r : Nat) {k : KCode} (hk : k.Stops) : ∀ cs, (testMore vs r k cs).Stops
@@ -218,6 +220,7 @@ theorem low_stops : ∀ (b : Body) {vs : Homes} {n : Nat}, vs.Below n → (0 < n
   | letLoad x mu a e k ih =>
     exact fun hv _ => ih (up hv (Nat.le_add_right _ 2) fun c hc => by
       rw [List.mem_singleton.mp hc]; exact Nat.lt_succ_self _) (.inl (Nat.succ_pos _))
+  | more f on => exact (f.off on).elim
   | setLoad x a e k ih | assert c k ih =>
     exact fun hv _ => by
       first

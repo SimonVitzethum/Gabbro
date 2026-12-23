@@ -44,7 +44,7 @@ include he
 theorem portableA {p : String} {h h' : Hw} (hp : M.accepts p) (W : Port.SameWorld h h') :
     ∀ x, M.execsA p h x → ∃ y, M.execsA p h' y ∧ SameThreads Ev.untimed x y := by
   rintro _ ⟨es, u, h1, rfl⟩
-  obtain ⟨_, _, _, _, _, hc⟩ := model_headed M ha hp
+  obtain ⟨_, _, _, _, hc⟩ := model_headed M ha hp
   obtain ⟨es', u', h2, h3⟩ := Port.port_run W (fun _ _ => model_instr M ha he hp) hc.random h1
     (Port.ButClock.refl _) rfl (evs := []) (evs' := []) fun _ => rfl
   exact ⟨_, ⟨es', u', h2, rfl⟩, Port.sameThreads_ofList h3⟩
@@ -53,7 +53,7 @@ theorem portableA {p : String} {h h' : Hw} (hp : M.accepts p) (W : Port.SameWorl
 theorem portableB {p : String} {h h' : Hw} (hp : M.accepts p) (hh : M.rowsHold p h) (W : Port.SameWorld h h') :
     ∀ x, M.execsB p h x → ∃ y, M.execsB p h' y ∧ SameThreads Ev.untimed x y := by
   rintro x ⟨X, k1, k2, -, k3, -, k4, -, k5, k6⟩
-  obtain ⟨_, _, _, _, _, hc⟩ := model_headed M ha hp
+  obtain ⟨_, _, _, _, hc⟩ := model_headed M ha hp
   obtain ⟨y, f, g, P, Y⟩ := Port.port_execution W (model_noFaults M ha hp hh) (fun _ _ => model_instr M ha he hp)
     hc.device (k1.trans hc.durable) X
   refine ⟨y, ⟨Y, P.dury.trans hc.durable.symm, fun i c m he => k2 _ c m (P.recv_of he),

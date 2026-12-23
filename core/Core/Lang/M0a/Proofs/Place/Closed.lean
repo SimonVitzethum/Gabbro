@@ -80,6 +80,7 @@ theorem expr_within (ρ : Nat → Reg) (e : KExpr) : ∀ d t a,
 theorem atom_within (ρ : Nat → Reg) (s : Atom) (a : Nat) (l : Option Nat) : Within a (a + 1) a (s.instr ρ, l) := by
   cases s with
   | stop => intro q hq; cases hq
+  | more x on => exact (x.off on).elim
   | _ => exact within_next rfl (Nat.le_succ a) (Nat.le_refl _)
 
 theorem within_jump {lo hi b t : Nat} {l : Option Nat} (h1 : lo ≤ t) (h2 : t ≤ hi) : Within lo hi b (.jump t, l) := by

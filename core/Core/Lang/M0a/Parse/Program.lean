@@ -1,6 +1,6 @@
 module
 
-public import Core.Lang.M0a.ParseExpr
+public import Core.Lang.M0a.Parse.Forms
 
 /-
   The parser of statements, declarations and the whole text. It reads every statement as the form it is, so the result
@@ -120,7 +120,9 @@ def pStatements : Nat → Parser Body
       | _ => do
         let (_, ts') ← takeMark ";" ts
         pure (none, ts')
-    let f ← letForm x mu t (← r.right) h
+    let f ← match mu, t, letMore x r h with
+      | false, none, some f => f
+      | _, _, _ => do letForm x mu t (← r.right) h
     let (k, ts) ← pStatements n ts
     return (f k, ts)
   | n + 1, .key "assert" :: ts => do
@@ -141,6 +143,17 @@ def pStatements : Nat → Parser Body
     | _ => do
       let (k, ts) ← pStatements n ts
       return (.ite c t k, ts)
+  | n + 1, .key "with" :: ts => do
+    let (g, ts) ← takeName ts
+    let (_, ts) ← takeMark "=" ts
+    let ((f, xs), ts) ← pWith ts
+    let (b, ts) ← pBlock n ts
+    let (e, ts) ← match ts with
+      | .key "else" :: ts' => pBlock n ts'
+      | _ => pure (.done, ts)
+    let f ← formOf f (g :: xs) [] b e
+    let (k, ts) ← pStatements n ts
+    return (f k, ts)
   | n + 1, .key "while" :: ts => do
     let (c, ts) ← pExpr n ts
     let c ← c.cond
@@ -159,7 +172,7 @@ def pStatements : Nat → Parser Body
         let f ← setForm l r
         pure (f, ts')
       | _ => do
-        let f ← callForm l
+        let f ← (callMore l).getD (callForm l)
         pure (f, ts)
     let (_, ts) ← takeMark ";" ts
     let (k, ts) ← pStatements n ts
@@ -197,6 +210,7 @@ structure Header where
   domains : List (Name × Nat) := []
   parties : List Name := []
   links : List Link := []
+  items : List Item := []
 
 /-- The arguments of `level: .public`. -/
 def isPublic : Option Name × Raw → Bool
@@ -242,7 +256,12 @@ def pFile : Nat → Bool → Header → List Tok → Res Prog
         pure (some e, ts')
       | _ => pure (none, ts)
     let (_, ts) ← takeMark ";" ts
-    pFile n true (← h.add x t args dest) ts
+    match declareMore x t (args.getD []) dest with
+    | some (k, xs, ns) => do pFile n true { h with items := h.items ++ [← itemOf k xs ns .done] } ts
+    | none => do pFile n true (← h.add x t args dest) ts
+  | n + 1, _, h, .key "static" :: ts => do
+    let (i, ts) ← pStatic n ts
+    pFile n true { h with items := h.items ++ [i] } ts
   | n + 1, _, h, .key "fn" :: ts => do
     let (x, ts) ← takeName ts
     let (_, ts) ← takeMark "(" ts
@@ -250,13 +269,16 @@ def pFile : Nat → Bool → Header → List Tok → Res Prog
     let (_, ts) ← takeKey "on" ts
     let (e, ts) ← pExpr n ts
     let (b, ts) ← pBlock n ts
-    need ts.isEmpty .syntaxError
     need (h.uses.all (· == ["std".toList, memoryWord])) .notInModel
     need (h.uses.length ≤ 1) .nameTwice
     match e with
+    | .call (.name w) [(some l, .name d), (some c, .int k)] => do
+      need (w == "worker".toList && l == "domain".toList && c == "count".toList) .notInModel
+      pFile n true { h with items := h.items ++ [← itemOf .worker [x, d] [k] b] } ts
     | .call (.name s) [(some l, .name d)] => do
+      need ts.isEmpty .syntaxError
       need (s == "start".toList && l == "domain".toList) .notInModel
-      return ⟨!h.uses.isEmpty, h.domains, h.parties, h.links, x, d, b⟩
+      return ⟨!h.uses.isEmpty, h.domains, h.parties, h.links, x, d, b, h.items⟩
     | _ => .error .notInModel
   | _ + 1, _, _, _ => .error .syntaxError
 

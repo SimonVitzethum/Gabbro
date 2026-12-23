@@ -17,36 +17,31 @@ namespace Gabbro.Core.Lang.M0a
 
 open Gabbro.Core.Ref
 
-/-- The number of the register with this name. -/
-def regOf : List Char → Option Nat
-  | 'r' :: w => natWord w
-  | _ => none
-
-/-- The number of the register an operand names. -/
-def regOfOperand : Operand → Option Nat
-  | .name w => regOf w
-  | .num _ => none
-
 /-- An expression of the core text over numbered registers. -/
 def readExpr : Expr → Option KExpr
   | .lit n => some (.lit n)
   | .reg w => .reg <$> regOf w
   | .bin o a b => do return .bin o (← readExpr a) (← readExpr b)
 
+/-- A line of a thin form that is on. -/
+def readMore (s : Stmt) : Option Atom := do
+  let x ← readExtra s
+  if h : x.on = true then some (.more x h) else none
+
 /-- An instruction line over numbered registers. -/
 def readAtom : Stmt → Option Atom
-  | .load x a i _ _ _ => do return .load (← regOfOperand x) (← regOfOperand a) (← regOfOperand i)
-  | .store a i v _ _ _ _ => do return .store (← regOfOperand a) (← regOfOperand i) (← regOfOperand v)
-  | .allocS a s w _ _ _ _ => do return .allocS (← regOfOperand a) (← regOfOperand s) (← regOfOperand w)
+  | .load x a i .na 0 1 => do return .load (← regOfOperand x) (← regOfOperand a) (← regOfOperand i)
+  | .store a i v .na 0 1 none => do return .store (← regOfOperand a) (← regOfOperand i) (← regOfOperand v)
+  | .allocS a s w 0 0 0 false => do return .allocS (← regOfOperand a) (← regOfOperand s) (← regOfOperand w)
   | .free a => do return .free (← regOfOperand a)
-  | .send z v _ c _ _ => do return .send (← regOfOperand z) (← regOfOperand v) c
+  | .send z v 0 c false none => do return .send (← regOfOperand z) (← regOfOperand v) c
   | .ask z => do return .ask (← regOfOperand z)
   | .take m p => do return .take (← regOfOperand m) (← regOfOperand p)
   | .msgPresent h m => do return .present (← regOfOperand h) (← regOfOperand m)
   | .msgPayload x m => do return .payload (← regOfOperand x) (← regOfOperand m)
   | .assert r => do return .assert (← regOfOperand r)
   | .stop => some .stop
-  | _ => none
+  | s => readMore s
 
 /-- A group of lines: an assignment, an instruction, a condition computed into a register with what follows it, or the
     loop that looks for an answer. -/
@@ -291,7 +286,7 @@ def raise (text : String) : Option Prog := do
   let link (n : Nat) : Name := 'c' :: decimal n
   let parties := (declLines text).filterMap fun | .outside n _ => some (party n) | _ => none
   let links := (ps.zip (List.range ps.length)).map fun x => (⟨link (x.2 + 1), qs.contains (x.2 + 1), party x.1⟩ : Link)
-  let p : Prog := ⟨true, [("a".toList, l - regs - depth)], parties, links, "m".toList, "a".toList, .done⟩
+  let p : Prog := ⟨true, [("a".toList, l - regs - depth)], parties, links, "m".toList, "a".toList, .done, []⟩
   let b ← raiseBody p.decls link (16 * gs.length + 64 * forms.length + 64) gs.dropLast [] .start
   return { p with body := b }
 

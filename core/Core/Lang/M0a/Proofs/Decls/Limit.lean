@@ -16,7 +16,8 @@ namespace Gabbro.Core.Lang.M0a
 def Atom.targets : Atom → List Nat
   | .load x _ _ | .present x _ | .payload x _ | .take x _ => [x]
   | .allocS a s _ => [a, s]
-  | _ => []
+  | .store .. | .free _ | .send .. | .ask _ | .assert _ | .stop => []
+  | .more x h => absurd h x.off
 
 /-- Every register the lines write lies below `N`. -/
 def KCode.Within (N : Nat) : KCode → Prop
@@ -208,6 +209,7 @@ theorem low_within (num : Name → Nat) : ∀ (b : Body) (vs : Homes) (n : Nat),
         have := hm.2 (by rw [he]; exact nofun)
         exact ⟨by omega, h10⟩
     exact assertAll_within (test_within (by omega) (by exact ⟨h11, h8⟩) c) invs n (by omega)
+  | .more f on _ _ _ _ _, _, _, _ => (f.off on).elim
   | .assert c k, vs, n, h => by
     have h2 := low_le num k vs (n + 1)
     exact test_within (by dsimp only [Body.low]; omega)

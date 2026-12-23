@@ -106,6 +106,7 @@ theorem asked_known : ∀ {b : Body} {p : Place} {ps : List Place}, b.check d p 
     obtain ⟨_, _, h⟩ := bind_ok h
     obtain ⟨_, _, h⟩ := bind_ok h
     exact List.append_subset.mpr ⟨asked_known (b := r) h1, asked_known (b := k) h⟩
+  | .more f on _ _ _ _ _, _, _, _ => (f.off on).elim
   | .assert _ k, _, _, h => bind_then h fun _ h => bind_then h fun _ h => asked_known (b := k) h
 
 theorem nodup_map {α β : Type} {f : α → β} : ∀ {l : List α}, (∀ x ∈ l, ∀ y ∈ l, f x = f y → x = y) → l.Nodup →

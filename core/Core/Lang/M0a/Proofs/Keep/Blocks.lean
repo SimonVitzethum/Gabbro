@@ -44,6 +44,7 @@ theorem low_le (num : Name → Nat) (b : Body) : ∀ vs n, n ≤ (b.low num vs n
       omega
     · dsimp only
       omega
+  | more f on => exact (f.off on).elim
   | assert c k ih => exact fun vs n => Nat.le_trans (Nat.le_succ n) (ih _ _)
 
 theorem bit_eq_zero {b : Bool} (h : b = false) : bit b = 0 := by rw [h]; rfl

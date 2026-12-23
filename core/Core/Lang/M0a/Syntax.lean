@@ -1,6 +1,7 @@
 module
 
-public import Core.Lang.M0a.Token
+public import Core.Lang.M0a.Forms.Source
+public import Core.Lang.M0a.Parse.Token
 
 /-
   The abstract syntax of the minimal language. The statements of a block are one inductive family in which every form
@@ -87,6 +88,8 @@ inductive Body where
   | loop (c : Cond) (invs : List Cond) (m : Num) (b k : Body)
   /-- `assert c;` -/
   | assert (c : Cond) (k : Body)
+  /-- A statement of a thin form with its names and numbers, its block, the block after `else`, and what follows. -/
+  | more (f : Form) (on : f.on = true) (xs : List Name) (es : List Num) (b e k : Body)
   deriving DecidableEq, Repr
 
 /-- The parts of a measure: without parentheses and `as` around it, the two sides of a `-`, else the number itself. -/
@@ -105,7 +108,7 @@ def Body.ends : Body → Bool
   | .alt _ _ _ k => k.ends
   | .letNum _ _ _ _ k | .setNum _ _ k | .letLoad _ _ _ _ k | .setLoad _ _ _ k | .store _ _ _ k
   | .alloc _ _ _ _ k | .free _ k | .send _ _ k | .ask _ _ _ k | .poll _ _ _ _ _ k | .ite _ _ k
-  | .loop _ _ _ _ k | .assert _ k => k.ends
+  | .loop _ _ _ _ k | .assert _ k | .more _ _ _ _ _ _ k => k.ends
 
 /-- The variables a block assigns, however deep. -/
 def Body.assigned : Body → List Name
@@ -115,6 +118,7 @@ def Body.assigned : Body → List Name
   | .assert _ k => k.assigned
   | .alloc _ _ _ h k | .poll _ _ _ _ h k | .ite _ h k | .loop _ _ _ h k => h.assigned ++ k.assigned
   | .alt _ t e k => t.assigned ++ e.assigned ++ k.assigned
+  | .more _ _ _ _ b e k => b.assigned ++ e.assigned ++ k.assigned
 
 /-- The channels a block sends to and the questions it asks, once for each place. -/
 def Body.exchanges : Body → List Name
@@ -124,6 +128,7 @@ def Body.exchanges : Body → List Name
   | .assert _ k => k.exchanges
   | .alloc _ _ _ h k | .poll _ _ _ _ h k | .ite _ h k | .loop _ _ _ h k => h.exchanges ++ k.exchanges
   | .alt _ t e k => t.exchanges ++ e.exchanges ++ k.exchanges
+  | .more _ _ _ _ b e k => b.exchanges ++ e.exchanges ++ k.exchanges
 
 /-- The questions a block asks, once for each place. -/
 def Body.asked : Body → List Name
@@ -133,6 +138,7 @@ def Body.asked : Body → List Name
   | .assert _ k | .send _ _ k => k.asked
   | .alloc _ _ _ h k | .poll _ _ _ _ h k | .ite _ h k | .loop _ _ _ h k => h.asked ++ k.asked
   | .alt _ t e k => t.asked ++ e.asked ++ k.asked
+  | .more _ _ _ _ b e k => b.asked ++ e.asked ++ k.asked
 
 /-- No allocation and no question stands inside a loop (`inLoop`: the block is inside one). -/
 def Body.placesOk (inLoop : Bool) : Body → Bool
@@ -144,6 +150,30 @@ def Body.placesOk (inLoop : Bool) : Body → Bool
   | .poll _ _ _ _ h k | .ite _ h k => h.placesOk inLoop && k.placesOk inLoop
   | .loop _ _ _ b k => b.placesOk true && k.placesOk inLoop
   | .alt _ t e k => t.placesOk inLoop && e.placesOk inLoop && k.placesOk inLoop
+  | .more _ _ _ _ b e k => b.placesOk inLoop && e.placesOk inLoop && k.placesOk inLoop
+
+/-- Whether a block starts a context. -/
+def Body.starts : Body → Bool
+  | .done | .ret => false
+  | .letNum _ _ _ _ k | .letLoad _ _ _ _ k | .store _ _ _ k | .free _ k | .setNum _ _ k | .setLoad _ _ _ k
+  | .assert _ k | .send _ _ k | .ask _ _ _ k => k.starts
+  | .alloc _ _ _ h k | .poll _ _ _ _ h k | .ite _ h k | .loop _ _ _ h k => h.starts || k.starts
+  | .alt _ t e k => t.starts || e.starts || k.starts
+  | .more f _ _ _ b e k => f == .start || b.starts || e.starts || k.starts
+
+/-- A declaration of a thin form with its names and numbers, and the body of its function. -/
+structure Item where
+  kind : ItemKind
+  on : kind.on = true
+  names : List Name
+  nums : List Nat
+  body : Body
+  deriving DecidableEq, Repr
+
+theorem noItems (l : List Item) : l = [] := by
+  cases l with
+  | nil => rfl
+  | cons i l => exact absurd i.on i.kind.off
 
 /-- A channel or a question that goes to a party. -/
 structure Link where
@@ -164,6 +194,8 @@ structure Prog where
   /-- The domain the entry starts in. -/
   home : Name
   body : Body
+  /-- The declarations of the thin forms. -/
+  items : List Item
   deriving DecidableEq, Repr
 
 end Gabbro.Core.Lang.M0a

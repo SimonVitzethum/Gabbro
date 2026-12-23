@@ -63,6 +63,7 @@ def Atom.Breaks (R : Regs) : Atom → Prop
   | .send z _ c => R.num z ≠ c
   | .assert r => R.num r = 0
   | .ask _ | .take .. | .present .. | .payload .. | .stop => False
+  | .more x h => absurd h x.off
 
 /-- How the lines of a tree go on: to the end of the tree, to a `stop`, only watched up to here, or to a line that
     breaks a guarantee. -/
