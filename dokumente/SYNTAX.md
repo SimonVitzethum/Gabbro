@@ -5713,7 +5713,7 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `budget-exceeded` | shares or memory of domains above what the platform or a stage has | smaller shares, or more memory in the stage |
 | `deadline-unmet` | a periodic entry or a handler that may miss its deadline | less work in the entry, a longer `deadline:`, or a `period:` at the lines above it |
 | `image-too-large` | an item that does not fit the format or place of its image | another `base:`, format or place |
-| `text-too-long` | a program of the first stage whose core text is longer than its limit | a shorter program |
+| `text-too-long` | a program of the first stage whose core text or depth is over its limit | a shorter program |
 | `rights-unsupported` | rights that the translation of the target cannot express | another right for that target |
 | `wait-in-handler` | a wait, allocation or unmasked lock in an interrupt handler | `wake` a thread that waits |
 | `line-twice` | two handlers for one line or exception | one handler that calls both |
@@ -5867,8 +5867,9 @@ live at the end of each way as at the start [`used-after-move`].
 **Limits.** A text keeps any number of values at once: what has no register of the processor has a word of memory, one
 for each register of the text and one for each level at which operations are nested in it, where the left side waits for
 the right; the header makes room for all of them (below). A core text has at most `2^24` characters, line ends included
-[`text-too-long`], so that its code fits the machine. An allocation stands outside loops [`not-in-model`], so the number
-of its calls of the host is read off the text.
+[`text-too-long`], so that its code fits the machine; the same limit and name hold for the depth of the program, read as
+a tree in which a statement holds those after it and a name its characters. An allocation stands outside loops
+[`not-in-model`], so the number of its calls of the host is read off the text.
 
 **Core text.** Registers are named `r0`, `r1`, ... in the order in which they first appear in the text. Each that holds
 a number or a handle, so all but the `m` of a poll, is written before it is read, on every way through the text and also
