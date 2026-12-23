@@ -10,7 +10,7 @@ declare system_driver: party(level: .public);
 declare vendor_driver: party(level: .public);
 
 declare workstation: platform(like: linux_x86_64,
-    has: [.unaligned_access, .data_independent_time, .device_coherent, .lend_in_place(gpu)]);
+    has: [.unaligned_access, .closed(.instruction_time), .device_coherent, .lend_in_place(gpu)]);
 
 implement ComputeBoard for workstation {
     declare gpu: accelerator(units: [

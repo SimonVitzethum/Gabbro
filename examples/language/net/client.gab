@@ -3,13 +3,14 @@
 // schedule and the records are those of TLS 1.3. Who answers is not proven here: for that the server signs `hello`, as
 // in net.login.
 //
-// An ordinary system lets the clock frequency follow the work and promises nothing about it. So the program says that
-// this channel is open; a machine for keys has a fixed frequency, and there the line reads: needs .fixed_frequency;
+// An ordinary system lets the clock frequency follow the work, and leaves the mode for equal durations and the
+// prefetchers of the processor as they are. So the program names these channels. On a machine for keys they are closed,
+// and there the line says nothing more; needs .closed(.clock_frequency); would insist on it.
 
 use net.handshake, net.handshake.Handshake, std.crypto, std.files, std.sockets, std.sockets.Address,
     std.sockets.Connection, std.time;
 
-declare rules: policy(open_channel: .clock_frequency);
+declare rules: policy(open_channels: [.clock_frequency, .instruction_time, .value_prefetch]);
 declare app: domain(level: .secret, memory: 1 << 22);
 
 const TEXT: usize = 32;

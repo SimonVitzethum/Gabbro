@@ -116,8 +116,8 @@ architecture lacks; there the form is refused or its result is computed by code.
 | `line: .counter` | performance interrupt of the local controller | interrupt of the PMU | `Sscofpmf` |
 | `.user_interrupts` | user interrupts, `uiret` | - | - |
 | `interrupts.call` | local controller, ICR | SGI | firmware call or IMSIC |
-| `timer.set` | deadline register or local counter | `CNTP_CVAL_EL0` | `stimecmp` or firmware call |
-| `time.now` | `rdtscp`, `lfence; rdtsc` | `isb`, `CNTVCT_EL0` | `rdtime` |
+| `timer.set` | deadline register or local counter | `CNTP_CVAL_EL0`; in a guest `CNTV_CVAL_EL0` | `stimecmp` or firmware call |
+| `time.now` | `rdtscp`, `lfence; rdtsc` | `isb`, `CNTPCT_EL0`, the counter of `timer.set`; in a hosted program and a guest `CNTVCT_EL0` | `rdtime` |
 | `cpu.wait_for_interrupt` | n: `sti; hlt; cli`, whose first two are not separated | n: `wfi`, then on and off | n: `wfi`, then on and off |
 | `cpu.relax` | `pause` | `yield`, `isb` | `pause` |
 | `cpu.start` | n, call: INIT, SIPI | call: PSCI | call: SBI HSM |
@@ -142,8 +142,10 @@ architecture lacks; there the form is refused or its result is computed by code.
 | `loan.before_reading` | `mfence` | `dmb osh` | `fence w,r` |
 | ports | `in`, `out` | window of the bus | window of the bus |
 | `memory.prefetch` | `prefetch` | `prfm` | `Zicbop`, else nothing |
-| a program with labels, `state.constant_time` | model register: data independent timing, no store bypass | `DIT`, `SSBS` | instructions of `Zkt`; no mode, so it needs the promise |
-| `needs .fixed_frequency` | clock without turbo steps | clock fixed by the platform | the same |
+| closing `.instruction_time` | `DOITM`, only for the system below; processors without that mode promise it | `DIT`, also in a program | nothing to set: `Zkt` promises it, or the channel stays open |
+| closing `.store_bypass` | `SSBD`, a call of the system for a program; else `lfence` | `SSBS`, also in a program; else `ssbb` | a promise, or open; `fence` |
+| closing `.value_prefetch` | a model register, only for the system below | a promise, or open | a promise, or open |
+| closing `.clock_frequency` | clock without turbo steps | clock fixed by the platform | the same |
 | calls `to firmware` | table of functions with the calling rules of the firmware | `smc` or `hvc` | `ecall` with extension and function number |
 | `messages`, `message_target` | address of the local controllers, or an entry of the remapping unit | `ITS` or `GICv2m` frame | file of the `IMSIC` |
 | `loans.room` for a device that no unit stands before | n: its second memory, the copy is a call of the program | the same | the same |
