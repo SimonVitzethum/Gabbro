@@ -623,8 +623,22 @@ chooses, and uses unused values of a field where possible. A pattern `.name(a, b
 is no field is refused [`name-unknown`]; a field that is left out holds nothing linear [`value-leaked`]. A `match` on a
 value binds the fields as values, one on a borrow, as `r` here, binds borrows of the fields, `&mut` ones behind a
 `&mut`: `*count` is the number. `match` covers every case [`match-incomplete`], no case twice [`match-overlap`]; `_`
-matches the rest and is refused when nothing is left. Integers match literals and ranges. A field of a case is reached
-only through `match`.
+matches the rest and is refused when nothing is left. Integers match literals and ranges.
+
+Where one case counts, it stands alone. `let .some(x) = e else { ... }` binds what the case holds for the rest of the
+block; the `else` runs for every other case and does not reach its end [`handler-falls-through`]. `if let .some(x) = e {
+... } else { ... }` binds it for the first block, and the `else` may be missing. If `e` can also fail, it has its `?`.
+Both are the `match` with that case and `_`. A field of a case is reached in these three ways only.
+
+```gabbro
+fn first_even(xs: &[]optional[u32]) -> optional[u32] {
+    for x in xs {
+        let .some(n) = x else { continue; }
+        if *n % 2 == 0 { return .some(value: *n); }
+    }
+    return .none;
+}
+```
 
 `.name` is short for `T.name` where the expected type `T` is known: arguments, assignments with a declared type,
 patterns, returns. Elsewhere the type is written: `Request.flush`. `optional[T]` is the union `some(value: T)`, `none`.
@@ -743,10 +757,12 @@ hand in its own `uses`, a generic one `of T`. A function parameter that no `uses
 
 **Calls.** Arguments are given in the order of the parameters; the first `n` without names, the rest with `name: value`.
 A missing, surplus, repeated or wrongly named argument is refused [`argument-mismatch`]. The operands of an operator and
-the arguments of a call are evaluated from left to right. A function with a result returns on every path, or the path
-ends in a call of type `never` or in `assert false;` [`return-missing`]. A name that is assigned, borrowed with `&mut`
-or passed as a `&mut self` receiver is declared `mut`, unless it is itself a `&mut` borrow [`assign-immutable`]. A
-parameter given by value may be so too, `fn f(mut n: u32) { ... }`; it concerns the body alone and stands nowhere else.
+the arguments of a call are evaluated from left to right, and in an assignment the place first, then the value: `xs[f()]
+= g();` calls `f`, then `g`, then stores. A function with a result returns on every path, or the path ends in a call of
+type `never` or in `assert false;` [`return-missing`]. A name that is assigned, borrowed with `&mut` or passed as a
+`&mut self` receiver is declared `mut`, unless it is itself a `&mut` borrow or the name of a `with`, whose owner may
+change what it holds, `with q = cpu.interrupts_off() { keep(thread, &mut q); }` [`assign-immutable`]. A parameter given
+by value may be so too, `fn f(mut n: u32) { ... }`; it concerns the body alone and stands nowhere else.
 
 ### 7.2 The clause language
 
@@ -941,8 +957,29 @@ There are no closures, because they would hide a borrow, an owner or an allocati
 a function takes its context beside it (`_with`, section 7.6); elsewhere a record with an interface serves.
 
 Recursion has a measure that decreases [`no-measure`] and thereby a stack bound; the stack need of every entry is
-decided and fits its stack [`stack-too-small`]. In a function marked `@tail` every `return f(x);` compiles to a jump; it
-is refused if something remains to be done after the call [`attribute-impossible`].
+decided and fits its stack [`stack-too-small`]. A call through a function value or a `dyn` counts as a call of every
+function that became such a value in the program. If that closes a cycle, the function type or the function of the
+interface has the measure, `decreases left`, and each call through it is decided to make it smaller:
+
+```gabbro
+type Step = fn(m: &mut Counter, left: usize) -> unit else Overflow
+    costs 100 + 100 * left
+    decreases left;
+
+record Counter { steps: [2]Step; sum: u32; }
+
+@tail fn add(m: &mut Counter, left: usize) -> unit else Overflow
+    decreases left
+{
+    m.sum = (m.sum +? 1)?;
+    if left == 0 { return; }
+    return m.steps[left % 2](m, left - 1)?;
+}
+```
+
+In a function marked `@tail` every `return f(x);`, and every `return f(x)?;` with the error type of the function itself,
+compiles to a jump, since nothing is left to do: the failure of `f` is the failure of the function. It is refused where
+something remains, a `defer`, the end of a `with` or another error type [`attribute-impossible`].
 
 ### 7.6 Signatures of the library
 
@@ -1040,8 +1077,11 @@ It comes back as it was, so what was written as `.none` in it needs no handling.
 argument in any case keeps it, such as `take_back` or a `wait`; those carry `@ends` in their signatures. A failure is a
 flag beside the result and costs one test where it is handled.
 
-`defer { ... }` runs its block when the enclosing block is left, on every exit, the last one first. It contains no
-`return`, `break` or `continue` out of itself [`defer-leaves`]. What a `defer` consumes counts as consumed.
+`defer { ... }` runs its block when the enclosing block is left, on every exit, the last one first. `defer else { ... }`
+runs only when a failure leaves the block, by `return else` or `?`: it takes back what a function has begun and cannot
+finish. Both contain no `return`, `break` or `continue` out of themselves [`defer-leaves`]. The value of a `return` is
+computed before they run. What a `defer` consumes counts as consumed, for `defer else` on the ways that fail; on the
+others it is handed on:
 
 ```gabbro
 use std.memory;
@@ -1057,6 +1097,14 @@ fn parse(input: &[]u8) -> u32 else ParseError {
     let first = input.first() else { return else .empty; }
     work[0] = *first as u32;
     return work[0];
+}
+
+/// Room for the text and for its index, or neither.
+fn rooms(size: usize) -> (text: own[[]u8], index: own[[]u32]) else OutOfMemory {
+    let text = memory.allocate_slice::[u8](size)?;
+    defer else { text.free(); }
+    let index = memory.allocate_slice::[u32](size)?;
+    return text: text, index: index;
 }
 ```
 
@@ -5251,7 +5299,9 @@ free of loops and has one `return e;`, the range of the result otherwise, and `p
 ### 22.9 Expansions
 
 These forms add convenience, not meaning. `lower` replaces each by the text on the right before anything else happens;
-its theorem states that both mean the same. Spans of the result point at the original.
+its theorem states that both mean the same. Spans of the result point at the original. No row writes a part of the
+program twice, so the result grows in proportion to the text; a jump that the compiler sees through, as from an exit to
+its `defer` and on, costs nothing.
 
 | Form | Expansion |
 |---|---|
@@ -5265,10 +5315,12 @@ its theorem states that both mean the same. Spans of the result point at the ori
 | `for x in it { B }` | `loop { match it.next() { .some(x) => { B } .none => { break; } } }` with `decreases it.left()` |
 | `while c { B }` | `loop { if c { B } else { break; } }` |
 | `loop bounded n { B } else { E }` | a counter of `n` tested before each pass; `E` when it is used up |
-| `if a && b { S } else { E }` | nested `if`; the right operand is evaluated only if needed |
+| `a && b` | `let mut r = a; if r { r = b; }`, then `r`; the right operand is evaluated only if needed |
+| `a \|\| b` | `let mut r = a; if !r { r = b; }`, then `r` |
+| `let .c(x) = e else { E }` and the rest `R` of the block; `if let .c(x) = e { S } else { E }` | `match e { .c(x) => { R } _ => { E } }`; `match e { .c(x) => { S } _ => { E } }` |
 | `match` on a union | a branch on the tag, and access to the payload in the branch |
-| `defer { D }` | `D` copied before each exit of the block, in reverse order |
-| `with g = e { B }`, with `else { E }` | acquire, `B` with a release before each exit; `E` where the acquisition, or for `time.limit` the release at the end, fails |
+| `defer { D }`, `defer else { D }` | each exit of the block sets `way` to its number and goes to the end of the block; there `D` stands once, for `defer else` behind `if` over the numbers of the failing exits, the last `defer` first; then a `match` on `way` goes on. The value of a `return` is computed before |
+| `with g = e { B }`, with `else { E }` | acquire, `B`, and the release as a `defer`; `E` stands once, behind a flag for the failure of the acquisition, for `time.limit` that of the end |
 | `x.f(a)` for a method | `T.f(&x, a)`, `T.f(&mut x, a)` or `T.f(x, a)` as `self` says |
 | `lock_when::[p](until: t)` | lock; while `p` fails: release, sleep on the word of the lock, lock |
 | `for ... on parallel.workers(n)` | a start of the pool's workers on equal parts and a join |
@@ -5583,8 +5635,8 @@ parallel and is reused until the text or an interface it uses changes. All of it
 | ranges and overflow; disjointness of passes and lanes | one bounded query for each operation that ranges leave open; one for each pair of accesses to one array in a phase |
 
 Of a generic body only types are substituted for each instance; a constant has at most `constant_steps`. There is no
-analysis of the whole program: the root module adds only the lock order, the sums of budgets, the entries that touch
-each static, and the reachability of declared entities, all linear in the interfaces.
+analysis of the whole program: the root module adds only the lock order, the cycles through function values, the sums of
+budgets, the entries that touch each static, and the reachability of declared entities, all linear in the interfaces.
 
 ## 27. Refusals
 
