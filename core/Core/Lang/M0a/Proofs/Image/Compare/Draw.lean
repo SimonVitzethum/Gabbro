@@ -66,9 +66,13 @@ theorem Tells.mapped (R : Runs I T o d₀) (H : Host I img os hw) (h : Tells I T
   intro k t a hk hd hc hb
   obtain ⟨u, d, t₁, h1, h2⟩ := h.on
   obtain ⟨rfl, rfl⟩ := h1.unique hk
-  have he : a.encodable = true := by
-    rcases hc with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | h <;> exact H.encodes _ _ h
-  exact (h1.step R H h2 (.memTrap hk hd h1.awake he hc hb (by rw [h1.still]; exact List.not_mem_nil)) nofun).whole _ rfl
+  obtain ⟨j, hj, _, _, h3, h4⟩ := h1.safe R H hd
+  rcases hc with ⟨g, hc⟩ | ⟨g, hc⟩ | ⟨g, hc⟩ | ⟨g, hc⟩ | hc
+  · exact h3 _ g (.inl (Option.some.inj (hj.symm.trans hc))) hb
+  · exact h3 _ g (.inr (Option.some.inj (hj.symm.trans hc))) hb
+  all_goals
+    obtain rfl := Option.some.inj (hj.symm.trans hc)
+    rcases h4 with ⟨_, _, h4⟩ | h4 | h4 <;> cases h4
 
 /-- Where everything is public and nothing is drawn, noninterference in probability holds. -/
 theorem drawn_secure (R : Runs I T o d₀) (H : Host I img os hw) (b : Bare img.decl)

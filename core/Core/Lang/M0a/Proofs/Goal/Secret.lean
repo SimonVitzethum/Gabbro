@@ -190,12 +190,12 @@ variable (hA : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false �
 include ha he
 
 include hA in
-theorem goal_secure : ∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false → ∀ ℓ,
-    M.SecureA p h ℓ ∧ M.Secure p h ℓ (M.execsB p) ∧
+theorem goal_secure : ∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false →
+    timeKept p h → ∀ ℓ, M.SecureA p h ℓ ∧ M.Secure p h ℓ (M.execsB p) ∧
     ProbNoninterferent (M.code p) (M.decl p) h.simulated (M.init p) ℓ (M.lowObs p h.simulated ℓ) ∧
     ProbNoninterferentB (M.execsB p h.simulated) (M.decl p) (M.initDom p) ℓ (M.lowObsB p h.simulated ℓ)
       h.freshRandom := by
-  intro p h hp hh _ hcpu ℓ
+  intro p h hp hh _ hcpu _ ℓ
   have hl := fun q => model_qlabel M ha hp q
   refine ⟨secureA_of M ha he hp hh, secureB_of M ha he hp hh (execsB_simulated_eq (model_reveals M ha hp hh))
     (fun x hx => hx.1) fun x hx i c m hm => ((hx.2.2.1 i c m hm).1).trans (hl _),
@@ -209,21 +209,21 @@ theorem goal_secureFree : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFault
     AdmissibleStart s →
     s.dom = M.initDom p → s.durRegion = durableOfText p → AdmissibleCtl (M.code p) ctl →
     AdmissibleTCtl (M.code p) t0 →
-    (h.faults = false → M.SecureAFrom p h ℓ ⟨s, ctl, ua, []⟩ s ∧
+    (h.faults = false → timeKept p h → M.SecureAFrom p h ℓ ⟨s, ctl, ua, []⟩ s ∧
       M.Secure p h ℓ (fun h => M.execsBFrom p h t0 img ua0) ∧
       ProbNoninterferent (M.code p) (M.decl p) h.simulated ⟨s, ctl, ua, []⟩ ℓ (M.lowObsFrom p h.simulated ℓ ⟨s, ctl,
         ua, []⟩ s) ∧
       ProbNoninterferentB (M.execsBFrom p h.simulated t0 img ua0) (M.decl p) (M.initDom p) ℓ
         (M.lowObsBFrom p h.simulated ℓ (M.execsBFrom p h.simulated t0 img ua0)) h.freshRandom) ∧
-    ProbGuarantees (M.code p) (M.decl p) h ⟨s, ctl, ua, []⟩ ℓ (WithinEnvelope (M.decl p)) ∧
+    ProbGuarantees (M.code p) (M.decl p) h ⟨s, ctl, ua, []⟩ ℓ (WithinEnvelope (M.decl p)) (timeKept p h) ∧
     ProbGuaranteesB (InEnvelopeB (M.decl p) (M.execsBFrom p h t0 img ua0)) (M.decl p) h.outsideTouches h.wall h.isolated
-      h.freshRandom ℓ (M.initDom p) := by
+      h.freshRandom ℓ (M.initDom p) (timeKept p h) := by
   intro p h hp hh hcpu ℓ s ctl ua t0 img ua0 hs hd hdr hctl _
   have hl := fun q => model_qlabel M ha hp q
   obtain ⟨_, _, _, _, cls⟩ := model_headed M ha hp
   have hsafe := fun {es v} (hr : ReachesBy (M.step p h) ⟨s, ctl, ua, []⟩ es v) =>
     (hAf p h hp hh hcpu s ctl ua hs hd hdr hctl hr (model_within M ha hp _)).1.memorySafe
-  refine ⟨fun _ => ⟨secureA_of M ha he hp hh, secureB_of M ha he hp hh (E := fun h => M.execsBFrom p h t0 img ua0)
+  refine ⟨fun _ _ => ⟨secureA_of M ha he hp hh, secureB_of M ha he hp hh (E := fun h => M.execsBFrom p h t0 img ua0)
     (execsBFrom_simulated_eq (model_reveals M ha hp hh)) (fun x hx => hx.1)
       fun x hx i c m hm => ((hx.2.2.2.1 i c m hm).1).trans (hl _), probA_of M ha he hp hh ?_ hs.1 hsafe,
     probB_of M ha he hp hh (fun x hx => hx.1) (fun x hx => hx.2.1)

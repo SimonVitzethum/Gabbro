@@ -23,13 +23,14 @@ theorem Alive.lines (h : Bound I u d t s) {e' : Option Deed} (hs : u.Step e' v) 
   ⟨h.only, h.entry, h.awake, h.still, h.small, h.kept.same (hq.rooms hs), fun _ => hl,
     fun h => (by rw [hd] at h; cases h), fun h => (by rw [hd] at h; cases h)⟩
 
-/-- The calls of the image wait for nothing, start nothing and stop nothing. -/
-theorem Host.asks (H : Host I img os hw) {n : Nat} {args : List Nat} (h : Asked n args) :
+/-- The calls of the image but call `0` wait for nothing; none starts or stops anything. -/
+theorem Host.asks (H : Host I img os hw) {n : Nat} {args : List Nat} (h : Asked n args) (hn : n ≠ 0) :
     os.blocks n args = false ∧ os.stops n args = none ∧ (∀ hist, os.spawn hist n args = none) ∧
       os.awaits n args = none := by
   obtain ⟨c, hc, hio, hsp, _⟩ := H.keeps
   have h0 : n ≠ 0 ∧ n ≠ 3 ∧ n ≠ 8 ∧ n ≠ 11 := by
-    rcases h with rfl | rfl | rfl | ⟨rfl, _⟩ | rfl <;> exact ⟨nofun, nofun, nofun, nofun⟩
+    rcases h with rfl | rfl | rfl | ⟨rfl, _⟩ | rfl | rfl <;>
+      first | exact absurd rfl hn | exact ⟨nofun, nofun, nofun, nofun⟩
   refine ⟨?_, ?_, fun hist => ?_, ?_⟩
   · rw [hc.blocksAgree, hio]
     exact beq_eq_false_iff_ne.mpr h0.1
@@ -45,8 +46,19 @@ theorem Host.asks (H : Host I img os hw) {n : Nat} {args : List Nat} (h : Asked 
   · rw [hc.awaitsAgree, hio]
     exact if_neg h0.2.2.2
 
+/-- Where the lines wait for nothing no thread sleeps. -/
+theorem Quits.awake (R : Quits I o d₀) (h : Alive I T' u d t s) : t.blocked = false :=
+  Bool.eq_false_iff.mpr fun hb => R.never (h.awake hb)
+
+/-- And no call of it is call `0`. -/
+theorem Quits.calls (R : Quits I o d₀) (H : Host I img os hw) (h : Bound I u d t s) (hd : t.done = false)
+    (hi : img.code t.rip = some .syscall) : t.reg .rax ≠ 0 := fun h0 => by
+  obtain ⟨c, hc, hio, _⟩ := H.keeps
+  obtain ⟨_, _, _, _, _, hw, _⟩ := h.waiting R.toRuns H hd hi (by rw [hc.blocksAgree, hio]; exact beq_iff_eq.mpr h0)
+  exact R.never hw
+
 /-- A step of the thread. -/
-theorem Alive.moves (R : Runs I Nowhere o d₀) (H : Host I img os hw) (h : Bound I u d t s) (hd : t.done = false)
+theorem Alive.moves (R : Quits I o d₀) (H : Host I img os hw) (h : Bound I u d t s) (hd : t.done = false)
     (ht : Takes I T' u d (ptOf t s)) (hT : ∀ u d p, T' u d p → Leads I Nowhere u d p)
     (hs : S.SStep img.code os hw s e s') (ho : Own e) (hth : e.thread = some 0) :
     Speaks img os e ∨ (e = .miss 0 ∧ S.WaitsOutside img s 0) ∨ At I T' s' := by
@@ -60,7 +72,7 @@ theorem Alive.moves (R : Runs I Nowhere o d₀) (H : Host I img os hw) (h : Boun
     exact (h.calls_on H ht hT hi hr ha).imp id .inr
   | wait hk _ hi hb =>
     obtain ⟨rfl, rfl⟩ := h.unique hk
-    rw [(H.asks (h.asked R H hd hi)).1] at hb
+    rw [(H.asks (h.asked R.toRuns H hd hi) (R.calls H h hd hi)).1] at hb
     cases hb
   | miss hk _ hi hl =>
     obtain ⟨rfl, rfl⟩ := h.unique hk
@@ -84,14 +96,17 @@ theorem Alive.drains (h : Bound I u d t s) {p : S.Pending} {rest : List S.Pendin
   exact ⟨⟨h1.trans (only_set h.only _), h.entry, h.awake, h4.trans h.still, h.small, by rw [h3]; exact h.kept,
     fun hd => by rw [hp]; exact h.on hd, h.over, h.last⟩, hp⟩
 
-/-- A step that is none of the thread, and no crash. -/
-theorem Alive.rests (h : Bound I u d t s) (hs : S.SStep img.code os hw s e s') (ho : Own e)
+/-- A step that is none of the thread, and no crash; no signal comes where the lines wait for nothing. -/
+theorem Alive.rests (hn : ¬ I.waits) (h : Bound I u d t s) (hs : S.SStep img.code os hw s e s') (ho : Own e)
     (hth : e.thread ≠ some 0) (hc : e ≠ .crash) : Stays I u d t s s' ∧
       ∀ p, e = .drain 0 p → ∃ t', s'.threads 0 = some t' ∧ t'.buf.length < t.buf.length := by
   have idle : s'.threads = s.threads → s'.mem = s.mem → s'.mapped = s.mapped → s'.stopping = s.stopping →
       Stays I u d t s s' := fun h1 h2 h3 h4 =>
     ⟨t, h.idle h1 h2 h3 h4, rfl, by rw [ptOf, ptOf, h2, h3], Nat.le_refl _⟩
   cases hs with
+  | intr hk _ hb =>
+    obtain ⟨rfl, rfl⟩ := h.unique hk
+    exact absurd (h.awake hb) hn
   | exec | call | miss | wait => exact absurd (congrArg some (show _ = 0 from ho)) hth
   | @drain _ t₁ p rest hk hb =>
     obtain ⟨rfl, rfl⟩ := h.unique hk
@@ -131,23 +146,23 @@ def Plain (e : S.SEv) : Prop :=
   (∃ p, e = .drain 0 p) ∨ (∃ r, e = .exec 0 r) ∨ ∃ n args r, e = .call 0 n args r []
 
 /-- A thread without stores under way can step. -/
-theorem Alive.steps (R : Runs I Nowhere o d₀) (H : Host I img os hw) (h : Bound I u d t s) (hd : t.done = false)
+theorem Alive.steps (R : Quits I o d₀) (H : Host I img os hw) (h : Bound I u d t s) (hd : t.done = false)
     (hb : t.buf = []) : ∃ e s', S.SStep img.code os hw s e s' ∧ e.thread = some 0 ∧ Plain e ∧
       ∀ n args r ps, e = .call 0 n args r ps → Asked n args := by
-  obtain ⟨i, hi, hen, hz, _, hf⟩ := h.safe R H hd
+  obtain ⟨i, hi, hen, hz, _, hf⟩ := h.safe R.toRuns H hd
   have h0 : 0 ∉ s.stopping.map Prod.fst := by rw [h.still]; exact List.not_mem_nil
   have run : simple i = true → ∃ e s', S.SStep img.code os hw s e s' ∧ e.thread = some 0 ∧ Plain e ∧
       ∀ n args r ps, e = .call 0 n args r ps → Asked n args := fun hs => by
     obtain ⟨t₁, m₁, he, hl⟩ := exec_there (hw := hw) (n := s.starts) (m := s.mem) hs hz
     rw [hb] at hl
-    exact ⟨_, _, .exec h.zero hd h.awake hi hen he (fun n _ => Nat.le_trans hl (Nat.succ_le_succ (Nat.zero_le n)))
+    exact ⟨_, _, .exec h.zero hd (R.awake h) hi hen he (fun n _ => Nat.le_trans hl (Nat.succ_le_succ (Nat.zero_le n)))
       (fun h _ => by rw [h] at hs; cases hs) (fun _ _ h => by rcases h with h | h <;> rw [h] at hs <;> cases hs) h0,
       rfl, .inr (.inl ⟨_, rfl⟩), nofun⟩
   rcases hf with ⟨g, n, rfl⟩ | hs | rfl
   · exact run rfl
   · exact run hs
-  · have hq := h.asked R H hd hi
-    obtain ⟨h1, h2, h3, h4⟩ := H.asks hq
+  · have hq := h.asked R.toRuns H hd hi
+    obtain ⟨h1, h2, h3, h4⟩ := H.asks hq (R.calls H h hd hi)
     obtain ⟨c, hc, _⟩ := H.keeps
     obtain ⟨r, ps, ha⟩ := hc.total s.hist (t.reg .rax) t.args (t.view s.mem) s.mapped
     obtain rfl := H.stores ha

@@ -41,7 +41,7 @@ theorem Calls.maps {mp : List (Nat × Nat)} (h : Calls I t mp r u d u' d') (H : 
     have hargs : t.args.getD 0 0 = 8 * m := h2
     rw [h1, (H.maps_two t.args r).2 (by rw [hargs]; exact h3)] at hm
     cases hm
-  | unmap h1 | send h1 | look h1 | exit h1 =>
+  | unmap h1 | send h1 | look h1 | exit h1 | wait h1 =>
     exact (other (by rw [h1]; exact nofun) (by rw [h1]; exact nofun)).elim
 
 /-- No call of the thread reads memory or has it filled. -/
@@ -56,14 +56,14 @@ theorem Calls.reads {mp : List (Nat × Nat)} (h : Calls I t mp r u d u' d') (H :
     rw [show S.genericContract.io.reads (t.reg .rax) t.args = some (t.reg .r10, t.reg .r8) from if_pos h1] at hm
     cases hm
     exact h3
-  | map h1 | noMap h1 | unmap h1 | look h1 | exit h1 => exact other (by rw [h1]; exact nofun)
+  | map h1 | noMap h1 | unmap h1 | look h1 | exit h1 | wait h1 => exact other (by rw [h1]; exact nofun)
 
 /-- A call marks nothing. -/
 theorem Does.call_op (hd : Does I os o d₀ s t (.call k a args r ps) s' t' u d u' d') (H : Host I img os hw)
     (h : Alive I T u d t s) (hq : tr[i]? = some (s, .call k a args r ps)) : tr.op img i = none := by
   cases hd with
   | still hs => exact hs.elim
-  | crash he | go he | mark he | miss he => cases he
+  | crash he | go he | mark he | miss he | intr _ he => cases he
   | call he _ _ hc =>
     cases he
     exact shown_called H h hq hc
@@ -186,7 +186,8 @@ theorem unmapped {x : Nat × Nat} (hq : tr[i]? = some (s, .call k a args r ps)) 
     refine ⟨h6 ▸ h7, b₁, n₁, h6, fun c b n l h9 ho => ?_⟩
     obtain ⟨g, h10, h11⟩ := L.only c b n l h9 ho
     exact ⟨g, h8 g h10, h11⟩
-  | map h3 | noMap h3 | send h3 | look h3 | exit h3 => exact (other (by rw [h3]; exact nofun)).elim
+  | map h3 | noMap h3 | send h3 | look h3 | exit h3 | wait h3 =>
+    exact (other (by rw [h3]; exact nofun)).elim
 
 /-- A call marks nothing. -/
 theorem call_op (hq : tr[i]? = some (s, .call k a args r ps)) : tr.op img i = none := by

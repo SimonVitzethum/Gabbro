@@ -171,7 +171,7 @@ theorem Does.unmaps (hd : Does I os o d₀ s t e s' t' u d u' d') (hq : tr[i]? =
   rw [H.img_unmaps] at h2
   cases hd with
   | still hs => exact hs.elim
-  | crash he | go he | mark he | miss he => cases he
+  | crash he | go he | mark he | miss he | intr _ he => cases he
   | call he _ _ _ _ _ hc =>
     cases he
     have other : t.reg .rax ≠ 10 → False := fun h3 => by rw [H.unmaps_other h3] at h2; cases h2
@@ -181,7 +181,8 @@ theorem Does.unmaps (hd : Does I os o d₀ s t e s' t' u d u' d') (hq : tr[i]? =
       refine ⟨_, _, rfl, ?_⟩
       rw [← h4, ← h5]
       exact (Option.some.inj h2).symm
-    | map h3 | noMap h3 | send h3 | look h3 | exit h3 => exact (other (by rw [h3]; exact nofun)).elim
+    | map h3 | noMap h3 | send h3 | look h3 | exit h3 | wait h3 =>
+      exact (other (by rw [h3]; exact nofun)).elim
 
 /-- A step keeps the ledger. -/
 theorem Ledger.step (L : Ledger I tr img i u d (ptOf t s)) (hl : img.loaded = os.loaded) (h0 : hand I o d₀ = [])
@@ -262,12 +263,17 @@ theorem Ledger.step (L : Ledger I tr img i u d (ptOf t s)) (hl : img.loaded = os
     | noMap _ _ _ hs => exact keep hs.rooms_eq nofun (fun _ _ => ⟨nofun, nofun⟩) rfl
     | unmap => exact keep rfl nofun (fun _ _ => ⟨nofun, nofun⟩) rfl
     | send _ _ _ hs => exact keep hs.rooms_eq nofun (fun _ _ => ⟨nofun, nofun⟩) rfl
-    | look _ _ _ hs => exact keep hs.rooms_eq nofun (fun _ _ => ⟨nofun, nofun⟩) rfl
+    | look _ _ _ hs | wait _ _ hs => exact keep hs.rooms_eq nofun (fun _ _ => ⟨nofun, nofun⟩) rfl
     | exit _ h2 _ hs =>
       rcases h2 with rfl | ⟨rfl, _⟩ <;> exact keep hs.rooms_eq nofun (fun _ _ => ⟨nofun, nofun⟩) rfl
   | miss he _ _ hc _ _ _ hv hs _ _ =>
     subst he
     have hop : tr.op img i = none := shown_miss H h hq hc
+    have hr := hs.rooms_eq.trans (quiets_rooms hv)
+    exact L.keep (not_crash hq nofun) (no_make hop).1 (no_make hop).2 hr (used_eq hr _) nofun nofun nofun
+  | intr _ he _ _ hc _ _ hv hs _ _ =>
+    subst he
+    have hop : tr.op img i = none := shown_intr H h hq hc
     have hr := hs.rooms_eq.trans (quiets_rooms hv)
     exact L.keep (not_crash hq nofun) (no_make hop).1 (no_make hop).2 hr (used_eq hr _) nofun nofun nofun
 

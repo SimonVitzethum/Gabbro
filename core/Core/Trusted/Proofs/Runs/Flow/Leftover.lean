@@ -22,9 +22,9 @@ structure Hw.ReadsOnly (hw : Hw) : Prop where
     v.taken = v'.taken → (∀ r ∈ i.flow.2.1, v.before r = v'.before r) → (∀ r ∈ i.flow.1, v.after r = v'.after r) →
     hw.touch w i v = hw.touch w i v'
 
-/-- Rows 5 and 15 say so. -/
-theorem Hw.ReadsOnly.of_rows {hw : Hw} (h5 : (catalogue 5).holds hw) (h15 : (catalogue 15).holds hw) : hw.ReadsOnly :=
-  ⟨h5.2.2.2.1, h5.2.2.2.2 h15.1⟩
+/-- Row 15 says so. -/
+theorem Hw.ReadsOnly.of_rows {hw : Hw} (h15 : (catalogue 15).holds hw) : hw.ReadsOnly :=
+  ⟨h15.2.1, h15.2.2⟩
 
 /-- Two controls agree on their address, on the messages, on the numbers but those in `D` and on the handles but those
     in `K`. Labels may differ. -/
@@ -303,16 +303,16 @@ structure FollowsText (hw : Hw) : Prop where
 
 /-- Rows 12 and 15 say so. -/
 theorem FollowsText.of_rows (h12 : (catalogue 12).holds hw) (h15 : (catalogue 15).holds hw) : FollowsText hw :=
-  ⟨h12, h15.1, h15.2⟩
+  ⟨h12.1, h15.1.1, h15.1.2⟩
 
-/-- Rows 5, 12 and 15 hold together on some hardware: every instruction takes one step and leaves no trace. -/
+/-- Rows 12 and 15 hold together on some hardware: every instruction takes one step and leaves no trace. -/
 theorem rows_leftover_erfuellbar (hw : Hw) : ∃ h : Hw, h.hash = hw.hash ∧ h.timingCell = hw.timingCell ∧
-    (catalogue 5).holds h ∧ (catalogue 12).holds h ∧ (catalogue 15).holds h :=
+    (catalogue 12).holds h ∧ (catalogue 15).holds h :=
   ⟨{ hw with
       dur := fun _ _ _ => 1, touch := fun w _ _ => w, storeBypass := false, bufferSampling := false,
       divStaleSafe := true, specFollowsCode := true, rsbSafe := true, bhiSafe := true },
-    rfl, rfl, ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, rfl,
-      fun _ _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ _ _ _ _ _ => rfl⟩, ⟨rfl, rfl, rfl⟩, ⟨rfl, rfl⟩⟩
+    rfl, rfl, ⟨⟨rfl, rfl, rfl⟩, rfl⟩,
+    ⟨rfl, rfl⟩, fun _ _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ _ _ _ _ => rfl⟩
 
 /-- A transient run from an address reached with the number registers `D` and the handle registers `K` not written shows
     nothing of them: from any other contents of them the same script runs as long, takes the same time and leaves the
@@ -409,22 +409,20 @@ theorem Code.WritesFirst.transientOf {code : Code} (hc : code.WritesFirst) (hh :
     rw [hf.div] at h
     cases h
 
-/-- So on the hardware of the rows a text with a secret selects (5, 12 and 15). -/
-theorem Code.WritesFirst.transient {code : Code} (hc : code.WritesFirst) (h5 : (catalogue 5).holds hw)
-    (h12 : (catalogue 12).holds hw) (h15 : (catalogue 15).holds hw) {done : List (Ctx × Nat)} {fw : List (Loc × Nat)}
-    {n w w' ds : Nat} {l m : Ctl} {sc : List TChoice} (h : Transient code hw s c tl done fw n l w w' ds sc)
-    {D K : Reg → Prop} (hu : code.Unwritten D K l.pc) (hs : l.SameBut D K m) :
-    Transient code hw s c tl done fw n m w w' ds sc :=
-  hc.transientOf (.of_rows h5 h15) (.of_rows h12 h15) h hu hs
+/-- So on the hardware of the rows a text with a secret selects (12 and 15). -/
+theorem Code.WritesFirst.transient {code : Code} (hc : code.WritesFirst) (h12 : (catalogue 12).holds hw) (h15 :
+    (catalogue 15).holds hw) {done : List (Ctx × Nat)} {fw : List (Loc × Nat)} {n w w' ds : Nat} {l m : Ctl} {sc : List
+    TChoice} (h : Transient code hw s c tl done fw n l w w' ds sc) {D K : Reg → Prop} (hu : code.Unwritten D K l.pc) (hs
+    : l.SameBut D K m) : Transient code hw s c tl done fw n m w w' ds sc :=
+  hc.transientOf (.of_rows h15) (.of_rows h12 h15) h hu hs
 
 /-- A transient run that begins at the entry of a context, first or after a crash, shows nothing of what the registers
     hold: every start control gives the same. -/
-theorem Code.WritesFirst.transient_at_entry {code : Code} (hc : code.WritesFirst) (h5 : (catalogue 5).holds hw)
-    (h12 : (catalogue 12).holds hw) (h15 : (catalogue 15).holds hw) {done : List (Ctx × Nat)} {fw : List (Loc × Nat)}
-    {n w w' ds : Nat} {l m : Ctl} {sc : List TChoice} (hl : l.pc = code.entry c) (hm : m.pc = code.entry c)
-    (hg : l.msg = m.msg) (h : Transient code hw s c tl done fw n l w w' ds sc) :
-    Transient code hw s c tl done fw n m w w' ds sc :=
-  hc.transient h5 h12 h15 h (hl.symm ▸ .entry c)
+theorem Code.WritesFirst.transient_at_entry {code : Code} (hc : code.WritesFirst) (h12 : (catalogue 12).holds hw) (h15 :
+    (catalogue 15).holds hw) {done : List (Ctx × Nat)} {fw : List (Loc × Nat)} {n w w' ds : Nat} {l m : Ctl} {sc : List
+    TChoice} (hl : l.pc = code.entry c) (hm : m.pc = code.entry c) (hg : l.msg = m.msg) (h : Transient code hw s c tl
+    done fw n l w w' ds sc) : Transient code hw s c tl done fw n m w w' ds sc :=
+  hc.transient h12 h15 h (hl.symm ▸ .entry c)
     ⟨hl.trans hm.symm, hg, fun _ h => (h trivial).elim, fun _ h => (h trivial).elim⟩
 
 end Gabbro.Core.Ref

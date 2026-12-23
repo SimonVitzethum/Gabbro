@@ -24,7 +24,7 @@ def Last (τ : S.Taint) (a : Nat × Nat) : Prop := τ.taken 0 a.1 = some a.2
 
 /-- One step of the walk, where a call takes no second answer to a question. -/
 theorem Does.last (hd : Does I os o d₀ s t e s' t' u d v d') (H : Host I img os hw) (ht : s.threads 0 = some t)
-    (hD : img.decl.durable = none) (h : Held (Last τ) τ)
+    (hD : img.decl.durable = none) (hw' : ¬ I.waits) (h : Held (Last τ) τ)
     (h1 : ∀ n args r ps q, e = .call 0 n args r ps → img.io.input n args = some q → τ.taken 0 q = none) :
     Held (Last (S.Taint.step0 img τ (s, e))) (S.Taint.step0 img τ (s, e)) ∧
       ∀ q j, (S.Taint.step0 img τ (s, e)).taken 0 q = some j → (τ.taken 0 q = some j ∧ e ≠ .crash) ∨
@@ -36,7 +36,7 @@ theorem Does.last (hd : Does I os o d₀ s t e s' t' u d v d') (H : Host I img o
         j = τ.now ∧ ∃ n args r ps, e = .call 0 n args r ps ∧ img.io.input n args = some q := fun hc ⟨h2, h3⟩ =>
     ⟨h2.mono fun a ha => (congrFun (congrFun h3 0) a.1).trans ha,
       fun q j hj => .inl ⟨(congrFun (congrFun h3 0) q).symm.trans hj, hc⟩⟩
-  rcases hd.kind with (he | rfl) | ⟨j, m, rfl, hc, hs⟩ | ⟨⟨r, rfl⟩ | rfl, _⟩
+  rcases hd.kind with (he | rfl) | ⟨j, m, rfl, hc, hs⟩ | ⟨⟨r, rfl⟩ | rfl | ⟨_, h⟩, _⟩
   · exact same (fun h => by rw [h] at he; exact he) (h.still he)
   · exact ⟨held_begin hD, nofun⟩
   · exact same nofun (h.exec ht (by rw [H.code, hc]; rfl) hs)
@@ -61,12 +61,14 @@ theorem Does.last (hd : Does I os o d₀ s t e s' t' u d v d') (H : Host I img o
       · next hq => exact .inr ⟨(Option.some.inj hj).symm, _, _, _, _, rfl, hq⟩
       · exact .inl ⟨hj, nofun⟩
   · exact same nofun ⟨h.missed, rfl⟩
+  · exact absurd h hw'
 
 section traced
 
 variable (K : Traced I T (.first p.code) d₀ img os hw tr fin f) (hp : p.Ok) (hD : img.decl.durable = none)
+  (hw' : ¬ I.waits)
 
-include K hp hD
+include K hp hD hw'
 
 /-- The answers at every place, and where each was taken. -/
 theorem Traced.lasts : ∀ i, i ≤ tr.length → Held (Last (tr.taint img i)) (tr.taint img i) ∧
@@ -85,12 +87,12 @@ theorem Traced.lasts : ∀ i, i ≤ tr.length → Held (Last (tr.taint img i)) (
     have asked : ∀ {n args r ps q}, e = .call 0 n args r ps → img.io.input n args = some q →
         ∃ l r, tr.input img i 0 q l r := fun {n args r ps q} he hn =>
       ⟨_, _, .inl ⟨s, n, args, r, ps, by rw [hq, he], rfl, hn, rfl⟩⟩
-    obtain ⟨h4, h5⟩ := hd.last K.host ha.zero hD h1 fun n args r ps q he hn => by
+    obtain ⟨h4, h5⟩ := hd.last K.host ha.zero hD hw' h1 fun n args r ps q he hn => by
       cases hx : (tr.taint img i).taken 0 q with
       | none => rfl
       | some j =>
         obtain ⟨⟨_, _, h6⟩, h7, h8⟩ := h3 q j hx
-        exact absurd (K.answered_once hp h6 (.inl (asked he hn)) h7) h8
+        exact absurd (K.answered_once hp hw' h6 (.inl (asked he hn)) h7) h8
     rw [taint_succ hq]
     refine ⟨⟨h4.ans, h4.flag, h4.pcs, h4.buf, h4.mem, h4.shape⟩, congrArg (· + 1) h2, fun q j hj => ?_⟩
     rcases h5 q j hj with ⟨h6, hc⟩ | ⟨rfl, n, args, r, ps, he, hn⟩
@@ -115,7 +117,7 @@ theorem Traced.answersCurrent : S.AnswersCurrent tr img := by
   | some x =>
     obtain ⟨s, e⟩ := x
     obtain ⟨ha, _, hd⟩ := K.at_ hq
-    obtain ⟨h, _⟩ := K.lasts hp hD i (Nat.le_of_lt (place_inside hq))
+    obtain ⟨h, _⟩ := K.lasts hp hD hw' i (Nat.le_of_lt (place_inside hq))
     have hc := pc_held h.pcs
     have hk' := hk
     rw [S.STrace.thread, hq] at hk'
@@ -124,8 +126,8 @@ theorem Traced.answersCurrent : S.AnswersCurrent tr img := by
         (tr.taint img i).taken k q = some j := fun h1 h2 h0 => by
       subst h0
       exact h2 _ h1
-    rcases hd.kind with (he | rfl) | ⟨i', m, rfl, hi, hs⟩ | ⟨⟨r, rfl⟩ | rfl, hi⟩
-    · cases e <;> first | cases hk'; done | exact he.elim
+    rcases hd.kind with (he | rfl) | ⟨i', m, rfl, hi, hs⟩ | ⟨⟨r, rfl⟩ | rfl | ⟨_, h⟩, hi⟩
+    · cases e <;> first | (cases hk'; done) | exact he.elim | cases hm
     · cases hk'
     · obtain rfl : 0 = k := Option.some.inj hk'
       refine goal hm ?_ rfl
@@ -153,6 +155,7 @@ theorem Traced.answersCurrent : S.AnswersCurrent tr img := by
         | refine of_app ?_ ?_
         | split
     · cases hm
+    · exact absurd h hw'
 
 end traced
 

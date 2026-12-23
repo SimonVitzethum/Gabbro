@@ -16,8 +16,9 @@ namespace Gabbro.Core.Lang.M0a.OnS.Forward
 open Gabbro.Core Gabbro.Core.Goal
 
 /-- The answers a run may ask of a host: to a request for memory any place the contract maps apart from the mapped
-    ranges, and a refusal; any word to a question; and that memory given back is no longer mapped. -/
-structure Willing (os : S.Os) : Prop where
+    ranges, and a refusal; any word to a question; and that memory given back is no longer mapped. Where the program
+    waits, a signal may end the wait. -/
+structure Willing (I : Img) (os : S.Os) : Prop where
   maps : ∀ hist args view mapped b n, args.getD 0 0 = 8 * n → Maps b n →
     (∀ q ∈ mapped, 8 * b + 8 * n ≤ q.1 ∨ q.1 + q.2 ≤ 8 * b) → os.answer hist 2 args view mapped (8 * b) []
   refuses : ∀ hist args view mapped, os.answer hist 2 args view mapped 0 []
@@ -26,6 +27,8 @@ structure Willing (os : S.Os) : Prop where
   gives : ∀ hist args view mapped, os.answer hist 10 args view mapped 0 []
   ends : ∀ hist args view mapped, ∃ r, r < 2 ^ 64 ∧ os.answer hist 4 args view mapped r []
   leaves : ∀ args, os.leavesMapped 10 args = false
+  wakes : ∀ hist args view mapped w, w < 2 ^ 64 → os.answer hist 0 args view mapped w []
+  breaks : I.waits → os.signals = true
 
 /-- Rooms as ranges of bytes. -/
 def bytes (l : List (Nat × Nat)) : List (Nat × Nat) := l.map fun c => (8 * c.1, 8 * c.2)
@@ -67,7 +70,7 @@ structure At (os : S.Os) (u : Mid) (d : Due) (t : S.Thread) (s : S.SState) : Pro
 def Mine (q : S.SState × S.SEv) : Prop :=
   (∃ t, q.1.threads = (fun j => if j = 0 then some t else none) ∧ t.entry = 0) ∧
     match q.2 with
-    | .exec k _ | .drain k _ | .call k _ _ _ _ | .miss k => k = 0
+    | .exec k _ | .drain k _ | .call k _ _ _ _ | .miss k | .wait k | .offer k _ | .intr k => k = 0
     | .crash => True
     | _ => False
 
@@ -111,7 +114,8 @@ theorem At.zero (A : At os u d t s) : s.threads 0 = some t := by rw [A.only]; rf
 /-- The machine as the theorems about the image know it. -/
 theorem At.alive (H : Host I img os hw) (A : At os u d t s) :
     Alive I (fun _ _ _ => True) (Mid.first .done) .no t s := by
-  refine ⟨A.only, A.entry, A.awake, A.still, A.small, ⟨nofun, fun h => ?_, nofun⟩, fun _ => .here trivial,
+  refine ⟨A.only, A.entry, fun h => absurd (A.awake.symm.trans h) nofun, A.still, A.small,
+    ⟨nofun, fun h => ?_, nofun⟩, fun _ => .here trivial,
     fun h => ?_, fun h => ?_⟩
   · obtain ⟨n, h1, h2⟩ := H.own h
     refine ⟨n, h1, ?_⟩

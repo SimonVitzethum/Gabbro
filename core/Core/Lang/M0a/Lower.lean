@@ -109,6 +109,28 @@ def looks (i p n : Nat) (k : KCode) : KCode :=
       (.set (n + 2) (.bin .land (KExpr.reg (n + 1)).isZero (.bin .lt (.lit 0) (.reg n))) .done))))
     k)))
 
+/-- The answer in `y`, or `2 ^ 64 - 4` where `h` says that there is none. -/
+def KExpr.answer (h y : Nat) : KExpr :=
+  .bin .add (.bin .mul (.bin .sub (.reg h) (.lit 1)) (.lit 4)) (.reg y)
+
+/-- The lines that wait for the answer to question `q`, with registers from `n` on: `n` holds the question and then its
+    answer, `n + 1` the word of it, `n + 2` whether it came, and `n + 3` the word, or `2 ^ 64 - 4` where none came. That
+    a signal ended the wait and that the outside answered this number are the same to the program. -/
+def waitOnce (q n : Nat) (k : KCode) : KCode :=
+  .set n (.lit q) (.atom (.take n n) (.atom (.payload (n + 1) n) (.atom (.present (n + 2) n)
+    (.set (n + 3) (KExpr.answer (n + 2) (n + 1)) k))))
+
+/-- The lines that send `v` as question `q`, wait for the answer, and leave its word in `n + 3`, with registers from `n`
+    on. Where a signal ended the wait, or the word is the one a signal leaves, they send question `q'` and look until
+    its answer is there: a question is asked once, so no old answer is taken for a new one. -/
+def awaits (q q' v n : Nat) (k : KCode) : KCode :=
+  .set (n + 4) (.lit q) (.atom (.send (n + 4) v q) (.atom (.ask (n + 4)) (waitOnce q n
+    (.set (n + 4) (.bin .eq (.reg (n + 3)) (.lit (2 ^ 64 - 4))) (.cond (n + 4)
+      (.set (n + 5) (.lit q') (.atom (.send (n + 5) v q') (.atom (.ask (n + 5)) (.loop (n + 4)
+        (.atom (.take (n + 6) (n + 5)) (.atom (.present (n + 7) (n + 6)) (.set (n + 4) (KExpr.reg (n + 7)).isZero
+          (.cond (n + 7) (.atom (.payload (n + 3) (n + 6)) .done) .done)))) .done))))
+      k)))))
+
 /-- The lines of a block and the next free register after it. `num` gives the number of a channel or question. -/
 def Body.low (num : Name → Nat) : Body → Homes → Nat → KCode × Nat
   | .done, _, n => (.done, n)

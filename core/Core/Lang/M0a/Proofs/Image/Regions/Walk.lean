@@ -42,10 +42,12 @@ inductive Calls (I : Img) (t : S.Thread) (mp : List (Nat × Nat)) (r : Nat) : Mi
       v.Step (some (.look q (some r))) w → Calls I t mp r v .no w .no
   | exit {v w : Mid} {d : Due} : t.reg .rax = 4 → d = .left ∨ d = .no ∧ I.own = 0 → v.rooms = [] → v.Step none w →
       Calls I t mp r v d w d
+  | wait {v w : Mid} {q : Nat} : t.reg .rax = 0 → t.reg .rdi = q → v.Step (some (.look q (some r))) w →
+      Calls I t mp r v .no w .no
 
 /-- The steps that change nothing the thread sees. -/
 def Still : S.SEv → Prop
-  | .exec .. | .call .. | .wait _ | .miss _ | .crash => False
+  | .exec .. | .call .. | .miss _ | .intr _ | .crash => False
   | e => Own e
 
 /-- What a start finds. -/
@@ -72,6 +74,10 @@ inductive Does (I : Img) (os : S.Os) (o : Mid) (d₀ : Due) (s : S.SState) (t : 
       Does I os o d₀ s t e s' t' u d w d'
   | miss {u v w : Mid} {q : Nat} : e = .miss 0 → t.done = false → t'.done = false →
       I.code t.rip = some (.syscall, none) → t.reg .rax = 9 → t.reg .rdi = q → t.reg .rdx = 1 → Quiets u v →
+      v.Step (some (.look q none)) w → s'.mapped = s.mapped → (ptOf t' s').view = (ptOf t s).view →
+      Does I os o d₀ s t e s' t' u .no w .no
+  | intr {u v w : Mid} {q : Nat} : I.waits → e = .intr 0 → t.done = false → t'.done = false →
+      I.code t.rip = some (.syscall, none) → t.reg .rax = 0 → t.reg .rdi = q → Quiets u v →
       v.Step (some (.look q none)) w → s'.mapped = s.mapped → (ptOf t' s').view = (ptOf t s).view →
       Does I os o d₀ s t e s' t' u .no w .no
 
@@ -130,6 +136,6 @@ theorem Alive.exec_does (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive 
     obtain ⟨g1, _, g2⟩ := at_ rfl
     exact ⟨v, .left, h.exec H.told hd he rfl h1 h2 h3 h4 (hk.due nofun) fun _ => hl,
       .mark rfl hd g1 hc hq (.leave hr h0) g2⟩
-  | map hc | unmap hc | send hc | look hc | exit hc => exact (call hc).elim
+  | map hc | unmap hc | send hc | look hc | wait hc | exit hc => exact (call hc).elim
 
 end Gabbro.Core.Lang.M0a.OnS

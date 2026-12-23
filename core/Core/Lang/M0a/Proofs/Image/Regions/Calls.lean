@@ -157,6 +157,17 @@ theorem Alive.call_does (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive 
       exact hk.same hs.rooms_eq
     · rw [hv, hmp]
       exact hl c e
+  | @wait _ q hc _ hx h1 hy _ =>
+    have hx : t.reg .rax = 0 := hx
+    obtain ⟨hv, hmp⟩ := plain_call (r := r) H (by rw [hx]; exact nofun) (by rw [hx]; exact nofun)
+      (by rw [hx]; exact nofun) (t.view s.mem) s.mapped
+    obtain ⟨w, hs, hl⟩ := hy r hr
+    refine go hc (by rw [hx]; exact nofun) (by rw [hx]; exact nofun) ?_ (fun _ c e => ?_)
+      (fun he => by rw [H.not_exits (by rw [hx]; exact nofun)] at he; cases he) (.wait hx h1 hs)
+    · rw [hmp]
+      exact hk.same hs.rooms_eq
+    · rw [hv, hmp]
+      exact hl c e
   | exit hc hx hdue hrooms hs hov =>
     have hx : t.reg .rax = 4 := hx
     obtain ⟨_, hmp⟩ := plain_call (r := r) H (by rw [hx]; exact nofun) (by rw [hx]; exact nofun)
@@ -190,7 +201,7 @@ theorem Alive.miss_does (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive 
   cases ht with
   | go hc hs => rw [hcode hc] at hs; cases hs
   | held hc | drop hc | given hc | enter hc | leave hc => exact (move hc).elim
-  | map _ hx | unmap _ hx | send _ hx | exit _ hx => exact absurd (other hx) nofun
+  | map _ hx | unmap _ hx | send _ hx | wait _ _ hx | exit _ hx => exact absurd (other hx) nofun
   | @look _ q hc _ hq1 hq2 _ hz =>
     obtain ⟨w, hs, hl⟩ := hz
     refine ⟨w, .no, ((((t.set .rax 0).set .rdx 0).set .rcx c).set .r11 e).next,
@@ -210,6 +221,35 @@ theorem Alive.miss_does (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive 
     · intro h
       rw [show t.done = true from h] at hd
       cases hd
+
+/-- A signal that ends a wait. -/
+theorem Alive.intr_does (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive I T u d t s) (hd : t.done = false)
+    (hi : img.code t.rip = some .syscall) (hb : os.blocks (t.reg .rax) t.args = true) {c e : Nat}
+    (h1 : s'.threads = fun j => if j = 0 then
+      some { (((t.set .rax (2 ^ 64 - 4)).set .rcx c).set .r11 e).next with blocked := false } else s.threads j)
+    (h2 : s'.mem = s.mem) (h3 : s'.mapped = s.mapped) (h4 : s'.stopping = s.stopping) :
+    ∃ u' d' t', Alive I T u' d' t' s' ∧ Does I os o d₀ s t (.intr 0) s' t' u d u' d' := by
+  obtain ⟨v, w, q, rfl, hq, hw', hc, h5, hs, hl⟩ := h.waiting R H hd hi hb
+  have h0 : t.reg .rax = 0 := by
+    obtain ⟨c, hc, hio, _⟩ := H.keeps
+    rw [hc.blocksAgree, hio] at hb
+    exact beq_iff_eq.mp hb
+  refine ⟨w, .no, { (((t.set .rax (2 ^ 64 - 4)).set .rcx c).set .r11 e).next with blocked := false },
+    ⟨h1.trans (funext fun j => ?_), h.entry, nofun, h4.trans h.still, ?_, ?_, fun _ => ?_, ?_, fun _ _ _ => nofun⟩,
+    .intr hw' rfl hd hd hc h0 h5 hq hs h3 (by rw [ptOf, ptOf, h2]; rfl)⟩
+  · rw [h.only]
+    show (if j = 0 then some _ else if j = 0 then some t else none) = if j = 0 then some _ else none
+    by_cases h0 : j = 0
+    · rw [if_pos h0, if_pos h0]
+    · rw [if_neg h0, if_neg h0, if_neg h0]
+  · exact answer_small (p := ptOf t s) h.small (2 ^ 64 - 4) c e
+  · rw [h3]
+    exact (h.kept.same (quiets_rooms hq)).same hs.rooms_eq
+  · rw [ptOf, h2, h3]
+    exact hl c e
+  · intro h
+    rw [show t.done = true from h] at hd
+    cases hd
 
 /-- Every step of a run. -/
 theorem Alive.does (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive I T u d t s)
@@ -246,21 +286,22 @@ theorem Alive.does (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive I T u
     have hb : ∀ x, (if os.persistent x = true then s.durable x else 0) = 0 := fun x => by
       rw [H.persistent]
       rfl
-    exact ⟨o, d₀, _, .first R H (r := os.restartRegs (s.starts + 1)) (f := os.restartFlags (s.starts + 1)) rfl hb rfl rfl,
-      .crash rfl ⟨⟨_, _, rfl⟩, hb, rfl⟩⟩
+    exact ⟨o, d₀, _, .first R H (r := os.restartRegs (s.starts + 1)) (f := os.restartFlags (s.starts + 1)) rfl hb rfl
+      rfl, .crash rfl ⟨⟨_, _, rfl⟩, hb, rfl⟩⟩
   | @wait k t₁ hk hd hc hb =>
     obtain ⟨rfl, rfl⟩ := h.unique hk
-    obtain ⟨c, h1, hio, _⟩ := H.keeps
-    rw [h1.blocksAgree, hio] at hb
-    have h0 : t₁.reg .rax = 0 := beq_iff_eq.mp hb
-    have h2 := h.asked R H hd hc
-    rw [h0] at h2
-    rcases h2 with h2 | h2 | h2 | h2 | h2
-    · cases h2
-    · cases h2
-    · cases h2
-    · cases h2.1
-    · cases h2
+    obtain ⟨_, _, _, _, _, hw, _⟩ := h.waiting R H hd hc hb
+    refine ⟨u, d, { t₁ with blocked := true }, ⟨funext fun j => ?_, h.entry, fun _ => hw, h.still, h.small, h.kept,
+      h.on, h.over, h.last⟩, .still ho rfl rfl⟩
+    show (if j = 0 then some _ else s.threads j) = _
+    rw [h.only]
+    show (if j = 0 then some _ else if j = 0 then some t₁ else none) = if j = 0 then some _ else none
+    by_cases h0 : j = 0
+    · rw [if_pos h0, if_pos h0]
+    · rw [if_neg h0, if_neg h0, if_neg h0]
+  | @intr k t₁ hk hd _ hc hb =>
+    obtain ⟨rfl, rfl⟩ := h.unique hk
+    exact h.intr_does (s' := { s with threads := _, offer := _ }) R H hd hc hb rfl rfl rfl rfl
   | @miss k t₁ hk hd hc hl =>
     obtain ⟨rfl, rfl⟩ := h.unique hk
     exact h.miss_does (s' := { s with threads := _ }) R H hd hc hl rfl rfl rfl rfl

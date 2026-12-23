@@ -43,7 +43,7 @@ theorem Alive.drained : ∀ (l : List S.Pending) {t : S.Thread} {s : S.SState}, 
     exact ⟨_, s', t', .cons hs h3, List.forall_mem_cons.mpr ⟨.inl ⟨p, rfl⟩, h4⟩, h5, h6, h7.trans h2, h8⟩
 
 /-- The thread goes on until it speaks. -/
-theorem Alive.speaks (R : Runs I Nowhere o d₀) (H : Host I img os hw) {p : Pt} (hl : Leads I Nowhere u d p) :
+theorem Alive.speaks (R : Quits I o d₀) (H : Host I img os hw) {p : Pt} (hl : Leads I Nowhere u d p) :
     ∀ {t s}, Bound I u d t s → t.done = false → ptOf t s = p →
       ∃ tr s₁ e s', S.SRun img os hw s (tr ++ [(s₁, e)]) s' ∧ (∀ q ∈ tr ++ [(s₁, e)], Plain q.2) ∧ Speaks img os e := by
   induction hl with
@@ -74,7 +74,7 @@ theorem Alive.speaks (R : Runs I Nowhere o d₀) (H : Host I img os hw) {p : Pt}
         exact fun q h => (List.mem_append.mp h).elim (hq q) (g2 q)
 
 /-- A run that reached a thread on a finite way goes on to an advance of it. -/
-theorem Alive.continues (R : Runs I Nowhere o d₀) (H : Host I img os hw) (h : Bound I u d t s) (hd : t.done = false)
+theorem Alive.continues (R : Quits I o d₀) (H : Host I img os hw) (h : Bound I u d t s) (hd : t.done = false)
     {tr : S.STrace} (hr : S.SRun img os hw (S.SState.start os) tr s) (ho : ∀ q ∈ tr, Own q.2) :
     ∃ tr' s' m, S.SRun img os hw s tr' s' ∧ S.Runs img os hw (tr ++ tr') ∧
       (∀ e ∈ tr', e.2 ≠ .crash ∧ e.2 ≠ .crashWarm ∧ (∀ a v, e.2 ≠ .fault a v) ∧

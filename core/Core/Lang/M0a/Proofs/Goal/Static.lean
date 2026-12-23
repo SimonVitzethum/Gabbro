@@ -140,7 +140,7 @@ theorem goal_keyRows : ∀ p, M.accepts p →
       (∃ pc k sz lb pu ly ex, (M.code p).instr pc = some (.alloc k sz lb 1 pu ly ex)) ∨
       ∃ pc k st sz lb pu ly ex, (M.code p).instr pc =
         some (.allocS k st sz lb 1 pu ly ex)) →
-    5 ∈ M.rowsOf p ∧ 10 ∈ M.rowsOf p ∧ 12 ∈ M.rowsOf p ∧ 15 ∈ M.rowsOf p ∧ 23 ∈ M.rowsOf p ∧ FrequencyStated p :=
+    TimingStated p ∧ 10 ∈ M.rowsOf p ∧ 12 ∈ M.rowsOf p ∧ 15 ∈ M.rowsOf p ∧ 23 ∈ M.rowsOf p ∧ FrequencyStated p :=
   (static_conjuncts M ha he).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
 theorem goal_secretRows : ∀ p, M.accepts p →
@@ -157,7 +157,7 @@ theorem goal_secretRows : ∀ p, M.accepts p →
       (∃ pc k st pg lb pu, (M.code p).instr pc = some (.allocP k st pg lb pu) ∧ lb ≠ 0) ∨
       (∃ pc q pl lb ch rel au, (M.code p).instr pc = some (.send q pl lb ch rel au) ∧ lb ≠ 0) ∨
       ∃ pc r a b, (M.code p).instr pc = some (.ctEq r a b)) →
-    5 ∈ M.rowsOf p ∧ 12 ∈ M.rowsOf p ∧ 15 ∈ M.rowsOf p ∧ osOfText p = 1 ∧ FrequencyStated p :=
+    TimingStated p ∧ 12 ∈ M.rowsOf p ∧ 15 ∈ M.rowsOf p ∧ osOfText p = 1 ∧ FrequencyStated p :=
   (static_conjuncts M ha he).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
 end model

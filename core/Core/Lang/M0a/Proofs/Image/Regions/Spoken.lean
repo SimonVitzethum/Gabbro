@@ -37,7 +37,7 @@ theorem Story.quiets (h : Story o l u) (hq : Quiets u v) : ∃ m, Story o (l ++ 
 /-- What a step of the machine adds to the deeds: a crash, or deeds with the answer an answered look finds. -/
 def Adds (e : S.SEv) (l l' : List (Option Deed)) : Prop :=
   e = .crash ∧ l' = l ++ [none] ∨ e ≠ .crash ∧ ∃ m, l' = l ++ m ∧ none ∉ m ∧
-    ∀ args r ps, e = .call 0 9 args r ps → some (Deed.look (args.getD 0 0) (some r)) ∈ m
+    ∀ n args r ps, (n = 0 ∨ n = 9) → e = .call 0 n args r ps → some (Deed.look (args.getD 0 0) (some r)) ∈ m
 
 /-- The line of a message. -/
 theorem Does.sends (hd : Does I os o d₀ s t e s' t' u d u' d') (he : e = .call 0 1 args r ps) :
@@ -45,27 +45,28 @@ theorem Does.sends (hd : Does I os o d₀ s t e s' t' u d u' d') (he : e = .call
   subst he
   cases hd with
   | still hs => exact hs.elim
-  | crash he | go he | mark he | miss he => cases he
+  | crash he | go he | mark he | miss he | intr _ he => cases he
   | call he _ _ _ _ hv hc =>
     generalize ha : t.reg .rax = a at he
     cases he
     cases hc with
     | send _ h1 _ hs => exact ⟨_, _, _, hv, by rw [show t.args.getD 0 0 = _ from h1]; exact hs⟩
-    | map h | noMap h | unmap h | look h | exit h => rw [ha] at h; cases h
+    | map h | noMap h | unmap h | look h | exit h | wait h => rw [ha] at h; cases h
 
 /-- The line of an answered look. -/
-theorem Does.looks (hd : Does I os o d₀ s t e s' t' u d u' d') (he : e = .call 0 9 args r ps) :
+theorem Does.looks (hd : Does I os o d₀ s t e s' t' u d u' d') (hn : n = 0 ∨ n = 9)
+    (he : e = .call 0 n args r ps) :
     ∃ v, Quiets u v ∧ v.Step (some (.look (args.getD 0 0) (some r))) u' := by
   subst he
   cases hd with
   | still hs => exact hs.elim
-  | crash he | go he | mark he | miss he => cases he
+  | crash he | go he | mark he | miss he | intr _ he => cases he
   | call he _ _ _ _ hv hc =>
     generalize ha : t.reg .rax = a at he
     cases he
     cases hc with
-    | look _ h1 _ hs => exact ⟨_, hv, by rw [show t.args.getD 0 0 = _ from h1]; exact hs⟩
-    | map h | noMap h | unmap h | send h | exit h => rw [ha] at h; cases h
+    | look _ h1 _ hs | wait _ h1 hs => exact ⟨_, hv, by rw [show t.args.getD 0 0 = _ from h1]; exact hs⟩
+    | map h | noMap h | unmap h | send h | exit h => rw [ha] at h; rcases hn with rfl | rfl <;> cases h
 
 /-- The line of a look that finds nothing. -/
 theorem Does.misses (hd : Does I os o d₀ s t e s' t' u d u' d') (he : e = .miss k) :
@@ -73,16 +74,26 @@ theorem Does.misses (hd : Does I os o d₀ s t e s' t' u d u' d') (he : e = .mis
   subst he
   cases hd with
   | still hs => exact hs.elim
-  | crash he | go he | mark he | call he => cases he
+  | crash he | go he | mark he | call he | intr _ he => cases he
   | miss _ _ _ _ h9 h1 _ hv hs => exact ⟨h9, _, hv, by rw [h1]; exact hs⟩
 
+/-- The line of a wait that a signal ends. -/
+theorem Does.signals (hd : Does I os o d₀ s t e s' t' u d u' d') (he : e = .intr k) :
+    I.waits ∧ t.reg .rax = 0 ∧ ∃ v, Quiets u v ∧ v.Step (some (.look (t.reg .rdi) none)) u' := by
+  subst he
+  cases hd with
+  | still hs => exact hs.elim
+  | crash he | go he | mark he | call he | miss he => cases he
+  | intr hw _ _ _ _ h0 h1 hv hs => exact ⟨hw, h0, _, hv, by rw [h1]; exact hs⟩
+
 /-- A step goes on with the story of its walk. -/
-theorem Does.story (hd : Does I os o d₀ s t e s' t' u d u' d') (h : Story o l u) : ∃ l', Story o l' u' ∧ Adds e l l' := by
-  by_cases hc : ∃ args r ps, e = .call 0 9 args r ps
-  · obtain ⟨args, r, ps, rfl⟩ := hc
-    obtain ⟨v, hv, hs⟩ := hd.looks rfl
+theorem Does.story (hd : Does I os o d₀ s t e s' t' u d u' d') (h : Story o l u) :
+    ∃ l', Story o l' u' ∧ Adds e l l' := by
+  by_cases hc : ∃ n args r ps, (n = 0 ∨ n = 9) ∧ e = .call 0 n args r ps
+  · obtain ⟨n, args, r, ps, hn, rfl⟩ := hc
+    obtain ⟨v, hv, hs⟩ := hd.looks hn rfl
     obtain ⟨m, h1, h2⟩ := h.quiets hv
-    refine ⟨_, .deed h1 hs, .inr ⟨nofun, m ++ [_], List.append_assoc _ _ _, fun h => ?_, fun _ _ _ he => ?_⟩⟩
+    refine ⟨_, .deed h1 hs, .inr ⟨nofun, m ++ [_], List.append_assoc _ _ _, fun h => ?_, fun _ _ _ _ _ he => ?_⟩⟩
     · rcases List.mem_append.mp h with h | h
       · exact h2 h
       · cases List.mem_singleton.mp h
@@ -93,14 +104,15 @@ theorem Does.story (hd : Does I os o d₀ s t e s' t' u d u' d') (h : Story o l 
         ∃ l', Story o l' w ∧ Adds e l l' := by
       intro v w a he hv hw
       obtain ⟨m, h1, h2⟩ := h.quiets hv
-      have ha : ∀ args r ps, e = .call 0 9 args r ps → ∀ {P : Prop}, P := fun _ _ _ he => (hc ⟨_, _, _, he⟩).elim
+      have ha : ∀ n args r ps, (n = 0 ∨ n = 9) → e = .call 0 n args r ps → ∀ {P : Prop}, P :=
+        fun _ _ _ _ hn he => (hc ⟨_, _, _, _, hn, he⟩).elim
       rcases hw with rfl | hw
-      · exact ⟨_, h1, .inr ⟨he, m, rfl, h2, fun _ _ _ he => ha _ _ _ he⟩⟩
+      · exact ⟨_, h1, .inr ⟨he, m, rfl, h2, fun _ _ _ _ hn he => ha _ _ _ _ hn he⟩⟩
       · cases a with
-        | none => exact ⟨_, .step h1 hw, .inr ⟨he, m, rfl, h2, fun _ _ _ he => ha _ _ _ he⟩⟩
+        | none => exact ⟨_, .step h1 hw, .inr ⟨he, m, rfl, h2, fun _ _ _ _ hn he => ha _ _ _ _ hn he⟩⟩
         | some a =>
           refine ⟨_, .deed h1 hw, .inr ⟨he, m ++ [some a], List.append_assoc _ _ _, fun h => ?_,
-            fun _ _ _ he => ha _ _ _ he⟩⟩
+            fun _ _ _ _ hn he => ha _ _ _ _ hn he⟩⟩
           rcases List.mem_append.mp h with h | h
           · exact h2 h
           · cases List.mem_singleton.mp h
@@ -116,9 +128,11 @@ theorem Does.story (hd : Does I os o d₀ s t e s' t' u d u' d') (h : Story o l 
     | call he _ _ _ _ hv hc =>
       have he : e ≠ .crash := by rw [he]; exact nofun
       cases hc with
-      | map _ _ _ _ _ _ h | noMap _ _ _ h | send _ _ _ h | look _ _ _ h | exit _ _ _ h => exact plain he hv (.inr h)
+      | map _ _ _ _ _ _ h | noMap _ _ _ h | send _ _ _ h | look _ _ _ h | exit _ _ _ h | wait _ _ h =>
+        exact plain he hv (.inr h)
       | unmap => exact plain (a := none) he hv (.inl rfl)
-    | miss he _ _ _ _ _ _ hv h => exact plain (by rw [he]; exact nofun) hv (.inr h)
+    | miss he _ _ _ _ _ _ hv h | intr _ he _ _ _ _ _ hv h =>
+      exact plain (by rw [he]; exact nofun) hv (.inr h)
 
 /-- The deeds along a walk. -/
 theorem Walk.story (W : Walk I T o d₀ os tr fin f) : ∃ l : Nat → List (Option Deed), l 0 = [] ∧
@@ -164,30 +178,40 @@ variable (K : Traced I T o d₀ img os hw tr fin f)
 
 include K
 
-/-- The step of an input is an answered look. -/
+/-- The step of an input is an answered look, or a signal that ends a wait. -/
 theorem input_at {l r : Nat} (h : tr.input img i k q l r) :
-    ∃ s args r' ps, tr[i]? = some (s, .call 0 9 args r' ps) ∧ q = args.getD 0 0 := by
-  rcases h with ⟨s, n, args, r', ps, hq, _, h1, _⟩ | ⟨_, _, hq, _⟩
-  · cases (show k = 0 from K.seen.own_at hq)
+    (∃ s n args r' ps, (n = 0 ∨ n = 9) ∧ tr[i]? = some (s, .call 0 n args r' ps) ∧ q = args.getD 0 0) ∨
+      ∃ s, tr[i]? = some (s, .intr k) ∧ I.waits ∧ (f i).thr.reg .rax = 0 ∧ q = (f i).thr.reg .rdi := by
+  rcases h with ⟨s, n, args, r', ps, hq, _, h1, _⟩ | ⟨s, t, hq, ht, h1, _⟩
+  · left
+    cases (show k = 0 from K.seen.own_at hq)
     rw [K.seen.io] at h1
     have h1 : (if n = 0 then some (args.getD 0 0) else if n = 9 ∧ args.getD 2 0 ≠ 0 then some (args.getD 0 0)
       else none) = some q := h1
-    rcases K.seen.calls _ (List.mem_of_getElem? hq) _ _ _ _ _ rfl with rfl | rfl | rfl | ⟨rfl, h2⟩ | rfl
+    rcases K.seen.calls _ (List.mem_of_getElem? hq) _ _ _ _ _ rfl with rfl | rfl | rfl | ⟨rfl, h2⟩ | rfl | rfl
     · cases h1
     · cases h1
     · cases h1
     · rw [if_neg nofun, if_pos ⟨rfl, h2⟩] at h1
-      exact ⟨s, args, r', ps, hq, (Option.some.inj h1).symm⟩
+      exact ⟨s, 9, args, r', ps, .inr rfl, hq, (Option.some.inj h1).symm⟩
     · cases h1
-  · exact (K.seen.own_at hq).elim
+    · rw [if_pos rfl] at h1
+      exact ⟨s, 0, args, r', ps, .inl rfl, hq, (Option.some.inj h1).symm⟩
+  · obtain ⟨h2, _, h3⟩ := K.at_ hq
+    obtain ⟨h4, h0, _⟩ := h3.signals rfl
+    obtain ⟨_, rfl⟩ := h2.unique ht
+    rw [K.seen.io, h0] at h1
+    exact .inr ⟨s, hq, h4, h0, (Option.some.inj h1).symm⟩
 
 /-- The line of a step that looks for an answer. -/
 theorem look_line (h : (∃ l r, tr.input img i k q l r) ∨ tr.missed img i k q) :
     i < tr.length ∧ ∃ v w a, Quiets (f i).mid v ∧ v.Step (some (.look q a)) w := by
   rcases h with ⟨l, r, h⟩ | ⟨s, t, hq, ht, h⟩
-  · obtain ⟨s, args, r', ps, hq, rfl⟩ := K.input_at h
-    obtain ⟨v, hv, hs⟩ := (K.at_ hq).2.2.looks rfl
-    exact ⟨(List.getElem?_eq_some_iff.mp hq).1, v, _, _, hv, hs⟩
+  · rcases K.input_at h with ⟨s, n, args, r', ps, hn, hq, rfl⟩ | ⟨s, hq, _, _, rfl⟩
+    · obtain ⟨v, hv, hs⟩ := (K.at_ hq).2.2.looks hn rfl
+      exact ⟨(List.getElem?_eq_some_iff.mp hq).1, v, _, _, hv, hs⟩
+    · obtain ⟨_, _, v, hv, hs⟩ := (K.at_ hq).2.2.signals rfl
+      exact ⟨(List.getElem?_eq_some_iff.mp hq).1, v, _, _, hv, hs⟩
   · obtain ⟨h1, _, h2⟩ := K.at_ hq
     obtain ⟨_, rfl⟩ := h1.unique ht
     obtain ⟨h9, v, hv, hs⟩ := h2.misses rfl
@@ -245,11 +269,12 @@ theorem looked (h : (∃ l r, tr.input img i k q l r) ∨ tr.missed img i k q) :
   have hm := List.mem_append_left [Exchange.look q a] hx'
   exact ⟨hp.declared h3 hm rfl, hp.question h3 hm⟩
 
-/-- **No look comes after the answer**, until a crash: so an answer is the last its question got. -/
-theorem answered_once {l r : Nat} (h : tr.input img i k q l r)
+/-- **No look comes after the answer**, until a crash: so an answer is the last its question got. (A signal that ends a
+    wait is an answer of S, and no question of a wait is asked twice; the lines of today wait for nothing.) -/
+theorem answered_once (hn : ¬ I.waits) {l r : Nat} (h : tr.input img i k q l r)
     (h' : (∃ l r, tr.input img j k' q l r) ∨ tr.missed img j k' q) (hij : i < j) : S.CrashBetween tr i j := by
   refine Classical.byContradiction fun hc => ?_
-  obtain ⟨s, args, r', ps, hq, rfl⟩ := K.input_at h
+  obtain ⟨s, n₀, args, r', ps, hn₀, hq, rfl⟩ := (K.input_at h).resolve_right fun ⟨_, _, h, _⟩ => hn h
   obtain ⟨hj, v, w, a, hv, hs⟩ := K.look_line h'
   obtain ⟨g, _, h1, h2⟩ := K.walk.story
   -- the answer stays one of the answers
@@ -260,7 +285,7 @@ theorem answered_once {l r : Nat} (h : tr.input img i k q l r)
       rcases h2 hq with ⟨h3, _⟩ | ⟨_, m, h3, h4, h5⟩
       · cases h3
       · rw [Nat.add_zero, h3, exs_more h4, answered_append]
-        exact answered_mem (List.mem_flatMap.mpr ⟨_, h5 _ _ _ rfl, List.mem_cons_self⟩)
+        exact answered_mem (List.mem_flatMap.mpr ⟨_, h5 _ _ _ _ hn₀ rfl, List.mem_cons_self⟩)
     | succ n ih =>
       intro hn
       have hq' : tr[i + (n + 1)]? = some (tr[i + (n + 1)].1, tr[i + (n + 1)].2) :=

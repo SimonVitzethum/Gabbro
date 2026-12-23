@@ -100,6 +100,13 @@ theorem wordOk_openfrequency_word : WordOk "openfrequency".toList :=
       simp only [String.reduceToList, List.mem_cons, List.not_mem_nil, or_false] at hc
       rcases hc with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> rfl)
 
+theorem wordOk_opentiming_word : WordOk "opentiming".toList :=
+  wordOk_of_all_isAlphanum (by simp only [String.reduceToList]; exact List.cons_ne_nil _ _)
+    (by
+      intro c hc
+      simp only [String.reduceToList, List.mem_cons, List.not_mem_nil, or_false] at hc
+      rcases hc with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> rfl)
+
 theorem wordOk_random_word : WordOk "random".toList :=
   wordOk_of_all_isAlphanum (by simp only [String.reduceToList]; exact List.cons_ne_nil _ _)
     (by

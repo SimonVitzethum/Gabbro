@@ -34,8 +34,8 @@ def GabbroLegs (M : CodeModel) : Prop :=
   -- No row is added for a program: its selection syntax is part of the text (`declare consttime n` selects
   -- row `32 * n + 6`; no `declare os` selects generic contract `0`). Rows 7, 18, 19 always; row 3 without a
   -- fault envelope; a `bounded` row (`32 * m + 4`) with a declared budget or hold limit; row 17 with a
-  -- random question or guessing bound; rows 5, 10, 12, 15, 23 with a keyed
-  -- operation/allocation; rows 5, 12, 15 with a secret (below); row `32 * c` per outside party; rows 13, 21,
+  -- random question or guessing bound; rows 10, 12, 15, 23 with a keyed
+  -- operation/allocation; rows 12, 15 with a secret (below); row `32 * c` per outside party; rows 13, 21,
   -- 22 with a device/outside party; row 20 with a session. Then `cpuFaults = false` follows through
   -- `rowsHold`, and `faults = false` only without an envelope: an enveloped text carries it in its legs.
   (∀ p, M.accepts p → 7 ∈ M.rowsOf p) ∧
@@ -72,12 +72,13 @@ def GabbroLegs (M : CodeModel) : Prop :=
       (∃ pc k sz lb pu ly ex, (M.code p).instr pc = some (.alloc k sz lb 1 pu ly ex)) ∨
       ∃ pc k st sz lb pu ly ex, (M.code p).instr pc =
         some (.allocS k st sz lb 1 pu ly ex)) →
-    5 ∈ M.rowsOf p ∧ 10 ∈ M.rowsOf p ∧ 12 ∈ M.rowsOf p ∧ 15 ∈ M.rowsOf p ∧ 23 ∈ M.rowsOf p ∧ FrequencyStated p) ∧
+    TimingStated p ∧ 10 ∈ M.rowsOf p ∧ 12 ∈ M.rowsOf p ∧ 15 ∈ M.rowsOf p ∧ 23 ∈ M.rowsOf p ∧ FrequencyStated p) ∧
   -- A text holding a secret (any label above zero: of a question, a party, a domain, a channel, an allocation (durable
-  -- contents keep that of theirs) or a send; a random answer, a bound or a constant-time comparison) selects rows 5,
+  -- contents keep that of theirs) or a send; a random answer, a bound or a constant-time comparison) selects rows
   -- 12, 15 and the blind S contract `os 1`. The trigger overapproximates deliberately. It and a keyed operation also
-  -- select row 37 (`fixedFrequency`), or the text names that channel open: then S's timed legs leave out exactly the
-  -- operands seen through the frequency (`S.observe`), and nothing else (`FrequencyStated`).
+  -- select rows 5 and 37, or the text names that channel open, through the time of operands or through the frequency
+  -- alone (`TimingStated`, `FrequencyStated`): then S's timed legs leave out exactly the operands (`S.observe`), and,
+  -- with the timing open, the two-run legs over A and B ask that no operand moves a duration (`timeKept`).
   (∀ p, M.accepts p →
     ((∃ q, labelOfText p q ≠ 0) ∨
       (∃ c, (M.decl p).clearance c ≠ 0) ∨
@@ -92,7 +93,7 @@ def GabbroLegs (M : CodeModel) : Prop :=
       (∃ pc k st pg lb pu, (M.code p).instr pc = some (.allocP k st pg lb pu) ∧ lb ≠ 0) ∨
       (∃ pc q pl lb ch rel au, (M.code p).instr pc = some (.send q pl lb ch rel au) ∧ lb ≠ 0) ∨
       ∃ pc r a b, (M.code p).instr pc = some (.ctEq r a b)) →
-    5 ∈ M.rowsOf p ∧ 12 ∈ M.rowsOf p ∧ 15 ∈ M.rowsOf p ∧ osOfText p = 1 ∧ FrequencyStated p) ∧
+    TimingStated p ∧ 12 ∈ M.rowsOf p ∧ 15 ∈ M.rowsOf p ∧ osOfText p = 1 ∧ FrequencyStated p) ∧
   -- Every declared outside party and device (its bus side) is confined (row `32 * c`): it touches only cells it holds.
   (∀ p c, M.accepts p → (M.decl p).outside c = true → 32 * (c % 2 ^ 64) ∈ M.rowsOf p) ∧
   -- A text with a device/outside party (writes through handles/cached translations) selects rows 9, 13, 21, 22
@@ -142,8 +143,8 @@ def GabbroLegs (M : CodeModel) : Prop :=
       AdmissibleStart s → s.dom = M.initDom p → s.durRegion = durableOfText p →
       AdmissibleCtl (M.code p) ctl → ∀ x, M.execsAFrom p h s ctl ua x →
       ∃ t0, CtlAgrees ctl t0 ∧ AdmissibleTCtl (M.code p) t0 ∧ M.execsBFrom p h t0 s.durable ua x)) ∧
-  (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false → ∀ ℓ, M.SecureA p h ℓ ∧ M.Secure p h ℓ
-    (M.execsB p) ∧
+  (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false → timeKept p h → ∀ ℓ,
+    M.SecureA p h ℓ ∧ M.Secure p h ℓ (M.execsB p) ∧
     ProbNoninterferent (M.code p) (M.decl p) h.simulated (M.init p) ℓ (M.lowObs p h.simulated ℓ) ∧
     ProbNoninterferentB (M.execsB p h.simulated) (M.decl p) (M.initDom p) ℓ (M.lowObsB p h.simulated ℓ) h.freshRandom) ∧
   -- The relational and probabilistic legs hold from every free start on both machines, under the
@@ -154,15 +155,15 @@ def GabbroLegs (M : CodeModel) : Prop :=
     AdmissibleStart s →
     s.dom = M.initDom p → s.durRegion = durableOfText p → AdmissibleCtl (M.code p) ctl →
     AdmissibleTCtl (M.code p) t0 →
-    (h.faults = false → M.SecureAFrom p h ℓ ⟨s, ctl, ua, []⟩ s ∧
+    (h.faults = false → timeKept p h → M.SecureAFrom p h ℓ ⟨s, ctl, ua, []⟩ s ∧
       M.Secure p h ℓ (fun h => M.execsBFrom p h t0 img ua0) ∧
       ProbNoninterferent (M.code p) (M.decl p) h.simulated ⟨s, ctl, ua, []⟩ ℓ (M.lowObsFrom p h.simulated ℓ ⟨s, ctl,
         ua, []⟩ s) ∧
       ProbNoninterferentB (M.execsBFrom p h.simulated t0 img ua0) (M.decl p) (M.initDom p) ℓ
         (M.lowObsBFrom p h.simulated ℓ (M.execsBFrom p h.simulated t0 img ua0)) h.freshRandom) ∧
-    ProbGuarantees (M.code p) (M.decl p) h ⟨s, ctl, ua, []⟩ ℓ (WithinEnvelope (M.decl p)) ∧
+    ProbGuarantees (M.code p) (M.decl p) h ⟨s, ctl, ua, []⟩ ℓ (WithinEnvelope (M.decl p)) (timeKept p h) ∧
     ProbGuaranteesB (InEnvelopeB (M.decl p) (M.execsBFrom p h t0 img ua0)) (M.decl p) h.outsideTouches h.wall h.isolated
-      h.freshRandom ℓ (M.initDom p)) ∧
+      h.freshRandom ℓ (M.initDom p) (timeKept p h)) ∧
   -- From here on every leg on what runs do binds within the fault envelope, as the per-run legs do: past it the copies
   -- that mask a fault are wrong together, and an address, a lock or a loop count read from memory is anything. The
   -- coupling of A to B and the portability of A and B hold without it: they compare machines, whatever the program
@@ -222,9 +223,9 @@ def GabbroLegs (M : CodeModel) : Prop :=
   -- and draw a random answer's payload afresh at the declared weights only there; without it the
   -- payload is the adversary's (on S, the host's answer under the selected contract).
   (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → ∀ ℓ,
-    ProbGuarantees (M.code p) (M.decl p) h (M.init p) ℓ (WithinEnvelope (M.decl p)) ∧
+    ProbGuarantees (M.code p) (M.decl p) h (M.init p) ℓ (WithinEnvelope (M.decl p)) (timeKept p h) ∧
       ProbGuaranteesB (InEnvelopeB (M.decl p) (M.execsB p h)) (M.decl p) h.outsideTouches h.wall h.isolated
-        h.freshRandom ℓ (M.initDom p)) ∧
+        h.freshRandom ℓ (M.initDom p) (timeKept p h)) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false →
     SharesKept (M.code p) (M.decl p) h (M.init p) (deviceCtx p) (WithinEnvelope (M.decl p)) ∧
       SharesKeptB (InEnvelopeB (M.decl p) (M.execsB p h)) (M.code p) h (fun c => (M.decl p).outside c || deviceCtx p c)

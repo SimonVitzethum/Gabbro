@@ -37,7 +37,13 @@ theorem inputs_high (hl : ∀ q, img.decl.qlabel q = 0) (ho : ∀ q ∈ tr, Own 
         show (if decide (img.decl.qlabel q &&& ℓ = img.decl.qlabel q) = false then _ else _) = none
         rw [hl, Nat.zero_and]
         rfl
-    | intr => exact h1.elim
+    | intr k =>
+      dsimp only
+      cases s.threads k with
+      | none => rfl
+      | some t =>
+        dsimp only
+        cases img.io.input (t.reg .rax) t.args <;> rfl
     | _ => rfl
 
 /-- No party writes above the observer. -/
@@ -82,7 +88,7 @@ theorem own_whole (hp : ∀ x, os.persistent x = false) (ho : ∀ q ∈ tr, Own 
   subst h5
   have h6 : Own e' := ho _ hq'
   cases e' with
-  | exec k | call k | wait k | miss k => exact absurd (congrArg some (show k = 0 from h6)) h2
+  | exec k | call k | wait k | intr k | miss k => exact absurd (congrArg some (show k = 0 from h6)) h2
   | drain k => exact absurd (congrArg some (show k = 0 from h6)) h3
   | flushDone k addr | flushTorn k addr =>
     have h7 := (decide_eq_true_iff.mp h4).2.2
@@ -102,8 +108,7 @@ theorem own_op (ho : ∀ q ∈ tr, Own q.2) {j : Nat} {o : S.SOpV} (h : tr.op im
     rw [hq] at h
     have h1 : Own e := ho _ (List.mem_of_getElem? hq)
     cases e with
-    | exec k | call k | miss k => exact congrArg some (show k = 0 from h1)
-    | intr => exact h1.elim
+    | exec k | call k | miss k | intr k => exact congrArg some (show k = 0 from h1)
     | _ => cases h
 
 theorem own_regions (ho : ∀ q ∈ tr, Own q.2) : S.RegionsWhole img os hw tr := by

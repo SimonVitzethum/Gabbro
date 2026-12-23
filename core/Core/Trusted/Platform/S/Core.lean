@@ -303,10 +303,9 @@ structure SHw where
   /-- The word `syscall` leaves in `r11`: exactly `Flags.rflagsWord` of the flags (`hwOkS` binds it), the
       architectural flag bits and no operand. -/
   rflags : Flags → Nat
-  /-- Whether arithmetic, comparisons and memory accesses run in time independent of their operands and of
-      the words they move (row `dataIndependent`); access addresses, jump directions, division and hash
-      operands stay observed, and the two fields after it (fixed frequency against Hertzbleed, no
-      value-following prefetcher) are needed beside it. -/
+  /-- Whether arithmetic, comparisons and memory accesses run in time independent of their operands and of the words
+      they move (row `dataIndependent`); access addresses, jump directions, division and hash operands stay observed,
+      and the two fields after it are needed beside it. -/
   doit : Bool
   /-- Whether the clock frequency is fixed independently of the data executed (no frequency channel). -/
   fixedFreq : Bool := false
@@ -373,9 +372,8 @@ structure SHw where
   memPartitioned : Nat → Bool := fun _ => false
   /-- A written-back word is never torn (row 11, `persistAtomic8`); without it `evictTorn`/`flushTorn` may. -/
   persistAtomic8 : Bool := false
-  /-- Whether a transient load may bypass buffered stores (`Transient.bypass`): real x86-64 does so even
-      with `DOITM` set — the control is `SSBD`/`SSBS`, not `doit` timing. Row 5 binds it `false` (`hwOkS`,
-      as on A/B): the deployment duty is `SSBD` on. Default `true` = may bypass. -/
+  /-- Whether a transient load may bypass buffered stores (`Transient.bypass`), whatever `doit` says: the control is
+      its own (`SSBD`/`SSBS`), and turning it on is the deployment duty of row 12, which binds it `false` (`hwOkS`). -/
   storeBypass : Bool := true
   /-- Return speculation cannot leave the successors (row 12, tied by `hwOkS`): no return-stack
       underflow/poisoning (Retbleed/SRSO); IBRS/eIBRS, return thunks, SRSO mitigations, IBPB on entry. -/

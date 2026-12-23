@@ -130,7 +130,7 @@ theorem Alive.runs (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive I T u
     refine ⟨v, .left, t', h.exec H.told hd he rfl h1 h2 h3 h4 (hk.due nofun) fun _ => hl, ?_⟩
     rw [hm, show readMark t (some (.finishPrivate _)) = none from rfl, append_none]
     exact hp
-  | map hc | unmap hc | send hc | look hc | exit hc => exact (call hc).elim
+  | map hc | unmap hc | send hc | look hc | wait hc | exit hc => exact (call hc).elim
 
 /-- The next instruction is there, can be encoded, divides by no zero and reaches only memory that is there. -/
 theorem Alive.safe (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive I T u d t s) (hd : t.done = false) :
@@ -162,6 +162,6 @@ theorem Alive.safe (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive I T u
       exact ha
     · rintro m g (rfl | rfl) <;> exact hk.reaches H.few ha
   | held hc | drop hc | given hc | enter hc | leave hc => exact move hc
-  | map hc | unmap hc | send hc | look hc | exit hc => exact call hc
+  | map hc | unmap hc | send hc | look hc | wait hc | exit hc => exact call hc
 
 end Gabbro.Core.Lang.M0a.OnS

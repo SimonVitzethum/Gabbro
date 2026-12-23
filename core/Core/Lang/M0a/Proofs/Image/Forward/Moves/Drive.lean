@@ -1,6 +1,6 @@
 module
 
-public import Core.Lang.M0a.Proofs.Image.Forward.Moves.Machine
+public import Core.Lang.M0a.Proofs.Image.Forward.Moves.Waits
 
 /-
   The steps of the lines from one state differ only in the answers of the host (`step_det`), and each comes to another
@@ -93,7 +93,7 @@ def Can (mp : List (Nat × Nat)) : Option Deed → Prop
   | _ => True
 
 /-- Instructions that are no line lead on. -/
-theorem drive (H : Host I img os hw) (W : Willing os) (h : Leads I T u d p) : u.over = true →
+theorem drive (H : Host I img os hw) (W : Willing I os) (h : Leads I T u d p) : u.over = true →
     ∀ {t : S.Thread} {s : S.SState}, ptOf t s = p → At os u d t s →
       ∃ tr t' s' d' N, Went img os hw s tr s' [] N ∧ owe d = N ++ owe d' ∧ At os u d' t' s' ∧ T u d' (ptOf t' s') ∧
         ((∀ b n, d ≠ .gone b n) → ∀ b n, d' ≠ .gone b n) := by
@@ -118,7 +118,7 @@ theorem drive (H : Host I img os hw) (W : Willing os) (h : Leads I T u d p) : u.
     cases h with
     | go hc hi ha ht => exact go hc hi (fun g h => by subst h; exact ha) ht rfl A.maps id
     | held _ _ h | drop _ _ h | send _ _ _ _ _ _ _ h | exit _ _ _ _ h => exact absurd h no
-    | map _ _ _ _ _ _ h | look _ _ _ _ _ h => exact absurd h.choose_spec.1 no
+    | map _ _ _ _ _ _ h | look _ _ _ _ _ h | wait _ _ _ _ _ h => exact absurd h.choose_spec.1 no
     | given hc _ hl ht =>
       exact go hc rfl nofun (fun _ => ht) (by rw [room_mark hl]; rfl) A.maps (fun _ => nofun)
     | enter hc _ _ _ ht =>

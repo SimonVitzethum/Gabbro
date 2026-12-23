@@ -40,7 +40,7 @@ def DeclLine.key : DeclLine → Option (Nat × Nat)
   | .reveal c _ => some (23, c)
   | .channel n _ _ => some (24, n)
   | .row _ | .recover _ | .release _ _ | .deterministic | .ends .. | .terminates _ | .switch _ _
-    | .isolated _ | .openFrequency => none
+    | .isolated _ | .opens _ => none
 
 /-- A recovery atom speaks only of words inside the durable region `[b, b + n)`: outside it every word reads
     as zero whatever the durable contents are, so an atom mentioning such a word does not speak only of held

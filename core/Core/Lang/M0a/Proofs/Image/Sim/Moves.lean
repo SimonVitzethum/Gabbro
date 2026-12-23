@@ -52,12 +52,13 @@ def simple : S.SInstr → Bool
   | .movRI .. | .movRR .. | .load .. | .store .. | .alu .. | .div .. | .cmp .. | .jmp .. | .jcc .. | .setcc .. => true
   | _ => false
 
-/-- The image: its instructions with their marks, the words of private memory, and the register of the size of each
-    cell. -/
+/-- The image: its instructions with their marks, the words of private memory, the register of the size of each cell,
+    and whether it may wait for the host. -/
 structure Img where
   code : Nat → Option (S.SInstr × Option S.SOp)
   own : Nat
   size : Nat → Nat
+  waits : Prop
 
 /-- Where a program is between two marks that belong together: before private memory is marked, in its lines, between
     the call that made a room and its mark, between the mark that ends a room and the call that gives it back, or after
@@ -118,6 +119,10 @@ inductive Takes (I : Img) (T : Mid → Due → Pt → Prop) : Mid → Due → Pt
       (∀ w, w < 2 ^ 64 → ∃ v, u.Step (some (.look q (some w))) v ∧ ∀ c e, T v .no (p.answer w c e)) →
       (∃ v, u.Step (some (.look q none)) v ∧ ∀ c e, T v .no
         ((((p.set .rax 0).set .rdx 0).set .rcx c).set .r11 e).next) → Takes I T u .no p
+  | wait {u : Mid} {p : Pt} {q : Nat} : I.code p.rip = some (.syscall, none) → I.waits → p.reg .rax = 0 →
+      p.reg .rdi = q →
+      (∀ w, w < 2 ^ 64 → ∃ v, u.Step (some (.look q (some w))) v ∧ ∀ c e, T v .no (p.answer w c e)) →
+      (∃ v, u.Step (some (.look q none)) v ∧ ∀ c e, T v .no (p.answer (2 ^ 64 - 4) c e)) → Takes I T u .no p
   | exit {u v : Mid} {d : Due} {p : Pt} : I.code p.rip = some (.syscall, none) → p.reg .rax = 4 →
       d = .left ∨ d = .no ∧ I.own = 0 → u.rooms = [] → u.Step none v → v.over = true → Takes I T u d p
 
@@ -138,6 +143,9 @@ theorem Takes.mono {I : Img} {T T' : Mid → Due → Pt → Prop} (h : ∀ u d p
   | send h1 h2 h3 h4 h5 h6 h7 h8 h9 => exact .send h1 h2 h3 h4 h5 h6 h7 h8 fun r c e hr => h _ _ _ (h9 r c e hr)
   | look h1 h2 h3 h4 h5 h6 =>
     exact .look h1 h2 h3 h4 (fun w hw => let ⟨v, h7, h8⟩ := h5 w hw; ⟨v, h7, fun c e => h _ _ _ (h8 c e)⟩)
+      (let ⟨v, h7, h8⟩ := h6; ⟨v, h7, fun c e => h _ _ _ (h8 c e)⟩)
+  | wait h1 h2 h3 h4 h5 h6 =>
+    exact .wait h1 h2 h3 h4 (fun w hw => let ⟨v, h7, h8⟩ := h5 w hw; ⟨v, h7, fun c e => h _ _ _ (h8 c e)⟩)
       (let ⟨v, h7, h8⟩ := h6; ⟨v, h7, fun c e => h _ _ _ (h8 c e)⟩)
   | exit h1 h2 h3 h4 h5 h6 => exact .exit h1 h2 h3 h4 h5 h6
 

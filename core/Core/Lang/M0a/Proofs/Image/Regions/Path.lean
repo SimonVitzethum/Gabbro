@@ -130,6 +130,15 @@ theorem shown_miss (hq : tr[i]? = some (s, .miss 0)) (hc : I.code t.rip = some (
   rw [H.ann, hc]
   rfl
 
+theorem shown_intr (hq : tr[i]? = some (s, .intr 0)) (hc : I.code t.rip = some (.syscall, none)) :
+    tr.op img i = none := by
+  rw [S.STrace.op, hq]
+  show (s.threads 0).bind (fun t => (img.ann t.rip).map fun o => o.read t) = _
+  rw [h.zero]
+  show (img.ann t.rip).map _ = _
+  rw [H.ann, hc]
+  rfl
+
 /-- Only a marked instruction shows an operation. -/
 theorem Does.op (hq : tr[i]? = some (s, e)) (hd : Does I os o d₀ s t e s' t' u d u' d') {x : S.SOpV}
     (hx : tr.op img i = some x) : ∃ (g : S.GReg) (n : Nat) (m : S.SOp) (v : Mid), Quiets u v ∧
@@ -148,6 +157,7 @@ theorem Does.op (hq : tr[i]? = some (s, e)) (hd : Does I os o d₀ s t e s' t' u
     exact ⟨_, _, _, _, hv, hm, (Option.some.inj hx).symm, hp⟩
   | call he _ _ hc => subst he; exact no (shown_called H h hq hc)
   | miss he _ _ hc => subst he; exact no (shown_miss H h hq hc)
+  | intr _ he _ _ hc => subst he; exact no (shown_intr H h hq hc)
 
 end shown
 

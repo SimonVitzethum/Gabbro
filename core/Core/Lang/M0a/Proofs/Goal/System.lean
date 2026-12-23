@@ -47,7 +47,7 @@ theorem image_onward {t : String} (ht : M.accepts t) {os : S.Os} {hw : S.SHw} (h
   have H := OnS.prog_host M hr ho hp hos hh
   have R := OnS.prog_ends hp
   intro tr s k th hrun h1 hk hd _
-  obtain ⟨u, d, t', hb, _⟩ := (OnS.tells_run R H h1 (OnS.tells_start R H) hrun.2).1.on
+  obtain ⟨u, d, t', hb, _⟩ := (OnS.tells_run R.toRuns H h1 (OnS.tells_start R.toRuns H) hrun.2).1.on
   obtain ⟨rfl, rfl⟩ := hb.unique hk
   obtain ⟨a, s₁, e, s', h2, h3, m, args, r, qs, rfl, h4⟩ := OnS.Alive.speaks R H (hb.on hd) hb hd rfl
   have own := (OnS.prog_seen M hr ho hp hos hh h1 hrun.2).own

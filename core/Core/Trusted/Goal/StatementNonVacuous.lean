@@ -40,7 +40,7 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.cpuFaults = false ∧
     h.freshRandom = false ∧ (∃ q, (M.decl p).random q ≠ []) ∧
     ¬ ProbGuaranteesB (InEnvelopeB (M.decl p) (M.execsB p h)) (M.decl p) h.outsideTouches h.wall h.isolated
-      h.freshRandom 0 (M.initDom p)) ∧
+      h.freshRandom 0 (M.initDom p) (timeKept p h)) ∧
   (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ 19 ∉ rowsOfText p ∧ 7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧
     24 ∈ rowsOfText p ∧ 25 ∈ rowsOfText p ∧ 26 ∈ rowsOfText p ∧ 27 ∈ rowsOfText p ∧
     29 ∈ rowsOfText p ∧ 31 ∈ rowsOfText p ∧ ForcedRows M p) ∧
@@ -72,13 +72,17 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     12 ∉ rowsOfText p ∧ 7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧ 19 ∈ rowsOfText p ∧
     24 ∈ rowsOfText p ∧ 25 ∈ rowsOfText p ∧ 26 ∈ rowsOfText p ∧ 27 ∈ rowsOfText p ∧
     29 ∈ rowsOfText p ∧ 31 ∈ rowsOfText p ∧ ForcedRowsBut12 M p) ∧
-  -- The frequency: a text with a secret that states neither row 37 nor the open channel is refused for that alone; with
-  -- either of the two one is accepted.
-  (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ SecretTrigger M p ∧ 37 ∉ rowsOfText p ∧ opensFrequency p = false ∧
+  -- The time operands take (`t`, row 5) and the frequency (row 37): a text with a secret that states neither the row
+  -- nor the open channel is refused for that alone; with either of the two one is accepted, and one that names the
+  -- timing open holds its rows on hardware whose durations follow operands.
+  (∀ t : Bool, ∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ SecretTrigger M p ∧
+    (if t then 5 else 37) ∉ rowsOfText p ∧ (if t then opensTiming p else opensFrequency p) = false ∧
     7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧ 19 ∈ rowsOfText p ∧
     24 ∈ rowsOfText p ∧ 25 ∈ rowsOfText p ∧ 26 ∈ rowsOfText p ∧ 27 ∈ rowsOfText p ∧
-    29 ∈ rowsOfText p ∧ 31 ∈ rowsOfText p ∧ ForcedRowsBut37 M p) ∧
-  (∀ b, ∃ p, M.accepts p ∧ SecretTrigger M p ∧ opensFrequency p = b) ∧
+    29 ∈ rowsOfText p ∧ 31 ∈ rowsOfText p ∧
+      ForcedRowsStating M p (if t then FrequencyStated p else TimingStated p)) ∧
+  (∀ b, ∃ p, M.accepts p ∧ SecretTrigger M p ∧ opensTiming p = false ∧ opensFrequency p = b) ∧
+  (∃ p h, M.accepts p ∧ SecretTrigger M p ∧ opensTiming p = true ∧ M.rowsHold p h ∧ ¬ (catalogue 5).holds h) ∧
   (∀ bus, ∃ p c, decide (2 ^ 64 ≤ c) = bus ∧ ¬ M.accepts p ∧ WellFormedText p ∧ (M.decl p).outside c = true ∧
     (32 * (c % 2 ^ 64)) ∉ rowsOfText p ∧ 7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧ 19 ∈ rowsOfText p ∧
     24 ∈ rowsOfText p ∧ 25 ∈ rowsOfText p ∧ 26 ∈ rowsOfText p ∧ 27 ∈ rowsOfText p ∧
@@ -94,7 +98,7 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     29 ∈ rowsOfText p ∧ 31 ∈ rowsOfText p ∧ ForcedRowsBut23 M p) ∧
   -- The blind-contract conjunct is not vacuous, refusal ground pinned (`osOfText ≠ 1`, all else forced).
   (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ SecretTrigger M p ∧
-    osOfText p ≠ 1 ∧ 5 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p ∧
+    osOfText p ≠ 1 ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p ∧
     7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧ 19 ∈ rowsOfText p ∧
     24 ∈ rowsOfText p ∧ 25 ∈ rowsOfText p ∧ 26 ∈ rowsOfText p ∧ 27 ∈ rowsOfText p ∧
     29 ∈ rowsOfText p ∧ 31 ∈ rowsOfText p ∧ ForcedRowsButOs M p) ∧

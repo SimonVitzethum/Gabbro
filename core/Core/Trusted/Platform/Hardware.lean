@@ -322,35 +322,35 @@ def rowKinds : List Nat :=
     (`corePartitioned`: dedicated core, SMT off, fixed frequency, pinned placement, bandwidth partitioning); kind 2:
     domain `arg` has a timing cell no other domain/outside uses and its core is partitioned as in kind 1 (rows 1/2 hold
     only with time-partitioned shared state, row 14); kind 3 reliable memory; kind 4 bounds every instruction's duration
-    by `arg` per unit of its work (`workWords`); kind 5 timing independent of values (no store
-    bypass/prediction/value-following prefetch; at one frequency durations depend on instruction, addresses, cells named
-    and branch outcomes only, division/hash/send/take/allocation timing free; the touch-independence clause holds only
-    without buffer sampling — with sampling the timing-cell update may depend on sampled values, and row 15 covers
-    sampling; the time and the touch of every instruction, those free ones too, follow no register it neither reads nor
-    writes (`Instr.flow`)), with argument one (row 37): the frequency follows no operand, so the same holds of seconds;
+    by `arg` per unit of its work (`workWords`); kind 5 timing independent of values (no value prediction or
+    value-following prefetch; at one frequency durations depend on instruction, addresses, cells named and branch
+    outcomes only, division/hash/send/take/allocation timing free; the clause on the touch only without buffer sampling,
+    which row 15 excludes), with argument one (row 37): the frequency follows no operand, so the same holds of seconds;
     kind 6: constant-time comparisons take exactly `arg`; kind 7 reliable registers/units; kind 8 never stops by itself;
     kind 9 multi-copy-atomic; kind 10 speculation barrier at every fence (a timing flush serialises transient execution
     only with it: a flush without a serialising fence does not stop younger µops, a deployment duty); kind 11 eight
     aligned bytes persist atomically; kind 12 speculation follows the code (transient runs start at their context, leave
     only by misprediction/jump straight on; no phantom speculation, host mitigates its own; and no return-stack or
     branch-history redirect leaves the successors — the deployment duty is IBRS/eIBRS plus return thunks, the SRSO
-    mitigations, an IBPB on entry and the BHI mitigations); kind 13 coherent device writes; kind 14 timing flush (one
-    state, one duration, resets only the timing cell; holds only with per-core timing state, shared state partitioned or
-    still — buffered copies need the speculation rows); kind 15 no transient reading of another context's data (every
-    buffer/register/prediction class, and no stale quotient forwarded to a transient division or remainder); kind 16
-    bounds page size by `2 ^ arg` words; kind 17 fresh independent random draws at the declared weights, at most once
-    per ask (`Hw.freshRandom`; at-most-once is the legs' gated premise); kind 18 deployment duty: image and bookkeeping
-    kept intact (RX/W^X, IOMMU, ECC, exact loader; without it `hwFlip 18` occurs); kind 19 fairness
-    (`Hw.fair`/`fairBound`, named assumption only); kind 20 authentic link; kind 21 device-translation flush at
-    revocation; kind 22 no signals/outside preempt; kind 23 cryptographic hardness (`CryptoOk`); kind 24 no undeclared
-    access; kind 25 resident private; kind 26 no physical observation; kind 27 no restore. kind 28 a clock that goes
-    forward in every start: its first reading is below `2 ^ 63`, every reading below `2 ^ 64`, and for one resolution
-    `n` a span of duration `t` moves it by `t / n` at least, until it stands at `2 ^ 64 - 1`; nothing relates two
-    starts; kind 29 stable hardware (a mid-run field change admits faults, glitches and patched transient runs); kind 30
-    no partial reset (a `resetDev` step resetting any started context, and a warm restart leaving device caches alive;
-    with it a crash ends every outside mapping of volatile memory); kind 31 zeroed fresh allocations (an unzeroed
-    creation's contents are free, top where unwritten). Kinds beyond 31 are no rows. A kind reading no argument (all
-    except 0, 1, 2, 4, 6, 16, and 5 with argument one) is selected only with argument zero. -/
+    mitigations, an IBPB on entry and the BHI mitigations), and no load runs past an older store of its own context to
+    the same word (`storeBypass`); kind 13 coherent device writes; kind 14 timing flush (one state, one duration, resets
+    only the timing cell; holds only with per-core timing state, shared state partitioned or still — buffered copies
+    need the speculation rows); kind 15 no transient reading of another context's data (every buffer/register/prediction
+    class, and no stale quotient forwarded to a transient division or remainder), nor by the time or trace of an
+    instruction, which follow no register it neither reads nor writes (`Instr.flow`); kind 16 bounds page size by `2 ^
+    arg` words; kind 17 fresh independent random draws at the declared weights, at most once per ask (`Hw.freshRandom`;
+    at-most-once is the legs' gated premise); kind 18 deployment duty: image and bookkeeping kept intact (RX/W^X, IOMMU,
+    ECC, exact loader; without it `hwFlip 18` occurs); kind 19 fairness (`Hw.fair`/`fairBound`, named assumption only);
+    kind 20 authentic link; kind 21 device-translation flush at revocation; kind 22 no signals/outside preempt; kind 23
+    cryptographic hardness (`CryptoOk`); kind 24 no undeclared access; kind 25 resident private; kind 26 no physical
+    observation; kind 27 no restore. kind 28 a clock that goes forward in every start: its first reading is below `2 ^
+    63`, every reading below `2 ^ 64`, and for one resolution `n` a span of duration `t` moves it by `t / n` at least,
+    until it stands at `2 ^ 64 - 1`; nothing relates two starts; kind 29 stable hardware (a mid-run field change admits
+    faults, glitches and patched transient runs); kind 30 no partial reset (a `resetDev` step resetting any started
+    context, and a warm restart leaving device caches alive; with it a crash ends every outside mapping of volatile
+    memory); kind 31 zeroed fresh allocations (an unzeroed creation's contents are free, top where unwritten). Kinds
+    beyond 31 are no rows. A kind reading no argument (all except 0, 1, 2, 4, 6, 16, and 5 with argument one) is
+    selected only with argument zero. -/
 def catalogue (i : Nat) : Row :=
   match i % 32 with
   | 0 => ⟨"confined", fun h => h.confined (i / 32) = true ∧ h.confined (busSide (i / 32)) = true ∧ h.pageWords ≠ 0⟩
@@ -362,36 +362,36 @@ def catalogue (i : Nat) : Row :=
   | 3 => ⟨"reliable", fun h => h.faults = false⟩
   | 4 => ⟨"bounded", fun h => 0 < i / 32 ∧ ∀ ins w v, h.dur ins w v ≤ i / 32 * (1 + workWords h.pageWords ins v)⟩
   | 5 => if i / 32 = 1 then ⟨"fixedFrequency", fun h => h.fixedFreq = true⟩ else ⟨"dataIndependent", fun h =>
-      ((∀ ins w v v', (∀ o r a b, ins = .arith o r a b → o ≠ .div ∧ o ≠ .mod) →
+      (∀ ins w v v', (∀ o r a b, ins = .arith o r a b → o ≠ .div ∧ o ≠ .mod) →
         (∀ k sz lb kd pu ly ex, ins ≠ .alloc k sz lb kd pu ly ex) → (∀ k st sz lb kd pu ly ex, ins ≠ .allocS k st sz lb
           kd pu ly ex) → (∀ k st pg lb pu, ins ≠ .allocP k st pg lb pu) → (∀ r a b, ins ≠ .hash r a b) →
         (∀ q pl lb ch rel au, ins = .send q pl lb ch rel au → h.blindHost = true ∧ ∀ r, r ≠ pl → v.reg r = v'.reg r) →
         (∀ m q, ins = .take m q → h.blindHost = true ∧ v.reg q = v'.reg q) → v.pc = v'.pc → v.addr = v'.addr →
-        v.bases = v'.bases → h.dur ins w v = h.dur ins w v')) ∧
+        v.bases = v'.bases → h.dur ins w v = h.dur ins w v') ∧
       (h.bufferSampling = false → ∀ ins w t t', (∀ o r a b, ins = .arith o r a b → o ≠ .div ∧ o ≠ .mod) →
         (∀ k sz lb kd pu ly ex, ins ≠ .alloc k sz lb kd pu ly ex) → (∀ k st sz lb kd pu ly ex, ins ≠ .allocS k st sz lb
           kd pu ly ex) → (∀ k st pg lb pu, ins ≠ .allocP k st pg lb pu) → (∀ r a b, ins ≠ .hash r a b) →
         (∀ q pl lb ch rel au, ins = .send q pl lb ch rel au →
           h.blindHost = true ∧ ∀ r, r ≠ pl → t.before r = t'.before r) →
         (∀ m q, ins = .take m q → h.blindHost = true ∧ t.before q = t'.before q) →
-        t.pc = t'.pc → t.next = t'.next → t.addr = t'.addr → t.bases = t'.bases → h.touch w ins t = h.touch w ins t') ∧
-      h.storeBypass = false ∧
-      (∀ ins w v v', v.pc = v'.pc → v.addr = v'.addr → v.bases = v'.bases →
-        (∀ r ∈ ins.flow.2.1, v.reg r = v'.reg r) → h.dur ins w v = h.dur ins w v') ∧
-      (h.bufferSampling = false → ∀ ins w t t', t.pc = t'.pc → t.next = t'.next → t.addr = t'.addr →
-        t.bases = t'.bases → t.taken = t'.taken → (∀ r ∈ ins.flow.2.1, t.before r = t'.before r) →
-        (∀ r ∈ ins.flow.1, t.after r = t'.after r) → h.touch w ins t = h.touch w ins t')⟩
+        t.pc = t'.pc → t.next = t'.next → t.addr = t'.addr → t.bases = t'.bases → h.touch w ins t = h.touch w ins t')⟩
   | 6 => ⟨"compare", fun h => 0 < i / 32 ∧ ∀ r a b w v, h.dur (.ctEq r a b) w v = i / 32⟩
   | 7 => ⟨"reliableCompute", fun h => h.cpuFaults = false⟩
   | 8 => ⟨"noCrash", fun h => h.crashes = false⟩
   | 9 => ⟨"multiCopyAtomic", fun h => h.mca = true⟩
   | 10 => ⟨"speculationBarrier", fun h => h.specBarrier = true⟩
   | 11 => ⟨"persistAtomic", fun h => h.persistAtomic8 = true⟩
-  | 12 => ⟨"speculationFollowsCode", fun h => h.specFollowsCode = true ∧ h.rsbSafe = true ∧ h.bhiSafe = true⟩
+  | 12 => ⟨"speculationFollowsCode", fun h => (h.specFollowsCode = true ∧ h.rsbSafe = true ∧ h.bhiSafe = true) ∧
+      h.storeBypass = false⟩
   | 13 => ⟨"dmaCoherent", fun h => h.dmaCoherent = true⟩
   | 14 => ⟨"timingFlush", fun h => (∀ w w' t t', h.touch w .flushTiming t = h.touch w' .flushTiming t') ∧
       ∀ w w' v v', h.dur .flushTiming w v = h.dur .flushTiming w' v'⟩
-  | 15 => ⟨"bufferSamplingOff", fun h => h.bufferSampling = false ∧ h.divStaleSafe = true⟩
+  | 15 => ⟨"bufferSamplingOff", fun h => (h.bufferSampling = false ∧ h.divStaleSafe = true) ∧
+      (∀ ins w v v', v.pc = v'.pc → v.addr = v'.addr → v.bases = v'.bases →
+        (∀ r ∈ ins.flow.2.1, v.reg r = v'.reg r) → h.dur ins w v = h.dur ins w v') ∧
+      ∀ ins w t t', t.pc = t'.pc → t.next = t'.next → t.addr = t'.addr → t.bases = t'.bases → t.taken = t'.taken →
+        (∀ r ∈ ins.flow.2.1, t.before r = t'.before r) → (∀ r ∈ ins.flow.1, t.after r = t'.after r) →
+        h.touch w ins t = h.touch w ins t'⟩
   | 16 => ⟨"pageBound", fun h => h.pageWords ≤ 2 ^ (i / 32)⟩
   | 17 => ⟨"freshRandom", fun h => h.freshRandom = true⟩
   | 18 => ⟨"imageIntact", fun h => h.imageIntact = true⟩

@@ -45,7 +45,7 @@ theorem Thin.off (t : Thin) : ¬ t.on = true := by cases t <;> exact Bool.false_
 /-- The form a declaration of a core text belongs to, beyond those every header has. -/
 def declThin : DeclLine → Option Thin
   | .constTime _ | .label .. => some .secrets
-  | .privacy .. | .guess .. | .random .. | .release .. | .reveal .. | .openFrequency => some .secrets
+  | .privacy .. | .guess .. | .random .. | .release .. | .reveal .. | .opens _ => some .secrets
   | .budget .. | .share .. | .expected .. | .ends .. | .terminates _ | .deterministic | .faults .. => some .bounds
   | .holdLimit .. => some .locks
   | .recover _ | .durable .. => some .durable

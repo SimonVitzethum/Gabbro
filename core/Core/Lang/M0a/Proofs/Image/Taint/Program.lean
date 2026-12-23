@@ -91,6 +91,7 @@ theorem image_taint {t : String} (ht : M.accepts t) {os : S.Os} {hw : S.SHw} (ho
     rw [simage_decl]
     exact hp.headed.label q
   have h0 := start_wiping p.code
-  exact ⟨K.noDownFlow h0 hl b.persistent, K.storesWithinLabel h0 hl b.persistent, K.answersCurrent hp b.durable⟩
+  exact ⟨K.noDownFlow h0 hl b.persistent, K.storesWithinLabel h0 hl b.persistent,
+    K.answersCurrent hp b.durable (prog_awake p)⟩
 
 end Gabbro.Core.Lang.M0a.OnS

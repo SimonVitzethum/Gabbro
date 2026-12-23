@@ -215,9 +215,14 @@ def deviceBaseOfText (text : String) : Nat :=
 def osOfText (text : String) : Nat :=
   (declLines text).foldl (fun b d => match d with | .os n => n | _ => b) 0
 
-/-- Whether a program text names the channel through the clock frequency open (`declare openfrequency`). -/
+/-- Whether a program text names the channel through the time of its operands open (`declare opentiming`). -/
+def opensTiming (text : String) : Bool :=
+  (declLines text).any fun d => match d with | .opens t => t | _ => false
+
+/-- Whether it names the channel through the clock frequency open: `declare openfrequency`, and `opentiming` too, for
+    what follows an operand in cycles does so in seconds. -/
 def opensFrequency (text : String) : Bool :=
-  (declLines text).any fun d => match d with | .openFrequency => true | _ => false
+  (declLines text).any fun d => match d with | .opens _ => true | _ => false
 
 /-- The rows of the catalogue a program text selects: its `declare row` lines and its `consttime` durations, row 29
     (`stableHw`) and row 30 (`noPartialReset`) with every text, as a `constTime` carries its comparison row: every row
@@ -233,6 +238,11 @@ def rowsOfText (text : String) : List Nat :=
     | .constTime n => [32 * n + 6]
     | .isolated n => [32 * n + 1, 32 * n + 2, 14]
     | _ => []) ++ [29, 30]
+
+/-- The text says how the time its operands take stands to its labelled values: it selects row `5` (`dataIndependent`)
+    or names the channel open, one of the two and not both. -/
+def TimingStated (text : String) : Prop :=
+  5 ∈ rowsOfText text ↔ opensTiming text = false
 
 /-- The text says how the clock frequency stands to its labelled values: it selects row `37` (`fixedFrequency`) or
     names the channel open, one of the two and not both. -/

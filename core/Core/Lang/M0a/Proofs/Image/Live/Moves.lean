@@ -83,7 +83,7 @@ theorem Alive.goes_on (H : Host I img os hw) (h : Bound I u d t s) (hd : t.done 
       rcases h0 with h0 | h0 <;> exact absurd h0 (Nat.not_le_of_lt (Nat.lt_add_of_pos_right hbn.1))
   | given hc _ _ hl | enter hc _ _ _ hl => exact go hc rfl (hk.due (d' := .no) nofun) fun _ => hl
   | leave hc _ _ hl => exact go hc rfl (hk.due (d' := .left) nofun) fun _ => hl
-  | map hc | unmap hc | send hc | look hc | exit hc => exact (call hc).elim
+  | map hc | unmap hc | send hc | look hc | wait hc | exit hc => exact (call hc).elim
 
 /-- An answered call of the thread speaks, or goes along its way. -/
 theorem Alive.calls_on (H : Host I img os hw) (h : Bound I u d t s) (ht : Takes I T' u d (ptOf t s))
@@ -108,6 +108,10 @@ theorem Alive.calls_on (H : Host I img os hw) (h : Bound I u d t s) (ht : Takes 
     rw [H.io, show t.reg .rax = 9 from hx]
     have h : S.genericContract.io.input 9 t.args = some (t.args.getD 0 0) := if_pos ⟨rfl, h9⟩
     rw [h]
+    rfl
+  | wait _ _ hx =>
+    refine .inl ⟨_, _, _, _, rfl, .inr (.inl ?_)⟩
+    rw [H.io, show t.reg .rax = 0 from hx]
     rfl
   | exit _ hx => exact .inl ⟨_, _, _, _, rfl, .inr (.inr ((H.exits _).mpr hx))⟩
   | @map _ n hc hx hn hn0 hnm hy hz =>

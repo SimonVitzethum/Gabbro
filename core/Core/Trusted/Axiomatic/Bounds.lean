@@ -59,9 +59,9 @@ def StoresWithinLabel (x : Execution) : Prop :=
     the victim to the context that forces it, no key cell reaches one so at all (a key leaves
     only by wrap), and every cell that reaches one so fills its pages, none of them durable, as in A (a device
     recipient is judged by the level of its current domain at the event, by index as A's `dom`); and a grant or
-    share by a context of the program to one of the program goes to one that runs: `0` or one spawned before with no
-    crash since, and, unless it is a device, neither ended nor forced out since its last crash; and no context
-    spawns or forces out an outside party, as in A: forcing out a guest never stops a bus master. -/
+    share by a context of the program to one of the program that is no device (a driver hands a device its memory before
+    it lets it run) goes to one that runs: `0` or one spawned before with no crash since, neither ended nor forced out
+    since its last crash; and no context spawns or forces out an outside party, as in A. -/
 def OutsideCleared (x : Execution) (hw : Hw) (outside : Ctx → Bool) (clearance : Ctx → Nat)
     (device : Ctx → Bool := fun _ => false) (level : Nat → Nat := fun _ => 0) : Prop :=
   (∀ i c d h, ((∃ a shp, x.event i = some (.grant c d h a shp)) ∨ (∃ shp, x.event i = some (.share c d h shp)) ∨
@@ -76,10 +76,9 @@ def OutsideCleared (x : Execution) (hw : Hw) (outside : Ctx → Bool) (clearance
         h.base % hw.pageWords = 0 ∧ size % hw.pageWords = 0 ∧
           ∀ b n, x.durRegion = some (b, n) → h.base + size ≤ b ∨ b + n ≤ h.base) ∧
   (∀ i c d h, ((∃ a shp, x.event i = some (.grant c d h a shp)) ∨ ∃ shp, x.event i = some (.share c d h shp)) →
-    outside c = false → outside d = false → x.StartedAt d i ∧
-    (device d = false → ∀ e shp, e < i →
-      (x.event e = some (.endCtx d shp) ∨ ∃ c₀ hs shp, x.event e = some (.preempt c₀ d hs shp)) →
-      ∃ k, e ≤ k ∧ k < i ∧ (x.event k = some .crash ∨ x.event k = some .crashWarm))) ∧
+    outside c = false → outside d = false → device d = false → x.StartedAt d i ∧
+    ∀ e shp, e < i → (x.event e = some (.endCtx d shp) ∨ ∃ c₀ hs shp, x.event e = some (.preempt c₀ d hs shp)) →
+      ∃ k, e ≤ k ∧ k < i ∧ (x.event k = some .crash ∨ x.event k = some .crashWarm)) ∧
   (∀ i c c' d, x.event i = some (.spawn c c' d) → outside c' = false) ∧
   ∀ i c c' hs shp, x.event i = some (.preempt c c' hs shp) → outside c' = false
 

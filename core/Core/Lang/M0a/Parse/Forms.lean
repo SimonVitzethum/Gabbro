@@ -101,8 +101,14 @@ def declareMore (x : Name) (t : RawTy) (args : List (Option Name × Raw)) (dest 
         else none
       | _ => none
     else if k == "policy".toList then match args with
-      | [(some a, .list [(none, .dot c)])] =>
-        if a == "open_channels".toList && c == "clock_frequency".toList then some (.openFrequency, [x], []) else none
+      | [(some a, .list cs)] =>
+        if a != "open_channels".toList then none else match cs with
+        | [(none, .dot c)] => if c == "clock_frequency".toList then some (.openChannels, [x], [0]) else none
+        | [(none, .dot b), (none, .dot c), (none, .dot d)] =>
+          if b == "instruction_time".toList && c == "value_prefetch".toList && d == "clock_frequency".toList then
+            some (.openChannels, [x], [1])
+          else none
+        | _ => none
       | _ => none
     else if k == "reveal".toList then match args with
       | [(some a, .name d), (some c, .int n)] =>

@@ -107,7 +107,7 @@ theorem Seen.touches (h : Seen img tr s) {x : S.STouch} (hx : x ∈ tr.touches i
 theorem Seen.no_grant (h : Seen img tr s) {q : S.SState × S.SEv} (hq : q ∈ tr) {n : Nat} {args : List Nat} {r : Nat}
     {ps : List S.Pending} (he : q.2 = .call k n args r ps) : img.io.grants n args = none := by
   rw [h.io]
-  rcases h.calls q hq k n args r ps he with rfl | rfl | rfl | ⟨rfl, _⟩ | rfl <;> rfl
+  rcases h.calls q hq k n args r ps he with rfl | rfl | rfl | ⟨rfl, _⟩ | rfl | rfl <;> rfl
 
 theorem Seen.no_window (h : Seen img tr s) {q a : Nat} {w : Bool} : ¬ S.WindowOpen tr img hw q a i w := fun hw' => by
   obtain ⟨g, s₁, k, n, args, r, ps, _, h3, h4⟩ := window_call hw'

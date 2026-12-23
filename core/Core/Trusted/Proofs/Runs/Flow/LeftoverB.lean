@@ -422,12 +422,11 @@ theorem _root_.Gabbro.Core.Ref.Code.WritesFirst.transientOfB (hc : code.WritesFi
     rw [hf.div] at h
     cases h
 
-/-- So on the hardware of the rows a text with a secret selects (5, 12 and 15). -/
-theorem _root_.Gabbro.Core.Ref.Code.WritesFirst.transientB (hc : code.WritesFirst) (h5 : (catalogue 5).holds hw)
-    (h12 : (catalogue 12).holds hw) (h15 : (catalogue 15).holds hw) {done : List (Ctx × Nat)} {fw : List (Nat × Nat)}
-    {n w w' ds : Nat} {t u : TCtl} {sc : List TChoice} (h : TransientB x code hw c i done fw n t w w' ds sc)
-    {D K : Reg → Prop} (hu : code.Unwritten D K t.pc) (hs : t.SameBut D K u) :
-    TransientB x code hw c i done fw n u w w' ds sc :=
-  hc.transientOfB (.of_rows h5 h15) (.of_rows h12 h15) h hu hs
+/-- So on the hardware of the rows a text with a secret selects (12 and 15). -/
+theorem _root_.Gabbro.Core.Ref.Code.WritesFirst.transientB (hc : code.WritesFirst) (h12 : (catalogue 12).holds hw) (h15
+    : (catalogue 15).holds hw) {done : List (Ctx × Nat)} {fw : List (Nat × Nat)} {n w w' ds : Nat} {t u : TCtl} {sc :
+    List TChoice} (h : TransientB x code hw c i done fw n t w w' ds sc) {D K : Reg → Prop} (hu : code.Unwritten D K
+    t.pc) (hs : t.SameBut D K u) : TransientB x code hw c i done fw n u w w' ds sc :=
+  hc.transientOfB (.of_rows h15) (.of_rows h12 h15) h hu hs
 
 end Gabbro.Core.Axiomatic

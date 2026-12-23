@@ -411,12 +411,11 @@ theorem crypto_satisfiable : ∃ (code : Code) (hw : Hw),
   rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
     rfl | rfl | rfl
   · rfl
-  · exact ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, rfl,
-      fun _ _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ _ _ _ _ _ => rfl⟩
+  · exact ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl⟩
   · rfl
   · rfl
-  · exact ⟨rfl, rfl, rfl⟩
-  · exact ⟨rfl, rfl⟩
+  · exact ⟨⟨rfl, rfl, rfl⟩, rfl⟩
+  · exact ⟨⟨rfl, rfl⟩, fun _ _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ _ _ _ _ => rfl⟩
   · rfl
   · exact ⟨rfl, Nat.zero_lt_one⟩
   · exact hh0

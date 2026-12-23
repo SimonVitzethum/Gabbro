@@ -96,11 +96,33 @@ theorem catalogue_dataTime_erfuellbar (b : Bool) :
     ∃ h : Hw, h.PlatformOk ∧ (catalogue 5).holds h ∧ ((catalogue 37).holds h ↔ b = true) := by
   obtain ⟨h, _⟩ := Hw.PlatformOk_erfuellbar
   exact ⟨{ h with
-      pageWords := 512, dur := fun _ _ _ => 1, touch := fun _ _ _ => 0, storeBypass := false, fixedFreq := b,
+      pageWords := 512, dur := fun _ _ _ => 1, touch := fun _ _ _ => 0, fixedFreq := b,
       dmaCoherent := true, iommuFlushOnRevoke := true, persistAtomic8 := true },
     ⟨⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩,
-    ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, rfl,
-      fun _ _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ _ _ _ _ _ => rfl⟩, Iff.rfl⟩
+    ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl⟩, Iff.rfl⟩
+
+/-- Rows 12 and 15 are satisfiable without row 5: an addition that takes longer for a greater first operand, as hardware
+    may for a text that names the timing of its operands open. -/
+theorem catalogue_openTime_erfuellbar :
+    ∃ h : Hw, h.PlatformOk ∧ (catalogue 12).holds h ∧ (catalogue 15).holds h ∧ ¬ (catalogue 5).holds h := by
+  obtain ⟨h, _⟩ := Hw.PlatformOk_erfuellbar
+  refine ⟨{ h with
+      pageWords := 512, dur := fun i _ v => (match i with | .arith _ _ a _ => v.reg a | _ => 0) + 1,
+      touch := fun _ _ _ => 0, dmaCoherent := true, iommuFlushOnRevoke := true, persistAtomic8 := true,
+      specFollowsCode := true, rsbSafe := true, bhiSafe := true, storeBypass := false, bufferSampling := false,
+      divStaleSafe := true },
+    ⟨⟨9, by decide, rfl⟩, fun _ _ _ => Nat.succ_pos _⟩, ⟨⟨rfl, rfl, rfl⟩, rfl⟩,
+    ⟨⟨rfl, rfl⟩, ?_, fun _ _ _ _ _ _ _ _ _ _ _ => rfl⟩, ?_⟩
+  · intro i w v v' _ _ _ hr
+    cases i with
+    | arith o r a b => exact congrArg (· + 1) (hr a (List.mem_cons_self ..))
+    | _ => rfl
+  · intro h5
+    have := h5.1 (.arith .add 0 0 0) 0 ⟨0, fun _ => 0, 0, []⟩ ⟨0, fun _ => 1, 0, []⟩
+      (fun _ _ _ _ he => by cases he; exact ⟨(nomatch ·), (nomatch ·)⟩)
+      (fun _ _ _ _ _ _ _ h => nomatch h) (fun _ _ _ _ _ _ _ _ h => nomatch h) (fun _ _ _ _ _ h => nomatch h)
+      (fun _ _ _ h => nomatch h) (fun _ _ _ _ _ _ h => nomatch h) (fun _ _ h => nomatch h) rfl rfl rfl
+    exact absurd (show (1 : Nat) = 2 from this) (by decide)
 
 /-- A clock whose first reading is `s` and that shows one more for every `n` units of time, until it stands at the last
     word: what a host's clock is, whatever its first reading and its resolution. -/
@@ -230,9 +252,9 @@ theorem catalogue_clock_erfuellbar {f : Nat → Nat} {n : Nat} (hs : ∀ s, f s 
   · simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
     exact ⟨⟨rfl, rfl, rfl⟩, ⟨fun _ h => h, rfl, rfl, rfl⟩, rfl, ⟨Nat.zero_lt_one, fun _ _ _ => Nat.le_mul_of_pos_right 1
         (Nat.lt_of_lt_of_le Nat.zero_lt_one (Nat.le_add_right 1 _))⟩,
-      ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, rfl,
-        fun _ _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ _ _ _ _ _ => rfl⟩, rfl, rfl, rfl, rfl, rfl, rfl,
-      ⟨rfl, rfl, rfl⟩, rfl, ⟨fun _ _ _ _ => rfl, fun _ _ _ _ => rfl⟩, ⟨rfl, rfl⟩, rfl, rfl, ⟨rfl, Nat.zero_lt_one⟩, rfl,
+      ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl⟩,
+      rfl, rfl, rfl, rfl, rfl, rfl, ⟨⟨rfl, rfl, rfl⟩, rfl⟩, rfl, ⟨fun _ _ _ _ => rfl, fun _ _ _ _ => rfl⟩,
+      ⟨⟨rfl, rfl⟩, fun _ _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ _ _ _ _ => rfl⟩, rfl, rfl, ⟨rfl, Nat.zero_lt_one⟩, rfl,
       rfl, rfl, hh0, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 end Gabbro.Core.Ref

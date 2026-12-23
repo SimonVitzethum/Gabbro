@@ -33,7 +33,7 @@ theorem row3Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
     pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl,
     pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl,
     ⟨pin_clock rfl, hq.session, hq.random, hq.guess, fun h => (hq.crypto h).elim,
-      fun _ => ⟨pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl, (pin_os rfl).trans rfl, pin_stated rfl rfl⟩,
+      fun _ => ⟨pin_timing rfl rfl, pin_row rfl rfl, pin_row rfl rfl, (pin_os rfl).trans rfl, pin_stated rfl rfl⟩,
       hq.outside, hq.devices, pin_bounded rfl rfl, pin_durable rfl rfl⟩⟩
 
 /-- Row 4's pin text: a declared budget without any `bounded` row. -/
@@ -58,7 +58,7 @@ theorem row4Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
     pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl,
     pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl,
     ⟨pin_clock rfl, hq.session, fun _ => pin_row rfl rfl, hq.random, hq.guess, fun h => (hq.crypto h).elim,
-      fun _ => ⟨pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl, (pin_os rfl).trans rfl, pin_stated rfl rfl⟩,
+      fun _ => ⟨pin_timing rfl rfl, pin_row rfl rfl, pin_row rfl rfl, (pin_os rfl).trans rfl, pin_stated rfl rfl⟩,
       hq.outside, hq.devices, pin_durable rfl rfl⟩⟩
   · show (declLines (printDeclText pin4Ds)).foldl (fun o d => match d with
       | .budget d' m => if d' = 0 then some m else o | _ => o) none = some 10

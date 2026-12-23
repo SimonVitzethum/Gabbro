@@ -16,7 +16,7 @@ open Gabbro.Core Gabbro.Core.Goal
 
 /-- The steps of a run of an image. -/
 def Own : S.SEv → Prop
-  | .exec k _ | .drain k _ | .call k _ _ _ _ | .wait k | .miss k => k = 0
+  | .exec k _ | .drain k _ | .call k _ _ _ _ | .wait k | .intr k | .miss k => k = 0
   | .crash | .evict _ | .spec .. | .sampled .. | .flushDone .. | .offer .. | .evictTorn .. | .flushTorn ..
   | .giveWin .. | .clockJump _ => True
   | _ => False
@@ -46,11 +46,8 @@ theorem Alive.own (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive I T u 
     (h2 : ∀ q a v, e ≠ .outside q a v) (h3 : ∀ q a, e ≠ .outsideRead q a) : Own e := by
   have no {p : Prop} {b : Bool} (h1 : b = true) (h2 : b = false) : p := by rw [h1] at h2; cases h2
   cases hs with
-  | exec hk | drain hk | call hk | wait hk | miss hk => exact (h.unique hk).1
+  | exec hk | drain hk | call hk | wait hk | intr hk | miss hk => exact (h.unique hk).1
   | flush _ _ _ hc' => exact no (hc _ _ hc') rfl
-  | intr hk _ hb =>
-    obtain ⟨rfl, rfl⟩ := h.unique hk
-    exact no hb h.awake
   | crashWarm hg => exact no H.noPartialReset hg.2
   | fault hg => exact hg.elim (fun h => no h H.faults) (no H.stableHw)
   | glitch hg | glitchPc hg => exact hg.elim (fun h => no h H.cpuFaults) (no H.stableHw)

@@ -18,8 +18,9 @@ variable {I : Img} {T : Mid → Due → Pt → Prop} {o u v : Mid} {d d₀ : Due
   {img : S.SImage} {os : S.Os} {hw : S.SHw} {X : List Shown} {N : List (Nat × Nat)}
   {l₀ : List (Option Deed)} {e : S.SEv}
 
-/-- The calls the image makes: a message, a room, the end, a look and a room that goes back. -/
-def Asked (n : Nat) (args : List Nat) : Prop := n = 1 ∨ n = 2 ∨ n = 4 ∨ n = 9 ∧ args.getD 2 0 ≠ 0 ∨ n = 10
+/-- The calls the image makes: a message, a room, the end, a look, a room that goes back and a wait. -/
+def Asked (n : Nat) (args : List Nat) : Prop :=
+  n = 1 ∨ n = 2 ∨ n = 4 ∨ n = 9 ∧ args.getD 2 0 ≠ 0 ∨ n = 10 ∨ n = 0
 
 theorem Alive.asked (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive I T u d t s) (hd : t.done = false)
     (hi : img.code t.rip = some .syscall) : Asked (t.reg .rax) t.args := by
@@ -36,7 +37,8 @@ theorem Alive.asked (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive I T 
   | exit _ hx => exact .inr (.inr (.inl hx))
   | look _ hx _ h1 =>
     exact .inr (.inr (.inr (.inl ⟨hx, by show t.reg .rdx ≠ 0; rw [show t.reg .rdx = 1 from h1]; exact nofun⟩)))
-  | unmap _ hx => exact .inr (.inr (.inr (.inr hx)))
+  | unmap _ hx => exact .inr (.inr (.inr (.inr (.inl hx))))
+  | wait _ _ hx => exact .inr (.inr (.inr (.inr (.inr hx))))
 
 theorem behind_self (h : ∀ b n, d ≠ .room b n) : Behind d u u := by
   cases d with
@@ -138,20 +140,26 @@ theorem Alive.step (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive I T u
     all_goals rcases run hk hd _ hc with ⟨_, _, h1⟩ | h1 | h1 <;> cases h1
   | @wait k t₁ hk hd hc hb =>
     obtain ⟨rfl, rfl⟩ := h.unique hk
-    obtain ⟨c, h1, hio, _⟩ := H.keeps
-    rw [h1.blocksAgree, hio] at hb
-    have h0 : t₁.reg .rax = 0 := beq_iff_eq.mp hb
-    have h2 := h.asked R H hd hc
-    rw [h0] at h2
-    rcases h2 with h2 | h2 | h2 | h2 | h2
-    · cases h2
-    · cases h2
-    · cases h2
-    · cases h2.1
-    · cases h2
-  | intr hk _ hb =>
+    obtain ⟨_, _, _, _, _, hw, _⟩ := h.waiting R H hd hc hb
+    have h1 : markBy img 0 (s, .wait 0) = none := wait_mark
+    refine .idle (t := { t₁ with blocked := true }) ⟨funext fun j => ?_, h.entry, fun _ => hw, h.still, h.small, h.kept,
+      h.on, h.over, h.last⟩ hp rfl h1 nofun nofun
+    show (if j = 0 then some _ else s.threads j) = _
+    rw [h.only]
+    show (if j = 0 then some _ else if j = 0 then some t₁ else none) = if j = 0 then some _ else none
+    by_cases h0 : j = 0
+    · rw [if_pos h0, if_pos h0]
+    · rw [if_neg h0, if_neg h0, if_neg h0]
+  | @intr k t₁ hk hd _ hc hb =>
     obtain ⟨rfl, rfl⟩ := h.unique hk
-    exact no hb h.awake
+    let t₂ : S.Thread := { (((t₁.set .rax (2 ^ 64 - 4)).set .rcx (hw.retAddr (t₁.rip + 1))).set .r11
+      (hw.rflags t₁.flags)).next with blocked := false }
+    obtain ⟨h1, h2⟩ := h.signalled (s' := ⟨fun j => if j = 0 then some t₂ else s.threads j, s.mem, s.durable, s.stale,
+      s.starts, s.quot, s.flushing, s.mapped, s.offer.erase (0, t₁.reg .rax), s.hist, s.stopping, s.aliases⟩)
+      R H hp hd hc hb rfl rfl rfl rfl
+    refine ⟨nofun, nofun, ?_⟩
+    rw [h1, show shownBy img (s, .intr 0) = none from rfl, append_none, append_none]
+    exact h2
   | @miss k t₁ hk hd hc hl =>
     obtain ⟨rfl, rfl⟩ := h.unique hk
     have h1 : markBy img 0 (s, .miss 0) = none := by
@@ -188,7 +196,7 @@ theorem window_call {tr : S.STrace} {q a i : Nat} {w : Bool} (h : S.WindowOpen t
 theorem asked_grants (H : Host I img os hw) {n : Nat} {args : List Nat} (h : Asked n args) :
     img.io.grants n args = none := by
   rw [H.io]
-  rcases h with rfl | rfl | rfl | ⟨rfl, _⟩ | rfl <;> rfl
+  rcases h with rfl | rfl | rfl | ⟨rfl, _⟩ | rfl | rfl <;> rfl
 
 /-- What a run shows at each place. -/
 structure Tells (I : Img) (T : Mid → Due → Pt → Prop) (o : Mid) (img : S.SImage) (tr : S.STrace)

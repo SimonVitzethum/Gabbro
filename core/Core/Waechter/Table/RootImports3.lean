@@ -75,6 +75,7 @@ public import Core.Trusted.Proofs.Platform.S.CallArgs
 public import Core.Trusted.Proofs.Platform.S.Leftover
 public import Core.Trusted.Proofs.Platform.S.FaultLabels
 public import Core.Trusted.Proofs.Runs.Flow.LeftoverRefuters
+public import Core.Trusted.Proofs.Untimed
 public import Core.Trusted.Platform.S.Regions
 public import Core.Trusted.Proofs.Code.AskRuns
 public import Core.Trusted.Proofs.Platform.StartOnS
@@ -243,6 +244,7 @@ public import Core.Lang.M0a.Proofs.Image.Forward.Moves.Calls
 public import Core.Lang.M0a.Proofs.Image.Forward.Moves.Drive
 public import Core.Lang.M0a.Proofs.Image.Forward.Moves.Forms
 public import Core.Lang.M0a.Proofs.Image.Forward.Moves.Machine
+public import Core.Lang.M0a.Proofs.Image.Forward.Moves.Waits
 public import Core.Lang.M0a.Proofs.Image.Forward.Moves.Strides
 public import Core.Lang.M0a.Proofs.Image.Forward.Program
 public import Core.Lang.M0a.Proofs.Image.Forward.Quiet
@@ -250,6 +252,7 @@ public import Core.Lang.M0a.Proofs.Image.Forward.Realises
 public import Core.Lang.M0a.Proofs.Image.Forward.Rooms
 public import Core.Lang.M0a.Proofs.Image.Forward.Same
 public import Core.Lang.M0a.Proofs.Image.Forward.Shadow
+public import Core.Lang.M0a.Proofs.Image.Forward.Signalled
 public import Core.Lang.M0a.Proofs.Image.Forward.Stage
 public import Core.Lang.M0a.Proofs.Image.Forward.Twin
 public import Core.Lang.M0a.Proofs.Image.Legs.Seen
@@ -304,6 +307,7 @@ public import Core.Lang.M0a.Proofs.Image.Sim.Rooms
 public import Core.Lang.M0a.Proofs.Image.Sim.Seats
 public import Core.Lang.M0a.Proofs.Image.Sim.Start
 public import Core.Lang.M0a.Proofs.Image.Sim.Typed
+public import Core.Lang.M0a.Proofs.Image.Sim.Waits
 public import Core.Lang.M0a.Proofs.Image.Sim.Word
 public import Core.Lang.M0a.Proofs.Image.Tree
 public import Core.Lang.M0a.Proofs.Image.Whole
@@ -412,9 +416,8 @@ public import Core.Trusted.Proofs.Satisfied.NoiseSeen
 public import Core.Trusted.Proofs.Satisfied.NoiseHolds
 public import Core.Trusted.Proofs.Satisfied.Refuted
 public import Core.Trusted.Proofs.Satisfied.Waiting
-public import Core.Trusted.Proofs.Platform.Blank
-public import Core.Trusted.Proofs.Platform.FirstAccess
-public import Core.Trusted.Proofs.Platform.DeviceHeads
+public import Core.Trusted.Proofs.Satisfied.Takeover
+public import Core.Trusted.Proofs.Platform.DeviceStart
 public import Core.Trusted.Proofs.Solo.Reads
 public import Core.Trusted.Proofs.Solo.Safe
 public import Core.Trusted.Proofs.Solo.Shade
