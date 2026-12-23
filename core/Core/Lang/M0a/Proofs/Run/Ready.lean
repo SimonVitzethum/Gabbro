@@ -109,38 +109,61 @@ theorem does_sound {a : Atom} (h : a.Does R ev S) : ¬ a.Breaks R := by
   | send h1 => exact fun h => h h1
   | _ => exact id
 
+/-- What a run of a line on machine A leaves; the answers in `ev` may have come before it. -/
+def Did (code : Code) (decl : Decl) (hw : Hw) (ρ : Nat → Reg) (W : List Nat) (u : CSys) (ev : List Exchange) (S : Regs)
+    (b : Nat) (A : List Nat) : Prop :=
+  ∃ m v b', (Goes code decl hw m u ev v ∧ Served code decl hw u (unfound ev) v) ∧ Carries decl hw ρ W S v ∧
+    (v.ctl 0).pc = (u.ctl 0).pc + 1 ∧ Ready b' (answered A ev) v.ref ∧ b' ≤ b + space hw.pageWords ev
+
 /-- What a run of a line on machine A leaves. -/
 def Done (code : Code) (decl : Decl) (hw : Hw) (ρ : Nat → Reg) (W : List Nat) (u : CSys) (ev : List Exchange) (S : Regs)
     (b : Nat) (A : List Nat) : Prop :=
-  ∃ m v b', Goes code decl hw m u ev v ∧ Carries decl hw ρ W S v ∧ (v.ctl 0).pc = (u.ctl 0).pc + 1 ∧
+  ∃ m v b', Plays code decl hw m u ev v ∧ Carries decl hw ρ W S v ∧ (v.ctl 0).pc = (u.ctl 0).pc + 1 ∧
     Ready b' (answered A ev) v.ref ∧ b' ≤ b + space hw.pageWords ev
 
 /-- The program can do a line where machine A can execute its instruction with the exchange. -/
-theorem can {a : Atom} {b b' : Nat} {A : List Nat} {r : Nat → Option Step} {l : Ctl} (hc : Calm decl hw) (hn : Names ρ t W)
+theorem can_do {a : Atom} {b b' : Nat} {A : List Nat} {r : Nat → Option Step} {l : Ctl} (hc : Calm decl hw)
+    (hn : Names ρ t W)
     (hr : ∀ r ∈ a.writes ++ a.reads, r ∈ W) (hu : Carries decl hw ρ W R u)
     (hi : code.instr (u.ctl 0).pc = some (a.instr ρ)) (hd : a.Does R ev S)
     (h : ∀ d tl, Exec hw u.ref 0 ((u.ctl 0).atJoin code) d tl (a.instr ρ) (r d) l)
     (hs : ∀ d, shown u.ref (u.ctl 0) (r d) (a.instr ρ) = ev)
     (hb : ∀ d, Ready b' (answered A ev) (applyOpt u.ref (r d)))
-    (hle : b' ≤ b + space hw.pageWords ev) : Done code decl hw ρ W u ev S b A := by
-  obtain ⟨v, d, rd, h1, h2, h3⟩ := act_step hc hu.world hu.ended hi h
-  rw [hs] at h1 h2
+    (hle : b' ≤ b + space hw.pageWords ev) : Did code decl hw ρ W u ev S b A := by
+  obtain ⟨v, d, rd, h1, h1', h2, h3⟩ := act_step hc hu.world hu.ended hi h
+  rw [hs] at h1 h1' h2
   have hstop : a ≠ .stop := fun h => by rw [h] at hd; cases hd
   rcases did hc hn hstop hr hu h2 with ⟨S', h4, h5, h6⟩ | h4
   · rw [does_det hd h4]
-    exact ⟨1, v, b', h1, h5, h6, (hb d).same (by rw [h3]; rfl) (by rw [h3]; rfl), hle⟩
+    exact ⟨1, v, b', ⟨h1, h1'⟩, h5, h6, (hb d).same (by rw [h3]; rfl) (by rw [h3]; rfl), hle⟩
   · exact absurd h4 (does_sound hd)
 
-/-- The outside answers question `q` with `w`. -/
+/-- The same for a line that finds no answer. -/
+theorem can {a : Atom} {b b' : Nat} {A : List Nat} {r : Nat → Option Step} {l : Ctl} (hc : Calm decl hw)
+    (hn : Names ρ t W)
+    (hr : ∀ r ∈ a.writes ++ a.reads, r ∈ W) (hu : Carries decl hw ρ W R u)
+    (hi : code.instr (u.ctl 0).pc = some (a.instr ρ)) (hd : a.Does R ev S)
+    (h : ∀ d tl, Exec hw u.ref 0 ((u.ctl 0).atJoin code) d tl (a.instr ρ) (r d) l)
+    (hs : ∀ d, shown u.ref (u.ctl 0) (r d) (a.instr ρ) = ev)
+    (hb : ∀ d, Ready b' (answered A ev) (applyOpt u.ref (r d)))
+    (hle : b' ≤ b + space hw.pageWords ev) (hf : unfound ev = ev := by rfl) : Done code decl hw ρ W u ev S b A := by
+  have h := can_do hc hn hr hu hi hd h hs hb hle
+  rw [Did, hf] at h
+  exact h
+
+/-- The outside answers question `q` with `w`, where the program is about to look for it. -/
 theorem hear {b q w : Nat} {A : List Nat} (hc : Calm decl hw) (hn : Names ρ t W) (hu : Carries decl hw ρ W R u)
-    (hb : Ready b A u.ref) (hw' : w < wordBound) : ∃ v, Goes code decl hw 1 u [] v ∧ Carries decl hw ρ W R v ∧
+    (hb : Ready b A u.ref) (hw' : w < wordBound) {x p : Reg} (hi : code.instr (u.ctl 0).pc = some (.take x p))
+    (hq : (u.ctl 0).reg p = q) :
+    ∃ v, Goes code decl hw 1 u [] v ∧ Served code decl hw u [.look q (some w)] v ∧ Carries decl hw ρ W R v ∧
       v.ctl = u.ctl ∧ Ready b (q :: A) v.ref ∧ (newestReceived v.ref 0 q).map Msg.payload = some w := by
   have ho : OutsideStep decl hw hw.confined hw.faults hw.crashes u.ref (.recv 0 ⟨q, decl.qlabel q, w⟩) :=
     ⟨by rw [hu.world.started]; rfl, rfl, hw', fun h => absurd (hc.random q) h⟩
   have hs := CStep.env (code := code) (ctl' := u.ctl) ho ⟨fun h => (by rcases h with h | h <;> cases h), fun _ => rfl⟩
   obtain ⟨h1, h2, h3⟩ := outside_world hu.world hc ho nofun nofun
   have hg := Goes.step hs (fun h => by rcases h with h | h <;> cases h) (.refl _)
-  refine ⟨_, hg, hu.near hn (D := fun _ => False) ⟨h1, congrFun h3 0, h2, outside_firm hc ho nofun nofun,
+  refine ⟨_, hg, .answer hs hi hq hu.ended (.refl _), hu.near hn (D := fun _ => False) ⟨h1, congrFun h3 0, h2,
+      outside_firm hc ho nofun nofun,
     rfl, rfl, fun _ _ => rfl⟩
     fun _ => False.elim, rfl, ⟨hb.cells, fun m hm => ?_⟩, ?_⟩
   · rcases List.mem_append.mp hm with hm | hm
