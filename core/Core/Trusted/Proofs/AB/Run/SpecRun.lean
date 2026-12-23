@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.AB.Run.Spec
 public import Core.Trusted.Proofs.AB.Run.DomainDet
+public import Core.Trusted.Proofs.AB.Run.Clock
 
 @[expose] public section
 
@@ -19,11 +20,7 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
     (he : (readRun (State.empty dom dR) [] run)[τ]? = some e₀) (hctx : e₀.ctx = c) (hhw : e₀.ofHw = false)
     (hnr : ∀ m, e₀ ≠ .recv c m)
     (hst : ((State.empty dom dR).after (run.take τ)).started c = true) {tl : List (Ctx × Nat)}
-    (htl : (readX dom dR ua run).timelineBefore τ = tl)
-    (hF : ∀ k c' d _rd, k < τ → (readX dom dR ua run).event k = some (.tick c' d _rd) →
-      (readX dom dR ua run).DomainAt c' k (tickDom dom dR run k))
-    (hFspec : ∀ k c' pc n cell w ds sc, k < τ → (readX dom dR ua run).event k = some (.spec c' pc n cell w sc ds) →
-      (readX dom dR ua run).DomainAt c' k (tickDom dom dR run k))
+    (htl : (readX dom dR ua run).clockTicks hw.isolated c τ = tl)
     {ctlτ : Ctx → Ctl}
     (ht₀ : ∀ c', RestartTCtlOk code c' (t₀ c'))
     (hfold : ∀ c', decl.outside c' = false → ∃ t' evs,
@@ -343,11 +340,9 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
       · subst hstop
         exact absurd (show true = false from hpass) Bool.noConfusion
       · obtain ⟨t', e, hne, hem, hsteq, hreads, hvisE, hrel'⟩ := sim_emitT_start (fun ins' => hw.dur ins' w (t.view (readX dom dR ua run) τ ins')) (exec_of_withRegs hx)
-          (congrArg (hw.dur i w) (view_rel hS hrel i)) hstop (fun _ _ _ h => hns _ _ _ (congrArg some h)) hrel E he hctx hhw htl
-          (domainAtDet_readX_eq hR E.dom)
-          (fun k c' d _rd hk hek => domainAtDet_readX_eq hR (hF k c' d _rd hk hek))
-          (fun k c' pc n cell w ds sc hk hek => domainAtDet_readX_eq hR (hFspec k c' pc n cell w ds sc hk hek))
-          (elapsed_read dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) τ (Nat.le_of_lt hτl) _)
+          (congrArg (hw.dur i w) (view_rel hS hrel i)) hstop (fun _ _ _ h => hns _ _ _ (congrArg some h))
+              hrel E he hctx hhw
+          (startNo_read hR (Nat.le_of_lt hτl)) htl (domainAtDet_readX_eq hR E.dom)
         have hvis : (readStep ((State.empty dom dR).after (run.take τ)) (readRun (State.empty dom dR) [] (run.take τ))
             st).RfVisible (readX dom dR ua run).durRegion ((readX dom dR ua run).upTo τ) := by
           have := rfVisible_readStep ((State.empty dom dR).after (run.take τ))
@@ -369,10 +364,8 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
     have hins' : code.instr t.pc = some (.clock cr) := by rw [← hrel.pc]; exact hins
     rw [congrArg (hw.dur (.clock cr) w) (view_rel hS hrel (.clock cr))]
     refine TransientB.clock (v := v) ((l.set cr v 0).next.lab) hins' htrans hpass ?_ ?_
-    · refine ⟨((State.empty dom dR).after (run.take τ)).dom c, E.dom,
-        fun hiso => by rw [htl]; exact hv.2 hiso,
-        fun hiso => ⟨tickDom dom dR run, tickOf_domainAt hF hFspec, by
-          rw [elapsed_read dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) τ (Nat.le_of_lt hτl) _]; exact hv.1 hiso⟩⟩
+    · rw [startNo_read hR (Nat.le_of_lt hτl), htl]
+      exact hv
     · have h1 := ih _ ((hrel.set cr v 0).next.lab')
       rw [touchOf_rel hS hrel ((hrel.set cr v 0).next.lab') (.clock cr),
         view_rel hS hrel (.clock cr)] at h1

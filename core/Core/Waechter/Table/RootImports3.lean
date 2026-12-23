@@ -16,6 +16,10 @@ public import Core.Ast.TextValue.PrintLiteral
 public import Core.Ast.TextValue.Bytes
 public import Core.Ast.Inventory.Open
 public import Core.Trusted.Proofs.Code.FairAfter
+public import Core.Trusted.Proofs.Platform.S.Whole.HoardImage
+public import Core.Trusted.Proofs.Platform.S.Whole.HostImages
+public import Core.Trusted.Proofs.Platform.S.Whole.HostMemory
+public import Core.Trusted.Proofs.Platform.S.Whole.Pages
 public import Core.Trusted.Proofs.Platform.S.Satisfiable.Settled
 public import Core.Trusted.Proofs.Ref.Given
 public import Core.Trusted.Proofs.AB.Read.Effect
@@ -153,6 +157,8 @@ public import Core.Lang.M0a.Proofs.B.Walked
 public import Core.Lang.M0a.Proofs.Decls.Accepted
 public import Core.Lang.M0a.Proofs.Decls.Image
 public import Core.Lang.M0a.Proofs.Decls.Limit
+public import Core.Lang.M0a.Proofs.Decls.Needed
+public import Core.Lang.M0a.Proofs.Decls.Pages
 public import Core.Lang.M0a.Proofs.Decls.Program
 public import Core.Lang.M0a.Proofs.Decls.Rows
 public import Core.Lang.M0a.Proofs.Decls.Search
@@ -170,6 +176,7 @@ public import Core.Lang.M0a.Proofs.Goal.Assembly
 public import Core.Trusted.Proofs.AB.Run.Coupled
 public import Core.Lang.M0a.Proofs.Goal.Stage
 public import Core.Lang.M0a.Proofs.Image.Forward.Answered
+public import Core.Lang.M0a.Proofs.Image.Regions.Lent
 public import Core.Lang.M0a.Proofs.Live.Body
 public import Core.Lang.M0a.Proofs.Live.Quits
 public import Core.Lang.M0a.Proofs.Live.OnA
@@ -311,6 +318,15 @@ public import Core.Lang.M0a.Proofs.Keep.Num
 public import Core.Lang.M0a.Proofs.Keep.Program
 public import Core.Lang.M0a.Proofs.Keep.Quiet
 public import Core.Lang.M0a.Proofs.Keep.Steps
+public import Core.Lang.M0a.Proofs.Parse.Body
+public import Core.Lang.M0a.Proofs.Parse.Compiled
+public import Core.Lang.M0a.Proofs.Parse.Cond
+public import Core.Lang.M0a.Proofs.Parse.Expr
+public import Core.Lang.M0a.Proofs.Parse.Lex
+public import Core.Lang.M0a.Proofs.Parse.Print
+public import Core.Lang.M0a.Proofs.Parse.Program
+public import Core.Lang.M0a.Proofs.Parse.Right
+public import Core.Lang.M0a.Proofs.Parse.Stmt
 public import Core.Lang.M0a.Proofs.Place.Closed
 public import Core.Lang.M0a.Proofs.Place.Code
 public import Core.Lang.M0a.Proofs.Place.Names

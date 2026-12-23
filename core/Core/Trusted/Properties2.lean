@@ -23,12 +23,12 @@ def LeftDurable (s : State) (c : Ctx) (base : Nat) : Prop :=
     ((cell.state = .live ∧ ∀ d, ∀ cap ∈ s.held d, cap.loc = base → cap.gen ≠ cell.gen) ∨
       (cell.state = .freed ∧ base ∉ s.sinceStart))
 /-- Every `written` entry for a word of a secret allocation of the domain of `c` comes from an outside party, unless the
-    cell stays there with another context (`StaysInDomain`) or is the durable cell nobody holds (`LeftDurable`). A
-    freed cell counts only in the durable region, where its contents outlive a crash; elsewhere its words were erased
-    before the free (`CellErased`) or lost at the crash, and its address may hold other cells since.
-    Entries leave on zeroing (non-keeping creation, erasure, or fault writing zero to that word) or when a
-    crash drops entries outside the durable region (zeroing nothing). Outside-written data (device DMA,
-    host) is no domain secret: the outside knows it. -/
+    cell stays there with another context (`StaysInDomain`) or is the durable cell nobody holds (`LeftDurable`). A freed
+    cell counts only in the durable region, where its contents outlive a crash; elsewhere its words were erased before
+    the free (`CellErased`) or lost at the crash, and its address may hold other cells since. Entries leave on zeroing
+    (non-keeping creation, erasure, or fault writing zero to that word) or when a crash drops entries outside the
+    durable region (zeroing nothing). Outside-written data (device DMA, host) is no domain secret: the outside knows it.
+    -/
 def SecretsErased (outside : Ctx → Bool) (s : State) (c : Ctx) : Prop :=
   ∀ b cell, s.cells b = some cell → cell.owner = s.dom c → 0 < cell.label →
     (cell.state = .freed → s.inDurable b = true) → ¬ StaysInDomain s c b → ¬ LeftDurable s c b →
@@ -65,19 +65,31 @@ def confinementAt (s : State) : Step → Prop
   | _ => True
 /-- Confinement in a run: every step satisfies `confinementAt` in the state before it. -/
 def Confinement (init : State) (steps : Run) : Prop := AllSteps init steps confinementAt
-/-- The durations of the steps performed by contexts of domain `d` along a run from `s`; the hardware's own steps are in
-no context's program order and contribute no duration to any domain. -/
-def durOf (d : Domain) : State → Run → List Nat
-  | _, [] => []
-  | s, st :: rest => (if st.ofHw = false ∧ s.dom st.ctx = d then [st.dur] else []) ++ durOf d (st.apply s) rest
+/-- The steps of the current start that take time, in order, along a run from `s`, each with its context, the domain it
+    stood in and its duration: a crash begins them anew. -/
+def ticksOf : List (Ctx × Domain × Nat) → State → Run → List (Ctx × Domain × Nat)
+  | ts, _, [] => ts
+  | ts, s, st :: rest => ticksOf (match st with
+      | .crash | .crashWarm => []
+      | .tick c d _ | .spec c _ _ _ _ _ d => ts ++ [(c, s.dom c, d)]
+      | _ => ts) (st.apply s) rest
 /-- The clock prefix leg over A, single-run and stronger than any pair form: a clock reading of a context of an isolated
-    domain `d` equals the start's elapsed time of `d` plus the sum of the durations (`Step.dur`: ticks and transient
-    runs, hardware steps excluded as in `durOf`) of `d`'s steps strictly before the read. -/
-def ClockPrefix (isolated : Domain → Prop) (runs : State × Run → Prop) : Prop :=
+    domain is the hardware's reading `clock`, in the start the run is in (the crashes before it, counted), of the steps
+    of that domain alone since that start, strictly before it. -/
+def ClockPrefix (isolated : Domain → Prop) (clock : Nat → List (Ctx × Nat) → Nat) (runs : State × Run → Prop) : Prop :=
   ∀ sr, runs sr → ∀ k c v, sr.2[k]? = some (.clockRead c v) →
     isolated ((sr.1.after (sr.2.take k)).dom c) →
-    v = sr.1.elapsed ((sr.1.after (sr.2.take k)).dom c) +
-      (durOf ((sr.1.after (sr.2.take k)).dom c) sr.1 (sr.2.take k)).sum
+    v = clock (sr.1.starts + (sr.2.take k).countP fun st => st matches .crash | .crashWarm)
+      (((ticksOf sr.1.ticks sr.1 (sr.2.take k)).filter fun p =>
+        p.2.1 == (sr.1.after (sr.2.take k)).dom c).map fun p => (p.1, p.2.2))
+/-- Readings go forward over A: every clock reading is below `2 ^ 64`, and of two readings with no crash between them
+    the later is no smaller, when neither domain keeps a time of its own (`isolated`) or the domain is the same. -/
+def ClockForward (isolated : Domain → Bool) (runs : State × Run → Prop) : Prop :=
+  ∀ sr, runs sr → ∀ k c v, sr.2[k]? = some (.clockRead c v) → v < 2 ^ 64 ∧
+    ∀ k' c' v', k < k' → sr.2[k']? = some (.clockRead c' v') →
+      (∀ j, k < j → j < k' → sr.2[j]? ≠ some .crash ∧ sr.2[j]? ≠ some .crashWarm) →
+      (isolated ((sr.1.after (sr.2.take k)).dom c) = false ∧ isolated ((sr.1.after (sr.2.take k')).dom c') = false ∨
+        (sr.1.after (sr.2.take k)).dom c = (sr.1.after (sr.2.take k')).dom c') → v ≤ v'
 /-- Budgets: no domain spends more than its budget between crashes (a crash restarts the machine; each start
     has the whole budget): in every crash-free stretch the domain's architectural elapsed time grows by at
     most the budget. Speculative durations charge clock/timeline, not budget: hardware may repeat a transient

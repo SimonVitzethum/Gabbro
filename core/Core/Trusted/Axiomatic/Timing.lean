@@ -14,8 +14,7 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
 
-/-- The timing cell an event leaves in a state, with that state: a touch, a transient run or a touch of the
-    outside. -/
+/-- The timing cell an event leaves in a state, with that state: a touch, a transient run or a touch of the outside. -/
 def Ev.setsCell : Ev → Option (Nat × Nat)
   | .touch _ cell w => some (cell, w)
   | .spec _ _ _ cell w _ _ => some (cell, w)
@@ -28,9 +27,8 @@ def Ev.tickOf : Ev → Option (Ctx × Nat)
   | .spec c _ _ _ _ _ ds => some (c, ds)
   | _ => none
 
-/-- A choice of the environment: a touch of the outside (cell and state), the script of the choices of a
-    transient run, or a fault of a register (never the address its context stands at, which may depend on a
-    secret). -/
+/-- A choice of the environment: a touch of the outside (cell and state), the script of the choices of a transient run,
+    or a fault of a register (never the address its context stands at, which may depend on a secret). -/
 def Ev.noiseOf : Ev → Option Ev
   | .noise cell w => some (.noise cell w)
   | .spec c _ n _ _ sc ds => some (.spec c 0 n 0 0 sc ds)
@@ -52,9 +50,17 @@ def Execution.timelineBefore (x : Execution) (j : Nat) : List (Ctx × Nat) :=
     | some (.clockJump c d) => some (c, d)
     | ev => ev.bind Ev.tickOf
 
-/-- The time domain `dm` has taken before event `j`, each tick charged by `f`. -/
-def Execution.elapsedWith (x : Execution) (f : Nat → Nat) (dm j : Nat) : Nat :=
-  ((List.range j).map fun k => ((x.event k).bind Ev.tickOf).elim 0 fun p => if f k = dm then p.2 else 0).sum
+/-- The entries the clock of context `c` goes by at event `i`: the ticks and transient runs before `i` with no crash in
+    between, and in a time-partitioned domain only those of that domain (`domainAtDet`). -/
+noncomputable def Execution.clockTicks (x : Execution) (isolated : Nat → Bool) (c i : Nat) : List (Ctx × Nat) :=
+  ((List.range i).filter fun j => (List.range i).all fun k =>
+    decide (k ≤ j) || !((x.event k).any fun e => e matches .crash | .crashWarm)).filterMap fun j =>
+      ((x.event j).bind Ev.tickOf).filter fun p =>
+        !isolated (x.domainAtDet c i) || x.domainAtDet p.1 j == x.domainAtDet c i
+
+/-- The crashes before event `i`, cold and warm ones: the number of the start `i` lies in. -/
+def Execution.startNo (x : Execution) (i : Nat) : Nat :=
+  ((List.range i).filter fun k => (x.event k).any fun e => e matches .crash | .crashWarm).length
 
 /-- The event has a tick of its own (instruction effect or tick itself); arrivals, crashes, faults, touches,
     transient runs, noise, write-backs and register faults have none and are timed when they happen. -/
@@ -103,14 +109,20 @@ noncomputable def Execution.sharedSeen (x : Execution) (shared : Nat → Bool) (
 def Execution.noiseList (x : Execution) : List Ev :=
   (List.range x.size).filterMap fun i => (x.event i).bind Ev.noiseOf
 
-/-- The clock prefix leg over B, single-run form (as `Ref.ClockPrefix` over A): a clock reading of a
-    context whose deterministic domain (`domainAtDet`, the one reading of "the domain of an event")
-    is the isolated domain `d` equals the sum of the durations (`Ev.duration`: ticks and transient
-    runs) of `d`'s events strictly before the read; the start value is `0`, as `elapsedWith` starts. -/
-noncomputable def ClockPrefix (isolated : Nat → Prop) (execs : Execution → Prop) : Prop :=
-  ∀ x, execs x → ∀ i c v, x.event i = some (.clockRead c v) →
-    isolated (x.domainAtDet c i) →
-    v = (((List.range i).filterMap fun j => (x.event j).bind fun e =>
-      if x.domainAtDet e.ctx j = x.domainAtDet c i then some (Ev.duration e) else none)).sum
+/-- The clock prefix leg over B, single-run form: a clock reading of a context whose domain (`domainAtDet`) is isolated
+    is the hardware's reading `clock`, in the start the read lies in, of a list that holds, for each event of that
+    domain since the last crash before the read, in order, its context and duration, and nothing else. -/
+def ClockPrefix (isolated : Nat → Prop) (clock : Nat → List (Ctx × Nat) → Nat) (execs : Execution → Prop) : Prop :=
+  ∀ x, execs x → ∀ i c v, x.event i = some (.clockRead c v) → isolated (x.domainAtDet c i) →
+    v = clock (x.startNo i) (x.clockTicks (fun _ => true) c i)
+
+/-- Readings go forward over B: every clock reading is below `2 ^ 64`, and of two readings with no crash event between
+    them the later is no smaller, when neither domain is time-partitioned or both are the same. -/
+def ClockForward (isolated : Nat → Bool) (execs : Execution → Prop) : Prop :=
+  ∀ x, execs x → ∀ i c v, x.event i = some (.clockRead c v) → v < 2 ^ 64 ∧
+    ∀ j c' v', i < j → x.event j = some (.clockRead c' v') →
+      (∀ k, i < k → k < j → x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm) →
+      (isolated (x.domainAtDet c i) = false ∧ isolated (x.domainAtDet c' j) = false ∨
+        x.domainAtDet c i = x.domainAtDet c' j) → v ≤ v'
 
 end Gabbro.Core.Axiomatic

@@ -137,6 +137,10 @@ theorem wordOk_declWordsOf (d : DeclLine) {w : List Char} (hw : w ∈ declWordsO
     simp only [declWordsOf, List.mem_cons, List.not_mem_nil, or_false] at hw
     rcases hw with rfl
     · exact wordOk_deterministic_word
+  | openFrequency =>
+    simp only [declWordsOf, List.mem_cons, List.not_mem_nil, or_false] at hw
+    rcases hw with rfl
+    exact wordOk_openfrequency_word
   | recover atoms =>
     simp only [declWordsOf, List.mem_cons, List.not_mem_nil, or_false] at hw
     rcases hw with rfl|hw

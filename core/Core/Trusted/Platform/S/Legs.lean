@@ -316,9 +316,27 @@ def Erasure (s : SState) : Prop :=
           ∀ th, tr.threadAt i b.thread = some th → ∀ p ∈ th.buf, ¬ (p.addr < a + 8 ∧ a < p.addr + p.bytes.length)) ∧
         ZeroDurable tr img z a i
 
-/-- Memory limits on S: at every step, the distinct live regions allocated by threads of a domain with a
-    limit add up to at most the limit, counted in words of eight bytes as the declaration (and A and B) count. -/
+/-- The range `[a, a + len)` the call at `j` mapped is still the program's at `i`: no crash came between, and no call
+    asked the host to take it back. What the host keeps mapped after it was asked is the host's. -/
+def HeldMap (j i a len : Nat) : Prop :=
+  (∃ s k n args r ps, tr[j]? = some (s, SEv.call k n args r ps) ∧ img.io.maps n args r = some (a, len)) ∧
+  j < i ∧ ¬ CrashBetween tr j i ∧
+  ∀ u s k n args r ps, j < u → u < i → tr[u]? = some (s, SEv.call k n args r ps) →
+    img.io.unmaps n args ≠ some (a, len)
+
+/-- The words of the pages the image is loaded with, which belong to the domain of its first context. -/
+def loadedWords (d : Nat) : Nat :=
+  if img.decl.domain0 0 = d then (img.loaded.map fun r => img.io.mappedWords r.2).sum else 0
+
+/-- Memory limits on S, in words of eight bytes as the declaration (and A and B) count. At every step, the distinct live
+    regions allocated by threads of a domain with a limit add up to at most the limit; and so do the pages the host has
+    given away for it, those the image is loaded with and those the calls of its threads mapped, whatever the image
+    marks: memory that is mapped and not marked, not taken back after its region ended, or taken and then reported as
+    refused counts like any other, and from the moment of the call. -/
 def MemoryWithin : Prop :=
+  (∀ i d lim, img.decl.memLimit d = some lim → ∀ ms : List (Nat × Nat × Nat), ms.Nodup →
+    (∀ m ∈ ms, HeldMap tr img m.1 i m.2.1 m.2.2 ∧ ∃ k, tr.thread m.1 = some k ∧ DomainAt tr img k m.1 d) →
+    loadedWords img d + (ms.map fun m => img.io.mappedWords m.2.2).sum ≤ lim) ∧
   ∀ i d lim, img.decl.memLimit d = some lim → ∀ cs : List Nat, cs.Nodup →
     (∀ c ∈ cs, ∃ base size label k, Allocates tr img c base size label ∧ tr.thread c = some k ∧
       DomainAt tr img k c d ∧ LiveAt tr img c i) →
@@ -332,16 +350,12 @@ def DeclaredRelease (i k ch : Nat) : Prop :=
   tr.op img i = some .released ∧ ∃ c, tr.ctx img i k = some c ∧ img.decl.release c ch = true
 
 /-- No downward flow on S (labels per run, which a join does not raise for the arm not taken: noninterference, `Secure`,
-carries what an implicit flow
-    shows): every output that is not a declared release sends data, from its arguments, its control and the memory it
-    sends, whose label flows to its
-    channel's level; a declared release too, but for its payload (the memory it sends and its other arguments are no
-    release).
-    Every other system call (an
-    input, a mapping, the start or the exit of a thread) shows the operating system, the outside, its number, its
-    arguments and that it happens at
-    all: their label and the control of its thread are zero (as A's question is seen at every level). A secret of the
-    program in an address or a branch is judged by `Secure`. -/
+    carries what an implicit flow shows): every output that is not a declared release sends data, from its arguments,
+    its control and the memory it sends, whose label flows to its channel's level; a declared release too, but for its
+    payload (the memory it sends and its other arguments are no release). Every other system call (an input, a mapping,
+    the start or the exit of a thread) shows the operating system, the outside, its number, its arguments and that it
+    happens at all: their label and the control of its thread are zero (as A's question is seen at every level). A
+    secret of the program in an address or a branch is judged by `Secure`. -/
 def FlowsWithin : Prop :=
   (∀ i k ch q v, tr.output img i k ch q v → (¬ DeclaredRelease tr img i k ch → LFlows (tr.outLabel img i k)
     (img.decl.channelLevel ch)) ∧ LFlows (tr.releaseLabel img i k) (img.decl.channelLevel ch)) ∧

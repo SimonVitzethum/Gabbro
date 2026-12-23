@@ -7,6 +7,7 @@ public import Core.Trusted.Proofs.Goal.WaitsGroupNil
 public import Core.Trusted.Proofs.Code.Compose.Cuts
 public import Core.Trusted.Proofs.Platform.Hardware
 public import Core.Trusted.Proofs.Platform.S.Contract
+import Core.Trusted.Proofs.Platform.S.Whole.Pages
 
 /-!
   The premise bundles of the three group-extension conjuncts (`WaitsGroupWitnessA/B/S` in
@@ -82,7 +83,8 @@ theorem waitModelOf_witness_hw {ins : Nat → Instr} (hins : ∀ pc, ins pc = .t
   obtain ⟨h0, hh0⟩ := Hw.CryptoOk_erfuellbar
   set h : Hw := { h0 with
     pageWords := 512, dur := fun _ _ _ => 1, touch := fun _ _ _ => 0,
-    wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, storeBypass := false,
+    wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, clock := fun _ _ => 0,
+    storeBypass := false,
     bufferSampling := false, specBarrier := true, specFollowsCode := true, rsbSafe := true, bhiSafe := true,
     divStaleSafe := true, cpuFaults := false,
     faults := false, crashes := false, dmaCoherent := true, iommuFlushOnRevoke := true,
@@ -126,9 +128,10 @@ theorem waitModelOf_witness_hw {ins : Nat → Instr} (hins : ∀ pc, ins pc = .t
     rw [hrowsS] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
     rcases hi with rfl | rfl <;> exact absurd hm (by decide)
-  refine ⟨⟨fun i hi => ?_, hplat, hblindEq, hlevEq, hrevEq, rfl⟩, ⟨h, ?_, hplat, rfl, rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_,
+  refine ⟨⟨fun i hi => ?_, hplat, hblindEq, hlevEq, hrevEq, rfl⟩, ⟨h, ?_, hplat, rfl, rfl, rfl, rfl, rfl,
+      (contractOf_page p).symm, ?_, ?_, ?_,
     fun i => by show i % 2 ^ 32 < 2 ^ 32; exact Nat.mod_lt i (by omega), ?_,
-    fun _ => ⟨rfl, rfl, rfl, rfl⟩, fun _ => rfl, fun _ => ⟨rfl, rfl⟩, fun _ => ⟨rfl, rfl, rfl⟩, (fun _ => rfl),
+    fun _ => ⟨rfl, rfl, rfl⟩, fun _ => rfl, fun _ => rfl, fun _ => ⟨rfl, rfl⟩, fun _ => ⟨rfl, rfl, rfl⟩, (fun _ => rfl),
     fun hcon => ?_, fun hcon => ?_, (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (fun _ => rfl), ⟨0, rfl⟩, ?_,
     ⟨rfl, ?_⟩⟩⟩
   · rw [hrows] at hi

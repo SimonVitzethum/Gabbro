@@ -16,7 +16,7 @@ namespace Gabbro.Core.Goal
 
 open Gabbro.Core.Ref Gabbro.Core.IdealRun
 
-/-- The machine of `implOf` under every wall clock and with shared timing cells: the machine of the rearranged runs,
+/-- The machine of `implOf` under every clock and with shared timing cells: the machine of the rearranged runs,
     which take other times and whose clocks show the same numbers as before (`path_any`). -/
 abbrev implAny (code : Code) (decl : Decl) (hw : Hw) : Impl :=
   { implOf code decl hw with

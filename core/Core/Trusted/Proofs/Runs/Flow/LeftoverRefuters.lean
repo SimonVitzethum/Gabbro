@@ -1,7 +1,7 @@
 module
 
 public import Core.Trusted.Goal.StatementNonVacuous
-public import Core.Trusted.Proofs.Goal.PinText
+public import Core.Trusted.Proofs.Goal.RowPins
 public import Core.Trusted.Proofs.Platform.S.StartTaint
 
 /-

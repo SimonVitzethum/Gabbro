@@ -79,10 +79,7 @@ theorem Exec.determined {s : State} {c : Ctx} {l l₁ l₂ : Ctl} {d : Nat} {tl 
     | (exact absurd (Eq.trans (Eq.symm ‹s.ticket _ _ = none›) ‹s.ticket _ _ = some _›) (fun h => nomatch h))
     | skip
   case clock.clock r v h v' h' =>
-    have : v = v' := by
-      cases hi : hw.isolated (s.dom c) with
-      | true => exact (h.1 hi).trans (h'.1 hi).symm
-      | false => exact (h.2 hi).trans (h'.2 hi).symm
+    have : v = v' := h.trans h'.symm
     subst this
     exact ⟨rfl, rfl⟩
   case ctEq.ctEq r a b v hv h v' hv' h' =>
@@ -172,10 +169,7 @@ theorem Transient.determined {s : State} {c : Ctx} {tl done : List (Ctx × Nat)}
       exact (hc' _ (Option.some.inj (hi'.symm.trans ((congrArg code.instr hs.1).symm.trans hi)))).elim
     | @clock _ _ _ _ _ _ _ cr' v' _ hi' _ _ hv' h₂ =>
       cases Option.some.inj (hi.symm.trans ((congrArg code.instr hs.1).trans hi'))
-      have : v = v' := by
-        cases hiso : hw.isolated (s.dom c) with
-        | true => exact (hv.1 hiso).trans (hv'.1 hiso).symm
-        | false => exact (hv.2 hiso).trans (hv'.2 hiso).symm
+      have : v = v' := hv.trans hv'.symm
       subst this
       have hd := hs.set cr v 0 0
       rw [← hs.view, ← hs.touch hd] at h₂

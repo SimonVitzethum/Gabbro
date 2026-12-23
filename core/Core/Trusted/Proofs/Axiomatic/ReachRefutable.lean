@@ -305,7 +305,8 @@ theorem FaultsMasked_erfuellbar :
   obtain ⟨h0, hh0⟩ := Hw.CryptoOk_erfuellbar
   set h : Hw := { h0 with
     pageWords := 512, dur := fun _ _ _ => 1, touch := fun _ _ _ => 0,
-    wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, storeBypass := false,
+    wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, clock := fun _ _ => 0,
+    storeBypass := false,
     bufferSampling := false, specBarrier := true, specFollowsCode := true, rsbSafe := true, bhiSafe := true,
     divStaleSafe := true, cpuFaults := false,
     faults := true, crashes := false, dmaCoherent := true, iommuFlushOnRevoke := true,

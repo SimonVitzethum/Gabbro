@@ -59,9 +59,8 @@ theorem Prog.Ok.meek (hp : p.Ok) : Meek (Decl.ofText p.text) p.linkNumbers p.que
 /-- A free start is in order. -/
 theorem free_tidy {s : State} {outside : Ctx → Bool} (h : AdmissibleStart s) (hd : s.durRegion = none) :
     Tidy outside s := by
-  obtain ⟨h1, _, _, _, _, _, _, _, _, h2, _, _, _, _, h3, _, _, _, h4, _, h5, _, _, _, h6, _, _, h7, _, _, h8, _, _,
-    _, h9,
-    _, _, h10, _, h11, h12, _⟩ := h
+  obtain ⟨h1, _, _, _, _, _, _, _, _, _, h2, _, _, _, _, h3, _, _, _, h4, _, h5, _, _, _, h6, _, _, h7, _, _,
+    h8, _, _, _, h9, _, _, h10, _, h11, h12, _⟩ := h
   have no : ∀ b x, s.cells b ≠ some x := fun b x h => by rw [h1] at h; cases h
   refine ⟨fun b x h => (no b x h).elim, fun b x h => (no b x h).elim, fun b x h => (no b x h).elim,
     fun b _ x _ h => (no b x h).elim, fun b x h => (no b x h).elim, ⟨s.dom, ?_⟩, fun m h => by rw [h3] at h; cases h⟩

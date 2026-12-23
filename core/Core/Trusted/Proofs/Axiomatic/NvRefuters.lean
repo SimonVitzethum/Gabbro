@@ -67,7 +67,7 @@ theorem dmaStale_refutable :
 def staleStart : State := State.at (fun _ => 0) (some (0, 1)) (fun _ => 7)
 
 theorem staleStart_admissible : AdmissibleStart staleStart := by
-  refine ⟨rfl, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_, rfl, rfl, rfl, rfl, rfl,
+  refine ⟨rfl, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_, rfl, rfl, rfl, rfl, rfl,
     rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
   · funext l
     show (if (State.empty (fun _ => 0) (some (0, 1))).inDurable l then (7 : Nat) else 0) =

@@ -21,7 +21,7 @@ namespace Gabbro.Core.Ref
 def AdmissibleStart (s : State) : Prop :=
   s.cells = (fun _ => none) ∧
   s.word = (fun l => if s.inDurable l then s.durable l else 0) ∧ s.held = (fun _ => []) ∧
-  s.ended = (fun _ => false) ∧ s.events = [] ∧ s.elapsed = (fun _ => 0) ∧
+  s.ended = (fun _ => false) ∧ s.events = [] ∧ s.ticks = [] ∧ s.starts = 0 ∧
   s.noncesSeen = [] ∧ s.keysUsed = [] ∧ s.keysOnce = [] ∧ s.locks = (fun _ => none) ∧
   s.asked = [] ∧ s.marked = [] ∧
   s.durable = (fun l => if s.inDurable l then s.durable l else 0) ∧ s.dirty = [] ∧ s.received = [] ∧

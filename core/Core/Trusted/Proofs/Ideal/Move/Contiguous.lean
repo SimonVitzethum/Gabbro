@@ -207,7 +207,7 @@ theorem open_back {u v w : CSys} {x e : Option (CEv × Bool)} {c : Ctx} (hx : (i
             exact Bool.false_ne_true ((hoff a h2).symm.trans (h1 a ha))
           · exact Or.inr (Or.inr h1)
       obtain ⟨hh, r', hexec', hr⟩ := hexec.earlier (hw.dur i (u.uarch (hw.timingCell (u.ref.dom c)))
-        (ctlView u.ref (u.ctl c) i)) u.wallTimeline hcode hvis.1 hvis.2 hin hb
+        (ctlView u.ref (u.ctl c) i)) (u.ref.clockTicks hw.isolated c) hcode hvis.1 hvis.2 hin hb
       rw [hcc] at hexec' hcode
       have hendu : u.ref.ended c = false := by rw [← p2, ← hended]; exact hend
       have hstep := CStep.act (code := code) (decl := decl) (hw := hw.under wl) (u := u) (c := c)

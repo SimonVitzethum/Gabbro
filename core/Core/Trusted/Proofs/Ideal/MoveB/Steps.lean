@@ -5,7 +5,7 @@ public import Core.Trusted.Proofs.Ideal.Move.Near
 
 /-
   A step of an execution of B is a step after the exchange of two neighbours that leave alone what the other reads: an
-  instruction with its event at its new place. A clock shows the number it showed, under some wall clock.
+  instruction with its event at its new place. A clock shows the number it showed, under some clock.
 -/
 
 @[expose] public section
@@ -38,7 +38,7 @@ theorem auth (K : Exchanged x y f m o c) {d : Ctx} {j : Nat} {t t' : TCtl} (ht :
 theorem emits (K : Exchanged x y f m o c) (P : Passing x m o) (hs : StartsOnce x) {hw : Hw} {dur : Instr → Nat}
     {d : Ctx} {j : Nat} {t t' : TCtl} {ins : Instr} {e : Ev} (he : x.event j = some e)
     (h : Emits x hw dur d j t ins e t') :
-    ∃ v, Emits y (Hw.under hw fun _ => v) dur d (f j) (t.recite f) ins (e.recite (cite f j)) (t'.recite f) := by
+    ∃ v, Emits y (Hw.under hw fun _ _ => v) dur d (f j) (t.recite f) ins (e.recite (cite f j)) (t'.recite f) := by
   have L := K.level
   have dom : ∀ {d'}, j ≠ m → x.DomainAt d j d' → y.DomainAt d (f j) d' := fun hj h => L.domainAt hj h
   have cel : ∀ {h lb}, e.labels h → x.CellLabel j h lb → y.CellLabel (f j) h lb := fun h1 h2 =>
@@ -103,7 +103,7 @@ theorem emits (K : Exchanged x y f m o c) (P : Passing x m o) (hs : StartsOnce x
   | switchDomain d => exact ⟨0, .switchDomain d⟩
   | clock r v h1 =>
       rw [← K.domainAtDet hs d (ne rfl)]
-      exact ⟨v, .clock (hw := Hw.under hw fun _ => v) r v ⟨fun _ => rfl, fun h => nomatch h⟩⟩
+      exact ⟨v, .clock (hw := Hw.under hw fun _ _ => v) r v rfl⟩
   | crypto key nonce purpose algo nv ai nf h1 h2 =>
       refine ⟨0, .crypto key nonce purpose algo nv (ai.map (cite f j)) (nf.map (cite f j))
         (K.auth rfl (fun hj => ?_) h1) ?_⟩
@@ -138,7 +138,7 @@ theorem emits (K : Exchanged x y f m o c) (P : Passing x m o) (hs : StartsOnce x
           by
         funext a h; rw [L.created_label h hj]
       rw [hc]
-      refine ⟨0, .preempt (hw := Hw.under hw fun _ => 0) r h1 (h2.imp id fun ⟨s, c₀, d', h5, h6, h7⟩ => ?_)
+      refine ⟨0, .preempt (hw := Hw.under hw fun _ _ => 0) r h1 (h2.imp id fun ⟨s, c₀, d', h5, h6, h7⟩ => ?_)
         (fun e' h5 h6 => ?_) (by rw [L.locks hj, L.tickets hj]; exact h4)⟩
       · have back : x.event (f e') = y.event e' ∧ f e' ≠ m := by
           rcases h6 with ⟨shp, h6⟩ | ⟨c₀, hs', shp, h6⟩ <;>

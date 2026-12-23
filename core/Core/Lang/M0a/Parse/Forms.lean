@@ -100,6 +100,10 @@ def declareMore (x : Name) (t : RawTy) (args : List (Option Name × Raw)) (dest 
           some (.isolated, [x], [n])
         else none
       | _ => none
+    else if k == "policy".toList then match args with
+      | [(some a, .list [(none, .dot c)])] =>
+        if a == "open_channels".toList && c == "clock_frequency".toList then some (.openFrequency, [x], []) else none
+      | _ => none
     else if k == "reveal".toList then match args with
       | [(some a, .name d), (some c, .int n)] =>
         if a == "from".toList && c == "count".toList then some (.reveal, [x, d], [n]) else none

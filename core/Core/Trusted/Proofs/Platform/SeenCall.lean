@@ -99,6 +99,8 @@ theorem call_seen {s : SState} {k r : Nat} {args : List Nat} {ps : List Pending}
   · simp only [hi]
     refine List.mem_append_left _ (List.mem_append_right _ ?_)
     exact List.mem_cons_self
-  · cases hw.doit <;> cases hw.sampling <;> cases hw.fixedFreq <;> cases hw.valPrefetch <;> rfl
+  · show (!(_ && false)) = true
+    rw [Bool.and_false]
+    rfl
 
 end Gabbro.Core.S

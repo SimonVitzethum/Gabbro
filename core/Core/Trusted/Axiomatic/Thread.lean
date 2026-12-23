@@ -14,7 +14,8 @@ public import Core.Trusted.Axiomatic.OfEvents
   are bound, `AuthIdx`). A crash restarts every unended context from its entry in its starting domain, falls back to
   durable contents, frees every lock and forgets earlier questions/answers. Outside parties write held cells (row 13,
   else queued `devWrite`) and touch shared timing cells; transient runs change only the acting domain's timing cell;
-  a clock shows wall time, or charged ticks in a time-partitioned domain. Runtime is `Runtime` in `Thread.Base`. -/
+  a clock reads the ticks since the last crash, in a time-partitioned domain its own.
+  Runtime is `Runtime` in `Thread.Base`. -/
 
 @[expose] public section
 
@@ -44,17 +45,13 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
       TransientB x code hw c i (done ++ [(c, hw.dur ins w (t.view x i ins))]) (e.stores ++ fw) n { t' with lab := lab }
         (hw.touch w ins (t.touchOf x i t' ins)) w' ds sc →
       TransientB x code hw c i done fw (n + 1) t w w' (hw.dur ins w (t.view x i ins) + ds) (.step :: sc)
-    /-- Transient clock: wall time of pre-event timeline + ticks run so far; time-partitioned: that domain's
-      elapsed (every charged event in its domain, transient runs too) + durations run so far. -/
+    /-- Transient clock: the entries the clock of `c` goes by before the event, and the ticks run so far. -/
   | clock {done : List (Ctx × Nat)} {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' ds : Nat} {cr : Reg} {v : Nat}
     {sc : List TChoice}
       (lab : Reg → Nat) :
       code.instr t.pc = some (.clock cr) → (Instr.clock cr).transient hw.specBarrier hw.specFollowsCode = true →
       (Instr.clock cr).passable = false →
-      (∃ dm, x.DomainAt c i dm ∧ (hw.isolated dm = false → v = hw.wall (x.timelineBefore i ++ done)) ∧
-        (hw.isolated dm = true → ∃ f : Nat → Nat,
-          (∀ k e p, k < i → x.event k = some e → e.tickOf = some p → x.DomainAt p.1 k (f k)) ∧
-          v = x.elapsedWith f dm i + (done.map Prod.snd).sum)) →
+      v = hw.clock (x.startNo i) (x.clockTicks hw.isolated c i ++ done) →
       TransientB x code hw c i (done ++ [(c, hw.dur (.clock cr) w (t.view x i (.clock cr)))]) fw n
         { (t.put cr v 0).next with lab := lab }
         (hw.touch w (.clock cr) (t.touchOf x i (t.put cr v 0).next (.clock cr))) w' ds sc →
@@ -76,9 +73,8 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
           sc →
       TransientB x code hw c i done fw (n + 1) t w w' (hw.dur (.load r k off order ty width) w (t.view x i (.load r k
         off order ty width)) + ds) (.stale idx :: sc)
-  /-- The predictor sends the run to any address at any point, with the registers the run has, as in A:
-    only to a branch's successors where speculation follows the code and return and branch-history
-    speculation cannot leave it. -/
+  /-- The predictor sends the run to any address at any point, with the registers the run has, as in A: only to a
+  branch's successors where speculation follows the code and return and branch-history speculation cannot leave it. -/
   | redirect {done : List (Ctx × Nat)} {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' ds : Nat} {sc : List TChoice}
     (pc' : Nat) :
       ((hw.specFollowsCode = true ∧ hw.rsbSafe = true ∧ hw.bhiSafe = true) →
@@ -163,11 +159,10 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
             st 1 0) (.allocP k st pages label purpose))) w' ds sc →
       TransientB x code hw c i done fw (n + 1) t w w' (hw.dur (.allocP k st pages label purpose) w
         (t.view x i (.allocP k st pages label purpose)) + ds) (.alloc base :: sc)
-  /-- A load takes the value register `rr` of context `c'` holds at event `i`, with its label
-    (the shared register file sampled transiently), gated exactly like `current`. The value is
-    reconstructed from the execution: `c'`'s events before `i` read forward (`CtrlFold`) from
-    an admissible entry control to the control holding it there, the recorded one where `i` records what
-    the environment decided (`Execution.free`). -/
+  /-- A load takes the value register `rr` of context `c'` holds at event `i`, with its label (the shared register file
+  sampled transiently), gated exactly like `current`. The value is reconstructed from the execution: `c'`'s events
+  before `i` read forward (`CtrlFold`) from an admissible entry control to the control holding it there, the recorded
+  one where `i` records what the environment decided (`Execution.free`). -/
   | regSample {done : List (Ctx × Nat)} {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' ds : Nat} {r k off : Reg}
     {order : Order}
       {ty width v lb : Nat} {sc : List TChoice} (c' : Ctx) (rr : Reg) :

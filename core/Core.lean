@@ -1,7 +1,5 @@
 /-
-  File:      Core.lean
-  Subject:   The package root of the Gabbro model (`dokumente/PERFECT-MODEL.md`). Every module of `core/` is
-             reached from here.
+  The package root of the Gabbro model (`dokumente/PERFECT-MODEL.md`): every module of `core/` is reached from here.
 -/
 module
 public import Core.Waechter.RootImports
@@ -85,6 +83,7 @@ public import Core.Trusted.Proofs.Code.Faithful
 public import Core.Trusted.Proofs.Code.RowBreak
 public import Core.Trusted.Proofs.Code.ClockPrefixB
 public import Core.Trusted.Proofs.Code.Time
+public import Core.Trusted.Proofs.Code.ClockTicks
 public import Core.Trusted.Proofs.Code.FairRuns
 public import Core.Trusted.Proofs.Code.FairProgress
 public import Core.Trusted.Proofs.Code.FreshDraw
@@ -178,6 +177,7 @@ public import Core.Trusted.Proofs.AB.Run.PointA
 public import Core.Trusted.Proofs.AB.Run.PointB
 public import Core.Trusted.Proofs.AB.Run.Sim
 public import Core.Trusted.Proofs.AB.Run.DomainDet
+public import Core.Trusted.Proofs.AB.Run.Clock
 public import Core.Trusted.Proofs.AB.Run.Steps
 public import Core.Trusted.Proofs.AB.Run.SpecPatched
 public import Core.Trusted.Proofs.AB.Run.SpecRun

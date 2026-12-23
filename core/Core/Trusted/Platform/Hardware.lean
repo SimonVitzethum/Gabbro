@@ -59,10 +59,13 @@ structure Hw where
   /-- How an instruction changes the state of the timing cell of its domain, given what it shows: caches,
       predictors and buffers may remember addresses, branch outcomes and values. -/
   touch : Nat → Instr → Touch → Nat
-  /-- The time a clock of a domain that is not time-partitioned shows after the program's steps so far,
-      each given by its context and duration: other software and the program's own contexts all delay it. -/
+  /-- The time a party outside sees after the program's steps so far, over crashes too, each given by its context and
+      duration: other software and the program's own contexts all delay it. No instruction reads it. -/
   wall : List (Nat × Nat) → Nat
-  /-- The domains that are time-partitioned: their clock shows their own elapsed time, and no other domain
+  /-- What a clock instruction reads: in which start of the machine (the number of crashes before), and after which of
+      its steps, each given by its context and duration (`State.clockTicks`, `Execution.clockTicks`). -/
+  clock : Nat → List (Nat × Nat) → Nat
+  /-- The domains that are time-partitioned: their clock goes by their own steps only, and no other domain
       delays them, so a context of such a domain reads and sees times that depend on its own durations only;
       an outside party instead times an arrival by the wall clock, so its waiting on that domain shows. -/
   isolated : Nat → Bool
@@ -72,8 +75,7 @@ structure Hw where
   confined : Ctx → Bool
   /-- The memory may change a word by itself (radiation, row hammering, wear). -/
   faults : Bool
-  /-- Registers and execution units may change a value by themselves (a flipped bit in a register or in the result of an
-  instruction). -/
+  /-- Registers and execution units may change a value by themselves (a flipped bit in a register or a result). -/
   cpuFaults : Bool
   /-- The hardware or the host may stop the machine (a power loss, a reset, the host ending the program);
       the scheduler and the outside never can. -/
@@ -81,8 +83,7 @@ structure Hw where
   /-- A write becomes visible to every other context at once (multi-copy atomicity; x86, Arm v8 for
       normal memory and RISC-V's RVWMO are; ARMv7 and POWER are not). -/
   mca : Bool
-  /-- The timing cells the outside shares (other software on the same core or cache): it may change their
-      state at any time. -/
+  /-- The timing cells the outside shares (other software on the same core or cache): it may change them. -/
   outsideTouches : Nat → Bool
   /-- Where it holds, a fence stops transient execution along the path it lies on and ends the context's own
       bypass of its older stores: the target table emits a speculation barrier with every fence. -/
@@ -215,6 +216,8 @@ structure Hw where
       another context's (row 15; AMD Zen 1's class); without it a `divStale` choice may take any value
       the shared register file holds, or any value at the top label. Default: vulnerable. -/
   divStaleSafe : Bool := false
+  /-- A cycle always takes the same time: the clock frequency follows no operand (row 37, `fixedFrequency`). -/
+  fixedFreq : Bool := false
   /-- The core (and package) is partitioned for domain `d` (rows 1 and 2, `corePartitioned`): a dedicated core with SMT
       off, fixed frequency and pinned placement, and bandwidth partitioning; without it another domain changes `d`'s
       durations through SMT-sibling port contention, the package's DVFS/power budget, DRAM bandwidth contention or
@@ -247,26 +250,25 @@ def Hw.CryptoOk (h : Hw) : Prop :=
       h.mac (h.keyOf b' g') d' % 2 ^ 64 ≠ h.mac (h.keyOf b g) d' % 2 ^ 64)
 
 /-- The platform assumptions: a page is a power of two words of exponent at most `63` (one page lies in the address
-    space) and every instruction takes positive time. The unshared clock's starting at zero and advancing by every
-    appended duration is row 28 (`monotonicClock`), a row a text that reads the clock selects, never a premise of
-    `PlatformOk`: without it the wall clock is an arbitrary function of the timeline (a real-time clock with an offset
-    or jumps), and a `clockJump` step may move it backwards. Coherent DMA (row 13, `Hw.dmaCoherent`), a flush of the
-    device translations at a revocation and at a party's own loss of its handles (row 21, `Hw.iommuFlushOnRevoke`) and
-    eight aligned bytes persisting atomically (row 11, `Hw.persistAtomic8`) are catalogue rows a text selects, never
-    premises of `PlatformOk`: without row 13 a device write is visible only at its drain, without row 21 a device may
-    still write through the translation it cached before the loss until a flush step empties that cache, and without
-    row 11 a crash may tear a word between its old and new durable contents. Beyond any predicate on `Hw` the platform
-    also owes what the legs' header lists (the host's behaviour, no undeclared bus master, no physical observation):
-    timing-partition rows hold only where the memory controller, DRAM banks and interconnect are time-partitioned too
-    (a timing flush only where shared timing state is partitioned or held still), a wrap reveals neither key (no field
-    or clause of row 23 carries it), and cache lines are 64 bytes. The random source's draw replacement in the
-    probabilistic legs (`expOfF`/`probBF`/`probSF`, with premises `ValidF`/`BlindF` over the same histories) is fresh
-    and independent only under row 17 (`freshRandom`), the image and bookkeeping intact only under row 18
-    (`imageIntact`, the deployment duty its field names), fairness only under row 19 (`fair` with its bound
-    `fairBound`), and the cryptographic hardness of `CryptoOk` only under row 23 (`crypto`), which a text with a keyed
-    operation or a key allocation selects. `CryptoOk` speaks of words and outputs below `2 ^ 64`,
-    and no clause of it claims collision resistance or unforgeability of hash or mac at
-    any use: equality of a digest or tag is no authenticity, and whether an image is genuine is program logic. -/
+    space) and every instruction takes positive time. That a clock reading goes forward is row 28 (`monotonicClock`), a
+    row a text that reads the clock selects, never a premise of `PlatformOk`: without it a reading is an arbitrary
+    function of the start and of the steps since it, and a `clockJump` step may occur. Coherent DMA (row 13,
+    `Hw.dmaCoherent`), a flush of the device translations at a revocation and at a party's own loss of its handles (row
+    21, `Hw.iommuFlushOnRevoke`) and eight aligned bytes persisting atomically (row 11, `Hw.persistAtomic8`) are
+    catalogue rows a text selects, never premises of `PlatformOk`: without row 13 a device write is visible only at its
+    drain, without row 21 a device may still write through the translation it cached before the loss until a flush step
+    empties that cache, and without row 11 a crash may tear a word between its old and new durable contents. Beyond any
+    predicate on `Hw` the platform also owes what the legs' header lists (the host's behaviour, no undeclared bus
+    master, no physical observation): timing-partition rows hold only where the memory controller, DRAM banks and
+    interconnect are time-partitioned too (a timing flush only where shared timing state is partitioned or held still),
+    a wrap reveals neither key (no field or clause of row 23 carries it), and cache lines are 64 bytes. The random
+    source's draw replacement in the probabilistic legs (`expOfF`/`probBF`/`probSF`, with premises `ValidF`/`BlindF`
+    over the same histories) is fresh and independent only under row 17 (`freshRandom`), the image and bookkeeping
+    intact only under row 18 (`imageIntact`, the deployment duty its field names), fairness only under row 19 (`fair`
+    with its bound `fairBound`), and the cryptographic hardness of `CryptoOk` only under row 23 (`crypto`), which a text
+    with a keyed operation or a key allocation selects. `CryptoOk` speaks of words and outputs below `2 ^ 64`, and no
+    clause of it claims collision resistance or unforgeability of hash or mac at any use: equality of a digest or tag is
+    no authenticity, and whether an image is genuine is program logic. -/
 def Hw.PlatformOk (h : Hw) : Prop :=
   (∃ k, k ≤ 63 ∧ h.pageWords = 2 ^ k) ∧ (∀ ins w v, 0 < h.dur ins w v)
 
@@ -276,6 +278,7 @@ def hwZero : Hw where
   timingCell := fun _ => 0
   touch := fun _ _ _ => 0
   wall := fun _ => 0
+  clock := fun _ _ => 0
   isolated := fun _ => false
   hash := fun _ b => b
   confined := fun _ => false
@@ -313,46 +316,41 @@ def rowKinds : List Nat :=
   [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27,
     28, 29, 30, 31]
 
-/-- The one catalogue of rows. Row `i` is read as `i = 32 * arg + kind`: kind 0 confines outside party
-    `arg` to pages of cells it holds (`OnPages`), until revocation (device translation cache is model
-    state; a stale write may land until a flush, unless row 21); kind 1: domain `arg`'s clock shows its
-    own elapsed time and its core is partitioned (`corePartitioned`: dedicated core, SMT off, fixed
-    frequency, pinned placement, bandwidth partitioning); kind 2: domain `arg` has a timing cell no
-    other domain/outside uses and its core is partitioned as in kind 1 (rows 1/2 hold only with
-    time-partitioned shared state, row 14); kind 3 reliable memory; kind 4 bounds every
-    instruction's duration by `arg` per unit of its work (`workWords`); kind 5 timing independent of values
-    (no store bypass/prediction/value-following prefetch, fixed frequency; durations depend on
-    instruction, addresses, cells named and branch outcomes only, division/hash/send/take/allocation
-    timing free; the touch-independence clause holds only without buffer sampling — with sampling
-    the timing-cell update may depend on sampled values, and row 15 covers sampling; the time and the touch of
-    every instruction, those free ones too, follow no register it neither reads nor writes (`Instr.flow`)); kind 6:
-    constant-time comparisons take exactly `arg`; kind 7 reliable registers/units;
-    kind 8 never stops by itself; kind 9 multi-copy-atomic; kind 10 speculation barrier at every fence
-    (a timing flush serialises transient execution only with it: a flush without a serialising fence
-    does not stop younger µops, a deployment duty);
-    kind 11 eight aligned bytes persist atomically; kind 12 speculation follows the code (transient runs
-    start at their context, leave only by misprediction/jump straight on; no phantom speculation, host
-    mitigates its own; and no return-stack or branch-history redirect leaves the successors — the
-    deployment duty is IBRS/eIBRS plus return thunks, the SRSO mitigations, an IBPB on entry and the
-    BHI mitigations); kind 13 coherent device writes; kind 14 timing flush (one state, one duration, resets only the
-    timing cell; holds only with per-core timing state, shared state partitioned or still — buffered
-    copies need the speculation rows); kind 15 no transient reading of
-    another context's data (every buffer/register/prediction class, and no stale quotient forwarded to
-    a transient division or remainder); kind 16 bounds page size by
-    `2 ^ arg` words; kind 17 fresh independent random draws at the declared weights, at most once per
-    ask (`Hw.freshRandom`; at-most-once is the legs' gated premise); kind 18 deployment duty: image and
-    bookkeeping kept intact (RX/W^X, IOMMU, ECC, exact loader; without it `hwFlip 18` occurs);
-    kind 19 fairness (`Hw.fair`/`fairBound`,
-    named assumption only); kind 20 authentic link; kind 21 device-translation flush at revocation;
-    kind 22 no signals/outside preempt; kind 23 cryptographic hardness (`CryptoOk`); kind 24 no
-    undeclared access; kind 25 resident private; kind 26 no physical observation; kind 27 no restore.
-    kind 28 monotonic clock from zero (a `clockJump` step deviates backwards included); kind 29
-    stable hardware (a mid-run field change admits faults, glitches and patched transient runs);
-    kind 30 no partial reset (a `resetDev` step resetting any started context, and a warm restart
-    leaving device caches alive; with it a crash ends every outside mapping of volatile memory);
-    kind 31 zeroed fresh allocations (an unzeroed creation's contents are free, top where unwritten).
-    Kinds beyond 31 are no rows. A kind reading no argument (all except
-    0, 1, 2, 4, 6, 16) is selected only with argument zero. -/
+/-- The one catalogue of rows. Row `i` is read as `i = 32 * arg + kind`: kind 0 confines outside party `arg` to pages of
+    cells it holds (`OnPages`), until revocation (device translation cache is model state; a stale write may land until
+    a flush, unless row 21); kind 1: domain `arg`'s clock shows its own elapsed time and its core is partitioned
+    (`corePartitioned`: dedicated core, SMT off, fixed frequency, pinned placement, bandwidth partitioning); kind 2:
+    domain `arg` has a timing cell no other domain/outside uses and its core is partitioned as in kind 1 (rows 1/2 hold
+    only with time-partitioned shared state, row 14); kind 3 reliable memory; kind 4 bounds every instruction's duration
+    by `arg` per unit of its work (`workWords`); kind 5 timing independent of values (no store
+    bypass/prediction/value-following prefetch; at one frequency durations depend on instruction, addresses, cells named
+    and branch outcomes only, division/hash/send/take/allocation timing free; the touch-independence clause holds only
+    without buffer sampling — with sampling the timing-cell update may depend on sampled values, and row 15 covers
+    sampling; the time and the touch of every instruction, those free ones too, follow no register it neither reads nor
+    writes (`Instr.flow`)), with argument one (row 37): the frequency follows no operand, so the same holds of seconds;
+    kind 6: constant-time comparisons take exactly `arg`; kind 7 reliable registers/units; kind 8 never stops by itself;
+    kind 9 multi-copy-atomic; kind 10 speculation barrier at every fence (a timing flush serialises transient execution
+    only with it: a flush without a serialising fence does not stop younger µops, a deployment duty); kind 11 eight
+    aligned bytes persist atomically; kind 12 speculation follows the code (transient runs start at their context, leave
+    only by misprediction/jump straight on; no phantom speculation, host mitigates its own; and no return-stack or
+    branch-history redirect leaves the successors — the deployment duty is IBRS/eIBRS plus return thunks, the SRSO
+    mitigations, an IBPB on entry and the BHI mitigations); kind 13 coherent device writes; kind 14 timing flush (one
+    state, one duration, resets only the timing cell; holds only with per-core timing state, shared state partitioned or
+    still — buffered copies need the speculation rows); kind 15 no transient reading of another context's data (every
+    buffer/register/prediction class, and no stale quotient forwarded to a transient division or remainder); kind 16
+    bounds page size by `2 ^ arg` words; kind 17 fresh independent random draws at the declared weights, at most once
+    per ask (`Hw.freshRandom`; at-most-once is the legs' gated premise); kind 18 deployment duty: image and bookkeeping
+    kept intact (RX/W^X, IOMMU, ECC, exact loader; without it `hwFlip 18` occurs); kind 19 fairness
+    (`Hw.fair`/`fairBound`, named assumption only); kind 20 authentic link; kind 21 device-translation flush at
+    revocation; kind 22 no signals/outside preempt; kind 23 cryptographic hardness (`CryptoOk`); kind 24 no undeclared
+    access; kind 25 resident private; kind 26 no physical observation; kind 27 no restore. kind 28 a clock that goes
+    forward in every start: its first reading is below `2 ^ 63`, every reading below `2 ^ 64`, and for one resolution
+    `n` a span of duration `t` moves it by `t / n` at least, until it stands at `2 ^ 64 - 1`; nothing relates two
+    starts; kind 29 stable hardware (a mid-run field change admits faults, glitches and patched transient runs); kind 30
+    no partial reset (a `resetDev` step resetting any started context, and a warm restart leaving device caches alive;
+    with it a crash ends every outside mapping of volatile memory); kind 31 zeroed fresh allocations (an unzeroed
+    creation's contents are free, top where unwritten). Kinds beyond 31 are no rows. A kind reading no argument (all
+    except 0, 1, 2, 4, 6, 16, and 5 with argument one) is selected only with argument zero. -/
 def catalogue (i : Nat) : Row :=
   match i % 32 with
   | 0 => ⟨"confined", fun h => h.confined (i / 32) = true ∧ h.confined (busSide (i / 32)) = true ∧ h.pageWords ≠ 0⟩
@@ -363,7 +361,7 @@ def catalogue (i : Nat) : Row :=
       h.corePartitioned (i / 32) = true⟩
   | 3 => ⟨"reliable", fun h => h.faults = false⟩
   | 4 => ⟨"bounded", fun h => 0 < i / 32 ∧ ∀ ins w v, h.dur ins w v ≤ i / 32 * (1 + workWords h.pageWords ins v)⟩
-  | 5 => ⟨"dataIndependent", fun h =>
+  | 5 => if i / 32 = 1 then ⟨"fixedFrequency", fun h => h.fixedFreq = true⟩ else ⟨"dataIndependent", fun h =>
       ((∀ ins w v v', (∀ o r a b, ins = .arith o r a b → o ≠ .div ∧ o ≠ .mod) →
         (∀ k sz lb kd pu ly ex, ins ≠ .alloc k sz lb kd pu ly ex) → (∀ k st sz lb kd pu ly ex, ins ≠ .allocS k st sz lb
           kd pu ly ex) → (∀ k st pg lb pu, ins ≠ .allocP k st pg lb pu) → (∀ r a b, ins ≠ .hash r a b) →
@@ -401,7 +399,8 @@ def catalogue (i : Nat) : Row :=
   | 20 => ⟨"authenticLink", fun h => h.authenticLink = true⟩
   | 21 => ⟨"iommuFlush", fun h => h.iommuFlushOnRevoke = true⟩
   | 22 => ⟨"noSignals", fun h => h.noSignals = true⟩
-  | 28 => ⟨"monotonicClock", fun h => h.wall [] = 0 ∧ ∀ tl x, h.wall tl + x.2 ≤ h.wall (tl ++ [x])⟩
+  | 28 => ⟨"monotonicClock", fun h => ∃ n, 0 < n ∧ ∀ s, h.clock s [] < 2 ^ 63 ∧ (∀ tl, h.clock s tl < 2 ^ 64) ∧
+      ∀ tl ext, min (h.clock s tl + (ext.map Prod.snd).sum / n) (2 ^ 64 - 1) ≤ h.clock s (tl ++ ext)⟩
   | 29 => ⟨"stableHw", fun h => h.stableHw = true⟩
   | 30 => ⟨"noPartialReset", fun h => h.noPartialReset = true⟩
   | 31 => ⟨"zeroesFresh", fun h => h.zeroesFresh = true⟩

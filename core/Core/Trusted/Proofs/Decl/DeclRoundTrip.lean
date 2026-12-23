@@ -133,6 +133,11 @@ theorem declOfWords_deterministic :
       and_false, false_and, and_true, true_and, or_true, true_or, or_false, false_or,
       ite_true, ite_false]
 
+theorem declOfWords_openFrequency :
+    declOfWords (declWordsOf .openFrequency) = some .openFrequency := by
+  simp only [declOfWords, declWordsOf, beq_iff_eq, String.reduceToList, List.cons.injEq, Char.reduceEq,
+    and_false, false_and, ↓reduceIte]
+
 theorem declOfWords_privacy {q p r : Nat} :
     declOfWords (declWordsOf (.privacy q p r)) = some (.privacy q p r) := by
   simp only [List.filterMap_nil, List.all_nil, List.length_nil, List.filterMap_cons, id_eq, decide_true, List.map_nil, List.all_cons, Option.isSome_some, List.isEmpty_cons, declOfWords, declWordsOf, declList, List.map_cons, natOfChars_numWord, beq_iff_eq, String.reduceToList, List.cons.injEq, Char.reduceEq, Bool.or_eq_true,
@@ -370,6 +375,7 @@ theorem declOfWords_printDecl {d : DeclLine} (h : DeclPrintable d) :
   | switch d e => exact declOfWords_switch
   | entry c line => exact declOfWords_entry
   | isolated n => exact declOfWords_isolated
+  | openFrequency => exact declOfWords_openFrequency
 
 
 /-- A uniform draw below `n` is declared by its size: every value has the weight one. -/

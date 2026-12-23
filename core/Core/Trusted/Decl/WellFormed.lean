@@ -40,7 +40,7 @@ def DeclLine.key : DeclLine → Option (Nat × Nat)
   | .reveal c _ => some (23, c)
   | .channel n _ _ => some (24, n)
   | .row _ | .recover _ | .release _ _ | .deterministic | .ends .. | .terminates _ | .switch _ _
-    | .isolated _ => none
+    | .isolated _ | .openFrequency => none
 
 /-- A recovery atom speaks only of words inside the durable region `[b, b + n)`: outside it every word reads
     as zero whatever the durable contents are, so an atom mentioning such a word does not speak only of held
@@ -63,20 +63,18 @@ def deviceQuestionsDisjoint (ps₁ ps₂ : List Nat) : Prop :=
   (paramsOf ps₁).qbase % Nat.gcd (max 1 (paramsOf ps₁).stride) (max 1 (paramsOf ps₂).stride) ≠
     (paramsOf ps₂).qbase % Nat.gcd (max 1 (paramsOf ps₁).stride) (max 1 (paramsOf ps₂).stride)
 
-/-- Well-formed declarations (each clause is a conjunct below): every header `declare` line listed; no
-    device for context `0`, no device context an outside party/entry, context `0` no outside party; bounds
-    non-degenerate (ending `0 < p ≤ r`, privacy `0 < r ≤ p`, guessing `p < r` with `0 < k`, share >0;
-    ending-time counts ≥1 step); random weights sum >0, number ≤ `2 ^ 64`; guessing only of random
-    questions, privacy only of non-random; no entry names an outside party, no shared entry line; no item
-    twice (`DeclLine.key`); a channel's party is a declared party or device that may read its
-    level; privacy/guessing answers above-lowest and outside-unreadable; recovery only
-    with a positive durable region holding every atom's words; asking devices declare queue base, two
-    asking devices' progressions disjoint; monitor secure ≠ normal; no correctable parameter zero; device
-    base >0; every word < `2 ^ 64`; sends+asks both-or-neither; row kinds in `rowKinds` (0–31),
-    argument-less kinds only with argument zero; a row of kind 6 only with a declared `consttime` line
-    (the constant duration it bounds, so the constant-time legs are never vacuous for such a text);
-    row 16 (`pageBound`) only with argument ≥ 9, because
-    both S contracts pin 4096-byte pages (`pageWords = 512`); no post-header declaration-like line. -/
+/-- Well-formed declarations (each clause is a conjunct below): every header `declare` line listed; no device for
+    context `0`, no device context an outside party/entry, context `0` no outside party; bounds non-degenerate (ending
+    `0 < p ≤ r`, privacy `0 < r ≤ p`, guessing `p < r` with `0 < k`, share >0; ending-time counts ≥1 step); random
+    weights sum >0, number ≤ `2 ^ 64`; guessing only of random questions, privacy only of non-random; no entry names an
+    outside party, no shared entry line; no item twice (`DeclLine.key`); a channel's party is a declared party or device
+    that may read its level; privacy/guessing answers above-lowest and outside-unreadable; recovery only with a positive
+    durable region holding every atom's words; asking devices declare queue base, two asking devices' progressions
+    disjoint; monitor secure ≠ normal; no correctable parameter zero; device base >0; every word < `2 ^ 64`; sends+asks
+    both-or-neither; row kinds in `rowKinds` (0–31), argument-less kinds only with argument zero; a row of kind 6 only
+    with a declared `consttime` line (the constant duration it bounds, so the constant-time legs are never vacuous for
+    such a text); row 16 (`pageBound`) only with argument ≥ 9, because both S contracts pin 4096-byte pages (`pageWords
+    = 512`); no post-header declaration-like line. -/
 def DeclsWellFormed (text : String) : Prop :=
   (∀ d ∈ declsOf text, d.isSome = true) ∧
     (∀ dv c ps, some (DeclLine.device dv c ps) ∈ declsOf text → c ≠ 0 ∧ (deviceAsks dv = true → ps ≠ []) ∧ (∀ k, some
@@ -109,7 +107,8 @@ def DeclsWellFormed (text : String) : Prop :=
     (∀ n, some (DeclLine.constTime n) ∈ declsOf text → 0 < n ∧ n < 2 ^ 64) ∧
     (∀ i, some (DeclLine.row i) ∈ declsOf text → i < 2 ^ 64 ∧ i % 32 ∈ rowKinds ∧
       ((i % 32 = 4 ∨ i % 32 = 6) → 0 < i / 32) ∧ (i % 32 = 16 → 9 ≤ i / 32) ∧
-      (i % 32 = 0 ∨ i % 32 = 1 ∨ i % 32 = 2 ∨ i % 32 = 4 ∨ i % 32 = 6 ∨ i % 32 = 16 ∨ i / 32 = 0)) ∧
+      (i % 32 = 0 ∨ i % 32 = 1 ∨ i % 32 = 2 ∨ i % 32 = 4 ∨ i % 32 = 6 ∨ i % 32 = 16 ∨ i / 32 = 0 ∨
+        i = 37)) ∧
     (∀ n i, some (DeclLine.constTime n) ∈ declsOf text → some (DeclLine.row i) ∈ declsOf text →
       (i % 32 = 6 → i / 32 = n) ∧ (i % 32 = 4 → n ≤ i / 32)) ∧
     (∀ i j, some (DeclLine.row i) ∈ declsOf text → some (DeclLine.row j) ∈ declsOf text →

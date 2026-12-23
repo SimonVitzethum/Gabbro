@@ -56,9 +56,23 @@ channel, on an allocation (durable contents keep the label of theirs) or on a se
 question declared random, with a privacy budget or with a guessing bound; a constant-time comparison, whatever it
 compares. No label comes from anywhere else, so a text that has none of these holds no label above zero but the one of
 leftovers. Each but the keyed operations also selects the host contract that hides what a call shows the host. The list
-is wider than the secrets a text really holds: a public random number costs these rows too. The fixed clock frequency
-of row 5 cannot be had per domain: the cores of a package share its power budget, so what one of them computes moves
-the frequency of all. The data-independent timing mode, the store-bypass setting and the predictor mitigations exist
+is wider than the secrets a text really holds: a public random number costs these rows too.
+
+Time that follows no value has two rows. Row 5 (`dataIndependent`) says that at one clock frequency no duration follows
+one, and row 37 (`fixedFrequency`) that the frequency follows none either; constant time holds over cycles with the
+first and over seconds with both. A fixed frequency cannot be had per domain: the cores of a package share its power
+budget, so what one of them computes moves the frequency of all. A text of the list above therefore says one of two
+things: it selects row 37, or it names the channel through the frequency open (`declare openfrequency`). With neither it
+is refused, and with both (`FrequencyStated`). For a text that names the channel open, one claim is absent: what is seen
+from outside, through the frequency, of the operands of arithmetic and comparisons and of the words memory accesses
+move. The timed and the probabilistic legs over S leave out exactly these observations (`S.observe`); those over A and B
+compare runs with the same noise, and a change of the frequency is noise. The open channel also covers what a clock
+reading inside the program tells through the frequency: a count of cycles against a counter of constant rate, or the
+time another context took. The legs over A and B say nothing about it, for a reading there differs between two runs only
+as their steps and their noise do. Order, addresses, cycles and every other claim
+hold for such a text as for one that selects row 37.
+
+The data-independent timing mode, the store-bypass setting and the predictor mitigations exist
 per hardware thread; the rows still ask for them everywhere, and a form of the rows by domain, under which only the
 domains with secrets pay for these, is open work. The goal forces them on no other text.
 
@@ -105,7 +119,7 @@ at least as much; M12 is reached when every one of them is. The coverage, measur
 | every form of the inventory occurs in an accepted program whose run performs it | every step kind and transient choice only | **open: §8.7** |
 | every clause kind can be refused | — | **open: G2** |
 | `Erasure` over pairs of runs (no trace of an ended secret in the state) | cell erasure legs of A and B (at domain switches and at every free, quarantine and revoke), timed noninterference | stated; proved that the reading of a run of A keeps B's leg (`agree_erasure`), the converse is open and no separating run is known — a keeping re-creation preserves the owner on both machines (`Cell.keepsFor` on A, `KeepsAt` on B), so B's newest-creation owner is the switching domain whenever its keeping antecedent holds, and a device context's own switch already fires A's switch clause, one step before B's drained-access clause |
-| `TimeIsolation` over pairs of runs | the clock prefix legs over A (`Ref.ClockPrefix`, with `noRestore`) and over B (`Axiomatic.ClockPrefix`) as conjuncts under the forced rows `32n + 1`, `32n + 2` and `14` of an `isolated n` declaration, under the fault gate (every clock reading equals the start's elapsed time of the domain plus the sum of the domain's own step/event durations strictly before the read; B start value `0`); refuted at its deterministic domain `0` by a tick of `5` before a read of `7` | **prefix form stated; the strong form (the isolated domain's durations, hence readings, independent of every other domain) is open — a cell shared by grant between the isolated domain and another domain whose written value steers the isolated domain's control flow makes its durations differ (timed noninterference carries the observation equality meanwhile); the A leg is proved (`clockPrefixA`, `Proofs/Code/Time.lean`, with `noRestore`); the B leg (`Axiomatic.ClockPrefix`) is proved (`clockPrefixB`, `Proofs/Code/ClockPrefixB.lean`) and stands as a conjunct at the end of `GabbroGoal`, under the same fault gates and without `noRestore`: `Emits.clock` is pinned to `domainAtDet` (the domain of the read, and the domain at every tick/spec index before it), every clock read of a thread of B is such an `Emits.clock`, and on `Execution.ofList` readings `domainAtDet` equals every domain `DomainAt` names (`domainAtDet_readX_eq`, `Proofs/AB/Run/DomainDet.lean`, by uniqueness of `DomainAt` under the reading's spawn confinement), hence A's `s.dom` at the clock, tick and transient indices; the pin removes from the executions of B only clock values of executions that break `SpawnsConfined`. B counts `.restore` as a hardware event that does not rewind the clock: a restore is excluded from the reading of A by `CryptoHygienic` and from the goal by the forced row 27 (`noRestore`) ** |
+| `TimeIsolation` over pairs of runs | the clock prefix legs over A (`Ref.ClockPrefix`) and over B (`Axiomatic.ClockPrefix`) as conjuncts under the forced rows `32n + 1`, `32n + 2` and `14` of an `isolated n` declaration, under the fault gate (every clock reading is `Hw.clock` of the number of the start and the domain's own steps since it, strictly before the read); refuted at its deterministic domain `0` by a tick of `5` before a read of `7` | **prefix form stated; the strong form (the isolated domain's durations, hence readings, independent of every other domain) is open — a cell shared by grant between the isolated domain and another domain whose written value steers the isolated domain's control flow makes its durations differ (timed noninterference carries the observation equality meanwhile); the A leg is proved (`clockPrefixA`, `Proofs/Code/Time.lean`); the B leg (`Axiomatic.ClockPrefix`) is proved (`clockPrefixB`, `Proofs/Code/ClockPrefixB.lean`) and stands as a conjunct at the end of `GabbroGoal`, under the same fault gates: `Emits.clock` is pinned to `domainAtDet` (the domain of the read, and the domain at every tick/spec index before it), every clock read of a thread of B is such an `Emits.clock`, and on `Execution.ofList` readings `domainAtDet` equals every domain `DomainAt` names (`domainAtDet_readX_eq`, `Proofs/AB/Run/DomainDet.lean`, by uniqueness of `DomainAt` under the reading's spawn confinement), hence A's `s.dom` at the clock, tick and transient indices; the pin removes from the executions of B only clock values of executions that break `SpawnsConfined`. A restore rewinds the clock on neither machine ** |
 | `WithinBounds`: stack, memory, cost, time | `budgetsMet`, `boundsMet` (live words, hold time), `MemoryWithin`, `HoldWithin` | **partial: G4 (stack and cost bounds)** |
 | `I.Determined`, `I.Progress` | — | **open: G5** |
 | `InvariantsPreserved`: every declared invariant holds wherever it must | a clause a core text carries is never false when it is reached, over A, B and S; the recovery invariant holds at every crash | **partial: that every written invariant stands at every point where it must hold is open with its forms (M₀.1–M₀.3)** |
@@ -483,11 +497,31 @@ kinds, and only the first two kinds are premises of the promise at all:
   snapshot onto a second branch that runs on with the same key and nonce bookkeeping, so each branch
   may use `crypto(K, n)` again; the hygiene legs see the fork at the step itself and the second use
   of a rewound key). Row 28 (`monotonicClock`), selected by every text that reads the
-clock, is a minimum-advance clause on the wall clock: it starts at zero and `wall tl + d ≤ wall
-(tl ++ [x])` for every appended duration `d`, and a `clockJump` step fires on any shortfall from
-that clause; without the row the wall clock is an arbitrary function of the timeline. Row 28 is
-carried by A and B: S has no wall clock of its own, so its `clockJump` step is occurrence-only.
-`PlatformOk` carries no wall clause; only row 28, for clock-reading texts, does. A clock reading
+clock, says that a reading goes forward. What a clock instruction reads is `Hw.clock` of the number of
+the start (the crashes before it) and of the steps its context's clock goes by, each with its context
+and duration: the steps since the last crash, and in a time-partitioned domain only the steps of that
+domain. So the clock of an isolated domain is a function of the start and of that domain's own steps.
+A clock may run on over a crash or begin anywhere: nothing relates the readings of two starts, and a
+program that keeps a reading in durable memory learns nothing from comparing it. The row asks three
+things of every start, with one resolution for all. The
+first reading is below `2 ^ 63`; it need not be zero, and hosts whose clock is a signed 64-bit count
+meet it. Every reading is below `2 ^ 64`. And there is a resolution `n > 0` with
+`min (clock s tl + t / n) (2 ^ 64 - 1) ≤ clock s (tl ++ ext)` for every later stretch `ext` of total
+duration `t`. A reading so never goes back within a start, need not move with every instruction, and
+moves by `t / n` at least until it stands at the last word. This is the most that readings below
+`2 ^ 64` and runs without end allow: every such clock stands still from some reading on, and the
+row leaves it no other place to do so than the last word, at least `2 ^ 63` above the first reading. A
+clock that shows one number for ever does not meet the row (`catalogue_monotonicClock_moves`), so a
+deadline within that span is reached. `ClockForward`, over A and over B, states what a program gets:
+every reading is below `2 ^ 64`, and of two readings of one start the later is no smaller, when
+neither domain keeps a time of its own or both are the same domain. Nothing orders a reading of an
+isolated domain and one of another domain. Without the row a reading is an arbitrary function of the
+start and the same steps, so it may go back, and a `clockJump` step may occur, which says that the
+hardware is of that kind and adds an entry to the outside's time. The time at which a party outside
+sees something is not a reading: it is `Hw.wall` of all steps, over crashes too, and no row bounds
+it, so the timed legs hold for an outside clock of any precision. Row 28 is carried by A and B: S
+has no clock of its own, so its `clockJump` step is occurrence-only.
+A clock reading
 is labelled with the declared level of the domain it is made in (`Hw.domLevel`, which `rowsHold`
 ties to the text), joined with the control it is made under: timed non-interference allows the
 time a domain sees to depend on nothing above that level, whatever delays it, so the reading
@@ -529,7 +563,7 @@ counterpart in `hwOkS`: row 9 always holds on x86 TSO; rows 4 and 14 hold only o
 no duration or flush step for them to bind (like rows 13/21). Row `32n + 4` bounds an instruction by `n` per
 unit of its work (`workWords`): one unit, and one more for each word an allocation, an erasure or a persist goes
 through, each page a cell is mapped, unmapped or protected by, and each handle a forced exit passes on, so a budget
-over them counts the cell's size. On S, row 5's store-bypass half binds
+over them counts the cell's size. On S, row 37 binds `SHw.fixedFreq`, and row 5's store-bypass half binds
 `SHw.storeBypass = false` — the deployment duty is `SSBD` on, not `DOITM` timing (`doit` keeps its
 timing meaning). A transient run does not end with its thread: past a stop or a domain switch it goes on in the
 following code with the registers it has (`Instr.passable`), on A and B as on S; a switch may also be taken with its
@@ -553,7 +587,7 @@ step, beside its copy out), reading a register or setting S flags without settin
 (kind 24's `undRegRead`/`undFlagsRead`/`undFlagsSet` steps, beside its word and register writes),
 and a physical trace that decodes control flow without observing a word (kind 26's `physObsCF`
 step, beside its word observation). A frequency change is a noise step: `Hw.dur` reads the timing cell the
-step sets (`Hw.corePartitioned`, above). A per-device reset of queued writes (only device `d`'s
+step sets (`Hw.corePartitioned`, above); row 37 (`Hw.fixedFreq`) says that no operand causes one. A per-device reset of queued writes (only device `d`'s
 pending writes forgotten) has no step yet; today every queued write is forgotten on a `resetDev`. On B a restore is the hardware event `.restore`, which
   `CryptoHygiene` forbids in every execution; its effect on the contexts is not modelled, since
   every execution containing it already breaks that leg. On S the undeclared steps are excluded by kind 24 through
@@ -1018,6 +1052,13 @@ too. So an image pays one system call for a question, at the `take`, and none at
 every such content each run of S has its run of A, and each run of A its run of S on a host that hands the content over.
 So an image that looks once and ignores what comes later realises no program that looks again. The memory a
 file asks for is whole pages, base and size (`CodeModel.loaded`).
+The memory limit of a domain holds on S for what the host gives away, not only for what the image marks
+(`MemoryWithin`): the pages the image is loaded with and the pages of every range a call of its threads mapped, from the
+moment of the call until a call asks the host to take the range back (`HeldMap`), add up to at most the limit. So an image
+that maps memory and never marks it, ends a region and never gives it back, or takes memory and reports it as refused
+stays within the limit like every other. The host maps whole pages; how large they are is part of its contract
+(`SysIO.pageBytes`, 4096 in the generic contract), so the checker counts each array at whole pages of that size, and
+the words of a cell on A and B are never more. A mapping the host was asked to take back and keeps is the host's own.
 An image gives memory back to the host with a call of the contract (`SysIO.unmaps`, call `10` of the generic contract,
 `munmap` on Linux), so a program that allocates and frees in a loop does not use up the address range: the call names one
 whole mapping, and answered with zero it takes it out of the mapped ranges (`SState.mapped`), from which alone the host
@@ -1164,8 +1205,8 @@ of the compiler and the image.
   the same visible steps in the same order and the same steps of every context, to a state with the same memory,
   durable contents, cells, handles, locks, messages and controls. It may differ in time alone: durations, timing cells,
   the timeline, the measured times, and what a transient run did, which leaves nothing but time. A clock reading shows
-  the same number: the refinement reads the machine under the wall clock of its hardware, and the rearranged run is a
-  run under some wall clock, for one clock fixed for both would show the time of the rearranged run. The theorem asks
+  the same number: the refinement reads the machine under the clock of its hardware, and the rearranged run is a
+  run under some clock, for one clock fixed for both would show the time of the rearranged run. The theorem asks
   for steps inside their cells and for starts of contexts not yet started, which memory safety and the spawn leg give
   (`stays_of_safe`), for a run without a memory fault, and for units whole against the write-backs of the cache too
   (`ImagesWhole`): a write-back matters only where a hidden step of an open unit writes the word, whose durable
@@ -1637,7 +1678,7 @@ name.
 | Kinds of processors | abilities belong to a set of processors, and a context that uses one runs only there | form |
 | Processors that leave and return | their contexts end or move first | form |
 | Shared units (siblings, links, controllers, caches) | part of `partitioned`; else a channel the time legs count | row |
-| Frequency and power states | part of `fixed_frequency`; else a channel the time legs count | row |
+| Frequency and power states | row 37 `fixedFrequency`; a text with a secret that does not select it names the channel open (§1) | row |
 | Machine checks, interrupts that cannot be masked | an event with an owner, or the end of the run | form |
 | Interrupt levels and priorities | handlers of a higher level interrupt lower ones, locks lend priority, a bound on every response | form |
 | Devices that vanish | reads give any value, open work never ends; waits end with a failure, and lent memory returns after the translation unit has cut the device off | form |
@@ -2144,10 +2185,10 @@ equivalent to one in which private work runs undivided; B checks hold limits (`H
 between two values of one type of Core outside the base machines, libAB and `Core/Lang/`, whatever its name. Timing: the duration of an
 instruction depends on the state of its domain's timing cell (`Hw.timingCell`, shared or partitioned by the
 hardware row), every instruction changes that state (`Hw.touch`), and the clock of a time-partitioned domain
-shows its own elapsed time; a text declaring `isolated n` selects the partition row `32n + 2`
+goes by its own steps alone; a text declaring `isolated n` selects the partition row `32n + 2`
 and row `14` always with it, so a domain declared isolated
 never shares its timing cell; `cstep_time_isolated` proves for every program that a domain with a timing cell
-of its own is untouched in elapsed time and timing state by every step of another domain and of the
+of its own is untouched in its clock and timing state by every step of another domain and of the
 outside, and where a row shares a timing cell the model shows the channel instead of claiming isolation.
 Devices: the hardware's hash is an instruction (`hash`), the measurement unit folds with it, and the
 translation engine's protocol is proved from its code (`translation_region_guarded`: a region is reached

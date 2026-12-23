@@ -2,284 +2,103 @@ module
 
 public import Core.Trusted.Proofs.Goal.RowPins
 
-/- Satisfiability of the row-26 and row-27 pins of `CodeModel.NonVacuous` minus `¬M.accepts`
-   (the generic pin lemma and the row-24/25 pins are in `Goal.RowPins`). -/
+/-
+  Satisfiability of the row-24 to row-27 pins of `CodeModel.NonVacuous` minus `¬M.accepts`: each text selects every
+  forced row but the pinned one.
+-/
 
 @[expose] public section
 
 namespace Gabbro.Core.Goal
 
 open Gabbro.Core.Ref
-open Gabbro.Core.Axiomatic
+
+/-- Row 24's pin text. -/
+def pin24Ds : List DeclLine :=
+  [.row 3, .row 5, .row 7, .row 12, .row 15, .row 18, .row 19, .row 25, .row 26, .row 27, .row 31, .row 37,
+    .label 0 1, .os 1]
+
+theorem pin24Ds_wellFormed : WellFormedText (printDeclText pin24Ds) :=
+  printDeclText_wellFormed (List.cons_ne_nil _ _) rfl
+    (nodup_of_apart (l := [(20, 0), (19, 0)]) rfl)
+
+/-- Satisfiable: the row-24 pin of `CodeModel.NonVacuous` minus `¬M.accepts`. -/
+theorem row24Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
+    WellFormedText p ∧ 24 ∉ rowsOfText p ∧ 7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧
+    19 ∈ rowsOfText p ∧ 25 ∈ rowsOfText p ∧ 26 ∈ rowsOfText p ∧ 27 ∈ rowsOfText p ∧
+    29 ∈ rowsOfText p ∧ 31 ∈ rowsOfText p ∧ ForcedRows M p := by
+  have hq := pin_quiet (f := fun _ => none) no_code (ds := pin24Ds) rfl
+  exact ⟨pinModel fun _ => none, printDeclText pin24Ds, pin24Ds_wellFormed, pin_no_row rfl rfl,
+    pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl,
+    pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl,
+    ⟨pin_clock rfl, hq.session, fun _ => pin_row rfl rfl, hq.random, hq.guess, fun h => (hq.crypto h).elim,
+      fun _ => ⟨pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl, (pin_os rfl).trans rfl, pin_stated rfl rfl⟩,
+      hq.outside, hq.devices, pin_bounded rfl rfl, pin_durable rfl rfl⟩⟩
+
+/-- Row 25's pin text. -/
+def pin25Ds : List DeclLine :=
+  [.row 3, .row 5, .row 7, .row 12, .row 15, .row 18, .row 19, .row 24, .row 26, .row 27, .row 31, .row 37,
+    .label 0 1, .os 1]
+
+theorem pin25Ds_wellFormed : WellFormedText (printDeclText pin25Ds) :=
+  printDeclText_wellFormed (List.cons_ne_nil _ _) rfl
+    (nodup_of_apart (l := [(20, 0), (19, 0)]) rfl)
+
+/-- Satisfiable: the row-25 pin of `CodeModel.NonVacuous` minus `¬M.accepts`. -/
+theorem row25Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
+    WellFormedText p ∧ 25 ∉ rowsOfText p ∧ 7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧
+    19 ∈ rowsOfText p ∧ 24 ∈ rowsOfText p ∧ 26 ∈ rowsOfText p ∧ 27 ∈ rowsOfText p ∧
+    29 ∈ rowsOfText p ∧ 31 ∈ rowsOfText p ∧ ForcedRows M p := by
+  have hq := pin_quiet (f := fun _ => none) no_code (ds := pin25Ds) rfl
+  exact ⟨pinModel fun _ => none, printDeclText pin25Ds, pin25Ds_wellFormed, pin_no_row rfl rfl,
+    pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl,
+    pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl,
+    ⟨pin_clock rfl, hq.session, fun _ => pin_row rfl rfl, hq.random, hq.guess, fun h => (hq.crypto h).elim,
+      fun _ => ⟨pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl, (pin_os rfl).trans rfl, pin_stated rfl rfl⟩,
+      hq.outside, hq.devices, pin_bounded rfl rfl, pin_durable rfl rfl⟩⟩
 
 /-- Row 26's pin text. -/
 def pin26Ds : List DeclLine :=
-  [.row 3, .row 5, .row 7, .row 12, .row 15, .row 18, .row 19, .row 24, .row 25, .row 27,
-    .label 0 1, .os 1, .row 31]
+  [.row 3, .row 5, .row 7, .row 12, .row 15, .row 18, .row 19, .row 24, .row 25, .row 27, .row 31, .row 37,
+    .label 0 1, .os 1]
 
-/-- Row 27's pin text. -/
-def pin27Ds : List DeclLine :=
-  [.row 3, .row 5, .row 7, .row 12, .row 15, .row 18, .row 19, .row 24, .row 25, .row 26,
-    .label 0 1, .os 1, .row 31]
-
-theorem pin26Ds_printable : ∀ d ∈ pin26Ds, DeclPrintable d := by
-  intro d hd
-  simp only [pin26Ds, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-    exact True.intro
-
-theorem pin26Ds_declLines : declLines (printDeclText pin26Ds) =
-    [.row 3, .row 5, .row 7, .row 12, .row 15, .row 18, .row 19, .row 24, .row 25, .row 27,
-      .label 0 1, .os 1, .row 31] :=
-  declLines_printDeclText pin26Ds_printable
-
-theorem pin26Ds_rows : rowsOfText (printDeclText pin26Ds) =
-    [3, 5, 7, 12, 15, 18, 19, 24, 25, 27, 31, 29, 30] := by
-  show (declLines (printDeclText pin26Ds)).flatMap (fun d => match d with
-    | .row i => [i] | .constTime n => [32 * n + 6]
-    | .isolated n => [32 * n + 1, 32 * n + 2, 14]
-    | _ => []) ++ [29, 30] = _
-  rw [pin26Ds_declLines]
-  rfl
-
-theorem pin26Ds_mem : ∀ d ∈ pin26Ds, d = .row 3 ∨ d = .row 5 ∨ d = .row 7 ∨ d = .row 12 ∨
-    d = .row 15 ∨ d = .row 18 ∨ d = .row 19 ∨ d = .row 24 ∨ d = .row 25 ∨ d = .row 26 ∨
-    d = .row 27 ∨ d = .row 31 ∨ d = .label 0 1 ∨ d = .os 1 ∨ d = .budget 0 10 := by
-  intro d hd
-  simp only [pin26Ds, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-    (repeat' (first | exact Or.inl rfl | apply Or.inr | exact rfl))
+theorem pin26Ds_wellFormed : WellFormedText (printDeclText pin26Ds) :=
+  printDeclText_wellFormed (List.cons_ne_nil _ _) rfl
+    (nodup_of_apart (l := [(20, 0), (19, 0)]) rfl)
 
 /-- Satisfiable: the row-26 pin of `CodeModel.NonVacuous` minus `¬M.accepts`. -/
 theorem row26Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
     WellFormedText p ∧ 26 ∉ rowsOfText p ∧ 7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧
     19 ∈ rowsOfText p ∧ 24 ∈ rowsOfText p ∧ 25 ∈ rowsOfText p ∧ 27 ∈ rowsOfText p ∧
     29 ∈ rowsOfText p ∧ 31 ∈ rowsOfText p ∧ ForcedRows M p := by
-  obtain ⟨M, p, hWF, hall, hout, hforced⟩ := pin_erfuellbar (ds := pin26Ds) (missing := 26)
-    pin26Ds_mem
-    (by
-      show ([(20, 0), (19, 0)] : List (Nat × Nat)).Nodup
-      rw [List.nodup_cons]
-      refine ⟨?_, by simp only [List.nodup_cons, List.nodup_nil, List.not_mem_nil,
-        not_false_eq_true, and_true]⟩
-      simp only [List.mem_singleton]
-      intro hcon
-      simp only [Prod.mk.injEq] at hcon
-      omega)
-    (by unfold pin26Ds; exact List.cons_ne_nil _ _)
-    (by
-      intro ch
-      show (declLines (printDeclText pin26Ds)).foldl (fun o d => match d with
-        | .session ch' q side ts => if ch' = ch then some (q, side, ts) else o | _ => o) none =
-        none
-      rw [pin26Ds_declLines]
-      rfl)
-    (by
-      intro q
-      show (declLines (printDeclText pin26Ds)).foldl (fun o d => match d with
-        | .random q' ws => if q' = q then ws else o | _ => o) [] = []
-      rw [pin26Ds_declLines]
-      rfl)
-    (by
-      intro q
-      show (declLines (printDeclText pin26Ds)).foldl (fun o d => match d with
-        | .guess q' p r k => if q' = q then some (p, r, k) else o | _ => o) none =
-        none
-      rw [pin26Ds_declLines]
-      rfl)
-    (by
-      intro c
-      show (declLines (printDeclText pin26Ds)).any (fun d => match d with
-        | .outside c' _ => c' == c | .device _ c' _ => busSide c' == c | _ => false) = false
-      rw [pin26Ds_declLines]
-      rfl)
-    (by
-      show ((declLines (printDeclText pin26Ds)).filterMap (fun d => match d with
-          | .device dv c ps => some (dv, c, (paramsOf ps).normalize) | _ => none)).foldl
-        (fun acc x => if acc.any (fun y => y.2.1 == x.2.1) then acc else acc ++ [x]) [] = []
-      rw [pin26Ds_declLines]
-      rfl)
-    (by
-      intro c
-      show (declLines (printDeclText pin26Ds)).foldl (fun o d => match d with
-        | .budget d' m => if d' = c then some m else o | _ => o) none = none
-      rw [pin26Ds_declLines]
-      rfl)
-    (by
-      intro l
-      show (declLines (printDeclText pin26Ds)).foldl (fun o d => match d with
-        | .holdLimit l' m => if l' = l then some m else o | _ => o) none = none
-      rw [pin26Ds_declLines]
-      rfl)
-    (by
-      unfold durableOfText
-      rw [pin26Ds_declLines]
-      rfl)
-    (by
-      show (declLines (printDeclText pin26Ds)).foldl (fun b d => match d with
-        | .os n => n | _ => b) 0 = 1
-      rw [pin26Ds_declLines]
-      rfl)
-    (by
-      intro k hk hne
-      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hk
-      rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-        first
-          | exact absurd rfl hne
-          | (rw [pin26Ds_rows];
-              repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem)))
-    (by
-      rw [pin26Ds_rows]
-      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
-      omega)
-    (Or.inr (Or.inr (Or.inl rfl)))
-  exact ⟨M, p, hWF, hout,
-    hall 7 (by repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem))
-      (by omega),
-    hall 18 (by repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem))
-      (by omega),
-    hall 19 (by repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem))
-      (by omega),
-    hall 24 (by repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem))
-      (by omega),
-    hall 25 (by repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem))
-      (by omega),
-    hall 27 (by repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem))
-      (by omega),
-    hall 29 (by repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem))
-      (by omega),
-    hall 31 (by repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem))
-      (by omega),
-    hforced⟩
+  have hq := pin_quiet (f := fun _ => none) no_code (ds := pin26Ds) rfl
+  exact ⟨pinModel fun _ => none, printDeclText pin26Ds, pin26Ds_wellFormed, pin_no_row rfl rfl,
+    pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl,
+    pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl,
+    ⟨pin_clock rfl, hq.session, fun _ => pin_row rfl rfl, hq.random, hq.guess, fun h => (hq.crypto h).elim,
+      fun _ => ⟨pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl, (pin_os rfl).trans rfl, pin_stated rfl rfl⟩,
+      hq.outside, hq.devices, pin_bounded rfl rfl, pin_durable rfl rfl⟩⟩
 
-theorem pin27Ds_printable : ∀ d ∈ pin27Ds, DeclPrintable d := by
-  intro d hd
-  simp only [pin27Ds, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-    exact True.intro
+/-- Row 27's pin text. -/
+def pin27Ds : List DeclLine :=
+  [.row 3, .row 5, .row 7, .row 12, .row 15, .row 18, .row 19, .row 24, .row 25, .row 26, .row 31, .row 37,
+    .label 0 1, .os 1]
 
-theorem pin27Ds_declLines : declLines (printDeclText pin27Ds) =
-    [.row 3, .row 5, .row 7, .row 12, .row 15, .row 18, .row 19, .row 24, .row 25, .row 26,
-      .label 0 1, .os 1, .row 31] :=
-  declLines_printDeclText pin27Ds_printable
-
-theorem pin27Ds_rows : rowsOfText (printDeclText pin27Ds) =
-    [3, 5, 7, 12, 15, 18, 19, 24, 25, 26, 31, 29, 30] := by
-  show (declLines (printDeclText pin27Ds)).flatMap (fun d => match d with
-    | .row i => [i] | .constTime n => [32 * n + 6]
-    | .isolated n => [32 * n + 1, 32 * n + 2, 14]
-    | _ => []) ++ [29, 30] = _
-  rw [pin27Ds_declLines]
-  rfl
-
-theorem pin27Ds_mem : ∀ d ∈ pin27Ds, d = .row 3 ∨ d = .row 5 ∨ d = .row 7 ∨ d = .row 12 ∨
-    d = .row 15 ∨ d = .row 18 ∨ d = .row 19 ∨ d = .row 24 ∨ d = .row 25 ∨ d = .row 26 ∨
-    d = .row 27 ∨ d = .row 31 ∨ d = .label 0 1 ∨ d = .os 1 ∨ d = .budget 0 10 := by
-  intro d hd
-  simp only [pin27Ds, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-    (repeat' (first | exact Or.inl rfl | apply Or.inr | exact rfl))
+theorem pin27Ds_wellFormed : WellFormedText (printDeclText pin27Ds) :=
+  printDeclText_wellFormed (List.cons_ne_nil _ _) rfl
+    (nodup_of_apart (l := [(20, 0), (19, 0)]) rfl)
 
 /-- Satisfiable: the row-27 pin of `CodeModel.NonVacuous` minus `¬M.accepts`. -/
 theorem row27Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
     WellFormedText p ∧ 27 ∉ rowsOfText p ∧ 7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧
     19 ∈ rowsOfText p ∧ 24 ∈ rowsOfText p ∧ 25 ∈ rowsOfText p ∧ 26 ∈ rowsOfText p ∧
     29 ∈ rowsOfText p ∧ 31 ∈ rowsOfText p ∧ ForcedRows M p := by
-  obtain ⟨M, p, hWF, hall, hout, hforced⟩ := pin_erfuellbar (ds := pin27Ds) (missing := 27)
-    pin27Ds_mem
-    (by
-      show ([(20, 0), (19, 0)] : List (Nat × Nat)).Nodup
-      rw [List.nodup_cons]
-      refine ⟨?_, by simp only [List.nodup_cons, List.nodup_nil, List.not_mem_nil,
-        not_false_eq_true, and_true]⟩
-      simp only [List.mem_singleton]
-      intro hcon
-      simp only [Prod.mk.injEq] at hcon
-      omega)
-    (by unfold pin27Ds; exact List.cons_ne_nil _ _)
-    (by
-      intro ch
-      show (declLines (printDeclText pin27Ds)).foldl (fun o d => match d with
-        | .session ch' q side ts => if ch' = ch then some (q, side, ts) else o | _ => o) none =
-        none
-      rw [pin27Ds_declLines]
-      rfl)
-    (by
-      intro q
-      show (declLines (printDeclText pin27Ds)).foldl (fun o d => match d with
-        | .random q' ws => if q' = q then ws else o | _ => o) [] = []
-      rw [pin27Ds_declLines]
-      rfl)
-    (by
-      intro q
-      show (declLines (printDeclText pin27Ds)).foldl (fun o d => match d with
-        | .guess q' p r k => if q' = q then some (p, r, k) else o | _ => o) none =
-        none
-      rw [pin27Ds_declLines]
-      rfl)
-    (by
-      intro c
-      show (declLines (printDeclText pin27Ds)).any (fun d => match d with
-        | .outside c' _ => c' == c | .device _ c' _ => busSide c' == c | _ => false) = false
-      rw [pin27Ds_declLines]
-      rfl)
-    (by
-      show ((declLines (printDeclText pin27Ds)).filterMap (fun d => match d with
-          | .device dv c ps => some (dv, c, (paramsOf ps).normalize) | _ => none)).foldl
-        (fun acc x => if acc.any (fun y => y.2.1 == x.2.1) then acc else acc ++ [x]) [] = []
-      rw [pin27Ds_declLines]
-      rfl)
-    (by
-      intro c
-      show (declLines (printDeclText pin27Ds)).foldl (fun o d => match d with
-        | .budget d' m => if d' = c then some m else o | _ => o) none = none
-      rw [pin27Ds_declLines]
-      rfl)
-    (by
-      intro l
-      show (declLines (printDeclText pin27Ds)).foldl (fun o d => match d with
-        | .holdLimit l' m => if l' = l then some m else o | _ => o) none = none
-      rw [pin27Ds_declLines]
-      rfl)
-    (by
-      unfold durableOfText
-      rw [pin27Ds_declLines]
-      rfl)
-    (by
-      show (declLines (printDeclText pin27Ds)).foldl (fun b d => match d with
-        | .os n => n | _ => b) 0 = 1
-      rw [pin27Ds_declLines]
-      rfl)
-    (by
-      intro k hk hne
-      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hk
-      rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-        first
-          | exact absurd rfl hne
-          | (rw [pin27Ds_rows];
-              repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem)))
-    (by
-      rw [pin27Ds_rows]
-      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
-      omega)
-    (Or.inr (Or.inr (Or.inr rfl)))
-  exact ⟨M, p, hWF, hout,
-    hall 7 (by repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem))
-      (by omega),
-    hall 18 (by repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem))
-      (by omega),
-    hall 19 (by repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem))
-      (by omega),
-    hall 24 (by repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem))
-      (by omega),
-    hall 25 (by repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem))
-      (by omega),
-    hall 26 (by repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem))
-      (by omega),
-    hall 29 (by repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem))
-      (by omega),
-    hall 31 (by repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem))
-      (by omega),
-    hforced⟩
+  have hq := pin_quiet (f := fun _ => none) no_code (ds := pin27Ds) rfl
+  exact ⟨pinModel fun _ => none, printDeclText pin27Ds, pin27Ds_wellFormed, pin_no_row rfl rfl,
+    pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl,
+    pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl,
+    ⟨pin_clock rfl, hq.session, fun _ => pin_row rfl rfl, hq.random, hq.guess, fun h => (hq.crypto h).elim,
+      fun _ => ⟨pin_row rfl rfl, pin_row rfl rfl, pin_row rfl rfl, (pin_os rfl).trans rfl, pin_stated rfl rfl⟩,
+      hq.outside, hq.devices, pin_bounded rfl rfl, pin_durable rfl rfl⟩⟩
 
 end Gabbro.Core.Goal

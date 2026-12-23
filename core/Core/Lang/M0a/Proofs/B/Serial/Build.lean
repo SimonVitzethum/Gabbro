@@ -139,7 +139,7 @@ theorem Mirrors.emit (R : Ran p hw t0 x) (H : Mirrors p hw x n u L []) {t v t' :
   obtain ⟨hz, ⟨z, -, hd⟩, -⟩ := R.deeds hp hs he hc hh
   obtain ⟨-, -, ht⟩ := R.deeds hp hs he hc hh
   obtain ⟨r, l', h3, h4, h5, h6, h7⟩ := exec_emit hp hs R H.meet O A he h1 h2 hd hz
-    (hw.dur ins (u.uarch (hw.timingCell (u.ref.dom 0))) (ctlView u.ref (u.ctl 0) ins)) u.wallTimeline
+    (hw.dur ins (u.uarch (hw.timingCell (u.ref.dom 0))) (ctlView u.ref (u.ctl 0) ins)) (u.ref.clockTicks hw.isolated 0)
   have O' := (O.emit hp (R.solo hp hs) he h1 h2 hd (fun f hf => ht f (Nat.lt_succ_of_lt hf)) (R.flat hp hs n)).1
   have hr := emits_reads h2
   obtain ⟨u', L', h8, h9, h10⟩ := H.act (m := n + 1) (W' := []) (hp.calm hs).main h0 (by rw [A.pc]; exact h1) h3 h5

@@ -22,8 +22,7 @@ namespace Gabbro.Core.Ref
 
 
 /-- The handle an empty handle register holds: read-only and with no rights; it grants nothing a context does not hold
-already (an allocation at address zero,
-    generation zero, shares its address and generation). -/
+    already (an allocation at address zero, generation zero, shares its address and generation). -/
 def noCap : Cap := { loc := 0, gen := 0, write := false }
 
 /-- The control of context `c` at its entry. -/
@@ -38,13 +37,13 @@ def Ctl.init (code : Code) (c : Ctx) : Ctl :=
 def Ctl.freeInit (code : Code) (c : Ctx) : Ctl :=
   { Ctl.init code c with lab := fun _ => 1 <<< 64, capLab := fun _ => 1 <<< 64 }
 
-/-- The controls a loader may hand over at a start: every context at its entry, number registers any word
-    `< 2 ^ 64`, handle registers any handle with location `< 2 ^ 64` (generations unbounded), all at the
-    top label (`1 <<< 64`): unknown provenance is top, never public. No declarable public entry parameter:
-    no text form hands a register over at a declared label, so a public boot argument must arrive by a
-    declared answer or memory. Remaining bookkeeping canonical (no answer taken, no open branch, no release
-    value): a loader forges no release/answer authority, but a value it leaves is marked unknown-origin, and
-    reading a register before writing it branches/sends/stores at top label. -/
+/-- The controls a loader may hand over at a start: every context at its entry, number registers any word `< 2 ^ 64`,
+    handle registers any handle with location `< 2 ^ 64` (generations unbounded), all at the top label (`1 <<< 64`):
+    unknown provenance is top, never public. No declarable public entry parameter: no text form hands a register over at
+    a declared label, so a public boot argument must arrive by a declared answer or memory. Remaining bookkeeping
+    canonical (no answer taken, no open branch, no release value): a loader forges no release/answer authority, but a
+    value it leaves is marked unknown-origin, and reading a register before writing it branches/sends/stores at top
+    label. -/
 def AdmissibleCtlOne (code : Code) (c : Ctx) (l : Ctl) : Prop :=
   l.pc = code.entry c ∧ (∀ r, l.lab r = 1 <<< 64 ∧ l.capLab r = 1 <<< 64 ∧
     l.msgLab r = 0 ∧ l.rel r = false ∧ l.msg r = none ∧ l.taken r = 0 ∧
@@ -57,19 +56,17 @@ def AdmissibleCtl (code : Code) (ctl : Ctx → Ctl) : Prop :=
 /-- Continue at the next address. -/
 def Ctl.next (l : Ctl) : Ctl := { l with pc := l.pc + 1 }
 
-/-- The control after protecting handle register `k`: continue at the next address, and every
-    register of this context holding a copy of the same cell (same `loc` and `gen`) now holds
-    its read-only copy, as the reference state's held list does; registers of other contexts
-    are untouched (they are other controls), and a copy another context holds by grant or
-    share is untouched. -/
+/-- The control after protecting handle register `k`: continue at the next address, and every register of this context
+    holding a copy of the same cell (same `loc` and `gen`) now holds its read-only copy, as the reference state's held
+    list does; registers of other contexts are untouched (they are other controls), and a copy another context holds by
+    grant or share is untouched. -/
 def Ctl.protectNext (l : Ctl) (k : Reg) : Ctl :=
   { l.next with cap := fun r =>
       if (l.cap r).loc = (l.cap k).loc ∧ (l.cap r).gen = (l.cap k).gen
         then { l.cap r with write := false } else l.cap r }
 
 /-- The control after a domain switch: the next instruction, with every register empty (no value, label, handle or
-message of the old domain stays in a register;
-    data passes between domains only through memory). -/
+    message of the old domain stays in a register; data passes between domains only through memory). -/
 def Ctl.cleared (l : Ctl) : Ctl :=
   { pc := l.pc + 1, reg := fun _ => 0, cap := fun _ => noCap, msg := fun _ => none, lab := fun _ => 0,
     rel := fun _ => false }
@@ -120,11 +117,10 @@ def readsFrom (s : State) (l : Loc) : Option Nat :=
 def newestReceived (s : State) (c : Ctx) (q : Nat) : Option Msg :=
   ((s.received.filter fun p => decide (p.1 = c ∧ p.2.qid = q)).getLast?).map Prod.snd
 
-/-- The answer an effect cites as its authority: the newest answer to the question in the register
-    `q` that context `c` received, or, when the instruction names a question register (`some q`) but
-    no answer to it has arrived, a phantom answer no receipt carries (payload `2 ^ 64`, which no
-    receipt bears), so an effect citing a missing answer fails provenance and currency visibly
-    instead of passing unauthorised. -/
+/-- The answer an effect cites as its authority: the newest answer to the question in the register `q` that context `c`
+    received, or, when the instruction names a question register (`some q`) but no answer to it has arrived, a phantom
+    answer no receipt carries (payload `2 ^ 64`, which no receipt bears), so an effect citing a missing answer fails
+    provenance and currency visibly instead of passing unauthorised. -/
 def authMsg (s : State) (c : Ctx) (l : Ctl) : Option Reg → Option Msg
   | none => none
   | some q => (newestReceived s c (l.reg q)).getD ⟨l.reg q, 0, 2 ^ 64⟩
@@ -141,9 +137,8 @@ noncomputable def Ctl.atJoin (code : Code) (l : Ctl) : Ctl :=
 def Ctl.addr (l : Ctl) (k off : Reg) : Loc := wrapLoc ((l.cap k).loc + l.reg off)
 
 /-- The meaning of one instruction of context `c` with control `l` in reference state `s`: the reference step it
-performs (`none`: no step) and the control after it.
-    `d` is the hardware's duration of the instruction and `tl` is the program's timeline so far, which a clock of a
-    domain that is not time-partitioned shows. -/
+    performs (`none`: no step) and the control after it. `d` is the hardware's duration of the instruction and `tl` are
+    the steps the clock of `c` goes by (`State.clockTicks`). -/
 inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (Ctx × Nat)) : Instr → Option Step → Ctl →
   Prop where
   | const (r : Reg) (n : Nat) : Exec hw s c l d tl (.const r n) none (l.set r n l.ctlLab).next
@@ -231,8 +226,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
   | stop : Exec hw s c l d tl .stop (some (.endCtx c l.ctlLab)) l.cleared
   | switchDomain (dom : Nat) : Exec hw s c l d tl (.switchDomain dom)
       (some (.switchDomain c dom l.ctlLab)) l.cleared
-  | clock (r : Reg) (v : Nat) : (hw.isolated (s.dom c) = true → v = s.elapsed (s.dom c)) ∧ (hw.isolated (s.dom c) =
-    false → v = hw.wall tl) →
+  | clock (r : Reg) (v : Nat) : v = hw.clock s.starts tl →
       Exec hw s c l d tl (.clock r) (some (.clockRead c v)) (l.set r v (joinLabel (hw.domLevel (s.dom c))
         l.ctlLab)).next
   | hash (r : Reg) (a : Reg) (b : Reg) :
@@ -401,7 +395,7 @@ structure CSys where
   ctl : Ctx → Ctl
   uarch : Nat → Nat
   /-- The program's steps so far, each by its context, the domain it stood in at the tick, and its
-      duration: what a clock that is not time-partitioned depends on. -/
+      duration, over crashes too: what the time of an observation depends on. -/
   timeline : List (Ctx × Domain × Nat)
 
 /-- The wall-clock timeline of a run state: each tick by its context and duration, without its domain. -/
@@ -411,13 +405,12 @@ def CSys.wallTimeline (u : CSys) : List (Ctx × Nat) := u.timeline.map fun p => 
 def CodeFinal (decl : Decl) (u : CSys) : Prop :=
   ∀ c, u.ref.started c = true → decl.outside c = false → u.ref.ended c = true
 
-/-- Whether another context or the outside can see a step of a context: an access to a cell that was
-    ever shared, an atomic access, or a write of a durable word, the creation of a cell at a base that
-    was ever shared, and every step that synchronises, talks to the outside, passes authority, starts
-    or ends a context or makes memory durable. A plain access to a cell only its context holds, the
-    creation and the release of such a cell, the erasure, quarantining, revoking or protecting of such
-    a cell, a cryptographic step on cells only its context holds and the check of a clause are
-    private. -/
+/-- Whether another context or the outside can see a step of a context: an access to a cell that was ever shared, an
+    atomic access, or a write of a durable word, the creation of a cell at a base that was ever shared, and every step
+    that synchronises, talks to the outside, passes authority, starts or ends a context or makes memory durable. A plain
+    access to a cell only its context holds, the creation and the release of such a cell, the erasure, quarantining,
+    revoking or protecting of such a cell, a cryptographic step on cells only its context holds and the check of a
+    clause are private. -/
 def visibleTo (s : State) : Option Step → Bool
   | none => false
   | some (.access _ cap ev _ _) =>

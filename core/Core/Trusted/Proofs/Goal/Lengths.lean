@@ -4,6 +4,7 @@ public import Core.Trusted.Goal.LegsS
 public import Core.Trusted.Proofs.Platform.Start
 public import Core.Trusted.Proofs.Platform.Hardware
 public import Core.Trusted.Proofs.Decl.PrintDeclText
+import Core.Trusted.Proofs.Platform.S.Whole.Pages
 
 @[expose] public section
 
@@ -47,7 +48,8 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
   obtain ⟨h0, hh0⟩ := Hw.CryptoOk_erfuellbar
   set h : Hw := { h0 with
     pageWords := 512, dur := fun _ _ _ => 1, touch := fun _ _ _ => 0,
-    wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, storeBypass := false,
+    wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, clock := fun _ _ => 0,
+    storeBypass := false,
     bufferSampling := false, specBarrier := true, specFollowsCode := true, rsbSafe := true, bhiSafe := true,
     divStaleSafe := true, cpuFaults := false,
     faults := false, crashes := false, dmaCoherent := true, iommuFlushOnRevoke := true,
@@ -113,7 +115,7 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
     rw [hrowsS] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
     rcases hi with rfl | rfl | rfl <;> exact absurd hm (by decide)
-  refine ⟨h, ?_, ?_, rfl, rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+  refine ⟨h, ?_, ?_, rfl, rfl, rfl, rfl, rfl, (contractOf_page _).symm, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (fun _ => rfl), ⟨0, rfl⟩, ?_, ⟨rfl, ?_⟩⟩
   · intro i hi
     rw [hrowsS] at hi
@@ -154,7 +156,9 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
     rw [Nat.zero_mod, Nat.mod_eq_of_lt (show (1 : Nat) < 2 ^ 32 by omega)]
     omega
   · intro _
-    exact ⟨rfl, rfl, rfl, rfl⟩
+    exact ⟨rfl, rfl, rfl⟩
+  · intro _
+    rfl
   · intro _
     rfl
   · intro _
@@ -216,7 +220,8 @@ theorem rowsHold_erfuellbar : ∃ (M : CodeModel) (p : String) (h : Hw), M.rowsH
   obtain ⟨h0, hh0⟩ := Hw.CryptoOk_erfuellbar
   set h : Hw := { h0 with
     pageWords := 512, dur := fun _ _ _ => 1, touch := fun _ _ _ => 0,
-    wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, storeBypass := false,
+    wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, clock := fun _ _ => 0,
+    storeBypass := false,
     bufferSampling := false, specBarrier := true, specFollowsCode := true, rsbSafe := true, bhiSafe := true,
     divStaleSafe := true, cpuFaults := false,
     faults := false, crashes := false, dmaCoherent := true, iommuFlushOnRevoke := true,
@@ -270,7 +275,8 @@ theorem rowsHold_faulty_erfuellbar : ∃ (M : CodeModel) (p : String) (h : Hw), 
   obtain ⟨h0, hh0⟩ := Hw.CryptoOk_erfuellbar
   set h : Hw := { h0 with
     pageWords := 512, dur := fun _ _ _ => 1, touch := fun _ _ _ => 0,
-    wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, storeBypass := false,
+    wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, clock := fun _ _ => 0,
+    storeBypass := false,
     bufferSampling := false, specBarrier := true, specFollowsCode := true, rsbSafe := true, bhiSafe := true,
     divStaleSafe := true, cpuFaults := false,
     faults := true, crashes := false, dmaCoherent := true, iommuFlushOnRevoke := true,
@@ -354,44 +360,5 @@ theorem dropWhile_all_true {p : List Char → Bool} {ls : List (List Char)}
     have hl : p l = true := h l List.mem_cons_self
     have hls : ∀ x ∈ ls, p x = true := fun x hx => h x (List.mem_cons_of_mem l hx)
     simp only [List.dropWhile_cons, hl, if_true, ih hls]
-
-/-- The declarations of the blind-contract witness text, in declaration order: the always rows
-    and the secret rows, then question `0` at label `1`. -/
-def blindDs : List DeclLine :=
-  [.row 3, .row 5, .row 7, .row 12, .row 15, .row 18, .row 19, .row 24, .row 25,
-    .row 26, .row 27, .label 0 1]
-
-theorem blindDs_printable : ∀ d ∈ blindDs, DeclPrintable d := by
-  intro d hd
-  unfold blindDs at hd
-  simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-    exact True.intro
-
-theorem blindDs_rows : rowsOfText (printDeclText blindDs) =
-    [3, 5, 7, 12, 15, 18, 19, 24, 25, 26, 27, 29, 30] := by
-  show (declLines (printDeclText blindDs)).flatMap (fun d => match d with
-    | .row i => [i] | .constTime n => [32 * n + 6]
-    | .isolated n => [32 * n + 1, 32 * n + 2, 14]
-    | _ => []) ++ [29, 30] = _
-  rw [declLines_printDeclText blindDs_printable]
-  rfl
-
-theorem blindDs_mem_rows : 3 ∈ rowsOfText (printDeclText blindDs) ∧ 5 ∈ rowsOfText (printDeclText blindDs) ∧
-    7 ∈ rowsOfText (printDeclText blindDs) ∧ 12 ∈ rowsOfText (printDeclText blindDs) ∧
-    15 ∈ rowsOfText (printDeclText blindDs) ∧ 18 ∈ rowsOfText (printDeclText blindDs) ∧
-    19 ∈ rowsOfText (printDeclText blindDs) ∧ 24 ∈ rowsOfText (printDeclText blindDs) ∧
-    25 ∈ rowsOfText (printDeclText blindDs) ∧ 26 ∈ rowsOfText (printDeclText blindDs) ∧
-    27 ∈ rowsOfText (printDeclText blindDs) := by
-  rw [blindDs_rows]
-  simp only [List.mem_cons, List.not_mem_nil, or_false]
-  exact ⟨Or.inl True.intro, Or.inr (Or.inl True.intro), Or.inr (Or.inr (Or.inl True.intro)),
-    Or.inr (Or.inr (Or.inr (Or.inl True.intro))), Or.inr (Or.inr (Or.inr (Or.inr (Or.inl True.intro)))),
-    Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl True.intro))))),
-    Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl True.intro)))))),
-    Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl True.intro))))))),
-    Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl True.intro)))))))),
-    Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl True.intro))))))))),
-    Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl True.intro))))))))))⟩
 
 end Gabbro.Core.Goal

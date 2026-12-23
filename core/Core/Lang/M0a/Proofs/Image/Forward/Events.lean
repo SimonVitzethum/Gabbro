@@ -141,7 +141,7 @@ theorem event_cases {e : Option CEv} (hc : Calm decl hw) (hu : World decl hw.pag
       rw [hu.started] at h3
       exact decide_eq_true_eq.mp h3
     subst h0
-    refine .inr (.inr ⟨i, x, h4, h5, _, u.wallTimeline, i.readsArrival, ?_, rfl, _, _, _, rfl⟩)
+    refine .inr (.inr ⟨i, x, h4, h5, _, (u.ref.clockTicks hw.isolated 0), i.readsArrival, ?_, rfl, _, _, _, rfl⟩)
     exact exec_eq h6 (by show upd u.ctl 0 l 0 = l; exact upd_self ..)
   | @env x ctl' h1 h2 =>
     have h3 : x ≠ .crash := fun h => hn (.inl (by rw [h]))

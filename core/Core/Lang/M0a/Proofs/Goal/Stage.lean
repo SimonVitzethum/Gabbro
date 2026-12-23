@@ -3,6 +3,7 @@ module
 public import Core.Lang.M0a.Proofs.Goal.Assembly
 public import Core.Lang.M0a.Proofs.Run.Preserve
 public import Core.Lang.M0a.Proofs.Image.Forward.Answered
+public import Core.Lang.M0a.Proofs.Parse.Compiled
 
 /-
   What holds of the first stage, next to the legs of the goal (`stage_legs`): the compiler makes accepted texts with the
@@ -29,6 +30,11 @@ def StagePreservesStatement : Prop :=
 theorem stage_compiles : StageCompilesStatement := fun _ _ h =>
   let ⟨p, h1, hp, h2⟩ := compile_ok h
   ⟨compile_accepts h, p, h1, hp, h2, hp.sound, hp.preserved stage fun _ => rfl⟩
+
+/-- The compiler has texts to compile: the source text of every program in order that can be written, one that asks,
+    polls and sends among them. -/
+theorem stage_compiles_erfuellbar : ∃ source text : String, compile source = .ok text :=
+  ⟨_, _, compile_source Prog.asker_fits Prog.asker_ok⟩
 
 theorem stage_preserves : StagePreservesStatement := fun _ h =>
   model_preserves stage (fun _ => rfl) (fun _ => rfl) h
