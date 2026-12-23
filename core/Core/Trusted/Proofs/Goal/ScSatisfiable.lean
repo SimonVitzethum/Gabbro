@@ -2,19 +2,14 @@ module
 
 public import Core.Trusted.Axiomatic.Behaviour
 public import Core.Trusted.Proofs.Ideal.Courses
-import Mathlib.Tactic.IntervalCases
 import Mathlib.Data.List.Sort
 
-/- Satisfiability of the `mca` refuter bundle of `CodeModel.NonVacuous` at the measure of
-   `Goal.OccurrenceSatisfiable`: an execution in which the device (context `1`, the outside
-   party) writes the word `0` twice (`1`, then `2`) and the program (context `0`) reads `2`
-   before `1` — outside writes present, so the SC leg's first disjunct fails, and on
-   hardware that is not multi-copy atomic (`mca = false`) no sequentially consistent run
-   has the same threads: a well-formed execution with the same untimed course reads `2`
-   then `1`, while every SC-shaped execution (the shape stated in `scShape`: after a read
-   of `2` at word `0` by context `0`, every later such read still reads `2`) reads `2`
-   again. The model-bound form (a refused text, `execsB`/`execsA` runs) is the concrete
-   model's business. -/
+/- Satisfiability of the bundle that refutes sequential consistency with outside writes present, in
+   `CodeModel.NonVacuous`: an execution in which an outside party (context `1`) writes and two contexts of the
+   program (`0` and `2`) buffer their stores: each stores into its own word and reads the other's word as it was
+   before. No execution has the same threads of the program's contexts and the shape every sequentially consistent
+   run has (`scShape`), whatever the outside party does in it; the outside party's own thread is never compared.
+   The form bound to a model (a refused text and its executions on A and B) is the concrete model's business. -/
 
 @[expose] public section
 
@@ -23,55 +18,42 @@ namespace Gabbro.Core.Goal
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-/-- The device's first write of word `0` (value `1`), by outside context `1`. -/
-def scW1 : Ev :=
-  .access ⟨0, 0, true⟩ ⟨1, .write, 0, .rlx, 1, none, 1, 0, 0⟩ none 0
+/-- Which contexts are outside parties: only context `1`. -/
+def scOut (c : Ctx) : Bool := c == 1
 
-/-- The device's second write of word `0` (value `2`). -/
-def scW2 : Ev :=
-  .access ⟨0, 0, true⟩ ⟨1, .write, 0, .rlx, 2, none, 1, 0, 0⟩ none 0
+/-- The write of the outside party, into word `7`. -/
+def scOutW : Ev :=
+  .access ⟨0, 0, true⟩ ⟨1, .write, 7, .rlx, 1, none, 1, 0, 0⟩ none 0
 
-/-- The program's first read of word `0`: it sees the second write. -/
-def scR2 : Ev :=
-  .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 2, some 1, 1, 0, 0⟩ none 0
+/-- Context `c` stores `1` into word `l`. -/
+def scPut (c l : Nat) : Ev :=
+  .access ⟨0, 0, true⟩ ⟨c, .write, l, .na, 1, none, 1, 0, 0⟩ none 0
 
-/-- The program's second read of word `0`: it still sees the first write. -/
-def scR1 : Ev :=
-  .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 1, some 0, 1, 0, 0⟩ none 0
+/-- Context `c` reads the start value `0` of word `l`. -/
+def scMiss (c l : Nat) : Ev :=
+  .access ⟨0, 0, false⟩ ⟨c, .read, l, .na, 0, none, 1, 0, 0⟩ none 0
 
-/-- The first read without its reads-from index. -/
-def scR2u : Ev :=
-  .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 2, none, 1, 0, 0⟩ none 0
+/-- The execution with buffered stores: each context of the program misses the other's store. -/
+def scBadX : Execution :=
+  Execution.ofList [scOutW, scPut 0 0, scMiss 0 1, scPut 2 1, scMiss 2 0] (fun _ => 0)
 
-/-- The second read without its reads-from index. -/
-def scR1u : Ev :=
-  .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 1, none, 1, 0, 0⟩ none 0
-
-theorem scR2_untimed : scR2.untimed = scR2u := rfl
-
-theorem scR1_untimed : scR1.untimed = scR1u := rfl
-
-/-- The non-multi-copy-atomic execution: `w1`, `w2`, read `w2`, read `w1`. -/
-def scBadX : Execution := Execution.ofList [scW1, scW2, scR2, scR1] (fun _ => 0)
-
-/-- The sequentially consistent shape at word `0` for context `0`: after a read of `2`,
-    every later read of word `0` by context `0` still reads `2`. -/
+/-- The shape of a sequentially consistent run at the words `0` and `1`, into which nothing but `1` is stored: once
+    a word holds `1`, no later read finds `0` in it. -/
 def scShape (y : Execution) : Prop :=
   ∀ (ia ib : Nat) (ha hb : Handle) (ea eb : Event) (aa ab : Option Nat) (da db : Nat),
-    ia < ib → y.event ia = some (.access ha ea aa da) →
-    y.event ib = some (.access hb eb ab db) →
-    ea.ctx = 0 → ea.loc = 0 → ea.kind.writes = false → ea.value = 2 →
-    eb.ctx = 0 → eb.loc = 0 → eb.kind.writes = false → eb.value = 2
+    ia < ib → y.event ia = some (.access ha ea aa da) → y.event ib = some (.access hb eb ab db) →
+    ea.loc = eb.loc → ea.loc < 2 → ea.kind.writes = true → ea.value = 1 →
+    eb.kind.writes = false → eb.value ≠ 0
 
-/-- The course predicate of `ThreadIsC` at context `0`, as a Bool. -/
-def coursePred (e : Ev) : Bool :=
+/-- The course predicate of `ThreadIsC` at context `c`, as a Bool. -/
+def coursePred (c : Ctx) (e : Ev) : Bool :=
   !e.timing && (match e with
     | .crash => true
     | .crashWarm => true
-    | _ => (e.ctx == 0) && !e.ofHw)
+    | _ => (e.ctx == c) && !e.ofHw)
 
-theorem coursePred_iff (e : Ev) : coursePred e = true ↔
-    e.timing = false ∧ (e = .crash ∨ e = .crashWarm ∨ (e.ctx = 0 ∧ e.ofHw = false)) := by
+theorem coursePred_iff (c : Ctx) (e : Ev) : coursePred c e = true ↔
+    e.timing = false ∧ (e = .crash ∨ e = .crashWarm ∨ (e.ctx = c ∧ e.ofHw = false)) := by
   cases e <;> simp only [coursePred, Ev.timing, Ev.ctx, Ev.ofHw, Bool.not_eq_true,
     Bool.not_false, Bool.not_true, Bool.true_and, Bool.and_true, Bool.and_false,
     Bool.false_and, beq_iff_eq, and_true, true_and, or_true,
@@ -127,190 +109,101 @@ theorem exists_two_of_filterMap_filter {l : List Nat} {g : Nat → Option Ev} {p
             obtain ⟨i, hi, j, hj, hgi, hgj, hij⟩ := ih hpair' h
             exact ⟨i, List.mem_cons_of_mem i0 hi, j, List.mem_cons_of_mem i0 hj, hgi, hgj, hij⟩
 
-/-- The course of the bad execution at context `0` is its two reads. -/
-theorem scThreadIsC : scBadX.ThreadIsC Ev.untimed 0 [scR2u, scR1u] := by
-  have hev0 : scBadX.event 0 = some scW1 := rfl
-  have hev1 : scBadX.event 1 = some scW2 := rfl
-  have hev2 : scBadX.event 2 = some scR2 := rfl
-  have hev3 : scBadX.event 3 = some scR1 := rfl
-  have henv : ∀ i, 4 ≤ i → scBadX.event i = none := fun i hi =>
-    List.getElem?_eq_none (by simp only [List.length_cons, List.length_nil]; omega)
-  refine ⟨[2, 3], List.pairwise_cons.mpr
-    ⟨fun a ha => by simp only [List.mem_singleton] at ha; omega,
-      List.pairwise_cons.mpr ⟨fun a ha => absurd ha List.not_mem_nil,
-        List.Pairwise.nil⟩⟩, ?_, by simp only [List.map_cons, List.map_nil, hev2, hev3,
-        Option.map_some, scR2_untimed,
-        scR1_untimed]⟩
-  intro i
-  by_cases hi : i < 4
-  · interval_cases i
-    · constructor
-      · intro hmem
-        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hmem
-        exact absurd hmem (by omega)
-      · rintro ⟨e, he, ht, hdisj⟩
-        rw [hev0] at he
-        have hrfl : e = scW1 := Option.some.inj he.symm
-        subst hrfl
-        rcases hdisj with h | h | h
-        · unfold scW1 at h; cases h
-        · unfold scW1 at h; cases h
-        · cases h.1
-    · constructor
-      · intro hmem
-        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hmem
-        exact absurd hmem (by omega)
-      · rintro ⟨e, he, ht, hdisj⟩
-        rw [hev1] at he
-        have hrfl : e = scW2 := Option.some.inj he.symm
-        subst hrfl
-        rcases hdisj with h | h | h
-        · unfold scW2 at h; cases h
-        · unfold scW2 at h; cases h
-        · cases h.1
-    · constructor
-      · intro _
-        exact ⟨scR2, hev2, rfl, Or.inr (Or.inr ⟨rfl, rfl⟩)⟩
-      · intro _
-        exact List.mem_cons_self
-    · constructor
-      · intro _
-        exact ⟨scR1, hev3, rfl, Or.inr (Or.inr ⟨rfl, rfl⟩)⟩
-      · intro _
-        exact List.mem_cons_of_mem 2 (List.mem_cons_self)
-  · constructor
-    · intro hmem
-      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hmem
-      exact absurd hmem (by omega)
-    · rintro ⟨e, he, -, -⟩
-      rw [henv i (by omega)] at he; cases he
+/-- The course of context `c` in `y`, computed. -/
+def courseOf (y : Execution) (c : Ctx) : List Ev :=
+  ((List.range y.size).filter fun i => ((y.event i).map (coursePred c)).getD false).filterMap
+    fun i => (y.event i).map Ev.untimed
 
-/-- Every well-formed execution has a course at context `0`. -/
-theorem exists_threadIsC {y : Execution} (hy : y.WellFormed) :
-    ∃ es, y.ThreadIsC Ev.untimed 0 es := by
-  set is' := (List.range y.size).filter
-    (fun i => ((y.event i).map coursePred).getD false) with his'
-  have hpair : is'.Pairwise (· < ·) := List.pairwise_lt_range.filter _
-  have hmem : ∀ i, i ∈ is' ↔ ∃ e, y.event i = some e ∧ e.timing = false ∧
-      (e = .crash ∨ e = .crashWarm ∨ (e.ctx = 0 ∧ e.ofHw = false)) := by
+/-- Where every event has a value, mapping and collecting agree. -/
+theorem map_event_eq {y : Execution} : ∀ l : List Nat, (∀ i ∈ l, ∃ e, y.event i = some e) →
+    l.map (fun i => (y.event i).map Ev.untimed) = (l.filterMap (fun i => (y.event i).map Ev.untimed)).map some := by
+  intro l hl
+  induction l with
+  | nil => rfl
+  | cons i0 l ih =>
+      obtain ⟨e, hev⟩ := hl i0 List.mem_cons_self
+      simp only [List.map_cons, List.filterMap_cons, hev, Option.map_some]
+      rw [ih (fun i hi => hl i (List.mem_cons_of_mem i0 hi))]
+
+/-- The computed course is the course of `c`. -/
+theorem threadIsC_courseOf {y : Execution} (hd : ∀ i e, y.event i = some e → i < y.size) (c : Ctx) :
+    y.ThreadIsC Ev.untimed c (courseOf y c) := by
+  have hmem : ∀ i, i ∈ (List.range y.size).filter (fun i => ((y.event i).map (coursePred c)).getD false) ↔
+      ∃ e, y.event i = some e ∧ e.timing = false ∧
+        (e = .crash ∨ e = .crashWarm ∨ (e.ctx = c ∧ e.ofHw = false)) := by
     intro i
+    rw [List.mem_filter, List.mem_range]
     constructor
-    · intro hi
-      rw [his', List.mem_filter] at hi
-      obtain ⟨-, hpredeq⟩ := hi
+    · rintro ⟨-, h⟩
       cases hEv : y.event i with
-      | none =>
-          rw [hEv] at hpredeq
-          simp only [Option.map_none, Option.getD_none] at hpredeq
-          cases hpredeq
-      | some e =>
-          rw [hEv] at hpredeq
-          simp only [Option.map_some, Option.getD_some] at hpredeq
-          obtain ⟨ht, hdisj⟩ := (coursePred_iff e).mp hpredeq
-          exact ⟨e, rfl, ht, hdisj⟩
-    · rintro ⟨e, hev, ht, hdisj⟩
-      rw [his', List.mem_filter]
-      have hsize : i < y.size := by
-        have hsome : (y.event i).isSome = true := by rw [hev]; rfl
-        exact (hy.domain i).mp hsome
-      refine ⟨List.mem_range.mpr hsize, ?_⟩
+      | none => rw [hEv] at h; cases h
+      | some e => rw [hEv] at h; exact ⟨e, rfl, (coursePred_iff c e).mp h⟩
+    · rintro ⟨e, hev, h⟩
+      refine ⟨hd i e hev, ?_⟩
       rw [hev]
-      simp only [Option.map_some, Option.getD_some]
-      exact (coursePred_iff e).mpr ⟨ht, hdisj⟩
-  refine ⟨is'.filterMap (fun i => (y.event i).map Ev.untimed), is', hpair, hmem, ?_⟩
-  have hsome : ∀ l : List Nat, (∀ i ∈ l, ∃ e, y.event i = some e) →
-      l.map (fun i => (y.event i).map Ev.untimed) =
-      (l.filterMap (fun i => (y.event i).map Ev.untimed)).map some := by
-    intro l hl
-    induction l with
-    | nil => rfl
-    | cons i0 l ih =>
-        obtain ⟨e, hev⟩ := hl i0 (List.mem_cons_self)
-        simp only [List.map_cons, List.filterMap_cons, hev, Option.map_some]
-        rw [ih (fun i hi => hl i (List.mem_cons_of_mem i0 hi))]
-  exact hsome is' (fun i hi => by
-    obtain ⟨e, hev, -, -⟩ := (hmem i).mp hi
-    exact ⟨e, hev⟩)
+      exact (coursePred_iff c e).mpr h
+  refine ⟨_, List.pairwise_lt_range.filter _, hmem, map_event_eq _ fun i hi => ?_⟩
+  obtain ⟨e, hev, -⟩ := (hmem i).mp hi
+  exact ⟨e, hev⟩
 
-/-- Satisfiable: the `mca` refuter bundle — outside writes `w1` then `w2`, the program
-    reads `w2` before `w1`, and no well-formed execution with the same threads is
-    SC-shaped. -/
+/-- Two events in the course of a context lie in that order in the execution. -/
+theorem two_of_courseOf {y : Execution} {c : Ctx} {a b : Ev}
+    (h : (courseOf y c).filter (fun e => !e.quietTick) = [a, b]) :
+    ∃ i j ea eb, i < j ∧ y.event i = some ea ∧ y.event j = some eb ∧ ea.untimed = a ∧ eb.untimed = b := by
+  obtain ⟨i, -, j, -, hi, hj, hij⟩ := exists_two_of_filterMap_filter (List.pairwise_lt_range.filter _) h
+  obtain ⟨ea, hea, ha⟩ := Option.map_eq_some_iff.mp hi
+  obtain ⟨eb, heb, hb⟩ := Option.map_eq_some_iff.mp hj
+  exact ⟨i, j, ea, eb, hij, hea, heb, ha, hb⟩
+
+/-- An event that is the store `scPut` up to its times. -/
+theorem of_untimed_put {e : Ev} {c l : Nat} (h : e.untimed = scPut c l) :
+    ∃ hh ev a d, e = .access hh ev a d ∧ ev.loc = l ∧ ev.kind.writes = true ∧ ev.value = 1 := by
+  cases e with
+  | access hh ev a d =>
+      have h' := congrArg (fun e => match e with
+        | .access _ ev _ _ => (ev.loc, ev.kind.writes, ev.value)
+        | _ => (0, false, 0)) h
+      exact ⟨hh, ev, a, d, rfl, congrArg (·.1) h', congrArg (·.2.1) h', congrArg (·.2.2) h'⟩
+  | _ => cases h
+
+/-- An event that is the read `scMiss` up to its times. -/
+theorem of_untimed_miss {e : Ev} {c l : Nat} (h : e.untimed = scMiss c l) :
+    ∃ hh ev a d, e = .access hh ev a d ∧ ev.loc = l ∧ ev.kind.writes = false ∧ ev.value = 0 := by
+  cases e with
+  | access hh ev a d =>
+      have h' := congrArg (fun e => match e with
+        | .access _ ev _ _ => (ev.loc, ev.kind.writes, ev.value)
+        | _ => (0, true, 1)) h
+      exact ⟨hh, ev, a, d, rfl, congrArg (·.1) h', congrArg (·.2.1) h', congrArg (·.2.2) h'⟩
+  | _ => cases h
+
+/-- Satisfiable: an execution with an outside write in which two contexts of the program miss each other's store, and
+    no well-formed execution with the same threads of the program's contexts has the shape of a sequentially
+    consistent run. -/
 theorem scMcaRefuter_erfuellbar : ∃ x : Execution,
-    ¬ x.NoOutsideWrites (fun c => c == 1) ∧
-    (∃ i1 i2 j1 j2, x.event i1 = some scW1 ∧ x.event i2 = some scW2 ∧ i1 < i2 ∧
-      x.event j1 = some scR2 ∧ x.event j2 = some scR1 ∧ j1 < j2) ∧
-    ∀ y, y.WellFormed → SameThreadsComm x y → ¬ scShape y := by
-  refine ⟨scBadX, ?_, ⟨0, 1, 2, 3, rfl, rfl, by omega, rfl, rfl, by omega⟩, ?_⟩
-  · intro hnw
-    have h1 := hnw 0 ⟨0, 0, true⟩ ⟨1, .write, 0, .rlx, 1, none, 1, 0, 0⟩ none 0 rfl rfl
+    ¬ x.NoOutsideWrites scOut ∧
+    ∀ y, y.WellFormed → SameThreadsComm scOut x y → ¬ scShape y := by
+  refine ⟨scBadX, fun hnw => ?_, fun y hyWF hcomm hshape => ?_⟩
+  · have h1 := hnw 0 ⟨0, 0, true⟩ ⟨1, .write, 7, .rlx, 1, none, 1, 0, 0⟩ none 0 rfl rfl
     exact absurd h1 (by decide)
-  · intro y hyWF hcomm hshape
-    obtain ⟨es', hyC⟩ := exists_threadIsC hyWF
-    have hfilter := hcomm 0 [scR2u, scR1u] es' scThreadIsC hyC
-    have hLHS : ([scR2u, scR1u] : List Ev).filter (fun e => !e.quietTick) =
-        [scR2u, scR1u] := rfl
-    rw [hLHS] at hfilter
-    obtain ⟨is', hpair, hm', hmap⟩ := hyC
-    have hes' : es' = is'.filterMap (fun i => (y.event i).map Ev.untimed) := by
-      have hsome : ∀ l : List Nat, (∀ i ∈ l, ∃ e, y.event i = some e) →
-          l.map (fun i => (y.event i).map Ev.untimed) =
-          (l.filterMap (fun i => (y.event i).map Ev.untimed)).map some := by
-        intro l hl
-        induction l with
-        | nil => rfl
-        | cons i0 l ih =>
-            obtain ⟨e, hev⟩ := hl i0 (List.mem_cons_self)
-            simp only [List.map_cons, List.filterMap_cons, hev, Option.map_some]
-            rw [ih (fun i hi => hl i (List.mem_cons_of_mem i0 hi))]
-      have h1 := hsome is' (fun i hi => by
-        obtain ⟨e, hev, -, -⟩ := (hm' i).mp hi
-        exact ⟨e, hev⟩)
-      rw [h1] at hmap
-      exact (Function.Injective.list_map (fun a b h => Option.some.inj h)) hmap.symm
-    rw [hes'] at hfilter
-    obtain ⟨ia, hia, ib, hib, hga, hgb, hlt⟩ :=
-      exists_two_of_filterMap_filter hpair hfilter.symm
-    obtain ⟨ea, hea⟩ : ∃ ea, y.event ia = some ea := by
-      cases hEv : y.event ia with
-      | none => rw [hEv] at hga; simp only [Option.map_none] at hga; cases hga
-      | some ea => exact ⟨ea, rfl⟩
-    obtain ⟨eb, heb⟩ : ∃ eb, y.event ib = some eb := by
-      cases hEv : y.event ib with
-      | none => rw [hEv] at hgb; simp only [Option.map_none] at hgb; cases hgb
-      | some eb => exact ⟨eb, rfl⟩
-    have hua : ea.untimed = scR2u := by
-      rw [hea] at hga
-      exact Option.some.inj hga
-    have hub : eb.untimed = scR1u := by
-      rw [heb] at hgb
-      exact Option.some.inj hgb
-    have hval : ∀ (e : Ev) (u : Ev) (v : Nat) (h : Handle) (ev : Event) (a : Option Nat)
-        (d : Nat), e = .access h ev a d → e.untimed = u → u = .access ⟨0, 0, false⟩
-        ⟨0, .read, 0, .rlx, v, none, 1, 0, 0⟩ none 0 → ev.value = v ∧ ev.ctx = 0 ∧ ev.loc = 0 ∧
-        ev.kind.writes = false := by
-      intro e u v h ev a d rfl hu huu
-      simp only [Ev.untimed] at hu
-      rw [huu] at hu
-      exact ⟨congrArg (fun e => match e with | .access _ ev _ _ => ev.value | _ => 0) hu,
-        congrArg (fun e => match e with | .access _ ev _ _ => ev.ctx | _ => 0) hu,
-        congrArg (fun e => match e with | .access _ ev _ _ => ev.loc | _ => 0) hu,
-        congrArg (fun e => match e with | .access _ ev _ _ => ev.kind.writes | _ => true) hu⟩
-    cases ea with
-    | access ha ea' aa da =>
-        obtain ⟨hva, hctxa, hloca, hkwra⟩ := hval (.access ha ea' aa da) scR2u 2 ha ea' aa da
-          rfl hua rfl
-        cases eb with
-        | access hb eb' ab db =>
-            obtain ⟨hvb, hctxb, hlocb, hkwrb⟩ := hval (.access hb eb' ab db) scR1u 1 hb eb'
-              ab db rfl hub rfl
-            have h2 := hshape ia ib ha hb ea' eb' aa ab da db hlt hea heb hctxa hloca
-              hkwra hva hctxb hlocb hkwrb
-            omega
-        | _ =>
-            simp only [Ev.untimed] at hub
-            cases hub
-    | _ =>
-        simp only [Ev.untimed] at hua
-        cases hua
+  · have hdx : ∀ i e, scBadX.event i = some e → i < scBadX.size := fun i e h =>
+      (List.getElem?_eq_some_iff.mp h).1
+    have hdy : ∀ i e, y.event i = some e → i < y.size := fun i e h =>
+      (hyWF.domain i).mp (by rw [h]; rfl)
+    have h0 := hcomm 0 _ _ rfl (threadIsC_courseOf hdx 0) (threadIsC_courseOf hdy 0)
+    have h2 := hcomm 2 _ _ rfl (threadIsC_courseOf hdx 2) (threadIsC_courseOf hdy 2)
+    have e0 : (courseOf scBadX 0).filter (fun e => !e.quietTick) = [scPut 0 0, scMiss 0 1] := rfl
+    have e2 : (courseOf scBadX 2).filter (fun e => !e.quietTick) = [scPut 2 1, scMiss 2 0] := rfl
+    obtain ⟨i0, j0, a0, b0, h01, ha0, hb0, ua0, ub0⟩ := two_of_courseOf (h0.symm.trans e0)
+    obtain ⟨i2, j2, a2, b2, h23, ha2, hb2, ua2, ub2⟩ := two_of_courseOf (h2.symm.trans e2)
+    obtain ⟨_, _, _, _, rfl, l0, w0, v0⟩ := of_untimed_put ua0
+    obtain ⟨_, _, _, _, rfl, l1, r1, z1⟩ := of_untimed_miss ub0
+    obtain ⟨_, _, _, _, rfl, l2, w2, v2⟩ := of_untimed_put ua2
+    obtain ⟨_, _, _, _, rfl, l3, r3, z3⟩ := of_untimed_miss ub2
+    have k1 : ¬ i0 < j2 := fun hlt =>
+      hshape i0 j2 _ _ _ _ _ _ _ _ hlt ha0 hb2 (l0.trans l3.symm) (lt_of_eq_of_lt l0 (by decide)) w0 v0 r3 z3
+    have k2 : ¬ i2 < j0 := fun hlt =>
+      hshape i2 j0 _ _ _ _ _ _ _ _ hlt ha2 hb0 (l2.trans l1.symm) (lt_of_eq_of_lt l2 (by decide)) w2 v2 r1 z1
+    omega
 
 end Gabbro.Core.Goal

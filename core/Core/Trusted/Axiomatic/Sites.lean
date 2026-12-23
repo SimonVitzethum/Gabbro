@@ -89,6 +89,7 @@ inductive Visits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
 /-- The effect class of an event of B, if it has one, as `Step.effect` of the step it reads. -/
 def Ev.effect : Ev → Option Effect
   | .alloc .. => some .alloc
+  | .allocFresh .. => some .alloc
   | .allocFail .. => some .alloc
   | .free .. => some .free
   | .grant .. => some .grant
@@ -120,12 +121,11 @@ def Ev.effect : Ev → Option Effect
 def Execution.Runs (x : Execution) (c : Ctx) : Prop :=
   c = 0 ∨ ∃ s c₀ d, x.event s = some (.spawn c₀ c d)
 
-/-- The effects of the executions `E` of the code follow the sites of the text, as over machine A: every site
-    is mapped to an address, and to one only, and wherever a started context of the program that runs no device comes,
-    in an
-    execution in `E`, to an instruction, every event the instruction emits there that has an effect comes from
-    an address mapped to a site naming that effect, and at a mapped address the instruction is neither silent
-    nor the end of the context, and every event it emits there has an effect its site names. -/
+/-- The effects of the executions `E` of the code follow the sites of the text, as over machine A: every site is mapped
+    to an address, and to one only, and wherever a started context of the program that runs no device comes, in an
+    execution in `E`, to an instruction, every event the instruction emits there that has an effect comes from an
+    address mapped to a site naming that effect, and at a mapped address the instruction is neither silent nor the end
+    of the context, and every event it emits there has an effect its site names. -/
 def EffectsFaithfulB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx → Bool)
     (sites : List (List Effect))
     (siteOf : Nat → Option Nat) (isDevice : Ctx → Bool) : Prop :=

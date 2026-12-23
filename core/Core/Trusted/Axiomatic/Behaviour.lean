@@ -62,10 +62,12 @@ def Ev.quietTick : Ev → Bool
   | .tick _ _ false => true
   | _ => false
 
-/-- Every context does the same in `x` and `y`: their threads agree with non-reading ticks dropped; every effect,
-    answer, reading tick and crash stays in its order. -/
-def SameThreadsComm (x y : Execution) : Prop :=
-  ∀ c es es', x.ThreadIsC Ev.untimed c es → y.ThreadIsC Ev.untimed c es' →
+/-- Every context that is no outside party does the same in `x` and `y` (a context of a device runs the text's code
+    and counts): their threads agree with non-reading ticks dropped; every effect, answer, reading tick and crash
+    stays in its order. An outside party is hardware of its own, whose order towards itself the program does not
+    claim; what the program's contexts read of it they read in both. -/
+def SameThreadsComm (outside : Ctx → Bool) (x y : Execution) : Prop :=
+  ∀ c es es', outside c = false → x.ThreadIsC Ev.untimed c es → y.ThreadIsC Ev.untimed c es' →
     es.filter (fun e => !e.quietTick) = es'.filter (fun e => !e.quietTick)
 
 /-- An instruction accesses memory plainly or sequentially consistently, and is no fence. -/
@@ -108,11 +110,10 @@ def Ev.GivesTo (c : Ctx) : Ev → Prop
   | .share _ d _ _ => d = c
   | _ => False
 
-/-- Event `i` brings data from outside its start: an answer, an allocation of any context (success or
-    failure: the provider of memory chooses it, so it is input; base and generation are renamed), a start of a
-    context made or refused, a handle an
-    outside party gives, a read of an outside-written, fault-changed or pre-crash word, or a clock reading (its
-    value is an input). A program allocation is course as well. -/
+/-- Event `i` brings data from outside its start: an answer, an allocation of any context (success or failure: the
+    provider of memory chooses it, so it is input; base and generation are renamed), a start of a context made or
+    refused, a handle an outside party gives, a read of an outside-written, fault-changed or pre-crash word, or a clock
+    reading (its value is an input). A program allocation is course as well. -/
 def Execution.InputAt (x : Execution) (outside : Ctx → Bool) (i : Nat) : Prop :=
   (∃ c m, x.event i = some (.recv c m)) ∨ (∃ c v, x.event i = some (.clockRead c v)) ∨
   (∃ c base size gen o l k p d ly shp, x.event i = some (.alloc c base size gen o l k p d ly shp)) ∨
@@ -135,9 +136,8 @@ in that start. The course ends with the end; an answer arriving afterwards is in
 def Execution.InCourse (x : Execution) (outside : Ctx → Bool) (c n i : Nat) : Prop :=
   x.CourseCand outside c n i ∧ ∀ j shp, j < i → x.startOf j = n → x.event j ≠ some (.endCtx c shp)
 
-/-- `es` is the course of context `c` in start `n` of the machine: its events there and the handles outside
-    parties give it, in the order of the execution, each without the indices of other events and without its
-    duration. -/
+/-- `es` is the course of context `c` in start `n` of the machine: its events there and the handles outside parties give
+    it, in the order of the execution, each without the indices of other events and without its duration. -/
 def Execution.CourseIn (x : Execution) (outside : Ctx → Bool) (c n : Nat) (es : List Ev) : Prop :=
   ∃ is : List Nat, is.Pairwise (· < ·) ∧ (∀ i, i ∈ is ↔ x.InCourse outside c n i) ∧
     is.map (fun i => (x.event i).map Ev.untimed) = es.map some
@@ -212,16 +212,14 @@ def InputsAgree (outside : Ctx → Bool) (x y : Execution) (n : Nat) (θ : Nat �
   Function.Injective θ ∧ ∀ c vs vs', x.InputViewIn outside c n vs → y.InputViewIn outside c n vs' →
     (vs.map (Option.map (Ev.renamed θ))) <+: vs' ∨ vs' <+: (vs.map (Option.map (Ev.renamed θ)))
 
-/-- Determinism up to renaming of allocation instances: when some injective renaming of a start's
-    instances makes the outside inputs agree (as far as both go), some such renaming also makes every
-    context run the same course (one a prefix of the other until a crash cuts one short; and per
-    context: the other run's course is a prefix of the renamed course of a run in which the context
-    ended — it cannot run beyond the deterministic end — and the courses are equal when the context
-    ended in both; a course ends at its context's end, later answers are inputs only).
-    A clock value is input; a received base/generation is payload of a `recv` input (`InputAt` holds the
-    whole message, `Ev.renamed` leaves values unchanged), so different-base runs fail the premise;
-    allocation success is the provider's answer, hence input, for every context. Interleaving, crash
-    points and fault places change nothing else. -/
+/-- Determinism up to renaming of allocation instances: when some injective renaming of a start's instances makes the
+    outside inputs agree (as far as both go), some such renaming also makes every context run the same course (one a
+    prefix of the other until a crash cuts one short; and per context: the other run's course is a prefix of the renamed
+    course of a run in which the context ended — it cannot run beyond the deterministic end — and the courses are equal
+    when the context ended in both; a course ends at its context's end, later answers are inputs only). A clock value is
+    input; a received base/generation is payload of a `recv` input (`InputAt` holds the whole message, `Ev.renamed`
+    leaves values unchanged), so different-base runs fail the premise; allocation success is the provider's answer,
+    hence input, for every context. Interleaving, crash points and fault places change nothing else. -/
 def DeterministicRuns (E : Execution → Prop) (outside : Ctx → Bool) : Prop :=
   ∀ x y, E x → E y → ∀ n, (∃ θ, InputsAgree outside x y n θ) → ∃ θ, InputsAgree outside x y n θ ∧
     ∀ c es es', x.CourseIn outside c n es → y.CourseIn outside c n es' →
@@ -257,13 +255,12 @@ def sentOnEvs (ch : Nat) (es : List Ev) : List (Option Nat) :=
     | .crashWarm => some none
     | _ => none
 
-/-- Protocols in a run of A, per start and per channel: the messages the program sends on a channel with a
-    declared protocol, from all its contexts together, walk it, from its first state again after every crash
-    (the peer sees the crash, and it sees one channel, not the contexts behind it); and two sends on such a
-    channel in one start are ordered by happens-before, so the order the peer sees is the program's and not
-    a race. A protocol binds what the program sends; what arrives is the outside's choice, free as everywhere
-    in the model, and the program reacts to it within the protocol (a session between two programs binds both
-    sides, `Compose`). -/
+/-- Protocols in a run of A, per start and per channel: the messages the program sends on a channel with a declared
+    protocol, from all its contexts together, walk it, from its first state again after every crash (the peer sees the
+    crash, and it sees one channel, not the contexts behind it); and two sends on such a channel in one start are
+    ordered by happens-before, so the order the peer sees is the program's and not a race. A protocol binds what the
+    program sends; what arrives is the outside's choice, free as everywhere in the model, and the program reacts to it
+    within the protocol (a session between two programs binds both sides, `Compose`). -/
 def ProtocolsKept (protocol : Nat → Option (List (Nat × Nat × Nat))) (run : Run) : Prop :=
   ∀ ch ts, protocol ch = some ts → WalksStarts ts 0 (sentOn ch run) ∧
     ∀ i j c c' m m' r r' a a', i < j → run[i]? = some (.send c m ch r a) → run[j]? = some (.send c' m' ch r' a') →

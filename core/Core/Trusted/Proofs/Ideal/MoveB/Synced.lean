@@ -93,8 +93,8 @@ theorem hand (S : Swapped x y f m o c) {a b : Nat} (h : ¬ (a = m ∧ b = o)) (h
     (H : canonicalHandoff x.event a b) : canonicalHandoff y.event (f a) (f b) := by
   obtain ⟨h0, H⟩ := H
   refine ⟨(S.lt a b h h').mpr h0, ?_⟩
-  rcases H with ⟨c1, c2, l, r, h1, h2, h3⟩ | ⟨c1, d, hd, au, shp, e, h1, h2, h3⟩ | ⟨⟨e, h1⟩, h2⟩ |
-    ⟨c1, d, hd, shp, e, h1, h2, h3⟩ |
+  rcases H with ⟨c1, c2, l, r, h1, h2, h3⟩ | ⟨c1, d, hd, au, shp, e, h1, h2, h3, hf⟩ | ⟨⟨e, h1⟩, h2⟩ |
+    ⟨c1, d, hd, shp, e, h1, h2, h3, hf⟩ |
     ⟨c1, hd, d, sz, a1, shp, c2, b1, s1, g1, o1, l1, k1, p1, d1, y1, h1, h2, ⟨c3, o3, l3, k3, p3, d3, s3, y3, h3, h4⟩,
       ⟨sh2, h5, h6⟩⟩ | ⟨c1, q, msg, h1, h2, h3⟩ | ⟨h1, e, h2⟩ | ⟨c1, c2, l, h1, h2⟩
   · have ha : a ≠ m := S.ne h1 rfl
@@ -106,9 +106,11 @@ theorem hand (S : Swapped x y f m o c) {a b : Nat} (h : ¬ (a = m ∧ b = o)) (h
     · obtain ⟨b1, b2⟩ := S.back a3 rfl rfl
       obtain ⟨b3, b4⟩ := S.between ha hb b2 a1 a2
       exact (h3 _ b3 b4 c'' r').2 b1
-  · exact Or.inr (Or.inl ⟨c1, d, hd, _, shp, _, S.some_ h1, S.some_ h2, (Ev.recite_ctx _ e).trans h3⟩)
+  · exact Or.inr (Or.inl ⟨c1, d, hd, _, shp, _, S.some_ h1, S.some_ h2, (Ev.recite_ctx _ e).trans h3,
+      (Ev.recite_ofHw _ e).trans hf⟩)
   · exact Or.inr (Or.inr (Or.inl ⟨⟨_, S.some_ h1⟩, h2.imp (S.same rfl) (S.same rfl)⟩))
-  · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, d, hd, shp, _, S.same rfl h1, S.some_ h2, (Ev.recite_ctx _ e).trans h3⟩)))
+  · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, d, hd, shp, _, S.same rfl h1, S.some_ h2, (Ev.recite_ctx _ e).trans h3,
+      (Ev.recite_ofHw _ e).trans hf⟩)))
   · have ha : a ≠ m := S.ne h1 rfl
     have ha1 : a1 ≠ m := by rcases h3 with h3 | ⟨n, h3⟩ <;> exact S.ne h3 rfl
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, hd, d, sz, f a1, shp, c2, b1, s1, g1, o1, l1, k1, p1, d1, y1,

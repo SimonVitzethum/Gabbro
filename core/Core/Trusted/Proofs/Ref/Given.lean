@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Runs.CodeOutside
+public import Core.Trusted.Properties
 
 /-
   Handles an outside party gives move no handle a program picks by its place. A program context passes a handle to
@@ -131,5 +132,22 @@ theorem held_preempt_prefix {s : State} {c c' : Ctx} (hne : c ≠ c') (shp : Nat
   change _ <+: (if c = c' then [] else if c = c then s.held c' ++ s.held c else s.held c)
   rw [if_neg hne, if_pos rfl]
   exact List.prefix_append _ _
+
+/-- A grant is ordered before every later step of its receiver, as in B: whoever holds the handle by it uses it after
+    all the giver did before. -/
+theorem stepHb_of_grant {run : Run} {i j : Nat} {c d : Ctx} {h : Cap} {a : Option Msg} {shp : Nat} {e : Step}
+    (hi : run[i]? = some (.grant c d h a shp)) (hj : run[j]? = some e) (hd : e.ctx = d) (hw : e.ofHw = false)
+    (hij : i < j) :
+    StepHb run i j :=
+  .sync ⟨hij, by iterate 18 (apply Or.inr)
+                 exact Or.inl ⟨c, d, h, a, shp, e, hi, hj, hd, hw⟩⟩
+
+/-- A share is ordered before every later step of its receiver, as in B. -/
+theorem stepHb_of_share {run : Run} {i j : Nat} {c d : Ctx} {h : Cap} {shp : Nat} {e : Step}
+    (hi : run[i]? = some (.share c d h shp)) (hj : run[j]? = some e) (hd : e.ctx = d) (hw : e.ofHw = false)
+    (hij : i < j) :
+    StepHb run i j :=
+  .sync ⟨hij, by iterate 19 (apply Or.inr)
+                 exact ⟨c, d, h, shp, e, hi, hj, hd, hw⟩⟩
 
 end Gabbro.Core.Ref

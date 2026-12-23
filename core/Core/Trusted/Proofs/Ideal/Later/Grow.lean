@@ -199,9 +199,9 @@ theorem grow_later (hx : x.WellFormed) (hh : x.handoff = canonicalHandoff x.even
 
 theorem canonical_shape {ev : Nat → Option Ev} {i j : Nat} (h : canonicalHandoff ev i j) :
     (∃ c c' l rank, ev i = some (.lockRelease c l) ∧ ev j = some (.lockAcquire c' l rank)) ∨
-    (∃ c d h a shp e, ev i = some (.grant c d h a shp) ∧ ev j = some e ∧ e.ctx = d) ∨
+    (∃ c d h a shp e, ev i = some (.grant c d h a shp) ∧ ev j = some e ∧ e.ctx = d ∧ e.ofHw = false) ∨
     ((∃ e, ev i = some e) ∧ (ev j = some .crash ∨ ev j = some .crashWarm)) ∨
-    (∃ c d h shp e, ev i = some (.share c d h shp) ∧ ev j = some e ∧ e.ctx = d) ∨
+    (∃ c d h shp e, ev i = some (.share c d h shp) ∧ ev j = some e ∧ e.ctx = d ∧ e.ofHw = false) ∨
     ((∃ c h d shp, ev i = some (.free c h d shp)) ∧
       ∃ c b s g o l k p d ly shp, ev j = some (.alloc c b s g o l k p d ly shp) ∨
         ∃ c b s g o l k p d ly shp content, ev j = some (.allocFresh c b s g o l k p d ly shp content)) ∨

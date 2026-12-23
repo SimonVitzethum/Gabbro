@@ -18,20 +18,20 @@ public import Core.Trusted.Axiomatic.Consistent
 namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
-/-- The handoff edges of an event function: a lock handed from each release to the next acquire of the
-    same lock, a granted or shared handle to every later
-    event of its receiver, every event to a later crash and a crash to every later event, a free to every
-    later allocation that reuses its memory (the extent the free releases is the one the last creation of
-    the freed cell before the free gave it, as in A), a question to every later answer to it, a wait for a lock to
-    every later wait for it. This is the one handoff relation `ExecutionOf` admits: an execution may not
-    carry additional handoff edges (they would manufacture happens-before the events do not justify). -/
+/-- The handoff edges of an event function: a lock handed from each release to the next acquire of the same lock, a
+    granted or shared handle to every later event of its receiver (no event of the hardware, as in A), every event to a
+    later crash and a crash to every later event, a free to every later allocation that reuses its memory (the extent
+    the free releases is the one the last creation of the freed cell before the free gave it, as in A), a question to
+    every later answer to it, a wait for a lock to every later wait for it. This is the one handoff relation
+    `ExecutionOf` admits: an execution may not carry additional handoff edges (they would manufacture happens-before the
+    events do not justify). -/
 def canonicalHandoff (event : Nat → Option Ev) : Nat → Nat → Prop :=
   fun i j => i < j ∧
     ((∃ c c' l rank, event i = some (.lockRelease c l) ∧ event j = some (.lockAcquire c' l rank) ∧
       ∀ k, i < k → k < j → ∀ c'' r, event k ≠ some (.lockRelease c'' l) ∧ event k ≠ some (.lockAcquire c'' l r)) ∨
-    (∃ c d h a shp e, event i = some (.grant c d h a shp) ∧ event j = some e ∧ e.ctx = d) ∨
+    (∃ c d h a shp e, event i = some (.grant c d h a shp) ∧ event j = some e ∧ e.ctx = d ∧ e.ofHw = false) ∨
     ((∃ e, event i = some e) ∧ (event j = some .crash ∨ event j = some .crashWarm)) ∨
-    (∃ c d h shp e, event i = some (.share c d h shp) ∧ event j = some e ∧ e.ctx = d) ∨
+    (∃ c d h shp e, event i = some (.share c d h shp) ∧ event j = some e ∧ e.ctx = d ∧ e.ofHw = false) ∨
     (∃ (c : Ctx) (h : Handle) (d sz a shp : Nat) (c2 : Ctx) (b s g o l : Nat) (k : CellKind) (p du : Nat) (ly : (Nat →
       Option (Nat × Nat))),
       event i = some (.free c h d shp) ∧ a < i ∧

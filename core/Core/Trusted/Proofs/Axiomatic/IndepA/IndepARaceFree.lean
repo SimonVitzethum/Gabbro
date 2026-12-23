@@ -179,7 +179,7 @@ theorem runRaceFree_hb12 : Hb runRaceFree 1 2 := by
   exact Hb.po hpo
 
 theorem runRaceFree_hb23 : Hb runRaceFree 2 3 :=
-  Hb.sw (Or.inr (Or.inl ⟨by omega, Or.inr (Or.inr (Or.inr (Or.inl ⟨0, 1, ⟨0, 0, true⟩, _, _, rfl, rfl, rfl⟩)))⟩))
+  Hb.sw (Or.inr (Or.inl ⟨by omega, Or.inr (Or.inr (Or.inr (Or.inl ⟨0, 1, ⟨0, 0, true⟩, _, _, rfl, rfl, rfl, rfl⟩)))⟩))
 
 theorem runRaceFree_hb03 : Hb runRaceFree 0 3 :=
   Hb.trans runRaceFree_hb01 (Hb.trans runRaceFree_hb12 runRaceFree_hb23)

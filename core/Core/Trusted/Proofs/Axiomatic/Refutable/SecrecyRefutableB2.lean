@@ -51,7 +51,9 @@ theorem witBPlantProps (upto : Nat) (sh : Shadow Nat) :
           match witBX.event j with
           | some (.fault l v) => { s with memAns := fun w => if w = l then [witBX.size] else s.memAns w, faultsTo := j + 1 }
           | some e => if e.shapeCarrying && decide (e.ctx ≠ 0) then
-              { s with faultsTo := j + 1, shape := s.shape ||| e.shapeContrib, shapeAns := s.shapeAns ++ recvIdxTo witBX witCode hwZero witOutside e.ctx j }
+              { s with faultsTo := j + 1, shape := s.shape ||| e.shapeContrib, shapeAns :=
+                  if witOutside e.ctx = true ∧ e.shapeContrib = 0 then s.shapeAns
+                  else s.shapeAns ++ recvIdxTo witBX witCode hwZero witOutside e.ctx j }
             else { s with faultsTo := j + 1 }
           | none => { s with faultsTo := j + 1 }
           else s) (Shadow.plantTo witBX witCode hwZero witOutside 0 n sh) n := by
@@ -66,7 +68,7 @@ theorem witBPlantProps (upto : Nat) (sh : Shadow Nat) :
       | some e =>
         cases e <;> first
           | exact ⟨h1, h2, h3⟩
-          | (simp only [apply_ite]; split <;> exact ⟨h1, h2, h3⟩)
+          | (dsimp only; split <;> exact ⟨h1, h2, h3⟩)
     · exact ⟨h1, h2, h3⟩
 
 /-- A control a thread restarts from stands at the entry and owes nothing. -/

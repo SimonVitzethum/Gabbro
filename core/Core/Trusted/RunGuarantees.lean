@@ -73,13 +73,11 @@ def NoCrashStep (a b : Nat) : Prop := ∀ k, (run[k]? = some .crash ∨ run[k]? 
 def PersistsStep (p : Nat) (l : Loc) : Prop :=
   ∃ r, run[p]? = some r ∧ r.persistsWord (init.after (run.take p)) l
 
-/-- The update `u` of `l` may be durable at the crash `k`: it set the word with its durable
-    contents, or a persist of the word after it (`u < p`) that does not happen before it,
-    with no crash between them, comes before `k`, or it is a write with no crash between
-    it and `k`, which the cache may still write back as `k` strikes, or a persist after
-    it in happens-before, with no crash between them, comes before `k`, so durable
-    contents it made survive every later crash. A write lost at an earlier crash stays
-    lost: a write-back before that crash is a step of its own. -/
+/-- The update `u` of `l` may be durable at the crash `k`: it set the word with its durable contents, or a persist of
+    the word after it (`u < p`) that does not happen before it, with no crash between them, comes before `k`, or it is a
+    write with no crash between it and `k`, which the cache may still write back as `k` strikes, or a persist after it
+    in happens-before, with no crash between them, comes before `k`, so durable contents it made survive every later
+    crash. A write lost at an earlier crash stays lost: a write-back before that crash is a step of its own. -/
 def MayPersistStep (u : Nat) (l : Loc) (k : Nat) : Prop :=
   (∃ r, run[u]? = some r ∧ r.setsWord (init.after (run.take u)) l) ∨
   (∃ p, PersistsStep init run p l ∧ ¬ StepHb run p u ∧ p < k ∧ NoCrashStep run u p ∧ u < p) ∨
@@ -87,21 +85,19 @@ def MayPersistStep (u : Nat) (l : Loc) (k : Nat) : Prop :=
   (∃ p, PersistsStep init run p l ∧ StepHb run u p ∧ p < k ∧ NoCrashStep run u p)
 
 /-- The update `u` of `l` is certainly durable at the crash `k`: a persist of the word after it in happens-before, with
-no crash between them, comes before `k`. A
-    word-setting step (an allocation's zeroing, an erasure, a fault) is not certainly durable: a crash inside the
-    multiword step may leave this word at its earlier
-    durable value while a neighbour already holds the new one. -/
+no crash between them, comes before `k`. A word-setting step (an allocation's zeroing, an erasure, a fault) is not
+certainly durable: a crash inside the multiword step may leave this word at its earlier durable value while a neighbour
+already holds the new one. -/
 def MustPersistStep (u : Nat) (l : Loc) (k : Nat) : Prop :=
   ∃ p, PersistsStep init run p l ∧ StepHb run u p ∧ p < k ∧ NoCrashStep run u p
 
 /-- `img` may be the durable contents at the crash `k`: the value of an update that may persist and that no certainly
-durable update replaced, the initial durable word where no update certainly persists, or the initial word itself
-    where a persist or write-back before any update made it durable (no crash or warm restart before it). Without
-    word atomicity (`atomic = false`, no row 11) a word may
-    be torn byte-wise between initial contents and values of updates that may persist, except across a certainly
-    durable update *of the word* (replaced only by updates that do not happen-before it; on A and on
-    B only `setsWord` MustPersist updates block torn sources, so A and B admit the same torn
-    images). Torn sources are updates before the crash (`u' < k`, as Hb on B). -/
+durable update replaced, the initial durable word where no update certainly persists, or the initial word itself where a
+persist or write-back before any update made it durable (no crash or warm restart before it). Without word atomicity
+(`atomic = false`, no row 11) a word may be torn byte-wise between initial contents and values of updates that may
+persist, except across a certainly durable update *of the word* (replaced only by updates that do not happen-before it;
+on A and on B only `setsWord` MustPersist updates block torn sources, so A and B admit the same torn images). Torn
+sources are updates before the crash (`u' < k`, as Hb on B). -/
 def DurableImageStep (k : Nat) (img : Loc → Nat) (atomic : Bool) : Prop :=
   match atomic with
   | true => ∀ l, (∃ u r, run[u]? = some r ∧ UpdatesStep init run u l ∧
@@ -137,8 +133,7 @@ def DurableImageStep (k : Nat) (img : Loc → Nat) (atomic : Bool) : Prop :=
 end
 
 /-- Crash images: wherever a crash comes, every durable contents it may fall back to in any order of the run's unordered
-steps satisfies the declared recovery
-    invariant. -/
+steps satisfies the declared recovery invariant. -/
 def CrashImages (decl : Decl) (init : State) (run : Run) (atomic : Bool) : Prop :=
   ∀ k, (run[k]? = some .crash ∨ run[k]? = some .crashWarm) → ∀ img,
     DurableImageStep init run k img atomic → decl.recover img = true

@@ -20,9 +20,8 @@ def tookB (t t' : TCtl) : Instr → Option (Nat × Option Nat)
   | .take m q => some (t.reg q, (t'.msg m).map Prod.fst)
   | _ => none
 
-/-- The label of the cell a free, grant, share, quarantine or revoke names, and for a preempt the labels of
-    the cells of the handles that pass on, for the shape the shadow collects (zero for every other
-    instruction). -/
+/-- The label of the cell a free, grant, share, quarantine or revoke names, and for a preempt the labels of the cells of
+    the handles that pass on, for the shape the shadow collects (zero for every other instruction). -/
 def freeLabB (x : Execution) (i : Nat) (t : TCtl) : Instr → Nat
   | .free k | .grant k _ _ | .share k _ | .quarantine k | .revoke k | .protect k => x.createdLabelAt (t.cap k) i
   | .preempt r => (x.heldList (t.reg r) i).foldl (fun a h => joinLabel a (x.createdLabelAt h i)) 0
@@ -31,7 +30,7 @@ def freeLabB (x : Execution) (i : Nat) (t : TCtl) : Instr → Nat
 /-- The shape label an event contributes to the machine's memory shape: its `shape` field for the
     shape-carrying events, zero otherwise. -/
 def Ev.shapeContrib : Ev → Nat
-  | .alloc _ _ _ _ _ _ _ _ _ _ shp => shp
+  | .alloc _ _ _ _ _ _ _ _ _ _ shp | .allocFresh _ _ _ _ _ _ _ _ _ _ shp _ => shp
   | .free _ _ _ shp => shp
   | .grant _ _ _ _ shp => shp
   | .share _ _ _ shp => shp
@@ -43,10 +42,11 @@ def Ev.shapeContrib : Ev → Nat
   | .preempt _ _ _ shp => shp
   | _ => 0
 
-/-- The event carries a shape contribution. -/
+/-- The event is one of an instruction that asks for or changes the memory shape: a refused allocation adds no label,
+    yet its answers, as in A. -/
 def Ev.shapeCarrying : Ev → Bool
-  | .alloc .. | .free .. | .grant .. | .share .. | .quarantine .. | .revoke .. | .protect .. | .endCtx ..
-    | .switchDomain .. | .preempt .. => true
+  | .alloc .. | .allocFresh .. | .allocFail .. | .free .. | .grant .. | .share .. | .quarantine .. | .revoke ..
+    | .protect .. | .endCtx .. | .switchDomain .. | .preempt .. => true
   | _ => false
 
 /-- The `taken` map of `Shadow.step` over one instruction of B, as a function of the map before it:
@@ -82,39 +82,39 @@ inductive TakenVisitsB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
         false⟩ }
         tk' evs u tk'' rest →
       TakenVisitsB x code hw c t tk ((i, e) :: evs) u tk'' rest
-  | tick {t u : TCtl} {tk : Nat → Option Nat} {p : Pending} {i : Nat} {evs rest : List (Nat × Ev)} :
+  | tick {t u : TCtl} {tk tk' : Nat → Option Nat} {p : Pending} {i : Nat} {evs rest : List (Nat × Ev)} :
       t.owed = some p → p.ticked = false →
-      TakenVisitsB x code hw c { t with owed := some { p with ticked := true } } tk evs u tk rest →
-      TakenVisitsB x code hw c t tk ((i, .tick c (hw.dur p.ins p.w p.view) p.ins.readsArrival) :: evs) u tk rest
-  | touch {t u : TCtl} {tk : Nat → Option Nat} {p : Pending} {i : Nat} {evs rest : List (Nat × Ev)} :
-      t.owed = some p → p.ticked = true → TakenVisitsB x code hw c { t with owed := none } tk evs u tk rest →
-      TakenVisitsB x code hw c t tk ((i, .touch c p.cell (hw.touch (x.uarchAt i p.cell) p.ins p.touch)) :: evs) u tk
+      TakenVisitsB x code hw c { t with owed := some { p with ticked := true } } tk evs u tk' rest →
+      TakenVisitsB x code hw c t tk ((i, .tick c (hw.dur p.ins p.w p.view) p.ins.readsArrival) :: evs) u tk' rest
+  | touch {t u : TCtl} {tk tk' : Nat → Option Nat} {p : Pending} {i : Nat} {evs rest : List (Nat × Ev)} :
+      t.owed = some p → p.ticked = true → TakenVisitsB x code hw c { t with owed := none } tk evs u tk' rest →
+      TakenVisitsB x code hw c t tk ((i, .touch c p.cell (hw.touch (x.uarchAt i p.cell) p.ins p.touch)) :: evs) u tk'
         rest
-  | spec {t u : TCtl} {tk : Nat → Option Nat} {i pc n w ds : Nat} {sc : List TChoice} {evs rest : List (Nat × Ev)}
+  | spec {t u : TCtl} {tk tk' : Nat → Option Nat} {i pc n w ds : Nat} {sc : List TChoice} {evs rest : List (Nat × Ev)}
       (dm : Nat) :
       t.owed = none → x.DomainAt c i dm → pc = t.pc →
       TransientB x code hw c i [] [] n { t with pc := pc } (x.uarchAt i (hw.timingCell dm)) w ds sc →
-      TakenVisitsB x code hw c t tk evs u tk rest →
-      TakenVisitsB x code hw c t tk ((i, .spec c pc n (hw.timingCell dm) w sc ds) :: evs) u tk rest
-  | answer {t u : TCtl} {tk : Nat → Option Nat} {i : Nat} {m : Message} {evs rest : List (Nat × Ev)} :
-      TakenVisitsB x code hw c t tk evs u tk rest →
-      TakenVisitsB x code hw c t tk ((i, .recv c m) :: evs) u tk rest
+      TakenVisitsB x code hw c t tk evs u tk' rest →
+      TakenVisitsB x code hw c t tk ((i, .spec c pc n (hw.timingCell dm) w sc ds) :: evs) u tk' rest
+  | answer {t u : TCtl} {tk tk' : Nat → Option Nat} {i : Nat} {m : Message} {evs rest : List (Nat × Ev)} :
+      TakenVisitsB x code hw c t tk evs u tk' rest →
+      TakenVisitsB x code hw c t tk ((i, .recv c m) :: evs) u tk' rest
   | crash {t t0 u : TCtl} {tk tk' : Nat → Option Nat} {i : Nat} {e : Ev} {evs rest : List (Nat × Ev)} :
       e = .crash ∨ e = .crashWarm → RestartTCtlOk code c t0 →
       TakenVisitsB x code hw c t0 (fun _ => none) evs u tk' rest →
       TakenVisitsB x code hw c t tk ((i, e) :: evs) u tk' rest
-  | glitch {t u : TCtl} {tk : Nat → Option Nat} {i : Nat} {r : Reg} {v : Nat} {h : Handle}
+  | glitch {t u : TCtl} {tk tk' : Nat → Option Nat} {i : Nat} {r : Reg} {v : Nat} {h : Handle}
       {evs rest : List (Nat × Ev)} :
       hw.cpuFaults = true → t.owed = none →
       TakenVisitsB x code hw c { t.put r v (t.lab r) with cap := fun q => if q = r then h else t.cap q }
-        tk evs u tk rest →
-      TakenVisitsB x code hw c t tk ((i, .glitch c t.pc r v h) :: evs) u tk rest
-  | glitchPc {t u : TCtl} {tk : Nat → Option Nat} {i : Nat} {r : Reg} {v : Nat} {h : Handle} {npc : Nat}
+        tk evs u tk' rest →
+      TakenVisitsB x code hw c t tk ((i, .glitch c t.pc r v h) :: evs) u tk' rest
+  | glitchPc {t u : TCtl} {tk tk' : Nat → Option Nat} {i : Nat} {r : Reg} {v : Nat} {h : Handle} {npc : Nat}
       {evs rest : List (Nat × Ev)} :
       hw.cpuFaults = true → t.owed = none → npc < 2 ^ 64 →
       TakenVisitsB x code hw c { t.put r v (t.lab r) with cap := fun q => if q = r then h else t.cap q, pc := npc }
-        tk evs u tk rest →
-      TakenVisitsB x code hw c t tk ((i, .glitchPc c t.pc r v h npc) :: evs) u tk rest
+        tk evs u tk' rest →
+      TakenVisitsB x code hw c t tk ((i, .glitchPc c t.pc r v h npc) :: evs) u tk' rest
   | stopCrash {t t0 u : TCtl} {tk tk' : Nat → Option Nat} {i k : Nat} {e : Ev}
       {evs rest rest' : List (Nat × Ev)} (dm : Nat) :
       t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → Ended x hw c dm i t evs →
@@ -210,8 +210,8 @@ noncomputable def ShadowVisits.clearFor (x : Execution) (idx dm : Nat) (sh : Sha
     their contributions through `Shadow.step`): a faulted word carries the phantom answer `x.size`
     (past the last event, so no take produced it and no taken index equals it), until a store, an
     allocation or an erasure writes the word again. A foreign event's shape answers are the answers its
-    context took before it and no later take of that context replaced (an outside party's grant, share or
-    allocation contributes its clearance label and those taken answers of the party). -/
+    context took before it and no later take of that context replaced. As in A, an outside party's event adds the
+    party's answers only when it adds a label (its clearance), and an event of a context of the program always does. -/
 noncomputable def Shadow.plantTo (x : Execution) (code : Code) (hw : Hw) (outside : Ctx → Bool) (c : Ctx)
     (upto : Nat) (sh : Shadow Nat) :
     Shadow Nat :=
@@ -223,7 +223,8 @@ noncomputable def Shadow.plantTo (x : Execution) (code : Code) (hw : Hw) (outsid
        | some e =>
            if e.shapeCarrying && decide (e.ctx ≠ c) then
              { sh with faultsTo := j + 1, shape := sh.shape ||| e.shapeContrib,
-                       shapeAns := sh.shapeAns ++ recvIdxTo x code hw outside e.ctx j }
+                       shapeAns := if outside e.ctx = true ∧ e.shapeContrib = 0 then sh.shapeAns
+                         else sh.shapeAns ++ recvIdxTo x code hw outside e.ctx j }
            else { sh with faultsTo := j + 1 }
        | none => { sh with faultsTo := j + 1 })
     else sh) sh)

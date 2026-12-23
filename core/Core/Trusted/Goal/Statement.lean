@@ -199,9 +199,11 @@ def GabbroGoal (M : CodeModel) : Prop :=
       (deviceCtx p)) ∧
   -- Sequential consistency, unconditional for accepted texts: a text with outside or device
   -- writers selects row 9 (`multiCopyAtomic`, above), so `rowsHold` gives `h.mca = true`
-  -- whenever an outside write can occur (and without one the coupling needs no premise).
+  -- whenever an outside write can occur (and without one the coupling needs no premise). It couples
+  -- every context that is no outside party; outside parties buffer their own stores as they like.
   (∀ p h, M.accepts p → M.rowsHold p h → Code.ScOnly (M.code p) → Code.ClockFree (M.code p) →
-    ∀ x, M.execsB p h x → WithinEnvelopeB (M.decl p) x → ∃ y, M.execsA p h y ∧ SameThreadsComm x y) ∧
+    ∀ x, M.execsB p h x → WithinEnvelopeB (M.decl p) x → ∃ y, M.execsA p h y ∧
+      SameThreadsComm (M.decl p).outside x y) ∧
   (∀ p h h', M.accepts p → M.rowsHold p h → M.rowsHold p h' → h.confined = h'.confined → h.hash = h'.hash → h.mac =
     h'.mac → h.keyOf = h'.keyOf →
     h.faults = h'.faults → h.cpuFaults = h'.cpuFaults → h.crashes = h'.crashes → h.pageWords = h'.pageWords →

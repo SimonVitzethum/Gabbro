@@ -40,7 +40,8 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     ⟨c, v, dd, a, shp, c', h, shp₂, hI, hJ, hloc, hgen, hc0, hnospawn, hnoc⟩ |
     ⟨c, v, dd, shp, c', h, shp₂, hI, hJ, hloc, hgen, hc0, hnospawn, hnoc⟩ |
     ⟨c, v, e, l, hI, hJ, hloc, hnoDev, hnoDrain, hnoc⟩ | ⟨c, v, e, val, hI, hJ, hnovel⟩ |
-    ⟨c, c', h, shp, shp₂, hI, hJ, hnoc⟩
+    ⟨c, c', h, shp, shp₂, hI, hJ, hnoc⟩ | ⟨c, d, h, a, shp, e, hI, hJ, hd, hf⟩ |
+    ⟨c, d, h, shp, e, hI, hJ, hd, hf⟩
   · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inl ⟨c, c', l, r, ev_of_run hI, ev_of_run hJ,
       fun k k1 k2 c'' r'' => ⟨fun he => (hno k k1 k2 c'' r'').1 (run_release_of (dR := dR) (dom := dom) he),
         fun he => (hno k k1 k2 c'' r'').2 (run_acquire_of (dR := dR) (dom := dom) he)⟩⟩⟩))
@@ -477,6 +478,12 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       ⟨c, c', _, toHandle h, shp, shp₂, ev_of_run hI, ev_of_run hJ, hij, fun k k1 k2 =>
         ⟨fun hev => (hnoc k k1 k2).1 ((crash_reading (dR := dR) (dom := dom)).mpr hev),
           fun hev => (hnoc k k1 k2).2 ((crashWarm_reading (dR := dR) (dom := dom)).mpr hev)⟩⟩)))))))))))
+  · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inl
+      ⟨c, d, toHandle h, _, shp, _, ev_of_run hI, ev_of_run hJ, (ctx_of_run hR hJ).trans hd,
+        readStep_ofHw.trans hf⟩)⟩))
+  · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inl
+      ⟨c, d, toHandle h, shp, _, ev_of_run hI, ev_of_run hJ, (ctx_of_run hR hJ).trans hd,
+        readStep_ofHw.trans hf⟩)))⟩))
 
 /-- A device compromised before a step in A is compromised before it in the reading. -/
 theorem takenOver_read {dom : Ctx → Domain} {run : Run} {c : Ctx} {j : Nat} (h : TakenOver run c j) :

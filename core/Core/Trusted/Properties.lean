@@ -230,8 +230,9 @@ def pendingAlive (run : Run) (l : Loc) (via : Cap) (e : Event) (w u : Nat) : Boo
 /-- Step `i` synchronises with later `j`: lock release→acquire; spawn→spawned steps; end→join; crash↔every step;
     ask→answer; free→later reallocation at the base; two waits for one lock; releasing write read by acquiring read;
     step→later forced exit; grant/share→later forced exit; outside access/device-write through a handle→later revoke of
-    it (same loc/gen, no crash between, row 21); queued device write→its drain. These are B happens-before edges read
-    on steps (no release sequences). -/
+    it (same loc/gen, no crash between, row 21); queued device write→its drain; grant/share→every later step of its
+    receiver (no step of the hardware), as B's `canonicalHandoff` hands a handle over. These are B happens-before edges
+    read on steps (no release sequences). -/
 def stepSync (run : Run) (i j : Nat) : Prop :=
   i < j ∧
   ((∃ c c' l r, run[i]? = some (.lockRelease c l) ∧ run[j]? = some (.lockAcquire c' l r) ∧
@@ -291,7 +292,9 @@ def stepSync (run : Run) (i j : Nat) : Prop :=
         ∀ c' v' e' val', run[k]? ≠ some (.drainDevTo c' v' e' val') ∨ ¬(v' = v ∧ e' = e) ∨
           pendingAlive run e.loc v e i (k + 1) = true) ∨
     (∃ c c' h shp shp₂, run[i]? = some (.preempt (busSide c) c shp) ∧ run[j]? = some (.revoke c' h shp₂) ∧
-      ∀ k, i < k → k < j → run[k]? ≠ some .crash ∧ run[k]? ≠ some .crashWarm))
+      ∀ k, i < k → k < j → run[k]? ≠ some .crash ∧ run[k]? ≠ some .crashWarm) ∨
+    (∃ c d h a shp e, run[i]? = some (.grant c d h a shp) ∧ run[j]? = some e ∧ e.ctx = d ∧ e.ofHw = false) ∨
+    (∃ c d h shp e, run[i]? = some (.share c d h shp) ∧ run[j]? = some e ∧ e.ctx = d ∧ e.ofHw = false))
 /-- Before step `j` of the same start the device `c` was compromised: its bus side took its handles. -/
 def TakenOver (run : Run) (c : Ctx) (j : Nat) : Prop :=
   ∃ k shp, k < j ∧ run[k]? = some (.preempt (busSide c) c shp) ∧
