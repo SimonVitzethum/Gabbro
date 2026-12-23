@@ -1453,8 +1453,8 @@ ratchet:
    macro expansions beyond them is open work. Proofs go by structure (`induction`,
    `cases`, named lemmas, `simp only [...]`, `omega` on small goals), never by evaluating programs, strings or
    large terms. Budget: every declaration under 2 s, every
-   module under 30 s, a full build of `core/` under 15 min with 12 threads. The acceptance reads the times of the
-   modules it builds: above 30 s is a finding, above 120 s it is red.
+   module under 30 s, a full build of `core/` under 15 min with 12 threads. The acceptance reads the times of a
+   build from the sources: above 30 s is a finding, above 120 s it is red.
 9. Trusted size: tier 1 is exactly the modules under `core/Core/Trusted/` outside `Proofs/`, minus tier 3
    (the module list `trustedBaseModules` in `Core/Waechter/Package.lean`); the guard
    counts the lines of those files in the build log and fails above `trustedBaseLimit` (15495; today
