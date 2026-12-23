@@ -1,0 +1,71 @@
+// A log on a disk. Each block holds one entry, its number, the check of the block before it and its own check, so a
+// torn block, an old one and one of another log do not continue the chain.
+//
+// After a crash open gives every entry that a flush had confirmed, perhaps some later ones, and none that was not
+// appended in this place. An entry that an open has not given never comes back: opened, a new number at every open,
+// makes the check of a rewritten block differ from the old one even if its data are the same, so nothing behind it
+// continues the chain.
+
+use std.crypto, std.random;
+
+pub const DATA: usize = 4016;
+
+/// A disk or a file. `flush` returns when everything written before it is kept.
+pub interface Blocks {
+    fn read(self: &mut Self, block: u64, target: &out [4096]u8) -> unit else Failed uses wait event;
+    fn write(self: &mut Self, block: u64, source: &[4096]u8) -> unit else Failed uses wait event;
+    fn flush(self: &mut Self) -> unit else Failed uses wait event;
+}
+
+pub union LogError { full; disk(cause: Failed); }
+
+pub interface Replay { fn entry(self: &mut Self, number: u64, data: &[DATA]u8); }
+
+layout Block {
+    number: u64 at 0;
+    opened: u64 at 8;
+    before: [32]u8 at 16;
+    data: [DATA]u8 at 48;
+    check: [32]u8 at 4064;
+}
+
+pub record Log {
+    next: u64;
+    blocks: u64;
+    opened: u64;
+    before: [32]u8;
+    invariant next <= blocks;
+}
+
+/// Gives every whole entry of the log `name` to `into`, in order, and continues after the last.
+pub fn open[D: Blocks, R: Replay](disk: &mut D, name: [32]u8, blocks: u64, into: &mut R) -> Log else Failed
+    uses wait event, random
+{
+    let mut log = Log(next: 0, blocks: blocks, opened: random.public::[u64](), before: name);
+    while log.next < blocks
+        invariant log.blocks == blocks
+        decreases blocks - log.next
+    {
+        let mut bytes: [4096]u8 = uninit;
+        disk.read(log.next, &out bytes)?;
+        let block = decode::[Block](&bytes) else { break; }
+        if block.number != log.next || block.before != log.before { break; }
+        if block.check != crypto.hash(&bytes[0 ..< 4064]) { break; }
+        into.entry(log.next, &block.data);
+        log.before = block.check;
+        log.next += 1;
+    }
+    return log;
+}
+
+/// The number of the entry. It is kept once a `disk.flush()` after this call has returned.
+pub fn Log.append[D: Blocks](self: &mut Log, disk: &mut D, data: &[DATA]u8) -> u64 else LogError uses wait event {
+    if self.next == self.blocks { return else .full; }
+    let number = self.next;
+    let mut block = Block(number: number, opened: self.opened, before: self.before, data: data.copy(), check: [0; 32]);
+    block.check = crypto.hash(&bytes_of(&block)[0 ..< 4064]);
+    disk.write(number, bytes_of(&block).array())?;
+    self.before = block.check;
+    self.next = number + 1;
+    return number;
+}

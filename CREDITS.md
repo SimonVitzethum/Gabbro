@@ -1,0 +1,46 @@
+# Credits
+
+The syntax of Gabbro ([SYNTAX.md](dokumente/SYNTAX.md)) uses forms that other languages introduced or made common. This
+list names them and says what Gabbro changed. The projects named here have no part in Gabbro and do not endorse it.
+
+## Rust
+
+Rust is the largest source of the surface syntax and of the idea that ownership is checked at compile time.
+
+| Form from Rust | In Gabbro |
+|---|---|
+| `fn f(x: T) -> R { ... }` | the same head; failure (`else E`) and clauses follow it; no expression at the end of a body is its result, `return` is written |
+| `let`, `let mut` | the same; a name cannot be declared twice while it is known |
+| `let x = e else { ... }` | the `else` receives every failure of `e`, not a pattern that does not match; it is the only path a failure takes besides `?` |
+| `e?` | the same; there is no conversion trait: another error type fits only as the one case of a union that holds it, or as a record without fields |
+| ownership, moves, `&T`, `&mut T` | the same distinction of one writer or many readers; no lifetime parameters: a result names its source with `from`; owned values are ended by a written call, not at the end of a scope; `&out T` is new |
+| `&[T]`, `[T; N]`, `[v; N]` | slices and arrays with the length in front, `&[]T`, `[N]T`; `[v; N]` as a value is the same |
+| `u8` to `u128`, `i8` to `i128`, `usize`, `isize`, `f32`, `f64`, `bool` | the same names; a range can be part of the type, `u32 in 0 ..< 64` |
+| `e as T` | only where the value fits; a conversion that loses bits has a name of its own |
+| `match e { pattern => ... }`, `_`, `\|` between patterns | cases are written `.name(...)`; an arm is always a block |
+| `enum` with data in its variants | `union`, with cases |
+| `struct R;` without fields | `record R;` |
+| `impl Trait for Type`, `dyn Trait` | `implement I for T`, `dyn I`; `interface` for `trait` |
+| `f::<T>(x)` | `f::[T](x)`; generic arguments stand in `[ ]` everywhere, the mark `::` only in expressions |
+| `loop`, `for x in xs`, `a..=b`, labelled loops | the same; `a ..= b`, labels without `'` |
+| `pub`, `use`, `use ... as n`, `const`, `static` | the same words; paths use `.`; a `static` that changes has the type of what protects it |
+| `///` before a declaration | the same |
+
+## Other languages
+
+| Language | Form | In Gabbro |
+|---|---|---|
+| Eiffel | contracts of a routine, class invariants, `old` | clauses in the head of a function, `invariant` in a record; they are decided, never tested at run time |
+| Dafny | the words `requires`, `ensures`, `invariant`, `decreases`; `==>`, `forall`, `exists` in clauses | the same words; every clause that can be written is decided, so there are no proofs and no hints for a prover beyond `assert` |
+| Zig | `+%`, `-%`, `*%` for wrapping and `+\|`, `-\|`, `*\|` for saturating arithmetic | the same operators; `+?`, `-?`, `*?` are new: they fail when the result does not fit |
+| Go | `defer`; the length before the element in `[]T` and `[N]T` | `defer` runs at the end of its block, not of its function |
+| Swift | `a ..< b`; `.name` for a member of the expected type; arguments with the name of their parameter | the same |
+| Python | `with` for a block that holds something | `with q = queue.lock() { ... }`; the value is a right and cannot leave the block |
+| C | blocks in braces, `;`, compound assignment, most operators | `&`, `\|`, `^` and shifts are not mixed with other operators without parentheses |
+| C++ | the names of the orders of atomic accesses: `relaxed`, `acquire`, `release` | written `.relaxed`, `.acquire`, `.release` |
+
+Similar to, without a claim of origin: number types with a range and Ada's subtypes; `protocol` and session types; `uses`
+in a head and effect systems; `on grid` and the grids of accelerator languages.
+
+The rights that are values (`lend` and `take_back`, `cpu.quiet`, `ticket`), devices, layouts of registers, platform
+descriptions and the clauses `uses` and `costs` have the form that Gabbro's own model asks for.

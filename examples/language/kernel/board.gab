@@ -1,0 +1,5 @@
+// What the kernel asks of a board. Every description in platform/ fills it.
+
+pub interface Console { fn write(self: &mut Self, bytes: &[]u8) -> unit else Failed; }
+
+pub interface Board { declare console: driver[Console]; }

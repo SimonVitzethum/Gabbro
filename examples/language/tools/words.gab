@@ -1,0 +1,83 @@
+// Counts the words of a file and prints the most frequent ones: an application with a file, a map, a sorted array and
+// output. The name of the file is the first argument.
+
+use std.files, std.files.File, std.host, std.list.List, std.map.Map, std.random, std.short.Short, std.sort, std.text;
+
+declare app: domain(level: .public, memory: 1 << 26);
+
+type Word = Short[32];
+
+record Entry {
+    word: Word;
+    count: u64;
+}
+
+const SHOWN: usize = 10;
+
+fn main(handoff: host.handoff) on start(domain: app) {
+    if handoff.count() < 2 {
+        files.print("usage: words FILE\n") else { }
+        return;
+    }
+    report(handoff.argument(1)) else { files.print("this did not work\n") else { } }
+}
+
+fn report(name: &[]u8) -> unit else Failed {
+    let mut counts = Map.create::[Word, u64](1024, random.public())?;
+    defer { counts.free(); }
+    count_file(name, &mut counts)?;
+    let mut order = List.create::[Entry](counts.len)?;
+    defer { order.free(); }
+    for place in counts.entries() {
+        match place {
+            .some(value: item) => { order.push(Entry(word: item.key, count: item.value))?; }
+            .none => { }
+        }
+    }
+    sort.by::[more_frequent](order.items_mut());
+    let mut line = List.create::[u8](64)?;
+    defer { line.free(); }
+    for i in 0 ..< order.len.min(SHOWN) {
+        let entry = &order.items()[i];
+        line.clear();
+        text.append_integer(&mut line, entry.count)?;
+        line.append(" ")?;
+        line.append(entry.word.text())?;
+        line.append("\n")?;
+        files.print(line.items())?;
+    }
+}
+
+fn more_frequent(a: &Entry, b: &Entry) -> bool { return a.count > b.count; }
+
+/// Words end at a space or a line end; one of more than 32 bytes is not counted.
+fn count_file(name: &[]u8, counts: &mut Map[Word, u64]) -> unit else Failed {
+    let mut file = File.open(name, .read)?;
+    defer { file.close() else { } }
+    let mut bytes = List.create::[u8](4096)?;
+    defer { bytes.free(); }
+    loop bounded 1 << 20 {
+        if file.read(&mut bytes)? == 0 { break; }
+    } else { return else Failed(); }
+    let mut rest = bytes.items();
+    while rest.len > 0 {
+        let (row, after) = text.field(rest, separator: '\n');
+        count_row(row, counts)?;
+        rest = after;
+    }
+}
+
+fn count_row(row: &[]u8, counts: &mut Map[Word, u64]) -> unit else Failed {
+    let mut rest = row;
+    while rest.len > 0 {
+        let (part, after) = text.field(rest, separator: ' ');
+        rest = after;
+        let word = Short.of::[32](part) else { continue; }
+        if part.len == 0 { continue; }
+        let slot = counts.get_mut(&word) else {
+            counts.put(word, 1) else { return else Failed(); }
+            continue;
+        }
+        *slot +|= 1;
+    }
+}

@@ -1,0 +1,59 @@
+// A matrix kernel for matrices of any size. One lane stands for one tile of the shape that the family multiplies at
+// once, partly empty at the edges, and for one element on a family without such a unit. Two lanes differ in lane.x or
+// lane.y, so their parts of c are disjoint in one dimension. Where the unit belongs to a subgroup or a core, the
+// compiler runs the tile on all its lanes. A program with the policy deterministic writes multiply_add.
+
+use compute.histogram.ComputeBoard, std.accelerator, std.float, std.matrix, std.time;
+
+declare board: platform[ComputeBoard];
+
+/// The shape for sums of f32 over products of f16.
+fn high() -> usize ensures result == matrix.rows::[f32, f16, f16]() {
+    return matrix.rows::[f32, f16, f16]();
+}
+
+fn wide() -> usize ensures result == matrix.columns::[f32, f16, f16]() {
+    return matrix.columns::[f32, f16, f16]();
+}
+
+fn deep() -> usize ensures result == matrix.inner::[f32, f16, f16]() {
+    return matrix.inner::[f32, f16, f16]();
+}
+
+/// The tiles of `size` that cover `elements`.
+fn parts(elements: usize, size: usize in 1 ..= 64) -> usize {
+    return elements / size + select(elements % size == 0, 0, 1);
+}
+
+fn multiply(a: &view[f16, 2], b: &view[f16, 2], c: &mut view[f16, 2])
+    on grid(parts(c.extents[0], high()), parts(c.extents[1], wide()), group: .best)
+    requires a.extents[1] == b.extents[0] && a.extents[0] == c.extents[0] && b.extents[1] == c.extents[1]
+{
+    let top = high() * lane.x;
+    let bottom = (top + high()).min(c.extents[0]);
+    let left = wide() * lane.y;
+    let right = (left + wide()).min(c.extents[1]);
+    let mut total: matrix.tile[f32, (high()), (wide())] = 0.0;
+    for k in 0 ..< parts(a.extents[1], deep()) {
+        let begin = deep() * k;
+        let end = (begin + deep()).min(a.extents[1]);
+        let rows = matrix.load_or::[(high()), (deep())](&a[top ..< bottom, begin ..< end], 0.0);
+        let columns = matrix.load_or::[(deep()), (wide())](&b[begin ..< end, left ..< right], 0.0);
+        matrix.multiply_add_approx(&rows, &columns, &mut total);
+    }
+    matrix.store(&mut c[top ..< bottom, left ..< right], &float.round_to::[f16](total, .nearest));
+}
+
+pub fn product(queue: &mut accelerator.queue[board.gpu], a: &lent[view[f16, 2], board.gpu, .read],
+        b: &lent[view[f16, 2], board.gpu, .read]) -> lent[view[f16, 2], board.gpu, .read_write] else Failed
+    requires a.extents[1] == b.extents[0]
+    uses device board.gpu, allocate, wait event, clock
+{
+    let c = queue.allocate_view::[f16, 2]([a.extents[0], b.extents[1]])?;
+    let started = multiply.dispatch(queue, a: a, b: b, c: c) else e {
+        e.free();
+        return else Failed();
+    }
+    let done = started.wait(until: time.within(time.seconds(1)))?;
+    return done.c;
+}

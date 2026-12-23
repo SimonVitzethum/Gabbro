@@ -1,0 +1,65 @@
+// Mapping and unmapping one page. Threads that share the space call both at the same time; the wait for the other
+// processors comes after the lock. Until it has ended the entry is .leaving, so a map_page that comes in between is
+// refused with .in_use and no processor meets two pages at one address. The loops are right for three, four and five
+// levels. frame moves into the entry or into the error, never into both. An entry that was empty needs no invalidation;
+// on targets that may keep the absence of an entry, set_leaf contains what is needed.
+
+use std.pages, std.space, std.translation;
+
+pub union MapError {
+    no_memory(frame: own[pages]);
+    in_use(frame: own[pages]);
+    large_page_here(frame: own[pages]);
+}
+
+pub fn map_page(memory: &space, address: u64, frame: own[pages], allowed: right) -> unit else MapError
+    requires frame.len == pages.size()
+    requires allowed == .read || allowed == .read_write
+    uses allocate, wait
+{
+    with root = memory.tables() {
+        let mut here = root;
+        while here.level > 0
+            decreases here.level
+        {
+            let i = translation.index(address, here.level);
+            if here.state(i) == .empty {
+                let table = translation.create(here.level - 1) else { return else .no_memory(frame: frame); }
+                here.set_branch(i, table);
+            }
+            here = here.child(i) else { return else .large_page_here(frame: frame); }
+        }
+        let last = translation.index(address, 0);
+        if here.state(last) != .empty { return else .in_use(frame: frame); }
+        here.set_leaf(last, frame, allowed);
+    }
+}
+
+/// The page at `address`, or `none` if there is none or a device may still reach it.
+pub fn unmap_page(memory: &space, address: u64) -> optional[own[pages]] uses wait, wait processors {
+    let old = take_entry(memory, address) else { return .none; }
+    let gone = old.invalidate() else { return .none; }
+    match gone {
+        .frame(value) => { return .some(value: value); }
+        .common(value) => {
+            value.free();
+            return .none;
+        }
+        .table(value) => {
+            value.free();
+            return .none;
+        }
+    }
+}
+
+fn take_entry(memory: &space, address: u64) -> translation.stale else translation.NoTable {
+    with root = memory.tables() {
+        let mut here = root;
+        while here.level > 0
+            decreases here.level
+        {
+            here = here.child(translation.index(address, here.level))?;
+        }
+        return here.take(translation.index(address, 0))?;
+    }
+}

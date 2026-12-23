@@ -1,0 +1,109 @@
+// A growable array. Its values may be linear: pages, threads, sessions. None can be lost, neither when memory is short
+// nor while the memory is exchanged for a larger one. move_from empties the old memory, therefore free is accepted for
+// every T. A list that is given up needs free, which exists for plain values, or has been emptied with pop before.
+
+use std.memory;
+
+pub record List[T: type] {
+    values: own[unwritten[T]];
+    used: usize;
+    invariant used == written(values);
+}
+
+pub fn List.create(room: usize) -> Self else OutOfMemory
+    ensures result.len == 0
+    uses allocate
+    costs 1000
+{
+    let values: own[unwritten[T]] = memory.allocate_unwritten(room)?;
+    return List(values: values, used: 0);
+}
+
+@field pub fn List.len(self: &Self) -> usize ensures result == self.used { return self.used; }
+
+pub fn List.items(self: &Self) -> &[]T from self
+    ensures result.len == self.len
+    costs 300
+{
+    return self.values.filled();
+}
+
+pub fn List.items_mut(self: &mut Self) -> &mut []T from self
+    ensures result.len == self.len
+    costs 300
+{
+    return self.values.filled_mut();
+}
+
+pub fn List.push(self: &mut Self, value: T) -> unit else Rejected[T]
+    ensures self.len == old(self.len) + 1
+    ensures else self.len == old(self.len)
+    uses allocate
+    costs 4000 + 16 * self.len * size_of::[T]()
+{
+    self.reserve(1) else { return else Rejected(value: value); }
+    self.values.write(self.used, value);
+    self.used += 1;
+}
+
+pub fn List.append[T: small](self: &mut Self, source: &[]T) -> unit else OutOfMemory
+    ensures self.len == old(self.len) + source.len
+    ensures else self.len == old(self.len)
+    uses allocate
+    costs 4000 + 16 * self.len * size_of::[T]() + 400 * source.len
+{
+    self.reserve(source.len)?;
+    let start = self.used;
+    for i in 0 ..< source.len
+        invariant self.used == start + i && source.len - i <= self.values.len - self.used
+    {
+        self.values.write(self.used, source[i]);
+        self.used += 1;
+    }
+}
+
+pub fn List.pop(self: &mut Self) -> T else Empty
+    ensures self.len == old(self.len) - 1
+    costs 400
+{
+    if self.used == 0 { return else Empty(); }
+    self.used -= 1;
+    return self.values.take_last();
+}
+
+/// Takes out the value at `index`; the last one moves to its place.
+pub fn List.remove(self: &mut Self, index: usize) -> T
+    requires index < self.len
+    ensures self.len == old(self.len) - 1
+    costs 1000
+{
+    self.used -= 1;
+    self.values.filled_mut().swap(index, self.used);
+    return self.values.take_last();
+}
+
+pub fn List.clear[T: plain](self: &mut Self)
+    ensures self.len == 0
+{
+    self.values.forget();
+    self.used = 0;
+}
+
+/// Makes room for `more` values.
+pub fn List.reserve(self: &mut Self, more: usize) -> unit else OutOfMemory
+    ensures self.len == old(self.len) && more <= self.values.len - self.used
+    ensures else self.len == old(self.len)
+    uses allocate
+    costs 3000 + 16 * self.len * size_of::[T]()
+{
+    let room = self.values.len;
+    if more <= room - self.used { return; }
+    if room > 1 << 40 || more > 1 << 40 { return else OutOfMemory(); }
+    let mut larger = memory.allocate_unwritten::[T](room * 2 + more)?;
+    larger.move_from(&mut self.values);
+    self.values.replace(larger).free();
+}
+
+pub fn List.free[T: plain](self: Self) { self.values.free(); }
+
+pub fn List.free_empty(self: Self) requires self.len == 0 { self.values.free(); }

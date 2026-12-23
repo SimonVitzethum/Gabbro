@@ -1,0 +1,31 @@
+// A timer with one compare register of a common clock for each processor.
+
+use std.cpu, std.drivers, std.timer;
+
+pub layout Timer {
+    compare: [cpu.most]register[u64, .write] at 0;
+    now: register[u64, .read] at 0x1000;
+}
+
+pub record CompareTimer {
+    pub clock: device[Timer];
+    pub steps_per_second: u64;
+}
+
+implement timer.Driver for CompareTimer {
+    fn prepare_processor(self: &Self, processor: usize) -> unit else drivers.NotReady {
+        self.clear(processor);
+    }
+
+    fn rate(self: &Self) -> u64 { return self.steps_per_second; }
+
+    fn steps(self: &Self) -> u64 { return self.clock.now.read(); }
+
+    fn set(self: &Self, processor: usize, at_step: u64) {
+        self.clock.compare[processor].write(at_step);
+    }
+
+    fn clear(self: &Self, processor: usize) {
+        self.clock.compare[processor].write(0xFFFF_FFFF_FFFF_FFFF);
+    }
+}

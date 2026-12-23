@@ -1,0 +1,84 @@
+// A device that reads sectors of a card into memory: the bus finds it at run time, and it announces an answer by a
+// message. The whole driver, for one card.
+
+use std.boot, std.bus, std.interrupts, std.shared, std.time;
+
+const VENDOR: u16 = 0x1234;
+const PRODUCT: u16 = 0x0042;
+
+declare card_messages: messages(count: 1);
+
+layout Registers {
+    memory: register[device_address[self, .shared, 4096], .write] at 0x00;
+    sector: register[u32, .starts] at 0x08;
+    done: register[u32, .read] at 0x0C { number: u31 at 0; failed: bool at 31; }
+    message: register[interrupts.message_target, .write] at 0x10;
+}
+
+layout Sector { bytes: [512]u8 at 0; }
+
+pub record Card {
+    registers: own[device[Registers]];
+    memory: lent[pages, registers, .shared];
+    invariant memory.len >= 4096;
+}
+
+static answers: atomic[u32] = atomic.new(0);
+
+fn answered(index: usize) on interrupt(line: .messages(card_messages), priority: 1) {
+    answers.fetch_add(1, .release);
+    answers.wake(1);
+}
+
+/// The first card that is plugged in.
+pub fn find(w: &boot.window) -> optional[bus.Found] {
+    for i in 0 ..< bus.count(w) {
+        let found = bus.at(w, i);
+        if found.vendor == VENDOR && found.product == PRODUCT { return .some(found); }
+    }
+    return .none;
+}
+
+/// Its message gets a line of the program, and it may begin transfers.
+fn prepare(card: &device[Registers]) -> unit else Failed {
+    interrupts.bind(card_messages, card)?;
+    card.enable_transfers()?;
+}
+
+pub fn Card.open(w: &mut own[boot.window], found: &bus.Found, memory: own[pages]) -> Card else own[pages] {
+    let card = bus.open::[Registers](w, found, region: 0) else { return else memory; }
+    prepare(&card) else {
+        w.join(card.close());
+        return else memory;
+    }
+    let loan = lend memory to card for .shared else refused {
+        w.join(card.close());
+        return else refused.value;
+    }
+    card.memory.write(loan.address(0, 4096));
+    card.message.write(card_messages.target(0, cpu: 0));
+    return Card(registers: card, memory: loan);
+}
+
+pub fn Card.read(self: &mut Card, number: u31, target: &mut [512]u8) -> unit else Failed uses wait event, clock {
+    let deadline = time.within(time.seconds(1));
+    let mut seen = answers.load(.acquire);
+    self.registers.sector.start(number as u32);
+    let mut answer = self.registers.done.read();
+    while answer.number != number bounded 16 {
+        answers.wait_while(seen, until: deadline)?;
+        seen = answers.load(.acquire);
+        answer = self.registers.done.read();
+    } else { return else Failed(); }
+    if answer.failed { return else Failed(); }
+    shared.copy_in(&self.memory.as_layout::[Sector]().bytes, target);
+}
+
+pub fn Card.close(self: Card, w: &mut own[boot.window]) -> own[pages] else Quarantined {
+    let memory = self.memory.take_back() else {
+        w.join(self.registers.close());
+        return else Quarantined();
+    }
+    w.join(self.registers.close());
+    return memory;
+}

@@ -1,0 +1,33 @@
+// Runs a guest whose disk is a record of the host.
+
+use std.guest, std.time;
+
+fn run_guest(v: &mut guest.processor, disk: &mut VirtualDisk) -> never else guest.Stopped {
+    loop {
+        match guest.run(v, until: time.within(time.milliseconds(10))) {
+            .memory(access) => {
+                if access.is_write() {
+                    disk.write(access.address(), access.value());
+                    access.complete_write();
+                } else {
+                    let value = disk.read(access.address());
+                    access.complete_read(value);
+                }
+            }
+            .port(access) | .register(access) => { access.reject(); }
+            .call(access) => { access.complete_call([0; 4]); }
+            .halted | .interrupted => { }
+            .stopped => { return else guest.Stopped(); }
+        }
+    }
+}
+
+record VirtualDisk { registers: [16]u64; }
+
+fn VirtualDisk.read(self: &VirtualDisk, address: u64) -> u64 {
+    return self.registers[address / 8 % 16];
+}
+
+fn VirtualDisk.write(self: &mut VirtualDisk, address: u64, value: u64) {
+    self.registers[address / 8 % 16] = value;
+}

@@ -1,0 +1,49 @@
+// The hosted system on a second architecture: other numbers, another flag, the same calls.
+//
+// Numbers and flags are those of the kernel's own tables. The memory of the program is what mmap promises for a private
+// mapping of no file; 13 is the signal for writing to a closed connection, 25 the one for a file above its limit;
+// 2 and 15 ask the program to end.
+
+declare linux_aarch64: platform(
+    architecture: .aarch64, byte_order: .little, boot: .hosted, system: linux, has: [.unaligned_access],
+    memory: .from_system(take: "mmap", arguments: [0, .bytes, 3, 0x22, 0xFFFF_FFFF, 0], give: "munmap"),
+    ignored_signals: [13, 25], stop_signals: [2, 15],
+    values: [value(name: "O_DIRECTORY", is: 0x4000)],
+    calls: [
+        call(name: "read", number: 63, arguments: [.number, .writes(length: 2), .number]),
+        call(name: "write", number: 64, arguments: [.number, .reads(length: 2), .number]),
+        call(name: "openat", number: 56, arguments: [.number, .reads(most: 4096), .number, .number]),
+        call(name: "close", number: 57, waits: false, arguments: [.number]),
+        call(name: "dup", number: 23, waits: false, arguments: [.number]),
+        call(name: "lseek", number: 62, waits: false, arguments: [.number, .number, .number]),
+        call(name: "fsync", number: 82, arguments: [.number]),
+        call(name: "statx", number: 291, arguments: [.number, .reads(most: 4096), .number, .number,
+            .writes(most: 256)]),
+        call(name: "getdents64", number: 61, arguments: [.number, .writes(length: 2), .number]),
+        call(name: "mkdirat", number: 34, arguments: [.number, .reads(most: 4096), .number]),
+        call(name: "unlinkat", number: 35, arguments: [.number, .reads(most: 4096), .number]),
+        call(name: "renameat2", number: 276, arguments: [.number, .reads(most: 4096), .number, .reads(most: 4096),
+            .number]),
+        call(name: "socket", number: 198, waits: false, arguments: [.number, .number, .number]),
+        call(name: "bind", number: 200, waits: false, arguments: [.number, .reads(length: 2), .number]),
+        call(name: "connect", number: 203, arguments: [.number, .reads(length: 2), .number]),
+        call(name: "listen", number: 201, waits: false, arguments: [.number, .number]),
+        call(name: "shutdown", number: 210, waits: false, arguments: [.number, .number]),
+        call(name: "setsockopt", number: 208, waits: false, arguments: [.number, .number, .number, .reads(length: 4),
+            .number]),
+        call(name: "accept4", number: 242, arguments: [.number, .writes(most: 128), .length_of(1), .number]),
+        call(name: "sendto", number: 206, arguments: [.number, .reads(length: 2), .number, .number, .reads(length: 5),
+            .number]),
+        call(name: "recvfrom", number: 207, arguments: [.number, .writes(length: 2), .number, .number,
+            .writes(most: 128), .length_of(4)]),
+        call(name: "ppoll", number: 73, arguments: [.writes(length: 1, each: 8), .number, .writes(most: 16),
+            .exactly(0), .exactly(0)]),
+        call(name: "eventfd2", number: 19, waits: false, arguments: [.number, .number]),
+        call(name: "mmap", number: 222, arguments: [.exactly(0), .number, .exactly(3), .exactly(0x22),
+            .exactly(0xFFFF_FFFF), .exactly(0)]),
+        call(name: "munmap", number: 215, arguments: [.takes(length: 1), .number]),
+        call(name: "rt_sigaction", number: 134, arguments: [.number, .reads(most: 64), .exactly(0), .exactly(8)]),
+        call(name: "rt_sigprocmask", number: 135, waits: false, arguments: [.number, .reads(most: 8), .exactly(0),
+            .exactly(8)]),
+        call(name: "signalfd4", number: 74, waits: false, arguments: [.number, .reads(most: 8), .exactly(8), .number]),
+        call(name: "getrandom", number: 278, arguments: [.writes(length: 1), .number, .exactly(0)])]);

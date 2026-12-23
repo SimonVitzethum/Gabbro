@@ -1,0 +1,70 @@
+// Record protection of TLS 1.3 with a key agreed before: five bytes of header, the sealed content with its type as the
+// last byte, and the tag. The nonce is the start value combined with the number of the record.
+//
+// The sealer of Sender counts. The receiver counts for itself, so a record that is repeated, left out or moved fails as
+// Forged. The next key of a direction is that of a secret derived from the present one under the label "traffic upd".
+
+use std.crypto;
+
+const LARGEST: usize = 16384;
+const HEADER: usize = 5;
+const TAG: usize = 16;
+
+/// The kinds of content.
+pub const HANDSHAKE: u8 = 22;
+pub const APPLICATION: u8 = 23;
+
+pub record Sender { sealer: crypto.sealer[crypto.Aes128Gcm]; }
+
+pub record Receiver {
+    opener: crypto.opener[crypto.Aes128Gcm];
+    start: [12]u8;
+    number: u64;
+}
+
+/// The two secrets come from one agreement by session_secret.directions, so only one end seals under each.
+pub fn sender(secret_half: &mut crypto.session_secret[.mine]) -> Sender else crypto.Used {
+    let (sealer, _) = secret_half.sealer::[crypto.Aes128Gcm]()?;
+    return Sender(sealer: sealer);
+}
+
+pub fn receiver(secret_half: &mut crypto.session_secret[.theirs]) -> Receiver else crypto.Used {
+    let (opener, start) = secret_half.opener::[crypto.Aes128Gcm]()?;
+    return Receiver(opener: opener, start: start, number: 0);
+}
+
+fn header_of(length: usize) -> [HEADER]u8
+    requires length <= 0xFFFF
+{
+    return [APPLICATION, 3, 3, (length >> 8) as u8, (length & 0xFF) as u8];
+}
+
+/// The last byte of `inner` is free for the kind of the content.
+pub fn Sender.protect(self: &mut Sender, kind: u8, inner: &mut []secret[u8], packet: &out []u8)
+    -> unit else crypto.Exhausted
+    requires inner.len > 0 && inner.len <= LARGEST + 1 && packet.len == HEADER + inner.len + TAG
+{
+    inner[inner.len - 1] = kind;
+    let header = header_of(inner.len + TAG);
+    let end = HEADER + inner.len;
+    packet[0 ..< HEADER].copy_from(&header);
+    let (_, tag) = self.sealer.seal(&header, inner, &out packet[HEADER ..< end])?;
+    packet[end ..< packet.len].copy_from(&tag);
+}
+
+/// The last byte of `inner` that is not zero is the kind of the content.
+pub fn Receiver.accept(self: &mut Receiver, packet: &[]u8, inner: &out []secret[u8]) -> unit else crypto.Forged
+    requires packet.len > HEADER + TAG && packet.len <= HEADER + LARGEST + 256
+    requires inner.len == packet.len - HEADER - TAG
+{
+    let end = packet.len - TAG;
+    let nonce = crypto.nonce::[crypto.Aes128Gcm](&self.start, self.number);
+    let next = self.number +? 1 else { return else crypto.Forged(); }
+    self.opener.open(&nonce, &packet[0 ..< HEADER], &packet[HEADER ..< end],
+        packet[end ..< packet.len].array(), inner)?;
+    self.number = next;
+}
+
+pub fn Sender.close(self: Sender) { self.sealer.destroy(); }
+
+pub fn Receiver.close(self: Receiver) { self.opener.destroy(); }

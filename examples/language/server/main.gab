@@ -1,0 +1,84 @@
+// A server, an ordinary program: it keeps names with values and answers requests of one line, get NAME, set NAME VALUE
+// and stop, over connections of a network. It names no system: std.sockets comes from the platform.
+//
+// The peer decides neither how long a line nor how long a wait is. The lock is held while the reply is built and not
+// while it is sent: connection.write waits for the outside, and under store.lock() that is refused [wait-under-lock].
+
+use std.list.List, std.map.Map, std.parallel, std.random, std.short.Short, std.sockets,
+    std.sockets.Address, std.sockets.Connection,
+    std.sockets.Listener, std.text, std.time;
+
+declare app: domain(level: .public, memory: 1 << 26);
+
+const PORT: u16 = 7000;
+const WORKERS: usize = 4;
+const LINE: usize = 512;
+const REQUESTS: usize = 10_000;
+
+type Name = Short[32];
+type Value = Short[256];
+type Store = locked[Map[Name, Value]];
+
+static stopping: atomic[bool] = atomic.new(false);
+
+fn main() on start(domain: app, endless: true) {
+    let entries = Map.create::[Name, Value](1024, random.public()) else { return; }
+    let store: Store = locked.new(entries);
+    with jobs = parallel.scope() {
+        for _ in 0 ..< WORKERS {
+            jobs.start(serve, &store) else { }
+        }
+    }
+    store.into_contents().free();
+}
+
+fn serve(store: &Store) on worker(domain: app, count: WORKERS, endless: true) {
+    let mut listener = Listener.open(Address(host: sockets.EVERY, port: PORT)) else { return; }
+    while !stopping.load(.relaxed) {
+        let mut connection = listener.accept(until: time.within(time.seconds(1))) else { continue; }
+        talk(&mut connection, store) else { }
+        connection.close();
+    }
+    listener.close();
+}
+
+fn talk(connection: &mut Connection, store: &Store) -> unit else Failed {
+    let mut line = List.create::[u8](LINE)?;
+    defer { line.free(); }
+    let mut reply = List.create::[u8](LINE)?;
+    defer { reply.free(); }
+    for _ in 0 ..< REQUESTS {
+        line.clear();
+        reply.clear();
+        connection.read_line(&mut line, most: LINE, until: time.within(time.seconds(30)))?;
+        answer(line.items(), store, &mut reply)?;
+        connection.write(reply.items(), until: time.within(time.seconds(30)))?;
+    }
+}
+
+/// Appends the answer to `request` to `reply`.
+fn answer(request: &[]u8, store: &Store, reply: &mut List[u8]) -> unit else OutOfMemory {
+    let (verb, rest) = text.field(request, separator: ' ');
+    let (name, value) = text.field(rest, separator: ' ');
+    let key = Short.of::[32](name) else { return reply.append("name too long\n")?; }
+    if text.same(verb, "get") {
+        with entries = store.lock() {
+            let found = entries.get(&key) else { return reply.append("nothing\n")?; }
+            reply.append(found.text())?;
+        }
+        return reply.append("\n")?;
+    }
+    if text.same(verb, "set") {
+        let kept = Short.of::[256](value) else { return reply.append("value too long\n")?; }
+        with entries = store.lock() {
+            entries.put(key, kept) else { return reply.append("full\n")?; }
+            text.append_integer(reply, entries.len)?;
+        }
+        return reply.append(" names\n")?;
+    }
+    if text.same(verb, "stop") {
+        stopping.store(true, .relaxed);
+        return reply.append("stopping\n")?;
+    }
+    return reply.append("unknown request\n")?;
+}

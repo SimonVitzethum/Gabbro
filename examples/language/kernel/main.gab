@@ -1,0 +1,141 @@
+// A kernel for every board: it starts, builds address spaces, runs two user programs, switches between them with a
+// timer and serves a system call that writes to a console. It knows the console only as a driver role
+// (kernel/board.gab). The user programs are separate images, compiled from one source for each architecture.
+
+use kernel.board.Board, kernel.board.Console, std.boot, std.cpu, std.embedded, std.pages, std.space,
+    std.thread, std.time, std.timer, std.user;
+
+declare board: platform[Board];
+declare kernel_file: executable(format: .platform, entry: first);
+declare threads: driver[thread.Scheduler](ready);
+
+const TEXT: u64 = 0x40_0000;
+const STACK_TOP: u64 = 0x80_0000;
+const STACK_PAGES: usize = 4;
+const LINE: usize = 64;
+const FAILED: u64 = 0xFFFF_FFFF_FFFF_FFFF;
+
+record Program {
+    state: user.state;
+    memory: own[space];
+    text: lent[pages, space, .execute];
+    stack: lent[pages, space, .read_write];
+}
+
+static ready: per_cpu[thread.fair_queue[8]] = per_cpu.new(thread.fair_queue_empty());
+static console: locked[driver[Console]] = locked.new(board.console);
+
+fn first(handoff: boot.handoff, q: &mut cpu.quiet) -> never on arrival(.kernel, stack: 16384) {
+    pages.begin(handoff.memory);
+    let stack = pages.allocate(STACK_PAGES) else { halt(q); }
+    let thread = launch.prepare(stack: stack) else { halt(q); }
+    timer.set(q, time.within(time.milliseconds(10)));
+    cpu.begin(q, thread);
+}
+
+fn tick(q: &mut cpu.quiet) on interrupt(line: .timer, priority: 1) {
+    timer.set(q, time.within(time.milliseconds(10)));
+}
+
+fn halt(q: &mut cpu.quiet) -> never {
+    loop {
+        cpu.wait_for_interrupt(q);
+    }
+}
+
+/// The first thread. Bytes become code only when every processor has confirmed, so loading needs interrupts on.
+fn launch() -> never {
+    let hello = load(embedded.program("hello")) else { panic(); }
+    let clock = load(embedded.program("clock")) else { panic(); }
+    let stack = pages.allocate(STACK_PAGES) else { panic(); }
+    let thread = run_program.prepare(hello, stack: stack) else { panic(); }
+    with q = cpu.interrupts_off() { keep(thread, &mut q); }
+    run_program(clock);
+}
+
+fn load(program: &[]u8) -> Program else OutOfMemory
+    requires program.len > 0
+{
+    let mut text = pages.allocate(pages.needed(program.len))?;
+    text.write(0, program);
+    let stack = pages.allocate(STACK_PAGES) else {
+        text.free();
+        return else OutOfMemory();
+    }
+    let memory = space.create() else {
+        text.free();
+        stack.free();
+        return else OutOfMemory();
+    }
+    let text_place = lend text to memory[TEXT] for .execute else { panic(); }
+    let bottom = STACK_TOP - (STACK_PAGES * pages.size()) as u64;
+    let stack_place = lend stack to memory[bottom] for .read_write else { panic(); }
+    let state = user.state.create(entry: TEXT, stack: STACK_TOP, argument: 0);
+    return Program(state: state, memory: memory, text: text_place, stack: stack_place);
+}
+
+fn panic() -> never {
+    with q = cpu.interrupts_off() { halt(&mut q); }
+}
+
+fn run_program(program: Program) -> never {
+    let mut p = program;
+    loop {
+        match user.run(&mut p.state, &p.memory) {
+            .call(number, arguments) => {
+                let result = system_call(&p.memory, number, &arguments);
+                p.state.set_result(result);
+            }
+            .interrupted => { yield_processor(); }
+            .fault | .illegal => { break; }
+        }
+    }
+    p.text.free() else { panic(); }
+    p.stack.free() else { panic(); }
+    p.memory.free() else { panic(); }
+    with q = cpu.interrupts_off() {
+        loop {
+            match ready.mine_mut(&mut q).next() {
+                .some(next) => { cpu.finish::[bury](&mut q, next); }
+                .none => { cpu.wait_for_interrupt(&mut q); }
+            }
+        }
+    }
+}
+
+fn bury(old: ended, q: &mut cpu.quiet) { old.stack().free(); }
+
+fn keep(old: own[execution], q: &mut cpu.quiet) {
+    ready.mine_mut(q).add(old) else { halt(q); }
+}
+
+fn yield_processor() {
+    with q = cpu.interrupts_off() {
+        match ready.mine_mut(&mut q).next() {
+            .some(next) => { cpu.switch::[keep](&mut q, next); }
+            .none => { }
+        }
+    }
+}
+
+fn system_call(memory: &space, number: u64, arguments: &[6]u64) -> u64 {
+    match number {
+        1 => { return write_line(memory, arguments[0], arguments[1]); }
+        2 => {
+            yield_processor();
+            return 0;
+        }
+        _ => { return FAILED; }
+    }
+}
+
+fn write_line(memory: &space, start: u64, length: u64) -> u64 {
+    if length > LINE as u64 { return FAILED; }
+    let count = length as usize;
+    let mut line: [LINE]u8 = uninit;
+    user.copy_in(memory, start, &out line[0 ..< count]) else { return FAILED; }
+    with c = console.lock() {
+        c.write(&line[0 ..< count]) else { return FAILED; }
+    }
+    return length;
+}

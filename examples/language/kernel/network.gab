@@ -1,0 +1,93 @@
+// Receiving from a network device: the driver keeps 64 buffers with the device and takes back all that are filled
+// with one invalidation. No packet is copied and no page is cleared for it: its pages were lent to the device and now
+// belong to the consumer. length comes from the device and is compared before it is used.
+
+use std.atomics, std.loans, std.pages, std.time;
+
+const SLOTS: usize = 64;
+const SIZE: usize = 2048;
+const FOR_DEVICE: u32 = 1;
+const FILLED: u32 = 2;
+
+pub layout Nic {
+    causes: register[u32, .read_clears] at 0x00;
+    ring_start: register[device_address[board.nic, .shared, 1024], .write] at 0x08;
+    tail: register[u32, .starts] at 0x10;
+    start: register[u32, .write] at 0x14;
+}
+
+pub interface NetworkBoard {
+    declare nic: device[Nic];
+    declare nic_line: interrupt;
+}
+
+pub declare board: platform[NetworkBoard];
+declare arrived: question[unit, u32](by: board.nic_line, value: .causes) to board.nic;
+
+@size(16)
+layout Slot {
+    buffer: atomic[device_address[board.nic, .write, SIZE]] at 0;
+    length: atomic[u32] at 8;
+    state: atomic[u32] at 12;
+}
+
+pub record Receiver {
+    ring: lent[[SLOTS]Slot, board.nic, .shared];
+    buffers: [SLOTS]lent[pages, board.nic, .write];
+    next: usize in 0 ..< SLOTS;
+}
+
+pub record Packet {
+    pub data: own[pages];
+    pub length: usize;
+    invariant length <= data.len;
+}
+
+pub interface Consumer { fn receive(self: &mut Self, packet: Packet); }
+
+pub fn Receiver.wait(self: &mut Receiver, until: instant) -> unit else Timeout uses ask arrived, wait event {
+    let pending = arrived.ask();
+    if self.ring[self.next].state.load(.acquire) == FILLED {
+        pending.abandon();
+        return;
+    }
+    pending.wait(until: until)?;
+}
+
+pub fn Receiver.receive_all[C: Consumer](self: &mut Receiver, consumer: &mut C) -> usize
+    uses device board.nic, allocate
+{
+    let mut lengths: [SLOTS]usize = [0; SLOTS];
+    let mut filled = loans.batch::[SLOTS, pages, board.nic, .write]();
+    let mut count: usize = 0;
+    while count < SLOTS && self.ring[self.next].state.load(.acquire) == FILLED
+        invariant filled.count == count
+    {
+        let n = self.next;
+        let fresh = pages.allocate_unwritten(1) else { break; }
+        let loan = lend fresh to board.nic for .write else e {
+            e.value.free();
+            break;
+        }
+        lengths[count] = self.ring[n].length.load(.relaxed) as usize;
+        self.ring[n].buffer.store(loan.address(0, SIZE), .relaxed);
+        filled.add(self.buffers[n].replace(loan));
+        self.ring[n].state.store(FOR_DEVICE, .release);
+        self.next = (n + 1) % SLOTS;
+        count += 1;
+    }
+    let mut i: usize = 0;
+    for item in filled.finish() {
+        match item {
+            .some(data) => {
+                if i < count && lengths[i] <= data.len {
+                    consumer.receive(Packet(data: data, length: lengths[i]));
+                } else { data.free(); }
+            }
+            .none => { }
+        }
+        i +|= 1;
+    }
+    board.nic.tail.start(self.next as u32);
+    return count;
+}

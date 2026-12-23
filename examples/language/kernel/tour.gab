@@ -1,0 +1,47 @@
+// The four values of a kernel at work: quiet, a loan, a thread and the thread that an interrupt stopped.
+
+use std.cpu, std.pages, std.power, std.space, std.thread, std.time, std.timer;
+
+declare threads: driver[thread.Scheduler](ready);
+
+static ready: per_cpu[thread.fair_queue[64]] = per_cpu.new(thread.fair_queue_empty());
+static ticks: per_cpu[cpu.tally] = per_cpu.counter();
+
+/// Quiet: data of this processor is reached through the proof that nothing comes between.
+fn keep(old: own[execution], q: &mut cpu.quiet) {
+    ready.mine_mut(q).add(old) else { power.off(); }
+}
+
+/// Switch: `keep` receives this thread once it is saved, and gives it to the queue.
+pub fn give_way() uses switch, quiet {
+    with q = cpu.interrupts_off() {
+        match ready.mine_mut(&mut q).next() {
+            .some(next) => { cpu.switch::[keep](&mut q, next); }
+            .none => { }
+        }
+    }
+}
+
+/// Interrupt: only a thread that can be taken off the processor comes as a value.
+fn tick(q: &mut cpu.quiet) on interrupt(line: .timer, priority: 1) {
+    timer.set(q, time.within(time.milliseconds(10)));
+    ticks.add(q.steady(), 1);
+    let mut running = cpu.interrupted(q) else { return; }
+    match ready.mine_mut(running.quiet()).next() {
+        .some(next) => { running.switch::[keep](next); }
+        .none => { }
+    }
+}
+
+/// Loan: the page is free for the second space when no processor reaches it through the first.
+pub fn move_page(old: lent[pages, space, .read_write], new_space: &space, place: u64)
+    -> lent[pages, space, .read] else Quarantined
+    uses wait processors
+{
+    let page = old.take_back()?;
+    let moved = lend page to new_space[place] for .read else full {
+        full.value.free();
+        return else Quarantined();
+    }
+    return moved;
+}

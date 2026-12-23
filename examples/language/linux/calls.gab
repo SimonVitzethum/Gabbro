@@ -1,0 +1,67 @@
+// The library of one hosted system: its calls. What the system does with each argument stands in the platform
+// description; here are the types the program sees. Another system has modules of the same kind.
+
+use std.host, std.pages;
+
+type NameCall = fn(folder: i32, name: &pages, flags: u32, mode: u32) -> u32 else host.Refused;
+type RemoveCall = fn(folder: i32, name: &pages, flags: u32) -> u32 else host.Refused;
+type MakeCall = fn(folder: i32, name: &pages, mode: u32) -> u32 else host.Refused;
+type RenameCall = fn(from: i32, name: &pages, to: i32, target: &pages, flags: u32) -> u32 else host.Refused;
+type StateCall = fn(file: u32, name: &pages, flags: u32, mask: u32, state: &mut pages) -> u32 else host.Refused;
+type FileCall = fn(file: u32) -> u32 else host.Refused;
+type PlaceCall = fn(file: u32, offset: i64, from: u32) -> u64 else host.Refused;
+type ReadCall = fn(file: u32, data: &mut pages, count: usize) -> usize else host.Refused;
+type WriteCall = fn(file: u32, data: &pages, count: usize) -> usize else host.Refused;
+type SocketCall = fn(family: u32, kind: u32, variant: u32) -> u32 else host.Refused;
+type ListenCall = fn(file: u32, waiting: u32) -> u32 else host.Refused;
+type AcceptCall = fn(file: u32, address: &mut pages, flags: u32) -> u32 else host.Refused;
+type OptionCall = fn(file: u32, level: u32, name: u32, value: &pages, count: u32) -> u32 else host.Refused;
+type SendCall = fn(file: u32, data: &pages, count: usize, flags: u32, address: &pages, size: u32) -> usize
+    else host.Refused;
+type ReceiveCall = fn(file: u32, data: &mut pages, count: usize, flags: u32, address: &mut pages) -> usize
+    else host.Refused;
+type PollCall = fn(files: &mut pages, count: usize, time: &mut pages) -> usize else host.Refused;
+type SignalCall = fn(first: u32, flags: u32) -> u32 else host.Refused;
+
+pub declare read: outside_call[ReadCall](name: "read") to host.system;
+pub declare write: outside_call[WriteCall](name: "write") to host.system;
+pub declare open: outside_call[NameCall](name: "openat") to host.system;
+pub declare close: outside_call[FileCall](name: "close") to host.system;
+pub declare twin: outside_call[FileCall](name: "dup") to host.system;
+pub declare seek: outside_call[PlaceCall](name: "lseek") to host.system;
+pub declare sync: outside_call[FileCall](name: "fsync") to host.system;
+pub declare state: outside_call[StateCall](name: "statx") to host.system;
+pub declare list: outside_call[ReadCall](name: "getdents64") to host.system;
+pub declare make_folder: outside_call[MakeCall](name: "mkdirat") to host.system;
+pub declare remove: outside_call[RemoveCall](name: "unlinkat") to host.system;
+pub declare rename: outside_call[RenameCall](name: "renameat2") to host.system;
+pub declare socket: outside_call[SocketCall](name: "socket") to host.system;
+pub declare bind: outside_call[WriteCall](name: "bind") to host.system;
+pub declare connect: outside_call[WriteCall](name: "connect") to host.system;
+pub declare listen: outside_call[ListenCall](name: "listen") to host.system;
+pub declare shutdown: outside_call[ListenCall](name: "shutdown") to host.system;
+pub declare set_option: outside_call[OptionCall](name: "setsockopt") to host.system;
+pub declare accept: outside_call[AcceptCall](name: "accept4") to host.system;
+pub declare send: outside_call[SendCall](name: "sendto") to host.system;
+pub declare receive: outside_call[ReceiveCall](name: "recvfrom") to host.system;
+pub declare poll: outside_call[PollCall](name: "ppoll") to host.system;
+pub declare new_signal: outside_call[SignalCall](name: "eventfd2") to host.system;
+
+/// Causes with a name, equal on every architecture of the list.
+pub const NOT_ALLOWED: u32 = 1;
+pub const NOT_FOUND: u32 = 2;
+pub const AGAIN: u32 = 11;
+pub const NO_PERMISSION: u32 = 13;
+pub const EXISTS: u32 = 17;
+pub const NO_ROOM: u32 = 28;
+pub const READ_ONLY: u32 = 30;
+pub const CLOSED: u32 = 32;
+pub const IN_USE: u32 = 98;
+pub const NO_WAY: u32 = 101;
+pub const RESET: u32 = 104;
+pub const TIMED_OUT: u32 = 110;
+pub const NOBODY_THERE: u32 = 111;
+pub const NO_HOST: u32 = 113;
+pub const ALREADY: u32 = 114;
+pub const IN_PROGRESS: u32 = 115;
+pub const NO_SHARE: u32 = 122;

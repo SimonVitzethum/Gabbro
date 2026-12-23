@@ -1,0 +1,27 @@
+// Asks twice and takes the answer that comes first.
+
+use std.tasks, std.time;
+
+layout Query { key: u64 at 0; }
+layout Reply { value: u64 at 0; }
+
+declare app: domain(level: .public, memory: 1 << 20);
+declare near_store: party(level: .public);
+declare ask_near: question[Query, Reply] to near_store;
+declare crew: workers(domain: app, count: 2, stack: 16384, tasks: 256);
+
+fn look(key: u64) -> u64 else Timeout on task {
+    let pending = ask_near.ask(Query(key: key));
+    return pending.wait(until: time.within(time.milliseconds(5)))?.value;
+}
+
+fn look_up(first: u64, second: u64) -> u64 else Failed on task {
+    let a = look.spawn(crew, first) else { return else Failed(); }
+    let b = look.spawn(crew, second) else {
+        a.cancel();
+        return else Failed();
+    }
+    match tasks.first(a, b)? {
+        .left(value) | .right(value) => { return value; }
+    }
+}

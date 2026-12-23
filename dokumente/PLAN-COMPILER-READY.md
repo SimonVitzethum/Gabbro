@@ -6,6 +6,9 @@ environment (hardware, CPU, or an operating system below a hosted program) are l
 together with [PERFECT-MODEL.md](PERFECT-MODEL.md), [LOW-LEVEL-SYNTAX-PLAN.md](LOW-LEVEL-SYNTAX-PLAN.md),
 [MACHINE-IR-PLAN.md](MACHINE-IR-PLAN.md), [PLAN-SELF-HOSTING.md](PLAN-SELF-HOSTING.md) and [PLAN-LONG-RANGE.md](PLAN-LONG-RANGE.md).*
 
+*Forms are named in this plan by what they do; how they are written is defined only in [SYNTAX.md](SYNTAX.md), and a
+spelling here that differs from it is not syntax.*
+
 *This is a plan, not a findings log: open findings stay in gitignored scratch (AGENTS.md). Every range is an
 estimate. "LOC" means new or changed lines; "full builds" means full `core/` builds. A rule this plan sets is
 listed in §8.*
@@ -85,7 +88,8 @@ certificate, never by a wrong image:
 | Subject | Governing document |
 |---|---|
 | the goal theorem, the model and its construction in `core/` | [PERFECT-MODEL.md](PERFECT-MODEL.md) |
-| the low-level constructs, their typing and the trust boundary | [LOW-LEVEL-SYNTAX-PLAN.md](LOW-LEVEL-SYNTAX-PLAN.md) |
+| the syntax and its static rules | [SYNTAX.md](SYNTAX.md) |
+| what model and compiler owe for the low-level constructs, and the trust boundary | [LOW-LEVEL-SYNTAX-PLAN.md](LOW-LEVEL-SYNTAX-PLAN.md) |
 | GIR, target tables, `TargetOk`, M and the proved passes | [MACHINE-IR-PLAN.md](MACHINE-IR-PLAN.md) |
 | the compiler written in Gabbro and self-compilation | [PLAN-SELF-HOSTING.md](PLAN-SELF-HOSTING.md) |
 | work items, order, sizes and the rules of §8 | this plan |

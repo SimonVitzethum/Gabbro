@@ -1,0 +1,33 @@
+// A list that many contexts read without waiting while one of them takes entries out.
+
+use std.readers;
+
+record Route {
+    target: u32;
+    port: u32;
+    next: published[Route, routes_writer];
+}
+
+pub union Missing { no_route; too_many; }
+
+static routes: published[Route, routes_writer] = published.empty();
+static routes_writer: locked[writer[routes_writer]] = locked.new(writer.new());
+
+pub fn port_of(target: u32) -> u32 else Missing {
+    with r = readers.enter() {
+        let mut here = routes.get(&r) else { return else .no_route; }
+        loop bounded 1000 {
+            if here.target == target { return here.port; }
+            here = here.next.get(&r) else { return else .no_route; }
+        } else { return else .too_many; }
+    }
+}
+
+pub fn drop_first() uses lock routes_writer, wait {
+    with w = routes_writer.lock() {
+        let old = routes.unlink::[next_of](w) else { return; }
+        old.reclaim_later();
+    }
+}
+
+fn next_of(r: &Route) -> &published[Route, routes_writer] from r { return &r.next; }

@@ -1,0 +1,17 @@
+// The board of compute/histogram.gab: one image for the accelerators of three makers, all of them behind a driver, and
+// for none. A program that drives the device itself writes .discovered instead. The functions for the devices stay.
+
+use compute.histogram.ComputeBoard, platform.linux_x86_64;
+
+declare system_driver: party(level: .public);
+declare vendor_driver: party(level: .public);
+
+declare workstation: platform(like: linux_x86_64, has: [.unaligned_access, .device_coherent]);
+
+implement ComputeBoard for workstation {
+    declare gpu: accelerator(units: [
+        unit(family: .gfx11, window: .through(system_driver)),
+        unit(family: .xe2, window: .through(system_driver)),
+        unit(family: .ga100, window: .through(vendor_driver)),
+        unit(family: .processor)]);
+}
