@@ -218,7 +218,7 @@ Section 3 has all words, marks, kinds and types in tables; with it every program
 | `while`, `loop`, `bounded` | `loop bounded n { } else { }` | repeats; at most `n` passes, then the `else` block (9.3) |
 | `break`, `continue`, `return` | `return else E();` | leaves a loop, a pass, the function; `return else` fails |
 | `defer`, `with` | `with g = l.lock() { }` | a block that runs at every exit; a right for one block (8, 9.2) |
-| `lend`, `out` | `lend p to nic for .write`, `&out x` | memory for a device, space, guest or party (10.5); memory lent to be written first (7.3) |
+| `lend`, `out` | `lend p to nic for .write`, `&out x` | memory for a device, space or guest (10.5); memory lent to be written first (7.3) |
 | `as` | `x as u32` | the same value in another type, or refused (6.2) |
 | `at`, `from`, `after` | `-> &T from self` | the place in a layout (6.6); what a result borrows (7.3); the order of locks (11.2) |
 | `true`, `false` | `let on = true;` | the two values of `bool` |
@@ -1206,18 +1206,24 @@ pub fn pages.split(self: own[pages], count: usize) -> (left: own[pages], right: 
 
 ### 10.5 Loans
 
-`lend x to y for r` gives memory to someone else for a time. `x` is an owner of whole pages, `own[pages]` or `own[T,
+`lend x to y for r` gives memory to someone else for a time, in its place: it never copies. `x` is an owner of whole pages, `own[pages]` or `own[T,
 pages]` [`not-page-memory`]; it moves into the loan. The value has the type `lent[T, Y, r]` and is linear. A device
 `own[device[L]]` whose registers fill whole pages is lent to a space or guest in the same way: who runs there drives it.
 
 ```gabbro
 use std.pages;
 
-declare printer: party(level: .public);
-declare scanner: party(level: .public);
+layout Port { go: register[u32, .starts] at 0; }
+
+interface Office {
+    declare printer: device[Port];
+    declare scanner: device[Port];
+}
+
+declare office: platform[Office];
 
 fn print(p: own[pages]) -> own[pages] else Quarantined {
-    let loan = lend p to printer for .read else refused { return refused.value; }
+    let loan = lend p to office.printer for .read else refused { return refused.value; }
     look_at(&loan);
     return loan.take_back()?;
 }
@@ -1225,13 +1231,13 @@ fn print(p: own[pages]) -> own[pages] else Quarantined {
 fn look_at(p: &pages) { }
 
 fn use_what_is_lent(p: own[pages]) -> own[pages] else Quarantined {
-    let loan = lend p to printer for .read else refused { return refused.value; }
+    let loan = lend p to office.printer for .read else refused { return refused.value; }
     look_at(&p); // refused [used-after-move]: p is the loan now
     return loan.take_back()?;
 }
 
 fn write_what_is_read(p: own[pages]) -> own[pages] else Quarantined {
-    let mut loan = lend p to printer for .read else refused { return refused.value; }
+    let mut loan = lend p to office.printer for .read else refused { return refused.value; }
     fill(&mut loan); // refused [type-mismatch]: the printer still reads
     return loan.take_back()?;
 }
@@ -1239,15 +1245,15 @@ fn write_what_is_read(p: own[pages]) -> own[pages] else Quarantined {
 fn fill(p: &mut pages) { }
 
 fn forget(p: own[pages]) {
-    let loan = lend p to printer for .read else refused { return refused.value.free(); } // refused [value-leaked]
+    let loan = lend p to office.printer for .read else refused { return refused.value.free(); } // refused [value-leaked]
 }
 
 fn mix_up(p: own[pages]) -> own[pages] else Quarantined {
-    let loan = lend p to printer for .read else refused { return refused.value; }
+    let loan = lend p to office.printer for .read else refused { return refused.value; }
     return scanned(loan)?; // refused [type-mismatch]: a loan names its holder
 }
 
-fn scanned(loan: lent[pages, scanner, .read]) -> own[pages] else Quarantined { return loan.take_back()?; }
+fn scanned(loan: lent[pages, office.scanner, .read]) -> own[pages] else Quarantined { return loan.take_back()?; }
 ```
 
 | `y` | `Y` | Meaning |
@@ -1255,7 +1261,6 @@ fn scanned(loan: lent[pages, scanner, .read]) -> own[pages] else Quarantined { r
 | a device or accelerator | its name, declared or local (section 17.1) | the device may access the memory (sections 17.2, 19.4) |
 | `s[a]` for a space `s` | `space` | the memory is mapped at address `a` (section 16.2) |
 | `g[a]` for a guest `g` | `guest` | the guest sees it at `a` (section 18.1) |
-| a party | its name | another program or the host sees it (section 12.2) |
 
 | `r` | The holder may | The program meanwhile |
 |---|---|---|
@@ -1304,14 +1309,15 @@ that no type reaches, addresses in its registers, in descriptors, in its own mem
 |---|---|---|---|
 | a space, a guest | the translation of the processors | every processor that ran it | addresses that fault, or reach what is lent to the same holder |
 | a device or accelerator behind a translation unit, also one that translates by a space | the unit | the unit | the same |
-| a device that no unit stands before (17.1); the system below a hosted program, another program there, a device reached through one | nothing | nobody | everything he ever got |
+| a device or accelerator that a hosted program reaches through its system | the system, where its description promises `.lend_in_place(y)` | the system | the same |
+| a device that no unit stands before (17.1), a party, the system itself | nothing | - | everything he ever got |
 
-1. *Who cannot be stopped gets no memory of the program.* A holder of the last row works in a second memory, which never
-   serves anyone else: `lend` copies there what he may read, `take_back` and a narrower right copy back what he may have
-   written, and then nobody looks at what he still does there. So `own[T, pages]` means in every program that nobody
-   else reaches the memory. While such a loan for `.watched` or `.shared` lives, `&loan` is the second memory. For a
-   device it is set aside by the platform; for the others both operations have `allocate` in their `uses`, and a
-   `take_back` that finds no pages is `Quarantined`.
+1. *Who cannot be stopped gets no memory of the program*, so `own[T, pages]` means in every program that nobody else
+   reaches the memory. A `lend` to a holder of the last row could only copy, and it is refused: every `lend` to a device
+   rests on the capability `.lend_in_place(y)` [`capability-missing`]. Such a holder has memory of his own for the whole
+   run, his *room*. `loans.room::[y](n)` gives pages of it as a loan for `.shared`; the program copies in and out by
+   `shared.copy_in` and `copy_out`, whose cost is written there. The loan has no `take_back`; its `free` gives the pages
+   back to the room, and nobody else ever gets them.
 2. *One place is under one value.* What is lent is reached in no other way: a table gives out no entry of a loan
    (section 16.2).
 3. *Taking away can fail.* What takes a right from a holder outside, or a part of it, returns when he has confirmed,
@@ -1319,10 +1325,52 @@ that no type reaches, addresses in its registers, in descriptors, in its own mem
 4. *A number is no address.* Which registers of a device and which arguments of the system or the firmware are addresses
    says the platform (sections 12.5, 17.1), and there the program has a loan or a `device_address`.
 
+A driver for both kinds of boards asks. The other branch is no part of the image:
+
+```gabbro
+use std.loans, std.pages, std.shared;
+
+layout Sender {
+    buffer: register[device_address[wire_board.sender, .read, 2048], .write] at 0x00;
+    go: register[u32, .starts] at 0x08;
+}
+
+interface WireBoard { declare sender: device[Sender]; }
+
+declare wire_board: platform[WireBoard];
+
+when target.has(.lend_in_place(wire_board.sender)) {
+    type Outgoing = lent[pages, wire_board.sender, .read];
+
+    fn outgoing(p: own[pages]) -> Outgoing else Failed {
+        return lend p to wire_board.sender for .read else refused {
+            refused.value.free();
+            return else Failed();
+        }
+    }
+} else {
+    type Outgoing = lent[pages, wire_board.sender, .shared];
+
+    fn outgoing(p: own[pages]) -> Outgoing else Failed {
+        defer { p.free(); }
+        let mut copy = loans.room::[wire_board.sender](p.count)?;
+        shared.copy_out(p.bytes(), copy.bytes_mut());
+        return copy;
+    }
+}
+
+fn send(p: own[pages]) -> Outgoing else Failed {
+    let loan = outgoing(p)?;
+    wire_board.sender.buffer.write(loan.address(0, 2048));
+    wire_board.sender.go.start(1);
+    return loan;
+}
+```
+
 **One rule for waiting and cost.** `lend`, `take_back`, `free`, `split` and `allow` of a loan and `finish` of a batch
 take at most `1600 + 240 * p + 16 * b + 400 * c` steps for `n` bytes. `p` is the number of pages, `n / pages.size()`
-rounded up. `b` is `n` where the holder has a second memory or caches are maintained, which is for a device or party
-without `.device_coherent` and for `.execute`; else 0. `c` is `cpu.count()` where every processor has to confirm: where
+rounded up. `b` is `n` where caches are maintained, which is for a device without `.device_coherent` and for `.execute`;
+else 0. `c` is `cpu.count()` where every processor has to confirm: where
 a space or guest loses a right or `split` cuts a large page of one, and at a `lend` for `.execute`; else 0. Exactly
 where `c` is not 0 the operation has `wait processors` in its `uses`. A batch counts `c` once.
 
@@ -1364,6 +1412,9 @@ pub fn batch_of.add(self: &mut Self, loan: lent[T, Y, R]) requires self.count < 
     ensures self.count == old(self.count) + 1;
 @field pub fn batch_of.count(self: &Self) -> usize;
 pub fn batch_of.finish(self: Self) -> returned[N, T];
+/// Pages that `Y` has for the whole run, for a holder that nothing stops; all zero, or what he left there.
+@fresh pub fn room[Y: holder](count: usize) -> lent[pages, Y, .shared] else OutOfMemory
+    requires count > 0 ensures result.len == count * pages.size() uses allocate costs 1600 + 240 * count;
 ```
 
 ### 10.6 Durable memory
@@ -2101,7 +2152,7 @@ Sealed messages and the verdicts of `verify` and `open` are public.
 
 | Declared with | Operation | It lowers |
 |---|---|---|
-| `through: c` | `c.reveal(v)`, on a channel; `y.reveal(pages)`, a `lend` for `.read` to a device or party `y` that gives the loan without the label | what goes to one receiver; a plain `lend` of labelled memory is refused [`flow-forbidden`] |
+| `through: c` | `c.reveal(v)`, on a channel; `y.reveal(pages)`, a `lend` for `.read` to a device `y` that gives the loan without the label | what goes to one receiver; a plain `lend` of labelled memory is refused [`flow-forbidden`] |
 | `times: n` | `r.open(v) -> bool else Spent` | one bit on which the program itself branches, such as whether a tag fits; at most `n` since the start, and behind a barrier, so no mispredicted path sees it earlier |
 | `values: n` | `r.publish(v) -> T else Spent` | a value that is public by its construction, such as a ciphertext that the program computes itself; at most `n` |
 | `loss: n` | `r.noisy(v, scale: s)` | a statistic: noise of the distribution of Laplace is added. One person changes `v` by no more than the width `w` of its range, so one call loses `w / s`; all calls, and all declarations over one source, lose at most `n` thousandths (differential privacy) |
@@ -3274,7 +3325,7 @@ of each, `transfers:`, and a declaration without it is refused [`declaration-arg
 |---|---|---|
 | `.none` | it never accesses memory; a `device_address` in its layout is refused [`device-unconfined`] | `confined`, to nothing |
 | `.translated` | a unit translates every address it uses, also one that a driver took for a number | `confined`, by the unit |
-| `.within(pages: n, layouts: [Dma, Descriptor])` | no unit; it takes addresses only from the fields for them in these layouts, in its registers and in memory lent to it for `.shared`. It gets `n` pages for the whole run, its second memory (section 10.5) | `confined`, to these pages |
+| `.within(pages: n, layouts: [Dma, Descriptor])` | no unit; it takes addresses only from the fields for them in these layouts, in its registers and in memory lent to it for `.shared`. It has `n` pages for the whole run, its room (section 10.5) | `confined`, to these pages |
 
 A device `.within` has one of its `layouts`, and what is lent to it for `.shared` is written through no other, neither
 as bytes nor as numbers [`device-unconfined`]. So a layout that hides an address in a number is refused where no unit
@@ -4745,9 +4796,9 @@ no other instruction depends on it; the checker reads it, the compiler erases it
 | `space`, `iommu`; `interrupts`, `timer`, `power`, `counters`, `debug` | the translation engine of libAB with `grant` and `revoke`; its device programs | library, entries X6 |
 | device registers; a question with `start:` | `load` and `store` of a shared window; one question open at a time | core; the two fences of section 17.2 X13, whole stores X18 |
 | `r.open(v)`, `r.publish(v)` | a counter compared with `times`, `ctEq r v 1`, `fence`, `declare reveal C N`; for each bit of `v`, `N` the bits of all `values` | core |
-| `y.reveal(x)` for a device or party `y` | `grant`, `share` with the mark `released` | X20 |
-| `lend`, `take_back`, `batch` | `grant`, `revoke`, `quarantine`; a batch is one `revoke` per cell, whose invalidation the compiler joins | core; a device or party on a target without `.device_coherent` X13, until then refused there [`not-in-model`] |
-| `lend` to a holder that nobody can stop; `transfers: .none`, `.within` | `load` and `store` into cells of its own, which are granted once and never freed; the row `confined` for the pages named there | core |
+| `y.reveal(x)` for a device `y` | `grant`, `share` with the mark `released` | X20 |
+| `lend`, `take_back`, `batch` | `grant`, `revoke`, `quarantine`; a batch is one `revoke` per cell, whose invalidation the compiler joins | core; a device on a target without `.device_coherent` X13, until then refused there [`not-in-model`] |
+| `loans.room`; `transfers: .none`, `.within` | `load` and `store` of cells that are granted to the holder once and never freed; the row `confined` for the pages named there | core |
 | `matrix.rows`, `columns`, `inner` | a constant of the family | core |
 | message lines | a word the device writes, delivered as an interrupt | library, over X6 |
 | `on arrival` other than the kernel's | machine modes | X14 |
@@ -5200,6 +5251,7 @@ catalogue in `core/Core/Trusted/Platform/Hardware.lean`; it is selected by `need
 | `.fixed_frequency` | promise | the clock frequency is fixed (section 13.1); a part of `dataIndependent` |
 | `.speculation_barrier`, `.speculation_follows_code`, `.buffer_sampling_off` | promise | rows of the same names |
 | `.time_flush` | promise | `timingFlush` |
+| `.lend_in_place(y)` | promise | `confined`, for the device or accelerator `y`: a unit stands before it (`transfers: .translated`), or the contract of the system says that it takes the right back. Every `lend` to a device selects it; one found at run time has it (17.1) |
 | `.device_coherent`, `.translation_flush` | promise | `dmaCoherent`, `iommuFlush` |
 | `.message_ordered`, `.interrupts_delivered` | promise | `messageOrdered`: a message comes after the earlier stores of its device (17.2); `lineDelivered`, selected by an entry `on interrupt` (16.3) |
 | `.persist_atomic` | promise | `persistAtomic` |
@@ -5225,6 +5277,8 @@ There is no assembly in Gabbro and no intrinsic of a compiler. These tasks have 
 - *New microcode for a running processor*: the rows are facts about one state of it. *Atomic accesses of another width
   to the same place* (section 11.3): a lock exchanges its whole word. *Stores past the caches* are the compiler's.
 - *Names of machines*: `std.sockets` takes addresses. A program asks a name server of its choice by `Packets`.
+- *Transfers without a copy to a device that no translation unit stands before*, and to a system or program below or
+  beside a hosted one: nothing could end the loan. They have a room of their own (section 10.5).
 - *Other programs, kinds and times of files, calendars, certificates of web servers*: `std` has nothing for them. A
   program declares the calls (section 12.5), and writes the rest, such as RSA and the curves of NIST, in Gabbro.
 - *Floats on labelled values*; *SHA-384*, and so the suites of TLS that need it: `std.crypto` has SHA-256.
@@ -5314,7 +5368,7 @@ the error; for a generic instance or a derived form also the chain of spans from
 | `unknown-attribute` | an attribute that does not exist |
 | `attribute-impossible` | an attribute that the compiler cannot honour here |
 | `when-not-constant` | a `when` condition that needs a run-time value |
-| `capability-missing` | use of an ability that the target or the enclosing condition does not provide |
+| `capability-missing` | use of an ability that the target or the enclosing condition does not provide, such as a `lend` that would have to copy |
 | `role-unfilled` | a role of an interface that the platform description leaves out, fills twice or fills with another type |
 | `platform-fact-outside` | an address, port or line number outside a platform description |
 | `not-in-model` | a form whose core extension does not exist |
@@ -5354,7 +5408,7 @@ the error; for a generic instance or a derived form also the chain of spans from
 | `value-leaked` | a linear value that a path does not consume |
 | `wrong-pool` | a slot or handle used with another pool |
 | `memory-kind` | a memory kind that the pages or the target cannot have |
-| `not-page-memory` | memory offered to a device, guest or party that is not whole pages |
+| `not-page-memory` | memory offered to a device, space or guest that is not whole pages |
 | `instance-limit` | more or deeper generic instances than declared |
 | `implementation-twice` | two implementations of an interface for one type |
 | `no-measure` | a loop or recursion without a decreasing measure or bound |
