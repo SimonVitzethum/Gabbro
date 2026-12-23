@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.AB.Several.Track
+public import Core.Trusted.Proofs.AB.Several.Beside.Track
 public import Core.Trusted.Proofs.Ref.Given
 public import Core.Trusted.Proofs.Ref.Satisfiable.Base
 

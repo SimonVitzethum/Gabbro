@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.AB.Several.Life
+public import Core.Trusted.Proofs.AB.Several.Memory.Life
 public import Core.Trusted.Proofs.Ref.RaceSteps
 
 /-
@@ -26,6 +26,12 @@ def _root_.Gabbro.Core.Ref.Step.On (l : Nat) : Step → Prop
 def _root_.Gabbro.Core.Ref.Step.Alters (l : Nat) : Step → Prop
   | .access _ _ ev _ _ => ev.loc = l ∧ ev.kind.writes = true
   | .alloc _ b m .. => b ≤ l ∧ l < b + m
+  | _ => False
+
+/-- The step is a plain access or makes a cell. -/
+def _root_.Gabbro.Core.Ref.Step.Sharp : Step → Prop
+  | .access _ _ ev _ _ => ev.order = .na
+  | .alloc .. => True
   | _ => False
 
 variable {dom : Ctx → Domain} {run : Run} {i j n b m l : Nat} {cell : Cell} {st st' : Step}
@@ -96,11 +102,11 @@ theorem used_before {c c' d d' shp : Nat} {v v' : Cap} {ev : Event} {au : Option
   · rw [h]; rfl
   · rw [hj]; rfl
 
-/-- The steps that concern one word are ordered as they come, where one of them changes it. -/
+/-- The steps that concern one word are ordered as they come, where one of them changes it and one is sharp. -/
 theorem ordered (hN : ∀ (i : Nat) c v ev au d, run[i]? = some (.access c v ev au d) →
-    ev.order = .na ∧ ev.ctx = c) (hij : i < j)
+    ev.ctx = c) (hij : i < j)
     (hi : run[i]? = some st) (hj : run[j]? = some st') (h1 : st.On l) (h2 : st'.On l)
-    (h3 : st.Alters l ∨ st'.Alters l) : StepHb run i j := by
+    (h0 : st.Sharp ∨ st'.Sharp) (h3 : st.Alters l ∨ st'.Alters l) : StepHb run i j := by
   have hn := Nat.le_of_lt (List.getElem?_eq_some_iff.mp hj).1
   cases st with
   | access c v ev au d =>
@@ -115,10 +121,10 @@ theorem ordered (hN : ∀ (i : Nat) c v ev au d, run[i]? = some (.access c v ev 
     | access c' v' ev' au' d' =>
       by_cases hc : c = c'
       · exact .po hij hi hj hc rfl rfl
-      · obtain ⟨h7, h8⟩ := hN i _ _ _ _ _ hi
+      · have plain : ∀ {o : Order}, o = .na → o.atomic = false := fun h => by rw [h]; rfl
         refine Classical.byContradiction fun hn => hR i j (.inl ⟨_, _, _, _, _, _, _, _, _, _, hi, hj,
-          ⟨h2.symm, fun h => hc ?_, h3.imp And.right And.right⟩, .inl (by rw [h7]; rfl), hn, fun h => ?_⟩)
-        · rw [← h8, h, (hN j _ _ _ _ _ hj).2]
+          ⟨h2.symm, fun h => hc ?_, h3.imp And.right And.right⟩, h0.imp plain plain, hn, fun h => ?_⟩)
+        · rw [← hN i _ _ _ _ _ hi, h, hN j _ _ _ _ _ hj]
         · exact absurd (stepHb_lt h) (Nat.not_lt.mpr (Nat.le_of_lt hij))
     | alloc =>
       obtain ⟨f, c₁, v₁, d₁, shp₁, h7, h8, h9, h10, h11, h12⟩ := over hT hS h4 hl h5 h6 hj h2.1 h2.2 (Nat.le_of_lt hij)

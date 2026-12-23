@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.AB.Several.Track
+public import Core.Trusted.Proofs.AB.Several.Beside.Track
 
 /-
   Locks and tickets of A beside an execution of B with several contexts (`Locks`): who holds a lock, who waits for it

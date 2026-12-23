@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.AB.Several.Words
+public import Core.Trusted.Proofs.AB.Several.Memory.Words
 public import Core.Trusted.Machine
 
 /-
@@ -139,10 +139,11 @@ theorem Even.pace (L : Even x n s) {st : Step} (h : st.Paces) : Even x n (st.app
 
 /-- What A asks of a step of a lock, that a write stores the value of its event, and that a cell is counted alike. -/
 def StepFits (s : State) : Step → Ev → Prop
-  | .access _ _ ev _ _, .access _ ev' _ _ => ev.kind.writes = true → ev.value = ev'.value
+  | .access _ _ ev _ _, .access _ ev' _ _ => ev.kind.writes = true → ev.order = .na → ev.value = ev'.value
   | .lockWait c l, _ => s.ticket c l = none
   | .lockAcquire c l _, _ => s.ticket c l = some (s.serving l)
-  | .alloc _ b .., .alloc _ _ _ g .. => g = (s.cells b).elim 0 fun c => c.gen + 1
+  | .alloc _ b _ _ k _ _ _ ex _, .alloc _ _ _ g _ _ k' .. =>
+      g = ((s.cells b).elim 0 fun c => c.gen + 1) ∧ (k = .key → ex = false → k' = .key)
   | _, _ => True
 
 /-- A new cell. -/
@@ -177,7 +178,8 @@ theorem Even.alloc (L : Even x n s) {c b m lb pu d d' g o shp : Nat} {k : Kind} 
     rw [L.fresh]; rfl
   · show s.shapeLab ||| shp = _
     rw [Execution.shapeAt, he, L.shape]; rfl
-  · show Ev.Sets l (if s.keeps c b m lb k ex = false ∧ b ≤ l ∧ l < b + m then 0 else s.word l) _ ∨ _
+  · refine .inr ?_
+    show Ev.Sets l (if s.keeps c b m lb k ex = false ∧ b ≤ l ∧ l < b + m then 0 else s.word l) _ ∨ _
     by_cases hl : b ≤ l ∧ l < b + m
     · refine .inl ⟨hl, ?_⟩
       rw [if_pos ⟨hk, hl⟩]
@@ -230,8 +232,8 @@ theorem Even.does (L : Even x n s) {st : Step} {e : Ev} (he : x.event n = some e
     · show Words x (n + 1) (if ev.kind.writes = true then upd s.word ev.loc ev.value else s.word)
       split
       · rename_i hk
-        rw [← h4, hf hk]
-        exact L.words.put he (by rw [h3]; exact hk)
+        rw [← h4]
+        exact L.words.put he (by rw [h3]; exact hk) fun ho => hf hk (h5.symm.trans ho)
       · rename_i hk
         exact L.words.keep he fun l v h => hk (by rw [← h3]; exact h.1)
   | lockWait c l =>
@@ -255,10 +257,10 @@ theorem Even.does (L : Even x n s) {st : Step} {e : Ev} (he : x.event n = some e
   | grant =>
     exact L.keep he hp trivial rfl rfl rfl L.fresh (same _ (by rw [Execution.shapeAt, he])) rfl rfl
       (L.words.keep he fun _ _ h => h.elim) (L.locks.keep he nofun nofun nofun)
-  | share =>
+  | share | lend =>
     exact L.keep he hp trivial rfl rfl rfl L.fresh (same _ (by rw [Execution.shapeAt, he])) rfl rfl
       (L.words.keep he fun _ _ h => h.elim) (L.locks.keep he nofun nofun nofun)
-  | alloc => exact L.alloc he hf
+  | alloc => exact L.alloc he hf.1
   | free => exact L.free he
   | spawn c c' d =>
     have hk := record_keep he hp (by rintro _ _ _ _ ⟨_, _, _, _, _, _, _, h⟩; cases h)

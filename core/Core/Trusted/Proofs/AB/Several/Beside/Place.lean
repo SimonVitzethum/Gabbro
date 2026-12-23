@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.AB.Several.Even
+public import Core.Trusted.Proofs.AB.Several.Beside.Even
 
 /-
   What an instruction reads of the cells beside an execution of B with several contexts: the label of a cell is the same
@@ -100,7 +100,7 @@ theorem Even.neat (E : Even x n s) (N : Neat x n) {st : Step} {e : Ev} (he : x.e
   · rintro b m g lb ⟨_, _, _, _, _, _, _, rfl⟩
     cases h
     rw [E.count]
-    exact hf
+    exact hf.1
   · rintro hd ⟨_, _, _, rfl⟩
     cases h with
     | @free c d d' shp via =>
