@@ -68,8 +68,8 @@ pub fn Receiver.receive_all[C: Consumer](self: &mut Receiver, consumer: &mut C) 
     {
         let n = self.next;
         let fresh = pages.allocate_unwritten(1) else { break; }
-        let loan = lend fresh to board.nic for .write else e {
-            e.value.free();
+        let loan = lend fresh to board.nic for .write else {
+            fresh.free();
             break;
         }
         lengths[count] = self.ring[n].length.load(.relaxed) as usize;

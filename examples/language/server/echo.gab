@@ -15,16 +15,16 @@ fn main() on start(domain: app, endless: true) {
         listener.close();
         return;
     }
-    let watch = attend.start(attendant) else refused {
-        refused.arguments.attendant.close();
+    let watch = attend.start(attendant) else {
+        attendant.close();
         listener.close();
         return;
     }
     watch.detach();
     loop {
         let connection = listener.accept(until: time.within(time.seconds(60))) else { continue; }
-        let peer = echo.spawn(crew, connection) else refused {
-            refused.arguments.connection.close();
+        let peer = echo.spawn(crew, connection) else {
+            connection.close();
             continue;
         }
         peer.detach();
