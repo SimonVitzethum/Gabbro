@@ -157,8 +157,8 @@ theorem Prog.Ok.code_worker (hp : p.Ok) (hc : p.crew ≠ []) {i : Nat} {b : Body
   exact layout_at gs _ (forms_uniform hp h3 h4) i g h5 j x (by rw [h6]; exact h)
 
 /-- The machine takes a thread that begins at the code of a context for one of that context. -/
-theorem Prog.Ok.ctxOf_started (hp : p.Ok) {i : Nat} (hi : i < p.crew.length) :
-    srules.ctxOf p.text (entriesOfText p.text) (p.code.mainImage.length + workerRoom * i) =
+theorem Prog.Ok.ctxOf_started (hp : p.Ok) {i : Nat} (hi : i < p.crew.length) (n : Nat) :
+    srules.ctxOf p.text (familiesOfText p.text) (p.code.mainImage.length + workerRoom * i, n) =
       some (p.firstStarted + i) := by
   obtain ⟨f, gs, h1, h2, -, h3, h4⟩ := hp.forms_crew fun hc => by rw [hc] at hi; exact Nat.not_lt_zero _ hi
   have hf := formStarts_fst template (p.crew.map fun b => (p.crewCode b).lines.map KLine.text)
@@ -195,7 +195,7 @@ theorem Prog.Ok.ctxOf_started (hp : p.Ok) {i : Nat} (hi : i < p.crew.length) :
   have hs : ∀ {j : Nat}, j < p.crew.length → ∃ l, p.starts[j]? = some l := fun hj =>
     ⟨_, List.getElem?_eq_getElem (p.starts_length ▸ hj)⟩
   obtain ⟨l, hl⟩ := hs hi
-  rw [S.Rules.ctxOf, srules_forms, srules_template, p.entries_crew, find_only (x := (p.firstStarted + i, l))]
+  rw [S.Rules.ctxOf, srules_forms, srules_template, p.families_crew, find_only (x := (p.firstStarted + i, l, 1))]
   · rfl
   · refine List.mem_map.mpr ⟨(l, p.firstStarted + i), ?_, rfl⟩
     exact List.mk_add_mem_zipIdx_iff_getElem?.mpr hl

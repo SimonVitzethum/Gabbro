@@ -336,30 +336,13 @@ theorem Body.started_on (b : Body) : b.started ≠ [] → Thin.contexts.on = tru
     · exact (by assumption : Form.on .start = true)
     · exact absurd rfl h
 
-/-- In a text whose families have one context each, every context stands for itself. -/
-theorem headOfText_ones {t : String} (h : ∀ f ∈ familiesOfText t, f.2.2 = 1) (c : Ctx) : headOfText t c = c := by
-  rw [headOfText]
-  cases hf : (familiesOfText t).find? fun f => decide (f.1 ≤ c ∧ c < f.1 + f.2.2) with
-  | none => rfl
-  | some f =>
-    have h1 : f.1 ≤ c ∧ c < f.1 + f.2.2 := by
-      simpa only [decide_eq_true_eq] using List.find?_some hf
-    rw [h f (List.mem_of_find?_eq_some hf)] at h1
-    exact Nat.le_antisymm h1.1 (Nat.le_of_lt_succ h1.2)
-
-/-- Each family of the text of a program has one context. -/
-theorem Prog.families_one : ∀ f ∈ familiesOfText p.text, f.2.2 = 1 := by
-  intro f hf
-  obtain ⟨d, hd, hc⟩ := List.mem_filterMap.mp hf
-  rw [show p.text = coreText (headerWith _ _ _ _ _) p.whole from rfl, declLines_core] at hd
-  obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hd
-  have hs := shape_with hx
-  generalize x.toDecl = d at hs hc
-  cases d with
-  | entry c' l' n => cases hc; exact hs.1
-  | _ => cases hc
-
-theorem Prog.head_self (p : Prog) (c : Ctx) : headOfText p.text c = c := headOfText_ones p.families_one c
+/-- Each context stands for itself in the text of a program. -/
+theorem Prog.head_self (p : Prog) (c : Ctx) : headOfText p.text c = c :=
+  Headed.head_self (limit := p.limit) (parties := p.parties.length) (questions := p.questionNumbers)
+    (links := p.links.map fun l => p.partyNumber l.party) (es := p.entries (p.headAt 0).length) (fun d hd => by
+      rw [show p.text = coreText (headerWith _ _ _ _ _) p.whole from rfl, declLines_core] at hd
+      obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hd
+      exact shape_with hx) c
 
 /-- The entry a text without a line for the context gives it: its first instruction. -/
 theorem entry_none {t : String} {c : Ctx} (h : (entriesOfText t).find? (fun e => e.1 == headOfText t c) = none) :

@@ -17,26 +17,24 @@ open Gabbro.Core.Ref Gabbro.Core
 
 variable {p : Prog}
 
-/-- The context and the line of an entry line. -/
-def entryOf : DeclLine → Option (Nat × Nat)
-  | .entry c l _ => some (c, l)
+/-- The family of an entry line: its first context, its line and its number. -/
+def entryOf : DeclLine → Option (Nat × Nat × Nat)
+  | .entry c l n => some (c, l, n)
   | _ => none
 
-theorem entries_eq (t : String) : entriesOfText t = (declLines t).filterMap entryOf := by
-  rw [entriesOfText, familiesOfText, List.map_filterMap]
-  exact congrArg (List.filterMap · _) (funext fun d => by cases d <;> rfl)
+theorem families_eq (t : String) : familiesOfText t = (declLines t).filterMap entryOf := rfl
 
 theorem crewLines_entries (hon : Thin.contexts.on = true) (links questions : List Nat) : ∀ (es : List Nat) (c : Nat),
-    ((crewLines links questions c es).map HLine.toDecl).filterMap entryOf = (es.zipIdx c).map fun x => (x.2, x.1)
+    ((crewLines links questions c es).map HLine.toDecl).filterMap entryOf = (es.zipIdx c).map fun x => (x.2, x.1, 1)
   | [], _ => rfl
   | l :: es, c => by
     have h : entryLine c l = [.more (.entry c l) hon] := dif_pos hon
     rw [crewLines, h, List.map_append, List.filterMap_append, crewLines_entries hon links questions es (c + 1)]
     rfl
 
-/-- **The entries the text of a program names**: the contexts it starts, at the first line of the code of each. -/
-theorem Prog.entries_crew (p : Prog) :
-    entriesOfText p.text = (p.starts.zipIdx p.firstStarted).map fun x => (x.2, x.1) := by
+/-- **The families the text of a program names**: the contexts it starts, at the first line of the code of each. -/
+theorem Prog.families_crew (p : Prog) :
+    familiesOfText p.text = (p.starts.zipIdx p.firstStarted).map fun x => (x.2, x.1, 1) := by
   have h0 : ∀ {limit parties : Nat} {links questions : List Nat},
       ((headerLines limit parties links questions).map HLine.toDecl).filterMap entryOf = [] := by
     intro limit parties links questions
@@ -48,7 +46,7 @@ theorem Prog.entries_crew (p : Prog) :
     cases d with
     | entry c l n => cases h1.2.2.symm.trans List.getElem?_nil
     | _ => rfl
-  rw [entries_eq, show p.text = coreText p.headLines p.whole from rfl, p.headLines_eq, declLines_core, headerWith,
+  rw [families_eq, show p.text = coreText p.headLines p.whole from rfl, p.headLines_eq, declLines_core, headerWith,
     List.map_append, List.filterMap_append, h0, List.nil_append]
   by_cases hc : p.crew = []
   · have h1 : p.starts = [] := List.length_eq_zero_iff.mp (by rw [p.starts_length, hc]; rfl)
@@ -57,6 +55,11 @@ theorem Prog.entries_crew (p : Prog) :
   · refine crewLines_entries (Body.started_on p.body fun h => hc ?_) _ _ _ _
     rw [Prog.crew, h]
     rfl
+
+theorem Prog.entries_crew (p : Prog) :
+    entriesOfText p.text = (p.starts.zipIdx p.firstStarted).map fun x => (x.2, x.1) := by
+  rw [entriesOfText, p.families_crew, List.map_map]
+  rfl
 
 /-- The pieces of a text whose lines are `a` and those of `bs`, cut before each of `bs`. -/
 def formPieces : List (List Char) → List (List (List Char)) → List String
