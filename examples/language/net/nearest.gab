@@ -9,7 +9,7 @@ layout Reply { value: u64 at 0; }
 declare app: domain(level: .public, memory: 1 << 20);
 declare near_store: party(level: .public);
 declare ask_near: question[Query, Reply] to near_store;
-declare crew: workers(domain: app, count: 2, stack: 16384, tasks: 256);
+declare crew: workers(domain: app, tasks: 256);
 
 static way: Datagrams = Datagrams(to: Address(host: sockets.HERE, port: 7003), sending: spin_locked.new(.none),
     receiving: locked.new(.none));
