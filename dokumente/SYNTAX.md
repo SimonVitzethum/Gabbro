@@ -2884,7 +2884,8 @@ handlers and faults have stacks beside it (section 16.3).
 Such workers take ready tasks from queues as in 11.7, one for each worker. A wait for an accelerator, a question, an
 atomic or a lock in a task frees the worker; a host call that waits holds it. So `std.sockets` never waits in a call of
 its own when one worker of the program has an open `ready.Attendant`: this worker asks the system for all connections at
-once and wakes the tasks that wait for them, and a thousand idle peers cost no worker, as in
+once and wakes the tasks that wait for them. A thousand idle peers cost no worker and no work: the system keeps the list
+and tells only what is ready, and a wait costs two calls to enter it and to leave, as in
 [server/echo.gab](../examples/language/server/echo.gab).
 
 ```gabbro
@@ -4119,6 +4120,7 @@ pub fn Running.ask_to_stop(self: &Running);
 pub fn Running.stop(self: &Running);  // Where it stands
 pub union Ending { code(u32); stopped(u32); }
 // std/linux/sockets.gab, signatures
+/// `{e}` tells it in words too.
 pub union SocketError { timeout(Timeout); closed; refused; unreachable; in_use; not_allowed; too_long;
     no_memory(OutOfMemory); other(host.Refused); }
 pub union Host { four(u32); six([16]u8); }

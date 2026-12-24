@@ -2,7 +2,7 @@
 // itself: each operation tries, and waits in linux/ready.gab until the socket is ready or the deadline has passed. So a
 // deadline holds for the whole operation, however slowly the other side sends.
 
-use std.linux.calls, std.linux.files, std.linux.ready, std.list.List;
+use std.linux.calls, std.linux.files, std.linux.ready, std.list.List, std.text.Part, std.text.Printed;
 
 pub union SocketError {
     timeout(Timeout);
@@ -15,6 +15,23 @@ pub union SocketError {
     too_long;
     no_memory(OutOfMemory);
     other(host.Refused);
+}
+
+/// For a message, `{e}`.
+implement Printed[2] for SocketError {
+    fn printed(self: &Self) -> [2]Part from self {
+        return match *self {
+            .timeout(_) => [.text("no answer in time"), .text("")];
+            .closed => [.text("the other side has closed"), .text("")];
+            .refused => [.text("nobody listens there"), .text("")];
+            .unreachable => [.text("no way there"), .text("")];
+            .in_use => [.text("the address is in use"), .text("")];
+            .not_allowed => [.text("not allowed"), .text("")];
+            .too_long => [.text("too long"), .text("")];
+            .no_memory(_) => [.text("out of memory"), .text("")];
+            .other(refused) => [.text("the system refuses with "), .number(refused.cause as u64)];
+        }
+    }
 }
 
 fn error_of(e: host.Refused) -> SocketError {
