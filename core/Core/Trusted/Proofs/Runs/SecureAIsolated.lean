@@ -77,6 +77,7 @@ namespace Gabbro.Core.Ref
   stableHw := true
   imageIntact := true
   noPartialReset := true
+  deviceReadsQuiet := true
   rsbSafe := aHw.rsbSafe
   bhiSafe := aHw.bhiSafe
   divStaleSafe := aHw.divStaleSafe

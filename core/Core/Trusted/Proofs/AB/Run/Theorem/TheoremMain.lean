@@ -41,7 +41,8 @@ theorem readX_executionOfFrom {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx â
   refine âŸ¨rfl, rfl, hR.wf, rfl, reading_runtime horig hg hcoh, reading_faults horig,
     reading_undRead hreg hreach (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (not_mem_undWrite_of_memorySafe
         hg.memorySafe) (fits_of_memorySafe hg.memorySafe),
-    reading_undWrite hreach, reading_undSet hreach, reading_undRegRead hreach,
+    fun i l v h => (reading_undWrite (not_mem_undWrite_of_memorySafe hg.memorySafe) i l v h).elim,
+    reading_undSet hreach, reading_undRegRead hreach,
     reading_aliasPage hreach,
     reading_copyOut hreg hreach (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (not_mem_undWrite_of_memorySafe
         hg.memorySafe) (fits_of_memorySafe hg.memorySafe),

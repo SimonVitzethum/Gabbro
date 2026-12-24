@@ -87,7 +87,7 @@ theorem outside_mild (hc : Calm decl hw) (h1 : ∀ c, decl.clearance c = 0) (h2 
   | resetDev d => exact (ff hc.reset hr.1).elim
   | allocFresh c b n lb kd pu d ly ex sh ct => exact (ff hc.zeroes hr.2.2.2.1).elim
   | undRead l => exact (ff hc.undeclared hr.1).elim
-  | undWrite l v => exact (ff hc.undeclared hr.1).elim
+  | undWrite l v => exact hr.1.elim (fun h => (ff hc.undeclared h).elim) fun h => (ff hc.quiet h.1).elim
   | copyOut l => exact (ff hc.resident hr.1).elim
   | aliasPage a b n => exact (ff hc.resident hr.1).elim
   | undRegRead c r v => exact (ff hc.undeclared hr.1).elim

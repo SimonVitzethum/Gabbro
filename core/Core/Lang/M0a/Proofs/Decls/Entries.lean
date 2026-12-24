@@ -48,7 +48,7 @@ theorem HeadFits_erfuellbar : HeadFits 100 1 [1, 1] [2] [30, 40] where
   parties_lt := by omega
   links_lt := by show 2 < _; omega
   length_lt := by
-    have h1 : (headerLines 100 1 [1, 1] [2]).length = 23 := rfl
+    have h1 : (headerLines 100 1 [1, 1] [2]).length = 24 := rfl
     have h2 : (crewLines ((List.range 2).map (· + 1)) [2] 2 [30, 40]).length ≤ 2 * 4 := by
       rw [crewLines_length]
       exact Nat.mul_le_mul_left 2 (by
@@ -56,7 +56,7 @@ theorem HeadFits_erfuellbar : HeadFits 100 1 [1, 1] [2] [30, 40] where
         · exact Nat.le_refl 4
         · exact Nat.le_succ 3)
     rw [headerWith, List.length_append, h1]
-    exact Nat.lt_of_le_of_lt (Nat.add_le_add_left h2 23) (by show 31 < _; omega)
+    exact Nat.lt_of_le_of_lt (Nat.add_le_add_left h2 24) (by show 32 < _; omega)
   party := by
     intro p hp
     simp only [List.mem_cons, List.not_mem_nil, or_false, or_self] at hp

@@ -38,6 +38,7 @@ theorem final_step_recv {u v : CSys} {e : Option CEv} (hfin : CodeFinal declIso 
         rw [hpend] at hm
         cases hm
       · exact absurd ho.1 (by simp only [false_or, not_false_eq_true])
+      · exact ho.1.elim False.elim False.elim
       · exact ho.elim False.elim (fun h => False.elim h.2)
       · obtain ⟨-, hm, -⟩ := ho
         rw [hpend] at hm

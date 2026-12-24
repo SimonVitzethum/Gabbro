@@ -37,7 +37,7 @@ theorem ExecutionOfFrom.later (h : ExecutionOfFrom code hw outside device cleara
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23,
     h24, h25, h26, h27, h28, _⟩ := h
   refine ⟨L.img0.trans h1, L.ua0.trans h2, hwf, L.domain0.trans h4, L.runtime hwf h5, by simp only [L.ev]; exact h6,
-    by simp only [L.ev]; exact h7, by simp only [L.ev]; exact h8, by simp only [L.ev]; exact h9,
+    by simp only [L.ev]; exact h7, by simp only [DeviceWord, L.ev]; exact h8, by simp only [L.ev]; exact h9,
     by simp only [L.ev]; exact h10, by simp only [L.ev]; exact h11, by simp only [L.ev]; exact h12,
     by simp only [L.ev]; exact h13, by simp only [L.ev]; exact h14, by simp only [L.ev]; exact h15,
     by simp only [L.ev]; exact h16, by simp only [L.ev]; exact h17, by simp only [L.ev]; exact h18,
@@ -220,7 +220,7 @@ theorem CodeModel.execsB_pays (hx : M.execsB p h x) (hc : (M.decl p).outside c =
   obtain ⟨y, h11, L, h12, h13⟩ := ExecutionOfFrom.pays h1 hc hs hn
   refine ⟨y, ⟨h11, L.durRegion.trans h2, by simp only [L.ev]; exact h3, fun hf i d m hr hq => ?_,
     by simp only [L.ev]; exact h5, by simp only [L.ev]; exact h6, by simp only [L.ev]; exact h7,
-    by simp only [L.ev]; exact h8, by simp only [L.ev]; exact h9, by simp only [L.ev]; exact h10⟩, h12, h13⟩
+    by simp only [DeviceWord, L.ev]; exact h8, by simp only [L.ev]; exact h9, by simp only [L.ev]; exact h10⟩, h12, h13⟩
   have hr := L.ev.mp hr
   rw [L.recvCount (L.lt hr), L.askCount (L.lt hr)]
   exact h4 hf i d m hr hq
@@ -233,7 +233,7 @@ theorem CodeModel.execsBFrom_pays {t0 : Ctx → TCtl} {img ua0 : Nat → Nat} (h
   obtain ⟨y, h11, L, h12, h13⟩ := ExecutionOfFrom.pays h1 hc hs hn
   refine ⟨y, ⟨h11, L.durRegion.trans h2, h0, by simp only [L.ev]; exact h3, fun hf i d m hr hq => ?_,
     by simp only [L.ev]; exact h5, by simp only [L.ev]; exact h6, by simp only [L.ev]; exact h7,
-    by simp only [L.ev]; exact h8, by simp only [L.ev]; exact h9, by simp only [L.ev]; exact h10⟩, h12, h13⟩
+    by simp only [DeviceWord, L.ev]; exact h8, by simp only [L.ev]; exact h9, by simp only [L.ev]; exact h10⟩, h12, h13⟩
   have hr := L.ev.mp hr
   rw [L.recvCount (L.lt hr), L.askCount (L.lt hr)]
   exact h4 hf i d m hr hq

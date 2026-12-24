@@ -17,7 +17,8 @@ open Gabbro.Core.Ref
 /-- What the hardware or an undeclared party may do under the rows, as in `ExecutionOfFrom`. -/
 def Ev.Allowed (hw : Hw) (outside : Ctx → Bool) : Ev → Prop
   | .fault _ _ => hw.faults = true ∨ hw.stableHw = false
-  | .undRead l v | .undWrite l v => hw.noUndeclaredAccess = false ∧ l < 2 ^ 64 ∧ v < 2 ^ 64
+  | .undRead l v => hw.noUndeclaredAccess = false ∧ l < 2 ^ 64 ∧ v < 2 ^ 64
+  | .undWrite l v => l < 2 ^ 64 ∧ v < 2 ^ 64
   | .undRegRead _ _ v => hw.noUndeclaredAccess = false ∧ v < 2 ^ 64
   | .undSet c _ _ v _ npc => hw.noUndeclaredAccess = false ∧ outside c = false ∧ v < 2 ^ 64 ∧ npc < 2 ^ 64
   | .aliasPage vp ps sz => hw.residentPrivate = false ∧ vp ≠ ps ∧ 0 < sz ∧ vp + sz ≤ 2 ^ 64 ∧ ps + sz ≤ 2 ^ 64
@@ -120,6 +121,8 @@ structure ExecutionButTime (code : Code) (hw : Hw) (outside device : Ctx → Boo
   dom : x.domain0 = dom0
   runtime : Runtime x
   allowed : ∀ i e, x.event i = some e → e.Allowed hw outside
+  written : ∀ i l v, x.event i = some (.undWrite l v) →
+    hw.noUndeclaredAccess = false ∨ hw.deviceReadsQuiet = false ∧ DeviceWord x.event i l
   mca : hw.mca = true → x.MultiCopyAtomic outside
   drains : ∀ i l, x.event i = some (.drainDev l) → ∃ w h e, newestDevWriteAt x.event l w i h e
   lands : ∀ i h e v, x.event i = some (.drainDevTo h e v) → hw.dmaCoherent = false ∧
@@ -139,11 +142,12 @@ theorem ExecutionOfFrom.butTime {code : Code} {hw : Hw} {outside device : Ctx �
     ExecutionButTime code hw outside device clearance dom0 t0 img x := by
   obtain ⟨a1, -, a3, a4, a5, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, c1, c2, c3, -, c5, c6, c7, c8,
     d1, d2⟩ := h
-  refine ⟨a1, a3, a4, a5, fun i e he => ?_, c1, fun i l h => (c6 i l h).2, c7, fun c => ?_, d2⟩
+  refine ⟨a1, a3, a4, a5, fun i e he => ?_, fun i l v he => (b3 i l v he).1,
+    c1, fun i l h => (c6 i l h).2, c7, fun c => ?_, d2⟩
   · cases e with
     | fault l v => exact b1 _ _ _ he
     | undRead l v => exact b2 _ _ _ he
-    | undWrite l v => exact b3 _ _ _ he
+    | undWrite l v => exact (b3 _ _ _ he).2
     | undSet c pc r v h npc => exact b4 _ _ _ _ _ _ _ he
     | undRegRead c r v => exact b5 _ _ _ _ he
     | aliasPage vp ps sz => exact b6 _ _ _ _ he

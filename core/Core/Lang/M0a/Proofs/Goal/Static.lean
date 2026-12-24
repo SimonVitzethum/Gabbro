@@ -41,7 +41,7 @@ theorem accepts_headed {t : String} (h : accepts t = true) : ∃ a b c d e, Head
   exact ⟨_, _, _, _, _, hp.headed⟩
 
 theorem mem_named {i : Nat} (h : i = 3 ∨ i = 7 ∨ i = 9 ∨ i = 13 ∨ i = 18 ∨ i = 19 ∨ i = 21 ∨ i = 22 ∨ i = 24 ∨ i = 25 ∨
-    i = 26 ∨ i = 27 ∨ i = 31) : i ∈ rowsNamed ∨ i = 29 ∨ i = 30 := by
+    i = 26 ∨ i = 27 ∨ i = 31 ∨ i = 56) : i ∈ rowsNamed ∨ i = 29 ∨ i = 30 := by
   refine .inl ?_
   simp only [rowsNamed, List.mem_cons, List.not_mem_nil, or_false]
   exact h
@@ -81,7 +81,8 @@ theorem goal_strip : ∀ p, M.accepts p → (stripText? 0 p.toList).isSome := by
   rw [ha] at h
   exact (accepts_wellFormed h).2.2
 
-/-- The rows a text of the stage always selects: the conjuncts for rows 3, 7, 18, 19, 24 to 27, 29, 30 and 31. -/
+/-- The rows a text of the stage always selects: the conjuncts for rows 3, 7, 18, 19, 24 to 27, 29, 30 and
+    31, and row 56, which no conjunct names. -/
 theorem goal_row {i : Nat} (hi : i ∈ rowsNamed ∨ i = 29 ∨ i = 30) : ∀ p, M.accepts p → i ∈ M.rowsOf p := by
   intro p h
   rw [ha] at h

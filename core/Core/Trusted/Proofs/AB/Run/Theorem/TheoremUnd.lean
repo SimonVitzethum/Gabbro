@@ -159,7 +159,8 @@ theorem emitted_und_bounds {code : Code} {decl : Decl} {hw : Hw} :
     ∀ {u₀ es u}, ReachesBy (CStep code decl hw) u₀ es u → ∀ (i : Nat) (r : Step),
       (emitted CEv.emit es)[i]? = some r →
       (∀ l, r = Step.undRead l → hw.noUndeclaredAccess = false ∧ l < 2 ^ 64) ∧
-      (∀ l v, r = Step.undWrite l v → hw.noUndeclaredAccess = false ∧ l < 2 ^ 64 ∧ v < 2 ^ 64) ∧
+      (∀ l v, r = Step.undWrite l v → (hw.noUndeclaredAccess = false ∨ hw.deviceReadsQuiet = false) ∧
+        l < 2 ^ 64 ∧ v < 2 ^ 64) ∧
       (∀ c pc r' v cap npc, r = Step.undReg c pc r' v cap npc →
         hw.noUndeclaredAccess = false ∧ decl.outside c = false ∧ v < 2 ^ 64 ∧ npc < 2 ^ 64) ∧
       (∀ l, r = Step.copyOut l → hw.residentPrivate = false ∧ l < 2 ^ 64) ∧
@@ -244,7 +245,7 @@ theorem emitted_und_bounds {code : Code} {decl : Decl} {hw : Hw} :
           exact ⟨(fun _ h => by cases h; exact ho), fun _ _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ _ _ _ _ _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
             fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ _ _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ _ _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ _ _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true])⟩
         | undWrite l v =>
-          exact ⟨fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), (fun _ _ h => by cases h; exact ho),
+          exact ⟨fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), (fun _ _ h => by cases h; exact ⟨ho.1.imp_right And.left, ho.2⟩),
             fun _ _ _ _ _ _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
             fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ _ _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ _ _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ _ _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]), fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true])⟩
         | undReg c pc r' v cap npc =>
@@ -377,22 +378,14 @@ theorem reading_undRead {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
     exact ⟨(hb.1 l rfl).1, (hb.1 l rfl).2, hkw i l⟩
   | _ => rw [hr] at he; cases he
 
-/-- An undeclared write in the reading: hardware without the row, with the written value
-below `2 ^ 64`. -/
-theorem reading_undWrite {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
-    {es : List (Option CEv)} {u : CSys}
-    (hreach : ReachesBy (CStep code decl hw) ⟨State.empty dom dR, ctl₀, ua, []⟩ es u) :
-    ∀ i l v, (readX dom dR ua (emitted CEv.emit es)).event i = some (.undWrite l v) →
-      hw.noUndeclaredAccess = false ∧ l < 2 ^ 64 ∧ v < 2 ^ 64 := by
+/-- A run in which no word changes from outside every declaration has no such event in its reading. -/
+theorem reading_undWrite {dom : Ctx → Domain} {es : List (Option CEv)}
+    (huw : ∀ l v, .undWrite l v ∉ emitted CEv.emit es) :
+    ∀ i l v, (readX dom dR ua (emitted CEv.emit es)).event i ≠ some (.undWrite l v) := by
   intro i l v hi
   obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[i]? = _)
-  have hb := (emitted_und_bounds hreach i _ (List.getElem?_eq_getElem hk)).2.1
   cases hr : ((emitted CEv.emit es)[i] : Step) with
-  | undWrite l' v' =>
-    rw [hr] at he hb
-    simp only [readStep] at he
-    cases he
-    exact hb l v rfl
+  | undWrite l' v' => exact huw l' v' (hr ▸ List.getElem_mem hk)
   | _ => rw [hr] at he; cases he
 
 /-- An undeclared register setting in the reading: hardware without the row, the context not

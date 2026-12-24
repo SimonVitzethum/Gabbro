@@ -9,7 +9,7 @@ open Gabbro.Core.Ref Gabbro.Core.Axiomatic Gabbro.Core.AB
 @[expose] def idleInstrs : List Instr := [.jump 0]
 @[expose] def idleDs : List DeclLine :=
   [.row 7, .row 9, .row 13, .row 18, .row 19, .row 21, .row 22, .row 24, .row 25, .row 26, .row 27, .row 28, .row 31,
-    .row 32, .row 54, .domain 0 0, .domain 1 1, .device .interruptController 1 []]
+    .row 32, .row 54, .row 56, .domain 0 0, .domain 1 1, .device .interruptController 1 []]
 @[irreducible, expose] def idleText : String := printDeclText idleDs
 
 theorem idle_lines : declLines idleText = idleDs := by
@@ -17,7 +17,7 @@ theorem idle_lines : declLines idleText = idleDs := by
   refine declLines_printDeclText fun d hd => ?_
   simp only [idleDs, List.mem_cons, List.not_mem_nil, or_false] at hd
   rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl <;> first | exact True.intro | exact Nat.zero_le _
+    rfl | rfl <;> first | exact True.intro | exact Nat.zero_le _
 
 theorem idleX_extends_succ (dom : Ctx → Nat) (n : Nat) :
     (idleX dom n).Extends (idleX dom (n + 1)) := by
@@ -81,7 +81,7 @@ theorem idle_decl_facts (M : CodeModel) :
     obtain ⟨d, hd, hdv⟩ := List.any_eq_true.mp hc
     simp only [idleDs, List.mem_cons, List.not_mem_nil, or_false] at hd
     rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-      rfl | rfl <;> first | cases hdv | exact (beq_iff_eq.mp hdv).symm
+      rfl | rfl | rfl <;> first | cases hdv | exact (beq_iff_eq.mp hdv).symm
   · simp only [CodeModel.decl, Decl.ofText, idle_lines]; rfl
   · simp only [CodeModel.decl, Decl.ofText, idle_lines]; rfl
   · rw [durableOfText, idle_lines]; rfl
@@ -92,13 +92,13 @@ theorem idle_fairB (M : CodeModel) (hM : M.elaborate idleText = ⟨fun pc => idl
       FairChainB (InEnvelopeB (M.decl idleText) (M.execsB idleText h)) xs (M.decl idleText).delivers h.lineDelivered := by
   obtain ⟨h0, hc⟩ := Hw.CryptoOk_erfuellbar
   have hk : ∀ i ∈ rowsOfText idleText, Kept i := by
-    have hr : rowsOfText idleText = [7, 9, 13, 18, 19, 21, 22, 24, 25, 26, 27, 28, 31, 32, 54, 29, 30] := by
+    have hr : rowsOfText idleText = [7, 9, 13, 18, 19, 21, 22, 24, 25, 26, 27, 28, 31, 32, 54, 56, 29, 30] := by
       rw [rowsOfText, idle_lines]; rfl
     rw [hr]
     intro i hi
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
     rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-      rfl <;> exact ⟨nofun, nofun, nofun⟩
+      rfl | rfl <;> exact ⟨nofun, nofun, nofun⟩
   obtain ⟨hentry, hinstr⟩ := idle_code_facts M hM
   obtain ⟨hdom0, hout0, houtBus, houtChar, hdelivers, hfaults, hdurNone⟩ := idle_decl_facts M
   have hexecOf : ∀ n, ExecutionOf (M.code idleText)

@@ -31,7 +31,7 @@ def Prog.limit (p : Prog) : Nat := p.memory + p.frameOf p.main + (p.crew.map p.f
 def hostWords : Nat := 2 ^ 38
 
 /-- The hardware rows every text of the stage selects by number. -/
-def rowsNamed : List Nat := [3, 7, 9, 13, 18, 19, 21, 22, 24, 25, 26, 27, 31]
+def rowsNamed : List Nat := [3, 7, 9, 13, 18, 19, 21, 22, 24, 25, 26, 27, 31, 56]
 
 /-- The number of a party: its place among them, from 1. -/
 def Prog.partyNumber (p : Prog) (x : Name) : Nat := p.parties.findIdx (· == x) + 1

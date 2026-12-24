@@ -158,9 +158,9 @@ inductive Ev where
   /-- An undeclared party reads the word `l`, whose value is `v` (row 24, `noUndeclaredAccess`):
     seen at the top observer. Only hardware without the row admits it (`ExecutionOf`). -/
   | undRead (l v : Nat)
-  /-- An undeclared party writes the word `l` with `v` (row 24): any word, any value, no handle;
-    A's `undWrite` changes the word and its durable contents, and B reads it as a write
-    (`WritesAt`/`UpdateValue`). Only hardware without the row admits it. -/
+  /-- An undeclared party (row 24) or, in device memory, a stray read (row 56) writes `l` with `v`: any word, any value,
+    no handle; A's `undWrite` changes the word and its durable contents, and B reads it as a write
+    (`WritesAt`/`UpdateValue`). Only hardware without one of the rows admits it. -/
   | undWrite (l v : Nat)
   /-- An undeclared party sets register `r` of context `c` to `v` and its handle to `h` and the instruction pointer to
     `npc` (row 24), between two instructions of `c`, in its program order. Only hardware without the row admits it. -/

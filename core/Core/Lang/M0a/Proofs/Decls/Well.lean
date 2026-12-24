@@ -52,13 +52,12 @@ theorem declareLine_text (l : KLine) : declareLine l.text = false := by
   | elseL => rfl
   | endL => rfl
 
-theorem rowsNamed_ok {i : Nat} (h : i ∈ rowsNamed) : i < 32 ∧ i ≠ 0 ∧ i ≠ 1 ∧ i ≠ 2 ∧ i ≠ 4 ∧ i ≠ 6 ∧ i ≠ 16 ∧
-    i ∈ rowKinds := by
+theorem rowsNamed_ok {i : Nat} (h : i ∈ rowsNamed) : i < 64 ∧ i % 32 ≠ 4 ∧ i % 32 ≠ 6 ∧ i % 32 ≠ 16 ∧
+    i % 32 ∈ rowKinds ∧ (i / 32 = 0 ∨ i = 56) := by
   simp only [rowsNamed, List.mem_cons, List.not_mem_nil, or_false] at h
-  have hk : i ∈ rowKinds := by
-    rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-    simp only [rowKinds, List.mem_cons, Nat.reduceEqDiff, true_or, or_true, false_or]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, hk⟩ <;> omega
+  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+  simp only [rowKinds, List.mem_cons, Nat.reduceMod, Nat.reduceDiv, Nat.reduceLT, Nat.reduceEqDiff, OfNat.ofNat_ne_zero,
+    ne_eq, not_false_eq_true, true_or, or_true, false_or, and_self]
 
 section decls
 
@@ -106,12 +105,12 @@ theorem declsWellFormed_of (hf : HeadFits limit parties links questions es) {tex
       declareLine line = false ∨ isAssignHead line = true) :
     DeclsWellFormed text := by
   have row : ∀ {i}, some (DeclLine.row i) ∈ declsOf text →
-      i < 2 ^ 64 ∧ i % 32 ∈ rowKinds ∧ i % 32 ≠ 4 ∧ i % 32 ≠ 6 ∧ i % 32 ≠ 16 ∧ (i % 32 = 0 ∨ i / 32 = 0) := by
+      i < 2 ^ 64 ∧ i % 32 ∈ rowKinds ∧ i % 32 ≠ 4 ∧ i % 32 ≠ 6 ∧ i % 32 ≠ 16 ∧
+        (i % 32 = 0 ∨ i / 32 = 0 ∨ i = 56) := by
     intro i h
     rcases (cls h : i ∈ rowsNamed ∨ _) with h | ⟨p, h1, h2, rfl⟩
-    · obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ := rowsNamed_ok h
-      rw [Nat.mod_eq_of_lt h1]
-      exact ⟨by omega, h8, h5, h6, h7, .inr (Nat.div_eq_of_lt h1)⟩
+    · obtain ⟨h1, h2, h3, h4, h5, h6⟩ := rowsNamed_ok h
+      exact ⟨by omega, h5, h2, h3, h4, .inr h6⟩
     · rw [Nat.mul_mod_right]
       exact ⟨Nat.lt_of_le_of_lt (Nat.mul_le_mul_left 32 h2) hf.parties_lt, List.mem_cons_self, by omega, by omega, by omega, .inl rfl⟩
   have hp := hf.parties_lt
@@ -155,9 +154,10 @@ theorem declsWellFormed_of (hf : HeadFits limit parties links questions es) {tex
     · rcases h with h | h
       · exact absurd h h3
       · exact absurd h h4
-    · rcases h6 with h6 | h6
+    · rcases h6 with h6 | h6 | h6
       · exact .inl h6
       · exact .inr (.inr (.inr (.inr (.inr (.inr (.inl h6))))))
+      · exact .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr h6)))))))))
   · intro i j h1 h2
     exact ⟨fun h => absurd h (row h1).2.2.2.1, fun h => absurd h (row h1).2.2.2.1⟩
   · intro i h1 h

@@ -23,6 +23,7 @@ structure StillHw (hw : Hw) : Prop where
   flush : hw.iommuFlushOnRevoke = true
   signals : hw.noSignals = true
   undeclared : hw.noUndeclaredAccess = true
+  quiet : hw.deviceReadsQuiet = true
   resident : hw.residentPrivate = true
   physical : hw.noPhysicalObservation = true
   restore : hw.noRestore = true
@@ -43,9 +44,9 @@ structure SameWorld (hw hw' : Hw) : Prop where
 theorem sameWorld_erfuellbar : ∃ hw hw' : Hw, SameWorld hw hw' ∧ hw.dur ≠ hw'.dur := by
   let a : Hw := { hwZero with
     mca := true, dmaCoherent := true, imageIntact := true, iommuFlushOnRevoke := true, noSignals := true,
-    stableHw := true, noPartialReset := true, zeroesFresh := true }
-  refine ⟨a, { a with dur := fun _ _ _ => 1 }, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩,
-    ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl, rfl⟩, fun h => ?_⟩
+    stableHw := true, noPartialReset := true, zeroesFresh := true, deviceReadsQuiet := true }
+  refine ⟨a, { a with dur := fun _ _ _ => 1 }, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩,
+    ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl, rfl⟩, fun h => ?_⟩
   exact absurd (congrFun (congrFun (congrFun h .stop) 0) ⟨0, fun _ => 0, 0, []⟩) (Nat.zero_ne_one)
 
 /-! ### Steps at other durations -/
@@ -146,6 +147,7 @@ theorem SameWorld.outside {decl : Decl} (hq : ∀ q, decl.random q = []) {s s' :
     | _ =>
       simp only [OutsideStep, ConfinedReach, StaleReach, StaleAllowed, OnPages, A.dma, B.dma, A.image, B.image,
         A.flush, B.flush, A.signals, B.signals, A.undeclared, B.undeclared, A.resident, B.resident, A.physical,
+        A.quiet, B.quiet,
         B.physical, A.restore, B.restore, A.stable, B.stable, A.reset, B.reset, A.zeroes, B.zeroes, W.confined,
         W.faults, W.crashes, W.page] at h ⊢ <;> first | exact h | exact h.elim
 

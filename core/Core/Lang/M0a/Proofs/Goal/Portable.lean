@@ -28,6 +28,7 @@ theorem model_stillHw {p : String} {h : Hw} (hp : M.accepts p) (hh : M.rowsHold 
   flush := hh.1 21 (goal_row M ha (mem_named (by omega)) p hp)
   signals := hh.1 22 (goal_row M ha (mem_named (by omega)) p hp)
   undeclared := hh.1 24 (goal_row24 M ha p hp)
+  quiet := hh.1 56 (goal_row M ha (mem_named (by omega)) p hp)
   resident := hh.1 25 (goal_row25 M ha p hp)
   physical := hh.1 26 (goal_row26 M ha p hp)
   restore := hh.1 27 (goal_row27 M ha p hp)
