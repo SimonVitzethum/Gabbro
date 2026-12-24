@@ -288,7 +288,7 @@ An argument with `?` may be left out; `to p` stands behind the declaration.
 | `traffic_keys` | `began: &[]u8, answered: &[]u8, prefix?: &[]u8` | `to p`: the labels by which a protocol with the party `p` tells what the end that began sends from what the other does (13.3) |
 | `reveal` | `from_level: level_name, by: function, through?: channel_name, times?: u64, values?: u64, loss?: u32` | which function may lower a label, and how often (13.2) |
 | `policy` | `deterministic?: bool, open_channel?: timing_channel, faults?: fault_kind, most_faults?: u32, hold_steps?: u64, instances?: u32, clause_size?: u64, clause_steps?: u64, checks?: u32, constant_steps?: u64` | rules and limits for the whole program, in its program file (6.3, 7.2, 7.4, 11.2, 13.1, 13.5, 22.7) |
-| `workers` | `domain: domain, count: usize, stack: usize, tasks?: usize` | a pool of contexts; with `tasks` it runs tasks (9.4, 11.9) |
+| `workers` | `domain: domain, count?: usize, stack?: usize, tasks?: usize` | a pool of contexts, as many as there are processors for the program or as `count` says; with `tasks` it runs tasks (9.4, 11.9) |
 | `driver[I: interface_name]` | `implementation?: I` | the value or static that serves a role: a device of the board, the heap, the pages, the scheduler (21.1, 16.11, 16.5) |
 | `platform[I: interface_name]` | those of section 21.1 | a board |
 | `device[L: register_layout]` | `window?: u64, ports?: u16, transfers?: transfers, address_bits?: u8` | a device with the registers `L` (17) |
@@ -1356,27 +1356,53 @@ ended.
 
 ```gabbro
 declare app: domain(level: .public, memory: 1 << 20);
-declare crew: workers(domain: app, count: 7, stack: 65536);
+declare crew: workers(domain: app);
 
 fn scale(xs: &mut []f32, factor: f32) uses wait {
     for x in xs on crew { *x *= factor; }
 }
 ```
 
+**How many.** A pool has as many workers as `cpu.available()` gives when it is first used: the processors on which this
+program may run now. `count: n` in the declaration sets another number and is the most, and `crew.resize(n)` changes it
+while the program runs, to a number of its configuration for instance. A worker beyond the new number ends after the
+part or up to the next wait of the task it has begun; a new one begins with the next loop or task.
+
+```gabbro
+use std.text;
+
+declare app: domain(level: .public, memory: 1 << 20);
+declare crew: workers(domain: app);
+
+fn sum(xs: &[]u64, handoff: &host.handoff) -> u64 uses wait, machine {
+    if handoff.count() > 1 {
+        let named = text.read_integer::[usize](handoff.argument(1)) else cpu.available();
+        crew.resize(named.max(1));
+    }
+    if xs.len == 0 { return 0; }
+    return crew.reduce::[add](xs);
+}
+
+fn add(a: u64, b: u64) -> u64 { return a +% b; }
+```
+
 The context that begins the loop works too and takes over every part that no worker has begun. So a pool that is busy,
-or a loop inside a loop of the same pool, costs time and never stands still. It waits like for the end of a function
-(section 11.2): no sleeping lock is held that a pass takes. A pass ends for itself alone, at its end or by `continue`; a
-`break`, `return` or `?` that would leave the loop is refused [`exit-impossible`], since others run at the same time.
-What a pass finds or cannot do it stores in its own place or in an `atomic`.
+one for whose workers the system has no memory, or a loop inside a loop of the same pool, costs time and never stands
+still. It waits like for the end of a function (section 11.2): no sleeping lock is held that a pass takes. A pass ends
+for itself alone, at its end or by `continue`; a `break`, `return` or `?` that would leave the loop is refused
+[`exit-impossible`], since others run at the same time. What a pass finds or cannot do it stores in its own place or in
+an `atomic`.
 
 Two passes never write the same place, and none reads what another writes [`passes-conflict`], decided from the index
-expressions; so the result is the same on every schedule. `crew.reduce::[add](&xs)` folds in a fixed tree order. Places
-chosen by data are section 19.8.
+expressions; so the result is the same on every schedule and for every number of workers. `crew.reduce::[add](&xs)`
+folds in a tree whose shape depends on the length of `xs` alone. Places chosen by data are section 19.8.
 
 ```gabbro
 // gabbro/parallel.gab
 pub fn workers.reduce[F: function, T: small](self: &workers, xs: &[]T) -> T requires xs.len > 0 uses wait
     costs 1600 + xs.len * (32 + costs_of::[F]());
+/// From now on `n` workers, or as many as the `count:` of the pool where that is less.
+pub fn workers.resize(self: &workers, n: usize) requires n > 0 uses machine costs 8000;
 @guard pub fn scope() -> &mut job_scope from parallel;
 pub fn slice.parts[T: type](self: &mut []T, by: &offsets) -> passes[[]T] from self;
 ```
@@ -1913,7 +1939,7 @@ A function with an `on` clause is an *entry*. It is started, not called [`entry-
 | Clause | Starts |
 |---|---|
 | `on start(domain: d)`; also `stack: s`, `endless: true` | when the program starts, and again after a crash; of a hosted program it may return a `u8`, the status that its caller sees, of several the largest |
-| `on worker(domain: d, count: n, stack: s)` | by `f.start(args)`; at most `n` at once |
+| `on worker(domain: d)`; also `count: n`, `stack: s`, `endless: true` | by `f.start(args)`, at most `n` at once, any number of times one after another |
 | `on task` | as a task of a pool of workers (section 11.9) |
 | `on interrupt(...)`, `on exception(...)`, `on arrival(...)` | by the processor (section 16) |
 | `on grid(...)`, `on batch`, `on vertices(...)`, `on fragments` | by a dispatch on an accelerator (sections 19, 20) |
@@ -1938,6 +1964,51 @@ fn run(xs: own[[]u64]) -> u64 {
         return 0;
     }
     return job.wait();
+}
+```
+
+**How many contexts.** `count:` is a number of the program text. Without it an entry runs as often at once as the
+`memory` of its domain allows: a start takes the stack and the state of the context from there, so the domain is the
+bound that the checker uses, and one start too many is refused like every other, `NotStarted`. How many a program starts
+it decides while it runs, `for _ in 0 ..< cpu.available()`. An entry without `count:` counts as several contexts
+wherever the rules ask for one (section 11.4).
+
+**Stacks.** The need of an entry or a pool is known: the deepest way of calls in the entry, in each task and in each
+pass that runs there (section 7.5). Without `stack:` a context gets exactly that; `stack: n` states a limit that the
+need must keep [`stack-too-small`]. There is no guard page and no growth, since no program uses more.
+
+**Contexts without a stack.** With `stack: 0`, at an entry or a pool, every call is put in place, so what a context
+keeps is its registers and a frame of a few dozen or hundred bytes, whose size is known when the program is built. The
+frames of all `count:` contexts lie in the image; so `count:` is stated here, and no start is refused for memory.
+Recursion and calls through a function value or a `dyn` have no place to go back to: `stack-too-small`, with the call.
+The code grows, since a function stands wherever it is called. An interrupt uses the stack of the processor (section
+16.3), a call of the system the system's own; a hosted program has no signals (section 12.5).
+
+| | A worker takes at least | With `stack: 0` |
+|---|---|---|
+| under a system | its stack in whole pages, 4 KiB on most, beside what the system keeps for a thread, about 20 KiB on Linux; a start costs two calls of the system | the frame, and one call |
+| in a kernel | `cpu.execution_size()` bytes, 200 to 3000, and its stack | the frame |
+| on an accelerator | a lane has no stack at all | the same |
+
+Three levels follow, from the least to the most: a *task* where many activities wait (11.9), it holds no processor and
+no stack; a context with `stack: 0` where many short jobs or one watching loop run in parallel with the rest, or where
+there is no memory yet, as at the start of a processor (16.1); a *worker* for everything else. The registers of all
+three pass through memory of the kernel when the processor is taken away, so `stack: 0` is no protection for a secret.
+
+```gabbro
+use std.queue.Shared;
+
+declare app: domain(level: .public, memory: 1 << 20);
+
+static requests: Shared[u64, 256] = Shared.new();
+static answered: atomic[u64] = atomic.new(0);
+
+/// Waits for work without sleeping, for answers within a microsecond.
+fn watch() on worker(domain: app, count: 2, stack: 0, endless: true) {
+    loop {
+        let request = requests.pop() else { cpu.relax(); continue; }
+        answered.fetch_add(request & 1, .relaxed);
+    }
 }
 ```
 
@@ -2129,13 +2200,21 @@ The others are abilities:
 |---|---|
 | `.atomic_bits` | the result of `fetch_and`, `fetch_or` and `fetch_xor` |
 | `.atomic_min` | `fetch_min` and `fetch_max` |
-| `.atomic_exchange` | `compare_exchange` and `exchange_take` |
+| `.atomic_exchange` | `compare_exchange` |
 | `.atomic_small` | what changes a place of 1 or 2 bytes, single bits aside |
 | `.atomic_float` | `fetch_add`, `fetch_min` and `fetch_max` of floats |
 
-Where one is missing the program says itself how often it tries, with `compare_exchange_weak` or `exchange_take_weak` in
-a loop with a bound. These two exist on every target, for 4 and 8 bytes, and the language itself uses no other exchange.
-No loop is hidden behind an operation of an atomic.
+Where one is missing the program says itself how often it tries, with `compare_exchange_weak` in a loop with a bound. It
+exists on every target, for 4 and 8 bytes, and the language itself uses no other exchange. No loop is hidden behind an
+operation of an atomic.
+
+**A failed exchange** writes nothing and is a load. It has the reading half of the order that is written: `.acquire` for
+`.acquire` and `.acquire_release`, `.sequential` for `.sequential`, `.relaxed` for the others. What it found can be an
+old value like that of every load; the next try goes on with it and needs no load of its own.
+
+**In the core.** `load`, `store`, `swap` and `fence` are instructions of the core. All others are the one instruction
+`rmw` of the extension X2: `fetch_sub` adds the negative number, `set_bit` and `clear_bit` are `or` and `and` with one
+bit, whose value before is tested. Places of 1, 2 and 16 bytes need X4 beside it, floats X10, sleeping X7.
 
 **One width.** What an atomic does while an access of another width touches a part of it, vendors leave open. So a place
 that is atomic is accessed as a whole, at one width, for as long as the memory has its type [`atomic-width`]: it lies at
@@ -2149,12 +2228,11 @@ pub union order { relaxed; acquire; release; acquire_release; sequential; }
 pub fn atomic.new(value: T) -> Self;
 pub fn atomic.load(self: &Self, o: order) -> T;
 pub fn atomic.store(self: &Self, value: T, o: order);
-/// Fails with what it finds instead of `expected`, then only a load of that order; the weak form also without reason.
-pub fn atomic.compare_exchange(self: &Self, expected: T, value: T, o: order) else T;
-// also: compare_exchange_weak
-/// Reads `place` and gives its contents exactly if the exchange succeeds; `place` is one that it hands over (11.4).
-pub fn atomic.exchange_take[V: type](self: &Self, expected: T, value: T, place: &V, o: order) -> V else T
-    costs 32 + 16 * size_of::[V]();  // also: exchange_take_weak
+/// Writes `value` if it finds `expected`, bit for bit; else it fails with what it found.
+pub fn atomic.compare_exchange(self: &Self, expected: T, value: T, o: order) else T
+    ensures else !same_bits(error, expected);
+/// May also fail without a reason, and then the error can be `expected`.
+pub fn atomic.compare_exchange_weak(self: &Self, expected: T, value: T, o: order) else T;
 /// The value before. Integers wrap. Floats have `add`, `min` and `max`; the result depends on the order of the
 /// contexts, so `fetch_add` on a float is refused under `deterministic` [`approximate-result`].
 pub fn atomic.fetch_add(self: &Self, value: T, o: order) -> T;
@@ -2207,9 +2285,7 @@ checker applies these rules, and only they give or take places:
    by `a` and the giver of all other atomics in `P`. A `.relaxed` load gives nothing. Where several contexts compete for
    `a` itself, the one whose `a.compare_exchange(v, w, .acquire)`, or its weak form, succeeds holds what is in `P(v)`
    and not in `P(w)`. In `Shared` of [std/queue.gab](../examples/language/std/queue.gab) he writes `.held`, from which
-   nobody else goes on, and later stores `.full` or `.empty` with `.release`. Where they compete for another atomic `b`
-   of `P`, which only grows, `b.exchange_take(old, new, &place, .acquire_release)` moves the contents of the one place
-   between `P(old)` and `P(new)` to the winner. A loser has seen nothing.
+   nobody else goes on, and later stores `.full` or `.empty` with `.release`. So nobody reads a place before it is his.
 4. **Old values.** A `load` may return an older value than the last one. So where one takes by `a`, the invariant only
    grows: with the other atomics fixed, a later value `v'` of `a` has `P(v)` inside `P(v')`, decided at the record
    [`handover-conflict`]. An old value then gives fewer places, never wrong ones. An exchange reads the last value and
@@ -2321,11 +2397,13 @@ fn next_job(me: usize) -> u64 else Empty {
 ### 11.8 Data per context
 
 `per_context[T]` has one `T` for each context. `with m = x.mine() { ... }` gives it as `&mut T` at no cost; for the
-checker it is a lock of its own, so nobody takes it twice [`guard-twice`], and it ends before a wait (section 11.2).
+checker it is a lock of its own, so nobody takes it twice [`guard-twice`], and it ends before a wait (section 11.2). The
+place is taken with the stack of the context. When that ends, the next one that starts gets the place as it was left, so
+there are never more places than contexts were alive at once, and what a place owns is not lost.
 
 ```gabbro
 // gabbro/core.gab, continued
-pub fn per_context.new(value: T) -> Self;  // The first value, for each context
+pub fn per_context.new(value: T) -> Self;  // The first value of each place
 @guard pub fn per_context.mine(self: &Self) -> &mut T from self;
 ```
 
@@ -2335,7 +2413,7 @@ A function `on task` waits without occupying a worker.
 
 ```gabbro
 // net/nearest.gab, excerpt
-declare crew: workers(domain: app, count: 2, stack: 16384, tasks: 256);
+declare crew: workers(domain: app, tasks: 256);
 
 fn look_up(first: u64, second: u64) -> u64 else Failed on task {
     let a = look.spawn(crew, first)?;
@@ -2352,6 +2430,11 @@ declared with `tasks:`. The value is a `started[f]` like that of a worker. Betwe
 show, a task runs without interruption by other tasks of its worker. A borrow is held across a wait only of the task's
 own state. Nobody ends a task from outside: `t.stop()` lets its waits fail, so it leaves by its own `?` and `else`, its
 `defer` blocks run and its owners are freed. Who does not want the result adds `t.detach()`.
+
+A pool of which the system lets no worker start refuses each `spawn`. A waiting task has its state and no stack, some
+hundred bytes instead of the pages of a worker, and all tasks of a pool run on the stacks of its workers. In a kernel
+too: a pool there has one worker for each processor, whose stack any number of waiting activities share, and only
+handlers and faults have stacks beside it (section 16.3).
 
 Such workers take ready tasks from queues as in 11.7, one for each worker. A wait for an accelerator, a question, an
 atomic or a lock in a task frees the worker; a host call that waits holds it. So `std.sockets` never waits in a call of
@@ -2583,6 +2666,7 @@ none of them; the description names them in `library: library_calls(...)`:
 | Role | Used by |
 |---|---|
 | `start_thread`, `end_thread` | an entry `on worker`, a pool of `workers` |
+| `processors` | `cpu.available`: a call that writes the set of processors on which the program may run; with it `quota: "/sys/fs/cgroup/cpu.max"`, a file with a share of time and its period, read through the entries `openat`, `read` and `close` |
 | `sleep`, `wake` | `locked`, `locked_groups`, `wait_while`, `wait` of a worker or task, `sleep_until`, `parallel` |
 | `clock` | `time.now`, `time.within`, `time.passed` and `time.limit`: where the description of the platform names a counter (section 21), one read of it and a multiplication, else a call of the system each time, some hundred instructions; the source is the same. In a domain above `.public` always the call, whose answer is public (section 13.1). A wait with `until:` hands the time over and needs neither |
 | `date` | `time.date` |
@@ -3637,8 +3721,10 @@ address. **The path from here:**
 `fn first(handoff: boot.Handoff, q: &mut cpu.quiet) -> never on arrival(.kernel, stack: 16384)` is entered in kernel
 mode with translation on, the declared stack, all fields of the parameter filled and interrupts off, which the parameter
 `q` states (section 16.4); `on arrival(.processor, stack: n)` is the entry of each further processor, after
-`cpu.start(n)`. [kernel/processors.gab](../examples/language/kernel/processors.gab) has both. An entry of sections 16.1
-and 16.3 leaves out the parameters that it does not use.
+`cpu.start(n)`. With `stack: 0` such an entry begins before there is memory for stacks, one frame for each processor in
+the image, and goes on by `cpu.continue_in` once it has pages.
+[kernel/processors.gab](../examples/language/kernel/processors.gab) has both. An entry of sections 16.1 and 16.3 leaves
+out the parameters that it does not use.
 
 The entries of sections 16.1 and 16.3 belong to the domain given by `domain: d`, and without it to one domain `kernel`
 of level `public` that holds all memory of the handoff. How control gets there is data of the platform description
@@ -3915,7 +4001,12 @@ pub union Level { core; cache; package; }
 pub union Register { general(u8); program_counter; stack_pointer; status; thread_pointer; system(u32); }
 pub const vector_state_bytes: usize;
 pub const most: usize in 1 ..= 4096;
+/// The processors of the machine or guest: the numbers below it are their names. It never changes in a run.
 pub fn count() -> usize ensures result > 0 && result <= most;
+/// The processors that this program may use now: under a system those of its affinity, not more than its quota of time
+/// pays for, rounded up; in a kernel or guest those that have been started. It may differ from call to call, so it is
+/// a number to share work by and never the name of a processor. Under a system it costs some calls.
+pub fn available() -> usize ensures result > 0 && result <= count() uses machine costs 40_000;
 pub fn current(q: &quiet) -> usize ensures result < count();
 pub fn only(processor: usize) -> cpu_set requires processor < count();
 pub fn others() -> cpu_set;
@@ -5465,7 +5556,7 @@ Every description has `architecture`, `byte_order`, `boot` and `has`; a hosted o
 | `system`, `calls` | the folder with the modules of a hosting system; the calls of the system or firmware, `[call(name:, number:, arguments:), ...]`, where needed with `extension:`, `table:` and `slot:`, `waits:`, `gives:` (sections 12.5, 16.10) |
 | `clock` | in a hosted system `.call`, the entry `clock` of the platform, which holds where nothing is said; or `.counter(scale:)`, a counter that a program reads without a call, `scale: .own` where the processor tells its frequency, else the nanoseconds of `1 << 32` steps. It needs `.monotonic_clock` (section 15) |
 | `variable_time` | instructions whose duration follows their operands, beside division (section 13.1) |
-| `library` | `library_calls(start_thread:, end_thread:, sleep:, wake:, clock:, date:, random:, end_program:)`, each the name of an entry of `calls` (section 12.5) |
+| `library` | `library_calls(start_thread:, end_thread:, sleep:, wake:, clock:, date:, random:, end_program:, processors:, quota:)`, each but the last the name of an entry of `calls` (section 12.5) |
 | `values`, `ignored_signals`, `stop_signals` | constants of the system that differ between architectures; the signals that a stranger can cause; those that ask the program to end (section 12.5) |
 | `firmware_calls` | `.monitor` or `.hypervisor`, the level that answers calls by number (section 16.10); absent where the architecture has one way |
 | `has` | abilities and promises of section 24 |
@@ -5968,7 +6059,7 @@ function, a quantifier is a loop over its range. The compiler erases all of it b
 The candidates and the procedure are fixed, so two checkers accept the same programs. Nothing is inferred across
 modules; the `pub` clauses are all that is known there. What a policy leaves out is `hold_steps: 100_000`, `instances:
 4096`, `clause_size: 10_000`, `clause_steps: 10_000_000`, `constant_steps: 10_000_000` and `checks` without a limit; an
-entry without `stack:` gets what it needs.
+entry or pool without `stack:` gets what it needs.
 
 **Loops.** For a loop let `V` be the integer variables that a pass changes, with the length of each borrow of a slice
 that it sets, and `T` the terms *value of `v` before the loop*, the operands of the comparisons in the loop's condition,
@@ -6079,12 +6170,12 @@ no other instruction depends on it; the checker reads it, the compiler erases it
 | field and index access | `load`, `store` with `ty` and `width` | core for words, X4 for smaller and larger; X4 owes the race of two accesses that overlap at different widths |
 | pool, arena, slot, handle | one cell per object, or `allocS` from the supply; inside given memory X16 | core |
 | `atomic` load, store, `swap`, `fence` | `load`, `store`, `swap`, `fence` with an order | core |
-| `compare_exchange`, `fetch_...` | one access that reads and writes | X2 |
+| `compare_exchange`, `fetch_...`, `set_bit` | one access that reads and writes | X2; of 1, 2 and 16 bytes X4, of floats X10 |
 | `locked`, `spin_locked`, `lock()` | `lock`, `unlock` with rank from `after`; `declare holdlimit` | core; preemption and interrupts X6 |
 | `try_lock`, `lock_until`, `rw_locked`, arrays of locks | lock instructions with status, mode and register name | X8 |
 | `atomics.chain` | one cell for each processor with the first block of a list | X28 |
 | `lock_when`, `wait_while`, `wake`; `published`, `readers.enter` | sleep and wake on a word; a grace period | X7; X9 |
-| `on start`, `on worker`, `start`, `wait` | `declare entry`, `declare domain`, `spawn st c d`, `join`, `stop`; a refused start is `st = 0` | core |
+| `on start`, `on worker`, `start`, `wait` | `declare entry`, `declare domain`, `spawn st c d`, `join`, `stop`; a refused start is `st = 0`. A stack is no part of the core: that it suffices, or is not needed, is a statement about the translation | core; a number that the run decides X31 |
 | `per_context`; tasks | a cell per context, whose guard is a check only; code over atomics | core; X2 and X7 |
 | `per_cpu`, `cpu.quiet`, interrupt entries, `execution`, `cpu.switch`, `fiber.switch`, schedulers | interrupt delivery, masks and suspended threads as owned values | X6; `nested:` and `deadline:` X26 |
 | `channel.send`, `reveal`; `session` | `send` with label, channel, released; `declare session`, `sends`, `asks` | core |
@@ -6151,10 +6242,10 @@ runs and which a row of section 24.1 replaces by instructions.
 | `pages.*`, `pages.dereference` | whole pages | right | core |
 | `lent.*`, `common.*`, `own.into_common`, `loans.*` | loans | right | core; devices X13 |
 | `durable.*`, `durable_contents.*` | memory that survives | machine | core, X15 |
-| `started.*`, `tasks.*` | contexts that end | right | core; tasks X7 |
-| `parallel.*` | a scope of jobs, parts for passes, a fold | right: the passes are known to be apart; a fold has one bracketing | core |
+| `started.*`, `tasks.*` | contexts that end | right | core, X31; tasks X7 |
+| `parallel.*` | a scope of jobs, parts for passes, a fold, the size of a pool | right: the passes are known to be apart; a fold has one bracketing | core, X31 |
 | `locked.*`, `spin_locked.*`, `rw_locked.*`, `locks.both` | locks | right | core; `lock_when` X7; the others X8 |
-| `atomic.*`, `atomics.fence` | accesses that contexts share | machine | core; what reads and writes X2; `wait_while`, `wake` X7 |
+| `atomic.*`, `atomics.fence` | accesses that contexts share | machine | core; what reads and writes X2, X4, X10; `wait_while`, `wake` X7 |
 | `atomics.link`, `atomics.chain.*` | a list that is handed over whole | right | X28 |
 | `published.*`, `writer.*`, `retired.*`, `readers.*` | reading without a lock | right | X9 |
 | `per_context.*`, `per_cpu.*` | one place for each context, each processor | right | core; `per_cpu` X6 |
@@ -6202,7 +6293,7 @@ The extensions, in the order in which they are worth having:
 | | Extension | Exact content | Needed by |
 |---|---|---|---|
 | X1 | layout of a cell in the core text | `alloc` lines carry the number of a declared layout; `elaborate` passes it to the existing `layout` argument of `allocS` | typed memory, so stage M0.0b; M0.0a runs with and without it |
-| X2 | atomic update | `rmw op r k off a b order`: read a word, write `op(old, a, b)` in one access; `op` is compare-exchange, add, sub, and, or, xor, min, max; one event in B that reads and writes | locks of the program, rings, counters, B13 |
+| X2 | atomic update | `rmw op r k off a b order`: read a word, write `op(old, a, b)` in one access; `op` is compare-exchange, add, sub, and, or, xor, min and max, these two also for signed words; one event in B that reads the newest value and writes. An exchange that fails is one load, with the reading half of the order; the weak one may also fail by a choice of the hardware, which is part of its history | locks of the program, rings, counters, B13 |
 | X3 | bit and signed arithmetic | `xor`, `shl`, `shr`, `sar`, `slt`, `sdiv`, `srem`, `mulhi`; constants for `not` | drivers, hashing, cryptography |
 | X4 | width of an access | an access covers `w` bytes of a slot from a multiple of `w`, `w` 1, 2, 4, 8 or 16, and is atomic at this width; in B each byte that is read names its store, those of an atomic load the same one; two accesses without order that overlap in different ranges race, atomic or not | wire formats, registers, compact data |
 | X5 | call and return | `call`, `ret` with a return stack that data cannot reach; `callr` through a table of declared targets | code size, `dyn`, loaded modules |
@@ -6230,6 +6321,7 @@ The extensions, in the order in which they are worth having:
 | X27 | parts that come, go or fail | a node with its own limit that appears and leaves when nothing of it is in use; an access that ends in the event *memory lost* for the holder of the page; an ability that holds on a set of processors | the first four rows of section 16.12 |
 | X29 | faults of a run | `@protected(.detect)` and `@protected(.correct)` on a function or a block: `f + 1` runs that agree, or `2f + 1` runs of which more than `f` agree, with the inputs read again, and stack, return addresses and code under a check; the size of the tag of `.authenticated` and the probability at which a change passes | kernels under radiation or where neighbouring rows of memory are disturbed |
 | X30 | rights without bytes | an owned cell of no bytes, `allocS 0` and its `free`, with a place in a record and in a lease as any owner, erased by the compiler | a record of a program that is `@opaque(.linear)`: until then its fields are in the core, and that it is given back once is counted by the checker on the text |
+| X31 | families of contexts | `declare entry` for the contexts from `C` to `C + n`, `n` a number of the text or the memory of the domain divided by what one takes; `spawn` with the number of a context that has been joined or never began | pools and entries whose number a run decides; until then the core text lists each context, `count: n` |
 | X20 | released loan | `grant` and `share` with the mark `released`, admitted where the context has a declared release for this holder | labelled memory for a device (13.2) |
 
 ## 24. Capabilities
@@ -6610,7 +6702,7 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `instance-limit` | more or deeper generic instances than declared | a parameter of a type `dyn I`, or a larger `instances:` |
 | `implementation-twice` | two implementations of an interface for one type | remove one, or a type of its own around it |
 | `no-measure` | a loop or recursion without a decreasing measure or bound | `decreases e`, or `bounded n` with an `else` |
-| `stack-too-small` | an entry whose stack need exceeds its stack; a recursion whose measure has no limit | a larger `stack:`, `x.free_all()`, or a loop instead of the recursion |
+| `stack-too-small` | an entry whose stack need exceeds its stack; a recursion whose measure has no limit; with `stack: 0` a recursion or a call through a value | no `stack:`, a larger one, `x.free_all()`, or a loop instead of the recursion |
 | `failure-unhandled` | a call that can fail without `else` or `?`, also as a part of a larger expression with an `else` | `?`, or an `else` |
 | `handler-falls-through` | a handler after `let` or an assignment, or the block of a `check`, that reaches its end | `return`, `break`, `continue`, or `else v` |
 | `statement-unreached` | a statement that no way reaches, after `return`, `break`, `continue` or a call that never returns | remove it, or the exit before it |

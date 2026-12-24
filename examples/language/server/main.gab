@@ -10,7 +10,6 @@ use std.sockets.Address, std.sockets.Connection, std.sockets.Listener, std.text;
 declare app: domain(level: .public, memory: 1 << 26);
 
 const PORT: u16 = 7000;
-const WORKERS: usize = 4;
 const LINE: usize = 512;
 const REQUESTS: usize = 10_000;
 
@@ -24,14 +23,14 @@ fn main() on start(domain: app, endless: true) {
     let entries = Map.create::[Name, Value](1024, random.public()) else { return; }
     let store: Store = locked.new(entries);
     with jobs = parallel.scope() {
-        for _ in 0 ..< WORKERS {
+        for _ in 0 ..< cpu.available() {
             jobs.start(serve, &store) else { }
         }
     }
     store.into_contents().free();
 }
 
-fn serve(store: &Store) on worker(domain: app, count: WORKERS, endless: true) {
+fn serve(store: &Store) on worker(domain: app, endless: true) {
     let mut listener = Listener.open(Address(host: sockets.EVERY, port: PORT)) else { return; }
     while !stopping.load(.relaxed) {
         let mut connection = listener.accept(until: time.within(time.seconds(1))) else { continue; }
