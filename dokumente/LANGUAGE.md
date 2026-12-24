@@ -185,7 +185,55 @@ Differences that no neutral form removes: an unmaskable interrupt, execute-only 
 speculation barrier are missing on some processors. A program that uses one is refused there unless it stands under
 `when target.has(...)` with another body.
 
-### 6.2 Accelerator families
+### 6.2 Vectors
+
+What the vector units can do, the form for it, and what is missing. "Loop" is a loop of section 9.4 of SYNTAX.md, with
+`on lanes` or without; the other names are functions of `simd`, `bits`, `cipher`, `float` and `matrix`. Every form has a
+result on every target; where the instruction is missing it is computed by others.
+
+| The processor | x86-64 | AArch64 | RISC-V 64 | Form |
+|---|---|---|---|---|
+| arithmetic, comparison, choice | SSE, AVX2, AVX-512, AVX10 | NEON, SVE | V | loop; operators of `vec`, `choose` |
+| lanes left out, kept or zero | mask registers, merging and zeroing | predicates | `v0`, `vma` | `if` in a loop; `choose(m, a, b)` |
+| the last incomplete vector | a mask; before AVX-512 single passes | `whilelo` | `vsetvli` | loop; `load_or`, `present` |
+| reading ahead of an exit | loads that stay inside the slice; masked ones | the same; first-fault loads | the same; `vle8ff` | `break` or `return` in a loop |
+| places named by data | `vgather`, `vscatter` | gather, scatter of SVE; else lane by lane | `vluxei`, `vsuxei` | an index in a loop; `load_at`, `store_at` |
+| groups of 2 to 4 elements | shuffles | `ld2` to `ld4` | `vlseg` | fields of a record in a loop; `load_groups` |
+| shuffle, table of bytes, two tables | `pshufb`, `vpermb`, `vpermi2b` | `tbl` with 1 to 4 registers | `vrgather` | `shuffle`; `table_lookup` with a longer table |
+| lanes moved together, and apart | `vpcompress`, `vpexpand` | `compact`; `tbl` | `vcompress`, `viota` | `compress`, `expand`, `mask.count` |
+| three bits to one | `vpternlogq` | `bsl`, `eor3` | n | operators; `bits.choose` |
+| sums that stop at the ends, averages, distances | `padds`, `pavgb`, `psadbw` | `sqadd`, `urhadd`, `uabd` | `vsadd`, `vaaddu`, n | `+\|`, `average`, `sum_differences` |
+| products of bytes added to words | VNNI | `sdot`, `udot`, `usdot` | `Zvqdotq`, else n | `dot`; in a loop `total += a[i] as i32 * b[i] as i32` |
+| products of 52 bits | IFMA | n | n | `multiply_add_low_52`, `multiply_add_high_52` |
+| counts, leading zeros, rotation in each lane | BITALG, VPOPCNTDQ, `vplzcnt`, `vprolv` | `cnt`, `clz`, `xar` | `Zvbb` | `bits.count_ones(v)`, `leading_zeros`, `rotate_left` |
+| any map of the bits of a byte | GFNI | n | n | `affine_bytes` |
+| rounds of ciphers in every 16 bytes | VAES | `aese`, 16 bytes | `Zvkned` | `aes_round` with `N` bytes |
+| products without carry in every lane | VPCLMULQDQ | `pmull`, `pmull2` | `Zvbc` | `bits.carryless_multiply(v, w)` |
+| `f16`; `bf16` | FP16; conversions of BF16 | FP16; `bfcvt` | `Zvfh`; `Zvfbfmin` | `vec[f16, N]`; `vec[bf16, N]` and `as` |
+| rounding in the instruction | embedded rounding of AVX-512 | the mode set and reset | the mode set and reset | `float.add(a, b, .up)` |
+| tiles | AMX | SME | - | `tile`, `matrix` |
+| more registers, three operands, compares under a condition | APX | base | base | none: the compiler uses them |
+
+*The length.* A loop has no length, `vec[T, .native]` that of the processor, `vec[T, 16]` always 16 lanes. So one text
+computes 4 lanes of `f32` in 128 bits, 8 in 256 and 16 in 512; SVE and V learn the number when the program starts and go
+on to 2048 bits. A fixed vector longer than the registers takes several of them, a shorter one a part. On x86-64 the
+versions are those of 16, 32 and 64 bytes: the base, AVX2 with `FMA` and `BMI`, and AVX-512 or AVX10 with its masks. A
+processor whose AVX10 ends at 256 bits runs that of 32 bytes. The policy `vectors:` leaves out what a program
+does not need.
+
+*What has no form of its own*, and why:
+
+| Missing | Until then |
+|---|---|
+| counting into places that data names, `counts[k[i]] += 1`, with the detection of conflicts (`vpconflictd`, `histcnt`) | an ordinary loop, which the compiler may compute that way; `on lanes` refuses it, since whether it pays depends on the data; section 19.8 on accelerators |
+| keeping the elements that fit, `if p { out[n] = x; n += 1; }`, and running sums | `compress` and `mask.count` for the first; both are ordinary loops, for each pass needs the number before it |
+| the place of the smallest element | the smallest with `min` in one loop, its place with `break` in a second one |
+| pairs of products of `bf16` in `f32` (`vdpbf16ps`, `bfdot`) | its rounding is that of no operator, so it belongs to `matrix.multiply_add_approx`, whose bound covers it |
+| pairs of products held within the ends of a type (`vpdpbusds`, `pmaddubsw`) | a body with a row, `add_pairs` in section 24.1 of SYNTAX.md |
+| products in the field of 256 elements by themselves (`gf2p8mulb`), and unaligned fields of 8 bits (`vpmultishiftqb`) | `affine_bytes` for a constant factor; shifts and `as u8` |
+| rounds of SM3 and SM4 | ordinary code, constant in time |
+
+### 6.3 Accelerator families
 
 | Form | RDNA, CDNA | Xe | families behind a vendor compiler |
 |---|---|---|---|
@@ -224,7 +272,7 @@ and a cheaper form exists that needs a decision of the writer.
 | two nested scans that compare one field | a table keyed by this field |
 | a count or existence test over one array in a loop | a counter with an invariant |
 | the same test in each pass of a loop | one test before the loop, or an invariant |
-| an ordered sum of floats that prevents vectors | `sum_lanes` |
+| an ordered sum of floats that prevents vectors | `on lanes(N)` |
 | a dynamic call in a loop with one implementation | a generic parameter |
 | a call through a function value in a loop | a function as a constant parameter |
 | a lock taken in each pass | one lock around the loop |

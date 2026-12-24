@@ -287,7 +287,7 @@ An argument with `?` may be left out; `to p` stands behind the declaration.
 | `tag_context` | `both_sides?: bool, raw?: bool` | a purpose of tags (13.3) |
 | `traffic_keys` | `began: &[]u8, answered: &[]u8, prefix?: &[]u8` | `to p`: the labels by which a protocol with the party `p` tells what the end that began sends from what the other does (13.3) |
 | `reveal` | `from_level: level_name, by: function, through?: channel_name, times?: u64, values?: u64, loss?: u32` | which function may lower a label, and how often (13.2) |
-| `policy` | `deterministic?: bool, open_channel?: timing_channel, faults?: fault_kind, most_faults?: u32, hold_steps?: u64, instances?: u32, clause_size?: u64, clause_steps?: u64, checks?: u32, constant_steps?: u64` | rules and limits for the whole program, in its program file (6.3, 7.2, 7.4, 11.2, 13.1, 13.5, 22.7) |
+| `policy` | `deterministic?: bool, open_channel?: timing_channel, faults?: fault_kind, most_faults?: u32, hold_steps?: u64, instances?: u32, clause_size?: u64, clause_steps?: u64, checks?: u32, constant_steps?: u64, vectors?: &[]usize` | rules and limits for the whole program, in its program file (6.3, 7.2, 7.4, 9.4, 11.2, 13.1, 13.5, 22.7) |
 | `workers` | `domain: domain, count?: usize, stack?: usize, tasks?: usize` | a pool of contexts, as many as there are processors for the program or as `count` says; with `tasks` it runs tasks (9.4, 11.9) |
 | `driver[I: interface_name]` | `implementation?: I` | the value or static that serves a role: a device of the board, the heap, the pages, the scheduler (21.1, 16.11, 16.5) |
 | `platform[I: interface_name]` | those of section 21.1 | a board |
@@ -351,6 +351,7 @@ paths of sections 2, 16 and 19; these are larger:
 | Asking others | [net/nearest](../examples/language/net/nearest.gab), [net/datagrams](../examples/language/net/datagrams.gab), [net/login](../examples/language/net/login.gab), [sync/routes](../examples/language/sync/routes.gab) | two tasks of which the first counts, the way to a party, a protocol, a list read without waiting |
 | A device found at run time; a guest with a disk | [drivers/card](../examples/language/drivers/card.gab), [guest/disk](../examples/language/guest/disk.gab) | a bus, a message as interrupt, loans whose type names a local (17.4); `guest.run`, one answer for each access |
 | Counting, matrix products on every family | [compute/histogram](../examples/language/compute/histogram.gab), [platform/workstation](../examples/language/platform/workstation.gab), [compute/product](../examples/language/compute/product.gab), [compute/sparse](../examples/language/compute/sparse.gab) | shared atomics, dispatch, tiles, a matrix unit; indices from data without a test in the kernel |
+| Loops in vectors | [compute/lanes](../examples/language/compute/lanes.gab) | products, limits, pixels, a search, neighbours |
 | Kernels and batches | [compute/scaled](../examples/language/compute/scaled.gab), [compute/smooth](../examples/language/compute/smooth.gab), [compute/keep](../examples/language/compute/keep.gab), [compute/service](../examples/language/compute/service.gab) | dispatch, `hand_over`, group memory, reserving, several devices with batches on their way |
 | Drawing; sorting | [graphics/picture](../examples/language/graphics/picture.gab), [compute/radix](../examples/language/compute/radix.gab) | stages, a pipeline, a pass; places chosen by data, passes in one command list |
 
@@ -510,7 +511,7 @@ operator, accept a `vec` and then work lane by lane. For `T: floating` each inst
 
 Operators on floats round to nearest, ties to even. No mode changes results: no reassociation, no flush of small values,
 no contraction. `fma` rounds once. Directed rounding is an operation, `float.add(a, b, .up)`, also `sub`, `mul`, `div`,
-`sqrt` and `fma`. A sum of a slice has its order in its name, `math.sum_ordered(xs)` or `math.sum_lanes::[8](xs)`.
+`sqrt` and `fma`. A sum in a loop has the order of its passes, or the one that `on lanes(8)` states (section 9.4).
 
 A computed NaN is a quiet NaN whose sign and payload the hardware chooses; under `declare rules: policy(deterministic:
 true);` they are 0 everywhere, at the cost of a test where the hardware chooses otherwise. Copies, `-x` and `select`
@@ -542,10 +543,12 @@ zero to that number, of its sign; a NaN gives a NaN, infinities the exact result
 within every bound, so there is always one. A clause knows only its type. `deterministic` refuses them
 [`approximate-result`].
 
-**Vectors.** `vec[T, N]` holds `N` numbers. It is written like an array, `[a, b, c, d]` or `[0; 16]`, its lanes are read
-and assigned as `v[i]`, and `as` converts between it and an array. It has the operators of `T` lane by lane, with the
-same overflow rules for all lanes, and implements `number`, `integer` or `floating` when `T` does, so every function
-over these interfaces takes vectors: `math.sqrt(v)`, `v as vec[u32, 8]`, `float.round_to::[f16](v, .nearest)`.
+**Vectors.** Most vectors are written as a loop, whose body speaks of one element (section 9.4). The types of this
+section are for what depends on the place in a vector: shuffles, tables, packing. `vec[T, N]` holds `N` numbers. It is
+written like an array, `[a, b, c, d]` or `[0; 16]`, its lanes are read and assigned as `v[i]`, and `as` converts between
+it and an array. It has the operators of `T` lane by lane, with the same overflow rules for all lanes, and implements
+`number`, `integer` or `floating` when `T` does, so every function over these interfaces takes vectors: `math.sqrt(v)`,
+`v as vec[u32, 8]`, `float.round_to::[f16](v, .nearest)`.
 
 Only single numbers are `scalar`, and only they have an order: `v < w` is refused [`type-mismatch`], since it may hold
 in some lanes and not in others, and `simd.less(v, w)` gives the mask. A function that compares says so, `[T: integer +
@@ -562,27 +565,22 @@ its start and is at most 256 bytes. It has twice as many lanes of `u8` as of `u1
 `dot` lead from one to the other at any length; as a local value it is no part of a record, array or layout
 [`size-unknown`]. Results that depend on `v.len`, such as the sum of the lanes of a float vector, are refused under
 `deterministic` [`approximate-result`]; a fixed `N` gives one sum everywhere. `simd.chunks(xs)` walks a slice in vectors
-of that length, `simd.chunks_of::[16](xs)` in vectors of 16.
-
-The last chunk may be shorter. `part.load()` is for full ones, `part.len == N` decided [`requires-unproven`], which
-follows where the length of `xs` is a multiple of `N`; `part.load_or(v)` puts `v` into the lanes without an element, 0
-for a sum and the largest number for a minimum, and `part.present()` is the mask of the others; masks combine with `& |
-^ ~`. `store` leaves the lanes without an element out. So one loop meets every element, and a second slice goes along
-with `simd.load_or(&ys[part.start ..< ys.len], 0)`.
+of that length, `simd.chunks_of::[16](xs)` in vectors of 16. The last chunk may be shorter: `part.load()` is for full
+ones, `part.len == N` decided [`requires-unproven`], `part.load_or(v)` puts `v` into the lanes without an element,
+`part.present()` is the mask of the others, and `store` leaves those lanes out.
 
 ```gabbro
-pub fn find_quote(text: &[]u8) -> usize else NotFound
-    costs 16_000 + 256 * text.len
-{
-    for part in simd.chunks(text) {
-        let hits = simd.equal(part.load_or(0), '"');
-        let lane = hits.first() else { continue; }
-        return part.start + lane;
-    }
-    return else NotFound();
-}
+const FIRST: [16]usize = [0, 16, 1, 17, 2, 18, 3, 19, 4, 20, 5, 21, 6, 22, 7, 23];
+const SECOND: [16]usize = [8, 24, 9, 25, 10, 26, 11, 27, 12, 28, 13, 29, 14, 30, 15, 31];
 
-record NotFound;
+/// Each byte as two digits: a lookup in every lane, then the lanes of both halves in turn.
+pub fn to_hexadecimal(bytes: vec[u8, 16], text: &mut [32]u8) costs 4000 {
+    let digits = simd.load::[16]("0123456789abcdef");
+    let high = simd.table_lookup(digits, bytes >> 4);
+    let low = simd.table_lookup(digits, bytes & 15);
+    simd.store(&mut text[0 ..< 16], simd.shuffle::[FIRST](high, low));
+    simd.store(&mut text[16 ..< 32], simd.shuffle::[SECOND](high, low));
+}
 ```
 
 `select(c, a, b)` evaluates `a` and `b` and picks one; the compiler makes no branch of it when an operand is secret. It
@@ -1356,19 +1354,82 @@ Each of their passes waits, asks, synchronises or runs a user program or guest a
 which stands for the pass about to begin and, after the last one, for the end of the range. It is written only where the
 checker asks for it. `break name;` and `continue name;` refer to a loop labelled `name:`.
 
-### 9.4 Loops over several workers
+### 9.4 Loops in vectors and over several workers
 
-`for i in r on p { ... }` divides the passes of a `for` among the workers of the pool `p` and continues when all have
-ended.
+`on` behind the source of a `for` says who computes: `on lanes` the lanes of vectors, `on p` the workers of the pool
+`p`, `on p, lanes` the workers, each with vectors. The body stays the one of a single element.
 
 ```gabbro
 declare app: domain(level: .public, memory: 1 << 20);
 declare crew: workers(domain: app);
 
-fn scale(xs: &mut []f32, factor: f32) uses wait {
-    for x in xs on crew { *x *= factor; }
+fn scale(xs: &mut []f32, factor: f32) {
+    for x in xs on lanes { *x *= factor; }
+}
+
+fn scale_large(xs: &mut []f32, factor: f32) uses wait {
+    for x in xs on crew, lanes { *x *= factor; }
+}
+
+fn product(a: &[]f32, b: &[]f32) -> f32 requires a.len == b.len {
+    let mut total: f32 = 0.0;
+    for i in 0 ..< a.len on lanes(16) { total += a[i] * b[i]; }
+    return total;
 }
 ```
+
+| Written | What is promised |
+|---|---|
+| `for x in xs { }` | the result of the passes one after the other. The compiler uses vectors where it can and where it pays, and the result is the same bit for bit; the build report says which loops became vectors and what kept the others from it |
+| `for x in xs on lanes { }` | the same result, computed in the longest vectors of the processor that runs the program, and one pass after another where it has none. A loop that can never run in lanes is refused, with the line that prevents it |
+| `vec[T, N]`, `vec[T, .native]` (6.3) | each lane is where the program puts it |
+
+**What a pass may be.** `if` and `match` become masks, an index that the data gives a load or store in many places, a
+call the body of its function, an inner loop one that runs until the last lane is done; elements of different widths and
+the fields of a record stand in one body. What has no instruction for vectors is computed lane after lane. Nothing has
+to be written for a length that no vector divides. Refused is only what others could see or wait for, and what no
+compiler can expand [`not-in-lanes`]: anything that `uses` something, a guard, an operation of an `atomic`, a call
+through a function value or a `dyn`. Labelled values keep the rules of every loop (section 13.1): they choose no branch,
+no address and no number of passes, so none of them shows in a mask, a place or a length.
+
+**One place, two passes.** Two passes `on` a pool never write the same place, and none reads what another writes
+[`passes-conflict`], decided from the index expressions; so the result is the same on every schedule and for every
+number of workers. In lanes the passes keep their order, and one more thing is allowed: a pass may read what a later one
+writes, if it reads before it writes anything itself, `for i in 1 ..< n on lanes { xs[i - 1] = xs[i]; }`. Places chosen
+by data are section 19.8.
+
+**Sums and other folds.** A variable from before the loop that the passes change by one operation only, and read nowhere
+else, is folded: every lane and worker has a part of its own, and the parts are put together at the end. The operations
+are `+=` and `-=`, `*=`, their wrapping forms, `+|=` without a sign, `&=`, `|=`, `^=`, `m = m.min(e);` and `m =
+m.max(e);`. For them the order does not matter, but for `+` and `*` of floats. There `lanes(N)` states it: the passes
+are taken in blocks of `1024 * N`; in a block those with one `i % N`, counted from its start, are folded in order into
+one of `N` parts; the parts are put together in order, and then the blocks. So the result is one for every processor,
+length of vector and number of workers. Without `N` a sum of floats keeps the order of the passes in lanes, which costs
+an addition for each, and is refused `on` a pool [`sum-order-open`]. `N` is a constant and changes nothing else.
+
+**The end.** In lanes a `break`, `return` or `?` leaves the loop with the first pass that reaches it, and what a later
+one would have done has not happened:
+
+```gabbro
+record NotFound;
+
+fn find(text: &[]u8, wanted: u8) -> usize else NotFound {
+    for i in 0 ..< text.len on lanes {
+        if text[i] == wanted { return i; }
+    }
+    return else NotFound();
+}
+```
+
+`on` a pool it is refused [`exit-impossible`], since others run at the same time. A pass ends for itself alone, at its
+end or by `continue`; what it finds or cannot do it stores in its own place or folds.
+[compute/lanes.gab](../examples/language/compute/lanes.gab) has more of these loops.
+
+**Which vectors.** The image holds every function with such a loop, or with a `.native` vector, once for each length of
+the policy, `declare rules: policy(vectors: &[16, 32, 64]);` in bytes, and when it starts the longest that the processor
+has is chosen for the whole run; no loop asks. Without the line it is every length of the architecture (section 24.1).
+Where processors have vectors whose length the program learns, one version serves all. A function whose row in section
+24.1 only some processors of a length have is there with the row and without it.
 
 **How many.** A pool has as many workers as `cpu.available()` gives when it is first used: the processors on which this
 program may run now. `count: n` in the declaration sets another number and is the most, and `crew.resize(n)` changes it
@@ -1386,28 +1447,18 @@ fn sum(xs: &[]u64, handoff: &host.handoff) -> u64 uses wait, machine {
         let named = text.read_integer::[usize](handoff.argument(1)) else cpu.available();
         crew.resize(named.max(1));
     }
-    if xs.len == 0 { return 0; }
-    return crew.reduce::[add](xs);
+    let mut total: u64 = 0;
+    for x in xs on crew, lanes { total +%= *x; }
+    return total;
 }
-
-fn add(a: u64, b: u64) -> u64 { return a +% b; }
 ```
 
 The context that begins the loop works too and takes over every part that no worker has begun. So a pool that is busy,
 one for whose workers the system has no memory, or a loop inside a loop of the same pool, costs time and never stands
-still. It waits like for the end of a function (section 11.2): no sleeping lock is held that a pass takes. A pass ends
-for itself alone, at its end or by `continue`; a `break`, `return` or `?` that would leave the loop is refused
-[`exit-impossible`], since others run at the same time. What a pass finds or cannot do it stores in its own place or in
-an `atomic`.
-
-Two passes never write the same place, and none reads what another writes [`passes-conflict`], decided from the index
-expressions; so the result is the same on every schedule and for every number of workers. `crew.reduce::[add](&xs)`
-folds in a tree whose shape depends on the length of `xs` alone. Places chosen by data are section 19.8.
+still. It waits like for the end of a function (section 11.2): no sleeping lock is held that a pass takes.
 
 ```gabbro
 // gabbro/parallel.gab
-pub fn workers.reduce[F: function, T: small](self: &workers, xs: &[]T) -> T requires xs.len > 0 uses wait
-    costs 1600 + xs.len * (32 + costs_of::[F]());
 /// From now on `n` workers, or as many as the `count:` of the pool where that is less.
 pub fn workers.resize(self: &workers, n: usize) requires n > 0 uses machine costs 8000;
 @guard pub fn scope() -> &mut job_scope from parallel;
@@ -3384,8 +3435,6 @@ pub union Rounding { nearest; up; down; toward_zero; }
 | `exp_less_one(x: T) -> T`, `log_one_plus`, `log10`, `error_function` | `exp(x) - 1`, `log(1 + x)`, the logarithm to base 10, erf, in the same way | 12_000 |
 | `power(x: T, y: T) -> T`, `arc_tangent` | `x` to the power `y`; the angle of the point with the coordinates `y` and `x` | 24_000 |
 | `remainder(x: T, y: T) -> T` | `x - n * y`, exact, `n` the quotient rounded toward zero; NaN for `y == 0` | 24_000 |
-| `sum_ordered(xs: &[]T) -> T` | `((xs[0] + xs[1]) + xs[2]) + ...`; `-0.0` if empty | 16 * xs.len |
-| `sum_lanes[N: usize](xs: &[]T) -> T requires N > 0` | `N` ordered sums, of the elements `i` with one `i % N`, themselves added in order | 16 * xs.len + 16 * N |
 
 From `sin` to `arc_tangent` the steps hold for `f16`, `bf16` and `f32`; for `f64` these functions have no bound that the
 checker knows. Rounding to nearest takes as many digits as the argument needs, and how many that are at most is not
@@ -3423,9 +3472,6 @@ pub fn store_groups[T: number, K: usize, N: usize](xs: &mut []T, parts: &[K]vec[
 pub fn load_or[N: usize, T: number](xs: &[]T, fill: T) -> vec[T, N] costs 16 * N;
 pub fn store[T: number, N: usize](xs: &mut []T, value: vec[T, N]) requires xs.len >= N costs 16 * N;
 pub fn load_at[T: number, N: usize](xs: &[]T, index: vec[u32, N]) -> vec[T, N] else Outside costs 16 * N;
-/// Only the lanes where `m` is true are loaded, and only their indices count; the others are those of `other`.
-pub fn load_some_at[T: number, N: usize](xs: &[]T, index: vec[u32, N], m: mask[N], other: vec[T, N])
-    -> vec[T, N] else Outside costs 32 * N;
 /// Stores nothing if one index is outside; of equal indices the highest lane wins.
 pub fn store_at[T: number, N: usize](xs: &mut []T, index: vec[u32, N], value: vec[T, N]) else Outside
     costs 16 * N;
@@ -3437,6 +3483,7 @@ pub fn store_at[T: number, N: usize](xs: &mut []T, index: vec[u32, N], value: ve
 | `equal(a: vec[T, N], b: vec[T, N]) -> mask[N]`, `less` | lane `i` is `a[i] == b[i]`, `a[i] < b[i]` | 16 * N |
 | `mask.to_bits(self: mask[N]) -> bits_of[N] requires N <= 128`; `mask.from_bits(bits: bits_of[N]) -> mask[N]` | bit `i` is lane `i` | 16 * N |
 | `mask.any(self: mask[N]) -> bool`, `mask.all` | one lane, every lane is true | 16 * N |
+| `mask.count(self: mask[N]) -> usize ensures result <= N` | how many lanes are true | 16 * N |
 | `mask.first(self: mask[N]) -> usize else Outside ensures result < N && result < 65_536` | the first true lane | 16 * N |
 | `choose(m: mask[N], yes: vec[T, N], no: vec[T, N]) -> vec[T, N]` | lane `i` is `select(m[i], yes[i], no[i])` | 16 * N |
 | `shuffle[P: lane_pattern](a: vec[T, N], b: vec[T, N]) -> vec[T, N]` | lane `i` is lane `P[i]` of `a` followed by `b` | 16 * N |
@@ -6155,7 +6202,8 @@ its `defer` and on, costs nothing.
 | `with g = e { B }`, with `else { E }` | acquire, `B`, and the release as a `defer`; `E` stands once, behind a flag for the failure of the acquisition, for `time.limit` that of the end |
 | `x.f(a)` for a method | `T.f(&x, a)`, `T.f(&mut x, a)` or `T.f(x, a)` as `self` says |
 | `lock_when::[p](until: t)` | lock; while `p` fails: release, sleep on the word of the lock, lock |
-| `for ... on p` | a queue of equal parts, taken by the workers of `p` and the context itself, and a join |
+| `for ... on p` | a queue of equal parts, taken by the workers of `p` and the context itself, and a join; for a fold a part of its own for each block, put together in order |
+| `for ... on lanes` | the same `for`; for a sum of floats in `lanes(N)` an array of `N` parts, `parts[(i - a) % N] += e;`, and a loop that puts them together at the end of a block |
 | a task | a union of its states, one per wait, and a function that advances it |
 | `dyn I` | a record of a borrow and a borrow of the function table |
 | `lend x to y for r` | `y.accept(x, r)`, a function of the holder's module over sections 16.2, 17.2 |
@@ -6382,7 +6430,7 @@ The bodies that have rows are public, so a program copies or calls them. Such mo
 | Module | Kind of rows | x86-64 | AArch64 | RISC-V | accelerators |
 |---|---|---|---|---|---|
 | `bits` | counts, fields, carries, wide products, `bits.choose(m, a, b)` | `BMI`, `ADX`, `VPTERNLOG` | base, `CSSC`, `BSL` | `Zb*` | bit field and 24-bit products |
-| `simd` | selection, lookup, packing, reduction, dot products, sums of distances, `load_groups` of 2 to 4 | `AVX2`, `AVX-512`, `VNNI`, `GFNI` | `NEON`, `SVE`, `DotProd` | `V` | subgroup shuffles, packed dot products |
+| `simd` and loops `on lanes` | vectors of 16, 32, 64 bytes; 16, or a length learned at the start, up to 256; learned at the start: selection, lookup, packing, reduction, dot products, sums of distances, `load_groups` of 2 to 4 | `AVX2`, `AVX-512`, `VNNI`, `GFNI` | `NEON`, `SVE`, `DotProd` | `V` | subgroup shuffles, packed dot products |
 | `cipher`, `bits.carryless_multiply`, `bits.checksum32c`, `checksum32` | rounds, polynomials, products of 52 bits | `AES`, `SHA`, `PCLMUL`, `SSE4.2`, `IFMA` | `Crypto`, `CRC32` | `Zk*`, `Zvk*` | - |
 | `approx` | estimates with a refinement | `RCP14`, `RSQRT14` | `FRECPE`, `FRSQRTE` | `V` | native functions |
 | `matrix` | outer and dot products of tiles | `AMX` | `SME` | - | matrix cores |
@@ -6514,10 +6562,15 @@ Each row is a fact that the rules give and the checker decides; the compiler omi
 | secrets without a label (13.1) | which values are secret | constant time and barriers only for labelled values; branches everywhere else | results of labelled values; the settings of the machine (13.1), which one label selects for every context |
 | a right without its type (idea 2 of section 1) | a module can touch only what it was given | calls between modules that do not trust each other need no copy and no switch of address space | foreign code; secrets of another domain, which need `cpu.switch_domain` against clocks and speculation |
 
+So nothing but the work itself keeps a loop from vectors: no test for overlap, no trap to keep in place, no order of
+effects, and whatever lies in a borrowed slice may be read ahead of an exit. What is left is named in the build report:
+an effect in the pass, a call through a value, a place that an earlier pass writes, a chain of pointers, a sum of floats
+whose order is that of the passes.
+
 No row covers outside values, which are known only by their type, hardware faults outside the selected policy, or
-floats: a sum of floats is never reordered, because its result would change. `size_of::[R]()` of a record is the size
-that follows from its fields in descending order of alignment; the compiler may use less, so the visible number does not
-fix the order. `debug.backtrace` gives places in the text of the image, not addresses.
+floats: a sum of floats is never reordered but by `lanes(N)`, because its result would change. `size_of::[R]()` of a
+record is the size that follows from its fields in descending order of alignment; the compiler may use less, so the
+visible number does not fix the order. `debug.backtrace` gives places in the text of the image, not addresses.
 
 ### 26.2 What the compiler adds
 
@@ -6535,6 +6588,8 @@ duration rows of the target bound (section 15). The build report names each plac
 | `/`, `%`, `sqrt` | a routine of 10 to 40 instructions for whole numbers in vectors and for all numbers on accelerators, several times as many there for 64 bits | for single numbers on processors; with `flushed` |
 | `min`, `max` of floats, which give the number beside a NaN and order `-0.0` before `0.0` | up to four instructions | where one instruction has this rule |
 | `f32` on accelerators | code of several steps for each operation | with `.float32_subnormals`; with `flushed` |
+| a loop in vectors | a mask for the last passes, and for those that an `if` leaves out | where the length is a multiple |
+| a program whose image has several lengths of vectors | one question to the processor at its start, and calls of the chosen version through a table where it is not reached from another one | with one length |
 | a float seen as bits under the policy `deterministic` | a comparison and a selection | on processors with a single NaN; without the policy |
 | `load_grouped`, `matrix.load` | bringing the tile into the order of the unit | where the unit takes rows as they lie |
 | `time.now`, `time.within` and what reads the clock, in a hosted program | a call of the system; where the platform names a counter and the domain is public, one read of it and a multiplication | in a kernel; in a wait with `until:` |
@@ -6732,11 +6787,13 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `failure-unhandled` | a call that can fail without `else` or `?`, also as a part of a larger expression with an `else` | `?`, or an `else` |
 | `handler-falls-through` | a handler after `let` or an assignment, or the block of a `check`, that reaches its end | `return`, `break`, `continue`, or `else v` |
 | `statement-unreached` | a statement that no way reaches, after `return`, `break`, `continue` or a call that never returns | remove it, or the exit before it |
-| `exit-impossible` | a `defer` block that leaves itself by `return`, `?`, `break` or `continue`; a pass of a loop `on` a pool that leaves the loop | a value that is set there and tested behind the block, for a pass an `atomic` one |
+| `exit-impossible` | a `defer` block that leaves itself by `return`, `?`, `break` or `continue`; a pass of a loop `on` a pool that leaves the loop | a value that is set there and tested behind the block, for a pass a fold, `found \|= true;` |
 | `guard-escapes` | a guard that is stored, returned or passed on | do the work inside the `with`, or give `&mut T` to a function |
 | `bound-unhandled` | a bounded loop without `else` whose bound may be used up; an `else` behind a loop without a bound | an `else` for the case that `n` passes do not suffice, or none |
 | `loop-without-progress` | an endless loop with a pass that neither waits, asks nor synchronises | a wait with a deadline in each pass, or a bound |
-| `passes-conflict` | two passes or lanes that may touch one place, one of them writing; the report gives both | write only at the index of the pass; else section 19.8 |
+| `passes-conflict` | two passes or lanes that may touch one place, one of them writing; the report gives both | write only at the index of the pass, or fold (9.4); else section 19.8 |
+| `not-in-lanes` | a pass `on lanes` that uses something, holds a guard, calls through a value, or an operation of an `atomic` in one | the effect before or behind the loop; a fold in place of an `atomic`; a function as a constant parameter |
+| `sum-order-open` | a sum or product of floats over the passes `on` a pool without a stated order | `on p, lanes(16)` |
 | `entry-called` | an entry called like a function | `f.start(...)`, or a function that both call |
 | `unshared-static` | a mutable static without a sharing type | `locked`, `atomic`, `per_context` or `published` around the type |
 | `lock-order` | a lock taken against the declared order, or a join under a lock that the joined entry takes | take them in the order declared, or declare `after` |
