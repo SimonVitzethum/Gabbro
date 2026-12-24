@@ -28,9 +28,9 @@ fn error_of(e: host.Refused) -> FileError {
 pub record Reader {
     number: u32;
     buffer: own[pages];
-    start: usize;
-    end: usize;
-    lines: u64;  // That `read_line` may still give
+    start: usize = 0;
+    end: usize = 0;
+    lines: u64 = LINES;  // That `read_line` may still give
     invariant start <= end && end <= buffer.len;
 }
 
@@ -40,7 +40,7 @@ const LINES: u64 = 1 << 62;
 pub record Writer {
     number: u32;
     buffer: own[pages];
-    end: usize;
+    end: usize = 0;
     invariant end <= buffer.len;
 }
 
@@ -50,19 +50,19 @@ const ROOM: usize = 16;
 
 pub fn Reader.open(name: &[]u8) -> Reader else FileError uses allocate, wait event, ask host.system {
     let (number, buffer) = open_as(name, 0)?;
-    return Reader(number, buffer, start: 0, end: 0, lines: LINES);
+    return Reader(number, buffer);
 }
 
 /// An empty file of this name; what it held before is gone.
 pub fn Writer.create(name: &[]u8) -> Writer else FileError uses allocate, wait event, ask host.system {
     let (number, buffer) = open_as(name, 0x241)?;
-    return Writer(number, buffer, end: 0);
+    return Writer(number, buffer);
 }
 
 /// Writes behind the last byte of the file, which is made if there is none.
 pub fn Writer.append_to(name: &[]u8) -> Writer else FileError uses allocate, wait event, ask host.system {
     let (number, buffer) = open_as(name, 0x441)?;
-    return Writer(number, buffer, end: 0);
+    return Writer(number, buffer);
 }
 
 fn open_as(name: &[]u8, flags: u32) -> (number: u32, buffer: own[pages]) else FileError
@@ -87,12 +87,12 @@ fn page_of(name: &[]u8, count: usize) -> own[pages] else FileError requires coun
 
 /// The standard input of the program.
 pub fn Reader.input() -> Reader else FileError uses allocate {
-    return Reader(number: 0, buffer: pages.allocate(ROOM)?, start: 0, end: 0, lines: LINES);
+    return Reader(number: 0, buffer: pages.allocate(ROOM)?);
 }
 
 /// The standard output of the program; what is written comes out at `flush` and `finish`.
 pub fn Writer.output() -> Writer else FileError uses allocate {
-    return Writer(number: 1, buffer: pages.allocate(ROOM)?, end: 0);
+    return Writer(number: 1, buffer: pages.allocate(ROOM)?);
 }
 
 /// Appends the next bytes of the file to `target` and tells how many; 0 is the end.
@@ -263,7 +263,7 @@ pub fn print(parts: &[]text.Part) uses allocate, wait event, ask host.system { p
 pub fn print_error(parts: &[]text.Part) uses allocate, wait event, ask host.system { print_to(2, parts) else { } }
 
 fn print_to(number: u32, parts: &[]text.Part) else FileError uses allocate, wait event, ask host.system {
-    let mut file = Writer(number, buffer: pages.allocate(1)?, end: 0);
+    let mut file = Writer(number, buffer: pages.allocate(1)?);
     defer file.buffer.free();
     for part in parts { write_part(&mut file, part)?; }
     file.flush()?;

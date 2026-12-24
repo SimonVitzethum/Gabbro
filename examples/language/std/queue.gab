@@ -2,9 +2,9 @@
 // Shared never waits, so handlers use it too, and keeps no order.
 
 record Items[T: type, N: usize] {
-    places: [N]optional[T];
-    head: usize;
-    count: usize;
+    places: [N]optional[T] = [.none; N];
+    head: usize = 0;
+    count: usize = 0;
     invariant N <= target.half && head < N && count <= N;
 }
 
@@ -13,7 +13,7 @@ pub record Fifo[T: type, N: usize] {
 }
 
 pub fn Fifo.new() -> Self requires N > 0 && N <= target.half {
-    return Fifo(items: locked.new(Items(places: [.none; N], head: 0, count: 0)));
+    return Fifo(items: locked.new(Items()));
 }
 
 /// Fails at once when no place is free.

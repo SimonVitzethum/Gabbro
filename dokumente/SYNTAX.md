@@ -631,9 +631,11 @@ fn sample() -> u64 {
 ```
 
 A record is built by naming every field, `Point(x: 1, y: 2)`. A name alone stands for the field of that name: after `let
-x = 1;` the same is `Point(x, y: 2)`. The compiler may reorder fields and choose padding; exact placement is a `layout`.
-`fn R.f(self: ...)` declares a method; it must stand in the module of `R` [`foreign-method`]. `x.f(a)` calls it and
-borrows `x` as `self` asks. A method and a field of one record have different names [`name-twice`].
+x = 1;` the same is `Point(x, y: 2)`. A field may have a constant, `port: u16 = 80;`, which it takes where the call
+leaves it out; any other field left out is refused [`argument-mismatch`]. The compiler may reorder fields and choose
+padding; exact placement is a `layout`. `fn R.f(self: ...)` declares a method; it must stand in the module of `R`
+[`foreign-method`]. `x.f(a)` calls it and borrows `x` as `self` asks. A method and a field of one record have different
+names [`name-twice`].
 
 **Which function `x.f(a)` calls** does not depend on the arguments. The types of `x` are looked through from the outside
 inward: its own, then what it reaches as a borrow, an owner, a loan or a guard. The first with an `f` decides. A
@@ -1222,8 +1224,10 @@ pub fn smaller[T: Ordered](a: &T, b: &T) -> bool { return a.less(b); }
 A parameter is a type (`T: type`, or `T: I + J` with the interfaces it implements), a constant (`N: usize`) or a
 function of a declared type (7.5): with `[F: Less[T], T: type]` the body calls `F(a, b)` directly, as in
 `sort.by::[more_frequent](&mut xs)`. A generic body is checked once against the interfaces, not per instance; a constant
-parameter is an unknown number of which the clauses of the header are known. One that occurs only in clauses stands for
-every value at once: it needs no argument and makes no instance.
+parameter is an unknown number of which the clauses of the header are known, and an `if` over it leaves one branch in
+each instance. The parameter of an interface is a type that the implementing type brings with it: whoever gives `S`
+behind `S: Walk[T]` has given `T`. One that occurs only in clauses stands for every value at once: it needs no argument
+and makes no instance.
 
 An instance made by an instance, and so on, goes at most 16 deep, and a program has at most the `instances` of its
 policy [`limit-exceeded`]. `implement` stands in the module of the interface or of the type, and one type implements an
@@ -1308,8 +1312,9 @@ them [`assign-immutable`]. For a parameter `F: later` (section 7.3) they are giv
 copied if the call may fail [`type-mismatch`], and a borrow is refused [`borrow-escapes`]: `cpu.switch::[|old, now|
 park(old, now, place)](q, next)`. What such a function should change or collect it is handed by the call, as any
 function: `fn visit[C: type](tree: &Tree, context: &mut C, ...)`, where `C` may be a list of borrows. A result that
-borrows does so from the parameters. Nothing is allocated and no call becomes indirect. The function is no value: it
-stands only for a parameter that is called or handed on, not in a type and not as a function value [`borrow-escapes`].
+borrows does so from the parameters. Nothing is allocated and no call becomes indirect. A function that reads no name
+around it is one of the module like any other. One that does stands only for a parameter that is called or handed on,
+not in a type and not as a function value [`borrow-escapes`].
 
 Recursion has a measure that decreases [`no-measure`] and a `requires` that limits it, `n <= 64`, unless every call to
 itself is a jump (`@tail`, below); both together bound the stack. The stack need of every entry is that of its
@@ -3820,6 +3825,7 @@ These modules are Gabbro text of the example tree and used like any other. Their
 | [`std.map`](../examples/language/std/map.gab) | `Map[K, V]`, for a `K: Key` with `hash` and `equals` | `Map.create(room, seed)`, `get(&k)`, `get_mut(&k)`, `or_insert(k, v)`, `put(k, v)`, `remove(&k)`, `entries()`, `len` |
 | [`std.short`](../examples/language/std/short.gab) | `Short[N]`, text of at most `N` bytes, a `Key` | `Short.of::[N](bytes)`, `text()` |
 | [`std.sort`](../examples/language/std/sort.gab) | `Less[T]`, the type of an order | `sort.ascending(&mut xs)`, `sort.by::[f](&mut xs)` |
+| [`std.walks`](../examples/language/std/walks.gab) | `Kept[S, F, T]`, a walk over a part of another | `for word in walks.kept::[|a| a.len > 3](text.words(line)) { }` |
 | [`std.files`](../examples/language/linux/files.gab), [`std.sockets`](../examples/language/linux/sockets.gab), [`std.ready`](../examples/language/linux/ready.gab) | `File`, `Listener`, `Connection`, `Packets`, `Attendant` | below, and in the files |
 
 A file is open for one thing, and its type says for which: a `Reader` has no `write`. An error names its cause, so a
@@ -6065,7 +6071,8 @@ static_item     = "static" IDENT ":" type [ "after" path { "," path } ] "=" expr
 type_item       = "type" IDENT [ generic_params ] "=" ( type | fn_type ) ";" ;
 fn_type         = "fn" signature ;
 record_item     = "record" IDENT [ generic_params ] ( ";" | "{" { member } "}" ) ;
-member          = "invariant" clause ";" | { attribute } [ "pub" ] IDENT ":" type [ "after" path { "," path } ] ";" ;
+member          = "invariant" clause ";" | { attribute } [ "pub" ] IDENT ":" type [ "=" expr ]
+                  [ "after" path { "," path } ] ";" ;
 union_item      = "union" IDENT [ generic_params ] [ ":" type ] "{" { case } "}" ;
 case            = IDENT [ "(" ( type | field { "," field } ) ")" | "=" expr ] ";" ;
 layout_item     = "layout" IDENT [ generic_params ] "{" { place } "}" ;
@@ -6561,6 +6568,7 @@ expansion rests, and its section names them.
 | `match s { "a" => { A } _ => { E } }` | `if s.same("a") { A } else { E }`, with `s` evaluated once |
 | `defer { D }`, `defer else { D }` | each exit of the block sets `way` to its number and goes to the end of the block; there `D` stands once, for `defer else` behind `if` over the numbers of the failing exits on which its values are still there, the last `defer` first; then a `match` on `way` goes on. The value of a `return` is computed before |
 | `with g = e { B }`, with `else { E }` | acquire, `B`, and the release as a `defer`; `E` stands once, behind a flag for the failure of the acquisition, for `time.limit` that of the end |
+| `R(a: x)` for a record `R` with `b: T = c;` | `R(a: x, b: c)` |
 | `x.f(a)` for a method | `T.f(&x, a)`, `T.f(&mut x, a)` or `T.f(x, a)` as `self` says |
 | `g::[\|a\| e](x)`, `e` with the names `c` around it | `g::[h](x)` with a private `h` of the parameters `a` and `c`; `g` hands `c` on to each call of `h`, by `&`, for `F: later` by value |
 | `lock_when::[p](until: t)` | lock; while `p` fails: release, sleep on the word of the lock, lock |

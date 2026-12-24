@@ -125,8 +125,8 @@ pub record Outgoing { socket: Socket; page: own[pages]; }
 /// `buffer[start ..< end]` was received and is not yet read.
 record Arrived {
     buffer: own[pages];
-    start: usize;
-    end: usize;
+    start: usize = 0;
+    end: usize = 0;
     invariant start <= end && end <= buffer.len;
 }
 
@@ -171,7 +171,7 @@ pub fn Listener.accept(self: &mut Listener, until: deadline) -> Connection else 
 }
 
 fn whole(socket: Socket, peer: Address, page: own[pages], buffer: own[pages]) -> Connection {
-    return Connection(socket, peer, page, arrived: Arrived(buffer, start: 0, end: 0));
+    return Connection(socket, peer, page, arrived: Arrived(buffer));
 }
 
 fn Listener.next(self: &mut Listener, until: deadline) -> Socket else SocketError

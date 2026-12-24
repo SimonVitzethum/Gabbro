@@ -6,14 +6,14 @@
 // others.
 
 pub record FairQueue[SIZE: usize] {
-    places: [SIZE]optional[own[execution]];
-    head: usize;
-    count: usize;
+    places: [SIZE]optional[own[execution]] = [.none; SIZE];
+    head: usize = 0;
+    count: usize = 0;
     invariant SIZE <= target.half && head < SIZE && count <= SIZE;
 }
 
 pub fn FairQueue.empty() -> Self requires SIZE > 0 && SIZE <= target.half {
-    return FairQueue(places: [.none; SIZE], head: 0, count: 0);
+    return FairQueue();
 }
 
 implement[SIZE: usize] thread.Scheduler for FairQueue[SIZE] {
@@ -44,15 +44,15 @@ implement[SIZE: usize] thread.Scheduler for FairQueue[SIZE] {
 
 /// Fixed priorities: the highest first, and among equals the one that came first.
 pub record PriorityQueue[SIZE: usize] {
-    places: [SIZE]optional[own[execution]];
-    levels: [SIZE]u8;
-    turns: [SIZE]u64;
-    later: u64;
+    places: [SIZE]optional[own[execution]] = [.none; SIZE];
+    levels: [SIZE]u8 = [0; SIZE];
+    turns: [SIZE]u64 = [0; SIZE];
+    later: u64 = 0;
     invariant forall i in 0 ..< SIZE: places[i].is_some() ==> turns[i] < later;
 }
 
 pub fn PriorityQueue.empty() -> Self {
-    return PriorityQueue(places: [.none; SIZE], levels: [0; SIZE], turns: [0; SIZE], later: 0);
+    return PriorityQueue();
 }
 
 implement[SIZE: usize] thread.PriorityScheduler for PriorityQueue[SIZE] {
