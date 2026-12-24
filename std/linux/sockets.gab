@@ -2,7 +2,7 @@
 // itself: each operation tries, and waits in linux/ready.gab until the socket is ready or the deadline has passed. So a
 // deadline holds for the whole operation, however slowly the other side sends.
 
-use linux.calls, linux.ready, std.list.List;
+use std.linux.calls, std.linux.ready, std.list.List;
 
 pub union SocketError {
     timeout(Timeout);
