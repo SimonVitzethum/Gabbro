@@ -405,9 +405,9 @@ library: the modules `std...`, brought by `use` like those of a program. They ar
 that a program cannot use.
 
 Upper and lower case tell a reader what a name is, the compiler gives them no meaning. Constants are written
-`LIKE_THIS`. Functions, values and modules are small, and so are the types that the language itself knows: the numbers
-and the opaque types of section 3.4. Every other type begins with a capital letter: `boot.Handoff`, `FileError`, but
-`own`, `lent`, `cpu.quiet`.
+`LIKE_THIS`. Functions, values and modules are small, and so are the types that belong to the forms of the language: the
+numbers, the opaque types of section 3.4, and what these and the forms are told in one word, `right`, `order`,
+`lock_use`. Every other type begins with a capital letter: `boot.Handoff`, `FileError`, but `own`, `lent`, `cpu.quiet`.
 
 **Nothing needs itself.** Modules form no cycle, and the value of a constant and the meaning of a type name do not lead
 back to themselves. A type is no part of itself either, since it would have no size: `record Node { next:
@@ -1124,7 +1124,7 @@ their size.
 |---|---|---|
 | Where | a borrow is a parameter, a local, a result, or a part of another value, which is then a borrow too, below. It stands in no static and behind no `own[dyn I]`: what is stored there is an owner, a handle (10.3), an item (10.7) or an index | `borrow-stored` |
 | Begin | the borrows of a call begin together, when all its arguments have been computed from left to right; so `f(r, r.len())` is allowed | |
-| End | after its last use, at the latest with its block; a borrow that came as a result keeps its sources lent until then | |
+| End | after its last use, at the latest with its block; a borrow that came as a result keeps its sources lent until then, and one that `jobs.start` was given lasts until the scope of these jobs has ended | |
 | Reach | it does not outlive its place, and is given to nothing that runs later, below | `borrow-escapes` |
 | Lending on | a name `r` of type `&mut T` is lent on where a `&mut T` or `&T` is expected, as a receiver, and by `let a = r;`; `r` rests until the new borrow has ended and serves again then. It is written `r`, never `&mut *r`; a part is `&mut r.f` | `borrow-conflict` |
 | Moving forward | a `let mut` borrow is set to a borrow of a part of what it reached, `here = here.child(i) else ...`; the old one ends there | `borrow-conflict` |
@@ -6057,9 +6057,8 @@ documents the declaration after it. Comments are not part of the syntax tree; th
 | `STRING` | characters between `"`, on one line; escapes `\n \t \r \0 \\ \" \' \xHH`; its type is `&[]u8`; `{e}` is a hole and `{{`, `}}` are braces (section 14.2) | `"ok\n"`, `"{name}: {count}\n"` |
 | `CHAR` | one ASCII character other than `'` and `\`, or one escape, between `'`; its type is `u8` | `'a'` |
 
-A number has no suffix; its type comes from where it is used. A `-` before one is an operator and takes all that follows
-it, so `-1.abs()` is `-(1.abs())`; `(-1).abs()` is written for the other, and the printer writes these parentheses. In
-`0 ..< n` the zero is an `INT`.
+A number has no suffix; its type comes from where it is used, so it has no method either: `x.max(5)`, and `5.max(x)` is
+refused [`name-unknown`]. A `-` before one is an operator. In `0 ..< n` the zero is an `INT`.
 
 Of the 54 reserved words (section 3.1) the five that only join two parts, `at`, `to`, `from`, `after` and `on`, are
 names as well, `span.from`: they stand only where a part is complete and no name could follow. There are no other words
@@ -6894,8 +6893,10 @@ There is no assembly in Gabbro and no intrinsic of a compiler. These tasks have 
   beside a hosted one: nothing could end the loan. They have a room of their own (section 10.5).
 - *Systems whose calls have no fixed numbers*, Windows and macOS among them: they are entered only through a library of
   their maker, which is foreign code inside the program (section 12.6).
-- *Other programs, kinds and times of files, calendars, certificates of web servers*: `std` has nothing for them. A
-  program declares the calls (section 12.5), and writes the rest, such as RSA and the curves of NIST, in Gabbro.
+- *Starting another program* from a hosted one: no role of section 12.5 stands for it, and `fork` and its like are
+  refused there. A program asks a service that runs, over a socket.
+- *Kinds and times of files, calendars, certificates of web servers*: `std` has nothing for them. A program declares the
+  calls (section 12.5), and writes the rest, such as RSA and the curves of NIST, in Gabbro.
 - *Channels of the hardware* that the program file names as open, the clock frequency before all (section 13.1). Who can
   start the work again and again and measures its seconds, or the power it takes, may then find out bits of a key, which
   has been done over a network. Order, addresses and numbers of cycles still tell nothing. The program file and the
