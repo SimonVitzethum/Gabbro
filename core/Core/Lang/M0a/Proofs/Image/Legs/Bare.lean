@@ -78,7 +78,7 @@ theorem Seen.protocolsKept : S.ProtocolsKept tr img := fun ch _ hd => by
   rw [b.protocol] at hd
   cases hd
 
-theorem Seen.no_reveal (rip entry : Nat) : img.reveals rip entry = false := by
+theorem Seen.no_reveal (rip : Nat) (entry : Nat × Nat) : img.reveals rip entry = false := by
   rw [S.SImage.reveals]
   split
   · rename_i ha _

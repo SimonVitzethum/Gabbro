@@ -143,7 +143,7 @@ def Body.Fits : Body → Prop
 def publicToks : List Tok := [.mark "(", .ident "level".toList, .mark ":", .mark ".", .ident "public".toList]
 
 def domainToks (d : Name × Nat) : List Tok := .key "declare" :: .ident d.1 :: .mark ":" :: .ident "domain".toList ::
-  (publicToks ++ [.mark ",", .ident memoryWord, .mark ":", .int d.2, .mark ")", .mark ";"])
+  (publicToks ++ [.mark ",", .ident memoryWord, .mark ":", .int (8 * d.2), .mark ")", .mark ";"])
 
 def partyToks (p : Name) : List Tok := .key "declare" :: .ident p :: .mark ":" :: .ident "party".toList ::
   (publicToks ++ [.mark ")", .mark ";"])
@@ -161,7 +161,7 @@ def Prog.toks (p : Prog) : List Tok :=
 
 /-- The program can be written. -/
 structure Prog.Fits (p : Prog) : Prop where
-  domains : ∀ d ∈ p.domains, NameOk d.1 ∧ d.2 < wordBound
+  domains : ∀ d ∈ p.domains, NameOk d.1 ∧ 8 * d.2 < wordBound
   parties : ∀ x ∈ p.parties, NameOk x
   links : ∀ l ∈ p.links, NameOk l.name ∧ NameOk l.party
   entry : NameOk p.entry
