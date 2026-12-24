@@ -1,0 +1,61 @@
+// Loops whose passes run side by side in the lanes of vectors, on one processor or on several. Each body is written for
+// one element; the length of the vectors is that of the processor.
+
+record Point { x: f32; y: f32; }
+record NotFound;
+
+/// The same on every processor: 16 sums side by side, whatever the length of its vectors.
+pub fn product(a: &[]f32, b: &[]f32) -> f32 requires a.len == b.len {
+    let mut total: f32 = 0.0;
+    for i in 0 ..< a.len on lanes(16) { total += a[i] * b[i]; }
+    return total;
+}
+
+/// The same for much data. Nothing changes but who computes.
+pub fn product_large(a: &[]f32, b: &[]f32, crew: &workers) -> f32 requires a.len == b.len uses wait {
+    let mut total: f32 = 0.0;
+    for i in 0 ..< a.len on crew, lanes(16) { total += a[i] * b[i]; }
+    return total;
+}
+
+pub fn clamp(xs: &mut []i32, low: i32, high: i32) requires low <= high {
+    for x in xs on lanes { *x = (*x).max(low).min(high); }
+}
+
+/// Four bytes for each pixel, red first, to one byte of brightness: elements of three widths in one line.
+pub fn to_gray(pixels: &[][4]u8, gray: &mut []u8) requires pixels.len == gray.len {
+    for i in 0 ..< pixels.len on lanes {
+        let p = &pixels[i];
+        gray[i] = ((77 * (p[0] as u32) + 150 * (p[1] as u32) + 29 * (p[2] as u32)) >> 8) as u8;
+    }
+}
+
+/// The first place, though many are looked at together.
+pub fn find(text: &[]u8, wanted: u8) -> usize else NotFound {
+    for i in 0 ..< text.len on lanes {
+        if text[i] == wanted { return i; }
+    }
+    return else NotFound();
+}
+
+/// A choice in each lane, and a place that the data names.
+pub fn price_all(amounts: &[]u32, kinds: &[]u8, prices: &[256]u32, sums: &mut []u64)
+    requires amounts.len == kinds.len && sums.len == kinds.len
+{
+    for i in 0 ..< kinds.len on lanes {
+        let full = amounts[i] as u64 * prices[kinds[i]] as u64;
+        if amounts[i] >= 100 { sums[i] = full - full / 10; } else { sums[i] = full; }
+    }
+}
+
+/// Each element becomes the mean of itself and the next: a pass reads what a later one writes.
+pub fn smooth(xs: &mut []f32) {
+    for i in 1 ..< xs.len on lanes { xs[i - 1] = (xs[i - 1] + xs[i]) * 0.5; }
+}
+
+/// Records of numbers. A minimum needs no order.
+pub fn leftmost(points: &[]Point) -> f32 {
+    let mut left: f32 = float.infinity::[f32]();
+    for p in points on lanes { left = left.min(p.x); }
+    return left;
+}
