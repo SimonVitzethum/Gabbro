@@ -15,10 +15,14 @@ pub interface Parser[V: plain] {
     fn then[B: Parser](self: Self, next: B) -> Then[Self, B] { return Then(first: self, next); }
 
     /// This one, or `other` where it finds nothing.
-    fn or[B: Parser[V]](self: Self, other: B) -> Either[Self, B] { return Either(first: self, other); }
+    fn or[B: Parser[V]](self: Self, other: B) -> Either[Self, B] {
+        return Either(first: self, other);
+    }
 
     /// What `turn` makes of its value.
-    fn turned[F: Turn[V, B], B: plain](self: Self, turn: F) -> Turned[Self, F, B] { return Turned(source: self, turn); }
+    fn turned[F: Turn[V, B], B: plain](self: Self, turn: F) -> Turned[Self, F, B] {
+        return Turned(source: self, turn);
+    }
 }
 
 /// The digits of a number in decimal.

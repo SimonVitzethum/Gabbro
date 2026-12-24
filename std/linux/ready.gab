@@ -62,7 +62,9 @@ pub fn wait(file: u32, event: u16, page: &mut pages, until: deadline) else Timeo
 }
 
 /// Where the number of an entry stands behind its event, which differs between architectures.
-fn behind_event() -> usize ensures result <= 8 { return (host.value("EPOLL_DATA") as usize).min(8); }
+fn behind_event() -> usize ensures result <= 8 {
+    return (host.value("EPOLL_DATA") as usize).min(8);
+}
 
 fn free_place(file: u32) -> usize else Busy ensures result < PLACES {
     if bell.load(.relaxed) == 0 { fail Busy(); }
@@ -97,7 +99,9 @@ pub record Attendant {
 /// The answers that one call brings at most; the rest comes with the next one.
 const ANSWERS: usize = 256;
 
-pub fn Attendant.open() -> Attendant else Failed uses write bell, write lasting, allocate, wait event, ask host.system {
+pub fn Attendant.open() -> Attendant else Failed
+    uses write bell, write lasting, allocate, wait event, ask host.system
+{
     let answers = pages.allocate(1)?;
     defer else answers.free();
     let list = own_list()?;

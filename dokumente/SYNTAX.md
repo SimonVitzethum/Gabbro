@@ -121,9 +121,7 @@ of protected names. The invariant is decided where the block ends; no code is em
 Two names never mean the same memory while one of them can write:
 
 ```gabbro
-fn add_scaled(total: &mut []f32, xs: &[]f32, factor: &f32)
-    requires total.len == xs.len
-{
+fn add_scaled(total: &mut []f32, xs: &[]f32, factor: &f32) requires total.len == xs.len {
     for i in 0 ..< total.len {
         total[i] += xs[i] * *factor;
     }
@@ -854,7 +852,9 @@ record Tenths { raw: u16; }
 
 implement stored[i32] for Tenths {
     fn load(self: &Self) -> i32 { return self.raw as i32 - 400; }
-    fn store(value: i32) -> Self requires value >= -400 && value <= 65_135 { return Tenths(raw: (value + 400) as u16); }
+    fn store(value: i32) -> Self requires value >= -400 && value <= 65_135 {
+        return Tenths(raw: (value + 400) as u16);
+    }
 }
 
 @size(8)
@@ -1453,9 +1453,7 @@ type Step = fn(m: &mut Counter, left: usize) else Overflow
 
 record Counter { steps: [2]Step; sum: u32; }
 
-@tail fn add(m: &mut Counter, left: usize) else Overflow
-    decreases left
-{
+@tail fn add(m: &mut Counter, left: usize) else Overflow decreases left {
     m.sum = (m.sum +? 1)?;
     if left == 0 { return; }
     return m.steps[left % 2](m, left - 1)?;
@@ -1788,7 +1786,10 @@ still. It waits like for the end of a function (section 11.2): no sleeping lock 
 ```gabbro
 // gabbro/parallel.gab
 /// From now on `n` workers, or as many as the `count:` of the pool where that is less.
-pub fn workers.resize(self: &workers, n: usize) requires n > 0 uses machine costs 8000;
+pub fn workers.resize(self: &workers, n: usize)
+    requires n > 0
+    uses machine
+    costs 8000;
 @guard pub fn scope() -> &mut job_scope from parallel;
 pub fn slice.parts[T: type](self: &mut []T, by: &offsets) -> passes[[]T] from self;
 ```
@@ -1828,41 +1829,57 @@ processor (`cpu.nearby`), so contexts rarely wait for each other.
 @field pub fn unwritten.len(self: &Self) -> usize;
 // gabbro/memory.gab
 @fresh pub fn allocate[T: type, H: heap = heap](value: T) -> own[T, H] else Rejected[T]
-    ensures same_bits(*result, value) uses allocate;
+    ensures same_bits(*result, value)
+    uses allocate;
 /// All bytes are zero, and zero bytes are a value of `T`. That holds for a number whose range has 0, for `bool`, for an
 /// address of a loan in a layout, which then leads nowhere, for an atomic of these, and for arrays, records and layouts
 /// of such types that have no `invariant`.
 @fresh pub fn allocate_slice[T: zeroable, H: heap = heap](count: usize) -> own[[]T, H] else OutOfMemory
-    ensures result.len == count uses allocate;
-@fresh pub fn allocate_view[T: zeroable, R: usize, H: heap = heap](extents: [R]usize) -> own[view[T, R], H]
-    else OutOfMemory
-    ensures forall k in 0 ..< R: result.extents[k] == extents[k] uses allocate;
+    ensures result.len == count
+    uses allocate;
+@fresh pub fn allocate_view[T: zeroable, R: usize, H: heap = heap](
+    extents: [R]usize
+) -> own[view[T, R], H] else OutOfMemory
+    ensures forall k in 0 ..< R: result.extents[k] == extents[k]
+    uses allocate;
 @fresh pub fn allocate_empty[T: type, H: heap = heap](count: usize) -> own[[]optional[T], H] else OutOfMemory
-    ensures result.len == count ensures forall i in 0 ..< count: !result[i].is_some() uses allocate;
+    ensures result.len == count
+    ensures forall i in 0 ..< count: !result[i].is_some()
+    uses allocate;
 /// Element `i` is `element(i)`, and what this ensures is known of each; for every other `T`.
-@fresh pub fn allocate_with[F: function, T: type, H: heap = heap](count: usize, element: F) -> own[[]T, H]
-    else OutOfMemory
-    ensures result.len == count uses allocate costs 800 + count * (32 + costs_of::[F]());
+@fresh pub fn allocate_with[F: function, T: type, H: heap = heap](
+    count: usize,
+    element: F
+) -> own[[]T, H] else OutOfMemory
+    ensures result.len == count
+    uses allocate
+    costs 800 + count * (32 + costs_of::[F]());
 /// Without contents; filled in order by `write`.
 @fresh pub fn allocate_unwritten[T: type, H: heap = heap](count: usize) -> own[unwritten[T], H] else OutOfMemory
-    ensures result.len == count && written(result) == 0 uses allocate;
-pub fn unwritten.write(self: &mut Self, index: usize, value: T) requires index == written(self) && index < self.len
+    ensures result.len == count && written(result) == 0
+    uses allocate;
+pub fn unwritten.write(self: &mut Self, index: usize, value: T)
+    requires index == written(self) && index < self.len
     ensures written(self) == index + 1;
 /// Copies of `source` behind what is written, as one block.
-pub fn unwritten.append[T: copied](self: &mut Self, source: &[]T) requires source.len <= self.len - written(self)
+pub fn unwritten.append[T: copied](self: &mut Self, source: &[]T)
+    requires source.len <= self.len - written(self)
     ensures written(self) == old(written(self)) + source.len;
 pub fn unwritten.filled(self: &Self) -> &[]T from self ensures result.len == written(self);  // The part that is written
 pub fn unwritten.filled_mut(self: &mut Self) -> &mut []T from self
     ensures result.len == written(self) && written(self) == old(written(self));
-pub fn unwritten.take_last(self: &mut Self) -> T requires written(self) > 0
+pub fn unwritten.take_last(self: &mut Self) -> T
+    requires written(self) > 0
     ensures written(self) == old(written(self)) - 1;
 /// Moves everything that `source` holds behind what is written here.
-pub fn unwritten.move_from(self: &mut Self, source: &mut Self) requires written(source) <= self.len - written(self)
+pub fn unwritten.move_from(self: &mut Self, source: &mut Self)
+    requires written(source) <= self.len - written(self)
     ensures written(self) == old(written(self)) + old(written(source)) && written(source) == 0
     costs 16 * source.len * size_of::[T]();
 pub fn unwritten.forget[T: copied](self: &mut Self) ensures written(self) == 0;
 /// The memory as an array, once all of it is written.
-pub fn unwritten.finish(self: own[Self, H]) -> own[[]T, H] requires written(self) == self.len
+pub fn unwritten.finish(self: own[Self, H]) -> own[[]T, H]
+    requires written(self) == self.len
     ensures result.len == old(self.len);
 pub union AccessKind { read; write; }
 /// Change speed, never a value: load early, leave a nearer cache.
@@ -1870,7 +1887,8 @@ pub fn prefetch[T: type](x: &T, kind: AccessKind);
 pub fn demote[T: type](x: &T);
 pub record MemoryFault { pub copied: usize; }
 /// For memory that may be broken: an error the hardware cannot correct ends the copy and raises no `.memory_error`.
-pub fn copy_tolerant(source: &[]u8, target: &out []u8) else MemoryFault requires source.len == target.len
+pub fn copy_tolerant(source: &[]u8, target: &out []u8) else MemoryFault
+    requires source.len == target.len
     costs 16 * source.len;
 ```
 
@@ -1888,12 +1906,14 @@ no more objects.
 ```gabbro
 // gabbro/memory.gab, continued
 @fresh pub fn allocate_arena[T: copied](capacity: usize) -> own[arena[T]] else OutOfMemory
-    ensures result.count == 0 uses allocate;
+    ensures result.count == 0
+    uses allocate;
 @field pub fn arena.count(self: &Self) -> usize ensures result <= 1 << 32;
 pub fn arena.add(self: &mut Self, value: T) -> item[T] else OutOfMemory
     ensures self.index(result) == old(self.count) && self.count == old(self.count) + 1;
 /// Objects side by side, as many as there are values.
-pub fn arena.add_all(self: &mut Self, values: &[]T) -> item[[]T] else OutOfMemory costs 32 + 16 * size_of::[[]T]();
+pub fn arena.add_all(self: &mut Self, values: &[]T) -> item[[]T] else OutOfMemory
+    costs 32 + 16 * size_of::[[]T]();
 pub fn arena.get(self: &Self, i: item[T]) -> &T from self else Outside;
 pub fn arena.get_all(self: &Self, i: item[[]T]) -> &[]T from self else Outside;
 /// All objects in the order in which they were added.
@@ -1939,7 +1959,9 @@ record Node {
 
 static nodes: locked[pool[Node, 1024]] = locked.new(pool.empty());
 
-pub fn add_first(first: optional[slot[nodes]], key: u32) -> slot[nodes] else Rejected[Node] uses lock nodes, wait {
+pub fn add_first(first: optional[slot[nodes]], key: u32) -> slot[nodes] else Rejected[Node]
+    uses lock nodes, wait
+{
     with n = nodes.lock() { return n.insert(Node(key, next: first))?; }
 }
 ```
@@ -1968,34 +1990,45 @@ pub fn pages.dereference(self: &pages) -> &[]u8 from self;
 pub fn size() -> usize ensures result >= 4096 && result <= 1 << 16 && result % 4096 == 0;
 pub fn needed(bytes: usize) -> usize ensures result * size() >= bytes && result <= bytes / 4096 + 1;
 /// Side by side in physical memory; filled with zeros, as all but `allocate_unwritten`.
-@fresh pub fn allocate(count: usize) -> own[pages] else OutOfMemory requires count > 0
-    ensures result.count == count uses allocate;
+@fresh pub fn allocate(count: usize) -> own[pages] else OutOfMemory
+    requires count > 0
+    ensures result.count == count
+    uses allocate;
 /// Only to be filled or lent for `.write`; freed by this domain or cleared, so nothing of another one is in them.
 @fresh pub fn allocate_unwritten(count: usize) -> own[unwritten[pages]] else OutOfMemory
-    ensures result.count == count uses allocate;
+    ensures result.count == count
+    uses allocate;
 @fresh pub fn allocate_slice[T: zeroable](count: usize) -> own[[]T, pages] else OutOfMemory
-    ensures result.len == count uses allocate;
+    ensures result.len == count
+    uses allocate;
 /// Element `i` is `element(i)`; for a `T` that zeros are no value of, a union or a record with an invariant.
 @fresh pub fn allocate_with[F: function, T: type](count: usize, element: F) -> own[[]T, pages] else OutOfMemory
-    ensures result.len == count uses allocate costs 800 + count * (32 + costs_of::[F]());
+    ensures result.len == count
+    uses allocate
+    costs 800 + count * (32 + costs_of::[F]());
 @fresh pub fn allocate_value[T: zeroable]() -> own[T, pages] else OutOfMemory uses allocate;
 pub fn join(a: own[pages], b: own[pages]) -> own[pages] else Apart[own[pages]]
     ensures result.count == old(a.count) + old(b.count);
-@field pub fn pages.count(self: &pages) -> usize ensures result > 0 && result * size() < target.half;
+@field pub fn pages.count(self: &pages) -> usize
+    ensures result > 0 && result * size() < target.half;
 @field pub fn unwritten.count(self: &unwritten[pages]) -> usize;
 /// The number of the first page; pages side by side have numbers side by side. It gives no right to anything.
 @field pub fn pages.number(self: &pages) -> u64;
-@field pub fn pages.len(self: &pages) -> usize ensures result >= 4096 && result == self.count * size();
+@field pub fn pages.len(self: &pages) -> usize
+    ensures result >= 4096 && result == self.count * size();
 pub fn pages.bytes(self: &pages) -> &[]u8 from self ensures result.len == self.len;
 /// For a type of which every bit pattern is a value; another one takes `decode`.
-pub fn pages.as_slice[T: wire](self: &pages) -> &[]T from self requires size_of::[T]() > 0
+pub fn pages.as_slice[T: wire](self: &pages) -> &[]T from self
+    requires size_of::[T]() > 0
     ensures result.len == self.len / size_of::[T]();
 pub fn pages.as_layout[L: wire](self: &pages) -> &L from self requires size_of::[L]() <= self.len;
-pub fn pages.write(self: &mut pages, offset: usize, bytes: &[]u8) requires offset + bytes.len <= self.len
+pub fn pages.write(self: &mut pages, offset: usize, bytes: &[]u8)
+    requires offset + bytes.len <= self.len
     costs 16 * bytes.len;
 /// One object of several owners, at addresses side by side: ordinary memory of the program, no page memory. Its `free`
 /// takes the addresses away: `uses wait processors costs 800 + 240 * parts.len + 400 * cpu.count()`.
-pub fn map_joined(parts: own[[]own[pages]]) -> own[[]u8, .mapped] else Rejected[own[[]own[pages]]] uses allocate
+pub fn map_joined(parts: own[[]own[pages]]) -> own[[]u8, .mapped] else Rejected[own[[]own[pages]]]
+    uses allocate
     costs 800 + 240 * parts.len;
 pub fn pages.split(self: own[pages], count: usize) -> (left: own[pages], right: own[pages])
     requires count > 0 && count < self.count
@@ -2051,7 +2084,9 @@ fn mix_up(p: own[pages]) -> own[pages] else Quarantined {
     return scanned(loan)?; // refused [type-mismatch]: a loan names its holder
 }
 
-fn scanned(loan: lent[pages, office.scanner, .read]) -> own[pages] else Quarantined { return loan.take_back()?; }
+fn scanned(loan: lent[pages, office.scanner, .read]) -> own[pages] else Quarantined {
+    return loan.take_back()?;
+}
 ```
 
 | `y` | `Y` | Meaning |
@@ -2183,7 +2218,8 @@ pub union right { read; watched; write; read_write; execute; shared; some; }
 /// The address for the holder of the `count` bytes from `offset`.
 pub fn lent.address[N: usize](self: &Self, offset: usize, count: usize) -> device_address[Y, R, N]
     requires offset + count <= self.len && count >= N;
-pub fn lent.part(self: &Self, offset: usize, count: usize) -> device_part[Y, R] requires offset + count <= self.len;
+pub fn lent.part(self: &Self, offset: usize, count: usize) -> device_part[Y, R]
+    requires offset + count <= self.len;
 /// All stores so far come before every later access to the device, in a loan to one for `.shared` or `.watched` (17.2).
 pub fn lent.before_device(self: &Self);
 /// All stores into the loan so far come before every later load from it, as the device sees them.
@@ -2197,10 +2233,11 @@ pub fn lent.typed_common[L: zeroable](self: lent[common[pages], Y, .shared]) -> 
 @ends pub fn lent.allow[S: right](self: Self) -> lent[T, Y, S] else Quarantined;
 pub fn lent.right(self: &lent[T, Y, .some]) -> right;
 /// Two loans, of the first `count` elements and of the others, at a boundary of a page.
-pub fn lent.split(self: Self, count: usize) -> (left: Self, right: Self) requires count < self.len
-    && count * size_of::[T]() % pages.size() == 0
+pub fn lent.split(self: Self, count: usize) -> (left: Self, right: Self)
+    requires count < self.len && count * size_of::[T]() % pages.size() == 0
     ensures result.left.len == count && result.right.len == old(self.len) - count;
-pub fn lent.join(a: Self, b: Self) -> Self else Apart[Self] ensures result.len == old(a.len) + old(b.len);
+pub fn lent.join(a: Self, b: Self) -> Self else Apart[Self]
+    ensures result.len == old(a.len) + old(b.len);
 pub fn own.into_common(self: own[T, pages]) -> own[common[T], pages];
 pub fn common.new(value: T) -> Self;
 @fresh pub fn own.another[U: type](self: &own[common[U], H]) -> own[common[U], H];
@@ -2214,14 +2251,19 @@ pub fn lent.usage[Y: mapping](self: &lent[T, Y, .read_write]) -> Usage;
 pub fn lent.clear_usage[Y: mapping](self: &lent[T, Y, .read_write]);
 pub record Usage { pub accessed: bool; pub written: bool; }
 // gabbro/loans.gab
-@fresh pub fn batch[N: usize, T: type, Y: holder, R: right]() -> batch_of[N, T, Y, R] ensures result.count == 0;
-pub fn batch_of.add(self: &mut Self, loan: lent[T, Y, R]) requires self.count < N
+@fresh pub fn batch[N: usize, T: type, Y: holder, R: right]() -> batch_of[N, T, Y, R]
+    ensures result.count == 0;
+pub fn batch_of.add(self: &mut Self, loan: lent[T, Y, R])
+    requires self.count < N
     ensures self.count == old(self.count) + 1;
 @field pub fn batch_of.count(self: &Self) -> usize;
 pub fn batch_of.finish(self: Self) -> drain[optional[own[T]]];
 /// Pages that `Y` has for the whole run, for a holder that nothing stops; all zero, or what he left there.
 @fresh pub fn room[Y: holder](count: usize) -> lent[pages, Y, .shared] else OutOfMemory
-    requires count > 0 ensures result.len == count * pages.size() uses allocate costs 1600 + 240 * count;
+    requires count > 0
+    ensures result.len == count * pages.size()
+    uses allocate
+    costs 1600 + 240 * count;
 ```
 
 ### 10.6 Durable memory
@@ -2598,14 +2640,17 @@ pub fn locked.into_contents(self: Self) -> T;  // Ends the lock
 @guard pub fn locked.lock(self: &locked[T, .thread]) -> &mut T from self;  // And for `.interrupt`
 /// Neither sleeps nor spins.
 @guard pub fn locked.try_lock(self: &Self) -> &mut T from self else Busy;
-@guard pub fn locked.lock_until(self: &Self, until: deadline) -> &mut T from self else Timeout uses wait;
+@guard pub fn locked.lock_until(self: &Self, until: deadline) -> &mut T from self else Timeout
+    uses wait;
 @guard pub fn locked.write(self: &locked[T, .readers]) -> &mut T from self uses wait;  // also: write_until
 @guard pub fn locked.read(self: &locked[T, .readers]) -> &T from self uses wait;
 @guard pub fn locked.read_until(self: &locked[T, .readers], until: deadline) -> &T from self else Timeout
     uses wait;
 /// Enters when `P` holds.
 @guard pub fn locked.lock_when[P: predicate](self: &Self, ready: P, until: deadline) -> &mut T from self else Timeout
-    ensures P(result) uses wait event costs 240 + costs_of::[P]();
+    ensures P(result)
+    uses wait event
+    costs 240 + costs_of::[P]();
 // gabbro/locks.gab
 pub record SameLock;
 pub record Both[T: type] { pub first: &mut T; pub second: &mut T; }
@@ -2683,7 +2728,8 @@ pub fn atomic.compare_exchange_weak(self: &Self, expected: T, value: T, o: order
 pub fn atomic.fetch_add(self: &Self, value: T, o: order) -> T;
 // also: swap, fetch_sub, fetch_and, fetch_or, fetch_xor, fetch_min, fetch_max
 /// Bit `n` before, which is 1 or 0 after it, of a `T` of 4 or 8 bytes.
-pub fn atomic.set_bit[T: integer](self: &Self, n: u32, o: order) -> bool requires n as usize < 8 * size_of::[T]();
+pub fn atomic.set_bit[T: integer](self: &Self, n: u32, o: order) -> bool
+    requires n as usize < 8 * size_of::[T]();
 // also: clear_bit
 /// Sleeps while the atomic holds `value`; `wake` wakes up to `count` sleepers.
 pub fn atomic.wait_while(self: &Self, value: T, until: deadline) else Timeout uses wait event;
@@ -2753,7 +2799,9 @@ record Picture { pixels: [4096]u32; }
 static newest: atomic[optional[own[Picture]]] = atomic.new(.none);
 
 /// Gives back the picture that nobody has fetched, to draw the next one in it.
-fn show(p: own[Picture]) -> optional[own[Picture]] { return newest.swap(.some(p), .acquire_release); }
+fn show(p: own[Picture]) -> optional[own[Picture]] {
+    return newest.swap(.some(p), .acquire_release);
+}
 
 fn fetch() -> optional[own[Picture]] { return newest.swap(.none, .acquire_release); }
 ```
@@ -2813,7 +2861,9 @@ use std.queue.Fifo;
 
 static orders: Fifo[u64, 32] = Fifo.new();
 
-fn order(number: u64) else Rejected[u64] { orders.push(number, until: time.within(time.milliseconds(50)))?; }
+fn order(number: u64) else Rejected[u64] {
+    orders.push(number, until: time.within(time.milliseconds(50)))?;
+}
 ```
 
 An `atomics.chain[T]` has no limit: any number of contexts put work into it, interrupt handlers too, and one takes all
@@ -2827,7 +2877,9 @@ pub fn chain.new() -> Self;
 pub fn chain.push(self: &Self, node: own[linked[T]]) costs 160;
 /// Everything that was pushed, in no order that counts; what comes meanwhile stays for the next call. A `for` over it
 /// gives the values and frees their links.
-pub fn chain.take_all(self: &Self) -> drain[T] uses allocate costs 64 * cpu.count();
+pub fn chain.take_all(self: &Self) -> drain[T]
+    uses allocate
+    costs 64 * cpu.count();
 ```
 
 ```gabbro
@@ -2923,12 +2975,16 @@ and tells only what is ready, and a wait costs two calls to enter it and to leav
 /// code; one for a lock or an entry, which cannot, goes on until that has ended. `wait` takes the result.
 pub fn started.stop(self: &Self);
 /// Waits for the first of two that succeeds; the other is stopped and given up. Fails when both fail.
-@ends pub fn first[A: function, B: function](a: started[A], b: started[B]) -> either[result_of[A], result_of[B]]
-    else Failed
+@ends pub fn first[A: function, B: function](
+    a: started[A],
+    b: started[B]
+) -> either[result_of[A], result_of[B]] else Failed
     uses join A, join B, wait;
 /// Waits until one of the tasks has ended and tells which; all stay where they are.
 pub fn next[F: function](running: &[]optional[started[F]], until: deadline) -> usize else Timeout
-    ensures result < running.len && running[result].is_some() uses wait costs 64 * running.len;
+    ensures result < running.len && running[result].is_some()
+    uses wait
+    costs 64 * running.len;
 ```
 
 ## 12. The outside
@@ -3032,9 +3088,11 @@ pub fn question.restart(self: &Self);
 /// Takes the newest answer; `wait_endless` is for entries that never end, `poll` looks `times` times without a clock.
 @ends pub fn pending.wait[Q: wire, R: wire](self: pending[question[Q, R]], until: deadline) -> R else Timeout
     uses wait event;
-@ends pub fn pending.wait_endless[Q: wire, R: wire](self: pending[question[Q, R]]) -> R uses wait event;
+@ends pub fn pending.wait_endless[Q: wire, R: wire](self: pending[question[Q, R]]) -> R
+    uses wait event;
 @ends pub fn pending.poll[Q: wire, R: wire](self: pending[question[Q, R]], times: u64) -> R else Timeout
-    requires times > 0 costs 64 * times;
+    requires times > 0
+    costs 64 * times;
 pub fn pending.ready(self: &Self) -> bool;
 @ends pub fn pending.abandon(self: Self);
 ```
@@ -3063,10 +3121,12 @@ included, hold for the pair. A peer that is not such a program is a `party` and 
 
 ```gabbro
 // gabbro/core.gab, continued
-@fresh pub fn session.open(self: &Self, until: deadline) -> link[Self, .first_state] else Timeout uses wait event;
+@fresh pub fn session.open(self: &Self, until: deadline) -> link[Self, .first_state] else Timeout
+    uses wait event;
 pub union session_side { first; second; }
 pub fn link.send[M: wire](self: Self, message: M) -> link[S, .next_state];
-@ends pub fn link.receive(self: Self, until: deadline) -> received[S, X] else Timeout uses wait event;
+@ends pub fn link.receive(self: Self, until: deadline) -> received[S, X] else Timeout
+    uses wait event;
 @ends pub fn link.close(self: Self);
 ```
 
@@ -3233,8 +3293,15 @@ pub record Refused { pub cause: u32; }
 pub fn value(name: &[]u8) -> u32;
 /// Starts another program by the role `start_program`, with these texts, and with `handles[i]` as its handle `i` and no
 /// other. `room` holds the texts for the call. The answer is a handle for the program that no other one ever gets.
-pub fn start(file: &[]u8, arguments: &[]&[]u8, variables: &[]&[]u8, folder: &[]u8, handles: &[]u32, room: &mut pages)
-    -> u32 else NotStarted uses wait event, ask host.system;
+pub fn start(
+    file: &[]u8,
+    arguments: &[]&[]u8,
+    variables: &[]&[]u8,
+    folder: &[]u8,
+    handles: &[]u32,
+    room: &mut pages
+) -> u32 else NotStarted
+    uses wait event, ask host.system;
 /// `inexact`: the system would not hand over a text as it stands. `refused` has the first call that failed.
 pub union NotStarted { inexact; no_room; refused(Refused); }
 /// Somebody asked the program to end. The second one waits for that.
@@ -3453,10 +3520,13 @@ fn accept(mine: &[16]secret[u8], theirs: &[16]u8) else crypto.Forged {
 /// Raises a value to the level `L`. Behind `&` nothing is needed: `&[]u8` is accepted as `&[]secret[u8]` (22.6).
 pub fn secret.new(value: T) -> Self;
 pub fn reveal.open(self: &reveal, value: secret[bool]) -> bool else Spent;
-pub fn reveal.publish[T: plain](self: &reveal, value: secret[T]) -> T else Spent costs 160 + 16 * size_of::[T]();
+pub fn reveal.publish[T: plain](self: &reveal, value: secret[T]) -> T else Spent
+    costs 160 + 16 * size_of::[T]();
 /// Saturated to `T`; fails when `loss` is used up.
-pub fn reveal.noisy[T: integer](self: &reveal, value: secret[T], scale: u32) -> T else Spent requires scale > 0
-    uses random costs 800;
+pub fn reveal.noisy[T: integer](self: &reveal, value: secret[T], scale: u32) -> T else Spent
+    requires scale > 0
+    uses random
+    costs 800;
 pub record Spent;
 ```
 
@@ -3573,8 +3643,11 @@ steps, `b` the bytes of its slices, and `3_200_000` more if it signs, verifies a
 pub union key_purpose { authenticate; wrap; sign; derive; authenticate_raw; sign_raw; exchange; sector; }
 /// Signs the request; `wait_signed` verifies, and returns only the answer to this request.
 @fresh pub fn signed_question.ask(self: &Self, value: Q, key: &key[.authenticate]) -> pending[Self];
-@ends pub fn pending.wait_signed[Q: wire, R: wire](self: pending[signed_question[Q, R]], until: deadline) -> R
-    else crypto.AnswerError uses wait event;
+@ends pub fn pending.wait_signed[Q: wire, R: wire](
+    self: pending[signed_question[Q, R]],
+    until: deadline
+) -> R else crypto.AnswerError
+    uses wait event;
 // gabbro/crypto.gab
 /// Hides and signs; it owns the counter that makes each nonce, so none is used twice.
 @opaque(.linear) pub record Sealer[A: Sealing];
@@ -3614,12 +3687,11 @@ pub fn key.public(self: &key[.sign]) -> [32]u8;
 /// The same for a context with `raw: true`.
 @constant_time pub fn key.tag_raw(self: &key[.authenticate_raw], context: tag_context_name, data: &[]u8) -> [32]u8;
 /// `tag` is the first bytes of it, as many as the protocol sends.
-pub fn key.verify_raw(self: &key[.authenticate_raw], context: tag_context_name, data: &[]u8, tag: &[]u8)
-    else Forged requires tag.len >= 16 && tag.len <= 32;
+pub fn key.verify_raw(self: &key[.authenticate_raw], context: tag_context_name, data: &[]u8, tag: &[]u8) else Forged
+    requires tag.len >= 16 && tag.len <= 32;
 @constant_time pub fn key.sign_raw(self: &key[.sign_raw], context: tag_context_name, data: &[]u8) -> [64]u8;
 pub fn key.public_raw(self: &key[.sign_raw]) -> [32]u8;
-pub fn verify_signature(public: &[32]u8, context: tag_context_name, data: &[]u8, signature: &[64]u8)
-    else Forged;
+pub fn verify_signature(public: &[32]u8, context: tag_context_name, data: &[]u8, signature: &[64]u8) else Forged;
 @constant_time pub fn hash(data: &[]u8) -> [32]u8;
 @fresh pub fn key.import_sector(bytes: &[64]secret[u8]) -> key[.sector];
 /// XTS-AES-256 with the number of the sector as tweak.
@@ -3634,19 +3706,41 @@ pub fn Opener.wrap(self: &Self, by: &key[.wrap]) -> [A.KEY + 8]u8;
 @fresh pub fn Opener.unwrap(by: &key[.wrap], bytes: &[A.KEY + 8]u8) -> Self else Forged;
 pub fn nonce[A: Sealing](start: &[A.NONCE]u8, number: u64) -> [A.NONCE]u8;  // The nonce of message `number`
 /// Encrypts `text`, covers `data` as well, and returns the number of the message and the tag.
-pub fn Sealer.seal(self: &mut Self, data: &[]u8, text: &[]secret[u8], sealed: &out []u8)
-    -> (number: u64, tag: [A.TAG]u8) else Exhausted requires text.len == sealed.len && text.len <= A.LONGEST;
+pub fn Sealer.seal(
+    self: &mut Self,
+    data: &[]u8,
+    text: &[]secret[u8],
+    sealed: &out []u8
+) -> (number: u64, tag: [A.TAG]u8) else Exhausted
+    requires text.len == sealed.len && text.len <= A.LONGEST;
 /// Before the tag is verified nothing of the text is visible.
-pub fn Opener.open(self: &Self, nonce: &[A.NONCE]u8, data: &[]u8, sealed: &[]u8, tag: &[A.TAG]u8,
-    text: &out []secret[u8]) else Forged requires text.len == sealed.len && text.len <= A.LONGEST;
+pub fn Opener.open(
+    self: &Self,
+    nonce: &[A.NONCE]u8,
+    data: &[]u8,
+    sealed: &[]u8,
+    tag: &[A.TAG]u8,
+    text: &out []secret[u8]
+) else Forged
+    requires text.len == sealed.len && text.len <= A.LONGEST;
 /// A secret half and a public one.
 @fresh pub fn exchange_begin[P: party]() -> (mine: key[.exchange], public: [32]u8) uses random;
 /// Forged for a half that makes the common value zero.
-@ends pub fn key.finish(self: key[.exchange], theirs: &[32]u8, salt: &[]secret[u8], before: &[]secret[u8],
-    behind: &[]secret[u8]) -> session_secret[.began] else Forged;
+@ends pub fn key.finish(
+    self: key[.exchange],
+    theirs: &[32]u8,
+    salt: &[]secret[u8],
+    before: &[]secret[u8],
+    behind: &[]secret[u8]
+) -> session_secret[.began] else Forged;
 /// The whole part of the end that answers; `public` goes back.
-@fresh pub fn exchange_answer[P: party](theirs: &[32]u8, salt: &[]secret[u8], before: &[]secret[u8],
-    behind: &[]secret[u8]) -> (agreed: session_secret[.answered], public: [32]u8) else Forged uses random;
+@fresh pub fn exchange_answer[P: party](
+    theirs: &[32]u8,
+    salt: &[]secret[u8],
+    before: &[]secret[u8],
+    behind: &[]secret[u8]
+) -> (agreed: session_secret[.answered], public: [32]u8) else Forged
+    uses random;
 /// What this end knows of a secret: that both have it and which of them it is, or who seals under it.
 pub union Side { began; answered; mine; theirs; }
 /// Fails for a label used before, as the next ones do; `sealer` and `opener` use the labels `key` and `iv`.
@@ -3657,11 +3751,17 @@ pub union Side { began; answered; mine; theirs; }
     requires label.len <= 249;
 pub fn session_secret.export(self: &mut Self, label: &[]u8, context: &[]u8) -> [32]secret[u8] else Used
     requires label.len <= 249 && context.len <= 255;
-@fresh pub fn session_secret.directions[S: Side](self: &mut session_secret[S], label: &[]u8, context: &[]u8)
-    -> (mine: session_secret[.mine], theirs: session_secret[.theirs]) else Used
+@fresh pub fn session_secret.directions[S: Side](
+    self: &mut session_secret[S],
+    label: &[]u8,
+    context: &[]u8
+) -> (mine: session_secret[.mine], theirs: session_secret[.theirs]) else Used
     requires (S == .began || S == .answered) && label.len <= 249 && context.len <= 255;
-@fresh pub fn traffic_keys.directions[S: Side](self: &traffic_keys, s: &mut session_secret[S], context: &[]u8)
-    -> (mine: session_secret[.mine], theirs: session_secret[.theirs]) else Used
+@fresh pub fn traffic_keys.directions[S: Side](
+    self: &traffic_keys,
+    s: &mut session_secret[S],
+    context: &[]u8
+) -> (mine: session_secret[.mine], theirs: session_secret[.theirs]) else Used
     requires (S == .began || S == .answered) && context.len <= 255;
 pub fn session_secret.extract(self: Self, input: &[]secret[u8]) -> Self;  // HKDF-Extract with this secret as the salt
 /// The same two steps on bytes, for what a protocol does before the agreement.
@@ -3669,10 +3769,12 @@ pub fn session_secret.extract(self: Self, input: &[]secret[u8]) -> Self;  // HKD
 @constant_time pub fn expand(from_secret: &[32]u8, label: &[]u8, context: &[]u8) -> [32]u8
     requires label.len <= 249 && context.len <= 255;
 /// With the start value, from the labels `key` and `iv`.
-@fresh pub fn session_secret.sealer[A: Sealing](self: &mut session_secret[.mine])
-    -> (sealer: Sealer[A], start: [A.NONCE]u8) else Used;
-@fresh pub fn session_secret.opener[A: Sealing](self: &mut session_secret[.theirs])
-    -> (opener: Opener[A], start: [A.NONCE]u8) else Used;
+@fresh pub fn session_secret.sealer[A: Sealing](
+    self: &mut session_secret[.mine]
+) -> (sealer: Sealer[A], start: [A.NONCE]u8) else Used;
+@fresh pub fn session_secret.opener[A: Sealing](
+    self: &mut session_secret[.theirs]
+) -> (opener: Opener[A], start: [A.NONCE]u8) else Used;
 ```
 
 ### 13.4 Erasure, randomness, attestation
@@ -3693,13 +3795,17 @@ become labelled only at the call, since they were public [`key-misuse`].
 ```gabbro
 // gabbro/random.gab
 pub union Source { secret; public; }
-pub fn fill(x: &out []secret[u8]) uses random costs 1200 * x.len;
+pub fn fill(x: &out []secret[u8])
+    uses random
+    costs 1200 * x.len;
 pub fn next[T: integer]() -> secret[T] uses random;
 pub fn public[T: integer]() -> T uses random;
 // gabbro/attest.gab
 pub record Proof { bytes: [4096]u8; }
 /// States which image runs; `verify` checks the proof of another machine, `extend` records a stage of the start.
-pub fn quote(challenge: &[32]u8, until: deadline) -> Proof else Unsupported uses wait event costs 3_200_000;
+pub fn quote(challenge: &[32]u8, until: deadline) -> Proof else Unsupported
+    uses wait event
+    costs 3_200_000;
 pub fn verify(p: &Proof, expected: &[32]u8, challenge: &[32]u8) else crypto.Forged costs 3_200_000;
 pub fn extend(measurement: &[32]u8) uses machine;
 ```
@@ -3805,43 +3911,60 @@ pub fn decode[L: wire](bytes: &[]u8) -> &L from bytes else Malformed costs 32 + 
 pub fn erase[T: plain](x: &mut T) costs 16 * size_of::[T]();
 pub fn fma[T: wide[floating]](a: T, b: T, c: T) -> T;
 pub fn optional.is_some(self: &Self) -> bool;
-pub fn optional.take(self: &mut Self) -> Self ensures same_bits(result, old(*self)) && !self.is_some();
+pub fn optional.take(self: &mut Self) -> Self
+    ensures same_bits(result, old(*self)) && !self.is_some();
 pub fn optional.or[T: copied](self: Self, value: T) -> T;
 pub fn place.replace[T: type](self: &mut T, value: T) -> T
-    ensures same_bits(result, old(*self)) && same_bits(*self, value) costs 16 + 4 * size_of::[T]();
-pub fn value.copy[T: copied](self: &T) -> T ensures same_bits(result, *self) costs 16 + 4 * size_of::[T]();
+    ensures same_bits(result, old(*self)) && same_bits(*self, value)
+    costs 16 + 4 * size_of::[T]();
+pub fn value.copy[T: copied](self: &T) -> T
+    ensures same_bits(result, *self)
+    costs 16 + 4 * size_of::[T]();
 pub fn integer.min[T: wide[number]](self: T, other: T) -> T;  // also: max
 @field pub fn slice.len[T: type](self: &[]T) -> usize;
 pub fn slice.get[T: type](self: &[]T, index: usize) -> &T from self else Outside
-    ensures index < self.len && same_bits(*result, self[index]) ensures else index >= self.len;
+    ensures index < self.len && same_bits(*result, self[index])
+    ensures else index >= self.len;
 pub fn slice.first[T: type](self: &[]T) -> &T from self else Outside
-    ensures self.len > 0 && same_bits(*result, self[0]) ensures else self.len == 0;
+    ensures self.len > 0 && same_bits(*result, self[0])
+    ensures else self.len == 0;
 pub fn slice.split[T: type](self: &[]T, at_index: usize) -> (left: &[]T, right: &[]T) from self
     requires at_index <= self.len;
-pub fn slice.swap[T: type](self: &mut []T, i: usize, j: usize) requires i < self.len && j < self.len
+pub fn slice.swap[T: type](self: &mut []T, i: usize, j: usize)
+    requires i < self.len && j < self.len
     ensures same_bits(self[i], old(self[j])) && same_bits(self[j], old(self[i]))
     ensures forall k in 0 ..< self.len: k != i && k != j ==> same_bits(self[k], old(self[k]))
     ensures elements(self) == old(elements(self));
 /// The bytes are equal; the time tells how many.
-pub fn slice.same(self: &[]u8, other: &[]u8) -> bool ensures result ==> self.len == other.len costs 32 * self.len;
+pub fn slice.same(self: &[]u8, other: &[]u8) -> bool
+    ensures result ==> self.len == other.len
+    costs 32 * self.len;
 /// Where `value` stands first.
 pub fn slice.position(self: &[]u8, value: u8) -> usize else Outside
-    ensures result < self.len && self[result] == value costs 32 * self.len;
+    ensures result < self.len && self[result] == value
+    costs 32 * self.len;
 pub fn slice.array[N: usize, T: type](self: &[]T) -> &[N]T from self requires self.len == N;
-pub fn slice.fill[T: copied](self: &mut []T, value: T) ensures forall i in 0 ..< self.len: self[i] == value
+pub fn slice.fill[T: copied](self: &mut []T, value: T)
+    ensures forall i in 0 ..< self.len: self[i] == value
     costs 16 * self.len;
-pub fn slice.copy_from[T: copied](self: &mut []T, source: &[]T) requires self.len == source.len
-    ensures forall i in 0 ..< self.len: self[i] == source[i] costs 16 * self.len;
+pub fn slice.copy_from[T: copied](self: &mut []T, source: &[]T)
+    requires self.len == source.len
+    ensures forall i in 0 ..< self.len: self[i] == source[i]
+    costs 16 * self.len;
 pub fn slice.move_within[T: copied](self: &mut []T, source: usize, target: usize, count: usize)
-    requires source + count <= self.len && target + count <= self.len costs 16 * count;
+    requires source + count <= self.len && target + count <= self.len
+    costs 16 * count;
 @field pub fn view.extents(self: &Self) -> &[R]usize from self;
 @field pub fn view.len(self: &Self) -> usize;
 pub fn view.count_of(extents: [R]usize) -> usize costs 16 * R;
 pub fn view.of(xs: &[]T, extents: [R]usize) -> &Self from xs else Outside
-    ensures forall k in 0 ..< R: result.extents[k] == extents[k] costs 32 + 32 * R;
-pub fn view.row(self: &view[T, 2], i: usize) -> &[]T from self requires i < self.extents[0]
+    ensures forall k in 0 ..< R: result.extents[k] == extents[k]
+    costs 32 + 32 * R;
+pub fn view.row(self: &view[T, 2], i: usize) -> &[]T from self
+    requires i < self.extents[0]
     ensures result.len == self.extents[1];
-pub fn view.plane(self: &view[T, 3], i: usize) -> &view[T, 2] from self requires i < self.extents[0]
+pub fn view.plane(self: &view[T, 3], i: usize) -> &view[T, 2] from self
+    requires i < self.extents[0]
     ensures result.extents[0] == self.extents[1] && result.extents[1] == self.extents[2];
 ```
 
@@ -3945,19 +4068,29 @@ pub fn chunks[T: number](xs: &[]T) -> passes[chunk[T, .native]] from xs;
 pub fn chunks_of[N: usize, T: number](xs: &[]T) -> passes[chunk[T, N]] from xs requires N > 0;
 @field pub fn chunk.start(self: &Self) -> usize ensures result < target.half;
 @field pub fn chunk.len(self: &Self) -> usize ensures result > 0;
-pub fn chunk.load(self: &Self) -> vec[T, N] requires self.len == N costs 16 * N;
+pub fn chunk.load(self: &Self) -> vec[T, N]
+    requires self.len == N
+    costs 16 * N;
 pub fn chunk.load_or(self: &Self, fill: T) -> vec[T, N] costs 16 * N;
 pub fn chunk.present(self: &Self) -> mask[N] costs 16 * N;
 pub fn chunk.store(self: &mut Self, value: vec[T, N]) costs 16 * N;
-pub fn load[N: usize, T: number](xs: &[]T) -> vec[T, N] requires xs.len >= N costs 16 * N;
+pub fn load[N: usize, T: number](xs: &[]T) -> vec[T, N]
+    requires xs.len >= N
+    costs 16 * N;
 /// For elements that lie in groups of K, such as the colours of a pixel: lane i of vector k is xs[K * i + k].
-pub fn load_groups[K: usize, N: usize, T: number](xs: &[]T) -> [K]vec[T, N] requires xs.len >= K * N costs 16 * K * N;
-pub fn store_groups[T: number, K: usize, N: usize](xs: &mut []T, parts: &[K]vec[T, N]) requires xs.len >= K * N
+pub fn load_groups[K: usize, N: usize, T: number](xs: &[]T) -> [K]vec[T, N]
+    requires xs.len >= K * N
+    costs 16 * K * N;
+pub fn store_groups[T: number, K: usize, N: usize](xs: &mut []T, parts: &[K]vec[T, N])
+    requires xs.len >= K * N
     costs 16 * K * N;
 /// The first N elements; lanes past the end of xs hold fill.
 pub fn load_or[N: usize, T: number](xs: &[]T, fill: T) -> vec[T, N] costs 16 * N;
-pub fn store[T: number, N: usize](xs: &mut []T, value: vec[T, N]) requires xs.len >= N costs 16 * N;
-pub fn load_at[T: number, N: usize](xs: &[]T, index: vec[u32, N]) -> vec[T, N] else Outside costs 16 * N;
+pub fn store[T: number, N: usize](xs: &mut []T, value: vec[T, N])
+    requires xs.len >= N
+    costs 16 * N;
+pub fn load_at[T: number, N: usize](xs: &[]T, index: vec[u32, N]) -> vec[T, N] else Outside
+    costs 16 * N;
 /// Stores nothing if one index is outside; of equal indices the highest lane wins.
 pub fn store_at[T: number, N: usize](xs: &mut []T, index: vec[u32, N], value: vec[T, N]) else Outside
     costs 16 * N;
@@ -4168,8 +4301,7 @@ pub fn Connection.open(address: Address, until: deadline) -> Connection else Soc
 /// How many bytes came, at least one; 0 is the end.
 pub fn Connection.read(self: &mut Connection, target: &mut List[u8], until: deadline) -> usize else SocketError;
 pub fn Connection.read_exactly(self: &mut Connection, target: &mut []u8, until: deadline) else SocketError;
-pub fn Connection.read_line(self: &mut Connection, line: &mut List[u8], most: usize, until: deadline)
-    else SocketError;
+pub fn Connection.read_line(self: &mut Connection, line: &mut List[u8], most: usize, until: deadline) else SocketError;
 /// Returns when the system has taken all bytes; whether they arrive only an answer of the other side tells.
 pub fn Connection.write(self: &mut Connection, bytes: &[]u8, until: deadline) else SocketError;
 pub fn Connection.finish(self: &mut Connection);  // Nothing more comes from here; reading goes on
@@ -4180,8 +4312,11 @@ pub fn Connection.split(self: Connection) -> (incoming: Incoming, outgoing: Outg
 pub fn Packets.open(address: Address) -> Packets else SocketError;
 pub fn Packets.send(self: &mut Packets, to: Address, bytes: &[]u8) else SocketError;  // Does not wait
 /// Tells who sent the message, as far as the network can be believed.
-pub fn Packets.receive(self: &mut Packets, target: &mut []u8, until: deadline)
-    -> (length: usize, from: Address) else SocketError;
+pub fn Packets.receive(
+    self: &mut Packets,
+    target: &mut []u8,
+    until: deadline
+) -> (length: usize, from: Address) else SocketError;
 /// A second owner of the same address, so that one context receives while another one sends.
 pub fn Packets.twin(self: &Packets) -> Packets else SocketError;
 ```
@@ -4423,11 +4558,16 @@ hand.
 /// The space of the kernel itself; a loan to a place in it maps for the kernel, on every processor.
 pub fn kernel() -> &space from space;
 @fresh pub fn create() -> own[space] else OutOfMemory uses allocate costs 2400;  // Empty, for a user program or a guest
-@fresh pub fn create_guest() -> own[space] else Unsupported uses allocate costs 2400 needs .guests;
+@fresh pub fn create_guest() -> own[space] else Unsupported
+    uses allocate
+    costs 2400
+    needs .guests;
 pub fn space.activate(self: &space, q: &mut cpu.quiet);
 pub fn space.state(self: &space, a: u64) -> translation.State;
 /// Every processor forgets what it kept of the translation. `machine.refresh` does the same for a guest.
-pub fn space.refresh(self: &space) uses wait processors costs 1600 + 400 * cpu.count();
+pub fn space.refresh(self: &space)
+    uses wait processors
+    costs 1600 + 400 * cpu.count();
 @fresh pub fn space.another(self: &space) -> own[space];
 /// The first table, under a sleeping lock.
 @guard pub fn space.tables(self: &space) -> &mut translation.table from self uses wait;
@@ -4442,9 +4582,14 @@ pub union State { empty; leaving; lent; reserved; branch; leaf(allowed: right, u
 pub union Removed { frame(own[pages]); common(own[common[pages]]); table(own[table]); }
 pub const levels: usize in 2 ..= 6;
 /// The bytes that one entry of this level maps.
-pub fn span(level: usize) -> usize requires level < levels ensures level == 0 ==> result == pages.size();
-@fresh pub fn create(level: usize) -> own[table] else OutOfMemory requires level < levels - 1
-    ensures result.level == level uses allocate costs 4000;
+pub fn span(level: usize) -> usize
+    requires level < levels
+    ensures level == 0 ==> result == pages.size();
+@fresh pub fn create(level: usize) -> own[table] else OutOfMemory
+    requires level < levels - 1
+    ensures result.level == level
+    uses allocate
+    costs 4000;
 @field pub fn table.level(self: &table) -> usize ensures result < levels;
 /// The first table may be smaller or larger than the others, and that of a guest again another.
 @field pub fn table.entries(self: &table) -> usize ensures result >= 2 && result <= 1 << 16;
@@ -4454,7 +4599,8 @@ pub fn table.index(self: &table, a: u64) -> usize ensures result < self.entries;
 /// of it.
 pub fn table.state(self: &table, i: usize) -> State requires i < self.entries;
 pub fn table.child(self: &mut table, i: usize) -> &mut table from self else NoTable
-    requires i < self.entries && self.level > 0 ensures result.level == old(self.level) - 1;
+    requires i < self.entries && self.level > 0
+    ensures result.level == old(self.level) - 1;
 pub fn table.set_leaf(self: &mut table, i: usize, frame: own[pages], allowed: right)
     requires i < self.entries && self.state(i) == .empty && frame.len == span(self.level)
     requires allowed == .read || allowed == .read_write
@@ -4468,19 +4614,23 @@ pub fn table.set_common_leaf(self: &mut table, i: usize, frame: own[common[pages
 pub fn table.set_code_leaf(self: &mut table, i: usize, frame: own[common[pages]])
     requires i < self.entries && self.state(i) == .empty && frame.len == span(self.level)
     ensures self.level == old(self.level) && self.entries == old(self.entries)
-    uses wait processors costs 1600 + 16 * frame.len + 400 * cpu.count();
+    uses wait processors
+    costs 1600 + 16 * frame.len + 400 * cpu.count();
 pub fn table.set_branch(self: &mut table, i: usize, child: own[table])
     requires i < self.entries && self.state(i) == .empty && child.level + 1 == self.level
     ensures self.level == old(self.level) && self.entries == old(self.entries);
-pub fn table.clear_usage(self: &mut table, i: usize) requires i < self.entries
+pub fn table.clear_usage(self: &mut table, i: usize)
+    requires i < self.entries
     ensures self.level == old(self.level) && self.entries == old(self.entries);
 /// The entry is `.leaving` until `invalidate` gives the pages or the table, which no processor can reach then. So
 /// `state` is asked again before another page is set there. NoTable for an entry that is empty, leaving, lent or
 /// reserved, and for a table in which not every entry is empty.
-pub fn table.take(self: &mut table, i: usize) -> Stale else NoTable requires i < self.entries
+pub fn table.take(self: &mut table, i: usize) -> Stale else NoTable
+    requires i < self.entries
     ensures self.level == old(self.level) && self.entries == old(self.entries)
     ensures else self.level == old(self.level) && self.entries == old(self.entries);
-@ends pub fn Stale.invalidate(self: Stale) -> Removed else Quarantined uses wait processors
+@ends pub fn Stale.invalidate(self: Stale) -> Removed else Quarantined
+    uses wait processors
     costs 1600 + 400 * cpu.count();
 ```
 
@@ -4583,19 +4733,29 @@ pub interface Controller {
     fn prepare(self: &mut Self) else drivers.NotReady;
     fn prepare_processor(self: &Self, processor: usize, q: &cpu.quiet) else drivers.NotReady
         requires processor < cpu.most;
-    fn enable(self: &Self, line: u32) requires line < self.lines() uses of Self;
-    fn disable(self: &Self, line: u32) requires line < self.lines() uses of Self;
-    fn route(self: &Self, line: u32, processor: usize) requires line < self.lines() && processor < cpu.most
+    fn enable(self: &Self, line: u32)
+        requires line < self.lines()
+        uses of Self;
+    fn disable(self: &Self, line: u32)
+        requires line < self.lines()
+        uses of Self;
+    fn route(self: &Self, line: u32, processor: usize)
+        requires line < self.lines() && processor < cpu.most
         uses of Self;
     fn set_priority(self: &Self, line: u32, level: u8) requires line < self.lines();
-    fn set_mask(self: &Self, processor: usize, level: u8, q: &cpu.quiet) requires processor < cpu.most;
-    fn take(self: &Self, processor: usize, q: &cpu.quiet) -> optional[u32] requires processor < cpu.most;
-    fn finish(self: &Self, processor: usize, line: u32, q: &cpu.quiet) requires processor < cpu.most;
+    fn set_mask(self: &Self, processor: usize, level: u8, q: &cpu.quiet)
+        requires processor < cpu.most;
+    fn take(self: &Self, processor: usize, q: &cpu.quiet) -> optional[u32]
+        requires processor < cpu.most;
+    fn finish(self: &Self, processor: usize, line: u32, q: &cpu.quiet)
+        requires processor < cpu.most;
     fn call(self: &Self, processor: usize, q: &cpu.quiet) requires processor < cpu.most;
     fn called(self: &Self, processor: usize, q: &cpu.quiet) requires processor < cpu.most;
 }
 pub fn enable(line: interrupt_name) uses machine;  // also: disable
-pub fn route(line: interrupt_name, processor: usize) requires processor < cpu.count() uses machine;
+pub fn route(line: interrupt_name, processor: usize)
+    requires processor < cpu.count()
+    uses machine;
 pub fn call(cpus: cpu.Set) uses machine;  // Raises the line `.call` on other processors
 /// The line `.unmaskable`, also where interrupts are off. Unsupported where the controller has none, as a `.driver`, or
 /// the program no entry for it.
@@ -4604,10 +4764,13 @@ pub record NoLine;
 /// A line that firmware tables name at run time.
 @fresh pub fn line_of(w: &mut own[boot.window], number: u32) -> own[line] else NoLine;
 pub fn line.enable(self: &line) uses machine;  // also: disable
-pub fn line.route(self: &line, processor: usize) requires processor < cpu.count() uses machine;
+pub fn line.route(self: &line, processor: usize)
+    requires processor < cpu.count()
+    uses machine;
 pub fn line.wait(self: &line, until: deadline) else Timeout uses wait event;
 @ends pub fn line.free(self: own[line]);
-pub fn bind[L: register_layout](m: messages_name, d: &device[L]) else Unsupported needs .interrupt_messages;
+pub fn bind[L: register_layout](m: messages_name, d: &device[L]) else Unsupported
+    needs .interrupt_messages;
 pub fn messages.target(self: &messages, index: usize, cpu: usize) -> message_target;
 ```
 
@@ -4654,10 +4817,15 @@ pub fn count() -> usize ensures result > 0 && result <= most;
 /// The processors that this program may use now: under a system those of its affinity, not more than its quota of time
 /// pays for, rounded up; in a kernel or guest those that have been started. It may differ from call to call, so it is
 /// a number to share work by and never the name of a processor. Under a system it costs some calls.
-pub fn available() -> usize ensures result > 0 && result <= count() uses machine costs 40_000;
+pub fn available() -> usize
+    ensures result > 0 && result <= count()
+    uses machine
+    costs 40_000;
 pub fn current(q: &quiet) -> usize ensures result < count();
 /// The processor that this context runs on or ran on a moment ago: a hint to choose one of several places by.
-pub fn nearby() -> usize ensures result < most uses machine;
+pub fn nearby() -> usize
+    ensures result < most
+    uses machine;
 /// Some of the processors.
 pub record Set { words: [64]u64; }
 pub fn only(processor: usize) -> Set requires processor < count();
@@ -4668,7 +4836,10 @@ pub fn Set.plus(self: Set, processor: usize) -> Set requires processor < count()
 pub fn Set.has(self: &Set, processor: usize) -> bool;
 /// Runs `on arrival(.processor)` on processor `n`; Unsupported too for one that runs. `stop` ends this processor,
 /// in a handler all of them (section 16.3).
-pub fn start(n: usize) else Unsupported requires n < count() uses machine costs 4000;
+pub fn start(n: usize) else Unsupported
+    requires n < count()
+    uses machine
+    costs 4000;
 pub fn stop() -> never uses switch;
 pub fn stopped(n: usize) -> bool uses machine;
 pub fn idle(q: &mut quiet, depth: u8) uses wait event;  // May lose state of the processor, which the operation restores
@@ -4687,12 +4858,15 @@ pub interface Driver {
         requires processor < cpu.most;
     fn rate(self: &Self) -> u64;
     fn steps(self: &Self, q: &cpu.quiet) -> u64;
-    fn set(self: &Self, processor: usize, at_step: u64, q: &cpu.quiet) requires processor < cpu.most;
+    fn set(self: &Self, processor: usize, at_step: u64, q: &cpu.quiet)
+        requires processor < cpu.most;
     fn clear(self: &Self, processor: usize, q: &cpu.quiet) requires processor < cpu.most;
 }
 // gabbro/power.gab
 /// Continues in `F` after waking; then every device is in the state `reset`.
-pub fn suspend[F: later](q: &mut cpu.quiet, woken: F) else Failed uses wait event, of F costs 400_000;
+pub fn suspend[F: later](q: &mut cpu.quiet, woken: F) else Failed
+    uses wait event, of F
+    costs 400_000;
 pub fn off() -> never uses machine;  // also: restart
 ```
 
@@ -4795,8 +4969,8 @@ pub interface Scheduler {
         ensures old(self.holds(P, N)) ==> self.holds(P, N) && self.ahead(P) <= old(self.ahead(P))
         ensures else old(self.holds(P, N)) ==> self.holds(P, N) && self.ahead(P) <= old(self.ahead(P));
     fn next[P: usize, N: u64](self: &mut Self) -> optional[own[execution]]
-        ensures old(self.holds(P, N)) ==> thread.is(&result, N) || self.holds(P, N)
-        && self.ahead(P) < old(self.ahead(P));
+        ensures old(self.holds(P, N)) ==> thread.is(&result, N)
+            || self.holds(P, N) && self.ahead(P) < old(self.ahead(P));
 }
 pub fn is(x: &optional[own[execution]], number: u64) -> bool {
     let .some(t) = x else return false;
@@ -4817,10 +4991,12 @@ pub interface PriorityScheduler {
         ensures else old(self.holds(P, N)) ==> self.holds(P, N) && self.level(P) == old(self.level(P))
             && self.turn(P) == old(self.turn(P));
     fn next[P: usize, N: u64, Q: usize, M: u64](self: &mut Self) -> optional[own[execution]]
-        ensures old(self.holds(P, N)) ==> thread.is(&result, N) || result.is_some() && self.holds(P, N)
-            && self.level(P) == old(self.level(P)) && self.turn(P) == old(self.turn(P))
-        ensures old(self.holds(P, N) && self.holds(Q, M) && (self.level(P) < self.level(Q)
-            || self.level(P) == self.level(Q) && self.turn(Q) < self.turn(P))) ==> self.holds(P, N);
+        ensures old(self.holds(P, N)) ==> thread.is(&result, N)
+            || result.is_some() && self.holds(P, N) && self.level(P) == old(self.level(P))
+            && self.turn(P) == old(self.turn(P))
+        ensures old(self.holds(P, N) && self.holds(Q, M)
+            && (self.level(P) < self.level(Q) || self.level(P) == self.level(Q) && self.turn(Q) < self.turn(P)))
+            ==> self.holds(P, N);
     /// Gives the waiting thread `number` at least this priority; its turn stays.
     fn raise[P: usize, N: u64](self: &mut Self, number: u64, priority: u8)
         ensures old(self.holds(P, N)) ==> self.holds(P, N) && self.turn(P) == old(self.turn(P))
@@ -4828,19 +5004,26 @@ pub interface PriorityScheduler {
         ensures old(self.holds(P, number)) ==> self.level(P) == old(self.level(P)).max(priority);
 }
 // gabbro/fiber.gab
-@ends pub fn switch[F: later](next: own[execution], then: F) uses switch, of F costs 480 + 4 * cpu.execution_size();
+@ends pub fn switch[F: later](next: own[execution], then: F)
+    uses switch, of F
+    costs 480 + 4 * cpu.execution_size();
 @ends pub fn finish[F: later](next: own[execution], then: F) -> never
-    uses switch, finish, of F costs 480 + 4 * cpu.execution_size();
+    uses switch, finish, of F
+    costs 480 + 4 * cpu.execution_size();
 // gabbro/cpu.gab, continued
 @ends pub fn switch[F: later](q: &mut quiet, next: own[execution], then: F)
-    uses switch, of F costs 480 + 4 * execution_size();
+    uses switch, of F
+    costs 480 + 4 * execution_size();
 /// `F` runs after the end of the handler; only its locks count there.
 @ends pub fn paused.switch[F: later](self: paused, next: own[execution], then: F)
     costs 480 + 4 * execution_size();
 /// Ends the running thread and continues `next`; `begin` leaves an `on arrival` entry for the first thread.
-@ends pub fn finish[F: later](q: &mut quiet, next: own[execution], then: F) -> never uses switch, finish, of F
+@ends pub fn finish[F: later](q: &mut quiet, next: own[execution], then: F) -> never
+    uses switch, finish, of F
     costs 480 + 4 * execution_size();
-@ends pub fn begin(q: &mut quiet, next: own[execution]) -> never uses switch costs 480 + 4 * execution_size();
+@ends pub fn begin(q: &mut quiet, next: own[execution]) -> never
+    uses switch
+    costs 480 + 4 * execution_size();
 pub fn execution_size() -> usize ensures result <= 1 << 17;  // The bytes of all registers a thread can have
 pub fn ended.stack(self: ended) -> own[pages];
 ```
@@ -4879,20 +5062,26 @@ pub fn State.constant_time(self: &mut State, on: bool);  // While it is on the p
 /// `set` fails for a register that would change the rights of the kernel.
 pub fn State.get(self: &State, r: cpu.Register) -> u64 else Unsupported;
 pub fn State.set(self: &mut State, r: cpu.Register, value: u64) else Unsupported;
-pub fn State.get_vectors(self: &State, target: &out [cpu.vector_state_bytes]u8) costs 16 * cpu.vector_state_bytes;
+pub fn State.get_vectors(self: &State, target: &out [cpu.vector_state_bytes]u8)
+    costs 16 * cpu.vector_state_bytes;
 pub fn State.set_vectors(self: &mut State, source: &[cpu.vector_state_bytes]u8) else Malformed
     costs 16 * cpu.vector_state_bytes;
-pub fn run(s: &mut State, memory: &space) -> Exit uses wait event costs 800 + 8 * cpu.vector_state_bytes;
+pub fn run(s: &mut State, memory: &space) -> Exit
+    uses wait event
+    costs 800 + 8 * cpu.vector_state_bytes;
 /// Runs one instruction; `.interrupted` where nothing else ended it.
-pub fn step(s: &mut State, memory: &space) -> Exit uses wait event costs 800 + 8 * cpu.vector_state_bytes;
+pub fn step(s: &mut State, memory: &space) -> Exit
+    uses wait event
+    costs 800 + 8 * cpu.vector_state_bytes;
 /// Copies a layout, an array or a slice.
-pub fn copy_in[T: wire](memory: &space, a: u64, target: &out T) else Fault costs 160 + 16 * size_of::[T]();
-pub fn copy_out[T: wire](memory: &space, a: u64, source: &T) else Fault costs 160 + 16 * size_of::[T]();
+pub fn copy_in[T: wire](memory: &space, a: u64, target: &out T) else Fault
+    costs 160 + 16 * size_of::[T]();
+pub fn copy_out[T: wire](memory: &space, a: u64, source: &T) else Fault
+    costs 160 + 16 * size_of::[T]();
 /// One word of memory shared with the program, indivisibly; with `compare_exchange` for locks that sleep in the kernel.
 /// If the program writes parts of it at another width, any value may be found.
 pub fn load[T: atomic_word](memory: &space, a: u64, o: order) -> T else Fault;
-pub fn compare_exchange[T: atomic_word](memory: &space, a: u64, expected: T, value: T, o: order)
-    else Exchange[T];
+pub fn compare_exchange[T: atomic_word](memory: &space, a: u64, expected: T, value: T, o: order) else Exchange[T];
 ```
 
 ### 16.7 Registers of the processor
@@ -4917,7 +5106,8 @@ by samples needs. What is watched is borrowed, so only what a lock or atomic hol
 pub record NoCounter;
 pub union Event { cycles; instructions; cache_misses; branch_misses; raw(u32); }
 @fresh pub fn start(s: &cpu.steady, e: Event) -> Counter from s else NoCounter;
-@fresh pub fn start_every(s: &cpu.steady, e: Event, count: u64) -> Counter from s else NoCounter requires count >= 1000;
+@fresh pub fn start_every(s: &cpu.steady, e: Event, count: u64) -> Counter from s else NoCounter
+    requires count >= 1000;
 pub fn Counter.read(self: &Counter) -> u64 uses clock;
 @ends pub fn Counter.stop(self: Counter) -> u64 uses clock;
 // gabbro/debug.gab
@@ -4926,11 +5116,19 @@ pub fn Counter.read(self: &Counter) -> u64 uses clock;
 pub record NoSlot;
 pub record Frame { pub position: u32; }
 /// Raises `.watchpoint` on every processor at a write to `x`, or when `f` is entered.
-@fresh pub fn watch[T: type](x: &T) -> Watchpoint from x else NoSlot uses wait processors costs 400 * cpu.count();
-@fresh pub fn break_at(f: function_name) -> Watchpoint else NoSlot uses wait processors costs 400 * cpu.count();
-@ends pub fn Watchpoint.free(self: Watchpoint) uses wait processors costs 400 * cpu.count();
+@fresh pub fn watch[T: type](x: &T) -> Watchpoint from x else NoSlot
+    uses wait processors
+    costs 400 * cpu.count();
+@fresh pub fn break_at(f: function_name) -> Watchpoint else NoSlot
+    uses wait processors
+    costs 400 * cpu.count();
+@ends pub fn Watchpoint.free(self: Watchpoint)
+    uses wait processors
+    costs 400 * cpu.count();
 /// The calls of the current stack, in every handler too.
-pub fn backtrace(frames: &out []Frame) -> usize ensures result <= frames.len costs 32 * frames.len;
+pub fn backtrace(frames: &out []Frame) -> usize
+    ensures result <= frames.len
+    costs 32 * frames.len;
 // gabbro/trace.gab
 /// Writes to a buffer of this processor; a no-op of zero bytes where tracing is configured off.
 pub fn point(name: &[]u8, a: u64, b: u64) uses machine;
@@ -5003,7 +5201,8 @@ The heap of the library is written with nothing else.
 // gabbro/core.gab, continued
 @field pub fn own.room(self: &own[T, .block]) -> usize;
 /// The place and the size are multiples of it, a power of two.
-@field pub fn own.unit(self: &own[T, .block]) -> usize ensures result > 0 && result & (result -% 1) == 0;
+@field pub fn own.unit(self: &own[T, .block]) -> usize
+    ensures result > 0 && result & (result -% 1) == 0;
 /// Ends the object and returns its contents and its memory.
 pub fn own.take_apart(self: own[T, .block]) -> (value: T, rest: own[block])
     ensures result.rest.size == old(self.room) && result.rest.unit == old(self.unit);
@@ -5022,34 +5221,42 @@ pub fn block.make[T: type](self: own[block], value: T) -> own[T, .block]
 pub fn block.make_unwritten[T: type](self: own[block], count: usize) -> own[unwritten[T], .block]
     requires count * size_of::[T]() <= self.size && align_of::[T]() <= self.unit
     ensures result.len == count && written(result) == 0;
-pub fn block.join(a: own[block], b: own[block]) -> own[block] else Apart[own[block]] requires a.unit == b.unit
+pub fn block.join(a: own[block], b: own[block]) -> own[block] else Apart[own[block]]
+    requires a.unit == b.unit
     ensures result.size == old(a.size) + old(b.size) && result.unit == old(a.unit);
 pub fn block.into_pages(self: own[block]) -> own[pages] else Rejected[own[block]];
 // gabbro/memory.gab, continued
 pub interface Provider {
     fn largest(self: &Self) -> usize;
-    fn fit(self: &Self, size: usize) -> usize requires size <= self.largest()
+    fn fit(self: &Self, size: usize) -> usize
+        requires size <= self.largest()
         ensures result >= size && result <= self.largest() && self.fit(result) == result;
     fn unit(self: &Self, size: usize) -> usize;
     fn take(self: &Self, size: usize) -> own[block] else OutOfMemory
         requires size <= self.largest() && self.fit(size) == size
-        ensures result.size == size && result.unit == self.unit(size) uses of Self;
+        ensures result.size == size && result.unit == self.unit(size)
+        uses of Self;
     fn give(self: &Self, b: own[block])
-        requires b.size <= self.largest() && self.fit(b.size) == b.size && b.unit == self.unit(b.size) uses of Self;
+        requires b.size <= self.largest() && self.fit(b.size) == b.size && b.unit == self.unit(b.size)
+        uses of Self;
 }
 // gabbro/pages.gab, continued
 /// The memory node of a processor; nodes are named by numbers, as processors are.
 pub fn node_of(processor: usize) -> usize requires processor < cpu.count();
 pub union Placement { near(usize); colors_of(domain_name); rows_of(domain_name); }
-@fresh pub fn allocate_at(count: usize, where: Placement) -> own[pages] else OutOfMemory uses allocate;
+@fresh pub fn allocate_at(count: usize, where: Placement) -> own[pages] else OutOfMemory
+    uses allocate;
 @ends pub fn begin(memory: boot.memory) costs 4000;
 @field pub fn common.len(self: &common[pages]) -> usize ensures result >= 4096;
 /// A copy, since a space may hold the pages for writing; into other pages with `fresh.bytes_mut()` as the target.
-pub fn common.read(self: &common[pages], offset: usize, target: &mut []u8) requires offset + target.len <= self.len
+pub fn common.read(self: &common[pages], offset: usize, target: &mut []u8)
+    requires offset + target.len <= self.len
     costs 16 * target.len;
 pub interface Provider {
     fn begin(self: &Self, areas: own[[]own[pages]]) uses of Self;
-    fn take(self: &Self, count: usize) -> own[pages] else OutOfMemory requires count > 0 ensures result.count == count
+    fn take(self: &Self, count: usize) -> own[pages] else OutOfMemory
+        requires count > 0
+        ensures result.count == count
         uses of Self;
     fn give(self: &Self, p: own[pages]) uses of Self;
 }
@@ -5173,12 +5380,18 @@ pub record Found { pub place: u32; pub vendor: u16; pub product: u16; pub class:
 pub fn count(w: &boot.window) -> usize ensures result <= 1 << 16;
 pub fn at(w: &boot.window, i: usize) -> Found requires i < count(w);
 /// Its window number `region`, which the bus is told to answer from now on.
-@fresh pub fn open[L: register_layout](w: &mut own[boot.window], found: &Found, region: u8) -> own[device[L]]
-    else window.NotOwned;
+@fresh pub fn open[L: register_layout](
+    w: &mut own[boot.window],
+    found: &Found,
+    region: u8
+) -> own[device[L]] else window.NotOwned;
 // gabbro/window.gab, continued
 /// Fails also where the bus did not give this address to the same device.
-@fresh pub fn device.region[R: register_layout](self: &Self, w: &mut own[boot.window], address: u64)
-    -> own[region[R, self]] else NotOwned;
+@fresh pub fn device.region[R: register_layout](
+    self: &Self,
+    w: &mut own[boot.window],
+    address: u64
+) -> own[region[R, self]] else NotOwned;
 /// Every loan to the device was taken back, and it may begin no transfer any more.
 pub fn device.close(self: own[Self]) -> own[boot.window];  // also: region.close
 /// Fails for a device `.none`, and for one found at run time that no unit stands before.
@@ -5299,7 +5512,8 @@ pub fn Devices.attach(self: Devices[D, .free], s: &space) -> Devices[D, .attache
 /// The next access that met no page.
 pub record Missing { address: usize; writes: bool; }
 pub fn Devices.next_fault(self: &Devices[D, .attached], q: &mut cpu.quiet) -> Missing else Empty;
-@ends pub fn Devices.detach(self: Devices[D, .attached]) -> Devices[D, .free] else Quarantined costs 1600;
+@ends pub fn Devices.detach(self: Devices[D, .attached]) -> Devices[D, .free] else Quarantined
+    costs 1600;
 ```
 
 ### 17.4 A driver, line by line
@@ -5404,23 +5618,34 @@ pub record Stopped;
 pub union Exit { memory(Access); port(Access); register(Access); call(Access);
     halted; interrupted; stopped; }
 pub union Reason { timer; counters; random; debug; system(u32); }
-pub fn create(memory: own[space]) -> own[Machine] else Rejected[own[space]] uses allocate costs 2400 needs .guests;
+pub fn create(memory: own[space]) -> own[Machine] else Rejected[own[space]]
+    uses allocate
+    costs 2400
+    needs .guests;
 /// The host cannot read the memory, which `accept` gives page by page; pages for exchange are `shared`.
-pub fn create_confidential(memory: own[space]) -> own[Machine] else Rejected[own[space]] uses allocate costs 2400
+pub fn create_confidential(memory: own[space]) -> own[Machine] else Rejected[own[space]]
+    uses allocate
+    costs 2400
     needs .confidential_guests;
-pub fn Machine.accept(self: &mut Machine, p: own[pages]) uses wait processors costs 1600 + 400 * cpu.count()
+pub fn Machine.accept(self: &mut Machine, p: own[pages])
+    uses wait processors
+    costs 1600 + 400 * cpu.count()
     needs .confidential_guests;
-@ends pub fn Machine.into_space(self: own[Machine]) -> own[space] else Rejected[own[Machine]] costs 2400;
+@ends pub fn Machine.into_space(self: own[Machine]) -> own[space] else Rejected[own[Machine]]
+    costs 2400;
 /// More accesses that leave the guest; those to state of the host always do.
 pub fn Machine.trap(self: &mut Machine, r: Reason);
-pub fn Machine.refresh(self: &Machine) uses wait processors costs 1600 + 400 * cpu.count();
+pub fn Machine.refresh(self: &Machine)
+    uses wait processors
+    costs 1600 + 400 * cpu.count();
 @fresh pub fn Machine.processor(self: &Machine, index: u32, start: u64) -> own[Processor] else Busy;
 @ends pub fn Processor.free(self: own[Processor]);
 /// From any context: inject an interrupt, force the processor out.
 pub fn Machine.interrupt(self: &Machine, index: u32, number: u32);
 pub fn Machine.stop(self: &Machine, index: u32);
 pub fn run(v: &mut Processor, until: deadline) -> Exit from v
-    uses wait event costs 2000 + 8 * cpu.vector_state_bytes;
+    uses wait event
+    costs 2000 + 8 * cpu.vector_state_bytes;
 pub fn Processor.state(self: &mut Processor) -> &mut user.State from self;
 pub fn Access.address(self: &Access) -> u64;  // also: value
 /// A longer access of the guest arrives as several, in the order of the addresses.
@@ -5435,8 +5660,10 @@ pub fn Access.processor(self: &mut Access) -> &mut Processor from self;
 @ends pub fn Access.complete_call(self: Access, results: [4]u64);
 /// Repeats the instruction after the host has mapped the place; `reject` raises the fault of the guest's hardware.
 @ends pub fn Access.retry(self: Access);  // also: reject
-pub fn copy_in[T: wire](m: &Machine, a: u64, target: &out T) else user.Fault costs 160 + 16 * size_of::[T]();
-pub fn copy_out[T: wire](m: &Machine, a: u64, source: &T) else user.Fault costs 160 + 16 * size_of::[T]();
+pub fn copy_in[T: wire](m: &Machine, a: u64, target: &out T) else user.Fault
+    costs 160 + 16 * size_of::[T]();
+pub fn copy_out[T: wire](m: &Machine, a: u64, source: &T) else user.Fault
+    costs 160 + 16 * size_of::[T]();
 ```
 
 ### 18.2 Monitor
@@ -5449,9 +5676,11 @@ provides[Power](from_world: normal);` implements an interface for the software a
 pub fn create(entry: u64) -> world;
 pub fn world.state(self: &mut world) -> &mut user.State from self;
 pub fn run(w: &mut world) -> user.Exit
-    uses wait event costs 1600 + 8 * cpu.vector_state_bytes;
+    uses wait event
+    costs 1600 + 8 * cpu.vector_state_bytes;
 /// Memory that belongs to the world.
-pub fn protect(p: own[pages], for_world: &world) -> lent[pages, world, .read_write] uses wait processors
+pub fn protect(p: own[pages], for_world: &world) -> lent[pages, world, .read_write]
+    uses wait processors
     costs 1600 + 400 * cpu.count();
 ```
 
@@ -5481,24 +5710,40 @@ static_choice(initial: false);` is read by `if tracing.is_on() {`, a jump that `
 pub union Loading { loaded; running; }
 pub record Kept[I: interface_name] { pub old: Module[I, .running]; pub new: Module[I, .loaded]; }
 /// `least` is the lowest release that is accepted; the program keeps it where an old one must not come back.
-pub fn load[I: interface_name, S: party](bytes: &[]u8, into: own[pages], least: u64) -> Module[I, .loaded]
-    else Rejected[own[pages]] costs 3_200_000 + 560 * bytes.len;
+pub fn load[I: interface_name, S: party](
+    bytes: &[]u8,
+    into: own[pages],
+    least: u64
+) -> Module[I, .loaded] else Rejected[own[pages]]
+    costs 3_200_000 + 560 * bytes.len;
 /// Fails also when checking and compiling take more than `steps`.
-pub fn build[I: interface_name](text: &[]u8, into: own[pages], steps: usize) -> Module[I, .loaded]
-    else Rejected[own[pages]]
+pub fn build[I: interface_name](
+    text: &[]u8,
+    into: own[pages],
+    steps: usize
+) -> Module[I, .loaded] else Rejected[own[pages]]
     costs steps;
 /// Makes the module executable on every processor.
 pub fn publish[I: interface_name](l: Module[I, .loaded]) -> Module[I, .running]
-    uses wait processors costs 8000 + 400 * cpu.count();
+    uses wait processors
+    costs 8000 + 400 * cpu.count();
 pub fn Module.into_pages(self: Module[I, .loaded]) -> own[pages];
 /// Waits until no call is inside.
-pub fn Module.unload(self: Self, until: deadline) -> own[pages] else Rejected[Self] uses wait event costs 8000;
+pub fn Module.unload(self: Self, until: deadline) -> own[pages] else Rejected[Self]
+    uses wait event
+    costs 8000;
 /// Callers see the old or the new module; `F` takes over the state.
-pub fn Module.exchange[F: function](self: Module[I, .running], new: Module[I, .loaded], convert: F, until: deadline)
-    -> Self else Kept[I] uses wait event
+pub fn Module.exchange[F: function](
+    self: Module[I, .running],
+    new: Module[I, .loaded],
+    convert: F,
+    until: deadline
+) -> Self else Kept[I]
+    uses wait event
     costs 8000;
 pub fn static_choice.is_on(self: &static_choice) -> bool;
-pub fn static_choice.set(self: &static_choice, value: bool) uses wait processors
+pub fn static_choice.set(self: &static_choice, value: bool)
+    uses wait processors
     costs 8000 + 400 * cpu.count();
 ```
 
@@ -5558,9 +5803,7 @@ device, as to any other (section 10.5), `dispatch` starts the kernel, `wait` end
 
 ```gabbro
 // compute/scaled.gab, excerpt
-fn add_scaled(a: f32, x: &[]f32, y: &mut []f32) on grid(y.len, group: 64)
-    requires x.len == y.len
-{
+fn add_scaled(a: f32, x: &[]f32, y: &mut []f32) on grid(y.len, group: 64) requires x.len == y.len {
     y[lane.index] = fma(a, x[lane.index], y[lane.index]);
 }
 ```
@@ -5693,13 +5936,16 @@ pub union LaneScope { subgroup; group; grid; }
 @field pub fn group_id.size(self: &group_id) -> usize ensures result > 0;
 @field pub fn group_id.present(self: &group_id) -> usize ensures result > 0 && result <= self.size;
 pub fn group_id.barrier(self: &group_id) requires together(.group);
-pub fn grid_id.barrier(self: &grid_id) else Unsupported requires together(.grid) needs .cooperative_grid;
+pub fn grid_id.barrier(self: &grid_id) else Unsupported
+    requires together(.grid)
+    needs .cooperative_grid;
 pub fn group_id.memory[T: zeroable, N: usize](self: &group_id) -> group_memory[T, N] from self
     ensures uniform(result, .group);
 /// The elements from self.first on, one for each lane that the group has.
 pub fn group_id.part[T: type](self: &group_id, xs: &mut []T) -> &mut []T from xs
     requires self.first + self.present <= xs.len
-    ensures uniform(result, .group) ensures result.len == self.present;
+    ensures uniform(result, .group)
+    ensures result.len == self.present;
 /// One lane, every lane of the group has p; the sum, x of one lane.
 pub fn group_id.any(self: &group_id, p: bool) -> bool requires together(.group) ensures uniform(result, .group)
     costs 800;  // also: all
@@ -5707,39 +5953,64 @@ pub fn group_id.any(self: &group_id, p: bool) -> bool requires together(.group) 
 pub fn group_id.add[T: number](self: &group_id, x: T) -> T requires together(.group) ensures uniform(result, .group)
     costs 800;  // also: min, max
 /// Puts the values together as `add` does its numbers, by a function of two of them; it need not be associative.
-pub fn group_id.fold[F: function, T: plain](self: &group_id, x: T, combine: F) -> T requires together(.group)
-    ensures uniform(result, .group) costs 800;
+pub fn group_id.fold[F: function, T: plain](self: &group_id, x: T, combine: F) -> T
+    requires together(.group)
+    ensures uniform(result, .group)
+    costs 800;
 /// The `add` of the lanes before this one, with .inclusive also its own; zero where there is none.
-pub fn group_id.scan_add[T: number](self: &group_id, x: T, kind: ScanKind) -> T requires together(.group) costs 1600;
+pub fn group_id.scan_add[T: number](self: &group_id, x: T, kind: ScanKind) -> T
+    requires together(.group)
+    costs 1600;
 /// The same over the lanes of the grid: the groups before one after the other, then those of this group. A group waits
 /// until the ones before it have come here.
-pub fn grid_id.scan_add[T: number](self: &grid_id, x: T, kind: ScanKind) -> T requires together(.grid)
-    costs 3200 needs .ordered_groups;
+pub fn grid_id.scan_add[T: number](self: &grid_id, x: T, kind: ScanKind) -> T
+    requires together(.grid)
+    costs 3200
+    needs .ordered_groups;
 pub fn group_id.broadcast[T: plain](self: &group_id, x: T, lane: usize) -> T
-    requires together(.group) && uniform(lane, .group) && lane < self.present ensures uniform(result, .group) costs 800;
+    requires together(.group) && uniform(lane, .group) && lane < self.present
+    ensures uniform(result, .group)
+    costs 800;
 /// How many lanes before this one in the group have the same bucket; takes 4 * buckets bytes of group memory.
 pub fn group_id.rank_by(self: &group_id, bucket: usize, buckets: usize) -> rank
-    requires bucket < buckets && uniform(buckets, .group) && together(.group) ensures result.bucket == bucket
+    requires bucket < buckets && uniform(buckets, .group) && together(.group)
+    ensures result.bucket == bucket
     costs 64 + 32 * self.size;
 @field pub fn rank.bucket(self: &rank) -> usize;
 /// The unit for copies moves the first min(source.len, target.len) elements once for the group while its lanes go on.
-@fresh pub fn group_id.copy_start[T: plain](self: &group_id, source: &[]T, target: &mut []T)
-    -> copying from source, target requires together(.group) && uniform(source, .group) && uniform(target, .group)
+@fresh pub fn group_id.copy_start[T: plain](
+    self: &group_id,
+    source: &[]T,
+    target: &mut []T
+) -> copying from source, target
+    requires together(.group) && uniform(source, .group) && uniform(target, .group)
     costs 16 * source.len;
 /// A barrier of the group for `target`, whose copied elements are written then.
 @ends pub fn copying.wait(self: copying) requires together(.group);
 /// The element starts[block] + rank; Outside where the block has fewer or xs ends before, two comparisons.
-pub fn slice.place[T: plain](self: &mut []T, starts: &offsets, block: usize, rank: &rank)
-    -> &mut T from self else Outside requires block < starts.blocks;
+pub fn slice.place[T: plain](
+    self: &mut []T,
+    starts: &offsets,
+    block: usize,
+    rank: &rank
+) -> &mut T from self else Outside
+    requires block < starts.blocks;
 /// The prefix sum of the counts.
-@fresh pub fn offsets.of(counts: &[]u32) -> own[offsets] else OutOfMemory ensures result.blocks == counts.len
-    uses allocate costs 800 + 16 * counts.len;
-@fresh pub fn offsets.allocate_on[D: device_name](queue: &accelerator.queue[D], blocks: usize)
-        -> lent[offsets, D, .read_write] else OutOfMemory
-    ensures result.blocks == blocks && result.serves(queue.device) uses allocate;
+@fresh pub fn offsets.of(counts: &[]u32) -> own[offsets] else OutOfMemory
+    ensures result.blocks == counts.len
+    uses allocate
+    costs 800 + 16 * counts.len;
+@fresh pub fn offsets.allocate_on[D: device_name](
+    queue: &accelerator.queue[D],
+    blocks: usize
+) -> lent[offsets, D, .read_write] else OutOfMemory
+    ensures result.blocks == blocks && result.serves(queue.device)
+    uses allocate;
 /// For sums that come back from a device: tests that none is less than the one before.
 pub fn offsets.from_sums(sums: own[[]u32, pages]) -> own[offsets, pages] else Rejected[own[[]u32, pages]]
-    requires sums.len > 0 ensures result.blocks == old(sums.len) - 1 costs 800 + 16 * sums.len;
+    requires sums.len > 0
+    ensures result.blocks == old(sums.len) - 1
+    costs 800 + 16 * sums.len;
 @field pub fn offsets.blocks(self: &offsets) -> usize;
 pub fn appender.of(xs: own[[]T, pages]) -> own[Self, pages] requires xs.len <= 1 << 31;
 /// The array and how many of its elements were reserved, all of them after a `reserve` that failed.
@@ -5747,11 +6018,15 @@ pub fn appender.finish(self: own[Self, pages]) -> (items: own[[]T, pages], count
 /// One load, and one addition where the load finds room; no lane waits for another. Fails if fewer than `count` are
 /// left, and nobody gets these.
 @fresh pub fn appender.reserve(self: &Self, count: usize) -> &mut []T from self else Rejected[usize]
-    requires count <= 1024 ensures result.len == count;
+    requires count <= 1024
+    ensures result.len == count;
 /// All lanes of the grid come here, each with its own count, 0 where it has nothing. The elements lie in the order of
 /// the groups, in a group in that of the lanes, so the array is the same after every run.
 @fresh pub fn appender.reserve_in_order(self: &Self, count: usize) -> &mut []T from self else Rejected[usize]
-    requires count <= 1024 && together(.grid) ensures result.len == count costs 3200 needs .ordered_groups;
+    requires count <= 1024 && together(.grid)
+    ensures result.len == count
+    costs 3200
+    needs .ordered_groups;
 /// An element that an earlier kernel reserved; one that reserves from the same array reads none [`passes-conflict`].
 pub fn appender.get(self: &Self, index: usize) -> &T from self else Outside;
 pub fn appender.clear(self: &mut Self) on batch;
@@ -5769,7 +6044,8 @@ subgroup, so under `deterministic` a kernel that adds floats names it, `subgroup
 pub const subgroup: subgroup_id;
 @field pub fn subgroup_id.index(self: &subgroup_id) -> usize;  // also: lane
 @field pub fn subgroup_id.size(self: &subgroup_id) -> usize ensures result >= 4 && result <= 128;
-@field pub fn subgroup_id.present(self: &subgroup_id) -> usize ensures result > 0 && result <= self.size;
+@field pub fn subgroup_id.present(self: &subgroup_id) -> usize
+    ensures result > 0 && result <= self.size;
 /// Floats in pairs: lane 0 with 1, 2 with 3, then these results, until one is left.
 pub fn subgroup_id.add[T: number](self: &subgroup_id, x: T) -> T requires together(.subgroup)
     ensures uniform(result, .subgroup);  // also: multiply, min, max
@@ -5777,35 +6053,45 @@ pub fn subgroup_id.and[T: integer](self: &subgroup_id, x: T) -> T requires toget
     ensures uniform(result, .subgroup);  // also: or, xor
 /// In any order; all lanes get the same result.
 @error(products: 0) pub fn subgroup_id.add_approx[T: floating](self: &subgroup_id, x: T) -> T
-    requires together(.subgroup) ensures uniform(result, .subgroup);
-pub fn subgroup_id.fold[F: function, T: plain](self: &subgroup_id, x: T, combine: F) -> T requires together(.subgroup)
+    requires together(.subgroup)
+    ensures uniform(result, .subgroup);
+pub fn subgroup_id.fold[F: function, T: plain](self: &subgroup_id, x: T, combine: F) -> T
+    requires together(.subgroup)
     ensures uniform(result, .subgroup);
 /// The `add` of the lanes before this one, with .inclusive also its own; zero where there is none.
-pub fn subgroup_id.scan_add[T: number](self: &subgroup_id, x: T, kind: ScanKind) -> T requires together(.subgroup);
+pub fn subgroup_id.scan_add[T: number](self: &subgroup_id, x: T, kind: ScanKind) -> T
+    requires together(.subgroup);
 // also: scan_min, scan_max
 pub fn subgroup_id.any(self: &subgroup_id, p: bool) -> bool requires together(.subgroup)
     ensures uniform(result, .subgroup);  // also: all
 /// bit i is p of lane i, 0 for a lane that does not exist.
-pub fn subgroup_id.ballot(self: &subgroup_id, p: bool) -> [4]u32 requires together(.subgroup)
+pub fn subgroup_id.ballot(self: &subgroup_id, p: bool) -> [4]u32
+    requires together(.subgroup)
     ensures uniform(result, .subgroup);
 /// All lanes have the same x.
-pub fn subgroup_id.same[T: readable](self: &subgroup_id, x: T) -> bool requires together(.subgroup)
+pub fn subgroup_id.same[T: readable](self: &subgroup_id, x: T) -> bool
+    requires together(.subgroup)
     ensures uniform(result, .subgroup);
 pub fn subgroup_id.broadcast[T: plain](self: &subgroup_id, x: T, lane: usize) -> T
-    requires together(.subgroup) && uniform(lane, .subgroup) && lane < self.present ensures uniform(result, .subgroup);
+    requires together(.subgroup) && uniform(lane, .subgroup) && lane < self.present
+    ensures uniform(result, .subgroup);
 /// x of the lane that this lane names; Outside where it does not exist.
 pub fn subgroup_id.shuffle[T: plain](self: &subgroup_id, x: T, lane: usize) -> T else Outside
     requires together(.subgroup);
 /// x of the lane by places further, counted around self.present.
-pub fn subgroup_id.rotate[T: plain](self: &subgroup_id, x: T, by: usize) -> T requires together(.subgroup);
+pub fn subgroup_id.rotate[T: plain](self: &subgroup_id, x: T, by: usize) -> T
+    requires together(.subgroup);
 ```
 
 ### 19.3 Dispatch
 
 ```gabbro
 // compute/scaled.gab, excerpt
-fn run_on_device(queue: &mut accelerator.queue[board.gpu], x: &lent[[]f32, board.gpu, .read],
-        y: &mut lent[[]f32, board.gpu, .read_write]) else Failed
+fn run_on_device(
+    queue: &mut accelerator.queue[board.gpu],
+    x: &lent[[]f32, board.gpu, .read],
+    y: &mut lent[[]f32, board.gpu, .read_write]
+) else Failed
     requires x.len == y.len
 {
     add_scaled.run(queue, a: 2.0, x: x, y: y, until: time.within(time.milliseconds(50)))?;
@@ -5882,23 +6168,36 @@ the language are Gabbro code of this kind.
 /// How many devices of D the machine has, at most the `most` of its declaration.
 pub fn count_of[D: device_name]() -> usize;
 /// The device has the ability, instruction or promise `c` (section 24).
-pub fn has[D: device_name](index: usize, c: target.capability) -> bool requires index < count_of::[D]();
+pub fn has[D: device_name](index: usize, c: target.capability) -> bool
+    requires index < count_of::[D]();
 /// A queue of the device index, for `slots` pieces of work at a time; one more is not started, and its dispatch fails.
 /// Unsupported where the machine has no such device of the listed families.
 @fresh pub fn open[D: device_name](index: usize, slots: usize, until: deadline) -> own[queue[D]] else Unsupported
-    requires slots > 0 uses allocate, wait event costs 40000;
+    requires slots > 0
+    uses allocate, wait event
+    costs 40000;
 /// Memory of work that has not ended by `until` stays in quarantine.
-@ends pub fn queue.close(self: own[Self], until: deadline) uses wait event costs 40000;
+@ends pub fn queue.close(self: own[Self], until: deadline)
+    uses wait event
+    costs 40000;
 @field pub fn queue.device(self: &Self) -> usize;
 pub fn lent.serves(self: &Self, device: usize) -> bool;
 /// Stops and clears the device and ends the quarantine of its memory; work on its way has failed, as `wait` tells.
-pub fn queue.reset(self: &mut Self, until: deadline) else Failed uses wait event costs 40000;
+pub fn queue.reset(self: &mut Self, until: deadline) else Failed
+    uses wait event
+    costs 40000;
 @fresh pub fn queue.allocate_slice[T: zeroable](self: &Self, count: usize) -> lent[[]T, D, .read_write] else OutOfMemory
-        ensures result.len == count && result.serves(self.device) uses allocate;
-@fresh pub fn queue.allocate_view[T: zeroable, R: usize](self: &Self, extents: [R]usize)
-        -> lent[view[T, R], D, .read_write] else OutOfMemory
-        ensures result.serves(self.device) ensures forall k in 0 ..< R: result.extents[k] == extents[k] uses allocate;
-@ends pub fn ticket.wait(self: Self, until: deadline) -> arguments[K, H] else Failed uses wait event;
+    ensures result.len == count && result.serves(self.device)
+    uses allocate;
+@fresh pub fn queue.allocate_view[T: zeroable, R: usize](
+    self: &Self,
+    extents: [R]usize
+) -> lent[view[T, R], D, .read_write] else OutOfMemory
+    ensures result.serves(self.device)
+    ensures forall k in 0 ..< R: result.extents[k] == extents[k]
+    uses allocate;
+@ends pub fn ticket.wait(self: Self, until: deadline) -> arguments[K, H] else Failed
+    uses wait event;
 @ends pub fn NotStarted.free(self: Self);  // Ends every loan that a refused dispatch returns, as `moving.free` does
 pub fn ticket.hand_over(self: Self) -> moving_arguments[K, H];
 pub fn ticket.done(self: &Self) -> bool;
@@ -5908,7 +6207,8 @@ pub fn NotStarted.quarantined(self: &Self) -> bool;  // A loan among the argumen
 @ends pub fn moving.wait(self: Self, until: deadline) -> L else Failed uses wait event;
 @ends pub fn moving.free(self: Self);  // Ends the loan and the memory when the work has ended, without waiting for it
 pub fn fill_zero[T: zeroable](target: &mut []T) on batch;
-pub fn copy[T: plain](source: &[]T, target: &mut []T) on batch requires source.len == target.len
+pub fn copy[T: plain](source: &[]T, target: &mut []T) on batch
+    requires source.len == target.len
     ensures forall i in 0 ..< source.len: target[i] == source[i];
 pub fn write_time(target: &mut u64) on batch;  // The clock of the device; ticks_per_second is its rate
 pub fn ticks_per_second[D: device_name]() -> u64;
@@ -5939,13 +6239,19 @@ copies nothing either: the pages stay where they are, and the program reads them
 
 ```gabbro
 // gabbro/resources.gab
-@ends pub fn resources.close(self: Self) -> [N]optional[lent[R, D, .read]] else Quarantined costs 240 + 32 * N;
+@ends pub fn resources.close(self: Self) -> [N]optional[lent[R, D, .read]] else Quarantined
+    costs 240 + 32 * N;
 @fresh pub fn resources.new() -> Self costs 240 + 32 * N;
 pub fn resources.get(self: &Self, index: usize) -> &R from self else Outside;
 /// Puts a loan in and returns the one before.
-pub fn resources.set(self: &mut Self, index: usize, value: lent[R, D, .read]) -> optional[lent[R, D, .read]]
-    else Rejected[lent[R, D, .read]] requires index < N;
-pub fn resources.take(self: &mut Self, index: usize) -> optional[lent[R, D, .read]] else Quarantined requires index < N;
+pub fn resources.set(
+    self: &mut Self,
+    index: usize,
+    value: lent[R, D, .read]
+) -> optional[lent[R, D, .read]] else Rejected[lent[R, D, .read]]
+    requires index < N;
+pub fn resources.take(self: &mut Self, index: usize) -> optional[lent[R, D, .read]] else Quarantined
+    requires index < N;
 ```
 
 ### 19.5 Units with a fixed function
@@ -5972,28 +6278,48 @@ an image with layers.
 /// 1, 2, 4, 8, 16, 32 or 64.
 pub fn rows[S: number, T: number, U: number]() -> usize ensures result > 0 && result <= 64;  // also: columns, inner
 pub fn load[R: usize, C: usize, T: number](part: &view[T, 2]) -> tile[T, R, C]
-    requires part.extents[0] == R && part.extents[1] == C costs 16 * R * C;
+    requires part.extents[0] == R && part.extents[1] == C
+    costs 16 * R * C;
 /// Elements that part does not have are fill.
-pub fn load_or[R: usize, C: usize, T: number](part: &view[T, 2], fill: T) -> tile[T, R, C] costs 16 * R * C;
+pub fn load_or[R: usize, C: usize, T: number](part: &view[T, 2], fill: T) -> tile[T, R, C]
+    costs 16 * R * C;
 /// From rows of small vectors, for elements of 4 bits.
 pub fn load_packed[R: usize, C: usize, P: usize, T: number](part: &view[vec[T, P], 2]) -> tile[T, R, C]
-    requires part.extents[0] == R && part.extents[1] * P == C costs 16 * R * C;
+    requires part.extents[0] == R && part.extents[1] * P == C
+    costs 16 * R * C;
 /// t[P * k + p, j] is part[k, j][p]: the order that units with sums of P products take as it lies. Who multiplies by
 /// one matrix often brings it into this order once.
 pub fn load_grouped[R: usize, C: usize, P: usize, T: number](part: &view[vec[T, P], 2]) -> tile[T, R, C]
-    requires part.extents[0] * P == R && part.extents[1] == C costs 16 * R * C;
+    requires part.extents[0] * P == R && part.extents[1] == C
+    costs 16 * R * C;
 /// Elements of t that part has no place for are left out.
-pub fn store[T: number, R: usize, C: usize](part: &mut view[T, 2], t: &tile[T, R, C]) costs 16 * R * C;
-pub fn transpose[T: number, R: usize, C: usize](t: &tile[T, R, C]) -> tile[T, C, R] costs 16 * R * C;
+pub fn store[T: number, R: usize, C: usize](part: &mut view[T, 2], t: &tile[T, R, C])
+    costs 16 * R * C;
+pub fn transpose[T: number, R: usize, C: usize](t: &tile[T, R, C]) -> tile[T, C, R]
+    costs 16 * R * C;
 /// total[i, j] = fma(a[i, k] as S, b[k, j] as S, total[i, j]) for k from 0; S holds every T and U; integers wrap.
-pub fn multiply_add[S: number, T: number, U: number, R: usize, C: usize, K: usize](a: &tile[T, R, K], b: &tile[U, K, C],
-    total: &mut tile[S, R, C]) costs 16 * R * C * K;
+pub fn multiply_add[S: number, T: number, U: number, R: usize, C: usize, K: usize](
+    a: &tile[T, R, K],
+    b: &tile[U, K, C],
+    total: &mut tile[S, R, C]
+)
+    costs 16 * R * C * K;
 /// The same sum in any order, where small values may count as zero.
 @error(products: 1) pub fn multiply_add_approx[S: number, T: number, U: number, R: usize, C: usize, K: usize](
-    a: &tile[T, R, K], b: &tile[U, K, C], total: &mut tile[S, R, C]) costs 16 * R * C * K;
+    a: &tile[T, R, K],
+    b: &tile[U, K, C],
+    total: &mut tile[S, R, C]
+)
+    costs 16 * R * C * K;
 /// (t[i, j] * scale[j] + 2^(shift[j] - 1)) >> shift[j], computed exactly, plus zero, saturated to S.
-pub fn requantize[S: integer, R: usize, C: usize](t: &tile[i32, R, C], scale: &[C]i32, shift: &[C]u8, zero: S)
-    -> tile[S, R, C] requires forall j in 0 ..< C: shift[j] > 0 && shift[j] < 63 costs 32 * R * C;
+pub fn requantize[S: integer, R: usize, C: usize](
+    t: &tile[i32, R, C],
+    scale: &[C]i32,
+    shift: &[C]u8,
+    zero: S
+) -> tile[S, R, C]
+    requires forall j in 0 ..< C: shift[j] > 0 && shift[j] < 63
+    costs 32 * R * C;
 // gabbro/texture.gab
 pub union Filter { nearest; linear; }
 pub union Edge { clamp; repeat; mirror; zero; }
@@ -6002,34 +6328,62 @@ pub union PixelFormat { r8; rg8; rgba8; rgba8_srgb; bgra8; r16_float; rg16_float
     rgba32_float; rgb10_a2; rg11_b10_float; r8_uint; r32_uint; rg32_uint; rgba32_uint; r32_int; d16; d32; bc1; bc3;
     bc4; bc5; bc7; astc_4x4; }
 /// An image with zeros at the device of the queue.
-@fresh pub fn create[F: PixelFormat, R: usize, D: device_name](queue: &accelerator.queue[D], extents: [R]usize,
-    levels: u8) -> lent[image[F, R], D, .read_write] else OutOfMemory requires R == 2 || R == 3 uses allocate;
+@fresh pub fn create[F: PixelFormat, R: usize, D: device_name](
+    queue: &accelerator.queue[D],
+    extents: [R]usize,
+    levels: u8
+) -> lent[image[F, R], D, .read_write] else OutOfMemory
+    requires R == 2 || R == 3
+    uses allocate;
 /// For a pipeline with `samples: 4`.
-@fresh pub fn create_samples[F: PixelFormat, D: device_name](queue: &accelerator.queue[D], extents: [2]usize)
-    -> lent[samples[F], D, .read_write] else OutOfMemory uses allocate;
+@fresh pub fn create_samples[F: PixelFormat, D: device_name](
+    queue: &accelerator.queue[D],
+    extents: [2]usize
+) -> lent[samples[F], D, .read_write] else OutOfMemory
+    uses allocate;
 @error(inputs: 8) pub fn resolve[F: PixelFormat](source: &samples[F], target: &mut image[F, 2]) on batch;
 /// Six square images around a point, for the directions x, -x, y, -y, z and -z.
-@fresh pub fn create_cube[F: PixelFormat, D: device_name](queue: &accelerator.queue[D], size: usize, levels: u8)
-    -> lent[cube[F], D, .read_write] else OutOfMemory uses allocate;
+@fresh pub fn create_cube[F: PixelFormat, D: device_name](
+    queue: &accelerator.queue[D],
+    size: usize,
+    levels: u8
+) -> lent[cube[F], D, .read_write] else OutOfMemory
+    uses allocate;
 pub fn upload_face[F: PixelFormat](source: &[]u8, target: &mut cube[F], face: usize in 0 ..< 6, level: u8) on batch;
 /// The face is that of the greatest amount among x, y and z, any of them where two are equal; m is this amount.
 /// The place on it is ((s / m + 1) / 2, (t / m + 1) / 2) with (s, t) = (-z, -y), (z, -y), (x, z), (x, -z), (x, -y)
 /// and (-x, -y) for the six faces. Texels beyond an edge are those of the face there.
-@error(inputs: target.texel_bits) pub fn sample_cube[F: PixelFormat](t: &cube[F], s: &Sampler, direction: vec[f32, 3],
-    level: f32) -> texel[F];
+@error(inputs: target.texel_bits) pub fn sample_cube[F: PixelFormat](
+    t: &cube[F],
+    s: &Sampler,
+    direction: vec[f32, 3],
+    level: f32
+) -> texel[F];
 pub fn upload[F: PixelFormat](source: &[]u8, target: &mut image[F, 2], level: u8) on batch;
 pub fn clear[F: PixelFormat](target: &mut image[F, 2], value: [4]f32) on batch;
 /// Fills each level from the one before, every texel with the mean of four.
 @error(inputs: 8) pub fn fill_levels[F: PixelFormat](target: &mut image[F, 2]) on batch;
 /// The level is the logarithm of the longer of across and down, counted in texels, at most 0.5 more or less. For this
 /// and the next two, a coordinate is at most 2^-target.texel_bits away, a level 2^-target.level_bits.
-@error(inputs: target.texel_bits) pub fn sample[F: PixelFormat, R: usize](t: &image[F, R], s: &Sampler,
-    uv: vec[f32, R], across: vec[f32, R], down: vec[f32, R]) -> texel[F];
-@error(inputs: target.texel_bits) pub fn sample_level[F: PixelFormat, R: usize](t: &image[F, R], s: &Sampler,
-    uv: vec[f32, R], level: f32) -> texel[F];
+@error(inputs: target.texel_bits) pub fn sample[F: PixelFormat, R: usize](
+    t: &image[F, R],
+    s: &Sampler,
+    uv: vec[f32, R],
+    across: vec[f32, R],
+    down: vec[f32, R]
+) -> texel[F];
+@error(inputs: target.texel_bits) pub fn sample_level[F: PixelFormat, R: usize](
+    t: &image[F, R],
+    s: &Sampler,
+    uv: vec[f32, R],
+    level: f32
+) -> texel[F];
 /// The first channel of the four texels around uv.
-@error(inputs: target.texel_bits) pub fn gather[F: PixelFormat](t: &image[F, 2], s: &Sampler, uv: vec[f32, 2])
-    -> vec[f32, 4];
+@error(inputs: target.texel_bits) pub fn gather[F: PixelFormat](
+    t: &image[F, 2],
+    s: &Sampler,
+    uv: vec[f32, 2]
+) -> vec[f32, 4];
 pub fn image.load(self: &Self, at: [R]usize) -> texel[F] else Outside;
 /// Not for `d16`, `d32`, `rgba8_srgb` and the formats in blocks, `bc1` to `astc_4x4` [`capability-missing`].
 pub fn image.store(self: &mut Self, at: [R]usize, value: texel[F]) else Outside;
@@ -6053,11 +6407,14 @@ each with its family and the way it is found, and the image contains each kernel
 
 ```gabbro
 // platform/workstation.gab, excerpt
-        declare gpu: accelerator(units: [
-        unit(family: .gfx11, window: .through(system_driver)),
-        unit(family: .xe2, window: .through(system_driver)),
-        unit(family: .ga100, window: .through(vendor_driver)),
-        unit(family: .processor)]);
+        declare gpu: accelerator(
+            units: [
+                unit(family: .gfx11, window: .through(system_driver)),
+                unit(family: .xe2, window: .through(system_driver)),
+                unit(family: .ga100, window: .through(vendor_driver)),
+                unit(family: .processor)
+            ]
+        );
 ```
 
 A family is, like an architecture, a row of the compiler's table: its lowering, the sizes of its subgroups, its group
@@ -6133,7 +6490,8 @@ pass. What a kernel has to tell, a wrong input or a message, it reserves in an a
 
 ```gabbro
 // gabbro/scan.gab
-pub fn sums(counts: &[]atomic[u32], starts: &mut offsets) on batch requires starts.blocks == counts.len;
+pub fn sums(counts: &[]atomic[u32], starts: &mut offsets) on batch
+    requires starts.blocks == counts.len;
 /// The array is cut into blocks of 256, each is put together like the lanes of a group by `add`, and the results are an
 /// array for which the same holds. So the sum of floats is one on every device.
 pub fn total[T: number](xs: &[]T, sum: &mut T) on batch;  // also: least, greatest
@@ -6249,10 +6607,17 @@ declare board: platform[Board];
 use program.board.Board;
 
 declare arm_board: platform(
-    architecture: .aarch64, byte_order: .little, page_sizes: [4096], translation_levels: 4, processors: 4,
-    boot: .direct, interrupt_controller: .distributor(shared: 0x0800_0000, processor: 0x0801_0000),
-    timer: .per_processor(line: 30), memory: [area(start: 0x4000_0000, size: 0x0800_0000)],
-    has: [.unaligned_access, .address_tags, .device_reads_quiet]);
+    architecture: .aarch64,
+    byte_order: .little,
+    page_sizes: [4096],
+    translation_levels: 4,
+    processors: 4,
+    boot: .direct,
+    interrupt_controller: .distributor(shared: 0x0800_0000, processor: 0x0801_0000),
+    timer: .per_processor(line: 30),
+    memory: [area(start: 0x4000_0000, size: 0x0800_0000)],
+    has: [.unaligned_access, .address_tags, .device_reads_quiet]
+);
 
 implement Board for arm_board {
     const uart_clock: u32 = 24_000_000;
@@ -6348,12 +6713,13 @@ one declaration and no other [`declaration-argument`]:
 // project.gab
 declare gather: project(
     source: "src",
-    programs: &[
-        project.Program(file: "gather.main", on: &["platform.linux_x86_64", "platform.linux_aarch64"])],
+    programs: &[project.Program(file: "gather.main", on: &["platform.linux_x86_64", "platform.linux_aarch64"])],
     dependencies: &[
         project.Dependency(name: "report", from: "https://code.example/report-2.1.tar"),
-        project.Dependency(name: "tallies", from: "../tallies")],
-    flags: &["trace"]);
+        project.Dependency(name: "tallies", from: "../tallies")
+    ],
+    flags: &["trace"]
+);
 ```
 
 ```gabbro
@@ -6396,11 +6762,19 @@ pub record Tallies[N: usize] { counts: [N]atomic[u64]; }
 
 pub fn Tallies.new[N: usize]() -> Self { return Tallies(counts: [atomic.new(0); N]); }
 
-pub fn Tallies.add[N: usize](self: &Self, thing: usize) requires thing < N uses write self.counts costs 200 {
+pub fn Tallies.add[N: usize](self: &Self, thing: usize)
+    requires thing < N
+    uses write self.counts
+    costs 200
+{
     self.counts[thing].fetch_add(1, .relaxed);
 }
 
-pub fn Tallies.of[N: usize](self: &Self, thing: usize) -> u64 requires thing < N uses read self.counts costs 200 {
+pub fn Tallies.of[N: usize](self: &Self, thing: usize) -> u64
+    requires thing < N
+    uses read self.counts
+    costs 200
+{
     return self.counts[thing].load(.relaxed);
 }
 ```
@@ -6410,9 +6784,14 @@ pub fn Tallies.of[N: usize](self: &Self, thing: usize) -> u64 requires thing < N
 use tallies.Tallies, std.text;
 
 /// The line for one thing in `target`; fails where it has no room.
-pub fn line[N: usize](target: &mut []u8, name: &[]u8, counted: &Tallies[N], thing: usize) -> &[]u8 from target
-    else Outside
-    requires thing < N uses read counted.counts
+pub fn line[N: usize](
+    target: &mut []u8,
+    name: &[]u8,
+    counted: &Tallies[N],
+    thing: usize
+) -> &[]u8 from target else Outside
+    requires thing < N
+    uses read counted.counts
 {
     return text.write(target, "{name}: {counted.of(thing)}\n")?;
 }
@@ -6430,7 +6809,7 @@ static visits: Tallies[4] = Tallies.new();
 fn main(handoff: host.Handoff) on start {
     let given = handoff.argument(1) else "";
     for word in text.words(given) { visits.add(word.len.min(4) -| 1); }
-    let mut room = [0; 80];
+    let mut room: [80]u8 = [0; 80];
     let line = report.line(&mut room, "long words", &visits, 3) else return;
     files.print("{line}");
 }
@@ -6653,9 +7032,14 @@ five joining words of section 22.1 admitted wherever an `IDENT` stands. So it is
 - `f::[N]`, `x.y` and `f(x)` are one tree node each, whatever kind of thing the names denote; declarations decide.
 
 The syntax tree has no node for parentheses. The printer writes the parentheses that the table requires and no others,
-one canonical spacing and no optional token; a body of one simple statement stands on the line of its head if that has
-at most 100 columns, the body of a loop never. Parsing its output gives the same tree. Parser and printer instantiate
-`core/Core/Text/Syntax.lean`, whose fields `reads`, `unique` and `reads_print` are the obligations.
+one canonical spacing and no optional token. A line has at most 120 columns. A line that ends inside a list has one part
+of the list per line and the closing bracket on a line of its own; the parameters of a function are the first list taken
+apart, then the longest; a list of plain values fills its lines instead. The head of a function stands on one line if
+that has at most 100 columns and one clause; else each clause has a line of its own, `requires` first and as written,
+and `{` stands alone below them, so a reader sees name and types first and a change of one clause touches one line. A
+body of one simple statement stands on the line of its head if that has at most 100 columns, the body of a loop never.
+Parsing its output gives the same tree. Parser and printer instantiate `core/Core/Text/Syntax.lean`, whose fields
+`reads`, `unique` and `reads_print` are the obligations.
 
 ### 22.6 Typing rules
 
@@ -7256,9 +7640,7 @@ writes it: it is right on every target at once, and fast where the compiler has 
 ```gabbro
 // signal/pairs.gab
 /// Lane i is the sum of two products, held within the ends of i16.
-pub fn add_pairs(a: vec[u8, 32], b: vec[i8, 32]) -> vec[i16, 16]
-    costs 2000
-{
+pub fn add_pairs(a: vec[u8, 32], b: vec[i8, 32]) -> vec[i16, 16] costs 2000 {
     let mut sums: vec[i16, 16] = [0; 16];
     for i in 0 ..< 16 {
         let first = a[2 * i] as i32 * b[2 * i] as i32;

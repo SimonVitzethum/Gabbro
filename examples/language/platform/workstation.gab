@@ -10,13 +10,18 @@ use compute.histogram.ComputeBoard, platform.linux_x86_64;
 declare system_driver: party;
 declare vendor_driver: party;
 
-declare workstation: platform(like: linux_x86_64,
-    has: [.unaligned_access, .closed(.instruction_time), .device_coherent, .lend_in_place(gpu), .copies_exactly(gpu)]);
+declare workstation: platform(
+    like: linux_x86_64,
+    has: [.unaligned_access, .closed(.instruction_time), .device_coherent, .lend_in_place(gpu), .copies_exactly(gpu)]
+);
 
 implement ComputeBoard for workstation {
-    declare gpu: accelerator(units: [
-        unit(family: .gfx11, window: .through(system_driver)),
-        unit(family: .xe2, window: .through(system_driver)),
-        unit(family: .ga100, window: .through(vendor_driver)),
-        unit(family: .processor)]);
+    declare gpu: accelerator(
+        units: [
+            unit(family: .gfx11, window: .through(system_driver)),
+            unit(family: .xe2, window: .through(system_driver)),
+            unit(family: .ga100, window: .through(vendor_driver)),
+            unit(family: .processor)
+        ]
+    );
 }

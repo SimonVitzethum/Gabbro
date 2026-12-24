@@ -18,7 +18,10 @@ pub record Slots[T: type] {
     gone: List[usize];  // Places without an object
 }
 
-pub fn Slots.create(room: usize) -> Self else OutOfMemory requires room <= 1 << 32 uses allocate {
+pub fn Slots.create(room: usize) -> Self else OutOfMemory
+    requires room <= 1 << 32
+    uses allocate
+{
     let places = List.create::[Place[T]](room)?;
     let gone = List.create::[usize](room) else e { places.free_empty(); fail e; }
     return Slots(places, gone);

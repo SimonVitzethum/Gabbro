@@ -204,9 +204,7 @@ fn Map.free_place(self: &Self, key: &K) -> usize
     assert false;
 }
 
-fn Map.grow(self: &mut Self) else OutOfMemory
-    ensures self.used < self.places.len
-{
+fn Map.grow(self: &mut Self) else OutOfMemory ensures self.used < self.places.len {
     if self.places.len > 1 << 40 { fail OutOfMemory(); }
     let mut larger = Map.create::[K, V](self.places.len * 2 + 8, self.seed)?;
     for i in 0 ..< self.places.len

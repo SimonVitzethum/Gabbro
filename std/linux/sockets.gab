@@ -253,8 +253,8 @@ pub fn Connection.read_exactly(self: &mut Connection, target: &mut []u8, until: 
 
 /// `line` becomes the next line without its end. One of more than `most` bytes is `.too_long`, and an end of the
 /// connection before the end of the line is `.closed`.
-pub fn Connection.read_line(self: &mut Connection, line: &mut List[u8], most: usize, until: deadline)
-    else SocketError uses allocate, wait event, ask host.system, of ready
+pub fn Connection.read_line(self: &mut Connection, line: &mut List[u8], most: usize, until: deadline) else SocketError
+    uses allocate, wait event, ask host.system, of ready
 {
     self.arrived.read_line(&self.socket, &mut self.page, line, most, until)?;
 }
@@ -274,14 +274,21 @@ pub fn Connection.write_all(self: &mut Connection, parts: &[]&[]u8, until: deadl
 }
 
 /// Sends the next `count` bytes of a file, which the program never sees; fewer where the file ends.
-pub fn Connection.write_file(self: &mut Connection, file: &files.Handle, count: usize, until: deadline) -> usize
-    else SocketError uses wait event, ask host.system, of ready
+pub fn Connection.write_file(
+    self: &mut Connection,
+    file: &files.Handle,
+    count: usize,
+    until: deadline
+) -> usize else SocketError
+    uses wait event, ask host.system, of ready
 {
     return send_file(&self.socket, &mut self.page, file, count, until)?;
 }
 
 /// Tells the other side that nothing more comes; reading goes on.
-pub fn Connection.finish(self: &mut Connection) uses ask host.system { calls.shutdown(self.socket.number, 1) else { } }
+pub fn Connection.finish(self: &mut Connection) uses ask host.system {
+    calls.shutdown(self.socket.number, 1) else { }
+}
 
 /// Two halves, so that one context reads while another one writes. The system has a second number for the same end.
 pub fn Connection.split(self: Connection) -> (incoming: Incoming, outgoing: Outgoing) else Rejected[Connection]
@@ -313,8 +320,8 @@ pub fn Incoming.read_exactly(self: &mut Incoming, target: &mut []u8, until: dead
     self.arrived.read_exactly(&self.socket, &mut self.page, target, until)?;
 }
 
-pub fn Incoming.read_line(self: &mut Incoming, line: &mut List[u8], most: usize, until: deadline)
-    else SocketError uses allocate, wait event, ask host.system, of ready
+pub fn Incoming.read_line(self: &mut Incoming, line: &mut List[u8], most: usize, until: deadline) else SocketError
+    uses allocate, wait event, ask host.system, of ready
 {
     self.arrived.read_line(&self.socket, &mut self.page, line, most, until)?;
 }
@@ -339,8 +346,13 @@ pub fn Outgoing.write_all(self: &mut Outgoing, parts: &[]&[]u8, until: deadline)
 }
 
 /// Sends the next `count` bytes of a file, which the program never sees; fewer where the file ends.
-pub fn Outgoing.write_file(self: &mut Outgoing, file: &files.Handle, count: usize, until: deadline) -> usize
-    else SocketError uses wait event, ask host.system, of ready
+pub fn Outgoing.write_file(
+    self: &mut Outgoing,
+    file: &files.Handle,
+    count: usize,
+    until: deadline
+) -> usize else SocketError
+    uses wait event, ask host.system, of ready
 {
     return send_file(&self.socket, &mut self.page, file, count, until)?;
 }
@@ -358,9 +370,13 @@ pub fn Outgoing.close(self: Outgoing) uses ask host.system {
 
 fn Arrived.free(self: Arrived) { self.buffer.free(); }
 
-fn Arrived.read(self: &mut Arrived, socket: &Socket, page: &mut pages, target: &mut List[u8], until: deadline)
-    -> usize else SocketError
-{
+fn Arrived.read(
+    self: &mut Arrived,
+    socket: &Socket,
+    page: &mut pages,
+    target: &mut List[u8],
+    until: deadline
+) -> usize else SocketError {
     if self.start == self.end { self.fill(socket, page, until)?; }
     let count = self.end - self.start;
     target.append(&self.buffer.bytes()[self.start ..< self.end])?;
@@ -368,9 +384,13 @@ fn Arrived.read(self: &mut Arrived, socket: &Socket, page: &mut pages, target: &
     return count;
 }
 
-fn Arrived.read_exactly(self: &mut Arrived, socket: &Socket, page: &mut pages, target: &mut []u8, until: deadline)
-    else SocketError
-{
+fn Arrived.read_exactly(
+    self: &mut Arrived,
+    socket: &Socket,
+    page: &mut pages,
+    target: &mut []u8,
+    until: deadline
+) else SocketError {
     let mut done: usize = 0;
     while done < target.len {
         if self.start == self.end { self.fill(socket, page, until)?; }
@@ -382,9 +402,14 @@ fn Arrived.read_exactly(self: &mut Arrived, socket: &Socket, page: &mut pages, t
     }
 }
 
-fn Arrived.read_line(self: &mut Arrived, socket: &Socket, page: &mut pages, line: &mut List[u8], most: usize,
-    until: deadline) else SocketError
-{
+fn Arrived.read_line(
+    self: &mut Arrived,
+    socket: &Socket,
+    page: &mut pages,
+    line: &mut List[u8],
+    most: usize,
+    until: deadline
+) else SocketError {
     line.clear();
     for _ in 0 ..= most {
         if self.start == self.end { self.fill(socket, page, until)?; }
@@ -400,8 +425,7 @@ fn Arrived.read_line(self: &mut Arrived, socket: &Socket, page: &mut pages, line
     fail .too_long;
 }
 
-fn Arrived.fill(self: &mut Arrived, socket: &Socket, page: &mut pages, until: deadline) else SocketError
-{
+fn Arrived.fill(self: &mut Arrived, socket: &Socket, page: &mut pages, until: deadline) else SocketError {
     loop bounded until {
         let count = calls.read(socket.number, &mut self.buffer, self.buffer.len) else e {
             if e.cause != calls.AGAIN { fail error_of(e); }
@@ -440,9 +464,13 @@ fn send_all(socket: &Socket, page: &mut pages, parts: &[]&[]u8, until: deadline)
     }
 }
 
-fn send_file(socket: &Socket, page: &mut pages, file: &files.Handle, count: usize, until: deadline) -> usize
-    else SocketError
-{
+fn send_file(
+    socket: &Socket,
+    page: &mut pages,
+    file: &files.Handle,
+    count: usize,
+    until: deadline
+) -> usize else SocketError {
     let mut done: usize = 0;
     loop bounded until
         invariant done <= count
@@ -487,8 +515,11 @@ pub fn Packets.send(self: &mut Packets, to: Address, bytes: &[]u8) else SocketEr
 }
 
 /// Puts the next message at the beginning of `target` and tells who sent it, as far as the network can be believed.
-pub fn Packets.receive(self: &mut Packets, target: &mut []u8, until: deadline)
-    -> (length: usize, from: Address) else SocketError
+pub fn Packets.receive(
+    self: &mut Packets,
+    target: &mut []u8,
+    until: deadline
+) -> (length: usize, from: Address) else SocketError
     uses wait event, ask host.system, of ready
 {
     loop bounded until {

@@ -25,8 +25,11 @@ fn Reader.take(self: &mut Reader, byte: u8) -> bool {
     return true;
 }
 
-fn Reader.value(self: &mut Reader, tree: &mut arena[Node] from self.rest, depth: usize) -> Value from self.rest
-    else Failed
+fn Reader.value(
+    self: &mut Reader,
+    tree: &mut arena[Node] from self.rest,
+    depth: usize
+) -> Value from self.rest else Failed
     requires depth <= DEEPEST
     decreases depth
 {
@@ -44,8 +47,12 @@ fn Reader.value(self: &mut Reader, tree: &mut arena[Node] from self.rest, depth:
 }
 
 /// The values up to `end`. In an object a colon stands behind each second one, the keys.
-fn Reader.chain(self: &mut Reader, tree: &mut arena[Node] from self.rest, depth: usize, end: u8)
-    -> optional[item[Node]] else Failed
+fn Reader.chain(
+    self: &mut Reader,
+    tree: &mut arena[Node] from self.rest,
+    depth: usize,
+    end: u8
+) -> optional[item[Node]] else Failed
     requires depth <= DEEPEST
     decreases depth
 {

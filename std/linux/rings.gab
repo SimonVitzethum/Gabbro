@@ -130,8 +130,19 @@ pub fn Rings.open() -> Rings else host.Refused uses allocate, ask host.system {
     if room.len < OPERATIONS * BLOCK { fail host.Refused(cause: calls.NO_ROOM); }
     blocks(number, &[Block(data: room.part(0, OPERATIONS * BLOCK))], 1)?;
     for i in 0 ..< OPERATIONS { heads.order[i] = i as u32; }
-    return Rings(number, heads, entries, room, page,
-        files: none, given: [0; FILES], states: [.free; OPERATIONS], turns: [0; OPERATIONS], asked: 0, seen: 0);
+    return Rings(
+        number,
+        heads,
+        entries,
+        room,
+        page,
+        files: none,
+        given: [0; FILES],
+        states: [.free; OPERATIONS],
+        turns: [0; OPERATIONS],
+        asked: 0,
+        seen: 0
+    );
 }
 
 /// Where this library expects the fields of `Heads`. The system tells them, and other ones are refused.
@@ -151,7 +162,9 @@ pub fn Rings.add(self: &mut Rings, file: files.Handle) -> File else Rejected[fil
 }
 
 /// Gives the file back after the system has taken all operations so far; refused, to be tried again, while it has not.
-pub fn Rings.remove(self: &mut Rings, file: File) -> files.Handle else host.Refused uses wait event, ask host.system {
+pub fn Rings.remove(self: &mut Rings, file: File) -> files.Handle else host.Refused
+    uses wait event, ask host.system
+{
     self.submit(0)?;
     if self.heads.taken.load(.acquire) != self.asked { fail host.Refused(cause: calls.AGAIN); }
     if self.given[file.place] != file.turn { fail host.Refused(cause: 0); }
@@ -167,7 +180,8 @@ fn Rings.number_of(self: &Rings, file: File) -> u32 else Missing {
 
 /// Reads `count` bytes of `file` from byte `at`. The system may begin at once or at the next `submit`.
 pub fn Rings.read(self: &mut Rings, file: File, at: u64, count: usize) -> usize else NotAsked
-    requires count <= BLOCK ensures result < OPERATIONS
+    requires count <= BLOCK
+    ensures result < OPERATIONS
 {
     let number = self.number_of(file)?;
     return self.put(.read, number, at, self.free_place()?, count);
@@ -175,7 +189,8 @@ pub fn Rings.read(self: &mut Rings, file: File, at: u64, count: usize) -> usize 
 
 /// Writes a copy of `bytes` to `file` from byte `at`.
 pub fn Rings.write(self: &mut Rings, file: File, at: u64, bytes: &[]u8) -> usize else NotAsked
-    requires bytes.len <= BLOCK ensures result < OPERATIONS
+    requires bytes.len <= BLOCK
+    ensures result < OPERATIONS
 {
     let number = self.number_of(file)?;
     let place = self.free_place()?;
@@ -196,14 +211,23 @@ fn Rings.free_place(self: &Rings) -> usize else Busy ensures result < OPERATIONS
 }
 
 fn Rings.put(self: &mut Rings, code: Code, file: u32, at: u64, place: usize, count: usize) -> usize
-    requires place < OPERATIONS && count <= BLOCK ensures result < OPERATIONS
+    requires place < OPERATIONS && count <= BLOCK
+    ensures result < OPERATIONS
 {
     let how: u32 = match code { .stop => STOP_ALL; .read | .write => 0; }
     self.states[place] = .asked;
     self.turns[place] +%= 1;
     let number = (self.turns[place] as u64 << 32) | place as u64;
-    self.entries[self.asked as usize % OPERATIONS] = Entry(code, flags: 0, file, place: at,
-        data: self.room.part(place * BLOCK, count), how, number, block: 0);
+    self.entries[self.asked as usize % OPERATIONS] = Entry(
+        code,
+        flags: 0,
+        file,
+        place: at,
+        data: self.room.part(place * BLOCK, count),
+        how,
+        number,
+        block: 0
+    );
     self.asked +%= 1;
     self.heads.asked.store(self.asked, .release);
     return place;
@@ -211,7 +235,9 @@ fn Rings.put(self: &mut Rings, code: Code, file: u32, at: u64, place: usize, cou
 
 /// Tells the system of all operations so far with one call, and returns when `least` have ended,
 /// or all if there are fewer.
-pub fn Rings.submit(self: &mut Rings, least: u32) else host.Refused uses wait event, ask host.system {
+pub fn Rings.submit(self: &mut Rings, least: u32) else host.Refused
+    uses wait event, ask host.system
+{
     let fresh = self.asked -% self.heads.taken.load(.acquire);
     let mut under_way: u32 = 0;
     for state in &self.states { if *state == .asked { under_way +|= 1; } }
@@ -219,7 +245,9 @@ pub fn Rings.submit(self: &mut Rings, least: u32) else host.Refused uses wait ev
 }
 
 /// Waits until an operation has ended. The operations go on after `until`; `stop` ends them.
-pub fn Rings.wait(self: &mut Rings, until: deadline) else Timeout uses wait event, ask host.system, of ready {
+pub fn Rings.wait(self: &mut Rings, until: deadline) else Timeout
+    uses wait event, ask host.system, of ready
+{
     if self.heads.answered.load(.acquire) != self.seen { return; }
     ready.wait(self.number, ready.READABLE, &mut self.page, until)?;
 }
@@ -243,11 +271,12 @@ pub fn Rings.next(self: &mut Rings) -> Done else Empty {
 }
 
 /// Copies what was read to `target`, as much as fits, and tells how much.
-pub fn Rings.take(self: &Rings, done: &Done, target: &mut []u8) -> usize ensures result <= target.len {
+pub fn Rings.take(self: &Rings, done: &Done, target: &mut []u8) -> usize
+    ensures result <= target.len
+{
     let .bytes(count) = done.result else return 0;
     let n = if count < target.len { count } else { target.len }
-    shared.copy_in(&self.room.bytes()[done.place * BLOCK ..< done.place * BLOCK + n],
-        &mut target[0 ..< n]);
+    shared.copy_in(&self.room.bytes()[done.place * BLOCK ..< done.place * BLOCK + n], &mut target[0 ..< n]);
     return n;
 }
 

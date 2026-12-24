@@ -27,7 +27,9 @@ pub record Modular { value: u32 in 0 ..< PRIME; }
 
 implement Cell for Modular {
     const ZERO: Modular = Modular(value: 0);
-    fn plus(self: Modular, other: Modular) -> Modular { return Modular(value: (self.value + other.value) % PRIME); }
+    fn plus(self: Modular, other: Modular) -> Modular {
+        return Modular(value: (self.value + other.value) % PRIME);
+    }
     fn times(self: Modular, other: Modular) -> Modular {
         return Modular(value: (self.value as u64 * other.value as u64 % PRIME as u64) as u32);
     }

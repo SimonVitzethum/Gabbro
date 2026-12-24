@@ -50,7 +50,9 @@ pub fn pair() -> (here: Local, there: Local) else LocalError uses allocate, ask 
 }
 
 /// An end that the program was given, `Handle.handed` or one that arrived.
-@ends pub fn Local.of(socket: files.Handle) -> Local else LocalError uses allocate, ask host.system {
+@ends pub fn Local.of(socket: files.Handle) -> Local else LocalError
+    uses allocate, ask host.system
+{
     defer else socket.close();
     let data = pages.allocate(16)?;
     defer else data.free();
@@ -88,8 +90,12 @@ pub fn Local.send(self: &mut Local, bytes: &[]u8, handed: &[]&files.Handle, unti
 
 /// The next message: its bytes behind `target`, its files behind `handed`, where they belong to the caller. `.closed`
 /// when the other end is gone.
-pub fn Local.receive(self: &mut Local, target: &mut List[u8], handed: &mut List[files.Handle], until: deadline)
-    else LocalError
+pub fn Local.receive(
+    self: &mut Local,
+    target: &mut List[u8],
+    handed: &mut List[files.Handle],
+    until: deadline
+) else LocalError
     uses allocate, wait event, ask host.system, of ready
 {
     handed.reserve(MOST_FILES)?;
@@ -121,7 +127,10 @@ fn error_of(e: host.Refused) -> LocalError {
 }
 
 /// The end of a name in the file system: `family`, the name, a zero.
-fn put_name(page: &mut pages, name: &[]u8) -> usize else LocalError requires page.len >= 4096 ensures result <= 110 {
+fn put_name(page: &mut pages, name: &[]u8) -> usize else LocalError
+    requires page.len >= 4096
+    ensures result <= 110
+{
     if name.len > 107 { fail .not_reached(host.Refused(cause: 0)); }
     let family: u16 = 1;
     page.as_slice_mut::[u8]()[0 ..< 110].fill(0);
