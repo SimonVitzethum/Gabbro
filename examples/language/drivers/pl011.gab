@@ -2,6 +2,8 @@
 
 use kernel.board.Console;
 
+pub union Length: u2 { five = 0; six = 1; seven = 2; eight = 3; }
+
 pub layout Registers {
     data: register[u32, .write] at 0x00;
     status: register[u32, .read] at 0x18 { full: bool at 5; }
@@ -9,7 +11,7 @@ pub layout Registers {
     fraction: register[u32, .write] at 0x28;
     line: register[u32, .write] at 0x2C {
         fifo: bool at 4;
-        length: u2 at 5;
+        length: Length at 5;
     }
     control: register[u32, .write] at 0x30 {
         enabled: bool at 0;
@@ -28,7 +30,7 @@ implement drivers.Prepared for Pl011 {
         self.uart.control.write(0);
         self.uart.divisor.write(self.divisor / 64);
         self.uart.fraction.write(self.divisor % 64);
-        self.uart.line.write(fifo: true, length: 3);
+        self.uart.line.write(fifo: true, length: .eight);
         self.uart.control.write(enabled: true, sends: true);
     }
 }
