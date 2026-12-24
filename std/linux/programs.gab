@@ -66,12 +66,22 @@ pub fn start_giving(order: Order, mut others: List[files.Handle]) -> Running els
     uses allocate, wait event, ask host.system
 {
     defer {
-        while others.len > 0 { let last = others.pop() else { break; } last.close(); }
+        while others.len > 0 {
+            let last = others.pop() else break;
+            last.close();
+        }
         others.free_empty();
     }
-    let input = order.input.handle(0) else e { order.output.drop(); order.errors.drop(); return else e; }
+    let input = order.input.handle(0) else e {
+        order.output.close();
+        order.errors.close();
+        fail e;
+    }
     defer input.close();
-    let output = order.output.handle(1) else e { order.errors.drop(); return else e; }
+    let output = order.output.handle(1) else e {
+        order.errors.close();
+        fail e;
+    }
     defer output.close();
     let errors = order.errors.handle(2)?;
     defer errors.close();
@@ -84,7 +94,7 @@ pub fn start_giving(order: Order, mut others: List[files.Handle]) -> Running els
     let handles = &numbers[0 ..< count];
     let number = host.start(order.file, order.arguments, order.variables, order.folder, handles, &mut page) else e {
         page.free();
-        return else error_of(e);
+        fail error_of(e);
     }
     return Running(number, page);
 }
@@ -110,26 +120,31 @@ fn Stream.handle(self: Stream, place: u32) -> files.Handle else StartError requi
     }
 }
 
-fn Stream.drop(self: Stream) { match self { .given(handle) => handle.close(); _ => {} } }
+fn Stream.close(self: Stream) { match self { .given(handle) => handle.close(); _ => { } } }
 
 /// Waits until the program has ended, at most until `until`; then `wait` tells at once how.
 pub fn Running.ended(self: &mut Running, until: deadline) else Timeout
     uses wait event, ask host.system, of ready
 {
     loop bounded until {
-        calls.look_at_end(self.number, &mut self.page) else { return else Timeout(); }
-        let end = decode::[End](self.page.bytes()) else { return else Timeout(); }
+        calls.look_at_end(self.number, &mut self.page) else fail Timeout();
+        let end = decode::[End](self.page.bytes()) else fail Timeout();
         if end.way != 0 { return; }
         ready.wait(self.number, ready.READABLE, &mut self.page, until)?;
-    } else { return else Timeout(); }
+    } else fail Timeout();
 }
 
 /// Waits for the end of the program and tells how it came.
-@ends pub fn Running.wait(self: Running) -> Ending else host.Refused uses wait event, ask host.system {
+@ends pub fn Running.wait(self: Running) -> Ending else host.Refused
+    uses wait event, ask host.system
+{
     let mut running = self;
-    defer { calls.close_quietly(running.number); running.page.free(); }
+    defer {
+        calls.close_quietly(running.number);
+        running.page.free();
+    }
     calls.ending(running.number, &mut running.page)?;
-    let end = decode::[End](running.page.bytes()) else { return else host.Refused(cause: 0); }
+    let end = decode::[End](running.page.bytes()) else fail host.Refused(cause: 0);
     return if end.way == BY_ITSELF { .code(end.number) } else { .stopped(end.number) }
 }
 
@@ -139,7 +154,9 @@ const BY_ITSELF: u32 = 1;
 layout End { way: u32 at 8; number: u32 at 24; }
 
 /// Asks the program to end. It may take its time, or not follow.
-pub fn Running.ask_to_stop(self: &Running) uses ask host.system { calls.signal(self.number, ASK) else { } }
+pub fn Running.ask_to_stop(self: &Running) uses ask host.system {
+    calls.signal(self.number, ASK) else { }
+}
 
 /// Ends the program where it stands. Its own programs go on.
 pub fn Running.stop(self: &Running) uses ask host.system { calls.signal(self.number, NOW) else { } }

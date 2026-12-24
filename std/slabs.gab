@@ -42,7 +42,7 @@ pub fn Slabs.empty() -> Self {
 pub static blocks: Slabs = Slabs.empty();
 
 fn fits(list: &optional[own[FreeBlock, .block]], size: usize) -> bool {
-    let .some(b) = list else { return true; }
+    let .some(b) = list else return true;
     return b.size == size && b.room >= size && b.unit == size;
 }
 
@@ -73,7 +73,9 @@ implement memory.Provider for Slabs {
 
     fn unit(self: &Self, size: usize) -> usize { return size; }
 
-    fn take(self: &Self, size: usize) -> own[block] else OutOfMemory uses lock self.shelves, allocate, machine {
+    fn take(self: &Self, size: usize) -> own[block] else OutOfMemory
+        uses lock self.shelves, allocate, machine
+    {
         let class = class_of(size);
         let near = cpu.nearby();
         for k in 0 ..< SHELVES {

@@ -24,12 +24,16 @@ fn shade(c: Corner, picture: &texture.image[.rgba8, 2], linear: texture.Sampler)
 
 declare solid: pipeline(vertex: corner, fragment: shade, cull: .back, depth: .less, blend: .replace);
 
-fn frame(vertices: &[]Vertex, picture: &texture.image[.rgba8, 2], linear: texture.Sampler,
-        color: &mut texture.image[.rgba8, 2], depth: &mut texture.image[.d32, 2]) on batch
+fn frame(
+    vertices: &[]Vertex,
+    picture: &texture.image[.rgba8, 2],
+    linear: texture.Sampler,
+    color: &mut texture.image[.rgba8, 2],
+    depth: &mut texture.image[.d32, 2]
+) on batch
     requires vertices.len % 3 == 0
 {
     texture.clear(color, [0.0; 4]);
     texture.clear(depth, [1.0; 4]);
-    solid.draw(count: vertices.len, instances: 1, vertices: vertices, picture: picture, linear: linear, color: color,
-        depth: depth);
+    solid.draw(count: vertices.len, instances: 1, vertices, picture, linear, color, depth);
 }

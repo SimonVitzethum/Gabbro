@@ -62,10 +62,10 @@ fn Unit.submit(self: &mut Unit, x: Floats, y: Floats) -> optional[Floats] else F
         answer = .some(done.y);
     }
     let w = self.shared.another();
-    let started = apply.dispatch(&mut self.queue, w: w, x: x, y: y) else {
+    let started = apply.dispatch(&mut self.queue, w, x, y) else {
         w.free();
         if let .some(ready) = answer { ready.free(); }
-        return else Failed();
+        fail Failed();
     }
     self.flying[n] = .some(started);
     self.next = (n + 1) % FLYING;
@@ -80,7 +80,7 @@ fn exchange(w: &[]f32, input: &Inbox, x: &mut []f32, y: &mut []f32, output: &mut
     requires input.len == x.len && x.len == y.len && y.len == output.len
 {
     accelerator.copy(source: input, target: x);
-    apply(w: w, x: x, y: y);
+    apply(w, x, y);
     accelerator.copy(source: y, target: output);
 }
 
@@ -99,7 +99,14 @@ fn Stream.answer(self: &mut Stream, unit: &mut Unit, request: &[WIDTH]f32, reply
     requires self.y.serves(unit.queue.device) && self.output.serves(unit.queue.device)
 {
     self.input.copy_from(request);
-    exchange.run(&mut unit.queue, w: &unit.shared, input: &self.input, x: &mut self.x, y: &mut self.y,
-        output: &mut self.output, until: time.within(time.milliseconds(100)))?;
+    exchange.run(
+        &mut unit.queue,
+        w: &unit.shared,
+        input: &self.input,
+        x: &mut self.x,
+        y: &mut self.y,
+        output: &mut self.output,
+        until: time.within(time.milliseconds(100))
+    )?;
     shared.copy_in(self.output.array::[WIDTH](), reply);
 }

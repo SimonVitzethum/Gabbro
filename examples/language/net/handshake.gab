@@ -20,7 +20,7 @@ pub record Handshake {
 /// `public` goes into the first message.
 pub fn start() -> (mine: key[.exchange], public: [32]u8) uses random {
     let (mine, public) = crypto.exchange_begin::[server]();
-    return mine: mine, public: public;
+    return mine, public;
 }
 
 /// `hello` is the hash of all messages up to the hello of the server.
@@ -32,7 +32,7 @@ pub fn Handshake.begin(mine: key[.exchange], theirs: &[32]u8, hello: &[32]u8) ->
     let next = agreed.derive("derived", &nothing)?;
     let (mine: mine_now, theirs: theirs_now) = hello_keys.directions(&mut agreed, hello) else {
         next.free();
-        return else Failed();
+        fail Failed();
     }
     return Handshake(mine: mine_now, theirs: theirs_now, master: next.extract(&[0; 32]));
 }
@@ -47,21 +47,20 @@ pub fn Handshake.sender(self: &mut Handshake) -> records.Sender else crypto.Used
     return records.sender(&mut self.mine)?;
 }
 
-pub fn Handshake.destroy(self: Handshake) {
+pub fn Handshake.free(self: Handshake) {
     self.mine.free();
     self.theirs.free();
     self.master.free();
 }
 
 /// Checks the last message of the server and gives the protection of data, with what the last message of this end says.
-pub fn Handshake.end(mut self: Handshake, proven: &[32]u8, their_proof: &[32]u8, done: &[32]u8)
-    -> (sender: records.Sender, receiver: records.Receiver, my_proof: [32]u8) else Failed
-{
-    defer {
-        self.mine.free();
-        self.theirs.free();
-        self.master.free();
-    }
+pub fn Handshake.end(
+    mut self: Handshake,
+    proven: &[32]u8,
+    their_proof: &[32]u8,
+    done: &[32]u8
+) -> (sender: records.Sender, receiver: records.Receiver, my_proof: [32]u8) else Failed {
+    defer self.free();
     let their_key = self.theirs.mac_key("finished")?;
     defer their_key.free();
     their_key.verify_raw(their_last, proven, their_proof)?;
@@ -75,12 +74,11 @@ pub fn Handshake.end(mut self: Handshake, proven: &[32]u8, their_proof: &[32]u8,
     let sender = records.sender(&mut mine)?;
     defer else sender.close();
     let receiver = records.receiver(&mut theirs)?;
-    return sender: sender, receiver: receiver, my_proof: my_key.tag_raw(my_last, done);
+    return sender, receiver, my_proof: my_key.tag_raw(my_last, done);
 }
 
 /// The first record with data.
-pub fn say(sender: &mut records.Sender, text: &[]u8, inner: &mut []secret[u8], packet: &out []u8)
-    else crypto.Exhausted
+pub fn say(sender: &mut records.Sender, text: &[]u8, inner: &mut []secret[u8], packet: &out []u8) else crypto.Exhausted
     requires inner.len == text.len + 1 && text.len <= 16384 && packet.len == 5 + inner.len + 16
 {
     inner[0 ..< text.len].copy_from(text);

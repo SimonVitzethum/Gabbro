@@ -1,7 +1,7 @@
 // Prints the first lines of a file: head [--lines N] [--numbers] FILE
 use std.files, std.files.Reader, std.list.List, std.text;
 
-declare app: domain(memory: 1 << 20);
+declare app: domain(memory: 8 << 20);
 
 const LONGEST: usize = 1 << 16;
 
@@ -20,12 +20,12 @@ fn options(handoff: &host.Handoff) -> Options from handoff else Malformed {
             }
             "--numbers" => o.numbers = true;
             _ => {
-                if text.starts_with(word, "--") || o.file.len > 0 { return else Malformed(); }
+                if text.starts_with(word, "--") || o.file.len > 0 { fail Malformed(); }
                 o.file = word;
             }
         }
     }
-    if o.file.len == 0 { return else Malformed(); }
+    if o.file.len == 0 { fail Malformed(); }
     return o;
 }
 
@@ -42,7 +42,13 @@ fn head(o: &Options) else Failed {
 }
 
 fn main(handoff: host.Handoff) -> u8 on start {
-    let o = options(&handoff) else { files.print_error("usage: head [--lines N] [--numbers] FILE\n"); return 2; }
-    head(&o) else { files.print_error("{o.file}: not read\n"); return 1; }
+    let o = options(&handoff) else {
+        files.print_error("usage: head [--lines N] [--numbers] FILE\n");
+        return 2;
+    }
+    head(&o) else {
+        files.print_error("{o.file}: not read\n");
+        return 1;
+    }
     return 0;
 }

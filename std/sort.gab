@@ -14,9 +14,7 @@ fn deepest(n: usize) -> usize ensures result <= 128 { return 2 * (64 - bits.lead
 
 /// Values of any type are only exchanged, so owners are sorted as well. That each value stays is promised; the order is
 /// as good as `less`, and values of which none comes first may change places.
-pub fn by[F: Less[T], T: type](xs: &mut []T, less: F)
-    ensures elements(xs) == old(elements(xs))
-{
+pub fn by[F: Less[T], T: type](xs: &mut []T, less: F) ensures elements(xs) == old(elements(xs)) {
     part(xs, 0, xs.len, less, deepest(xs.len)) else { by_heap(xs, less); }
 }
 
@@ -44,7 +42,7 @@ fn part[F: Less[T], T: type](xs: &mut []T, start: usize, end: usize, less: F, de
         }
         return;
     }
-    if deep == 0 { return else Uneven(); }
+    if deep == 0 { fail Uneven(); }
     // The middle one of three values goes to the start.
     let middle = start + (end - start) / 2;
     if less(&xs[middle], &xs[start]) { xs.swap(middle, start); }
@@ -56,8 +54,14 @@ fn part[F: Less[T], T: type](xs: &mut []T, start: usize, end: usize, less: F, de
     while low < high
         invariant start < low && low <= high + 1 && high <= end && elements(xs) == old(elements(xs))
     {
-        if less(&xs[low], &xs[start]) { low += 1; continue; }
-        if less(&xs[start], &xs[high - 1]) { high -= 1; continue; }
+        if less(&xs[low], &xs[start]) {
+            low += 1;
+            continue;
+        }
+        if less(&xs[start], &xs[high - 1]) {
+            high -= 1;
+            continue;
+        }
         xs.swap(low, high - 1);
         low += 1;
         high -= 1;
@@ -147,7 +151,7 @@ fn part_numbers[T: integer](xs: &mut []T, start: usize, end: usize, least: T, mo
                 invariant start <= here && here <= i
                 invariant forall k in start ..< end: least <= xs[k] && xs[k] <= most
                 invariant forall k in 0 ..< start: xs[k] == old(xs[k])
-            invariant forall k in end ..< xs.len: xs[k] == old(xs[k])
+                invariant forall k in end ..< xs.len: xs[k] == old(xs[k])
                 invariant forall a, b in start ..< here: a <= b ==> xs[a] <= xs[b]
                 invariant forall a, b in here ..< i + 1: a <= b ==> xs[a] <= xs[b]
                 invariant forall a in start ..< here: forall b in here + 1 ..< i + 1: xs[a] <= xs[b]
@@ -159,7 +163,7 @@ fn part_numbers[T: integer](xs: &mut []T, start: usize, end: usize, least: T, mo
         }
         return;
     }
-    if deep == 0 { return else Uneven(); }
+    if deep == 0 { fail Uneven(); }
     let middle = start + (end - start) / 2;
     if xs[middle] < xs[start] { xs.swap(middle, start); }
     if xs[end - 1] < xs[start] { xs.swap(end - 1, start); }
@@ -177,8 +181,14 @@ fn part_numbers[T: integer](xs: &mut []T, start: usize, end: usize, least: T, mo
         invariant forall k in high ..< end: xs[k] >= pivot
         invariant elements(xs) == old(elements(xs))
     {
-        if xs[low] < pivot { low += 1; continue; }
-        if xs[high - 1] > pivot { high -= 1; continue; }
+        if xs[low] < pivot {
+            low += 1;
+            continue;
+        }
+        if xs[high - 1] > pivot {
+            high -= 1;
+            continue;
+        }
         xs.swap(low, high - 1);
         low += 1;
         high -= 1;

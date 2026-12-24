@@ -15,16 +15,14 @@ pub record Ring[T: type, N: usize] {
     invariant given_empty(ring(slots, tail, head +% N), head);
 }
 
-pub fn Ring.new() -> Self
-    requires N & (N -% 1) == 0 && N != 0
-{
+pub fn Ring.new() -> Self requires N & (N -% 1) == 0 && N != 0 {
     return Ring(slots: uninit, head: atomic.new(0), tail: atomic.new(0));
 }
 
 pub fn Ring.push(self: &Self, value: T) else Rejected[T] uses write self.tail, read self.head {
     let t = self.tail.load(.relaxed);
     let h = self.head.load(.acquire);
-    if t -% h == N { return else Rejected(value); }
+    if t -% h == N { fail Rejected(value); }
     self.slots[t % N] = value;
     self.tail.store(t +% 1, .release);
 }
@@ -32,7 +30,7 @@ pub fn Ring.push(self: &Self, value: T) else Rejected[T] uses write self.tail, r
 pub fn Ring.pop(self: &Self) -> T else Empty uses write self.head, read self.tail {
     let h = self.head.load(.relaxed);
     let t = self.tail.load(.acquire);
-    if t == h { return else Empty(); }
+    if t == h { fail Empty(); }
     let value = self.slots[h % N];
     self.head.store(h +% 1, .release);
     return value;

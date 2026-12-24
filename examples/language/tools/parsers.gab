@@ -15,10 +15,14 @@ pub interface Parser[V: plain] {
     fn then[B: Parser](self: Self, next: B) -> Then[Self, B] { return Then(first: self, next); }
 
     /// This one, or `other` where it finds nothing.
-    fn or[B: Parser[V]](self: Self, other: B) -> Either[Self, B] { return Either(first: self, other); }
+    fn or[B: Parser[V]](self: Self, other: B) -> Either[Self, B] {
+        return Either(first: self, other);
+    }
 
     /// What `turn` makes of its value.
-    fn turned[F: Turn[V, B], B: plain](self: Self, turn: F) -> Turned[Self, F, B] { return Turned(source: self, turn); }
+    fn turned[F: Turn[V, B], B: plain](self: Self, turn: F) -> Turned[Self, F, B] {
+        return Turned(source: self, turn);
+    }
 }
 
 /// The digits of a number in decimal.
@@ -27,9 +31,11 @@ pub record Number;
 implement Parser[u32] for Number {
     fn parse(self: &Self, input: &[]u8) -> (value: u32, rest: &[]u8) from input else NoMatch {
         let mut n: usize = 0;
-        while n < input.len && input[n] >= '0' && input[n] <= '9' decreases input.len - n { n += 1; }
-        let value = text.read_integer::[u32](&input[0 ..< n]) else { return else NoMatch(); }
-        return value: value, rest: &input[n ..];
+        while n < input.len && input[n] >= '0' && input[n] <= '9' decreases input.len - n {
+            n += 1;
+        }
+        let value = text.read_integer::[u32](&input[0 ..< n]) else fail NoMatch();
+        return value, rest: &input[n ..];
     }
 }
 
@@ -38,7 +44,7 @@ pub record Byte { pub is: u8; }
 
 implement Parser[u8] for Byte {
     fn parse(self: &Self, input: &[]u8) -> (value: u8, rest: &[]u8) from input else NoMatch {
-        if input.len == 0 || input[0] != self.is { return else NoMatch(); }
+        if input.len == 0 || input[0] != self.is { fail NoMatch(); }
         return value: input[0], rest: &input[1 ..];
     }
 }
@@ -59,8 +65,8 @@ pub record Either[A: Parser, B: Parser[A.V]] { first: A; other: B; }
 
 implement[A: Parser, B: Parser[A.V]] Parser[A.V] for Either[A, B] {
     fn parse(self: &Self, input: &[]u8) -> (value: A.V, rest: &[]u8) from input else NoMatch {
-        let (value, rest) = self.first.parse(input) else { return self.other.parse(input)?; }
-        return value: value, rest: rest;
+        let (value, rest) = self.first.parse(input) else return self.other.parse(input)?;
+        return value, rest;
     }
 }
 
@@ -69,7 +75,7 @@ pub record Turned[S: Parser, F: Turn[S.V, B], B: plain] { source: S; turn: F; }
 implement[S: Parser, F: Turn[S.V, B], B: plain] Parser[B] for Turned[S, F, B] {
     fn parse(self: &Self, input: &[]u8) -> (value: B, rest: &[]u8) from input else NoMatch {
         let (value, rest) = self.source.parse(input)?;
-        return value: self.turn(value), rest: rest;
+        return value: self.turn(value), rest;
     }
 }
 
@@ -78,6 +84,6 @@ pub fn size(input: &[]u8, scale: u32) -> u32 else NoMatch {
     let by = Byte(is: 'x').or(Byte(is: '*'));
     let both = Number().then(by).then(Number()).turned(|p| p.first.first *| p.second *| scale);
     let (value, rest) = both.or(Number()).parse(input)?;
-    if rest.len > 0 { return else NoMatch(); }
+    if rest.len > 0 { fail NoMatch(); }
     return value;
 }

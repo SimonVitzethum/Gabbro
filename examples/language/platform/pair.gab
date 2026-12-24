@@ -9,11 +9,18 @@ use drivers.claim_controller.Calls, drivers.claim_controller.ClaimController,
     kernel.board.Board, kernel.board.Console;
 
 declare pair: platform(
-    architecture: .riscv64, byte_order: .little, page_sizes: [4096, 1 << 21, 1 << 30], translation_levels: 3,
-    processors: 2, boot: .direct, start_processors: .firmware, memory: .from_firmware,
+    architecture: .riscv64,
+    byte_order: .little,
+    page_sizes: [4096, 1 << 21, 1 << 30],
+    translation_levels: 3,
+    processors: 2,
+    boot: .direct,
+    start_processors: .firmware,
+    memory: .from_firmware,
     interrupt_controller: .driver(value: ClaimController(claims, calls)),
     timer: .driver(value: CompareTimer(clock, steps_per_second: 10_000_000), line: 16),
-    has: [.device_reads_quiet]);
+    has: [.device_reads_quiet]
+);
 
 declare claims: device[Claims](window: 0x0C00_0000, transfers: .none);
 declare calls: device[Calls](window: 0x02F0_0000, transfers: .none);

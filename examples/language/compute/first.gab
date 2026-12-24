@@ -2,14 +2,14 @@
 
 use compute.histogram.ComputeBoard;
 
-declare app: domain(memory: 1 << 20);
+declare app: domain(memory: 8 << 20);
 declare board: platform[ComputeBoard];
 
 /// Runs once for each place of `xs`, 64 lanes side by side.
 fn double(xs: &mut []u32) on grid(xs.len, group: 64) { xs[lane.index] *%= 2; }
 
 fn main() -> u8 on start {
-    let last = run() else { return 1; }
+    let last = run() else return 1;
     if last != 2046 { return 2; }
     return 0;
 }

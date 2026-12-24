@@ -13,7 +13,7 @@
 use net.handshake, net.handshake.Handshake, std.files, std.sockets, std.sockets.Address, std.sockets.Connection;
 
 declare rules: policy(open_channel: .instruction_time);
-declare vault: domain(level: .secret, memory: 1 << 22);
+declare vault: domain(level: .secret, memory: 32 << 20);
 
 const TEXT: usize = 32;
 const PACKET: usize = TEXT + 22;
@@ -27,28 +27,29 @@ fn main() on start {
 
 fn greet() else Failed {
     let until = time.within(time.seconds(10));
-    let mut connection = Connection.open(Address(host: sockets.HERE, port: 7002), until: until)?;
+    let mut connection = Connection.open(Address(host: sockets.HERE, port: 7002), until)?;
     defer connection.close();
     let (mine, public) = handshake.start();
-    let answer = meet(&mut connection, &public, until) else { mine.free(); return else Failed(); }
+    let answer = meet(&mut connection, &public, until) else {
+        mine.free();
+        fail Failed();
+    }
     let (proof, packet) = seal_line(mine, public, &answer)?;
-    connection.write(&proof, until: until)?;
-    connection.write(&packet, until: until)?;
+    connection.write(&proof, until)?;
+    connection.write(&packet, until)?;
 }
 
 /// Both ends say hello; the server also proves that it saw both.
 fn meet(connection: &mut Connection, public: &[32]u8, until: deadline) -> Answer else Failed {
-    connection.write(public, until: until)?;
+    connection.write(public, until)?;
     let mut answer = Answer(hello: [0; 32], proof: [0; 32]);
-    connection.read_exactly(&mut answer.hello, until: until)?;
-    connection.read_exactly(&mut answer.proof, until: until)?;
+    connection.read_exactly(&mut answer.hello, until)?;
+    connection.read_exactly(&mut answer.proof, until)?;
     return answer;
 }
 
 /// Checks the proof of the server, gives that of this end and one sealed line.
-fn seal_line(mine: key[.exchange], public: [32]u8, answer: &Answer)
-    -> (proof: [32]u8, packet: [PACKET]u8) else Failed
-{
+fn seal_line(mine: key[.exchange], public: [32]u8, answer: &Answer) -> (proof: [32]u8, packet: [PACKET]u8) else Failed {
     let mut both: [64]u8 = [0; 64];
     both[0 ..< 32].copy_from(&public);
     both[32 ..< 64].copy_from(&answer.hello);
@@ -60,5 +61,5 @@ fn seal_line(mine: key[.exchange], public: [32]u8, answer: &Answer)
     let mut inner: [TEXT + 1]secret[u8] = [0; TEXT + 1];
     let mut packet: [PACKET]u8 = uninit;
     handshake.say(&mut sender, "a line of thirty-two characters\n", &mut inner, &out packet)?;
-    return proof: proof, packet: packet;
+    return proof, packet;
 }

@@ -3,7 +3,7 @@
 
 use std.files, std.ranking.Ranking;
 
-declare app: domain(memory: 1 << 17);
+declare app: domain(memory: 1 << 20);
 
 record Road { from: usize; to: usize; length: u32; }
 
@@ -13,8 +13,13 @@ const PLACES: usize = 5;
 const FAR: u64 = 1 << 63;
 
 const ROADS: [6]Road = [
-    Road(from: 0, to: 1, length: 7), Road(from: 0, to: 2, length: 3), Road(from: 2, to: 1, length: 2),
-    Road(from: 1, to: 3, length: 6), Road(from: 2, to: 3, length: 9), Road(from: 3, to: 4, length: 1)];
+    Road(from: 0, to: 1, length: 7),
+    Road(from: 0, to: 2, length: 3),
+    Road(from: 2, to: 1, length: 2),
+    Road(from: 1, to: 3, length: 6),
+    Road(from: 2, to: 3, length: 9),
+    Road(from: 3, to: 4, length: 1)
+];
 
 fn ways(roads: &[]Road, start: usize) -> [PLACES]u64 else Failed requires start < PLACES {
     let mut way = [FAR; PLACES];
@@ -24,7 +29,7 @@ fn ways(roads: &[]Road, start: usize) -> [PLACES]u64 else Failed requires start 
     next.push(Reached(place: start, way: 0))?;
     // Each road is entered once, when its place is left.
     loop bounded roads.len + 1 {
-        let here = next.pop() else { break; }
+        let here = next.pop() else break;
         if here.place >= PLACES || here.way > way[here.place] { continue; }
         for road in roads {
             if road.from != here.place || road.to >= PLACES { continue; }
@@ -34,12 +39,12 @@ fn ways(roads: &[]Road, start: usize) -> [PLACES]u64 else Failed requires start 
                 next.push(Reached(place: road.to, way: there))?;
             }
         }
-    } else { return else Failed(); }
+    } else fail Failed();
     return way;
 }
 
 fn main() -> u8 on start {
-    let way = ways(&ROADS, 0) else { return 1; }
+    let way = ways(&ROADS, 0) else return 1;
     for i in 0 ..< PLACES { files.print("{i}: {way[i]}\n"); }
     return 0;
 }

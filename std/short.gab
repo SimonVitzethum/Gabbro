@@ -10,7 +10,7 @@ pub record Short[N: usize] {
 }
 
 pub fn Short.of(source: &[]u8) -> Self else Outside {
-    if source.len > N { return else Outside(); }
+    if source.len > N { fail Outside(); }
     let mut bytes: [N]u8 = [0; N];
     bytes[0 ..< source.len].copy_from(source);
     return Short(bytes, used: source.len);

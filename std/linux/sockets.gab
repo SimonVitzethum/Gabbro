@@ -4,6 +4,9 @@
 
 use std.linux.calls, std.linux.files, std.linux.ready, std.list.List, std.text.Part, std.text.Printed;
 
+/// What it takes to talk to the other side: calls of the system, and waiting until it is ready.
+type Talk = uses wait event, ask host.system, of ready;
+
 pub union SocketError {
     timeout(Timeout);
     /// The other side ended the connection.
@@ -21,15 +24,15 @@ pub union SocketError {
 implement Printed[2] for SocketError {
     fn printed(self: &Self) -> [2]Part from self {
         return match *self {
-            .timeout(_) => [.text("no answer in time"), .text("")];
-            .closed => [.text("the other side has closed"), .text("")];
-            .refused => [.text("nobody listens there"), .text("")];
-            .unreachable => [.text("no way there"), .text("")];
-            .in_use => [.text("the address is in use"), .text("")];
-            .not_allowed => [.text("not allowed"), .text("")];
-            .too_long => [.text("too long"), .text("")];
-            .no_memory(_) => [.text("out of memory"), .text("")];
-            .other(refused) => [.text("the system refuses with "), .number(refused.cause as u64)];
+            .timeout(_) => "no answer in time";
+            .closed => "the other side has closed";
+            .refused => "nobody listens there";
+            .unreachable => "no way there";
+            .in_use => "the address is in use";
+            .not_allowed => "not allowed";
+            .too_long => "too long";
+            .no_memory(_) => "out of memory";
+            .other(refused) => "the system refuses with {refused.cause}";
         }
     }
 }
@@ -108,7 +111,7 @@ fn get_address(page: &pages) -> Address {
 @opaque(.linear) record Socket { number: u32; }
 
 fn new_socket(host: Host, kind: u32) -> Socket else SocketError {
-    let number = calls.socket(family_of(host), kind | NO_WAITING, 0) else e { return else error_of(e); }
+    let number = calls.socket(family_of(host), kind | NO_WAITING, 0) else e { fail error_of(e); }
     return Socket(number);
 }
 
@@ -160,7 +163,7 @@ pub fn Listener.open(address: Address) -> Listener else SocketError uses allocat
     defer else page.free();
     let socket = bound(address, STREAM, &mut page)?;
     defer else socket.close();
-    calls.listen(socket.number, 128) else e { return else error_of(e); }
+    calls.listen(socket.number, 128) else e { fail error_of(e); }
     return Listener(socket, page);
 }
 
@@ -170,14 +173,14 @@ fn bound(address: Address, kind: u32, page: &mut pages) -> Socket else SocketErr
     defer else socket.close();
     let one: u32 = 1;
     page.write(0, bytes_of(&one));
-    calls.set_option(socket.number, 1, 15, page, 4) else e { return else error_of(e); }
+    calls.set_option(socket.number, 1, 15, page, 4) else e { fail error_of(e); }
     let size = put_address(page, address);
-    calls.bind(socket.number, page, size) else e { return else error_of(e); }
+    calls.bind(socket.number, page, size) else e { fail error_of(e); }
     return socket;
 }
 
 pub fn Listener.accept(self: &mut Listener, until: deadline) -> Connection else SocketError
-    uses allocate, wait event, ask host.system, of ready
+    uses allocate, of Talk
 {
     let page = pages.allocate(1)?;
     defer else page.free();
@@ -194,12 +197,12 @@ fn whole(socket: Socket, peer: Address, page: own[pages], buffer: own[pages]) ->
 fn Listener.next(self: &mut Listener, until: deadline) -> Socket else SocketError {
     loop bounded until {
         let number = calls.accept(self.socket.number, &mut self.page, NO_WAITING) else e {
-            if e.cause != calls.AGAIN { return else error_of(e); }
+            if e.cause != calls.AGAIN { fail error_of(e); }
             ready.wait(self.socket.number, ready.READABLE, &mut self.page, until)?;
             continue;
         }
         return Socket(number);
-    } else { return else .timeout(Timeout()); }
+    } else fail .timeout(Timeout());
 }
 
 pub fn Listener.close(self: Listener) uses ask host.system {
@@ -208,7 +211,7 @@ pub fn Listener.close(self: Listener) uses ask host.system {
 }
 
 pub fn Connection.open(address: Address, until: deadline) -> Connection else SocketError
-    uses allocate, wait event, ask host.system, of ready
+    uses allocate, of Talk
 {
     let mut opened = unconnected(address)?;
     defer else opened.close();
@@ -229,67 +232,74 @@ fn Connection.reach(self: &mut Connection, until: deadline) else SocketError {
     loop bounded until {
         let size = put_address(&mut self.page, self.peer);
         calls.connect(self.socket.number, &self.page, size) else e {
-            if e.cause != calls.IN_PROGRESS && e.cause != calls.ALREADY { return else error_of(e); }
+            if e.cause != calls.IN_PROGRESS && e.cause != calls.ALREADY { fail error_of(e); }
             ready.wait(self.socket.number, ready.WRITABLE, &mut self.page, until)?;
             continue;
         }
         return;
-    } else { return else .timeout(Timeout()); }
+    } else fail .timeout(Timeout());
 }
 
 /// Appends what has arrived to `target` and tells how many bytes; waits for the first, 0 is the end.
 pub fn Connection.read(self: &mut Connection, target: &mut List[u8], until: deadline) -> usize else SocketError
-    uses allocate, wait event, ask host.system, of ready
+    uses allocate, of Talk
 {
     return self.arrived.read(&self.socket, &mut self.page, target, until)?;
 }
 
 /// Fills `target`; an end of the connection before that is `.closed`.
 pub fn Connection.read_exactly(self: &mut Connection, target: &mut []u8, until: deadline) else SocketError
-    uses wait event, ask host.system, of ready
+    uses of Talk
 {
     self.arrived.read_exactly(&self.socket, &mut self.page, target, until)?;
 }
 
 /// `line` becomes the next line without its end. One of more than `most` bytes is `.too_long`, and an end of the
 /// connection before the end of the line is `.closed`.
-pub fn Connection.read_line(self: &mut Connection, line: &mut List[u8], most: usize, until: deadline)
-    else SocketError uses allocate, wait event, ask host.system, of ready
+pub fn Connection.read_line(self: &mut Connection, line: &mut List[u8], most: usize, until: deadline) else SocketError
+    uses allocate, of Talk
 {
     self.arrived.read_line(&self.socket, &mut self.page, line, most, until)?;
 }
 
 /// Returns when the system has taken all bytes; whether they arrive only an answer of the other side tells.
 pub fn Connection.write(self: &mut Connection, bytes: &[]u8, until: deadline) else SocketError
-    uses wait event, ask host.system, of ready
+    uses of Talk
 {
     send(&self.socket, &mut self.page, bytes, until)?;
 }
 
 /// Writes the parts one behind the other, from where they stand, with one call.
 pub fn Connection.write_all(self: &mut Connection, parts: &[]&[]u8, until: deadline) else SocketError
-    uses wait event, ask host.system, of ready
+    uses of Talk
 {
     send_all(&self.socket, &mut self.page, parts, until)?;
 }
 
 /// Sends the next `count` bytes of a file, which the program never sees; fewer where the file ends.
-pub fn Connection.write_file(self: &mut Connection, file: &files.Handle, count: usize, until: deadline) -> usize
-    else SocketError uses wait event, ask host.system, of ready
+pub fn Connection.write_file(
+    self: &mut Connection,
+    file: &files.Handle,
+    count: usize,
+    until: deadline
+) -> usize else SocketError
+    uses of Talk
 {
     return send_file(&self.socket, &mut self.page, file, count, until)?;
 }
 
 /// Tells the other side that nothing more comes; reading goes on.
-pub fn Connection.finish(self: &mut Connection) uses ask host.system { calls.shutdown(self.socket.number, 1) else { } }
+pub fn Connection.finish(self: &mut Connection) uses ask host.system {
+    calls.shutdown(self.socket.number, 1) else { }
+}
 
 /// Two halves, so that one context reads while another one writes. The system has a second number for the same end.
 pub fn Connection.split(self: Connection) -> (incoming: Incoming, outgoing: Outgoing) else Rejected[Connection]
     uses allocate, ask host.system
 {
-    let page = pages.allocate(1) else { return else Rejected(value: self); }
+    let page = pages.allocate(1) else fail Rejected(value: self);
     defer else page.free();
-    let second = self.socket.twin() else { return else Rejected(value: self); }
+    let second = self.socket.twin() else fail Rejected(value: self);
     return incoming: Incoming(socket: self.socket, page: self.page, arrived: self.arrived),
         outgoing: Outgoing(socket: second, page);
 }
@@ -302,19 +312,19 @@ pub fn Connection.close(self: Connection) uses ask host.system {
 
 /// These three do what those of `Connection` do.
 pub fn Incoming.read(self: &mut Incoming, target: &mut List[u8], until: deadline) -> usize else SocketError
-    uses allocate, wait event, ask host.system, of ready
+    uses allocate, of Talk
 {
     return self.arrived.read(&self.socket, &mut self.page, target, until)?;
 }
 
 pub fn Incoming.read_exactly(self: &mut Incoming, target: &mut []u8, until: deadline) else SocketError
-    uses wait event, ask host.system, of ready
+    uses of Talk
 {
     self.arrived.read_exactly(&self.socket, &mut self.page, target, until)?;
 }
 
-pub fn Incoming.read_line(self: &mut Incoming, line: &mut List[u8], most: usize, until: deadline)
-    else SocketError uses allocate, wait event, ask host.system, of ready
+pub fn Incoming.read_line(self: &mut Incoming, line: &mut List[u8], most: usize, until: deadline) else SocketError
+    uses allocate, of Talk
 {
     self.arrived.read_line(&self.socket, &mut self.page, line, most, until)?;
 }
@@ -326,21 +336,26 @@ pub fn Incoming.close(self: Incoming) uses ask host.system {
 }
 
 pub fn Outgoing.write(self: &mut Outgoing, bytes: &[]u8, until: deadline) else SocketError
-    uses wait event, ask host.system, of ready
+    uses of Talk
 {
     send(&self.socket, &mut self.page, bytes, until)?;
 }
 
 /// Writes the parts one behind the other, from where they stand, with one call.
 pub fn Outgoing.write_all(self: &mut Outgoing, parts: &[]&[]u8, until: deadline) else SocketError
-    uses wait event, ask host.system, of ready
+    uses of Talk
 {
     send_all(&self.socket, &mut self.page, parts, until)?;
 }
 
 /// Sends the next `count` bytes of a file, which the program never sees; fewer where the file ends.
-pub fn Outgoing.write_file(self: &mut Outgoing, file: &files.Handle, count: usize, until: deadline) -> usize
-    else SocketError uses wait event, ask host.system, of ready
+pub fn Outgoing.write_file(
+    self: &mut Outgoing,
+    file: &files.Handle,
+    count: usize,
+    until: deadline
+) -> usize else SocketError
+    uses of Talk
 {
     return send_file(&self.socket, &mut self.page, file, count, until)?;
 }
@@ -358,9 +373,13 @@ pub fn Outgoing.close(self: Outgoing) uses ask host.system {
 
 fn Arrived.free(self: Arrived) { self.buffer.free(); }
 
-fn Arrived.read(self: &mut Arrived, socket: &Socket, page: &mut pages, target: &mut List[u8], until: deadline)
-    -> usize else SocketError
-{
+fn Arrived.read(
+    self: &mut Arrived,
+    socket: &Socket,
+    page: &mut pages,
+    target: &mut List[u8],
+    until: deadline
+) -> usize else SocketError {
     if self.start == self.end { self.fill(socket, page, until)?; }
     let count = self.end - self.start;
     target.append(&self.buffer.bytes()[self.start ..< self.end])?;
@@ -368,50 +387,58 @@ fn Arrived.read(self: &mut Arrived, socket: &Socket, page: &mut pages, target: &
     return count;
 }
 
-fn Arrived.read_exactly(self: &mut Arrived, socket: &Socket, page: &mut pages, target: &mut []u8, until: deadline)
-    else SocketError
-{
+fn Arrived.read_exactly(
+    self: &mut Arrived,
+    socket: &Socket,
+    page: &mut pages,
+    target: &mut []u8,
+    until: deadline
+) else SocketError {
     let mut done: usize = 0;
     while done < target.len {
         if self.start == self.end { self.fill(socket, page, until)?; }
         let count = (self.end - self.start).min(target.len - done);
-        if count == 0 { return else .closed; }
+        if count == 0 { fail .closed; }
         target[done ..< done + count].copy_from(&self.buffer.bytes()[self.start ..< self.start + count]);
         self.start += count;
         done += count;
     }
 }
 
-fn Arrived.read_line(self: &mut Arrived, socket: &Socket, page: &mut pages, line: &mut List[u8], most: usize,
-    until: deadline) else SocketError
-{
+fn Arrived.read_line(
+    self: &mut Arrived,
+    socket: &Socket,
+    page: &mut pages,
+    line: &mut List[u8],
+    most: usize,
+    until: deadline
+) else SocketError {
     line.clear();
     for _ in 0 ..= most {
         if self.start == self.end { self.fill(socket, page, until)?; }
-        if self.start == self.end { return else .closed; }
+        if self.start == self.end { fail .closed; }
         let rest = &self.buffer.bytes()[self.start ..< self.end];
         let here = rest.position('\n') else rest.len;
-        if here > most -| line.len { return else .too_long; }
+        if here > most -| line.len { fail .too_long; }
         line.append(&rest[0 ..< here])?;
         let ends = here < rest.len;
         self.start += here + select(ends, 1, 0);
         if ends { return; }
     }
-    return else .too_long;
+    fail .too_long;
 }
 
-fn Arrived.fill(self: &mut Arrived, socket: &Socket, page: &mut pages, until: deadline) else SocketError
-{
+fn Arrived.fill(self: &mut Arrived, socket: &Socket, page: &mut pages, until: deadline) else SocketError {
     loop bounded until {
         let count = calls.read(socket.number, &mut self.buffer, self.buffer.len) else e {
-            if e.cause != calls.AGAIN { return else error_of(e); }
+            if e.cause != calls.AGAIN { fail error_of(e); }
             ready.wait(socket.number, ready.READABLE, page, until)?;
             continue;
         }
         self.start = 0;
         self.end = count.min(self.buffer.len);
         return;
-    } else { return else .timeout(Timeout()); }
+    } else fail .timeout(Timeout());
 }
 
 fn send(socket: &Socket, page: &mut pages, bytes: &[]u8, until: deadline) else SocketError {
@@ -422,12 +449,12 @@ fn send(socket: &Socket, page: &mut pages, bytes: &[]u8, until: deadline) else S
         if done == bytes.len { return; }
         let part = bytes.len - done;
         let count = calls.write_parts(socket.number, &[&bytes[done ..< bytes.len]], 1) else e {
-            if e.cause != calls.AGAIN { return else error_of(e); }
+            if e.cause != calls.AGAIN { fail error_of(e); }
             ready.wait(socket.number, ready.WRITABLE, page, until)?;
             continue;
         }
         done += count.min(part);
-    } else { return else .timeout(Timeout()); }
+    } else fail .timeout(Timeout());
 }
 
 /// One call where the system takes all; what it leaves goes on part by part, which also meets the cause of a refusal.
@@ -440,22 +467,26 @@ fn send_all(socket: &Socket, page: &mut pages, parts: &[]&[]u8, until: deadline)
     }
 }
 
-fn send_file(socket: &Socket, page: &mut pages, file: &files.Handle, count: usize, until: deadline) -> usize
-    else SocketError
-{
+fn send_file(
+    socket: &Socket,
+    page: &mut pages,
+    file: &files.Handle,
+    count: usize,
+    until: deadline
+) -> usize else SocketError {
     let mut done: usize = 0;
     loop bounded until
         invariant done <= count
     {
         if done == count { return done; }
         let sent = calls.pass_on(socket.number, file.number, count - done) else e {
-            if e.cause != calls.AGAIN { return else error_of(e); }
+            if e.cause != calls.AGAIN { fail error_of(e); }
             ready.wait(socket.number, ready.WRITABLE, page, until)?;
             continue;
         }
         if sent == 0 { return done; }
         done += sent.min(count - done);
-    } else { return else .timeout(Timeout()); }
+    } else fail .timeout(Timeout());
 }
 
 /// As many as the system takes with one call.
@@ -478,29 +509,32 @@ pub fn Packets.send(self: &mut Packets, to: Address, bytes: &[]u8) else SocketEr
     uses ask host.system
     costs 4000 + 32 * bytes.len
 {
-    if bytes.len > LONGEST || bytes.len > self.buffer.len { return else .too_long; }
+    if bytes.len > LONGEST || bytes.len > self.buffer.len { fail .too_long; }
     self.buffer.write(0, bytes);
     let size = put_address(&mut self.page, to);
     calls.send(self.socket.number, &self.buffer, bytes.len, &self.page, size as u32) else e {
-        if e.cause != calls.AGAIN { return else error_of(e); }
+        if e.cause != calls.AGAIN { fail error_of(e); }
     }
 }
 
 /// Puts the next message at the beginning of `target` and tells who sent it, as far as the network can be believed.
-pub fn Packets.receive(self: &mut Packets, target: &mut []u8, until: deadline)
-    -> (length: usize, from: Address) else SocketError
-    uses wait event, ask host.system, of ready
+pub fn Packets.receive(
+    self: &mut Packets,
+    target: &mut []u8,
+    until: deadline
+) -> (length: usize, from: Address) else SocketError
+    uses of Talk
 {
     loop bounded until {
         let count = calls.receive(self.socket.number, &mut self.buffer, self.buffer.len, 0, &mut self.page) else e {
-            if e.cause != calls.AGAIN { return else error_of(e); }
+            if e.cause != calls.AGAIN { fail error_of(e); }
             ready.wait(self.socket.number, ready.READABLE, &mut self.page, until)?;
             continue;
         }
-        if count > target.len || count > self.buffer.len { return else .too_long; }
+        if count > target.len || count > self.buffer.len { fail .too_long; }
         target[0 ..< count].copy_from(&self.buffer.bytes()[0 ..< count]);
         return length: count, from: get_address(&self.page);
-    } else { return else .timeout(Timeout()); }
+    } else fail .timeout(Timeout());
 }
 
 /// A second owner of the same address, so that one context receives while another one sends.
@@ -509,7 +543,7 @@ pub fn Packets.twin(self: &Packets) -> Packets else SocketError uses allocate, a
     defer else page.free();
     let buffer = pages.allocate(pages.needed(LONGEST).max(1))?;
     defer else buffer.free();
-    let second = self.socket.twin() else e { return else error_of(e); }
+    let second = self.socket.twin() else e { fail error_of(e); }
     return Packets(socket: second, page, buffer);
 }
 
