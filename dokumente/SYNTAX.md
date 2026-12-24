@@ -245,7 +245,7 @@ the refusals and what to do about each.
 | `uses`, `costs` | `uses lock table, wait` | what the function touches or waits for; its most steps (7.1) |
 | `on` | `fn main() on start` | an entry, started by the system, by `start`, by the hardware or by a dispatch (11.1); `for ... on` runs passes on several workers (9.4) |
 | `let`, `mut`, `uninit` | `let mut x: [8]u8 = uninit;` | a value; one that changes; memory without contents (9.1, 10.1) |
-| `if`, `else`, `match` | `match u { .a(n) => { } .b => { } }` | branches; `else` also stands behind whatever can fail (8) |
+| `if`, `else`, `match` | `match u { .a(n) => { } .b => { } }` | branches; `else` also stands behind whatever can fail (8), and runs once that has not kept what its line promises; what ran before has run |
 | `while`, `loop`, `bounded`, `backwards` | `loop bounded n { } else { }` | repeats; at most `n` passes, then the `else` block; a `for` that begins at the end, `for i in 0 ..< n backwards { }` (9.3) |
 | `break`, `continue`, `return` | `return else E();` | leaves a loop, a pass, the function; `return else` fails |
 | `defer`, `with` | `with g = l.lock() { }` | a block that runs at every exit; a right for one block (8, 9.2) |
@@ -481,7 +481,7 @@ pub fn flag(name: &[]u8, default: bool) -> bool;
 | `own[T]` | the owner of a heap object; `own[[]T]` of a heap array |
 | `dyn I`; a name declared by `type N = fn ...` | a value of unknown type that implements `I`, always behind a borrow or an owner; a function value with a contract |
 
-Types with a rule of their own are in section 3.4; the type of each expression and the few coercions in section 22.6.
+Types with a rule of their own are in section 3.4; the type of each expression and the nine coercions in section 22.6.
 There is no null, no pointer arithmetic and no conversion between a number and a borrow.
 
 ### 6.2 Integers
@@ -1055,16 +1055,17 @@ report shows it. All questions about one function together, those about indices,
 decided then is refused in the same way. So the program file and the text bound the time to check a program: the
 functions with a body times `function_steps`, and the steps that are written.
 
-**A clause in steps.** What the checker does not find in one step is written in several, without a proof by hand, and
-nothing of it makes code:
+**A clause in steps.** What the checker does not find in one step is written in several, without a proof by hand. Every
+statement that is for the checker alone begins with `assert`, so nothing without it is without code:
 
-- *A name.* `let before = sum_of(...)` holds what only a clause can say: `forall`, `sum_of`, `==>`, `old`. Later clauses
-  use it. Code that does is refused [`check-impossible`].
+- *A name.* `assert let before = sum_of(...);` holds the value for later clauses, also of what only a clause can say:
+  `forall`, `sum_of`, `==>`, `old`. Code that uses such a value or name is refused [`check-impossible`].
 - *A predicate.* A function that returns such a value, `fn sorted(xs: &[]u32) -> bool`, is a function for clauses. It
   has no effect and no loop.
-- *A statement about values.* A function without effect, result and failure is run by nobody: a call of it is worth its
-  `ensures`, for which its `requires` are proven there. In its body a loop with its `invariant` counts one element after
-  the other, and a call of the function itself, with its measure, does the same for a tree.
+- *A statement about values.* A function without effect, result and failure is run by nobody. `assert sum_splits(xs,
+  m);` gives its `ensures`, for which its `requires` are proven there; without `assert` the call is refused
+  [`value-unused`]. In its body a loop with its `invariant` counts one element after the other, and a call of the
+  function itself, with its measure, does the same for a tree.
 
 ```gabbro
 /// The sum over a slice is that over its two parts.
@@ -1081,7 +1082,7 @@ fn clear_first(xs: &mut []u32)
     requires xs.len > 0
     ensures sum_of(i in 0 ..< xs.len: xs[i]) == old(sum_of(i in 0 ..< xs.len: xs[i])) - old(xs[0])
 {
-    let before = sum_of(i in 0 ..< xs.len: xs[i]);
+    assert let before = sum_of(i in 0 ..< xs.len: xs[i]);
     let first = xs[0];
     xs[0] = 0;
     assert sum_of(i in 0 ..< xs.len: xs[i]) == before - first;
@@ -1572,12 +1573,13 @@ something, a second operation ends the value and tells it: `file.finish()`, `loa
 ### 9.1 Binding and assignment
 
 `let x = e;` binds a value once; `let mut x = e;` a variable. `let (left, right) = xs.split(n);` takes apart a result
-with named parts, in their order, and a name that belongs to another part is refused [`argument-mismatch`]; such a
-function returns with `return left: a, right: b;`. `_` drops a plain value, never a linear one [`value-leaked`]. A call
-without an effect (section 7.1) whose result, not `unit`, is not used is refused, and so is any other expression alone,
-such as `x == 3;` [`value-unused`]. One with the result `unit` is a hint, `cpu.relax();`, that may be dropped. So is a
-statement that no way reaches [`value-unused`]. `x op= e` means `x = x op e` with `x` evaluated once, and its `else`
-belongs to `e`. The left side, and what `&mut` borrows, is a place: a variable, a part of one or the end of a reference
+with named parts, in their order and by their names; another name is given as in a pattern, `let (left: low, right:
+high) = xs.split(n);`, and a name that is not the part at its place is refused [`argument-mismatch`]. Such a function
+returns with `return left: a, right: b;`. `_` drops a plain value, never a linear one [`value-leaked`]. A call without
+an effect (section 7.1) whose result, not `unit`, is not used is refused, and so is any other expression alone, such as
+`x == 3;` [`value-unused`]. One with the result `unit` is a hint, `cpu.relax();`, that may be dropped. So is a statement
+that no way reaches [`value-unused`]. `x op= e` means `x = x op e` with `x` evaluated once, and its `else` belongs to
+`e`. The left side, and what `&mut` borrows, is a place: a variable, a part of one or the end of a reference
 [`not-a-place`].
 
 ### 9.2 Scopes: `with`
@@ -1588,8 +1590,8 @@ gives is always a borrow that ends with the block, so `g` is written like every 
 block as in a function that got it as a parameter, and cannot be stored or returned [`borrow-escapes`]. Several are
 acquired from left to right and released in the opposite order. If an acquisition can fail, `else` follows the block and
 runs without the guard, or `e?` hands the error on. `else e` names the error, which has one type: where several guards
-can fail in different ways, the name is refused [`type-mismatch`], and one `with` stands inside the other. For
-`time.limit` it is the end that can fail; then `else` runs after the block.
+can fail in different ways, the name is refused [`type-mismatch`], and one `with` stands inside the other. `time.limit`
+promises when the block ends, so like that of a bounded loop its `else` runs after what has been done.
 
 ### 9.3 Loops and termination
 
@@ -3428,7 +3430,7 @@ pub fn Handshake.begin(mine: key[.exchange], theirs: &[32]u8, hello: &[32]u8) ->
     let mut agreed = mine.finish(theirs, salt: &first, before: "", behind: "")?;
     defer agreed.free();
     let next = agreed.derive("derived", &nothing)?;
-    let (mine_now, theirs_now) = hello_keys.directions(&mut agreed, hello) else {
+    let (mine: mine_now, theirs: theirs_now) = hello_keys.directions(&mut agreed, hello) else {
         next.free();
         return else Failed();
     }
@@ -6292,10 +6294,11 @@ error, and the `?` of `lend x to y for .read?` belongs to the whole `lend`, sinc
 ```ebnf
 block           = "{" { statement } "}" ;
 statement       = let_stmt | if_stmt | match_stmt | with_stmt | when_stmt | loop_stmt | block
-                | "defer" [ "else" ] ( block | expr ";" ) | "assert" clause ";" | "check" clause "else" block
-                | leave | attribute block [ "else" [ IDENT ] block ] | expr ( assign_op tail | end ) ;
+                | "defer" [ "else" ] ( block | expr ";" ) | "assert" ( clause | "let" IDENT "=" clause ) ";"
+                | "check" clause "else" block | leave | attribute block [ "else" [ IDENT ] block ]
+                | expr ( assign_op tail | end ) ;
 let_stmt        = "let" ( binding [ ":" type ] ( ";" | "=" tail ) | one_case "=" expr "else" block ) ;
-binding         = [ "mut" ] IDENT | "_" | "(" binding { "," binding } ")" ;
+binding         = [ "mut" ] IDENT | "_" | "(" named { "," named } ")" ;  named = [ IDENT ":" ] binding ;
 tail            = expr end | choice ;
 choice          = value_if | "match" expr { "," expr } "{" { row { "|" row } "=>" ( tail | leave ) } "}" ;
 value_if        = "if" [ "let" one_case "=" ] expr "{" value "}" "else" ( value_if | "{" value "}" ) ;
@@ -6375,31 +6378,33 @@ parameter which an argument has by itself, `memory.allocate(q.head)`. What is kn
 back into a place with the range without a test. Behind a borrow and in an array a range belongs to the memory and
 stays.
 
-**Coercions.** A value of type `A` is accepted where `B` is expected in these cases and no other [`type-mismatch`]:
+**Coercions.** A value of type `A` is accepted where `B` is expected in these cases and no other [`type-mismatch`]. All
+but the last leave the value as it is and take only from what is known of it or allowed with it:
 
-1. `T in r` as `T`, also behind `&`, `&[]` and `&[N]`, which only read; `T` as `T in r` when the checker decides that
-   the value lies in `r` [`overflow-possible`].
-2. `&mut T` as `&T`; the first stays borrowed as long as the second lives.
-3. `&[N]T` as `&[]T`, and the same for `&mut` and `&out`.
-4. `&own[T]` as `&T`, `&own[[]T]` as `&[]T`, and the same for `&mut`: a borrow of an owner is one of its object;
-   `&common[T]` too, `T` not `pages`.
-5. `&x` as `&dyn I`, and `own[T]` as `own[dyn I]`, when `T` implements `I`; an owner as section 7.5 says.
-6. A function name as a function value whose contract it meets (section 7.5).
-7. `T` as `secret[T, l]` and, for `plain` `T`, `[N]T` as `[N]secret[T, l]`: a value may rise; also `&T`, `&[]T`, `&[N]T`
+1. *A range.* `T in r` as `T`, also behind `&`, `&[]` and `&[N]`, which only read; `T` as `T in r` when the checker
+   decides that the value lies in `r` [`overflow-possible`].
+2. *A narrower right.* `&mut T` as `&T`; the first stays borrowed as long as the second lives. `&lent[T, Y,
+   .read_write]` as `&lent[T, Y, .read]`, which a dispatch does also to a loan that is moved; `&cpu.quiet` as
+   `&cpu.steady`, and `&mut cpu.paused` as `&mut cpu.quiet` or as either of these (section 16.4); `device_address[Y, r,
+   n]` and `device_part` as those of a narrower right, the first also of a shorter length.
+3. *An array as a slice.* `&[N]T` as `&[]T`, and the same for `&mut` and `&out`.
+4. *A holder as its object.* `&own[T]` as `&T`, `&own[[]T]` as `&[]T`, and the same for `&mut`; `&common[T]` too, `T`
+   not `pages`. A loan as what it lets the program do (section 10.5): `&lent[T, Y, r]` as `&T` for `.read`, `.watched`
+   and `.execute`; `&mut lent[T, Y, .watched]` as `&mut T`; for `.shared` as `&shared.exposed[T]`, with `&mut` as
+   `&mut`.
+5. *A value as its interface.* `&x` as `&dyn I`, and `own[T]` as `own[dyn I]`, when `T` implements `I`; an owner as
+   section 7.5 says. A function name as a function value whose contract it meets.
+6. *A label rises.* `T` as `secret[T, l]` and, for `plain` `T`, `[N]T` as `[N]secret[T, l]`; also `&T`, `&[]T`, `&[N]T`
    as the same borrow of `secret[T, l]`. Not behind `&mut` or for an `atomic`, where a secret could be stored in public
    memory. A channel or question of level `l` takes `secret[T, l]` for its `T`. Rule 1 holds behind the label too,
    `secret[u64]` as `secret[u64 in 0 ..< n]`: that `n` bounds the value is decided for all its values at once.
-8. `never` as every type.
-9. `&lent[T, Y, .read_write]` as `&lent[T, Y, .read]`. A dispatch takes the wider right also when the loan is moved.
-10. `&cpu.quiet` as `&cpu.steady`, and `&mut cpu.paused` as `&mut cpu.quiet` or as either of these (section 16.4).
-11. `T` as `graphics.smooth[T]` and `graphics.flat[T]`, and back (section 20).
-12. A `STRING` without a hole as `&[]P`, for a union `P` with a case `text(&[]u8)`: its one part (section 14.2).
-12. A number of type `T` as `vec[T, N]` or `matrix.tile[T, R, C]`: that number in every lane.
-13. A loan as what it lets the program do (section 10.5): `&lent[T, Y, r]` as `&T` for `.read`, `.watched` and
-    `.execute`; `&mut lent[T, Y, .watched]` as `&mut T`; for `.shared` as `&shared.exposed[T]`, with `&mut` as `&mut`.
-14. A type that implements `stored[V]` as `V` and back, and `cleared[T]` as `T`, where a field is read or written, never
-    behind a borrow.
-15. `device_address[Y, r, n]` as one for a narrower right or a shorter length, `device_part` for a narrower right.
+7. *A field that holds a value in bits of its own.* A type that implements `stored[V]` as `V` and back, `cleared[T]` as
+   `T`, `graphics.smooth[T]` and `graphics.flat[T]` as `T` and back, where the field is read or written, never behind a
+   borrow.
+8. *What never comes.* `never` as every type.
+9. *One value as the simplest that holds it.* A number of type `T` as `vec[T, N]` or `matrix.tile[T, R, C]`, that number
+   in every lane; a `STRING` without a hole as `&[]P`, its one part, for a union `P` with a case `text(&[]u8)` (section
+   14.2).
 
 One may follow another, also inside `shared.exposed`: `&own[[8]u8, pages]` is a `&[]u8` by 4 and 3. No two orders give
 different values, so the checker needs none.
