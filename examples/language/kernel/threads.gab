@@ -48,7 +48,7 @@ implement thread.Scheduler for Queue {
     }
 }
 
-fn put(thread: own[execution]) -> unit else Rejected[own[execution]] uses lock queue {
+fn put(thread: own[execution]) else Rejected[own[execution]] uses lock queue {
     with w = queue.lock() { w.add(thread)?; }
 }
 
@@ -67,7 +67,7 @@ fn enqueue(old: own[execution], q: &mut cpu.quiet) {
 }
 
 /// Gives a new thread to the processors and wakes those that idle.
-pub fn add(thread: own[execution]) -> unit else Rejected[own[execution]] uses lock queue, machine {
+pub fn add(thread: own[execution]) else Rejected[own[execution]] uses lock queue, machine {
     put(thread)?;
     interrupts.call(cpu.others());
 }

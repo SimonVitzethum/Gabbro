@@ -12,7 +12,7 @@ fn main(handoff: host.handoff) -> u8 on start(domain: app) {
     return 0;
 }
 
-fn count_lines(name: &[]u8) -> unit else Failed {
+fn count_lines(name: &[]u8) else Failed {
     let mut file = File.open(name, .read)?;
     defer { file.close(); }
     let mut line = List.create::[u8](LONGEST)?;

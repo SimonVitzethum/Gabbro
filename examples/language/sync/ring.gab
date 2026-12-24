@@ -23,7 +23,7 @@ pub fn Ring.new() -> Self
     return Ring(slots: uninit, head: atomic.new(0), tail: atomic.new(0));
 }
 
-pub fn Ring.push(self: &Self, value: T) -> unit else Rejected[T] uses write self.tail, read self.head {
+pub fn Ring.push(self: &Self, value: T) else Rejected[T] uses write self.tail, read self.head {
     let t = self.tail.load(.relaxed);
     let h = self.head.load(.acquire);
     if t -% h == N { return else Rejected(value: value); }

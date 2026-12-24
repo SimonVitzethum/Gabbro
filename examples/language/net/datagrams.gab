@@ -13,7 +13,7 @@ pub record Datagrams {
 pub const LONGEST: usize = 1_400;
 
 /// Opens the way from the address `here`, once; before that every message is lost.
-pub fn Datagrams.open(self: &Self, here: Address, until: deadline) -> unit else Failed
+pub fn Datagrams.open(self: &Self, here: Address, until: deadline) else Failed
     uses allocate, wait, ask host.system, lock self.receiving, lock self.sending
 {
     let both = Packets.open(here)?;

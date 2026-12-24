@@ -40,7 +40,7 @@ fn echo(mut connection: Connection) on task {
     connection.close();
 }
 
-fn talk(connection: &mut Connection) -> unit else Failed {
+fn talk(connection: &mut Connection) else Failed {
     let mut line = List.create::[u8](LINE)?;
     defer { line.free(); }
     for _ in 0 ..< 1000 {

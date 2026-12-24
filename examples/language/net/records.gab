@@ -41,7 +41,7 @@ fn header_of(length: usize) -> [HEADER]u8
 
 /// The last byte of `inner` is free for the kind of the content.
 pub fn Sender.protect(self: &mut Sender, kind: u8, inner: &mut []secret[u8], packet: &out []u8)
-    -> unit else crypto.Exhausted
+    else crypto.Exhausted
     requires inner.len > 0 && inner.len <= LARGEST + 1 && packet.len == HEADER + inner.len + TAG
 {
     inner[inner.len - 1] = kind;
@@ -53,7 +53,7 @@ pub fn Sender.protect(self: &mut Sender, kind: u8, inner: &mut []secret[u8], pac
 }
 
 /// The last byte of `inner` that is not zero is the kind of the content.
-pub fn Receiver.accept(self: &mut Receiver, packet: &[]u8, inner: &out []secret[u8]) -> unit else crypto.Forged
+pub fn Receiver.accept(self: &mut Receiver, packet: &[]u8, inner: &out []secret[u8]) else crypto.Forged
     requires packet.len > HEADER + TAG && packet.len <= HEADER + LARGEST + 256
     requires inner.len == packet.len - HEADER - TAG
 {

@@ -13,7 +13,7 @@ pub record CompareTimer {
 }
 
 implement timer.Driver for CompareTimer {
-    fn prepare_processor(self: &Self, processor: usize, q: &cpu.quiet) -> unit else drivers.NotReady {
+    fn prepare_processor(self: &Self, processor: usize, q: &cpu.quiet) else drivers.NotReady {
         self.clear(processor, q);
     }
 

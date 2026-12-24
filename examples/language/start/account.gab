@@ -6,7 +6,7 @@ pub record Account {
     invariant balance <= limit;
 }
 
-pub fn Account.pay_in(self: &mut Account, amount: u64) -> unit else Full
+pub fn Account.pay_in(self: &mut Account, amount: u64) else Full
     ensures self.balance == old(self.balance) + amount
     ensures else self.balance == old(self.balance)
 {

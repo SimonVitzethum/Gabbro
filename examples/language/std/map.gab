@@ -142,7 +142,7 @@ fn Map.free_place(self: &Self, key: &K) -> usize
     assert false;
 }
 
-fn Map.grow(self: &mut Self) -> unit else OutOfMemory
+fn Map.grow(self: &mut Self) else OutOfMemory
     ensures self.used < self.places.len
     uses allocate
 {

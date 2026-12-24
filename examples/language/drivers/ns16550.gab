@@ -19,7 +19,7 @@ pub record Ns16550[W: register_word, STEP: usize in 1 ..= 64] {
 }
 
 implement[W: register_word, STEP: usize in 1 ..= 64] drivers.Prepared for Ns16550[W, STEP] {
-    fn prepare(self: &mut Self) -> unit else drivers.NotReady {
+    fn prepare(self: &mut Self) else drivers.NotReady {
         self.uart.line.write(0x83);
         self.uart.divisor_low.write((self.divisor & 0xFF) as W);
         self.uart.divisor_high.write((self.divisor >> 8) as W);

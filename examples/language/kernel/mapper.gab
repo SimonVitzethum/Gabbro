@@ -12,7 +12,7 @@ pub union MapError {
     large_page_here(own[pages]);
 }
 
-pub fn map_page(memory: &space, address: u64, frame: own[pages], allowed: right) -> unit else MapError
+pub fn map_page(memory: &space, address: u64, frame: own[pages], allowed: right) else MapError
     requires frame.len == pages.size()
     requires allowed == .read || allowed == .read_write
     uses allocate, wait

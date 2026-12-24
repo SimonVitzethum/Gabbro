@@ -80,7 +80,7 @@ pub fn Handshake.end(mut self: Handshake, proven: &[32]u8, their_proof: &[32]u8,
 
 /// The first record with data.
 pub fn say(sender: &mut records.Sender, text: &[]u8, inner: &mut []secret[u8], packet: &out []u8)
-    -> unit else crypto.Exhausted
+    else crypto.Exhausted
     requires inner.len == text.len + 1 && text.len <= 16384 && packet.len == 5 + inner.len + 16
 {
     inner[0 ..< text.len].copy_from(text);

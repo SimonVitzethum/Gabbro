@@ -58,13 +58,13 @@ fn Routes.target_of(self: &Routes, line: u32) -> usize
 implement interrupts.Controller for ClaimController {
     fn lines(self: &Self) -> u32 { return LINES as u32; }
 
-    fn prepare(self: &mut Self) -> unit else drivers.NotReady {
+    fn prepare(self: &mut Self) else drivers.NotReady {
         for line in 1 ..< LINES {
             self.claims.priority[line].write(0);
         }
     }
 
-    fn prepare_processor(self: &Self, processor: usize, q: &cpu.quiet) -> unit else drivers.NotReady {
+    fn prepare_processor(self: &Self, processor: usize, q: &cpu.quiet) else drivers.NotReady {
         for word in 0 ..< WORDS {
             self.claims.enabled[part_of(processor)][word].write(0);
         }

@@ -23,7 +23,7 @@ fn main(handoff: host.handoff) on start(domain: app) {
     show(handoff.argument(1)) else { files.print_error("this is no formula, or its value is too large\n"); }
 }
 
-fn show(source: &[]u8) -> unit else Failed {
+fn show(source: &[]u8) else Failed {
     let mut tree = memory.allocate_arena::[Formula](LARGEST)?;
     defer { tree.free(); }
     let root = read(source, &mut tree)?;
@@ -58,7 +58,7 @@ fn read(source: &[]u8, tree: &mut arena[Formula]) -> item[Formula] else Failed {
 }
 
 /// The last two nodes become the parts of a new one.
-fn join(operation: Operation, waiting: &mut List[item[Formula]], tree: &mut arena[Formula]) -> unit else Failed {
+fn join(operation: Operation, waiting: &mut List[item[Formula]], tree: &mut arena[Formula]) else Failed {
     let right = waiting.pop()?;
     let left = waiting.pop()?;
     waiting.push(tree.add(.pair(operation: operation, left: left, right: right))?)?;
@@ -82,7 +82,7 @@ pub fn value_of(tree: &arena[Formula], at: item[Formula]) -> u64 else Failed
     }
 }
 
-fn write(tree: &arena[Formula], at: item[Formula], line: &mut List[u8]) -> unit else Failed
+fn write(tree: &arena[Formula], at: item[Formula], line: &mut List[u8]) else Failed
     requires at.index < LARGEST
     decreases at.index
 {

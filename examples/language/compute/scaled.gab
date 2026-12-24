@@ -11,7 +11,7 @@ fn add_scaled(a: f32, x: &[]f32, y: &mut []f32) on grid(y.len, group: 64)
 }
 
 fn run_on_device(queue: &mut accelerator.queue[board.gpu], x: &lent[[]f32, board.gpu, .read],
-        y: &mut lent[[]f32, board.gpu, .read_write]) -> unit else Failed
+        y: &mut lent[[]f32, board.gpu, .read_write]) else Failed
     requires x.len == y.len
 {
     let ticket = add_scaled.dispatch(queue, a: 2.0, x: x, y: y)?;
