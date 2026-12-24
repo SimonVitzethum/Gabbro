@@ -32,10 +32,7 @@ fn show(source: &[]u8) else Failed {
     let mut line = List.create::[u8](1024)?;
     defer { line.free(); }
     write(&tree, root, &mut line)?;
-    line.append(" = ")?;
-    text.append_integer(&mut line, value)?;
-    line.append("\n")?;
-    files.print(line.items());
+    files.print_parts(&[.text(line.items()), .text(" = "), .number(value), .text("\n")]);
 }
 
 /// A number becomes a node; an operation takes the last two nodes that belong to nothing yet.
@@ -87,17 +84,18 @@ fn write(tree: &arena[Formula], at: item[Formula], line: &mut List[u8]) else Fai
     decreases at.index
 {
     match tree.get(at)? {
-        .number(value) => { text.append_integer(line, *value)?; }
+        .number(value) => { text.append(line, &[.number(*value)])?; }
         .pair(operation, left, right) => {
             if left.index >= at.index || right.index >= at.index { return else Failed(); }
             line.append("(")?;
             write(tree, *left, line)?;
-            match operation {
-                .plus => { line.append(" + ")?; }
-                .times => { line.append(" * ")?; }
-            }
+            line.append(sign_of(*operation))?;
             write(tree, *right, line)?;
             line.append(")")?;
         }
     }
+}
+
+fn sign_of(operation: Operation) -> &[]u8 from formula {
+    match operation { .plus => { return " + "; } .times => { return " * "; } }
 }

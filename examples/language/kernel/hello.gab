@@ -1,6 +1,6 @@
 // The smallest kernel: it prints a line and halts. If something goes wrong, it says where and halts too.
 
-use kernel.board.Board, std.cpu, std.text;
+use kernel.board.Board, std.cpu, std.text, std.text.Part;
 
 declare board: platform[Board];
 declare hello: executable(format: .platform, entry: first);
@@ -12,8 +12,9 @@ fn first() -> never on arrival(.kernel, stack: 16384) {
 
 /// No lock and no memory: the code that failed may hold the one and have used up the other.
 fn broken(x: &cpu.fault) -> never on exception(.fatal, stack: 8192) {
-    board.console.write("broken at ");
-    board.console.write(&text.hexadecimal(x.position()));
-    board.console.write("\n");
+    let mut line: [32]u8 = [0; 32];
+    let parts: [3]Part = [.text("broken at "), .hexadecimal(x.position()), .text("\n")];
+    let message = text.write(&mut line, &parts) else { cpu.stop(); }
+    board.console.write(message);
     cpu.stop();
 }

@@ -32,18 +32,9 @@ fn report(name: &[]u8) else Failed {
         if let .some(item) = place { order.push(Entry(word: item.key, count: item.value))?; }
     }
     sort.by::[more_frequent](order.items_mut());
-    let mut line = List.create::[u8](64)?;
-    defer { line.free(); }
-    for entry in &order.items()[0 ..< order.len.min(SHOWN)] { print_entry(entry, &mut line)?; }
-}
-
-fn print_entry(entry: &Entry, line: &mut List[u8]) else OutOfMemory {
-    line.clear();
-    text.append_integer(line, entry.count)?;
-    line.append(" ")?;
-    line.append(entry.word.text())?;
-    line.append("\n")?;
-    files.print(line.items());
+    for entry in &order.items()[0 ..< order.len.min(SHOWN)] {
+        files.print_parts(&[.number(entry.count), .text(" "), .text(entry.word.text()), .text("\n")]);
+    }
 }
 
 fn more_frequent(a: &Entry, b: &Entry) -> bool { return a.count > b.count; }

@@ -4,7 +4,7 @@
 // mapping of no file; 13 is the signal for writing to a closed connection, 25 the one for a file above its limit;
 // 2 and 15 ask the program to end.
 //
-// The processor has version 8.1 or later: from there on it has .atomic_exchange, which the waiting of a socket needs.
+// The processor has version 8.1 or later, which every program of this file may use as .atomic_exchange.
 // Programs may set the bit DIT, for equal durations. On some processors it does not hold the prefetcher that follows
 // values, so nothing is said here; a build for the others adds .closable(.instruction_time).
 

@@ -20,7 +20,7 @@ fn main() -> u8 on start(domain: app) {
     way.open(Address(host: sockets.HERE, port: 7004), time.within(time.seconds(1))) else { return 1; }
     let answer = look_up.spawn(crew, 17, 18) else { return 1; }
     let value = answer.wait() else { return 1; }
-    files.print(&text.hexadecimal(value));
+    files.print_parts(&[.hexadecimal(value), .text("\n")]);
     return 0;
 }
 

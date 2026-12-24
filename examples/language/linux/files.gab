@@ -1,6 +1,6 @@
 // std.files of this system: files over linux/calls.gab.
 
-use linux.calls, std.host, std.list.List, std.pages;
+use linux.calls, std.host, std.list.List, std.pages, std.text;
 
 pub union FileError {
     not_found;
@@ -212,15 +212,26 @@ pub fn File.seek(self: &mut File, place: u64) else FileError requires place < 1 
 
 /// A message for whoever runs the program, at once. What the system does not take is lost; a program whose output
 /// counts writes to `File.output()`.
-pub fn print(bytes: &[]u8) uses allocate, wait event, ask host.system { print_to(1, bytes) else { } }
+pub fn print(bytes: &[]u8) uses allocate, wait event, ask host.system { print_parts(&[.text(bytes)]); }
 
-pub fn print_error(bytes: &[]u8) uses allocate, wait event, ask host.system { print_to(2, bytes) else { } }
+pub fn print_error(bytes: &[]u8) uses allocate, wait event, ask host.system { print_error_parts(&[.text(bytes)]); }
 
-fn print_to(number: u32, bytes: &[]u8) else FileError uses allocate, wait event, ask host.system {
+pub fn print_parts(parts: &[]text.Part) uses allocate, wait event, ask host.system { print_to(1, parts) else { } }
+
+pub fn print_error_parts(parts: &[]text.Part) uses allocate, wait event, ask host.system { print_to(2, parts) else { } }
+
+fn print_to(number: u32, parts: &[]text.Part) else FileError uses allocate, wait event, ask host.system {
     let mut file = File(number: number, writes: true, buffer: pages.allocate(1)?, start: 0, end: 0);
     defer { file.buffer.free(); }
-    file.write(bytes)?;
+    for part in parts { write_part(&mut file, part)?; }
     file.flush()?;
+}
+
+fn write_part(file: &mut File, part: &text.Part) else FileError uses wait event, ask host.system {
+    if let .text(bytes) = part { return file.write(bytes)?; }
+    let mut digits: [20]u8 = [0; 20];
+    let written = text.write(&mut digits, &[*part]) else { return; }
+    file.write(written)?;
 }
 
 pub fn remove(name: &[]u8) else FileError uses allocate, wait event, ask host.system { remove_as(name, 0)?; }

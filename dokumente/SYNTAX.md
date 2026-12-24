@@ -1372,14 +1372,16 @@ or is `none`. A linear place is assigned only when it is moved out or `none`.
 which part is written, per variable and as one prefix per array; reading elsewhere is refused [`read-before-write`]. The
 space is passed on as `&out buffer`. After `ensures written(buffer) == n` the part `buffer[0 ..< n]` is readable.
 `own[T]` is short for `own[T, heap]`: the type of an owner remembers where its memory goes back to. The heap of a
-program is the allocator of the library or one of its own (section 16.11).
+program is that of the library or one of its own (section 16.11).
 
 **Whole pages.** The `memory` of a domain limits, in words, what its host gives it: the pages of the program itself and
-all it was given and has not returned. The host gives whole pages, in a kernel those of the smallest size of the target,
-and the allocator of the library takes them for each object anew. So an object of 8 bytes that is allocated alone takes
-a page, 512 words where a page has 4096 bytes. What is small and many shares one allocation: a list, a map, an arena
-(section 10.2) or a pool (section 10.3). For single small objects a program declares the heap `std.slabs`, which cuts
-pages into blocks, or one of its own (section 16.11).
+all it was given and has not returned. The host gives whole pages, in a kernel those of the smallest size of the target.
+The heap of the library is [std/slabs.gab](../examples/language/std/slabs.gab): it cuts a page into blocks of one size,
+32 bytes and each power of two up to 2048, and gives an object the smallest block that holds it; a larger one takes
+whole pages. So a tree of 100 nodes of 32 bytes takes one page. A page that was cut stays with the heap, for objects of
+its size. Each domain has a heap of its own, and so has each label in it: no page holds objects of two domains, or
+labelled bytes beside others, and a block of labelled bytes is erased when it comes back (section 13.4). A heap stands
+under a spinning lock of level `.interrupt`, so memory is freed under every other lock.
 
 **Cost of an allocation.** An operation with `allocate` in its `uses` and no `costs` takes at most `800 + 2 * b` steps,
 `b` the bytes of its result that it writes; one that returns `unwritten` memory writes none.
@@ -1859,8 +1861,7 @@ fn sum(tree: &optional[own[Node]], deepest: usize) -> u64 else Outside
 }
 ```
 
-Without a word about it each node of this tree takes a page (section 10.1). With `declare heap:
-driver[memory.Provider](slabs.blocks);` the nodes come from the heap `std.slabs`, and no line of the tree changes.
+The nodes lie side by side in the pages that the heap has cut (section 10.1). Another heap changes no line of the tree.
 
 **Items.** In an arena a part is a plain value, so a union or record holds as many as it likes, `item[[]T]` for a list
 of unknown length among them, and copying the tree is copying its array. A node is added after its parts; so the part
@@ -2114,12 +2115,13 @@ The others are abilities:
 |---|---|
 | `.atomic_bits` | the result of `fetch_and`, `fetch_or` and `fetch_xor` |
 | `.atomic_min` | `fetch_min` and `fetch_max` |
-| `.atomic_exchange` | `compare_exchange` |
+| `.atomic_exchange` | `compare_exchange` and `exchange_take` |
 | `.atomic_small` | what changes a place of 1 or 2 bytes, single bits aside |
 | `.atomic_float` | `fetch_add`, `fetch_min` and `fetch_max` of floats |
 
-Where one is missing the program says itself how often it tries, with `compare_exchange_weak` in a loop with `bounded`.
-This one exists on every target, for 4 and 8 bytes. No loop is hidden behind an operation of an atomic.
+Where one is missing the program says itself how often it tries, with `compare_exchange_weak` or `exchange_take_weak` in
+a loop with a bound. These two exist on every target, for 4 and 8 bytes, and the library uses no other exchange. No loop
+is hidden behind an operation of an atomic.
 
 **One width.** What an atomic does while an access of another width touches a part of it, vendors leave open. So a place
 that is atomic is accessed as a whole, at one width, for as long as the memory has its type [`atomic-width`]: it lies at
@@ -2138,7 +2140,7 @@ pub fn atomic.compare_exchange(self: &Self, expected: T, value: T, o: order) els
 // also: compare_exchange_weak
 /// Reads `place` and gives its contents exactly if the exchange succeeds; `place` is one that it hands over (11.4).
 pub fn atomic.exchange_take[V: type](self: &Self, expected: T, value: T, place: &V, o: order) -> V else T
-    costs 32 + 16 * size_of::[V]();
+    costs 32 + 16 * size_of::[V]();  // also: exchange_take_weak
 /// The value before. Integers wrap. Floats have `add`, `min` and `max`; the result depends on the order of the
 /// contexts, so `fetch_add` on a float is refused under `deterministic` [`approximate-result`].
 pub fn atomic.fetch_add(self: &Self, value: T, o: order) -> T;
@@ -2189,11 +2191,11 @@ checker applies these rules, and only they give or take places:
    holds none of them. A store of another order that adds a place is refused [`order-invalid`].
 3. **Taking.** `let v = a.load(.acquire)` gives the places in `P(v)` to the reader if it is the only context that takes
    by `a` and the giver of all other atomics in `P`. A `.relaxed` load gives nothing. Where several contexts compete for
-   `a` itself, the one whose `a.compare_exchange(v, w, .acquire)` succeeds holds what is in `P(v)` and not in `P(w)`. In
-   the queue of [sync/fanout.gab](../examples/language/sync/fanout.gab) he writes `HELD`, from which nobody else goes
-   on, and later stores `FULL` or `EMPTY` with `.release`. Where they compete for another atomic `b` of `P`, which only
-   grows, `b.exchange_take(old, new, &place, .acquire_release)` moves the contents of the one place between `P(old)` and
-   `P(new)` to the winner. A loser has seen nothing.
+   `a` itself, the one whose `a.compare_exchange(v, w, .acquire)`, or its weak form, succeeds holds what is in `P(v)`
+   and not in `P(w)`. In the queue of [sync/fanout.gab](../examples/language/sync/fanout.gab) he writes `.held`, from
+   which nobody else goes on, and later stores `.full` or `.empty` with `.release`. Where they compete for another
+   atomic `b` of `P`, which only grows, `b.exchange_take(old, new, &place, .acquire_release)` moves the contents of the
+   one place between `P(old)` and `P(new)` to the winner. A loser has seen nothing.
 4. **Old values.** A `load` may return an older value than the last one. So where one takes by `a`, the invariant only
    grows: with the other atomics fixed, a later value `v'` of `a` has `P(v)` inside `P(v')`, decided at the record
    [`handover-conflict`]. An old value then gives fewer places, never wrong ones. An exchange reads the last value and
@@ -2287,7 +2289,8 @@ the same processor or a `take_all` came between, once for each of them; like the
 ### 11.7 Work stealing
 
 `deque.stealing[T, N]` is a library type over the handover of 11.4: the context at the near end pushes and pops on a
-stack of its own, whose oldest elements it moves into a ring, and all others take from that ring by `exchange_take`.
+stack of its own, whose oldest elements it moves into a ring, and all others take from that ring by
+`exchange_take_weak`; who fails goes on to the next processor.
 
 ```gabbro
 // std/deque.gab
@@ -3348,8 +3351,23 @@ pub fn store_at[T: number, N: usize](xs: &mut []T, index: vec[u32, N], value: ve
 A `&mut` slice gives chunks that can be stored to. `bits_of[N]` is the unsigned type of at least `N` bits, `u8` to
 `u128`. A `lane_pattern` is a constant `[N]usize` with numbers below `2 * N`, `const EVEN: [4]usize = [0, 2, 4, 6];`.
 
-**`std.text`.** Text is a row of bytes, by convention UTF-8. The functions that append take a `List[u8]` (section 4).
-There is no format string: a line is a few appends, and each value has the type that its function names.
+**`std.text`.** Text is a row of bytes, by convention UTF-8. There is no format string: a line is a list of parts, each
+of which says what it is, and one call writes them all or, where the memory does not suffice, nothing. So it fails in
+one place, and `write` needs no heap:
+
+```gabbro
+// std/text.gab
+/// A part of a line. A number has decimal digits, `.hexadecimal` all 16 of them.
+pub union Part { text(&[]u8); number(u64); signed(i64); hexadecimal(u64); }
+```
+
+```gabbro
+use std.text, std.text.Part;
+
+fn state_of(target: &mut []u8, name: &[]u8, done: u64) -> &[]u8 from target else Outside {
+    return text.write(target, &[.text(name), .text(": "), .number(done), .text(" blocks\n")])?;
+}
+```
 
 <!-- signatures std.text | -->
 | Function | Result | Steps |
@@ -3365,9 +3383,10 @@ There is no format string: a line is a few appends, and each value has the type 
 | `hash(bytes: &[]u8, seed: u64) -> u64` | SipHash-2-4 with `seed` as both halves of the key | 2400 + 64 * bytes.len |
 | `read_integer[I: integer](bytes: &[]u8) -> I else Malformed` | the decimal number that all of `bytes` write | 200 * bytes.len |
 | `read_float[F: floating](bytes: &[]u8) -> F else Malformed` | the same for a decimal fraction, rounded to nearest | unbounded |
-| `append_integer[I: integer](target: &mut list.List[u8], value: I) else OutOfMemory uses allocate`, `append_hexadecimal` | `value` in decimal digits; in hexadecimal ones, all of them | 8000 + 32 * target.len |
-| `hexadecimal(value: u64) -> [16]u8` | the 16 hexadecimal digits of `value` | 400 |
-| `append_float[F: floating](target: &mut list.List[u8], value: F) else OutOfMemory uses allocate` | the shortest decimal fraction that `read_float` turns into `value` | unbounded |
+| `size(parts: &[]Part) -> usize` | the bytes that the parts take | 700 * parts.len |
+| `append(target: &mut list.List[u8], parts: &[]Part) else OutOfMemory uses allocate` | all parts behind what `target` holds | 5000 + 1000 * parts.len + 32 * (target.len + size(parts)) |
+| `write(target: &mut []u8, parts: &[]Part) -> &[]u8 from target else Outside` | the parts from the start of `target` on; the result is what was written | 1000 * parts.len + 32 * target.len |
+| `fraction[F: floating](value: F) -> short.Short[32]` | the shortest decimal fraction that `read_float` turns into `value`, for a part `.text(f.text())` | unbounded |
 
 **`std.cipher`.** The steps of FIPS 197, 180-4 and 202 in the names used there, in constant time.
 
@@ -3428,6 +3447,7 @@ pub fn File.close(self: File);  // Without a word about bytes that still wait: t
 /// A message for whoever runs the program, at once, to the standard output or to that for errors. What the system does
 /// not take is lost. Output that counts goes to `File.output()`.
 pub fn print(bytes: &[]u8);  // also: print_error
+pub fn print_parts(parts: &[]text.Part);  // also: print_error_parts
 pub fn remove(name: &[]u8) else FileError;  // also: create_folder, remove_folder
 pub fn rename(old: &[]u8, new: &[]u8) else FileError;  // `new` replaces a file of that name in one step
 /// The names in a folder, each with a zero behind it.
@@ -3555,7 +3575,7 @@ A kernel begins small. This one is whole: it prints a line and halts, and if som
 
 ```gabbro
 // kernel/hello.gab, whole
-use kernel.board.Board, std.cpu, std.text;
+use kernel.board.Board, std.cpu, std.text, std.text.Part;
 
 declare board: platform[Board];
 declare hello: executable(format: .platform, entry: first);
@@ -3567,9 +3587,10 @@ fn first() -> never on arrival(.kernel, stack: 16384) {
 
 /// No lock and no memory: the code that failed may hold the one and have used up the other.
 fn broken(x: &cpu.fault) -> never on exception(.fatal, stack: 8192) {
-    board.console.write("broken at ");
-    board.console.write(&text.hexadecimal(x.position()));
-    board.console.write("\n");
+    let mut line: [32]u8 = [0; 32];
+    let parts: [3]Part = [.text("broken at "), .hexadecimal(x.position()), .text("\n")];
+    let message = text.write(&mut line, &parts) else { cpu.stop(); }
+    board.console.write(message);
     cpu.stop();
 }
 ```
@@ -4227,18 +4248,18 @@ value. So a description maps memory of devices as repeatable or combined only wh
 by the promise `.device_reads_quiet`. A machine whose description fills a role with a device, a driver or a party, or
 has `buses`, and lacks it is refused [`capability-missing`]; for a hosted program the contract of the system says it.
 
-**Heaps.** `declare heap: driver[memory.Provider](slabs.blocks);` names a static whose type implements `memory.Provider`
-as the source of `memory`; a type whose size is above `largest` or whose alignment is above `unit` takes whole pages.
-Without the declaration `memory` is the allocator of the library over `pages`. Another heap is used by name,
-`memory.allocate_in::[packets](v) -> own[T, packets]`, and `x.free()` returns the memory to it. Pages come from the
-allocator of the library or from `declare frames: driver[pages.Provider](buddy);`, a static whose type implements
+**Heaps.** `memory` is the heap `slabs.blocks` of the library over `pages`, on a bare target as under a system, unless
+`declare heap: driver[memory.Provider](nodes);` names another static whose type implements `memory.Provider`. A type
+whose size is above its `largest` or whose alignment is above its `unit` takes whole pages. A second heap is used by
+name, `memory.allocate_in::[packets](v) -> own[T, packets]`, and `x.free()` returns the memory to it. Pages come from
+the allocator of the library or from `declare frames: driver[pages.Provider](buddy);`, a static whose type implements
 `pages.Provider`: `begin` receives the free areas at the start, `take` and `give` move runs of pages. From `p.number` a
 buddy allocator knows the neighbour with which `pages.join` succeeds.
 
 **Building a heap.** A `block` is a piece of memory without type and contents, held by its owner. Blocks come from whole
 pages by `p.into_block(unit: u)`, are cut and joined, become objects by `b.make(v)` and come back by `x.take_apart()`. A
 free block of a list holds an object that contains the owner of the next one, so a free list needs no memory of its own.
-[std/slabs.gab](../examples/language/std/slabs.gab) is a complete slab allocator, for kernels and hosted programs.
+The heap of the library is written with nothing else.
 
 ```gabbro
 // std/core.gab, continued
@@ -4250,10 +4271,11 @@ pub fn own.take_apart(self: own[T, .block]) -> (value: T, rest: own[block])
     ensures result.rest.size == old(self.room) && result.rest.unit == old(self.unit);
 @field pub fn block.size(self: &block) -> usize;
 @field pub fn block.unit(self: &block) -> usize ensures result > 0 && result & (result -% 1) == 0;
-/// Cuts after `count` bytes.
+/// Cuts after `count` bytes. The size of a block is a multiple of its unit.
 pub fn block.split(self: own[block], count: usize) -> (left: own[block], right: own[block])
     requires count > 0 && count < self.size && count % self.unit == 0
     ensures result.left.size == count && result.right.size == old(self.size) - count
+    ensures result.right.size >= old(self.unit)
     ensures result.left.unit == old(self.unit) && result.right.unit == old(self.unit);
 pub fn block.make[T: type](self: own[block], value: T) -> own[T, .block]
     requires size_of::[T]() <= self.size && align_of::[T]() <= self.unit
@@ -5755,12 +5777,13 @@ places      = place | slice "[" number "..<" number "]" | "ring" "(" slice "," w
 float       = scalar | FLOAT ;
 ```
 
-`scalar`, `truth`, `value`, `slice` and `place` are paths (`a.b[n].c`), `old` of a path, and calls of functions of the
-program without `uses`, loops and failure, which are unfolded, a `match` or `if` as a choice between its branches; a
-call that is not unfolded because it is recursive or an operation of a type of section 3.4 is an unknown function of its
-arguments. `value` is of any plain or opaque type without floats, whole arrays included; `same_bits` compares values of
-every type, linear ones too, and is `==` for those without floats. Two `range`s are equal when they are equally long and
-each place holds what the same place of the other holds. Four side conditions complete the grammar:
+`scalar`, `truth`, `value`, `slice` and `place` are paths (`a.b[n].c`), constants, `true`, `false`, a case without parts
+(`state == .full`), `old` of a path, and calls of functions of the program without `uses`, loops and failure, which are
+unfolded, a `match` or `if` as a choice between its branches; a call that is not unfolded because it is recursive or an
+operation of a type of section 3.4 is an unknown function of its arguments. `value` is of any plain or opaque type
+without floats, whole arrays included; `same_bits` compares values of every type, linear ones too, and is `==` for those
+without floats. Two `range`s are equal when they are equally long and each place holds what the same place of the other
+holds. Four side conditions complete the grammar:
 
 1. In a `body` an index `i` occurs in three ways only: as a whole subscript, `a[i]`, `a[i].f` or `a[i][n]` with a number
    `n` without an index; alone on one side of a comparison with an element, `a[i] <= i + n`, where the body holds
@@ -6316,7 +6339,7 @@ duration rows of the target bound (section 15). The build report names each plac
 | a `.relaxed` load whose result is used | a branch that is never taken; on an accelerator the wait for the value before the next store | on x86-64 |
 | a field of a layout in the byte order that the processor does not have | one to five instructions that turn the bytes | where the orders agree |
 | a field of more than one byte in a layout without `@align` (section 6.6) | an access for each byte | with `.unaligned_access` |
-| an object that is allocated alone, with the allocator of the library | the rest of its last page; in a hosted program a call of the system to take and one to return it | in a list, map, arena or pool, but for their own memory |
+| an object that is allocated alone | the rest of its block, less than half, or of its last page above 2048 bytes; one lock and four accesses, and a call of the system where a page is taken | in a list, map, arena or pool, but for their own memory |
 | `/`, `%`, `sqrt` | a routine of 10 to 40 instructions for whole numbers in vectors and for all numbers on accelerators, several times as many there for 64 bits | for single numbers on processors; with `flushed` |
 | `min`, `max` of floats, which give the number beside a NaN and order `-0.0` before `0.0` | up to four instructions | where one instruction has this rule |
 | `f32` on accelerators | code of several steps for each operation | with `.float32_subnormals`; with `flushed` |
