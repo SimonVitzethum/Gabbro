@@ -5,8 +5,8 @@
 use net.records, std.crypto;
 
 declare server: party(level: .secret);
-declare hello_keys: traffic_keys(mine: "c hs traffic", theirs: "s hs traffic") to server;
-declare data_keys: traffic_keys(mine: "c ap traffic", theirs: "s ap traffic") to server;
+declare hello_keys: traffic_keys(began: "c hs traffic", answered: "s hs traffic") to server;
+declare data_keys: traffic_keys(began: "c ap traffic", answered: "s ap traffic") to server;
 declare my_last: tag_context(raw: true);
 declare their_last: tag_context(raw: true);
 
@@ -14,7 +14,7 @@ declare their_last: tag_context(raw: true);
 pub record Handshake {
     mine: crypto.session_secret[.mine];
     theirs: crypto.session_secret[.theirs];
-    master: crypto.session_secret[.both];
+    master: crypto.session_secret[.began];
 }
 
 /// `public` goes into the first message.
