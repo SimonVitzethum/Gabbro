@@ -1989,7 +1989,7 @@ pub fn lent.split(self: Self, count: usize) -> (left: Self, right: Self) require
     && count * size_of::[T]() % pages.size() == 0
     ensures result.left.len == count && result.right.len == old(self.len) - count;
 pub fn lent.join(a: Self, b: Self) -> Self else Apart[Self] ensures result.len == old(a.len) + old(b.len);
-pub fn own.into_common(self: own[T, pages]) -> own[common[T]];
+pub fn own.into_common(self: own[T, pages]) -> own[common[T], pages];
 pub fn common.new(value: T) -> Self;
 @fresh pub fn own.another[U: type](self: &own[common[U], H]) -> own[common[U], H];
 pub fn own.only[U: type](self: own[common[U], H]) -> own[U, H] else Rejected[own[common[U], H]];
