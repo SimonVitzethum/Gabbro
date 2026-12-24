@@ -1,6 +1,6 @@
 // Step 7: a program under a system. It counts the lines of the file that its first argument names.
 
-use std.files, std.files.File, std.list.List;
+use std.files, std.files.Reader, std.list.List;
 
 declare app: domain(level: .public, memory: 1 << 20);
 
@@ -13,7 +13,7 @@ fn main(handoff: host.handoff) -> u8 on start(domain: app) {
 }
 
 fn count_lines(name: &[]u8) else Failed {
-    let mut file = File.open(name, .read)?;
+    let mut file = Reader.open(name)?;
     defer { file.close(); }
     let mut line = List.create::[u8](LONGEST)?;
     defer { line.free(); }
