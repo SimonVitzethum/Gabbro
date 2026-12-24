@@ -43,7 +43,7 @@ layout Span {
 
 /// Waits until `file` is ready for `event`; it may also return early, so the caller tries and waits again. `page` is
 /// memory for the call.
-pub fn wait(file: u32, event: u16, page: &mut pages, until: deadline) -> unit else Timeout
+pub fn wait(file: u32, event: u16, page: &mut pages, until: deadline) else Timeout
     uses read bell, write places, wait event, ask host.system
 {
     let signal = bell.load(.acquire);
@@ -78,7 +78,7 @@ fn ring(signal: u32, page: &mut pages) uses wait event, ask host.system {
 
 /// One question for two files, whose call holds this context: the second is a timer of the system that is ready from
 /// `until` on. So the system ends the wait, and nobody here looks at a clock.
-fn ask(file: u32, event: u16, page: &mut pages, until: deadline) -> unit else Timeout
+fn ask(file: u32, event: u16, page: &mut pages, until: deadline) else Timeout
     uses wait event, ask host.system
 {
     let timer = calls.new_timer(1, 0x8_0800) else { return else Timeout(); }

@@ -203,7 +203,7 @@ fn unconnected(address: Address) -> Connection else SocketError uses allocate, a
 }
 
 /// The first call begins; a later one tells how it ended.
-fn Connection.reach(self: &mut Connection, until: deadline) -> unit else SocketError
+fn Connection.reach(self: &mut Connection, until: deadline) else SocketError
     uses wait event, ask host.system, of ready
 {
     loop bounded 1 << 20 {
@@ -229,7 +229,7 @@ pub fn Connection.read(self: &mut Connection, target: &mut List[u8], until: dead
 }
 
 /// Fills `target`; an end of the connection before that is `.closed`.
-pub fn Connection.read_exactly(self: &mut Connection, target: &mut []u8, until: deadline) -> unit else SocketError
+pub fn Connection.read_exactly(self: &mut Connection, target: &mut []u8, until: deadline) else SocketError
     uses wait event, ask host.system, of ready
 {
     for place in target {
@@ -243,7 +243,7 @@ pub fn Connection.read_exactly(self: &mut Connection, target: &mut []u8, until: 
 /// Appends one line without its end to `line`. One of more than `most` bytes is `.too_long`, and an end of the
 /// connection before the end of the line is `.closed`.
 pub fn Connection.read_line(self: &mut Connection, line: &mut List[u8], most: usize, until: deadline)
-    -> unit else SocketError uses allocate, wait event, ask host.system, of ready
+    else SocketError uses allocate, wait event, ask host.system, of ready
 {
     for _ in 0 ..= most {
         if self.start == self.end { self.fill(until)?; }
@@ -256,7 +256,7 @@ pub fn Connection.read_line(self: &mut Connection, line: &mut List[u8], most: us
     return else .too_long;
 }
 
-fn Connection.fill(self: &mut Connection, until: deadline) -> unit else SocketError
+fn Connection.fill(self: &mut Connection, until: deadline) else SocketError
     uses wait event, ask host.system, of ready
 {
     if !self.reads { return else .not_allowed; }
@@ -273,7 +273,7 @@ fn Connection.fill(self: &mut Connection, until: deadline) -> unit else SocketEr
 }
 
 /// Returns when the system has taken all bytes; whether they arrive only an answer of the other side tells.
-pub fn Connection.write(self: &mut Connection, bytes: &[]u8, until: deadline) -> unit else SocketError
+pub fn Connection.write(self: &mut Connection, bytes: &[]u8, until: deadline) else SocketError
     uses wait event, ask host.system, of ready
 {
     if !self.writes { return else .not_allowed; }
@@ -332,7 +332,7 @@ pub fn Packets.open(address: Address) -> Packets else SocketError uses allocate,
 }
 
 /// Hands the message to the system at once. One for which it has no room is lost, as on the way.
-pub fn Packets.send(self: &mut Packets, to: Address, bytes: &[]u8) -> unit else SocketError
+pub fn Packets.send(self: &mut Packets, to: Address, bytes: &[]u8) else SocketError
     uses ask host.system
     costs 4000 + 32 * bytes.len
 {

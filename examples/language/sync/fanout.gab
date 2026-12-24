@@ -25,7 +25,7 @@ pub record Shared[T: type, N: usize] {
     invariant N > 0;
 }
 
-pub fn Shared.push(self: &Self, value: T) -> unit else Rejected[T] uses write self.places, write self.put {
+pub fn Shared.push(self: &Self, value: T) else Rejected[T] uses write self.places, write self.put {
     for _ in 0 ..< 2 * N.min(1000) {
         let place = &self.places[self.put.fetch_add(1, .relaxed) % N];
         place.state.compare_exchange(EMPTY, HELD, .acquire) else { continue; }

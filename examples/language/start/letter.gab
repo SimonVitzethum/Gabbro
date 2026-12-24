@@ -14,7 +14,7 @@ pub fn begin() -> own[Letter] else Failed uses allocate {
     return memory.allocate(Letter(text: [0; 64], length: 0)) else { return else Failed(); }
 }
 
-pub fn write(letter: &mut Letter, byte: u8) -> unit else Full {
+pub fn write(letter: &mut Letter, byte: u8) else Full {
     if letter.length == 64 { return else Full(); }
     letter.text[letter.length] = byte;
     letter.length += 1;

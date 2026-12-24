@@ -789,7 +789,9 @@ is multiplied by hand. The elements of the last dimension lie side by side.
 
 ### 7.1 Header
 
-The header has a fixed order: name, generic parameters, parameters, result, failure, `on`, then the clauses.
+The header has a fixed order: name, generic parameters, parameters, result, failure, `on`, then the clauses. A function
+that gives nothing back has no `->`: `fn flush(self: &mut Log) else Full`. Its result is `unit`, which a type parameter
+may stand for and which no header spells out [`result-unused`].
 
 ```gabbro
 pub fn find(xs: &[]u32, x: u32) -> usize else NotFound
@@ -1057,9 +1059,9 @@ such a call ends an `own[dyn I]`, and `free` does not. If there is none, `free` 
 values becomes no `own[dyn I]` [`value-leaked`].
 
 ```gabbro
-pub interface Sink { fn write(self: &mut Self, bytes: &[]u8) -> unit else Rejected[usize]; }
+pub interface Sink { fn write(self: &mut Self, bytes: &[]u8) else Rejected[usize]; }
 
-fn greet(target: &mut dyn Sink) -> unit else Rejected[usize] { target.write("hello\n")?; }
+fn greet(target: &mut dyn Sink) else Rejected[usize] { target.write("hello\n")?; }
 ```
 
 There are no closures, because they would hide a borrow, an owner or an allocation. A function of the library that takes
@@ -1073,13 +1075,13 @@ every function that became such a value in the program. If that closes a cycle, 
 interface has the measure, `decreases left`, and each call through it is decided to make it smaller:
 
 ```gabbro
-type Step = fn(m: &mut Counter, left: usize) -> unit else Overflow
+type Step = fn(m: &mut Counter, left: usize) else Overflow
     costs 100 + 100 * left
     decreases left;
 
 record Counter { steps: [2]Step; sum: u32; }
 
-@tail fn add(m: &mut Counter, left: usize) -> unit else Overflow
+@tail fn add(m: &mut Counter, left: usize) else Overflow
     decreases left
 {
     m.sum = (m.sum +? 1)?;
@@ -1132,7 +1134,7 @@ Five rules hold for every signature, also where its text does not repeat them:
 
 **Derived operations.** These follow from a function `f` of the program with the parameters `args`:
 
-| Operation | Result | `uses`, core |
+| Operation | Result and failure | `uses`, core |
 |---|---|---|
 | `f.start(args)`, `f` on `worker` | `started[f] else NotStarted[f]`, whose `arguments` are the arguments | `start f`; `spawn` |
 | `f.spawn(e, args)`, `f` on `task` | `started[f] else NotStarted[f]` | `start f`; library, X2 and X7 |
@@ -1140,8 +1142,8 @@ Five rules hold for every signature, also where its text does not repeat them:
 | `k.dispatch(q, args)`, `k` on `grid` or `batch` | `ticket[k, H...] else NotStarted[k, H...]`, where `H...` are the types given for the parameters of `k` behind a borrow, in order; a ticket holds a `moving[L]` as `L` | `device` of `q`; library |
 | `t.wait(until:)`, `t` a `ticket[k, H...]` | a record of the `H...` that are no borrow, by the names of the parameters, `else Failed` | `wait event`; library |
 | `t.hand_over()`, no `H` a borrow | the same record, each `H` as `moving[H]` | none; library |
-| in a batch: `k(args)`, `k.indirect(groups:, args)`, `p.draw(count:, instances:, args)`, `p.draw_indexed(indices:, instances:, args)`, `p.indirect(counts:, args)` (20) | `unit` | library |
-| `jobs.start(f, args)`, `jobs` from `parallel.scope()`, `f` on `worker` | `unit else NotStarted[f]`; `args` may borrow what outlives the `with` | `start f`, and `join f` at the end of the block; `spawn` |
+| in a batch: `k(args)`, `k.indirect(groups:, args)`, `p.draw(count:, instances:, args)`, `p.draw_indexed(indices:, instances:, args)`, `p.indirect(counts:, args)` (20) | none | library |
+| `jobs.start(f, args)`, `jobs` from `parallel.scope()`, `f` on `worker` | none, `else NotStarted[f]`; `args` may borrow what outlives the `with` | `start f`, and `join f` at the end of the block; `spawn` |
 | `y.reveal(x)`, `x` of type `own[[]secret[T], pages]` (13.2) | `lent[[]T, Y, .read] else Rejected[own[[]secret[T], pages]]` | none; `grant`, released |
 | `lend x to y for r` | `lent[T, Y, r] else Rejected[own[T]]` | as section 10.5; `grant`, or `share` for `.shared` |
 
@@ -1383,7 +1385,7 @@ pub fn prefetch[T: type](x: &T, kind: access_kind);
 pub fn demote[T: type](x: &T);
 pub record MemoryFault { pub copied: usize; }
 /// For memory that may be broken: an error the hardware cannot correct ends the copy and raises no `.memory_error`.
-pub fn copy_tolerant(source: &[]u8, target: &out []u8) -> unit else MemoryFault requires source.len == target.len
+pub fn copy_tolerant(source: &[]u8, target: &out []u8) else MemoryFault requires source.len == target.len
     costs 16 * source.len;
 ```
 
@@ -1720,7 +1722,7 @@ layout Journal {
 
 static journal: durable[Journal] = durable.region(name: "journal", version: 1);
 
-pub fn append(value: u64) -> unit else JournalFull uses lock journal, wait {
+pub fn append(value: u64) else JournalFull uses lock journal, wait {
     with j = journal.lock() {
         let n = j.committed;
         if n == 512 { return else JournalFull(); }
@@ -1787,7 +1789,7 @@ record Node {
     right: optional[own[Node]];
 }
 
-fn insert(root: &mut optional[own[Node]], key: u64) -> unit else OutOfMemory {
+fn insert(root: &mut optional[own[Node]], key: u64) else OutOfMemory {
     let mut here = root;
     loop decreases objects_of(*here) {
         match here {
@@ -2006,7 +2008,7 @@ static queue: locked[Queue] = locked.new(Queue(items: [0; CAPACITY], head: 0, co
 
 fn has_room(q: &Queue) -> bool { return q.count < CAPACITY; }
 
-pub fn put(value: u64, until: deadline) -> unit else Timeout uses lock queue, wait event {
+pub fn put(value: u64, until: deadline) else Timeout uses lock queue, wait event {
     with q = queue.lock_when::[has_room](until: until)? {
         q.items[(q.head + q.count) % CAPACITY] = value;
         q.count += 1;
@@ -2089,7 +2091,7 @@ pub fn atomic.new(value: T) -> Self;
 pub fn atomic.load(self: &Self, o: order) -> T;
 pub fn atomic.store(self: &Self, value: T, o: order);
 /// Fails with what it finds instead of `expected`, then only a load of that order; the weak form also without reason.
-pub fn atomic.compare_exchange(self: &Self, expected: T, value: T, o: order) -> unit else T;
+pub fn atomic.compare_exchange(self: &Self, expected: T, value: T, o: order) else T;
 // also: compare_exchange_weak
 /// Reads `place` and gives its contents exactly if the exchange succeeds; `place` is one that it hands over (11.4).
 pub fn atomic.exchange_take[V: type](self: &Self, expected: T, value: T, place: &V, o: order) -> V else T
@@ -2102,7 +2104,7 @@ pub fn atomic.fetch_add(self: &Self, value: T, o: order) -> T;
 pub fn atomic.set_bit[T: integer](self: &Self, n: u32, o: order) -> bool requires n as usize < 8 * size_of::[T]();
 // also: clear_bit
 /// Sleeps while the atomic holds `value`; `wake` wakes up to `count` sleepers.
-pub fn atomic.wait_while(self: &Self, value: T, until: deadline) -> unit else Timeout uses wait event;
+pub fn atomic.wait_while(self: &Self, value: T, until: deadline) else Timeout uses wait event;
 pub fn atomic.wake(self: &Self, count: usize) costs 32 + 160 * count;
 // std/atomics.gab
 /// Orders the accesses around it. Not on an accelerator, where an atomic or a barrier says whose are meant
@@ -2180,7 +2182,7 @@ pub fn published.get(self: &Self, r: &readers.section) -> &T from r else Empty;
 pub fn published.exchange(self: &Self, w: &mut writer[W], value: own[T]) -> optional[retired[T]];
 /// Puts what this cell holds into the cell `F(&*value)`, and then `value` into this one, so readers see the old way or
 /// the new one. Fails if the cell of `value` is not empty.
-pub fn published.insert[F: function](self: &Self, w: &mut writer[W], value: own[T]) -> unit else Rejected[own[T]];
+pub fn published.insert[F: function](self: &Self, w: &mut writer[W], value: own[T]) else Rejected[own[T]];
 /// Takes the object out and puts what the cell `F(&object)` holds in its place, so readers inside find a way on. The
 /// cell of the object is empty as soon as `reclaim` gives it back.
 pub fn published.unlink[F: function](self: &Self, w: &mut writer[W]) -> retired[T] else Empty;
@@ -2201,8 +2203,8 @@ pub fn retired.reclaim(self: Self) -> own[T] uses wait;
 ```gabbro
 // std/queue.gab
 pub fn fifo.new() -> Self;
-pub fn fifo.try_push(self: &Self, value: T) -> unit else Rejected[T];
-pub fn fifo.push(self: &Self, value: T, until: deadline) -> unit else Rejected[T] uses wait event;
+pub fn fifo.try_push(self: &Self, value: T) else Rejected[T];
+pub fn fifo.push(self: &Self, value: T, until: deadline) else Rejected[T] uses wait event;
 pub fn fifo.try_pop(self: &Self) -> T else Empty;
 pub fn fifo.pop(self: &Self, until: deadline) -> T else Timeout uses wait event;
 ```
@@ -2226,7 +2228,7 @@ use std.queue, std.queue.chain;
 
 static faults: chain[u32] = chain.new();
 
-fn report(number: u32) -> unit else Rejected[u32] { faults.push(queue.link(number)?); }
+fn report(number: u32) else Rejected[u32] { faults.push(queue.link(number)?); }
 
 fn sum_of_faults() -> u64 {
     let mut sum: u64 = 0;
@@ -2249,7 +2251,7 @@ stack of its own, whose oldest elements it moves into a ring, and all others tak
 pub fn stealing.new() -> Self;
 /// The near end, for one context at a time.
 @guard pub fn stealing.near(self: &Self) -> &mut near_end[T, N] from self else Busy;
-pub fn near_end.push(self: &mut Self, value: T) -> unit else Rejected[T];
+pub fn near_end.push(self: &mut Self, value: T) else Rejected[T];
 pub fn near_end.pop(self: &mut Self) -> optional[T];
 pub fn stealing.steal(self: &Self) -> optional[T];
 ```
@@ -2563,7 +2565,7 @@ pub record Refused { pub cause: u32; }
 pub fn value(name: &[]u8) -> u32;
 /// Somebody asked the program to end. The second one waits for that.
 pub fn asked_to_stop() -> bool uses ask host.system;
-pub fn wait_for_stop(until: deadline) -> unit else Timeout uses wait event;
+pub fn wait_for_stop(until: deadline) else Timeout uses wait event;
 /// The number of arguments, one of them, and a variable of the environment.
 pub fn handoff.count(self: &handoff) -> usize;
 pub fn handoff.argument(self: &handoff, i: usize) -> &[]u8 from self requires i < self.count();
@@ -2770,7 +2772,7 @@ use std.crypto;
 
 declare tag_fits: reveal(from_level: .secret, by: accept, times: 1 << 40);
 
-fn accept(mine: &[16]secret[u8], theirs: &[16]u8) -> unit else crypto.Forged {
+fn accept(mine: &[16]secret[u8], theirs: &[16]u8) else crypto.Forged {
     let fits = tag_fits.open(*mine == *theirs) else { return else crypto.Forged(); }
     if !fits { return else crypto.Forged(); }
 }
@@ -2935,17 +2937,17 @@ implement Sealing for ChaCha20Poly1305 {
 pub fn key.wrap(self: &key[.wrap], other: &Self) -> [40]u8;
 @fresh pub fn key.unwrap(self: &key[.wrap], bytes: &[40]u8) -> Self else Forged;
 @constant_time pub fn key.tag(self: &key[.authenticate], context: tag_context_name, data: &[]u8) -> [16]u8;
-pub fn key.verify(self: &key[.authenticate], context: tag_context_name, data: &[]u8, tag: &[16]u8) -> unit else Forged;
+pub fn key.verify(self: &key[.authenticate], context: tag_context_name, data: &[]u8, tag: &[16]u8) else Forged;
 @constant_time pub fn key.sign(self: &key[.sign], context: tag_context_name, data: &[]u8) -> [64]u8;
 pub fn key.public(self: &key[.sign]) -> [32]u8;
 /// The same for a context with `raw: true`.
 @constant_time pub fn key.tag_raw(self: &key[.authenticate_raw], context: tag_context_name, data: &[]u8) -> [32]u8;
 /// `tag` is the first bytes of it, as many as the protocol sends.
-pub fn key.verify_raw(self: &key[.authenticate_raw], context: tag_context_name, data: &[]u8, tag: &[]u8) -> unit
+pub fn key.verify_raw(self: &key[.authenticate_raw], context: tag_context_name, data: &[]u8, tag: &[]u8)
     else Forged requires tag.len >= 16 && tag.len <= 32;
 @constant_time pub fn key.sign_raw(self: &key[.sign_raw], context: tag_context_name, data: &[]u8) -> [64]u8;
 pub fn key.public_raw(self: &key[.sign_raw]) -> [32]u8;
-pub fn verify_signature(public: &[32]u8, context: tag_context_name, data: &[]u8, signature: &[64]u8) -> unit
+pub fn verify_signature(public: &[32]u8, context: tag_context_name, data: &[]u8, signature: &[64]u8)
     else Forged;
 @constant_time pub fn hash(data: &[]u8) -> [32]u8;
 @fresh pub fn sector_key.generate() -> Self uses random;
@@ -2966,7 +2968,7 @@ pub fn sealer.seal(self: &mut Self, data: &[]u8, text: &[]secret[u8], sealed: &o
     -> (number: u64, tag: [A.TAG]u8) else Exhausted requires text.len == sealed.len && text.len <= A.LONGEST;
 /// Before the tag is verified nothing of the text is visible.
 pub fn opener.open(self: &Self, nonce: &[A.NONCE]u8, data: &[]u8, sealed: &[]u8, tag: &[A.TAG]u8,
-    text: &out []secret[u8]) -> unit else Forged requires text.len == sealed.len && text.len <= A.LONGEST;
+    text: &out []secret[u8]) else Forged requires text.len == sealed.len && text.len <= A.LONGEST;
 /// A secret half and a public one.
 @fresh pub fn exchange_begin[P: party]() -> (mine: exchange, public: [32]u8) uses random;
 /// Forged for a half that makes the common value zero.
@@ -3027,7 +3029,7 @@ pub fn public[T: integer]() -> T uses random;
 // std/attest.gab
 /// States which image runs; `verify` checks the proof of another machine, `extend` records a stage of the start.
 pub fn quote(challenge: &[32]u8, until: deadline) -> proof else Unsupported uses wait event costs 3_200_000;
-pub fn verify(p: &proof, expected: &[32]u8, challenge: &[32]u8) -> unit else crypto.Forged costs 3_200_000;
+pub fn verify(p: &proof, expected: &[32]u8, challenge: &[32]u8) else crypto.Forged costs 3_200_000;
 pub fn extend(measurement: &[32]u8) uses machine;
 ```
 
@@ -3268,7 +3270,7 @@ pub fn load_at[T: number, N: usize](xs: &[]T, index: vec[u32, N]) -> vec[T, N] e
 pub fn load_some_at[T: number, N: usize](xs: &[]T, index: vec[u32, N], m: mask[N], other: vec[T, N])
     -> vec[T, N] else Outside costs 32 * N;
 /// Stores nothing if one index is outside; of equal indices the highest lane wins.
-pub fn store_at[T: number, N: usize](xs: &mut []T, index: vec[u32, N], value: vec[T, N]) -> unit else Outside
+pub fn store_at[T: number, N: usize](xs: &mut []T, index: vec[u32, N], value: vec[T, N]) else Outside
     costs 16 * N;
 ```
 
@@ -3316,9 +3318,9 @@ There is no format string: a line is a few appends, and each value has the type 
 | `hash(bytes: &[]u8, seed: u64) -> u64` | SipHash-2-4 with `seed` as both halves of the key | 2400 + 64 * bytes.len |
 | `read_integer[I: integer](bytes: &[]u8) -> I else Malformed` | the decimal number that all of `bytes` write | 200 * bytes.len |
 | `read_float[F: floating](bytes: &[]u8) -> F else Malformed` | the same for a decimal fraction, rounded to nearest | unbounded |
-| `append_integer[I: integer](target: &mut list.List[u8], value: I) -> unit else OutOfMemory uses allocate`, `append_hexadecimal` | `value` in decimal digits; in hexadecimal ones, all of them | 8000 + 32 * target.len |
+| `append_integer[I: integer](target: &mut list.List[u8], value: I) else OutOfMemory uses allocate`, `append_hexadecimal` | `value` in decimal digits; in hexadecimal ones, all of them | 8000 + 32 * target.len |
 | `hexadecimal(value: u64) -> [16]u8` | the 16 hexadecimal digits of `value` | 400 |
-| `append_float[F: floating](target: &mut list.List[u8], value: F) -> unit else OutOfMemory uses allocate` | the shortest decimal fraction that `read_float` turns into `value` | unbounded |
+| `append_float[F: floating](target: &mut list.List[u8], value: F) else OutOfMemory uses allocate` | the shortest decimal fraction that `read_float` turns into `value` | unbounded |
 
 **`std.cipher`.** The steps of FIPS 197, 180-4 and 202 in the names used there, in constant time.
 
@@ -3366,23 +3368,23 @@ pub fn File.read(self: &mut File, target: &mut List[u8]) -> usize else FileError
 pub fn File.read_secret(self: &mut File, target: &mut List[secret[u8]]) -> usize else FileError;
 /// The next line without its end; false at the end of the file.
 pub fn File.read_line(self: &mut File, line: &mut List[u8], most: usize) -> bool else FileError;
-pub fn File.write(self: &mut File, bytes: &[]u8) -> unit else FileError;
-pub fn File.flush(self: &mut File) -> unit else FileError;
+pub fn File.write(self: &mut File, bytes: &[]u8) else FileError;
+pub fn File.flush(self: &mut File) else FileError;
 /// Returns when what was written would survive a loss of power, as far as the system and the disk keep their word.
-pub fn File.sync(self: &mut File) -> unit else FileError;
+pub fn File.sync(self: &mut File) else FileError;
 pub fn File.size(self: &File) -> u64 else FileError;
 /// The next byte that is read or written is `place`, counted from the start.
-pub fn File.seek(self: &mut File, place: u64) -> unit else FileError requires place < 1 << 63;
+pub fn File.seek(self: &mut File, place: u64) else FileError requires place < 1 << 63;
 /// Ends the file whatever happens; the error is that of the last bytes in the buffer.
-pub fn File.finish(self: File) -> unit else FileError;  // After the last byte of the buffer went to the system
+pub fn File.finish(self: File) else FileError;  // After the last byte of the buffer went to the system
 pub fn File.close(self: File);  // Without a word about bytes that still wait: they are lost
 /// A message for whoever runs the program, at once, to the standard output or to that for errors. What the system does
 /// not take is lost. Output that counts goes to `File.output()`.
 pub fn print(bytes: &[]u8);  // also: print_error
-pub fn remove(name: &[]u8) -> unit else FileError;  // also: create_folder, remove_folder
-pub fn rename(old: &[]u8, new: &[]u8) -> unit else FileError;  // `new` replaces a file of that name in one step
+pub fn remove(name: &[]u8) else FileError;  // also: create_folder, remove_folder
+pub fn rename(old: &[]u8, new: &[]u8) else FileError;  // `new` replaces a file of that name in one step
 /// The names in a folder, each with a zero behind it.
-pub fn names_in(folder: &[]u8, target: &mut List[u8]) -> unit else FileError;
+pub fn names_in(folder: &[]u8, target: &mut List[u8]) else FileError;
 // linux/sockets.gab, signatures
 pub union SocketError { timeout(Timeout); closed; refused; unreachable; in_use; not_allowed; too_long;
     no_memory(OutOfMemory); other(host.Refused); }
@@ -3398,17 +3400,17 @@ pub fn Listener.close(self: Listener);  // also: Connection.close, Packets.close
 pub fn Connection.open(address: Address, until: deadline) -> Connection else SocketError;
 /// How many bytes came, at least one; 0 is the end.
 pub fn Connection.read(self: &mut Connection, target: &mut List[u8], until: deadline) -> usize else SocketError;
-pub fn Connection.read_exactly(self: &mut Connection, target: &mut []u8, until: deadline) -> unit else SocketError;
+pub fn Connection.read_exactly(self: &mut Connection, target: &mut []u8, until: deadline) else SocketError;
 pub fn Connection.read_line(self: &mut Connection, line: &mut List[u8], most: usize, until: deadline)
-    -> unit else SocketError;
+    else SocketError;
 /// Returns when the system has taken all bytes; whether they arrive only an answer of the other side tells.
-pub fn Connection.write(self: &mut Connection, bytes: &[]u8, until: deadline) -> unit else SocketError;
+pub fn Connection.write(self: &mut Connection, bytes: &[]u8, until: deadline) else SocketError;
 pub fn Connection.finish(self: &mut Connection);  // Nothing more comes from here; reading goes on
 /// Two halves, so that one context reads while another one writes; the first cannot write, the second not read.
 pub fn Connection.split(self: Connection) -> (reader: Connection, writer: Connection) else Rejected[Connection];
 /// Single messages of at most `LONGEST` bytes, which may be lost, doubled or overtaken.
 pub fn Packets.open(address: Address) -> Packets else SocketError;
-pub fn Packets.send(self: &mut Packets, to: Address, bytes: &[]u8) -> unit else SocketError;  // Does not wait
+pub fn Packets.send(self: &mut Packets, to: Address, bytes: &[]u8) else SocketError;  // Does not wait
 /// Tells who sent the message, as far as the network can be believed.
 pub fn Packets.receive(self: &mut Packets, target: &mut []u8, until: deadline)
     -> (length: usize, from: Address) else SocketError;
@@ -3631,7 +3633,7 @@ pub fn space.refresh(self: &space) uses wait processors costs 1600 + 400 * cpu.c
 @guard pub fn space.tables(self: &space) -> &mut translation.table from self uses wait;
 /// Ends an owner; the last one only when no loan, entry, `stale` or device needs the space, and no processor has it
 /// activated or runs a program in it.
-@ends pub fn space.free(self: own[space]) -> unit else Rejected[own[space]] costs 2400;
+@ends pub fn space.free(self: own[space]) else Rejected[own[space]] costs 2400;
 // std/translation.gab
 pub record NoTable;
 pub union state { empty; leaving; lent; reserved; branch; leaf(allowed: right, usage: usage); }
@@ -3770,8 +3772,8 @@ pub fn fault.register(self: &fault, r: register) -> u64;
 // std/interrupts.gab
 pub interface Controller {
     fn lines(self: &Self) -> u32;
-    fn prepare(self: &mut Self) -> unit else drivers.NotReady;
-    fn prepare_processor(self: &Self, processor: usize, q: &cpu.quiet) -> unit else drivers.NotReady
+    fn prepare(self: &mut Self) else drivers.NotReady;
+    fn prepare_processor(self: &Self, processor: usize, q: &cpu.quiet) else drivers.NotReady
         requires processor < cpu.most;
     fn enable(self: &Self, line: u32) requires line < self.lines() uses of Self;
     fn disable(self: &Self, line: u32) requires line < self.lines() uses of Self;
@@ -3789,15 +3791,15 @@ pub fn route(line: interrupt_name, processor: usize) requires processor < cpu.co
 pub fn call(cpus: cpu.cpu_set) uses machine;  // Raises the line `.call` on other processors
 /// The line `.unmaskable`, also where interrupts are off. Unsupported where the controller has none, as a `.driver`, or
 /// the program no entry for it.
-pub fn call_unmaskable(cpus: cpu.cpu_set) -> unit else Unsupported uses machine;
+pub fn call_unmaskable(cpus: cpu.cpu_set) else Unsupported uses machine;
 pub record NoLine;
 /// A line that firmware tables name at run time.
 @fresh pub fn line_of(w: &mut own[boot.window], number: u32) -> own[line] else NoLine;
 pub fn line.enable(self: &line) uses machine;  // also: disable
 pub fn line.route(self: &line, processor: usize) requires processor < cpu.count() uses machine;
-pub fn line.wait(self: &line, until: deadline) -> unit else Timeout uses wait event;
+pub fn line.wait(self: &line, until: deadline) else Timeout uses wait event;
 @ends pub fn line.release(self: own[line]);
-pub fn bind[L: register_layout](m: messages_name, d: &device[L]) -> unit else Unsupported needs .interrupt_messages;
+pub fn bind[L: register_layout](m: messages_name, d: &device[L]) else Unsupported needs .interrupt_messages;
 pub fn messages.target(self: &messages, index: usize, cpu: usize) -> message_target;
 ```
 
@@ -3848,7 +3850,7 @@ pub fn cpu_set.plus(self: cpu_set, processor: usize) -> cpu_set requires process
 pub fn cpu_set.has(self: &cpu_set, processor: usize) -> bool;
 /// Runs `on arrival(.processor)` on processor `n`; Unsupported too for one that runs. `stop` ends this processor, from
 /// any code; what it holds stays held.
-pub fn start(n: usize) -> unit else Unsupported requires n < count() uses machine costs 4000;
+pub fn start(n: usize) else Unsupported requires n < count() uses machine costs 4000;
 pub fn stop() -> never uses switch;
 pub fn stopped(n: usize) -> bool uses machine;
 pub fn idle(q: &mut quiet, depth: u8) uses wait event;  // May lose state of the processor, which the operation restores
@@ -3863,7 +3865,7 @@ pub fn zero_lines(x: &out []u8) costs 16 * x.len;
 pub fn set(q: &cpu.quiet, at: deadline) uses machine;  // The next interrupt `.timer` of this processor
 pub fn clear(q: &cpu.quiet) uses machine;
 pub interface Driver {
-    fn prepare_processor(self: &Self, processor: usize, q: &cpu.quiet) -> unit else drivers.NotReady
+    fn prepare_processor(self: &Self, processor: usize, q: &cpu.quiet) else drivers.NotReady
         requires processor < cpu.most;
     fn rate(self: &Self) -> u64;
     fn steps(self: &Self, q: &cpu.quiet) -> u64;
@@ -3872,7 +3874,7 @@ pub interface Driver {
 }
 // std/power.gab
 /// Continues in `F` after waking; then every device is in the state `reset`.
-pub fn suspend[F: later](q: &mut cpu.quiet) -> unit else Failed uses wait event, of F costs 400_000;
+pub fn suspend[F: later](q: &mut cpu.quiet) else Failed uses wait event, of F costs 400_000;
 pub fn off() -> never uses machine;  // also: restart
 ```
 
@@ -3953,7 +3955,7 @@ fn steer() -> never {
     loop { time.sleep_until(time.within(time.milliseconds(2))); }
 }
 
-fn begin_to_steer(stack: own[pages], q: &mut cpu.quiet) -> unit else Failed {
+fn begin_to_steer(stack: own[pages], q: &mut cpu.quiet) else Failed {
     defer else { stack.free(); }
     let mut thread = steer.prepare(stack: stack)?;
     thread.set_priority(200);
@@ -4076,20 +4078,20 @@ pub fn state.accept(self: &mut state, target: interrupts.message_target) needs .
 pub fn state.constant_time(self: &mut state, on: bool);  // While it is on the program runs in the mode of section 13.1
 /// `set` fails for a register that would change the rights of the kernel.
 pub fn state.get(self: &state, r: cpu.register) -> u64 else Unsupported;
-pub fn state.set(self: &mut state, r: cpu.register, value: u64) -> unit else Unsupported;
+pub fn state.set(self: &mut state, r: cpu.register, value: u64) else Unsupported;
 pub fn state.get_vectors(self: &state, target: &out [cpu.vector_state_bytes]u8) costs 16 * cpu.vector_state_bytes;
-pub fn state.set_vectors(self: &mut state, source: &[cpu.vector_state_bytes]u8) -> unit else Malformed
+pub fn state.set_vectors(self: &mut state, source: &[cpu.vector_state_bytes]u8) else Malformed
     costs 16 * cpu.vector_state_bytes;
 pub fn run(s: &mut state, memory: &space) -> exit uses wait event costs 800 + 8 * cpu.vector_state_bytes;
 /// Runs one instruction; `.interrupted` where nothing else ended it.
 pub fn step(s: &mut state, memory: &space) -> exit uses wait event costs 800 + 8 * cpu.vector_state_bytes;
 /// Copies a layout, an array or a slice.
-pub fn copy_in[T: wire](memory: &space, a: u64, target: &out T) -> unit else Fault costs 160 + 16 * size_of::[T]();
-pub fn copy_out[T: wire](memory: &space, a: u64, source: &T) -> unit else Fault costs 160 + 16 * size_of::[T]();
+pub fn copy_in[T: wire](memory: &space, a: u64, target: &out T) else Fault costs 160 + 16 * size_of::[T]();
+pub fn copy_out[T: wire](memory: &space, a: u64, source: &T) else Fault costs 160 + 16 * size_of::[T]();
 /// One word of memory shared with the program, indivisibly; with `compare_exchange` for locks that sleep in the kernel.
 /// If the program writes parts of it at another width, any value may be found.
 pub fn load[T: atomic_word](memory: &space, a: u64, o: order) -> T else Fault;
-pub fn compare_exchange[T: atomic_word](memory: &space, a: u64, expected: T, value: T, o: order) -> unit
+pub fn compare_exchange[T: atomic_word](memory: &space, a: u64, expected: T, value: T, o: order)
     else Exchange[T];
 ```
 
@@ -4348,7 +4350,7 @@ pub fn register.submit(self: &register[T, .answered], value: T) -> bool needs .a
 pub fn register.change(self: &mut register[T, .read_write], fields: fields_of[T]);
 // std/drivers.gab
 pub record NotReady;
-pub interface Prepared { fn prepare(self: &mut Self) -> unit else NotReady; }
+pub interface Prepared { fn prepare(self: &mut Self) else NotReady; }
 // std/window.gab
 pub record NotOwned; pub record Unconfined;
 /// Cuts a device out of a window that the program holds.
@@ -4369,7 +4371,7 @@ pub fn at(w: &boot.window, i: usize) -> Found requires i < count(w);
 /// Every loan to the device was taken back, and it may begin no transfer any more.
 pub fn device.close(self: own[Self]) -> own[boot.window];  // also: region.close
 /// Fails for a device `.none`, and for one found at run time that no unit stands before.
-pub fn device.enable_transfers(self: &Self) -> unit else Unconfined;
+pub fn device.enable_transfers(self: &Self) else Unconfined;
 ```
 
 ### 17.2 Memory for devices
@@ -4506,7 +4508,7 @@ pub fn Card.open(w: &mut own[boot.window], found: &bus.Found, memory: own[pages]
     return Card(registers: card, memory: loan);
 }
 
-pub fn Card.read(self: &mut Card, number: u31, target: &mut [512]u8) -> unit else Failed
+pub fn Card.read(self: &mut Card, number: u31, target: &mut [512]u8) else Failed
     uses read answers, wait event, machine
 {
     let until = time.within(time.seconds(1));
@@ -4612,8 +4614,8 @@ pub fn access.processor(self: &mut access) -> &mut processor from self;
 @ends pub fn access.complete_call(self: access, results: [4]u64);
 /// Repeats the instruction after the host has mapped the place; `reject` raises the fault of the guest's hardware.
 @ends pub fn access.retry(self: access);  // also: reject
-pub fn copy_in[T: wire](m: &machine, a: u64, target: &out T) -> unit else user.Fault costs 160 + 16 * size_of::[T]();
-pub fn copy_out[T: wire](m: &machine, a: u64, source: &T) -> unit else user.Fault costs 160 + 16 * size_of::[T]();
+pub fn copy_in[T: wire](m: &machine, a: u64, target: &out T) else user.Fault costs 160 + 16 * size_of::[T]();
+pub fn copy_out[T: wire](m: &machine, a: u64, source: &T) else user.Fault costs 160 + 16 * size_of::[T]();
 ```
 
 ### 18.2 Monitor
@@ -4856,7 +4858,7 @@ pub union lane_scope { subgroup; group; grid; }
 @field pub fn group_id.size(self: &group_id) -> usize ensures result > 0;
 @field pub fn group_id.present(self: &group_id) -> usize ensures result > 0 && result <= self.size;
 pub fn group_id.barrier(self: &group_id) requires together(.group);
-pub fn grid_id.barrier(self: &grid_id) -> unit else Unsupported requires together(.grid) needs .cooperative_grid;
+pub fn grid_id.barrier(self: &grid_id) else Unsupported requires together(.grid) needs .cooperative_grid;
 pub fn group_id.memory[T: zeroable, N: usize](self: &group_id) -> group_memory[T, N] from self
     ensures uniform(result, .group);
 /// The elements from group.index * group.size on, group.present of them, as far as xs has them.
@@ -4951,7 +4953,7 @@ pub fn subgroup_id.rotate[T: plain](self: &subgroup_id, x: T, by: usize) -> T re
 ```gabbro
 // compute/scaled.gab, excerpt
 fn run_on_device(queue: &mut accelerator.queue[board.gpu], x: &lent[[]f32, board.gpu, .read],
-        y: &mut lent[[]f32, board.gpu, .read_write]) -> unit else Failed
+        y: &mut lent[[]f32, board.gpu, .read_write]) else Failed
     requires x.len == y.len
 {
     let ticket = add_scaled.dispatch(queue, a: 2.0, x: x, y: y)?;
@@ -5027,7 +5029,7 @@ pub fn has[D: device_name](index: usize, c: target.capability) -> bool requires 
 @field pub fn queue.device(self: &Self) -> usize;
 pub fn lent.serves(self: &Self, device: usize) -> bool;
 /// Stops and clears the device and ends the quarantine of its memory; work on its way has failed, as `wait` tells.
-pub fn queue.reset(self: &mut Self, until: deadline) -> unit else Failed uses wait event costs 40000;
+pub fn queue.reset(self: &mut Self, until: deadline) else Failed uses wait event costs 40000;
 @fresh pub fn queue.allocate_slice[T: zeroable](self: &Self, count: usize) -> lent[[]T, D, .read_write] else OutOfMemory
         ensures result.len == count && result.serves(self.device) uses allocate;
 @fresh pub fn queue.allocate_view[T: zeroable, R: usize](self: &Self, extents: [R]usize)
@@ -5163,7 +5165,7 @@ pub fn clear[F: pixel_format](target: &mut image[F, 2], value: [4]f32) on batch;
     -> vec[f32, 4];
 pub fn image.load(self: &Self, at: [R]usize) -> texel[F] else Outside;
 /// Not for `d16`, `d32`, `rgba8_srgb` and the formats in blocks, `bc1` to `astc_4x4` [`capability-missing`].
-pub fn image.store(self: &mut Self, at: [R]usize, value: texel[F]) -> unit else Outside;
+pub fn image.store(self: &mut Self, at: [R]usize, value: texel[F]) else Outside;
 pub fn image.fetch_add(self: &image[.r32_uint, R], at: [R]usize, value: u32, o: order) -> u32 else Outside;
 ```
 
@@ -6429,7 +6431,7 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `read-before-write` | a place read before it was written | write it on every way before |
 | `size-unknown` | a vector of native length in a record, array, layout or static | a fixed length, `vec[T, 16]` |
 | `large-copy` | an implicit copy of more than 64 bytes | a borrow, or `.copy()` |
-| `result-unused` | a call without effects whose result is not used, or another expression that stands as a statement | use the result, or `let _ =` |
+| `result-unused` | a call without effects whose result is not used, another expression that stands as a statement, or `-> unit` in a header | use the result, or `let _ =`; leave `-> unit` out |
 | `match-incomplete` | a `match` that omits a case | the cases listed, or `_` |
 | `match-overlap` | a case or value matched twice, or a `_` for which nothing is left | remove one |
 | `layout-overlap` | two fields that share bits | other places, or `@bank` for registers chosen by a mode |

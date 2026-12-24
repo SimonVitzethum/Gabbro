@@ -42,7 +42,7 @@ fn serve(store: &Store) on worker(domain: app, count: WORKERS, endless: true) {
     listener.close();
 }
 
-fn talk(connection: &mut Connection, store: &Store) -> unit else Failed {
+fn talk(connection: &mut Connection, store: &Store) else Failed {
     let mut line = List.create::[u8](LINE)?;
     defer { line.free(); }
     let mut reply = List.create::[u8](LINE)?;
@@ -57,7 +57,7 @@ fn talk(connection: &mut Connection, store: &Store) -> unit else Failed {
 }
 
 /// Appends the answer to `request` to `reply`.
-fn answer(request: &[]u8, store: &Store, reply: &mut List[u8]) -> unit else OutOfMemory {
+fn answer(request: &[]u8, store: &Store, reply: &mut List[u8]) else OutOfMemory {
     let (verb, rest) = text.field(request, separator: ' ');
     let (name, value) = text.field(rest, separator: ' ');
     let key = Short.of::[32](name) else { return reply.append("name too long\n")?; }

@@ -22,7 +22,7 @@ fn main(handoff: host.handoff) on start(domain: app) {
     report(handoff.argument(1)) else { files.print_error("this did not work\n"); }
 }
 
-fn report(name: &[]u8) -> unit else Failed {
+fn report(name: &[]u8) else Failed {
     let mut counts = Map.create::[Word, u64](1024, random.public())?;
     defer { counts.free(); }
     count_file(name, &mut counts)?;
@@ -37,7 +37,7 @@ fn report(name: &[]u8) -> unit else Failed {
     for entry in &order.items()[0 ..< order.len.min(SHOWN)] { print_entry(entry, &mut line)?; }
 }
 
-fn print_entry(entry: &Entry, line: &mut List[u8]) -> unit else OutOfMemory {
+fn print_entry(entry: &Entry, line: &mut List[u8]) else OutOfMemory {
     line.clear();
     text.append_integer(line, entry.count)?;
     line.append(" ")?;
@@ -49,7 +49,7 @@ fn print_entry(entry: &Entry, line: &mut List[u8]) -> unit else OutOfMemory {
 fn more_frequent(a: &Entry, b: &Entry) -> bool { return a.count > b.count; }
 
 /// Words end at a space or a line end; one of more than 32 bytes is not counted.
-fn count_file(name: &[]u8, counts: &mut Map[Word, u64]) -> unit else Failed {
+fn count_file(name: &[]u8, counts: &mut Map[Word, u64]) else Failed {
     let mut file = File.open(name, .read)?;
     defer { file.close(); }
     let mut bytes = List.create::[u8](4096)?;
@@ -64,7 +64,7 @@ fn count_file(name: &[]u8, counts: &mut Map[Word, u64]) -> unit else Failed {
     }
 }
 
-fn count_word(part: &[]u8, counts: &mut Map[Word, u64]) -> unit else Failed {
+fn count_word(part: &[]u8, counts: &mut Map[Word, u64]) else Failed {
     if part.len == 0 { return; }
     let word = Short.of::[32](part) else { return; }
     let slot = counts.get_mut(&word) else {

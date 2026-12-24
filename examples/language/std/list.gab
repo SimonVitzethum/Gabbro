@@ -35,7 +35,7 @@ pub fn List.items_mut(self: &mut Self) -> &mut []T from self
     return self.values.filled_mut();
 }
 
-pub fn List.push(self: &mut Self, value: T) -> unit else Rejected[T]
+pub fn List.push(self: &mut Self, value: T) else Rejected[T]
     ensures self.len == old(self.len) + 1
     ensures else self.len == old(self.len)
     uses allocate
@@ -46,7 +46,7 @@ pub fn List.push(self: &mut Self, value: T) -> unit else Rejected[T]
     self.used += 1;
 }
 
-pub fn List.append[T: small](self: &mut Self, source: &[]T) -> unit else OutOfMemory
+pub fn List.append[T: small](self: &mut Self, source: &[]T) else OutOfMemory
     ensures self.len == old(self.len) + source.len
     ensures else self.len == old(self.len)
     uses allocate
@@ -90,7 +90,7 @@ pub fn List.clear[T: plain](self: &mut Self)
 }
 
 /// Makes room for `more` values.
-pub fn List.reserve(self: &mut Self, more: usize) -> unit else OutOfMemory
+pub fn List.reserve(self: &mut Self, more: usize) else OutOfMemory
     ensures self.len == old(self.len) && more <= self.values.len - self.used
     ensures else self.len == old(self.len)
     uses allocate

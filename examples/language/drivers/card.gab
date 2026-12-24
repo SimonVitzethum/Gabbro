@@ -40,7 +40,7 @@ pub fn find(w: &boot.window) -> optional[bus.Found] {
 }
 
 /// Its message gets a line of the program, and it may begin transfers.
-fn prepare(card: &device[Registers]) -> unit else Failed {
+fn prepare(card: &device[Registers]) else Failed {
     interrupts.bind(card_messages, card)?;
     card.enable_transfers()?;
 }
@@ -55,7 +55,7 @@ pub fn Card.open(w: &mut own[boot.window], found: &bus.Found, memory: own[pages]
     return Card(registers: card, memory: loan);
 }
 
-pub fn Card.read(self: &mut Card, number: u31, target: &mut [512]u8) -> unit else Failed
+pub fn Card.read(self: &mut Card, number: u31, target: &mut [512]u8) else Failed
     uses read answers, wait event, machine
 {
     let until = time.within(time.seconds(1));

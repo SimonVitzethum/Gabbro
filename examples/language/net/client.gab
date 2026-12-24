@@ -26,7 +26,7 @@ fn main() on start(domain: vault) {
     greet() else { files.print_error("no server that can be trusted\n"); }
 }
 
-fn greet() -> unit else Failed {
+fn greet() else Failed {
     let until = time.within(time.seconds(10));
     let mut connection = Connection.open(Address(host: sockets.HERE, port: 7002), until: until)?;
     defer { connection.close(); }

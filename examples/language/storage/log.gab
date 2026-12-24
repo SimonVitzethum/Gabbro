@@ -12,9 +12,9 @@ pub const DATA: usize = 4016;
 
 /// A disk or a file. `flush` returns when everything written before it is kept.
 pub interface Blocks {
-    fn read(self: &mut Self, block: u64, target: &out [4096]u8) -> unit else Failed uses of Self;
-    fn write(self: &mut Self, block: u64, source: &[4096]u8) -> unit else Failed uses of Self;
-    fn flush(self: &mut Self) -> unit else Failed uses of Self;
+    fn read(self: &mut Self, block: u64, target: &out [4096]u8) else Failed uses of Self;
+    fn write(self: &mut Self, block: u64, source: &[4096]u8) else Failed uses of Self;
+    fn flush(self: &mut Self) else Failed uses of Self;
 }
 
 pub union LogError { full; disk(Failed); }

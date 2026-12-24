@@ -24,7 +24,7 @@ pub record Pl011 {
 }
 
 implement drivers.Prepared for Pl011 {
-    fn prepare(self: &mut Self) -> unit else drivers.NotReady {
+    fn prepare(self: &mut Self) else drivers.NotReady {
         self.uart.control.write(0);
         self.uart.divisor.write(self.divisor / 64);
         self.uart.fraction.write(self.divisor % 64);
