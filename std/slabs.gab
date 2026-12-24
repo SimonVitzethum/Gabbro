@@ -35,7 +35,11 @@ record Shelf {
 
 pub record Slabs { shelves: [SHELVES]Shelf; }
 
-pub static blocks: Slabs = Slabs(shelves: [Shelf(lists: locked.new(Lists(first: [.none; CLASSES]))); SHELVES]);
+pub fn Slabs.empty() -> Self {
+    return Slabs(shelves: [Shelf(lists: locked.new(Lists(first: [.none; CLASSES]))); SHELVES]);
+}
+
+pub static blocks: Slabs = Slabs.empty();
 
 fn fits(list: &optional[own[FreeBlock, .block]], size: usize) -> bool {
     let .some(b) = list else { return true; }
@@ -75,7 +79,7 @@ implement memory.Provider for Slabs {
         for k in 0 ..< SHELVES {
             with l = self.shelves[(near + k) % SHELVES].lists.lock() {
                 if let .some(node) = l.first[class].take() {
-                    let (value, run) = node.take_apart();
+                    let (value, rest: run) = node.take_apart();
                     l.first[class] = value.next;
                     return cut(l, run, class);
                 }
@@ -97,7 +101,7 @@ fn cut(l: &mut Lists, run: own[block], class: usize) -> own[block]
     ensures result.size == size_of_class(class) && result.unit == size_of_class(class)
 {
     if run.size == size_of_class(class) { return run; }
-    let (piece, more) = run.split(size_of_class(class));
+    let (left: piece, right: more) = run.split(size_of_class(class));
     push(l, more, class);
     return piece;
 }

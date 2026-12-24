@@ -30,7 +30,7 @@ pub fn Handshake.begin(mine: key[.exchange], theirs: &[32]u8, hello: &[32]u8) ->
     let mut agreed = mine.finish(theirs, salt: &first, before: "", behind: "")?;
     defer agreed.free();
     let next = agreed.derive("derived", &nothing)?;
-    let (mine_now, theirs_now) = hello_keys.directions(&mut agreed, hello) else {
+    let (mine: mine_now, theirs: theirs_now) = hello_keys.directions(&mut agreed, hello) else {
         next.free();
         return else Failed();
     }

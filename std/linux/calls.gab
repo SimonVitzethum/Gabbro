@@ -7,6 +7,9 @@ type MakeCall = fn(folder: i32, name: &pages, mode: u32) -> u32 else host.Refuse
 type RenameCall = fn(from: i32, name: &pages, to: i32, target: &pages, flags: u32) -> u32 else host.Refused;
 type StateCall = fn(file: u32, name: &pages, flags: u32, mask: u32, state: &mut pages) -> u32 else host.Refused;
 type FileCall = fn(file: u32) -> u32 else host.Refused;
+type PipeCall = fn(ends: &mut pages, flags: u32) -> u32 else host.Refused;
+type EndingCall = fn(program: u32, answer: &mut pages) -> u32 else host.Refused;
+type StopCall = fn(program: u32, signal: u32) -> u32 else host.Refused;
 type PlaceCall = fn(file: u32, offset: i64, from: u32) -> u64 else host.Refused;
 type ReadCall = fn(file: u32, data: &mut pages, count: usize) -> usize else host.Refused;
 type WriteCall = fn(file: u32, data: &pages, count: usize) -> usize else host.Refused;
@@ -28,6 +31,11 @@ pub declare write: outside_call[WriteCall](name: "write") to host.system;
 pub declare open: outside_call[NameCall](name: "openat") to host.system;
 pub declare close: outside_call[FileCall](name: "close") to host.system;
 pub declare twin: outside_call[FileCall](name: "dup") to host.system;
+pub declare pipe: outside_call[PipeCall](name: "pipe2") to host.system;
+pub declare ending: outside_call[EndingCall](name: "waitid") to host.system;
+/// Tells of an end and leaves it to be taken; all zero while there is none.
+pub declare look_at_end: outside_call[EndingCall](name: "waitid_look") to host.system;
+pub declare signal: outside_call[StopCall](name: "pidfd_send_signal") to host.system;
 pub declare seek: outside_call[PlaceCall](name: "lseek") to host.system;
 pub declare sync: outside_call[FileCall](name: "fsync") to host.system;
 pub declare state: outside_call[StateCall](name: "statx") to host.system;

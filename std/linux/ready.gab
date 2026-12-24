@@ -2,7 +2,7 @@
 // with tasks one worker has an Attendant: it asks for all connections with one call and wakes who waits, so a task that
 // waits frees its worker. The functions of std.sockets use whichever is there.
 
-use linux.calls;
+use std.linux.calls;
 
 pub const READABLE: u16 = 1;
 pub const WRITABLE: u16 = 4;
@@ -65,7 +65,7 @@ fn free_place() -> &Place from ready else Busy {
 }
 
 /// The system may refuse a signal whose count is full; then it is ringing already.
-fn ring(signal: u32, page: &mut pages) uses wait event, ask host.system {
+fn ring(signal: u32, page: &mut pages) {
     let one: u64 = 1;
     page.write(0, bytes_of(&one));
     calls.write(signal, page, 8) else { }
@@ -73,9 +73,7 @@ fn ring(signal: u32, page: &mut pages) uses wait event, ask host.system {
 
 /// One question for two files, whose call holds this context: the second is a timer of the system that is ready from
 /// `until` on. So the system ends the wait, and nobody here looks at a clock.
-fn ask(file: u32, event: u16, page: &mut pages, until: deadline) else Timeout
-    uses wait event, ask host.system
-{
+fn ask(file: u32, event: u16, page: &mut pages, until: deadline) else Timeout {
     let timer = calls.new_timer(1, 0x8_0800) else { return else Timeout(); }
     defer calls.close_quietly(timer);
     calls.set_timer(timer, until) else { return else Timeout(); }

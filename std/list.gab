@@ -2,8 +2,8 @@
 // nor while the memory is exchanged for a larger one. move_from empties the old memory, therefore free is accepted for
 // every T. A list that is given up needs free, which exists for plain values, or has been emptied with pop before.
 
-pub record List[T: type] {
-    values: own[unwritten[T]];
+pub record List[T: type, H: heap = heap] {
+    values: own[unwritten[T], H];
     used: usize;
     invariant used == written(values);
 }
@@ -13,8 +13,16 @@ pub fn List.create(room: usize) -> Self else OutOfMemory
     uses allocate
     costs 1000
 {
-    let values: own[unwritten[T]] = memory.allocate_unwritten(room)?;
+    let values: own[unwritten[T], H] = memory.allocate_unwritten(room)?;
     return List(values, used: 0);
+}
+
+/// All that `source` gives.
+pub fn List.collect[T: copied, S: Sequence[T]](mut source: S) -> Self else OutOfMemory uses allocate {
+    let mut all: List[T, H] = List.create(source.left().min(64))?;
+    defer else all.free();
+    for x in source { all.push(x) else { return else OutOfMemory(); } }
+    return all;
 }
 
 @field pub fn List.len(self: &Self) -> usize ensures result == self.used { return self.used; }
@@ -60,6 +68,7 @@ pub fn List.append[T: copied](self: &mut Self, source: &[]T) else OutOfMemory
 
 pub fn List.pop(self: &mut Self) -> T else Empty
     ensures self.len == old(self.len) - 1
+    ensures else self.len == 0
     costs 400
 {
     if self.used == 0 { return else Empty(); }

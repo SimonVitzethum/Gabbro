@@ -5,7 +5,7 @@
 
 use std.text;
 
-pub interface Key {
+pub interface Key: copied {
     /// Equal keys give equal numbers.
     fn hash(self: &Self, seed: u64) -> u64;
     fn equals(self: &Self, other: &Self) -> bool;
@@ -28,13 +28,13 @@ pub fn fields_equal[T: fields[Key]](a: &T, b: &T) -> bool {
     return true;
 }
 
-pub record Item[K: Key + copied, V: type] {
+pub record Item[K: Key, V: type] {
     pub key: K;
     pub value: V;
 }
 
-pub record Map[K: Key + copied, V: type] {
-    places: own[[]optional[Item[K, V]]];
+pub record Map[K: Key, V: type, H: heap = heap] {
+    places: own[[]optional[Item[K, V]], H];
     used: usize;
     seed: u64;
     invariant used == sum_of(i in 0 ..< places.len: select(places[i].is_some(), 1, 0));
@@ -45,7 +45,7 @@ pub fn Map.create(room: usize, seed: u64) -> Self else OutOfMemory
     ensures result.places.len == room && result.used == 0
     uses allocate
 {
-    let places: own[[]optional[Item[K, V]]] = memory.allocate_empty(room)?;
+    let places: own[[]optional[Item[K, V]], H] = memory.allocate_empty(room)?;
     return Map(places, used: 0, seed);
 }
 
@@ -85,7 +85,6 @@ pub fn Map.or_insert[V: copied](self: &mut Self, key: K, value: V) -> &mut V fro
 
 fn Map.find_or_place[V: copied](self: &mut Self, key: K, value: V) -> usize else OutOfMemory
     ensures result < self.places.len && self.places[result].is_some()
-    uses allocate
 {
     return self.find(&key) else {
         if self.used >= self.places.len / 4 * 3 { self.grow()?; }
@@ -93,9 +92,9 @@ fn Map.find_or_place[V: copied](self: &mut Self, key: K, value: V) -> usize else
     }
 }
 
-pub fn Map.remove(self: &mut Self, key: &K) -> optional[V] {
-    let hole = self.find(key) else { return .none; }
-    let removed = self.places[hole].take();
+pub fn Map.remove(self: &mut Self, key: &K) -> V else Missing {
+    let hole = self.find(key)?;
+    let .some(removed) = self.places[hole].take() else { return else Missing(); }
     self.used -= 1;
     // What stands behind the hole may belong into it: each value up to the next empty place is put in anew.
     let mut i = hole;
@@ -107,8 +106,7 @@ pub fn Map.remove(self: &mut Self, key: &K) -> optional[V] {
         self.used -= 1;
         let _ = self.place(item);
     }
-    let .some(item) = removed else { return .none; }
-    return .some(item.value);
+    return removed.value;
 }
 
 @field pub fn Map.len(self: &Self) -> usize ensures result == self.used { return self.used; }
@@ -116,15 +114,15 @@ pub fn Map.remove(self: &mut Self, key: &K) -> optional[V] {
 /// What the map holds, for a `for`; the order means nothing.
 pub fn Map.entries(self: &Self) -> Entries[K, V] from self { return Entries(rest: &self.places); }
 
-pub record Entries[K: Key + copied, V: type] { rest: &[]optional[Item[K, V]]; }
+pub record Entries[K: Key, V: type] { rest: &[]optional[Item[K, V]]; }
 
-implement[K: Key + copied, V: type] Walk[Item[K, V]] for Entries[K, V] {
+implement[K: Key, V: type] Walk[Item[K, V]] for Entries[K, V] {
     fn left(self: &Self) -> usize { return self.rest.len; }
 
     fn next(self: &mut Self) -> &Item[K, V] from self.rest else Empty {
         for i in 0 ..< self.rest.len {
             let .some(item) = &self.rest[i] else { continue; }
-            self.rest = &self.rest[i + 1 ..< self.rest.len];
+            self.rest = &self.rest[i + 1 ..];
             return item;
         }
         return else Empty();
@@ -134,7 +132,7 @@ implement[K: Key + copied, V: type] Walk[Item[K, V]] for Entries[K, V] {
 pub fn Map.free[V: copied](self: Self) { self.places.free(); }
 
 /// Ends the map; the caller frees what is left in it.
-pub fn Map.take_apart(self: Self) -> own[[]optional[Item[K, V]]] { return self.places; }
+pub fn Map.take_apart(self: Self) -> own[[]optional[Item[K, V]], H] { return self.places; }
 
 fn Map.after(self: &Self, i: usize) -> usize
     requires i < self.places.len
@@ -197,7 +195,6 @@ fn Map.free_place(self: &Self, key: &K) -> usize
 
 fn Map.grow(self: &mut Self) else OutOfMemory
     ensures self.used < self.places.len
-    uses allocate
 {
     if self.places.len > 1 << 40 { return else OutOfMemory(); }
     let mut larger = Map.create::[K, V](self.places.len * 2 + 8, self.seed)?;

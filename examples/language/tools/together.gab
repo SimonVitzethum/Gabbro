@@ -1,0 +1,59 @@
+// Runs the programs that a file names side by side, one for each line, and tells how each ended. The first word of a
+// line is the program, the others are its arguments.
+
+use std.files, std.list.List, std.programs, std.programs.Running, std.text;
+
+declare app: domain(memory: 1 << 20);
+
+const MOST_BYTES: usize = 1 << 16;
+const DAY: u64 = 24 * 3600;
+
+record Job { line: &[]u8; program: Running; }
+
+fn main(handoff: host.Handoff) -> u8 on start {
+    let name = handoff.argument(1) else { files.print_error("usage: together FILE\n"); return 2; }
+    let failed = run_all(name) else { files.print_error("together: this did not work\n"); return 1; }
+    return if failed == 0 { 0 } else { 1 }
+}
+
+/// How many of them were not started or did not end with 0.
+fn run_all(name: &[]u8) -> usize else Failed {
+    let bytes = files.read_all(name, MOST_BYTES)?;
+    defer bytes.free();
+    let mut failed: usize = 0;
+    let mut jobs = List.create::[Job](64)?;
+    for line in text.fields(bytes.items(), separator: '\n') {
+        let program = begin(line) else { files.print("{line}: not started\n"); failed +|= 1; continue; }
+        jobs.push(Job(line, program)) else e { failed +|= finish(e.value); }
+    }
+    loop decreases jobs.len {
+        let job = jobs.pop() else { break; }
+        failed +|= finish(job);
+    }
+    jobs.free_empty();
+    return failed;
+}
+
+fn begin(line: &[]u8) -> Running else Failed {
+    let mut words = List.create::[&[]u8](16)?;
+    defer words.free();
+    for word in text.words(line) { words.push(word)?; }
+    if words.len == 0 { return else Failed(); }
+    let file = words.items()[0];
+    let arguments = &words.items()[1 ..];
+    let variables = &["PATH=/usr/bin:/bin"];
+    return programs.start(programs.Order(file, arguments, variables, output: .same, errors: .same))?;
+}
+
+/// Gives it a day, waits for its end and tells it: 1 if it was not a good one.
+fn finish(job: Job) -> usize {
+    let mut program = job.program;
+    program.ended(time.within(time.seconds(DAY))) else { program.stop(); }
+    let ending = program.wait() else { files.print("{job.line}: nothing is known of its end\n"); return 1; }
+    match ending {
+        .code(0) => return 0;
+        .code(number) => files.print("{job.line}: ended with {number}\n");
+        .stopped(signal) => files.print("{job.line}: stopped by signal {signal}\n");
+    }
+    return 1;
+}

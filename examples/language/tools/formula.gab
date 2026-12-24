@@ -38,8 +38,8 @@ fn read(source: &[]u8, tree: &mut arena[Formula]) -> item[Formula] else Failed {
     defer waiting.free();
     for word in text.fields(source, separator: ' ') {
         match word {
-            "+" => { join(.plus, &mut waiting, tree)?; }
-            "*" => { join(.times, &mut waiting, tree)?; }
+            "+" => join(.plus, &mut waiting, tree)?;
+            "*" => join(.times, &mut waiting, tree)?;
             _ => {
                 let value = text.read_integer::[u64](word)?;
                 waiting.push(tree.add(.number(value))?)?;
@@ -63,7 +63,7 @@ pub fn value_of(tree: &arena[Formula], at: item[Formula]) -> u64 else Failed
     decreases tree.index(at)
 {
     match tree.get(at)? {
-        .number(value) => { return *value; }
+        .number(value) => return *value;
         .pair(operation, left, right) => {
             if tree.index(*left) >= tree.index(at) || tree.index(*right) >= tree.index(at) { return else Failed(); }
             let a = value_of(tree, *left)?;

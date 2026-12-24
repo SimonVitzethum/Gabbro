@@ -46,18 +46,18 @@ implement thread.Scheduler for Queue {
     }
 }
 
-fn put(thread: own[execution]) else Rejected[own[execution]] uses lock queue {
+fn put(thread: own[execution]) else Rejected[own[execution]] {
     with w = queue.lock() { w.add(thread)?; }
 }
 
-fn take_next() -> optional[own[execution]] uses lock queue {
+fn take_next() -> optional[own[execution]] {
     with w = queue.lock() { return w.next(); }
 }
 
 fn preempt(q: &mut cpu.quiet) on interrupt(line: .timer, priority: 1) {
     timer.set(q, time.within(time.milliseconds(5)));
     let running = cpu.interrupted(q) else { return; }
-    if let .some(thread) = take_next() { running.switch::[enqueue](thread); }
+    if let .some(thread) = take_next() { running.switch(thread, enqueue); }
 }
 
 fn enqueue(old: own[execution], q: &mut cpu.quiet) {
@@ -77,8 +77,8 @@ pub fn run_next(q: &mut cpu.quiet) -> never uses lock queue, switch, wait event,
     timer.set(q, time.within(time.milliseconds(5)));
     loop {
         match take_next() {
-            .some(thread) => { cpu.begin(q, thread); }
-            .none => { cpu.wait_for_interrupt(q); }
+            .some(thread) => cpu.begin(q, thread);
+            .none => cpu.wait_for_interrupt(q);
         }
     }
 }
@@ -87,8 +87,8 @@ pub fn exit_thread() -> never uses lock queue, switch, finish, wait event, quiet
     with q = cpu.interrupts_off() {
         loop {
             match take_next() {
-                .some(thread) => { cpu.finish::[bury](q, thread); }
-                .none => { cpu.wait_for_interrupt(q); }
+                .some(thread) => cpu.finish(q, thread, bury);
+                .none => cpu.wait_for_interrupt(q);
             }
         }
     }
