@@ -441,9 +441,11 @@ the flag values. Each branch is checked once under its condition, and its names 
 f(...) needs c` states it for one function. On a target without `c` the module, or the call of `f`, is refused
 [`capability-missing`] unless it stands under `when target.has(c)`, a fact of the image, or `if cpu.has(c)`, a fact of
 the processors: it is true only where all have `c` on which the context may run. A form that rests on a capability needs
-it without a word. To test once instead of at every call, a program stores a function value (section 7.5). A promise
-about the hardware (`.device_coherent`, `.persist_atomic`) becomes the row of the catalogue it names; a program can rely
-on no other hardware fact. What depends on a board stands in a platform description (section 21.1).
+it without a word, and a function what its body needs: `needs` is written where no body says it, or to hold a body to
+it, which then needs nothing else [`contract-missing`]. The refusal names the calls that lead to the form. To test once
+instead of at every call, a program stores a function value (section 7.5). A promise about the hardware
+(`.device_coherent`, `.persist_atomic`) becomes the row of the catalogue it names; a program can rely on no other
+hardware fact. What depends on a board stands in a platform description (section 21.1).
 
 ```gabbro
 // gabbro/target.gab
@@ -921,7 +923,7 @@ record NotFound;
 | `costs n` | at most `n` steps (section 15); `costs steps: n, stack: m, memory: k` also at most `m` bytes of stack and `k` bytes that it allocates | inferred; on `pub`: no bound is known |
 | `decreases e` | the measure of a recursion: a whole number, never below 0, that each call makes smaller | inferred for a decreasing parameter |
 | `on e` | the function is an entry: where and when it runs (section 11.1) | an ordinary function |
-| `needs c` | capability | inferred from the body; required on `pub` |
+| `needs c` | capability | inferred from the body, on `pub` too (section 5) |
 
 A missing clause on a `pub` function is refused only when the function needs it: a body that requires more than
 `requires` says or touches more than `uses` says [`contract-missing`]. A clause that is written binds everywhere, on a
@@ -6522,11 +6524,12 @@ An endless loop or a callee without a bound has none. That is refused only where
 [`ensures-unproven`], a spinning lock [`hold-too-long`], a `time.limit` or interrupt handler, a `deadline:` of a handler
 [`time-unproven`].
 
-**Private functions.** `uses` and `needs` are computed from the body, bottom-up. `requires` is the conjunction of the
-conditions of the partial operations of the body that are not proven there and that can be written over the parameters
-by substitution along the statements before the first loop, at most eight. `ensures` is `result == e` when the body is
-free of loops and has one `return e;`, the range of the result otherwise, and `p == old(p)` for every place behind a
-`&mut` parameter that the body does not write. Members of a cycle of calls write their clauses.
+**Private functions.** `uses` is computed from the body, bottom-up, and `needs` for every function that has one.
+`requires` is the conjunction of the conditions of the partial operations of the body that are not proven there and that
+can be written over the parameters by substitution along the statements before the first loop, at most eight. `ensures`
+is `result == e` when the body is free of loops and has one `return e;`, the range of the result otherwise, and `p ==
+old(p)` for every place behind a `&mut` parameter that the body does not write. Members of a cycle of calls write their
+clauses.
 
 ### 22.9 Expansions
 
