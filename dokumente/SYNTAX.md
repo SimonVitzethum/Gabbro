@@ -5221,11 +5221,12 @@ above the limit of the device, fails. So an index is a `usize` that the compiler
 64]()` is memory of the group, `group_memory[f32, 64]`. Every lane writes to it, `row[i] = x`, without a `mut` because
 the name is one of a memory that all share. An element is read after a barrier before which some lane has written it
 [`read-before-write`]: the index of a write is solved for the place of the writing lane, in a sum such as `32 * i + j`
-for the part with the largest factor first, and only a condition that speaks of the place alone may stand around that
-write. An element of type `atomic` begins with a `store` in the same way. More of it than a listed family has is refused
-[`capability-missing`]. `&near[a ..< b]` borrows a part of it like a slice.
-[compute/smooth.gab](../examples/language/compute/smooth.gab) takes a mean of neighbours, with the unit for copies, and
-[compute/heat.gab](../examples/language/compute/heat.gab) one of a plane, with tiles in the memory of the group.
+for the part with the largest factor first. Only a condition that speaks of the place alone may stand around that write,
+and a loop around it whose passes all run counts with each of its numbers. An element of type `atomic` begins with a
+`store` in the same way. More of it than a listed family has is refused [`capability-missing`]. `&near[a ..< b]` borrows
+a part of it like a slice. [compute/smooth.gab](../examples/language/compute/smooth.gab) takes a mean of neighbours,
+with the unit for copies, and [compute/heat.gab](../examples/language/compute/heat.gab) one of a plane, with tiles in
+the memory of the group.
 
 **Five kernels.** The first three are accepted, the others not; the two rules behind them follow.
 
@@ -5686,7 +5687,8 @@ included, it speaks of the processor, and a kernel that names such a constant is
 The host asks `accelerator.has::[board.gpu](index, c)` what a device can do. The family `.processor` is the program's
 own processor, present on every machine: its contexts run the groups one after another. The build report names, for each
 family, every operator, call, load and index that takes more than one instruction, with its place and their number:
-divisions, small floats, an index of 64 bits, a table read by entries, a tile reordered.
+divisions, small floats, an index of 64 bits, a table read by entries, a tile reordered, a view that the lanes of a
+subgroup do not walk along its last dimension.
 
 **Several devices.** The interface says how many devices the program can use, `declare gpu: accelerator(most: 4);`, one
 if it says nothing. `board.gpu` is one holder for all of them, `accelerator.count_of::[board.gpu]()` are present, and a
