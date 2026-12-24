@@ -1685,15 +1685,17 @@ by data are section 19.8.
 **Sums and other folds.** A variable from before the loop that the passes change by one operation only, and read nowhere
 else, is folded: every lane and worker has a part of its own, and the parts are put together at the end. The operation
 is an assignment such as `total += e;`, or `m = f(m, e);` and `m = m.f(e);` with a function of two values of one type
-[`passes-conflict`], such as `m.max(e)` or one of the program. For whole numbers the order of `+=`, `*=`, their wrapping
-forms, `+|=` without a sign, `&=`, `|=` and `^=` does not matter, nor that of `min` and `max`. For all others, `+` and
-`*` of floats among them, `lanes(N)` states it: the passes are taken in blocks of `1024 * N`; in a block those with one
-`i % N`, counted from its start, are folded in order into one of `N` parts, which begins with its first value; the parts
-that are not empty are put together in order, then the blocks, and the value from before the loop stands in front of
-all. So `f` need not be associative and has no neutral value to name, and the result is one for every processor, length
-of vector and number of workers. Without `N` such a fold keeps the order of the passes in lanes, which costs one
-operation after the other, and is refused `on` a pool [`approximate-result`]. `N` is a constant and changes nothing
-else.
+[`passes-conflict`], such as `m.max(e)` or one of the program; `m = fma(a, b, m)` is a `+` whose product is not rounded
+before, so a part begins with `a * b`. For whole numbers the order of `+=`, `*=`, their wrapping forms, `+|=` without a
+sign, `&=`, `|=` and `^=` does not matter, nor that of `min` and `max`. For all others, `+` and `*` of floats among
+them, `lanes(N)` states it: the passes are taken in blocks of `1024 * N`; in a block those with one `i % N`, counted
+from its start, are folded in order into one of `N` parts, which begins with its first value; the parts that are not
+empty are put together in order, then the blocks, and the value from before the loop stands in front of all. So `f` need
+not be associative and has no neutral value to name, and the result is one for every processor, length of vector and
+number of workers. Without `N` such a fold keeps the order of the passes in lanes, which costs one operation after the
+other, and is refused `on` a pool [`approximate-result`]. `N` is a constant and changes nothing else. Four to eight
+times the elements of the longest vector keep all units of a processor busy: `lanes(64)` for `f32` in vectors of 32
+bytes; more only costs memory.
 
 **The end.** In lanes a `break`, `return` or `?` leaves the loop with the first pass that reaches it, and what a later
 one would have done has not happened:
@@ -2583,12 +2585,14 @@ owner (section 11.4), if the target accesses it in one piece. The order of an op
 | `.sequential` | additionally one order of all sequential accesses |
 
 An order that the operation cannot have is refused [`order-invalid`]; a target that does not order `.sequential`
-accesses refuses them [`capability-missing`]. No later store becomes visible before a `.relaxed` load whose result is
-used, so a value can never justify itself: on weakly ordered processors the compiler puts a branch that is never taken
-behind the load, an accelerator waits for the value before the next operation on an atomic (section 26.2); what it
-stores in plain memory in between, nobody reads before an order that also covers the load. With the capability
-`.atomic_double` an atomic holds two words as well, `atomic[[2]u64]`, for `load` and `compare_exchange`. A loop that
-waits by loads is bounded (section 9.3), or uses `wait_while`.
+accesses refuses them [`capability-missing`]. A value can never justify itself: what a `.relaxed` operation has read is
+settled before a later store that others may see without an order, one that is itself `.relaxed` or goes to a device or
+to the outside. On weakly ordered processors a branch or an address that depends on the value has this effect, so most
+programs pay nothing: a loop that tries again, a flag that is asked, an index that is used. Where neither stands in
+between, the compiler adds a branch that is never taken, one for all loads before the store, and an accelerator waits
+for the value (section 26.2). A store into plain memory needs none of this, since nobody reads it before an order that
+also covers the load. With the capability `.atomic_double` an atomic holds two words as well, `atomic[[2]u64]`, for
+`load` and `compare_exchange`. A loop that waits by loads is bounded (section 9.3), or uses `wait_while`.
 
 **One instruction.** Each of these operations accesses memory in one instruction and never repeats, so it ends after a
 number of steps that nobody else changes. Every target has one for `load` and `store`, and for integers of 4 and 8 bytes
@@ -7108,7 +7112,7 @@ duration rows of the target bound (section 15). The build report names each plac
 | Where | What is added | Nothing is added |
 |---|---|---|
 | an atomic, `lock`, a handover | barriers and ordered instructions for the order it has | on strongly ordered processors, but for `.sequential` |
-| a `.relaxed` load whose result is used | a branch that is never taken; on an accelerator the wait for the value before the next operation on an atomic or towards a device | on x86-64; where none follows before a barrier; where all that follow depend on the value; where the value is not used |
+| a `.relaxed` load whose result is used | a branch that is never taken; on an accelerator the wait for the value before the next operation on an atomic or towards a device | on x86-64; where no `.relaxed` store or exchange and no store to a device or to the outside follows before an order, plain stores do not count; behind a branch of the program or an access whose address depends on the value; where the stores that follow depend on it; where the value is not used. Several loads share one |
 | a field of a layout in the byte order that the processor does not have | one to five instructions that turn the bytes | where the orders agree |
 | a field of more than one byte in a layout without `@align` (section 6.6) | an access for each byte | with `.unaligned_access` |
 | an object that is allocated alone | the rest of its block, less than half, or of its last page above 2048 bytes; one lock and four accesses, and a call of the system where a page is taken | in a list, map, arena or pool, but for their own memory |
