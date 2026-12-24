@@ -36,7 +36,6 @@ structure Slot where
 
 /-- The declarations as the statements need them. -/
 structure Decls where
-  usesMemory : Bool
   /-- The `memory` of the domain. -/
   memory : Nat
   channels : List Name
@@ -65,7 +64,7 @@ def findSlot (vars : List Slot) (x : Name) : Option Slot := vars.find? fun s => 
 
 /-- The refusal of a name that is not the variable asked for. -/
 def wrongName (g : Decls) (vars : List Slot) (x : Name) : Refusal :=
-  if x == "memory".toList then (if g.usesMemory then .typeMismatch else .nameUnknown)
+  if x == "memory".toList then .typeMismatch
   else if g.known.contains x || (findSlot vars x).isSome then .typeMismatch else .nameUnknown
 
 /-- The two sides of an operator or a comparison have one type if both have one. -/

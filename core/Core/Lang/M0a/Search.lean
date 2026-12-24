@@ -149,9 +149,9 @@ def ofItem : Search Item := fun n _ f =>
     f ⟨m, h, xs, ns, b⟩ else none) allKinds
 
 def ofProg : Search Prog := fun n _ f =>
-  ofBool fun u => ofLists ofDomain n fun ds => ofLists ofName n fun ps => ofLists ofLink n fun ls =>
+  ofLists ofDomain n fun ds => ofLists ofName n fun ps => ofLists ofLink n fun ls =>
     ofName n fun e => ofName n fun h => ofBody n fun b => ofLists ofItem n fun is =>
-      f ⟨u, ds, ps, ls, e, h, b, is⟩
+      f ⟨ds, ps, ls, e, h, b, is⟩
 
 /-- The largest size of a program: a deeper one is refused, as a text of too many characters is. -/
 def sizeLimit : Nat := 2 ^ 24

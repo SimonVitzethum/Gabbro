@@ -62,8 +62,8 @@ theorem check_takes : ∀ (b : Body) (p : Place), Gives (b.check g p) (x ∈ b.t
   | store _ _ _ _ ih =>
     exact fun p => .step fun _ => .step fun _ => .step fun _ => .step fun _ => .step fun _ => ih _
   | alloc _ _ _ _ _ ih ih' =>
-    exact fun p => .append (.step fun _ => .step fun _ => .step fun _ => .step fun _ => .first (ih _))
-      (.step fun _ => .step fun _ => .step fun _ => .step fun _ => .step fun _ => .step fun _ => .step fun _ => ih' _)
+    exact fun p => .append (.step fun _ => .step fun _ => .step fun _ => .first (ih _))
+      (.step fun _ => .step fun _ => .step fun _ => .step fun _ => .step fun _ => .step fun _ => ih' _)
   | free _ _ ih => exact fun p => .step fun _ => ih _
   | send _ _ _ ih => exact fun p => .step fun _ => .step fun _ => .step fun _ => ih _
   | ask _ _ _ _ ih => exact fun p => .step fun _ => .step fun _ => .step fun _ => .step fun _ => ih _

@@ -93,7 +93,6 @@ theorem low_alloc {a : Name} {mu : Bool} {e : Num} {b k : Body} (ihb : Low g num
     Low g num (.alloc a mu e b k) := by
   intro p ws vs h hm
   rw [Body.check] at h
-  obtain ⟨_, _, h⟩ := bind_ok h
   obtain ⟨_, he, h⟩ := bind_ok h
   obtain ⟨_, _, h⟩ := bind_ok h
   obtain ⟨_, _, h⟩ := bind_ok h

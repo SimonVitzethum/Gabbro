@@ -199,9 +199,9 @@ theorem ofItem_finds : Search.Finds Item.size ofItem := fun i n hn _ f h => by
 
 /-- The search finds every program of its size. -/
 theorem ofProg_finds : Search.Finds Prog.size ofProg := fun p n hn _ _ h => by
-  obtain ⟨u, ds, ps, ls, e, o, b, is⟩ := p
+  obtain ⟨ds, ps, ls, e, o, b, is⟩ := p
   simp only [Prog.size, Nat.max_le] at hn
-  exact ofBool_finds u <| ofLists_finds ofDomain_finds ds n hn.1 _ <|
+  exact ofLists_finds ofDomain_finds ds n hn.1 _ <|
     ofLists_finds ofName_finds ps n hn.2.1 _ <| ofLists_finds ofLink_finds ls n hn.2.2.1 _ <|
     ofName_finds e n hn.2.2.2.1 _ <| ofName_finds o n hn.2.2.2.2.1 _ <|
     ofBody_finds b n hn.2.2.2.2.2.1 _ <| ofLists_finds ofItem_finds is n hn.2.2.2.2.2.2 _ h

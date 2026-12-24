@@ -155,10 +155,9 @@ def linkToks (l : Link) : List Tok := .key "declare" :: .ident l.name :: .mark "
 
 /-- The tokens of a program. -/
 def Prog.toks (p : Prog) : List Tok :=
-  (if p.usesMemory then [.key "use", .ident "std".toList, .mark ".", .ident memoryWord, .mark ";"] else []) ++
-  (p.domains.flatMap domainToks ++ (p.parties.flatMap partyToks ++ (p.links.flatMap linkToks ++
+  p.domains.flatMap domainToks ++ (p.parties.flatMap partyToks ++ (p.links.flatMap linkToks ++
   (.key "fn" :: .ident p.entry :: .mark "(" :: .mark ")" :: .key "on" :: .ident "start".toList :: .mark "(" ::
-    .ident "domain".toList :: .mark ":" :: .ident p.home :: .mark ")" :: .mark "{" :: p.body.toks))))
+    .ident "domain".toList :: .mark ":" :: .ident p.home :: .mark ")" :: .mark "{" :: p.body.toks)))
 
 /-- The program can be written. -/
 structure Prog.Fits (p : Prog) : Prop where

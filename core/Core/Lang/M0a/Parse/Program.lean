@@ -188,25 +188,8 @@ def pInvariants : Nat → Parser (List Cond)
   | _ + 1, ts => .ok ([], ts)
 end
 
-/-- `IDENT { "." IDENT } { "," .. } ";"` of a `use`: whether each path is `std.memory`. -/
-def pUse : Nat → Parser (List (List Name))
-  | 0, _ => .error .syntaxError
-  | n + 1, ts => do
-    let (x, ts) ← takeName ts
-    match ts with
-    | .mark "." :: ts => do
-      match ← pUse n ts with
-      | (p :: ps, ts) => return ((x :: p) :: ps, ts)
-      | ([], _) => .error .syntaxError
-    | .mark "," :: ts => do
-      let (ps, ts) ← pUse n ts
-      return ([x] :: ps, ts)
-    | .mark ";" :: ts => return ([[x]], ts)
-    | _ => .error .syntaxError
-
 /-- The header of a program as it is read. -/
 structure Header where
-  uses : List (List Name) := []
   domains : List (Name × Nat) := []
   parties : List Name := []
   links : List Link := []
@@ -234,13 +217,10 @@ def Header.add (h : Header) (x : Name) (t : RawTy) (args : Option (List (Option 
     else .error .notInModel
   | _, _, _ => .error .notInModel
 
-/-- `file`, from the declarations and `use` items read so far (`d`: a declaration has been read). -/
-def pFile : Nat → Bool → Header → List Tok → Res Prog
-  | 0, _, _, _ => .error .syntaxError
-  | n + 1, false, h, .key "use" :: ts => do
-    let (ps, ts) ← pUse n ts
-    pFile n false { h with uses := h.uses ++ ps } ts
-  | n + 1, _, h, .key "declare" :: ts => do
+/-- `file`, from the declarations read so far. -/
+def pFile : Nat → Header → List Tok → Res Prog
+  | 0, _, _ => .error .syntaxError
+  | n + 1, h, .key "declare" :: ts => do
     let (x, ts) ← takeName ts
     let (_, ts) ← takeMark ":" ts
     let (t, ts) ← pType n ts
@@ -257,34 +237,32 @@ def pFile : Nat → Bool → Header → List Tok → Res Prog
       | _ => pure (none, ts)
     let (_, ts) ← takeMark ";" ts
     match declareMore x t (args.getD []) dest with
-    | some (k, xs, ns) => do pFile n true { h with items := h.items ++ [← itemOf k xs ns .done] } ts
-    | none => do pFile n true (← h.add x t args dest) ts
-  | n + 1, _, h, .key "static" :: ts => do
+    | some (k, xs, ns) => do pFile n { h with items := h.items ++ [← itemOf k xs ns .done] } ts
+    | none => do pFile n (← h.add x t args dest) ts
+  | n + 1, h, .key "static" :: ts => do
     let (i, ts) ← pStatic n ts
-    pFile n true { h with items := h.items ++ [i] } ts
-  | n + 1, _, h, .key "fn" :: ts => do
+    pFile n { h with items := h.items ++ [i] } ts
+  | n + 1, h, .key "fn" :: ts => do
     let (x, ts) ← takeName ts
     let (_, ts) ← takeMark "(" ts
     let (_, ts) ← takeMark ")" ts
     let (_, ts) ← takeKey "on" ts
     let (e, ts) ← pExpr n ts
     let (b, ts) ← pBlock n ts
-    need (h.uses.all (· == ["std".toList, memoryWord])) .notInModel
-    need (h.uses.length ≤ 1) .nameTwice
     match e with
     | .call (.name w) [(some l, .name d), (some c, .int k)] => do
       need (w == "worker".toList && l == "domain".toList && c == "count".toList) .notInModel
-      pFile n true { h with items := h.items ++ [← itemOf .worker [x, d] [k] b] } ts
+      pFile n { h with items := h.items ++ [← itemOf .worker [x, d] [k] b] } ts
     | .call (.name s) [(some l, .name d)] => do
       need ts.isEmpty .syntaxError
       need (s == "start".toList && l == "domain".toList) .notInModel
-      return ⟨!h.uses.isEmpty, h.domains, h.parties, h.links, x, d, b, h.items⟩
+      return ⟨h.domains, h.parties, h.links, x, d, b, h.items⟩
     | _ => .error .notInModel
-  | _ + 1, _, _, _ => .error .syntaxError
+  | _ + 1, _, _ => .error .syntaxError
 
 /-- The program a source text is. -/
 def parse (text : List Char) : Res Prog := do
   let ts ← lex text
-  pFile (16 * ts.length + 16) false {} ts
+  pFile (16 * ts.length + 16) {} ts
 
 end Gabbro.Core.Lang.M0a

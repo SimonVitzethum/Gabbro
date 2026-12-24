@@ -36,7 +36,6 @@ theorem asked_known : ∀ {b : Body} {p : Place} {ps : List Place}, b.check d p 
     obtain ⟨_, _, h⟩ := bind_ok h
     obtain ⟨_, _, h⟩ := bind_ok h
     obtain ⟨_, _, h⟩ := bind_ok h
-    obtain ⟨_, _, h⟩ := bind_ok h
     obtain ⟨_, h1, h⟩ := bind_ok h
     obtain ⟨_, _, h⟩ := bind_ok h
     obtain ⟨_, _, h⟩ := bind_ok h

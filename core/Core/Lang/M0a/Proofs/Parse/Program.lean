@@ -98,18 +98,18 @@ theorem good_one : ∀ m ∈ [";", ":", ",", ".", "(", ")", "[", "]", "{", "}", 
 
 /-- The reserved words a program is written with. -/
 theorem good_word : ∀ w ∈ ["as", "assert", "declare", "decreases", "else", "fn", "if", "invariant", "let", "mut", "on",
-    "return", "to", "use", "while"], (Tok.key w).Good := by
+    "return", "to", "while"], (Tok.key w).Good := by
   intro w hw
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-  obtain rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl := hw <;>
+  obtain rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl := hw <;>
     exact good_key rfl rfl rfl rfl
 
 /-- The names of the language a program is written with. -/
 theorem good_given : ∀ w ∈ ["memory", "allocate_slice", "u64", "usize", "len", "free", "send", "ask", "poll", "level",
-    "public", "domain", "party", "channel", "question", "std", "start"], (Tok.ident w.toList).Good := by
+    "public", "domain", "party", "channel", "question", "start"], (Tok.ident w.toList).Good := by
   intro w hw
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-  obtain rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl := hw <;>
+  obtain rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl := hw <;>
     exact good_name rfl rfl rfl rfl
 
 /-- One of the words of a list. -/

@@ -268,8 +268,6 @@ structure Link where
 
 /-- A program: its declarations in the order of the text, by kind, and the body of its entry. -/
 structure Prog where
-  /-- `use std.memory;` stands in the text. -/
-  usesMemory : Bool
   /-- The names of the domains with their `memory`; a program has one. -/
   domains : List (Name × Nat)
   parties : List Name
