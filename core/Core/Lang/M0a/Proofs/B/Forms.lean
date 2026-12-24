@@ -1,6 +1,6 @@
 module
 
-public import Core.Lang.M0a.Proofs.B.Own
+public import Core.Lang.M0a.Proofs.B.Lock.Own
 
 /-
   The arrays in the lines of the statements without blocks.
@@ -12,20 +12,14 @@ namespace Gabbro.Core.Lang.M0a
 
 open Gabbro.Core.Ref
 
-variable {num : Name → Nat} {d : Decls} {b h k : Body}
+variable {num : Numbers} {d : Decls} {b h k : Body}
 
-theorem owned_done : Owned d num .done := by
+theorem owned_done : Owned d num me .done := by
   intro p ps s ms vs n R _ hp hf ho
   exact fine_done ⟨[], [], s, .done s, hf.after, ho, by rw [hf.hold.length, List.length_nil, Nat.zero_add]⟩
 
-theorem owned_ret : Owned d num .ret := by
-  intro p ps s ms vs n R hc hp _ ho
-  rw [Body.check] at hc
-  obtain ⟨_, h1, _⟩ := bind_ok hc
-  exact fine_atom (ho.bare hp (need_ok h1)) nofun
-
-theorem owned_letNum {x : Name} {mu : Bool} {t : Option Ty} {e : Num} (ih : Owned d num k) :
-    Owned d num (.letNum x mu t e k) := by
+theorem owned_letNum {x : Name} {mu : Bool} {t : Option Ty} {e : Num} (ih : Owned d num me k) :
+    Owned d num me (.letNum x mu t e k) := by
   intro p ps s ms vs n R hc ⟨σ, hp⟩ hf ho
   rw [Body.check] at hc
   obtain ⟨u, h1, hc⟩ := bind_ok hc
@@ -53,7 +47,7 @@ theorem Own.word {vs : Homes} {s : Vals} {R S : Regs} (h : Own vs s R) (hh : vs.
     (hx : vs.find x = some (.word r)) (hs : S.arr = R.arr) : Own vs (s.put x (.word w)) S :=
   h.put hh hx (fun a _ => congrFun hs a) nofun
 
-theorem owned_setNum {x : Name} {e : Num} (ih : Owned d num k) : Owned d num (.setNum x e k) := by
+theorem owned_setNum {x : Name} {e : Num} (ih : Owned d num me k) : Owned d num me (.setNum x e k) := by
   intro p ps s ms vs n R hc ⟨σ, hp⟩ hf ho
   rw [Body.check] at hc
   obtain ⟨u, h1, hc⟩ := bind_ok hc
@@ -66,6 +60,7 @@ theorem owned_setNum {x : Name} {e : Num} (ih : Owned d num k) : Owned d num (.s
   obtain ⟨v, hv'⟩ := of_none hx
   have hx := (hf.hold.word hv').1
   have hf' := hf.put (S := R.set (vs.word x) w) (v := .word w) hx (set_val _ hb) (same_set R _ w) (hf.words.set _ w)
+    (hf.keys.set _ w)
   refine fine_set ?_
   rw [hw]
   refine (ih hc ⟨υ, (hp.grows (hv.grows.trans h4)).setWord hl h5 h6 hv.word⟩ hf' (ho.word hf.hold hx rfl)).mono
@@ -87,7 +82,8 @@ theorem fine_load {G : Atom → Regs → Prop} {E : Regs → Prop} {R : Regs} {x
     cases h2
     exact hk
 
-theorem owned_letLoad {x a : Name} {mu : Bool} {e : Num} (ih : Owned d num k) : Owned d num (.letLoad x mu a e k) := by
+theorem owned_letLoad {x a : Name} {mu : Bool} {e : Num} (ih : Owned d num me k) :
+    Owned d num me (.letLoad x mu a e k) := by
   intro p ps s ms vs n R hc ⟨σ, hp⟩ hf ho
   rw [Body.check] at hc
   obtain ⟨⟨_, len⟩, h1, hc⟩ := bind_ok hc
@@ -112,7 +108,7 @@ theorem owned_letLoad {x a : Name} {mu : Bool} {e : Num} (ih : Owned d num k) : 
   exact h.tail (fun _ _ hr => ⟨_, .letLoad ha hi hg hr⟩) (Nat.le_add_right n 2)
     (fun c hc => by rw [List.mem_singleton.mp hc]; exact Nat.le_succ n) fun r hr _ => hq.num r hr
 
-theorem owned_setLoad {x a : Name} {e : Num} (ih : Owned d num k) : Owned d num (.setLoad x a e k) := by
+theorem owned_setLoad {x a : Name} {e : Num} (ih : Owned d num me k) : Owned d num me (.setLoad x a e k) := by
   intro p ps s ms vs n R hc ⟨σ, hp⟩ hf ho
   rw [Body.check] at hc
   obtain ⟨u, h1, hc⟩ := bind_ok hc
@@ -130,7 +126,7 @@ theorem owned_setLoad {x a : Name} {e : Num} (ih : Owned d num k) : Owned d num 
   have hx := (hf.hold.word hv').1
   have hf1 := hf.word (w := i) (Nat.le_refl n)
   have hf' := hf1.put (S := (R.set n i).set (vs.word x) ws[i]) (v := .word ws[i]) hx (set_val _ hbw)
-    (same_set _ _ _) (hf1.words.set _ _)
+    (same_set _ _ _) (hf1.words.set _ _) (hf1.keys.set _ _)
   refine fine_set ?_
   rw [hw]
   refine fine_load (R := R.set n i) (w := ws[i]) har (by
@@ -141,7 +137,7 @@ theorem owned_setLoad {x a : Name} {e : Num} (ih : Owned d num k) : Owned d num 
   obtain ⟨u, hu, hc⟩ := find_mem hx
   exact hfr u hu (by rw [hc, he]; exact List.mem_cons_self)
 
-theorem owned_store {a : Name} {e v : Num} (ih : Owned d num k) : Owned d num (.store a e v k) := by
+theorem owned_store {a : Name} {e v : Num} (ih : Owned d num me k) : Owned d num me (.store a e v k) := by
   intro p ps s ms vs n R hc ⟨σ, hp⟩ hf ho
   rw [Body.check] at hc
   obtain ⟨⟨mu, len⟩, h1, hc⟩ := bind_ok hc
@@ -169,8 +165,8 @@ theorem owned_store {a : Name} {e v : Num} (ih : Owned d num k) : Owned d num (.
     · exact hf.words.arr _ _ har y (List.mem_append_right _ hy)
   have hf' := hf2.put (S := ((R.set n i).set (n + 1) w).setArr (vs.handle a) (some (ws.set i w ++ rest)))
     (v := .arr (ws.set i w)) hx ⟨by rw [List.length_set]; exact hln', rest, setArr_arr _ _ _⟩ (same_setArr _ _ _ _)
-    (arr_words hf2.words fun l hl => by cases hl; exact hwr)
-  have hsz := ho.size hf.hold hf.apart hx ha har
+    (arr_words hf2.words fun l hl => by cases hl; exact hwr) (hf2.keys.setArr (hf.array hx) _)
+  have hsz := ho.size hf hx ha har
   refine fine_set ?_
   rw [hw]
   refine fine_set ?_
@@ -191,15 +187,15 @@ theorem owned_store {a : Name} {e v : Num} (ih : Owned d num k) : Owned d num (.
     · exact h.weaken (fun _ _ hr => ⟨_, .store ha hi hl hv.runs hr⟩) (Nat.le_add_right n 2) fun r hr _ =>
         (set_num_ne _ w (fresh_ne hr (Nat.le_succ n))).trans (set_num_ne R i (Nat.ne_of_lt hr))
 
-theorem owned_free {a : Name} (ih : Owned d num k) : Owned d num (.free a k) := by
+theorem owned_free {a : Name} (ih : Owned d num me k) : Owned d num me (.free a k) := by
   intro p ps s ms vs n R hc ⟨σ, hp⟩ hf ho
   rw [Body.check] at hc
   obtain ⟨⟨mu, t⟩, h1, hc⟩ := bind_ok hc
   obtain ⟨ws, ha, _⟩ := hp.array h1
   obtain ⟨hx, _, rest, har⟩ := hf.hold.array ha
   have hf' := hf.put (S := R.setArr (vs.handle a) none) (v := .gone) hx trivial (same_setArr _ _ _ _)
-    (arr_words hf.words fun l hl => by cases hl)
-  refine fine_atom trivial fun ev S hd => ?_
+    (arr_words hf.words fun l hl => by cases hl) (hf.keys.setArr (hf.array hx) _)
+  refine fine_atom (fun hk => absurd (hf.keys.only _ hk) (hf.array hx)) fun ev S hd => ?_
   cases hd
   refine (ih hc ⟨σ, hp.gone⟩ hf' ?_).mono fun T h => ?_
   · refine ho.put hf.hold hx (fun b hb => if_neg fun he => hb (vs.len a) (by rw [he])) fun b m us hb hus => ?_
@@ -207,8 +203,8 @@ theorem owned_free {a : Name} (ih : Owned d num k) : Owned d num (.free a k) := 
     cases (setArr_arr _ _ _).symm.trans hus
   · exact h.weaken (fun _ _ hr => ⟨_, .free ha hr⟩) (Nat.le_refl n) fun r _ _ => rfl
 
-theorem owned_send (hn : ∀ x, num x < wordBound) {c : Name} {e : Num} (ih : Owned d num k) :
-    Owned d num (.send c e k) := by
+theorem owned_send (hn : ∀ x, num x < wordBound) {c : Name} {e : Num} (ih : Owned d num me k) :
+    Owned d num me (.send c e k) := by
   intro p ps s ms vs n R hc ⟨σ, hp⟩ hf ho
   rw [Body.check] at hc
   obtain ⟨_, _, hc⟩ := bind_ok hc
@@ -227,8 +223,8 @@ theorem owned_send (hn : ∀ x, num x < wordBound) {c : Name} {e : Num} (ih : Ow
   exact h.weaken (fun _ _ hr => ⟨_, .send hv.runs hr⟩) (Nat.le_add_right n 2) fun r hr _ =>
     (set_num_ne _ _ (fresh_ne hr (Nat.le_succ n))).trans (set_num_ne R w (Nat.ne_of_lt hr))
 
-theorem owned_ask (hn : ∀ x, num x < wordBound) {x c : Name} {e : Num} (ih : Owned d num k) :
-    Owned d num (.ask x c e k) := by
+theorem owned_ask (hn : ∀ x, num x < wordBound) {x c : Name} {e : Num} (ih : Owned d num me k) :
+    Owned d num me (.ask x c e k) := by
   intro p ps s ms vs n R hc ⟨σ, hp⟩ hf ho
   rw [Body.check] at hc
   obtain ⟨_, _, hc⟩ := bind_ok hc
@@ -239,7 +235,8 @@ theorem owned_ask (hn : ∀ x, num x < wordBound) {x c : Name} {e : Num} (ih : O
   have hp' := hp.grows hv.grows
   obtain ⟨hw, hb⟩ := num_val hf.hold hf.words e hv.runs
   have hf1 := (hf.word (w := w) (Nat.le_refl n)).word (w := num c) (Nat.le_refl (n + 1))
-  have hf' := hf1.consFrom hf.below (x := x) (v := .ans (num c)) (o := .ans (n + 1)) (m := n + 2) (set_val _ (hn c))
+  have hf' := hf1.consFrom hf.below hf.low (x := x) (v := .ans (num c)) (o := .ans (n + 1)) (m := n + 2)
+    (set_val _ (hn c))
     (Nat.le_refl _) fun c hc => by rw [List.mem_singleton.mp hc]; exact ⟨Nat.le_succ n, Nat.lt_succ_self _⟩
   refine fine_set ?_
   rw [hw]

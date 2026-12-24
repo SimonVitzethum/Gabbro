@@ -1,6 +1,6 @@
 module
 
-public import Core.Lang.M0a.Proofs.Decls.Program
+public import Core.Lang.M0a.Proofs.Decls.Taken
 public import Core.Trusted.Goal.Statement
 
 /-

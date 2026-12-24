@@ -25,6 +25,10 @@ def _root_.Gabbro.Core.Ref.Instr.names : Instr → Option Effect
   | .spawn .. => some .spawn
   | .join _ => some .join
   | .preempt _ => some .preempt
+  | .lock .. => some .lock
+  | .unlock _ => some .unlock
+  | .share .. => some .share
+  | .grant .. => some .grant
   | _ => none
 
 /-- The effect a line names. -/
@@ -53,7 +57,9 @@ theorem names_expr (ρ : Nat → Reg) (e : KExpr) : ∀ d t, ∀ i ∈ e.instrs 
 
 theorem effects_atom (a : Atom) : ∃ w ws, a.words = w :: ws ∧ effectsOfWord w = (a.instr id).names.toList := by
   cases a
-  case more x on => rcases Extra.on_cases on with ⟨_, _, _, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> exact ⟨_, _, rfl, rfl⟩
+  case more x on => rcases Extra.on_cases on with ⟨_, _, _, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, rfl⟩
+      | ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, _, _, _, rfl⟩ <;>
+      exact ⟨_, _, rfl, rfl⟩
   all_goals refine ⟨_, _, rfl, ?_⟩ <;>
   simp only [effectsOfWord, List.foldl_cons, List.foldl_nil, beq_iff_eq, String.reduceToList, List.cons.injEq,
     Char.reduceEq, List.cons_ne_nil, List.nil_eq, reduceCtorEq, and_false, false_and, and_true, true_and,

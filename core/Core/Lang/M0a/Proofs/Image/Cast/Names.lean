@@ -2,7 +2,7 @@ module
 
 public import Core.Lang.M0a.Proofs.B.Text
 public import Core.Lang.M0a.Proofs.Keep.Quiet
-public import Core.Lang.M0a.Proofs.Goal.Words
+public import Core.Lang.M0a.Proofs.Front.Words
 public import Core.Lang.M0a.Image.Shape
 
 /-
@@ -70,6 +70,8 @@ theorem does_held {a : Atom} (h : KLine.fixes r v (.atom a) = true) (hd : a.Does
   | more hd =>
     cases hd with
     | started | notStarted => exact set_num_ne _ _ fun h => hw (h ▸ List.mem_cons_self)
+    | placed | notPlaced =>
+      exact set_num_ne _ _ fun h => hw (h ▸ List.mem_cons_of_mem _ List.mem_cons_self)
     | _ => rfl
   | _ => rfl
 

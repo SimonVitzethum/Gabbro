@@ -157,6 +157,7 @@ def pPrimary : Nat → Parser Raw
   | _ + 1, .int k :: ts => .ok (.int k, ts)
   | _ + 1, .key "true" :: ts => .ok (.name "true".toList, ts)
   | _ + 1, .mark "." :: .ident x :: ts => .ok (.dot x, ts)
+  | _ + 1, .mark "*" :: .ident g :: ts => .ok (.name (guarded g), ts)
   | n + 1, .mark "[" :: ts => do
     let (es, ts) ← pArgs n ts
     let (_, ts) ← takeMark "]" ts

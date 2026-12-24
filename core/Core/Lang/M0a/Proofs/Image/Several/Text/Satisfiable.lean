@@ -1,6 +1,7 @@
 module
 
-public import Core.Lang.M0a.Proofs.Image.Several.Text.Runs
+public import Core.Lang.M0a.Proofs.Image.Several.Text.Again
+public import Core.Lang.M0a.Proofs.Image.Several.Text.Encodes
 public import Core.Trusted.Proofs.Platform.S.Satisfiable.SatisfiableSteps
 public import Core.Trusted.Proofs.Platform.S.Contract
 
@@ -13,7 +14,7 @@ public import Core.Trusted.Proofs.Platform.S.Contract
 
 namespace Gabbro.Core.S.Ledger
 
-open Gabbro.Core.Lang.M0a (Yard SCode plain setI openI homeI spawnI joinI endI lockI unlockI testI)
+open Gabbro.Core.Lang.M0a
 
 /-- The host of the generic contract, which loads an image with the lower half of the addresses. -/
 def loadedOs : Os := { genericOs with loaded := [(0, 2 ^ 47)] }
@@ -254,24 +255,84 @@ theorem plan_sound : teamPlan.Sound (imageOf teamText) loadedOs oneLock where
         (Nat.not_le.mpr (small_pow (by decide) (by decide)))
   local_ _ _ h h1 := (read64_congr fun b c1 c2 => (h b ⟨c1, c2⟩).symm).trans h1
 
-/-- **The premises of `Team.legs` hold together**, on any hardware. The run shown here has one step only: that a run
-    exists in which both contexts get the lock is not shown. -/
-theorem Team_erfuellbar (hw : SHw) : ∃ img os W π, Team img os hw W Never π ∧ π.Sound img os W ∧
+theorem small_text {t : List SInstr} (h : ∀ i ∈ t, Straight i) : Encoded (plain t) := fun e he => by
+  obtain ⟨i, h1, rfl⟩ := List.mem_map.mp he
+  exact (h i h1).1
+
+theorem team_encoded : Encoded teamText := by
+  have p29 : 8 * 2 ^ 29 < 2 ^ 64 := fits₀.high.word
+  have p30 : 8 * 2 ^ 30 < 2 ^ 64 := fits₁.high.word
+  have n0 : (0 : Nat) < 2 ^ 28 := Nat.two_pow_pos 28
+  have n1 : (1 : Nat) < 2 ^ 28 := small_number (by decide) (by decide)
+  have n2 : (2 : Nat) < 2 ^ 28 := small_number (by decide) (by decide)
+  have w : ∀ {n : Nat}, n < 2 ^ 8 → n < 2 ^ 64 := fun h => small_number h (by decide)
+  have hadd : Encoded addText := small_text (straight_cons (straight_small _ (by decide)) (straight_cons
+    (straight_load_at _ _) (straight_cons (straight_small _ (by decide)) (straight_cons ⟨rfl, fun _ => rfl⟩
+      (straight_cons (straight_store_at _ _) straight_nil)))))
+  refine .append (set_sits (a := 0) p29).encoded (.append (open_sits (a := 0) (w (by decide)) (w (by decide))).encoded
+    (.append (home_sits (a := 0) (w (by decide)) n0).encoded (.append (spawn_sits (w (by decide)) (Nat.two_pow_pos 64)
+        n2
+      (Nat.two_pow_pos _)).encoded (.append ?_ (.append (lock_sits n0 n1 (w (by decide))).encoded (.append hadd
+        (.append (unlock_sits (a := 0) n0 n1).encoded (.append (join_sits (a := 0) n2).encoded (.append ?_
+          (.append end_sits.encoded (.append end_sits.encoded (.append (set_sits (a := 0) p30).encoded
+            (.append (home_sits (a := 0) (w (by decide)) n0).encoded (.append ?_ (.append
+              (lock_sits n0 n1 (w (by decide))).encoded (.append hadd (.append (unlock_sits (a := 0) n0 n1).encoded
+                end_sits.encoded)))))))))))))))))
+  · refine .append (a := plain [_, _]) (b := plain [_]) (small_text (straight_cons
+      ⟨rfl, fun _ => rfl⟩ (straight_cons ⟨rfl, fun _ => rfl⟩ straight_nil))) fun x hx => ?_
+    cases List.mem_singleton.mp hx
+    exact decide_eq_true (show (61 : Nat) < 2 ^ 31 from small_number (by decide) (by decide))
+  · exact small_text (straight_cons (straight_small _ (by decide)) (straight_cons (straight_load_at _ _) straight_nil))
+  · exact small_text (straight_cons (straight_small _ (by decide)) (straight_cons (straight_small _ (by decide))
+      (straight_cons (straight_store_at _ _) straight_nil)))
+
+/-- Hardware with the rows a text of several contexts names, and with crashes. -/
+def firmHw : SHw :=
+  { shwZero with
+    crashes := true, stableHw := true, noPartialReset := true, imageIntact := true, noUndeclaredAccess := true,
+    residentPrivate := true, noPhysicalObservation := true, noRestore := true, confined := fun _ => true }
+
+theorem team_firm : Firm (imageOf teamText) loadedOs firmHw where
+  answers h := h.1
+  stops n args k h := by
+    change (if n = 8 then some (args.getD 0 0) else none) = _ at h
+    split at h
+    · next h1 => subst h1; rfl
+    · cases h
+  encodes l i h := by
+    obtain ⟨x, h1, rfl⟩ := Option.map_eq_some_iff.mp (show (teamText[l]?).map Prod.fst = some i from h)
+    exact team_encoded x (List.mem_of_getElem? h1)
+  loaded q h := by
+    cases List.mem_singleton.mp h
+    exact ⟨Nat.dvd_zero 8, ⟨2 ^ 44, Nat.pow_add 2 3 44⟩, Nat.le_of_eq (Nat.zero_add _)⟩
+  persistent _ := rfl
+  parties _ _ := rfl
+  faults := rfl
+  cpuFaults := rfl
+  stableHw := rfl
+  noPartialReset := rfl
+  imageIntact := rfl
+  noUndeclaredAccess := rfl
+  residentPrivate := rfl
+  noPhysicalObservation := rfl
+  noRestore := rfl
+
+/-- **The premises of `Team.legs` hold together**, with a run that crashes and begins again. That a run exists in which
+    both contexts get the lock is not shown here. -/
+theorem Team_erfuellbar : ∃ img os hw W π, Team img os hw W Never π ∧ π.Sound img os W ∧ Firm img os hw ∧
     (∀ n args r, os.maps n args r = img.io.maps n args r) ∧ (∀ n args, os.unmaps n args = img.io.unmaps n args) ∧
-    Apart os ∧
-    ∃ tr s', tr ≠ [] ∧ SRun img os hw (SState.start os) tr s' ∧ ∀ (n : Nat) s e, tr[n]? = some (s, e) → Tame e := by
-  have h : ∃ s', SStep (imageOf teamText).code loadedOs hw (SState.start loadedOs) (.exec 0 0) s' :=
-    ⟨_, .exec (k := 0) (t := Thread.start loadedOs.startRegs loadedOs.startFlags) rfl rfl rfl rfl
-      (decide_eq_true (show 8 * 2 ^ 29 < 2 ^ 64 from fits₀.high.word)) (.movRI _ _) (fun _ _ => Nat.zero_le _) nofun
-      (fun _ _ h => by rcases h with h | h <;> cases h) nofun⟩
-  obtain ⟨s', h⟩ := h
-  refine ⟨_, _, _, _, team_text hw, plan_sound, fun _ _ _ => rfl, fun _ _ => rfl,
-    osOk_genericOs.1.disjointMaps, [(_, .exec 0 0)], s', ?_,
-    .cons h (.nil _), ?_⟩
-  · exact List.cons_ne_nil _ _
-  · rintro (_ | n) s e h
+    Apart os ∧ ∃ tr s', tr.map Prod.snd = [.crash, .exec 0 0] ∧ SRun img os hw (SState.start os) tr s' ∧
+      OutsideKeeps tr img hw hw.confined := by
+  refine ⟨_, _, _, _, _, team_text firmHw, plan_sound, team_firm, fun _ _ _ => rfl, fun _ _ => rfl,
+    osOk_genericOs.1.disjointMaps, [(_, _), (_, _)], _, rfl, .cons (.crash rfl) (.cons (.exec (k := 0)
+      (t := Thread.start (loadedOs.restartRegs 1) (loadedOs.restartFlags 1)) (i := .movRI .rbp (8 * 2 ^ 29)) rfl rfl
+          rfl rfl (decide_eq_true fits₀.high.word) (.movRI _ _)
+      (fun _ _ => by exact Nat.zero_le _) nofun nofun nofun) (.nil _)), ⟨fun i s q a v h => ?_, fun i s q a h => ?_⟩⟩
+  all_goals
+    rcases i with _ | _ | i
     · cases h
-      trivial
     · cases h
+    · rw [List.getElem?_cons_succ, List.getElem?_cons_succ, List.getElem?_nil] at h
+      cases h
 
 end Gabbro.Core.S.Ledger

@@ -130,6 +130,7 @@ public import Core.Lang.M0a.Proofs.A.Legs
 public import Core.Lang.M0a.Proofs.A.Life
 public import Core.Lang.M0a.Proofs.A.Links
 public import Core.Lang.M0a.Proofs.A.Mild
+public import Core.Lang.M0a.Proofs.A.Order
 public import Core.Lang.M0a.Proofs.A.Outside
 public import Core.Lang.M0a.Proofs.A.Races
 public import Core.Lang.M0a.Proofs.A.Said
@@ -140,10 +141,13 @@ public import Core.Lang.M0a.Proofs.A.Shadow.Newest
 public import Core.Lang.M0a.Proofs.A.Shadow.Shade
 public import Core.Lang.M0a.Proofs.A.Sites
 public import Core.Lang.M0a.Proofs.B.Blocks
-public import Core.Lang.M0a.Proofs.Crew.Owned
 public import Core.Lang.M0a.Proofs.B.Forms
 public import Core.Lang.M0a.Proofs.B.Loop
-public import Core.Lang.M0a.Proofs.B.Own
+public import Core.Lang.M0a.Proofs.B.Lock.Closing
+public import Core.Lang.M0a.Proofs.B.Lock.Own
+public import Core.Lang.M0a.Proofs.B.Lock.Satisfiable
+public import Core.Lang.M0a.Proofs.B.Lock.Shelf
+public import Core.Lang.M0a.Proofs.B.Lock.Under
 public import Core.Lang.M0a.Proofs.B.Soft
 public import Core.Lang.M0a.Proofs.B.Spot
 public import Core.Lang.M0a.Proofs.B.Text
@@ -153,6 +157,7 @@ public import Core.Lang.M0a.Proofs.B.Flow.Effects
 public import Core.Lang.M0a.Proofs.B.Flow.Kept
 public import Core.Lang.M0a.Proofs.B.Flow.Sites
 public import Core.Lang.M0a.Proofs.B.Header
+public import Core.Lang.M0a.Proofs.B.Lock.Keyless
 public import Core.Lang.M0a.Proofs.B.Joined
 public import Core.Lang.M0a.Proofs.B.Kept
 public import Core.Lang.M0a.Proofs.B.Open
@@ -167,15 +172,6 @@ public import Core.Lang.M0a.Proofs.B.Spoken
 public import Core.Lang.M0a.Proofs.B.Stand
 public import Core.Lang.M0a.Proofs.B.Step
 public import Core.Lang.M0a.Proofs.B.Walked
-public import Core.Lang.M0a.Proofs.Crew.Alive
-public import Core.Lang.M0a.Proofs.Crew.Aside
-public import Core.Lang.M0a.Proofs.Crew.Crew
-public import Core.Lang.M0a.Proofs.Crew.Ends
-public import Core.Lang.M0a.Proofs.Crew.Order
-public import Core.Lang.M0a.Proofs.Crew.Rig
-public import Core.Lang.M0a.Proofs.Crew.Starts
-public import Core.Lang.M0a.Proofs.Crew.Step
-public import Core.Lang.M0a.Proofs.Crew.Team
 public import Core.Lang.M0a.Proofs.Decls.Accepted
 public import Core.Lang.M0a.Proofs.Decls.Contexts
 public import Core.Lang.M0a.Proofs.Decls.Entries
@@ -191,8 +187,10 @@ public import Core.Lang.M0a.Proofs.Decls.Search
 public import Core.Lang.M0a.Proofs.Decls.Shape
 public import Core.Lang.M0a.Proofs.Decls.Single
 public import Core.Lang.M0a.Proofs.Decls.Static
+public import Core.Lang.M0a.Proofs.Decls.Ends
 public import Core.Lang.M0a.Proofs.Decls.Tame
 public import Core.Lang.M0a.Proofs.Decls.Well
+public import Core.Lang.M0a.Proofs.Decls.Taken
 public import Core.Lang.M0a.Proofs.Decls.Whole
 public import Core.Lang.M0a.Proofs.Flow.Body
 public import Core.Lang.M0a.Proofs.Flow.Check
@@ -207,6 +205,8 @@ public import Core.Lang.M0a.Proofs.Goal.Stage
 public import Core.Lang.M0a.Proofs.Image.Forward.Answered
 public import Core.Lang.M0a.Proofs.Image.Regions.Lent
 public import Core.Lang.M0a.Proofs.Keep.Crew
+public import Core.Lang.M0a.Proofs.Keep.Gate
+public import Core.Lang.M0a.Proofs.Keep.Lock
 public import Core.Lang.M0a.Proofs.Live.Body
 public import Core.Lang.M0a.Proofs.Live.Quits
 public import Core.Lang.M0a.Proofs.Live.OnA
@@ -343,6 +343,7 @@ public import Core.Lang.M0a.Proofs.Image.Whole
 public import Core.Lang.M0a.Proofs.Keep.App
 public import Core.Lang.M0a.Proofs.Keep.Blocks
 public import Core.Lang.M0a.Proofs.Keep.Both
+public import Core.Lang.M0a.Proofs.Keep.Close
 public import Core.Lang.M0a.Proofs.Keep.Fit
 public import Core.Lang.M0a.Proofs.Keep.Forms
 public import Core.Lang.M0a.Proofs.Keep.Look
@@ -397,6 +398,7 @@ public import Core.Lang.M0a.Proofs.Run.Store
 public import Core.Lang.M0a.Proofs.Run.There
 public import Core.Lang.M0a.Proofs.Run.Tree
 public import Core.Lang.M0a.Proofs.Run.World
+public import Core.Lang.M0a.Proofs.Run.Owner
 public import Core.Lang.M0a.Proofs.Sound.Facts
 public import Core.Lang.M0a.Proofs.Sound.Forget
 public import Core.Lang.M0a.Proofs.Sound.Forms
@@ -459,6 +461,7 @@ public import Core.Trusted.Proofs.Solo.Within
 public import Core.Lang.M0a.Proofs.Image.Several.Text.Satisfiable
 public import Core.Lang.M0a.Proofs.Image.Several.Text.Encodes
 public import Core.Lang.M0a.Proofs.Image.Cast.Legs
+public import Core.Lang.M0a.Proofs.Image.Cast.Satisfiable
 public import Core.Trusted.Proofs.AB.Several.Beside.Track
 public import Core.Trusted.Proofs.AB.Several.Memory.Life
 public import Core.Trusted.Proofs.AB.Several.Memory.Lent
@@ -482,3 +485,9 @@ public import Core.Trusted.Proofs.AB.Several.Light
 public import Core.Trusted.Proofs.AB.Several.Roam
 public import Core.Trusted.Proofs.AB.Several.Rows
 public import Core.Trusted.Proofs.AB.Several.Shared
+public import Core.Lang.M0a.Proofs.A.Outer
+public import Core.Lang.M0a.Proofs.Run.Lock.Latch
+public import Core.Lang.M0a.Proofs.Run.Lock.Places
+public import Core.Lang.M0a.Proofs.Run.Lock.Does
+public import Core.Lang.M0a.Proofs.Run.Lock.Gifts
+public import Core.Lang.M0a.Proofs.Run.Lock.Hand

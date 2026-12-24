@@ -155,7 +155,7 @@ theorem event_cases {e : Option CEv} (hc : Calm decl hw) (hu : World decl hw.pag
       exact ff hc.reset h1.1)
     subst h8
     have h9 : Calmly decl hw u ⟨x.apply u.ref, u.ctl, u.uarch, u.timeline⟩ :=
-      ⟨h5, congrFun h7 0, h6, outside_firm hc h1 h3 h4, rfl, rfl, fun _ _ => rfl⟩
+      ⟨h5, congrFun h7 0, h6, outside_firm hu hc h1 h3 h4, rfl, rfl, fun _ _ => rfl⟩
     by_cases hr : ∃ c m, x = .recv c m
     · obtain ⟨c, m, rfl⟩ := hr
       have h0 : c = 0 := by
@@ -188,9 +188,18 @@ theorem Did.event (h : Did code hw u i x e v) : ∃ b d cell w rd, e = some (.ac
   let ⟨d, _, rd, _, _, b, cell, w, h1⟩ := h.acts
   ⟨b, d, cell, w, rd, h1⟩
 
-theorem Did.acts' (h : Did code hw u i x e v) : Acts code hw u i (shown u.ref (u.ctl 0) x i) v :=
+/-- A line waits for no lock. -/
+theorem Did.awake {a : Atom} {ρ : Nat → Reg} (h : Did code hw u (a.instr ρ) x e v)
+    (hpl : a.Plain := by exact trivial) : ¬ Waits x := fun hx => by
+  obtain ⟨d, tl, rd, h1, _⟩ := h.acts
+  generalize v.ctl 0 = l at h1
+  cases a with
+  | more x on => exact hpl.elim
+  | _ => cases h1 <;> exact hx
+
+theorem Did.acts' (h : Did code hw u i x e v) (hx : ¬ Waits x) : Acts code hw u i (shown u.ref (u.ctl 0) x i) v :=
   let ⟨d, tl, rd, h1, h2, _⟩ := h.acts
-  ⟨d, tl, x, rd, h1, h2, rfl⟩
+  ⟨d, tl, x, rd, h1, h2, rfl, hx⟩
 
 /-- An instruction shows what its reference step shows. -/
 theorem Did.tells (h : Did code hw u i x e v) (hm : decl.outside 0 = false) (h' : Tells decl x.toList l) :

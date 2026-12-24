@@ -37,7 +37,7 @@ theorem alloc_form {a s w : Nat} (h : Rel P M ⟨R, B, L, .atom (.allocS a s w) 
   have hO := h.owes
   subst ho ho'
   obtain ⟨hz, hO⟩ := hO
-  obtain ⟨hn0, ⟨hnone, _⟩, _⟩ := h.sound
+  obtain ⟨hn0, ⟨⟨hnone, _⟩, _⟩, _⟩ := h.sound
   have hn0 : R.num w ≠ 0 := hn0
   have hsz : I.size a = w := by have := hq.2.2 rfl; omega
   have hH := h.holds

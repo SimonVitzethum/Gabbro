@@ -21,7 +21,10 @@ variable {p : Prog} {hw : Hw} {u v u₀ : CSys} {xs ys : List Exchange}
 theorem answered_sub : ∀ {A : List Nat} {t : List Exchange} {q : Nat}, q ∈ A → q ∈ answered A t
   | _, [], _, h => h
   | _, .look _ none :: t, _, h | _, .send .. :: t, _, h | _, .ask _ :: t, _, h | _, .room .. :: t, _, h
-  | _, .start .. :: t, _, h | _, .wait _ :: t, _, h | _, .mark _ :: t, _, h | _, .require _ :: t, _, h =>
+  | _, .start .. :: t, _, h | _, .wait _ :: t, _, h | _, .mark _ :: t, _, h | _, .require _ :: t, _, h
+  | _, .hand .. :: t, _, h
+  | _, .back _ :: t, _, h
+  | _, .lock .. :: t, _, h | _, .unlock .. :: t, _, h =>
     answered_sub (t := t) h
   | _, .look _ (some _) :: t, _, h => answered_sub (t := t) (List.mem_cons_of_mem _ h)
 
@@ -29,7 +32,10 @@ theorem steady_look : ∀ {A : List Nat} {t : List Exchange} {q : Nat}, Steady A
   | _, [], _, h => h.1
   | _, .look _ none :: t, _, h => steady_look (t := t) h.2
   | _, .look _ (some _) :: t, _, h | _, .send .. :: t, _, h | _, .ask _ :: t, _, h | _, .room .. :: t, _, h
-  | _, .start .. :: t, _, h | _, .wait _ :: t, _, h | _, .mark _ :: t, _, h | _, .require _ :: t, _, h =>
+  | _, .start .. :: t, _, h | _, .wait _ :: t, _, h | _, .mark _ :: t, _, h | _, .require _ :: t, _, h
+  | _, .hand .. :: t, _, h
+  | _, .back _ :: t, _, h
+  | _, .lock .. :: t, _, h | _, .unlock .. :: t, _, h =>
     steady_look (t := t) h
 
 /-- Since its last start the program has done the exchanges `xs`. -/
@@ -64,7 +70,9 @@ theorem Stretch.unanswered (hp : p.Accepted) (hw' : Selected p.text hw) (h : Str
       obtain ⟨o, h7⟩ := hp.traceNew (h1.new _) (h4.cut (.take (w := none) nofun))
       rw [h6, h3.1.num z' (h4.regs _ (List.mem_append_right _ (.head _)))]
       exact steady_look (hp.steady h7)
-    | more x on => rcases Extra.on_cases on with ⟨_, _, _, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> cases h5
+    | more x on => rcases Extra.on_cases on with ⟨_, _, _, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, rfl⟩
+      | ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, _, _, _, rfl⟩ <;>
+        cases h5
     | _ => cases h5
 
 /-- The answer is the last its question got. -/
@@ -213,8 +221,8 @@ theorem idle_received {cs qs : List Nat} {e : Option CEv} (hs : CStep code decl 
     | crash => exact (hn rfl).elim
     | recv c m => exact .inr ⟨(c, m), rfl⟩
     | alloc | access | free | send | ask | grant | share | endCtx | clause | allocFail | tick | touch | flushDev |
-    writeBack
-      | spec | noise | clockJump | spawn | spawnFail | join | mark | require => exact .inl rfl
+    writeBack | spec | noise | clockJump | spawn | spawnFail | join | mark | require | lockAcquire | lockWait |
+    lockRelease => exact .inl rfl
     | _ => exact hm.elim
   | restore => exact (hr _ rfl).elim
   | _ => exact .inl rfl

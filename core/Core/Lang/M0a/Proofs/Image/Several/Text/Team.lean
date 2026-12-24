@@ -224,8 +224,8 @@ theorem Team.second_safe (h : Team img os hw W G π) (g : π.Sound img os W) (h1
   have o1 : ∀ b, InWord (π.y₁.word (π.y₁.node π.l)) b → q.own b := fun b hb => by
     rw [a4]
     exact (h2 b).mpr (.inr (.inl hb))
-  refine From.home (y := π.y₁) (l := π.l) (m := π.m₁) g.fits₁ (by rw [a1, h1]; exact h.home₁) a2 g.small.2.2 o1
-    fun u b1 b2 b3 _ b5 b6 _ b7 => ?_
+  refine From.home (y := π.y₁) (l := π.l) (m := π.m₁) g.fits₁.seats (by rw [a1, h1]; exact h.home₁) a2 g.small.2.2 o1
+    fun u b1 b2 b3 _ b5 b6 _ b7 _ => ?_
   have hown : u.own = p.own := b3.trans a4
   refine h.job k u (by rw [b1, a1, h1]) ((b2 .rbp nofun).trans a2) ((b2 .r8 nofun).trans a3)
     (fun b hb => by rw [hown]; exact (h2 b).mpr (.inr (.inr (.inr hb)))) fun v c1 c2 c3 c4 c5 c6 c7 c8 => ?_
@@ -259,9 +259,9 @@ theorem Team.first_safe (h : Team img os hw W G π) (g : π.Sound img os W) (h1 
     (h3 : ∀ l, p.stand l = .fresh π.f) (h4 : p.alone) (h5 : p.deal = ⟨fun _ _ => True, fun _ => none⟩) :
     From img os hw W G k p := by
   refine From.set_ g.fits₀ (h1 ▸ h.set₀) fun q a1 a2 a3 a4 _ a6 a7 a8 => ?_
-  refine From.open_ (y := π.y₀) (l := π.l) (f := π.f) g.fits₀ (by rw [a1, h1]; exact h.opens) (a7 h4)
+  refine From.open_ (y := π.y₀) (l := π.l) (f := π.f) g.fits₀.tail g.fits₀.room (by rw [a1, h1]; exact h.opens) (a7 h4)
     (by rw [a6]; exact h3 _) g.nodes.1 g.small.1 (fun b hb => by rw [a4]; exact h2 b (.inl hb))
-    fun u b1 b2 b3 _ b5 b6 b7 => ?_
+    fun u b1 b2 b3 _ b5 b6 b7 _ => ?_
   have hout : ∀ l, u.stand l = .out ∨ ∃ f, u.stand l = .fresh f := fun l => by
     rw [b5]
     by_cases hl : l = π.l
@@ -284,9 +284,9 @@ theorem Team.first_safe (h : Team img os hw W G π) (g : π.Sound img os W) (h1 
     .inr (.inr (.inl ⟨i, hi, .inl hb⟩))
   have use₁ : ∀ i, i < 2 ^ 28 → ∀ b, InWord (π.y₁.word i) b → π.uses W b := fun i hi b hb =>
     .inr (.inr (.inl ⟨i, hi, .inr hb⟩))
-  refine From.home (y := π.y₀) (l := π.l) (m := π.m₀) g.fits₀ (by rw [b1, a1, h1]; exact h.home₀)
+  refine From.home (y := π.y₀) (l := π.l) (m := π.m₀) g.fits₀.seats (by rw [b1, a1, h1]; exact h.home₀)
     ((b2 .rbp nofun nofun).trans a2) g.small.2.1 (ownSlot g.fits₀ use₀ _ g.fits₀.node)
-    fun v c1 c2 c3 _ c5 c6 _ c8 => ?_
+    fun v c1 c2 c3 _ c5 c6 _ c8 _ => ?_
   have notGiven : ∀ i, i < 2 ^ 28 → ∀ b, InWord (π.y₀.word i) b → ¬ π.gives b := by
     rintro i hi b hb (d1 | d1 | d1 | d1)
     · exact g.fits₀.clear i hi (word_same hb d1 ▸ g.nodes.2.2)

@@ -83,9 +83,10 @@ theorem upd_lab {f : Reg → Nat} {x : Reg} {v : Nat} (hv : v = 0) (r : Reg) :
     exact .inl ⟨rfl, fun hm => h (List.mem_singleton.mp hm)⟩
 
 /-- Every instruction of the stage leaves the registers as public as they were. -/
-theorem Blank.exec_ (hf : code.WritesFirst) (hi : code.instr l.pc = some i) (hform : CrewForm i) (h : Blank code l)
+theorem Blank.exec_ (hf : code.WritesFirst) (hi : code.instr l.pc = some i) (hform : TeamForm i) (h : Blank code l)
     (hs : s.shapeLab = 0) (hm : ∀ m ∈ s.received, m.2.label = 0)
     (hc : ∀ x k o w t wd, i = .load x k o w t wd → s.wordLabel (l.cap k) (l.addr k o) = 0)
+    (hnw : ∀ c k, r ≠ some (.lockWait c k))
     (he : Exec hw s me (l.atJoin code) d tl i r l') : Blank code l' ∧ Wrote i l l' := by
   obtain ⟨o1, o2, o3⟩ := h.seen_ hf hi
   have hctl : ∀ e ∈ (l.atJoin code).ctl, e.1 = 0 := fun e he => h.ctl e (List.mem_filter.mp he).1
@@ -150,13 +151,31 @@ theorem Blank.exec_ (hf : code.WritesFirst) (hi : code.instr l.pc = some i) (hfo
   | spawnFail st c =>
     exact step [st] [] rfl rfl (.inr rfl) (upd_lab (join_zero (join_zero (o1 c (.head _)) o3) hs)) same h.msgLab h.msg
         hctl
-  | join | mark | require => exact step [] [] rfl rfl (.inr rfl) same same h.msgLab h.msg hctl
+  | join | mark | require | lock | unlock | share | grant =>
+    exact step [] [] rfl rfl (.inr rfl) same same h.msgLab h.msg hctl
+  | lockWait => exact (hnw _ _ rfl).elim
+  | pick k i =>
+    exact step [] [k] rfl rfl (.inr rfl) same (upd_lab (join_zero (join_zero (o1 i (.head _)) o3) hs))
+      h.msgLab h.msg hctl
   | _ => exact hform.elim
 
-theorem Blank.exec (hf : code.WritesFirst) (hi : code.instr l.pc = some i) (hform : CrewForm i) (h : Blank code l)
+/-- A text of one context never waits for a lock. -/
+theorem crew_waits (hform : CrewForm i) (he : Exec hw s me (l.atJoin code) d tl i r l') (c k : Nat) :
+    r ≠ some (.lockWait c k) := by
+  rintro rfl
+  cases he
+  exact hform
+
+/-- So does an instruction of a text with locks; who waits for a lock stays where it is. -/
+theorem Blank.exec (hf : code.WritesFirst) (hi : code.instr l.pc = some i) (hform : TeamForm i) (h : Blank code l)
     (hs : s.shapeLab = 0) (hm : ∀ m ∈ s.received, m.2.label = 0)
     (hc : ∀ x k o w t wd, i = .load x k o w t wd → s.wordLabel (l.cap k) (l.addr k o) = 0)
-    (he : Exec hw s me (l.atJoin code) d tl i r l') : Blank code l' := (h.exec_ hf hi hform hs hm hc he).1
+    (he : Exec hw s me (l.atJoin code) d tl i r l') : Blank code l' := by
+  by_cases hw' : ∃ c k, r = some (.lockWait c k)
+  · obtain ⟨c, k, rfl⟩ := hw'
+    cases he
+    exact ⟨h.way, h.msgLab, h.msg, fun e he => h.ctl e (List.mem_filter.mp he).1⟩
+  · exact (h.exec_ hf hi hform hs hm hc (fun c k h => hw' ⟨c, k, h⟩) he).1
 
 /-- At an entry of the program every register may be unwritten. -/
 theorem Blank.entry (h : AdmissibleCtlOne code me l ∨ l = Ctl.init code me) : Blank code l := by

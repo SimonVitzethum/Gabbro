@@ -1,6 +1,7 @@
 module
 
 public import Core.Lang.M0a.Proofs.Decls.Limit
+public import Core.Lang.M0a.Proofs.Decls.Tame
 
 /-
   The registers of the text are numbered without gaps worth a line: every register a line names, read or written, lies

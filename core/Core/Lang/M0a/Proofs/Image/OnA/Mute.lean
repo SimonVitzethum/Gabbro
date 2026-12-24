@@ -47,7 +47,8 @@ theorem Mute.mono {P Q : CSys → Prop} (h : Mute code decl hw u P) (h' : ∀ w,
 /-- The program executes an instruction whose meaning allows it. -/
 theorem act_run {i : Instr} {r : Nat → Option Step} {l : Ctl} (hc : Calm decl hw)
     (hu : World decl hw.pageWords u.ref) (he : u.ref.ended 0 = false) (hi : code.instr (u.ctl 0).pc = some i)
-    (h : ∀ d tl, Exec hw u.ref 0 ((u.ctl 0).atJoin code) d tl i (r d) l) :
+    (h : ∀ d tl, Exec hw u.ref 0 ((u.ctl 0).atJoin code) d tl i (r d) l)
+    (hnw : ∀ d, ¬ Waits (r d) := by exact fun _ => id) :
     ∃ d b cell w rd v, ReachesBy (CStep code decl hw) u [some (.act 0 (r d) b d cell w rd)] v ∧
       Acts code hw u i (shown u.ref (u.ctl 0) (r d) i) v ∧ v.ref = Step.apply (applyOpt u.ref (r d)) (.tick 0 d rd) ∧
       v.ctl 0 = l := by
@@ -60,7 +61,7 @@ theorem act_run {i : Instr} {r : Nat → Option Step} {l : Ctl} (hc : Calm decl 
     cases this) hc.main h0 he hi (h _ _)
   have hl : upd u.ctl 0 l 0 = l := upd_self ..
   exact ⟨_, _, _, _, _, _, .cons _ hs (.refl _), ⟨_, (u.ref.clockTicks hw.isolated 0), _, i.readsArrival,
-    exec_eq (h _ _) (by show upd u.ctl 0 l 0 = l; exact hl), rfl, rfl⟩, rfl, hl⟩
+    exec_eq (h _ _) (by show upd u.ctl 0 l 0 = l; exact hl), rfl, rfl, hnw _⟩, rfl, hl⟩
 
 /-- An instruction that shows nothing. -/
 theorem mute_act {i : Instr} {P : CSys → Prop} (hc : Calm decl hw) (hu : World decl hw.pageWords u.ref)
@@ -81,7 +82,7 @@ theorem mute_set {i : Instr} {r : Reg} {x : Nat} (hc : Calm decl hw) (hu : World
     Mute code decl hw u fun w => Near decl hw (· = r) u w ∧ (w.ctl 0).pc = (u.ctl 0).pc + 1 ∧
       (w.ctl 0).reg r = x % wordBound := by
   refine mute_act hc hu he hi h fun tr w ha => ?_
-  obtain ⟨d, tl, z, rd, h1, h2, h3⟩ := ha
+  obtain ⟨d, tl, z, rd, h1, h2, h3, _⟩ := ha
   obtain ⟨rfl, lb, h4⟩ := hx d tl z _ h1
   exact near_set hu (Kept.refl _) (.refl _) rfl h2 h4
 

@@ -19,20 +19,21 @@ variable {img : SImage} {os : Os} {hw : SHw} {W : Sites} {G : Nat → Sight → 
   {R : (Nat → Prop) → Bytes → Prop} {K : Kid} {c f j l m r s : Nat}
 
 /-- **The only thread makes a lock ready and shares it**; it no longer owns the lock's words and what the lock keeps. -/
-theorem From.open_ (hy : Fits W y l) (o : Holds img p.at_ (openI y l f)) (h1 : p.alone) (h2 : p.stand l = .fresh f)
+theorem From.open_ (hy : y.tail l = W.tail l) (ht : 8 * W.tail l < 2 ^ 64) (o : Holds img p.at_ (openI y l f))
+    (h1 : p.alone) (h2 : p.stand l = .fresh f)
     (hf : W.node l f) (hs : 8 * f < 2 ^ 64)
     (h3 : ∀ b, InWord (W.tail l) b ∨ InWord f b ∨ W.keeps l b → p.own b)
     (h : ∀ q, q.at_ = p.at_ + 7 → (∀ c, c ≠ .rax → c ≠ .rdi → q.reg c = p.reg c) →
       (∀ b, q.own b ↔ ¬ (InWord (W.tail l) b ∨ InWord f b ∨ W.keeps l b) ∧ p.own b) →
       (∀ b, ¬ InWord (W.tail l) b → ¬ InWord f b → q.val b = p.val b) →
-      q.stand = Function.update p.stand l .out → q.alone → q.deal = p.deal → From img os hw W G k q) :
+      q.stand = Function.update p.stand l .out → q.alone → q.deal = p.deal →
+      ((∀ c, p.reg c < 2 ^ 64) → ∀ c, q.reg c < 2 ^ 64) → From img os hw W G k q) :
     From img os hw W G k p := by
-  have ht := hy.room
   have tf : f ≠ W.tail l := fun h1 => W.node_tail l l (h1 ▸ hf)
   refine From.of (.movRI (o 0 _ rfl).1 (quiet_at (o 0 _ rfl).2) (From.of ?_))
   refine .movRI (o 1 _ rfl).1 (quiet_at (o 1 _ rfl).2) (From.of ?_)
   generalize h4 : put (put p.reg .rdi (8 * y.tail l)) .rax (8 * f) = r₁
-  have e1 : r₁ .rdi = 8 * W.tail l := by rw [← h4, hy.tail]; exact put_apart nofun (put_word ht)
+  have e1 : r₁ .rdi = 8 * W.tail l := by rw [← h4, hy]; exact put_apart nofun (put_word ht)
   have e2 : r₁ .rax = 8 * f := h4 ▸ put_word hs
   have e5 : ∀ c, c ≠ .rax → c ≠ .rdi → r₁ c = p.reg c := fun c c1 c2 => h4 ▸ put_apart c1 (put_other c2)
   refine .store (w := W.tail l) (o 2 _ rfl).1 (quiet_at (o 2 _ rfl).2) (addr_zero (v := 8 * W.tail l) e1 ht)
@@ -47,23 +48,26 @@ theorem From.open_ (hy : Fits W y l) (o : Holds img p.at_ (openI y l f)) (h1 : p
   refine .store (w := f) (o 5 _ rfl).1 (quiet_at (o 5 _ rfl).2) (addr_zero (v := 8 * f) e3 hs)
     (fun b hb => h3 b (.inr (.inl hb))) (From.of ?_)
   refine .share (l := l) (f := f) (o 6 _ rfl).1 (quiet_at (o 6 _ rfl).2) h1 h2 hf h3 ?_ ?_
-    (h _ rfl e6 (fun _ => Iff.rfl) (fun b c1 c2 => (if_neg c2).trans (if_neg c1)) rfl h1 rfl)
+    (h _ rfl e6 (fun _ => Iff.rfl) (fun b c1 c2 => (if_neg c2).trans (if_neg c1)) rfl h1 rfl fun c1 =>
+      h5 ▸ put_small (put_small (h4 ▸ put_small
+      (put_small c1))))
   · show wordOf (storeWord (storeWord _ (W.tail l) (r₁ .rax)) f (r₂ .rax)) (W.tail l) = 8 * f
     rw [wordOf_other (Ne.symm tf), e2, wordOf_store hs]
   · show wordOf (storeWord (storeWord _ (W.tail l) (r₁ .rax)) f (r₂ .rax)) f = 0
     rw [e4, wordOf_store (Nat.two_pow_pos 64)]
 
 /-- The thread keeps the address of its node `m`. -/
-theorem From.home (hy : Fits W y l) (o : Holds img p.at_ (homeI y l m)) (hb : p.reg .rbp = 8 * y.base)
+theorem From.home (hy : Seats W y l) (o : Holds img p.at_ (homeI y l m)) (hb : p.reg .rbp = 8 * y.base)
     (hs : 8 * m < 2 ^ 64) (h1 : ∀ b, InWord (y.word (y.node l)) b → p.own b)
     (h : ∀ q, q.at_ = p.at_ + 2 → (∀ c, c ≠ .rax → q.reg c = p.reg c) → q.own = p.own →
       (∀ b, ¬ InWord (y.word (y.node l)) b → q.val b = p.val b) → Slot y q (y.node l) (8 * m) → q.stand = p.stand →
-      (p.alone → q.alone) → q.deal = p.deal → From img os hw W G k q) : From img os hw W G k p := by
+      (p.alone → q.alone) → q.deal = p.deal → ((∀ c, p.reg c < 2 ^ 64) → ∀ c, q.reg c < 2 ^ 64) →
+        From img os hw W G k q) : From img os hw W G k p := by
   refine From.of (.movRI (o 0 _ rfl).1 (quiet_at (o 0 _ rfl).2) (From.of ?_))
   have e1 : put p.reg .rax (8 * m) .rbp = 8 * y.base := put_apart nofun hb
   have e2 : put p.reg .rax (8 * m) .rax = 8 * m := put_word hs
   refine .store (w := y.word (y.node l)) (o 1 _ rfl).1 (quiet_at (o 1 _ rfl).2) (slot_addr hy.high e1 hy.node) h1
-    (h _ rfl (fun c c1 => put_other c1) rfl (fun b c1 => if_neg c1) ⟨h1, ?_⟩ rfl id rfl)
+    (h _ rfl (fun c c1 => put_other c1) rfl (fun b c1 => if_neg c1) ⟨h1, ?_⟩ rfl id rfl put_small)
   show wordOf (storeWord p.val _ (put p.reg .rax (8 * m) .rax)) _ = 8 * m
   rw [e2, wordOf_store hs]
 

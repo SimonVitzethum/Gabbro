@@ -112,7 +112,8 @@ theorem brief_loop {r : Nat} {x k : KCode} {Kx Kk : Nat} (hx : Brief code ρ t W
       have hS := Nat.lt_of_lt_of_le (hμ _ _ ⟨hz, _, hS⟩) (Nat.le_of_lt_succ hv)
       exact spent_jump h4 hp fun m' hp => ih hS hl' hr' hc hp
 
-theorem brief_all (hn : Names ρ t W) (k : KCode) : k.Stops → ∃ K, Brief code ρ t W k K := by
+theorem brief_all (hn : Names ρ t W) (hf : ∀ pc i, code.instr pc = some i → InstrForm i) (k : KCode) : k.Stops → ∃ K,
+    Brief code ρ t W k K := by
   induction k with
   | done => exact fun _ => ⟨0, fun {z j a n R M tr} _ _ hc hp => .inr ⟨R, n, M, [], tr, rfl, .done R, Nat.le_refl n,
       hp, hc⟩⟩
@@ -138,7 +139,7 @@ theorem brief_all (hn : Names ρ t W) (k : KCode) : k.Stops → ∃ K, Brief cod
     | refl => exact .inl (Nat.zero_le _)
     | @step _ _ y _ _ _ hm hp =>
       obtain ⟨h1, h2⟩ := move_atom hl.1 hm
-      obtain ⟨S, h3, h4⟩ := hc.does hn (fun r h => hr r (List.mem_append_left _ h)) h2
+      obtain ⟨S, h3, h4⟩ := hc.does hn (fun r h => hr r (List.mem_append_left _ h)) (hf _ _ hl.1) h2
       have := ih hl.2 (fun r h => hr r (List.mem_append_right _ h)) h4 (by rw [← h1]; exact hp)
       rw [Nat.add_assoc, Nat.add_comm 1] at this
       exact this.lift (Nat.le_refl _) fun _ _ => .atom h3
@@ -218,11 +219,11 @@ theorem Prog.Accepted.pathBound {p : Prog} (hp : p.Accepted) : ∃ K, ∀ {M0 : 
     {z : Nat × Regs},
     M0.Reset → Path (elaborateText p.text) n (p.headLines.length, M0) tr z → n ≤ K := by
   obtain ⟨K, h⟩ := brief_all (code := elaborateText p.text) (ρ := wordReg p.text) (t := _) (W := p.code.regs)
-    Prog.Ok.names p.code hp.stopsEntry
+    Prog.Ok.names (fun _ _ => hp.instrForm) p.code hp.stopsEntry
   refine ⟨K, fun h0 hP => ?_⟩
   obtain ⟨hR, hc⟩ := h0.pull (wordReg p.text) p.code.regs
   rcases h Prog.Ok.holding (fun _ h => h) hc hP with h | ⟨_, _, _, _, _, _, h1, _⟩
   · exact h
-  · exact absurd ((hp.fineEntry hR).fin h1) id
+  · exact absurd (hp.unfinished hR h1) id
 
 end Gabbro.Core.Lang.M0a

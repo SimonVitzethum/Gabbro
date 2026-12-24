@@ -23,7 +23,17 @@ theorem sentTo_missed (q : Nat) : ∀ n, sentTo (missed q n) = []
   | 0 => rfl
   | n + 1 => sentTo_missed q n
 
-variable {num : Name → Nat} {s : Vals} {b : Body} {tr : List Exchange} {o : Outcome}
+/-- A start sends nothing, up to each of its exchanges. -/
+theorem sentTo_ends {t : List Exchange} (h : ∀ x ∈ t, x.OfEnd) : sentTo t = [] :=
+  ends_ind (P := fun t => sentTo t = []) rfl (fun x t hx ih => by cases x <;> first | exact ih | exact hx.elim) h
+
+theorem sentTo_began {num : Numbers} {c : Nat} {ok : Bool} {tr : List Exchange} (h : tr <+: num.began c ok) :
+    sentTo tr = [] := by
+  refine List.eq_nil_iff_forall_not_mem.mpr fun x hx => ?_
+  obtain ⟨e, he, hx⟩ := List.mem_filterMap.mp hx
+  rcases mem_began (h.subset he) with rfl | rfl | rfl | ⟨_, rfl⟩ <;> cases hx
+
+variable {num : Numbers} {s : Vals} {b : Body} {tr : List Exchange} {o : Outcome}
 
 /-- A run sends to the channels and questions of the block only. -/
 theorem sent_of_run (h : Run num s b tr o) : ∀ c ∈ sentTo tr, c ∈ b.exchanges.map num := by
@@ -42,6 +52,10 @@ theorem sent_of_run (h : Run num s b tr o) : ∀ c ∈ sentTo tr, c ∈ b.exchan
   have looks : ∀ {a : List Name} (q n : Nat), ∀ x ∈ sentTo (missed q n), x ∈ a.map num := fun q n x hx => by
     rw [sentTo_missed] at hx
     cases hx
+  have began : ∀ {a : List Name} {c : Nat} {ok : Bool} {l : List Exchange}, (∀ x ∈ sentTo l, x ∈ a.map num) →
+      ∀ x ∈ sentTo (num.began c ok ++ l), x ∈ a.map num := fun h x hx => by
+    rw [sentTo_append, sentTo_began (List.prefix_refl _)] at hx
+    exact h x hx
   have done : ∀ {b : Bool} {t : Body} {l : List Exchange},
       (∀ x ∈ sentTo l, x ∈ (if b then t else Body.done).exchanges.map num) → ∀ x ∈ sentTo l, x ∈ t.exchanges.map num :=
     fun {b t l} h x hx => by
@@ -56,7 +70,9 @@ theorem sent_of_run (h : Run num s b tr o) : ∀ c ∈ sentTo tr, c ∈ b.exchan
       | true => exact left h
       | false => exact right h
   induction h with
-  | cut | wrong | done | ret => exact fun _ h => by cases h
+  | cut | wrong | done => exact fun _ h => by cases h
+  | ret => exact fun _ h => by rw [sentTo_ends (closing_end (List.prefix_refl _))] at h; cases h
+  | retCut _ _ hp => exact fun _ h => by rw [sentTo_ends (closing_end hp)] at h; cases h
   | looking => exact looks _ _
   | letNum _ _ ih | letLoad _ _ _ _ ih | assert _ _ ih | setNum _ _ _ ih | setLoad _ _ _ _ _ ih
   | store _ _ _ _ _ ih | free _ _ ih => exact ih
@@ -75,7 +91,12 @@ theorem sent_of_run (h : Run num s b tr o) : ∀ c ∈ sentTo tr, c ∈ b.exchan
   | loopEnd _ _ _ ih => exact right ih
   | loopPass _ _ _ _ _ _ _ _ ih1 ih2 => exact both (left ih1) ih2
   | loopStop _ _ _ _ _ ih | loopWrong _ _ _ _ _ ih => exact left ih
-  | started _ ih | waited _ _ ih => exact right ih
-  | startRefused _ _ ih | startRefusedOn _ ih => exact left (right ih)
+  | started _ ih => exact began (right ih)
+  | waited _ _ ih => exact right ih
+  | startRefused _ _ ih | startRefusedOn _ ih => exact began (left (right ih))
+  | startCut hp => exact fun _ h => by rw [sentTo_began hp] at h; cases h
+  | startHeld | lockWrong => exact fun _ h => by cases h
+  | locked _ _ _ _ ih1 ih2 => exact both (left (left ih1)) (right ih2)
+  | lockedStop _ _ _ ih | lockedCut _ _ ih => exact left (left ih)
 
 end Gabbro.Core.Lang.M0a

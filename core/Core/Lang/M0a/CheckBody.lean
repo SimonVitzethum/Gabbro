@@ -13,10 +13,11 @@ public import Core.Trusted.Platform.S.Contract
 
 namespace Gabbro.Core.Lang.M0a
 
-/-- The variable holds a value that has to be freed or taken, or a context that has to be waited for. -/
+/-- The variable holds a value that has to be freed or taken, a context that has to be waited for, or a lock
+    that has to be given back. -/
 def Slot.living (s : Slot) : Bool :=
   match s.shape with
-  | .arr .. | .ans _ | .ctx => true
+  | .arr .. | .ans _ | .ctx | .cell _ => true
   | .word .. | .gone => false
 
 /-- Names and shapes of the variables: what all ways to a place have to agree on. -/
@@ -62,6 +63,14 @@ def merge (p : Place) (ws : List Place) : Res Place := do
 def Place.leave (n : Nat) (p : Place) : Res Place := do
   need ((p.vars.take (p.vars.length - n)).all fun s => !s.living) .valueLeaked
   return { p with vars := p.vars.drop (p.vars.length - n) }
+
+/-- Leave the block of a lock that began with `n` variables and its two: the guard and the word behind it. -/
+def Place.unlock (n : Nat) (p : Place) : Res Place := do
+  let q ← p.leave (n + 2)
+  return { q with vars := q.vars.drop 2 }
+
+/-- The locks held here. -/
+def cellsOf (vars : List Slot) : List Nat := vars.filterMap fun s => match s.shape with | .cell l => some l | _ => none
 
 /-- Forget the values of the words `xs`. -/
 def forget (xs : List Name) : List Slot → Facts → List Slot × Facts
@@ -264,6 +273,7 @@ def Body.check (g : Decls) : Body → Place → Res (List Place)
     | .start, [j, w] => do
       need (es.isEmpty && b.isDone) .notInModel
       need (g.workers.contains w) (wrongName g p.vars w)
+      need (cellsOf p.vars).isEmpty .waitWithLock
       let ws ← e.check g p
       need ws.isEmpty .handlerFallsThrough
       newName g p.vars j
@@ -274,7 +284,24 @@ def Body.check (g : Decls) : Body → Place → Res (List Place)
       | some ⟨_, .ctx, _⟩ => pure ()
       | some ⟨_, .gone, _⟩ => .error .usedAfterMove
       | _ => .error (wrongName g p.vars j)
+      need (cellsOf p.vars).isEmpty .waitWithLock
       k.check g { p with vars := goneSlot p.vars j }
+    | .lock, [z, x] => do
+      need (es.isEmpty && e.isDone) .notInModel
+      match g.locks.find? fun l => l.1 == x with
+      | none => .error (wrongName g p.vars x)
+      | some (_, l) =>
+        need ((cellsOf p.vars).all fun r => decide (r < l)) .lockOrder
+        newName g p.vars z
+        newName g p.vars (guarded z)
+        let (y, f) := p.facts.fresh
+        let ws ← b.check g ⟨f, ⟨guarded z, .word true .u64, y⟩ :: ⟨z, .cell l, .const 0⟩ :: p.vars, p.marks⟩
+        let ws ← ws.mapM (Place.unlock p.vars.length)
+        match ws with
+        | [] => .error .statementUnreached
+        | w :: r => do
+          let m ← merge w r
+          if k.isDone then return w :: r else k.check g m
     | _, _ => .error .notInModel
 
 end Gabbro.Core.Lang.M0a

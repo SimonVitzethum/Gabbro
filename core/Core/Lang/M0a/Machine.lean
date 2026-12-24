@@ -19,13 +19,51 @@ structure Regs where
   num : Nat → Nat
   arr : Nat → Option (List Nat)
   msg : Nat → Option Nat
+  /-- Handle register `l` names the place of lock `l`. -/
+  key : Nat → Bool := fun _ => false
+  /-- The locks held, each with its rank. -/
+  mine : Nat → Option Nat := fun _ => none
+  /-- The locks whose places the context was given before its start, in the order in which it finds the handles. -/
+  given : List Nat := []
 
 /-- Write `v` into number register `r`, which keeps its low 64 bits. -/
 def Regs.set (R : Regs) (r v : Nat) : Regs := { R with num := upd R.num r (v % wordBound) }
-/-- Put an array, or nothing, behind handle register `a`. -/
-def Regs.setArr (R : Regs) (a : Nat) (ws : Option (List Nat)) : Regs := { R with arr := upd R.arr a ws }
+/-- Put an array, or nothing, behind handle register `a`. Where its array ends, the register names no place of a
+    lock. -/
+def Regs.setArr (R : Regs) (a : Nat) (ws : Option (List Nat)) : Regs :=
+  { R with
+    arr := upd R.arr a ws
+    key := match ws with
+      | none => if (R.arr a).isSome then upd R.key a false else R.key
+      | some _ => R.key }
 /-- Put an answer, or nothing, into message register `m`. -/
 def Regs.setMsg (R : Regs) (m : Nat) (w : Option Nat) : Regs := { R with msg := upd R.msg m w }
+
+/-- Lock `l` of rank `n` is taken, and `w` found in its place. -/
+def Regs.took (R : Regs) (l n : Nat) (w : Option Nat) : Regs :=
+  { R with
+    arr := match w with
+      | none => R.arr
+      | some v => upd R.arr l (some [v])
+    mine := upd R.mine l (some n) }
+/-- Lock `l` is given back, with `w` in its place. -/
+def Regs.gave (R : Regs) (l : Nat) (w : Option Nat) : Regs :=
+  { R with
+    arr := match w with
+      | none => R.arr
+      | some _ => upd R.arr l none
+    mine := upd R.mine l none }
+/-- The handle of the place of lock `l` goes back. From then on the context looks for no handle. -/
+def Regs.back (R : Regs) (l : Nat) : Regs :=
+  { R with
+    key := upd R.key l false
+    given := [] }
+/-- What the place of lock `l` can hold when it is taken: a word, where register `l` names it. -/
+def Regs.Finds (R : Regs) (l : Nat) (w : Option Nat) : Prop := w.isSome = R.key l ∧ ∀ v ∈ w, v < wordBound
+/-- What lies in the place of lock `l`, where register `l` names it. -/
+def Regs.Leaves (R : Regs) (l : Nat) : Option Nat → Prop
+  | none => R.key l = false
+  | some v => R.key l = true ∧ R.arr l = some [v]
 
 /-- The value of an expression. -/
 def KExpr.val (R : Regs) : KExpr → Nat
@@ -41,6 +79,20 @@ inductive Extra.Does : Regs → Extra → List Exchange → Regs → Prop where
   | join {R : Regs} {c : Nat} : Extra.Does R (.join c) [.wait (R.num c)] R
   | mark {R : Regs} {n : Nat} : Extra.Does R (.mark n) [.mark n] R
   | require {R : Regs} {n : Nat} : Extra.Does R (.require n) [.require n] R
+  | lock {R : Regs} {l n : Nat} {w : Option Nat} : R.mine l = none → (∀ k r, R.mine k = some r → r < n) → R.Finds l w →
+      Extra.Does R (.lock l n) [.lock l w] (R.took l n w)
+  | unlock {R : Regs} {l : Nat} {w : Option Nat} : R.mine l ≠ none → R.Leaves l w →
+      Extra.Does R (.unlock l) [.unlock l w] (R.gave l w)
+  | placed {R : Regs} {l s w : Nat} : l ≠ 0 → R.num w = 1 → R.mine l ≠ none → R.key l = false →
+      Extra.Does R (.allocL l s w 0 0 l) [.room 1 true]
+        ({ R.setArr l (some [0]) with key := upd R.key l true }.set s 1)
+  | notPlaced {R : Regs} {l s w : Nat} : l ≠ 0 → R.num w = 1 → R.mine l ≠ none → R.key l = false →
+      Extra.Does R (.allocL l s w 0 0 l) [.room 1 false] ((R.setArr l none).set s 0)
+  | share {R : Regs} {l c : Nat} : R.key l = true → Extra.Does R (.share l c) [.hand l (R.num c)] R
+  | pick {R : Regs} {l i : Nat} : R.given[R.num i]? = some l → R.key l = false → (∀ a, R.arr a = none) →
+      Extra.Does R (.pick l i) [] { R with key := upd R.key l true }
+  | give {R : Regs} {l c : Nat} : R.key l = true → R.mine l = none → R.arr l = none →
+      Extra.Does R (.grant l c) [.back l] (R.back l)
 
 /-- What an instruction line does, with its exchanges; an allocation and a look have an outcome for each choice of the
     outside. -/
@@ -66,8 +118,20 @@ inductive Atom.Does : Regs → Atom → List Exchange → Regs → Prop where
 
 /-- An instruction line of a thin form that breaks a guarantee, or has no meaning yet. What a start and a point of the
     order need of the other contexts is no matter of one context. -/
-def Extra.Breaks : Extra → Prop
+def Extra.Breaks (R : Regs) : Extra → Prop
   | .spawn .. | .join _ | .mark _ | .require _ => False
+  -- the lock is held, or one of no lower rank is
+  | .lock l n => R.mine l ≠ none ∨ ¬ ∀ k r, R.mine k = some r → r < n
+  -- the lock is not held, or its place was given up
+  | .unlock l => R.mine l = none ∨ ∀ w, ¬ R.Leaves l w
+  -- a place of a lock is one word, made once, by who holds the lock
+  | .allocL a _ w l k p => l ≠ 0 ∨ k ≠ 0 ∨ p ≠ a ∨ a = 0 ∨ R.num w ≠ 1 ∨ R.mine a = none ∨ R.key a = true
+  -- only a place that is named is passed on
+  | .share a _ => R.key a = false
+  -- the places a context was given are looked up once each, before it has an array
+  | .pick a i => R.given[R.num i]? ≠ some a ∨ R.key a = true ∨ ∃ b, R.arr b ≠ none
+  -- only a place that is named goes back, and not while its lock is held
+  | .grant a _ => R.key a = false ∨ R.mine a ≠ none ∨ R.arr a ≠ none
   | _ => True
 
 /-- An instruction line that breaks a guarantee: an access outside an array, a second `free`, an allocation of nothing,
@@ -80,7 +144,7 @@ def Atom.Breaks (R : Regs) : Atom → Prop
   | .send z _ c => R.num z ≠ c
   | .assert r => R.num r = 0
   | .ask _ | .take .. | .present .. | .payload .. | .stop => False
-  | .more x _ => x.Breaks
+  | .more x _ => x.Breaks R
 
 /-- How the lines of a tree go on: to the end of the tree, to a `stop`, only watched up to here, or to a line that
     breaks a guarantee. -/

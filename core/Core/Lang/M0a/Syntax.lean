@@ -172,6 +172,34 @@ def Body.starts : Body → Bool
   | .alt _ t e k => t.starts || e.starts || k.starts
   | .more f _ _ _ b e k => f == .start || b.starts || e.starts || k.starts
 
+/-- The name of the word behind the guard `g`: `*g`, which no text gives to a variable. -/
+def guarded (g : Name) : Name := '*' :: g
+
+/-- The locks a block takes, once for each place. -/
+def Body.takes : Body → List Name
+  | .done | .ret => []
+  | .letNum _ _ _ _ k | .letLoad _ _ _ _ k | .store _ _ _ k | .free _ k | .setNum _ _ k | .setLoad _ _ _ k
+  | .assert _ k | .send _ _ k | .ask _ _ _ k => k.takes
+  | .alloc _ _ _ h k | .poll _ _ _ _ h k | .ite _ h k | .loop _ _ _ h k => h.takes ++ k.takes
+  | .alt _ t e k => t.takes ++ e.takes ++ k.takes
+  | .more f _ xs _ b e k =>
+    (match f, xs with | .lock, [_, x] => [x] | _, _ => []) ++ b.takes ++ e.takes ++ k.takes
+
+/-- The numbers of the names of a program, as one context needs them: of the channels and questions, of the contexts
+    the handles stand for, and of the locks. -/
+structure Numbers where
+  of : Name → Nat
+  /-- The locks whose places a context gets when it is started. -/
+  gifts : Nat → List Nat := fun _ => []
+  /-- The locks whose places this context has. -/
+  locks : List Nat := []
+  /-- The locks whose places this context made, and gives up at its end. -/
+  drops : List Nat := []
+  /-- The locks whose handles this context was given, and gives back at its end. -/
+  backs : List Nat := []
+
+instance : CoeFun Numbers fun _ => Name → Nat := ⟨Numbers.of⟩
+
 /-- The block has no statement of a thin form. -/
 def Body.plain : Body → Bool
   | .done | .ret => true
@@ -210,6 +238,19 @@ structure Worker where
 def Item.static? (i : Item) : Option Static :=
   match i.kind, i.names, i.nums with
   | .plain, x :: ys, [v] => some ⟨x, v, ys⟩
+  | _, _, _ => none
+
+/-- A lock with its value: its name, the value at the start, and the names of those that are initialised before it. -/
+structure LockDecl where
+  name : Name
+  value : Nat
+  after : List Name
+  deriving DecidableEq, Repr
+
+/-- The declaration as one of a lock. -/
+def Item.lock? (i : Item) : Option LockDecl :=
+  match i.kind, i.names, i.nums with
+  | .locked, x :: ys, [v] => some ⟨x, v, ys⟩
   | _, _, _ => none
 
 /-- The declaration as one of a worker. -/
@@ -256,11 +297,51 @@ def Body.under : List Static → Body → Body
   | [], b => b
   | s :: l, b => .letNum s.name false (some .u64) (.lit s.value) (Body.under l b)
 
+/-- The locks of a program. -/
+def Prog.locks (p : Prog) : List LockDecl := p.items.filterMap Item.lock?
+
+/-- The locks with their numbers, from `n` on. -/
+def numbered : Nat → List LockDecl → List (LockDecl × Nat)
+  | _, [] => []
+  | n, x :: l => (x, n) :: numbered (n + 1) l
+
+/-- The locks of a program with their numbers: their places in the text, from 1. It is their order too. -/
+def Prog.latches (p : Prog) : List (LockDecl × Nat) := numbered 1 p.locks
+
+/-- The locks of a program with the values at the start. -/
+def Prog.places (p : Prog) : List (Nat × Nat) := p.latches.map fun l => (l.2, l.1.value)
+
+/-- The locks the block names, with their numbers. -/
+def Prog.heldBy (p : Prog) (b : Body) : List (LockDecl × Nat) := p.latches.filter fun l => b.takes.contains l.1.name
+
+/-- The block with `return` as its last statement. -/
+def Body.closed : Body → Body
+  | .done | .ret => .ret
+  | .letNum x mu t e k => .letNum x mu t e k.closed
+  | .setNum x e k => .setNum x e k.closed
+  | .letLoad x mu a e k => .letLoad x mu a e k.closed
+  | .setLoad x a e k => .setLoad x a e k.closed
+  | .store a e f k => .store a e f k.closed
+  | .alloc a mu e h k => .alloc a mu e h k.closed
+  | .free a k => .free a k.closed
+  | .send c e k => .send c e k.closed
+  | .ask p q e k => .ask p q e k.closed
+  | .poll x mu p n h k => .poll x mu p n h k.closed
+  | .ite c t k => .ite c t k.closed
+  | .alt c t e k => .alt c t e k.closed
+  | .loop c invs m b k => .loop c invs m b k.closed
+  | .assert c k => .assert c k.closed
+  | .more f on xs es b e k => .more f on xs es b e k.closed
+
+/-- The body of a context that has places of locks ends with `return`, which gives them up. -/
+def Body.sealed (l : List (LockDecl × Nat)) (b : Body) : Body := if l.isEmpty || b.ends then b else b.closed
+
 /-- The body of the entry, after the static variables. -/
-def Prog.main (p : Prog) : Body := .under p.statics p.body
+def Prog.main (p : Prog) : Body := .under p.statics (p.body.sealed p.latches)
 
 /-- The bodies of the contexts the entry starts, in the order of the places that start them. -/
 def Prog.crew (p : Prog) : List Body := p.body.started.map fun x =>
-  .under p.statics (((p.workers.find? fun w => w.name == x.2).map Worker.body).getD .done)
+  let b := ((p.workers.find? fun w => w.name == x.2).map Worker.body).getD .done
+  .under p.statics (b.sealed (p.heldBy b))
 
 end Gabbro.Core.Lang.M0a

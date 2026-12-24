@@ -2,6 +2,7 @@ module
 
 public import Core.Lang.M0a.Proofs.B.Path
 public import Core.Lang.M0a.Proofs.B.Text
+public import Core.Lang.M0a.Proofs.Decls.Single
 
 /-
   Where the machine of registers stands: at an instruction without exchange, or at an instruction line the run of the
@@ -136,7 +137,8 @@ theorem stands_open {k : KCode} {e a q r : Nat} (hc : Carr ρ W R M) (hr : r ∈
     · rw [if_neg hz] at hp h
       exact h _ (Nat.lt_succ_self _) hp
 
-theorem stands_all (hn : Names ρ t W) (k : KCode) : ∀ {j a n : Nat} {R M : Regs} {tr : List Exchange},
+theorem stands_all (hn : Names ρ t W) (hf : ∀ pc i, code.instr pc = some i → InstrForm i) (k : KCode) :
+    ∀ {j a n : Nat} {R M : Regs} {tr : List Exchange},
     AllAt (Holding code) a (k.instrs ρ t j a) → (∀ r ∈ k.regs, r ∈ W) → Carr ρ W R M → Path code n (a, M) tr z →
     Stands code ρ W R k (a + k.size) n tr z := by
   induction k with
@@ -161,7 +163,7 @@ theorem stands_all (hn : Names ρ t W) (k : KCode) : ∀ {j a n : Nat} {R M : Re
     | refl => exact .inr (.inl ⟨s, R, hl.1, fun r h => hr r (List.mem_append_left _ h), .here _ _ _, hc⟩)
     | @step _ _ y _ _ _ hm hp =>
       obtain ⟨h1, h2⟩ := move_atom hl.1 hm
-      obtain ⟨S, h3, h4⟩ := hc.does hn (fun r h => hr r (List.mem_append_left _ h)) h2
+      obtain ⟨S, h3, h4⟩ := hc.does hn (fun r h => hr r (List.mem_append_left _ h)) (hf _ _ hl.1) h2
       have := ih hl.2 (fun r h => hr r (List.mem_append_right _ h)) h4 (by rw [← h1]; exact hp)
       rw [Nat.add_assoc, Nat.add_comm 1] at this
       exact this.lift (Nat.le_succ _) (fun _ _ _ => .atom h3) fun _ _ => .atom h3
@@ -265,119 +267,26 @@ def Safely (M : Nat) (s : Atom) (N : Regs) : Prop :=
     | .stop => ∀ a, N.arr a = none
     | _ => True
 
-/-- The words behind the handle registers, in whole pages, are those of the living arrays. -/
-theorem own_pages {f : Nat → Reg} : ∀ {vs : Homes} {s : Vals} {m : Nat → Option (List Nat)},
-    (∀ k ws, m k = some ws → ∃ v ∈ vs.zip s, ∃ a n l, v.1.2 = .arr a n ∧ f a = k ∧ v.2.2 = .arr l ∧
-      ws.length = max 1 l.length) → ∀ l : List Nat, l.Nodup →
-    (l.map fun k => wholePages (((m k).map List.length).getD 0)).sum ≤ s.held := by
-  have bare : ∀ {m : Nat → Option (List Nat)}, (∀ k, m k = none) → ∀ l : List Nat,
-      (l.map fun k => wholePages (((m k).map List.length).getD 0)).sum = 0 := by
-    intro m h l
-    induction l with
-    | nil => rfl
-    | cons k l ih => rw [List.map_cons, List.sum_cons, ih, h k]; exact wholePages_zero
-  intro vs
-  induction vs with
-  | nil =>
-    intro s m h l _
-    rw [bare (fun k => ?_) l]
-    · exact Nat.zero_le _
-    · cases hk : m k with
-      | none => rfl
-      | some ws => obtain ⟨_, hv, _⟩ := h k ws hk; cases hv
-  | cons v vs ih =>
-    intro s
-    cases s with
-    | nil =>
-      intro m h l _
-      rw [bare (fun k => ?_) l]
-      · exact Nat.zero_le _
-      · cases hk : m k with
-        | none => rfl
-        | some ws => obtain ⟨_, hv, _⟩ := h k ws hk; cases hv
-    | cons x s =>
-      intro m h l hl
-      by_cases hx : ∃ a n us, v.2 = .arr a n ∧ x.2 = .arr us
-      · obtain ⟨a, n, us, h1, h2⟩ := hx
-        -- the array of the first variable apart from the others
-        have hc : Vals.held (x :: s) = wholePages (max 1 us.length) + Vals.held s := by
-          rw [Vals.held, List.map_cons, List.sum_cons, h2]
-          rfl
-        have ha : ((m (f a)).map List.length).getD 0 ≤ max 1 us.length ∨ ∃ e ∈ vs.zip s, ∃ b n l, e.1.2 = .arr b n ∧
-            f b = f a ∧ e.2.2 = .arr l ∧ ((m (f a)).map List.length).getD 0 = max 1 l.length := by
-          cases hk : m (f a) with
-          | none => exact .inl (Nat.zero_le _)
-          | some ws =>
-            obtain ⟨e, he, b, n', l', h3, h4, h5, h6⟩ := h _ ws hk
-            rw [List.zip_cons_cons] at he
-            rcases List.mem_cons.mp he with rfl | he
-            · cases h2.symm.trans h5
-              exact .inl (Nat.le_of_eq h6)
-            · exact .inr ⟨e, he, b, n', l', h3, h4, h5, h6⟩
-        rcases ha with ha | ha
-        · have h' := ih (s := s) (m := fun k => if k = f a then none else m k) (fun k ws hk => by
-            split at hk
-            · cases hk
-            · rename_i hka
-              obtain ⟨e, he, b, n', l', h3, h4, h5⟩ := h k ws hk
-              rw [List.zip_cons_cons] at he
-              rcases List.mem_cons.mp he with rfl | he
-              · cases h1.symm.trans h3
-                exact absurd h4.symm hka
-              · exact ⟨e, he, b, n', l', h3, h4, h5⟩) (l.erase (f a)) (hl.erase _)
-          have he : ((l.erase (f a)).map fun k => wholePages (((if k = f a then none else m k).map List.length).getD
-              0)) =
-              (l.erase (f a)).map fun k => wholePages (((m k).map List.length).getD 0) := List.map_congr_left fun k hk
-                  => by
-            rw [if_neg (List.Nodup.mem_erase_iff hl |>.mp hk).1]
-          rw [he] at h'
-          rw [hc]
-          by_cases hm : f a ∈ l
-          · rw [((List.perm_cons_erase hm).map _).sum_nat, List.map_cons, List.sum_cons]
-            exact Nat.add_le_add (wholePages_mono ha) h'
-          · rw [List.erase_of_not_mem hm] at h'
-            exact Nat.le_trans h' (Nat.le_add_left _ _)
-        · rw [hc]
-          refine Nat.le_trans (ih (fun k ws hk => ?_) l hl) (Nat.le_add_left _ _)
-          obtain ⟨e, he, b, n', l', h3, h4, h5, h6⟩ := h k ws hk
-          rw [List.zip_cons_cons] at he
-          rcases List.mem_cons.mp he with rfl | he
-          · cases h1.symm.trans h3
-            subst h4
-            rw [hk] at ha
-            obtain ⟨e, he, b, n', l'', h3, h4, h5, h7⟩ := ha
-            exact ⟨e, he, b, n', l'', h3, h4, h5, h7⟩
-          · exact ⟨e, he, b, n', l', h3, h4, h5, h6⟩
-      · refine Nat.le_trans (ih (s := s) (m := m) (fun k ws hk => ?_) l hl) ?_
-        · obtain ⟨e, he, b, n', l', h3, h4, h5, h6⟩ := h k ws hk
-          rw [List.zip_cons_cons] at he
-          rcases List.mem_cons.mp he with rfl | he
-          · exact absurd ⟨b, n', l', h3, h5⟩ hx
-          · exact ⟨e, he, b, n', l', h3, h4, h5, h6⟩
-        · rw [Vals.held, Vals.held, List.map_cons, List.sum_cons]
-          exact Nat.le_add_left _ _
-
-/-- The words behind the handle registers are at most those of the living arrays. -/
-theorem own_sum {f : Nat → Reg} {vs : Homes} {s : Vals} {m : Nat → Option (List Nat)}
-    (h : ∀ k ws, m k = some ws → ∃ v ∈ vs.zip s, ∃ a n l, v.1.2 = .arr a n ∧ f a = k ∧ v.2.2 = .arr l ∧
-      ws.length = max 1 l.length) (l : List Nat) (hl : l.Nodup) :
-    (l.map fun k => ((m k).map List.length).getD 0).sum ≤ s.held :=
-  Nat.le_trans (sum_wholePages _ l) (own_pages h l hl)
-
 /-- The registers of a new start, of the machine. -/
 structure Regs.Reset (M : Regs) : Prop where
   num : ∀ r, M.num r < wordBound
   bare : ∀ a, M.arr a = none
   msg : ∀ m w, M.msg m = some w → w < wordBound
+  key : ∀ l, M.key l = false
+  mine : ∀ l, M.mine l = none
+  given : M.given = []
 
 /-- The registers of the text at a new start. -/
-def Regs.pull (ρ : Nat → Reg) (M : Regs) : Regs := ⟨fun r => M.num (ρ r), fun _ => none, fun m => M.msg (ρ m)⟩
+def Regs.pull (ρ : Nat → Reg) (M : Regs) : Regs :=
+  ⟨fun r => M.num (ρ r), fun _ => none, fun m => M.msg (ρ m), fun _ => false, fun _ => none, []⟩
 
 theorem Regs.Reset.pull (h : M.Reset) (ρ : Nat → Reg) (W : List Nat) :
     (M.pull ρ).New ∧ Carr ρ W (M.pull ρ) M :=
-  ⟨⟨⟨fun _ => h.num _, fun _ _ h => (by cases h), fun _ _ => h.msg _ _⟩, fun _ => rfl⟩, fun _ _ => rfl,
+  ⟨⟨⟨fun _ => h.num _, fun _ _ h => (by cases h), fun _ _ => h.msg _ _⟩, fun _ => rfl, fun _ => rfl, fun _ => rfl, rfl⟩,
+   fun _ _ => rfl,
   fun _ => h.num _,
-    fun _ _ => h.bare _, fun _ _ => rfl, fun k hk => absurd (h.bare k) hk⟩
+    fun _ _ => h.bare _, fun _ _ => rfl, fun k hk => absurd (h.bare k) hk,
+    funext h.mine, fun l => ⟨rfl, h.key l⟩, rfl, h.given⟩
 
 /-- Wherever the machine of an accepted text stands, after whatever start: at an instruction without exchange, or at
     one that breaks no guarantee, puts an array only into an empty register where it has room, and leaves none behind;
@@ -387,18 +296,12 @@ theorem Prog.Accepted.stand {p : Prog} (hp : p.Accepted) {M0 : Regs} (h0 : M0.Re
       ∃ s : Atom, (elaborateText p.text).instr z.1 = some (s.instr id) ∧ Safely p.decls.memory s z.2 ∧
         ∀ ev N, s.Does z.2 ev N → ∃ o, p.Runs p.number (tr ++ ev) o := by
   obtain ⟨hR, hc⟩ := h0.pull (wordReg p.text) p.code.regs
-  rcases stands_all Prog.Ok.names p.code Prog.Ok.holding (fun _ h => h) hc h with hq | ⟨s, S, h1, hs, h2, h3⟩ |
+  rcases stands_all Prog.Ok.names (fun _ _ => hp.instrForm) p.code Prog.Ok.holding (fun _ h => h)
+    hc h with hq | ⟨s, S, h1, hs, h2, h3⟩ |
     ⟨S, _, _, _, _, _, h1, _⟩
   · exact .inl hq
   · refine .inr ⟨s.ren (wordReg p.text), h1.trans (congrArg some (s.instr_ren _).symm), ?_, fun ev N hd => ?_⟩
-    · obtain ⟨h4, h5⟩ := hp.spotEntry hR h2
-      have hsum : ∀ {vs : Homes} {t : Vals}, Own vs t S → ∀ l : List Nat, l.Nodup →
-          (l.map fun k => ((z.2.arr k).map List.length).getD 0).sum ≤ t.held := fun ho =>
-        own_sum (f := wordReg p.text) fun k ws hk => by
-          obtain ⟨a, ha, rfl⟩ := h3.only k (by rw [hk]; exact nofun)
-          rw [h3.arr a ha] at hk
-          obtain ⟨v, hv, n, l, h6, h7, h8⟩ := ho a ws hk
-          exact ⟨v, hv, a, n, l, h6, rfl, h7, h8⟩
+    · obtain ⟨h4, h5⟩ := hp.spotEntry hp.no_locks hR h2
       cases s with
       | load x a i =>
         refine ⟨fun hb => h4 fun ws hw => ?_, trivial⟩
@@ -410,11 +313,13 @@ theorem Prog.Accepted.stand {p : Prog} (hp : p.Accepted) {M0 : Regs} (h0 : M0.Re
         exact hb ws (by rw [← hw]; exact h3.arr a (hs a (.head _)))
       | allocS a st w =>
         have hw := h3.num w (hs w (.tail _ (.tail _ (.head _))))
-        obtain ⟨h6, vs, t, h7, _, _, h8⟩ := h5
-        refine ⟨fun hb => h4 (hw.symm.trans hb), (h3.arr a (hs a (.head _))).trans h6, fun l hl => ?_⟩
+        obtain ⟨h6, h7⟩ := h5
+        refine ⟨fun hb => h4 (hw.symm.trans hb), (h3.arr a (hs a (.head _))).trans h6.1, fun l hl => ?_⟩
         show _ + z.2.num (wordReg p.text w) ≤ _
         rw [hw]
-        exact Nat.le_trans (Nat.add_le_add (hsum h7 l hl) (le_wholePages _)) h8
+        exact h6.2.through (f := wordReg p.text) (fun k ws hk => by
+          obtain ⟨a, ha, rfl⟩ := h3.only k (by rw [hk]; exact nofun)
+          exact ⟨a, rfl, (h3.arr a ha).symm.trans hk⟩) hl
       | free a => exact ⟨fun hb => h4 ((h3.arr a (hs a (.head _))).symm.trans hb), trivial⟩
       | send q v c => exact ⟨fun hb => h4 fun he => hb ((h3.num q (hs q (.head _))).trans he), trivial⟩
       | assert r => exact ⟨fun hb => h4 ((h3.num r (hs r (.head _))).symm.trans hb), trivial⟩
@@ -424,11 +329,11 @@ theorem Prog.Accepted.stand {p : Prog} (hp : p.Accepted) {M0 : Regs} (h0 : M0.Re
         | none => rfl
         | some ws =>
           obtain ⟨b, hb, rfl⟩ := h3.only a (by rw [ha]; exact nofun)
-          exact absurd (ha.symm.trans ((h3.arr b hb).trans (h5 b))) nofun
-      | more x on => exact ⟨fun hb => h4 (Extra.breaks_ren hb), trivial⟩
+          exact absurd (ha.symm.trans ((h3.arr b hb).trans (h5.1 b))) nofun
+      | more x on => exact ⟨fun hb => h4 (Extra.breaks_ren on h3.mine h3.key h3.given.1 (hp.instrForm h1) hb), trivial⟩
       | _ => exact ⟨fun hb => hb, trivial⟩
-    · obtain ⟨T, h4, _⟩ := h3.does Prog.Ok.names hs hd
+    · obtain ⟨T, h4, _⟩ := h3.does Prog.Ok.names hs (hp.instrForm h1) hd
       exact hp.traceNew hR (h2.cut h4)
-  · exact absurd ((hp.fineEntry hR).fin h1) id
+  · exact absurd (hp.unfinished hR h1) id
 
 end Gabbro.Core.Lang.M0a

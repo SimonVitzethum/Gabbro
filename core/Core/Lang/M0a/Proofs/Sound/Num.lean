@@ -12,25 +12,26 @@ public import Core.Lang.M0a.Proofs.Sound.Op
 namespace Gabbro.Core.Lang.M0a
 
 /-- A value has the shape, with `d` for its word or its length. -/
-def Shape.Fits (num : Name → Nat) : Shape → Val → Int → Prop
+def Shape.Fits (num : Numbers) : Shape → Val → Int → Prop
   | .word _ _, .word w, d => d = w
   | .arr _ m, .arr ws, d => d = ws.length ∧ max 1 ws.length ≤ m ∧ ∀ w ∈ ws, w < wordBound
   | .ans q, .ans k, _ => k = num q
   | .gone, .gone, _ | .ctx, .ctx _, _ => True
+  | .cell l, .cell k, _ => k = l
   | _, _, _ => False
 
 /-- The variable of the checker is the one of the run. -/
-structure Slot.Is (num : Name → Nat) (f : Facts) (σ : Nat → Int) (s : Slot) (v : Name × Val) : Prop where
+structure Slot.Is (num : Numbers) (f : Facts) (σ : Nat → Int) (s : Slot) (v : Name × Val) : Prop where
   name : s.name = v.1
   known : s.term.v < f.tab.size
   word : 0 ≤ s.term.den σ ∧ s.term.den σ ≤ maxWord
   fits : s.shape.Fits num v.2 (s.term.den σ)
 
 /-- The variables of the checker are those of the run. -/
-abbrev Vars (num : Name → Nat) (f : Facts) (σ : Nat → Int) (vars : List Slot) (s : Vals) : Prop :=
+abbrev Vars (num : Numbers) (f : Facts) (σ : Nat → Int) (vars : List Slot) (s : Vals) : Prop :=
   List.Forall₂ (Slot.Is num f σ) vars s
 
-variable {num : Name → Nat} {f g : Facts} {σ τ : Nat → Int} {vars : List Slot} {s : Vals} {d : Decls}
+variable {num : Numbers} {f g : Facts} {σ τ : Nat → Int} {vars : List Slot} {s : Vals} {d : Decls}
 
 theorem Slot.Is.grows {l : Slot} {v : Name × Val} (h : l.Is num f σ v) (hg : Grows f σ g τ) : l.Is num g τ v := by
   have := hg.agree.den h.known

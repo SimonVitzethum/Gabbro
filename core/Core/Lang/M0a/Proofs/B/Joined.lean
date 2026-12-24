@@ -87,8 +87,8 @@ theorem Joined.fresh (hp : p.Accepted) (ht : RestartTCtlOk (elaborateText p.text
     · exact ⟨h1.trans (hp.entry 0), fun r => (h2 r).2.2.2.2.2.1, fun m => (h2 m).2.2.2.2.1⟩
     · exact ⟨hp.entry 0, fun _ => Nat.two_pow_pos 64, fun _ => rfl⟩
   obtain ⟨h1, h2, h3⟩ := key
-  refine ⟨⟨t.reg, fun _ => none, fun _ => none⟩, ⟨h2, fun _ => rfl,
-    fun _ _ h => by cases h⟩, ?_,
+  refine ⟨⟨t.reg, fun _ => none, fun _ => none, fun _ => false, fun _ => none, []⟩, ⟨h2, fun _ => rfl,
+    fun _ _ h => (by cases h), fun _ => rfl, fun _ => rfl, rfl⟩, ?_,
     fun _ => rfl, fun m => ?_, fun m a h => ?_, .new (fun _ => rfl) htd, hz,
     fun j q h4 h5 => absurd h5 (Nat.not_lt.mpr h4)⟩
   · rw [h1]; exact .refl _
@@ -107,7 +107,8 @@ theorem Joined.stand (hp : p.Accepted) (J : Joined p x n t z len M0 M tr) {s : A
   rcases hp.stand J.reset J.path with h1 | ⟨s', h1, h2, h3⟩
   · cases s with
     | more x on =>
-      rcases Extra.on_cases on with ⟨_, _, _, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ <;>
+      rcases Extra.on_cases on with ⟨_, _, _, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, rfl⟩
+      | ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, _, _, _, rfl⟩ <;>
         rcases h1 with ⟨_, _, h1⟩ | ⟨_, _, _, _, h1⟩ | ⟨_, h1⟩ | ⟨_, _, h1⟩ <;> cases h.symm.trans h1
     | _ => rcases h1 with ⟨_, _, h1⟩ | ⟨_, _, _, _, h1⟩ | ⟨_, h1⟩ | ⟨_, _, h1⟩ <;> cases h.symm.trans h1
   · cases Atom.instr_inj (Option.some.inj (h.symm.trans h1))

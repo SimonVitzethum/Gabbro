@@ -101,7 +101,7 @@ inductive Case (img : SImage) (os : Os) (hw : SHw) (W : Sites) (P : Nat → Sigh
   | leave {l m p : Nat} {o : Mem} {d : GReg} : img.code σ.t.rip = some (.xchg o d) → σ.t.addr o = 8 * m →
       σ.t.reg d = 0 → img.ann σ.t.rip = some (.release l) → σ.stand l = .holds m p →
       (∀ b, W.keeps l b → σ.own b) →
-      (∀ v val, v < 2 ^ 64 → (∀ b, σ.own b → ¬ W.keeps l b → val b = σ.val b) →
+      (∀ v val, v < 2 ^ 64 → (∀ b, InWord p b → ¬ σ.own b) → (∀ b, σ.own b → ¬ W.keeps l b → val b = σ.val b) →
         P k ⟨(σ.t.set d v).next, fun b => InWord p b ∨ ¬ W.keeps l b ∧ σ.own b,
           mask (fun b => InWord p b ∨ ¬ W.keeps l b ∧ σ.own b) val, Function.update σ.stand l .out, True, σ.alone,
           σ.deal⟩) →

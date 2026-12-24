@@ -1,6 +1,7 @@
 module
 
 public import Core.Lang.M0a.Proofs.Image.Cast.Threads
+public import Core.Lang.M0a.Proofs.Image.Cast.Locks
 
 /-
   The lines that wait for a context and that end one (`Cast.On.joins`, `Cast.On.stops`). So every place of the program
@@ -19,14 +20,14 @@ variable {Z : Cast} {img : S.SImage} {os : S.Os} {hw : S.SHw} {W : Sites} {c j x
 
 /-- **The line that waits for a context.** -/
 theorem Cast.On.joins (O : Z.Ok img os hw W) {on : (Extra.join x).on = true}
-    (h : Z.On os c J ⟨R, B, L, .atom (.more (.join x) on) k, K, false⟩ d p σ)
+    (h : Z.On W os c J ⟨R, B, L, .atom (.more (.join x) on) k, K, false⟩ d p σ)
     (hr : Rel (Z.plan c) (Z.memory c) ⟨R, B, L, .atom (.more (.join x) on) k, K, false⟩ d p) :
-    Case img os hw W (S.Ledger.Safe img os hw W (Z.At os)) j σ := by
+    Case img os hw W (S.Ledger.Safe img os hw W (Z.At W os)) j σ := by
   obtain ⟨t, rfl, hob⟩ := h.knows rfl
   obtain ⟨rfl, hin, he⟩ := O.joins c h.mem hob.here
   obtain rfl : d = .no := hr.due
   have hT := h.tends
-  have hK := h.kids rfl
+  have hK := h.keeps.kids rfl
   obtain ⟨_, hF, _⟩ := hr.at_
   have hstand : S.Ledger.Holds img p.rip (joinI (Z.yard 0) x) := by
     rw [← join_image (I := Z.img 0) (on := on) (O.yard 0 O.main) p.rip]
@@ -46,10 +47,9 @@ theorem Cast.On.joins (O : Z.Ok img os hw W) {on : (Extra.join x).on = true}
     (hr.holds.like (q := ⟨q.at_, q.reg, σ'.t.flags, σ'.val, p.mapped⟩) (fun g h4 => ?_) (fun l h4 h5 => ?_)
       (fun c hc l h4 h5 => ?_) rfl)
   · refine Cast.Way.there (.here hR) (fun _ => ⟨_, rfl, hob.act (.more .join)⟩) O.main ⟨hσ.buf, hσ.rip, hσ.reg, rfl,
-      hq.words, fun _ _ => rfl, fun b hb => hown b (hT.own b hb), ⟨r, hr1, hr2.owned fun b _ h4 => hown b h4⟩, ?_, ?_⟩
-      fun _ => ?_
-    · rw [hσ.stand, hq.stand]
-      exact hT.stand
+      hq.words, fun _ _ => rfl, fun b hb => hown b (hT.own b hb), ⟨r, hr1, hr2.owned fun b _ h4 => hown b h4⟩, ?_⟩
+      (h.keeps.grown ?_ (fun _ h4 => startsOf_append t _ ▸ List.mem_append_left _ h4)
+        (fun _ b _ h4 => ⟨hown b h4, hsee b h4⟩) (hσ.stand.trans hq.stand))
     · rw [hσ.deal, hq.deal]
       exact hT.due
     · rw [startsOf_append, show startsOf [.wait (R.num x)] = [] from rfl, List.append_nil]
@@ -76,10 +76,17 @@ theorem Cast.On.joins (O : Z.Ok img os hw W) {on : (Extra.join x).on = true}
     exact (hsee b h8).trans (hT.val b h8)
 
 /-- **The line that ends a context.** -/
-theorem Cast.On.stops (O : Z.Ok img os hw W) (h : Z.On os c J ⟨R, B, L, .atom .stop k, K, false⟩ d p σ)
+theorem Cast.On.stops (O : Z.Ok img os hw W) (h : Z.On W os c J ⟨R, B, L, .atom .stop k, K, false⟩ d p σ)
     (hr : Rel (Z.plan c) (Z.memory c) ⟨R, B, L, .atom .stop k, K, false⟩ d p) :
-    Case img os hw W (S.Ledger.Safe img os hw W (Z.At os)) j σ := by
+    Case img os hw W (S.Ledger.Safe img os hw W (Z.At W os)) j σ := by
   have hT := h.tends
+  obtain ⟨t, rfl, hob⟩ := h.knows rfl
+  have hm : ∀ l, R.mine l = none := fun l => by
+    cases h1 : R.mine l with
+    | none => rfl
+    | some r =>
+      have h2 := O.latched.opens c h.mem l ((h.keeps.keys l).held r h1).1
+      exact absurd h1 (by rw [O.latched.stops c h.mem hob.here l h2]; exact nofun)
   obtain ⟨_, hF, _⟩ := hr.at_
   have hstand : S.Ledger.Holds img p.rip (endI (ownEnd (Z.img c).marked).mark p.rip) := by
     have h1 : (Z.img c).ends.yard = some (Z.yard c) := O.yard c h.mem
@@ -89,21 +96,22 @@ theorem Cast.On.stops (O : Z.Ok img os hw W) (h : Z.On os c J ⟨R, B, L, .atom 
       rfl
     rw [← h2]
     exact stand_ledger (O.code c h.mem) (stand_app.mp hF.here.stand).1
-  refine S.Ledger.Next.endI (p := p.place σ) O.host.serves ?_ hstand hT.stand (fun val _ => hT.due _ val) σ hT.meets
+  refine S.Ledger.Next.endI (p := p.place σ) O.host.serves ?_ hstand
+    (fun l => ((h.keeps.keys l).out (hm l)).imp_right And.right) (fun val _ => hT.due _ val) σ hT.meets
   show S.Ledger.Quiet (if _ then none else _)
   split
   · exact S.Ledger.quiet_none
   · exact quiet_some nofun nofun nofun nofun
 
 /-- **Every place of the program** leads to one of them, whatever the hardware and the host do. -/
-theorem Cast.At.case (O : Z.Ok img os hw W) (h : Z.At os j σ) :
-    Case img os hw W (S.Ledger.Safe img os hw W (Z.At os)) j σ := by
+theorem Cast.At.case (O : Z.Ok img os hw W) (h : Z.At W os j σ) :
+    Case img os hw W (S.Ledger.Safe img os hw W (Z.At W os)) j σ := by
   obtain ⟨c, J, u, d, p, h⟩ := h
   obtain ⟨v, h1, h2⟩ := h.way.going
   have hr := hushes_rooms h1
   have hv : (d.rooms v.rooms) = d.rooms u.rooms := congrArg d.rooms hr
-  have h3 : Z.Way c v d p → Z.On os c J v d p σ := fun h4 =>
-    ⟨h.mem, by rw [hv]; exact h.tends, h.kids, h.knows.hush h1, h4⟩
+  have h3 : Z.Way c v d p → Z.On W os c J v d p σ := fun h4 =>
+    ⟨h.mem, by rw [hv]; exact h.tends, (hushes_mine h1).symm ▸ h.keeps, h.knows.hush h1, h4⟩
   rcases h2 with h2 | ⟨h2, a, k, h4, h5⟩
   · exact (h3 (.take h2)).takes O h2
   · have h6 := h3 (.here h2)
@@ -116,13 +124,15 @@ theorem Cast.At.case (O : Z.Ok img os hw W) (h : Z.At os j σ) :
     · cases x with
       | spawn => exact h6.spawns O h2
       | join => exact h6.joins O h2
+      | lock => exact h6.locks O h2
+      | unlock => exact h6.unlocks O h2
       | mark | require => cases h7
       | _ =>
         obtain ⟨_, hF, _⟩ := h2.at_
         exact (hF.here.typed.choose_spec.1.2.2).elim
 
 /-- A thread at a place of the program goes on for ever. -/
-theorem Cast.At.safe (O : Z.Ok img os hw W) (h : Z.At os j σ) : S.Ledger.Safe img os hw W S.Ledger.Never j σ :=
+theorem Cast.At.safe (O : Z.Ok img os hw W) (h : Z.At W os j σ) : S.Ledger.Safe img os hw W S.Ledger.Never j σ :=
   S.Ledger.Safe.closed (fun _ _ h _ => h.case O) (S.Ledger.Safe.there h)
 
 end Gabbro.Core.Lang.M0a.OnS

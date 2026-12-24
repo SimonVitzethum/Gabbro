@@ -11,7 +11,7 @@ public import Core.Lang.M0a.Proofs.Run.Ready
 
 namespace Gabbro.Core.Lang.M0a
 
-variable {num : Name → Nat} {s s' : Vals} {A L L' N N' : List Nat} {t tr : List Exchange} {q : Nat} {b : Body}
+variable {num : Numbers} {s s' : Vals} {A L L' N N' : List Nat} {t tr : List Exchange} {q : Nat} {b : Body}
 
 /-- The question whose answer a value waits for. -/
 def Val.waits : Val → List Nat
@@ -51,8 +51,42 @@ theorem steady_join : ∀ {A : List Nat} {t : List Exchange}, Steady A t → Ste
   | _, .look _ (some _) :: t, h, h' => steady_join (t := t) h h'
   | _, .look _ none :: t, h, h' => ⟨h.1, steady_join (t := t) h.2 h'⟩
   | _, .send .. :: t, h, h' | _, .ask _ :: t, h, h' | _, .room .. :: t, h, h'
-  | _, .start .. :: t, h, h' | _, .wait _ :: t, h, h' | _, .mark _ :: t, h, h' | _, .require _ :: t, h, h' =>
+  | _, .start .. :: t, h, h' | _, .wait _ :: t, h, h' | _, .mark _ :: t, h, h' | _, .require _ :: t, h, h'
+  | _, .hand .. :: t, h, h'
+  | _, .back _ :: t, h, h'
+  | _, .lock .. :: t, h, h' | _, .unlock .. :: t, h, h' =>
     steady_join (t := t) h h'
+
+/-- None of the exchanges looks for an answer. -/
+def Still (l : List Exchange) : Prop := ∀ x ∈ l, ∀ q a, x ≠ .look q a
+
+theorem Still.steady : ∀ {l : List Exchange}, Still l → ∀ A, Steady A l ∧ answered A l = A
+  | [], _, _ => ⟨trivial, rfl⟩
+  | x :: l, h, A => by
+    have ih := Still.steady (l := l) (fun y hy => h y (List.mem_cons_of_mem _ hy)) A
+    cases x with
+    | look q a => exact absurd rfl (h _ List.mem_cons_self q a)
+    | _ => exact ih
+
+/-- The exchanges of a start. -/
+theorem mem_began {num : Numbers} {c : Nat} {ok : Bool} {x : Exchange} (h : x ∈ num.began c ok) :
+    x = .start c ok ∨ x = .lock 0 none ∨ x = .unlock 0 none ∨ ∃ l, x = .hand l c := by
+  unfold Numbers.began at h
+  split at h
+  · exact .inl (List.mem_singleton.mp h)
+  · rcases List.mem_cons.mp h with h | h
+    · exact .inr (.inl h)
+    · rcases List.mem_cons.mp h with h | h
+      · exact .inl h
+      · rcases List.mem_append.mp h with h | h
+        · split at h
+          · obtain ⟨l, _, h⟩ := List.mem_map.mp h
+            exact .inr (.inr (.inr ⟨l, h.symm⟩))
+          · cases h
+        · exact .inr (.inr (.inl (List.mem_singleton.mp h)))
+
+theorem began_still (num : Numbers) (c : Nat) (ok : Bool) : Still (num.began c ok) := fun _ hx _ _ he => by
+  rcases mem_began hx with h | h | h | ⟨_, h⟩ <;> cases he.symm.trans h
 
 theorem missed_steady (h : q ∉ A) : ∀ n, Steady A (missed q n)
   | 0 => trivial
@@ -160,6 +194,12 @@ theorem Leaves.append {n : Nat} (h : Leaves A L N t s)
   · exact .inr (back q h1)
   · exact .inr (.inr (List.mem_append_right _ h1))
 
+theorem steady_ends {A : List Nat} {t : List Exchange} (h : ∀ x ∈ t, x.OfEnd) : Steady A t :=
+  ends_ind (P := Steady A) trivial (fun x t hx ih => by cases x <;> first | exact ih | exact hx.elim) h
+
+theorem answered_ends {A : List Nat} {t : List Exchange} (h : ∀ x ∈ t, x.OfEnd) : answered A t = A :=
+  ends_ind (P := fun t => answered A t = A) rfl (fun x t hx ih => by cases x <;> first | exact ih | exact hx.elim) h
+
 /-- The looks of a run that began with nothing in common between the questions answered, waited for and to ask. -/
 theorem run_steady {tr : List Exchange} {o : Outcome} (h : Run num s b tr o) : ∀ {A : List Nat} {i : Bool},
     b.placesOk i = true → Clean A s.waits (b.asked.map num) →
@@ -193,7 +233,9 @@ theorem run_steady {tr : List Exchange} {o : Outcome} (h : Run num s b tr o) : �
     rw [he] at ho
     exact ho.elim
   induction h with
-  | cut | wrong | ret | askSent => exact fun _ _ => ⟨trivial, nofun⟩
+  | cut | wrong | askSent | startHeld | lockWrong => exact fun _ _ => ⟨trivial, nofun⟩
+  | ret => exact fun _ _ => ⟨steady_ends (closing_end (List.prefix_refl _)), nofun⟩
+  | retCut _ _ hp => exact fun _ _ => ⟨steady_ends (closing_end hp), nofun⟩
   | done =>
     intro A i _ hc
     exact ⟨trivial, fun s' he => by
@@ -210,7 +252,10 @@ theorem run_steady {tr : List Exchange} {o : Outcome} (h : Run num s b tr o) : �
   | started _ ih =>
     intro A i hp hc
     rw [Body.asked, List.map_append] at hc ⊢
-    exact pass ih (Bool.and_eq_true_iff.mp hp).2 (.refl _) (List.sublist_append_right _ _) hc id rfl
+    obtain ⟨h1, h2⟩ := (began_still num _ true).steady A
+    exact pass ih (Bool.and_eq_true_iff.mp hp).2 (.refl _) (List.sublist_append_right _ _) hc
+      (fun h => steady_join h1 (h2.symm ▸ h)) (by rw [answered_append, h2])
+  | startCut hp => exact fun _ _ => ⟨(Still.steady (fun x hx => began_still num _ _ x (hp.subset hx)) _).1, nofun⟩
   | waited _ _ ih =>
     intro A i hp hc
     rw [Body.asked, List.map_append] at hc ⊢
@@ -220,6 +265,28 @@ theorem run_steady {tr : List Exchange} {o : Outcome} (h : Run num s b tr o) : �
     rw [Body.asked, List.map_append, List.map_append] at hc
     have h1 := (ih (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp hp).1).2 (hc.sub (.refl _)
       ((List.sublist_append_right _ _).trans (List.sublist_append_left _ _)))).1
+    obtain ⟨h2, h3⟩ := (began_still num _ false).steady A
+    have h1 := steady_join h2 (h3.symm ▸ h1)
+    first
+      | exact ⟨h1, stops ho⟩
+      | exact ⟨h1, nofun⟩
+  | @locked s s' _ _ x _ _ b e k _ v _ _ tr' _ _ _ _ _ ih1 ih2 =>
+    intro A i hp hc
+    obtain ⟨hp, hk⟩ := Bool.and_eq_true_iff.mp hp
+    rw [Body.asked, List.map_append] at hc ⊢
+    have hb : (b.asked.map num).Sublist ((b.asked ++ e.asked).map num) := (List.sublist_append_left _ _).map _
+    obtain ⟨h1, h2⟩ := ih1 (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp hp).1).2
+      (hc.sub (.refl _) (hb.trans (List.sublist_append_left _ _)))
+    obtain ⟨h3, h4⟩ := seq (s := s) (tr := .unlock (num x) (some v) :: tr')
+      h1 ((h2 s' rfl).mono (List.Subset.refl _) hb.subset) (fun hp hc =>
+      let ⟨h1, h2⟩ := ih2 hp hc
+      ⟨h1, fun u he => let ⟨a, b, c, d⟩ := h2 u he; ⟨a, b, c, d⟩⟩) hk hc
+    exact ⟨h3, fun u he => let ⟨a, b, c, d⟩ := h4 u he; ⟨a, b, c, d⟩⟩
+  | lockedStop _ _ ho ih | lockedCut _ _ ih =>
+    intro A i hp hc
+    rw [Body.asked, List.map_append, List.map_append] at hc
+    have h1 := (ih (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp hp).1).1).2
+      (hc.sub (.refl _) ((List.sublist_append_left _ _).trans (List.sublist_append_left _ _)))).1
     first
       | exact ⟨h1, stops ho⟩
       | exact ⟨h1, nofun⟩

@@ -3,6 +3,7 @@ module
 public import Core.Lang.M0a.Meaning
 public import Core.Lang.M0a.Proofs.Decls.Tame
 public import Core.Lang.M0a.Proofs.Decls.Entries
+public import Core.Lang.M0a.Proofs.Front.Lead
 
 /-
   The code of all contexts of a program as one tree: it ends with a `stop`, and the lines the header names are those at
@@ -99,17 +100,15 @@ theorem Prog.statics_on (p : Prog) (h : p.statics ≠ []) : Thin.order.on = true
 theorem Prog.points_on (p : Prog) (h : (List.range p.statics.length).map (· + 1) ≠ []) : Thin.order.on = true :=
   p.statics_on fun h' => h (by rw [h']; rfl)
 
-theorem Prog.linesOf_ending (p : Prog) (b : Body) : (p.linesOf b).Ending := ⟨_, rfl⟩
+theorem Prog.linesOf_ending (p : Prog) (num : Numbers) (b : Body) : (p.linesOf num b).Ending := ⟨_, rfl⟩
 
 theorem Prog.crewCode_ending (p : Prog) (b : Body) : (p.crewCode b).Ending := by
-  obtain ⟨a, _, ha⟩ := requireAll_eq (p.linesOf b) ((List.range p.statics.length).map (· + 1)) p.points_on
-  rw [Prog.crewCode, ha]
-  exact (p.linesOf_ending b).after a
+  rw [p.crewCode_lead]
+  exact (p.linesOf_ending _ b).after _
 
 theorem Prog.code_ending (p : Prog) : p.code.Ending := by
-  obtain ⟨a, _, ha⟩ := openLines_eq p.point (p.linesOf p.main) 1 p.statics p.statics_on
-  rw [Prog.code, ha]
-  exact (p.linesOf_ending _).after a
+  rw [p.code_lead]
+  exact (p.linesOf_ending _ _).after _
 
 theorem KCode.app_done : ∀ k : KCode, k.app .done = k
   | .done => rfl

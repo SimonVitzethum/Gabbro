@@ -101,12 +101,12 @@ def startA (code : Code) (dom : Ctx → Domain) (w : Loc → Nat) : CSys :=
   ⟨State.at dom none w, Ctl.init code, fun _ => 0, []⟩
 
 theorem start_stands {code : Code} {decl : Decl} {hw : Hw} {ρ : Nat → Reg} {t : Reg} {W : List Nat}
-    {dom : Ctx → Domain} {w : Loc → Nat} {k : KCode} (hl : Lies code ρ t W (code.entry 0) k []) :
+    {dom : Ctx → Domain} {w : Loc → Nat} {k : KCode} (hm : decl.outside 0 = false)
+    (hl : Lies code ρ t W (code.entry 0) k []) :
     Stands code decl hw ρ t W (dom 0) (.first k) ⟨[], []⟩ (startA code dom w) :=
   have h1 : Begins code decl hw (startA code dom w) :=
-    ⟨⟨fun _ => rfl, rfl, fun _ _ _ _ h => (by cases h), fun _ _ h => (by cases h), fun _ _ _ h => (by cases h),
-      fun _ h => (by cases h), fun _ h => (by cases h)⟩, fun _ => rfl, fun _ _ _ h => (by cases h.1), rfl, fun _ =>
-          .inr rfl⟩
+    ⟨.empty hm (fun _ => rfl) rfl (fun _ => rfl) (fun _ => rfl) rfl rfl fun _ => rfl, fun _ => rfl,
+      fun _ _ _ h => (by cases h.1), rfl, fun _ => .inr rfl, fun _ => rfl, fun _ _ _ h => by cases h.1⟩
   On.stands ⟨(h1.whole ρ W 0).1, ⟨nofun, nofun, fun _ => Nat.zero_le _⟩, fun _ _ hx => (by cases hx),
     fun _ _ h => absurd rfl h, ⟨rfl, rfl⟩, hl⟩ rfl
 
@@ -200,8 +200,8 @@ theorem prog_explained (hp : p.Accepted) {os : S.Os} {hw : S.SHw} {tr : S.STrace
   have hfil : ∀ x : List Shown, x.filter (fun e => !(M.sdeclOf p.text).device e.1) = x := fun x =>
     List.filter_eq_self.mpr fun e _ => by rw [hdev]; rfl
   obtain ⟨es, b, h4, h5, h6, h7⟩ := story_onA (hp.calm hsel) Prog.Ok.names hpw rfl (prog_lies hp)
-    (start_stands (prog_lies hp)) h2 (fun hn => hcr.trans (hl.crashes hn)) (fun l₁ u v q _ hu hs => (hu.look hp hs).1)
-    fun l₁ u v q _ hu hs => hu.first hp hs
+    (start_stands hp.meek.main (prog_lies hp)) h2 (fun hn => hcr.trans (hl.crashes hn))
+    (fun l₁ u v q _ hu hs => (hu.look hp hs).1) fun l₁ u v q _ hu hs => hu.first hp hs
   refine ⟨es, b, h4, ?_, ?_, ?_, fun c _ _ => ?_, fun c _ _ => ?_, fun i c q ha => ?_⟩
   · exact Nat.le_trans (Nat.le_of_eq (congrArg List.length (no_faults h5.shows.sound))) (Nat.zero_le _)
   · exact (no_glitches h5.sound).trans hseen.no_glitch.symm

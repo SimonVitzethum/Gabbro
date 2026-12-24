@@ -97,11 +97,12 @@ inductive Extra where
 /-- The thin form an instruction line belongs to. -/
 def Extra.thin : Extra → Thin
   | .spawn .. | .join _ | .preempt _ => .contexts
-  | .lock .. | .unlock _ => .locks
+  | .lock .. | .unlock _ | .share .. | .pick .. | .grant .. => .locks
   | .loadO .. | .storeO .. | .swap .. | .fence _ => .atomics
-  | .grant .. | .grantBy .. | .share .. | .pick .. | .protect _ | .revoke _ | .quarantine _ | .allocP .. => .windows
+  | .grantBy .. | .protect _ | .revoke _ | .quarantine _ | .allocP .. => .windows
   | .persist _ => .durable
-  | .allocL .. | .sendL .. | .sendR .. | .sendBy .. | .ctEq .. => .secrets
+  | .allocL _ _ _ l k _ => bif l == 0 && k == 0 then .locks else .secrets
+  | .sendL .. | .sendR .. | .sendBy .. | .ctEq .. => .secrets
   | .erase _ | .mac .. | .hash .. | .seal .. | .wrap .. => .keys
   | .mark _ | .require _ => .order
   | .switchDomain _ | .flushTiming => .domains
@@ -116,15 +117,25 @@ def Extra.sole : Extra → Bool
 /-- The stage has the instruction line. -/
 def Extra.on (x : Extra) : Bool := x.thin.on && x.sole
 
-/-- The lines that are on are those of the contexts. -/
+/-- The lines that are on are those of the contexts, of the locks and of their places. -/
 theorem Extra.on_cases {x : Extra} (h : x.on = true) :
-    (∃ s c d, x = .spawn s c d) ∨ (∃ c, x = .join c) ∨ ∃ c, x = .preempt c := by
-  have h := Thin.on_contexts (Bool.and_eq_true_iff.mp h).1
+    (∃ s c d, x = .spawn s c d) ∨ (∃ c, x = .join c) ∨ (∃ c, x = .preempt c) ∨ (∃ l n, x = .lock l n) ∨
+      (∃ l, x = .unlock l) ∨ (∃ a c, x = .share a c) ∨ (∃ a i, x = .pick a i) ∨
+      (∃ a c, x = .grant a c) ∨ ∃ a s w p, x = .allocL a s w 0 0 p := by
+  have h := Thin.on_cases (Bool.and_eq_true_iff.mp h).1
   cases x with
   | spawn s c d => exact .inl ⟨s, c, d, rfl⟩
   | join c => exact .inr (.inl ⟨c, rfl⟩)
-  | preempt c => exact .inr (.inr ⟨c, rfl⟩)
-  | _ => cases h
+  | preempt c => exact .inr (.inr (.inl ⟨c, rfl⟩))
+  | lock l n => exact .inr (.inr (.inr (.inl ⟨l, n, rfl⟩)))
+  | unlock l => exact .inr (.inr (.inr (.inr (.inl ⟨l, rfl⟩))))
+  | share a c => exact .inr (.inr (.inr (.inr (.inr (.inl ⟨a, c, rfl⟩)))))
+  | pick a i => exact .inr (.inr (.inr (.inr (.inr (.inr (.inl ⟨a, i, rfl⟩))))))
+  | grant a c => exact .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inl ⟨a, c, rfl⟩)))))))
+  | allocL a s w l k p =>
+    cases l <;> cases k <;> first | exact .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr ⟨a, s, w, p, rfl⟩))))))) |
+      (rcases h with h | h <;> cases h)
+  | _ => rcases h with h | h <;> cases h
 
 /-- A register as an operand. -/
 def opReg (r : Nat) : Operand := .name (regName r)

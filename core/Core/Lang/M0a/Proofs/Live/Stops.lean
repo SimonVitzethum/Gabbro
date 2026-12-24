@@ -61,7 +61,10 @@ theorem Atom.Leaves.num {a : Atom} {ev : List Exchange} (h : a.Leaves P) (hd : a
   cases hd with
   | load | present | payload | refused => exact num_set_ne _ _ h hq
   | granted => exact num_set_ne _ _ h hq
-  | more hd => cases hd <;> first | rfl | exact num_set_ne _ _ (h _ (.head _)) hq
+  | more hd => cases hd <;> first
+    | rfl
+    | exact num_set_ne _ _ (h _ (.head _)) hq
+    | exact num_set_ne _ _ (h _ (.tail _ (.head _))) hq
   | _ => rfl
 
 theorem KCode.Leaves.num {tr : List Exchange} {e : End} (h : Lines R k tr e) {q : Nat} (hq : P q) : k.Leaves P →

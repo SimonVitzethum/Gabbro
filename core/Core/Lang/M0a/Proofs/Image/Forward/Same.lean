@@ -20,10 +20,13 @@ structure Same (L : List M0a.Cell) (R S : Regs) : Prop where
   arr : R.arr = S.arr
   msg : R.msg = S.msg
   num : ∀ r, (false, r) ∈ L → R.num r = S.num r
+  mine : R.mine = S.mine
+  key : R.key = S.key
+  given : R.given = S.given
 
 variable {L : List M0a.Cell} {R S R' : Regs} {k : KCode}
 
-theorem Same.refl (L : List M0a.Cell) (R : Regs) : Same L R R := ⟨rfl, rfl, fun _ _ => rfl⟩
+theorem Same.refl (L : List M0a.Cell) (R : Regs) : Same L R R := ⟨rfl, rfl, fun _ _ => rfl, rfl, rfl, rfl⟩
 
 theorem Same.val (h : Same L R S) : ∀ {e : KExpr}, (∀ x ∈ e.regs, (false, x) ∈ L) → e.val R = e.val S
   | .lit _, _ => rfl
@@ -33,7 +36,7 @@ theorem Same.val (h : Same L R S) : ∀ {e : KExpr}, (∀ x ∈ e.regs, (false, 
       h.val (e := y) fun r hr => he r (List.mem_append_right _ hr)]
 
 theorem Same.set (h : Same L R S) (r x : Nat) : Same ((false, r) :: L) (R.set r x) (S.set r x) := by
-  refine ⟨h.arr, h.msg, fun s hs => ?_⟩
+  refine ⟨h.arr, h.msg, fun s hs => ?_, h.mine, h.key, h.given⟩
   show upd R.num r _ s = upd S.num r _ s
   rw [upd, upd]
   split
@@ -42,13 +45,35 @@ theorem Same.set (h : Same L R S) (r x : Nat) : Same ((false, r) :: L) (R.set r 
     exact h.num s ((List.mem_cons.mp hs).resolve_left fun he => hn (Prod.mk.inj he).2)
 
 theorem Same.setArr (h : Same L R S) (a : Nat) (ws : Option (List Nat)) : Same L (R.setArr a ws) (S.setArr a ws) :=
-  ⟨congrArg (fun f => upd f a ws) h.arr, h.msg, h.num⟩
+  ⟨congrArg (fun f => upd f a ws) h.arr, h.msg, h.num, h.mine, by
+    show (match ws with | none => _ | some _ => _) = (match ws with | none => _ | some _ => _)
+    rw [h.arr, h.key], h.given⟩
+
+theorem Same.keyed (h : Same L R S) (l : Nat) (b : Bool) :
+    Same L { R with key := upd R.key l b } { S with key := upd S.key l b } :=
+  ⟨h.arr, h.msg, h.num, h.mine, congrArg (fun f => upd f l b) h.key, h.given⟩
+
+theorem Same.back (h : Same L R S) (l : Nat) : Same L (R.back l) (S.back l) :=
+  ⟨h.arr, h.msg, h.num, h.mine, congrArg (fun f => upd f l false) h.key, rfl⟩
 
 theorem Same.setMsg (h : Same L R S) (m : Nat) (w : Option Nat) : Same L (R.setMsg m w) (S.setMsg m w) :=
-  ⟨h.arr, congrArg (fun f => upd f m w) h.msg, h.num⟩
+  ⟨h.arr, congrArg (fun f => upd f m w) h.msg, h.num, h.mine, h.key, h.given⟩
+
+theorem Same.took (h : Same L R S) (l n : Nat) (w : Option Nat) : Same L (R.took l n w) (S.took l n w) :=
+  ⟨by cases w <;> simp only [Regs.took, h.arr], h.msg, h.num, congrArg (fun f => upd f l (some n)) h.mine, h.key,
+    h.given⟩
+
+theorem Same.gave (h : Same L R S) (l : Nat) (w : Option Nat) : Same L (R.gave l w) (S.gave l w) :=
+  ⟨by cases w <;> simp only [Regs.gave, h.arr], h.msg, h.num, congrArg (fun f => upd f l none) h.mine, h.key, h.given⟩
+
+theorem Same.leaves (h : Same L R S) {l : Nat} {w : Option Nat} (hl : R.Leaves l w) : S.Leaves l w := by
+  cases w <;> simp only [Regs.Leaves, ← h.arr, ← h.key] <;> exact hl
+
+theorem Same.symm (h : Same L R S) : Same L S R :=
+  ⟨h.arr.symm, h.msg.symm, fun r hr => (h.num r hr).symm, h.mine.symm, h.key.symm, h.given.symm⟩
 
 theorem Same.sub {M : List M0a.Cell} (h : Same L R S) (hs : M ⊆ L) : Same M R S :=
-  ⟨h.arr, h.msg, fun r hr => h.num r (hs hr)⟩
+  ⟨h.arr, h.msg, fun r hr => h.num r (hs hr), h.mine, h.key, h.given⟩
 
 /-- The lines and those behind them read only the registers `L` and those they write before. -/
 def FedOn (L : List M0a.Cell) (k : KCode) (K : List KCode) : Prop := k.Fed L ∧ ∀ m ∈ K, m.Fed L

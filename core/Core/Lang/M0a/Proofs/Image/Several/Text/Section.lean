@@ -57,7 +57,7 @@ theorem From.section_ (hy : Fits W y l) (h : Section img os hw W G y T l a z) (h
     (h2 : ∀ n t u q, Took W y l m n p t → T t u → Left W y l n u q → q.at_ = z + 5 → q.stand = p.stand →
       q.deal = p.deal → Ready W y l n q → From img os hw W G k q) : From img os hw W G k p := by
   subst ha
-  refine From.lock hy h.lock h1 fun n t e => ?_
+  refine From.lock hy.seats h.lock h1 fun n t e => ?_
   have hs : t.stand l = .holds m n := by
     rw [e.stand]
     exact Function.update_self ..
@@ -75,7 +75,8 @@ theorem From.section_ (hy : Fits W y l) (h : Section img os hw W G y T l a z) (h
   refine h.body k t e.at_ ⟨m, n, hs⟩ (fun b hb => (e.own b).mpr (.inl hb)) r1 r2 (fun b hb => hb.elim (o1 b) (o2 b))
     fun u u1 u2 u3 => ?_
   subst u1
-  refine From.unlock (l := l) (m := m) (n := n) hy h.unlock (u2.base.trans r1) (by rw [u2.stand]; exact hs) u2.keeps
+  refine From.unlock (l := l) (m := m) (n := n) hy.seats h.unlock (u2.base.trans r1) (by rw [u2.stand]; exact hs)
+    u2.keeps
     ⟨fun b hb => u2.own b (.inl hb), u2.node.trans v1⟩ ⟨fun b hb => u2.own b (.inr hb), u2.before.trans e.before⟩
     h1.small e.small fun v g => ?_
   have g1 : v.stand = p.stand := by

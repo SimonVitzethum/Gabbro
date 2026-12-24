@@ -13,9 +13,9 @@ namespace Gabbro.Core.Lang.M0a
 open Gabbro.Core.Ref
 
 /-- No run of the block goes wrong. -/
-def Safe (num : Name → Nat) (s : Vals) (b : Body) : Prop := ∀ tr, ¬ Run num s b tr .wrong
+def Safe (num : Numbers) (s : Vals) (b : Body) : Prop := ∀ tr, ¬ Run num s b tr .wrong
 
-theorem Safe.ok {num : Name → Nat} {s : Vals} {b : Body} (h : Safe num s b) : ¬ b.stuck s := fun hs => h [] (.wrong hs)
+theorem Safe.ok {num : Numbers} {s : Vals} {b : Body} (h : Safe num s b) : ¬ b.stuck s := fun hs => h [] (.wrong hs)
 
 theorem of_none {α : Type} {x : Option α} (h : ¬ x = none) : ∃ a, x = some a := by
   cases x with
@@ -24,7 +24,7 @@ theorem of_none {α : Type} {x : Option α} (h : ¬ x = none) : ∃ a, x = some 
 
 section source
 
-variable {num : Name → Nat} {s : Vals} {x a c p q : Name} {mu : Bool} {t : Option Ty} {e f : Num} {k h : Body}
+variable {num : Numbers} {s : Vals} {x a c p q : Name} {mu : Bool} {t : Option Ty} {e f : Num} {k h : Body}
   {w v i n j : Nat} {ws : List Nat} {tr : List Exchange} {o : Outcome}
 
 theorem run_letNum (hw : e.run s = some w) :
@@ -105,7 +105,8 @@ theorem run_store (ha : s.array a = some ws) (hi : e.run s = some i) (hl : i < w
     · exact .cut _ _
     · exact .store ha hi hl hw h
 
-theorem run_free (ha : s.array a = some ws) : Run num s (.free a k) tr o ↔ First s (Run num (s.put a .gone) k) tr o := by
+theorem run_free (ha : s.array a = some ws) : Run num s (.free a k) tr o ↔ First s (Run num (s.put a .gone) k) tr o :=
+    by
   constructor
   · intro hr
     cases hr with
@@ -214,7 +215,8 @@ theorem run_alt {c : Cond} {b : Bool} {t u : Body} (hb : c.run s = some b) : Run
     · exact .alt hb h1 h2
     · exact .altStop hb h1 h2
 
-theorem run_assert {c : Cond} (hc : c.run s = some true) : Run num s (.assert c k) tr o ↔ First s (Run num s k) tr o := by
+theorem run_assert {c : Cond} (hc : c.run s = some true) : Run num s (.assert c k) tr o ↔ First s (Run num s k) tr o :=
+    by
   constructor
   · intro hr
     cases hr with

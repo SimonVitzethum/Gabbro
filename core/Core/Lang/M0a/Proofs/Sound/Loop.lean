@@ -11,7 +11,7 @@ public import Core.Lang.M0a.Proofs.Sound.Program
 
 namespace Gabbro.Core.Lang.M0a
 
-variable {num : Name → Nat} {f g : Facts} {σ τ : Nat → Int} {vars : List Slot} {s t u : Vals} {ms : List Int}
+variable {num : Numbers} {f g : Facts} {σ τ : Nat → Int} {vars : List Slot} {s t u : Vals} {ms : List Int}
   {p q r w : Place} {d : Decls} {b k : Body} {ps : List Place} {tr : List Exchange} {o : Outcome} {c : Cond}
   {invs : List Cond} {m : Num} {xs : List Name}
 
@@ -25,7 +25,7 @@ theorem measure_named : ∀ {m : Num}, m.Named s → m.measure.1.Named s ∧ ∀
     | _ => exact ⟨h, nofun⟩
 
 /-- What holds of the values `t` at the head of a loop that began with `s`. -/
-structure Again (num : Name → Nat) (xs : List Name) (p : Place) (invs : List Cond) (s t : Vals) : Prop where
+structure Again (num : Numbers) (xs : List Name) (p : Place) (invs : List Cond) (s t : Vals) : Prop where
   stays : Stays xs s t
   holds : Holds t invs
   shapes : ∃ g τ vars, Vars num g τ vars t ∧ skeleton vars = skeleton p.vars
@@ -59,7 +59,8 @@ theorem head_sound (hp : p.At d.memory num s ms σ) (h : loopHead d c invs m xs 
     h14.marksIn, h14.marks, Nat.le_trans (Nat.le_of_eq (held_skeleton hk)) hp.room⟩
 
 /-- The start of a pass. -/
-theorem body_sound (hq : q.At d.memory num t ms σ) (hc : c.ty d q.vars = .ok ()) (hm : m.Named t) (h : loopBody c m q = .ok r) :
+theorem body_sound (hq : q.At d.memory num t ms σ) (hc : c.ty d q.vars = .ok ()) (hm : m.Named t)
+    (h : loopBody c m q = .ok r) :
     (∃ b, c.run t = some b) ∧ (c.run t = some true → ∃ x y : Nat, m.sides t = some (x, y) ∧
       (m.measure.2 = none → y = 0) ∧ r.Of d.memory num t (x :: y :: ms)) := by
   obtain ⟨f, h1, h⟩ := bind_ok h
@@ -123,7 +124,8 @@ theorem less_sound {x y : Term} {x' y' : Nat} (hf : f.Sat σ) (h0 : 0 < f.tab.si
   | some n =>
     rw [hn] at h
     obtain ⟨⟨e, f2⟩, h5, h⟩ := bind_ok h
-    obtain ⟨φ, w, h6⟩ := n.eval_sound h4.grows.sat (Nat.lt_of_lt_of_le h0 h4.grows.size) (hv.grows h4.grows) (hm2 n hn) h5
+    obtain ⟨φ, w, h6⟩ := n.eval_sound h4.grows.sat (Nat.lt_of_lt_of_le h0 h4.grows.size) (hv.grows h4.grows) (hm2 n hn)
+      h5
     have h7 := need_ok h
     dsimp only at h7
     rw [Bool.and_eq_true, Bool.and_eq_true, Bool.and_eq_true, Bool.or_eq_true] at h7
@@ -180,7 +182,8 @@ theorem good_loop (ihb : Good d num b) (ih : Good d num k) : Good d num (.loop c
   obtain ⟨hcty, hity, hmty, hk, hs, hq⟩ := head_sound hp h1
   have h5 := forM_ok h5
   -- one pass: it ends in the state of the next, with a smaller measure
-  have pass : ∀ {t u : Vals} {tr : List Exchange} {x y : Nat}, Again num b.assigned p invs s t → (∃ σ, q.At d.memory num t ms σ) →
+  have pass : ∀ {t u : Vals} {tr : List Exchange} {x y : Nat}, Again num b.assigned p invs s t →
+    (∃ σ, q.At d.memory num t ms σ) →
       (m.measure.2 = none → y = 0) → r.Of d.memory num t (x :: y :: ms) → Run num t b tr (.fin u) →
       Again num b.assigned p invs s (u.leave t.length) ∧
         ∃ z, m.sides (u.leave t.length) = some z ∧ Smaller z (x, y) := by
@@ -248,42 +251,53 @@ theorem good_loop (ihb : Good d num b) (ih : Good d num k) : Good d num (.loop c
 
 /-- No checked block goes wrong, and where it comes to its end one of the places the checker found describes the
     values. -/
-theorem good_all : ∀ b, Good d num b
+theorem good_all (hd : d.Fits num) : ∀ b, Good d num b
   | .done => good_done
   | .ret => good_ret
-  | .letNum _ _ _ _ k => good_letNum (good_all k)
-  | .setNum _ _ k => good_setNum (good_all k)
-  | .letLoad _ _ _ _ k => good_letLoad (good_all k)
-  | .setLoad _ _ _ k => good_setLoad (good_all k)
-  | .store _ _ _ k => good_store (good_all k)
-  | .alloc _ _ _ h k => good_alloc (good_all h) (good_all k)
-  | .free _ k => good_free (good_all k)
-  | .send _ _ k => good_send (good_all k)
-  | .ask _ _ _ k => good_ask (good_all k)
-  | .poll _ _ _ _ h k => good_poll (good_all h) (good_all k)
-  | .ite _ t k => good_ite (good_all t) (good_all k)
-  | .alt _ t e k => good_alt (good_all t) (good_all e) (good_all k)
-  | .loop _ _ _ b k => good_loop (good_all b) (good_all k)
-  | .more _ _ _ _ _ e k => good_more (good_all e) (good_all k)
-  | .assert _ k => good_assert (good_all k)
+  | .letNum _ _ _ _ k => good_letNum (good_all hd k)
+  | .setNum _ _ k => good_setNum (good_all hd k)
+  | .letLoad _ _ _ _ k => good_letLoad (good_all hd k)
+  | .setLoad _ _ _ k => good_setLoad (good_all hd k)
+  | .store _ _ _ k => good_store (good_all hd k)
+  | .alloc _ _ _ h k => good_alloc (good_all hd h) (good_all hd k)
+  | .free _ k => good_free (good_all hd k)
+  | .send _ _ k => good_send (good_all hd k)
+  | .ask _ _ _ k => good_ask (good_all hd k)
+  | .poll _ _ _ _ h k => good_poll (good_all hd h) (good_all hd k)
+  | .ite _ t k => good_ite (good_all hd t) (good_all hd k)
+  | .alt _ t e k => good_alt (good_all hd t) (good_all hd e) (good_all hd k)
+  | .loop _ _ _ b k => good_loop (good_all hd b) (good_all hd k)
+  | .more _ _ _ _ b e k => good_more hd (good_all hd b) (good_all hd e) (good_all hd k)
+  | .assert _ k => good_assert (good_all hd k)
 
 /-- The checker is sound: no context of an accepted program goes wrong. -/
 theorem Prog.Ok.sound {p : Prog} (hp : p.Ok) {c : Ref.Ctx} (hc : c ∈ p.contexts) : p.Sound c := fun _ h => by
-  obtain ⟨_, _, h1, _⟩ := hp.contextChecked hc
-  exact (good_all _ h1 start_of h).1
+  obtain ⟨_, _, h1, _, rfl⟩ := hp.contextChecked hc
+  exact (good_all (hp.declsFit hc) _ h1 start_of h).1
+
+/-- How the making of the places of the locks ends. -/
+theorem Placing.ends {ls : List (Nat × Nat)} {d : List Nat} {tr : List Exchange} {o : Outcome} (h : Placing ls d tr o) :
+    o = .fin [] ∨ o = .ret ∨ o = .cut [] := by
+  induction h with
+  | over => exact .inl rfl
+  | placed _ ih => exact ih
+  | refused => exact .inr (.inl rfl)
+  | cut => exact .inr (.inr rfl)
 
 /-- No run of an accepted program goes wrong. -/
 theorem Prog.Ok.never {p : Prog} (hp : p.Ok) (tr : List Exchange) : ¬ p.Runs p.number tr .wrong := by
   rintro (⟨h, _⟩ | ⟨tr', _, h⟩)
   · cases h
-  · rw [← p.bodyOf_zero] at h
-    exact hp.sound p.zero_context _ h
+  · rcases h with ⟨_, h⟩ | ⟨_, _, _, _, h⟩
+    · rcases h.ends with h | h | h <;> cases h
+    · rw [← p.bodyOf_zero, ← p.numberAt_zero] at h
+      exact hp.sound p.zero_context _ h
 
 /-- At every moment of a run of a context of an accepted program its living arrays take in whole pages at most the
     words the context may take. -/
 theorem Prog.Ok.within {p : Prog} (hp : p.Ok) {c : Ref.Ctx} (hc : c ∈ p.contexts) {tr : List Exchange} {s : Vals}
-    (h : Run p.number [] (p.bodyOf c) tr (.cut s)) : s.held ≤ p.roomAt c := by
+    (h : Run (p.numberAt c) [] (p.bodyOf c) tr (.cut s)) : s.held ≤ p.roomAt c := by
   obtain ⟨_, _, h1, _, rfl⟩ := hp.contextChecked hc
-  exact (good_all _ h1 start_of h).1
+  exact (good_all (hp.declsFit hc) _ h1 start_of h).1
 
 end Gabbro.Core.Lang.M0a

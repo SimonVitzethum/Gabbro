@@ -79,7 +79,10 @@ def KLine.room : KLine → Nat
   | .atom (.free a) | .atom (.ask a) | .atom (.assert a) | .ifL a | .whileL a => a + 32
   | .atom .stop | .elseL | .endL => 32
   | .atom (.more (.spawn a b c) _) => a + b + c + 32
-  | .atom (.more (.join a) _) => a + 32
+  | .atom (.more (.join a) _) | .atom (.more (.unlock a) _) => a + 32
+  | .atom (.more (.lock a b) _) | .atom (.more (.share a b) _) | .atom (.more (.pick a b) _)
+  | .atom (.more (.grant a b) _) => a + b + 32
+  | .atom (.more (.allocL a b c d e f) _) => a + b + c + d + e + f + 32
   | .atom (.more x _) => (x.words.map fun w => w.length + 1).sum + 1
 
 theorem KLine.text_short : ∀ l : KLine, l.text.length + 1 ≤ l.room
@@ -125,6 +128,33 @@ theorem KLine.text_short : ∀ l : KLine, l.text.length + 1 ≤ l.room
         have h0 : N ≤ 4 + 1 + ((regName c).length + 1 + 0) := h0
         have := r c
         show N + 1 ≤ c + 32
+        omega
+      | lock a b =>
+        have h0 : N ≤ 4 + 1 + ((numWord a).length + 1 + ((numWord b).length + 1 + 0)) := h0
+        have := numWord_short a; have := numWord_short b
+        show N + 1 ≤ a + b + 32
+        omega
+      | unlock a =>
+        have h0 : N ≤ 6 + 1 + ((numWord a).length + 1 + 0) := h0
+        have := numWord_short a
+        show N + 1 ≤ a + 32
+        omega
+      | share a b | grant a b =>
+        have h0 : N ≤ 5 + 1 + ((regName a).length + 1 + ((regName b).length + 1 + 0)) := h0
+        have := r a; have := r b
+        show N + 1 ≤ a + b + 32
+        omega
+      | pick a b =>
+        have h0 : N ≤ 4 + 1 + ((regName a).length + 1 + ((regName b).length + 1 + 0)) := h0
+        have := r a; have := r b
+        show N + 1 ≤ a + b + 32
+        omega
+      | allocL a b c d e f =>
+        have h0 : N ≤ 6 + 1 + ((regName a).length + 1 + ((regName b).length + 1 + ((regName c).length + 1 +
+          ((numWord d).length + 1 + ((numWord e).length + 1 + ((numWord f).length + 1 + 0)))))) := h0
+        have := r a; have := r b; have := r c; have := numWord_short d; have := numWord_short e
+        have := numWord_short f
+        show N + 1 ≤ a + b + c + d + e + f + 32
         omega
       | _ => exact Nat.succ_le_succ h0
     all_goals simp only [Atom.words, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, w1, w2, w3, w4, w5,

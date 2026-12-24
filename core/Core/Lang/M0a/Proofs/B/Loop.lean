@@ -1,6 +1,7 @@
 module
 
 public import Core.Lang.M0a.Proofs.B.Blocks
+public import Core.Lang.M0a.Proofs.B.Lock.Closing
 public import Core.Lang.M0a.Proofs.Crew.Owned
 
 /-
@@ -13,31 +14,31 @@ namespace Gabbro.Core.Lang.M0a
 
 open Gabbro.Core.Ref
 
-variable {num : Name → Nat} {d : Decls} {b k : Body} {vs : Homes} {n g l : Nat} {s : Vals} {R S : Regs} {c : Cond}
+variable {num : Numbers} {d : Decls} {b k : Body} {vs : Homes} {n g l : Nat} {s : Vals} {R S : Regs} {c : Cond}
   {invs : List Cond} {m : Num} {x kk tl : KCode}
 
 theorem fine_tail {M : Nat} {E : Regs → Prop} {a : KCode} (ha : a.Soft n) (ho : Onto R a S .done) (h : E S) :
-    Fine (InHand M) E R a :=
+    Fine (InHand M me) E R a :=
   ⟨fun hl => KCode.Soft.hand hl ha, fun hl => by cases (ho _ _).mp hl; exact h⟩
 
 /-- What holds before each test of the loop that began with `s` and `R`: the clauses and the test as the source has
     them, the owners of the arrays, and what is needed to go on to a run from the beginning. -/
-structure Round (num : Name → Nat) (p : Place) (b k : Body) (vs : Homes) (n g : Nat) (c : Cond) (invs : List Cond)
+structure Round (num : Numbers) (p : Place) (b k : Body) (vs : Homes) (n g : Nat) (c : Cond) (invs : List Cond)
     (m : Num) (s : Vals) (R : Regs) (t : Vals) (S : Regs) (v : Bool) : Prop where
-  head : Head vs n g c invs t S v
+  head : Head num vs n g c invs t S v
   own : Own vs t S
   again : Again num b.assigned p invs s t
   runs : ∀ {tr o}, Run num t (.loop c invs m b k) tr o → ∃ tr, Run num s (.loop c invs m b k) tr o
   keep : ∀ r, r < n → vs.Free r → S.num r = R.num r
 
 /-- One pass from a test to the next. -/
-theorem owned_pass (h : Setting num vs n g l c invs m b k x kk tl) (ihb : Owned d num b)
+theorem owned_pass (hd : d.Fits num) (h : Setting num vs n g l c invs m b k x kk tl) (ihb : Owned d num me b)
     (hx : x = (b.low num vs (g + 1 + m.measureRegs)).1) {p : Place} {ms : List Int}
     (hsafe : Safe num s (.loop c invs m b k)) {t : Vals} (hr : Round num p b k vs n g c invs m s R t S true)
     {r : Place} {ws ws' : List Place} (h3 : b.check d r = .ok ws) (h4 : ws.mapM (Place.leave t.length) = .ok ws')
     {u : Nat × Nat} (hu : m.sides t = some u) (hrt : r.Of d.memory num t ms)
     (ha : ∀ {tr s'}, Run num t b tr (.fin s') → Again num b.assigned p invs s (s'.leave t.length)) :
-    Fine (InHand d.memory) (fun T => ∃ t v, Round num p b k vs n g c invs m s R t T v) S
+    Fine (InHand (roomWith d.memory num) me) (fun T => ∃ t v, Round num p b k vs n g c invs m s R t T v) S
       (measureStart vs m (g + 1) (x.app tl)) := by
   have hst : Safe num t (.loop c invs m b k) := fun tr hw => by
     obtain ⟨_, hw⟩ := hr.runs hw
@@ -59,17 +60,18 @@ theorem owned_pass (h : Setting num vs n g l c invs m b k x kk tl) (ihb : Owned 
     refine fine_tail hsoft h10 ⟨_, v, h9, ?_, ha h5, fun hr' => ?_, fun r hlt hfr =>
       (h11 r hlt hfr).trans (hr.keep r hlt hfr)⟩
     · have hpast := KCode.Soft.past ((h10 _ _).mpr (.done T')) hsoft _ rfl
-      obtain ⟨w, hw, h12⟩ := (good_all b h3 hrt h5).2 _ rfl
+      obtain ⟨w, hw, h12⟩ := (good_all hd b h3 hrt h5).2 _ rfl
       obtain ⟨_, _, h13⟩ := mapM_there h4 w hw
       rw [hlen] at h13 ⊢
       exact (h7.leave h8 h12 h13).same hpast.arr
     · obtain ⟨h12, ⟨y, h13, h14⟩, _⟩ := safe_pass hst hr.head.cond hu h5
       exact hr.runs (.loopPass hr.head.holds hr.head.cond hu h5 h12 h13 h14 hr')
 
-theorem owned_loop (hn : ∀ x, num x < wordBound) (ihb : Owned d num b) (ih : Owned d num k) :
-    Owned d num (.loop c invs m b k) := by
+theorem owned_loop (hd : d.Fits num) (hn : num.Small) (hs : num.At me) (ihb : Owned d num me b)
+    (ih : Owned d num me k) :
+    Owned d num me (.loop c invs m b k) := by
   intro p ps s ms vs n R hc ⟨σ, hp⟩ hf ho
-  have hsafe : Safe num s (.loop c invs m b k) := fun tr hr => (good_all _ hc ⟨σ, hp⟩ hr).1
+  have hsafe : Safe num s (.loop c invs m b k) := fun tr hr => (good_all hd _ hc ⟨σ, hp⟩ hr).1
   rw [Body.check] at hc
   obtain ⟨q, h1, hc⟩ := bind_ok hc
   obtain ⟨r, h2, hc⟩ := bind_ok hc
@@ -128,8 +130,8 @@ theorem owned_loop (hn : ∀ x, num x < wordBound) (ihb : Owned d num b) (ih : O
     obtain ⟨⟨_, hqt⟩, h7⟩ := start hr.again
     obtain ⟨x, y, hu, hz, h8⟩ := h7 hr.head.cond
     rw [hqt.vars.length] at h4
-    refine owned_pass hset ihb rfl hsafe hr h3 h4 hu h8 fun {tr s'} hrun => ?_
-    obtain ⟨w, hw, h9⟩ := good_leave (good_all b) h3 h8 h4 hrun
+    refine owned_pass hd hset ihb rfl hsafe hr h3 h4 hu h8 fun {tr s'} hrun => ?_
+    obtain ⟨w, hw, h9⟩ := good_leave (good_all hd b) h3 h8 h4 hrun
     obtain ⟨h10, h11, h12⟩ := way_sound h9 hity hmty hz (h5 w hw)
     obtain ⟨υ, h9⟩ := h9
     exact ⟨hr.again.stays.trans (run_stays hrun s' rfl) (List.Subset.refl _) (List.Subset.refl _), h11, _, _, _,
@@ -146,24 +148,24 @@ theorem owned_loop (hn : ∀ x, num x < wordBound) (ihb : Owned d num b) (ih : O
     exact h.weaken (fun _ _ hr' => hr.runs (.loopEnd hr.head.holds hr.head.cond hr')) hnt hr.keep
 
 /-- The arrays in the lines of every block that is accepted have their owners. -/
-theorem owned_all (hn : ∀ x, num x < wordBound) (b : Body) : Owned d num b := by
+theorem owned_all (hd : d.Fits num) (hn : num.Small) (hs : num.At me) (b : Body) : Owned d num me b := by
   induction b with
   | done => exact owned_done
-  | ret => exact owned_ret
+  | ret => exact owned_ret hn hs
   | letNum x mu t e k ih => exact owned_letNum ih
   | setNum x e k ih => exact owned_setNum ih
   | letLoad x mu a e k ih => exact owned_letLoad ih
   | setLoad x a e k ih => exact owned_setLoad ih
   | store a e v k ih => exact owned_store ih
-  | alloc a mu e b k ihb ih => exact owned_alloc ihb ih
+  | alloc a mu e b k ihb ih => exact owned_alloc hd ihb ih
   | free a k ih => exact owned_free ih
-  | send c e k ih => exact owned_send hn ih
-  | ask q c e k ih => exact owned_ask hn ih
-  | poll x mu a i b k ihb ih => exact owned_poll ihb ih
-  | ite c t k iht ih => exact owned_ite iht ih
-  | alt c t e k iht ihe ih => exact owned_alt iht ihe ih
-  | loop c invs m b k ihb ih => exact owned_loop hn ihb ih
-  | more f on xs es b e k _ ihe ih => exact owned_more hn ihe ih
+  | send c e k ih => exact owned_send hn.word ih
+  | ask q c e k ih => exact owned_ask hn.word ih
+  | poll x mu a i b k ihb ih => exact owned_poll hd ihb ih
+  | ite c t k iht ih => exact owned_ite hd iht ih
+  | alt c t e k iht ihe ih => exact owned_alt hd iht ihe ih
+  | loop c invs m b k ihb ih => exact owned_loop hd hn hs ihb ih
+  | more f on xs es b e k ihb ihe ih => exact owned_more hd hn hs ihb ihe ih
   | assert c k ih => exact owned_assert ih
 
 end Gabbro.Core.Lang.M0a

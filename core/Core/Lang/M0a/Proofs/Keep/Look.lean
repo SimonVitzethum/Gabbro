@@ -130,7 +130,8 @@ theorem look_lines {R : Regs} {n p q j : Nat} (hp : R.num p = q) (hj : R.num n =
       have e1 : (KExpr.reg (n + 1)).isZero.val (((R.setMsg (n + 3) w).set (n + 1) (bit w.isSome)).set n (j - 1)) =
           bit (!w.isSome) := isZero_val ((set_num_ne _ _ (Nat.ne_of_gt (Nat.lt_succ_self n))).trans
             (set_val _ (bit_lt _)))
-      have e2 : (KExpr.bin .lt (.lit 0) (.reg n)).val (((R.setMsg (n + 3) w).set (n + 1) (bit w.isSome)).set n (j - 1)) =
+      have e2 : (KExpr.bin .lt (.lit 0) (.reg n)).val (((R.setMsg (n + 3) w).set (n + 1)
+        (bit w.isSome)).set n (j - 1)) =
           bit (decide (0 < j - 1)) := by
         rw [lt_val]
         refine congrArg bit ?_
@@ -161,7 +162,7 @@ theorem looked_num (R : Regs) (n : Nat) {j : Nat} (w : Option Nat) (hb : j < wor
       (Nat.ne_of_gt (Nat.lt_succ_self n))).trans (set_val _ (bit_lt _))), set_val _ (bit_lt _), if_pos rfl⟩
 
 theorem looked_past {R : Regs} (n j : Nat) {w : Option Nat} (hw : ∀ x ∈ w, x < wordBound) : Past n R (looked R n j w) :=
-  (((⟨fun _ _ => rfl, rfl, fun h => h.setMsg _ hw⟩ : Past n R (R.setMsg (n + 3) w)).trans
+  (((⟨fun _ _ => rfl, rfl, rfl, rfl, fun h => h.setMsg _ hw⟩ : Past n R (R.setMsg (n + 3) w)).trans
     (past_set _ _ (Nat.le_succ n))).trans (past_set _ _ (Nat.le_refl n))).trans (past_set _ _ (Nat.le_add_right n 2))
 
 /-- The loop of `looks` with `j` looks left. -/
@@ -215,7 +216,7 @@ theorem loop_looks {A : Nat → List Exchange → Outcome → Prop} {B : List Ex
           obtain ⟨o, h1, h2⟩ := none_ok.back t e h'
           exact ⟨o, (looks_succ _ _).mpr (.inr (.inr ⟨t, rfl, h1⟩)), h2⟩
 
-theorem keeps_poll {num : Name → Nat} {x p : Name} {mu : Bool} {i : Nat} {b k : Body} (ihb : Keeps num b)
+theorem keeps_poll {num : Numbers} {x p : Name} {mu : Bool} {i : Nat} {b k : Body} (ihb : Keeps num b)
     (ih : Keeps num k) : Keeps num (.poll x mu p i b k) := by
   intro vs n s R hf hs
   have hs' := not_or.mp hs.ok
@@ -227,8 +228,8 @@ theorem keeps_poll {num : Name → Nat} {x p : Name} {mu : Bool} {i : Nat} {b k 
   have hpn : vs.quest p < n := by
     obtain ⟨u, hu, hc⟩ := find_mem hx
     exact hf.below u hu (false, vs.quest p) (by rw [hc]; exact List.mem_cons_self)
-  have hf' : Fit vs n (s.put p .gone) R := hf.put hx (v := .gone) trivial (fun _ _ => ⟨fun _ => rfl, fun _ => rfl⟩)
-    hf.words
+  have hf' : Fit num vs n (s.put p .gone) R := hf.put hx (v := .gone) trivial (fun _ _ => ⟨fun _ => rfl, fun _ => rfl⟩)
+    hf.words hf.keys
   have hlow := low_le num b vs (n + 5)
   have hn5 : n ≤ (b.low num vs (n + 5)).2 := Nat.le_trans (Nat.le_add_right n 5) hlow
   have h4 : ∀ {S : Regs} {st : Bool}, S.num (n + 1) = bit st → ∀ k', Onto S

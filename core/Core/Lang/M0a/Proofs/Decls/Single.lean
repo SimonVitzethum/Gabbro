@@ -45,20 +45,26 @@ theorem Prog.no_statics (p : Prog) : p.statics = [] := by
   obtain ⟨k, on, xs, ns, b⟩ := i
   cases k <;> first | rfl | cases on
 
-theorem Prog.main_eq (p : Prog) : p.main = p.body := by rw [Prog.main, p.no_statics]; rfl
+theorem Prog.main_eq (h : p.locks = []) : p.main = p.body := by rw [p.main_none h, p.no_statics]; rfl
 
 theorem Prog.opening_eq (p : Prog) : p.opening = [] := by rw [Prog.opening, p.no_statics]; rfl
 
-theorem Prog.code_eq (p : Prog) : p.code = p.linesOf p.main := by rw [Prog.code, p.no_statics]; rfl
+theorem Prog.code_eq (h : p.locks = []) : p.code = p.linesOf p.number p.main := by
+  rw [Prog.code, p.no_statics, p.places_none h]
+  rfl
 
-theorem Prog.code_split (p : Prog) : p.code = p.lowBody.1.app (.atom .stop .done) := p.code_eq
+theorem Prog.code_split (h : p.locks = []) : p.code = p.lowBody.1.app (.atom .stop .done) := p.code_eq h
 
-theorem Prog.lowBody_eq (p : Prog) : p.lowBody = p.body.low p.number [] 0 := by rw [Prog.lowBody, p.main_eq]
+theorem Prog.lowBody_eq (h : p.locks = []) : p.lowBody = p.body.low p.number [] 0 := by
+  rw [Prog.lowBody, p.main_eq h, p.base_none h]
 
-/-- A program runs as its body does. -/
-theorem Prog.runs_iff {num : Name → Nat} {tr : List Exchange} {o : Outcome} : p.Runs num tr o ↔ Run num [] p.body tr o
-    := by
-  rw [Prog.Runs, p.opening_eq, p.main_eq]
+theorem Prog.lowBody_main (h : p.locks = []) : p.lowBody = p.main.low p.number [] 0 := by
+  rw [Prog.lowBody, p.base_none h]
+
+/-- A program without a lock runs as its body does. -/
+theorem Prog.runs_iff {num : Numbers} {tr : List Exchange} {o : Outcome} (hn : p.locks = []) :
+    p.Runs num tr o ↔ Run num [] p.body tr o := by
+  rw [Prog.runs_none hn, p.opening_eq, p.main_eq hn]
   refine ⟨fun h => ?_, fun h => .inr ⟨tr, rfl, h⟩⟩
   rcases h with ⟨rfl, h⟩ | ⟨_, rfl, h⟩
   · rw [List.prefix_nil.mp h]
@@ -73,6 +79,8 @@ include hp
 
 theorem no_items : p.items = [] := List.isEmpty_iff.mp (Bool.and_eq_true_iff.mp hp.staged).1
 
+theorem no_locks : p.locks = [] := by rw [Prog.locks, hp.no_items]; rfl
+
 theorem plain : p.body.plain = true := (Bool.and_eq_true_iff.mp hp.staged).2
 
 theorem no_starts : p.body.started = [] := p.body.plain_starts hp.plain
@@ -81,8 +89,9 @@ theorem no_crew : p.crew = [] := by rw [Prog.crew, hp.no_starts]; rfl
 
 /-- The code has no line of a thin form. -/
 theorem code_plain : p.code.All Atom.Plain := by
-  rw [p.code_split, p.lowBody_eq]
-  exact KCode.All.app (m := .atom .stop .done) ⟨trivial, trivial⟩ (low_plain _ _ _ _ hp.plain)
+  rw [p.code_split hp.no_locks, p.lowBody_eq hp.no_locks]
+  exact KCode.All.app (m := .atom .stop .done) ⟨trivial, trivial⟩
+    (low_plain _ _ _ _ hp.plain (p.number_bare hp.no_locks))
 
 theorem code_starts : p.code.starts = [] := KCode.starts_none hp.code_plain
 
@@ -98,7 +107,7 @@ theorem decls_memory : p.decls.memory = p.memory := by
   exact Nat.sub_zero _
 
 theorem limit_eq : p.limit = p.decls.memory + p.frame := by
-  rw [hp.decls_memory, Prog.limit, hp.no_crew]
+  rw [hp.decls_memory, Prog.limit, hp.no_crew, p.latches_none hp.no_locks]
   rfl
 
 theorem noEntry : entriesOfText p.text = [] := by

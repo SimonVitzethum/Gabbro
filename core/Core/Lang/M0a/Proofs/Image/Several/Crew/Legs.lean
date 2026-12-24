@@ -54,7 +54,7 @@ theorem Case.goes (h : Case img os hw W P k σ) (hI : Crew tr img os W P D n B s
         (went_take ho hs' ht hn hs h1 h2 h3 h4 h5 h6 fun a b c d c1 c2 => ⟨h7 a b c d c1 c2, rfl⟩)
     | leave h1 h2 h3 h4 h5 h0 h6 =>
       exact same (fun c h => by cases h4.symm.trans h)
-        (went_leave ho hs' ht hn hs h1 h2 h3 h4 h5 h0 fun v val c1 c2 => ⟨h6 v val c1 c2, rfl⟩)
+        (went_leave ho hs' ht hn hs h1 h2 h3 h4 h5 h0 fun v val c1 c2 c3 => ⟨h6 v val c1 c2 c3, rfl⟩)
     | share h1 h2 h3 h4 h5 h6 h7 h8 h9 =>
       exact same h2.no_join (went_share hs' ht hn hs h1 h2 h3 h4 h5 h6 h7 h8 ⟨h9, rfl⟩)
     | call h1 | exit h1 | spawn _ _ h1 | join h1 | map h1 | unmap h1 => exact absurd h1 hno
@@ -307,30 +307,5 @@ theorem Crew.goes (hI : Crew tr img os W P D n B s)
     h8⟩
   rw [Thread.view, c1, d3]
   exact h7.val
-
-/-- A run of a text whose places all satisfy `Case` supplies the books. -/
-theorem crew_books (hr : SRun img os hw s tr s') (htame : ∀ (n : Nat) s e, tr[n]? = some (s, e) → Tame e)
-    (hmap : ∀ n args r, os.maps n args r = img.io.maps n args r)
-    (hun : ∀ n args, os.unmaps n args = img.io.unmaps n args) (hdis : Apart os)
-    (h0 : Fresh B s) (hI : Crew tr img os W P D 0 B s)
-    (hcase : ∀ k σ, P k σ → σ.t.done = false → Case img os hw W P k σ) :
-    ∃ G, Books tr img W G ∧ ∀ (n : Nat) s e, tr[n]? = some (s, e) →
-      World tr img W n (G n) s ∧ ∃ D, Crew tr img os W P D n (G n) s :=
-  SRun.books hr (I := fun n B s => ∃ D, Crew tr img os W P D n B s) (fun n s h => (htame n s _ h).elim) hmap hun h0
-      ⟨D, hI⟩
-    fun n _ s e _ ⟨_, h1⟩ h2 h3 h4 h5 =>
-      let ⟨B', D', h6, h7⟩ := h1.goes hmap hun hdis hcase h2 h3 h4 h5 (htame n s e h4)
-      ⟨B', h6, D', h7⟩
-
-/-- The runs of a text whose places all satisfy `Case` have no race, each lock has one holder at a time, and locks are
-    taken and left as the discipline says. -/
-theorem crew_legs (hr : SRun img os hw s tr s') (htame : ∀ (n : Nat) s e, tr[n]? = some (s, e) → Tame e)
-    (hmap : ∀ n args r, os.maps n args r = img.io.maps n args r)
-    (hun : ∀ n args, os.unmaps n args = img.io.unmaps n args) (hdis : Apart os)
-    (h0 : Fresh B s) (hI : Crew tr img os W P D 0 B s)
-    (hcase : ∀ k σ, P k σ → σ.t.done = false → Case img os hw W P k σ) :
-    RaceFree tr img ∧ LockExclusive tr img ∧ LockDiscipline tr img :=
-  let ⟨_, h, _⟩ := crew_books hr htame hmap hun hdis h0 hI hcase
-  ⟨h.raceFree, h.lockExclusive, h.lockDiscipline⟩
 
 end Gabbro.Core.S.Ledger

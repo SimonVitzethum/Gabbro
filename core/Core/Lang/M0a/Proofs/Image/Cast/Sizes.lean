@@ -126,18 +126,21 @@ theorem Prog.Ok.counted : p.code.lines.length + p.crew.length ≤ textLimit ∧ 
   · rw [Prog.whole, chars_app]
     exact Nat.le_add_right _ _
 
-theorem Prog.Ok.words_main : p.code.slots ≤ 2 * textLimit ∧ p.code.words = p.code.slots + p.crew.length := by
-  obtain ⟨a, ⟨ha, -⟩, h⟩ := p.codeOf_eq 0
+theorem Prog.Ok.words_main (bare : p.locks = []) : p.code.slots ≤ 2 * textLimit ∧
+    p.code.words = p.code.slots + p.crew.length := by
+  obtain ⟨a, ⟨ha, -⟩, h⟩ := p.codeOf_none bare 0
   rw [p.codeOf_zero, p.bodyOf_zero] at h
+  rw [Prog.linesOf, p.base_none bare, ← p.lowBody_main bare] at h
   have h1 : p.code.Inside (max 1 p.lowBody.2) := by
     rw [h]
-    exact KCode.Inside.app (KCode.Inside.app (by exact ⟨nofun, trivial⟩) (low_inside p.number p.main [] 0 nofun))
+    exact KCode.Inside.app (KCode.Inside.app (by exact ⟨nofun, trivial⟩)
+      (p.lowBody_main bare ▸ low_inside p.number p.main (hp.lockless bare).main [] 0 nofun))
       (points_inside ha)
   have h2 : p.code.regCount ≤ max 1 p.lowBody.2 := foldl_regs_le _ 0 (Nat.zero_le _) h1.regs
   have h3 : p.lowBody.2 ≤ p.code.lines.length := by
     have h4 := low_lines p.number p.main [] 0
-    rw [Nat.zero_add] at h4
-    rw [h, app_lines, Prog.linesOf, app_lines, List.length_append, List.length_append]
+    rw [Nat.zero_add, ← p.lowBody_main bare] at h4
+    rw [h, app_lines, app_lines, List.length_append, List.length_append]
     exact Nat.le_trans h4 (Nat.le_trans (Nat.le_add_right _ _) (Nat.le_add_left _ _))
   obtain ⟨h5, h6⟩ := hp.counted
   have h7 := depth_chars p.code
@@ -158,8 +161,9 @@ theorem three_parts {s c w b T : Nat} (h1 : s ≤ 2 * T) (h2 : w = s + c) (h3 : 
   exact h4.trans (Nat.add_le_add_right (Nat.mul_le_mul_left 8 h5) _)
 
 /-- Everything lies far below the end of the addresses. -/
-theorem Prog.Ok.spread_top : 8 * ownWord + (pageBytes p.code.words + 8 * workerWords * p.crew.length) ≤ 2 ^ 41 := by
-  obtain ⟨h1, h2⟩ := hp.words_main
+theorem Prog.Ok.spread_top (bare : p.locks = []) :
+    8 * ownWord + (pageBytes p.code.words + 8 * workerWords * p.crew.length) ≤ 2 ^ 41 := by
+  obtain ⟨h1, h2⟩ := hp.words_main bare
   have h3 := (pageBytes_eq p.code.words).2.1
   have h4 := Nat.le_trans (Nat.le_add_left _ _) hp.counted.1
   have h5 := Nat.mul_le_mul_left (8 * workerWords) h4

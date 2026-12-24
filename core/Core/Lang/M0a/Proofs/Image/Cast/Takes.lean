@@ -24,7 +24,7 @@ theorem quiet_some {x : S.SOp} (h1 : x ≠ .atomic) (h2 : ∀ l r, x ≠ .acquir
 
 /-- A context on the way of its lines is safe. -/
 theorem Cast.Way.there (h : Z.Way c u d p) (hN : Z.Knows c J u) (hc : Z.mem c) (hT : Z.Tends os c (d.rooms u.rooms) p σ)
-    (hK : c = 0 → Z.Kids J σ) : S.Ledger.Safe img os hw W (Z.At os) k σ :=
+    (hK : Z.Keeps W c J u.regs.mine σ) : S.Ledger.Safe img os hw W (Z.At W os) k σ :=
   S.Ledger.Safe.there ⟨c, J, u, d, p, hc, hT, hK, hN, h⟩
 
 /-- An instruction the lines allow touches what they have. -/
@@ -38,12 +38,12 @@ theorem allowed_mine {a : Nat} (h : Allowed (Z.img c) u d p i) (ha : p.touches i
   exact ⟨l, h2, h3⟩
 
 /-- **A move of the lines** of context `c` is a step of the books. -/
-theorem Cast.On.takes (O : Z.Ok img os hw W) (h : Z.On os c J u d p σ)
+theorem Cast.On.takes (O : Z.Ok img os hw W) (h : Z.On W os c J u d p σ)
     (ht : Takes (Z.img c) (Leads (Z.img c) (Rel (Z.plan c) (Z.memory c))) u d p) :
-    Case img os hw W (S.Ledger.Safe img os hw W (Z.At os)) k σ := by
+    Case img os hw W (S.Ledger.Safe img os hw W (Z.At W os)) k σ := by
   have hc := h.mem
   have hT := h.tends
-  have hK := h.kids
+  have hK := h.keeps
   have hN := h.knows
   cases ht with
   | @go _ _ i h1 h2 h3 h4 =>
@@ -55,7 +55,7 @@ theorem Cast.On.takes (O : Z.Ok img os hw W) (h : Z.On os c J u d p σ)
     have e := h3
     cases e
     exact hT.step O hc hK h1 rfl (quiet_some nofun nofun nofun nofun) nofun nofun fun fr σ' hT' hK' =>
-      Cast.Way.there (h4) (hN.step h3) hc hT' hK'
+      Cast.Way.there (h4) (hN.step h3) hc hT' (h3.mine ▸ hK')
   | @drop v _ r g n b s h1 h2 h3 h4 h5 h6 h7 =>
     have e := h3
     cases e
@@ -63,7 +63,7 @@ theorem Cast.On.takes (O : Z.Ok img os hw W) (h : Z.On os c J u d p σ)
     have hT := hT.fewer (L' := (_, _) :: _) (List.forall_mem_cons.mpr ⟨h5, fun c hc => List.mem_of_mem_erase hc⟩)
       (List.pairwise_cons.mpr ⟨h6, hx.off.sublist List.erase_sublist⟩)
     exact hT.step O hc hK h1 rfl (quiet_some nofun nofun nofun nofun) nofun nofun fun fr σ' hT' hK' =>
-      Cast.Way.there (h7) (hN.step h3) hc hT' hK'
+      Cast.Way.there (h7) (hN.step h3) hc hT' (h3.mine ▸ hK')
   | given h1 h2 h3 h4 =>
     exact hT.step O hc hK h1 rfl (quiet_some nofun nofun nofun nofun) nofun nofun fun fr σ' hT' hK' => Cast.Way.there
         (h4)
@@ -81,11 +81,11 @@ theorem Cast.On.takes (O : Z.Ok img os hw W) (h : Z.On os c J u d p σ)
     · obtain ⟨v, h10, h11⟩ := h6 b c' e h8 h9
       have h12 := h10
       cases h12
-      exact Cast.Way.there (h11) (hN.step h10) hc hT' hK'
+      exact Cast.Way.there (h11) (hN.step h10) hc hT' (h10.mine ▸ hK')
     · obtain ⟨v, h10, h11⟩ := h7
       have h12 := h10
       cases h12
-      exact Cast.Way.there (h11 r c' e h8 h9) (hN.step h10) hc hT' hK'
+      exact Cast.Way.there (h11 r c' e h8 h9) (hN.step h10) hc hT' (h10.mine ▸ hK')
   | unmap h1 h2 h3 h4 h5 h6 =>
     exact hT.unmaps O hc hK h1 h2 h3 h4 (fun r c' e σ' h8 hT' hK' => Cast.Way.there (h5 r c' e h8) (hN) hc hT' hK')
       fun c' e σ' hT' hK' => Cast.Way.there (h6 c' e) (hN) hc hT' hK'
@@ -93,7 +93,7 @@ theorem Cast.On.takes (O : Z.Ok img os hw W) (h : Z.On os c J u d p σ)
     have e := h8
     cases e
     exact hT.calls O hc hK h1 (.inr (.inl h2)) (fun _ => h7)
-      (fun r c' e σ' h10 hT' hK' => Cast.Way.there (h9 r c' e h10) (hN.step h8) hc hT' hK')
+      (fun r c' e σ' h10 hT' hK' => Cast.Way.there (h9 r c' e h10) (hN.step h8) hc hT' (h8.mine ▸ hK'))
       (fun h10 => nomatch h2.symm.trans h10) fun h10 => nomatch h2.symm.trans h10
   | look h1 h2 h3 h4 h5 h6 =>
     refine hT.calls O hc hK h1 (.inr (.inr h2)) (fun h10 => nomatch h2.symm.trans h10)
@@ -101,22 +101,22 @@ theorem Cast.On.takes (O : Z.Ok img os hw W) (h : Z.On os c J u d p σ)
     · obtain ⟨v, h11, h12⟩ := h5 r h10
       have h13 := h11
       cases h13
-      exact Cast.Way.there (h12 c' e) (hN.step h11) hc hT' hK'
+      exact Cast.Way.there (h12 c' e) (hN.step h11) hc hT' (h11.mine ▸ hK')
     · obtain ⟨v, h11, h12⟩ := h6
       have h13 := h11
       cases h13
-      exact Cast.Way.there (h12 c' e) (hN.step h11) hc hT' hK'
+      exact Cast.Way.there (h12 c' e) (hN.step h11) hc hT' (h11.mine ▸ hK')
   | wait h1 h2 h3 h4 h5 h6 =>
     refine hT.calls O hc hK h1 (.inl h3) (fun h10 => nomatch h3.symm.trans h10)
       (fun r c' e σ' h10 hT' hK' => ?_) (fun h10 => nomatch h3.symm.trans h10) fun _ c' e σ' hT' hK' => ?_
     · obtain ⟨v, h11, h12⟩ := h5 r h10
       have h13 := h11
       cases h13
-      exact Cast.Way.there (h12 c' e) (hN.step h11) hc hT' hK'
+      exact Cast.Way.there (h12 c' e) (hN.step h11) hc hT' (h11.mine ▸ hK')
     · obtain ⟨v, h11, h12⟩ := h6
       have h13 := h11
       cases h13
-      exact Cast.Way.there (h12 c' e) (hN.step h11) hc hT' hK'
+      exact Cast.Way.there (h12 c' e) (hN.step h11) hc hT' (h11.mine ▸ hK')
   | exit h1 h2 h3 h4 h5 h6 h7 => exact nomatch h7.symm.trans (O.yard c hc)
 
 end Gabbro.Core.Lang.M0a.OnS

@@ -11,7 +11,7 @@ public import Core.Lang.M0a.Proofs.Crew.Team
 
 namespace Gabbro.Core.Lang.M0a
 
-variable {num : Name → Nat} {s s' : Vals} {b : Body} {tr a t : List Exchange} {o : Outcome} {e : Exchange}
+variable {num : Numbers} {s s' : Vals} {b : Body} {tr a t : List Exchange} {o : Outcome} {e : Exchange}
   {N : Nat → List Nat} {M M' S S' A B : List Nat}
 
 /-- The points of the order the exchanges marked. -/
@@ -93,6 +93,9 @@ theorem mono (h : s.Known S) (hS : S ⊆ S') : s.Known S' := fun v hv c hc => hS
 theorem cons {x : Name} {v : Val} (h : s.Known S) (hv : ∀ c, v = .ctx c → c ∈ S) : Vals.Known ((x, v) :: s) S :=
   fun u hu => (List.mem_cons.mp hu).elim (fun he => he ▸ hv) (h u)
 
+theorem guard {y z : Name} {w l : Nat} (h : s.Known S) : Vals.Known ((y, .word w) :: (z, .cell l) :: s) S :=
+  (h.cons fun _ h => by cases h).cons fun _ h => by cases h
+
 theorem put {x : Name} {v : Val} (hv : ∀ c, v = .ctx c → c ∈ S) : ∀ {s : Vals}, s.Known S → (s.put x v).Known S
   | [], h => h
   | y :: s, h => by
@@ -119,6 +122,35 @@ theorem context {j : Name} {c : Nat} (h : s.Known S) (hj : s.context j = some c)
 
 end Vals.Known
 
+theorem startsOf_once : ∀ tr : List Exchange, startsOf (onceOf tr) = startsOf tr
+  | [] => rfl
+  | e :: tr => by
+    have h := startsOf_once tr
+    rcases e with _ | _ | _ | _ | ⟨_, _ | _⟩ | _ | _ | _ <;> first | exact h | exact congrArg (_ :: ·) h
+
+theorem startsOf_began (c : Nat) (ok : Bool) : startsOf (num.began c ok) = if ok then [c] else [] := by
+  rw [← startsOf_once, onceOf_began]
+  cases ok <;> rfl
+
+/-- A start is in order where its points are marked, up to each of its exchanges. -/
+theorem due_began {c : Nat} {ok : Bool} (hN : ∀ c, N c ⊆ M) (h : t <+: num.began c ok) : Due N M S t := by
+  have key : ∀ (l : List Exchange) {M S : List Nat}, (∀ c, N c ⊆ M) → (∀ x ∈ l, x ∈ num.began c ok) → Due N M S l := by
+    intro l
+    induction l with
+    | nil => exact fun _ _ => trivial
+    | cons x l ih =>
+      intro M S hN h
+      refine ⟨?_, ih (fun c => List.Subset.trans (hN c) (List.subset_append_right _ _))
+        fun y hy => h y (List.mem_cons_of_mem _ hy)⟩
+      rcases mem_began (h x List.mem_cons_self) with rfl | rfl | rfl | ⟨_, rfl⟩
+      exacts [hN _, trivial, trivial, trivial]
+  exact key t hN fun x hx => h.subset hx
+
+/-- What a context does at its end is in order. -/
+theorem due_ends (h : ∀ x ∈ t, x.OfEnd) : ∀ {M S : List Nat}, Due N M S t :=
+  ends_ind (P := fun t => ∀ {M S : List Nat}, Due N M S t) trivial (fun x t hx ih => ⟨by
+    cases x <;> first | exact trivial | exact hx.elim, ih⟩) h
+
 /-- What a body does is in order where all points are marked, and its variables stand for contexts it started. -/
 theorem due_of_run (hN : ∀ c, N c ⊆ M) (h : Run num s b tr o) : ∀ {S : List Nat}, s.Known S →
     Due N M S tr ∧ ∀ s', o = .fin s' → s'.Known (startsOf tr ++ S) := by
@@ -131,8 +163,15 @@ theorem due_of_run (hN : ∀ c, N c ⊆ M) (h : Run num s b tr o) : ∀ {S : Lis
       (Due N M S t ∧ ∀ s', o = .fin s' → s'.Known (startsOf t ++ S)) →
       Due N M S (missed q n ++ t) ∧ ∀ s', o = .fin s' → s'.Known (startsOf (missed q n ++ t) ++ S) := fun q n h =>
     seq (due_missed q n) (by rw [startsOf_missed]; exact h)
+  have began : ∀ {c : Nat} {ok : Bool} {t : List Exchange} {S : List Nat} {o : Outcome},
+      (Due N M ((if ok then [c] else []) ++ S) t ∧
+        ∀ s', o = .fin s' → s'.Known (startsOf t ++ ((if ok then [c] else []) ++ S))) →
+      Due N M S (num.began c ok ++ t) ∧ ∀ s', o = .fin s' → s'.Known (startsOf (num.began c ok ++ t) ++ S) :=
+    fun h => seq (due_began hN (List.prefix_refl _)) (by rw [startsOf_began]; exact h)
   induction h with
-  | cut | wrong | ret => exact fun _ => ⟨trivial, nofun⟩
+  | cut | wrong => exact fun _ => ⟨trivial, nofun⟩
+  | ret => exact fun _ => ⟨due_ends (closing_end (List.prefix_refl _)), nofun⟩
+  | retCut _ _ hp => exact fun _ => ⟨due_ends (closing_end hp), nofun⟩
   | done => exact fun hs => ⟨trivial, fun _ h => by cases h; exact hs⟩
   | askSent => exact fun _ => ⟨⟨trivial, trivial⟩, nofun⟩
   | looking => exact fun _ => ⟨due_missed _ _, nofun⟩
@@ -156,16 +195,21 @@ theorem due_of_run (hN : ∀ c, N c ⊆ M) (h : Run num s b tr o) : ∀ {S : Lis
   | started _ ih =>
     intro S hs
     have h := ih ((hs.mono (List.subset_cons_self _ S)).cons fun c h => by cases h; exact List.mem_cons_self)
-    exact ⟨⟨hN _, h.1⟩, fun s' he => (h.2 s' he).mono (sub_back (A := [_]))⟩
-  | startRefused _ _ ih => exact fun hs => ⟨⟨hN _, (ih hs).1⟩, (ih hs).2⟩
-  | startRefusedOn _ ih => exact fun hs => ⟨⟨hN _, (ih hs).1⟩, nofun⟩
+    exact began (ok := true) h
+  | startRefused _ _ ih => exact fun hs => began (ok := false) (ih hs)
+  | startRefusedOn _ ih => exact fun hs => began (ok := false) ⟨(ih hs).1, nofun⟩
+  | startCut hp => exact fun _ => ⟨due_began hN hp, nofun⟩
+  | startHeld | lockWrong => exact fun _ => ⟨trivial, nofun⟩
+  | @locked _ _ _ _ x _ _ _ _ _ _ v _ _ _ _ _ _ _ _ ih1 ih2 =>
+    intro S hs
+    have h1 := ih1 hs.guard
+    have h2 := ih2 ((h1.2 _ rfl).leave _)
+    have h3 := seq (t' := .unlock (num x) (some v) :: _) h1.1 ⟨⟨trivial, h2.1⟩, h2.2⟩
+    exact ⟨⟨trivial, h3.1⟩, h3.2⟩
+  | lockedStop _ _ _ ih =>
+    exact fun hs => ⟨⟨trivial, (ih hs.guard).1⟩, (ih hs.guard).2⟩
+  | lockedCut _ _ ih => exact fun hs => ⟨⟨trivial, (ih hs.guard).1⟩, nofun⟩
   | waited hc _ ih => exact fun hs => ⟨⟨hs.context hc, (ih hs.set).1⟩, (ih hs.set).2⟩
-
-theorem startsOf_once : ∀ tr : List Exchange, startsOf (onceOf tr) = startsOf tr
-  | [] => rfl
-  | e :: tr => by
-    have h := startsOf_once tr
-    rcases e with _ | _ | _ | _ | ⟨_, _ | _⟩ | _ | _ | _ <;> first | exact h | exact congrArg (_ :: ·) h
 
 theorem Body.started_more {f : Form} {on : f.on = true} {xs : List Name} {es : List Num} {b e k : Body} :
     startsOf (f.once num xs) ++ ((b.started ++ e.started ++ k.started).map Prod.fst).map num =

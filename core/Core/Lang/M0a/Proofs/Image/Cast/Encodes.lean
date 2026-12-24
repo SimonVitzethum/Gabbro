@@ -18,16 +18,6 @@ open Gabbro.Core.Lang.M0a.OnS (inside_regs inside_count)
 
 variable {p : Prog} {k : KCode} {m : Around} {i : S.SInstr} {n l off : Nat}
 
-/-- Each instruction of the code has an encoding. -/
-def Encoded (c : SCode) : Prop := ∀ x ∈ c, x.1.encodable = true
-
-theorem Encoded.append {a b : SCode} (ha : Encoded a) (hb : Encoded b) : Encoded (a ++ b) :=
-  fun x hx => (List.mem_append.mp hx).elim (ha x) (hb x)
-
-theorem Sits.encoded {c : SCode} {hi : Nat} (h : Sits c l hi) : Encoded c := fun x hx => by
-  obtain ⟨j, hj⟩ := List.mem_iff_getElem?.mp hx
-  exact (h j x hj).1
-
 /-- Moving code changes no more than the targets of its jumps. -/
 theorem encodable_reloc (i : S.SInstr) (off : Nat) : (i.reloc off).encodable = i.encodable := by cases i <;> rfl
 
@@ -76,7 +66,7 @@ theorem fits_yard {y : Yard} {o : Option S.SOp} (h1 : ∀ l, y.node l = 0) (h2 :
   · trivial
 
 /-- **Every instruction of the image has an encoding.** -/
-theorem Prog.Ok.crew_encodes (hp : p.Ok) (hc : p.crew ≠ [])
+theorem Prog.Ok.crew_encodes (hp : p.Ok) (bare : p.locks = []) (hc : p.crew ≠ [])
     (h : ∀ r ∈ p.code.names, p.code.yard.entry r < 2 ^ 64 ∧ p.code.yard.stack r < 2 ^ 64 ∧ p.code.yard.kid r < 2 ^ 28) :
     Encoded (srules.code p.text) := by
   obtain ⟨f, gs, h1, h2, -, h3, h4⟩ := hp.forms_crew hc
@@ -84,7 +74,7 @@ theorem Prog.Ok.crew_encodes (hp : p.Ok) (hc : p.crew ≠ [])
   refine layout_encoded _ _ (List.forall_mem_cons.mpr ⟨?_, fun g hg => ?_⟩) <;> rw [srules_template]
   · rw [h2]
     exact context_encoded (straight_movRI _ (Nat.le_of_ble_eq_true rfl))
-      (hp.words_main.1.trans (by rw [textLimit]; exact Nat.le_of_ble_eq_true rfl))
+      ((hp.words_main bare).1.trans (by rw [textLimit]; exact Nat.le_of_ble_eq_true rfl))
       (fits_yard (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) h)
   · obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp hg
     have hb := List.getElem?_eq_getElem (h3 ▸ hj)

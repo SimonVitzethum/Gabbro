@@ -18,11 +18,13 @@ open Gabbro.Core.Ref
 /-- The words the entry keeps its registers in: whole pages with a word for each register, one for each level of
     nesting, and one for the thread of each context it starts. -/
 def Prog.frame (p : Prog) : Nat :=
-  wholePages ((p.main.low p.number [] 0).2 + (p.linesOf p.main).depth + (p.linesOf p.main).starts.length)
+  wholePages (p.lowBody.2 + p.code.depth + p.code.starts.length)
 
 /-- The memory limit: the `memory` of the domain, and the words each context keeps its registers in; each context the
-    entry starts has `workerWords`. -/
-def Prog.limit (p : Prog) : Nat := p.memory + p.frame + workerWords * p.crew.length
+    entry starts has `workerWords`. The place of each lock takes a page of the entry, one of each context that gets it,
+    and a word for the lock itself. -/
+def Prog.limit (p : Prog) : Nat := p.memory + p.frame + workerWords * p.crew.length +
+  (wholePages 1 * (p.latches.length + (p.crew.map fun b => (p.heldBy b).length).sum) + p.latches.length)
 
 /-- The most words a memory limit may have: 2 TiB. The host of machine S maps each allocation as whole pages in one
     piece between `2 ^ 32` and `2 ^ 47`, so far fewer words than a register can count. Up to this limit there is always

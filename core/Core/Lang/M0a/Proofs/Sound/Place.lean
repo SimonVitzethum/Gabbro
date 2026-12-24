@@ -14,7 +14,7 @@ public import Core.Lang.M0a.Proofs.Sound.Num
 namespace Gabbro.Core.Lang.M0a
 
 /-- The place describes the values `s`, with the marks standing for `ms`, and its arrays fit into `M` words. -/
-structure Place.At (M : Nat) (num : Name → Nat) (p : Place) (s : Vals) (ms : List Int) (σ : Nat → Int) : Prop where
+structure Place.At (M : Nat) (num : Numbers) (p : Place) (s : Vals) (ms : List Int) (σ : Nat → Int) : Prop where
   sat : p.facts.Sat σ
   base : 0 < p.facts.tab.size
   vars : Vars num p.facts σ p.vars s
@@ -24,9 +24,10 @@ structure Place.At (M : Nat) (num : Name → Nat) (p : Place) (s : Vals) (ms : L
   room : held p.vars ≤ M
 
 /-- The place describes the values for some values of its facts. -/
-def Place.Of (M : Nat) (num : Name → Nat) (p : Place) (s : Vals) (ms : List Int) : Prop := ∃ σ, p.At M num s ms σ
+def Place.Of (M : Nat) (num : Numbers) (p : Place) (s : Vals) (ms : List Int) : Prop := ∃ σ, p.At M num s ms σ
 
-variable {M : Nat} {num : Name → Nat} {f g : Facts} {σ τ : Nat → Int} {vars : List Slot} {s : Vals} {ms : List Int} {p q : Place}
+variable {M : Nat} {num : Numbers} {f g : Facts} {σ τ : Nat → Int} {vars : List Slot} {s : Vals} {ms : List Int} {p q :
+    Place}
 
 theorem Vars.sameSize (h : Vars num f σ vars s) (hg : g.tab.size = f.tab.size) : Vars num g σ vars s := by
   induction h with
@@ -34,11 +35,13 @@ theorem Vars.sameSize (h : Vars num f σ vars s) (hg : g.tab.size = f.tab.size) 
   | cons h _ ih => exact .cons ⟨h.name, by rw [hg]; exact h.known, h.word, h.fits⟩ ih
 
 theorem start_of : Place.start.Of M num [] [] :=
-  ⟨_, sat_start, by rw [Place.start, Facts.start, size_table]; exact Nat.one_pos, .nil, .nil, fun _ h => (by cases h), rfl,
+  ⟨_, sat_start, by rw [Place.start, Facts.start, size_table]; exact Nat.one_pos, .nil, .nil, fun _ h => (by cases h),
+    rfl,
     Nat.zero_le _⟩
 
 /-- More facts about more values. -/
-theorem Place.At.grows (h : p.At M num s ms σ) (hg : Grows p.facts σ g τ) : ({ p with facts := g } : Place).At M num s ms τ where
+theorem Place.At.grows (h : p.At M num s ms σ) (hg : Grows p.facts σ g τ) :
+    ({ p with facts := g } : Place).At M num s ms τ where
   sat := hg.sat
   base := Nat.lt_of_lt_of_le h.base hg.size
   vars := h.vars.grows hg
@@ -78,7 +81,8 @@ theorem newName_ok {d : Decls} {x : Name} {u : Unit} (h : newName d vars x = .ok
 
 /-- A new variable. -/
 theorem Place.At.cons {l : Slot} {v : Val} (h : p.At M num s ms σ) (hl : l.Is num p.facts σ (l.name, v))
-    (hn : l.name ∉ p.vars.map Slot.name) (hr : held (l :: p.vars) ≤ M) : ({ p with vars := l :: p.vars } : Place).At M num ((l.name, v) :: s) ms σ :=
+    (hn : l.name ∉ p.vars.map Slot.name) (hr : held (l :: p.vars) ≤ M) :
+      ({ p with vars := l :: p.vars } : Place).At M num ((l.name, v) :: s) ms σ :=
   ⟨h.sat, h.base, .cons hl h.vars, List.nodup_cons.mpr ⟨hn, h.names⟩, h.marksIn, h.marks, hr⟩
 
 theorem updateSlot_other {x : Name} {u : Slot → Slot} : ∀ {vars : List Slot}, x ∉ vars.map Slot.name →
@@ -182,15 +186,10 @@ theorem held_skeleton : ∀ {vars vars' : List Slot}, skeleton vars = skeleton v
     have h1 : held [l] = held [l'] := by rw [held, held, List.map_singleton, List.map_singleton, h.1.2]
     rw [held_cons, held_cons l', h1, held_skeleton h.2]
 
-/-- A block is left. -/
-theorem leave_sound {n : Nat} (h : p.Of M num s ms) (hl : p.leave n = .ok q) : q.Of M num (s.leave n) ms := by
+/-- The last variables are left. -/
+theorem drop_sound (h : p.Of M num s ms) (k : Nat) :
+    ({ p with vars := p.vars.drop k } : Place).Of M num (s.drop k) ms := by
   obtain ⟨σ, h⟩ := h
-  obtain ⟨_, _, hl⟩ := bind_ok hl
-  cases hl
-  have hlen : ∀ {vars : List Slot} {s : Vals}, Vars num p.facts σ vars s → vars.length = s.length := fun h => by
-    induction h with
-    | nil => rfl
-    | cons _ _ ih => rw [List.length_cons, List.length_cons, ih]
   have hdrop : ∀ {vars : List Slot} {s : Vals}, Vars num p.facts σ vars s → ∀ k,
       Vars num p.facts σ (vars.drop k) (s.drop k) := fun h => by
     induction h with
@@ -200,14 +199,50 @@ theorem leave_sound {n : Nat} (h : p.Of M num s ms) (hl : p.leave n = .ok q) : q
       cases k with
       | zero => exact .cons h1 h2
       | succ k => exact ih k
-  refine ⟨σ, h.sat, h.base, ?_, ?_, h.marksIn, h.marks, Nat.le_trans (held_drop _ _) h.room⟩
-  · rw [Vals.leave, ← hlen h.vars]
-    exact hdrop h.vars _
-  · rw [List.map_drop]
-    exact h.names.sublist (List.drop_sublist _ _)
+  refine ⟨σ, h.sat, h.base, hdrop h.vars k, ?_, h.marksIn, h.marks, Nat.le_trans (held_drop _ _) h.room⟩
+  rw [List.map_drop]
+  exact h.names.sublist (List.drop_sublist _ _)
 
-theorem renumber_vars {ts : List Term} (hτ : ∀ i t, ts[i]? = some t → τ (i + 1) = t.den σ) (hg : g.tab.size = ts.length + 1) :
-    ∀ {vars : List Slot} {s : Vals} {n : Nat}, Vars num f σ vars s → (∀ i l, vars[i]? = some l → ts[n + i]? = some l.term) →
+/-- A block is left. -/
+theorem leave_sound {n : Nat} (h : p.Of M num s ms) (hl : p.leave n = .ok q) : q.Of M num (s.leave n) ms := by
+  obtain ⟨_, _, hl⟩ := bind_ok hl
+  cases hl
+  have hlen : ∀ {σ} {vars : List Slot} {s : Vals}, Vars num p.facts σ vars s → vars.length = s.length := fun h => by
+    induction h with
+    | nil => rfl
+    | cons _ _ ih => rw [List.length_cons, List.length_cons, ih]
+  have h1 := drop_sound h (p.vars.length - n)
+  obtain ⟨σ, h⟩ := h
+  rwa [hlen h.vars] at h1 ⊢
+
+/-- The places held are those the checker sees. -/
+theorem Vars.cells (h : Vars num f σ vars s) : s.cells = cellsOf vars := by
+  induction h with
+  | nil => rfl
+  | @cons l v vars s hl _ ih =>
+    have hf := hl.fits
+    rw [Vals.cells, cellsOf] at ih
+    rw [Vals.cells, cellsOf, List.filterMap_cons, List.filterMap_cons, ih]
+    revert hf
+    cases l.shape <;> cases v.2 <;> intro hf <;> first
+      | exact hf.elim
+      | rfl
+      | exact hf ▸ rfl
+
+/-- Where no variable lives no lock is held. -/
+theorem Vars.unheld (h : Vars num f σ vars s) (hl : (vars.all fun x => !x.living) = true) : s.cells = [] := by
+  rw [h.cells]
+  refine List.eq_nil_iff_forall_not_mem.mpr fun l hm => ?_
+  obtain ⟨x, hx, he⟩ := List.mem_filterMap.mp hm
+  have h1 := List.all_eq_true.mp hl x hx
+  rw [Slot.living] at h1
+  revert h1 he
+  cases x.shape <;> intro h1 he <;> first | (cases h1; done) | (cases he; done)
+
+theorem renumber_vars {ts : List Term} (hτ : ∀ i t, ts[i]? = some t → τ (i + 1) = t.den σ)
+    (hg : g.tab.size = ts.length + 1) :
+    ∀ {vars : List Slot} {s : Vals} {n : Nat}, Vars num f σ vars s →
+      (∀ i l, vars[i]? = some l → ts[n + i]? = some l.term) →
       Vars num g τ (renumber (n + 1) vars) s := by
   intro vars s n h
   induction h generalizing n with

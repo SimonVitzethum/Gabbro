@@ -23,6 +23,8 @@ inductive Shape where
   | gone
   /-- A context that was started. -/
   | ctx
+  /-- The guard of lock `l`, which is held. -/
+  | cell (l : Nat)
   deriving DecidableEq, Repr
 
 /-- A variable with the term of its word or of its length. -/
@@ -43,6 +45,8 @@ structure Decls where
   others : List Name
   /-- The functions of the contexts. -/
   workers : List Name
+  /-- The locks whose places the context has, with their numbers. -/
+  locks : List (Name × Nat)
   /-- The names no text may give. -/
   own : List Name
 

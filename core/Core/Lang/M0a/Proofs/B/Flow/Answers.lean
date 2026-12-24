@@ -20,7 +20,10 @@ open Gabbro.Core.Ref Gabbro.Core.Axiomatic Gabbro.Core.Goal
 theorem answered_more : ∀ {A : List Nat} {t : List Exchange} {q : Nat}, q ∈ A → q ∈ answered A t
   | _, [], _, h => h
   | _, .look _ none :: t, _, h | _, .send .. :: t, _, h | _, .ask _ :: t, _, h | _, .room .. :: t, _, h
-  | _, .start .. :: t, _, h | _, .wait _ :: t, _, h | _, .mark _ :: t, _, h | _, .require _ :: t, _, h =>
+  | _, .start .. :: t, _, h | _, .wait _ :: t, _, h | _, .mark _ :: t, _, h | _, .require _ :: t, _, h
+  | _, .hand .. :: t, _, h
+  | _, .back _ :: t, _, h
+  | _, .lock .. :: t, _, h | _, .unlock .. :: t, _, h =>
     answered_more (t := t) h
   | _, .look _ (some _) :: t, _, h => answered_more (t := t) (List.mem_cons_of_mem _ h)
 
@@ -29,7 +32,10 @@ theorem look_once : ∀ {A : List Nat} {t : List Exchange} {q : Nat}, Steady A (
   | _, [], _, h => h.1
   | _, .look _ none :: t, _, h => look_once (t := t) h.2
   | _, .look _ (some _) :: t, _, h | _, .send .. :: t, _, h | _, .ask _ :: t, _, h | _, .room .. :: t, _, h
-  | _, .start .. :: t, _, h | _, .wait _ :: t, _, h | _, .mark _ :: t, _, h | _, .require _ :: t, _, h =>
+  | _, .start .. :: t, _, h | _, .wait _ :: t, _, h | _, .mark _ :: t, _, h | _, .require _ :: t, _, h
+  | _, .hand .. :: t, _, h
+  | _, .back _ :: t, _, h
+  | _, .lock .. :: t, _, h | _, .unlock .. :: t, _, h =>
     look_once (t := t) h
 
 variable {x : Execution} {hw : Hw} {p : Prog} {t0 : Ctx → TCtl} {n m : Nat} {t t' : TCtl} {tk tk' : Nat → Option Nat}

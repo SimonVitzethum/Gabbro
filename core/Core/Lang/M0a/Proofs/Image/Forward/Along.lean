@@ -41,8 +41,8 @@ theorem did_going (F : Follower c o Q) (hc : Calm decl hw) (hn : Names ρ t W)
     refine ⟨[], hd.tells hc.main (by rw [hx]; exact .nil), ?_,
       none_asks (hd.asks fun c q h => by rw [hx] at h; cases h)⟩
     rw [List.append_nil]
-    exact .going hq hv (h.leads _ u _ v hd.instr (Near.refl h.world _) rfl hd.acts') (hr.same (hd.same hx).1
-      (hd.same hx).2)
+    exact .going hq hv (h.leads _ u _ v hd.instr (Near.refl h.world _) rfl (hd.acts' (by rw [hx]; exact id)))
+      (hr.same (hd.same hx).1 (hd.same hx).2)
   · have keep : v.ref.received = u.ref.received ∧ v.ref.askedBy = u.ref.askedBy → (since l).Of v.ref :=
       fun h => hr.same h.1 h.2
     have other : a ≠ .stop → (∀ g s w, a ≠ .allocS g s w) → (∀ m p, a ≠ .take m p) →
@@ -124,7 +124,9 @@ theorem hears_on (F : Follower c o Q) (hn : Names ρ t W) {m : Msg} (h : Stage c
           exact if_pos ⟨rfl, rfl⟩
         · intro c q hm
           cases List.mem_singleton.mp hm
-      | more x on => rcases Extra.on_cases on with ⟨_, _, _, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> cases h8
+      | more x on => rcases Extra.on_cases on with ⟨_, _, _, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, rfl⟩
+      | ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, _, _, _, rfl⟩ <;>
+          cases h8
       | _ => cases h8
 
 /-- An event the program does not notice. -/
@@ -202,8 +204,9 @@ theorem follows (H : Fits code decl hw ρ t W o) (F : Follower hw.crashes o Q) {
     · rcases hcr with rfl | rfl
       · obtain ⟨g1, g2⟩ := crash_step hs
         have hb : Begins code decl hw v := by
-          obtain ⟨g3, g4, g5, g6, g7⟩ := Begins.crash (code := code) (ctl := v.ctl) h2.world g2
-          exact ⟨by rw [g1]; exact g3, by rw [g1]; exact g4, by rw [g1]; exact g5, by rw [g1]; exact g6, g7⟩
+          obtain ⟨g3, g4, g5, g6, g7, g8, g9⟩ := Begins.crash (code := code) (ctl := v.ctl) h2.world g2
+          exact ⟨by rw [g1]; exact g3, by rw [g1]; exact g4, by rw [g1]; exact g5, by rw [g1]; exact g6, g7,
+            by rw [g1]; exact g8, by rw [g1]; exact g9⟩
         have hh : hw.crashes = true := by
           cases hs with
           | env h _ => exact h.resolve_right fun h => by rw [H.calm.stable] at h; cases h

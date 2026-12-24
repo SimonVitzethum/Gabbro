@@ -127,7 +127,8 @@ theorem code_flows (k : KCode) : ∀ {j a L}, Tabled ρ t S k a (L.map (cell ρ)
       simp only [KCode.instrs, List.append_assoc, List.cons_append, List.nil_append]
     rw [hl, AllAt.append]
     refine ⟨block_flows h0 h1 hf.1 hx h2 he.start he.start (by
-      rw [show a + x.size + e.size + 3 = a + x.size + 3 + e.size by omega, h3]) (length_instrs_code ..) (ihx hx hf.2.1), ?_⟩
+      rw [show a + x.size + e.size + 3 = a + x.size + 3 + e.size by omega, h3]) (length_instrs_code ..)
+        (ihx hx hf.2.1), ?_⟩
     rw [List.length_append, List.length_cons, List.length_cons, length_instrs_code, List.length_singleton,
         show a + (x.size + 1 + 1 + 1) = a + x.size + 3 by omega, AllAt.append, length_instrs_code]
     refine ⟨ihe he hf.2.2.1, flows_jump ?_ ?_, ?_⟩
@@ -180,22 +181,18 @@ theorem KCode.Points.fed : ∀ {k : KCode} {L : List Cell}, k.Points → k.Fed L
   | .done, _, _ => trivial
   | .atom (.more x _) _, _, h => ⟨by cases x <;> first | exact List.nil_subset _ | exact h.1.elim, h.2.fed⟩
 
-/-- The text of a program in order, the bodies of whose contexts are fed, writes every register before it reads it. -/
-theorem Prog.Ok.writesFirst_of {p : Prog} (hf : ∀ c ∈ p.contexts, ((p.bodyOf c).low p.number [] 0).1.Fed []) :
+/-- The text of a program in order, the code of whose contexts is fed, writes every register before it reads it. -/
+theorem Prog.Ok.writesFirst_of {p : Prog} (hf : ∀ c ∈ p.contexts, (p.codeOf c).Fed []) :
     (elaborateText p.text).WritesFirst := by
   have hw : ∀ k ∈ p.code :: p.crew.map p.crewCode, k.Fed [] := by
-    have h : ∀ c ∈ p.contexts, (p.codeOf c).Fed [] := fun c hc => by
-      obtain ⟨a, ⟨ha, _⟩, he⟩ := p.codeOf_eq c
-      rw [he]
-      exact ha.fed.app ((hf c hc).app ⟨List.nil_subset _, trivial⟩)
     intro k hk
     rcases List.mem_cons.mp hk with rfl | hk
     · rw [← p.codeOf_zero]
-      exact h 0 (p.mem_contexts.mpr (.inl rfl))
+      exact hf 0 (p.mem_contexts.mpr (.inl rfl))
     · obtain ⟨b, hb, rfl⟩ := List.mem_map.mp hk
       obtain ⟨i, hi⟩ := List.getElem?_of_mem hb
       rw [← p.codeOf_started hi]
-      exact h _ (p.mem_contexts.mpr (.inr ⟨i, b, hi, rfl⟩))
+      exact hf _ (p.mem_contexts.mpr (.inr ⟨i, b, hi, rfl⟩))
   let ρ := wordReg (coreText p.headLines p.whole)
   let t := tempBase (coreText p.headLines p.whole)
   let S : Nat → List Cell := chainSets ρ t (p.code :: p.crew.map p.crewCode) p.headLines.length

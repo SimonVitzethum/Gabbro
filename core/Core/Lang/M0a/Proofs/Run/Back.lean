@@ -76,7 +76,8 @@ theorem thru_jump {Q : CSys → Prop} {q : Nat} (hM : ∀ v, Near decl hw (fun _
     fun u' tr w hn hp ⟨d, tl, r, rd, h1, h2, h3⟩ => ?_
   generalize hl : w.ctl me = l at h1
   cases h1
-  refine ⟨h3, hn.trans (near_next hn.world (Kept.refl _) (.refl _) rfl h2 ?_ ?_ ?_) (fun _ => id) fun _ => id, rfl⟩ <;>
+  refine ⟨h3.1, hn.trans (near_next hn.world (Kept.refl _) (.refl _) rfl h2 ?_ ?_ ?_) (fun _ => id) fun _ => id, rfl⟩
+    <;>
     (rw [hl]; rfl)
 
 /-- The beginning of an `if` or `while`: a branch into the block and a jump over it. -/
@@ -99,12 +100,12 @@ theorem thru_open {Q : CSys → Prop} {a q r : Nat} (hM : ∀ v, Near decl hw
       have hreg' : (u'.ctl me).reg (ρ r) = R.num r := (hn.reg _ id).trans hreg
       cases h1 with
       | branchTaken _ _ hne =>
-        refine ⟨h3, hn.trans (near_next hn.world (Kept.refl _) (.refl _) rfl h2 (by rw [hl]; rfl) (by rw [hl]; rfl)
+        refine ⟨h3.1, hn.trans (near_next hn.world (Kept.refl _) (.refl _) rfl h2 (by rw [hl]; rfl) (by rw [hl]; rfl)
           (by rw [hl]; rfl)) (fun _ => id) fun _ => id, ?_⟩
         rw [if_neg fun h => hne (hreg'.trans h)]
         rfl
       | branchNext _ _ hz =>
-        refine ⟨h3, hn.trans (near_next hn.world (Kept.refl _) (.refl _) rfl h2 (by rw [hl]; rfl) (by rw [hl]; rfl)
+        refine ⟨h3.1, hn.trans (near_next hn.world (Kept.refl _) (.refl _) rfl h2 (by rw [hl]; rfl) (by rw [hl]; rfl)
           (by rw [hl]; rfl)) (fun _ => id) fun _ => id, ?_⟩
         rw [if_pos (hreg'.symm.trans hz)]
         exact congrArg (· + 1) (hp'.trans hp)
@@ -131,14 +132,15 @@ theorem Whole.still (hn : Names ρ t W) (h : Whole decl hw ρ W M R u me mo)
     Whole decl hw ρ W M R v me mo := h.near hn h' fun _ => False.elim
 
 /-- No line the lines `k` come to from `R` breaks a guarantee, and its arrays are in hand. -/
-def Sure (M : Nat) (R : Regs) (k : KCode) : Prop := ∀ {tr a S}, Spot R k tr a S → ¬ a.Breaks S ∧ InHand M a S
+def Sure (M : Nat) (me : Ctx) (R : Regs) (k : KCode) : Prop := ∀ {tr a S}, Spot R k tr a S → ¬ a.Breaks S ∧
+    InHand M me a S
 
 /-- At every line the lines `k` come to from `R`, `P` holds of the registers and the line. -/
 def Through (P : Regs → Atom → Prop) (R : Regs) (k : KCode) : Prop := ∀ {tr a S}, Spot R k tr a S → P S a
 
 /-- The line breaks no guarantee, its arrays are in hand, and the crowd is one it can run in. -/
-def Lawful (decl : Decl) (mo : Crowd) (M : Nat) (S : Regs) (a : Atom) : Prop :=
-  (¬ a.Breaks S ∧ InHand M a S) ∧ a.Fit decl mo S
+def Lawful (decl : Decl) (mo : Crowd) (me : Ctx) (M : Nat) (S : Regs) (a : Atom) : Prop :=
+  (¬ a.Breaks S ∧ InHand M me a S) ∧ a.Fit decl mo me S
 
 /-- After the exchanges `ev` the lines `m` from `R` go on as `k` from `S`. -/
 structure Rest (R : Regs) (m : KCode) (ev : List Exchange) (S : Regs) (k : KCode) : Prop where
@@ -154,12 +156,12 @@ section parts
 
 variable {x e k m : KCode} {r : Nat} {ev : List Exchange}
 
-theorem Rest.safe (h : Rest R m ev S k) (hs : Sure M R m) : Sure M S k := fun hl => hs (h.spot hl)
+theorem Rest.safe (h : Rest R m ev S k) (hs : Sure M me R m) : Sure M me S k := fun hl => hs (h.spot hl)
 theorem Rest.all {P : Regs → Atom → Prop} (h : Rest R m ev S k) (hs : Through P R m) : Through P S k :=
   fun hl => hs (h.spot hl)
 theorem Inner.all {P : Regs → Atom → Prop} (h : Inner R m x) (hs : Through P R m) : Through P R x :=
   fun hl => hs (h.spot hl)
-theorem Inner.safe (h : Inner R m x) (hs : Sure M R m) : Sure M R x := fun hl => hs (h.spot hl)
+theorem Inner.safe (h : Inner R m x) (hs : Sure M me R m) : Sure M me R x := fun hl => hs (h.spot hl)
 
 theorem Rest.set {e : KExpr} : Rest R (.set r e k) [] (R.set r (e.val R)) k := ⟨.set, .set⟩
 theorem Rest.atom {a : Atom} (h : a.Does R ev S) : Rest R (.atom a k) ev S k := ⟨.atom h, .atom h⟩
@@ -182,7 +184,8 @@ theorem Inner.loop (h : R.num r ≠ 0) : Inner R (.loop r x k) x := ⟨.loopStop
 
 end parts
 
-/-- Where the program is inside the lines `k` that began at `R`: it has ended and none of its cells is left, or the state
+/-- Where the program is inside the lines `k` that began at `R`: it has ended and none of its cells is left,
+  or the state
     holds registers of the text, at an instruction that computes, or at that of a line. -/
 def Stand (code : Code) (decl : Decl) (hw : Hw) (ρ : Nat → Reg) (W : List Nat) (M : Nat) (R : Regs) (k : KCode)
     (tr : List Exchange) (v : CSys)
@@ -252,7 +255,7 @@ theorem stopped {n : Nat} (hc : Calm decl hw) (hu : World decl hw.pageWords u.re
     (hme : decl.outside me = false := by first | assumption | exact Calm.main (by assumption)) :
     tr = [] ∧ tr' = [] ∧ w.ref.ended me = true ∧ World decl hw.pageWords w.ref mo ∧
       ∀ b x, Mine w.ref b x me → Mine u.ref b x me := by
-  obtain ⟨d, tl, r, rd, h1, h2, h3⟩ := h
+  obtain ⟨d, tl, r, rd, h1, h2, h3, _⟩ := h
   generalize hl : v.ctl me = l at h1
   cases h1
   have hw' : World decl hw.pageWords (Step.apply u.ref (.endCtx me ((u.ctl me).atJoin code).ctlLab)) mo := by
@@ -284,7 +287,7 @@ theorem lines_through (hc : Calm decl hw) (hme : decl.outside me = false) (hn : 
     (k : KCode) : ∀ {j a n : Nat}
         {R : Regs} {u v : CSys}
     {tr : List Exchange}, AllAt (Holding code) a (k.instrs ρ t j a) → (∀ r ∈ k.regs, r ∈ W) → Through
-        (Lawful decl mo M) R k →
+        (Lawful decl mo me M) R k →
     Whole decl hw ρ W M R u me mo → (u.ctl me).pc = a → Walk code decl hw me mo n u tr v →
     Follows code decl hw ρ W M R k (a + k.size) n tr v me mo := by
   -- over the jump behind a block
@@ -325,11 +328,11 @@ theorem lines_through (hc : Calm decl hw) (hme : decl.outside me = false) (hn : 
       by_cases hst : s = .stop
       · subst hst
         obtain ⟨rfl, rfl, h6, h7, h8⟩ := stopped hc hu'.1.world h4 h5
-        exact .inl (.inl ⟨h6, h7, fun b x hx => hu'.2.bare (hs spot).1.2 b x (h8 b x hx), .stop R k⟩)
+        exact .inl (.inl ⟨h6, h7, fun b x hx => hu'.2.bare (hs spot).1.2.1 b x (h8 b x hx), .stop R k⟩)
       · have hrs : ∀ r ∈ s.writes ++ s.reads, r ∈ W := fun r h => hr r (List.mem_append_left _ h)
-        rcases did hc hn hst hrs hu'.1 h4 hme (hs spot).2 with ⟨S, h6, h7, h8⟩ | h6
+        rcases did hc hn hst hrs hu'.1 h4 hme (hs spot).2 (fun _ => hu'.2.bare) with ⟨S, h6, h7, h8⟩ | h6
         · have := ih hl.2 (fun r h => hr r (List.mem_append_right _ h)) ((Rest.atom h6).all hs)
-            ⟨h7, did_covers hc hn hrs hu'.1 hu'.2 (hs spot).1.2 h6 h4⟩ (by rw [h8, h3, hp]) h5
+            ⟨h7, did_covers hc hn hrs hu'.1 hu'.2 (hs spot).1.2 h6 h4 (hs spot).2⟩ (by rw [h8, h3, hp]) h5
           rw [Nat.add_assoc, Nat.add_comm 1] at this
           exact this.lift (Nat.le_of_lt h1) (.atom h6)
         · exact absurd h6 (hs spot).1.1
@@ -339,7 +342,7 @@ theorem lines_through (hc : Calm decl hw) (hme : decl.outside me = false) (hn : 
     obtain ⟨h1, h2, h3⟩ := hl
     obtain ⟨h3, h4, h5⟩ := AllAt.append.mp h3
     rw [length_instrs_code] at h4 h5
-    have hk : ∀ {S m w t}, Through (Lawful decl mo M) S k → Whole decl hw ρ W M S w me mo →
+    have hk : ∀ {S m w t}, Through (Lawful decl mo me M) S k → Whole decl hw ρ W M S w me mo →
         (w.ctl me).pc = a + x.size + 3 →
         Walk code decl hw me mo m w t v → Follows code decl hw ρ W M S k (a + (KCode.cond r x k).size) m t v me mo :=
       fun {S m w t} hs hw hp hg => by
@@ -362,14 +365,15 @@ theorem lines_through (hc : Calm decl hw) (hme : decl.outside me = false) (hn : 
     intro j a n R u v tr hl hr hs hu hp hg
     rw [regs_alt] at hr
     obtain ⟨h1, h2, h3⟩ := hl
-    obtain ⟨h3, h6, h7⟩ := (AllAt.append (l := x.instrs ρ t (j + 1) (a + 2) ++ (.jump (a + x.size + e.size + 3), none) ::
+    obtain ⟨h3, h6, h7⟩ := (AllAt.append (l := x.instrs ρ t (j + 1) (a + 2)
+      ++ (.jump (a + x.size + e.size + 3), none) ::
       e.instrs ρ t (j + x.len + 2) (a + x.size + 3))).mp h3
     obtain ⟨h3, h4, h5⟩ := AllAt.append.mp h3
     rw [length_instrs_code] at h4 h5
     rw [List.length_append, List.length_cons, length_instrs_code, length_instrs_code] at h6 h7
     have h6' : ∀ {b}, b = a + 1 + 1 + (x.size + (e.size + 1)) → code.instr b = some (.jump (a + x.size + e.size + 4)) :=
       fun hb => hb ▸ h6
-    have hk : ∀ {S m w t}, Through (Lawful decl mo M) S k → Whole decl hw ρ W M S w me mo →
+    have hk : ∀ {S m w t}, Through (Lawful decl mo me M) S k → Whole decl hw ρ W M S w me mo →
         (w.ctl me).pc = a + x.size + e.size + 4 →
         Walk code decl hw me mo m w t v → Follows code decl hw ρ W M S k (a + (KCode.alt r x e k).size) m t v me mo :=
       fun {S m w t} hs hw hp hg => by
@@ -377,7 +381,7 @@ theorem lines_through (hc : Calm decl hw) (hme : decl.outside me = false) (hn : 
           (by rw [show a + 1 + 1 + (x.size + (e.size + 1)) + 1 = a + x.size + e.size + 4 by omega] at h7; exact h7)
           (fun s hs => hr s (.tail _ (List.mem_append_right _ (List.mem_append_right _ hs)))) hs hw hp hg
         rwa [show a + x.size + e.size + 4 + k.size = a + (KCode.alt r x e k).size by rw [KCode.size]; omega] at this
-    have hj : ∀ {S l w t b}, Through (Lawful decl mo M) S k → Whole decl hw ρ W M S w me mo → (w.ctl me).pc = b →
+    have hj : ∀ {S l w t b}, Through (Lawful decl mo me M) S k → Whole decl hw ρ W M S w me mo → (w.ctl me).pc = b →
         code.instr b = some (.jump (a + x.size + e.size + 4)) → Walk code decl hw me mo l w t v →
         Follows code decl hw ρ W M S k (a + (KCode.alt r x e k).size) l t v me mo := fun {S l w t b} hs hS hp hb hg =>
       jump hS hp hb hg (Nat.le_refl l) fun m w _ => hk hs
@@ -433,8 +437,8 @@ theorem lines_through (hc : Calm decl hw) (hme : decl.outside me = false) (hn : 
     guarantee. -/
 theorem lines_back (hc : Calm decl hw) (hme : decl.outside me = false) (hn : Names ρ t W) (k : KCode) {j a n : Nat}
     {R : Regs} {u v : CSys} {tr : List Exchange} : AllAt (Holding code) a (k.instrs ρ t j a) →
-        (∀ r ∈ k.regs, r ∈ W) → Sure M R k →
-    Through (fun S a => a.Fit decl mo S) R k →
+        (∀ r ∈ k.regs, r ∈ W) → Sure M me R k →
+    Through (fun S a => a.Fit decl mo me S) R k →
     Whole decl hw ρ W M R u me mo → (u.ctl me).pc = a → Walk code decl hw me mo n u tr v →
     Follows code decl hw ρ W M R k (a + k.size) n tr v me mo :=
   fun hl hr hs hf => lines_through hc hme hn k hl hr fun {_ _ _} h => ⟨hs h, hf h⟩

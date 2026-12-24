@@ -1,5 +1,6 @@
 module
 
+public import Core.Lang.M0a.Proofs.Decls.Forms
 public import Core.Lang.M0a.Proofs.B.Spot
 public import Core.Lang.M0a.Proofs.Run.Program
 
@@ -50,8 +51,26 @@ def Extra.ren (ρ : Nat → Reg) : Extra → Extra
   | .flushTiming => .flushTiming
   | .clock x => .clock (ρ x)
 
-theorem Extra.breaks_ren {ρ : Nat → Reg} {x : Extra} : (x.ren ρ).Breaks → x.Breaks := by
-  cases x <;> exact id
+/-- An allocation of the first stage makes no place of a lock. -/
+theorem unplaced {ρ : Nat → Reg} {a s w l k p : Nat} (hx : (Extra.allocL a s w l k p).on = true)
+    (hf : InstrForm ((Extra.allocL a s w l k p).instr ρ)) : False := by
+  obtain ⟨h1, h2, h3, _⟩ := hf
+  subst h1 h2 h3
+  cases hx
+
+theorem Extra.breaks_ren {ρ : Nat → Reg} {x : Extra} {R M : Regs} (hx : x.on = true) (hm : M.mine = R.mine)
+    (hk : ∀ l, R.key l = false ∧ M.key l = false) (hg : R.given = []) (hf : InstrForm (x.instr ρ)) :
+    (x.ren ρ).Breaks M → x.Breaks R := by
+  cases x with
+  | lock l n => exact fun h => by rw [Extra.ren, Extra.Breaks, hm] at h; exact h
+  | unlock l =>
+    refine fun h => h.imp (fun h => ?_) fun h => absurd (hk l).2 (h none)
+    rwa [hm] at h
+  | allocL a s w l k p => exact (unplaced hx hf).elim
+  | share a c => exact fun _ => (hk a).1
+  | grant a c => exact fun _ => .inl (hk a).1
+  | pick a i => exact fun _ => .inl (by rw [hg]; exact nofun)
+  | _ => exact id
 
 theorem Extra.on_ren (ρ : Nat → Reg) (x : Extra) : (x.ren ρ).on = x.on := by cases x <;> rfl
 
@@ -77,11 +96,17 @@ theorem Atom.instr_ren (ρ : Nat → Reg) (s : Atom) : (s.ren ρ).instr id = s.i
 
 theorem Atom.instr_inj {s s' : Atom} (h : s.instr id = s'.instr id) : s = s' := by
   cases s with
-  | more x on => rcases Extra.on_cases on with ⟨_, _, _, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> cases s' with
-    | more x' on' => rcases Extra.on_cases on' with ⟨_, _, _, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> cases h <;> rfl
-    | _ => cases h
+  | more x on => rcases Extra.on_cases on with ⟨_, _, _, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, rfl⟩
+      | ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, _, _, _, rfl⟩ <;> cases
+      s' with
+    | more x' on' => rcases Extra.on_cases on' with ⟨_, _, _, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, rfl⟩
+      | ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, _, _, _, rfl⟩ <;>
+        cases h <;> rfl
+    | _ => cases h <;> cases on
   | _ => cases s' with
-    | more x' on' => rcases Extra.on_cases on' with ⟨_, _, _, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> cases h
+    | more x' on' => rcases Extra.on_cases on' with ⟨_, _, _, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, rfl⟩
+      | ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, _, _, _, rfl⟩ <;>
+        (cases h; try cases on')
     | _ => cases h <;> rfl
 
 /-- One instruction: address and registers before and after it, with its exchanges. -/
@@ -174,21 +199,28 @@ structure Carr (ρ : Nat → Reg) (W : List Nat) (R M : Regs) : Prop where
   arr : ∀ a ∈ W, M.arr (ρ a) = R.arr a
   msg : ∀ m ∈ W, M.msg (ρ m) = R.msg m
   only : ∀ k, M.arr k ≠ none → ∃ a ∈ W, ρ a = k
+  mine : M.mine = R.mine
+  key : ∀ l, R.key l = false ∧ M.key l = false
+  given : R.given = [] ∧ M.given = []
 
 /-- Only the number registers of `D` differ. -/
 structure Off (D : Reg → Prop) (M N : Regs) : Prop where
   num : ∀ q, ¬ D q → N.num q = M.num q
   arr : N.arr = M.arr
   msg : N.msg = M.msg
+  mine : N.mine = M.mine
+  key : N.key = M.key
+  given : N.given = M.given
 
-theorem Off.refl (D : Reg → Prop) (M : Regs) : Off D M M := ⟨fun _ _ => rfl, rfl, rfl⟩
+theorem Off.refl (D : Reg → Prop) (M : Regs) : Off D M M := ⟨fun _ _ => rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 theorem Off.trans {D D' E : Reg → Prop} {L : Regs} (h : Off D M N) (h' : Off D' N L) (h1 : ∀ q, D q → E q)
     (h2 : ∀ q, D' q → E q) : Off E M L :=
   ⟨fun q hq => (h'.num q fun h => hq (h2 q h)).trans (h.num q fun h => hq (h1 q h)), h'.arr.trans h.arr,
-    h'.msg.trans h.msg⟩
+    h'.msg.trans h.msg, h'.mine.trans h.mine, h'.key.trans h.key, h'.given.trans h.given⟩
 
-theorem off_set (M : Regs) (r v : Nat) : Off (· = r) M (M.set r v) := ⟨fun _ hq => if_neg hq, rfl, rfl⟩
+theorem off_set (M : Regs) (r v : Nat) : Off (· = r) M (M.set r v) := 
+  ⟨fun _ hq => if_neg hq, rfl, rfl, rfl, rfl, rfl⟩
 
 theorem Carr.off {D : Reg → Prop} (hn : Names ρ t W) (h : Carr ρ W R M) (h' : Off D M N) (hd : ∀ q, D q → t ≤ q) :
     Carr ρ W R N where
@@ -197,6 +229,9 @@ theorem Carr.off {D : Reg → Prop} (hn : Names ρ t W) (h : Carr ρ W R M) (h' 
   arr a ha := by rw [h'.arr]; exact h.arr a ha
   msg m hm := by rw [h'.msg]; exact h.msg m hm
   only k hk := h.only k (by rw [← h'.arr]; exact hk)
+  mine := h'.mine.trans h.mine
+  key l := ⟨(h.key l).1, (congrFun h'.key l).trans (h.key l).2⟩
+  given := ⟨h.given.1, h'.given.trans h.given.2⟩
 
 /-- A number register of the text is written. -/
 theorem Carr.set {D : Reg → Prop} (hn : Names ρ t W) (h : Carr ρ W R M) (h' : Off D M N) {r x : Nat} (hr : r ∈ W)
@@ -222,9 +257,30 @@ theorem Carr.set {D : Reg → Prop} (hn : Names ρ t W) (h : Carr ρ W R M) (h' 
   arr a ha := by rw [h'.arr]; exact h.arr a ha
   msg m hm := by rw [h'.msg]; exact h.msg m hm
   only k hk := h.only k (by rw [← h'.arr]; exact hk)
+  mine := h'.mine.trans h.mine
+  key l := ⟨(h.key l).1, (congrFun h'.key l).trans (h.key l).2⟩
+  given := ⟨h.given.1, h'.given.trans h.given.2⟩
 
 theorem Carr.setNum (hn : Names ρ t W) (h : Carr ρ W R M) {r x : Nat} (hr : r ∈ W) :
     Carr ρ W (R.set r x) (M.set (ρ r) x) := h.set hn (off_set M (ρ r) x) hr (fun _ => .inl) (if_pos rfl)
+
+theorem setArr_key {R : Regs} (a : Nat) (ws : Option (List Nat)) {l : Nat} (h : R.key l = false) :
+    (R.setArr a ws).key l = false := by
+  cases ws with
+  | some _ => exact h
+  | none =>
+    show (if (R.arr a).isSome then upd R.key a false else R.key) l = false
+    split
+    · rw [upd]
+      split
+      · rfl
+      · exact h
+    · exact h
+
+/-- A lock is taken or given back whose place no register names. -/
+theorem Carr.held (h : Carr ρ W R M) (l : Nat) (n : Option Nat) :
+    Carr ρ W { R with mine := upd R.mine l n } { M with mine := upd M.mine l n } :=
+  ⟨h.num, h.word, h.arr, h.msg, h.only, congrArg (upd · l n) h.mine, h.key, h.given⟩
 
 theorem Carr.setArr (hn : Names ρ t W) (h : Carr ρ W R M) {a : Nat} (ha : a ∈ W) (ws : Option (List Nat)) :
     Carr ρ W (R.setArr a ws) (M.setArr (ρ a) ws) where
@@ -242,6 +298,9 @@ theorem Carr.setArr (hn : Names ρ t W) (h : Carr ρ W R M) {a : Nat} (ha : a �
     by_cases he : k = ρ a
     · exact ⟨a, ha, he.symm⟩
     · exact h.only k fun hq => hk ((if_neg he).trans hq)
+  mine := h.mine
+  key l := ⟨setArr_key _ _ (h.key l).1, setArr_key _ _ (h.key l).2⟩
+  given := h.given
 
 theorem Carr.setMsg (hn : Names ρ t W) (h : Carr ρ W R M) {m : Nat} (hm : m ∈ W) (w : Option Nat) :
     Carr ρ W (R.setMsg m w) (M.setMsg (ρ m) w) where
@@ -256,10 +315,13 @@ theorem Carr.setMsg (hn : Names ρ t W) (h : Carr ρ W R M) {m : Nat} (hm : m �
     · rw [if_neg he, if_neg fun hq => he (hn.inj b hb m hm hq)]
       exact h.msg b hb
   only := h.only
+  mine := h.mine
+  key := h.key
+  given := h.given
 
 /-- What an instruction line does to the registers of the machine it does to those of the text. -/
 theorem Carr.does (hn : Names ρ t W) (h : Carr ρ W R M) {s : Atom} (hs : ∀ r ∈ s.writes ++ s.reads, r ∈ W)
-    (hd : (s.ren ρ).Does M ev N) : ∃ S, s.Does R ev S ∧ Carr ρ W S N := by
+    (hf : InstrForm (s.instr ρ)) (hd : (s.ren ρ).Does M ev N) : ∃ S, s.Does R ev S ∧ Carr ρ W S N := by
   cases s with
   | load x a i =>
     have hx := hs x (.head _)
@@ -316,7 +378,9 @@ theorem Carr.does (hn : Names ρ t W) (h : Carr ρ W R M) {s : Atom} (hs : ∀ r
     rw [h.msg m (hs m (.tail _ (.head _)))]
     exact ⟨_, .payload, h.setNum hn (hs r (.head _))⟩
   | more x on =>
-    rcases Extra.on_cases on with ⟨a, c, d, rfl⟩ | ⟨c, rfl⟩ | ⟨c, rfl⟩ <;> cases hd with | more hd => ?_
+    rcases Extra.on_cases on with ⟨a, c, d, rfl⟩ | ⟨c, rfl⟩ | ⟨c, rfl⟩ | ⟨l, n, rfl⟩ | ⟨l, rfl⟩ |
+      ⟨a, c, rfl⟩ | ⟨a, i, rfl⟩ | ⟨a, c, rfl⟩ | ⟨a, s, w, q, rfl⟩ <;>
+      cases hd with | more hd => ?_
     · have ha := hs a (.head _)
       have hc := hs c (.tail _ (.head _))
       cases hd <;> rw [h.num c hc]
@@ -326,6 +390,25 @@ theorem Carr.does (hn : Names ρ t W) (h : Carr ρ W R M) {s : Atom} (hs : ∀ r
       rw [h.num c (hs c (.head _))]
       exact ⟨_, .more .join, h⟩
     · cases hd
+    · cases hd with
+      | @lock _ _ w h1 h2 h3 =>
+        have hw : w = none := Option.isNone_iff_eq_none.mp (by rw [← Option.not_isSome, h3.1, (h.key _).2]; rfl)
+        subst hw
+        rw [h.mine] at h1 h2
+        exact ⟨_, .more (.lock h1 h2 ⟨(h.key _).1.symm, nofun⟩), h.held _ _⟩
+    · cases hd with
+      | @unlock _ w h1 h2 =>
+        rw [h.mine] at h1
+        cases w with
+        | none => exact ⟨_, .more (.unlock h1 (h.key _).1), h.held _ _⟩
+        | some v => exact nomatch (h.key _).2.symm.trans h2.1
+    · cases hd with
+      | share h1 => exact nomatch (h.key _).2.symm.trans h1
+    · cases hd with
+      | pick h1 => rw [h.given.2] at h1; cases h1
+    · cases hd with
+      | give h1 => exact nomatch (h.key _).2.symm.trans h1
+    · exact (unplaced on hf).elim
   | assert r =>
     cases hd with
     | assert h1 => exact ⟨_, .assert (by rw [← h.num r (hs r (.head _))]; exact h1), h⟩

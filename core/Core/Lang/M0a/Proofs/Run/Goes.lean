@@ -3,7 +3,7 @@ module
 public import Core.Trusted.Proofs.Ref.Independent.Marks
 public import Core.Lang.M0a.Exchanges
 public import Core.Lang.M0a.Proofs.Run.Served
-public import Core.Lang.M0a.Proofs.Run.World
+public import Core.Lang.M0a.Proofs.A.Outer
 
 /-
   A step of a run is one of the program, which executes the instruction at its address, or one of the outside or the
@@ -41,18 +41,24 @@ theorem Near.weaken {D F : Reg → Prop} {u v : CSys} (h : Near decl hw D u v me
     (hd : ∀ q, D q → F q) : Near decl hw F u v me mo :=
   ⟨h.world, h.ended, h.kept, h.firm, h.cap, h.msg, fun q hq => h.reg q fun h => hq (hd q h)⟩
 
+/-- The context only starts to wait for a lock, and stays where it is. -/
+def Waits : Option Step → Prop
+  | some (.lockWait ..) => True
+  | _ => False
+
 /-- Context `me` executes instruction `i` between `u` and `v`, with the exchanges `tr`. -/
 def Acts (code : Code) (hw : Hw) (u : CSys) (i : Instr) (tr : List Exchange) (v : CSys)
     (me : Ctx := 0) : Prop :=
   ∃ d tl r rd, Exec hw u.ref me ((u.ctl me).atJoin code) d tl i r (v.ctl me) ∧
-    v.ref = Step.apply (applyOpt u.ref r) (.tick me d rd) ∧ tr = shown u.ref (u.ctl me) r i me
+    v.ref = Step.apply (applyOpt u.ref r) (.tick me d rd) ∧ tr = shown u.ref (u.ctl me) r i me ∧ ¬ Waits r
 
 /-- What charges time changes nothing else. -/
 theorem charge_world {pw : Nat} {s t : State} (h : World decl pw s mo) (h1 : t.cells = s.cells) (h2 : t.word = s.word)
     (h3 : t.held = s.held) (h4 : t.started = s.started) (h5 : t.durRegion = s.durRegion) (h6 : t.creator = s.creator)
-    (h7 : t.devCache = s.devCache) (h8 : t.received = s.received) : World decl pw t mo ∧ Kept s t me :=
-  ⟨h.same h4 h5 h1 h6 (by rw [h3]; exact h.held) (by rw [h7]; exact h.cache) (by rw [h8]; exact h.words),
-    Kept.same h1 h6 h2⟩
+    (h7 : t.devCache = s.devCache) (h8 : t.received = s.received) {me : Owner} (h9 : t.locks = s.locks := by rfl) :
+    World decl pw t mo ∧ Kept s t me :=
+  ⟨h.same h4 h5 h1 h6 (by rw [h3]; exact h.held) (by rw [h7]; exact h.cache) (by rw [h8]; exact h.words) h2 h9,
+    Kept.same h1 h6 h2 h9⟩
 
 theorem upd_self {α : Type} (f : Ctx → α) (c : Ctx) (x : α) : upd f c x c = x := if_pos rfl
 
@@ -76,12 +82,26 @@ theorem reachesBy_append {Sys Ev : Type} {step : Sys → Option Ev → Sys → P
   | refl => exact h'
   | cons e h _ ih => exact .cons e h (ih h')
 
-/-- A step is an instruction of one context, or it leaves every context of the program alone. -/
+/-- To start to wait for a lock changes nothing any context relies on. -/
+theorem wait_near {u v : CSys} {c d : Nat} {l : Lock} {rd : Bool} (hu : World decl hw.pageWords u.ref mo)
+    (h : v.ref = Step.apply (Step.apply u.ref (.lockWait c l)) (.tick c d rd)) (h1 : (v.ctl me).cap = (u.ctl me).cap)
+    (h2 : (v.ctl me).msg = (u.ctl me).msg) (h3 : (v.ctl me).reg = (u.ctl me).reg) :
+    Near decl hw (fun _ => False) u v me mo := by
+  refine ⟨?_, by rw [h]; rfl, by rw [h]; exact Kept.same rfl rfl rfl, by rw [h]; exact .same rfl rfl rfl, h1, h2,
+    fun q _ => congrFun h3 q⟩
+  rw [h]
+  exact hu.same rfl rfl rfl rfl hu.held hu.cache hu.words
+
+/-- A step is an instruction of one context, or it leaves every context of the program alone and, but for one that
+    starts to wait for a lock, in the state it was in. -/
 theorem step_split {u v : CSys} {e : Option CEv} (hc : Calm decl hw) (h : CStep code decl hw u e v) (hn : ¬ Crash e) :
     ((∀ me mo, decl.outside me = false → World decl hw.pageWords u.ref mo →
-        Near decl hw (fun _ => False) u v me mo) ∧ v.ctl = u.ctl ∧ seen code u e = [] ∧
+        Near decl hw (fun _ => False) u v me mo) ∧ (∀ c, v.ctl c = u.ctl c ∨ (v.ctl c).pc = (u.ctl c).pc ∧
+          u.ref.started c = true ∧ ∃ r a d cell x rd, e = some (.act c r a d cell x rd)) ∧ seen code u e = [] ∧
         v.ref.started = u.ref.started ∧ v.ref.askedBy = u.ref.askedBy ∧
-          ∀ see, knownAfter see (CEv.emit e) = see) ∨
+          (∀ see, knownAfter see (CEv.emit e) = see) ∧
+            (World decl hw.pageWords u.ref .many → ∀ l b x, LockPlace u.ref l b x →
+              LockPlace v.ref l b x ∧ v.ref.word b = u.ref.word b)) ∨
       ∃ me i r a d cell x rd, e = some (.act me r a d cell x rd) ∧ decl.outside me = false ∧ u.ref.started me = true ∧
         u.ref.ended me = false ∧ code.instr (u.ctl me).pc = some i ∧
         Acts code hw u i (shown u.ref (u.ctl me) r i me) v me ∧ (∀ c, c ≠ me → v.ctl c = u.ctl c) ∧
@@ -90,9 +110,40 @@ theorem step_split {u v : CSys} {e : Option CEv} (hc : Calm decl hw) (h : CStep 
   have ff : ∀ {b : Bool}, b = true → b = false → False := fun h h' => by rw [h] at h'; cases h'
   cases h with
   | @act c i r l h1 h2 h3 h4 h5 h6 =>
+    by_cases hwt : Waits r
+    · cases r with
+      | none => exact hwt.elim
+      | some r =>
+        cases r with
+        | lockWait c' k =>
+          cases h6
+          have hctl : ∀ me, (upd u.ctl c ((u.ctl c).atJoin code) me).cap = (u.ctl me).cap ∧
+              (upd u.ctl c ((u.ctl c).atJoin code) me).msg = (u.ctl me).msg ∧
+              (upd u.ctl c ((u.ctl c).atJoin code) me).reg = (u.ctl me).reg ∧
+              (upd u.ctl c ((u.ctl c).atJoin code) me).pc = (u.ctl me).pc := fun me => by
+            rw [upd]
+            split
+            · rename_i he
+              rw [he]
+              exact ⟨rfl, rfl, rfl, rfl⟩
+            · exact ⟨rfl, rfl, rfl, rfl⟩
+          refine .inl ⟨fun me mo _ hu => wait_near (rd := false) hu rfl (hctl me).1 (hctl me).2.1 (hctl me).2.2.1,
+            fun e => ?_, ?_, rfl,
+            rfl, fun _ => rfl, fun _ _ _ _ hp => ⟨(place_same rfl rfl).mpr hp, rfl⟩⟩
+          · by_cases he : e = c
+            · rw [he]
+              exact .inr ⟨(hctl c).2.2.2, h3, _, _, _, _, _, _, rfl⟩
+            · exact .inl (if_neg he)
+          · rw [seen]
+            split
+            · rename_i h0
+              rw [← h0, h5]
+              rfl
+            · rfl
+        | _ => exact hwt.elim
     have h7 := exec_eq h6 (show upd u.ctl c l c = l from upd_self ..)
     exact .inr ⟨c, i, r, _, _, _, _, _, rfl, h2, h3, h4, h5, ⟨_, u.ref.clockTicks hw.isolated c, r, i.readsArrival,
-      h7, rfl, rfl⟩, fun d hd => if_neg hd, ⟨_, _, h7⟩, rfl⟩
+      h7, rfl, rfl, hwt⟩, fun d hd => if_neg hd, ⟨_, _, h7⟩, rfl⟩
   | @env r ctl' h1 h2 =>
     have h3 : r ≠ .crash := fun h => hn (.inl (by rw [h]))
     have h4 : r ≠ .crashWarm := fun h => hn (.inr (by rw [h]))
@@ -100,22 +151,28 @@ theorem step_split {u v : CSys} {e : Option CEv} (hc : Calm decl hw) (h : CStep 
       rw [hd] at h1
       exact ff hc.reset h1.1)
     subst h8
-    refine .inl ⟨fun me mo hme hu => ?_, rfl, rfl, outside_started hc h1 h3 h4, ?_⟩
-    obtain ⟨h5, h6, h7⟩ := outside_world hu hc h1 h3 h4 hme
-    · exact ⟨h5, congrFun h7 me, h6, outside_firm hc h1 h3 h4 hme, rfl, rfl, fun _ _ => rfl⟩
+    refine .inl ⟨fun me mo hme hu => ?_, fun _ => .inl rfl, rfl, outside_started hc h1 h3 h4, and_assoc.mp
+      ⟨?_, fun hu l b x hp => ?_⟩⟩
+    obtain ⟨h5, h6, h7⟩ := outside_world hu hc h1 h3 h4 (ctx_out hme)
+    · exact ⟨h5, congrFun h7 me, h6, outside_firm hu hc h1 h3 h4 hme, rfl, rfl, fun _ _ => rfl⟩
     · cases r with
       | crash => exact absurd rfl h3
       | crashWarm => exact absurd rfl h4
       | ask | mark | spawn | restore => exact h1.elim
       | _ => exact ⟨rfl, fun _ => rfl⟩
+    · obtain ⟨g1, g3, g2⟩ := (outside_world hu hc h1 h3 h4 (hu.place_in hp)).2.1 b x hp.owned
+      exact ⟨⟨g1.1, g1.2.1, g2.trans hp.2.2⟩, g3 0 (by rw [(hu.small l b x hp).1]; exact Nat.one_pos)⟩
   | spec =>
-    refine .inl ⟨fun me mo _ hu => ?_, rfl, rfl, rfl, rfl, fun _ => rfl⟩
+    refine .inl ⟨fun me mo _ hu => ?_, fun _ => .inl rfl, rfl, rfl, rfl, fun _ => rfl, fun _ _ _ _ hp =>
+      ⟨(place_same rfl rfl).mpr hp, rfl⟩⟩
     obtain ⟨h1, h2⟩ := charge_world (t := State.charge u.ref _ _) hu rfl rfl rfl rfl rfl rfl rfl rfl
     exact ⟨h1, rfl, h2, .same rfl rfl rfl, rfl, rfl, fun _ _ => rfl⟩
   | noise | clockJump =>
-    exact .inl ⟨fun me mo _ hu => ⟨hu, rfl, Kept.refl _, .refl _, rfl, rfl, fun _ _ => rfl⟩, rfl, rfl, rfl, rfl,
-      fun _ => rfl⟩
-  | undRegRead | physObsCF => exact .inl ⟨fun me mo _ hu => Near.refl hu _, rfl, rfl, rfl, rfl, fun _ => rfl⟩
+    exact .inl ⟨fun me mo _ hu => ⟨hu, rfl, Kept.refl _, .refl _, rfl, rfl, fun _ _ => rfl⟩, fun _ => .inl rfl, rfl,
+      rfl, rfl,
+      fun _ => rfl, fun _ _ _ _ hp => ⟨hp, rfl⟩⟩
+  | undRegRead | physObsCF => exact .inl ⟨fun me mo _ hu => Near.refl hu _, fun _ => .inl rfl, rfl, rfl, rfl, fun _ =>
+    rfl, fun _ _ _ _ hp => ⟨hp, rfl⟩⟩
   | glitch _ h | glitchPc _ h =>
     rcases h with h | h
     · exact (ff h hc.cpuFaults).elim
@@ -129,7 +186,7 @@ theorem step_cases {u v : CSys} {e : Option CEv} (hc : Calm decl hw) (hu : World
     (Near decl hw (fun _ => False) u v ∧ (v.ctl 0).pc = (u.ctl 0).pc ∧ seen code u e = []) ∨
       ∃ i, u.ref.ended 0 = false ∧ code.instr (u.ctl 0).pc = some i ∧ Acts code hw u i (seen code u e) v := by
   rcases step_split hc h hn with ⟨h1, h2, h3, _⟩ | ⟨me, i, r, a, d, cell, x, rd, rfl, _, h3, h4, h5, h6, _⟩
-  · exact .inl ⟨h1 0 .alone hc.main hu, by rw [h2], h3⟩
+  · exact .inl ⟨h1 0 .alone hc.main hu, (h2 0).elim (congrArg Ctl.pc) And.left, h3⟩
   · rw [hu.started] at h3
     cases decide_eq_true_eq.mp h3
     refine .inr ⟨i, h4, h5, ?_⟩
@@ -156,7 +213,7 @@ theorem Goes.walk {n : Nat} {u v : CSys} {tr : List Exchange} (hc : Calm decl hw
   | @step n u v w e tr hs hn _ ih =>
     rcases step_split hc hs hn with ⟨h1, h2, h3, _⟩ | ⟨me, i, r, a, d, cell, x, rd, rfl, _, h3, h4, h5, h6, _⟩
     · rw [h3]
-      exact .rest (fun hu => ⟨h1 0 .alone hc.main hu, by rw [h2]⟩) ih
+      exact .rest (fun hu => ⟨h1 0 .alone hc.main hu, (h2 0).elim (congrArg Ctl.pc) And.left⟩) ih
     · by_cases h0 : me = 0
       · subst h0
         rw [seen, if_pos rfl, h5]
@@ -197,7 +254,8 @@ theorem first_act {n : Nat} {u v : CSys} {tr : List Exchange} {i : Instr} (h : W
 /-- The program can execute an instruction whose meaning allows it, whatever time `d` it takes. -/
 theorem act_step {u : CSys} {i : Instr} {r : Nat → Option Step} {l : Ctl} (hc : Calm decl hw)
     (hu : World decl hw.pageWords u.ref) (he : u.ref.ended 0 = false) (hi : code.instr (u.ctl 0).pc = some i)
-    (h : ∀ d tl, Exec hw u.ref 0 ((u.ctl 0).atJoin code) d tl i (r d) l) :
+    (h : ∀ d tl, Exec hw u.ref 0 ((u.ctl 0).atJoin code) d tl i (r d) l)
+    (hnw : ∀ d, ¬ Waits (r d) := by exact fun _ => id) :
     ∃ v d rd, Goes code decl hw 1 u (shown u.ref (u.ctl 0) (r d) i) v ∧
       Served code decl hw u (unfound (shown u.ref (u.ctl 0) (r d) i)) v ∧
       Acts code hw u i (shown u.ref (u.ctl 0) (r d) i) v ∧ v.ref = Step.apply (applyOpt u.ref (r d))
@@ -216,7 +274,7 @@ theorem act_step {u : CSys} {i : Instr} {r : Nat → Option Step} {l : Ctl} (hc 
   rw [List.append_nil] at hv
   have hl : upd u.ctl 0 l 0 = l := upd_self ..
   exact ⟨_, _, i.readsArrival, hg, hv, ⟨_, (u.ref.clockTicks hw.isolated 0), _, i.readsArrival,
-    exec_eq (h _ _) (by show upd u.ctl 0 l 0 = l; exact hl), rfl, rfl⟩, rfl⟩
+    exec_eq (h _ _) (by show upd u.ctl 0 l 0 = l; exact hl), rfl, rfl, hnw _⟩, rfl⟩
 
 /-- After its end the program shows nothing more. -/
 theorem ended_quiet {n : Nat} {u v : CSys} {tr : List Exchange} (hc : Calm decl hw) (h : Goes code decl hw n u tr v) :

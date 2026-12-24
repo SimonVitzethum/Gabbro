@@ -1,5 +1,6 @@
 module
 
+public import Core.Lang.M0a.Proofs.Decls.Ends
 public import Core.Lang.M0a.Proofs.Keep.Forms
 
 /-
@@ -12,12 +13,13 @@ namespace Gabbro.Core.Lang.M0a
 
 open Gabbro.Core.Ref
 
-variable {num : Name → Nat}
+variable {num : Numbers}
 
 /-- The registers of a block are numbered upwards. -/
-theorem low_le (num : Name → Nat) (b : Body) : ∀ vs n, n ≤ (b.low num vs n).2 := by
+theorem low_le (num : Numbers) (b : Body) : ∀ vs n, n ≤ (b.low num vs n).2 := by
   induction b with
-  | done | ret => exact fun _ _ => Nat.le_refl _
+  | done => exact fun _ _ => Nat.le_refl _
+  | ret => exact fun _ => past_le num
   | letNum x mu t e k ih => exact fun vs n => Nat.le_trans (Nat.le_succ n) (ih _ _)
   | setNum x e k ih => exact fun vs n => ih _ _
   | letLoad x mu a e k ih => exact fun vs n => Nat.le_trans (Nat.le_add_right n 2) (ih _ _)
@@ -29,7 +31,8 @@ theorem low_le (num : Name → Nat) (b : Body) : ∀ vs n, n ≤ (b.low num vs n
   | send c e k ih => exact fun vs n => Nat.le_trans (Nat.le_add_right n 2) (ih _ _)
   | ask q c e k ih => exact fun vs n => Nat.le_trans (Nat.le_add_right n 2) (ih _ _)
   | poll x mu a i b k ihb ih =>
-    exact fun vs n => Nat.le_trans (Nat.le_add_right n 5) (Nat.le_trans (ihb _ _) (Nat.le_trans (Nat.le_succ _) (ih _ _)))
+    exact fun vs n => Nat.le_trans (Nat.le_add_right n 5)
+      (Nat.le_trans (ihb _ _) (Nat.le_trans (Nat.le_succ _) (ih _ _)))
   | ite c t k iht ih => exact fun vs n => Nat.le_trans (Nat.le_succ n) (Nat.le_trans (iht _ _) (ih _ _))
   | alt c t e k iht ihe ih =>
     exact fun vs n => Nat.le_trans (Nat.le_succ n) (Nat.le_trans (iht _ _) (Nat.le_trans (ihe _ _) (ih _ _)))
@@ -44,12 +47,13 @@ theorem low_le (num : Name → Nat) (b : Body) : ∀ vs n, n ≤ (b.low num vs n
       omega
     · dsimp only
       omega
-  | more f on xs es b e k _ ihe ih =>
+  | more f on xs es b e k ihb ihe ih =>
     intro vs n
     unfold Body.low
     split
     · exact Nat.le_trans (Nat.le_add_right n 3) (Nat.le_trans (ihe _ _) (ih _ _))
     · exact ih _ _
+    · exact Nat.le_trans (Nat.le_add_right n 2) (Nat.le_trans (ihb _ _) (Nat.le_trans (Nat.le_succ _) (ih _ _)))
     · exact Nat.le_refl n
   | assert c k ih => exact fun vs n => Nat.le_trans (Nat.le_succ n) (ih _ _)
 
@@ -69,15 +73,15 @@ section forms
 variable {vs : Homes} {n m : Nat} {s : Vals} {R : Regs}
 
 /-- A block and what follows it. -/
-theorem then_both {b k : Body} {x : KCode} {T : Regs} (hf : Fit vs n s R) (hn : n ≤ m)
+theorem then_both {b k : Body} {x : KCode} {T : Regs} (hf : Fit num vs n s R) (hn : n ≤ m)
     (hT : ∀ r, r < n → vs.Free r → T.num r = R.num r)
-    (hb : Both (Run num s b) (Lines T x) (After vs n R)) (ih : Keeps num k)
+    (hb : Both (Run num s b) (Lines T x) (After num vs n R)) (ih : Keeps num k)
     (hs : ∀ tr s', Run num s b tr (.fin s') → Safe num (s'.leave s.length) k) :
     Both (Seqs (Run num s b) (fun s' => Run num (s'.leave s.length) k))
-      (Seqt (Lines T x) (fun S => Lines S (k.low num vs m).1)) (After vs n R) := by
+      (Seqt (Lines T x) (fun S => Lines S (k.low num vs m).1)) (After num vs n R) := by
   refine hb.seq fun tr s' S h hj => ?_
   have hl := hf.hold.length
-  have hf' : Fit vs m (s'.leave s.length) S := by rw [hl]; exact hj.fit hf hn
+  have hf' : Fit num vs m (s'.leave s.length) S := by rw [hl]; exact hj.fit hf hn
   exact (ih _ _ _ _ hf' (hs tr s' h)).mono fun s' T h => h.weaken hn fun r hr hfr => hj.keep r hr hfr
 
 theorem keeps_ite {c : Cond} {t k : Body} (iht : Keeps num t) (ih : Keeps num k) : Keeps num (.ite c t k) := by
@@ -86,7 +90,7 @@ theorem keeps_ite {c : Cond} {t k : Body} (iht : Keeps num t) (ih : Keeps num k)
   have hf' := hf.word (w := bit b) (Nat.le_refl n)
   have hk : ∀ r, r < n → vs.Free r → (R.set n (bit b)).num r = R.num r := fun r hr _ => set_num_ne R _ (Nat.ne_of_lt hr)
   have hb' : Both (Run num s (if b then t else .done))
-      (Lines (R.set n (bit b)) (if b then (t.low num vs (n + 1)).1 else .done)) (After vs n R) := by
+      (Lines (R.set n (bit b)) (if b then (t.low num vs (n + 1)).1 else .done)) (After num vs n R) := by
     cases b with
     | true =>
       exact (iht _ _ _ _ hf' fun tr h => hs tr (.iteStop hb h trivial)).mono fun s' S h => h.weaken (Nat.le_succ n) hk
@@ -107,7 +111,7 @@ theorem keeps_alt {c : Cond} {t e k : Body} (iht : Keeps num t) (ihe : Keeps num
   have hk : ∀ r, r < n → vs.Free r → (R.set n (bit b)).num r = R.num r := fun r hr _ => set_num_ne R _ (Nat.ne_of_lt hr)
   have hb' : Both (Run num s (if b then t else e))
       (Lines (R.set n (bit b)) (if b then (t.low num vs (n + 1)).1 else (e.low num vs (t.low num vs (n + 1)).2).1))
-      (After vs n R) := by
+      (After num vs n R) := by
     cases b with
     | true =>
       exact (iht _ _ _ _ hf' fun tr h => hs tr (.altStop hb h trivial)).mono fun s' S h => h.weaken (Nat.le_succ n) hk
@@ -144,44 +148,50 @@ theorem keeps_alloc {a : Name} {mu : Bool} {e : Num} {b k : Body} (ihb : Keeps n
   have hnf : ∀ tr s', ¬ Run num s b tr (.fin s') := fun tr s' h => hs _ (.refusedOn hw h)
   let R1 := (R.set n w).set (n + 1) (max 1 w)
   have hm : max 1 w < wordBound := Nat.max_lt.mpr ⟨one_lt_word, hb⟩
-  have hf1 : Fit vs (n + 2) s R1 := (hf.word (w := w) (Nat.le_refl n)).word (Nat.le_refl (n + 1))
+  have hf1 : Fit num vs (n + 2) s R1 := (hf.word (w := w) (Nat.le_refl n)).word (Nat.le_refl (n + 1))
   have e1 : R1.num (n + 1) = max 1 w := set_val _ hm
   have e0 : R1.num n = w := (set_num_ne _ _ (Nat.ne_of_lt (Nat.lt_succ_self n))).trans (set_val n hb)
   have hR1 : ∀ r, r < n → R1.num r = R.num r := fun r hr => (set_num_ne _ _ (fresh_ne hr (Nat.le_succ n))).trans
     (set_num_ne R w (Nat.ne_of_lt hr))
   -- the registers after either outcome
   have hfa : ∀ (us : Option (List Nat)) (st : Bool), (∀ l, us = some l → ∀ w ∈ l, w < wordBound) →
-      Fit vs (n + 5) s (((R1.setArr (n + 2) us).set (n + 3) (bit st)).set (n + 4) (bit (!st))) := by
+      Fit num vs (n + 5) s (((R1.setArr (n + 2) us).set (n + 3) (bit st)).set (n + 4) (bit (!st))) := by
     intro us st hu
-    have h1 : Fit vs (n + 3) s (R1.setArr (n + 2) us) :=
+    have h1 : Fit num vs (n + 3) s (R1.setArr (n + 2) us) :=
       ⟨hf1.hold.same fun v hv c hc => ⟨fun _ => rfl, fun _ => if_neg (Nat.ne_of_lt (hf1.below v hv c hc))⟩,
-        arr_words hf1.words hu, hf1.below.mono (Nat.le_succ _), hf1.apart⟩
+        arr_words hf1.words hu, hf1.below.mono (Nat.le_succ _), hf1.apart,
+        hf1.keys.setArr (fun hl => absurd (hf1.low _ hl) (Nat.lt_irrefl _)) _,
+        fun l hl => Nat.lt_succ_of_lt (hf1.low l hl)⟩
     exact (h1.word (Nat.le_refl _)).word (Nat.le_refl _)
-  have hk : ∀ us (st : Bool) r, r < n + 3 → (((R1.setArr (n + 2) us).set (n + 3) (bit st)).set (n + 4) (bit (!st))).num r =
-      R1.num r := fun us st r hr => (set_num_ne _ _ (fresh_ne hr (Nat.le_succ _))).trans (set_num_ne _ _ (Nat.ne_of_lt hr))
+  have hk : ∀ us (st : Bool) r, r < n + 3 → (((R1.setArr (n + 2) us).set (n + 3) (bit st)).set (n + 4)
+    (bit (!st))).num r =
+      R1.num r := fun us st r hr => (set_num_ne _ _ (fresh_ne hr (Nat.le_succ _))).trans
+        (set_num_ne _ _ (Nat.ne_of_lt hr))
   have hlow := low_le num b vs (n + 5)
   -- granted
   have hg := hfa (some (List.replicate (max 1 w) 0)) true fun l hl x hx => by
     cases hl
     rw [List.eq_of_mem_replicate hx]
     exact word_pos
-  have hgc := hg.consFrom hf.below (x := a) (v := .arr (List.replicate w 0)) (o := .arr (n + 2) n) (m := (b.low num vs (n + 5)).2)
+  have hgc := hg.consFrom hf.below hf.low (x := a) (v := .arr (List.replicate w 0)) (o := .arr (n + 2) n)
+    (m := (b.low num vs (n + 5)).2)
     ⟨by rw [hk _ _ _ (Nat.lt_add_of_pos_right (Nat.succ_pos 2)), e0, List.length_replicate],
       List.replicate (max 1 w - w) 0, by
         rw [← List.replicate_add, Nat.add_sub_cancel' (Nat.le_max_right 1 w)]
         exact setArr_arr _ _ _⟩ hlow fun c hc => by
       rcases List.mem_cons.mp hc with rfl | hc
-      · exact ⟨Nat.le_add_right n 2, Nat.lt_of_lt_of_le (Nat.add_lt_add_left (Nat.lt_add_left 2 (Nat.lt_succ_self 2)) n) hlow⟩
+      · exact ⟨Nat.le_add_right n 2, Nat.lt_of_lt_of_le (Nat.add_lt_add_left (Nat.lt_add_left 2 (Nat.lt_succ_self 2))
+        n) hlow⟩
       · rw [List.mem_singleton.mp hc]
         exact ⟨Nat.le_refl n, Nat.lt_of_lt_of_le (Nat.lt_add_of_pos_right (Nat.succ_pos 4)) hlow⟩
   have hr := hfa none false fun l hl => by cases hl
-  have bk := ((ih _ _ _ _ hgc fun tr h => hs _ (.granted hw h)).mono (J' := After vs n R) fun s' S h =>
+  have bk := ((ih _ _ _ _ hgc fun tr h => hs _ (.granted hw h)).mono (J' := After num vs n R) fun s' S h =>
     h.tail (Nat.le_trans (Nat.le_add_right n 5) hlow) (fun c hc => by
       rcases List.mem_cons.mp hc with rfl | hc
       · exact Nat.le_add_right n 2
       · exact Nat.le_of_eq (congrArg Prod.snd (List.mem_singleton.mp hc)).symm) fun r hr _ =>
         (hk _ _ r (Nat.lt_of_lt_of_le hr (Nat.le_add_right n 3))).trans (hR1 r hr))
-  have bh := (ihb _ _ _ _ hr fun tr h => hs _ (.refused hw h trivial)).never (J' := After vs n R) hnf
+  have bh := (ihb _ _ _ _ hr fun tr h => hs _ (.refused hw h trivial)).never (J' := After num vs n R) hnf
     fun S => Lines S (k.low num ((a, .arr (n + 2) n) :: vs) (b.low num vs (n + 5)).2).1
   refine ((bk.pre (.room (max 1 w) true)).or (bh.pre (.room (max 1 w) false))).congr
     (fun tr o => run_alloc hw hnf) fun tr o => ?_

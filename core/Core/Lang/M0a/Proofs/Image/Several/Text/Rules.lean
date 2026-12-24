@@ -81,13 +81,15 @@ theorem Next.take (h1 : img.code p.at_ = some (.movRI d v)) (h4 : img.ann p.at_ 
 theorem Next.leave (h1 : img.code p.at_ = some (.xchg o d)) (h2 : p.addr o = 8 * m) (h3 : p.reg d = 0)
     (h4 : img.ann p.at_ = some (.release l)) (h5 : p.stand l = .holds m n)
     (h0 : ∀ b, W.keeps l b → p.own b)
-    (h : ∀ v val, v < 2 ^ 64 → (∀ b, p.own b → ¬ W.keeps l b → val b = p.val b) → Into P k { p with
+    (h : ∀ v val, v < 2 ^ 64 → (∀ b, InWord n b → ¬ p.own b) → (∀ b, p.own b → ¬ W.keeps l b → val b = p.val b) →
+      Into P k { p with
       at_ := p.at_ + 1, reg := put p.reg d v, own := fun b => InWord n b ∨ ¬ W.keeps l b ∧ p.own b, val := val,
       stand := Function.update p.stand l .out, clean := True }) : Next img os hw W P k p := fun σ hσ => by
   refine (.leave (l := l) (m := m) (p := n) (o := o) (d := d) (by rw [hσ.rip]; exact h1) (hσ.addr.trans h2)
     (by rw [hσ.reg]; exact h3) (by rw [hσ.rip]; exact h4) (by rw [hσ.stand]; exact h5)
-    (fun b hb => (hσ.own b).mpr (h0 b hb)) fun v val hlt hv =>
-      h v val hlt (fun b hb hk => (hv b ((hσ.own b).mpr hb) hk).trans (hσ.val b hb)) _ ?_)
+    (fun b hb => (hσ.own b).mpr (h0 b hb)) fun v val hlt hn hv =>
+      h v val hlt (fun b hb h6 => hn b hb ((hσ.own b).mpr h6))
+        (fun b hb hk => (hv b ((hσ.own b).mpr hb) hk).trans (hσ.val b hb)) _ ?_)
   refine ⟨congrArg (· + 1) hσ.rip, hσ.buf, ?_, hσ.flags, fun b => or_congr_right (and_congr_right fun _ => hσ.own b),
     fun b hb => mask_in (P := fun b => InWord n b ∨ ¬ W.keeps l b ∧ σ.own b)
       (hb.imp_right fun h => ⟨h.1, (hσ.own b).mpr h.2⟩), ?_, id, hσ.alone, hσ.deal⟩
@@ -125,6 +127,13 @@ theorem quiet_none : Quiet none := nofun
 theorem quiet_at (h : img.ann a = none) : Quiet (img.ann a) := h ▸ quiet_none
 
 theorem word_lt (v : Nat) : word v < 2 ^ 64 := Nat.mod_lt _ (Nat.two_pow_pos 64)
+
+theorem put_small {r : GReg → Nat} {d : GReg} {v : Nat} (h : ∀ g, r g < 2 ^ 64) : ∀ g, put r d v g < 2 ^ 64 := fun g =>
+    by
+  rw [put]
+  split
+  · exact word_lt _
+  · exact h g
 
 /-- A small number is below a large power of two. -/
 theorem small_pow {n e : Nat} (h : n < 2 ^ 8) (he : 8 ≤ e) : n < 2 ^ e :=

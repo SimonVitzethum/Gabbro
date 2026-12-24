@@ -45,7 +45,7 @@ def Fit1 (Q : Nat → Role → Prop) (o : Owed) : Atom → Owed → Prop
   | .more x _, o' => o = .no ∧ o' = .no ∧ match x with
     | .spawn s c _ => Q s .num ∧ Q c .num
     | .join c => Q c .num
-    | .mark _ | .require _ => True
+    | .mark _ | .require _ | .lock _ _ | .unlock _ => True
     | _ => False
   | .payload x m, o' => o = .no ∧ o' = .no ∧ Q x .num ∧ Q m .msg ∨
     o = .waits m ∧ o' = .reads m x ∧ x ≠ m ∧ Q x .loose ∧ Q m .loose
@@ -76,7 +76,7 @@ theorem Fit1.mono {N : Nat} {o o' : Owed} {a : Atom} (hq : ∀ r, r < N → ∀ 
     | spawn s c d =>
       exact ⟨hw _ List.mem_cons_self _ nofun h.1, hr _ List.mem_cons_self _ nofun h.2⟩
     | join c => exact hr _ List.mem_cons_self _ nofun h
-    | mark | require => trivial
+    | mark | require | lock | unlock => trivial
     | _ => exact h.elim
   | load =>
     exact ⟨h.1, h.2.1, hw _ List.mem_cons_self _ nofun h.2.2.1,

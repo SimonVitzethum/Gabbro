@@ -22,7 +22,8 @@ def Val.At (R : Regs) : Val → Home → Prop
   | .arr ws, .arr a n => R.num n = ws.length ∧ ∃ rest, R.arr a = some (ws ++ rest)
   | .ans q, .ans r => R.num r = q
   | .ctx c, .ctx r => R.num r = c
-  | .gone, _ => True
+  | .cell l, .cell k => l = k
+  | .gone, .arr .. | .gone, .ans _ | .gone, .ctx _ => True
   | _, _ => False
 
 /-- The registers hold the values of all variables. -/

@@ -26,6 +26,10 @@ def Instr.names : Instr → Option Effect
   | .spawn .. => some .spawn
   | .join _ => some .join
   | .preempt _ => some .preempt
+  | .lock .. => some .lock
+  | .unlock _ => some .unlock
+  | .share .. => some .share
+  | .grant .. => some .grant
   | _ => none
 
 /-- The instruction lines among `ls` with their numbers, the first line being line `j`. -/
@@ -181,7 +185,9 @@ theorem lineSites_form (l : KLine) : lineSites l.text = match l with
       | [] => []) = _
     rw [splitChars_words (alnum_atom a)]
     cases a
-    case more x on => rcases Extra.on_cases on with ⟨_, _, _, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> rfl
+    case more x on => rcases Extra.on_cases on with ⟨_, _, _, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, rfl⟩
+      | ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, _, _, _, rfl⟩ <;>
+        rfl
     all_goals rfl
   | _ => rfl
 

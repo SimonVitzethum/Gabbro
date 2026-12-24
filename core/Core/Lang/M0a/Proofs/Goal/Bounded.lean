@@ -1,6 +1,6 @@
 module
 
-public import Core.Lang.M0a.Proofs.Goal.Words
+public import Core.Lang.M0a.Proofs.Front.Words
 public import Core.Lang.M0a.Proofs.Decls.Image
 
 /-

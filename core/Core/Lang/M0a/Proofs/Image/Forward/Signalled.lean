@@ -129,7 +129,7 @@ theorem signalled_erfuellbar : ∃ (os : S.Os) (hw : S.SHw) (tr : S.STrace) (i :
   have W : Willing (treeImg waiting) (S.refusingOs waitingContract) := willing _ fun _ => rfl
   have hf : Fine (Sound none 0) (fun _ => True) Regs.zero waiting :=
     awaits_fine (Nat.le_of_ble_eq_true rfl) (Nat.le_of_ble_eq_true rfl) fun S hS =>
-      fine_atom ⟨id, fun a => congrFun hS.1 a, fun _ => trivial⟩ fun _ _ hd => by cases hd
+      fine_atom ⟨id, congrFun hS.1, fun _ => trivial⟩ fun _ _ hd => by cases hd
   have ht : By waitingRole .no waiting :=
     awaits_by rfl rfl rfl rfl rfl rfl rfl rfl rfl ⟨.no, ⟨rfl, rfl⟩, rfl⟩
   have hl : Slack waiting waitingRole := awaits_slack

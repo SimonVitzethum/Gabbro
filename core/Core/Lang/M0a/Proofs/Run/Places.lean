@@ -10,7 +10,7 @@ public import Core.Lang.M0a.Proofs.Run.Once
 
 namespace Gabbro.Core.Lang.M0a
 
-variable {num : Name → Nat} {s : Vals} {b : Body} {tr : List Exchange} {o : Outcome}
+variable {num : Numbers} {s : Vals} {b : Body} {tr : List Exchange} {o : Outcome}
 
 theorem asksOf_append (t tr : List Exchange) : asksOf (t ++ tr) = asksOf t ++ asksOf tr := List.filterMap_append
 
@@ -32,13 +32,31 @@ theorem onceOf_missed (q : Nat) : ∀ n, onceOf (missed q n) = []
   | 0 => rfl
   | n + 1 => onceOf_missed q n
 
+theorem onceOf_ends {t : List Exchange} (h : ∀ x ∈ t, x.OfEnd) : onceOf t = [] :=
+  ends_ind (P := fun t => onceOf t = []) rfl (fun x t hx ih => by cases x <;> first | exact ih | exact hx.elim) h
+
+theorem onceOf_began (c : Nat) (ok : Bool) : onceOf (num.began c ok) = if ok then [.start c true] else [] := by
+  have hands : ∀ ls : List Nat, onceOf (ls.map (Exchange.hand · c)) = [] := fun ls => by
+    induction ls with
+    | nil => rfl
+    | cons l ls ih => exact ih
+  unfold Numbers.began
+  split
+  · cases ok <;> rfl
+  · cases ok with
+    | false => rfl
+    | true =>
+      show Exchange.start c true :: onceOf (_ ++ _) = _
+      rw [onceOf_append, if_pos rfl, hands]
+      rfl
+
 /-- What a statement of a thin form does itself of that kind. -/
-def Form.once (num : Name → Nat) : Form → List Name → List Exchange
+def Form.once (num : Numbers) : Form → List Name → List Exchange
   | .start, [j, _] => [.start (num j) true]
   | _, _ => []
 
 /-- The places of a block for them, in its order. -/
-def Body.once (num : Name → Nat) : Body → List Exchange
+def Body.once (num : Numbers) : Body → List Exchange
   | .done | .ret => []
   | .letNum _ _ _ _ k | .setNum _ _ k | .letLoad _ _ _ _ k | .setLoad _ _ _ k | .store _ _ _ k | .free _ k
   | .assert _ k | .send _ _ k => k.once num
@@ -83,7 +101,9 @@ theorem once_of_run (h : Run num s b tr o) : ∀ {i : Bool}, b.placesOk i = true
     rw [onceOf_append]
     exact h.append h'
   induction h with
-  | cut | wrong | done | ret | askSent => exact fun _ => List.nil_sublist _
+  | cut | wrong | done | askSent | startHeld | lockWrong => exact fun _ => List.nil_sublist _
+  | ret => exact fun _ => by rw [onceOf_ends (closing_end (List.prefix_refl _))]; exact List.nil_sublist _
+  | retCut _ _ hp => exact fun _ => by rw [onceOf_ends (closing_end hp)]; exact List.nil_sublist _
   | looking => exact fun _ => by rw [onceOf_missed]; exact List.nil_sublist _
   | letNum _ _ ih | letLoad _ _ _ _ ih | assert _ _ ih | send _ _ ih | setNum _ _ _ ih | setLoad _ _ _ _ _ ih
   | store _ _ _ _ _ ih | free _ _ ih => exact fun hp => ih hp
@@ -138,9 +158,28 @@ theorem once_of_run (h : Run num s b tr o) : ∀ {i : Bool}, b.placesOk i = true
   | loopStop _ _ _ _ _ ih | loopWrong _ _ _ _ _ ih => exact fun hp => left (ih (Bool.and_eq_true_iff.mp hp).1)
   | started _ ih =>
     intro i hp
+    rw [onceOf_append, onceOf_began]
     exact (right (ih (Bool.and_eq_true_iff.mp hp).2)).cons₂ _
+  | @startCut _ _ j _ _ _ _ _ ok _ h =>
+    intro i hp
+    refine left (left (left ((h.sublist.filter _).trans ?_)))
+    show (onceOf _).Sublist _
+    rw [onceOf_began]
+    cases ok with
+    | true => exact .refl _
+    | false => exact List.nil_sublist _
   | startRefused _ _ ih | startRefusedOn _ ih =>
-    exact fun hp => left (right (ih (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp hp).1).2))
+    intro i hp
+    rw [onceOf_append, onceOf_began]
+    exact left (right (ih (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp hp).1).2))
+  | @locked _ _ _ _ x _ _ _ _ _ _ v _ _ tr' _ _ _ _ _ ih1 ih2 =>
+    intro i hp
+    obtain ⟨hp, hk⟩ := Bool.and_eq_true_iff.mp hp
+    exact both (t' := .unlock (num x) (some v) :: tr')
+      (left (ih1 (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp hp).1).2)) (ih2 hk)
+  | lockedStop _ _ _ ih | lockedCut _ _ ih =>
+    exact fun hp => left (left (ih (Bool.and_eq_true_iff.mp
+      (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp hp).1).1).2))
   | waited _ _ ih => exact fun hp => right (ih (Bool.and_eq_true_iff.mp hp).2)
 
 theorem asksOf_once : ∀ tr : List Exchange, asksOf (onceOf tr) = asksOf tr

@@ -15,7 +15,7 @@ open Gabbro.Core.Ref
 variable {decl : Decl} {hw : Hw} {ρ : Nat → Reg} {t : Reg} {W : List Nat} {R : Regs} {u v : CSys} {s : State}
   {me : Ctx} {mo : Crowd}
 
-theorem Mine.live {b : Loc} {x : Ref.Cell} (h : Mine s b x me) : x.state ≠ .freed := live_ne h.2.1
+theorem Mine.live {b : Loc} {x : Ref.Cell} {me : Owner} (h : Mine s b x me) : x.state ≠ .freed := live_ne h.2.1
 
 /-- The words of a living array lie below the end of the address space. -/
 theorem Filled.addr {pw : Nat} {b i : Nat} {ws : List Nat} (hw : World decl pw s mo) (h : Filled s b ws me)
@@ -24,9 +24,10 @@ theorem Filled.addr {pw : Nat} {b i : Nat} {ws : List Nat} (hw : World decl pw s
   exact Nat.mod_eq_of_lt (Nat.lt_of_lt_of_le (Nat.add_lt_add_left (h2 ▸ hi) b) (hw.inside b x h1.1 h1.live))
 
 theorem Filled.set {b i v : Nat} {ws : List Nat} (h : Filled s b ws me) {t : State} (h1 : t.cells = s.cells)
-    (h2 : t.creator = s.creator) (h3 : t.word = upd s.word (b + i) v) : Filled t b (ws.set i v) me := by
+    (h2 : t.creator = s.creator) (h3 : t.word = upd s.word (b + i) v)
+    (h9 : t.locks = s.locks := by rfl) : Filled t b (ws.set i v) me := by
   obtain ⟨x, h4, h5, h6⟩ := h
-  refine ⟨x, by rw [Mine, h1, h2]; exact h4, by rw [List.length_set]; exact h5, fun j w hj => ?_⟩
+  refine ⟨x, (mine_same h1 h2 h9).mpr h4, by rw [List.length_set]; exact h5, fun j w hj => ?_⟩
   rw [h3, upd]
   rw [List.getElem?_set] at hj
   by_cases he : i = j
@@ -41,10 +42,11 @@ theorem Filled.set {b i v : Nat} {ws : List Nat} (h : Filled s b ws me) {t : Sta
 
 theorem Filled.other {pw : Nat} {b c i v : Nat} {ws ws' : List Nat} (hw : World decl pw s mo) (h : Filled s b ws me)
     (h' : Filled s c ws' me) (hn : c ≠ b) (hi : i < ws.length) {t : State} (h1 : t.cells = s.cells)
-    (h2 : t.creator = s.creator) (h3 : t.word = upd s.word (b + i) v) : Filled t c ws' me := by
+    (h2 : t.creator = s.creator) (h3 : t.word = upd s.word (b + i) v)
+    (h9 : t.locks = s.locks := by rfl) : Filled t c ws' me := by
   obtain ⟨x, h4, h5, _⟩ := h
   obtain ⟨y, h6, h7, h8⟩ := h'
-  refine ⟨y, by rw [Mine, h1, h2]; exact h6, h7, fun j w hj => ?_⟩
+  refine ⟨y, (mine_same h1 h2 h9).mpr h6, h7, fun j w hj => ?_⟩
   have hj' : j < y.size := h7 ▸ (List.getElem?_eq_some_iff.mp hj).1
   rw [← h5] at hi
   rw [h3, upd, if_neg fun he => ?_]
@@ -54,6 +56,14 @@ theorem Filled.other {pw : Nat} {b c i v : Nat} {ws ws' : List Nat} (hw : World 
         (Nat.le_trans h (Nat.le_trans (Nat.le_add_right b i) (Nat.le_of_eq he.symm))))
     · exact Nat.lt_irrefl _ (Nat.lt_of_lt_of_le (Nat.add_lt_add_left hi b)
         (Nat.le_trans h (Nat.le_trans (Nat.le_add_right c j) (Nat.le_of_eq he))))
+
+/-- The places after the end of a cell. -/
+theorem place_freed {d l b : Nat} {sh : Label} {cap : Cap} {y : Ref.Cell}
+    (h : LockPlace (Step.apply s (.free me cap d sh)) l b y) : b ≠ cap.loc ∧ LockPlace s l b y := by
+  by_cases hb : b = cap.loc
+  · obtain ⟨z, _, rfl⟩ := Option.map_eq_some_iff.mp ((if_pos hb).symm.trans h.1)
+    exact absurd h.2.1 nofun
+  · exact ⟨hb, (if_neg hb).symm.trans h.1, h.2⟩
 
 /-- The end of an array of the program. -/
 theorem free_world {pw d : Nat} {sh : Label} {cap : Cap} {x : Ref.Cell} (h : World decl pw s mo)
@@ -71,10 +81,12 @@ theorem free_world {pw d : Nat} {sh : Label} {cap : Cap} {x : Ref.Cell} (h : Wor
       exact absurd rfl hs
     · exact (hcell b hb).symm.trans hy
   have ht : ∀ b g, Theirs decl pw s b g → Theirs decl pw (Step.apply s (.free me cap d sh)) b g := fun b g hg => by
-    have hb : b ≠ cap.loc := fun hb => hm.not_theirs hc (hb ▸ hg)
+    have hb : b ≠ cap.loc := fun hb => hm.not_theirs h.main (ctx_out hc) (hb ▸ hg)
     obtain ⟨y, h1, h2⟩ := hg
     exact ⟨y, (hcell b hb).trans h1, h2⟩
-  refine ⟨⟨h.started, h.durable, ?_, ?_, ?_, ?_, h.words⟩, ?_⟩
+  refine ⟨⟨h.main, h.started, h.durable, ?_, ?_, ?_, ?_, h.words, h.guard,
+    fun l b e y z hy hz => h.single l b e y z (place_freed hy).2 (place_freed hz).2,
+    fun l b y hy => h.small l b y (place_freed hy).2⟩, ?_⟩
   · exact fun b e y z hy hz hys hzs => h.apart b e y z (hold b y hy hys) (hold e z hz hzs) hys hzs
   · exact fun b y hy hys => h.inside b y (hold b y hy hys) hys
   · intro e c he hx
@@ -83,7 +95,8 @@ theorem free_world {pw d : Nat} {sh : Label} {cap : Cap} {x : Ref.Cell} (h : Wor
     exact ht _ _ (h.held e c he hx)
   · intro e he ho
     replace he : e ∈ (match s.cells cap.loc with
-          | some cell => if cell.gen = cap.gen ∧ cell.state = CellState.live then s.staleEntries cap cell.size ++ s.devCache
+          | some cell => if cell.gen = cap.gen ∧ cell.state = CellState.live then s.staleEntries cap cell.size ++
+            s.devCache
             else s.devCache
           | none => s.devCache) := he
     have hs : e ∈ s.staleEntries cap x.size ∨ e ∈ s.devCache := by
@@ -101,7 +114,7 @@ theorem free_world {pw d : Nat} {sh : Label} {cap : Cap} {x : Ref.Cell} (h : Wor
         rw [Bool.and_eq_true, beq_iff_eq, beq_iff_eq] at h3
         have := h.held c z ho h2
         rw [h3.1] at this
-        exact (hm.not_theirs hc this).elim
+        exact (hm.not_theirs h.main (ctx_out hc) this).elim
       · cases h1
     · exact ht _ _ (h.cache e hs ho)
   · rintro b ws hb ⟨y, h1, h2, h3⟩
@@ -119,7 +132,7 @@ theorem free_grip {d : Nat} {sh : Label} {via c : Cap} (h : Grip s c me) (hn : c
 theorem alloc_grip {b n lb pu d : Nat} {kd : Kind} {ly : Nat → Option (Nat × Nat)} {ex : Bool} {sh : Label} {c : Cap}
     (h : Grip s c me) (hn : c.loc ≠ b) : Grip (Step.apply s (.alloc me b n lb kd pu d ly ex sh)) c me := by
   refine ⟨?_, h.write, fun x hx => h.gen x ⟨(if_neg hn).symm.trans hx.1, hx.2.1,
-    (if_neg fun he => hn he.1).symm.trans hx.2.2⟩⟩
+    (owner_new hn).symm.trans hx.2.2⟩⟩
   show c ∈ upd s.held me _ me
   rw [upd_self]
   exact List.mem_cons_of_mem _ h.held
@@ -146,15 +159,16 @@ theorem Carries.arrays {pw d : Nat} {rd : Bool} {a : Nat} {ws : Option (List Nat
     (h5 : ∀ l, ws = some l → Filled s ((v.ctl me).cap (ρ a)).loc l me)
     (h6 : ws ≠ none → ∀ b ∈ W, b ≠ a → ∀ l, R.arr b = some l → ((u.ctl me).cap (ρ b)).loc ≠ ((v.ctl me).cap (ρ a)).loc)
     (h7 : ∀ b ∈ W, b ≠ a → R.arr b ≠ none → Grip s ((u.ctl me).cap (ρ b)) me)
-    (h8 : ws ≠ none → Grip s ((v.ctl me).cap (ρ a)) me) :
-    Carries decl hw ρ W { R.setArr a ws with num := N } v me mo := by
+    (h8 : ws ≠ none → Grip s ((v.ctl me).cap (ρ a)) me) {K : Nat → Bool}
+    (hl : mo = .many → Latched ρ W { R.setArr a ws with key := K } s (v.ctl me).cap me) :
+    Carries decl hw ρ W { R.setArr a ws with num := N, key := K } v me mo := by
   subst hp
   obtain ⟨h9, h10⟩ := tick_world (d := d) (rd := rd) hw'
   rw [← hv] at h9 h10
   have hself : (R.setArr a ws).arr a = ws := if_pos rfl
   have hne : ∀ b, b ≠ a → (R.setArr a ws).arr b = R.arr b := fun b hb => if_neg hb
   refine ⟨h9, by rw [hv]; exact (congrFun he me).trans hu.ended, h2, hN,
-    by rw [h1]; exact hu.msg, ?_, ?_, ?_⟩
+    by rw [h1]; exact hu.msg, ?_, ?_, ?_, fun hm => ?_⟩
   · intro b hb l hl
     by_cases hba : b = a
     · rw [hba] at hl ⊢
@@ -187,12 +201,22 @@ theorem Carries.arrays {pw d : Nat} {rd : Bool} {a : Nat} {ws : Option (List Nat
       exact h8 fun h => hr (hself.trans h)
     · rw [h3 b hb hba]
       exact h7 b hb hba fun h => hr ((hne b hba).trans h)
+  · refine (hl hm).firm (Firm.of_tick hv) h10 ((congrFun he me).trans hu.ended) rfl fun b hb hr => ?_
+    obtain ⟨l, hl⟩ := Option.ne_none_iff_exists'.mp hr
+    by_cases hba : b = a
+    · rw [hba] at hl ⊢
+      obtain ⟨x, hx, _⟩ := h5 l (hself.symm.trans hl)
+      exact ⟨x, hx⟩
+    · rw [h3 b hb hba]
+      obtain ⟨x, hx, _⟩ := h4 b hb hba l ((hne b hba).symm.trans hl)
+      exact ⟨x, hx⟩
 
 /-- A new array of the program, all of its words zero. -/
 theorem alloc_filled {b n lb pu d : Nat} {kd : Kind} {ly : Nat → Option (Nat × Nat)} {ex : Bool} {sh : Label}
-    (h : s.durRegion = none) : Filled (Step.apply s (.alloc me b n lb kd pu d ly ex sh)) b (List.replicate n 0) me := by
+    (h : s.durRegion = none) (hp : Grants s me pu) : Filled (Step.apply s (.alloc me b n lb kd pu d ly ex sh))
+      b (List.replicate n 0) me := by
   have hk : s.keeps me b n lb kd ex = false := by rw [State.keeps, h]
-  refine ⟨_, ⟨if_pos rfl, rfl, if_pos ⟨rfl, rfl⟩⟩, List.length_replicate.symm, fun i w hi => ?_⟩
+  refine ⟨_, ⟨if_pos rfl, rfl, owner_got hp (if_pos rfl)⟩, List.length_replicate.symm, fun i w hi => ?_⟩
   obtain ⟨h1, h2⟩ := List.getElem?_eq_some_iff.mp hi
   rw [List.length_replicate] at h1
   rw [List.getElem_replicate] at h2

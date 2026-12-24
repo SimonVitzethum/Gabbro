@@ -37,14 +37,29 @@ def Prog.contexts (p : Prog) : List Ctx := 0 :: (List.range p.crew.length).map (
 /-- The body a context runs. -/
 def Prog.bodyOf (p : Prog) (c : Ctx) : Body := if c = 0 then p.main else (p.crew[c - p.firstStarted]?).getD .done
 
+theorem Prog.Lockless.body (hl : p.Lockless) (c : Ctx) : (p.bodyOf c).NoLock p.number := by
+  refine ⟨?_, p.number_bare hl.locks⟩
+  unfold Prog.bodyOf
+  split
+  · exact hl.entry
+  · cases h : p.crew[c - p.firstStarted]? with
+    | none => rfl
+    | some b => exact hl.crew b (List.mem_of_getElem? h)
+
 /-- The code of a context. -/
 def Prog.codeOf (p : Prog) (c : Ctx) : KCode := if c = 0 then p.code else p.crewCode (p.bodyOf c)
 
 /-- The words a context may take. -/
 def Prog.roomAt (p : Prog) (c : Ctx) : Nat := if c = 0 then p.memory - p.crewRoom else p.roomOf (p.bodyOf c)
 
+/-- The locks whose places a context has, with their numbers. -/
+def Prog.heldAt (p : Prog) (c : Ctx) : List (LockDecl × Nat) := if c = 0 then p.latches else p.heldBy (p.bodyOf c)
+
+/-- The numbers of the names of a program, as a context needs them. -/
+def Prog.numberAt (p : Prog) (c : Ctx) : Numbers := if c = 0 then p.number else p.crewNumber (p.bodyOf c)
+
 /-- The declarations as the statements of a context need them. -/
-def Prog.declsAt (p : Prog) (c : Ctx) : Decls := p.declsOf (p.roomAt c)
+def Prog.declsAt (p : Prog) (c : Ctx) : Decls := p.declsOf (p.heldAt c) (p.roomAt c)
 
 theorem Prog.mem_contexts {c : Ctx} :
     c ∈ p.contexts ↔ c = 0 ∨ ∃ i b, p.crew[i]? = some b ∧ c = p.firstStarted + i := by
@@ -70,12 +85,24 @@ theorem Prog.codeOf_started {i : Nat} {b : Body} (h : p.crew[i]? = some b) :
   rw [Prog.codeOf, if_neg (p.started_ne i), p.bodyOf_started h]
 
 theorem Prog.declsAt_zero (p : Prog) : p.declsAt 0 = p.decls := by
-  rw [Prog.declsAt, Prog.roomAt, if_pos rfl]
+  rw [Prog.declsAt, Prog.roomAt, Prog.heldAt, if_pos rfl, if_pos rfl]
   rfl
 
 theorem Prog.declsAt_started {i : Nat} {b : Body} (h : p.crew[i]? = some b) :
-    p.declsAt (p.firstStarted + i) = p.declsOf (p.roomOf b) := by
-  rw [Prog.declsAt, Prog.roomAt, if_neg (p.started_ne i), p.bodyOf_started h]
+    p.declsAt (p.firstStarted + i) = p.declsOf (p.heldBy b) (p.roomOf b) := by
+  rw [Prog.declsAt, Prog.roomAt, Prog.heldAt, if_neg (p.started_ne i), if_neg (p.started_ne i), p.bodyOf_started h]
+
+theorem Prog.numberAt_zero (p : Prog) : p.numberAt 0 = p.number := if_pos rfl
+
+theorem Prog.numberAt_started {i : Nat} {b : Body} (h : p.crew[i]? = some b) :
+    p.numberAt (p.firstStarted + i) = p.crewNumber b := by
+  rw [Prog.numberAt, if_neg (p.started_ne i), p.bodyOf_started h]
+
+theorem Prog.numberAt_none (h : p.locks = []) (c : Ctx) : p.numberAt c = p.number := by
+  rw [Prog.numberAt]
+  split
+  · rfl
+  · exact p.crewNumber_none h _
 
 theorem sum_add {α : Type} (f g : α → Nat) : ∀ l : List α, (l.map fun a =>
     f a + g a).sum = (l.map f).sum + (l.map g).sum
@@ -156,15 +183,49 @@ theorem Prog.preface_order (p : Prog) (c : Ctx) : ∀ x ∈ p.preface c, x.OfOrd
     obtain ⟨_, _, rfl⟩ := List.mem_map.mp h
     trivial
 
-/-- The code of a context: lines for the order alone, then the lines of its body. -/
-theorem Prog.codeOf_eq (p : Prog) (c : Ctx) : ∃ a : KCode, (a.Points ∧ a.said = p.preface c) ∧
-    p.codeOf c = a.app (p.linesOf (p.bodyOf c)) := by
+/-- The first lines of a context. -/
+def Prog.leadOf (p : Prog) (c : Ctx) : KCode := if c = 0 then p.mainLead else p.crewLead (p.bodyOf c)
+
+/-- A program without a lock begins with its entry. -/
+theorem Prog.runs_none (h : p.locks = []) {num : Numbers} {tr : List Exchange} {o : Outcome} : p.Runs num tr o ↔
+    (o = .cut [] ∧ tr <+: p.opening) ∨ ∃ tr', tr = p.opening ++ tr' ∧ Run num [] p.main tr' o := by
+  refine or_congr Iff.rfl (exists_congr fun t => and_congr Iff.rfl ?_)
+  rw [Prog.Begun, p.places_none h]
+  constructor
+  · rintro (⟨h, h'⟩ | ⟨_, _, rfl, h, h'⟩)
+    · cases h'
+      exact h.elim
+    · cases h
+      exact h'
+  · exact fun h => .inr ⟨[], t, rfl, .over [], h⟩
+
+/-- The code of a context: its first lines, then the lines of its body. -/
+theorem Prog.codeOf_eq (p : Prog) (c : Ctx) :
+    p.codeOf c = (p.leadOf c).app (p.linesOf (p.numberAt c) (p.bodyOf c)) := by
   by_cases hc : c = 0
   · subst hc
-    rw [p.codeOf_zero, p.bodyOf_zero, Prog.preface, if_pos rfl]
-    exact openLines_eq _ _ _ _ p.statics_on
-  · rw [Prog.codeOf, if_neg hc, Prog.preface, if_neg hc]
-    exact requireAll_eq _ _ p.points_on
+    rw [p.codeOf_zero, p.bodyOf_zero, p.numberAt_zero, Prog.leadOf, if_pos rfl, p.code_lead]
+  · rw [Prog.codeOf, if_neg hc, Prog.leadOf, if_neg hc, Prog.numberAt, if_neg hc, p.crewCode_lead]
+
+/-- In a program without a lock the first lines of a context are for the order alone. -/
+theorem Prog.lead_points (h : p.locks = []) (c : Ctx) : (p.leadOf c).Points ∧ (p.leadOf c).said = p.preface c := by
+  rw [Prog.leadOf, Prog.preface]
+  split
+  · obtain ⟨a, ha, he⟩ := openLines_eq p.point .done 1 p.statics p.statics_on
+    rw [KCode.app_done] at he
+    rw [Prog.mainLead, p.places_none h, show placeAll _ [] [] KCode.done = .done from rfl, he]
+    exact ha
+  · obtain ⟨a, ha, he⟩ := requireAll_eq .done ((List.range p.statics.length).map (· + 1)) p.points_on
+    rw [KCode.app_done] at he
+    rw [Prog.crewLead, p.gifts_none h]
+    show (requireAll _ _).Points ∧ (requireAll _ _).said = _
+    rw [he]
+    exact ha
+
+/-- The code of a context of a program without a lock. -/
+theorem Prog.codeOf_none (h : p.locks = []) (c : Ctx) : ∃ a : KCode, (a.Points ∧ a.said = p.preface c) ∧
+    p.codeOf c = a.app (p.linesOf p.number (p.bodyOf c)) :=
+  ⟨_, p.lead_points h c, by rw [p.codeOf_eq, p.numberAt_none h]⟩
 
 /-- The trees of the list, one after the other. -/
 def chain (ks : List KCode) : KCode := ks.foldr KCode.app .done

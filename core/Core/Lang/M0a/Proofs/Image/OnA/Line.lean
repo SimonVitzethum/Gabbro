@@ -31,10 +31,17 @@ theorem line_run {r : Nat → Option Step} {l : Ctl} (hc : Calm decl hw) (hn : N
     (hpl : s.Plain := by exact trivial) :
     Comes code decl hw ρ t W D a ds ⟨S, B', L', k, K, false⟩ (A.after ev) := by
   obtain ⟨hi, hr, hl⟩ := h.lies.atom
-  obtain ⟨d, _, _, _, rd, b, h5, h6, h7, h8⟩ := act_run hc h.carries.world h.carries.ended hi h1
+  have hnw : ∀ d, ¬ Waits (r d) := fun d hx => by
+    have h9 := h1 d []
+    generalize r d = q at h9 hx
+    generalize (a.ctl 0).atJoin code = m at h9
+    cases s with
+    | more x on => exact hpl.elim
+    | _ => cases h9 <;> exact hx
+  obtain ⟨d, _, _, _, rd, b, h5, h6, h7, h8⟩ := act_run hc h.carries.world h.carries.ended hi h1 hnw
   rw [h2] at h6
   have hstop : s ≠ .stop := fun h => by rw [h] at hd; cases hd
-  rcases did hc hn hstop hr h.carries h6 (hf := .off hpl) with ⟨S', h9, h10, h11⟩ | h9
+  rcases did hc hn hstop hr h.carries h6 (hf := .off hpl) (hb0 := fun h => absurd hpl h) with ⟨S', h9, h10, h11⟩ | h9
   · rw [← does_det hd h9] at h10
     exact ⟨_, b, h5, voice_act (h3 d), (h4 d rd b h7 h8 h10 (by rw [h11]; exact hl)).stands rfl⟩
   · exact absurd h9 (does_sound hd)
@@ -66,7 +73,8 @@ theorem hear_run {q w : Nat} (hc : Calm decl hw) (hn : Names ρ t W) (h : On cod
   obtain ⟨h1, h2, h3⟩ := outside_world hu hc ho nofun nofun
   obtain ⟨h4, h5⟩ := h.past.recv ⟨q, decl.qlabel q, w⟩
   exact ⟨_, .cons _ hs (.refl _), ⟨h.carries.near hn (D := fun _ => False) ⟨h1, congrFun h3 0, h2,
-    outside_firm hc ho nofun nofun, rfl, rfl, fun _ _ => rfl⟩ fun _ => False.elim, h4, h.rooms, h.base, h.dom, h.lies⟩,
+    outside_firm hu hc ho nofun nofun, rfl, rfl, fun _ _ => rfl⟩ fun _ => False.elim, h4, h.rooms, h.base, h.dom,
+      h.lies⟩,
     congrArg (Option.map Msg.payload) h5⟩
 
 /-- A look for an answer. -/

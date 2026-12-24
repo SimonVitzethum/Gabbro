@@ -1,5 +1,6 @@
 module
 
+public import Core.Lang.M0a.Proofs.Front.Fed
 public import Core.Lang.M0a.Proofs.Crew.Order
 public import Core.Lang.M0a.Proofs.A.Begin
 public import Core.Lang.M0a.Proofs.A.Done
@@ -31,9 +32,18 @@ structure Alive (p : Prog) (hw : Hw) (u : CSys) : Prop where
     Goes (elaborateText p.text) (Decl.ofText p.text) hw n w tr u ∧ u.ref.askedBy = (asksOf tr).map (0, ·)
   tidy : Tidy (Decl.ofText p.text).outside u.ref
   dom : u.ref.dom = domainsOfText p.text
+  free : Unlocked u.ref
   blank : Blank (elaborateText p.text) (u.ctl 0)
 
 variable {p : Prog} {hw : Hw} {u v : CSys}
+
+/-- What the lines of a text of one context need of the crowd. -/
+theorem Atom.Fit.form {decl : Decl} {me : Ctx} {S : Regs} {ρ : Nat → Reg} {a : Atom} (h : InstrForm (a.instr ρ)) :
+    a.Fit decl .alone me S := by
+  cases a with
+  | more x on => exact (Extra.not_form on ρ h).elim
+  | allocS | free => exact nofun
+  | _ => trivial
 
 section alive
 
@@ -67,20 +77,20 @@ theorem Alive.acts (h : Alive p hw u) {i : Instr} {r : Step} {l : Ctl} {d : Nat}
     cases h4
     cases silent_none h5 hx
   · have hnew := h1.new (wordReg p.text)
-    obtain ⟨h6, h7⟩ := hp.spotEntry hnew h4
+    obtain ⟨h6, h7⟩ := hp.spotEntry hp.no_locks hnew h4
     have hs := h.blank.seen_ hp.writesFirst hi
     rw [hi] at h5
     cases h5
     have cut : ∀ {ev T}, a.Does S ev T → Lines (p.found w) p.code (tr ++ ev) .cut := fun hd => h4.cut hd
-    refine did_mild (hp.calm hw') h4.regs h3 h6 h7 h.tidy hs (fun z x c ha => ?_) (fun z ha => ?_)
-      (fun _ _ _ _ he => (by subst he; exact (hp.instrForm hi).elim))
-      (fun _ _ he => (by subst he; exact (hp.instrForm hi).elim)) (hp.calm hw').main
+    refine did_mild (hp.calm hw') h4.regs h3 h6 h7 h.tidy hs (.form (hp.instrForm hi)) (.inr h.free)
+      ?_ (hp.calm hw').main
       ((h.world hp hw').started 0) hx
-    · subst ha
+    cases a with
+    | send z x c =>
       refine (hp.usesEntry hnew (cut (.send (Decidable.not_not.mp h6)))).1 c ?_
       rw [sentTo_append]
       exact List.mem_append_right _ (.head _)
-    · subst ha
+    | ask z =>
       obtain ⟨_, h8, h9⟩ := hp.usesEntry hnew (cut .ask)
       rw [asksOf_append] at h8 h9
       refine ⟨h8 _ (List.mem_append_right _ (.head _)), fun hm => ?_⟩
@@ -88,6 +98,12 @@ theorem Alive.acts (h : Alive p hw u) {i : Instr} {r : Step} {l : Ctl} {d : Nat}
       obtain ⟨q, hq, h10⟩ := List.mem_map.mp hm
       cases h10
       exact (List.nodup_append.mp h9).2.2 _ hq _ (.head _) rfl
+    | stop =>
+      refine ⟨fun l r => by rw [h.free.1]; exact nofun, h.free.2.1 0, fun _ => h.free.2.2, fun cap hc => ?_⟩
+      obtain ⟨_, _, _, h8⟩ := h.tidy.known 0 cap hc
+      exact h8.elim .inl fun h8 => h8.symm
+    | more x on => exact (Extra.not_form on _ (hp.instrForm hi)).elim
+    | _ => trivial
 
 /-- Every step from such a state leads to one, and emits only steps of the stage. -/
 theorem Alive.step (h : Alive p hw u) {e : Option CEv}
@@ -111,9 +127,11 @@ theorem Alive.step (h : Alive p hw u) {e : Option CEv}
   -- an event that emits one step
   have one : ∀ {r : Step}, CEv.emit e = [r] → v.ref = r.apply u.ref →
       Mild (Decl.ofText p.text).outside p.linkNumbers p.questionNumbers u.ref r → Blank (elaborateText p.text) (v.ctl
-      0) →
-      Alive p hw v ∧ Emits (Decl.ofText p.text).outside p.linkNumbers p.questionNumbers u e v := fun he hv hm hb => by
-    refine ⟨⟨hseg, by rw [hv]; exact hm.tidy h.tidy, by rw [hv, hm.dom h.tidy]; exact h.dom, hb⟩, ?_, ?_, ?_⟩
+      0) → r.Lockless →
+      Alive p hw v ∧ Emits (Decl.ofText p.text).outside p.linkNumbers p.questionNumbers u e v := fun he hv hm hb hk =>
+        by
+    refine ⟨⟨hseg, by rw [hv]; exact hm.tidy h.tidy, by rw [hv, hm.dom h.tidy]; exact h.dom,
+      by rw [hv]; exact h.free.step hm hk, hb⟩, ?_, ?_, ?_⟩
     · rw [he]; exact hv
     · rw [he]; exact allSteps_one hm
     · rw [he]; exact allSteps_one ⟨by rw [hv], by rw [hv]⟩
@@ -131,12 +149,18 @@ theorem Alive.step (h : Alive p hw u) {e : Option CEv}
       cases h6
       rw [State.wordLabel, h.tidy.fresh, if_neg List.not_mem_nil]
       exact usable_label h.tidy (hm _ rfl).1
-    have hb := h.blank.exec hp.writesFirst h5 (hp.instrForm h5).crew h.tidy.shape h.tidy.told hlab h6
+    have hb := h.blank.exec hp.writesFirst h5 (hp.instrForm h5).crew.team h.tidy.shape h.tidy.told hlab h6
     have ht : Tidy (Decl.ofText p.text).outside (applyOpt u.ref r) ∧ (applyOpt u.ref r).dom = u.ref.dom := by
       cases r with
       | none => exact ⟨h.tidy, rfl⟩
       | some r => exact ⟨(hm r rfl).tidy h.tidy, (hm r rfl).dom h.tidy⟩
-    refine ⟨⟨hseg, Mild.tidy (cs := []) (qs := []) (r := .tick 0 _ i.readsArrival) ht.1 trivial, ht.2.trans h.dom, by
+    have hfr : Unlocked (applyOpt u.ref r) := by
+      cases r with
+      | none => exact h.free
+      | some r => exact h.free.step (hm r rfl) (exec_lockless (hp.instrForm h5).crew h6)
+    refine ⟨⟨hseg, Mild.tidy (cs := []) (qs := []) (r := .tick 0 _ i.readsArrival) ht.1 trivial, ht.2.trans h.dom,
+      hfr.step (outside := (Decl.ofText p.text).outside) (cs := []) (qs := []) (r := .tick 0 _ i.readsArrival) trivial
+        trivial, by
       show Blank _ (upd u.ctl 0 l 0)
       rw [upd_self]
       exact hb⟩, ?_, ?_, ?_⟩
@@ -149,7 +173,8 @@ theorem Alive.step (h : Alive p hw u) {e : Option CEv}
       | some r =>
         exact (allSteps_cons ..).mpr ⟨⟨rfl, rfl⟩, (allSteps_cons ..).mpr ⟨⟨rfl, rfl⟩, allSteps_one ⟨rfl, rfl⟩⟩⟩
   | @env r ctl' h1 h2 =>
-    refine one rfl rfl (outside_mild hc hp.headed.clearance hp.headed.label hu h.tidy h1) ?_
+    refine one rfl rfl (outside_mild hc hp.headed.clearance hp.headed.label hu h.tidy h1)
+      ?_ (by cases r <;> first | exact h1.elim | trivial)
     by_cases hr : r = .crash ∨ r = .crashWarm
     · exact .entry (h2.1 hr 0)
     · have hr := not_or.mp hr
@@ -157,8 +182,8 @@ theorem Alive.step (h : Alive p hw u) {e : Option CEv}
         rw [hd] at h1
         exact ff hc.reset h1.1)]
       exact h.blank
-  | spec => exact one rfl rfl trivial h.blank
-  | noise | clockJump => exact one rfl rfl trivial h.blank
+  | spec => exact one rfl rfl trivial h.blank trivial
+  | noise | clockJump => exact one rfl rfl trivial h.blank trivial
   | undRegRead h1 => exact (ff hc.undeclared h1).elim
   | physObsCF h1 => exact (ff hc.physical h1).elim
   | glitch _ h1 | glitchPc _ h1 =>
