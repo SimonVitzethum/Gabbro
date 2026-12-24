@@ -6,8 +6,8 @@ pub type Less[T: type] = fn(a: &T, b: &T) -> bool
     costs 1000;
 
 /// Values of any type are only exchanged, so owners are sorted as well. That each value stays is promised; the order is
-/// as good as `F`.
-pub fn by[F: Less[T], T: type](xs: &mut []T)
+/// as good as `less`.
+pub fn by[F: Less[T], T: type](xs: &mut []T, less: F)
     ensures elements(xs) == old(elements(xs))
     costs 20_000 + 400_000 * xs.len
 {
@@ -15,19 +15,19 @@ pub fn by[F: Less[T], T: type](xs: &mut []T)
     for done in 0 ..< n / 2
         invariant elements(xs) == old(elements(xs))
     {
-        sink::[F](xs, n / 2 - 1 - done, n);
+        sink(xs, n / 2 - 1 - done, n, less);
     }
     for done in 1 ..< n
         invariant elements(xs) == old(elements(xs))
     {
         let last = n - done;
         xs.swap(0, last);
-        sink::[F](xs, 0, last);
+        sink(xs, 0, last, less);
     }
 }
 
 /// Moves the value at `start` down in the heap `xs[0 ..< end]` until neither place below holds a later one.
-fn sink[F: Less[T], T: type](xs: &mut []T, start: usize, end: usize)
+fn sink[F: Less[T], T: type](xs: &mut []T, start: usize, end: usize, less: F)
     requires start < end && end <= xs.len
     ensures elements(xs) == old(elements(xs))
     costs 200_000
@@ -37,8 +37,8 @@ fn sink[F: Less[T], T: type](xs: &mut []T, start: usize, end: usize)
         invariant elements(xs) == old(elements(xs))
     {
         let mut next = 2 * here + 1;
-        if next + 1 < end && F(&xs[next], &xs[next + 1]) { next += 1; }
-        if !F(&xs[here], &xs[next]) { return; }
+        if next + 1 < end && less(&xs[next], &xs[next + 1]) { next += 1; }
+        if !less(&xs[here], &xs[next]) { return; }
         xs.swap(here, next);
         here = next;
     }

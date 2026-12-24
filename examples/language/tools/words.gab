@@ -27,7 +27,7 @@ fn report(name: &[]u8) else Failed {
     let mut order = List.create::[Entry](counts.len)?;
     defer order.free();
     for item in counts.entries() { order.push(Entry(word: item.key, count: item.value))?; }
-    sort.by::[|a, b| a.count > b.count](order.items_mut());
+    sort.by(order.items_mut(), |a, b| a.count > b.count);
     for entry in &order.items()[0 ..< order.len.min(SHOWN)] {
         files.print("{entry.count} {entry.word}\n");
     }

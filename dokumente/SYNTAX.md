@@ -180,7 +180,7 @@ device, a use of the pages too early and a loan that is never ended are type err
 | `lend xs to gpu for .read` | `lent[[]f32, gpu, .read]` | `take_back()` |
 | `with q = queue.lock()` | `&mut Queue` | the end of the block |
 | `with q = cpu.interrupts_off()` | `&mut cpu.quiet` | the end of the block |
-| `cpu.switch::[then](q, next)` | `own[execution]`, given to `then` | the next `switch` to it |
+| `cpu.switch(q, next, then)` | `own[execution]`, given to `then` | the next `switch` to it |
 | `resolve.ask(name)` | `pending[resolve]` | `wait`, `abandon` |
 | `f.start(a)`, `k.dispatch(q, a)` | `started[f]`, `ticket[k, A]` with the type of `a` | `wait` |
 
@@ -262,7 +262,7 @@ the refusals and what to do about each.
 | `.b`, `T.b` | the case `b` of the union expected here, of the union `T` (6.5) |
 | `u32 in 0 ..< n`, `a ..= b` | a number with a range; the second end included (6.1) |
 | `f::[u64](x)`, `Ring[u32, 64]` | with these types and numbers for the names in `[ ]` of the declaration (7.4) |
-| `sort.by::[\|a, b\| a.x < b.x](xs)` | a function where it is used (7.5) |
+| `sort.by(xs, \|a, b\| a.x < b.x)` | a function where it is used (7.5) |
 | `+%`, `+\|`, `+?` | wraps, stops at the end of the range, can fail; plain `+` is exact or refused (6.2) |
 | `==>`, `result`, `old(e)` | in clauses: implies; the result; `e` as it was before (7.1) |
 | `_`; `name:` before a loop | nothing is bound; a label for `break` and `continue` |
@@ -331,7 +331,7 @@ or unique, or that only its module makes it, is an ordinary record of its module
 | Types for | Section | linear | unique | plain | borrow |
 |---|---|---|---|---|---|
 | values | 6.3, 6.7, 14.2 | - | `view[T: type, R: usize]` | `flushed[T: floating]`, `cleared[T: plain]` | `simd.chunk[T: number, N: usize]`, `passes[T: type]` |
-| memory | 10.1 to 10.4, 16.11 | `own[T: type, H: heap]`, `slot[P: static_place]` | `unwritten[T: type]`, `block`, `memory.arena[T: copied]`, `pool[T: type, N: usize]`, `common[T: type]`, `pages` | `handle[P: static_place]`, `memory.item[T: type]` | - |
+| memory | 10.1 to 10.4, 16.11 | `own[T: type, H: heap]`, `slot[P: named_place]` | `unwritten[T: type]`, `block`, `memory.arena[T: copied]`, `pool[T: type, N: usize]`, `common[T: type]`, `pages` | `handle[P: named_place]`, `memory.item[T: type]` | - |
 | loans | 10.5 | `lent[T: type, Y: holder, R: right]`, `loans.batch_of[N: usize, T: type, Y: holder, R: right]`, `drain[T: type]` | `shared.exposed[T: type]` | `device_address[Y: holder, R: right, N: usize]`, `device_part[Y: holder, R: right]` | - |
 | memory that survives | 10.6 | - | `durable[L: wire]` | - | - |
 | locks and shared data | 11.2 to 11.5, 11.8, 16.4 | `retired[T: type]` | `locked[T: type, K: lock_use]`, `atomic[T: atomic_word]`, `published[T: type, W: static_place]`, `writer[W: static_place]`, `readers.section`, `per_context[T: type]`, `per_cpu[T: type]` | - | `cursor[T: type, W: static_place]` |
@@ -368,6 +368,7 @@ The programs to begin with stand in the paths of sections 2, 16 and 19; these ar
 | A log on a disk | [storage/log](../examples/language/storage/log.gab) | an `ondisk` layout, order by `flush`, what a crash leaves |
 | Words of a file; list, map, short text, sorting | [tools/words](../examples/language/tools/words.gab), [std/list](../std/list.gab), [std/map](../std/map.gab), [std/short](../std/short.gab), [std/sort](../std/sort.gab) | an application; library modules whole, with linear elements |
 | A tree in an arena, a test | [tools/formula](../examples/language/tools/formula.gab), [tools/json](../examples/language/tools/json.gab) | `item`, the measure of a recursion |
+| Parsers made of parsers; a matrix over its cells | [tools/parsers](../examples/language/tools/parsers.gab), [tools/matrix](../examples/language/tools/matrix.gab) | functions kept as values, `A.V`, functions that an interface writes itself |
 | Asking others | [net/nearest](../examples/language/net/nearest.gab), [net/datagrams](../examples/language/net/datagrams.gab), [net/login](../examples/language/net/login.gab), [sync/routes](../examples/language/sync/routes.gab) | two tasks of which the first counts, the way to a party, a protocol, a list read without waiting |
 | A device found at run time; a guest with a disk | [drivers/card](../examples/language/drivers/card.gab), [guest/disk](../examples/language/guest/disk.gab) | a bus, a message as interrupt, loans whose type names a local (17.4); `guest.run`, one answer for each access |
 | Counting, matrix products on every family | [compute/histogram](../examples/language/compute/histogram.gab), [platform/workstation](../examples/language/platform/workstation.gab), [compute/product](../examples/language/compute/product.gab), [compute/sparse](../examples/language/compute/sparse.gab) | shared atomics, dispatch, tiles, a matrix unit; indices from data without a test in the kernel |
@@ -1257,12 +1258,38 @@ pub fn smaller[T: Ordered](a: &T, b: &T) -> bool { return a.less(b); }
 ```
 
 A parameter is a type (`T: type`, or `T: I + J` with the interfaces it implements), a constant (`N: usize`) or a
-function of a declared type (7.5): with `[F: Less[T], T: type]` the body calls `F(a, b)` directly, as in
-`sort.by::[more_frequent](&mut xs)`. A generic body is checked once against the interfaces, not per instance; a constant
-parameter is an unknown number of which the clauses of the header are known, and an `if` over it leaves one branch in
-each instance. The parameter of an interface is a type that the implementing type brings with it: whoever gives `S`
-behind `S: Walk[T]` has given `T`. One that occurs only in clauses stands for every value at once: it needs no argument
-and makes no instance.
+function (`F: Less[T]`, section 7.5). A generic body is checked once against the interfaces, not per instance; a
+constant parameter is an unknown number of which the clauses of the header are known, and an `if` over it leaves one
+branch in each instance. One that occurs only in clauses stands for every value at once: it needs no argument and makes
+no instance.
+
+**What follows from a type.** The parameter of an interface is a type that the implementing type brings with it, for a
+type implements an interface once. So `S: Walk` is enough, and `S.T` is what `S` gives for the `T` of `Walk[T]`; the
+argument is written where it is fixed, `S: Walk[u32]`. A parameter with `= x` behind it may be left out from the end of
+the list, as the language does with `own[T, H: heap = heap]`: `List[u8]` uses the heap of the program and `List[u8,
+packets]` the one named `packets` (section 16.11).
+
+**What an interface brings.** `interface Key: copied { ... }` asks for `copied` too: who implements `Key` implements
+both [`contract-mismatch`], and `K: Key` promises both. An interface without a function of its own is only a name for
+those behind its colon, and every type that has them has it. A function that the interface writes with a body is there
+for every implementation that does not write it, and is checked once, with what the interface says and no more:
+
+```gabbro
+interface Shape {
+    fn width(self: &Self) -> u32;
+    fn height(self: &Self) -> u32;
+    fn area(self: &Self) -> u64 { return self.width() as u64 * self.height() as u64; }
+}
+
+interface Placed { fn at(self: &Self) -> (x: u32, y: u32); }
+
+interface Drawable: Shape + Placed {}
+
+fn covers[D: Drawable](d: &D) -> u64 {
+    let (x, y) = d.at();
+    return if x < 640 && y < 480 { d.area() } else { 0 }
+}
+```
 
 An instance made by an instance, and so on, goes at most 16 deep, and a program has at most the `instances` of its
 policy [`limit-exceeded`]. `implement` stands in the module of the interface or of the type, and one type implements an
@@ -1315,8 +1342,8 @@ The clauses of the interface functions are the contract. An `implement` has them
 itself conforms to them by the same decision. Behind `dyn I` nobody sees the implementation, so one that uses more than
 the items beside `of Self` say becomes no `dyn I` [`contract-mismatch`]. Nor does anybody see the type. So `dyn I`
 exists only if every function of `I` takes `self` behind a borrow or an owner, `self: own[Self]`, names `Self` nowhere
-else and has no parameters in brackets, and `I` has no constants [`dyn-form`]: `less(self: &Self, other: &Self)` of
-`Ordered` would compare values of two types.
+else and has no parameters in brackets, and `I` has no constants [`dyn-form`]; one that has a body is left out instead,
+and is not called behind `dyn`: `less(self: &Self, other: &Self)` of `Ordered` would compare values of two types.
 
 **The end behind `dyn`.** Only the type knows what a value still holds. If a function of `I` takes `self: own[Self]`,
 such a call ends an `own[dyn I]`, and `free` does not. If there is none, `free` ends it, and an object that holds linear
@@ -1328,8 +1355,10 @@ pub interface Sink { fn write(self: &mut Self, bytes: &[]u8) else Rejected[usize
 fn greet(target: &mut dyn Sink) else Rejected[usize] { target.write("hello\n")?; }
 ```
 
-**A function where it is used.** Where a call takes a function in its `[ ]`, the function may stand there itself: `|a,
-b|`, then an expression, which is its result, or a block. The types of its parameters are those that the call gives.
+**A function as an argument.** A parameter whose type is a type parameter bounded by a function type, `less: F` with
+`[F: Less[T], T: type]`, takes a function: its name, `sort.by(rows, more_frequent)`, or the function itself, `|a, b|`,
+then an expression, which is its result, or a block. The types of its parameters are those that the call gives, and an
+instance is compiled for each function, so `less(a, b)` in the body is a direct call.
 
 ```gabbro
 use std.sort;
@@ -1337,19 +1366,44 @@ use std.sort;
 record Row { cells: [8]u32; }
 
 fn by_column(rows: &mut []Row, column: usize in 0 ..< 8) {
-    sort.by::[|a, b| a.cells[column] < b.cells[column]](rows);
+    sort.by(rows, |a, b| a.cells[column] < b.cells[column]);
 }
 ```
 
-It may read the names around it. For the rules of borrows each of these is one more argument of the call, lent for
-reading, so `|a, b| a.cells[column] < rows[0].cells[column]` is refused above [`borrow-conflict`]; it changes none of
-them [`assign-immutable`]. For a parameter `F: later` (section 7.3) they are given by value, moved or copied, only
-copied if the call may fail [`type-mismatch`], and a borrow is refused [`borrow-escapes`]: `cpu.switch::[|old, now|
-park(old, now, place)](q, next)`. What such a function should change or collect it is handed by the call, as any
-function: `fn visit[C: type](tree: &Tree, context: &mut C, ...)`, where `C` may be a list of borrows. A result that
-borrows does so from the parameters. Nothing is allocated and no call becomes indirect. A function that reads no name
-around it is one of the module like any other. One that does stands only for a parameter that is called or handed on,
-not in a type and not as a function value [`borrow-escapes`].
+Such a function is a value like any other. It consists of the names around it that it reads, none for the name of a
+function, and it holds a borrow of each. So it follows the rules of borrows (section 7.3): `|a, b| a.cells[column] <
+rows[0].cells[column]` is refused above [`borrow-conflict`], and it changes none of these names [`assign-immutable`]. It
+may be kept, in a local or in a record with a parameter for its type, and lives as long as the names it reads. Nothing
+is allocated. This makes a walk out of a walk:
+
+```gabbro
+// std/walks.gab, excerpt
+pub record Kept[S: Walk, F: Test[S.T]] { source: S; test: F; }
+
+pub fn kept[S: Walk, F: Test[S.T]](source: S, test: F) -> Kept[S, F] { return Kept(source, test); }
+
+implement[S: Walk, F: Test[S.T]] Walk[S.T] for Kept[S, F] {
+    ...
+    fn next(self: &mut Self) -> &S.T from self else Empty {
+```
+
+```gabbro
+use std.text, std.walks;
+
+fn letters(line: &[]u8, limit: usize) -> usize {
+    let mut count: usize = 0;
+    for word in walks.kept(text.words(line), |w| w.len > limit) { count = count +| word.len; }
+    return count;
+}
+```
+
+[tools/parsers](../examples/language/tools/parsers.gab) builds parsers from parsers in this way. In a type the name of a
+function stands for its type, `Heap[Row, by_age]`; a function with names around it has no name, so what holds it is not
+stored in a static. One that is chosen at run time is a function value, above, or an `own[dyn I]` that carries its data.
+For a parameter `F: later` (section 7.3) the names are given by value, moved or copied, only copied if the call may fail
+[`type-mismatch`], and a borrow is refused [`borrow-escapes`]: `cpu.switch(q, next, |old, now| park(old, now, place))`.
+What a function should change or collect it is handed by the call, as any function: `fn visit[C: type](tree: &Tree,
+context: &mut C, ...)`, where `C` may be a list of borrows.
 
 Recursion has a measure that decreases [`no-measure`] and a `requires` that limits it, `n <= 64`, unless every call to
 itself is a jump (`@tail`, below); both together bound the stack. The stack need of every entry is that of its
@@ -1393,9 +1447,9 @@ which any program continues (section 24.1). How to read them:
 - `// also: g, h` behind a signature declares `g` and `h` with the same one.
 - A function that makes an `&` from the `&` of a slice, a view, `pages`, an arena or a pool is there a second time, with
   `_mut` behind its name and `&mut` in the place of both: `split_mut`, `get_mut`.
-- A parameter `F` that is a function is called by the operation while it runs. `F: later` says that `F` runs after the
-  call has given its stack away (section 7.3). Where such a call can fail, what `F` reads around it is plain, so a
-  failure loses nothing.
+- `F: function` is a function whose parameters the comment or the section states; the operation calls it while it runs.
+  `F: later` says that it runs after the call has given its stack away (section 7.3). Where such a call can fail, what
+  `F` reads around it is plain, so a failure loses nothing.
 - A type parameter that is a place (`D: device`) is given by the name of a declared entity or static. So the
   `pending[question[Q, R]]` of a signature is `pending[q]` in a program, with the name of the question.
 - A parameter of type `unit` is left out at a call.
@@ -1727,21 +1781,24 @@ processor (`cpu.nearby`), so contexts rarely wait for each other.
 @ends pub fn own.free(self: Self) costs 800;
 @field pub fn unwritten.len(self: &Self) -> usize;
 // gabbro/memory.gab
-@fresh pub fn allocate[T: type](value: T) -> own[T] else Rejected[T] ensures same_bits(*result, value) uses allocate;
+@fresh pub fn allocate[T: type, H: heap = heap](value: T) -> own[T, H] else Rejected[T]
+    ensures same_bits(*result, value) uses allocate;
 /// All bytes are zero, and zero bytes are a value of `T`. That holds for a number whose range has 0, for `bool`, for an
 /// address of a loan in a layout, which then leads nowhere, for an atomic of these, and for arrays, records and layouts
 /// of such types that have no `invariant`.
-@fresh pub fn allocate_slice[T: zeroable](count: usize) -> own[[]T] else OutOfMemory
+@fresh pub fn allocate_slice[T: zeroable, H: heap = heap](count: usize) -> own[[]T, H] else OutOfMemory
     ensures result.len == count uses allocate;
-@fresh pub fn allocate_view[T: zeroable, R: usize](extents: [R]usize) -> own[view[T, R]] else OutOfMemory
+@fresh pub fn allocate_view[T: zeroable, R: usize, H: heap = heap](extents: [R]usize) -> own[view[T, R], H]
+    else OutOfMemory
     ensures forall k in 0 ..< R: result.extents[k] == extents[k] uses allocate;
-@fresh pub fn allocate_empty[T: type](count: usize) -> own[[]optional[T]] else OutOfMemory
+@fresh pub fn allocate_empty[T: type, H: heap = heap](count: usize) -> own[[]optional[T], H] else OutOfMemory
     ensures result.len == count ensures forall i in 0 ..< count: !result[i].is_some() uses allocate;
-/// Element `i` is `F(i)`, and what `F` ensures is known of each; for every other `T`.
-@fresh pub fn allocate_with[F: function, T: type](count: usize) -> own[[]T] else OutOfMemory ensures result.len == count
-    uses allocate costs 800 + count * (32 + costs_of::[F]());
+/// Element `i` is `element(i)`, and what this ensures is known of each; for every other `T`.
+@fresh pub fn allocate_with[F: function, T: type, H: heap = heap](count: usize, element: F) -> own[[]T, H]
+    else OutOfMemory
+    ensures result.len == count uses allocate costs 800 + count * (32 + costs_of::[F]());
 /// Without contents; filled in order by `write`.
-@fresh pub fn allocate_unwritten[T: type](count: usize) -> own[unwritten[T]] else OutOfMemory
+@fresh pub fn allocate_unwritten[T: type, H: heap = heap](count: usize) -> own[unwritten[T], H] else OutOfMemory
     ensures result.len == count && written(result) == 0 uses allocate;
 pub fn unwritten.write(self: &mut Self, index: usize, value: T) requires index == written(self) && index < self.len
     ensures written(self) == index + 1;
@@ -1806,8 +1863,24 @@ pub fn arena.index(self: &Self, i: item[T]) -> usize;
 - `handle[P]` is a number with a generation, copied freely, maybe stale. A place whose generations are used up is lost.
 
 A slot or handle used with another pool is refused [`type-mismatch`]. Without removals an array is enough. `P` is a
-static, so objects of a pool that is a field of a record hold no slot or handle of it: they point to one another by the
-index in an array of the record, or as items of an arena (section 10.2).
+static, a local, a parameter or an earlier field of the same record (section 6.4), so a pool need not be a static: a
+record may hold one together with the slots of its objects. Only the objects themselves cannot name a pool that is no
+static, since their type stands outside of it; they point to one another as items of an arena (section 10.2).
+
+```gabbro
+record Timer { ends: u64; }
+
+/// The timers of one connection, at most eight, and the one that ends first.
+record Timers {
+    all: pool[Timer, 8];
+    first: optional[slot[all]];
+}
+
+fn take_first(t: &mut Timers) -> optional[Timer] {
+    let .some(place) = t.first.take() else { return .none; }
+    return .some(t.all.remove(place));
+}
+```
 
 ```gabbro
 record Node {
@@ -1827,11 +1900,11 @@ pub fn add_first(first: optional[slot[nodes]], key: u32) -> slot[nodes] else Rej
 pub record Stale;
 pub fn pool.empty() -> Self;
 /// The place of the object, which is taken until `remove`.
-pub fn pool.insert[P: static_place](self: &mut Self, value: T) -> slot[P] else Rejected[T];
-pub fn pool.remove[P: static_place](self: &mut Self, s: slot[P]) -> T;
-pub fn pool.handle[P: static_place](self: &Self, s: &slot[P]) -> handle[P];
+pub fn pool.insert[P: named_place](self: &mut Self, value: T) -> slot[P] else Rejected[T];
+pub fn pool.remove[P: named_place](self: &mut Self, s: slot[P]) -> T;
+pub fn pool.handle[P: named_place](self: &Self, s: &slot[P]) -> handle[P];
 /// Compares the generation, one test for each access.
-pub fn pool.get[P: static_place](self: &Self, h: handle[P]) -> &T from self else Stale;
+pub fn pool.get[P: named_place](self: &Self, h: handle[P]) -> &T from self else Stale;
 ```
 
 ### 10.4 Pages
@@ -1853,8 +1926,8 @@ pub fn needed(bytes: usize) -> usize ensures result * size() >= bytes && result 
     ensures result.count == count uses allocate;
 @fresh pub fn allocate_slice[T: zeroable](count: usize) -> own[[]T, pages] else OutOfMemory
     ensures result.len == count uses allocate;
-/// Element `i` is `F(i)`; for a `T` that zeros are no value of, a union or a record with an invariant.
-@fresh pub fn allocate_with[F: function, T: type](count: usize) -> own[[]T, pages] else OutOfMemory
+/// Element `i` is `element(i)`; for a `T` that zeros are no value of, a union or a record with an invariant.
+@fresh pub fn allocate_with[F: function, T: type](count: usize, element: F) -> own[[]T, pages] else OutOfMemory
     ensures result.len == count uses allocate costs 800 + count * (32 + costs_of::[F]());
 @fresh pub fn allocate_value[T: zeroable]() -> own[T, pages] else OutOfMemory uses allocate;
 pub fn join(a: own[pages], b: own[pages]) -> own[pages] else Apart[own[pages]]
@@ -2148,7 +2221,7 @@ answer came was kept, unless a later flush was answered, nor that a sector is wh
 /// A name stands at one region of the program [`made-twice`].
 pub fn durable.region(name: &[]u8, version: u32) -> Self;
 /// `F` turns the contents of an older version into this one; after any crash either of them is present.
-pub fn durable.region_from[F: later](name: &[]u8, version: u32) -> Self;
+pub fn durable.region_from[F: later](name: &[]u8, version: u32, first: F) -> Self;
 @guard pub fn durable.lock(self: &Self) -> &mut L from self uses wait;
 /// Begins to keep `part` as it is now, durable at the next `persist`.
 pub fn durable.write_back[T: plain](self: &Self, part: &T) costs 16 * size_of::[T]();
@@ -2442,7 +2515,7 @@ policy [`hold-too-long`]. A thread that needs a device for longer than a deadlin
 device under the lock, not the lock: it sets `d.busy` in one `with`, waits, and clears it in a second. So a driver that
 waits for each byte it prints is used by threads, or without a lock, and not under a spinning one.
 
-**Conditions.** `lock_when::[p](until: t)` of a `locked` value waits until the predicate holds and enters with the lock
+**Conditions.** `lock_when(p, until: t)` of a `locked` value waits until the predicate holds and enters with the lock
 held. It has a deadline, because no local rule decides that another context will make the predicate true
 [`deadline-missing`]. Leaving a lock after a change of its data wakes who waits so.
 
@@ -2458,7 +2531,7 @@ record Queue {
 static queue: locked[Queue] = locked.new(Queue(items: [0; CAPACITY], head: 0, count: 0));
 
 pub fn put(value: u64, until: deadline) else Timeout uses lock queue, wait event {
-    with q = queue.lock_when::[|q| q.count < CAPACITY](until: until)? {
+    with q = queue.lock_when(|q| q.count < CAPACITY, until: until)? {
         q.items[(q.head + q.count) % CAPACITY] = value;
         q.count += 1;
     }
@@ -2482,7 +2555,7 @@ pub fn locked.into_contents(self: Self) -> T;  // Ends the lock
 @guard pub fn locked.read_until(self: &locked[T, .readers], until: deadline) -> &T from self else Timeout
     uses wait;
 /// Enters when `P` holds.
-@guard pub fn locked.lock_when[P: predicate](self: &Self, until: deadline) -> &mut T from self else Timeout
+@guard pub fn locked.lock_when[P: predicate](self: &Self, ready: P, until: deadline) -> &mut T from self else Timeout
     ensures P(result) uses wait event costs 240 + costs_of::[P]();
 // gabbro/locks.gab
 pub record SameLock;
@@ -2659,13 +2732,13 @@ pub fn published.cursor(self: &Self, w: &mut writer[W]) -> cursor[T, W] from sel
 /// What the cell of the cursor holds.
 pub fn cursor.get(self: &Self) -> &T from self else Empty;
 /// On to the cell `F` of the object that this one holds; without an object the cursor stays.
-pub fn cursor.advance[F: function](self: &mut Self) else Empty;
+pub fn cursor.advance[F: function](self: &mut Self, next: F) else Empty;
 /// Puts what this cell holds into the cell `F` of `value`, and then `value` into this one, so readers see the old way
 /// or the new one. Fails if the cell of `value` is not empty.
-pub fn cursor.insert[F: function](self: &mut Self, value: own[T]) else Rejected[own[T]];
+pub fn cursor.insert[F: function](self: &mut Self, value: own[T], next: F) else Rejected[own[T]];
 /// Takes the object out and puts what its cell `F` holds in its place, so readers inside find a way on. The cell of the
 /// object is empty as soon as `reclaim` gives it back.
-pub fn cursor.remove[F: function](self: &mut Self) -> retired[T] else Empty;
+pub fn cursor.remove[F: function](self: &mut Self, next: F) -> retired[T] else Empty;
 /// Takes the object out with all that hangs on it.
 pub fn cursor.exchange(self: &mut Self, value: own[T]) -> optional[retired[T]];
 /// For who has `&mut` to the cell, as before it is published or after `reclaim`: no reader, no writer.
@@ -3879,8 +3952,8 @@ These modules are Gabbro text of the example tree and used like any other. Their
 | [`std.map`](../std/map.gab) | `Map[K, V]`, for a `K: Key` with `hash` and `equals` | `Map.create(room, seed)`, `get(&k)`, `get_mut(&k)`, `or_insert(k, v)`, `put(k, v)`, `remove(&k)`, `entries()`, `len` |
 | [`std.slots`](../std/slots.gab) | `Slots[T]`, objects that come and go in any order, each with a plain `Name` that finds nothing once its object is gone | `Slots.create(room)`, `add(v)`, `get(name)`, `get_mut(name)`, `remove(name)` |
 | [`std.short`](../std/short.gab) | `Short[N]`, text of at most `N` bytes, a `Key` | `Short.of::[N](bytes)`, `text()` |
-| [`std.sort`](../std/sort.gab) | `Less[T]`, the type of an order | `sort.ascending(&mut xs)`, `sort.by::[f](&mut xs)` |
-| [`std.walks`](../std/walks.gab) | `Kept[S, F, T]`, a walk over a part of another | `for word in walks.kept::[|a| a.len > 3](text.words(line)) { }` |
+| [`std.sort`](../std/sort.gab) | `Less[T]`, the type of an order | `sort.ascending(&mut xs)`, `sort.by(&mut xs, f)` |
+| [`std.walks`](../std/walks.gab) | `Kept[S, F, T]`, a walk over a part of another | `for word in walks.kept(text.words(line), |a| a.len > 3) { }` |
 | [`std.files`](../std/linux/files.gab), [`std.sockets`](../std/linux/sockets.gab), [`std.ready`](../std/linux/ready.gab) | `File`, `Listener`, `Connection`, `Packets`, `Attendant` | below, and in the files |
 
 A file is open for one thing, and its type says for which: a `Reader` has no `write`. An error names its cause, so a
@@ -4089,8 +4162,8 @@ address. **The path from here:**
 |---|---|---|
 | keep interrupts off, reach data of this processor | `with q = cpu.interrupts_off()`; `x.mine_mut(q)` | 16.4 |
 | map memory for a program, guest or device | `lend x to y for r`, a `lent[T, Y, r]`, until `take_back` | 10.5, 16.2 |
-| start a thread, change to another | `f.prepare(...)`, an `own[execution]`; `cpu.switch::[then](q, next)` | 16.5 |
-| take the processor from the thread a handler interrupted | `cpu.interrupted(q)`, a `cpu.paused`; `running.switch::[then](next)` | 16.3 |
+| start a thread, change to another | `f.prepare(...)`, an `own[execution]`; `cpu.switch(q, next, then)` | 16.5 |
+| take the processor from the thread a handler interrupted | `cpu.interrupted(q)`, a `cpu.paused`; `running.switch(next, then)` | 16.3 |
 | share data with an interrupt handler; between threads | `locked[T, .interrupt]`; `locked[T]`, or `published[T]` for many readers | 11.2, 11.5 |
 | wait for a device or a deadline | a `question` with `by:` its line, or `line.wait(until:)`; `sleep_until` | 12.3, 16.3, 15 |
 | write page tables myself | `space.tables()`, `take`, `invalidate`, `set_leaf` | 16.2 |
@@ -4119,7 +4192,7 @@ hosted program has `.hosted` there and starts by `on start`. `boot.Handoff` cont
 16.10).
 
 Code that itself runs in an earlier state, such as a loader or a firmware, is written with `on arrival(.mode(width: 16,
-translation: false))`. `cpu.continue_in::[next](.kernel, &s, stack: k)` changes the state, enters `next`, a function of
+translation: false))`. `cpu.continue_in(.kernel, &s, next, stack: k)` changes the state, enters `next`, a function of
 the same image, and does not return; every step of the generated sequence is one of the states of the model. `declare
 kernel_file: executable(format: .direct, entry: first);` describes a file to build [`limit-exceeded`].
 
@@ -4135,7 +4208,7 @@ pub fn program(name: &[]u8) -> &[]u8 from embedded ensures result.len > 0;
 pub fn bytes(name: &[]u8) -> &[]u8 from embedded;
 // gabbro/cpu.gab
 pub union Mode { kernel; monitor; hypervisor; mode(width: u8, translation: bool); }
-pub fn continue_in[F: later](m: Mode, s: &space, stack: own[pages]) -> never uses of F;
+pub fn continue_in[F: later](m: Mode, s: &space, then: F, stack: own[pages]) -> never uses of F;
 ```
 
 ### 16.2 Address spaces
@@ -4280,7 +4353,7 @@ raised while it is enabled is delivered at least once afterwards is the promise 
 said of the end of a wait without a deadline rests on it.
 
 **Preemption.** `cpu.interrupted(q)` gives the thread that a handler interrupted as a `cpu.paused`, and
-`running.switch::[then](next)` continues another one in its place, as `cpu.switch` does (section 16.5), after the
+`running.switch(next, then)` continues another one in its place, as `cpu.switch` does (section 16.5), after the
 interrupt has been acknowledged. The handler has ended then: `then` runs on the stack of `next`, still with interrupts
 off, and what it waits or costs is no part of the handler. It fails with `Held` while the interrupted code holds a
 spinning lock, a `quiet` or a `steady`, or is no thread but an `on arrival` entry; the line is then raised again
@@ -4436,7 +4509,7 @@ pub interface Driver {
 }
 // gabbro/power.gab
 /// Continues in `F` after waking; then every device is in the state `reset`.
-pub fn suspend[F: later](q: &mut cpu.quiet) else Failed uses wait event, of F costs 400_000;
+pub fn suspend[F: later](q: &mut cpu.quiet, woken: F) else Failed uses wait event, of F costs 400_000;
 pub fn off() -> never uses machine;  // also: restart
 ```
 
@@ -4446,7 +4519,7 @@ pub fn off() -> never uses machine;  // also: restart
 `f`, a function with result `never`, with interrupts on. Registers of vectors and floats belong to it only if `f`, or
 what `f` calls, computes with them; a switch saves and loads no others. The `costs` of a switch hold for every thread.
 
-`cpu.switch::[then](q, next)` suspends the running thread, hands it to `then` and continues `next`. `q` is the `&mut
+`cpu.switch(q, next, then)` suspends the running thread, hands it to `then` and continues `next`. `q` is the `&mut
 cpu.quiet` of the caller; `then` is a function of the program, `fn then(old: own[execution], q: &mut cpu.quiet)`, which
 runs on the stack of `next`, after every register of the old thread has been saved. After `finish` it receives an
 `ended` with `old.stack() -> own[pages]`; at that call neither the function that makes it nor one that called it holds a
@@ -4465,11 +4538,11 @@ fn park(old: own[execution], q: &mut cpu.quiet, place: usize in 0 ..< 8) {
 }
 
 fn sleep_at(place: usize in 0 ..< 8, q: &mut cpu.quiet, next: own[execution]) {
-    cpu.switch::[|old, now| park(old, now, place)](q, next);
+    cpu.switch(q, next, |old, now| park(old, now, place));
 }
 
 fn sleep_near(place: &usize, q: &mut cpu.quiet, next: own[execution]) {
-    cpu.switch::[|old, now| park(old, now, *place % 8)](q, next); // refused [borrow-escapes]: the lender may be gone
+    cpu.switch(q, next, |old, now| park(old, now, *place % 8)); // refused [borrow-escapes]: the lender may be gone
 }
 ```
 
@@ -4524,8 +4597,8 @@ fn begin_to_steer(stack: own[pages], q: &mut cpu.quiet) else Failed {
 A program names one of the two interfaces, so it has fair threads or fixed priorities. In both, work that must be done
 by a certain time is a handler with a `deadline:` (section 16.3).
 
-**Threads without a kernel.** The same values serve user-space fibres: `fiber.switch::[then](next)` and
-`fiber.finish::[then](next)` in a context of a hosted program. A fibre may continue in another context.
+**Threads without a kernel.** The same values serve user-space fibres: `fiber.switch(next, then)` and
+`fiber.finish(next, then)` in a context of a hosted program. A fibre may continue in another context.
 
 ```gabbro
 // gabbro/core.gab, continued
@@ -4572,17 +4645,17 @@ pub interface PriorityScheduler {
         ensures old(self.holds(P, number)) ==> self.level(P) == old(self.level(P)).max(priority);
 }
 // gabbro/fiber.gab
-@ends pub fn switch[F: later](next: own[execution]) uses switch, of F costs 480 + 4 * cpu.execution_size();
-@ends pub fn finish[F: later](next: own[execution]) -> never
+@ends pub fn switch[F: later](next: own[execution], then: F) uses switch, of F costs 480 + 4 * cpu.execution_size();
+@ends pub fn finish[F: later](next: own[execution], then: F) -> never
     uses switch, finish, of F costs 480 + 4 * cpu.execution_size();
 // gabbro/cpu.gab, continued
-@ends pub fn switch[F: later](q: &mut quiet, next: own[execution])
+@ends pub fn switch[F: later](q: &mut quiet, next: own[execution], then: F)
     uses switch, of F costs 480 + 4 * execution_size();
 /// `F` runs after the end of the handler; only its locks count there.
-@ends pub fn paused.switch[F: later](self: paused, next: own[execution])
+@ends pub fn paused.switch[F: later](self: paused, next: own[execution], then: F)
     costs 480 + 4 * execution_size();
 /// Ends the running thread and continues `next`; `begin` leaves an `on arrival` entry for the first thread.
-@ends pub fn finish[F: later](q: &mut quiet, next: own[execution]) -> never uses switch, finish, of F
+@ends pub fn finish[F: later](q: &mut quiet, next: own[execution], then: F) -> never uses switch, finish, of F
     costs 480 + 4 * execution_size();
 @ends pub fn begin(q: &mut quiet, next: own[execution]) -> never uses switch costs 480 + 4 * execution_size();
 pub fn execution_size() -> usize ensures result <= 1 << 17;  // The bytes of all registers a thread can have
@@ -4730,11 +4803,13 @@ has `buses`, and lacks it is refused [`capability-missing`]; for a hosted progra
 
 **Heaps.** `memory` is the heap `slabs.blocks` of the library over `pages`, on a bare target as under a system, unless
 `declare heap: driver[memory.Provider](nodes);` names another static whose type implements `memory.Provider`. A type
-whose size is above its `largest` or whose alignment is above its `unit` takes whole pages. A second heap is used by
-name, `memory.allocate_in::[packets](v) -> own[T, packets]`, and `x.free()` returns the memory to it. Pages come from
-the allocator of the language or from `declare frames: driver[pages.Provider](buddy);`, a static whose type implements
-`pages.Provider`: `begin` receives the free areas at the start, `take` and `give` move runs of pages. From `p.number` a
-buddy allocator knows the neighbour with which `pages.join` succeeds.
+whose size is above its `largest` or whose alignment is above its `unit` takes whole pages. A second heap is a static
+too, and types name it: `let x: own[T, packets] = memory.allocate(v)?;`, or a whole list in it, `List[Row, packets]`,
+and `x.free()` returns the memory to it. The name is part of the type, so no owner carries a pointer to its heap, and a
+list of the usual heap is compiled as before. Pages come from the allocator of the language or from `declare frames:
+driver[pages.Provider](buddy);`, a static whose type implements `pages.Provider`: `begin` receives the free areas at the
+start, `take` and `give` move runs of pages. From `p.number` a buddy allocator knows the neighbour with which
+`pages.join` succeeds.
 
 **Building a heap.** A `block` is a piece of memory without type and contents, held by its owner. Blocks come from whole
 pages by `p.into_block(unit: u)`, are cut and joined, become objects by `b.make(v)` and come back by `x.take_apart()`. A
@@ -4779,7 +4854,6 @@ pub interface Provider {
     fn give(self: &Self, b: own[block])
         requires b.size <= self.largest() && self.fit(b.size) == b.size && b.unit == self.unit(b.size) uses of Self;
 }
-@fresh pub fn allocate_in[H: heap, T: type](value: T) -> own[T, H] else Rejected[T] uses allocate;
 // gabbro/pages.gab, continued
 /// The memory node of a processor; nodes are named by numbers, as processors are.
 pub fn node_of(processor: usize) -> usize requires processor < cpu.count();
@@ -5232,7 +5306,7 @@ pub fn Module.into_pages(self: Module[I, .loaded]) -> own[pages];
 /// Waits until no call is inside.
 pub fn Module.unload(self: Self, until: deadline) -> own[pages] else Rejected[Self] uses wait event costs 8000;
 /// Callers see the old or the new module; `F` takes over the state.
-pub fn Module.exchange[F: function](self: Module[I, .running], new: Module[I, .loaded], until: deadline)
+pub fn Module.exchange[F: function](self: Module[I, .running], new: Module[I, .loaded], convert: F, until: deadline)
     -> Self else Kept[I] uses wait event
     costs 8000;
 pub fn static_choice.is_on(self: &static_choice) -> bool;
@@ -5445,7 +5519,7 @@ pub fn group_id.any(self: &group_id, p: bool) -> bool requires together(.group) 
 pub fn group_id.add[T: number](self: &group_id, x: T) -> T requires together(.group) ensures uniform(result, .group)
     costs 800;  // also: min, max
 /// Puts the values together as `add` does its numbers, by a function of two of them; it need not be associative.
-pub fn group_id.fold[F: function, T: plain](self: &group_id, x: T) -> T requires together(.group)
+pub fn group_id.fold[F: function, T: plain](self: &group_id, x: T, combine: F) -> T requires together(.group)
     ensures uniform(result, .group) costs 800;
 /// The `add` of the lanes before this one, with .inclusive also its own; zero where there is none.
 pub fn group_id.scan_add[T: number](self: &group_id, x: T, kind: ScanKind) -> T requires together(.group) costs 1600;
@@ -5516,7 +5590,7 @@ pub fn subgroup_id.and[T: integer](self: &subgroup_id, x: T) -> T requires toget
 /// In any order; all lanes get the same result.
 @error(products: 0) pub fn subgroup_id.add_approx[T: floating](self: &subgroup_id, x: T) -> T
     requires together(.subgroup) ensures uniform(result, .subgroup);
-pub fn subgroup_id.fold[F: function, T: plain](self: &subgroup_id, x: T) -> T requires together(.subgroup)
+pub fn subgroup_id.fold[F: function, T: plain](self: &subgroup_id, x: T, combine: F) -> T requires together(.subgroup)
     ensures uniform(result, .subgroup);
 /// The `add` of the lanes before this one, with .inclusive also its own; zero where there is none.
 pub fn subgroup_id.scan_add[T: number](self: &subgroup_id, x: T, kind: ScanKind) -> T requires together(.subgroup);
@@ -6134,8 +6208,8 @@ case            = IDENT [ "(" ( type | field { "," field } ) ")" | "=" expr ] ";
 layout_item     = "layout" IDENT [ generic_params ] "{" { place } "}" ;
 place           = "invariant" clause ";"
                 | { attribute } IDENT ":" type "at" expr ( ";" | "{" { place } "}" ) ;
-interface_item  = "interface" IDENT [ generic_params ] "{" { interface_part } "}" ;
-interface_part  = { attribute } "fn" IDENT [ generic_params ] signature ";" | "const" IDENT ":" type ";"
+interface_item  = "interface" IDENT [ generic_params ] [ ":" name_type { "+" name_type } ] "{" { interface_part } "}" ;
+interface_part  = { attribute } "fn" IDENT [ generic_params ] signature ( block | ";" ) | "const" IDENT ":" type ";"
                 | "declare" IDENT ":" name_type [ "(" [ arguments ] ")" ] ";" | "layout" IDENT "{" { role } "}" ;
 role            = IDENT ":" type ( ";" | "{" { role } "}" ) ;
 declare_item    = "declare" IDENT ":" name_type [ "(" [ arguments ] ")" ] [ "to" expr ] ";" ;
@@ -6145,7 +6219,7 @@ move            = IDENT type "->" IDENT ;
 
 fn_item         = "fn" IDENT [ "." IDENT ] [ generic_params ] signature ( block | ";" ) ;
 generic_params  = "[" generic_param { "," generic_param } "]" ;
-generic_param   = IDENT ":" ( "type" | name_type { "+" name_type } [ "in" range ] ) ;
+generic_param   = IDENT ":" ( "type" | name_type { "+" name_type } [ "in" range ] ) [ "=" generic_arg ] ;
 signature       = "(" [ params ] ")" [ "->" result ] [ "else" type ] clauses ;
 params          = param { "," param } ;  param = [ "mut" ] IDENT ":" type { "from" path } ;
 result          = ( type | "(" field { "," field } ")" ) [ "from" path { "," path } ] ;  field = IDENT ":" type ;
@@ -6162,7 +6236,7 @@ type            = name_type [ "in" range ] | "&" [ "mut" | "out" ] type | "[" [ 
 name_type       = path [ "[" generic_args "]" ] ;  path = IDENT { "." IDENT } ;
 range           = quantity range_op quantity ;  range_op = "..<" | "..=" ;
 generic_args    = generic_arg { "," generic_arg } ;
-generic_arg     = type | literal | "." IDENT | "(" expr ")" | function_literal ;
+generic_arg     = type | literal | "." IDENT | "(" expr ")" ;
 function_literal = ( "||" | "|" IDENT { "," IDENT } "|" ) ( block | expr ) ;
 
 expr            = ( "forall" | "exists" ) IDENT { "," IDENT } "in" source ":" expr | disjunction [ "==>" expr ] ;
@@ -6183,7 +6257,7 @@ postfix         = primary { "." IDENT | "(" [ arguments ] ")" | "[" source { ","
 primary         = IDENT | literal | "." IDENT | "uninit" | "(" expr [ "else" expr ] ")" | "[" [ elements ] "]"
                 | "sum_of" "(" IDENT "in" source ":" expr ")" ;
 elements        = expr ( ";" expr | { "," expr } ) ;  source = quantity [ range_op quantity ] ;
-arguments       = argument { "," argument } ;  argument = [ IDENT ":" ] expr [ "else" expr ] ;
+arguments       = argument { "," argument } ;  argument = [ IDENT ":" ] ( expr [ "else" expr ] | function_literal ) ;
 literal         = INT | FLOAT | STRING | CHAR | "true" | "false" ;
 ```
 
@@ -6630,8 +6704,8 @@ expansion rests, and its section names them.
 | `with g = e { B }`, with `else { E }` | acquire, `B`, and the release as a `defer`; `E` stands once, behind a flag for the failure of the acquisition, for `time.limit` that of the end |
 | `R(a: x)` for a record `R` with `b: T = c;` | `R(a: x, b: c)` |
 | `x.f(a)` for a method | `T.f(&x, a)`, `T.f(&mut x, a)` or `T.f(x, a)` as `self` says |
-| `g::[\|a\| e](x)`, `e` with the names `c` around it | `g::[h](x)` with a private `h` of the parameters `a` and `c`; `g` hands `c` on to each call of `h`, by `&`, for `F: later` by value |
-| `lock_when::[p](until: t)` | lock; while `p` fails: release, sleep on the word of the lock, lock |
+| `g(x, \|a\| e)`, `e` with the names `c` around it | a private `record R { c: &C; }` and `fn R.call(self: &R, a: A)` with the body `e`; `g(x, R(c: &c))`, and in this instance of `g` each `f(a)` is `f.call(a)`. For `F: later` the fields are values |
+| `lock_when(p, until: t)` | lock; while `p` fails: release, sleep on the word of the lock, lock |
 | `for ... on p` | a queue of equal parts, taken by the workers of `p` and the context itself, and a join; for a fold a part of its own for each block, put together in order |
 | `for ... on lanes` | the same `for`; for a sum of floats in `lanes(N)` an array of `N` parts, `parts[(i - a) % N] += e;`, and a loop that puts them together at the end of a block |
 | a task | a union of its states, one per wait, and a function that advances it |
@@ -6743,7 +6817,7 @@ runs and which a row of section 24.1 replaces by instructions.
 | `slice.same`, `slice.position` | two ranges compared, a byte searched | whole registers at a time, also past the end within a page, which no access of a program may do | body |
 | `memory.allocate*`, `own.free*`, `unwritten.*`, `memory.unwritten.*` | memory with one owner | right | core |
 | `memory.arena.*`, `pool.*` | memory in given memory | right: an index stands for a place | core, X16 |
-| `own.room`, `own.unit`, `own.take_apart`, `block.*`, `memory.allocate_in`, `pages.pages.into_block` | a heap of the program | right | X16 |
+| `own.room`, `own.unit`, `own.take_apart`, `block.*`, `pages.pages.into_block` | a heap of the program | right | X16 |
 | `memory.prefetch`, `memory.demote`, `memory.copy_tolerant` | hints; a copy that meets broken memory | machine | body; `copy_tolerant` X27 |
 | `pages.*`, `pages.dereference` | whole pages | right | core |
 | `lent.*`, `common.*`, `own.into_common`, `own.another`, `own.only`, `own.leave`, `loans.*` | loans | right | core; the count of owners X2; devices X13 |

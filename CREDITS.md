@@ -22,7 +22,9 @@ Rust is the largest source of the surface syntax and of the idea that ownership 
 | `enum` with data in its variants | `union`, with cases |
 | `struct R;` without fields | `record R;` |
 | `impl Trait for Type`, `dyn Trait` and which traits it admits, `Trait::f(&x)` | `implement I for T`, `dyn I`, `I.f(&x)`; `interface` for `trait` |
-| closures, `\|a, b\| a.x < b.x` | the same writing for a function that stands in the `[ ]` of a call; it is no value, only reads what is around it, and each name that it reads counts as one more borrowed argument of the call |
+| closures, `\|a, b\| a.x < b.x`, each with a type of its own, kept in a type parameter | the same writing for an argument whose type is `F` with `[F: Less[T]]`; it borrows what it reads and changes none of it, and there are no other kinds |
+| functions of a trait with a body, traits that ask for others, `T::Item`, `Vec<T, A = Global>` | functions of an interface with a body, `interface Key: copied`, `S.T` for the parameter `T` of the interface that `S` implements, `[T: type, H: heap = heap]` |
+| patterns inside patterns, `match (a, b)`, an arm that returns | the same, `match a, b`; an arm that leaves is one of `return`, `break`, `continue` |
 | a `struct` that holds references; iterators, `Iterator::next`, `for x in it` | a record that holds borrows, or a list of them, is a borrow itself, and `from` at a parameter names what it takes up; `implement Walk[T]`, whose `next` lends one element until the next call; `for x in it` |
 | `f::<T>(x)` | `f::[T](x)`; generic arguments stand in `[ ]` everywhere, the mark `::` only in expressions |
 | `loop`, `for x in xs`, `a..=b`, labelled loops | the same; `a ..= b`, labels without `'` |

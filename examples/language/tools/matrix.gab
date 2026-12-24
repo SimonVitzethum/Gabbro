@@ -1,0 +1,53 @@
+// A matrix over whatever can be added and multiplied: numbers with a wrap, truth values, the numbers modulo a prime.
+
+pub interface Cell: copied {
+    const ZERO: Self;
+    fn plus(self: Self, other: Self) -> Self;
+    fn times(self: Self, other: Self) -> Self;
+    /// `self + a * b`; a cell that can do this at once writes its own.
+    fn plus_product(self: Self, a: Self, b: Self) -> Self { return self.plus(a.times(b)); }
+}
+
+implement Cell for u32 {
+    const ZERO: u32 = 0;
+    fn plus(self: u32, other: u32) -> u32 { return self +% other; }
+    fn times(self: u32, other: u32) -> u32 { return self *% other; }
+}
+
+/// Which places are reached from which: the product of two such matrices is a way of two steps.
+implement Cell for bool {
+    const ZERO: bool = false;
+    fn plus(self: bool, other: bool) -> bool { return self || other; }
+    fn times(self: bool, other: bool) -> bool { return self && other; }
+}
+
+pub const PRIME: u32 = 65_521;
+
+pub record Modular { value: u32 in 0 ..< PRIME; }
+
+implement Cell for Modular {
+    const ZERO: Modular = Modular(value: 0);
+    fn plus(self: Modular, other: Modular) -> Modular { return Modular(value: (self.value + other.value) % PRIME); }
+    fn times(self: Modular, other: Modular) -> Modular {
+        return Modular(value: (self.value as u64 * other.value as u64 % PRIME as u64) as u32);
+    }
+    fn plus_product(self: Modular, a: Modular, b: Modular) -> Modular {
+        return Modular(value: ((self.value as u64 + a.value as u64 * b.value as u64) % PRIME as u64) as u32);
+    }
+}
+
+pub record Matrix[T: Cell, N: usize] { cells: [N][N]T; }
+
+pub fn Matrix.zero() -> Self { return Matrix(cells: [[T.ZERO; N]; N]); }
+
+pub fn Matrix.times(self: &Self, other: &Self) -> Self {
+    let mut result = Matrix.zero::[T, N]();
+    for i in 0 ..< N {
+        for j in 0 ..< N {
+            let mut sum = T.ZERO;
+            for k in 0 ..< N { sum = sum.plus_product(self.cells[i][k].copy(), other.cells[k][j].copy()); }
+            result.cells[i][j] = sum;
+        }
+    }
+    return result;
+}
