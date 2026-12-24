@@ -15,12 +15,12 @@ pub union FileError {
 }
 
 fn error_of(e: host.Refused) -> FileError {
-    match e.cause {
-        calls.NOT_FOUND => { return .not_found; }
-        calls.NOT_ALLOWED | calls.NO_PERMISSION | calls.READ_ONLY => { return .not_allowed; }
-        calls.EXISTS => { return .name_taken; }
-        calls.NO_ROOM | calls.NO_SHARE => { return .no_room; }
-        _ => { return .other(e); }
+    return match e.cause {
+        calls.NOT_FOUND => .not_found;
+        calls.NOT_ALLOWED | calls.NO_PERMISSION | calls.READ_ONLY => .not_allowed;
+        calls.EXISTS => .name_taken;
+        calls.NO_ROOM | calls.NO_SHARE => .no_room;
+        _ => .other(e);
     }
 }
 

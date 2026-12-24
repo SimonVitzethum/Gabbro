@@ -18,14 +18,14 @@ pub union SocketError {
 }
 
 fn error_of(e: host.Refused) -> SocketError {
-    match e.cause {
-        calls.CLOSED | calls.RESET => { return .closed; }
-        calls.NOBODY_THERE => { return .refused; }
-        calls.NO_WAY | calls.NO_HOST => { return .unreachable; }
-        calls.TIMED_OUT => { return .timeout(Timeout()); }
-        calls.IN_USE => { return .in_use; }
-        calls.NOT_ALLOWED | calls.NO_PERMISSION => { return .not_allowed; }
-        _ => { return .other(e); }
+    return match e.cause {
+        calls.CLOSED | calls.RESET => .closed;
+        calls.NOBODY_THERE => .refused;
+        calls.NO_WAY | calls.NO_HOST => .unreachable;
+        calls.TIMED_OUT => .timeout(Timeout());
+        calls.IN_USE => .in_use;
+        calls.NOT_ALLOWED | calls.NO_PERMISSION => .not_allowed;
+        _ => .other(e);
     }
 }
 
@@ -60,9 +60,9 @@ const PACKETS: u32 = 2;
 const NO_WAITING: u32 = 0x800;
 
 fn family_of(host: Host) -> u32 {
-    match host {
-        .four(_) => { return FOUR as u32; }
-        .six(_) => { return SIX as u32; }
+    return match host {
+        .four(_) => FOUR as u32;
+        .six(_) => SIX as u32;
     }
 }
 

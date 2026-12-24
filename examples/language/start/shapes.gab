@@ -13,10 +13,10 @@ pub union Shape {
 
 /// `*?` fails with Overflow where the product does not fit; `?` hands the failure on.
 pub fn area(shape: &Shape) -> u32 else Overflow {
-    match shape {
-        .square(side) => { return (*side *? *side)?; }
-        .rectangle(size) => { return (size.width *? size.height)?; }
-        .empty => { return 0; }
+    return match shape {
+        .square(side) => (*side *? *side)?;
+        .rectangle(size) => (size.width *? size.height)?;
+        .empty => 0;
     }
 }
 
