@@ -797,8 +797,9 @@ fn open(line: &device[Line]) -> u32 {
 The codes are different constants of the type behind the `:`. One case may have a field of that type and no code: it
 stands for all codes that no other case has, and to build it with one of those is refused [`requires-unproven`]. A union
 in which every code has a case is read without a test; one with gaps is a field as `bool` or a range is, tested by
-`decode`, and no field of a register that is read [`type-mismatch`]. A union without codes is no field of a layout, and
-in one with codes no other case is without [`case-code`]. Outside a layout it is a union like every other.
+`decode`, and no field of a register that is read [`type-mismatch`]. But for the `optional` of an address a union
+without codes is no field of a layout, and in one with codes no other case is without [`case-code`]. Outside a layout it
+is a union like every other.
 
 A layout may have generic parameters and use them in places and types; that nothing overlaps is decided once for all
 arguments of their types, as for the registers of `layout Bank[W: register_word, STEP: usize in 1 ..= 64]` at multiples
