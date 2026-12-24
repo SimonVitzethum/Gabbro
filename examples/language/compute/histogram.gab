@@ -23,6 +23,5 @@ pub fn count_samples(queue: &mut accelerator.queue[board.gpu], samples: &lent[[]
     requires samples.len % BINS == 0
     uses device board.gpu, wait event, machine
 {
-    let counted = histogram.dispatch(queue, samples: samples, bins: bins)?;
-    counted.wait(until: time.within(time.milliseconds(100)))?;
+    histogram.run(queue, samples: samples, bins: bins, until: time.within(time.milliseconds(100)))?;
 }

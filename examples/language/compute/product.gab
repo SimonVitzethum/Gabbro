@@ -1,6 +1,6 @@
 // A matrix kernel for matrices of any size. One lane stands for one tile of the shape that the family multiplies at
-// once, partly empty at the edges, and for one element on a family without such a unit. Two lanes differ in lane.x or
-// lane.y, so their parts of c are disjoint in one dimension. Where the unit belongs to a subgroup or a core, the
+// once, partly empty at the edges, and for one element on a family without such a unit. Two lanes differ in lane.row or
+// lane.column, so their parts of c are disjoint in one dimension. Where the unit belongs to a subgroup or a core, the
 // compiler runs the tile on all its lanes. A program with the policy deterministic writes multiply_add.
 
 use compute.histogram.ComputeBoard;
@@ -21,9 +21,9 @@ fn multiply(a: &view[f16, 2], b: &view[f16, 2], c: &mut view[f16, 2])
     on grid(parts(c.extents[0], high()), parts(c.extents[1], wide()))
     requires a.extents[1] == b.extents[0] && a.extents[0] == c.extents[0] && b.extents[1] == c.extents[1]
 {
-    let top = high() * lane.x;
+    let top = high() * lane.row;
     let bottom = (top + high()).min(c.extents[0]);
-    let left = wide() * lane.y;
+    let left = wide() * lane.column;
     let right = (left + wide()).min(c.extents[1]);
     let mut total: matrix.tile[f32, (high()), (wide())] = 0.0;
     for k in 0 ..< parts(a.extents[1], deep()) {
@@ -43,7 +43,6 @@ pub fn product(queue: &mut accelerator.queue[board.gpu], a: &lent[view[f16, 2], 
 {
     let c = queue.allocate_view::[f16, 2]([a.extents[0], b.extents[1]])?;
     defer else c.free();
-    let started = multiply.dispatch(queue, a: a, b: b, c: c)?;
-    let done = started.wait(until: time.within(time.seconds(1)))?;
+    let done = multiply.run(queue, a: a, b: b, c: c, until: time.within(time.seconds(1)))?;
     return done.c;
 }
