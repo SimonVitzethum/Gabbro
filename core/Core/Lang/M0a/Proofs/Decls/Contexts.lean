@@ -342,7 +342,7 @@ theorem headOfText_ones {t : String} (h : ∀ f ∈ familiesOfText t, f.2.2 = 1)
   cases hf : (familiesOfText t).find? fun f => decide (f.1 ≤ c ∧ c < f.1 + f.2.2) with
   | none => rfl
   | some f =>
-    have h1 := of_decide_eq_true (List.find?_some hf)
+    have h1 : f.1 ≤ c ∧ c < f.1 + f.2.2 := of_decide_eq_true (List.find?_some hf)
     rw [h f (List.mem_of_find?_eq_some hf)] at h1
     exact Nat.le_antisymm h1.1 (Nat.le_of_lt_succ h1.2)
 
