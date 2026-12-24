@@ -176,7 +176,7 @@ def HLine.toDecl : HLine → DeclLine
 
 /-- The word and the numbers of a declaration of a thin form that has its rules. -/
 def moreParts : DeclLine → List Char × List Nat
-  | .entry c l => ("entry".toList, [c, l])
+  | .entry c l n => ("entry".toList, c :: l :: if n = 1 then [] else [n])
   | _ => ([], [])
 
 /-- The word after `declare` in a line of the header, and its numbers. -/
