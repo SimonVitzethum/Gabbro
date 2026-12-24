@@ -991,7 +991,7 @@ it), `wait processors` (section 11.2), `start F` and `join F` (may start the ent
 off for a right of its own), `random`, `clock`, `machine` (what is neither memory nor a declared device: timer,
 interrupt lines, other processors, the order in which others see accesses, traces, the name of a moment), and `of X`:
 what `X` uses, a function given as a parameter, a type by the functions of its interfaces, or another module by its
-private statics, or a set of effects with a name. A lock that is reached through a parameter counts too, though the
+private state, or a set of effects with a name. A lock that is reached through a parameter counts too, though the
 parameter is there: `uses lock self.receiving`, or `uses lock l` for an `l: &locked[T]`. For a call the argument stands
 in its place.
 
@@ -1017,10 +1017,10 @@ pub fn tell(count: u32) uses of Marks {
 items in the header that the report prints. A set may contain another one, but not itself [`name-unknown`].
 
 **What is private stays so.** A static that is not `pub` has no name outside its module. A function that reaches one by
-a call says `of M` with the module `M` that it calls; it stands for the private statics of `M`, the locks in private
-fields of its records and every `of` in the `uses` of `M`. So `Listener.accept` of `std.linux.sockets`, which waits
-through `std.linux.ready`, has `of ready`, and who calls it `of sockets`. For the order of locks, races and handlers the
-checker counts what stands behind the name, and the report prints it.
+a call says `of M` with the module `M` that it calls; it stands for the private statics of `M`, the locks and atomics in
+private fields of its records and every `of` in the `uses` of `M`. So `Listener.accept` of `std.linux.sockets`, which
+waits through `std.linux.ready`, has `of ready`, and who calls it `of sockets`. For the order of locks, races and
+handlers the checker counts what stands behind the name, and the report prints it.
 
 Another first word is refused [`name-unknown`]. A function without `wait` never blocks. An interface function with `uses
 of Self` leaves its effects to the implementation: a caller has those of the type at hand in its own `uses`, a generic
@@ -1340,7 +1340,7 @@ An instance made by an instance, and so on, goes at most 16 deep, and a program 
 policy [`limit-exceeded`]. `implement` stands in the module of the interface or of the type, and one type implements an
 interface once [`made-twice`]. A method has the parameters of its type, and `Self` is the type with them: `fn
 Heap.push(self: &mut Self, item: T)`. One that it declares under the same name takes its place with a tighter bound: `fn
-List.free[T: plain](self: Self)`.
+List.free[T: plain](self: Self)`; with the same bound it is refused [`name-twice`].
 
 **An operation from the fields of a type.** `T: fields[I]` stands for every record and array whose fields all implement
 `I`. A `for` over `fields(x)` then takes one field after the other, and the body knows of `f.value` that its type
@@ -3798,8 +3798,8 @@ pub union Side { began; answered; mine; theirs; }
     requires label.len <= 249;
 pub fn session_secret.export(self: &mut Self, label: &[]u8, context: &[]u8) -> [32]secret[u8] else Used
     requires label.len <= 249 && context.len <= 255;
-@fresh pub fn session_secret.directions[S: Side](
-    self: &mut session_secret[S],
+@fresh pub fn session_secret.directions(
+    self: &mut Self,
     label: &[]u8,
     context: &[]u8
 ) -> (mine: session_secret[.mine], theirs: session_secret[.theirs]) else Used
@@ -6817,9 +6817,9 @@ dependencies, never those of its user, and brings no name into their texts but b
 /// How often each of `N` things was seen, counted by any number of contexts.
 pub record Tallies[N: usize] { counts: [N]atomic[u64]; }
 
-pub fn Tallies.new[N: usize]() -> Self { return Tallies(counts: [atomic.new(0); N]); }
+pub fn Tallies.new() -> Self { return Tallies(counts: [atomic.new(0); N]); }
 
-pub fn Tallies.add[N: usize](self: &Self, thing: usize)
+pub fn Tallies.add(self: &Self, thing: usize)
     requires thing < N
     uses write self.counts
     costs 200
@@ -6827,7 +6827,7 @@ pub fn Tallies.add[N: usize](self: &Self, thing: usize)
     self.counts[thing].fetch_add(1, .relaxed);
 }
 
-pub fn Tallies.of[N: usize](self: &Self, thing: usize) -> u64
+pub fn Tallies.of(self: &Self, thing: usize) -> u64
     requires thing < N
     uses read self.counts
     costs 200
@@ -6838,17 +6838,17 @@ pub fn Tallies.of[N: usize](self: &Self, thing: usize) -> u64
 
 ```gabbro
 // report.gab
-use tallies.Tallies, std.text;
+use tallies, std.text;
 
 /// The line for one thing in `target`; fails where it has no room.
 pub fn line[N: usize](
     target: &mut []u8,
     name: &[]u8,
-    counted: &Tallies[N],
+    counted: &tallies.Tallies[N],
     thing: usize
 ) -> &[]u8 from target else Outside
     requires thing < N
-    uses read counted.counts
+    uses of tallies
 {
     return text.write(target, "{name}: {counted.of(thing)}\n")?;
 }
@@ -7815,6 +7815,9 @@ There is no assembly in Gabbro and no intrinsic of a compiler. These tasks have 
   section 11.3 nor `.atomic_exchange`, and a loop in their place has no bound that the hardware promises.
 - *Writing back a whole cache*: `lend` and `persist` name what they maintain. *The guest side of a confidential
   machine*.
+- *Locks taken hand over hand* along a list, the next before the last is given up: a `with` ends inside the one that
+  encloses it, which is what gives locks an order. Readers of a list pass without a lock (section 11.5), writers share
+  one, or one for each part of a table.
 - *Exact cycle counts*, beyond `time.limit` and `pause_at_least`; *machine code that a program makes*; *a place to jump
   back to*, which would leave linear values behind; *an arbitrary address of the kernel*: a debugger runs outside.
 - *Stopping inside a kernel* of an accelerator, or text from it: a kernel writes what it wants to show into an array.
