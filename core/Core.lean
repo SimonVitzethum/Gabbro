@@ -100,6 +100,7 @@ public import Core.Trusted.Proofs.Code.PollAsked
 public import Core.Trusted.Proofs.Code
 public import Core.Trusted.Proofs.Memory.Found
 public import Core.Trusted.Proofs.Platform.Locked
+public import Core.Trusted.Proofs.Satisfied.Exchange
 public import Core.Trusted.Proofs.Properties
 public import Core.Trusted.Proofs.RunGuarantees
 public import Core.Trusted.Proofs.Axiomatic.ReachRefutable
