@@ -10,7 +10,7 @@ protocol Login {
     closed: ;
 }
 
-declare server: party(level: .public);
+declare server: party;
 declare login: session[Login](side: .first) to server;
 
 fn log_in(answer_to: Challenge) -> bool else Timeout {

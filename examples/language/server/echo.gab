@@ -3,7 +3,7 @@
 
 use std.list.List, std.ready.Attendant, std.sockets, std.sockets.Address, std.sockets.Connection, std.sockets.Listener;
 
-declare app: domain(level: .public, memory: 1 << 26);
+declare app: domain(memory: 1 << 26);
 declare crew: workers(domain: app, tasks: 1000);
 
 const LINE: usize = 512;

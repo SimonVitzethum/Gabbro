@@ -1,6 +1,6 @@
 // Step 8: two workers and a number that both change. The number lies inside its lock, so nobody reaches it without.
 
-declare app: domain(level: .public, memory: 1 << 20);
+declare app: domain(memory: 1 << 20);
 
 static total: locked[u64] = locked.new(0);
 
