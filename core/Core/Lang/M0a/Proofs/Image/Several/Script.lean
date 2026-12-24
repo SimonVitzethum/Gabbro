@@ -65,6 +65,10 @@ def Stand.born : Stand → Stand
   | .fresh f => .fresh f
   | _ => .out
 
+open Classical in
+/-- Where a thread stands after the locks `Q` are shared. -/
+noncomputable def opened (Q : Nat → Prop) (st : Nat → Stand) (l : Nat) : Stand := if Q l then .out else st l
+
 /-- The next instruction of thread `k`, which sees `σ`, and what holds after it; `P` are the places of the text. -/
 inductive Case (img : SImage) (os : Os) (hw : SHw) (W : Sites) (P : Nat → Sight → Prop) (k : Nat)
     (σ : Sight) : Prop where
@@ -106,13 +110,12 @@ inductive Case (img : SImage) (os : Os) (hw : SHw) (W : Sites) (P : Nat → Sigh
           mask (fun b => InWord p b ∨ ¬ W.keeps l b ∧ σ.own b) val, Function.update σ.stand l .out, True, σ.alone,
           σ.deal⟩) →
       Case img os hw W P k σ
-  /-- The only thread shares a lock, at a fence. -/
-  | share {l f : Nat} : img.code σ.t.rip = some .mfence → Quiet (img.ann σ.t.rip) → σ.alone → σ.stand l = .fresh f →
-      W.node l f → (∀ b, InWord (W.tail l) b ∨ InWord f b ∨ W.keeps l b → σ.own b) →
-      wordOf σ.val (W.tail l) = 8 * f → wordOf σ.val f = 0 →
-      P k ⟨σ.t.next, fun b => ¬ (InWord (W.tail l) b ∨ InWord f b ∨ W.keeps l b) ∧ σ.own b,
-        mask (fun b => ¬ (InWord (W.tail l) b ∨ InWord f b ∨ W.keeps l b) ∧ σ.own b) σ.val,
-        Function.update σ.stand l .out, True, σ.alone, σ.deal⟩ →
+  /-- The only thread shares the locks `Q`, whose free nodes are `f`, at a fence. -/
+  | share (Q : Nat → Prop) (f : Nat → Nat) : img.code σ.t.rip = some .mfence → Quiet (img.ann σ.t.rip) → σ.alone →
+      (∀ l, Q l → σ.stand l = .fresh (f l) ∧ W.node l (f l) ∧ wordOf σ.val (W.tail l) = 8 * f l ∧
+        wordOf σ.val (f l) = 0) → (∀ b, OfLocks W Q f b → σ.own b) →
+      P k ⟨σ.t.next, fun b => ¬ OfLocks W Q f b ∧ σ.own b, mask (fun b => ¬ OfLocks W Q f b ∧ σ.own b) σ.val,
+        opened Q σ.stand, True, σ.alone, σ.deal⟩ →
       Case img os hw W P k σ
   | call : img.code σ.t.rip = some .syscall → os.exits (σ.t.reg .rax) = false →
       (∀ h, os.spawn h (σ.t.reg .rax) σ.t.args = none) → (∀ r, os.maps (σ.t.reg .rax) σ.t.args r = none) →
@@ -257,6 +260,10 @@ theorem handed_some {own : Nat → Option Nat} : handed own Q (some k) b = some 
 
 theorem live_of (h : World tr img W n B s) (ht : s.threads k = some t) (hd : t.done = false) : B.live k :=
   (h.runs k).mpr ⟨t, ht, hd⟩
+
+theorem opened_at {Q : Nat → Prop} {st : Nat → Stand} (h : Q l) : opened Q st l = .out := if_pos h
+
+theorem opened_not {Q : Nat → Prop} {st : Nat → Stand} (h : ¬ Q l) : opened Q st l = st l := if_neg h
 
 /-- Where a thread stands at the other locks when it moves at one. -/
 theorem stands_update {st : Nat → Stand} {st' : Stand} {own : Nat → Option Nat} {pend : Nat → List Nat} {g : Ring}

@@ -125,7 +125,9 @@ theorem Does.access (hd : Does I os o d₀ s t e s' t' u d u' d') (H : Host I im
     subst he
     have key : ∀ m, Reaches I u' d (t.addr m) → a.thread = 0 → a.addr = t.addr m → t.done = false ∧ a.thread = 0 ∧
         d = .no ∧ ∃ l, a.addr = 8 * l ∧ ∃ c ∈ I.mine ++ u.rooms, c.1 ≤ l ∧ l < c.1 + c.2 := fun m hr h2 h3 => by
-      obtain ⟨h4, l, h5, c, h6, h7, h8⟩ := hr
+      obtain ⟨h4, ⟨l, h5, c, h6, h7, h8⟩ | ⟨x, l, h5, _⟩⟩ := hr
+      swap
+      · exact nomatch (Img.cell_none H.alone.yard x).symm.trans h5
       refine ⟨h1, h2, h4, l, h3.trans h5, c, ?_, h7, h8⟩
       rw [H.alone.base] at h6
       rcases List.mem_cons.mp h6 with rfl | h6

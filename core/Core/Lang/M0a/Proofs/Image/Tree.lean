@@ -24,6 +24,20 @@ theorem stop_alone (h : m.yard = none) (l : Nat) : m.stop l = stopI m.mark l := 
   unfold Around.stop
   rw [h]
 
+/-- In a program of one context no register is the handle of a lock. -/
+theorem cell_alone (h : m.yard = none) (a : Nat) : m.cell a = none := by
+  rw [Around.cell, h]
+  rfl
+
+theorem load_alone (h : m.yard = none) (x a i l : Nat) : (Atom.load x a i).image size m l = loadI x a i :=
+  congrArg (loadBy x a i) (cell_alone h a)
+
+theorem store_alone (h : m.yard = none) (a i v l : Nat) : (Atom.store a i v).image size m l = storeI a i v :=
+  congrArg (storeBy a i v) (cell_alone h a)
+
+theorem free_alone (h : m.yard = none) (a l : Nat) : (Atom.free a).image size m l = freeI a (size a) :=
+  congrArg (freeBy a (size a)) (cell_alone h a)
+
 theorem length_alt (r : Nat) (t e k : KCode) (l : Nat) :
     let c := t.image size m tmp (l + 3)
     let d := e.image size m tmp (l + 3 + c.length + 1)

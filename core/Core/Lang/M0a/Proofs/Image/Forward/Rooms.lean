@@ -34,8 +34,8 @@ theorem handles_of (h : Holds P R B L p) : ∃ as : List Nat, as.Nodup ∧ L = a
     ∀ a ∈ as, a < P.regs ∧ ∃ ws, R.arr a = some ws := by
   obtain ⟨as, h1, h2⟩ := from_list (f := fun a => (B a, wordsOf R a))
     (q := fun a => a < P.regs ∧ ∃ ws, R.arr a = some ws) fun c hc => by
-      obtain ⟨a, ws, h1, h2⟩ := h.live c hc
-      exact ⟨a, ⟨(h.cell a ws h1).is.1, ws, h1⟩, by rw [h2, wordsOf, h1]; rfl⟩
+      obtain ⟨a, ws, h0, h1, h2⟩ := h.live c hc
+      exact ⟨a, ⟨(h.cell a ws h0 h1).is.1, ws, h1⟩, by rw [h2, wordsOf, h1]; rfl⟩
   refine ⟨as, ?_, h1, h2⟩
   have h3 : L.Nodup := h.off.imp_of_mem fun {c d} hc _ ho he => by
     subst he

@@ -15,6 +15,17 @@ open Gabbro.Core.Ref Gabbro.Core.Goal
 
 variable {p : Prog}
 
+/-- Lines that take no lock name none. -/
+theorem KCode.latched_none {k : KCode} (h : k.All fun a => (KLine.atom a).latch = none) : k.latched = [] :=
+  List.filterMap_eq_nil_iff.mpr fun l hl => by
+    cases l with
+    | atom a => exact h.lines hl
+    | _ => rfl
+
+theorem KCode.latchEnd_none {k : KCode} (h : k.All fun a => (KLine.atom a).latch = none) : k.latchEnd = 0 := by
+  rw [KCode.latchEnd, KCode.latched_none h]
+  rfl
+
 /-- No plain line starts a context. -/
 theorem KCode.starts_none {k : KCode} (h : k.All Atom.Plain) : k.starts = [] :=
   List.filterMap_eq_nil_iff.mpr fun l hl => by
@@ -92,6 +103,11 @@ theorem code_plain : p.code.All Atom.Plain := by
   rw [p.code_split hp.no_locks, p.lowBody_eq hp.no_locks]
   exact KCode.All.app (m := .atom .stop .done) ⟨trivial, trivial⟩
     (low_plain _ _ _ _ hp.plain (p.number_bare hp.no_locks))
+
+theorem code_latchEnd : p.code.latchEnd = 0 := KCode.latchEnd_none (hp.code_plain.mono fun a h => by
+  cases a with
+  | more => exact h.elim
+  | _ => rfl)
 
 theorem code_starts : p.code.starts = [] := KCode.starts_none hp.code_plain
 

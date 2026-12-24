@@ -9,8 +9,11 @@ public import Core.Lang.M0a.Image.Threads
   (`KCode.workerImage`): its first instructions take it from there, and nothing else uses `rsp`. The host never writes
   below it either: no signal runs a handler on a stack (row 22).
 
-  Private memory. The first region begins at `2 ^ 32`: the words of context `0`, in whole pages. Behind it each other
-  context has `workerWords` words, whatever it needs of them, because the code that starts it does not see its lines.
+  Private memory. The first region begins at `2 ^ 32`: the words of the locks, three for each, which have a fixed place
+  because every context names them; then the words of context `0`, in whole pages. Behind it each other context has
+  `workerWords` words, whatever it needs of them, because the code that starts it does not see its lines. A context has
+  behind its registers two words for each lock and behind these a first node for each. Context `0` makes the place of
+  every lock, so its lines name every number of one that the lines of another name.
 -/
 
 @[expose] public section
@@ -36,13 +39,16 @@ def Around.more (m : Around) (x : Extra) (l : Nat) : SCode := match m.yard with
   | none => []
   | some y => (x.image y l).getD []
 
+/-- The word register `a` names where it is the handle of a lock. -/
+def Around.cell (m : Around) (a : Nat) : Option Nat := m.yard.bind (·.cell a)
+
 /-- An instruction line at address `l`, by the rule of its form. `size a` is the register of the size of the cell in
     register `a`. -/
 def Atom.image (size : Nat → Nat) (m : Around) : Atom → Nat → SCode
-  | .load x a i, _ => loadI x a i
-  | .store a i v, _ => storeI a i v
+  | .load x a i, _ => loadBy x a i (m.cell a)
+  | .store a i v, _ => storeBy a i v (m.cell a)
   | .allocS a s w, l => allocI a s w l
-  | .free a, _ => freeI a (size a)
+  | .free a, _ => freeBy a (size a) (m.cell a)
   | .send z v c, _ => sendI z v c
   | .ask _, _ => []
   | .take m' p, _ => takeI m' p
@@ -136,9 +142,35 @@ def KCode.starts (k : KCode) : List Nat :=
 /-- Every context a line starts or waits for is one the lines start. -/
 def KCode.known (k : KCode) : Bool := k.names.all fun r => k.starts.contains (k.litOf r)
 
-/-- The words of private memory of context `0`: those of a context, and one for the number of the thread of each
+/-- The words of private memory of a context: those of its registers, and one for the number of the thread of each
     context it starts. -/
 def KCode.words (k : KCode) : Nat := k.slots + k.starts.length
+
+/-- The number of the lock a line takes. -/
+def KLine.latch : KLine → Option Nat
+  | .atom (.more (.lock l _) _) => some l
+  | _ => none
+
+/-- The locks the lines take. -/
+def KCode.latched (k : KCode) : List Nat := k.lines.filterMap KLine.latch
+
+/-- The first number behind those of the locks the lines take. -/
+def KCode.latchEnd (k : KCode) : Nat := k.latched.foldl (fun m l => max m (l + 1)) 0
+
+/-- The locks the lines take, each once. -/
+def KCode.takes (k : KCode) : List Nat := (List.range k.latchEnd).filter k.latched.contains
+
+/-- The words of private memory of a context no other one reads: two for each lock come on top. -/
+def KCode.marked (k : KCode) : Nat := k.words + 2 * k.latchEnd
+
+/-- The words a context has when it begins: a node for each lock comes on top. -/
+def KCode.filled (k : KCode) : Nat := k.marked + k.latchEnd
+
+/-- The words of the locks and of context `0`. -/
+def KCode.room (k : KCode) : Nat := 3 * k.latchEnd + k.filled
+
+/-- The word of the tail of lock `l`; the node that is free when it is opened and the place of what it guards follow. -/
+def lockWord (l : Nat) : Nat := ownBase / 8 + 3 * l
 
 /-- The place of context `n` among those the lines start: their numbers follow each other. -/
 def KCode.place (k : KCode) (n : Nat) : Nat := n - k.starts.headD 0
@@ -154,18 +186,27 @@ def workerRoom : Nat := 2 ^ 12
 
 /-- What the lines of context `0` know of the others, where its own code has `own` instructions. -/
 def KCode.yardAt (k : KCode) (own : Nat) : Yard where
-  base := ownBase / 8
+  base := lockWord k.latchEnd
   ctx := k.litOf
   entry c := own + workerRoom * k.place (k.litOf c)
-  stack c := ownBase + pageBytes k.words + 8 * workerWords * k.place (k.litOf c)
+  stack c := ownBase + pageBytes k.room + 8 * workerWords * k.place (k.litOf c)
   kid c := k.slots + k.place (k.litOf c)
-  tail _ := 0
-  node _ := 0
-  before _ := 0
+  tail l := lockWord l
+  node l := k.words + 2 * l
+  before l := k.words + 2 * l + 1
+  cell a := if 0 < a ∧ a < k.latchEnd then some (lockWord a + 2) else none
+  first l := k.marked + l
+
+/-- The first instructions of a context, whose private memory `i` puts into `rbp`: it finds the nodes it begins with. -/
+def KCode.enter (k : KCode) (i : S.SInstr) (y : Yard) : SCode := homesI i y k.takes ++ prologueAt i k.marked
+
+/-- Those of context `0`, which makes the locks ready before. -/
+def KCode.lead (k : KCode) (y : Yard) : SCode :=
+  opensI y (lockWord · + 1) (List.range k.latchEnd) ++ k.enter (.movRI .rbp (8 * y.base)) y
 
 /-- The instructions of context `0` of a program of several, if its lines know `y`. -/
 def KCode.mainWith (k : KCode) (y : Yard) : SCode :=
-  prologue k.words ++ k.image k.sizeReg ⟨(ownEnd k.words).mark, some y⟩ k.tmp (prologue k.words).length
+  k.lead y ++ k.image k.sizeReg ⟨(ownEnd k.marked).mark, some y⟩ k.tmp (k.lead y).length
 
 /-- What the lines of context `0` know of the others: the length of its own code does not hang on it. -/
 def KCode.yard (k : KCode) : Yard := k.yardAt (k.mainWith (k.yardAt 0)).length
@@ -175,8 +216,8 @@ def KCode.mainImage (k : KCode) : SCode := k.mainWith k.yard
 
 /-- The instructions of a context another one starts, before they are filled up. -/
 def KCode.workerCode (k : KCode) : SCode :=
-  prologueAt (.movRR .rbp .rsp) k.slots ++
-    k.image k.sizeReg ⟨(ownEnd k.slots).mark, some (k.yardAt 0)⟩ k.tmp (prologueAt (.movRR .rbp .rsp) k.slots).length
+  k.enter (.movRR .rbp .rsp) (k.yardAt 0) ++ k.image k.sizeReg ⟨(ownEnd k.marked).mark, some (k.yardAt 0)⟩ k.tmp
+    (k.enter (.movRR .rbp .rsp) (k.yardAt 0)).length
 
 /-- The code `c` filled up to `workerRoom` with instructions no run reaches. -/
 def padded (c : SCode) : SCode := c ++ plain (List.replicate (workerRoom - c.length) (.movRI .rax 0))
@@ -185,6 +226,10 @@ def padded (c : SCode) : SCode := c ++ plain (List.replicate (workerRoom - c.len
 def KCode.workerImage (k : KCode) : SCode := padded k.workerCode
 
 /-- The code of a context another one starts keeps the room and the private memory it has. -/
-def KCode.fitsWorker (k : KCode) : Bool := decide (k.workerCode.length ≤ workerRoom) && decide (k.slots ≤ workerWords)
+def KCode.fitsWorker (k : KCode) : Bool :=
+  decide (k.workerCode.length ≤ workerRoom) && decide (k.filled ≤ workerWords)
+
+/-- The program has one context and no lock. -/
+def KCode.alone (k : KCode) : Bool := k.starts.isEmpty && k.latchEnd == 0
 
 end Gabbro.Core.Lang.M0a

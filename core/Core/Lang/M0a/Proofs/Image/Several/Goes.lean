@@ -189,16 +189,17 @@ theorem Act.goes (h : Act tr img os W n B s e s' B') (hmap : ∀ n args r, os.ma
           exact hll (W.node_one _ _ _ ((ho.ring l' hl').node _ h).1 hm))
     obtain ⟨t', c3⟩ := thr (locks_thread hl) trivial
     exact ⟨.leave _ h5 (quits_of hn1 (locks_thread hl) c3 c1) hl h6 h0 (hw2.empty c1), buffers_after hn hp, hw2⟩
-  | @share l k h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 h14 h15 =>
+  | @share k Q h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 =>
     have hw2 := hw'.next (B := B) hmap hun hn hs h1 h3.stays (plain h4)
-      (own := handed B.own (fun b => InWord (W.tail l) b ∨ InWord (B.ring l).front b ∨ W.keeps l b) none)
-      (ring := (B.turn l { B.ring l with shared := true }
-        (handed B.own (fun b => InWord (W.tail l) b ∨ InWord (B.ring l).front b ∨ W.keeps l b) none)
-        (pendAfter tr img n B)).ring)
-      (turn_words ⟨h15.tail, h15.front, h15.line⟩ fun l' _ hl => hw'.words_free ho hs h1 h3 hl)
+      (own := (B.opened W Q (pendAfter tr img n B)).own) (ring := (B.opened W Q (pendAfter tr img n B)).ring)
+      fun l hl => by
+        by_cases hq : Q l
+        · rw [opened_ring hq]
+          exact ⟨(h11 l hq).tail, (h11 l hq).front, (h11 l hq).line⟩
+        · rw [opened_other hq] at hl ⊢
+          exact hw'.words_free ho hs h1 h3 hl
     obtain ⟨t', c3⟩ := thr h6 h1
-    exact ⟨.share _ h5 (quits_of hn1 h6 c3 h7) h8 h9 h10 h11 h12 h13 h14 (hw2.empty h7),
-      buffers_after hn (plain h4), hw2⟩
+    exact ⟨.share Q _ h5 (quits_of hn1 h6 c3 h7) h8 h9 h10 (hw2.empty h7), buffers_after hn (plain h4), hw2⟩
   | @start k t nn r args P he h1 h2 h4 h5 h6 h7 h8 _ =>
     subst he
     have hc : Calm (.call k nn args r []) := rfl

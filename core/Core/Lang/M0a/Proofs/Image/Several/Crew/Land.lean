@@ -105,7 +105,7 @@ theorem Idle.untouched (h : Idle tr img W n B b) (ha : Act tr img os W n B s e s
   | leave he h1 h2 h3 h4 h5 h6 h7 h8 =>
     subst he
     exact lock (step_locks hn (.inl h1) h2 h3) h8 (.inr (First_node h6))
-  | share _ _ _ h4 => exact h4.idle h.own
+  | share _ _ _ _ h4 => exact h4.idle h.own
   | start _ _ _ _ h4 => exact h4.idle h.own
   | finish _ _ _ _ h4 => exact h4.idle h.own
   | join _ _ _ h4 => exact h4.idle h.own
@@ -170,15 +170,20 @@ theorem Idle.goes (h : Idle tr img W n B b) (ha : Act tr img os W n B s e s' B')
         change w ∈ ((B.ring l).line.tail).map _ at h9
         rw [h10] at h9
         exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ h9)
-  | @share l k _ _ _ _ _ _ _ _ _ h10 _ _ _ h14 =>
-    refine ⟨give (P := fun b => InWord (W.tail l) b ∨ InWord (B.ring l).front b ∨ W.keeps l b) fun _ => rfl,
-      turn (fun w h9 h11 => ?_) fun _ h9 => ?_, hits, pend⟩
-    · rw [Ring.nodes] at h9
-      change w ∈ (B.ring l).front :: (B.ring l).line.map _ at h9
-      rw [h10] at h9
-      cases List.mem_singleton.mp h9
-      exact absurd (h14 b (.inr (.inl h11))) mine
-    · exact absurd (h14 b (h9.elim .inl fun h9 => .inr (.inr h9))) mine
+  | @share k Q _ _ _ _ _ _ _ _ h9 h10 =>
+    refine ⟨give (P := OfLocks W Q fun l => (B.ring l).front) fun _ => rfl, ?_, hits, pend⟩
+    rintro ⟨l, h3, h4⟩
+    by_cases hq : Q l
+    · rw [opened_ring hq] at h4
+      have h5 : ∀ w, w ∈ (B.ring l).nodes → w = (B.ring l).front := fun w h9' => by
+        rw [Ring.nodes, (h9 l hq).1.2.1] at h9'
+        exact List.mem_singleton.mp h9'
+      rcases h4 with ⟨w, h6, h7⟩ | h4
+      · rw [h5 w h6] at h7
+        exact absurd (h10 b ⟨l, hq, .inr (.inl h7)⟩) mine
+      · exact absurd (h10 b ⟨l, hq, h4.elim .inl fun h9 => .inr (.inr h9)⟩) mine
+    · rw [opened_other hq] at h3 h4
+      exact h.locks ⟨l, h3, h4⟩
   | start P _ _ _ _ _ _ _ h8 => exact ⟨give fun h1 => absurd (h8 b h1) mine, h.locks, hits, pend⟩
   | @join _ t => exact ⟨give (P := fun b => B.own b = some t) fun h1 => absurd h1 mine, h.locks, hits, pend⟩
   | @gain _ _ _ a len _ h1 _ _ h4 =>
@@ -263,7 +268,7 @@ theorem Land.goes (h : Land tr img os W n B s) (ha : Act tr img os W n B s e s' 
     cases hs
     rfl
   | take _ _ h1 => exact free h1
-  | share _ _ h1 => exact free h1
+  | share _ _ _ h1 => exact free h1
   | start _ h1 _ h3 _ _ _ _ _ h4 => exact call h1 h3 h4
   | finish h1 _ _ h3 _ _ _ _ h4 => exact call h1 h3 h4
   | join _ _ h1 => exact free h1

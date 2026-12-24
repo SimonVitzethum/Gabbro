@@ -20,7 +20,7 @@ theorem Case.mono {img : SImage} {os : Os} {hw : SHw} {W : Sites} {P P' : Nat â†
     exact .enter h1 h2 h3 h4 h5 h6 h7 h8 h9 fun a b c => hP _ _ (h10 a b c)
   | take h1 h2 h0 h3 h4 h5 h6 h7 => exact .take h1 h2 h0 h3 h4 h5 h6 fun a b c d e f => hP _ _ (h7 a b c d e f)
   | leave h1 h2 h3 h4 h5 h0 h6 => exact .leave h1 h2 h3 h4 h5 h0 fun a b c d e => hP _ _ (h6 a b c d e)
-  | share h1 h2 h3 h4 h5 h6 h7 h8 h9 => exact .share h1 h2 h3 h4 h5 h6 h7 h8 (hP _ _ h9)
+  | share Q f h1 h2 h3 h4 h5 h6 => exact .share Q f h1 h2 h3 h4 h5 (hP _ _ h6)
   | call h1 h2 h3 h4 h0 h5 h6 h7 h8 h9 =>
     exact .call h1 h2 h3 h4 h0 h5 h6 (fun a b => hP _ _ (h7 a b)) (fun a => hP _ _ (h8 a)) fun a b => hP _ _ (h9 a b)
   | exit h1 h2 h3 h4 h0 h5 h6 h7 h8 h9 => exact .exit h1 h2 h3 h4 h0 h5 h6 h7 h8 h9

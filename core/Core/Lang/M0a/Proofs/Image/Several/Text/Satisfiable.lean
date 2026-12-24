@@ -57,10 +57,12 @@ def writeText : SCode := plain [.movRI .rdi (8 * 6), .movRI .rax 7, .store ⟨.r
 /-- A look at word 6. -/
 def readText : SCode := plain [.movRI .rdi (8 * 6), .load .rax ⟨.rdi, 0⟩]
 
-/-- What the templates know in a context whose private memory begins at word `b`. -/
-def yardAt (b : Nat) : Yard := ⟨b, fun _ => 1, fun _ => 68, fun _ => 0, fun _ => 2, fun _ => 10, fun _ => 0, fun _ => 1⟩
+/-- What the templates know in a context whose private memory begins at word `b`, with its first node at `m`: the sum of
+    the addresses goes once round. -/
+def yardAt (b m : Nat) : Yard := ⟨b, fun _ => 1, fun _ => 69, fun _ => 0, fun _ => 2, fun _ => 10, fun _ => 0,
+  fun _ => 1, fun _ => none, fun _ => 2 ^ 61 - b + m⟩
 
-/-- The numbers of the text: context 1 begins at 68, private memories at `2 ^ 32` and `2 ^ 33`. -/
+/-- The numbers of the text: context 1 begins at 69, private memories at `2 ^ 32` and `2 ^ 33`. -/
 def teamPlan : Plan where
   l := 0
   f := 2
@@ -68,28 +70,44 @@ def teamPlan : Plan where
   m₁ := 4
   c := 1
   s := 0
-  y₀ := yardAt (2 ^ 29)
-  y₁ := yardAt (2 ^ 30)
+  y₀ := yardAt (2 ^ 29) 3
+  y₁ := yardAt (2 ^ 30) 4
   G := InWord 6
   V val := wordOf val 6 = 7
-  b₀ := 42
-  b₁ := 90
-  j := 75
-  t := 54
-  r := 61
+  b₀ := 43
+  b₁ := 92
+  j := 77
+  t := 55
+  r := 62
 
 /-- The text of the two contexts. -/
 def teamText : SCode :=
-  setI teamPlan.y₀ ++ (openI teamPlan.y₀ 0 2 ++ (homeI teamPlan.y₀ 0 3 ++ (spawnI teamPlan.y₀ 0 1 11 ++ (testI 0 61 ++
-    (lockI teamPlan.y₀ 0 0 27 ++ (addText ++ (unlockI teamPlan.y₀ 0 ++ (joinI teamPlan.y₀ 1 ++ (readText ++
-      (endI none 54 ++ (endI none 61 ++ (setI teamPlan.y₁ ++ (homeI teamPlan.y₁ 0 4 ++ (writeText ++
-        (lockI teamPlan.y₁ 0 0 75 ++ (addText ++ (unlockI teamPlan.y₁ 0 ++ endI none 95)))))))))))))))))
+  setI teamPlan.y₀ ++ (opensI teamPlan.y₀ (fun _ => 2) [0] ++ (homeI teamPlan.y₀ 0 ++
+    (spawnI teamPlan.y₀ 0 1 12 ++ (testI 0 62 ++ (lockI teamPlan.y₀ 0 0 28 ++
+        (addText ++ (unlockI teamPlan.y₀ 0 ++ (joinI teamPlan.y₀ 1 ++ (readText ++
+      (endI none 55 ++ (endI none 62 ++ (setI teamPlan.y₁ ++ (homeI teamPlan.y₁ 0 ++ (writeText ++
+        (lockI teamPlan.y₁ 0 0 77 ++ (addText ++ (unlockI teamPlan.y₁ 0 ++ endI none 97)))))))))))))))))
 
 /-- Private memory does not hold word 5. -/
 theorem high_word {b i : Nat} (h : 10 < b) : b + i ≠ 5 := fun h1 =>
   absurd (Nat.lt_of_lt_of_le h ((Nat.le_add_right b i).trans (Nat.le_of_eq h1))) (by decide)
 
-theorem yard_fits {b : Nat} (h : b ≤ 2 ^ 30) (h1 : 10 < b) : Fits oneLock (yardAt b) 0 where
+theorem yard_first {b m : Nat} (h : b ≤ 2 ^ 30) (hm : m < b) (h1 : 8 * m < 2 ^ 64) :
+    8 * (yardAt b m).first 0 < 2 ^ 64 ∧ word (8 * (yardAt b m).first 0 + 8 * (yardAt b m).base) = 8 * m := by
+  have h2 : b ≤ 2 ^ 61 := h.trans (Nat.pow_le_pow_right (Nat.succ_pos 1) (by decide))
+  have h3 := all_words
+  have e : 8 * (2 ^ 61 - b + m) < 2 ^ 64 ∧ 8 * (2 ^ 61 - b + m) + 8 * b = 2 ^ 64 + 8 * m := by
+    constructor
+    · rw [← h3]
+      exact Nat.mul_lt_mul_of_pos_left (Nat.lt_of_lt_of_eq (Nat.add_lt_add_left hm _) (Nat.sub_add_cancel h2))
+        (Nat.succ_pos 7)
+    · rw [← Nat.mul_add, Nat.add_right_comm, Nat.sub_add_cancel h2, Nat.mul_add, h3]
+  refine ⟨e.1, ?_⟩
+  show (8 * (2 ^ 61 - b + m) + 8 * b) % 2 ^ 64 = 8 * m
+  rw [e.2, Nat.add_mod_left]
+  exact Nat.mod_eq_of_lt h1
+
+theorem yard_fits {b m : Nat} (h : b ≤ 2 ^ 30) (h1 : 10 < b) : Fits oneLock (yardAt b m) 0 where
   high := by
     refine (Nat.add_le_add h (Nat.pow_le_pow_right (Nat.succ_pos 1) (by decide : 28 ≤ 30))).trans ?_
     exact (Nat.le_of_eq (twice_pow 30)).trans (Nat.pow_le_pow_right (Nat.succ_pos 1) (by decide : 31 ≤ 61))
@@ -235,6 +253,9 @@ theorem plan_sound : teamPlan.Sound (imageOf teamText) loadedOs oneLock where
     · exact low (small (by decide)) h
   nodes := ⟨⟨rfl, by decide, by decide⟩, ⟨rfl, by decide, by decide⟩, ⟨rfl, by decide, by decide⟩⟩
   small := ⟨small_word (by decide), small_word (by decide), small_word (by decide)⟩
+  first₀ := yard_first (Nat.pow_le_pow_right (Nat.succ_pos 1) (by decide : 29 ≤ 30)) (small_pow (by decide) (by decide))
+    (small_word (by decide))
+  first₁ := yard_first (Nat.le_refl _) (small_pow (by decide) (by decide)) (small_word (by decide))
   differ := ⟨nofun, nofun, nofun⟩
   kid := ⟨show 2 < 2 ^ 28 from small_pow (by decide) (by decide), nofun, nofun⟩
   status _ h := nomatch h
@@ -269,19 +290,23 @@ theorem team_encoded : Encoded teamText := by
   have hadd : Encoded addText := small_text (straight_cons (straight_small _ (by decide)) (straight_cons
     (straight_load_at _ _) (straight_cons (straight_small _ (by decide)) (straight_cons ⟨rfl, fun _ => rfl⟩
       (straight_cons (straight_store_at _ _) straight_nil)))))
-  refine .append (set_sits (a := 0) p29).encoded (.append (open_sits (a := 0) (w (by decide)) (w (by decide))).encoded
-    (.append (home_sits (a := 0) (w (by decide)) n0).encoded (.append (spawn_sits (w (by decide)) (Nat.two_pow_pos 64)
+  have hopen : Encoded (opensI teamPlan.y₀ (fun _ => 2) [0]) := opens_encoded fun l hl => by
+    cases List.mem_singleton.mp hl
+    exact ⟨w (by decide), w (by decide)⟩
+  refine .append (set_sits (a := 0) p29).encoded (.append hopen
+    (.append (home_sits (a := 0) plan_sound.first₀.1 n0).encoded (.append
+        (spawn_sits (w (by decide)) (Nat.two_pow_pos 64)
         n2
       (Nat.two_pow_pos _)).encoded (.append ?_ (.append (lock_sits n0 n1 (w (by decide))).encoded (.append hadd
         (.append (unlock_sits (a := 0) n0 n1).encoded (.append (join_sits (a := 0) n2).encoded (.append ?_
           (.append end_sits.encoded (.append end_sits.encoded (.append (set_sits (a := 0) p30).encoded
-            (.append (home_sits (a := 0) (w (by decide)) n0).encoded (.append ?_ (.append
+            (.append (home_sits (a := 0) plan_sound.first₁.1 n0).encoded (.append ?_ (.append
               (lock_sits n0 n1 (w (by decide))).encoded (.append hadd (.append (unlock_sits (a := 0) n0 n1).encoded
                 end_sits.encoded)))))))))))))))))
   · refine .append (a := plain [_, _]) (b := plain [_]) (small_text (straight_cons
       ⟨rfl, fun _ => rfl⟩ (straight_cons ⟨rfl, fun _ => rfl⟩ straight_nil))) fun x hx => ?_
     cases List.mem_singleton.mp hx
-    exact decide_eq_true (show (61 : Nat) < 2 ^ 31 from small_number (by decide) (by decide))
+    exact decide_eq_true (show (62 : Nat) < 2 ^ 31 from small_number (by decide) (by decide))
   · exact small_text (straight_cons (straight_small _ (by decide)) (straight_cons (straight_load_at _ _) straight_nil))
   · exact small_text (straight_cons (straight_small _ (by decide)) (straight_cons (straight_small _ (by decide))
       (straight_cons (straight_store_at _ _) straight_nil)))

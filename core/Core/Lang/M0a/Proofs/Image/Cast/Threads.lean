@@ -66,9 +66,16 @@ theorem Cast.On.starter (O : Z.Ok img os hw W) {on : (Extra.spawn s x n).on = tr
   have hmine : ∀ b, Z.Lands 0 b → σ'.own b := fun b hb =>
     (hq.own b).mpr ((own b).mpr ⟨fun h4 => O.clear he.mem he.other hb (.inr (hN b h4)), hT.own b hb⟩)
   obtain ⟨r, hr1, hr2⟩ := hT.rooms
+  have hpl : ∀ a x, (Z.img 0).cell a = some x → R.mine a ≠ none → S.wordOf σ'.val x = S.wordOf p.view x := by
+    intro a x h1 h2
+    obtain ⟨h3, rfl⟩ := O.latched.cells 0 O.main a x h1
+    refine S.read64_congr fun b h4 h5 => ?_
+    have h6 : W.keeps a b := (O.latched.keeps a b).mpr ⟨h3, h4, h5⟩
+    exact hsee b ((h.keeps.keys a).place h2 b h6) (fun h7 => (O.sheds_rests he.mem he.other h7).2 a h6)
+      fun i h7 h8 => (O.latched.keeps_still O.main h6).2.2 (hslot i b h7 h8)
   have hH' : Holds (Z.plan 0) (R.set s v) B L ⟨q.at_, q.reg, σ'.t.flags, σ'.val, p.mapped⟩ := by
     refine hH.wrote hs hv (fun g h1 h2 => ?_) (fun g h1 => ?_) (fun i h1 => ?_) (fun l h1 h2 h3 => ?_)
-      (fun c hc l h1 h2 => ?_) rfl
+      (fun c hc l h1 h2 => ?_) hpl rfl
     · refine (reg g ?_ ?_ ?_ ?_ ?_ ?_ h2).trans (S.Ledger.word_id (hT.small g)) <;> (rintro rfl; cases h1)
     · rw [S.Ledger.Says, h1] at held
       exact held
@@ -89,7 +96,7 @@ theorem Cast.On.starter (O : Z.Ok img os hw W) {on : (Extra.spawn s x n).on = tr
         (fun h10 => Nat.not_lt_of_le h9 (O.sheds he.mem he.other h10).2.1)
         fun i h10 h11 => Nat.not_lt_of_le h9 (O.lands O.main (hslot i b h10 h11))
   have hR := more_rel (n := 13) hr hd (by rw [spawn_image (O.yard 0 O.main)]; rfl) at_ hH'
-  refine Cast.Way.there (.here hR) knows O.main ⟨hq.buf, hq.rip, hq.reg, rfl, words, fun _ _ => rfl, hmine,
+  refine Cast.Way.there (.here (.inl hR)) knows O.main ⟨hq.buf, hq.rip, hq.reg, rfl, words, fun _ _ => rfl, hmine,
     ⟨r, hr1, hr2.owned fun b h1 h2 => (hq.own b).mpr ((own b).mpr ⟨fun h3 => ?_, h2⟩)⟩, ?_⟩ keeps
   · exact Nat.not_lt_of_le h1 (O.sheds he.mem he.other (.inr (hN b h3))).2.1
   · rw [hq.deal, due]
@@ -154,10 +161,12 @@ theorem Cast.On.spawns (O : Z.Ok img os hw W) {on : (Extra.spawn s x n).on = tru
       have h4 := (hq.own b).mpr ⟨fun h4 => h3 (.inr h4), h2⟩
       exact ⟨(hσ.own b).mpr h4, (hσ.val b h4).trans (hval b (fun h5 => h3 (.inl h5)) fun i h5 h6 =>
         (O.latched.uses O.main h1).2.2 (hslot i b h5 h6))⟩
+    have hstay : ∀ l b, W.keeps l b → σ.own b → σ'.own b := fun l b h1 h2 =>
+      (hσ.own b).mpr ((hq.own b).mpr ⟨fun h3 => (O.sheds_rests he.mem he.other (.inr h3)).2 l h1, h2⟩)
     refine h.starter O hr he (N := Z.Grants (R.num x)) (v := 1) (J' := startsOf (t ++ [.start (R.num x) true]))
       (fun _ => id) (.more .started) (S.Ledger.small_word (by decide)) hσ hq.at_ hq.reg hq.own hq.val hq.held hq.words
       (by rw [hq.deal]; rfl) (h.keeps.grown ⟨fun f h1 h2 b h3 => ?_, fun f h1 h2 h3 b h4 => ?_, fun f h1 => ?_⟩
-        (fun f h1 => startsOf_append t _ ▸ List.mem_append_left _ h1) huse (hσ.stand.trans hq.stand))
+        (fun f h1 => startsOf_append t _ ▸ List.mem_append_left _ h1) huse hstay (hσ.stand.trans hq.stand))
       fun _ => ⟨_, rfl, hob.act (.more .started)⟩
     · by_cases h4 : f = R.num x
       · subst h4
@@ -195,7 +204,8 @@ theorem Cast.On.spawns (O : Z.Ok img os hw W) {on : (Extra.spawn s x n).on = tru
       (fun _ => False.elim) (.more .notStarted) (Nat.two_pow_pos 64) hσ hq.at_ hq.reg
       (fun b => by rw [hq.own]; exact ⟨fun h1 => ⟨id, h1⟩, And.right⟩) hq.val hq.held hq.words
       (by rw [hq.deal]; rfl) (h.keeps.grown ?_
-        (fun f h1 => startsOf_append t _ ▸ List.mem_append_left _ h1) huse (hσ.stand.trans hq.stand))
+        (fun f h1 => startsOf_append t _ ▸ List.mem_append_left _ h1) huse
+        (fun _ b _ h1 => (hσ.own b).mpr (by rw [hq.own]; exact h1)) (hσ.stand.trans hq.stand))
       fun _ => ⟨_, rfl, hob.act (.more .notStarted)⟩
     have hown : ∀ b, σ.own b → σ'.own b := fun b h1 => (hσ.own b).mpr (by rw [hq.own]; exact h1)
     rw [startsOf_append, show startsOf [.start (R.num x) false] = [] from rfl, List.append_nil]

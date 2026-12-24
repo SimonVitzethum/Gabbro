@@ -123,13 +123,11 @@ theorem scan_atom (size : Nat → Nat) {m : Around}
     (hy : m.yard = none) (hm : m.mark = none ∨ m.mark = some (.finishPrivate .rbp)) (l : Nat) :
     ∀ a : Atom, scan false (a.image size m l) = true
   | .load x a i => by
-    show scan false (plain (wordAt a i ++ _)) = true
-    rw [plain_append]
+    rw [load_alone hy, loadI, plain_append]
     refine scan_wordAt a i _ ?_
     exact scan_putI (.inl rfl) x
   | .store a i v => by
-    show scan false (plain (wordAt a i ++ _)) = true
-    rw [plain_append]
+    rw [store_alone hy, storeI, plain_append]
     refine scan_wordAt a i _ ?_
     exact scan_getI .rcx v
   | .allocS a s w => by
@@ -140,6 +138,7 @@ theorem scan_atom (size : Nat → Nat) {m : Around}
     rw [scan_putI (.inl rfl), scan_putI_rcx]
     exact scan_putI (.inr (.inl rfl)) s
   | .free a => by
+    rw [free_alone hy]
     show scan false ((getI .rdi a, none) :: (getI .rsi (size a), none) :: _) = true
     rw [scan_getI, scan_getI]
     rfl
@@ -290,11 +289,12 @@ theorem goes_wordAt (a i : Nat) (c : List S.SInstr) :
 
 include hy in
 theorem clear_atom (a : SCode) {c : SCode} (h : scan false c = true) : ∀ x : Atom, Clear a (x.image size m a.length) c
-  | .load x b i => clear_none ((goes_wordAt b i _).trans
+  | .load x b i => load_alone hy x b i _ ▸ clear_none ((goes_wordAt b i _).trans
       ((List.filterMap_cons_none rfl).trans (List.filterMap_cons_none (goes_putI .rax none x))))
-  | .store b i v => clear_none ((goes_wordAt b i _).trans (List.filterMap_cons_none (goes_getI .rcx none v)))
+  | .store b i v => store_alone hy b i v _ ▸ clear_none ((goes_wordAt b i _).trans
+      (List.filterMap_cons_none (goes_getI .rcx none v)))
   | .allocS x s w => clear_alloc a x s w h
-  | .free b => clear_none ((List.filterMap_cons_none (goes_getI .rdi none b)).trans
+  | .free b => free_alone hy b _ ▸ clear_none ((List.filterMap_cons_none (goes_getI .rdi none b)).trans
       (List.filterMap_cons_none (goes_getI .rsi none (size b))))
   | .send z v _ => clear_none ((List.filterMap_cons_none rfl).trans
       ((List.filterMap_cons_none (goes_getI .rsi none z)).trans (List.filterMap_cons_none (goes_getI .rdx none v))))

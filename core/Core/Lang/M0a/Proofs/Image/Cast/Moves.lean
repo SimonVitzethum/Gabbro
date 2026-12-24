@@ -19,27 +19,32 @@ variable {Z : Cast} {img : S.SImage} {os : S.Os} {hw : S.SHw} {W : Sites} {c d k
   {L L' r : List (Nat × Nat)} {p q : Pt} {σ σ' : Sight} {u v : Mid} {i : S.SInstr} {m : Option S.SOp}
   {T : Nat → Sight → Prop} {H : Nat → Option Nat}
 
-/-- A word the lines of the context may touch. -/
-def Cast.Mine (Z : Cast) (c : Nat) (L : List (Nat × Nat)) (a : Nat) : Prop :=
-  ∃ l, a = 8 * l ∧ ∃ q ∈ ((Z.img c).base, (Z.img c).own) :: L, q.1 ≤ l ∧ l < q.1 + q.2
+/-- A word the lines of the context, which hold the locks `H`, may touch. -/
+def Cast.Mine (Z : Cast) (c : Nat) (H : Nat → Option Nat) (L : List (Nat × Nat)) (a : Nat) : Prop :=
+  ∃ l, a = 8 * l ∧ ((∃ q ∈ ((Z.img c).base, (Z.img c).own) :: L, q.1 ≤ l ∧ l < q.1 + q.2) ∨
+    ∃ x, (Z.img c).cell x = some l ∧ H x ≠ none)
 
 /-- The thread owns the bytes its lines may touch, and keeps none of them for something else. -/
-theorem Cast.Tends.mine (O : Z.Ok img os hw W) (h : Z.Tends os c L p σ) {a : Nat} (ha : Z.Mine c L a)
-    (h1 : a ≤ b) (h2 : b < a + 8) : σ.own b ∧ ¬ Z.Still c b := by
-  obtain ⟨l, rfl, q, hq, h3, h4⟩ := ha
+theorem Cast.Tends.mine (O : Z.Ok img os hw W) (hc : Z.mem c) (h : Z.Tends os c L p σ) (hK : Z.Keeps W c J H σ)
+    {a : Nat} (ha : Z.Mine c H L a) (h1 : a ≤ b) (h2 : b < a + 8) : σ.own b ∧ ¬ Z.Rests W c b := by
+  obtain ⟨l, rfl, ⟨q, hq, h3, h4⟩ | ⟨x, hx, hm⟩⟩ := ha
+  swap
+  · obtain ⟨h3, rfl⟩ := O.latched.cells c hc x l hx
+    have h4 : W.keeps x b := (O.latched.keeps x b).mpr ⟨h3, h1, h2⟩
+    exact ⟨(hK.keys x).place hm b h4, fun h5 => h5.2 x h4⟩
   have h5 : b < 8 * (q.1 + q.2) := Nat.lt_of_lt_of_le h2 (Nat.mul_le_mul_left 8 h4 : 8 * (l + 1) ≤ _)
   have h6 : 8 * q.1 ≤ b := Nat.le_trans (Nat.mul_le_mul_left 8 h3) h1
   rcases List.mem_cons.mp hq with rfl | hq
-  · exact ⟨h.own b ⟨h6, h5⟩, fun h7 => h7.2.2 ⟨h6, h5⟩⟩
+  · exact ⟨h.own b ⟨h6, h5⟩, fun h7 => h7.1.2.2 ⟨h6, h5⟩⟩
   · obtain ⟨r, _, hr⟩ := h.rooms
     obtain ⟨h7, _, h8⟩ := hr.some_room hq
     exact ⟨h8 b h6 h5, fun h9 =>
-      Nat.not_lt_of_le (Nat.le_trans (Nat.mul_le_mul_left 8 h7) h6) h9.2.1⟩
+      Nat.not_lt_of_le (Nat.le_trans (Nat.mul_le_mul_left 8 h7) h6) h9.1.2.1⟩
 
 /-- **One instruction** that touches only what the lines have. -/
 theorem Cast.Tends.step (O : Z.Ok img os hw W) (hc : Z.mem c) (h : Z.Tends os c L p σ) (hK : Z.Keeps W c J H σ)
     (hi : (Z.img c).code p.rip = some (i, m)) (hs : simple i = true) (hm : S.Ledger.Quiet m)
-    (ha : ∀ a, p.touches i = some a → Z.Mine c L a)
+    (ha : ∀ a, p.touches i = some a → Z.Mine c H L a)
     (hd : ∀ g, i = .div g → p.reg g ≠ 0 ∧ (p.reg .rdx * S.wordMod + p.reg .rax) / p.reg g < S.wordMod)
     (hT : ∀ fr σ', Z.Tends os c L (p.after fr i) σ' → Z.Keeps W c J H σ' → T k σ') : Case img os hw W T k σ := by
   obtain ⟨e1, e2⟩ := O.code c hc _ _ hi
@@ -52,22 +57,22 @@ theorem Cast.Tends.step (O : Z.Ok img os hw W) (hc : Z.mem c) (h : Z.Tends os c 
     obtain ⟨l, h2, _⟩ := ha a h1
     exact ⟨l, h2⟩
   · rw [reach_pt h.reg] at h1
-    exact (h.mine O (ha a h1) h2 h3).1
+    exact (h.mine O hc hK (ha a h1) h2 h3).1
   · obtain ⟨rfl, _, _, _, fr, h1⟩ := exec_pt (mp := p.mapped) O.host.told hx hs
     have h2 : (⟨σ.t.rip, σ.t.reg, σ.t.flags, σ.t.view σ.val, p.mapped⟩ : Pt) = { p with view := σ.val } := by
       rw [h.rip, h.reg, h.flags, S.Ledger.view_empty h.buf]
     rw [h2] at h1
-    have h3 := after_like hs h.val (fun a h4 b h5 h6 => (h.mine O (ha a h4) h5 h6).1) fr
+    have h3 := after_like hs h.val (fun a h4 b h5 h6 => (h.mine O hc hK (ha a h4) h5 h6).1) fr
     have hv : ∀ b, t'.view σ.val b = (Pt.after { p with view := σ.val } fr i).view b := fun b =>
       congrFun (congrArg Pt.view h1) b
     refine hT fr _ ⟨rfl, (congrArg Pt.rip h1).trans h3.rip, (congrArg Pt.reg h1).trans h3.reg,
       (congrArg Pt.flags h1).trans h3.flags, after_small h.small fr i, fun b hb => ?_, h.own, ?_, h.due⟩
-      (hK.same O hc (fun b h6 h7 => ⟨h7, ?_⟩) rfl rfl)
+      (hK.same O hc (fun b h6 h7 => ⟨h7, ?_⟩) (fun _ _ _ => id) rfl rfl)
     · exact (mask_in hb).trans ((hv b).trans (h3.view b hb))
     · rw [h3.mapped]
       exact h.rooms
     · refine (mask_in h7).trans ((hv b).trans (after_apart hs fr fun a h8 h9 => ?_))
-      exact (h.mine O (ha a h8) h9.1 h9.2).2 h6
+      exact (h.mine O hc hK (ha a h8) h9.1 h9.2).2 h6
 
 /-- The thread after a call that maps nothing and takes nothing away. -/
 theorem Cast.Tends.turn (h : Z.Tends os c L p σ) {t : S.Thread} (h0 : t.buf = []) (h1 : t.rip = q.rip)
@@ -191,7 +196,7 @@ theorem Cast.Tends.maps (O : Z.Ok img os hw W) (hc : Z.mem c) (h : Z.Tends os c 
     refine hT b c' e _ hM (fun q hq => ?_) ⟨h.buf, g2, g3, g4, answer_small h.small _ _ _, fun x hx => ?_,
       fun x hx => .inr (h.own x hx), ⟨(8 * b, 8 * n) :: r, by rw [hr']; rfl, ?_⟩, h.due⟩
       (hK.same O hc (fun x _ g7 => ⟨.inr g7, (mask_in (P := fun b' => (8 * b ≤ b' ∧ b' < 8 * b + 8 * n) ∨
-        σ.own b') (.inr g7)).trans (h5 x g7)⟩) rfl rfl)
+        σ.own b') (.inr g7)).trans (h5 x g7)⟩) (fun _ _ _ => .inr) rfl rfl)
     · rw [hr'] at hq
       exact (List.mem_append.mp hq).elim (hoff q) (h4 q)
     · refine (mask_in (P := fun b' => (8 * b ≤ b' ∧ b' < 8 * b + 8 * n) ∨ σ.own b') hx).trans ?_
@@ -243,7 +248,8 @@ theorem Cast.Tends.unmaps (O : Z.Ok img os hw W) (hc : Z.mem c) (h : Z.Tends os 
     (O.host.maps_other (ne 2 nofun) (ne 5 nofun) _) hu (hR.fresh _ hin) ?_ (.inl ?_)
     (O.host.within (fun h1 => absurd h1 (ne 1 nofun)) (ne 6 nofun) (ne 8 nofun))
       (by rw [h.rip]; exact S.Ledger.quiet_at e2)
-    (fun x h3 => ⟨hR.own _ hin x h3.1 h3.2, fun l => O.free l x⟩) (fun r h3 => ?_) ?_
+    (fun x h3 => ⟨hR.own _ hin x h3.1 h3.2, fun l hk =>
+      hlow x (O.latched.keeps_still hc hk).2.1 h3⟩) (fun r h3 => ?_) ?_
   · obtain ⟨c', hc', hio, _⟩ := O.host.keeps
     rw [(hc'.looksAgree _ _).1, hio]
     exact decide_eq_false fun h => ne 9 nofun h.1
@@ -263,7 +269,8 @@ theorem Cast.Tends.unmaps (O : Z.Ok img os hw W) (hc : Z.mem c) (h : Z.Tends os 
     refine hT' c' e _ ⟨h.buf, h4, h5, h6, answer_small h.small _ _ _, fun x hx => (mask_in (P := fun b' =>
       ¬ (8 * b ≤ b' ∧ b' < 8 * b + 8 * n) ∧ σ.own b') hx).trans (h.val x hx.2), fun x hx =>
         ⟨hlow x (O.lands hc hx), h.own x hx⟩, ⟨r.erase (8 * b, 8 * n), ?_, ?_⟩, h.due⟩
-      (hK.same O hc (fun x h9 h10 => ?_) rfl rfl)
+      (hK.same O hc (fun x h9 h10 => ?_) (fun l x h9 h10 =>
+        ⟨hlow x (O.latched.keeps_still hc h9).2.1, h10⟩) rfl rfl)
     · show p.mapped.erase _ = _
       rw [hr', List.erase_append_left _ hin]
     · refine ⟨fun q hq => hR.high q (hsub q hq).1, fun q hq => hR.some_ q (hsub q hq).1, fun q hq x h7 h8 => ?_,
@@ -278,7 +285,7 @@ theorem Cast.Tends.unmaps (O : Z.Ok img os hw W) (hc : Z.mem c) (h : Z.Tends os 
           (Nat.eq_of_mul_eq_mul_left (Nat.succ_pos 7) (congrArg Prod.snd h7))
         subst h8
         rcases hoff.1 _ hq with h9 | h9 <;> exact Nat.not_le_of_lt (Nat.lt_add_of_pos_right g2) h9
-    · have h11 := hlow x h9.2.1
+    · have h11 := hlow x h9.1.2.1
       exact ⟨⟨h11, h10⟩, mask_in (P := fun b' => ¬ (8 * b ≤ b' ∧ b' < 8 * b + 8 * n) ∧ σ.own b') ⟨h11, h10⟩⟩
 
 end Gabbro.Core.Lang.M0a.OnS

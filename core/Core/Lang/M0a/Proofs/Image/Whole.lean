@@ -62,11 +62,13 @@ def Around.Fits (m : Around) : Atom → Prop
   | .more (.join c) _ => ∀ y, m.yard = some y → y.kid c < 2 ^ 28
   | .more (.lock l _) _ => ∀ y, m.yard = some y → y.node l < 2 ^ 28 ∧ y.before l < 2 ^ 28 ∧ 8 * y.tail l < 2 ^ 64
   | .more (.unlock l) _ => ∀ y, m.yard = some y → y.node l < 2 ^ 28 ∧ y.before l < 2 ^ 28
+  | .load _ a _ | .store a _ _ | .more (.allocL a _ _ _ _ _) _ => ∀ c, m.cell a = some c → 8 * c < 2 ^ 64
   | _ => True
 
 theorem Around.alone (hy : m.yard = none) (a : Atom) : m.Fits a := by
   unfold Around.Fits
-  split <;> first | exact trivial | exact fun y h => nomatch hy.symm.trans h
+  split <;> first | exact trivial | exact fun y h => nomatch hy.symm.trans h |
+    exact fun c h => nomatch (show none = some c from (by rw [Around.cell, hy]; rfl : m.cell _ = none).symm.trans h)
 
 theorem Sits.mono {c : SCode} {l h1 h2 : Nat} (h : Sits c l h1) (hl : h1 ≤ h2) : Sits c l h2 :=
   fun i x hx => ⟨(h i x hx).1, fun t ht => Nat.le_trans ((h i x hx).2 t ht) hl⟩
@@ -90,6 +92,20 @@ theorem sits_more {x : Extra} {on : x.on = true} {l hi : Nat} (hf : m.Fits (.mor
       obtain ⟨h1, h2, h3⟩ := hf y hy
       exact (lock_sits h1 h2 h3).mono hl
     | unlock i => exact (unlock_sits (hf y hy).1 (hf y hy).2).mono hl
+    | allocL a s w b n q =>
+      cases hc : y.cell a with
+      | none =>
+        rw [show (Extra.allocL a s w b n q).image y l = none from congrArg (Option.map _) hc]
+        exact sits_nil
+      | some c =>
+        have h1 : 8 * c < 2 ^ 64 := hf c (by rw [Around.cell, hy]; exact hc)
+        have h2 : (Extra.allocL a s w b n q).image y l = some (placeI c s) := congrArg (Option.map _) hc
+        rw [h2] at hl ⊢
+        exact Sits.plain (straight_cons (straight_movRI _ h1) (straight_cons (straight_movRI _ zero_fits)
+          (straight_cons (straight_store _ (Nat.two_pow_pos 31)) (straight_cons
+            (straight_movRI _ (Nat.le_of_ble_eq_true rfl)) (straight_cons
+                (straight_putI _ (ha s (List.mem_cons_of_mem _ List.mem_cons_self)))
+              straight_nil))))) (by rw [Option.getD_some, placeI, plain, List.length_map] at hl; exact hl)
     | _ => exact sits_nil
 
 /-- The image of an instruction line is closed. -/
@@ -107,14 +123,38 @@ theorem sits_atom (a : Atom) {l hi : Nat} (hf : m.Fits a) (ha : ∀ r ∈ a.writ
     rw [plain, List.length_map]
   cases a with
   | load x a i =>
+    have hl : l + (loadBy x a i (m.cell a)).length ≤ hi := hl
+    show Sits (loadBy x a i (m.cell a)) l hi
+    cases hc : m.cell a with
+    | some c =>
+      rw [hc] at hl
+      exact Sits.plain (straight_cons (straight_movRI _ (hf c hc)) (straight_cons (straight_load _ h0)
+        (straight_cons (straight_putI _ (ha _ mem)) straight_nil))) (pl ▸ hl)
+    | none =>
+    rw [hc] at hl
     exact Sits.plain (straight_append (straight_wordAt (ha _ (more mem)) (ha _ (more (more mem))))
       (straight_cons (straight_load _ h0) (straight_cons (straight_putI _ (ha _ mem)) straight_nil))) (pl ▸ hl)
   | store a i v =>
+    have hl : l + (storeBy a i v (m.cell a)).length ≤ hi := hl
+    show Sits (storeBy a i v (m.cell a)) l hi
+    cases hc : m.cell a with
+    | some c =>
+      rw [hc] at hl
+      exact Sits.plain (straight_cons (straight_movRI _ (hf c hc)) (straight_cons
+        (straight_getI _ (ha _ (more (more mem)))) (straight_cons (straight_store _ h0) straight_nil))) (pl ▸ hl)
+    | none =>
+    rw [hc] at hl
     exact Sits.plain (straight_append (straight_wordAt (ha _ mem) (ha _ (more mem)))
       (straight_cons (straight_getI _ (ha _ (more (more mem)))) (straight_cons (straight_store _ h0) straight_nil)))
       (pl ▸ hl)
   | allocS a s w => exact sits_alloc (ha _ mem) (ha _ (more mem)) (ha _ (more (more mem))) hl
   | free a =>
+    have hl : l + (freeBy a (size a) (m.cell a)).length ≤ hi := hl
+    show Sits (freeBy a (size a) (m.cell a)) l hi
+    cases hc : m.cell a with
+    | some c => exact sits_nil
+    | none =>
+    rw [hc] at hl
     exact Sits.straight (straight_marked (straight_cons (straight_getI _ (ha _ mem)) (straight_cons
       (straight_getI _ (hs a)) (straight_cons (n rfl) (straight_cons (straight_alu _ _ _) straight_nil)))) (z _)
       (straight_cons (n rfl) (straight_cons straight_syscall straight_nil))) hl

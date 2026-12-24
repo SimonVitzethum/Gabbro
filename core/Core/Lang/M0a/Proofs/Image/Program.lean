@@ -61,11 +61,25 @@ theorem length_atom (a : Atom) (l : Nat) : (a.image size m l).length ≤ 28 := b
     unfold Around.more
     cases m.yard with
     | none => exact Nat.zero_le _
-    | some y => cases x <;> exact Nat.le_of_ble_eq_true rfl
+    | some y =>
+      cases x with
+      | allocL a s =>
+        show (((y.cell a).map (placeI · s)).getD []).length ≤ 28
+        cases y.cell a <;> exact Nat.le_of_ble_eq_true rfl
+      | _ => exact Nat.le_of_ble_eq_true rfl
   case stop =>
     show (m.stop l).length ≤ 28
     unfold Around.stop
     cases m.yard <;> exact Nat.le_of_ble_eq_true rfl
+  case load x a i =>
+    show (loadBy x a i (m.cell a)).length ≤ 28
+    cases m.cell a <;> exact Nat.le_of_ble_eq_true rfl
+  case store a i v =>
+    show (storeBy a i v (m.cell a)).length ≤ 28
+    cases m.cell a <;> exact Nat.le_of_ble_eq_true rfl
+  case free a =>
+    show (freeBy a (size a) (m.cell a)).length ≤ 28
+    cases m.cell a <;> exact Nat.le_of_ble_eq_true rfl
   all_goals exact Nat.le_of_ble_eq_true rfl
 
 /-- The characters of the lines, without the line ends. -/
@@ -176,8 +190,7 @@ theorem reloc_zero (c : SCode) : c.map (fun q => (q.1.reloc 0, q.2)) = c := by
 theorem Prog.Accepted.code_text (hp : p.Accepted) : srules.code p.text = p.code.fullImage := by
   have h : template p.text = p.code.fullImage := by
     rw [template, readCode_text hp, Option.elim_some, headed_text (h := p.headLines) headLines_ne hp.text_eq
-      (code_lines_ne p),
-      hp.code_starts]
+      (code_lines_ne p), KCode.alone, hp.code_starts, hp.code_latchEnd]
     rfl
   rw [S.Rules.code, srules_forms, formsOf_one hp.noEntry, S.layout, S.layout,
     List.append_nil, reloc_zero, srules_template, h]
@@ -191,9 +204,9 @@ theorem accepted_hasRules {t : String} (h : accepts t = true) :
 
 theorem ownMemory_text (hp : p.Accepted) : ownMemory p.text =
     if p.code.slots = 0 then none else some (ownBase, (8 * p.code.slots + 4095) / 4096 * 4096) := by
-  rw [ownMemory, formsOf_one hp.noEntry, List.headD_cons, readCode_text hp, Option.bind_some, KCode.words,
-  hp.code_starts,
-    List.length_nil, Nat.add_zero, List.length_singleton, Nat.sub_self, Nat.mul_zero, Nat.add_zero, pageBytes]
+  rw [ownMemory, formsOf_one hp.noEntry, List.headD_cons, readCode_text hp, Option.bind_some, KCode.room, KCode.filled,
+    KCode.marked, KCode.words, hp.code_starts, hp.code_latchEnd, List.length_nil, Nat.zero_add, Nat.add_zero,
+        List.length_singleton, Nat.sub_self, Nat.mul_zero, Nat.add_zero, pageBytes]
 
 /-- The forms make up every text. -/
 theorem srules_splits (t : String) : srules.Splits t := splits template t

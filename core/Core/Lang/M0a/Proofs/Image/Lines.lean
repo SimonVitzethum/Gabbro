@@ -17,46 +17,68 @@ theorem below_nil : ∀ r ∈ ([] : List Nat), r < N := nofun
 theorem below_cons {q : Nat} {l : List Nat} (hq : q < N) (h : ∀ r ∈ l, r < N) : ∀ r ∈ q :: l, r < N :=
   fun r hr => (List.mem_cons.mp hr).elim (fun e => e ▸ hq) (h r)
 
-/-- The lines of a block name no register from the next free one on. -/
-theorem low_inside (num : Numbers) : ∀ b : Body, b.NoLock num → ∀ (vs : Homes) (n : Nat), vs.Below n →
-    (b.low num vs n).1.Inside (max 1 (b.low num vs n).2)
+theorem spawnLines_inside {num : Numbers} {c : Nat} {k : KCode} {h : (Extra.spawn (n + 1) n 0).on = true}
+    (hn : n + 1 < N) (hg : ∀ l ∈ num.gifts c, l < N) (hk : k.Inside N) : (spawnLines num c n h k).Inside N := by
+  have h1 : n < N := Nat.lt_of_succ_lt hn
+  have shares : ∀ ls : List Nat, (∀ l ∈ ls, l < N) → (shareAll n ls).Inside N := by
+    intro ls
+    induction ls with
+    | nil => exact fun _ => trivial
+    | cons l ls ih =>
+      exact fun h => ⟨below_cons (h l List.mem_cons_self) (below_cons h1 below_nil),
+        ih fun x hx => h x (List.mem_cons_of_mem _ hx)⟩
+  unfold spawnLines
+  split
+  · exact ⟨below_cons hn (below_cons h1 below_nil), hk⟩
+  · rename_i l ls he
+    exact ⟨below_nil, below_cons hn (below_cons h1 below_nil), hn,
+      shares _ fun x hx => hg x (he ▸ List.mem_reverse.mp hx), below_nil, hk⟩
+
+/-- The lines of a block name no register from the next free one on but the handles of locks. -/
+theorem names_inside (num : Numbers) {K : Nat} (hK : 1 ≤ K) : ∀ b : Body, b.Names num K → ∀ (vs : Homes) (n : Nat),
+    vs.Below n → (b.low num vs n).1.Inside (max K (b.low num vs n).2)
   | .done, _, _, _, _ => trivial
   | .ret, l0, _, n, _ => by
     show (num.close n).Inside _
-    rw [l0.2.close]
-    exact ⟨nofun, trivial⟩
+    exact close_ind (Q := KCode.Inside _) ⟨nofun, trivial⟩
+      (fun h _ hk => ⟨Nat.lt_of_lt_of_le (past_lt h n) (Nat.le_max_right _ _), nofun, hk⟩)
+      (fun l hl _ hk => ⟨below_nil, below_cons (Nat.lt_of_lt_of_le (l0.2.drops l hl) (Nat.le_max_left _ _)) below_nil,
+        below_nil, hk⟩) fun l hl _ hk => ⟨below_cons (Nat.lt_of_lt_of_le (l0.2.backs l hl) (Nat.le_max_left _ _))
+          (below_cons (Nat.lt_of_lt_of_le (past_lt (fun h => by rw [h] at hl; cases hl) n) (Nat.le_max_right _ _))
+            below_nil), hk⟩
   | .letNum x _ _ e k, l0, vs, n, h => by
-    have h1 := low_inside num k l0 ((x, .word n) :: vs) (n + 1)
+    have h1 := names_inside num hK k l0 ((x, .word n) :: vs) (n + 1)
       ((h.mono (Nat.le_succ n)).cons (one_cell (Nat.lt_succ_self n)))
     have h2 := low_le num k ((x, .word n) :: vs) (n + 1)
     exact ⟨by dsimp only [Body.low]; omega, num_below h (by dsimp only [Body.low]; omega) e, h1⟩
   | .setNum x e k, l0, vs, n, h => by
     have h2 := low_le num k vs n
     have h3 := word_within h x
-    exact ⟨by dsimp only [Body.low]; omega, num_below h (by dsimp only [Body.low]; omega) e, low_inside num k l0 vs n h⟩
+    exact ⟨by dsimp only [Body.low]; omega, num_below h (by dsimp only [Body.low]; omega) e,
+      names_inside num hK k l0 vs n h⟩
   | .letLoad x _ a e k, l0, vs, n, h => by
-    have h1 := low_inside num k l0 ((x, .word (n + 1)) :: vs) (n + 2)
+    have h1 := names_inside num hK k l0 ((x, .word (n + 1)) :: vs) (n + 2)
       ((h.mono (Nat.le_add_right n 2)).cons (one_cell (Nat.lt_succ_self _)))
     have h2 := low_le num k ((x, .word (n + 1)) :: vs) (n + 2)
     have h3 := handle_inside h a
     refine ⟨?_, num_below h ?_ e, below_cons ?_ (below_cons ?_ (below_cons ?_ below_nil)), h1⟩ <;>
       dsimp only [Body.low] <;> omega
   | .setLoad x a e k, l0, vs, n, h => by
-    have h1 := low_inside num k l0 vs (n + 1) (h.mono (Nat.le_succ n))
+    have h1 := names_inside num hK k l0 vs (n + 1) (h.mono (Nat.le_succ n))
     have h2 := low_le num k vs (n + 1)
     have h3 := handle_inside h a
     have h4 := word_within h x
     refine ⟨?_, num_below h ?_ e, below_cons ?_ (below_cons ?_ (below_cons ?_ below_nil)), h1⟩ <;>
       dsimp only [Body.low] <;> omega
   | .store a e f k, l0, vs, n, h => by
-    have h1 := low_inside num k l0 vs (n + 2) (h.mono (Nat.le_add_right n 2))
+    have h1 := names_inside num hK k l0 vs (n + 2) (h.mono (Nat.le_add_right n 2))
     have h2 := low_le num k vs (n + 2)
     have h3 := handle_inside h a
     refine ⟨?_, num_below h ?_ e, ?_, num_below h ?_ f,
       below_cons ?_ (below_cons ?_ (below_cons ?_ below_nil)), h1⟩ <;> dsimp only [Body.low] <;> omega
   | .alloc a _ e b k, l0, vs, n, h => by
     obtain ⟨l1, l2⟩ := l0.two (b := b) (k := k)
-    have h1 := low_inside num b l1 vs (n + 5) (h.mono (Nat.le_add_right n 5))
+    have h1 := names_inside num hK b l1 vs (n + 5) (h.mono (Nat.le_add_right n 5))
     have h2 := low_le num b vs (n + 5)
     have h3 : Homes.Below ((a, .arr (n + 2) n) :: vs) (b.low num vs (n + 5)).2 :=
       (h.mono (by omega)).cons fun c hc => by
@@ -66,7 +88,7 @@ theorem low_inside (num : Numbers) : ∀ b : Body, b.NoLock num → ∀ (vs : Ho
         · rw [List.mem_singleton.mp hc]
           dsimp only
           omega
-    have h4 := low_inside num k l2 _ _ h3
+    have h4 := names_inside num hK k l2 _ _ h3
     have h5 := low_le num k ((a, .arr (n + 2) n) :: vs) (b.low num vs (n + 5)).2
     refine ⟨?_, num_below h ?_ e, ?_, below_cons ?_ (below_cons ?_ below_nil),
       below_cons ?_ (below_cons ?_ (below_cons ?_ below_nil)), ?_, below_cons ?_ below_nil, ?_, h1.mono ?_, h4⟩ <;>
@@ -74,23 +96,23 @@ theorem low_inside (num : Numbers) : ∀ b : Body, b.NoLock num → ∀ (vs : Ho
   | .free a k, l0, vs, n, h => by
     have h2 := low_le num k vs n
     have h3 := handle_inside h a
-    exact ⟨below_cons (by dsimp only [Body.low]; omega) below_nil, low_inside num k l0 vs n h⟩
+    exact ⟨below_cons (by dsimp only [Body.low]; omega) below_nil, names_inside num hK k l0 vs n h⟩
   | .send _ e k, l0, vs, n, h => by
-    have h1 := low_inside num k l0 vs (n + 2) (h.mono (Nat.le_add_right n 2))
+    have h1 := names_inside num hK k l0 vs (n + 2) (h.mono (Nat.le_add_right n 2))
     have h2 := low_le num k vs (n + 2)
     refine ⟨?_, num_below h ?_ e, ?_, below_nil, below_cons ?_ (below_cons ?_ below_nil), h1⟩ <;>
       dsimp only [Body.low] <;> omega
   | .ask p _ e k, l0, vs, n, h => by
-    have h1 := low_inside num k l0 ((p, .ans (n + 1)) :: vs) (n + 2)
+    have h1 := names_inside num hK k l0 ((p, .ans (n + 1)) :: vs) (n + 2)
       ((h.mono (Nat.le_add_right n 2)).cons (one_cell (Nat.lt_succ_self _)))
     have h2 := low_le num k ((p, .ans (n + 1)) :: vs) (n + 2)
     refine ⟨?_, num_below h ?_ e, ?_, below_nil, below_cons ?_ (below_cons ?_ below_nil), below_cons ?_ below_nil,
       h1⟩ <;> dsimp only [Body.low] <;> omega
   | .poll x _ p _ b k, l0, vs, n, h => by
     obtain ⟨l1, l2⟩ := l0.two (b := b) (k := k)
-    have h1 := low_inside num b l1 vs (n + 5) (h.mono (Nat.le_add_right n 5))
+    have h1 := names_inside num hK b l1 vs (n + 5) (h.mono (Nat.le_add_right n 5))
     have h2 := low_le num b vs (n + 5)
-    have h4 := low_inside num k l2 ((x, .word (b.low num vs (n + 5)).2) :: vs) ((b.low num vs (n + 5)).2 + 1)
+    have h4 := names_inside num hK k l2 ((x, .word (b.low num vs (n + 5)).2) :: vs) ((b.low num vs (n + 5)).2 + 1)
       ((h.mono (by omega)).cons (one_cell (Nat.lt_succ_self _)))
     have h5 := low_le num k ((x, .word (b.low num vs (n + 5)).2) :: vs) ((b.low num vs (n + 5)).2 + 1)
     have h3 := quest_inside h p
@@ -100,33 +122,33 @@ theorem low_inside (num : Numbers) : ∀ b : Body, b.NoLock num → ∀ (vs : Ho
       dsimp only [Body.low] <;> omega
   | .ite c t k, l0, vs, n, h => by
     obtain ⟨l1, l2⟩ := l0.two (b := t) (k := k)
-    have h1 := low_inside num t l1 vs (n + 1) (h.mono (Nat.le_succ n))
+    have h1 := names_inside num hK t l1 vs (n + 1) (h.mono (Nat.le_succ n))
     have h2 := low_le num t vs (n + 1)
-    have h3 := low_inside num k l2 vs (t.low num vs (n + 1)).2 (h.mono (by omega))
+    have h3 := names_inside num hK k l2 vs (t.low num vs (n + 1)).2 (h.mono (by omega))
     have h4 := low_le num k vs (t.low num vs (n + 1)).2
     exact test_inside h (by dsimp only [Body.low]; omega) (by dsimp only [Body.low]; omega)
       (by exact ⟨by dsimp only [Body.low]; omega, h1.mono (by dsimp only [Body.low]; omega), h3⟩) c
   | .alt c t e k, l0, vs, n, h => by
     obtain ⟨l1, l2, l3⟩ := l0.three (t := t) (e := e) (k := k)
-    have h1 := low_inside num t l1 vs (n + 1) (h.mono (Nat.le_succ n))
+    have h1 := names_inside num hK t l1 vs (n + 1) (h.mono (Nat.le_succ n))
     have h2 := low_le num t vs (n + 1)
-    have h3 := low_inside num e l2 vs (t.low num vs (n + 1)).2 (h.mono (by omega))
+    have h3 := names_inside num hK e l2 vs (t.low num vs (n + 1)).2 (h.mono (by omega))
     have h4 := low_le num e vs (t.low num vs (n + 1)).2
-    have h5 := low_inside num k l3 vs (e.low num vs (t.low num vs (n + 1)).2).2 (h.mono (by omega))
+    have h5 := names_inside num hK k l3 vs (e.low num vs (t.low num vs (n + 1)).2).2 (h.mono (by omega))
     have h6 := low_le num k vs (e.low num vs (t.low num vs (n + 1)).2).2
     exact test_inside h (by dsimp only [Body.low]; omega) (by dsimp only [Body.low]; omega)
       (by exact ⟨by dsimp only [Body.low]; omega, h1.mono (by dsimp only [Body.low]; omega),
         h3.mono (by dsimp only [Body.low]; omega), h5⟩) c
   | .loop c invs m b k, l0, vs, n, h => by
     obtain ⟨l1, l2⟩ := l0.two (b := b) (k := k)
-    have h1 := low_inside num b l1 vs (n + invs.length + 1 + m.measureRegs) (h.mono (by omega))
+    have h1 := names_inside num hK b l1 vs (n + invs.length + 1 + m.measureRegs) (h.mono (by omega))
     have h2 := low_le num b vs (n + invs.length + 1 + m.measureRegs)
     rw [Body.low]
     dsimp only
     generalize b.low num vs (n + invs.length + 1 + m.measureRegs) = s at h1 h2 ⊢
     have h5 : ∃ u, (if b.ends then (KCode.done, s.2) else (assertAll vs s.2 invs (measureEnd vs m (n + invs.length + 1)
         (s.2 + invs.length) (c.test vs (n + invs.length) .done)), s.2 + invs.length + m.measureRegs)) = u ∧
-        s.2 ≤ u.2 ∧ ∀ N, max 1 u.2 ≤ N → u.1.Inside N := by
+        s.2 ≤ u.2 ∧ ∀ N, max K u.2 ≤ N → u.1.Inside N := by
       refine ⟨_, rfl, ?_⟩
       split
       · exact ⟨Nat.le_refl _, fun _ _ => trivial⟩
@@ -138,42 +160,56 @@ theorem low_inside (num : Numbers) : ∀ b : Body, b.NoLock num → ∀ (vs : Ho
           (by omega)
     obtain ⟨u, hu, h6, h7⟩ := h5
     rw [hu]
-    have h8 := low_inside num k l2 vs u.2 (h.mono (by omega))
+    have h8 := names_inside num hK k l2 vs u.2 (h.mono (by omega))
     have h9 := low_le num k vs u.2
-    have h10 := (h7 (max 1 (k.low num vs u.2).2) (by omega)).app (h1.mono (by omega))
+    have h10 := (h7 (max K (k.low num vs u.2).2) (by omega)).app (h1.mono (by omega))
     exact assertAll_inside h (by omega) (test_inside h (by omega) (by omega)
       (by exact ⟨by omega, measureStart_inside h (by omega) h10 m (by omega), h8⟩) c) invs n (by omega)
-  | .more f on xs _ _ e k, l0, vs, n, h => by
+  | .more f on xs _ b e k, l0, vs, n, h => by
     obtain ⟨m1, l4⟩ := l0
-    obtain ⟨m2, l2⟩ := List.append_eq_nil_iff.mp m1
-    obtain ⟨m3, l1⟩ := List.append_eq_nil_iff.mp m2
-    have l1 : e.NoLock num := ⟨l1, l4⟩
-    have l2 : k.NoLock num := ⟨l2, l4⟩
-    clear m1 m2
+    have l1 : e.Names num K := ⟨fun x hx => m1 x (List.mem_append_left _ (List.mem_append_right _ hx)), l4⟩
+    have l2 : k.Names num K := ⟨fun x hx => m1 x (List.mem_append_right _ hx), l4⟩
     unfold Body.low
     split
     · rename_i j _ _
-      have h1 := low_inside num e l1 vs (n + 3) (h.mono (Nat.le_add_right n 3))
+      have h1 := names_inside num hK e l1 vs (n + 3) (h.mono (Nat.le_add_right n 3))
       have h2 := low_le num e vs (n + 3)
-      have h3 := low_inside num k l2 ((j, .ctx n) :: vs) (e.low num vs (n + 3)).2
+      have h3 := names_inside num hK k l2 ((j, .ctx n) :: vs) (e.low num vs (n + 3)).2
         ((h.mono (by omega)).cons (one_cell (by omega)))
       have h4 := low_le num k ((j, .ctx n) :: vs) (e.low num vs (n + 3)).2
       dsimp only
-      rw [spawnLines_bare (l4.gifts _)]
-      refine ⟨?_, below_nil, below_cons ?_ (below_cons ?_ below_nil), ?_, below_cons ?_ below_nil, ?_, h1.mono ?_, h3⟩
-          <;>
+      refine ⟨?_, below_nil, spawnLines_inside ?_ (fun l hl => Nat.lt_of_lt_of_le (l4.gifts _ l hl)
+        (Nat.le_max_left _ _)) ⟨?_, below_cons ?_ below_nil, ?_, h1.mono ?_, h3⟩⟩ <;>
         first | omega | (dsimp only; omega)
     · rename_i j _
       have h1 := low_le num k vs n
       have h2 := context_inside h j
-      exact ⟨below_cons (by dsimp only; omega) below_nil, low_inside num k l2 vs n h⟩
-    · cases (List.append_eq_nil_iff.mp m3).1
+      exact ⟨below_cons (by dsimp only; omega) below_nil, names_inside num hK k l2 vs n h⟩
+    · rename_i z x _
+      have l3 : b.Names num K :=
+        ⟨fun x hx => m1 x (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ hx))), l4⟩
+      have hx : num x < K := m1 x (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _
+        (by exact List.mem_cons_self))))
+      have h1 := names_inside num hK b l3 ((guarded z, .word (n + 1)) :: (z, .cell (num x)) :: vs) (n + 2)
+        (((h.mono (Nat.le_add_right n 2)).cons fun _ hc => by cases hc).cons (one_cell (Nat.lt_succ_self _)))
+      have h2 := low_le num b ((guarded z, .word (n + 1)) :: (z, .cell (num x)) :: vs) (n + 2)
+      generalize b.low num ((guarded z, .word (n + 1)) :: (z, .cell (num x)) :: vs) (n + 2) = s at h1 h2 ⊢
+      have h3 := names_inside num hK k l2 vs (s.2 + 1) (h.mono (by omega))
+      have h4 := low_le num k vs (s.2 + 1)
+      dsimp only
+      refine ⟨below_nil, ?_, below_nil, below_cons ?_ (below_cons ?_ (below_cons ?_ below_nil)), KCode.Inside.app
+        (by exact ⟨by omega, below_nil, below_cons (by omega) (below_cons (by omega) (below_cons (by omega) below_nil)),
+          below_nil, h3⟩) (h1.mono ?_)⟩ <;> omega
     · exact ⟨below_nil, trivial⟩
   | .assert c k, l0, vs, n, h => by
-    have h1 := low_inside num k l0 vs (n + 1) (h.mono (Nat.le_succ n))
+    have h1 := names_inside num hK k l0 vs (n + 1) (h.mono (Nat.le_succ n))
     have h2 := low_le num k vs (n + 1)
     exact test_inside h (by dsimp only [Body.low]; omega) (by dsimp only [Body.low]; omega)
       (by exact ⟨below_cons (by dsimp only [Body.low]; omega) below_nil, h1⟩) c
+
+/-- Those of a block without locks name no register from the next free one on. -/
+theorem low_inside (num : Numbers) (b : Body) (h : b.NoLock num) (vs : Homes) (n : Nat) (hv : vs.Below n) :
+    (b.low num vs n).1.Inside (max 1 (b.low num vs n).2) := names_inside num (Nat.le_refl 1) b (h.names 1) vs n hv
 
 /-- The number of lines of the end of a pass. -/
 theorem test_lines (r : Nat) (k : KCode) (c : Cond) : k.lines.length < (c.test vs r k).lines.length := by

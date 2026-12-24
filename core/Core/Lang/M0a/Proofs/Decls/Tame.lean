@@ -203,6 +203,29 @@ theorem Body.NoLock.three {num : Numbers} {m t e k : Body} (h : m.NoLock num)
   let h4 := List.append_eq_nil_iff.mp h3.1
   ⟨⟨h4.1, h.2⟩, ⟨h4.2, h.2⟩, h3.2, h.2⟩
 
+/-- The locks a context gets, makes or gives back have numbers below `K`. -/
+structure Numbers.Under (num : Numbers) (K : Nat) : Prop where
+  gifts : ∀ c, ∀ l ∈ num.gifts c, l < K
+  drops : ∀ l ∈ num.drops, l < K
+  backs : ∀ l ∈ num.backs, l < K
+
+/-- Every lock the lines of the body name has a number below `K`, and so its handle register. -/
+def Body.Names (num : Numbers) (K : Nat) (b : Body) : Prop := (∀ x ∈ b.takes, num x < K) ∧ num.Under K
+
+theorem Body.Names.two {num : Numbers} {K : Nat} {m b k : Body} (h : m.Names num K)
+    (h2 : m.takes = b.takes ++ k.takes := by rfl) : b.Names num K ∧ k.Names num K :=
+  ⟨⟨fun x hx => h.1 x (h2 ▸ List.mem_append_left _ hx), h.2⟩, fun x hx => h.1 x (h2 ▸ List.mem_append_right _ hx), h.2⟩
+
+theorem Body.Names.three {num : Numbers} {K : Nat} {m t e k : Body} (h : m.Names num K)
+    (h2 : m.takes = t.takes ++ e.takes ++ k.takes := by rfl) : t.Names num K ∧ e.Names num K ∧ k.Names num K :=
+  ⟨⟨fun x hx => h.1 x (h2 ▸ List.mem_append_left _ (List.mem_append_left _ hx)), h.2⟩,
+    ⟨fun x hx => h.1 x (h2 ▸ List.mem_append_left _ (List.mem_append_right _ hx)), h.2⟩,
+    fun x hx => h.1 x (h2 ▸ List.mem_append_right _ hx), h.2⟩
+
+theorem Body.NoLock.names {num : Numbers} {b : Body} (h : b.NoLock num) (K : Nat) : b.Names num K :=
+  ⟨fun x hx => (by rw [h.1] at hx; cases hx), fun c l hl => (by rw [h.2.gifts c] at hl; cases hl),
+    fun l hl => (by rw [h.2.drops] at hl; cases hl), fun l hl => (by rw [h.2.backs] at hl; cases hl)⟩
+
 theorem spawnLines_bare {num : Numbers} {c n : Nat} {k : KCode} {h : (Extra.spawn (n + 1) n 0).on = true}
     (hg : num.gifts c = []) : spawnLines num c n h k = .atom (.more (.spawn (n + 1) n 0) h) k := by
   rw [spawnLines, hg]

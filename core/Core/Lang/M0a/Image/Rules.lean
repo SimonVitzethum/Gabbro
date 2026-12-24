@@ -32,7 +32,7 @@ def noRule : SCode := plain [.movRI .rax noCall, .syscall, .jmp 2]
     one it is that of a context another one starts. -/
 def template (form : String) : SCode :=
   (readCode (splitText form).2).elim noRule fun k =>
-    if (splitText form).1.toList.isEmpty then k.workerImage else if k.starts.isEmpty then k.fullImage else k.mainImage
+    if (splitText form).1.toList.isEmpty then k.workerImage else if k.alone then k.fullImage else k.mainImage
 
 /-- The rules of the translation to machine S. -/
 def srules : S.Rules := rules template
@@ -42,9 +42,9 @@ theorem srules_forms (text : String) : srules.forms text = formsOf text := rfl
 theorem srules_template : srules.template = template := by rw [srules, rules]
 
 /-- The private memory of the image of a text, in whole pages: that of context `0`, and that of each context it
-    starts. All of it is memory the program has, so the header counts it. -/
+    starts, and the words of the locks. All of it is memory the program has, so the header counts it. -/
 def ownMemory (text : String) : Option (Nat × Nat) :=
   (readCode (splitText ((formsOf text).headD "")).2).bind fun k =>
-    if k.words = 0 then none else some (ownBase, pageBytes k.words + 8 * workerWords * ((formsOf text).length - 1))
+    if k.room = 0 then none else some (ownBase, pageBytes k.room + 8 * workerWords * ((formsOf text).length - 1))
 
 end Gabbro.Core.Lang.M0a

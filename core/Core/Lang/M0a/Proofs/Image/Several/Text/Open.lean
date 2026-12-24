@@ -4,7 +4,7 @@ public import Core.Lang.M0a.Proofs.Image.Several.Text.Threads
 public import Core.Lang.M0a.Proofs.Image.Several.Text.Section
 
 /-
-  The instructions that make a lock ready and share it (`From.open_`), those that keep the address of a node
+  The instructions that make locks ready and share them (`From.opens`), those that keep the address of a node
   (`From.home`), and those for `spawn` and `join` (`Next.spawnI`, `Next.joinI`).
 -/
 
@@ -12,24 +12,20 @@ public import Core.Lang.M0a.Proofs.Image.Several.Text.Section
 
 namespace Gabbro.Core.S.Ledger
 
-open Gabbro.Core.Lang.M0a (Yard openI homeI spawnI joinI slotMem putI cellOf)
+open Gabbro.Core.Lang.M0a (Yard openI opensI homeI spawnI joinI slotMem putI cellOf)
 
 variable {img : SImage} {os : Os} {hw : SHw} {W : Sites} {G : Nat → Sight → Prop}
   {y : Yard} {k : Nat} {p q : Place} {Q : Nat → Prop}
   {R : (Nat → Prop) → Bytes → Prop} {K : Kid} {c f j l m r s : Nat}
 
-/-- **The only thread makes a lock ready and shares it**; it no longer owns the lock's words and what the lock keeps. -/
+/-- The thread makes a lock ready that it does not share yet. -/
 theorem From.open_ (hy : y.tail l = W.tail l) (ht : 8 * W.tail l < 2 ^ 64) (o : Holds img p.at_ (openI y l f))
-    (h1 : p.alone) (h2 : p.stand l = .fresh f)
-    (hf : W.node l f) (hs : 8 * f < 2 ^ 64)
-    (h3 : ∀ b, InWord (W.tail l) b ∨ InWord f b ∨ W.keeps l b → p.own b)
-    (h : ∀ q, q.at_ = p.at_ + 7 → (∀ c, c ≠ .rax → c ≠ .rdi → q.reg c = p.reg c) →
-      (∀ b, q.own b ↔ ¬ (InWord (W.tail l) b ∨ InWord f b ∨ W.keeps l b) ∧ p.own b) →
-      (∀ b, ¬ InWord (W.tail l) b → ¬ InWord f b → q.val b = p.val b) →
-      q.stand = Function.update p.stand l .out → q.alone → q.deal = p.deal →
+    (tf : f ≠ W.tail l) (hs : 8 * f < 2 ^ 64) (h3 : ∀ b, InWord (W.tail l) b ∨ InWord f b → p.own b)
+    (h : ∀ q, q.at_ = p.at_ + 6 → (∀ c, c ≠ .rax → c ≠ .rdi → q.reg c = p.reg c) → q.own = p.own →
+      (∀ b, ¬ InWord (W.tail l) b → ¬ InWord f b → q.val b = p.val b) → wordOf q.val (W.tail l) = 8 * f →
+      wordOf q.val f = 0 → q.stand = p.stand → (p.alone → q.alone) → q.deal = p.deal →
       ((∀ c, p.reg c < 2 ^ 64) → ∀ c, q.reg c < 2 ^ 64) → From img os hw W G k q) :
     From img os hw W G k p := by
-  have tf : f ≠ W.tail l := fun h1 => W.node_tail l l (h1 ▸ hf)
   refine From.of (.movRI (o 0 _ rfl).1 (quiet_at (o 0 _ rfl).2) (From.of ?_))
   refine .movRI (o 1 _ rfl).1 (quiet_at (o 1 _ rfl).2) (From.of ?_)
   generalize h4 : put (put p.reg .rdi (8 * y.tail l)) .rax (8 * f) = r₁
@@ -46,30 +42,115 @@ theorem From.open_ (hy : y.tail l = W.tail l) (ht : 8 * W.tail l < 2 ^ 64) (o : 
   have e6 : ∀ c, c ≠ .rax → c ≠ .rdi → r₂ c = p.reg c :=
     fun c c1 c2 => h5 ▸ put_apart c1 (put_apart c2 (e5 c c1 c2))
   refine .store (w := f) (o 5 _ rfl).1 (quiet_at (o 5 _ rfl).2) (addr_zero (v := 8 * f) e3 hs)
-    (fun b hb => h3 b (.inr (.inl hb))) (From.of ?_)
-  refine .share (l := l) (f := f) (o 6 _ rfl).1 (quiet_at (o 6 _ rfl).2) h1 h2 hf h3 ?_ ?_
-    (h _ rfl e6 (fun _ => Iff.rfl) (fun b c1 c2 => (if_neg c2).trans (if_neg c1)) rfl h1 rfl fun c1 =>
-      h5 ▸ put_small (put_small (h4 ▸ put_small
-      (put_small c1))))
+    (fun b hb => h3 b (.inr hb)) (h _ rfl e6 rfl (fun b c1 c2 => (if_neg c2).trans (if_neg c1)) ?_ ?_ rfl id rfl
+      fun c1 => h5 ▸ put_small (put_small (h4 ▸ put_small (put_small c1))))
   · show wordOf (storeWord (storeWord _ (W.tail l) (r₁ .rax)) f (r₂ .rax)) (W.tail l) = 8 * f
     rw [wordOf_other (Ne.symm tf), e2, wordOf_store hs]
   · show wordOf (storeWord (storeWord _ (W.tail l) (r₁ .rax)) f (r₂ .rax)) f = 0
     rw [e4, wordOf_store (Nat.two_pow_pos 64)]
 
-/-- The thread keeps the address of its node `m`. -/
-theorem From.home (hy : Seats W y l) (o : Holds img p.at_ (homeI y l m)) (hb : p.reg .rbp = 8 * y.base)
-    (hs : 8 * m < 2 ^ 64) (h1 : ∀ b, InWord (y.word (y.node l)) b → p.own b)
-    (h : ∀ q, q.at_ = p.at_ + 2 → (∀ c, c ≠ .rax → q.reg c = p.reg c) → q.own = p.own →
+/-- What the locks `ls` have to be so that a thread can make them ready with the free nodes `f`. -/
+structure Unshared (W : Sites) (y : Yard) (f : Nat → Nat) (ls : List Nat) : Prop where
+  once : ls.Nodup
+  tail : ∀ l ∈ ls, y.tail l = W.tail l ∧ 8 * W.tail l < 2 ^ 64
+  node : ∀ l ∈ ls, W.node l (f l) ∧ 8 * f l < 2 ^ 64
+
+/-- The thread makes the locks `ls` ready. -/
+theorem From.readies {f : Nat → Nat} : ∀ {ls : List Nat} {p : Place}, Unshared W y f ls →
+    Holds img p.at_ (ls.flatMap fun l => openI y l (f l)) →
+    (∀ l ∈ ls, ∀ b, InWord (W.tail l) b ∨ InWord (f l) b → p.own b) →
+    (∀ q, q.at_ = p.at_ + (ls.flatMap fun l => openI y l (f l)).length →
+      (∀ c, c ≠ .rax → c ≠ .rdi → q.reg c = p.reg c) → q.own = p.own →
+      (∀ b, (∀ l ∈ ls, ¬ InWord (W.tail l) b ∧ ¬ InWord (f l) b) → q.val b = p.val b) →
+      (∀ l ∈ ls, wordOf q.val (W.tail l) = 8 * f l ∧ wordOf q.val (f l) = 0) → q.stand = p.stand →
+      (p.alone → q.alone) → q.deal = p.deal → ((∀ c, p.reg c < 2 ^ 64) → ∀ c, q.reg c < 2 ^ 64) →
+      From img os hw W G k q) → From img os hw W G k p
+  | [], p, _, _, _, h => h p rfl (fun _ _ _ => rfl) rfl (fun _ _ => rfl) nofun rfl id rfl id
+  | l :: ls, p, u, o, h3, h => by
+    obtain ⟨n1, n2⟩ := List.nodup_cons.mp u.once
+    have hl : l ∈ l :: ls := List.mem_cons_self
+    have hin : ∀ {x}, x ∈ ls → x ∈ l :: ls := List.mem_cons_of_mem _
+    have away : ∀ x ∈ ls, ∀ b, InWord (W.tail l) b ∨ InWord (f l) b → ¬ InWord (W.tail x) b ∧ ¬ InWord (f x) b := by
+      intro x hx b hb
+      have ne : l ≠ x := fun e => n1 (e ▸ hx)
+      rcases hb with hb | hb
+      · exact ⟨fun h1 => ne (W.tail_one _ _ (word_same hb h1)),
+          fun h1 => W.node_tail x l (word_same hb h1 ▸ (u.node x (hin hx)).1)⟩
+      · exact ⟨fun h1 => W.node_tail l x (word_same hb h1 ▸ (u.node l hl).1),
+          fun h1 => ne (W.node_one _ _ _ (word_same hb h1 ▸ (u.node l hl).1) (u.node x (hin hx)).1)⟩
+    refine From.open_ (u.tail l hl).1 (u.tail l hl).2 (fun i e he => o i e
+      (List.getElem?_append_left (List.getElem?_eq_some_iff.mp he).1 ▸ he))
+      (fun h1 => W.node_tail l l (h1 ▸ (u.node l hl).1)) (u.node l hl).2 (h3 l hl)
+      fun q q1 q2 q3 q4 q5 q6 q7 q8 q9 q10 => ?_
+    refine From.readies (ls := ls) ⟨n2, fun x hx => u.tail x (hin hx), fun x hx => u.node x (hin hx)⟩
+      (fun i e he => ?_) (fun x hx b hb => by rw [q3]; exact h3 x (hin hx) b hb)
+      fun v v1 v2 v3 v4 v5 v6 v7 v8 v9 => h v ?_ (fun c c1 c2 => (v2 c c1 c2).trans (q2 c c1 c2)) (v3.trans q3)
+        (fun b hb => (v4 b fun x hx => hb x (hin hx)).trans (q4 b (hb l hl).1 (hb l hl).2)) (fun x hx => ?_)
+        (v6.trans q7) (v7 ∘ q8) (v8.trans q9) (v9 ∘ q10)
+    · rw [q1, Nat.add_assoc]
+      exact o (6 + i) e ((List.getElem?_append_right (Nat.le_add_right 6 i)).trans
+        ((congrArg _ (Nat.add_sub_cancel_left 6 i)).trans he))
+    · rw [v1, q1, Nat.add_assoc]
+      refine congrArg (p.at_ + ·) (Eq.symm ?_)
+      exact List.length_append (as := openI y l (f l))
+    · rcases List.mem_cons.mp hx with rfl | hx
+      · exact ⟨(read64_congr fun b c1 c2 => v4 b fun x hx => away x hx b (.inl ⟨c1, c2⟩)).trans q5,
+          (read64_congr fun b c1 c2 => v4 b fun x hx => away x hx b (.inr ⟨c1, c2⟩)).trans q6⟩
+      · exact v5 x hx
+
+/-- **The only thread makes the locks `ls` ready and shares them** at one fence; it no longer owns their words and what
+    they keep. -/
+theorem From.opens {f : Nat → Nat} {ls : List Nat} (u : Unshared W y f ls) (o : Holds img p.at_ (opensI y f ls))
+    (h1 : p.alone) (h2 : ∀ l ∈ ls, p.stand l = .fresh (f l)) (h3 : ∀ b, OfLocks W (· ∈ ls) f b → p.own b)
+    (h : ∀ q, q.at_ = p.at_ + (opensI y f ls).length → (∀ c, c ≠ .rax → c ≠ .rdi → q.reg c = p.reg c) →
+      (∀ b, q.own b ↔ ¬ OfLocks W (· ∈ ls) f b ∧ p.own b) →
+      (∀ b, (∀ l ∈ ls, ¬ InWord (W.tail l) b ∧ ¬ InWord (f l) b) → q.val b = p.val b) →
+      (∀ l, q.stand l = opened (· ∈ ls) p.stand l) → q.alone → q.deal = p.deal →
+      ((∀ c, p.reg c < 2 ^ 64) → ∀ c, q.reg c < 2 ^ 64) → From img os hw W G k q) :
+    From img os hw W G k p := by
+  cases ls with
+  | nil =>
+    exact h p rfl (fun _ _ _ => rfl) (fun b => ⟨fun h4 => ⟨fun ⟨_, h5, _⟩ => (nomatch h5), h4⟩, And.right⟩)
+      (fun _ _ => rfl) (fun l => (opened_not (st := p.stand) (List.not_mem_nil (a := l))).symm) h1 rfl id
+  | cons l ls =>
+    generalize hls : l :: ls = as at u h2 h3 h o
+    have hc : opensI y f as = (as.flatMap fun l => openI y l (f l)) ++ [(.mfence, none)] := by rw [← hls]; rfl
+    rw [hc] at o
+    refine From.readies u (fun i e he => o i e
+      (List.getElem?_append_left (List.getElem?_eq_some_iff.mp he).1 ▸ he))
+      (fun x hx b hb => h3 b ⟨x, hx, hb.imp_right .inl⟩) fun q q1 q2 q3 q4 q5 q6 q7 q8 q9 => ?_
+    have o1 := o (as.flatMap fun l => openI y l (f l)).length (.mfence, none)
+      ((List.getElem?_append_right (Nat.le_refl _)).trans (by rw [Nat.sub_self, List.getElem?_cons_zero]))
+    rw [← q1] at o1
+    refine From.of (.share (Q := (· ∈ as)) (f := f) o1.1 (quiet_at o1.2) (q7 h1)
+      (fun x hx => ⟨by rw [q6]; exact h2 x hx, (u.node x hx).1, q5 x hx⟩) (fun b hb => by rw [q3]; exact h3 b hb)
+      (h _ ?_ q2 (fun b => by rw [← q3]) q4 (fun x => by rw [← q6]) (q7 h1) q8 q9))
+    rw [hc, List.length_append]
+    exact (congrArg (· + 1) q1).trans (Nat.add_assoc ..)
+
+/-- The thread keeps the address of the node `m` it begins with. -/
+theorem From.home (hy : Seats W y l) (o : Holds img p.at_ (homeI y l)) (hb : p.reg .rbp = 8 * y.base)
+    (hf : 8 * y.first l < 2 ^ 64) (hm : word (8 * y.first l + 8 * y.base) = 8 * m)
+        (h1 : ∀ b, InWord (y.word (y.node l)) b → p.own b)
+    (h : ∀ q, q.at_ = p.at_ + 3 → (∀ c, c ≠ .rax → q.reg c = p.reg c) → q.own = p.own →
       (∀ b, ¬ InWord (y.word (y.node l)) b → q.val b = p.val b) → Slot y q (y.node l) (8 * m) → q.stand = p.stand →
       (p.alone → q.alone) → q.deal = p.deal → ((∀ c, p.reg c < 2 ^ 64) → ∀ c, q.reg c < 2 ^ 64) →
         From img os hw W G k q) : From img os hw W G k p := by
   refine From.of (.movRI (o 0 _ rfl).1 (quiet_at (o 0 _ rfl).2) (From.of ?_))
-  have e1 : put p.reg .rax (8 * m) .rbp = 8 * y.base := put_apart nofun hb
-  have e2 : put p.reg .rax (8 * m) .rax = 8 * m := put_word hs
-  refine .store (w := y.word (y.node l)) (o 1 _ rfl).1 (quiet_at (o 1 _ rfl).2) (slot_addr hy.high e1 hy.node) h1
-    (h _ rfl (fun c c1 => put_other c1) rfl (fun b c1 => if_neg c1) ⟨h1, ?_⟩ rfl id rfl put_small)
-  show wordOf (storeWord p.val _ (put p.reg .rax (8 * m) .rax)) _ = 8 * m
-  rw [e2, wordOf_store hs]
+  refine .alu (o 1 _ rfl).1 (quiet_at (o 1 _ rfl).2) (From.of ?_)
+  have e0 : put p.reg .rax (8 * y.first l) .rbp = 8 * y.base := put_apart nofun hb
+  have hs : 8 * m < 2 ^ 64 := hm ▸ Nat.mod_lt _ (Nat.two_pow_pos 64)
+  have e2 : AluOp.add.eval (put p.reg .rax (8 * y.first l) .rax) (put p.reg .rax (8 * y.first l) .rbp) = 8 * m := by
+    rw [e0, put_word hf]
+    exact hm
+  rw [e2]
+  have e1 : put (put p.reg .rax (8 * y.first l)) .rax (8 * m) .rbp = 8 * y.base := put_apart nofun e0
+  refine .store (w := y.word (y.node l)) (o 2 _ rfl).1 (quiet_at (o 2 _ rfl).2) (slot_addr hy.high e1 hy.node) h1
+    (h _ rfl (fun c c1 => put_apart c1 (put_other c1)) rfl (fun b c1 => if_neg c1) ⟨h1, ?_⟩ rfl id rfl
+      fun h => put_small (put_small h))
+  have e3 : put (put p.reg .rax (8 * y.first l)) .rax (8 * m) .rax = 8 * m := put_word hs
+  show wordOf (storeWord p.val _ (put (put p.reg .rax (8 * y.first l)) .rax (8 * m) .rax)) _ = 8 * m
+  rw [e3, wordOf_store hs]
 
 /-- The place `q` behind the instructions for `spawn s c d` at `a`, where the answer `r` of the call was in `rax` at the
     place `p` behind it. -/

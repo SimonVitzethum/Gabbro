@@ -97,14 +97,11 @@ theorem Mid.Step.obeys {d : Option Deed} (h : u.Step d v) (hf : Obeys G u.rest t
       fun h1 => ⟨fun hl => by rw [List.append_assoc]; exact hf.at_ (.loopPass h h1 hl),
         fun hl => by rw [List.append_assoc]; exact hf.fin (.loopPass h h1 hl)⟩⟩⟩
 
-theorem Hush.obeys (h : Hush u v) (hf : Obeys G u.rest t u.regs u.now) (hv : v.over = false) :
+theorem Hush.obeys {I : Img} (h : Hush I u v) (hf : Obeys G u.rest t u.regs u.now) (hv : v.over = false) :
     ∃ t', startsOf t' = startsOf t ∧ Obeys G v.rest t' v.regs v.now := by
   cases h with
   | quiet h1 _ => exact h1.obeys hf hv
-  | @order R B L x on k K hx =>
-    cases x with
-    | mark n => exact ⟨_, by rw [startsOf_append]; exact List.append_nil _, hf.act (.more .mark)⟩
-    | require n => exact ⟨_, by rw [startsOf_append]; exact List.append_nil _, hf.act (.more .require)⟩
-    | _ => cases hx
+  | order hx hd => exact ⟨_, by rw [startsOf_append, still_starts hx hd, List.append_nil], hf.act (.more hd)⟩
+  | left _ h1 => exact ⟨_, by rw [startsOf_append]; exact List.append_nil _, hf.act (.free h1)⟩
 
 end Gabbro.Core.Lang.M0a.OnS

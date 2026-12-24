@@ -182,9 +182,10 @@ theorem litOf_word (h : k.Words) (r : Nat) : k.litOf r < wordBound := by
     · cases hv
 
 /-- **A register that names a context holds the number its line put there, or nothing yet.** -/
-theorem Spot.litOf {a : Atom} (h : Spot Regs.zero k tr a S) (hf : k.fixed = true) (hw : k.Words) (hr : r ∈ k.names)
+theorem Spot.litOf {a : Atom} (hz : ∀ r, R.num r = 0) (h : Spot R k tr a S) (hf : k.fixed = true) (hw : k.Words)
+    (hr : r ∈ k.names)
     (h0 : S.num r ≠ 0) : S.num r = k.litOf r := by
   have h1 : k.Fix r (k.litOf r) := List.all_eq_true.mp (List.all_eq_true.mp hf r hr)
-  exact (h.held h1).elim (fun h2 => absurd h2 h0) fun h2 => h2.trans (Nat.mod_eq_of_lt (litOf_word hw r))
+  exact (h.held h1).elim (fun h2 => absurd (h2.trans (hz r)) h0) fun h2 => h2.trans (Nat.mod_eq_of_lt (litOf_word hw r))
 
 end Gabbro.Core.Lang.M0a

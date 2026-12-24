@@ -107,15 +107,35 @@ theorem end_sits {o : Option S.SOp} : Sits (endI o a) a (a + 6) := by
   · cases List.mem_singleton.mp ht
     exact Nat.le_refl _
 
-theorem open_sits (h1 : 8 * y.tail l < 2 ^ 64) (h2 : 8 * f < 2 ^ 64) : Sits (openI y l f) a (a + 7) :=
+theorem open_sits (h1 : 8 * y.tail l < 2 ^ 64) (h2 : 8 * f < 2 ^ 64) : Sits (openI y l f) a (a + 6) :=
   .plain (straight_cons (straight_movRI _ h1) (straight_cons (straight_movRI _ h2)
     (straight_cons (straight_store_at _ _) (straight_cons (straight_movRI _ h2)
       (straight_cons (straight_small _ (by decide)) (straight_cons (straight_store_at _ _)
-        (straight_cons straight_fence straight_nil))))))) (Nat.le_refl (a + 7))
+        straight_nil)))))) (Nat.le_refl (a + 6))
 
-theorem home_sits (h1 : 8 * m < 2 ^ 64) (h2 : y.node l < 2 ^ 28) : Sits (homeI y l m) a (a + 2) :=
-  .plain (straight_cons (straight_movRI _ h1) (straight_cons (straight_slot_store _ h2) straight_nil))
-    (Nat.le_refl (a + 2))
+theorem opens_encoded {f : Nat → Nat} {ls : List Nat} (h : ∀ l ∈ ls, 8 * y.tail l < 2 ^ 64 ∧ 8 * f l < 2 ^ 64) :
+    Encoded (opensI y f ls) := by
+  cases ls with
+  | nil => exact fun x hx => absurd hx List.not_mem_nil
+  | cons l ls =>
+    have h1 : Encoded ((l :: ls).flatMap fun l => openI y l (f l)) := fun x hx =>
+      let ⟨m, hm, h1⟩ := List.mem_flatMap.mp hx
+      (open_sits (a := 0) (h m hm).1 (h m hm).2).encoded x h1
+    have h2 : Encoded [(.mfence, none)] := fun x hx => List.mem_singleton.mp hx ▸ straight_fence.1
+    exact h1.append h2
+
+theorem home_sits (h1 : 8 * y.first l < 2 ^ 64) (h2 : y.node l < 2 ^ 28) : Sits (homeI y l) a (a + 3) :=
+  .plain (straight_cons (straight_movRI _ h1) (straight_cons ⟨rfl, fun _ => rfl⟩
+    (straight_cons (straight_slot_store _ h2) straight_nil))) (Nat.le_refl (a + 3))
+
+theorem homes_encoded {i : S.SInstr} {ls : List Nat} (hi : Straight i)
+    (h : ∀ l ∈ ls, 8 * y.first l < 2 ^ 64 ∧ y.node l < 2 ^ 28) : Encoded (homesI i y ls) := by
+  cases ls with
+  | nil => exact fun x hx => absurd hx List.not_mem_nil
+  | cons l ls =>
+    refine List.forall_mem_cons.mpr ⟨hi.1, fun x hx => ?_⟩
+    obtain ⟨m, hm, h1⟩ := List.mem_flatMap.mp hx
+    exact (home_sits (a := 0) (h m hm).1 (h m hm).2).encoded x h1
 
 theorem set_sits (h : 8 * y.base < 2 ^ 64) : Sits (setI y) a (a + 2) :=
   .plain (straight_cons (straight_movRI _ h) (straight_cons (straight_small _ (by decide)) straight_nil))

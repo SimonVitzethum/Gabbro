@@ -84,7 +84,21 @@ variable {size : Nat → Nat} {m : Around} {tmp : Nat}
 
 theorem marked_atom (hy : m.yard = none) (hm : Marking m.mark) (a : Atom) (l : Nat) : Marked (a.image size m l) := by
   cases a with
-  | load | store | send | take | present | payload =>
+  | load x a i =>
+    rw [load_alone hy]
+    refine marked_plain ?_
+    simp only [wordAt, List.cons_append, List.nil_append, List.all_cons, List.all_nil,
+      tame_getI, tame_putI, tame_movRI, tame_load, tame_store, tame_alu, tame_cmp,
+      tame_movRR, tame_jcc, tame_jmp, tame_syscall,
+      Bool.and_true]
+  | store a i v =>
+    rw [store_alone hy]
+    refine marked_plain ?_
+    simp only [wordAt, List.cons_append, List.nil_append, List.all_cons, List.all_nil,
+      tame_getI, tame_putI, tame_movRI, tame_load, tame_store, tame_alu, tame_cmp,
+      tame_movRR, tame_jcc, tame_jmp, tame_syscall,
+      Bool.and_true]
+  | send | take | present | payload =>
     refine marked_plain ?_
     simp only [wordAt, List.cons_append, List.nil_append, List.all_cons, List.all_nil,
       tame_getI, tame_putI, tame_movRI, tame_load, tame_store, tame_alu, tame_cmp,
@@ -97,6 +111,7 @@ theorem marked_atom (hy : m.yard = none) (hm : Marking m.mark) (a : Atom) (l : N
       tame_movRR, tame_jcc, tame_jmp, tame_syscall,
       Bool.and_true]
   | free a =>
+    rw [free_alone hy]
     refine Marked.append (marked_plain ?_) (.cons rfl (.inr (.inr (.inr (.inl rfl)))) (marked_plain rfl))
     simp only [List.all_cons, List.all_nil, tame_getI, tame_movRI, tame_alu, tame_cmp, tame_jcc, Bool.and_true]
   | ask => exact marked_nil

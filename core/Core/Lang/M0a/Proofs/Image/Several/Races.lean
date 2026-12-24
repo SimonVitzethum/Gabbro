@@ -33,8 +33,8 @@ theorem Ordered.goes (h : Ordered tr img W n B fun _ => none) (hu : Uses tr img 
     refine (h.touched hu (fun l' h9 => ?_) hb).leave (h.settled h2 hk) h3 h7 h4 h6 h8 h5
     cases h1.symm.trans h9
     exact if_pos rfl
-  | share pend h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 =>
-    exact (h.touched hu (hno h1) hb).share (h.settled h2 (hu.live _ h2.1)) h2.1 h3 h5 h6 h7 h8 (fun _ => Iff.rfl) h9 h10
+  | share Q pend h1 h2 h3 h4 h5 h6 =>
+    exact (h.touched hu (hno h1) hb).share (h.settled h2 (hu.live _ h2.1)) h2.1 h3 h4 h5 h6
   | start P pend h1 h2 h3 h4 h5 h6 h7 h8 =>
     have hk := hu.live _ h2.1
     exact (h.touched hu (hno h1) hb).start (h.settled h2 hk) h2 h3 hk h4 h5 h6 h7 h8

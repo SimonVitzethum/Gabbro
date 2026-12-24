@@ -316,16 +316,17 @@ end lead
 
 /-- The memory limit is right: it is a word, and it is the sum over the contexts of the words of each, of a page for the
     place of each of its locks, and of pages with a word for every register its text writes, one for every `(` open at
-    a place of any line, and one for the thread of each context it starts; those of a started context are
-    `workerWords`, and its registers and expressions fit into them. A word for each lock comes on top. A context has
-    room in its words for the pages of its living arrays at every moment of every run. -/
+    a place of any line, one for the thread of each context it starts, and six for each lock its lines take; those of a
+    started context are `workerWords`, and its registers, its expressions and the words of its locks fit into them. A
+    word for each lock comes on top. A context has room in its words for the pages of its living arrays at every moment
+    of every run. -/
 theorem Prog.Ok.limitRight {p : Prog} (hp : p.Ok) :
     p.limit < 2 ^ 64 ∧ p.limit = (p.contexts.map fun c => p.roomAt c + wholePages 1 * (p.numberAt c).locks.length +
         p.frameAt c).sum + p.locks.length ∧
       ∀ c ∈ p.contexts, (∀ tr s, Run (p.numberAt c) [] (p.bodyOf c) tr (.cut s) → s.held ≤ p.roomAt c) ∧
         (c = 0 → p.frameAt c = wholePages (((p.bodyOf c).low (p.numberAt c) [] p.base).2 + (p.codeOf c).depth +
-          (p.codeOf c).starts.length)) ∧
-        (c ≠ 0 → p.frameAt c = workerWords ∧ (p.codeOf c).slots ≤ workerWords) ∧
+          (p.codeOf c).starts.length + 6 * (p.codeOf c).latchEnd)) ∧
+        (c ≠ 0 → p.frameAt c = workerWords ∧ (p.codeOf c).filled ≤ workerWords) ∧
         (p.codeOf c).Within (max 1 ((p.bodyOf c).low (p.numberAt c) [] p.base).2) ∧
         ∀ l ∈ (p.codeOf c).lines, l.depth ≤ (p.codeOf c).depth := by
   refine ⟨hp.limit, ?_, fun c hc => ⟨fun _ _ h => hp.within hc h, ?_, fun h0 => ⟨if_neg h0, ?_⟩,

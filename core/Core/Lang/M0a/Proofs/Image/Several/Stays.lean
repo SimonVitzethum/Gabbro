@@ -140,7 +140,7 @@ theorem Act.calm (h : Act tr img os W n B s e s' B') (hk : e ≠ .crash) : Calm 
   | enter h1 => subst h1; trivial
   | take h1 => exact h1
   | leave h1 => subst h1; trivial
-  | share h1 => exact h1
+  | share _ h1 => exact h1
   | start _ h1 => subst h1; rfl
   | finish h1 => subst h1; rfl
   | join h1 => exact h1
@@ -177,7 +177,7 @@ theorem Act.stands (h : Act tr img os W n B s e s' B') (ho : Ordered tr img W n 
       exact hs.gone h8 (fun h => he (congrArg some h.symm)) h6
     · rw [turn_other hll]
       exact hs.mono
-  | @share l j h1 h2 h3 h4 h5 h6 h7 h8 => exact absurd ((h8 k).mp hk) (he.thread hn hc h6)
+  | @share j Q h1 h2 h3 h4 h5 h6 h7 h8 => exact absurd ((h8 k).mp hk) (he.thread hn hc h6)
   | crash h1 => exact absurd h1 hcr
   | _ => exact hs.mono
 
@@ -232,10 +232,9 @@ theorem Act.owns (h : Act tr img os W n B s e s' B') (ho : Ordered tr img W n B 
       exact ⟨fun h => absurd h (other hjk), nofun⟩
     · rw [handed_out h9]
       exact move nofun fun h10 => by rw [h0 b h10]; exact other hjk
-  | @share l j h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 h14 =>
-    refine move (P := fun b => InWord (W.tail l) b ∨ InWord (B.ring l).front b ∨ W.keeps l b) (o := none) nofun
-      fun h15 => ?_
-    rw [h14 b h15]
+  | @share j Q h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 =>
+    refine move (P := OfLocks W Q fun l => (B.ring l).front) (o := none) nofun fun h15 => ?_
+    rw [h10 b h15]
     exact other (he.thread hn hc h6)
   | @start j t nn r args P he' h1 h2 h4 h5 h6 h7 h8 =>
     subst he'
@@ -312,7 +311,7 @@ theorem Act.keeps (h : Act tr img os W n B s e s' B') (ho : Ordered tr img W n B
     subst he'
     rw [(step_xchg hs h1 h2).2.2, h3]
     exact store (word h8 (.inr (First_node h6)))
-  | share _ _ h3 => exact free h3
+  | share _ _ _ h3 => exact free h3
   | start P h1 h2 h3 => exact call h1 (no_maps h3)
   | finish h1 h2 h3 h4 => exact call h1 (no_maps h4)
   | join _ _ h3 => exact free h3

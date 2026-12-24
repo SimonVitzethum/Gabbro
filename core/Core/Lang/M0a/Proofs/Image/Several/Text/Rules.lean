@@ -99,24 +99,25 @@ theorem Next.leave (h1 : img.code p.at_ = some (.xchg o d)) (h2 : p.addr o = 8 *
   · show Function.update σ.stand l _ = _
     rw [hσ.stand]
 
-/-- The fence at which the only thread shares a lock. -/
-theorem Next.share (h1 : img.code p.at_ = some .mfence) (h2 : Quiet (img.ann p.at_)) (h3 : p.alone)
-    (h4 : p.stand l = .fresh f) (h5 : W.node l f)
-    (h6 : ∀ b, InWord (W.tail l) b ∨ InWord f b ∨ W.keeps l b → p.own b) (h7 : wordOf p.val (W.tail l) = 8 * f)
-    (h8 : wordOf p.val f = 0)
+/-- The fence at which the only thread shares the locks `Q`. -/
+theorem Next.share {Q : Nat → Prop} {f : Nat → Nat} (h1 : img.code p.at_ = some .mfence) (h2 : Quiet (img.ann p.at_))
+    (h3 : p.alone) (h4 : ∀ l, Q l → p.stand l = .fresh (f l) ∧ W.node l (f l) ∧ wordOf p.val (W.tail l) = 8 * f l ∧
+      wordOf p.val (f l) = 0) (h6 : ∀ b, OfLocks W Q f b → p.own b)
     (h : Into P k { p with
-      at_ := p.at_ + 1, own := fun b => ¬ (InWord (W.tail l) b ∨ InWord f b ∨ W.keeps l b) ∧ p.own b,
-      stand := Function.update p.stand l .out, clean := True }) : Next img os hw W P k p := fun σ hσ => by
+      at_ := p.at_ + 1, own := fun b => ¬ OfLocks W Q f b ∧ p.own b, stand := opened Q p.stand, clean := True }) :
+    Next img os hw W P k p := fun σ hσ => by
   have hw : ∀ w, (∀ b, InWord w b → p.own b) → wordOf σ.val w = wordOf p.val w :=
     fun w h => read64_congr fun b c1 c2 => hσ.val b (h b ⟨c1, c2⟩)
-  refine (.share (l := l) (f := f) (by rw [hσ.rip]; exact h1) (by rw [hσ.rip]; exact h2) (hσ.alone h3)
-    (by rw [hσ.stand]; exact h4) h5 (fun b hb => (hσ.own b).mpr (h6 b hb))
-    ((hw _ fun b hb => h6 b (.inl hb)).trans h7) ((hw _ fun b hb => h6 b (.inr (.inl hb))).trans h8) (h _ ?_))
-  refine ⟨congrArg (· + 1) hσ.rip, hσ.buf, hσ.reg, hσ.flags, fun b => and_congr_right fun _ => hσ.own b,
-    fun b hb => (mask_in (P := fun b => ¬ (InWord (W.tail l) b ∨ InWord f b ∨ W.keeps l b) ∧ σ.own b)
-      ⟨hb.1, (hσ.own b).mpr hb.2⟩).trans (hσ.val b hb.2), ?_, id, hσ.alone, hσ.deal⟩
-  show Function.update σ.stand l _ = _
-  rw [hσ.stand]
+  refine (.share Q f (by rw [hσ.rip]; exact h1) (by rw [hσ.rip]; exact h2) (hσ.alone h3) (fun l hq => ?_)
+    (fun b hb => (hσ.own b).mpr (h6 b hb)) (h _ ?_))
+  · obtain ⟨c1, c2, c3, c4⟩ := h4 l hq
+    exact ⟨by rw [hσ.stand]; exact c1, c2, (hw _ fun b hb => h6 b ⟨l, hq, .inl hb⟩).trans c3,
+      (hw _ fun b hb => h6 b ⟨l, hq, .inr (.inl hb)⟩).trans c4⟩
+  · refine ⟨congrArg (· + 1) hσ.rip, hσ.buf, hσ.reg, hσ.flags, fun b => and_congr_right fun _ => hσ.own b,
+      fun b hb => (mask_in (P := fun b => ¬ OfLocks W Q f b ∧ σ.own b)
+        ⟨hb.1, (hσ.own b).mpr hb.2⟩).trans (hσ.val b hb.2), ?_, id, hσ.alone, hσ.deal⟩
+    show opened Q σ.stand = _
+    rw [hσ.stand]
 
 /-- The words `t` stand in the image from `a` on. -/
 def Holds (img : SImage) (a : Nat) (t : List (SInstr × Option SOp)) : Prop :=

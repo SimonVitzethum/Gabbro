@@ -238,7 +238,7 @@ theorem set_form {r : Nat} {e : KExpr} {d : Due} (h : Rel P M ⟨R, B, L, .set r
     · exact hH'.setNum hr hv
     · obtain ⟨s, k', rfl, _⟩ := owed_size ht
       exact hH'.setSize hr hv (hstep.fine hf rfl).here.2.1.1.1
-    · exact hH'.setLoose hr hv (hH.words.set r _) rfl (fun x hx => set_num_ne R _ hx) fun _ _ => rfl
+    · exact hH'.setLoose hr hv (hH.words.set r _) rfl rfl (fun x hx => set_num_ne R _ hx) fun _ _ => rfl
 
 /-- The test of a register. -/
 theorem test_leads {T : Mid → Due → Pt → Prop} {r t : Nat} (hH : Holds P R B L p) (hr : P.Is r .num)
