@@ -771,6 +771,35 @@ of a layout never depend on the processor. `be[T]`, `inverted[bool]`, `less_one[
 `units[N, T]` (stored divided by `N`; the value is a multiple of `N`, decided) are read and written as a `T`; the
 conversion belongs to the access. `size_of::[L]()` is the size.
 
+**Fields with names in place of numbers.** A union whose cases have codes is a field of the width of the codes, in a
+register as in a message:
+
+```gabbro
+union Length: u2 { five = 0; six = 1; seven = 2; eight = 3; }
+union Speed: u3 { one = 0; two = 1; four = 2; other(u3); }
+
+layout Line {
+    control: register[u32, .write] at 0x00 { length: Length at 5; }
+    state: register[u32, .read] at 0x04 { speed: Speed at 0; }
+}
+
+fn open(line: &device[Line]) -> u32 {
+    line.control.write(length: .eight);
+    match line.state.speed.read() {
+        .one => { return 1; }
+        .two => { return 2; }
+        .four => { return 4; }
+        .other(n) => { return 8 + n as u32; }
+    }
+}
+```
+
+The codes are different constants of the type behind the `:`. One case may have a field of that type and no code: it
+stands for all codes that no other case has, and to build it with one of those is refused [`requires-unproven`]. A union
+in which every code has a case is read without a test; one with gaps is a field as `bool` or a range is, tested by
+`decode`, and no field of a register that is read [`type-mismatch`]. A union without codes is no field of a layout, and
+in one with codes no other case is without [`case-code`]. Outside a layout it is a union like every other.
+
 A layout may have generic parameters and use them in places and types; that nothing overlaps is decided once for all
 arguments of their types, as for the registers of `layout Bank[W: register_word, STEP: usize in 1 ..= 64]` at multiples
 of `STEP * size_of::[W]()`. A `register_word` has at least 8 bits.
@@ -5721,8 +5750,8 @@ type_item       = "type" IDENT [ generic_params ] "=" ( type | fn_type ) ";" ;
 fn_type         = "fn" signature ;
 record_item     = "record" IDENT [ generic_params ] ( ";" | "{" { member } "}" ) ;
 member          = "invariant" clause ";" | { attribute } [ "pub" ] IDENT ":" type [ "after" path { "," path } ] ";" ;
-union_item      = "union" IDENT [ generic_params ] "{" { case } "}" ;
-case            = IDENT [ "(" ( type | field { "," field } ) ")" ] ";" ;
+union_item      = "union" IDENT [ generic_params ] [ ":" type ] "{" { case } "}" ;
+case            = IDENT [ "(" ( type | field { "," field } ) ")" | "=" expr ] ";" ;
 layout_item     = "layout" IDENT [ generic_params ] "{" { place } "}" ;
 place           = "invariant" clause ";"
                 | { attribute } IDENT ":" type "at" expr ( ";" | "{" { place } "}" ) ;
@@ -6754,6 +6783,7 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `result-unused` | a call without effects whose result is not used, another expression that stands as a statement, or `-> unit` in a header | use the result, or `let _ =`; leave `-> unit` out |
 | `match-incomplete` | a `match` that omits a case | the cases listed, or `_` |
 | `match-overlap` | a case or value matched twice, or a `_` for which nothing is left | remove one |
+| `case-code` | a union with codes whose cases have none, the same one or one that does not fit; one without codes in a layout | a type behind the name, `union Kind: u8 { ... }`, and a code for each case |
 | `layout-overlap` | two fields that share bits | other places, or `@bank` for registers chosen by a mode |
 | `layout-outside` | a field beyond the size of its layout | a larger `@size` |
 | `invariant-broken` | an invariant that may not hold where the value becomes visible | change the fields that belong together before the value is passed on, lent whole or left |
