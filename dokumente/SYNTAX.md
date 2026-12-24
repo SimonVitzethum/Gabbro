@@ -406,7 +406,7 @@ on no other hardware fact. What depends on a board stands in a platform descript
 
 ```gabbro
 // std/target.gab
-pub const address_bits: u32;           // 64 on x86-64, AArch64 and RISC-V
+pub const address_bits: u32 in 64 ..= 64;  // The widths of the table of architectures
 pub const half: usize = 1 << (address_bits - 1);  // Above every length
 pub const cache_line: usize;
 pub const vector_bytes: usize;
@@ -421,7 +421,7 @@ pub fn flag(name: &[]u8, default: bool) -> bool;
 | Type | Meaning |
 |---|---|
 | `bool`, `unit`, `never` | truth value; the type with one value; the type of a call that does not return |
-| `u1` ... `u128`, `i2` ... `i128`, `usize`, `isize` | integers of that many bits (an `i1` would hold only 0 and -1 and is no type); `usize` has the width of an address of the target, `target.address_bits` |
+| `u1` ... `u128`, `i2` ... `i128`, `usize`, `isize` | integers of that many bits (an `i1` would hold only 0 and -1 and is no type); `usize` has the width of an address of the target, `target.address_bits`, whose range is all that the checker knows: 64 for every architecture there is, so `u64` and `usize` convert both ways without a refusal |
 | `u32 in 0 ..< N` | an integer with a range; the range is part of the type |
 | `f16`, `bf16`, `f32`, `f64` | IEEE 754 binary floating point |
 | `f8`, `f8_wide` | floats of 8 bits, both with `-0.0`: 4 exponent and 3 fraction bits, up to 448, one NaN of each sign and no infinity; 5 and 2, with infinities and NaNs as in IEEE 754; elements of matrices. They implement `number`, not `floating`: elsewhere they are stored, compared and converted |
@@ -447,7 +447,7 @@ The operator says what happens when a result does not fit; nothing is tested uns
 | `a +% b`, `-%`, `*%`, `<<%` | the number of the type that equals the result modulo two to the width | one operation |
 | `a +\| b`, `-\|`, `*\|` | the nearest value that fits | the target's saturating form or a selection |
 | `a +? b`, `-?`, `*?` | the exact result, or the `else` channel of type `Overflow` | an overflow test |
-| `a / b`, `a % b` | rounds toward zero; the checker decides `b != 0`, and no `MIN / -1` [`division-by-zero`] | one operation; a routine on vectors and accelerators (section 26.2) |
+| `a / b`, `a % b` | rounds toward zero, so the rest has the sign of `a`, in clauses too; the checker decides `b != 0`, and no `MIN / -1` [`division-by-zero`] | one operation; a routine on vectors and accelerators (section 26.2) |
 | `a >> b` | shift; copies the sign of a signed value | one operation |
 
 The count of every shift, `<<` and `<<%` too, is decided to lie below the width [`shift-too-far`], since processors do
@@ -792,7 +792,7 @@ record NotFound;
 | `ensures else p` | holds at a failing return; `error` is the error value | the same |
 | `uses ...` | everything the function may touch besides its parameters, and the atomics it uses through a `&` parameter | inferred; required on `pub` if not empty |
 | `costs n` | at most `n` steps (section 15); `costs steps: n, stack: m, memory: k` also at most `m` bytes of stack and `k` bytes that it allocates | inferred; on `pub`: no bound is known |
-| `decreases e` | a measure for recursion | inferred for a decreasing parameter |
+| `decreases e` | the measure of a recursion: a whole number, never below 0, that each call makes smaller | inferred for a decreasing parameter |
 | `on e` | the function is an entry: where and when it runs (section 11.1) | an ordinary function |
 | `needs c` | capability | inferred from the body; required on `pub` |
 
@@ -980,11 +980,11 @@ function of a declared type (7.5): with `[F: Less[T], T: type]` the body calls `
 parameter is an unknown number of which the clauses of the header are known. One that occurs only in clauses stands for
 every value at once: it needs no argument and makes no instance.
 
-Instances nest at most 16 deep and a program has at most the `instances` of its policy [`instance-limit`]. `implement`
-stands in the module of the interface or of the type, and one type implements an interface once
-[`implementation-twice`]. A method has the parameters of its type, and `Self` is the type with them: `fn Heap.push(self:
-&mut Self, item: T)`. One that it declares under the same name takes its place with a tighter bound: `fn List.free[T:
-plain](self: Self)`.
+An instance made by an instance, and so on, goes at most 16 deep, and a program has at most the `instances` of its
+policy [`instance-limit`]. `implement` stands in the module of the interface or of the type, and one type implements an
+interface once [`implementation-twice`]. A method has the parameters of its type, and `Self` is the type with them: `fn
+Heap.push(self: &mut Self, item: T)`. One that it declares under the same name takes its place with a tighter bound: `fn
+List.free[T: plain](self: Self)`.
 
 ### 7.5 Function values, dispatch, recursion
 
@@ -1031,10 +1031,11 @@ There are no closures, because they would hide a borrow, an owner or an allocati
 a function takes its context beside it (`_with`, section 7.6); elsewhere a record with an interface serves.
 
 Recursion has a measure that decreases [`no-measure`] and a `requires` that limits it, `n <= 64`, unless every call to
-itself is a jump (`@tail`, below); both together bound the stack. The stack need of every entry is decided and fits its
-stack, and a recursion without a limit fits none [`stack-too-small`]. A call through a function value or a `dyn` counts
-as a call of every function that became such a value in the program. If that closes a cycle, the function type or the
-function of the interface has the measure, `decreases left`, and each call through it is decided to make it smaller:
+itself is a jump (`@tail`, below); both together bound the stack. The stack need of every entry is that of its
+translated code on the deepest way of calls, a recursion counted as often as its limit allows; it fits the stack, and a
+recursion without a limit fits none [`stack-too-small`]. A call through a function value or a `dyn` counts as a call of
+every function that became such a value in the program. If that closes a cycle, the function type or the function of the
+interface has the measure, `decreases left`, and each call through it is decided to make it smaller:
 
 ```gabbro
 type Step = fn(m: &mut Counter, left: usize) -> unit else Overflow
@@ -1228,9 +1229,9 @@ can fail in different ways, the name is refused [`type-mismatch`], and one `with
 
 The bounds of a `for` are evaluated once. A source that is linear, `for area in areas { area.free(); }` with `areas:
 own[[]own[pages]]`, is consumed by the loop, which then is left at its end only, by no `break`, `return` or `?`
-[`value-leaked`]. Every loop ends: a `for` does; a `while` or `loop` needs a measure, inferred or written with
-`decreases` [`no-measure`]. Where the end depends on something outside the program, the loop has a bound, tested at run
-time, and an `else` for the case that it is used up:
+[`value-leaked`]. Every loop ends: a `for` does; a `while` or `loop` needs a measure, a whole number that is never below
+0 and that each pass makes smaller, inferred or written with `decreases` [`no-measure`]. Where the end depends on
+something outside the program, the loop has a bound, tested at run time, and an `else` for the case that it is used up:
 
 ```gabbro statements
 while !flag.load(.acquire) bounded 1000 {
@@ -2451,7 +2452,9 @@ number: 1, arguments: [.number, .reads(length: 2), .number]), ...]`, and the dec
 
 Memory in which the system looks for further addresses is described with the layout, `.reads(length: 1, holds: Part)`,
 whose addresses are fields of type `device_address`. So no number of a program is ever an address. A call that none of
-these words describes, such as one with an address of code, is missing there, and its declaration is refused.
+these words describes, such as one with an address of code, is missing there, and its declaration is refused. So is one
+after which two programs go on from one state, `fork` and its like: the description may not have it, since every program
+rests on `noRestore`.
 
 A platform description also gives the constants that differ between architectures, `values: [value(name: "O_DIRECTORY",
 is: 0x1_0000)]`, read as `host.value("O_DIRECTORY")`; so the program is one text for all architectures of a system. A
@@ -2771,6 +2774,8 @@ section 5.3).
 **The other end.** Who shares a key with this program can tell everybody what is sealed under it. So keys that somebody
 else knows name him, and his level reaches `.secret` [`flow-forbidden`]. Nothing is believed of what he does with them.
 What holds, whatever he does, is said of each run of this program: it never seals two messages with one key and number.
+That a run is one run is no property of a text. It rests on the row `noRestore`, which excludes that a snapshot, a
+copied guest or a `fork` lets two go on from one state, and that their keys differ rests on `freshRandom`.
 
 **Where a sealer comes from.** Only from this run: from `generate`, or from an agreement to which this run gave its half
 (below). Bytes alone never make one, not from a file, a disk or another program, since nobody could tell whether they
@@ -2793,8 +2798,10 @@ which nothing seals; each is HKDF-Expand-Label of RFC 8446, section 7.1, and a s
 
 **A foreign protocol** has a schedule: `s.extract(input)` is its next stage, with `s` as the salt. It tells the
 directions apart by labels, `declare data: traffic_keys(mine: "c ap traffic", theirs: "s ap traffic") to server;`, and
-`data.directions(&mut s, c)` uses them; `prefix: "quic "` stands before `key` and `iv` where a protocol wants it. Which
-end of it the program is belongs to its logic, like the messages: under the wrong labels it opens nothing that comes.
+`data.directions(&mut s, c)` uses them; `prefix: "quic "` stands before `key` and `iv` where a protocol wants it. A
+label counts as used with its prefix. Which end of it the program is belongs to its logic, like the messages. With the
+two labels exchanged it opens nothing that comes, and what it seals has the key and the numbers of the other end, so the
+texts of both can be compared; the declaration is the one line to look at.
 [net/handshake.gab](../examples/language/net/handshake.gab) is the whole key schedule of TLS 1.3,
 [net/records.gab](../examples/language/net/records.gab) the protection of its records:
 
@@ -3831,8 +3838,8 @@ what `f` calls, computes with them; a switch saves and loads no others. The `cos
 `cpu.switch::[then](q, next)` suspends the running thread, hands it to `then` and continues `next`. `q` is the `&mut
 cpu.quiet` of the caller; `then` is a function of the program, `fn then(old: own[execution], q: &mut cpu.quiet)`, which
 runs on the stack of `next`, after every register of the old thread has been saved. After `finish` it receives an
-`ended` with `old.stack() -> own[pages]`; at that call the thread holds no linear value [`value-leaked`]. When the
-thread is resumed the call returns.
+`ended` with `old.stack() -> own[pages]`; at that call neither the function that makes it nor one that called it holds a
+linear value (section 6.4). When the thread is resumed the call returns.
 
 `then` runs when the old thread may already go on elsewhere, or has no stack any more. So what it needs from there is a
 value (section 7.3):
@@ -4949,8 +4956,9 @@ several readers, on several queues at the same time; `loan.split(n)` makes two l
 
 A program that drives the hardware itself uses two values instead of a queue, `accelerator.code::[k, d]() ->
 code_address[k, d]` and, with loans to `d`, `k.arguments(...) -> argument_block[k, d]`, and writes them into the packet
-layout of `d` (section 17). A layout with a field of the first type accepts beside it only the second for the same `k`
-and `d` [`kernel-mismatch`]. The queue, rings, tables, doorbells and fences of the library are Gabbro code of this kind.
+layout of `d` (section 17). A layout that has a field of one of the two types has exactly one of each, for the same `k`
+and `d`, and none inside an array or an optional [`kernel-mismatch`]. The queue, rings, tables, doorbells and fences of
+the library are Gabbro code of this kind.
 
 ```gabbro
 // std/accelerator.gab
@@ -5401,8 +5409,8 @@ documents the declaration after it. Comments are not part of the syntax tree; th
 | `IDENT` | a letter, then letters, digits and `_`; no reserved word | `head`, `Queue`, `u32` |
 | `INT` | decimal digits, the first not 0 where there are more, `0x` and hexadecimal or `0b` and binary ones; `_` between digits | `1_000`, `0xFF`, `0b1010` |
 | `FLOAT` | digits, `.`, digits; then or not `e`, a sign or none, digits | `1.0`, `2.5e-3`, `1.0e5` |
-| `STRING` | characters between `"`; escapes `\n \t \r \0 \\ \" \xHH`; its type is `&[]u8` | `"ok\n"` |
-| `CHAR` | one character or escape between `'`; its type is `u8` | `'a'` |
+| `STRING` | characters between `"`, on one line; escapes `\n \t \r \0 \\ \" \' \xHH`; its type is `&[]u8` | `"ok\n"` |
+| `CHAR` | one ASCII character other than `'` and `\`, or one escape, between `'`; its type is `u8` | `'a'` |
 
 A number has no suffix; its type comes from where it is used. A `-` before one is an operator and takes all that follows
 it, so `-1.abs()` is `-(1.abs())`; `(-1).abs()` is written for the other, and the printer writes these parentheses. In
@@ -5668,7 +5676,9 @@ each place holds what the same place of the other holds. Four side conditions co
    - with `l <= a <= h` and `m <= b <= k` for the bounds of `a` and `b`: `l * b <= a * b <= h * b` for `b >= 0`, the
      other way round for `b <= 0`, and the same with `a` and `b` exchanged; `a * b` lies between the smallest and the
      largest of `l * m`, `l * k`, `h * m`, `h * k`; `l / k <= a / b <= h / m` for `l >= 0`, `m > 0`;
-   - for `n > 0`: `a == (a / n) * n + a % n`, `0 <= a % n < n`, and for `a >= 0` also `a % n <= a` and `a / n <= a`.
+   - for `a >= 0` and `n > 0`: `a == (a / n) * n + a % n`, `0 <= a % n < n`, `a % n <= a` and `a / n <= a`; any other
+     sign goes back to this one as the program computes it, toward zero: `-a / n == -(a / n)`, `-a % n == -(a % n)`, `a
+     / -n == -(a / n)`, `a % -n == a % n`.
    The *bounds* of a number, here and for the 64 values above, are taken in one case, that is, after every comparison of
    the condition is chosen true or false (section 22.7): the smallest and the largest fraction with which the linear
    facts of that case can be met, rounded inwards to a whole number; a number without one has no bound. The linear facts
@@ -5727,8 +5737,9 @@ their bounds.
 1. *The start.* A formula is entered part by part, in the order of the text. Each `&&`, `||`, `==>` and `!` over
    literals gets a literal of its own with the clauses that define it, and a comparison is a bound of a sum without a
    common factor, rounded: `2 * x <= 5` is `x <= 2`. `select(p, a, b)` is a new number `x` with `p ==> x == a` and `!p
-   ==> x == b`; `a / n` is a new number `q` with `0 <= a - n * q < n`. The goal enters first, as false, then the
-   conditions on the way to the place. The other facts of the place wait.
+   ==> x == b`; `a / n` with `a >= 0` is a new number `q` with `0 <= a - n * q < n`; where the type of `a` has negative
+   numbers it is `select(a < 0, -q, q)`, `q` the quotient of `select(a < 0, -a, a)` by `n`. The goal enters first, as
+   false, then the conditions on the way to the place. The other facts of the place wait.
 2. *What follows.* For each literal that became false, in the order in which they did, the clauses with it are looked at
    in the order in which they were made. One in which a single literal is open and none is true makes that one true; one
    in which all are false is a *contradiction*. Then the new literals give their bounds to the table, one by one, and
@@ -5765,7 +5776,8 @@ their bounds.
 6. When none does, the condition is computed with these values and exact arithmetic, every product, word and sum in it.
 
 Each kind of term has its part in this. A scalar that is a `number` here and a `word` there, as `x` in `x & 7 == 0 && x
-+ 8 <= n`, is for the numbers the sum of its bits, `2^i * b_i`, each 0 or 1.
++ 8 <= n`, is for the numbers the sum of its bits, `2^i * b_i`, each 0 or 1, of which the highest of a signed type
+counts below 0. Words are compared as the numbers of their type.
 
 | Kind of term | Theory | Procedure | Bound, `m` the size of the condition |
 |---|---|---|---|
@@ -5790,7 +5802,8 @@ There are three answers:
 | not decided | the steps are used up | [`clause-undecided`] with their number, and a hint at an `assert` of what is missing and at `check` |
 
 Two cases are no answer but a matter of form, like a clause outside the grammar: the goal then lies outside what is
-decided. It is refused with the place that makes it so, and never called false.
+decided. It is refused with the place that makes it so. This name says only that: such a goal may hold or be false, and
+it is never called false without values that show it.
 
 - The values break a fact that was left out, or an equality of ranges that was followed once: the goal needs facts of
   two kinds together [`clause-mixed`]. An `assert` of one kind between them says what it needs of the other.
