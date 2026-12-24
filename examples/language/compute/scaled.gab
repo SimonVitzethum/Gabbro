@@ -18,7 +18,7 @@ fn run_on_device(queue: &mut accelerator.queue[board.gpu], x: &lent[[]f32, board
     ticket.wait(until: time.within(time.milliseconds(50)))?;
 }
 
-fn blur(x: &[]f32, y: &mut []f32) on grid(y.len, group: .best)
+fn blur(x: &[]f32, y: &mut []f32) on grid(y.len)
     requires x.len == y.len
 {
     let i = lane.index;

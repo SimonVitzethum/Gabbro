@@ -18,7 +18,7 @@ fn parts(elements: usize, size: usize in 1 ..= 64) -> usize {
 }
 
 fn multiply(a: &view[f16, 2], b: &view[f16, 2], c: &mut view[f16, 2])
-    on grid(parts(c.extents[0], high()), parts(c.extents[1], wide()), group: .best)
+    on grid(parts(c.extents[0], high()), parts(c.extents[1], wide()))
     requires a.extents[1] == b.extents[0] && a.extents[0] == c.extents[0] && b.extents[1] == c.extents[1]
 {
     let top = high() * lane.x;

@@ -287,7 +287,7 @@ An argument with `?` may be left out; `to p` stands behind the declaration.
 | `session[P: protocol_name]` | `side: session_side, level?: level_name, authentic?: bool` | `to p`: a connection by the protocol `P` (12.4) |
 | `outside_call[F: function_type]` | `name: &[]u8` | `to p`: a call into the system or the firmware below, as the platform describes it (12.5, 16.10) |
 | `tag_context` | `both_sides?: bool, raw?: bool` | a purpose of tags (13.3) |
-| `traffic_keys` | `mine: &[]u8, theirs: &[]u8, prefix?: &[]u8` | `to p`: the labels by which a protocol with the party `p` tells its two directions apart (13.3) |
+| `traffic_keys` | `began: &[]u8, answered: &[]u8, prefix?: &[]u8` | `to p`: the labels by which a protocol with the party `p` tells what the end that began sends from what the other does (13.3) |
 | `reveal` | `from_level: level_name, by: function, through?: channel_name, times?: u64, values?: u64, loss?: u32` | which function may lower a label, and how often (13.2) |
 | `policy` | `deterministic?: bool, open_channel?: timing_channel, faults?: fault_kind, most_faults?: u32, hold_steps?: u64, instances?: u32, clause_size?: u64, clause_steps?: u64, checks?: u32, constant_steps?: u64` | rules and limits for the whole program, in its program file (6.3, 7.2, 7.4, 11.2, 13.1, 13.5, 22.7) |
 | `workers` | `domain: domain, count: usize, stack: usize, tasks?: usize` | a pool of contexts; with `tasks` it runs tasks (9.4, 11.9) |
@@ -319,7 +319,7 @@ exactly once (6.4).
 | locks and shared data | 11.2 to 11.5, 11.8, 16.4 | `retired[T: type]` | `locked[T: type, K: lock_use]`, `rw_locked[T: type]`, `spin_locked[T: type, L: lock_level]`, `atomic[T: atomic_word]`, `published[T: type, W: static_place]`, `writer[W: static_place]`, `readers.section`, `per_context[T: type]`, `per_cpu[T: type]` | - | `locks.both_guards[T: type]` |
 | contexts, messages | 9.4, 11.1, 11.6, 11.7, 11.9 | `started[F: function]` | `parallel.job_scope`, `queue.fifo[T: type, N: usize]`, `queue.chain[T: type]`, `queue.linked[T: type]`, `deque.stealing[T: type, N: usize]`, `deque.near_end[T: type, N: usize]` | - | - |
 | the outside | 12 | `pending[Q: question_name]`, `link[S: session_name, X: state_name]` | `host.handoff` | - | - |
-| secrets | 13 | `signed_pending[Q: wire, R: wire]`, `key[P: key_purpose]`, `crypto.sealer[A: Sealing]`, `crypto.opener[A: Sealing]`, `crypto.sector_key`, `crypto.session_secret[D: direction]`, `crypto.exchange` | - | `secret[T: plain, L: level_name]`, `attest.proof`, `protected[T: plain, H: protection]` | - |
+| secrets | 13 | `signed_pending[Q: wire, R: wire]`, `key[P: key_purpose]`, `crypto.sealer[A: Sealing]`, `crypto.opener[A: Sealing]`, `crypto.sector_key`, `crypto.session_secret[S: side]`, `crypto.exchange` | - | `secret[T: plain, L: level_name]`, `attest.proof`, `protected[T: plain, H: protection]` | - |
 | time, targets | 15, 21 | - | `time.timed_section` | `target.capability`, `deadline`, `instant`, `duration` | - |
 | start, spaces | 16.1, 16.2 | `boot.memory`, `boot.window`, `space`, `translation.stale` | `translation.table` | `boot.tables` | - |
 | processors, interrupts | 16.3, 16.4 | `interrupts.line` | `cpu.quiet`, `cpu.steady`, `cpu.fault`, `cpu.tally` | `interrupts.message_target`, `cpu.cpu_set` | `cpu.paused` |
@@ -2823,11 +2823,13 @@ its programs does the agreement itself. A key that outlives the run is one for o
 **Sectors** of a disk have no room for a tag and are written again under the same key. A `sector_key` hides the contents
 and no more: the same text in one sector looks the same, and a changed sector opens to other text.
 
-**Agreement** is X25519 (RFC 7748). `crypto.exchange_begin::[p]()` begins one with the party `p`, and `mine.finish(...)`
-gives a `session_secret[.both]`, which both ends know: HKDF-Extract (RFC 5869) over the common value, a `salt` and what
-stands `before` and `behind` it, such as a key both had already or the secret of a second agreement. An own protocol
-leaves these empty, `""`, and `s.directions("data", c)` makes two secrets of the one: `mine`, under which only this end
-seals, and `theirs`, under which only the other does.
+**Agreement** is X25519 (RFC 7748). One end begins, `crypto.exchange_begin::[p]()` with the party `p`, sends its public
+half and calls `mine.finish(...)` with the one that comes back; the other has that half before it does anything, and
+`crypto.exchange_answer::[p](theirs, ...)` is all it calls. Both get the same secret, and its type says which end this
+is, `session_secret[.began]` or `session_secret[.answered]`. It is HKDF-Extract (RFC 5869) over the common value, a
+`salt` and what stands `before` and `behind` it, such as a key both had already or the secret of a second agreement. An
+own protocol leaves these empty, `""`, and `s.directions("data", c)` makes two secrets of the one: `mine`, under which
+only this end seals, and `theirs`, under which only the other does.
 
 The public half of the end that seals goes into each, so both ends run the same text and still never seal under one key;
 halves that are equal are `Forged`. Only a `session_secret[.mine]` has `sealer`, only a `session_secret[.theirs]` has
@@ -2835,11 +2837,14 @@ halves that are equal are `Forged`. Only a `session_secret[.mine]` has `sealer`,
 which nothing seals; each is HKDF-Expand-Label of RFC 8446, section 7.1, and a secret gives one value for each label.
 
 **A foreign protocol** has a schedule: `s.extract(input)` is its next stage, with `s` as the salt. It tells the
-directions apart by labels, `declare data: traffic_keys(mine: "c ap traffic", theirs: "s ap traffic") to server;`, and
-`data.directions(&mut s, c)` uses them; `prefix: "quic "` stands before `key` and `iv` where a protocol wants it. A
-label counts as used with its prefix. Which end of it the program is belongs to its logic, like the messages. With the
-two labels exchanged it opens nothing that comes, and what it seals has the key and the numbers of the other end, so the
-texts of both can be compared; the declaration is the one line to look at.
+directions apart by labels, `declare data: traffic_keys(began: "c ap traffic", answered: "s ap traffic") to server;`,
+and `data.directions(&mut s, c)` uses them; `prefix: "quic "` stands before `key` and `iv` where a protocol wants it. A
+label counts as used with its prefix. The declaration copies the protocol and reads the same at both ends, so programs
+of the two share it; which label is `mine` follows from the type of the secret and is written nowhere. The end that
+begins cannot take the other side by mistake, since `exchange_answer` wants the half that it does not have yet. What
+remains is a declaration that contradicts the protocol, or a program that begins where the protocol has it answer: it
+opens nothing that comes, but what it sends before it has heard anything is sealed as the other end would. No text of
+one program shows that; a statement about both ends does (X23).
 [net/handshake.gab](../examples/language/net/handshake.gab) is the whole key schedule of TLS 1.3,
 [net/records.gab](../examples/language/net/records.gab) the protection of its records:
 
@@ -2966,8 +2971,12 @@ pub fn opener.open(self: &Self, nonce: &[A.NONCE]u8, data: &[]u8, sealed: &[]u8,
 @fresh pub fn exchange_begin[P: party]() -> (mine: exchange, public: [32]u8) uses random;
 /// Forged for a half that makes the common value zero.
 @ends pub fn exchange.finish(self: exchange, theirs: &[32]u8, salt: &[]secret[u8], before: &[]secret[u8],
-    behind: &[]secret[u8]) -> session_secret[.both] else Forged;
-pub union direction { both; mine; theirs; }
+    behind: &[]secret[u8]) -> session_secret[.began] else Forged;
+/// The whole part of the end that answers; `public` goes back.
+@fresh pub fn exchange_answer[P: party](theirs: &[32]u8, salt: &[]secret[u8], before: &[]secret[u8],
+    behind: &[]secret[u8]) -> (agreed: session_secret[.answered], public: [32]u8) else Forged uses random;
+/// What this end knows of a secret: that both have it and which of them it is, or who seals under it.
+pub union side { began; answered; mine; theirs; }
 /// Fails for a label used before, as the next ones do; `sealer` and `opener` use the labels `key` and `iv`.
 @fresh pub fn session_secret.derive(self: &mut Self, label: &[]u8, context: &[]u8) -> Self else Used
     requires label.len <= 249 && context.len <= 255;
@@ -2976,11 +2985,12 @@ pub union direction { both; mine; theirs; }
     requires label.len <= 249;
 pub fn session_secret.export(self: &mut Self, label: &[]u8, context: &[]u8) -> [32]secret[u8] else Used
     requires label.len <= 249 && context.len <= 255;
-@fresh pub fn session_secret.directions(self: &mut session_secret[.both], label: &[]u8, context: &[]u8)
+@fresh pub fn session_secret.directions[S: side](self: &mut session_secret[S], label: &[]u8, context: &[]u8)
     -> (mine: session_secret[.mine], theirs: session_secret[.theirs]) else Used
-    requires label.len <= 249 && context.len <= 255;
-@fresh pub fn traffic_keys.directions(self: &traffic_keys, s: &mut session_secret[.both], context: &[]u8)
-    -> (mine: session_secret[.mine], theirs: session_secret[.theirs]) else Used requires context.len <= 255;
+    requires (S == .began || S == .answered) && label.len <= 249 && context.len <= 255;
+@fresh pub fn traffic_keys.directions[S: side](self: &traffic_keys, s: &mut session_secret[S], context: &[]u8)
+    -> (mine: session_secret[.mine], theirs: session_secret[.theirs]) else Used
+    requires (S == .began || S == .answered) && context.len <= 255;
 pub fn session_secret.extract(self: Self, input: &[]secret[u8]) -> Self;  // HKDF-Extract with this secret as the salt
 /// The same two steps on bytes, for what a protocol does before the agreement.
 @constant_time pub fn extract(salt: &[]u8, input: &[]u8) -> [32]u8;
@@ -3584,12 +3594,11 @@ pub fn continue_in[F: later](m: mode, s: &space, stack: own[pages]) -> never use
 A mapping is a loan of pages to a place in a space, `lend stack to memory[place] for .read_write` (section 10.5). A page
 that is writable and executable at once has no spelling, because `.execute` excludes `.write`; a right that a target
 cannot express is refused for that target [`rights-unsupported`]. No table of a processor has a page that a space may
-write and not read, so `.write` to a space is refused on every target, and to a guest on x86-64 and RISC-V.
-`space.activate(q)` makes a processor translate by a space, and `take_back` invalidates on other processors only where
-the space was active. The depth of the tables, the size of large pages and the tags of the translation cache are facts
-of the platform; a loan uses the largest page that fits. Several threads may run in one space at the same time:
-`s.another()` gives one more owner of it, as for common memory (section 10.5), and every operation but `free` takes a
-`&space`.
+write and not read, so `.write` to a space or a guest is refused on every target. `space.activate(q)` makes a processor
+translate by a space, and `take_back` invalidates on other processors only where the space was active. The depth of the
+tables, the size of large pages and the tags of the translation cache are facts of the platform; a loan uses the largest
+page that fits. Several threads may run in one space at the same time: `s.another()` gives one more owner of it, as for
+common memory (section 10.5), and every operation but `free` takes a `&space`.
 
 **Tables of the program.** A program that writes its own mapper edits the tables of a space with `std.translation`,
 under the lock inside the space that `with t = s.tables()` takes. An entry owns what it names, so a page is in one entry
@@ -3926,7 +3935,12 @@ nothing; that it never runs is what the program says by its priorities, and no e
 on it without an end:
 
 - Who holds a `locked` value or is joined by `wait` *inherits* the highest priority of those that wait for it, until it
-  releases or ends; the library moves it by `raise`. A section of readers is not interrupted by another thread.
+  releases or ends. What it inherits counts as its own: if it waits too, the holder of that lock inherits it, and so on
+  along the chain, which ends since locks and joins have an order. The last one alone can run, so the library raises it
+  by `raise` where it is in a queue; each other gets its `level` when it is added. At a release a thread keeps the
+  highest priority of those that still wait for something it holds. With `low` in `a`, `middle` in `b` waiting for `a`,
+  and `high` waiting for `b`, `low` runs at the priority of `high`, before every thread between them. A section of
+  readers is not interrupted by another thread.
 - Every other wait has a deadline here, also in entries that are `endless`, else it is refused [`deadline-missing`].
 
 ```gabbro
@@ -4738,10 +4752,11 @@ dimensions, with `lane.x` and `lane.y`; three are possible. A kernel writes thro
 | `group.present` | how many lanes the group has: fewer than `group.size` in the last one if the grid is no multiple |
 | `subgroup.index`, `subgroup.lane`, `subgroup.size`, `subgroup.present` | the set of lanes that run together, the same way |
 
-`group: .best` lets the device choose the size of the group. A kernel that uses subgroups names their size, `subgroup:
-32`, or writes `subgroup: .native` and is checked for every size from 4 to 128 that divides the group; a group of fewer
-lanes has no subgroup [`kernel-form`]. The names of the table exist in kernels only [`name-unknown`]; a function that a
-kernel calls gets them as parameters, `g: &group_id`. They are not plain, so no lane is handed the place of another.
+A grid without `group:` leaves the size of the group to the device. A kernel that uses subgroups names their size,
+`subgroup: 32`, or writes `subgroup: .native` and is checked for every size from 4 to 128 that divides the group; a
+group of fewer lanes has no subgroup [`kernel-form`]. The names of the table exist in kernels only [`name-unknown`]; a
+function that a kernel calls gets them as parameters, `g: &group_id`. They are not plain, so no lane is handed the place
+of another.
 
 **Numbering.** Lanes are numbered without gaps: in one dimension `lane.index == group.index * group.size + group.lane`
 and `group.lane == subgroup.index * subgroup.size + subgroup.lane`. These equalities are known to the checker, and so is
@@ -5071,9 +5086,9 @@ pub fn resources.take(self: &mut Self, index: usize) -> optional[lent[R, D, .rea
 A unit is reached by functions that exist on every target; where the unit is missing, the body runs (section 24.1).
 `matrix.rows::[S, T, U]()`, `columns` and `inner` tell the shape that the family multiplies at once for these types, and
 are 1 where it has no unit: a tile is one element then, and a lane computes it alone. So one kernel fits all shapes, in
-its header too, `on grid(parts(n, matrix.rows::[S, T, U]()), group: .best)`, and the checker decides it for each shape
-of the families it is built for. Units that add outer products step by step compute the exact `multiply_add`; those that
-add a dot product at once differ in their order, as `multiply_add_approx`.
+its header too, `on grid(parts(n, matrix.rows::[S, T, U]()))`, and the checker decides it for each shape of the families
+it is built for. Units that add outer products step by step compute the exact `multiply_add`; those that add a dot
+product at once differ in their order, as `multiply_add_approx`.
 
 Element types are `f64` to `f16`, `bf16`, `f8`, `f8_wide`, `i8` and `i4`. Where the unit has a mode or needs a
 permission of the operating system, the operations of `std.matrix` enter and leave it and the start of the program asks
@@ -5937,6 +5952,7 @@ its `defer` and on, costs nothing.
 | `(f() else v)` inside an expression | the same with a fresh name before the statement |
 | `for i in a ..< b { B }` | `let mut i = a; let end = b; while i < end decreases end - i { B; i += 1; }` with fresh names; `continue` goes to the increment |
 | `for i in a ..= b { B }` | `let mut i = a; let end = b; if i <= end { loop decreases end - i { B; if i == end { break; } i += 1; } }`, so `b` may be the largest value of its type |
+| `forall i in a ..= b: p`, `exists`, `sum_of` | the same over `a ..< b + 1`; a clause has no largest value |
 | `for x in &xs { B }`, `forall x in xs: p` | `for i in 0 ..< xs.len { let x = &xs[i]; B }`; the same for `p` |
 | `for x in it { B }` | `loop { match it.next() { .some(x) => { B } .none => { break; } } }` with `decreases it.left()` |
 | `while c { B }` | `loop { if c { B } else { break; } }` |
@@ -6004,7 +6020,7 @@ no other instruction depends on it; the checker reads it, the compiler erases it
 | `arguments:` of a call to a system or firmware, `ignored_signals:` | the kind of each argument in `declare os`; the row `noSignals`, selected, for a system that was told to ignore them | X22; until then only numbers and pages |
 | `level`, `domain`, `party`, `reveal`, `policy` | `declare level`, `channel`, `budget`, `memlimit`, `share`, `outside`, `release`, `consttime` (for every text with a label), `deterministic` | core |
 | `key`, `sealer`, `session_secret` | cells of kind 1; the counter of a sealer makes the cells of kind 2; a raw key has a purpose number that no context with a name has | core |
-| `directions`, `traffic_keys(mine:, theirs:)`; `A.MOST` | the end that seals as a part of the purpose; the bytes sealed beside the number of messages | X23, for a peer that is a program too |
+| `directions`, `traffic_keys(began:, answered:)`; `A.MOST` | the end that seals as a part of the purpose; the bytes sealed beside the number of messages | X23, for a peer that is a program too |
 | `tag`, `verify`, `seal`, `open`, `wrap`, `hash`; `signed_question` | `mac` with the number of the context in `purpose`, `ctEq`, `crypto`, `wrap`, `hash` | core |
 | erasure; `random`; `time.now`; single cipher rounds | `erase`; `declare random` and its question; `clock`; code on words | core; the rounds over X3 |
 | `durable`, `persist` | `declare durable`, `recover`, `persist` | core for whole cells and equalities or orders of words, X15 beyond |
@@ -6182,6 +6198,8 @@ There is no assembly in Gabbro and no intrinsic of a compiler. These tasks have 
 - *Floats on labelled values*; *SHA-384* and *BLAKE2*, and so the suites of TLS and the handshake of WireGuard that need
   them: `std.crypto` has SHA-256. A program may write such a cipher with `std.cipher` and `std.bits` on labelled values
   and gives its output away by a `reveal`. That no number repeats under a key is then its own `invariant`.
+- *AArch64 before version 8.1*, such as Cortex-A53 and A72: it has neither single instructions for the operations of
+  section 11.3 nor `.atomic_exchange`, and a loop in their place has no bound that the hardware promises.
 - *Writing back a whole cache*: `lend` and `persist` name what they maintain. *The guest side of a confidential
   machine*.
 - *Exact cycle counts*, beyond `time.limit` and `pause_at_least`; *machine code that a program makes*; *a place to jump

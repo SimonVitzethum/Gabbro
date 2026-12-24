@@ -6,7 +6,7 @@ use compute.histogram.ComputeBoard, std.accelerator, std.time;
 
 declare board: platform[ComputeBoard];
 
-fn multiply(starts: &[]u32, columns: &[]u32, values: &[]f32, x: &[]f32, y: &mut []f32) on grid(y.len, group: .best)
+fn multiply(starts: &[]u32, columns: &[]u32, values: &[]f32, x: &[]f32, y: &mut []f32) on grid(y.len)
     requires starts.len == y.len + 1 && columns.len == values.len
     requires forall r in 0 ..< starts.len: starts[r] as usize <= values.len
     requires forall k in 0 ..< columns.len: columns[k] as usize < x.len
