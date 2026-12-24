@@ -2861,10 +2861,11 @@ channel [`policy-misplaced`], so no library does it for a program.
 public domain of the program may learn a secret from its clock: two readings around the wait for a worker that adds
 labelled numbers may differ with the numbers. The readings have no label, so it may store them, send them or decide by
 them; each look at a deadline tells every domain one bit of such a kind, whether it is over, so many deadlines are a
-clock. Levels, the budgets of a `reveal`, privacy budgets and bounds on guessing do not limit what is learned so. A
-program without readings and deadlines tells it only to who measures its answers from outside. `.clock_frequency` alone
-opens the same way, but through the frequency only: a count of cycles beside a clock of constant rate. Everything else
-in this section holds with every channel open: no branch, address or number of steps depends on a labelled value.
+clock, and so is a number that another context counts up without a pause. Levels, the budgets of a `reveal`, privacy
+budgets and bounds on guessing do not limit what is learned so. A program without readings, deadlines and such counters
+tells it only to who measures its answers from outside. `.clock_frequency` alone opens the same way, but through the
+frequency only: a count of cycles beside a clock of constant rate. Everything else in this section holds with every
+channel open: no branch, address or number of steps depends on a labelled value.
 
 *What is never open.* A load may for a moment see what was there before an earlier store, such as a secret that was just
 erased. The compiler excludes this for every program with a label, by a setting of the processor or a barrier; a target
