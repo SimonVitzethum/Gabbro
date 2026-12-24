@@ -47,7 +47,7 @@ pub fn Sender.protect(self: &mut Sender, kind: u8, inner: &mut []secret[u8], pac
     let end = HEADER + inner.len;
     packet[0 ..< HEADER].copy_from(&header);
     let (_, tag) = self.sealer.seal(&header, inner, &out packet[HEADER ..< end])?;
-    packet[end ..< packet.len].copy_from(&tag);
+    packet[end ..].copy_from(&tag);
 }
 
 /// The last byte of `inner` that is not zero is the kind of the content.
@@ -59,7 +59,7 @@ pub fn Receiver.accept(self: &mut Receiver, packet: &[]u8, inner: &out []secret[
     let nonce = crypto.nonce::[crypto.Aes128Gcm](&self.start, self.number);
     let next = self.number +? 1 else { return else crypto.Forged(); }
     self.opener.open(&nonce, &packet[0 ..< HEADER], &packet[HEADER ..< end],
-        packet[end ..< packet.len].array(), inner)?;
+        packet[end ..].array(), inner)?;
     self.number = next;
 }
 

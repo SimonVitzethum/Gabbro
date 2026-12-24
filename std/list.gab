@@ -17,6 +17,14 @@ pub fn List.create(room: usize) -> Self else OutOfMemory
     return List(values, used: 0);
 }
 
+/// All that `source` gives.
+pub fn List.collect[T: copied, S: Sequence[T]](mut source: S) -> Self else OutOfMemory uses allocate {
+    let mut all: List[T, H] = List.create(source.left().min(64))?;
+    defer else all.free();
+    for x in source { all.push(x) else { return else OutOfMemory(); } }
+    return all;
+}
+
 @field pub fn List.len(self: &Self) -> usize ensures result == self.used { return self.used; }
 
 pub fn List.items(self: &Self) -> &[]T from self

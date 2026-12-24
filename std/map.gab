@@ -85,7 +85,6 @@ pub fn Map.or_insert[V: copied](self: &mut Self, key: K, value: V) -> &mut V fro
 
 fn Map.find_or_place[V: copied](self: &mut Self, key: K, value: V) -> usize else OutOfMemory
     ensures result < self.places.len && self.places[result].is_some()
-    uses allocate
 {
     return self.find(&key) else {
         if self.used >= self.places.len / 4 * 3 { self.grow()?; }
@@ -124,7 +123,7 @@ implement[K: Key, V: type] Walk[Item[K, V]] for Entries[K, V] {
     fn next(self: &mut Self) -> &Item[K, V] from self.rest else Empty {
         for i in 0 ..< self.rest.len {
             let .some(item) = &self.rest[i] else { continue; }
-            self.rest = &self.rest[i + 1 ..< self.rest.len];
+            self.rest = &self.rest[i + 1 ..];
             return item;
         }
         return else Empty();
@@ -197,7 +196,6 @@ fn Map.free_place(self: &Self, key: &K) -> usize
 
 fn Map.grow(self: &mut Self) else OutOfMemory
     ensures self.used < self.places.len
-    uses allocate
 {
     if self.places.len > 1 << 40 { return else OutOfMemory(); }
     let mut larger = Map.create::[K, V](self.places.len * 2 + 8, self.seed)?;
