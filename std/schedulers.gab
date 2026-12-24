@@ -10,6 +10,7 @@ pub record FairQueue[SIZE: usize] {
     head: usize = 0;
     count: usize = 0;
     invariant SIZE <= target.half && head < SIZE && count <= SIZE;
+    invariant forall i in 0 ..< SIZE: (i + SIZE - head) % SIZE < count ==> places[i].is_some();
 }
 
 pub fn FairQueue.empty() -> Self requires SIZE > 0 && SIZE <= target.half {
@@ -35,9 +36,9 @@ implement[SIZE: usize] thread.Scheduler for FairQueue[SIZE] {
         return place;
     }
 
-    fn next(self: &mut Self) -> optional[own[execution]] costs 400 {
-        if self.count == 0 { return .none; }
-        let thread = self.places[self.head].take();
+    fn next(self: &mut Self) -> own[execution] else Empty costs 400 {
+        if self.count == 0 { fail Empty(); }
+        let .some(thread) = self.places[self.head].take();
         self.head = (self.head + 1) % SIZE;
         self.count -= 1;
         return thread;
@@ -81,9 +82,9 @@ implement[SIZE: usize] thread.PriorityScheduler for PriorityQueue[SIZE] {
         if self.later >= 1 << 63 { fail Rejected(value: thread); }
         let mut place: usize = SIZE;
         for i in 0 ..< SIZE
-            invariant place < SIZE ==> !self.places[place].is_some()
+            invariant place < SIZE ==> self.places[place].is_none()
         {
-            if !self.places[i].is_some() { place = i; }
+            if self.places[i].is_none() { place = i; }
         }
         if place >= SIZE { fail Rejected(value: thread); }
         self.levels[place] = thread.priority;
@@ -93,7 +94,7 @@ implement[SIZE: usize] thread.PriorityScheduler for PriorityQueue[SIZE] {
         return place;
     }
 
-    fn next(self: &mut Self) -> optional[own[execution]] {
+    fn next(self: &mut Self) -> own[execution] else Empty {
         let mut best: usize = SIZE;
         for i in 0 ..< SIZE
             invariant best < SIZE ==> self.places[best].is_some()
@@ -102,11 +103,12 @@ implement[SIZE: usize] thread.PriorityScheduler for PriorityQueue[SIZE] {
                 && (self.levels[k] < self.levels[best]
                 || self.levels[k] == self.levels[best] && self.turns[best] <= self.turns[k])
         {
-            if !self.places[i].is_some() { continue; }
+            if self.places[i].is_none() { continue; }
             if best == SIZE || !self.goes_first(best, i) { best = i; }
         }
-        if best == SIZE { return .none; }
-        return self.places[best].take();
+        if best == SIZE { fail Empty(); }
+        let .some(thread) = self.places[best].take();
+        return thread;
     }
 
     fn raise(self: &mut Self, number: u64, priority: u8) {

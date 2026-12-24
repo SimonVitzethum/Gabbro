@@ -63,13 +63,13 @@ pub fn Map.create(room: usize, seed: u64) -> Self else OutOfMemory
 
 pub fn Map.get(self: &Self, key: &K) -> &V from self else Missing {
     let i = self.find(key)?;
-    let .some(item) = &self.places[i] else { assert false; }
+    let .some(item) = &self.places[i];
     return &item.value;
 }
 
 pub fn Map.get_mut(self: &mut Self, key: &K) -> &mut V from self else Missing {
     let i = self.find(key)?;
-    let .some(item) = &mut self.places[i] else { assert false; }
+    let .some(item) = &mut self.places[i];
     return &mut item.value;
 }
 
@@ -89,11 +89,11 @@ pub fn Map.get_or_put[V: copied](self: &mut Self, key: K, value: V) -> &mut V fr
 {
     self.make_room()?;
     let i = self.seek(&key);
-    if !self.places[i].is_some() {
+    if self.places[i].is_none() {
         self.places[i] = .some(Item(key, value));
         self.used += 1;
     }
-    let .some(item) = &mut self.places[i] else { assert false; }
+    let .some(item) = &mut self.places[i];
     return &mut item.value;
 }
 
@@ -164,7 +164,7 @@ fn Map.find(self: &Self, key: &K) -> usize else Missing
 {
     if self.used == self.places.len { fail Missing(); }
     let i = self.seek(key);
-    if !self.places[i].is_some() { fail Missing(); }
+    if self.places[i].is_none() { fail Missing(); }
     return i;
 }
 
@@ -202,18 +202,18 @@ fn Map.place(self: &mut Self, item: Item[K, V]) -> usize
 
 fn Map.free_place(self: &Self, key: &K) -> usize
     requires self.used < self.places.len
-    ensures result < self.places.len && !self.places[result].is_some()
+    ensures result < self.places.len && self.places[result].is_none()
 {
     let first = self.home(key);
     for i in first ..< self.places.len
         invariant forall k in first ..< i: self.places[k].is_some()
     {
-        if !self.places[i].is_some() { return i; }
+        if self.places[i].is_none() { return i; }
     }
     for i in 0 ..< first
         invariant forall k in 0 ..< i: self.places[k].is_some()
     {
-        if !self.places[i].is_some() { return i; }
+        if self.places[i].is_none() { return i; }
     }
     assert false;
 }

@@ -37,15 +37,17 @@ implement Printed[2] for SocketError {
     }
 }
 
-fn error_of(e: host.Refused) -> SocketError {
-    return match e.cause {
-        calls.CLOSED | calls.RESET => .closed;
-        calls.NOBODY_THERE => .refused;
-        calls.NO_WAY | calls.NO_HOST => .unreachable;
-        calls.TIMED_OUT => .timeout(Timeout());
-        calls.IN_USE => .in_use;
-        calls.NOT_ALLOWED | calls.NO_PERMISSION => .not_allowed;
-        _ => .other(e);
+implement caused_by[host.Refused] for SocketError {
+    fn of(e: host.Refused) -> Self {
+        return match e.cause {
+            calls.CLOSED | calls.RESET => .closed;
+            calls.NOBODY_THERE => .refused;
+            calls.NO_WAY | calls.NO_HOST => .unreachable;
+            calls.TIMED_OUT => .timeout(Timeout());
+            calls.IN_USE => .in_use;
+            calls.NOT_ALLOWED | calls.NO_PERMISSION => .not_allowed;
+            _ => .other(e);
+        }
     }
 }
 
@@ -111,7 +113,7 @@ fn get_address(page: &pages) -> Address {
 @opaque(.linear) record Socket { number: u32; }
 
 fn new_socket(host: Host, kind: u32) -> Socket else SocketError {
-    let number = calls.socket(family_of(host), kind | NO_WAITING, 0) else e { fail error_of(e); }
+    let number = calls.socket(family_of(host), kind | NO_WAITING, 0)?;
     return Socket(number);
 }
 
@@ -163,7 +165,7 @@ pub fn Listener.open(address: Address) -> Listener else SocketError uses allocat
     defer else page.free();
     let socket = bound(address, STREAM, &mut page)?;
     defer else socket.close();
-    calls.listen(socket.number, 128) else e { fail error_of(e); }
+    calls.listen(socket.number, 128)?;
     return Listener(socket, page);
 }
 
@@ -173,9 +175,9 @@ fn bound(address: Address, kind: u32, page: &mut pages) -> Socket else SocketErr
     defer else socket.close();
     let one: u32 = 1;
     page.write(0, bytes_of(&one));
-    calls.set_option(socket.number, 1, 15, page, 4) else e { fail error_of(e); }
+    calls.set_option(socket.number, 1, 15, page, 4)?;
     let size = put_address(page, address);
-    calls.bind(socket.number, page, size) else e { fail error_of(e); }
+    calls.bind(socket.number, page, size)?;
     return socket;
 }
 
@@ -197,7 +199,7 @@ fn whole(socket: Socket, peer: Address, page: own[pages], buffer: own[pages]) ->
 fn Listener.next(self: &mut Listener, until: deadline) -> Socket else SocketError {
     loop bounded until {
         let number = calls.accept(self.socket.number, &mut self.page, NO_WAITING) else e {
-            if e.cause != calls.AGAIN { fail error_of(e); }
+            if e.cause != calls.AGAIN { fail SocketError.of(e); }
             ready.wait(self.socket.number, ready.READABLE, &mut self.page, until)?;
             continue;
         }
@@ -232,7 +234,7 @@ fn Connection.reach(self: &mut Connection, until: deadline) else SocketError {
     loop bounded until {
         let size = put_address(&mut self.page, self.peer);
         calls.connect(self.socket.number, &self.page, size) else e {
-            if e.cause != calls.IN_PROGRESS && e.cause != calls.ALREADY { fail error_of(e); }
+            if e.cause != calls.IN_PROGRESS && e.cause != calls.ALREADY { fail SocketError.of(e); }
             ready.wait(self.socket.number, ready.WRITABLE, &mut self.page, until)?;
             continue;
         }
@@ -431,7 +433,7 @@ fn Arrived.read_line(
 fn Arrived.fill(self: &mut Arrived, socket: &Socket, page: &mut pages, until: deadline) else SocketError {
     loop bounded until {
         let count = calls.read(socket.number, &mut self.buffer, self.buffer.len) else e {
-            if e.cause != calls.AGAIN { fail error_of(e); }
+            if e.cause != calls.AGAIN { fail SocketError.of(e); }
             ready.wait(socket.number, ready.READABLE, page, until)?;
             continue;
         }
@@ -449,7 +451,7 @@ fn send(socket: &Socket, page: &mut pages, bytes: &[]u8, until: deadline) else S
         if done == bytes.len { return; }
         let part = bytes.len - done;
         let count = calls.write_parts(socket.number, &[&bytes[done ..< bytes.len]], 1) else e {
-            if e.cause != calls.AGAIN { fail error_of(e); }
+            if e.cause != calls.AGAIN { fail SocketError.of(e); }
             ready.wait(socket.number, ready.WRITABLE, page, until)?;
             continue;
         }
@@ -480,7 +482,7 @@ fn send_file(
     {
         if done == count { return done; }
         let sent = calls.pass_on(socket.number, file.number, count - done) else e {
-            if e.cause != calls.AGAIN { fail error_of(e); }
+            if e.cause != calls.AGAIN { fail SocketError.of(e); }
             ready.wait(socket.number, ready.WRITABLE, page, until)?;
             continue;
         }
@@ -513,7 +515,7 @@ pub fn Packets.send(self: &mut Packets, to: Address, bytes: &[]u8) else SocketEr
     self.buffer.write(0, bytes);
     let size = put_address(&mut self.page, to);
     calls.send(self.socket.number, &self.buffer, bytes.len, &self.page, size as u32) else e {
-        if e.cause != calls.AGAIN { fail error_of(e); }
+        if e.cause != calls.AGAIN { fail SocketError.of(e); }
     }
 }
 
@@ -527,7 +529,7 @@ pub fn Packets.receive(
 {
     loop bounded until {
         let count = calls.receive(self.socket.number, &mut self.buffer, self.buffer.len, 0, &mut self.page) else e {
-            if e.cause != calls.AGAIN { fail error_of(e); }
+            if e.cause != calls.AGAIN { fail SocketError.of(e); }
             ready.wait(self.socket.number, ready.READABLE, &mut self.page, until)?;
             continue;
         }
@@ -543,7 +545,7 @@ pub fn Packets.twin(self: &Packets) -> Packets else SocketError uses allocate, a
     defer else page.free();
     let buffer = pages.allocate(pages.needed(LONGEST).max(1))?;
     defer else buffer.free();
-    let second = self.socket.twin() else e { fail error_of(e); }
+    let second = self.socket.twin()?;
     return Packets(socket: second, page, buffer);
 }
 

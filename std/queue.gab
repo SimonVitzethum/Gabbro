@@ -64,7 +64,7 @@ fn Items.add(self: &mut Self, value: T) requires self.count < N {
 
 fn Items.take(self: &mut Self) -> T requires self.count > 0 {
     let next = self.behind(self.head, 1);
-    let .some(value) = self.places[self.head].take() else { assert false; }
+    let .some(value) = self.places[self.head].take();
     self.head = next;
     self.count -= 1;
     return value;
