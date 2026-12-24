@@ -24,19 +24,19 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
 
-variable {dur0 : Option (Nat × Nat)}
+variable {dur0 : Option (Nat × Nat)} {img0 ua0 : Nat → Nat}
 
 /-- The event projection of an event-list run is the list lookup. -/
 theorem ofList_event (evs : List Ev) (dom0 : Ctx → Nat) (i : Nat) :
-    (Execution.ofList evs dom0 dur0).event i = evs[i]? := rfl
+    (Execution.ofList evs dom0 dur0 img0 ua0).event i = evs[i]? := rfl
 
 /-- The size of an event-list run is the list length. -/
 theorem ofList_size (evs : List Ev) (dom0 : Ctx → Nat) :
-    (Execution.ofList evs dom0 dur0).size = evs.length := rfl
+    (Execution.ofList evs dom0 dur0 img0 ua0).size = evs.length := rfl
 
 /-- Program order of an event-list run is the index order within one context. -/
 theorem ofList_po (evs : List Ev) (dom0 : Ctx → Nat) (i j : Nat) :
-    (Execution.ofList evs dom0 dur0).po i j =
+    (Execution.ofList evs dom0 dur0 img0 ua0).po i j =
       (i < j ∧ ∃ a b, evs[i]? = some a ∧ evs[j]? = some b ∧ a.ctx = b.ctx ∧ a.ofHw = false ∧ b.ofHw = false) :=
   rfl
 
@@ -52,10 +52,8 @@ theorem ofList_hb_lt {evs : List Ev} {dom0 : Ctx → Nat}
   | sw h => exact (hsw _ _ h).elim
   | trans _ _ ih1 ih2 => exact Nat.lt_trans ih1 ih2
 
-/-- An event-list run without synchronisation is well formed. -/
-theorem ofList_wellFormed (evs : List Ev) (dom0 : Ctx → Nat)
-    (hsw : ∀ i j, ¬ Sw (Execution.ofList evs dom0 dur0) i j) :
-    (Execution.ofList evs dom0 dur0).WellFormed := by
+/-- An event-list run is well formed, whatever synchronises in it. -/
+theorem list_wellFormed (evs : List Ev) (dom0 : Ctx → Nat) : (Execution.ofList evs dom0 dur0 img0 ua0).WellFormed := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i
     simp only [ofList_event, ofList_size]
@@ -135,10 +133,15 @@ theorem ofList_wellFormed (evs : List Ev) (dom0 : Ctx → Nat)
     have hk' : evs[k]? = some .crash ∨ evs[k]? = some .crashWarm := hk
     have he' : evs[j]? = some e := he
     exact Hb.sw (Or.inr (Or.inl ⟨hkj, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hk', e, he'⟩))))))⟩))
-  · exact ofList_hb_lt hsw
+  · exact fun _ _ h => hb_forward _ _ _ _ _ h
   · intro i j h
     obtain ⟨_, _, _, h1, h2, _⟩ := h
     exact ⟨(List.getElem?_eq_some_iff.mp h1).1, (List.getElem?_eq_some_iff.mp h2).1⟩
+
+/-- An event-list run without synchronisation is well formed. -/
+theorem ofList_wellFormed (evs : List Ev) (dom0 : Ctx → Nat)
+    (_hsw : ∀ i j, ¬ Sw (Execution.ofList evs dom0 dur0) i j) :
+    (Execution.ofList evs dom0 dur0).WellFormed := list_wellFormed evs dom0
 
 /-- An event-list run meets every budget once the list length times the per-event duration
     bound fits: every indexed event lies below the length, and every charged duration is
