@@ -186,28 +186,24 @@ theorem Taken.goes (h : Taken tr img W n B) (ho : Ordered tr img W n B fun _ => 
   | @leave l k m pend h1 h2 h3 h4 _ h5 =>
     obtain ⟨_, _, _, _, h6, h7⟩ := hu.release l h1
     exact h.leave h1 h2.1 h4 fun e he => ((ho.ring l h7).left e he).2.2 h6 k m h4 n (Nat.le_refl n) h2.1
-  | @share l k pend h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 =>
+  | @share k Q pend h1 h2 h3 h4 h5 h6 =>
     refine h.rest h1 (hc h2.1) (fun l' a1 => ?_) (fun l' => ?_) (fun l' k' m' a1 a2 a3 => ?_)
       fun l' k' m' a1 a2 a3 => ?_
-    all_goals by_cases hll : l' = l
-    · subst hll
-      rw [turn_same]
-    · rw [turn_other hll]
+    all_goals by_cases hq : Q l'
+    · rw [opened_ring hq]
+    · rw [opened_other hq]
       exact a1
-    · subst hll
-      rw [turn_same]
+    · rw [opened_ring hq]
       exact ⟨rfl, rfl⟩
-    · rw [turn_other hll]
+    · rw [opened_other hq]
       exact ⟨rfl, rfl⟩
-    · subst hll
-      rw [turn_same]
+    · rw [opened_ring hq]
       exact a3
-    · rw [turn_other hll]
+    · rw [opened_other hq]
       exact a3
-    · subst hll
-      rw [turn_same] at a1
-      cases h6.symm.trans a1
-    · rw [turn_other hll] at a2 a3
+    · rw [opened_ring hq] at a1
+      cases (h4 l' hq).1.2.2.1.symm.trans a1
+    · rw [opened_other hq] at a2 a3
       exact ⟨a2, m', a3⟩
   | start P pend h1 h2 => exact same h1 (hc h2.1) rfl
   | finish pend h1 h2 => exact same h1 (hc h2.1) rfl

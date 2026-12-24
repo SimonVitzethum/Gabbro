@@ -86,7 +86,8 @@ theorem wait_form {m : Nat} {o o' : Owed} (h : Starts P M R B L (.take m m) k K 
       show ((q4.answer n c e).put m n).rip + 1 = _
       rw [put_rip, hr0]
     refine close' (n := 6) (Mid.Step.fine (u := ⟨R, B, L, _, _, _⟩) (.take hw) h.fine rfl) (h.next _ hr) ?_
-      ((hf.setLoose hm hn (h.holds.words.setMsg m hw) rfl (fun _ _ => rfl) fun x hx => if_neg hx).frame frame_next) hr
+      ((hf.setLoose hm hn (h.holds.words.setMsg m hw) rfl rfl (fun _ _ => rfl) fun x hx => if_neg hx).frame
+          frame_next) hr
       (Nat.succ_ne_zero _)
     refine ⟨?_, ?_⟩
     · show ((q4.answer n c e).put m n).reg .rdx = 1
@@ -161,14 +162,16 @@ theorem take_form {m x : Nat} (h : Rel P M ⟨R, B, L, .atom (.take m x) k, K, f
       (frame_set (g := .rcx) rfl c)).trans ((frame_set (g := .r11) rfl e).trans (.of (fun _ _ => rfl) rfl rfl))
 
 /-- *free a*. -/
-theorem free_form {c : Nat} (h : Rel P M ⟨R, B, L, .atom (.free c) k, K, false⟩ d p) :
+theorem free_form {c : Nat} (hb : I.cell c = none) (h : Rel P M ⟨R, B, L, .atom (.free c) k, K, false⟩ d p) :
     Leads I (Next P M p.rip) ⟨R, B, L, .atom (.free c) k, K, false⟩ d p := by
   obtain ⟨rfl, o, o', h⟩ := h.starts nofun
   obtain ⟨_, ho'⟩ := h.fit
   subst ho'
   obtain ⟨ws, hc⟩ := Option.ne_none_iff_exists'.mp h.sound.1
-  have hs := h.stand
-  have hC := h.holds.cell c ws hc
+  have hs : Stand I p.rip (freeBy c (I.size c) (I.cell c)) := h.stand
+  have hF : ∀ q : Pt, q.rip = p.rip + (freeBy c (I.size c) (I.cell c)).length → Follow P K .no k q.rip := h.next
+  rw [hb] at hs hF
+  have hC := h.holds.cell c ws hb hc
   have hroom := h.holds.rooms _ hC.room
   have hm : 8 * mapWords < 2 ^ 64 := Nat.le_of_ble_eq_true rfl
   have hb1 : 8 * B c < 2 ^ 64 :=
@@ -178,7 +181,7 @@ theorem free_form {c : Nat} (h : Rel P M ⟨R, B, L, .atom (.free c) k, K, false
   have hb3 : ws.length < 2 ^ 64 := Nat.lt_of_le_of_lt (Nat.le_mul_of_pos_left _ (Nat.succ_pos 7)) hb2
   refine fetch_leads (t := P.tmp) h.holds.fixed hC.is.placed rfl hC.at_ hb1 hs.1 fun q1 k1 r1 e1 _ => ?_
   have H1 := h.holds.frame k1
-  refine fetch_leads (t := P.tmp) H1.fixed hC.size.placed rfl (H1.cell c ws hc).len hb3 (by rw [r1]; exact hs.2.1)
+  refine fetch_leads (t := P.tmp) H1.fixed hC.size.placed rfl (H1.cell c ws hb hc).len hb3 (by rw [r1]; exact hs.2.1)
     fun q2 k2 r2 e2 f2 => ?_
   refine num_leads (t := P.tmp) rfl (by rw [r2, r1]; exact hs.2.2.1) fun q3 k3 r3 e3 f3 => ?_
   refine alu_leads (t := P.tmp) rfl (by rw [r3, r2, r1]; exact hs.2.2.2.1) fun q4 k4 r4 e4 f4 => ?_
@@ -204,10 +207,12 @@ theorem free_form {c : Nat} (h : Rel P M ⟨R, B, L, .atom (.free c) k, K, false
   have hr : ∀ r x e, (q5.answer r x e).rip = p.rip + 7 := fun r x e => congrArg (· + 1) hr5
   refine .take (.unmap (by rw [hr5]; exact hs.2.2.2.2.2.2.1) (e5.trans rfl) ((f5 .rdi nofun).trans hdi)
     ((f5 .rsi nofun).trans hsi) (fun r x e _ => ?_) fun x e => ?_)
-  · exact close' (n := 7) hf (h.next _ (hr r x e)) trivial
-      (((H5.frame (frame_answer (r := r) (c := x) (e := e))).drop hc fun _ hm _ => hm)) (hr r x e) (Nat.succ_ne_zero _)
-  · refine close' (n := 7) hf (h.next _ (hr 0 x e)) trivial ?_ (hr 0 x e) (Nat.succ_ne_zero _)
-    exact (H5.frame (frame_answer (r := 0) (c := x) (e := e))).drop hc fun _ hm hn => (List.mem_erase_of_ne hn).mpr hm
+  · exact close' (n := 7) hf (hF _ (hr r x e)) trivial
+      (((H5.frame (frame_answer (r := r) (c := x) (e := e))).drop hb hc fun _ hm _ => hm)) (hr r x e)
+          (Nat.succ_ne_zero _)
+  · refine close' (n := 7) hf (hF _ (hr 0 x e)) trivial ?_ (hr 0 x e) (Nat.succ_ne_zero _)
+    exact (H5.frame (frame_answer (r := 0) (c := x) (e := e))).drop hb hc fun _ hm hn =>
+        (List.mem_erase_of_ne hn).mpr hm
 
 /-- *stop*. -/
 theorem stop_form (hy : I.yard = none) (h : Rel P M ⟨R, B, L, .atom .stop k, K, false⟩ d p) :
@@ -217,7 +222,7 @@ theorem stop_form (hy : I.yard = none) (h : Rel P M ⟨R, B, L, .atom .stop k, K
   have hs : Stand I p.rip (I.ends.stop p.rip) := (stand_app.mp hF.here.stand).1
   rw [Around.stop, show I.ends.yard = none from hy] at hs
   have hL : L = [] := List.eq_nil_iff_forall_not_mem.mpr fun c hc => by
-    obtain ⟨a, ws, h1, _⟩ := hH.live c hc
+    obtain ⟨a, ws, _, h1, _⟩ := hH.live c hc
     exact nomatch h1.symm.trans (hf.here.2.1 a)
   refine num_leads (t := P.tmp) rfl hs.1 fun q1 k1 r1 _ _ => ?_
   refine num_leads (t := P.tmp) rfl (by rw [r1]; exact hs.2.1) fun q2 k2 r2 _ _ => ?_

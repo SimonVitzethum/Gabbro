@@ -75,6 +75,11 @@ structure Img.Alone (I : Img) : Prop where
 /-- What stands around the lines of the context. -/
 def Img.ends (I : Img) : Around := ⟨(ownEnd I.marked).mark, I.yard⟩
 
+/-- The word register `a` of the text names where it is the handle of a lock. -/
+def Img.cell (I : Img) (a : Nat) : Option Nat := I.yard.bind (·.cell a)
+
+theorem Img.cell_none {I : Img} (h : I.yard = none) (a : Nat) : I.cell a = none := by rw [Img.cell, h]; rfl
+
 /-- Where a program is between two marks that belong together: before private memory is marked, in its lines, between
     the call that made a room and its mark, between the mark that ends a room and the call that gives it back, or after
     the end of private memory. -/
@@ -85,9 +90,10 @@ inductive Due where
   | gone (b n : Nat)
   | left
 
-/-- An access of the program: a word of private memory or of a room it has. -/
+/-- An access of the program: a word of private memory or of a room it has, or the place of a lock it holds. -/
 def Reaches (I : Img) (u : Mid) (d : Due) (a : Nat) : Prop :=
-  d = .no ∧ ∃ l, a = 8 * l ∧ ∃ c, c ∈ (I.base, I.own) :: u.rooms ∧ c.1 ≤ l ∧ l < c.1 + c.2
+  d = .no ∧ ((∃ l, a = 8 * l ∧ ∃ c, c ∈ (I.base, I.own) :: u.rooms ∧ c.1 ≤ l ∧ l < c.1 + c.2) ∨
+    ∃ x l, I.cell x = some l ∧ u.regs.mine x ≠ none ∧ a = 8 * l)
 
 /-- The instruction neither traps nor touches memory the program does not have. -/
 def Allowed (I : Img) (u : Mid) (d : Due) (p : Pt) : S.SInstr → Prop

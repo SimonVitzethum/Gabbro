@@ -1,6 +1,6 @@
 module
 
-public import Core.Lang.M0a.Proofs.Image.Cast.Forms
+public import Core.Lang.M0a.Proofs.Image.Cast.Text.Forms
 
 /-
   Where the code of each context of a program lies in the image of its text: that of context 0 from address 0 on, that
@@ -108,8 +108,8 @@ theorem Prog.Ok.forms_crew (hp : p.Ok) (hc : p.crew ≠ []) : ∃ f gs, formsOf 
     ∀ (i : Nat) b, p.crew[i]? = some b → ∃ g, gs[i]? = some g ∧ template g = (p.crewCode b).workerImage := by
   obtain ⟨t, gs, ht, h1, h2, h3⟩ := formPieces_cons (p.crew.map fun b => (p.crewCode b).lines.map KLine.text)
     (coreLines p.headLines p.code)
-  have hs : p.code.starts.isEmpty = false := by
-    rw [hp.fixed.1, List.isEmpty_map]
+  have hs : p.code.alone = false := by
+    rw [KCode.alone, hp.fixed.1, List.isEmpty_map]
     cases hl : p.crew with
     | nil => exact absurd hl hc
     | cons b l => rw [List.length_cons, List.range_succ_eq_map]; rfl
@@ -210,13 +210,16 @@ theorem Prog.Ok.ctxOf_started (hp : p.Ok) {i : Nat} (hi : i < p.crew.length) :
     cases h7
     rw [← h9, Nat.add_sub_cancel' h6]
 
-/-- Its private memory: that of context 0, in whole pages, and that of each other one. -/
+/-- Its private memory: the words of the locks and those of context 0, in whole pages, and those of each other one. -/
 theorem Prog.Ok.ownMemory_crew (hp : p.Ok) (hc : p.crew ≠ []) : ownMemory p.text =
-    some (ownBase, pageBytes p.code.words + 8 * workerWords * p.crew.length) := by
+    some (ownBase, pageBytes p.code.room + 8 * workerWords * p.crew.length) := by
   obtain ⟨f, gs, h1, -, h2, h3, -⟩ := hp.forms_crew hc
-  have h4 : p.code.words ≠ 0 := by
+  have h4 : p.code.room ≠ 0 := by
+    have h5 : p.code.words ≤ p.code.room := ((Nat.le_add_right _ _).trans (Nat.le_add_right _ _)).trans
+        (Nat.le_add_left _ _)
+    refine Nat.ne_of_gt (Nat.lt_of_lt_of_le ?_ h5)
     rw [KCode.words, hp.fixed.1, List.length_map, List.length_range]
-    exact Nat.ne_of_gt (Nat.lt_of_lt_of_le (List.length_pos_iff.mpr hc) (Nat.le_add_left _ _))
+    exact Nat.lt_of_lt_of_le (List.length_pos_iff.mpr hc) (Nat.le_add_left _ _)
   rw [ownMemory, h1, List.headD_cons, h2, Option.bind_some, if_neg h4, List.length_cons, h3, Nat.add_sub_cancel]
 
 end Gabbro.Core.Lang.M0a

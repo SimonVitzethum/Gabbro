@@ -152,7 +152,7 @@ theorem Case.missed (h : Case img os hw W P k σ) (hc : img.code σ.t.rip = some
   | step h1 h2 | take h1 h2 =>
     cases hc.symm.trans h1
     exact absurd rfl h2.2.1
-  | look h1 | enter h1 | leave h1 | share h1 => cases hc.symm.trans h1
+  | look h1 | enter h1 | leave h1 | share _ _ h1 => cases hc.symm.trans h1
   | call _ _ _ _ _ _ h2 _ h1 => exact ⟨h2, h1 hl⟩
   | exit _ _ _ _ h1 | spawn _ _ _ _ _ h1 | join _ _ _ _ h1 | map _ _ _ _ h1 => cases h1.looks.symm.trans hl
   | unmap _ _ _ _ _ _ h1 => cases h1.symm.trans hl
@@ -167,7 +167,7 @@ theorem Case.woken (h : Case img os hw W P k σ) (hc : img.code σ.t.rip = some 
   | step h1 h2 | take h1 h2 =>
     cases hc.symm.trans h1
     exact absurd rfl h2.2.1
-  | look h1 | enter h1 | leave h1 | share h1 => cases hc.symm.trans h1
+  | look h1 | enter h1 | leave h1 | share _ _ h1 => cases hc.symm.trans h1
   | call _ _ _ _ _ _ h2 _ _ h1 => exact ⟨h2, h1 hb hs⟩
   | exit _ _ _ _ h1 | spawn _ _ _ _ _ h1 | join _ _ _ _ h1 | map _ _ _ _ h1 => exact absurd h1.blocks no
   | unmap _ _ _ _ _ _ _ h1 => exact absurd h1 no

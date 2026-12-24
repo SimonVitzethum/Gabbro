@@ -39,10 +39,10 @@ theorem strides (hy : I.yard = none) (h : Rel P M u d p) : Stride P M u d p := b
   | atom a k =>
     cases a with
     | more x on => exact (h.fine.here.2.2 hy).elim
-    | load => exact load_form h
-    | store => exact store_form h
+    | load => exact load_form (Img.cell_none hy _) h
+    | store => exact store_form (Img.cell_none hy _) h
     | allocS => exact alloc_form h
-    | free => exact free_form h
+    | free => exact free_form (Img.cell_none hy _) h
     | send => exact send_form h
     | ask => exact let ⟨e, h1, h2, h3⟩ := ask_form h; .here (.inl ⟨e, _, h1, h2, h3⟩)
     | take => exact take_form h

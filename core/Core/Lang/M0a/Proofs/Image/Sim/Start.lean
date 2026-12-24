@@ -79,6 +79,8 @@ def treePlan (k : KCode) (ro : Nat → Role) (hw : Slack k ro) : Plan (treeImg k
     omega
   room := Nat.le_refl _
   waits := fun r _ => hw r
+  cells := fun a _ h => nomatch (Img.cell_none rfl a).symm.trans h
+  split := fun a _ _ h => nomatch (Img.cell_none rfl a).symm.trans h
 
 theorem expr_depth {r : Nat} {e : KExpr} (h : KLine.set r e ∈ k.lines) : e.depth ≤ k.depth :=
   (foldl_max _ 0).2 _ (List.mem_map_of_mem (f := KLine.depth) h)
@@ -173,15 +175,23 @@ structure Fresh (n : Nat) (p : Pt) : Prop where
 /-- What is due at a start. -/
 def Due.first (n : Nat) : Due := if n = 0 then .no else .before
 
+/-- The registers at the start of a context that was given the places of the locks `gs`. -/
+def _root_.Gabbro.Core.Lang.M0a.Regs.begin (gs : List Nat) : Regs := { Regs.zero with given := gs }
+
+theorem _root_.Gabbro.Core.Lang.M0a.Regs.begin_new (gs : List Nat) : (Regs.begin gs).New gs :=
+  ⟨⟨Regs.new_zero.words.num, Regs.new_zero.words.arr, Regs.new_zero.words.msg⟩, fun _ => rfl, fun _ => rfl, fun _ =>
+      rfl, rfl⟩
+
 /-- The first line of a tree. -/
-def Mid.first (k : KCode) : Mid := ⟨Regs.zero, fun _ => 0, [], k, [], false⟩
+def Mid.first (k : KCode) (R : Regs := Regs.zero) : Mid := ⟨R, fun _ => 0, [], k, [], false⟩
 
 /-- A thread that wrote every register holds the first registers of the text. -/
 theorem first_holds (P : Plan I) (hs : I.base + I.own ≤ I.top ∧ I.top ≤ mapWords)
     (hv : ∀ l, I.base ≤ l → l < I.base + I.own → S.wordOf p.view l = 0)
     (ho : ownWord < I.top → ∃ s, 8 * I.top ≤ 8 * ownWord + s ∧ (8 * ownWord, s) ∈ p.mapped)
-        (hb : p.reg .rbp = 8 * I.base)
-    (hz : ∀ g, g ≠ .rbp → g ≠ .rcx → p.reg g = 0) : Holds P Regs.zero (fun _ => 0) [] p := by
+    (hb : p.reg .rbp = 8 * I.base)
+    (hz : ∀ g, g ≠ .rbp → g ≠ .rcx → p.reg g = 0) (gs : List Nat := []) :
+    Holds P (Regs.begin gs) (fun _ => 0) [] p := by
   have hs0 : ∀ r ρ, P.Is r ρ → seat p r = 0 := fun r ρ hr => by
     rw [seat]
     cases h : cellOf r with
@@ -190,8 +200,10 @@ theorem first_holds (P : Plan I) (hs : I.base + I.own ≤ I.top ∧ I.top ≤ ma
       show S.wordOf p.view (p.reg .rbp / 8 + i) = 0
       rw [hb, Nat.mul_div_cancel_left _ (Nat.succ_pos 7)]
       exact hv _ (Nat.le_add_right _ _) (Nat.add_lt_add_left (hr.placed i h) _)
-  exact ⟨⟨hb, hz _ nofun nofun, hz _ nofun nofun, hz _ nofun nofun, hs⟩, Regs.new_zero.words, fun r hr => hs0 r _ hr,
-    fun m hm => hs0 m _ hm, nofun, nofun, nofun, .nil, nofun, ho⟩
+  exact ⟨⟨hb, hz _ nofun nofun, hz _ nofun nofun, hz _ nofun nofun, hs⟩, (Regs.begin_new gs).words, fun r hr => hs0 r
+      _ hr,
+    fun m hm => hs0 m _ hm, nofun, nofun, nofun, .nil, nofun, ho,
+    ⟨nofun, fun _ h => absurd rfl h, fun _ _ h => absurd rfl h⟩⟩
 
 theorem tree_small (hs : k.slots ≤ 2 ^ 28) :
     (treeImg k).base + (treeImg k).own ≤ (treeImg k).top ∧ (treeImg k).top ≤ mapWords :=

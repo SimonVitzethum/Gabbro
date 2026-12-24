@@ -123,7 +123,7 @@ theorem Prog.formsOf_crew (p : Prog) : formsOf p.text =
 /-- The code of the form with the header. -/
 theorem template_main {h : List HLine} (hh : h ≠ []) {k : KCode} (hk : k.lines ≠ []) {t : List (List Char)}
     (ht : Tail t) : template (String.ofList (joinLines (coreLines h k ++ t))) =
-      if k.starts.isEmpty then k.fullImage else k.mainImage := by
+      if k.alone then k.fullImage else k.mainImage := by
   have h1 : (String.ofList (endLines (h.map fun l => joinWords l.words))).toList.isEmpty = false := by
     rw [String.toList_ofList]
     cases h with

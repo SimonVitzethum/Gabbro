@@ -59,7 +59,7 @@ theorem Case.asks (h : Case img os hw W P k σ) (hc : img.code σ.t.rip = some .
   | step h1 h2 | take h1 h2 =>
     cases hc.symm.trans h1
     exact absurd rfl h2.2.1
-  | look h1 | enter h1 | leave h1 | share h1 => cases hc.symm.trans h1
+  | look h1 | enter h1 | leave h1 | share _ _ h1 => cases hc.symm.trans h1
   | call _ _ _ h1 _ h2 | exit _ _ _ h1 _ h2 | spawn _ _ _ _ h1 _ h2 | join _ _ _ h1 _ h2 | unmap _ _ _ h1 _ _ _ _ h2 =>
     exact ⟨h2.grants, h2.stops, none h1⟩
   | map _ _ _ _ _ h2 _ h1 => exact ⟨h2.grants, h2.stops, h1⟩
@@ -69,7 +69,7 @@ theorem Case.runs (h : Case img os hw W P k σ) : ∃ i, img.code σ.t.rip = som
     σ.t.reg r ≠ 0 ∧ (σ.t.reg .rdx * wordMod + σ.t.reg .rax) / σ.t.reg r < wordMod := by
   cases h with
   | step h1 _ h2 | take h1 _ h2 => exact ⟨_, h1, h2.1⟩
-  | look h1 | enter h1 | leave h1 | share h1 | call h1 | exit h1 | spawn _ _ h1 | join h1 | map h1 | unmap h1 =>
+  | look h1 | enter h1 | leave h1 | share _ _ h1 | call h1 | exit h1 | spawn _ _ h1 | join h1 | map h1 | unmap h1 =>
     exact ⟨_, h1, nofun⟩
 
 theorem Land.mine (h : Land tr img os W n B s) {b : Nat} (hb : B.own b = some k) : Covered s.mapped b :=
@@ -124,7 +124,7 @@ theorem Case.lands (h : Case img os hw W P k σ) (hs' : Sees tr img n B s k t σ
     cases hi.symm.trans h1
     rcases hN with ⟨d, h8⟩ | ⟨d, h8⟩ | ⟨d, h8⟩ | ⟨d, h8⟩ | h8 <;> cases h8
     exact lock h2 h4.1 (.inr (First_node h4.2.1))
-  | share h1 | call h1 | exit h1 | spawn _ _ h1 | join h1 | map h1 | unmap h1 =>
+  | share _ _ h1 | call h1 | exit h1 | spawn _ _ h1 | join h1 | map h1 | unmap h1 =>
     refine none h1 fun o h => ?_
     rcases h with ⟨d, h8⟩ | ⟨d, h8⟩ | ⟨d, h8⟩ | ⟨d, h8⟩ | h8 <;> cases h8
 

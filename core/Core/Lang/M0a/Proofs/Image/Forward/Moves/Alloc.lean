@@ -119,14 +119,17 @@ theorem alloc_form {a s w : Nat} (h : Rel P M ⟨R, B, L, .atom (.allocS a s w) 
     have F2 := F0.frame k02
     refine put_leads F2 hq.placed (by rw [r2]; exact m2) ?_
     rw [a2]
-    have far : ∀ l, I.base + I.own ≤ l →
+    have far : ∀ l, l < I.base ∨ I.base + I.own ≤ l →
         S.wordOf (q2.put a (8 * b)).next.view l = S.wordOf (S.zeroed q8.view (8 * b) (8 * R.num w)) l := fun l hl =>
-      (word_put F2 hq.placed hl).trans ((k02.word l (.inr hl)).trans (by rw [v0]))
+      (word_put F2 hq.placed hl).trans ((k02.word l (hl.imp
+        (fun h => by rw [F0.first]; exact Nat.lt_of_lt_of_le h (Nat.le_add_right _ _))
+        id)).trans (by rw [v0]))
     have H3 : Holds P (R.setArr a (some (List.replicate (R.num w) 0))) (upd B a b) ((b, R.num w) :: L)
         (q2.put a (8 * b)).next := by
       refine H8.grant hnone hq (hsz.symm ▸ hz) ?_ hpos hm.1 hm.2.2 hd ((F2.put a (8 * b)).frame (t := 0) frame_next)
         (seat_put hbb) (fun r hr hlt => ?_) (fun l hl ho => (far l hl).trans (S.wordOf_apart ho))
-        (fun l h1 h2 => (far l (Nat.le_trans H8.fixed.small.1 (Nat.le_trans hb' h1))).trans (S.wordOf_zeroed ⟨h1, h2⟩))
+        (fun l h1 h2 => (far l (.inr (Nat.le_trans H8.fixed.small.1 (Nat.le_trans hb' h1)))).trans
+            (S.wordOf_zeroed ⟨h1, h2⟩))
         ((put_mapped (p := q2)).trans (k02.mapped.trans n0))
       · rw [hsz, k08.seat (P.fits w hz.1)]; exact hO
       · refine (seat_other hr).trans ((k02.seat (P.fits r hlt)).trans ?_)

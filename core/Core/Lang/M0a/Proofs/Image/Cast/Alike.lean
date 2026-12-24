@@ -222,11 +222,13 @@ theorem Hosted.serves (H : Hosted img os hw) : S.Ledger.Serves img os := by
   · rw [hio']
     rcases hn with rfl | rfl | rfl <;> exact ⟨rfl, rfl⟩
 
-/-- A thread with the same kept registers, the same words the lines use, and the same rooms holds the same. -/
-theorem Holds.like (h : Holds P R B L p) (hr : ∀ g, scratch g = false → q.reg g = p.reg g)
+/-- A thread with the same kept registers, the same words the lines use, and the same rooms holds the registers `V` that
+    differ from `R` in locks and their places alone, if the places are right. -/
+theorem Holds.turned {V : Regs} (h : Holds P R B L p) (hr : ∀ g, scratch g = false → q.reg g = p.reg g)
     (hw : ∀ l, I.base ≤ l → l < I.base + I.own → S.wordOf q.view l = S.wordOf p.view l)
-    (hL : ∀ c ∈ L, ∀ l, c.1 ≤ l → l < c.1 + c.2 → S.wordOf q.view l = S.wordOf p.view l) (hm : q.mapped = p.mapped) :
-    Holds P R B L q := by
+    (hL : ∀ c ∈ L, ∀ l, c.1 ≤ l → l < c.1 + c.2 → S.wordOf q.view l = S.wordOf p.view l) (hm : q.mapped = p.mapped)
+    (hV : V.Words) (hn : V.num = R.num) (hg : V.msg = R.msg) (ha : ∀ a, I.cell a = none → V.arr a = R.arr a)
+    (hP : Places I V q) : Holds P V B L q := by
   have hs : ∀ {r ρ}, P.Is r ρ → seat q r = seat p r := fun {r ρ} hi => by
     rw [seat, seat]
     cases h1 : cellOf r with
@@ -236,16 +238,29 @@ theorem Holds.like (h : Holds P R B L p) (hr : ∀ g, scratch g = false → q.re
       rw [hr _ rfl, h.fixed.first]
       exact hw _ (Nat.le_add_right _ _) (Nat.add_lt_add_left (hi.placed i h1) _)
   refine ⟨⟨(hr _ rfl).trans h.fixed.base, (hr _ rfl).trans h.fixed.zero8, (hr _ rfl).trans h.fixed.zero9,
-    (hr _ rfl).trans h.fixed.zero10, h.fixed.small⟩, h.words, fun x hx => (hs hx).trans (h.num x hx),
-    fun x hx => (hs hx).trans (h.msg x hx), fun a ws ha => ?_, h.apart, h.live, h.off, fun c hc => ?_, fun hn => ?_⟩
-  · have hc := h.cell a ws ha
+    (hr _ rfl).trans h.fixed.zero10, h.fixed.small⟩, hV, fun x hx => by rw [hn]; exact (hs hx).trans (h.num x hx),
+    fun x hx => by rw [hg]; exact (hs hx).trans (h.msg x hx), fun a ws hb hw' => ?_,
+    fun a b ws vs h1 h2 h3 h4 => h.apart a b ws vs h1 h2 (ha a h1 ▸ h3) (ha b h2 ▸ h4), fun c hc => ?_, h.off,
+    fun c hc => ?_, fun hn => ?_, hP⟩
+  · have hc := h.cell a ws hb (ha a hb ▸ hw')
     refine ⟨hc.is, hc.size, (hs hc.is).trans hc.at_, (hs hc.size).trans hc.len, hc.room, fun i w hi => ?_⟩
     rw [hL _ hc.room _ (Nat.le_add_right _ _) (Nat.add_lt_add_left (List.getElem?_eq_some_iff.mp hi).1 _)]
     exact hc.words i w hi
+  · obtain ⟨a, ws, h1, h2, h3⟩ := h.live c hc
+    exact ⟨a, ws, h1, (ha a h1).trans h2, h3⟩
   · rw [hm]
     exact h.rooms c hc
   · rw [hm]
     exact h.own hn
+
+/-- The same registers. -/
+theorem Holds.like (h : Holds P R B L p) (hr : ∀ g, scratch g = false → q.reg g = p.reg g)
+    (hw : ∀ l, I.base ≤ l → l < I.base + I.own → S.wordOf q.view l = S.wordOf p.view l)
+    (hL : ∀ c ∈ L, ∀ l, c.1 ≤ l → l < c.1 + c.2 → S.wordOf q.view l = S.wordOf p.view l)
+    (hp : ∀ a c, I.cell a = some c → R.mine a ≠ none → S.wordOf q.view c = S.wordOf p.view c)
+    (hm : q.mapped = p.mapped) : Holds P R B L q :=
+  h.turned hr hw hL hm h.words rfl rfl (fun _ _ => rfl)
+    (h.places.same rfl (fun _ _ _ _ => id) fun a ws c h1 h2 => hp a c h1 (h.places.word a ws c h2 h1).1)
 
 /-- The same where one register of the text got the number `v`. -/
 theorem Holds.wrote (h : Holds P R B L p) (hr : P.Is r .num) (hv : v < 2 ^ 64)
@@ -253,9 +268,11 @@ theorem Holds.wrote (h : Holds P R B L p) (hr : P.Is r .num) (hv : v < 2 ^ 64)
     (hi : ∀ i, cellOf r = .slot i → S.wordOf q.view (I.base + i) = v)
     (hw : ∀ l, I.base ≤ l → l < I.base + I.own → (∀ i, cellOf r = .slot i → l ≠ I.base + i) →
       S.wordOf q.view l = S.wordOf p.view l)
-    (hL : ∀ c ∈ L, ∀ l, c.1 ≤ l → l < c.1 + c.2 → S.wordOf q.view l = S.wordOf p.view l) (hm : q.mapped = p.mapped) :
-    Holds P (R.set r v) B L q := by
-  refine (h.setNum hr hv).like (fun g h1 => ?_) (fun l h1 h2 => ?_) (fun c hc l h1 h2 => ?_) (hm.trans put_mapped.symm)
+    (hL : ∀ c ∈ L, ∀ l, c.1 ≤ l → l < c.1 + c.2 → S.wordOf q.view l = S.wordOf p.view l)
+    (hp : ∀ a c, I.cell a = some c → R.mine a ≠ none → S.wordOf q.view c = S.wordOf p.view c)
+    (hm : q.mapped = p.mapped) : Holds P (R.set r v) B L q := by
+  refine (h.setNum hr hv).like (fun g h1 => ?_) (fun l h1 h2 => ?_) (fun c hc l h1 h2 => ?_) (fun a c h1 h2 => ?_)
+    (hm.trans put_mapped.symm)
   · rw [Pt.put]
     cases h2 : cellOf r with
     | reg g' =>
@@ -277,7 +294,9 @@ theorem Holds.wrote (h : Holds P R B L p) (hr : P.Is r .num) (hv : v < 2 ^ 64)
         exact hi i h3
       · rw [S.wordOf_other e]
         exact hw l h1 h2 fun j h4 => by rw [h3] at h4; cases h4; exact e
-  · rw [word_put h.fixed hr.placed (h.behind hc h1)]
+  · rw [word_put h.fixed hr.placed (.inr (h.behind hc h1))]
     exact hL c hc l h1 h2
+  · rw [word_put h.fixed hr.placed (P.cells a c h1).2.2.2]
+    exact hp a c h1 h2
 
 end Gabbro.Core.Lang.M0a.OnS

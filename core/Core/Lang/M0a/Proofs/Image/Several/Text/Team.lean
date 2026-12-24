@@ -13,7 +13,7 @@ public import Core.Lang.M0a.Proofs.Image.Several.Text.Open
 
 namespace Gabbro.Core.S.Ledger
 
-open Gabbro.Core.Lang.M0a (Yard setI openI homeI spawnI joinI endI testI cellOf)
+open Gabbro.Core.Lang.M0a (Yard setI opensI homeI spawnI joinI endI testI cellOf)
 
 /-- The numbers of the text: the lock `l` with its first free node `f`, the nodes `m₀` and `m₁`, the registers `c` and
     `s` of the start, what the templates know in each context, the bytes `G` context 1 leaves with `V` true of what
@@ -69,18 +69,18 @@ def Rest (a z : Nat) : Prop :=
 /-- The text of the two contexts. -/
 structure Team : Prop where
   set₀ : Holds img 0 (setI π.y₀)
-  opens : Holds img 2 (openI π.y₀ π.l π.f)
-  home₀ : Holds img 9 (homeI π.y₀ π.l π.m₀)
-  starts : Holds img 11 (spawnI π.y₀ π.s π.c 11)
-  tests : Holds img 24 (testI π.s π.r)
-  sect₀ : Section img os hw W G π.y₀ (Spares π.kid) π.l 27 π.b₀
+  opens : Holds img 2 (opensI π.y₀ (fun _ => π.f) [π.l])
+  home₀ : Holds img 9 (homeI π.y₀ π.l)
+  starts : Holds img 12 (spawnI π.y₀ π.s π.c 12)
+  tests : Holds img 25 (testI π.s π.r)
+  sect₀ : Section img os hw W G π.y₀ (Spares π.kid) π.l 28 π.b₀
   waits : Holds img (π.b₀ + 5) (joinI π.y₀ π.c)
   rest : Rest img os hw W G π (π.b₀ + 10) π.t
   end₀ : ∃ m, Quiet m ∧ Holds img π.t (endI m π.t)
   gone : ∃ m, Quiet m ∧ Holds img π.r (endI m π.r)
   set₁ : Holds img (π.y₀.entry π.c) (setI π.y₁)
-  home₁ : Holds img (π.y₀.entry π.c + 2) (homeI π.y₁ π.l π.m₁)
-  job : Job img os hw W G π (π.y₀.entry π.c + 4) π.j
+  home₁ : Holds img (π.y₀.entry π.c + 2) (homeI π.y₁ π.l)
+  job : Job img os hw W G π (π.y₀.entry π.c + 5) π.j
   sect₁ : Section img os hw W G π.y₁ (Spares π.G) π.l π.j π.b₁
   end₁ : ∃ m, Quiet m ∧ Holds img (π.b₁ + 5) (endI m (π.b₁ + 5))
 
@@ -95,6 +95,8 @@ structure Plan.Sound : Prop where
   loaded : ∀ b, π.uses W b → Covered os.loaded b
   nodes : W.node π.l π.f ∧ W.node π.l π.m₀ ∧ W.node π.l π.m₁
   small : 8 * π.f < 2 ^ 64 ∧ 8 * π.m₀ < 2 ^ 64 ∧ 8 * π.m₁ < 2 ^ 64
+  first₀ : 8 * π.y₀.first π.l < 2 ^ 64 ∧ word (8 * π.y₀.first π.l + 8 * π.y₀.base) = 8 * π.m₀
+  first₁ : 8 * π.y₁.first π.l < 2 ^ 64 ∧ word (8 * π.y₁.first π.l + 8 * π.y₁.base) = 8 * π.m₁
   differ : π.m₀ ≠ π.f ∧ π.m₁ ≠ π.f ∧ π.m₀ ≠ π.m₁
   kid : π.y₀.kid π.c < 2 ^ 28 ∧ π.y₀.kid π.c ≠ π.y₀.node π.l ∧ π.y₀.kid π.c ≠ π.y₀.before π.l
   status : ∀ i, cellOf π.s = .slot i → i < 2 ^ 28 ∧ i ≠ π.y₀.kid π.c ∧ i ≠ π.y₀.node π.l
@@ -224,8 +226,8 @@ theorem Team.second_safe (h : Team img os hw W G π) (g : π.Sound img os W) (h1
   have o1 : ∀ b, InWord (π.y₁.word (π.y₁.node π.l)) b → q.own b := fun b hb => by
     rw [a4]
     exact (h2 b).mpr (.inr (.inl hb))
-  refine From.home (y := π.y₁) (l := π.l) (m := π.m₁) g.fits₁.seats (by rw [a1, h1]; exact h.home₁) a2 g.small.2.2 o1
-    fun u b1 b2 b3 _ b5 b6 _ b7 _ => ?_
+  refine From.home (y := π.y₁) (l := π.l) (m := π.m₁) g.fits₁.seats (by rw [a1, h1]; exact h.home₁) a2 g.first₁.1
+    g.first₁.2 o1 fun u b1 b2 b3 _ b5 b6 _ b7 _ => ?_
   have hown : u.own = p.own := b3.trans a4
   refine h.job k u (by rw [b1, a1, h1]) ((b2 .rbp nofun).trans a2) ((b2 .r8 nofun).trans a3)
     (fun b hb => by rw [hown]; exact (h2 b).mpr (.inr (.inr (.inr hb)))) fun v c1 c2 c3 c4 c5 c6 c7 c8 => ?_
@@ -259,19 +261,27 @@ theorem Team.first_safe (h : Team img os hw W G π) (g : π.Sound img os W) (h1 
     (h3 : ∀ l, p.stand l = .fresh π.f) (h4 : p.alone) (h5 : p.deal = ⟨fun _ _ => True, fun _ => none⟩) :
     From img os hw W G k p := by
   refine From.set_ g.fits₀ (h1 ▸ h.set₀) fun q a1 a2 a3 a4 _ a6 a7 a8 => ?_
-  refine From.open_ (y := π.y₀) (l := π.l) (f := π.f) g.fits₀.tail g.fits₀.room (by rw [a1, h1]; exact h.opens) (a7 h4)
-    (by rw [a6]; exact h3 _) g.nodes.1 g.small.1 (fun b hb => by rw [a4]; exact h2 b (.inl hb))
+  have one : ∀ {b}, OfLocks W (· ∈ [π.l]) (fun _ => π.f) b ↔
+      InWord (W.tail π.l) b ∨ InWord π.f b ∨ W.keeps π.l b := fun {b} =>
+    ⟨fun ⟨x, hx, h⟩ => by cases List.mem_singleton.mp hx; exact h, fun h => ⟨_, List.mem_singleton.mpr rfl, h⟩⟩
+  refine From.opens (y := π.y₀) (ls := [π.l]) (f := fun _ => π.f) ⟨List.nodup_cons.mpr
+      ⟨List.not_mem_nil, List.nodup_nil⟩,
+      fun x hx => ?_, fun x hx => ?_⟩ (by rw [a1, h1]; exact h.opens) (a7 h4)
+    (fun l _ => by rw [a6]; exact h3 l) (fun b hb => by rw [a4]; exact h2 b (.inl (one.mp hb)))
     fun u b1 b2 b3 _ b5 b6 b7 _ => ?_
+  · cases List.mem_singleton.mp hx
+    exact ⟨g.fits₀.tail, g.fits₀.room⟩
+  · cases List.mem_singleton.mp hx
+    exact ⟨g.nodes.1, g.small.1⟩
   have hout : ∀ l, u.stand l = .out ∨ ∃ f, u.stand l = .fresh f := fun l => by
     rw [b5]
     by_cases hl : l = π.l
-    · rw [hl, Function.update_self]
-      exact .inl rfl
-    · rw [Function.update_of_ne hl, a6, h3]
+    · exact .inl (opened_at (List.mem_singleton.mpr hl))
+    · rw [opened_not fun h => hl (List.mem_singleton.mp h), a6, h3]
       exact .inr ⟨_, rfl⟩
-  have hl : u.stand π.l = .out := by rw [b5, Function.update_self]
+  have hl : u.stand π.l = .out := (b5 _).trans (opened_at (List.mem_singleton.mpr rfl))
   have own : ∀ b, π.uses W b → ¬ W.keeps π.l b → ¬ InWord (W.tail π.l) b → ¬ InWord π.f b → u.own b :=
-    fun b c0 c1 c2 c3 => (b3 b).mpr ⟨fun c4 => c4.elim c2 fun c4 => c4.elim c3 c1, by rw [a4]; exact h2 b c0⟩
+    fun b c0 c1 c2 c3 => (b3 b).mpr ⟨fun c4 => (one.mp c4).elim c2 fun c4 => c4.elim c3 c1, by rw [a4]; exact h2 b c0⟩
   have ownNode : ∀ {m b}, (InWord m b → π.uses W b) → W.node π.l m → m ≠ π.f → InWord m b → u.own b := fun c0 c1 c2 c3
       =>
     own _ (c0 c3) (fun c4 => W.keeps_node _ _ _ _ c4 c1 c3) (fun c4 => W.node_tail _ _ (word_same c3 c4 ▸ c1))
@@ -285,7 +295,7 @@ theorem Team.first_safe (h : Team img os hw W G π) (g : π.Sound img os W) (h1 
   have use₁ : ∀ i, i < 2 ^ 28 → ∀ b, InWord (π.y₁.word i) b → π.uses W b := fun i hi b hb =>
     .inr (.inr (.inl ⟨i, hi, .inr hb⟩))
   refine From.home (y := π.y₀) (l := π.l) (m := π.m₀) g.fits₀.seats (by rw [b1, a1, h1]; exact h.home₀)
-    ((b2 .rbp nofun nofun).trans a2) g.small.2.1 (ownSlot g.fits₀ use₀ _ g.fits₀.node)
+    ((b2 .rbp nofun nofun).trans a2) g.first₀.1 g.first₀.2 (ownSlot g.fits₀ use₀ _ g.fits₀.node)
     fun v c1 c2 c3 _ c5 c6 _ c8 _ => ?_
   have notGiven : ∀ i, i < 2 ^ 28 → ∀ b, InWord (π.y₀.word i) b → ¬ π.gives b := by
     rintro i hi b hb (d1 | d1 | d1 | d1)
@@ -295,7 +305,7 @@ theorem Team.first_safe (h : Team img os hw W G π) (g : π.Sound img os W) (h1 
     · exact ((g.own b d1).2.2.2 i hi).1 hb
   have slot₀ : ∀ i, i < 2 ^ 28 → ∀ b, InWord (π.y₀.word i) b → ¬ π.gives b ∧ v.own b := fun i hi b hb =>
     ⟨notGiven i hi b hb, by rw [c3]; exact ownSlot g.fits₀ use₀ i hi b hb⟩
-  have at₀ : v.at_ = 11 := by rw [c1, b1, a1, h1]
+  have at₀ : v.at_ = 12 := by rw [c1, b1, a1, h1]; rfl
   refine From.start (s := π.s) (c := π.c) (t := π.r) π.gives π.leaves g.fits₀.high g.serves
       (by rw [at₀]; exact h.starts)
     (by rw [at₀]; exact h.tests) ((c2 .rbp nofun).trans ((b2 .rbp nofun nofun).trans a2))

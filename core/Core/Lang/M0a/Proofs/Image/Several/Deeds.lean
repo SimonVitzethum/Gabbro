@@ -45,16 +45,21 @@ theorem turned {x : Nat → Option Nat} {own : Nat → Option Nat} {pend : Nat �
   · rw [show (B.turn l g own pend).ring l' = B.ring l' from if_neg hll] at hl ⊢
     exact h2 l' hll hl
 
-/-- The only thread shares a lock it has made ready: the bytes `P`. -/
-theorem Ordered.share {pend : Nat → List Nat} {P : Nat → Prop}
+theorem opened_ring {Q : Nat → Prop} {pend : Nat → List Nat} (h : Q l) :
+    (B.opened W Q pend).ring l = { B.ring l with shared := true } := if_pos h
+
+theorem opened_other {Q : Nat → Prop} {pend : Nat → List Nat} (h : ¬ Q l) :
+    (B.opened W Q pend).ring l = B.ring l := if_neg h
+
+/-- The only thread shares the locks `Q` it has made ready. -/
+theorem Ordered.share {pend : Nat → List Nat} {Q : Nat → Prop}
     (h : Ordered tr img W (n + 1) { B with pend := pend } fun _ => none)
     (hs : Settled tr img n k B) (hn : tr.thread n = some k) (ha : ∀ j, B.live j ↔ j = k)
-    (h2 : (B.ring l).line = []) (h3 : (B.ring l).held = false)
-    (h4 : (B.ring l).left = none) (h5 : W.node l (B.ring l).front)
-    (hP : ∀ b, P b ↔ InWord (W.tail l) b ∨ InWord (B.ring l).front b ∨ W.keeps l b)
-    (h6 : ∀ b, P b → B.own b = some k) (h7 : pend k = []) :
-    Ordered tr img W (n + 1) (B.turn l { B.ring l with shared := true } (handed B.own P none) pend)
-      fun _ => none := by
+    (h2 : ∀ l, Q l → (B.ring l).Unused ∧ W.node l (B.ring l).front)
+    (h6 : ∀ b, OfLocks W Q (fun l => (B.ring l).front) b → B.own b = some k) (h7 : pend k = []) :
+    Ordered tr img W (n + 1) (B.opened W Q pend) fun _ => none := by
+  generalize hP : OfLocks W Q (fun l => (B.ring l).front) = P at h6
+  have hown : (B.opened W Q pend).own = handed B.own P none := by rw [← hP]; rfl
   have hold : ∀ b j, handed B.own P none b = some j → B.own b = some j := by
     intro b j hb
     by_cases h8 : P b
@@ -65,49 +70,55 @@ theorem Ordered.share {pend : Nat → List Nat} {P : Nat → Prop}
     by_cases h8 : P b
     · exact handed_in h8
     · exact (handed_out h8).trans hb
-  have hcom : ∀ b, P b → ∀ i < n + 1, Hits tr img i b →
-      Common tr img (B.turn l { B.ring l with shared := true } (handed B.own P none) pend) (n + 1) i :=
+  have hcom : ∀ b, P b → ∀ i < n + 1, Hits tr img i b → Common tr img (B.opened W Q pend) (n + 1) i :=
     fun b hb i hi hh j hj => by
       cases (ha j).mp hj
       exact hs.known hn (h6 b hb) hi hh
-  refine ⟨fun b j hb => h.own b j (hold b j hb), fun b j hb => h.owner b j (hold b j hb),
-    fun b j e hb => h.ended b j e (hold b j hb), fun j s hj => ?_, h.atom, turned ?_ fun l' hll hl => ?_⟩
+  refine ⟨fun b j hb => h.own b j (hold b j (hown ▸ hb)), fun b j hb => h.owner b j (hold b j (hown ▸ hb)),
+    fun b j e hb => h.ended b j e (hold b j (hown ▸ hb)), fun j s hj => ?_, h.atom, fun l hl => ?_⟩
   · obtain ⟨_, _, h8, _⟩ := h.pend j s hj
     cases (ha j).mp h8
     exact (none_in h7 hj).elim
-  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  by_cases hq : Q l
+  · obtain ⟨⟨_, h1, h3, h4⟩, h5⟩ := h2 l hq
+    have hin : ∀ b, InWord (W.tail l) b ∨ InWord (B.ring l).front b ∨ W.keeps l b → P b :=
+      fun b hb => hP ▸ ⟨l, hq, hb⟩
+    have hgone : ∀ b, P b → (B.opened W Q pend).own b = none := fun b hb => by rw [hown]; exact handed_in hb
+    rw [opened_ring hq]
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro w hw
-      rw [Ring.nodes, h2] at hw
+      rw [Ring.nodes, h1] at hw
       cases List.mem_singleton.mp hw
-      exact ⟨h5, fun b hb => handed_in ((hP b).mpr (.inr (.inl hb)))⟩
-    · rw [Ring.nodes, h2]
+      exact ⟨h5, fun b hb => hgone b (hin b (.inr (.inl hb)))⟩
+    · rw [Ring.nodes, h1]
       exact List.nodup_cons.mpr ⟨List.not_mem_nil, List.nodup_nil⟩
-    · rw [h2]
+    · rw [h1]
       exact List.nodup_nil
     · intro e he
-      rw [h2] at he
+      rw [h1] at he
       cases he
     · intro h8
       cases h3.symm.trans h8
     · intro b hb _
-      have h8 := (hP b).mpr (.inr (.inr hb))
-      exact ⟨handed_in h8, fun i hi hh => .inl (hcom b h8 i hi hh)⟩
+      have h8 := hin b (.inr (.inr hb))
+      exact ⟨hgone b h8, fun i hi hh => .inl (hcom b h8 i hi hh)⟩
     · intro b hb
-      have h8 := (hP b).mpr (.inl hb)
-      exact ⟨handed_in h8, fun i hi hh => .inr (hcom b h8 i hi hh)⟩
+      have h8 := hin b (.inl hb)
+      exact ⟨hgone b h8, fun i hi hh => .inr (hcom b h8 i hi hh)⟩
     · intro e he
-      rw [h2] at he
+      rw [h1] at he
       cases he
     · rintro j p ⟨l₁, m, l₂, h8, _⟩
-      rw [h2] at h8
+      rw [h1] at h8
       cases l₁ <;> cases h8
     · intro p hp b hb i hi hh
-      rw [Ring.nodes, h2] at hp
+      rw [Ring.nodes, h1] at hp
       cases hp
-      exact .inr (.inl (hcom b ((hP b).mpr (.inr (.inl hb))) i hi hh))
+      exact .inr (.inl (hcom b (hin b (.inr (.inl hb))) i hi hh))
     · intro r hr
       cases h4.symm.trans hr
-  · refine (h.ring l' hl).turn (fun b _ hb => hnone b hb) (h.ring l' hl).live fun i hi => hi
+  · rw [opened_other hq] at hl ⊢
+    exact (h.ring l hl).turn (fun b _ hb => by rw [hown]; exact hnone b hb) (h.ring l hl).live fun i hi => hi
 
 /-- A new thread starts with the bytes `P`. -/
 theorem Ordered.start {pend : Nat → List Nat} {P : Nat → Prop}

@@ -333,14 +333,13 @@ theorem went_take (ho : Ordered tr img W n B fun _ => none)
     refine ⟨rfl, fun b => ?_, rfl, stands_update hstand ⟨hsh, hf, rfl, hp⟩, exec_clean a4 h2 hclean, hs'.alone⟩
     exact (or_congr_right (hown b)).trans handed_some.symm
 
-theorem went_share (hs' : Sees tr img n B s k t σ) (ht : s.threads k = some t)
+theorem went_share {Q : Nat → Prop} {f : Nat → Nat} (hs' : Sees tr img n B s k t σ) (ht : s.threads k = some t)
     (hn : tr[n]? = some (s, .exec k rip)) (hs : SStep img.code os hw s (.exec k rip) s')
-    (h1 : img.code σ.t.rip = some .mfence) (h2 : Quiet (img.ann σ.t.rip)) (h3 : σ.alone) (h4 : σ.stand l = .fresh f)
-    (h5 : W.node l f) (h6 : ∀ b, InWord (W.tail l) b ∨ InWord f b ∨ W.keeps l b → σ.own b)
-    (h7 : wordOf σ.val (W.tail l) = 8 * f) (h8 : wordOf σ.val f = 0)
-    (h9 : P k ⟨σ.t.next, fun b => ¬ (InWord (W.tail l) b ∨ InWord f b ∨ W.keeps l b) ∧ σ.own b,
-        mask (fun b => ¬ (InWord (W.tail l) b ∨ InWord f b ∨ W.keeps l b) ∧ σ.own b) σ.val,
-        Function.update σ.stand l .out, True, σ.alone, σ.deal⟩) :
+    (h1 : img.code σ.t.rip = some .mfence) (h2 : Quiet (img.ann σ.t.rip)) (h3 : σ.alone)
+    (h4 : ∀ l, Q l → σ.stand l = .fresh (f l) ∧ W.node l (f l) ∧ wordOf σ.val (W.tail l) = 8 * f l ∧
+      wordOf σ.val (f l) = 0) (h6 : ∀ b, OfLocks W Q f b → σ.own b)
+    (h9 : P k ⟨σ.t.next, fun b => ¬ OfLocks W Q f b ∧ σ.own b, mask (fun b => ¬ OfLocks W Q f b ∧ σ.own b) σ.val,
+        opened Q σ.stand, True, σ.alone, σ.deal⟩) :
     Went tr img os W P n B s (.exec k rip) s' k := by
   obtain ⟨t₀, i₀, t₁, a1, _, rfl, a3, a4, a5⟩ := step_exec hs
   cases ht.symm.trans a1
@@ -348,10 +347,16 @@ theorem went_share (hs' : Sees tr img n B s k t σ) (ht : s.threads k = some t)
   cases hs'.self
   have hown : ∀ b, own b ↔ B.own b = some k := hs'.own
   have hval : val = mask own (t.view s.mem) := hs'.val
-  have hclean : cl → t.buf = [] := hs'.clean
   have hstand : ∀ l, Stands tr img n (B.ring l) k (st l) := hs'.stand
   cases a3.symm.trans h1
-  obtain ⟨c1, c2, c3, c4, rfl⟩ : Stands tr img n (B.ring l) k (.fresh f) := (show st l = _ from h4) ▸ hstand l
+  have hfresh : ∀ l, Q l → (B.ring l).Unused ∧ (B.ring l).front = f l := fun l hq => by
+    obtain ⟨c1, c2, c3, c4, c5⟩ : Stands tr img n (B.ring l) k (.fresh (f l)) :=
+      (show st l = _ from (h4 l hq).1) ▸ hstand l
+    exact ⟨⟨c1, c2, c3, c4⟩, c5⟩
+  have hbytes : ∀ b, OfLocks W Q (fun l => (B.ring l).front) b ↔ OfLocks W Q f b := fun b =>
+    exists_congr fun l => and_congr_right fun hq => by
+      dsimp only
+      rw [(hfresh l hq).2]
   have hthr : tr.thread n = some k := by rw [STrace.thread, hn]; rfl
   have hl : Local .mfence := ⟨fun _ _ => ⟨nofun, nofun⟩, nofun, nofun⟩
   generalize hm : s'.mem = m' at a4
@@ -361,30 +366,44 @@ theorem went_share (hs' : Sees tr img n B s k t σ) (ht : s.threads k = some t)
       intro w h
       refine read64_congr fun b e1 e2 => ?_
       rw [hm, hval, mask_in (P := own) (h b ⟨e1, e2⟩), view_empty d1]
-    refine ⟨_, .share trivial nofun (fun o r => ⟨fun h => ?_, fun h => ?_⟩)
+    refine ⟨_, .share Q trivial nofun (fun o r => ⟨fun h => ?_, fun h => ?_⟩)
       (plain_local hn ht a3 hl nofun fun h => (h2 _ h).1 rfl) (quiet_exec hn ht h2) hthr
-      ((bufOf_some a5).trans d1) (hs'.alone h3) c1 c2 c3 c4 h5 (fun b hb => (hown b).mp (h6 b hb)) ⟨?_, ?_, ?_⟩,
-      fun t' ht' _ => ?_⟩
+      ((bufOf_some a5).trans d1) (hs'.alone h3) (fun l hq => ⟨(hfresh l hq).1, (hfresh l hq).2 ▸ (h4 l hq).2.1⟩)
+      (fun b hb => (hown b).mp (h6 b ((hbytes b).mp hb))) fun l hq => ?_, fun t' ht' _ => ?_⟩
     · cases a3.symm.trans h
     · cases a3.symm.trans h
-    · intro p hp
-      rw [Ring.nodes, c2] at hp
-      cases hp
-      exact (hword _ fun b hb => h6 b (.inl hb)).trans h7
-    · exact (hword _ fun b hb => h6 b (.inr (.inl hb))).trans h8
-    · intro e he
-      rw [c2] at he
-      cases he
+    · obtain ⟨⟨_, c2, _, _⟩, c5⟩ := hfresh l hq
+      obtain ⟨_, _, h7, h8⟩ := h4 l hq
+      refine ⟨?_, ?_, ?_⟩
+      · intro p hp
+        rw [Ring.nodes, c2] at hp
+        cases hp
+        rw [c5]
+        exact (hword _ fun b hb => h6 b ⟨l, hq, .inl hb⟩).trans h7
+      · rw [c5]
+        exact (hword _ fun b hb => h6 b ⟨l, hq, .inr (.inl hb)⟩).trans h8
+      · intro e he
+        rw [c2] at he
+        cases he
     · cases a5.symm.trans ht'
       refine ⟨_, ?_, h9⟩
-      refine ⟨rfl, fun b => ?_, ?_, stands_update hstand ⟨rfl, fun e he => ?_⟩, fun _ => d1, hs'.alone⟩
-      · exact (and_congr_right fun _ => hown b).trans
-          (handed_none (Q := fun b => InWord (W.tail l) b ∨ InWord (B.ring l).front b ∨ W.keeps l b)).symm
+      refine ⟨rfl, fun b => ?_, ?_, fun l => ?_, fun _ => d1, hs'.alone⟩
+      · exact (and_congr (not_congr (hbytes b).symm) (hown b)).trans
+          (handed_none (Q := OfLocks W Q fun l => (B.ring l).front)).symm
       · show mask _ val = _
         rw [hval, mask_mask fun _ h => h.2, hm]
         rfl
-      · change e ∈ (B.ring l).line at he
-        rw [c2] at he
-        cases he
+      · by_cases hq : Q l
+        · rw [opened_ring hq]
+          show Stands tr img (n + 1) _ k (opened Q st l)
+          rw [opened_at hq]
+          refine ⟨rfl, fun e he => ?_⟩
+          change e ∈ (B.ring l).line at he
+          rw [(hfresh l hq).1.2.1] at he
+          cases he
+        · rw [opened_other hq]
+          show Stands tr img (n + 1) _ k (opened Q st l)
+          rw [opened_not hq]
+          exact (hstand l).mono
 
 end Gabbro.Core.S.Ledger

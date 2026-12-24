@@ -101,7 +101,7 @@ theorem goes_exit (hI : Crew tr img os W P D n B s) (hw' : World tr img W n B s)
     | run _ _ d1 => cases d1.1.symm.trans b1
     | drain d1 | enter d1 | leave d1 | look d1 | crash d1 => cases d1
     | take _ _ d1 => cases d1.1.symm.trans b1
-    | share _ _ d1 => cases d1.1.symm.trans b1
+    | share _ _ _ d1 => cases d1.1.symm.trans b1
     | start _ d1 d2 | gain d1 d2 => cases d1; cases d2.symm.trans b1
     | join _ _ d1 => cases d1.1.symm.trans b1
     | lose d1 d2 =>

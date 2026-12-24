@@ -55,8 +55,8 @@ theorem Case.goes (h : Case img os hw W P k σ) (hI : Crew tr img os W P D n B s
     | leave h1 h2 h3 h4 h5 h0 h6 =>
       exact same (fun c h => by cases h4.symm.trans h)
         (went_leave ho hs' ht hn hs h1 h2 h3 h4 h5 h0 fun v val c1 c2 c3 => ⟨h6 v val c1 c2 c3, rfl⟩)
-    | share h1 h2 h3 h4 h5 h6 h7 h8 h9 =>
-      exact same h2.no_join (went_share hs' ht hn hs h1 h2 h3 h4 h5 h6 h7 h8 ⟨h9, rfl⟩)
+    | share Q f h1 h2 h3 h4 h5 h6 =>
+      exact same h2.no_join (went_share hs' ht hn hs h1 h2 h3 h4 h5 ⟨h6, rfl⟩)
     | call h1 | exit h1 | spawn _ _ h1 | join h1 | map h1 | unmap h1 => exact absurd h1 hno
   · have hyes : ∀ i, img.code σ.t.rip = some i → i = .syscall := fun i h1 => by
       obtain ⟨_, a1, a2, _⟩ := step_code hs
@@ -80,7 +80,7 @@ theorem Case.goes (h : Case img os hw W P k σ) (hI : Crew tr img os W P D n B s
     cases h with
     | step h1 h2 => exact absurd (hyes _ h1) h2.2.1
     | take h1 h2 => exact absurd (hyes _ h1) h2.2.1
-    | look h1 | enter h1 | leave h1 | share h1 => cases hyes _ h1
+    | look h1 | enter h1 | leave h1 | share _ _ h1 => cases hyes _ h1
     | call _ h1 h2 h3 h0 h4 h5 h6 =>
       exact same h5 h1 (h2 _) (went_call hs' ht hn hs h1 (h2 _) (h3 r) (.inl h0) h4 h5 fun hr => ⟨h6 r hr, rfl⟩)
     | exit _ h1 h2 h3 h0 h4 h5 h6 h7 h8 => exact goes_exit hI hw' ho hs' hd ht hn hs h1 h2 h3 h0.back hun h4 h5 h6 h7 h8
@@ -292,7 +292,7 @@ theorem Crew.goes (hI : Crew tr img os W P D n B s)
       | step b1 b2 | take b1 b2 =>
         cases a4.symm.trans b1
         exact absurd rfl (b2.2.2 o)
-      | look b1 | enter b1 | leave b1 | share b1 | call b1 | exit b1 | spawn _ _ b1 | join b1 | map b1 | unmap b1 =>
+      | look b1 | enter b1 | leave b1 | share _ _ b1 | call b1 | exit b1 | spawn _ _ b1 | join b1 | map b1 | unmap b1 =>
         cases a4.symm.trans b1
   have n3 : ∀ k p, e ≠ .drain k p := fun k p h => h3 ⟨k, p, h⟩
   have n4 : ∀ k a, e ≠ .flush k a := fun k a h => h4 ⟨k, a, h⟩

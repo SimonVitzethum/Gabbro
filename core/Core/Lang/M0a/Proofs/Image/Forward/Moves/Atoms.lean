@@ -32,24 +32,27 @@ theorem put_close {l n x v : Nat} {m : KCode} {e : Option Deed} {o' : Owed} (hf 
   exact close hs hq hf (hF _ hrip) trivial ((hH.setNum hx hv).frame frame_next)
 
 /-- *load x a i*. -/
-theorem load_form {x c i : Nat} (h : Rel P M ⟨R, B, L, .atom (.load x c i) k, K, false⟩ d p) :
+theorem load_form {x c i : Nat} (hb : I.cell c = none) (h : Rel P M ⟨R, B, L, .atom (.load x c i) k, K, false⟩ d p) :
     Stride P M ⟨R, B, L, .atom (.load x c i) k, K, false⟩ d p := by
   obtain ⟨rfl, o, o', h⟩ := h.starts nofun
   obtain ⟨_, ho', hx, hi⟩ := h.fit
   obtain ⟨ws, hc, hl⟩ := inside_cell h.sound.1
-  obtain ⟨h1, h2⟩ := stand_plain.mp h.stand
+  have hs : Stand I p.rip (loadBy x c i (I.cell c)) := h.stand
+  have hF : ∀ q : Pt, q.rip = p.rip + (loadBy x c i (I.cell c)).length → Follow P K o' k q.rip := h.next
+  rw [hb] at hs hF
+  obtain ⟨h1, h2⟩ := stand_plain.mp hs
   have hw := List.getElem?_eq_getElem hl
   have hv : ws[R.num i] < 2 ^ 64 := h.holds.words.arr c ws hc _ (List.getElem_mem hl)
-  refine word_leads h.holds hc hi hl h1 fun q k1 r1 e1 => ?_
+  refine word_leads h.holds hb hc hi hl h1 fun q k1 r1 e1 => ?_
   have hH := h.holds.frame k1
-  obtain ⟨h3, h4⟩ := word_reaches (K := K) (m := .atom (.load x c i) k) hH hc hl e1
+  obtain ⟨h3, h4⟩ := word_reaches (K := K) (m := .atom (.load x c i) k) hH hb hc hl e1
   refine .take (.go (i := .load .rax ⟨.rax, 0⟩) (by rw [r1]; exact h2.1) rfl h4 fun _ => ?_)
   show Leads I _ _ .no (q.set .rax (S.read64 q.view (q.addr ⟨.rax, 0⟩))).next
   rw [h3]
-  have he : S.read64 q.view (8 * (B c + R.num i)) = ws[R.num i] := (hH.cell c ws hc).words _ _ hw
+  have he : S.read64 q.view (8 * (B c + R.num i)) = ws[R.num i] := (hH.cell c ws hb hc).words _ _ hw
   rw [he]
   refine put_close (n := 6) h.fine (.load hc hw) trivial ho' (g := .rax) (word_small hv) hv hx
-    (hH.frame ((frame_set rfl _).trans frame_next)) ?_ ?_ h.next
+    (hH.frame ((frame_set rfl _).trans frame_next)) ?_ ?_ hF
   · show I.code (q.rip + 1) = _
     rw [r1]; exact h2.2.1
   · show q.rip + 1 = _
@@ -76,7 +79,7 @@ theorem payload_form {x m : Nat} (h : Rel P M ⟨R, B, L, .atom (.payload x m) k
       show (q.put x (seat p m)).rip + 1 = _
       rw [put_rip, r1]
     refine close .payload trivial h.fine (h.next _ hr) ?_ (((h.holds.frame k1).setLoose hx hO.2.1
-      (h.holds.words.set x _) rfl (fun y hy => set_num_ne R _ hy) fun _ _ => rfl).frame frame_next)
+      (h.holds.words.set x _) rfl rfl (fun y hy => set_num_ne R _ hy) fun _ _ => rfl).frame frame_next)
     refine ⟨?_, ?_, set_val x hv⟩
     · show (q.put x (seat p m)).reg .rdx = 1
       rw [put_reg rfl, f1 .rdx nofun]
@@ -106,7 +109,7 @@ theorem present_form {x m : Nat} (h : Rel P M ⟨R, B, L, .atom (.present x m) k
       rw [put_rip]
     have hy : seat (p.put x 1).next y = seat p y := seat_other (Ne.symm hn)
     refine close .present trivial h.fine (h.next _ hr) ?_ ((h.holds.setLoose hx one_word
-      (h.holds.words.set x _) rfl (fun y hy => set_num_ne R _ hy) fun _ _ => rfl).frame frame_next)
+      (h.holds.words.set x _) rfl rfl (fun y hy => set_num_ne R _ hy) fun _ _ => rfl).frame frame_next)
     refine ⟨hn, seat_put one_word, by rw [hy]; exact h2, ?_⟩
     rw [hy, set_num_ne R _ (Ne.symm hn), h4]
     rcases h3 with h3 | ⟨h3, h5⟩
@@ -119,26 +122,29 @@ theorem present_form {x m : Nat} (h : Rel P M ⟨R, B, L, .atom (.present x m) k
     h.stand.1 rfl h.next
 
 /-- *store a i v*. -/
-theorem store_form {c i v : Nat} (h : Rel P M ⟨R, B, L, .atom (.store c i v) k, K, false⟩ d p) :
+theorem store_form {c i v : Nat} (hn : I.cell c = none) (h : Rel P M ⟨R, B, L, .atom (.store c i v) k, K, false⟩ d p) :
     Stride P M ⟨R, B, L, .atom (.store c i v) k, K, false⟩ d p := by
   obtain ⟨rfl, o, o', h⟩ := h.starts nofun
   obtain ⟨_, ho', hi, hv⟩ := h.fit
   subst ho'
   obtain ⟨ws, hc, hl⟩ := inside_cell h.sound.1
-  obtain ⟨h1, h2⟩ := stand_plain.mp h.stand
+  have hs : Stand I p.rip (storeBy c i v (I.cell c)) := h.stand
+  have hF : ∀ q : Pt, q.rip = p.rip + (storeBy c i v (I.cell c)).length → Follow P K .no k q.rip := h.next
+  rw [hn] at hs hF
+  obtain ⟨h1, h2⟩ := stand_plain.mp hs
   have hb := h.holds.words.num v
-  refine word_leads h.holds hc hi hl h1 fun q k1 r1 e1 => ?_
+  refine word_leads h.holds hn hc hi hl h1 fun q k1 r1 e1 => ?_
   have hH := h.holds.frame k1
   refine fetch_leads (t := P.tmp) hH.fixed hv.placed rfl (hH.num v hv) hb (by rw [r1]; exact h2.1)
     fun q2 k2 r2 e2 f2 => ?_
   have hH2 := hH.frame k2
-  obtain ⟨h3, h4⟩ := word_reaches (K := K) (m := .atom (.store c i v) k) hH2 hc hl ((f2 .rax nofun).trans e1)
+  obtain ⟨h3, h4⟩ := word_reaches (K := K) (m := .atom (.store c i v) k) hH2 hn hc hl ((f2 .rax nofun).trans e1)
   refine .take (.go (i := .store ⟨.rax, 0⟩ .rcx) (by rw [r2, r1]; exact h2.2.1) rfl h4 fun _ => ?_)
   show Leads I _ _ .no { q2.next with view := S.Pending.apply ⟨q2.addr ⟨.rax, 0⟩, S.bytesOf (q2.reg .rcx)⟩ q2.view }
   rw [h3, e2]
   have hr : q2.next.rip = p.rip + 7 := by show q2.rip + 1 = _; rw [r2, r1]
-  exact close (.store hc hl) trivial h.fine (h.next _ hr) trivial
-    ((hH2.write hc hl hb).frame (.of (fun _ _ => rfl) rfl rfl))
+  exact close (.store hc hl) trivial h.fine (hF _ hr) trivial
+    ((hH2.write hn hc hl hb).frame (.of (fun _ _ => rfl) rfl rfl))
 
 /-- *assert r*. -/
 theorem assert_form {r : Nat} (h : Rel P M ⟨R, B, L, .atom (.assert r) k, K, false⟩ d p) :

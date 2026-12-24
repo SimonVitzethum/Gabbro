@@ -45,11 +45,12 @@ theorem Cast.On.joins (O : Z.Ok img os hw W) {on : (Extra.join x).on = true}
   obtain ⟨r, hr1, hr2⟩ := hT.rooms
   have hR := more_rel (n := 5) hr (.more .join) (by rw [join_image (O.yard 0 O.main)]; rfl) hq.at_
     (hr.holds.like (q := ⟨q.at_, q.reg, σ'.t.flags, σ'.val, p.mapped⟩) (fun g h4 => ?_) (fun l h4 h5 => ?_)
-      (fun c hc l h4 h5 => ?_) rfl)
-  · refine Cast.Way.there (.here hR) (fun _ => ⟨_, rfl, hob.act (.more .join)⟩) O.main ⟨hσ.buf, hσ.rip, hσ.reg, rfl,
+      (fun c hc l h4 h5 => ?_) (fun a x h4 h5 => ?_) rfl)
+  · refine Cast.Way.there (.here (.inl hR)) (fun _ => ⟨_, rfl, hob.act (.more .join)⟩) O.main
+      ⟨hσ.buf, hσ.rip, hσ.reg, rfl,
       hq.words, fun _ _ => rfl, fun b hb => hown b (hT.own b hb), ⟨r, hr1, hr2.owned fun b _ h4 => hown b h4⟩, ?_⟩
       (h.keeps.grown ?_ (fun _ h4 => startsOf_append t _ ▸ List.mem_append_left _ h4)
-        (fun _ b _ h4 => ⟨hown b h4, hsee b h4⟩) (hσ.stand.trans hq.stand))
+        (fun _ b _ h4 => ⟨hown b h4, hsee b h4⟩) (fun _ b _ => hown b) (hσ.stand.trans hq.stand))
     · rw [hσ.deal, hq.deal]
       exact hT.due
     · rw [startsOf_append, show startsOf [.wait (R.num x)] = [] from rfl, List.append_nil]
@@ -74,6 +75,10 @@ theorem Cast.On.joins (O : Z.Ok img os hw W) {on : (Extra.join x).on = true}
     have h8 := (hr2.some_room hc).2.2 b (Nat.le_trans (Nat.mul_le_mul_left 8 h4) h6)
       (Nat.lt_of_lt_of_le h7 (Nat.mul_le_mul_left 8 h5 : 8 * (l + 1) ≤ _))
     exact (hsee b h8).trans (hT.val b h8)
+  · obtain ⟨h6, rfl⟩ := O.latched.cells 0 O.main a x h4
+    refine S.read64_congr fun b h7 h8 => ?_
+    have h9 := (h.keeps.keys a).place h5 b ((O.latched.keeps a b).mpr ⟨h6, h7, h8⟩)
+    exact (hsee b h9).trans (hT.val b h9)
 
 /-- **The line that ends a context.** -/
 theorem Cast.On.stops (O : Z.Ok img os hw W) (h : Z.On W os c J ⟨R, B, L, .atom .stop k, K, false⟩ d p σ)
@@ -114,19 +119,20 @@ theorem Cast.At.case (O : Z.Ok img os hw W) (h : Z.At W os j σ) :
     ⟨h.mem, by rw [hv]; exact h.tends, (hushes_mine h1).symm ▸ h.keeps, h.knows.hush h1, h4⟩
   rcases h2 with h2 | ⟨h2, a, k, h4, h5⟩
   · exact (h3 (.take h2)).takes O h2
-  · have h6 := h3 (.here h2)
+  · have h6 := h3 (.here (.inl h2))
     have ho := h2.over
     obtain ⟨R, B, L, now, K, over⟩ := v
     dsimp only at h4 ho
     subst h4 ho
-    rcases h5 with ⟨rfl, _⟩ | ⟨x, on, rfl, h7⟩
+    rcases h5 with ⟨rfl, _⟩ | ⟨x, on, rfl, h7, h8⟩
     · exact h6.stops O h2
     · cases x with
       | spawn => exact h6.spawns O h2
       | join => exact h6.joins O h2
       | lock => exact h6.locks O h2
       | unlock => exact h6.unlocks O h2
-      | mark | require => cases h7
+      | mark | require | share | pick | grant => cases h7
+      | allocL => cases h8
       | _ =>
         obtain ⟨_, hF, _⟩ := h2.at_
         exact (hF.here.typed.choose_spec.1.2.2).elim

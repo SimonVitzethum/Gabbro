@@ -56,15 +56,14 @@ inductive Act (n : Nat) (B : Book) (s : SState) (e : SEv) (s' : SState) : Book �
       (B.ring l).held = true → (B.ring l).shared = true → (∀ b, W.keeps l b → B.own b = some k) →
       Act n B s e s' (B.turn l ⟨true, m, (B.ring l).line.tail, false, some n⟩
         (handed (handed B.own (W.keeps l) none) (InWord (B.ring l).front) (some k)) (pendAfter tr img n B))
-  /-- The only thread shares a lock whose words it has written. -/
-  | share {l k : Nat} : Calm e → (∀ k p, e ≠ .drain k p) → Free img os s e → Plain tr img B n → NoLock tr img n →
-      tr.thread n = some k → bufOf s' k = [] → (∀ j, B.live j ↔ j = k) → (B.ring l).shared = false →
-      (B.ring l).line = [] → (B.ring l).held = false → (B.ring l).left = none → W.node l (B.ring l).front →
-      (∀ b, InWord (W.tail l) b ∨ InWord (B.ring l).front b ∨ W.keeps l b → B.own b = some k) →
-      Words W l (B.ring l) s'.mem →
-      Act n B s e s' (B.turn l { B.ring l with shared := true }
-        (handed B.own (fun b => InWord (W.tail l) b ∨ InWord (B.ring l).front b ∨ W.keeps l b) none)
-        (pendAfter tr img n B))
+  /-- The only thread shares the locks `Q`, whose words it has written. -/
+  | share {k : Nat} (Q : Nat → Prop) : Calm e → (∀ k p, e ≠ .drain k p) → Free img os s e → Plain tr img B n → NoLock
+      tr img n →
+      tr.thread n = some k → bufOf s' k = [] → (∀ j, B.live j ↔ j = k) →
+      (∀ l, Q l → (B.ring l).Unused ∧ W.node l (B.ring l).front) →
+      (∀ b, OfLocks W Q (fun l => (B.ring l).front) b → B.own b = some k) →
+      (∀ l, Q l → Words W l (B.ring l) s'.mem) →
+      Act n B s e s' (B.opened W Q (pendAfter tr img n B))
   /-- A thread with an empty buffer starts another and gives it the bytes `P`. -/
   | start {k t nn r : Nat} {args : List Nat} (P : Nat → Prop) : e = .call k nn args r [] → os.exits nn = false →
       os.maps nn args r = none → Plain tr img B n → NoLock tr img n → s.threads t = none → s'.threads t ≠ none →
@@ -205,7 +204,8 @@ theorem Act.uses (hcold : tr.Cold) (ho : Ordered tr img W n B fun _ => none) (h 
       (fun l r h9 => by cases h5.symm.trans h9) fun l h9 => ?_
     cases h5.symm.trans h9
     exact ⟨_, h6, h7, h8⟩
-  | share h1 h2 _ h4 h5 => exact uses_plain hw' hn hs h1 h2 h4 (fun l r h6 => absurd h6 ((h5 l).1 r)) fun l => (h5 l).2
+  | share _ h1 h2 _ h4 h5 => exact uses_plain hw' hn hs h1 h2 h4 (fun l r h6 => absurd h6 ((h5 l).1 r)) fun l =>
+      (h5 l).2
   | start P he _ _ h4 h5 =>
     subst he
     exact uses_plain hw' hn hs calm nofun h4 (fun l r h6 => absurd h6 ((h5 l).1 r)) fun l => (h5 l).2

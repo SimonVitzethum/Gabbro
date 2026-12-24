@@ -121,7 +121,7 @@ theorem limit_fits {p : Prog} (hp : p.Accepted) {R : Nat} {parties : Nat} {links
     (cls : Headed p.limit parties links questions starts p.text) (hR : (Ref.Decl.ofText p.text).memLimit R = some c) :
     wholePages (treeImg p.code).own + p.decls.memory ≤ c := by
   obtain ⟨_, rfl⟩ := Headed.memLimit cls hR
-  rw [hp.limit_eq, Prog.frame, hp.code_starts, List.length_nil, Nat.add_zero]
+  rw [hp.limit_eq, Prog.frame, hp.code_starts, hp.code_latchEnd, List.length_nil, Nat.add_zero]
   show wholePages p.code.slots + _ ≤ p.decls.memory + wholePages (p.lowBody.2 + p.code.depth)
   rw [Nat.add_comm]
   exact Nat.add_le_add_left (wholePages_mono hp.lockless.slots_le.2) _

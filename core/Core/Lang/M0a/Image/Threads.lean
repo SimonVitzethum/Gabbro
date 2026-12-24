@@ -39,6 +39,11 @@ structure Yard where
   /-- The words of private memory for the addresses of the thread's own node of lock `l`, and of the node before it. -/
   node : Nat → Nat
   before : Nat → Nat
+  /-- The word register `a` of the text names where it is the handle of a lock: the place of what the lock guards. Its
+      address is known here, so no register of the text holds it. -/
+  cell : Nat → Option Nat
+  /-- The word behind the first one of private memory that is the node of lock `l` the thread begins with. -/
+  first : Nat → Nat
 
 /-- The number of word `i` of private memory. -/
 def Yard.word (y : Yard) (i : Nat) : Nat := y.base + i
@@ -73,22 +78,50 @@ def endI (m : Option S.SOp) (a : Nat) : SCode := (.mfence, none) :: stopI m (a +
 /-- What the templates need of the first instructions of a context: the base of its private memory, and the zero. -/
 def setI (y : Yard) : SCode := plain [.movRI .rbp (8 * y.base), .movRI .r8 0]
 
-/-- The first context makes lock `l` ready with the free node `f`, and shares it. -/
+/-- The first context makes lock `l` ready with the free node `f`. -/
 def openI (y : Yard) (l f : Nat) : SCode :=
   plain [.movRI .rdi (8 * y.tail l), .movRI .rax (8 * f), .store ⟨.rdi, 0⟩ .rax, .movRI .rdi (8 * f), .movRI .rax 0,
-    .store ⟨.rdi, 0⟩ .rax, .mfence]
+    .store ⟨.rdi, 0⟩ .rax]
 
-/-- A thread keeps the address of its node `m` of lock `l`. -/
-def homeI (y : Yard) (l m : Nat) : SCode := plain [.movRI .rax (8 * m), .store (slotMem (y.node l)) .rax]
+/-- A thread keeps the address of the node of lock `l` it begins with, which it finds from its private memory. -/
+def homeI (y : Yard) (l : Nat) : SCode :=
+  plain [.movRI .rax (8 * y.first l), .alu .add .rax .rbp, .store (slotMem (y.node l)) .rax]
 
-/-- The first context makes the locks `ls` ready, each with its free node `f l`. -/
-def opensI (y : Yard) (f : Nat → Nat) (ls : List Nat) : SCode := ls.flatMap fun l => openI y l (f l)
-
-/-- A thread keeps the addresses of its nodes `m l` of the locks `ls`; one that takes none needs nothing
-    before its first instructions. -/
-def homesI (y : Yard) (m : Nat → Nat) : List Nat → SCode
+/-- The first context makes the locks `ls` ready, each with its free node `f l`, and shares them: one fence for all. -/
+def opensI (y : Yard) (f : Nat → Nat) : List Nat → SCode
   | [] => []
-  | l :: ls => (.movRI .rbp (8 * y.base), none) :: (l :: ls).flatMap fun l => homeI y l (m l)
+  | l :: ls => ((l :: ls).flatMap fun l => openI y l (f l)) ++ [(.mfence, none)]
+
+/-- A thread, whose private memory `i` puts into `rbp`, keeps the addresses of the nodes of the locks `ls` it begins
+    with; one that takes none needs nothing before its first instructions. -/
+def homesI (i : S.SInstr) (y : Yard) : List Nat → SCode
+  | [] => []
+  | l :: ls => (i, none) :: (l :: ls).flatMap (homeI y)
+
+/-- *load x a i* where `a` is the handle of a lock with the place `c`. -/
+def loadAt (x c : Nat) : SCode := plain [.movRI .rax (8 * c), .load .rax ⟨.rax, 0⟩, putI x .rax]
+
+/-- *store a i v* where `a` is the handle of a lock with the place `c`. -/
+def storeAt (c v : Nat) : SCode := plain [.movRI .rax (8 * c), getI .rcx v, .store ⟨.rax, 0⟩ .rcx]
+
+/-- *allocL a s* where the lock of `a` has the place `c`, which is always there: it becomes zero, and `s` says yes. -/
+def placeI (c s : Nat) : SCode :=
+  plain [.movRI .rax (8 * c), .movRI .rcx 0, .store ⟨.rax, 0⟩ .rcx, .movRI .rax 1, putI s .rax]
+
+/-- *load x a i*, by whether `a` is the handle of a lock. -/
+def loadBy (x a i : Nat) : Option Nat → SCode
+  | none => loadI x a i
+  | some c => loadAt x c
+
+/-- *store a i v*, likewise. -/
+def storeBy (a i v : Nat) : Option Nat → SCode
+  | none => storeI a i v
+  | some c => storeAt c v
+
+/-- *free a*, whose size register `n` holds; the place of a lock stays where it is, so there it has no instruction. -/
+def freeBy (a n : Nat) : Option Nat → SCode
+  | none => freeI a n
+  | some _ => []
 
 /-- The instructions of a line of the thin forms at address `a`; none where the line has no template yet. -/
 def Extra.image (y : Yard) : Extra → Nat → Option SCode
@@ -96,6 +129,7 @@ def Extra.image (y : Yard) : Extra → Nat → Option SCode
   | .join c, _ => some (joinI y c)
   | .lock l r, a => some (lockI y l r a)
   | .unlock l, _ => some (unlockI y l)
+  | .allocL a s _ _ _ _, _ => (y.cell a).map (placeI · s)
   | _, _ => none
 
 end Gabbro.Core.Lang.M0a

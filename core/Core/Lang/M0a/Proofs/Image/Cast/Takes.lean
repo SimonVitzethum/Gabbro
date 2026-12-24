@@ -29,17 +29,18 @@ theorem Cast.Way.there (h : Z.Way c u d p) (hN : Z.Knows c J u) (hc : Z.mem c) (
 
 /-- An instruction the lines allow touches what they have. -/
 theorem allowed_mine {a : Nat} (h : Allowed (Z.img c) u d p i) (ha : p.touches i = some a) :
-    Z.Mine c (d.rooms u.rooms) a := by
+    Z.Mine c u.regs.mine (d.rooms u.rooms) a := by
   have h1 : Reaches (Z.img c) u d a := by
     cases i with
     | load | store => cases ha; exact h
     | _ => cases ha
-  obtain ⟨rfl, l, h2, h3⟩ := h1
-  exact ⟨l, h2, h3⟩
+  obtain ⟨rfl, ⟨l, h2, h3⟩ | ⟨x, l, h2, h3, h4⟩⟩ := h1
+  · exact ⟨l, h2, .inl h3⟩
+  · exact ⟨l, h4, .inr ⟨x, h2, h3⟩⟩
 
 /-- **A move of the lines** of context `c` is a step of the books. -/
 theorem Cast.On.takes (O : Z.Ok img os hw W) (h : Z.On W os c J u d p σ)
-    (ht : Takes (Z.img c) (Leads (Z.img c) (Rel (Z.plan c) (Z.memory c))) u d p) :
+    (ht : Takes (Z.img c) (Leads (Z.img c) (Late (Z.img c) (Rel (Z.plan c) (Z.memory c)))) u d p) :
     Case img os hw W (S.Ledger.Safe img os hw W (Z.At W os)) k σ := by
   have hc := h.mem
   have hT := h.tends

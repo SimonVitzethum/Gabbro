@@ -84,23 +84,24 @@ theorem Cast.Keeps.stored (O : Z.Ok img os hw W) (h : Z.Keeps W 0 J H σ) (hu : 
 
 /-- **A take or a release of lock `l`** changes only what the thread uses for this lock. -/
 theorem Cast.Keeps.turn {σ' : Sight} {v : Option Nat} (O : Z.Ok img os hw W) (hc : Z.mem c) (h : Z.Keeps W c J H σ)
-    (hs : ∀ b, σ.own b → ¬ Z.Uses W c l (H l) σ b → σ'.own b ∧ σ'.val b = σ.val b)
+    (hs : ∀ b, σ.own b → ¬ Z.Uses W c l (H l) σ b → ¬ W.keeps l b → σ'.own b ∧ σ'.val b = σ.val b)
     (hk : σ'.deal.kids = σ.deal.kids) (ht : ∀ k, k ≠ l → σ'.stand k = σ.stand k) (hl : Z.KeyAt W c l v σ')
     (ha : c = 0 → v = none → ∀ d, Z.Has (.first d l) → d ≠ 0 → d ∉ J →
       S.wordOf σ'.val (Z.latch (.node 0 l)) ≠ 8 * Z.latch (.first d l)) :
     Z.Keeps W c J (upd H l v) σ' := by
   have other : ∀ k, k ≠ l → upd H l v k = H k := fun k hk => if_neg hk
   have hs' : ∀ k, k ≠ l → ∀ b, Z.Uses W c k (H k) σ b → σ.own b → σ'.own b ∧ σ'.val b = σ.val b :=
-    fun k hk b h1 h2 => hs b h2 fun h3 => O.latched.uses_apart hc hk h1 h3
+    fun k hk b h1 h2 => hs b h2 (fun h3 => O.latched.uses_apart hc hk h1 h3) ((O.latched.uses_rests hc h1).2 l)
   refine ⟨fun h0 => ?_, fun k => ?_, fun h0 k hk h1 => ?_⟩
   · subst h0
-    exact (h.kids rfl).same (fun b hb ho => hs b ho fun h1 => h.stored O h1 hb) hk
+    exact (h.kids rfl).same (fun b hb ho => hs b ho (fun h1 => h.stored O h1 hb) ((O.stores hb).2 l)) hk
   · by_cases hn : k = l
     · subst hn
       rw [show upd H k v k = v from if_pos rfl]
       exact hl
     · rw [other k hn]
-      exact (h.keys k).same (hs' k hn) (ht k hn)
+      refine (h.keys k).same (hs' k hn) (fun _ b h1 h2 => ?_) (ht k hn)
+      exact (hs b h2 (fun h3 => (O.latched.uses_rests hc h3).2 k h1) fun h3 => hn (W.keeps_one k l b h1 h3)).1
   · subst h0
     by_cases hn : k = l
     · subst hn
@@ -112,8 +113,8 @@ theorem Cast.Keeps.turn {σ' : Sight} {v : Option Nat} (O : Z.Ok img os hw W) (h
 /-- Context 0 keeps the locks where it does not touch what it uses for them, and starts only more contexts. -/
 theorem Cast.Keeps.grown {J' : List Nat} {σ' : Sight} (h : Z.Keeps W 0 J H σ) (hk : Z.Kids J' σ')
     (hJ : ∀ d ∈ J, d ∈ J') (hs : ∀ l b, Z.Uses W 0 l (H l) σ b → σ.own b → σ'.own b ∧ σ'.val b = σ.val b)
-    (ht : σ'.stand = σ.stand) : Z.Keeps W 0 J' H σ' := by
-  refine ⟨fun _ => hk, fun l => (h.keys l).same (hs l) (congrFun ht l), fun _ l hl h1 d g1 g2 g3 => ?_⟩
+    (ho : ∀ l b, W.keeps l b → σ.own b → σ'.own b) (ht : σ'.stand = σ.stand) : Z.Keeps W 0 J' H σ' := by
+  refine ⟨fun _ => hk, fun l => (h.keys l).same (hs l) (fun _ => ho l) (congrFun ht l), fun _ l hl h1 d g1 g2 g3 => ?_⟩
   rw [word_kept fun b hb => (hs l b ⟨hl, .inl hb⟩ ((h.keys l).own hl b (.inl hb))).2]
   exact h.apart rfl l hl h1 d g1 g2 fun g4 => g3 (hJ d g4)
 
@@ -150,7 +151,8 @@ theorem Cast.Ok.seats (O : Z.Ok img os hw W) (hc : Z.mem c) (hl : l ∈ Z.takes 
   have hne : Z.latch (.node c l) ≠ Z.latch (.before c l) := fun h => nomatch L.single (.node c l) (.before c l)
     ⟨hc, hl⟩ ⟨hc, hl⟩ h
   refine ⟨by rw [S.Ledger.Low, h1]; exact (O.low c hc).1, h2, by rw [(L.tail l hk).1]; exact (L.under (.tail l) hk).2.2,
-    h3, h5, fun h => hne (by rw [← h4, ← h6, h]), fun h => ?_, fun b _ => O.free l b⟩
+    h3, h5, fun h => hne (by rw [← h4, ← h6, h]), fun h => ?_, fun b hb =>
+      L.kept (x := .node c l) ⟨hc, hl⟩ nofun (by rw [h4] at hb; exact hb) l⟩
   rw [h6] at h
   obtain ⟨x, hx, h7, h8⟩ := L.node_is hk h
   have h9 := L.single (.before c l) x ⟨hc, hl⟩ hx h7
@@ -188,7 +190,8 @@ theorem Cast.Ok.begun (O : Z.Ok img os hw W) (hc : Z.mem c) (h : Z.Enter c p)
     exact ⟨fun d g1 g2 b g3 => (h4 d g1 g2 b (.inl g3)).1, fun d g1 g2 _ b g3 => h4 d g1 g2 b (.inr g3), nofun⟩
   · refine ⟨fun hl b hb => hb.elim (has (.node c l) rfl ⟨hc, hl⟩ b) (has (.before c l) rfl ⟨hc, hl⟩ b),
       fun hl _ => ⟨Z.latch (.first c l), (L.nodes l (L.opens c hc l hl) _).mpr (.inr ⟨c, ⟨hc, hl⟩, rfl⟩),
-        has (.first c l) rfl ⟨hc, hl⟩, hnode l hl⟩, nofun, fun _ => ?_⟩
+        has (.first c l) rfl ⟨hc, hl⟩, hnode l hl⟩, nofun,
+      fun h1 => absurd rfl h1, fun _ => ?_⟩
     rw [hσ.stand]
     exact h.stand l
   · intro h0 l hl _ d g1 g2 _ g3
@@ -202,10 +205,10 @@ theorem Cast.Ok.begun (O : Z.Ok img os hw W) (hc : Z.mem c) (h : Z.Enter c p)
     the others are there. -/
 theorem Cast.Ok.keeping (O : Z.Ok img os hw W) (hc : Z.mem c) : ∀ (ls : List Nat) (p : S.Ledger.Place),
     (∀ l ∈ ls, l ∈ Z.takes c) →
-    S.Ledger.Holds img p.at_ (ls.flatMap fun l => homeI (Z.yard c) l (Z.latch (.first c l))) →
+    S.Ledger.Holds img p.at_ (ls.flatMap (homeI (Z.yard c))) →
     p.reg .rbp = 8 * (Z.yard c).base → Z.Enter c p →
     (∀ l ∈ Z.takes c, l ∉ ls → S.wordOf p.val (Z.latch (.node c l)) = 8 * Z.latch (.first c l)) →
-    p.at_ + (ls.flatMap fun l => homeI (Z.yard c) l (Z.latch (.first c l))).length =
+    p.at_ + (ls.flatMap (homeI (Z.yard c))).length =
       Z.entry c + (Z.opens c).length + (Z.homes c).length → From img os hw W (Z.At W os) j p
   | [], _, _, _, _, h, h1, h2 => O.begun hc h h2 fun l hl => h1 l hl List.not_mem_nil
   | l :: ls, p, hs, o, hb, h, h1, h2 => by
@@ -213,9 +216,13 @@ theorem Cast.Ok.keeping (O : Z.Ok img os hw W) (hc : Z.mem c) : ∀ (ls : List N
     have hl := hs l List.mem_cons_self
     have hw' := (L.node c hc l hl).2
     have hx : Z.Has (.node c l) := ⟨hc, hl⟩
+    have hf := L.first c hc l hl
+    have h8 := (L.under (.first c l) ⟨hc, hl⟩).2.2
     refine From.home (O.seats hc hl) (fun i e he =>
       o i e (List.getElem?_append_left (List.getElem?_eq_some_iff.mp he).1 ▸ he))
-      hb (L.under (.first c l) ⟨hc, hl⟩).2.2 (by rw [hw']; exact fun b hb => h.own b (.inr ⟨_, rfl, hx, hb⟩))
+      hb (Nat.lt_of_le_of_lt (Nat.mul_le_mul_left 8 (hf ▸ Nat.le_add_left _ _)) h8) (by
+        rw [← Nat.mul_add, Nat.add_comm, show (Z.yard c).base + (Z.yard c).first l = _ from hf]
+        exact S.Ledger.word_id h8) (by rw [hw']; exact fun b hb => h.own b (.inr ⟨_, rfl, hx, hb⟩))
       fun q q1 q2 q3 q4 q5 q6 _ q7 q8 => ?_
     rw [hw'] at q4
     have hv : ∀ b, ¬ InWord (Z.latch (.node c l)) b → q.val b = p.val b := q4
@@ -224,8 +231,8 @@ theorem Cast.Ok.keeping (O : Z.Ok img os hw W) (hc : Z.mem c) : ∀ (ls : List N
         fun b hb => (hv b fun h3 => word_lands (L.lands _ hx c hc) h3 hb).trans (h.zero b hb), fun l => q6 ▸ h.stand l,
         q7 ▸ h.due, fun h0 d g1 g2 b g3 => ?_⟩ (fun k hk g1 => ?_) ?_
     · rw [q1, Nat.add_assoc]
-      exact o (2 + i) e ((List.getElem?_append_right (Nat.le_add_right 2 i)).trans
-        ((congrArg _ (Nat.add_sub_cancel_left 2 i)).trans he))
+      exact o (3 + i) e ((List.getElem?_append_right (Nat.le_add_right 3 i)).trans
+        ((congrArg _ (Nat.add_sub_cancel_left 3 i)).trans he))
     · obtain ⟨g4, g5⟩ := h.sheds h0 d g1 g2 b g3
       refine ⟨q3 ▸ g4, (hv b fun g6 => ?_).trans g5⟩
       subst h0
@@ -244,7 +251,7 @@ theorem Cast.Ok.keeping (O : Z.Ok img os hw W) (hc : Z.mem c) : ∀ (ls : List N
 theorem Cast.Ok.enters (O : Z.Ok img os hw W) (hc : Z.mem c) (h : Z.Enter c p)
     (ha : p.at_ = Z.entry c + (Z.opens c).length) : From img os hw W (Z.At W os) j p := by
   have o := O.homes c hc
-  have h2 : (Z.homes c).length = (homesI (Z.yard c) (fun l => Z.latch (.first c l)) (Z.takes c)).length := rfl
+  have h2 : (Z.homes c).length = (homesI (Z.finds c) (Z.yard c) (Z.takes c)).length := rfl
   rw [Cast.homes] at o
   cases ht : Z.takes c with
   | nil =>
@@ -259,14 +266,23 @@ theorem Cast.Ok.enters (O : Z.Ok img os hw W) (hc : Z.mem c) (h : Z.Enter c p)
     have e1 : S.Ledger.put p.reg .rbp (8 * (Z.yard c).base) .rbp = 8 * (Z.yard c).base :=
       S.Ledger.put_word (O.seats hc hl).high.word
     have e2 : S.Ledger.put p.reg .rbp (8 * (Z.yard c).base) .rsp = p.reg .rsp := S.Ledger.put_other (by exact nofun)
-    refine .of (.movRI o1 (S.Ledger.quiet_at o2) (O.keeping hc (l :: ls) _ (fun k hk => ht ▸ hk) (fun i e he => ?_)
-      e1 ⟨fun h0 => e2.trans (h.stack h0),
-        S.Ledger.put_small h.words, h.own, h.zero, h.stand, h.due, h.sheds⟩ (fun k hk h3 => absurd (ht ▸ hk) h3) ?_))
-    · show img.code (p.at_ + 1 + i) = _ ∧ img.ann (p.at_ + 1 + i) = _
-      rw [Nat.add_assoc, Nat.add_comm 1 i]
-      exact o (i + 1) e he
-    · rw [h2, List.length_cons, ← ha]
-      show p.at_ + 1 + _ = _
-      rw [Nat.add_assoc, Nat.add_comm 1]
+    have key : From img os hw W (Z.At W os) j
+        { p with at_ := p.at_ + 1, reg := S.Ledger.put p.reg .rbp (8 * (Z.yard c).base) } := by
+      refine O.keeping hc (l :: ls) _ (fun k hk => ht ▸ hk) (fun i e he => ?_) e1 ⟨fun h0 => e2.trans (h.stack h0),
+        S.Ledger.put_small h.words, h.own, h.zero, h.stand, h.due, h.sheds⟩ (fun k hk h3 => absurd (ht ▸ hk) h3) ?_
+      · show img.code (p.at_ + 1 + i) = _ ∧ img.ann (p.at_ + 1 + i) = _
+        rw [Nat.add_assoc, Nat.add_comm 1 i]
+        exact o (i + 1) e he
+      · rw [h2, List.length_cons, ← ha]
+        show p.at_ + 1 + _ = _
+        rw [Nat.add_assoc, Nat.add_comm 1]
+    by_cases h0 : c = 0
+    · subst h0
+      exact .of (.movRI (o1.trans (congrArg some
+        (show Z.finds 0 = .movRI .rbp (8 * (Z.yard 0).base) from if_pos rfl))) (S.Ledger.quiet_at o2) key)
+    · refine .of (.movRR (o1.trans (congrArg some (show Z.finds c = .movRR .rbp .rsp from if_neg h0)))
+        (S.Ledger.quiet_at o2) ?_)
+      rw [h.stack h0, ← (O.latched.base c hc l hl).1]
+      exact key
 
 end Gabbro.Core.Lang.M0a.OnS

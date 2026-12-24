@@ -75,18 +75,19 @@ theorem length_prologueAt (i : S.SInstr) (n : Nat) : (prologueAt i n).length = i
 /-- **A start leads to the first line of its context.** -/
 theorem begin_leads {P : Plan I} {M : Nat} (h1 : Stand I p.rip (prologueAt i n))
     (h2 : Stand I (p.rip + (prologueAt i n).length) (P.tree k (p.rip + (prologueAt i n).length)))
-    (ht : Typed P.Is P.Reads .no k) (hf : Fine (Sound I.yard M) (fun _ => True) Regs.zero k) (hc : Closes k)
+    (ht : Typed P.Is P.Reads .no k) {gs : List Nat} (hf : Fine (Sound I.yard M) (fun _ => True) (.begin gs) k)
+        (hc : Closes k)
     (hs : I.base + I.own ≤ I.top ∧ I.top ≤ mapWords) (hm : I.marked = n) (hn : 8 * n < 2 ^ 64)
-    (hb : 8 * I.base < 2 ^ 64) (hi : Finds p i (8 * I.base)) 
+    (hb : 8 * I.base < 2 ^ 64) (hi : Finds p i (8 * I.base))
     (hv : ∀ b, 8 * I.base ≤ b → b < 8 * (I.base + I.own) → p.view b = 0)
     (ho : ∃ s, 8 * I.top ≤ 8 * ownWord + s ∧ (8 * ownWord, s) ∈ p.mapped) :
-    Leads I (Rel P M) (Mid.first k) (.first n) p := by
+    Leads I (Rel P M) (Mid.first k (.begin gs)) (.first n) p := by
   refine first_regs h1 hi fun q a1 a2 a3 a4 a5 a6 => ?_
   have last : ∀ s : Pt, s.rip = p.rip + (prologueAt i n).length → s.view = q.view → s.mapped = q.mapped →
-      (∀ g, g ≠ .rax → s.reg g = q.reg g) → s.reg .rax = 0 → Rel P M (Mid.first k) .no s := fun s b1 b2 b3 b4 b5 => by
+      (∀ g, g ≠ .rax → s.reg g = q.reg g) → s.reg .rax = 0 → Rel P M (Mid.first k (.begin gs)) .no s :=
+      fun s b1 b2 b3 b4 b5 => by
     refine ⟨rfl, rfl, hf, ⟨.no, ⟨⟨?_, ht⟩, hc⟩, trivial⟩, first_holds P hs (fun l e1 e2 => ?_) (fun _ => ?_)
-      ?_ fun g h5 h6
-        => ?_⟩
+      ?_ (fun g h5 h6 => ?_) gs⟩
     · show Stand I s.rip (P.tree k s.rip)
       rw [b1]
       exact h2

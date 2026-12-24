@@ -46,6 +46,9 @@ structure Ring where
 /-- The nodes of the queue, from its front. -/
 def Ring.nodes (g : Ring) : List Nat := g.front :: g.line.map Prod.snd
 
+/-- No thread shares the lock yet, and none ever stood in its queue. -/
+def Ring.Unused (g : Ring) : Prop := g.shared = false ∧ g.line = [] ∧ g.held = false ∧ g.left = none
+
 /-- Thread `k` with its node `m` is the first in the queue. -/
 def Ring.First (g : Ring) (k m : Nat) : Prop := ∃ l, g.line = (k, m) :: l
 
@@ -118,6 +121,16 @@ open Classical in
 noncomputable def handed (own : Nat → Option Nat) (P : Nat → Prop) (o : Option Nat) : Nat → Option Nat :=
   fun b => if P b then o else own b
 
+/-- The byte `b` is one of the locks `Q`: of the tail, of the free node `f l`, or of what the lock keeps. -/
+def OfLocks (W : Sites) (Q : Nat → Prop) (f : Nat → Nat) (b : Nat) : Prop :=
+  ∃ l, Q l ∧ (InWord (W.tail l) b ∨ InWord (f l) b ∨ W.keeps l b)
+
+open Classical in
+/-- The threads share the locks `Q` from now on, and their bytes are nobody's. -/
+noncomputable def Book.opened (B : Book) (W : Sites) (Q : Nat → Prop) (pend : Nat → List Nat) : Book :=
+  ⟨handed B.own (OfLocks W Q fun l => (B.ring l).front) none,
+    fun l => if Q l then { B.ring l with shared := true } else B.ring l, pend, B.live, B.done⟩
+
 /-- How the books go on at the step `n`. -/
 inductive Does (B : Book) (n : Nat) : Book → Prop where
   | rest (pend : Nat → List Nat) : NoLock tr img n → (∀ s, tr[n]? ≠ some (s, SEv.crash)) →
@@ -137,13 +150,11 @@ inductive Does (B : Book) (n : Nat) : Book → Prop where
       LocksAt tr img n k m → (B.ring l).First k m → (∀ b, W.keeps l b → B.own b = some k) → pend k = [] →
       Does B n (B.turn l ⟨true, m, (B.ring l).line.tail, false, some n⟩
         (handed (handed B.own (W.keeps l) none) (InWord (B.ring l).front) (some k)) pend)
-  /-- The only thread shares a lock it has made ready. -/
-  | share {l k : Nat} (pend : Nat → List Nat) : NoLock tr img n → Quits tr n k → (∀ j, B.live j ↔ j = k) →
-      (B.ring l).shared = false → (B.ring l).line = [] → (B.ring l).held = false → (B.ring l).left = none →
-      W.node l (B.ring l).front →
-      (∀ b, InWord (W.tail l) b ∨ InWord (B.ring l).front b ∨ W.keeps l b → B.own b = some k) → pend k = [] →
-      Does B n (B.turn l { B.ring l with shared := true }
-        (handed B.own (fun b => InWord (W.tail l) b ∨ InWord (B.ring l).front b ∨ W.keeps l b) none) pend)
+  /-- The only thread shares the locks `Q` it has made ready. -/
+  | share {k : Nat} (Q : Nat → Prop) (pend : Nat → List Nat) : NoLock tr img n → Quits tr n k →
+      (∀ j, B.live j ↔ j = k) → (∀ l, Q l → (B.ring l).Unused ∧ W.node l (B.ring l).front) →
+      (∀ b, OfLocks W Q (fun l => (B.ring l).front) b → B.own b = some k) → pend k = [] →
+      Does B n (B.opened W Q pend)
   /-- A new thread starts, and the bytes `P` go to it. -/
   | start {k t : Nat} (P : Nat → Prop) (pend : Nat → List Nat) : NoLock tr img n → Quits tr n k → tr.starts n t →
       ¬ B.live t → (∀ b, P b → B.own b = some k) → (∀ b, B.own b ≠ some t) → pend k = [] → pend t = [] →
