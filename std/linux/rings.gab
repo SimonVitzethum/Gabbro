@@ -150,9 +150,10 @@ pub fn Rings.add(self: &mut Rings, file: files.Handle) -> File else Rejected[fil
     return else Rejected(value: file);
 }
 
-/// Gives the file back after the system has taken all operations so far; those on the file go on to their end.
+/// Gives the file back after the system has taken all operations so far; refused, to be tried again, while it has not.
 pub fn Rings.remove(self: &mut Rings, file: File) -> files.Handle else host.Refused uses wait event, ask host.system {
     self.submit(0)?;
+    if self.heads.taken.load(.acquire) != self.asked { return else host.Refused(cause: calls.AGAIN); }
     if self.given[file.place] != file.turn { return else host.Refused(cause: 0); }
     let .some(handle) = self.files[file.place].take() else { return else host.Refused(cause: 0); }
     return handle;
@@ -208,10 +209,13 @@ fn Rings.put(self: &mut Rings, code: Code, file: u32, at: u64, place: usize, cou
     return place;
 }
 
-/// Tells the system of all operations so far with one call, and returns when `least` have ended.
+/// Tells the system of all operations so far with one call, and returns when `least` have ended,
+/// or all if there are fewer.
 pub fn Rings.submit(self: &mut Rings, least: u32) else host.Refused uses wait event, ask host.system {
     let fresh = self.asked -% self.heads.taken.load(.acquire);
-    enter(self.number, fresh, least, 1)?;
+    let mut under_way: u32 = 0;
+    for state in &self.states { if *state == .asked { under_way +|= 1; } }
+    enter(self.number, fresh, least.min(under_way), 1)?;
 }
 
 /// Waits until an operation has ended. The operations go on after `until`; `stop` ends them.

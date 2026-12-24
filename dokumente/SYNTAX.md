@@ -6318,14 +6318,15 @@ pub record Program { pub file: &[]u8; pub on: &[]&[]u8; }
 /// Code that `code.load` accepts (section 18.3): the functions of the interface `of`, filled by the module `file`.
 pub record Module { pub file: &[]u8; pub of: &[]u8; pub on: &[]&[]u8; }
 /// The name by which the texts of this project call it, and where its texts are.
-pub record Dependency { pub name: &[]u8; pub from: &[]u8; }
+pub record Dependency { pub name: &[]u8; pub from: &[]u8; pub flags: &[]&[]u8 = &[]; }
 ```
 
 `library: "report"` in the place of programs names the first module of a library. A library has no program file and so
 no policy: it is checked with the `clause_steps` and `function_steps` of its own project file, and a program that uses
 it spends none of its own steps on it. A `flag` is a `bool`, `target.flag("trace", ...)`, and one that is not in the
 list is refused [`declaration-argument`]; a number that a program chooses is a constant of its program file, so every
-configuration is checked (section 5). A dependency has flags of its own, `false` unless its `from` is followed by them.
+configuration is checked (section 5). The command names those that are true, and the build report holds them; for a
+dependency its `flags` do.
 
 **The lock file.** `gabbro fetch` is the one command that uses the network. It brings the texts of all dependencies,
 those of dependencies too, and writes `project.lock`, one line for each: the SHA-256 of its files with their names, the

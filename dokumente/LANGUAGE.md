@@ -286,5 +286,5 @@ and a cheaper form exists that needs a decision of the writer.
 | recursion with a large measure | a loop |
 | a loop that could not use vectors, with the reason | what the reason names |
 
-A report names its cost, for example `65536 passes of 7 steps, 93 % of close_all`. It is suppressed in the build file
-([BUILD-SYSTEM.md](BUILD-SYSTEM.md)) with a path and a reason; a suppression that no longer applies is reported.
+A report names its cost, for example `65536 passes of 7 steps, 93 % of close_all`. What is built from which texts says the project file
+([SYNTAX.md](SYNTAX.md), section 21.5).
