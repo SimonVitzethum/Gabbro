@@ -59,8 +59,8 @@ structure STouch where
 /-- Every memory access a step makes: an instruction's access, a buffered store of a thread reaching
     memory (atomic where the store was; also after the thread was signalled to stop), what a system call
     reads from and fills into the memory of its thread and the stores the operating system makes
-    with it, and a write or a read of an outside party. S sees each of them. A compare-exchange that fails counts as a read,
-    as over A and B: nobody can tell the word it puts back from the word that was there. -/
+    with it, and a write or a read of an outside party. S sees each of them. A compare-exchange that fails counts as
+    a read, as over A and B: nobody can tell the word it puts back from the word that was there. -/
 noncomputable def STrace.touches (tr : STrace) (img : SImage) (i : Nat) : List STouch :=
   match tr[i]? with
   | some (_, .call k n args _ ps) =>
