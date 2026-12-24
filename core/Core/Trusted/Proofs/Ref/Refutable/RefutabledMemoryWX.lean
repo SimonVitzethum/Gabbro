@@ -30,7 +30,7 @@ theorem memorySafeWX_refutable : ∃ init run, ¬ MemorySafe init run := by
   change some cell = some _ at hcell
   injection hcell with hce
   subst hce
-  have hfalse : cell.exec = false := hwx rfl
+  have hfalse : cell.exec = false := hwx (Or.inl rfl)
   have htrue : cell.exec = true := rfl
   rw [htrue] at hfalse
   cases hfalse
@@ -59,7 +59,7 @@ theorem memorySafeWX_independent :
     change some cell = some _ at hcell
     injection hcell with hce
     subst hce
-    have hfalse : cell.exec = false := hwx rfl
+    have hfalse : cell.exec = false := hwx (Or.inl rfl)
     have htrue : cell.exec = true := rfl
     rw [htrue] at hfalse
     cases hfalse
