@@ -32,7 +32,7 @@ fn show(source: &[]u8) else Failed {
     let mut line = List.create::[u8](1024)?;
     defer line.free();
     write(&tree, root, &mut line)?;
-    files.print_parts(&[.text(line.items()), .text(" = "), .number(value), .text("\n")]);
+    files.print("{line.items()} = {value}\n");
 }
 
 /// A number becomes a node; an operation takes the last two nodes that belong to nothing yet.
@@ -84,7 +84,7 @@ fn write(tree: &arena[Formula], at: item[Formula], line: &mut List[u8]) else Fai
     decreases tree.index(at)
 {
     match tree.get(at)? {
-        .number(value) => { text.append(line, &[.number(*value)])?; }
+        .number(value) => { text.append(line, "{*value}")?; }
         .pair(operation, left, right) => {
             if tree.index(*left) >= tree.index(at) || tree.index(*right) >= tree.index(at) { return else Failed(); }
             line.append("(")?;

@@ -42,6 +42,7 @@ Rust is the largest source of the surface syntax and of the idea that ownership 
 | Zig | `enum(u2) { five = 0, _ }` | `union Length: u2 { five = 0; other(u2); }`, a union like every other whose cases have codes in a layout; no conversion from a number |
 | Rust | `Arc`; a field named like the local that fills it, `Point { x, y }` | `own[common[T], H]` keeps the heap in the type, and one that could come to own itself is refused; `Point(x, y: 2)` |
 | Zig | `errdefer` | `defer else { ... }`, for the values that are still there; a call that fails gives them back under their names |
+| Rust | `{name}` in the text of `format!`, a trait for what a type prints | a text with holes is an array of parts and an ordinary value; no macro, no formatting before the call that writes |
 | Go | `defer`; the length before the element in `[]T` and `[N]T` | `defer x.free();` runs at the end of its block, not of its function |
 | Go | a deadline as a value that every wait below takes, as in its `context` | `until:` and the type `deadline`, a name for a moment that the program cannot read |
 | Swift | `a ..< b`; `.name` for a member of the expected type; arguments with the name of their parameter | the same |

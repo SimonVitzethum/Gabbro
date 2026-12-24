@@ -269,9 +269,8 @@ the refusals and what to do about each.
 
 ### 3.2 Attributes
 
-An attribute controls representation, speed or protection, never a result. The set is closed [`unknown-attribute`]; one
-that cannot be honoured is refused [`attribute-impossible`], and so are `@guard`, `@fresh` and `@error` outside the
-language.
+An attribute controls representation, speed or protection, never a result. The set is closed [`name-unknown`]; one that
+cannot be honoured is refused [`attribute-impossible`], and so are `@guard`, `@fresh` and `@error` outside the language.
 
 | Attribute | Effect |
 |---|---|
@@ -493,8 +492,8 @@ The operator says what happens when a result does not fit; nothing is tested uns
 | `a >> b` | shift; copies the sign of a signed value | one operation |
 | `a & b`, `\|`, `^`, `~a` | bit by bit; `&`, `\|` and `^` also of two `bool`, both computed, where `&&` and `\|\|` skip the second | one operation |
 
-The count of every shift, `<<` and `<<%` too, is decided to lie below the width [`shift-too-far`], since processors do
-not agree on what a larger one does. Both operands of an operator have the same base type [`type-mismatch`]. A
+The count of every shift, `<<` and `<<%` too, is decided to lie below the width [`overflow-possible`], since processors
+do not agree on what a larger one does. Both operands of an operator have the same base type [`type-mismatch`]. A
 comparison in a condition narrows the ranges in the branch: after `if i < xs.len {`, `xs[i]` is accepted. An index that
 nothing proves is refused [`index-unproven`]; write a condition or `xs.get(i)`.
 
@@ -943,7 +942,7 @@ fields of its records and every `of` in the `uses` of `M`. So `Listener.accept` 
 `linux.ready`, has `of ready`, and who calls it `of sockets`. For the order of locks, races and handlers the checker
 counts what stands behind the name, and the report prints it.
 
-Another first word is refused [`unknown-use`]. A function without `wait` never blocks. An interface function with `uses
+Another first word is refused [`name-unknown`]. A function without `wait` never blocks. An interface function with `uses
 of Self` leaves its effects to the implementation: a caller has those of the type at hand in its own `uses`, a generic
 one `of T`. A function parameter that no `uses of F` covers has none.
 
@@ -963,7 +962,7 @@ the arguments of a call are evaluated from left to right, and in an assignment t
 type `never` or in `assert false;` [`return-missing`]. A name that is assigned, borrowed with `&mut` or passed as a
 `&mut self` receiver is declared `mut`, unless it is itself a `&mut` borrow [`assign-immutable`]. A parameter given by
 value may be so too, `fn f(mut n: u32) { ... }`; it concerns the body alone and is refused where there is none
-[`body-missing`].
+[`syntax-error`].
 
 ### 7.2 The clause language
 
@@ -1420,7 +1419,7 @@ fn use_it() -> u32 else StoreError {
 - An `else` behind a statement belongs to the whole expression before it, in an assignment to that on the right side,
   whose last operation is what fails: a call, `a +? b`, a `lend`. So `sum += f() else 0;` adds 0 where `f` fails. A part
   inside that can fail has a `?` or its own `else` in parentheses, `x = a + (f() else 0);`, else it is refused
-  [`failure-unhandled`]; so is `a + f() else 0`, and a `?` or an `else` where nothing fails [`statement-unreached`].
+  [`failure-unhandled`]; so is `a + f() else 0`, and a `?` or an `else` where nothing fails [`value-unused`].
 - `f() else e { ... }` runs the block with the error in `e`. The name may be omitted. A block after `let x =` does not
   reach its end [`handler-falls-through`]; after a plain call it may. `return else e;` fails.
 
@@ -1476,9 +1475,9 @@ with named parts, in their order, and a name that belongs to another part is ref
 function returns with `return left: a, right: b;`. `_` drops a plain value, never a linear one [`value-leaked`]. A call
 without an effect (section 7.1) whose result, not `unit`, is not used is refused, and so is any other expression alone,
 such as `x == 3;` [`value-unused`]. One with the result `unit` is a hint, `cpu.relax();`, that may be dropped. So is a
-statement that no way reaches [`statement-unreached`]. `x op= e` means `x = x op e` with `x` evaluated once, and its
-`else` belongs to `e`. The left side, and what `&mut` borrows, is a place: a variable, a part of one or the end of a
-reference [`not-a-place`].
+statement that no way reaches [`value-unused`]. `x op= e` means `x = x op e` with `x` evaluated once, and its `else`
+belongs to `e`. The left side, and what `&mut` borrows, is a place: a variable, a part of one or the end of a reference
+[`not-a-place`].
 
 ### 9.2 Scopes: `with`
 
@@ -2093,7 +2092,7 @@ the first `persist` above, `committed` could count an entry not kept. A word is 
 After a crash every `on start` entry begins again and reads the durable contents under the invariant. At the first start
 the region is zero, which satisfies the invariant or is refused [`crash-unsafe`]. The contents are a layout, so a
 program compiled again finds every field where the old one wrote it [`outside-type`]. A region is guarded like a
-`locked` value; it is never lent, shared or mapped for another party [`durable-shared`]. A file or block device is not
+`locked` value; it is never lent, shared or mapped for another party [`memory-kind`]. A file or block device is not
 durable memory but a party: after a crash the program learns by reading what is there; nothing says that a write whose
 answer came was kept, unless a later flush was answered, nor that a sector is whole.
 [storage/log.gab](../examples/language/storage/log.gab) is built on that.
@@ -2778,7 +2777,7 @@ An outside party answers anything, at any time or never, changes shared memory w
    where a `&T` is expected, is refused [`shared-access`]. A plain store to it is allowed and orders nothing: a program
    sees it after an `.acquire` load of what a later `.release` store wrote, a device as section 17.2 says.
 
-Durable memory, keys and secrets above the party's level stay inside [`durable-shared`], [`flow-forbidden`].
+Durable memory, keys and secrets above the party's level stay inside [`memory-kind`], [`flow-forbidden`].
 
 ```gabbro
 // gabbro/shared.gab
@@ -3748,21 +3747,27 @@ pub fn store_at[T: number, N: usize](xs: &mut []T, index: vec[u32, N], value: ve
 A `&mut` slice gives chunks that can be stored to. `bits_of[N]` is the unsigned type of at least `N` bits, `u8` to
 `u128`. A `lane_pattern` is a constant `[N]usize` with numbers below `2 * N`, `const EVEN: [4]usize = [0, 2, 4, 6];`.
 
-**`std.text`.** Text is a row of bytes, by convention UTF-8. There is no format string: a line is a list of parts, each
-of which says what it is, and one call writes them all or, where the memory does not suffice, nothing. So it fails in
-one place, and `write` needs no heap:
+**`std.text`.** Text is a row of bytes, by convention UTF-8. A line is a list of parts, each of which says what it is,
+and one call writes them all or, where the memory does not suffice, nothing. So it fails in one place, and `write` needs
+no heap. A text with holes is that list: `{e}` stands for `e.part()`, where `e` is an expression without a `STRING` in
+it. What a type prints is its implementation of `Printed`, found when the program is translated; a `secret` has none, so
+no secret gets into a line. No number is turned into text before the call that writes it, and nothing is kept behind the
+caller's back:
 
 ```gabbro
 // std/text.gab
 /// A part of a line. A number has decimal digits, `.hexadecimal` all 16 of them.
-pub union Part { text(&[]u8); number(u64); signed(i64); hexadecimal(u64); }
+pub union Part { text(&[]u8); number(u64); signed(i64); hexadecimal(u64); spaces(usize); }
+
+/// Implemented for every integer type of at most 64 bits, `&[]u8` and `Part`.
+pub interface Printed { fn part(self: &Self) -> Part from self costs 16; }
 ```
 
 ```gabbro
-use std.text, std.text.Part;
+use std.text;
 
 fn state_of(target: &mut []u8, name: &[]u8, done: u64) -> &[]u8 from target else Outside {
-    return text.write(target, &[.text(name), .text(": "), .number(done), .text(" blocks\n")])?;
+    return text.write(target, "{name}: {done} blocks\n")?;
 }
 ```
 
@@ -3780,6 +3785,7 @@ fn state_of(target: &mut []u8, name: &[]u8, done: u64) -> &[]u8 from target else
 | `hash(bytes: &[]u8, seed: u64) -> u64` | SipHash-2-4 with `seed` as both halves of the key | 2400 + 64 * bytes.len |
 | `read_integer[I: integer](bytes: &[]u8) -> I else Malformed` | the decimal number that all of `bytes` write | 200 * bytes.len |
 | `read_float[F: floating](bytes: &[]u8) -> F else Malformed` | the same for a decimal fraction, `1.5`, `-2`, `1.0e300`, rounded to nearest, and for `inf`, `-inf`, `nan` | unbounded |
+| `hexadecimal(value: u64) -> Part from text`, `spaces(count: usize) -> Part from text` | the part of this kind, for a hole: `{text.hexadecimal(x)}`, `{text.spaces(8 -\| name.len)}` | 16 |
 | `size(parts: &[]Part) -> usize` | the bytes that the parts take | 700 * parts.len |
 | `append(target: &mut list.List[u8], parts: &[]Part) else OutOfMemory uses allocate` | all parts behind what `target` holds | 5000 + 1000 * parts.len + 32 * (target.len + size(parts)) |
 | `write(target: &mut []u8, parts: &[]Part) -> &[]u8 from target else Outside` | the parts from the start of `target` on; the result is what was written | 1000 * parts.len + 32 * target.len |
@@ -3849,8 +3855,7 @@ pub fn Writer.finish(self: Writer) else FileError;
 pub fn Writer.discard(self: Writer);  // What waits in the buffer is lost: the way out after a failure
 /// A message for whoever runs the program, at once, to the standard output or to that for errors. What the system does
 /// not take is lost. Output that counts goes to `Writer.output()`.
-pub fn print(bytes: &[]u8);  // also: print_error
-pub fn print_parts(parts: &[]text.Part);  // also: print_error_parts
+pub fn print(parts: &[]text.Part);  // also: print_error
 pub fn remove(name: &[]u8) else FileError;  // also: create_folder, remove_folder
 pub fn rename(old: &[]u8, new: &[]u8) else FileError;  // `new` replaces a file of that name in one step
 /// The names in a folder, each with a zero behind it.
@@ -3980,7 +3985,7 @@ A kernel begins small. This one is whole: it prints a line and halts, and if som
 
 ```gabbro
 // kernel/hello.gab, whole
-use kernel.board.Board, std.text, std.text.Part;
+use kernel.board.Board, std.text;
 
 declare board: platform[Board];
 declare hello: executable(format: .platform, entry: first);
@@ -3993,8 +3998,7 @@ fn first() -> never on arrival(.kernel, stack: 16384) {
 /// No lock and no memory: the code that failed may hold the one and have used up the other.
 fn broken(x: &cpu.fault) -> never on exception(.fatal, stack: 8192) {
     let mut line: [32]u8 = [0; 32];
-    let parts: [3]Part = [.text("broken at "), .hexadecimal(x.position()), .text("\n")];
-    let message = text.write(&mut line, &parts) else { cpu.stop(); }
+    let message = text.write(&mut line, "broken at {text.hexadecimal(x.position())}\n") else { cpu.stop(); }
     board.console.write(message);
     cpu.stop();
 }
@@ -6019,7 +6023,7 @@ documents the declaration after it. Comments are not part of the syntax tree; th
 | `IDENT` | a letter, then letters, digits and `_`; no reserved word | `head`, `Queue`, `u32` |
 | `INT` | decimal digits, the first not 0 where there are more, `0x` and hexadecimal or `0b` and binary ones; `_` between digits | `1_000`, `0xFF`, `0b1010` |
 | `FLOAT` | digits, `.`, digits; then or not `e`, a sign or none, digits | `1.0`, `2.5e-3`, `1.0e5` |
-| `STRING` | characters between `"`, on one line; escapes `\n \t \r \0 \\ \" \' \xHH`; its type is `&[]u8` | `"ok\n"` |
+| `STRING` | characters between `"`, on one line; escapes `\n \t \r \0 \\ \" \' \xHH`; its type is `&[]u8`; `{e}` is a hole and `{{`, `}}` are braces (section 14.2) | `"ok\n"`, `"{name}: {count}\n"` |
 | `CHAR` | one ASCII character other than `'` and `\`, or one escape, between `'`; its type is `u8` | `'a'` |
 
 A number has no suffix; its type comes from where it is used. A `-` before one is an operator and takes all that follows
@@ -6161,7 +6165,7 @@ loop_clause     = "bounded" expr | "invariant" clause | "decreases" clause ;
 
 **One semicolon rule.** A statement or declaration ends with `;` unless its last token is `}`. Lists have no comma after
 the last element, so every program has one canonical text. A function without a body stands only in an interface and in
-the signatures of the language [`body-missing`]. Other text is refused with the tokens that could have followed
+the signatures of the language [`syntax-error`]. Other text is refused with the tokens that could have followed
 [`syntax-error`].
 
 ### 22.5 Determinism
@@ -6230,6 +6234,7 @@ stays.
 9. `&lent[T, Y, .read_write]` as `&lent[T, Y, .read]`. A dispatch takes the wider right also when the loan is moved.
 10. `&cpu.quiet` as `&cpu.steady`, and `&mut cpu.paused` as `&mut cpu.quiet` or as either of these (section 16.4).
 11. `T` as `graphics.smooth[T]` and `graphics.flat[T]`, and back (section 20).
+12. A `STRING` without a hole as `&[]P`, for a union `P` with a case `text(&[]u8)`: its one part (section 14.2).
 12. A number of type `T` as `vec[T, N]` or `matrix.tile[T, R, C]`: that number in every lane.
 13. A loan as what it lets the program do (section 10.5): `&lent[T, Y, r]` as `&T` for `.read`, `.watched` and
     `.execute`; `&mut lent[T, Y, .watched]` as `&mut T`; for `.shared` as `&shared.exposed[T]`, with `&mut` as `&mut`.
@@ -6552,6 +6557,7 @@ expansion rests, and its section names them.
 | `for ... on lanes` | the same `for`; for a sum of floats in `lanes(N)` an array of `N` parts, `parts[(i - a) % N] += e;`, and a loop that puts them together at the end of a block |
 | a task | a union of its states, one per wait, and a function that advances it |
 | `dyn I` | a record of a borrow and a borrow of the function table |
+| `"a {e} b"` | `&[.text("a "), e.part(), .text(" b")]`; text of length 0 is left out |
 | `lend x to y for r` | `y.accept(x, r)`, a function of the holder's module over sections 16.2, 17.2 |
 
 ## 23. Core image
@@ -7069,9 +7075,8 @@ for the board above, or a `lend` to a device that no unit stands before.
 <!-- refusals -->
 | Name | Refused | Usual repair |
 |---|---|---|
-| `syntax-error` | text that the grammar does not produce; the report lists the tokens that could follow | write one of the tokens listed; often a `;` is missing before |
-| `body-missing` | a function without a body or constant without a value outside an interface or the language; `mut` on a parameter where no body can change it | write the body or value; a declaration without one stands only in an interface |
-| `name-unknown` | a name that nothing in scope has; the report gives the nearest names | `use` the module, or one of the names given |
+| `syntax-error` | text that the grammar does not produce, or a function without its body; the report lists the tokens that could follow | write one of the tokens listed; often a `;` is missing before |
+| `name-unknown` | a name that nothing in scope has, an attribute that section 3.2 or an item of `uses` that section 7.1 does not list; the report gives the nearest names | `use` the module, or one of the names given |
 | `access-private` | a private declaration or field used in another module | a `pub` function of that module, or `pub` at the field |
 | `name-twice` | two declarations, or a field and a method, with one name; two entities of a party whose full names have one hash (12.3); in stage M0.0a a name of a standard declaration | another name for the inner one, or for one of the two |
 | `declaration-cycle` | modules, constants or type names that need each other in a circle, a type that is a part of itself; the report prints the way round | a third module for what both need; `own[T]`, `handle[P]` or `item[T]` in the place of `T` |
@@ -7083,21 +7088,19 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `argument-mismatch` | an argument that is missing, surplus, repeated or wrongly named | name the arguments as the header does |
 | `return-missing` | a function with a result whose end can be reached | a `return` on each way, or `assert false;` where none arrives |
 | `assign-immutable` | a change of a name or place that is not `mut` | `let mut`, or `&mut` in the header |
-| `unknown-attribute` | an attribute that does not exist | one of section 3.2 |
 | `attribute-impossible` | an attribute that the compiler cannot honour here | remove it, or do as the report says |
 | `not-constant` | a run-time value or a `static` where section 5 asks for a constant, such as `[n]u8` or `when n > 4`; a vector of native length in a record, array, layout or static | `if`; memory of a run-time size from `memory.allocate_slice`; a `requires` in place of a range in a type; a fixed length, `vec[T, 16]` |
 | `capability-missing` | use of an ability that the target or the enclosing condition does not provide, such as a `lend` that would have to copy, or rights that its translation cannot express | `needs c;`, or the code under `when target.has(c)` with an `else` |
 | `role-unfilled` | a role of an interface that the platform description leaves out, fills twice or fills with another type; a party that is sent to or asked and has no carrier | fill the role in the `implement` of the description; `declare c: driver[carrier.Carrier[p]](...)` |
 | `platform-fact-outside` | an address, port or line number outside a platform description | a role in the interface of the board, the number in its description |
 | `not-in-model` | a form whose core extension does not exist | the form named in the report, until the extension exists |
-| `overflow-possible` | `+ - * << as` whose result may not fit; the report gives operand values | a range in the type, a `requires`, a test before, or `+%`, `+\|`, `+?` |
+| `overflow-possible` | `+ - * << as` whose result may not fit, or a shift by the width or more; the report gives operand values | a range in the type, a `requires`, a test before, or `+%`, `+\|`, `+?` |
 | `division-by-zero` | a divisor that may be zero, or a quotient that does not fit | test the divisor, or `n: u32 in 1 ..= m` |
-| `shift-too-far` | a shift count that may reach the width | a count of a type with a range, `u32 in 0 ..< 32` |
 | `index-unproven` | an index that may lie outside; the report gives index and length | test it, `for i in 0 ..< xs.len`, or `xs.get(i)` |
 | `length-mismatch` | a copy between parts whose lengths may differ, or another length behind a `&mut` at a return | `requires a.len == b.len`, or copy a part |
 | `read-before-write` | a place read before it was written | write it on every way before |
 | `large-copy` | an implicit copy of more than 64 bytes | a borrow, or `.copy()` |
-| `value-unused` | a call without effects whose result is not used, an expression that stands as a statement, `-> unit` in a header, a declared entity that nothing uses | use it, `let _ =`, or remove it |
+| `value-unused` | a call without effects whose result is not used, a statement that no way reaches, an expression that stands as a statement, `-> unit` in a header, a declared entity that nothing uses | use it, `let _ =`, or remove it |
 | `match-inexact` | a `match` that omits a case, or has one twice, or a `_` for which nothing is left | each case once, or `_` for the rest |
 | `case-code` | a union with codes whose cases have none, the same one or one that does not fit; one without codes in a layout | a type behind the name, `union Kind: u8 { ... }`, and a code for each case |
 | `field-misplaced` | two fields that share bits, or one beyond the size of its layout | other places, a larger `@size`, or `@bank` for registers chosen by a mode |
@@ -7114,7 +7117,6 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `requires-unproven` | a call whose `requires` may be false | test before the call, or pass the condition on as an own `requires` |
 | `ensures-unproven` | a return at which `ensures` may be false, or a body that may take more than its `costs` | an `assert` or `invariant` that shows it, or a larger bound |
 | `assert-unproven` | an `assert` or a `check` that is false for some values | an `if` where the data may be so; else an `assert` or `invariant` before it |
-| `unknown-use` | an item of `uses` with an unknown first word | one of the words of section 7.1 |
 | `out-unwritten` | an `&out` parameter that is not written completely | write all of it, or `ensures written(x) == n` |
 | `borrow-conflict` | a use of a place that is borrowed exclusively, or a change of one that is borrowed | end the first borrow before: use it earlier, name disjoint parts, or copy the value out |
 | `source-missing` | a signature whose result borrows, or whose `&mut` parameter takes up a borrow, without a source; one whose result is `&mut` from a `&` argument that gives no exclusive right | `from a` at the result or the parameter, or a `&mut` parameter |
@@ -7131,7 +7133,6 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `stack-too-small` | an entry whose stack need exceeds its stack; a recursion whose measure has no limit; with `stack: 0` a recursion or a call through a value | no `stack:`, a larger one, `x.free_all()`, or a loop instead of the recursion |
 | `failure-unhandled` | a call that can fail without `else` or `?`, also as a part of a larger expression with an `else`; a bounded loop whose bound may be used up, without `else`; an `else` that nothing can reach | `?`, or an `else`; none where nothing fails |
 | `handler-falls-through` | a handler after `let` or an assignment, or the block of a `check`, that reaches its end | `return`, `break`, `continue`, or `else v` |
-| `statement-unreached` | a statement that no way reaches, after `return`, `break`, `continue` or a call that never returns | remove it, or the exit before it |
 | `exit-impossible` | a `defer` block that leaves itself by `return`, `?`, `break` or `continue`; a pass of a loop `on` a pool that leaves the loop | a value that is set there and tested behind the block, for a pass a fold, `found \|= true;` |
 | `loop-without-progress` | an endless loop with a pass that neither waits, asks nor synchronises | a wait with a deadline in each pass, or a bound |
 | `passes-conflict` | two passes or lanes that may touch one place, one of them writing; the report gives both. A fold by a function whose values have two types | write only at the index of the pass, or fold (9.4); else section 19.8 |
@@ -7151,7 +7152,6 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `approximate-result` | an operation whose result may differ between runs or targets in a deterministic program; a fold `on` a pool whose order counts, such as a sum of floats, without a stated one | the exact function, or no `deterministic`; `on p, lanes(16)` |
 | `deadline-missing` | a wait for the outside without deadline where one is needed | `until: t` |
 | `shared-access` | a plain read of memory that another party can write, also by a function that takes it as `&T` | copy it first, `shared.copy_in`, and test the copy |
-| `durable-shared` | durable memory given to a device, guest or party | copy it into pages |
 | `answer-stale` | a decision on an answer that is not the last one taken for its question | decide on the last answer |
 | `key-misuse` | bytes for a key that were public before, a key used for another purpose, or tags made and verified in one context that is not declared for both sides | `generate`; a key of that purpose, derived for it; two contexts, or `both_sides: true` |
 | `policy-missing` | what the program file has to say and does not: the faults for `protected`, a channel of section 13.1 that a target leaves open while the program has a label | the line that the report gives, `policy(faults: .single_bit)` or `policy(open_channel: ...)` |
@@ -7290,7 +7290,7 @@ the body. If a condition is one comparison, its opposite holds in the `else` bra
 and after a loop, with the facts about the results in it, as if it were computed at that place. After an `if` whose
 branches both reach the end a fact holds if it follows in both; if one ends, the facts of the other hold. A block *ends*
 if its last statement is `return`, or an `if` whose two blocks end; a statement after such a one in the same block is
-refused [`statement-unreached`].
+refused [`value-unused`].
 
 **Loops.** The invariants are decided one after another before the loop, each then being a fact [`invariant-broken`].
 Then all variables of outside that the body assigns, however deep, are dropped, and the invariants are added one after
@@ -7343,10 +7343,10 @@ hold, as in the source; nothing divides by zero in a comparison that is not reac
 The right side of `=` is exactly one of these forms; a read inside a larger number is [`not-in-model`], and so is
 another type after `:` and another number of arguments; but `usize` for a loaded word or an answer is [`type-mismatch`].
 A known name of another kind before `.` is [`type-mismatch`]. The block of an `else` after `let` ends
-[`handler-falls-through`]; the forms with `else {..}` have one [`failure-unhandled`], the others none
-[`statement-unreached`]. An array or answer that a block made does not live at its end [`value-leaked`]. The last line
-of the text is always a `stop`, also where the body of the entry ends in a `return` and has its own; if the body does
-not end, nothing lives there [`value-leaked`].
+[`handler-falls-through`]; the forms with `else {..}` have one [`failure-unhandled`], the others none [`value-unused`].
+An array or answer that a block made does not live at its end [`value-leaked`]. The last line of the text is always a
+`stop`, also where the body of the entry ends in a `return` and has its own; if the body does not end, nothing lives
+there [`value-leaked`].
 
 - **Poll:** `n = INT`, `h = 0`, `g = 1`, `while g {`, `take m p`, `msgPresent h m`, `n = (n - 1)`, `g = ((h = 0) & (0
   < n))`, `}`, `f = (h = 0)`, `if f {`, block, `}`, `msgPayload x m`. It looks at most `INT` times, never again after
@@ -7428,7 +7428,7 @@ In these examples `log` is a channel, `second` a question, `n` a word from outsi
 | kind of a name | `log.send(1);` | `let a = log.ask(1);` [`type-mismatch`] |
 | name of `core` | `let bound = n;` | `let level = n;` [`name-twice`] |
 | place of an allocation | `if n > 8 { let ys = memory.allocate_slice::[u64](1) else { xs.free(); return; } ys.free(); }` | `while i < 8 decreases 8 - i { let ys = memory.allocate_slice::[u64](1) else { xs.free(); return; } ys.free(); i = i + 1; }` [`not-in-model`] |
-| end | `if n > 8 { i = 1; }` | `if n > 8 { xs.free(); return; i = 1; }` [`statement-unreached`] |
+| end | `if n > 8 { i = 1; }` | `if n > 8 { xs.free(); return; i = 1; }` [`value-unused`] |
 | ways | `let mut a: u64 = 8; while i < a decreases a - i { if n > a { i = i + 1; } else { a = a - 1; } }` | `let mut a: u64 = 8; while i < a decreases a - i { if n > a { i = i + 1; } else { a = i; i = 0; } }` [`no-measure`] |
 <!-- end -->
 
