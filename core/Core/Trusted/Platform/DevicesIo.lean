@@ -26,9 +26,9 @@ def dmaProgram : List Instr :=
     .pick 0 0,
     .pick 1 1,
     .pick 2 5,
-    .load 7 0 1 .acq 0 1,
+    .load 7 0 1 .afterDevice 0 1,
     .branch 7 6,
-    .load 3 0 0 .acq 0 1,
+    .load 3 0 0 .afterDevice 0 1,
     .const 2 0,
     .arith .lt 4 2 3,
     .branch 4 13,
@@ -37,7 +37,7 @@ def dmaProgram : List Instr :=
     .store 2 2 6 .rlx 0 1 none,
     .arith .add 2 2 1,
     .jump 10,
-    .store 0 1 1 .rel 0 1 none,
+    .store 0 1 1 .beforeDevice 0 1 none,
     .jump 6 ]
 
 /-- A serial device (16550- or PL011-like), full duplex: words `0` the byte to send, `1` the send flag, `2` the
@@ -48,7 +48,7 @@ def dmaProgram : List Instr :=
 def uartProgram (qbase stride : Nat) : List Instr :=
   [ .const 0 0, .const 1 1, .const 2 2, .const 3 3, .const 7 qbase, .const 8 stride, .const 14 0,
     .pick 0 0,
-    .load 4 0 1 .acq 0 1,
+    .load 4 0 1 .afterDevice 0 1,
     .branch 4 25,
     .branch 14 13,
     .ask 7,
@@ -58,16 +58,16 @@ def uartProgram (qbase stride : Nat) : List Instr :=
     .branch 13 17,
     .jump 8,
     .const 14 0,
-    .load 9 0 3 .acq 0 1,
+    .load 9 0 3 .afterDevice 0 1,
     .branch 9 23,
     .msgPayload 5 0,
     .store 0 2 5 .rlx 0 1 none,
-    .store 0 3 1 .rel 0 1 none,
+    .store 0 3 1 .beforeDevice 0 1 none,
     .arith .add 7 7 8,
     .jump 8,
     .load 6 0 0 .rlx 0 1,
     .send 0 6 0 0 false none,
-    .store 0 1 0 .rel 0 1 none,
+    .store 0 1 0 .beforeDevice 0 1 none,
     .jump 8 ]
 
 /-- A network card, full duplex: word `0` of its cell the tail (frames received, written by the card), `1` the
@@ -79,7 +79,7 @@ def uartProgram (qbase stride : Nat) : List Instr :=
 def nicProgram (qbase stride size : Nat) : List Instr :=
   [ .const 0 0, .const 1 1, .const 2 2, .const 15 3, .const 7 qbase, .const 8 stride, .const 14 0, .const 16 0,
     .pick 0 0, .pick 1 1, .pick 2 2,
-    .load 3 0 1 .acq 0 1,
+    .load 3 0 1 .afterDevice 0 1,
     .branch 3 35,
     .branch 14 16,
     .ask 7,
@@ -91,7 +91,7 @@ def nicProgram (qbase stride size : Nat) : List Instr :=
     .const 14 0,
     .msgPayload 5 0,
     .load 4 0 0 .rlx 0 1,
-    .load 11 0 15 .acq 0 1,
+    .load 11 0 15 .afterDevice 0 1,
     .arith .sub 12 4 11,
     .const 9 size,
     .arith .lt 10 12 9,
@@ -100,13 +100,13 @@ def nicProgram (qbase stride size : Nat) : List Instr :=
     .arith .mod 12 4 9,
     .store 1 12 5 .rlx 0 1 none,
     .arith .add 4 4 1,
-    .store 0 0 4 .rel 0 1 none,
+    .store 0 0 4 .beforeDevice 0 1 none,
     .arith .add 7 7 8,
     .jump 11,
     .load 6 2 0 .rlx 0 1,
     .send 16 6 0 0 false none,
     .arith .add 16 16 8,
-    .store 0 1 0 .rel 0 1 none,
+    .store 0 1 0 .beforeDevice 0 1 none,
     .jump 11 ]
 
 /-- A block device with a submission queue (NVMe-like) that completes out of order: a ring of `size` entries of
@@ -134,7 +134,7 @@ def blockProgram (qbase stride size : Nat) : List Instr :=
     .jump 14,
     .msgPayload 4 0,
     .arith .add 17 17 20,
-    .load 3 0 0 .acq 0 1,
+    .load 3 0 0 .afterDevice 0 1,
     .arith .lt 5 4 3,
     .branch 5 24,
     .jump 13,
@@ -142,7 +142,7 @@ def blockProgram (qbase stride size : Nat) : List Instr :=
     .arith .mul 6 14 16,
     .arith .add 6 6 2,
     .arith .add 10 6 2,
-    .load 18 0 10 .acq 0 1,
+    .load 18 0 10 .afterDevice 0 1,
     .branch 18 13,
     .load 9 0 6 .rlx 0 1,
     .arith .add 10 6 1,
@@ -171,7 +171,7 @@ def blockProgram (qbase stride size : Nat) : List Instr :=
     .arith .eq 22 22 0,
     .arith .sub 22 2 22,
     .arith .add 10 6 2,
-    .store 0 10 22 .rel 0 1 none,
+    .store 0 10 22 .beforeDevice 0 1 none,
     .jump 13 ]
 
 end Gabbro.Core.LibAB

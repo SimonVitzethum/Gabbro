@@ -22,12 +22,21 @@ variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 /-- A plain read of a code run returns the current word. -/
 theorem read_value {decl : Decl} {hw : Hw} {s : State} {c : Ctx} {via : Cap} {ev : Event} {a : Option Msg}
     {d : Nat} (ho : Origin decl hw s (.access c via ev a d)) (hk : ev.kind = .read)
-    (hcoh : hw.dmaCoherent = true) : ev.value = s.word ev.loc := by
+    (hcoh : hw.dmaCoherent = true) : ev.value = ev.part.keep (s.word ev.loc) := by
   rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨hTk, _⟩
   · exact hp hk
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hval⟩ := ho
+  · obtain ⟨_, _, _, _, _, _, _, _, hp, _, _, _, _, hval⟩ := ho
+    rw [hp]
     exact (hval hk).1 hcoh
   · cases hTk
+
+/-- An event that writes a byte the part covers does so in the events read. -/
+theorem _root_.Gabbro.Core.Axiomatic.Execution.Meets.inEvents {x : Execution} {u : Nat} {p : Bytes} {o : Option Ev}
+    (h : x.Meets u p) (he : x.event u = o) : meetsIn p o = true := by
+  match o, he with
+  | some (.access _ _ _ _), he => exact h _ _ _ _ he
+  | none, _ => rfl
+  | some e, _ => cases e <;> first | rfl | exact h _ _ _ _ ‹_›
 
 theorem after_durRegion (s : State) (run : Run)
     (hr : ∀ snap : Snap, .restore snap ∉ run) : (s.after run).durRegion = s.durRegion := by

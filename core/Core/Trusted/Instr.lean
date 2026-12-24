@@ -43,14 +43,54 @@ def ArithOp.eval : ArithOp → Nat → Nat → Nat
   | .land, a, b => Nat.land a b
   | .lor, a, b => Nat.lor a b
 
-/-- One instruction. `kind` of an allocation is `0` data, `1` key, `2` nonce. An access addresses the word at the
-handle's base plus the offset register. `auth` and `algo` name registers that hold a question: the instruction itself
-takes the newest answer to it as its authority, so an authority is used where it is read and never kept for a later
-decision. An answer taken into a message register (`take`) and its payload read into a number register (`msgPayload`)
-are a checked copy, carrying the answer's label; every effect that depends on it, through data or control, must depend
-on the answer its receiving context took last for that question, by that origin (context, epoch and receipt index on A,
-the receive event on B) (`AnswersCurrent`), so no decision rests on a stale copy; a nonce and a wrap destination are
-handle-named. -/
+/-- How much an access covers: `words` is the width of the slot it names (the type tag of the layout), `part` the bytes
+    of the slot's word, if not all: the register that holds the first byte and the number of bytes. -/
+structure Width where
+  words : Nat
+  part : Option (Reg × Nat) := none
+  deriving DecidableEq
+
+instance (n : Nat) : OfNat Width n := ⟨{ words := n }⟩
+
+/-- The bytes an access of width `w` covers with the registers `reg`. -/
+def Width.bytes (w : Width) (reg : Reg → Nat) : Bytes :=
+  match w.part with
+  | none => {}
+  | some (r, n) => ⟨reg r, n⟩
+
+/-- The registers the position of an access rests on: the offset and the first byte. -/
+def Width.regs (w : Width) (off : Reg) : List Reg := off :: (w.part.map Prod.fst).toList
+
+/-- The label of the position of an access, from the labels of its registers. -/
+def Width.label (w : Width) (lab : Reg → Nat) (off : Reg) : Nat :=
+  match w.part with
+  | none => lab off
+  | some (r, _) => joinLabel (lab off) (lab r)
+
+/-- The width fits the machine word, and a part has a length hardware accesses at once. -/
+def Width.Bounded (w : Width) : Prop :=
+  w.words < 2 ^ 64 ∧ ∀ r n, w.part = some (r, n) → r < 2 ^ 64 ∧ (n = 1 ∨ n = 2 ∨ n = 4 ∨ n = 8)
+
+/-- What a page allocation is for: its purpose, and whether its cell is device memory (`device`), the registers of a
+    device, or normal memory. -/
+structure PageUse where
+  purpose : Nat
+  device : Bool := false
+  deriving DecidableEq
+
+instance (n : Nat) : OfNat PageUse n := ⟨{ purpose := n }⟩
+
+/-- The number of the kind of the cell. -/
+def PageUse.kind (u : PageUse) : Nat := if u.device then 3 else 0
+
+/-- One instruction. `kind` of an allocation is `0` data, `1` key, `2` nonce, `3` device memory. An access addresses the
+word at the handle's base plus the offset register, and there the bytes its width names. `auth` and `algo` name
+registers that hold a question: the instruction itself takes the newest answer to it as its authority, so an authority
+is used where it is read and never kept for a later decision. An answer taken into a message register (`take`) and its
+payload read into a number register (`msgPayload`) are a checked copy, carrying the answer's label; every effect that
+depends on it, through data or control, must depend on the answer its receiving context took last for that question, by
+that origin (context, epoch and receipt index on A, the receive event on B) (`AnswersCurrent`), so no decision rests on
+a stale copy; a nonce and a wrap destination are handle-named. -/
 inductive Instr where
   | const (r : Reg) (n : Nat)
   | arith (o : ArithOp) (r a b : Reg)
@@ -62,10 +102,10 @@ inductive Instr where
       may use it (`lineReads`); programs allocate with `allocS` or `allocP`. -/
   | alloc (k size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool)
   | free (k : Reg)
-  | load (r k off : Reg) (order : Order) (ty width : Nat)
-  | store (k off v : Reg) (order : Order) (ty width : Nat) (auth : Option Reg)
+  | load (r k off : Reg) (order : Order) (ty : Nat) (width : Width)
+  | store (k off v : Reg) (order : Order) (ty : Nat) (width : Width) (auth : Option Reg)
   /-- Read the word into `r` and write `v` in one access. -/
-  | swap (r k off v : Reg) (order : Order) (ty width : Nat)
+  | swap (r k off v : Reg) (order : Order) (ty : Nat) (width : Width)
   | fence (order : Order)
   | send (qid payload : Reg) (label channel : Nat) (released : Bool) (auth : Option Reg)
   | ask (qid : Reg)
@@ -129,12 +169,12 @@ inductive Instr where
     failure (the provider refuses; always when no base admits the allocation) `st`
       holds `0` and `k` the empty handle. -/
   | allocS (k st size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool)
-    /-- Allocate a data cell of `pages` whole pages: its size is `pages` times the page size of the hardware, which the
+    /-- Allocate a cell of `pages` whole pages: its size is `pages` times the page size of the hardware, which the
     program does not know, and its base is page aligned. A cell an outside party may reach (a device, a DMA buffer) is
     allocated this way. On success register `st` holds `1` and the handle register `k` the handle, on failure (the
     provider refuses; always when `pages` is zero or no base admits the allocation) `st` holds `0` and `k` the empty
-    handle. The cell is plain data: kind `data`, raw layout, not executable. -/
-  | allocP (k st pages : Reg) (label purpose : Nat)
+    handle. The cell is plain data or, where `use` says so, device memory: raw layout, not executable. -/
+  | allocP (k st pages : Reg) (label : Nat) (use : PageUse)
 
 /-- The addresses elaboration may go on to after instruction `i` at address `pc`: a jump or branch
     target, the fall-through after a branch, and nothing after a `stop`. -/
@@ -150,7 +190,7 @@ structure Code where
   entry : Ctx → Nat
 
 /-- Every immediate of the instruction and every register index it names fits the machine word it runs on: constants,
-labels, kinds (only the three), purposes, channels, domains, locks, marks, type and width tags and register indices
+labels, kinds (only the four), purposes, channels, domains, locks, marks, type and width tags and register indices
 below `2 ^ 64`, and allocation layouts outputting only such tags. Jump and branch targets are bounded separately (by the
 device base, in the goal). -/
 def Instr.Bounded : Instr → Prop := fun ins => match ins with
@@ -158,15 +198,15 @@ def Instr.Bounded : Instr → Prop := fun ins => match ins with
   | .arith _ r a b => r < 2 ^ 64 ∧ a < 2 ^ 64 ∧ b < 2 ^ 64
   | .branch r _ => r < 2 ^ 64
   | .alloc k size label kind purpose layout _ =>
-      k < 2 ^ 64 ∧ size < 2 ^ 64 ∧ label < 2 ^ 64 ∧ kind ≤ 2 ∧ purpose < 2 ^ 64 ∧
+      k < 2 ^ 64 ∧ size < 2 ^ 64 ∧ label < 2 ^ 64 ∧ kind ≤ 3 ∧ purpose < 2 ^ 64 ∧
       ∀ off ty width, layout off = some (ty, width) → ty < 2 ^ 64 ∧ width < 2 ^ 64
   | .allocS k st size label kind purpose layout _ =>
-      k < 2 ^ 64 ∧ st < 2 ^ 64 ∧ size < 2 ^ 64 ∧ label < 2 ^ 64 ∧ kind ≤ 2 ∧ purpose < 2 ^ 64 ∧
+      k < 2 ^ 64 ∧ st < 2 ^ 64 ∧ size < 2 ^ 64 ∧ label < 2 ^ 64 ∧ kind ≤ 3 ∧ purpose < 2 ^ 64 ∧
       ∀ off ty width, layout off = some (ty, width) → ty < 2 ^ 64 ∧ width < 2 ^ 64
-  | .load r k off _ ty width => r < 2 ^ 64 ∧ k < 2 ^ 64 ∧ off < 2 ^ 64 ∧ ty < 2 ^ 64 ∧ width < 2 ^ 64
-  | .store k off v _ ty width auth => k < 2 ^ 64 ∧ off < 2 ^ 64 ∧ v < 2 ^ 64 ∧ ty < 2 ^ 64 ∧ width < 2 ^ 64 ∧
+  | .load r k off _ ty width => r < 2 ^ 64 ∧ k < 2 ^ 64 ∧ off < 2 ^ 64 ∧ ty < 2 ^ 64 ∧ width.Bounded
+  | .store k off v _ ty width auth => k < 2 ^ 64 ∧ off < 2 ^ 64 ∧ v < 2 ^ 64 ∧ ty < 2 ^ 64 ∧ width.Bounded ∧
       ∀ q, auth = some q → q < 2 ^ 64
-  | .swap r k off v _ ty width => r < 2 ^ 64 ∧ k < 2 ^ 64 ∧ off < 2 ^ 64 ∧ v < 2 ^ 64 ∧ ty < 2 ^ 64 ∧ width < 2 ^ 64
+  | .swap r k off v _ ty width => r < 2 ^ 64 ∧ k < 2 ^ 64 ∧ off < 2 ^ 64 ∧ v < 2 ^ 64 ∧ ty < 2 ^ 64 ∧ width.Bounded
   | .send q p label channel _ auth => q < 2 ^ 64 ∧ p < 2 ^ 64 ∧ label < 2 ^ 64 ∧ channel < 2 ^ 64 ∧
       ∀ a, auth = some a → a < 2 ^ 64
   | .ask q => q < 2 ^ 64
@@ -188,7 +228,7 @@ def Instr.Bounded : Instr → Prop := fun ins => match ins with
   | .msgPayload r m | .msgPresent r m => r < 2 ^ 64 ∧ m < 2 ^ 64
   | .share k to => k < 2 ^ 64 ∧ to < 2 ^ 64
   | .mac r key data purpose => r < 2 ^ 64 ∧ key < 2 ^ 64 ∧ data < 2 ^ 64 ∧ purpose < 2 ^ 64
-  | .allocP k st pages label purpose => k < 2 ^ 64 ∧ st < 2 ^ 64 ∧ pages < 2 ^ 64 ∧ label < 2 ^ 64 ∧ purpose < 2 ^ 64
+  | .allocP k st pages label use => k < 2 ^ 64 ∧ st < 2 ^ 64 ∧ pages < 2 ^ 64 ∧ label < 2 ^ 64 ∧ use.purpose < 2 ^ 64
   | _ => True
 
 /-- Every instruction of the code is bounded. -/
@@ -256,9 +296,9 @@ def Instr.flow : Instr → List Reg × List Reg × List Reg × List Reg
   | .allocS k st size .. => ([st], [size], [k], [])
   | .allocP k st pages .. => ([st], [pages], [k], [])
   | .free k => ([], [], [], [k])
-  | .load r k off .. => ([r], [off], [], [k])
-  | .store k off v _ _ _ auth => ([], [off, v] ++ auth.toList, [], [k])
-  | .swap r k off v .. => ([r], [off, v], [], [k])
+  | .load r k off _ _ w => ([r], w.regs off, [], [k])
+  | .store k off v _ _ w auth => ([], w.regs off ++ [v] ++ auth.toList, [], [k])
+  | .swap r k off v _ _ w => ([r], w.regs off ++ [v], [], [k])
   | .send qid payload _ _ _ auth => ([], [qid, payload] ++ auth.toList, [], [])
   | .ask qid => ([], [qid], [], [])
   | .take _ q => ([], [q], [], [])

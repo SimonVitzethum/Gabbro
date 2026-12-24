@@ -73,6 +73,11 @@ theorem MemorySafe_independent :
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact boundsMet_trivial
-  · exact allSteps_singleton_of init step (by first | exact True.intro | exact faithfulAt_access_read rfl rfl rfl | exact faithfulAt_access_write rfl rfl rfl)
+  · exact allSteps_singleton_of init step
+      (by
+          first
+          | exact True.intro
+          | exact faithfulAt_access_read rfl rfl rfl rfl rfl
+          | exact faithfulAt_access_write rfl rfl rfl rfl)
 
 end Gabbro.Core.Ref

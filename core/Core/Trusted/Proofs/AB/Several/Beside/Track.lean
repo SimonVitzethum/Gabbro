@@ -26,7 +26,7 @@ def Ev.idle : Ev → Bool
     on cells, by locks, starts, joins and
     its end, and those of time. -/
 def Ev.Shared : Ev → Prop
-  | .access _ e a _ => (e.order = .na ∨ e.order = .rlx) ∧ e.kind ≠ .rmw ∧ a = none
+  | .access _ e a _ => (e.order = .na ∨ e.order = .rlx) ∧ e.kind ≠ .rmw ∧ a = none ∧ e.part = {} ∧ e.base = none
   | .lockWait .. | .lockAcquire .. | .lockRelease .. | .spawn .. | .spawnFail .. | .join .. | .endCtx ..
   | .tick .. | .touch .. | .spec .. | .noise .. | .flushDev .. | .alloc .. | .allocFail .. | .free .. |
     .share .. => True
@@ -38,6 +38,7 @@ def Ev.Shared : Ev → Prop
 inductive Does : Step → Ev → Prop where
   | access {c : Ctx} {via : Cap} {ev ev' : Event} {au : Option Msg} {d d' : Nat} {h : Handle} {a : Option Nat} :
       ev.ctx = c → ev'.ctx = c → ev'.kind = ev.kind → ev'.loc = ev.loc → ev'.order = ev.order →
+      ev'.part = ev.part →
       Does (.access c via ev au d) (.access h ev' a d')
   | lockWait (c l : Nat) : Does (.lockWait c l) (.lockWait c l)
   | lockAcquire (c l r : Nat) : Does (.lockAcquire c l r) (.lockAcquire c l r)

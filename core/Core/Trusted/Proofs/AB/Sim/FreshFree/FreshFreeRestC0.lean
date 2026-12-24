@@ -118,7 +118,7 @@ theorem freshIn_append_drainDevTo {dom : Ctx → Domain} {dur : Option (Nat × N
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
           (.drainDevTo c via ev v)]) domB dur (ua0 := ua)).FreshIn
         ((readRun (State.empty dom dur) [] run).length + 1) l) := by
-  rw [freshIn_append herase]
+  rw [freshIn_append_other (fun _ _ _ _ h => by cases h) herase]
   · by_cases hl : ev.loc = l
     · constructor
       · intro hold

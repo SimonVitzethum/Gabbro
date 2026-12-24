@@ -39,11 +39,14 @@ theorem readX_executionOfFrom {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx �
   have hR : RunOk decl hw dom dR (emitted CEv.emit es) := ⟨horig, hg, hcoh⟩
   have hdom := (hR.wf (ua := ua)).domain
   refine ⟨rfl, rfl, hR.wf, rfl, reading_runtime horig hg hcoh, reading_faults horig,
-    reading_undRead hreg hreach (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (not_mem_undWrite_of_memorySafe hg.memorySafe),
+    reading_undRead hreg hreach (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (not_mem_undWrite_of_memorySafe
+        hg.memorySafe) (fits_of_memorySafe hg.memorySafe),
     reading_undWrite hreach, reading_undSet hreach, reading_undRegRead hreach,
     reading_aliasPage hreach,
-    reading_copyOut hreg hreach (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (not_mem_undWrite_of_memorySafe hg.memorySafe),
-    reading_physObs hreg hreach (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (not_mem_undWrite_of_memorySafe hg.memorySafe),
+    reading_copyOut hreg hreach (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (not_mem_undWrite_of_memorySafe
+        hg.memorySafe) (fits_of_memorySafe hg.memorySafe),
+    reading_physObs hreg hreach (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (not_mem_undWrite_of_memorySafe
+        hg.memorySafe) (fits_of_memorySafe hg.memorySafe),
     reading_physObsCF hreach,
     reading_restore hreach, reading_fork hreach, reading_hwFlip hreach,
     reading_crashes horig, reading_crashWarm horig,
@@ -147,21 +150,22 @@ theorem readX_executionOfFrom {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx �
         right
         left
         rw [hr] at ho hctx hep
-        obtain ⟨hout, hcoh2, hconf, _, hkind, horder, hrf, hlab, ha, hdur, hword, _⟩ := ho
+        obtain ⟨hout, hcoh2, hconf, _, hkind, horder, hrf, hlab, hpt, hbs, ha, hdur, hword, _⟩ := ho
         have hoc : o = c := hctx
         subst hoc
         subst ha
         subst hdur
-        refine ⟨_, _, hep, hkind, horder, hlab, fun hk => ?_, fun hwk => hcoh2 hwk, hword, fun hconfc => ?_⟩
+        refine ⟨_, _, hep, hkind, horder, hlab, hpt, if_pos (.inr hpt), fun hk => ?_, fun hwk => hcoh2 hwk, hword,
+          fun hconfc => ?_⟩
         · have hAread : ev.kind = .read := hk
           have hfaith := allSteps_at (hg.faithful hcoh) hpl
           rw [hr] at hfaith
           have hval : ev.value =
               ((State.empty dom dR).after ((emitted CEv.emit es).take p.1)).word ev.loc :=
-            hfaith.2.2 hrf hAread
+            (hfaith.2.2.1 hrf hAread).trans (by rw [hpt, Bytes.keep_whole])
           have hvis : VisInv ((State.empty dom dR).after ((emitted CEv.emit es).take p.1))
               (readRun (State.empty dom dR) [] ((emitted CEv.emit es).take p.1)) :=
-            (vis_run dom (emitted CEv.emit es) hg.memorySafe
+            (vis_run dom (emitted CEv.emit es) hg.memorySafe (hg.faithful hcoh)
               (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic)
               (not_mem_undWrite_of_memorySafe hg.memorySafe) p.1 (Nat.le_of_lt hpl)).1
           have hpre : ∀ k, k < p.1 → (readRun (State.empty dom dR) [] ((emitted CEv.emit es).take p.1))[k]? =
@@ -198,8 +202,8 @@ theorem readX_executionOfFrom {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx �
           show ReadValue (Execution.ofList (readRun (State.empty dom dR) [] (emitted CEv.emit es)) dom dR (ua0 := ua))
             ev.loc (if ev.kind = .write then none else
               visibleUpdate ((State.empty dom dR).after ((emitted CEv.emit es).take p.1)).durRegion
-                (readRun (State.empty dom dR) [] ((emitted CEv.emit es).take p.1)) ev.loc) ev.value
-          rw [if_neg (fun h => by rw [hAread] at h; cases h),
+                (readRun (State.empty dom dR) [] ((emitted CEv.emit es).take p.1)) ev.loc ev.part) ev.value
+          rw [hpt, if_neg (fun h => by rw [hAread] at h; cases h),
             empty_after_durRegion _ _ _ (fun snap hmem =>
               not_mem_restore_of_cryptoHygienic hg.cryptoHygienic snap (List.mem_of_mem_take hmem))]
           exact hrv
@@ -216,10 +220,10 @@ theorem readX_executionOfFrom {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx �
         right
         left
         rw [hr] at ho hctx hep
-        obtain ⟨hout, hdma, hkind, hconf, _, horder, _, hlab, _⟩ := ho
+        obtain ⟨hout, hdma, hkind, hconf, _, horder, _, hlab, _, hpt, hbs⟩ := ho
         have hoc : o = c := hctx
         subst hoc
-        refine ⟨toHandle via, ev, hep, hkind, hdma, horder, hlab, fun hconfc => ?_⟩
+        refine ⟨toHandle via, ev, hep, hkind, hdma, horder, hlab, hpt, hbs, fun hconfc => ?_⟩
         have hconfA : ConfinedA hw ((State.empty dom dR).after ((emitted CEv.emit es).take p.1)) o via ev := by
           rcases hconf hconfc with ⟨hheld, hwr, hrev⟩ | ⟨hwr, hflush, sz, hcache, hpg, hlay⟩
           · exact Or.inl ⟨hheld, fun _ => hwr, hrev⟩
@@ -244,7 +248,9 @@ theorem readX_executionOfFrom {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx �
       | alloc c' base size label kind purpose dur layout exec shp =>
         rw [hr] at ho hctx hep
         obtain ⟨_, hdur, hshape, hkind, hpos, hexec, hlab, hdr, _, _, hly, hpb, hps, hbnd, hpart⟩ := ho
-        subst hdur hshape hkind hexec hly
+        subst hdur hshape hexec hly
+        have hkd : toCellKind kind false = .data ∨ toCellKind kind false = .device :=
+          hkind.imp (fun h => by rw [h]; rfl) fun h => by rw [h]; rfl
         have hcc : c' = c := hctx
         subst hcc
         have hgen : (((State.empty dom dR).after ((emitted CEv.emit es).take p.1)).cells base).elim 0
@@ -254,13 +260,15 @@ theorem readX_executionOfFrom {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx �
           rw [cellsAt_after dom dom (emitted CEv.emit es) (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) p.1 (Nat.le_of_lt hpl) base]
           cases hc : ((State.empty dom dR).after ((emitted CEv.emit es).take p.1)).cells base <;> rfl
         have hdomc := outside_dom_eq_dom horig hg hc (Nat.le_of_lt hpl)
-        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, hep, ?_, hpos, hpb, hps, hbnd,
+        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, _, hkd, hep, ?_, hpos, hpb, hps, hbnd,
           ⟨hgen, hlab, hdomc, hpart⟩⟩)))))
         exact fun b n hd => hdr b n ((empty_after_durRegion _ _ _ (fun snap hmem => not_mem_restore_of_cryptoHygienic hg.cryptoHygienic snap (List.mem_of_mem_take hmem))).trans hd)
       | allocFresh c' base size label kind purpose dur layout exec shp content =>
         rw [hr] at ho hctx hep
         obtain ⟨_, hdur, hshape, hz, _, hkind, hpos, hexec, hlab, hdr, _, _, hly, hpb, hps, hbnd, hcontent, hpart⟩ := ho
-        subst hdur hshape hkind hexec hly
+        subst hdur hshape hexec hly
+        have hkd : toCellKind kind false = .data ∨ toCellKind kind false = .device :=
+          hkind.imp (fun h => by rw [h]; rfl) fun h => by rw [h]; rfl
         have hcc : c' = c := hctx
         subst hcc
         have hgen : (((State.empty dom dR).after ((emitted CEv.emit es).take p.1)).cells base).elim 0
@@ -270,7 +278,8 @@ theorem readX_executionOfFrom {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx �
           rw [cellsAt_after dom dom _ (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) p.1 (Nat.le_of_lt hpl) base]
           cases hc : ((State.empty dom dR).after ((emitted CEv.emit es).take p.1)).cells base <;> rfl
         have hdomc := outside_dom_eq_dom horig hg hc (Nat.le_of_lt hpl)
-        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, _, hep, hz, hpart, ?_, hcontent, hpos, hpb, hps, hbnd,
+        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, _, _, hkd, hep, hz, hpart, ?_,
+            hcontent, hpos, hpb, hps, hbnd,
           ⟨hgen, hlab, hdomc⟩⟩))))))
         exact fun b n hd => hdr b n ((empty_after_durRegion _ _ _ (fun snap hmem => not_mem_restore_of_cryptoHygienic hg.cryptoHygienic snap (List.mem_of_mem_take hmem))).trans hd)
       | grant c' d cap a shp =>

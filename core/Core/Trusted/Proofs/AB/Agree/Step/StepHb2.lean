@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.AB.Agree.Step.StepHb
 public import Core.Trusted.Proofs.AB.Agree.Step.StepHbBFind
+public import Core.Trusted.Proofs.AB.Agree.Once
 
 @[expose] public section
 
@@ -48,17 +49,21 @@ theorem run_preempt_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c₀ d : Ct
 theorem agree_raceFree {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
     Gabbro.Core.Axiomatic.RaceFree (readX dom dR ua run) := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hloc hwr hat
-    obtain ⟨c1, v1, E1, a1', d1', hri, hl1, hc1, hk1, ho1⟩ := run_access_of hi
-    obtain ⟨c2, v2, E2, a2', d2', hrj, hl2, hc2, hk2, ho2⟩ := run_access_of hj
+  · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hloc hwr hmeet hat
+    obtain ⟨c1, v1, E1, a1', d1', hri, hl1, hc1, hk1, ho1, hp1⟩ := run_access_of hi
+    obtain ⟨c2, v2, E2, a2', d2', hrj, hl2, hc2, hk2, ho2, hp2⟩ := run_access_of hj
     by_cases hij : StepHb run i j
     · exact Or.inl (stepHb_read hR hij)
     · by_cases hji : StepHb run j i
       · exact Or.inr (stepHb_read hR hji)
       · exfalso
         refine hR.guar.raceFree.1 i j (Or.inl ⟨c1, v1, E1, a1', d1', c2, v2, E2, a2', d2', hri, hrj,
-          ⟨by rw [← hl1, ← hl2]; exact hloc, by rw [← hc1, ← hc2]; exact hctx, by rw [← hk1, ← hk2]; exact hwr⟩,
-          by rw [← ho1, ← ho2]; exact hat, hij, hji⟩)
+          ⟨by rw [← hl1, ← hl2]; exact hloc, by rw [← hc1, ← hc2]; exact hctx, by rw [← hk1, ← hk2]; exact hwr,
+            by rw [← hp1, ← hp2]; exact hmeet⟩, ?_, hij, hji⟩)
+        rw [← ho1, ← ho2]
+        refine hat.imp_right fun h => h.imp_right fun ⟨h1, h2, h3⟩ => ⟨by rw [← hp1, ← hp2]; exact h1, ?_, ?_⟩
+        · rw [← hc1]; exact startedAt_read hR h2 (Nat.le_of_lt (List.getElem?_eq_some_iff.mp hri).1)
+        · rw [← hc2]; exact startedAt_read hR h3 (Nat.le_of_lt (List.getElem?_eq_some_iff.mp hrj).1)
   · intro i j h e a d l w h' e' hi hj hloc hctx' hnew
     obtain ⟨hev', hw'w, hloc', hwlt, hlatest, hnodrain, hnocrash, hnoR⟩ := hnew
     obtain ⟨c1, v1, E1, a1', d1', hri, hl1, hc1, hk1, ho1⟩ := run_access_of hi

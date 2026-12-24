@@ -154,9 +154,12 @@ theorem stmtPrintable_branch : StmtPrintable (.branch (.num 0) 0) := trivial
 theorem stmtPrintable_alloc : StmtPrintable (.alloc (.num 0) (.num 0) 0 0 0 false) := ⟨trivial, trivial⟩
 theorem stmtPrintable_allocS : StmtPrintable (.allocS (.num 0) (.num 0) (.num 0) 0 0 0 false) := ⟨trivial, trivial, trivial⟩
 theorem stmtPrintable_free : StmtPrintable (.free (.num 0)) := trivial
-theorem stmtPrintable_load : StmtPrintable (.load (.num 0) (.num 0) (.num 0) .na 0 0) := ⟨trivial, trivial, trivial⟩
-theorem stmtPrintable_store : StmtPrintable (.store (.num 0) (.num 0) (.num 0) .na 0 0 (some (.num 0))) := ⟨trivial, trivial, trivial, optPrintable_num 0⟩
-theorem stmtPrintable_swap : StmtPrintable (.swap (.num 0) (.num 0) (.num 0) (.num 0) .na 0 0) := ⟨trivial, trivial, trivial, trivial⟩
+theorem stmtPrintable_load : StmtPrintable (.load (.num 0) (.num 0) (.num 0) .na 0 0) := ⟨trivial, trivial, trivial,
+    trivial⟩
+theorem stmtPrintable_store : StmtPrintable (.store (.num 0) (.num 0) (.num 0) .na 0 0 (some (.num 0))) := ⟨trivial,
+    trivial, trivial, optPrintable_num 0, trivial⟩
+theorem stmtPrintable_swap : StmtPrintable (.swap (.num 0) (.num 0) (.num 0) (.num 0) .na 0 0) :=
+  ⟨trivial, trivial, trivial, trivial, trivial⟩
 theorem stmtPrintable_fence : StmtPrintable (.fence .na) := trivial
 theorem stmtPrintable_send : StmtPrintable (.send (.num 0) (.num 0) 0 0 false (some (.num 0))) := ⟨trivial, trivial, optPrintable_num 0⟩
 theorem stmtPrintable_ask : StmtPrintable (.ask (.num 0)) := trivial

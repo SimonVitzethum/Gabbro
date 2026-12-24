@@ -124,7 +124,7 @@ theorem Ev.Sets.updates {e : Ev} {l v : Nat} (h : e.Sets l v) (hd : x.durRegion 
 theorem Runtime.source (hr : Runtime x) (hP : ∀ i e, x.event i = some e → e.Shared) {j i : Nat} {h : Handle} {e : Event}
     {a : Option Nat} {d v : Nat} (he : x.event j = some (.access h e a d)) (hs : e.rf = some i)
     (hv : x.UpdateValue i e.loc v) : ∃ e', x.event i = some e' ∧ e'.Sets e.loc v ∧ i < j := by
-  rcases hr.readsFrom j h e a d i he hs with ⟨h', e', a', d', h1, h2, h3, h4, -⟩ | ⟨h1, h2, -⟩ | ⟨_, h1, -⟩ |
+  rcases hr.readsFrom j h e a d i he hs with ⟨h', e', a', d', h1, h2, h3, -, h4, -⟩ | ⟨h1, h2, -⟩ | ⟨_, h1, -⟩ |
     ⟨_, _, _, _, h1, -⟩ | ⟨_, _, _, _, h1, -⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, h1, -⟩ | ⟨h1, -⟩
   · refine ⟨_, h1, ⟨h2, h3, ?_⟩, h4⟩
     rcases hv with ⟨_, _, _, _, h5, h6⟩ | ⟨⟨_, _, _, _, _, _, _, _, _, _, _, h5⟩ | ⟨_, _, h5⟩, -⟩ |
@@ -166,6 +166,8 @@ theorem Words.read (W : Words x n word) (hr : Runtime x) (hu : x.Up) (hP : ∀ i
     v = word e.loc := by
   have hk' : e.kind ≠ .write := by rw [hk]; exact nofun
   have calm : ∀ u, x.SurelySurvives u e.loc n := fun u k h1 => absurd h1 (hu k)
+  have meets : ∀ u, x.Meets u e.part := fun u _ _ _ _ h1 => by
+    rw [(hP _ _ h1).2.2.2.1, (hP _ _ he).2.2.2.1]; rfl
   -- a change of the word before the read is ordered with it
   have before : ∀ w e', w < n → x.event w = some e' → ∀ v', e'.Sets e.loc v' → x.Updates w e.loc ∧ Hb x w n :=
     fun w e' h1 h2 v' h3 => ⟨h3.updates hd h2, hO w n _ _ _ h1 (Nat.lt_succ_self n) h2 he h3.on rfl (.inr ho)
@@ -179,7 +181,7 @@ theorem Words.read (W : Words x n word) (hr : Runtime x) (hu : x.Up) (hP : ∀ i
       rw [hd]
     rcases W e.loc hset with ⟨w, e', h1, h2, h3, -⟩ | ⟨h1, -⟩
     · obtain ⟨h4, h5⟩ := before w e' h1 h2 _ h3
-      exact absurd (calm w) (hr.fresh n h e a d he hk' hs w h4 h5)
+      exact absurd (calm w) (hr.fresh n h e a d he hk' hs w h4 (meets w) h5)
     · rw [hz, h1]
   | some r =>
     rw [hs] at hv
@@ -197,7 +199,7 @@ theorem Words.read (W : Words x n word) (hr : Runtime x) (hu : x.Up) (hP : ∀ i
           | alloc => trivial
           | _ => exact h8.elim
         have h13 : Hb x r w := hO r w _ _ _ h10 (Nat.lt_succ_of_lt h6) h1 h7 h2.on h8.on (.inr h14) (.inl ⟨_, h2⟩)
-        exact absurd (calm w) ((hr.coherent n h e a d r he hs).2 w h11 h13 h12)
+        exact absurd (calm w) ((hr.coherent n h e a d r he hs).2 w h11 (meets w) h13 h12)
       · cases h1.symm.trans h7
         cases e' with
         | access => exact h2.2.2.symm.trans h8.2.2

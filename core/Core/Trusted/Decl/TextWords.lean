@@ -192,6 +192,9 @@ def Decl.ofText (text : String) : Decl where
   session := fun ch => (declLines text).foldl
     (fun o d => match d with | .session ch' q side ts => if ch' = ch then some (q, side, ts) else o | _ => o) none
   device := fun c => (declLines text).any fun l => match l with | .device _ c' _ => c' == c | _ => false
+  delivers := fun c => (declLines text).any fun l => match l with
+    | .device dv c' _ => c' == c && dv.delivers
+    | _ => false
   channel := channelOfText text
 /-- The constants of a declared device, in the order of the declaration. -/
 def paramsOf (ns : List Nat) : Gabbro.Core.LibAB.DeviceParams :=
@@ -199,12 +202,16 @@ def paramsOf (ns : List Nat) : Gabbro.Core.LibAB.DeviceParams :=
     point := ns.getD 5 0, size := ns.getD 6 0, width := ns.getD 7 0, normalDom := ns.getD 8 0,
     secureDom := ns.getD 9 1, period := ns.getD 10 1, digest := ns.getD 11 0 }
 
+/-- The text selects the row `messageOrdered` (45): an interrupt of a device is a write behind its earlier writes. -/
+def messageOrderedText (text : String) : Bool :=
+  (declLines text).any fun l => match l with | .row i => i == 45 | _ => false
+
 /-- The devices a program text declares, each with the context that runs it and its constants, with every
     misconfiguration corrected: the constants of each device are normalised (`DeviceParams.normalize`), and
     of two devices declared for one context (which `DeclsWellFormed` refuses) only the first is placed. -/
 def devicesOfText (text : String) : List (Gabbro.Core.LibAB.Device × Ctx × Gabbro.Core.LibAB.DeviceParams) :=
   ((declLines text).filterMap fun d => match d with
-    | .device dv c ps => some (dv, c, (paramsOf ps).normalize)
+    | .device dv c ps => some (dv, c, { (paramsOf ps).normalize with ordered := messageOrderedText text })
     | _ => none).foldl (fun acc x => if acc.any (fun y => y.2.1 == x.2.1) then acc else acc ++ [x]) []
 
 /-- The address the code of the declared devices starts at (by default far above any program). -/

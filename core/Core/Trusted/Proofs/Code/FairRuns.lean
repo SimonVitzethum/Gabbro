@@ -265,7 +265,15 @@ theorem fairSched_fair (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) :
         cases hl
       · obtain ⟨_, _, _, _, _, _, _, _, hcoh2⟩ := hd
         exact hcoh hcoh2
-  refine ⟨fun c hinf N0 => ?_, fun l n hcoh hpend => ?_⟩
+  refine ⟨fun _ n c shp _ hl => ?_, fun c _ hinf N0 => ?_, fun l n hcoh hpend => ?_⟩
+  · obtain ⟨-, hdrain, hserve, hwait⟩ := fairSched_ok code decl hw u₀ n
+    by_cases hd : hw.dmaCoherent = false ∧ ∃ c via ev, (c, via, ev) ∈ (fairSched code decl hw u₀ n).1.ref.devPending
+    · obtain ⟨_, _, _, _, h, _⟩ := hdrain hd
+      cases h.symm.trans hl
+    · by_cases he : ∃ c, Enabled code decl hw (fairSched code decl hw u₀ n).1 c
+      · obtain ⟨_, _, _, _, _, _, _, h, _⟩ := hserve he hd
+        cases h.symm.trans hl
+      · cases (hwait he hd).1.symm.trans hl
   · apply Classical.byContradiction
     intro hnot
     have hno : ∀ m, N0 + S ≤ m → ¬ ActsAt (fairLabel code decl hw u₀) m c :=

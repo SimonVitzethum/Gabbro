@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.Axiomatic.NoRf
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBBase
+public import Core.Trusted.Proofs.Memory.Order.Forward
 import Init.Omega
 import Mathlib.Tactic.IntervalCases
 
@@ -59,7 +60,7 @@ theorem xShare_noSw : ∀ i j, ¬ Sw xShare i j := by
     ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, c, _, _, _, _, _, hi, _, _, _, _, _, hcne, -⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, _, hj, _⟩ |
-    ⟨_, _, _, _, _, _, hi, _, _, _⟩
+    ⟨_, _, _, _, _, _, hi, _, _, _⟩ | hth
   · have hc := xShare_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases h with ⟨hlt, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
@@ -99,6 +100,8 @@ theorem xShare_noSw : ∀ i j, ¬ Sw xShare i j := by
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · have hc := xShare_cases _ _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · refine noThrough (fun k e hk => ?_) _ _ hth
+    rcases xShare_cases k e hk with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> rfl
 
 /-- Happens-before of the share run goes forward. -/
 theorem xShare_hb : ∀ a b, Hb xShare a b → a < b := ofList_hb_lt xShare_noSw

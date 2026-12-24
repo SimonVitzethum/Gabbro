@@ -2,6 +2,7 @@ module
 public import Core.Trusted.Proofs.Axiomatic.Extra.Lock
 public import Core.Trusted.Proofs.Axiomatic.Extra.New.PreemptSilent
 public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepACommon
+public import Core.Trusted.Proofs.Memory.Order.Forward
 import Mathlib.Tactic.IntervalCases
 /-
   Two contexts wait for one lock; the first acquires it and starts the second context, which then
@@ -56,39 +57,8 @@ theorem xEx2_mem_cases : ∀ {e : Ev}, e ∈ evsEx2 →
 theorem xEx2_mem_of {l : Nat} {e : Ev} (h : xEx2.event l = some e) : e ∈ evsEx2 :=
   List.mem_of_getElem? h
 /-- Every synchronisation of the exclusion run goes forward in the index. -/
-theorem xEx2_sw_fwd : ∀ i j, Sw xEx2 i j → i < j := by
-  intro i j h
-  rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, hlt, hi, hj⟩ |
-    ⟨c, c', _shp, hi, hj⟩ |
-    ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, hi, _, _, _⟩
-  · have hc := xEx2_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · obtain ⟨hlt, -⟩ := h
-    exact hlt
-  · exact hlt
-  · have hc := xEx2_cases _ _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xEx2_cases _ _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xEx2_cases _ _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xEx2_cases _ _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xEx2_cases _ _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xEx2_cases _ _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xEx2_cases _ _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xEx2_cases i _ hp.1
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xEx2_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xEx2_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+theorem xEx2_sw_fwd : ∀ i j, Sw xEx2 i j → i < j :=
+  sw_forward _ _ _ _ _
 
 /-- The exclusion run is well formed. -/
 theorem xEx2_wf : xEx2.WellFormed := ofList_wf _ _ xEx2_sw_fwd

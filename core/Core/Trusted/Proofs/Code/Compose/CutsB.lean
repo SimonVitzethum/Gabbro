@@ -253,7 +253,8 @@ theorem systemKeptB_noCrash_waits {E : Nat → Execution → Prop} {codes : Nat 
     {hws : Nat → Hw} {n : Nat} {w : Wiring} (h : SystemKeptB E codes decls hws n w) {xs : Nat → Nat → Execution}
     {dlvs : Nat → DlvB}
     (hch : SysChainB E (fun k q => (decls k).qlabel q) (fun k => (hws k).authenticLink) n w xs dlvs)
-    (hf : SystemFairB E (fun k q => (decls k).qlabel q) (fun k => (hws k).authenticLink) n w xs dlvs)
+    (hf : SystemFairB E (fun k q => (decls k).qlabel q) (fun k => (hws k).authenticLink) n w xs dlvs
+      (fun k => (decls k).delivers) fun k => (hws k).lineDelivered)
     (hc : ∀ t k i, isCrash ((xs t k).event i) = false) :
     ¬ ∃ (t₀ : Nat) (g : List (Nat × Ctx)), g ≠ [] ∧
       (∀ t k i x, (∃ p ∈ g, p.1 = x.prog ∧ p.2 = x.dst) → ExpectedSendB w codes hws xs t₀ t k i x →

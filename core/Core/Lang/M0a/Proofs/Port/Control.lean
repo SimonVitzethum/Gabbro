@@ -191,10 +191,11 @@ theorem Ported.emits {hw hw' : Hw} (W : SameWorld hw hw') {dur dur' : Instr → 
     rw [wordLabel_simple P.simple'] at key
     rw [wordLabel_simple P.simple]
     exact key
-  | store k off v order ty width auth ai h =>
-    obtain ⟨-, -, -, rfl⟩ := hi
+  | store k off v order ty width auth ai b old h h1 =>
+    obtain ⟨-, -, rfl, rfl⟩ := hi
     cases (h : ai = none)
-    exact .store k off v order ty width none none rfl
+    obtain rfl : b = none := (if_pos rfl).mp h1
+    exact .store k off v order ty 1 none none none old rfl ((if_pos rfl).mpr rfl)
   | send q p label channel released auth ai h =>
     obtain ⟨-, -, rfl⟩ := hi
     cases (h : ai = none)

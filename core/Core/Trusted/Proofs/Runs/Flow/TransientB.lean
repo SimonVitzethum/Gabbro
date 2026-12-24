@@ -93,6 +93,14 @@ theorem visible {a v v' : Nat} {j : Nat} (hj : j ≤ i) (h : ReadValue x a (visi
 
 end Into
 
+/-- Two writes of the same bytes into the word the newest update shows leave one word. -/
+theorem storesSame (R : Into x y c i) {p : Bytes} {l old old' v : Nat} {b b' u : Option Nat} (h : p ≠ {} → b = u)
+    (h' : p ≠ {} → b' = u) (hi : x.IntoWord i l p b old) (hi' : y.IntoWord i l p b' old') :
+    [(l, p.set old v)] = [(l, p.set old' v)] := by
+  by_cases hp : p = {}
+  · rw [hp, Bytes.set_whole, Bytes.set_whole]
+  · rw [(R.intoWord hp ((h hp).trans (h' hp).symm) hi hi').2]
+
 /-- An instruction of a transient run does the same from two controls that differ in labels only, in two executions that
     are the same below it, and forwards the same stores. -/
 theorem Emits.sameData (R : Into x y c i) {dur dur' : Instr → Nat} {t u t' u' : TCtl} {ins : Instr} {e₁ e₂ : Ev}
@@ -110,17 +118,21 @@ theorem Emits.sameData (R : Into x y c i) {dur dur' : Instr → Nat} {t u t' u' 
   | load r k off order ty width rf v lb hv hw hc =>
     cases h₂ with
     | load _ _ _ _ _ _ rf' v' lb' hv' hw' hc' =>
-      have hr : rf = rf' := (hv₁ (fun h => nomatch h)).trans (hv₂ (fun h => nomatch h)).symm
+      have hr : rf = rf' := (hv₁.1 (fun h => nomatch h)).trans (hv₂.1 (fun h => nomatch h)).symm
       subst hr
       cases R.value hw hv hv'
       exact ⟨⟨rfl, rfl, rfl, rfl⟩, rfl⟩
-  | swap r k off v order ty width rf o lb hv hw hc =>
+  | swap r k off v order ty width rf o lb b new hv hw hc hin hg =>
     cases h₂ with
-    | swap _ _ _ _ _ _ _ rf' o' lb' hv' hw' hc' =>
-      have hr : rf = rf' := (hv₁ (fun h => nomatch h)).trans (hv₂ (fun h => nomatch h)).symm
+    | swap _ _ _ _ _ _ _ rf' o' lb' b' new' hv' hw' hc' hin' hg' =>
+      have hr : rf = rf' := (hv₁.1 (fun h => nomatch h)).trans (hv₂.1 (fun h => nomatch h)).symm
       subst hr
       cases R.value hw hv hv'
-      exact ⟨⟨rfl, rfl, rfl, rfl⟩, rfl⟩
+      exact ⟨⟨rfl, rfl, rfl, rfl⟩, storesSame R (hv₁.2 rfl) (hv₂.2 rfl) hin hin'⟩
+  | store k off v order ty width auth ai b old ha hin =>
+    cases h₂ with
+    | store _ _ _ _ _ _ _ ai' b' old' ha' hin' =>
+      exact ⟨⟨rfl, rfl, rfl, rfl⟩, storesSame R (hv₁.2 rfl) (hv₂.2 rfl) hin hin'⟩
   | ctEq r a b va vb la lb v fa fb hv ho ha hb hra hrb =>
     cases h₂ with
     | ctEq _ _ _ va' vb' la' lb' v' fa' fb' hv' ho' ha' hb' hra' hrb' =>
@@ -229,7 +241,7 @@ theorem TransientB.determined (R : Into x y c i) (hfr : (x.free i).isSome = true
       rw [R.viewData hs, R.touchData hs hd'] at h₂
       obtain ⟨rfl, rfl, rfl⟩ := ih (by exact hd') h₂
       exact ⟨rfl, rfl, by rw [R.viewData hs]⟩
-  | @stale done fw n t w w' ds r k₀ off order ty width v lb j f c' l' sc idx hi hg hb hv _ ih =>
+  | @stale done fw n t w w' ds r k₀ off order ty v lb j width f c' l' sc idx hi hg hb hv _ ih =>
     intro u k w₂ ds₂ hs h₂
     cases h₂ with
     | squash hn => exact (hn (R.fits <| hs.fits ⟨_, _, _, _, _, _, _, _, _, _, hi, hb, hg⟩)).elim
@@ -238,8 +250,9 @@ theorem TransientB.determined (R : Into x y c i) (hfr : (x.free i).isSome = true
       rw [R.bypassAt (Nat.le_refl i)] at hb'
       cases Option.some.inj (hb.symm.trans hb')
       cases R.visible (Nat.le_of_lt (x.bypassAt_lt i _ (List.mem_of_getElem? hb))) hv hv'
-      have hd' := hs.put r v lb ‹_›
-      rw [R.viewData hs, R.touchData hs hd'] at h₂
+      have hreg : width.bytes u.reg = width.bytes t.reg := by rw [hs.2.1]
+      have hd' := hs.put r ((width.bytes t.reg).get v) lb ‹_›
+      rw [hreg, R.viewData hs, R.touchData hs hd'] at h₂
       obtain ⟨rfl, rfl, rfl⟩ := ih (by exact hd') h₂
       exact ⟨rfl, rfl, by rw [R.viewData hs]⟩
   | redirect pc' hr _ ih =>
@@ -247,15 +260,16 @@ theorem TransientB.determined (R : Into x y c i) (hfr : (x.free i).isSome = true
     cases h₂ with
     | squash hn => exact (hn (R.fits <| hs.fits hr)).elim
     | redirect _ _ h₂ => exact ih (u := { u with pc := pc' }) ⟨rfl, hs.2⟩ h₂
-  | @forward done fw n t w w' ds r k₀ off order ty width v lb a' sc idx hi hf hg _ ih =>
+  | @forward done fw n t w w' ds r k₀ off order ty v lb a' width sc idx hi hf hg _ ih =>
     intro u k w₂ ds₂ hs h₂
     cases h₂ with
     | squash hn => exact (hn (R.fits <| hs.fits ⟨_, _, _, _, _, _, _, _, hi, hf, hg⟩)).elim
     | forward _ hi' hf' _ h₂ =>
       cases hj hs hi hi'
       cases Option.some.inj (hf.symm.trans hf')
-      have hd' := hs.put r v lb ‹_›
-      rw [R.viewData hs, R.touchData hs hd'] at h₂
+      have hreg : width.bytes u.reg = width.bytes t.reg := by rw [hs.2.1]
+      have hd' := hs.put r ((width.bytes t.reg).get v) lb ‹_›
+      rw [hreg, R.viewData hs, R.touchData hs hd'] at h₂
       obtain ⟨rfl, rfl, rfl⟩ := ih (by exact hd') h₂
       exact ⟨rfl, rfl, by rw [R.viewData hs]⟩
   | @pass done fw n t w w' ds ins sc hi hp _ ih =>
@@ -307,22 +321,23 @@ theorem TransientB.determined (R : Into x y c i) (hfr : (x.free i).isSome = true
       rw [R.viewData hs, R.touchData hs hd'] at h₂
       obtain ⟨rfl, rfl, rfl⟩ := ih (by exact hd') h₂
       exact ⟨rfl, rfl, by rw [R.viewData hs]⟩
-  | @current done fw n t w w' ds r k₀ off order ty width v lb sc a hi hg hv _ ih =>
+  | @current done fw n t w w' ds r k₀ off order ty v lb width sc a hi hg hv _ ih =>
     intro u k w₂ ds₂ hs h₂
     cases h₂ with
     | squash hn => exact (hn (R.fits <| hs.fits ⟨⟨_, _, _, _, _, _, hi⟩, hg⟩)).elim
     | current _ hi' _ hv' h₂ =>
       cases hj hs hi hi'
       cases R.visible (Nat.le_refl i) hv hv'
-      have hd' := hs.put r v lb ‹_›
-      rw [R.viewData hs, R.touchData hs hd'] at h₂
+      have hreg : width.bytes u.reg = width.bytes t.reg := by rw [hs.2.1]
+      have hd' := hs.put r ((width.bytes t.reg).get v) lb ‹_›
+      rw [hreg, R.viewData hs, R.touchData hs hd'] at h₂
       obtain ⟨rfl, rfl, rfl⟩ := ih (by exact hd') h₂
       exact ⟨rfl, rfl, by rw [R.viewData hs]⟩
-  | @regSample done fw n t w w' ds r k₀ off order ty width v lb sc c' rr hi hg hv _ ih =>
+  | @regSample done fw n t w w' ds r k₀ off order ty v lb width sc c' rr hi hg hv _ ih =>
     intro u k w₂ ds₂ hs h₂
     cases h₂ with
     | squash hn => exact (hn (R.fits <| hs.fits ⟨⟨_, _, _, _, _, _, hi⟩, hg⟩)).elim
-    | @regSample _ _ _ _ _ _ _ _ _ _ _ _ _ v' lb' _ _ _ hi' _ hv' h₂ =>
+    | @regSample _ _ _ _ _ _ _ _ _ _ _ _ v' lb' _ _ _ _ hi' _ hv' h₂ =>
       cases hj hs hi hi'
       have : v = v' := by
         obtain ⟨_, t₁, _, _, _, h1, h2, _⟩ := hv

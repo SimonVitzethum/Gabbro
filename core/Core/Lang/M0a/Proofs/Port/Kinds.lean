@@ -18,11 +18,11 @@ theorem simple_emits {dur : Instr → Nat} {i : Nat} {t t' : TCtl} {ins : Instr}
     (hi : InstrForm ins) (H : Emits x hw dur c i t ins e t') : Simple e := by
   cases H with
   | load r k off order ty width rf v lb =>
-    obtain ⟨rfl, -⟩ := hi
-    exact ⟨rfl, rfl, nofun, nofun⟩
-  | store k off v order ty width auth ai h =>
-    obtain ⟨rfl, -, -, rfl⟩ := hi
-    exact ⟨h, rfl, nofun, nofun⟩
+    obtain ⟨rfl, -, rfl⟩ := hi
+    exact ⟨rfl, rfl, nofun, nofun, rfl, rfl⟩
+  | store k off v order ty width auth ai b old h h2 =>
+    obtain ⟨rfl, -, rfl, rfl⟩ := hi
+    exact ⟨h, rfl, nofun, nofun, rfl, (if_pos (rfl : ((1 : Width).bytes t.reg) = {})).mp h2⟩
   | send q p label channel released auth ai h =>
     obtain ⟨-, -, rfl⟩ := hi
     exact h
@@ -81,12 +81,12 @@ theorem simple_thread (S : StillHw hw) (hi : ∀ pc i, code.instr pc = some i �
 theorem simple_outside (S : StillHw hw) {outside device : Ctx → Bool} {clearance dom0 : Ctx → Nat} {p : Nat × Ev}
     (hdev : ∀ c, device c = false) (hw1 : p.2 ≠ .crashWarm) (hw2 : ∀ d, p.2 ≠ .resetDev d)
     (H : OutsideAct x hw outside device clearance dom0 c p) : Simple p.2 := by
-  rcases H with ⟨m, h⟩ | ⟨h, a, h0, h1, h2, -⟩ | ⟨_, _, _, _, h, -⟩ | h | h |
-    ⟨_, _, _, _, _, _, h, -⟩ | ⟨_, _, _, _, _, _, _, _, h, -⟩ | ⟨d, h, shp, h0, -⟩ | ⟨d, h, shp, h0, -⟩ |
+  rcases H with ⟨m, h⟩ | ⟨h, a, h0, h1, h2, -, hp, hb, -⟩ | ⟨_, _, _, _, h, -⟩ | h | h |
+    ⟨_, _, _, _, _, _, _, -, h, -⟩ | ⟨_, _, _, _, _, _, _, _, -, _, h, -⟩ | ⟨d, h, shp, h0, -⟩ | ⟨d, h, shp, h0, -⟩ |
     ⟨_, _, _, _, _, _, _, ⟨h, -⟩ | ⟨h, -⟩⟩ | ⟨l, gn, h⟩ | ⟨_, h⟩
   · rw [h]; trivial
   · rw [h0]
-    refine ⟨rfl, by rw [h2]; rfl, by rw [h2]; nofun, fun h3 => ?_⟩
+    refine ⟨rfl, by rw [h2]; rfl, by rw [h2]; nofun, fun h3 => ?_, hp, hb⟩
     rcases h1 with h1 | h1 <;> exact nomatch h1.symm.trans h3
   · exact nomatch h.symm.trans S.dma
   · rw [h]; trivial

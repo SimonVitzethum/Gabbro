@@ -261,11 +261,14 @@ theorem Clean.stores_public {code : Code} {decl : Decl} {hw : Hw} {U : Prop} {W 
       cases he with
       | load => rfl
       | store k off x =>
-        exact joinLabel_zero (joinLabel_zero (hl.lab x (hr.1 x (List.mem_cons_of_mem off List.mem_cons_self)))
-          (hl.lab off (hr.1 off List.mem_cons_self))) (joinLabel_zero (hl.capLab k (hr.2 k List.mem_cons_self)) hctl)
+        exact joinLabel_zero (joinLabel_zero
+          (hl.lab x (hr.1 x (List.mem_append_left _ (List.mem_append_right _ List.mem_cons_self))))
+          (Width.label_zero fun r h => hl.lab r (hr.1 r (List.mem_append_left _ (List.mem_append_left _ h)))))
+          (joinLabel_zero (hl.capLab k (hr.2 k List.mem_cons_self)) hctl)
       | swap r k off x =>
-        exact joinLabel_zero (joinLabel_zero (hl.lab x (hr.1 x (List.mem_cons_of_mem off List.mem_cons_self)))
-          (hl.lab off (hr.1 off List.mem_cons_self))) (joinLabel_zero (hl.capLab k (hr.2 k List.mem_cons_self)) hctl)
+        exact joinLabel_zero (joinLabel_zero (hl.lab x (hr.1 x (List.mem_append_right _ List.mem_cons_self)))
+          (Width.label_zero fun r h => hl.lab r (hr.1 r (List.mem_append_left _ h))))
+          (joinLabel_zero (hl.capLab k (hr.2 k List.mem_cons_self)) hctl)
   change ev.label &&& _ = ev.label
   rw [hz]
   exact Nat.zero_and _

@@ -1,5 +1,4 @@
 module
-
 public import Core.Trusted.Proofs.Platform.S.Looks
 public import Core.Trusted.Proofs.Code.AskRuns
 
@@ -364,7 +363,8 @@ theorem stallsAsA_erfuellbar : ∃ (M : CodeModel) (p : String) (os : S.Os) (hw 
       ∀ i, ∃ j, i ≤ j ∧ ActsAt label j d := by
     intro d hd i
     rw [← hst] at hd
-    obtain ⟨j, hj, ha⟩ := hfair₁.1 d (fun i => by
+    obtain ⟨j, hj, ha⟩ := hfair₁.2.1 d (by rw [Hw.fairTo, show (M.decl waitTextA).delivers d = false from rfl]; rfl)
+        (fun i => by
       obtain ⟨j, hj, he⟩ := hd (i + 1)
       cases j with
       | zero => exact absurd hj (Nat.not_succ_le_zero i)

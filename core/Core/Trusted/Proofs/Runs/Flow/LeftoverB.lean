@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.Memory.Bytes
 public import Core.Trusted.Proofs.Runs.Flow.Leftover
 public import Core.Trusted.Proofs.Runs.Flow.TransientB
 public import Core.Trusted.Proofs.Runs.Flow.WritesFirstRun
@@ -217,26 +218,40 @@ theorem Emits.sameBut (h : t.SameBut D K u) {dur dur' : Instr → Nat} {ins : In
   cases he with
   | load r k off o ty w rf v lb h1 h2 h3 =>
     have ha : t.addr k off = u.addr k off := h.addr (hk k List.mem_cons_self) (hr off List.mem_cons_self)
-    refine ⟨_, _, .load r k off o ty w rf v lb (ha ▸ h1) h2 (hC k List.mem_cons_self ▸ h3), h.put r rfl _ _, rfl,
-      nofun, fun _ h => h, fun dr pre hv hn => ?_⟩
-    change rf = visibleUpdate dr pre (u.addr k off)
-    rw [← ha]
-    exact hv hn
-  | store k off v o ty w auth ai h1 =>
-    refine ⟨_, _, .store k off v o ty w auth ai
-      (h1.same fun q hq => hR q (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hq))), h.next, ?_,
-      nofun, fun _ h => h, fun _ _ _ hn => absurd rfl hn⟩
-    change [(t.addr k off, t.reg v)] = [(u.addr k off, u.reg v)]
-    rw [h.addr (hk k List.mem_cons_self) (hr off List.mem_cons_self), hR v h0]
-  | swap r k off v o ty w rf old lb h1 h2 h3 =>
+    have hw : w.bytes t.reg = w.bytes u.reg := Width.bytes_congr fun q hq => hR q hq
+    refine ⟨_, _, .load r k off o ty w rf v lb (ha ▸ h1) h2 (hC k List.mem_cons_self ▸ h3),
+      h.put r (by rw [hw]) _ _, rfl, nofun, fun _ h => h, fun dr pre hv => ⟨fun hn => ?_, nofun⟩⟩
+    change rf = visibleUpdate dr pre (u.addr k off) (w.bytes u.reg)
+    rw [← ha, ← hw]
+    exact hv.1 hn
+  | store k off v o ty w auth ai b old h1 h4 =>
     have ha : t.addr k off = u.addr k off := h.addr (hk k List.mem_cons_self) (hr off List.mem_cons_self)
-    refine ⟨_, _, .swap r k off v o ty w rf old lb (ha ▸ h1) h2 (hC k List.mem_cons_self ▸ h3), h.put r rfl _ _, ?_,
-      nofun, fun _ h => h, fun dr pre hv hn => ?_⟩
-    · change [(t.addr k off, t.reg v)] = [(u.addr k off, u.reg v)]
-      rw [ha, hR v h0]
-    · change rf = visibleUpdate dr pre (u.addr k off)
+    have hw : w.bytes t.reg = w.bytes u.reg := Width.bytes_congr fun q hq =>
+      hR q (List.mem_append_left _ (List.mem_append_left _ hq))
+    have hv0 : t.reg v = u.reg v := hR v (List.mem_append_left _ (List.mem_append_right _ List.mem_cons_self))
+    refine ⟨_, _, .store k off v o ty w auth ai b old
+      (h1.same fun q hq => hR q (List.mem_append_right _ hq)) (by rw [← ha, ← hw]; exact h4), h.next, ?_,
+      nofun, fun _ h => h, fun dr pre hv => ⟨fun hn => absurd rfl hn, fun hn hp => ?_⟩⟩
+    · change [(t.addr k off, (w.bytes t.reg).set old (t.reg v))] = [(u.addr k off, (w.bytes u.reg).set old (u.reg v))]
+      rw [ha, hw, hv0]
+    · change b = visibleUpdate dr pre (u.addr k off)
       rw [← ha]
-      exact hv hn
+      exact hv.2 hn (by rw [← hw] at hp; exact hp)
+  | swap r k off v o ty w rf old lb b new h1 h2 h3 h4 h5 =>
+    have ha : t.addr k off = u.addr k off := h.addr (hk k List.mem_cons_self) (hr off List.mem_cons_self)
+    have hw : w.bytes t.reg = w.bytes u.reg := Width.bytes_congr fun q hq => hR q (List.mem_append_left _ hq)
+    have hv0 : t.reg v = u.reg v := hR v (List.mem_append_right _ List.mem_cons_self)
+    refine ⟨_, _, .swap r k off v o ty w rf old lb b new (ha ▸ h1) h2 (hC k List.mem_cons_self ▸ h3)
+      (by rw [← ha, ← hw]; exact h4) (by rw [← hw]; exact h5), h.put r (by rw [hw]) _ _, ?_,
+      nofun, fun _ h => h, fun dr pre hv => ⟨fun hn => ?_, fun hn hp => ?_⟩⟩
+    · change [(t.addr k off, (w.bytes t.reg).set new (t.reg v))] = [(u.addr k off, (w.bytes u.reg).set new (u.reg v))]
+      rw [ha, hw, hv0]
+    · change rf = visibleUpdate dr pre (u.addr k off) (w.bytes u.reg)
+      rw [← ha, ← hw]
+      exact hv.1 hn
+    · change b = visibleUpdate dr pre (u.addr k off)
+      rw [← ha]
+      exact hv.2 hn (by rw [← hw] at hp; exact hp)
   | ctEq r a b va vb la lb v fa fb h1 h2 h3 h4 h5 h6 =>
     have ha := hC a List.mem_cons_self
     have hb := hC b h0
@@ -299,7 +314,7 @@ theorem Emits.sameBut (h : t.SameBut D K u) {dur dur' : Instr → Nat} {ins : In
 theorem TCtl.SameBut.fits (h : t.SameBut D K u) (hr : ∀ ins, code.instr u.pc = some ins →
     (∀ r ∈ ins.flow.2.1, ¬ D r) ∧ ∀ k ∈ ins.flow.2.2.2, ¬ K k) {fw : List (Nat × Nat)} {ch : TChoice}
     (hf : ch.FitsB x code hw c i fw u) : ch.FitsB x code hw c i fw t := by
-  have ha : ∀ {r k off : Reg} {o : Order} {ty w : Nat}, code.instr u.pc = some (.load r k off o ty w) →
+  have ha : ∀ {r k off : Reg} {o : Order} {ty : Nat} {w : Width}, code.instr u.pc = some (.load r k off o ty w) →
       u.addr k off = t.addr k off := fun hi =>
     (h.addr ((hr _ hi).2 _ List.mem_cons_self) ((hr _ hi).1 _ List.mem_cons_self)).symm
   have hpc := h.pc
@@ -358,10 +373,10 @@ theorem _root_.Gabbro.Core.Ref.Code.WritesFirst.transientOfB (hc : code.WritesFi
     rw [hs.dur hh hr hk, hs.touch hh hr hk hs'] at ih'
     rw [hs.dur hh hr hk]
     exact .clock lab (hs.pc ▸ hi) ht hp hv ih'
-  | @stale done fw n t w w' ds r k off o ty wd v lb j f c' l' sc idx hi hg hb hv _ ih =>
+  | @stale done fw n t w w' ds r k off o ty v lb j wd f c' l' sc idx hi hg hb hv _ ih =>
     intro D K u hu hs
     obtain ⟨hr, hk⟩ := hc _ _ _ _ hu hi
-    have hs' := hs.put r (rfl : v = v) lb lb
+    have hs' := hs.put r (congrArg (Bytes.get · v) (Width.bytes_congr fun q h => hs.reg q (hr q h))) lb lb
     have ih' := ih (.next hu hi (Or.inr rfl)) hs'
     rw [hs.dur hh hr hk, hs.touch hh hr hk hs'] at ih'
     rw [hs.dur hh hr hk]
@@ -373,10 +388,10 @@ theorem _root_.Gabbro.Core.Ref.Code.WritesFirst.transientOfB (hc : code.WritesFi
     rcases hr hf.code with ⟨r, k, hi, hpc⟩ | ⟨k, hi, hpc⟩
     · exact ih (.next hu hi (hpc.imp_left fun h => by rw [h]; exact List.mem_cons_self)) (hs.goto rfl t.ctl u.ctl)
     · exact ih (.next hu hi (Or.inr hpc)) (hs.goto rfl t.ctl u.ctl)
-  | @forward done fw n t w w' ds r k off o ty wd v lb a' sc idx hi hb hg _ ih =>
+  | @forward done fw n t w w' ds r k off o ty v lb wd a' sc idx hi hb hg _ ih =>
     intro D K u hu hs
     obtain ⟨hr, hk⟩ := hc _ _ _ _ hu hi
-    have hs' := hs.put r (rfl : v = v) lb lb
+    have hs' := hs.put r (congrArg (Bytes.get · v) (Width.bytes_congr fun q h => hs.reg q (hr q h))) lb lb
     have ih' := ih (.next hu hi (Or.inr rfl)) hs'
     rw [hs.dur hh hr hk, hs.touch hh hr hk hs'] at ih'
     rw [hs.dur hh hr hk]

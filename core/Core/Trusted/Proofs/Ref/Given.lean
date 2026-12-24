@@ -148,6 +148,6 @@ theorem stepHb_of_share {run : Run} {i j : Nat} {c d : Ctx} {h : Cap} {shp : Nat
     (hij : i < j) :
     StepHb run i j :=
   .sync ⟨hij, by iterate 19 (apply Or.inr)
-                 exact ⟨c, d, h, shp, e, hi, hj, hd, hw⟩⟩
+                 exact Or.inl ⟨c, d, h, shp, e, hi, hj, hd, hw⟩⟩
 
 end Gabbro.Core.Ref

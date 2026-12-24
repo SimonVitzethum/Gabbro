@@ -16,12 +16,20 @@ open Gabbro.Core.Ref Gabbro.Core.Axiomatic
 
 /-- An event of a program of the stage, of one of its parties or of its hardware. -/
 def Simple : Ev → Prop
-  | .access _ e a _ => a = none ∧ e.order.releases = false ∧ e.order ≠ .sc ∧ e.kind ≠ .rmw
+  | .access _ e a _ => a = none ∧ e.order.releases = false ∧ e.order ≠ .sc ∧ e.kind ≠ .rmw ∧
+      e.part = {} ∧ e.base = none
   | .send _ _ _ _ a => a = none
   | .grant _ _ _ a _ => a = none
   | .alloc .. | .allocFail .. | .free .. | .recv .. | .ask .. | .clause .. | .endCtx .. | .crash | .tick .. | .touch ..
     | .spec .. | .writeBack .. | .share .. | .flushDev .. | .noise .. | .clockJump .. => True
   | _ => False
+
+/-- No such event orders anything through a device. -/
+theorem Simple.heads {e : Ev} (h : Simple e) : heads e = false := by
+  cases e with
+  | access => exact h.2.1
+  | fence => exact h.elim
+  | _ => rfl
 
 /-- An event the second execution leaves out. -/
 def gone : Ev → Bool
@@ -86,9 +94,11 @@ theorem edge_simple {x : Execution} (hs : ∀ k e, x.event k = some e → Simple
   rcases h with ⟨_, _, _, _, _, _, _, _, h1, _, _, h2, _⟩ | h | ⟨_, _, _, _, _, h, _⟩ | ⟨_, _, _, _, h, _⟩ |
     ⟨_, ⟨_, _, _, _, _, h, _⟩ | ⟨_, _, _, _, _, h, _⟩⟩ | ⟨_, _, _, _, _, _, _, _, h, _⟩ | ⟨_, _, _, _, _, h, _⟩ |
     ⟨_, _, _, _, _, _, _, _, _, h, _⟩ | ⟨_, _, _, _, _, _, _, _, h, _⟩ | ⟨_, _, _, _, h⟩ | ⟨_, _, _, h, _⟩ |
-    ⟨_, _, _, _, _, _, h, _⟩
+    ⟨_, _, _, _, _, _, h, _⟩ | h
   · exact nomatch h2.symm.trans (hs _ _ h1).2.1
   · exact h
+  rotate_left 11
+  · exact (noThrough (fun k e he => (hs k e he).heads) _ _ h).elim
   all_goals exact (hs _ _ h).elim
 
 namespace Ported

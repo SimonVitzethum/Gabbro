@@ -84,7 +84,7 @@ theorem Open.step (O : Open decl hw s l) (ht : st.tracked = true) (h : decl.outs
 
 /-- The step orders nothing after it but what its own context does: an access that releases nothing, a tick, a touch. -/
 def _root_.Gabbro.Core.Ref.Step.Mute : Step → Prop
-  | .access _ _ ev _ _ => ev.order.releases = false
+  | .access _ _ ev _ _ => ev.order.releases = false ∧ ev.order ≠ .beforeDevice
   | .tick .. | .touch .. => True
   | _ => False
 
@@ -101,11 +101,14 @@ theorem mute_sync {s : Step} (hi : run[i]? = some s) (hs : s.Mute) {d : Ctx} {v 
     ⟨_, _, _, _, _, _, _, _, _, _, h1, -, -, h2, -⟩ | ⟨_, _, _, _, h1, -⟩ | ⟨_, _, _, _, h1, -⟩ |
     ⟨_, _, _, _, _, _, _, _, -, h1, -⟩ | ⟨_, _, _, _, _, _, h1, -⟩ | ⟨_, _, _, _, _, _, _, _, h1, -⟩ |
     ⟨_, _, _, _, _, _, _, h1, -⟩ | ⟨_, _, _, _, h1, -⟩ | ⟨_, _, _, _, h1, -⟩ | ⟨_, _, _, _, _, h1, -⟩ |
-    ⟨_, _, _, _, _, _, h1, -⟩ | ⟨_, _, _, _, _, h1, -⟩
+    ⟨_, _, _, _, _, _, h1, -⟩ | ⟨_, _, _, _, _, h1, -⟩ |
+    ⟨_, _, _, _, _, _, _, _, _, _, _, _, h0, -, -, -, -, -, -, -, -, -, ⟨rfl, h2⟩ | ⟨-, h1⟩, -⟩
   case inr.inr.inr.inr.inr.inr.inr.inr.inl =>
     refine no h1 fun h => ?_
-    rw [show _ = false from h] at h2
+    rw [show _ = false from h.1] at h2
     cases h2
+  case inr.inr.inr.inr.inr.inr.inr.inr.inr.inr.inr.inr.inr.inr.inr.inr.inr.inr.inr.inr.inl =>
+    exact no h0 fun h => h.2 h2
   all_goals first | exact no h1 id | (have h3 := nj h1; cases h3)
 
 /-- An access of a context and the next step of another context are not ordered where only the pace of the first lies

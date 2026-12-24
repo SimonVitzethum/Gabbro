@@ -49,7 +49,7 @@ theorem freshFree_append_alloc {dom : Ctx → Domain} {dur : Option (Nat × Nat)
       some (readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.alloc c base size label kind purpose dstep layout exec shp))
     rw [List.getElem?_append_right (Nat.le_refl _)]
     simp only [Nat.sub_self, List.getElem?_singleton, if_true]
-  rw [freshIn_append herase, pending_append]
+  rw [freshIn_append_other (fun _ _ _ _ h => by cases h) herase, pending_append]
   constructor
   ·
     have hevlen'' : (Execution.ofList (readRun (State.empty dom dur) [] run ++
@@ -240,7 +240,7 @@ theorem freshFree_append_allocFresh {dom : Ctx → Domain} {dur : Option (Nat ×
       some (readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.allocFresh c base size label kind purpose dstep layout exec shp content))
     rw [List.getElem?_append_right (Nat.le_refl _)]
     simp only [Nat.sub_self, List.getElem?_singleton, if_true]
-  rw [freshIn_append herase, pending_append]
+  rw [freshIn_append_other (fun _ _ _ _ h => by cases h) herase, pending_append]
   constructor
   ·
     have hevlen' : (Execution.ofList (readRun (State.empty dom dur) [] run ++

@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.Memory.Order.Forward
 public import Core.Trusted.Goal.StatementNonVacuous2
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery2A
 
@@ -60,7 +61,7 @@ theorem dmaRaceToEx_hb {a b : Nat} (h : Hb dmaRaceToEx a b) : a = 1 ∧ b = 2 :=
       ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
       ⟨_, _, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
       ⟨_, _, _, hp, hj⟩ | ⟨_, _, _, _, hj, _⟩ |
-      ⟨_, _, _, _, _, _, _, hj, _, _⟩
+      ⟨_, _, _, _, _, _, _, hj, _, _⟩ | hth
     
     ·       rcases dmaRaceToEx_cases hi with ⟨rfl, he1⟩ | ⟨rfl, he1⟩ | ⟨rfl, he1⟩ <;>
         rcases dmaRaceToEx_cases hj with ⟨rfl, he2⟩ | ⟨rfl, he2⟩ | ⟨rfl, he2⟩ <;>
@@ -97,6 +98,8 @@ theorem dmaRaceToEx_hb {a b : Nat} (h : Hb dmaRaceToEx a b) : a = 1 ∧ b = 2 :=
             rcases dmaRaceToEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> cases hj <;>
             rcases dmaRaceToEx_cases left1 with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> cases left1 <;> omega
     · rcases dmaRaceToEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> cases hj
+    · refine (noThrough (fun k e hk => ?_) _ _ hth).elim
+      rcases dmaRaceToEx_cases hk with ⟨rfl, he1⟩ | ⟨rfl, he1⟩ | ⟨rfl, he1⟩ <;> (cases he1; rfl)
   | trans _ _ ih1 ih2 =>
     obtain ⟨rfl, rfl⟩ := ih1
     obtain ⟨h1, -⟩ := ih2
@@ -308,7 +311,7 @@ theorem dmaDrainEraseToEx_hb {a b : Nat} (h : Hb dmaDrainEraseToEx a b) : a = 1 
       ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
       ⟨_, _, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
       ⟨_, _, _, hp, hj⟩ | ⟨hh, ee, vv, _, hdrainEq, _⟩ |
-      ⟨_, _, _, _, _, _, _, hj, _, _⟩
+      ⟨_, _, _, _, _, _, _, hj, _, _⟩ | hth
     ·       rcases dmaDrainEraseToEx_cases hi with ⟨rfl, he1⟩ | ⟨rfl, he1⟩ | ⟨rfl, he1⟩ | ⟨rfl, he1⟩ <;>
         rcases dmaDrainEraseToEx_cases hj with ⟨rfl, he2⟩ | ⟨rfl, he2⟩ | ⟨rfl, he2⟩ | ⟨rfl, he2⟩ <;>
         cases he1 <;> cases he2 <;> omega
@@ -344,6 +347,9 @@ theorem dmaDrainEraseToEx_hb {a b : Nat} (h : Hb dmaDrainEraseToEx a b) : a = 1 
             rcases dmaDrainEraseToEx_cases hdrainEq with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> cases hdrainEq <;>
             rcases dmaDrainEraseToEx_cases left1 with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> cases left1 <;> omega
     · rcases dmaDrainEraseToEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> cases hj
+    · refine (noThrough (fun k e hk => ?_) _ _ hth).elim
+      rcases dmaDrainEraseToEx_cases hk with ⟨rfl, he1⟩ | ⟨rfl, he1⟩ | ⟨rfl, he1⟩ | ⟨rfl, he1⟩ <;>
+        (cases he1; rfl)
   | trans _ _ ih1 ih2 =>
     obtain ⟨rfl, rfl⟩ := ih1
     obtain ⟨h1, -⟩ := ih2

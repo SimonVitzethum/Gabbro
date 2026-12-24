@@ -48,7 +48,7 @@ theorem Dutiful.memory {limit : Nat → Option Nat} (hl : ∀ d lim, limit d = s
       · cases h'; exact ⟨_, _, _, h1⟩
       · generalize ho : (0 : Nat) = o at h1 h'
         cases h' with
-        | alloc _ _ _ _ _ hc => exact absurd ho.symm (hd _ _ h1 rfl hc)
+        | alloc _ _ _ _ _ _ hc => exact absurd ho.symm (hd _ _ h1 rfl hc)
       · cases h'
     · exact False.elim (S.usual h1)
   obtain ⟨a, ha, hmax⟩ := latest hne
@@ -119,7 +119,7 @@ theorem Dutiful.typed : Typed x := by
   · obtain ⟨-, -, -, n, m, h1, h2, h3, h4, h5, h6, h7⟩ := D.reached he
     have hlt := S.wf.hbForward _ _ h2
     obtain ⟨hoff, fit⟩ := slot_fits h6 h7
-    rcases h1 with ⟨hc, _, _, _, h1⟩ | ⟨hc, _, _, -, h1, -⟩
+    rcases h1 with ⟨hc, _, _, _, h1⟩ | ⟨hc, _, _, _, hk, -, h1, -⟩
     · refine ⟨n, _, m, _, _, _, _, _, _, _, .inl h1, hlt, h6, ?_, ?_, ?_, fun _ h => by cases h⟩ <;>
         rcases S.ev _ _ he with h' | h' | h'
       · cases h' <;> rfl
@@ -135,7 +135,7 @@ theorem Dutiful.typed : Typed x := by
         rcases S.ev _ _ he with h' | h' | h'
         · cases h' <;> exact absurd rfl hc
         · cases h' with
-          | access _ _ _ _ _ _ _ _ _ _ h8 =>
+          | access _ _ _ _ _ _ _ _ _ _ h8 _ _ =>
             obtain ⟨n', _, _, _, _, _, _, _, _, _, h8, -, h9⟩ := h8
             cases S.same (.inl ⟨_, _, _, _, h8⟩) (.inl ⟨_, _, _, _, h1⟩)
             injection Option.some.inj (h8.symm.trans h1) with _ _ h10 _ _ _ _ _ _ h11
@@ -153,7 +153,8 @@ theorem Dutiful.typed : Typed x := by
         · cases h'
       have hty : e.ty = 0 := (congrArg Prod.fst ht).symm
       have hwd : e.width = 1 := (congrArg Prod.snd ht).symm
-      refine ⟨n, _, m, _, _, _, _, _, _, _, .inl h1, hlt, h6, ?_, ?_, ?_, fun _ h => by cases h⟩
+      refine ⟨n, _, m, _, _, _, _, _, _, _, .inl h1, hlt, h6, ?_, ?_, ?_,
+        fun _ h => by rcases hk with hk | hk <;> cases hk.symm.trans h⟩
       · rw [rawLayout, if_pos hoff, hty, hwd]
       · rw [hwd]; exact Nat.one_pos
       · rw [hwd]; exact fit
@@ -215,7 +216,7 @@ theorem Dutiful.scoped (ho : ∀ i e, x.event i = some e → e.ofHw = false → 
 theorem Dutiful.faithful : FaithfulB x := by
   have S := D.solo
   refine ⟨fun j h e a d he hk hr => ⟨?_, S.rt.fresh j h e a d he (by rw [hk]; exact fun h => by cases h) hr⟩,
-    fun j h e a d w he hw' => S.rt.coherent j h e a d w he hw'⟩
+    fun j h e a d w he hw' => S.rt.coherent j h e a d w he hw', S.rt.partsInLine⟩
   have key : ReadValue x e.loc e.rf e.value := by
     rcases S.ev _ _ he with h' | h' | h'
     · cases h' with
@@ -225,6 +226,7 @@ theorem Dutiful.faithful : FaithfulB x := by
       | access _ _ _ _ _ _ h => exact h hk
     · cases h'
   rw [hr] at key
+  rw [(S.whole he).1, Bytes.keep_whole]
   exact key
 
 /-- The program context speaks on declared channels within its declared reach. -/
@@ -251,6 +253,15 @@ theorem Dutiful.silent (h : ∀ c, outside c = false → ∃ evs, x.EventsOf c e
     by
   obtain ⟨evs, h⟩ := h c hc
   exact ⟨evs, h, fun _ _ _ _ he => False.elim (D.solo.usual he), fun _ _ _ _ he => False.elim (D.solo.usual he)⟩
+
+/-- No program context reads and writes in one access, and there is no device. -/
+theorem Dutiful.registers {device : Ctx → Bool} (hd : ∀ c, device c = false) : RegistersKept x device outside :=
+  fun i _ e _ _ he => ⟨fun h => absurd ((hd e.ctx).symm.trans h) Bool.false_ne_true, fun _ _ hk => by
+    rcases D.solo.ev i _ he with h | h | h
+    · cases h <;> cases hk
+    · cases h with
+      | access _ _ _ hk' => rcases hk' with h | h <;> cases h.symm.trans hk
+    · cases h⟩
 
 theorem Dutiful.unlocked {holdLimit : Nat → Option Nat} : HoldWithin x holdLimit ∧ LockRanked x ∧ LockFifo x := by
   have S := D.solo

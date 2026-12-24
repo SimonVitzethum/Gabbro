@@ -149,10 +149,11 @@ theorem lent_reads (hp : hw.pageWords ≠ 0) (hw' : ∀ l, s.word l < 2 ^ 64) (L
     rw [if_pos hl, h1] at h4
     cases h4
     exact nofun
-  refine ⟨⟨d, .read, cap.loc, .rlx, s.word cap.loc, none, 0, 0, 0⟩, ⟨hd, nofun, fun _ => .inl ⟨hh', nofun, .inr ⟨.inr
+  refine ⟨⟨d, .read, cap.loc, .rlx, s.word cap.loc, none, 0, 0, 0, {}, none⟩, ⟨hd, nofun, fun _ => .inl ⟨hh', nofun,
+      .inr ⟨.inr
     ⟨hr, ⟨cap, hh', rfl, rfl⟩, fun c₁ h4 _ => hdead c₁ h4⟩, cell.size, ?_, onPages_of_mem hp (Nat.le_refl _)
       (Nat.lt_add_of_pos_right (L.cell _ _ h1).1), fun c₁ h4 h5 => absurd h5 (hdead c₁ h4)⟩⟩, rfl, .inr rfl, rfl, rfl,
-    rfl, rfl, rfl, hw' _, fun _ => ⟨fun _ => rfl, fun _ => .inl rfl⟩⟩, fun h => ?_⟩
+    rfl, rfl, rfl, rfl, rfl, hw' _, fun _ => ⟨fun _ => rfl, fun _ => .inl rfl⟩⟩, fun h => ?_⟩
   · show (d, cap.loc, cap.gen, cell.size) ∈ (match s.cells v.loc with | some c₁ => _ | none => _)
     rw [h1]
     show _ ∈ (if cell.gen = v.gen ∧ cell.state = .live then s.staleEntries v cell.size ++ s.devCache else s.devCache)
@@ -174,9 +175,9 @@ theorem open_writes (hp : hw.pageWords ≠ 0) (hcoh : hw.dmaCoherent = true) (h 
       OutsideStep decl hw hw.confined hw.faults hw.crashes s (.access d cap ev none 0) := by
   obtain ⟨d, cap, cell, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩ := h
   refine ⟨d, cap, ⟨d, .write, l, .rlx, 0, none, ((cell.layout (l - cap.loc)).getD (0, 0)).2,
-    ((cell.layout (l - cap.loc)).getD (0, 0)).1, 0⟩, h1, rfl, rfl, rfl, h1, fun _ => hcoh, fun hc => .inl ⟨h2,
+    ((cell.layout (l - cap.loc)).getD (0, 0)).1, 0, {}, none⟩, h1, rfl, rfl, rfl, h1, fun _ => hcoh, fun hc => .inl ⟨h2,
       fun _ => h3, .inl ⟨h10, cell, h4, h6, h9 hc, onPages_of_mem hp h7 h8, fun _ _ => ?_⟩⟩, rfl, .inl rfl, rfl, rfl,
-    rfl, rfl, rfl, Nat.two_pow_pos 64, nofun⟩
+    rfl, rfl, rfl, rfl, rfl, Nat.two_pow_pos 64, nofun⟩
   show cell.layout (l - cap.loc) = none ∨ cell.layout (l - cap.loc) = some (((cell.layout (l - cap.loc)).getD (0, 0)).1,
     ((cell.layout (l - cap.loc)).getD (0, 0)).2)
   cases cell.layout (l - cap.loc) with

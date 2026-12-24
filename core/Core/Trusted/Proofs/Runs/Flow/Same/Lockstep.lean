@@ -29,7 +29,8 @@ structure Ev.Alike (c : Ctx) (e e' : Ev) : Prop where
     (∀ pc r v h npc, e ≠ .glitchPc c pc r v h npc) → e' = e
   outcome : ∀ p q, allocOutcomeB e = some p → allocOutcomeB e' = some q → p = q
   base : ∀ p q, allocBaseB e = some p → allocBaseB e' = some q → p = q
-  reads : ∀ (j : Nat) (p q : Nat × Option Nat), e.reads[j]? = some p → e'.reads[j]? = some q → p.1 = q.1 → p.2 = q.2
+  reads : ∀ (j : Nat) (p q : (Nat × Bytes) × Option Nat), e.reads[j]? = some p → e'.reads[j]? = some q →
+    p.1 = q.1 → p.2 = q.2
   told : ∀ p q, e.told = some p → e'.told = some q → p = q
   taken : ∀ l r, e = .lockAcquire c l r → e' ≠ .lockWait c l
   waited : ∀ l r, e' = .lockAcquire c l r → e ≠ .lockWait c l

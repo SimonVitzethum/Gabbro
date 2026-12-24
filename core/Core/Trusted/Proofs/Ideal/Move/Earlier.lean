@@ -91,7 +91,11 @@ theorem Exec.earlier {code : Code} {V : CSys} {hw : Hw} {w : Nat → List (Ctx �
   | store k off v order ty width auth =>
       cases auth with
       | some q => cases hro
-      | none => exact ⟨True.intro, _, .store k off v order ty width none, rfl⟩
+      | none =>
+          have h3 := (hb.word _ acts_access).1
+          dsimp only at h3
+          rw [← h3]
+          exact ⟨True.intro, _, .store k off v order ty width none, rfl⟩
   | ctEq r a b v h5 h6 =>
       obtain ⟨⟨ca, h1, h2⟩, cb, h3, h4⟩ := hi
       rw [← (hb.word _ acts_left).1, ← (hb.word _ acts_right).1] at h6

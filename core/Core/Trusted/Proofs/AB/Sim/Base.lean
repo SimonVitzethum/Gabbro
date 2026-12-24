@@ -234,6 +234,8 @@ theorem toCellKind_kindOf (k : Nat) (exec : Bool) :
   match k with
   | 0 => rfl
   | 1 => rfl
-  | _ + 2 => rfl
+  | 2 => rfl
+  | 3 => rfl
+  | _ + 4 => rfl
 
 end Gabbro.Core.AB

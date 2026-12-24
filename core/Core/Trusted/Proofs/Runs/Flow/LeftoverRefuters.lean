@@ -63,7 +63,9 @@ theorem writesFirst_refuter_erfuellbar : ∃ (M : CodeModel) (p : String), ¬ M.
     FlowsWithinB (M.execsB p h) (M.code p) h (M.decl p).outside (M.decl p).level (M.decl p).channelLevel := by
   have hdev : devicesOfText (printDeclText blindDsOs) = [] := by
     show ((declLines (printDeclText blindDsOs)).filterMap (fun d => match d with
-        | .device dv c ps => some (dv, c, (paramsOf ps).normalize) | _ => none)).foldl
+        | .device dv c ps => some (dv, c, { (paramsOf ps).normalize with
+            ordered := messageOrderedText (printDeclText blindDsOs) })
+        | _ => none)).foldl
       (fun acc x => if acc.any (fun y => y.2.1 == x.2.1) then acc else acc ++ [x]) [] = []
     rw [blindDsOs_declLines]
     rfl

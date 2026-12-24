@@ -130,7 +130,7 @@ theorem Ran.granted (R : Ran p hw t0 x) {c b m g o lb pu d sh : Nat} {k : CellKi
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, h, -⟩ := X
   obtain ⟨evs, h4, -, h5⟩ := h c
   rcases h5 ho _ (h4.1 n _ he (.inl ⟨rfl, rfl⟩)) with ⟨_, h⟩ | ⟨_, _, h, -⟩ | ⟨_, _, h, -⟩ | h | h |
-    ⟨_, _, _, _, _, _, h, -, -, -, -, -, h6, -, -, h7⟩ | ⟨_, _, _, _, _, _, _, h, -⟩ | ⟨_, _, _, h, -⟩ |
+    ⟨_, _, _, _, _, _, _, -, h, -, -, -, -, -, h6, -, -, h7⟩ | ⟨_, _, _, _, _, _, _, _, -, h, -⟩ | ⟨_, _, _, h, -⟩ |
     ⟨_, _, _, h, -⟩ | ⟨_, _, _, h, -⟩ | ⟨_, _, h⟩ | ⟨_, h⟩ <;> cases h
   exact ⟨h6, h7⟩
 
@@ -152,25 +152,30 @@ theorem Mirrors.idle (R : Ran p hw t0 x) (H : Mirrors p hw x n u L W) (hn : n �
       · obtain ⟨c, b, sz, g, o, lb, k, pu, d, ly, sh, rfl⟩ := ha
         have hc : c ≠ 0 := fun h => ho (.inl ⟨h, rfl⟩)
         obtain ⟨h4, h5, h6⟩ := R.granted hp hs he hc
-        have hside : 0 < sz ∧ b % hw.pageWords = 0 ∧ sz % hw.pageWords = 0 ∧ b + sz ≤ 2 ^ 64 ∧ lb = 0 ∧ k = .data ∧
-            d = 0 ∧ ly = rawLayout sz ∧ sh = 0 ∧ o = x.domain0 c := by
+        have hside : 0 < sz ∧ b % hw.pageWords = 0 ∧ sz % hw.pageWords = 0 ∧ b + sz ≤ 2 ^ 64 ∧ lb = 0 ∧
+            (∃ K : Kind, (K = .data ∨ K = .device) ∧ toCellKind K false = k) ∧ d = 0 ∧ ly = rawLayout sz ∧ sh = 0 ∧ o =
+                x.domain0 c := by
           rcases S.ev _ _ he with h7 | h7 | h7
           · cases h7; exact absurd rfl hc
           · cases h7 with
-            | alloc _ _ _ _ _ _ h8 h9 h10 h11 => exact ⟨h8, h9, h10, h11, rfl, rfl, rfl, rfl, rfl, rfl⟩
+            | alloc _ _ _ _ _ _ _ h8 h9 h10 h11 hk =>
+              refine ⟨h8, h9, h10, h11, rfl, ?_, rfl, rfl, rfl, rfl⟩
+              rcases hk with rfl | rfl
+              · exact ⟨.data, .inl rfl, rfl⟩
+              · exact ⟨.device, .inr rfl, rfl⟩
           · cases h7
-        obtain ⟨h7, h8, h9, h10, rfl, rfl, rfl, rfl, rfl, h13⟩ := hside
+        obtain ⟨h7, h8, h9, h10, rfl, ⟨K, hK, rfl⟩, rfl, rfl, rfl, h13⟩ := hside
         obtain ⟨h11, h12⟩ := H'.meet.place hp hs R (.inl ⟨_, _, _, _, he⟩)
         have hcl := (hp.headed.clearance c).symm
         have hnone : ∀ b' n', u'.ref.durRegion = some (b', n') → b + sz ≤ b' ∨ b' + n' ≤ b := fun _ _ h => by
           rw [H'.meet.dur] at h; cases h
-        refine ⟨_, _, H'.env he (r := .alloc c b sz 0 .data pu 0 (rawLayout sz) false 0) (ctl' := u'.ctl)
-          ⟨h4, rfl, rfl, rfl, h7, rfl, hcl, hnone, h11, h12, rfl, h8, h9, h10, h6⟩
+        refine ⟨_, _, H'.env he (r := .alloc c b sz 0 K pu 0 (rawLayout sz) false 0) (ctl' := u'.ctl)
+          ⟨h4, rfl, rfl, hK, h7, rfl, hcl, hnone, h11, h12, rfl, h8, h9, h10, h6⟩
           ⟨fun h => (by rcases h with h | h <;> cases h), fun _ => rfl⟩ (H'.meet.grown hp hs R he h5) ?_
           fun c hc => .inl (hid c hc), h2, h3⟩
         have h13 : o = u'.ref.dom c := h13.trans (by rw [H'.meet.dom])
-        show Ev.alloc c b sz ((u'.ref.cells b).elim 0 fun c => c.gen + 1) (u'.ref.dom c) 0 .data pu 0 _ 0 =
-          .alloc c b sz g o 0 .data pu 0 _ 0
+        show Ev.alloc c b sz ((u'.ref.cells b).elim 0 fun c => c.gen + 1) (u'.ref.dom c) 0 _ pu 0 _ 0 =
+          .alloc c b sz g o 0 _ pu 0 _ 0
         rw [H'.meet.gen b, ← h5, h13]
       · refine ⟨u', L', H'.skip he (H'.meet.beside S he ho fun c b m g o l k pu d ly sh h => ha
           ⟨c, b, m, g, o, l, k, pu, d, ly, sh, h⟩) fun c hc => ?_, h2, h3⟩

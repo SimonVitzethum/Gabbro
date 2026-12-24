@@ -54,7 +54,7 @@ theorem freshFree_append_crashWarm {dom : Ctx → Domain} {dur : Option (Nat × 
       some (readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.crashWarm))
     rw [List.getElem?_append_right (Nat.le_refl _)]
     simp only [Nat.sub_self, List.getElem?_singleton, if_true]
-  rw [freshIn_append herase, pending_append]
+  rw [freshIn_append_other (fun _ _ _ _ h => by cases h) herase, pending_append]
   constructor
   · simp only [Step.apply, ih1, readStep, Execution.Updates, Execution.WritesAt, Execution.Zeroes,
       Execution.FreshAt, Execution.ResetsAt, Execution.Faults, hevlen, reduceCtorEq,

@@ -36,11 +36,12 @@ theorem Mildly.kept {decl : Decl} {cs qs : List Nat} {lim : Nat} {init : State} 
     (∀ img, RunGuarantees (decl.recoverFrom img) init run hw) ∧ RunGuarantees decl init run hw ∧
       RunGuaranteesExtra init run ∧ ReleasesDeclared decl init run ∧ Axiomatic.ProtocolsKept decl.protocol run ∧
         ReachKept { decl with outside := o } init run ∧ CrashScoped dur decl.outside init run ∧
-          SwitchesDeclared decl init run := by
+          SwitchesDeclared decl init run ∧
+            ∀ device : Ctx → Bool, (∀ c, device c = false) → RegistersKept device decl.outside init run := by
   subst hn
   exact ⟨fun img => Mildly.guarantees (hd.recoverFrom img) h hl hr h0 hq, h.guarantees hd hl hr h0 hq, h.extra,
       h.releases,
-    Mildly.protocols hd, h.reaches hd o hs, h.scoped, h.switches⟩
+    Mildly.protocols hd, h.reaches hd o hs, h.scoped, h.switches, fun _ => h.registers⟩
 
 theorem Prog.Ok.home_inside (hp : p.Ok) : (Decl.ofText p.text).outside 0 = false := by
   cases h : (Decl.ofText p.text).outside 0 with
@@ -127,15 +128,21 @@ theorem Starts.guarantees (hp : p.Ok) (hw' : Selected p.text hw) (h : Starts p h
           fun c => (Decl.ofText p.text).outside c || deviceCtx p.text c } u.ref
           (emitted CEv.emit es) ∧
         CrashScoped (durableOfText p.text) (Decl.ofText p.text).outside u.ref (emitted CEv.emit es) ∧
-        SwitchesDeclared (Decl.ofText p.text) u.ref (emitted CEv.emit es) := by
+        SwitchesDeclared (Decl.ofText p.text) u.ref (emitted CEv.emit es) ∧
+        RegistersKept (deviceCtx p.text) (Decl.ofText p.text).outside u.ref (emitted CEv.emit es) := by
   have hG := hp.rig hw'
   obtain ⟨_, _, h1, h2, h3, h4⟩ := Rig.Alive.run hG hr (hp.starts_rig hw' h.begins h.alive.tidy h.alive.dom)
   have hm : Mildly (Decl.ofText p.text).outside p.linkNumbers p.questionNumbers u.ref (emitted CEv.emit es) :=
     ⟨h.alive.tidy, h1⟩
   have hf : RaceFree u.ref (emitted CEv.emit es) := hm.raceFree h.cells h.held
-  refine hm.kept hp.meek h2 hf _ h.held (required_of_known h3) (fun k c c' d hk => ?_) hp.headed.durable
-  obtain ⟨h5, h6⟩ := h4 _ (List.mem_of_getElem? hk) c c' d rfl
-  exact (hp.reachOf h6).trans (hp.reachOf h5).symm
+  have hs : ∀ (k c c' d : Nat), (emitted CEv.emit es)[k]? = some (.spawn c c' d) →
+      (Decl.ofText p.text).reach c' = (Decl.ofText p.text).reach c := fun k c c' d hk => by
+    obtain ⟨h5, h6⟩ := h4 _ (List.mem_of_getElem? hk) c c' d rfl
+    exact (hp.reachOf h6).trans (hp.reachOf h5).symm
+  obtain ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9⟩ := hm.kept hp.meek h2 hf
+    (fun c => (Decl.ofText p.text).outside c || deviceCtx p.text c) h.held (required_of_known h3) hs
+    hp.headed.durable
+  exact ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9 _ fun c => by rw [deviceCtx, hp.headed.devices]; rfl⟩
 
 theorem reaches_last {Sys Ev : Type} {step : Sys → Option Ev → Sys → Prop} {u v : Sys} {es : List (Option Ev)}
     (h : ReachesBy step u es v) : es = [] ∧ v = u ∨ ∃ es' e w, es = es' ++ [e] ∧ ReachesBy step u es' w ∧

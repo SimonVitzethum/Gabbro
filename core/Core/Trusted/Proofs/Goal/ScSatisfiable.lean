@@ -23,15 +23,15 @@ def scOut (c : Ctx) : Bool := c == 1
 
 /-- The write of the outside party, into word `7`. -/
 def scOutW : Ev :=
-  .access ⟨0, 0, true⟩ ⟨1, .write, 7, .rlx, 1, none, 1, 0, 0⟩ none 0
+  .access ⟨0, 0, true⟩ ⟨1, .write, 7, .rlx, 1, none, 1, 0, 0, {}, none⟩ none 0
 
 /-- Context `c` stores `1` into word `l`. -/
 def scPut (c l : Nat) : Ev :=
-  .access ⟨0, 0, true⟩ ⟨c, .write, l, .na, 1, none, 1, 0, 0⟩ none 0
+  .access ⟨0, 0, true⟩ ⟨c, .write, l, .na, 1, none, 1, 0, 0, {}, none⟩ none 0
 
 /-- Context `c` reads the start value `0` of word `l`. -/
 def scMiss (c l : Nat) : Ev :=
-  .access ⟨0, 0, false⟩ ⟨c, .read, l, .na, 0, none, 1, 0, 0⟩ none 0
+  .access ⟨0, 0, false⟩ ⟨c, .read, l, .na, 0, none, 1, 0, 0, {}, none⟩ none 0
 
 /-- The execution with buffered stores: each context of the program misses the other's store. -/
 def scBadX : Execution :=
@@ -184,7 +184,7 @@ theorem scMcaRefuter_erfuellbar : ∃ x : Execution,
     ¬ x.NoOutsideWrites scOut ∧
     ∀ y, y.WellFormed → SameThreadsComm scOut x y → ¬ scShape y := by
   refine ⟨scBadX, fun hnw => ?_, fun y hyWF hcomm hshape => ?_⟩
-  · have h1 := hnw 0 ⟨0, 0, true⟩ ⟨1, .write, 7, .rlx, 1, none, 1, 0, 0⟩ none 0 rfl rfl
+  · have h1 := hnw 0 ⟨0, 0, true⟩ ⟨1, .write, 7, .rlx, 1, none, 1, 0, 0, {}, none⟩ none 0 rfl rfl
     exact absurd h1 (by decide)
   · have hdx : ∀ i e, scBadX.event i = some e → i < scBadX.size := fun i e h =>
       (List.getElem?_eq_some_iff.mp h).1

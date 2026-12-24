@@ -58,7 +58,7 @@ theorem Step.word_off {c : Ctx} {s : State} {r : Step} (hp : r.Passes c) (hi : r
         · rfl
       · change a ∈ (if ev.kind.writes = true then _ else _) ↔ _
         split
-        · exact mem_drop (decide_eq_true hn)
+        · exact mem_drop (decide_eq_true (Or.inl hn))
         · exact Iff.rfl
   | erase d via =>
       obtain ⟨cell, hcell⟩ := hi

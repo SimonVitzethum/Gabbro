@@ -22,14 +22,10 @@ open Gabbro.Core.Axiomatic
 
 
 /-- A device drain in the reading: the word shows the value before the drain and the drain makes it durable. -/
-theorem visInv_point_drainDev {s : State} {evs : List Ev} {l' : Loc} (hv : VisInv s evs) (hcov : CovInv evs)
+theorem visInv_point_drainDev {s : State} {evs : List Ev} {l' : Loc} {p : Bytes}
+    (hv : VisInv s evs) (hcov : CovInv evs)
     (hdev : ∃ c via ev, (c, via, ev) ∈ s.devPending ∧ ev.loc = l') (l : Loc) :
-    (Step.apply s (.drainDev l')).word l =
-        valueIn l (evs ++ [readStep s evs (.drainDev l')])
-          (visibleUpdate s.durRegion (evs ++ [readStep s evs (.drainDev l')]) l) ∧
-      (Step.apply s (.drainDev l')).durable l =
-        valueIn l (evs ++ [readStep s evs (.drainDev l')])
-          (durableUpdate s.durRegion (evs ++ [readStep s evs (.drainDev l')]) l) := by
+    Shown (Step.apply s (.drainDev l')) s.durRegion (evs ++ [readStep s evs (.drainDev l')]) l p := by
   by_cases hl : l' = l
   · subst hl
     obtain ⟨c0, via0, e0, hc0, hloc0⟩ := hdev
@@ -133,7 +129,9 @@ theorem visInv_point_drainDev {s : State} {evs : List Ev} {l' : Loc} (hv : VisIn
               rfl
             · simp only [decide_eq_false hkw, Bool.false_and, Bool.not_false]
         rw [hdtrue, Bool.or_true]
-      rw [snoc_update_visible hu (keepsIn_last_of rfl), snoc_write_durable hcov (by simp only [setsIn, zeroesIn_last, faultsIn_last, undWritesIn_last, readStep, Bool.false_or]) rfl]
+      unfold Shown
+      rw [snoc_update_visible hu (keepsIn_last_of rfl) rfl, snoc_write_durable hcov
+          (by simp only [setsIn, zeroesIn_last, faultsIn_last, undWritesIn_last, readStep, Bool.false_or]) rfl]
       refine ⟨?_, ?_⟩
       · have hword : (Step.apply s (.drainDev l')).word l' = p0.2.2.value := by
           show (if l' = l' then
@@ -142,6 +140,7 @@ theorem visInv_point_drainDev {s : State} {evs : List Ev} {l' : Loc} (hv : VisIn
           rw [if_pos rfl, hf]
           rfl
         rw [hword]
+        refine congrArg p.keep ?_
         show p0.2.2.value = valueIn l' (evs ++ [readStep s evs (.drainDev l')]) (some evs.length)
         simp only [valueIn, get_snoc_eq, readStep]
         have hlw : lastWhere evs.length (fun k => match (evs ++ [Ev.drainDev l'])[k]? with
@@ -235,7 +234,7 @@ theorem visInv_point_drainDev {s : State} {evs : List Ev} {l' : Loc} (hv : VisIn
         rw [get_snoc_lt hlt, hw]
         rfl
       · rw [valueIn_snoc (fun u h => durableUpdate_lt h)]
-        exact hv.durable l'
+        exact (hv.parts l' p).2
   · refine vis_keep hv hcov ?_ rfl (Or.inl (by simp only [updatesIn_last, readStep, setsIn, zeroesIn_last, faultsIn_last, undWritesIn_last, Bool.false_or])) ?_ rfl rfl
     · show (if l = l' then
         (s.devPending.find? (fun p => p.2.2.loc = l')).elim (s.word l) (fun p => p.2.2.value)

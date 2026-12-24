@@ -1,7 +1,9 @@
 module
 
+public import Core.Trusted.Proofs.Memory.Bytes
 public import Core.Trusted.Proofs.Axiomatic.Extra.Lock
 public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepACommon
+public import Core.Trusted.Proofs.Memory.Order.Forward
 import Mathlib.Tactic.IntervalCases
 
 /-
@@ -19,7 +21,7 @@ open Gabbro.Core.Ref
 def hR : Handle := ⟨10, 0, true⟩
 
 /-- The read of the read run: word `10`, value `7`, naming no source. -/
-def eR : Event := ⟨0, .read, 10, .na, 7, none, 1, 0, 0⟩
+def eR : Event := ⟨0, .read, 10, .na, 7, none, 1, 0, 0, {}, none⟩
 
 /-- Context `0` creates a one-word cell at `10` and reads word `10` as `7`, naming no source. -/
 def evsRead : List Ev :=
@@ -55,48 +57,9 @@ theorem xRead_mem_of {l : Nat} {e : Ev} (h : xRead.event l = some e) : e ∈ evs
   List.mem_of_getElem? h
 
 /-- The read run has no synchronisation. -/
-theorem xRead_noSw : ∀ i j, ¬ Sw xRead i j := by
-  intro i j h
-  rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, _, hi, hj⟩ |
-    ⟨c, c', _shp, hi, hj⟩ |
-    ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, hi, _, _, _⟩
-  · obtain ⟨hr1, _, _⟩ := hw2
-    have hc := xRead_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩
-    · cases heq
-    · cases he
-      cases hr1
-  · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
-      ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
-    all_goals
-      first
-        | (have hc := xRead_cases _ _ hi; rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq)
-        | (rcases hi with hi | hi <;> (have hc := xRead_cases _ _ hi; rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq))
-  · have hc := xRead_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xRead_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xRead_cases _ _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xRead_cases _ _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xRead_cases j _ hj
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xRead_cases _ _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xRead_cases _ _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xRead_cases _ _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xRead_cases i _ hp.1
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xRead_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xRead_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+theorem xRead_noSw : ∀ i j, ¬ Sw xRead i j :=
+  noSw_of_lone fun k e hk => by
+    rcases xRead_cases k e hk with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> rfl
 
 /-- The read run is well formed. -/
 theorem xRead_wf : xRead.WellFormed := ofList_wellFormed _ _ xRead_noSw
@@ -136,7 +99,7 @@ theorem xRead_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarant
           omega
         · exact ⟨0, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, le_rfl,
             (by show (10 : Nat) < 10 + 1; omega), (by show (0 : Nat) < 1; omega),
-            (by show (10 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => by cases h⟩
+            (by show (10 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => (by cases h), Bytes.ok_whole⟩
     · intro i h e hi
       rcases xRead_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · rcases xRead_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -358,7 +321,7 @@ theorem indepFaithful : (∀ j, j < 19 → (GuaranteeList xRead (fun ch => ch) (
       | exact switchesDeclared_of rfl
   · have h1 := (h.1 1 hR eR none 0 rfl (by decide) rfl).1
     have hseed : xRead.seedVal eR.loc = 0 := rfl
-    rw [hseed] at h1
+    rw [hseed, Bytes.keep_zero] at h1
     have hv : eR.value = 7 := rfl
     omega
 

@@ -37,7 +37,7 @@ theorem reading_drainDevTo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
     rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨hT, _⟩
     · exact hp.elim
     · obtain ⟨hdma, hmem, hkw, hval, hvlt, hpersist, htorn⟩ := ho
-      obtain ⟨hvis, -, hsegall⟩ := vis_run dom run hR.guar.memorySafe
+      obtain ⟨hvis, -, hsegall⟩ := vis_run dom run hR.guar.memorySafe (hR.guar.faithful hR.coh)
         (fun snap => not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap)
         (not_mem_undWrite_of_memorySafe hR.guar.memorySafe) i hk.le
       obtain ⟨w, hev, hw2, hclear⟩ := hsegall (c, via, e) hmem
@@ -101,12 +101,13 @@ theorem reading_drainDevTo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
             have hlw : lastWhere (readRun (State.empty dom dR) [] (run.take i)).length
                 (fun u => effIn ((State.empty dom dR).after (run.take i)).durRegion
                   (readRun (State.empty dom dR) [] (run.take i)) e.loc u &&
-                  survivesIn (readRun (State.empty dom dR) [] (run.take i)) e.loc u) = some u := by
+                  survivesIn (readRun (State.empty dom dR) [] (run.take i)) e.loc u &&
+                  meetsIn {} (readRun (State.empty dom dR) [] (run.take i))[u]?) = some u := by
               rw [← visibleUpdate_eq]
               exact hvu
             have heff : effIn ((State.empty dom dR).after (run.take i)).durRegion
                 (readRun (State.empty dom dR) [] (run.take i)) e.loc u = true :=
-              (Bool.and_eq_true_iff.mp (lastWhere_some hlw).2.1).1
+              (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp (lastWhere_some hlw).2.1).1).1
             have hevX : ∀ {y : Ev}, (readRun (State.empty dom dR) [] (run.take i))[u]? = some y → (readX dom dR ua run).event u = some y := fun hy => (prefix_get hk u (by rw [readRun_take_length _ _ hk.le]; exact hult)).trans hy
             refine Or.inl ⟨u, by rw [hvuGate]; exact hvu, ?_⟩
             cases hevu : (readRun (State.empty dom dR) [] (run.take i))[u]? with
@@ -318,7 +319,7 @@ theorem reading_drainDevTo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
                   subst hv2
                   subst hh2
                   obtain ⟨hmem2, -⟩ := hmsu
-                  obtain ⟨-, -, hsegallu⟩ := vis_run dom run hR.guar.memorySafe
+                  obtain ⟨-, -, hsegallu⟩ := vis_run dom run hR.guar.memorySafe (hR.guar.faithful hR.coh)
                     (fun snap => not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap)
                     (not_mem_undWrite_of_memorySafe hR.guar.memorySafe) u (by omega)
                   obtain ⟨w2, hev2, hw22, hclear2⟩ := hsegallu (c2, via2, ee) hmem2

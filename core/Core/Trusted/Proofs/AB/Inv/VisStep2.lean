@@ -14,6 +14,8 @@ open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
 theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (hcov : CovInv evs)
+    (hpart : ∀ c via ev a d, r = .access c via ev a d → ev.part.Ok ∧
+      (ev.kind.writes = true → ev.part.set ev.value (ev.part.get (s.word ev.loc)) = s.word ev.loc))
     (hcell : ∀ c via, (r = .erase c via ∨ r = .persist c via) →
       cellSizeIn evs (toHandle via) = some (capSize s via))
     (hdev : ∀ l, r = .drainDev l → ∃ c via ev, (c, via, ev) ∈ s.devPending ∧ ev.loc = l)
@@ -27,11 +29,12 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
     (hres : ∀ snap : Snap, r ≠ .restore snap)
     (huw : ∀ l v, r ≠ .undWrite l v) :
     VisInv (Step.apply s r) (evs ++ [readStep s evs r]) := by
-  refine ⟨fun l => ?_, fun l => ?_, fun b => ?_, fun b => ?_, ?_⟩
-  · rw [apply_durRegion hres]
-    exact (visInv_point r hv hcov hcell hdev hdto hres huw l).1
-  · rw [apply_durRegion hres]
-    exact (visInv_point r hv hcov hcell hdev hdto hres huw l).2
+  have hall : ∀ l (p : Bytes), Shown (Step.apply s r) (Step.apply s r).durRegion (evs ++ [readStep s evs r]) l p :=
+    fun l p => by
+      rw [apply_durRegion hres]
+      exact visInv_point r hv hcov hpart hcell hdev hdto hres huw l
+  refine ⟨fun l => (hall l {}).whole.1, fun l => (hall l {}).whole.2, fun b => ?_,
+    fun b => ?_, ?_, hall⟩
   · rw [length_snoc, lastKeyAt_last, ← hv.labels b]
     exact labels_step s evs r hres b
   · rw [creator_step s evs r hres b, length_snoc]

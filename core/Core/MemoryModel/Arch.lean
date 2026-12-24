@@ -94,7 +94,8 @@ theorem emptyEx_hb_false {i j : Nat} (h : Hb emptyEx i j) : False := by
                         cases hev
                       · obtain ⟨_, _, _, hpdr, -⟩ := hrv
                         cases hpdr.1
-                      · rcases hrv with ⟨_, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, hi, _, _, _⟩ <;> cases hi
+                      · rcases hrv with ⟨_, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, hi, _, _, _⟩ |
+                          ⟨_, _, _, _, _, _, _, _, _, _, hi, _⟩ <;> cases hi
   | trans _ _ ih1 _ => exact ih1
 
 /-- The DRF-SC premise bundle is satisfiable: the empty execution at the empty write order is
@@ -102,7 +103,7 @@ theorem emptyEx_hb_false {i j : Nat} (h : Hb emptyEx i j) : False := by
     vacuously. -/
 theorem drf_sc_satisfiable : ∃ (x : Execution) (co : Nat → Nat → Prop),
     Rc11ConsistentB x co ∧ OnlyScB x ∧ RaceFreeR x := by
-  refine ⟨emptyEx, fun _ _ => False, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
+  refine ⟨emptyEx, fun _ _ => False, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro i
       constructor
@@ -171,6 +172,8 @@ theorem drf_sc_satisfiable : ∃ (x : Execution) (co : Nat → Nat → Prop),
       | trans _ _ ih1 _ih2 => exact ih1
     intro a ha
     exact key ha
+  · intro i _ _ _ _ hev
+    cases hev
   · intro i _ _ _ _ hev
     cases hev
   · intro _a _b hkon _

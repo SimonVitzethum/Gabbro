@@ -107,7 +107,7 @@ theorem pending_find_reading_drainDevTo {decl : Decl} {hw : Hw} {dom : Ctx → D
     have hmem : (c, v0, E) ∈ ((State.empty dom dR).after (run.take n)).devPending :=
       List.mem_reverse.mp (List.mem_of_mem_eraseP (List.mem_reverse.mp (List.mem_of_find?_eq_some hf)))
     have hctx : E.ctx = c := devPending_ctx_take hR n (by omega) (c, v0, E) hmem
-    obtain ⟨hvis, -, -⟩ := vis_run dom run hR.guar.memorySafe
+    obtain ⟨hvis, -, -⟩ := vis_run dom run hR.guar.memorySafe (hR.guar.faithful hR.coh)
       (fun snap => not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap)
       (not_mem_undWrite_of_memorySafe hR.guar.memorySafe) n ((by omega))
     have hmap : (((State.empty dom dR).after (run.take n)).devPending.reverse.eraseP

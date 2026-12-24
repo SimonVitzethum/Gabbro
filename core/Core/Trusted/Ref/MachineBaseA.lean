@@ -28,11 +28,12 @@ abbrev Label := Nat
 /-- A lock name. -/
 abbrev Lock := Nat
 
-/-- What an allocation holds: data, a key or a nonce. -/
+/-- What an allocation holds: data, a key, a nonce or the registers of a device (device memory; all else is normal). -/
 inductive Kind where
   | data
   | key
   | nonce
+  | device
   deriving DecidableEq
 
 /-- An allocation `[base, base + size)` with owner, generation, label, kind and (for keys) purpose. -/

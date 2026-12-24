@@ -56,13 +56,14 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
   | .access c cap ev a dur => decl.outside c = true ∧ (ev.kind = .write → hw.dmaCoherent = true) ∧
       (conf c = true → ConfinedReach hw s c cap ev (ev.kind = .write → cap.write = true)) ∧
       ev.ctx = c ∧ (ev.kind = .write ∨ ev.kind = .read) ∧ ev.order = .rlx ∧ ev.rf = none ∧ ev.label = 0 ∧
-        a = none ∧ dur = 0 ∧
+        ev.part = {} ∧ ev.base = none ∧ a = none ∧ dur = 0 ∧
       ev.value < 2 ^ 64 ∧ (ev.kind = .read → (hw.dmaCoherent = true → ev.value = s.word ev.loc) ∧
         (hw.dmaCoherent = false → ev.value = s.word ev.loc ∨ ev.value = s.durable ev.loc ∨
           ∃ c' via' ev', (c', via', ev') ∈ s.devPending ∧ ev'.loc = ev.loc ∧ ev'.value = ev.value))
   | .devWrite c cap ev => decl.outside c = true ∧ hw.dmaCoherent = false ∧ ev.kind = .write ∧
       (conf c = true → ConfinedReach hw s c cap ev (cap.write = true)) ∧
-      ev.ctx = c ∧ ev.order = .rlx ∧ ev.rf = none ∧ ev.label = 0 ∧ ev.value < 2 ^ 64
+      ev.ctx = c ∧ ev.order = .rlx ∧ ev.rf = none ∧ ev.label = 0 ∧ ev.value < 2 ^ 64 ∧ ev.part = {} ∧
+      ev.base = none
   | .drainDev l => hw.dmaCoherent = false ∧ ∃ c via ev, (c, via, ev) ∈ s.devPending ∧ ev.loc = l
   | .drainDevTo c via ev v => hw.dmaCoherent = false ∧ (c, via, ev) ∈ s.devPending ∧
       ev.kind = .write ∧ ev.value < 2 ^ 64 ∧ v < 2 ^ 64 ∧
@@ -79,7 +80,7 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
   | .writeBack _ => crashes = true ∨ hw.stableHw = false
   | .resetDev d => hw.noPartialReset = false ∧ s.started d = true
   | .alloc c base size label kind _ dur layout exec shape => decl.outside c = true ∧ dur = 0 ∧ shape = label ∧
-      kind = .data ∧ 0 < size ∧
+      (kind = .data ∨ kind = .device) ∧ 0 < size ∧
       exec = false ∧ label = decl.clearance c ∧
       (∀ b n, s.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + size ≤ b) ∧
@@ -88,7 +89,7 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
   | .allocFresh c base size label kind _ dur layout exec shape _content => decl.outside c = true ∧
     dur = 0 ∧ shape = label ∧
       hw.zeroesFresh = false ∧ s.keeps c base size label kind exec = false ∧
-      kind = .data ∧ 0 < size ∧
+      (kind = .data ∨ kind = .device) ∧ 0 < size ∧
       exec = false ∧ label = decl.clearance c ∧
       (∀ b n, s.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + size ≤ b) ∧

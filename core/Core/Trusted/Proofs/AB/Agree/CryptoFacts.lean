@@ -246,7 +246,8 @@ theorem crypto_keepsAt_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
     fun i hi => reading_get_prefix _ run (by rw [hlen1] at hi; exact hi) (Nat.succ_le_of_lt hu)
   have hk := keepsAt_iff (ua := ua) (dom := dom) (dR := dR) hpre (u := u) (by rw [hlen1]; omega)
   rw [hk, take_succ_get hu, readRun_snoc, hru]
-  have hv := (vis_run dom run hR.guar.memorySafe (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (not_mem_undWrite_of_memorySafe hR.guar.memorySafe) u (Nat.le_of_lt hu)).1
+  have hv := (vis_run dom run hR.guar.memorySafe (hR.guar.faithful hR.coh) (not_mem_restore_of_cryptoHygienic
+      hR.guar.cryptoHygienic) (not_mem_undWrite_of_memorySafe hR.guar.memorySafe) u (Nat.le_of_lt hu)).1
   have hd : ((State.empty dom dR).after (run.take u)).durRegion = dR := empty_after_durRegion _ _ _ (fun snap hmem => not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap (List.mem_of_mem_take hmem))
   have hkeep := keepsIn_alloc hv.labels c base size lb kd p du ly ex shp
   rw [hd, hlen] at hkeep
@@ -268,7 +269,8 @@ theorem crypto_keepsAt_run_fresh {decl : Decl} {hw : Hw} {dom : Ctx → Domain} 
     fun i hi => reading_get_prefix _ run (by rw [hlen1] at hi; exact hi) (Nat.succ_le_of_lt hu)
   have hk := keepsAt_iff (ua := ua) (dom := dom) (dR := dR) hpre (u := u) (by rw [hlen1]; omega)
   rw [hk, take_succ_get hu, readRun_snoc, hru]
-  have hv := (vis_run dom run hR.guar.memorySafe (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (not_mem_undWrite_of_memorySafe hR.guar.memorySafe) u (Nat.le_of_lt hu)).1
+  have hv := (vis_run dom run hR.guar.memorySafe (hR.guar.faithful hR.coh) (not_mem_restore_of_cryptoHygienic
+      hR.guar.cryptoHygienic) (not_mem_undWrite_of_memorySafe hR.guar.memorySafe) u (Nat.le_of_lt hu)).1
   have hd : ((State.empty dom dR).after (run.take u)).durRegion = dR := empty_after_durRegion _ _ _ (fun snap hmem => not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap (List.mem_of_mem_take hmem))
   have hkeep := keepsIn_allocFresh hv.labels c base size lb kd p du ly ex shp content
   rw [hd, hlen] at hkeep

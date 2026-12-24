@@ -29,7 +29,7 @@ def Works (code : Code) (decl : Decl) (hw : Hw) (u : CSys) (want : List Step) : 
     AllSteps u.ref (emitted CEv.emit es) (LightAt decl hw) ∧ ∀ st ∈ want, st ∈ emitted CEv.emit es
 
 theorem Works.done : Works code decl hw u [] :=
-  ⟨[], u, .refl _, nofun, allSteps_done _, nofun⟩
+  ⟨[], u, .refl _, fun _ h => absurd h List.not_mem_nil, allSteps_done _, fun _ h => absurd h List.not_mem_nil⟩
 
 theorem Works.act {want : List Step} {r : Option Step} {l' : Ctl} (hc : decl.outside c = false)
     (hs : u.ref.started c = true) (h0 : u.ref.ended c = false) (hi : code.instr (u.ctl c).pc = some ins)
@@ -118,7 +118,7 @@ theorem meeting_light {d r : Nat} {u u' : CSys} {es : List (Option CEv)}
       have h4 := h2 _ List.mem_cons_self
       cases List.mem_singleton.mp h3
       cases st with
-      | access => exact ⟨ho.2.2.2.2.2.1, ho.2.2.2.2.2.2.2.2.1⟩
+      | access => exact ⟨ho.2.2.2.2.2.1, ho.2.2.2.2.2.2.2.2.2.2.1, ho.2.2.2.2.2.2.2.2.1⟩
       | alloc | share => trivial
       | _ => exact h4.elim
     | _ => exact (h2 _ List.mem_cons_self).elim
@@ -240,7 +240,7 @@ theorem meeting_works (d r : Nat) {g : Ctx} (h0 : decl.outside 0 = false) (h1 : 
     (hp' : hw.pageWords ≤ 2 ^ 64) {w : Nat} (hw' : IsWord w) :
     Works (meeting d r) decl hw (codeInit (meeting d r) dom none) [
       .alloc g 0 hw.pageWords (decl.clearance g) .data 0 0 (rawLayout hw.pageWords) false (decl.clearance g),
-      .access g ⟨0, 0, true⟩ ⟨g, .write, 0, .rlx, w, none, 1, 0, 0⟩ none 0,
+      .access g ⟨0, 0, true⟩ ⟨g, .write, 0, .rlx, w, none, 1, 0, 0, {}, none⟩ none 0,
       .spawn 0 1 d, .lockWait 0 0, .lockAcquire 0 0 r,
       .lockWait 1 0, .lockRelease 0 0, .lockAcquire 1 0 r, .lockRelease 1 0, .endCtx 0 0, .endCtx 1 0] := by
   have ok : ∀ {s : State} {q : Step}, q.Light → lockDisciplineAt s q → confinementAt s q → outsideClearAt decl hw s q →
@@ -269,7 +269,8 @@ theorem meeting_works (d r : Nat) {g : Ctx} (h0 : decl.outside 0 = false) (h1 : 
       exact if_pos ⟨hb, rfl⟩
     · cases h4
   have idle : (if g = 1 then true else decide (g = 0)) = false := by rw [if_neg g1, decide_eq_false g0]
-  refine Works.env trivial ⟨hg, rfl, rfl, rfl, hp₀, rfl, rfl, nofun, nofun, nofun, rfl, Nat.zero_mod _, Nat.mod_self _,
+  refine Works.env trivial ⟨hg, rfl, rfl, .inl rfl, hp₀, rfl, rfl, nofun, nofun, nofun, rfl, Nat.zero_mod _,
+      Nat.mod_self _,
     by rw [Nat.zero_add]; exact hp', hg'⟩ ⟨trivial, trivial, trivial, trivial, trivial, ⟨nofun, nofun, fun _ => rfl,
         hp₀,
       by rw [Nat.zero_add]; exact hp', rawLayout_ok _, nofun⟩, trivial⟩ ?_
@@ -279,9 +280,11 @@ theorem meeting_works (d r : Nat) {g : Ctx} (h0 : decl.outside 0 = false) (h1 : 
   refine Works.env trivial ⟨hg, fun _ => hcoh, fun _ => .inl ⟨g2, fun _ => rfl, .inl ⟨List.not_mem_nil, _, rfl, rfl,
     nofun, onPages_of_mem hp (Nat.le_refl _) (by rw [Nat.zero_add]; exact hp₀), fun _ _ => .inr g3⟩⟩, rfl, .inl rfl,
         rfl,
-      rfl, rfl, rfl, rfl, hw', nofun⟩ ⟨⟨rfl, rfl⟩, trivial, trivial, trivial, trivial, ⟨⟨g2, _, rfl, rfl, rfl⟩,
+      rfl, rfl, rfl, rfl, rfl, rfl, hw', nofun⟩ ⟨⟨rfl, rfl, rfl⟩, trivial, trivial, trivial, trivial, ⟨⟨g2, _, rfl,
+          rfl, rfl⟩,
         Nat.two_pow_pos 64, _, rfl, Nat.le_refl _, by rw [Nat.zero_add]; exact hp₀, fun _ => rfl, g3, fun _ => rfl, hp₀,
-          nofun⟩, ⟨rfl, nofun, nofun⟩, rfl, fun cell h => by cases h; exact nofun⟩ ?_
+          nofun, Bytes.ok_whole⟩, ⟨rfl, nofun, nofun, fun _ => (Bytes.set_whole _ _).trans (Bytes.get_whole _)⟩, rfl,
+              fun cell h => by cases h; exact nofun⟩ ?_
   refine Works.act (c := 0) (r := none) h0 rfl rfl rfl (.const 0 1) nofun ?_
   refine Works.act (c := 0) h0 rfl rfl rfl (.spawn 1 0 d) (ok trivial trivial rfl h1 trivial trivial trivial) ?_
   refine Works.act (c := 0) h0 rfl rfl rfl (.lockWait 0 r rfl) (ok trivial rfl trivial trivial trivial trivial
@@ -328,7 +331,8 @@ theorem serialised_erfuellbar (decl : Decl) (dom : Ctx → Domain) (d r : Nat) (
       (∀ pc ins, code.instr pc = some ins → ins.Threaded) ∧ x.Alone decl.outside ∧ hw.zeroesFresh = true ∧
       Pages decl hw ∧ SafeOnA code decl hw dom ∧
       NoRaceOnA code decl hw dom ∧
-      ∀ e ∈ [Ev.access ⟨0, 0, true⟩ ⟨g, .write, 0, .rlx, w, none, 1, 0, 0⟩ none 0, .spawn 0 1 d, .lockAcquire 0 0 r,
+      ∀ e ∈ [Ev.access ⟨0, 0, true⟩ ⟨g, .write, 0, .rlx, w, none, 1, 0, 0, {}, none⟩ none 0, .spawn 0 1 d, .lockAcquire
+          0 0 r,
           .lockAcquire 1 0 r], ∃ i, x.event i = some e := by
   obtain ⟨es, u, h2, h3, h4, h5⟩ := meeting_works (hw := hw) (dom := dom) d r h0 h1 hg hg' hcoh hp hp' hw'
   have hP : Pages decl hw := fun _ _ => ⟨h21, hp⟩
@@ -340,7 +344,7 @@ theorem serialised_erfuellbar (decl : Decl) (dom : Ctx → Domain) (d r : Nat) (
       (readRun (State.empty dom none) [] (emitted CEv.emit es)) dom none).event i = some e := fun st h9 h10 =>
     List.mem_iff_getElem?.mp (readRun_mem h10 _ _ _ (.inl h9))
   rcases List.mem_cons.mp he with rfl | he
-  · exact key (.access g ⟨0, 0, true⟩ ⟨g, .write, 0, .rlx, w, none, 1, 0, 0⟩ none 0)
+  · exact key (.access g ⟨0, 0, true⟩ ⟨g, .write, 0, .rlx, w, none, 1, 0, 0, {}, none⟩ none 0)
       (h5 _ (List.mem_of_getElem? (i := 1) rfl)) fun _ _ => rfl
   rcases List.mem_cons.mp he with rfl | he
   · exact key (.spawn 0 1 d) (h5 _ (List.mem_of_getElem? (i := 2) rfl)) fun _ _ => rfl

@@ -1,5 +1,7 @@
 module
 
+public import Core.Trusted.Proofs.Ref.NonEmptyPinned
+public import Core.Trusted.Proofs.Memory.Bytes
 public import Core.Trusted.Proofs.Ref.Independent.Runs1
 public import Core.Trusted.Proofs.Ref.Independent.Runs2
 
@@ -38,7 +40,7 @@ theorem indep_erasure : IndependentLeg 5 := by
         (allSteps_step ?_ (allSteps_step ?_ (allSteps_step True.intro (allSteps_done _))))
       · exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; exact Nat.le_of_ble_eq_true rfl, _, rfl,
           Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl, fun _ => rfl, Nat.le_refl 1,
-          fun vp ps sz hm => by cases hm⟩
+          ⟨fun _ _ _ hm => (by cases hm), Bytes.ok_whole⟩⟩
       · exact Or.inl ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, Or.inl rfl⟩
     have hctx : ∀ r ∈ runErasure, r.ctx = 0 := oneCtx_of_all rfl
     rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
@@ -102,7 +104,8 @@ theorem indep_erasure : IndependentLeg 5 := by
          exact (((decide_eq_false_iff_not).mp (Eq.mp (Bool.not_eq_true' _) h2)) h1).elim)
       | exact releasesDeclared_of_quiet rfl
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
+      | exact faithfulAt_access_read rfl rfl rfl rfl rfl
+      | exact faithfulAt_access_write rfl rfl rfl rfl
       | exact List.Mem.head _
-
 
 end Gabbro.Core.Ref

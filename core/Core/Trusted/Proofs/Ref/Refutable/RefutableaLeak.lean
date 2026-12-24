@@ -67,7 +67,15 @@ theorem LeakFree_independent :
   · exact allSteps_double_of init allocStep endStep trivial trivial
   · exact boundsMet_trivial
   · exact allSteps_double_of init allocStep endStep
-      (by first | exact True.intro | exact faithfulAt_access_read rfl rfl rfl | exact faithfulAt_access_write rfl rfl rfl)
-      (by first | exact True.intro | exact faithfulAt_access_read rfl rfl rfl | exact faithfulAt_access_write rfl rfl rfl)
+      (by
+          first
+          | exact True.intro
+          | exact faithfulAt_access_read rfl rfl rfl rfl rfl
+          | exact faithfulAt_access_write rfl rfl rfl rfl)
+      (by
+          first
+          | exact True.intro
+          | exact faithfulAt_access_read rfl rfl rfl rfl rfl
+          | exact faithfulAt_access_write rfl rfl rfl rfl)
 
 end Gabbro.Core.Ref

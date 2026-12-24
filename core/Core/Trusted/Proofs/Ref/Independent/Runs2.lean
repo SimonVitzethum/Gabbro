@@ -1,5 +1,7 @@
 module
 
+public import Core.Trusted.Proofs.Ref.NonEmptyPinned
+public import Core.Trusted.Proofs.Memory.Bytes
 public import Core.Trusted.Proofs.Ref.Independent.Tools
 
 /-
@@ -47,7 +49,7 @@ theorem runRace_unordered : ¬ StepHb runRace 3 4 := by
 theorem indep_race : IndependentLeg 10 := by
   refine ⟨trivialDecl, unitPageHw, fun _ => 0, runRace, ?_, fun i hi hne => ?_⟩
   · intro h
-    exact h.1 3 4 (Or.inl ⟨_, _, _, _, _, _, _, _, _, _, rfl, rfl, ⟨rfl, fun e => (by cases e), Or.inl rfl⟩,
+    exact h.1 3 4 (Or.inl ⟨_, _, _, _, _, _, _, _, _, _, rfl, rfl, ⟨rfl, fun e => (by cases e), Or.inl rfl, rfl⟩,
       Or.inl rfl, runRace_unordered, fun h' => absurd (stepHb_lt h') (by omega)⟩)
   · skip
     rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
@@ -74,7 +76,7 @@ theorem indep_race : IndependentLeg 10 := by
       | exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; omega, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
-          fun _ => rfl, Nat.le_refl 1, fun vp ps sz hm => by cases hm⟩
+          fun _ => rfl, Nat.le_refl 1, ⟨fun _ _ _ hm => (by cases hm), Bytes.ok_whole⟩⟩
       | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
       | (intro cell h; cases h; intro hk; cases hk; done)
       | (refine ⟨fun _ _ h => ?_, rfl, fun _ h => ?_⟩ <;> cases h <;> done)
@@ -84,6 +86,8 @@ theorem indep_race : IndependentLeg 10 := by
       | exact releasesDeclared_of_quiet rfl
       | exact ⟨fun _ => rfl, fun _ h => by cases h⟩
       | exact ⟨fun _ _ => rfl, fun _ h => by cases h⟩
+      | exact faithfulAt_access_read rfl rfl rfl rfl rfl
+      | exact faithfulAt_access_write rfl rfl rfl rfl
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | (refine ⟨?_, ?_, ?_, by omega, by omega, ?_, ?_⟩ <;>
           first
@@ -124,7 +128,7 @@ theorem indep_budget : IndependentLeg 11 := by
       | exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; omega, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
-          fun _ => rfl, Nat.le_refl 1, fun vp ps sz hm => by cases hm⟩
+          fun _ => rfl, Nat.le_refl 1, ⟨fun _ _ _ hm => (by cases hm), Bytes.ok_whole⟩⟩
       | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
       | (intro cell h; cases h; intro hk; cases hk; done)
       | (refine ⟨fun _ _ h => ?_, rfl, fun _ h => ?_⟩ <;> cases h <;> done)
@@ -134,6 +138,8 @@ theorem indep_budget : IndependentLeg 11 := by
       | exact releasesDeclared_of_quiet rfl
       | exact ⟨fun _ => rfl, fun _ h => by cases h⟩
       | exact ⟨fun _ _ => rfl, fun _ h => by cases h⟩
+      | exact faithfulAt_access_read rfl rfl rfl rfl rfl
+      | exact faithfulAt_access_write rfl rfl rfl rfl
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 
@@ -167,7 +173,7 @@ theorem indep_required : IndependentLeg 12 := by
       | exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; omega, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
-          fun _ => rfl, Nat.le_refl 1, fun vp ps sz hm => by cases hm⟩
+          fun _ => rfl, Nat.le_refl 1, ⟨fun _ _ _ hm => (by cases hm), Bytes.ok_whole⟩⟩
       | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
       | (intro cell h; cases h; intro hk; cases hk; done)
       | (refine ⟨fun _ _ h => ?_, rfl, fun _ h => ?_⟩ <;> cases h <;> done)
@@ -177,6 +183,8 @@ theorem indep_required : IndependentLeg 12 := by
       | exact releasesDeclared_of_quiet rfl
       | exact ⟨fun _ => rfl, fun _ h => by cases h⟩
       | exact ⟨fun _ _ => rfl, fun _ h => by cases h⟩
+      | exact faithfulAt_access_read rfl rfl rfl rfl rfl
+      | exact faithfulAt_access_write rfl rfl rfl rfl
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 
@@ -210,7 +218,7 @@ theorem indep_clause : IndependentLeg 15 := by
       | exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; omega, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
-          fun _ => rfl, Nat.le_refl 1, fun vp ps sz hm => by cases hm⟩
+          fun _ => rfl, Nat.le_refl 1, ⟨fun _ _ _ hm => (by cases hm), Bytes.ok_whole⟩⟩
       | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
       | (intro cell h; cases h; intro hk; cases hk; done)
       | (refine ⟨fun _ _ h => ?_, rfl, fun _ h => ?_⟩ <;> cases h <;> done)
@@ -220,6 +228,8 @@ theorem indep_clause : IndependentLeg 15 := by
       | exact releasesDeclared_of_quiet rfl
       | exact ⟨fun _ => rfl, fun _ h => by cases h⟩
       | exact ⟨fun _ _ => rfl, fun _ h => by cases h⟩
+      | exact faithfulAt_access_read rfl rfl rfl rfl rfl
+      | exact faithfulAt_access_write rfl rfl rfl rfl
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 
@@ -255,7 +265,7 @@ theorem indep_hold : IndependentLeg 16 := by
       | exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; omega, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
-          fun _ => rfl, Nat.le_refl 1, fun vp ps sz hm => by cases hm⟩
+          fun _ => rfl, Nat.le_refl 1, ⟨fun _ _ _ hm => (by cases hm), Bytes.ok_whole⟩⟩
       | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
       | (intro cell h; cases h; intro hk; cases hk; done)
       | (refine ⟨fun _ _ h => ?_, rfl, fun _ h => ?_⟩ <;> cases h <;> done)
@@ -265,6 +275,8 @@ theorem indep_hold : IndependentLeg 16 := by
       | exact releasesDeclared_of_quiet rfl
       | exact ⟨fun _ => rfl, fun _ h => by cases h⟩
       | exact ⟨fun _ _ => rfl, fun _ h => by cases h⟩
+      | exact faithfulAt_access_read rfl rfl rfl rfl rfl
+      | exact faithfulAt_access_write rfl rfl rfl rfl
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 
@@ -272,7 +284,7 @@ theorem indep_hold : IndependentLeg 16 := by
 theorem indep_faithful : IndependentLeg 17 := by
   refine ⟨trivialDecl, unitPageHw, fun _ => 0, runFaithful, ?_, fun i hi hne => ?_⟩
   · intro h
-    have h1 := (h 1 _ rfl).2.2 rfl rfl
+    have h1 := (h 1 _ rfl).2.2.1 rfl rfl
     cases h1
   · have hctx : ∀ r ∈ runFaithful, r.ctx = 0 := oneCtx_of_all rfl
     rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
@@ -298,7 +310,7 @@ theorem indep_faithful : IndependentLeg 17 := by
       | exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; omega, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
-          fun _ => rfl, Nat.le_refl 1, fun vp ps sz hm => by cases hm⟩
+          fun _ => rfl, Nat.le_refl 1, ⟨fun _ _ _ hm => (by cases hm), Bytes.ok_whole⟩⟩
       | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
       | (intro cell h; cases h; intro hk; cases hk; done)
       | (refine ⟨fun _ _ h => ?_, rfl, fun _ h => ?_⟩ <;> cases h <;> done)
@@ -308,6 +320,8 @@ theorem indep_faithful : IndependentLeg 17 := by
       | exact releasesDeclared_of_quiet rfl
       | exact ⟨fun _ => rfl, fun _ h => by cases h⟩
       | exact ⟨fun _ _ => rfl, fun _ h => by cases h⟩
+      | exact faithfulAt_access_read rfl rfl rfl rfl rfl
+      | exact faithfulAt_access_write rfl rfl rfl rfl
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | (refine ⟨?_, ?_, ?_, by omega, by omega, ?_, ?_⟩ <;>
           first
@@ -347,7 +361,7 @@ theorem indep_outside : IndependentLeg 18 := by
       | exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; omega, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
-          fun _ => rfl, Nat.le_refl 1, fun vp ps sz hm => by cases hm⟩
+          fun _ => rfl, Nat.le_refl 1, ⟨fun _ _ _ hm => (by cases hm), Bytes.ok_whole⟩⟩
       | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
       | (intro cell h; cases h; intro hk; cases hk; done)
       | (refine ⟨fun _ _ h => ?_, rfl, fun _ h => ?_⟩ <;> cases h <;> done)
@@ -357,6 +371,8 @@ theorem indep_outside : IndependentLeg 18 := by
       | exact releasesDeclared_of_quiet rfl
       | exact ⟨fun _ => rfl, fun _ h => by cases h⟩
       | exact ⟨fun _ _ => rfl, fun _ h => by cases h⟩
+      | exact faithfulAt_access_read rfl rfl rfl rfl rfl
+      | exact faithfulAt_access_write rfl rfl rfl rfl
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 
@@ -390,7 +406,7 @@ theorem indep_release : IndependentLeg 19 := by
       | exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; omega, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
-          fun _ => rfl, Nat.le_refl 1, fun vp ps sz hm => by cases hm⟩
+          fun _ => rfl, Nat.le_refl 1, ⟨fun _ _ _ hm => (by cases hm), Bytes.ok_whole⟩⟩
       | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
       | (intro cell h; cases h; intro hk; cases hk; done)
       | (refine ⟨fun _ _ h => ?_, rfl, fun _ h => ?_⟩ <;> cases h <;> done)
@@ -400,6 +416,8 @@ theorem indep_release : IndependentLeg 19 := by
       | exact releasesDeclared_of_quiet rfl
       | exact ⟨fun _ => rfl, fun _ h => by cases h⟩
       | exact ⟨fun _ _ => rfl, fun _ h => by cases h⟩
+      | exact faithfulAt_access_read rfl rfl rfl rfl rfl
+      | exact faithfulAt_access_write rfl rfl rfl rfl
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 
@@ -434,7 +452,7 @@ theorem indep_protocol : IndependentLeg 20 := by
       | exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; omega, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
-          fun _ => rfl, Nat.le_refl 1, fun vp ps sz hm => by cases hm⟩
+          fun _ => rfl, Nat.le_refl 1, ⟨fun _ _ _ hm => (by cases hm), Bytes.ok_whole⟩⟩
       | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
       | (intro cell h; cases h; intro hk; cases hk; done)
       | (refine ⟨fun _ _ h => ?_, rfl, fun _ h => ?_⟩ <;> cases h <;> done)
@@ -444,49 +462,8 @@ theorem indep_protocol : IndependentLeg 20 := by
       | exact releasesDeclared_of_quiet rfl
       | exact ⟨fun _ => rfl, fun _ h => by cases h⟩
       | exact ⟨fun _ _ => rfl, fun _ h => by cases h⟩
-      | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
-      | exact List.Mem.head _
-
-/-- A send outside an empty reach breaks only reach. -/
-theorem indep_reach : IndependentLeg 21 := by
-  refine ⟨reachDecl, unitPageHw, fun _ => 0, runProtocol, ?_, fun i hi hne => ?_⟩
-  · intro h
-    have h1 := (h 0 _ rfl).2 _ rfl
-    cases h1
-  · have hctx : ∀ r ∈ runProtocol, r.ctx = 0 := oneCtx_of_all rfl
-    rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
-    all_goals first | exact absurd rfl hne | omega | skip
-    all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
-    all_goals first
-      | exact raceFree_of_oneCtx hctx (noDrain_of_all rfl) (noDrainTo_of_all rfl)
-      | exact budgetsMet_none
-      | exact boundsMet_of_none (fun _ => rfl) (fun _ => rfl)
-      | exact crashImages_of_noCrash (noCrash_of_all rfl)
-      | exact protocolsKept_none
-      | skip
-    all_goals (try (refine CryptoHygienic.mk_of_allSteps ?_ ?_))
-    all_goals (try refine leakFree_of_all ?_)
-    all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
-    all_goals (try (intro i c key dest hi; rcases i with _|_|_|_|_|_|_|_|_|_|_|_|i <;> cases hi))
-    all_goals first
-      | exact True.intro
-      | rfl
-      | (intro _ h; cases h; done)
-      | (intro h; cases h; done)
-      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl (by omega)
-      | exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
-      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩⟩
-      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; omega, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
-          fun _ => rfl, Nat.le_refl 1, fun vp ps sz hm => by cases hm⟩
-      | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
-      | (intro cell h; cases h; intro hk; cases hk; done)
-      | (refine ⟨fun _ _ h => ?_, rfl, fun _ h => ?_⟩ <;> cases h <;> done)
-      | exact fun _ => rfl
-      | exact Or.inr rfl
-      | exact Or.inl rfl
-      | exact releasesDeclared_of_quiet rfl
-      | exact ⟨fun _ => rfl, fun _ h => by cases h⟩
-      | exact ⟨fun _ _ => rfl, fun _ h => by cases h⟩
+      | exact faithfulAt_access_read rfl rfl rfl rfl rfl
+      | exact faithfulAt_access_write rfl rfl rfl rfl
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 

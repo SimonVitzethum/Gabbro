@@ -1,5 +1,5 @@
 module
-public import Core.Trusted.Axiomatic.Thread.Registers
+public import Core.Trusted.Axiomatic.Thread.Device
 /- A run of machine B: a finite set of events (indices below `size`) with the relations the axioms read. Program order
 orders the events of one context.
    Synchronisation is derived from the events: a release write read by an acquire read, a lock hand-over, spawn and
@@ -8,78 +8,8 @@ orders the events of one context.
 @[expose] public section
 namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
-/-- A finite run: `event i` for `i < size`, `po` program order, and `handoff i j` for a lock hand-over, a grant
-    to its receiver's next act, an event to a later crash or a crash to a later event, or a free to a reusing
-    allocation. A mark and a requirement are ordered by no hand-over: the program must synchronise them,
-    as in A. `domain0 c` is `c`'s start domain; `durRegion` is the declared durable region, whose cell
-    keeps its contents when it is created (`KeepsAt`). -/
-structure Execution where
-  size : Nat
-  event : Nat → Option Ev
-  po : Nat → Nat → Prop
-  handoff : Nat → Nat → Prop
-  domain0 : Ctx → Nat
-  durRegion : Option (Nat × Nat) := none
-  /-- The start image: durable contents `img0` (read inside `durRegion` by `seedVal`) and start timing state
-      `ua0` (the `uarchAt` fold seed); both zero at the canonical start. -/
-  img0 : Nat → Nat := fun _ => 0
-  ua0 : Nat → Nat := fun _ => 0
-  /-- What the environment decided at an event without the event showing it, where it is recorded. -/
-  free : Nat → Option Free := fun _ => none
-/-- The word `l` at the start of `x`: `x.img0 l` inside the durable region, zero outside it. -/
-def Execution.seedVal (x : Execution) (l : Nat) : Nat :=
-  match x.durRegion with
-  | some (b, n) => if b ≤ l ∧ l < b + n then x.img0 l else 0
-  | none => 0
-/-- One step of the identical-entry queue simulation for the entry `(h, e)` posted at `w` at
-    `l`: identical postings enter (the one at `w` marked live), a landed drain naming `(h, e)`
-    removes the oldest identical entry present, a coalescing drain, crash or reset empties. -/
-def identStep (event : Nat → Option Ev) (l : Nat) (h : Handle) (e : Event) (w : Nat)
-    (state : Nat × Bool) (k : Nat) : Nat × Bool :=
-  match event k with
-  | some (.devWrite h' e') =>
-      if decide (h' = h) && e'.same e then
-        (state.1 + (if k < w then 1 else 0), state.2 || decide (k = w))
-      else state
-  | some (.drainDevTo h' e' _) =>
-      if decide (h' = h) && e'.same e then
-        (if 0 < state.1 then (state.1 - 1, state.2) else (0, false))
-      else state
-  | some (.drainDev l') => if l' = l then (0, false) else state
-  | some .crash => (0, false)
-  | some (.resetDev _) => (0, false)
-  | _ => state
-/-- The identical-entry queue state for `(h, e)` at `w` after the events below `u`. -/
-def identState (event : Nat → Option Ev) (l : Nat) (h : Handle) (e : Event) (w u : Nat) : Nat × Bool :=
-  (List.range u).foldl (identStep event l h e w) (0, false)
-/-- Whether the posting of `(h, e)` at `w` is still queued after the events below `u`. -/
-def identAlive (event : Nat → Option Ev) (l : Nat) (h : Handle) (e : Event) (w u : Nat) : Bool :=
-  (identState event l h e w u).2
-/-- The device write `e` through `h` at `w` is the newest unconsumed device write at `l` before `u`: writes `l`, no
-    later writing device write at `l` still pending at `u` intervenes (a later one already consumed by a drain of `l`, a
-    landed drain naming it, a crash or a reset does not block it), and no coalescing drain of `l`, no landed drain
-    naming it, crash or reset between `w` and `u` consumed it. -/
-def newestDevWriteAt (event : Nat → Option Ev) (l w u : Nat) (h : Handle) (e : Event) : Prop :=
-  event w = some (.devWrite h e) ∧ e.kind.writes = true ∧ e.loc = l ∧ w < u ∧
-  (∀ w' h' e', w < w' → w' < u → event w' = some (.devWrite h' e') →
-    e'.kind.writes = true → e'.loc ≠ l ∨
-      ∃ k, w' < k ∧ k < u ∧ (event k = some (.drainDev l) ∨ event k = some .crash ∨
-        (∃ d, event k = some (.resetDev d)) ∨
-        (∃ v, event k = some (.drainDevTo h' e' v) ∧
-          identAlive event l h' e' w' (k + 1) = false))) ∧
-  (∀ k, w < k → k < u → event k ≠ some (.drainDev l)) ∧
-  (∀ k, w < k → k < u → event k ≠ some .crash) ∧
-  (∀ k, w < k → k < u → ∀ d, event k ≠ some (.resetDev d)) ∧
-  identAlive event l h e w u = true
-/-- The device write `e` through `h` at `w` is pending at `u`: it writes `l`, no coalescing
-    drain, crash or reset emptied the queue since, and fewer landed drains naming `(h, e)` stand
-    than this posting's rank — a `drainDevTo` removes only the oldest identical entry. -/
-def pendingDevWriteAt (event : Nat → Option Ev) (l w u : Nat) (h : Handle) (e : Event) : Prop :=
-  event w = some (.devWrite h e) ∧ e.kind.writes = true ∧ e.loc = l ∧ w < u ∧
-  (∀ k, w < k → k < u → event k ≠ some (.drainDev l) ∧ event k ≠ some .crash ∧
-    (∀ d, event k ≠ some (.resetDev d))) ∧
-  identAlive event l h e w u = true
-/-- Synchronises-with, as A's `stepSync` with B differences: releasing-write→acquiring-read same word without A's
+/-- Synchronises-with, as A's `stepSync` with B differences: releasing-write→acquiring-read same bytes of
+    normal memory (through device memory only `ThroughDevice` orders) without A's
     blocker/non-write condition (B currency is `ReadsFromReal` + coherence); `handoff`; spawn before every later
     non-hardware event of the new context; end→join; context events→forced exit→join; outside
     access/device-write/grant/share→revoke same handle (base+gen, no crash between; row-21 limits as in A); queued
@@ -88,7 +18,7 @@ def pendingDevWriteAt (event : Nat → Option Ev) (l w u : Nat) (h : Handle) (e 
 def Sw (x : Execution) (i j : Nat) : Prop :=
   (∃ h1 e1 a1 d1 h2 e2 a2 d2, x.event i = some (.access h1 e1 a1 d1) ∧ x.event j = some (.access h2 e2 a2 d2) ∧
       e1.kind.writes = true ∧ e1.order.releases = true ∧ e2.order.acquires = true ∧ e2.rf = some i ∧ e1.loc = e2.loc ∧
-      i < j) ∨
+      i < j ∧ e1.part = e2.part ∧ ¬ DeviceAt x.event i h1) ∨
   x.handoff i j ∨
   (∃ c c' d e, i < j ∧ x.event i = some (.spawn c c' d) ∧ x.event j = some e ∧ e.ctx = c' ∧ e.ofHw = false) ∨
   (∃ c c' shp, x.event i = some (.endCtx c' shp) ∧ x.event j = some (.join c c') ∧ i < j) ∨
@@ -115,7 +45,8 @@ def Sw (x : Execution) (i j : Nat) : Prop :=
   (∃ h e v, x.event i = some (.devWrite h e) ∧ x.event j = some (.drainDevTo h e v) ∧
     pendingDevWriteAt x.event e.loc i j h e) ∨
   (∃ c c' hs h shp shp₂, x.event i = some (.preempt (busSide c) c hs shp) ∧ x.event j = some (.revoke c' h shp₂) ∧
-    i < j ∧ ∀ k, i < k → k < j → x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm))
+    i < j ∧ ∀ k, i < k → k < j → x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm) ∨
+  x.ThroughDevice i j)
 /-- Before event `j` of the same start the device `c` was compromised, as A's `TakenOver`. -/
 def Execution.TakenOver (x : Execution) (c j : Nat) : Prop :=
   ∃ k hs shp, k < j ∧ x.event k = some (.preempt (busSide c) c hs shp) ∧
@@ -408,20 +339,23 @@ def Execution.SetsWord (x : Execution) (u l : Nat) : Prop :=
   (((x.Zeroes u l ∨ x.FreshAt u l ∨ x.ResetsAt u l) ∨ ∃ v, x.Faults u l v) ∨
     ∃ l' v, x.event u = some (.undWrite l' v) ∧ l' = l)
 /-- Event `u` makes word `l` and its durable contents agree again, as A's `Step.writeConverges`:
-    a writing access of `l`, a zeroing or fresh creation covering `l`, an erasure covering it, or a
+    a writing access of all of `l`, a zeroing or fresh creation covering `l`, an erasure covering it, or a
     fault of it. A drain, a partial reset and an undeclared write are updates of the word but do not
     reconverge it for cryptographic hygiene, exactly as on A. -/
 def Execution.ConvergesAt (x : Execution) (u l : Nat) : Prop :=
-  (∃ h e a d, x.event u = some (.access h e a d) ∧ e.kind.writes = true ∧ e.loc = l) ∨
+  (∃ h e a d, x.event u = some (.access h e a d) ∧ e.kind.writes = true ∧ e.loc = l ∧ e.part = {}) ∨
   x.Zeroes u l ∨ x.FreshAt u l ∨ ∃ v, x.Faults u l v
+/-- What event `u` writes, it writes to the whole word: it is no access of a part. -/
+def Execution.WholeAt (x : Execution) (u : Nat) : Prop :=
+  ∀ h e a d, x.event u = some (.access h e a d) → e.part = {}
 open Classical in
 /-- The word `l` is unwritten fresh content at event `i` in index order (a non-keeping fresh creation,
-    no crash or later update or fresh covering between); a read of it carries top label. -/
+    no crash or later update of the whole word or fresh covering between); a read of it carries top label. -/
 def Execution.FreshIn (x : Execution) (i l : Nat) : Prop :=
   ∃ u, x.FreshAt u l ∧ u < i ∧
     (∀ k, u < k → k < i → x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm) ∧
     ∀ w, u < w → w < i →
-      ((∀ l', x.event w = some (.drainDev l') → l' ≠ l) → ¬ x.Updates w l) ∧
+      ((∀ l', x.event w = some (.drainDev l') → l' ≠ l) → x.WholeAt w → ¬ x.Updates w l) ∧
       (∀ c base size gen owner label kind purpose d ly shp content,
         x.event w = some (.allocFresh c base size gen owner label kind purpose d ly shp content) →
         ¬ (base ≤ l ∧ l < base + size)) ∧

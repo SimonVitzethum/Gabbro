@@ -62,7 +62,8 @@ theorem Prog.Ok.calm (hp : p.Ok) (h : Selected p.text hw) : Calm (Decl.ofText p.
       | false => rfl
       | true => exact absurd (hp.headed.outside hm).1 (Nat.not_succ_le_zero 0)
     random := hp.headed.random
-    device := hp.headed.device }
+    device := hp.headed.device
+    delivers := funext hp.headed.delivers }
 
 /-- For every program there is hardware on which its rows hold. -/
 theorem Selected_erfuellbar (hp : p.Ok) : ∃ hw, Selected p.text hw := by

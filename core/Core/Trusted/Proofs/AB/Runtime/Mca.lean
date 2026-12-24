@@ -25,9 +25,9 @@ theorem reading_mca {dom : Ctx → Domain} {run : Run} (outside : Ctx → Bool)
   · intro j h e a d w v hj _ hk hrf hv
     refine reading_latest hfwd (fun i hi => ?_) hj hk hrf hv
     rcases hi with ⟨h, e, a, d, hi, _⟩ | ⟨h, e, a, d, hi, _⟩ <;> exact ⟨h, e, a, d, hi⟩
-  · intro j h e a d v hj _ hk hrf _ hwr hvj
+  · intro j h e a d v hj _ hk hrf _ hwr hmt hvj
     refine Classical.byContradiction fun hnc => ?_
-    obtain ⟨w, hw, _⟩ := reading_newest hj hk hwr hvj hnc
+    obtain ⟨w, hw, _⟩ := reading_newest hj hk hwr hmt hvj hnc
     rw [hrf] at hw
     cases hw
 

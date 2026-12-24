@@ -5,6 +5,8 @@ public import Core.Trusted.Code
 public import Core.Trusted.Axiomatic.Memory
 public import Core.Trusted.Axiomatic.OfEvents
 public import Core.Trusted.Axiomatic.Thread
+public import Core.Trusted.Proofs.Memory.Bytes
+public import Core.Trusted.Proofs.Memory.Order.Forward
 
 @[expose] public section
 
@@ -80,13 +82,12 @@ theorem protectState_read_memorySafeAt :
     cases h
   · intro h
     cases h
-  · intro vp ps sz hm
-    cases hm
+  · exact ⟨fun vp ps sz hm => (by cases hm), Bytes.ok_whole⟩
 
 /-- After the protect, a write through the read-only register handle is not memory-safe in A. -/
 theorem protectState_write_not_memorySafeAt :
     ¬ memorySafeAt protectState (.access 1 protectCap protectWriteEv none 0) := by
-  rintro ⟨-, -, -, -, -, -, hw, -, -, -, -⟩
+  rintro ⟨-, -, -, -, -, -, hw, -⟩
   have h1 := hw rfl
   cases h1
 
@@ -213,29 +214,7 @@ def typedWitnessOther : Execution :=
     and the canonical hand-over do by definition, and every synchronisation clause carries
     its index bound. -/
 theorem typedWitness_hb_forward {evs : List Ev} {dom0 : Ctx → Nat} :
-    ∀ i j, Hb (Execution.ofList evs dom0 none) i j → i < j := by
-  intro i j h
-  induction h with
-  | po h => exact h.1
-  | sw h =>
-    rcases h with ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hij⟩ | h | ⟨_, _, _, _, hij, _, _, _, _⟩ |
-      ⟨_, _, _, _, _, hij⟩ | ⟨hij, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _⟩ |
-      ⟨_, _, _, _, _, _, _, _, _, hij, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ |
-      ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ | ⟨_, _, _, hpdr, _⟩ | ⟨_, _, _, _, _, hpdr⟩ |
-      ⟨_, _, _, _, _, _, _, _, hij, _⟩
-    · exact hij
-    · exact h.1
-    · exact hij
-    · exact hij
-    · exact hij
-    · exact hij
-    · exact hij
-    · exact hij
-    · exact hij
-    · exact hpdr.2.2.2.1
-    · exact hpdr.2.2.2.1
-    · exact hij
-  | trans _ _ ih1 ih2 => exact Nat.lt_trans ih1 ih2
+    ∀ i j, Hb (Execution.ofList evs dom0 none) i j → i < j := fun _ _ => hb_forward _ _ _ _ _
 
 /-- On the creator witness, the free clause of `Typed` holds: that allocation happens
     before the free in happens-before, no crash lies between, and every end of the cell

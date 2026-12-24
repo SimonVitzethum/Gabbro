@@ -85,7 +85,7 @@ theorem stmtTextPrintable_free : StmtTextOk (.free (.num 0)) := by
 theorem stmtTextPrintable_load : StmtTextOk (.load (.num 0) (.num 0) (.num 0) .na 0 0) := by
   refine ⟨stmtPrintable_load, ?_⟩
   intro w hw
-  simp only [printStmt, List.mem_cons, List.not_mem_nil, or_false] at hw
+  simp only [printStmt, partSuffix, List.mem_cons, List.not_mem_nil, or_false] at hw
   rcases hw with rfl|rfl|rfl|rfl|rfl|rfl|rfl
   · exact wordOk_load_word
   · exact wordOk_numWord 0
@@ -98,7 +98,7 @@ theorem stmtTextPrintable_load : StmtTextOk (.load (.num 0) (.num 0) (.num 0) .n
 theorem stmtTextPrintable_store : StmtTextOk (.store (.num 0) (.num 0) (.num 0) .na 0 0 (some (.num 0))) := by
   refine ⟨stmtPrintable_store, ?_⟩
   intro w hw
-  simp only [printStmt, optSuffix, List.mem_cons, List.not_mem_nil, or_false] at hw
+  simp only [printStmt, storeSuffix, optSuffix, List.mem_cons, List.not_mem_nil, or_false] at hw
   rcases hw with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
   · exact wordOk_store_word
   · exact wordOk_numWord 0
@@ -112,7 +112,7 @@ theorem stmtTextPrintable_store : StmtTextOk (.store (.num 0) (.num 0) (.num 0) 
 theorem stmtTextPrintable_swap : StmtTextOk (.swap (.num 0) (.num 0) (.num 0) (.num 0) .na 0 0) := by
   refine ⟨stmtPrintable_swap, ?_⟩
   intro w hw
-  simp only [printStmt, List.mem_cons, List.not_mem_nil, or_false] at hw
+  simp only [printStmt, partSuffix, List.mem_cons, List.not_mem_nil, or_false] at hw
   rcases hw with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
   · exact wordOk_swap_word
   · exact wordOk_numWord 0
@@ -398,7 +398,7 @@ theorem stmtTextPrintable_preempt : StmtTextOk (.preempt (.num 0)) := by
 theorem stmtTextPrintable_allocP : StmtTextOk (.allocP (.num 0) (.num 0) (.num 0) 0 0) := by
   refine ⟨stmtPrintable_allocP, ?_⟩
   intro w hw
-  simp only [printStmt, List.mem_cons, List.not_mem_nil, or_false] at hw
+  simp only [printStmt, deviceSuffix, List.mem_cons, List.not_mem_nil, or_false] at hw
   rcases hw with rfl|rfl|rfl|rfl|rfl|rfl
   · exact wordOk_allocP_word
   · exact wordOk_numWord 0

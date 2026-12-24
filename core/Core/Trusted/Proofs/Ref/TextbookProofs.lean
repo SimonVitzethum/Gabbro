@@ -186,7 +186,7 @@ theorem raceFree_c11 : raceFree_c11Aussage := by
   · by_cases hji : StepHb steps j i
     · exact Or.inr hji
     · exfalso
-      exact h.1 i j (Or.inl ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, ha, hb, hconf, hatom, hij, hji⟩)
+      exact h.1 i j (Or.inl ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, ha, hb, hconf, hatom.imp id Or.inl, hij, hji⟩)
 
 /-- Two conflicting atomic events are never a race. -/
 theorem atomicConflictNotRace : atomicConflictNotRaceAussage := by

@@ -81,6 +81,8 @@ structure Decl where
   switches : Domain → Domain → Bool := fun d e => d = e
   /-- The contexts that run a device the text declares: its row, not the program, starts and governs it. -/
   device : Ctx → Bool := fun _ => false
+  /-- The contexts that run an interrupt controller: fairness owes them steps only under the row `lineDelivered`. -/
+  delivers : Ctx → Bool := fun _ => false
   /-- The channels: for `channel n = some (p, l)`, the messages sent with number `n` are meant for party `p`, are
       seen by everyone at level `l` and carry data of at most that level. The number is a name, no level. That `p`
       answers the question `n` is the text's word only: an answer names no sender, and no leg uses who gave it. -/

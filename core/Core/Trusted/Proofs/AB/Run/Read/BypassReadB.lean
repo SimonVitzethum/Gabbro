@@ -92,7 +92,9 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
       simpa only [List.take_take, Nat.min_eq_left (Nat.le_of_lt hkn)] using
         allSteps_at (hR.guar.faithful hR.coh) (show k < run.length by omega)
     have hms := allSteps_at hR.guar.memorySafe hnl
-    obtain ⟨hvis, _⟩ := vis_run (dR := dR) dom run hR.guar.memorySafe (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (not_mem_undWrite_of_memorySafe hR.guar.memorySafe) n (by omega)
+    obtain ⟨hvis, _⟩ := vis_run (dR := dR) dom run hR.guar.memorySafe (hR.guar.faithful hR.coh)
+        (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (not_mem_undWrite_of_memorySafe hR.guar.memorySafe)
+        n (by omega)
     have hup : (readX dom dR ua run).upTo (n + 1) =
         readRun (State.empty dom dR) [] (run.take n) ++
           [readStep ((State.empty dom dR).after (run.take n)) (readRun (State.empty dom dR) [] (run.take n)) run[n]] := by
@@ -334,9 +336,12 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
 theorem rfVisible_readStep (s : State) (pre : List Ev) (r : Step) : (readStep s pre r).RfVisible s.durRegion pre := by
   cases r with
   | access c via ev a d =>
-    intro hk
-    show (if ev.kind = .write then none else _) = _
-    rw [if_neg hk]
+    refine ⟨fun hk => ?_, fun hk hp => ?_⟩
+    · show (if ev.kind = .write then none else _) = _
+      rw [if_neg hk]
+    · show (if ev.kind = .read ∨ ev.part = {} then none else _) = _
+      have hk' : ev.kind ≠ .read := fun h => by rw [show ev.kind.writes = false by rw [h]; rfl] at hk; cases hk
+      rw [if_neg fun h => h.elim hk' hp]
   | ctEq c a b d t => exact ⟨rfl, rfl⟩
   | crypto c key nonce purpose algo d =>
     show (nonce.bind fun n => visibleUpdate s.durRegion pre n) =

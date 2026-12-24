@@ -22,12 +22,13 @@ variable {x : Execution} {decl : Decl} {hw : Hw} {n : Nat} {s : State} {st : Ste
     make a cell, pass a handle on, flush its translations. -/
 def Foreign (x : Execution) (decl : Decl) (hw : Hw) (i : Nat) (e : Ev) : Prop :=
   (∃ h ev, e = .access h ev none 0 ∧ (ev.kind = .write ∨ ev.kind = .read) ∧ ev.order = .rlx ∧
-    (ev.kind = .write → hw.dmaCoherent = true) ∧ (hw.confined ev.ctx = true →
+    ev.part = {} ∧ ev.base = none ∧ (ev.kind = .write → hw.dmaCoherent = true) ∧ (hw.confined ev.ctx = true →
       (x.Holds ev.ctx h i ∨ x.StaleBefore hw ev.ctx h i) ∧ (ev.kind = .write → h.write = true) ∧
       ∃ n c' size o lb k pu du ly shp, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) ∧
         (k = .key → x.StaleBefore hw ev.ctx h i) ∧ OnPages hw h.base size ev.loc)) ∨
-  (∃ c base size gen owner label purpose,
-    e = .alloc c base size gen owner label .data purpose 0 (rawLayout size) label ∧ 0 < size ∧
+  (∃ c base size gen owner label kd purpose,
+    e = .alloc c base size gen owner label kd purpose 0 (rawLayout size) label ∧ (kd = .data ∨ kd = .device) ∧ 0 < size
+        ∧
     base % hw.pageWords = 0 ∧ size % hw.pageWords = 0 ∧ base + size ≤ 2 ^ 64 ∧
     gen = ((x.cellsAt i base).elim 0 fun c => c.2.1 + 1) ∧ label = decl.clearance c ∧ c < 2 ^ 64) ∨
   (∃ c d h shp, (e = .grant c d h none shp ∨ e = .share c d h shp) ∧ decl.device d = false ∧ shp = decl.clearance c ∧
@@ -35,8 +36,9 @@ def Foreign (x : Execution) (decl : Decl) (hw : Hw) (i : Nat) (e : Ev) : Prop :=
   ∃ c l g, e = .flushDev c l g
 
 theorem Foreign.shared {i : Nat} (h : Foreign x decl hw i e) : e.Shared := by
-  rcases h with ⟨h, ev, rfl, h1, h2, -⟩ | ⟨_, _, _, _, _, _, _, rfl, -⟩ | ⟨_, _, _, _, rfl | rfl, -⟩ | ⟨_, _, _, rfl⟩
-  · exact ⟨.inr h2, by rcases h1 with h1 | h1 <;> (rw [h1]; exact nofun), rfl⟩
+  rcases h with ⟨h, ev, rfl, h1, h2, h3, h4, -⟩ | ⟨_, _, _, _, _, _, _, _, rfl, -⟩ | ⟨_, _, _, _, rfl | rfl, -⟩ | ⟨_,
+      _, _, rfl⟩
+  · exact ⟨.inr h2, by rcases h1 with h1 | h1 <;> (rw [h1]; exact nofun), rfl, h3, h4⟩
   · trivial
   · rfl
   · trivial
@@ -117,7 +119,8 @@ theorem Beyond.answer (Y : Beyond decl hw x n s) (E : Even x n s) (N : Neat x n)
     (hc : decl.outside e.ctx = true) (hi : e.idle = false) (hf : Foreign x decl hw n e) :
     ∃ st, OutsideStep decl hw hw.confined hw.faults hw.crashes s st ∧ Does st e ∧ StepFits s st e ∧ st.Lends := by
   have hn := Nat.le_of_lt (hwf.lt_size he)
-  rcases hf with ⟨h, ev, rfl, h1, h2, h3, h4⟩ | ⟨c, b, m, g, o, lb, p, rfl, h1, h2, h3, h4, h5, h6, h7⟩ |
+  rcases hf with ⟨h, ev, rfl, h1, h2, hp1, -, h3, h4⟩ | ⟨c, b, m, g, o, lb, kd, p, rfl, hkd, h1, h2, h3, h4, h5, h6,
+      h7⟩ |
     ⟨c, d, h, shp, h1, h2, h3, h4, h5⟩ | ⟨_, _, _, rfl⟩
   · have old : ¬ x.StaleBefore hw ev.ctx h n := Y.fresh hP hwf E N hn hv h21 hc
     -- the step with the value `v`
@@ -125,9 +128,11 @@ theorem Beyond.answer (Y : Beyond decl hw x n s) (E : Even x n s) (N : Neat x n)
         hw.crashes s st ∧ Does st (.access h ev none 0) ∧ StepFits s st (.access h ev none 0) ∧ st.Lends := by
       intro v h5 h6
       let q := ((s.cells h.base).elim none fun c => c.layout (ev.loc - h.base)).getD (0, 0)
-      refine ⟨.access ev.ctx ⟨h.base, h.gen, h.write⟩ ⟨ev.ctx, ev.kind, ev.loc, .rlx, v, none, q.2, q.1, 0⟩ none 0,
-        ⟨hc, h3, fun h7 => ?_, rfl, h1, rfl, rfl, rfl, rfl, rfl, h5, fun h7 => ⟨fun _ => h6 h7, fun _ => .inl (h6 h7)⟩⟩,
-        .access rfl rfl rfl rfl h2, (fun _ h => by cases h), trivial⟩
+      refine ⟨.access ev.ctx ⟨h.base, h.gen, h.write⟩ ⟨ev.ctx, ev.kind, ev.loc, .rlx, v, none, q.2, q.1, 0, {}, none⟩
+          none 0,
+        ⟨hc, h3, fun h7 => ?_, rfl, h1, rfl, rfl, rfl, rfl, rfl, rfl, rfl, h5, fun h7 => ⟨fun _ => h6 h7, fun _ => .inl
+            (h6 h7)⟩⟩,
+        .access rfl rfl rfl rfl h2 hp1, (fun _ h => by cases h), trivial⟩
       obtain ⟨h8, h9, i, c', m, o, lb, k, pu, du, ly, shp, h10, h11, h12⟩ := h4 h7
       obtain ⟨h13, cell, h14, h15, h16⟩ := Y.usable hP hwf hv hc (cap := ⟨h.base, h.gen, h.write⟩)
         (h8.resolve_right old)
@@ -153,8 +158,15 @@ theorem Beyond.answer (Y : Beyond decl hw x n s) (E : Even x n s) (N : Neat x n)
     · exact go (ev.value % 2 ^ 64) (Nat.mod_lt _ (Nat.two_pow_pos 64)) fun h => by rw [h1] at h; cases h
     · exact go _ (hw' _) fun _ => rfl
   · obtain ⟨h8, h9⟩ := E.place hP hwf hr N he h5
-    exact ⟨.alloc c b m lb .data p 0 (rawLayout m) false lb, ⟨hc, rfl, rfl, rfl, h1, rfl, h6, fun _ _ h => (by
-      rw [E.dur] at h; cases h), h8, h9, rfl, h2, h3, h4, h7⟩, .alloc, ⟨h5.trans (E.count b), nofun⟩, trivial⟩
+    have go : ∀ k : Kind, (k = .data ∨ k = .device) → ∃ st, OutsideStep decl hw hw.confined hw.faults hw.crashes s st ∧
+        Does st (.alloc c b m g o lb kd p 0 (rawLayout m) lb) ∧
+        StepFits s st (.alloc c b m g o lb kd p 0 (rawLayout m) lb) ∧ st.Lends := fun k hk =>
+      ⟨.alloc c b m lb k p 0 (rawLayout m) false lb, ⟨hc, rfl, rfl, hk, h1, rfl, h6, fun _ _ h => (by
+      rw [E.dur] at h; cases h), h8, h9, rfl, h2, h3, h4, h7⟩, .alloc, ⟨h5.trans (E.count b), fun h => by
+        rcases hk with rfl | rfl <;> cases h⟩, trivial⟩
+    rcases hkd with rfl | rfl
+    · exact go .data (.inl rfl)
+    · exact go .device (.inr rfl)
   · have h6 : e.ctx = c := by rcases h1 with rfl | rfl <;> rfl
     rw [h6] at hc
     have h7 := Y.usable hP hwf hv hc (cap := ⟨h.base, h.gen, h.write⟩) h4
@@ -238,7 +250,7 @@ theorem Beyond.does (Y : Beyond decl hw x n s) (he : x.event n = some e) (h : Do
   · have h7 : Open decl hw s l := by
       by_cases h8 : e.Loose l
       · cases h <;> first | exact h8.elim | skip
-        rename_i g1 g2 g3 g4 g5
+        rename_i g1 g2 g3 g4 g5 g6
         rw [← h8.2.1, g4]
         exact h5 _ _ _ _ _ rfl (g3 ▸ h8.1) (g5 ▸ h8.2.2)
       · exact Y.bare l fun h9 => h6 (h9.on he h8)

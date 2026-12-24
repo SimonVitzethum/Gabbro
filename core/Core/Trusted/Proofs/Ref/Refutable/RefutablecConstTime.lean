@@ -251,6 +251,11 @@ theorem constTime_independent (d : Nat) :
          subst h'
          intro hk; cases hk)
   · exact boundsMet_trivial
-  · exact allSteps_singleton_of init step (by first | exact True.intro | exact faithfulAt_access_read rfl rfl rfl | exact faithfulAt_access_write rfl rfl rfl)
+  · exact allSteps_singleton_of init step
+      (by
+          first
+          | exact True.intro
+          | exact faithfulAt_access_read rfl rfl rfl rfl rfl
+          | exact faithfulAt_access_write rfl rfl rfl rfl)
 
 end Gabbro.Core.Ref

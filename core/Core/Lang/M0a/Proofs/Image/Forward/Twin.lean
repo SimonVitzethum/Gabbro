@@ -72,11 +72,12 @@ theorem exec_twin {s : State} {d d' : Nat} {tl tl' : List (Ctx × Nat)} {x x' : 
       exact ⟨⟨congrArg (· + 1) hj.pc, hj.msg, fun r hr => hj.reg r (kept_of hr), fun k hk => hj.cap k (kept_of hk)⟩,
         .inr rfl⟩
   | load r k off =>
+    obtain ⟨-, -, rfl⟩ := hf
     cases h'
     injection hx with hx
     injection hx with _ _ hx
     injection hx with _ _ _ _ hx
-    exact pcs (hj.set hx) rfl
+    exact pcs (hj.set (Bytes.keep_eq_get (p := {}) hx)) rfl
   | store => cases h'; exact pcs hj.next rfl
   | free => cases h'; exact pcs hj.next rfl
   | send => cases h'; exact pcs hj.next rfl

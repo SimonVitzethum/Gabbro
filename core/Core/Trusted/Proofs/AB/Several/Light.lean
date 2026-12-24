@@ -20,7 +20,7 @@ open Gabbro.Core.Ref Gabbro.Core.AB
 def _root_.Gabbro.Core.Ref.Step.Light : Step → Prop
   | .lockWait .. | .lockAcquire .. | .lockRelease .. | .spawn .. | .spawnFail .. | .join .. | .endCtx .. | .tick ..
   | .touch .. | .alloc .. | .share .. => True
-  | .access _ _ ev a _ => ev.order = .rlx ∧ a = none
+  | .access _ _ ev a _ => ev.order = .rlx ∧ a = none ∧ ev.part = {}
   | _ => False
 
 /-- What the guarantees ask of an access, and of an end: that no context of the program made a cell. -/
@@ -50,9 +50,10 @@ theorem light_noRace (h : ∀ st ∈ run, st.Light) (i j : Nat) : ¬ StepRace in
     ⟨_, _, _, _, _, _, h1, -⟩ | ⟨_, _, _, _, _, _, _, _, _, -, h1, -⟩ | ⟨_, _, _, _, _, _, _, _, _, h1, -⟩ |
     ⟨_, _, _, _, _, _, h1, -⟩
   case inl =>
-    rcases h3 with h3 | h3
+    rcases h3 with h3 | h3 | h3
     · rw [show _ = Order.rlx from (L h1).1] at h3; cases h3
     · rw [show _ = Order.rlx from (L h2).1] at h3; cases h3
+    · exact h3.1 ((L h1).2.2.trans (L h2).2.2.symm)
   case inr.inl =>
     cases h2 : run[j]? with
     | none => rw [h2] at h1; cases h1
@@ -83,7 +84,7 @@ theorem light_guarantees (hb : ∀ d, decl.budget d = none) (hh : ∀ l, decl.ho
   exact {
     memorySafe := all fun s st h1 => h1.2.2.2.2.2.1
     toctouFree := all fun s st h1 => by
-      cases st <;> first | trivial | (obtain ⟨-, rfl⟩ := h1.1; trivial) | exact h1.1.elim
+      cases st <;> first | trivial | (obtain ⟨-, rfl, -⟩ := h1.1; trivial) | exact h1.1.elim
     leakFree := fun k st hk => by
       have h1 := h k st hk
       cases st with
@@ -103,7 +104,7 @@ theorem light_guarantees (hb : ∀ d, decl.budget d = none) (hh : ∀ l, decl.ho
     confinement := all fun s st h1 => h1.2.2.1
     lockDiscipline := all fun s st h1 => h1.2.1
     askProvenance := all fun s st h1 => by
-      cases st <;> first | trivial | (obtain ⟨-, rfl⟩ := h1.1; trivial) | exact h1.1.elim
+      cases st <;> first | trivial | (obtain ⟨-, rfl, -⟩ := h1.1; trivial) | exact h1.1.elim
     constTime := all fun s st h1 => by cases st <;> first | trivial | exact h1.1.elim
     raceFree := ⟨light_noRace fun st hst => by
         obtain ⟨i, h3⟩ := List.mem_iff_getElem?.mp hst

@@ -33,11 +33,13 @@ theorem TailReach.trans {r : Nat → Nat → Prop} {a b c : Nat} :
   | h1, .more h2 h3 => .more (TailReach.trans h1 h2) h3
 
 /-- The synchronising read-from of RC11 on a B execution: a releasing write read by an acquiring
-    access (the first clause of B's `Sw`, and nothing else). -/
+    access (the first clause of B's `Sw`, and nothing else). RC11 speaks of normal memory and of accesses of one
+    width, so both access the same bytes and no device. -/
 def SwR (x : Execution) (a b : Nat) : Prop :=
   ∃ h1 e1 a1 d1 h2 e2 a2 d2, x.event a = some (.access h1 e1 a1 d1) ∧
     x.event b = some (.access h2 e2 a2 d2) ∧ e1.kind.writes = true ∧
-    e1.order.releases = true ∧ e2.order.acquires = true ∧ e2.rf = some a ∧ e1.loc = e2.loc ∧ a < b
+    e1.order.releases = true ∧ e2.order.acquires = true ∧ e2.rf = some a ∧ e1.loc = e2.loc ∧ a < b ∧
+    e1.part = e2.part ∧ ¬ DeviceAt x.event a h1
 
 /-- One step of RC11 happens-before: program order or a synchronising read-from. -/
 def HbStepR (x : Execution) (a b : Nat) : Prop := x.po a b ∨ SwR x a b
@@ -116,14 +118,14 @@ theorem sc_of_acquires {x : Execution} (hn : OnlyScB x) {i : Nat} {e : Event}
     reads-from. -/
 theorem swR_psc {x : Execution} {co : Nat → Nat → Prop} (hk : Rc11ConsistentB x co)
     (hn : OnlyScB x) {a b : Nat} (h : SwR x a b) : Psc x co a b := by
-  obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, ha, hb, hw1, hrel, hacq, hrf, hloc2, hab⟩ := h
+  obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, ha, hb, hw1, hrel, hacq, hrf, hloc2, hab, hpart, hdev⟩ := h
   have hsc1 : e1.order = .sc := sc_of_releases hn ⟨h1, a1, d1, ha⟩ hrel
   have hsc2 : e2.order = .sc := sc_of_acquires hn ⟨h2, a2, d2, hb⟩ hacq
   have hloc : SameLoc x a b :=
     ⟨e1.loc, ⟨h1, e1, a1, d1, ha, rfl⟩, ⟨h2, e2, a2, d2, hb, hloc2.symm⟩⟩
   exact ⟨⟨h1, e1, a1, d1, ha, hsc1⟩, ⟨h2, e2, a2, d2, hb, hsc2⟩,
     Or.inr (Or.inr (Or.inl ⟨Hb.sw (Or.inl ⟨h1, e1, a1, d1, h2, e2, a2, d2, ha, hb, hw1, hrel, hacq, hrf,
-      hloc2, hab⟩), hloc⟩))⟩
+      hloc2, hab, hpart, hdev⟩), hloc⟩))⟩
 
 /-- A program-order edge between two `seq_cst` accesses is a `psc` step. -/
 theorem po_psc {x : Execution} {co : Nat → Nat → Prop} {a b : Nat}

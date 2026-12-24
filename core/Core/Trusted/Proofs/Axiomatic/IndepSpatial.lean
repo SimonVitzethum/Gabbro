@@ -5,6 +5,7 @@ public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBBase
 import Init.Omega
 import Mathlib.Tactic.IntervalCases
 public import Core.Trusted.Proofs.Axiomatic.Extra.Defs
+public import Core.Trusted.Proofs.Memory.Order.Forward
 
 /-
   Independence of guarantee 1 of machine B (`NonVacuous.GuaranteeList`): spatial
@@ -26,7 +27,7 @@ def hSread : Handle := ⟨0, 0, false⟩
 
 /-- The write through the protected handle, at word `0` with a slot of width one: the access is typed, but a
     write needs the write right its handle no longer has. -/
-def eOut : Event := ⟨0, .write, 0, .na, 0, none, 1, 0, 0⟩
+def eOut : Event := ⟨0, .write, 0, .na, 0, none, 1, 0, 0, {}, none⟩
 
 /-- The event list for spatial independence: allocation, protection, write through the protected handle. -/
 def evsS : List Ev := [.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0, .protect 0 hS 0, .access hSread eOut none 0]
@@ -61,47 +62,9 @@ theorem xSpatial_mem_of {l : Nat} {e : Ev} (h : xSpatial.event l = some e) : e �
   List.mem_of_getElem? h
 
 /-- The spatial run has no synchronisation. -/
-theorem xSpatial_noSw : ∀ i j, ¬ Sw xSpatial i j := by
-  intro i j h
-  rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, _, hi, hj⟩ |
-    ⟨c, c', _shp, hi, hj⟩ |
-    ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩ |
-    ⟨_, _, _, _, _, _, hi, _, _, _⟩
-  · obtain ⟨hr1, _, _⟩ := hw2
-    have hc := xSpatial_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨rfl, he⟩
-    · cases heq
-    · cases heq
-    · cases he
-      cases hr1
-  · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
-      ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
-    all_goals (try rcases hi with hi | hi) <;> have hc := xSpatial_cases _ _ hi <;> rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xSpatial_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xSpatial_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xSpatial_cases _ _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xSpatial_cases _ _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xSpatial_cases j _ hj
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xSpatial_cases _ _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xSpatial_cases _ _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xSpatial_cases _ _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xSpatial_cases i _ hp.1
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xSpatial_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xSpatial_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+theorem xSpatial_noSw : ∀ i j, ¬ Sw xSpatial i j :=
+  noSw_of_lone fun k e hk => by
+    rcases xSpatial_cases k e hk with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> rfl
 
 /-- Happens-before of the spatial run goes forward. -/
 theorem xSpatial_hb : ∀ a b, Hb xSpatial a b → a < b := ofList_hb_lt xSpatial_noSw

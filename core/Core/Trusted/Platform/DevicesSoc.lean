@@ -34,7 +34,7 @@ def tpmProgram (purpose : Nat) : List Instr :=
     .branch 10 8,
     .jump 7,
     .const 2 0,
-    .load 6 0 0 .acq 0 1,
+    .load 6 0 0 .afterDevice 0 1,
     .branch 6 12,
     .jump 9,
     .arith .eq 7 6 1,
@@ -43,11 +43,11 @@ def tpmProgram (purpose : Nat) : List Instr :=
     .hash 8 2 9,
     .mac 8 1 8 purpose,
     .store 0 5 8 .rlx 0 1 none,
-    .store 0 0 0 .rel 0 1 none,
+    .store 0 0 0 .beforeDevice 0 1 none,
     .jump 9,
     .load 9 0 1 .rlx 0 1,
     .hash 2 2 9,
-    .store 0 0 0 .rel 0 1 none,
+    .store 0 0 0 .beforeDevice 0 1 none,
     .jump 9 ]
 
 /-- A memory scrubber (ECC): it compares each data word with its check word (read relaxed: the row names that
@@ -65,13 +65,13 @@ def eccScrubberProgram (size : Nat) : List Instr :=
     .load 6 1 3 .rlx 0 1,
     .arith .eq 7 5 6,
     .branch 7 22,
-    .load 10 2 2 .acq 0 1,
+    .load 10 2 2 .afterDevice 0 1,
     .branch 10 22,
     .store 2 1 3 .rlx 0 1 none,
     .load 8 2 0 .rlx 0 1,
     .arith .add 8 8 1,
-    .store 2 0 8 .rel 0 1 none,
-    .store 2 2 1 .rel 0 1 none,
+    .store 2 0 8 .beforeDevice 0 1 none,
+    .store 2 2 1 .beforeDevice 0 1 none,
     .arith .add 3 3 1,
     .jump 8 ]
 
@@ -90,7 +90,7 @@ def eccScrubberProgram (size : Nat) : List Instr :=
 def translationProgram (tableSize pageSize : Nat) : List Instr :=
   [ .const 0 0, .const 1 1, .const 2 2, .const 3 3, .const 4 4,
     .pick 0 0, .pick 1 1, .pick 2 2, .pick 4 3,
-    .load 6 0 0 .acq 0 1,
+    .load 6 0 0 .afterDevice 0 1,
     .branch 6 12,
     .jump 9,
     .load 10 0 3 .rlx 0 1,
@@ -109,8 +109,8 @@ def translationProgram (tableSize pageSize : Nat) : List Instr :=
     .store 2 1 7 .rlx 0 1 none,
     .load 12 2 0 .rlx 0 1,
     .arith .add 12 12 1,
-    .store 2 0 12 .rel 0 1 none,
-    .store 0 0 0 .rel 0 1 none,
+    .store 2 0 12 .beforeDevice 0 1 none,
+    .store 0 0 0 .beforeDevice 0 1 none,
     .jump 9,
     .pick 3 17,
     .jump 33,
@@ -120,10 +120,10 @@ def translationProgram (tableSize pageSize : Nat) : List Instr :=
     .jump 39,
     .load 11 0 4 .rlx 0 1,
     .store 3 16 11 .rlx 0 1 none,
-    .store 0 0 0 .rel 0 1 none,
+    .store 0 0 0 .beforeDevice 0 1 none,
     .jump 9,
     .store 4 7 0 .rlx 0 1 none,
-    .store 0 0 0 .rel 0 1 none,
+    .store 0 0 0 .beforeDevice 0 1 none,
     .jump 9,
     .load 16 0 2 .rlx 0 1,
     .const 18 pageSize,
@@ -147,21 +147,30 @@ def translationProgram (tableSize pageSize : Nat) : List Instr :=
 def timingFlushProgram (point : Nat) : List Instr :=
   [ .const 0 0, .const 1 1,
     .pick 0 0, .pick 1 1,
-    .load 2 0 0 .acq 0 1,
+    .load 2 0 0 .afterDevice 0 1,
     .branch 2 7,
     .jump 4,
     .erase 1,
     .mark point,
-    .store 0 0 0 .rel 0 1 none,
+    .store 0 0 0 .beforeDevice 0 1 none,
     .jump 4 ]
 
+/-- The order of a raise: on a platform where the interrupt is itself a write of the device that overtakes none of its
+    earlier writes (`ordered`, row `messageOrdered`), it stands behind them; elsewhere it orders nothing. -/
+def raiseOrder (ordered : Bool) : Order := if ordered then .beforeDevice else .rlx
+
 /-- An interrupt controller over `lines` lines. Its line cell (handle `0`) holds one pending word per line (a
-    source raises line `i` with a release store of one into word `i`); its enable cell (handle `2`, which no
+    source raises line `i` with a store of one into word `i`); its enable cell (handle `2`, which no
     source holds) one enable word per line (set by the driver, read with acquire order). It takes a pending
     line atomically (`swap` with zero), puts a line that is not enabled back, and delivers an enabled one into
     the mailbox (handle `1`: word `0` the line, word `1` the flag) only after the handler cleared the flag (read
     with acquire order), setting the flag with release order, so no line is lost and no delivery races with
-    the handler. -/
+    the handler. A device raises a line relaxed (but under
+    the row `messageOrdered`, `raiseOrder`): that it arrives says nothing of what the device wrote
+    before it. The handler orders itself after the device by a flag the device released, or by reading a register of
+    the device and the fence `afterDevice`. For safety the line may come at any time, twice or without a cause: every
+    device may be compromised at any step (`busSide`), and its bus side then writes the mailbox as it likes. That a line
+    is delivered at all is owed only by the row `lineDelivered`, on fair runs (`Decl.delivers`). -/
 def interruptControllerProgram (lines : Nat) : List Instr :=
   [ .const 0 0, .const 1 1, .const 2 2, .const 9 lines,
     .pick 0 0, .pick 1 1, .pick 2 2,
@@ -169,37 +178,37 @@ def interruptControllerProgram (lines : Nat) : List Instr :=
     .arith .lt 4 3 9,
     .branch 4 11,
     .jump 7,
-    .swap 5 0 3 0 .acqRel 0 1,
+    .swap 5 0 3 0 .afterDevice 0 1,
     .branch 5 15,
     .arith .add 3 3 1,
     .jump 8,
-    .load 6 2 3 .acq 0 1,
+    .load 6 2 3 .afterDevice 0 1,
     .branch 6 19,
-    .store 0 3 1 .rel 0 1 none,
+    .store 0 3 1 .rlx 0 1 none,
     .jump 13,
-    .load 7 1 1 .acq 0 1,
+    .load 7 1 1 .afterDevice 0 1,
     .branch 7 19,
     .store 1 0 3 .rlx 0 1 none,
-    .store 1 1 1 .rel 0 1 none,
+    .store 1 1 1 .beforeDevice 0 1 none,
     .jump 13 ]
 
 /-- A performance counter: while enabled (word `0`, read with acquire order) it publishes the count (word `1`,
     release), and once the count reaches the threshold (word `2`, read with acquire order) it disables itself and
-    then raises its line `bit` (a release store of one into word `bit` of the line cell), as a real counter
+    then raises its line `bit` (a store of one into word `bit` of the line cell), as a real counter
     freezes before its interrupt is delivered, so a re-enable the handler writes after the line is never lost. -/
-def perfCounterProgram (bit : Nat) : List Instr :=
+def perfCounterProgram (bit : Nat) (ordered : Bool := false) : List Instr :=
   [ .const 0 0, .const 1 1, .const 2 2, .const 7 bit,
     .pick 0 0, .pick 1 1,
-    .load 3 0 0 .acq 0 1,
+    .load 3 0 0 .afterDevice 0 1,
     .branch 3 9,
     .jump 6,
     .clock 4,
-    .store 0 1 4 .rel 0 1 none,
-    .load 5 0 2 .acq 0 1,
+    .store 0 1 4 .beforeDevice 0 1 none,
+    .load 5 0 2 .afterDevice 0 1,
     .arith .lt 6 4 5,
     .branch 6 6,
-    .store 0 0 0 .rel 0 1 none,
-    .store 1 7 1 .rel 0 1 none,
+    .store 0 0 0 .beforeDevice 0 1 none,
+    .store 1 7 1 (raiseOrder ordered) 0 1 none,
     .jump 6 ]
 
 /-- A microcode update unit: on a request it computes the hardware's hash of the image (word `0` of handle `1`)
@@ -216,7 +225,7 @@ def perfCounterProgram (bit : Nat) : List Instr :=
 def microcodeProgram (digest : Nat) : List Instr :=
   [ .const 0 0, .const 1 1, .const 2 digest,
     .pick 0 0, .pick 1 1,
-    .load 3 0 0 .acq 0 1,
+    .load 3 0 0 .afterDevice 0 1,
     .branch 3 8,
     .jump 5,
     .load 4 1 0 .rlx 0 1,
@@ -225,18 +234,18 @@ def microcodeProgram (digest : Nat) : List Instr :=
     .branch 7 13,
     .jump 14,
     .store 0 1 4 .rlx 0 1 none,
-    .store 0 0 0 .rel 0 1 none,
+    .store 0 0 0 .beforeDevice 0 1 none,
     .jump 5 ]
 
 /-- A persistence unit. -/
 def persistenceProgram : List Instr :=
   [ .const 0 0, .const 1 1,
     .pick 0 0, .pick 1 1,
-    .load 2 0 0 .acq 0 1,
+    .load 2 0 0 .afterDevice 0 1,
     .branch 2 7,
     .jump 4,
     .persist 1,
-    .store 0 0 0 .rel 0 1 none,
+    .store 0 0 0 .beforeDevice 0 1 none,
     .jump 4 ]
 
 /-- A random source. It publishes a value only once the source has answered (register `13` tests that an
@@ -244,7 +253,7 @@ def persistenceProgram : List Instr :=
 def rngProgram (qbase stride : Nat) : List Instr :=
   [ .const 0 0, .const 1 1, .const 7 qbase, .const 8 stride,
     .pick 0 0,
-    .load 2 0 1 .acq 0 1,
+    .load 2 0 1 .afterDevice 0 1,
     .branch 2 5,
     .ask 7,
     .take 0 7,
@@ -253,7 +262,7 @@ def rngProgram (qbase stride : Nat) : List Instr :=
     .jump 8,
     .msgPayload 3 0,
     .store 0 0 3 .rlx 0 1 none,
-    .store 0 1 1 .rel 0 1 none,
+    .store 0 1 1 .beforeDevice 0 1 none,
     .arith .add 7 7 8,
     .jump 5 ]
 
@@ -262,13 +271,13 @@ def rngProgram (qbase stride : Nat) : List Instr :=
     the timer never overwrites a deadline the driver set; the newest value taken minus one is the deadline in
     force (register `2`), and a stored one sets it to zero, which disarms the timer, as writing zero to a
     deadline register does. Once the clock reached the deadline, the timer disarms and raises its line `bit` (a
-    release store of one into word `bit` of the line cell), as a deadline comparator fires once per deadline
+    store of one into word `bit` of the line cell), as a deadline comparator fires once per deadline
     and keeps one set again. -/
-def timerProgram (bit : Nat) : List Instr :=
+def timerProgram (bit : Nat) (ordered : Bool := false) : List Instr :=
   [ .const 0 0, .const 1 1, .const 7 bit,
     .pick 0 0, .pick 1 1,
     .const 2 0,
-    .swap 6 0 0 0 .acqRel 0 1,
+    .swap 6 0 0 0 .afterDevice 0 1,
     .branch 6 9,
     .jump 10,
     .arith .sub 2 6 1,
@@ -278,7 +287,7 @@ def timerProgram (bit : Nat) : List Instr :=
     .arith .lt 4 3 2,
     .branch 4 6,
     .const 2 0,
-    .store 1 7 1 .rel 0 1 none,
+    .store 1 7 1 (raiseOrder ordered) 0 1 none,
     .jump 6 ]
 
 /-- A power controller that starts cores (PSCI-like): it starts the context the request names (word `1`). A
@@ -288,13 +297,13 @@ def timerProgram (bit : Nat) : List Instr :=
 def powerProgram (dom : Nat) : List Instr :=
   [ .const 0 0, .const 1 1,
     .pick 0 0,
-    .load 2 0 0 .acq 0 1,
+    .load 2 0 0 .afterDevice 0 1,
     .branch 2 6,
     .jump 3,
     .load 3 0 1 .rlx 0 1,
     .spawn 4 3 dom,
     .store 0 1 4 .rlx 0 1 none,
-    .store 0 0 0 .rel 0 1 none,
+    .store 0 0 0 .beforeDevice 0 1 none,
     .jump 3 ]
 
 /-- A debug watchpoint unit, which polls: it sees a change only when it reads the word, so it misses a write of the
@@ -302,20 +311,20 @@ def powerProgram (dom : Nat) : List Instr :=
     (word `0`, acquire) it reads the watched word (relaxed: the row names
     that a watched word is accessed atomically) at the address the driver set (word `1`, acquire), and when it
     changed from the recorded value (word `2`, acquire) records the new value (release) and raises its line
-    `bit` (a release store of one into word `bit` of the line cell). -/
-def watchProgram (bit : Nat) : List Instr :=
+    `bit` (a store of one into word `bit` of the line cell). -/
+def watchProgram (bit : Nat) (ordered : Bool := false) : List Instr :=
   [ .const 0 0, .const 1 1, .const 2 2, .const 7 bit,
     .pick 0 0, .pick 1 1, .pick 2 2,
-    .load 3 0 0 .acq 0 1,
+    .load 3 0 0 .afterDevice 0 1,
     .branch 3 10,
     .jump 7,
-    .load 4 0 1 .acq 0 1,
+    .load 4 0 1 .afterDevice 0 1,
     .load 5 1 4 .rlx 0 1,
-    .load 6 0 2 .acq 0 1,
+    .load 6 0 2 .afterDevice 0 1,
     .arith .eq 8 5 6,
     .branch 8 7,
-    .store 0 2 5 .rel 0 1 none,
-    .store 2 7 1 .rel 0 1 none,
+    .store 0 2 5 .beforeDevice 0 1 none,
+    .store 2 7 1 (raiseOrder ordered) 0 1 none,
     .jump 7 ]
 
 end Gabbro.Core.LibAB

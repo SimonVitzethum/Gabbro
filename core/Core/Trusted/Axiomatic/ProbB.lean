@@ -228,7 +228,9 @@ noncomputable def pickB (decl : Decl) (ℓ : Nat) (x : Execution) : Ev → Ev
   | .access h e a d =>
     if decl.outside e.ctx = true then
       (if ¬ x.LocAbove x.size e.loc ℓ then .access h e a d else .access h { e with value := 0 } a d)
-    else .access ⟨0, 0, false⟩ ⟨e.ctx, e.kind, 0, e.order, 0, e.rf, 0, 0, 0⟩ none 0
+    else .access ⟨0, 0, false⟩
+          { ctx := e.ctx, kind := e.kind, loc := 0, order := e.order, value := 0,
+            rf := e.rf, width := 0, ty := 0 } none 0
   | .alloc c base size gen owner label kind purpose dur ly shp =>
     if decl.outside c = true then .alloc c base size gen owner label kind purpose dur ly shp
     else .alloc c base 0 0 0 0 kind 0 0 (fun _ => none) 0
@@ -293,16 +295,19 @@ def SameLeftB (x x' : Execution) (a b : Option Ev) : Prop :=
     ∀ p q, a.bind allocContentB = some p → b.bind allocContentB = some q → p = q
 
 open Classical in
-/-- How stale the reads the last event of `x` makes for the program are: each word (an access, both words of a
-    comparison, a nonce) with the number of its updates that may still hold there and lie after the one it reads from
-    (a write lost at a crash counts no more; an outside read shows its source in `pickB`). -/
-noncomputable def staleB (decl : Decl) (x : Execution) (ev : Ev) : List (Nat × Nat) :=
-  let n := fun (l : Nat) (rf : Option Nat) => (l, ((List.range (x.size - 1)).filter fun u =>
-    decide (x.Updates u l ∧ x.Survives u l (x.size - 1) ∧ ∀ w, rf = some w → w < u)).length)
+/-- How stale the reads the last event of `x` makes for the program are: each word and its bytes (an access, the word a
+    write of a part goes into, both words of a comparison, a nonce) with the number of its updates that may still hold
+    there and lie after the one it reads
+    from (a write lost at a crash counts no more; an outside read shows its source in `pickB`). -/
+noncomputable def staleB (decl : Decl) (x : Execution) (ev : Ev) : List ((Nat × Bytes) × Nat) :=
+  let n := fun (l : Nat) (rf : Option Nat) (p : Bytes) => ((l, p), ((List.range (x.size - 1)).filter fun u =>
+    decide ((x.Updates u l ∧ (p = {} ∨ x.Meets u p) ∧ x.Survives u l (x.size - 1)) ∧ ∀ w, rf = some w → w < u)).length)
   match ev with
-  | .access _ e _ _ => if e.kind = .write ∨ decl.outside e.ctx = true then [] else [n e.loc e.rf]
-  | .ctEq _ a b _ fa fb _ => [n a.base fa, n b.base fb]
-  | .crypto _ _ (some (l, _)) _ _ _ nf => [n l nf]
+  | .access _ e _ _ => if decl.outside e.ctx = true then [] else
+      (if e.kind = .write then [] else [n e.loc e.rf e.part]) ++
+        if e.kind = .read ∨ e.part = {} then [] else [n e.loc e.base {}]
+  | .ctEq _ a b _ fa fb _ => [n a.base fa {}, n b.base fb {}]
+  | .crypto _ _ (some (l, _)) _ _ _ nf => [n l nf {}]
   | _ => []
 
 /-- Two adversary-added events are the same at level `ℓ`, as A's `PickMatch`: a program event is its
@@ -319,7 +324,7 @@ def PickMatchB (decl : Decl) (ℓ : Nat) (x x' : Execution) (a b : Option Ev) : 
     a.bind glitchOfB = b.bind glitchOfB ∧
     (a.bind (progCtx decl) = none → a.bind glitchOfB = none → a.map (pickB decl ℓ x) = b.map (pickB decl ℓ x')) ∧
     (∀ p q, a.bind allocOutcomeB = some p → b.bind allocOutcomeB = some q → p = q) ∧
-    (∀ (i : Nat) (p q : Nat × Nat), (a.elim [] (staleB decl x))[i]? = some p →
+    (∀ (i : Nat) (p q : (Nat × Bytes) × Nat), (a.elim [] (staleB decl x))[i]? = some p →
       (b.elim [] (staleB decl x'))[i]? = some q → p.1 = q.1 → p.2 = q.2) ∧ SameLeftB x x' a b
 
 /-- The events of the execution that satisfy `p`. -/
@@ -406,7 +411,7 @@ def AdversaryB.AlikeF (freshRandom : Bool) (E : Execution → Prop) (decl : Decl
     (a.bind (privPayloadB decl) = b.bind (privPayloadB decl) ∨ ∃ q k c m, free = some (q, k) ∧
       (lastExec dom0 h).answersTo q = k ∧ a = some (.recv c m) ∧ m.qid = q) ∧
     (∀ p q, a.bind allocOutcomeB = some p → b.bind allocOutcomeB = some q → p = q) ∧
-    (∀ (i : Nat) (p q : Nat × Nat), (a.elim [] (staleB decl (A h)))[i]? = some p →
+    (∀ (i : Nat) (p q : (Nat × Bytes) × Nat), (a.elim [] (staleB decl (A h)))[i]? = some p →
       (b.elim [] (staleB decl (A' h')))[i]? = some q → p.1 = q.1 → p.2 = q.2) ∧ SameLeftB (A h) (A' h') a b
 
 /-- The adversary decides from its view only, as over A. -/

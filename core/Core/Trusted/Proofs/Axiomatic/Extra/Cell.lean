@@ -1,8 +1,10 @@
 module
 
+public import Core.Trusted.Proofs.Memory.Bytes
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBBase
 public import Core.Trusted.Proofs.Axiomatic.NoRf
 public import Core.Trusted.Proofs.Axiomatic.Extra.Assemble
+public import Core.Trusted.Proofs.Memory.Order.Forward
 import Init.Omega
 import Mathlib.Tactic.IntervalCases
 
@@ -23,7 +25,7 @@ open Gabbro.Core.Ref
 def hC : Handle := ⟨0, 0, true⟩
 
 /-- The write of the cell run, of data of label `wl`. -/
-def eW (wl : Nat) : Event := ⟨0, .write, 0, .na, 0, none, 1, 0, wl⟩
+def eW (wl : Nat) : Event := ⟨0, .write, 0, .na, 0, none, 1, 0, wl, {}, none⟩
 
 /-- The events of the cell run. -/
 def cellEvs (lbl wl : Nat) (ly : Nat → Option (Nat × Nat)) : List Ev :=
@@ -58,49 +60,9 @@ theorem xCell_mem_of {l : Nat} {e : Ev} (h : (xCell lbl wl ly).event l = some e)
   List.mem_of_getElem? h
 
 /-- The cell run has no synchronisation. -/
-theorem xCell_noSw : ∀ i j, ¬ Sw (xCell lbl wl ly) i j := by
-  intro i j h
-  rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, _, hi, hj⟩ |
-    ⟨c, c', _shp, hi, hj⟩ |
-    ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, hi, _, _, _⟩
-  · obtain ⟨hr1, _, _⟩ := hw2
-    have hc := xCell_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩
-    · cases heq
-    · cases he
-      cases hr1
-  · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
-      ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
-    all_goals
-      first
-        | (have hc := xCell_cases _ _ hi; rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq)
-        | (rcases hi with hi | hi <;> (have hc := xCell_cases _ _ hi; rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq))
-  · have hc := xCell_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xCell_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xCell_cases _ _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xCell_cases _ _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xCell_cases j _ hj
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xCell_cases _ _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xCell_cases _ _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xCell_cases _ _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-
-  · have hc := xCell_cases i _ hp.1
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xCell_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xCell_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+theorem xCell_noSw : ∀ i j, ¬ Sw (xCell lbl wl ly) i j :=
+  noSw_of_lone fun k e hk => by
+    rcases xCell_cases k e hk with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> rfl
 
 /-- Happens-before of the cell run goes forward. -/
 theorem xCell_hb : ∀ a b, Hb (xCell lbl wl ly) a b → a < b := ofList_hb_lt xCell_noSw
@@ -137,7 +99,8 @@ theorem xCell_spatial : Spatial (xCell lbl wl ly) := by
         rfl
       · show (0 : Nat) < 2 ^ 64
         omega
-      · exact ⟨0, 1, 0, lbl, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, le_rfl, (by show (0:ℕ) < 1; omega), (by omega), (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => by cases h⟩
+      · exact ⟨0, 1, 0, lbl, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, le_rfl, (by show (0:ℕ) < 1; omega), (by omega),
+          (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => (by cases h), Bytes.ok_whole⟩
   · intro i h e hi
     rcases xCell_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 

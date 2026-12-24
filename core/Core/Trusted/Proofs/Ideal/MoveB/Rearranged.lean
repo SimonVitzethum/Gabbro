@@ -250,12 +250,25 @@ theorem Placed.step (Ex : ExecutionButTime code hw out device clearance dom0 t0 
     · rw [j2, hy] at j3
       have j4 : i' = j := Option.some.inj (congrArg Prod.snd (Option.some.inj j3))
       subst j4
-      obtain ⟨t, e₂, m1, m2, m3⟩ := (Ex.sourced he).meet Ex.runtime.readsFrom he hstill j1
+      obtain ⟨t, e₂, m1, m2, m3⟩ := (Ex.sourced he).meet Ex.runtime.readsFrom Ex.runtime.partsInLine he hstill j1
       cases he'.symm.trans m2
       exact apart t m1 m3
     · omega
-  have S := Execution.exchange_swapped (c := c) E.handoff (fun k e₁ j h6 h7 => (E.sourced h6).named h7) unread
-    ⟨_, hz, by rw [Ev.recite_still]; exact hstill, hzc.1⟩ calm
+  have kept : ∀ h e₁ a d, z.event (l.length + 1) = some (.access h e₁ a d) → allocAt h.base (z.event l.length) = false
+      :=
+    fun h e₁ a d h6 => by
+      rw [hz']
+      have h7 : e.Meets x h.base := by
+        have h8 := Option.some.inj (hz.symm.trans h6)
+        cases e <;> first | (cases h8; done) | (cases h8; exact Or.inr rfl)
+      cases h8 : allocAt h.base (some (e'.recite g')) with
+      | false => rfl
+      | true =>
+        refine (apart _ h7 ?_).elim
+        cases e' <;> first | (cases h8; done) | exact Or.inl (decide_eq_true_iff.mp h8)
+  have S := Execution.exchange_swapped (c := c) E.handoff (fun k e₁ j h6 h7 => (E.sourced h6).named h7)
+    (fun _ _ _ _ _ w h6 h7 => ((E.sourced h6).2.1 w h7).1) unread
+    ⟨_, hz, by rw [Ev.recite_still]; exact hstill, hzc.1⟩ calm kept
   have K : Exchanged z (z.exchange l.length) (swapAt l.length) (l.length + 1) l.length c :=
     { toSwapped := S, loose := ⟨rfl, away, goes, starts, known⟩, wf := E.wf }
   exact ⟨z.exchange l.length, P.exchange unread, K.butTime pass hs hout ht hrow E, K.startsOnce hs⟩

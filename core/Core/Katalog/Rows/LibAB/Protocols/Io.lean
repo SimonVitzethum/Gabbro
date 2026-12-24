@@ -25,19 +25,19 @@ open Gabbro.Core.Ref
     after the line answered and the driver cleared the receive flag (word 3, read with acquire order), and
     announces the byte (word 3, release) only after it stored it (word 2). -/
 theorem uart_protocol (q st : Nat) :
-    (uartProgram q st)[8]? = some (.load 4 0 1 .acq 0 1) ∧ entersOnlyFrom (uartProgram q st) 9 9 [8] = true ∧
+    (uartProgram q st)[8]? = some (.load 4 0 1 .afterDevice 0 1) ∧ entersOnlyFrom (uartProgram q st) 9 9 [8] = true ∧
     (uartProgram q st)[9]? = some (.branch 4 25) ∧ entersOnlyFrom (uartProgram q st) 25 28 [9] = true ∧
     onlyAt (uartProgram q st) (sameKind (.send 0 0 0 0 false none)) [26] = true ∧
-    (uartProgram q st)[27]? = some (.store 0 1 0 .rel 0 1 none) ∧
+    (uartProgram q st)[27]? = some (.store 0 1 0 .beforeDevice 0 1 none) ∧
     entersOnlyFrom (uartProgram q st) 27 27 [26] = true ∧
     (uartProgram q st)[10]? = some (.branch 14 13) ∧
     onlyAt (uartProgram q st) (sameKind (.ask 0)) [11] = true ∧ entersOnlyFrom (uartProgram q st) 11 11 [10] = true ∧
     (uartProgram q st)[14]? = some (.msgPresent 13 0) ∧ (uartProgram q st)[15]? = some (.branch 13 17) ∧
     entersOnlyFrom (uartProgram q st) 17 19 [15] = true ∧
-    (uartProgram q st)[18]? = some (.load 9 0 3 .acq 0 1) ∧ (uartProgram q st)[19]? = some (.branch 9 23) ∧
+    (uartProgram q st)[18]? = some (.load 9 0 3 .afterDevice 0 1) ∧ (uartProgram q st)[19]? = some (.branch 9 23) ∧
     (uartProgram q st)[20]? = some (.msgPayload 5 0) ∧ entersOnlyFrom (uartProgram q st) 20 22 [19] = true ∧
     (uartProgram q st)[21]? = some (.store 0 2 5 .rlx 0 1 none) ∧
-    (uartProgram q st)[22]? = some (.store 0 3 1 .rel 0 1 none) :=
+    (uartProgram q st)[22]? = some (.store 0 3 1 .beforeDevice 0 1 none) :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The network card sends only after it read the send request (word 1) nonzero with acquire order and clears
@@ -46,20 +46,21 @@ theorem uart_protocol (q st : Nat) :
     holds (the head, word 3, read with acquire order), at the tail modulo the size, and publishes the new tail
     (word 0, release) only after the store. -/
 theorem nic_protocol (q st sz : Nat) :
-    (nicProgram q st sz)[11]? = some (.load 3 0 1 .acq 0 1) ∧ entersOnlyFrom (nicProgram q st sz) 12 12 [11] = true ∧
+    (nicProgram q st sz)[11]? = some (.load 3 0 1 .afterDevice 0 1) ∧ entersOnlyFrom (nicProgram q st sz) 12 12 [11] =
+        true ∧
     (nicProgram q st sz)[12]? = some (.branch 3 35) ∧ entersOnlyFrom (nicProgram q st sz) 35 39 [12] = true ∧
     onlyAt (nicProgram q st sz) (sameKind (.send 0 0 0 0 false none)) [36] = true ∧
-    (nicProgram q st sz)[38]? = some (.store 0 1 0 .rel 0 1 none) ∧
+    (nicProgram q st sz)[38]? = some (.store 0 1 0 .beforeDevice 0 1 none) ∧
     entersOnlyFrom (nicProgram q st sz) 37 38 [36] = true ∧
     (nicProgram q st sz)[13]? = some (.branch 14 16) ∧
     onlyAt (nicProgram q st sz) (sameKind (.ask 0)) [14] = true ∧ entersOnlyFrom (nicProgram q st sz) 14 14 [13] = true ∧
     (nicProgram q st sz)[17]? = some (.msgPresent 13 0) ∧ (nicProgram q st sz)[18]? = some (.branch 13 20) ∧
     (nicProgram q st sz)[21]? = some (.msgPayload 5 0) ∧ entersOnlyFrom (nicProgram q st sz) 20 21 [18] = true ∧
-    (nicProgram q st sz)[23]? = some (.load 11 0 15 .acq 0 1) ∧
+    (nicProgram q st sz)[23]? = some (.load 11 0 15 .afterDevice 0 1) ∧
     (nicProgram q st sz)[26]? = some (.arith .lt 10 12 9) ∧ (nicProgram q st sz)[27]? = some (.branch 10 29) ∧
     entersOnlyFrom (nicProgram q st sz) 29 32 [27] = true ∧
     (nicProgram q st sz)[30]? = some (.store 1 12 5 .rlx 0 1 none) ∧
-    (nicProgram q st sz)[32]? = some (.store 0 0 4 .rel 0 1 none) :=
+    (nicProgram q st sz)[32]? = some (.store 0 0 4 .beforeDevice 0 1 none) :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The block device works on an entry only when the slot the environment chose is below the submitted count
@@ -70,7 +71,7 @@ theorem nic_protocol (q st sz : Nat) :
     asks, and sets the entry's done word (release) only after the transfer of the entry and the medium's answer how
     it ended, to a word that tells an error from success. -/
 theorem block_protocol (q st sz : Nat) :
-    (blockProgram q st sz)[20]? = some (.load 3 0 0 .acq 0 1) ∧
+    (blockProgram q st sz)[20]? = some (.load 3 0 0 .afterDevice 0 1) ∧
     (blockProgram q st sz)[21]? = some (.arith .lt 5 4 3) ∧
     (blockProgram q st sz)[22]? = some (.branch 5 24) ∧
     entersOnlyFrom (blockProgram q st sz) 21 22 [20] = true ∧
@@ -79,7 +80,7 @@ theorem block_protocol (q st sz : Nat) :
     (blockProgram q st sz)[25]? = some (.arith .mul 6 14 16) ∧
     (blockProgram q st sz)[26]? = some (.arith .add 6 6 2) ∧
     (blockProgram q st sz)[27]? = some (.arith .add 10 6 2) ∧
-    (blockProgram q st sz)[28]? = some (.load 18 0 10 .acq 0 1) ∧
+    (blockProgram q st sz)[28]? = some (.load 18 0 10 .afterDevice 0 1) ∧
     (blockProgram q st sz)[29]? = some (.branch 18 13) ∧
     entersOnlyFrom (blockProgram q st sz) 30 58 [29] = true ∧
     (blockProgram q st sz)[30]? = some (.load 9 0 6 .rlx 0 1) ∧
@@ -101,7 +102,7 @@ theorem block_protocol (q st sz : Nat) :
     (blockProgram q st sz)[54]? = some (.arith .eq 22 22 0) ∧
     (blockProgram q st sz)[55]? = some (.arith .sub 22 2 22) ∧
     (blockProgram q st sz)[56]? = some (.arith .add 10 6 2) ∧
-    (blockProgram q st sz)[57]? = some (.store 0 10 22 .rel 0 1 none) :=
+    (blockProgram q st sz)[57]? = some (.store 0 10 22 .beforeDevice 0 1 none) :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
     rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
@@ -109,13 +110,13 @@ theorem block_protocol (q st sz : Nat) :
     word only while its index is below the length it read with acquire order, and sets the completion flag
     (release) only when the copy loop is left. -/
 theorem dma_protocol :
-    dmaProgram[6]? = some (.load 7 0 1 .acq 0 1) ∧ dmaProgram[7]? = some (.branch 7 6) ∧
+    dmaProgram[6]? = some (.load 7 0 1 .afterDevice 0 1) ∧ dmaProgram[7]? = some (.branch 7 6) ∧
     entersOnlyFrom dmaProgram 8 18 [7] = true ∧
-    dmaProgram[8]? = some (.load 3 0 0 .acq 0 1) ∧ dmaProgram[10]? = some (.arith .lt 4 2 3) ∧
+    dmaProgram[8]? = some (.load 3 0 0 .afterDevice 0 1) ∧ dmaProgram[10]? = some (.arith .lt 4 2 3) ∧
     dmaProgram[11]? = some (.branch 4 13) ∧ entersOnlyFrom dmaProgram 11 11 [10] = true ∧
     entersOnlyFrom dmaProgram 13 16 [11] = true ∧ dmaProgram[14]? = some (.store 2 2 6 .rlx 0 1 none) ∧
     entersOnlyFrom dmaProgram 12 12 [11] = true ∧ entersOnlyFrom dmaProgram 17 18 [12] = true ∧
-    dmaProgram[17]? = some (.store 0 1 1 .rel 0 1 none) :=
+    dmaProgram[17]? = some (.store 0 1 1 .beforeDevice 0 1 none) :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 end Gabbro.Core.LibAB

@@ -26,6 +26,12 @@ open Gabbro.Core.Axiomatic
 variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 
+/-- Whether an event writes a whole word is its own matter. -/
+theorem wholeAt_congr {evs pre : List Ev} {domB : Ctx → Nat} {w : Nat} (h : evs[w]? = pre[w]?)
+    (hw : (Execution.ofList pre domB dR (ua0 := ua)).WholeAt w) :
+    (Execution.ofList evs domB dR (ua0 := ua)).WholeAt w :=
+  fun k e a d he => hw k e a d (h.symm.trans he)
+
 /-- `FreshIn` only reads the events below its index. -/
 theorem freshIn_congr {evs pre : List Ev} {domB : Ctx → Nat} {τ l : Nat}
     (h : ∀ a, a < τ → evs[a]? = pre[a]?) (hle : τ ≤ evs.length) (hle' : τ ≤ pre.length)
@@ -41,10 +47,11 @@ theorem freshIn_congr {evs pre : List Ev} {domB : Ctx → Nat} {τ l : Nat}
     · intro w hw1 hw2
       obtain ⟨h1, h2, h3⟩ := hupd w hw1 hw2
       refine ⟨?_, ?_, ?_⟩
-      · intro hdrain hU
+      · intro hdrain hwh hU
         exact h1 (fun l' hl' => hdrain l' (by
           rw [show (Execution.ofList pre domB dR (ua0 := ua)).event w = pre[w]? from rfl, ← h w hw2]
-          exact hl')) ((updates_congr h hle hle' hw2 herase hprelen).mpr hU)
+          exact hl')) (wholeAt_congr (h w hw2) hwh)
+          ((updates_congr h hle hle' hw2 herase hprelen).mpr hU)
       · intro c base size gen owner label kind purpose d ly shp content hev' hcov
         exact h2 c base size gen owner label kind purpose d ly shp content (by
           rw [show (Execution.ofList evs domB dR (ua0 := ua)).event w = evs[w]? from rfl, h w hw2]
@@ -85,10 +92,11 @@ theorem freshIn_congr {evs pre : List Ev} {domB : Ctx → Nat} {τ l : Nat}
     · intro w hw1 hw2
       obtain ⟨h1, h2, h3⟩ := hupd w hw1 hw2
       refine ⟨?_, ?_, ?_⟩
-      · intro hdrain hU
+      · intro hdrain hwh hU
         exact h1 (fun l' hl' => hdrain l' (by
           rw [show (Execution.ofList evs domB dR (ua0 := ua)).event w = evs[w]? from rfl, h w hw2]
-          exact hl')) ((updates_congr h hle hle' hw2 herase hprelen).mp hU)
+          exact hl')) (wholeAt_congr (h w hw2).symm hwh)
+          ((updates_congr h hle hle' hw2 herase hprelen).mp hU)
       · intro c base size gen owner label kind purpose d ly shp content hev' hcov
         exact h2 c base size gen owner label kind purpose d ly shp content (by
           rw [show (Execution.ofList pre domB dR (ua0 := ua)).event w = pre[w]? from rfl, ← h w hw2]
@@ -127,7 +135,8 @@ theorem freshIn_append {evs : List Ev} {domB : Ctx → Nat} {e : Ev} {l : Loc}
     (herase : EraseCreatedBound dR ua (evs ++ [e]) domB evs.length) :
     (Execution.ofList (evs ++ [e]) domB dR (ua0 := ua)).FreshIn (evs.length + 1) l ↔
     (((Execution.ofList evs domB dR (ua0 := ua)).FreshIn evs.length l ∧ e ≠ .crash ∧ e ≠ .crashWarm ∧
-      ((∀ l', e = .drainDev l' → l' ≠ l) → ¬ (Execution.ofList (evs ++ [e]) domB dR (ua0 := ua)).Updates evs.length l) ∧
+      ((∀ l', e = .drainDev l' → l' ≠ l) → (∀ h ev a d, e = .access h ev a d → ev.part = {}) →
+        ¬ (Execution.ofList (evs ++ [e]) domB dR (ua0 := ua)).Updates evs.length l) ∧
       (¬ ∃ c base size gen owner label kind purpose d ly shp content,
         e = .allocFresh c base size gen owner label kind purpose d ly shp content ∧
         base ≤ l ∧ l < base + size) ∧
@@ -170,11 +179,12 @@ theorem freshIn_append {evs : List Ev} {domB : Ctx → Nat} {e : Ev} {l : Loc}
       · intro w hw1 hw2
         obtain ⟨h1, h2, h3⟩ := hupd w hw1 (by omega)
         refine ⟨?_, ?_, ?_⟩
-        · intro hdrain hU
+        · intro hdrain hwh hU
           exact h1 (fun l' hl' => hdrain l' (by
             show evs[w]? = some (.drainDev l')
             rw [← hpt w (by omega)]
-            exact hl')) ((updates_congr hpt (by simp only [List.length_append, List.length_singleton]; omega) le_rfl hw2 herase rfl).mpr hU)
+            exact hl')) (wholeAt_congr (hpt w (by omega)) hwh) ((updates_congr hpt
+              (by simp only [List.length_append, List.length_singleton]; omega) le_rfl hw2 herase rfl).mpr hU)
         · intro c base size gen owner label kind purpose d ly shp content hev' hcov
           exact h2 c base size gen owner label kind purpose d ly shp content (by
             show (evs ++ [e])[w]? = some (.allocFresh c base size gen owner label kind purpose d ly shp content)
@@ -214,10 +224,10 @@ theorem freshIn_append {evs : List Ev} {domB : Ctx → Nat} {e : Ev} {l : Loc}
         subst hec
         exact (hcrash evs.length hlt (by omega)).1 hevlen
       · exact fun hc => (hcrash evs.length hlt (by omega)).2 (by rw [hevlen, hc])
-      · intro hdrain
+      · intro hdrain hwh
         exact (hupd evs.length hlt (by omega)).1 (fun l' hl' => hdrain l' (by
           rw [hevlen] at hl'
-          exact Option.some.inj hl'))
+          exact Option.some.inj hl')) (fun h ev a d he => hwh h ev a d (Option.some.inj (hevlen.symm.trans he)))
       · rintro ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp, content, rfl, hb1, hb2⟩
         exact (hupd evs.length hlt (by omega)).2.1 c base size gen owner label kind purpose d ly shp content hevlen ⟨hb1, hb2⟩
       · intro l' hec hl' w' hh' ee' hev'' hw' hloc' hwlt
@@ -267,11 +277,12 @@ theorem freshIn_append {evs : List Ev} {domB : Ctx → Nat} {e : Ev} {l : Loc}
         rcases Nat.lt_succ_iff_lt_or_eq.mp hw2 with hlt | rfl
         · obtain ⟨h1, h2, h3⟩ := hupd w hw1 hlt
           refine ⟨?_, ?_, ?_⟩
-          · intro hdrain hU
+          · intro hdrain hwh hU
             exact h1 (fun l' hl' => hdrain l' (by
               show (evs ++ [e])[w]? = some (.drainDev l')
               rw [hpt w hlt]
-              exact hl')) ((updates_congr hpt (by simp only [List.length_append, List.length_singleton]; omega) le_rfl hlt herase rfl).mp hU)
+              exact hl')) (wholeAt_congr (hpt w hlt).symm hwh) ((updates_congr hpt
+                (by simp only [List.length_append, List.length_singleton]; omega) le_rfl hlt herase rfl).mp hU)
           · intro c base size gen owner label kind purpose d ly shp content hev' hcov
             exact h2 c base size gen owner label kind purpose d ly shp content (by
               show evs[w]? = some (.allocFresh c base size gen owner label kind purpose d ly shp content)
@@ -308,8 +319,9 @@ theorem freshIn_append {evs : List Ev} {domB : Ctx → Nat} {e : Ev} {l : Loc}
                   (g := fun j_1 => evs[j_1]?) (fun j hj => hpt j (by omega))]
                 exact he3.2
         · refine ⟨?_, ?_, ?_⟩
-          · intro hdrain
+          · intro hdrain hwh
             exact hupdlen (fun l' hl' => hdrain l' (by rw [hevlen]; exact congrArg some hl'))
+              (fun h ev a d he => hwh h ev a d (hevlen.trans (congrArg some he)))
           · intro c base size gen owner label kind purpose d ly shp content hev' hcov
             exact hnoalloc ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp, content,
               Option.some.inj (hevlen.symm.trans hev'), hcov.1, hcov.2⟩
@@ -339,5 +351,28 @@ theorem freshIn_append {evs : List Ev} {domB : Ctx → Nat} {e : Ev} {l : Loc}
                 exact he3.2
     · refine ⟨evs.length, ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp, content,
         by rw [hevlen], hb1, hb2, hnk⟩, by omega, fun k hk1 hk2 => by omega, fun w hw1 hw2 => by omega⟩
+
+/-- Freshness over an appended event that is no access. -/
+theorem freshIn_append_other {evs : List Ev} {domB : Ctx → Nat} {e : Ev} {l : Loc}
+    (hne : ∀ h ev a d, e ≠ .access h ev a d) (herase : EraseCreatedBound dR ua (evs ++ [e]) domB evs.length) :
+    (Execution.ofList (evs ++ [e]) domB dR (ua0 := ua)).FreshIn (evs.length + 1) l ↔
+    (((Execution.ofList evs domB dR (ua0 := ua)).FreshIn evs.length l ∧ e ≠ .crash ∧ e ≠ .crashWarm ∧
+      ((∀ l', e = .drainDev l' → l' ≠ l) → ¬ (Execution.ofList (evs ++ [e]) domB dR (ua0 := ua)).Updates evs.length l) ∧
+      (¬ ∃ c base size gen owner label kind purpose d ly shp content,
+        e = .allocFresh c base size gen owner label kind purpose d ly shp content ∧
+        base ≤ l ∧ l < base + size) ∧
+      (∀ l', e = .drainDev l' → l' = l →
+        ∀ w' hh' ee', evs[w']? = some (.devWrite hh' ee') → ee'.kind.writes = true → ee'.loc = l →
+          w' < evs.length →
+          ∃ k, w' < k ∧ k < evs.length ∧ (evs[k]? = some (.drainDev l) ∨ evs[k]? = some .crash ∨
+            (∃ d, evs[k]? = some (.resetDev d)) ∨
+            ∃ h' e' v, evs[k]? = some (.drainDevTo h' e' v) ∧ h' = hh' ∧ e' = ee' ∧
+              identAlive (fun j => evs[j]?) l hh' ee' w' (k + 1) = false))) ∨
+     (∃ c base size gen owner label kind purpose d ly shp content,
+        e = .allocFresh c base size gen owner label kind purpose d ly shp content ∧
+        base ≤ l ∧ l < base + size ∧ ¬ (Execution.ofList (evs ++ [e]) domB dR (ua0 := ua)).KeepsAt evs.length)) := by
+  rw [freshIn_append herase]
+  refine or_congr (and_congr Iff.rfl (and_congr Iff.rfl (and_congr Iff.rfl (and_congr ?_ Iff.rfl)))) Iff.rfl
+  exact forall_congr' fun _ => ⟨fun h => h fun h' ev a d he => (hne h' ev a d he).elim, fun h _ => h⟩
 
 end Gabbro.Core.AB

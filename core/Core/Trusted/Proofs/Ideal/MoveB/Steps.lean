@@ -57,6 +57,12 @@ theorem emits (K : Exchanged x y f m o c) (P : Passing x m o) (hs : StartsOnce x
     have h5 := h2 u h4
     rw [Swapped.cite_lt f h5]
     exact (K.cites j e u he (h1 u h4)).elim (fun h => h.2) fun h => by omega
+  have into : ∀ {b : Option Nat} {l old' : Nat} {p : Bytes}, (∀ w, b = some w → e.Refers w) → x.IntoWord j l p b old' →
+      y.IntoWord (f j) l p (b.map (cite f j)) old' := fun h1 h2 => by
+    unfold Execution.IntoWord at h2 ⊢
+    split at h2
+    · next hp => rw [if_pos hp, h2]; rfl
+    · next hp => rw [if_neg hp]; exact ⟨L.readValue h2.2 h2.1, old h1 h2.2⟩
   have kept : ∀ {b s g : Nat} {ow : Nat × Nat} {k : CellKind}, j ≠ m → (∀ b' n, x.durRegion = some (b', n) → b = b' →
       s = n →
       ∀ a' o' l' k' p', a' ≠ j → x.Created a' b s (g - 1) o' l' k' p' → ¬ (Flows l' ow.1 ∧ o' = ow.2 ∧ k' = k)) →
@@ -75,17 +81,18 @@ theorem emits (K : Exchanged x y f m o c) (P : Passing x m o) (hs : StartsOnce x
   | load r k off order ty width rf v lb h1 h2 h3 =>
       rw [← wl rfl]
       exact ⟨0, .load r k off order ty width (rf.map (cite f j)) v lb (L.readValue h2 h1)
-        (old (fun w h => Or.inl h) h2) (cel rfl h3)⟩
-  | store k off v order ty width auth ai h1 =>
-      refine ⟨0, .store k off v order ty width auth (ai.map (cite f j)) (K.auth rfl (fun hj => ?_) h1)⟩
+        (old (fun w h => Or.inl (Or.inl h)) h2) (cel rfl h3)⟩
+  | store k off v order ty width auth ai b old' h1 h4 =>
+      refine ⟨0, .store k off v order ty width auth (ai.map (cite f j)) (b.map (cite f j)) old'
+        (K.auth rfl (fun hj => ?_) h1) (into (fun w h => Or.inl (Or.inr h)) h4)⟩
       have h2 := K.still_at he hj
       cases ai with
       | none => rfl
       | some _ => cases order <;> cases h2
-  | swap r k off v order ty width rf old' lb h1 h2 h3 =>
+  | swap r k off v order ty width rf old' lb b new h1 h2 h3 h4 h5 =>
       rw [← wl rfl]
-      exact ⟨0, .swap r k off v order ty width (rf.map (cite f j)) old' lb (L.readValue h2 h1)
-        (old (fun w h => Or.inl h) h2) (cel rfl h3)⟩
+      exact ⟨0, .swap r k off v order ty width (rf.map (cite f j)) old' lb (b.map (cite f j)) new (L.readValue h2 h1)
+        (old (fun w h => Or.inl (Or.inl h)) h2) (cel rfl h3) (into (fun w h => Or.inl (Or.inr h)) h4) h5⟩
   | fence order => exact ⟨0, .fence order⟩
   | send q p label channel released auth ai h1 =>
       exact ⟨0, .send q p label channel released auth _ (K.authIdx (ne rfl) rfl h1)⟩

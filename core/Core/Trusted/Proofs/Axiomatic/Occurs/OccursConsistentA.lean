@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.Memory.Bytes
 public import Core.Trusted.Proofs.Axiomatic.NoRf
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursLive
 import Mathlib.Tactic.IntervalCases
@@ -95,7 +96,8 @@ theorem occursSpatial : Spatial occursX := by
       exact absurd hw (by decide)
     · show (100 : Nat) < 2 ^ 64
       omega
-    · exact ⟨1, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, by decide, by decide, by omega, by show (100 : Nat) + 1 ≤ 2 ^ 64; omega, fun _ h => by cases h⟩
+    · exact ⟨1, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, by decide, by decide, by omega,
+        by show (100 : Nat) + 1 ≤ 2 ^ 64; omega, fun _ h => (by cases h), Bytes.ok_whole⟩
   · intro i h e hev
     exact (occursNoDevWrite hev).elim
 

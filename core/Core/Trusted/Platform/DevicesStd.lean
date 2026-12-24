@@ -21,7 +21,7 @@ def rtcProgram : List Instr :=
     .const 1 1,
     .pick 0 0,
     .clock 2,
-    .store 0 0 2 .rel 0 1 none,
+    .store 0 0 2 .beforeDevice 0 1 none,
     .jump 3 ]
 
 /-- A watchdog with period `period`: within each period the program must set word `0` of its cell (the
@@ -39,14 +39,14 @@ def watchdogProgram (period : Nat) : List Instr :=
     .arith .sub 5 4 3,
     .arith .lt 6 5 7,
     .branch 6 5,
-    .swap 2 0 0 0 .acqRel 0 1,
+    .swap 2 0 0 0 .afterDevice 0 1,
     .branch 2 4,
     .send 0 1 0 0 false none,
     .jump 4 ]
 
 /-- A display that scans out a frame buffer of `size` words again and again: it sends word `i` of the
-    buffer to the screen as message `i`. Registers: `0` zero, `1` one, `2` the index, `4` a test, `5` the
-    word, `7` the size. Handle register `0`: the frame buffer. -/
+    buffer, normal memory, to the screen as message `i`. Registers: `0` zero, `1` one, `2` the index, `4` a test, `5`
+    the word, `7` the size. Handle register `0`: the frame buffer. -/
 def scanoutProgram (size : Nat) : List Instr :=
   [ .const 0 0,
     .const 1 1,

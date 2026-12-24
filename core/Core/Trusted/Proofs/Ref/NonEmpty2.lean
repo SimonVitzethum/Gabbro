@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.Memory.Bytes
 public import Core.Trusted.Properties2
 public import Core.Trusted.Proofs.Ref.NonEmpty
 import Mathlib.Tactic.IntervalCases
@@ -101,8 +102,7 @@ theorem refSatisfyingRunAll :
       · intro hwrite
         rfl
       · exact Nat.le_refl 1
-      · intro vp ps sz hm
-        cases hm
+      · exact ⟨fun _ _ _ hm => (by cases hm), Bytes.ok_whole⟩
     · exact True.intro
     · exact True.intro
     · exact True.intro
@@ -296,7 +296,7 @@ theorem refSatisfyingRunAll :
         cases h
   · refine allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_singleton_of _ _ ?_)))))
     · exact True.intro
-    · refine ⟨rfl, ?_, ?_⟩
+    · refine ⟨rfl, ?_, ?_, fun _ => rfl⟩
       · intro i hi
         cases hi
       · intro _ hk

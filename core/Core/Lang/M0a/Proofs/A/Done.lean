@@ -80,12 +80,14 @@ theorem did_mild {a : Atom} (hc : Calm decl hw) (hr : ∀ r ∈ a.writes ++ a.re
         wrapLoc (((u.ctl me).cap (ρ a)).loc + (u.ctl me).reg (ρ i)) from rfl,
         hu.num i (hr i (.tail _ (.tail _ (.head _)))), (hu.arr a ha ws h1).addr hu.world h2]
     cases h
-    refine ⟨h5, ⟨y, h3.1, ?_⟩, fun _ => h6, rfl, rfl, rfl, rfl, ⟨rfl, fun i hi => ?_, fun _ _ => rfl⟩, .inl ⟨hme, h7⟩⟩
+    refine ⟨h5, ⟨y, h3.1, ?_⟩, fun _ => h6, rfl, rfl, rfl, rfl, ⟨rfl, fun i hi => ?_, fun _ _ => rfl, nofun⟩, ⟨rfl, fun
+        _ => nofun⟩,
+      .inl ⟨hme, h7⟩⟩
     · show _ ≤ ((u.ctl me).atJoin code).addr (ρ a) (ρ i) ∧ ((u.ctl me).atJoin code).addr (ρ a) (ρ i) < _
       rw [h8]
       exact slot_in (h4.symm ▸ h2)
     · obtain ⟨w, h9, h10, h11, h12⟩ := readsFrom_spec hi
-      exact ⟨w, h9, h10, h11, fun _ => h12, fun _ => h12.symm, readsFrom_max hi⟩
+      exact ⟨w, h9, h10, h11, h12.1, fun _ => h12.2, fun _ => h12.2.symm, readsFrom_max hi⟩
   | store a i w =>
     obtain ⟨ws, h1, h2⟩ := arr hb
     have ha := hr a (.head _)
@@ -95,7 +97,8 @@ theorem did_mild {a : Atom} (hc : Calm decl hw) (hr : ∀ r ∈ a.writes ++ a.re
         wrapLoc (((u.ctl me).cap (ρ a)).loc + (u.ctl me).reg (ρ i)) from rfl,
         hu.num i (hr i (.tail _ (.head _))), (hu.arr a ha ws h1).addr hu.world h2]
     cases h
-    refine ⟨h5, ⟨y, h3.1, ?_⟩, fun _ => h6, rfl, rfl, ?_, rfl, ⟨rfl, nofun, nofun⟩, .inl ⟨hme, h7⟩⟩
+    refine ⟨h5, ⟨y, h3.1, ?_⟩, fun _ => h6, rfl, rfl, ?_, rfl, ⟨rfl, nofun, nofun, fun _ => Bytes.set_whole _ _⟩,
+      ⟨rfl, fun _ => nofun⟩, .inl ⟨hme, h7⟩⟩
     · show _ ≤ ((u.ctl me).atJoin code).addr (ρ a) (ρ i) ∧ ((u.ctl me).atJoin code).addr (ρ a) (ρ i) < _
       rw [h8]
       exact slot_in (h4.symm ▸ h2)
@@ -103,7 +106,7 @@ theorem did_mild {a : Atom} (hc : Calm decl hw) (hr : ∀ r ∈ a.writes ++ a.re
   | allocS a s w =>
     cases h with
     | allocS _ _ _ _ _ _ _ _ base g1 g2 g3 g4 g5 g6 =>
-      exact ⟨g3, g4, g1, g5, rfl, rfl, rfl, fun _ _ => rfl, .inl hs, join_zero (o1 _ (.head _)) o3⟩
+      exact ⟨g3, g4, g1, g5, rfl, .inl rfl, rfl, fun _ _ => rfl, .inl hs, join_zero (o1 _ (.head _)) o3⟩
     | allocSFail => trivial
     | allocSFresh =>
       have hz : hw.zeroesFresh = false := by assumption

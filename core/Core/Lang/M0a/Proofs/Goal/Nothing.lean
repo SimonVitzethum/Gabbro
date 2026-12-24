@@ -87,8 +87,9 @@ theorem Headed.sharesKept {code : Code} {hw : Hw} {u₀ : CSys} {device : Ctx �
   · rw [cls.share] at h
     cases h
 
-theorem Headed.sharesKeptB {E : Execution → Prop} {code : Code} {hw : Hw} {outside device : Ctx → Bool} :
-    SharesKeptB E code hw outside device (Decl.ofText text).share := by
+theorem Headed.sharesKeptB {E : Execution → Prop} {code : Code} {hw : Hw} {outside device delivers : Ctx → Bool}
+    {delivered : Bool} :
+    SharesKeptB E code hw outside device (Decl.ofText text).share delivers delivered := by
   refine ⟨fun _ _ _ _ _ _ h => ?_, fun _ _ _ _ _ _ _ _ _ _ _ _ h => ?_⟩ <;>
   · rw [cls.share] at h
     cases h
@@ -131,7 +132,7 @@ theorem goal_probGuarantees : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuF
 theorem goal_shares : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false →
     SharesKept (M.code p) (M.decl p) h (M.init p) (deviceCtx p) (WithinEnvelope (M.decl p)) ∧
       SharesKeptB (InEnvelopeB (M.decl p) (M.execsB p h)) (M.code p) h (fun c => (M.decl p).outside c || deviceCtx p c)
-      (deviceCtx p) (M.decl p).share := by
+      (deviceCtx p) (M.decl p).share (M.decl p).delivers h.lineDelivered := by
   intro p h hp _ _
   obtain ⟨_, _, _, _, _, hc⟩ := model_headed M ha hp
   exact ⟨hc.sharesKept, hc.sharesKeptB⟩
@@ -144,7 +145,7 @@ theorem goal_sharesFree : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFault
     SharesKept (M.code p) (M.decl p) h ⟨s, ctl, ua, []⟩ (deviceCtx p) (WithinEnvelope (M.decl p)) ∧
     SharesKeptB (InEnvelopeB (M.decl p) (M.execsBFrom p h t0 img ua0)) (M.code p) h
       (fun c => (M.decl p).outside c || deviceCtx p c)
-      (deviceCtx p) (M.decl p).share ∧
+      (deviceCtx p) (M.decl p).share (M.decl p).delivers h.lineDelivered ∧
     ((M.decl p).deterministic = true →
       DeterministicRuns (InEnvelopeB (M.decl p) (M.execsAFrom p h s ctl ua)) (M.decl p).outside ∧
       DeterministicRuns (InEnvelopeB (M.decl p) (M.execsBFrom p h t0 img ua0)) (M.decl p).outside) := by

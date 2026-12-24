@@ -142,7 +142,7 @@ theorem execB_clockRead {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} {
   | true =>
     rcases hout houtc (i, .clockRead c v) hm with
       (⟨_, h⟩ | ⟨_, _, h, _⟩ | ⟨_, _, h, _⟩ | h | h |
-       ⟨_, _, _, _, _, _, h, _⟩ | ⟨_, _, _, _, _, _, _, h, _⟩ |
+       ⟨_, _, _, _, _, _, _, _, h, _⟩ | ⟨_, _, _, _, _, _, _, _, _, h, _⟩ |
        ⟨_, _, _, h, _⟩ | ⟨_, _, _, h, _⟩ | ⟨_, _, _, h, _⟩ | ⟨_, _, h⟩ | ⟨_, h⟩) <;> cases h
 
 /-- The clock prefix leg over B: a clock reading of a context whose deterministic domain the text declares isolated is

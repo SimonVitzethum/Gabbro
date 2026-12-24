@@ -46,18 +46,24 @@ theorem na_of_atomic_false {o : Order} (h : o.atomic = false) : o = .na := by
   | rel => exact (Bool.false_ne_true h.symm).elim
   | acqRel => exact (Bool.false_ne_true h.symm).elim
   | sc => exact (Bool.false_ne_true h.symm).elim
+  | beforeDevice => exact (Bool.false_ne_true h.symm).elim
+  | afterDevice => exact (Bool.false_ne_true h.symm).elim
 
-/-- Race freedom over `hbR` implies the access-access conjunct of B's `RaceFree` leg: every
+/-- Race freedom over `hbR` implies the access-access conjunct of B's `RaceFree` leg where every access covers its
+    whole word, as RC11 has it: every
     B-conflicting pair is a `ConflictB` pair with a plain end, and `hbR` is inside B's `Hb`. The
     converse fails: B's leg does not order pairs of one context, and B's `Hb` has edges `hbR`
     does not. The leg's drain conjuncts (an access against the drain of another context's queued
     device write) are not implied: a drain is no access, so no `ConflictB` pair speaks of it. -/
-theorem RaceFreeR.raceFree {x : Execution} (hr : RaceFreeR x) :
+theorem RaceFreeR.raceFree {x : Execution} (hr : RaceFreeR x)
+    (hwhole : ∀ i h e a d, x.event i = some (.access h e a d) → e.part = {}) :
     ∀ i j h1 e1 a1 d1 h2 e2 a2 d2, x.event i = some (.access h1 e1 a1 d1) →
       x.event j = some (.access h2 e2 a2 d2) → e1.ctx ≠ e2.ctx → e1.loc = e2.loc →
       (e1.kind.writes = true ∨ e2.kind.writes = true) →
-      (e1.order.atomic = false ∨ e2.order.atomic = false) → Hb x i j ∨ Hb x j i := by
-  intro i j h1 e1 a1 d1 h2 e2 a2 d2 hev1 hev2 hctx hloc hw hna
+      e1.part.meets e2.part = true →
+      (e1.order.atomic = false ∨ e2.order.atomic = false ∨
+        (e1.part ≠ e2.part ∧ x.StartedAt e1.ctx i ∧ x.StartedAt e2.ctx j)) → Hb x i j ∨ Hb x j i := by
+  intro i j h1 e1 a1 d1 h2 e2 a2 d2 hev1 hev2 hctx hloc hw _ hna
   have hne : i ≠ j := by
     rintro rfl
     rw [hev1] at hev2
@@ -69,9 +75,10 @@ theorem RaceFreeR.raceFree {x : Execution} (hr : RaceFreeR x) :
     | inl hw => exact Or.inl ⟨h1, e1, a1, d1, hev1, writes_of_writes_true hw⟩
     | inr hw => exact Or.inr ⟨h2, e2, a2, d2, hev2, writes_of_writes_true hw⟩
   have hna' : IsNa x i ∨ IsNa x j := by
-    cases hna with
-    | inl hna => exact Or.inl ⟨h1, e1, a1, d1, hev1, na_of_atomic_false hna⟩
-    | inr hna => exact Or.inr ⟨h2, e2, a2, d2, hev2, na_of_atomic_false hna⟩
+    rcases hna with hna | hna | ⟨hna, -⟩
+    · exact Or.inl ⟨h1, e1, a1, d1, hev1, na_of_atomic_false hna⟩
+    · exact Or.inr ⟨h2, e2, a2, d2, hev2, na_of_atomic_false hna⟩
+    · exact (hna ((hwhole _ _ _ _ _ hev1).trans (hwhole _ _ _ _ _ hev2).symm)).elim
   cases hr i j hkon hna' with
   | inl h => exact Or.inl (HbR_hb h)
   | inr h => exact Or.inr (HbR_hb h)
@@ -184,7 +191,7 @@ theorem swR_of_rf_sc {x : Execution} {co : Nat → Nat → Prop} (hk : Rc11Consi
   have hloclt : e1.loc = e2.loc ∧ a < b := by
     cases hk.readsFromReal b h2 e2 a2 d2 a hbv hrf with
     | inl hsrc =>
-        obtain ⟨h3, e3, a3, d3, ha3, _hw3, hloc3, hlt3, _hn3, _hv3⟩ := hsrc
+        obtain ⟨h3, e3, a3, d3, ha3, _hw3, hloc3, _, hlt3, _hn3, _hv3⟩ := hsrc
         rw [hav] at ha3
         cases ha3
         exact ⟨hloc3, hlt3⟩
@@ -233,7 +240,8 @@ theorem swR_of_rf_sc {x : Execution} {co : Nat → Nat → Prop} (hk : Rc11Consi
                             rw [hav] at hevU
                             cases hevU
   exact ⟨h1, e1, a1, d1, h2, e2, a2, d2, hav, hbv, writes_true hkind, sc_releases hsc1,
-    sc_acquires hsc2, hrf, hloclt.1, hloclt.2⟩
+    sc_acquires hsc2, hrf, hloclt.1, hloclt.2,
+    (hk.wholeNormal _ _ _ _ _ hav).1.trans (hk.wholeNormal _ _ _ _ _ hbv).1.symm, (hk.wholeNormal _ _ _ _ _ hav).2⟩
 
 /-- Every step of `po ∪ rf ∪ co ∪ rb` is in `hbR` or in `psc` reachability (consistent, only
     `seq_cst` atomics, race-free over `hbR`). -/

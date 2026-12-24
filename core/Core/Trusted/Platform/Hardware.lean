@@ -176,6 +176,16 @@ structure Hw where
       host stops a single thread without this row, without giving the outside party its handles, is open work of the
       model (PERFECT-MODEL), not an assumption here. -/
   noSignals : Bool := false
+  /-- An interrupt line raised while it is enabled is delivered at least once after its last raise (row 54,
+      `lineDelivered`): the interrupt controllers of the program are scheduled fairly. Only the progress legs use it
+      (`Hw.fairTo`, `LinesKept`): there no controller is taken over by its bus side. Without it a line may stay
+      undelivered for ever. How often and when a line comes is never said. -/
+  lineDelivered : Bool := false
+  /-- An interrupt a device raises is itself a write of the device and overtakes none of its earlier writes (row 45,
+      `messageOrdered`; message-signalled interrupts where the platform promises it for the whole path). Only a text
+      that selects the row gets devices whose raises order anything (`raiseOrder`, `messageOrderedText`); without it the
+      order comes from a flag of the device or from reading a register of it and the fence `afterDevice`. -/
+  messageOrdered : Bool := false
   /-- No undeclared party (privileged software below the program, a tracer/debugger/profiler) reads or
       writes memory or registers (row 24): only when `false` may an undeclared step do so, IP included.
       Every accepted text selects rows 24–27, so on S no such step occurs. `S.OutsideKeeps` also removes runs in which
@@ -227,6 +237,10 @@ structure Hw where
 /-- The hardware on which noninterference builds its secret-free runs: as `h`, but the result of a comparison the
     program reveals is given from outside, so such a run knows of the secrets what the program declared to tell. -/
 abbrev Hw.simulated (h : Hw) : Hw := { h with freeTold := true }
+
+/-- Whether fairness owes the context `c` steps: every context, but an interrupt controller (`delivers`) only where its
+    lines are delivered. -/
+def Hw.fairTo (h : Hw) (delivers : Ctx → Bool) (c : Ctx) : Bool := !delivers c || h.lineDelivered
 
 /-- The cryptographic hardness row 23 (`crypto`) assumes of the hardware's keyed hash and key store, selected by a
     text that uses a keyed operation or a key allocation. Every clause speaks of what a machine of 64-bit words
@@ -333,24 +347,25 @@ def rowKinds : List Nat :=
     only by misprediction/jump straight on; no phantom speculation, host mitigates its own; and no return-stack or
     branch-history redirect leaves the successors — the deployment duty is IBRS/eIBRS plus return thunks, the SRSO
     mitigations, an IBPB on entry and the BHI mitigations), and no load runs past an older store of its own context to
-    the same word (`storeBypass`); kind 13 coherent device writes; kind 14 timing flush (one state, one duration, resets
-    only the timing cell; holds only with per-core timing state, shared state partitioned or still — buffered copies
-    need the speculation rows); kind 15 no transient reading of another context's data (every buffer/register/prediction
-    class, and no stale quotient forwarded to a transient division or remainder), nor by the time or trace of an
-    instruction, which follow no register it neither reads nor writes (`Instr.flow`); kind 16 bounds page size by `2 ^
-    arg` words; kind 17 fresh independent random draws at the declared weights, at most once per ask (`Hw.freshRandom`;
-    at-most-once is the legs' gated premise); kind 18 deployment duty: image and bookkeeping kept intact (RX/W^X, IOMMU,
-    ECC, exact loader; without it `hwFlip 18` occurs); kind 19 fairness (`Hw.fair`/`fairBound`, named assumption only);
-    kind 20 authentic link; kind 21 device-translation flush at revocation; kind 22 no signals/outside preempt; kind 23
-    cryptographic hardness (`CryptoOk`); kind 24 no undeclared access; kind 25 resident private; kind 26 no physical
-    observation; kind 27 no restore. kind 28 a clock that goes forward in every start: its first reading is below `2 ^
-    63`, every reading below `2 ^ 64`, and for one resolution `n` a span of duration `t` moves it by `t / n` at least,
-    until it stands at `2 ^ 64 - 1`; nothing relates two starts; kind 29 stable hardware (a mid-run field change admits
-    faults, glitches and patched transient runs); kind 30 no partial reset (a `resetDev` step resetting any started
-    context, and a warm restart leaving device caches alive; with it a crash ends every outside mapping of volatile
-    memory); kind 31 zeroed fresh allocations (an unzeroed creation's contents are free, top where unwritten). Kinds
-    beyond 31 are no rows. A kind reading no argument (all except 0, 1, 2, 4, 6, 16, and 5 with argument one) is
-    selected only with argument zero. -/
+    the same word (`storeBypass`); kind 13 coherent device writes, with argument one (row 45) interrupts behind the
+    device's writes; kind 14 timing flush (one state, one duration, resets only the timing cell; holds only with
+    per-core timing state, shared state partitioned or still — buffered copies need the speculation rows); kind 15 no
+    transient reading of another context's data (every buffer/register/prediction class, and no stale quotient forwarded
+    to a transient division or remainder), nor by the time or trace of an instruction, which follow no register it
+    neither reads nor writes (`Instr.flow`); kind 16 bounds page size by `2 ^ arg` words; kind 17 fresh independent
+    random draws at the declared weights, at most once per ask (`Hw.freshRandom`; at-most-once is the legs' gated
+    premise); kind 18 deployment duty: image and bookkeeping kept intact (RX/W^X, IOMMU, ECC, exact loader; without it
+    `hwFlip 18` occurs); kind 19 fairness (`Hw.fair`/`fairBound`, named assumption only); kind 20 authentic link; kind
+    21 device-translation flush at revocation; kind 22 no signals/outside preempt, with argument one (row 54) every
+    raised line delivered; kind 23 cryptographic hardness (`CryptoOk`); kind 24 no undeclared access; kind 25 resident
+    private; kind 26 no physical observation; kind 27 no restore. kind 28 a clock that goes forward in every start: its
+    first reading is below `2 ^ 63`, every reading below `2 ^ 64`, and for one resolution `n` a span of duration `t`
+    moves it by `t / n` at least, until it stands at `2 ^ 64 - 1`; nothing relates two starts; kind 29 stable hardware
+    (a mid-run field change admits faults, glitches and patched transient runs); kind 30 no partial reset (a `resetDev`
+    step resetting any started context, and a warm restart leaving device caches alive; with it a crash ends every
+    outside mapping of volatile memory); kind 31 zeroed fresh allocations (an unzeroed creation's contents are free, top
+    where unwritten). Kinds beyond 31 are no rows. A kind reading no argument (all except 0, 1, 2, 4, 6, 16, and 5, 13
+    and 22 with argument one) is selected only with argument zero. -/
 def catalogue (i : Nat) : Row :=
   match i % 32 with
   | 0 => ⟨"confined", fun h => h.confined (i / 32) = true ∧ h.confined (busSide (i / 32)) = true ∧ h.pageWords ≠ 0⟩
@@ -383,7 +398,8 @@ def catalogue (i : Nat) : Row :=
   | 11 => ⟨"persistAtomic", fun h => h.persistAtomic8 = true⟩
   | 12 => ⟨"speculationFollowsCode", fun h => (h.specFollowsCode = true ∧ h.rsbSafe = true ∧ h.bhiSafe = true) ∧
       h.storeBypass = false⟩
-  | 13 => ⟨"dmaCoherent", fun h => h.dmaCoherent = true⟩
+  | 13 => if i / 32 = 1 then ⟨"messageOrdered", fun h => h.messageOrdered = true⟩
+    else ⟨"dmaCoherent", fun h => h.dmaCoherent = true⟩
   | 14 => ⟨"timingFlush", fun h => (∀ w w' t t', h.touch w .flushTiming t = h.touch w' .flushTiming t') ∧
       ∀ w w' v v', h.dur .flushTiming w v = h.dur .flushTiming w' v'⟩
   | 15 => ⟨"bufferSamplingOff", fun h => (h.bufferSampling = false ∧ h.divStaleSafe = true) ∧
@@ -398,7 +414,8 @@ def catalogue (i : Nat) : Row :=
   | 19 => ⟨"fair", fun h => h.fair = true ∧ 0 < h.fairBound⟩
   | 20 => ⟨"authenticLink", fun h => h.authenticLink = true⟩
   | 21 => ⟨"iommuFlush", fun h => h.iommuFlushOnRevoke = true⟩
-  | 22 => ⟨"noSignals", fun h => h.noSignals = true⟩
+  | 22 => if i / 32 = 1 then ⟨"lineDelivered", fun h => h.lineDelivered = true⟩
+    else ⟨"noSignals", fun h => h.noSignals = true⟩
   | 28 => ⟨"monotonicClock", fun h => ∃ n, 0 < n ∧ ∀ s, h.clock s [] < 2 ^ 63 ∧ (∀ tl, h.clock s tl < 2 ^ 64) ∧
       ∀ tl ext, min (h.clock s tl + (ext.map Prod.snd).sum / n) (2 ^ 64 - 1) ≤ h.clock s (tl ++ ext)⟩
   | 29 => ⟨"stableHw", fun h => h.stableHw = true⟩

@@ -35,6 +35,8 @@ def wordOfOrder : Order → List Char
   | .rel => "rel".toList
   | .acqRel => "acqRel".toList
   | .sc => "sc".toList
+  | .beforeDevice => "beforeDevice".toList
+  | .afterDevice => "afterDevice".toList
 
 /-- The word of an arithmetic operation, as `arithOfWord` reads it. -/
 def wordOfArith : ArithOp → List Char
@@ -69,6 +71,21 @@ def execSuffix : Bool → List (List Char)
   | true => ["x".toList]
   | false => []
 
+/-- The trailing words of an access of a part of a word: the first byte and the number of bytes. -/
+def partSuffix : Option (Operand × Nat) → List (List Char)
+  | none => []
+  | some p => [printOperand p.1, numWord p.2]
+
+/-- The trailing words of a store: an absent authority is written only before a part. -/
+def storeSuffix (auth : Option Operand) : Option (Operand × Nat) → List (List Char)
+  | none => optSuffix auth
+  | some p => [printOptOperand auth, printOperand p.1, numWord p.2]
+
+/-- The trailing word of a page allocation of device memory. -/
+def deviceSuffix : Bool → List (List Char)
+  | true => ["device".toList]
+  | false => []
+
 /-- The word of a released flag: `1` when released, `0` otherwise, as the parse reads it back
     through `(· != 0)`. -/
 def boolWord (b : Bool) : List Char :=
@@ -89,15 +106,15 @@ def printStmt : Stmt → List (List Char)
     "allocS".toList :: printOperand k :: printOperand st :: printOperand size :: numWord label ::
       numWord kind :: numWord purpose :: execSuffix exec
   | .free k => ["free".toList, printOperand k]
-  | .load r k off order ty width =>
-    ["load".toList, printOperand r, printOperand k, printOperand off, wordOfOrder order, numWord ty,
-      numWord width]
-  | .store k off v order ty width auth =>
+  | .load r k off order ty width part =>
+    "load".toList :: printOperand r :: printOperand k :: printOperand off :: wordOfOrder order :: numWord ty ::
+      numWord width :: partSuffix part
+  | .store k off v order ty width auth part =>
     "store".toList :: printOperand k :: printOperand off :: printOperand v :: wordOfOrder order ::
-      numWord ty :: numWord width :: optSuffix auth
-  | .swap r k off v order ty width =>
-    ["swap".toList, printOperand r, printOperand k, printOperand off, printOperand v, wordOfOrder order,
-      numWord ty, numWord width]
+      numWord ty :: numWord width :: storeSuffix auth part
+  | .swap r k off v order ty width part =>
+    "swap".toList :: printOperand r :: printOperand k :: printOperand off :: printOperand v :: wordOfOrder order ::
+      numWord ty :: numWord width :: partSuffix part
   | .fence order => ["fence".toList, wordOfOrder order]
   | .send qid payload label channel released auth =>
     "send".toList :: printOperand qid :: printOperand payload :: numWord label :: numWord channel ::
@@ -133,8 +150,9 @@ def printStmt : Stmt → List (List Char)
     ["mac".toList, printOperand r, printOperand key, printOperand data, numWord purpose]
   | .flushTiming => ["flushTiming".toList]
   | .preempt r => ["preempt".toList, printOperand r]
-  | .allocP k st pages label purpose =>
-    ["allocP".toList, printOperand k, printOperand st, printOperand pages, numWord label, numWord purpose]
+  | .allocP k st pages label purpose device =>
+    "allocP".toList :: printOperand k :: printOperand st :: printOperand pages :: numWord label :: numWord purpose ::
+      deviceSuffix device
 
 /-- An operand printing and re-parsing preserve: a numeral always; a name exactly when it is not
     itself a decimal word (a decimal name would re-parse as the numeral). -/
@@ -148,6 +166,11 @@ def OptPrintable : Option Operand → Prop
   | none => True
   | some op => OperandOk op ∧ printOperand op ≠ "none".toList
 
+/-- A part printing and re-parsing preserve. -/
+def PartPrintable : Option (Operand × Nat) → Prop
+  | none => True
+  | some p => OperandOk p.1
+
 /-- A form printing and re-parsing preserve: every operand of it is printable. -/
 def StmtPrintable : Stmt → Prop
   | .const r _ => OperandOk r
@@ -157,9 +180,11 @@ def StmtPrintable : Stmt → Prop
   | .alloc k size _ _ _ _ => OperandOk k ∧ OperandOk size
   | .allocS k st size _ _ _ _ => OperandOk k ∧ OperandOk st ∧ OperandOk size
   | .free k => OperandOk k
-  | .load r k off _ _ _ => OperandOk r ∧ OperandOk k ∧ OperandOk off
-  | .store k off v _ _ _ auth => OperandOk k ∧ OperandOk off ∧ OperandOk v ∧ OptPrintable auth
-  | .swap r k off v _ _ _ => OperandOk r ∧ OperandOk k ∧ OperandOk off ∧ OperandOk v
+  | .load r k off _ _ _ part => OperandOk r ∧ OperandOk k ∧ OperandOk off ∧ PartPrintable part
+  | .store k off v _ _ _ auth part =>
+    OperandOk k ∧ OperandOk off ∧ OperandOk v ∧ OptPrintable auth ∧ PartPrintable part
+  | .swap r k off v _ _ _ part =>
+    OperandOk r ∧ OperandOk k ∧ OperandOk off ∧ OperandOk v ∧ PartPrintable part
   | .fence _ => True
   | .send qid payload _ _ _ auth => OperandOk qid ∧ OperandOk payload ∧ OptPrintable auth
   | .ask qid => OperandOk qid
@@ -191,6 +216,6 @@ def StmtPrintable : Stmt → Prop
   | .mac r key data _ => OperandOk r ∧ OperandOk key ∧ OperandOk data
   | .flushTiming => True
   | .preempt r => OperandOk r
-  | .allocP k st pages _ _ => OperandOk k ∧ OperandOk st ∧ OperandOk pages
+  | .allocP k st pages _ _ _ => OperandOk k ∧ OperandOk st ∧ OperandOk pages
 
 end Gabbro.Core.Ref

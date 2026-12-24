@@ -5,6 +5,7 @@ public import Core.Trusted.Proofs.AB.Runtime.Fifo
 public import Core.Trusted.Proofs.AB.Runtime.Waits
 public import Core.Trusted.Proofs.AB.Runtime.HoldsBase
 public import Core.Trusted.Proofs.AB.Runtime.McaBase
+public import Core.Trusted.Proofs.AB.Runtime.Seen.InLine
 public import Core.Trusted.Proofs.AB.Runtime.Seen.SeenB2
 
 /-
@@ -30,14 +31,14 @@ theorem reading_runtime {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
     fun a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂ hne ha hb =>
       reading_freshGenG (dR := dR) (State.empty dom dR) run dom (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic)
         a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂ (fun _ => 0) (fun _ => 0) hne (Or.inl ha) (Or.inl hb),
-    reading_readsFrom horig hg.memorySafe (reading_hb_forward horig hg hcoh)
+    reading_readsFrom horig hg.memorySafe (hg.faithful hcoh) (reading_hb_forward horig hg hcoh)
       (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (not_mem_undWrite_of_memorySafe hg.memorySafe)
       hcoh,
-    reading_coherent hg.memorySafe (reading_hb_forward horig hg hcoh)
+    reading_coherent hg.memorySafe (hg.faithful hcoh) (reading_hb_forward horig hg hcoh)
       (reading_freshGen (State.empty dom dR) run dom (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic))
       (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (not_mem_undWrite_of_memorySafe hg.memorySafe),
     reading_lockExclusive hg.lockDiscipline (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) dom,
-    reading_fresh hg.memorySafe (reading_hb_forward horig hg hcoh)
+    reading_fresh hg.memorySafe (hg.faithful hcoh) (reading_hb_forward horig hg hcoh)
       (reading_freshGen (State.empty dom dR) run dom (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic)) (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (not_mem_undWrite_of_memorySafe hg.memorySafe),
     fun k i hk hi hne => by
       rcases hk with hk | hk
@@ -53,6 +54,9 @@ theorem reading_runtime {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
     reading_waitBeforeAcquire horig (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic)
       (reading_hb_forward horig hg hcoh),
     reading_waitOnce horig (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic)
-      (reading_hb_forward horig hg hcoh)⟩
+      (reading_hb_forward horig hg hcoh),
+    reading_partsInLine hg.memorySafe (hg.faithful hcoh) (reading_hb_forward horig hg hcoh)
+      (reading_freshGen (State.empty dom dR) run dom (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic))
+      (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (not_mem_undWrite_of_memorySafe hg.memorySafe)⟩
 
 end Gabbro.Core.AB

@@ -50,6 +50,13 @@ structure Passing (x : Execution) (m o : Nat) : Prop where
   back : ∀ q l, x.event o = some q → q.words l → ¬ x.Updates m l
   both : ∀ l, x.Updates m l → ¬ x.Updates o l
 
+theorem Level.wholeAt_back (L : Level x y f m o c) {u : Nat} (h : y.WholeAt u) : x.WholeAt (f u) :=
+  fun hh e a d h1 => by
+    have h2 := L.some_ h1
+    rw [L.inv] at h2
+    obtain ⟨e', a', h3, h4⟩ : ∃ e' a', y.event u = some (.access hh e' a' d) ∧ e'.part = e.part := ⟨_, _, h2, rfl⟩
+    exact h4 ▸ h _ _ _ _ h3
+
 /-- Fresh contents before an event are so at its new place, when the events before it stay before it, but for some that
     leave the word alone. -/
 theorem Level.freshIn (L : Level x y f m o c) {j l : Nat} (hA : ∀ u, x.FreshAt u l → u < j → f u < f j)
@@ -65,7 +72,7 @@ theorem Level.freshIn (L : Level x y f m o c) {j l : Nat} (hA : ∀ u, x.FreshAt
       · rw [← L.inv k] at a1
         exact Or.inr (Or.inr ⟨(L.lt_iff h6 a4).mp a1, a3⟩)
     · exact Or.inl a3
-  refine ⟨f u, h5, hA u h1 h2, fun k a1 a2 => ?_, fun w a1 a2 => ⟨fun a3 a4 => ?_, ?_, ?_⟩⟩
+  refine ⟨f u, h5, hA u h1 h2, fun k a1 a2 => ?_, fun w a1 a2 => ⟨fun a3 aw a4 => ?_, ?_, ?_⟩⟩
   · rcases between a1 a2 with a3 | a3 | ⟨a3, a4⟩
     · exact ⟨fun h => a3.up (Or.inl h), fun h => a3.up (Or.inr h)⟩
     · exact ⟨fun h => (L.back h rfl rfl).2 a3, fun h => (L.back h rfl rfl).2 a3⟩
@@ -84,7 +91,7 @@ theorem Level.freshIn (L : Level x y f m o c) {j l : Nat} (hA : ∀ u, x.FreshAt
             rw [L.inv] at a8
             omega
       exact (h4 _ a6 a5).1 (fun l' a7 => a3 l' (by have := L.same rfl a7; rw [L.inv] at this; exact this))
-        (L.updates_back a4)
+        (L.wholeAt_back aw) (L.updates_back a4)
     · exact a5.noUpdate a4
   · intro d b s g ow lb kd p du ly sh n a3
     obtain ⟨a4, a5⟩ := L.back a3 rfl rfl

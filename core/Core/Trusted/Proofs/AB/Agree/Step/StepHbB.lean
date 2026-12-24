@@ -2,7 +2,7 @@ module
 
 public import Core.Trusted.Proofs.AB.Agree.Protocol
 public import Core.Trusted.Proofs.AB.StepHbFree
-public import Core.Trusted.Proofs.AB.Agree.Step.StepHbA
+public import Core.Trusted.Proofs.AB.Agree.Step.DeviceCells
 public import Core.Trusted.Proofs.AB.Agree.Step.StepHbB0
 
 /-
@@ -33,7 +33,8 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     fun l0 h0 e0 w0 u => identState_evOf_readX l0 h0 e0 w0 u
   rcases h with ⟨c, c', l, r, hI, hJ, hno⟩ | ⟨c, c', d, s, hI, hJ, hs⟩ | ⟨c, c', shp, hI, hJ, hnoc⟩ | ⟨⟨s, hI⟩, hJ⟩ |
     ⟨hI, s, hJ⟩ | ⟨c, q, m, hI, hJ, hq⟩ |     ⟨c, cap, d, shp, b, s, a, asz, hI, hJ, hai, ha, hno, h1, h2⟩ |
-    ⟨c, c', l, hI, hJ⟩ |     ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, hI, hJ, hw, hrel, hacq, _, hk, hloc, hblk⟩ |
+    ⟨c, c', l, hI, hJ⟩ |     ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, hI, hJ, hw, hrel, hacq, _, hk, hloc, hblk, hpart,
+        hnd⟩ |
     ⟨c, c', s, shp, hJ, hI, hgive, hnoc⟩ | ⟨c, c', c'', shp, hI, hJ, hnoc⟩ |
     ⟨c, v, e, a, d, c', h, shp, hI, hJ, hloc, hgen, hc0, hnospawn, hnoc⟩ |
     ⟨c, v, e, c', h, shp, hI, hJ, hloc, hgen, hc0, hnospawn, hnoc⟩ |
@@ -41,7 +42,7 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     ⟨c, v, dd, shp, c', h, shp₂, hI, hJ, hloc, hgen, hc0, hnospawn, hnoc⟩ |
     ⟨c, v, e, l, hI, hJ, hloc, hnoDev, hnoDrain, hnoc⟩ | ⟨c, v, e, val, hI, hJ, hnovel⟩ |
     ⟨c, c', h, shp, shp₂, hI, hJ, hnoc⟩ | ⟨c, d, h, a, shp, e, hI, hJ, hd, hf⟩ |
-    ⟨c, d, h, shp, e, hI, hJ, hd, hf⟩
+    ⟨c, d, h, shp, e, hI, hJ, hd, hf⟩ | hdev
   · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inl ⟨c, c', l, r, ev_of_run (ua := ua) hI, ev_of_run (ua := ua) hJ,
       fun k k1 k2 c'' r'' => ⟨fun he => (hno k k1 k2 c'' r'').1 (run_release_of (ua := ua) (dR := dR) (dom := dom) he),
         fun he => (hno k k1 k2 c'' r'').2 (run_acquire_of (ua := ua) (dR := dR) (dom := dom) he)⟩⟩⟩))
@@ -114,14 +115,9 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
   · exact freeAlloc_read hR hij hI hJ hai ha hno h1 h2
   · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
       ⟨c, c', l, ev_of_run (ua := ua) hI, ev_of_run (ua := ua) hJ⟩))))))⟩))
-  · have hjl : j < run.length := (List.getElem?_eq_some_iff.mp hJ).1
-    rw [← hloc] at hblk
-    have hvis := visible_read (dR := dR) (dom := dom) hij (Nat.le_of_lt hjl) hI hw hblk
-    have hrf : (if e2.kind = .write then none else visibleUpdate ((State.empty dom dR).after (run.take j)).durRegion (readRun (State.empty dom dR) [] (run.take j)) e2.loc) =
-        some i := by
-      rw [if_neg hk, ← hloc]
-      exact hvis
-    exact Hb.sw (Or.inl ⟨_, _, _, _, _, _, _, _, ev_of_run hI, ev_of_run hJ, hw, hrel, hacq, hrf, hloc, hij⟩)
+  · obtain ⟨hil, hu⟩ := access_usable hR hI
+    exact Hb.sw (Or.inl ⟨_, _, _, _, _, _, _, _, ev_of_run hI, ev_of_run hJ, hw, hrel, hacq,
+      sees_read hR hij hI hJ hw hk hloc hpart hblk, hloc, hij, hpart, fun h => hnd ((deviceAt_iff hR hil hu).mp h)⟩)
   · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hij, Or.inl ⟨c, c', _, _, _, ev_of_run hJ, ev_of_run hI, ?_⟩⟩)))))
     rcases hgive with ⟨hctx, hofhw⟩ | ⟨c₁, h, a, shp, rfl⟩ | ⟨c₁, h, shp, rfl⟩
     · exact Or.inl ⟨(ctx_of_run hR hI).trans hctx, by rw [readStep_ofHw]; exact hofhw⟩
@@ -474,16 +470,18 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
                 simp only [identStep, hevK]
                 exact ih'
       exact haliveKey j hij (Nat.le_refl j)
-  · exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+  · exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
       ⟨c, c', _, toHandle h, shp, shp₂, ev_of_run (ua := ua) hI, ev_of_run (ua := ua) hJ, hij, fun k k1 k2 =>
         ⟨fun hev => (hnoc k k1 k2).1 ((crash_reading (dR := dR) (dom := dom)).mpr hev),
-          fun hev => (hnoc k k1 k2).2 ((crashWarm_reading (dR := dR) (dom := dom)).mpr hev)⟩⟩)))))))))))
+          fun hev => (hnoc k k1 k2).2 ((crashWarm_reading (dR := dR) (dom := dom)).mpr hev)⟩⟩))))))))))))
   · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inl
       ⟨c, d, toHandle h, _, shp, _, ev_of_run (ua := ua) hI, ev_of_run (ua := ua) hJ, (ctx_of_run hR hJ).trans hd,
         readStep_ofHw.trans hf⟩)⟩))
   · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inl
       ⟨c, d, toHandle h, shp, _, ev_of_run (ua := ua) hI, ev_of_run (ua := ua) hJ, (ctx_of_run hR hJ).trans hd,
         readStep_ofHw.trans hf⟩)))⟩))
+  · exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      (deviceSync_read hR hdev)))))))))))))
 
 /-- A device compromised before a step in A is compromised before it in the reading. -/
 theorem takenOver_read {dom : Ctx → Domain} {run : Run} {c : Ctx} {j : Nat} (h : TakenOver run c j) :

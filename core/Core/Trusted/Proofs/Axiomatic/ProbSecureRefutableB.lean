@@ -1,5 +1,4 @@
 module
-
 public import Core.Trusted.Axiomatic.ProbB
 public import Core.Trusted.Proofs.Axiomatic.LegsRefutableB
 public import Core.Trusted.Proofs.Code.ProbRefutable
@@ -114,12 +113,13 @@ theorem advB_pick (v : Nat) {h : List Execution} (hr : ReachedBF true (probDecl 
   rfl
 
 /-- An event that reads nothing for the program shows no staleness. -/
-theorem no_stale {i : Nat} {p : Nat × Nat} {P : Prop} (h : ([] : List (Nat × Nat))[i]? = some p) : P := by
+theorem no_stale {i : Nat} {p : (Nat × Bytes) × Nat} {P : Prop} (h : ([] : List ((Nat × Bytes) × Nat))[i]? = some p) :
+    P := by
   rw [List.getElem?_nil] at h
   cases h
 
 /-- The one entry of a single read. -/
-theorem stale_single {i : Nat} {p q : Nat × Nat} (h : [q][i]? = some p) : p = q :=
+theorem stale_single {α : Type} {i : Nat} {p q : α} (h : [q][i]? = some p) : p = q :=
   List.mem_singleton.mp (List.mem_of_getElem? h)
 
 /-- What each event records: nothing that a chain could tell. -/
@@ -144,32 +144,34 @@ theorem advB_match (v w : Nat) {h h' : List Execution} (hr : ReachedBF true (pro
 open Classical in
 /-- A program read from the write just before it is not stale: no update lies after the one it reads from. -/
 theorem staleB_newest {decl : Decl} {x : Execution} {h : Handle} {e : Event} {a : Option Nat} {d w : Nat}
-    (hk : ¬ (e.kind = .write ∨ decl.outside e.ctx = true)) (hrf : e.rf = some w) (hw : x.size - 1 ≤ w + 1) :
-    staleB decl x (.access h e a d) = [(e.loc, 0)] := by
+    (hk : e.kind = .read ∧ decl.outside e.ctx = false) (hrf : e.rf = some w) (hw : x.size - 1 ≤ w + 1) :
+    staleB decl x (.access h e a d) = [((e.loc, e.part), 0)] := by
   unfold staleB
   dsimp only
-  rw [if_neg hk]
-  refine congrArg (fun n => [(e.loc, n)]) (List.length_eq_zero_iff.mpr (List.filter_eq_nil_iff.mpr fun u hu hd => ?_))
-  have hlt := (decide_eq_true_iff.mp hd).2.2 w hrf
+  rw [if_neg (Bool.eq_false_iff.mp hk.2), if_neg (by rw [hk.1]; exact nofun), if_pos (.inl hk.1), List.append_nil]
+  refine congrArg (fun n => [((e.loc, e.part), n)]) (List.length_eq_zero_iff.mpr (List.filter_eq_nil_iff.mpr fun u hu
+      hd => ?_))
+  have hlt := (decide_eq_true_iff.mp hd).2 w hrf
   have hr := List.mem_range.mp hu
   omega
 
 open Classical in
 /-- A program read of a word with an update after the write it reads from that may still hold is stale. -/
 theorem staleB_older {decl : Decl} {x : Execution} {h : Handle} {e : Event} {a : Option Nat} {d w u : Nat}
-    (hk : ¬ (e.kind = .write ∨ decl.outside e.ctx = true)) (hrf : e.rf = some w) (hu : x.Updates u e.loc)
-    (hv : x.Survives u e.loc (x.size - 1)) (hw : w < u) (hs : u < x.size - 1) :
-    ∃ n, staleB decl x (.access h e a d) = [(e.loc, n + 1)] := by
+    (hk : e.kind = .read ∧ decl.outside e.ctx = false) (hrf : e.rf = some w) (hu : x.Updates u e.loc)
+    (hme : x.Meets u e.part) (hv : x.Survives u e.loc (x.size - 1)) (hw : w < u) (hs : u < x.size - 1) :
+    ∃ n, staleB decl x (.access h e a d) = [((e.loc, e.part), n + 1)] := by
   unfold staleB
   dsimp only
-  rw [if_neg hk]
-  have hd : decide (x.Updates u e.loc ∧ x.Survives u e.loc (x.size - 1) ∧ ∀ w, e.rf = some w → w < u) = true :=
-    decide_eq_true ⟨hu, hv, fun i hi => by rw [← Option.some.inj (hrf.symm.trans hi)]; exact hw⟩
-  have hm := (List.mem_filter (p := fun u => decide (x.Updates u e.loc ∧ x.Survives u e.loc (x.size - 1) ∧
-    ∀ w, e.rf = some w → w < u))).mpr
+  rw [if_neg (Bool.eq_false_iff.mp hk.2), if_neg (by rw [hk.1]; exact nofun), if_pos (.inl hk.1), List.append_nil]
+  have hd : decide ((x.Updates u e.loc ∧ (e.part = {} ∨ x.Meets u e.part) ∧ x.Survives u e.loc (x.size - 1)) ∧
+      ∀ w, e.rf = some w → w < u) = true :=
+    decide_eq_true ⟨⟨hu, .inr hme, hv⟩, fun i hi => by rw [← Option.some.inj (hrf.symm.trans hi)]; exact hw⟩
+  have hm := (List.mem_filter (p := fun u => decide ((x.Updates u e.loc ∧ (e.part = {} ∨ x.Meets u e.part) ∧
+    x.Survives u e.loc (x.size - 1)) ∧ ∀ w, e.rf = some w → w < u))).mpr
     ⟨List.mem_range.mpr hs, hd⟩
   obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt (List.length_pos_of_mem hm))
-  exact ⟨n, congrArg (fun n => [(e.loc, n)]) hn⟩
+  exact ⟨n, congrArg (fun n => [((e.loc, e.part), n)]) hn⟩
 
 /-- An update that certainly holds may hold. -/
 theorem survives_of_surely {x : Execution} {u l j : Nat} (h : x.SurelySurvives u l j) : x.Survives u l j := by
@@ -196,13 +198,13 @@ theorem stale_zero_coherent {x : Execution} (hlt : ∀ a b, Hb x a b → a < b) 
     exact absurd (hlt w u hwu) (Nat.not_lt.mpr hle)
 
 /-- A write of `7` to location `0` by context `0`. -/
-def shiftWrite : Ev := .access ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 7, none, 0, 0, 0⟩ none 0
+def shiftWrite : Ev := .access ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 7, none, 0, 0, 0, {}, none⟩ none 0
 
 /-- A read of `7` at location `0` reading from a write at index `0`. -/
-def shiftRead0 : Ev := .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 7, some 0, 0, 0, 0⟩ none 0
+def shiftRead0 : Ev := .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 7, some 0, 0, 0, 0, {}, none⟩ none 0
 
 /-- The same read, reading from the write at index `1` after one invisible tick. -/
-def shiftRead1 : Ev := .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 7, some 1, 0, 0, 0⟩ none 0
+def shiftRead1 : Ev := .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 7, some 1, 0, 0, 0, {}, none⟩ none 0
 
 /-- Two reads from the same write are the same choice at level `0` although an invisible tick shifts
     every event index between them: `PickMatchB` compares how stale the reads are (both read the newest write),
@@ -222,14 +224,14 @@ theorem pickMatchB_shiftedRf_erfuellbar :
       rw [hact] at hn
       cases hn
     · have h0 := staleB_newest (decl := probDecl []) (x := Execution.ofList [shiftWrite, shiftRead0] fun _ => 0)
-        (h := ⟨0, 0, false⟩) (e := ⟨0, .read, 0, .rlx, 7, some 0, 0, 0, 0⟩) (a := none) (d := 0) (w := 0)
-        (fun hc => by rcases hc with hc | hc <;> cases hc) rfl (Nat.le_refl 1)
+        (h := ⟨0, 0, false⟩) (e := ⟨0, .read, 0, .rlx, 7, some 0, 0, 0, 0, {}, none⟩) (a := none) (d := 0) (w := 0)
+        ⟨rfl, rfl⟩ rfl (Nat.le_refl 1)
       have h1 := staleB_newest (decl := probDecl [])
         (x := Execution.ofList [.tick 0 5 false, shiftWrite, shiftRead1] fun _ => 0)
-        (h := ⟨0, 0, false⟩) (e := ⟨0, .read, 0, .rlx, 7, some 1, 0, 0, 0⟩) (a := none) (d := 0) (w := 1)
-        (fun hc => by rcases hc with hc | hc <;> cases hc) rfl (Nat.le_refl 2)
-      rw [show (some shiftRead0).elim [] (staleB _ _) = [(0, 0)] from h0] at hp
-      rw [show (some shiftRead1).elim [] (staleB _ _) = [(0, 0)] from h1] at hq
+        (h := ⟨0, 0, false⟩) (e := ⟨0, .read, 0, .rlx, 7, some 1, 0, 0, 0, {}, none⟩) (a := none) (d := 0) (w := 1)
+        ⟨rfl, rfl⟩ rfl (Nat.le_refl 2)
+      rw [show (some shiftRead0).elim [] (staleB _ _) = [((0, {}), 0)] from h0] at hp
+      rw [show (some shiftRead1).elim [] (staleB _ _) = [((0, {}), 0)] from h1] at hq
       rw [stale_single hp, stale_single hq]
   · intro h
     change (some (0 : Nat) : Option Nat) = some 1 at h

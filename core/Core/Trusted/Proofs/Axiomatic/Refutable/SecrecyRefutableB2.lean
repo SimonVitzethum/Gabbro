@@ -18,10 +18,11 @@ def witBP (t : TCtl) (sh : Shadow Nat) (evs : List (Nat × Ev)) : Prop :=
   (t.pc = 1 ∧ (∃ p, t.owed = some p ∧ p.ins = .pick 0 1 ∧ p.ticked = false) ∧
     witBProps sh ∧ evs = witBEv0) ∨
   (t.pc = 1 ∧ (∃ p, t.owed = some p ∧ p.ins = .pick 0 1 ∧ p.ticked = true) ∧
-    witBProps sh ∧ evs = [(3, .touch 0 0 0), (4, .access witBHandle ⟨0, .write, 4096, .rlx, 0, none, 0, 0, 0⟩ none 0),
+    witBProps sh ∧ evs = [(3, .touch 0 0 0), (4, .access witBHandle ⟨0, .write, 4096, .rlx, 0, none, 0, 0, 0, {}, none⟩
+        none 0),
       (5, .tick 0 0 false), (6, .touch 0 0 0)]) ∨
   (t.pc = 1 ∧ t.owed = none ∧ witBProps sh ∧
-    evs = [(4, .access witBHandle ⟨0, .write, 4096, .rlx, 0, none, 0, 0, 0⟩ none 0),
+    evs = [(4, .access witBHandle ⟨0, .write, 4096, .rlx, 0, none, 0, 0, 0, {}, none⟩ none 0),
       (5, .tick 0 0 false), (6, .touch 0 0 0)]) ∨
   (t.pc = 2 ∧ (∃ p, t.owed = some p ∧ p.ins = .store 0 2 3 .rlx 0 0 none ∧ p.ticked = false) ∧
     witBProps sh ∧ evs = [(5, .tick 0 0 false), (6, .touch 0 0 0)]) ∨
@@ -31,9 +32,9 @@ def witBP (t : TCtl) (sh : Shadow Nat) (evs : List (Nat × Ev)) : Prop :=
 
 def witBQ (u : TCtl) (sh' : Shadow Nat) (rest : List (Nat × Ev)) : Prop :=
   (rest = witBEv0 ∧ (u.pc = 0 ∨ u.pc = 1)) ∨
-  (rest = [(3, .touch 0 0 0), (4, .access witBHandle ⟨0, .write, 4096, .rlx, 0, none, 0, 0, 0⟩ none 0),
+  (rest = [(3, .touch 0 0 0), (4, .access witBHandle ⟨0, .write, 4096, .rlx, 0, none, 0, 0, 0, {}, none⟩ none 0),
       (5, .tick 0 0 false), (6, .touch 0 0 0)] ∧ u.pc = 1) ∨
-  (rest = [(4, .access witBHandle ⟨0, .write, 4096, .rlx, 0, none, 0, 0, 0⟩ none 0),
+  (rest = [(4, .access witBHandle ⟨0, .write, 4096, .rlx, 0, none, 0, 0, 0, {}, none⟩ none 0),
       (5, .tick 0 0 false), (6, .touch 0 0 0)] ∧ u.pc = 1 ∧ u.owed = none ∧ witBProps sh') ∨
   (rest = [(5, .tick 0 0 false), (6, .touch 0 0 0)] ∧ u.pc = 2) ∨
   (rest = [(6, .touch 0 0 0)] ∧ u.pc = 2) ∨
@@ -318,9 +319,16 @@ theorem answersCurrentB_erfuellbar :
           exact (Option.some.inj hins).symm
         subst hins2
         simp only [Shadow.deps, Instr.effect, Shadow.inAns, Instr.flow, Shadow.at, Shadow.ctlAns,
+          show Width.regs 0 2 = [2] from rfl, List.cons_append,
           List.flatMap_cons, List.flatMap_nil, List.append_nil, List.filter_nil,
           Option.toList_none, if_true, hcap, hans2, hans3, hctl] at hj
-        have hj0 : j = 0 := by simpa only [List.mem_singleton, List.nil_append, List.append_nil] using hj
+        have hj0 : j = 0 := by
+          rcases List.mem_append.mp hj with h | h
+          · obtain ⟨r, h1, h2⟩ := List.mem_flatMap.mp h
+            cases List.mem_singleton.mp h1
+            rw [hans3] at h2
+            cases h2
+          · exact List.mem_singleton.mp h
         subst hj0
         refine Or.inr ⟨1, witBMsg, rfl, Or.inl ⟨rfl, by omega, witBMsg, rfl, rfl, witBNoCrash, ?_⟩⟩
         intro r msg hr hev2 _

@@ -1,6 +1,8 @@
 module
 
+public import Core.Trusted.Proofs.Memory.Order.Parts
 public import Core.Trusted.Proofs.Axiomatic.Extra.Lock
+public import Core.Trusted.Proofs.Memory.Order.Forward
 import Mathlib.Tactic.IntervalCases
 
 /-
@@ -36,38 +38,9 @@ theorem xJoin_cases' {i : Nat} {e : Ev} (h : (fun k => evsJoin[k]?) i = some e) 
   xJoin_cases i e h
 
 /-- The join run has no synchronisation. -/
-theorem xJoin_noSw : ∀ i j, ¬ Sw xJoin i j := by
-  intro i j hs
-  rcases hs with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, _⟩ | ⟨_, hh⟩ | ⟨c, c', d, e, _, hi, hj, hc, _⟩ |
-    ⟨c, c', _shp, hi, _⟩ | ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ |
-    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩ |
-    ⟨_, _, _, _, _, _, hi, _, _, _⟩
-  · obtain ⟨_, heq⟩ := xJoin_cases _ _ hi; cases heq
-  · rcases hh with ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _⟩ | ⟨_, hi⟩ |
-      ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ |
-      ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩
-    · obtain ⟨_, heq⟩ := xJoin_cases' hi; cases heq
-    · obtain ⟨_, heq⟩ := xJoin_cases' hi; cases heq
-    · rcases hi with hi | hi <;> (obtain ⟨_, heq⟩ := xJoin_cases' hi; cases heq)
-
-    · obtain ⟨_, heq⟩ := xJoin_cases' hi; cases heq
-    · obtain ⟨_, heq⟩ := xJoin_cases' hi; cases heq
-    · obtain ⟨_, heq⟩ := xJoin_cases' hi; cases heq
-    · rcases hi with hi | hi <;> (obtain ⟨_, heq⟩ := xJoin_cases' hi; cases heq)
-
-    · obtain ⟨_, heq⟩ := xJoin_cases' hi; cases heq
-  · obtain ⟨_, heq⟩ := xJoin_cases _ _ hi; cases heq
-  · obtain ⟨_, heq⟩ := xJoin_cases _ _ hi; cases heq
-  · obtain ⟨_, heq⟩ := xJoin_cases _ _ hi; cases heq
-  · obtain ⟨_, heq⟩ := xJoin_cases _ _ hi; cases heq
-  · obtain ⟨_, heq⟩ := xJoin_cases _ _ hi; cases heq
-  · obtain ⟨_, heq⟩ := xJoin_cases _ _ hi; cases heq
-  · obtain ⟨_, heq⟩ := xJoin_cases _ _ hi; cases heq
-  · obtain ⟨_, heq⟩ := xJoin_cases _ _ hi; cases heq
-  · obtain ⟨_, heq⟩ := xJoin_cases _ _ hp.1; cases heq
-  · obtain ⟨_, heq⟩ := xJoin_cases _ _ hi; cases heq
-  · obtain ⟨_, heq⟩ := xJoin_cases _ _ hi; cases heq
+theorem xJoin_noSw : ∀ i j, ¬ Sw xJoin i j :=
+  noSw_of_lone fun k e hk => by
+    rcases xJoin_cases k e hk with ⟨_, rfl⟩ <;> rfl
 
 /-- The join run is well formed. -/
 theorem xJoin_wf : xJoin.WellFormed := ofList_wellFormed _ _ xJoin_noSw
@@ -179,11 +152,12 @@ theorem xJoin_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarant
 
 /-- The join run keeps every further leg but its join leg and the legs beyond the nineteen. -/
 theorem xJoin_faithfulLockSilent : FaithfulB xJoin ∧ LockFifo xJoin ∧ PreemptSilent xJoin (fun _ => false) := by
-  refine ⟨⟨?_, ?_⟩, ⟨?_, ?_, ?_, ?_⟩, ?_⟩
+  refine ⟨⟨?_, ?_, partsInLine_whole fun j h e a d hj => ?_⟩, ⟨?_, ?_, ?_, ?_⟩, ?_⟩
   · intro j h e a d hj
     obtain ⟨_, heq⟩ := xJoin_cases _ _ hj; cases heq
   · intro j h e a d w hj
     obtain ⟨_, heq⟩ := xJoin_cases _ _ hj; cases heq
+  · obtain ⟨_, heq⟩ := xJoin_cases _ _ hj; cases heq
   · intro i j c c' l hi
     obtain ⟨_, heq⟩ := xJoin_cases _ _ hi; cases heq
   · intro w₁ w₂ a₂ c₁ c₂ l r₂ h1
@@ -259,38 +233,9 @@ theorem xLock_cases' {i : Nat} {e : Ev} (h : (fun k => evsLock[k]?) i = some e) 
   xLock_cases i e h
 
 /-- The lock run has no synchronisation. -/
-theorem xLock_noSw : ∀ i j, ¬ Sw xLock i j := by
-  intro i j hs
-  rcases hs with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, _⟩ | ⟨_, hh⟩ | ⟨c, c', d, e, _, hi, hj, hc, _⟩ |
-    ⟨c, c', _shp, hi, _⟩ | ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ |
-    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩ |
-    ⟨_, _, _, _, _, _, hi, _, _, _⟩
-  · obtain ⟨_, heq⟩ := xLock_cases _ _ hi; cases heq
-  · rcases hh with ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _⟩ | ⟨_, hi⟩ |
-      ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ |
-      ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩
-    · obtain ⟨_, heq⟩ := xLock_cases' hi; cases heq
-    · obtain ⟨_, heq⟩ := xLock_cases' hi; cases heq
-    · rcases hi with hi | hi <;> (obtain ⟨_, heq⟩ := xLock_cases' hi; cases heq)
-
-    · obtain ⟨_, heq⟩ := xLock_cases' hi; cases heq
-    · obtain ⟨_, heq⟩ := xLock_cases' hi; cases heq
-    · obtain ⟨_, heq⟩ := xLock_cases' hi; cases heq
-    · rcases hi with hi | hi <;> (obtain ⟨_, heq⟩ := xLock_cases' hi; cases heq)
-
-    · obtain ⟨_, heq⟩ := xLock_cases' hi; cases heq
-  · obtain ⟨_, heq⟩ := xLock_cases _ _ hi; cases heq
-  · obtain ⟨_, heq⟩ := xLock_cases _ _ hi; cases heq
-  · obtain ⟨_, heq⟩ := xLock_cases _ _ hi; cases heq
-  · obtain ⟨_, heq⟩ := xLock_cases _ _ hi; cases heq
-  · obtain ⟨_, heq⟩ := xLock_cases _ _ hi; cases heq
-  · obtain ⟨_, heq⟩ := xLock_cases _ _ hi; cases heq
-  · obtain ⟨_, heq⟩ := xLock_cases _ _ hi; cases heq
-  · obtain ⟨_, heq⟩ := xLock_cases _ _ hi; cases heq
-  · obtain ⟨_, heq⟩ := xLock_cases _ _ hp.1; cases heq
-  · obtain ⟨_, heq⟩ := xLock_cases _ _ hi; cases heq
-  · obtain ⟨_, heq⟩ := xLock_cases _ _ hi; cases heq
+theorem xLock_noSw : ∀ i j, ¬ Sw xLock i j :=
+  noSw_of_lone fun k e hk => by
+    rcases xLock_cases k e hk with ⟨_, rfl⟩ <;> rfl
 
 /-- The lock run is well formed. -/
 theorem xLock_wf : xLock.WellFormed := ofList_wellFormed _ _ xLock_noSw
@@ -323,11 +268,12 @@ theorem xLock_guarantees : ∀ j, j < guaranteeCount →
 
 /-- The lock run keeps every further leg but its ticket leg and the legs beyond the nineteen. -/
 theorem xLock_faithfulJoinSilent : FaithfulB xLock ∧ JoinEnded xLock ∧ PreemptSilent xLock (fun _ => false) := by
-  refine ⟨⟨?_, ?_⟩, ?_, ?_⟩
+  refine ⟨⟨?_, ?_, partsInLine_whole fun j h e a d hj => ?_⟩, ?_, ?_⟩
   · intro j h e a d hj
     obtain ⟨_, heq⟩ := xLock_cases _ _ hj; cases heq
   · intro j h e a d w hj
     obtain ⟨_, heq⟩ := xLock_cases _ _ hj; cases heq
+  · obtain ⟨_, heq⟩ := xLock_cases _ _ hj; cases heq
   · intro j c c' hj
     obtain ⟨_, heq⟩ := xLock_cases _ _ hj; cases heq
   · intro c _

@@ -196,19 +196,20 @@ theorem Open.emit (hp : p.Ok) (S : Solo x hw) (O : Open (elaborateText p.text) t
   | load r k off o ty w rf v lb h2 h3 h4 =>
     obtain ⟨a, m, -, h5, h6, -⟩ := hd
     refine ⟨O.put h1 ?_ rfl rfl, rfl⟩
-    rw [O.zero, O.lab off (hr off List.mem_cons_self), O.cap k (hk k List.mem_cons_self), S.label h5 ht h6 h4]
+    rw [O.zero, Width.label_zero fun q hq => O.lab q (hr q hq), O.cap k (hk k List.mem_cons_self), S.label h5 ht h6 h4]
     have : x.wordLabel n ((t.atJoin (elaborateText p.text).joinAt).addr k off) 0 = 0 := by
       refine if_neg ?_
       rintro ⟨_, ⟨_, _, _, _, _, _, _, _, _, _, _, _, h, -⟩, -⟩
       rcases S.ev _ _ h with h | h | h <;> cases h
     rw [this]
     rfl
-  | store k off v o ty w au ai h2 =>
+  | store k off v o ty w au ai b old h2 =>
     obtain ⟨rfl, rfl, rfl, rfl⟩ := hi
     refine ⟨O.pass h1 rfl rfl, ?_⟩
     show joinLabel (joinLabel _ _) (joinLabel _ _) = 0
-    rw [O.zero, O.lab off (hr off List.mem_cons_self), O.lab v (hr v (List.mem_cons_of_mem _ List.mem_cons_self)),
-      O.cap k (hk k List.mem_cons_self)]
+    rw [O.zero, Width.label_zero fun q hq => O.lab q (hr q (List.mem_append_left _ (List.mem_append_left _ hq))),
+      O.lab v (hr v (List.mem_append_left _ (List.mem_append_right _ List.mem_cons_self))), O.cap k (hk k
+          List.mem_cons_self)]
     rfl
   | free k lb h2 =>
     obtain ⟨a, m, -, h5, h6, -⟩ := hd

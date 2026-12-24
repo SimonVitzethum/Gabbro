@@ -92,7 +92,7 @@ theorem allSteps_cons {P : State → Step → Prop} (s : State) (r : Step) (rs :
     returns the current word. -/
 def ProgStep (s : State) : Step → Prop
   | .join _ c' => s.ended c' = true
-  | .access _ _ ev _ _ => ev.kind = .read → ev.value = s.word ev.loc
+  | .access _ _ ev _ _ => ev.kind = .read → ev.value = ev.part.keep (s.word ev.loc)
   | .recv .. => False
   | .crash => False
   | .crashWarm => False

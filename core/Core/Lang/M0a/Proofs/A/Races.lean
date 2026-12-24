@@ -28,7 +28,7 @@ theorem Mildly.touched (h : Mildly outside cs qs init run) {c : Ctx} {v : Cap} {
       v.gen = x.gen ∧ (v.loc ≤ e.loc ∧ e.loc < v.loc + x.size) ∧ e.ctx = c ∧ v ∈ (init.after (run.take i)).held c ∧
       (outside c = false ∧ (init.after (run.take i)).creator v.loc x.gen = c ∨
         outside c = true ∧ outside ((init.after (run.take i)).creator v.loc x.gen) = true ∧ e.order = .rlx) := by
-  obtain ⟨⟨h1, x, h2, h3, h4⟩, ⟨y, h5, h6, h7⟩, _, _, _, _, _, h8, h9⟩ := h.steps i _ hi
+  obtain ⟨⟨h1, x, h2, h3, h4⟩, ⟨y, h5, h6, h7⟩, _, _, _, _, _, h8, _, h9⟩ := h.steps i _ hi
   rw [h2] at h5
   cases h5
   exact ⟨x, h2, h3, h4, ⟨h6, h7⟩, h8.1, h1, h9.imp (fun h => ⟨h.1, h4 ▸ h.2⟩) fun h => ⟨h.1, h4 ▸ h.2.1, h.2.2⟩⟩
@@ -196,7 +196,7 @@ theorem Mildly.used {u e : Cap} (hi : (run[i]?).bind Step.capUsed = some u) (hj 
     cases r with
     | access c via' ev a d =>
       cases h2
-      rcases hm.2.2.2.2.2.2.2.2 with h6 | h6
+      rcases hm.2.2.2.2.2.2.2.2.2 with h6 | h6
       · exact mine (h6.2.symm.trans (made hm.1)) rfl
       · exact theirs hm.1 h6.2.1
     | free => cases h2; exact mine (hm.2.2.2.1.symm.trans (made hm.2.1)) rfl
@@ -232,7 +232,8 @@ theorem Mildly.raceFree (h1 : ∀ b, init.cells b = none) (h2 : ∀ c, init.held
       ⟨_, _, _, _, _, _, _, _, _, _, h3, _⟩ | ⟨_, _, _, _, _, _, _, _, _, h3, _⟩ | ⟨_, _, _, _, _, h3, _⟩ |
       ⟨_, _, _, _, _, _, h3, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, h3, _⟩ | ⟨_, _, _, _, _, _, _, _, _, h3, _⟩ |
       ⟨_, _, _, _, _, _, h3, _⟩
-    · exact (h.met h1 h2 h3 h4 h5 h6).elim h7 h8
+    · exact (h.met h1 h2 h3 h4 h5 (h6.imp_right fun h6 => h6.elim id fun hm => absurd
+        ((h.steps _ _ h3).2.2.2.2.2.2.2.2.1.1.trans (h.steps _ _ h4).2.2.2.2.2.2.2.2.1.1.symm) hm.1)).elim h7 h8
     · exact h8 (h.used h3 h4 h5 h6 h7)
     · exact no (fun _ => id) h3
     · exact no (fun _ => id) h3

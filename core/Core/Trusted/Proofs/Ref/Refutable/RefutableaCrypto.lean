@@ -65,8 +65,7 @@ theorem CryptoHygienic_independent :
         · intro hwrite
           rfl
         · exact Nat.le_refl 1
-        · intro vp ps sz hm
-          cases hm
+        · exact ⟨fun _ _ _ hm => (by cases hm), Bytes.ok_whole⟩
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact leakFree_of_all
       (allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial))
@@ -84,7 +83,15 @@ theorem CryptoHygienic_independent :
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact boundsMet_trivial
   · exact allSteps_double_of init allocStep accessStep
-      (by first | exact True.intro | exact faithfulAt_access_read rfl rfl rfl | exact faithfulAt_access_write rfl rfl rfl)
-      (by first | exact True.intro | exact faithfulAt_access_read rfl rfl rfl | exact faithfulAt_access_write rfl rfl rfl)
+      (by
+          first
+          | exact True.intro
+          | exact faithfulAt_access_read rfl rfl rfl rfl rfl
+          | exact faithfulAt_access_write rfl rfl rfl rfl)
+      (by
+          first
+          | exact True.intro
+          | exact faithfulAt_access_read rfl rfl rfl rfl rfl
+          | exact faithfulAt_access_write rfl rfl rfl rfl)
 
 end Gabbro.Core.Ref

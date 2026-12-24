@@ -121,7 +121,8 @@ inductive ImplStepA (decl : Decl) (hw : Hw) : ImplStateA → Option CEv → Impl
           u.timeline ++ [(c, (applyOpt u.ref r').dom c, (hw.dur (.free k) (u.uarch (hw.timingCell (u.ref.dom c)))
             (ctlView u.ref (u.ctl c) (.free k))))]⟩,
         upd st c rest⟩
-  | load {u : CSys} {st : Ctx → List Base} {c : Ctx} {r k off : Reg} {order : Order} {ty width : Nat} {rest : List Base}
+  | load {u : CSys} {st : Ctx → List Base} {c : Ctx} {r k off : Reg} {order : Order} {ty : Nat} {width : Width} {rest :
+      List Base}
       {r' : Option Step} {l' : Ctl}
       (hfin : ¬ CodeFinal decl u) (hout : decl.outside c = false)
       (hstart : u.ref.started c = true) (hend : u.ref.ended c = false)
@@ -143,7 +144,8 @@ inductive ImplStepA (decl : Decl) (hw : Hw) : ImplStateA → Option CEv → Impl
           u.timeline ++ [(c, (applyOpt u.ref r').dom c, (hw.dur (.load r k off order ty width) (u.uarch (hw.timingCell
             (u.ref.dom c))) (ctlView u.ref (u.ctl c) (.load r k off order ty width))))]⟩,
         upd st c rest⟩
-  | store {u : CSys} {st : Ctx → List Base} {c : Ctx} {k off v : Reg} {order : Order} {ty width : Nat} {auth : Option
+  | store {u : CSys} {st : Ctx → List Base} {c : Ctx} {k off v : Reg} {order : Order} {ty : Nat} {width : Width} {auth
+      : Option
     Reg} {rest : List Base}
       {r' : Option Step} {l' : Ctl}
       (hfin : ¬ CodeFinal decl u) (hout : decl.outside c = false)

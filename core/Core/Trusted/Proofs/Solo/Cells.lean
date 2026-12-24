@@ -24,8 +24,9 @@ def Execution.Mine (x : Execution) (a b n g : Nat) : Prop :=
 
 /-- Event `a` is the creation of the cell `(b, g)` of `n` words by an outside party, in whole pages. -/
 def Execution.Theirs (x : Execution) (hw : Hw) (a b n g : Nat) : Prop :=
-  ∃ c pu, c ≠ 0 ∧ x.event a = some (.alloc c b n g (x.domain0 c) 0 .data pu 0 (rawLayout n) 0) ∧
-    b % hw.pageWords = 0 ∧ n % hw.pageWords = 0
+  ∃ c kd pu, (kd = .data ∨ kd = .device) ∧ c ≠ 0 ∧
+    x.event a = some (.alloc c b n g (x.domain0 c) 0 kd pu 0 (rawLayout n) 0) ∧ b % hw.pageWords = 0 ∧
+    n % hw.pageWords = 0
 
 /-- The cell `(b, g)` created at `a` is in use before event `N`: no crash and no free of it since. -/
 structure Execution.Alive (x : Execution) (a b g N : Nat) : Prop where
@@ -40,7 +41,7 @@ def Execution.Tidy (x : Execution) (N : Nat) : Prop :=
 
 /-- The program context writes `v` to the word `l` at event `w`. -/
 def Execution.Puts (x : Execution) (w l v : Nat) : Prop :=
-  ∃ h lb d, x.event w = some (.access h ⟨0, .write, l, .na, v, none, 1, 0, lb⟩ none d)
+  ∃ h lb d, x.event w = some (.access h ⟨0, .write, l, .na, v, none, 1, 0, lb, {}, none⟩ none d)
 
 variable (S : Solo x hw)
 include S
@@ -51,7 +52,7 @@ theorem Solo.created {a b n g o l pu : Nat} {k : CellKind} (h : x.Created a b n 
   · rcases S.ev _ _ h with h' | h' | h'
     · cases h'; exact .inl ⟨_, _, _, h⟩
     · cases h' with
-      | alloc _ _ _ _ _ h1 _ h2 h3 => exact .inr ⟨_, _, h1, h, h2, h3⟩
+      | alloc _ _ _ _ _ _ h1 _ h2 h3 _ hk => exact .inr ⟨_, _, _, hk, h1, h, h2, h3⟩
     · cases h'
   · rcases S.ev _ _ h with h' | h' | h' <;> cases h'
 
@@ -86,13 +87,13 @@ omit S in
 theorem Execution.Mine.not_theirs {a b b' n n' g g' : Nat} (h : x.Mine a b n g) (h' : x.Theirs hw a b' n' g') :
     False := by
   obtain ⟨o, d, sh, h⟩ := h
-  obtain ⟨c, pu, hc, h', -⟩ := h'
+  obtain ⟨c, _, pu, -, hc, h', -⟩ := h'
   injection Option.some.inj (h.symm.trans h') with h1
   exact hc h1.symm
 
 theorem Solo.mine_theirs {a a' b n n' g : Nat} (h : x.Mine a b n g) (h' : x.Theirs hw a' b n' g) : False := by
   obtain ⟨o, d, sh, h⟩ := h
-  obtain ⟨c, pu, hc, h', -⟩ := h'
+  obtain ⟨c, _, pu, -, hc, h', -⟩ := h'
   cases S.same (.inl ⟨_, _, _, _, h⟩) (.inl ⟨_, _, _, _, h'⟩)
   injection Option.some.inj (h.symm.trans h') with h1
   exact hc h1.symm

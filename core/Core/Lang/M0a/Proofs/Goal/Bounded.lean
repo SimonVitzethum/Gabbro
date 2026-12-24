@@ -102,21 +102,22 @@ theorem atom_bounded {ρ : Nat → Reg} (hρ : ∀ r, ρ r < 2 ^ 64) {a : Atom} 
     | join | preempt | protect | revoke | quarantine | persist | erase | clock => exact hρ _
     | lock | unlock | switchDomain | mark | require => exact h
     | fence | flushTiming => exact trivial
-    | loadO => exact ⟨hρ _, hρ _, hρ _, h0, h1⟩
-    | storeO => exact ⟨hρ _, hρ _, hρ _, h0, h1, nofun⟩
-    | swap => exact ⟨hρ _, hρ _, hρ _, hρ _, h0, h1⟩
+    | loadO => exact ⟨hρ _, hρ _, hρ _, h0, h1, nofun⟩
+    | storeO => exact ⟨hρ _, hρ _, hρ _, h0, ⟨h1, nofun⟩, nofun⟩
+    | swap => exact ⟨hρ _, hρ _, hρ _, hρ _, h0, h1, nofun⟩
     | grant => exact ⟨hρ _, hρ _, nofun⟩
     | grantBy => exact ⟨hρ _, hρ _, fun _ e => by cases e; exact hρ _⟩
     | share | pick | wrap => exact ⟨hρ _, hρ _⟩
     | allocP => exact ⟨hρ _, hρ _, hρ _, h.1, h.2⟩
-    | allocL => exact ⟨hρ _, hρ _, hρ _, h.1, h.2.1, h.2.2, fun _ _ _ hl => by cases hl; exact ⟨h0, h1⟩⟩
+    | allocL =>
+        exact ⟨hρ _, hρ _, hρ _, h.1, Nat.le_succ_of_le h.2.1, h.2.2, fun _ _ _ hl => by cases hl; exact ⟨h0, h1⟩⟩
     | sendL | sendR => exact ⟨hρ _, hρ _, h.1, h.2, nofun⟩
     | sendBy => exact ⟨hρ _, hρ _, h.1, h.2, fun _ e => by cases e; exact hρ _⟩
     | ctEq | hash => exact ⟨hρ _, hρ _, hρ _⟩
     | mac => exact ⟨hρ _, hρ _, hρ _, h⟩
     | «seal» => exact ⟨hρ _, h, fun _ e => by cases e; exact hρ _, nofun⟩
-  | load => exact ⟨hρ _, hρ _, hρ _, h0, h1⟩
-  | store => exact ⟨hρ _, hρ _, hρ _, h0, h1, nofun⟩
+  | load => exact ⟨hρ _, hρ _, hρ _, h0, h1, nofun⟩
+  | store => exact ⟨hρ _, hρ _, hρ _, h0, ⟨h1, nofun⟩, nofun⟩
   | allocS => exact ⟨hρ _, hρ _, hρ _, h0, Nat.zero_le _, h0, fun _ _ _ hl => by cases hl; exact ⟨h0, h1⟩⟩
   | send => exact ⟨hρ _, hρ _, h0, h, nofun⟩
   | take | present | payload => exact ⟨hρ _, hρ _⟩

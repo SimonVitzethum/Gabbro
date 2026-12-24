@@ -142,7 +142,7 @@ write takes a register value, and the only durable write copies a word. -/
 theorem exec_state_lt {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List (Ctx × Nat)}
     {ins : Instr} {r : Option Step} {l' : Ctl} (hx : Exec hw s c l d tl ins r l')
     (hword : ∀ x, s.word x < 2 ^ 64) (hdurable : ∀ x, s.durable x < 2 ^ 64)
-    (hreg : ∀ q, l.reg q < 2 ^ 64) :
+    (hreg : ∀ q, l.reg q < 2 ^ 64) (hfit : Fits r.toList) :
     (∀ x, (applyOpt s r).word x < 2 ^ 64) ∧ ∀ x, (applyOpt s r).durable x < 2 ^ 64 := by
   cases hx with
   | allocFresh k size label kind purpose layout exec base content hz hkeep hpos halign hdisj hfreed hbnd hdur hcontent =>
@@ -154,6 +154,19 @@ theorem exec_state_lt {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : 
   | allocPFresh k st pages label purpose base content hz hkeep hpos halign hdisj hfreed hbnd hdur hcontent =>
     constructor <;> intro x <;> simp only [applyOpt, Step.apply] <;> split <;>
       first | exact hcontent x | exact hword x | exact hdurable x
+  | load => exact ⟨hword, hdurable⟩
+  | store k off v order ty width auth =>
+    refine ⟨fun x => ?_, fun x => hdurable x⟩
+    show upd s.word _ _ x < 2 ^ 64
+    rcases upd_cases s.word _ _ x with h | h <;> rw [h]
+    · exact Bytes.set_lt (hfit _ _ _ _ _ List.mem_cons_self) (hword _) (hreg _)
+    · exact hword x
+  | swap r k off v order ty width =>
+    refine ⟨fun x => ?_, fun x => hdurable x⟩
+    show upd s.word _ _ x < 2 ^ 64
+    rcases upd_cases s.word _ _ x with h | h <;> rw [h]
+    · exact Bytes.set_lt (hfit _ _ _ _ _ List.mem_cons_self) (hword _) (hreg _)
+    · exact hword x
   | _ =>
     constructor <;> intro x <;> have hw1 := hword x <;> have hd1 := hdurable x <;>
       (try simp only [applyOpt, Step.apply]) <;> (try split) <;>
@@ -171,13 +184,15 @@ theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Opt
     (hdurable : ∀ l, u.ref.durable l < 2 ^ 64)
     (hpend : ∀ p ∈ u.ref.devPending, p.2.2.value < 2 ^ 64)
     (hres : ∀ snap : Snap, .restore snap ∉ CEv.emit e)
-    (huw : ∀ l v, .undWrite l v ∉ CEv.emit e) :
+    (huw : ∀ l v, .undWrite l v ∉ CEv.emit e) (hfit : Fits (CEv.emit e)) :
     (∀ c r, (t.ctl c).reg r < 2 ^ 64) ∧ (∀ l, t.ref.word l < 2 ^ 64) ∧
       (∀ l, t.ref.durable l < 2 ^ 64) ∧ ∀ p ∈ t.ref.devPending, p.2.2.value < 2 ^ 64 := by
   cases hst with
   | @act c ins ro l _ _ _ _ _ hx =>
-    refine ⟨fun c' q => ?_, (exec_state_lt hx hword hdurable (fun q => hreg c q)).1,
-      (exec_state_lt hx hword hdurable (fun q => hreg c q)).2, fun p hp => ?_⟩
+    refine ⟨fun c' q => ?_, (exec_state_lt hx hword hdurable (fun q => hreg c q) fun _ _ _ _ _ h => hfit _ _ _ _ _
+        (List.mem_append_left _ h)).1,
+      (exec_state_lt hx hword hdurable (fun q => hreg c q) fun _ _ _ _ _ h => hfit _ _ _ _ _ (List.mem_append_left _
+          h)).2, fun p hp => ?_⟩
     · by_cases hcc : c' = c
       · simp only [upd, if_pos hcc]
         exact exec_reg_lt hx (fun q => hreg c q) hword q
@@ -194,7 +209,7 @@ theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Opt
       refine ⟨fun c r => by rw [hnd.2 (And.intro (fun h => nomatch h) (fun h => nomatch h))]; exact hreg c r, fun x => hword x, fun x => hdurable x, fun p hp => ?_⟩
       simp only [Step.apply, List.mem_cons] at hp
       rcases hp with rfl | hp
-      · exact ho.2.2.2.2.2.2.2.2
+      · exact ho.2.2.2.2.2.2.2.2.1
       · exact hpend p hp
     | crash =>
       refine ⟨fun c r => by
@@ -258,7 +273,7 @@ theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Opt
             unfold upd
             rw [if_pos rfl]
           rw [hupd]
-          exact ho.2.2.2.2.2.2.2.2.2.2.1
+          exact ho.2.2.2.2.2.2.2.2.2.2.2.2.1
         · simp only [Step.apply, hw, ↓reduceIte]
           have hupd : upd u.ref.word ev.loc ev.value x = u.ref.word x := by
             unfold upd

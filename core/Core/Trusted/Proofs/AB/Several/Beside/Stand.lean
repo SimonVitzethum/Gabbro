@@ -49,7 +49,7 @@ structure Reached (code : Code) (decl : Decl) (hw : Hw) (dom : Ctx → Domain) (
   ref : u.ref = run.foldl Step.apply (State.empty dom none)
 
 theorem Reached.start : Reached code decl hw dom (codeInit code dom none) [] [] :=
-  ⟨⟨[], .refl _, nofun, rfl⟩, rfl, rfl⟩
+  ⟨⟨[], .refl _, fun _ h => absurd h List.not_mem_nil, rfl⟩, rfl, rfl⟩
 
 theorem Reached.step (h : Reached code decl hw dom u run L) {o : Option CEv} (hs : CStep code decl hw u o u')
     (ha : CEv.Acts o) (hr : u'.ref = (CEv.emit o).foldl Step.apply u.ref) :
@@ -114,17 +114,22 @@ theorem Reached.env (h : Reached code decl hw dom u run L) {st : Step} (hl : st.
 
 /-- Words of A are words of the hardware. -/
 theorem Reached.word (h : Reached code decl hw dom u run L) (hT : ∀ (i : Nat) (st : Step), run[i]? = some st →
-    st.tracked = true) (l : Nat) : u.ref.word l < 2 ^ 64 := by
+    st.tracked = true) (hfit : Fits run) (l : Nat) : u.ref.word l < 2 ^ 64 := by
   obtain ⟨⟨es, h1, -, rfl⟩, -, h3⟩ := h
   have none : ∀ {st : Step}, st.tracked = false → st ∉ emitted CEv.emit es := fun h4 h5 => by
     obtain ⟨i, h6⟩ := List.mem_iff_getElem?.mp h5
     rw [hT i _ h6] at h4
     cases h4
   have h4 := word_lt_take h1 (fun _ _ => Nat.two_pow_pos 64) (fun _ => Nat.two_pow_pos 64) (fun _ => Nat.two_pow_pos 64)
-    (fun _ h => by cases h) (fun _ => none rfl) (fun _ _ => none rfl) (emitted CEv.emit es).length l
+    (fun _ h => by cases h) (fun _ => none rfl) (fun _ _ => none rfl) hfit (emitted CEv.emit es).length l
   rw [List.take_length] at h4
   rw [h3]
   exact h4
+
+/-- The accesses of a run of A stay in their words: it is memory safe. -/
+theorem Reached.fits (h : Reached code decl hw dom u run L) (hs : SafeOnA code decl hw dom) : Fits run := by
+  obtain ⟨⟨es, h1, h2, rfl⟩, -, -⟩ := h
+  exact fits_of_memorySafe (hs es u h1 h2).1
 
 /-- Where a context of A stands against its stage in B. -/
 def Abeam (u : CSys) (c : Ctx) : ThreadStage → Prop

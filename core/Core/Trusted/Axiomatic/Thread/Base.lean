@@ -147,6 +147,7 @@ def TCtl.atJoin (joinAt : Nat → Option Nat) (t : TCtl) : TCtl :=
 def cellKindOf : Nat → CellKind
   | 0 => .data
   | 1 => .key
+  | 3 => .device
   | _ => .nonce
 /-- The answer index an event at `i` of context `c` names for the authorising question register `a`: none
     when no register is named; otherwise the newest answer to `a`'s question received before `i` since the
@@ -176,7 +177,7 @@ def Ev.stores : Ev → List (Nat × Nat)
   | _ => []
 /-- The event `e` names the update `w` as a source of what it reads: a read access, a comparison or a nonce. -/
 def Ev.ReadsFrom : Ev → Nat → Prop
-  | .access _ ev _ _, w => ev.rf = some w
+  | .access _ ev _ _, w => ev.rf = some w ∨ ev.base = some w
   | .ctEq _ _ _ _ fa fb _, w => fa = some w ∨ fb = some w
   | .crypto _ _ _ _ _ _ nf, w => nf = some w
   | _, _ => False
@@ -189,6 +190,34 @@ def ReadsAt (x : Execution) (i l : Nat) : Option Nat → Nat → Prop
   | some w, v => x.Updates w l ∧ x.UpdateValue w l v ∧ w < i ∧ ¬ Hb x i w ∧ x.Survives w l i ∧
       ∀ u, x.Updates u l → Hb x w u → Hb x u i → ¬ x.SurelySurvives u l i
   | none, v => v = x.seedVal l ∧ ∀ u, x.Updates u l → Hb x u i → ¬ x.SurelySurvives u l i
+/-- The update `u` touches a byte of `p`, the range a read covers: a write of a part touches its bytes, every other
+    update the whole word. -/
+def Execution.Meets (x : Execution) (u : Nat) (p : Bytes) : Prop :=
+  ∀ h e a d, x.event u = some (.access h e a d) → e.part.meets p = true
+/-- A write at event `i` of the bytes `p` of the word `l` leaves the other bytes as it finds them: it goes into the word
+    `old` of the update `b`, an earlier one (the start word when it names none). A write of the whole word names none.
+    -/
+def Execution.IntoWord (x : Execution) (i l : Nat) (p : Bytes) (b : Option Nat) (old : Nat) : Prop :=
+  if p = {} then b = none else ReadValue x l b old ∧ ∀ w, b = some w → w < i
+/-- The update `u` of the word `l` was made into the word of the update `w`, directly or through others. -/
+inductive Execution.MadeInto (x : Execution) (l w : Nat) : Nat → Prop where
+  | here {u h e a d} : x.event u = some (.access h e a d) → e.kind.writes = true → e.loc = l → e.base = some w →
+      x.MadeInto l w u
+  | next {v u h e a d} : x.MadeInto l w v → x.event u = some (.access h e a d) → e.kind.writes = true → e.loc = l →
+      e.base = some v → x.MadeInto l w u
+/-- The writes of parts of a word form one line, as the memory of every machine keeps the bytes of a word: each leaves
+    the other bytes of the update it goes into, which may still hold and is not overwritten before it; two of them never
+    go into the same update, unless a crash lies between; and what reads an update, or goes into it, misses no update
+    made into that one that touches its bytes and happened before. -/
+structure Execution.PartsInLine (x : Execution) : Prop where
+  into : ∀ j h e a d, x.event j = some (.access h e a d) → e.kind.writes = true → e.part ≠ {} →
+    ∃ old, ReadsAt x j e.loc e.base old ∧ e.part.set e.value (e.part.get old) = old
+  one : ∀ i j h₁ e₁ a₁ d₁ h₂ e₂ a₂ d₂, x.event i = some (.access h₁ e₁ a₁ d₁) → x.event j = some (.access h₂ e₂ a₂ d₂) →
+    e₁.kind.writes = true → e₂.kind.writes = true → e₁.part ≠ {} → e₂.part ≠ {} → e₁.loc = e₂.loc → e₁.base = e₂.base →
+      i = j ∨ x.CrashBetween i j ∨ x.CrashBetween j i
+  seen : ∀ j h e a d w u, x.event j = some (.access h e a d) →
+    (e.rf = some w ∧ x.Meets u e.part ∨ e.base = some w) → x.MadeInto e.loc w u → Hb x u j →
+      ¬ x.SurelySurvives u e.loc j
 /-- How an event changes the locks held (the first fold) and the tickets with their next numbers (the second), as A
 records them. A release clears a lock only when the releasing context is the one the fold holds for that lock. -/
 def lockStep (lk : Nat → Option (Ctx × Nat)) : Ev → Nat → Option (Ctx × Nat)

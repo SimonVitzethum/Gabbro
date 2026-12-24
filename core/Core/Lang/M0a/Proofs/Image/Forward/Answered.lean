@@ -165,7 +165,9 @@ theorem answered_erfuellbar : AnsweredRun M := by
   obtain ⟨m, hm⟩ := hrecv
   obtain ⟨i, hi⟩ := List.mem_iff_getElem?.mp hm
   refine ⟨_, h, es, u, os, hw, tr, s, ht, hrows, ?_, hcpu, ⟨h8, henv, hasked, ⟨i, 0, m, hi⟩, hgrant, hshare,
-    fairRun_after h8⟩, hh, h20, h21, h22, fun _ _ h => ?_, h23, goes_on_ended M ha he hr ho ht h20 hh h21 h22 hdone⟩
+    fairRun_after h8 fun _ c _ hc => absurd
+      ((congrFun (hp.calm ⟨hrows.1, hrows.2.1⟩).delivers c).symm.trans hc) Bool.false_ne_true⟩, hh, h20, h21, h22, fun
+          _ _ h => ?_, h23, goes_on_ended M ha he hr ho ht h20 hh h21 h22 hdone⟩
   · exact (hp.calm ⟨hrows.1, hrows.2.1⟩).faults
   · have h' : (M.decl Prog.asker.text).faults = _ := h
     rw [hfaults] at h'

@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.Ideal.MoveB.Folds
+public import Core.Trusted.Proofs.Memory.Order.Forward
 import Mathlib.Logic.Relation
 
 /-
@@ -130,6 +131,30 @@ theorem hand (S : Swapped x y f m o c) {a b : Nat} (h : ¬ (a = m ∧ b = o)) (h
 theorem cite_lt (f : Nat → Nat) {k j : Nat} (h : j < k) : cite f k j = f j :=
   if_neg (Nat.ne_of_lt (Nat.lt_succ_of_lt h))
 
+/-- The order through a device goes from no quiet event to no quiet event. -/
+theorem _root_.Gabbro.Core.Axiomatic.Execution.ThroughDevice.loud {i j : Nat} (h : x.ThroughDevice i j) :
+    (∃ e, x.event i = some e ∧ e.still = false) ∧ ∃ e, x.event j = some e ∧ e.still = false := by
+  obtain ⟨w, r, h1, e1, a1, d1, h2, e2, a2, d2, hw, hr, -, -, -, -, -, -, ha, hb⟩ := h
+  constructor
+  · rcases ha with ⟨rfl, ha⟩ | ⟨-, ha⟩
+    · exact ⟨_, hw, by simp only [Ev.still, ha, Order.atomic, Bool.not_true, Bool.false_and]⟩
+    · exact ⟨_, ha, rfl⟩
+  · rcases hb with ⟨rfl, hb⟩ | ⟨-, hb⟩
+    · exact ⟨_, hr, by simp only [Ev.still, hb, Order.atomic, Bool.not_true, Bool.false_and]⟩
+    · exact ⟨_, hb, rfl⟩
+
+theorem through (S : Swapped x y f m o c) {a b : Nat} (H : x.ThroughDevice a b) : y.ThroughDevice (f a) (f b) := by
+  obtain ⟨w, r, h1, e1, a1, d1, h2, e2, a2, d2, hw, hr, k1, k2, k3, k4, hwr, hd, ha, hb⟩ := H
+  refine ⟨f w, f r, h1, _, _, d1, h2, _, _, d2, S.some_ hw, S.some_ hr, k1, ?_, k3, k4, ?_, S.deviceAt hw hd,
+    ha.imp (fun h => ⟨congrArg f h.1, h.2⟩) fun h => ⟨(S.po _ _).mpr h.1, S.same rfl h.2⟩,
+    hb.imp (fun h => ⟨congrArg f h.1, h.2⟩) fun h => ⟨(S.po _ _).mpr h.1, S.same rfl h.2⟩⟩
+  · show e2.rf.map (cite f r) = some (f w)
+    rw [k2]
+    exact congrArg some (cite_lt f hwr)
+  · rcases S.cites r _ w hr (Or.inl (Or.inl k2)) with ⟨-, h⟩ | h
+    · exact h
+    · omega
+
 /-- Synchronisation between two events that keep their order. -/
 theorem sw (S : Swapped x y f m o c) {a b : Nat} (h : ¬ (a = m ∧ b = o)) (h' : ¬ (a = o ∧ b = m)) (H : Sw x a b) :
     Sw y (f a) (f b) := by
@@ -146,11 +171,15 @@ theorem sw (S : Swapped x y f m o c) {a b : Nat} (h : ¬ (a = m ∧ b = o)) (h' 
     ⟨hd, e, a1, d, c1, h2, shp, k1, k2, k3, k4, k5, k6, k7, k8⟩ | ⟨hd, e, c1, h2, shp, k1, k2, k3, k4, k5, k6, k7, k8⟩ |
     ⟨hd, c1, dd, a1, shp, c2, h2, s2, k1, k2, k3, k4, k5, k6, k7, k8⟩ |
     ⟨hd, c1, dd, shp, c2, h2, s2, k1, k2, k3, k4, k5, k6, k7, k8⟩ | ⟨hd, e, l, k1, k2⟩ | ⟨hd, e, v, k1, k2, k3⟩ |
-    ⟨c1, c2, hs, hd, shp, s2, k1, k2, k3, k4⟩
-  · refine Or.inl ⟨h1, _, _, d1, h2, _, _, d2, S.some_ k1, S.some_ k2, k3, k4, k5, ?_, k7, lt.mpr k8⟩
-    show e2.rf.map (cite f b) = some (f a)
-    rw [k6]
-    exact congrArg some (cite_lt f k8)
+    ⟨c1, c2, hs, hd, shp, s2, k1, k2, k3, k4⟩ | H
+  · refine Or.inl ⟨h1, _, _, d1, h2, _, _, d2, S.some_ k1, S.some_ k2, k3, k4, k5, ?_, k7, lt.mpr k8.1, k8.2.1,
+      fun hd => k8.2.2 ?_⟩
+    · show e2.rf.map (cite f b) = some (f a)
+      rw [k6]
+      exact congrArg some (cite_lt f k8.1)
+    · have h3 := S.symm.deviceAt (S.some_ k1) hd
+      rw [S.inv] at h3
+      exact h3
   · refine Or.inr (Or.inl ?_)
     rw [S.handx] at H
     rw [S.handy]
@@ -203,31 +232,17 @@ theorem sw (S : Swapped x y f m o c) {a b : Nat} (h : ¬ (a = m ∧ b = o)) (h' 
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hd, e, v, S.same rfl
       k1,
       S.same rfl k2, S.pending (S.ne k2 rfl) k3⟩))))))))))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨c1, c2, hs, hd, shp,
-      s2,
-      S.same rfl k1, S.same rfl k2, lt.mpr k3, S.calm (S.ne k1 rfl) (S.ne k2 rfl) k4⟩))))))))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, c2, hs,
+      hd, shp,
+      s2, S.same rfl k1, S.same rfl k2, lt.mpr k3, S.calm (S.ne k1 rfl) (S.ne k2 rfl) k4⟩)))))))))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      (S.through H))))))))))))
 
 end Swapped
 
 /-- Synchronisation goes forward. -/
-theorem Sw.lt {a b : Nat} (H : Sw x a b) (hh : x.handoff = canonicalHandoff x.event) : a < b := by
-  rcases H with ⟨h1, e1, a1, d1, h2, e2, a2, d2, k1, k2, k3, k4, k5, k6, k7, k8⟩ | H | ⟨c1, c2, d, e, k1, -⟩ |
-    ⟨c1, c2, shp, k1, k2, k3⟩ | ⟨k1, -⟩ | ⟨hd, e, a1, d, c1, h2, shp, k1, k2, k3, k4, k5, -⟩ |
-    ⟨hd, e, c1, h2, shp, k1, k2, k3, k4, k5, -⟩ | ⟨hd, c1, dd, a1, shp, c2, h2, s2, k1, k2, k3, k4, k5, -⟩ |
-    ⟨hd, c1, dd, shp, c2, h2, s2, k1, k2, k3, k4, k5, -⟩ | ⟨hd, e, l, k1, k2⟩ | ⟨hd, e, v, k1, k2, k3⟩ |
-    ⟨c1, c2, hs, hd, shp, s2, k1, k2, k3, k4⟩
-  · exact k8
-  · rw [hh] at H; exact H.1
-  · exact k1
-  · exact k3
-  · exact k1
-  · exact k5
-  · exact k5
-  · exact k5
-  · exact k5
-  · exact k1.2.2.2.1
-  · exact k3.2.2.2.1
-  · exact k3
+theorem Sw.lt {a b : Nat} (H : Sw x a b) (hpo : ∀ a b, x.po a b → a < b) (hh : x.handoff = canonicalHandoff x.event) :
+    a < b := (H.forth hpo hh).1
 
 /-- An edge of happens-before. -/
 def Edge (x : Execution) (a b : Nat) : Prop := x.po a b ∨ Sw x a b

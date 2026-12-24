@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.Memory.Bytes
 public import Core.Trusted.Proofs.Runs.Flow.WritesFirst
 public import Core.Trusted.Proofs.Runs.Flow.Determined
 
@@ -202,17 +203,22 @@ theorem Exec.sameBut (h : l.SameBut D K m) {d d' : Nat} {i : Instr} {r : Option 
       fun _ _ _ h => nomatch h⟩
   | load r k off o ty w =>
     exact ⟨_, _, .load r k off o ty w,
-      h.set r (by rw [h.addr (hk k List.mem_cons_self) (hr off List.mem_cons_self)]) _ _,
+      h.set r (by rw [h.addr (hk k List.mem_cons_self) (hr off List.mem_cons_self), Width.bytes_congr hR]) _ _,
       rfl, fun _ _ _ h => nomatch h⟩
   | store k off v o ty w auth =>
     refine ⟨_, _, .store k off v o ty w auth, h.next, ?_, fun _ _ _ h => nomatch h⟩
-    change [(l.addr k off, l.reg v)] = [(m.addr k off, m.reg v)]
-    rw [h.addr (hk k List.mem_cons_self) (hr off List.mem_cons_self), hR v h0]
+    change [(l.addr k off, (w.bytes l.reg).set (s.word (l.addr k off)) (l.reg v))] = [(m.addr k off, _)]
+    rw [h.addr (hk k List.mem_cons_self) (hr off List.mem_cons_self),
+      hR v (List.mem_append_left _ (List.mem_append_right _ List.mem_cons_self)),
+      Width.bytes_congr fun r h => hR r (List.mem_append_left _ (List.mem_append_left _ h))]
   | swap r k off v o ty w =>
+    have hw : w.bytes l.reg = w.bytes m.reg := Width.bytes_congr fun r h => hR r (List.mem_append_left _ h)
     refine ⟨_, _, .swap r k off v o ty w,
-      h.set r (by rw [h.addr (hk k List.mem_cons_self) (hr off List.mem_cons_self)]) _ _, ?_, fun _ _ _ h => nomatch h⟩
-    change [(l.addr k off, l.reg v)] = [(m.addr k off, m.reg v)]
-    rw [h.addr (hk k List.mem_cons_self) (hr off List.mem_cons_self), hR v h0]
+      h.set r (by rw [h.addr (hk k List.mem_cons_self) (hr off List.mem_cons_self), hw]) _ _, ?_,
+      fun _ _ _ h => nomatch h⟩
+    change [(l.addr k off, (w.bytes l.reg).set (s.word (l.addr k off)) (l.reg v))] = [(m.addr k off, _)]
+    rw [h.addr (hk k List.mem_cons_self) (hr off List.mem_cons_self), hR v (List.mem_append_right _ List.mem_cons_self),
+      hw]
   | take a q =>
     refine ⟨_, _, .take a q, ⟨congrArg (· + 1) h.pc, ?_, h.next.reg, h.next.cap⟩, rfl, fun _ _ _ h => nomatch h⟩
     change upd l.msg a (shownAnswer s c (l.reg q)) = upd m.msg a (shownAnswer s c (m.reg q))
@@ -278,7 +284,7 @@ theorem Ctl.SameBut.fits {code : Code} (h : l.SameBut D K m)
     (hr : ∀ i, code.instr m.pc = some i → (∀ r ∈ i.flow.2.1, ¬ D r) ∧
     ∀ k ∈ i.flow.2.2.2, ¬ K k) {fw : List (Loc × Nat)} {ch : TChoice} (hf : ch.Fits code hw s c fw m) :
     ch.Fits code hw s c fw l := by
-  have ha : ∀ {r k off : Reg} {o : Order} {ty w : Nat}, code.instr m.pc = some (.load r k off o ty w) →
+  have ha : ∀ {r k off : Reg} {o : Order} {ty : Nat} {w : Width}, code.instr m.pc = some (.load r k off o ty w) →
       m.addr k off = l.addr k off := fun hi =>
     (h.addr ((hr _ hi).2 _ List.mem_cons_self) ((hr _ hi).1 _ List.mem_cons_self)).symm
   have hpc := h.pc
@@ -344,10 +350,10 @@ theorem Code.WritesFirst.transientOf {code : Code} (hc : code.WritesFirst) (hh :
     rw [hs.dur hh hr hk, hs.touch hh hr hk hs'] at ih'
     rw [hs.dur hh hr hk]
     exact .clock (hs.pc ▸ hi) ht hp hv ih'
-  | @stale done fw n l w w' ds r k off o ty wd v lb f c' a' sc j hi hg hb _ ih =>
+  | @stale done fw n l w w' ds r k off o ty v lb wd f c' a' sc j hi hg hb _ ih =>
     intro D K m hu hs
     obtain ⟨hr, hk⟩ := hc _ _ _ _ hu hi
-    have hs' := hs.set r (rfl : v = v) lb lb
+    have hs' := hs.set r (congrArg (Bytes.get · v) (Width.bytes_congr fun r h => hs.reg r (hr r h))) lb lb
     have ih' := ih (.next hu hi (Or.inr rfl)) hs'
     rw [hs.dur hh hr hk, hs.touch hh hr hk hs'] at ih'
     rw [hs.dur hh hr hk]
@@ -359,10 +365,10 @@ theorem Code.WritesFirst.transientOf {code : Code} (hc : code.WritesFirst) (hh :
     rcases hr hf.code with ⟨r, t, hi, hpc⟩ | ⟨t, hi, hpc⟩
     · exact ih (.next hu hi (hpc.imp_left fun h => by rw [h]; exact List.mem_cons_self)) (hs.goto rfl l.ctl m.ctl)
     · exact ih (.next hu hi (Or.inr hpc)) (hs.goto rfl l.ctl m.ctl)
-  | @forward done fw n l w w' ds r k off o ty wd v lb a' sc j hi hb hg _ ih =>
+  | @forward done fw n l w w' ds r k off o ty v lb wd a' sc j hi hb hg _ ih =>
     intro D K m hu hs
     obtain ⟨hr, hk⟩ := hc _ _ _ _ hu hi
-    have hs' := hs.set r (rfl : v = v) lb lb
+    have hs' := hs.set r (congrArg (Bytes.get · v) (Width.bytes_congr fun r h => hs.reg r (hr r h))) lb lb
     have ih' := ih (.next hu hi (Or.inr rfl)) hs'
     rw [hs.dur hh hr hk, hs.touch hh hr hk hs'] at ih'
     rw [hs.dur hh hr hk]

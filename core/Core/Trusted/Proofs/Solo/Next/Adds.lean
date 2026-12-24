@@ -90,7 +90,7 @@ omit hh in
 /-- A load of the last value the context stored to a word of a cell of its own. -/
 theorem Solo.takes {a b n g l w v d : Nat} {h : Handle} (ht : x.Tidy x.size) (hm : x.Mine a b n g)
     (ha : x.Alive a b g x.size) (h1 : b ≤ l) (h2 : l < b + n) (hw' : x.Newest a l x.size w v) :
-    x.Takes (.access h ⟨0, .read, l, .na, v, some w, 1, 0, 0⟩ none d) ∧ w < x.size ∧ x.UpdateValue w l v := by
+    x.Takes (.access h ⟨0, .read, l, .na, v, some w, 1, 0, 0, {}, none⟩ none d) ∧ w < x.size ∧ x.UpdateValue w l v := by
   obtain ⟨o, da, sh, hae⟩ := id hm
   have hwj : w < x.size := by rcases hw'.is with ⟨rfl, -, h⟩ | ⟨-, h, -⟩ <;> exact h
   have haw : a ≤ w := by
@@ -98,7 +98,7 @@ theorem Solo.takes {a b n g l w v d : Nat} {h : Handle} (ht : x.Tidy x.size) (hm
   refine ⟨?_, hwj, ?_⟩
   · intro h' ev a' d' he
     cases he
-    refine ⟨rfl, .inr ⟨rfl, w, rfl, hwj, fun k h3 h4 => ha.up k (Nat.lt_of_le_of_lt haw h3) h4,
+    refine ⟨⟨rfl, rfl, rfl⟩, .inr ⟨rfl, w, rfl, hwj, fun k h3 h4 => ha.up k (Nat.lt_of_le_of_lt haw h3) h4,
       fun u hu h3 h4 => ?_, ?_⟩⟩
     · have hwu := S.wf.hbForward _ _ h4
       rcases S.touched ht hm ha hu h1 h2 h3 with h5 | rfl | ⟨-, v', h5⟩

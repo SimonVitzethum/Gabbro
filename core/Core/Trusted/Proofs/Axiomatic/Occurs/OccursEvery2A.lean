@@ -1,6 +1,7 @@
 module
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery
 public import Core.Trusted.Proofs.Axiomatic.Occurs.Single.OccursEvery2ABase
+public import Core.Trusted.Proofs.Memory.Order.Forward
 import Mathlib.Tactic.IntervalCases
 /- The device, drain and flush witness runs occur consistently, and every event occurs,
    split out of `OccursEvery` for size. -/
@@ -16,9 +17,9 @@ open Gabbro.Core.Ref
     drain of that write, a second device write, and a drain taking it as the newest. -/
 def evsDrainBoth : List Ev :=
   [.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0,
-   .devWrite ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0⟩,
-   .drainDevTo ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0⟩ 0,
-   .devWrite ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0⟩,
+   .devWrite ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0, {}, none⟩,
+   .drainDevTo ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0, {}, none⟩ 0,
+   .devWrite ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0, {}, none⟩,
    .drainDev 0]
 
 /-- The drain run: a landed drain and a newest drain, each with its queued write present. -/
@@ -27,9 +28,9 @@ def xDrainBoth : Execution := Execution.ofList evsDrainBoth (fun _ => 0)
 /-- Every event of the drain run is one of its five events. -/
 theorem xDrainBoth_cases : ∀ i (e : Ev), xDrainBoth.event i = some e →
     (i = 0 ∧ e = .alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0) ∨
-    (i = 1 ∧ e = .devWrite ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0⟩) ∨
-    (i = 2 ∧ e = .drainDevTo ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0⟩ 0) ∨
-    (i = 3 ∧ e = .devWrite ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0⟩) ∨
+    (i = 1 ∧ e = .devWrite ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0, {}, none⟩) ∨
+    (i = 2 ∧ e = .drainDevTo ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0, {}, none⟩ 0) ∨
+    (i = 3 ∧ e = .devWrite ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0, {}, none⟩) ∨
     (i = 4 ∧ e = .drainDev 0) := by
   intro i e h
   have h' : evsDrainBoth[i]? = some e := h
@@ -43,39 +44,8 @@ theorem xDrainBoth_cases : ∀ i (e : Ev), xDrainBoth.event i = some e →
 
 /-- Synchronisation of the drain run goes forward: its only edges are the queued writes to
     their drains. -/
-theorem xDrainBoth_sw : ∀ i j, Sw xDrainBoth i j → i < j := by
-  intro i j h
-  rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, _, hi, hj⟩ |
-    ⟨c, c', _, hi, hj, _⟩ |
-    ⟨hij, hsub⟩ | ⟨_, _, _, _, _, _, _, hi, hj, _, _, hij, _, _, _⟩ |
-    ⟨_, _, _, _, _, hi, hj, _, _, hij, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, _, hi, hj, _, _, hij, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, hi, hj, _, _, hij, _, _, _⟩ | ⟨_, _, _, hn, -⟩ | ⟨_, _, _, _, _, hpdr⟩ |
-    ⟨_, _, _, _, _, _, _, _, hij, _⟩
-  · rcases xDrainBoth_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;>
-      cases heq
-  · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
-      ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, hi, _⟩ |
-      ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
-    all_goals
-      try rcases hi with hi | hi
-    all_goals
-      rcases xDrainBoth_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;>
-        cases heq
-  · rcases xDrainBoth_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;>
-      cases heq
-  · rcases xDrainBoth_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;>
-      cases heq
-  · rcases hsub with ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩ <;>
-      rcases xDrainBoth_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;>
-        cases heq
-  · exact hij
-  · exact hij
-  · exact hij
-  · exact hij
-  · exact hn.2.2.2.1
-  · exact hpdr.2.2.2.1
-  · exact hij
+theorem xDrainBoth_sw : ∀ i j, Sw xDrainBoth i j → i < j :=
+  sw_forward _ _ _ _ _
 
 theorem xDrainBoth_po01 : xDrainBoth.po 0 1 := ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩
 
@@ -124,12 +94,12 @@ theorem xDrainBoth_consistent : Consistent xDrainBoth (fun ch => ch) (some 0) (f
       · cases heq
         refine ⟨rfl, fun _ => rfl, by show (0 : Nat) < 2 ^ 64; omega, 0, 1, 0, 0, .data, 0,
           Or.inl ⟨0, 0, _, _, rfl⟩, le_rfl, by decide, by decide,
-          by show (0 : Nat) + 1 ≤ 2 ^ 64; omega, fun _ h => by cases h⟩
+          by show (0 : Nat) + 1 ≤ 2 ^ 64; omega, fun _ => nofun⟩
       · cases heq
       · cases heq
         refine ⟨rfl, fun _ => rfl, by show (0 : Nat) < 2 ^ 64; omega, 0, 1, 0, 0, .data, 0,
           Or.inl ⟨0, 0, _, _, rfl⟩, le_rfl, by decide, by decide,
-          by show (0 : Nat) + 1 ≤ 2 ^ 64; omega, fun _ h => by cases h⟩
+          by show (0 : Nat) + 1 ≤ 2 ^ 64; omega, fun _ => nofun⟩
       · cases heq
     · simp only [evsDrainBoth, List.all_cons, List.all_nil]
       rfl
@@ -211,7 +181,7 @@ theorem xDrainBoth_consistent : Consistent xDrainBoth (fun ch => ch) (some 0) (f
       · cases heq
       · cases heq
       · cases heq
-        refine ⟨3, ⟨0, 0, true⟩, ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0⟩, rfl, rfl, rfl,
+        refine ⟨3, ⟨0, 0, true⟩, ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0, {}, none⟩, rfl, rfl, rfl,
           by omega, ?_, ?_, ?_, ?_, ?_⟩
         · intro w' h' e' hw1 hw2 hev' _
           rcases xDrainBoth_cases w' _ hev' with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |

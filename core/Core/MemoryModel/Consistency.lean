@@ -136,6 +136,8 @@ structure Rc11ConsistentB (x : Execution) (co : Nat → Nat → Prop) : Prop whe
   atomicity : ∀ w u w', Rf x w u → IsRmw x u → co w w' → ¬ co w' u
   psc : Acyclic (Psc x co)
   noLoadBuffering : Acyclic (PoRf x)
+  /-- RC11 knows neither parts of words nor device memory. -/
+  wholeNormal : ∀ i h e a d, x.event i = some (.access h e a d) → e.part = {} ∧ ¬ DeviceAt x.event i h
 
 namespace Rc11ConsistentB
 

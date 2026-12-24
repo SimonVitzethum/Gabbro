@@ -53,13 +53,15 @@ theorem snoc_cases {k : Nat} {d : Ev} (h : (x.snoc c e).event k = some d) :
   · rw [show (x.snoc c e).event k = x.event k from if_neg hk] at h
     exact Or.inl ⟨hx.lt h, h⟩
 
+theorem snoc_po {i j : Nat} (h : (x.snoc c e).po i j) : i < j := by
+  rcases h with h | ⟨rfl, _, h, _⟩
+  · exact hx.hbForward _ _ (.po h)
+  · exact hx.lt h
+
 theorem snoc_forward {i j : Nat} (h : Hb (x.snoc c e) i j) : i < j := by
   induction h with
-  | po h =>
-    rcases h with h | ⟨rfl, _, h, _⟩
-    · exact hx.hbForward _ _ (.po h)
-    · exact hx.lt h
-  | sw h => exact (h.forth rfl).1
+  | po h => exact snoc_po hx h
+  | sw h => exact (h.forth (fun _ _ => snoc_po hx) rfl).1
   | trans _ _ ih1 ih2 => exact Nat.lt_trans ih1 ih2
 
 variable (hh : x.handoff = canonicalHandoff x.event)
@@ -73,12 +75,16 @@ theorem snoc_hb {i j : Nat} (hj : j < x.size) : Hb (x.snoc c e) i j ↔ Hb x i j
       rcases h with h | ⟨h, _⟩
       · exact .po h
       · exact absurd hj (h ▸ Nat.lt_irrefl _)
-    | sw h => exact .sw (Sw.below (x := x.snoc c e) rfl hh (fun k hk => (snoc_event hk).symm) hj h)
+    | sw h => exact .sw (Sw.below (x := x.snoc c e) (fun _ _ => snoc_po hx)
+        (fun _ _ hb h => h.resolve_right fun h => Nat.lt_irrefl _ (h.1 ▸ hb)) rfl hh (fun k hk => (snoc_event hk).symm)
+            hj h)
     | trans _ h2 ih1 ih2 => exact .trans (ih1 (Nat.lt_trans (snoc_forward hx h2) hj)) (ih2 hj)
   · intro h
     induction h with
     | po h => exact .po (Or.inl h)
-    | sw h => exact .sw (Sw.below hh rfl (fun k hk => snoc_event hk) hj h)
+    | sw h =>
+        exact .sw (Sw.below (fun _ _ h => hx.hbForward _ _ (.po h)) (fun _ _ _ => Or.inl) hh rfl (fun k hk =>
+            snoc_event hk) hj h)
     | trans _ h2 ih1 ih2 => exact .trans (ih1 (Nat.lt_trans (hx.hbForward _ _ h2) hj)) (ih2 hj)
 
 /-- Below the new event nothing has changed. -/

@@ -60,15 +60,16 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
       bypass entry `idx` (`Execution.bypassAt`): store bypass, other-address forwarding, buffer sampling,
       as in A; own bypass with fence-barriers only while no fence of its came since. -/
   | stale {done : List (Ctx × Nat)} {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' ds : Nat} {r k off : Reg} {order
-    : Order} {ty width v lb j : Nat}
+    : Order} {ty v lb j : Nat} {width : Width}
       {f : Bool} {c' : Ctx} {l' : Nat} {sc : List TChoice} (idx : Nat) :
       code.instr t.pc = some (.load r k off order ty width) →
       ((c' = c ∧ l' = t.addr k off ∧ hw.storeBypass = true ∧ (f = true → hw.specBarrier = false)) ∨ hw.bufferSampling =
         true) →
       (x.bypassAt i)[idx]? = some (c', l', j, f) → ReadValue x l' (visibleUpdate x.durRegion (x.upTo j) l') v →
       TransientB x code hw c i (done ++ [(c, hw.dur (.load r k off order ty width) w (t.view x i (.load r k off order ty
-        width)))]) fw n (t.put r v lb).next
-        (hw.touch w (.load r k off order ty width) (t.touchOf x i (t.put r v lb).next (.load r k off order ty width)))
+        width)))]) fw n (t.put r ((width.bytes t.reg).get v) lb).next
+        (hw.touch w (.load r k off order ty width)
+          (t.touchOf x i (t.put r ((width.bytes t.reg).get v) lb).next (.load r k off order ty width)))
           w' ds
           sc →
       TransientB x code hw c i done fw (n + 1) t w w' (hw.dur (.load r k off order ty width) w (t.view x i (.load r k
@@ -85,12 +86,13 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
     /-- Load fed a store's value (entry `idx`): own word, or another where hardware forwards by prediction, as in A. -/
   | forward {done : List (Ctx × Nat)} {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' ds : Nat} {r k off : Reg}
     {order : Order}
-      {ty width v lb a' : Nat} {sc : List TChoice} (idx : Nat) :
+      {ty v lb a' : Nat} {width : Width} {sc : List TChoice} (idx : Nat) :
       code.instr t.pc = some (.load r k off order ty width) → fw[idx]? = some (a', v) →
       (a' = t.addr k off ∨ hw.storeBypass = true) →
       TransientB x code hw c i (done ++ [(c, hw.dur (.load r k off order ty width) w (t.view x i (.load r k off order ty
-        width)))]) fw n (t.put r v lb).next
-        (hw.touch w (.load r k off order ty width) (t.touchOf x i (t.put r v lb).next (.load r k off order ty width)))
+        width)))]) fw n (t.put r ((width.bytes t.reg).get v) lb).next
+        (hw.touch w (.load r k off order ty width)
+          (t.touchOf x i (t.put r ((width.bytes t.reg).get v) lb).next (.load r k off order ty width)))
           w' ds
           sc →
       TransientB x code hw c i done fw (n + 1) t w w' (hw.dur (.load r k off order ty width) w (t.view x i (.load r k
@@ -136,36 +138,37 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
   /-- A load takes the word memory holds now at any address, as in A. -/
   | current {done : List (Ctx × Nat)} {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' ds : Nat} {r k off : Reg}
     {order : Order}
-      {ty width v lb : Nat} {sc : List TChoice} (a : Nat) :
+      {ty v lb : Nat} {width : Width} {sc : List TChoice} (a : Nat) :
       code.instr t.pc = some (.load r k off order ty width) → (hw.bufferSampling = true ∨ hw.specFollowsCode = false) →
       ReadValue x a (visibleUpdate x.durRegion (x.upTo i) a) v →
       TransientB x code hw c i (done ++ [(c, hw.dur (.load r k off order ty width) w (t.view x i (.load r k off order ty
-        width)))]) fw n (t.put r v lb).next
-        (hw.touch w (.load r k off order ty width) (t.touchOf x i (t.put r v lb).next (.load r k off order ty width)))
+        width)))]) fw n (t.put r ((width.bytes t.reg).get v) lb).next
+        (hw.touch w (.load r k off order ty width)
+          (t.touchOf x i (t.put r ((width.bytes t.reg).get v) lb).next (.load r k off order ty width)))
           w' ds
           sc →
       TransientB x code hw c i done fw (n + 1) t w w' (hw.dur (.load r k off order ty width) w (t.view x i (.load r k
         off order ty width)) + ds) (.current a :: sc)
   /-- A page allocation runs transiently as a reporting allocation. -/
   | allocP {done : List (Ctx × Nat)} {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' ds : Nat} {k st pages : Reg}
-    {label purpose : Nat} {sc : List TChoice} (base : Nat) :
-      code.instr t.pc = some (.allocP k st pages label purpose) →
-      TransientB x code hw c i (done ++ [(c, hw.dur (.allocP k st pages label purpose) w (t.view x i
-        (.allocP k st pages label purpose)))]) fw n (({ t with
+    {label : Nat} {use : PageUse} {sc : List TChoice} (base : Nat) :
+      code.instr t.pc = some (.allocP k st pages label use) →
+      TransientB x code hw c i (done ++ [(c, hw.dur (.allocP k st pages label use) w (t.view x i
+        (.allocP k st pages label use)))]) fw n (({ t with
         cap := fun r => if r = k then ⟨base, 0, true⟩ else t.cap r,
         pc := t.pc + 1 }).put st 1 0)
-        (hw.touch w (.allocP k st pages label purpose)
+        (hw.touch w (.allocP k st pages label use)
           (t.touchOf x i (({ t with cap := fun r => if r = k then ⟨base, 0, true⟩ else t.cap r, pc := t.pc + 1 }).put
-            st 1 0) (.allocP k st pages label purpose))) w' ds sc →
-      TransientB x code hw c i done fw (n + 1) t w w' (hw.dur (.allocP k st pages label purpose) w
-        (t.view x i (.allocP k st pages label purpose)) + ds) (.alloc base :: sc)
+            st 1 0) (.allocP k st pages label use))) w' ds sc →
+      TransientB x code hw c i done fw (n + 1) t w w' (hw.dur (.allocP k st pages label use) w
+        (t.view x i (.allocP k st pages label use)) + ds) (.alloc base :: sc)
   /-- A load takes the value register `rr` of context `c'` holds at event `i`, with its label (the shared register file
   sampled transiently), gated exactly like `current`. The value is reconstructed from the execution: `c'`'s events
   before `i` read forward (`CtrlFold`) from an admissible entry control to the control holding it there, the recorded
   one where `i` records what the environment decided (`Execution.free`). -/
   | regSample {done : List (Ctx × Nat)} {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' ds : Nat} {r k off : Reg}
     {order : Order}
-      {ty width v lb : Nat} {sc : List TChoice} (c' : Ctx) (rr : Reg) :
+      {ty v lb : Nat} {width : Width} {sc : List TChoice} (c' : Ctx) (rr : Reg) :
       code.instr t.pc = some (.load r k off order ty width) →
       (hw.bufferSampling = true ∨ hw.specFollowsCode = false) →
       (∃ t0 t' evs, RestartTCtlOk code c' t0 ∧ CtrlFold x code hw c' t0 evs t' ∧

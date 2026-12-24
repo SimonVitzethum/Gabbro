@@ -283,7 +283,7 @@ theorem Rig.ends (hf : FairRun code decl hw state label) : ∀ (k : Nat) {c : Ct
         have started : ∀ m, n ≤ m → (state m).ref.started c = true := fun m hm => by
           obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hm
           exact (far j).1
-        obtain ⟨m, hm, r, v, d, cell, x, rd, hl⟩ := hf.1 c (fun l => by
+        obtain ⟨m, hm, r, v, d, cell, x, rd, hl⟩ := hf.2.1 c (by rw [Hw.fairTo, hG.calm.delivers]; rfl) (fun l => by
           let a := max l n
           have ha : n ≤ a := Nat.le_max_right _ _
           obtain ⟨_, h1⟩ := hs a

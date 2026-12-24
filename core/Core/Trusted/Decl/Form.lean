@@ -192,9 +192,9 @@ def stmtOperands : Stmt → List Operand
   | .alloc k size _ _ _ _ => [k, size] | .allocS k st size _ _ _ _ => [k, st, size]
   | .free k => [k] | .quarantine k => [k] | .revoke k => [k]
   | .erase k => [k] | .persist k => [k] | .protect k => [k]
-  | .load r k off _ _ _ => [r, k, off]
-  | .store k off v _ _ _ auth => [k, off, v] ++ auth.toList
-  | .swap r k off v _ _ _ => [r, k, off, v] | .fence _ => []
+  | .load r k off _ _ _ part => [r, k, off] ++ (part.map Prod.fst).toList
+  | .store k off v _ _ _ auth part => [k, off, v] ++ auth.toList ++ (part.map Prod.fst).toList
+  | .swap r k off v _ _ _ part => [r, k, off, v] ++ (part.map Prod.fst).toList | .fence _ => []
   | .send qid payload _ _ _ auth => [qid, payload] ++ auth.toList
   | .ask qid => [qid] | .join c => [c] | .stop => []
   | .take m qid => [m, qid] | .pick k i => [k, i]
@@ -206,7 +206,7 @@ def stmtOperands : Stmt → List Operand
   | .assert r => [r] | .msgPayload r m => [r, m] | .preempt r => [r]
   | .msgPresent r m => [r, m] | .share k dst => [k, dst]
   | .hash r a b => [r, a, b] | .mac r key data _ => [r, key, data]
-  | .flushTiming => [] | .allocP k st pages _ _ => [k, st, pages]
+  | .flushTiming => [] | .allocP k st pages _ _ _ => [k, st, pages]
 
 /-- The number, or name, a register operand names, if any. -/
 def operandNum : Operand → Option Nat

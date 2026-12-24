@@ -15,7 +15,7 @@ def loneDrainDevEx : Execution := Execution.ofList [Ev.drainDev 0] (fun _ => 0)
 
 /-- A lone landed drain naming a device write that was never posted. -/
 def loneDrainToEx : Execution :=
-  Execution.ofList [Ev.drainDevTo ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0⟩ 0] (fun _ => 0)
+  Execution.ofList [Ev.drainDevTo ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0, {}, none⟩ 0] (fun _ => 0)
 
 /-- The drainDev existence clause of `Temporal` holds with an occurrence: `xDrainBoth` drains
     the second identical device write as newest. -/
@@ -31,7 +31,7 @@ theorem temporal_drainDev_exists_erfuellbar :
   · cases heq
   · injection heq with hl'
     subst hl'
-    exact ⟨3, ⟨0, 0, true⟩, ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0⟩, rfl, rfl, rfl, by omega,
+    exact ⟨3, ⟨0, 0, true⟩, ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0, {}, none⟩, rfl, rfl, rfl, by omega,
       fun w' h' e' hw1 hw2 => absurd hw2 (by omega), fun k hk1 hk2 => absurd hk2 (by omega),
       fun k hk1 hk2 => absurd hk2 (by omega), fun k hk1 hk2 d => absurd hk2 (by omega), rfl⟩
 
@@ -51,7 +51,7 @@ theorem temporal_drainTo_exists_erfuellbar :
       ∃ w, pendingDevWriteAt x.event e.loc w i h e) ∧
       ∃ i h e v, x.event i = some (.drainDevTo h e v) := by
   refine ⟨xDrainBoth, fun i h e v hi => ?_,
-    ⟨2, ⟨0, 0, true⟩, ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0⟩, 0, rfl⟩⟩
+    ⟨2, ⟨0, 0, true⟩, ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0, {}, none⟩, 0, rfl⟩⟩
   rcases xDrainBoth_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨rfl, hpair⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
   · cases heq
   · cases heq
@@ -69,7 +69,7 @@ theorem temporal_drainTo_exists_refutable :
     ∃ x : Execution, ¬ ∀ i h e v, x.event i = some (.drainDevTo h e v) →
       ∃ w, pendingDevWriteAt x.event e.loc w i h e := by
   refine ⟨loneDrainToEx, fun h => ?_⟩
-  obtain ⟨w, hnew⟩ := h 0 ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0⟩ 0 rfl
+  obtain ⟨w, hnew⟩ := h 0 ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0, {}, none⟩ 0 rfl
   have hlt := hnew.2.2.2.1
   omega
 

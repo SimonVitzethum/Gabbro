@@ -1,7 +1,10 @@
 module
 
+public import Core.Trusted.Proofs.Memory.Order.Parts
+public import Core.Trusted.Proofs.Memory.Bytes
 public import Core.Trusted.Proofs.Axiomatic.Extra.Lock
 public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepACommon
+public import Core.Trusted.Proofs.Memory.Order.Forward
 import Mathlib.Tactic.IntervalCases
 
 /-
@@ -22,8 +25,8 @@ def hRf2 : Handle := ⟨0, 0, true⟩
 /-- Allocation, a write of `5`, and a read of `7` naming the write. -/
 def evsRf2 : List Ev :=
   [.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0,
-   .access hRf2 ⟨0, .write, 0, .na, 5, none, 1, 0, 0⟩ none 0,
-   .access hRf2 ⟨0, .read, 0, .na, 7, some 1, 1, 0, 0⟩ none 0]
+   .access hRf2 ⟨0, .write, 0, .na, 5, none, 1, 0, 0, {}, none⟩ none 0,
+   .access hRf2 ⟨0, .read, 0, .na, 7, some 1, 1, 0, 0, {}, none⟩ none 0]
 
 def xRf2 : Execution := Execution.ofList evsRf2 (fun _ => 0)
 
@@ -32,12 +35,12 @@ def PRf2 : BParams := BParams.neutral (some 0) (fun _ => some 0) (fun _ => true)
 /-- Every event of the reads-from run is one of its three entries. -/
 theorem xRf2_cases : ∀ i (e : Ev), xRf2.event i = some e →
     (i = 0 ∧ e = .alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0) ∨
-      (i = 1 ∧ e = .access hRf2 ⟨0, .write, 0, .na, 5, none, 1, 0, 0⟩ none 0) ∨
-      (i = 2 ∧ e = .access hRf2 ⟨0, .read, 0, .na, 7, some 1, 1, 0, 0⟩ none 0) := by
+      (i = 1 ∧ e = .access hRf2 ⟨0, .write, 0, .na, 5, none, 1, 0, 0, {}, none⟩ none 0) ∨
+      (i = 2 ∧ e = .access hRf2 ⟨0, .read, 0, .na, 7, some 1, 1, 0, 0, {}, none⟩ none 0) := by
   intro i e h
   have h' : ([.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0,
-      .access hRf2 ⟨0, .write, 0, .na, 5, none, 1, 0, 0⟩ none 0,
-      .access hRf2 ⟨0, .read, 0, .na, 7, some 1, 1, 0, 0⟩ none 0] : List Ev)[i]? = some e := h
+      .access hRf2 ⟨0, .write, 0, .na, 5, none, 1, 0, 0, {}, none⟩ none 0,
+      .access hRf2 ⟨0, .read, 0, .na, 7, some 1, 1, 0, 0, {}, none⟩ none 0] : List Ev)[i]? = some e := h
   have hlt : i < 3 := (List.getElem?_eq_some_iff.mp h').1
   interval_cases i
   · simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
@@ -50,58 +53,16 @@ theorem xRf2_cases : ∀ i (e : Ev), xRf2.event i = some e →
 /-- Membership in the reads-from list is one of its three entries. -/
 theorem xRf2_mem_cases : ∀ {e : Ev}, e ∈ evsRf2 →
     e = .alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0 ∨
-      e = .access hRf2 ⟨0, .write, 0, .na, 5, none, 1, 0, 0⟩ none 0 ∨
-      e = .access hRf2 ⟨0, .read, 0, .na, 7, some 1, 1, 0, 0⟩ none 0 := by
+      e = .access hRf2 ⟨0, .write, 0, .na, 5, none, 1, 0, 0, {}, none⟩ none 0 ∨
+      e = .access hRf2 ⟨0, .read, 0, .na, 7, some 1, 1, 0, 0, {}, none⟩ none 0 := by
   intro e he
   simp only [evsRf2, List.mem_cons, List.not_mem_nil, or_false] at he
   exact he
 
 /-- The reads-from run has no synchronisation. -/
-theorem xRf2_noSw : ∀ i j, ¬ Sw xRf2 i j := by
-  intro i j h
-  rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, _, hi, hj⟩ |
-    ⟨c, c', _shp, hi, hj⟩ |
-    ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, hi, _, _, _⟩
-  · obtain ⟨hr1, _, _⟩ := hw2
-    have hc := xRf2_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩ | ⟨rfl, he⟩
-    · cases heq
-    · cases he
-      cases hr1
-    · cases he
-      cases hr1
-  · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
-      ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
-    all_goals
-      solve
-        | (have hc := xRf2_cases _ _ hi; rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq)
-        | (rcases hi with hi | hi <;> (have hc := xRf2_cases _ _ hi; rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq))
-        | (have hc := xRf2_cases _ _ hj; rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq)
-  · have hc := xRf2_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xRf2_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xRf2_cases _ _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xRf2_cases _ _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xRf2_cases j _ hj
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xRf2_cases _ _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xRf2_cases _ _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xRf2_cases _ _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xRf2_cases i _ hp.1
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xRf2_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xRf2_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+theorem xRf2_noSw : ∀ i j, ¬ Sw xRf2 i j :=
+  noSw_of_lone fun k e hk => by
+    rcases xRf2_cases k e hk with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> rfl
 
 /-- The reads-from run is well formed. -/
 theorem xRf2_wf : xRf2.WellFormed := ofList_wellFormed _ _ xRf2_noSw
@@ -131,7 +92,8 @@ theorem xRf2_noEndsLoses : (∀ f base gen, ¬ xRf2.Ends f base gen) ∧
 
 /-- The reads-from run is faithful: its read names the write coherently, and no update surely survives. -/
 theorem xRf2_faithful : FaithfulB xRf2 := by
-  refine ⟨fun j h e a d hj hk hr => ?_, fun j h e a d w hj hw => ?_⟩
+  refine ⟨fun j h e a d hj hk hr => ?_, fun j h e a d w hj hw => ?_, partsInLine_whole fun j h e a d hj => by
+    rcases xRf2_cases j _ hj with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> exact ⟨rfl, rfl⟩⟩
   · rcases xRf2_cases j _ hj with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩
     · cases heq
     · cases heq
@@ -144,7 +106,7 @@ theorem xRf2_faithful : FaithfulB xRf2 := by
       cases hw
     · cases heq
       cases hw
-      refine ⟨fun k hk _ _ => ?_, fun u hu hb1 hb2 => ?_⟩
+      refine ⟨fun k hk _ _ => ?_, fun u hu _ hb1 hb2 => ?_⟩
       · rcases hk with hk | hk <;>
           (rcases xRf2_cases k _ hk with ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ <;> cases heq2)
       · intro hsurv
@@ -179,7 +141,7 @@ theorem xRf2_independent_core :
             omega
           · exact ⟨0, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, le_rfl,
               (by show (0 : Nat) < 0 + 1; omega), (by show (0 : Nat) < 1; omega),
-              (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => by cases h⟩
+              (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => (by cases h), Bytes.ok_whole⟩
         · cases he
           refine ⟨?_, ?_, ?_⟩
           · intro hw
@@ -188,7 +150,7 @@ theorem xRf2_independent_core :
             omega
           · exact ⟨0, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, le_rfl,
               (by show (0 : Nat) < 0 + 1; omega), (by show (0 : Nat) < 2; omega),
-              (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => by cases h⟩
+              (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => (by cases h), Bytes.ok_whole⟩
       · intro i h e hi
         rcases xRf2_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · show Temporal xRf2
@@ -355,8 +317,8 @@ theorem xRf2_independent_core :
       exact exclusive_ofList _ _ rfl
   · show ¬ ReadsFromReal xRf2
     intro h
-    have h2 := h 2 hRf2 ⟨0, .read, 0, .na, 7, some 1, 1, 0, 0⟩ none 0 1 rfl rfl
-    rcases h2 with ⟨h', e', a', d', hev, -, -, -, -, hval⟩ | h2 | h2 | h2 | h2 | h2 | h2
+    have h2 := h 2 hRf2 ⟨0, .read, 0, .na, 7, some 1, 1, 0, 0, {}, none⟩ none 0 1 rfl rfl
+    rcases h2 with ⟨h', e', a', d', hev, -, -, -, -, -, hval⟩ | h2 | h2 | h2 | h2 | h2 | h2
     · rcases xRf2_cases 1 _ hev with ⟨hidx, _⟩ | ⟨_, heq⟩ | ⟨hidx, _⟩
       · cases hidx
       · cases heq

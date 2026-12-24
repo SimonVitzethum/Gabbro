@@ -21,7 +21,7 @@ def Ev.untimed : Ev → Ev
   | .allocFresh c b s g o l k p _ ly shp w => .allocFresh c b s g o l k p 0 ly shp w
   | .allocFail c s l k p _ ly ex o shp => .allocFail c s l k p 0 ly ex o shp
   | .free c h _ shp => .free c h 0 shp
-  | .access h e _ _ => .access h { e with rf := none } none 0
+  | .access h e _ _ => .access h { e with rf := none, base := none } none 0
   | .send c m ch r _ => .send c m ch r none
   | .grant c d h _ shp => .grant c d h none shp
   | .crypto c k n p _ _ _ => .crypto c k n p none 0 none

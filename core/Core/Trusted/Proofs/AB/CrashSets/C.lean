@@ -159,7 +159,7 @@ theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
         exact Option.some.inj h2
       have hms := allSteps_at hR.guar.memorySafe hlt
       rw [hrr] at hms
-      have hseg := (vis_run (dR := dR) dom run hR.guar.memorySafe
+      have hseg := (vis_run (dR := dR) dom run hR.guar.memorySafe (hR.guar.faithful hR.coh)
         (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic)
         (not_mem_undWrite_of_memorySafe hR.guar.memorySafe) u (Nat.le_of_lt hlt)).2.2
       obtain ⟨w, hw_ev, hw_wr, hw_int⟩ := hseg (c, via, ev) hms.1

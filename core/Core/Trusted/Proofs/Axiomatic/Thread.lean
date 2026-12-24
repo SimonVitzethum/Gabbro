@@ -134,10 +134,10 @@ theorem Emits.preempt_erfuellbar :
     base zero admits it, and the cell it creates is not empty. -/
 theorem Emits.allocP_erfuellbar :
     ∃ (x : Execution) (hw : Hw) (dur : Instr → Nat) (c i : Nat) (t : TCtl) (k st pages : Reg)
-      (label purpose base gen owner : Nat),
-      Emits x hw dur c i t (.allocP k st pages label purpose)
-        (.alloc c base (t.reg pages * hw.pageWords) gen owner label ((cellKindOf 0).withExec false) purpose
-          (dur (.allocP k st pages label purpose)) (rawLayout (t.reg pages * hw.pageWords))
+      (label base gen owner : Nat) (use : PageUse),
+      Emits x hw dur c i t (.allocP k st pages label use)
+        (.alloc c base (t.reg pages * hw.pageWords) gen owner label ((cellKindOf use.kind).withExec false) use.purpose
+          (dur (.allocP k st pages label use)) (rawLayout (t.reg pages * hw.pageWords))
           (joinLabel (t.lab pages) t.ctlLab))
         (({ t with
           cap := fun r => if r = k then ⟨base, gen, true⟩ else t.cap r,
@@ -168,10 +168,10 @@ theorem Emits.allocP_erfuellbar :
 /-- The failure form of the page allocation is inhabited on B: the provider may refuse it. -/
 theorem Emits.allocPFail_erfuellbar :
     ∃ (x : Execution) (hw : Hw) (dur : Instr → Nat) (c i : Nat) (t : TCtl) (k st pages : Reg)
-      (label purpose owner : Nat),
-      Emits x hw dur c i t (.allocP k st pages label purpose)
-        (.allocFail c (t.reg pages * hw.pageWords) label ((cellKindOf 0).withExec false) purpose
-          (dur (.allocP k st pages label purpose)) (rawLayout (t.reg pages * hw.pageWords)) false owner
+      (label owner : Nat) (use : PageUse),
+      Emits x hw dur c i t (.allocP k st pages label use)
+        (.allocFail c (t.reg pages * hw.pageWords) label ((cellKindOf use.kind).withExec false) use.purpose
+          (dur (.allocP k st pages label use)) (rawLayout (t.reg pages * hw.pageWords)) false owner
           (joinLabel (t.lab pages) t.ctlLab))
         (({ t with
           cap := fun r => if r = k then noHandle else t.cap r,

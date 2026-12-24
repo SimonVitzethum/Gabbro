@@ -3,6 +3,7 @@ module
 public import Core.Staged.Decl.Print
 public import Core.Trusted.Proofs.Decl.ParseStmt
 public import Core.Trusted.Proofs.Decl.PrintTheorems
+public import Core.Trusted.Proofs.Decl.RoundTripAccess
 
 @[expose] public section
 
@@ -136,41 +137,6 @@ theorem parse_printStmt_free {k : Operand} (hs : StmtPrintable (.free k)) :
       Char.reduceEq, List.cons_ne_nil, Bool.or_eq_true, and_false, false_and, and_true, true_and, or_true,
       true_or, or_false, false_or, parseOperand_printOperand hs,
       ite_true, ite_false] <;> rfl
-
-theorem parse_printStmt_load {r : Operand} {k : Operand} {off : Operand} {order : Order} {ty : Nat} {width : Nat} (hs : StmtPrintable (.load r k off order ty width)) :
-    parseLineWords (printStmt (.load r k off order ty width)) = some (.load r k off order ty width) := by
-    obtain ⟨hr, hk, hoff⟩ := hs
-    simp only [printStmt, parseLineWords, beq_iff_eq, String.reduceToList, List.cons.injEq,
-      Char.reduceEq, List.cons_ne_nil, Bool.or_eq_true, and_false, false_and, and_true, true_and, or_true,
-      true_or, or_false, false_or, orderOfWord_wordOfOrder,
-      parseOperand_printOperand hr, parseOperand_printOperand hk, parseOperand_printOperand hoff,
-      natWord_numWord, ite_true, ite_false] <;> rfl
-
-theorem parse_printStmt_store {k : Operand} {off : Operand} {v : Operand} {order : Order} {ty : Nat} {width : Nat} {auth : Option Operand} (hs : StmtPrintable (.store k off v order ty width auth)) :
-    parseLineWords (printStmt (.store k off v order ty width auth)) = some (.store k off v order ty width auth) := by
-    obtain ⟨hk, hoff, hv, hauth⟩ := hs
-    cases auth with
-    | none =>
-      simp only [printStmt, optSuffix, parseLineWords, beq_iff_eq, String.reduceToList, List.cons.injEq, Char.reduceEq, List.cons_ne_nil, Bool.or_eq_true,
-        and_false, false_and, and_true, true_and, or_true, true_or, or_false, false_or, orderOfWord_wordOfOrder,
-        parseOperand_printOperand hk, parseOperand_printOperand hoff, parseOperand_printOperand hv,
-        natWord_numWord, ite_true, ite_false] <;> rfl
-    | some op =>
-      have hop : parseOptOperand (printOperand op) = some op :=
-        parseOptOperand_printOptOperand hauth
-      simp only [printStmt, optSuffix, parseLineWords, beq_iff_eq, String.reduceToList, List.cons.injEq, Char.reduceEq, List.cons_ne_nil, Bool.or_eq_true,
-        and_false, false_and, and_true, true_and, or_true, true_or, or_false, false_or, orderOfWord_wordOfOrder,
-        parseOperand_printOperand hk, parseOperand_printOperand hoff, parseOperand_printOperand hv,
-        natWord_numWord, hop, ite_true, ite_false] <;> rfl
-
-theorem parse_printStmt_swap {r : Operand} {k : Operand} {off : Operand} {v : Operand} {order : Order} {ty : Nat} {width : Nat} (hs : StmtPrintable (.swap r k off v order ty width)) :
-    parseLineWords (printStmt (.swap r k off v order ty width)) = some (.swap r k off v order ty width) := by
-    obtain ⟨hr, hk, hoff, hv⟩ := hs
-    simp only [printStmt, parseLineWords, beq_iff_eq, String.reduceToList, List.cons.injEq,
-      Char.reduceEq, List.cons_ne_nil, Bool.or_eq_true, and_false, false_and, and_true, true_and, or_true,
-      true_or, or_false, false_or, orderOfWord_wordOfOrder,
-      parseOperand_printOperand hr, parseOperand_printOperand hk, parseOperand_printOperand hoff,
-      parseOperand_printOperand hv, natWord_numWord, ite_true, ite_false] <;> rfl
 
 theorem parse_printStmt_fence {order : Order} (hs : StmtPrintable (.fence order)) :
     parseLineWords (printStmt (.fence order)) = some (.fence order) := by
@@ -419,16 +385,6 @@ theorem parse_printStmt_preempt {r : Operand} (hs : StmtPrintable (.preempt r)) 
       true_or, or_false, false_or, parseOperand_printOperand hs,
       ite_true, ite_false] <;> rfl
 
-theorem parse_printStmt_allocP {k st pages : Operand} {label purpose : Nat}
-    (hs : StmtPrintable (.allocP k st pages label purpose)) :
-    parseLineWords (printStmt (.allocP k st pages label purpose)) = some (.allocP k st pages label purpose) := by
-    obtain ⟨hk, hst, hpages⟩ := hs
-    simp only [printStmt, parseLineWords, beq_iff_eq, String.reduceToList, List.cons.injEq,
-      Char.reduceEq, List.cons_ne_nil, Bool.or_eq_true, and_false, false_and, and_true, true_and, or_true,
-      true_or, or_false, false_or, parseOperand_printOperand hk,
-      parseOperand_printOperand hst, parseOperand_printOperand hpages, natWord_numWord,
-      ite_true, ite_false] <;> rfl
-
 /-- Printing and re-parsing preserve every printable form. -/
 theorem parse_printStmt {s : Stmt} (hs : StmtPrintable s) :
     parseLineWords (printStmt s) = some s := by
@@ -440,9 +396,9 @@ theorem parse_printStmt {s : Stmt} (hs : StmtPrintable s) :
   | alloc k size label kind purpose exec => exact parse_printStmt_alloc hs
   | allocS k st size label kind purpose exec => exact parse_printStmt_allocS hs
   | free k => exact parse_printStmt_free hs
-  | load r k off order ty width => exact parse_printStmt_load hs
-  | store k off v order ty width auth => exact parse_printStmt_store hs
-  | swap r k off v order ty width => exact parse_printStmt_swap hs
+  | load r k off order ty width part => exact parse_printStmt_load hs
+  | store k off v order ty width auth part => exact parse_printStmt_store hs
+  | swap r k off v order ty width part => exact parse_printStmt_swap hs
   | fence order => exact parse_printStmt_fence hs
   | send qid payload label channel released auth => exact parse_printStmt_send hs
   | ask qid => exact parse_printStmt_ask hs
@@ -474,7 +430,7 @@ theorem parse_printStmt {s : Stmt} (hs : StmtPrintable s) :
   | mac r key data purpose => exact parse_printStmt_mac hs
   | flushTiming => exact parse_printStmt_flushTiming hs
   | preempt r => exact parse_printStmt_preempt hs
-  | allocP k st pages label purpose => exact parse_printStmt_allocP hs
+  | allocP k st pages label purpose device => exact parse_printStmt_allocP hs
 
 /-- The parse relation at the canonical words of a printable form. -/
 theorem parseStmt_printStmt {s : Stmt} (hs : StmtPrintable s) :

@@ -131,7 +131,7 @@ theorem pinLine_row {i : Nat} (h : pinLine (.row i) = true) :
     i % 32 ≠ 6 ∧ i < 2 ^ 64 ∧ i % 32 ∈ rowKinds ∧ (i % 32 = 4 ∨ i % 32 = 6 → 0 < i / 32) ∧
       (i % 32 = 16 → 9 ≤ i / 32) ∧
       (i % 32 = 0 ∨ i % 32 = 1 ∨ i % 32 = 2 ∨ i % 32 = 4 ∨ i % 32 = 6 ∨ i % 32 = 16 ∨
-        i / 32 = 0 ∨ i = 37) := by
+        i / 32 = 0 ∨ i = 37 ∨ i = 45 ∨ i = 54) := by
   have h1 := List.contains_iff_mem.mp h
   simp only [List.mem_cons, List.not_mem_nil, or_false] at h1
   rcases h1 with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
@@ -168,7 +168,7 @@ theorem printDeclText_wellFormed {ds : List DeclLine} (hne : ds ≠ []) (hall : 
       i < 2 ^ 64 ∧ i % 32 ∈ rowKinds ∧ (i % 32 = 4 ∨ i % 32 = 6 → 0 < i / 32) ∧
         (i % 32 = 16 → 9 ≤ i / 32) ∧
         (i % 32 = 0 ∨ i % 32 = 1 ∨ i % 32 = 2 ∨ i % 32 = 4 ∨ i % 32 = 6 ∨ i % 32 = 16 ∨
-          i / 32 = 0 ∨ i = 37) := by
+          i / 32 = 0 ∨ i = 37 ∨ i = 45 ∨ i = 54) := by
     intro i h
     exact (pinLine_row (hmemOf h)).2
   have hrowPairClause : ∀ i j,

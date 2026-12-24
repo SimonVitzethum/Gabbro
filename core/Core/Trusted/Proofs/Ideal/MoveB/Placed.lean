@@ -55,8 +55,10 @@ theorem Execution.exchange_at (z : Execution) (o k : Nat) :
 
 theorem Execution.exchange_swapped {z : Execution} {o : Nat} {c : Ctx} (hh : z.handoff = canonicalHandoff z.event)
     (hn : ∀ k e j, z.event k = some e → e.Refers j → j < k ∨ j = k + 1)
+    (hb : ∀ k h e a d w, z.event k = some (.access h e a d) → e.base = some w → w < k)
     (ho : ∀ e, z.event (o + 1) = some e → ¬ e.Refers o)
-    (hq : ∃ e, z.event (o + 1) = some e ∧ e.still = true ∧ e.ctx = c) (hf : ¬ Fell z o) :
+    (hq : ∃ e, z.event (o + 1) = some e ∧ e.still = true ∧ e.ctx = c) (hf : ¬ Fell z o)
+    (hk : ∀ h e a d, z.event (o + 1) = some (.access h e a d) → allocAt h.base (z.event o) = false) :
     Swapped z (z.exchange o) (swapAt o) (o + 1) o c where
   at_m := swapAt_new o
   at_o := swapAt_old o
@@ -70,11 +72,13 @@ theorem Execution.exchange_swapped {z : Execution} {o : Nat} {c : Ctx} (hh : z.h
   ev k := z.exchange_at o k
   cites k e j he hj := (hn k e j he hj).imp (fun h => ⟨h, swapAt_lt h fun ⟨h1, h2⟩ => by
     subst h1; subst h2; exact ho e he hj⟩) id
+  into := hb
   po a b := by show z.po _ _ ↔ _; rw [swapAt_inv, swapAt_inv]
   handx := hh
   handy := rfl
   quiet := hq
   noCrash := ⟨fun h => hf (Or.inl h), fun h => hf (Or.inr h)⟩
+  kept := hk
 
 /-- The events of `z` are those of `x` in the order of the places `L`, up to the positions they name: a position names
     the event it named, at its new place, or the position after the event itself. -/
@@ -89,8 +93,8 @@ theorem Ev.recite_recite (g g' : Nat → Nat) (e : Ev) : (e.recite g).recite g' 
   have two : ∀ a : Option Nat, (a.map g).map g' = a.map fun j => g' (g j) := fun a => Option.map_map _ _ _
   cases e with
   | access h e a d =>
-      show Ev.access h { e with rf := (e.rf.map g).map g' } ((a.map g).map g') d = _
-      rw [two, two]; rfl
+      show Ev.access h { e with rf := (e.rf.map g).map g', base := (e.base.map g).map g' } ((a.map g).map g') d = _
+      rw [two, two, two]; rfl
   | send c m ch r a => exact congrArg _ (two a)
   | grant c d h a shp => exact congrArg (fun a => Ev.grant c d h a shp) (two a)
   | crypto c k n p a d nf =>
@@ -104,7 +108,7 @@ theorem Ev.recite_recite (g g' : Nat → Nat) (e : Ev) : (e.recite g).recite g' 
 theorem Ev.refers_recite {g : Nat → Nat} {e : Ev} {j : Nat} (h : e.Refers j) : (e.recite g).Refers (g j) := by
   have one : ∀ {a : Option Nat}, a = some j → a.map g = some (g j) := fun h => by rw [h]; rfl
   cases e with
-  | access hd e a d => exact h.imp one one
+  | access hd e a d => exact h.imp (Or.imp one one) one
   | send c m ch r a => exact one h
   | grant c d hd a shp => exact one h
   | crypto c k n p a d nf => exact h.imp one one
@@ -117,8 +121,8 @@ theorem Ev.recite_id {e : Ev} {g : Nat → Nat} (h : ∀ j, g j = j) : e.recite 
   have one : ∀ a : Option Nat, a.map id = a := fun a => Option.map_id_apply
   cases e with
   | access h e a d =>
-      show Ev.access h { e with rf := e.rf.map id } (a.map id) d = _
-      rw [one, one]
+      show Ev.access h { e with rf := e.rf.map id, base := e.base.map id } (a.map id) d = _
+      rw [one, one, one]
   | send c m ch r a => exact congrArg _ (one a)
   | grant c d h a shp => exact congrArg (fun a => Ev.grant c d h a shp) (one a)
   | crypto c k n p a d nf =>

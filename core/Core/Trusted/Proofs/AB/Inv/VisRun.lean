@@ -150,11 +150,23 @@ theorem not_mem_undWrite_of_memorySafe {init : State} {run : Run}
   rw [heq] at hstep
   exact hstep
 
+/-- Every access of the run lies within its word. -/
+def Fits (run : Run) : Prop := ∀ c via ev a d, .access c via ev a d ∈ run → ev.part.off + ev.part.len ≤ 8
+
+theorem fits_of_memorySafe {init : State} {run : Run} (h : MemorySafe init run) : Fits run := by
+  intro c via ev a d hmem
+  obtain ⟨k, hk⟩ := List.mem_iff_getElem?.mp hmem
+  obtain ⟨hklt, heq⟩ := List.getElem?_eq_some_iff.mp hk
+  have hstep := allSteps_at h hklt
+  rw [heq] at hstep
+  obtain ⟨-, -, _, -, -, -, -, -, -, -, -, hp⟩ := hstep
+  exact hp.2.2
 
 /-- At every point of a memory-safe run of A the words and their durable contents follow the updates of the
     reading, and every queued device write stands in the reading after its device write with no drain
     of its word or crash or reset since. -/
 theorem vis_run (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empty dom dR) run)
+    (hf : Faithful (State.empty dom dR) run)
     (hres : ∀ snap : Snap, .restore snap ∉ run)
     (huw : ∀ l v, .undWrite l v ∉ run) :
     ∀ n, n ≤ run.length → VisInv ((State.empty dom dR).after (run.take n)) (readRun (State.empty dom dR) [] (run.take n)) ∧
@@ -174,7 +186,7 @@ theorem vis_run (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empt
   induction n with
   | zero =>
     intro _
-    refine ⟨⟨fun l => rfl, fun l => rfl, fun b => rfl, fun b => rfl, rfl⟩,
+    refine ⟨⟨fun l => rfl, fun l => rfl, fun b => rfl, fun b => rfl, rfl, fun _ _ => ⟨rfl, rfl⟩⟩,
       fun u c h hu => ?_, fun entry hmem => by cases hmem⟩
     rcases hu with hu | hu <;> cases hu
   | succ n ih =>
@@ -190,6 +202,15 @@ theorem vis_run (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empt
       · exact cellSize_usable dom run (by omega) hres hms'.1
       · exact cellSize_usable dom run (by omega) hres hms'
     have hms'' := allSteps_at hms hnl
+    have hpart : ∀ c via ev a d, run[n] = .access c via ev a d → ev.part.Ok ∧ (ev.kind.writes = true →
+        ev.part.set ev.value (ev.part.get (((State.empty dom dR).after (run.take n)).word ev.loc)) =
+          ((State.empty dom dR).after (run.take n)).word ev.loc) := by
+      intro c via ev a d hr
+      have h1 := allSteps_at hms hnl
+      have h2 := allSteps_at hf hnl
+      rw [hr] at h1 h2
+      obtain ⟨-, -, -, -, -, -, -, -, -, -, -, h1⟩ := h1
+      exact ⟨h1, h2.2.2.2⟩
     have hdev : ∀ l, run[n] = .drainDev l →
         ∃ c via ev, (c, via, ev) ∈ ((State.empty dom dR).after (run.take n)).devPending ∧ ev.loc = l := by
       intro l hl
@@ -225,7 +246,7 @@ theorem vis_run (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empt
         ((readRun (State.empty dom dR) [] (run.take n)) ++
           [readStep ((State.empty dom dR).after (run.take n))
             (readRun (State.empty dom dR) [] (run.take n)) run[n]]) :=
-      visInv_step run[n] hv hcov hcell hdev hdevw hdto hresn huwn
+      visInv_step run[n] hv hcov hpart hcell hdev hdevw hdto hresn huwn
     exact ⟨hv', covInv_step run[n] hcov hcell,
       fun entry hmem => segment_next hv' hseg hdevw entry hmem⟩
 

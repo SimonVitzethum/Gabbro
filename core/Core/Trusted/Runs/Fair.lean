@@ -36,13 +36,21 @@ def Enabled (code : Code) (decl : Decl) (hw : Hw) (u : CSys) (c : Ctx) : Prop :=
 def ActsAt (label : Nat → Option CEv) (n : Nat) (c : Ctx) : Prop :=
   ∃ r v d cell w rd, label n = some (.act c r v d cell w rd)
 
-/-- Hardware and host are fair on the run: every context that is enabled at infinitely many steps acts at
-    infinitely many steps, and on hardware without coherent DMA a queued device write that stays
+/-- Where the hardware delivers the raised lines (row 54), no interrupt controller of the run is taken over by its bus
+    side. Only fair runs promise it, so only progress and shares rest on it: in every other leg a controller may be
+    compromised like any device. -/
+def LinesKept (decl : Decl) (hw : Hw) (label : Nat → Option CEv) : Prop :=
+  hw.lineDelivered = true → ∀ n c shp, decl.delivers c = true → label n ≠ some (.env (.preempt (busSide c) c shp))
+
+/-- Hardware and host are fair on the run: every context fairness owes steps (`Hw.fairTo`) that is enabled at infinitely
+    many steps acts at infinitely many steps, and on hardware without coherent DMA a queued device write that stays
     queued at its word from some step on is drained at some later step (the drain is a hardware act,
     like the crash, and fairness owes it beside the contexts: without it a program waiting on
     drained device data could wait for ever on a fair run). -/
 def FairRun (code : Code) (decl : Decl) (hw : Hw) (state : Nat → CSys) (label : Nat → Option CEv) : Prop :=
-  (∀ c, (∀ n, ∃ m, n ≤ m ∧ Enabled code decl hw (state m) c) → ∀ n, ∃ m, n ≤ m ∧ ActsAt label m c) ∧
+  LinesKept decl hw label ∧
+  (∀ c, hw.fairTo decl.delivers c = true → (∀ n, ∃ m, n ≤ m ∧ Enabled code decl hw (state m) c) →
+    ∀ n, ∃ m, n ≤ m ∧ ActsAt label m c) ∧
   ∀ l n, hw.dmaCoherent = false →
     (∀ m, n ≤ m → ∃ c via ev, (c, via, ev) ∈ (state m).ref.devPending ∧ ev.loc = l) →
     ∃ m, n ≤ m ∧ (label m = some (.env (.drainDev l)) ∨
@@ -63,7 +71,7 @@ inductive Waiting (code : Code) (device : Ctx → Bool) (u : CSys) : Ctx → Pro
   | join {c : Ctx} {r : Reg} : u.ref.ended c = false → code.instr (u.ctl c).pc = some (.join r) →
       u.ref.started ((u.ctl c).reg r) = true → u.ref.ended ((u.ctl c).reg r) = false →
       Waiting code device u ((u.ctl c).reg r) → Waiting code device u c
-  | poll {c d : Ctx} {r k off : Reg} {order : Order} {ty width : Nat} {cap : Cap} :
+  | poll {c d : Ctx} {r k off : Reg} {order : Order} {ty : Nat} {width : Width} {cap : Cap} :
       u.ref.ended c = false → code.instr (u.ctl c).pc = some (.load r k off order ty width) → d ≠ c → device d = true →
       (u.ctl c).cap k ∈ u.ref.held c →
       cap ∈ u.ref.held d → cap.write = true → cap.loc = ((u.ctl c).cap k).loc →
@@ -72,7 +80,7 @@ inductive Waiting (code : Code) (device : Ctx → Bool) (u : CSys) : Ctx → Pro
         ((u.ctl c).cap k).loc + (u.ctl c).reg off < cap.loc + cell.size) →
       u.ref.started d = true → Waiting code device u d →
       Waiting code device u c
-  | pollAsked {c d : Ctx} {r k off : Reg} {order : Order} {ty width : Nat} {tm tq : Reg} {cap : Cap} :
+  | pollAsked {c d : Ctx} {r k off : Reg} {order : Order} {ty : Nat} {width : Width} {tm tq : Reg} {cap : Cap} :
       u.ref.ended c = false → code.instr (u.ctl c).pc = some (.load r k off order ty width) → d ≠ c → device d = true →
       (u.ctl c).cap k ∈ u.ref.held c →
       cap ∈ u.ref.held d → cap.write = true → cap.loc = ((u.ctl c).cap k).loc →
@@ -120,11 +128,13 @@ def AdvancesAt (code : Code) (device outside : Ctx → Bool) (state : Nat → CS
     st.givesFresh (state n).ref) ∨
     Waiting code device (state n) c
 
-/-- Hardware and host are fair with bound `k` on the run: a context that is enabled at every step of a stretch
-    of `k` steps acts within it. -/
+/-- Hardware and host are fair with bound `k` on the run: a context it owes steps that is enabled at every step of a
+    stretch of `k` steps acts within it. -/
 def BoundedFairRun (code : Code) (decl : Decl) (hw : Hw) (k : Nat) (state : Nat → CSys)
     (label : Nat → Option CEv) : Prop :=
-  0 < k → ∀ n c, (∀ m, n ≤ m → m < n + k → Enabled code decl hw (state m) c) → ∃ m, n ≤ m ∧ m < n + k ∧ ActsAt label m c
+  LinesKept decl hw label ∧
+  (0 < k → ∀ n c, hw.fairTo decl.delivers c = true →
+    (∀ m, n ≤ m → m < n + k → Enabled code decl hw (state m) c) → ∃ m, n ≤ m ∧ m < n + k ∧ ActsAt label m c)
 
 /-- Availability of the declared shares, as B's `SharesKeptB` and S's `SharesKept`: a started, unended
     context with share `n > 0` waits or goes on within `n` steps, and on `k`-fair runs with finitely many

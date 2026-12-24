@@ -62,34 +62,39 @@ theorem undWritesIn_last {evs : List Ev} {e : Ev} {l : Loc} :
   rw [get_snoc_eq]
   cases e <;> rfl
 
-theorem vis_keep {s s' : State} {evs : List Ev} {e : Ev} (hv : VisInv s evs) (hcov : CovInv evs) {l : Loc}
+theorem vis_keep {s s' : State} {evs : List Ev} {e : Ev} {p : Bytes} (hv : VisInv s evs)
+    (hcov : CovInv evs) {l : Loc}
     (hw : s'.word l = s.word l) (hd : s'.durable l = s.durable l)
     (hu : updatesIn (evs ++ [e]) l evs.length = false ∨ keepsIn s.durRegion (evs ++ [e]) evs.length = true)
     (hdrain : drainedAt (evs ++ [e]) l evs.length = false)
     (hp : persistsIn (evs ++ [e]) l (some e) = false)
     (hc : isCrash (some e) = false) :
-    s'.word l = valueIn l (evs ++ [e]) (visibleUpdate s.durRegion (evs ++ [e]) l) ∧
-      s'.durable l = valueIn l (evs ++ [e]) (durableUpdate s.durRegion (evs ++ [e]) l) := by
+    Shown s' s.durRegion (evs ++ [e]) l p := by
+  unfold Shown
   obtain ⟨h1, h2⟩ := snoc_neutral hcov hu hdrain hp hc
   rw [h1, h2, hw, hd, valueIn_snoc (fun u h => visibleUpdate_lt h), valueIn_snoc (fun u h => durableUpdate_lt h)]
-  exact ⟨hv.word l, hv.durable l⟩
+  exact hv.parts l p
 
-theorem vis_zero {s' : State} {evs : List Ev} {e : Ev} {l : Loc} {dur : Option (Nat × Nat)}
+theorem vis_zero {s' : State} {evs : List Ev} {e : Ev} {l : Loc} {dur : Option (Nat × Nat)} {p : Bytes}
+    (hm : meetsIn p (some e) = true)
     (hw : s'.word l = 0) (hd : s'.durable l = 0)
     (hu : updatesIn (evs ++ [e]) l evs.length = true) (hz : zeroesIn (evs ++ [e]) l evs.length = true)
     (hval : valueIn l (evs ++ [e]) (some evs.length) = 0) (hk : keepsIn dur (evs ++ [e]) evs.length = false) :
-    s'.word l = valueIn l (evs ++ [e]) (visibleUpdate dur (evs ++ [e]) l) ∧
-      s'.durable l = valueIn l (evs ++ [e]) (durableUpdate dur (evs ++ [e]) l) := by
-  rw [snoc_update_visible (by rw [hu, Bool.true_or]) hk, snoc_zero_durable hu hk (by unfold setsIn; rw [hz]; rfl), hw, hd, hval]
+    Shown s' dur (evs ++ [e]) l p := by
+  unfold Shown
+  rw [snoc_update_visible (by rw [hu, Bool.true_or]) hk hm,
+    snoc_zero_durable hu hk (by unfold setsIn; rw [hz]; rfl) hm, hw, hd, hval]
   exact ⟨rfl, rfl⟩
 
-theorem vis_fresh {s' : State} {evs : List Ev} {e : Ev} {l : Loc} {dur : Option (Nat × Nat)} {v : Nat}
+theorem vis_fresh {s' : State} {evs : List Ev} {e : Ev} {l : Loc} {dur : Option (Nat × Nat)} {v : Nat} {p : Bytes}
+    (hm : meetsIn p (some e) = true)
     (hw : s'.word l = v) (hd : s'.durable l = v)
     (hu : updatesIn (evs ++ [e]) l evs.length = true) (hz : zeroesIn (evs ++ [e]) l evs.length = true)
     (hval : valueIn l (evs ++ [e]) (some evs.length) = v) (hk : keepsIn dur (evs ++ [e]) evs.length = false) :
-    s'.word l = valueIn l (evs ++ [e]) (visibleUpdate dur (evs ++ [e]) l) ∧
-      s'.durable l = valueIn l (evs ++ [e]) (durableUpdate dur (evs ++ [e]) l) := by
-  rw [snoc_update_visible (by rw [hu, Bool.true_or]) hk, snoc_zero_durable hu hk (by unfold setsIn; rw [hz]; rfl), hw, hd, hval]
+    Shown s' dur (evs ++ [e]) l p := by
+  unfold Shown
+  rw [snoc_update_visible (by rw [hu, Bool.true_or]) hk hm,
+    snoc_zero_durable hu hk (by unfold setsIn; rw [hz]; rfl) hm, hw, hd, hval]
   exact ⟨rfl, rfl⟩
 
 theorem coversIn_cap {evs : List Ev} {s : State} {via : Cap}
@@ -304,37 +309,45 @@ theorem keepsIn_allocFresh {s : State} {evs : List Ev}
     rw [get_snoc_eq, lastKeyAt_snoc (Nat.le_refl _), ← hl b]
     exact keeps_eq_key hd c base size label kind exec
 
-/-- The access case of `visInv_point`: a writing access moves the word to the written value, a
-    non-writing or other-word access leaves both contents following the updates. -/
+/-- The access case of `visInv_point`: a writing access moves the bytes it meets to the written value, any other
+    access leaves both contents following the updates. -/
 theorem visInv_access {s : State} {evs : List Ev} {c : Ctx} {via : Cap} {ev : Event}
-    {a : Option Msg} {d : Nat} (hv : VisInv s evs) (hcov : CovInv evs) (l : Loc) :
-    (Step.apply s (.access c via ev a d)).word l =
-        valueIn l (evs ++ [readStep s evs (.access c via ev a d)])
-          (visibleUpdate s.durRegion (evs ++ [readStep s evs (.access c via ev a d)]) l) ∧
-      (Step.apply s (.access c via ev a d)).durable l =
-        valueIn l (evs ++ [readStep s evs (.access c via ev a d)])
-          (durableUpdate s.durRegion (evs ++ [readStep s evs (.access c via ev a d)]) l) := by
+    {a : Option Msg} {d : Nat} {p : Bytes} (hv : VisInv s evs) (hcov : CovInv evs)
+    (hpart : ev.part.Ok ∧ (ev.kind.writes = true → ev.part.set ev.value (ev.part.get (s.word ev.loc)) = s.word ev.loc))
+    (l : Loc) :
+    Shown (Step.apply s (.access c via ev a d)) s.durRegion (evs ++ [readStep s evs (.access c via ev a d)]) l p := by
   by_cases hw : ev.kind.writes = true ∧ ev.loc = l
-  · have hu : updatesIn (evs ++ [readStep s evs (.access c via ev a d)]) l
-        evs.length = true := by
-      rw [updatesIn_last]
-      show (ev.kind.writes && decide (ev.loc = l)) = true
-      rw [hw.1, decide_eq_true hw.2]
-      rfl
-    have hu2 : (updatesIn (evs ++ [readStep s evs (.access c via ev a d)]) l
-        evs.length ||
-        drainedAt (evs ++ [readStep s evs (.access c via ev a d)]) l evs.length) = true :=
-      (by rw [hu, Bool.true_or])
-    rw [snoc_update_visible hu2 (keepsIn_last_of rfl), snoc_write_durable hcov (by simp only [setsIn, zeroesIn_last, faultsIn_last, undWritesIn_last, readStep, Bool.false_or]) rfl]
-    refine ⟨?_, ?_⟩
-    · show (if ev.kind.writes = true then upd s.word ev.loc ev.value else s.word) l = _
+  · have hword : (Step.apply s (.access c via ev a d)).word l = ev.value := by
+      show (if ev.kind.writes = true then upd s.word ev.loc ev.value else s.word) l = _
       rw [if_pos hw.1]
-      simp only [valueIn, get_snoc_eq]
       show (if l = ev.loc then ev.value else s.word l) = ev.value
       rw [if_pos hw.2.symm]
-    · show s.durable l = _
-      rw [valueIn_snoc (fun u h => durableUpdate_lt h)]
-      exact hv.durable l
+    cases hm : ev.part.meets p with
+    | false =>
+      obtain ⟨h1, h2⟩ := snoc_other_part (dur := s.durRegion) (p := p) (l := l)
+        (e := readStep s evs (.access c via ev a d)) hcov hm rfl rfl
+      unfold Shown
+      rw [h1, h2, hword, valueIn_snoc (fun u h => visibleUpdate_lt h), valueIn_snoc (fun u h => durableUpdate_lt h)]
+      obtain ⟨h3, h4⟩ := hv.parts l p
+      refine ⟨?_, h4⟩
+      rw [← h3, ← hw.2, ← hpart.2 hw.1, Bytes.keep_set_apart hpart.1 hm]
+    | true =>
+      have hu : updatesIn (evs ++ [readStep s evs (.access c via ev a d)]) l
+          evs.length = true := by
+        rw [updatesIn_last]
+        show (ev.kind.writes && decide (ev.loc = l)) = true
+        rw [hw.1, decide_eq_true hw.2]
+        rfl
+      have hu2 : (updatesIn (evs ++ [readStep s evs (.access c via ev a d)]) l
+          evs.length ||
+          drainedAt (evs ++ [readStep s evs (.access c via ev a d)]) l evs.length) = true :=
+        (by rw [hu, Bool.true_or])
+      unfold Shown
+      rw [snoc_update_visible hu2 (keepsIn_last_of rfl) hm,
+        snoc_write_durable hcov (by simp only [setsIn, zeroesIn_last, faultsIn_last, undWritesIn_last, readStep,
+          Bool.false_or]) rfl, hword, valueIn_snoc (fun u h => durableUpdate_lt h)]
+      refine ⟨?_, (hv.parts l p).2⟩
+      simp only [valueIn, get_snoc_eq, readStep]
   · refine vis_keep hv hcov ?_ ?_ (Or.inl ?_) (by unfold drainedAt; rw [get_snoc_eq]; rfl) rfl rfl
     · show (if ev.kind.writes = true then upd s.word ev.loc ev.value else s.word) l = s.word l
       split

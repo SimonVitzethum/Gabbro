@@ -1,11 +1,13 @@
 module
 
+public import Core.Trusted.Proofs.Memory.Order.LoneA
 public import Core.Trusted.Proofs.Ref.Independent.Runs2
 
 /-
   The revoke-edge refuters split out of `Runs2`: an outside access through a shared handle
   followed by a free races, while the same access followed by a revoke is ordered; a spawned
-  program context's access before a revoke is not ordered by the revoke edge.
+  program context's access before a revoke is not ordered by the revoke edge. And the refuter of
+  reach.
 -/
 
 @[expose] public section
@@ -74,7 +76,7 @@ theorem runSpawnAccessRevoke_not_sync : ¬ stepSync runSpawnAccessRevoke 3 4 := 
     ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, hnospawn, _⟩ | ⟨_, _, _, _, _, _, h1, _, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, _, h1, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, h1, _, _, _, _, _, _⟩ |
       ⟨_, _, _, _, h1, _, -, -, -, -⟩ | ⟨_, _, _, _, h1, _, _⟩ | ⟨_, _, _, _, _, h1, _, _⟩ |
-      ⟨_, _, _, _, _, _, h1, _⟩ | ⟨_, _, _, _, _, h1, _⟩
+      ⟨_, _, _, _, _, _, h1, _⟩ | ⟨_, _, _, _, _, h1, _⟩ | h
   · rw [hi3] at h1; cases h1
   · rw [hi3] at h1; cases h1
   · rw [hi3] at h1; cases h1
@@ -95,6 +97,7 @@ theorem runSpawnAccessRevoke_not_sync : ¬ stepSync runSpawnAccessRevoke 3 4 := 
   · rw [hi3] at h1; cases h1
   · rw [hi3] at h1; cases h1
   · rw [hi3] at h1; cases h1
+  · exact noDeviceSync rfl h
 
 /-- The spawned access and the revoke are unordered. -/
 theorem runSpawnAccessRevoke_unordered : ¬ StepHb runSpawnAccessRevoke 3 4 := by
@@ -108,5 +111,52 @@ theorem runSpawnAccessRevoke_race :
     StepRace (State.empty fun _ => 0) runSpawnAccessRevoke 3 4 :=
   Or.inr (Or.inl ⟨capAt 1, capAt 1, rfl, rfl, rfl, rfl, by omega,
     runSpawnAccessRevoke_unordered⟩)
+
+/-- A send outside an empty reach breaks only reach. -/
+theorem indep_reach : IndependentLeg 21 := by
+  refine ⟨reachDecl, unitPageHw, fun _ => 0, runProtocol, ?_, fun i hi hne => ?_⟩
+  · intro h
+    have h1 := (h 0 _ rfl).2 _ rfl
+    cases h1
+  · have hctx : ∀ r ∈ runProtocol, r.ctx = 0 := oneCtx_of_all rfl
+    rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
+    all_goals first | exact absurd rfl hne | omega | skip
+    all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
+    all_goals first
+      | exact raceFree_of_oneCtx hctx (noDrain_of_all rfl) (noDrainTo_of_all rfl)
+      | exact budgetsMet_none
+      | exact boundsMet_of_none (fun _ => rfl) (fun _ => rfl)
+      | exact crashImages_of_noCrash (noCrash_of_all rfl)
+      | exact protocolsKept_none
+      | skip
+    all_goals (try (refine CryptoHygienic.mk_of_allSteps ?_ ?_))
+    all_goals (try refine leakFree_of_all ?_)
+    all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
+    all_goals (try (intro i c key dest hi; rcases i with _|_|_|_|_|_|_|_|_|_|_|_|i <;> cases hi))
+    all_goals first
+      | exact True.intro
+      | rfl
+      | (intro _ h; cases h; done)
+      | (intro h; cases h; done)
+      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl (by omega)
+      | exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
+      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩⟩
+      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩,
+          by show (1 : Nat) < 2 ^ 64; omega, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ =>
+          rfl, rfl,
+          fun _ => rfl, Nat.le_refl 1, ⟨fun _ _ _ hm => (by cases hm), Bytes.ok_whole⟩⟩
+      | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
+      | (intro cell h; cases h; intro hk; cases hk; done)
+      | (refine ⟨fun _ _ h => ?_, rfl, fun _ h => ?_⟩ <;> cases h <;> done)
+      | exact fun _ => rfl
+      | exact Or.inr rfl
+      | exact Or.inl rfl
+      | exact releasesDeclared_of_quiet rfl
+      | exact ⟨fun _ => rfl, fun _ h => by cases h⟩
+      | exact ⟨fun _ _ => rfl, fun _ h => by cases h⟩
+      | exact faithfulAt_access_read rfl rfl rfl rfl rfl
+      | exact faithfulAt_access_write rfl rfl rfl rfl
+      | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
+      | exact List.Mem.head _
 
 end Gabbro.Core.Ref

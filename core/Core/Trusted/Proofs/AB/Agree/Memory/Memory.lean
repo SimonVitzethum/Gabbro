@@ -31,7 +31,8 @@ theorem hb_target {dom : Ctx → Domain} {run : Run} {i j : Nat} (h : Hb (readX 
       ⟨_, ⟨_, _, _, _, _, hj, _⟩ | ⟨_, _, _, _, _, _, hj⟩⟩ | ⟨_, _, _, _, _, _, _, _, hj, _, _, _, _⟩ |
       ⟨_, _, _, _, _, _, hj, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, hj, _, _, _, _, _, _⟩ |
       ⟨_, _, _, _, _, _, _, _, hj, _, _, _, _, _⟩ | ⟨_, _, _, hp, hj⟩ | ⟨_, _, _, _, hj, _, _⟩ |
-      ⟨_, _, _, _, _, _, _, hj, _, _⟩
+      ⟨_, _, _, _, _, _, _, hj, _, _⟩ |
+      ⟨_, _, _, _, _, _, _, _, _, _, _, hj, _, _, _, _, _, _, _, ⟨rfl, _⟩ | ⟨_, hj'⟩⟩
     · exact Option.isSome_iff_exists.mpr ⟨_, hj⟩
     · rcases hh with ⟨_, _, _, _, _, hj, _⟩ | ⟨_, _, _, _, _, _, _, hj, _⟩ | ⟨_, hj⟩ |
         ⟨_, _, _, _, _, _, hj, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hj, _⟩ |
@@ -52,6 +53,8 @@ theorem hb_target {dom : Ctx → Domain} {run : Run} {i j : Nat} (h : Hb (readX 
     · exact Option.isSome_iff_exists.mpr ⟨_, hj⟩
     · exact Option.isSome_iff_exists.mpr ⟨_, hj⟩
     · exact Option.isSome_iff_exists.mpr ⟨_, hj⟩
+    · exact Option.isSome_iff_exists.mpr ⟨_, hj⟩
+    · exact Option.isSome_iff_exists.mpr ⟨_, hj'⟩
   | trans _ _ _ ih => exact ih
 
 theorem lt_of_hb {dom : Ctx → Domain} {run : Run} {i j : Nat} (h : Hb (readX dom dR ua run) i j) : j < run.length := by

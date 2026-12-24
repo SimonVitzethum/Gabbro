@@ -131,8 +131,8 @@ inductive Device where
 
 /-- The constants a device's hardware row fixes: question numbers (`qbase`, `stride`), its interrupt line (`bit`, the
     word of the line cell it raises), the domain it starts contexts in, the purpose of its key, the point it marks, the
-    size it walks, the width of its texture, the two domains of the monitor, the period of its watchdog and the digest
-    its microcode must hash to. -/
+    size it walks, the width of its texture, the two domains of the monitor, the period of its watchdog, the digest
+    its microcode must hash to, and whether its interrupts keep the order of its writes (row `messageOrdered`). -/
 structure DeviceParams where
   qbase : Nat := 0
   stride : Nat := 1
@@ -146,6 +146,7 @@ structure DeviceParams where
   secureDom : Nat := 1
   period : Nat := 1
   digest : Nat := 0
+  ordered : Bool := false
 
 /-- The program of a device under the constants of its row. -/
 def Device.program (p : DeviceParams) : Device → List Instr
@@ -156,13 +157,13 @@ def Device.program (p : DeviceParams) : Device → List Instr
   | .iommu => translationProgram p.size p.width
   | .mmu => translationProgram p.size p.width
   | .interruptController => interruptControllerProgram p.size
-  | .timer => timerProgram p.bit
+  | .timer => timerProgram p.bit p.ordered
   | .power => powerProgram p.dom
   | .rng => rngProgram p.qbase p.stride
   | .tpm => tpmProgram p.purpose
   | .persistence => persistenceProgram
-  | .perfCounter => perfCounterProgram p.bit
-  | .watch => watchProgram p.bit
+  | .perfCounter => perfCounterProgram p.bit p.ordered
+  | .watch => watchProgram p.bit p.ordered
   | .eccScrubber => eccScrubberProgram p.size
   | .timingFlush => timingFlushProgram p.point
   | .microcode => microcodeProgram p.digest
@@ -190,31 +191,36 @@ def Device.program (p : DeviceParams) : Device → List Instr
   | .smmu => translationProgram p.size p.width
   | .gic => interruptControllerProgram p.size
   | .gicIts => interruptControllerProgram p.size
-  | .armTimer => timerProgram p.bit
+  | .armTimer => timerProgram p.bit p.ordered
   | .psci => powerProgram p.dom
   | .scmi => powerProgram p.dom
   | .rme => monitorProgram p.normalDom p.secureDom
   | .mpam => timingFlushProgram p.point
-  | .armPmu => perfCounterProgram p.bit
-  | .coresight => watchProgram p.bit
+  | .armPmu => perfCounterProgram p.bit p.ordered
+  | .coresight => watchProgram p.bit p.ordered
   | .riscvIommu => translationProgram p.size p.width
   | .plic => interruptControllerProgram p.size
   | .aplic => interruptControllerProgram p.size
   | .imsic => interruptControllerProgram p.size
-  | .aclint => timerProgram p.bit
+  | .aclint => timerProgram p.bit p.ordered
   | .sbi => powerProgram p.dom
   | .pmp => translationProgram p.size p.width
   | .worldGuard => monitorProgram p.normalDom p.secureDom
   | .zkr => rngProgram p.qbase p.stride
-  | .riscvHpm => perfCounterProgram p.bit
+  | .riscvHpm => perfCounterProgram p.bit p.ordered
   | .vtd => translationProgram p.size p.width
   | .amdIommu => translationProgram p.size p.width
   | .ioapic => interruptControllerProgram p.size
   | .lapic => interruptControllerProgram p.size
-  | .hpet => timerProgram p.bit
+  | .hpet => timerProgram p.bit p.ordered
   | .acpiPm => powerProgram p.dom
   | .rdrand => rngProgram p.qbase p.stride
   | .tdx => monitorProgram p.normalDom p.secureDom
+
+/-- The device delivers the lines others raise: an interrupt controller. -/
+def Device.delivers : Device → Bool
+  | .interruptController | .gic | .gicIts | .plic | .aplic | .imsic | .ioapic | .lapic => true
+  | _ => false
 
 /-- The constants of a device row with every misconfiguration of a standard device corrected: a stride of zero (every
     request would reuse one question and take a stale answer) becomes one; a size (a controller with no line, a scrubber

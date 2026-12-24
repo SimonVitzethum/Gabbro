@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.Memory.Order.Forward
 public import Core.Trusted.Proofs.Goal.DmaSatisfiable
 
 @[expose] public section
@@ -44,7 +45,7 @@ theorem dmaEraseDevEx_hb {a b : Nat} (h : Hb dmaEraseDevEx a b) : False := by
       ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
       ⟨_, _, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
       ⟨_, _, _, hp, hj⟩ | ⟨hh, ee, vv, _, hdrainEq, _⟩ |
-      ⟨_, _, _, _, _, _, _, hj, _, _⟩
+      ⟨_, _, _, _, _, _, _, hj, _, _⟩ | hth
     ·       rcases dmaEraseDevEx_cases hi with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
         rcases dmaEraseDevEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
         cases hi <;> cases hj
@@ -78,6 +79,8 @@ theorem dmaEraseDevEx_hb {a b : Nat} (h : Hb dmaEraseDevEx a b) : False := by
         cases hp.1 <;> cases hj
     · rcases dmaEraseDevEx_cases hdrainEq with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> cases hdrainEq
     · rcases dmaEraseDevEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> cases hj
+    · refine (noThrough (fun k e hk => ?_) _ _ hth).elim
+      rcases dmaEraseDevEx_cases hk with ⟨-, rfl⟩ | ⟨-, rfl⟩ <;> rfl
   | trans _ _ ih1 _ => exact False.elim ih1
 
 /-- `dmaEraseDevEx` with program order from the device write to the erasure. -/
@@ -157,7 +160,7 @@ theorem dmaDrainEraseEx_hb {a b : Nat} (h : Hb dmaDrainEraseEx a b) : a = 1 ∧ 
       ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
       ⟨_, _, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
       ⟨_, _, _, hp, hj⟩ | ⟨hh, ee, vv, _, hdrainEq, _⟩ |
-      ⟨_, _, _, _, _, _, _, hj, _, _⟩
+      ⟨_, _, _, _, _, _, _, hj, _, _⟩ | hth
     ·       rcases dmaDrainEraseEx_cases hi with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
         rcases dmaDrainEraseEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
         cases hi <;> cases hj <;> omega
@@ -191,6 +194,8 @@ theorem dmaDrainEraseEx_hb {a b : Nat} (h : Hb dmaDrainEraseEx a b) : a = 1 ∧ 
         cases hp.1 <;> cases hj <;> omega
     · rcases dmaDrainEraseEx_cases hdrainEq with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> cases hdrainEq
     · rcases dmaDrainEraseEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> cases hj
+    · refine (noThrough (fun k e hk => ?_) _ _ hth).elim
+      rcases dmaDrainEraseEx_cases hk with ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩ <;> rfl
   | trans _ _ ih1 ih2 =>
     obtain ⟨rfl, rfl⟩ := ih1
     obtain ⟨h1, -⟩ := ih2

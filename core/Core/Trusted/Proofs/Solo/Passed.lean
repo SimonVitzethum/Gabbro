@@ -66,7 +66,7 @@ theorem Meet.told_next (M : Meet x n s) (hd : ¬ x.Down n) (hr : ∀ m, x.event 
 
 /-- A store of the program context. -/
 theorem Meet.store (M : Meet x n s) {h : Handle} {l v lb d : Nat}
-    (he : x.event n = some (.access h ⟨0, .write, l, .na, v, none, 1, 0, lb⟩ none d))
+    (he : x.event n = some (.access h ⟨0, .write, l, .na, v, none, 1, 0, lb, {}, none⟩ none d))
     (e1 : s'.started 0 = s.started 0) (e2 : s'.durRegion = s.durRegion) (e3 : s'.dom = s.dom)
     (e4 : s'.startDom = s.startDom) (e5 : s'.shapeLab = s.shapeLab) (e6 : s'.freshFree = []) (e7 : s'.cells = s.cells)
     (e8 : s'.word = upd s.word l v) (e9 : s'.received = s.received) (e10 : s'.askedBy = s.askedBy) :
@@ -226,10 +226,10 @@ theorem Execution.Newest.exists (x : Execution) {a l : Nat} : ∀ {N : Nat}, a <
 /-- What a load of the program context returns is the word of A. -/
 theorem Meet.reads (S : Solo x hw) (ht : x.Tidy n) (M : Meet x n s) {a b m g : Nat} {h : Handle} {e : Event} {d : Nat}
     (hm : x.Mine a b m g) (ha : x.Alive a b g n) (h1 : b ≤ e.loc) (h2 : e.loc < b + m)
-    (hj : x.event n = some (.access h e none d)) (hk : e.kind = .read) (hc : e.ctx = 0)
+    (hj : x.event n = some (.access h e none d)) (hk : e.kind = .read) (hp : e.part = {}) (hc : e.ctx = 0)
     (hv : ReadValue x e.loc e.rf e.value) (hr : ∀ i, e.rf = some i → i < n) : e.value = s.word e.loc := by
   obtain ⟨w, v, hn⟩ := Execution.Newest.exists x (l := e.loc) ha.lt
-  rw [(S.reads ht hm ha h1 h2 hn hj hk hc rfl hv hr).1, M.word a b m g hm ha _ h1 h2 w v hn]
+  rw [(S.reads ht hm ha h1 h2 hn hj hk hp hc rfl hv hr).1, M.word a b m g hm ha _ h1 h2 w v hn]
 
 /-- The start. -/
 theorem Meet.empty (x : Execution) : Meet x 0 (State.empty x.domain0 none) where

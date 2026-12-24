@@ -71,7 +71,8 @@ theorem Dutiful.spatial : Spatial x := by
   obtain ⟨_, _, _, _, hc⟩ := S.cell (h2.imp And.right And.right)
   have hb := (S.rt.disjoint.1 _ _ _ _ _ _ _ _ hc).2
   exact ⟨h1, Nat.lt_of_lt_of_le h5 hb, n, m, _, _, _, _, hc, h4, h5, S.wf.hbForward _ _ h3, hb,
-    fun _ h => by rw [(S.plain hc).2] at h; cases h⟩
+    fun _ h => (by rcases (S.plain hc).2 with h' | h' <;> cases h'.symm.trans h),
+        by rw [(S.whole he).1]; exact Bytes.ok_whole⟩
 
 theorem Dutiful.once {f g b n : Nat} (hf : x.Frees f b n) (hg : x.Frees g b n) : f = g := by
   have key : ∀ {f g : Nat}, x.Frees f b n → x.Frees g b n → ¬ f < g := fun {f g} hf hg hlt => by
@@ -90,7 +91,7 @@ theorem Dutiful.temporal : Temporal x := by
 
 theorem Dutiful.raceFree : RaceFree x := by
   have S := D.solo
-  refine ⟨fun i j h1 e1 a1 d1 h2 e2 a2 d2 he he' hc hl _ ho => ?_, fun _ _ _ _ _ _ _ _ _ _ _ h => False.elim (S.usual
+  refine ⟨fun i j h1 e1 a1 d1 h2 e2 a2 d2 he he' hc hl _ _ ho => ?_, fun _ _ _ _ _ _ _ _ _ _ _ h => False.elim (S.usual
     h),
     fun _ _ _ _ _ _ _ _ _ _ h => False.elim (S.usual h), fun _ _ _ _ _ _ _ _ _ _ _ h => False.elim (S.usual h),
     fun _ _ _ _ _ _ _ _ _ _ h => False.elim (S.usual h)⟩
@@ -111,9 +112,10 @@ theorem Dutiful.raceFree : RaceFree x := by
       (Nat.lt_of_le_of_lt h7' h8)
   · exact (D.cross he' he (up he').1 (up he).1 ((up he').2 _ _) h3' h6' h4' h5' h3 h4 h5 (Nat.lt_of_le_of_lt h7' h8)
       (Nat.lt_of_le_of_lt h7 h8')).symm
-  · rcases ho with ho | ho
+  · rcases ho with ho | ho | ⟨ho, -⟩
     · rw [soft he h0] at ho; cases ho
     · rw [soft he' h0'] at ho; cases ho
+    · exact absurd ((S.whole he).1.trans (S.whole he').1.symm) ho
 
 theorem Dutiful.current : Current x := by
   have S := D.solo
@@ -208,7 +210,8 @@ theorem Dutiful.erased {outside : Ctx → Bool} : Erasure x outside := by
 
 theorem Dutiful.hygiene : CryptoHygiene x := by
   have S := D.solo
-  exact ⟨fun _ _ _ _ _ _ _ _ _ _ _ hc => (by cases (S.plain hc).2), fun _ _ _ _ _ _ _ _ he => False.elim (S.usual he),
+  exact ⟨fun _ _ _ _ _ _ _ _ _ _ _ hc => (by rcases (S.plain hc).2 with h | h <;> cases h), fun _ _ _ _ _ _ _ _ he =>
+      False.elim (S.usual he),
     fun _ _ _ _ he => False.elim (S.usual he), fun _ _ _ _ _ _ _ _ he => False.elim (S.usual he),
     fun _ _ _ _ _ _ _ _ _ he => False.elim (S.usual he), fun _ _ _ _ _ _ _ _ _ _ _ _ he => False.elim (S.usual he),
     ⟨fun _ _ _ _ _ _ _ he => False.elim (S.usual he), fun _ he => False.elim (S.usual he)⟩,

@@ -63,7 +63,7 @@ theorem Execution.Mine.up {a b m g : Nat} (h : x.Mine a b m g) : ¬ x.Down a := 
   rintro (h' | h') <;> cases h.symm.trans h'
 
 theorem Execution.Theirs.up {a b m g : Nat} (h : x.Theirs hw a b m g) : ¬ x.Down a := by
-  obtain ⟨_, _, -, h, -⟩ := h
+  obtain ⟨_, _, _, -, -, h, -⟩ := h
   rintro (h' | h') <;> cases h.symm.trans h'
 
 theorem Execution.Mine.freed_after {a b m g : Nat} (h : x.Mine a b m g) : ∀ {f}, x.event f = x.event a →
@@ -77,10 +77,16 @@ variable (S : Solo x hw)
 include S
 
 /-- The data every cell shares. -/
-theorem Solo.plain {a b n g o l pu : Nat} {k : CellKind} (h : x.Created a b n g o l k pu) : l = 0 ∧ k = .data := by
+theorem Solo.plain {a b n g o l pu : Nat} {k : CellKind} (h : x.Created a b n g o l k pu) :
+    l = 0 ∧ (k = .data ∨ k = .device) := by
   rcases h with ⟨c, d, ly, sh, h⟩ | ⟨c, d, ly, sh, w, h⟩
-  · rcases S.ev _ _ h with h' | h' | h' <;> cases h' <;> exact ⟨rfl, rfl⟩
+  · rcases S.ev _ _ h with h' | h' | h' <;> cases h' <;> first | exact ⟨rfl, .inl rfl⟩ | exact ⟨rfl, ‹_ ∨ _›⟩
   · rcases S.ev _ _ h with h' | h' | h' <;> cases h'
+
+/-- Every access is one of a whole word. -/
+theorem Solo.whole {i d : Nat} {h : Handle} {e : Event} {a : Option Nat} (he : x.event i = some (.access h e a d)) :
+    e.part = {} ∧ e.base = none := by
+  rcases S.ev _ _ he with h' | h' | h' <;> cases h' <;> first | exact ⟨rfl, rfl⟩ | exact ⟨‹_›, ‹_›⟩
 
 theorem Solo.ends {f b g : Nat} : x.Ends f b g ↔ x.Frees f b g := by
   constructor
@@ -96,7 +102,7 @@ theorem Solo.ends {f b g : Nat} : x.Ends f b g ↔ x.Frees f b g := by
 /-- Both kinds of cells as creations. -/
 theorem Solo.cell {a b m g : Nat} (h : x.Mine a b m g ∨ x.Theirs hw a b m g) : ∃ o l k pu,
     x.Created a b m g o l k pu := by
-  rcases h with h | ⟨_, _, -, h, -⟩
+  rcases h with h | ⟨_, _, _, -, -, h, -⟩
   · obtain ⟨o, h⟩ := h.created S
     exact ⟨_, _, _, _, h⟩
   · exact ⟨_, _, _, _, .inl ⟨_, _, _, _, h⟩⟩

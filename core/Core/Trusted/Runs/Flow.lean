@@ -163,8 +163,8 @@ def Shadow.step (sh0 : Shadow α) (pc : Nat) (ins : Instr) (join : Option Nat) (
   let sh0 := sh0.at pc
   let as0 := sh0.inAns ins msgAns
   let sh := match ins, words with
-    | .store .., a :: _ => { sh0 with memAns := fun x => if x = a then as0 else sh0.memAns x }
-    | .swap .., a :: _ => { sh0 with memAns := fun x => if x = a then as0 else sh0.memAns x }
+    | .store _ _ _ _ _ w _, a :: _ | .swap _ _ _ _ _ _ w, a :: _ => { sh0 with memAns := fun x =>
+        if x = a then (if w.part = none then as0 else as0 ++ sh0.memAns x) else sh0.memAns x }
     | _, _ => sh0
   let lb := sh.inLab ins
   let as := match ins with
@@ -338,10 +338,10 @@ noncomputable def shadowOf (code : Code) (u₀ : CSys) (tr : List (Option CEv ×
               if (preState u₀ tr k).ref.keeps c base sz label (kindOf kind) exec = false then
                 sh.clearMem base sz
               else sh
-          | .allocP _ _ _ label _ =>
+          | .allocP _ _ _ label use =>
             match r with
             | some (.alloc _ base sz ..) =>
-              if (preState u₀ tr k).ref.keeps c base sz label .data false = false then
+              if (preState u₀ tr k).ref.keeps c base sz label (kindOf use.kind) false = false then
                 sh.clearMem base sz
               else sh
             | _ => sh

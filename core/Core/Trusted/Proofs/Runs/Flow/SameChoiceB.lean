@@ -117,9 +117,10 @@ theorem last_alike (hst : hw.stableHw = true) (hz : hw.zeroesFresh = true) {c : 
     {e e' : Ev} (he : x.event z.size = some e) (he' : y.event z.size = some e') (hc : e.ctx = c) (hc' : e'.ctx = c)
     (hh : e.ofHw = false) (hh' : e'.ofHw = false) (hn : ¬ e.isAnswer) (hn' : ¬ e'.isAnswer) (hr : ¬ e.isRestart c)
     (hr' : ¬ e'.isRestart c)
-    (hs : ∀ (i : Nat) (p q : Nat × Nat), (staleB decl x e)[i]? = some p → (staleB decl y e')[i]? = some q →
+    (hs : ∀ (i : Nat) (p q : (Nat × Bytes) × Nat), (staleB decl x e)[i]? = some p → (staleB decl y e')[i]? = some q →
       p.1 = q.1 → p.2 = q.2)
-    (A : (∀ (j : Nat) (p q : Nat × Option Nat), e.reads[j]? = some p → e'.reads[j]? = some q → p.1 = q.1 → p.2 = q.2) →
+    (A : (∀ (j : Nat) (p q : (Nat × Bytes) × Option Nat), e.reads[j]? = some p → e'.reads[j]? = some q →
+      p.1 = q.1 → p.2 = q.2) →
       Ev.Alike c e e') : e = e' := by
   have R := S.into hz he he' hc hc' hh hh'
   obtain ⟨pre, h1, h2, h3, h4⟩ := S.X.last hz S.sx he hc hh ho

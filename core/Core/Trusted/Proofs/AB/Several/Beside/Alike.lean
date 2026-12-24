@@ -22,8 +22,8 @@ def _root_.Gabbro.Core.Ref.Instr.Threaded : Instr → Prop
   | .const .. | .arith .. | .jump _ | .branch .. | .hash .. | .lock .. | .unlock _ | .spawn .. | .join _ | .stop
   | .alloc .. | .allocS .. | .allocP .. | .free _ | .share .. | .pick .. => True
   | .grant _ _ a => a = none
-  | .load _ _ _ o _ _ => o = .na
-  | .store _ _ _ o _ _ a => o = .na ∧ a = none
+  | .load _ _ _ o _ w => o = .na ∧ w = 1
+  | .store _ _ _ o _ w a => o = .na ∧ a = none ∧ w = 1
   | _ => False
 
 theorem _root_.Gabbro.Core.Ref.Instr.Threaded.quiet {ins : Instr} (h : ins.Threaded)
@@ -113,10 +113,10 @@ theorem alike_emits {dur : Instr → Nat} (hP : ∀ i e, x.event i = some e → 
     rw [E.dur] at h; cases h
   cases h with
   | load r k off o ty w rf v lb h4 h5 h6 =>
-    cases hi
+    obtain ⟨rfl, rfl⟩ := hi
     have ha := C.addr k off
-    refine ⟨_, _, .load r k off .na ty w, ?_, ?_, ?_, fun h7 => ?_⟩
-    · exact .access rfl rfl rfl ha.symm rfl
+    refine ⟨_, _, .load r k off .na ty 1, ?_, ?_, ?_, fun h7 => ?_⟩
+    · exact .access rfl rfl rfl ha.symm rfl rfl
     · exact fun h _ => (by cases h)
     · intro _ _ _ _ h _
       cases h
@@ -127,21 +127,22 @@ theorem alike_emits {dur : Instr → Nat} (hP : ∀ i e, x.event i = some e → 
         exact (C.set _ _ _).next
       · intro evs
         show Ev.access (toHandle (l.cap k))
-            ⟨c, .read, l.addr k off, .na, s.word (l.addr k off), none, w, ty, 0⟩ none 0 =
-          .access (t.cap k) ⟨c, .read, t.addr k off, .na, v, none, w, ty, 0⟩ none 0
+            ⟨c, .read, l.addr k off, .na, s.word (l.addr k off), none, 1, ty, 0, {}, none⟩ none 0 =
+          .access (t.cap k) ⟨c, .read, t.addr k off, .na, v, none, 1, ty, 0, {}, none⟩ none 0
         rw [C.cap k, ha, ← hv]
-  | store k off q o ty w au ai h4 =>
-    obtain ⟨rfl, rfl⟩ := hi
+  | store k off q o ty w au ai b old h4 h5 =>
+    obtain ⟨rfl, rfl, rfl⟩ := hi
     cases h4
+    cases (if_pos (rfl : (1 : Width).bytes _ = {})).mp h5
     have ha := C.addr k off
-    refine ⟨_, _, .store k off q .na ty w none, ?_, ?_, fun _ _ _ _ h h' => (by cases h; cases h'),
+    refine ⟨_, _, .store k off q .na ty 1 none, ?_, ?_, fun _ _ _ _ h h' => (by cases h; cases h'),
       fun _ => ⟨C.next, fun evs => ?_⟩⟩
-    · exact .access rfl rfl rfl ha.symm rfl
+    · exact .access rfl rfl rfl ha.symm rfl rfl
     · exact fun _ _ => congrFun C.reg q
-    show Ev.access (toHandle (l.cap k)) ⟨c, .write, l.addr k off, .na, l.reg q, none, w, ty,
-        joinLabel (joinLabel (l.lab q) (l.lab off)) (joinLabel (l.capLab k) l.ctlLab)⟩ none 0 =
-      .access (t.cap k) ⟨c, .write, t.addr k off, .na, t.reg q, none, w, ty,
-        joinLabel (joinLabel (t.lab q) (t.lab off)) (joinLabel (t.capLab k) t.ctlLab)⟩ none 0
+    show Ev.access (toHandle (l.cap k)) ⟨c, .write, l.addr k off, .na, l.reg q, none, 1, ty,
+        joinLabel (joinLabel (l.lab q) (l.lab off)) (joinLabel (l.capLab k) l.ctlLab), {}, none⟩ none 0 =
+      .access (t.cap k) ⟨c, .write, t.addr k off, .na, t.reg q, none, 1, ty,
+        joinLabel (joinLabel (t.lab q) (t.lab off)) (joinLabel (t.capLab k) t.ctlLab), {}, none⟩ none 0
     rw [C.cap k, ha, C.reg, C.lab, C.capLab, C.ctlLab]
   | alloc k sz lb kd pu ly ex b g o h4 h5 h6 h7 h8 h9 =>
     obtain ⟨h10, h11⟩ := E.place hP hwf hr N he h9
@@ -180,14 +181,16 @@ theorem alike_emits {dur : Instr → Nat} (hP : ∀ i e, x.event i = some e → 
     refine ⟨_, _, .allocP k r pg lb pu b h5 h6 h10 h11 h7 hdur, ?_, ?_, fun _ _ _ _ h => (by cases h),
       fun _ => ⟨?_, fun evs => ?_⟩⟩
     · rw [C.reg, C.lab, C.ctlLab]; exact .alloc
-    · exact ⟨rfl, nofun⟩
+    · refine ⟨rfl, ?_⟩
+      rw [PageUse.kind]
+      cases pu.device <;> exact nofun
     · have h12 := (C.laid E k pg ⟨b, (s.cells b).elim 0 fun c => c.gen + 1, true⟩).set r 1
               (joinLabel (joinLabel (l.lab pg) l.ctlLab) s.shapeLab)
       rw [C.lab, C.ctlLab, E.shape] at h12 ⊢
       exact h12
-    · show Ev.alloc c b (l.reg pg * hw.pageWords) _ _ lb _ pu 0 (rawLayout (l.reg pg * hw.pageWords))
+    · show Ev.alloc c b (l.reg pg * hw.pageWords) _ _ lb _ pu.purpose 0 (rawLayout (l.reg pg * hw.pageWords))
         (joinLabel (l.lab pg) l.ctlLab) = _
-      rw [C.reg, C.lab, C.ctlLab]; rfl
+      rw [C.reg, C.lab, C.ctlLab, PageUse.kind]; cases pu.device <;> rfl
   | allocFail k sz lb kd pu ly ex o h4 =>
     cases hO o h4
     refine ⟨_, _, .allocFail k sz lb kd pu ly ex, ?_, trivial, fun _ _ _ _ h => (by cases h),
@@ -213,9 +216,9 @@ theorem alike_emits {dur : Instr → Nat} (hP : ∀ i e, x.event i = some e → 
     · have h12 := (C.laid E k pg noCap).set r 0 (joinLabel (joinLabel (l.lab pg) l.ctlLab) s.shapeLab)
       rw [C.lab, C.ctlLab, E.shape] at h12 ⊢
       exact h12
-    · show Ev.allocFail c (l.reg pg * hw.pageWords) lb _ pu 0 (rawLayout (l.reg pg * hw.pageWords)) false _
+    · show Ev.allocFail c (l.reg pg * hw.pageWords) lb _ pu.purpose 0 (rawLayout (l.reg pg * hw.pageWords)) false _
         (joinLabel (l.lab pg) l.ctlLab) = _
-      rw [C.reg, C.lab, C.ctlLab]; rfl
+      rw [C.reg, C.lab, C.ctlLab, PageUse.kind]; cases pu.device <;> rfl
   | allocFresh _ _ _ _ _ _ _ _ _ _ _ h4 => rw [hz] at h4; cases h4
   | allocSFresh _ _ _ _ _ _ _ _ _ _ _ _ h4 => rw [hz] at h4; cases h4
   | allocPFresh _ _ _ _ _ _ _ _ _ h4 => rw [hz] at h4; cases h4

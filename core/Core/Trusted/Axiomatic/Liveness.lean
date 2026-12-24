@@ -114,17 +114,29 @@ def EnabledB (E : Execution → Prop) (x : Execution) (c : Ctx) : Prop :=
   ∃ y e, E y ∧ x.Extends y ∧ y.size = x.size + 1 ∧ y.event x.size = some e ∧ e.ctx = c ∧
     (e.acts = true ∨ ∃ cell w, e = .touch c cell w)
 
-/-- A strongly fair chain: a context that can act again and again does act again and again. -/
-def FairChainB (E : Execution → Prop) (xs : Nat → Execution) : Prop :=
-  ∀ c, (∀ n, ∃ m, n ≤ m ∧ EnabledB E (xs m) c) → ∀ n, ∃ m e, n ≤ m ∧ chainEvent xs m = some e ∧ e.ctx = c ∧
+/-- Where the lines of interrupt controllers are `delivered` (row 54), no controller of the chain (`delivers`) is taken
+    over by its bus side, so that a raised line does arrive; as in A's `FairRun`, a premise of progress only. -/
+def LinesKept (xs : Nat → Execution) (delivers : Ctx → Bool) (delivered : Bool) : Prop :=
+  delivered = true → ∀ n i c hs shp, delivers c = true → (xs n).event i ≠ some (.preempt (busSide c) c hs shp)
+
+/-- A strongly fair chain: a context (an interrupt controller only where lines are `delivered`) that can act again and
+    again does act again and again. -/
+def FairChainB (E : Execution → Prop) (xs : Nat → Execution)
+    (delivers : Ctx → Bool := fun _ => false) (delivered : Bool := true) : Prop :=
+  LinesKept xs delivers delivered ∧
+  ∀ c, (delivers c = false ∨ delivered = true) → (∀ n, ∃ m, n ≤ m ∧ EnabledB E (xs m) c) →
+    ∀ n, ∃ m e, n ≤ m ∧ chainEvent xs m = some e ∧ e.ctx = c ∧
     (e.acts = true ∨ ∃ cell w, e = .touch c cell w)
 
 /-- A chain fair with bound `b`, counted in steps as A counts them (`chainSteps`, the outside parties
     `outside`): a context that can act throughout a stretch of fewer than `b` steps acts in it. -/
-def BoundedFairChainB (E : Execution → Prop) (outside : Ctx → Bool) (b : Nat) (xs : Nat → Execution) : Prop :=
-  0 < b → ∀ n c, (∀ m, n ≤ m → chainSteps xs outside n m < b → EnabledB E (xs m) c) →
+def BoundedFairChainB (E : Execution → Prop) (outside : Ctx → Bool) (b : Nat) (xs : Nat → Execution)
+    (delivers : Ctx → Bool := fun _ => false) (delivered : Bool := true) : Prop :=
+  LinesKept xs delivers delivered ∧
+  (0 < b → ∀ n c, (delivers c = false ∨ delivered = true) →
+    (∀ m, n ≤ m → chainSteps xs outside n m < b → EnabledB E (xs m) c) →
     ∃ m e, n ≤ m ∧ chainSteps xs outside n m < b ∧ chainEvent xs m = some e ∧ e.ctx = c ∧
-      (e.acts = true ∨ ∃ cell w, e = .touch c cell w)
+      (e.acts = true ∨ ∃ cell w, e = .touch c cell w))
 
 /-- Context `c` waits for the outside at the end of `x`, as A's `Waiting`: following the code it has come to a take of
     an open question (`OpenAsk`); or to a lock another context holds since the last crash that itself waits for the
@@ -155,7 +167,7 @@ inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) (device : C
         some (.preempt c₀ (u.reg r) hs shp)) →
         ∃ k, e < k ∧ (x.event k = some .crash ∨ x.event k = some .crashWarm)) →
       x.StartedThisStart (u.reg r) → x.WaitingB code hw device (u.reg r) → x.WaitingB code hw device c
-  | poll {c d : Ctx} {evs : List (Nat × Ev)} {t0 u : TCtl} {r k off : Reg} {order : Order} {ty width : Nat}
+  | poll {c d : Ctx} {evs : List (Nat × Ev)} {t0 u : TCtl} {r k off : Reg} {order : Order} {ty : Nat} {width : Width}
       {h : Handle} :
       x.NotEnded c → x.EventsOf c evs → RestartTCtlOk code c t0 → Visits x code hw c t0 evs u [] →
       u.owed = none →
@@ -167,7 +179,7 @@ inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) (device : C
       x.StartedThisStart d → x.WaitingB code hw device d →
       x.WaitingB code hw device c
   | pollAsked {c d : Ctx} {evs evs' : List (Nat × Ev)} {t0 t0' u u' : TCtl} {r k off : Reg} {order : Order}
-      {ty width : Nat} {tm tq : Reg} {h : Handle} :
+      {ty : Nat} {width : Width} {tm tq : Reg} {h : Handle} :
       x.NotEnded c → x.EventsOf c evs → RestartTCtlOk code c t0 → Visits x code hw c t0 evs u [] →
       u.owed = none →
       code.instr u.pc = some (.load r k off order ty width) → d ≠ c → device d = true →
@@ -193,7 +205,8 @@ inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) (device : C
     it can never act again or the machine crashes between anchor and advance; waiting for the outside counts as
     advancing (`WaitingB`, as A's `Waiting`). Where a crash leaves only context `0` started, progress is owed per start.
     -/
-def ProgressesB (E : Execution → Prop) (code : Code) (hw : Hw) (outside device : Ctx → Bool) : Prop :=
+def ProgressesB (E : Execution → Prop) (code : Code) (hw : Hw) (outside device : Ctx → Bool)
+    (delivers : Ctx → Bool := fun _ => false) (delivered : Bool := true) : Prop :=
   (∀ x, E x → ∀ c, outside c = false → x.StartedThisStart c → ∀ y, E y → x.Extends y →
     (∀ i, x.size ≤ i → y.event i ≠ some .crash ∧ y.event i ≠ some .crashWarm) →
       y.NotEnded c → y.WaitingB code hw device c ∨
@@ -203,7 +216,8 @@ def ProgressesB (E : Execution → Prop) (code : Code) (hw : Hw) (outside device
       (∀ c' pc r v h npc, z.event i ≠ some (.glitchPc c' pc r v h npc))) ∧
       ∃ i, y.size ≤ i ∧ z.AdvancesIn (fun d => outside d &&
         !device d) c i) ∧
-  ∀ xs, ChainB E xs → FairChainB E xs → (∃ N, ∀ m, N ≤ m → (∀ l v, chainEvent xs m ≠ some (.fault l v)) ∧
+  ∀ xs, ChainB E xs → FairChainB E xs delivers delivered →
+    (∃ N, ∀ m, N ≤ m → (∀ l v, chainEvent xs m ≠ some (.fault l v)) ∧
     (∀ c pc r v h, chainEvent xs m ≠ some (.glitch c pc r v h)) ∧
       chainEvent xs m ≠ some .crash ∧ chainEvent xs m ≠ some .crashWarm ∧
       (∀ c pc r v h npc, chainEvent xs m ≠ some (.glitchPc c pc r v h npc))) → ∀ n c, outside c =
@@ -219,8 +233,7 @@ def ProgressesB (E : Execution → Prop) (code : Code) (hw : Hw) (outside device
     the window and count within the bound; only their eventual end (and the crashes') is assumed, as in `ProgressesB`,
     so a fault rewriting the word a context waits on at every load does not excuse it for ever. -/
 def SharesKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside device : Ctx → Bool) (share : Nat → Option Nat)
-  :
-    Prop :=
+    (delivers : Ctx → Bool := fun _ => false) (delivered : Bool := true) : Prop :=
   (∀ x, E x → ∀ c d n, outside c = false → share d = some n → 0 < n → x.StartedThisStart c →
     ∀ y, E y → x.Extends y → (∀ i, x.size ≤ i → y.event i ≠ some .crash ∧
       y.event i ≠ some .crashWarm) → y.NotEnded c → y.CurrentDomain c d →
@@ -230,7 +243,7 @@ def SharesKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside device
       (∀ l v, z.event i ≠ some (.fault l v)) ∧ (∀ c' pc r v h, z.event i ≠ some (.glitch c' pc r v h)) ∧
       (∀ c' pc r v h npc, z.event i ≠ some (.glitchPc c' pc r v h npc))) ∧
       ∃ i, y.size ≤ i ∧ z.AdvancesIn (fun d => outside d && !device d) c i) ∧
-  ∀ b xs, ChainB E xs → BoundedFairChainB E (fun d => outside d && !device d) b xs → 0 < b →
+  ∀ b xs, ChainB E xs → BoundedFairChainB E (fun d => outside d && !device d) b xs delivers delivered → 0 < b →
     (∃ N', ∀ m, N' ≤ m → chainEvent xs m ≠ some .crash ∧ chainEvent xs m ≠ some .crashWarm) →
     (∃ N, ∀ m, N ≤ m → (∀ l v, chainEvent xs m ≠ some (.fault l v)) ∧
       (∀ c pc r v h, chainEvent xs m ≠ some (.glitch c pc r v h)) ∧

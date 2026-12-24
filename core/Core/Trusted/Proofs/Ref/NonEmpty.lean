@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.Memory.Order.LoneA
 public import Core.Trusted.Properties2
 public import Core.Trusted.Proofs.Ref.NonEmptyStatement
 public import Core.Trusted.Proofs.Ref.RaceSteps
@@ -75,8 +76,9 @@ theorem refRaceFreeViolated : ∃ init steps, ¬ RaceFree init steps := by
         ⟨_, _, _, _, h1, _⟩ | ⟨_, _, _, _, h1, _⟩ | ⟨_, _, _, _, _, _, _, _, _, h1, _, _, _⟩ |
         ⟨_, _, _, _, _, _, h1, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, _, h1, _, _, _, _, _, _⟩ |
         ⟨_, _, _, _, _, _, _, h1, _, _, _, _, _, _⟩ | ⟨_, _, _, _, h1, _, _, _, _, _⟩ |
-        ⟨_, _, _, _, h1, _, _⟩ | ⟨_, _, _, _, _, h1, _, _⟩ | ⟨_, _, _, _, _, _, h1, _⟩ | ⟨_, _, _, _, _, h1, _⟩
+        ⟨_, _, _, _, h1, _, _⟩ | ⟨_, _, _, _, _, h1, _, _⟩ | ⟨_, _, _, _, _, _, h1, _⟩ | ⟨_, _, _, _, _, h1, _⟩ | h1
       all_goals first
+        | exact absurd h1 (noDeviceSync rfl)
         | (have h1' := Option.some.inj h1; cases h1'; done)
         | (have h1' := Option.some.inj h1; cases h1'; cases hrel)
         | (rcases h1 with h1 | h1 <;> (have h1' := Option.some.inj h1; cases h1'; done))
@@ -84,7 +86,7 @@ theorem refRaceFreeViolated : ∃ init steps, ¬ RaceFree init steps := by
       have := stepHb_lt h1
       have := stepHb_lt h2
       omega
-  exact Or.inl ⟨_, _, _, _, _, _, _, _, _, _, rfl, rfl, ⟨rfl, by decide, Or.inl rfl⟩, Or.inl rfl,
+  exact Or.inl ⟨_, _, _, _, _, _, _, _, _, _, rfl, rfl, ⟨rfl, by decide, Or.inl rfl, rfl⟩, Or.inl rfl,
     hno01, fun h => absurd (stepHb_lt h) (by omega)⟩
 
 theorem refToctouFreeViolated : ∃ init steps, ¬ ToctouFree init steps := by

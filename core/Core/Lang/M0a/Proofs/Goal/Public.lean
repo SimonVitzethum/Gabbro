@@ -186,8 +186,8 @@ theorem outside_of {i : Nat} {e : Ev} (he : x.event i = some e) (hh : e.ofHw = f
   obtain ⟨evs, h1, -, h2⟩ := h e.ctx
   have h3 := h2 ho _ (h1.1 i e he (.inl ⟨rfl, hh⟩))
   dsimp only at h3
-  rcases h3 with ⟨_, h⟩ | ⟨_, _, h, -⟩ | ⟨_, _, h, -⟩ | h | h | ⟨_, _, _, _, _, _, h, -, -, -, -, -, -, hl, -⟩ |
-    ⟨_, _, _, _, _, _, _, h, -⟩ | ⟨_, _, _, h, -⟩ | ⟨_, _, _, h, -⟩ | ⟨_, _, _, h, -⟩ | ⟨_, _, h⟩ | ⟨_, h⟩
+  rcases h3 with ⟨_, h⟩ | ⟨_, _, h, -⟩ | ⟨_, _, h, -⟩ | h | h | ⟨_, _, _, _, _, _, _, -, h, -, -, -, -, -, -, hl, -⟩ |
+    ⟨_, _, _, _, _, _, _, _, -, h, -⟩ | ⟨_, _, _, h, -⟩ | ⟨_, _, _, h, -⟩ | ⟨_, _, _, h, -⟩ | ⟨_, _, h⟩ | ⟨_, h⟩
   case inr.inr.inr.inr.inr.inl =>
     rw [h]
     refine ⟨nofun, fun _ _ _ _ _ _ _ _ _ _ _ he => ?_⟩
