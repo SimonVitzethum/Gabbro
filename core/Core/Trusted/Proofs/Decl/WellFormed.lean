@@ -27,7 +27,7 @@ theorem DeclsWellFormed_erfuellbar : ∃ text, DeclsWellFormed text ∧
     ⟨1048576, by omega⟩, by omega, by omega⟩
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
       ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro d hd
       rw [hdecls] at hd
       simp only [List.mem_singleton, Option.some.injEq] at hd
@@ -38,7 +38,8 @@ theorem DeclsWellFormed_erfuellbar : ∃ text, DeclsWellFormed text ∧
     · intro dv c ps h; cases hmem h
     · intro dv c ps h; cases hmem h
     · intro b h; cases hmem h
-    · intro c₁ l c₂ h; cases hmem h
+    · intro c₁ l c₂ n₁ n₂ h; cases hmem h
+    · intro c l n h; cases hmem h
     · intro k h; cases hmem h
     · intro c n p r h; cases hmem h
     · intro q p r h; cases hmem h
@@ -48,8 +49,8 @@ theorem DeclsWellFormed_erfuellbar : ∃ text, DeclsWellFormed text ∧
     · intro q ws h; cases hmem h
     · intro q p r g h; cases hmem h
     · intro q p r ws h; cases hmem h
-    · intro c l k h; cases hmem h
-    · intro c l h; cases hmem h
+    · intro c l n k h; cases hmem h
+    · intro c l n h; cases hmem h
     · intro n h; cases hmem h
     · intro i h; cases hmem h
     · intro n i h; cases hmem h
@@ -85,7 +86,7 @@ theorem DeclsWellFormed_erfuellbar : ∃ text, DeclsWellFormed text ∧
       subst hb; subst hn
       exact ⟨by omega, by omega, by omega⟩
     · intro as h; cases hmem h
-    · intro c l h; cases hmem h
+    · intro c l n h; cases hmem h
     · intro d e h; cases hmem h
     · intro n h; cases hmem h
     · intro n p l h; cases hmem h

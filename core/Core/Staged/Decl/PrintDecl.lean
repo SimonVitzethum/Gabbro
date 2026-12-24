@@ -88,7 +88,7 @@ def declWordsOf : DeclLine → List (List Char)
   | .label q n => ["label".toList, numWord q, numWord n]
   | .durable b n => ["durable".toList, numWord b, numWord n]
   | .switch d e => ["switch".toList, numWord d, numWord e]
-  | .entry c line => ["entry".toList, numWord c, numWord line]
+  | .entry c line n => "entry".toList :: numWord c :: numWord line :: if n = 1 then [] else [numWord n]
   | .isolated n => ["isolated".toList, numWord n]
   | .reveal c n => ["reveal".toList, numWord c, numWord n]
   | .channel n p l => ["channel".toList, numWord n, numWord p, numWord l]
