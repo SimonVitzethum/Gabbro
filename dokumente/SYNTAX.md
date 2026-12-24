@@ -2863,11 +2863,12 @@ fn look_up(first: u64, second: u64) -> u64 else Failed on task {
 }
 ```
 
-`f.spawn(e, args)` takes a place for the state of the task, of a size known at compile time, from the pool `e`, workers
-declared with `tasks:`. The value is a `started[f]` like that of a worker. Between waits, which `uses` and the call
-show, a task runs without interruption by other tasks of its worker. A borrow is held across a wait only of the task's
-own state. Nobody ends a task from outside: `t.stop()` lets its waits fail, so it leaves by its own `?` and `else`, its
-`defer` blocks run and its owners are freed. Who does not want the result adds `t.detach()`.
+`f.spawn(e, args)` takes a place for the state of the task, of a size known at compile time, where it waits through a
+`dyn` or a function value that of the largest in the program that may stand there, from the pool `e`, workers declared
+with `tasks:`. The value is a `started[f]` like that of a worker. Between waits, which `uses` and the call show, a task
+runs without interruption by other tasks of its worker. A borrow is held across a wait only of the task's own state.
+Nobody ends a task from outside: `t.stop()` lets its waits fail, so it leaves by its own `?` and `else`, its `defer`
+blocks run and its owners are freed. Who does not want the result adds `t.detach()`.
 
 A pool of which the system lets no worker start refuses each `spawn`. A waiting task has its state and no stack, some
 hundred bytes instead of the pages of a worker, and all tasks of a pool run on the stacks of its workers. In a kernel
@@ -7239,6 +7240,7 @@ duration rows of the target bound (section 15). The build report names each plac
 | a float seen as bits under the policy `deterministic` | a comparison and a selection | on processors with a single NaN; without the policy |
 | `load_grouped`, `matrix.load` | bringing the tile into the order of the unit | where the unit takes rows as they lie |
 | `time.now`, `time.within` and what reads the clock, in a hosted program | a call of the system; where the platform names a counter and the domain is public, one read of it and a multiplication | in a kernel; in a wait with `until:` |
+| the start of a hosted program | a call of the system for each of its `ignored_signals` and `stop_signals`, and one for each worker that a pool begins with | on bare hardware; for a list that is empty |
 | `call`, `enable`, `route` of `interrupts` and what reads the clock, where the controller or timer is a `.driver` | interrupts off around it, two instructions | where they are off already |
 | `start`, `read`, `before_device` | the barrier towards the device | where stores and device accesses stay in order, but not for memory whose stores are combined |
 | `lend`, `take_back`, `free`, `split` | cleaning and invalidation of caches, the confirmation of all processors, as the bound in section 10.5 says | for coherent devices; after an entry was only added; where one instruction reaches all processors, or the space was active on this one only |
@@ -7364,7 +7366,7 @@ for the board above, or a `lend` to a device that no unit stands before.
 |---|---|---|
 | `syntax-error` | text that the grammar does not produce, or a function without its body; the report lists the tokens that could follow | write one of the tokens listed; often a `;` is missing before |
 | `name-unknown` | a name that nothing in scope has, an attribute that section 3.2 or an item of `uses` that section 7.1 does not list; the report gives the nearest names | `use` the module, or one of the names given |
-| `access-private` | a private declaration or field used in another module | a `pub` function of that module, or `pub` at the field |
+| `access-private` | a private declaration or field used in another module, or one of a dependency that its first module does not show | a `pub` function of that module, or `pub` at the field |
 | `name-twice` | two declarations, or a field and a method, with one name; two entities of a party whose full names have one hash (12.3); in stage M0.0a a name of a standard declaration | another name for the inner one, or for one of the two |
 | `declaration-cycle` | modules, constants or type names that need each other in a circle, a type that is a part of itself; the report prints the way round | a third module for what both need; `own[T]`, `handle[P]` or `item[T]` in the place of `T` |
 | `name-ambiguous` | a call `x.f(a)` for which two interfaces, or a type and an interface, have an `f` | `I.f(&x, a)` |
@@ -7372,7 +7374,7 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `foreign-method` | a method declared outside the module of its type | a function with a parameter, or an interface of this module |
 | `type-mismatch` | a value of another type than the place expects; one name after `else` for guards that fail in different ways; a slot or handle of another pool | convert (`as`, `convert`), lend (`&x`, `&mut x`) or read (`*x`) |
 | `type-needed` | a literal, `.case` or generic argument whose type follows from nothing | `let x: T =`, or `f::[T](...)` |
-| `argument-mismatch` | an argument that is missing, surplus, repeated or wrongly named | name the arguments as the header does |
+| `argument-mismatch` | an argument that is missing, surplus, repeated or wrongly named; a part of a result under a name that is not its own | name the arguments and parts as the header does |
 | `return-missing` | a function with a result whose end can be reached | a `return` on each way, or `assert false;` where none arrives |
 | `assign-immutable` | a change of a name or place that is not `mut` | `let mut`, or `&mut` in the header |
 | `attribute-impossible` | an attribute that the compiler cannot honour here | remove it, or do as the report says |
@@ -7387,14 +7389,14 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `length-mismatch` | a copy between parts whose lengths may differ, or another length behind a `&mut` at a return | `requires a.len == b.len`, or copy a part |
 | `read-before-write` | a place read before it was written | write it on every way before |
 | `large-copy` | an implicit copy of more than 64 bytes | a borrow, or `.copy()` |
-| `value-unused` | a call without effects whose result is not used, a statement that no way reaches, an expression that stands as a statement, `-> unit` in a header, a declared entity that nothing uses | use it, `let _ =`, or remove it |
+| `value-unused` | a call without effects whose result is not used, one of a function without code that has no `assert`, a statement that no way reaches, an expression that stands as a statement, `-> unit` in a header, a declared entity that nothing uses | use it, `let _ =`, or remove it |
 | `match-inexact` | a `match` that omits a case, or has one twice, or a `_` for which nothing is left | each case once, or `_` for the rest |
 | `case-code` | a union with codes whose cases have none, the same one or one that does not fit; one without codes in a layout | a type behind the name, `union Kind: u8 { ... }`, and a code for each case |
 | `field-misplaced` | two fields that share bits, or one beyond the size of its layout | other places, a larger `@size`, or `@bank` for registers chosen by a mode |
 | `invariant-broken` | an invariant that may not hold where the value becomes visible | change the fields that belong together before the value is passed on, lent whole or left |
 | `clause-needed` | a private function or loop for which inference finds no sufficient clause; the span is the place for it | write the clause at the place shown; the candidates found are listed |
 | `clause-form` | a clause outside the grammar of section 22.7; the span is the smallest expression that leaves it | name a part with `let`, or `check` |
-| `clause-undecided` | a clause that was not decided within its steps or those of its function, with their number; one larger than `clause_size` or a limit of section 22.7; one that takes facts of two kinds together, with the fact that was left out | an `assert` of what is missing before it, a step of its own (7.2), or more `@clause_steps` |
+| `clause-undecided` | a clause that was not decided within its steps or those of its function, with their number; one larger than `clause_size` or a limit of section 22.7; one that takes facts of two kinds together, with the fact that was left out, or more of a product of two unknowns than section 22.7 knows | an `assert` of what is missing before it, a step of its own (7.2), or more `@clause_steps` |
 | `check-impossible` | code, or a `check`, that uses what only clauses have or code cannot compute | a clause, or a condition over values |
 | `check-limit` | more `check`s than the policy allows | raise `checks:`, or help the checker with an `assert` |
 | `contract-missing` | a `pub` function that needs a clause it does not state, or any function that does more than its `uses` states | add the clause that the report prints |
@@ -7446,7 +7448,7 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `secret-timing` | a branch, index, bound, failure, division or operation of floats that depends on a secret; a reading of the clock in a domain above `.public` | `select`, `bits`, a loop over all elements; a `deadline` |
 | `reveal-undeclared` | a `reveal` that no `declare` permits here | `declare r: reveal(...)` for this function |
 | `crash-unsafe` | durable contents after some crash that may violate the invariant | persist the data before the word that makes it valid |
-| `time-unproven` | a time limit, or the deadline of a handler, that does not follow from the rows of the target | a bound for each loop, less work, a larger limit, or a `period:` at the lines above it |
+| `time-unproven` | a time limit, or the deadline of a handler, that does not follow from the rows of the target | a bound for each loop, less work, shorter holds of the locks it takes, a larger limit, or a `period:` at the lines above it |
 | `budget-exceeded` | shares or memory of domains above what the platform or a stage has, or less memory than the arrays of a domain take | smaller shares, less memory, or the number that the message gives |
 | `register-access` | an access that the type of the register does not allow, or that belongs to an operation of the language | the operation that the report names, section 17.1 |
 | `device-unconfined` | a device with transfers that nothing confines; an address in a layout outside those that its declaration names | `transfers: .translated` behind a unit, or the layout named in `layouts:` |
