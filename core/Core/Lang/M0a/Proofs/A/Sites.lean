@@ -23,6 +23,9 @@ def Instr.names : Instr → Option Effect
   | .send .. => some .send
   | .ask _ => some .ask
   | .assert _ => some .clause
+  | .spawn .. => some .spawn
+  | .join _ => some .join
+  | .preempt _ => some .preempt
   | _ => none
 
 /-- The instruction lines among `ls` with their numbers, the first line being line `j`. -/
@@ -178,7 +181,7 @@ theorem lineSites_form (l : KLine) : lineSites l.text = match l with
       | [] => []) = _
     rw [splitChars_words (alnum_atom a)]
     cases a
-    case more => exact (Extra.off _ (by assumption)).elim
+    case more x on => rcases Extra.on_cases on with ⟨_, _, _, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> rfl
     all_goals rfl
   | _ => rfl
 

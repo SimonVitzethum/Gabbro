@@ -57,17 +57,17 @@ structure STouch where
   atomic : Bool
 
 /-- Every memory access a step makes: an instruction's access, a buffered store of a thread reaching
-    memory (also after the thread was signalled to stop: the drain writes what the thread buffered
-    before the stop, and `RaceFree` orders it against the accesses of others), what a system call
+    memory (atomic where the store was; also after the thread was signalled to stop), what a system call
     reads from and fills into the memory of its thread and the stores the operating system makes
     with it, and a write or a read of an outside party. S sees each of them. -/
-def STrace.touches (tr : STrace) (img : SImage) (i : Nat) : List STouch :=
+noncomputable def STrace.touches (tr : STrace) (img : SImage) (i : Nat) : List STouch :=
   match tr[i]? with
   | some (_, .call k n args _ ps) =>
       ((img.io.reads n args).toList.map fun r => ⟨k, false, r.1, r.2, false, false⟩) ++
       ((img.io.fills n args).toList.map fun r => ⟨k, false, r.1, r.2, true, false⟩) ++
       ps.map fun p => ⟨k, false, p.addr, p.bytes.length, true, false⟩
-  | some (_, .drain k p) => [⟨k, false, p.addr, p.bytes.length, true, false⟩]
+  | some (_, .drain k p) => [⟨k, false, p.addr, p.bytes.length, true, @decide
+      (∃ m a, tr.DrainOf img m i ∧ tr.access img m = some a ∧ a.atomic = true) (Classical.propDecidable _)⟩]
   | some (_, .outside party a _) => [⟨party, true, a, 1, true, true⟩]
   | some (_, .outsideRead party a) => [⟨party, true, a, 1, false, true⟩]
   | _ => (tr.access img i).toList.map fun a => ⟨a.thread, false, a.addr, 8, a.writes, a.atomic⟩

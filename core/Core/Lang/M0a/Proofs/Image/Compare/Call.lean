@@ -19,9 +19,9 @@ variable {k : KCode} {img : S.SImage} {os : S.Os} {hw hw' : S.SHw} {s s' s₁ : 
 /-- The host is fit for the same image on the processor that leaves other words in `rcx` and `r11`. -/
 theorem Host.leaves {I : Img} (H : Host I img os hw) (hw' : S.SHw) :
     Host I img os { hw with retAddr := hw'.retAddr, rflags := hw'.rflags } :=
-  ⟨H.code, H.ann, H.encodes, H.ctx, H.io, H.keeps, H.persistent, H.zeroes, H.few, H.own, H.parties, H.told, H.faults,
+  ⟨⟨H.io, H.keeps, H.persistent, H.zeroes, H.told⟩, H.code, H.ann, H.encodes, H.ctx, H.few, H.own, H.parties, H.faults,
     H.cpuFaults, H.stableHw, H.noPartialReset, H.imageIntact, H.noUndeclaredAccess, H.residentPrivate,
-    H.noPhysicalObservation, H.noRestore⟩
+    H.noPhysicalObservation, H.noRestore, H.alone⟩
 
 /-- What is known of a machine after an answered call. -/
 theorem called (H : Host (treeImg k) img os hw) (hw' : S.SHw) (h3 : t.reg .rax ≠ 3) (h8 : t.reg .rax ≠ 8)
@@ -31,8 +31,8 @@ theorem called (H : Host (treeImg k) img os hw) (hw' : S.SHw) (h3 : t.reg .rax �
       ptOf (answered os hw' t r) (S.callState os hw' s 0 t r []) =
         { (ptOf t s).answer r c e with
           view := viewAfter os t r (t.view s.mem), mapped := mappedAfter os t r s.mapped } := by
-  obtain ⟨h1, h2, _⟩ := call_state (H.leaves hw') (s := s) (k := 0) (r := r) h3 h8
-  obtain ⟨c, e, h4⟩ := call_pt (H.leaves hw') (s := s) (k := 0) (r := r) h3 h8 hs
+  obtain ⟨h1, h2, _⟩ := call_state (H.leaves hw').toHosted (s := s) (k := 0) (r := r) h3 h8
+  obtain ⟨c, e, h4⟩ := call_pt (H.leaves hw').toHosted (s := s) (k := 0) (r := r) h3 h8 hs
   exact ⟨c, e, h1, h2, h4⟩
 
 /-- Twins stand at the same call and show the same of it. -/

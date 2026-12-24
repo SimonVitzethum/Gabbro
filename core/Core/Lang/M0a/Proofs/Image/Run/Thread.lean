@@ -66,20 +66,24 @@ theorem drainAll_fst (k : Nat) : ∀ (bs : List S.Pending) (m : S.Bytes) st,
   | [], _, _ => rfl
   | b :: bs, m, st => drainAll_fst k bs (b.apply m) (S.staleOf k b m ++ st)
 
-/-- What the image needs of the machine it runs on and of its host. -/
-structure Host (I : Img) (img : S.SImage) (os : S.Os) (hw : S.SHw) : Prop where
-  code : ∀ l, img.code l = (I.code l).map Prod.fst
-  ann : ∀ l, img.ann l = (I.code l).bind Prod.snd
-  encodes : ∀ l i, img.code l = some i → i.encodable = true
-  ctx : img.decl.ctxOf 0 = some 0
+/-- What an image of any number of contexts needs of its host, and of the machine for what a flag leaves of a
+    register. -/
+structure Hosted (img : S.SImage) (os : S.Os) (hw : S.SHw) : Prop where
   io : img.io = S.genericContract.io
   keeps : ∃ c, S.OsOk c os ∧ c.io = S.genericContract.io ∧ c.spawnCall = 3 ∧ c.exitCall = 4
   persistent : ∀ x, os.persistent x = false
   zeroes : os.zeroesMaps = true
+  told : hw.freeTold = fun _ _ => false
+
+/-- What the image needs of the machine it runs on and of its host. -/
+structure Host (I : Img) (img : S.SImage) (os : S.Os) (hw : S.SHw) : Prop extends Hosted img os hw where
+  code : ∀ l, img.code l = (I.code l).map Prod.fst
+  ann : ∀ l, img.ann l = (I.code l).bind Prod.snd
+  encodes : ∀ l i, img.code l = some i → i.encodable = true
+  ctx : img.decl.ctxOf 0 = some 0
   few : I.own ≤ 2 ^ 28
   own : I.own ≠ 0 → ∃ n, 8 * I.own ≤ n ∧ (8 * ownWord, n) ∈ os.loaded
   parties : ∀ c, (img.decl.outside c = true ∨ img.decl.device c = true) → hw.confined c = true
-  told : hw.freeTold = fun _ _ => false
   faults : hw.faults = false
   cpuFaults : hw.cpuFaults = false
   stableHw : hw.stableHw = true
@@ -89,6 +93,7 @@ structure Host (I : Img) (img : S.SImage) (os : S.Os) (hw : S.SHw) : Prop where
   residentPrivate : hw.residentPrivate = true
   noPhysicalObservation : hw.noPhysicalObservation = true
   noRestore : hw.noRestore = true
+  alone : I.Alone
 
 /-- Whether an answered call brings the stores of its thread to memory. -/
 def drained (os : S.Os) (t : S.Thread) (r : Nat) : Bool :=
@@ -119,7 +124,7 @@ def mappedAfter (os : S.Os) (t : S.Thread) (r : Nat) (mp : List (Nat × Nat)) : 
 variable {I : Img} {img : S.SImage} {os : S.Os} {hw : S.SHw}
 
 /-- What a call that starts and stops no thread leaves of the machine. -/
-theorem call_state (H : Host I img os hw) {s : S.SState} {k r : Nat} {t : S.Thread} (h3 : t.reg .rax ≠ 3)
+theorem call_state (H : Hosted img os hw) {s : S.SState} {k r : Nat} {t : S.Thread} (h3 : t.reg .rax ≠ 3)
     (h8 : t.reg .rax ≠ 8) :
     (S.callState os hw s k t r []).threads = (fun j => if j = k then some (answered os hw t r) else s.threads j) ∧
       (S.callState os hw s k t r []).stopping = s.stopping ∧
@@ -158,7 +163,7 @@ theorem call_state (H : Host I img os hw) {s : S.SState} {k r : Nat} {t : S.Thre
       exact congrArg (fun m : S.Bytes => S.zeroed m x.1 x.2) (hd true)
 
 /-- An answered call as the image sees it. -/
-theorem call_pt (H : Host I img os hw) {s : S.SState} {k r : Nat} {t : S.Thread} (h3 : t.reg .rax ≠ 3)
+theorem call_pt (H : Hosted img os hw) {s : S.SState} {k r : Nat} {t : S.Thread} (h3 : t.reg .rax ≠ 3)
     (h8 : t.reg .rax ≠ 8) (hs : ∀ g, t.reg g < 2 ^ 64) :
     ∃ c e, ptOf (answered os hw t r) (S.callState os hw s k t r []) =
       { (ptOf t s).answer r c e with

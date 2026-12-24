@@ -51,11 +51,12 @@ theorem room_run {a s w : Nat} (hc : Calm decl hw) (hn : Names ρ t W)
 /-- A line on machine A, with the outside doing its part. -/
 theorem atom_run {a : Atom} (hc : Calm decl hw) (hn : Names ρ t W) (hr : ∀ r ∈ a.writes ++ a.reads, r ∈ W)
     (hu : Carries decl hw ρ W R u) (hi : code.instr (u.ctl 0).pc = some (a.instr ρ)) (hd : a.Does R ev S)
-    (hb : Ready b A u.ref) (hle : b + space hw.pageWords ev ≤ 2 ^ 64) (hs : A.Fits ev) :
+    (hb : Ready b A u.ref) (hle : b + space hw.pageWords ev ≤ 2 ^ 64) (hs : A.Fits ev)
+    (hpl : a.Plain) :
     Done code decl hw ρ W u ev S b A := by
   have hd' := hd
   cases hd with
-  | more => exact (Extra.off _ (by assumption)).elim
+  | more => exact hpl.elim
   | @load x a i w ws h1 h2 =>
     exact can (r := fun d => some (.access 0 _ _ none d)) hc hn hr hu hi hd' (fun d tl => .load ..) (fun _ => rfl)
       (fun _ => hb.same rfl rfl rfl) (Nat.le_refl b)

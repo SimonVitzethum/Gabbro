@@ -221,8 +221,8 @@ theorem SRun.whole {t : SState} (hr : SRun img os hw (SState.start os) tr t) (hm
       exact (others (STrace.access_touches m1) rfl (fun h => h3 (congrArg some (m2.symm.trans h))) m3 m4).elim
   | drain k p =>
       obtain ⟨m1, m2⟩ := (@decide_eq_true_iff _ (_)).mp h6
-      have m3 : (⟨k, false, p.addr, p.bytes.length, true, false⟩ : STouch) ∈ tr.touches img j := by
-        unfold STrace.touches; rw [hj]; exact List.mem_singleton.mpr rfl
+      obtain ⟨_, m3⟩ : ∃ a, (⟨k, false, p.addr, p.bytes.length, true, a⟩ : STouch) ∈ tr.touches img j := by
+        unfold STrace.touches; rw [hj]; exact ⟨_, List.mem_singleton.mpr rfl⟩
       exact (others m3 rfl (fun h => h4 (congrArg some h)) m1 m2).elim
   | flushDone k b =>
       obtain ⟨m1, m2, -⟩ := (@decide_eq_true_iff _ (_)).mp h6

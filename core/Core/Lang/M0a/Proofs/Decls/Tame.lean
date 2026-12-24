@@ -22,68 +22,100 @@ def Atom.Tame : Atom → Prop
   | _ => True
 
 /-- No line of the tree stops another context. -/
-def KCode.Tame : KCode → Prop
-  | .done => True
-  | .set _ _ k => k.Tame
-  | .atom a k => a.Tame ∧ k.Tame
-  | .cond _ t k | .loop _ t k => t.Tame ∧ k.Tame
-  | .alt _ t e k => t.Tame ∧ e.Tame ∧ k.Tame
+def KCode.Tame (k : KCode) : Prop := k.All Atom.Tame
 
-theorem KCode.Tame.app {m : KCode} (h : m.Tame) : ∀ {k : KCode}, k.Tame → (k.app m).Tame
+section all
+
+variable {P : Atom → Prop} {vs : Homes} {k : KCode}
+
+theorem KCode.All.app {m : KCode} (h : m.All P) : ∀ {k : KCode}, k.All P → (k.app m).All P
   | .done, _ => h
   | .set _ _ k, h' => h.app (k := k) h'
   | .atom _ _, h' | .cond _ _ _, h' | .loop _ _ _, h' => ⟨h'.1, h.app h'.2⟩
   | .alt _ _ _ _, h' => ⟨h'.1, h'.2.1, h.app h'.2.2⟩
 
-theorem test_tame {vs : Homes} {r : Nat} {k : KCode} (h : k.Tame) (c : Cond) : (c.test vs r k).Tame := by
-  have more : ∀ cs : List Cmp, (testMore vs r k cs).Tame := by
+theorem test_all {r : Nat} (h : k.All P) (c : Cond) : (c.test vs r k).All P := by
+  have more : ∀ cs : List Cmp, (testMore vs r k cs).All P := by
     intro cs
     induction cs with
     | nil => exact h
     | cons c cs ih => exact ⟨trivial, ih⟩
   exact more c.more
 
-theorem assertAll_tame {vs : Homes} {k : KCode} (h : k.Tame) : ∀ (n : Nat) (cs : List Cond), (assertAll vs n cs k).Tame
-  | _, [] => h
-  | n, c :: cs => test_tame (k := .atom (.assert n) _) ⟨trivial, assertAll_tame h (n + 1) cs⟩ c
+variable (hP : ∀ a : Atom, a.Plain → P a)
 
-theorem measureEnd_tame {vs : Homes} {m : Num} {x n : Nat} {k : KCode} (h : k.Tame) : (measureEnd vs m x n k).Tame := by
+include hP
+
+theorem assertAll_all (h : k.All P) : ∀ (n : Nat) (cs : List Cond), (assertAll vs n cs k).All P
+  | _, [] => h
+  | n, c :: cs => test_all (k := .atom (.assert n) _) ⟨hP _ trivial, assertAll_all h (n + 1) cs⟩ c
+
+theorem measureEnd_all {m : Num} {x n : Nat} (h : k.All P) : (measureEnd vs m x n k).All P := by
   rw [measureEnd]
   split
-  · exact ⟨trivial, h⟩
-  · exact ⟨trivial, trivial, h⟩
+  · exact ⟨hP _ trivial, h⟩
+  · exact ⟨hP _ trivial, hP _ trivial, h⟩
 
-theorem measureStart_tame {vs : Homes} {m : Num} {x : Nat} {k : KCode} (h : k.Tame) : (measureStart vs m x k).Tame := by
+omit hP in
+theorem measureStart_all {m : Num} {x : Nat} (h : k.All P) : (measureStart vs m x k).All P := by
   rw [measureStart]
   split
   · exact h
   · exact h
 
-theorem low_tame (num : Name → Nat) : ∀ (b : Body) (vs : Homes) (n : Nat), (b.low num vs n).1.Tame
-  | .done, _, _ => trivial
-  | .ret, _, _ => ⟨trivial, trivial⟩
-  | .letNum _ _ _ _ k, _, _ | .setNum _ _ k, _, _ => low_tame num k _ _
-  | .letLoad _ _ _ _ k, _, _ | .setLoad _ _ _ k, _, _ | .store _ _ _ k, _, _ | .free _ k, _, _
-  | .send _ _ k, _, _ => ⟨trivial, low_tame num k _ _⟩
-  | .ask _ _ _ k, _, _ => ⟨trivial, trivial, low_tame num k _ _⟩
-  | .alloc _ _ _ h k, _, _ => ⟨trivial, low_tame num h _ _, low_tame num k _ _⟩
-  | .poll _ _ _ _ h k, _, _ => ⟨⟨trivial, trivial, trivial⟩, low_tame num h _ _, trivial, low_tame num k _ _⟩
-  | .ite c t k, _, _ => test_tame (k := .cond _ _ _) ⟨low_tame num t _ _, low_tame num k _ _⟩ c
-  | .alt c t e k, _, _ =>
-    test_tame (k := .alt _ _ _ _) ⟨low_tame num t _ _, low_tame num e _ _, low_tame num k _ _⟩ c
-  | .loop c invs m b k, vs, n => by
-    refine assertAll_tame (test_tame (k := .loop _ _ _) ⟨measureStart_tame (KCode.Tame.app ?_ (low_tame num b _ _)),
-      low_tame num k _ _⟩ c) n invs
+/-- What holds of every plain line, and of the lines of a start and a wait where the body has them, holds of the code.
+-/
+theorem low_all (num : Name → Nat) : ∀ (b : Body) (vs : Homes) (n : Nat),
+    b.plain = true ∨ (∀ s c d h, P (.more (.spawn s c d) h)) ∧ (∀ c h, P (.more (.join c) h)) → (b.low num vs n).1.All P
+  | .done, _, _, _ => trivial
+  | .ret, _, _, _ => ⟨hP _ trivial, trivial⟩
+  | .letNum _ _ _ _ k, _, _, h | .setNum _ _ k, _, _, h => low_all num k _ _ h
+  | .letLoad _ _ _ _ k, _, _, h | .setLoad _ _ _ k, _, _, h | .store _ _ _ k, _, _, h | .free _ k, _, _, h
+  | .send _ _ k, _, _, h => ⟨hP _ trivial, low_all num k _ _ h⟩
+  | .ask _ _ _ k, _, _, h => ⟨hP _ trivial, hP _ trivial, low_all num k _ _ h⟩
+  | .alloc _ _ _ e k, _, _, h => ⟨hP _ trivial, low_all num e _ _ (h.imp_left fun h => (Bool.and_eq_true_iff.mp h).1),
+      low_all num k _ _ (h.imp_left fun h => (Bool.and_eq_true_iff.mp h).2)⟩
+  | .poll _ _ _ _ e k, _, _, h => ⟨⟨hP _ trivial, hP _ trivial, trivial⟩,
+      low_all num e _ _ (h.imp_left fun h => (Bool.and_eq_true_iff.mp h).1), hP _ trivial,
+      low_all num k _ _ (h.imp_left fun h => (Bool.and_eq_true_iff.mp h).2)⟩
+  | .ite c t k, _, _, h => test_all (k := .cond _ _ _)
+      ⟨low_all num t _ _ (h.imp_left fun h => (Bool.and_eq_true_iff.mp h).1),
+        low_all num k _ _ (h.imp_left fun h => (Bool.and_eq_true_iff.mp h).2)⟩ c
+  | .alt c t e k, _, _, h => test_all (k := .alt _ _ _ _)
+      ⟨low_all num t _ _ (h.imp_left fun h => (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp h).1).1),
+        low_all num e _ _ (h.imp_left fun h => (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp h).1).2),
+        low_all num k _ _ (h.imp_left fun h => (Bool.and_eq_true_iff.mp h).2)⟩ c
+  | .loop c invs m b k, vs, n, h => by
+    have h1 := fun vs n => low_all num b vs n (h.imp_left fun h => (Bool.and_eq_true_iff.mp h).1)
+    have h2 := fun vs n => low_all num k vs n (h.imp_left fun h => (Bool.and_eq_true_iff.mp h).2)
+    refine assertAll_all hP (test_all (k := .loop _ _ _) ⟨measureStart_all (KCode.All.app ?_ (h1 _ _)), h2 _ _⟩ c) n
+        invs
     split
     · exact trivial
-    · exact assertAll_tame (measureEnd_tame (test_tame (k := .done) trivial c)) _ _
-  | .assert c k, _, _ => test_tame (k := .atom (.assert _) _) ⟨trivial, low_tame num k _ _⟩ c
-  | .more _ _ _ _ _ e k, _, _ => by
-    unfold Body.low
-    split
-    · exact ⟨trivial, low_tame num e _ _, low_tame num k _ _⟩
-    · exact ⟨trivial, low_tame num k _ _⟩
-    · exact ⟨trivial, trivial⟩
+    · exact assertAll_all hP (measureEnd_all hP (test_all (k := .done) trivial c)) _ _
+  | .assert c k, _, _, h => test_all (k := .atom (.assert _) _) ⟨hP _ trivial, low_all num k _ _ h⟩ c
+  | .more _ _ _ _ _ e k, _, _, h => by
+    rcases h with h | h
+    · cases h
+    · unfold Body.low
+      split
+      · exact ⟨h.1 .., low_all num e _ _ (.inr h), low_all num k _ _ (.inr h)⟩
+      · exact ⟨h.2 .., low_all num k _ _ (.inr h)⟩
+      · exact ⟨hP _ trivial, trivial⟩
+
+end all
+
+theorem Atom.Plain.tame : ∀ a : Atom, a.Plain → a.Tame
+  | .more _ _, h => h.elim
+  | .load .., _ | .store .., _ | .allocS .., _ | .free _, _ | .send .., _ | .ask _, _ | .take .., _ | .present .., _
+  | .payload .., _ | .assert _, _ | .stop, _ => trivial
+
+theorem low_tame (num : Name → Nat) (b : Body) (vs : Homes) (n : Nat) : (b.low num vs n).1.Tame :=
+  low_all Atom.Plain.tame num b vs n (.inr ⟨fun _ _ _ _ => trivial, fun _ _ => trivial⟩)
+
+/-- The code of a body without a statement of a thin form has no line of one. -/
+theorem low_plain (num : Name → Nat) (b : Body) (vs : Homes) (n : Nat) (h : b.plain = true) :
+    (b.low num vs n).1.All Atom.Plain := low_all (fun _ h => h) num b vs n (.inl h)
 
 theorem lineOf_tame {x : Extra} {k : KCode} (hx : ∀ c, x ≠ .preempt c) (h : k.Tame) : (lineOf x k).Tame := by
   unfold lineOf
@@ -102,12 +134,12 @@ theorem openLines_tame {point : Name → Nat} {k : KCode} (h : k.Tame) : ∀ (n 
   | n, _ :: l => requireAll_tame (lineOf_tame (x := .mark n) (fun _ h => by cases h) (openLines_tame h (n + 1) l)) _
 
 theorem Prog.whole_tame (p : Prog) : p.whole.Tame := by
-  have stop : ∀ b, (p.linesOf b).Tame := fun b => KCode.Tame.app (m := .atom .stop .done) ⟨trivial, trivial⟩
+  have stop : ∀ b, (p.linesOf b).Tame := fun b => KCode.All.app (m := .atom .stop .done) ⟨trivial, trivial⟩
       (low_tame _ b _ _)
-  refine KCode.Tame.app ?_ (openLines_tame (stop _) _ _)
+  refine KCode.All.app ?_ (openLines_tame (stop _) _ _)
   induction p.crew with
   | nil => exact trivial
-  | cons b l ih => exact KCode.Tame.app ih (requireAll_tame (stop b) _)
+  | cons b l ih => exact KCode.All.app ih (requireAll_tame (stop b) _)
 
 theorem crewForm_atom (ρ : Nat → Reg) {a : Atom} (h : a.Tame) : CrewForm (a.instr ρ) := by
   cases a with

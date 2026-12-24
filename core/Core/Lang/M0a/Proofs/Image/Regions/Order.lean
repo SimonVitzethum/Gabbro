@@ -20,8 +20,8 @@ variable {img : S.SImage} {hw : S.SHw} {s : S.SState} {tr : S.STrace} {a b c f g
 theorem same_thread (h : i < j) (hi : tr.thread i = some k) (hj : tr.thread j = some k) : SHb tr img i j := by
   by_cases hc : CrashBetween tr i j
   · obtain ⟨m, s, h1, h2, h3⟩ := hc
-    exact .trans (.sync ⟨h1, .inr (.inr (.inr (.inr (.inr (.inr (.inl ⟨s, .inl h3⟩))))))⟩)
-      (.sync ⟨h2, .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inl ⟨s, .inl h3⟩)))))))⟩)
+    exact .trans (.sync ⟨h1, .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inl ⟨s, .inl h3⟩)))))))⟩)
+      (.sync ⟨h2, .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inl ⟨s, .inl h3⟩))))))))⟩)
   · exact .po h hi hj hc
 
 theorem inside_of {α : Type} {o : α} {x : Option α} (hx : x = some o) {f : S.SState × S.SEv → Option α}
@@ -51,13 +51,16 @@ theorem shb_inside (hw' : ∀ (i : Nat) (s : S.SState), tr[i]? ≠ some (s, .cra
   | po _ _ h => exact .inl (thread_inside h)
   | @sync i j h =>
     obtain ⟨h0, h⟩ := h
-    rcases h with h | h | h | h | h | h | h | h | h
+    rcases h with h | h | h | h | h | h | h | h | h | h
     · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, h⟩ := h
       rcases h with ⟨_, _, h, _⟩ | ⟨_, _, _, _, _, h, _⟩ <;> exact .inl (place_inside h)
     · obtain ⟨_, _, _, _, _, _, h, _⟩ := h
       exact .inl (access_inside h)
     · obtain ⟨_, _, _, _, h, _⟩ := h
       exact .inl (access_inside h)
+    · obtain ⟨_, _, _, _, ⟨_, _, h⟩ | ⟨_, h, _⟩⟩ := h
+      · exact .inl (place_inside h)
+      · exact .inl (thread_inside h)
     · obtain ⟨_, _, _, _, _, _, _, h, _⟩ := h
       exact .inl (thread_inside h)
     · obtain ⟨_, _, _, _, _, _, _, _, _, h, _⟩ := h

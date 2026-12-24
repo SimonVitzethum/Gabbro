@@ -98,7 +98,8 @@ def callToks (x f : Name) (e : List Tok) : List Tok := .ident x :: .mark "." :: 
 /-- The tokens of the invariants of a loop. -/
 def invToks (is : List Cond) : List Tok := is.flatMap fun i => .key "invariant" :: i.toks
 
-/-- The tokens of the statements of a block with the `}` after them. -/
+/-- The tokens of the statements of a block with the `}` after them. A statement of a thin form is not written yet
+    (`Body.Fits`). -/
 def Body.toks : Body → List Tok
   | .done => [.mark "}"]
   | .ret => [.key "return", .mark ";", .mark "}"]
@@ -120,7 +121,7 @@ def Body.toks : Body → List Tok
   | .loop c is m b k => .key "while" :: (c.toks ++ (invToks is ++ .key "decreases" :: (m.toks ++ .mark "{" ::
       (b.toks ++ k.toks))))
   | .assert c k => .key "assert" :: (c.toks ++ .mark ";" :: k.toks)
-  | .more f on .. => absurd on f.off
+  | .more .. => [.mark "}"]
 
 /-- The statements can be written. -/
 def Body.Fits : Body → Prop
@@ -167,5 +168,6 @@ structure Prog.Fits (p : Prog) : Prop where
   entry : NameOk p.entry
   home : NameOk p.home
   body : p.body.Fits
+  items : p.items = []
 
 end Gabbro.Core.Lang.M0a

@@ -17,40 +17,41 @@ variable {I : Img} {T : Mid → Due → Pt → Prop} {o u v : Mid} {d d₀ : Due
   {img : S.SImage} {os : S.Os} {hw : S.SHw} {X : List Shown} {N : List (Nat × Nat)} {l₀ : List (Option Deed)} {r : Nat}
 
 /-- The generic contract maps the room asked for exactly where the image takes the answer. -/
-theorem Host.maps_two (H : Host I img os hw) (args : List Nat) (r : Nat) :
+theorem Hosted.maps_two (H : Hosted img os hw) (args : List Nat) (r : Nat) :
     (Fits r (args.getD 0 0) → os.maps 2 args r = some (r, args.getD 0 0)) ∧
       (¬ Fits r (args.getD 0 0) → os.maps 2 args r = none) := by
   obtain ⟨c, hc, hio, _⟩ := H.keeps
   rw [hc.mapsAgree, hio]
   exact ⟨fun h => if_pos ⟨.inl rfl, h.2.1, h.1, h.2.2⟩, fun h => if_neg fun h' => h ⟨h'.2.2.1, h'.2.1, h'.2.2.2⟩⟩
 
-theorem Host.maps_other (H : Host I img os hw) {n : Nat} (h2 : n ≠ 2) (h5 : n ≠ 5) (args : List Nat) (r : Nat) :
+theorem Hosted.maps_other (H : Hosted img os hw) {n : Nat} (h2 : n ≠ 2) (h5 : n ≠ 5) (args : List Nat) (r : Nat) :
     os.maps n args r = none := by
   obtain ⟨c, hc, hio, _⟩ := H.keeps
   rw [hc.mapsAgree, hio]
   exact if_neg fun h => h.1.elim h2 fun h => h5 h.1
 
-theorem Host.unmaps_ten (H : Host I img os hw) (args : List Nat) :
+theorem Hosted.unmaps_ten (H : Hosted img os hw) (args : List Nat) :
     os.unmaps 10 args = some (args.getD 0 0, args.getD 1 0) := by
   obtain ⟨c, hc, hio, _⟩ := H.keeps
   rw [hc.unmapsAgree, hio]
   rfl
 
-theorem Host.unmaps_other (H : Host I img os hw) {n : Nat} (h : n ≠ 10) (args : List Nat) :
+theorem Hosted.unmaps_other (H : Hosted img os hw) {n : Nat} (h : n ≠ 10) (args : List Nat) :
     os.unmaps n args = none := by
   obtain ⟨c, hc, hio, _⟩ := H.keeps
   rw [hc.unmapsAgree, hio]
   exact if_neg h
 
-theorem Host.exits (H : Host I img os hw) (n : Nat) : os.exits n = true ↔ n = 4 := by
+theorem Hosted.exits (H : Hosted img os hw) (n : Nat) : os.exits n = true ↔ n = 4 := by
   obtain ⟨c, hc, _, _, he⟩ := H.keeps
   rw [hc.exits, he]
 
-theorem Host.not_exits (H : Host I img os hw) {n : Nat} (h : n ≠ 4) : os.exits n = false :=
+theorem Hosted.not_exits (H : Hosted img os hw) {n : Nat} (h : n ≠ 4) : os.exits n = false :=
   Bool.eq_false_iff.mpr fun he => h ((H.exits n).mp he)
 
 /-- The host stores nothing into the memory of the program. -/
-theorem Host.stores (H : Host I img os hw) {hist n args view mapped r ps} (h : os.answer hist n args view mapped r ps) :
+theorem Hosted.stores (H : Hosted img os hw) {hist n args view mapped r ps} (h : os.answer hist n args view mapped r
+    ps) :
     ps = [] := by
   obtain ⟨c, hc, hio, _⟩ := H.keeps
   refine List.eq_nil_iff_forall_not_mem.mpr fun p hp => ?_
@@ -59,7 +60,7 @@ theorem Host.stores (H : Host I img os hw) {hist n args view mapped r ps} (h : o
   cases h1
 
 /-- Call `0` waits. -/
-theorem Host.blocks_zero (H : Host I img os hw) (h0 : t.reg .rax = 0) : os.blocks (t.reg .rax) t.args = true := by
+theorem Hosted.blocks_zero (H : Hosted img os hw) (h0 : t.reg .rax = 0) : os.blocks (t.reg .rax) t.args = true := by
   obtain ⟨c, hk, hio, _⟩ := H.keeps
   rw [hk.blocksAgree, hio]
   exact beq_iff_eq.mpr h0
@@ -119,8 +120,8 @@ theorem Alive.called (H : Host I img os hw) (h : Alive I T u d t s) (h3 : t.reg 
       view := viewAfter os t r (t.view s.mem), mapped := mappedAfter os t r s.mapped })
     (ho : os.exits (t.reg .rax) = true → v.over = true ∧ ∀ b n, d' ≠ .room b n) :
     Alive I T v d' (answered os hw t r) (S.callState os hw s 0 t r []) := by
-  obtain ⟨e1, e2, e3, _⟩ := call_state H (s := s) (k := 0) (r := r) h3 h8
-  obtain ⟨c, e, e5⟩ := call_pt H (s := s) (k := 0) (r := r) h3 h8 h.small
+  obtain ⟨e1, e2, e3, _⟩ := call_state H.toHosted (s := s) (k := 0) (r := r) h3 h8
+  obtain ⟨c, e, e5⟩ := call_pt H.toHosted (s := s) (k := 0) (r := r) h3 h8 h.small
   refine ⟨e1.trans (funext fun j => ?_), h.entry, nofun, e2.trans h.still, ?_, by rw [e3]; exact hk,
     fun hd => by rw [e5]; exact hl hd c e, fun h => (ho h).1, fun h => (ho h).2⟩
   · rw [h.only]

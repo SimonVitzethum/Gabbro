@@ -135,7 +135,23 @@ theorem low_inside (num : Name → Nat) : ∀ (b : Body) (vs : Homes) (n : Nat),
     have h10 := (h7 (max 1 (k.low num vs u.2).2) (by omega)).app (h1.mono (by omega))
     exact assertAll_inside h (by omega) (test_inside h (by omega) (by omega)
       (by exact ⟨by omega, measureStart_inside h (by omega) h10 m (by omega), h8⟩) c) invs n (by omega)
-  | .more f on _ _ _ _ _, _, _, _ => (f.off on).elim
+  | .more f on xs _ _ e k, vs, n, h => by
+    unfold Body.low
+    split
+    · rename_i j _ _
+      have h1 := low_inside num e vs (n + 3) (h.mono (Nat.le_add_right n 3))
+      have h2 := low_le num e vs (n + 3)
+      have h3 := low_inside num k ((j, .ctx n) :: vs) (e.low num vs (n + 3)).2
+        ((h.mono (by omega)).cons (one_cell (by omega)))
+      have h4 := low_le num k ((j, .ctx n) :: vs) (e.low num vs (n + 3)).2
+      refine ⟨?_, below_nil, below_cons ?_ (below_cons ?_ below_nil), ?_, below_cons ?_ below_nil, ?_, h1.mono ?_, h3⟩
+          <;>
+        dsimp only <;> omega
+    · rename_i j _
+      have h1 := low_le num k vs n
+      have h2 := context_inside h j
+      exact ⟨below_cons (by dsimp only; omega) below_nil, low_inside num k vs n h⟩
+    · exact ⟨below_nil, trivial⟩
   | .assert c k, vs, n, h => by
     have h1 := low_inside num k vs (n + 1) (h.mono (Nat.le_succ n))
     have h2 := low_le num k vs (n + 1)
@@ -234,7 +250,18 @@ theorem low_lines (num : Name → Nat) : ∀ (b : Body) (vs : Homes) (n : Nat),
     simp only [KCode.lines, List.length_cons, List.length_append, List.cons_append] at h3
     simp only [Body.low]
     omega
-  | .more f on _ _ _ _ _, _, _ => (f.off on).elim
+  | .more f on xs _ _ e k, vs, n => by
+    unfold Body.low
+    split
+    · rename_i j _ _
+      have h1 := low_lines num e vs (n + 3)
+      have h2 := low_lines num k ((j, .ctx n) :: vs) (e.low num vs (n + 3)).2
+      simp only [KCode.lines, List.length_cons, List.length_append, List.cons_append]
+      omega
+    · have h1 := low_lines num k vs n
+      simp only [KCode.lines, List.length_cons]
+      omega
+    · exact Nat.le_add_right n _
   | .assert c k, vs, n => by
     have h1 := low_lines num k vs (n + 1)
     have h3 := test_lines (vs := vs) n (.atom (.assert n) (k.low num vs (n + 1)).1) c

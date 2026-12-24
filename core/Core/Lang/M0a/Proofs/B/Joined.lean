@@ -80,7 +80,7 @@ theorem Joined.move (J : Joined p x n t z len M0 M tr) (h : Move (elaborateText 
   asked j q h6 h7 h8 := List.mem_append_left _ (J.asked j q h6 h7 h8)
 
 /-- A new start stands at the first instruction. -/
-theorem Joined.fresh (hp : p.Ok) (ht : RestartTCtlOk (elaborateText p.text) 0 t) (hz : z = 0 ∨ x.Down (z - 1))
+theorem Joined.fresh (hp : p.Accepted) (ht : RestartTCtlOk (elaborateText p.text) 0 t) (hz : z = 0 ∨ x.Down (z - 1))
     (htd : x.Tidy z) : ∃ M0, Joined p x z t z 0 M0 M0 [] := by
   have key : t.pc = p.headLines.length ∧ (∀ r, t.reg r < 2 ^ 64) ∧ ∀ m, t.msg m = none := by
     rcases ht with ⟨h1, h2, -⟩ | rfl
@@ -95,18 +95,20 @@ theorem Joined.fresh (hp : p.Ok) (ht : RestartTCtlOk (elaborateText p.text) 0 t)
   · rw [h3]; rfl
   · rw [h3] at h; cases h
 
-theorem Joined.new (hp : p.Ok) (ht : RestartTCtlOk (elaborateText p.text) 0 t) (hz : z = 0 ∨ x.Down (z - 1))
+theorem Joined.new (hp : p.Accepted) (ht : RestartTCtlOk (elaborateText p.text) 0 t) (hz : z = 0 ∨ x.Down (z - 1))
     (htd : x.Tidy z) : At p x z t :=
   let ⟨M0, h⟩ := Joined.fresh hp ht hz htd
   ⟨z, 0, M0, M0, [], h⟩
 
 /-- Where the control stands at an instruction line, the line breaks no guarantee, and the run goes on with it. -/
-theorem Joined.stand (hp : p.Ok) (J : Joined p x n t z len M0 M tr) {s : Atom}
+theorem Joined.stand (hp : p.Accepted) (J : Joined p x n t z len M0 M tr) {s : Atom}
     (h : (elaborateText p.text).instr t.pc = some (s.instr id)) : Safely p.decls.memory s M ∧
       ∀ ev N, s.Does M ev N → ∃ o, p.Runs p.number (tr ++ ev) o := by
   rcases hp.stand J.reset J.path with h1 | ⟨s', h1, h2, h3⟩
   · cases s with
-    | more x on => exact (x.off on).elim
+    | more x on =>
+      rcases Extra.on_cases on with ⟨_, _, _, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ <;>
+        rcases h1 with ⟨_, _, h1⟩ | ⟨_, _, _, _, h1⟩ | ⟨_, h1⟩ | ⟨_, _, h1⟩ <;> cases h.symm.trans h1
     | _ => rcases h1 with ⟨_, _, h1⟩ | ⟨_, _, _, _, h1⟩ | ⟨_, h1⟩ | ⟨_, _, h1⟩ <;> cases h.symm.trans h1
   · cases Atom.instr_inj (Option.some.inj (h.symm.trans h1))
     exact ⟨h2, h3⟩
@@ -139,7 +141,7 @@ theorem Joined.look (J : Joined p x n t z len M0 M tr) {m q : Reg}
     · exact J.said r a h
 
 /-- An instruction without an event keeps the control on a path. -/
-theorem Joined.ran (hp : p.Ok) (R : Ran p hw t0 x) (J : Joined p x n t z len M0 M tr)
+theorem Joined.ran (hp : p.Accepted) (R : Ran p hw t0 x) (J : Joined p x n t z len M0 M tr)
     (h : ThreadRan x (elaborateText p.text) hw 0 n t t') : ∃ M' ev, Joined p x n t' z (len + 1) M0 M' (tr ++ ev) := by
   obtain ⟨-, ins, u, dm, h1, h2, -, rfl⟩ := h
   have hi := hp.instrForm h1

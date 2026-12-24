@@ -1,6 +1,7 @@
 module
 
 public import Core.Lang.M0a.Image.Shape
+public import Core.Lang.M0a.Proofs.Image.Tree
 
 /-
   The registers a call loses. A system call leaves its own values in `rcx` and `r11`. The image never reads `r11`, and
@@ -118,7 +119,8 @@ theorem scan_wordAt (a i : Nat) (c : SCode) (h : scan false c = true) :
   show scan true c = true
   exact scan_mono h
 
-theorem scan_atom (size : Nat → Nat) {m : Option S.SOp} (hm : m = none ∨ m = some (.finishPrivate .rbp)) (l : Nat) :
+theorem scan_atom (size : Nat → Nat) {m : Around}
+    (hy : m.yard = none) (hm : m.mark = none ∨ m.mark = some (.finishPrivate .rbp)) (l : Nat) :
     ∀ a : Atom, scan false (a.image size m l) = true
   | .load x a i => by
     show scan false (plain (wordAt a i ++ _)) = true
@@ -156,15 +158,21 @@ theorem scan_atom (size : Nat → Nat) {m : Option S.SOp} (hm : m = none ∨ m =
     show scan false ((getI .rax m', none) :: _) = true
     rw [scan_getI]
     exact scan_putI (.inl rfl) x
-  | .more x h => (x.off h).elim
+  | .more x _ => by
+    show scan false (m.more x l) = true
+    rw [more_alone hy]
+    rfl
   | .assert r => scan_getI .rax r
   | .stop => by
-    rcases hm with rfl | rfl <;> rfl
+    show scan false (m.stop l) = true
+    rw [stop_alone hy]
+    rcases hm with h | h <;> rw [h] <;> rfl
 
 theorem scan_test (r t : Nat) : scan false (testI r t) = true := scan_getI .rax r
 
-variable {size : Nat → Nat} {m : Option S.SOp} {tmp : Nat} (hm : m = none ∨ m = some (.finishPrivate .rbp))
-include hm
+variable {size : Nat → Nat} {m : Around} {tmp : Nat} (hy : m.yard = none)
+  (hm : m.mark = none ∨ m.mark = some (.finishPrivate .rbp))
+include hy hm
 
 theorem scan_image : ∀ (k : KCode) (l : Nat), scan false (k.image size m tmp l) = true
   | .done, _ => rfl
@@ -172,14 +180,14 @@ theorem scan_image : ∀ (k : KCode) (l : Nat), scan false (k.image size m tmp l
     refine scan_append ?_ (scan_image k _)
     rw [plain_append]
     exact scan_append (scan_eval e tmp) (scan_putI (.inl rfl) r)
-  | .atom a k, l => scan_append (scan_atom size hm l a) (scan_image k _)
+  | .atom a k, l => scan_append (scan_atom size hy hm l a) (scan_image k _)
   | .cond r t k, l => scan_append (scan_append (scan_test r _) (scan_image t _)) (scan_image k _)
   | .alt r t e k, l => scan_append (scan_append (scan_append (scan_append (scan_test r _) (scan_image t _))
       (show scan false (plain [.jmp _]) = true from rfl)) (scan_image e _)) (scan_image k _)
   | .loop r b k, l => scan_append (scan_append (scan_append (scan_test r _) (scan_image b _))
       (show scan false (plain [.jmp _]) = true from rfl)) (scan_image k _)
 
-omit hm in
+omit hy hm in
 /-- Where an instruction jumps. -/
 def goes : S.SInstr × Option S.SOp → Option Nat
   | (.jmp k, _) => some k
@@ -189,7 +197,7 @@ def goes : S.SInstr × Option S.SOp → Option Nat
 /-- Every jump of `c`, which stands between `a` and `d`, leads to a place where no register is known. -/
 def Clear (a c d : SCode) : Prop := ∀ t ∈ c.filterMap goes, scan false ((a ++ (c ++ d)).drop t) = true
 
-omit hm
+omit hy hm
 
 theorem scan_at {a c : SCode} {t : Nat} (ht : a.length = t) (h : scan false c = true) :
     scan false ((a ++ c).drop t) = true := by
@@ -280,6 +288,7 @@ theorem goes_wordAt (a i : Nat) (c : List S.SInstr) :
   rw [List.filterMap_cons_none (goes_getI .rax none a), List.filterMap_cons_none (goes_getI .rcx none i)]
   rfl
 
+include hy in
 theorem clear_atom (a : SCode) {c : SCode} (h : scan false c = true) : ∀ x : Atom, Clear a (x.image size m a.length) c
   | .load x b i => clear_none ((goes_wordAt b i _).trans
       ((List.filterMap_cons_none rfl).trans (List.filterMap_cons_none (goes_putI .rax none x))))
@@ -295,14 +304,19 @@ theorem clear_atom (a : SCode) {c : SCode} (h : scan false c = true) : ∀ x : A
   | .present x _ => clear_none (List.filterMap_cons_none (goes_putI .rdx none x))
   | .payload x m' => clear_none ((List.filterMap_cons_none (goes_getI .rax none m')).trans
       (List.filterMap_cons_none (goes_putI .rax none x)))
-  | .more x h => (x.off h).elim
+  | .more x _ => by
+    show Clear a (m.more x _) c
+    rw [more_alone hy]
+    exact clear_none rfl
   | .assert r => clear_none (List.filterMap_cons_none (goes_getI .rax none r))
   | .stop => by
+    show Clear a (m.stop _) c
+    rw [stop_alone hy]
     intro t ht
     rw [List.mem_singleton.mp (show t ∈ [a.length + 5] from ht), drop_past]
     exact h
 
-include hm in
+include hy hm in
 /-- Every jump of the code of a tree leads to a place where no register is known. -/
 theorem clear_image : ∀ (k : KCode) {l : Nat} {a c : SCode}, a.length = l → scan false c = true →
     Clear a (k.image size m tmp l) c
@@ -314,9 +328,9 @@ theorem clear_image : ∀ (k : KCode) {l : Nat} {a c : SCode}, a.length = l → 
   | .atom x k, l, a, c, ha, h => by
     refine Clear.append ?_ (clear_image k (by rw [List.length_append, ha]) h)
     subst ha
-    exact clear_atom a (scan_append (scan_image hm k _) h) x
+    exact clear_atom hy a (scan_append (scan_image hy hm k _) h) x
   | .cond r t k, l, a, c, ha, h => by
-    have hk : ∀ l, scan false (k.image size m tmp l ++ c) = true := fun l => scan_append (scan_image hm k l) h
+    have hk : ∀ l, scan false (k.image size m tmp l ++ c) = true := fun l => scan_append (scan_image hy hm k l) h
     have h3 : ∀ j, (a ++ testI r j).length = l + 3 := fun j => by rw [List.length_append, ha]; rfl
     have h4 : ∀ j, (a ++ (testI r j ++ t.image size m tmp (l + 3))).length =
         l + 3 + (t.image size m tmp (l + 3)).length := fun j => by
@@ -325,9 +339,9 @@ theorem clear_image : ∀ (k : KCode) {l : Nat} {a c : SCode}, a.length = l → 
     rw [← List.append_assoc, ← List.append_assoc, List.append_assoc a]
     exact scan_at (h4 _) (hk _)
   | .alt r t e k, l, a, c, ha, h => by
-    have hk : ∀ l, scan false (k.image size m tmp l ++ c) = true := fun l => scan_append (scan_image hm k l) h
+    have hk : ∀ l, scan false (k.image size m tmp l ++ c) = true := fun l => scan_append (scan_image hy hm k l) h
     have he : ∀ l l', scan false (e.image size m tmp l ++ (k.image size m tmp l' ++ c)) = true := fun l _ =>
-      scan_append (scan_image hm e l) (hk _)
+      scan_append (scan_image hy hm e l) (hk _)
     have hj : ∀ j (d : SCode), scan false d = true → scan false (plain [.jmp j] ++ d) = true := fun _ _ h => h
     have h3 : ∀ j, (a ++ testI r j).length = l + 3 := fun j => by rw [List.length_append, ha]; rfl
     have h4 : ∀ j, (a ++ (testI r j ++ t.image size m tmp (l + 3))).length =
@@ -350,7 +364,7 @@ theorem clear_image : ∀ (k : KCode) {l : Nat} {a c : SCode}, a.length = l → 
       simp only [List.append_assoc] at h7 ⊢
       exact h7 _ _ _
   | .loop r b k, l, a, c, ha, h => by
-    have hk : ∀ l, scan false (k.image size m tmp l ++ c) = true := fun l => scan_append (scan_image hm k l) h
+    have hk : ∀ l, scan false (k.image size m tmp l ++ c) = true := fun l => scan_append (scan_image hy hm k l) h
     have h3 : ∀ j, (a ++ testI r j).length = l + 3 := fun j => by rw [List.length_append, ha]; rfl
     have h4 : ∀ j, (a ++ (testI r j ++ b.image size m tmp (l + 3))).length =
         l + 3 + (b.image size m tmp (l + 3)).length := fun j => by
@@ -363,26 +377,26 @@ theorem clear_image : ∀ (k : KCode) {l : Nat} {a c : SCode}, a.length = l → 
     · have h7 := fun i n => scan_at (h5 (l + 3 + (b.image size m tmp (l + 3)).length + 1) i) (hk n)
       simp only [List.append_assoc] at h7 ⊢
       exact h7 _ _
-    · have h6 := scan_at ha (scan_append (scan_image (size := size) (tmp := tmp) hm (.loop r b k) l) h)
+    · have h6 := scan_at ha (scan_append (scan_image (size := size) (tmp := tmp) hy hm (.loop r b k) l) h)
       simpa only [KCode.image, List.append_assoc] using h6
 
 /-- What the code of a tree reads is known wherever a run of it can be. -/
 theorem scan_full (k : KCode) : scan false k.fullImage = true ∧
     ∀ t ∈ k.fullImage.filterMap goes, scan false (k.fullImage.drop t) = true := by
-  have hm : ownEnd k.slots = none ∨ ownEnd k.slots = some (.finishPrivate .rbp) := by
+  have hm : (ownEnd k.slots).mark = none ∨ (ownEnd k.slots).mark = some (.finishPrivate .rbp) := by
     unfold ownEnd
     split
     · exact .inl rfl
     · exact .inr rfl
   have h1 : scan false (prologue k.slots) = true := by
-    unfold prologue
+    unfold prologue prologueAt
     split <;> rfl
   have h2 : (prologue k.slots).filterMap goes = [] := by
-    unfold prologue
+    unfold prologue prologueAt
     split <;> rfl
-  refine ⟨scan_append h1 (scan_image hm k _), fun t ht => ?_⟩
+  refine ⟨scan_append h1 (scan_image rfl hm k _), fun t ht => ?_⟩
   rw [KCode.fullImage, List.filterMap_append, h2, List.nil_append] at ht
-  have h3 := clear_image hm k (c := []) (a := prologue k.slots) rfl rfl t ht
+  have h3 := clear_image rfl hm k (c := []) (a := prologue k.slots) rfl rfl t ht
   rwa [List.append_nil] at h3
 
 end Gabbro.Core.Lang.M0a.OnS

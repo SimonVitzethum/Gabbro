@@ -78,7 +78,8 @@ theorem low_within (num : Name → Nat) : ∀ (b : Body) (vs : Homes) (n : Nat),
   | .done, _, _, _ => trivial
   | .ret, _, _, _ => ⟨nofun, trivial⟩
   | .letNum x _ _ _ k, vs, n, h => by
-    have h1 := low_within num k ((x, .word n) :: vs) (n + 1) ((h.mono (Nat.le_succ n)).cons (one_cell (Nat.lt_succ_self n)))
+    have h1 := low_within num k ((x, .word n) :: vs) (n + 1) ((h.mono (Nat.le_succ n)).cons
+        (one_cell (Nat.lt_succ_self n)))
     have h2 := low_le num k ((x, .word n) :: vs) (n + 1)
     exact ⟨by dsimp only [Body.low]; omega, h1⟩
   | .setNum x _ k, vs, n, h => by
@@ -253,18 +254,29 @@ theorem KCode.Points.flat : ∀ {k : KCode}, k.Points → ∀ l ∈ k.lines, l.d
     · exact h.2.flat l hl
 
 /-- The memory limit is right: it is a word, and it is the sum over the contexts of the words of each, and of pages
-    with a word for every register its text writes and one for every `(` open at a place of any line. A context has room
-    in its words for the pages of its living arrays at every moment of every run. -/
+    with a word for every register its text writes, one for every `(` open at a place of any line, and one for the
+    thread of each context it starts; those of a started context are `workerWords`, and its registers and expressions
+    fit into them. A context has room in its words for the pages of its living arrays at every moment of every run. -/
 theorem Prog.Ok.limitRight {p : Prog} (hp : p.Ok) :
-    p.limit < 2 ^ 64 ∧ p.limit = (p.contexts.map fun c => p.roomAt c + p.frameOf (p.bodyOf c)).sum ∧
+    p.limit < 2 ^ 64 ∧ p.limit = (p.contexts.map fun c => p.roomAt c + p.frameAt c).sum ∧
       ∀ c ∈ p.contexts, (∀ tr s, Run p.number [] (p.bodyOf c) tr (.cut s) → s.held ≤ p.roomAt c) ∧
-        p.frameOf (p.bodyOf c) = wholePages (((p.bodyOf c).low p.number [] 0).2 + (p.linesOf (p.bodyOf c)).depth) ∧
+        (c = 0 → p.frameAt c = wholePages (((p.bodyOf c).low p.number [] 0).2 + (p.linesOf (p.bodyOf c)).depth +
+          (p.linesOf (p.bodyOf c)).starts.length)) ∧
+        (c ≠ 0 → p.frameAt c = workerWords ∧ (p.codeOf c).slots ≤ workerWords) ∧
         (p.codeOf c).Within (max 1 ((p.bodyOf c).low p.number [] 0).2) ∧
         ∀ l ∈ (p.codeOf c).lines, l.depth ≤ (p.linesOf (p.bodyOf c)).depth := by
-  refine ⟨hp.limit, ?_, fun c hc => ⟨fun _ _ h => hp.within hc h, rfl, ?_, fun l hl => ?_⟩⟩
-  · rw [p.sum_contexts p.frameOf, Prog.limit]
+  refine ⟨hp.limit, ?_, fun c hc => ⟨fun _ _ h => hp.within hc h, ?_, fun h0 => ⟨if_neg h0, ?_⟩,
+    ?_, fun l hl => ?_⟩⟩
+  · rw [p.sum_contexts, Prog.limit]
     have := hp.crewRoom_le
     omega
+  · rintro rfl
+    rw [p.bodyOf_zero]
+    rfl
+  · rcases p.mem_contexts.mp hc with rfl | ⟨i, b, hb, rfl⟩
+    · exact absurd rfl h0
+    · rw [p.codeOf_started hb]
+      exact (hp.fitsWorker (List.mem_of_getElem? hb)).2
   · obtain ⟨a, ⟨ha, _⟩, he⟩ := p.codeOf_eq c
     rw [he]
     exact KCode.Within.app (KCode.Within.app (by exact ⟨nofun, trivial⟩) (low_within p.number _ [] 0 nofun)) ha.within

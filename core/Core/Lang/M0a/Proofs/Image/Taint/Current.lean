@@ -65,7 +65,7 @@ theorem Does.last (hd : Does I os o d₀ s t e s' t' u d v d') (H : Host I img o
 
 section traced
 
-variable (K : Traced I T (.first p.code) d₀ img os hw tr fin f) (hp : p.Ok) (hD : img.decl.durable = none)
+variable (K : Traced I T (.first p.code) d₀ img os hw tr fin f) (hp : p.Accepted) (hD : img.decl.durable = none)
   (hw' : ¬ I.waits)
 
 include K hp hD hw'

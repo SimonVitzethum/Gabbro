@@ -52,13 +52,28 @@ def simple : S.SInstr → Bool
   | .movRI .. | .movRR .. | .load .. | .store .. | .alu .. | .div .. | .cmp .. | .jmp .. | .jcc .. | .setcc .. => true
   | _ => false
 
-/-- The image: its instructions with their marks, the words of private memory, the register of the size of each cell,
-    and whether it may wait for the host. -/
+/-- The image of one context: its instructions with their marks, the words of private memory its lines use, the register
+    of the size of each cell, whether it may wait for the host, the first word of its private memory, the first word
+    behind that of all contexts, how many words it marks as private, and what its lines know of other contexts. -/
 structure Img where
   code : Nat → Option (S.SInstr × Option S.SOp)
   own : Nat
   size : Nat → Nat
   waits : Prop
+  base : Nat
+  top : Nat
+  marked : Nat
+  yard : Option Yard
+
+/-- The image of a program of one context: all private memory is that of its lines. -/
+structure Img.Alone (I : Img) : Prop where
+  base : I.base = ownWord
+  top : I.top = ownWord + I.own
+  marked : I.marked = I.own
+  yard : I.yard = none
+
+/-- What stands around the lines of the context. -/
+def Img.ends (I : Img) : Around := ⟨(ownEnd I.marked).mark, I.yard⟩
 
 /-- Where a program is between two marks that belong together: before private memory is marked, in its lines, between
     the call that made a room and its mark, between the mark that ends a room and the call that gives it back, or after
@@ -72,7 +87,7 @@ inductive Due where
 
 /-- An access of the program: a word of private memory or of a room it has. -/
 def Reaches (I : Img) (u : Mid) (d : Due) (a : Nat) : Prop :=
-  d = .no ∧ ∃ l, a = 8 * l ∧ ∃ c, c ∈ (ownWord, I.own) :: u.rooms ∧ c.1 ≤ l ∧ l < c.1 + c.2
+  d = .no ∧ ∃ l, a = 8 * l ∧ ∃ c, c ∈ (I.base, I.own) :: u.rooms ∧ c.1 ≤ l ∧ l < c.1 + c.2
 
 /-- The instruction neither traps nor touches memory the program does not have. -/
 def Allowed (I : Img) (u : Mid) (d : Due) (p : Pt) : S.SInstr → Prop
@@ -98,9 +113,9 @@ inductive Takes (I : Img) (T : Mid → Due → Pt → Prop) : Mid → Due → Pt
       p.reg r = 8 * b → p.reg l = 8 * s → T u .no (p.set g n).next → Takes I T u (.room b s) p
   | enter {u : Mid} {p : Pt} {r l g : S.GReg} {n : Nat} :
       I.code p.rip = some (.movRI g n, some (.alloc r l 0 S.privateKind 0)) →
-      p.reg r = 8 * ownWord → p.reg l = 8 * I.own → I.own ≠ 0 → T u .no (p.set g n).next → Takes I T u .before p
+      p.reg r = 8 * I.base → p.reg l = 8 * I.marked → I.marked ≠ 0 → T u .no (p.set g n).next → Takes I T u .before p
   | leave {u : Mid} {p : Pt} {r g : S.GReg} {n : Nat} : I.code p.rip = some (.movRI g n, some (.finishPrivate r)) →
-      p.reg r = 8 * ownWord → I.own ≠ 0 → T u .left (p.set g n).next → Takes I T u .no p
+      p.reg r = 8 * I.base → I.marked ≠ 0 → T u .left (p.set g n).next → Takes I T u .no p
   | map {u : Mid} {p : Pt} {n : Nat} : I.code p.rip = some (.syscall, none) → p.reg .rax = 2 → p.reg .rdi = 8 * n →
       0 < n → n ≤ mapWords →
       (∀ b c e, Maps b n → (∀ q ∈ p.mapped, 8 * b + 8 * n ≤ q.1 ∨ q.1 + q.2 ≤ 8 * b) →
@@ -124,7 +139,8 @@ inductive Takes (I : Img) (T : Mid → Due → Pt → Prop) : Mid → Due → Pt
       (∀ w, w < 2 ^ 64 → ∃ v, u.Step (some (.look q (some w))) v ∧ ∀ c e, T v .no (p.answer w c e)) →
       (∃ v, u.Step (some (.look q none)) v ∧ ∀ c e, T v .no (p.answer (2 ^ 64 - 4) c e)) → Takes I T u .no p
   | exit {u v : Mid} {d : Due} {p : Pt} : I.code p.rip = some (.syscall, none) → p.reg .rax = 4 →
-      d = .left ∨ d = .no ∧ I.own = 0 → u.rooms = [] → u.Step none v → v.over = true → Takes I T u d p
+      d = .left ∨ d = .no ∧ I.marked = 0 → u.rooms = [] → u.Step none v → v.over = true →
+      I.yard = none → Takes I T u d p
 
 theorem Takes.mono {I : Img} {T T' : Mid → Due → Pt → Prop} (h : ∀ u d p, T u d p → T' u d p) {u : Mid} {d : Due}
     {p : Pt} (ht : Takes I T u d p) : Takes I T' u d p := by
@@ -147,7 +163,7 @@ theorem Takes.mono {I : Img} {T T' : Mid → Due → Pt → Prop} (h : ∀ u d p
   | wait h1 h2 h3 h4 h5 h6 =>
     exact .wait h1 h2 h3 h4 (fun w hw => let ⟨v, h7, h8⟩ := h5 w hw; ⟨v, h7, fun c e => h _ _ _ (h8 c e)⟩)
       (let ⟨v, h7, h8⟩ := h6; ⟨v, h7, fun c e => h _ _ _ (h8 c e)⟩)
-  | exit h1 h2 h3 h4 h5 h6 => exact .exit h1 h2 h3 h4 h5 h6
+  | exit h1 h2 h3 h4 h5 h6 h7 => exact .exit h1 h2 h3 h4 h5 h6 h7
 
 /-- A step of the lines no instruction shows: one without a deed, a question, or a room larger than any host has. -/
 def Quiet : Option Deed → Prop

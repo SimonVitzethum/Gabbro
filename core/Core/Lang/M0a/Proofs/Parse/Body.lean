@@ -17,7 +17,7 @@ theorem Body.read : ∀ b : Body, b.Fits → ∀ (n : Nat) (rest : List Tok), co
     pStatements n (b.toks ++ rest) = .ok (b, rest) := by
   intro b
   induction b with
-  | more f on => exact absurd on f.off
+  | more => exact fun h => h.elim
   | done =>
     intro _ n rest hn
     obtain ⟨n, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by have : 8 ≤ n := hn; omega⟩

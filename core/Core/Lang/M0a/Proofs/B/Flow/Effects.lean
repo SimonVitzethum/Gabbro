@@ -36,7 +36,7 @@ theorem Prog.sites (p : Prog) : (∀ s, s < (sitesOf p.text).length → ∃ pc, 
   sites_core headLines_ne p.whole
 
 /-- The effect leg of B over any executions of the text of a program. -/
-theorem effects_kept (hp : p.Ok) (hs : Selected p.text hw) (E : Execution → Prop) (out dev : Ctx → Bool) :
+theorem effects_kept (hp : p.Accepted) (hs : Selected p.text hw) (E : Execution → Prop) (out dev : Ctx → Bool) :
     EffectsFaithfulB E (elaborateText p.text) hw out (sitesOf p.text) (siteOfAddr p.text) dev := by
   obtain ⟨h1, h2, h3⟩ := p.sites
   refine ⟨h1, h2, fun x _ c evs u rest ins _ _ _ _ t0 _ _ _ hi => ?_⟩

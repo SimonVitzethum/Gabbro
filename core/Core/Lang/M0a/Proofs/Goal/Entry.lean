@@ -96,13 +96,13 @@ theorem goal_entryBound (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
     · exact Nat.ne_of_gt (p.before_lt h (Nat.le_of_lt hi)) h5
   · rw [entry_none (List.find?_eq_none.mpr fun e he' h => hc e.2 (by rw [← beq_iff_eq.mp h]; exact he'))]
 
-/-- While the entry starts no context, no line of a text is the entry of another. -/
+/-- An accepted program starts no context (`Prog.staged`), so no line of a text is the entry of another. -/
 theorem goal_entryBoundOne (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
     (he : ∀ t, M.elaborate t = elaborateText t) : ∀ p, M.accepts p → M.EntryBound p :=
   goal_entryBound M ha he fun t ht => by
     rw [ha] at ht
-    obtain ⟨p, _, rfl⟩ := accepts_program ht
-    rw [p.noEntry]
+    obtain ⟨p, hp, rfl⟩ := accepts_program ht
+    rw [hp.noEntry]
     exact ⟨fun _ _ h => (by cases h), fun _ _ _ _ h => (by cases h)⟩
 
 end Gabbro.Core.Lang.M0a

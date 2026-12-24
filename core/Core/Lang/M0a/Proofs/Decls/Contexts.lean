@@ -102,11 +102,22 @@ theorem sum_offset {f : Ctx → Nat} {h : Body → Nat} (n : Nat) : ∀ (l : Lis
     show n + (i + 1) = n + 1 + i
     omega
 
-/-- The words of all contexts, with a number for the body of each. -/
-theorem Prog.sum_contexts (p : Prog) (f : Body → Nat) : (p.contexts.map fun c => p.roomAt c + f (p.bodyOf c)).sum =
-    p.memory - p.crewRoom + f p.main + (p.crewRoom + (p.crew.map f).sum) := by
-  rw [Prog.contexts, List.map_cons, List.sum_cons, p.bodyOf_zero, sum_offset (h := fun b => p.roomOf b + f b) _ _
-    fun i b hb => by rw [Prog.roomAt, if_neg (p.started_ne i), p.bodyOf_started hb], sum_add]
+/-- The words context `c` keeps its registers in. -/
+def Prog.frameAt (p : Prog) (c : Ctx) : Nat := if c = 0 then p.frame else workerWords
+
+theorem sum_same (n : Nat) (l : List α) : (l.map fun _ => n).sum = n * l.length := by
+  induction l with
+  | nil => rfl
+  | cons _ l ih =>
+    rw [List.map_cons, List.sum_cons, ih, List.length_cons, Nat.mul_succ]
+    omega
+
+/-- The words of all contexts, with those each keeps its registers in. -/
+theorem Prog.sum_contexts (p : Prog) : (p.contexts.map fun c => p.roomAt c + p.frameAt c).sum =
+    p.memory - p.crewRoom + p.frame + (p.crewRoom + workerWords * p.crew.length) := by
+  rw [Prog.contexts, List.map_cons, List.sum_cons, sum_offset (h := fun b => p.roomOf b + workerWords) _ _
+    fun i b hb => by rw [Prog.roomAt, Prog.frameAt, if_neg (p.started_ne i), if_neg (p.started_ne i),
+      p.bodyOf_started hb], sum_add (g := fun _ => workerWords), sum_same]
   rfl
 
 theorem Prog.zero_context (p : Prog) : 0 ∈ p.contexts := List.mem_cons_self
