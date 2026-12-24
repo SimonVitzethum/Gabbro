@@ -1,13 +1,74 @@
-// Sorting in place, without memory of its own, by a heap: a tree in the array whose places `2 * i + 1` and `2 * i + 2`
-// lie below place `i`.
+// Sorting in place, without memory of its own: the array is parted around one of its values, and each part in the same
+// way, down to a few neighbours. Where the parts are uneven too often, a heap sorts instead, a tree in the array whose
+// places `2 * i + 1` and `2 * i + 2` lie below place `i`; so the time never grows with the square of the length.
 
 /// `true` where `a` comes before `b`.
 pub type Less[T: type] = fn(a: &T, b: &T) -> bool
     costs 1000;
 
+/// Up to this many values are sorted by moving each to its place among those before it.
+const FEW: usize = 16;
+
+/// How often parts are parted: twice as often as an even split needs.
+fn deepest(n: usize) -> usize ensures result <= 128 { return 2 * (64 - bits.leading_zeros(n)); }
+
 /// Values of any type are only exchanged, so owners are sorted as well. That each value stays is promised; the order is
-/// as good as `less`.
+/// as good as `less`, and values of which none comes first may change places.
 pub fn by[F: Less[T], T: type](xs: &mut []T, less: F)
+    ensures elements(xs) == old(elements(xs))
+{
+    part(xs, 0, xs.len, less, deepest(xs.len)) else { by_heap(xs, less); }
+}
+
+/// The parts were uneven too often.
+record Uneven;
+
+/// Sorts `xs[start ..< end]`.
+fn part[F: Less[T], T: type](xs: &mut []T, start: usize, end: usize, less: F, deep: usize) else Uneven
+    requires start <= end && end <= xs.len && deep <= 128
+    ensures elements(xs) == old(elements(xs))
+    ensures else elements(xs) == old(elements(xs))
+    decreases deep
+{
+    if end - start <= FEW {
+        for i in start ..< end
+            invariant elements(xs) == old(elements(xs))
+        {
+            let mut here = i;
+            while here > start && less(&xs[here], &xs[here - 1])
+                invariant here <= i && elements(xs) == old(elements(xs))
+            {
+                xs.swap(here, here - 1);
+                here -= 1;
+            }
+        }
+        return;
+    }
+    if deep == 0 { return else Uneven(); }
+    // The middle one of three values goes to the start.
+    let middle = start + (end - start) / 2;
+    if less(&xs[middle], &xs[start]) { xs.swap(middle, start); }
+    if less(&xs[end - 1], &xs[start]) { xs.swap(end - 1, start); }
+    if less(&xs[end - 1], &xs[middle]) { xs.swap(end - 1, middle); }
+    xs.swap(start, middle);
+    let mut low = start + 1;
+    let mut high = end;
+    while low < high
+        invariant start < low && low <= high + 1 && high <= end && elements(xs) == old(elements(xs))
+    {
+        if less(&xs[low], &xs[start]) { low += 1; continue; }
+        if less(&xs[start], &xs[high - 1]) { high -= 1; continue; }
+        xs.swap(low, high - 1);
+        low += 1;
+        high -= 1;
+    }
+    xs.swap(start, low - 1);
+    part(xs, start, low - 1, less, deep - 1)?;
+    part(xs, low, end, less, deep - 1)?;
+}
+
+/// The same for code that owes a bound, two to five times slower on many values.
+pub fn by_heap[F: Less[T], T: type](xs: &mut []T, less: F)
     ensures elements(xs) == old(elements(xs))
     costs 20_000 + 400_000 * xs.len
 {
@@ -45,6 +106,89 @@ fn sink[F: Less[T], T: type](xs: &mut []T, start: usize, end: usize, less: F)
 }
 
 pub fn ascending[T: integer](xs: &mut []T)
+    ensures forall i, j in 0 ..< xs.len: i <= j ==> xs[i] <= xs[j]
+    ensures elements(xs) == old(elements(xs))
+{
+    if xs.len == 0 { return; }
+    let mut least = xs[0];
+    let mut most = xs[0];
+    for i in 0 ..< xs.len
+        invariant forall k in 0 ..< i: least <= xs[k] && xs[k] <= most
+        invariant elements(xs) == old(elements(xs))
+    {
+        least = least.min(xs[i]);
+        most = most.max(xs[i]);
+    }
+    part_numbers(xs, 0, xs.len, least, most, deepest(xs.len)) else { ascending_by_heap(xs); }
+}
+
+/// Sorts `xs[start ..< end]`, all of it from `least` to `most`.
+fn part_numbers[T: integer](xs: &mut []T, start: usize, end: usize, least: T, most: T, deep: usize) else Uneven
+    requires start <= end && end <= xs.len && deep <= 128
+    requires forall i in start ..< end: least <= xs[i] && xs[i] <= most
+    ensures forall i in start ..< end: least <= xs[i] && xs[i] <= most
+    ensures forall i in 0 ..< start: xs[i] == old(xs[i])
+    ensures forall i in end ..< xs.len: xs[i] == old(xs[i])
+    ensures forall i, j in start ..< end: i <= j ==> xs[i] <= xs[j]
+    ensures elements(xs) == old(elements(xs))
+    ensures else elements(xs) == old(elements(xs))
+    decreases deep
+{
+    if end - start <= FEW {
+        for i in start ..< end
+            invariant forall k in start ..< end: least <= xs[k] && xs[k] <= most
+            invariant forall k in 0 ..< start: xs[k] == old(xs[k])
+            invariant forall k in end ..< xs.len: xs[k] == old(xs[k])
+            invariant forall a, b in start ..< i: a <= b ==> xs[a] <= xs[b]
+            invariant elements(xs) == old(elements(xs))
+        {
+            let mut here = i;
+            while here > start && xs[here] < xs[here - 1]
+                invariant start <= here && here <= i
+                invariant forall k in start ..< end: least <= xs[k] && xs[k] <= most
+                invariant forall k in 0 ..< start: xs[k] == old(xs[k])
+            invariant forall k in end ..< xs.len: xs[k] == old(xs[k])
+                invariant forall a, b in start ..< here: a <= b ==> xs[a] <= xs[b]
+                invariant forall a, b in here ..< i + 1: a <= b ==> xs[a] <= xs[b]
+                invariant forall a in start ..< here: forall b in here + 1 ..< i + 1: xs[a] <= xs[b]
+                invariant elements(xs) == old(elements(xs))
+            {
+                xs.swap(here, here - 1);
+                here -= 1;
+            }
+        }
+        return;
+    }
+    if deep == 0 { return else Uneven(); }
+    let middle = start + (end - start) / 2;
+    if xs[middle] < xs[start] { xs.swap(middle, start); }
+    if xs[end - 1] < xs[start] { xs.swap(end - 1, start); }
+    if xs[end - 1] < xs[middle] { xs.swap(end - 1, middle); }
+    xs.swap(start, middle);
+    let pivot = xs[start];
+    let mut low = start + 1;
+    let mut high = end;
+    while low < high
+        invariant start < low && low <= high + 1 && high <= end && xs[start] == pivot
+        invariant forall k in start ..< end: least <= xs[k] && xs[k] <= most
+        invariant forall k in 0 ..< start: xs[k] == old(xs[k])
+        invariant forall k in end ..< xs.len: xs[k] == old(xs[k])
+        invariant forall k in start ..< low: xs[k] <= pivot
+        invariant forall k in high ..< end: xs[k] >= pivot
+        invariant elements(xs) == old(elements(xs))
+    {
+        if xs[low] < pivot { low += 1; continue; }
+        if xs[high - 1] > pivot { high -= 1; continue; }
+        xs.swap(low, high - 1);
+        low += 1;
+        high -= 1;
+    }
+    xs.swap(start, low - 1);
+    part_numbers(xs, start, low - 1, least, pivot, deep - 1)?;
+    part_numbers(xs, low, end, pivot, most, deep - 1)?;
+}
+
+pub fn ascending_by_heap[T: integer](xs: &mut []T)
     ensures forall i, j in 0 ..< xs.len: i <= j ==> xs[i] <= xs[j]
     ensures elements(xs) == old(elements(xs))
     costs 21_000 + 400_000 * xs.len

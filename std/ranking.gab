@@ -1,0 +1,63 @@
+// Values of which the first in some order is always at hand: the next timer, the nearest place of a search. The array
+// is a tree whose places `2 * i + 1` and `2 * i + 2` lie below place `i`, and no value comes before the one above it.
+// So `push` and `pop` compare about as often as the length has bits. The values may be linear, as in a `List`.
+
+use std.list.List, std.sort.Less;
+
+pub record Ranking[T: type, F: Less[T]] {
+    values: List[T];
+    before: F;
+}
+
+pub fn Ranking.create(room: usize, before: F) -> Self else OutOfMemory
+    ensures result.len == 0
+    uses allocate
+{
+    return Ranking(values: List.create::[T](room)?, before);
+}
+
+@field pub fn Ranking.len(self: &Self) -> usize ensures result == self.values.len { return self.values.len; }
+
+/// The value that `pop` would give.
+pub fn Ranking.first(self: &Self) -> &T from self else Empty {
+    return self.values.items().first() else { return else Empty(); }
+}
+
+pub fn Ranking.push(self: &mut Self, value: T) else Rejected[T]
+    ensures self.len == old(self.len) + 1
+    ensures else self.len == old(self.len)
+    uses allocate
+{
+    let mut here = self.values.len;
+    self.values.push(value)?;
+    let all = self.values.items_mut();
+    while here > 0 && here < all.len {
+        let above = (here - 1) / 2;
+        if !self.before(&all[here], &all[above]) { return; }
+        all.swap(here, above);
+        here = above;
+    }
+}
+
+/// Takes out the first value; of equal ones any.
+pub fn Ranking.pop(self: &mut Self) -> T else Empty
+    ensures self.len == old(self.len) - 1
+    ensures else self.len == 0
+{
+    if self.values.len == 0 { return else Empty(); }
+    let value = self.values.swap_remove(0);
+    let all = self.values.items_mut();
+    let mut here: usize = 0;
+    while here < all.len / 2 {
+        let mut next = 2 * here + 1;
+        if next + 1 < all.len && self.before(&all[next + 1], &all[next]) { next += 1; }
+        if !self.before(&all[next], &all[here]) { break; }
+        all.swap(here, next);
+        here = next;
+    }
+    return value;
+}
+
+pub fn Ranking.free[T: copied](self: Self) { self.values.free(); }
+
+pub fn Ranking.free_empty(self: Self) requires self.len == 0 { self.values.free_empty(); }

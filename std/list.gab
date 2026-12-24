@@ -35,7 +35,7 @@ pub fn List.items(self: &Self) -> &[]T from self
 }
 
 pub fn List.items_mut(self: &mut Self) -> &mut []T from self
-    ensures result.len == self.len
+    ensures result.len == self.len && self.len == old(self.len)
     costs 300
 {
     return self.values.filled_mut();
