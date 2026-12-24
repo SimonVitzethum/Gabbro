@@ -5527,8 +5527,10 @@ a `match` at the host, `.wide => blur::[9].run(...)`, so nothing is compiled whi
 dispatches for as long as no kernel gets the loan to write, for ever after `into_common()`; not at the host, where what
 comes back from a device is an outside value. So a kernel that needs a fact about contents, such as indices below a
 length, gets it from a loan of program memory for `.read` (section 10.5), or from one `accelerator.copy`, which
-`ensures` that the copy is equal. A family without `.checked_code` (section 19.7) gives no `ensures`, that of a copy
-included: there a kernel reads such indices from a loan of program memory, or uses `get`.
+`ensures` that the copy is equal. A family without `.checked_code` (section 19.7) gives no `ensures`: there a kernel
+reads such indices from a loan of program memory, or uses `get`. For a copy the contract of the driver can say more:
+`needs .copies_exactly(board.gpu)` selects that line of the platform (section 24.2), and `accelerator.copy` ensures
+equality there too. [compute/sparse.gab](../examples/language/compute/sparse.gab) does so.
 
 A ticket is linear. A `wait` that fails gives the work up: its memory is in *quarantine* until the work has ended after
 all, or the device was reset. Nothing uses memory in quarantine, whoever still has a name for it: a `dispatch` with such
@@ -6787,6 +6789,7 @@ The extensions, in the order in which they are worth having:
 | X29 | faults of a run | `@protected(.detect)` and `@protected(.correct)` on a function or a block: `f + 1` runs that agree, or `2f + 1` runs of which more than `f` agree, with the inputs read again, and stack, return addresses and code under a check; the size of the tag of `.authenticated` and the probability at which a change passes | kernels under radiation or where neighbouring rows of memory are disturbed |
 | X30 | rights without bytes | an owned cell of no bytes, `allocS 0` and its `free`, with a place in a record and in a lease as any owner, erased by the compiler | a record of a program that is `@opaque(.linear)`: until then its fields are in the core, and that it is given back once is counted by the checker on the text |
 | X31 | families of contexts | `declare entry` for the contexts from `C` to `C + n`, `n` a number of the text or the memory of the domain divided by what one takes; `spawn` with the number of a context that has been joined or never began | pools and entries whose number a run decides; until then the core text lists each context, `count: n` |
+| X32 | copies by a driver | a row `copyExact`: the memory that a copy of a batch wrote on a named accelerator holds, when the batch has ended, what its source held when it began | indices in memory of a device behind a driver |
 | X20 | released loan | `grant` and `share` with the mark `released`, admitted where the context has a declared release for this holder | labelled memory for a device (13.2) |
 
 ## 24. Capabilities
@@ -6863,6 +6866,7 @@ is selected by `needs` or by the form that rests on it.
 | `.speculation_barrier`, `.speculation_follows_code`, `.buffer_sampling_off` | promise | rows of the same names |
 | `.time_flush` | promise | `timingFlush` |
 | `.lend_in_place(y)` | promise | `confined`, for the device or accelerator `y`: a unit stands before it (`transfers: .translated`), or the contract of the system says that it takes the right back. Every `lend` to a device selects it; one found at run time has it (17.1) |
+| `.copies_exactly(y)` | promise | `copyExact`, with X32: when a batch has ended, what `accelerator.copy` wrote on the accelerator `y` equals its source; selected by `needs` (19.3), and not said of loans for `.watched` and `.shared` (19.4). With `.checked_code` it holds without the line |
 | `.device_coherent`, `.translation_flush` | promise | `dmaCoherent`, `iommuFlush` |
 | `.device_reads_quiet` | promise | `deviceReadsQuiet`: no access that the program did not make changes a word of device memory (section 16.11); selected with devices, parties and memory for devices |
 | `.message_ordered`, `.interrupts_delivered` | promise | `messageOrdered`, with X13: a message comes after the earlier stores of its device (17.2); `lineDelivered`, with X6, selected by an entry `on interrupt` (16.3) |
