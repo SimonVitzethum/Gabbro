@@ -31,7 +31,9 @@ pub record Number;
 implement Parser[u32] for Number {
     fn parse(self: &Self, input: &[]u8) -> (value: u32, rest: &[]u8) from input else NoMatch {
         let mut n: usize = 0;
-        while n < input.len && input[n] >= '0' && input[n] <= '9' decreases input.len - n { n += 1; }
+        while n < input.len && input[n] >= '0' && input[n] <= '9' decreases input.len - n {
+            n += 1;
+        }
         let value = text.read_integer::[u32](&input[0 ..< n]) else fail NoMatch();
         return value, rest: &input[n ..];
     }

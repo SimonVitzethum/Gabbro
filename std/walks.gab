@@ -12,7 +12,10 @@ implement[S: Walk, F: Test[S.T]] Walk[S.T] for Kept[S, F] {
     fn left(self: &Self) -> usize { return self.source.left(); }
 
     fn next(self: &mut Self) -> &S.T from self else Empty {
-        loop invariant self.source.left() <= old(self.source.left()) decreases self.source.left() {
+        loop
+            invariant self.source.left() <= old(self.source.left())
+            decreases self.source.left()
+        {
             let x = self.source.next()?;
             if self.test(x) { return x; }
         }
