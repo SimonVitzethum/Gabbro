@@ -13,19 +13,19 @@ pub record CompareTimer {
 }
 
 implement timer.Driver for CompareTimer {
-    fn prepare_processor(self: &Self, processor: usize) -> unit else drivers.NotReady {
-        self.clear(processor);
+    fn prepare_processor(self: &Self, processor: usize, q: &cpu.quiet) -> unit else drivers.NotReady {
+        self.clear(processor, q);
     }
 
     fn rate(self: &Self) -> u64 { return self.steps_per_second; }
 
-    fn steps(self: &Self) -> u64 { return self.clock.now.read(); }
+    fn steps(self: &Self, q: &cpu.quiet) -> u64 { return self.clock.now.read(); }
 
-    fn set(self: &Self, processor: usize, at_step: u64) {
+    fn set(self: &Self, processor: usize, at_step: u64, q: &cpu.quiet) {
         self.clock.compare[processor].write(at_step);
     }
 
-    fn clear(self: &Self, processor: usize) {
+    fn clear(self: &Self, processor: usize, q: &cpu.quiet) {
         self.clock.compare[processor].write(0xFFFF_FFFF_FFFF_FFFF);
     }
 }
