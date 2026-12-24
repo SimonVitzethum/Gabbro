@@ -72,7 +72,7 @@ pub fn List.pop(self: &mut Self) -> T else Empty
 }
 
 /// Takes out the value at `index`; the last one moves to its place.
-pub fn List.remove(self: &mut Self, index: usize) -> T
+pub fn List.swap_remove(self: &mut Self, index: usize) -> T
     requires index < self.len
     ensures self.len == old(self.len) - 1
     costs 1000

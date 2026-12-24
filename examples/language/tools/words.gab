@@ -28,9 +28,7 @@ fn report(name: &[]u8) else Failed {
     count_file(name, &mut counts)?;
     let mut order = List.create::[Entry](counts.len)?;
     defer { order.free(); }
-    for place in counts.entries() {
-        if let .some(item) = place { order.push(Entry(word: item.key, count: item.value))?; }
-    }
+    for item in counts.entries() { order.push(Entry(word: item.key, count: item.value))?; }
     sort.by::[more_frequent](order.items_mut());
     for entry in &order.items()[0 ..< order.len.min(SHOWN)] {
         files.print_parts(&[.number(entry.count), .text(" "), .text(entry.word.text()), .text("\n")]);

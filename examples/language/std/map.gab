@@ -77,8 +77,23 @@ pub fn Map.remove(self: &mut Self, key: &K) -> optional[V] {
 
 @field pub fn Map.len(self: &Self) -> usize ensures result == self.used { return self.used; }
 
-/// All entries, for passes over them; the order means nothing.
-pub fn Map.entries(self: &Self) -> &[]optional[Item[K, V]] from self { return &self.places; }
+/// What the map holds, for a `for`; the order means nothing.
+pub fn Map.entries(self: &Self) -> Entries[K, V] from self { return Entries(rest: &self.places); }
+
+pub record Entries[K: Key + plain, V: type] { rest: &[]optional[Item[K, V]]; }
+
+implement[K: Key + plain, V: type] Walk[Item[K, V]] for Entries[K, V] {
+    fn left(self: &Self) -> usize { return self.rest.len; }
+
+    fn next(self: &mut Self) -> &Item[K, V] from self.rest else Empty {
+        for i in 0 ..< self.rest.len {
+            let .some(item) = &self.rest[i] else { continue; }
+            self.rest = &self.rest[i + 1 ..< self.rest.len];
+            return item;
+        }
+        return else Empty();
+    }
+}
 
 pub fn Map.free[V: plain](self: Self) { self.places.free(); }
 

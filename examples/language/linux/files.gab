@@ -62,9 +62,10 @@ fn open_as(name: &[]u8, flags: u32, writes: bool) -> File else FileError uses al
     return File(number: number, writes: writes, buffer: buffer, start: 0, end: 0);
 }
 
-/// Pages that begin with `name`; the zeros behind it end it.
+/// Pages that begin with `name`; the zeros behind it end it, so a name that has one itself would open another file.
 fn page_of(name: &[]u8, count: usize) -> own[pages] else FileError requires count > 0 uses allocate {
     if name.len >= 4096 { return else .too_long; }
+    for c in name { if *c == 0 { return else .not_found; } }
     let mut buffer = pages.allocate(count)?;
     buffer.write(0, name);
     return buffer;
