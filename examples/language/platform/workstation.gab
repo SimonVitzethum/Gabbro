@@ -3,6 +3,7 @@
 //
 // .lend_in_place(gpu) is a line of the contract of both drivers: they map pages of the program for the device, and
 // remove the mapping before they answer that a loan has ended. For a driver that copies instead the line is wrong.
+// .copies_exactly(gpu) is another one: what a batch copies arrives as it was.
 
 use compute.histogram.ComputeBoard, platform.linux_x86_64;
 
@@ -10,7 +11,7 @@ declare system_driver: party;
 declare vendor_driver: party;
 
 declare workstation: platform(like: linux_x86_64,
-    has: [.unaligned_access, .closed(.instruction_time), .device_coherent, .lend_in_place(gpu)]);
+    has: [.unaligned_access, .closed(.instruction_time), .device_coherent, .lend_in_place(gpu), .copies_exactly(gpu)]);
 
 implement ComputeBoard for workstation {
     declare gpu: accelerator(units: [
