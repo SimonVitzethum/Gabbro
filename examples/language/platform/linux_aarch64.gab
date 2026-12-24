@@ -8,6 +8,8 @@
 // Programs may set the bit DIT, for equal durations. On some processors it does not hold the prefetcher that follows
 // values, so nothing is said here; a build for the others adds .closable(.instruction_time).
 
+use std.linux.rings;
+
 declare linux_aarch64: platform(
     architecture: .aarch64, byte_order: .little, boot: .hosted, system: linux,
     has: [.unaligned_access, .monotonic_clock, .atomic_exchange],
@@ -87,6 +89,24 @@ declare linux_aarch64: platform(
         call(name: "timerfd_settime", number: 86, waits: false, arguments: [.number, .exactly(1), .until(at: 16),
             .exactly(0)]),
         call(name: "eventfd2", number: 19, waits: false, arguments: [.number, .number]),
+        call(name: "writev", number: 66, arguments: [.number, .parts(length: 2), .number]),
+        call(name: "sendfile", number: 71, arguments: [.number, .number, .exactly(0), .number]),
+        call(name: "socketpair", number: 199, waits: false, arguments: [.number, .number, .number, .writes(most: 8)]),
+        call(name: "sendmsg", number: 211, arguments: [.number, .words([.exactly(0), .exactly(0), .parts(length: 4),
+            .number, .reads(length: 6), .number, .exactly(0)]), .exactly(0x40)]),
+        call(name: "recvmsg", number: 212, arguments: [.number, .words([.exactly(0), .exactly(0),
+            .words([.writes(length: 4), .number]), .exactly(1), .writes(length: 7), .number, .exactly(0)]),
+            .exactly(0x4000_0040)]),
+        call(name: "io_uring_setup", number: 425, waits: false, arguments: [.number, .writes(most: 120)]),
+        call(name: "io_uring_enter", number: 426, arguments: [.number, .number, .number, .number, .exactly(0),
+            .exactly(0)]),
+        call(name: "io_uring_register", number: 427, waits: false, arguments: [.number, .exactly(0),
+            .reads(length: 3, holds: rings.Block), .number]),
+        call(name: "ring_heads", number: 222, waits: false, arguments: [.exactly(0), .number, .exactly(3),
+            .exactly(0x8001), .number, .exactly(0)], gives: .memory(length: 1, end: "munmap")),
+        call(name: "ring_entries", number: 222, waits: false, arguments: [.exactly(0), .number, .exactly(3),
+            .exactly(0x8001), .number, .exactly(0x1000_0000)],
+            gives: .memory(length: 1, end: "munmap", holds: rings.Entry)),
         call(name: "mmap", number: 222, arguments: [.exactly(0), .number, .exactly(3), .exactly(0x22),
             .exactly(0xFFFF_FFFF), .exactly(0)]),
         call(name: "munmap", number: 215, arguments: [.takes(length: 1), .number]),

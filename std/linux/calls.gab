@@ -13,6 +13,13 @@ type StopCall = fn(program: u32, signal: u32) -> u32 else host.Refused;
 type PlaceCall = fn(file: u32, offset: i64, from: u32) -> u64 else host.Refused;
 type ReadCall = fn(file: u32, data: &mut pages, count: usize) -> usize else host.Refused;
 type WriteCall = fn(file: u32, data: &pages, count: usize) -> usize else host.Refused;
+type PartsCall = fn(file: u32, parts: &[]&[]u8, count: usize) -> usize else host.Refused;
+type PassCall = fn(to: u32, from: u32, count: usize) -> usize else host.Refused;
+type PairCall = fn(family: u32, kind: u32, variant: u32, ends: &mut pages) -> u32 else host.Refused;
+type HandOverCall = fn(socket: u32, parts: &[]&[]u8, count: usize, files: &pages, used: usize) -> usize
+    else host.Refused;
+type TakeOverCall = fn(socket: u32, data: &mut pages, count: usize, files: &mut pages, room: usize) -> usize
+    else host.Refused;
 type SocketCall = fn(family: u32, kind: u32, variant: u32) -> u32 else host.Refused;
 type ListenCall = fn(file: u32, waiting: u32) -> u32 else host.Refused;
 type AcceptCall = fn(file: u32, address: &mut pages, flags: u32) -> u32 else host.Refused;
@@ -45,6 +52,13 @@ pub declare remove: outside_call[RemoveCall](name: "unlinkat") to host.system;
 pub declare rename: outside_call[RenameCall](name: "renameat2") to host.system;
 pub declare socket: outside_call[SocketCall](name: "socket") to host.system;
 pub declare bind: outside_call[WriteCall](name: "bind") to host.system;
+/// Several texts one behind the other, from where they stand.
+pub declare write_parts: outside_call[PartsCall](name: "writev") to host.system;
+/// From one file to another inside the system; the first is no socket.
+pub declare pass_on: outside_call[PassCall](name: "sendfile") to host.system;
+pub declare pair: outside_call[PairCall](name: "socketpair") to host.system;
+pub declare hand_over: outside_call[HandOverCall](name: "sendmsg") to host.system;
+pub declare take_over: outside_call[TakeOverCall](name: "recvmsg") to host.system;
 pub declare connect: outside_call[WriteCall](name: "connect") to host.system;
 pub declare listen: outside_call[ListenCall](name: "listen") to host.system;
 pub declare shutdown: outside_call[ListenCall](name: "shutdown") to host.system;

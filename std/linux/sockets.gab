@@ -2,7 +2,7 @@
 // itself: each operation tries, and waits in linux/ready.gab until the socket is ready or the deadline has passed. So a
 // deadline holds for the whole operation, however slowly the other side sends.
 
-use std.linux.calls, std.linux.ready, std.list.List;
+use std.linux.calls, std.linux.files, std.linux.ready, std.list.List;
 
 pub union SocketError {
     timeout(Timeout);
@@ -249,6 +249,20 @@ pub fn Connection.write(self: &mut Connection, bytes: &[]u8, until: deadline) el
     send(&self.socket, &mut self.page, bytes, until)?;
 }
 
+/// Writes the parts one behind the other, from where they stand, with one call.
+pub fn Connection.write_all(self: &mut Connection, parts: &[]&[]u8, until: deadline) else SocketError
+    uses wait event, ask host.system, of ready
+{
+    send_all(&self.socket, &mut self.page, parts, until)?;
+}
+
+/// Sends the next `count` bytes of a file, which the program never sees; fewer where the file ends.
+pub fn Connection.write_file(self: &mut Connection, file: &files.Handle, count: usize, until: deadline) -> usize
+    else SocketError uses wait event, ask host.system, of ready
+{
+    return send_file(&self.socket, &mut self.page, file, count, until)?;
+}
+
 /// Tells the other side that nothing more comes; reading goes on.
 pub fn Connection.finish(self: &mut Connection) uses ask host.system { calls.shutdown(self.socket.number, 1) else { } }
 
@@ -300,6 +314,20 @@ pub fn Outgoing.write(self: &mut Outgoing, bytes: &[]u8, until: deadline) else S
     send(&self.socket, &mut self.page, bytes, until)?;
 }
 
+/// Writes the parts one behind the other, from where they stand, with one call.
+pub fn Outgoing.write_all(self: &mut Outgoing, parts: &[]&[]u8, until: deadline) else SocketError
+    uses wait event, ask host.system, of ready
+{
+    send_all(&self.socket, &mut self.page, parts, until)?;
+}
+
+/// Sends the next `count` bytes of a file, which the program never sees; fewer where the file ends.
+pub fn Outgoing.write_file(self: &mut Outgoing, file: &files.Handle, count: usize, until: deadline) -> usize
+    else SocketError uses wait event, ask host.system, of ready
+{
+    return send_file(&self.socket, &mut self.page, file, count, until)?;
+}
+
 /// Tells the other side that nothing more comes, and ends this half.
 pub fn Outgoing.finish(self: Outgoing) uses ask host.system {
     calls.shutdown(self.socket.number, 1) else { }
@@ -326,11 +354,14 @@ fn Arrived.read(self: &mut Arrived, socket: &Socket, page: &mut pages, target: &
 fn Arrived.read_exactly(self: &mut Arrived, socket: &Socket, page: &mut pages, target: &mut []u8, until: deadline)
     else SocketError
 {
-    for place in target {
+    let mut done: usize = 0;
+    while done < target.len {
         if self.start == self.end { self.fill(socket, page, until)?; }
-        if self.start == self.end { return else .closed; }
-        *place = self.buffer.bytes()[self.start];
-        self.start += 1;
+        let count = (self.end - self.start).min(target.len - done);
+        if count == 0 { return else .closed; }
+        target[done ..< done + count].copy_from(&self.buffer.bytes()[self.start ..< self.start + count]);
+        self.start += count;
+        done += count;
     }
 }
 
@@ -369,9 +400,8 @@ fn send(socket: &Socket, page: &mut pages, bytes: &[]u8, until: deadline) else S
         invariant done <= bytes.len
     {
         if done == bytes.len { return; }
-        let part = (bytes.len - done).min(page.len);
-        page.write(0, &bytes[done ..< done + part]);
-        let count = calls.write(socket.number, page, part) else e {
+        let part = bytes.len - done;
+        let count = calls.write_parts(socket.number, &[&bytes[done ..< bytes.len]], 1) else e {
             if e.cause != calls.AGAIN { return else error_of(e); }
             ready.wait(socket.number, ready.WRITABLE, page, until)?;
             continue;
@@ -379,6 +409,37 @@ fn send(socket: &Socket, page: &mut pages, bytes: &[]u8, until: deadline) else S
         done += count.min(part);
     } else { return else .timeout(Timeout()); }
 }
+
+/// One call where the system takes all; what it leaves goes on part by part, which also meets the cause of a refusal.
+fn send_all(socket: &Socket, page: &mut pages, parts: &[]&[]u8, until: deadline) else SocketError {
+    let mut taken = calls.write_parts(socket.number, parts, parts.len.min(MOST_PARTS)) else 0;
+    for part in parts {
+        let from = taken.min(part.len);
+        taken -= from;
+        if from < part.len { send(socket, page, &part[from ..< part.len], until)?; }
+    }
+}
+
+fn send_file(socket: &Socket, page: &mut pages, file: &files.Handle, count: usize, until: deadline) -> usize
+    else SocketError
+{
+    let mut done: usize = 0;
+    loop bounded until
+        invariant done <= count
+    {
+        if done == count { return done; }
+        let sent = calls.pass_on(socket.number, file.number, count - done) else e {
+            if e.cause != calls.AGAIN { return else error_of(e); }
+            ready.wait(socket.number, ready.WRITABLE, page, until)?;
+            continue;
+        }
+        if sent == 0 { return done; }
+        done += sent.min(count - done);
+    } else { return else .timeout(Timeout()); }
+}
+
+/// As many as the system takes with one call.
+const MOST_PARTS: usize = 1024;
 
 /// The longest message that a packet holds.
 pub const LONGEST: usize = 65_507;
