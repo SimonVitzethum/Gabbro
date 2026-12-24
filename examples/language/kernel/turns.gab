@@ -6,7 +6,7 @@ declare board: platform[Board];
 declare turns: executable(format: .platform, entry: first);
 declare threads: driver[thread.Scheduler](ready);
 
-static ready: per_cpu[thread.fair_queue[2]] = per_cpu.new(thread.fair_queue_empty());
+static ready: per_cpu[thread.fair_queue[2]] = per_cpu.new(thread.fair_queue.empty());
 
 fn first(handoff: boot.handoff, q: &mut cpu.quiet) -> never on arrival(.kernel, stack: 16384) {
     pages.begin(handoff.memory);
