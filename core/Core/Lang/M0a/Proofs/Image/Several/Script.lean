@@ -140,11 +140,12 @@ inductive Case (img : SImage) (os : Os) (hw : SHw) (W : Sites) (P : Nat → Sigh
         P k ⟨called os hw σ.t r, σ.own, σ.val, σ.stand, σ.clean, σ.alone, σ.deal⟩) →
       (∀ r h entry sp, r < 2 ^ 64 - 1 → σ.deal.kids r = none → os.spawn h (σ.t.reg .rax) σ.t.args = some (entry, sp) →
         P k ⟨called os hw σ.t r, fun b => ¬ Q b ∧ σ.own b, mask (fun b => ¬ Q b ∧ σ.own b) σ.val,
-          σ.stand, True, False, σ.deal.started r ⟨entry, R⟩⟩) →
+          σ.stand, True, False, σ.deal.started r ⟨(entry, σ.t.args.getD 2 0), R⟩⟩) →
       (∀ j h entry sp, os.spawn h (σ.t.reg .rax) σ.t.args = some (entry, sp) →
         P j ⟨⟨entry, fun q => if q = .rsp then word sp
             else word (os.spawnRegs (σ.t.reg .rax) σ.t.args σ.t.reg σ.t.flags q),
-          os.spawnFlags (σ.t.reg .rax) σ.t.args σ.t.reg σ.t.flags, [], false, entry, false⟩,
+          os.spawnFlags (σ.t.reg .rax) σ.t.args σ.t.reg σ.t.flags, [], false,
+            (entry, σ.t.args.getD 2 0), false⟩,
           Q, mask Q σ.val, fun l => (σ.stand l).born, True, False, ⟨R, fun _ => none⟩⟩) →
       Case img os hw W P k σ
   /-- The thread waits for the end of thread `j`, which it started, and owns what that one left. -/

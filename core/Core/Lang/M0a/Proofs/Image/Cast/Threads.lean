@@ -152,7 +152,7 @@ theorem Cast.On.spawns (O : Z.Ok img os hw W) {on : (Extra.spawn s x n).on = tru
         have h7 := (hq.own b).mpr ⟨fun h7 => h6 (.inr h7), h5⟩
         exact ⟨(hσ.own b).mpr h7, (hσ.val b h7).trans (hval b (fun h8 => h6 (.inl h8)) fun i h8 h9 =>
           hout i b h8 h9 h1 h2 h4)⟩
-    have hdeal : σ'.deal = σ.deal.started r ⟨(Z.yard 0).entry x, fun _ _ => True⟩ := hσ.deal.trans hq.deal
+    have hdeal : σ'.deal = σ.deal.started r ⟨((Z.yard 0).entry x, 0), fun _ _ => True⟩ := hσ.deal.trans hq.deal
     have hnum : S.wordOf σ'.val (Z.kid (R.num x)) = r := by
       refine Eq.trans (S.read64_congr fun b h1 h2 => hσ.val b ?_) ((congrArg (S.wordOf q.val) hkid).symm.trans hq.kid)
       exact (hq.own b).mpr ⟨O.kid_grants he.mem he.other ⟨h1, h2⟩, hK.own _ he.mem he.other b ⟨h1, h2⟩⟩
@@ -179,7 +179,7 @@ theorem Cast.On.spawns (O : Z.Ok img os hw W) {on : (Extra.spawn s x n).on = tru
     · by_cases h4 : f = R.num x
       · subst h4
         rw [hnum, hdeal]
-        exact ⟨he.mem, he.other, hq.small, _, Function.update_self .., he.entry⟩
+        exact ⟨he.mem, he.other, hq.small, _, Function.update_self .., congrArg (·, 0) he.entry⟩
       · rw [startsOf_append, List.mem_append] at h1
         obtain ⟨h2, h3, h5, h6⟩ := hK.runs f (h1.resolve_right fun h9 => h4 (List.mem_singleton.mp h9))
         have h7 : S.wordOf σ'.val (Z.kid f) = S.wordOf σ.val (Z.kid f) := S.read64_congr fun b c1 c2 =>

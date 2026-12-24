@@ -24,7 +24,7 @@ def imageOf (t : SCode) : SImage :=
   { witImg with
     code := fun a => (t[a]?).map Prod.fst
     ann := fun a => (t[a]?).bind Prod.snd
-    decl := { witImg.decl with ctxOf := fun a => some (if a = 0 then 0 else 1) } }
+    decl := { witImg.decl with ctxOf := fun a => some (if a.1 = 0 then 0 else 1) } }
 
 theorem holds_drop {t c post : SCode} {a : Nat} (h : t.drop a = c ++ post) : Holds (imageOf t) a c := by
   intro i e h1
