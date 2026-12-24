@@ -5,7 +5,7 @@ use std.sockets.Address, std.sockets.Packets;
 
 pub record Datagrams {
     pub to: Address;
-    pub sending: spin_locked[optional[Packets], .interrupt];
+    pub sending: locked[optional[Packets], .interrupt];
     pub receiving: locked[optional[Packets], .outside];
 }
 

@@ -13,18 +13,18 @@ record Corner {
 }
 
 fn corner(vertices: &[]Vertex) -> Corner on vertices(vertices.len) {
-    let v = &vertices[graphics.vertex.index];
+    let v = &vertices[lane.index];
     return Corner(place: graphics.position(v.place as vec[f32, 4]), uv: v.uv as vec[f32, 2], layer: v.layer);
 }
 
-fn shade(c: Corner, picture: &texture.image[.rgba8, 2], linear: texture.sampler) -> optional[vec[f32, 4]] on fragments {
+fn shade(c: Corner, picture: &texture.image[.rgba8, 2], linear: texture.Sampler) -> optional[vec[f32, 4]] on fragments {
     if c.layer == 0 { return .none; }
     return .some(texture.sample(picture, &linear, c.uv, c.uv.across(), c.uv.down()));
 }
 
 declare solid: pipeline(vertex: corner, fragment: shade, cull: .back, depth: .less, blend: .replace);
 
-fn frame(vertices: &[]Vertex, picture: &texture.image[.rgba8, 2], linear: texture.sampler,
+fn frame(vertices: &[]Vertex, picture: &texture.image[.rgba8, 2], linear: texture.Sampler,
         color: &mut texture.image[.rgba8, 2], depth: &mut texture.image[.d32, 2]) on batch
     requires vertices.len % 3 == 0
 {

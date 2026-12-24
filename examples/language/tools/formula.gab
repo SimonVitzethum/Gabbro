@@ -15,7 +15,7 @@ pub union Formula {
     pair(operation: Operation, left: item[Formula], right: item[Formula]);
 }
 
-fn main(handoff: host.handoff) on start(domain: app) {
+fn main(handoff: host.Handoff) on start(domain: app) {
     if handoff.count() < 2 {
         files.print_error("usage: formula 'TEXT'\n");
         return;

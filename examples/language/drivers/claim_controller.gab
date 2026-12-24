@@ -29,8 +29,8 @@ pub record ClaimController {
     pub calls: device[Calls];
 }
 
-static routes: spin_locked[Routes, .interrupt] =
-    spin_locked.new(Routes(enabled: [[0; WORDS]; cpu.most], target: [0; LINES]));
+static routes: locked[Routes, .interrupt] =
+    locked.new(Routes(enabled: [[0; WORDS]; cpu.most], target: [0; LINES]));
 
 fn part_of(processor: usize) -> usize requires processor < cpu.most { return 2 * processor + 1; }
 

@@ -13,7 +13,7 @@ record Entry {
 const MOST_BYTES: usize = 1 << 24;
 const SHOWN: usize = 10;
 
-fn main(handoff: host.handoff) on start(domain: app) {
+fn main(handoff: host.Handoff) on start(domain: app) {
     if handoff.count() < 2 {
         files.print_error("usage: words FILE\n");
         return;

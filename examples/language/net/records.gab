@@ -12,10 +12,10 @@ const TAG: usize = 16;
 pub const HANDSHAKE: u8 = 22;
 pub const APPLICATION: u8 = 23;
 
-pub record Sender { sealer: crypto.sealer[crypto.Aes128Gcm]; }
+pub record Sender { sealer: crypto.Sealer[crypto.Aes128Gcm]; }
 
 pub record Receiver {
-    opener: crypto.opener[crypto.Aes128Gcm];
+    opener: crypto.Opener[crypto.Aes128Gcm];
     start: [12]u8;
     number: u64;
 }

@@ -48,7 +48,7 @@ pub fn unmap_page(memory: &space, address: u64) -> optional[own[pages]] uses wai
     }
 }
 
-fn take_entry(memory: &space, address: u64) -> translation.stale else translation.NoTable {
+fn take_entry(memory: &space, address: u64) -> translation.Stale else translation.NoTable {
     with root = memory.tables() {
         let mut here = root;
         while here.level > 0 {
