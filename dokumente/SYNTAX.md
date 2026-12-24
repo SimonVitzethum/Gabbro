@@ -367,6 +367,7 @@ The programs to begin with stand in the paths of sections 2, 16 and 19; these ar
 | A log on a disk | [storage/log](../examples/language/storage/log.gab) | an `ondisk` layout, order by `flush`, what a crash leaves |
 | Words of a file; list, map, short text, sorting | [tools/words](../examples/language/tools/words.gab), [std/list](../std/list.gab), [std/map](../std/map.gab), [std/short](../std/short.gab), [std/sort](../std/sort.gab) | an application; library modules whole, with linear elements |
 | Many operations for one call | [tools/copies](../examples/language/tools/copies.gab), [std/linux/rings](../std/linux/rings.gab) | memory shared with the system, answers that fit one operation only |
+| A parser with its grammar, sums of any length | [tools/exact](../examples/language/tools/exact.gab) | the full promise, `integer`, statements about values |
 | A tree in an arena, a test | [tools/formula](../examples/language/tools/formula.gab), [tools/json](../examples/language/tools/json.gab) | `item`, the measure of a recursion |
 | Parsers made of parsers; a matrix over its cells | [tools/parsers](../examples/language/tools/parsers.gab), [tools/matrix](../examples/language/tools/matrix.gab) | functions kept as values, `A.V`, functions that an interface writes itself |
 | The shortest ways through a net | [tools/ways](../examples/language/tools/ways.gab), [std/ranking](../std/ranking.gab) | an order given as a function, a loop with a bound |
@@ -1102,6 +1103,9 @@ statement that is for the checker alone begins with `assert`, so nothing without
   `forall`, `sum_of`, `==>`, `old`. Code that uses such a value or name is refused [`check-impossible`].
 - *A predicate.* A function that returns such a value, `fn sorted(xs: &[]u32) -> bool`, is a function for clauses. It
   has no effect and no loop.
+- *A meaning.* So is a function with the result `integer`, a whole number without a width, which no variable, field or
+  parameter holds [`check-impossible`]. It calls itself where the meaning is made of that of a part, and stands in a
+  clause for one step of its body: `meaning(text, i + 1)` is `meaning(text, i) * 10` and the last digit.
 - *A statement about values.* A function without effect, result and failure is run by nobody. `assert sum_splits(xs,
   m);` gives its `ensures`, for which its `requires` are proven there; without `assert` the call is refused
   [`value-unused`]. In its body a loop with its `invariant` counts one element after the other, and a call of the
@@ -1127,6 +1131,48 @@ fn clear_first(xs: &mut []u32)
     let first = xs[0];
     xs[0] = 0;
     assert sum_of(i in 0 ..< xs.len: xs[i]) == before - first;
+}
+```
+
+With a meaning a header says all that a parser does, which texts it takes and what it makes of them. The way out of the
+loop needs that more digits mean no less, a statement whose body is one call of itself:
+
+```gabbro
+// tools/exact.gab, excerpt
+/// The number that the first `n` digits mean.
+fn meaning(text: &[]u8, n: usize) -> integer
+    requires n <= text.len && all_digits(text, n)
+    ensures result >= 0
+    decreases n
+{
+    if n == 0 { return 0; }
+    return meaning(text, n - 1) * 10 + (text[n - 1] - '0');
+}
+
+/// More digits mean no less.
+fn grows(text: &[]u8, m: usize, n: usize)
+    requires m <= n && n <= text.len
+    ensures all_digits(text, n) ==> meaning(text, m) <= meaning(text, n)
+    decreases n
+{
+    if m < n { assert grows(text, m, n - 1); }
+}
+
+/// Fails for a text that is no number, and for nothing else but one above 64 bits.
+pub fn number(text: &[]u8) -> u64 else Unread
+    ensures text.len > 0 && all_digits(text, text.len) && result == meaning(text, text.len)
+    ensures else text.len == 0 || !all_digits(text, text.len) || meaning(text, text.len) >= 1 << 64
+{
+    if text.len == 0 { fail Unread(); }
+    let mut value: u64 = 0;
+    for i in 0 ..< text.len
+        invariant all_digits(text, i) && value == meaning(text, i)
+    {
+        if text[i] < '0' || text[i] > '9' { fail Unread(); }
+        assert grows(text, i + 1, text.len);
+        value = ((value *? 10)? +? (text[i] - '0') as u64)?;
+    }
+    return value;
 }
 ```
 
@@ -4058,10 +4104,10 @@ the steps.
 | `collect(x: T, mask: T) -> T` | the inverse: the bits of `x` at the places where `mask` is 1, side by side from bit 0 | 32 * w |
 | `multiply_wide(a: T, b: T) -> (low: T, high: T)` | `a * b == high * 2^w + low` | 12 |
 | `divide_wide(high: T, low: T, by: T) -> (quotient: T, rest: T) requires high < by` | `high * 2^w + low == quotient * by + rest`, `rest < by` | 32 * w |
-| `add_carry[T: integer](a: T, b: T, carry: bool) -> (sum: T, carry: bool)` | `a + b + carry == carry_out * 2^w + sum` | 24 |
-| `sub_borrow[T: integer](a: T, b: T, borrow: bool) -> (difference: T, borrow: bool)` | `a - b - borrow == difference - borrow_out * 2^w` | 24 |
-| `add_words[T: integer, N: usize](sum: &mut [N]T, a: &[N]T, b: &[N]T, carry: bool) -> bool`, `sub_words` | `add_carry` for each word from the lowest, the carry kept in the flags where there are some; the last carry | 32 * N |
-| `multiply_add_words[T: integer, N: usize](sum: &mut [N]T, a: &[N]T, b: T, carry: T) -> T` | `sum + a * b + carry`, the words from the lowest; the word above the last. Both rows of carries stay in the flags where there are two | 48 * N |
+| `add_carry[T: register_word](a: T, b: T, carry: bool) -> (sum: T, carry: bool) ensures result.sum + select(result.carry, 1 << w, 0) == a + b + select(carry, 1, 0)` | the sum of `w` bits and the carry above it | 24 |
+| `sub_borrow[T: register_word](a: T, b: T, borrow: bool) -> (difference: T, borrow: bool) ensures result.difference - select(result.borrow, 1 << w, 0) == a - b - select(borrow, 1, 0)` | the difference, and whether it lay below 0 | 24 |
+| `add_words[T: register_word, N: usize](sum: &mut [N]T, a: &[N]T, b: &[N]T, carry: bool) -> bool`, `sub_words` | `add_carry` for each word from the lowest, the carry kept in the flags where there are some; the last carry | 32 * N |
+| `multiply_add_words[T: register_word, N: usize](sum: &mut [N]T, a: &[N]T, b: T, carry: T) -> T` | `sum + a * b + carry`, the words from the lowest; the word above the last. Both rows of carries stay in the flags where there are two | 48 * N |
 | `carryless_multiply(a: T, b: T) -> (low: T, high: T)` | the product of `a` and `b` as polynomials over single bits | 32 * w |
 | `checksum32c(state: u32, x: T) -> u32` | the remainder by the polynomial `0x1EDC6F41`, bits reflected, bytes of `x` from the lowest; no inversion | 24 * w |
 | `checksum32(state: u32, x: T) -> u32` | the same by the polynomial `0x04C11DB7`, that of Ethernet and zlib | 48 * w |
@@ -7199,11 +7245,14 @@ float       = single | FLOAT ;
 
 `single`, `truth`, `value`, `slice` and `place` are paths (`a.b[n].c`), constants, `true`, `false`, a case without parts
 (`state == .full`), `old` of a path, and calls of functions of the program without `uses`, loops and failure, which are
-unfolded, a `match` or `if` as a choice between its branches; a call that is not unfolded because it is recursive or an
-operation of a type of section 3.4 is an unknown function of its arguments. `value` is of any plain or opaque type
-without floats, whole arrays included; `same_bits` compares values of every type, linear ones too, and is `==` for those
-without floats. Two `range`s are equal when they are equally long and each place holds what the same place of the other
-holds. Four side conditions complete the grammar:
+unfolded, a `match` or `if` as a choice between its branches. A call that is not unfolded, because it is recursive or an
+operation of a type of section 3.4, is an unknown function of its arguments of which its `ensures` are known. Of a
+recursive one whose body has a form that is unfolded, one step is known too, where its `requires` hold: that the call is
+the value of the body, in which the calls of the function itself are unknown and bring no further step. The measure
+makes that a definition, so no such fact contradicts another. `value` is of any plain or opaque type without floats,
+whole arrays included; `same_bits` compares values of every type, linear ones too, and is `==` for those without floats.
+Two `range`s are equal when they are equally long and each place holds what the same place of the other holds. Four side
+conditions complete the grammar:
 
 1. In a `body` an index `i` occurs in three ways only: as a whole subscript, `a[i]`, `a[i].f` or `a[i][n]` with a number
    `n` without an index; alone on one side of a comparison with an element, `a[i] <= i + n`, where the body holds
