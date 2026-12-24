@@ -254,7 +254,7 @@ the refusals and what to do about each.
 ### 3.2 Attributes
 
 An attribute controls representation, speed or protection, never a result. The set is closed [`unknown-attribute`]; one
-that cannot be honoured is refused [`attribute-impossible`]. The last five are for the library.
+that cannot be honoured is refused [`attribute-impossible`], and so are the last three outside the library.
 
 | Attribute | Effect |
 |---|---|
@@ -264,9 +264,10 @@ that cannot be honoured is refused [`attribute-impossible`]. The last five are f
 | `@inline(.always)`, `@inline(.never)`, `@tail` | code generation of a function (7.5) |
 | `@protected(.detect)`, `@protected(.correct)` | a function or a block runs more than once and compares (13.5, X29) |
 | `@constant_time` | the function takes labelled arguments: nothing in it takes longer for one value than for another (13.1); in an interface, every implementation has it |
-| `@opaque(.k)` | hides the contents of a type and states its kind; all such types are in section 3.4 |
+| `@opaque(.linear)`, `@opaque(.unique)` | the kind of a record that is a right although its parts are none (6.4); the types of section 3.4 have it, those also with `.plain` and `.borrow` |
+| `@ends` | the function ends a right that it takes, without another in return and also when it fails; every other gives back each right it takes, in its result or, when it fails, in its error |
 | `@guard` | the result exists only behind `with` (9.2) |
-| `@fresh`, `@ends` | the only operations where a right begins, and those where one ends without another in return; every other operation gives back each right it takes, in its result or, when it fails, in its error |
+| `@fresh` | an operation where a right of the library begins |
 | `@field` | read like a field, without parentheses, `xs.len`; costs one step |
 | `@error(...)` | the bound of an approximate operation (6.3) |
 
@@ -605,7 +606,7 @@ or lent on whole, before a call that reaches it through its `uses`, at the end o
 `larger.place(item)` stands between two changes of `self`.
 
 **Kinds of values.** Every type has one of four kinds. A record, union or array has the strictest kind among its parts;
-an opaque standard type states its own (section 3.4).
+an opaque one states its own, as those of section 3.4 do.
 
 | Kind | Copied | Ends | Examples |
 |---|---|---|---|
@@ -613,6 +614,34 @@ an opaque standard type states its own (section 3.4).
 | unique | no | with its place, once nothing linear is in it | `atomic`, `locked`, `pool`, `cpu.quiet` |
 | linear | no | when an operation consumes it, exactly once on every path [`value-leaked`], [`used-after-move`] | `own`, `lent`, `started`, `pending`, `key` |
 | borrow | a `&` yes, a `&mut` no | after its last use, at the latest with its block; it is stored nowhere (section 7.3) | `&T`, `&mut T`, parts of a slice |
+
+**Rights of a program.** A record that gives a right although its parts are plain says so: `@opaque(.linear)`, or
+`@opaque(.unique)` for one that has no copy and need not be given back. Only its module makes one [`access-private`],
+and a linear one ends only where a function of this module, marked `@ends`, takes it by value; at each exit of that
+function its linear parts have gone too [`value-leaked`]. So the number of a channel, a port or a file of the system is
+given back once, used by nobody afterwards and never invented, and at run time it is still the number.
+
+```gabbro
+use std.bits;
+
+static free_channels: locked[u8] = locked.new(0xFF);
+
+/// One channel of the controller, for whoever has it alone.
+@opaque(.linear) pub record Channel { number: u8 in 0 ..< 8; }
+
+pub fn Channel.take() -> Channel else Busy uses lock free_channels, wait {
+    with free = free_channels.lock() {
+        if *free == 0 { return else Busy(); }
+        let number = bits.trailing_zeros(*free);
+        *free = *free & ~(1 << number);
+        return Channel(number: number);
+    }
+}
+
+@ends pub fn Channel.give_back(self: Channel) uses lock free_channels, wait {
+    with free = free_channels.lock() { *free = *free | (1 << self.number); }
+}
+```
 
 Before a call that never returns, and before an endless loop without `break`, a linear value need not be consumed: it
 stays in use there. A call with `finish` in its `uses` is the exception, since nobody would have the value any more:
@@ -808,13 +837,14 @@ it), `wait processors` (section 11.2), `start F` and `join F` (may start the ent
 off for a right of its own), `random`, `clock`, `machine` (what is neither memory nor a declared device: timer,
 interrupt lines, other processors, the order in which others see accesses, traces, the name of a moment), and `of X`:
 what `X` uses, a function given as a parameter, a type by the functions of its interfaces, or another module by its
-private statics.
+private statics. A lock that is reached through a parameter counts too, though the parameter is there: `uses lock
+self.receiving`, or `uses lock l` for an `l: &locked[T]`. For a call the argument stands in its place.
 
 **What is private stays so.** A static that is not `pub` has no name outside its module. A function that reaches one by
-a call says `of M` with the module `M` that it calls; it stands for the private statics of `M` and for every `of` in the
-`uses` of `M`. So `Listener.accept` of `linux.sockets`, which waits through `linux.ready`, has `of ready`, and who calls
-it `of sockets`. For the order of locks, races and handlers the checker counts what stands behind the name, and the
-report prints it.
+a call says `of M` with the module `M` that it calls; it stands for the private statics of `M`, the locks in private
+fields of its records and every `of` in the `uses` of `M`. So `Listener.accept` of `linux.sockets`, which waits through
+`linux.ready`, has `of ready`, and who calls it `of sockets`. For the order of locks, races and handlers the checker
+counts what stands behind the name, and the report prints it.
 
 Another first word is refused [`unknown-use`]. A function without `wait` never blocks. An interface function with `uses
 of Self` leaves its effects to the implementation: a caller has those of the type at hand in its own `uses`, a generic
@@ -1932,9 +1962,11 @@ so who waits sleeps after some turns until the lock is free. A processor with in
 that spins for a lock may have them off; therefore an entry of a table is taken under the lock and its `stale` ended
 after it.
 
-**Order.** `static b: locked[B] after a = ...;` allows `b` to be taken while `a` is held. Taking a lock while holding
-one that is not before it is refused [`lock-order`], and so is a cycle of `after`. Several locks of an array are taken
-in ascending index order, decided, two in objects of one type by `locks.both(&x, &y)`, which fails if they are one.
+**Order.** `static b: locked[B] after a = ...;` allows `b` to be taken while `a` is held. A lock in a record says it at
+its field and is named by it, for every object: `pages: locked[Pages] after Node.size;`, and the lock of a static may
+stand `after Node.pages`. Taking a lock while holding one that is not before it is refused [`lock-order`], also by a
+call, and so is a cycle of `after`. Two locks of one name are in one array, taken in ascending index order, decided, or
+in two objects, taken by `locks.both(&x.size, &y.size)`, which fails if they are one.
 
 **Joins** belong to the same order. `join F` counts as taking every lock that `F` uses and joining all that `F` joins,
 also when the `started[F]` comes out of a queue or a record, since the type names `F`. So no join stands under a lock
@@ -1998,7 +2030,8 @@ pub fn locked.into_contents(self: Self) -> T;  // Ends the lock
     ensures P(result) uses wait event costs 240 + costs_of::[P]();
 // std/locks.gab
 pub record SameLock;
-@guard pub fn both[T: type](a: &locked[T], b: &locked[T]) -> &mut both_guards[T] from a, b else SameLock uses wait;
+@guard pub fn both[T: type](a: &locked[T], b: &locked[T]) -> &mut both_guards[T] from a, b else SameLock
+    uses wait, lock a, lock b;
 @field pub fn both_guards.first(self: &mut Self) -> &mut T from self;  // also: second
 ```
 
@@ -5445,7 +5478,7 @@ static_item     = "static" IDENT ":" type [ "after" path { "," path } ] "=" expr
 type_item       = "type" IDENT [ generic_params ] "=" ( type | fn_type ) ";" ;
 fn_type         = "fn" signature ;
 record_item     = "record" IDENT [ generic_params ] ( ";" | "{" { member } "}" ) ;
-member          = "invariant" clause ";" | { attribute } [ "pub" ] IDENT ":" type ";" ;
+member          = "invariant" clause ";" | { attribute } [ "pub" ] IDENT ":" type [ "after" path { "," path } ] ";" ;
 union_item      = "union" IDENT [ generic_params ] "{" { case } "}" ;
 case            = IDENT [ "(" ( type | field "," field { "," field } ) ")" ] ";" ;
 layout_item     = "layout" IDENT [ generic_params ] "{" { place } "}" ;
