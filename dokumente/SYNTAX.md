@@ -987,6 +987,39 @@ report shows it. All questions about one function together, those about indices,
 decided then is refused in the same way. So the program file and the text bound the time to check a program: the
 functions with a body times `function_steps`, and the steps that are written.
 
+**A clause in steps.** What the checker does not find in one step is written in several, without a proof by hand, and
+nothing of it makes code:
+
+- *A name.* `let before = sum_of(...)` holds what only a clause can say: `forall`, `sum_of`, `==>`, `old`. Later clauses
+  use it. Code that does is refused [`check-impossible`].
+- *A predicate.* A function that returns such a value, `fn sorted(xs: &[]u32) -> bool`, is a function for clauses. It
+  has no effect and no loop.
+- *A statement about values.* A function without effect, result and failure is run by nobody: a call of it is worth its
+  `ensures`, for which its `requires` are proven there. In its body a loop with its `invariant` counts one element after
+  the other, and a call of the function itself, with its measure, does the same for a tree.
+
+```gabbro
+/// The sum over a slice is that over its two parts.
+fn sum_splits(xs: &[]u32, m: usize)
+    requires m <= xs.len
+    ensures sum_of(i in 0 ..< xs.len: xs[i]) == sum_of(i in 0 ..< m: xs[i]) + sum_of(i in m ..< xs.len: xs[i])
+{
+    for k in m ..< xs.len
+        invariant sum_of(i in 0 ..< k: xs[i]) == sum_of(i in 0 ..< m: xs[i]) + sum_of(i in m ..< k: xs[i])
+    {}
+}
+
+fn clear_first(xs: &mut []u32)
+    requires xs.len > 0
+    ensures sum_of(i in 0 ..< xs.len: xs[i]) == old(sum_of(i in 0 ..< xs.len: xs[i])) - old(xs[0])
+{
+    let before = sum_of(i in 0 ..< xs.len: xs[i]);
+    let first = xs[0];
+    xs[0] = 0;
+    assert sum_of(i in 0 ..< xs.len: xs[i]) == before - first;
+}
+```
+
 **The exception: a clause that runs.** `check p else { ... }` is for a condition that always holds as far as the author
 knows, and that the checker cannot decide:
 
@@ -1238,12 +1271,12 @@ fn by_column(rows: &mut []Row, column: usize in 0 ..< 8) {
 
 It may read the names around it. For the rules of borrows each of these is one more argument of the call, lent for
 reading, so `|a, b| a.cells[column] < rows[0].cells[column]` is refused above [`borrow-conflict`]; it changes none of
-them [`assign-immutable`]. For a parameter `F: later` (section 7.3) they are given by value, moved or copied, and a
-borrow is refused [`borrow-escapes`]: `cpu.switch::[|old, now| park(old, now, place)](q, next)`. What such a function
-should change or collect it is handed by the call, as any function: `fn visit[C: type](tree: &Tree, context: &mut C,
-...)`, where `C` may be a list of borrows. A result that borrows does so from the parameters. Nothing is allocated and
-no call becomes indirect. The function is no value: it stands only for a parameter that is called or handed on, not in a
-type and not as a function value [`borrow-escapes`].
+them [`assign-immutable`]. For a parameter `F: later` (section 7.3) they are given by value, moved or copied, only
+copied if the call may fail [`type-mismatch`], and a borrow is refused [`borrow-escapes`]: `cpu.switch::[|old, now|
+park(old, now, place)](q, next)`. What such a function should change or collect it is handed by the call, as any
+function: `fn visit[C: type](tree: &Tree, context: &mut C, ...)`, where `C` may be a list of borrows. A result that
+borrows does so from the parameters. Nothing is allocated and no call becomes indirect. The function is no value: it
+stands only for a parameter that is called or handed on, not in a type and not as a function value [`borrow-escapes`].
 
 Recursion has a measure that decreases [`no-measure`] and a `requires` that limits it, `n <= 64`, unless every call to
 itself is a jump (`@tail`, below); both together bound the stack. The stack need of every entry is that of its
@@ -6892,7 +6925,7 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `clause-mixed` | a goal that holds or fails with facts of two kinds together, which no procedure decides (22.7); the report names the fact that was left out | an `assert` of one kind before it, which says what the goal needs of the other, or `check` |
 | `clause-undecided` | a clause that was not decided within its steps or those of its function; the report gives their number | an `assert` of what is missing before it, a smaller function, more `@clause_steps`, or `check` |
 | `clause-too-large` | a condition larger than the declared `clause_size`, or above a limit of section 22.7 | split the function, or `assert` in between |
-| `check-impossible` | a `check` of what only clauses have, or code cannot compute | a clause, or a condition over values |
+| `check-impossible` | code, or a `check`, that uses what only clauses have or code cannot compute | a clause, or a condition over values |
 | `check-limit` | more `check`s than the policy allows | raise `checks:`, or help the checker with an `assert` |
 | `contract-missing` | a `pub` function that needs a clause it does not state, or any function that does more than its `uses` states | add the clause that the report prints |
 | `contract-mismatch` | a function or implementation that does not conform to the contract of the type or interface | a weaker `requires`, a stronger `ensures`, fewer `uses` in the function, or another type |
