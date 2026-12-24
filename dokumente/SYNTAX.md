@@ -5441,7 +5441,8 @@ parameter `&T` takes a loan of `T` to the queue's device for `.read`, and `&mut 
 `k.dispatch(q, ...)` with the same arguments, but loans only, returns at once with a *ticket*; one that is refused, as
 where all `slots:` of the queue are taken, gives them back like any other call (section 8). A kernel may be generic like
 every function, `scale::[f32].run(...)`, and is compiled for each instance that the program names; names of the function
-around it are handed on by value, as arguments.
+around it are handed on by value, as arguments. A type or a constant that only the run knows chooses among instances by
+a `match` at the host, `.wide => blur::[9].run(...)`, so nothing is compiled while the program runs.
 
 **Facts.** What a kernel ensures is known to the calls after it in the same batch, and after the `wait` to later
 dispatches for as long as no kernel gets the loan to write, for ever after `into_common()`; not at the host, where what
