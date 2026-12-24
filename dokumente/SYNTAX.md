@@ -4216,6 +4216,7 @@ These modules are ordinary Gabbro text in the folder [std](../std/README.md). Th
 | Module | Type | Operations |
 |---|---|---|
 | [`std.list`](../std/list.gab) | `List[T]`, an array that grows | `List.create(room)`, `push(v)`, `append(&xs)`, `pop()`, `swap_remove(i)`, `items()`, `items_mut()`, `len`, `reserve(n)`, `clear()` |
+| [`std.deque`](../std/deque.gab) | `Deque[T]`, a row that grows and shrinks at both ends | `Deque.create(room)`, `push_back(v)`, `push_front(v)`, `pop_front()`, `pop_back()`, `get(i)`, `len` |
 | [`std.map`](../std/map.gab) | `Map[K, V]`, for a `K: Key` with `hash` and `equals` | `Map.create(room, seed)`, `get(&k)`, `get_mut(&k)`, `get_or_put(k, v)`, `put(k, v)`, `remove(&k)`, `entries()`, `len` |
 | [`std.slots`](../std/slots.gab) | `Slots[T]`, objects that come and go in any order, each with a plain `Name` that finds nothing once its object is gone | `Slots.create(room)`, `add(v)`, `get(name)`, `get_mut(name)`, `remove(name)` |
 | [`std.short`](../std/short.gab) | `Short[N]`, text of at most `N` bytes, a `Key` | `Short.of::[N](bytes)`, `text()` |
@@ -7595,7 +7596,7 @@ a program has not, and a program may copy a module and change it.
 
 | Module | Holds |
 |---|---|
-| `std.list`, `std.map`, `std.short`, `std.sort`, `std.ranking`, `std.text` | collections and text (14.3) |
+| `std.list`, `std.deque`, `std.map`, `std.short`, `std.sort`, `std.ranking`, `std.text` | collections and text (14.3) |
 | `std.slabs` | the heap behind `memory` where a program names none (16.11) |
 | `std.queue` | queues between contexts (11.6) |
 | `std.schedulers` | ready queues of a kernel (16.5) |

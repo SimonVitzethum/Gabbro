@@ -1,0 +1,110 @@
+// A row that grows and shrinks at both ends. Its values may be linear. They stand from `head` on, `count` in a row, and
+// go on at place 0 behind the last place; the invariant says so for each place, so taking a value out of a row that is
+// not empty cannot fail. A row between contexts is a `Fifo` of std.queue.
+
+pub record Deque[T: type, H: heap = heap] {
+    places: own[[]optional[T], H];
+    head: usize;
+    count: usize;
+    invariant places.len <= target.half && count <= places.len && head <= places.len;
+    invariant places.len > 0 ==> head < places.len;
+    invariant forall i in head ..< (head + count).min(places.len): places[i].is_some();
+    invariant forall i in 0 ..< head + count -| places.len: places[i].is_some();
+    invariant forall i in head + count ..< places.len: !places[i].is_some();
+    invariant forall i in head + count -| places.len ..< head: !places[i].is_some();
+}
+
+pub fn Deque.create(room: usize) -> Self else OutOfMemory
+    requires room <= 1 << 42
+    ensures result.count == 0 && result.places.len == room
+    uses allocate
+{
+    let places: own[[]optional[T], H] = memory.allocate_empty(room)?;
+    return Deque(places, head: 0, count: 0);
+}
+
+@field pub fn Deque.len(self: &Self) -> usize ensures result == self.count { return self.count; }
+
+pub fn Deque.push_back(self: &mut Self, value: T) else Rejected[T] uses allocate {
+    self.make_room() else fail Rejected(value);
+    self.put_last(value);
+}
+
+pub fn Deque.push_front(self: &mut Self, value: T) else Rejected[T] uses allocate {
+    self.make_room() else fail Rejected(value);
+    let place = if self.head == 0 { self.places.len - 1 } else { self.head - 1 }
+    self.places[place] = .some(value);
+    self.head = place;
+    self.count += 1;
+}
+
+pub fn Deque.pop_front(self: &mut Self) -> T else Empty
+    ensures self.count == old(self.count) - 1 && self.places.len == old(self.places.len)
+    ensures else self.count == 0
+{
+    if self.count == 0 { fail Empty(); }
+    let next = self.at(1);
+    let .some(value) = self.places[self.head].take() else {
+        assert false;
+    }
+    self.head = next;
+    self.count -= 1;
+    return value;
+}
+
+pub fn Deque.pop_back(self: &mut Self) -> T else Empty {
+    if self.count == 0 { fail Empty(); }
+    let last = self.at(self.count - 1);
+    let .some(value) = self.places[last].take() else {
+        assert false;
+    }
+    self.count -= 1;
+    return value;
+}
+
+/// The value `index` places behind the first.
+pub fn Deque.get(self: &Self, index: usize) -> &T from self else Outside {
+    if index >= self.count { fail Outside(); }
+    let .some(value) = &self.places[self.at(index)] else {
+        assert false;
+    }
+    return value;
+}
+
+pub fn Deque.free[T: copied](self: Self) { self.places.free(); }
+
+pub fn Deque.free_empty(self: Self) requires self.len == 0 { self.places.free(); }
+
+fn Deque.at(self: &Self, index: usize) -> usize
+    requires self.places.len > 0 && index <= self.count
+    ensures result < self.places.len
+    ensures result == self.head + index || result + self.places.len == self.head + index
+{
+    let sum = self.head + index;
+    return if sum < self.places.len { sum } else { sum - self.places.len }
+}
+
+fn Deque.put_last(self: &mut Self, value: T)
+    requires self.count < self.places.len
+    ensures self.count == old(self.count) + 1 && self.places.len == old(self.places.len)
+{
+    let place = self.at(self.count);
+    self.places[place] = .some(value);
+    self.count += 1;
+}
+
+/// A place for one more: twice as many, with the first value at place 0.
+fn Deque.make_room(self: &mut Self) else OutOfMemory ensures self.count < self.places.len {
+    if self.count < self.places.len { return; }
+    if self.places.len > 1 << 40 { fail OutOfMemory(); }
+    let mut larger: Deque[T, H] = Deque.create(self.places.len * 2 + 4)?;
+    loop decreases self.count
+        invariant larger.count + self.count < larger.places.len
+    {
+        let value = self.pop_front() else break;
+        larger.put_last(value);
+    }
+    self.count = larger.count;
+    self.head = larger.head;
+    self.places.replace(larger.places).free();
+}
