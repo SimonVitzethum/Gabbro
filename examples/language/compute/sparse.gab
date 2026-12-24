@@ -1,6 +1,7 @@
 // A sparse matrix times a vector. The rows of the matrix lie one after another: row r has the elements starts[r] to
 // starts[r + 1] - 1 of values, and columns tells the column of each. What the kernel requires of these numbers is known
-// at the host, and stays known while they are lent for reading; so no access in the kernel has a test.
+// at the host, and stays known while they are lent for reading; so no access in the kernel has a test. This
+// needs numbers of the program itself, or a copy that a family with .checked_code has made (19.3).
 
 use compute.histogram.ComputeBoard;
 
@@ -29,6 +30,6 @@ pub fn product(queue: &mut accelerator.queue[board.gpu], starts: &Indices, colum
     requires forall k in 0 ..< columns.len: columns[k] as usize < x.len
     uses device board.gpu, wait event, machine
 {
-    let ticket = multiply.dispatch(queue, starts: starts, columns: columns, values: values, x: x, y: y)?;
-    ticket.wait(until: time.within(time.seconds(1)))?;
+    let limit = time.within(time.seconds(1));
+    multiply.run(queue, starts: starts, columns: columns, values: values, x: x, y: y, until: limit)?;
 }

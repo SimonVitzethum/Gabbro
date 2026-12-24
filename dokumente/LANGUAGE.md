@@ -249,7 +249,9 @@ does not need.
 | `matrix.multiply_add` of floats | n: `fma` lane by lane | n: `mad` lane by lane | n: ordinary code |
 | `matrix.rows`, `columns`, `inner` | shape of the instruction, else 1 | shape of the instruction, else 1 | the shape that the driver names, else 1 |
 | `lane.index` | n: from the group's and wave's numbers | n: from the thread's numbers | n: computed, since the numbering of subgroups is not promised |
-| `place`, `appender` | loads and stores; for `reserve` one atomic add if the counter cannot wrap, else a compare-exchange, repeated | the same | the same |
+| `place`, `appender` | loads and stores; for `reserve` one load and at most one atomic add | the same | the same |
+| `.ordered_groups`: `grid.scan_add`, `reserve_in_order` | the ordered add of GWS or GDS where present, else a chain of atomics in memory: groups start in order | a chain of atomics where the row promises that a group that has begun runs on, else - | the same |
+| `fold`, `scan_add` of a group | n: over the lanes of a wave, then group memory | the same | the same; for whole numbers the subgroup operation |
 | `fetch_add` on floats | `global_atomic_add_f32` | atomic float message | where promised, else a loop |
 | `texture` | image instructions | sampler messages | operations of the intermediate form |
 | dispatch | packet in a user queue | command in a ring or batch | queue of the vendor's driver as a party |

@@ -15,19 +15,12 @@ fn main() -> u8 on start(domain: app) {
 }
 
 fn run() -> u32 else Failed {
-    if accelerator.count_of::[board.gpu]() == 0 { return else Failed(); }
     let limit = time.within(time.seconds(1));
     let mut queue = accelerator.open::[board.gpu](0, slots: 1, until: limit)?;
     defer queue.close(limit);
     let mut numbers = pages.allocate_slice::[u32](1024)?;
-    defer else numbers.free();
     for i in 0 ..< numbers.len { numbers[i] = i as u32; }
-    let loan = lend numbers to board.gpu for .read_write?;
-    defer else loan.free();
-    let ticket = double.dispatch(&mut queue, xs: loan)?;
-    let done = ticket.wait(until: limit)?;
-    let doubled = done.xs.take_back()?;
-    let last = doubled[1023];
-    doubled.free();
-    return last;
+    let done = double.run(&mut queue, xs: numbers, until: limit)?;
+    defer done.xs.free();
+    return done.xs[1023];
 }

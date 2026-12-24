@@ -1,0 +1,39 @@
+// Heat that spreads over a plane. Each group reads its tile of the plane once into its own memory; what lies beside the
+// tile comes from the memory of the device.
+
+use compute.histogram.ComputeBoard;
+
+declare board: platform[ComputeBoard];
+
+fn spread(now: &view[f32, 2], next: &mut view[f32, 2], share: f32)
+    on grid(next.extents[0], next.extents[1], group: [8, 32])
+    requires now.extents[0] == next.extents[0] && now.extents[1] == next.extents[1]
+{
+    let row = lane.row;
+    let column = lane.column;
+    let i = row % 8;
+    let j = column % 32;
+    let tile = group.memory::[f32, 256]();
+    let here = now[row, column];
+    tile[32 * i + j] = here;
+    group.barrier();
+    // Beyond the edge of the plane it is as warm as at the edge.
+    let mut around: f32 = 0.0;
+    if j > 0 { around += tile[32 * i + j - 1]; } else { around += now[row, column.max(1) - 1]; }
+    if i > 0 { around += tile[32 * (i - 1) + j]; } else { around += now[row.max(1) - 1, column]; }
+    let right = (column + 1).min(now.extents[1] - 1);
+    let below = (row + 1).min(now.extents[0] - 1);
+    if right / 32 == group.column { around += tile[32 * i + right % 32]; } else { around += now[row, right]; }
+    if below / 8 == group.row { around += tile[32 * (below % 8) + j]; } else { around += now[below, column]; }
+    next[row, column] = here + share * (around - 4.0 * here);
+}
+
+/// Twice `pairs` steps; the result lies in `plane`.
+fn spread_often(plane: &mut view[f32, 2], other: &mut view[f32, 2], share: f32, pairs: usize in 0 ..< 1000) on batch
+    requires plane.extents[0] == other.extents[0] && plane.extents[1] == other.extents[1]
+{
+    for _ in 0 ..< pairs {
+        spread(now: plane, next: other, share: share);
+        spread(now: other, next: plane, share: share);
+    }
+}
