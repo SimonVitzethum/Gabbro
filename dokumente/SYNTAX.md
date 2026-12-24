@@ -308,6 +308,7 @@ An argument with `?` may be left out; `to p` stands behind the declaration.
 | `policy` | `deterministic?: bool, open_channel?: timing_channel, faults?: fault_kind, most_faults?: u32, hold_steps?: u64, instances?: u32, clause_size?: u64, clause_steps?: u64, function_steps?: u64, checks?: u32, constant_steps?: u64, vectors?: &[]usize` | rules and limits for the whole program, in its program file (6.3, 7.2, 7.4, 9.4, 11.2, 13.1, 13.5, 22.7) |
 | `workers` | `domain?: domain, count?: usize, stack?: usize, tasks?: usize` | a pool of contexts, as many as there are processors for the program or as `count` says; with `tasks` it runs tasks (9.4, 11.9) |
 | `driver[I: interface_name]` | `implementation?: I` | the value or static that serves a role: a device of the board, the heap, the pages, the scheduler (21.1, 16.11, 16.5) |
+| `project` | `source: &[]u8, programs?: &[]project.Program, library?: &[]u8, modules?: &[]project.Module, dependencies?: &[]project.Dependency, flags?: &[]&[]u8, clause_steps?: u64, function_steps?: u64` | what is built from a source tree, in its file `project.gab` (21.5) |
 | `platform[I: interface_name]` | those of section 21.1 | a board |
 | `device[L: register_layout]` | `window?: u64, ports?: u16, transfers?: transfers, address_bits?: u8` | a device with the registers `L` (17) |
 | `interrupt` | `number: u32, trigger?: Trigger` | an interrupt line (16.3) |
@@ -382,13 +383,13 @@ The programs to begin with stand in the paths of sections 2, 16 and 19; these ar
 
 **Modules.** A file is a module; its path below the source root is its name (`net/records.gab` is `net.records`). `use
 net.records;` brings the name `records` into scope, `use net.records.Sender;` one declaration, `use ... as n;` renames,
-`pub use` re-exports. The first name of a path may be a dependency named in the build file. Declarations and record
-fields are private unless `pub` [`access-private`]; a record with a private field is built and taken apart only in its
-module. Of a dependency a program reaches what its first module, the one with its name, declares or re-exports, so `pub`
-in its other modules is for the dependency itself [`access-private`]. The first module of the library is the table of
-[std/README.md](../std/README.md); the calls of a system under it belong to no program. Another module is checked
-against the `pub` declarations, their clauses and the layouts, statics and lock order they mention, so a change of a
-body never rechecks its users.
+`pub use` re-exports. The first name of a path may be a dependency named in the project file (section 21.5).
+Declarations and record fields are private unless `pub` [`access-private`]; a record with a private field is built and
+taken apart only in its module. Of a dependency a program reaches what its first module, the one with its name, declares
+or re-exports, so `pub` in its other modules is for the dependency itself [`access-private`]. The first module of the
+library is the table of [std/README.md](../std/README.md); the calls of a system under it belong to no program. Another
+module is checked against the `pub` declarations, their clauses and the layouts, statics and lock order they mention, so
+a change of a body never rechecks its users.
 
 **Names.** A name is looked up in this order: locals and parameters, generic parameters, declarations of the module,
 names brought by `use`, names of the language; one that none has is refused [`name-unknown`]. A local is known from its
@@ -6268,6 +6269,118 @@ only the program knows whether they matter: `flushed[f32]`, where small floats d
 the bits of a NaN do; `load_grouped`, where memory already has the order of a matrix unit. Section 26.2 says what each
 costs, and where nothing.
 
+### 21.5 The project file
+
+A source tree has one file `project.gab` above its source root. It says what is built from which texts, in the words of
+the language, and nothing in it runs: its arguments are constants, it asks no system and searches no network. It holds
+one declaration and no other [`declaration-argument`]:
+
+```gabbro
+// project.gab
+declare gather: project(
+    source: "src",
+    programs: &[
+        project.Program(file: "gather.main", on: &["platform.linux_x86_64", "platform.linux_aarch64"])],
+    dependencies: &[
+        project.Dependency(name: "report", from: "https://code.example/report-2.1.tar"),
+        project.Dependency(name: "tallies", from: "../tallies")],
+    flags: &["trace"]);
+```
+
+```gabbro
+// gabbro/project.gab
+/// An image for each description in `on`; `file` is the program file, the module with the entries and the policy.
+pub record Program { pub file: &[]u8; pub on: &[]&[]u8; }
+/// Code that `code.load` accepts (section 18.3): the functions of the interface `of`, filled by the module `file`.
+pub record Module { pub file: &[]u8; pub of: &[]u8; pub on: &[]&[]u8; }
+/// The name by which the texts of this project call it, and where its texts are.
+pub record Dependency { pub name: &[]u8; pub from: &[]u8; }
+```
+
+`library: "report"` in the place of programs names the first module of a library. A library has no program file and so
+no policy: it is checked with the `clause_steps` and `function_steps` of its own project file, and a program that uses
+it spends none of its own steps on it. A `flag` is a `bool`, `target.flag("trace", ...)`, and one that is not in the
+list is refused [`declaration-argument`]; a number that a program chooses is a constant of its program file, so every
+configuration is checked (section 5). A dependency has flags of its own, `false` unless its `from` is followed by them.
+
+**The lock file.** `gabbro fetch` is the one command that uses the network. It brings the texts of all dependencies,
+those of dependencies too, and writes `project.lock`, one line for each: the SHA-256 of its files with their names, the
+way of names to it, `report.tallies`, the place, and what it asks of the outside: calls of the system, devices and rows
+of the catalogue. Everything else reads local texts whose hash stands there, else it is refused
+[`declaration-argument`]. So the same project, lock file, texts and compiler give the same bytes, wherever and whenever.
+The hash stands in this file alone, so no two places can disagree about it. Where a new version asks for more, `fetch`
+prints the difference and writes it only with the word `accept`.
+
+### 21.6 Libraries
+
+**Names.** A dependency is called by the name that this project file gives it, and a text never names a version. Two
+versions are two dependencies with two names, `store` and `old_store`. A type belongs to the hash of its library: that
+of one is refused for that of the other [`type-mismatch`], with both places in the message; the same library with the
+same flags, reached on two ways, is one, with one set of statics. A library sees the names of its own files and its own
+dependencies, never those of its user, and brings no name into his texts but by his `use`.
+
+```gabbro
+// tallies.gab
+/// How often each of `N` things was seen, counted by any number of contexts.
+pub record Tallies[N: usize] { counts: [N]atomic[u64]; }
+
+pub fn Tallies.new[N: usize]() -> Self { return Tallies(counts: [atomic.new(0); N]); }
+
+pub fn Tallies.add[N: usize](self: &Self, thing: usize) requires thing < N uses write self.counts costs 200 {
+    self.counts[thing].fetch_add(1, .relaxed);
+}
+
+pub fn Tallies.of[N: usize](self: &Self, thing: usize) -> u64 requires thing < N uses read self.counts costs 200 {
+    return self.counts[thing].load(.relaxed);
+}
+```
+
+```gabbro
+// report.gab
+use tallies.Tallies, std.text;
+
+/// The line for one thing in `target`; fails where it has no room.
+pub fn line[N: usize](target: &mut []u8, name: &[]u8, counted: &Tallies[N], thing: usize) -> &[]u8 from target
+    else Outside
+    requires thing < N uses read counted.counts
+{
+    return text.write(target, "{name}: {counted.of(thing)}\n")?;
+}
+```
+
+**Checked once.** A library is checked against its own interface, the `pub` declarations that its first module shows,
+and its user against this interface alone. What the user gets to know is all that he can rely on, and what the library
+does beyond it is an error of the library:
+
+| Crosses the border | How | What the checker does with it for a program |
+|---|---|---|
+| contracts, invariants, failures, rights | in the header of the function and the type | decides the call as one within a module |
+| what is touched | `uses`; private statics as `of report` | races, handlers, sources of values |
+| lock order | the locks behind `uses` with their `after` | one order over all libraries [`lock-order`] |
+| time and memory | `costs`; without it no bound is known | budgets, `hold_steps`, deadlines |
+| stack | the number of the compiled function, not written | the deepest path of each entry [`stack-too-small`] |
+| statics | their size, their start values | the image holds them once for each library |
+| abilities, promises, open channels | `needs`, also where it was inferred | the description has them, or the build is refused [`capability-missing`] |
+
+A body changes without a new check of its users; a changed interface has them checked again. A generic function is
+checked once for all arguments, and its text is part of the library, so each program has the code for its own.
+
+**One image.** The core texts of the program and its libraries are put together into one, in which each name carries the
+hash of its library, and the image is compiled from that. No linker chooses a definition by a symbol, so nothing has to
+be believed of one. The statement about the program is made of this one text, as if it had been written in one tree; the
+interface saves work and is no premise. That what was decided against interfaces holds in the whole text is extension
+X34.
+
+**What a library may do to its user** is what its interface says. It has no entry that starts by itself, no policy, and
+no device, which only a description gives. If a new version sends where the old one did not, a `pub` function lacks it
+in its `uses` [`contract-missing`] or shows it, and then the header of the caller lacks it, up to the first function
+that allows it. A function without `uses` can do nothing but compute.
+
+**Foreign object files** have no place in an image (section 12.6). In their stead stand another program with its own
+address space, started by `std.programs` and asked over a pipe or pages in common; the calls of the system; and a
+function with a body in Gabbro that becomes one instruction where a row says so (section 24.1). A library that exists
+only as an object file is thus a service, and each request costs two changes of the running program.
+
 # Part III: The definition
 
 ## 22. Grammar, typing, clauses
@@ -7034,6 +7147,7 @@ The extensions, in the order in which they are worth having:
 | X31 | families of contexts | `declare entry` for the contexts from `C` to `C + n`, `n` a number of the text or the memory of the domain divided by what one takes; `spawn` with the number of a context that has been joined or never began | pools and entries whose number a run decides; until then the core text lists each context, `count: n` |
 | X32 | copies by a driver | a row `copyExact`: the memory that a copy of a batch wrote on a named accelerator holds, when the batch has ended, what its source held when it began | indices in memory of a device behind a driver |
 | X33 | start of a program | a second flow of the compiler's own instructions over the memory of a held context, which reads one block, writes one word of it and ends in a program of the outside; its handle as an owner of the outside | `host.start` and `std.programs`; until then a program asks a service that runs, over a socket |
+| X34 | parts of a program | the relation between a core text and the interfaces of its parts, and the theorem that parts accepted against each other's interfaces, with one order of locks and one sum of budgets, make an accepted whole | libraries (21.6), changes that do not recheck users |
 | X20 | released loan | `grant` and `share` with the mark `released`, admitted where the context has a declared release for this holder | labelled memory for a device (13.2) |
 
 ## 24. Capabilities
