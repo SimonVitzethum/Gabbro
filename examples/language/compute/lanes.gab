@@ -35,7 +35,7 @@ pub fn find(text: &[]u8, wanted: u8) -> usize else NotFound {
     for i in 0 ..< text.len on lanes {
         if text[i] == wanted { return i; }
     }
-    return else NotFound();
+    fail NotFound();
 }
 
 /// A choice in each lane, and a place that the data names.

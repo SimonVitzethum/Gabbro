@@ -10,7 +10,7 @@ pub fn Account.pay_in(self: &mut Account, amount: u64) else Full
     ensures self.balance == old(self.balance) + amount
     ensures else self.balance == old(self.balance)
 {
-    if amount > self.limit - self.balance { return else Full(); }
+    if amount > self.limit - self.balance { fail Full(); }
     self.balance += amount;
 }
 

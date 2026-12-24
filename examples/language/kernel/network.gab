@@ -63,7 +63,7 @@ pub fn Receiver.receive_all[C: Consumer](self: &mut Receiver, consumer: &mut C) 
         invariant filled.count == count
     {
         let n = self.next;
-        let fresh = pages.allocate_unwritten(1) else { break; }
+        let fresh = pages.allocate_unwritten(1) else break;
         let loan = lend fresh to board.nic for .write else {
             fresh.free();
             break;

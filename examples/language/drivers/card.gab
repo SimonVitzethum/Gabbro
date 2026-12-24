@@ -44,10 +44,10 @@ fn prepare(card: &device[Registers]) else Failed {
 }
 
 pub fn Card.open(w: &mut own[boot.window], found: &bus.Found, memory: own[pages]) -> Card else own[pages] {
-    let card = bus.open::[Registers](w, found, region: 0) else { return else memory; }
+    let card = bus.open::[Registers](w, found, region: 0) else fail memory;
     defer else w.join(card.close());
-    prepare(&card) else { return else memory; }
-    let loan = lend memory to card for .shared else refused { return else refused.value; }
+    prepare(&card) else fail memory;
+    let loan = lend memory to card for .shared else refused { fail refused.value; }
     card.memory.write(loan.address(0, 4096));
     card.message.write(card_messages.target(0, cpu: 0));
     return Card(registers: card, memory: loan);
@@ -64,8 +64,8 @@ pub fn Card.read(self: &mut Card, number: u31, target: &mut [512]u8) else Failed
         answers.wait_while(seen, until: until)?;
         seen = answers.load(.acquire);
         answer = self.registers.done.read();
-    } else { return else Failed(); }
-    if answer.failed { return else Failed(); }
+    } else fail Failed();
+    if answer.failed { fail Failed(); }
     shared.copy_in(&self.memory.as_layout::[Sector]().bytes, target);
 }
 

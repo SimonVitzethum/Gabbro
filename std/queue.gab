@@ -26,7 +26,7 @@ pub fn Fifo.push(self: &Self, value: T, until: deadline) else Rejected[T] uses l
     with q = self.items.lock_when(|q| q.count < N, until: until) {
         q.add(value)?;
     } else {
-        return else Rejected(value);
+        fail Rejected(value);
     }
 }
 
@@ -38,20 +38,20 @@ pub fn Fifo.try_pop(self: &Self) -> T else Empty uses lock self.items, wait {
 /// Waits for a message.
 pub fn Fifo.pop(self: &Self, until: deadline) -> T else Timeout uses lock self.items, wait event {
     with q = self.items.lock_when(|q| q.count > 0, until: until)? {
-        return q.take() else { return else Timeout(); }
+        return q.take() else fail Timeout();
     }
 }
 
 fn Items.add(self: &mut Self, value: T) else Rejected[T] {
     let place = (self.head + self.count) % N;
-    if self.count == N || self.places[place].is_some() { return else Rejected(value); }
+    if self.count == N || self.places[place].is_some() { fail Rejected(value); }
     self.places[place] = .some(value);
     self.count += 1;
 }
 
 fn Items.take(self: &mut Self) -> T else Empty {
-    if self.count == 0 { return else Empty(); }
-    let .some(value) = self.places[self.head].take() else { return else Empty(); }
+    if self.count == 0 { fail Empty(); }
+    let .some(value) = self.places[self.head].take() else fail Empty();
     self.head = (self.head + 1) % N;
     self.count -= 1;
     return value;
@@ -86,21 +86,21 @@ pub fn Shared.new() -> Self requires N > 0 {
 pub fn Shared.push(self: &Self, value: T) else Rejected[T] uses write self.places, write self.put {
     for _ in 0 ..< 2 * N.min(1000) {
         let place = &self.places[self.put.fetch_add(1, .relaxed) % N];
-        place.state.compare_exchange_weak(.empty, .held, .acquire) else { continue; }
+        place.state.compare_exchange_weak(.empty, .held, .acquire) else continue;
         place.cell = value;
         place.state.store(.full, .release);
         return;
     }
-    return else Rejected(value);
+    fail Rejected(value);
 }
 
 pub fn Shared.pop(self: &Self) -> T else Empty uses write self.places, write self.got {
     for _ in 0 ..< 2 * N.min(1000) {
         let place = &self.places[self.got.fetch_add(1, .relaxed) % N];
-        place.state.compare_exchange_weak(.full, .held, .acquire) else { continue; }
+        place.state.compare_exchange_weak(.full, .held, .acquire) else continue;
         let value = place.cell;
         place.state.store(.empty, .release);
         return value;
     }
-    return else Empty();
+    fail Empty();
 }

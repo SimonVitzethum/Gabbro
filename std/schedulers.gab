@@ -27,7 +27,7 @@ implement[SIZE: usize] thread.Scheduler for FairQueue[SIZE] {
 
     fn add(self: &mut Self, thread: own[execution]) -> usize else Rejected[own[execution]] costs 400 {
         let place = (self.head + self.count) % SIZE;
-        if self.count == SIZE || self.places[place].is_some() { return else Rejected(value: thread); }
+        if self.count == SIZE || self.places[place].is_some() { fail Rejected(value: thread); }
         self.places[place] = .some(thread);
         self.count += 1;
         return place;
@@ -71,12 +71,12 @@ implement[SIZE: usize] thread.PriorityScheduler for PriorityQueue[SIZE] {
     }
 
     fn add(self: &mut Self, thread: own[execution]) -> usize else Rejected[own[execution]] {
-        if self.later == 0xFFFF_FFFF_FFFF_FFFF { return else Rejected(value: thread); }
+        if self.later == 0xFFFF_FFFF_FFFF_FFFF { fail Rejected(value: thread); }
         let mut place: usize = SIZE;
         for i in 0 ..< SIZE invariant place < SIZE ==> !self.places[place].is_some() {
             if !self.places[i].is_some() { place = i; }
         }
-        if place >= SIZE { return else Rejected(value: thread); }
+        if place >= SIZE { fail Rejected(value: thread); }
         self.levels[place] = thread.priority;
         self.turns[place] = self.later;
         self.places[place] = .some(thread);

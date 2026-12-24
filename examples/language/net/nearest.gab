@@ -6,7 +6,7 @@ use net.datagrams.Datagrams, std.files, std.sockets, std.sockets.Address, std.te
 layout Query { key: u64 at 0; }
 layout Reply { value: u64 at 0; }
 
-declare app: domain(memory: 1 << 20);
+declare app: domain(memory: 8 << 20);
 declare near_store: party;
 declare ask_near: question[Query, Reply] to near_store;
 declare crew: workers(tasks: 256);
@@ -16,9 +16,9 @@ static way: Datagrams = Datagrams(to: Address(host: sockets.HERE, port: 7003), s
 declare near_link: driver[carrier.Carrier[near_store]](way);
 
 fn main() -> u8 on start {
-    way.open(Address(host: sockets.HERE, port: 7004), time.within(time.seconds(1))) else { return 1; }
-    let answer = look_up.spawn(crew, 17, 18) else { return 1; }
-    let value = answer.wait() else { return 1; }
+    way.open(Address(host: sockets.HERE, port: 7004), time.within(time.seconds(1))) else return 1;
+    let answer = look_up.spawn(crew, 17, 18) else return 1;
+    let value = answer.wait() else return 1;
     files.print("{text.hexadecimal(value)}\n");
     return 0;
 }

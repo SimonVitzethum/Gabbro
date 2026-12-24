@@ -112,7 +112,7 @@ fn write_line(memory: &space, start: u64, length: u64) -> u64 {
     if length > LINE as u64 { return FAILED; }
     let count = length as usize;
     let mut line: [LINE]u8 = uninit;
-    user.copy_in(memory, start, &out line[0 ..< count]) else { return FAILED; }
+    user.copy_in(memory, start, &out line[0 ..< count]) else return FAILED;
     with n = lines.lock() {
         board.console.write(&line[0 ..< count]);
         *n +%= 1;

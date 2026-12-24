@@ -3,7 +3,7 @@
 
 use std.files, std.list.List, std.programs, std.programs.Running, std.text;
 
-declare app: domain(memory: 1 << 20);
+declare app: domain(memory: 8 << 20);
 
 const MOST_BYTES: usize = 1 << 16;
 const DAY: u64 = 24 * 3600;
@@ -27,7 +27,7 @@ fn run_all(name: &[]u8) -> usize else Failed {
         jobs.push(Job(line, program)) else e { failed +|= finish(e.value); }
     }
     loop decreases jobs.len {
-        let job = jobs.pop() else { break; }
+        let job = jobs.pop() else break;
         failed +|= finish(job);
     }
     jobs.free_empty();
@@ -38,7 +38,7 @@ fn begin(line: &[]u8) -> Running else Failed {
     let mut words = List.create::[&[]u8](16)?;
     defer words.free();
     for word in text.words(line) { words.push(word)?; }
-    if words.len == 0 { return else Failed(); }
+    if words.len == 0 { fail Failed(); }
     let file = words.items()[0];
     let arguments = &words.items()[1 ..];
     let variables = &["PATH=/usr/bin:/bin"];

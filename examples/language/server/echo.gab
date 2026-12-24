@@ -3,13 +3,13 @@
 
 use std.list.List, std.ready.Attendant, std.sockets, std.sockets.Address, std.sockets.Connection, std.sockets.Listener;
 
-declare app: domain(memory: 1 << 26);
+declare app: domain(memory: 512 << 20);
 declare crew: workers(tasks: 1000);
 
 const LINE: usize = 512;
 
 fn main() on start(endless: true) {
-    let mut listener = Listener.open(Address(host: sockets.EVERY, port: 7001)) else { return; }
+    let mut listener = Listener.open(Address(host: sockets.EVERY, port: 7001)) else return;
     let attendant = Attendant.open() else {
         listener.close();
         return;
@@ -21,7 +21,7 @@ fn main() on start(endless: true) {
     }
     watch.detach();
     loop {
-        let connection = listener.accept(until: time.within(time.seconds(60))) else { continue; }
+        let connection = listener.accept(until: time.within(time.seconds(60))) else continue;
         let peer = echo.spawn(crew, connection) else {
             connection.close();
             continue;

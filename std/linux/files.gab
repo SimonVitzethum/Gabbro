@@ -84,15 +84,15 @@ fn open_as(name: &[]u8, flags: u32) -> (number: u32, buffer: own[pages]) else Fi
     let buffer = page_of(name, ROOM)?;
     let number = calls.open(HERE, &buffer, flags, 0x1A4) else e {
         buffer.free();
-        return else error_of(e);
+        fail error_of(e);
     }
     return number: number, buffer: buffer;
 }
 
 /// Pages that begin with `name`; the zeros behind it end it, so a name that has one itself would open another file.
 fn page_of(name: &[]u8, count: usize) -> own[pages] else FileError requires count > 0 {
-    if name.len >= 4096 { return else .too_long; }
-    for c in name { if *c == 0 { return else .not_found; } }
+    if name.len >= 4096 { fail .too_long; }
+    for c in name { if *c == 0 { fail .not_found; } }
     let mut buffer = pages.allocate(count)?;
     buffer.write(0, name);
     return buffer;
@@ -127,7 +127,7 @@ pub fn given(number: u32) -> Handle { return Handle(number); }
 
 /// One more for the standard input, output or errors of this program, 0, 1 or 2.
 pub fn Handle.same(stream: u32) -> Handle else FileError requires stream < 3 uses ask host.system {
-    let number = calls.twin(stream) else e { return else error_of(e); }
+    let number = calls.twin(stream) else e { fail error_of(e); }
     return Handle(number);
 }
 
@@ -140,8 +140,8 @@ pub fn Handle.handed(handoff: &mut host.Handoff, number: u32) -> Handle else hos
 pub fn pipe() -> (reading: Handle, writing: Handle) else FileError uses allocate, ask host.system {
     let mut ends = pages.allocate(1)?;
     defer ends.free();
-    calls.pipe(&mut ends, 0) else e { return else error_of(e); }
-    let both = decode::[Ends](ends.bytes()) else { return else .no_room; }
+    calls.pipe(&mut ends, 0) else e { fail error_of(e); }
+    let both = decode::[Ends](ends.bytes()) else fail .no_room;
     return reading: Handle(number: both.reading), writing: Handle(number: both.writing);
 }
 
@@ -151,12 +151,12 @@ layout Ends { reading: u32 at 0; writing: u32 at 4; }
 @ends pub fn Handle.close(self: Handle) uses ask host.system { calls.close_quietly(self.number); }
 
 @ends pub fn Handle.reader(self: Handle) -> Reader else FileError uses allocate, ask host.system {
-    let buffer = pages.allocate(ROOM) else e { self.close(); return else .no_memory(e); }
+    let buffer = pages.allocate(ROOM) else e { self.close(); fail .no_memory(e); }
     return Reader(number: self.number, buffer);
 }
 
 @ends pub fn Handle.writer(self: Handle) -> Writer else FileError uses allocate, ask host.system {
-    let buffer = pages.allocate(ROOM) else e { self.close(); return else .no_memory(e); }
+    let buffer = pages.allocate(ROOM) else e { self.close(); fail .no_memory(e); }
     return Writer(number: self.number, buffer);
 }
 
@@ -189,8 +189,8 @@ pub fn read_all(name: &[]u8, most: usize) -> List[u8] else FileError uses alloca
     defer else bytes.free();
     loop bounded most {
         if file.read(&mut bytes)? == 0 { return bytes; }
-        if bytes.len > most { return else .too_long; }
-    } else { return else .too_long; }
+        if bytes.len > most { fail .too_long; }
+    } else fail .too_long;
 }
 
 /// The same for a file that holds a key: the bytes are labelled, and nothing of them stays in the buffer. Refused after
@@ -198,7 +198,7 @@ pub fn read_all(name: &[]u8, most: usize) -> List[u8] else FileError uses alloca
 pub fn Reader.read_secret(self: &mut Reader, target: &mut List[secret[u8]]) -> usize else FileError
     uses allocate, wait event, ask host.system
 {
-    if self.start != self.end { return else .not_allowed; }
+    if self.start != self.end { fail .not_allowed; }
     self.fill()?;
     defer self.buffer.bytes_mut().fill(0);
     let count = self.end - self.start;
@@ -217,7 +217,7 @@ pub fn Reader.read_line(self: &mut Reader, line: &mut List[u8], most: usize) -> 
     uses allocate, wait event, ask host.system
 {
     line.clear();
-    if self.lines == 0 { return else .too_long; }
+    if self.lines == 0 { fail .too_long; }
     self.lines -= 1;
     let mut seen = false;
     for _ in 0 ..= most {
@@ -226,17 +226,17 @@ pub fn Reader.read_line(self: &mut Reader, line: &mut List[u8], most: usize) -> 
         seen = true;
         let rest = &self.buffer.bytes()[self.start ..< self.end];
         let here = rest.position('\n') else rest.len;
-        if here > most -| line.len { return else .too_long; }
+        if here > most -| line.len { fail .too_long; }
         line.append(&rest[0 ..< here])?;
         let ends = here < rest.len;
         self.start += here + select(ends, 1, 0);
         if ends { return true; }
     }
-    return else .too_long;
+    fail .too_long;
 }
 
 fn Reader.fill(self: &mut Reader) else FileError {
-    let count = calls.read(self.number, &mut self.buffer, self.buffer.len) else e { return else error_of(e); }
+    let count = calls.read(self.number, &mut self.buffer, self.buffer.len) else e { fail error_of(e); }
     self.start = 0;
     self.end = count.min(self.buffer.len);
 }
@@ -247,7 +247,7 @@ pub fn Writer.write(self: &mut Writer, bytes: &[]u8) else FileError uses wait ev
     while done < bytes.len {
         if self.end == self.buffer.len { self.flush()?; }
         let part = (bytes.len - done).min(self.buffer.len - self.end);
-        if part == 0 { return else .no_room; }
+        if part == 0 { fail .no_room; }
         self.buffer.write(self.end, &bytes[done ..< done + part]);
         self.end += part;
         done += part;
@@ -257,8 +257,8 @@ pub fn Writer.write(self: &mut Writer, bytes: &[]u8) else FileError uses wait ev
 /// Hands what waits in the buffer to the system.
 pub fn Writer.flush(self: &mut Writer) else FileError uses wait event, ask host.system {
     while self.end > 0 {
-        let count = calls.write(self.number, &self.buffer, self.end) else e { return else error_of(e); }
-        if count == 0 { return else .no_room; }
+        let count = calls.write(self.number, &self.buffer, self.end) else e { fail error_of(e); }
+        if count == 0 { fail .no_room; }
         let taken = count.min(self.end);
         let rest = self.end - taken;
         self.buffer.bytes_mut().move_within(source: taken, target: 0, count: rest);
@@ -269,7 +269,7 @@ pub fn Writer.flush(self: &mut Writer) else FileError uses wait event, ask host.
 /// Returns when what was written would survive a loss of power, as far as the system and the disk keep their word.
 pub fn Writer.sync(self: &mut Writer) else FileError uses wait event, ask host.system {
     self.flush()?;
-    calls.sync(self.number) else e { return else error_of(e); }
+    calls.sync(self.number) else e { fail error_of(e); }
 }
 
 /// The part of the answer of `statx` that is used here.
@@ -297,13 +297,13 @@ fn size_of_file(number: u32) -> u64 else FileError {
     defer nothing.free();
     let mut answer = pages.allocate(1)?;
     defer answer.free();
-    calls.state(number, &nothing, THE_FILE_ITSELF, SIZE, &mut answer) else e { return else error_of(e); }
+    calls.state(number, &nothing, THE_FILE_ITSELF, SIZE, &mut answer) else e { fail error_of(e); }
     return answer.as_layout::[State]().size;
 }
 
 /// The next byte that is read is `place`, counted from the start.
 pub fn Reader.seek(self: &mut Reader, place: u64) else FileError requires place < 1 << 63 uses ask host.system {
-    calls.seek(self.number, place as i64, 0) else e { return else error_of(e); }
+    calls.seek(self.number, place as i64, 0) else e { fail error_of(e); }
     self.start = 0;
     self.end = 0;
 }
@@ -313,7 +313,7 @@ pub fn Writer.seek(self: &mut Writer, place: u64) else FileError requires place 
     uses wait event, ask host.system
 {
     self.flush()?;
-    calls.seek(self.number, place as i64, 0) else e { return else error_of(e); }
+    calls.seek(self.number, place as i64, 0) else e { fail error_of(e); }
 }
 
 @ends pub fn Reader.close(self: Reader) uses ask host.system {
@@ -354,7 +354,7 @@ fn write_part(file: &mut Writer, part: &text.Part) else FileError {
         return;
     }
     let mut digits: [32]u8 = [0; 32];
-    let written = text.write(&mut digits, &[*part]) else { return; }
+    let written = text.write(&mut digits, &[*part]) else return;
     file.write(written)?;
 }
 
@@ -368,13 +368,13 @@ pub fn remove_folder(name: &[]u8) else FileError uses allocate, wait event, ask 
 fn remove_as(name: &[]u8, flags: u32) else FileError {
     let page = page_of(name, 1)?;
     defer page.free();
-    calls.remove(HERE, &page, flags) else e { return else error_of(e); }
+    calls.remove(HERE, &page, flags) else e { fail error_of(e); }
 }
 
 pub fn create_folder(name: &[]u8) else FileError uses allocate, wait event, ask host.system {
     let page = page_of(name, 1)?;
     defer page.free();
-    calls.make_folder(HERE, &page, 0x1ED) else e { return else error_of(e); }
+    calls.make_folder(HERE, &page, 0x1ED) else e { fail error_of(e); }
 }
 
 /// `new` replaces a file of that name in one step.
@@ -383,7 +383,7 @@ pub fn rename(old: &[]u8, new: &[]u8) else FileError uses allocate, wait event, 
     defer source.free();
     let target = page_of(new, 1)?;
     defer target.free();
-    calls.rename(HERE, &source, HERE, &target, 0) else e { return else error_of(e); }
+    calls.rename(HERE, &source, HERE, &target, 0) else e { fail error_of(e); }
 }
 
 /// The start of an entry of a folder; its name follows and ends with a zero.
@@ -403,22 +403,22 @@ pub fn names_in(folder: &[]u8, target: &mut List[u8]) else FileError
     let (number, mut buffer) = open_as(folder, host.value("O_DIRECTORY"))?;
     defer { calls.close_quietly(number); buffer.free(); }
     for _ in 0 ..< 1 << 20 {
-        let count = calls.list(number, &mut buffer, buffer.len) else e { return else error_of(e); }
+        let count = calls.list(number, &mut buffer, buffer.len) else e { fail error_of(e); }
         if count == 0 { return; }
         append_names(&buffer.bytes()[0 ..< count.min(buffer.len)], target)?;
     }
-    return else .too_long;
+    fail .too_long;
 }
 
 fn append_names(entries: &[]u8, target: &mut List[u8]) else FileError {
     let mut at: usize = 0;
     while at < entries.len {
         let rest = &entries[at ..];
-        let entry = decode::[Entry](rest) else { return else .too_long; }
+        let entry = decode::[Entry](rest) else fail .too_long;
         let size = entry.size as usize;
-        if size <= NAME_AT || size > rest.len { return else .too_long; }
+        if size <= NAME_AT || size > rest.len { fail .too_long; }
         for byte in &rest[NAME_AT ..< size] {
-            target.push(*byte) else { return else .no_memory(OutOfMemory()); }
+            target.push(*byte) else fail .no_memory(OutOfMemory());
             if *byte == 0 { break; }
         }
         at += size;
