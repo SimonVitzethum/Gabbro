@@ -3527,11 +3527,13 @@ pub fn continue_in[F: later](m: mode, s: &space, stack: own[pages]) -> never use
 
 A mapping is a loan of pages to a place in a space, `lend stack to memory[place] for .read_write` (section 10.5). A page
 that is writable and executable at once has no spelling, because `.execute` excludes `.write`; a right that a target
-cannot express is refused for that target [`rights-unsupported`]. `space.activate(q)` makes a processor translate by a
-space, and `take_back` invalidates on other processors only where the space was active. The depth of the tables, the
-size of large pages and the tags of the translation cache are facts of the platform; a loan uses the largest page that
-fits. Several threads may run in one space at the same time: `s.another()` gives one more owner of it, as for common
-memory (section 10.5), and every operation but `free` takes a `&space`.
+cannot express is refused for that target [`rights-unsupported`]. No table of a processor has a page that a space may
+write and not read, so `.write` to a space is refused on every target, and to a guest on x86-64 and RISC-V.
+`space.activate(q)` makes a processor translate by a space, and `take_back` invalidates on other processors only where
+the space was active. The depth of the tables, the size of large pages and the tags of the translation cache are facts
+of the platform; a loan uses the largest page that fits. Several threads may run in one space at the same time:
+`s.another()` gives one more owner of it, as for common memory (section 10.5), and every operation but `free` takes a
+`&space`.
 
 **Tables of the program.** A program that writes its own mapper edits the tables of a space with `std.translation`,
 under the lock inside the space that `with t = s.tables()` takes. An entry owns what it names, so a page is in one entry
@@ -4060,8 +4062,9 @@ pub fn point(name: &[]u8, a: u64, b: u64) uses machine;
 ### 16.9 Machine integrity
 
 The platform's memory states how it resists disturbance by repeated activation: `disturbance: .hardware` or
-`.guard_rows(n)`, a part of the row `reliable`. In the second case pages of two domains lie at least `n` rows apart,
-decided from the operation `pages.allocate_at(count, .rows_of(d))` [`rows-shared`].
+`.guard_rows(n)`, a part of the row `reliable`. In the second case pages of two domains lie at least `n` rows apart; so
+in a program of several domains every allocation of pages says whose they are, `pages.allocate_at(count, .rows_of(d))`
+[`rows-shared`].
 
 ### 16.10 Firmware
 
