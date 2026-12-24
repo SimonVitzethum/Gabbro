@@ -541,9 +541,10 @@ have `+`, `-`, `*`, `/` and the comparisons [`type-mismatch`]; the rest of a div
 
 **Small numbers.** `flushed[f32]` is an `f32` whose operators may count a subnormal argument or result as zero of its
 sign, and whose `/` and `sqrt` are four bits less exact, `relative: precision::[T]() - 4`. It has all operators and
-functions of a float, and `as` converts both ways without a cost. On accelerators its operators are always instructions;
-`/` and `sqrt` of `f32` are code of many steps there, and all its operators on a family without `.float32_subnormals`
-(section 26.2). The same exists for `f16`, `bf16` and `f64`.
+functions of a float, and `as` converts both ways without a cost. A product that only goes into a sum need not be a
+value of the type, so `a * b + c` may be one instruction with one rounding. On accelerators its operators are always
+instructions; `/` and `sqrt` of `f32` are code of many steps there, and all its operators on a family without
+`.float32_subnormals` (section 26.2). The same exists for `f16`, `bf16` and `f64`.
 
 **Exact and approximate operations.** Operators, `fma`, `sqrt` and the functions of `math` have one exact result on
 every target: the correctly rounded one. Everything else, and every operator of `flushed[T]`, is *approximate*: it
@@ -1064,8 +1065,9 @@ pub fn inverse_of(n: u64) -> u64 else Failed
 `p` holds only what code can compute, so no `old`, `written`, `given` and the like [`check-impossible`], and nothing
 labelled [`secret-timing`]. A quantifier runs as a loop over its range, numbers have no width there either, and what it
 reads is proven as in any expression. The steps count in `costs`. No other clause ever runs and the compiler adds none;
-a caller may write a `check` before a call. Each stands in the build report with its cost, and `checks: n` of the policy
-is the most a program may have, 0 for none [`check-limit`].
+a caller may write a `check` before a call. A `check` with a `forall` before a loop takes the place of a test in each
+pass, `check forall i in 0 ..< n: place[i] < xs.len else { ... }`, and runs in vectors. Each stands in the build report
+with its cost, and `checks: n` of the policy is the most a program may have, 0 for none [`check-limit`].
 
 ### 7.3 Borrows
 
@@ -6804,7 +6806,7 @@ duration rows of the target bound (section 15). The build report names each plac
 | Where | What is added | Nothing is added |
 |---|---|---|
 | an atomic, `lock`, a handover | barriers and ordered instructions for the order it has | on strongly ordered processors, but for `.sequential` |
-| a `.relaxed` load whose result is used | a branch that is never taken; on an accelerator the wait for the value before the next store | on x86-64 |
+| a `.relaxed` load whose result is used | a branch that is never taken; on an accelerator the wait for the value before the next store | on x86-64; where every later store of the function depends on the value; where the value is not used |
 | a field of a layout in the byte order that the processor does not have | one to five instructions that turn the bytes | where the orders agree |
 | a field of more than one byte in a layout without `@align` (section 6.6) | an access for each byte | with `.unaligned_access` |
 | an object that is allocated alone | the rest of its block, less than half, or of its last page above 2048 bytes; one lock and four accesses, and a call of the system where a page is taken | in a list, map, arena or pool, but for their own memory |
