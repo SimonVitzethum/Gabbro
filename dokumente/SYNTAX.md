@@ -371,6 +371,7 @@ The programs to begin with stand in the paths of sections 2, 16 and 19; these ar
 | Many operations for one call | [tools/copies](../examples/language/tools/copies.gab), [std/linux/rings](../std/linux/rings.gab) | memory shared with the system, answers that fit one operation only |
 | A tree in an arena, a test | [tools/formula](../examples/language/tools/formula.gab), [tools/json](../examples/language/tools/json.gab) | `item`, the measure of a recursion |
 | Parsers made of parsers; a matrix over its cells | [tools/parsers](../examples/language/tools/parsers.gab), [tools/matrix](../examples/language/tools/matrix.gab) | functions kept as values, `A.V`, functions that an interface writes itself |
+| The shortest ways through a net | [tools/ways](../examples/language/tools/ways.gab), [std/ranking](../std/ranking.gab) | an order given as a function, a loop with a bound |
 | A table whose extents the run decides | [tools/table](../examples/language/tools/table.gab) | a product of two unknown numbers in an invariant, `forall` around `exists` |
 | Programs that run side by side, and how each ended; an open file handed over | [tools/together](../examples/language/tools/together.gab), [tools/handed](../examples/language/tools/handed.gab), [std/linux/programs](../std/linux/programs.gab), [std/linux/local](../std/linux/local.gab) | other programs, arguments that stay apart, an owner that must be waited for |
 | Asking others | [net/nearest](../examples/language/net/nearest.gab), [net/datagrams](../examples/language/net/datagrams.gab), [net/login](../examples/language/net/login.gab), [sync/routes](../examples/language/sync/routes.gab) | two tasks of which the first counts, the way to a party, a protocol, a list read without waiting |
@@ -4038,7 +4039,8 @@ These modules are ordinary Gabbro text in the folder [std](../std/README.md). Th
 | [`std.map`](../std/map.gab) | `Map[K, V]`, for a `K: Key` with `hash` and `equals` | `Map.create(room, seed)`, `get(&k)`, `get_mut(&k)`, `or_insert(k, v)`, `put(k, v)`, `remove(&k)`, `entries()`, `len` |
 | [`std.slots`](../std/slots.gab) | `Slots[T]`, objects that come and go in any order, each with a plain `Name` that finds nothing once its object is gone | `Slots.create(room)`, `add(v)`, `get(name)`, `get_mut(name)`, `remove(name)` |
 | [`std.short`](../std/short.gab) | `Short[N]`, text of at most `N` bytes, a `Key` | `Short.of::[N](bytes)`, `text()` |
-| [`std.sort`](../std/sort.gab) | `Less[T]`, the type of an order | `sort.ascending(&mut xs)`, `sort.by(&mut xs, f)` |
+| [`std.sort`](../std/sort.gab) | `Less[T]`, the type of an order | `sort.ascending(&mut xs)`, `sort.by(&mut xs, f)`; the same `_by_heap` for code that owes a bound |
+| [`std.ranking`](../std/ranking.gab) | `Ranking[T, F]`, whose first value in the order `F` is at hand | `Ranking.create(room, f)`, `push(v)`, `pop()`, `first()`, `len` |
 | [`std.walks`](../std/walks.gab) | `Kept[S, F]`, a walk over a part of another | `for word in walks.kept(text.words(line), |a| a.len > 3) { }` |
 | [`std.files`](../std/linux/files.gab), [`std.sockets`](../std/linux/sockets.gab), [`std.ready`](../std/linux/ready.gab) | `Reader`, `Writer`, `Listener`, `Connection`, `Packets`, `Attendant` | below, and in the files |
 | [`std.local`](../std/linux/local.gab) | `Local`, `Door`, messages with open files between programs of one machine | `local.pair()`, `Local.open(name)`, `accept(until)`, `send(bytes, files, until)`, `receive(&mut text, &mut files, until)` |
@@ -7155,7 +7157,7 @@ a program has not, and a program may copy a module and change it.
 
 | Module | Holds |
 |---|---|
-| `std.list`, `std.map`, `std.short`, `std.sort`, `std.text` | collections and text (14.3) |
+| `std.list`, `std.map`, `std.short`, `std.sort`, `std.ranking`, `std.text` | collections and text (14.3) |
 | `std.slabs` | the heap behind `memory` where a program names none (16.11) |
 | `std.queue` | queues between contexts (11.6) |
 | `std.schedulers` | ready queues of a kernel (16.5) |
