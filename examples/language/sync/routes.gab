@@ -26,7 +26,7 @@ pub fn add_first(target: u32, port: u32) else Failed uses write routes, lock rou
     defer else route.free_all();
     with w = routes_writer.lock() {
         let mut first = routes.cursor(w);
-        first.insert::[|r| &r.next](route)?;
+        first.insert(route, |r| &r.next)?;
     }
 }
 
@@ -37,10 +37,10 @@ pub fn drop_target(target: u32) uses write routes, lock routes_writer, wait {
         loop bounded 1000 {
             let route = place.get() else { return; }
             if route.target == target {
-                let old = place.remove::[|r| &r.next]() else { return; }
+                let old = place.remove(|r| &r.next) else { return; }
                 old.reclaim_later();
             } else {
-                place.advance::[|r| &r.next]() else { return; }
+                place.advance(|r| &r.next) else { return; }
             }
         } else { return; }
     }

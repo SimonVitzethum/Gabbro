@@ -18,7 +18,7 @@ fn options(handoff: &host.Handoff) -> Options from handoff else Malformed {
                 o.lines = text.read_integer::[u64](handoff.argument(i) else "")?;
                 i += 1;
             }
-            "--numbers" => { o.numbers = true; }
+            "--numbers" => o.numbers = true;
             _ => {
                 if text.starts_with(word, "--") || o.file.len > 0 { return else Malformed(); }
                 o.file = word;
