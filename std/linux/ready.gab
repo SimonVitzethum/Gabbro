@@ -1,29 +1,23 @@
 // Waiting for connections of a network. A context alone asks the system itself and is held by the call. In a program
 // with tasks one worker has an Attendant: it asks for all connections with one call and wakes who waits, so a task that
-// waits frees its worker. The functions of std.sockets use whichever is there.
+// waits frees its worker. The system keeps the list of them; a wait enters its file there and takes it out again. The
+// functions of std.sockets use whichever is there.
 
 use std.linux.calls;
 
 pub const READABLE: u16 = 1;
 pub const WRITABLE: u16 = 4;
 
-const PLACES: usize = 1023;
+/// Of the numbers below this one each has a place of its own to look at first, so a free one is found at once.
+const PLACES: usize = 4096;
 
-/// A waiter takes a free place, fills in file and event, and sleeps while its state is `.waiting`.
+/// A waiter takes a free place, enters its file, and sleeps while the state is `.waiting`.
 union State { free; taken; waiting; ready; }
 
-record Place {
-    state: atomic[State];
-    file: atomic[u32];
-    event: atomic[u32];
-}
-
-const EMPTY: Place = Place(state: atomic.new(.free), file: atomic.new(0), event: atomic.new(0));
-
-static places: [PLACES]Place = [EMPTY; PLACES];
-/// The number of the signal that wakes the attendant, plus 1; 0 while nobody attends.
+static places: [PLACES]atomic[State] = [atomic.new(.free); PLACES];
+/// The number of the list that the attendant asks, plus 1; 0 while nobody attends.
 static bell: atomic[u32] = atomic.new(0);
-/// The same for the signal of this program, which is made once and stays open: a waiter may have read its number just
+/// The same for the list of this program, which is made once and stays open: a waiter may have read its number just
 /// before the attendant went away, and a number that was given back would be another file.
 static lasting: atomic[u32] = atomic.new(0);
 
@@ -33,45 +27,52 @@ layout Question {
     answer: u16 at 6;
 }
 
-/// A time as the system reads it.
-layout Span {
-    seconds: u64 at 0;
-    nanoseconds: u64 at 8;
-}
+layout Number { value: u64 at 0; }
+
+const ENTER: u32 = 1;
+const REMOVE: u32 = 2;
+/// The system tells it once.
+const ONCE: u32 = 0x4000_0000;
 
 /// Waits until `file` is ready for `event`; it may also return early, so the caller tries and waits again. `page` is
 /// memory for the call.
 pub fn wait(file: u32, event: u16, page: &mut pages, until: deadline) else Timeout
     uses read bell, write places, wait event, ask host.system
 {
-    let signal = bell.load(.acquire);
-    if signal == 0 { return ask(file, event, page, until)?; }
-    let place = free_place() else { return ask(file, event, page, until)?; }
-    place.file.store(file, .relaxed);
-    place.event.store(event as u32, .relaxed);
-    place.state.store(.waiting, .release);
-    ring(signal - 1, page);
-    place.state.wait_while(.waiting, until: until) else {
-        place.state.store(.free, .release);
-        return else Timeout();
+    let i = free_place(file) else { return ask(file, event, page, until)?; }
+    let state = &places[i];
+    state.store(.waiting, .sequential);
+    // `Attendant.close` stores and looks in the other order, so one of the two sees the other.
+    let list = bell.load(.sequential);
+    if list == 0 {
+        state.store(.free, .release);
+        return ask(file, event, page, until)?;
     }
-    place.state.store(.free, .release);
+    page.write(0, bytes_of(&(event as u32 | ONCE)));
+    page.write(behind_event(), bytes_of(&(i as u64)));
+    calls.change_list(list - 1, ENTER, file, page) else {
+        state.store(.free, .release);
+        return ask(file, event, page, until)?;
+    }
+    defer {
+        calls.change_list(list - 1, REMOVE, file, page) else { }
+        state.store(.free, .release);
+    }
+    state.wait_while(.waiting, until: until)?;
 }
 
-fn free_place() -> &Place from ready else Busy {
-    for place in &places {
-        if place.state.load(.relaxed) != .free { continue; }
-        place.state.compare_exchange_weak(.free, .taken, .acquire) else { continue; }
-        return place;
+/// Where the number of an entry stands behind its event, which differs between architectures.
+fn behind_event() -> usize ensures result <= 8 { return (host.value("EPOLL_DATA") as usize).min(8); }
+
+fn free_place(file: u32) -> usize else Busy ensures result < PLACES {
+    if bell.load(.relaxed) == 0 { return else Busy(); }
+    for k in 0 ..< PLACES {
+        let i = (file as usize + k) % PLACES;
+        if places[i].load(.relaxed) != .free { continue; }
+        places[i].compare_exchange_weak(.free, .taken, .acquire) else { continue; }
+        return i;
     }
     return else Busy();
-}
-
-/// The system may refuse a signal whose count is full; then it is ringing already.
-fn ring(signal: u32, page: &mut pages) {
-    let one: u64 = 1;
-    page.write(0, bytes_of(&one));
-    calls.write(signal, page, 8) else { }
 }
 
 /// One question for two files, whose call holds this context: the second is a timer of the system that is ready from
@@ -89,26 +90,25 @@ fn ask(file: u32, event: u16, page: &mut pages, until: deadline) else Timeout {
 
 /// The worker that asks for all. One entry of the program opens it and calls `serve` until the program ends.
 pub record Attendant {
-    signal: u32;
-    questions: own[pages];
-    page: own[pages];
-    invariant questions.len >= 8 * (PLACES + 1);
+    list: u32;
+    answers: own[pages];
 }
+
+/// The answers that one call brings at most; the rest comes with the next one.
+const ANSWERS: usize = 256;
 
 pub fn Attendant.open() -> Attendant else Failed uses write bell, write lasting, allocate, wait event, ask host.system {
-    let questions = pages.allocate(2)?;
-    defer else questions.free();
-    let page = pages.allocate(1)?;
-    defer else page.free();
-    let signal = own_signal()?;
-    bell.store(signal +% 1, .release);
-    return Attendant(signal, questions, page);
+    let answers = pages.allocate(1)?;
+    defer else answers.free();
+    let list = own_list()?;
+    bell.store(list +% 1, .release);
+    return Attendant(list, answers);
 }
 
-fn own_signal() -> u32 else host.Refused {
+fn own_list() -> u32 else host.Refused {
     let before = lasting.load(.acquire);
     if before != 0 { return before - 1; }
-    let made = calls.new_signal(0, 0x800)?;
+    let made = calls.new_list(0)?;
     lasting.compare_exchange(0, made +% 1, .acquire_release) else other {
         calls.close_quietly(made);
         return other -% 1;
@@ -116,37 +116,26 @@ fn own_signal() -> u32 else host.Refused {
     return made;
 }
 
-pub fn Attendant.close(self: Attendant) uses write bell, write places, ask host.system {
-    bell.store(0, .release);
-    for place in &places { finish(place); }
-    self.questions.free();
-    self.page.free();
+pub fn Attendant.close(self: Attendant) uses write bell, write places {
+    bell.store(0, .sequential);
+    for state in &places { if state.load(.sequential) == .waiting { finish(state); } }
+    self.answers.free();
 }
 
-/// Waits for whatever comes first, a second at most, and wakes whom it concerns. Question 0 is the signal, question
-/// `i + 1` belongs to place `i`; the system skips a file whose number has all bits set.
+/// Waits for whatever comes first, a second at most, and wakes whom it concerns. The system keeps the list and tells
+/// only what is ready, so the work grows with that and not with who waits.
 pub fn Attendant.serve(self: &mut Attendant) uses write places, wait event, ask host.system {
-    let nobody: u32 = 0xFFFF_FFFF;
-    let list = self.questions.as_slice_mut::[Question]();
-    list[0] = Question(file: self.signal, event: READABLE, answer: 0);
-    for i in 0 ..< PLACES {
-        let place = &places[i];
-        let waits = place.state.load(.acquire) == .waiting;
-        let file = select(waits, place.file.load(.relaxed), nobody);
-        list[i + 1] = Question(file, event: wrap::[u16](place.event.load(.relaxed)), answer: 0);
-    }
-    self.page.write(0, bytes_of(&Span(seconds: 1, nanoseconds: 0)));
-    calls.poll(&mut self.questions, PLACES + 1, &mut self.page) else { return; }
-    let answers = self.questions.as_slice::[Question]();
-    if answers[0].answer != 0 { calls.read(self.signal, &mut self.page, 8) else { } }
-    for i in 0 ..< PLACES {
-        if answers[i + 1].answer != 0 { finish(&places[i]); }
+    let count = calls.ask_list(self.list, &mut self.answers, 1000) else { return; }
+    let bytes = self.answers.bytes();
+    let size = behind_event() + 8;
+    for k in 0 ..< count.min(ANSWERS) {
+        let number = decode::[Number](&bytes[k * size + size - 8 ..< k * size + size]) else { return; }
+        if number.value < PLACES as u64 { finish(&places[number.value as usize]); }
     }
 }
 
-/// A place that somebody else has taken meanwhile is woken too early, which `wait` admits. An exchange
-/// that fails without reason is made up for by the next call, which finds the same file ready.
-fn finish(place: &Place) {
-    place.state.compare_exchange_weak(.waiting, .ready, .release) else { return; }
-    place.state.wake(1);
+/// A place that somebody else has taken meanwhile is woken too early, which `wait` admits.
+fn finish(state: &atomic[State]) {
+    state.compare_exchange(.waiting, .ready, .release) else { return; }
+    state.wake(1);
 }
