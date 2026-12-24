@@ -31,7 +31,7 @@ fn greet() else Failed {
     let mut connection = Connection.open(Address(host: sockets.HERE, port: 7002), until: until)?;
     defer { connection.close(); }
     let (mine, public) = handshake.start();
-    let answer = meet(&mut connection, &public, until) else { mine.destroy(); return else Failed(); }
+    let answer = meet(&mut connection, &public, until) else { mine.free(); return else Failed(); }
     let (proof, packet) = seal_line(mine, public, &answer)?;
     connection.write(&proof, until: until)?;
     connection.write(&packet, until: until)?;

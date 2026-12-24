@@ -5,7 +5,7 @@ use kernel.board.Board, std.boot, std.cpu, std.time, std.timer;
 declare board: platform[Board];
 declare ticks: executable(format: .platform, entry: first);
 
-fn first(handoff: boot.handoff, q: &mut cpu.quiet) -> never on arrival(.kernel, stack: 16384) {
+fn first(handoff: boot.Handoff, q: &mut cpu.quiet) -> never on arrival(.kernel, stack: 16384) {
     timer.set(q, time.within(time.seconds(1)));
     loop { cpu.wait_for_interrupt(q); }
 }

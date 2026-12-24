@@ -22,6 +22,7 @@ Rust is the largest source of the surface syntax and of the idea that ownership 
 | `enum` with data in its variants | `union`, with cases |
 | `struct R;` without fields | `record R;` |
 | `impl Trait for Type`, `dyn Trait` and which traits it admits, `Trait::f(&x)` | `implement I for T`, `dyn I`, `I.f(&x)`; `interface` for `trait` |
+| a `struct` that holds references; iterators, `Iterator::next`, `for x in it` | a record that holds borrows is a borrow itself; `implement Walk[T]`, whose `next` lends one element until the next call; `for x in it` |
 | `f::<T>(x)` | `f::[T](x)`; generic arguments stand in `[ ]` everywhere, the mark `::` only in expressions |
 | `loop`, `for x in xs`, `a..=b`, labelled loops | the same; `a ..= b`, labels without `'` |
 | `pub`, `use`, `use ... as n`, `const`, `static` | the same words; paths use `.`; a `static` that changes has the type of what protects it |

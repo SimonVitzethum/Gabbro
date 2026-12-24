@@ -3,7 +3,7 @@
 
 use kernel.threads, std.boot, std.cpu, std.interrupts, std.pages, std.target;
 
-fn first(handoff: boot.handoff, q: &mut cpu.quiet) -> never on arrival(.kernel, stack: 16384) {
+fn first(handoff: boot.Handoff, q: &mut cpu.quiet) -> never on arrival(.kernel, stack: 16384) {
     pages.begin(handoff.memory);
     for n in 1 ..< cpu.count() {
         cpu.start(n) else { }
