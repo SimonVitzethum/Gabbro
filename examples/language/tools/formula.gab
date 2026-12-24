@@ -27,7 +27,7 @@ fn show(source: &[]u8) else Failed {
     let mut tree = memory.allocate_arena::[Formula](LARGEST)?;
     defer tree.free();
     let root = read(source, &mut tree)?;
-    if root.index >= LARGEST { return else Failed(); }
+    if tree.index(root) >= LARGEST { return else Failed(); }
     let value = value_of(&tree, root)?;
     let mut line = List.create::[u8](1024)?;
     defer line.free();
@@ -62,13 +62,13 @@ fn join(operation: Operation, waiting: &mut List[item[Formula]], tree: &mut aren
 }
 
 pub fn value_of(tree: &arena[Formula], at: item[Formula]) -> u64 else Failed
-    requires at.index < LARGEST
-    decreases at.index
+    requires tree.index(at) < LARGEST
+    decreases tree.index(at)
 {
     match tree.get(at)? {
         .number(value) => { return *value; }
         .pair(operation, left, right) => {
-            if left.index >= at.index || right.index >= at.index { return else Failed(); }
+            if tree.index(*left) >= tree.index(at) || tree.index(*right) >= tree.index(at) { return else Failed(); }
             let a = value_of(tree, *left)?;
             let b = value_of(tree, *right)?;
             match operation {
@@ -80,13 +80,13 @@ pub fn value_of(tree: &arena[Formula], at: item[Formula]) -> u64 else Failed
 }
 
 fn write(tree: &arena[Formula], at: item[Formula], line: &mut List[u8]) else Failed
-    requires at.index < LARGEST
-    decreases at.index
+    requires tree.index(at) < LARGEST
+    decreases tree.index(at)
 {
     match tree.get(at)? {
         .number(value) => { text.append(line, &[.number(*value)])?; }
         .pair(operation, left, right) => {
-            if left.index >= at.index || right.index >= at.index { return else Failed(); }
+            if tree.index(*left) >= tree.index(at) || tree.index(*right) >= tree.index(at) { return else Failed(); }
             line.append("(")?;
             write(tree, *left, line)?;
             line.append(sign_of(*operation))?;
