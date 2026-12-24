@@ -47,7 +47,7 @@ pub fn Handshake.sender(self: &mut Handshake) -> records.Sender else crypto.Used
     return records.sender(&mut self.mine)?;
 }
 
-pub fn Handshake.destroy(self: Handshake) {
+pub fn Handshake.free(self: Handshake) {
     self.mine.free();
     self.theirs.free();
     self.master.free();
@@ -60,11 +60,7 @@ pub fn Handshake.end(
     their_proof: &[32]u8,
     done: &[32]u8
 ) -> (sender: records.Sender, receiver: records.Receiver, my_proof: [32]u8) else Failed {
-    defer {
-        self.mine.free();
-        self.theirs.free();
-        self.master.free();
-    }
+    defer self.free();
     let their_key = self.theirs.mac_key("finished")?;
     defer their_key.free();
     their_key.verify_raw(their_last, proven, their_proof)?;
