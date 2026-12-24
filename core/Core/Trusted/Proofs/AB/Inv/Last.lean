@@ -85,8 +85,9 @@ theorem lastWhere_congr {n : Nat} {P Q : Nat → Bool} (h : ∀ v, v < n → P v
 def effIn (dur : Option (Nat × Nat)) (evs : List Ev) (l : Loc) (u : Nat) : Bool :=
   (updatesIn evs l u || drainedAt evs l u) && !keepsIn dur evs u
 
-theorem visibleUpdate_eq (dur : Option (Nat × Nat)) (evs : List Ev) (l : Loc) :
-    visibleUpdate dur evs l = lastWhere evs.length fun u => effIn dur evs l u && survivesIn evs l u := rfl
+theorem visibleUpdate_eq (dur : Option (Nat × Nat)) (evs : List Ev) (l : Loc) {p : Bytes} :
+    visibleUpdate dur evs l p =
+      lastWhere evs.length fun u => effIn dur evs l u && survivesIn evs l u && meetsIn p evs[u]? := rfl
 
 /-- The update at `u` of the word `l` is made durable after the events read so far: it set the word to zero, or
     a persist of the word after it came before any crash after it. -/
@@ -95,9 +96,9 @@ def persistedIn (evs : List Ev) (l : Loc) (u : Nat) : Bool :=
     (List.range evs.length).any fun p => decide (u < p) && persistsIn evs l evs[p]? &&
       (List.range p).all fun k => !(decide (u < k) && isCrash evs[k]?)
 
-/-- The update whose value the durable contents of the word `l` hold after the events read so far. -/
-def durableUpdate (dur : Option (Nat × Nat)) (evs : List Ev) (l : Loc) : Option Nat :=
-  lastWhere evs.length fun u => effIn dur evs l u && persistedIn evs l u
+/-- The update whose value the durable contents of the bytes `p` of the word `l` hold after the events read so far. -/
+def durableUpdate (dur : Option (Nat × Nat)) (evs : List Ev) (l : Loc) (p : Bytes := {}) : Option Nat :=
+  lastWhere evs.length fun u => effIn dur evs l u && persistedIn evs l u && meetsIn p evs[u]?
 
 theorem survivesIn_iff {evs : List Ev} {l : Loc} {u : Nat} :
     survivesIn evs l u = true ↔ setsIn evs l u = true ∨

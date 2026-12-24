@@ -15,12 +15,21 @@ namespace Gabbro.Core.Lang.M0a
 
 open Gabbro.Core.Ref Gabbro.Core.Axiomatic Gabbro.Core.Goal
 
+/-- Where no context is an interrupt controller, progress rests on no delivery of lines. -/
+theorem _root_.Gabbro.Core.Axiomatic.ProgressesB.mute {E : Execution → Prop} {code : Code} {hw : Hw}
+    {outside device delivers : Ctx → Bool} {delivered : Bool} (hd : ∀ c, delivers c = false)
+    (h : ProgressesB E code hw outside device) : ProgressesB E code hw outside device delivers delivered :=
+  ⟨h.1, fun xs hx hf => h.2 xs hx ⟨fun _ _ _ _ _ _ h => absurd h Bool.false_ne_true,
+    fun c _ => hf.2 c (.inl (hd c))⟩⟩
+
 /-- Progress of a set of executions of the text that is closed under the next event of the program context. -/
 theorem Prog.Ok.progressesB {p : Prog} {hw : Hw} (hp : p.Ok) (hs : Selected p.text hw) {E : Execution → Prop}
-    {outside device : Ctx → Bool} (ran : ∀ x, E x → ∃ t0, Ran p hw t0 x)
+    {outside device delivers : Ctx → Bool} {delivered : Bool} (hd : ∀ c, delivers c = false) (ran : ∀ x, E x → ∃ t0,
+        Ran p hw t0 x)
     (canon : ∀ x, E x → x.handoff = canonicalHandoff x.event)
     (next : ∀ x, E x → x.NotEnded 0 → ∃ e : Ev, e.Adds ∧ E (x.snoc 0 e)) :
-    ProgressesB E (elaborateText p.text) hw outside device := by
+    ProgressesB E (elaborateText p.text) hw outside device delivers delivered := by
+  refine .mute hd ?_
   obtain ⟨K, hK⟩ := hp.pathBound
   refine progresses_of (B := 3 * K) (fun x hx => ?_) (fun x hx i c c' d h => ?_)
       (fun x hx i c c' s s' h => ?_) canon next
@@ -105,12 +114,13 @@ include ha he
 /-- Progress on B, from the canonical start. -/
 theorem goal_progressB : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false →
     ProgressesB (InEnvelopeB (M.decl p) (M.execsB p h)) (M.code p) h
-      (fun c => (M.decl p).outside c || deviceCtx p c) (deviceCtx p) := by
+      (fun c => (M.decl p).outside c || deviceCtx p c) (deviceCtx p) (M.decl p).delivers h.lineDelivered := by
   intro t h hac hr _
   obtain ⟨p, hp, rfl, hs, hcode, h1, -⟩ := on_text M ha he hac hr
   have ho : (M.decl p.text).outside 0 = false := (hp.calm hs).main
   rw [hcode]
-  refine hp.progressesB hs (fun x hx => h1 x hx.1) (fun x hx => hx.1.1.parts.2.2.2.2.2) fun x hx hn => ?_
+  refine hp.progressesB hs (fun c => congrFun (hp.calm hs).delivers c) (fun x hx => h1 x hx.1) (fun x hx =>
+      hx.1.1.parts.2.2.2.2.2) fun x hx hn => ?_
   obtain ⟨⟨h2, h3, h4⟩, h5⟩ := hx
   obtain ⟨q, hq, h6, hs', R⟩ := ran_init M ha he hac hr ⟨h2, h3, h4⟩
   rw [← h6] at hcode
@@ -126,12 +136,13 @@ theorem goal_progressB : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults
 theorem goal_progressBFree : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false →
     ∀ (t0 : Ctx → TCtl) (img ua0 : Nat → Nat), AdmissibleTCtl (M.code p) t0 →
     ProgressesB (InEnvelopeB (M.decl p) (M.execsBFrom p h t0 img ua0)) (M.code p) h
-      (fun c => (M.decl p).outside c || deviceCtx p c) (deviceCtx p) := by
+      (fun c => (M.decl p).outside c || deviceCtx p c) (deviceCtx p) (M.decl p).delivers h.lineDelivered := by
   intro t h hac hr _ t0 img ua0 _
   obtain ⟨p, hp, rfl, hs, hcode, -, h1⟩ := on_text M ha he hac hr
   have ho : (M.decl p.text).outside 0 = false := (hp.calm hs).main
   rw [hcode]
-  refine hp.progressesB hs (fun x hx => h1 _ _ _ x hx.1) (fun x hx => hx.1.1.parts.2.2.2.2.2) fun x hx hn => ?_
+  refine hp.progressesB hs (fun c => congrFun (hp.calm hs).delivers c) (fun x hx => h1 _ _ _ x hx.1) (fun x hx =>
+      hx.1.1.parts.2.2.2.2.2) fun x hx hn => ?_
   obtain ⟨⟨h2, h3, h0, h4⟩, h5⟩ := hx
   obtain ⟨q, hq, h6, hs', R⟩ := ran_from M ha he hac hr ⟨h2, h3, h0, h4⟩
   rw [← h6] at hcode

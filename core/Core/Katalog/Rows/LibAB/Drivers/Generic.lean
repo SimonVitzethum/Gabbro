@@ -16,7 +16,7 @@ public import Core.Katalog.Rows.LibAB.Profile
   plain access would race with the device, which the race leg reports), waits for it a bounded number of
   times, and checks it before it uses it as a number with a meaning.
 
-  `driverSetupProgram` creates the register window of `size` words and shares it with the device context
+  `driverSetupProgram` creates the register window of `size` words, device memory, and shares it with the device context
   `device`: it allocates with a status register and shares only on success (register `14` nonzero), and
   stops without sharing when the provider refuses the allocation, so the empty handle of a refusal is
   never shared. `driverCommandProgram` writes the command `cmd` to word 0, polls the status word 1 at most
@@ -34,7 +34,7 @@ open Gabbro.Core.Ref
     (status register `14` nonzero); on refusal it stops at once and shares nothing. -/
 def driverSetupProgram (size device label : Nat) : List Instr :=
   [ .const 0 0, .const 12 size, .const 13 device,
-    .allocS 0 14 12 label 0 0 (fun off => if off < size then some (0, 1) else none) false,
+    .allocS 0 14 12 label 3 0 (fun off => if off < size then some (0, 1) else none) false,
     .branch 14 6,
     .stop,
     .share 0 13,
@@ -44,15 +44,15 @@ def driverSetupProgram (size device label : Nat) : List Instr :=
 def driverCommandProgram (cmd limit bound : Nat) : List Instr :=
   [ .const 0 0, .const 1 1, .const 2 2, .const 9 limit, .const 10 bound, .const 4 cmd,
     .pick 0 0,
-    .store 0 0 4 .rel 0 1 none,
+    .store 0 0 4 .beforeDevice 0 1 none,
     .const 5 0,
-    .load 6 0 1 .acq 0 1,
+    .load 6 0 1 .afterDevice 0 1,
     .branch 6 15,
     .arith .add 5 5 1,
     .arith .lt 7 5 9,
     .branch 7 9,
     .jump 21,
-    .load 8 0 2 .acq 0 1,
+    .load 8 0 2 .afterDevice 0 1,
     .arith .lt 7 8 10,
     .branch 7 19,
     .jump 21,

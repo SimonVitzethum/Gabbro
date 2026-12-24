@@ -188,7 +188,7 @@ def GabbroLegs (M : CodeModel) : Prop :=
   (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false →
     ProgressesB (InEnvelopeB (M.decl p) (M.execsB p h)) (M.code p) h
     (fun c => (M.decl p).outside c || deviceCtx p c)
-    (deviceCtx p)) ∧
+    (deviceCtx p) (M.decl p).delivers h.lineDelivered) ∧
   -- Progress and continuation hold from every free start on both machines.
   (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false →
     ∀ (s : State) (ctl : Ctx → Ctl) (ua : Nat → Nat) (t0 : Ctx → TCtl) (img ua0 : Nat → Nat),
@@ -200,7 +200,7 @@ def GabbroLegs (M : CodeModel) : Prop :=
     M.ContinuesFrom p h ⟨s, ctl, ua, []⟩ ∧
     ProgressesB (InEnvelopeB (M.decl p) (M.execsBFrom p h t0 img ua0)) (M.code p) h
       (fun c => (M.decl p).outside c || deviceCtx p c)
-      (deviceCtx p)) ∧
+      (deviceCtx p) (M.decl p).delivers h.lineDelivered) ∧
   -- Sequential consistency, unconditional for accepted texts: a text with outside or device
   -- writers selects row 9 (`multiCopyAtomic`, above), so `rowsHold` gives `h.mca = true`
   -- whenever an outside write can occur (and without one the coupling needs no premise). It couples
@@ -229,7 +229,7 @@ def GabbroLegs (M : CodeModel) : Prop :=
   (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false →
     SharesKept (M.code p) (M.decl p) h (M.init p) (deviceCtx p) (WithinEnvelope (M.decl p)) ∧
       SharesKeptB (InEnvelopeB (M.decl p) (M.execsB p h)) (M.code p) h (fun c => (M.decl p).outside c || deviceCtx p c)
-      (deviceCtx p) (M.decl p).share) ∧
+      (deviceCtx p) (M.decl p).share (M.decl p).delivers h.lineDelivered) ∧
   -- Shares and determinism hold from every free start on both machines.
   (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false →
     ∀ (s : State) (ctl : Ctx → Ctl) (ua : Nat → Nat) (t0 : Ctx → TCtl) (img ua0 : Nat → Nat),
@@ -239,7 +239,7 @@ def GabbroLegs (M : CodeModel) : Prop :=
     SharesKept (M.code p) (M.decl p) h ⟨s, ctl, ua, []⟩ (deviceCtx p) (WithinEnvelope (M.decl p)) ∧
     SharesKeptB (InEnvelopeB (M.decl p) (M.execsBFrom p h t0 img ua0)) (M.code p) h
       (fun c => (M.decl p).outside c || deviceCtx p c)
-      (deviceCtx p) (M.decl p).share ∧
+      (deviceCtx p) (M.decl p).share (M.decl p).delivers h.lineDelivered ∧
     ((M.decl p).deterministic = true →
       DeterministicRuns (InEnvelopeB (M.decl p) (M.execsAFrom p h s ctl ua)) (M.decl p).outside ∧
       DeterministicRuns (InEnvelopeB (M.decl p) (M.execsBFrom p h t0 img ua0)) (M.decl p).outside)) ∧

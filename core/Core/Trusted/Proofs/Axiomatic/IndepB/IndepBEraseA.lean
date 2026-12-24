@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.Memory.Bytes
 public import Core.Trusted.Proofs.Axiomatic.NoRf
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBBase
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBEraseBase
@@ -7,6 +8,7 @@ public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepACommon
 import Init.Omega
 import Mathlib.Tactic.IntervalCases
 public import Core.Trusted.Proofs.Axiomatic.Extra.Defs
+public import Core.Trusted.Proofs.Memory.Order.Forward
 
 /-
   First part, split out of `IndepB/IndepBErase` for size.
@@ -22,45 +24,8 @@ namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
 
 /-- The synchronisation of the erasure run goes forward: it has none. -/
-theorem xErase_sw : ∀ i j, Sw xErase i j → i < j := by
-  intro i j h
-  rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, _, hi, hj⟩ |
-    ⟨c, c', _shp, hi, hj⟩ |
-    ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, hi, _, _, _⟩
-  · obtain ⟨hr1, _, _⟩ := hw2
-    have hc := xErase_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
-    · cases heq
-    · cases he
-      cases hr1
-    · cases heq
-    · cases heq
-  · exact h.1
-  · have hc := xErase_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xErase_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xErase_cases _ _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xErase_cases _ _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xErase_cases j _ hj
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xErase_cases _ _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xErase_cases _ _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xErase_cases _ _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xErase_cases i _ hp.1
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xErase_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xErase_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+theorem xErase_sw : ∀ i j, Sw xErase i j → i < j :=
+  sw_forward _ _ _ _ _
 
 /-- Happens-before of the erasure run goes forward. -/
 theorem xErase_hb : ∀ a b, Hb xErase a b → a < b := fun _ _ h =>
@@ -137,7 +102,7 @@ theorem xErase_spatial : Spatial xErase := by
     · show (0 : Nat) < 2 ^ 64
       omega
     · exact ⟨0, 1, 0, 1, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, le_rfl, (by show (0:ℕ) < 1; omega), (by omega),
-        (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => by cases h⟩
+        (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => (by cases h), Bytes.ok_whole⟩
   · cases heq
   · cases heq
   · intro i h e hi

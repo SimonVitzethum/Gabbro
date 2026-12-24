@@ -1,6 +1,7 @@
 module
 
 public import Core.Staged.Axiomatic
+public import Core.Trusted.Proofs.Memory.Order.Forward
 
 /-
   Small executions of machine B used to show that its guarantees are not decoration. The empty execution
@@ -29,25 +30,7 @@ theorem emptyEx_noHb (a b : Nat) : ¬ Hb emptyEx a b := by
   intro hb
   induction hb with
   | po h => exact h
-  | sw h =>
-    rcases h with ⟨_, _, _, _, _, _, _, _, hi, _⟩ | h | ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, hi, _⟩ |
-      ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-      ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-      ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hpdr, _⟩ | ⟨_, _, _, hi, _, _⟩ |
-      ⟨_, _, _, _, _, _, hi, _, _, _⟩
-    · exact emptyEx_event_none hi
-    · exact h
-    · exact emptyEx_event_none hi
-    · exact emptyEx_event_none hi
-    · exact emptyEx_event_none hi
-    · exact emptyEx_event_none hi
-    · exact emptyEx_event_none hi
-    · exact emptyEx_event_none hi
-    · exact emptyEx_event_none hi
-    · exact emptyEx_event_none hi
-    · exact emptyEx_event_none hpdr.1
-    · exact emptyEx_event_none hi
-    · exact emptyEx_event_none hi
+  | sw h => exact noSw_lone (fun _ _ h => False.elim h) (fun i e he => (emptyEx_event_none he).elim) _ _ h
   | trans _ _ ih1 _ => exact ih1
 
 theorem emptyEx_wf : emptyEx.WellFormed := by
@@ -68,18 +51,19 @@ theorem emptyEx_wf : emptyEx.WellFormed := by
 
 
 def oneAccess : Execution :=
-  { size := 1, event := fun i => if i = 0 then some (Ev.access ⟨0, 0, true⟩ ⟨0, .read, 0, .na, 0, none, 1, 0, 0⟩ none 0) else none,
+  { size := 1, event := fun i => if i = 0 then some (Ev.access ⟨0, 0, true⟩ ⟨0, .read, 0, .na, 0, none, 1, 0, 0, {},
+      none⟩ none 0) else none,
     po := fun _ _ => False, handoff := fun _ _ => False, domain0 := fun _ => 0 }
 
 theorem oneAccess_event_zero :
-    oneAccess.event 0 = some (Ev.access ⟨0, 0, true⟩ ⟨0, .read, 0, .na, 0, none, 1, 0, 0⟩ none 0) := rfl
+    oneAccess.event 0 = some (Ev.access ⟨0, 0, true⟩ ⟨0, .read, 0, .na, 0, none, 1, 0, 0, {}, none⟩ none 0) := rfl
 
 theorem oneAccess_event_succ {i : Nat} (h : i ≠ 0) : oneAccess.event i = none := by
   show (if i = 0 then _ else none) = none
   simp only [h, ↓reduceIte]
 
 theorem oneAccess_event_some {i : Nat} {ev : Ev} (h : oneAccess.event i = some ev) :
-    ev = Ev.access ⟨0, 0, true⟩ ⟨0, .read, 0, .na, 0, none, 1, 0, 0⟩ none 0 := by
+    ev = Ev.access ⟨0, 0, true⟩ ⟨0, .read, 0, .na, 0, none, 1, 0, 0, {}, none⟩ none 0 := by
   by_cases hi : i = 0
   · subst hi
     rw [oneAccess_event_zero] at h
@@ -92,37 +76,7 @@ theorem oneAccess_noHb (a b : Nat) : ¬ Hb oneAccess a b := by
   induction hb with
   | po h => exact h
   | sw h =>
-    rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw, _⟩ | h | ⟨c, c', d, e, _, hi, _⟩ | ⟨c, c', _, hi, _⟩ |
-      ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, _, _, hj, _, _, _, _⟩ |
-      ⟨_, _, _, _, _, _, hj, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-      ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨hh, ee, ll, hpdr, -⟩ | ⟨hh, ee, vv, hi, -, -⟩ |
-      ⟨_, _, _, _, _, _, hi, _, _, _⟩
-    · have hev := oneAccess_event_some hi
-      cases hev
-      exact absurd hw (by decide)
-    · exact h
-    · have hev := oneAccess_event_some hi
-      cases hev
-    · have hev := oneAccess_event_some hi
-      cases hev
-    · have hev := oneAccess_event_some hi
-      cases hev
-    · have hev := oneAccess_event_some hi
-      cases hev
-    · have hev := oneAccess_event_some hj
-      cases hev
-    · have hev := oneAccess_event_some hj
-      cases hev
-    · have hev := oneAccess_event_some hi
-      cases hev
-    · have hev := oneAccess_event_some hi
-      cases hev
-    · have hev := oneAccess_event_some hpdr.1
-      cases hev
-    · have hev := oneAccess_event_some hi
-      cases hev
-    · have hev := oneAccess_event_some hi
-      cases hev
+    exact noSw_lone (fun _ _ h => False.elim h) (fun i e he => by rw [oneAccess_event_some he]; rfl) _ _ h
   | trans _ _ ih1 _ => exact ih1
 
 theorem oneAccess_independent_spatial : ∃ x : Execution, x.WellFormed ∧ ¬ Spatial x := by
@@ -153,7 +107,7 @@ theorem oneAccess_independent_spatial : ∃ x : Execution, x.WellFormed ∧ ¬ S
     · intro i j h; exact h.elim
   · intro h
     obtain ⟨_, _, n, size, owner, label, kind, purpose, hc, _⟩ :=
-      h.1.1 0 ⟨0, 0, true⟩ ⟨0, .read, 0, .na, 0, none, 1, 0, 0⟩ none 0 oneAccess_event_zero
+      h.1.1 0 ⟨0, 0, true⟩ ⟨0, .read, 0, .na, 0, none, 1, 0, 0, {}, none⟩ none 0 oneAccess_event_zero
     rcases hc with ⟨c, dur, ly, shp, hn⟩ | ⟨c, dur, ly, shp, _, hn⟩ <;> cases oneAccess_event_some hn
 
 end Gabbro.Core.Axiomatic

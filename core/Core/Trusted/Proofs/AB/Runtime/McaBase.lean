@@ -1,5 +1,4 @@
 module
-
 public import Core.Trusted.Proofs.AB.Runtime.Seen.SeenB2
 public import Core.Trusted.Proofs.AB.Runtime.HoldsBase
 
@@ -18,40 +17,40 @@ open Gabbro.Core.Axiomatic
 
 variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
-/-- In the reading, a read or read-modify-write names an update of its word no earlier than any write of the word
-    before it that no crash lies after. -/
-theorem reading_newest {dom : Ctx → Domain} {run : Run} {j v : Nat} {h : Handle} {e : Event} {a : Option Nat}
-    {d : Nat} (hj : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event j = some (.access h e a d))
-    (hk : e.kind ≠ .write)
-    (hwr : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).WritesAt v e.loc) (hvj : v < j)
+/-- In the reading, the bytes `p` of a word show at an access an update no earlier than any write of the word that
+    touches them, lies before the access and has no crash after it. -/
+theorem shown_newest {dom : Ctx → Domain} {run : Run} {j v l : Nat} {p : Bytes} {h : Handle} {e : Event}
+    {a : Option Nat} {d : Nat}
+    (hj : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event j = some (.access h e a d))
+    (hwr : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).WritesAt v l)
+    (hm : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).Meets v p) (hvj : v < j)
     (hnc : ¬ (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).CrashBetween v j) :
-    ∃ w, e.rf = some w ∧ v ≤ w := by
-  obtain ⟨hjl, hrf'⟩ := access_rf (hj : (readRun (State.empty dom dR) [] run)[j]? = _)
-  rw [if_neg hk] at hrf'
+    ∃ w, visibleUpdate ((State.empty dom dR).after (run.take j)).durRegion
+      (readRun (State.empty dom dR) [] (run.take j)) l p = some w ∧ v ≤ w := by
+  obtain ⟨hjl, -⟩ := reading_at (hj : (readRun (State.empty dom dR) [] run)[j]? = _)
   refine Classical.byContradiction fun hno => ?_
-  rw [visibleUpdate_eq] at hrf'
   have hlen := readRun_take_length (State.empty dom dR) run (Nat.le_of_lt hjl)
   have hvl : v < (readRun (State.empty dom dR) [] (run.take j)).length := by rw [hlen]; exact hvj
-  have hP : (effIn ((State.empty dom dR).after (run.take j)).durRegion
-      (readRun (State.empty dom dR) [] (run.take j)) e.loc v &&
-        survivesIn (readRun (State.empty dom dR) [] (run.take j)) e.loc v) = false := by
-    cases hrf : e.rf with
-    | none => rw [hrf] at hrf'; exact lastWhere_none hrf'.symm v hvl
-    | some w =>
-      rw [hrf] at hrf'
-      exact (lastWhere_some hrf'.symm).2.2 v (Nat.lt_of_not_le fun hle => hno ⟨w, hrf, hle⟩) hvl
   have hpre := prefix_get (dR := dR) (dom' := dom) hjl
+  have hP : (effIn ((State.empty dom dR).after (run.take j)).durRegion
+      (readRun (State.empty dom dR) [] (run.take j)) l v &&
+        survivesIn (readRun (State.empty dom dR) [] (run.take j)) l v) = false := by
+    refine Eq.trans (Eq.symm ((congrArg (_ && ·) (hm.inEvents (hpre v hvl))).trans (Bool.and_true _))) ?_
+    cases hrf : visibleUpdate ((State.empty dom dR).after (run.take j)).durRegion
+        (readRun (State.empty dom dR) [] (run.take j)) l p with
+    | none => exact lastWhere_none hrf v hvl
+    | some w => exact (lastWhere_some hrf).2.2 v (Nat.lt_of_not_le fun hle => hno ⟨w, hrf, hle⟩) hvl
   rcases hwr with ⟨h', e', a', d', hv', hw', hl'⟩ | ⟨l', w, hh, ee, hv', hl'eq, hew, hww, hlw,
     hltw, hlatest, hnodrain, hnocrash⟩ | ⟨hh, ee, vv, w, hv', hl'eq, hew, hww, hlwt, hltw, hseg⟩ |
     ⟨l', vv, hv', hl'eq⟩
   · have hvpre : (readRun (State.empty dom dR) [] (run.take j))[v]? = some (.access h' e' a' d') := by
       rw [← hpre v hvl]; exact hv'
-    have hU : updatesIn (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
+    have hU : updatesIn (readRun (State.empty dom dR) [] (run.take j)) l v = true := by
       simp only [updatesIn, hvpre]
-      show (e'.kind.writes && decide (e'.loc = e.loc)) = true
+      show (e'.kind.writes && decide (e'.loc = l)) = true
       rw [hw', decide_eq_true hl']
       rfl
-    have hS : survivesIn (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
+    have hS : survivesIn (readRun (State.empty dom dR) [] (run.take j)) l v = true := by
       apply survivesIn_iff.mpr
       right
       intro k hk' hvk hck
@@ -79,7 +78,7 @@ theorem reading_newest {dom : Ctx → Domain} {run : Run} {j v : Nat} {h : Handl
         · exact hb_from_crash hkj hkc (by rw [hj']; rfl)
         · exact hb_from_crashWarm hkj hkc (by rw [hj']; rfl)
     have hE : effIn ((State.empty dom dR).after (run.take j)).durRegion
-        (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
+        (readRun (State.empty dom dR) [] (run.take j)) l v = true := by
       unfold effIn
       rw [hU, keepsIn_none_of (by rw [hvpre]; rfl)]
       rfl
@@ -88,15 +87,16 @@ theorem reading_newest {dom : Ctx → Domain} {run : Run} {j v : Nat} {h : Handl
   · have hvpre : (readRun (State.empty dom dR) [] (run.take j))[v]? = some (.drainDev l') := by
       rw [← hpre v hvl]
       exact hv'
-    have hD : drainedAt (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
+    have hD : drainedAt (readRun (State.empty dom dR) [] (run.take j)) l v = true := by
       unfold drainedAt
       rw [hvpre]
-      show (decide (l' = e.loc) && (List.range v).any (fun w => match (readRun (State.empty dom dR) [] (run.take j))[w]? with
+      show (decide (l' = l) && (List.range v).any (fun w => match (readRun (State.empty dom dR) [] (run.take j))[w]?
+          with
         | some (.devWrite h eo) =>
-          eo.kind.writes && decide (eo.loc = e.loc) &&
+          eo.kind.writes && decide (eo.loc = l) &&
             ((List.range v).all fun w' =>
               match (readRun (State.empty dom dR) [] (run.take j))[w']? with
-              | some (.devWrite h e') => !(decide (w < w') && e'.kind.writes && decide (e'.loc = e.loc) &&
+              | some (.devWrite h e') => !(decide (w < w') && e'.kind.writes && decide (e'.loc = l) &&
                   !((List.range v).any fun k => decide (w' < k) && consumesEntryAt (readRun (State.empty dom dR) [] (run.take j)) h e' w' k))
               | _ => true) &&
             ((List.range v).all fun k =>
@@ -109,10 +109,10 @@ theorem reading_newest {dom : Ctx → Domain} {run : Run} {j v : Nat} {h : Handl
         rw [← hpre w (hltw.trans hvl)]
         exact hew
       rw [hwev]
-      show (ee.kind.writes && decide (ee.loc = e.loc) &&
+      show (ee.kind.writes && decide (ee.loc = l) &&
         ((List.range v).all fun w' =>
           match (readRun (State.empty dom dR) [] (run.take j))[w']? with
-          | some (.devWrite h e') => !(decide (w < w') && e'.kind.writes && decide (e'.loc = e.loc) &&
+          | some (.devWrite h e') => !(decide (w < w') && e'.kind.writes && decide (e'.loc = l) &&
               !((List.range v).any fun k => decide (w' < k) && consumesEntryAt (readRun (State.empty dom dR) [] (run.take j)) h e' w' k))
           | _ => true) &&
         ((List.range v).all fun k =>
@@ -135,7 +135,7 @@ theorem reading_newest {dom : Ctx → Domain} {run : Run} {j v : Nat} {h : Handl
                     ((hpre w' (hw'.trans hvl)).trans hev') hw'w with hlne | ⟨k, hk1, hk2, hkEv⟩
                 · rw [hw'w, decide_eq_false hlne]
                   rfl
-                · by_cases hlocEq : ee'.loc = e.loc
+                · by_cases hlocEq : ee'.loc = l
                   · have hany : ((List.range v).any fun k => decide (w' < k) &&
                         consumesEntryAt (readRun (State.empty dom dR) [] (run.take j)) hh' ee' w' k) = true := by
                       apply List.any_eq_true.mpr
@@ -144,7 +144,7 @@ theorem reading_newest {dom : Ctx → Domain} {run : Run} {j v : Nat} {h : Handl
                       refine ⟨decide_eq_true hk1, ?_⟩
                       rcases hkEv with hkEv | hkEv | ⟨d, hkEv⟩ | ⟨v', hkEv, hkEvId⟩
                       · have hevK : (readRun (State.empty dom dR) [] (run.take j))[k]? =
-                            some (Ev.drainDev e.loc) := ((hpre k (hk2.trans hvl)).symm.trans hkEv)
+                            some (Ev.drainDev l) := ((hpre k (hk2.trans hvl)).symm.trans hkEv)
                         unfold consumesEntryAt identAlive
                         rw [identState_succ]
                         simp only [identStep, hevK, ← hlocEq, eq_self_iff_true, ite_true,
@@ -200,7 +200,7 @@ theorem reading_newest {dom : Ctx → Domain} {run : Run} {j v : Nat} {h : Handl
           rw [h1]
           rfl
         · simp only [decide_eq_false hkw, Bool.false_and, Bool.not_false]
-    have hS : survivesIn (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
+    have hS : survivesIn (readRun (State.empty dom dR) [] (run.take j)) l v = true := by
       apply survivesIn_iff.mpr
       right
       intro k hk' hvk hck
@@ -228,7 +228,7 @@ theorem reading_newest {dom : Ctx → Domain} {run : Run} {j v : Nat} {h : Handl
         · exact hb_from_crash hkj hkc (by rw [hj']; rfl)
         · exact hb_from_crashWarm hkj hkc (by rw [hj']; rfl)
     have hE : effIn ((State.empty dom dR).after (run.take j)).durRegion
-        (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
+        (readRun (State.empty dom dR) [] (run.take j)) l v = true := by
       unfold effIn
       rw [Bool.and_eq_true]
       refine ⟨?_, by rw [Bool.not_eq_true']; exact keepsIn_none_of (by rw [hvpre]; rfl)⟩
@@ -239,13 +239,13 @@ theorem reading_newest {dom : Ctx → Domain} {run : Run} {j v : Nat} {h : Handl
   · have hvpre : (readRun (State.empty dom dR) [] (run.take j))[v]? = some (.drainDevTo hh ee vv) := by
       rw [← hpre v hvl]
       exact hv'
-    have hD : drainedAt (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
+    have hD : drainedAt (readRun (State.empty dom dR) [] (run.take j)) l v = true := by
       unfold drainedAt
       rw [hvpre]
-      show (ee.kind.writes && decide (ee.loc = e.loc) && (List.range v).any (fun w =>
+      show (ee.kind.writes && decide (ee.loc = l) && (List.range v).any (fun w =>
         match (readRun (State.empty dom dR) [] (run.take j))[w]? with
         | some (.devWrite h' e') => decide (h' = hh) && e'.same ee && e'.kind.writes &&
-            decide (e'.loc = e.loc) &&
+            decide (e'.loc = l) &&
             ((List.range v).all fun k =>
               !(decide (w < k) && consumesEntryAt (readRun (State.empty dom dR) [] (run.take j)) hh ee w k))
         | _ => false)) = true
@@ -257,7 +257,7 @@ theorem reading_newest {dom : Ctx → Domain} {run : Run} {j v : Nat} {h : Handl
         rw [← hpre w (hltw.trans hvl)]
         exact hew
       rw [hwev]
-      show (decide (hh = hh) && ee.same ee && ee.kind.writes && decide (ee.loc = e.loc) &&
+      show (decide (hh = hh) && ee.same ee && ee.kind.writes && decide (ee.loc = l) &&
         ((List.range v).all fun k =>
           !(decide (w < k) && consumesEntryAt (readRun (State.empty dom dR) [] (run.take j)) hh ee w k))) = true
       simp only [Bool.and_eq_true]
@@ -282,7 +282,7 @@ theorem reading_newest {dom : Ctx → Domain} {run : Run} {j v : Nat} {h : Handl
           rw [h1]
           rfl
         · simp only [decide_eq_false hkw, Bool.false_and, Bool.not_false]
-    have hS : survivesIn (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
+    have hS : survivesIn (readRun (State.empty dom dR) [] (run.take j)) l v = true := by
       apply survivesIn_iff.mpr
       right
       intro k hk' hvk hck
@@ -310,7 +310,7 @@ theorem reading_newest {dom : Ctx → Domain} {run : Run} {j v : Nat} {h : Handl
         · exact hb_from_crash hkj hkc (by rw [hj']; rfl)
         · exact hb_from_crashWarm hkj hkc (by rw [hj']; rfl)
     have hE : effIn ((State.empty dom dR).after (run.take j)).durRegion
-        (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
+        (readRun (State.empty dom dR) [] (run.take j)) l v = true := by
       unfold effIn
       rw [Bool.and_eq_true]
       refine ⟨?_, by rw [Bool.not_eq_true']; exact keepsIn_none_of (by rw [hvpre]; rfl)⟩
@@ -321,7 +321,7 @@ theorem reading_newest {dom : Ctx → Domain} {run : Run} {j v : Nat} {h : Handl
   · have hvpre : (readRun (State.empty dom dR) [] (run.take j))[v]? = some (.undWrite l' vv) := by
       rw [← hpre v hvl]
       exact hv'
-    have hS : survivesIn (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
+    have hS : survivesIn (readRun (State.empty dom dR) [] (run.take j)) l v = true := by
       apply survivesIn_iff.mpr
       right
       intro k hk' hvk hck
@@ -349,7 +349,7 @@ theorem reading_newest {dom : Ctx → Domain} {run : Run} {j v : Nat} {h : Handl
         · exact hb_from_crash hkj hkc (by rw [hj']; rfl)
         · exact hb_from_crashWarm hkj hkc (by rw [hj']; rfl)
     have hE : effIn ((State.empty dom dR).after (run.take j)).durRegion
-        (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
+        (readRun (State.empty dom dR) [] (run.take j)) l v = true := by
       unfold effIn
       rw [Bool.and_eq_true]
       refine ⟨?_, by rw [Bool.not_eq_true']; exact keepsIn_none_of (by rw [hvpre]; rfl)⟩
@@ -357,16 +357,31 @@ theorem reading_newest {dom : Ctx → Domain} {run : Run} {j v : Nat} {h : Handl
       left
       unfold updatesIn
       rw [hvpre]
-      show decide (l' = e.loc) = true
+      show decide (l' = l) = true
       exact decide_eq_true hl'eq
     rw [hE, hS] at hP
     cases hP
+
+/-- In the reading, a read or read-modify-write names an update of its word no earlier than any write of the word
+    before it that no crash lies after. -/
+theorem reading_newest {dom : Ctx → Domain} {run : Run} {j v : Nat} {h : Handle} {e : Event} {a : Option Nat}
+    {d : Nat} (hj : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event j = some (.access
+        h e a d))
+    (hk : e.kind ≠ .write)
+    (hwr : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).WritesAt v e.loc)
+    (hm : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).Meets v e.part) (hvj : v < j)
+    (hnc : ¬ (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).CrashBetween v j) :
+    ∃ w, e.rf = some w ∧ v ≤ w := by
+  obtain ⟨_, hrf⟩ := access_rf (hj : (readRun (State.empty dom dR) [] run)[j]? = _)
+  rw [hrf, if_neg hk]
+  exact shown_newest hj hwr hm hvj hnc
 
 /-- In the reading, an update a read names comes before the read, and an access it names writes the word. -/
 theorem reading_rf_source {dom : Ctx → Domain} {run : Run} {j w : Nat} {h : Handle} {e : Event} {a : Option Nat}
     {d : Nat} (hj : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event j = some (.access h e a d))
     (hrf : e.rf = some w) :
-    w < j ∧ ∀ h' e' a' d', (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event w =
+    w < j ∧ (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).Meets w e.part ∧
+      ∀ h' e' a' d', (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event w =
       some (.access h' e' a' d') →
       (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).WritesAt w e.loc := by
   obtain ⟨hjl, hrf'⟩ := access_rf (hj : (readRun (State.empty dom dR) [] run)[j]? = _)
@@ -378,14 +393,18 @@ theorem reading_rf_source {dom : Ctx → Domain} {run : Run} {j w : Nat} {h : Ha
     have hwj : w < j := by
       rw [readRun_take_length (State.empty dom dR) run (Nat.le_of_lt hjl)] at hlt
       exact hlt
-    refine ⟨hwj, fun h' e' a' d' hw => Or.inl ⟨h', e', a', d', hw, ?_⟩⟩
+    refine ⟨hwj, fun h' e' a' d' hw => ?_, fun h' e' a' d' hw => Or.inl ⟨h', e', a', d', hw, ?_⟩⟩
+    · have hm := (Bool.and_eq_true_iff.mp hP).2
+      rw [← prefix_get (dR := dR) (dom' := dom) hjl w hlt,
+        show (readRun (State.empty dom dR) [] run)[w]? = some (.access h' e' a' d') from hw] at hm
+      exact hm
     have hwpre : (readRun (State.empty dom dR) [] (run.take j))[w]? = some (.access h' e' a' d') := by
       rw [← prefix_get (dR := dR) (dom' := dom) hjl w hlt]
       exact hw
     unfold effIn updatesIn drainedAt at hP
     rw [hwpre] at hP
     simp only [Bool.or_false, Bool.and_eq_true, decide_eq_true_eq] at hP
-    exact hP.1.1
+    exact hP.1.1.1
 
 /-- In the reading, a read names the last write among the accesses `P` before it that no crash lies after, or a
     write outside `P` that does not happen before that one. -/
@@ -397,18 +416,19 @@ theorem reading_latest {dom : Ctx → Domain} {run : Run}
     {j w v : Nat} {h : Handle} {e : Event} {a : Option Nat} {d : Nat}
     (hj : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event j = some (.access h e a d))
     (hk : e.kind ≠ .write) (hrf : e.rf = some w)
-    (hv : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).LatestWriteIn P (fun i j => i < j) e.loc j v) :
+    (hv : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).LatestWriteIn P (fun i j => i <
+        j) e.loc j v e.part) :
     w = v ∨ (¬ P w ∧ ¬ Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)) w v) := by
-  obtain ⟨hPv, hwr, hvj, hnc, hmax⟩ := hv
-  obtain ⟨w', hw', hle⟩ := reading_newest hj hk hwr hvj hnc
+  obtain ⟨hPv, hwr, hmt, hvj, hnc, hmax⟩ := hv
+  obtain ⟨w', hw', hle⟩ := reading_newest hj hk hwr hmt hvj hnc
   rw [hrf] at hw'
   cases hw'
   rcases Nat.eq_or_lt_of_le hle with heq | hlt
   · exact Or.inl heq.symm
   · refine Or.inr ⟨fun hP => ?_, fun hb => absurd (hfwd w v hb) (Nat.lt_asymm hlt)⟩
-    obtain ⟨hwj, hsrc⟩ := reading_rf_source hj hrf
+    obtain ⟨hwj, hmw, hsrc⟩ := reading_rf_source hj hrf
     obtain ⟨h', e', a', d', hwev⟩ := hacc w hP
-    obtain ⟨k, hkc, hk1, hk2⟩ := hmax w hP (hsrc h' e' a' d' hwev) hlt hwj
+    obtain ⟨k, hkc, hk1, hk2⟩ := hmax w hP (hsrc h' e' a' d' hwev) hmw hlt hwj
     have hvs : ((readRun (State.empty dom dR) [] run)[v]?).isSome = true := by
       obtain ⟨_, _, _, _, hvev⟩ := hacc v hPv
       exact Option.isSome_of_eq_some hvev
@@ -428,21 +448,22 @@ theorem reading_scOrder {dom : Ctx → Domain} {run : Run}
         Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)) i j → S i j) ∧
       (∀ j h e a d w v, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event j = some (.access h e a d) →
         e.order = .sc → e.kind ≠ .write → e.rf = some w →
-        (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).LatestScWrite S e.loc j v →
+        (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).LatestScWrite S e.loc j v e.part →
         w = v ∨ (¬ (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).IsSc w ∧
           ¬ Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)) w v)) ∧
       ∀ j h e a d v, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event j = some (.access h e a d) →
         e.order = .sc → e.kind ≠ .write → e.rf = none →
         (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).IsSc v →
-        (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).WritesAt v e.loc → S v j →
+        (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).WritesAt v e.loc →
+        (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).Meets v e.part → S v j →
         (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).CrashBetween v j := by
   refine ⟨fun i j => i < j, fun i h => Nat.lt_irrefl i h, fun i j k h1 h2 => Nat.lt_trans h1 h2,
     fun i j _ _ hne => Nat.lt_or_gt_of_ne hne, fun i j _ _ hb => hfwd i j hb, ?_, ?_⟩
   · intro j h e a d w v hj _ hk hrf hv
     exact reading_latest hfwd (fun i ⟨h, e, a, d, hi, _⟩ => ⟨h, e, a, d, hi⟩) hj hk hrf hv
-  · intro j h e a d v hj _ hk hrf _ hwr hvj
+  · intro j h e a d v hj _ hk hrf _ hwr hmt hvj
     refine Classical.byContradiction fun hnc => ?_
-    obtain ⟨w, hw, _⟩ := reading_newest hj hk hwr hvj hnc
+    obtain ⟨w, hw, _⟩ := reading_newest hj hk hwr hmt hvj hnc
     rw [hrf] at hw
     cases hw
 
@@ -452,23 +473,27 @@ theorem reading_rmwAtomic {dom : Ctx → Domain} {run : Run} :
     ∀ i j h₁ e₁ a₁ d₁ h₂ e₂ a₂ d₂,
       (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event i = some (.access h₁ e₁ a₁ d₁) →
       (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event j = some (.access h₂ e₂ a₂ d₂) →
-      e₁.kind = .rmw → e₂.kind = .rmw → e₁.loc = e₂.loc → e₁.rf = e₂.rf → i = j ∨
+      e₁.kind = .rmw → e₂.kind = .rmw → e₁.loc = e₂.loc → e₁.part.meets e₂.part = true →
+        e₁.rf = e₂.rf → i = j ∨
         (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).CrashBetween i j ∨
         (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).CrashBetween j i := by
   have key : ∀ i j h₁ e₁ a₁ d₁ h₂ e₂ a₂ d₂,
       (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event i = some (.access h₁ e₁ a₁ d₁) →
       (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event j = some (.access h₂ e₂ a₂ d₂) →
-      e₁.kind = .rmw → e₂.kind = .rmw → e₁.loc = e₂.loc → e₁.rf = e₂.rf → i < j →
+      e₁.kind = .rmw → e₂.kind = .rmw → e₁.loc = e₂.loc → e₁.part.meets e₂.part = true →
+        e₁.rf = e₂.rf → i < j →
       (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).CrashBetween i j := by
-    intro i j h₁ e₁ a₁ d₁ h₂ e₂ a₂ d₂ hi hj hk₁ hk₂ hl hrf hij
+    intro i j h₁ e₁ a₁ d₁ h₂ e₂ a₂ d₂ hi hj hk₁ hk₂ hl hmt hrf hij
     refine Classical.byContradiction fun hnc => ?_
     obtain ⟨w, hw, hle⟩ := reading_newest hj (by rw [hk₂]; exact AccessKind.noConfusion)
-      (Or.inl ⟨h₁, e₁, a₁, d₁, hi, by rw [hk₁]; rfl, hl⟩) hij hnc
+      (Or.inl ⟨h₁, e₁, a₁, d₁, hi, by rw [hk₁]; rfl, hl⟩)
+      (fun h e a d he => by cases hi.symm.trans he; exact hmt) hij hnc
     exact absurd (reading_rf_source hi (hrf.trans hw)).1 (Nat.not_lt_of_le hle)
-  intro i j h₁ e₁ a₁ d₁ h₂ e₂ a₂ d₂ hi hj hk₁ hk₂ hl hrf
+  intro i j h₁ e₁ a₁ d₁ h₂ e₂ a₂ d₂ hi hj hk₁ hk₂ hl hmt hrf
   rcases Nat.lt_trichotomy i j with hij | hij | hij
-  · exact Or.inr (Or.inl (key i j h₁ e₁ a₁ d₁ h₂ e₂ a₂ d₂ hi hj hk₁ hk₂ hl hrf hij))
+  · exact Or.inr (Or.inl (key i j h₁ e₁ a₁ d₁ h₂ e₂ a₂ d₂ hi hj hk₁ hk₂ hl hmt hrf hij))
   · exact Or.inl hij
-  · exact Or.inr (Or.inr (key j i h₂ e₂ a₂ d₂ h₁ e₁ a₁ d₁ hj hi hk₂ hk₁ hl.symm hrf.symm hij))
+  · exact Or.inr (Or.inr (key j i h₂ e₂ a₂ d₂ h₁ e₁ a₁ d₁ hj hi hk₂ hk₁ hl.symm
+      ((Bytes.meets_comm _ _).trans hmt) hrf.symm hij))
 
 end Gabbro.Core.AB

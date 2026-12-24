@@ -1,15 +1,11 @@
 module
 public import Core.Trusted.Proofs.AB.Sim.FreshFree
-/-!
-  Appended-step cases of the fresh-content/pending agreement (`freshFree_iff`), split
-  one step constructor per lemma so each proof stays within its heartbeat budget.
--/
+/-! Appended-step cases of the fresh-content/pending agreement (`freshFree_iff`), split
+    one step constructor per lemma so each proof stays within its heartbeat budget. -/
 @[expose] public section
 namespace Gabbro.Core.AB
-open Gabbro.Core.Ref
-open Gabbro.Core.Axiomatic
+open Gabbro.Core.Ref Gabbro.Core.Axiomatic
 variable {ua : Nat → Nat}
-
 /-- Appended-step case of `freshFree_iff`: access. -/
 theorem freshFree_append_access {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB : Ctx → Nat}
     {run : List Step} {l : Loc} {c : Ctx} {via : Cap} {ev : Event} {authBy : Option Msg} {dstep : Nat}
@@ -78,16 +74,20 @@ theorem freshFree_append_access {dom : Ctx → Domain} {dur : Option (Nat × Nat
       · rintro ⟨hold1, hold2⟩
         refine Or.inl ⟨hold1, fun h => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at h), fun h => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at h), ?_, ?_,
           fun _ _ _ _ _ _ _ _ _ _ => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at *)⟩
-        · intro _ hU
-          exact (decide_eq_true_iff.mp hold2) (hupd.mp hU).2.symm
+        · intro _ hwh hU
+          rcases decide_eq_true_iff.mp hold2 with h | h
+          · exact h (hupd.mp hU).2.symm
+          · have h1 := hwh _ _ _ _ rfl
+            exact h h1
         · rintro ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, -, -⟩
           cases heq
       · rintro (⟨holdF, -, -, hcl1, -, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose',
           d', ly', shp', content', heq, -, -, -⟩)
         · refine ⟨holdF, ?_⟩
           apply decide_eq_true
-          intro hloc
+          refine Classical.or_iff_not_imp_right.mpr fun hp hloc => ?_
           exact hcl1 (fun l' hl' => by simp only [hevlen', readStep, Option.some.injEq, reduceCtorEq] at hl')
+            (fun h' e' a' d' he => by cases he; exact Classical.not_not.mp hp)
             (Or.inl (Or.inl ⟨toHandle via, _, _, _, hevlen', hw, hloc.symm⟩))
         · simp only [readStep, Option.some.injEq, reduceCtorEq] at heq
     · have hrf : ev.kind.writes = false := by
@@ -99,7 +99,7 @@ theorem freshFree_append_access {dom : Ctx → Domain} {dur : Option (Nat × Nat
       · intro hold
         refine Or.inl ⟨hold, fun h => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at h), fun h => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at h), ?_, ?_,
           fun _ _ _ _ _ _ _ _ _ _ => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at *)⟩
-        · intro _ hU
+        · intro _ _ hU
           have hw2 := (hupd.mp hU).1
           rw [hrf] at hw2
           cases hw2
@@ -169,7 +169,7 @@ theorem freshFree_append_devWrite {dom : Ctx → Domain} {dur : Option (Nat × N
       some (readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.devWrite c via ev))
     rw [List.getElem?_append_right (Nat.le_refl _)]
     simp only [Nat.sub_self, List.getElem?_singleton, if_true]
-  rw [freshIn_append herase, pending_append]
+  rw [freshIn_append_other (fun _ _ _ _ h => by cases h) herase, pending_append]
   constructor
   ·
     have hupd : ¬ (Execution.ofList (readRun (State.empty dom dur) [] run ++
@@ -273,7 +273,7 @@ theorem freshFree_append_drainDev {dom : Ctx → Domain} {dur : Option (Nat × N
       some (readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.drainDev l0))
     rw [List.getElem?_append_right (Nat.le_refl _)]
     simp only [Nat.sub_self, List.getElem?_singleton, if_true]
-  rw [freshIn_append herase, pending_append]
+  rw [freshIn_append_other (fun _ _ _ _ h => by cases h) herase, pending_append]
   constructor
   ·
     by_cases hl : l0 = l

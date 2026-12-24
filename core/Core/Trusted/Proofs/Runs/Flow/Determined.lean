@@ -175,15 +175,15 @@ theorem Transient.determined {s : State} {c : Ctx} {tl done : List (Ctx × Nat)}
       rw [← hs.view, ← hs.touch hd] at h₂
       obtain ⟨rfl, rfl, rfl⟩ := ih hd h₂
       exact ⟨rfl, rfl, by rw [hs.view]⟩
-  | @stale done fw n l w w' ds r k₀ off order ty width v lb f c' a' sc i hi hg hb _ ih =>
+  | @stale done fw n l w w' ds r k₀ off order ty v lb width f c' a' sc i hi hg hb _ ih =>
     intro m k w₂ ds₂ hs h₂
     cases h₂ with
     | squash hn => exact (hn (hs.fits ⟨_, _, _, _, _, _, _, _, _, _, hi, hb, hg⟩)).elim
     | stale _ hi' _ hb' h₂ =>
       cases Option.some.inj (hi.symm.trans ((congrArg code.instr hs.1).trans hi'))
       cases Option.some.inj (hb.symm.trans hb')
-      have hd := hs.set r v lb ‹_›
-      rw [← hs.view, ← hs.touch hd] at h₂
+      have hd := hs.set r ((width.bytes l.reg).get v) lb ‹_›
+      rw [← hs.2.1, ← hs.view, ← hs.touch hd] at h₂
       obtain ⟨rfl, rfl, rfl⟩ := ih hd h₂
       exact ⟨rfl, rfl, by rw [hs.view]⟩
   | redirect pc' hr _ ih =>
@@ -191,15 +191,15 @@ theorem Transient.determined {s : State} {c : Ctx} {tl done : List (Ctx × Nat)}
     cases h₂ with
     | squash hn => exact (hn (hs.fits hr)).elim
     | redirect _ _ h₂ => exact ih (m := { m with pc := pc' }) ⟨rfl, hs.2⟩ h₂
-  | @forward done fw n l w w' ds r k₀ off order ty width v lb a' sc i hi hf hg _ ih =>
+  | @forward done fw n l w w' ds r k₀ off order ty v lb width a' sc i hi hf hg _ ih =>
     intro m k w₂ ds₂ hs h₂
     cases h₂ with
     | squash hn => exact (hn (hs.fits ⟨_, _, _, _, _, _, _, _, hi, hf, hg⟩)).elim
     | forward _ hi' hf' _ h₂ =>
       cases Option.some.inj (hi.symm.trans ((congrArg code.instr hs.1).trans hi'))
       cases Option.some.inj (hf.symm.trans hf')
-      have hd := hs.set r v lb ‹_›
-      rw [← hs.view, ← hs.touch hd] at h₂
+      have hd := hs.set r ((width.bytes l.reg).get v) lb ‹_›
+      rw [← hs.2.1, ← hs.view, ← hs.touch hd] at h₂
       obtain ⟨rfl, rfl, rfl⟩ := ih hd h₂
       exact ⟨rfl, rfl, by rw [hs.view]⟩
   | @pass done fw n l w w' ds i sc hi hp _ ih =>
@@ -256,17 +256,17 @@ theorem Transient.determined {s : State} {c : Ctx} {tl done : List (Ctx × Nat)}
       rw [← hs.view, ← hs.touch hd] at h₂
       obtain ⟨rfl, rfl, rfl⟩ := ih hd h₂
       exact ⟨rfl, rfl, by rw [hs.view]⟩
-  | @current done fw n l w w' ds r k₀ off order ty width lb sc a hi hg _ ih =>
+  | @current done fw n l w w' ds r k₀ off order ty lb width sc a hi hg _ ih =>
     intro m k w₂ ds₂ hs h₂
     cases h₂ with
     | squash hn => exact (hn (hs.fits ⟨⟨_, _, _, _, _, _, hi⟩, hg⟩)).elim
     | current _ hi' _ h₂ =>
       cases Option.some.inj (hi.symm.trans ((congrArg code.instr hs.1).trans hi'))
-      have hd := hs.set r (s.word a) lb ‹_›
-      rw [← hs.view, ← hs.touch hd] at h₂
+      have hd := hs.set r ((width.bytes l.reg).get (s.word a)) lb ‹_›
+      rw [← hs.2.1, ← hs.view, ← hs.touch hd] at h₂
       obtain ⟨rfl, rfl, rfl⟩ := ih hd h₂
       exact ⟨rfl, rfl, by rw [hs.view]⟩
-  | @regSample done fw n l w w' ds r k₀ off order ty width v lb sc c' rr hi hg hv _ _ ih =>
+  | @regSample done fw n l w w' ds r k₀ off order ty v lb width sc c' rr hi hg hv _ _ ih =>
     intro m k w₂ ds₂ hs h₂
     cases h₂ with
     | squash hn => exact (hn (hs.fits ⟨⟨_, _, _, _, _, _, hi⟩, hg⟩)).elim

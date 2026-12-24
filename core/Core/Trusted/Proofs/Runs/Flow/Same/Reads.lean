@@ -152,8 +152,12 @@ theorem survives {u l : Nat} (hu : u < n) (H : x.Survives u l n) : y.Survives u 
   exact N.mayPersist hu hk (H k h1' ((N.hb _ _ hk).mp h2) (N.wx.crashOut _ _ h1' N.ex hk))
 
 /-- An update may still hold at the last event in one iff in the other. -/
-theorem holds {u l : Nat} (hu : u < n) : (y.Updates u l ∧ y.Survives u l n) ↔ (x.Updates u l ∧ x.Survives u l n) :=
-  ⟨fun h => ⟨N.toKin.symm.updates hu h.1, N.symm.survives hu h.2⟩, fun h => ⟨N.updates hu h.1, N.survives hu h.2⟩⟩
+theorem holds {u l : Nat} {p : Bytes} (hu : u < n) : (y.Updates u l ∧ (p = {} ∨ y.Meets u p) ∧ y.Survives u l n) ↔
+    (x.Updates u l ∧ (p = {} ∨ x.Meets u p) ∧ x.Survives u l n) := by
+  have hm : y.Meets u p ↔ x.Meets u p := by unfold Execution.Meets; rw [N.event u hu]
+  rw [hm]
+  exact ⟨fun h => ⟨N.toKin.symm.updates hu h.1, h.2.1, N.symm.survives hu h.2.2⟩,
+    fun h => ⟨N.updates hu h.1, h.2.1, N.survives hu h.2.2⟩⟩
 
 end Near
 
@@ -222,41 +226,34 @@ theorem source_unique {P : Nat → Prop} {n : Nat} {a b : Option Nat} {f g : Nat
 
 /-- What the event reads for the program are updates before it that may still hold there. -/
 def Execution.ReadsReal (x : Execution) (i : Nat) (e : Ev) : Prop :=
-  ∀ p ∈ e.reads, ∀ w, p.2 = some w → w < i ∧ x.Updates w p.1 ∧ x.Survives w p.1 i
+  ∀ p ∈ e.reads, ∀ w, p.2 = some w →
+    w < i ∧ x.Updates w p.1.1 ∧ (p.1.2 = {} ∨ x.Meets w p.1.2) ∧ x.Survives w p.1.1 i
 
 open Classical in
 /-- How stale the reads of an event of the program are, word by word. -/
 theorem staleB_reads {decl : Decl} {x : Execution} {n : Nat} (hs : x.size = n + 1) {e : Ev}
     (ho : decl.outside e.ctx = false) : staleB decl x e = e.reads.map fun p => (p.1, ((List.range n).filter fun u =>
-      decide ((x.Updates u p.1 ∧ x.Survives u p.1 n) ∧ ∀ w, p.2 = some w → w < u)).length) := by
+      decide ((x.Updates u p.1.1 ∧ (p.1.2 = {} ∨ x.Meets u p.1.2) ∧ x.Survives u p.1.1 n) ∧ ∀ w, p.2 = some w → w <
+          u)).length) := by
   have hn : x.size - 1 = n := by rw [hs]; rfl
   cases e with
   | access h e a d =>
     unfold staleB Ev.reads
     rw [hn]
     dsimp only
-    have hc : ∀ k : AccessKind, k ≠ .write →
-        ¬ (k = .write ∨ decl.outside e.ctx = true) := fun k hk h => h.elim hk fun h => by
-      cases (show decl.outside e.ctx = false from ho).symm.trans h
-    cases hk : e.kind with
-    | write => exact if_pos (Or.inl rfl)
-    | read =>
-      refine (if_neg (hc .read nofun)).trans ?_
-      simp only [List.map, and_assoc]
-    | rmw =>
-      refine (if_neg (hc .rmw nofun)).trans ?_
-      simp only [List.map, and_assoc]
+    rw [if_neg (Bool.eq_false_iff.mp (show decl.outside e.ctx = false from ho)), List.map_append]
+    refine congrArg₂ _ ?_ ?_ <;> split <;> rfl
   | ctEq =>
     unfold staleB Ev.reads
     rw [hn]
-    simp only [List.map, and_assoc]
+    rfl
   | crypto c key nonce purpose auth d nf =>
     cases nonce with
     | none => rfl
     | some p =>
       unfold staleB Ev.reads
       rw [hn]
-      simp only [List.map, and_assoc]
+      rfl
   | _ => rfl
 
 /-- What is decided holds, whichever way it is decided. -/
@@ -266,14 +263,16 @@ theorem decided {p : Prop} (i : Decidable p) : @decide p i = true ↔ p := decid
 theorem Near.reads {x y : Execution} {n : Nat} (N : Near x y n) {decl : Decl} {e e' : Ev} (hs : x.size = n + 1)
     (hs' : y.size = n + 1) (ho : decl.outside e.ctx = false) (ho' : decl.outside e'.ctx = false)
     (hr : x.ReadsReal n e) (hr' : y.ReadsReal n e')
-    (h : ∀ (i : Nat) (p q : Nat × Nat), (staleB decl x e)[i]? = some p → (staleB decl y e')[i]? = some q → p.1 = q.1 →
-      p.2 = q.2) (j : Nat) (p q : Nat × Option Nat) (hp : e.reads[j]? = some p) (hq : e'.reads[j]? = some q)
+    (h : ∀ (i : Nat) (p q : (Nat × Bytes) × Nat), (staleB decl x e)[i]? = some p → (staleB decl y e')[i]? = some q →
+        p.1 = q.1 →
+      p.2 = q.2) (j : Nat) (p q : (Nat × Bytes) × Option Nat) (hp : e.reads[j]? = some p) (hq : e'.reads[j]? = some q)
     (hpq : p.1 = q.1) : p.2 = q.2 := by
   classical
   have h1 := h j _ _ (by rw [staleB_reads hs ho, List.getElem?_map, hp]; rfl)
     (by rw [staleB_reads hs' ho', List.getElem?_map, hq]; rfl) hpq
   dsimp only at h1
-  refine source_unique (P := fun u => x.Updates u p.1 ∧ x.Survives u p.1 n) ?_ ?_ (hr p (List.mem_of_getElem? hp))
+  refine source_unique (P := fun u => x.Updates u p.1.1 ∧ (p.1.2 = {} ∨ x.Meets u p.1.2) ∧ x.Survives u p.1.1 n) ?_ ?_
+      (hr p (List.mem_of_getElem? hp))
     (fun w hw => ?_) h1
   · exact fun u _ => decided _
   · intro u hu

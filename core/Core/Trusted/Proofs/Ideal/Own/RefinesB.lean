@@ -178,7 +178,7 @@ theorem ExecutionOfFrom.ruled {code : Code} {hw : Hw} {out device : Ctx → Bool
     | true =>
         obtain ⟨evs, h1, -, h2⟩ := hth d
         rcases h2 ho _ (h1.1 i _ he (Or.inl ⟨rfl, rfl⟩)) with ⟨m, h3⟩ | ⟨h, e, h3, -⟩ | ⟨h, e, h3, -⟩ | h3 | h3 |
-          ⟨_, _, _, _, _, _, h3, -⟩ | ⟨_, _, _, _, _, _, _, h3, -⟩ | ⟨_, _, _, h3, -⟩ | ⟨_, _, _, h3, -⟩ |
+          ⟨_, _, _, _, _, _, _, _, h3, -⟩ | ⟨_, _, _, _, _, _, _, _, _, h3, -⟩ | ⟨_, _, _, h3, -⟩ | ⟨_, _, _, h3, -⟩ |
           ⟨c', hs', sh', h3, -, -, h4, -⟩ | ⟨_, _, h3⟩ | ⟨_, h3⟩ <;> cases h3
         exact h4
   · cases ho : out e.ctx with

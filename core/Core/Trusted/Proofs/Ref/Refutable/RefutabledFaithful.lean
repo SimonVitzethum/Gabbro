@@ -67,8 +67,7 @@ theorem Faithful_independent :
         · intro _
           rfl
         · exact Nat.le_refl 1
-        · intro vp ps sz hm
-          cases hm
+        · exact ⟨fun _ _ _ hm => (by cases hm), Bytes.ok_whole⟩
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact leakFree_of_all
       (allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial))

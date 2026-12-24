@@ -16,7 +16,7 @@ open Gabbro.Core.Ref
 
 theorem read_before {x : Execution} (hr : ReadsFromReal x) {j w : Nat} {h : Handle} {e : Event} {a : Option Nat}
     {d : Nat} (h1 : x.event j = some (.access h e a d)) (h2 : e.rf = some w) : w < j := by
-  rcases hr _ _ _ _ _ _ h1 h2 with ⟨_, _, _, _, _, _, _, h, _⟩ | ⟨_, h, _⟩ | ⟨_, _, h, _⟩ |
+  rcases hr _ _ _ _ _ _ h1 h2 with ⟨_, _, _, _, _, _, _, _, h, _⟩ | ⟨_, h, _⟩ | ⟨_, _, h, _⟩ |
     ⟨_, _, _, _, _, _, _, _, _, _, h, _⟩ | ⟨_, _, _, _, _, _, _, _, h, _⟩ |
     ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h, _⟩ | ⟨_, h, _⟩ <;> exact h
 
@@ -55,21 +55,24 @@ theorem outsideAct (K : Exchanged x y f m o c) (hr : ReadsFromReal x) {hw : Hw} 
   have L := K.level
   obtain ⟨i, e⟩ := p
   dsimp only at hp hm
-  rcases H with ⟨msg, h⟩ | ⟨h, ev, h1, h2, h3, h4, h5, h6, hv, h7⟩ | ⟨h, ev, h1, h2, h3, h4, h5, h7⟩ | h | h |
-    ⟨b, s, g, ow, l, pu, h1, h2, h3, h4, h5, h6, h7, h8⟩ | ⟨b, s, g, ow, l, pu, ct, h1, h2, h3, h4, hv, h5, h6, h7, h8,
+  rcases H with ⟨msg, h⟩ | ⟨h, ev, h1, h2, h3, h4, hp0, hb0, h5, h6, hv, h7⟩ |
+    ⟨h, ev, h1, h2, h3, h4, h5, hp0, hb0, h7⟩ | h | h |
+    ⟨b, s, g, ow, l, kd, pu, h0, h1, h2, h3, h4, h5, h6, h7, h8⟩ | 
+    ⟨b, s, g, ow, l, kd, pu, ct, h0, h1, h2, h3, h4, hv, h5, h6, h7, h8,
         h9, h10⟩ |
     ⟨b, h, shp, h1, h2, h3, h4, h5, h6⟩ | ⟨b, h, shp, h1, h2, h3, h4, h5, h6⟩ | ⟨c', hs, shp, h1, h2, h3, h4, h5⟩ |
     ⟨l, g, h⟩ | ⟨b, h⟩
   · cases h; exact Or.inl ⟨msg, rfl⟩
   · cases h1
-    refine Or.inr (Or.inl ⟨h, _, rfl, h2, h3, h4, fun hk => L.readValue (fun w hw => read_before hr hp hw) (h5 hk), h6,
+    refine Or.inr (Or.inl ⟨h, _, rfl, h2, h3, h4, hp0, congrArg (Option.map _) hb0, fun hk => L.readValue (fun w hw =>
+        read_before hr hp hw) (h5 hk), h6,
       hv, fun hc => ?_⟩)
     obtain ⟨a1, a2, a3, n, c', size, ow, lb, k, pu, du, ly, shp, a4, a5, a6, a7⟩ := h7 hc
     exact ⟨a1.imp (L.holds hm) (L.staleBefore hm), a2, K.unrevoked hm a3, f n, c', size, ow, lb, k, pu, du, ly, shp,
       a4.imp (K.same rfl) (fun ⟨ct, h⟩ => ⟨ct, K.same rfl h⟩), fun h => L.staleBefore hm (a5 h), a6,
       fun h => a7 fun h' => h (L.ended hm h')⟩
   · cases h1
-    refine Or.inr (Or.inr (Or.inl ⟨h, ev, rfl, h2, h3, h4, h5, fun hc => ?_⟩))
+    refine Or.inr (Or.inr (Or.inl ⟨h, ev, rfl, h2, h3, h4, h5, hp0, hb0, fun hc => ?_⟩))
     obtain ⟨a1, a2, a3, n, c', size, ow, lb, k, pu, du, ly, shp, a4, a5, a6, a7⟩ := h7 hc
     exact ⟨a1.imp (L.holds hm) (L.staleBefore hm), a2, K.unrevoked hm a3, f n, c', size, ow, lb, k, pu, du, ly, shp,
       a4.imp (K.same rfl) (fun ⟨ct, h⟩ => ⟨ct, K.same rfl h⟩), fun h => L.staleBefore hm (a5 h), a6,
@@ -77,11 +80,13 @@ theorem outsideAct (K : Exchanged x y f m o c) (hr : ReadsFromReal x) {hw : Hw} 
   · cases h; exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
   · cases h; exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
   · cases h1
-    refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨b, s, g, ow, l, pu, rfl, ?_, h3, h4, h5, h6, ?_, h8⟩)))))
+    refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨b, s, g, ow, l, kd, pu, h0, rfl, ?_, h3, h4, h5, h6, ?_,
+        h8⟩)))))
     · rw [L.dur]; exact h2
     · show g = ((y.cellsAt (f i) b).elim 0 fun c => c.2.1 + 1); rw [L.cells hm]; exact h7
   · cases h1
-    refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨b, s, g, ow, l, pu, ct, rfl, h2, h3, ?_, hv, h5, h6, h7,
+    refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨b, s, g, ow, l, kd, pu, ct, h0, rfl, h2, h3, ?_, hv,
+        h5, h6, h7,
       h8, ?_, h10⟩))))))
     · rw [L.dur]; exact h4
     · show g = ((y.cellsAt (f i) b).elim 0 fun c => c.2.1 + 1); rw [L.cells hm]; exact h9

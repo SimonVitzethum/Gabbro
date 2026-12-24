@@ -49,18 +49,18 @@ theorem _root_.Gabbro.Core.Axiomatic.Meet.place (hp : p.Ok) (hs : Selected p.tex
 
 /-- An allocation of A at a place of B, of the program or of an outside party. -/
 theorem _root_.Gabbro.Core.Axiomatic.Meet.grown (hp : p.Ok) (hs : Selected p.text hw) (R : Ran p hw t0 x)
-    (M : Meet x n s) {c b m g o pu d sh d' : Nat} {ly : Nat → Option (Nat × Nat)}
-    (he : x.event n = some (.alloc c b m g o 0 .data pu d ly sh)) (hg : g = (x.cellsAt n b).elim 0 fun c => c.2.1 + 1) :
-    Meet x (n + 1) ((Step.alloc c b m 0 .data pu d' ly false 0).apply s) := by
-  have hk : s.keeps c b m 0 .data false = false := by unfold State.keeps; rw [M.dur]
+    (M : Meet x n s) {c b m g o pu d sh d' : Nat} {k : CellKind} {K : Kind} {ly : Nat → Option (Nat × Nat)}
+    (he : x.event n = some (.alloc c b m g o 0 k pu d ly sh)) (hg : g = (x.cellsAt n b).elim 0 fun c => c.2.1 + 1) :
+    Meet x (n + 1) ((Step.alloc c b m 0 K pu d' ly false 0).apply s) := by
+  have hk : s.keeps c b m 0 K false = false := by unfold State.keeps; rw [M.dur]
   refine M.alloc (R.solo hp hs) (R.dutiful hp hs).tidy he (cell := ⟨m, s.dom c, (s.cells b).elim 0 fun cell =>
-    cell.gen + 1, 0, .data, pu, .live, ly, false⟩) rfl ((M.gen b).trans hg.symm) rfl rfl rfl rfl rfl
+    cell.gen + 1, 0, K, pu, .live, ly, false⟩) rfl ((M.gen b).trans hg.symm) rfl rfl rfl rfl rfl
     rfl ?_ ?_ rfl ?_ rfl rfl
   · show s.shapeLab ||| 0 = 0
     rw [M.shape]; rfl
   · show s.freshFree.filter _ = []
     rw [M.fresh]; rfl
-  · show (fun l => if s.keeps c b m 0 .data false = false ∧ b ≤ l ∧ l < b + m then 0 else s.word l) = _
+  · show (fun l => if s.keeps c b m 0 K false = false ∧ b ≤ l ∧ l < b + m then 0 else s.word l) = _
     rw [hk]
     simp only [true_and]
 
@@ -109,20 +109,22 @@ theorem exec_emit (hp : p.Ok) (hs : Selected p.text hw) (R : Ran p hw t0 x) (M :
     have hc := A.cap k (hk k List.mem_cons_self)
     have ha := A.addr (hk k List.mem_cons_self) (hr off List.mem_cons_self)
     obtain ⟨a, m, -, h6, h7, -, h8, h9⟩ := hd
-    have hv : v = s.word (l₀.addr k off) := by rw [ha]; exact M.reads S (ht n) h6 h7 h8 h9 he rfl rfl h3 h4
+    have hv : v = s.word (l₀.addr k off) := by rw [ha]; exact M.reads S (ht n) h6 h7 h8 h9 he rfl rfl rfl h3 h4
     refine ⟨_, _, .load r k off .na 0 1, A.put ?_ hv.symm, quiet
       (by intro h; cases h) nofun nofun rfl rfl rfl rfl rfl rfl
       rfl rfl rfl rfl, rfl, fun evs => ?_⟩
     · have hw' : s.wordLabel (l₀.cap k) (l₀.addr k off) = 0 := by
         rw [State.wordLabel, M.fresh, if_neg List.not_mem_nil]
         exact M.open_ S (ht n) hc.1 h6 h7
-      rw [hw', ho.2, hc.2, A.zero]; rfl
-    · show Ev.access (toHandle (l₀.cap k)) ⟨0, .read, l₀.addr k off, .na, s.word (l₀.addr k off), none, 1, 0, 0⟩ none
-        0 = .access (t₀.cap k) ⟨0, .read, t₀.addr k off, .na, v, none, 1, 0, 0⟩ none 0
+      rw [hw', show (1 : Width).label l₀.lab off = l₀.lab off from rfl, ho.2, hc.2, A.zero]; rfl
+    · show Ev.access (toHandle (l₀.cap k)) ⟨0, .read, l₀.addr k off, .na, s.word (l₀.addr k off), none, 1, 0, 0, {},
+        none⟩ none
+        0 = .access (t₀.cap k) ⟨0, .read, t₀.addr k off, .na, v, none, 1, 0, 0, {}, none⟩ none 0
       rw [hc.1, ← hv, ha]
-  | store k off v o ty w au ai h3 =>
+  | store k off v o ty w au ai b old h3 h4 =>
     obtain ⟨rfl, rfl, rfl, rfl⟩ := hi
     cases h3
+    cases (if_pos (rfl : (1 : Width).bytes _ = {})).mp h4
     have ho := A.reg off (hr off List.mem_cons_self)
     have hv := A.reg v (hr v (List.mem_cons_of_mem _ List.mem_cons_self))
     have hc := A.cap k (hk k List.mem_cons_self)
@@ -134,11 +136,13 @@ theorem exec_emit (hp : p.Ok) (hs : Selected p.text hw) (R : Ran p hw t0 x) (M :
     · show s.freshFree.filter _ = []
       rw [M.fresh]; rfl
     · show upd s.word (l₀.addr k off) (l₀.reg v) = _
-      rw [ha, hv.1]
-    · show Ev.access (toHandle (l₀.cap k)) ⟨0, .write, l₀.addr k off, .na, l₀.reg v, none, 1, 0, _⟩ none 0 =
-        .access (t₀.cap k) ⟨0, .write, t₀.addr k off, .na, t₀.reg v, none, 1, 0, _⟩ none 0
-      rw [hc.1, ha, hv.1, hl]
-      exact congrArg (fun lb => Ev.access (t₀.cap k) ⟨0, .write, t₀.addr k off, .na, t₀.reg v, none, 1, 0, lb⟩ none 0)
+      rw [ha, hv.1]; rfl
+    · show Ev.access (toHandle (l₀.cap k)) ⟨0, .write, l₀.addr k off, .na, l₀.reg v, none, 1, 0, _, {}, none⟩ none 0 =
+        .access (t₀.cap k) ⟨0, .write, t₀.addr k off, .na, t₀.reg v, none, 1, 0, _, {}, none⟩ none 0
+      rw [hc.1, ha, hv.1, show joinLabel (joinLabel (l₀.lab v) ((1 : Width).label l₀.lab off))
+        (joinLabel (l₀.capLab k) l₀.ctlLab) = 0 from hl]
+      exact congrArg (fun lb => Ev.access (t₀.cap k) ⟨0, .write, t₀.addr k off, .na, t₀.reg v, none, 1, 0, lb, {},
+          none⟩ none 0)
         (Eq.symm hz)
   | free k lb h3 =>
     have hc := A.cap k (hk k List.mem_cons_self)

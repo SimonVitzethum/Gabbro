@@ -18,7 +18,7 @@ namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
 
 /-- A plain access of the word `5` by context `c` through a handle that was never shared. -/
-def plainAt (c : Nat) (k : AccessKind) : Ev := .access ⟨5, 0, true⟩ ⟨c, k, 5, .na, 0, none, 8, 0, 0⟩ none 0
+def plainAt (c : Nat) (k : AccessKind) : Ev := .access ⟨5, 0, true⟩ ⟨c, k, 5, .na, 0, none, 8, 0, 0, {}, none⟩ none 0
 
 /-- Context `0` writes the word, context `1` reads it, context `0` writes it again. -/
 def tornEvents : List Ev := [plainAt 0 .write, plainAt 1 .read, plainAt 0 .write]

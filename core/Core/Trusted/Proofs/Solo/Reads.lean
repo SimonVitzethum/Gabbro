@@ -60,7 +60,7 @@ theorem Solo.reach {N i : Nat} {e : Event} {h : Handle} (ht : x.Tidy N) (hi : i 
           · rcases S.ev _ _ h8 with h' | h' | h' <;> cases h'
           · rcases S.ev _ _ h8 with h' | h' | h' <;> cases h'
       · obtain ⟨m, c', size, o, lb, k, pu, du, ly, shp, h8, h9, -⟩ := h2
-        obtain ⟨c, pu', h10, h11, h12, h13⟩ := h5
+        obtain ⟨c, _, pu', -, h10, h11, h12, h13⟩ := h5
         cases S.same (.inl ⟨_, _, _, _, h8⟩) (.inl ⟨_, _, _, _, h11⟩)
         injection Option.some.inj (h8.symm.trans h11) with _ _ h14
         subst h14
@@ -99,7 +99,7 @@ theorem Solo.touched {a b n g l u N : Nat} (ht : x.Tidy N) (hm : x.Mine a b n g)
       obtain ⟨a', n', h5, h6, h7, -, h8, h9⟩ := S.reach ht (Nat.le_of_lt hu) h hc
       rw [h4] at h8 h9
       have hlt := S.wf.hbForward _ _ h6
-      obtain ⟨c, pu, _, h10, -⟩ := id h5
+      obtain ⟨c, _, pu, -, _, h10, -⟩ := id h5
       rcases S.apart ht hm ha (Nat.lt_trans hlt hu) (.inl ⟨_, _, _, _, h10⟩)
         (fun he => hm.not_theirs (he ▸ h5)) (Nat.lt_of_le_of_lt h1 h9) (Nat.lt_of_le_of_lt h8 h2) with
         ⟨_, _, h11, -⟩ | ⟨k, h11, h12, h13⟩
@@ -132,7 +132,8 @@ theorem Solo.no_keep {u : Nat} : ¬ x.KeepsAt u := by
 /-- A load of the program context returns the last value it stored, or zero if it stored none. -/
 theorem Solo.reads {a b n g l j w v : Nat} {h : Handle} {e : Event} {d : Nat} (ht : x.Tidy j) (hm : x.Mine a b n g)
     (ha : x.Alive a b g j) (h1 : b ≤ l) (h2 : l < b + n) (hw' : x.Newest a l j w v)
-    (hj : x.event j = some (.access h e none d)) (hk : e.kind = .read) (hc : e.ctx = 0) (hl : e.loc = l)
+    (hj : x.event j = some (.access h e none d)) (hk : e.kind = .read) (hp : e.part = {}) (hc : e.ctx = 0) (hl : e.loc
+        = l)
     (hv : ReadValue x l e.rf e.value) (hr : ∀ i, e.rf = some i → i < j) : e.value = v ∧ e.rf = some w := by
   subst hl
   obtain ⟨o, da, sh, hae⟩ := id hm
@@ -148,16 +149,23 @@ theorem Solo.reads {a b n g l j w v : Nat} {h : Handle} {e : Event} {d : Nat} (h
     · exact ⟨_, h3, rfl, rfl⟩
   obtain ⟨e', he', hc', hh'⟩ := main
   have hwjb : Hb x w j := S.wf.hbSame he' hj (hc'.trans hc.symm) hh' rfl hwj
+  have hmt : x.Meets w e.part := by
+    rw [hp]
+    intro _ _ _ _ h4
+    rcases hw'.is with ⟨rfl, -, -⟩ | ⟨-, -, _, _, _, h3⟩
+    · cases hae.symm.trans h4
+    · cases h3.symm.trans h4
+      rfl
   have sure : x.SurelySurvives w e.loc j := fun k hk' h3 h4 =>
     (ha.up k (Nat.lt_of_le_of_lt haw (S.wf.hbForward _ _ h3)) (S.wf.hbForward _ _ h4) hk').elim
   cases hrf : e.rf with
-  | none => exact (S.rt.fresh _ _ _ _ _ hj (by rw [hk]; exact fun h => by cases h) hrf w hup hwjb sure).elim
+  | none => exact (S.rt.fresh _ _ _ _ _ hj (by rw [hk]; exact fun h => by cases h) hrf w hup hmt hwjb sure).elim
   | some r =>
     have hrj := hr r hrf
     have hco := (S.rt.coherent _ _ _ _ _ _ hj hrf).2 w hup
     rw [hrf] at hv
     have hru : x.Updates r e.loc := by
-      rcases S.rt.readsFrom _ _ _ _ _ _ hj hrf with ⟨_, _, _, _, h3, h4, h5, -⟩ | ⟨h3, -⟩ | ⟨v, h3, -⟩ |
+      rcases S.rt.readsFrom _ _ _ _ _ _ hj hrf with ⟨_, _, _, _, h3, h4, h5, -, -⟩ | ⟨h3, -⟩ | ⟨v, h3, -⟩ |
         ⟨_, _, _, _, h3, -⟩ | ⟨_, _, _, _, h3, -⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, h3, -⟩ | ⟨h3, -⟩
       · exact .inl (.inl ⟨_, _, _, _, h3, h4, h5⟩)
       · exact .inr (.inl h3)
@@ -167,7 +175,7 @@ theorem Solo.reads {a b n g l j w v : Nat} {h : Handle} {e : Event} {d : Nat} (h
       · rcases S.ev _ _ h3 with h' | h' | h' <;> cases h'
       · exact .inr (.inr (.inr (.inl h3)))
     have hrw : r = w := by
-      refine Classical.byContradiction fun hne => hco ?_ hwjb sure
+      refine Classical.byContradiction fun hne => hco hmt ?_ hwjb sure
       have haw' : a = w ∨ Hb x a w := by
         rcases Nat.lt_or_eq_of_le haw with h3 | h3
         · exact .inr (S.wf.hbSame hae he' hc'.symm rfl hh' h3)

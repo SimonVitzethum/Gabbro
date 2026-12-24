@@ -67,7 +67,8 @@ theorem _root_.Gabbro.Core.Axiomatic.Dutiful.guarantees {M : CodeModel} {d : Dec
   refine ⟨D.consistent cls.budget hd, D.memory (fun _ _ h => ?_) h2, D.stores, D.clauses, D.cleared h1,
     fun _ _ _ _ _ he => (D.solo.grants (.inr ⟨_, he⟩)).2, L.1, D.releases, D.typed, D.protocols cls.protocol,
     D.reach h6 h4 h5, D.askOnce, A.1, L.2.1, D.erases, ?_, A.2.1, D.faithful,
-    A.2.2, L.2.2, D.silent h3⟩
+    A.2.2, L.2.2, D.silent h3,
+    D.registers fun c => by rw [deviceCtx, cls.devices]; rfl⟩
   · obtain ⟨h, h'⟩ := cls.memLimit h
     exact ⟨h, h' ▸ hB⟩
   · rw [cls.durable]

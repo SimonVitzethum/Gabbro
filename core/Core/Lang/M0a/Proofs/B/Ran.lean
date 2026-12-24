@@ -49,9 +49,10 @@ theorem go_main {i : Nat} {s s' : ThreadStage} {e : Ev} (hf : ∀ pc ins, code.i
     | load r k off o ty w rf v lb h5 =>
       obtain ⟨rfl, rfl, rfl⟩ := hi
       exact .inl <| .load _ _ _ _ _ h5
-    | store k off v o ty w au ai h5 =>
+    | store k off v o ty w au ai b old h5 h6 =>
       obtain ⟨rfl, rfl, rfl, rfl⟩ := hi
       cases h5
+      cases (if_pos (rfl : (1 : Width).bytes t.reg = {})).mp h6
       exact .inl <| .store _ _ _ _ _
     | send q pp l ch rel au ai h5 =>
       obtain ⟨rfl, rfl, rfl⟩ := hi

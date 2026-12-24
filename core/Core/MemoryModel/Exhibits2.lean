@@ -136,7 +136,9 @@ theorem mpEx_sw_false {i j : Nat} (h : Sw mpEx i j) : False := by
                   · obtain ⟨_, _, _, _, hev⟩ := hrv
                     rcases mpEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
                       ⟨rfl, h2⟩ <;> cases h2
-                  · rcases hrv with ⟨_, _, _, hev, -, -⟩ | ⟨_, _, _, _, _, _, hev, -, -, -⟩ <;>
+                  · rcases hrv with ⟨_, _, _, hev, -, -⟩ | ⟨_, _, _, _, _, _, hev, -, -, -⟩ |
+                      ⟨_, _, _, _, _, _, _, _, _, _, -, -, -, -, -, -, -, ⟨_, _, _, _, _, _, _, _, _, -, hev | ⟨_,
+                          hev⟩⟩, -⟩ <;>
                       rcases mpEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ <;> cases h2
 
 theorem mpEx_hb_cases {i j : Nat} (h : Hb mpEx i j) :
@@ -262,7 +264,7 @@ theorem mpEx_readsFromReal : ReadsFromReal mpEx := by
     cases h1 <;> cases h2
   refine Or.inl ⟨⟨1, 0, true⟩,
     { ctx := 0, kind := .write, loc := 1, order := .rlx, value := 1, rf := none, width := 1,
-      ty := 0 }, none, 0, rfl, rfl, rfl, by decide, ?_, fun _ => rfl⟩
+      ty := 0 }, none, 0, rfl, rfl, rfl, rfl, by decide, ?_, fun _ => rfl⟩
   intro hhb
   cases mpEx_hb_cases hhb with
   | inl hh => cases hh.1
@@ -434,11 +436,19 @@ theorem mpEx_atom : ∀ (w u w' : Nat), Rf mpEx w u → IsRmw mpEx u →
   rcases mpEx_event_cases hev with ⟨h1c, h2⟩ | ⟨h1c, h2⟩ | ⟨h1c, h2⟩ | ⟨h1c, h2⟩ <;>
     cases h1c <;> cases h2 <;> cases hkind
 
+theorem mpEx_wholeNormal : ∀ i h e a d, mpEx.event i = some (.access h e a d) →
+    e.part = {} ∧ ¬ DeviceAt mpEx.event i h := by
+  intro i h e a d hev
+  refine ⟨?_, ?_⟩
+  · rcases mpEx_event_cases hev with ⟨-, h2⟩ | ⟨-, h2⟩ | ⟨-, h2⟩ | ⟨-, h2⟩ <;> cases h2 <;> rfl
+  · rintro ⟨_, _, _, _, _, _, _, _, _, -, h | ⟨_, h⟩⟩ <;>
+      rcases mpEx_event_cases h with ⟨-, h2⟩ | ⟨-, h2⟩ | ⟨-, h2⟩ | ⟨-, h2⟩ <;> cases h2
+
 /-- The message-passing execution at relaxed orders satisfies the RC11-shaped consistency of
     machine B at the empty write order: the allowed outcome dual to `mp_forbidden` (and to
     `mp_init_forbidden` for the initial data read). -/
 theorem mpEx_consistent : Rc11ConsistentB mpEx (fun _ _ => False) :=
   ⟨mpEx_wellFormed, mpEx_readsFromReal, mpEx_sourcesWrite, mpEx_coWellFormed,
-    mpEx_coherent, mpEx_atom, mpEx_psc_acyclic, mpEx_noLoadBuffering⟩
+    mpEx_coherent, mpEx_atom, mpEx_psc_acyclic, mpEx_noLoadBuffering, mpEx_wholeNormal⟩
 
 end Gabbro.Core.Ref

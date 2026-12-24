@@ -337,7 +337,7 @@ theorem agree_temporal {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
       have hms := allSteps_at hR.guar.memorySafe hilen
       rw [hr] at hms
       obtain ⟨hmem, -, hu, -, hcell, hc1, hc2, hc3, hc4, hc5, hc6⟩ := hms
-      have hseg := (vis_run (dR := dR) dom run hR.guar.memorySafe
+      have hseg := (vis_run (dR := dR) dom run hR.guar.memorySafe (hR.guar.faithful hR.coh)
         (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic)
         (not_mem_undWrite_of_memorySafe hR.guar.memorySafe) i (Nat.le_of_lt hilen)).2.2
       obtain ⟨w, hw_ev, hw_wr, hw_int⟩ := hseg (c'', v'', e) hmem

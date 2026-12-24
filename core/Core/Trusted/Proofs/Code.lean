@@ -99,9 +99,9 @@ theorem Exec.preempt_erfuellbar :
     base zero admits it, and the cell it creates is not empty. -/
 theorem Exec.allocP_erfuellbar :
     ∃ (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (Ctx × Nat)) (k st pages : Reg)
-      (label purpose base : Nat),
-      Exec hw s c l d tl (.allocP k st pages label purpose)
-        (some (.alloc c base (l.reg pages * hw.pageWords) label .data purpose d
+      (label base : Nat) (use : PageUse),
+      Exec hw s c l d tl (.allocP k st pages label use)
+        (some (.alloc c base (l.reg pages * hw.pageWords) label (kindOf use.kind) use.purpose d
           (rawLayout (l.reg pages * hw.pageWords)) false (joinLabel (l.lab pages) l.ctlLab)))
         (((l.withCap k ⟨base, (s.cells base).elim 0 fun cell => cell.gen + 1, true⟩).withCapLab k
           (joinLabel (joinLabel (l.lab pages) l.ctlLab) s.shapeLab)).set st 1
@@ -128,9 +128,9 @@ theorem Exec.allocP_erfuellbar :
 /-- The failure form of the page allocation is inhabited: the provider may refuse it. -/
 theorem Exec.allocPFail_erfuellbar :
     ∃ (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (Ctx × Nat)) (k st pages : Reg)
-      (label purpose : Nat),
-      Exec hw s c l d tl (.allocP k st pages label purpose)
-        (some (.allocFail c (l.reg pages * hw.pageWords) label .data purpose d
+      (label : Nat) (use : PageUse),
+      Exec hw s c l d tl (.allocP k st pages label use)
+        (some (.allocFail c (l.reg pages * hw.pageWords) label (kindOf use.kind) use.purpose d
           (rawLayout (l.reg pages * hw.pageWords)) false (s.dom c) (joinLabel (l.lab pages) l.ctlLab)))
         (((l.withCap k noCap).withCapLab k (joinLabel (joinLabel (l.lab pages) l.ctlLab) s.shapeLab)).set st 0
           (joinLabel (joinLabel (l.lab pages) l.ctlLab) s.shapeLab)) := by

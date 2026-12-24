@@ -46,14 +46,24 @@ theorem isCrash_read (s : State) (evs : List Ev) :
   | crashWarm => exact absurd rfl hr.2
   | _ => rfl
 
-/-- A step that cannot change what a read of `l` sees is read as an event that does not update `l`. -/
-theorem updatesIn_read (s : State) (evs' evs : List Ev) (l : Loc) (u : Nat) :
-    ∀ r : Step, r.blocksRead l = false → evs[u]? = some (readStep s evs' r) → updatesIn evs l u = false := by
+/-- A step that cannot change what a read of the bytes `p` of `l` sees is read as an event that does not update `l`, or
+    updates other bytes. -/
+theorem updatesIn_read (s : State) (evs' evs : List Ev) (l : Loc) (p : Bytes) (u : Nat) :
+    ∀ r : Step, r.blocksRead l p = false → evs[u]? = some (readStep s evs' r) → updatesIn evs l u = false ∨
+      meetsIn p evs[u]? = false := by
   intro r h hev
+  cases hm : meetsIn p evs[u]? with
+  | false => exact .inr rfl
+  | true =>
+  refine .inl ?_
+  rw [hev] at hm
   unfold updatesIn setsIn zeroesIn faultsIn undWritesIn
   rw [hev]
   cases r with
-  | access c via ev a d => exact h
+  | access c via ev a d =>
+    replace h : (ev.kind.writes && decide (ev.loc = l) && ev.part.meets p) = false := h
+    rw [show ev.part.meets p = true from hm, Bool.and_true] at h
+    exact h
   | alloc c base size label kind purpose dur layout exec shp =>
     show ((decide (base ≤ l) && decide (l < base + size)) || false || false) = false
     rw [show (decide (base ≤ l) && decide (l < base + size)) = false from h]
@@ -89,9 +99,9 @@ theorem updatesIn_read (s : State) (evs' evs : List Ev) (l : Loc) (u : Nat) :
 
 /-- A step that does not block reads of `l` is no drain of `l` in the reading: the event it is
     read as at `k` is not a drain of `l` that a device write feeds. -/
-theorem drainedAt_read {dom : Ctx → Domain} {run : Run} {j k : Nat} {l : Loc}
+theorem drainedAt_read {dom : Ctx → Domain} {run : Run} {j k : Nat} {l : Loc} {p : Bytes}
     (hk : k < run.length) (hj : k < j) (hjlen : j ≤ run.length)
-    (hblk : (run[k]).blocksRead l = false) :
+    (hblk : (run[k]).blocksRead l p = false) :
     drainedAt (readRun (State.empty dom dR) [] (run.take j)) l k = false := by
   have hget : (readRun (State.empty dom dR) [] (run.take j))[k]? =
       some (readStep ((State.empty dom dR).after (run.take k))
@@ -116,8 +126,10 @@ theorem drainedAt_read {dom : Ctx → Domain} {run : Run} {j k : Nat} {l : Loc}
 theorem visible_read {dom : Ctx → Domain} {run : Run} {i j : Nat} (hij : i < j) (hj : j ≤ run.length)
     {c1 : Ctx} {v1 : Cap} {e1 : Event} {a1 : Option Msg} {d1 : Nat} (hI : run[i]? = some (.access c1 v1 e1 a1 d1))
     (hw : e1.kind.writes = true)
-    (hblk : ∀ k, i < k → k < j → ∀ st, run[k]? = some st → st.blocksRead e1.loc = false) :
-    visibleUpdate ((State.empty dom dR).after (run.take j)).durRegion (readRun (State.empty dom dR) [] (run.take j)) e1.loc = some i := by
+    {p : Bytes} (hpart : e1.part.meets p = true)
+    (hblk : ∀ k, i < k → k < j → ∀ st, run[k]? = some st → st.blocksRead e1.loc p = false) :
+    visibleUpdate ((State.empty dom dR).after (run.take j)).durRegion (readRun (State.empty dom dR) [] (run.take j))
+      e1.loc p = some i := by
   have hlen := readRun_take_length (State.empty dom dR) run hj
   have hget : ∀ k (hkl : k < run.length), k < j → (readRun (State.empty dom dR) [] (run.take j))[k]? =
       some (readStep ((State.empty dom dR).after (run.take k)) (readRun (State.empty dom dR) [] (run.take k)) run[k]) := by
@@ -131,6 +143,8 @@ theorem visible_read {dom : Ctx → Domain} {run : Run} {i j : Nat} (hij : i < j
   rw [hlen]
   refine find_rev_range j i hij ?_ fun k h1 h2 => ?_
   · rw [Bool.and_eq_true]
+    refine ⟨?_, by rw [hget i hil hij, hri]; exact hpart⟩
+    rw [Bool.and_eq_true]
     refine ⟨?_, ?_⟩
     · rw [Bool.and_eq_true]
       refine ⟨?_, ?_⟩
@@ -161,8 +175,10 @@ theorem visible_read {dom : Ctx → Domain} {run : Run} {i j : Nat} (hij : i < j
         rfl
   · have hkl : k < run.length := by omega
     have hb := hblk k h1 h2 run[k] (List.getElem?_eq_getElem hkl)
-    rw [updatesIn_read _ _ _ _ _ run[k] hb (hget k hkl h2), drainedAt_read hkl h2 hj hb]
-    rfl
+    rcases updatesIn_read _ _ _ _ p _ run[k] hb (hget k hkl h2) with h3 | h3
+    · rw [h3, drainedAt_read hkl h2 hj hb]
+      rfl
+    · rw [h3, Bool.and_false]
 
 theorem ctx_of_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {k : Nat} {r : Step} (h : run[k]? = some r) :

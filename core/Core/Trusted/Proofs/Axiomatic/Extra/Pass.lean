@@ -7,6 +7,7 @@ import Init.Omega
 import Mathlib.Tactic.IntervalCases
 public import Core.Trusted.Proofs.Axiomatic.Extra.New.PreemptSilent
 public import Core.Trusted.Proofs.Axiomatic.Extra.PassCore
+public import Core.Trusted.Proofs.Memory.Order.Forward
 
 /- Two legs of B beyond the nineteen guarantees, each broken by a run that creates one cell and passes it on, keeping every other leg: a share by a context that does
    not hold the handle, and a grant of a cell of label one to an outside party of clearance zero. -/
@@ -53,6 +54,7 @@ theorem xGr_noSw : ∀ i j, ¬ Sw xGr i j := by
     ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, _, hi, hj, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, hi, _, _, _⟩
+        | hth
   · rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases hh with ⟨_, _, _, _, hi, hj, _⟩ | ⟨_, _, _, _, _, _, hi, hj, _⟩ | ⟨⟨_, hi⟩, hj⟩ |
       ⟨_, _, _, _, _, hi, hj, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, hi, hj, _⟩ |
@@ -77,6 +79,8 @@ theorem xGr_noSw : ∀ i j, ¬ Sw xGr i j := by
   · rcases xGr_cases i _ hp.1 with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · refine noThrough (fun k e hk => ?_) _ _ hth
+    rcases xGr_cases k e hk with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> rfl
 
 /-- Happens-before of the grant run goes forward. -/
 theorem xGr_hb : ∀ a b, Hb xGr a b → a < b := ofList_hb_lt xGr_noSw

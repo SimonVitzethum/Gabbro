@@ -1,19 +1,16 @@
 module
 public import Core.Trusted.Proofs.AB.Runtime.Cover
 public import Core.Trusted.Proofs.AB.Runtime.SeenA
-/-
-  The read axioms of B's runtime hold for the reading of a code run of A that keeps A's guarantees:
-  a read names the latest update of its word that every crash since kept (`reading_readsFrom`).
--/
+/- The read axioms of B's runtime hold for the reading of a code run of A that keeps A's guarantees:
+  a read names the latest update of its word that every crash since kept (`reading_readsFrom`). -/
 @[expose] public section
 namespace Gabbro.Core.AB
-open Gabbro.Core.Ref
-open Gabbro.Core.Axiomatic
-variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
-variable {R evs : List Ev} {dom : Ctx → Nat}
+open Gabbro.Core.Ref Gabbro.Core.Axiomatic
+variable {dR : Option (Nat × Nat)} {ua : Nat → Nat} {R evs : List Ev} {dom : Ctx → Nat}
 /-- Reads of the reading name an update of their word that does not happen after them and return its value. -/
 theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run : Run}
     (horig : AllSteps (State.empty dom' dR) run (Origin decl hw)) (hms : MemorySafe (State.empty dom' dR) run)
+    (hft : Faithful (State.empty dom' dR) run)
     (hfwd : ∀ i j, Hb (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR (ua0 := ua)) i j → i < j)
     (hres : ∀ snap : Snap, .restore snap ∉ run)
     (huw : ∀ l v, .undWrite l v ∉ run) (hcoh : hw.dmaCoherent = true) :
@@ -23,21 +20,23 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
   obtain ⟨c, via, ev, authBy, hr, rfl⟩ := readStep_access_inv he.symm
   have hpre := prefix_get (dR := dR) (dom' := dom') hk
   have hlen := readRun_take_length (State.empty dom' dR) run (Nat.le_of_lt hk)
-  have hrf' : (if ev.kind = .write then none else visibleUpdate ((State.empty dom' dR).after (run.take j)).durRegion (readRun (State.empty dom' dR) [] (run.take j)) ev.loc) = some i := hrf
+  have hrf' : (if ev.kind = .write then none else visibleUpdate ((State.empty dom' dR).after (run.take j)).durRegion
+      (readRun (State.empty dom' dR) [] (run.take j)) ev.loc ev.part) = some i := hrf
   split at hrf'
   · cases hrf'
   · next hkw =>
     rw [visibleUpdate_eq] at hrf'
     obtain ⟨hil, hP, _⟩ := lastWhere_some hrf'
-    rw [Bool.and_eq_true] at hP
-    have hword := (vis_run dom' run hms hres huw j (Nat.le_of_lt hk)).1.word ev.loc
+    rw [Bool.and_eq_true, Bool.and_eq_true] at hP
+    have hword := ((vis_run dom' run hms hft hres huw j (Nat.le_of_lt hk)).1.parts ev.loc ev.part).1
     rw [visibleUpdate_eq, hrf'] at hword
-    obtain ⟨hE, _⟩ := hP
+    obtain ⟨⟨hE, _⟩, hmt⟩ := hP
     rw [empty_after_durRegion _ _ _
       (fun snap h => hres snap (List.mem_of_mem_take h))] at hE
     unfold effIn at hE
     rw [Bool.and_eq_true, Bool.not_eq_true'] at hE
-    have hval : ev.kind = .read → ev.value = valueIn ev.loc (readRun (State.empty dom' dR) [] (run.take j)) (some i) := by
+    have hval : ev.kind = .read → ev.value =
+        ev.part.keep (valueIn ev.loc (readRun (State.empty dom' dR) [] (run.take j)) (some i)) := by
       intro hrd
       have ho := allSteps_at horig hk
       rw [hr] at ho
@@ -62,7 +61,8 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
           simp only [updatesIn, hev] at hup2
           have hU : (e'.kind.writes && decide (e'.loc = ev.loc)) = true := hup2
           rw [Bool.and_eq_true, decide_eq_true_eq] at hU
-          refine ⟨h', e', a', d', hx, hU.1, hU.2, hij, hnot, fun hrd => ?_⟩
+          rw [hev] at hmt
+          refine ⟨h', e', a', d', hx, hU.1, hU.2, hmt, hij, hnot, fun hrd => ?_⟩
           rw [hval hrd]
           simp only [valueIn, hev]
         | fault l' v =>
@@ -119,7 +119,7 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
                 fun content' hev' => (hno a' h1 h2 c'' s'' g'' o'' l'' k'' p'' d'' y'' q'').2
                   content' ((hpre a' (by omega)).symm.trans hev')⟩
             · rw [hval hrd]
-              simp only [valueIn, hev]
+              simp only [valueIn, hev, Bytes.keep_zero]
             · exact Or.inr ⟨d', y', q', cv', (hpre a (by omega)).trans hea⟩
             · intro a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2
               exact ⟨fun hev' => (hno a' h1 h2 c'' s'' g'' o'' l'' k'' p'' d'' y'' q'').1
@@ -127,7 +127,7 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
                 fun content' hev' => (hno a' h1 h2 c'' s'' g'' o'' l'' k'' p'' d'' y'' q'').2
                   content' ((hpre a' (by omega)).symm.trans hev')⟩
             · rw [hval hrd]
-              simp only [valueIn, hev]
+              simp only [valueIn, hev, Bytes.keep_zero]
         | undWrite l' v =>
           obtain ⟨hk, hread⟩ := reading_at hev
           have hmem : (run.take j)[i]'hk ∈ run := List.mem_of_mem_take (List.getElem_mem hk)
@@ -147,7 +147,7 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
           simp only [updatesIn, hev, setsIn, faultsIn, undWritesIn, Bool.or_false] at h1
           refine Or.inr (Or.inl ⟨zeroes_of_in hpre hil (fun c base size gen o lb k p du ly shp content hcon => by rw [hev] at hcon; cases hcon) (fun d hcon => by rw [hev] at hcon; cases hcon) (by exact h1) hk2, hij, hnot, fun hrd => ?_⟩)
           rw [hval hrd]
-          simp only [valueIn, hev]
+          simp only [valueIn, hev, Bytes.keep_zero]
     · cases hev : (readRun (State.empty dom' dR) [] (run.take j))[i]? with
       | none =>
         unfold drainedAt at hdrain
@@ -401,6 +401,7 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
               · intro hrd
                 rw [hval hrd]
                 simp only [valueIn, hev]
+                refine congrArg ev.part.keep ?_
                 show ((lastWhere i (fun k => match (readRun (State.empty dom' dR) [] (run.take j))[k]? with
                     | some (.devWrite h ee) => ee.kind.writes && decide (ee.loc = ev.loc) &&
                         ((List.range i).all fun k' =>

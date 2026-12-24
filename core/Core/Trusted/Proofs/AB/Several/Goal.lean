@@ -37,6 +37,29 @@ def Execution.Alone (x : Execution) (outside : Ctx → Bool) : Prop :=
   ∀ i e, x.event i = some e →
     (∃ cell w, e = .noise cell w) ∨ (e.ofHw = false ∧ ¬ e.Befalls ∧ (outside e.ctx = true → e.Lends))
 
+/-- What an instruction of such a program does is plain. -/
+theorem Emits.plain {dur : Instr → Nat} {c n : Nat} {t t' : TCtl} {ins : Instr} {e : Ev} (hz : hw.zeroesFresh = true)
+    (hi : ins.Threaded) (h : Emits x hw dur c n t ins e t') :
+    e.Shared ∧ ∀ h ev a d, e = .access h ev a d → ev.order = .na := by
+  cases h with
+  | load =>
+    obtain ⟨rfl, rfl⟩ := hi
+    exact ⟨⟨.inl rfl, nofun, rfl, rfl, rfl⟩, fun _ _ _ _ h => by cases h; rfl⟩
+  | store _ _ _ _ _ _ _ _ _ _ h6 h7 =>
+    obtain ⟨rfl, rfl, rfl⟩ := hi
+    cases h6
+    cases (if_pos (rfl : (1 : Width).bytes _ = {})).mp h7
+    exact ⟨⟨.inl rfl, nofun, rfl, rfl, rfl⟩, fun _ _ _ _ h => by cases h; rfl⟩
+  | grant _ _ _ _ h6 =>
+    cases hi
+    exact ⟨h6, nofun⟩
+  | allocFresh _ _ _ _ _ _ _ _ _ _ _ h6 => rw [hz] at h6; cases h6
+  | allocSFresh _ _ _ _ _ _ _ _ _ _ _ _ h6 => rw [hz] at h6; cases h6
+  | allocPFresh _ _ _ _ _ _ _ _ _ h6 => rw [hz] at h6; cases h6
+  | spawn | spawnFail | join | lock | lockWait | unlock | alloc | allocS | allocP | allocFail | allocSFail |
+    allocPFail | free | share => exact ⟨trivial, fun _ _ _ _ h => nomatch h⟩
+  | _ => exact hi.elim
+
 /-- What the contexts of such a program do is plain. -/
 theorem ThreadSteps.plain {c : Ctx} {s : ThreadStage} {evs : List (Nat × Ev)} (hz : hw.zeroesFresh = true)
     (hc : ∀ pc ins, code.instr pc = some ins → ins.Threaded) (h : ThreadSteps x code hw c s evs) :
@@ -53,21 +76,7 @@ theorem ThreadSteps.plain {c : Ctx} {s : ThreadStage} {evs : List (Nat × Ev)} (
       | tick | touch | spec | stop | overTick | overTouch => exact ⟨trivial, nofun⟩
       | emit t t' ins _ dm _ h4 h5 =>
         have hi := hc _ _ h4
-        cases h5 with
-        | load => exact ⟨⟨.inl hi, nofun, rfl⟩, fun _ _ _ _ h => by cases h; exact hi⟩
-        | store _ _ _ _ _ _ _ _ h6 =>
-          obtain ⟨rfl, rfl⟩ := hi
-          cases h6
-          exact ⟨⟨.inl rfl, nofun, rfl⟩, fun _ _ _ _ h => by cases h; rfl⟩
-        | grant _ _ _ _ h6 =>
-          cases hi
-          exact ⟨h6, nofun⟩
-        | allocFresh _ _ _ _ _ _ _ _ _ _ _ h6 => rw [hz] at h6; cases h6
-        | allocSFresh _ _ _ _ _ _ _ _ _ _ _ _ h6 => rw [hz] at h6; cases h6
-        | allocPFresh _ _ _ _ _ _ _ _ _ h6 => rw [hz] at h6; cases h6
-        | spawn | spawnFail | join | lock | lockWait | unlock | alloc | allocS | allocP | allocFail | allocSFail |
-          allocPFail | free | share => exact ⟨trivial, nofun⟩
-        | _ => exact hi.elim
+        exact h5.plain hz hi
     · exact ih (fun q hq => h2 q (List.mem_cons_of_mem _ hq)) p hp
 
 /-- Where there is an outside party, a revoke flushes the translations it kept (row 21), and pages are not empty.
@@ -100,13 +109,13 @@ theorem ExecutionOfFrom.several
       · cases h1
       · exact h.2.2 h2
     obtain ⟨evs, h4, -, h5⟩ := ht e.ctx
-    rcases h5 h2 (i, e) (h4.1 i e he (.inl ⟨rfl, h1⟩)) with ⟨_, h⟩ | ⟨h, ev, h6, h7, h8, -, -, h9, -, h10⟩ |
-      ⟨_, _, h, -⟩ | h | h | ⟨_, _, _, _, _, _, h6, -, h7⟩ | ⟨_, _, _, _, _, _, _, h, -⟩ |
+    rcases h5 h2 (i, e) (h4.1 i e he (.inl ⟨rfl, h1⟩)) with ⟨_, h⟩ | ⟨h, ev, h6, h7, h8, -, p1, p2, -, h9, -, h10⟩ |
+      ⟨_, _, h, -⟩ | h | h | ⟨_, _, _, _, _, _, _, hkd, h6, -, h7⟩ | ⟨_, _, _, _, _, _, _, _, _, h, -⟩ |
       ⟨d, h, shp, h6, h7, h8, h9, -, h10⟩ | ⟨d, h, shp, h6, h7, h8, h9, -, h10⟩ | ⟨_, _, _, h, -⟩ | ⟨_, _, h⟩ | ⟨_, h⟩
     · replace h : e = _ := h; rw [h] at h3; exact h3.elim
     · replace h6 : e = _ := h6
       subst h6
-      refine .inl ⟨h, ev, rfl, h7, h8, h9, fun h => ?_⟩
+      refine .inl ⟨h, ev, rfl, h7, h8, p1, p2, h9, fun h => ?_⟩
       obtain ⟨g1, g2, -, n, c', m, o, lb, k, pu, du, ly, shp, g3, g4, g5, -⟩ := h10 h
       refine ⟨g1, g2, n, c', m, o, lb, k, pu, du, ly, shp, g3.resolve_right ?_, g4, g5⟩
       rintro ⟨_, g6⟩
@@ -119,7 +128,7 @@ theorem ExecutionOfFrom.several
     · replace h : e = _ := h; rw [h] at h3; exact h3.elim
     · replace h : e = _ := h; rw [h] at h3; exact h3.elim
     · obtain ⟨g1, g2, g3, g4, g5, g6, -, g7⟩ := h7
-      exact .inr (.inl ⟨_, _, _, _, _, _, _, h6, g1, g2, g3, g4, g5, g6, g7⟩)
+      exact .inr (.inl ⟨_, _, _, _, _, _, _, _, h6, hkd, g1, g2, g3, g4, g5, g6, g7⟩)
     · replace h : e = _ := h; rw [h] at h3; exact h3.elim
     · exact .inr (.inr (.inl ⟨_, d, h, shp, .inl h6, h7, h8, h9, h10⟩))
     · exact .inr (.inr (.inl ⟨_, d, h, shp, .inr h6, h7, h8, h9, h10⟩))
@@ -180,8 +189,10 @@ theorem raceFree_of_A (h : ExecutionOfFrom code hw decl.outside decl.device decl
     rcases (S.plain _ _ h1).1 with h3 | h3
     · exact h3
     · rw [h3] at h2; cases h2
-  refine ⟨fun i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hne hl hk ha => ?_, ?_, ?_, ?_, ?_⟩
-  · rcases Nat.lt_trichotomy i j with h3 | rfl | h3
+  refine ⟨fun i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hne hl hk _ ha => ?_, ?_, ?_, ?_, ?_⟩
+  · replace ha : e1.order.atomic = false ∨ e2.order.atomic = false := ha.imp_right fun h => h.resolve_right fun h =>
+      h.1 ((S.plain _ _ hi).2.2.2.1.trans (S.plain _ _ hj).2.2.2.1.symm)
+    rcases Nat.lt_trichotomy i j with h3 | rfl | h3
     · exact .inl (hO i j _ _ e2.loc h3 (S.wf.lt_size hj) hi hj hl rfl (ha.imp (sharp hi) (sharp hj))
         (hk.imp (fun h => ⟨_, h, hl, rfl⟩) fun h => ⟨_, h, rfl, rfl⟩))
     · cases hi.symm.trans hj

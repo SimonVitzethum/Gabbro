@@ -71,7 +71,7 @@ theorem freshFree_append_idle {dom : Ctx → Domain} {dur : Option (Nat × Nat)}
   constructor
   · constructor
     · intro hold
-      refine Or.inl ⟨ih1.mp (hff ▸ hold), hcrash.1, hcrash.2, fun _ => hupd, hfresh, ?_⟩
+      refine Or.inl ⟨ih1.mp (hff ▸ hold), hcrash.1, hcrash.2, fun _ _ => hupd, hfresh, ?_⟩
       intro l' hd hl'
       exact (hdrain l' hd hl').elim
     · rintro (⟨holdF, -, -, -, -, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose', d',
@@ -95,7 +95,7 @@ theorem freshFree_append_idle {dom : Ctx → Domain} {dur : Option (Nat × Nat)}
 /-- Fresh content and pending device writes agree on A and on the reading, by induction on the
     run from the empty start. -/
 theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB : Ctx → Nat} (run : Run)
-    (hs : MemorySafe (State.empty dom dur) run)
+    (hs : MemorySafe (State.empty dom dur) run) (hf : Faithful (State.empty dom dur) run)
     (hres : ∀ snap : Snap, .restore snap ∉ run) (l : Loc) :
     (l ∈ ((State.empty dom dur).after run).freshFree ↔
       (Execution.ofList (readRun (State.empty dom dur) [] run) domB dur (ua0 := ua)).FreshIn
@@ -124,7 +124,8 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
     obtain ⟨hsrun, hmsr⟩ := memorySafe_snoc hs
     have hresrun : ∀ snap : Snap, .restore snap ∉ run :=
       fun snap hmem => hres snap (List.mem_append.mpr (Or.inl hmem))
-    obtain ⟨ih1, ih2⟩ := ih hsrun hresrun
+    have hfrun : Faithful (State.empty dom dur) run := allSteps_left hf
+    obtain ⟨ih1, ih2⟩ := ih hsrun hfrun hresrun
     have hstate : (State.empty dom dur).after (run ++ [r]) =
         Step.apply ((State.empty dom dur).after run) r := by
       show List.foldl Step.apply (State.empty dom dur) (run ++ [r]) =
@@ -136,7 +137,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
           [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r] :=
       readRun_snoc _ _ _ _
     have hvis : VisInv ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) := by
-      have h := (vis_run dom run hsrun hresrun
+      have h := (vis_run dom run hsrun hfrun hresrun
         (not_mem_undWrite_of_memorySafe hsrun) run.length le_rfl).1
       simpa only [List.take_of_length_le le_rfl] using h
     have hseg : ∀ entry, entry ∈ ((State.empty dom dur).after run).devPending →
@@ -151,11 +152,11 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
               some (.drainDevTo h' e' v) ∨ ¬(h' = toHandle entry.2.1 ∧ e' = entry.2.2) ∨
               identAlive (fun j => (readRun (State.empty dom dur) [] run)[j]?)
                 entry.2.2.loc (toHandle entry.2.1) entry.2.2 w (k + 1) = true := by
-      have h := (vis_run dom run hsrun hresrun
+      have h := (vis_run dom run hsrun hfrun hresrun
         (not_mem_undWrite_of_memorySafe hsrun) run.length le_rfl).2.2
       simpa only [List.take_of_length_le le_rfl] using h
     have hcov : CovInv (readRun (State.empty dom dur) [] run) := by
-      have h := (vis_run dom run hsrun hresrun
+      have h := (vis_run dom run hsrun hfrun hresrun
         (not_mem_undWrite_of_memorySafe hsrun) run.length le_rfl).2.1
       simpa only [List.take_of_length_le le_rfl] using h
     have hdurS : ((State.empty dom dur).after run).durRegion = dur := by

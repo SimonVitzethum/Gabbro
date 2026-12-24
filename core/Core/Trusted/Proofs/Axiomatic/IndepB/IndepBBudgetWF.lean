@@ -6,6 +6,7 @@ public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBWF
 import Init.Omega
 import Mathlib.Tactic.IntervalCases
 public import Core.Trusted.Proofs.Axiomatic.Extra.Defs
+public import Core.Trusted.Proofs.Memory.Order.Forward
 
 /-
   Independence of guarantee 21 of machine B (`NonVacuous.GuaranteeList`): budgets.
@@ -46,51 +47,9 @@ theorem xBudget_mem_of {l : Nat} {e : Ev} (h : xBudget.event l = some e) : e ∈
   List.mem_of_getElem? h
 
 /-- The budget run has no synchronisation. -/
-theorem xBudget_noSw : ∀ i j, ¬ Sw xBudget i j := by
-  intro i j h
-  rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, _, hi, hj⟩ |
-    ⟨c, c', _shp, hi, hj⟩ |
-    ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, hi, _, _, _⟩
-  · have hc := xBudget_cases i _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
-  · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
-      ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
-    all_goals (try rcases hi with hi | hi) <;> have hc := xBudget_cases _ _ hi <;> rcases hc with ⟨_, heq⟩ <;> cases heq
-  · have hc := xBudget_cases i _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
-  · have hc := xBudget_cases i _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
-  · have hc := xBudget_cases _ _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
-  · have hc := xBudget_cases _ _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
-  · have hc := xBudget_cases _ _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
-  · have hc := xBudget_cases _ _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
-  · have hc := xBudget_cases _ _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
-  · have hc := xBudget_cases _ _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
-  · have hc := xBudget_cases i _ hp.1
-    rcases hc with ⟨_, heq⟩
-    cases heq
-  · have hc := xBudget_cases i _ hi
-    rcases hc with ⟨_, heq⟩ <;> cases heq
-  · have hc := xBudget_cases i _ hi
-    rcases hc with ⟨_, heq⟩ <;> cases heq
+theorem xBudget_noSw : ∀ i j, ¬ Sw xBudget i j :=
+  noSw_of_lone fun k e hk => by
+    rcases xBudget_cases k e hk with ⟨_, rfl⟩ <;> rfl
 
 /-- Happens-before of the budget run goes forward. -/
 theorem xBudget_hb : ∀ a b, Hb xBudget a b → a < b := ofList_hb_lt xBudget_noSw

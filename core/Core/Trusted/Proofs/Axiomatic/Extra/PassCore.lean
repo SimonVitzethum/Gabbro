@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Proofs.Axiomatic.Extra.Assemble
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursShare
 public import Core.Trusted.Proofs.Axiomatic.Extra.CrashChecks
+public import Core.Trusted.Proofs.Memory.Order.Forward
 import Init.Omega
 import Mathlib.Tactic.IntervalCases
 
@@ -57,7 +58,7 @@ theorem xShB_noSw : ∀ i j, ¬ Sw xShB i j := by
     ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, c, _, _, _, _, _, hi, hj, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩ |
-    ⟨_, _, _, _, _, _, hi, _, _, _⟩
+    ⟨_, _, _, _, _, _, hi, _, _, _⟩ | hth
   · have hc := xShB_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases h with ⟨hlt, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
@@ -93,6 +94,8 @@ theorem xShB_noSw : ∀ i j, ¬ Sw xShB i j := by
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · have hc := xShB_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · refine noThrough (fun k e hk => ?_) _ _ hth
+    rcases xShB_cases k e hk with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> rfl
 
 /-- Happens-before of the unheld share run goes forward. -/
 theorem xShB_hb : ∀ a b, Hb xShB a b → a < b := ofList_hb_lt xShB_noSw

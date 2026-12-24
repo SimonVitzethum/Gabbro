@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.Memory.Order.Forward
 public import Core.Trusted.Proofs.Goal.DmaSatisfiable
 
 @[expose] public section
@@ -130,7 +131,7 @@ theorem dmaLiveNoFreeEx_hb {a b : Nat} (h : Hb dmaLiveNoFreeEx a b) :
       ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
       ⟨_, _, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
       ⟨_, _, _, hp, hj⟩ | ⟨hh, ee, vv, _, hdrainEq, _⟩ |
-      ⟨_, _, _, _, _, _, _, hj, _, _⟩
+      ⟨_, _, _, _, _, _, _, hj, _, _⟩ | hth
     · rcases dmaLiveNoFreeEx_cases hi with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
         rcases dmaLiveNoFreeEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
         cases hi <;> cases hj <;> omega
@@ -164,6 +165,8 @@ theorem dmaLiveNoFreeEx_hb {a b : Nat} (h : Hb dmaLiveNoFreeEx a b) :
         cases hp.1 <;> cases hj <;> omega
     · rcases dmaLiveNoFreeEx_cases hdrainEq with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> cases hdrainEq
     · rcases dmaLiveNoFreeEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> cases hj
+    · refine (noThrough (fun k e hk => ?_) _ _ hth).elim
+      rcases dmaLiveNoFreeEx_cases hk with ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩ <;> rfl
   | trans _ _ ih1 ih2 =>
     rcases ih1 with ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ <;>
       rcases ih2 with ⟨h3, h4⟩ | ⟨h3, h4⟩ | ⟨h3, h4⟩ <;> omega
@@ -335,7 +338,7 @@ theorem dmaDrainReLossEx_hb {a b : Nat} (h : Hb dmaDrainReLossEx a b) :
       ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
       ⟨_, _, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
       ⟨_, _, _, hp, hj⟩ | ⟨hh, ee, vv, _, hdrainEq, _⟩ |
-      ⟨_, _, _, _, _, _, _, hj, _, _⟩
+      ⟨_, _, _, _, _, _, _, hj, _, _⟩ | hth
     · rcases dmaDrainReLossEx_cases hi with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ |
         ⟨rfl, -⟩ <;>
         rcases dmaDrainReLossEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ |
@@ -389,6 +392,9 @@ theorem dmaDrainReLossEx_hb {a b : Nat} (h : Hb dmaDrainReLossEx a b) :
         cases hp.1 <;> cases hj <;> omega
     · rcases dmaDrainReLossEx_cases hdrainEq with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> cases hdrainEq
     · rcases dmaDrainReLossEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> cases hj
+    · refine (noThrough (fun k e hk => ?_) _ _ hth).elim
+      rcases dmaDrainReLossEx_cases hk with ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩ |
+        ⟨-, rfl⟩ <;> rfl
   | trans _ _ ih1 ih2 =>
     rcases ih1 with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;>
       rcases ih2 with ⟨h3, h4⟩ | ⟨h3, h4⟩ <;> omega

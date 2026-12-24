@@ -94,8 +94,9 @@ theorem ExecutionOfFrom.outside_plain (ho : decl.outside c = true) {k : Nat} {e 
   obtain ⟨evs, h1, -, h2⟩ := h c
   have h3 := h2 ho _ (h1.1 k e he (Or.inl ⟨hc, hh⟩))
   dsimp only at h3
-  rcases h3 with ⟨_, rfl⟩ | ⟨_, _, rfl, -⟩ | ⟨_, _, rfl, -⟩ | rfl | rfl | ⟨_, _, _, _, _, _, rfl, -⟩ |
-    ⟨_, _, _, _, _, _, _, rfl, hz, -⟩ | ⟨_, _, _, rfl, -⟩ | ⟨_, _, _, rfl, -⟩ | ⟨_, _, _, rfl, -⟩ | ⟨_, _, rfl⟩ | ⟨_,
+  rcases h3 with ⟨_, rfl⟩ | ⟨_, _, rfl, -⟩ | ⟨_, _, rfl, -⟩ | rfl | rfl | ⟨_, _, _, _, _, _, _, -, rfl, -⟩ |
+    ⟨_, _, _, _, _, _, _, _, -, rfl, hz, -⟩ | ⟨_, _, _, rfl, -⟩ | ⟨_, _, _, rfl, -⟩ | ⟨_, _, _, rfl, -⟩ | ⟨_, _, rfl⟩ |
+        ⟨_,
         rfl⟩
   case inr.inr.inr.inr.inr.inr.inl =>
     exact ⟨rfl, nofun, fun h => nomatch hz.symm.trans h⟩

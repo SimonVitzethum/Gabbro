@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Proofs.Axiomatic.NoRf
 public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepACommon
 public import Core.Trusted.Proofs.Axiomatic.Extra.Defs
+public import Core.Trusted.Proofs.Memory.Order.Forward
 
 /-
   No-leak and confinement are independent. Ending a context while it holds a handle breaks
@@ -69,37 +70,8 @@ theorem runNoLeak_allocAt : ∀ a base size gen owner label kind purpose,
   · cases heq
 
 /-- Synchronisation of the run goes forward. -/
-theorem runNoLeak_sw : ∀ i j, Sw runNoLeak i j → i < j := by
-  intro i j h
-  rcases h with h | h | h | h | h | h | h | h | h | h | h | h
-  · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw, hr1, ha1, hrf⟩ := h
-    rcases runNoLeak_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-  · obtain ⟨hlt, _⟩ := h
-    exact hlt
-  · obtain ⟨c, c', d, e, _, hi, hj, _⟩ := h
-    rcases runNoLeak_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-  · obtain ⟨c, c', _shp, hi, hj, _⟩ := h
-    rcases runNoLeak_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
-    · cases heq
-    · cases heq
-      rcases runNoLeak_event j _ hj with ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩
-      · cases heq2
-      · cases heq2
-  · exact h.1
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _⟩ := h
-    exact hij
-  · obtain ⟨_, _, _, _, _, _, _, _, _, hij, _⟩ := h
-    exact hij
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
-    exact hij
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
-    exact hij
-  · obtain ⟨_, _, _, hp, -⟩ := h
-    rcases runNoLeak_event i _ hp.1 with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-  · obtain ⟨_, _, _, _, _, hpdr⟩ := h
-    exact hpdr.2.2.2.1
-  · obtain ⟨_, _, _, _, _, _, _, _, hij, _⟩ := h
-    exact hij
+theorem runNoLeak_sw : ∀ i j, Sw runNoLeak i j → i < j :=
+  sw_forward _ _ _ _ _
 theorem runNoLeak_wf : runNoLeak.WellFormed := by
   have w := ofList_wf
     [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none) 0,

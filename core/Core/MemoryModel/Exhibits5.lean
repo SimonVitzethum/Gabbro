@@ -91,11 +91,19 @@ theorem wrcEx_atom : ∀ (w u w' : Nat), Rf wrcEx w u → IsRmw wrcEx u →
         ⟨h1c, h2⟩ <;>
         cases h1c <;> cases h2 <;> cases hkind
 
+theorem wrcEx_wholeNormal : ∀ i h e a d, wrcEx.event i = some (.access h e a d) →
+    e.part = {} ∧ ¬ DeviceAt wrcEx.event i h := by
+  intro i h e a d hev
+  refine ⟨?_, ?_⟩
+  · rcases wrcEx_event_cases hev with ⟨-, h2⟩ | ⟨-, h2⟩ | ⟨-, h2⟩ | ⟨-, h2⟩ | ⟨-, h2⟩ <;> cases h2 <;> rfl
+  · rintro ⟨_, _, _, _, _, _, _, _, _, -, h | ⟨_, h⟩⟩ <;>
+      rcases wrcEx_event_cases h with ⟨-, h2⟩ | ⟨-, h2⟩ | ⟨-, h2⟩ | ⟨-, h2⟩ | ⟨-, h2⟩ <;> cases h2
+
 /-- The WRC execution at relaxed orders satisfies the RC11-shaped consistency of machine B at
     the empty write order. -/
 theorem wrcEx_consistent : Rc11ConsistentB wrcEx (fun _ _ => False) :=
   ⟨wrcEx_wellFormed, wrcEx_readsFromReal, wrcEx_sourcesWrite, wrcEx_coWellFormed,
-    wrcEx_coherent, wrcEx_atom, wrcEx_psc_acyclic, wrcEx_noLoadBuffering⟩
+    wrcEx_coherent, wrcEx_atom, wrcEx_psc_acyclic, wrcEx_noLoadBuffering, wrcEx_wholeNormal⟩
 
 /-- But the WRC execution is not TSO-consistent: reads-from (0→1, 2→3), program order (1→2,
     3→4, neither write-to-read) and the initial reads-before edge (4→0) close a TSO cycle. -/

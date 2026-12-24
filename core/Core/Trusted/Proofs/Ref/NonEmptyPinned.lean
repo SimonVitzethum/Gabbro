@@ -5,6 +5,7 @@ public import Core.Trusted.Proofs.Ref.RaceSteps
 public import Core.Trusted.Proofs.Ref.Owed
 public import Core.Trusted.Proofs.Properties
 public import Core.Trusted.Proofs.RunGuarantees
+public import Core.Trusted.Proofs.Memory.Bytes
 import Mathlib.Tactic.IntervalCases
 
 /-!
@@ -148,23 +149,30 @@ theorem boundsMetAt_pinned {s : State} {r : Step}
 
 /-- A read of the acting context that names no write and returns the current word is faithful. -/
 theorem faithfulAt_access_read {s : State} {c : Ctx} {cap : Cap} {ev : Event} {a : Option Msg} {d : Nat}
-    (hc : ev.ctx = c) (hrf : ev.rf = none) (hv : ev.value = s.word ev.loc) :
+    (hc : ev.ctx = c) (hrf : ev.rf = none) (hv : ev.value = s.word ev.loc)
+    (hk : ev.kind = .read) (hp : ev.part = {}) :
     faithfulAt s (.access c cap ev a d) := by
   simp only [faithfulAt]
-  refine ⟨hc, fun i h => ?_, fun _ _ => hv⟩
-  rw [hrf] at h
-  cases h
+  refine ⟨hc, fun i h => ?_, fun _ _ => ?_, fun h => ?_⟩
+  · rw [hrf] at h
+    cases h
+  · rw [hp, Bytes.keep_whole]
+    exact hv
+  · rw [hk] at h
+    cases h
 
 /-- A write of the acting context that names no write is faithful. -/
 theorem faithfulAt_access_write {s : State} {c : Ctx} {cap : Cap} {ev : Event} {a : Option Msg} {d : Nat}
-    (hc : ev.ctx = c) (hrf : ev.rf = none) (hk : ev.kind = .write) :
+    (hc : ev.ctx = c) (hrf : ev.rf = none) (hk : ev.kind = .write)
+    (hp : ev.part = {}) :
     faithfulAt s (.access c cap ev a d) := by
   simp only [faithfulAt]
-  refine ⟨hc, fun i h => ?_, fun _ h => ?_⟩
+  refine ⟨hc, fun i h => ?_, fun _ h => ?_, fun _ => ?_⟩
   · rw [hrf] at h
     cases h
   · rw [hk] at h
     cases h
+  · rw [hp, Bytes.set_whole, Bytes.get_whole]
 
 /-- An access that stores data of label zero lets no data flow down. -/
 theorem noDownFlowAt_access {chan : Nat → Nat} {s : State} {c : Ctx} {cap : Cap} {ev : Event} {a : Option Msg} {d : Nat}
@@ -249,8 +257,7 @@ theorem refSatisfyingRunNonTrivial :
       · intro hwrite
         rfl
       · exact Nat.le_refl 1
-      · intro vp ps sz hm
-        cases hm
+      · exact ⟨fun _ _ _ hm => (by cases hm), Bytes.ok_whole⟩
     · exact True.intro
   · exact raceFree_of_cells (Nat.le_of_ble_eq_true rfl)
   · exact allSteps_cons_of True.intro (allSteps_cons_of (by first | exact True.intro | exact noDownFlowAt_access rfl) (allSteps_singleton_of _ _ True.intro))
@@ -357,11 +364,7 @@ theorem refSatisfyingRunNonTrivial :
         cases h
   · refine allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_singleton_of _ _ ?_))
     · exact True.intro
-    · refine ⟨rfl, ?_, ?_⟩
-      · intro i hi
-        cases hi
-      · intro _ hk
-        cases hk
+    · exact faithfulAt_access_write rfl rfl rfl rfl
     · exact True.intro
 
 

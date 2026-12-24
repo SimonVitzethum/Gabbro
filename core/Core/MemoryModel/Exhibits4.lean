@@ -141,11 +141,12 @@ theorem wrcEx_sw_false {i j : Nat} (h : Sw wrcEx i j) : False := by
                   · obtain ⟨_, _, _, _, _, _, _, _, hev, -⟩ := hrv
                     rcases wrcEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
                       ⟨rfl, h2⟩ | ⟨rfl, h2⟩ <;> cases h2
-
                   · obtain ⟨_, _, _, _, hev⟩ := hrv
                     rcases wrcEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
                       ⟨rfl, h2⟩ | ⟨rfl, h2⟩ <;> cases h2
-                  · rcases hrv with ⟨_, _, _, hev, -, -⟩ | ⟨_, _, _, _, _, _, hev, -, -, -⟩ <;>
+                  · rcases hrv with ⟨_, _, _, hev, -, -⟩ | ⟨_, _, _, _, _, _, hev, -, -, -⟩ |
+                      ⟨_, _, _, _, _, _, _, _, _, _, -, -, -, -, -, -, -, ⟨_, _, _, _, _, _, _, _, _, -, hev | ⟨_,
+                          hev⟩⟩, -⟩ <;>
                       rcases wrcEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ <;> cases h2
 
 theorem wrcEx_hb_cases {i j : Nat} (h : Hb wrcEx i j) :
@@ -285,7 +286,7 @@ theorem wrcEx_readsFromReal : ReadsFromReal wrcEx := by
         cases h1 <;> cases h2
       refine Or.inl ⟨⟨0, 0, true⟩,
         { ctx := 0, kind := .write, loc := 0, order := .rlx, value := 1, rf := none,
-          width := 1, ty := 0 }, none, 0, rfl, rfl, rfl, by decide, ?_, fun _ => rfl⟩
+          width := 1, ty := 0 }, none, 0, rfl, rfl, rfl, rfl, by decide, ?_, fun _ => rfl⟩
       intro hhb
       cases wrcEx_hb_cases hhb with
       | inl hh => exact absurd hh.2 (by decide)
@@ -297,7 +298,7 @@ theorem wrcEx_readsFromReal : ReadsFromReal wrcEx := by
         cases h1 <;> cases h2
       refine Or.inl ⟨⟨1, 0, true⟩,
         { ctx := 1, kind := .write, loc := 1, order := .rlx, value := 1, rf := none,
-          width := 1, ty := 0 }, none, 0, rfl, rfl, rfl, by decide, ?_, fun _ => rfl⟩
+          width := 1, ty := 0 }, none, 0, rfl, rfl, rfl, rfl, by decide, ?_, fun _ => rfl⟩
       intro hhb
       cases wrcEx_hb_cases hhb with
       | inl hh => exact absurd hh.1 (by decide)

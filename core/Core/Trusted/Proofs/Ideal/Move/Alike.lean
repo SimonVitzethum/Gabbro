@@ -135,13 +135,14 @@ structure Edit where
   noncesSeen : List ((Loc × Nat) × Nat)
   keysUsed : List (Loc × Nat)
   keysOnce : List (Loc × Nat)
+  stays : Loc → Bool
 
 /-- The state after the edit. -/
 def Edit.on (e : Edit) (s : State) : State :=
   { s with
     word := fun l => if e.at_ l then e.value l else s.word l
     durable := fun l => if e.gone l then 0 else s.durable l
-    freshFree := s.freshFree.filter fun l => !e.at_ l
+    freshFree := s.freshFree.filter fun l => !e.at_ l || e.stays l
     bypass := e.bypass ++ s.bypass
     dirty := e.dirty ++ s.dirty.filter fun p => !e.gone p.1
     secretWrites := e.secretWrites ++ s.secretWrites.filter fun p => !e.gone p.2.1

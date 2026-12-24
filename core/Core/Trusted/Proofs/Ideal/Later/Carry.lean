@@ -71,6 +71,13 @@ theorem emits {hw : Hw} {dur : Instr → Nat} {c : Ctx} {i : Nat} (hi : i < n) {
   have val : ∀ {l rf v}, (∀ w, rf = some w → w < i) → ReadValue x l rf v → ReadValue y l rf v :=
     fun h => L.readValue fun w hw => Nat.lt_trans (h w hw) hi
   have aut : ∀ {a ai}, AuthIdx x c i t a ai → AuthIdx y c i t a ai := L.authIdx hi
+  have into : ∀ {l p b old}, x.IntoWord i l p b old → y.IntoWord i l p b old := fun {l p b old} h => by
+    unfold Execution.IntoWord at h ⊢
+    by_cases hp : p = {}
+    · rw [if_pos hp] at h ⊢
+      exact h
+    · rw [if_neg hp] at h ⊢
+      exact ⟨val h.2 h.1, h.2⟩
   have rd : ∀ {l rf v}, ReadsAt x i l rf v → ReadsAt y i l rf v := L.readsAt hi
   have dur : ∀ {P : Nat → Nat → Prop}, (∀ b n, x.durRegion = some (b, n) → P b n) →
       ∀ b n, y.durRegion = some (b, n) → P b n := fun h b n h1 => h b n (by rw [← L.durRegion]; exact h1)
@@ -83,9 +90,11 @@ theorem emits {hw : Hw} {dur : Instr → Nat} {c : Ctx} {i : Nat} (hi : i < n) {
   | free k lb h1 => exact .free k lb (cel h1)
   | load r k off order ty width rf v lb h1 h2 h3 =>
       rw [← L.wordLabel _ _ hi]; exact .load r k off order ty width rf v lb (val h2 h1) h2 (cel h3)
-  | store k off v order ty width auth ai h1 => exact .store k off v order ty width auth ai (aut h1)
-  | swap r k off v order ty width rf old lb h1 h2 h3 =>
-      rw [← L.wordLabel _ _ hi]; exact .swap r k off v order ty width rf old lb (val h2 h1) h2 (cel h3)
+  | store k off v order ty width auth ai b old h1 h2 =>
+      exact .store k off v order ty width auth ai b old (aut h1) (into h2)
+  | swap r k off v order ty width rf old lb b new h1 h2 h3 h4 h5 =>
+      rw [← L.wordLabel _ _ hi]
+      exact .swap r k off v order ty width rf old lb b new (val h2 h1) h2 (cel h3) (into h4) h5
   | fence order => exact .fence order
   | send q p label channel released auth ai h1 => exact .send q p label channel released auth ai (aut h1)
   | ask q => exact .ask q
@@ -278,7 +287,7 @@ theorem transient {code : Code} {hw : Hw} {c : Ctx} {i : Nat} (hi : i < n) {dn :
   | allocP base h1 _ ih =>
       simp only [← L.view _ hi', ← L.touchOf _ _ hi'] at ih ⊢
       exact .allocP base h1 ih
-  | @regSample _ _ _ _ _ _ _ _ _ _ _ _ _ v lb _ c' rr h1 h2 h3 _ ih =>
+  | @regSample _ _ _ _ _ _ _ _ _ _ _ _ v lb _ _ c' rr h1 h2 h3 _ ih =>
       simp only [← L.view _ hi', ← L.touchOf _ _ hi'] at ih ⊢
       refine .regSample c' rr h1 h2 ?_ ih
       obtain ⟨t0, t', evs, h4, h5, h0, h6, h7, h8⟩ := h3

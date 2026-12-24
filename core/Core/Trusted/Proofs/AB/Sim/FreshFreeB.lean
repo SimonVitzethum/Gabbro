@@ -62,18 +62,20 @@ theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat ×
       keyFlowsInto (lastKeyAt (pre ++ [e]) b pre.length) (allocKey (pre ++ [e])[pre.length]?)) = true ↔ _
     rw [hallocAt, hallocExtent, hallocKey, lastKeyAt_snoc (Nat.le_refl _)]
 
+/-- What holds at every step of a run holds at every step of its start. -/
+theorem allSteps_left {init : State} {run rest : Run} {P : State → Step → Prop} (hs : AllSteps init (run ++ rest) P) :
+    AllSteps init run P := by
+  intro k st hk
+  have hklen : k < run.length := (List.getElem?_eq_some_iff.mp hk).1
+  have h := hs k st ((List.getElem?_append_left hklen).trans hk)
+  rwa [List.take_append_of_le_length (Nat.le_of_lt hklen)] at h
+
 /-- Memory safety of an appended run restricts to the prefix and the last step. -/
 theorem memorySafe_snoc {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {run : Run} {r : Step}
     (hs : MemorySafe (State.empty dom dur) (run ++ [r])) :
     MemorySafe (State.empty dom dur) run ∧ memorySafeAt ((State.empty dom dur).after run) r := by
   constructor
-  · intro k st hk
-    have hklen : k < run.length := (List.getElem?_eq_some_iff.mp hk).1
-    have hk2 : (run ++ [r])[k]? = some st := by
-      rw [List.getElem?_append_left hklen]
-      exact hk
-    have h := hs k st hk2
-    rwa [List.take_append_of_le_length (Nat.le_of_lt hklen)] at h
+  · exact allSteps_left hs
   · have h := hs run.length r (by rw [List.getElem?_append_right (Nat.le_refl _)]; simp only [Nat.sub_self, List.getElem?_singleton, if_true])
     rwa [List.take_append_of_le_length (le_refl _), List.take_length] at h
 

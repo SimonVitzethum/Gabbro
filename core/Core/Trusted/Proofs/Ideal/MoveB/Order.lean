@@ -30,6 +30,20 @@ structure Exchanged (x y : Execution) (f : Nat → Nat) (m o : Nat) (c : Ctx) : 
 
 namespace Exchanged
 
+/-- Program order goes forward in the exchanged execution. -/
+theorem po_lt (K : Exchanged x y f m o c) (a b : Nat) (h1 : y.po a b) : a < b := by
+  have h2 := (K.toSwapped.symm.po a b).mpr h1
+  have h3 := K.wf.hbForward _ _ (.po h2)
+  have h4 := K.lt (f a) (f b) (fun ⟨h5, h6⟩ => by have := K.loose.after; omega) fun ⟨h5, h6⟩ => by
+    rw [h5, h6] at h2
+    obtain ⟨h7, h8⟩ := K.wf.poIn _ _ h2
+    obtain ⟨e, he⟩ := Option.isSome_iff_exists.mp ((K.wf.domain o).mpr h7)
+    obtain ⟨q, hq, hs, hc⟩ := K.quiet
+    have h9 := K.loose.other e he ((K.wf.poSameCtx _ _ _ _ h2 he hq).trans hc)
+    exact Bool.false_ne_true ((K.wf.poProgram _ _ _ _ h2 he hq).1.symm.trans h9)
+  rw [K.inv, K.inv] at h4
+  exact h4.mpr h3
+
 /-- Where the neighbour synchronises with the quiet event it synchronises with what the quiet event does. -/
 theorem past (K : Exchanged x y f m o c) (h : Edge x o m) {b : Nat} (hb : Edge x m b) : Edge y (f o) (f b) := by
   have hom : m = o + 1 := K.loose.after
@@ -53,7 +67,7 @@ theorem past (K : Exchanged x y f m o c) (h : Edge x o m) {b : Nat} (hb : Edge x
         ⟨k1, ⟨c1, c2, hs, e, shp, k2, k3, k4⟩ | ⟨c1, c2, hs, c3, shp, k2, k3⟩⟩ |
         ⟨hd, e, a1, d, c1, h2, shp, k1, k2, -⟩ | ⟨hd, e, c1, h2, shp, k1, k2, -⟩ |
         ⟨hd, c1, dd, a1, shp, c2, h2, s2, k1, k2, -⟩ | ⟨hd, c1, dd, shp, c2, h2, s2, k1, k2, -⟩ | ⟨hd, e, l, k1, k2⟩ |
-        ⟨hd, e, v, k1, k2, k3⟩ | ⟨c1, c2, hs, hd, shp, s2, k1, k2, -⟩
+        ⟨hd, e, v, k1, k2, k3⟩ | ⟨c1, c2, hs, hd, shp, s2, k1, k2, -⟩ | H
       · cases hq.symm.trans k2
         exact (Bool.false_ne_true ((plain_order (Bool.and_eq_true_iff.mp hs).1).2.symm.trans k5)).elim
       · rw [K.handx] at H
@@ -74,7 +88,10 @@ theorem past (K : Exchanged x y f m o c) (h : Edge x o m) {b : Nat} (hb : Edge x
       · cases hq.symm.trans k2; cases hs
       · cases hq.symm.trans k2; cases hs
       · cases hq.symm.trans k3; cases hs
-      all_goals (cases hq.symm.trans k2; cases hs)
+      iterate 7 (cases hq.symm.trans k2; cases hs)
+      · obtain ⟨-, e, h1, h2⟩ := H.loud
+        cases hq.symm.trans h1
+        exact (Bool.false_ne_true (h2.symm.trans hs)).elim
   have give : ∀ e, x.event b = some e → e.ctx = c → e.ofHw = false → Edge y (f o) (f b) := by
     intro e he h1 hw
     refine Or.inr (Or.inr (Or.inl ?_))
@@ -107,7 +124,7 @@ theorem past (K : Exchanged x y f m o c) (h : Edge x o m) {b : Nat} (hb : Edge x
         ⟨k1, ⟨c1, c2, hs, e, shp, k2, k3, k4⟩ | ⟨c1, c2, hs, c3, shp, k2, k3⟩⟩ |
         ⟨hd, e, a1, d, c1, h2, shp, k1, k2, k3, k4, k5, k6, k7, k8⟩ | ⟨hd, e, c1, h2, shp, k1, k2, -⟩ |
         ⟨hd, c1, dd, a1, shp, c2, h2, s2, k1, k2, -⟩ | ⟨hd, c1, dd, shp, c2, h2, s2, k1, k2, -⟩ | ⟨hd, e, l, k1, k2⟩ |
-        ⟨hd, e, v, k1, k2, k3⟩ | ⟨c1, c2, hs, hd, shp, s2, k1, k2, -⟩
+        ⟨hd, e, v, k1, k2, k3⟩ | ⟨c1, c2, hs, hd, shp, s2, k1, k2, -⟩ | H
     · cases hq.symm.trans k1
       exact (Bool.false_ne_true ((plain_order (Bool.and_eq_true_iff.mp hs).1).1.symm.trans k4)).elim
     · rw [K.handx] at H
@@ -144,6 +161,9 @@ theorem past (K : Exchanged x y f m o c) (h : Edge x o m) {b : Nat} (hb : Edge x
     · cases hq.symm.trans k1.1; cases hs
     · cases hq.symm.trans k1; cases hs
     · cases hq.symm.trans k1; cases hs
+    · obtain ⟨⟨e, h1, h2⟩, -⟩ := H.loud
+      cases hq.symm.trans h1
+      exact (Bool.false_ne_true (h2.symm.trans hs)).elim
 
 /-- Every event but the quiet one has the past it had. -/
 theorem hb_fwd (K : Exchanged x y f m o c) {a b : Nat} (hb : b ≠ m) (h : Hb x a b) : Hb y (f a) (f b) := by
@@ -201,7 +221,7 @@ theorem hb_bwd (K : Exchanged x y f m o c) {a b : Nat} (h : Hb y (f a) (f b)) : 
           ⟨k1, ⟨c1, c2, hs, e, shp, k2, k3, k4⟩ | ⟨c1, c2, hs, c3, shp, k2, k3⟩⟩ |
           ⟨hd, e, a1, d, c1, h2, shp, k1, k2, k3, k4, k5, k6, k7, k8⟩ | ⟨hd, e, c1, h2, shp, k1, k2, -⟩ |
           ⟨hd, c1, dd, a1, shp, c2, h2, s2, k1, k2, -⟩ | ⟨hd, c1, dd, shp, c2, h2, s2, k1, k2, -⟩ | ⟨hd, e, l, k1, k2⟩ |
-          ⟨hd, e, v, k1, k2, k3⟩ | ⟨c1, c2, hs, hd, shp, s2, k1, k2, -⟩
+          ⟨hd, e, v, k1, k2, k3⟩ | ⟨c1, c2, hs, hd, shp, s2, k1, k2, -⟩ | H
       · cases hq'.symm.trans k1
         exact (Bool.false_ne_true ((plain_order (Bool.and_eq_true_iff.mp hs').1).1.symm.trans k4)).elim
       · rw [K.handy] at H
@@ -240,6 +260,9 @@ theorem hb_bwd (K : Exchanged x y f m o c) {a b : Nat} (h : Hb y (f a) (f b)) : 
       · cases hq'.symm.trans k1.1; cases hs'
       · cases hq'.symm.trans k1; cases hs'
       · cases hq'.symm.trans k1; cases hs'
+      · obtain ⟨⟨e, h1, h2⟩, -⟩ := H.loud
+        cases hq'.symm.trans h1
+        exact (Bool.false_ne_true (h2.symm.trans hs')).elim
   have edge : ∀ {a b}, Edge y a b → Edge x (f a) (f b) := by
     intro a b h1
     rcases h1 with h1 | h1
@@ -250,7 +273,7 @@ theorem hb_bwd (K : Exchanged x y f m o c) {a b : Nat} (h : Hb y (f a) (f b)) : 
         exact (noEdge (Or.inr h1)).elim
       · by_cases h3 : a = f o ∧ b = f m
         · obtain ⟨rfl, rfl⟩ := h3
-          have h4 := h1.lt S'.handx
+          have h4 := h1.lt K.po_lt K.handy
           rw [K.at_m, K.at_o] at h4
           omega
         · exact Or.inr (S'.sw h2 h3 h1)
@@ -266,21 +289,8 @@ theorem hb_bwd (K : Exchanged x y f m o c) {a b : Nat} (h : Hb y (f a) (f b)) : 
 
 /-- Happens-before goes forward in the exchanged execution too. -/
 theorem forward (K : Exchanged x y f m o c) {a b : Nat} (h : Hb y a b) : a < b := by
-  have edge : ∀ {a b}, Edge y a b → a < b := by
-    intro a b h1
-    rcases h1 with h1 | h1
-    · have h2 := (K.toSwapped.symm.po a b).mpr h1
-      have h3 := K.wf.hbForward _ _ (.po h2)
-      have h4 := K.lt (f a) (f b) (fun ⟨h5, h6⟩ => by have := K.loose.after; omega) fun ⟨h5, h6⟩ => by
-        rw [h5, h6] at h2
-        obtain ⟨h7, h8⟩ := K.wf.poIn _ _ h2
-        obtain ⟨e, he⟩ := Option.isSome_iff_exists.mp ((K.wf.domain o).mpr h7)
-        obtain ⟨q, hq, hs, hc⟩ := K.quiet
-        have h9 := K.loose.other e he ((K.wf.poSameCtx _ _ _ _ h2 he hq).trans hc)
-        exact Bool.false_ne_true ((K.wf.poProgram _ _ _ _ h2 he hq).1.symm.trans h9)
-      rw [K.inv, K.inv] at h4
-      exact h4.mpr h3
-    · exact h1.lt K.handy
+  have edge : ∀ {a b}, Edge y a b → a < b := fun h1 =>
+    h1.elim (K.po_lt _ _) fun h1 => h1.lt K.po_lt K.handy
   have h1 := hb_edges.mp h
   induction h1 with
   | single h2 => exact edge h2

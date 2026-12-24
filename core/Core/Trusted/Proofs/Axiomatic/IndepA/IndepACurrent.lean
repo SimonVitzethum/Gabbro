@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepACommon
+public import Core.Trusted.Proofs.Memory.Order.Forward
 
 /-
   Currency is independent: an access authorised by a superseded answer breaks currency (a
@@ -22,7 +23,7 @@ def runCurrent : Execution :=
      Ev.ask 0 0,
      Ev.recv 0 ⟨0, 0, 0⟩,
      Ev.recv 0 ⟨0, 9, 0⟩,
-     Ev.access ⟨0, 0, true⟩ ⟨0, .write, 5, .na, 0, none, 1, 0, 0⟩ (some 2) 0]
+     Ev.access ⟨0, 0, true⟩ ⟨0, .write, 5, .na, 0, none, 1, 0, 0, {}, none⟩ (some 2) 0]
     (fun _ => 0)
 
 /-- Every event of the run is one of the five listed events. -/
@@ -31,13 +32,13 @@ theorem runCurrent_event : ∀ i v, runCurrent.event i = some v →
     (i = 1 ∧ v = Ev.ask 0 0) ∨
     (i = 2 ∧ v = Ev.recv 0 ⟨0, 0, 0⟩) ∨
     (i = 3 ∧ v = Ev.recv 0 ⟨0, 9, 0⟩) ∨
-    (i = 4 ∧ v = Ev.access ⟨0, 0, true⟩ ⟨0, .write, 5, .na, 0, none, 1, 0, 0⟩ (some 2) 0) := by
+    (i = 4 ∧ v = Ev.access ⟨0, 0, true⟩ ⟨0, .write, 5, .na, 0, none, 1, 0, 0, {}, none⟩ (some 2) 0) := by
   intro i v h
   have he : (([Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1)) 0,
     Ev.ask 0 0,
     Ev.recv 0 ⟨0, 0, 0⟩,
     Ev.recv 0 ⟨0, 9, 0⟩,
-    Ev.access ⟨0, 0, true⟩ ⟨0, .write, 5, .na, 0, none, 1, 0, 0⟩ (some 2) 0] : List Ev)[i]? =
+    Ev.access ⟨0, 0, true⟩ ⟨0, .write, 5, .na, 0, none, 1, 0, 0, {}, none⟩ (some 2) 0] : List Ev)[i]? =
     some v) := h
   have hlen : i < 5 := (List.getElem_of_getElem? he).1
   by_cases h0 : i = 0
@@ -68,7 +69,7 @@ theorem runCurrent_event : ∀ i v, runCurrent.event i = some v →
         · by_cases h4 : i = 4
           · subst h4
             have e4 : runCurrent.event 4 =
-                some (Ev.access ⟨0, 0, true⟩ ⟨0, .write, 5, .na, 0, none, 1, 0, 0⟩ (some 2) 0) := rfl
+                some (Ev.access ⟨0, 0, true⟩ ⟨0, .write, 5, .na, 0, none, 1, 0, 0, {}, none⟩ (some 2) 0) := rfl
             rw [e4] at h
             cases h
             exact Or.inr (Or.inr (Or.inr (Or.inr (And.intro rfl rfl))))
@@ -97,49 +98,15 @@ theorem runCurrent_allocAt : ∀ a base size gen owner label kind purpose,
   exact ⟨rfl, rfl, rfl⟩
 
 /-- Synchronisation of the run goes forward. -/
-theorem runCurrent_sw : ∀ i j, Sw runCurrent i j → i < j := by
-  intro i j h
-  rcases h with h | h | h | h | h | h | h | h | h | h | h | h
-  · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw, hr1, ha1, hrf⟩ := h
-    rcases runCurrent_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
-      ⟨rfl, heq⟩ | ⟨rfl, heq⟩
-    · cases heq
-    · cases heq
-    · cases heq
-    · cases heq
-    · cases heq
-      exact hrf.2.2
-  · obtain ⟨hlt, _⟩ := h
-    exact hlt
-  · obtain ⟨c, c', d, e, _, hi, hj, _⟩ := h
-    rcases runCurrent_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
-      ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-  · obtain ⟨c, c', _shp, hi, hj⟩ := h
-    rcases runCurrent_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
-      ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-  · exact h.1
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _⟩ := h
-    exact hij
-  · obtain ⟨_, _, _, _, _, _, _, _, _, hij, _⟩ := h
-    exact hij
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
-    exact hij
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
-    exact hij
-  · obtain ⟨hh, ee, ll, hp, hj⟩ := h
-    rcases runCurrent_event i _ hp.1 with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
-      ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-  · obtain ⟨_, _, _, _, _, hpdr⟩ := h
-    exact hpdr.2.2.2.1
-  · obtain ⟨_, _, _, _, _, _, _, _, hij, _⟩ := h
-    exact hij
+theorem runCurrent_sw : ∀ i j, Sw runCurrent i j → i < j :=
+  sw_forward _ _ _ _ _
 theorem runCurrent_wf : runCurrent.WellFormed := by
   have w := ofList_wf
     [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1)) 0,
      Ev.ask 0 0,
      Ev.recv 0 ⟨0, 0, 0⟩,
      Ev.recv 0 ⟨0, 9, 0⟩,
-     Ev.access ⟨0, 0, true⟩ ⟨0, .write, 5, .na, 0, none, 1, 0, 0⟩ (some 2) 0]
+     Ev.access ⟨0, 0, true⟩ ⟨0, .write, 5, .na, 0, none, 1, 0, 0, {}, none⟩ (some 2) 0]
     (fun _ => 0) runCurrent_sw
   exact w
 
@@ -187,7 +154,7 @@ theorem runCurrent_spatial : Spatial runCurrent := by
       · exact Or.inl ⟨0, 0, _, _, rfl⟩
       · have hb1 : (0 : Nat) ≤ 5 := by omega
         have hb2 : (5 : Nat) < 0 + 10 := by omega
-        exact ⟨hb1, hb2, by omega, by show (0 : Nat) + 10 ≤ 2 ^ 64; omega, fun _ h => by cases h⟩
+        exact ⟨hb1, hb2, by omega, by show (0 : Nat) + 10 ≤ 2 ^ 64; omega, fun _ h => (by cases h), Bytes.ok_whole⟩
 
   · intro i h e hev
     rcases runCurrent_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
@@ -274,8 +241,8 @@ theorem runCurrent_not_current : ¬ Current runCurrent := by
   intro h
   obtain ⟨hc1, _, _⟩ := h
   have hacc : runCurrent.event 4 =
-      some (Ev.access ⟨0, 0, true⟩ ⟨0, .write, 5, .na, 0, none, 1, 0, 0⟩ (some 2) 0) := rfl
-  have hcur := hc1 4 ⟨0, 0, true⟩ ⟨0, .write, 5, .na, 0, none, 1, 0, 0⟩ 2 0 hacc
+      some (Ev.access ⟨0, 0, true⟩ ⟨0, .write, 5, .na, 0, none, 1, 0, 0, {}, none⟩ (some 2) 0) := rfl
+  have hcur := hc1 4 ⟨0, 0, true⟩ ⟨0, .write, 5, .na, 0, none, 1, 0, 0, {}, none⟩ 2 0 hacc
   obtain ⟨c, m, hrecv, hba, _, hnone⟩ := hcur
   have e2eq : runCurrent.event 2 = some (Ev.recv 0 ⟨0, 0, 0⟩) := rfl
   rw [e2eq] at hrecv

@@ -69,7 +69,7 @@ theorem takeover_needs_startB {code : Code} {hw : Hw} {outside device : Ctx → 
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hper, _⟩ := hx
   obtain ⟨evs, ⟨hevOf, -, -⟩, -, hout⟩ := hper (busSide c)
   rcases hout hbus _ (hevOf i _ hev (Or.inl ⟨rfl, rfl⟩)) with
-    (⟨_, h⟩ | ⟨_, _, h, _⟩ | ⟨_, _, h, _⟩ | h | h | ⟨_, _, _, _, _, _, h, _⟩ | ⟨_, _, _, _, _, _, _, h, _⟩ |
+    (⟨_, h⟩ | ⟨_, _, h, _⟩ | ⟨_, _, h, _⟩ | h | h | ⟨_, _, _, _, _, _, _, _, h, _⟩ | ⟨_, _, _, _, _, _, _, _, _, h, _⟩ |
      ⟨_, _, _, h, _⟩ | ⟨_, _, _, h, _⟩ | ⟨_, _, _, h, _, hst, _⟩ | ⟨_, _, h⟩ | ⟨_, h⟩) <;> cases h
   exact hst
 
@@ -83,8 +83,8 @@ theorem busSide_shapeB {code : Code} {hw : Hw} {outside device : Ctx → Bool} {
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hper, _⟩ := hx
   obtain ⟨evs, ⟨hevOf, -, -⟩, -, hout⟩ := hper (busSide c)
   rcases hout hbus _ (hevOf i _ hev (Or.inl ⟨hctx, hhw⟩)) with
-    (⟨_, h⟩ | ⟨_, _, h, _⟩ | ⟨_, _, h, _⟩ | h | h | ⟨_, _, _, _, _, _, h, _, _, _, _, _, _, _, _, hlt⟩ |
-     ⟨_, _, _, _, _, _, _, h, _, hlt, _⟩ | ⟨_, _, _, h, _, _, _, _, hlt⟩ | ⟨_, _, _, h, _, _, _, _, hlt⟩ |
+    (⟨_, h⟩ | ⟨_, _, h, _⟩ | ⟨_, _, h, _⟩ | h | h | ⟨_, _, _, _, _, _, _, _, h, _, _, _, _, _, _, _, _, hlt⟩ |
+     ⟨_, _, _, _, _, _, _, _, _, h, _, hlt, _⟩ | ⟨_, _, _, h, _, _, _, _, hlt⟩ | ⟨_, _, _, h, _, _, _, _, hlt⟩ |
      ⟨_, _, _, h, _, _, _, hor⟩ | ⟨_, _, h⟩ | ⟨_, h⟩)
   case inr.inr.inr.inl => subst h; cases hhw
   case inr.inr.inr.inr.inl => subst h; cases hhw
@@ -121,7 +121,7 @@ theorem busAccess_memorySafe {decl : Decl} {hw : Hw} {conf : Ctx → Bool} {faul
     (hsize : cell.size % hw.pageWords = 0) (hfull : ∀ o, o < cell.size → cell.layout o ≠ none)
     (hlay : LayoutOk cell.size cell.layout) (hexec : cell.exec = false) (hword : cap.loc + cell.size ≤ 2 ^ 64)
     (hal : s.aliases = []) : memorySafeAt s (.access c cap ev a dur) := by
-  obtain ⟨_, _, hreach, _, hkind, _⟩ := h
+  obtain ⟨_, _, hreach, _, hkind, _, _, _, hpt, _⟩ := h
   rcases hreach hconf with ⟨hheld, hw', ⟨_, cell', hcell', hgen, _, hpage, hslot⟩ | ⟨_, sz, hsz, _⟩⟩ | ⟨_, _, sz, hsz, _⟩
   · cases hcell.symm.trans hcell'
     obtain ⟨h1, h2⟩ := hpage
@@ -135,7 +135,7 @@ theorem busAccess_memorySafe {decl : Decl} {hw : Hw} {conf : Ctx → Bool} {faul
     have hoff : ev.loc - cap.loc < cell.size := Nat.sub_lt_left_of_lt_add h1 h2
     have hs := (hslot h1 h2).resolve_left (hfull _ hoff)
     refine ⟨⟨hheld, cell, hcell, hlive, hgen⟩, Nat.lt_of_lt_of_le h2 hword, cell, hcell, h1, h2, fun hwr => hw' ?_, hs, fun _ => hexec,
-      (hlay _ _ _ hoff hs).2, fun _ _ _ hm => ?_⟩
+      (hlay _ _ _ hoff hs).2, fun _ _ _ hm => ?_, hpt ▸ Bytes.ok_whole⟩
     · rcases hkind with hk | hk
       · exact hk
       · rw [hk] at hwr

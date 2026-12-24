@@ -68,13 +68,18 @@ def drainedAt (evs : List Ev) (l : Nat) (u : Nat) : Bool :=
           ((List.range u).all fun k => !(decide (w < k) && consumesEntryAt evs h e w k))
       | _ => false
   | _ => false
-/-- The B index of the update a read of the word `l` reads from after the events read so far: the latest
-    update of `l` that still holds, skipping a creation of the durable cell that keeps its contents (under the
-    durable region `dur`); none when there is none and the word holds zero. A queued device write counts
+/-- The event is no access, or its bytes meet the bytes `p`. -/
+def meetsIn (p : Bytes) : Option Ev → Bool
+  | some (.access _ e _ _) => e.part.meets p
+  | _ => true
+/-- The B index of the update a read of the bytes `p` of the word `l` reads from after the events read so far: the
+    latest update of one of them that still holds, skipping a creation of the durable cell that keeps its contents
+    (under the durable region `dur`); none when there is none and the word holds zero. A queued device write counts
     only once drained. -/
-def visibleUpdate (dur : Option (Nat × Nat)) (evs : List Ev) (l : Nat) : Option Nat :=
+def visibleUpdate (dur : Option (Nat × Nat)) (evs : List Ev) (l : Nat) (p : Bytes := {}) : Option Nat :=
   (List.range evs.length).reverse.find? fun u =>
-    (updatesIn evs l u || drainedAt evs l u) && !keepsIn dur evs u && survivesIn evs l u
+    (updatesIn evs l u || drainedAt evs l u) && !keepsIn dur evs u && survivesIn evs l u &&
+      meetsIn p evs[u]?
 /-- The first `n` events of an execution, in order. -/
 def Execution.upTo (x : Execution) (n : Nat) : List Ev := (List.range n).filterMap x.event
 /-- The entries for the bypass after event `i`, from those before it (`L`): a write adds one for its word, an
@@ -112,7 +117,8 @@ def Execution.bypassAt (x : Execution) : Nat → List (Ctx × Nat × Nat × Bool
     transient run of A reads memory as it is): the read of an access, both words of a comparison, the nonce of
     a cryptographic operation. -/
 def Ev.RfVisible (dur : Option (Nat × Nat)) (pre : List Ev) : Ev → Prop
-  | .access _ ev _ _ => ev.kind ≠ .write → ev.rf = visibleUpdate dur pre ev.loc
+  | .access _ ev _ _ => (ev.kind ≠ .write → ev.rf = visibleUpdate dur pre ev.loc ev.part) ∧
+      (ev.kind.writes = true → ev.part ≠ {} → ev.base = visibleUpdate dur pre ev.loc)
   | .ctEq _ a b _ fa fb _ => fa = visibleUpdate dur pre a.base ∧ fb = visibleUpdate dur pre b.base
   | .crypto _ _ nonce _ _ _ nf => nf = nonce.bind fun p => visibleUpdate dur pre p.1
   | _ => True
@@ -183,7 +189,7 @@ def _root_.Gabbro.Core.Ref.TChoice.FitsB (x : Execution) (code : Code) (hw : Hw)
       code.instr t.pc = some (.alloc k size label kind purpose layout exec)) ∨
       (∃ k st size label kind purpose layout exec,
         code.instr t.pc = some (.allocS k st size label kind purpose layout exec)) ∨
-      ∃ k st pages label purpose, code.instr t.pc = some (.allocP k st pages label purpose)
+      ∃ k st pages label use, code.instr t.pc = some (.allocP k st pages label use)
   | .current _ => (∃ r k off order ty width, code.instr t.pc = some (.load r k off order ty width)) ∧
       (hw.bufferSampling = true ∨ hw.specFollowsCode = false)
   | .regSample _ _ => (∃ r k off order ty width, code.instr t.pc = some (.load r k off order ty width)) ∧
@@ -217,18 +223,20 @@ def Execution.EventsOf (x : Execution) (c : Ctx) (evs : List (Nat × Ev)) : Prop
 /-- Event `i` is a sequentially consistent access. -/
 def Execution.IsSc (x : Execution) (i : Nat) : Prop :=
   ∃ h e a d, x.event i = some (.access h e a d) ∧ e.order = .sc
-/-- `v` is the latest sequentially consistent write of the word `l` before event `j` in the order `S` that no crash lies
-after. -/
-def Execution.LatestScWrite (x : Execution) (S : Nat → Nat → Prop) (l j v : Nat) : Prop :=
-  x.IsSc v ∧ x.WritesAt v l ∧ S v j ∧ ¬ x.CrashBetween v j ∧
-    ∀ v', x.IsSc v' → x.WritesAt v' l → S v v' → S v' j → x.CrashBetween v' j
+/-- `v` is the latest sequentially consistent write of a byte `p` of the word `l` before event `j` in the order `S` that
+no crash lies after. -/
+def Execution.LatestScWrite (x : Execution) (S : Nat → Nat → Prop) (l j v : Nat) (p : Bytes := {}) : Prop :=
+  x.IsSc v ∧ x.WritesAt v l ∧ x.Meets v p ∧ S v j ∧ ¬ x.CrashBetween v j ∧
+    ∀ v', x.IsSc v' → x.WritesAt v' l → x.Meets v' p → S v v' → S v' j → x.CrashBetween v' j
 /-- Event `i` is a sequentially consistent access or a write of an outside party. -/
 def Execution.IsScOrOutside (x : Execution) (outside : Ctx → Bool) (i : Nat) : Prop :=
   x.IsSc i ∨ ∃ h e a d, x.event i = some (.access h e a d) ∧ e.kind = .write ∧ outside e.ctx = true
-/-- `v` is the last write to `l` before `j` in the order `S` among the events `P`, with no crash after it. -/
-def Execution.LatestWriteIn (x : Execution) (P : Nat → Prop) (S : Nat → Nat → Prop) (l j v : Nat) : Prop :=
-  P v ∧ x.WritesAt v l ∧ S v j ∧ ¬ x.CrashBetween v j ∧
-    ∀ v', P v' → x.WritesAt v' l → S v v' → S v' j → x.CrashBetween v' j
+/-- `v` is the last write to a byte `p` of `l` before `j` in the order `S` among the events `P`, with no crash after
+it. -/
+def Execution.LatestWriteIn (x : Execution) (P : Nat → Prop) (S : Nat → Nat → Prop) (l j v : Nat) (p : Bytes := {}) :
+    Prop :=
+  P v ∧ x.WritesAt v l ∧ x.Meets v p ∧ S v j ∧ ¬ x.CrashBetween v j ∧
+    ∀ v', P v' → x.WritesAt v' l → x.Meets v' p → S v v' → S v' j → x.CrashBetween v' j
 /-- Multi-copy atomicity: the sequentially consistent accesses and the writes of outside parties lie in one order that
 extends happens-before; a sequentially consistent read reads the last of them before it in that order, or another
     write that does not happen before that one; and a sequentially consistent read that reads no write has none of
@@ -240,15 +248,17 @@ def Execution.MultiCopyAtomic (x : Execution) (outside : Ctx → Bool) : Prop :=
     (∀ i j, x.IsScOrOutside outside i → x.IsScOrOutside outside j → i ≠ j → S i j ∨ S j i) ∧
     (∀ i j, x.IsScOrOutside outside i → x.IsScOrOutside outside j → Hb x i j → S i j) ∧
     (∀ j h e a d w v, x.event j = some (.access h e a d) → e.order = .sc → e.kind ≠ .write → e.rf = some w →
-      x.LatestWriteIn (x.IsScOrOutside outside) S e.loc j v → w = v ∨ (¬ x.IsScOrOutside outside w ∧ ¬ Hb x w v)) ∧
+      x.LatestWriteIn (x.IsScOrOutside outside) S e.loc j v e.part →
+        w = v ∨ (¬ x.IsScOrOutside outside w ∧ ¬ Hb x w v)) ∧
     ∀ j h e a d v, x.event j = some (.access h e a d) → e.order = .sc → e.kind ≠ .write → e.rf = none →
-      x.IsScOrOutside outside v → x.WritesAt v e.loc → S v j → x.CrashBetween v j
+      x.IsScOrOutside outside v → x.WritesAt v e.loc → x.Meets v e.part → S v j → x.CrashBetween v j
 /-- The runtime of the language as part of an execution: allocations are fresh in range and generation, a read returns
 an update that may still hold and sees none
     that certainly holds after it, a lock has one holder, a crash is ordered with every event, the waits for one lock
     are ordered, a lock goes to its waiters in the
     order they came, a sequentially consistent read reads the last sequentially consistent write before it or a write
-    of another order that does not happen before that one, and read-modify-writes are atomic. -/
+    of another order that does not happen before that one, read-modify-writes are atomic, and the writes of parts of one
+word lie in one line. -/
 structure Runtime (x : Execution) : Prop where
   disjoint : Disjoint x
   freshGen : ∀ a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂, a ≠ b →
@@ -258,10 +268,11 @@ structure Runtime (x : Execution) : Prop where
       False
   readsFrom : ReadsFromReal x
   coherent : ∀ j h e a d w, x.event j = some (.access h e a d) → e.rf = some w →
-    x.Survives w e.loc j ∧ ∀ u, x.Updates u e.loc → Hb x w u → Hb x u j → ¬ x.SurelySurvives u e.loc j
+    x.Survives w e.loc j ∧ ∀ u, x.Updates u e.loc → x.Meets u e.part → Hb x w u → Hb x u j →
+      ¬ x.SurelySurvives u e.loc j
   lockExclusive : LockExclusive x
   fresh : ∀ j h e a d, x.event j = some (.access h e a d) → e.kind ≠ .write → e.rf = none →
-    ∀ u, x.Updates u e.loc → Hb x u j → ¬ x.SurelySurvives u e.loc j
+    ∀ u, x.Updates u e.loc → x.Meets u e.part → Hb x u j → ¬ x.SurelySurvives u e.loc j
   crashTotal : ∀ k i, (x.event k = some .crash ∨ x.event k = some .crashWarm) → i < x.size → i ≠ k → Hb x i k ∨ Hb x k i
   waitsOrdered : ∀ i j c c' l, x.event i = some (.lockWait c l) → x.event j = some (.lockWait c' l) → i ≠ j →
     Hb x i j ∨ Hb x j i
@@ -271,14 +282,14 @@ structure Runtime (x : Execution) : Prop where
   scOrder : ∃ S : Nat → Nat → Prop, (∀ i, ¬ S i i) ∧ (∀ i j k, S i j → S j k → S i k) ∧
     (∀ i j, x.IsSc i → x.IsSc j → i ≠ j → S i j ∨ S j i) ∧ (∀ i j, x.IsSc i → x.IsSc j → Hb x i j → S i j) ∧
     (∀ j h e a d w v, x.event j = some (.access h e a d) → e.order = .sc → e.kind ≠ .write → e.rf = some w →
-      x.LatestScWrite S e.loc j v → w = v ∨ (¬ x.IsSc w ∧ ¬ Hb x w v)) ∧
+      x.LatestScWrite S e.loc j v e.part → w = v ∨ (¬ x.IsSc w ∧ ¬ Hb x w v)) ∧
     ∀ j h e a d v, x.event j = some (.access h e a d) → e.order = .sc → e.kind ≠ .write → e.rf = none →
-      x.IsSc v → x.WritesAt v e.loc → S v j → x.CrashBetween v j
-  /-- Read-modify-writes are atomic: two of one location that read from the same update, or both from the start word,
-    are one event or a crash lies between them. -/
+      x.IsSc v → x.WritesAt v e.loc → x.Meets v e.part → S v j → x.CrashBetween v j
+  /-- Read-modify-writes are atomic: two of one location that share a byte and read from the same update, or both from
+    the start word, are one event or a crash lies between them. -/
   rmwAtomic : ∀ i j h₁ e₁ a₁ d₁ h₂ e₂ a₂ d₂, x.event i = some (.access h₁ e₁ a₁ d₁) →
     x.event j = some (.access h₂ e₂ a₂ d₂) → e₁.kind = .rmw → e₂.kind = .rmw → e₁.loc = e₂.loc →
-      e₁.rf = e₂.rf → i = j ∨ x.CrashBetween i j ∨ x.CrashBetween j i
+      e₁.part.meets e₂.part = true → e₁.rf = e₂.rf → i = j ∨ x.CrashBetween i j ∨ x.CrashBetween j i
     /-- A context is joined only once it has ended in the same start: every join has an end or a forced exit of the
     joined context before it with no crash between (so
       it synchronises with the join, `Sw`). -/
@@ -292,16 +303,22 @@ structure Runtime (x : Execution) : Prop where
     /-- A context waits for a lock once per acquisition: between two of its waits lies an acquisition or a crash. -/
   waitOnce : ∀ w₁ w₂ c l, x.event w₁ = some (.lockWait c l) → x.event w₂ = some (.lockWait c l) → Hb x w₁ w₂ →
     x.CrashBetween w₁ w₂ ∨ ∃ a r, x.event a = some (.lockAcquire c l r) ∧ Hb x w₁ a ∧ Hb x a w₂
+  /-- The writes of parts of a word lie in one line. -/
+  partsInLine : x.PartsInLine
 
 /-- Faithful reads over B (machine A's `Faithful`): a read naming no source reads the start word and no
     happens-before update certainly survives to it; a read naming its source names a surviving update with
     none certainly surviving between it and the read (`Runtime.coherent`). Coherence alone excludes a
-    stale read: if a newer write happens-before the read, the read cannot name the older update. -/
+    stale read: if a newer write of a byte it reads happens-before the read, the read cannot name the older update. A
+    write of a part of a word leaves the other bytes (`Execution.PartsInLine`). -/
 def FaithfulB (x : Execution) : Prop :=
   (∀ j h e a d, x.event j = some (.access h e a d) → e.kind = .read → e.rf = none →
-    e.value = x.seedVal e.loc ∧ ∀ u, x.Updates u e.loc → Hb x u j → ¬ x.SurelySurvives u e.loc j) ∧
-  ∀ j h e a d w, x.event j = some (.access h e a d) → e.rf = some w →
-    x.Survives w e.loc j ∧ ∀ u, x.Updates u e.loc → Hb x w u → Hb x u j → ¬ x.SurelySurvives u e.loc j
+    e.value = e.part.keep (x.seedVal e.loc) ∧
+      ∀ u, x.Updates u e.loc → x.Meets u e.part → Hb x u j → ¬ x.SurelySurvives u e.loc j) ∧
+  (∀ j h e a d w, x.event j = some (.access h e a d) → e.rf = some w →
+    x.Survives w e.loc j ∧ ∀ u, x.Updates u e.loc → x.Meets u e.part → Hb x w u → Hb x u j →
+      ¬ x.SurelySurvives u e.loc j) ∧
+  x.PartsInLine
 
 /-- A forced exit silences its victim that is no outside party (`ExecutionOf`'s silence clauses verbatim):
     after the forced exit, the victim's own events until the next crash are only answers arriving, clock

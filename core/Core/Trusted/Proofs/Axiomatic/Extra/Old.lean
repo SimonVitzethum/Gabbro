@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.Memory.Order.Parts
 public import Core.Trusted.Proofs.Axiomatic.Extra.Checks
 public import Core.Trusted.Proofs.Axiomatic.Independence
 public import Core.Trusted.Proofs.Axiomatic.Extra.CrashChecks
@@ -173,7 +174,8 @@ theorem extra_xWfBad : ∀ j, j < 20 →
         rcases hev with ⟨_, _, he⟩ | ⟨_, he⟩
         · exact (hn i _ he).elim
         · exact (hn i _ he).elim), ⟨fun _ _ _ _ _ => rfl, fun _ _ _ _ _ _ => rfl⟩⟩)
-    ⟨fun j _ _ _ _ hj _ _ => (hn j _ hj).elim, fun j _ _ _ _ _ hj _ => (hn j _ hj).elim⟩
+    ⟨fun j _ _ _ _ hj _ _ => (hn j _ hj).elim, fun j _ _ _ _ _ hj _ => (hn j _ hj).elim,
+      partsInLine_whole fun j _ _ _ _ hj => (hn j _ hj).elim⟩
     (fun j _ _ hj => (hn j _ hj).elim)
     ⟨fun i _ _ _ _ hi => (hn i _ hi).elim, fun _ _ _ _ _ _ _ h1 => (hn _ _ h1).elim,
       fun _ _ _ _ ha => (hn _ _ ha).elim, fun _ _ _ _ h1 => (hn _ _ h1).elim⟩

@@ -1,11 +1,13 @@
 module
 
+public import Core.Trusted.Proofs.Memory.Bytes
 public import Core.Trusted.Proofs.Axiomatic.Extra.Cell
 public import Core.Trusted.Proofs.Axiomatic.Extra.Lock
 public import Core.Trusted.Proofs.Axiomatic.Extra.CrashChecks
 import Init.Omega
 import Mathlib.Tactic.IntervalCases
 public import Core.Trusted.Proofs.Axiomatic.Extra.New.PreemptSilent
+public import Core.Trusted.Proofs.Memory.Order.Forward
 
 /-
   The last two legs of B beyond the nineteen guarantees, each broken by a run that keeps every other leg:
@@ -21,7 +23,7 @@ namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
 
 /-- The read of context `1` in the erase run. -/
-def eR1 : Event := ⟨1, .write, 0, .na, 0, none, 1, 0, 0⟩
+def eR1 : Event := ⟨1, .write, 0, .na, 0, none, 1, 0, 0, {}, none⟩
 
 /-- The erase run. -/
 def evsEr : List Ev :=
@@ -43,26 +45,8 @@ theorem xEr_cases : ∀ i (e : Ev), xEr.event i = some e →
   · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, (Option.some.inj h').symm⟩)))
   · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, (Option.some.inj h').symm⟩)))
 
-theorem xEr_sw : ∀ i j, Sw xEr i j → i < j := by
-  intro i j hs
-  rcases hs with ⟨_, _, _, _, _, _, _, _, hi, _, hw, hrf⟩ | ⟨hlt, _⟩ | ⟨_, _, _, _, hlt, _, _, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨hlt, _⟩ |
-    ⟨_, _, _, _, _, _, _, _, _, _, _, hlt, _⟩ | ⟨_, _, _, _, _, _, _, _, _, hlt, _⟩ |
-    ⟨_, _, _, _, _, _, _, _, _, _, _, _, hlt, _, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, hlt, _, _, _⟩ |
-      ⟨_, _, _, hp, -⟩ | ⟨_, _, _, _, _, hpdr⟩ | ⟨_, _, _, _, _, _, _, _, hlt, _⟩
-  · rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    exact hrf.2.2.2.2
-  · exact hlt
-  · exact hlt
-  · rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · exact hlt
-  · exact hlt
-  · exact hlt
-  · exact hlt
-  · exact hlt
-
-  · exact hp.2.2.2.1
-  · exact hpdr.2.2.2.1
-  · exact hlt
+theorem xEr_sw : ∀ i j, Sw xEr i j → i < j :=
+  sw_forward _ _ _ _ _
 
 theorem xEr_hb : ∀ a b, Hb xEr a b → a < b := fun _ _ h => hb_forward_of (ofList_po_forward _ _) xEr_sw h
 
@@ -120,7 +104,7 @@ theorem xEr_noHb2 : ∀ a b, Hb xEr a b → a = 3 → False := by
       ⟨_, ⟨_, _, _, _, _, hy, _⟩ | ⟨_, _, _, _, _, hx, _⟩⟩ | ⟨_, _, _, _, _, _, _, hx, hy, _, _, _, _⟩ |
       ⟨_, _, _, _, _, hx, hy, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, _, hx, hy, _, _, _, _⟩ |
       ⟨_, _, _, _, _, _, _, hx, hy, _, _, _, _⟩ | ⟨_, _, _, hp, hy⟩ | ⟨_, _, _, hx, hy, _⟩ |
-      ⟨_, _, _, _, _, _, hx, _, _, _⟩
+      ⟨_, _, _, _, _, _, hx, _, _, _⟩ | hth
     · rcases xEr_cases 3 _ hx with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨h, _⟩
       · omega
       · omega
@@ -148,6 +132,8 @@ theorem xEr_noHb2 : ∀ a b, Hb xEr a b → a = 3 → False := by
     · rcases xEr_cases 3 _ hp.1 with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨h, _⟩ <;> first | omega | cases heq
     · rcases xEr_cases 3 _ hx with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨h, _⟩ <;> first | omega | cases heq
     · rcases xEr_cases 3 _ hx with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨h, _⟩ <;> first | omega | cases heq
+    · refine noThrough (fun k e he => ?_) _ _ hth
+      rcases xEr_cases k e he with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> rfl
   | trans _ _ ih1 _ => exact ih1
 
 theorem xEr_temporal : Temporal xEr := by
@@ -196,7 +182,7 @@ theorem xEr_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarantee
       rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨rfl, heq⟩ | ⟨_, heq⟩ <;> cases heq
       exact ⟨fun _ => rfl, by show (0 : Nat) < 2 ^ 64; omega, 1, 1, 0, 0, .data, 0,
         Or.inl ⟨0, 0, _, _, rfl⟩, le_rfl, (by show (0:ℕ) < 0 + 1; omega), (by omega),
-        (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => by cases h⟩
+        (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => (by cases h), Bytes.ok_whole⟩
     · intro i h e hi
       rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · exact xEr_temporal

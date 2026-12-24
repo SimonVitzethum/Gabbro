@@ -51,7 +51,7 @@ theorem outside_of_no_spawn {code : Code} {hw : Hw} {outside device : Ctx → Bo
 theorem run_access_of {dom : Ctx → Domain} {run : Run} {k : Nat} {h : Handle} {e : Event} {a : Option Nat} {d : Nat}
     (he : (readX dom dR ua run).event k = some (.access h e a d)) :
     ∃ c v E a' d', run[k]? = some (.access c v E a' d') ∧ e.loc = E.loc ∧ e.ctx = E.ctx ∧ e.kind = E.kind ∧
-      e.order = E.order := by
+      e.order = E.order ∧ e.part = E.part := by
   obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
   rw [List.getElem?_eq_getElem hk]
   revert hs
@@ -62,7 +62,7 @@ theorem run_access_of {dom : Ctx → Domain} {run : Run} {k : Nat} {h : Handle} 
     injection hs with hh' he' ha' hd'
     subst he'
     subst hd'
-    exact ⟨c, v, E, a', d, rfl, rfl, rfl, rfl, rfl⟩
+    exact ⟨c, v, E, a', d, rfl, rfl, rfl, rfl, rfl, rfl⟩
   | _ => cases hs
 
 /-- A device write of the reading is the reading of a device-write step with the same address,

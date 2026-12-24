@@ -40,6 +40,8 @@ def orderOfWord (w : List Char) : Option Order :=
   else if w == "rel".toList then some .rel
   else if w == "acqRel".toList then some .acqRel
   else if w == "sc".toList then some .sc
+  else if w == "beforeDevice".toList then some .beforeDevice
+  else if w == "afterDevice".toList then some .afterDevice
   else none
 
 /-- The arithmetic operation a word names. -/
@@ -88,9 +90,10 @@ inductive Stmt where
   | alloc (k size : Operand) (label kind purpose : Nat) (exec : Bool)
   | allocS (k st size : Operand) (label kind purpose : Nat) (exec : Bool)
   | free (k : Operand)
-  | load (r k off : Operand) (order : Order) (ty width : Nat)
+  | load (r k off : Operand) (order : Order) (ty width : Nat) (part : Option (Operand × Nat) := none)
   | store (k off v : Operand) (order : Order) (ty width : Nat) (auth : Option Operand)
-  | swap (r k off v : Operand) (order : Order) (ty width : Nat)
+      (part : Option (Operand × Nat) := none)
+  | swap (r k off v : Operand) (order : Order) (ty width : Nat) (part : Option (Operand × Nat) := none)
   | fence (order : Order)
   | send (qid payload : Operand) (label channel : Nat) (released : Bool) (auth : Option Operand)
   | ask (qid : Operand)
@@ -122,8 +125,13 @@ inductive Stmt where
   | mac (r key data : Operand) (purpose : Nat)
   | flushTiming
   | preempt (r : Operand)
-  | allocP (k st pages : Operand) (label purpose : Nat)
+  | allocP (k st pages : Operand) (label purpose : Nat) (device : Bool := false)
   deriving DecidableEq
+
+/-- The width of an access as written: the words of its slot and, if it covers a part of the word, the register of the
+    first byte and the number of bytes. -/
+def elaborateWidth (names : List (List Char)) (width : Nat) (part : Option (Operand × Nat)) : Width :=
+  { words := width, part := part.map fun p => (elaborateOperand names p.1, p.2) }
 
 /-- The elaboration of a form under a register-name allocation: the instruction it means. -/
 def elaborateStmt (names : List (List Char)) : Stmt → Instr
@@ -138,14 +146,15 @@ def elaborateStmt (names : List (List Char)) : Stmt → Instr
     .allocS (elaborateOperand names k) (elaborateOperand names st) (elaborateOperand names size) label kind
       purpose (fun _ => some (0, 1)) exec
   | .free k => .free (elaborateOperand names k)
-  | .load r k off order ty width =>
-    .load (elaborateOperand names r) (elaborateOperand names k) (elaborateOperand names off) order ty width
-  | .store k off v order ty width auth =>
-    .store (elaborateOperand names k) (elaborateOperand names off) (elaborateOperand names v) order ty width
-      (auth.map (elaborateOperand names))
-  | .swap r k off v order ty width =>
+  | .load r k off order ty width part =>
+    .load (elaborateOperand names r) (elaborateOperand names k) (elaborateOperand names off) order ty
+      (elaborateWidth names width part)
+  | .store k off v order ty width auth part =>
+    .store (elaborateOperand names k) (elaborateOperand names off) (elaborateOperand names v) order ty
+      (elaborateWidth names width part) (auth.map (elaborateOperand names))
+  | .swap r k off v order ty width part =>
     .swap (elaborateOperand names r) (elaborateOperand names k) (elaborateOperand names off)
-      (elaborateOperand names v) order ty width
+      (elaborateOperand names v) order ty (elaborateWidth names width part)
   | .fence order => .fence order
   | .send qid payload label channel released auth =>
     .send (elaborateOperand names qid) (elaborateOperand names payload) label channel released
@@ -183,8 +192,9 @@ def elaborateStmt (names : List (List Char)) : Stmt → Instr
     .mac (elaborateOperand names r) (elaborateOperand names key) (elaborateOperand names data) purpose
   | .flushTiming => .flushTiming
   | .preempt r => .preempt (elaborateOperand names r)
-  | .allocP k st pages label purpose =>
-    .allocP (elaborateOperand names k) (elaborateOperand names st) (elaborateOperand names pages) label purpose
+  | .allocP k st pages label purpose device =>
+    .allocP (elaborateOperand names k) (elaborateOperand names st) (elaborateOperand names pages) label
+      { purpose := purpose, device := device }
 
 /-- The executable mark of an allocation line: a trailing `x` word, the operands before it. -/
 def execFlag (words : List (List Char)) : Bool × List (List Char) :=
@@ -194,7 +204,8 @@ def execFlag (words : List (List Char)) : Bool × List (List Char) :=
 
 /-- Parse one program line to the form its head word names, one word per form: operands are read as written (decimal
     words are numbers, other words are register names, `none` is an absent optional register), and
-    a line whose head word names no form, or whose operands do not parse, has no parse. -/
+    a line whose head word names no form, or whose operands do not parse, has no parse. An access of a part of a word
+    ends with the register of the first byte and the number of bytes. -/
 def parseLineWords (words : List (List Char)) : Option Stmt :=
   match words with
   | [] => none
@@ -238,6 +249,9 @@ def parseLineWords (words : List (List Char)) : Option Stmt :=
       | [r, k, off, ord, ty, width] => do
         return .load (parseOperand r) (parseOperand k) (parseOperand off) (← orderOfWord ord)
           (← natWord ty) (← natWord width)
+      | [r, k, off, ord, ty, width, first, len] => do
+        return .load (parseOperand r) (parseOperand k) (parseOperand off) (← orderOfWord ord)
+          (← natWord ty) (← natWord width) (some (parseOperand first, ← natWord len))
       | _ => none
     else if w == "store".toList then
       match rest with
@@ -247,12 +261,18 @@ def parseLineWords (words : List (List Char)) : Option Stmt :=
       | [k, off, v, ord, ty, width, auth] => do
         return .store (parseOperand k) (parseOperand off) (parseOperand v) (← orderOfWord ord)
           (← natWord ty) (← natWord width) (parseOptOperand auth)
+      | [k, off, v, ord, ty, width, auth, first, len] => do
+        return .store (parseOperand k) (parseOperand off) (parseOperand v) (← orderOfWord ord)
+          (← natWord ty) (← natWord width) (parseOptOperand auth) (some (parseOperand first, ← natWord len))
       | _ => none
     else if w == "swap".toList then
       match rest with
       | [r, k, off, v, ord, ty, width] => do
         return .swap (parseOperand r) (parseOperand k) (parseOperand off) (parseOperand v)
           (← orderOfWord ord) (← natWord ty) (← natWord width)
+      | [r, k, off, v, ord, ty, width, first, len] => do
+        return .swap (parseOperand r) (parseOperand k) (parseOperand off) (parseOperand v)
+          (← orderOfWord ord) (← natWord ty) (← natWord width) (some (parseOperand first, ← natWord len))
       | _ => none
     else if w == "fence".toList then
       match rest with
@@ -391,6 +411,10 @@ def parseLineWords (words : List (List Char)) : Option Stmt :=
       match rest with
       | [k, st, pages, label, purpose] => do
         return .allocP (parseOperand k) (parseOperand st) (parseOperand pages) (← natWord label) (← natWord purpose)
+      | [k, st, pages, label, purpose, kind] => do
+        guard (kind == "device".toList)
+        return .allocP (parseOperand k) (parseOperand st) (parseOperand pages) (← natWord label) (← natWord purpose)
+          true
       | _ => none
     else none
 

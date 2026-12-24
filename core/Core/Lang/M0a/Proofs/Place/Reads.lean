@@ -192,7 +192,8 @@ theorem namesRead_form (l : KLine) : namesRead l.form = true := by
         cases a with
         | more x _ =>
           cases x <;>
-            simp only [KLine.form, lineOperands, Atom.stmt, Extra.stmt, stmtOperands, opReg, Option.toList,
+            simp only [KLine.form, lineOperands, Atom.stmt, Extra.stmt, stmtOperands, opReg, Option.map_none,
+                Option.toList,
                 List.append_nil,
               List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at ho <;>
             first
@@ -202,7 +203,8 @@ theorem namesRead_form (l : KLine) : namesRead l.form = true := by
               | (rcases ho with ho | ho <;> exact ⟨_, ho⟩)
               | exact ⟨_, ho⟩
         | _ =>
-          simp only [KLine.form, lineOperands, Atom.stmt, stmtOperands, Option.toList, List.append_nil, List.mem_cons,
+          simp only [KLine.form, lineOperands, Atom.stmt, stmtOperands, Option.map_none, Option.toList,
+              List.append_nil, List.mem_cons,
             List.not_mem_nil, or_false] at ho <;>
           first
             | exact ho.elim

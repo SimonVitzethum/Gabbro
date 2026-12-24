@@ -1,10 +1,12 @@
 module
 
+public import Core.Trusted.Proofs.Memory.Bytes
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBBase
 public import Core.Trusted.Proofs.Axiomatic.NoRf
 import Init.Omega
 import Mathlib.Tactic.IntervalCases
 public import Core.Trusted.Proofs.Axiomatic.Extra.Defs
+public import Core.Trusted.Proofs.Memory.Order.Forward
 
 /-
   Independence of guarantee 20 of machine B (`NonVacuous.GuaranteeList`): reads-from is real. The
@@ -23,7 +25,7 @@ open Gabbro.Core.Ref
 def hRf : Handle := ⟨0, 0, true⟩
 
 /-- The read event used by the reads-from run. -/
-def eRf : Event := ⟨0, .read, 0, .na, 1, some 0, 1, 0, 0⟩
+def eRf : Event := ⟨0, .read, 0, .na, 1, some 0, 1, 0, 0, {}, none⟩
 
 /-- The event list for hygiene independence: a data allocation, then a read naming it as its write. -/
 def evsRf : List Ev := [.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0, .access hRf eRf none 0]
@@ -56,39 +58,9 @@ theorem xRf_mem_of {l : Nat} {e : Ev} (h : xRf.event l = some e) : e ∈ evsRf :
   List.mem_of_getElem? h
 
 /-- The reads-from run has no synchronisation. -/
-theorem xRf_noSw : ∀ i j, ¬ Sw xRf i j := by
-  intro i j h
-  rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, _, hi, hj⟩ |
-    ⟨c, c', _shp, hi, hj⟩ |
-    ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩ |
-    ⟨_, _, _, _, _, _, hi, _, _, _⟩
-  · obtain ⟨hr1, _, _⟩ := hw2
-    have hc := xRf_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨rfl, heq⟩
-    · cases heq
-    · cases heq
-      cases hr1
-  · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
-      ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
-    all_goals (try rcases hi with hi | hi) <;> have hc := xRf_cases _ _ hi <;> rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · (try rcases hi with hi | hi) <;> have hc := xRf_cases i _ hi <;> rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · (try rcases hi with hi | hi) <;> have hc := xRf_cases i _ hi <;> rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · (try rcases hi with hi | hi) <;> have hc := xRf_cases _ _ hi <;> rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · (try rcases hi with hi | hi) <;> have hc := xRf_cases _ _ hi <;> rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xRf_cases j _ hj
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · (try rcases hi with hi | hi) <;> have hc := xRf_cases _ _ hi <;> rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · (try rcases hi with hi | hi) <;> have hc := xRf_cases _ _ hi <;> rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · (try rcases hi with hi | hi) <;> have hc := xRf_cases _ _ hi <;> rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xRf_cases i _ hp.1
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xRf_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xRf_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+theorem xRf_noSw : ∀ i j, ¬ Sw xRf i j :=
+  noSw_of_lone fun k e hk => by
+    rcases xRf_cases k e hk with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> rfl
 
 /-- Happens-before of the reads-from run goes forward. -/
 theorem xRf_hb : ∀ a b, Hb xRf a b → a < b := ofList_hb_lt xRf_noSw
@@ -124,7 +96,8 @@ theorem xRf_spatial : Spatial xRf := by
       cases hw
     · show (0 : Nat) < 2 ^ 64
       omega
-    · exact ⟨0, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, le_rfl, (by show (0:ℕ) < 1; omega), (by omega), (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => by cases h⟩
+    · exact ⟨0, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, le_rfl, (by show (0:ℕ) < 1; omega), (by omega),
+        (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => (by cases h), Bytes.ok_whole⟩
 
   · intro i h e hi
     (try rcases hi with hi | hi) <;> have hc := xRf_cases i _ hi

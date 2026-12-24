@@ -1,7 +1,9 @@
 module
 
+public import Core.Trusted.Proofs.Memory.Order.Parts
 public import Core.Trusted.Proofs.Axiomatic.Extra.Lock
 public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepACommon
+public import Core.Trusted.Proofs.Memory.Order.Forward
 import Mathlib.Tactic.IntervalCases
 
 /-
@@ -45,65 +47,8 @@ theorem xPre_cases' {i : Nat} {e : Ev} (h : (fun k => evsPre[k]?) i = some e) :
   xPre_cases i e h
 
 /-- Every synchronisation of the preempt run goes forward in the index. -/
-theorem xPre_sw : ∀ i j, Sw xPre i j → i < j := by
-  intro i j hs
-  rcases hs with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, _⟩ | ⟨_, hh⟩ | ⟨c, c', d, e, hlt, hi, hj, hc, _⟩ |
-    ⟨c, c', _shp, hi, _⟩ | ⟨hlt, ⟨c, c', hsx, e, shp, hj, hi, hctxe⟩ | ⟨c, c', hsx, c'', shp, hi, hj⟩⟩ |
-    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, hj, _, _⟩
-  · rcases xPre_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · rcases hh with ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _⟩ | ⟨_, hi⟩ |
-      ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ |
-      ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩
-    · rcases xPre_cases' hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · rcases xPre_cases' hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · rcases hi with hi | hi <;>
-        (rcases xPre_cases' hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq)
-    · rcases xPre_cases' hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · rcases xPre_cases' hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · rcases xPre_cases' hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · rcases hi with hi | hi <;>
-        (rcases xPre_cases' hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq)
-    · rcases xPre_cases' hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · rcases xPre_cases _ _ hj with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · rcases xPre_cases _ _ hi with ⟨rfl, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
-      · cases heq
-        omega
-      · cases heq
-      · cases heq
-    · rcases xPre_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
-      · cases heq
-        cases hc
-      · cases heq
-      · cases heq
-    · have hi0 : i = 0 := by
-        rcases xPre_cases _ _ hi with ⟨h0, _⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
-        · exact h0
-        · cases heq
-        · cases heq
-      omega
-  · rcases xPre_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · rcases xPre_cases _ _ hj with ⟨_, heq⟩ | ⟨rfl, heq⟩ | ⟨_, heq⟩
-    · cases heq
-    · simp only [Ev.preempt.injEq] at heq
-      obtain ⟨rfl, rfl, rfl, rfl⟩ := heq
-      rcases xPre_cases _ _ hi with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      · rcases hctxe with ⟨h1, _⟩ | ⟨c₁, h1, a1, shp1, he⟩ | ⟨c₁, h1, shp1, he⟩
-        · cases h1
-        · cases he
-        · cases he
-      · omega
-      · omega
-    · cases heq
-  · rcases xPre_cases _ _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · rcases xPre_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · rcases xPre_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · rcases xPre_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · rcases xPre_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · rcases xPre_cases _ _ hp.1 with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · rcases xPre_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · rcases xPre_cases _ _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+theorem xPre_sw : ∀ i j, Sw xPre i j → i < j :=
+  sw_forward _ _ _ _ _
 
 /-- The preempt run is well formed. -/
 theorem xPre_wf : xPre.WellFormed := ofList_wf _ _ xPre_sw
@@ -267,11 +212,12 @@ theorem xPre_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarante
 
 /-- The preempt run keeps every further leg but its silence leg and the legs beyond the nineteen. -/
 theorem xPre_faithfulJoinFifo : FaithfulB xPre ∧ JoinEnded xPre ∧ LockFifo xPre := by
-  refine ⟨⟨?_, ?_⟩, ?_, ⟨?_, ?_, ?_, ?_⟩⟩
+  refine ⟨⟨?_, ?_, partsInLine_whole fun j h e a d hj => ?_⟩, ?_, ⟨?_, ?_, ?_, ?_⟩⟩
   · intro j h e a d hj
     rcases xPre_cases _ _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro j h e a d w hj
     rcases xPre_cases _ _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · rcases xPre_cases _ _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro j c c' hj
     rcases xPre_cases _ _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i j c c' l hi

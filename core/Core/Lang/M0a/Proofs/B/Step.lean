@@ -101,9 +101,12 @@ theorem Joined.emit (hp : p.Ok) (S : Solo x hw) (J : Joined p x n t z len M0 M t
       (setNum_reg J.num) J.msg J.said hK fun q h => by cases he.symm.trans h⟩, ?_⟩
     obtain ⟨a, H⟩ := J.cells.has k ws h5
     exact ⟨a, _, H.from_, H.mine, H.alive S J.cells.up, H.write, Nat.le_add_right _ _, Nat.add_lt_add_left h6 _⟩
-  | store k off v o ty w au ai h2 =>
+  | store k off v o ty w au ai b old h2 hb =>
     obtain ⟨rfl, rfl, rfl, rfl⟩ := hi
     cases h2
+    cases (if_pos (rfl : (1 : Width).bytes (t.atJoin (elaborateText p.text).joinAt).reg = {})).mp hb
+    rw [show ((1 : Width).bytes (t.atJoin (elaborateText p.text).joinAt).reg).set old
+      ((t.atJoin (elaborateText p.text).joinAt).reg v) = _ from Bytes.set_whole _ _] at he
     obtain ⟨h4, -⟩ := J.stand hp (s := .store k off v) h1
     obtain ⟨ws, h5, h6, h7⟩ := J.place S h4.1
     rw [show (t.atJoin (elaborateText p.text).joinAt).addr k off = _ from h7] at he ⊢

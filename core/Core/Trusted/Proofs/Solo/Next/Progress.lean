@@ -130,7 +130,7 @@ theorem progresses_of {code : Code} {hw : Hw} {outside device : Ctx → Bool} {B
     have calm : ∀ t, n ≤ t → chainEvent xs t ≠ some .crash ∧ chainEvent xs t ≠ some .crashWarm := fun t ht =>
       ⟨fun h => no ⟨t, ht, .inr (.inr (.inr ⟨t, ht, Nat.le_refl _, .inl h⟩))⟩,
         fun h => no ⟨t, ht, .inr (.inr (.inr ⟨t, ht, Nat.le_refl _, .inr h⟩))⟩⟩
-    have hf := hf 0 fun m => ⟨max n m, Nat.le_max_right _ _, by
+    have hf := hf.2 0 (.inl rfl) fun m => ⟨max n m, Nat.le_max_right _ _, by
       obtain ⟨e, ha, hz⟩ := next _ (hc _).1 (up (max n m) (Nat.le_max_left _ _))
       exact ⟨_, e, hz, snoc_extends (canon _ (hc _).1), rfl, snoc_last, ha.works⟩⟩
     have more : ∀ j, ∃ k, j ≤ (xs (n + k)).work (xs n).size (xs (n + k)).size := by

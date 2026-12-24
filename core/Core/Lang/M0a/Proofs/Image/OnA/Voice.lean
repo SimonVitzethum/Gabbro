@@ -62,7 +62,8 @@ structure Voice (es : List (Option CEv)) (l : List (Option Deed)) : Prop where
   shows : Says (emitted CEv.emit es) l
   sound : ∀ e ∈ es, isGlitch e = false
 
-theorem Voice.nil : Voice [] [] := ⟨.nil, nofun⟩
+theorem Voice.nil : Voice [] [] :=
+  ⟨by rw [show emitted CEv.emit [] = [] from List.flatMap_nil]; exact Says.nil, fun _ h => absurd h List.not_mem_nil⟩
 
 theorem emitted_append : emitted CEv.emit (es ++ es') = emitted CEv.emit es ++ emitted CEv.emit es' :=
   List.flatMap_append

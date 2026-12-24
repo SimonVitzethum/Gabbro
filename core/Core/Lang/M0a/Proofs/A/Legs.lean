@@ -41,7 +41,7 @@ theorem flows_zero (b : Nat) : Flows 0 b := Nat.zero_and b
 theorem Mild.safe (h : Tidy decl.outside s) (hm : Mild decl.outside cs qs s r) : memorySafeAt s r := by
   cases r with
   | alloc c b n lb kd pu d ly ex sh =>
-    obtain ⟨h1, h2, h3, h4, _, rfl, rfl, h5, _⟩ := hm
+    obtain ⟨h1, h2, h3, h4, _, _, rfl, h5, _⟩ := hm
     refine ⟨h1, h2, nofun, h3, h4, fun o ty w ho hl => ?_, fun b n hd => ?_⟩
     · rw [h5 o ho] at hl
       cases hl
@@ -49,14 +49,14 @@ theorem Mild.safe (h : Tidy decl.outside s) (hm : Mild decl.outside cs qs s r) :
     · rw [h.region] at hd
       cases hd
   | access c via ev a d =>
-    obtain ⟨h1, ⟨x, h2, h3, h4⟩, h5, h6, h7, _⟩ := hm
+    obtain ⟨h1, ⟨x, h2, h3, h4⟩, h5, h6, h7, _, _, _, ⟨hp, _⟩, _⟩ := hm
     have hx := h.cell _ _ h2
     have ho : ev.loc - via.loc < x.size := Nat.sub_lt_left_of_lt_add h3 h4
     refine ⟨h1, Nat.lt_of_lt_of_le h4 hx.fits, x, h2, h3, h4, h5, ?_, fun _ => hx.exec, by rw [h7]; exact ho, ?_⟩
     · rw [h6, h7]
       exact hx.slot _ ho
     · rw [h.aliases]
-      exact fun _ _ _ h => by cases h
+      exact ⟨fun _ _ _ h => (by cases h), hp ▸ Bytes.ok_whole⟩
   | free c via d sh => exact .inl ⟨hm.2.1, .inl hm.2.2.1⟩
   | grant => exact hm.2.1
   | share => exact hm.2.1
@@ -89,8 +89,7 @@ theorem Mild.crypto (h : Tidy decl.outside s) (hm : Mild decl.outside cs qs s r)
   cases r with
   | access c via ev a d =>
     intro x hx
-    rw [(h.cell _ _ hx).kind]
-    exact nofun
+    rcases (h.cell _ _ hx).kind with h | h <;> rw [h] <;> exact nofun
   | crypto | wrap | ctEq | restore | fork => exact hm.elim
   | _ => trivial
 
@@ -320,6 +319,19 @@ theorem Mildly.releases (h : Mildly decl.outside cs qs init run) : ReleasesDecla
 theorem Mildly.protocols (hd : Meek decl cs qs lim) : Axiomatic.ProtocolsKept decl.protocol run := fun ch ts h => by
   rw [hd.protocol] at h
   cases h
+
+/-- No context of the program takes a word of a device, and no text of the stage declares one. -/
+theorem Mildly.registers (h : Mildly decl.outside cs qs init run) {device : Ctx → Bool} (hd : ∀ c, device c = false) :
+    RegistersKept device decl.outside init run := by
+  intro k r hk
+  have hm := h.steps k r hk
+  cases r with
+  | access c via ev a d =>
+    refine ⟨fun h => absurd ((hd c).symm.trans h) Bool.false_ne_true, fun _ ho hr => ?_⟩
+    rcases hm.2.2.2.2.2.2.2.2.2 with h1 | h1
+    · exact absurd hr (hm.2.2.2.2.2.2.2.2.1.2 h1.1)
+    · exact absurd (ho.symm.trans h1.1) Bool.false_ne_true
+  | _ => trivial
 
 theorem Mildly.reaches (hd : Meek decl cs qs lim) (o : Ctx → Bool) (h : Mildly decl.outside cs qs init run)
     (hs : ∀ (k c c' d : Nat), run[k]? = some (.spawn c c' d) → decl.reach c' = decl.reach c) :

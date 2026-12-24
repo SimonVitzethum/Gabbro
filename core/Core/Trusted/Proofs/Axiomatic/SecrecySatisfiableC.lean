@@ -1,10 +1,12 @@
 module
 
+public import Core.Trusted.Proofs.Memory.Order.Parts
 public import Core.Trusted.Proofs.Axiomatic.SecrecySatisfiableB
 public import Core.Trusted.Axiomatic.FlowB
 public import Core.Trusted.Axiomatic.Thread.Exec
 public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepACommon
 public import Core.Trusted.Proofs.Axiomatic.Refutable.SecrecyRefutable
+public import Core.Trusted.Proofs.Memory.Order.Forward
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Data.List.Sort
 
@@ -221,35 +223,12 @@ theorem executionOf_erfuellbar :
     change ([] : List Ev)[k]? = some e at h
     simp only [List.getElem?_nil] at h
     cases h
-  have hsw : ∀ i j, Sw (Execution.ofList [] (fun _ => 0)) i j → i < j := by
-    intro i j h
-    rcases h with h | h | h | h | h | h | h | h | h | h | h | h
-    · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hij⟩ := h
-      exact hij
-    · exact h.1
-    · obtain ⟨_, _, _, _, hij, _, _, _, _⟩ := h
-      exact hij
-    · obtain ⟨_, _, _, _, _, hij⟩ := h
-      exact hij
-    · exact h.1
-    · obtain ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _, _, _⟩ := h
-      exact (enone i _ hi).elim
-    · obtain ⟨_, _, _, _, _, hi, _, _, _, _, _, _, _⟩ := h
-      exact (enone i _ hi).elim
-    · obtain ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _, _, _⟩ := h
-      exact (enone i _ hi).elim
-    · obtain ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _, _, _⟩ := h
-      exact (enone i _ hi).elim
-    · obtain ⟨_, _, _, hnw, _⟩ := h
-      exact hnw.2.2.2.1
-    · obtain ⟨_, _, _, _, _, hpdr⟩ := h
-      exact hpdr.2.2.2.1
-    · obtain ⟨_, _, _, _, _, _, _, _, hij, _⟩ := h
-      exact hij
+  have hsw : ∀ i j, Sw (Execution.ofList [] (fun _ => 0)) i j → i < j := sw_forward _ _ _ _ _
   have hwf : (Execution.ofList [] (fun _ => 0)).WellFormed :=
     ofList_wf [] (fun _ => 0) hsw
   have hrun : Runtime (Execution.ofList [] (fun _ => 0)) := by
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+      partsInLine_whole fun j _ _ _ _ hj => (enone j _ hj).elim⟩
     · constructor
       · intro a b s g o l k p hcr
         rcases hcr with ⟨_, _, _, _, hev⟩ | ⟨_, _, _, _, _, hev⟩ <;> exact (enone a _ hev).elim

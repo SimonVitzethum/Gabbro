@@ -146,7 +146,9 @@ theorem sbEx_sw_false {i j : Nat} (h : Sw sbEx i j) : False := by
                   · obtain ⟨hh, ee, ll, hpdr, hj⟩ := hrv
                     rcases sbEx_event_cases hpdr.1 with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
                       ⟨rfl, h2⟩ <;> cases h2
-                  · rcases hrv with ⟨_, _, _, hi, -, -⟩ | ⟨_, _, _, _, _, _, hi, -, -, -⟩ <;>
+                  · rcases hrv with ⟨_, _, _, hi, -, -⟩ | ⟨_, _, _, _, _, _, hi, -, -, -⟩ |
+                      ⟨_, _, _, _, _, _, _, _, _, _, -, -, -, -, -, -, -, ⟨_, _, _, _, _, _, _, _, _, -, hi | ⟨_, hi⟩⟩,
+                          -⟩ <;>
                       rcases sbEx_event_cases hi with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ <;> cases h2
 
 theorem sbEx_hb_cases {i j : Nat} (h : Hb sbEx i j) :
@@ -427,11 +429,19 @@ theorem sbEx_noLoadBuffering : Acyclic (PoRf sbEx) := by
   | inl h => cases h.1; cases h.2
   | inr h => cases h.1; cases h.2
 
+theorem sbEx_wholeNormal : ∀ i h e a d, sbEx.event i = some (.access h e a d) →
+    e.part = {} ∧ ¬ DeviceAt sbEx.event i h := by
+  intro i h e a d hev
+  refine ⟨?_, ?_⟩
+  · rcases sbEx_event_cases hev with ⟨-, h2⟩ | ⟨-, h2⟩ | ⟨-, h2⟩ | ⟨-, h2⟩ <;> cases h2 <;> rfl
+  · rintro ⟨_, _, _, _, _, _, _, _, _, -, h | ⟨_, h⟩⟩ <;>
+      rcases sbEx_event_cases h with ⟨-, h2⟩ | ⟨-, h2⟩ | ⟨-, h2⟩ | ⟨-, h2⟩ <;> cases h2
+
 /-- The store-buffering execution at relaxed orders satisfies the RC11-shaped consistency of
     machine B at the empty write order: the allowed outcome dual to `sb_sc_forbidden`. -/
 theorem sbEx_consistent : Rc11ConsistentB sbEx (fun _ _ => False) :=
   ⟨sbEx_wellFormed, sbEx_readsFromReal, sbEx_sourcesWrite, sbEx_coWellFormed,
     sbEx_coherent, fun _w _u _w' hrf _h => (sbEx_rf_false hrf).elim, sbEx_psc_acyclic,
-    sbEx_noLoadBuffering⟩
+    sbEx_noLoadBuffering, sbEx_wholeNormal⟩
 
 end Gabbro.Core.Ref

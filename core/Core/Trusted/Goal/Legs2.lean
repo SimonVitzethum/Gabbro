@@ -214,7 +214,8 @@ def CodeModel.AGuarantees (M : CodeModel) (p : String) (hw : Hw) (es : List (Opt
     ReachKept { M.decl p with outside := fun c => (M.decl p).outside c || deviceCtx p c } (M.start p)
       (emitted CEv.emit es) ∧
     CrashScoped (durableOfText p) (M.decl p).outside (M.start p) (emitted CEv.emit es) ∧
-    SwitchesDeclared (M.decl p) (M.start p) (emitted CEv.emit es)
+    SwitchesDeclared (M.decl p) (M.start p) (emitted CEv.emit es) ∧
+    RegistersKept (deviceCtx p) (M.decl p).outside (M.start p) (emitted CEv.emit es)
 /-- The declarations as a free start with the durable contents `img` reads them: the recovery invariant is owed only
     where the start satisfies it. No real start is lost: the first start has zero contents, from which the canonical
     legs demand the invariant unconditionally, and every later start stands on a crash image of an earlier run. -/
@@ -229,7 +230,8 @@ def CodeModel.AGuaranteesFrom (M : CodeModel) (p : String) (hw : Hw) (s : State)
     ReachKept { M.decl p with outside := fun c => (M.decl p).outside c || deviceCtx p c } s
       (emitted CEv.emit es) ∧
     CrashScoped (durableOfText p) (M.decl p).outside s (emitted CEv.emit es) ∧
-    SwitchesDeclared (M.decl p) s (emitted CEv.emit es)
+    SwitchesDeclared (M.decl p) s (emitted CEv.emit es) ∧
+    RegistersKept (deviceCtx p) (M.decl p).outside s (emitted CEv.emit es)
 /-- The guarantees of the B execution `x` of program `p`, with the recovery invariant of the declarations `d`. -/
 def CodeModel.BGuaranteesOf (M : CodeModel) (p : String) (d : Decl) (hw : Hw) (x : Execution) : Prop :=
   Consistent x (M.decl p).channelLevel (M.decl p).constDuration (M.decl p).budget d.recover (M.decl p).outside
@@ -243,7 +245,7 @@ def CodeModel.BGuaranteesOf (M : CodeModel) (p : String) (d : Decl) (hw : Hw) (x
       (M.decl p).channel (M.decl p).random ∧ AskOnce x ∧ SpawnsConfined x (M.decl p).device ∧
     LockRanked x ∧ ErasesOrdered x ∧ CrashScoped x (M.decl p).outside (durableOfText p) ∧
     x.SwitchesDeclared (M.decl p).switches ∧ FaithfulB x ∧ JoinEnded x ∧ LockFifo x ∧
-    PreemptSilent x (M.decl p).outside
+    PreemptSilent x (M.decl p).outside ∧ RegistersKept x (deviceCtx p) (M.decl p).outside
 /-- The guarantees of the B execution `x` of program `p` from the empty start. -/
 def CodeModel.BGuarantees (M : CodeModel) (p : String) (hw : Hw) (x : Execution) : Prop :=
   M.BGuaranteesOf p (M.decl p) hw x
@@ -262,7 +264,8 @@ def CodeModel.AList (M : CodeModel) (p : String) (hw : Hw) (es : List (Option CE
    SpawnOnceRun i r, StoresWithinLabelRun i r, SharesConfinedRun i r, ReadsFromRealRun i r,
    ReleasesDeclared d i r, Gabbro.Core.Axiomatic.ProtocolsKept d.protocol r, Gabbro.Core.Ref.ReachKept { d with
      outside := fun c => d.outside c || deviceCtx p c } i r,
-   Gabbro.Core.Ref.CrashScoped (durableOfText p) d.outside i r, Gabbro.Core.Ref.SwitchesDeclared d i r]
+   Gabbro.Core.Ref.CrashScoped (durableOfText p) d.outside i r, Gabbro.Core.Ref.SwitchesDeclared d i r,
+   Gabbro.Core.Ref.RegistersKept (deviceCtx p) d.outside i r]
 /-- Legs of A holding by construction: `9, 17, 19, 20, 26` (newest-answer is not among them). -/
 def aBuiltIn : List Nat := [9, 17, 19, 20, 26]
 /-- Legs of B holding by `ExecutionOfFrom`: `0, 3, 10, 17, 18, 35, 36, 37, 38` (35 `FaithfulB`,
@@ -278,7 +281,8 @@ def CodeModel.BList (M : CodeModel) (p : String) (hw : Hw) (x : Execution) : Lis
     x.ReachKept d.reach (fun c => d.outside c || deviceCtx p c) d.channel d.random, AskOnce x,
     SpawnsConfined x d.device, LockRanked x, ErasesOrdered x,
     Gabbro.Core.Axiomatic.CrashScoped x d.outside (durableOfText p), x.SwitchesDeclared d.switches,
-    FaithfulB x, JoinEnded x, LockFifo x, PreemptSilent x d.outside]
+    FaithfulB x, JoinEnded x, LockFifo x, PreemptSilent x d.outside,
+    Gabbro.Core.Axiomatic.RegistersKept x (deviceCtx p) d.outside]
 /-- Progress on an infinite run within the fault envelope, with finitely many faults and crashes. -/
 def CodeModel.Progresses (M : CodeModel) (p : String) (state : Nat → CSys) (label : Nat → Option CEv) :
     Prop :=

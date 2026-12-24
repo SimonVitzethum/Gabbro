@@ -52,7 +52,7 @@ theorem not_past (hh : x.handoff = canonicalHandoff x.event) {i j : Nat} (h : Hb
   | po h => exact (hx.poIn _ _ h).2
   | sw h =>
     refine Nat.lt_of_not_le fun hj => ?_
-    obtain ⟨d, h1⟩ := (h.forth hh).2
+    obtain ⟨d, h1⟩ := (h.forth (fun _ _ h => hx.hbForward _ _ (.po h)) hh).2
     cases (hx.end_ hj).symm.trans h1
   | trans _ _ _ ih => exact ih
 end

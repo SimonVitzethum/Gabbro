@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursRun
+public import Core.Trusted.Proofs.Memory.Order.Forward
 import Mathlib.Tactic.IntervalCases
 
 /-
@@ -37,39 +38,8 @@ theorem ctx1Idx : ∀ j e, occursEvs[j]? = some e → e.ctx = 1 → j = 26 := by
   interval_cases j <;> cases hj <;> cases hc <;> rfl
 
 /-- Every synchronisation edge of the witness run goes forward in the list. -/
-theorem occursSwForward : ∀ i j, Sw occursX i j → i < j := by
-  intro i j h
-  rcases h with h | h | h | h | h | h | h | h | h | h | h | h
-  · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw, hr, ha, hrf⟩ := h
-    have hrel := accessReleasesFalse i h1 e1 a1 d1 hi
-    rw [hrel] at hr
-    cases hr
-  · exact h.1
-  · obtain ⟨c, c', d, e, _, hi, hj, hctx, _⟩ := h
-    obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqSpawn i c c' d hi
-    have hj26 := ctx1Idx j e hj hctx
-    omega
-  · obtain ⟨c, c', shp, hi, hj, _⟩ := h
-    rcases uniqEndCtx i c' shp hi with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · obtain ⟨rfl, _, _⟩ := uniqJoin j c 2 hj
-      decide
-    · obtain ⟨_, _, hc⟩ := uniqJoin j c 99 hj
-      exact absurd hc (by decide)
-  · exact h.1
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _⟩ := h
-    exact hij
-  · obtain ⟨_, _, _, _, _, _, _, _, _, hij, _⟩ := h
-    exact hij
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
-    exact hij
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
-    exact hij
-  · obtain ⟨_, _, _, hpdr, _⟩ := h
-    exact hpdr.2.2.2.1
-  · obtain ⟨_, _, _, _, _, hpend⟩ := h
-    exact hpend.2.2.2.1
-  · obtain ⟨_, _, _, _, _, _, _, _, hij, _⟩ := h
-    exact hij
+theorem occursSwForward : ∀ i j, Sw occursX i j → i < j :=
+  sw_forward _ _ _ _ _
 
 /-- Every happens-before edge of the witness run goes forward in the list. -/
 theorem occursHbForward : ∀ i j, Hb occursX i j → i < j := by

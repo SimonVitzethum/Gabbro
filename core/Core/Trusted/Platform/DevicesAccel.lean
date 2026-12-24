@@ -16,22 +16,22 @@ open Gabbro.Core.Ref
 def barrierProgram : List Instr :=
   [ .const 0 0, .const 1 1, .const 2 2,
     .pick 0 0,
-    .load 3 0 0 .acq 0 1,
+    .load 3 0 0 .afterDevice 0 1,
     .load 4 0 1 .rlx 0 1,
     .arith .eq 5 3 4,
     .branch 5 9,
     .jump 4,
-    .swap 6 0 0 0 .acqRel 0 1,
+    .swap 6 0 0 0 .afterDevice 0 1,
     .load 7 0 2 .rlx 0 1,
     .arith .add 7 7 1,
-    .store 0 2 7 .rel 0 1 none,
+    .store 0 2 7 .beforeDevice 0 1 none,
     .jump 4 ]
 
 /-- A ray-tracing core. -/
 def rayTracingProgram : List Instr :=
   [ .const 0 0, .const 1 1, .const 2 2,
     .pick 0 0, .pick 1 1, .pick 2 2,
-    .load 3 0 0 .acq 0 1,
+    .load 3 0 0 .afterDevice 0 1,
     .branch 3 9,
     .jump 6,
     .load 4 0 1 .rlx 0 1,
@@ -55,14 +55,14 @@ def rayTracingProgram : List Instr :=
     .const 13 0,
     .store 2 0 13 .rlx 0 1 none,
     .store 2 1 5 .rlx 0 1 none,
-    .store 0 0 0 .rel 0 1 none,
+    .store 0 0 0 .beforeDevice 0 1 none,
     .jump 6 ]
 
 /-- A texture unit. -/
 def textureProgram (width : Nat) : List Instr :=
   [ .const 0 0, .const 1 1, .const 2 2, .const 9 width,
     .pick 0 0, .pick 1 1,
-    .load 4 0 0 .acq 0 1,
+    .load 4 0 0 .afterDevice 0 1,
     .branch 4 9,
     .jump 6,
     .load 5 0 1 .rlx 0 1,
@@ -71,7 +71,7 @@ def textureProgram (width : Nat) : List Instr :=
     .arith .sub 5 9 1,
     .load 7 1 5 .rlx 0 1,
     .store 0 2 7 .rlx 0 1 none,
-    .store 0 0 0 .rel 0 1 none,
+    .store 0 0 0 .beforeDevice 0 1 none,
     .jump 6 ]
 
 /-- The command processor of an accelerator: on a request it starts the number of work contexts word `1` names,
@@ -81,7 +81,7 @@ def textureProgram (width : Nat) : List Instr :=
 def commandProcessorProgram (dom : Nat) : List Instr :=
   [ .const 0 0, .const 1 1, .const 2 2, .const 3 3,
     .pick 0 0,
-    .load 4 0 0 .acq 0 1,
+    .load 4 0 0 .afterDevice 0 1,
     .branch 4 8,
     .jump 5,
     .load 5 0 1 .rlx 0 1,
@@ -106,15 +106,15 @@ def commandProcessorProgram (dom : Nat) : List Instr :=
     .arith .add 7 7 1,
     .jump 22,
     .store 0 1 5 .rlx 0 1 none,
-    .store 0 3 1 .rel 0 1 none,
-    .store 0 0 0 .rel 0 1 none,
+    .store 0 3 1 .beforeDevice 0 1 none,
+    .store 0 0 0 .beforeDevice 0 1 none,
     .jump 5 ]
 
 /-- A matrix unit (multiply-accumulate). -/
 def matrixProgram : List Instr :=
   [ .const 0 0, .const 1 1, .const 2 2, .const 3 3,
     .pick 0 0, .pick 1 1, .pick 2 2, .pick 3 3,
-    .load 10 0 0 .acq 0 1,
+    .load 10 0 0 .afterDevice 0 1,
     .branch 10 11,
     .jump 8,
     .load 4 0 1 .rlx 0 1,
@@ -148,7 +148,7 @@ def matrixProgram : List Instr :=
     .jump 17,
     .arith .add 5 5 1,
     .jump 13,
-    .store 0 0 0 .rel 0 1 none,
+    .store 0 0 0 .beforeDevice 0 1 none,
     .jump 8 ]
 
 /-- The secure monitor that switches worlds. A change of domain clears every register (`switchDomain`), so after
@@ -159,7 +159,7 @@ def matrixProgram : List Instr :=
 def monitorProgram (normalDom secureDom : Nat) : List Instr :=
   [ .const 0 0, .const 1 1, .const 2 2,
     .pick 0 0, .pick 1 1, .pick 2 2,
-    .load 3 0 0 .acq 0 1,
+    .load 3 0 0 .afterDevice 0 1,
     .branch 3 9,
     .jump 6,
     .switchDomain secureDom,
@@ -168,8 +168,8 @@ def monitorProgram (normalDom secureDom : Nat) : List Instr :=
     .load 4 0 1 .rlx 0 1,
     .store 2 0 4 .rlx 0 1 none,
     .store 1 1 4 .rlx 0 1 none,
-    .store 1 0 1 .rel 0 1 none,
-    .load 5 1 0 .acq 0 1,
+    .store 1 0 1 .beforeDevice 0 1 none,
+    .load 5 1 0 .afterDevice 0 1,
     .branch 5 19,
     .erase 2,
     .switchDomain normalDom,
@@ -177,7 +177,7 @@ def monitorProgram (normalDom secureDom : Nat) : List Instr :=
     .pick 0 0, .pick 1 1, .pick 2 2,
     .load 6 1 2 .rlx 0 1,
     .store 0 2 6 .rlx 0 1 none,
-    .store 0 0 0 .rel 0 1 none,
+    .store 0 0 0 .beforeDevice 0 1 none,
     .jump 6 ]
 
 /-- The entry and exit of a virtual CPU: on a request (word `0` set to one) it starts the guest context the driver names
@@ -194,21 +194,21 @@ def monitorProgram (normalDom secureDom : Nat) : List Instr :=
 def vcpuProgram (dom : Nat) : List Instr :=
   [ .const 0 0, .const 1 1, .const 2 2, .const 3 3,
     .pick 0 0,
-    .load 4 0 0 .acq 0 1,
+    .load 4 0 0 .afterDevice 0 1,
     .arith .eq 5 4 1,
     .branch 5 9,
     .jump 5,
     .load 6 0 2 .rlx 0 1,
-    .store 0 0 2 .rel 0 1 none,
+    .store 0 0 2 .beforeDevice 0 1 none,
     .spawn 12 6 dom,
     .branch 12 16,
     .const 12 4,
-    .store 0 0 12 .rel 0 1 none,
+    .store 0 0 12 .beforeDevice 0 1 none,
     .jump 5,
-    .load 7 0 3 .acq 0 1,
+    .load 7 0 3 .afterDevice 0 1,
     .branch 7 19,
     .jump 16,
-    .store 0 3 0 .rel 0 1 none,
+    .store 0 3 0 .beforeDevice 0 1 none,
     .arith .add 8 6 0,
     .preempt 6,
     .join 8,
@@ -220,7 +220,7 @@ def vcpuProgram (dom : Nat) : List Instr :=
     .grant 9 10 none,
     .arith .sub 6 6 1,
     .jump 24,
-    .store 0 0 3 .rel 0 1 none,
+    .store 0 0 3 .beforeDevice 0 1 none,
     .jump 5 ]
 
 end Gabbro.Core.LibAB

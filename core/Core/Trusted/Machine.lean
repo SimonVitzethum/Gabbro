@@ -75,7 +75,8 @@ def Step.apply (s : State) : Step → State
             (s.dom c, ev.loc, via.loc, via.gen) :: s.secretWrites else s.secretWrites
         word := if ev.kind.writes then upd s.word ev.loc ev.value else s.word
         dirty := if ev.kind.writes then (ev.loc, ev.value) :: s.dirty else s.dirty
-        freshFree := if ev.kind.writes then s.freshFree.filter fun l => decide (l ≠ ev.loc) else s.freshFree
+        freshFree := if ev.kind.writes then s.freshFree.filter fun l => decide (l ≠ ev.loc ∨ ev.part ≠ {})
+          else s.freshFree
         written := if ev.kind.writes then (c, ev.loc) :: s.written else s.written })
   | .send .. => s
   | .recv c m =>
@@ -366,8 +367,9 @@ def State.after (s : State) (steps : Run) : State := steps.foldl Step.apply s
 def AllSteps (init : State) (steps : Run) (P : State → Step → Prop) : Prop :=
   ∀ k st, steps[k]? = some st → P (init.after (steps.take k)) st
 
-/-- Two events of different contexts conflict on an address when one writes it. -/
+/-- Two events of different contexts conflict on an address when they share a byte and one writes it. -/
 def Conflict (a b : Event) : Prop :=
-  a.loc = b.loc ∧ a.ctx ≠ b.ctx ∧ (a.kind.writes = true ∨ b.kind.writes = true)
+  a.loc = b.loc ∧ a.ctx ≠ b.ctx ∧ (a.kind.writes = true ∨ b.kind.writes = true) ∧
+    a.part.meets b.part = true
 
 end Gabbro.Core.Ref

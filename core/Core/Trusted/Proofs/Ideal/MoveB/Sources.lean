@@ -17,7 +17,8 @@ variable {x : Execution}
 
 /-- What the event at `i` reads from, and the answer it cites, stand before it. -/
 def Ev.Sourced (x : Execution) (i : Nat) : Ev → Prop
-  | .access _ e a _ => (∀ w, e.rf = some w → w < i) ∧ ∀ k, a = some k → k < i ∨ k = i + 1
+  | .access _ e a _ => (∀ w, e.rf = some w → w < i) ∧
+      (∀ w, e.base = some w → w < i ∧ e.kind.writes = true ∧ e.part ≠ {}) ∧ ∀ k, a = some k → k < i ∨ k = i + 1
   | .send _ _ _ _ a | .grant _ _ _ a _ => ∀ k, a = some k → k < i ∨ k = i + 1
   | .crypto _ _ n _ a _ nf => (∀ k, a = some k → k < i ∨ k = i + 1) ∧
       ∀ w, nf = some w → w < i ∧ ∃ p, n = some p ∧ x.Updates w p.1
@@ -36,12 +37,22 @@ theorem AuthIdx.sourced (hx : x.WellFormed) {c i : Nat} {t : TCtl} {a : Option R
       · cases h1; exact Or.inl (hx.hbForward _ _ h4)
       · cases h1; exact Or.inr rfl
 
+theorem Execution.IntoWord.sourced {i l old : Nat} {p : Bytes} {b : Option Nat} (h : x.IntoWord i l p b old) :
+    ∀ w, b = some w → w < i ∧ p ≠ {} := by
+  intro w hw
+  unfold Execution.IntoWord at h
+  split at h
+  · rw [h] at hw; cases hw
+  · next hp => exact ⟨h.2 w hw, hp⟩
+
 theorem Emits.sourced (hx : x.WellFormed) {hw : Hw} {dur : Instr → Nat} {c i : Nat} {t t' : TCtl} {ins : Instr} {e : Ev}
     (h : Emits x hw dur c i t ins e t') : e.Sourced x i := by
   cases h with
-  | load r k off order ty width rf v lb h1 h2 h3 => exact ⟨h2, fun _ h => by cases h⟩
-  | store k off v order ty width auth ai h1 => exact ⟨fun _ h => (by cases h), h1.sourced hx⟩
-  | swap r k off v order ty width rf old lb h1 h2 h3 => exact ⟨h2, fun _ h => by cases h⟩
+  | load r k off order ty width rf v lb h1 h2 h3 => exact ⟨h2, fun _ h => (by cases h), fun _ h => by cases h⟩
+  | store k off v order ty width auth ai b old h1 h2 =>
+      exact ⟨fun _ h => (by cases h), fun w h => ⟨(h2.sourced w h).1, rfl, (h2.sourced w h).2⟩, h1.sourced hx⟩
+  | swap r k off v order ty width rf old lb b into h1 h2 h3 h4 =>
+      exact ⟨h2, fun w h => ⟨(h4.sourced w h).1, rfl, (h4.sourced w h).2⟩, fun _ h => by cases h⟩
   | send q p label channel released auth ai h1 => exact h1.sourced hx
   | grant k dst auth ai h1 => exact h1.sourced hx
   | crypto key nonce purpose algo nv ai nf h1 h2 =>
@@ -93,17 +104,18 @@ theorem ExecutionButTime.sourced {code : Code} {hw : Hw} {outside device : Ctx �
       | false => exact (h2 ho).thread.sourced E.wf _ hm
       | true =>
           generalize e.ctx = d at h3 ho hm
-          rcases h3 ho _ hm with ⟨m, h⟩ | ⟨h', ev, h, -, -, -, h4, -⟩ | ⟨h', ev, h, -⟩ | h | h |
-            ⟨_, _, _, _, _, _, h, -⟩ | ⟨_, _, _, _, _, _, _, h, -⟩ | ⟨_, _, _, h, -⟩ | ⟨_, _, _, h, -⟩ |
+          rcases h3 ho _ hm with ⟨m, h⟩ | ⟨h', ev, h, -, -, -, -, hb, -⟩ | ⟨h', ev, h, -⟩ | h | h |
+            ⟨_, _, _, _, _, _, _, -, h, -⟩ | ⟨_, _, _, _, _, _, _, _, -, h, -⟩ | ⟨_, _, _, h, -⟩ | ⟨_, _, _, h, -⟩ |
             ⟨_, _, _, h, -⟩ | ⟨_, _, h⟩ | ⟨_, h⟩ <;> dsimp only at h <;> subst h
           · exact True.intro
-          · exact ⟨fun w hw => read_before E.runtime.readsFrom he hw, fun _ h => by cases h⟩
+          · exact ⟨fun w hw => read_before E.runtime.readsFrom he hw, fun _ h => (by rw [hb] at h; cases h),
+              fun _ h => by cases h⟩
           all_goals first | exact True.intro | exact fun _ h => by cases h
 
 /-- What an event names stands before it, or right after. -/
 theorem Ev.Sourced.named {i j : Nat} {e : Ev} (h : e.Sourced x i) (hj : e.Refers j) : j < i ∨ j = i + 1 := by
   cases e with
-  | access hd e a d => exact hj.elim (fun h1 => Or.inl (h.1 _ h1)) (h.2 _)
+  | access hd e a d => exact hj.elim (fun h1 => Or.inl (h1.elim (h.1 _) fun h2 => (h.2.1 _ h2).1)) (h.2.2 _)
   | send c m ch r a => exact h _ hj
   | grant c d hd a shp => exact h _ hj
   | crypto c k n p a d nf => exact hj.elim (h.1 _) fun h1 => Or.inl (h.2 _ h1).1
@@ -111,7 +123,8 @@ theorem Ev.Sourced.named {i j : Nat} {e : Ev} (h : e.Sourced x i) (hj : e.Refers
   | _ => cases hj
 
 /-- What a quiet event names meets a word with it. -/
-theorem Ev.Sourced.meet {i j : Nat} {e : Ev} (h : e.Sourced x i) (hr : ReadsFromReal x) (he : x.event i = some e)
+theorem Ev.Sourced.meet {i j : Nat} {e : Ev} (h : e.Sourced x i) (hr : ReadsFromReal x) (hp : x.PartsInLine) (he :
+    x.event i = some e)
     (hs : e.still = true) (hj : e.Refers j) : ∃ l e', e.Meets x l ∧ x.event j = some e' ∧ e'.Meets x l := by
   cases e with
   | access hd e a d =>
@@ -119,9 +132,14 @@ theorem Ev.Sourced.meet {i j : Nat} {e : Ev} (h : e.Sourced x i) (hr : ReadsFrom
       cases a with
       | some k => rw [show (some k).isNone = false from rfl, Bool.and_false] at h1; cases h1
       | none =>
-          rcases hj with hj | hj
+          rcases hj with (hj | hj) | hj
           · obtain ⟨e', h2, h3⟩ := updates_of_real hr he hj
             exact ⟨_, e', Or.inl rfl, h2, h3⟩
+          · obtain ⟨-, h2, h3⟩ := h.2.1 _ hj
+            obtain ⟨old, h4, -⟩ := hp.into _ _ _ _ _ he h2 h3
+            rw [hj] at h4
+            obtain ⟨e', h5, h6⟩ := h4.1.meets
+            exact ⟨_, e', Or.inl rfl, h5, h6⟩
           · cases hj
   | crypto c k n p a d nf =>
       cases a with

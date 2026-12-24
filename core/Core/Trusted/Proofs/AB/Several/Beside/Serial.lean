@@ -53,11 +53,12 @@ theorem Standing.act (S : Several code decl hw dom x) (H : Standing code decl hw
     rcases hr with ⟨-, h8⟩ | ⟨st, rfl, h8, -⟩
     · cases h8
     · cases h8 with
-      | @access c₀ via ev₀ _ au d₀ _ _ _ g1 g2 g3 g4 g5 =>
+      | @access c₀ via ev₀ _ au d₀ _ _ _ g1 g2 g3 g4 g5 g6 =>
         rw [g4]
         cases g2.symm.trans hcx
         exact H.toFooting.calm S (fun st h => ⟨(hps st h).1, (hps st h).2.1⟩) hR h6 hc
-          (g5.symm.trans (S.own _ _ _ _ _ he (by rw [g2]; exact hc))) g1
+          (g5.symm.trans (S.own _ _ _ _ _ he (by rw [g2]; exact hc)))
+          (g6.symm.trans (S.plain _ _ he).2.2.2.1) g1
   have hend : u'.ref.ended = (applyOpt u.ref r).ended := by
     rw [h6]
     exact (paces_keep [p, q] _ fun st h => (hps st h).1).2.2.2
@@ -98,7 +99,7 @@ theorem Standing.env (S : Several code decl hw dom x) (H : Standing code decl hw
       rw [H.reached.ref]
       exact h16
     obtain ⟨st, h1, h2, h3, h4⟩ := H.beyond.answer S.plain S.wf S.rt H.even H.neat he hv (S.pages _ hc).1
-      (H.reached.word fun _ _ => H.track.tracked) hc hi (S.foreign _ _ he hh hc)
+      (H.reached.word (fun _ _ => H.track.tracked) (H.reached.fits S.safe)) hc hi (S.foreign _ _ he hh hc)
     obtain ⟨u', hR, h5, h6⟩ := H.reached.env h4 h1
     obtain ⟨-, ix', hF⟩ := H.toFooting.grow S he hh (r := some st) (ps := []) hR h6 nofun (.inr ⟨st, rfl, h2, h3⟩)
       (fun _ _ _ => hc) (.inr fun st' h => by cases h; exact ⟨h4, h1⟩)

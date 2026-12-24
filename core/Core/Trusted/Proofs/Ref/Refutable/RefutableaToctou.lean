@@ -68,8 +68,7 @@ theorem ToctouFree_independent :
       · intro hwrite
         rfl
       · exact Nat.le_refl 1
-      · intro vp ps sz hm
-        cases hm
+      · exact ⟨fun _ _ _ hm => (by cases hm), Bytes.ok_whole⟩
   · exact leakFree_of_all
       (allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | exact List.mem_singleton_self _ | trivial))
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | exact List.mem_singleton_self _ | trivial)
@@ -106,6 +105,11 @@ theorem ToctouFree_independent :
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | exact List.mem_singleton_self _ | trivial)
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | exact List.mem_singleton_self _ | trivial)
   · exact boundsMet_trivial
-  · exact allSteps_singleton_of init step (by first | exact True.intro | exact faithfulAt_access_read rfl rfl rfl | exact faithfulAt_access_write rfl rfl rfl)
+  · exact allSteps_singleton_of init step
+      (by
+          first
+          | exact True.intro
+          | exact faithfulAt_access_read rfl rfl rfl rfl rfl
+          | exact faithfulAt_access_write rfl rfl rfl rfl)
 
 end Gabbro.Core.Ref

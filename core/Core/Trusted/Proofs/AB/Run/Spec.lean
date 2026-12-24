@@ -230,10 +230,15 @@ theorem readStep_from_lt {s : State} {pre : List Ev} {r : Step} {w : Nat} (h : (
     w < pre.length := by
   cases r with
   | access c via ev a d =>
-    have h' : (if ev.kind = .write then none else visibleUpdate s.durRegion pre ev.loc) = some w := h
-    split at h'
-    · cases h'
-    · exact visibleUpdate_lt h'
+    rcases (h : (if ev.kind = .write then none else visibleUpdate s.durRegion pre ev.loc ev.part) = some w ∨
+      (if ev.kind = .read ∨ ev.part = {} then none else visibleUpdate s.durRegion pre ev.loc) = some w) with
+      h' | h'
+    · by_cases hk : ev.kind = .write
+      · rw [if_pos hk] at h'; cases h'
+      · rw [if_neg hk] at h'; exact visibleUpdate_lt h'
+    · by_cases hk : ev.kind = .read ∨ ev.part = {}
+      · rw [if_pos hk] at h'; cases h'
+      · rw [if_neg hk] at h'; exact visibleUpdate_lt h'
   | ctEq c a b d t =>
     rcases (h : visibleUpdate s.durRegion pre a.loc = some w ∨ visibleUpdate s.durRegion pre b.loc = some w) with
       h' | h'

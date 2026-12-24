@@ -13,13 +13,13 @@ namespace Gabbro.Core.Goal
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-/-- The A legs are 32 literal entries, as `Statement`'s nonvacuity lengths measure. -/
+/-- The A legs are 33 literal entries, as `Statement`'s nonvacuity lengths measure. -/
 theorem CodeModel.AList_length (M : CodeModel) (p : String) (hw : Hw) (es : List (Option CEv)) :
-    (M.AList p hw es).length = 32 := rfl
+    (M.AList p hw es).length = 33 := rfl
 
-/-- The B legs are 39 literal entries, as `Statement`'s nonvacuity lengths measure. -/
+/-- The B legs are 40 literal entries, as `Statement`'s nonvacuity lengths measure. -/
 theorem CodeModel.BList_length (M : CodeModel) (p : String) (hw : Hw) (x : Execution) :
-    (M.BList p hw x).length = 39 := rfl
+    (M.BList p hw x).length = 40 := rfl
 
 /-- The model's own start of every program is catalogue-conformant: `CodeModel.start` is
     `State.empty` of the text's declared domains and durable region by definition. -/

@@ -23,6 +23,9 @@ open Gabbro.Core.Axiomatic
 
 variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
+/-- Memory that is not executable is no code. -/
+theorem codeless (k : Kind) : toCellKind k false ≠ .code := by cases k <;> nofun
+
 /-- Every access of the reading of a memory-safe run lies in the extent of the cell its handle names, and
     writes only through a writable handle. -/
 theorem agree_spatial {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.empty dom dR) run)
@@ -36,7 +39,7 @@ theorem agree_spatial {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.
     cases r with
     | access c via ev a' d' =>
       cases hstep
-      obtain ⟨⟨_, cell, hcell, _, hgen⟩, hloc, cell', hcell', hlo, hhi, hw, _, hexec, _⟩ := hms
+      obtain ⟨⟨_, cell, hcell, _, hgen⟩, hloc, cell', hcell', hlo, hhi, hw, _, hexec, _, _, hpart⟩ := hms
       rw [hcell] at hcell'
       cases hcell'
       obtain ⟨n, c', du, shp', hnlt, hev⟩ := cells_created_kind dom run hres i (Nat.le_of_lt hk) via.loc cell hcell
@@ -70,7 +73,7 @@ theorem agree_spatial {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.
             exact hmsn.2.2.2.2.1
           | _ => cases hsn
       refine ⟨hw, hloc, n, cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose,
-        ?_, hlo, hhi, hnlt, hbdd, fun hw2 hk => ?_⟩
+        ?_, hlo, hhi, hnlt, hbdd, fun hw2 hk => ?_, hpart⟩
       · rcases hev with hev | ⟨cv, hev⟩
         · refine Or.inl ⟨c', du, cell.layout, shp', ?_⟩
           show (readRun (State.empty dom dR) [] run)[n]? = _
@@ -84,20 +87,8 @@ theorem agree_spatial {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.
           show some (Ev.allocFresh c' via.loc cell.size cell.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp' cv) =
             some (Ev.allocFresh c' via.loc cell.size via.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp' cv)
           rw [hgen]
-      · cases hkind : cell.kind <;> cases hex : cell.exec
-        · simp only [toCellKind, CellKind.withExec, hkind, hex] at hk
-          cases hk
-        · have hbad := hexec hw2
-          rw [hex] at hbad
-          cases hbad
-        · simp only [toCellKind, CellKind.withExec, hkind, hex] at hk
-          cases hk
-        · simp only [toCellKind, CellKind.withExec, hkind, hex] at hk
-          cases hk
-        · simp only [toCellKind, CellKind.withExec, hkind, hex] at hk
-          cases hk
-        · simp only [toCellKind, CellKind.withExec, hkind, hex] at hk
-          cases hk
+      · rw [hexec hw2] at hk
+        exact codeless _ hk
     | _ => cases hstep
   · obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
     have hms := allSteps_at h hk
@@ -145,19 +136,8 @@ theorem agree_spatial {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.
             some (Ev.alloc c' via.loc cell.size via.gen cell.owner cell.label (toCellKind cell.kind cell.exec)
               cell.purpose du cell.layout shp')
           rw [hgen]
-        · cases hkind : cell.kind <;> cases hex : cell.exec
-          · simp only [toCellKind, CellKind.withExec, hkind, hex] at hk
-            cases hk
-          · rw [hex] at hexec
-            cases hexec
-          · simp only [toCellKind, CellKind.withExec, hkind, hex] at hk
-            cases hk
-          · rw [hex] at hexec
-            cases hexec
-          · simp only [toCellKind, CellKind.withExec, hkind, hex] at hk
-            cases hk
-          · rw [hex] at hexec
-            cases hexec
+        · rw [hexec] at hk
+          exact codeless _ hk
       · refine ⟨hkindw, fun _ => hwr, hloclt, n, cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose,
           Or.inr ⟨c', du, cell.layout, shp', cv, ?_⟩, hlo, hhi, hnlt, hbdd, fun hw2 hk => ?_⟩
         · show (readRun (State.empty dom dR) [] run)[n]? = _
@@ -167,19 +147,8 @@ theorem agree_spatial {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.
             some (Ev.allocFresh c' via.loc cell.size via.gen cell.owner cell.label (toCellKind cell.kind cell.exec)
               cell.purpose du cell.layout shp' cv)
           rw [hgen]
-        · cases hkind : cell.kind <;> cases hex : cell.exec
-          · simp only [toCellKind, CellKind.withExec, hkind, hex] at hk
-            cases hk
-          · rw [hex] at hexec
-            cases hexec
-          · simp only [toCellKind, CellKind.withExec, hkind, hex] at hk
-            cases hk
-          · rw [hex] at hexec
-            cases hexec
-          · simp only [toCellKind, CellKind.withExec, hkind, hex] at hk
-            cases hk
-          · rw [hex] at hexec
-            cases hexec
+        · rw [hexec] at hk
+          exact codeless _ hk
     | _ => cases hstep
   · obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
     have hms := allSteps_at h hk

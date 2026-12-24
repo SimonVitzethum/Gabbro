@@ -28,7 +28,7 @@ theorem optPrintable_none : OptPrintable none := trivial
 theorem parseLineWords_extra (x : Extra) : parseLineWords x.words = some x.stmt := by
   refine parse_printStmt ?_
   cases x <;> simp only [Extra.stmt, StmtPrintable, operandOk_reg, optPrintable_reg, optPrintable_none, and_true] <;>
-  exact trivial
+  repeat' (first | exact trivial | apply And.intro)
 
 theorem regOfOperand_reg (r : Nat) : regOfOperand (opReg r) = some r := natWord_decimal r
 
@@ -77,7 +77,8 @@ theorem alnum_extra (x : Extra) : ∀ w ∈ x.words, w ≠ [] ∧ ∀ c ∈ w, c
   have reg : ∀ r, printOperand (opReg r) ≠ [] ∧ ∀ c ∈ printOperand (opReg r), c.isAlphanum = true :=
     fun r => ⟨List.cons_ne_nil _ _, isAlphanum_regName r⟩
   cases x <;>
-  simp only [Extra.words, Extra.stmt, printStmt, optSuffix, execSuffix, printOptOperand, boolWord, List.mem_cons,
+  simp only [Extra.words, Extra.stmt, printStmt, optSuffix, partSuffix, storeSuffix, deviceSuffix, execSuffix,
+      printOptOperand, boolWord, List.mem_cons,
     List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, List.cons_append, List.nil_append, List.append_nil,
     Bool.false_eq_true, ↓reduceIte] <;>
   repeat' (first | exact reg _ | exact alnum_numWord _ | exact alnum_order _ | exact alnum_lit rfl | apply And.intro)

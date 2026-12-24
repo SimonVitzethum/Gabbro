@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery
+public import Core.Trusted.Proofs.Memory.Order.Forward
 import Mathlib.Tactic.IntervalCases
 
 
@@ -18,7 +19,7 @@ open Gabbro.Core.Ref
 /-- The event list of the device-write run: an allocation and a device write through its handle. -/
 def evsDevW : List Ev :=
   [.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0,
-   .devWrite ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0⟩]
+   .devWrite ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0, {}, none⟩]
 
 /-- The device-write run: a device writes through the handle the allocation at `0` gives context `0`. -/
 def xDevW : Execution := Execution.ofList evsDevW (fun _ => 0)
@@ -26,7 +27,7 @@ def xDevW : Execution := Execution.ofList evsDevW (fun _ => 0)
 /-- Every event of the device-write run is its allocation or its device write. -/
 theorem xDevW_cases : ∀ i (e : Ev), xDevW.event i = some e →
     (i = 0 ∧ e = .alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0) ∨
-    (i = 1 ∧ e = .devWrite ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0⟩) := by
+    (i = 1 ∧ e = .devWrite ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0, {}, none⟩) := by
   intro i e h
   have h' : evsDevW[i]? = some e := h
   have hlt : i < 2 := (List.getElem?_eq_some_iff.mp h').1
@@ -43,7 +44,7 @@ theorem xDevW_noSw : ∀ i j, ¬ Sw xDevW i j := by
     ⟨_, _, _, _, _, hi, hj, _, _, hij, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, _, hi, hj, _, _, hij, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, hi, hj, _, _, hij, _, _, _⟩ | ⟨_, _, _, hp, hj⟩ | ⟨_, _, _, _, hj, _⟩ |
-    ⟨_, _, _, _, _, _, _, hj, _, _⟩
+    ⟨_, _, _, _, _, _, _, hj, _, _⟩ | hth
   · rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
       ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
@@ -62,6 +63,8 @@ theorem xDevW_noSw : ∀ i j, ¬ Sw xDevW i j := by
   · rcases xDevW_cases j _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xDevW_cases j _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xDevW_cases j _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · refine noThrough (fun k e hk => ?_) _ _ hth
+    rcases xDevW_cases k e hk with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> rfl
 
 theorem xDevW_po01 : xDevW.po 0 1 := ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩
 
@@ -104,7 +107,7 @@ theorem xDevW_consistent : Consistent xDevW (fun ch => ch) (some 0) (fun _ => no
       · cases heq
         refine ⟨rfl, fun _ => rfl, by show (0 : Nat) < 2 ^ 64; omega, 0, 1, 0, 0, .data, 0,
           Or.inl ⟨0, 0, _, _, rfl⟩, le_rfl, by decide, by decide,
-          by show (0 : Nat) + 1 ≤ 2 ^ 64; omega, fun _ h => by cases h⟩
+          by show (0 : Nat) + 1 ≤ 2 ^ 64; omega, fun _ => nofun⟩
     · simp only [evsDevW, List.all_cons, List.all_nil]
       rfl
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩⟩

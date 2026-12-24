@@ -178,12 +178,12 @@ def LockExclusiveRun (run : Run) : Prop :=
 
 /-- Every access goes, at or above the base of its cell, to a slot of its cell's layout with its type and width, and no
 write goes to executable memory; a free one goes through a handle with the write right or by the cell's creator, an
-    erase one with the write right. -/
+    erase one with the write right. An access covers bytes of the slot hardware accesses at once. -/
 def TypedRun (init : State) (run : Run) : Prop := AllSteps init run fun s r => match r with
   | .access _ via ev _ _ => ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ ev.loc ∧
       cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧ (ev.kind.writes = true → cell.exec = false) ∧
       0 < ev.width ∧ ev.loc - via.loc + ev.width ≤ cell.size ∧
-      ∀ vp ps sz, (vp, ps, sz) ∈ s.aliases → vp ≠ ps → ¬ (vp ≤ ev.loc ∧ ev.loc < vp + sz)
+      (∀ vp ps sz, (vp, ps, sz) ∈ s.aliases → vp ≠ ps → ¬ (vp ≤ ev.loc ∧ ev.loc < vp + sz)) ∧ ev.part.Ok
   | .devWrite _ via ev => ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ ev.loc ∧
       cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧ (ev.kind.writes = true → cell.exec = false) ∧
       0 < ev.width ∧ ev.loc - via.loc + ev.width ≤ cell.size ∧
@@ -219,10 +219,22 @@ def SharesConfinedRun (init : State) (run : Run) : Prop := AllSteps init run fun
   | .share c _ cap _ => Usable s c cap
   | _ => True
 
-/-- Every access that names a write it reads from names an earlier write to its address, with its value. -/
+/-- Every access that names a write it reads from names an earlier write to a byte of it, with its value. -/
 def ReadsFromRealRun (init : State) (run : Run) : Prop := AllSteps init run fun s r => match r with
   | .access _ _ ev _ _ => ∀ i, ev.rf = some i → ∃ w, s.events[i]? = some w ∧ w.kind.writes = true ∧
-      w.loc = ev.loc ∧ (ev.kind = .read → ev.value = w.value)
+      w.loc = ev.loc ∧ w.part.meets ev.part = true ∧ (ev.kind = .read → ev.value = ev.part.keep w.value)
+  | _ => True
+
+/-- The words over which a declared device talks to the program are device memory: every cell it accesses with a
+    device fence. And no context of the program does a read-modify-write on device memory, which means nothing there in
+    general; a device takes a word of its own registers at once. An outside party does what it likes. -/
+def RegistersKept (device outside : Ctx → Bool) (init : State) (run : Run) : Prop := AllSteps init run fun s r => match
+    r with
+  | .access c via ev _ _ =>
+      (device c = true → ev.order = .beforeDevice ∨ ev.order = .afterDevice →
+        ∃ cell, s.cells via.loc = some cell ∧ cell.kind = .device) ∧
+      (device c = false → outside c = false → ev.kind = .rmw →
+        ∀ cell, s.cells via.loc = some cell → cell.kind ≠ .device)
   | _ => True
 
 /-- The explicit forms in A of B's guarantees that A keeps as parts of others. -/

@@ -49,7 +49,7 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
     sizeRel_run hR (Nat.le_of_lt hτl)
   induction htr with
   | stop => exact fun _ _ => TransientB.done
-  | @stale done fw n l w w' ds r k off order ty width v lb f c' a' sc i hins hsb hmem _ ih =>
+  | @stale done fw n l w w' ds r k off order ty v lb width f c' a' sc i hins hsb hmem _ ih =>
     intro t hrel
     have hins' : code.instr t.pc = some (.load r k off order ty width) := by rw [← hrel.pc]; exact hins
     change ((State.empty dom dR).after (run.take τ)).bypass[i]? = some (_, _, _, _) at hmem
@@ -59,7 +59,9 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
     obtain ⟨rfl, rfl, hv, rfl⟩ := hg
     have hjτ : j < τ := bypassAt_lt _ τ _ (List.mem_of_getElem? hp)
     have hjl : j ≤ run.length := by omega
-    obtain ⟨hvis, _⟩ := vis_run (dR := dR) dom run hR.guar.memorySafe (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (not_mem_undWrite_of_memorySafe hR.guar.memorySafe) j hjl
+    obtain ⟨hvis, _⟩ := vis_run (dR := dR) dom run hR.guar.memorySafe (hR.guar.faithful hR.coh)
+        (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (not_mem_undWrite_of_memorySafe hR.guar.memorySafe)
+        j hjl
     have huw : ∀ (l v i : Nat), (readRun (State.empty dom dR) [] (run.take j))[i]? ≠
         some (Ev.undWrite l v) := by
       intro l v i hi
@@ -90,7 +92,8 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
       exact hsb
     rw [congrArg (hw.dur (.load r k off order ty width) w) (view_rel hS hrel (.load r k off order ty width))]
     refine TransientB.stale (lb := lb) i hins' hsb' hp hrv ?_
-    have hrel' := (hrel.set r v lb).next
+    rw [← hrel.reg]
+    have hrel' := (hrel.set r ((width.bytes l.reg).get v) lb).next
     have h1 := ih _ hrel'
     rw [touchOf_rel hS hrel hrel' _, view_rel hS hrel (.load r k off order ty width)] at h1
     exact h1
@@ -100,7 +103,7 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
     rcases hfc h with ⟨r, tg, hins, htg⟩ | ⟨tg, hins, htg⟩
     · exact Or.inl ⟨r, tg, by rw [← hrel.pc]; exact hins, by rw [← hrel.pc]; exact htg⟩
     · exact Or.inr ⟨tg, by rw [← hrel.pc]; exact hins, by rw [← hrel.pc]; exact htg⟩
-  | @forward done fw n l w w' ds r k off order ty width v lb a' sc i hins hfw haddr _ ih =>
+  | @forward done fw n l w w' ds r k off order ty v lb width a' sc i hins hfw haddr _ ih =>
     intro t hrel
     have hins' : code.instr t.pc = some (.load r k off order ty width) := by rw [← hrel.pc]; exact hins
     have hloc : l.addr k off = t.addr k off := by
@@ -109,7 +112,8 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
       rfl
     rw [congrArg (hw.dur (.load r k off order ty width) w) (view_rel hS hrel (.load r k off order ty width))]
     refine TransientB.forward (lb := lb) i hins' hfw (by rw [← hloc]; exact haddr) ?_
-    have hrel' := (hrel.set r v lb).next
+    rw [← hrel.reg]
+    have hrel' := (hrel.set r ((width.bytes l.reg).get v) lb).next
     have h1 := ih _ hrel'
     rw [touchOf_rel hS hrel hrel' _, view_rel hS hrel (.load r k off order ty width)] at h1
     exact h1
@@ -173,11 +177,13 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
     | divStale c' rr =>
       obtain ⟨⟨r, a, b, hins⟩, hs⟩ := hB
       exact ⟨⟨r, a, b, by rw [hrel.pc]; exact hins⟩, hs⟩
-  | @current done fw n l w w' ds r k off order ty width lb sc a hins hsamp _ ih =>
+  | @current done fw n l w w' ds r k off order ty lb width sc a hins hsamp _ ih =>
     intro t hrel
     have hins' : code.instr t.pc = some (.load r k off order ty width) := by rw [← hrel.pc]; exact hins
     have hτl' : τ ≤ run.length := Nat.le_of_lt hτl
-    obtain ⟨hvis, _⟩ := vis_run (dR := dR) dom run hR.guar.memorySafe (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (not_mem_undWrite_of_memorySafe hR.guar.memorySafe) τ hτl'
+    obtain ⟨hvis, _⟩ := vis_run (dR := dR) dom run hR.guar.memorySafe (hR.guar.faithful hR.coh)
+        (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (not_mem_undWrite_of_memorySafe hR.guar.memorySafe)
+        τ hτl'
     have huw : ∀ (l v i : Nat), (readRun (State.empty dom dR) [] (run.take τ))[i]? ≠
         some (Ev.undWrite l v) := by
       intro l v i hi
@@ -200,11 +206,12 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
     rw [empty_after_durRegion _ _ _ (fun snap hmem => not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap (List.mem_of_mem_take hmem)), ← upTo_readX (dR := dR) dom run hτl'] at hrv
     rw [congrArg (hw.dur (.load r k off order ty width) w) (view_rel hS hrel (.load r k off order ty width))]
     refine TransientB.current (lb := lb) a hins' hsamp hrv ?_
-    have hrel' := (hrel.set r (((State.empty dom dR).after (run.take τ)).word a) lb).next
+    rw [← hrel.reg]
+    have hrel' := (hrel.set r ((width.bytes l.reg).get (((State.empty dom dR).after (run.take τ)).word a)) lb).next
     have h1 := ih _ hrel'
     rw [touchOf_rel hS hrel hrel' _, view_rel hS hrel (.load r k off order ty width)] at h1
     exact h1
-  | @regSample done fw n l w w' ds r k off order ty width v lb sc c' rr hins hsamp hv hlb _ ih =>
+  | @regSample done fw n l w w' ds r k off order ty v lb width sc c' rr hins hsamp hv hlb _ ih =>
     intro t hrel
     have hins' : code.instr t.pc = some (.load r k off order ty width) := by rw [← hrel.pc]; exact hins
     rw [congrArg (hw.dur (.load r k off order ty width) w) (view_rel hS hrel (.load r k off order ty width))]

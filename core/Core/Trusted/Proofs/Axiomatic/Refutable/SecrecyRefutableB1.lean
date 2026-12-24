@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Axiomatic.FlowB
 public import Core.Trusted.Axiomatic.OfEvents
+public import Core.Trusted.Proofs.Memory.Order.Forward
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Data.List.Sort
 
@@ -21,14 +22,14 @@ def witBX : Execution := Execution.ofList [
   .grant 1 0 witBHandle none 8,
   .tick 0 0 true,
   .touch 0 0 0,
-  .access witBHandle ⟨0, .write, 4096, .rlx, 0, none, 0, 0, 0⟩ none 0,
+  .access witBHandle ⟨0, .write, 4096, .rlx, 0, none, 0, 0, 0, {}, none⟩ none 0,
   .tick 0 0 false,
   .touch 0 0 0] (fun _ => 0)
 
 theorem witBEvent {k : Nat} {e : Ev} (h : witBX.event k = some e) :
     (k = 0 ∧ e = .recv 1 witBMsg) ∨ (k = 1 ∧ e = .grant 1 0 witBHandle none 8) ∨
     (k = 2 ∧ e = .tick 0 0 true) ∨ (k = 3 ∧ e = .touch 0 0 0) ∨
-    (k = 4 ∧ e = .access witBHandle ⟨0, .write, 4096, .rlx, 0, none, 0, 0, 0⟩ none 0) ∨
+    (k = 4 ∧ e = .access witBHandle ⟨0, .write, 4096, .rlx, 0, none, 0, 0, 0, {}, none⟩ none 0) ∨
     (k = 5 ∧ e = .tick 0 0 false) ∨ (k = 6 ∧ e = .touch 0 0 0) := by
   by_cases hk : k < 7
   · interval_cases k <;> simp only [witBX, Execution.ofList, List.getElem?_cons_zero,
@@ -42,7 +43,7 @@ theorem witBEvent {k : Nat} {e : Ev} (h : witBX.event k = some e) :
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, (Option.some.inj h).symm⟩)))))
   · have hnone : witBX.event k = none := by
       show ([.recv 1 witBMsg, .grant 1 0 witBHandle none 8, .tick 0 0 true, .touch 0 0 0,
-        .access witBHandle ⟨0, .write, 4096, .rlx, 0, none, 0, 0, 0⟩ none 0,
+        .access witBHandle ⟨0, .write, 4096, .rlx, 0, none, 0, 0, 0, {}, none⟩ none 0,
         .tick 0 0 false, .touch 0 0 0] : List Ev)[k]? = none
       rw [List.getElem?_eq_none]
       simp only [List.length_cons, List.length_nil]
@@ -50,30 +51,7 @@ theorem witBEvent {k : Nat} {e : Ev} (h : witBX.event k = some e) :
     rw [hnone] at h
     cases h
 
-theorem witBSw {i j : Nat} (h : Sw witBX i j) : i < j := by
-  rcases h with h | h | h | h | h | h | h | h | h | h | h | h
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hij⟩ := h
-    exact hij
-  · exact h.1
-  · obtain ⟨_, _, _, _, hij, _, _, _, _⟩ := h
-    exact hij
-  · obtain ⟨_, _, _, _, _, hij⟩ := h
-    exact hij
-  · exact h.1
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
-    exact hij
-  · obtain ⟨_, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
-    exact hij
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
-    exact hij
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
-    exact hij
-  · obtain ⟨_, _, _, hnw, _⟩ := h
-    exact hnw.2.2.2.1
-  · obtain ⟨_, _, _, _, _, hpdr⟩ := h
-    exact hpdr.2.2.2.1
-  · obtain ⟨_, _, _, _, _, _, _, _, hij, _⟩ := h
-    exact hij
+theorem witBSw {i j : Nat} (h : Sw witBX i j) : i < j := sw_forward _ _ _ _ _ i j h
 
 theorem witBHb {a b : Nat} (h : Hb witBX a b) : a < b := by
   induction h with
@@ -90,7 +68,7 @@ theorem witBNoCrash {a b : Nat} : ¬ witBX.CrashBetween a b := by
 
 /-- Context `0`'s events in the witness execution, in order. -/
 def witBEv0 : List (Nat × Ev) := [(2, .tick 0 0 true), (3, .touch 0 0 0),
-  (4, .access witBHandle ⟨0, .write, 4096, .rlx, 0, none, 0, 0, 0⟩ none 0),
+  (4, .access witBHandle ⟨0, .write, 4096, .rlx, 0, none, 0, 0, 0, {}, none⟩ none 0),
   (5, .tick 0 0 false), (6, .touch 0 0 0)]
 
 theorem witBEventsOf0 {evs : List (Nat × Ev)} (h : witBX.EventsOf 0 evs) : evs = witBEv0 := by
@@ -118,7 +96,7 @@ theorem witBEventsOf0 {evs : List (Nat × Ev)} (h : witBX.EventsOf 0 evs) : evs 
     · have hp2 : p = (3, .touch 0 0 0) := Prod.ext hk he
       subst hp2
       exact List.mem_cons_of_mem _ List.mem_cons_self
-    · have hp2 : p = (4, .access witBHandle ⟨0, .write, 4096, .rlx, 0, none, 0, 0, 0⟩ none 0) :=
+    · have hp2 : p = (4, .access witBHandle ⟨0, .write, 4096, .rlx, 0, none, 0, 0, 0, {}, none⟩ none 0) :=
         Prod.ext hk he
       subst hp2
       exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)
@@ -212,7 +190,7 @@ theorem witBEventsOfNe {c : Nat} (hc0 : c ≠ 0) (hc1 : c ≠ 1) {evs : List (Na
       · exact absurd hcc.symm hc0
       · cases hcr
       · cases hcrw
-    · have hp2 : p = (4, .access witBHandle ⟨0, .write, 4096, .rlx, 0, none, 0, 0, 0⟩ none 0) :=
+    · have hp2 : p = (4, .access witBHandle ⟨0, .write, 4096, .rlx, 0, none, 0, 0, 0, {}, none⟩ none 0) :=
         Prod.ext hk he
       subst hp2
       rcases hctx with ⟨hcc, -⟩ | hcr | hcrw

@@ -48,7 +48,7 @@ theorem devPending_find_of_devWrite {decl : Decl} {hw : Hw} {dom : Ctx → Domai
     have hf := allSteps_at (hR.guar.faithful hR.coh) hwlen
     rw [hstepw] at hf
     exact hf.1
-  obtain ⟨hvis, -, -⟩ := vis_run dom run hR.guar.memorySafe
+  obtain ⟨hvis, -, -⟩ := vis_run dom run hR.guar.memorySafe (hR.guar.faithful hR.coh)
     (fun snap => not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap)
     (not_mem_undWrite_of_memorySafe hR.guar.memorySafe) j hjlen
   have hfullw : (readRun (State.empty dom dR) [] run)[w]? =

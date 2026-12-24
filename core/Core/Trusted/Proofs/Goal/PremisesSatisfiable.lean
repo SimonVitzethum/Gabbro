@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.Goal.OccurrenceSatisfiable
 public import Core.Trusted.Proofs.Platform.Hardware
+public import Core.Trusted.Proofs.Memory.Order.Forward
 import Mathlib.Tactic.IntervalCases
 
 /- Satisfiability, at the measure of `Goal.OccurrenceSatisfiable`, of the premise bundles
@@ -105,86 +106,9 @@ theorem tickClockB_cases : ∀ i (e : Ev), tickClockB.event i = some e →
   · exact Or.inl ⟨rfl, by cases h'; rfl⟩
   · exact Or.inr ⟨rfl, by cases h'; rfl⟩
 
-theorem tickClockB_noSw : ∀ i j, ¬ Sw tickClockB i j := by
-  intro i j hsw
-  have hev0 : tickClockB.event 0 = some (.tick 0 5 false) := rfl
-  have hev1 : tickClockB.event 1 = some (.clockRead 0 5) := rfl
-  rcases hsw with
-    ⟨_, _, _, _, _, _, _, _, hevi, -⟩ |
-    hhandoff |
-    ⟨_, _, _, _, -, hevi, -⟩ |
-    ⟨_, _, _, hevi, -⟩ |
-    ⟨-, ⟨_, _, _, _, _, hevj, -, -⟩ | ⟨_, _, _, _, _, hevi, -⟩⟩ |
-    ⟨_, _, _, _, _, _, _, hevi, -⟩ |
-    ⟨_, _, _, _, _, hevi, -⟩ |
-    ⟨_, _, _, _, _, _, _, _, hevi, -⟩ |
-    ⟨_, _, _, _, _, _, _, hevi, -⟩ |
-    ⟨_, _, _, ⟨hevi, -⟩, -⟩ | ⟨_, _, _, hevi, _, _⟩ |
-    ⟨_, _, _, _, _, _, hevi, _, _, _⟩
-  · have hi2 : i < 2 := (List.getElem?_eq_some_iff.mp hevi).1
-    interval_cases i
-    · cases hevi
-    · cases hevi
-  · obtain ⟨-, hor⟩ := hhandoff
-    rcases hor with
-      ⟨_, _, _, _, hevi, -⟩ |
-      ⟨_, _, _, _, _, _, hevi, -⟩ |
-      ⟨-, hcrashj⟩ |
-      ⟨_, _, _, _, _, hevi, -⟩ |
-      ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hevi, -⟩ |
-      ⟨_, _, _, hevi, -⟩ |
-      ⟨hcrash, -⟩ |
-      ⟨_, _, _, hevi, -⟩
-    · have hi2 : i < 2 := (List.getElem?_eq_some_iff.mp hevi).1
-      interval_cases i
-      · cases hevi
-      · cases hevi
-    · have hi2 : i < 2 := (List.getElem?_eq_some_iff.mp hevi).1
-      interval_cases i
-      · cases hevi
-      · cases hevi
-    · have hevj' : tickClockB.event j = some Ev.crash ∨
-          tickClockB.event j = some Ev.crashWarm := hcrashj
-      have hj2 : j < 2 := by
-        rcases hevj' with hevj | hevj
-        · exact (List.getElem?_eq_some_iff.mp hevj).1
-        · exact (List.getElem?_eq_some_iff.mp hevj).1
-      rcases hevj' with hevj | hevj <;> interval_cases j
-      · rw [hev0] at hevj; cases hevj
-      · rw [hev1] at hevj; cases hevj
-      · rw [hev0] at hevj; cases hevj
-      · rw [hev1] at hevj; cases hevj
-    · have hi2 : i < 2 := (List.getElem?_eq_some_iff.mp hevi).1
-      interval_cases i
-      · cases hevi
-      · cases hevi
-    · have hi2 : i < 2 := (List.getElem?_eq_some_iff.mp hevi).1
-      interval_cases i
-      · cases hevi
-      · cases hevi
-    · have hi2 : i < 2 := (List.getElem?_eq_some_iff.mp hevi).1
-      interval_cases i
-      · cases hevi
-      · cases hevi
-    · rcases hcrash with hevi | hevi <;>
-        rcases tickClockB_cases i _ hevi with ⟨-, heq⟩ | ⟨-, heq⟩ <;> cases heq
-    · have hi2 : i < 2 := (List.getElem?_eq_some_iff.mp hevi).1
-      interval_cases i
-      · cases hevi
-      · cases hevi
-  · have hi2 : i < 2 := (List.getElem?_eq_some_iff.mp hevi).1
-    interval_cases i
-    · cases hevi
-    · cases hevi
-  · have hi2 : i < 2 := (List.getElem?_eq_some_iff.mp hevi).1
-    interval_cases i
-    · cases hevi
-    · cases hevi
-  · have hj2 : j < 2 := (List.getElem?_eq_some_iff.mp hevj).1
-    interval_cases j
-    · cases hevj
-    · cases hevj
-  all_goals (have hi2 : i < 2 := (List.getElem?_eq_some_iff.mp hevi).1; interval_cases i <;> cases hevi)
+theorem tickClockB_noSw : ∀ i j, ¬ Sw tickClockB i j :=
+  noSw_of_lone fun k e hk => by
+    rcases tickClockB_cases k e hk with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> rfl
 
 theorem tickClockB_wf : tickClockB.WellFormed := ofList_wellFormed _ _ tickClockB_noSw
 

@@ -28,7 +28,20 @@ theorem readStep_rf_lt {s : State} {evs : List Ev} {r : Step} {h : Handle} {e : 
   cases r with
   | access c via ev authBy dur =>
     cases hr
-    have hi' : (if ev.kind = .write then none else visibleUpdate s.durRegion evs ev.loc) = some i := hi
+    have hi' : (if ev.kind = .write then none else visibleUpdate s.durRegion evs ev.loc ev.part) = some i := hi
+    split at hi'
+    · cases hi'
+    · rw [visibleUpdate_eq] at hi'
+      exact (lastWhere_some hi').1
+  | _ => cases hr
+
+/-- A write of a part goes into an update read before it. -/
+theorem readStep_base_lt {s : State} {evs : List Ev} {r : Step} {h : Handle} {e : Event} {a : Option Nat}
+    {d i : Nat} (hr : readStep s evs r = .access h e a d) (hi : e.base = some i) : i < evs.length := by
+  cases r with
+  | access c via ev authBy dur =>
+    cases hr
+    have hi' : (if ev.kind = .read ∨ ev.part = {} then none else visibleUpdate s.durRegion evs ev.loc) = some i := hi
     split at hi'
     · cases hi'
     · rw [visibleUpdate_eq] at hi'
@@ -251,25 +264,7 @@ theorem reading_sw_forward {decl : Decl} {hw : Hw} {s₀ : State} {run : Run} (d
     (horig : AllSteps s₀ run (Origin decl hw)) (h0 : s₀.started 0 = true)
     (hconf : Confinement s₀ run) (hout : OutsideCleared decl hw s₀ run) (hf : Faithful s₀ run) :
     ∀ i j, Sw (Execution.ofList (readRun s₀ [] run) dom dR (ua0 := ua)) i j → i < j := by
-  intro i j hsw
-  rcases hsw with ⟨_, _, _, _, h2, e2, a2, d2, _, hj, _, _, _, hrf, _, hij⟩ | hh |
-    ⟨c, c', d, e, hij, hi, hj, hctx, _⟩ |
-    ⟨c, c', _shp, hi, hj, hij⟩ | ⟨hlt, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _⟩ |
-    ⟨_, _, _, _, _, _, _, _, _, hij, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ | ⟨_, _, _, hn, -⟩ | ⟨_, _, _, _, _, hn2⟩ |
-    ⟨_, _, _, _, _, _, _, _, hij, _⟩
-  · exact hij
-  · exact hh.1
-  · exact hij
-  · exact hij
-  · exact hlt
-  · exact hij
-  · exact hij
-  · exact hij
-  · exact hij
-  · exact hn.2.2.2.1
-  · exact hn2.2.2.2.1
-  · exact hij
+  exact sw_forward _ _ _ _ _
 
 /-- The reading of a code run that keeps confinement, outside clearance and faithfulness is a well-formed run
     of B. -/

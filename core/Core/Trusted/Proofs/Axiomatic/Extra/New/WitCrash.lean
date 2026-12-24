@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Proofs.Axiomatic.Extra.Lock
 public import Core.Trusted.Proofs.Axiomatic.Extra.New.PreemptSilent
 public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepACommon
+public import Core.Trusted.Proofs.Memory.Order.Forward
 import Mathlib.Tactic.IntervalCases
 
 /-
@@ -38,40 +39,8 @@ theorem xCrashOnly_mem_cases : ∀ {e : Ev}, e ∈ evsCrashOnly → e = .crash :
   exact he
 
 /-- Every synchronisation of the crash-only run goes forward in the index. -/
-theorem xCrashOnly_sw_fwd : ∀ i j, Sw xCrashOnly i j → i < j := by
-  intro i j h
-  rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, _, hi, hj⟩ |
-    ⟨c, c', _shp, hi, hj⟩ |
-    ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, hi, _, _, _⟩
-  · have hc := xCrashOnly_cases i _ hi
-    cases hc.2
-  · obtain ⟨hlt, -⟩ := h
-    exact hlt
-  · have hc := xCrashOnly_cases i _ hi
-    cases hc.2
-  · have hc := xCrashOnly_cases i _ hi
-    cases hc.2
-  · have hc := xCrashOnly_cases _ _ hi
-    cases hc.2
-  · have hc := xCrashOnly_cases _ _ hi
-    cases hc.2
-  · have hc := xCrashOnly_cases _ _ hi
-    cases hc.2
-  · have hc := xCrashOnly_cases _ _ hi
-    cases hc.2
-  · have hc := xCrashOnly_cases _ _ hi
-    cases hc.2
-  · have hc := xCrashOnly_cases _ _ hi
-    cases hc.2
-  · have hc := xCrashOnly_cases i _ hp.1
-    cases hc.2
-  · have hc := xCrashOnly_cases i _ hi
-    cases hc.2
-  · have hc := xCrashOnly_cases i _ hi
-    cases hc.2
+theorem xCrashOnly_sw_fwd : ∀ i j, Sw xCrashOnly i j → i < j :=
+  sw_forward _ _ _ _ _
 
 /-- The crash-only run is well formed. -/
 theorem xCrashOnly_wf : xCrashOnly.WellFormed := ofList_wf _ _ xCrashOnly_sw_fwd

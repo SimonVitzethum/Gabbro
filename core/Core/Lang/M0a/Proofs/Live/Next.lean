@@ -51,9 +51,10 @@ theorem Joined.goes (hp : p.Ok) (S : Solo x hw) (hh : x.handoff = canonicalHando
       · refine S.mark hh ?_ H.mine J.cells.tidy al
         exact rfl
     | store k off v =>
-      refine ⟨_, S.does hh h0 h1 ?_ ?_ ?_ (.store k off v .na 0 1 none none rfl)⟩
+      refine ⟨_, S.does hh h0 h1 ?_ ?_ ?_ (.store k off v .na 0 1 none none none 0 rfl
+        ((if_pos (rfl : (1 : Width).bytes (t.atJoin (elaborateText p.text).joinAt).reg = {})).mpr rfl))⟩
       · exact rfl
-      · exact fun _ _ _ _ h => by cases h; exact ⟨rfl, .inl ⟨rfl, rfl⟩⟩
+      · exact fun _ _ _ _ h => by cases h; exact ⟨⟨rfl, rfl, rfl⟩, .inl ⟨rfl, rfl⟩⟩
       · exact nofun
     | free k =>
       obtain ⟨ws, h5⟩ := Option.ne_none_iff_exists'.mp h2

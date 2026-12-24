@@ -169,12 +169,13 @@ theorem ExecutionOfFrom.snoc (h : ExecutionOfFrom code hw outside device clearan
             (x.snoc 0 e).LiveAt p.1 h'.base h'.gen := fun h1 h2 => by
           obtain ⟨a, n, h3, -⟩ := S.born hpe h1 hd
           exact T.liveAt hp' (fun f hf => ends h3 hf) h2
-        rcases h32 h p hp with h35 | ⟨h', ev, h35, h36, h37, h38, h39, h40, hv, h41⟩ | ⟨_, _, h35, -⟩ | h35 | h35 |
-          ⟨b, s, g, o, l, pu, h35, h36, h37, h38, h39, h40, h41, h42⟩ | ⟨_, _, _, _, _, _, _, h35, -⟩ |
+        rcases h32 h p hp with h35 | ⟨h', ev, h35, h36, h37, h38, hq, hqb, h39, h40, hv, h41⟩ | ⟨_, _, h35, -⟩ | h35 |
+            h35 |
+          ⟨b, s, g, o, l, kd, pu, hkd, h35, h36, h37, h38, h39, h40, h41, h42⟩ | ⟨_, _, _, _, _, _, _, _, -, h35, -⟩ |
           ⟨d', h', s, h35, h36, h37, h38, h39, h40⟩ | ⟨d', h', s, h35, h36, h37, h38, h39, h40⟩ |
           ⟨_, _, _, h35, -⟩ | h35 | ⟨_, h35⟩
         · exact .inl h35
-        · refine .inr (.inl ⟨h', ev, h35, h36, h37, h38, fun h => ?_, h40, hv, fun h => ?_⟩)
+        · refine .inr (.inl ⟨h', ev, h35, h36, h37, h38, hq, hqb, fun h => ?_, h40, hv, fun h => ?_⟩)
           · have h42 := h39 h
             refine T.readValue (fun w hw => ?_) h42
             exact Nat.lt_trans (S.source (hpe.trans (congrArg some h35)) hw).1.1 hp'
@@ -193,7 +194,7 @@ theorem ExecutionOfFrom.snoc (h : ExecutionOfFrom code hw outside device clearan
         · exact (simple (hpe.trans (congrArg some h35))).elim
         · exact .inr (.inr (.inr (.inl h35)))
         · exact .inr (.inr (.inr (.inr (.inl h35))))
-        · exact .inr (.inr (.inr (.inr (.inr (.inl ⟨b, s, g, o, l, pu, h35, h36, h37, h38, h39, h40,
+        · exact .inr (.inr (.inr (.inr (.inr (.inl ⟨b, s, g, o, l, kd, pu, hkd, h35, h36, h37, h38, h39, h40,
             by rw [T.cellsAt (Nat.le_of_lt hp')]; exact h41, h42⟩)))))
         · exact (simple (hpe.trans (congrArg some h35))).elim
         · exact .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inl ⟨d', h', s, h35, h36, h37, T.holds hp' h38,

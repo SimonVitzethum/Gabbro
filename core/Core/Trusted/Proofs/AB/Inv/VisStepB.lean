@@ -22,7 +22,10 @@ open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
 /-- The word and durable contents of `l` after a step of A follow the updates of the events read so far. -/
-theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (hcov : CovInv evs)
+theorem visInv_point {s : State} {evs : List Ev} {p : Bytes} (r : Step) (hv : VisInv s evs)
+    (hcov : CovInv evs)
+    (hpart : ∀ c via ev a d, r = .access c via ev a d → ev.part.Ok ∧
+      (ev.kind.writes = true → ev.part.set ev.value (ev.part.get (s.word ev.loc)) = s.word ev.loc))
     (hcell : ∀ c via, (r = .erase c via ∨ r = .persist c via) →
       cellSizeIn evs (toHandle via) = some (capSize s via))
     (hdev : ∀ l, r = .drainDev l → ∃ c via ev, (c, via, ev) ∈ s.devPending ∧ ev.loc = l)
@@ -34,12 +37,9 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
           identAlive (fun j => evs[j]?) ev.loc (toHandle via) ev w (k + 1) = true)
     (hres : ∀ snap : Snap, r ≠ .restore snap)
     (huw : ∀ l v, r ≠ .undWrite l v) (l : Loc) :
-    (Step.apply s r).word l =
-        valueIn l (evs ++ [readStep s evs r]) (visibleUpdate s.durRegion (evs ++ [readStep s evs r]) l) ∧
-      (Step.apply s r).durable l =
-        valueIn l (evs ++ [readStep s evs r]) (durableUpdate s.durRegion (evs ++ [readStep s evs r]) l) := by
+    Shown (Step.apply s r) s.durRegion (evs ++ [readStep s evs r]) l p := by
   cases r with
-  | access c via ev a d => exact visInv_access hv hcov l
+  | access c via ev a d => exact visInv_access hv hcov (hpart c via ev a d rfl) l
   | alloc c base size label kind purpose dur layout exec shp =>
     have hk := keepsIn_alloc hv.labels c base size label kind purpose dur layout exec shp
     cases hkeep : s.keeps c base size label kind exec with
@@ -59,7 +59,7 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
         show (decide (base ≤ l) && decide (l < base + size)) = true
         rw [decide_eq_true hin.1, decide_eq_true hin.2]
         rfl
-      refine vis_zero ?_ ?_ (by rw [updatesIn_last]; show setsIn _ l _ = true; unfold setsIn; rw [hz]; rfl) hz ?_ hk
+      refine vis_zero rfl ?_ ?_ (by rw [updatesIn_last]; show setsIn _ l _ = true; unfold setsIn; rw [hz]; rfl) hz ?_ hk
       · show (if s.keeps c base size label kind exec = false ∧ base ≤ l ∧ l < base + size then 0 else s.word l) = 0
         rw [if_pos ⟨hkeep, hin⟩]
       · show (if s.keeps c base size label kind exec = false ∧ base ≤ l ∧ l < base + size then 0 else s.durable l) = 0
@@ -96,7 +96,8 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
         show (decide (base ≤ l) && decide (l < base + size)) = true
         rw [decide_eq_true hin.1, decide_eq_true hin.2]
         rfl
-      refine vis_fresh (v := content l) ?_ ?_ (by rw [updatesIn_last]; show setsIn _ l _ = true; unfold setsIn; rw [hz]; rfl) hz ?_ hk
+      refine vis_fresh (v := content l) rfl ?_ ?_
+          (by rw [updatesIn_last]; show setsIn _ l _ = true; unfold setsIn; rw [hz]; rfl) hz ?_ hk
       · show (if s.keeps c base size label kind exec = false ∧ base ≤ l ∧ l < base + size then content l else s.word l) = content l
         rw [if_pos ⟨hkeep, hin⟩]
       · show (if s.keeps c base size label kind exec = false ∧ base ≤ l ∧ l < base + size then content l else s.durable l) = content l
@@ -125,7 +126,8 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
         show coversIn (evs ++ [readStep s evs (.erase c via)]) (toHandle via) l = true
         rw [hcov']
         exact decide_eq_true hin
-      refine vis_zero ?_ ?_ (by rw [updatesIn_last]; show setsIn _ l _ = true; unfold setsIn; rw [hz]; rfl) hz ?_ (keepsIn_last_of rfl)
+      refine vis_zero rfl ?_ ?_ (by rw [updatesIn_last]; show setsIn _ l _ = true; unfold setsIn; rw [hz]; rfl) hz ?_
+          (keepsIn_last_of rfl)
       · show (if via.loc ≤ l ∧ l < via.loc + capSize s via then 0 else s.word l) = 0
         rw [if_pos hin]
       · show (if via.loc ≤ l ∧ l < via.loc + capSize s via then 0 else s.durable l) = 0
@@ -152,12 +154,16 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
         show coversIn (evs ++ [readStep s evs (.persist c via)]) (toHandle via) l = true
         rw [hcov']
         exact decide_eq_true hin
-      have hv' := snoc_visible_keep (dur := s.durRegion) (e := readStep s evs (.persist c via)) hcov (l := l) (Or.inl (by simp only [updatesIn_last, readStep, setsIn, zeroesIn_last, faultsIn_last, undWritesIn_last, Bool.false_or])) (by unfold drainedAt; rw [get_snoc_eq]; rfl) rfl
+      have hv' := snoc_visible_keep (dur := s.durRegion) (p := p) (e := readStep s evs (.persist c via)) hcov (l := l)
+          (Or.inl
+            (by simp only [updatesIn_last, readStep, setsIn, zeroesIn_last, faultsIn_last, undWritesIn_last, Bool.false_or]))
+          (by unfold drainedAt; rw [get_snoc_eq]; rfl) rfl
+      unfold Shown
       rw [hv', snoc_persist hcov (by simp only [updatesIn_last, readStep, setsIn, zeroesIn_last, faultsIn_last, undWritesIn_last, Bool.false_or]) hp rfl, valueIn_snoc (fun u h => visibleUpdate_lt h)]
-      refine ⟨hv.word l, ?_⟩
-      show (if via.loc ≤ l ∧ l < via.loc + capSize s via then s.word l else s.durable l) = _
+      refine ⟨(hv.parts l p).1, ?_⟩
+      show p.keep (if via.loc ≤ l ∧ l < via.loc + capSize s via then s.word l else s.durable l) = _
       rw [if_pos hin]
-      exact hv.word l
+      exact (hv.parts l p).1
     · have hp : persistsIn (evs ++ [readStep s evs (.persist c via)]) l (some (readStep s evs (.persist c via))) = false := by
         show coversIn (evs ++ [readStep s evs (.persist c via)]) (toHandle via) l = false
         rw [hcov']
@@ -166,15 +172,18 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
       show (if via.loc ≤ l ∧ l < via.loc + capSize s via then s.word l else s.durable l) = s.durable l
       rw [if_neg hin]
   | crash =>
-    show s.durable l = valueIn l (evs ++ [Ev.crash]) (visibleUpdate s.durRegion (evs ++ [Ev.crash]) l) ∧
-      s.durable l = valueIn l (evs ++ [Ev.crash]) (durableUpdate s.durRegion (evs ++ [Ev.crash]) l)
+    show p.keep (s.durable l) = p.keep (valueIn l (evs ++ [Ev.crash]) (visibleUpdate s.durRegion (evs ++ [Ev.crash]) l
+        p)) ∧
+      p.keep (s.durable l) = p.keep (valueIn l (evs ++ [Ev.crash]) (durableUpdate s.durRegion (evs ++ [Ev.crash]) l p))
     rw [snoc_crash_visible hcov, snoc_crash_durable hcov, valueIn_snoc (fun u h => durableUpdate_lt h)]
-    exact ⟨hv.durable l, hv.durable l⟩
+    exact ⟨(hv.parts l p).2, (hv.parts l p).2⟩
   | crashWarm =>
-    show s.durable l = valueIn l (evs ++ [Ev.crashWarm]) (visibleUpdate s.durRegion (evs ++ [Ev.crashWarm]) l) ∧
-      s.durable l = valueIn l (evs ++ [Ev.crashWarm]) (durableUpdate s.durRegion (evs ++ [Ev.crashWarm]) l)
+    show p.keep (s.durable l) = p.keep (valueIn l (evs ++ [Ev.crashWarm]) (visibleUpdate s.durRegion (evs ++
+        [Ev.crashWarm]) l p)) ∧
+      p.keep (s.durable l) = p.keep (valueIn l (evs ++ [Ev.crashWarm]) (durableUpdate s.durRegion (evs ++
+          [Ev.crashWarm]) l p))
     rw [snoc_crashWarm_visible hcov, snoc_crashWarm_durable hcov, valueIn_snoc (fun u h => durableUpdate_lt h)]
-    exact ⟨hv.durable l, hv.durable l⟩
+    exact ⟨(hv.parts l p).2, (hv.parts l p).2⟩
   | fault l' v =>
     by_cases hl : l' = l
     · subst hl
@@ -188,12 +197,15 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
           evs.length ||
           drainedAt (evs ++ [readStep s evs (.fault l' v)]) l' evs.length) = true :=
         (by rw [hu, Bool.true_or])
-      rw [snoc_update_visible hu2 (keepsIn_last_of rfl), snoc_zero_durable hu (keepsIn_last_of rfl) (by have h2 := hu; rw [updatesIn_last] at h2; exact h2)]
+      unfold Shown
+      rw [snoc_update_visible hu2 (keepsIn_last_of rfl) rfl, snoc_zero_durable hu (keepsIn_last_of rfl)
+        (by have h2 := hu; rw [updatesIn_last] at h2; exact h2) rfl]
       refine ⟨?_, ?_⟩
-      · show (if l' = l' then v else s.word l') = valueIn l' (evs ++ [Ev.fault l' v]) (some evs.length)
+      · show p.keep (if l' = l' then v else s.word l') = p.keep (valueIn l' (evs ++ [Ev.fault l' v]) (some evs.length))
         rw [if_pos rfl]
         simp only [valueIn, get_snoc_eq]
-      · show (if l' = l' then v else s.durable l') = valueIn l' (evs ++ [Ev.fault l' v]) (some evs.length)
+      · show p.keep (if l' = l' then v else s.durable l') = p.keep (valueIn l' (evs ++ [Ev.fault l' v]) (some
+          evs.length))
         rw [if_pos rfl]
         simp only [valueIn, get_snoc_eq]
     · refine vis_keep hv hcov ?_ ?_ (Or.inl ?_) (by unfold drainedAt; rw [get_snoc_eq]; rfl) rfl rfl
@@ -214,12 +226,16 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
           true := by
         show decide (l' = l') = true
         exact decide_eq_true rfl
-      have hv' := snoc_visible_keep (dur := s.durRegion) (e := readStep s evs (.writeBack l')) hcov (l := l') (Or.inl (by simp only [updatesIn_last, readStep, setsIn, zeroesIn_last, faultsIn_last, undWritesIn_last, Bool.false_or])) (by unfold drainedAt; rw [get_snoc_eq]; rfl) rfl
+      have hv' := snoc_visible_keep (dur := s.durRegion) (p := p) (e := readStep s evs (.writeBack l')) hcov (l := l')
+          (Or.inl
+            (by simp only [updatesIn_last, readStep, setsIn, zeroesIn_last, faultsIn_last, undWritesIn_last, Bool.false_or]))
+          (by unfold drainedAt; rw [get_snoc_eq]; rfl) rfl
+      unfold Shown
       rw [hv', snoc_persist hcov (by simp only [updatesIn_last, readStep, setsIn, zeroesIn_last, faultsIn_last, undWritesIn_last, Bool.false_or]) hp rfl, valueIn_snoc (fun u h => visibleUpdate_lt h)]
-      refine ⟨hv.word l', ?_⟩
-      show (if l' = l' then s.word l' else s.durable l') = _
+      refine ⟨(hv.parts l' p).1, ?_⟩
+      show p.keep (if l' = l' then s.word l' else s.durable l') = _
       rw [if_pos rfl]
-      exact hv.word l'
+      exact (hv.parts l' p).1
     · have hp : persistsIn (evs ++ [readStep s evs (.writeBack l')]) l (some (readStep s evs (.writeBack l'))) =
           false := by
         show decide (l' = l) = false
@@ -250,7 +266,7 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
           simp only [Bool.and_eq_true] at hb2
           obtain ⟨h1, h2⟩ := hb2
           exact decide_eq_true ⟨decide_eq_true_iff.mp h1, decide_eq_true_iff.mp h2⟩
-      refine vis_zero ?_ ?_ ?_ ?_ ?_ (keepsIn_last_of rfl)
+      refine vis_zero rfl ?_ ?_ ?_ ?_ ?_ (keepsIn_last_of rfl)
       · show (if (List.range (l + 1)).any (fun b => match s.cells b with
             | some cell => decide (s.creator b cell.gen = d ∧ l < b + cell.size)
             | none => false) then 0 else s.word l) = 0

@@ -384,7 +384,7 @@ theorem Mildly.owed (h : Mildly outside cs qs init run) (h0 : ∀ c, init.held c
     | access c via ev a d =>
       obtain ⟨via', h5, h6⟩ := h2.resolve_right fun h => h.elim id id
       cases h5
-      rcases hm.2.2.2.2.2.2.2.2 with h7 | h7
+      rcases hm.2.2.2.2.2.2.2.2.2 with h7 | h7
       · exact .inl (h6 ▸ use hm.1 h6 ▸ h7.2)
       · exact .inr h7.1
     | free c via k sh =>

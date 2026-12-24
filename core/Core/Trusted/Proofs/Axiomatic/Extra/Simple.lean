@@ -58,7 +58,7 @@ theorem simple_noSw (h : simpleOk evs = true) : ∀ i j, ¬ Sw (Execution.ofList
     ⟨c, c', _shp, hi, _⟩ | ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ |
     ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩ |
-    ⟨_, _, _, _, _, _, hi, _, _, _⟩
+    ⟨_, _, _, _, _, _, hi, _, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, hi, -⟩
   · have := simple_of h hi
     cases this
   · rcases hh with ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _⟩ | ⟨_, hi⟩ |
@@ -87,6 +87,8 @@ theorem simple_noSw (h : simpleOk evs = true) : ∀ i j, ¬ Sw (Execution.ofList
   · have := simple_of h hi
     cases this
   · have := simple_of h hp.1
+    cases this
+  · have := simple_of h hi
     cases this
   · have := simple_of h hi
     cases this

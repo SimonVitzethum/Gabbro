@@ -4,6 +4,7 @@ public import Core.Trusted.Proofs.Axiomatic.Extra.Simple
 public import Core.Trusted.Proofs.Axiomatic.Extra.Assemble
 public import Core.Trusted.Proofs.Axiomatic.Extra.CrashChecks
 public import Core.Trusted.Proofs.Axiomatic.Extra.New.PreemptSilent
+public import Core.Trusted.Proofs.Memory.Order.Forward
 import Mathlib.Tactic.IntervalCases
 
 /-
@@ -166,32 +167,7 @@ def noSpawn (evs : List Ev) : Bool := evs.all fun e => match e with
 
 /-- In an execution of simple events, lock steps and ticks without spawns, every synchronisation goes
     forward. -/
-theorem lockish_sw_lt (h : lockishOk evs = true) (hsp : noSpawn evs = true) :
-    ∀ i j, Sw (Execution.ofList evs dom) i j → i < j := by
-  intro i j hs
-  rcases hs with ⟨_, _, _, _, _, _, _, _, hi, _⟩ | ⟨hlt, _⟩ | ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨hlt, _⟩ |
-    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩ |
-    ⟨_, _, _, _, _, _, hi, _, _, _⟩
-  · have := lockish_of (dom := dom) h hi; cases this
-  · exact hlt
-  · have := List.all_eq_true.mp hsp _ (mem_of_event hi)
-    cases this
-  · have := lockish_of (dom := dom) h hi; cases this
-  · exact hlt
-  · have := lockish_of (dom := dom) h hi
-    cases this
-  · have := lockish_of (dom := dom) h hi
-    cases this
-  · have := lockish_of (dom := dom) h hi
-    cases this
-  · have := lockish_of (dom := dom) h hi
-    cases this
-
-  · have := lockish_of (dom := dom) h hp.1
-    cases this
-  · have := lockish_of (dom := dom) h hi; cases this
-  · have := lockish_of (dom := dom) h hi; cases this
+theorem lockish_sw_lt : ∀ i j, Sw (Execution.ofList evs dom) i j → i < j := sw_forward _ _ _ _ _
 
 /-- Without a switch or a spawn, every context is in domain `0` at every event. -/
 theorem domainAt_zero (h : lockishOk evs = true) (hsp : noSpawn evs = true) (c i : Nat) :
@@ -237,7 +213,7 @@ theorem xHoldLong_noSw : ∀ i j, ¬ Sw xHoldLong i j := by
     ⟨_, ⟨_, _, _, _, _, hj, _, _⟩ | ⟨_, _, _, _, _, _, hj⟩⟩ |
     ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-      ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, hj, _⟩ | ⟨_, _, _, _, _, _, hi, _, _, _⟩
+      ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, hj, _⟩ | ⟨_, _, _, _, _, _, hi, _, _, _⟩ | hth
   · rcases xHoldLong_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases hh with ⟨_, _, _, _, hi, hj, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hj⟩ |
       ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ |
@@ -267,6 +243,8 @@ theorem xHoldLong_noSw : ∀ i j, ¬ Sw xHoldLong i j := by
   · rcases xHoldLong_cases _ _ hp.1 with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xHoldLong_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xHoldLong_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · refine noThrough (fun k e hk => ?_) _ _ hth
+    rcases xHoldLong_cases k e hk with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> rfl
 
 theorem xHoldLong_wf : xHoldLong.WellFormed := ofList_wellFormed _ _ xHoldLong_noSw
 

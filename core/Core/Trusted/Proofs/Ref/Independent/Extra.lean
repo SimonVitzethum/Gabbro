@@ -51,8 +51,8 @@ theorem reads_of_faithful {init : State} {run : Run} (h : Faithful init run) : R
   cases st with
   | access c via ev a d =>
       intro i hi
-      obtain ⟨w, h1, h2, h3, _, h5, _⟩ := hm.2.1 i hi
-      exact ⟨w, h1, h2, h3, h5⟩
+      obtain ⟨w, h1, h2, h3, h4, _, h5, _⟩ := hm.2.1 i hi
+      exact ⟨w, h1, h2, h3, h4, h5⟩
   | _ => exact True.intro
 
 /-- The cells not freed lie apart. -/

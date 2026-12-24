@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.Memory.Bytes
 public import Core.Trusted.Proofs.Shown
 public import Core.Lang.M0a.Proofs.Decls.Rows
 public import Core.Trusted.Code
@@ -109,7 +110,7 @@ theorem Blank.exec_ (hf : code.WritesFirst) (hi : code.instr l.pc = some i) (hfo
       · exact hctl e (List.mem_filter.mp he).1
   | free k => exact step [] [] rfl rfl (.inr rfl) same same h.msgLab h.msg hctl
   | load x k o w t wd =>
-    exact step [x] [] rfl rfl (.inr rfl) (upd_lab (join_zero (join_zero (hc _ _ _ _ _ _ rfl) (o1 o (.head _)))
+    exact step [x] [] rfl rfl (.inr rfl) (upd_lab (join_zero (join_zero (hc _ _ _ _ _ _ rfl) (Width.label_zero o1))
       (join_zero (o2 k (.head _)) o3))) same h.msgLab h.msg hctl
   | store => exact step [] [] rfl rfl (.inr rfl) same same h.msgLab h.msg hctl
   | send => exact step [] [] rfl rfl (.inr rfl) same same h.msgLab h.msg hctl

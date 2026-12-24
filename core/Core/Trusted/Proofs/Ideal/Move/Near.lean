@@ -109,7 +109,12 @@ theorem Exec.near {hw : Hw} {w : Nat → List (Ctx × Nat) → Nat} {s s' : Stat
       cases hf
       exact ⟨w, _, .allocPFresh k st pages label purpose base content h1 h2 h3 h4 h5 h6 h7 h8 h9, rfl⟩
   | free k => cases hf; exact ⟨w, _, .free k, rfl⟩
-  | store k off v order ty width auth => cases hf; exact ⟨w, _, .store k off v order ty width auth, rfl⟩
+  | store k off v order ty width auth =>
+      have h1 := hw' _ onLoc
+      dsimp only at h1
+      rw [← h1]
+      cases hf
+      exact ⟨w, _, .store k off v order ty width auth, rfl⟩
   | fence order => exact ⟨w, _, .fence order, rfl⟩
   | send qid payload label channel released auth =>
       cases hf; exact ⟨w, _, .send qid payload label channel released auth, rfl⟩
@@ -156,11 +161,11 @@ theorem OutsideStep.near {decl : Decl} {hw : Hw} {conf : Ctx → Bool} {faults c
       have h1 := hw' _ hl
       have h2 := hd _ hl
       have hp : s'.devPending = s.devPending := by cases hf; rfl
-      obtain ⟨g1, g2, g3, g4, g5, g6, g7, g8, g9, g10, g11, g12⟩ := h
-      refine ⟨g1, g2, ?_, g4, g5, g6, g7, g8, g9, g10, g11, fun g => ⟨fun g' => ?_, fun g' => ?_⟩⟩
+      obtain ⟨g1, g2, g3, g4, g5, g6, g7, g8, g9, g10, g11, g12, g13, g14⟩ := h
+      refine ⟨g1, g2, ?_, g4, g5, g6, g7, g8, g9, g10, g11, g12, g13, fun g => ⟨fun g' => ?_, fun g' => ?_⟩⟩
       · cases hf; exact g3
-      · rw [h1]; exact (g12 g).1 g'
-      · rw [h1, h2, hp]; exact (g12 g).2 g'
+      · rw [h1]; exact (g14 g).1 g'
+      · rw [h1, h2, hp]; exact (g14 g).2 g'
   | drainDevTo c via ev v =>
       have hl : (Step.drainDevTo c via ev v).actsAt s ev.loc = true := by
         change ((ev.loc == ev.loc) || false) = true

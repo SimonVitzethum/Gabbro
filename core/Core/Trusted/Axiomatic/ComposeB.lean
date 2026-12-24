@@ -175,8 +175,11 @@ def EnabledSysB (E : Nat → Execution → Prop) (qlabel : Nat → Nat → Nat) 
     again. -/
 def FairSysChainB (E : Nat → Execution → Prop) (qlabel : Nat → Nat → Nat) (auth : Nat → Bool) (n : Nat)
     (w : Wiring) (xs : Nat → Nat → Execution)
-    (dlvs : Nat → DlvB) : Prop :=
-  ∀ k c, k < n → (∀ t, ∃ t', t ≤ t' ∧ EnabledSysB E qlabel auth n w (xs t') (dlvs t') k c) →
+    (dlvs : Nat → DlvB) (delivers : Nat → Ctx → Bool := fun _ _ => false) (delivered : Nat → Bool := fun _ => true) :
+    Prop :=
+  (∀ k, k < n → LinesKept (fun t => xs t k) (delivers k) (delivered k)) ∧
+  ∀ k c, k < n → (delivers k c = false ∨ delivered k = true) →
+    (∀ t, ∃ t', t ≤ t' ∧ EnabledSysB E qlabel auth n w (xs t') (dlvs t') k c) →
     ∀ t, ∃ t' e, t ≤ t' ∧ (xs (t' + 1) k).event (xs t' k).size = some e ∧ e.ctx = c ∧ e.acts = true
 /-- A chain of system executions is fair (`SystemFairB`): it is a strongly fair chain (`FairSysChainB`). On B there is
     no delivery duty in fairness: a loss is the absence of every delivery of the send in the chain, a fair network
@@ -184,8 +187,9 @@ def FairSysChainB (E : Nat → Execution → Prop) (qlabel : Nat → Nat → Nat
     step). The delivery duties on B live in the stuck clause (expected sends arrive, unless lost or an end crashed) and
     in the extension clause. -/
 def SystemFairB (E : Nat → Execution → Prop) (qlabel : Nat → Nat → Nat) (auth : Nat → Bool) (n : Nat)
-    (w : Wiring) (xs : Nat → Nat → Execution) (dlvs : Nat → DlvB) : Prop :=
-  FairSysChainB E qlabel auth n w xs dlvs
+    (w : Wiring) (xs : Nat → Nat → Execution) (dlvs : Nat → DlvB)
+    (delivers : Nat → Ctx → Bool := fun _ _ => false) (delivered : Nat → Bool := fun _ => true) : Prop :=
+  FairSysChainB E qlabel auth n w xs dlvs delivers delivered
 /-- A system of `n` programs over declared links, in B: each end of every link sees the link walk its session from every
     clean cut up to the first crash the end knows of (`UnawareB`); and, for every system execution where a group of
     contexts waits for a linked message from another member's program over links whose sessions no crash touched
@@ -221,7 +225,8 @@ def SystemKeptB (E : Nat → Execution → Prop) (codes : Nat → Code) (decls :
     ∀ k i j c m ch r a x, dlv k i j = true →
     (xs k).event i = some (.send c m ch r a) → wireOf w k ch = some x → Flows m.label ((decls x.prog).qlabel x.qid)) ∧
   (∀ xs dlvs, SysChainB E (fun k q => (decls k).qlabel q) (fun k => (hws k).authenticLink) n w xs dlvs →
-    SystemFairB E (fun k q => (decls k).qlabel q) (fun k => (hws k).authenticLink) n w xs dlvs →
+    SystemFairB E (fun k q => (decls k).qlabel q) (fun k => (hws k).authenticLink) n w xs dlvs
+      (fun k => (decls k).delivers) (fun k => (hws k).lineDelivered) →
     ¬ ∃ (t₀ : Nat) (g : List (Nat × Ctx)), g ≠ [] ∧
       (∀ t, t₀ ≤ t → ∀ p ∈ g, ∀ i, (xs t₀ p.1).size ≤ i →
         (xs t p.1).event i ≠ some .crash ∧ (xs t p.1).event i ≠ some .crashWarm) ∧

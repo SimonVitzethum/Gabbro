@@ -83,7 +83,8 @@ theorem Track.sync (T : Track x n run ix) (hh : x.handoff = canonicalHandoff x.e
     ⟨_, _, _, _, _, _, _, _, _, _, h1, -, -, h2, -⟩ | ⟨_, _, _, _, h1, -⟩ | ⟨_, _, _, _, h1, -⟩ |
     ⟨_, _, _, _, _, _, _, _, -, h1, -⟩ | ⟨_, _, _, _, _, _, h1, -⟩ | ⟨_, _, _, _, _, _, _, _, -, h1, -⟩ |
     ⟨_, _, _, _, _, _, _, -, h1, -⟩ | ⟨_, _, _, _, h1, -⟩ | ⟨_, _, _, _, h1, -⟩ | ⟨_, _, _, _, _, h1, -⟩ |
-    ⟨c, c', cap, _, _, e, h1, h2, h3, h4⟩ | ⟨c, c', cap, _, e, h1, h2, h3, h4⟩
+    ⟨c, c', cap, _, _, e, h1, h2, h3, h4⟩ | ⟨c, c', cap, _, e, h1, h2, h3, h4⟩ |
+    ⟨_, _, _, _, _, _, _, _, _, _, _, _, h0, -, -, -, -, -, -, -, -, -, ⟨rfl, h2⟩ | ⟨-, h1⟩, -⟩
   -- a lock from a release to the next acquisition
   · obtain ⟨_, h4, h5⟩ := T.does h1 ha id
     obtain ⟨_, h6, h7⟩ := T.does h2 hb id
@@ -142,6 +143,12 @@ theorem Track.sync (T : Track x n run ix) (hh : x.handoff = canonicalHandoff x.e
     cases h6 with
     | share => exact ⟨hab, .inr (.inr (.inr (.inl ⟨c, c', _, _, e', h5, h7, h8.symm.trans h3, h9⟩)))⟩
     | lend => exact ⟨hab, .inr (.inl ⟨c, c', _, _, _, e', h5, h7, h8.symm.trans h3, h9⟩)⟩
+  -- no order goes through device memory
+  · obtain ⟨_, h4, h5⟩ := T.does h0 ha id
+    cases h5 with
+    | access _ _ _ _ c1 =>
+      rcases (hP _ _ h4).1 with h6 | h6 <;> cases h2.symm.trans (c1.symm.trans h6)
+  · exact (none h1 rfl).elim
 
 /-- Happens-before of the run is happens-before of the execution. -/
 theorem Track.hb (T : Track x n run ix) (hw : x.WellFormed) (hh : x.handoff = canonicalHandoff x.event)
@@ -216,7 +223,7 @@ theorem Track.orders (T : Track x n run ix) (hw : x.WellFormed) (hh : x.handoff 
     obtain ⟨κ, hκ⟩ := T.at h
     obtain ⟨_, h10, h11⟩ := T.does h hκ id
     cases h11 with
-    | access c1 => exact c1
+    | access c1 _ _ _ _ c2 => exact ⟨c1, c2.symm.trans (hP _ _ h10).2.2.2.1⟩
   rcases T.hb hw hh N hP h10 h5 h8 with h11 | h11
   · exact absurd hab (by rw [h11]; exact Nat.lt_irrefl _)
   · exact h11

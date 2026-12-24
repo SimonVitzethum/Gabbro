@@ -183,7 +183,7 @@ noncomputable def ShadowVisits.clearFor (x : Execution) (idx dm : Nat) (sh : Sha
     | some (b, n) => if b = base ∧ sz = n ∧ prev.all fun p => decide (Flows p.1 label ∧ p.2.1 = owner ∧
         p.2.2 = (cellKindOf kind).withExec exec) then sh else sh.clearMem base sz
     | none => sh.clearMem base sz
-  | .allocP k _ _ label _ =>
+  | .allocP k _ _ label use =>
     let base := (t'.cap k).base
     let sz := match x.event idx with
       | some (.alloc _ _ s _ _ _ _ _ _ _ _) => s
@@ -194,7 +194,7 @@ noncomputable def ShadowVisits.clearFor (x : Execution) (idx dm : Nat) (sh : Sha
     let prev := ((List.range idx).filter fun a => allocAt base (x.event a)).getLast?.bind fun a => allocKey (x.event a)
     match x.durRegion with
     | some (b, n) => if b = base ∧ sz = n ∧ prev.all fun p => decide (Flows p.1 label ∧ p.2.1 = owner ∧
-        p.2.2 = (cellKindOf 0).withExec false) then sh else sh.clearMem base sz
+        p.2.2 = (cellKindOf use.kind).withExec false) then sh else sh.clearMem base sz
     | none => sh.clearMem base sz
   | .erase k => sh.clearMem (t.cap k).base (x.eraseSize (t.cap k))
   | _ => sh

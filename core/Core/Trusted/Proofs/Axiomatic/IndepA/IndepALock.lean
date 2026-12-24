@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Proofs.Axiomatic.NoRf
 public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepACommon
 public import Core.Trusted.Proofs.Axiomatic.Extra.Defs
+public import Core.Trusted.Proofs.Memory.Order.Forward
 
 /-
   Lock discipline and answer provenance are independent. Releasing a lock nobody holds
@@ -37,36 +38,8 @@ theorem runLockDiscipline_event : ∀ i v, runLockDiscipline.event i = some v �
     omega
 
 /-- Synchronisation of the run goes forward. -/
-theorem runLockDiscipline_sw : ∀ i j, Sw runLockDiscipline i j → i < j := by
-  intro i j h
-  rcases h with h | h | h | h | h | h | h | h | h | h | h | h
-  · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw, hr1, ha1, hrf⟩ := h
-    obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hi
-    cases heq
-  · obtain ⟨hlt, _⟩ := h
-    exact hlt
-  · obtain ⟨c, c', d, e, _, hi, hj, _⟩ := h
-    obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hi
-    cases heq
-  · obtain ⟨c, c', _shp, hi, hj⟩ := h
-    obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hi
-    cases heq
-  · exact h.1
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _⟩ := h
-    exact hij
-  · obtain ⟨_, _, _, _, _, _, _, _, _, hij, _⟩ := h
-    exact hij
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
-    exact hij
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
-    exact hij
-  · obtain ⟨_, _, _, hp, -⟩ := h
-    obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hp.1
-    cases heq
-  · obtain ⟨_, _, _, _, _, hpdr⟩ := h
-    exact hpdr.2.2.2.1
-  · obtain ⟨_, _, _, _, _, _, _, _, hij, _⟩ := h
-    exact hij
+theorem runLockDiscipline_sw : ∀ i j, Sw runLockDiscipline i j → i < j :=
+  sw_forward _ _ _ _ _
 theorem runLockDiscipline_wf : runLockDiscipline.WellFormed := by
   have w := ofList_wf [Ev.lockRelease 0 7] (fun _ => 0) runLockDiscipline_sw
   exact w

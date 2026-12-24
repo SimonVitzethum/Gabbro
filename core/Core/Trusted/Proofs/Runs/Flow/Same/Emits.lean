@@ -17,15 +17,34 @@ open Gabbro.Core.Ref
 
 variable {x y : Execution} {hw : Hw} {c : Ctx} {i : Nat}
 
-/-- The words an event reads for the program, each with the update it names as the one it reads from. -/
-def Ev.reads : Ev → List (Nat × Option Nat)
-  | .access _ e _ _ => match e.kind with
-    | .write => []
-    | .read => [(e.loc, e.rf)]
-    | .rmw => [(e.loc, e.rf)]
-  | .ctEq _ a b _ fa fb _ => [(a.base, fa), (b.base, fb)]
-  | .crypto _ _ (some (l, _)) _ _ _ nf => [(l, nf)]
+/-- The words an event reads for the program and the bytes of them, each with the update it names as the one it reads
+    from; a write of a part reads the word it goes into. -/
+def Ev.reads : Ev → List ((Nat × Bytes) × Option Nat)
+  | .access _ e _ _ => (if e.kind = .write then [] else [((e.loc, e.part), e.rf)]) ++
+      if e.kind = .read ∨ e.part = {} then [] else [((e.loc, {}), e.base)]
+  | .ctEq _ a b _ fa fb _ => [((a.base, {}), fa), ((b.base, {}), fb)]
+  | .crypto _ _ (some (l, _)) _ _ _ nf => [((l, {}), nf)]
   | _ => []
+
+theorem reads_write {h : Handle} {a : Option Nat} {d : Nat} {c' l v lb w ty : Nat} {o : Order} {p : Bytes}
+    {b : Option Nat} (hp : p ≠ {}) :
+    (Ev.access h
+      { ctx := c', kind := .write, loc := l, order := o, value := v, rf := none, width := w, ty := ty,
+        label := lb, part := p, base := b } a d).reads[0]? = some ((l, ({} : Bytes)), b) := by
+  unfold Ev.reads
+  dsimp only
+  rw [if_pos rfl, if_neg fun h => h.elim nofun hp]
+  rfl
+
+theorem reads_rmw {h : Handle} {a : Option Nat} {d : Nat} {c' l v lb w ty : Nat} {o : Order} {p : Bytes}
+    {rf b : Option Nat} (hp : p ≠ {}) :
+    (Ev.access h
+      { ctx := c', kind := .rmw, loc := l, order := o, value := v, rf := rf, width := w, ty := ty,
+        label := lb, part := p, base := b } a d).reads[1]? = some ((l, ({} : Bytes)), b) := by
+  unfold Ev.reads
+  dsimp only
+  rw [if_neg nofun, if_neg fun h => h.elim nofun hp]
+  rfl
 
 /-- An instruction with an event does one thing in two executions that are the same below it, where the events show the
     same choice; a lock taken is told from a lock waited for by the record of the waits. -/
@@ -34,7 +53,7 @@ theorem Emits.determined (R : Into x y c i) {dur : Instr → Nat} {t t₁ t₂ :
     (h₁ : Emits x hw dur c i t ins e₁ t₁) (h₂ : Emits y hw dur c i t ins e₂ t₂)
     (hout : ∀ p q, allocOutcomeB e₁ = some p → allocOutcomeB e₂ = some q → p = q)
     (hbase : ∀ p q, allocBaseB e₁ = some p → allocBaseB e₂ = some q → p = q)
-    (hs : ∀ (j : Nat) (p q : Nat × Option Nat), e₁.reads[j]? = some p → e₂.reads[j]? = some q →
+    (hs : ∀ (j : Nat) (p q : (Nat × Bytes) × Option Nat), e₁.reads[j]? = some p → e₂.reads[j]? = some q →
       p.1 = q.1 → p.2 = q.2) (ht : ∀ p q, e₁.told = some p → e₂.told = some q → p = q)
     (hl : ∀ l r, e₁ = .lockAcquire c l r → e₂ ≠ .lockWait c l)
     (hl' : ∀ l r, e₂ = .lockAcquire c l r → e₁ ≠ .lockWait c l) : e₁ = e₂ ∧ t₁ = t₂ := by
@@ -111,18 +130,30 @@ theorem Emits.determined (R : Into x y c i) {dur : Instr → Nat} {t t₁ t₂ :
       cases R.cellLabel hc hc'
       rw [R.sx.wordLabel, R.sy.wordLabel]
       exact ⟨rfl, rfl⟩
-  | swap r k off v order ty width rf o lb hv hw hc =>
+  | swap r k off v order ty width rf o lb b new hv hw hc hi hg =>
     cases h₂ with
-    | swap _ _ _ _ _ _ _ rf' o' lb' hv' hw' hc' =>
+    | swap _ _ _ _ _ _ _ rf' o' lb' b' new' hv' hw' hc' hi' hg' =>
       have hrf : rf = rf' := hs 0 _ _ rfl rfl rfl
       subst hrf
       cases R.value hw hv hv'
       cases R.cellLabel hc hc'
       rw [R.sx.wordLabel, R.sy.wordLabel]
-      exact ⟨rfl, rfl⟩
-  | store _ _ _ _ _ _ _ _ ha =>
+      by_cases hp : width.bytes t.reg = {}
+      · obtain ⟨rfl, rfl⟩ := Into.intoWhole hp hi hi'
+        rw [hp, Bytes.set_whole, Bytes.set_whole]
+        exact ⟨rfl, rfl⟩
+      · obtain ⟨rfl, rfl⟩ := R.intoWord hp (hs 1 _ _ (reads_rmw hp) (reads_rmw hp) rfl) hi hi'
+        exact ⟨rfl, rfl⟩
+  | store k off v order ty width auth ai b old ha hi =>
     cases h₂ with
-    | store _ _ _ _ _ _ _ _ ha' => cases R.authIdx ha ha'; exact ⟨rfl, rfl⟩
+    | store _ _ _ _ _ _ _ _ _ _ ha' hi' =>
+      cases R.authIdx ha ha'
+      by_cases hp : width.bytes t.reg = {}
+      · obtain ⟨rfl, rfl⟩ := Into.intoWhole hp hi hi'
+        rw [hp, Bytes.set_whole, Bytes.set_whole]
+        exact ⟨rfl, rfl⟩
+      · obtain ⟨rfl, rfl⟩ := R.intoWord hp (hs 0 _ _ (reads_write hp) (reads_write hp) rfl) hi hi'
+        exact ⟨rfl, rfl⟩
   | send _ _ _ _ _ _ _ ha =>
     cases h₂ with
     | send _ _ _ _ _ _ _ ha' => cases R.authIdx ha ha'; exact ⟨rfl, rfl⟩

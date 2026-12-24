@@ -42,7 +42,7 @@ theorem takeover_write_erfuellbar {decl : Decl} {hw : Hw} {conf : Ctx → Bool} 
     exact List.mem_append_left _ hheld
   refine ⟨⟨hbus, hprog, hstart, Or.inr ⟨hdev, rfl, rfl⟩⟩, hbus, fun _ => hcoh, fun _ => Or.inl ⟨hmem, fun _ => hwr,
     Or.inl ⟨hrev, cell, hcell, hgen, hkind, hpage, fun _ _ => Or.inr ?_⟩⟩, rfl, Or.inl rfl, rfl, rfl, rfl, rfl, rfl,
-    hv, fun h => by cases h⟩
+    rfl, rfl, hv, fun h => by cases h⟩
   change cell.layout (cap.loc - cap.loc) = some (ty, width)
   rw [Nat.sub_self]
   exact hslot

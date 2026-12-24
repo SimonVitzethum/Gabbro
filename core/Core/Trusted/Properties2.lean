@@ -163,15 +163,18 @@ def OutsideCleared (decl : Decl) (hw : Hw) (init : State) (steps : Run) : Prop :
   decl hw)
 /-- Faithful events: an access event belongs to the performing context; a read reports what it really reads.
     A read/RMW naming a write (`rf`) names the last write event to that address (value still current, no
-    later write event of the word) and returns that value; naming none returns the current word. No event
-    invents a value or a race-hiding synchronisation. -/
+    later write event of a byte it reads) and returns that value; naming none returns the current word. A write of a
+    part leaves the other bytes of the current word. No event invents a value or a race-hiding synchronisation. -/
 def faithfulAt (s : State) : Step → Prop
   | .access c _ ev _ _ =>
       ev.ctx = c ∧
       (∀ i, ev.rf = some i → ∃ w, s.events[i]? = some w ∧ w.kind.writes = true ∧ w.loc = ev.loc ∧
-        (ev.kind ≠ .write → w.value = s.word ev.loc) ∧ (ev.kind = .read → ev.value = w.value) ∧
-        (∀ j w', i < j → s.events[j]? = some w' → w'.kind.writes = true → w'.loc ≠ ev.loc)) ∧
-      (ev.rf = none → ev.kind = .read → ev.value = s.word ev.loc)
+        w.part.meets ev.part = true ∧ (ev.kind ≠ .write → ev.part.keep w.value = ev.part.keep (s.word ev.loc)) ∧
+        (ev.kind = .read → ev.value = ev.part.keep w.value) ∧
+        (∀ j w', i < j → s.events[j]? = some w' → w'.kind.writes = true → w'.part.meets ev.part = true →
+          w'.loc ≠ ev.loc)) ∧
+      (ev.rf = none → ev.kind = .read → ev.value = ev.part.keep (s.word ev.loc)) ∧
+      (ev.kind.writes = true → ev.part.set ev.value (ev.part.get (s.word ev.loc)) = s.word ev.loc)
   | .devWrite c _ ev => ev.ctx = c ∧ ev.rf = none
   | _ => True
 /-- Faithful events in a run: every step satisfies `faithfulAt` in the state before it. -/
@@ -249,7 +252,7 @@ def cryptoHygienicAt (s : State) : Step → Prop
 /-- In the state `s` before it, the step makes word `l` and its durable contents agree again: a write of `l`, an
 allocation covering `l` that does not keep its contents, an erasure of a cell covering it, or a fault of `l`. -/
 def Step.writeConverges (s : State) (l : Loc) : Step → Prop
-  | .access _ _ ev _ _ => ev.kind.writes = true ∧ ev.loc = l
+  | .access _ _ ev _ _ => ev.kind.writes = true ∧ ev.loc = l ∧ ev.part = {}
   | .alloc c base size label kind _ _ _ exec _ => s.keeps c base size label kind exec = false ∧
     base ≤ l ∧ l < base + size
   | .allocFresh c base size label kind _ _ _ exec _ _ => s.keeps c base size label kind exec = false ∧

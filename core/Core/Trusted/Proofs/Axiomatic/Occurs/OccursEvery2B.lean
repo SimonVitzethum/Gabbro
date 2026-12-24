@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery
 import Mathlib.Tactic.IntervalCases
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery2A
+public import Core.Trusted.Proofs.Memory.Order.Forward
 
 
 /- The device, drain and flush witness runs occur consistently, and every event occurs,
@@ -204,33 +205,9 @@ theorem xFresh_cases : ∀ i (e : Ev), xFresh.event i = some e →
   exact ⟨rfl, h'.symm⟩
 
 /-- The unzeroed allocation synchronises with nothing. -/
-theorem xFresh_noSw : ∀ i j, ¬ Sw xFresh i j := by
-  intro i j h
-  rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, _, hi, hj⟩ |
-    ⟨c, c', _shp, hi, hj⟩ |
-    ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hn, hj⟩ | ⟨_, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, hi, _, _, _⟩
-  · rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
-  · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
-      ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
-    all_goals
-      try rcases hi with hi | hi
-    all_goals
-      rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
-  · rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
-  · rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
-  · rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
-  · rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
-  · rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
-  · rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
-  · rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
-  · rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
-
-  · rcases xFresh_cases _ _ hn.1 with ⟨rfl, heq⟩ <;> cases heq <;> omega
-  · rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
-  · rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
+theorem xFresh_noSw : ∀ i j, ¬ Sw xFresh i j :=
+  noSw_of_lone fun k e hk => by
+    rcases xFresh_cases k e hk with ⟨_, rfl⟩ <;> rfl
 /-- The unzeroed-allocation run is well formed. -/
 theorem xFresh_wf : xFresh.WellFormed := ofList_wellFormed _ _ xFresh_noSw
 

@@ -173,27 +173,52 @@ theorem updates_of_read (hr : ReadsFromReal x)
   · exact (hz _ _ _ _ _ _ _ _ _ _ _ _ _ h1).elim
   · exact Or.inr (Or.inr (Or.inr (Or.inl h1)))
 
+theorem meets_of_read (hr : ReadsFromReal x) {j : Nat} {h : Handle} {e : Event} {a : Option Nat} {d w : Nat}
+    (he : x.event j = some (.access h e a d)) (hw : e.rf = some w) : x.Meets w e.part := by
+  intro _ _ _ _ hev
+  rcases hr j h e a d w he hw with ⟨_, _, _, _, h1, -, -, h4, -⟩ |
+    ⟨⟨_, _, _, _, _, _, _, _, _, _, _, h1, -⟩ | ⟨_, _, h1, -⟩, -⟩ | ⟨_, h1, -⟩ | ⟨_, _, _, _, h1, -⟩ |
+    ⟨_, _, _, _, h1, -⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, h1, -⟩ | ⟨⟨_, _, _, _, _, _, _, _, _, _, h1, -⟩, -⟩
+  · cases h1.symm.trans hev; exact h4
+  all_goals cases (Eq.symm h1).trans hev
+
 /-- What a step of a context reads are updates before it that may still hold there. -/
 theorem ThreadGo.readsReal {c : Ctx} {i : Nat} (hrt : Runtime x)
     (hz : ∀ k c b s g o l kd p d ly shp ct, x.event k ≠ some (.allocFresh c b s g o l kd p d ly shp ct))
     {s s' : ThreadStage} {e : Ev} (he : x.event i = some e) (H : ThreadGo x code hw c i s e s') : x.ReadsReal i e := by
   have one : ∀ {l : Nat} {rf : Option Nat} {v : Nat}, ReadsAt x i l rf v → ∀ w, rf = some w →
-      w < i ∧ x.Updates w l ∧ x.Survives w l i := by
+      w < i ∧ x.Updates w l ∧ (({} : Bytes) = {} ∨ x.Meets w {}) ∧ x.Survives w l i := by
     rintro l rf v h w rfl
-    exact ⟨h.2.2.1, h.1, h.2.2.2.2.1⟩
+    exact ⟨h.2.2.1, h.1, .inl rfl, h.2.2.2.2.1⟩
   cases H with
-  | emit _ _ _ _ _ _ _ h =>
+  | emit t _ _ _ _ _ _ h =>
     cases h with
     | load r k off order ty width rf v lb hv hw hc =>
       intro p hp w hw'
       cases List.mem_singleton.mp hp
       cases hw'
-      exact ⟨hw w rfl, updates_of_read hrt.readsFrom hz he rfl hv, (hrt.coherent _ _ _ _ _ _ he rfl).1⟩
-    | swap r k off v order ty width rf o lb hv hw hc =>
+      exact ⟨hw w rfl, updates_of_read hrt.readsFrom hz he rfl hv, .inr (meets_of_read hrt.readsFrom he rfl),
+        (hrt.coherent _ _ _ _ _ _ he rfl).1⟩
+    | swap r k off v order ty width rf o lb b new hv hw hc hi hg =>
       intro p hp w hw'
-      cases List.mem_singleton.mp hp
-      cases hw'
-      exact ⟨hw w rfl, updates_of_read hrt.readsFrom hz he rfl hv, (hrt.coherent _ _ _ _ _ _ he rfl).1⟩
+      rcases List.mem_append.mp hp with hp | hp
+      · cases List.mem_singleton.mp hp
+        cases hw'
+        exact ⟨hw w rfl, updates_of_read hrt.readsFrom hz he rfl hv, .inr (meets_of_read hrt.readsFrom he rfl),
+          (hrt.coherent _ _ _ _ _ _ he rfl).1⟩
+      · by_cases h0 : width.bytes t.reg = {}
+        · rw [if_pos (.inr h0)] at hp; cases hp
+        · rw [if_neg fun h => h.elim nofun h0] at hp
+          cases List.mem_singleton.mp hp
+          exact one (hrt.partsInLine.into _ _ _ _ _ he rfl h0).choose_spec.1 w hw'
+    | store k off v order ty width auth ai b old ha hi =>
+      intro p hp
+      rw [Ev.reads, if_pos rfl] at hp
+      by_cases h0 : width.bytes t.reg = {}
+      · rw [if_pos (.inr h0)] at hp; cases hp
+      · rw [if_neg fun h => h.elim nofun h0] at hp
+        cases List.mem_singleton.mp hp
+        exact one (hrt.partsInLine.into _ _ _ _ _ he rfl h0).choose_spec.1
     | ctEq r a b va vb la lb v fa fb hv ho ha hb hra hrb =>
       intro p hp
       rcases List.mem_cons.mp hp with rfl | hp

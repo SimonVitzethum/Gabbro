@@ -62,7 +62,7 @@ theorem Headed.deviceBase : deviceBaseOfText text = 2 ^ 40 :=
 
 theorem Headed.devices : devicesOfText text = [] := by
   have : ((declLines text).filterMap fun d => match d with
-      | .device dv c ps => some (dv, c, (paramsOf ps).normalize)
+      | .device dv c ps => some (dv, c, { (paramsOf ps).normalize with ordered := messageOrderedText text })
       | _ => none) = [] := by
     refine List.filterMap_eq_nil_iff.mpr fun d hd => ?_
     have := cls d hd
@@ -71,6 +71,16 @@ theorem Headed.devices : devicesOfText text = [] := by
 
 theorem Headed.device (c : Nat) : (Decl.ofText text).device c = false := by
   cases h : (Decl.ofText text).device c with
+  | false => rfl
+  | true =>
+    obtain ⟨d, hd, h⟩ := List.any_eq_true.mp h
+    have := cls d hd
+    cases d with
+    | device => exact this.elim
+    | _ => cases h
+
+theorem Headed.delivers (c : Nat) : (Decl.ofText text).delivers c = false := by
+  cases h : (Decl.ofText text).delivers c with
   | false => rfl
   | true =>
     obtain ⟨d, hd, h⟩ := List.any_eq_true.mp h

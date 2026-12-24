@@ -74,7 +74,8 @@ theorem Footing.kept (S : Several code decl hw dom x) (H : Footing code decl hw 
     rcases (hR.safeAt S H.reached.ref).1 with h5 | ⟨-, h5, -⟩
     · exact h5.1
     · rw [hv] at h5; cases h5
-  obtain ⟨ev, h6, h7⟩ := lent_reads (t := d) (shp := shp) (S.pages c' h1).2 (H.reached.word fun _ _ => H.track.tracked)
+  obtain ⟨ev, h6, h7⟩ := lent_reads (t := d) (shp := shp) (S.pages c' h1).2 (H.reached.word (fun _ _ => H.track.tracked)
+      (H.reached.fits S.safe))
     H.beyond.lent hc h1 h2 h3 h4 (by rw [hv]; exact List.not_mem_nil) h5
   obtain ⟨u₂, h8, -, -⟩ := hR.env (st := .access c' cap ev none 0) trivial (by
     rw [href]; exact (paces_access (decl := decl) (hw := hw) ps _ hps).1.mpr h6)
@@ -88,7 +89,7 @@ theorem Footing.calm (S : Several code decl hw dom x) (H : Footing code decl hw 
     (hps : ∀ st ∈ ps, st.Paces ∧ st.ctx = c) {v : Cap} {ev : Event} {a : Option Msg} {d : Nat}
     (hR : Reached code decl hw dom u' (run ++ .access c v ev a d :: ps) L')
     (href : u'.ref = ps.foldl Step.apply ((Step.access c v ev a d).apply u.ref)) (hc : decl.outside c = false)
-    (ho : ev.order = .na) (hec : ev.ctx = c) : x.Settled n ev.loc := by
+    (ho : ev.order = .na) (hw' : ev.part = {}) (hec : ev.ctx = c) : x.Settled n ev.loc := by
   refine Classical.byContradiction fun hn => ?_
   -- an outside party wrote the word, so writes of outside parties are coherent
   have hcoh : hw.dmaCoherent = true := by
@@ -98,7 +99,7 @@ theorem Footing.calm (S : Several code decl hw dom x) (H : Footing code decl hw 
     cases h4 : decl.outside ev'.ctx with
     | false => exact absurd (S.own _ _ _ _ _ h2 h4) h3.2.2
     | true =>
-      rcases S.foreign _ _ h2 rfl h4 with ⟨_, _, h5, h6, -, h7, -⟩ | ⟨_, _, _, _, _, _, _, h5, -⟩ |
+      rcases S.foreign _ _ h2 rfl h4 with ⟨_, _, h5, h6, -, -, -, h7, -⟩ | ⟨_, _, _, _, _, _, _, _, h5, -⟩ |
         ⟨_, _, _, _, h5 | h5, -⟩ | ⟨_, _, _, h5⟩ <;> cases h5
       rcases h6 with h6 | h6
       · exact absurd (h7 h6) h1
@@ -123,12 +124,13 @@ theorem Footing.calm (S : Several code decl hw dom x) (H : Footing code decl hw 
     rw [List.getElem?_append_right (Nat.le_refl _), Nat.sub_self]; rfl
   refine S.free es u₂ h7 h8 run.length (run ++ .access c v ev a d :: ps).length ?_
   rw [← h9]
-  refine .inl ⟨_, _, _, _, _, _, _, _, _, _, g1, g2, ⟨h3.symm, by rw [hec, h2]; exact hcd, .inr h4⟩,
+  refine .inl ⟨_, _, _, _, _, _, _, _, _, _, g1, g2, ⟨h3.symm, by rw [hec, h2]; exact hcd, .inr h4, by
+    rw [hw', h5.2.2.2.2.2.2.2.2.1]; rfl⟩,
     .inl (by rw [ho]; rfl), unordered hcd g2 fun k h10 h11 => ?_, fun h => ?_⟩
   · rw [List.getElem?_append_left h11, List.getElem?_append_right h10]
     rw [List.length_append] at h11
     cases h12 : k - run.length with
-    | zero => exact ⟨_, rfl, by show ev.order.releases = false; rw [ho]; rfl, rfl⟩
+    | zero => exact ⟨_, rfl, ⟨by rw [ho]; rfl, by rw [ho]; exact nofun⟩, rfl⟩
     | succ m =>
       have h13 : m < ps.length := by
         rw [List.length_cons] at h11

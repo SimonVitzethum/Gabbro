@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.Memory.Bytes
 public import Core.Trusted.Proofs.Ref.Satisfiable.Secret
 import Mathlib.Tactic.IntervalCases
 
@@ -31,7 +32,7 @@ theorem crashRun_memorySafe : MemorySafe (State.empty fun _ => 0) crashRun := by
   unfold MemorySafe crashRun
   exact allSteps_step ⟨fun _ _ h => (by cases h), fun _ h => (by cases h), fun h => (by cases h), by omega, by show (1 : Nat) + 1 ≤ 2 ^ 64; omega, fun off ty w _ hl => ⟨secretLayout_pos off ty w hl, secretLayout_fits off ty w hl⟩, fun _ _ hd => (by first | cases hd | (rw [durRegion_after _ _ hres] at hd; cases hd))⟩
     (allSteps_step ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; omega, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl,
-      rfl, fun _ => rfl, Nat.le_refl 1, fun vp ps sz hm => by cases hm⟩
+      rfl, fun _ => rfl, Nat.le_refl 1, ⟨fun _ _ _ hm => (by cases hm), Bytes.ok_whole⟩⟩
     (allSteps_step ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
     (allSteps_step True.intro (allSteps_done _))))
 
@@ -52,7 +53,7 @@ theorem crashRun_crypto : CryptoHygienic (State.empty fun _ => 0) crashRun := by
 
 theorem crashRun_faithful : Faithful (State.empty fun _ => 0) crashRun := by
   unfold Faithful crashRun
-  exact allSteps_step True.intro (allSteps_step ⟨rfl, fun _ h => (by cases h), fun _ h => by cases h⟩
+  exact allSteps_step True.intro (allSteps_step ⟨rfl, fun _ h => (by cases h), fun _ h => (by cases h), fun _ => rfl⟩
     (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _))))
 
 theorem crashRun_typed : TypedRun (State.empty fun _ => 0) crashRun :=

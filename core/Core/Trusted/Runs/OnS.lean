@@ -70,11 +70,13 @@ def sOutsideBytes (tr : S.STrace) (party : Nat) : List Nat :=
     | .outside q _ v => if q = party then some (v % 256) else none
     | _ => none
 
-/-- The number of a kind of cell, as S's allocation marks carry it (a key region is kind `1`). -/
+/-- The number of a kind of cell, as S's allocation marks carry it (a key region is kind `1`, `3` is private
+    memory of the image, `S.privateKind`). -/
 def kindNum : Kind → Nat
   | .data => 0
   | .key => 1
   | .nonce => 2
+  | .device => 4
 
 /-- The mark of an effect that rests on an answer: the question it answers. -/
 def useMark : Option Msg → List (Nat × Nat)

@@ -285,17 +285,17 @@ def Execution.allocRequests (x : Execution) :
   (List.range x.size).filterMap fun i => match x.event i with
     | some (.alloc c base size gen owner label kind purpose dur ly shp) =>
         some (((c, size, (match kind with
-            | .data => 0 | .key => 1 | .nonce => 2 | .code => 3), purpose,
+            | .data => 0 | .key => 1 | .nonce => 2 | .code => 3 | .device => 4), purpose,
           (match kind with | .code => true | _ => false), owner,
           (List.range size).map ly), (true, base, gen)))
     | some (.allocFresh c base size gen owner label kind purpose dur ly shp content) =>
         some (((c, size, (match kind with
-            | .data => 0 | .key => 1 | .nonce => 2 | .code => 3), purpose,
+            | .data => 0 | .key => 1 | .nonce => 2 | .code => 3 | .device => 4), purpose,
           (match kind with | .code => true | _ => false), owner,
           (List.range size).map ly), (true, base, gen)))
     | some (.allocFail c size label kind purpose dur ly ex owner shp) =>
         some (((c, size, (match kind with
-            | .data => 0 | .key => 1 | .nonce => 2 | .code => 3), purpose,
+            | .data => 0 | .key => 1 | .nonce => 2 | .code => 3 | .device => 4), purpose,
           (match kind.withExec ex with | .code => true | _ => false), owner,
           (List.range size).map ly), (false, 0, 0)))
     | _ => none

@@ -62,7 +62,7 @@ theorem agree_all {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
      crashConsistent := agree_crashConsistent hR
      lockExclusive := reading_lockExclusive hR.guar.lockDiscipline
         (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) dom
-     readsFrom := reading_readsFrom hR.origin hR.guar.memorySafe hR.hb
+     readsFrom := reading_readsFrom hR.origin hR.guar.memorySafe (hR.guar.faithful hR.coh) hR.hb
         (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic)
         (not_mem_undWrite_of_memorySafe hR.guar.memorySafe) hcoh },
     agree_memoryWithin hR, agree_storesWithinLabel hR.guar.memorySafe hR.guar.noDownFlow

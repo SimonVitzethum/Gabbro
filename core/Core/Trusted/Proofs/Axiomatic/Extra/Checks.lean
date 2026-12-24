@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.Memory.Order.Parts
 public import Core.Trusted.Proofs.Axiomatic.Extra.Defs
 public import Core.Trusted.Proofs.Axiomatic.Extra.ChecksBase
 
@@ -108,14 +109,14 @@ theorem lockRanked_of (h : noClash rankClash evs = true) : LockRanked (Execution
     · rw [decide_eq_false hr] at this
       cases this
 
-/-- Every access of the list is a write naming no source. -/
+/-- Every access of the list is a write of a whole word naming no source. -/
 def faithfulOk (evs : List Ev) : Bool := evs.all fun e => match e with
-  | .access _ ev _ _ => decide (ev.kind = .write ∧ ev.rf = none)
+  | .access _ ev _ _ => decide (ev.kind = .write ∧ ev.rf = none ∧ ev.part = {} ∧ ev.base = none)
   | _ => true
 
 /-- A list whose accesses are all writes naming no source keeps `FaithfulB` trivially. -/
 theorem faithfulB_of (h : faithfulOk evs = true) : FaithfulB (Execution.ofList evs dom) := by
-  refine ⟨fun j hh e a d hj hk _ => ?_, fun j hh e a d w hj hw => ?_⟩
+  refine ⟨fun j hh e a d hj hk _ => ?_, fun j hh e a d w hj hw => ?_, partsInLine_whole fun j hh e a d hj => ?_⟩
   · have hmem := List.all_eq_true.mp h _ (mem_of_event hj)
     simp only [faithfulOk] at hmem
     rw [decide_eq_true_eq] at hmem
@@ -124,8 +125,12 @@ theorem faithfulB_of (h : faithfulOk evs = true) : FaithfulB (Execution.ofList e
   · have hmem := List.all_eq_true.mp h _ (mem_of_event hj)
     simp only [faithfulOk] at hmem
     rw [decide_eq_true_eq] at hmem
-    rw [hmem.2] at hw
+    rw [hmem.2.1] at hw
     cases hw
+  · have hmem := List.all_eq_true.mp h _ (mem_of_event hj)
+    simp only [faithfulOk] at hmem
+    rw [decide_eq_true_eq] at hmem
+    exact hmem.2.2
 
 /-- No join in the list. -/
 def noJoinEv (evs : List Ev) : Bool := evs.all fun e => match e with

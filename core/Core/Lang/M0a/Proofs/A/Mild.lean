@@ -18,7 +18,7 @@ structure Neat (b : Loc) (x : Ref.Cell) : Prop where
   pos : 0 < x.size
   fits : b + x.size ≤ 2 ^ 64
   label : x.label = 0
-  kind : x.kind = .data
+  kind : x.kind = .data ∨ x.kind = .device
   exec : x.exec = false
   slot : ∀ o, o < x.size → x.layout o = some (0, 1)
   state : x.state = .live ∨ x.state = .freed
@@ -46,13 +46,14 @@ structure Tidy (outside : Ctx → Bool) (s : State) : Prop where
 def Mild (outside : Ctx → Bool) (cs qs : List Nat) (s : State) : Step → Prop
   | .alloc c b n lb kd _ _ ly ex sh =>
       (∀ d x, s.cells d = some x → x.state ≠ .freed → d + x.size ≤ b ∨ b + n ≤ d) ∧
-        (∀ x, s.cells b = some x → x.state = .freed) ∧ 0 < n ∧ b + n ≤ 2 ^ 64 ∧ lb = 0 ∧ kd = .data ∧ ex = false ∧
-        (∀ o, o < n → ly o = some (0, 1)) ∧ (s.started c = true ∨ outside c = true) ∧ sh = 0
+        (∀ x, s.cells b = some x → x.state = .freed) ∧ 0 < n ∧ b + n ≤ 2 ^ 64 ∧ lb = 0 ∧
+        (kd = .data ∨ kd = .device) ∧ ex = false ∧ (∀ o, o < n → ly o = some (0, 1)) ∧ (s.started c = true ∨
+        outside c = true) ∧ sh = 0
   | .access c via ev a _ =>
       Usable s c via ∧ (∃ x, s.cells via.loc = some x ∧ via.loc ≤ ev.loc ∧ ev.loc < via.loc + x.size) ∧
         (ev.kind.writes = true → via.write = true) ∧ ev.ty = 0 ∧ ev.width = 1 ∧ ev.label = 0 ∧ a = none ∧
         faithfulAt s (.access c via ev a 0) ∧
-        (outside c = false ∧ s.creator via.loc via.gen = c ∨
+        (ev.part = {} ∧ (outside c = false → ev.kind ≠ .rmw)) ∧ (outside c = false ∧ s.creator via.loc via.gen = c ∨
           outside c = true ∧ outside (s.creator via.loc via.gen) = true ∧ ev.order = .rlx)
   | .free c via _ sh =>
       outside c = false ∧ Usable s c via ∧ via.write = true ∧ s.creator via.loc via.gen = c ∧ sh = 0
@@ -122,29 +123,29 @@ theorem Tidy.shaped {sh : Label} (h : Tidy outside s) (hs : sh = 0) :
 theorem Tidy.alloc {c : Ctx} {b n lb pu k : Nat} {kd : Kind} {ly : Nat → Option (Nat × Nat)} {ex : Bool} {sh : Label}
     (h : Tidy outside s) (hm : Mild outside cs qs s (.alloc c b n lb kd pu k ly ex sh)) :
     Tidy outside (Step.apply s (.alloc c b n lb kd pu k ly ex sh)) := by
-  obtain ⟨h1, h2, h3, h4, rfl, rfl, rfl, h5, h6, rfl⟩ := hm
-  have hk : s.keeps c b n 0 .data false = false := by rw [State.keeps, h.region]
-  have hx : ∀ {d x}, (Step.apply s (.alloc c b n 0 .data pu k ly false 0)).cells d = some x →
-      (d = b ∧ x = ⟨n, s.dom c, (s.cells b).elim 0 fun cell => cell.gen + 1, 0, .data, pu, .live, ly, false⟩) ∨
+  obtain ⟨h1, h2, h3, h4, rfl, hd, rfl, h5, h6, rfl⟩ := hm
+  have hk : s.keeps c b n 0 kd false = false := by rw [State.keeps, h.region]
+  have hx : ∀ {d x}, (Step.apply s (.alloc c b n 0 kd pu k ly false 0)).cells d = some x →
+      (d = b ∧ x = ⟨n, s.dom c, (s.cells b).elim 0 fun cell => cell.gen + 1, 0, kd, pu, .live, ly, false⟩) ∨
         (d ≠ b ∧ s.cells d = some x) := by
     intro d x hx
     by_cases he : d = b
     · exact .inl ⟨he, (Option.some.inj ((if_pos he).symm.trans hx)).symm⟩
     · exact .inr ⟨he, (if_neg he).symm.trans hx⟩
-  have hc : ∀ {d g}, d ≠ b → (Step.apply s (.alloc c b n 0 .data pu k ly false 0)).creator d g = s.creator d g :=
+  have hc : ∀ {d g}, d ≠ b → (Step.apply s (.alloc c b n 0 kd pu k ly false 0)).creator d g = s.creator d g :=
     fun he => if_neg fun h => he h.1
   refine ⟨fun d x h7 => ?_, fun d x h7 => ?_, fun d x h7 h8 => ?_, fun d e x y h7 h8 h9 h10 hde => ?_,
     fun d x h7 h8 => ?_, h.main, h.hired, ?_, h.told⟩
   · rcases hx h7 with ⟨rfl, rfl⟩ | ⟨_, h7⟩
-    · exact ⟨h3, h4, rfl, rfl, rfl, h5, .inl rfl⟩
+    · exact ⟨h3, h4, rfl, hd, rfl, h5, .inl rfl⟩
     · exact h.cell d x h7
   · rcases hx h7 with ⟨rfl, rfl⟩ | ⟨he, h7⟩
     · exact congrArg s.dom (if_pos ⟨rfl, rfl⟩).symm
     · exact (h.owner d x h7).trans (congrArg s.dom (hc he).symm)
   · rcases hx h7 with ⟨rfl, rfl⟩ | ⟨he, h7⟩
-    · rw [show (Step.apply s (.alloc c d n 0 .data pu k ly false 0)).creator d _ = c from if_pos ⟨rfl, rfl⟩]
+    · rw [show (Step.apply s (.alloc c d n 0 kd pu k ly false 0)).creator d _ = c from if_pos ⟨rfl, rfl⟩]
       exact h6
-    · rw [show (Step.apply s (.alloc c b n 0 .data pu k ly false 0)).creator d x.gen = _ from hc he]
+    · rw [show (Step.apply s (.alloc c b n 0 kd pu k ly false 0)).creator d x.gen = _ from hc he]
       exact h.maker d x h7 h8
   · rcases hx h7 with ⟨rfl, rfl⟩ | ⟨he, h7⟩
     · rcases hx h8 with ⟨rfl, rfl⟩ | ⟨_, h8⟩

@@ -44,7 +44,7 @@ theorem Roams.env (R : Roams hw s) (hP : Pages decl hw) (hC : ∀ c, decl.outsid
     memorySafeAt s st ∧ confinementAt s st ∧ Roams hw (st.apply s) := by
   cases st with
   | access c v ev a d =>
-    obtain ⟨h1, -, h2, -, h3, -⟩ := h
+    obtain ⟨h1, -, h2, -, h3, -, -, -, hw', -⟩ := h
     have old : ¬ StaleAllowed hw s c v := by
       rintro (h4 | ⟨-, ⟨v', h4, h5, h6⟩, h7⟩)
       · rw [(hP c h1).1] at h4; cases h4
@@ -66,7 +66,8 @@ theorem Roams.env (R : Roams hw s) (hP : Pages decl hw) (hC : ∀ c, decl.outsid
     have g11 : cell.layout (ev.loc - v.loc) = some (ev.ty, ev.width) :=
       (h9 g7 g8).resolve_left fun h => by rw [g10] at h; cases h
     refine ⟨⟨R.held c v h4, Nat.lt_of_lt_of_le g8 g4, cell, h6, g7, g8, fun h => h5 ?_, g11, fun _ => g6, ?_,
-      fun _ _ _ h => by rw [R.single] at h; cases h⟩, trivial, R.still rfl (fun _ _ h => h) rfl rfl⟩
+      fun _ _ _ h => (by rw [R.single] at h; cases h), by rw [hw']; exact Bytes.ok_whole⟩, trivial, R.still rfl (fun _
+          _ h => h) rfl rfl⟩
     · rcases h3 with h3 | h3
       · exact h3
       · rw [h3] at h; cases h
@@ -74,8 +75,8 @@ theorem Roams.env (R : Roams hw s) (hP : Pages decl hw) (hC : ∀ c, decl.outsid
       rw [g12]
       exact g9
   | alloc c b m lb k p d ly ex shp =>
-    obtain ⟨h1, -, -, rfl, h2, rfl, -, h3, h4, h5, rfl, h6, h7, h8, -⟩ := h
-    refine ⟨⟨h4, h5, fun _ => rfl, h2, h8, rawLayout_ok m, fun b' n h => by rw [R.dur] at h; cases h⟩, trivial,
+    obtain ⟨h1, -, -, -, h2, rfl, -, h3, h4, h5, rfl, h6, h7, h8, -⟩ := h
+    refine ⟨⟨h4, h5, nofun, h2, h8, rawLayout_ok m, fun b' n h => by rw [R.dur] at h; cases h⟩, trivial,
       ⟨fun b' cell h => ?_, fun c' cap h => ?_, R.single, R.dur⟩⟩
     · replace h : (if b' = b then some _ else s.cells b') = some cell := h
       split at h
@@ -84,7 +85,7 @@ theorem Roams.env (R : Roams hw s) (hP : Pages decl hw) (hC : ∀ c, decl.outsid
         cases h
         exact ⟨rfl, h6, h7, h8, rfl, rfl⟩
       · exact R.cell b' cell h
-    · have was : cap ∈ s.held c' → Usable ((Step.alloc c b m lb .data p d (rawLayout m) false shp).apply s) c' cap := by
+    · have was : cap ∈ s.held c' → Usable ((Step.alloc c b m lb k p d (rawLayout m) false shp).apply s) c' cap := by
         intro h9
         obtain ⟨-, cell, h10, h11, h12⟩ := R.held c' cap h9
         refine ⟨h, cell, Eq.trans (if_neg fun h => ?_) h10, h11, h12⟩

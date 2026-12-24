@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.Runs.Flow.WritesFirst
 public import Core.Trusted.Runs.Flow
+public import Core.Trusted.Proofs.Memory.Bytes
 public import Core.Trusted.Proofs.Shown
 public import Core.Trusted.Platform.DevicesSoc
 public import Core.Trusted.Platform.Devices
@@ -174,11 +175,12 @@ theorem Exec.leaves {U : Prop} {hw : Hw} {s : State} {c : Ctx} {l l' : Ctl} {d :
         fun h h0 => (if_neg fun hq => h (List.mem_singleton.mpr hq)).trans h0⟩, hm, List.mem_singleton.mpr rfl⟩
   | load r k off =>
     exact .setNext hc hm rfl rfl rfl (joinLabel_zero (joinLabel_zero (hword k List.mem_cons_self _)
-      (hlab off List.mem_cons_self)) (joinLabel_zero (hcap k List.mem_cons_self) hctl))
+      (Width.label_zero hlab)) (joinLabel_zero (hcap k List.mem_cons_self) hctl))
   | store => exact .next hc hm rfl rfl rfl
   | swap r k off v =>
     exact .setNext hc hm rfl rfl rfl (joinLabel_zero (joinLabel_zero (hword k List.mem_cons_self _)
-      (hlab off List.mem_cons_self)) (joinLabel_zero (hcap k List.mem_cons_self) hctl))
+      (Width.label_zero fun r hr => hlab r (List.mem_append_left _ hr))) (joinLabel_zero (hcap k List.mem_cons_self)
+          hctl))
   | fence => exact .next hc hm rfl rfl rfl
   | send => exact .next hc hm rfl rfl rfl
   | ask => exact .next hc hm rfl rfl rfl

@@ -142,7 +142,8 @@ theorem Edit.comm {e : Edit} {c : Ctx} {s : State} {r : Step} (he : e.Of c) (hp 
     rw [notIn h h1, Bool.or_true]
   have ne : ∀ {x l : Nat}, r.actsAt s x = true → e.at_ l = true → l ≠ x := fun h h1 h2 => hc.off h1 (h2 ▸ h)
   have gone : ∀ {l : Nat}, r.actsAt s l = true → (!e.gone l) = true := fun h => by rw [hc.gone _ h]; rfl
-  have keepAt : ∀ {l : Nat}, r.actsAt s l = true → (!e.at_ l) = true := fun h => by rw [hc.at_ _ h]; rfl
+  have keepAt : ∀ {l : Nat}, r.actsAt s l = true → (!e.at_ l || e.stays l) = true :=
+    fun h => by rw [hc.at_ _ h]; rfl
   have word : ∀ {l : Nat}, r.actsAt s l = true → (e.on s).word l = s.word l := fun {l} h => by
     change (if e.at_ l = true then e.value l else s.word l) = s.word l
     rw [hc.at_ _ h]; rfl
@@ -180,13 +181,15 @@ theorem Edit.comm {e : Edit} {c : Ctx} {s : State} {r : Step} (he : e.Of c) (hp 
         rw [word (hr _ ⟨Nat.le_add_right .., Nat.add_lt_add_left (List.mem_range.mp hk) _⟩)]
       · exact perm_drop _ _ _ _ fun p h => orIn _ hr (he.dirty p h)
   | access d via ev auth dur =>
-      obtain ⟨ctx, kind, loc, order, value, rf, width, ty, label⟩ := ev
-      have hr : (Step.access d via ⟨ctx, kind, loc, order, value, rf, width, ty, label⟩ auth dur).actsAt s loc = true :=
+      obtain ⟨ctx, kind, loc, order, value, rf, width, ty, label, part, base⟩ := ev
+      have hr : (Step.access d via ⟨ctx, kind, loc, order, value, rf, width, ty, label, part, base⟩ auth dur).actsAt s
+          loc = true :=
         by change ((loc == loc) || false) = true; rw [beq_self_eq_true]; rfl
       have hl : ∀ l, l = loc → ¬ e.at_ l = true := fun l h1 h2 => ne hr h2 h1
-      have writes : Alike (e.on (Step.apply s (.access d via ⟨ctx, .write, loc, order, value, rf, width, ty, label⟩ auth
+      have writes : Alike (e.on (Step.apply s (.access d via ⟨ctx, .write, loc, order, value, rf, width, ty, label,
+          part, base⟩ auth
           dur))) (Step.apply (e.on s) (.access d via ⟨ctx, .write, loc, order, value, rf, width, ty,
-              label⟩ auth dur)) := by
+              label, part, base⟩ auth dur)) := by
         refine ⟨.mk .., ?_, rfl, ⟨?_, ?_, ?_, ?_, ?_, .refl _, .refl _, .refl _⟩⟩
         · exact ite_word hl
         · exact perm_pass _ _ _

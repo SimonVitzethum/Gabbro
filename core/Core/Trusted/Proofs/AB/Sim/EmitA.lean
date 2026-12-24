@@ -173,16 +173,13 @@ theorem not_keeps_premise {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx 
       rw [hcell.1, hcell.2.1]
       simp only [decide_eq_true hfl, decide_eq_true how, Bool.true_and]
       have hkindParts : cell.kind = kindOf kind ∧ (kindOf kind = .data → cell.exec = exec) := by
-        have hk2 : toCellKind cell.kind cell.exec = (cellKindOf kind).withExec exec := hcell.2.2.trans hkind
-        obtain ⟨szc, ownc, genc, labc, kindc, purpc, stc, layc, execc⟩ := cell
-        rcases (show kind = 0 ∨ kind = 1 ∨ 2 ≤ kind by omega) with rfl | rfl | hk2bound
-        · cases kindc <;> cases execc <;> cases exec <;>
-            simp only [cellKindOf, toCellKind, CellKind.withExec, kindOf, ↓reduceCtorEq] at hk2 ⊢ <;> first | exact ⟨True.intro, fun _ => True.intro⟩ | exact ⟨True.intro, fun h => h⟩ | contradiction
-        · cases kindc <;> cases execc <;> cases exec <;>
-            simp only [cellKindOf, toCellKind, CellKind.withExec, kindOf, ↓reduceCtorEq] at hk2 ⊢ <;> first | exact ⟨True.intro, fun _ => True.intro⟩ | exact ⟨True.intro, fun h => h⟩ | contradiction
-        · obtain ⟨k', rfl⟩ : ∃ k', kind = k' + 2 := ⟨kind - 2, by omega⟩
-          cases kindc <;> cases execc <;> cases exec <;>
-            simp only [cellKindOf, toCellKind, CellKind.withExec, kindOf, ↓reduceCtorEq] at hk2 ⊢ <;> first | exact ⟨True.intro, fun _ => True.intro⟩ | exact ⟨True.intro, fun h => h⟩ | contradiction
+        have hk2 : toCellKind cell.kind cell.exec = toCellKind (kindOf kind) exec :=
+          (hcell.2.2.trans hkind).trans (toCellKind_kindOf kind exec).symm
+        have inj : ∀ k k' e e', toCellKind k e = toCellKind k' e' → k = k' ∧ (k' = .data → e = e') := by
+          intro k k' e e'
+          cases k <;> cases k' <;> cases e <;> cases e' <;> intro h <;>
+            first | (cases h; done) | exact ⟨rfl, fun _ => rfl⟩ | exact ⟨rfl, fun h => by cases h⟩
+        exact inj _ _ _ _ hk2
       rw [decide_eq_true hkindParts.1, decide_eq_true hkindParts.2]
       rfl
     rw [hkeeps] at hkeep

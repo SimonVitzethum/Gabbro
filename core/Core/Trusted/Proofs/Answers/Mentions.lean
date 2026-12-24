@@ -135,11 +135,15 @@ theorem Mentions.step {pc : Nat} {join : Option Nat} {post postCap : Reg → Nat
   | store =>
     cases words with
     | nil => exact gen rfl (fun _ => rfl) (fun _ => rfl) hat.mem nil hin hin none_
-    | cons a ws => exact gen rfl (fun _ => rfl) (fun _ => rfl) (fun x => pick hin (hat.mem x)) nil hin hin none_
+    | cons a ws =>
+        exact gen rfl (fun _ => rfl) (fun _ => rfl) (fun x => pick (pick hin (two hin (hat.mem x))) (hat.mem x)) nil
+            hin hin none_
   | swap =>
     cases words with
     | nil => exact gen rfl (fun _ => rfl) (fun _ => rfl) hat.mem nil hx hx none_
-    | cons a ws => exact gen rfl (fun _ => rfl) (fun _ => rfl) (fun x => pick hin (hat.mem x)) nil hx hx none_
+    | cons a ws =>
+        exact gen rfl (fun _ => rfl) (fun _ => rfl) (fun x => pick (pick hin (two hin (hat.mem x))) (hat.mem x)) nil hx
+            hx none_
   | load | ctEq => exact gen rfl (fun _ => rfl) (fun _ => rfl) hat.mem nil hx hx none_
   | alloc | allocS | allocP =>
     exact gen rfl (fun _ => rfl) (fun _ => rfl) hat.mem rfl (two hin hat.shape) (two hin hat.shape) hin

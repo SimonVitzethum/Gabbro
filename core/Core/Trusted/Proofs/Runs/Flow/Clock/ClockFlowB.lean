@@ -29,8 +29,8 @@ structure PublicX (U : Prop) (hw : Hw) (x : Execution) (c : Ctx) : Prop where
 theorem publicX_erfuellbar (U : Prop) (hw : Hw) (h0 : hw.domLevel 0 = 0) (c : Ctx) :
     ∃ x : Execution, PublicX U hw x c ∧ ∃ i h a, x.event i = some (.access h a none 0) ∧ a.ctx = c := by
   refine ⟨Execution.ofList [.alloc c 0 8 0 0 0 .data 0 0 (fun _ => none) 0,
-    .access ⟨0, 0, true⟩ ⟨c, .write, 0, .rlx, 1, none, 8, 0, 0⟩ none 0,
-    .access ⟨0, 0, true⟩ ⟨c, .read, 0, .rlx, 1, some 1, 8, 0, 0⟩ none 0] (fun _ => 0),
+    .access ⟨0, 0, true⟩ ⟨c, .write, 0, .rlx, 1, none, 8, 0, 0, {}, none⟩ none 0,
+    .access ⟨0, 0, true⟩ ⟨c, .read, 0, .rlx, 1, some 1, 8, 0, 0, {}, none⟩ none 0] (fun _ => 0),
     ⟨fun i => ?_, fun i => ?_, fun j m h => ?_, fun i h a u d he _ => ⟨fun lb hl => ?_, ?_⟩⟩, 1, _, _, rfl, rfl⟩
   · unfold Execution.domainAtDet
     rw [List.filterMap_eq_nil_iff.mpr, List.filterMap_eq_nil_iff.mpr]
@@ -177,11 +177,12 @@ theorem Emits.leaves {U : Prop} {x : Execution} {hw : Hw} {dur : Instr → Nat} 
   cases h with
   | load r k off _ _ _ _ _ _ _ _ hl =>
     exact .putNext hc hm rfl rfl rfl (joinLabel_zero (joinLabel_zero (hword rfl rfl hl)
-      (hlab off List.mem_cons_self)) (joinLabel_zero (hcap k List.mem_cons_self) hctl))
+      (Width.label_zero fun q h => hlab q h)) (joinLabel_zero (hcap k List.mem_cons_self) hctl))
   | store => exact .next hc hm rfl rfl rfl
-  | swap r k off v _ _ _ _ _ _ _ _ hl =>
+  | swap r k off v _ _ _ _ _ _ _ _ _ _ hl =>
     exact .putNext hc hm rfl rfl rfl (joinLabel_zero (joinLabel_zero (hword rfl rfl hl)
-      (hlab off List.mem_cons_self)) (joinLabel_zero (hcap k List.mem_cons_self) hctl))
+      (Width.label_zero fun q h => hlab q (List.mem_append_left _ h))) (joinLabel_zero (hcap k List.mem_cons_self)
+          hctl))
   | fence => exact .next hc hm rfl rfl rfl
   | send => exact .next hc hm rfl rfl rfl
   | ask => exact .next hc hm rfl rfl rfl

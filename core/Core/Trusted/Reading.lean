@@ -33,7 +33,8 @@ def toCellKind (k : Kind) (exec : Bool) : CellKind :=
   (match k with
   | .data => CellKind.data
   | .key => .key
-  | .nonce => .nonce).withExec exec
+  | .nonce => .nonce
+  | .device => .device).withExec exec
 
 /-- The B index of the newest receipt of the message `m` by context `c` among the events read so far;
     for the phantom answer (payload `2 ^ 64`, which no receipt bears) the index just past the citing event, which
@@ -67,7 +68,9 @@ def readStep (s : State) (evs : List Ev) : Step → Ev
       .allocFail c size label (toCellKind kind exec) purpose dur layout exec owner shp
   | .free c via dur shp => .free c (toHandle via) dur shp
   | .access c via ev authBy dur =>
-      .access (toHandle via) { ev with rf := if ev.kind = .write then none else visibleUpdate s.durRegion evs ev.loc }
+      .access (toHandle via) { ev with
+          rf := if ev.kind = .write then none else visibleUpdate s.durRegion evs ev.loc ev.part
+          base := if ev.kind = .read ∨ ev.part = {} then none else visibleUpdate s.durRegion evs ev.loc }
         (authBy.bind (answerIndex evs c)) dur
   | .send c m channel released authBy =>
       .send c (toMessage m) channel released (authBy.bind (answerIndex evs c))

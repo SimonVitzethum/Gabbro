@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Platform.Hardware
 public import Core.Trusted.Decl
 public import Core.Trusted.Decl.StepEffect
+public import Core.Trusted.Ref.Order
 
 /- The guarantees over `Ref` runs (PERFECT-MODEL §2.7). Each is a predicate on a run, defined by what a single step may
   do in the state before it. Nothing here mentions `Impl`, `Base` or `Den`.
@@ -79,17 +80,17 @@ def Reclaims (s : State) (via : Cap) : Prop :=
   via.write = true ∧ (via.loc, via.gen) ∈ s.revoked ∧
     ∃ cell, s.cells via.loc = some cell ∧ cell.state = .quarantined ∧ via.gen = cell.gen
 /-- Memory safety: every access inside a live allocation, at a layout slot whose width ends inside the cell, through a
-    held handle of its generation (write right for writes), address inside the word; every slot positive width; every
-    new allocation positive size, ends inside the word, overlaps only freed cells, apart from the durable region or
-    exactly it. Persist/protect need a usable handle, free write right or creator, erase write right, crypto usable
-    key/nonce handles, wrap a writable live non-executable cell, comparison two usable positive-size handles.
-    Grant/share pass only usable handles. Executable memory holds code only, never written, never run (`Confinement`
-    beside this one). Queued `devWrite` checked exactly as a writing access, its drain as that write's visibility: the
-    pending handle must still be held usable naming the live cell of its generation, so a write/drain after the cell
-    ended, or a protect/revoke/free/quarantine of the writable handle between queueing and drain, breaks memory safety
-    (a fresh grant before the drain restores usability; B reads loss/giving-back in index order). From an admissible
-    start `creator` names every live cell's creator (`creator_live`), so its default `0` never satisfies the free
-    clause for a live cell. -/
+    held handle of its generation (write right for writes), address inside the word, on bytes hardware accesses at once;
+    every slot positive width; every new allocation positive size, ends inside the word, overlaps only freed cells,
+    apart from the durable region or exactly it. Persist/protect need a usable handle, free write right or creator,
+    erase write right, crypto usable key/nonce handles, wrap a writable live non-executable cell, comparison two usable
+    positive-size handles. Grant/share pass only usable handles. Executable memory holds code only, never written, never
+    run (`Confinement` beside this one). Queued `devWrite` checked exactly as a writing access, its drain as that
+    write's visibility: the pending handle must still be held usable naming the live cell of its generation, so a
+    write/drain after the cell ended, or a protect/revoke/free/quarantine of the writable handle between queueing and
+    drain, breaks memory safety (a fresh grant before the drain restores usability; B reads loss/giving-back in index
+    order). From an admissible start `creator` names every live cell's creator (`creator_live`), so its default `0`
+    never satisfies the free clause for a live cell. -/
 def memorySafeAt (s : State) : Step → Prop
   | .alloc _ base size _ kind _ _ layout exec _ =>
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + size ≤ b) ∧
@@ -106,7 +107,7 @@ def memorySafeAt (s : State) : Step → Prop
         cell.size ∧
         (ev.kind.writes = true → via.write = true) ∧ cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧
         (ev.kind.writes = true → cell.exec = false) ∧ ev.loc - via.loc + ev.width ≤ cell.size ∧
-        ∀ vp ps sz, (vp, ps, sz) ∈ s.aliases → vp ≠ ps → ¬ (vp ≤ ev.loc ∧ ev.loc < vp + sz)
+        (∀ vp ps sz, (vp, ps, sz) ∈ s.aliases → vp ≠ ps → ¬ (vp ≤ ev.loc ∧ ev.loc < vp + sz)) ∧ ev.part.Ok
   | .free c via .. => Usable s c via ∧ (via.write = true ∨ s.creator via.loc via.gen = c) ∨ Reclaims s via
   | .quarantine c via shp => Usable s c via
   | .crypto c key nonce .. => Usable s c key ∧ ∀ n, nonce = some n → ∃ ncap, Usable s c ncap ∧ ncap.loc = n
@@ -154,40 +155,6 @@ def MemorySafe (init : State) (steps : Run) : Prop := AllSteps init steps memory
 def Step.isAccess : Step → Bool
   | .access .. => true
   | _ => false
-/-- The step records an event in the state: an access, or a device write, or a drain (which
-    records the drained device write, where one waits). -/
-def Step.isEvent : Step → Bool
-  | .access .. => true
-  | .allocFresh .. => true
-  | .resetDev .. => true
-  | .devWrite .. => true
-  | .drainDev .. => true
-  | .drainDevTo .. => true
-  | .clockJump .. => true
-  | _ => false
-/-- The extent `(base, size)` a step allocates, if it is an allocation. -/
-def Step.allocExtent : Step → Option (Loc × Nat)
-  | .alloc _ base size .. => some (base, size)
-  | .allocFresh _ base size .. => some (base, size)
-  | _ => none
-/-- The step may change what a read of the word `l` sees: a write of `l`, a fault of `l`, an allocation covering `l`, an
-erasure of a cell starting at or below `l` (its end is not consulted, so it may block reads past its extent), a drain of
-`l` (it makes the pending device write of `l` the visible word), a partial device reset (it zeroes the words of the
-device's cells), or a crash. -/
-def Step.blocksRead (l : Loc) : Step → Bool
-  | .access _ _ ev _ _ => ev.kind.writes && decide (ev.loc = l)
-  | .alloc _ base size .. => decide (base ≤ l) && decide (l < base + size)
-  | .allocFresh _ base size .. => decide (base ≤ l) && decide (l < base + size)
-  | .erase _ via => decide (via.loc ≤ l)
-  | .fault l' _ => decide (l' = l)
-  | .drainDev l' => decide (l' = l)
-  | .drainDevTo _ _ ev _ => decide (ev.loc = l)
-  | .resetDev .. => true
-  | .undWrite l' _ => decide (l' = l)
-  | .restore _ => true
-  | .crash => true
-  | .crashWarm => true
-  | _ => false
 /-- The step is the hardware's: a crash, a fault of memory, noise or a write-back of the cache. `Step.ctx` files it
 under context `0`, but it is in no context's program order. -/
 def Step.ofHw : Step → Bool
@@ -206,11 +173,6 @@ def Step.ofHw : Step → Bool
   | .hwFlip .. => true
   | .fork .. => true
   | _ => false
-/-- Event-list index of the event-recording step at `i`: recorded events before it. Every `drainDev` counts,
-    even nothing-queued ones recording no event; so the count is the access/device-write (and its drain)
-    index only in a memory-safe run (drain requires a queued entry, `memorySafeAt .drainDev`); outside such
-    a run it can point past the event list. -/
-def evIndex (run : Run) (i : Nat) : Nat := ((run.take i).filter Step.isEvent).length
 /-- One step of the queue count for the device write `(via, e)` posted at step `w` at the word `l`: how many identical
     writes are queued before it, and whether it is still queued. An identical earlier posting counts, a landed drain of
     an identical write takes the oldest one, and a drain of the word, a crash and a partial reset empty the queue. -/
@@ -228,7 +190,9 @@ def pendingStep (run : Run) (l : Loc) (via : Cap) (e : Event) (w : Nat) (st : Na
 def pendingAlive (run : Run) (l : Loc) (via : Cap) (e : Event) (w u : Nat) : Bool :=
   ((List.range u).foldl (pendingStep run l via e w) (0, false)).2
 /-- Step `i` synchronises with later `j`: lock release→acquire; spawn→spawned steps; end→join; crash↔every step;
-    ask→answer; free→later reallocation at the base; two waits for one lock; releasing write read by acquiring read;
+    ask→answer; free→later reallocation at the base; two waits for one lock; releasing write read by acquiring read
+    of the same bytes of normal memory (accesses of different ranges order nothing); fence before a device's word is
+    written→fence after it is read (`deviceSync`), the only order through device memory;
     step→later forced exit; grant/share→later forced exit; outside access/device-write through a handle→later revoke of
     it (same loc/gen, no crash between, row 21); queued device write→its drain; grant/share→every later step of its
     receiver (no step of the hardware), as B's `canonicalHandoff` hands a handle over. These are B happens-before edges
@@ -252,7 +216,8 @@ def stepSync (run : Run) (i j : Nat) : Prop :=
     (∃ c1 v1 e1 a1 d1 c2 v2 e2 a2 d2, run[i]? = some (.access c1 v1 e1 a1 d1) ∧
       run[j]? = some (.access c2 v2 e2 a2 d2) ∧ e1.kind.writes = true ∧ e1.order.releases = true ∧
       e2.order.acquires = true ∧ e2.rf = some (evIndex run i) ∧ e2.kind ≠ .write ∧ e1.loc = e2.loc ∧
-      ∀ k, i < k → k < j → ∀ st, run[k]? = some st → st.blocksRead e2.loc = false) ∨
+      (∀ k, i < k → k < j → ∀ st, run[k]? = some st → st.blocksRead e2.loc e2.part = false) ∧
+      e1.part = e2.part ∧ ¬ DeviceCell run i v1.loc) ∨
     (∃ c c' s shp, run[j]? = some (.preempt c c' shp) ∧ run[i]? = some s ∧
       ((s.ctx = c' ∧ s.ofHw = false) ∨ (∃ c₁ h a shp, s = .grant c₁ c' h a shp) ∨ ∃ c₁ h shp,
         s = .share c₁ c' h shp) ∧
@@ -294,7 +259,8 @@ def stepSync (run : Run) (i j : Nat) : Prop :=
     (∃ c c' h shp shp₂, run[i]? = some (.preempt (busSide c) c shp) ∧ run[j]? = some (.revoke c' h shp₂) ∧
       ∀ k, i < k → k < j → run[k]? ≠ some .crash ∧ run[k]? ≠ some .crashWarm) ∨
     (∃ c d h a shp e, run[i]? = some (.grant c d h a shp) ∧ run[j]? = some e ∧ e.ctx = d ∧ e.ofHw = false) ∨
-    (∃ c d h shp e, run[i]? = some (.share c d h shp) ∧ run[j]? = some e ∧ e.ctx = d ∧ e.ofHw = false))
+    (∃ c d h shp e, run[i]? = some (.share c d h shp) ∧ run[j]? = some e ∧ e.ctx = d ∧ e.ofHw = false) ∨
+    deviceSync run i j)
 /-- Before step `j` of the same start the device `c` was compromised: its bus side took its handles. -/
 def TakenOver (run : Run) (c : Ctx) (j : Nat) : Prop :=
   ∃ k shp, k < j ∧ run[k]? = some (.preempt (busSide c) c shp) ∧
@@ -346,20 +312,27 @@ def Step.Touches (st : Step) (l : Loc) : Prop :=
     included; an outside party never is). -/
 def ProgramPost (init : State) (run : Run) (i : Nat) (c : Ctx) (via : Cap) (ev : Event) : Prop :=
   ∃ w, w < i ∧ run[w]? = some (.devWrite c via ev) ∧ (init.after (run.take w)).started c = true
-/-- Race between `i` and `j`: different contexts' accesses to one address, one a write, one non-atomic, no
-    happens-before either way; or a cell use and a later end of it not happening after the use; wrap into a cell and its
-    later end unordered; access through a handle and erasure of its cell unordered; a word a comparison/nonce/wrap
-    touches and a write of it unordered; comparison/nonce and later end of its cell unordered; such a step and erasure
-    of the touched cell unordered; access and the drain making another context's device write visible at its word
-    unordered (drain = queued write's visibility point; write synchronises with its drain, `stepSync`); device write and
-    erasure of its cell unordered; drain and an erasure covering the drained word unordered. Against an erasure only the
-    accesses, device writes and drains of contexts of the program count: what an outside party writes is no secret of
-    the program and what it reads it was cleared for, and no program can order it before the revoke, which comes after
-    the erasure; the same holds of a device compromised before the erasure (`TakenOver`). -/
+/-- Two accesses of contexts of the program cover different bytes. What hardware makes of two such accesses that share
+    a byte, vendors leave open, atomic or not. An outside party chooses its bytes and its values at will: its event
+    stands for the whole word, so it makes no access of the program mixed. -/
+def Mixed (init : State) (run : Run) (i j : Nat) (e1 e2 : Event) : Prop :=
+  e1.part ≠ e2.part ∧ (init.after (run.take i)).started e1.ctx = true ∧ (init.after (run.take j)).started e2.ctx = true
+/-- Race between `i` and `j`: different contexts' accesses to a common byte, one a write, one non-atomic or the two of
+    different ranges (`Mixed`), no happens-before either way; or a cell use and a later end of it not happening after
+    the use; wrap into a cell and its later end unordered; access through a handle and erasure of its cell unordered; a
+    word a comparison/nonce/wrap touches and a write of it unordered; comparison/nonce and later end of its cell
+    unordered; such a step and erasure of the touched cell unordered; access and the drain making another context's
+    device write visible at its word unordered (drain = queued write's visibility point; write synchronises with its
+    drain, `stepSync`); device write and erasure of its cell unordered; drain and an erasure covering the drained word
+    unordered. Against an erasure only the accesses, device writes and drains of contexts of the program count: what an
+    outside party writes is no secret of the program and what it reads it was cleared for, and no program can order it
+    before the revoke, which comes after the erasure; the same holds of a device compromised before the erasure
+    (`TakenOver`). -/
 def StepRace (init : State) (run : Run) (i j : Nat) : Prop :=
   (∃ c1 v1 e1 a1 d1 c2 v2 e2 a2 d2, run[i]? = some (.access c1 v1 e1 a1 d1) ∧
     run[j]? = some (.access c2 v2 e2 a2 d2) ∧ Conflict e1 e2 ∧
-    (e1.order.atomic = false ∨ e2.order.atomic = false) ∧ ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
+    (e1.order.atomic = false ∨ e2.order.atomic = false ∨ Mixed init run i j e1 e2) ∧
+    ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
   (∃ u e, (run[i]?).bind Step.capUsed = some u ∧ (run[j]?).bind Step.capEnded = some e ∧ u.loc = e.loc ∧
     u.gen = e.gen ∧ i < j ∧ ¬ StepHb run i j) ∨
   (∃ c key dest e, run[i]? = some (.wrap c key dest) ∧ (run[j]?).bind Step.capEnded = some e ∧ e.loc = dest ∧

@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Axiomatic.Thread.Exec
+public import Core.Trusted.Proofs.Memory.Bytes
 
 /-
   The legs of B holding by `ExecutionOfFrom` (indices 35 to 38 of `BList`, in `Goal.bBuiltIn` beside
@@ -15,12 +16,13 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
 
-/-- A read access a thread emits returns the value `ReadValue` ties to the update it names: only a load
+/-- A read access a thread emits returns the bytes it reads of the value `ReadValue` ties to the update it names: only
+    a load
     emits a read access, with its `ReadValue` premise; a store or swap emits a write or RMW access. -/
 theorem thread_access_readValue {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {t : TCtl}
     {evs : List (Nat × Ev)} (h : Thread x code hw c t evs) :
     ∀ p ∈ evs, ∀ hh e a d, p.2 = .access hh e a d → e.kind = .read →
-      ReadValue x e.loc e.rf e.value := by
+      ∃ v, ReadValue x e.loc e.rf v ∧ e.value = e.part.keep v := by
   induction h with
   | done t => intro p hp; cases hp
   | silent dm w hown hins hsil hdm _ _ _ ih => exact ih
@@ -29,9 +31,9 @@ theorem thread_access_readValue {x : Execution} {code : Code} {hw : Hw} {c : Ctx
     rcases List.mem_cons.mp hp with rfl | hpm
     · subst hp2
       cases hem with
-      | load r k off order ty width rf v lb hrv _ _ => exact hrv
-      | swap r k off v order ty width rf old lb _ _ _ => cases hk
-      | store k off v order ty width auth ai _ => cases hk
+      | load r k off order ty width rf v lb hrv _ _ => exact ⟨v, hrv, rfl⟩
+      | swap => cases hk
+      | store => cases hk
     · exact ih p hpm hh e a d hp2 hk
   | tick hown hticked _ ih =>
     intro p hp hh e a d hp2 hk
@@ -148,19 +150,19 @@ theorem faithfulB_of_executionOfFrom {code : Code} {hw : Hw} {outside device : C
     {x : Execution} (h : ExecutionOfFrom code hw outside device clearance dom0 t0 img ua0 x) :
     FaithfulB x := by
   obtain ⟨_, _, _, _, hrun, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hctxs, _⟩ := h
-  refine ⟨fun j hh e a d hj hk hr => ?_,
-    fun j hh e a d w hj hw => hrun.coherent j hh e a d w hj hw⟩
-  refine ⟨?_, fun u hu hb => hrun.fresh j hh e a d hj (by rw [hk]; decide) hr u hu hb⟩
+  refine ⟨fun j hh e a d hj hk hr => ?_, hrun.coherent, hrun.partsInLine⟩
+  refine ⟨?_, hrun.fresh j hh e a d hj (by rw [hk]; decide) hr⟩
   by_cases hdc : outside e.ctx = true
   · obtain ⟨evs, hevs, _, hout⟩ := hctxs e.ctx
     have hmem : (j, Ev.access hh e a d) ∈ evs := hevs.1 j _ hj (Or.inl ⟨rfl, rfl⟩)
     rcases hout hdc (j, Ev.access hh e a d) hmem with
-      ⟨m, hm⟩ | ⟨hh2, e2, hp2, hkind2, ho2, hl2, hread2, -⟩ | hout3
+      ⟨m, hm⟩ | ⟨hh2, e2, hp2, hkind2, ho2, hl2, hpart2, -, hread2, -⟩ | hout3
     · cases hm
     · simp only [Ev.access.injEq] at hp2
       obtain ⟨rfl, rfl, _, _⟩ := hp2
       have hrv := hread2 hk
       rw [hr] at hrv
+      rw [hpart2, Bytes.keep_whole]
       exact hrv
     · rcases hout3 with hm | hm | hm | hm | hm | hm | hm | hm | hm <;>
         simp only [reduceCtorEq, and_false, false_and, exists_false, or_false] at hm
@@ -170,9 +172,9 @@ theorem faithfulB_of_executionOfFrom {code : Code} {hw : Hw} {outside device : C
       | true => exact absurd hb hdc
     obtain ⟨evs, hevs, hprog, _⟩ := hctxs e.ctx
     have hmem : (j, Ev.access hh e a d) ∈ evs := hevs.1 j _ hj (Or.inl ⟨rfl, rfl⟩)
-    have hrv := thread_access_readValue (hprog hdcf).1 (j, Ev.access hh e a d) hmem hh e a d rfl hk
+    obtain ⟨v, hrv, hv⟩ := thread_access_readValue (hprog hdcf).1 (j, Ev.access hh e a d) hmem hh e a d rfl hk
     rw [hr] at hrv
-    exact hrv
+    exact hv.trans (congrArg _ hrv)
 
 
 end Gabbro.Core.Axiomatic

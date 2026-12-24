@@ -90,7 +90,9 @@ theorem progress_possible {code : Code} {decl : Decl} {hw : Hw} {u₀ s : CSys} 
       ∀ n c, (state n).ref.started c = true → decl.outside c = false → dev c = false → (state n).ref.ended c = false →
         ∃ m, n ≤ m ∧ (AdvancesAt code dev decl.outside state label m c ∨
           (state m).ref.ended c = true ∨ ∃ t, n ≤ t ∧ t ≤ m ∧ (label t = some (.env .crash) ∨ label t = some (.env .crashWarm))))
-    (hreach : ReachesBy (CStep code decl hw) u₀ es₀ s) (c : Ctx) (hst : s.ref.started c = true)
+    (hreach : ReachesBy (CStep code decl hw) u₀ es₀ s)
+    (hkept : hw.lineDelivered = true → ∀ c shp, decl.delivers c = true →
+      some (.env (.preempt (busSide c) c shp)) ∉ es₀) (c : Ctx) (hst : s.ref.started c = true)
     (ho : decl.outside c = false) (hd : dev c = false) (hen : s.ref.ended c = false) :
     ∃ es t, ReachesBy (CStep code decl hw) s es t ∧
       ((∃ r v d cell w rd, some (CEv.act c r v d cell w rd) ∈ es) ∨ Waiting code dev t c ∨ t.ref.ended c = true) := by
@@ -122,7 +124,13 @@ theorem progress_possible {code : Code} {decl : Decl} {hw : Hw} {u₀ s : CSys} 
             show n + 1 - k = n - k + 1 by omega]
           exact hrun (n - k)
   have hfair' : FairRun code decl hw state label := by
-    refine ⟨fun c' hinf' N => ?_, fun l n hcoh hpend => ?_⟩
+    refine ⟨fun hd n b shp hb h => ?_, fun c' hto hinf' N => ?_, fun l n hcoh hpend => ?_⟩
+    · by_cases hn : n < k
+      · have e : label n = l n := if_pos hn
+        rw [e] at h
+        exact hkept hd b shp hb (h ▸ hmem n hn)
+      · rw [hlabel_ge n (by omega)] at h
+        exact hfair.1 hd _ b shp hb h
     ·
       have hst' : ∀ N, ∃ m, N ≤ m ∧ Enabled code decl hw (st m) c' := by
         intro N
@@ -130,13 +138,13 @@ theorem progress_possible {code : Code} {decl : Decl} {hw : Hw} {u₀ s : CSys} 
         refine ⟨m - k, by omega, ?_⟩
         rw [hstate_ge m (by omega)] at he
         exact he
-      obtain ⟨m, hm, ha⟩ := hfair.1 c' hst' N
+      obtain ⟨m, hm, ha⟩ := hfair.2.1 c' hto hst' N
       refine ⟨m + k, by omega, ?_⟩
       obtain ⟨r, v, d, cell, w, rd, hl⟩ := ha
       refine ⟨r, v, d, cell, w, rd, ?_⟩
       rw [hlabel_ge (m + k) (by omega), Nat.add_sub_cancel]
       exact hl
-    · obtain ⟨m, hm, hl⟩ := hfair.2 l n hcoh (fun t ht => by
+    · obtain ⟨m, hm, hl⟩ := hfair.2.2 l n hcoh (fun t ht => by
         have h1 := hpend (t + k) (by omega)
         rw [hstate_ge (t + k) (by omega), Nat.add_sub_cancel] at h1
         exact h1)
@@ -192,11 +200,13 @@ open Gabbro.Core.Ref
 
 /-- The legs of the goal imply progress as a possibility: from every state of an accepted program reached within its fault envelope, a started
     context of the program (no device) that has not ended can act again, comes to wait for the outside, or is
-    forced out. -/
+    forced out. Where row 54 promises delivered lines, no interrupt controller was taken over on the way. -/
 theorem goal_progress_possible {M : CodeModel} (hg : GabbroLegs M) {p : String} {h : Hw}
     (hacc : M.accepts p) (hrows : M.rowsHold p h)
     (hcpu : h.cpuFaults = false) {s : CSys} {es₀ : List (Option CEv)}
     (hreach : ReachesBy (M.step p h) (M.init p) es₀ s) (henv : WithinEnvelope (M.decl p) es₀)
+    (hkept : h.lineDelivered = true → ∀ c shp, (M.decl p).delivers c = true →
+      some (.env (.preempt (busSide c) c shp)) ∉ es₀)
     (c : Ctx) (hst : s.ref.started c = true) (ho : (M.decl p).outside c = false)
     (hd : deviceCtx p c = false) (hen : s.ref.ended c = false) :
     ∃ es t, ReachesBy (M.step p h) s es t ∧ ((∃ r v d cell w rd, some (CEv.act c r v d cell w rd) ∈ es) ∨
@@ -209,6 +219,7 @@ theorem goal_progress_possible {M : CodeModel} (hg : GabbroLegs M) {p : String} 
       rcases hls _ hl with h3 | h3
       · exact h2 l v h3
       · exact absurd rfl (h3 l v))
-    (fun state label hi hin hf hfin => hprog p h hacc hrows hcpu state label hi hf hin hfin) hreach c hst ho hd hen
+    (fun state label hi hin hf hfin => hprog p h hacc hrows hcpu state label hi hf hin hfin) hreach hkept c
+      hst ho hd hen
 
 end Gabbro.Core.Goal

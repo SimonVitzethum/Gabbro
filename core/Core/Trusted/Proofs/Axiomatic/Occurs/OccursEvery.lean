@@ -5,6 +5,7 @@ public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursShare
 public import Core.Trusted.Proofs.Axiomatic.Extra.Defs
 public import Core.Trusted.Proofs.Axiomatic.Extra.OccursEveryBase
 public import Core.Trusted.Proofs.Axiomatic.Occurs.Single.OccursSingle
+public import Core.Trusted.Proofs.Memory.Order.Forward
 
 /-
   Every kind of event occurs in a consistent run: the witness run is consistent and holds each of the
@@ -38,33 +39,9 @@ theorem xAF_cases : ∀ i e, xAF.event i = some e →
   · exact absurd hlt (by omega)
 
 /-- The failed allocation synchronises with nothing. -/
-theorem xAF_noSw : ∀ i j, ¬ Sw xAF i j := by
-  intro i j h
-  rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, _, hi, hj⟩ |
-    ⟨c, c', _shp, hi, hj⟩ |
-    ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hn, hj⟩ | ⟨_, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, hi, _, _, _⟩
-  · rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
-      ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
-    all_goals
-      try rcases hi with hi | hi
-    all_goals
-      rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-
-  · rcases xAF_cases _ _ hn.1 with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · rcases xAF_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+theorem xAF_noSw : ∀ i j, ¬ Sw xAF i j :=
+  noSw_of_lone fun k e hk => by
+    rcases xAF_cases k e hk with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> rfl
 /-- The allocation-failure run is well formed. -/
 theorem xAF_wf : xAF.WellFormed := ofList_wellFormed _ _ xAF_noSw
 

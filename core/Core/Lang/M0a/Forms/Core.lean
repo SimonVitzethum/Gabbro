@@ -40,6 +40,8 @@ def readOrder : Order → Option MemOrder
   | .rel => some .release
   | .acqRel => some .acquireRelease
   | .sc => some .sequential
+  | .beforeDevice => none
+  | .afterDevice => none
 
 /-- The instruction lines of the thin forms. -/
 inductive Extra where
@@ -217,7 +219,7 @@ def Extra.instr (ρ : Nat → Reg) : Extra → Instr
   | .protect a => .protect (ρ a)
   | .revoke a => .revoke (ρ a)
   | .quarantine a => .quarantine (ρ a)
-  | .allocP a s w l p => .allocP (ρ a) (ρ s) (ρ w) l p
+  | .allocP a s w l p => .allocP (ρ a) (ρ s) (ρ w) l { purpose := p }
   | .persist a => .persist (ρ a)
   | .allocL a s w l k p => .allocS (ρ a) (ρ s) (ρ w) l k p (fun _ => some (0, 1)) false
   | .sendL z v l c => .send (ρ z) (ρ v) l c false none

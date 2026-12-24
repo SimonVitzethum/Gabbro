@@ -5,6 +5,7 @@ public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBBase
 import Init.Omega
 import Mathlib.Tactic.IntervalCases
 public import Core.Trusted.Proofs.Axiomatic.Extra.Defs
+public import Core.Trusted.Proofs.Memory.Order.Forward
 
 /-
   Independence of guarantee 16 of machine B (`NonVacuous.GuaranteeList`): order
@@ -44,51 +45,9 @@ theorem xReq_mem_of {l : Nat} {e : Ev} (h : xReq.event l = some e) : e ∈ evsR 
   List.mem_of_getElem? h
 
 /-- The requirement run has no synchronisation. -/
-theorem xReq_noSw : ∀ i j, ¬ Sw xReq i j := by
-  intro i j h
-  rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, _, hi, hj⟩ |
-    ⟨c, c', _shp, hi, hj⟩ |
-    ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, hi, _, _, _⟩
-  · have hc := xReq_cases i _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
-  · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
-      ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
-    all_goals (try rcases hi with hi | hi) <;> have hc := xReq_cases _ _ hi <;> rcases hc with ⟨_, heq⟩ <;> cases heq
-  · have hc := xReq_cases i _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
-  · have hc := xReq_cases i _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
-  · have hc := xReq_cases _ _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
-  · have hc := xReq_cases _ _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
-  · have hc := xReq_cases _ _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
-  · have hc := xReq_cases _ _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
-  · have hc := xReq_cases _ _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
-  · have hc := xReq_cases _ _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
-  · have hc := xReq_cases i _ hp.1
-    rcases hc with ⟨_, heq⟩
-    cases heq
-  · have hc := xReq_cases i _ hi
-    rcases hc with ⟨_, heq⟩ <;> cases heq
-  · have hc := xReq_cases i _ hi
-    rcases hc with ⟨_, heq⟩ <;> cases heq
+theorem xReq_noSw : ∀ i j, ¬ Sw xReq i j :=
+  noSw_of_lone fun k e hk => by
+    rcases xReq_cases k e hk with ⟨_, rfl⟩ <;> rfl
 
 /-- The requirement run is well formed. -/
 theorem xReq_wf : xReq.WellFormed := ofList_wellFormed _ _ xReq_noSw

@@ -28,7 +28,7 @@ def TChoice.Fits (code : Code) (hw : Hw) (s : State) (c : Ctx) (fw : List (Loc �
       code.instr l.pc = some (.alloc k size label kind purpose layout exec)) ∨
       (∃ k st size label kind purpose layout exec,
         code.instr l.pc = some (.allocS k st size label kind purpose layout exec)) ∨
-      ∃ k st pages label purpose, code.instr l.pc = some (.allocP k st pages label purpose)
+      ∃ k st pages label use, code.instr l.pc = some (.allocP k st pages label use)
   | .current _ => (∃ r k off order ty width, code.instr l.pc = some (.load r k off order ty width)) ∧
       (hw.bufferSampling = true ∨ hw.specFollowsCode = false)
   | .regSample _ _ => (∃ r k off order ty width, code.instr l.pc = some (.load r k off order ty width)) ∧
@@ -75,14 +75,15 @@ inductive Transient (code : Code) (hw : Hw) (s : State) (c : Ctx) (tl : List (Ct
     what others sample. -/
   | stale {done : List (Ctx × Nat)} {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' ds : Nat} {r k off : Reg} {order :
     Order}
-      {ty width v lb : Nat} {f : Bool} {c' : Ctx} {a' : Loc} {sc : List TChoice} (i : Nat) :
+      {ty v lb : Nat} {width : Width} {f : Bool} {c' : Ctx} {a' : Loc} {sc : List TChoice} (i : Nat) :
       code.instr l.pc = some (.load r k off order ty width) →
       ((c' = c ∧ a' = l.addr k off ∧ hw.storeBypass = true ∧ (f = true → hw.specBarrier = false)) ∨ hw.bufferSampling =
         true) →
       s.bypass[i]? = some (c', a', v, f) →
       Transient code hw s c tl (done ++ [(c, hw.dur (.load r k off order ty width) w (ctlView s l (.load r k off order
-        ty width)))]) fw n (l.set r v lb).next
-        (hw.touch w (.load r k off order ty width) (touchOf s l (l.set r v lb).next (.load r k off order ty width))) w'
+        ty width)))]) fw n (l.set r ((width.bytes l.reg).get v) lb).next
+        (hw.touch w (.load r k off order ty width)
+          (touchOf s l (l.set r ((width.bytes l.reg).get v) lb).next (.load r k off order ty width))) w'
           ds
           sc →
       Transient code hw s c tl done fw (n + 1) l w w' (hw.dur (.load r k off order ty width) w (ctlView s l (.load r k
@@ -102,12 +103,13 @@ inductive Transient (code : Code) (hw : Hw) (s : State) (c : Ctx) (tl : List (Ct
     hardware forwards by prediction. -/
   | forward {done : List (Ctx × Nat)} {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' ds : Nat} {r k off : Reg} {order
     : Order}
-      {ty width v lb : Nat} {a' : Loc} {sc : List TChoice} (i : Nat) :
+      {ty v lb : Nat} {width : Width} {a' : Loc} {sc : List TChoice} (i : Nat) :
       code.instr l.pc = some (.load r k off order ty width) → fw[i]? = some (a', v) →
       (a' = l.addr k off ∨ hw.storeBypass = true) →
       Transient code hw s c tl (done ++ [(c, hw.dur (.load r k off order ty width) w (ctlView s l (.load r k off order
-        ty width)))]) fw n (l.set r v lb).next
-        (hw.touch w (.load r k off order ty width) (touchOf s l (l.set r v lb).next (.load r k off order ty width))) w'
+        ty width)))]) fw n (l.set r ((width.bytes l.reg).get v) lb).next
+        (hw.touch w (.load r k off order ty width)
+          (touchOf s l (l.set r ((width.bytes l.reg).get v) lb).next (.load r k off order ty width))) w'
           ds
           sc →
       Transient code hw s c tl done fw (n + 1) l w w' (hw.dur (.load r k off order ty width) w (ctlView s l (.load r k
@@ -158,30 +160,31 @@ inductive Transient (code : Code) (hw : Hw) (s : State) (c : Ctx) (tl : List (Ct
     hardware that does none of these. -/
   | current {done : List (Ctx × Nat)} {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' ds : Nat} {r k off : Reg} {order
     : Order}
-      {ty width lb : Nat} {sc : List TChoice} (a : Nat) :
+      {ty lb : Nat} {width : Width} {sc : List TChoice} (a : Nat) :
       code.instr l.pc = some (.load r k off order ty width) → (hw.bufferSampling = true ∨ hw.specFollowsCode = false) →
       Transient code hw s c tl (done ++ [(c, hw.dur (.load r k off order ty width) w (ctlView s l (.load r k off order
-        ty width)))]) fw n (l.set r (s.word a) lb).next
+        ty width)))]) fw n (l.set r ((width.bytes l.reg).get (s.word a)) lb).next
         (hw.touch w (.load r k off order ty width)
-          (touchOf s l (l.set r (s.word a) lb).next (.load r k off order ty width))) w' ds sc →
+          (touchOf s l (l.set r ((width.bytes l.reg).get (s.word a)) lb).next (.load r k off order ty width))) w'
+        ds sc →
       Transient code hw s c tl done fw (n + 1) l w w' (hw.dur (.load r k off order ty width) w (ctlView s l (.load r k
         off order ty width)) + ds) (.current a :: sc)
   /-- A page allocation runs transiently as a reporting allocation. -/
   | allocP {done : List (Ctx × Nat)} {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' ds : Nat} {k st pages : Reg}
-    {label purpose : Nat} {sc : List TChoice} (base : Nat) :
-      code.instr l.pc = some (.allocP k st pages label purpose) →
-      Transient code hw s c tl (done ++ [(c, hw.dur (.allocP k st pages label purpose) w (ctlView s l
-        (.allocP k st pages label purpose)))]) fw n ((l.withCap k ⟨base, 0, true⟩).set st 1 0)
-        (hw.touch w (.allocP k st pages label purpose)
-          (touchOf s l ((l.withCap k ⟨base, 0, true⟩).set st 1 0) (.allocP k st pages label purpose))) w' ds sc →
-      Transient code hw s c tl done fw (n + 1) l w w' (hw.dur (.allocP k st pages label purpose) w
-        (ctlView s l (.allocP k st pages label purpose)) + ds) (.alloc base :: sc)
+    {label : Nat} {use : PageUse} {sc : List TChoice} (base : Nat) :
+      code.instr l.pc = some (.allocP k st pages label use) →
+      Transient code hw s c tl (done ++ [(c, hw.dur (.allocP k st pages label use) w (ctlView s l
+        (.allocP k st pages label use)))]) fw n ((l.withCap k ⟨base, 0, true⟩).set st 1 0)
+        (hw.touch w (.allocP k st pages label use)
+          (touchOf s l ((l.withCap k ⟨base, 0, true⟩).set st 1 0) (.allocP k st pages label use))) w' ds sc →
+      Transient code hw s c tl done fw (n + 1) l w w' (hw.dur (.allocP k st pages label use) w
+        (ctlView s l (.allocP k st pages label use)) + ds) (.alloc base :: sc)
   /-- A load takes the value register `rr` of context `c'` holds where the run stands, with its label (the shared
   register file sampled transiently, Zenbleed's class), gated exactly like `current`: rows `bufferSamplingOff` and
   `speculationFollowsCode` together name the hardware that does none of these. The register file is `s.regOf`, which the
   `CStep.spec` step fills from the controls of the machine. -/
   | regSample {done : List (Ctx × Nat)} {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' ds : Nat}
-      {r k off : Reg} {order : Order} {ty width v lb : Nat} {sc : List TChoice} (c' : Ctx) (rr : Reg) :
+      {r k off : Reg} {order : Order} {ty v lb : Nat} {width : Width} {sc : List TChoice} (c' : Ctx) (rr : Reg) :
       code.instr l.pc = some (.load r k off order ty width) → (hw.bufferSampling = true ∨ hw.specFollowsCode = false) →
       v = (s.regOf c' rr).1 → lb = (s.regOf c' rr).2 →
       Transient code hw s c tl (done ++ [(c, hw.dur (.load r k off order ty width) w (ctlView s l (.load r k off order

@@ -40,7 +40,7 @@ theorem disjoint (h : Disjoint x) : Disjoint y := by
 
 theorem rf_lt (h : ReadsFromReal x) {j i : Nat} {hd : Handle} {e : Event} {a : Option Nat} {d : Nat}
     (h1 : x.event j = some (.access hd e a d)) (h2 : e.rf = some i) : i < j := by
-  rcases h j hd e a d i h1 h2 with ⟨_, _, _, _, _, _, _, h, _⟩ | ⟨_, h, _⟩ | ⟨_, _, h, _⟩ |
+  rcases h j hd e a d i h1 h2 with ⟨_, _, _, _, _, _, _, _, h, _⟩ | ⟨_, h, _⟩ | ⟨_, _, h, _⟩ |
     ⟨_, _, _, _, _, _, _, _, _, _, h, _⟩ | ⟨_, _, _, _, _, _, _, _, h, _⟩ |
     ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h, _⟩ | ⟨_, h, _⟩ <;> exact h
 
@@ -72,12 +72,50 @@ theorem lt_sc {i : Nat} (h : x.IsSc i) : i < x.size := by
   obtain ⟨_, _, _, _, h, _⟩ := h
   exact L.lt h
 
-theorem latestWrite {P : Nat → Prop} {S : Nat → Nat → Prop} {l j v : Nat} (hj : j < x.size)
-    (h : y.LatestWriteIn P S l j v) : x.LatestWriteIn P S l j v := by
-  obtain ⟨h1, h2, h3, h4, h5⟩ := h
-  rw [L.writesAt] at h2 h5
-  refine ⟨h1, h2, h3, fun h => h4 ((L.crashB (L.lt_writes h2) hj).mpr h), fun v' h6 h7 h8 h9 => ?_⟩
-  exact (L.crashB (L.lt_writes h7) hj).mp (h5 v' h6 h7 h8 h9)
+theorem meets : y.Meets = x.Meets := by
+  funext u p
+  simp only [Execution.Meets, L.ev]
+
+theorem madeInto {l w u : Nat} : y.MadeInto l w u ↔ x.MadeInto l w u := by
+  constructor
+  · intro h
+    induction h with
+    | here h1 h2 h3 h4 => exact .here (L.ev.mp h1) h2 h3 h4
+    | next _ h1 h2 h3 h4 ih => exact .next ih (L.ev.mp h1) h2 h3 h4
+  · intro h
+    induction h with
+    | here h1 h2 h3 h4 => exact .here (L.ev.mpr h1) h2 h3 h4
+    | next _ h1 h2 h3 h4 ih => exact .next ih (L.ev.mpr h1) h2 h3 h4
+
+theorem partsInLine (h : x.PartsInLine) : y.PartsInLine where
+  into := by
+    intro j hd e a d h1 h2 h3
+    have h1 := L.ev.mp h1
+    obtain ⟨old, h4, h5⟩ := h.into j hd e a d h1 h2 h3
+    exact ⟨old, (L.readsAt (L.lt h1)).mpr h4, h5⟩
+  one := by
+    intro i j hd1 e1 a1 d1 hd2 e2 a2 d2 h1 h2 h3 h4 h5 h6 h7 h8
+    have h1 := L.ev.mp h1
+    have h2 := L.ev.mp h2
+    rw [L.crashB (L.lt h1) (L.lt h2), L.crashB (L.lt h2) (L.lt h1)]
+    exact h.one i j hd1 e1 a1 d1 hd2 e2 a2 d2 h1 h2 h3 h4 h5 h6 h7 h8
+  seen := by
+    intro j hd e a d w u h1 h2 h3 h4
+    have h1 := L.ev.mp h1
+    have hj := L.lt h1
+    have h3 := L.madeInto.mp h3
+    have hu : u < x.size := by cases h3 with | here h | next _ h => exact L.lt h
+    rw [L.meets] at h2
+    rw [L.surely hu hj]
+    exact h.seen j hd e a d w u h1 h2 h3 ((L.hb hu hj).mp h4)
+
+theorem latestWrite {P : Nat → Prop} {S : Nat → Nat → Prop} {l j v : Nat} {p : Bytes} (hj : j < x.size)
+    (h : y.LatestWriteIn P S l j v p) : x.LatestWriteIn P S l j v p := by
+  obtain ⟨h1, h2, h3, h4, h5, h6⟩ := h
+  rw [L.writesAt] at h2 h6
+  rw [L.meets] at h3 h6
+  refine ⟨h1, h2, h3, h4, fun h => h5 ((L.crashB (L.lt_writes h2) hj).mpr h), fun v' h7 h8 h9 h10 h11 => ?_⟩
+  exact (L.crashB (L.lt_writes h8) hj).mp (h6 v' h7 h8 h9 h10 h11)
 
 theorem runtime (hw : y.WellFormed) (h : Runtime x) : Runtime y where
   disjoint := L.disjoint h.disjoint
@@ -88,14 +126,21 @@ theorem runtime (hw : y.WellFormed) (h : Runtime x) : Runtime y where
     have h1 := L.ev.mp h1
     have hj := L.lt h1
     have hw := Nat.lt_trans (L.rf_lt h.readsFrom h1 h2) hj
-    rw [L.survives hw hj, L.updates, L.coherent hw hj]
-    exact h.coherent j hd e a d w h1 h2
+    have h3 := h.coherent j hd e a d w h1 h2
+    rw [L.survives hw hj, L.updates, L.meets]
+    refine ⟨h3.1, fun u h4 h5 h6 h7 => ?_⟩
+    have hu := L.lt_updates h4
+    rw [L.surely hu hj]
+    exact h3.2 u h4 h5 ((L.hb hw hu).mp h6) ((L.hb hu hj).mp h7)
   lockExclusive := L.lockExclusive h.lockExclusive
   fresh := by
     intro j hd e a d h1 h2 h3
     have h1 := L.ev.mp h1
-    rw [L.updates, L.unwritten (L.lt h1)]
-    exact h.fresh j hd e a d h1 h2 h3
+    rw [L.updates, L.meets]
+    intro u h4 h5 h6
+    have hu := L.lt_updates h4
+    rw [L.surely hu (L.lt h1)]
+    exact h.fresh j hd e a d h1 h2 h3 u h4 h5 ((L.hb hu (L.lt h1)).mp h6)
   crashTotal := by
     intro k i hk hi hne
     rcases Nat.lt_or_gt_of_ne hne with h1 | h1
@@ -127,17 +172,18 @@ theorem runtime (hw : y.WellFormed) (h : Runtime x) : Runtime y where
       have h7 := L.ev.mp h7
       have hj := L.lt h7
       have hw := Nat.lt_trans (L.rf_lt h.readsFrom h7 h10) hj
-      have h12 : x.LatestScWrite S e.loc j v := by
-        have h12 : y.LatestWriteIn y.IsSc S e.loc j v := h11
+      have h12 : x.LatestScWrite S e.loc j v e.part := by
+        have h12 : y.LatestWriteIn y.IsSc S e.loc j v e.part := h11
         rw [L.isSc] at h12
         exact L.latestWrite hj h12
       rw [L.isSc, L.hb hw (L.lt_sc h12.1)]
       exact h5 j hd e a d w v h7 h8 h9 h10 h12
-    · intro j hd e a d v h7 h8 h9 h10 h11 h12 h13
+    · intro j hd e a d v h7 h8 h9 h10 h11 h12 h13 h14
       have h7 := L.ev.mp h7
       rw [L.isSc] at h11
       rw [L.writesAt] at h12
-      exact (L.crashB (L.lt_sc h11) (L.lt h7)).mpr (h6 j hd e a d v h7 h8 h9 h10 h11 h12 h13)
+      rw [L.meets] at h13
+      exact (L.crashB (L.lt_sc h11) (L.lt h7)).mpr (h6 j hd e a d v h7 h8 h9 h10 h11 h12 h13 h14)
   rmwAtomic := by
     intro i j hd1 e1 a1 d1 hd2 e2 a2 d2 h1 h2 h3 h4 h5 h6
     have h1 := L.ev.mp h1
@@ -165,6 +211,7 @@ theorem runtime (hw : y.WellFormed) (h : Runtime x) : Runtime y where
     refine (h.waitOnce w1 w2 c l h1 h2 ((L.hb h1' h2').mp h3)).imp id ?_
     rintro ⟨a, r, h4, h5, h6⟩
     exact ⟨a, r, L.old h4, (L.hb h1' (L.lt h4)).mpr h5, (L.hb (L.lt h4) h2').mpr h6⟩
+  partsInLine := L.partsInLine h.partsInLine
 
 theorem scOrOutside {outside : Ctx → Bool} : y.IsScOrOutside outside = x.IsScOrOutside outside := by
   funext i
@@ -190,11 +237,12 @@ theorem multiCopy {outside : Ctx → Bool} (hr : ReadsFromReal x) (h : x.MultiCo
     have h12 := L.latestWrite hj h11
     rw [L.hb hw (L.lt_outside h12.1)]
     exact h5 j hd e a d w v h7 h8 h9 h10 h12
-  · intro j hd e a d v h7 h8 h9 h10 h11 h12 h13
+  · intro j hd e a d v h7 h8 h9 h10 h11 h12 h13 h14
     have h7 := L.ev.mp h7
     rw [L.scOrOutside] at h11
     rw [L.writesAt] at h12
-    exact (L.crashB (L.lt_outside h11) (L.lt h7)).mpr (h6 j hd e a d v h7 h8 h9 h10 h11 h12 h13)
+    rw [L.meets] at h13
+    exact (L.crashB (L.lt_outside h11) (L.lt h7)).mpr (h6 j hd e a d v h7 h8 h9 h10 h11 h12 h13 h14)
 
 end Later
 

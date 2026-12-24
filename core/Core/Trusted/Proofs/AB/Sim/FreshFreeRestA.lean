@@ -53,7 +53,7 @@ theorem freshFree_append_erase {dom : Ctx → Domain} {dur : Option (Nat × Nat)
       some (readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.erase c via))
     rw [List.getElem?_append_right (Nat.le_refl _)]
     simp only [Nat.sub_self, List.getElem?_singleton, if_true]
-  rw [freshIn_append herase, pending_append]
+  rw [freshIn_append_other (fun _ _ _ _ h => by cases h) herase, pending_append]
   constructor
   ·
     have hmsr' : memorySafeAt ((State.empty dom dur).after run) (.erase c via) := hmsr
@@ -217,7 +217,7 @@ theorem freshFree_append_fault {dom : Ctx → Domain} {dur : Option (Nat × Nat)
       some (readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.fault l0 v))
     rw [List.getElem?_append_right (Nat.le_refl _)]
     simp only [Nat.sub_self, List.getElem?_singleton, if_true]
-  rw [freshIn_append herase, pending_append]
+  rw [freshIn_append_other (fun _ _ _ _ h => by cases h) herase, pending_append]
   constructor
   ·
     simp only [Step.apply, ih1, List.mem_filter, readStep, Execution.Updates, Execution.WritesAt, Execution.Zeroes,

@@ -35,10 +35,11 @@ theorem canonical_below {f g : Nat → Option Ev} {n : Nat} (h : ∀ k, k < n �
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl H))))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr H))))))
 
-theorem Sw.below {x y : Execution} {n : Nat} (hx : x.handoff = canonicalHandoff x.event)
+theorem Sw.below {x y : Execution} {n : Nat} (hpo : ∀ a b, x.po a b → a < b)
+    (hp : ∀ a b, b < n → x.po a b → y.po a b) (hx : x.handoff = canonicalHandoff x.event)
     (hy : y.handoff = canonicalHandoff y.event) (h : ∀ k, k < n → y.event k = x.event k) {i j : Nat} (hj : j < n)
     (H : Sw x i j) : Sw y i j := by
-  have hij := (Sw.forth hx H).1
+  have hij := (Sw.forth hpo hx H).1
   have hi := Nat.lt_trans hij hj
   have between : (∀ k, i < k → k < j → x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm) →
       ∀ k, i < k → k < j → y.event k ≠ some .crash ∧ y.event k ≠ some .crashWarm := fun H k k1 k2 => by
@@ -52,12 +53,14 @@ theorem Sw.below {x y : Execution} {n : Nat} (hx : x.handoff = canonicalHandoff 
   unfold Sw at H ⊢
   rw [hx] at H
   rw [hy, h i hi, h j hj]
-  rcases H with H | H | H | H | H | ⟨w, e, a, d, c, h2, shp, k1, k2, k3, k4, k5, k6, k7, k8⟩ |
+  rcases H with ⟨h1, e1, a1, d1, h2, e2, a2, d2, k1, k2, k3, k4, k5, k6, k7, k8, k9, k0⟩ | H | H | H | H |
+    ⟨w, e, a, d, c, h2, shp, k1, k2, k3, k4, k5, k6, k7, k8⟩ |
     ⟨w, e, c, h2, shp, k1, k2, k3, k4, k5, k6, k7, k8⟩ | ⟨w, c, dd, a, shp, c', h2, shp₂, k1, k2, k3, k4, k5, k6, k7,
         k8⟩ |
     ⟨w, c, dd, shp, c', h2, shp₂, k1, k2, k3, k4, k5, k6, k7, k8⟩ | ⟨w, e, l, k1, k2⟩ | ⟨w, e, v, k1, k2, k3⟩ |
-    ⟨c, c', hs, w, shp, shp₂, k1, k2, k3, k4⟩
-  · exact Or.inl H
+    ⟨c, c', hs, w, shp, shp₂, k1, k2, k3, k4⟩ | H
+  · exact Or.inl ⟨h1, e1, a1, d1, h2, e2, a2, d2, k1, k2, k3, k4, k5, k6, k7, k8, k9, fun q =>
+      k0 (q.carry (fun k hk => (h k hk).symm) (Nat.le_of_lt hi))⟩
   · exact Or.inr (Or.inl (canonical_below h hj H))
   · exact Or.inr (Or.inr (Or.inl H))
   · exact Or.inr (Or.inr (Or.inr (Or.inl H)))
@@ -74,8 +77,10 @@ theorem Sw.below {x y : Execution} {n : Nat} (hx : x.handoff = canonicalHandoff 
       ⟨w, e, l, newest_below hb k1, k2⟩)))))))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
       ⟨w, e, v, k1, k2, pending_below hb k3⟩))))))))))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      ⟨c, c', hs, w, shp, shp₂, k1, k2, k3, between k4⟩))))))))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+      ⟨c, c', hs, w, shp, shp₂, k1, k2, k3, between k4⟩)))))))))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      (ThroughDevice.carry hpo h hp hj H))))))))))))
 
 /-- What two executions that go on after `z` share: the start, the durable region, and that they are executions. -/
 structure Forks (z x y : Execution) : Prop where
@@ -105,7 +110,8 @@ theorem po (j k : Nat) (hj : j < z.size) (hk : k < z.size) : y.po j k ↔ x.po j
 theorem hb {j k : Nat} (h : Hb x j k) (hk : k < z.size) : Hb y j k := by
   induction h with
   | po h => exact .po ((F.po _ _ (Nat.lt_trans (F.wx.hbForward _ _ (.po h)) hk) hk).mpr h)
-  | sw h => exact .sw (Sw.below F.hx F.hy F.event hk h)
+  | sw h => exact .sw (Sw.below (fun _ _ h => F.wx.hbForward _ _ (.po h))
+      (fun _ _ hb h => (F.po _ _ (Nat.lt_trans (F.wx.hbForward _ _ (.po h)) hb) hb).mpr h) F.hx F.hy F.event hk h)
   | trans h1 h2 ih1 ih2 => exact .trans (ih1 (Nat.lt_trans (F.wx.hbForward _ _ h2) hk)) (ih2 hk)
 
 /-- Two executions that go on after `z` are the same below its end. -/

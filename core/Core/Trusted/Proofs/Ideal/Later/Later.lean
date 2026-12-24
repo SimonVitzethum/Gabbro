@@ -313,9 +313,21 @@ theorem startedAt : y.StartedAt = x.StartedAt := by
   funext c i
   simp only [Execution.StartedAt, L.ev, ne_eq]
 
+theorem wholeAt : y.WholeAt = x.WholeAt := by
+  funext u
+  simp only [Execution.WholeAt, L.ev]
+
+theorem meets : y.Meets = x.Meets := by
+  funext u p
+  simp only [Execution.Meets, L.ev]
+
+theorem deviceAt : DeviceAt y.event = DeviceAt x.event := by
+  funext i h
+  simp only [DeviceAt, L.ev]
+
 theorem freshIn : y.FreshIn = x.FreshIn := by
   funext i l
-  simp only [Execution.FreshIn, L.ev, L.freshAt, L.updates, L.identAlive, ne_eq]
+  simp only [Execution.FreshIn, L.ev, L.freshAt, L.updates, L.identAlive, L.wholeAt, ne_eq]
 
 theorem seedVal : y.seedVal = x.seedVal := by
   funext l

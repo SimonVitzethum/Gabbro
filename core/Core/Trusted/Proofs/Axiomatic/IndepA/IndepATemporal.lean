@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Proofs.Axiomatic.NoRf
 public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepACommon
 public import Core.Trusted.Proofs.Axiomatic.Extra.Defs
+public import Core.Trusted.Proofs.Memory.Order.Forward
 
 /-
   Temporal safety is independent: a run with a single erased handle breaks temporal safety
@@ -37,36 +38,8 @@ theorem runTemporal_event : ∀ i v, runTemporal.event i = some v →
     omega
 
 /-- Synchronisation of the run goes forward (there is none). -/
-theorem runTemporal_sw : ∀ i j, Sw runTemporal i j → i < j := by
-  intro i j h
-  rcases h with h | h | h | h | h | h | h | h | h | h | h | h
-  · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw, hr1, ha1, hrf⟩ := h
-    obtain ⟨rfl, heq⟩ := runTemporal_event i _ hi
-    cases heq
-  · obtain ⟨hlt, _⟩ := h
-    exact hlt
-  · obtain ⟨c, c', d, e, _, hi, hj, _⟩ := h
-    obtain ⟨rfl, heq⟩ := runTemporal_event i _ hi
-    cases heq
-  · obtain ⟨c, c', _shp, hi, hj⟩ := h
-    obtain ⟨rfl, heq⟩ := runTemporal_event i _ hi
-    cases heq
-  · exact h.1
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _⟩ := h
-    exact hij
-  · obtain ⟨_, _, _, _, _, _, _, _, _, hij, _⟩ := h
-    exact hij
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
-    exact hij
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
-    exact hij
-  · obtain ⟨_, _, _, hp, -⟩ := h
-    obtain ⟨rfl, heq⟩ := runTemporal_event i _ hp.1
-    cases heq
-  · obtain ⟨_, _, _, _, _, hpdr⟩ := h
-    exact hpdr.2.2.2.1
-  · obtain ⟨_, _, _, _, _, _, _, _, hij, _⟩ := h
-    exact hij
+theorem runTemporal_sw : ∀ i j, Sw runTemporal i j → i < j :=
+  sw_forward _ _ _ _ _
 theorem runTemporal_wf : runTemporal.WellFormed := by
   have w := ofList_wf [Ev.erase 0 ⟨7, 3, true⟩] (fun _ => 0) runTemporal_sw
   exact w

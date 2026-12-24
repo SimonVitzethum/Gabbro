@@ -104,10 +104,14 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
       E.dom (by rw [← hrel.reg]; exact hpos) halign (by rw [← hrel.reg]; exact hbnd)
       (fun b n h => by rw [← hrel.reg]; exact hdur b n (E.durEq.trans h))
       (by rw [E.cells base]; cases hc : s.cells base <;> rfl)
+    rw [← toCellKind_kindOf] at hE
     rw [hrel.reg, hrel.lab, hrel.ctlLab, E.shapeEq]
     exact hE
   | allocPFresh k st pages label purpose base content hz hkeep hpos halign hdisj hfreed hbnd hdur =>
-    refine ⟨_, .alloc c base (t.reg pages * hw.pageWords) ((s.cells base).elim 0 fun cell => cell.gen + 1) (s.dom c) label ((cellKindOf 0).withExec false) purpose (dur (.allocP k st pages label purpose)) (rawLayout (t.reg pages * hw.pageWords)) (joinLabel (t.lab pages) t.ctlLab), ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl,
+    refine ⟨_, .alloc c base (t.reg pages * hw.pageWords) ((s.cells base).elim 0 fun cell => cell.gen + 1) (s.dom c)
+        label ((cellKindOf purpose.kind).withExec false) purpose.purpose (dur (.allocP k st pages label purpose))
+        (rawLayout (t.reg pages * hw.pageWords)) (joinLabel (t.lab pages) t.ctlLab), ?_, rfl, fun w => Iff.rfl, fun du
+        pre' => Iff.rfl,
       ((hrel.withCapLab k _ (joinLabel (joinLabel (l.lab pages) l.ctlLab) s.shapeLab)).set st 1 (joinLabel (joinLabel (l.lab pages) l.ctlLab) s.shapeLab)).lab'⟩
     have hE := Emits.allocP (x := Execution.ofList evs domB dR (ua0 := ua)) (hw := hw) (dur := dur) (c := c) (i := τ)
       (t := t) k st pages label purpose base ((s.cells base).elim 0 fun cell => cell.gen + 1) (s.dom c)
@@ -121,6 +125,7 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
       ((hrel.withCapLab k noCap (joinLabel (joinLabel (l.lab pages) l.ctlLab) s.shapeLab)).set st 0 (joinLabel (joinLabel (l.lab pages) l.ctlLab) s.shapeLab)).lab'⟩
     have hE := Emits.allocPFail (x := Execution.ofList evs domB dR (ua0 := ua)) (hw := hw) (dur := dur) (c := c) (i := τ)
       (t := t) k st pages label purpose (s.dom c) E.dom
+    rw [← toCellKind_kindOf] at hE
     rw [hrel.reg, hrel.lab, hrel.ctlLab, E.shapeEq]
     exact hE
   | free k =>
@@ -136,15 +141,18 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
       show wrapLoc ((t.cap k).base + t.reg off) = wrapLoc ((l.cap k).loc + l.reg off)
       rw [← hrel.cap k, ← hrel.reg]
       rfl
+    obtain ⟨v₀, hv₀, hb₀, hk₀, hg₀⟩ := readPart_of E (l.addr k off) (width.bytes l.reg)
     obtain ⟨lb, hcl⟩ := cellLabel_ex (Execution.ofList evs domB dR (ua0 := ua)) τ (t.cap k)
-    refine ⟨(t.put r (s.word (l.addr k off)) (joinLabel (joinLabel ((Execution.ofList evs domB dR (ua0 := ua)).wordLabel τ (l.addr k off) lb) (l.lab off)) (joinLabel (l.capLab k) l.ctlLab))).next, readStep s pre _, ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl,
-      (hrel.set r (s.word (l.addr k off)) (joinLabel (joinLabel (s.wordLabel (l.cap k) (l.addr k off)) (l.lab off)) (joinLabel (l.capLab k) l.ctlLab))).next.relabel
+    refine ⟨(t.put r ((width.bytes l.reg).get (s.word (l.addr k off))) (joinLabel (joinLabel ((Execution.ofList evs
+        domB dR (ua0 := ua)).wordLabel τ (l.addr k off) lb) (width.label l.lab off)) (joinLabel (l.capLab k)
+        l.ctlLab))).next, readStep s pre _, ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl,
+      (hrel.set r ((width.bytes l.reg).get (s.word (l.addr k off))) (joinLabel (joinLabel (s.wordLabel (l.cap k)
+          (l.addr k off)) (width.label l.lab off)) (joinLabel (l.capLab k) l.ctlLab))).next.relabel
         rfl rfl rfl rfl rfl rfl rfl rfl⟩
     have hE := Emits.load (x := Execution.ofList evs domB dR (ua0 := ua)) (hw := hw) (dur := dur) (c := c) (i := τ)
-      (t := t) r k off order ty width (visibleUpdate s.durRegion pre (l.addr k off)) (s.word (l.addr k off))
-      lb (by rw [hloc]; exact readValue_of E (l.addr k off))
-      (fun w hw => by have h := readsAt_of E (l.addr k off); rw [hw] at h; exact h.2.2.1) hcl
-    rw [hloc, ← hrel.cap k, ← hrel.lab, ← hrel.capLab, ← hctl] at hE
+      (t := t) r k off order ty width (visibleUpdate s.durRegion pre (l.addr k off) (width.bytes l.reg)) v₀
+      lb (by rw [hloc]; exact hv₀) hb₀ hcl
+    rw [hloc, ← hrel.cap k, ← hrel.reg, ← hrel.lab, ← hrel.capLab, ← hctl, hk₀, hg₀] at hE
     exact hE
   | store k off v order ty width auth =>
     have hloc : t.addr k off = l.addr k off := by
@@ -155,7 +163,9 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
       withAi_stores _ _, fun w => by rw [withAi_readsFrom], fun du pre' => by rw [withAi_rfVisible], hnext.lab'⟩
     have hE := Emits.store (x := Execution.ofList evs domB dR (ua0 := ua)) (hw := hw) (dur := dur) (c := c) (i := τ)
       (t := t) k off v order ty width auth (authIdxB s c l pre auth)
-      (authIdx_take_transient hrel E hτ hctx₀ hhw₀ auth)
+      _ (s.word (l.addr k off)) (authIdx_take_transient hrel E hτ hctx₀ hhw₀ auth)
+      (by rw [hloc, ← hrel.reg]; exact intoWord_of E (l.addr k off) _ (k := .write)
+                                   (by simp only [ne_eq, reduceCtorEq, not_false_eq_true]))
     rw [hloc, ← hrel.cap k, ← hrel.reg, ← hrel.lab, ← hrel.capLab, ← hctl] at hE
     exact hE
   | swap r k off v order ty width =>
@@ -163,15 +173,21 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
       show wrapLoc ((t.cap k).base + t.reg off) = wrapLoc ((l.cap k).loc + l.reg off)
       rw [← hrel.cap k, ← hrel.reg]
       rfl
+    obtain ⟨v₀, hv₀, hb₀, hk₀, hg₀⟩ := readPart_of E (l.addr k off) (width.bytes l.reg)
     obtain ⟨lb, hcl⟩ := cellLabel_ex (Execution.ofList evs domB dR (ua0 := ua)) τ (t.cap k)
-    refine ⟨(t.put r (s.word (l.addr k off)) (joinLabel (joinLabel ((Execution.ofList evs domB dR (ua0 := ua)).wordLabel τ (l.addr k off) lb) (l.lab off)) (joinLabel (l.capLab k) l.ctlLab))).next, readStep s pre _, ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl,
-      (hrel.set r (s.word (l.addr k off)) (joinLabel (joinLabel (s.wordLabel (l.cap k) (l.addr k off)) (l.lab off)) (joinLabel (l.capLab k) l.ctlLab))).next.relabel
+    refine ⟨(t.put r ((width.bytes l.reg).get (s.word (l.addr k off))) (joinLabel (joinLabel ((Execution.ofList evs
+        domB dR (ua0 := ua)).wordLabel τ (l.addr k off) lb) (width.label l.lab off)) (joinLabel (l.capLab k)
+        l.ctlLab))).next, readStep s pre _, ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl,
+      (hrel.set r ((width.bytes l.reg).get (s.word (l.addr k off))) (joinLabel (joinLabel (s.wordLabel (l.cap k)
+          (l.addr k off)) (width.label l.lab off)) (joinLabel (l.capLab k) l.ctlLab))).next.relabel
         rfl rfl rfl rfl rfl rfl rfl rfl⟩
     have hE := Emits.swap (x := Execution.ofList evs domB dR (ua0 := ua)) (hw := hw) (dur := dur) (c := c) (i := τ)
-      (t := t) r k off v order ty width (visibleUpdate s.durRegion pre (l.addr k off))
-      (s.word (l.addr k off)) lb (by rw [hloc]; exact readValue_of E (l.addr k off))
-      (fun w hw => by have h := readsAt_of E (l.addr k off); rw [hw] at h; exact h.2.2.1) hcl
-    rw [hloc, ← hrel.cap k, ← hrel.reg, ← hrel.lab, ← hrel.capLab, ← hctl] at hE
+      (t := t) r k off v order ty width (visibleUpdate s.durRegion pre (l.addr k off) (width.bytes l.reg)) v₀
+      lb _ (s.word (l.addr k off)) (by rw [hloc]; exact hv₀) hb₀ hcl
+      (by rw [hloc, ← hrel.reg]; exact intoWord_of E (l.addr k off) _ (k := .rmw)
+                                   (by simp only [ne_eq, reduceCtorEq, not_false_eq_true]))
+      (fun _ => by rw [← hrel.reg]; exact hg₀)
+    rw [hloc, ← hrel.cap k, ← hrel.reg, ← hrel.lab, ← hrel.capLab, ← hctl, hg₀] at hE
     exact hE
   | fence order => exact ⟨_, readStep s pre _, Emits.fence order, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, hnext.lab'⟩
   | send qid payload label channel released auth =>

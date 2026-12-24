@@ -20,7 +20,8 @@ def Hides : Option Step → Prop
   | _ => False
 
 /-- The edit that changes nothing. -/
-def Edit.none : Edit := ⟨fun _ => false, fun _ => 0, fun _ => false, [], [], [], [], [], [], []⟩
+def Edit.none : Edit := ⟨fun _ => false, fun _ => 0, fun _ => false, [], [], [], [], [], [], [],
+  fun _ => false⟩
 
 /-- The edit of memory a hidden step makes in `s`. -/
 def editOf (s : State) : Option Step → Edit
@@ -28,7 +29,8 @@ def editOf (s : State) : Option Step → Edit
       { Edit.none with
         at_ := fun l => l == ev.loc, value := fun _ => ev.value, bypass := [(c, ev.loc, s.word ev.loc, false)],
         dirty := [(ev.loc, ev.value)], written := [(c, ev.loc)],
-        secretWrites := if 0 < ev.label then [(s.dom c, ev.loc, via.loc, via.gen)] else [] } else .none
+        secretWrites := if 0 < ev.label then [(s.dom c, ev.loc, via.loc, via.gen)] else [],
+        stays := fun _ => decide (ev.part ≠ {}) } else .none
   | some (.erase c via) =>
       let size := (s.cells via.loc).elim 1 Cell.size
       { Edit.none with
@@ -70,9 +72,11 @@ theorem editOf_alike (s : State) {r : Option Step} (h : Hides r) : Alike (applyO
   | some r =>
       cases r with
       | access c via ev auth dur =>
-          obtain ⟨ctx, kind, loc, order, value, rf, width, ty, label⟩ := ev
-          have hw : Alike (applyOpt s (some (.access c via ⟨ctx, .write, loc, order, value, rf, width, ty, label⟩ auth
-              dur))) ((editOf s (some (.access c via ⟨ctx, .write, loc, order, value, rf, width, ty, label⟩ auth
+          obtain ⟨ctx, kind, loc, order, value, rf, width, ty, label, part, base⟩ := ev
+          have hw : Alike (applyOpt s (some (.access c via ⟨ctx, .write, loc, order, value, rf, width, ty, label, part,
+              base⟩ auth
+              dur))) ((editOf s (some (.access c via ⟨ctx, .write, loc, order, value, rf, width, ty, label, part, base⟩
+                  auth
               dur))).on s) := by
             refine ⟨.mk .., ?_, rfl, ⟨?_, .refl _, .cons _ (.of_eq (filter_all _).symm), ?_,
               .cons _ (.of_eq (filter_all _).symm), .refl _, .refl _, .refl _⟩⟩
@@ -82,10 +86,11 @@ theorem editOf_alike (s : State) {r : Option Step} (h : Hides r) : Alike (applyO
               · rw [if_pos h1, if_pos (beq_iff_eq.mpr h1)]
               · rw [if_neg h1, if_neg fun h2 => h1 (beq_iff_eq.mp h2)]
             · refine .of_eq (List.filter_congr fun l _ => ?_)
-              change decide (l ≠ loc) = !(l == loc)
+              change decide (l ≠ loc ∨ part ≠ {}) = (!(l == loc) || decide (part ≠ {}))
               by_cases h1 : l = loc
-              · rw [decide_eq_false fun h2 => h2 h1, beq_iff_eq.mpr h1]; rfl
-              · rw [decide_eq_true h1, beq_eq_false_iff_ne.mpr h1]; rfl
+              · rw [beq_iff_eq.mpr h1]
+                exact decide_eq_decide.mpr ⟨fun h => h.resolve_left fun h2 => h2 h1, .inr⟩
+              · rw [decide_eq_true (Or.inl h1), beq_eq_false_iff_ne.mpr h1]; rfl
             · refine .of_eq ?_
               change (if (true && decide (0 < label)) = true then _ else _) =
                 (if 0 < label then [(s.dom c, loc, via.loc, via.gen)] else []) ++ s.secretWrites.filter fun _ => true
@@ -109,7 +114,8 @@ theorem editOf_alike (s : State) {r : Option Step} (h : Hides r) : Alike (applyO
           by_cases h1 : via.loc ≤ l ∧ l < via.loc + (s.cells via.loc).elim 1 Cell.size
           · rw [if_pos h1, if_pos (decide_eq_true h1)]
           · rw [if_neg h1, if_neg fun h2 => h1 (decide_eq_true_iff.mp h2)],
-          ⟨.refl _, .refl _, .refl _, .refl _, .refl _, .refl _, .refl _, .refl _⟩⟩
+          ⟨.of_eq (List.filter_congr fun _ _ => (Bool.or_false _).symm), .refl _, .refl _, .refl _, .refl _, .refl _,
+              .refl _, .refl _⟩⟩
       | crypto c key nonce purpose auth dur =>
           cases nonce <;> exact ⟨.mk .., rfl, rfl, ⟨.of_eq (filter_all _).symm, .refl _, .of_eq (filter_all _).symm,
             .of_eq (filter_all _).symm, .of_eq (filter_all _).symm, .refl _, .refl _, .refl _⟩⟩

@@ -30,27 +30,42 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
           joinLabel (joinLabel (t.lab size) t.ctlLab) (x.shapeAt i) else t.capLab r, pc := t.pc + 1 }
   | free (k : Reg) (lb : Nat) : x.CellLabel i (t.cap k) lb → Emits x hw dur c i t (.free k)
       (.free c (t.cap k) (dur (.free k)) (joinLabel (joinLabel lb (t.capLab k)) t.ctlLab)) t.next
-  | load (r k off : Reg) (order : Order) (ty width : Nat) (rf : Option Nat) (v lb : Nat) :
+  | load (r k off : Reg) (order : Order) (ty : Nat) (width : Width) (rf : Option Nat) (v lb : Nat) :
       ReadValue x (t.addr k off) rf v → (∀ w, rf = some w → w < i) → x.CellLabel i (t.cap k) lb →
       Emits x hw dur c i t (.load r k off order ty width)
-        (.access (t.cap k) ⟨c, .read, t.addr k off, order, v, rf, width, ty, 0⟩ none
+        (.access (t.cap k)
+          { ctx := c, kind := .read, loc := t.addr k off, order := order,
+            value := (width.bytes t.reg).keep v, rf := rf, width := width.words, ty := ty,
+            part := width.bytes t.reg } none
           (dur (.load r k off order ty width)))
-        (t.put r v (joinLabel (joinLabel (x.wordLabel i (t.addr k off) lb) (t.lab off))
+        (t.put r ((width.bytes t.reg).get v) (joinLabel (joinLabel (x.wordLabel i (t.addr k off) lb)
+          (width.label t.lab off))
           (joinLabel (t.capLab k) t.ctlLab))).next
-  | store (k off v : Reg) (order : Order) (ty width : Nat) (auth : Option Reg) (ai : Option Nat) :
-      AuthIdx x c i t auth ai →
+  | store (k off v : Reg) (order : Order) (ty : Nat) (width : Width) (auth : Option Reg) (ai : Option Nat)
+      (b : Option Nat) (old : Nat) :
+      AuthIdx x c i t auth ai → x.IntoWord i (t.addr k off) (width.bytes t.reg) b old →
       Emits x hw dur c i t (.store k off v order ty width auth)
-        (.access (t.cap k) ⟨c, .write, t.addr k off, order, t.reg v, none, width, ty, joinLabel (joinLabel (t.lab v)
-          (t.lab off)) (joinLabel (t.capLab k) t.ctlLab)⟩
+        (.access (t.cap k)
+          { ctx := c, kind := .write, loc := t.addr k off, order := order,
+            value := (width.bytes t.reg).set old (t.reg v), rf := none, width := width.words, ty := ty,
+            label := joinLabel (joinLabel (t.lab v) (width.label t.lab off)) (joinLabel (t.capLab k) t.ctlLab),
+            part := width.bytes t.reg, base := b }
           ai (dur (.store k off v order ty width auth)))
         t.next
-  | swap (r k off v : Reg) (order : Order) (ty width : Nat) (rf : Option Nat) (old lb : Nat) :
+  | swap (r k off v : Reg) (order : Order) (ty : Nat) (width : Width) (rf : Option Nat) (old lb : Nat)
+      (b : Option Nat) (into : Nat) :
       ReadValue x (t.addr k off) rf old → (∀ w, rf = some w → w < i) → x.CellLabel i (t.cap k) lb →
+      x.IntoWord i (t.addr k off) (width.bytes t.reg) b into →
+      (width.bytes t.reg ≠ {} → (width.bytes t.reg).get old = (width.bytes t.reg).get into) →
       Emits x hw dur c i t (.swap r k off v order ty width)
-        (.access (t.cap k) ⟨c, .rmw, t.addr k off, order, t.reg v, rf, width, ty, joinLabel (joinLabel (t.lab v) (t.lab
-          off)) (joinLabel (t.capLab k) t.ctlLab)⟩ none
+        (.access (t.cap k)
+          { ctx := c, kind := .rmw, loc := t.addr k off, order := order,
+            value := (width.bytes t.reg).set into (t.reg v), rf := rf, width := width.words, ty := ty,
+            label := joinLabel (joinLabel (t.lab v) (width.label t.lab off)) (joinLabel (t.capLab k) t.ctlLab),
+            part := width.bytes t.reg, base := b } none
           (dur (.swap r k off v order ty width)))
-        (t.put r old (joinLabel (joinLabel (x.wordLabel i (t.addr k off) lb) (t.lab off))
+        (t.put r ((width.bytes t.reg).get old) (joinLabel (joinLabel (x.wordLabel i (t.addr k off) lb)
+          (width.label t.lab off))
           (joinLabel (t.capLab k) t.ctlLab))).next
   | fence (order : Order) : Emits x hw dur c i t (.fence order) (.fence c order) t.next
   | send (q p : Reg) (label channel : Nat) (released : Bool) (auth : Option Reg) (ai : Option Nat) :
@@ -179,15 +194,16 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
   /-- `pages` whole pages at a page-aligned base, success in `st` (as in `Code`): data cell of `pages` × page
     size words, raw layout, not executable; status label = page count's, open control's, `x.shapeAt i`'s; own
     shape contribution is page-count label joined with open control. -/
-  | allocP (k st pages : Reg) (label purpose : Nat) (base gen owner : Nat) :
+  | allocP (k st pages : Reg) (label : Nat) (use : PageUse) (base gen owner : Nat) :
       x.DomainAt c i owner → 0 < t.reg pages → base % hw.pageWords = 0 →
       base + t.reg pages * hw.pageWords ≤ 2 ^ 64 →
       (∀ b n, x.durRegion = some (b, n) → base + t.reg pages * hw.pageWords ≤ b ∨ b + n ≤ base ∨
         (base = b ∧ t.reg pages * hw.pageWords = n)) →
       gen = ((x.cellsAt i base).elim 0 fun c => c.2.1 + 1) →
-      Emits x hw dur c i t (.allocP k st pages label purpose)
-        (.alloc c base (t.reg pages * hw.pageWords) gen owner label ((cellKindOf 0).withExec false) purpose
-          (dur (.allocP k st pages label purpose)) (rawLayout (t.reg pages * hw.pageWords))
+      Emits x hw dur c i t (.allocP k st pages label use)
+        (.alloc c base (t.reg pages * hw.pageWords) gen owner label ((cellKindOf use.kind).withExec false)
+          use.purpose
+          (dur (.allocP k st pages label use)) (rawLayout (t.reg pages * hw.pageWords))
           (joinLabel (t.lab pages) t.ctlLab))
         (({ t with
           cap := fun r => if r = k then ⟨base, gen, true⟩ else t.cap r,
@@ -195,11 +211,12 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
           pc := t.pc + 1 }).put st 1 (joinLabel (joinLabel (t.lab pages) t.ctlLab) (x.shapeAt i)))
   /-- Failed page allocation, failure in `st` (as in `Code`): provider may refuse any allocation; one no page-aligned
   base admits or of zero pages always fails; status label as in `allocP` (page count, open control, `x.shapeAt i`). -/
-  | allocPFail (k st pages : Reg) (label purpose : Nat) (owner : Nat) :
+  | allocPFail (k st pages : Reg) (label : Nat) (use : PageUse) (owner : Nat) :
       x.DomainAt c i owner →
-      Emits x hw dur c i t (.allocP k st pages label purpose)
-        (.allocFail c (t.reg pages * hw.pageWords) label ((cellKindOf 0).withExec false) purpose
-          (dur (.allocP k st pages label purpose)) (rawLayout (t.reg pages * hw.pageWords)) false owner
+      Emits x hw dur c i t (.allocP k st pages label use)
+        (.allocFail c (t.reg pages * hw.pageWords) label ((cellKindOf use.kind).withExec false)
+          use.purpose
+          (dur (.allocP k st pages label use)) (rawLayout (t.reg pages * hw.pageWords)) false owner
           (joinLabel (t.lab pages) t.ctlLab))
         (({ t with
           cap := fun r => if r = k then noHandle else t.cap r,
@@ -245,7 +262,7 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
           cap := fun r => if r = k then ⟨base, gen, true⟩ else t.cap r,
           capLab := fun r => if r = k then joinLabel (joinLabel (t.lab size) t.ctlLab) (x.shapeAt i) else t.capLab r,
           pc := t.pc + 1 }).put st 1 (joinLabel (joinLabel (t.lab size) t.ctlLab) (x.shapeAt i)))
-  | allocPFresh (k st pages : Reg) (label purpose : Nat) (base gen owner : Nat) (content : Loc → Nat) :
+  | allocPFresh (k st pages : Reg) (label : Nat) (use : PageUse) (base gen owner : Nat) (content : Loc → Nat) :
       hw.zeroesFresh = false →
       x.DomainAt c i owner → 0 < t.reg pages → base % hw.pageWords = 0 →
       base + t.reg pages * hw.pageWords ≤ 2 ^ 64 →
@@ -253,12 +270,13 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
         (base = b ∧ t.reg pages * hw.pageWords = n)) →
       (∀ b n, x.durRegion = some (b, n) → base = b → t.reg pages * hw.pageWords = n →
         ∀ a' o' l' k' p', a' ≠ i → x.Created a' base (t.reg pages * hw.pageWords) (gen - 1) o' l' k' p' →
-          ¬ (Flows l' label ∧ o' = owner ∧ k' = (cellKindOf 0).withExec false)) →
+          ¬ (Flows l' label ∧ o' = owner ∧ k' = (cellKindOf use.kind).withExec false)) →
       (∀ l, content l < 2 ^ 64) →
       gen = ((x.cellsAt i base).elim 0 fun c => c.2.1 + 1) →
-      Emits x hw dur c i t (.allocP k st pages label purpose)
-        (.allocFresh c base (t.reg pages * hw.pageWords) gen owner label ((cellKindOf 0).withExec false) purpose
-          (dur (.allocP k st pages label purpose)) (rawLayout (t.reg pages * hw.pageWords))
+      Emits x hw dur c i t (.allocP k st pages label use)
+        (.allocFresh c base (t.reg pages * hw.pageWords) gen owner label ((cellKindOf use.kind).withExec false)
+          use.purpose
+          (dur (.allocP k st pages label use)) (rawLayout (t.reg pages * hw.pageWords))
           (joinLabel (t.lab pages) t.ctlLab) content)
         (({ t with
           cap := fun r => if r = k then ⟨base, gen, true⟩ else t.cap r,

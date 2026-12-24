@@ -31,7 +31,8 @@ def goodHw (h : Hw) (blind : Bool) (lvl rev : Nat → Nat) : Hw :=
     mca := true, storeBypass := false, bufferSampling := false, specBarrier := true, specFollowsCode := true
     rsbSafe := true, bhiSafe := true, divStaleSafe := true, dmaCoherent := true, iommuFlushOnRevoke := true
     persistAtomic8 := true, stableHw := true, noPartialReset := true, freshRandom := true, imageIntact := true
-    fair := true, fairBound := 1, authenticLink := true, noSignals := true, zeroesFresh := true
+    fair := true, fairBound := 1, authenticLink := true, noSignals := true, messageOrdered := true, lineDelivered :=
+        true, zeroesFresh := true
     noUndeclaredAccess := true, residentPrivate := true, noPhysicalObservation := true, noRestore := true
     memPartitioned := fun _ => true, corePartitioned := fun _ => true
     blindHost := blind, domLevel := lvl, reveals := rev, freeTold := false }
@@ -66,7 +67,9 @@ theorem goodHw_row {h : Hw} (hc : h.CryptoOk) (blind : Bool) (lvl rev : Nat → 
   | 10, _ => exact rfl
   | 11, _ => exact rfl
   | 12, _ => exact ⟨⟨rfl, rfl, rfl⟩, rfl⟩
-  | 13, _ => exact rfl
+  | 13, _ =>
+    show Row.holds (if i / 32 = 1 then _ else _) _
+    split <;> exact rfl
   | 14, _ => exact ⟨fun _ _ _ _ => rfl, fun _ _ _ _ => rfl⟩
   | 15, _ => exact ⟨⟨rfl, rfl⟩, fun _ _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ _ _ _ _ => rfl⟩
   | 16, _ => exact Nat.pow_le_pow_right (n := 2) (by omega) (h16 rfl)
@@ -75,7 +78,9 @@ theorem goodHw_row {h : Hw} (hc : h.CryptoOk) (blind : Bool) (lvl rev : Nat → 
   | 19, _ => exact ⟨rfl, Nat.one_pos⟩
   | 20, _ => exact rfl
   | 21, _ => exact rfl
-  | 22, _ => exact rfl
+  | 22, _ =>
+    show Row.holds (if i / 32 = 1 then _ else _) _
+    split <;> exact rfl
   | 23, _ => exact hc
   | 24, _ => exact rfl
   | 25, _ => exact rfl

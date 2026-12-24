@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.Memory.Bytes
 public import Core.Trusted.Proofs.Ref.Satisfiable.Base
 import Mathlib.Tactic.IntervalCases
 
@@ -53,7 +54,7 @@ theorem secretRun_memorySafe : MemorySafe (State.empty fun _ => 0) secretRun := 
     by show (1 : Nat) + 1 ≤ 2 ^ 64; omega, fun off ty w _ hl => ⟨secretLayout_pos off ty w hl, secretLayout_fits off ty w hl⟩,
     fun _ _ hd => (by first | cases hd | (rw [durRegion_after _ _ hres] at hd; cases hd))⟩
     (allSteps_step ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; omega, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl,
-      rfl, fun _ => rfl, Nat.le_refl 1, fun vp ps sz hm => by cases hm⟩
+      rfl, fun _ => rfl, Nat.le_refl 1, ⟨fun _ _ _ hm => (by cases hm), Bytes.ok_whole⟩⟩
     (allSteps_step ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, rfl⟩
     (allSteps_step (Or.inl ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, Or.inl rfl⟩)
     (allSteps_step True.intro
@@ -126,7 +127,7 @@ theorem secretRun_leakFree : LeakFree (State.empty fun _ => 0) secretRun := by
 
 theorem secretRun_faithful : Faithful (State.empty fun _ => 0) secretRun := by
   unfold Faithful secretRun
-  exact allSteps_step True.intro (allSteps_step ⟨rfl, fun _ h => (by cases h), fun _ h => by cases h⟩
+  exact allSteps_step True.intro (allSteps_step ⟨rfl, fun _ h => (by cases h), fun _ h => (by cases h), fun _ => rfl⟩
     (allSteps_step True.intro (allSteps_step True.intro
     (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _))))))
 
@@ -174,6 +175,6 @@ theorem totalLayoutRun_memorySafe_erfuellbar :
     (allSteps_step ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (11 : Nat) < 2 ^ 64; omega, _, rfl, by show (10 : Nat) ≤ 11; omega,
       by show (11 : Nat) < 10 + 2; omega, fun _ => rfl,
       rfl, fun _ => rfl, by show (11 - 10 + 1 : Nat) ≤ 2; omega,
-      fun vp ps sz hm => by cases hm⟩ (allSteps_done _))
+      ⟨fun _ _ _ hm => (by cases hm), Bytes.ok_whole⟩⟩ (allSteps_done _))
 
 end Gabbro.Core.Ref

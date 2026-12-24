@@ -42,7 +42,8 @@ def Ev.WritesMem : Ev → Nat → Prop
   | _, _ => False
 
 /-- Spatial safety of accesses: an access lies inside the extent of the cell of its handle, inside the 64-bit address
-    word, the cell was created before the access, and a write needs the write right and never goes to a cell of code. A
+    word, on bytes hardware accesses at once, the cell was created
+    before it, and a write needs the write right and never goes to a cell of code. A
     queued device write is a write (`kind = .write`, as in A) and is checked exactly as a writing access, so incoherent
     DMA is no less checked than coherent. -/
 def SpatialAccess (x : Execution) : Prop :=
@@ -50,7 +51,7 @@ def SpatialAccess (x : Execution) : Prop :=
     (e.kind.writes = true → h.write = true) ∧ e.loc < 2 ^ 64 ∧
     ∃ n size owner label kind purpose, x.Created n h.base size h.gen owner label kind purpose ∧
       h.base ≤ e.loc ∧ e.loc < h.base + size ∧ n < i ∧ h.base + size ≤ 2 ^ 64 ∧
-      (e.kind.writes = true → kind ≠ .code)) ∧
+      (e.kind.writes = true → kind ≠ .code) ∧ e.part.Ok) ∧
   (∀ i h e, x.event i = some (.devWrite h e) →
     e.kind = .write ∧ (e.kind.writes = true → h.write = true) ∧ e.loc < 2 ^ 64 ∧
     ∃ n size owner label kind purpose, x.Created n h.base size h.gen owner label kind purpose ∧
@@ -119,15 +120,24 @@ def Disjoint (x : Execution) : Prop :=
     0 < s1 ∧ 0 < s2 ∧ ((∃ f, x.Frees f b1 g1 ∧ Hb x f b) ∨ (∃ f, x.Frees f b2 g2 ∧ Hb x f a) ∨ x.CrashBetween a b ∨
       x.CrashBetween b a)
 
-/-- Race freedom: two conflicting accesses of different contexts, one of which writes and one of which is non-atomic,
-are ordered by happens-before. An access and the drain that makes another context's queued device
-write visible at its word are likewise ordered (the drain is the visibility point of the write; the
-write itself happens-before its drain, `Sw`), in either order of the two events. -/
+/-- The context `c` belongs to the running program at event `i`: it is context `0`, or it was spawned before `i` with no
+crash since (an outside party is never spawned). -/
+def Execution.StartedAt (x : Execution) (c : Ctx) (i : Nat) : Prop :=
+  c = 0 ∨ ∃ s c₀ d, x.event s = some (.spawn c₀ c d) ∧ s < i ∧
+    ∀ k, s < k → k < i → x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm
+
+/-- Race freedom: two conflicting accesses of different contexts to a common byte, one of which writes and one of which
+is non-atomic, are ordered by happens-before, and so are two atomic ones of contexts of the program that cover different
+bytes: no vendor says what a read finds then (an outside party's event stands for the whole word at any value). An
+access and the drain that makes another context's queued device write visible at its word are likewise ordered (the
+drain is the visibility point of the write; the write itself happens-before its drain, `Sw`), in either order of the two
+events. -/
 def RaceFree (x : Execution) : Prop :=
   (∀ i j h1 e1 a1 d1 h2 e2 a2 d2, x.event i = some (.access h1 e1 a1 d1) →
     x.event j = some (.access h2 e2 a2 d2) → e1.ctx ≠ e2.ctx → e1.loc = e2.loc →
-    (e1.kind.writes = true ∨ e2.kind.writes = true) → (e1.order.atomic = false ∨ e2.order.atomic = false) →
-    Hb x i j ∨ Hb x j i) ∧
+    (e1.kind.writes = true ∨ e2.kind.writes = true) → e1.part.meets e2.part = true →
+    (e1.order.atomic = false ∨ e2.order.atomic = false ∨
+      (e1.part ≠ e2.part ∧ x.StartedAt e1.ctx i ∧ x.StartedAt e2.ctx j)) → Hb x i j ∨ Hb x j i) ∧
   (∀ i j h e a d l w h' e', x.event i = some (.access h e a d) → x.event j = some (.drainDev l) →
     e.loc = l → e'.ctx ≠ e.ctx → newestDevWriteAt x.event l w j h' e' → Hb x i j ∨ Hb x j i) ∧
   (∀ i j l w h' e' h e a d, x.event i = some (.drainDev l) → x.event j = some (.access h e a d) →
@@ -138,12 +148,6 @@ def RaceFree (x : Execution) : Prop :=
   ∀ i j h' e' v w h e a d, x.event i = some (.drainDevTo h' e' v) →
     x.event j = some (.access h e a d) → e.loc = e'.loc → e'.ctx ≠ e.ctx →
     pendingDevWriteAt x.event e'.loc w i h' e' → Hb x i j ∨ Hb x j i
-
-/-- The context `c` belongs to the running program at event `i`: it is context `0`, or it was spawned before `i` with no
-crash since (an outside party is never spawned). -/
-def Execution.StartedAt (x : Execution) (c : Ctx) (i : Nat) : Prop :=
-  c = 0 ∨ ∃ s c₀ d, x.event s = some (.spawn c₀ c d) ∧ s < i ∧
-    ∀ k, s < k → k < i → x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm
 
 /-- Erasures and the words of comparisons, nonces and wraps are ordered: an access or device write of a context of the
     program through a handle, or the drain of one, and an erasure of its cell are ordered by happens-before, so no
@@ -263,7 +267,7 @@ def JoinEnded (x : Execution) : Prop :=
       k < j → x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm
 
 /-- Reads-from is real for the reads that name their source: an access that names the event it reads from names a write
-    access to the same address, or an allocation or erasure that set it to zero, or a fault that set the word, each
+    access to a byte of it, or an allocation or erasure that set it to zero, or a fault that set the word, each
     occurring before it and none of them happening after it, and the value it returns is the one written there. A plain
     read (`rf = none`) is not bound by this leg over abstract executions; it is bound by `FaithfulB`, which ties its
     value to the start word (and a named source to that source, coherently). A run that breaks this is still a run of B;
@@ -271,9 +275,9 @@ def JoinEnded (x : Execution) : Prop :=
 def ReadsFromReal (x : Execution) : Prop :=
   ∀ j h e a d i, x.event j = some (.access h e a d) → e.rf = some i →
     (∃ h' e' a' d', x.event i = some (.access h' e' a' d') ∧ e'.kind.writes = true ∧ e'.loc = e.loc ∧
-      i < j ∧ ¬ Hb x j i ∧ (e.kind = .read → e.value = e'.value)) ∨
+      e'.part.meets e.part = true ∧ i < j ∧ ¬ Hb x j i ∧ (e.kind = .read → e.value = e.part.keep e'.value)) ∨
     (x.Zeroes i e.loc ∧ i < j ∧ ¬ Hb x j i ∧ (e.kind = .read → e.value = 0)) ∨
-    (∃ v, x.Faults i e.loc v ∧ i < j ∧ ¬ Hb x j i ∧ (e.kind = .read → e.value = v)) ∨
+    (∃ v, x.Faults i e.loc v ∧ i < j ∧ ¬ Hb x j i ∧ (e.kind = .read → e.value = e.part.keep v)) ∨
     (∃ l' w h e', x.event i = some (.drainDev l') ∧ l' = e.loc ∧ x.event w = some (.devWrite h e') ∧
       e'.kind.writes = true ∧ e'.loc = e.loc ∧ w < i ∧ i < j ∧ ¬ Hb x j i ∧
       (∀ w' h'' e'', w < w' → w' < i → x.event w' = some (.devWrite h'' e'') →
@@ -286,14 +290,14 @@ def ReadsFromReal (x : Execution) : Prop :=
       (∀ k, w < k → k < i → x.event k ≠ some .crash) ∧
       (∀ k, w < k → k < i → ∀ h'' e'' v, x.event k ≠ some (.drainDevTo h'' e'' v) ∨
         ¬(h'' = h ∧ e'' = e') ∨ identAlive x.event l' h e' w (k + 1) = true) ∧
-      (e.kind = .read → e.value = e'.value)) ∨
+      (e.kind = .read → e.value = e.part.keep e'.value)) ∨
     (∃ h' e' v w, x.event i = some (.drainDevTo h' e' v) ∧ e'.loc = e.loc ∧
       pendingDevWriteAt x.event e.loc w i h' e' ∧ w < i ∧ i < j ∧ ¬ Hb x j i ∧
-      (e.kind = .read → e.value = v)) ∨
+      (e.kind = .read → e.value = e.part.keep v)) ∨
     (∃ c base size gen owner label kind purpose d ly shp content,
       x.event i = some (.allocFresh c base size gen owner label kind purpose d ly shp content) ∧
       base ≤ e.loc ∧ e.loc < base + size ∧ i < j ∧ ¬ Hb x j i ∧
-      (e.kind = .read → e.value = content e.loc)) ∨
+      (e.kind = .read → e.value = e.part.keep (content e.loc))) ∨
     (x.ResetsAt i e.loc ∧ i < j ∧ ¬ Hb x j i ∧ (e.kind = .read → e.value = 0))
 
 /-- A crash ends the memory of its start, as on S and in A: an event of a program context uses, grants or shares no

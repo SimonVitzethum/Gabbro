@@ -30,6 +30,8 @@ inductive CellKind where
   | nonce
   /-- Executable memory: code, never written. -/
   | code
+  /-- Device memory: the registers of a device. Every other kind is normal memory. -/
+  | device
   deriving DecidableEq
 
 /-- The kind of a cell created executable (`exec`) or not: an executable data cell is code. -/

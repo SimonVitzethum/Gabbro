@@ -186,6 +186,20 @@ theorem value {l v v' : Nat} {rf : Option Nat} (hr : ∀ w, rf = some w → w < 
   | none => exact Eq.trans h (Eq.symm h')
   | some w => exact Execution.UpdateValue.unique h h'
 
+omit R in
+theorem intoWhole {l old old' : Nat} {p : Bytes} {b b' : Option Nat} (hp : p = {}) (h : x.IntoWord i l p b old)
+    (h' : y.IntoWord i l p b' old') : b = none ∧ b' = none := by
+  unfold Execution.IntoWord at h h'
+  rw [if_pos hp] at h h'
+  exact ⟨h, h'⟩
+
+theorem intoWord {l old old' : Nat} {p : Bytes} {b b' : Option Nat} (hp : p ≠ {}) (hb : b = b')
+    (h : x.IntoWord i l p b old) (h' : y.IntoWord i l p b' old') : b = b' ∧ old = old' := by
+  subst hb
+  unfold Execution.IntoWord at h h'
+  rw [if_neg hp] at h h'
+  exact ⟨rfl, R.value h.2 h.1 h'.1⟩
+
 theorem readsAt {l v v' : Nat} {rf : Option Nat} (h : ReadsAt x i l rf v) (h' : ReadsAt y i l rf v') : v = v' := by
   cases rf with
   | none => exact h.1.trans ((R.seedVal l).symm.trans h'.1.symm)

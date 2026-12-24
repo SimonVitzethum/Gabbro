@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.Memory.Order.Parts
 public import Core.Lang.M0a.Proofs.Port.Cells
 
 /-
@@ -94,19 +95,25 @@ theorem unwritten {l j : Nat} (h : ∀ u, x.Updates u l → Hb x u (g j) → ¬ 
     ∀ u, y.Updates u l → Hb y u j → ¬ y.SurelySurvives u l j := fun _ h1 h3 h4 =>
   h _ (P.updates_of h1) (P.hb_of h3) (P.surely_of h4)
 
+omit P in
+/-- Every access of the stage covers its whole word. -/
+theorem meets {z : Execution} (hs : ∀ k e, z.event k = some e → Simple e) {j : Nat} {h : Handle} {e : Event}
+    {a : Option Nat} {d : Nat} (h1 : z.event j = some (.access h e a d)) (u : Nat) : z.Meets u e.part :=
+  fun _ _ _ _ h2 => by rw [(hs _ _ h1).2.2.2.2.1, (hs _ _ h2).2.2.2.2.1]; rfl
+
 theorem readsFrom (R : ReadsFromReal x) : ReadsFromReal y := by
   intro j h e a d i h1 h2
   obtain ⟨e₀, d₀, h3, rfl, rfl⟩ := P.read h1
   obtain ⟨w, h4, rfl⟩ := Option.map_eq_some_iff.mp h2
   have away : ∀ {w}, g (f w) = w → w < g j → ¬ Hb x (g j) w → f w < j ∧ ¬ Hb y j (f w) := fun h5 h6 h7 =>
     ⟨(P.lt_left h5).mpr h6, fun h8 => h7 (by have := P.hb_of h8; rwa [h5] at this)⟩
-  rcases R _ _ _ _ _ _ h3 h4 with ⟨h', e', a', d', k1, k2, k3, k4, k5, k6⟩ | ⟨k1, k4, k5, k6⟩ | ⟨_, k, _⟩ |
+  rcases R _ _ _ _ _ _ h3 h4 with ⟨h', e', a', d', k1, k2, k3, km, k4, k5, k6⟩ | ⟨k1, k4, k5, k6⟩ | ⟨_, k, _⟩ |
     ⟨_, _, _, _, k, _⟩ | ⟨_, _, _, _, k, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, k, _⟩ |
     ⟨⟨_, _, _, _, _, _, _, _, _, _, k, _⟩, _⟩
   · obtain ⟨_, k7, k8⟩ := P.into k1 rfl
     cases k8
     obtain ⟨k9, k10⟩ := away (P.back k1 rfl) k4 k5
-    exact .inl ⟨h', _, _, _, k7, k2, k3, k9, k10, k6⟩
+    exact .inl ⟨h', _, _, _, k7, k2, k3, km, k9, k10, k6⟩
   · obtain ⟨k7, k8⟩ := P.zeroes_to k1
     obtain ⟨k9, k10⟩ := away k8 k4 k5
     exact .inr (.inl ⟨k7, k9, k10, k6⟩)
@@ -147,12 +154,13 @@ theorem runtime (R : Runtime x) : Runtime y where
       · exact P.back k rfl
       · exact (P.zeroes_to k).2
       all_goals exact (P.simple _ _ k).elim
-    exact ⟨P.survives hw h5, P.overwritten hw h6⟩
+    exact ⟨P.survives hw h5, fun u k1 _ => P.overwritten hw (fun u k => h6 u k (meets P.simple h3 u)) u k1⟩
   lockExclusive i j c c' l r r' h := (P.simple' _ _ h).elim
   fresh j h e a d h1 h2 h3 := by
     obtain ⟨e₀, d₀, h4, rfl, rfl⟩ := P.read h1
     have h5 : e₀.rf.map f = none := h3
-    exact P.unwritten (R.fresh _ _ e₀ _ _ h4 h2 (Option.map_eq_none_iff.mp h5))
+    have h6 := R.fresh _ _ e₀ _ _ h4 h2 (Option.map_eq_none_iff.mp h5)
+    exact fun u k1 _ => P.unwritten (fun u k => h6 u k (meets P.simple h4 u)) u k1
   crashTotal k i h h1 h2 :=
     (R.crashTotal _ _ (P.crash_of h) (P.below.mp h1) fun h' => h2 (by rw [← P.fg i, h', P.fg])).imp P.hb_iff.mpr
       P.hb_iff.mpr
@@ -161,10 +169,11 @@ theorem runtime (R : Runtime x) : Runtime y where
   scOrder := ⟨fun _ _ => False, fun _ h => h, fun _ _ _ h _ => h, fun i _ h => (no_sc P.simple' i h).elim,
     fun i _ h => (no_sc P.simple' i h).elim, fun j h e a d w v h1 h2 => ((P.simple' _ _ h1).2.2.1 h2).elim,
     fun j h e a d v h1 h2 => ((P.simple' _ _ h1).2.2.1 h2).elim⟩
-  rmwAtomic i j h₁ e₁ a₁ d₁ h₂ e₂ a₂ d₂ h _ h1 := ((P.simple' _ _ h).2.2.2 h1).elim
+  rmwAtomic i j h₁ e₁ a₁ d₁ h₂ e₂ a₂ d₂ h _ h1 := ((P.simple' _ _ h).2.2.2.1 h1).elim
   joinEnded j c c' h := (P.simple' _ _ h).elim
   waitBeforeAcquire a c l r h := (P.simple' _ _ h).elim
   waitOnce w₁ w₂ c l h := (P.simple' _ _ h).elim
+  partsInLine := partsInLine_whole fun _ _ _ _ _ h => (P.simple' _ _ h).2.2.2.2
 
 theorem outsideWrite {outside : Ctx → Bool} {i : Nat} (h : y.IsScOrOutside outside i) :
     x.IsScOrOutside outside (g i) := by

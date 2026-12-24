@@ -46,7 +46,7 @@ theorem goal_progressFree (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
       M.ContinuesFrom p h ⟨s, ctl, ua, []⟩ ∧
       ProgressesB (InEnvelopeB (M.decl p) (M.execsBFrom p h t0 img ua0)) (M.code p) h
         (fun c => (M.decl p).outside c || deviceCtx p c)
-        (deviceCtx p) := fun p h hp hr hf s ctl ua t0 img ua0 h1 h2 h3 h4 h5 =>
+        (deviceCtx p) (M.decl p).delivers h.lineDelivered := fun p h hp hr hf s ctl ua t0 img ua0 h1 h2 h3 h4 h5 =>
   let ⟨h6, h7⟩ := goal_progressAFree M ha he p h hp hr hf s ctl ua h1 h2 h3 h4
   ⟨h6, h7, goal_progressBFree M ha he p h hp hr hf t0 img ua0 h5⟩
 

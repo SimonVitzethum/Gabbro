@@ -82,7 +82,8 @@ theorem not_stepSync_access {run : Run} {i j : Nat} {c1 : Ctx} {v1 : Cap} {e1 : 
     ⟨c, c', _s, shp, hjp', _⟩ | ⟨_, _, _, _, h1, _⟩ | ⟨_, _, _, _, _, c₂, h₂, shp, _, h2, _, _, _⟩ |
     ⟨_, _, _, _, _, _, h1, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, _, h1, _, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, h1, _, _, _, _, _, _⟩ | ⟨_, _, _, _, h1, _, _, _, _, _⟩ | ⟨_, _, _, _, h1, _, _⟩ |
-    ⟨_, _, _, _, _, h1, _, _⟩ | ⟨_, _, _, _, _, _, h1, _⟩ | ⟨_, _, _, _, _, h1, _⟩
+    ⟨_, _, _, _, _, h1, _, _⟩ | ⟨_, _, _, _, _, _, h1, _⟩ | ⟨_, _, _, _, _, h1, _⟩ |
+    ⟨_, _, _, _, _, _, _, _, _, _, _, _, h1, _, _, _, _, _, _, _, _, _, h2, _⟩
   · rw [hi] at h1; cases h1
   · rw [hi] at h1; cases h1
   · rw [hi] at h1; cases h1
@@ -103,10 +104,17 @@ theorem not_stepSync_access {run : Run} {i j : Nat} {c1 : Ctx} {v1 : Cap} {e1 : 
   · rw [hi] at h1; cases h1
   · rw [hi] at h1; cases h1
   · rw [hi] at h1; cases h1
+  · rcases h2 with ⟨rfl, h2⟩ | ⟨_, h2⟩
+    · rw [hi] at h1
+      cases h1
+      rw [h2] at hrel
+      cases hrel
+    · rw [hi] at h2
+      cases h2
 
-/-- The step cannot race: an atomic access, or a step that uses no cell in a way a race could reach. -/
+/-- The step cannot race: an atomic access of a whole word, or a step that uses no cell in a way a race could reach. -/
 def Step.raceSafe : Step → Bool
-  | .access _ _ ev _ _ => ev.order.atomic
+  | .access _ _ ev _ _ => ev.order.atomic && decide (ev.part = {})
   | .free .. => false
   | .quarantine .. => false
   | .revoke .. => false
@@ -135,7 +143,8 @@ theorem safe_of_get {run : Run} (h : run.all Step.raceSafe = true) {k : Nat} {st
     st.raceSafe = true :=
   List.all_eq_true.mp h _ (List.mem_of_getElem? hk)
 
-/-- A run of atomic accesses that ends no cell, wraps nothing, erases nothing, ends or forces out no context and
+/-- A run of atomic accesses of whole words that ends no cell, wraps nothing, erases nothing, ends or forces out no
+    context and
     changes no domain is race-free, however its contexts interleave. -/
 theorem raceFree_of_atomic {init : State} {run : Run} (h : run.all Step.raceSafe = true) : RaceFree init run := by
   refine ⟨fun i j hr => ?_, fun i _ c _ _ _ hi _ _ _ _ => ?_, fun i c _ _ _ _ _ hi _ _ _ => ?_,
@@ -148,13 +157,14 @@ theorem raceFree_of_atomic {init : State} {run : Run} (h : run.all Step.raceSafe
       ⟨_, _, _, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, hi, hj, _, _, _, _⟩ |
       ⟨_, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, hi, hj, _, _, _, _⟩ |
       ⟨_, _, _, _, _, _, _, _, _, hi, hj, _, _, _, _⟩ | ⟨_, _, _, _, _, _, hi, hj, _, _, _, _, _⟩
-    · have h1 : e1.order.atomic = true := safe_of_get h hi
-      have h2 : e2.order.atomic = true := safe_of_get h hj
-      rcases ha with ha | ha
+    · obtain ⟨h1, h3⟩ := Bool.and_eq_true_iff.mp (safe_of_get h hi)
+      obtain ⟨h2, h4⟩ := Bool.and_eq_true_iff.mp (safe_of_get h hj)
+      rcases ha with ha | ha | ha
       · rw [ha] at h1
         cases h1
       · rw [ha] at h2
         cases h2
+      · exact ha.1 ((decide_eq_true_iff.mp h3).trans (decide_eq_true_iff.mp h4).symm)
     · rcases some_of_bind_some he with ⟨b, hb⟩
       rw [hb] at he
       have hs := safe_of_get h hb

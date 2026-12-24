@@ -54,6 +54,13 @@ theorem writesAt (L : Level x y f m o c) {u l : Nat} (h : x.WritesAt u l) : y.Wr
   · exact Or.inr (Or.inr (Or.inl ⟨h, e, v, f w, L.same rfl h1, h2, L.pending (L.ne h1 rfl) h3⟩))
   · exact Or.inr (Or.inr (Or.inr ⟨l', v, L.same rfl h1, h2⟩))
 
+theorem meets (L : Level x y f m o c) {u : Nat} {p : Bytes} (h : x.Meets u p) : y.Meets (f u) p := by
+  intro h' e a d h1
+  obtain ⟨_, _, h2, -⟩ := L.based h1
+  rw [L.inv] at h2
+  have h3 := h _ _ _ _ h2
+  exact h3
+
 theorem zeroes (L : Level x y f m o c) {u l : Nat} (h : x.Zeroes u l) : y.Zeroes (f u) l := by
   rcases h with ⟨d, b, s, g, ow, lb, k, p, du, ly, sh, h1, h2, h3, h4⟩ | ⟨d, h, h1, h2⟩
   · exact Or.inl ⟨d, b, s, g, ow, lb, k, p, du, ly, sh, L.same rfl h1, h2, h3, fun h5 => h4 (L.keepsAt_back h5)⟩
@@ -203,33 +210,41 @@ theorem surely_back (K : Exchanged x y f m o c) {u l j : Nat} (hj : ∃ e, x.eve
   exact h6
 
 /-- No update that surely holds comes between: read back. -/
-theorem overwritten (K : Exchanged x y f m o c) {l j : Nat} (hj : ∃ e, x.event j = some e) {w : Nat}
-    (h : ∀ u, x.Updates u l → Hb x w u → Hb x u j → ¬ x.SurelySurvives u l j) :
-    ∀ u, y.Updates u l → Hb y (f w) u → Hb y u (f j) → ¬ y.SurelySurvives u l (f j) := by
-  intro u h1 h2 h3 h4
+theorem overwritten (K : Exchanged x y f m o c) {l j : Nat} (hj : ∃ e, x.event j = some e) {w : Nat} {M : Nat → Prop}
+    (h : ∀ u, x.Updates u l → M u → Hb x w u → Hb x u j → ¬ x.SurelySurvives u l j) :
+    ∀ u, y.Updates u l → M (f u) → Hb y (f w) u → Hb y u (f j) → ¬ y.SurelySurvives u l (f j) := by
+  intro u h1 h0 h2 h3 h4
   rw [← K.inv u] at h2 h3 h4
-  exact h _ (K.level.updates_back h1) (K.hb_bwd h2) (K.hb_bwd h3) (K.surely_back hj h4)
+  exact h _ (K.level.updates_back h1) h0 (K.hb_bwd h2) (K.hb_bwd h3) (K.surely_back hj h4)
 
-theorem unwritten (K : Exchanged x y f m o c) {l j : Nat} (hj : ∃ e, x.event j = some e)
-    (h : ∀ u, x.Updates u l → Hb x u j → ¬ x.SurelySurvives u l j) :
-    ∀ u, y.Updates u l → Hb y u (f j) → ¬ y.SurelySurvives u l (f j) := by
-  intro u h1 h3 h4
+theorem unwritten (K : Exchanged x y f m o c) {l j : Nat} (hj : ∃ e, x.event j = some e) {M : Nat → Prop}
+    (h : ∀ u, x.Updates u l → M u → Hb x u j → ¬ x.SurelySurvives u l j) :
+    ∀ u, y.Updates u l → M (f u) → Hb y u (f j) → ¬ y.SurelySurvives u l (f j) := by
+  intro u h1 h0 h3 h4
   rw [← K.inv u] at h3 h4
-  exact h _ (K.level.updates_back h1) (K.hb_bwd h3) (K.surely_back hj h4)
+  exact h _ (K.level.updates_back h1) h0 (K.hb_bwd h3) (K.surely_back hj h4)
 
-/-- A word read at an event is read there after the exchange, if the neighbour the reader passes updates it not. -/
-theorem readsAt (K : Exchanged x y f m o c) {l j v : Nat} {rf : Option Nat} (hj : ∃ e, x.event j = some e)
-    (ho : j = m → ¬ x.Updates o l) (h : ReadsAt x j l rf v) : ReadsAt y (f j) l (rf.map (cite f j)) v := by
+/-- A word read at an event is read there after the exchange, if its update stays before the reader. -/
+theorem readsAt_named (K : Exchanged x y f m o c) {l j v : Nat} {rf : Option Nat} (hj : ∃ e, x.event j = some e)
+    (ho : ∀ w, rf = some w → w < j → f w < f j) (h : ReadsAt x j l rf v) : ReadsAt y (f j) l (rf.map (cite f j)) v := by
   cases rf with
-  | none => exact ⟨h.1.trans (K.level.seedVal l).symm, K.unwritten hj h.2⟩
+  | none =>
+      exact ⟨h.1.trans (K.level.seedVal l).symm, fun u h1 => K.unwritten hj (M := fun _ => True) (fun u h2 _ => h.2 u
+          h2) u h1 trivial⟩
   | some w =>
       obtain ⟨h1, h2, h3, h4, h5, h6⟩ := h
       show y.Updates (cite f j w) l ∧ y.UpdateValue (cite f j w) l v ∧ cite f j w < f j ∧ ¬ Hb y (f j) (cite f j w) ∧
         y.Survives (cite f j w) l (f j) ∧
         ∀ u, y.Updates u l → Hb y (cite f j w) u → Hb y u (f j) → ¬ y.SurelySurvives u l (f j)
       rw [Swapped.cite_lt f h3]
-      exact ⟨K.level.updates h1, K.level.updateValue h2, K.lt_of (fun h7 => ho h7.2 (h7.1 ▸ h1)) h3,
-        fun h7 => h4 (K.hb_bwd h7), K.survives h5, K.overwritten hj h6⟩
+      exact ⟨K.level.updates h1, K.level.updateValue h2, ho w rfl h3,
+        fun h7 => h4 (K.hb_bwd h7), K.survives h5,
+        fun u h7 => K.overwritten hj (M := fun _ => True) (fun u h8 _ => h6 u h8) u h7 trivial⟩
+
+/-- A word read at an event is read there after the exchange, if the neighbour the reader passes updates it not. -/
+theorem readsAt (K : Exchanged x y f m o c) {l j v : Nat} {rf : Option Nat} (hj : ∃ e, x.event j = some e)
+    (ho : j = m → ¬ x.Updates o l) (h : ReadsAt x j l rf v) : ReadsAt y (f j) l (rf.map (cite f j)) v :=
+  K.readsAt_named hj (fun w h1 h2 => K.lt_of (fun h7 => ho h7.2 (by subst h1; exact h7.1 ▸ h.1)) h2) h
 
 theorem authIdx (K : Exchanged x y f m o c) {d : Ctx} {j : Nat} (hj : j ≠ m) {t t' : TCtl} (ht : t'.reg = t.reg)
     {a : Option Reg} {ai : Option Nat} (h : AuthIdx x d j t a ai) : AuthIdx y d (f j) t' a (ai.map (cite f j)) := by

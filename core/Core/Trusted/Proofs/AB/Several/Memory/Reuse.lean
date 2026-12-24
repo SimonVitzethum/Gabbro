@@ -104,7 +104,7 @@ theorem used_before {c c' d d' shp : Nat} {v v' : Cap} {ev : Event} {au : Option
 
 /-- The steps that concern one word are ordered as they come, where one of them changes it and one is sharp. -/
 theorem ordered (hN : ∀ (i : Nat) c v ev au d, run[i]? = some (.access c v ev au d) →
-    ev.ctx = c) (hij : i < j)
+    ev.ctx = c ∧ ev.part = {}) (hij : i < j)
     (hi : run[i]? = some st) (hj : run[j]? = some st') (h1 : st.On l) (h2 : st'.On l)
     (h0 : st.Sharp ∨ st'.Sharp) (h3 : st.Alters l ∨ st'.Alters l) : StepHb run i j := by
   have hn := Nat.le_of_lt (List.getElem?_eq_some_iff.mp hj).1
@@ -123,8 +123,10 @@ theorem ordered (hN : ∀ (i : Nat) c v ev au d, run[i]? = some (.access c v ev 
       · exact .po hij hi hj hc rfl rfl
       · have plain : ∀ {o : Order}, o = .na → o.atomic = false := fun h => by rw [h]; rfl
         refine Classical.byContradiction fun hn => hR i j (.inl ⟨_, _, _, _, _, _, _, _, _, _, hi, hj,
-          ⟨h2.symm, fun h => hc ?_, h3.imp And.right And.right⟩, h0.imp plain plain, hn, fun h => ?_⟩)
-        · rw [← hN i _ _ _ _ _ hi, h, hN j _ _ _ _ _ hj]
+          ⟨h2.symm, fun h => hc ?_, h3.imp And.right And.right, ?_⟩, h0.imp plain fun h => .inl (plain h), hn, fun h =>
+              ?_⟩)
+        · rw [← (hN i _ _ _ _ _ hi).1, h, (hN j _ _ _ _ _ hj).1]
+        · rw [(hN i _ _ _ _ _ hi).2, (hN j _ _ _ _ _ hj).2]; rfl
         · exact absurd (stepHb_lt h) (Nat.not_lt.mpr (Nat.le_of_lt hij))
     | alloc =>
       obtain ⟨f, c₁, v₁, d₁, shp₁, h7, h8, h9, h10, h11, h12⟩ := over hT hS h4 hl h5 h6 hj h2.1 h2.2 (Nat.le_of_lt hij)

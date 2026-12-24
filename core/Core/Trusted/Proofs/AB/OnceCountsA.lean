@@ -90,35 +90,6 @@ theorem received_countP_apply {s : State} {r : Step} (hr : r ≠ .crash ∧ r �
   | _ => simp only [Step.apply, State.charge, recvPred, Bool.false_eq_true, if_false, Nat.add_zero]
 
 theorem hb_lt_readX {dom : Ctx → Domain} {run : Run} {a b : Nat} (h : Hb (readX dom dR ua run) a b) :
-    a < b := by
-  induction h with
-  | po hp => exact hp.1
-  | sw hs =>
-    rcases hs with h | hs | h | h | h | h | h | h | h | h | h | h
-    · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hlt⟩ := h
-      exact hlt
-    · exact hs.1
-    · obtain ⟨_, _, _, _, hlt, _, _, _, _⟩ := h
-      exact hlt
-    · obtain ⟨_, _, _, _, _, hlt⟩ := h
-      exact hlt
-    · exact h.1
-    · obtain ⟨_, _, _, _, _, _, _, _, _, _, -, hlt, _⟩ := h
-      exact hlt
-    · obtain ⟨_, _, _, _, _, _, _, _, -, hlt, _⟩ := h
-      exact hlt
-    · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, -, hlt, _, _, _⟩ := h
-      exact hlt
-    · obtain ⟨_, _, _, _, _, _, _, _, _, _, -, hlt, _, _, _⟩ := h
-      exact hlt
-    · obtain ⟨_, _, _, hnew, _⟩ := h
-      unfold newestDevWriteAt at hnew
-      obtain ⟨_, _, _, hlt, _, _, _, _⟩ := hnew
-      exact hlt
-    · obtain ⟨_, _, _, _, _, hpdr⟩ := h
-      exact hpdr.2.2.2.1
-    · obtain ⟨_, _, _, _, _, _, _, _, hlt, _⟩ := h
-      exact hlt
-  | trans _ _ h1 h2 => omega
+    a < b := hb_forward _ _ _ _ _ h
 
 end Gabbro.Core.AB

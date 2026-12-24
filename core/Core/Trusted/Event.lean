@@ -47,7 +47,10 @@ abbrev Ctx := Nat
     holds its number (`2 ^ 64` and up), and no declaration names it. -/
 def busSide (c : Ctx) : Ctx := c + 2 ^ 64
 
-/-- RC11 memory orders, from non-atomic to sequentially consistent. -/
+/-- RC11 memory orders, from non-atomic to sequentially consistent, and the two orders at device memory: `beforeDevice`
+    lets everything the context did before take effect before its next writes to a device, `afterDevice` lets nothing
+    the context does later take effect before the reads of a device it made. They are the only orders between normal and
+    device memory; as the order of an access they mean the access with its fence. -/
 inductive Order where
   | na
   | rlx
@@ -55,16 +58,18 @@ inductive Order where
   | rel
   | acqRel
   | sc
+  | beforeDevice
+  | afterDevice
   deriving DecidableEq
 
 /-- Whether an order acquires, i.e. may read a releasing write synchronises-with. -/
 def Order.acquires : Order → Bool
-  | .acq | .acqRel | .sc => true
+  | .acq | .acqRel | .sc | .afterDevice => true
   | _ => false
 
 /-- Whether an order releases, i.e. may be read by an acquiring read. -/
 def Order.releases : Order → Bool
-  | .rel | .acqRel | .sc => true
+  | .rel | .acqRel | .sc | .beforeDevice => true
   | _ => false
 
 /-- Whether an order is atomic; only `na` is not. -/
@@ -84,8 +89,35 @@ def AccessKind.writes : AccessKind → Bool
   | .read => false
   | _ => true
 
+/-- The bytes an access covers in the word at its address: `len` bytes from byte `off` on, the whole word by default. -/
+structure Bytes where
+  off : Nat := 0
+  len : Nat := 8
+  deriving DecidableEq
+
+/-- The bytes hardware accesses at once: one, two, four or eight, at a multiple of their number. Data that lies
+    otherwise is read and written in several accesses, so it is never atomic. -/
+def Bytes.Ok (p : Bytes) : Prop :=
+  (p.len = 1 ∨ p.len = 2 ∨ p.len = 4 ∨ p.len = 8) ∧ p.off % p.len = 0 ∧ p.off + p.len ≤ 8
+
+/-- Two ranges of bytes of one word share a byte, or one of them reaches past the word. -/
+def Bytes.meets (p q : Bytes) : Bool :=
+  decide (p.off < q.off + q.len ∧ q.off < p.off + p.len ∨ 8 < p.off + p.len ∨ 8 < q.off + q.len)
+
+/-- The number the bytes `p` of the word `v` hold, little-endian. -/
+def Bytes.get (p : Bytes) (v : Nat) : Nat := if p = {} then v else v / 2 ^ (8 * p.off) % 2 ^ (8 * p.len)
+
+/-- The word `v` with every byte outside `p` zero. -/
+def Bytes.keep (p : Bytes) (v : Nat) : Nat := if p = {} then v else p.get v * 2 ^ (8 * p.off)
+
+/-- The word `old` with the bytes `p` holding the number `v`. -/
+def Bytes.set (p : Bytes) (old v : Nat) : Nat :=
+  if p = {} then v else old - p.keep old + v % 2 ^ (8 * p.len) * 2 ^ (8 * p.off)
+
 /-- An RC11 access event at an address; a read names the write event it reads from; `label` is the label
-    of the data a write stores. -/
+    of the data a write stores. `part` is the bytes it covers. The value of a write is the whole word it leaves, that of
+    a read the word it finds with the bytes outside `part` zero. A write of a part leaves the other bytes as they are:
+    `base` names the update whose word it writes into (B; A knows the current word). -/
 structure Event where
   ctx : Ctx
   kind : AccessKind
@@ -96,12 +128,15 @@ structure Event where
   width : Nat
   ty : Nat
   label : Nat := 0
+  part : Bytes := {}
+  base : Option Nat := none
 
 /-- Whether two access events agree in every field (no `DecidableEq` is derived for `Event`). -/
 def Event.same (a b : Event) : Bool :=
   decide (a.ctx = b.ctx) && decide (a.kind = b.kind) && decide (a.loc = b.loc) &&
     decide (a.order = b.order) && decide (a.value = b.value) && decide (a.rf = b.rf) &&
-    decide (a.width = b.width) && decide (a.ty = b.ty) && decide (a.label = b.label)
+    decide (a.width = b.width) && decide (a.ty = b.ty) && decide (a.label = b.label) &&
+    decide (a.part = b.part) && decide (a.base = b.base)
 
 /-- One choice of a transient run, as the hardware (trained by the environment) makes it: execute the next
     instruction, let a load take entry `i` of words held before an update (A `State.bypass`, B

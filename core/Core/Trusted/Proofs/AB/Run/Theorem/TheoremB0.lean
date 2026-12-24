@@ -123,7 +123,7 @@ theorem reading_devWrite {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨hT, _⟩
     · exact hp.elim
     · cases he
-      exact ⟨ho.2.1, ho.2.2.2.2.2.2.2.2⟩
+      exact ⟨ho.2.1, ho.2.2.2.2.2.2.2.2.1⟩
     · cases hT
   | _ => rw [hr] at he; cases he
 

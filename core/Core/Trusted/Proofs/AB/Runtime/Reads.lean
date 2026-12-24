@@ -19,7 +19,9 @@ variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 theorem readStep_access_inv {s : State} {evs : List Ev} {r : Step} {h : Handle} {e : Event} {a : Option Nat}
     {d : Nat} (hr : readStep s evs r = .access h e a d) :
     ∃ c via ev authBy, r = .access c via ev authBy d ∧
-      e = { ev with rf := if ev.kind = .write then none else visibleUpdate s.durRegion evs ev.loc } := by
+      e = { ev with
+        rf := if ev.kind = .write then none else visibleUpdate s.durRegion evs ev.loc ev.part
+        base := if ev.kind = .read ∨ ev.part = {} then none else visibleUpdate s.durRegion evs ev.loc } := by
   cases r with
   | access c via ev authBy dur =>
     cases hr
