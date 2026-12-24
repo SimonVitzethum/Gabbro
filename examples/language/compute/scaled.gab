@@ -34,12 +34,12 @@ fn blur_often(front: &mut []f32, back: &mut []f32, times: usize in 0 ..< 1000) o
     }
 }
 
-type device_floats = lent[[]f32, board.gpu, .read_write];
+type DeviceFloats = lent[[]f32, board.gpu, .read_write];
 
 /// `hand_over` gives the loans back at once, so the second kernel is started before the first has ended.
 fn blur_and_add(first: &mut accelerator.queue[board.gpu], second: &mut accelerator.queue[board.gpu],
-    front: device_floats, back: device_floats)
-    -> accelerator.ticket[add_scaled, device_floats, device_floats] else Failed
+    front: DeviceFloats, back: DeviceFloats)
+    -> accelerator.ticket[add_scaled, DeviceFloats, DeviceFloats] else Failed
     requires front.len == back.len
 {
     defer else {

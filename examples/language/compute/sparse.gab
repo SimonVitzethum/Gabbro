@@ -19,11 +19,11 @@ fn multiply(starts: &[]u32, columns: &[]u32, values: &[]f32, x: &[]f32, y: &mut 
     y[row] = sum;
 }
 
-type indices = lent[[]u32, board.gpu, .read];
-type numbers = lent[[]f32, board.gpu, .read];
+type Indices = lent[[]u32, board.gpu, .read];
+type Numbers = lent[[]f32, board.gpu, .read];
 
-pub fn product(queue: &mut accelerator.queue[board.gpu], starts: &indices, columns: &indices, values: &numbers,
-        x: &numbers, y: &mut lent[[]f32, board.gpu, .read_write]) else Failed
+pub fn product(queue: &mut accelerator.queue[board.gpu], starts: &Indices, columns: &Indices, values: &Numbers,
+        x: &Numbers, y: &mut lent[[]f32, board.gpu, .read_write]) else Failed
     requires starts.len == y.len + 1 && columns.len == values.len
     requires forall r in 0 ..< starts.len: starts[r] as usize <= values.len
     requires forall k in 0 ..< columns.len: columns[k] as usize < x.len

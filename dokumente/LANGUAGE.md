@@ -122,6 +122,7 @@ architecture lacks; there the form is refused or its result is computed by code.
 | `time.within` in a domain above `.public` | hosted: a call of the system, `clock_gettime`; in a kernel n: an interrupt to itself whose entry, of a public domain, reads the counter | the same | the same |
 | the end of a wait `until:` in a hosted program | the absolute time to `futex`, or to a `timerfd` that `ppoll` waits for together with the file | the same | the same |
 | `cpu.wait_for_interrupt` | n: `sti; hlt; cli`, whose first two are not separated | n: `wfi`, then on and off | n: `wfi`, then on and off |
+| `cpu.available()` | hosted: a call for the processors of the thread, `sched_getaffinity`, and the quota of its group; in a kernel the processors that were started | the same | the same |
 | `cpu.relax` | `pause` | `yield`, `isb` | `pause` |
 | `cpu.start` | n, call: INIT, SIPI | call: PSCI | call: SBI HSM |
 | `cpu.switch` registers | n: general registers, `rsp` | n: `x19` to `x30`, `sp` | n: `s0` to `s11`, `ra`, `sp` |

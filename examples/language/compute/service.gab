@@ -10,9 +10,9 @@ declare board: platform[ServiceBoard];
 const WIDTH: usize = 256;
 const FLYING: usize = 3;
 
-type weights = lent[common[[]f32], board.gpu, .read];
-type floats = lent[[]f32, board.gpu, .read_write];
-type running = accelerator.ticket[apply, weights, floats, floats];
+type Weights = lent[common[[]f32], board.gpu, .read];
+type Floats = lent[[]f32, board.gpu, .read_write];
+type Running = accelerator.ticket[apply, Weights, Floats, Floats];
 
 fn apply(w: &[]f32, x: &[]f32, y: &mut []f32) on grid(y.len, group: 64)
     requires w.len == WIDTH * WIDTH && x.len == y.len && y.len % WIDTH == 0
@@ -26,8 +26,8 @@ fn apply(w: &[]f32, x: &[]f32, y: &mut []f32) on grid(y.len, group: 64)
 
 record Unit {
     queue: own[accelerator.queue[board.gpu]];
-    shared: weights;
-    flying: [FLYING]optional[running];
+    shared: Weights;
+    flying: [FLYING]optional[Running];
     next: usize in 0 ..< FLYING;
     invariant shared.len == WIDTH * WIDTH && shared.serves(queue.device);
 }
@@ -47,7 +47,7 @@ fn open_unit(index: usize, values: &lent[[]f32, board.gpu, .read]) -> Unit else 
 }
 
 /// Starts one batch; the oldest one ends first if the ring is full.
-fn Unit.submit(self: &mut Unit, x: floats, y: floats) -> optional[floats] else Failed
+fn Unit.submit(self: &mut Unit, x: Floats, y: Floats) -> optional[Floats] else Failed
     requires x.len == y.len && y.len % WIDTH == 0 && x.serves(self.queue.device) && y.serves(self.queue.device)
 {
     defer else {
@@ -55,7 +55,7 @@ fn Unit.submit(self: &mut Unit, x: floats, y: floats) -> optional[floats] else F
         y.free();
     }
     let n = self.next;
-    let mut answer: optional[floats] = .none;
+    let mut answer: optional[Floats] = .none;
     if let .some(old) = self.flying[n].take() {
         let done = old.wait(until: time.within(time.milliseconds(100)))?;
         done.w.free();
@@ -73,10 +73,10 @@ fn Unit.submit(self: &mut Unit, x: floats, y: floats) -> optional[floats] else F
     return answer;
 }
 
-type inbox = lent[[]f32, board.gpu, .watched];
-type outbox = lent[[]f32, board.gpu, .shared];
+type Inbox = lent[[]f32, board.gpu, .watched];
+type Outbox = lent[[]f32, board.gpu, .shared];
 
-fn exchange(w: &[]f32, input: &inbox, x: &mut []f32, y: &mut []f32, output: &mut outbox) on batch
+fn exchange(w: &[]f32, input: &Inbox, x: &mut []f32, y: &mut []f32, output: &mut Outbox) on batch
     requires w.len == WIDTH * WIDTH && y.len % WIDTH == 0
     requires input.len == x.len && x.len == y.len && y.len == output.len
 {
@@ -87,10 +87,10 @@ fn exchange(w: &[]f32, input: &inbox, x: &mut []f32, y: &mut []f32, output: &mut
 
 /// Memory for one request at a time: input and output at the program, x and y at the device.
 record Stream {
-    input: inbox;
-    x: floats;
-    y: floats;
-    output: outbox;
+    input: Inbox;
+    x: Floats;
+    y: Floats;
+    output: Outbox;
     invariant input.len == WIDTH && x.len == WIDTH && y.len == WIDTH && output.len == WIDTH;
 }
 
