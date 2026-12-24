@@ -414,51 +414,45 @@ on EVERY run, fair or not, and follow from `Local` alone:
   did before, then its write to the device) and `after device` (its read of the device, then what it does later)
   order anything (`deviceSync` in A, `ThroughDevice` in B); release and acquire order through normal memory, so a
   doorbell or a status read without its fence is a race with the device. The words over which a declared device talks to
-  the program are device memory, and no context of the program does a read-modify-write on device memory
-  (`RegistersKept`, on A and on B): a register reached as normal memory would lend its order, and no vendor gives a
-  read-modify-write of a register a meaning in general. A predicted load or a prefetch may read a register the program
-  never reads, and such a read may clear a status or take the head of a queue: on hardware without row 56 a word of
-  device memory changes at any time to any value (`undWrite`, on A and on B, for every cell of device memory), and a
-  run with such a step is not memory safe. The row holds where the platform maps the region so that the processor
-  makes no access of its own there: uncached on x86 (UC, not WC), Device memory on Arm, the attributes of the region
-  on RISC-V. Write-combining memory (WC, on Arm Normal non-cacheable) admits predicted reads, so a platform that
+  the program are device memory, and no context of the program does a read-modify-write on device memory, nor an
+  exchange that fails there (`RegistersKept`, on A and on B): a register reached as normal memory would lend its order,
+  and no vendor gives a read-modify-write of a register a meaning in general. A predicted load or a prefetch may read a
+  register the program never reads, and such a read may clear a status or take the head of a queue: on hardware without
+  row 56 a word of device memory changes at any time to any value (`undWrite`, on A and on B, for every cell of device
+  memory), and a run with such a step is not memory safe. The row holds where the platform maps the region so that the
+  processor makes no access of its own there: uncached on x86 (UC, not WC), Device memory on Arm, the attributes of the
+  region on RISC-V. Write-combining memory (WC, on Arm Normal non-cacheable) admits predicted reads, so a platform that
   selects the row maps it only over regions where reading has no effect. A text that declares a device, declares an
-  outside party or allocates device memory selects the row; the checker enforces it. An outside party counts, though
-  it may write its cell itself: once it has granted the cell to the program, a confined party reaches it no more, and
-  a stray read still does. Apart from these two fences
-  this happens-before is **not** the RC11 graph: it has no
-  fence edges and no release sequences (a releasing write synchronises only with an acquiring read that reads
-  it directly, so it is narrower than RC11 there and race freedom over it is stronger, and the checker refuses
-  programs that would synchronise only by a fence or a release sequence), and both machines have the
-  language's own hand-over edge (a grant or share is ordered before every later step of its receiver), which
-  RC11 does not have (a marked point and its
-  requirement are ordered by neither machine: the program must synchronise them, `Required`),
-  so their order and the RC11 graph are incomparable in general; on code runs they agree wherever the checker
-  admits the synchronisation (locks, directly read release-acquire pairs, spawns and joins). One
-  further edge is hardware order, not program synchronisation: an access or device write through a
-  handle by an outside party happens-before a later revoke of the same handle (same generation, no
-  crash between), in both machines alike. A revoke withdraws the mapping, and under row 21
-  (`iommuFlushOnRevoke`, an invalidation that drains the translated requests, as VT-d and the SMMU
-  provide it) the revoke is finished only once every earlier access of an outside party through that
-  mapping has completed; row 21 is required of every text with an outside party or a device, so the
-  edge is stated on the steps alone. It reaches only a revoke — a free or a quarantine of a shared
-  handle stays unordered — only accesses before the revoke (an access after the revoke is refused by
-  memory safety), and only outside parties: a context other than `0` that no step before the revoke
-  spawns (a context of the program other than `0` is started only by a spawn, in both machines), so
-  the access of a spawned context before a revoke stays unordered unless the program synchronises
-  it. The bus side of a compromised device (§8.6) is such an outside party. What the program of the
-  device did before the takeover happens-before the takeover, and the takeover happens-before every
-  later revoke (no crash between), because the completed revoke has waited for the device whatever
-  drove it: a driver that takes its buffer back with a revoke is race free against a compromised
-  device as against a correct one. Against an erasure the accesses of a device count only while it is
-  not compromised (`TakenOver`), as those of an outside party never do; the revoke orders them.
-  Without row 21 a device keeps writing through its stale translation cache after the revoke,
-  which the legs read otherwise.
-  A completed revoke also gives the addresses back: a free through the writable handle of the revoked cell is
-  memory safe once (`Reclaims`), and the next allocation there has the next generation. No clause asks for row 21:
-  with the row no translation of the revoked generation remains, and without it an access that a stale translation
-  lets through, like a queued write drained after the revoke, is outside memory safety whether or not the addresses
-  were reused, so such a program stays refused. A free of a quarantined cell that was never revoked stays refused.
+  outside party or allocates device memory selects the row; the checker enforces it. An outside party counts, though it
+  may write its cell itself: once it has granted the cell to the program, a confined party reaches it no more, and a
+  stray read still does. Apart from these two fences this happens-before is **not** the RC11 graph: it has no fence
+  edges and no release sequences (a releasing write synchronises only with an acquiring read that reads it directly, so
+  it is narrower than RC11 there and race freedom over it is stronger, and the checker refuses programs that would
+  synchronise only by a fence or a release sequence), and both machines have the language's own hand-over edge (a grant
+  or share is ordered before every later step of its receiver), which RC11 does not have (a marked point and its
+  requirement are ordered by neither machine: the program must synchronise them, `Required`), so their order and the
+  RC11 graph are incomparable in general; on code runs they agree wherever the checker admits the synchronisation
+  (locks, directly read release-acquire pairs, spawns and joins). One further edge is hardware order, not program
+  synchronisation: an access or device write through a handle by an outside party happens-before a later revoke of the
+  same handle (same generation, no crash between), in both machines alike. A revoke withdraws the mapping, and under row
+  21 (`iommuFlushOnRevoke`, an invalidation that drains the translated requests, as VT-d and the SMMU provide it) the
+  revoke is finished only once every earlier access of an outside party through that mapping has completed; row 21 is
+  required of every text with an outside party or a device, so the edge is stated on the steps alone. It reaches only a
+  revoke — a free or a quarantine of a shared handle stays unordered — only accesses before the revoke (an access after
+  the revoke is refused by memory safety), and only outside parties: a context other than `0` that no step before the
+  revoke spawns (a context of the program other than `0` is started only by a spawn, in both machines), so the access of
+  a spawned context before a revoke stays unordered unless the program synchronises it. The bus side of a compromised
+  device (§8.6) is such an outside party. What the program of the device did before the takeover happens-before the
+  takeover, and the takeover happens-before every later revoke (no crash between), because the completed revoke has
+  waited for the device whatever drove it: a driver that takes its buffer back with a revoke is race free against a
+  compromised device as against a correct one. Against an erasure the accesses of a device count only while it is not
+  compromised (`TakenOver`), as those of an outside party never do; the revoke orders them. Without row 21 a device
+  keeps writing through its stale translation cache after the revoke, which the legs read otherwise. A completed revoke
+  also gives the addresses back: a free through the writable handle of the revoked cell is memory safe once
+  (`Reclaims`), and the next allocation there has the next generation. No clause asks for row 21: with the row no
+  translation of the revoked generation remains, and without it an access that a stale translation lets through, like a
+  queued write drained after the revoke, is outside memory safety whether or not the addresses were reused, so such a
+  program stays refused. A free of a quarantined cell that was never revoked stays refused.
 - `ToctouFree`: every committed outside effect is `ValidAtCommit` under every outside history the selected
   rows admit; no effect is authorised by an earlier answer.
 - `LeakFree`: at every cut at which a context has ended, it holds no linear resource — region, handle, device
@@ -1372,20 +1366,20 @@ Handlers and NMIs are cut by the same rule and are movers against the steps
   queue/ticket lock).
 - Atomics behave as written: `seq_cst` truly sequentially consistent; `acquire`/`release`/`relaxed` with exactly
   their RC11 outcomes, with `po ∪ rf` acyclic (no load buffering). The compiler preserves it without a change of
-  the model: on AArch64 and RISC-V, after every relaxed load or read of a relaxed read-modify-write that is not
-  followed by an ordering instruction before the next store, it emits a branch on the loaded register, which
-  both architectures order before every store after the branch in program order (AArch64 `dob`, RVWMO preserved
-  program order rule 11); the ordering holds across calls and returns, and no later pass folds the branch. The branch
-  may be left out where a lemma over the target's order shows that `po ∪ rf` stays acyclic without it: where only
-  stores to memory of the program that is not atomic follow before the next ordering instruction (in a race-free run
-  no other context reads them before a release, which orders the load too), and where a branch or an address of the
-  program already depends on the value. Until that lemma is proved for a target, the branch stands. On x86-64 TSO it is
-  free. For non-atomic loads a lemma shows that in a race-free run every reads-from edge into a
+  the model: on AArch64 and RISC-V, after every relaxed load, relaxed exchange that fails or read of a relaxed
+  read-modify-write that is not followed by an ordering instruction before the next store, it emits a branch on the
+  loaded register, which both architectures order before every store after the branch in program order (AArch64 `dob`,
+  RVWMO preserved program order rule 11); the ordering holds across calls and returns, and no later pass folds the
+  branch. The branch may be left out where a lemma over the target's order shows that `po ∪ rf` stays acyclic without
+  it: where only stores to memory of the program that is not atomic follow before the next ordering instruction (in a
+  race-free run no other context reads them before a release, which orders the load too), and where a branch or an
+  address of the program already depends on the value. Until that lemma is proved for a target, the branch stands. On
+  x86-64 TSO it is free. For non-atomic loads a lemma shows that in a race-free run every reads-from edge into a
   non-atomic read from another thread is covered by a happens-before path ending in an acquire, which is already
-  ordered. The lowering theorem carries it. An ideal run carries ONE execution witness (reads-from, coherence, SC
-  order) consistent with RC11, chosen together with the prefix map of §3.6 — neither one current value per location
-  nor a freely chosen plausible value per read. Units, their linearisation points and their mover obligations are
-  stated over the operational graph machine of M3.
+  ordered. The lowering theorem carries it. An ideal run carries ONE execution witness (reads-from, coherence, SC order)
+  consistent with RC11, chosen together with the prefix map of §3.6 — neither one current value per location nor a
+  freely chosen plausible value per read. Units, their linearisation points and their mover obligations are stated over
+  the operational graph machine of M3.
 - Authority, lifetime, isolation and the reason of every blocking are part of the state and step rules: a stale
   handle or a revoked capability has no step; an intended wait names its false condition and where it comes from.
   `I` distinguishes an INTERNAL deadlock (a cycle of joins, locks or waits whose conditions only the other members
@@ -1589,14 +1583,12 @@ ratchet:
    build from the sources: above 30 s is a finding, above 120 s it is red.
 9. Trusted size: tier 1 is exactly the modules under `core/Core/Trusted/` outside `Proofs/`, minus tier 3
    (the module list `trustedBaseModules` in `Core/Waechter/Package.lean`); the guard
-   counts the lines of those files in the build log and fails above `trustedBaseLimit` (15495; today
-   15495 weighted lines); tier 3
-   (`trustedHardwareModules`) is counted separately against `trustedHardwareLimit` (7083; today 7083). The
-   limits only fall; a limit rises only to the measured value when a verified finding requires trusted text
-   that comment-only cuts cannot fit. For the
-   closure audit theorems are leaves (`Core/Waechter/Dependencies.lean`), but their lines in a listed file
-   count toward the budget — which is why proof-only files live outside the list (`Core/Trusted/Proofs/`).
-   Every growth of tier 1 shows in the diff of its count.
+   counts the lines of those files in the build log and fails above `trustedBaseLimit` (15998; today 15998 weighted
+   lines); tier 3 (`trustedHardwareModules`) is counted separately against `trustedHardwareLimit` (7209; today 7209).
+   The limits only fall; a limit rises only to the measured value when a verified finding requires trusted text that
+   comment-only cuts cannot fit. For the closure audit theorems are leaves (`Core/Waechter/Dependencies.lean`), but
+   their lines in a listed file count toward the budget — which is why proof-only files live outside the list
+   (`Core/Trusted/Proofs/`). Every growth of tier 1 shows in the diff of its count.
 
 The enforceable promise: **a new constructor keeps the build red until its complete rules, its jointly
 satisfiable premises, the generic preservation of the pinned guarantees and the approved semantic diff exist.**
@@ -2073,29 +2065,37 @@ nothing and projects nothing.
 3. **Every instruction has one fixed meaning in each machine.** In A an instruction performs at most one
    reference step with the values in its registers; nothing is guarded, so an unsafe instruction is
    executed and shows as a violated guarantee. The runtime is part of the semantics: an allocation takes a
-   fresh range or is refused, a load returns the current word (A is sequentially consistent), a lock is taken only
-   when free. The start of a context (`spawn st c d`) may be refused like an allocation: the environment
-   chooses at every start, the status register `st` holds one and the context runs from its entry, or
-   zero and none starts (`spawnFail`, a step and an event of their own that change nothing else). The
-   status carries the label an allocation's status carries, is an input of the determinism leg and the
-   adversary's choice in the probabilistic legs, and a transient run reports success. There the adversary decides
-   everything the environment decides, and what it decides is public to the observer the leg speaks of, except the
-   payload of an answer and the value an outside party writes, where their label does not flow to the observer: which
-   context acts, the base, the generation, the outcome and the contents of an allocation, the registers a crash leaves,
-   a fault, the script of a transient run, how stale a read of B is. What an event of B does not show of such a choice
-   the execution records (`Execution.free`: the registers after a crash, the registers a transient sample of another
-   context finds, how many answers came between an instruction without an event and its tick). On S every bit an
-   instruction leaves undefined (the flags of `div`, `imul`, a logical operation, `rcx`, `r11` and the flags of the
-   hash rows) is such a choice, architecturally and in the script of a transient run (`SameUndef`), where the text has
-   no secret above the observer (`AllPublicS`): every question, outside party, domain and region has a label that flows
-   to it, and no instruction works on a key. No vendor says what such a bit is made of, so in every other text it may
-   carry the secret, or what a loader or an earlier program left in the flags: it is a secret payload from the first
-   step on, and a program that branches on it, reaches an address through it or shows it is refused. The price is one
-   comparison before a jump on flags an instruction left undefined, and, where the host sees the registers at a call
-   (every contract but the blind one, which a text with a label selects), one before such a call. As the key is the same in the runs `Secure` compares, the label says so too: what a `mac` leaves
-   undefined has the bit of a leftover (`Taint.step0`), and the text goes on from every `mac` as from a start: it writes
-   `rcx`, `r11` (but for the result) and the flags from constants before anything else (`SImage.ClearsFirst`), so no
-   jump, address or transient run depends on them.
+   fresh range or is refused, a load returns the current word (A is sequentially consistent), a lock is taken only when
+   free. A read-modify-write (`rmw`: swap, add, and, or, exclusive or, minimum and maximum with and without sign, and
+   the exchange) is one access: it finds its word and leaves what the operation makes of it. An exchange leaves its new
+   word only where it finds the expected one, and tells in a register whether it did; one that fails is a load with the
+   reading half of the order. A weak exchange may also fail by a choice of the environment, like a refused start; a
+   transient run does not make this choice. The outcome of an exchange is public, like a branch: hardware that builds it
+   from a load and a conditional store shows it in time, so the cell and everything the exchange works with have the
+   label zero (`Instr.ExchangeOpen`, on A and B; on S the flags it leaves). A context needs the right to write for every
+   exchange, one that fails included. The start of a context (`spawn st c d`) may be refused like an allocation: the
+   environment chooses at every start, the status register `st` holds one and the context runs from its entry, or zero
+   and none starts (`spawnFail`, a step and an event of their own that change nothing else). The status carries the
+   label an allocation's status carries, is an input of the determinism leg and the adversary's choice in the
+   probabilistic legs, and a transient run reports success. There the adversary decides everything the environment
+   decides, and what it decides is public to the observer the leg speaks of, except the payload of an answer and the
+   value an outside party writes, where their label does not flow to the observer: which context acts, the base, the
+   generation, the outcome and the contents of an allocation, the registers a crash leaves, a fault, the script of a
+   transient run, how stale a read of B is. What an event of B does not show of such a choice the execution records
+   (`Execution.free`: the registers after a crash, the registers a transient sample of another context finds, how many
+   answers came between an instruction without an event and its tick). On S every bit an instruction leaves undefined
+   (the flags of `div`, `imul`, a logical operation or bit test, locked or not, `rcx`, `r11` and the flags of the hash
+   rows) is such a choice, architecturally and in the script of a transient run (`SameUndef`), where the text has no
+   secret above the observer (`AllPublicS`): every question, outside party, domain and region has a label that flows to
+   it, and no instruction works on a key. No vendor says what such a bit is made of, so in every other text it may carry
+   the secret, or what a loader or an earlier program left in the flags: it is a secret payload from the first step on,
+   and a program that branches on it, reaches an address through it or shows it is refused. The price is one comparison
+   before a jump on flags an instruction left undefined, and, where the host sees the registers at a call (every
+   contract but the blind one, which a text with a label selects), one before such a call. As the key is the same in the
+   runs `Secure` compares, the label says so too: what a `mac` leaves undefined has the bit of a leftover
+   (`Taint.step0`), and the text goes on from every `mac` as from a start: it writes `rcx`, `r11` (but for the result)
+   and the flags from constants before anything else (`SImage.ClearsFirst`), so no jump, address or transient run
+   depends on them.
    In B the choices the code leaves open are read off the graph (a load returns the value of the write it reads from,
    coherently; a picked handle is one the context holds), so B admits weak behaviours A does not have. A clause is
    evaluated by the base in the state at the `clause` instruction, so the report duty is a static property of the elaborated code; `Faithful` holds of every code run of A under the
@@ -2211,12 +2211,12 @@ Progress is per context on every infinite run of A on which
 hardware and host are fair (strong fairness; the outside stays free; a run may wait at any step, so a
 deadlock is a fair run): the context advances, by a synchronising step (lock, join, spawn, end, send,
 question, passing a handle; a refused start is none) or by waiting for the outside, directly for an answer or through a chain of
-locks and joins that ends there (a cycle is a deadlock, and so is a join on a context whose start was refused), unless the outside crashes; a peer that
-waits for a linked context whose start was refused waits as for a lost message; that a context ends (`ends`,
-`terminates`) is owed for every context, except one that was not started after the environment refused a
-start; spinning on memory is
-no progress; this implies progress as a possibility from every
-state reached within the fault envelope (`goal_progress_possible`); in B progress is extension without a crash
+locks and joins that ends there (a cycle is a deadlock, and so is a join on a context whose start was refused; an
+exchange that is tried again until it is made is no advance by itself), unless the outside crashes; a peer that waits
+for a linked context whose start was refused waits as for a lost message; that a context ends (`ends`, `terminates`) is
+owed for every context, except one that was not started after the environment refused a start; spinning on memory is no
+progress; this implies progress as a possibility from every state reached within the fault envelope
+(`goal_progress_possible`); in B progress is extension without a crash
 (`Axiomatic/Liveness`); refused programs break each non-structural leg (A, B, noninterference over A and
 over B, refinement, progress in A and in B); B checks clauses; a crash may come at any point in A and in B: it is ordered with every
 event, every context of the program that has not ended starts again from its entry in the domain it started in,
