@@ -1510,9 +1510,9 @@ loop: a value belongs to it, and a place is lent to it `&mut` until it ends, so 
 on with the element that follows. A source that is linear, `for area in areas { area.free(); }` with `areas:
 own[[]own[pages]]`, is consumed by the loop, which then is left at its end only, by no `break`, `return` or `?`
 [`value-leaked`]. Every loop ends: a `for` does; a `while` or `loop` needs a measure, a whole number that is not below 0
-when a pass begins and that each pass makes smaller, inferred or written with `decreases` [`no-measure`]. Where the end
-depends on something outside the program, the loop has a bound, tested at run time, and an `else` for the case that it
-is used up:
+when a pass begins and that each pass, its condition included, makes smaller, inferred or written with `decreases`
+[`no-measure`]. Where the end depends on something outside the program, the loop has a bound, tested at run time, and an
+`else` for the case that it is used up:
 
 ```gabbro statements
 while !flag.load(.acquire) bounded 1000 {
@@ -1630,10 +1630,9 @@ declare app: domain(memory: 1 << 20);
 declare crew: workers(domain: app);
 
 fn sum(xs: &[]u64, handoff: &host.Handoff) -> u64 uses wait, machine {
-    if handoff.count() > 1 {
-        let named = text.read_integer::[usize](handoff.argument(1)) else cpu.available();
-        crew.resize(named.max(1));
-    }
+    let given = handoff.argument(1) else "";
+    let named = text.read_integer::[usize](given) else cpu.available();
+    crew.resize(named.max(1));
     let mut total: u64 = 0;
     for x in xs on crew, lanes { total +%= *x; }
     return total;
@@ -3002,7 +3001,7 @@ pub fn asked_to_stop() -> bool uses ask host.system;
 pub fn wait_for_stop(until: deadline) else Timeout uses wait event;
 /// The number of arguments, one of them, and a variable of the environment.
 pub fn Handoff.count(self: &Handoff) -> usize;
-pub fn Handoff.argument(self: &Handoff, i: usize) -> &[]u8 from self requires i < self.count();
+pub fn Handoff.argument(self: &Handoff, i: usize) -> &[]u8 from self else Outside;
 pub fn Handoff.variable(self: &Handoff, name: &[]u8) -> &[]u8 from self else Unknown costs 16000;
 ```
 
@@ -3837,8 +3836,11 @@ pub fn Reader.read(self: &mut Reader, target: &mut List[u8]) -> usize else FileE
 pub fn read_all(name: &[]u8, most: usize) -> List[u8] else FileError;  // The whole file, if it has no more bytes
 /// For a file that holds a key: the bytes are labelled, and the buffer is erased. Not after `read` or `read_line`.
 pub fn Reader.read_secret(self: &mut Reader, target: &mut List[secret[u8]]) -> usize else FileError;
-/// The next line without its end; false at the end of the file.
-pub fn Reader.read_line(self: &mut Reader, line: &mut List[u8], most: usize) -> bool else FileError;
+/// `line` becomes the next line without its end; false at the end of the file. So
+/// `while file.read_line(&mut line, most: 4096)? { }` runs over all lines; its measure is `left`, `1 << 62` at first.
+pub fn Reader.read_line(self: &mut Reader, line: &mut List[u8], most: usize) -> bool else FileError
+    ensures result ==> self.left() < old(self.left());
+pub fn Reader.left(self: &Reader) -> u64;
 pub fn Reader.size(self: &Reader) -> u64 else FileError;  // also: Writer.size
 /// The next byte that is read or written is `place`, counted from the start.
 pub fn Reader.seek(self: &mut Reader, place: u64) else FileError requires place < 1 << 63;
@@ -6504,8 +6506,9 @@ the greatest set of candidates that the loop keeps, whatever the order. If it do
 names the condition that failed [`clause-needed`]; one that the first three passes break has its own name.
 
 **Measures**, tried in this order: `b - a` for a condition `a < b`, `b - a + 1` for `a <= b`, `v` for a condition `v >
-0` or `v != 0`; for recursion the first integer parameter that every call makes smaller, then the first length, then
-`depth_of` of the first parameter that holds owners.
+0` or `v != 0`, `p.left()` for a place `p` whose method the condition calls, if its type has a `left`; for recursion the
+first integer parameter that every call makes smaller, then the first length, then `depth_of` of the first parameter
+that holds owners.
 
 **Steps.** The bound of a body is computed bottom-up: statements add, `if` and `match` count the most expensive branch,
 a call the bound of its callee for these arguments, a loop its passes times the bound of one pass. The passes are the
