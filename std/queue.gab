@@ -23,7 +23,7 @@ pub fn Fifo.try_push(self: &Self, value: T) else Rejected[T] uses lock self.item
 
 /// Waits for a free place.
 pub fn Fifo.push(self: &Self, value: T, until: deadline) else Rejected[T] uses lock self.items, wait event {
-    with q = self.items.lock_when::[|q| q.count < N](until: until) {
+    with q = self.items.lock_when(|q| q.count < N, until: until) {
         q.add(value)?;
     } else {
         return else Rejected(value);
@@ -37,7 +37,7 @@ pub fn Fifo.try_pop(self: &Self) -> T else Empty uses lock self.items, wait {
 
 /// Waits for a message.
 pub fn Fifo.pop(self: &Self, until: deadline) -> T else Timeout uses lock self.items, wait event {
-    with q = self.items.lock_when::[|q| q.count > 0](until: until)? {
+    with q = self.items.lock_when(|q| q.count > 0, until: until)? {
         return q.take() else { return else Timeout(); }
     }
 }

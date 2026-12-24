@@ -1,0 +1,83 @@
+// Parsers made of parsers. Each is a value that knows its parts, every call in it is direct, and nothing is allocated:
+// `size` below is compiled as if its four steps stood in one function.
+
+use std.text;
+
+pub record NoMatch;
+
+pub type Turn[A: type, B: type] = fn(a: A) -> B;
+
+/// Reads a `V` at the front of a text and gives what follows it.
+pub interface Parser[V: plain] {
+    fn parse(self: &Self, input: &[]u8) -> (value: V, rest: &[]u8) from input else NoMatch;
+
+    /// This one and then `next`.
+    fn then[B: Parser](self: Self, next: B) -> Then[Self, B] { return Then(first: self, next); }
+
+    /// This one, or `other` where it finds nothing.
+    fn or[B: Parser[V]](self: Self, other: B) -> Either[Self, B] { return Either(first: self, other); }
+
+    /// What `turn` makes of its value.
+    fn turned[F: Turn[V, B], B: plain](self: Self, turn: F) -> Turned[Self, F, B] { return Turned(source: self, turn); }
+}
+
+/// The digits of a number in decimal.
+pub record Number;
+
+implement Parser[u32] for Number {
+    fn parse(self: &Self, input: &[]u8) -> (value: u32, rest: &[]u8) from input else NoMatch {
+        let mut n: usize = 0;
+        while n < input.len && input[n] >= '0' && input[n] <= '9' decreases input.len - n { n += 1; }
+        let value = text.read_integer::[u32](&input[0 ..< n]) else { return else NoMatch(); }
+        return value: value, rest: &input[n ..< input.len];
+    }
+}
+
+/// Exactly this byte.
+pub record Byte { pub is: u8; }
+
+implement Parser[u8] for Byte {
+    fn parse(self: &Self, input: &[]u8) -> (value: u8, rest: &[]u8) from input else NoMatch {
+        if input.len == 0 || input[0] != self.is { return else NoMatch(); }
+        return value: input[0], rest: &input[1 ..< input.len];
+    }
+}
+
+pub record Pair[A: plain, B: plain] { pub first: A; pub second: B; }
+
+pub record Then[A: Parser, B: Parser] { first: A; next: B; }
+
+implement[A: Parser, B: Parser] Parser[Pair[A.V, B.V]] for Then[A, B] {
+    fn parse(self: &Self, input: &[]u8) -> (value: Pair[A.V, B.V], rest: &[]u8) from input else NoMatch {
+        let (value, rest) = self.first.parse(input)?;
+        let (second, end) = self.next.parse(rest)?;
+        return value: Pair(first: value, second), rest: end;
+    }
+}
+
+pub record Either[A: Parser, B: Parser[A.V]] { first: A; other: B; }
+
+implement[A: Parser, B: Parser[A.V]] Parser[A.V] for Either[A, B] {
+    fn parse(self: &Self, input: &[]u8) -> (value: A.V, rest: &[]u8) from input else NoMatch {
+        let (value, rest) = self.first.parse(input) else { return self.other.parse(input)?; }
+        return value: value, rest: rest;
+    }
+}
+
+pub record Turned[S: Parser, F: Turn[S.V, B], B: plain] { source: S; turn: F; }
+
+implement[S: Parser, F: Turn[S.V, B], B: plain] Parser[B] for Turned[S, F, B] {
+    fn parse(self: &Self, input: &[]u8) -> (value: B, rest: &[]u8) from input else NoMatch {
+        let (value, rest) = self.source.parse(input)?;
+        return value: self.turn(value), rest: rest;
+    }
+}
+
+/// The number of pixels of `640x480`, `640*480` or `640`.
+pub fn size(input: &[]u8, scale: u32) -> u32 else NoMatch {
+    let by = Byte(is: 'x').or(Byte(is: '*'));
+    let both = Number().then(by).then(Number()).turned(|p| p.first.first *| p.second *| scale);
+    let (value, rest) = both.or(Number()).parse(input)?;
+    if rest.len > 0 { return else NoMatch(); }
+    return value;
+}
