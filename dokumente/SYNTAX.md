@@ -373,7 +373,8 @@ module has no meaning.
 **Nothing needs itself.** Modules form no cycle, and the value of a constant and the meaning of a type name do not lead
 back to themselves. A type is no part of itself either, since it would have no size: `record Node { next:
 optional[Node]; }` is refused, and what only refers to a `Node` ends the chain, an owner, a handle, an item or a
-`published`: `next: optional[own[Node]];`. All of these are [`declaration-cycle`], and the report prints the way round.
+`published`: `next: optional[own[Node]];`. What a function type says in `uses` ends it too, so it may name the lock of
+the table that holds such functions. All of these are [`declaration-cycle`], and the report prints the way round.
 
 **Configurations.** `when c { ... } else { ... }` selects declarations or statements at compile time, by facts of
 `std.target` and flags; a condition on a run-time value is refused [`not-constant`]:
@@ -4077,6 +4078,11 @@ the processor when the `&mut` borrow ends. Memory keeps its kind as long as it h
 first kind holds atomics: a loan for the second or third of a type with one is refused [`memory-kind`]. The compiler may
 write a whole copy past the caches; it ends with the barrier that this needs, so no program sees it.
 
+A processor may load what no program asked for, by prediction or in advance, and a register that is read may lose its
+value. So a description maps memory of devices as repeatable or combined only where reading has no effect, and says so
+by the promise `.device_reads_quiet`. A machine whose description fills a role with a device, a driver or a party, or
+has `buses`, and lacks it is refused [`capability-missing`]; for a hosted program the contract of the system says it.
+
 **Heaps.** `declare heap: driver[memory.Provider](slabs.blocks);` names a static whose type implements `memory.Provider`
 as the source of `memory`; a type whose size is above `largest` or whose alignment is above `unit` takes whole pages.
 Without the declaration `memory` is the allocator of the library over `pages`. Another heap is used by name,
@@ -5256,7 +5262,7 @@ declare arm_board: platform(
     architecture: .aarch64, byte_order: .little, page_sizes: [4096], translation_levels: 4, processors: 4,
     boot: .direct, interrupt_controller: .distributor(shared: 0x0800_0000, processor: 0x0801_0000),
     timer: .per_processor(line: 30), memory: [area(start: 0x4000_0000, size: 0x0800_0000)],
-    has: [.unaligned_access, .address_tags]);
+    has: [.unaligned_access, .address_tags, .device_reads_quiet]);
 
 implement Board for arm_board {
     const uart_clock: u32 = 24_000_000;
@@ -5703,10 +5709,12 @@ their bounds.
    the order of the text, chosen so that it helps. Then rule 2 applies again.
 5. *The values.* When every formula entered is true, each number has a value in the table. The first of these cases that
    adds a clause leads back to rule 2:
-   1. A product with a factor, or a quotient with a divisor, to which the bounds leave one value: it is this multiple.
-   2. The first number whose value is a fraction `v`: the waiting facts are entered, all at once. After that, of every
-      six such times the first four add a Gomory cut of its row where it has one, and the others choose `x <= v` rounded
-      down.
+   1. A product or quotient in which the bounds leave one value to a factor or the divisor: it equals the product or
+      quotient by this value.
+   2. The first number `x` whose value is a fraction `v`: the waiting facts are entered, all at once. After that, of
+      every six such times the first four add a Gomory cut of its row where it has one, and the others choose `x <= n`.
+      Of every four times that `x` is met here, `n` is `v` rounded down in the first and last, and the middle between
+      this and the lower bound of `x`, 0 without one, in the others, so that a long range is not walked step by step.
    3. Two calls of one function with equal arguments and different results: `a == b ==> f(a) == f(b)`, for every such
       pair. An equality chosen false whose sides have the same value: `x < y || y < x`.
    4. A property chosen false gets a new unknown for each index. One chosen true gets an instance at each choice of
@@ -6043,6 +6051,7 @@ is selected by `needs` or by the form that rests on it.
 | `.time_flush` | promise | `timingFlush` |
 | `.lend_in_place(y)` | promise | `confined`, for the device or accelerator `y`: a unit stands before it (`transfers: .translated`), or the contract of the system says that it takes the right back. Every `lend` to a device selects it; one found at run time has it (17.1) |
 | `.device_coherent`, `.translation_flush` | promise | `dmaCoherent`, `iommuFlush` |
+| `.device_reads_quiet` | promise | `deviceReadsQuiet`: no access that the program did not make changes a word of device memory (section 16.11); selected with devices, parties and memory for devices |
 | `.message_ordered`, `.interrupts_delivered` | promise | `messageOrdered`, with X13: a message comes after the earlier stores of its device (17.2); `lineDelivered`, with X6, selected by an entry `on interrupt` (16.3) |
 | `.persist_atomic` | promise | `persistAtomic` |
 | `.random_source`, `.cryptography`, `.authentic_link` | promise | `freshRandom`, `crypto`, `authenticLink` |
@@ -6265,7 +6274,7 @@ use platform.pc;
 
 interface Bench { declare lamp: party; }
 
-declare bench: platform(like: pc, has: [.unaligned_access]);
+declare bench: platform(like: pc, has: [.unaligned_access, .device_reads_quiet]);
 
 implement Bench for bench { } // refused [role-unfilled]: the lamp of this board is missing
 ```
@@ -6600,8 +6609,9 @@ their declarations, channels and questions together from 1 in theirs; `C` and `Q
 - `declare domain 0 0`, `declare level 0 0`, `declare memlimit 0 N`, `N` the `memory` of the domain and the whole pages
   that hold one word for each register of the text, `r0` to the last, and for each `(` of the most that are open at one
   place of it; an `N` above the words a host maps, `2^38`, is refused [`budget-exceeded`];
-- `declare row R` for the hardware rows 3, 7, 9, 13, 18, 19, 21, 22, 24, 25, 26, 27, 31; the model asks 9, 13, 21 and 22
-  of a program with a party, which every one here has;
+- `declare row R` for the hardware rows 3, 7, 9, 13, 18, 19, 21, 22, 24, 25, 26, 27, 31, 56; the model asks 9, 13, 21,
+  22 and 56 of a program with a party, which every one here has: 56, that no access the program did not make changes a
+  word of device memory, because the party may make such memory;
 - for one party after the other `declare outside P 0`, `declare domain P P` and `declare confined P`; its memory counts
   in a domain of its own, not against the `memory` of the program;
 - for each channel and question, in the order of their numbers `C`, `declare channel C P 0`: its messages go to party
@@ -6699,18 +6709,18 @@ fn main() on start(domain: app) {
 ```
 
 ```text
-declare domain 0 0       declare row 25         r17 = ((r8 < r16) = 0)    r24 = ((r8 < r16) = 0)
-declare level 0 0        declare row 26         assert r17                assert r24
-declare memlimit 0 1536  declare row 27         r18 = ((64 < r8) = 0)     r25 = ((64 < r8) = 0)
-declare row 3            declare row 31         assert r18                assert r25
-declare row 7            declare outside 1 0    r19 = (r16 < r8)          r26 = ((r8 < r16) = 0)
-declare row 9            declare domain 1 1     while r19 {               assert r26
-declare row 13           declare confined 1     r20 = r8                  r27 = ((r8 - r16) < (r20 - r21))
-declare row 18           declare channel 1 1 0  r21 = r16                 assert r27
-declare row 19           declare channel 2 1 0  r22 = r16                 r19 = (r16 < r8)
-declare row 21           declare sends 0 1 2    r23 = (r16 * r16)         }
-declare row 22           declare asks 0 2       store r11 r22 r23 na 0 1
-declare row 24           declare entry 0 24     r16 = (r16 + 1)
+declare domain 0 0       declare row 25         declare entry 0 24        r16 = (r16 + 1)
+declare level 0 0        declare row 26         r17 = ((r8 < r16) = 0)    r24 = ((r8 < r16) = 0)
+declare memlimit 0 1536  declare row 27         assert r17                assert r24
+declare row 3            declare row 31         r18 = ((64 < r8) = 0)     r25 = ((64 < r8) = 0)
+declare row 7            declare row 56         assert r18                assert r25
+declare row 9            declare outside 1 0    r19 = (r16 < r8)          r26 = ((r8 < r16) = 0)
+declare row 13           declare domain 1 1     while r19 {               assert r26
+declare row 18           declare confined 1     r20 = r8                  r27 = ((r8 - r16) < (r20 - r21))
+declare row 19           declare channel 1 1 0  r21 = r16                 assert r27
+declare row 21           declare channel 2 1 0  r22 = r16                 r19 = (r16 < r8)
+declare row 22           declare sends 0 1 2    r23 = (r16 * r16)         }
+declare row 24           declare asks 0 2       store r11 r22 r23 na 0 1
 ```
 
 ## A.2 Stage M0.0b
