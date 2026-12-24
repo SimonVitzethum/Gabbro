@@ -1374,6 +1374,7 @@ Five rules hold for every signature, also where its text does not repeat them:
 | `f.prepare(args, stack: own[pages])`, `f` with result `never` | `own[execution] else NotStarted[f]`, whose `arguments` include `stack` | none; X6 |
 | `k.dispatch(q, args)`, `k` on `grid` or `batch` | `ticket[k, H...] else NotStarted[k, H...]`, where `H...` are the types given for the parameters of `k` behind a borrow, in order; a ticket holds a `moving[L]` as `L` | `device` of `q`; library |
 | `t.wait(until:)`, `t` a `ticket[k, H...]` | a record of the `H...` that are no borrow, by the names of the parameters, `else Failed` | `wait event` |
+| `k.run(q, args, until:)`, `k` on `grid` or `batch` | dispatches and waits: the record of `t.wait`, or nothing if all is borrowed, `else Failed`. An `own[T, pages]` for a parameter behind a borrow is lent before and taken back after, so the record has it as an owner again. A failure ends what was given, as one of `t.wait` | `device` of `q`, `wait event`; library |
 | `t.hand_over()`, no `H` a borrow | the same record, each `H` as `moving[H]` | none |
 | in a batch: `k(args)`, `k.indirect(groups:, args)`, `p.draw(count:, instances:, args)`, `p.draw_indexed(indices:, instances:, args)`, `p.indirect(counts:, args)` (20) | none | library |
 | `jobs.start(f, args)`, `jobs` from `parallel.scope()`, `f` on `worker` | none, `else NotStarted[f]`; `args` may borrow what outlives the `with`, and `f` has neither result nor failure | `start f`, and `join f` at the end of the block; `spawn` |
@@ -1423,10 +1424,10 @@ The error type of a function of the program contains no borrow. A linear value h
 the error: `Rejected[T]` holds it as `value`, `Apart[T]` two of them, `NotStarted[f]` the arguments, borrows among them.
 It comes back as it was, so what was written as `.none` in it needs no handling. Where the error has no name, by an
 `else` without one or a `?` that drops it, each value in it is back under the name of the local or field from which the
-call took it: `queue.add(thread) else { thread.free(); }`. If one has no such name, or two arguments have its type, the
-error must be named [`value-leaked`]. Only an operation that ends its argument in any case keeps it, such as `take_back`
-or a `wait`; those carry `@ends` in their signatures. A failure is a flag beside the result and costs one test where it
-is handled.
+call took it: `queue.add(thread) else { thread.free(); }`. If one has no such name, or the error does not tell which of
+two arguments of its type it holds, the error must be named [`value-leaked`]; a `NotStarted` tells each by its name.
+Only an operation that ends its argument in any case keeps it, such as `take_back` or a `wait`; those carry `@ends` in
+their signatures. A failure is a flag beside the result and costs one test where it is handled.
 
 `defer x.free();`, or `defer { ... }`, runs when the enclosing block is left, on every exit, the last one first. `defer
 else { ... }` runs only when a failure leaves the block, by `return else` or `?`: it takes back what a function has
@@ -1573,13 +1574,17 @@ writes, if it reads before it writes anything itself, `for i in 1 ..< n on lanes
 by data are section 19.8.
 
 **Sums and other folds.** A variable from before the loop that the passes change by one operation only, and read nowhere
-else, is folded: every lane and worker has a part of its own, and the parts are put together at the end. The operations
-are `+=` and `-=`, `*=`, their wrapping forms, `+|=` without a sign, `&=`, `|=`, `^=`, `m = m.min(e);` and `m =
-m.max(e);`. For them the order does not matter, but for `+` and `*` of floats. There `lanes(N)` states it: the passes
-are taken in blocks of `1024 * N`; in a block those with one `i % N`, counted from its start, are folded in order into
-one of `N` parts; the parts are put together in order, and then the blocks. So the result is one for every processor,
-length of vector and number of workers. Without `N` a sum of floats keeps the order of the passes in lanes, which costs
-an addition for each, and is refused `on` a pool [`approximate-result`]. `N` is a constant and changes nothing else.
+else, is folded: every lane and worker has a part of its own, and the parts are put together at the end. The operation
+is an assignment such as `total += e;`, or `m = f(m, e);` and `m = m.f(e);` with a function of two values of one type
+[`passes-conflict`], such as `m.max(e)` or one of the program. For whole numbers the order of `+=`, `*=`, their wrapping
+forms, `+|=` without a sign, `&=`, `|=` and `^=` does not matter, nor that of `min` and `max`. For all others, `+` and
+`*` of floats among them, `lanes(N)` states it: the passes are taken in blocks of `1024 * N`; in a block those with one
+`i % N`, counted from its start, are folded in order into one of `N` parts, which begins with its first value; the parts
+that are not empty are put together in order, then the blocks, and the value from before the loop stands in front of
+all. So `f` need not be associative and has no neutral value to name, and the result is one for every processor, length
+of vector and number of workers. Without `N` such a fold keeps the order of the passes in lanes, which costs one
+operation after the other, and is refused `on` a pool [`approximate-result`]. `N` is a constant and changes nothing
+else.
 
 **The end.** In lanes a `break`, `return` or `?` leaves the loop with the first pass that reaches it, and what a later
 one would have done has not happened:
@@ -5145,26 +5150,20 @@ fn main() -> u8 on start(domain: app) {
 }
 
 fn run() -> u32 else Failed {
-    if accelerator.count_of::[board.gpu]() == 0 { return else Failed(); }
     let limit = time.within(time.seconds(1));
     let mut queue = accelerator.open::[board.gpu](0, slots: 1, until: limit)?;
     defer queue.close(limit);
     let mut numbers = pages.allocate_slice::[u32](1024)?;
-    defer else numbers.free();
     for i in 0 ..< numbers.len { numbers[i] = i as u32; }
-    let loan = lend numbers to board.gpu for .read_write?;
-    defer else loan.free();
-    let ticket = double.dispatch(&mut queue, xs: loan)?;
-    let done = ticket.wait(until: limit)?;
-    let doubled = done.xs.take_back()?;
-    let last = doubled[1023];
-    doubled.free();
-    return last;
+    let done = double.run(&mut queue, xs: numbers, until: limit)?;
+    defer done.xs.free();
+    return done.xs[1023];
 }
 ```
 
-The numbers are lent to the device, as to any other (section 10.5), the ticket holds them while the kernel runs, and
-`take_back` returns them. **The path from here:**
+`run` is a call of a kernel: the numbers go in and come back in `done`, by the name of the parameter. What it does is
+three steps that a program can also write alone, to start several kernels before it waits: `lend` gives memory to the
+device, as to any other (section 10.5), `dispatch` starts the kernel, `wait` ends it. **The path from here:**
 
 | Step | You can then | Read | Program |
 |---|---|---|---|
@@ -5325,6 +5324,15 @@ pub fn group_id.any(self: &group_id, p: bool) -> bool requires together(.group) 
 /// Floats in pairs, in the order of the lanes.
 pub fn group_id.add[T: number](self: &group_id, x: T) -> T requires together(.group) ensures uniform(result, .group)
     costs 800;  // also: min, max
+/// Puts the values together as `add` does its numbers, by a function of two of them; it need not be associative.
+pub fn group_id.fold[F: function, T: plain](self: &group_id, x: T) -> T requires together(.group)
+    ensures uniform(result, .group) costs 800;
+/// The `add` of the lanes before this one, with .inclusive also its own; zero where there is none.
+pub fn group_id.scan_add[T: number](self: &group_id, x: T, kind: ScanKind) -> T requires together(.group) costs 1600;
+/// The same over the lanes of the grid: the groups before one after the other, then those of this group. A group waits
+/// until the ones before it have come here.
+pub fn grid_id.scan_add[T: number](self: &grid_id, x: T, kind: ScanKind) -> T requires together(.grid)
+    costs 3200 needs .ordered_groups;
 pub fn group_id.broadcast[T: plain](self: &group_id, x: T, lane: usize) -> T
     requires together(.group) && uniform(lane, .group) && lane < self.present ensures uniform(result, .group) costs 800;
 /// How many lanes before this one in the group have the same bucket; takes 4 * buckets bytes of group memory.
@@ -5358,10 +5366,14 @@ pub fn appender.finish(self: own[Self, pages]) -> (items: own[[]T, pages], count
 /// left, and nobody gets these.
 @fresh pub fn appender.reserve(self: &Self, count: usize) -> &mut []T from self else Rejected[usize]
     requires count <= 1024 ensures result.len == count;
+/// All lanes of the grid come here, each with its own count, 0 where it has nothing. The elements lie in the order of
+/// the groups, in a group in that of the lanes, so the array is the same after every run.
+@fresh pub fn appender.reserve_in_order(self: &Self, count: usize) -> &mut []T from self else Rejected[usize]
+    requires count <= 1024 && together(.grid) ensures result.len == count costs 3200 needs .ordered_groups;
 /// An element that an earlier kernel reserved; one that reserves from the same array reads none [`passes-conflict`].
 pub fn appender.get(self: &Self, index: usize) -> &T from self else Outside;
 pub fn appender.clear(self: &mut Self) on batch;
-@field pub fn appender.len(self: &Self) -> usize;
+@field pub fn appender.len(self: &Self) -> usize ensures result <= 1 << 31;
 ```
 
 ### 19.2 Operations of a subgroup
@@ -5384,8 +5396,10 @@ pub fn subgroup_id.and[T: integer](self: &subgroup_id, x: T) -> T requires toget
 /// In any order; all lanes get the same result.
 @error(products: 0) pub fn subgroup_id.add_approx[T: floating](self: &subgroup_id, x: T) -> T
     requires together(.subgroup) ensures uniform(result, .subgroup);
-/// The sum of the lanes before this one, with .inclusive also its own.
-pub fn subgroup_id.scan_add[T: integer](self: &subgroup_id, x: T, kind: ScanKind) -> T requires together(.subgroup);
+pub fn subgroup_id.fold[F: function, T: plain](self: &subgroup_id, x: T) -> T requires together(.subgroup)
+    ensures uniform(result, .subgroup);
+/// The `add` of the lanes before this one, with .inclusive also its own; zero where there is none.
+pub fn subgroup_id.scan_add[T: number](self: &subgroup_id, x: T, kind: ScanKind) -> T requires together(.subgroup);
 // also: scan_min, scan_max
 pub fn subgroup_id.any(self: &subgroup_id, p: bool) -> bool requires together(.subgroup)
     ensures uniform(result, .subgroup);  // also: all
@@ -5412,8 +5426,7 @@ fn run_on_device(queue: &mut accelerator.queue[board.gpu], x: &lent[[]f32, board
         y: &mut lent[[]f32, board.gpu, .read_write]) else Failed
     requires x.len == y.len
 {
-    let ticket = add_scaled.dispatch(queue, a: 2.0, x: x, y: y)?;
-    ticket.wait(until: time.within(time.milliseconds(50)))?;
+    add_scaled.run(queue, a: 2.0, x: x, y: y, until: time.within(time.milliseconds(50)))?;
 }
 ```
 
@@ -5479,9 +5492,10 @@ the language are Gabbro code of this kind.
 pub fn count_of[D: device_name]() -> usize;
 /// The device has the ability, instruction or promise `c` (section 24).
 pub fn has[D: device_name](index: usize, c: target.capability) -> bool requires index < count_of::[D]();
-/// A queue of the device index; Unsupported where the machine has none of the listed families.
+/// A queue of the device index, for `slots` pieces of work at a time; one more is not started, and its dispatch fails.
+/// Unsupported where the machine has no such device of the listed families.
 @fresh pub fn open[D: device_name](index: usize, slots: usize, until: deadline) -> own[queue[D]] else Unsupported
-    requires index < count_of::[D]() uses allocate, wait event costs 40000;
+    requires slots > 0 uses allocate, wait event costs 40000;
 /// Memory of work that has not ended by `until` stays in quarantine.
 @ends pub fn queue.close(self: own[Self], until: deadline) uses wait event costs 40000;
 @field pub fn queue.device(self: &Self) -> usize;
@@ -5701,13 +5715,22 @@ processor. Sums that a device wrote prove nothing there: `take_back` returns the
 **By reserving.** `appender[T]` is an array with an atomic counter, from which each lane reserves elements that nobody
 else gets, `let place = kept.reserve(1) else { return; }`; one that it does not write keeps what it held. A family runs
 at most `1 << 21` lanes at once, so the counter of 32 bits passes the end by less than it can hold. The order of the
-elements depends on the schedule, so it is refused under `deterministic` [`approximate-result`].
-[compute/radix.gab](../examples/language/compute/radix.gab) sorts with the first form,
-[compute/keep.gab](../examples/language/compute/keep.gab) filters with the second.
+elements depends on the schedule, so it is refused under `deterministic` [`approximate-result`]. With `.ordered_groups`
+a family starts the groups in order and lets each that has begun run on; there `reserve_in_order` gives the elements in
+the order of the lanes, and `grid.scan_add` sums over the grid in one pass. What a kernel has to tell, a wrong input or
+a message, it reserves in an appender of records. [compute/radix.gab](../examples/language/compute/radix.gab) sorts with
+the first form, [compute/keep.gab](../examples/language/compute/keep.gab) filters with the second.
 
 ```gabbro
 // gabbro/scan.gab
 pub fn sums(counts: &[]atomic[u32], starts: &mut offsets) on batch requires starts.blocks == counts.len;
+/// The array is cut into blocks of 256, each is put together like the lanes of a group by `add`, and the results are an
+/// array for which the same holds. So the sum of floats is one on every device.
+pub fn total[T: number](xs: &[]T, sum: &mut T) on batch;  // also: least, greatest
+/// The same with a function of two values, which need not be associative.
+pub fn fold[F: function, T: plain](xs: &[]T, into: &mut T) on batch requires xs.len > 0;
+/// sums[i] is the sum of the blocks before that of i, by the same rule, plus that of its block up to xs[i].
+pub fn prefix[T: number](xs: &[]T, sums: &mut []T) on batch requires sums.len == xs.len;
 pub fn exclusive[T: number](xs: &mut []T) -> T costs 16 * xs.len;
 ```
 
@@ -6706,7 +6729,7 @@ is selected by `needs` or by the form that rests on it.
 | `.address_tags`, `.global_pages`, `.large_pages`, `.device_large_pages`, `.execute_only` | ability | translation; all but the last change speed only |
 | `.interrupt_messages`, `.interrupt_priorities`, `.unmaskable_interrupts`, `.user_interrupts`; `.whole_store`, `.answered_store`; `.guests`, `.nested_guests`, `.confidential_guests` | ability | sections 16.3, 17.5; 17.1; 18.1 |
 | `.memory_tags`, `.pointer_authentication`, `.shadow_stack` | ability | used by the compiler as a second defence; no meaning in the language |
-| `.subgroup(n)`, `.cooperative_grid`, `.unified_memory`, `.device_to_device` | ability | accelerators |
+| `.subgroup(n)`, `.cooperative_grid`, `.ordered_groups`, `.unified_memory`, `.device_to_device` | ability | accelerators |
 | `.checked_code` | ability | the final code of the family comes from the verified compiler (section 19.7) |
 | `.float32_subnormals` | ability | without it, small floats are computed by code of several steps (section 26.2) |
 | `.confined`, `.isolated_memory`, `.partitioned` | promise | `confined`, `isolated`, `partitioned`; selected with devices, parties and isolated domains |
@@ -6772,9 +6795,14 @@ There is no assembly in Gabbro and no intrinsic of a compiler. These tasks have 
 - *Numbers of a block that share one scale, views with another order of elements*: a kernel multiplies out, or copies.
 - *Undocumented units of an accelerator* are reached only through the vendor's own component. *Equal lanes of one
   vector, SHA-1, SM3 and SM4* have no row: a program writes them.
-- *Drawing beyond section 20*: geometry made between the stages, a fragment stage for each sample, video, and the way of
-  a picture to a screen, which is a driver or a party that gets the image as a loan.
-- *A group that waits for another group*, as the fastest scans do: groups need not run at the same time.
+- *Drawing beyond section 20*: a kernel makes or divides geometry before `p.indirect` draws it, not a stage; a fragment
+  stage for each sample, video, and the way of a picture to a screen, which is a driver or a party that gets the image
+  as a loan.
+- *Orders between running groups* beside `grid.barrier`, `grid.scan_add` and `reserve_in_order`: groups need not run at
+  the same time. *Clusters of groups that read each other's memory*, which one maker has: a larger group, or memory of
+  the device. *Numbers of 6 or 4 bits with an exponent*: a kernel looks them up in a table of the group.
+- *A kernel that starts kernels*: the batch does, with `k.indirect` for as much work as a kernel before it has found,
+  and none where that is 0. *Derivatives of a function*: the program writes the function that gives them.
 - *Units that search for rays*: what they find at an edge has no common rule. A kernel walks a tree in memory.
 - *Lists that several contexts change without a lock*: `atomics.chain` and `published` are the two shapes, everything
   else takes a lock. *Fair threads and fixed priorities in one program* (section 16.5). *Queues for one kind of work, or
