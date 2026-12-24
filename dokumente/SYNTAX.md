@@ -795,12 +795,12 @@ private function too: nothing is inferred beside it, the caller knows what it sa
 in the same way.
 
 The items of `uses` are `read P`, `write P` (a static or a part of it), `lock L`, `shared L`, `send C`, `ask Q`, `ask p`
-for a party `p` (every question and host call to it), `device D`, `allocate`, `wait`, `wait event`, which includes
-`wait`, `wait processors` (section 11.2), `start F` and `join F` (may start the entry `F`, may wait for its end),
-`switch` (may give the processor to another thread), `quiet` (turns interrupts off for a right of its own), `random`,
-`clock`, `machine` (what is neither memory nor a declared device: timer, interrupt lines, other processors, the order in
-which others see accesses, traces, the name of a moment), and `of X`: what `X` uses, a function given as a parameter, a
-type by the functions of its interfaces, or another module by its private statics.
+for a party `p` (every question and host call to it), `device D`, `allocate`, `wait`, `wait event` (`wait` is a part of
+it), `wait processors` (section 11.2), `start F` and `join F` (may start the entry `F`, may wait for its end), `switch`
+(may give the processor to another thread), `quiet` (turns interrupts off for a right of its own), `random`, `clock`,
+`machine` (what is neither memory nor a declared device: timer, interrupt lines, other processors, the order in which
+others see accesses, traces, the name of a moment), and `of X`: what `X` uses, a function given as a parameter, a type
+by the functions of its interfaces, or another module by its private statics.
 
 **What is private stays so.** A static that is not `pub` has no name outside its module. A function that reaches one by
 a call says `of M` with the module `M` that it calls; it stands for the private statics of `M` and for every `of` in the
