@@ -88,8 +88,8 @@ theorem own_page : ownBase % 4096 = 0 := by
 theorem image_ann (R : S.Rules) (t : String) (d : S.SDecl) (c : S.OsContract) :
     (R.image t d c).ann = fun a => ((R.code t)[a]?).bind Prod.snd := rfl
 
-theorem simage_ctx (M : CodeModel) (t : String) (a : Nat) :
-    (M.simage t).decl.ctxOf a = M.srules.ctxOf t (entriesOfText t) a := rfl
+theorem simage_ctx (M : CodeModel) (t : String) (a : Nat × Nat) :
+    (M.simage t).decl.ctxOf a = M.srules.ctxOf t (familiesOfText t) a := rfl
 
 theorem simage_outside (M : CodeModel) (t : String) (c : Nat) :
     (M.simage t).decl.outside c = ((Decl.ofText t).outside c && decide (c < 2 ^ 64)) := rfl

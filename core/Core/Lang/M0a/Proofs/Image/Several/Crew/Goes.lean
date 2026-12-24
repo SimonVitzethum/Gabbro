@@ -36,11 +36,12 @@ theorem goes_spawn (hI : Crew tr img os W P D n B s) (hw' : World tr img W n B s
     (h8 : ∀ r h entry sp, r < 2 ^ 64 - 1 → σ.deal.kids r = none →
       os.spawn h (σ.t.reg .rax) σ.t.args = some (entry, sp) →
       P k ⟨called os hw σ.t r, fun b => ¬ Q b ∧ σ.own b, mask (fun b => ¬ Q b ∧ σ.own b) σ.val,
-        σ.stand, True, False, σ.deal.started r ⟨entry, R⟩⟩)
+        σ.stand, True, False, σ.deal.started r ⟨(entry, σ.t.args.getD 2 0), R⟩⟩)
     (h9 : ∀ j h entry sp, os.spawn h (σ.t.reg .rax) σ.t.args = some (entry, sp) →
       P j ⟨⟨entry, fun q => if q = .rsp then word sp
           else word (os.spawnRegs (σ.t.reg .rax) σ.t.args σ.t.reg σ.t.flags q),
-        os.spawnFlags (σ.t.reg .rax) σ.t.args σ.t.reg σ.t.flags, [], false, entry, false⟩,
+        os.spawnFlags (σ.t.reg .rax) σ.t.args σ.t.reg σ.t.flags, [], false,
+          (entry, σ.t.args.getD 2 0), false⟩,
         Q, mask Q σ.val, fun l => (σ.stand l).born, True, False, ⟨R, fun _ => none⟩⟩) :
     ∃ B' D', Act tr img os W n B s (.call k nn args r []) s' B' ∧ Crew tr img os W P D' (n + 1) B' s' := by
   obtain ⟨_, a1, a2, a3, a4, _⟩ := step_call hs
@@ -65,15 +66,15 @@ theorem goes_spawn (hI : Crew tr img os W P D n B s) (hw' : World tr img W n B s
   have hkr : k ≠ r := fun h => by
     subst h
     cases ht.symm.trans d1
-  let D' : Nat → Deal := Function.update (Function.update D k ((D k).started r ⟨entry, R⟩)) r ⟨R, fun _ => none⟩
+  let D' : Nat → Deal := Function.update (Function.update D k ((D k).started r ⟨(entry, σ.t.args.getD 2 0), R⟩)) r ⟨R, fun _ => none⟩
   have e1 : D' r = ⟨R, fun _ => none⟩ := Function.update_self ..
-  have e2 : D' k = (D k).started r ⟨entry, R⟩ := (Function.update_of_ne hkr ..).trans (Function.update_self ..)
+  have e2 : D' k = (D k).started r ⟨(entry, σ.t.args.getD 2 0), R⟩ := (Function.update_of_ne hkr ..).trans (Function.update_self ..)
   have e3 : ∀ j, j ≠ r → j ≠ k → D' j = D j := fun j c1 c2 =>
     (Function.update_of_ne c1 ..).trans (Function.update_of_ne c2 ..)
   have ran : ∀ {k' t'}, k' ≠ r → s'.threads k' = some t' → t'.done = false →
       ∃ t, s.threads k' = some t ∧ t.done = false := fun c1 c2 c3 =>
     ran_before hs hc (fun c4 => c1 (d3 _ c4 (by rw [c2]; exact nofun))) c2 c3
-  have kid : ∀ {k' j K}, k' ≠ r → (D' k').kids j = some K → k' = k ∧ j = r ∧ K = ⟨entry, R⟩ ∨
+  have kid : ∀ {k' j K}, k' ≠ r → (D' k').kids j = some K → k' = k ∧ j = r ∧ K = ⟨(entry, σ.t.args.getD 2 0), R⟩ ∨
       j ≠ r ∧ (D k').kids j = some K ∨ (D k').kids j = some K := by
     intro k' j K c1 c2
     by_cases c3 : k' = k
@@ -118,7 +119,7 @@ theorem goes_spawn (hI : Crew tr img os W P D n B s) (hw' : World tr img W n B s
       cases c3
     obtain ⟨t₀, c5, c6⟩ := ran c4 c1 c2
     rcases kid c4 c3 with ⟨rfl, rfl, rfl⟩ | ⟨_, c7⟩ | c7
-    · exact ⟨_, d2, rfl, .inl ⟨rfl, by rw [e1]⟩⟩
+    · exact ⟨_, d2, congrArg (fun a => (entry, a.getD 2 0)) hargs.symm, .inl ⟨rfl, by rw [e1]⟩⟩
     · exact old c5 c6 c7
     · exact old c5 c6 c7
   · have mine : ∀ {k' t'}, s'.threads k' = some t' → t'.done = false → (D' k').kids j ≠ none →
