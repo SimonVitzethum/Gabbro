@@ -70,8 +70,8 @@ fn run_program(mut p: Program) -> never {
                 let result = system_call(&p.memory, number, &arguments);
                 p.state.set_result(result);
             }
-            .interrupted => { yield_processor(); }
-            .fault | .illegal => { break; }
+            .interrupted => yield_processor();
+            .fault | .illegal => break;
         }
     }
     p.text.free();
@@ -99,12 +99,12 @@ fn yield_processor() {
 
 fn system_call(memory: &space, number: u64, arguments: &[6]u64) -> u64 {
     match number {
-        1 => { return write_line(memory, arguments[0], arguments[1]); }
+        1 => return write_line(memory, arguments[0], arguments[1]);
         2 => {
             yield_processor();
             return 0;
         }
-        _ => { return FAILED; }
+        _ => return FAILED;
     }
 }
 

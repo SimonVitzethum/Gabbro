@@ -12,10 +12,10 @@ fn run_guest(v: &mut guest.Processor, disk: &mut VirtualDisk) -> never else gues
                     access.complete_read(value);
                 }
             }
-            .port(access) | .register(access) => { access.reject(); }
+            .port(access) | .register(access) => access.reject();
             .call(access) => { access.complete_call([0; 4]); }
             .halted | .interrupted => { }
-            .stopped => { return else guest.Stopped(); }
+            .stopped => return else guest.Stopped();
         }
     }
 }

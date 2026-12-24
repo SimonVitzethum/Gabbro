@@ -76,6 +76,6 @@ fn answer(request: &[]u8, store: &Store, reply: &mut List[u8]) else OutOfMemory 
             stopping.store(true, .relaxed);
             reply.append("stopping\n")?;
         }
-        _ => { reply.append("unknown request\n")?; }
+        _ => reply.append("unknown request\n")?;
     }
 }
