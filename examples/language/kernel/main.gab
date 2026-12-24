@@ -26,7 +26,7 @@ static ready: per_cpu[thread.fair_queue[8]] = per_cpu.new(thread.fair_queue.empt
 /// The number of lines written. Who holds it writes a whole line.
 static lines: locked[u64] = locked.new(0);
 
-fn first(handoff: boot.handoff, q: &mut cpu.quiet) -> never on arrival(.kernel, stack: 16384) {
+fn first(handoff: boot.Handoff, q: &mut cpu.quiet) -> never on arrival(.kernel, stack: 16384) {
     pages.begin(handoff.memory);
     let stack = pages.allocate(STACK_PAGES) else { cpu.stop(); }
     let thread = launch.prepare(stack: stack) else { cpu.stop(); }

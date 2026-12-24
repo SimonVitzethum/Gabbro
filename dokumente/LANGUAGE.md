@@ -131,8 +131,8 @@ architecture lacks; there the form is refused or its result is computed by code.
 | `fetch_...`, `swap`, `compare_exchange` with `.relaxed` and a used result | as below | n: the same branch behind it | n: the same branch behind it |
 | load `.acquire`, store `.release` | plain `mov` | `ldar` or `ldapr`, `stlr` | n: `fence` around, or `Zalasr` |
 | store `.sequential` | `xchg` | `stlr` | n: `fence`, `sd`, `fence` |
-| `compare_exchange` | `lock cmpxchg` | `cas` | `Zacas`, else - |
-| `compare_exchange_weak` | as above | as above | `Zacas`, else `lr`, `sc` once |
+| `compare_exchange`, `exchange_take` | `lock cmpxchg` | `cas` | `Zacas`, else - |
+| `compare_exchange_weak`, `exchange_take_weak` | as above | as above | `Zacas`, else `lr`, `sc` once |
 | `set_bit`, `clear_bit` | `lock bts`, `lock btr` | `ldset`, `ldclr` | `amoor`, `amoand` |
 | `fetch_add` | `lock xadd` | `ldadd` | `amoadd` |
 | `fetch_min`, `fetch_max` | - | `ldsmin`, `ldsmax` | `amomin`, `amomax` |
