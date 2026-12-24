@@ -31,15 +31,12 @@ pub fn receiver(secret_half: &mut crypto.session_secret[.theirs]) -> Receiver el
     return Receiver(opener, start, number: 0);
 }
 
-fn header_of(length: usize) -> [HEADER]u8
-    requires length <= 0xFFFF
-{
+fn header_of(length: usize) -> [HEADER]u8 requires length <= 0xFFFF {
     return [APPLICATION, 3, 3, (length >> 8) as u8, (length & 0xFF) as u8];
 }
 
 /// The last byte of `inner` is free for the kind of the content.
-pub fn Sender.protect(self: &mut Sender, kind: u8, inner: &mut []secret[u8], packet: &out []u8)
-    else crypto.Exhausted
+pub fn Sender.protect(self: &mut Sender, kind: u8, inner: &mut []secret[u8], packet: &out []u8) else crypto.Exhausted
     requires inner.len > 0 && inner.len <= LARGEST + 1 && packet.len == HEADER + inner.len + TAG
 {
     inner[inner.len - 1] = kind;
@@ -57,9 +54,8 @@ pub fn Receiver.accept(self: &mut Receiver, packet: &[]u8, inner: &out []secret[
 {
     let end = packet.len - TAG;
     let nonce = crypto.nonce::[crypto.Aes128Gcm](&self.start, self.number);
-    let next = self.number +? 1 else { return else crypto.Forged(); }
-    self.opener.open(&nonce, &packet[0 ..< HEADER], &packet[HEADER ..< end],
-        packet[end ..].array(), inner)?;
+    let next = self.number +? 1 else fail crypto.Forged();
+    self.opener.open(&nonce, &packet[0 ..< HEADER], &packet[HEADER ..< end], packet[end ..].array(), inner)?;
     self.number = next;
 }
 

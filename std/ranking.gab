@@ -16,11 +16,13 @@ pub fn Ranking.create(room: usize, before: F) -> Self else OutOfMemory
     return Ranking(values: List.create::[T](room)?, before);
 }
 
-@field pub fn Ranking.len(self: &Self) -> usize ensures result == self.values.len { return self.values.len; }
+@field pub fn Ranking.len(self: &Self) -> usize ensures result == self.values.len {
+    return self.values.len;
+}
 
 /// The value that `pop` would give.
 pub fn Ranking.first(self: &Self) -> &T from self else Empty {
-    return self.values.items().first() else { return else Empty(); }
+    return self.values.items().first() else fail Empty();
 }
 
 pub fn Ranking.push(self: &mut Self, value: T) else Rejected[T]
@@ -44,7 +46,7 @@ pub fn Ranking.pop(self: &mut Self) -> T else Empty
     ensures self.len == old(self.len) - 1
     ensures else self.len == 0
 {
-    if self.values.len == 0 { return else Empty(); }
+    if self.values.len == 0 { fail Empty(); }
     let value = self.values.swap_remove(0);
     let all = self.values.items_mut();
     let mut here: usize = 0;

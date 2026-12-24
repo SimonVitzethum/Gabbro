@@ -43,7 +43,7 @@ pub fn open[D: Blocks, R: Replay](disk: &mut D, name: [32]u8, blocks: u64, into:
     while log.next < blocks {
         let mut bytes: [4096]u8 = uninit;
         disk.read(log.next, &out bytes)?;
-        let block = decode::[Block](&bytes) else { break; }
+        let block = decode::[Block](&bytes) else break;
         if block.number != log.next || block.before != log.before { break; }
         if block.digest != crypto.hash(&bytes[0 ..< 4064]) { break; }
         into.entry(log.next, &block.data);
@@ -54,8 +54,10 @@ pub fn open[D: Blocks, R: Replay](disk: &mut D, name: [32]u8, blocks: u64, into:
 }
 
 /// The number of the entry. It is kept once a `disk.flush()` after this call has returned.
-pub fn Log.append[D: Blocks](self: &mut Log, disk: &mut D, data: &[DATA]u8) -> u64 else LogError uses of D {
-    if self.next == self.blocks { return else .full; }
+pub fn Log.append[D: Blocks](self: &mut Log, disk: &mut D, data: &[DATA]u8) -> u64 else LogError
+    uses of D
+{
+    if self.next == self.blocks { fail .full; }
     let number = self.next;
     let mut block = Block(number, opened: self.opened, before: self.before, data: data.copy(), digest: [0; 32]);
     block.digest = crypto.hash(&bytes_of(&block)[0 ..< 4064]);

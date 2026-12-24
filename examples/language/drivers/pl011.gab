@@ -40,7 +40,7 @@ implement Console for Pl011 {
         for byte in bytes {
             while self.uart.status.full.read() bounded 100_000 {
                 cpu.relax();
-            } else { return; }
+            } else return;
             self.uart.data.write(*byte as u32);
         }
     }

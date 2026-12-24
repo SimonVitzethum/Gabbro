@@ -39,7 +39,7 @@ const ONCE: u32 = 0x4000_0000;
 pub fn wait(file: u32, event: u16, page: &mut pages, until: deadline) else Timeout
     uses read bell, write places, wait event, ask host.system
 {
-    let i = free_place(file) else { return ask(file, event, page, until)?; }
+    let i = free_place(file) else return ask(file, event, page, until)?;
     let state = &places[i];
     state.store(.waiting, .sequential);
     // `Attendant.close` stores and looks in the other order, so one of the two sees the other.
@@ -58,34 +58,36 @@ pub fn wait(file: u32, event: u16, page: &mut pages, until: deadline) else Timeo
         calls.change_list(list - 1, REMOVE, file, page) else { }
         state.store(.free, .release);
     }
-    state.wait_while(.waiting, until: until)?;
+    state.wait_while(.waiting, until)?;
 }
 
 /// Where the number of an entry stands behind its event, which differs between architectures.
-fn behind_event() -> usize ensures result <= 8 { return (host.value("EPOLL_DATA") as usize).min(8); }
+fn behind_event() -> usize ensures result <= 8 {
+    return (host.value("EPOLL_DATA") as usize).min(8);
+}
 
 fn free_place(file: u32) -> usize else Busy ensures result < PLACES {
-    if bell.load(.relaxed) == 0 { return else Busy(); }
+    if bell.load(.relaxed) == 0 { fail Busy(); }
     for k in 0 ..< PLACES {
         let i = (file as usize + k) % PLACES;
         if places[i].load(.relaxed) != .free { continue; }
-        places[i].compare_exchange_weak(.free, .taken, .acquire) else { continue; }
+        places[i].compare_exchange_weak(.free, .taken, .acquire) else continue;
         return i;
     }
-    return else Busy();
+    fail Busy();
 }
 
 /// One question for two files, whose call holds this context: the second is a timer of the system that is ready from
 /// `until` on. So the system ends the wait, and nobody here looks at a clock.
 fn ask(file: u32, event: u16, page: &mut pages, until: deadline) else Timeout {
-    let timer = calls.new_timer(1, 0x8_0800) else { return else Timeout(); }
+    let timer = calls.new_timer(1, 0x8_0800) else fail Timeout();
     defer calls.close_quietly(timer);
-    calls.set_timer(timer, until) else { return else Timeout(); }
+    calls.set_timer(timer, until) else fail Timeout();
     let both = [Question(file, event, answer: 0), Question(file: timer, event: READABLE, answer: 0)];
     page.write(0, bytes_of(&both));
-    calls.poll_alone(page, both.len) else { return; }
+    calls.poll_alone(page, both.len) else return;
     let answers = page.as_slice::[Question]();
-    if answers[0].answer == 0 && answers[1].answer != 0 { return else Timeout(); }
+    if answers[0].answer == 0 && answers[1].answer != 0 { fail Timeout(); }
 }
 
 /// The worker that asks for all. One entry of the program opens it and calls `serve` until the program ends.
@@ -97,7 +99,9 @@ pub record Attendant {
 /// The answers that one call brings at most; the rest comes with the next one.
 const ANSWERS: usize = 256;
 
-pub fn Attendant.open() -> Attendant else Failed uses write bell, write lasting, allocate, wait event, ask host.system {
+pub fn Attendant.open() -> Attendant else Failed
+    uses write bell, write lasting, allocate, wait event, ask host.system
+{
     let answers = pages.allocate(1)?;
     defer else answers.free();
     let list = own_list()?;
@@ -125,17 +129,17 @@ pub fn Attendant.close(self: Attendant) uses write bell, write places {
 /// Waits for whatever comes first, a second at most, and wakes whom it concerns. The system keeps the list and tells
 /// only what is ready, so the work grows with that and not with who waits.
 pub fn Attendant.serve(self: &mut Attendant) uses write places, wait event, ask host.system {
-    let count = calls.ask_list(self.list, &mut self.answers, 1000) else { return; }
+    let count = calls.ask_list(self.list, &mut self.answers, 1000) else return;
     let bytes = self.answers.bytes();
     let size = behind_event() + 8;
     for k in 0 ..< count.min(ANSWERS) {
-        let number = decode::[Number](&bytes[k * size + size - 8 ..< k * size + size]) else { return; }
+        let number = decode::[Number](&bytes[k * size + size - 8 ..< k * size + size]) else return;
         if number.value < PLACES as u64 { finish(&places[number.value as usize]); }
     }
 }
 
 /// A place that somebody else has taken meanwhile is woken too early, which `wait` admits.
 fn finish(state: &atomic[State]) {
-    state.compare_exchange(.waiting, .ready, .release) else { return; }
+    state.compare_exchange(.waiting, .ready, .release) else return;
     state.wake(1);
 }

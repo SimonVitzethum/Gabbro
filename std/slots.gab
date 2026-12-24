@@ -18,19 +18,25 @@ pub record Slots[T: type] {
     gone: List[usize];  // Places without an object
 }
 
-pub fn Slots.create(room: usize) -> Self else OutOfMemory requires room <= 1 << 32 uses allocate {
+pub fn Slots.create(room: usize) -> Self else OutOfMemory
+    requires room <= 1 << 32
+    uses allocate
+{
     let places = List.create::[Place[T]](room)?;
-    let gone = List.create::[usize](room) else e { places.free_empty(); return else e; }
+    let gone = List.create::[usize](room) else e {
+        places.free_empty();
+        fail e;
+    }
     return Slots(places, gone);
 }
 
 pub fn Slots.add(self: &mut Self, value: T) -> Name else Rejected[T] uses allocate {
     let i = self.gone.pop() else self.places.len;
     if i == self.places.len {
-        self.places.push(Place::[T]()) else { return else Rejected(value); }
+        self.places.push(Place::[T]()) else fail Rejected(value);
     }
     let places = self.places.items_mut();
-    if i >= places.len || places[i].turn >= LAST || places[i].value.is_some() { return else Rejected(value); }
+    if i >= places.len || places[i].turn >= LAST || places[i].value.is_some() { fail Rejected(value); }
     places[i].turn += 1;
     places[i].value = .some(value);
     return Name(place: i, turn: places[i].turn);
@@ -38,15 +44,15 @@ pub fn Slots.add(self: &mut Self, value: T) -> Name else Rejected[T] uses alloca
 
 pub fn Slots.get(self: &Self, name: Name) -> &T from self else Missing {
     let places = self.places.items();
-    if name.place >= places.len || places[name.place].turn != name.turn { return else Missing(); }
-    let .some(value) = &places[name.place].value else { return else Missing(); }
+    if name.place >= places.len || places[name.place].turn != name.turn { fail Missing(); }
+    let .some(value) = &places[name.place].value else fail Missing();
     return value;
 }
 
 pub fn Slots.get_mut(self: &mut Self, name: Name) -> &mut T from self else Missing {
     let places = self.places.items_mut();
-    if name.place >= places.len || places[name.place].turn != name.turn { return else Missing(); }
-    let .some(value) = &mut places[name.place].value else { return else Missing(); }
+    if name.place >= places.len || places[name.place].turn != name.turn { fail Missing(); }
+    let .some(value) = &mut places[name.place].value else fail Missing();
     return value;
 }
 
@@ -54,8 +60,8 @@ pub fn Slots.get_mut(self: &mut Self, name: Name) -> &mut T from self else Missi
 /// memory.
 pub fn Slots.remove(self: &mut Self, name: Name) -> T else Missing uses allocate {
     let places = self.places.items_mut();
-    if name.place >= places.len || places[name.place].turn != name.turn { return else Missing(); }
-    let .some(value) = places[name.place].value.take() else { return else Missing(); }
+    if name.place >= places.len || places[name.place].turn != name.turn { fail Missing(); }
+    let .some(value) = places[name.place].value.take() else fail Missing();
     if name.turn < LAST { self.gone.push(name.place) else { } }
     return value;
 }

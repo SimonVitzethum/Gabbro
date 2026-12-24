@@ -23,31 +23,45 @@ fn multiply(starts: &[]u32, columns: &[]u32, values: &[]f32, x: &[]f32, y: &mut 
 type Indices = lent[[]u32, board.gpu, .read];
 type Numbers = lent[[]f32, board.gpu, .read];
 
-pub fn product(queue: &mut accelerator.queue[board.gpu], starts: &Indices, columns: &Indices, values: &Numbers,
-        x: &Numbers, y: &mut lent[[]f32, board.gpu, .read_write]) else Failed
+pub fn product(
+    queue: &mut accelerator.queue[board.gpu],
+    starts: &Indices,
+    columns: &Indices,
+    values: &Numbers,
+    x: &Numbers,
+    y: &mut lent[[]f32, board.gpu, .read_write]
+) else Failed
     requires starts.len == y.len + 1 && columns.len == values.len
     requires forall r in 0 ..< starts.len: starts[r] as usize <= values.len
     requires forall k in 0 ..< columns.len: columns[k] as usize < x.len
     uses device board.gpu, wait event, machine
 {
     let limit = time.within(time.seconds(1));
-    multiply.run(queue, starts: starts, columns: columns, values: values, x: x, y: y, until: limit)?;
+    multiply.run(queue, starts, columns, values, x, y, until: limit)?;
 }
 
 /// The same product `rounds` times, with the columns brought into memory of the device once. They are still below x.len
 /// there because the copy equals its source, on a board behind a driver by a line of its contract (24.2).
-pub fn repeat(queue: &mut accelerator.queue[board.gpu], starts: &Indices, columns: &Indices, values: &Numbers,
-        x: &Numbers, y: &mut lent[[]f32, board.gpu, .read_write], rounds: u32) else Failed
+pub fn repeat(
+    queue: &mut accelerator.queue[board.gpu],
+    starts: &Indices,
+    columns: &Indices,
+    values: &Numbers,
+    x: &Numbers,
+    y: &mut lent[[]f32, board.gpu, .read_write],
+    rounds: u32
+) else Failed
     requires starts.len == y.len + 1 && columns.len == values.len && columns.serves(queue.device)
     requires forall r in 0 ..< starts.len: starts[r] as usize <= values.len
     requires forall k in 0 ..< columns.len: columns[k] as usize < x.len
-    uses device board.gpu, wait event, machine, allocate needs .copies_exactly(board.gpu)
+    uses device board.gpu, wait event, machine, allocate
+    needs .copies_exactly(board.gpu)
 {
     let limit = time.within(time.seconds(1));
     let near = queue.allocate_slice::[u32](columns.len)?;
     let done = accelerator.copy.run(queue, source: columns, target: near, until: limit)?;
     defer done.target.free();
     for round in 0 ..< rounds {
-        multiply.run(queue, starts: starts, columns: &done.target, values: values, x: x, y: y, until: limit)?;
+        multiply.run(queue, starts, columns: &done.target, values, x, y, until: limit)?;
     }
 }

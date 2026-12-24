@@ -7,12 +7,12 @@ declare board: platform[ComputeBoard];
 fn keep_large(samples: &[]u32, kept: &mut appender[u32]) on grid(samples.len) {
     let x = samples[lane.index];
     if x < 1000 { return; }
-    let place = kept.reserve(1) else { return; }
+    let place = kept.reserve(1) else return;
     place[0] = x;
 }
 
-fn collect(kept: lent[appender[u32], board.gpu, .read_write]) -> (items: own[[]u32, pages], count: usize)
-    else Quarantined
-{
+fn collect(
+    kept: lent[appender[u32], board.gpu, .read_write]
+) -> (items: own[[]u32, pages], count: usize) else Quarantined {
     return kept.take_back()?.finish();
 }

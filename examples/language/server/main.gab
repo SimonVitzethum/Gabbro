@@ -7,7 +7,7 @@
 use std.list.List, std.map.Map, std.short.Short, std.sockets;
 use std.sockets.Address, std.sockets.Connection, std.sockets.Listener, std.text;
 
-declare app: domain(memory: 1 << 26);
+declare app: domain(memory: 512 << 20);
 
 const PORT: u16 = 7000;
 const LINE: usize = 512;
@@ -20,7 +20,7 @@ type Store = locked[Map[Name, Value]];
 static stopping: atomic[bool] = atomic.new(false);
 
 fn main() on start(endless: true) {
-    let entries = Map.create::[Name, Value](1024, random.public()) else { return; }
+    let entries = Map.create::[Name, Value](1024, random.public()) else return;
     let store: Store = locked.new(entries);
     with jobs = parallel.scope() {
         for _ in 0 ..< cpu.available() {
@@ -31,9 +31,9 @@ fn main() on start(endless: true) {
 }
 
 fn serve(store: &Store) on worker(endless: true) {
-    let mut listener = Listener.open(Address(host: sockets.EVERY, port: PORT)) else { return; }
+    let mut listener = Listener.open(Address(host: sockets.EVERY, port: PORT)) else return;
     while !stopping.load(.relaxed) {
-        let mut connection = listener.accept(until: time.within(time.seconds(1))) else { continue; }
+        let mut connection = listener.accept(until: time.within(time.seconds(1))) else continue;
         talk(&mut connection, store) else { }
         connection.close();
     }
@@ -57,18 +57,18 @@ fn talk(connection: &mut Connection, store: &Store) else Failed {
 fn answer(request: &[]u8, store: &Store, reply: &mut List[u8]) else OutOfMemory {
     let (first: verb, rest) = text.field(request, separator: ' ');
     let (first: name, rest: value) = text.field(rest, separator: ' ');
-    let key = Short.of::[32](name) else { return reply.append("name too long\n")?; }
+    let key = Short.of::[32](name) else return reply.append("name too long\n")?;
     match verb {
         "get" => {
             with entries = store.lock() {
-                let found = entries.get(&key) else { return reply.append("nothing\n")?; }
+                let found = entries.get(&key) else return reply.append("nothing\n")?;
                 text.append(reply, "{found.text()}\n")?;
             }
         }
         "set" => {
-            let kept = Short.of::[256](value) else { return reply.append("value too long\n")?; }
+            let kept = Short.of::[256](value) else return reply.append("value too long\n")?;
             with entries = store.lock() {
-                entries.put(key, kept) else { return reply.append("full\n")?; }
+                entries.put(key, kept) else return reply.append("full\n")?;
                 text.append(reply, "{entries.len} names\n")?;
             }
         }

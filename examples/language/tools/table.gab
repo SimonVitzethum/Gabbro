@@ -11,7 +11,9 @@ pub fn Table.create(rows: usize, columns: usize) -> Table else OutOfMemory
     return Table(rows, columns, cells: memory.allocate_slice::[u32](rows * columns)?);
 }
 
-pub fn Table.at(self: &Table, row: usize, column: usize) -> u32 requires row < self.rows && column < self.columns {
+pub fn Table.at(self: &Table, row: usize, column: usize) -> u32
+    requires row < self.rows && column < self.columns
+{
     return self.cells[row * self.columns + column];
 }
 
@@ -24,9 +26,13 @@ pub fn Table.row(self: &Table, row: usize) -> &[]u32 from self requires row < se
 pub fn contains(all: &[]u32, some: &[]u32) -> bool
     ensures result ==> forall i in 0 ..< some.len: exists j in 0 ..< all.len: all[j] == some[i]
 {
-    for i in 0 ..< some.len invariant forall k in 0 ..< i: exists j in 0 ..< all.len: all[j] == some[k] {
+    for i in 0 ..< some.len
+        invariant forall k in 0 ..< i: exists j in 0 ..< all.len: all[j] == some[k]
+    {
         let mut found = false;
-        for j in 0 ..< all.len invariant found ==> exists k in 0 ..< all.len: all[k] == some[i] {
+        for j in 0 ..< all.len
+            invariant found ==> exists k in 0 ..< all.len: all[k] == some[i]
+        {
             found = found || all[j] == some[i];
         }
         if !found { return false; }

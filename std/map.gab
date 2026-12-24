@@ -1,7 +1,8 @@
-// A map from keys to values, which may be linear. After the two loops of free_place every place is taken; then the
-// invariant of Map makes used equal to the length, which requires excludes, so assert false holds: the place is not
-// reached, and nothing is compiled for it. A quarter of the places stays empty, so a search ends after a few steps
-// unless many keys fall together. A key may be a borrow, `Map[&[]u8, u64]`: such a map lives as long as the texts.
+// A map from keys to values, which may be linear. After the two loops of seek and of free_place every place is
+// taken; then the invariant of Map makes used equal to the length, which requires excludes, so assert false holds:
+// the place is not reached, and nothing is compiled for it. A quarter of the places stays empty, so a search ends
+// after a few steps unless many keys fall together. Each operation computes one hash and walks once. A key may be a
+// borrow, `Map[&[]u8, u64]`: such a map lives as long as the texts.
 
 use std.text;
 
@@ -74,38 +75,36 @@ pub fn Map.get_mut(self: &mut Self, key: &K) -> &mut V from self else Missing {
 
 /// Puts `value` in and returns the one that was there for the same key.
 pub fn Map.put(self: &mut Self, key: K, value: V) -> optional[V] else Rejected[V] uses allocate {
-    let i = self.find(&key) else {
-        if self.used >= self.places.len / 4 * 3 {
-            self.grow() else { return else Rejected(value); }
-        }
-        let _ = self.place(Item(key, value));
-        return .none;
-    }
-    let .some(item) = &mut self.places[i] else { assert false; }
-    return .some(item.value.replace(value));
+    self.make_room() else fail Rejected(value);
+    let i = self.seek(&key);
+    if let .some(item) = &mut self.places[i] { return .some(item.value.replace(value)); }
+    self.places[i] = .some(Item(key, value));
+    self.used += 1;
+    return .none;
 }
 
-/// The place of the value for `key`, where `value` goes in first if there is none.
-pub fn Map.or_insert[V: copied](self: &mut Self, key: K, value: V) -> &mut V from self else OutOfMemory
+/// The value for `key`; if there is none, `value` goes in first.
+pub fn Map.get_or_put[V: copied](self: &mut Self, key: K, value: V) -> &mut V from self else OutOfMemory
     uses allocate
 {
-    let i = self.find_or_place(key, value)?;
+    self.make_room()?;
+    let i = self.seek(&key);
+    if !self.places[i].is_some() {
+        self.places[i] = .some(Item(key, value));
+        self.used += 1;
+    }
     let .some(item) = &mut self.places[i] else { assert false; }
     return &mut item.value;
 }
 
-fn Map.find_or_place[V: copied](self: &mut Self, key: K, value: V) -> usize else OutOfMemory
-    ensures result < self.places.len && self.places[result].is_some()
-{
-    return self.find(&key) else {
-        if self.used >= self.places.len / 4 * 3 { self.grow()?; }
-        return self.place(Item(key, value));
-    }
+/// Room for one more, with a quarter of the places empty.
+fn Map.make_room(self: &mut Self) else OutOfMemory ensures self.used < self.places.len {
+    if self.used >= self.places.len / 4 * 3 { self.grow()?; }
 }
 
 pub fn Map.remove(self: &mut Self, key: &K) -> V else Missing {
     let hole = self.find(key)?;
-    let .some(removed) = self.places[hole].take() else { return else Missing(); }
+    let .some(removed) = self.places[hole].take() else fail Missing();
     self.used -= 1;
     // What stands behind the hole may belong into it: each value up to the next empty place is put in anew.
     let mut i = hole;
@@ -113,7 +112,7 @@ pub fn Map.remove(self: &mut Self, key: &K) -> V else Missing {
         invariant i < self.places.len && self.used < self.places.len
     {
         i = self.after(i);
-        let .some(item) = self.places[i].take() else { break; }
+        let .some(item) = self.places[i].take() else break;
         self.used -= 1;
         let _ = self.place(item);
     }
@@ -132,11 +131,11 @@ implement[K: Key, V: type] Walk[Item[K, V]] for Entries[K, V] {
 
     fn next(self: &mut Self) -> &Item[K, V] from self.rest else Empty {
         for i in 0 ..< self.rest.len {
-            let .some(item) = &self.rest[i] else { continue; }
+            let .some(item) = &self.rest[i] else continue;
             self.rest = &self.rest[i + 1 ..];
             return item;
         }
-        return else Empty();
+        fail Empty();
     }
 }
 
@@ -163,16 +162,31 @@ fn Map.home(self: &Self, key: &K) -> usize
 fn Map.find(self: &Self, key: &K) -> usize else Missing
     ensures result < self.places.len && self.places[result].is_some()
 {
-    if self.places.len == 0 { return else Missing(); }
-    let mut i = self.home(key);
-    for _ in 0 ..< self.places.len
-        invariant i < self.places.len
+    if self.used == self.places.len { fail Missing(); }
+    let i = self.seek(key);
+    if !self.places[i].is_some() { fail Missing(); }
+    return i;
+}
+
+/// The place of `key`, or the empty one where it belongs.
+fn Map.seek(self: &Self, key: &K) -> usize
+    requires self.used < self.places.len
+    ensures result < self.places.len
+{
+    let first = self.home(key);
+    for i in first ..< self.places.len
+        invariant forall k in first ..< i: self.places[k].is_some()
     {
-        let .some(item) = &self.places[i] else { return else Missing(); }
+        let .some(item) = &self.places[i] else return i;
         if item.key.equals(key) { return i; }
-        i = self.after(i);
     }
-    return else Missing();
+    for i in 0 ..< first
+        invariant forall k in 0 ..< i: self.places[k].is_some()
+    {
+        let .some(item) = &self.places[i] else return i;
+        if item.key.equals(key) { return i; }
+    }
+    assert false;
 }
 
 fn Map.place(self: &mut Self, item: Item[K, V]) -> usize
@@ -204,10 +218,8 @@ fn Map.free_place(self: &Self, key: &K) -> usize
     assert false;
 }
 
-fn Map.grow(self: &mut Self) else OutOfMemory
-    ensures self.used < self.places.len
-{
-    if self.places.len > 1 << 40 { return else OutOfMemory(); }
+fn Map.grow(self: &mut Self) else OutOfMemory ensures self.used < self.places.len {
+    if self.places.len > 1 << 40 { fail OutOfMemory(); }
     let mut larger = Map.create::[K, V](self.places.len * 2 + 8, self.seed)?;
     for i in 0 ..< self.places.len
         invariant larger.used <= i && larger.places.len > self.places.len

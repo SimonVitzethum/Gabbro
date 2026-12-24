@@ -12,7 +12,10 @@ implement[S: Walk, F: Test[S.T]] Walk[S.T] for Kept[S, F] {
     fn left(self: &Self) -> usize { return self.source.left(); }
 
     fn next(self: &mut Self) -> &S.T from self else Empty {
-        loop invariant self.source.left() <= old(self.source.left()) decreases self.source.left() {
+        loop
+            invariant self.source.left() <= old(self.source.left())
+            decreases self.source.left()
+        {
             let x = self.source.next()?;
             if self.test(x) { return x; }
         }
@@ -24,7 +27,9 @@ pub type Turn[A: type, B: type] = fn(x: &A) -> B;
 /// What `turn` makes of each element of `source`.
 pub record Turned[S: Walk, F: Turn[S.T, B], B: type] { source: S; turn: F; }
 
-pub fn turned[S: Walk, F: Turn[S.T, B], B: type](source: S, turn: F) -> Turned[S, F, B] { return Turned(source, turn); }
+pub fn turned[S: Walk, F: Turn[S.T, B], B: type](source: S, turn: F) -> Turned[S, F, B] {
+    return Turned(source, turn);
+}
 
 implement[S: Walk, F: Turn[S.T, B], B: type] Sequence[B] for Turned[S, F, B] {
     fn left(self: &Self) -> usize { return self.source.left(); }

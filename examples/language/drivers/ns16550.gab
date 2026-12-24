@@ -32,7 +32,7 @@ implement[W: register_word, STEP: usize in 1 ..= 64] Console for Ns16550[W, STEP
         for byte in bytes {
             while !self.uart.status.can_send.read() bounded 100_000 {
                 cpu.relax();
-            } else { return; }
+            } else return;
             self.uart.data.write(*byte as W);
         }
     }

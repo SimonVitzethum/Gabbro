@@ -44,13 +44,15 @@ pub record Packet {
 
 pub interface Consumer { fn receive(self: &mut Self, packet: Packet) uses of Self; }
 
-pub fn Receiver.wait(self: &mut Receiver, until: deadline) else Timeout uses ask arrived, wait event {
+pub fn Receiver.wait(self: &mut Receiver, until: deadline) else Timeout
+    uses ask arrived, wait event
+{
     let pending = arrived.ask();
     if self.ring[self.next].state.load(.acquire) == FILLED {
         pending.abandon();
         return;
     }
-    pending.wait(until: until)?;
+    pending.wait(until)?;
 }
 
 pub fn Receiver.receive_all[C: Consumer](self: &mut Receiver, consumer: &mut C) -> usize
@@ -63,7 +65,7 @@ pub fn Receiver.receive_all[C: Consumer](self: &mut Receiver, consumer: &mut C) 
         invariant filled.count == count
     {
         let n = self.next;
-        let fresh = pages.allocate_unwritten(1) else { break; }
+        let fresh = pages.allocate_unwritten(1) else break;
         let loan = lend fresh to board.nic for .write else {
             fresh.free();
             break;
@@ -75,14 +77,13 @@ pub fn Receiver.receive_all[C: Consumer](self: &mut Receiver, consumer: &mut C) 
         self.next = (n + 1) % SLOTS;
         count += 1;
     }
-    let mut i: usize = 0;
-    for item in filled.finish() {
-        if let .some(data) = item {
-            if i < count && lengths[i] <= data.len {
-                consumer.receive(Packet(data, length: lengths[i]));
-            } else { data.free(); }
+    for i, buffer in filled.finish() {
+        let .some(data) = buffer else continue;
+        if i >= SLOTS || lengths[i] > data.len {
+            data.free();
+            continue;
         }
-        i +|= 1;
+        consumer.receive(Packet(data, length: lengths[i]));
     }
     board.nic.tail.start(self.next as u32);
     return count;

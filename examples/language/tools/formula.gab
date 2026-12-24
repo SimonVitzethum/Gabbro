@@ -4,7 +4,7 @@
 
 use std.files, std.list.List, gabbro.memory.arena, gabbro.memory.item, std.text;
 
-declare app: domain(memory: 1 << 20);
+declare app: domain(memory: 8 << 20);
 
 const LARGEST: usize = 100;
 
@@ -16,7 +16,7 @@ pub union Formula {
 }
 
 fn main(handoff: host.Handoff) on start {
-    let source = handoff.argument(1) else { return files.print_error("usage: formula 'TEXT'\n"); }
+    let source = handoff.argument(1) else return files.print_error("usage: formula 'TEXT'\n");
     show(source) else { files.print_error("this is no formula, or its value is too large\n"); }
 }
 
@@ -24,7 +24,7 @@ fn show(source: &[]u8) else Failed {
     let mut tree = memory.allocate_arena::[Formula](LARGEST)?;
     defer tree.free();
     let root = read(source, &mut tree)?;
-    if tree.index(root) >= LARGEST { return else Failed(); }
+    if tree.index(root) >= LARGEST { fail Failed(); }
     let value = value_of(&tree, root)?;
     let mut line = List.create::[u8](1024)?;
     defer line.free();
@@ -47,7 +47,7 @@ fn read(source: &[]u8, tree: &mut arena[Formula]) -> item[Formula] else Failed {
         }
     }
     let root = waiting.pop()?;
-    if waiting.len > 0 { return else Failed(); }
+    if waiting.len > 0 { fail Failed(); }
     return root;
 }
 
@@ -55,7 +55,7 @@ fn read(source: &[]u8, tree: &mut arena[Formula]) -> item[Formula] else Failed {
 fn join(operation: Operation, waiting: &mut List[item[Formula]], tree: &mut arena[Formula]) else Failed {
     let right = waiting.pop()?;
     let left = waiting.pop()?;
-    waiting.push(tree.add(.pair(operation: operation, left: left, right: right))?)?;
+    waiting.push(tree.add(.pair(operation, left, right))?)?;
 }
 
 pub fn value_of(tree: &arena[Formula], at: item[Formula]) -> u64 else Failed
@@ -65,7 +65,7 @@ pub fn value_of(tree: &arena[Formula], at: item[Formula]) -> u64 else Failed
     match tree.get(at)? {
         .number(value) => return *value;
         .pair(operation, left, right) => {
-            if tree.index(*left) >= tree.index(at) || tree.index(*right) >= tree.index(at) { return else Failed(); }
+            if tree.index(*left) >= tree.index(at) || tree.index(*right) >= tree.index(at) { fail Failed(); }
             let a = value_of(tree, *left)?;
             let b = value_of(tree, *right)?;
             return match operation {
@@ -83,7 +83,7 @@ fn write(tree: &arena[Formula], at: item[Formula], line: &mut List[u8]) else Fai
     match tree.get(at)? {
         .number(value) => { text.append(line, "{*value}")?; }
         .pair(operation, left, right) => {
-            if tree.index(*left) >= tree.index(at) || tree.index(*right) >= tree.index(at) { return else Failed(); }
+            if tree.index(*left) >= tree.index(at) || tree.index(*right) >= tree.index(at) { fail Failed(); }
             line.append("(")?;
             write(tree, *left, line)?;
             line.append(sign_of(*operation))?;
@@ -94,7 +94,10 @@ fn write(tree: &arena[Formula], at: item[Formula], line: &mut List[u8]) else Fai
 }
 
 fn sign_of(operation: Operation) -> &[]u8 from formula {
-    return match operation { .plus => " + "; .times => " * "; }
+    return match operation {
+        .plus => " + ";
+        .times => " * ";
+    }
 }
 
 fn computes() -> bool else Failed on test {

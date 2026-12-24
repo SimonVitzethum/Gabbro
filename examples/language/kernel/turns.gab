@@ -11,7 +11,7 @@ static ready: per_cpu[FairQueue[2]] = per_cpu.new(FairQueue.empty());
 fn first(handoff: boot.Handoff, q: &mut cpu.quiet) -> never on arrival(.kernel, stack: 16384) {
     pages.begin(handoff.memory);
     let stack = pages.allocate(4) else { cpu.stop(); }
-    let ping = speak.prepare('i', stack: stack) else { cpu.stop(); }
+    let ping = speak.prepare('i', stack) else { cpu.stop(); }
     let more = pages.allocate(4) else { cpu.stop(); }
     let pong = speak.prepare('o', stack: more) else { cpu.stop(); }
     keep(ping, q);

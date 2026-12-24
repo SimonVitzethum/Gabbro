@@ -7,6 +7,10 @@ use compute.histogram.ComputeBoard;
 
 declare board: platform[ComputeBoard];
 
+/// A matrix that is lent to the accelerator: `Given` to read, `Made` also to write.
+type Given = lent[view[f16, 2], board.gpu, .read];
+type Made = lent[view[f16, 2], board.gpu, .read_write];
+
 /// The shape for sums of f32 over products of f16.
 fn high() -> usize { return matrix.rows::[f32, f16, f16](); }
 fn wide() -> usize { return matrix.columns::[f32, f16, f16](); }
@@ -36,13 +40,12 @@ fn multiply(a: &view[f16, 2], b: &view[f16, 2], c: &mut view[f16, 2])
     matrix.store(&mut c[top ..< bottom, left ..< right], &float.round_to::[f16](total, .nearest));
 }
 
-pub fn product(queue: &mut accelerator.queue[board.gpu], a: &lent[view[f16, 2], board.gpu, .read],
-        b: &lent[view[f16, 2], board.gpu, .read]) -> lent[view[f16, 2], board.gpu, .read_write] else Failed
+pub fn product(queue: &mut accelerator.queue[board.gpu], a: &Given, b: &Given) -> Made else Failed
     requires a.extents[1] == b.extents[0]
     uses device board.gpu, allocate, wait event, machine
 {
     let c = queue.allocate_view::[f16, 2]([a.extents[0], b.extents[1]])?;
     defer else c.free();
-    let done = multiply.run(queue, a: a, b: b, c: c, until: time.within(time.seconds(1)))?;
+    let done = multiply.run(queue, a, b, c, until: time.within(time.seconds(1)))?;
     return done.c;
 }

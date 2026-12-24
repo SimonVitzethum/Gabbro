@@ -38,19 +38,21 @@ layout Ends { first: u32 at 0; second: u32 at 4; }
 pub fn pair() -> (here: Local, there: Local) else LocalError uses allocate, ask host.system {
     let mut page = pages.allocate(1)?;
     defer page.free();
-    calls.pair(FAMILY, KIND, 0, &mut page) else e { return else .other(e); }
+    calls.pair(FAMILY, KIND, 0, &mut page) else e { fail .other(e); }
     let ends = page.as_layout::[Ends]();
     let there = files.given(ends.second);
     let here = Local.of(files.given(ends.first)) else e {
         there.close();
-        return else e;
+        fail e;
     }
     defer else here.close();
-    return here: here, there: Local.of(there)?;
+    return here, there: Local.of(there)?;
 }
 
 /// An end that the program was given, `Handle.handed` or one that arrived.
-@ends pub fn Local.of(socket: files.Handle) -> Local else LocalError uses allocate, ask host.system {
+@ends pub fn Local.of(socket: files.Handle) -> Local else LocalError
+    uses allocate, ask host.system
+{
     defer else socket.close();
     let data = pages.allocate(16)?;
     defer else data.free();
@@ -78,18 +80,22 @@ pub fn Local.send(self: &mut Local, bytes: &[]u8, handed: &[]&files.Handle, unti
         }
         let used: usize = if handed.len == 0 { 0 } else { size }
         calls.hand_over(self.socket.number, &[bytes], 1, &self.list, used) else e {
-            if e.cause != calls.AGAIN { return else error_of(e); }
+            if e.cause != calls.AGAIN { fail error_of(e); }
             ready.wait(self.socket.number, ready.WRITABLE, &mut self.list, until)?;
             continue;
         }
         return;
-    } else { return else .timeout(Timeout()); }
+    } else fail .timeout(Timeout());
 }
 
 /// The next message: its bytes behind `target`, its files behind `handed`, where they belong to the caller. `.closed`
 /// when the other end is gone.
-pub fn Local.receive(self: &mut Local, target: &mut List[u8], handed: &mut List[files.Handle], until: deadline)
-    else LocalError
+pub fn Local.receive(
+    self: &mut Local,
+    target: &mut List[u8],
+    handed: &mut List[files.Handle],
+    until: deadline
+) else LocalError
     uses allocate, wait event, ask host.system, of ready
 {
     handed.reserve(MOST_FILES)?;
@@ -97,7 +103,7 @@ pub fn Local.receive(self: &mut Local, target: &mut List[u8], handed: &mut List[
     loop bounded until {
         self.list.write(0, bytes_of(&Head(size: 0, level: 0, kind: 0)));
         let count = calls.take_over(self.socket.number, &mut self.data, MOST_BYTES, &mut self.list, 1032) else e {
-            if e.cause != calls.AGAIN { return else error_of(e); }
+            if e.cause != calls.AGAIN { fail error_of(e); }
             ready.wait(self.socket.number, ready.READABLE, &mut self.list, until)?;
             continue;
         }
@@ -107,10 +113,10 @@ pub fn Local.receive(self: &mut Local, target: &mut List[u8], handed: &mut List[
             let number = self.list.as_slice::[u32]()[4 + i];
             handed.push(files.given(number)) else r { r.value.close(); }
         }
-        if count == 0 { return else .closed; }
+        if count == 0 { fail .closed; }
         target.append(&self.data.bytes()[0 ..< count.min(MOST_BYTES)])?;
         return;
-    } else { return else .timeout(Timeout()); }
+    } else fail .timeout(Timeout());
 }
 
 fn error_of(e: host.Refused) -> LocalError {
@@ -121,8 +127,11 @@ fn error_of(e: host.Refused) -> LocalError {
 }
 
 /// The end of a name in the file system: `family`, the name, a zero.
-fn put_name(page: &mut pages, name: &[]u8) -> usize else LocalError requires page.len >= 4096 ensures result <= 110 {
-    if name.len > 107 { return else .not_reached(host.Refused(cause: 0)); }
+fn put_name(page: &mut pages, name: &[]u8) -> usize else LocalError
+    requires page.len >= 4096
+    ensures result <= 110
+{
+    if name.len > 107 { fail .not_reached(host.Refused(cause: 0)); }
     let family: u16 = 1;
     page.as_slice_mut::[u8]()[0 ..< 110].fill(0);
     page.write(0, bytes_of(&family));
@@ -131,11 +140,11 @@ fn put_name(page: &mut pages, name: &[]u8) -> usize else LocalError requires pag
 }
 
 pub fn Local.open(name: &[]u8) -> Local else LocalError uses allocate, wait event, ask host.system {
-    let number = calls.socket(FAMILY, KIND, 0) else e { return else .other(e); }
+    let number = calls.socket(FAMILY, KIND, 0) else e { fail .other(e); }
     let mut made = Local.of(files.given(number))?;
     defer else made.close();
     let size = put_name(&mut made.list, name)?;
-    calls.connect(number, &made.list, size) else e { return else .not_reached(e); }
+    calls.connect(number, &made.list, size) else e { fail .not_reached(e); }
     return made;
 }
 
@@ -143,12 +152,12 @@ pub fn Local.open(name: &[]u8) -> Local else LocalError uses allocate, wait even
 pub fn Door.open(name: &[]u8) -> Door else LocalError uses allocate, ask host.system {
     let mut page = pages.allocate(1)?;
     defer else page.free();
-    let number = calls.socket(FAMILY, KIND, 0) else e { return else .other(e); }
+    let number = calls.socket(FAMILY, KIND, 0) else e { fail .other(e); }
     let socket = files.given(number);
     defer else socket.close();
     let size = put_name(&mut page, name)?;
-    calls.bind(number, &page, size) else e { return else .not_reached(e); }
-    calls.listen(number, 128) else e { return else .other(e); }
+    calls.bind(number, &page, size) else e { fail .not_reached(e); }
+    calls.listen(number, 128) else e { fail .other(e); }
     return Door(socket, page);
 }
 
@@ -157,12 +166,12 @@ pub fn Door.accept(self: &mut Door, until: deadline) -> Local else LocalError
 {
     loop bounded until {
         let number = calls.accept(self.socket.number, &mut self.page, 0x8_0800) else e {
-            if e.cause != calls.AGAIN { return else error_of(e); }
+            if e.cause != calls.AGAIN { fail error_of(e); }
             ready.wait(self.socket.number, ready.READABLE, &mut self.page, until)?;
             continue;
         }
         return Local.of(files.given(number))?;
-    } else { return else .timeout(Timeout()); }
+    } else fail .timeout(Timeout());
 }
 
 @ends pub fn Door.close(self: Door) uses ask host.system {
