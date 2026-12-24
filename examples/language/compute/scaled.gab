@@ -1,6 +1,6 @@
 // Kernels, a batch and work that waits for work, on one accelerator.
 
-use compute.histogram.ComputeBoard, std.accelerator, std.time;
+use compute.histogram.ComputeBoard;
 
 declare board: platform[ComputeBoard];
 

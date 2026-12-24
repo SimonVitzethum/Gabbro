@@ -1,8 +1,7 @@
 // Asks twice and takes the answer that comes first. The questions name a party; that they reach it over the network
 // says the program, in the last two declarations.
 
-use net.datagrams.Datagrams, std.carrier, std.files, std.locks, std.sockets, std.sockets.Address,
-    std.tasks, std.text, std.time;
+use net.datagrams.Datagrams, std.files, std.sockets, std.sockets.Address, std.text;
 
 layout Query { key: u64 at 0; }
 layout Reply { value: u64 at 0; }

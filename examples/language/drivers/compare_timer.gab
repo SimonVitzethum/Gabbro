@@ -1,7 +1,5 @@
 // A timer with one compare register of a common clock for each processor.
 
-use std.cpu, std.drivers, std.timer;
-
 pub layout Timer {
     compare: [cpu.most]register[u64, .write] at 0;
     now: register[u64, .read] at 0x1000;

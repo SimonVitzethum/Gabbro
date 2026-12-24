@@ -1,8 +1,6 @@
 // The library of one hosted system: its calls. What the system does with each argument stands in the platform
 // description; here are the types the program sees. Another system has modules of the same kind.
 
-use std.host, std.pages;
-
 type NameCall = fn(folder: i32, name: &pages, flags: u32, mode: u32) -> u32 else host.Refused;
 type RemoveCall = fn(folder: i32, name: &pages, flags: u32) -> u32 else host.Refused;
 type MakeCall = fn(folder: i32, name: &pages, mode: u32) -> u32 else host.Refused;

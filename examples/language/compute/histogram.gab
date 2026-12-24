@@ -1,8 +1,6 @@
 // One compute kernel for every family of accelerators. The order of additions does not matter for integers, so all
 // families give the same result.
 
-use std.accelerator, std.time;
-
 pub interface ComputeBoard { declare gpu: accelerator; }
 
 declare board: platform[ComputeBoard];

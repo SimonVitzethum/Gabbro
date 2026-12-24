@@ -1,10 +1,10 @@
 // The four values of a kernel at work: quiet, a loan, a thread and the thread that an interrupt stopped.
 
-use std.cpu, std.pages, std.power, std.space, std.thread, std.time, std.timer;
+use std.schedulers.FairQueue;
 
 declare threads: driver[thread.Scheduler](ready);
 
-static ready: per_cpu[thread.fair_queue[64]] = per_cpu.new(thread.fair_queue.empty());
+static ready: per_cpu[FairQueue[64]] = per_cpu.new(FairQueue.empty());
 static ticks: per_cpu[cpu.tally] = per_cpu.counter();
 
 /// Quiet: data of this processor is reached through the proof that nothing comes between.

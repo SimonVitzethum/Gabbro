@@ -4,8 +4,6 @@
 // slots[t % N] when t -% h is not N. The place is empty, so the assignment loses nothing. By rule 2 the store gives it
 // away. Two contexts that call push on one ring are refused [handover-conflict].
 
-use std.target;
-
 pub record Ring[T: type, N: usize] {
     slots: [N]T;
     @align(target.cache_line)

@@ -10,8 +10,7 @@
 // machine for keys both are closed, and there the line says nothing more; needs .closed(.clock_frequency); would insist
 // on it.
 
-use net.handshake, net.handshake.Handshake, std.crypto, std.files, std.sockets, std.sockets.Address,
-    std.sockets.Connection, std.time;
+use net.handshake, net.handshake.Handshake, std.files, std.sockets, std.sockets.Address, std.sockets.Connection;
 
 declare rules: policy(open_channel: .instruction_time);
 declare vault: domain(level: .secret, memory: 1 << 22);

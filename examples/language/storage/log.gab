@@ -6,8 +6,6 @@
 // makes the hash of a rewritten block differ from the old one even if its data are the same, so nothing behind it
 // continues the chain.
 
-use std.crypto, std.random;
-
 pub const DATA: usize = 4016;
 
 /// A disk or a file. `flush` returns when everything written before it is kept.

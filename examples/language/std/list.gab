@@ -2,8 +2,6 @@
 // nor while the memory is exchanged for a larger one. move_from empties the old memory, therefore free is accepted for
 // every T. A list that is given up needs free, which exists for plain values, or has been emptied with pop before.
 
-use std.memory;
-
 pub record List[T: type] {
     values: own[unwritten[T]];
     used: usize;

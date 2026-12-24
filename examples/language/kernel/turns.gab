@@ -1,12 +1,12 @@
 // Two threads that take turns. The one that gives up the processor is queued; the next one in the queue continues.
 
-use kernel.board.Board, std.boot, std.cpu, std.pages, std.thread;
+use kernel.board.Board, std.schedulers.FairQueue;
 
 declare board: platform[Board];
 declare turns: executable(format: .platform, entry: first);
 declare threads: driver[thread.Scheduler](ready);
 
-static ready: per_cpu[thread.fair_queue[2]] = per_cpu.new(thread.fair_queue.empty());
+static ready: per_cpu[FairQueue[2]] = per_cpu.new(FairQueue.empty());
 
 fn first(handoff: boot.Handoff, q: &mut cpu.quiet) -> never on arrival(.kernel, stack: 16384) {
     pages.begin(handoff.memory);

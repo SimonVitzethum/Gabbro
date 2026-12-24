@@ -1,7 +1,7 @@
 // The driver of a common serial controller. W is the type of its registers, and one begins STEP times
 // the size of W behind the other; so for every board they are aligned and do not overlap.
 
-use kernel.board.Console, std.cpu, std.drivers;
+use kernel.board.Console;
 
 pub layout Registers[W: register_word, STEP: usize in 1 ..= 64] {
     data: register[W, .write] at 0;

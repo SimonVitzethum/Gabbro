@@ -1,6 +1,6 @@
 // The timer: a handler that prints a dot every second, while the processor idles.
 
-use kernel.board.Board, std.boot, std.cpu, std.time, std.timer;
+use kernel.board.Board;
 
 declare board: platform[Board];
 declare ticks: executable(format: .platform, entry: first);

@@ -1,7 +1,5 @@
 // One side of a protocol; the state of the conversation is a type.
 
-use std.time;
-
 layout Challenge { value: u64 at 0; }
 layout Proof { tag: [2]u64 at 0; }
 layout Refusal { reason: u32 at 0; }

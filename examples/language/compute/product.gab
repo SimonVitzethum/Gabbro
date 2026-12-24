@@ -3,7 +3,7 @@
 // lane.y, so their parts of c are disjoint in one dimension. Where the unit belongs to a subgroup or a core, the
 // compiler runs the tile on all its lanes. A program with the policy deterministic writes multiply_add.
 
-use compute.histogram.ComputeBoard, std.accelerator, std.float, std.matrix, std.time;
+use compute.histogram.ComputeBoard;
 
 declare board: platform[ComputeBoard];
 

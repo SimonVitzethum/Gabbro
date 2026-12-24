@@ -1,7 +1,5 @@
 // Draws triangles with a picture.
 
-use std.graphics, std.simd, std.texture;
-
 layout Vertex {
     place: [4]f32 at 0;
     uv: [2]f32 at 16;

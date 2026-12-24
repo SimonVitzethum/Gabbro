@@ -1,8 +1,6 @@
 // A device that reads sectors of a card into memory: the bus finds it at run time, and it announces an answer by a
 // message. The whole driver, for one card.
 
-use std.boot, std.bus, std.interrupts, std.shared, std.time;
-
 const VENDOR: u16 = 0x1234;
 const PRODUCT: u16 = 0x0042;
 
