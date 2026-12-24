@@ -68,6 +68,7 @@ pub fn List.append[T: copied](self: &mut Self, source: &[]T) else OutOfMemory
 
 pub fn List.pop(self: &mut Self) -> T else Empty
     ensures self.len == old(self.len) - 1
+    ensures else self.len == 0
     costs 400
 {
     if self.used == 0 { return else Empty(); }

@@ -370,6 +370,7 @@ The programs to begin with stand in the paths of sections 2, 16 and 19; these ar
 | A tree in an arena, a test | [tools/formula](../examples/language/tools/formula.gab), [tools/json](../examples/language/tools/json.gab) | `item`, the measure of a recursion |
 | Parsers made of parsers; a matrix over its cells | [tools/parsers](../examples/language/tools/parsers.gab), [tools/matrix](../examples/language/tools/matrix.gab) | functions kept as values, `A.V`, functions that an interface writes itself |
 | A table whose extents the run decides | [tools/table](../examples/language/tools/table.gab) | a product of two unknown numbers in an invariant, `forall` around `exists` |
+| Programs that run side by side, and how each ended | [tools/together](../examples/language/tools/together.gab), [std/linux/programs](../std/linux/programs.gab) | other programs, arguments that stay apart, an owner that must be waited for |
 | Asking others | [net/nearest](../examples/language/net/nearest.gab), [net/datagrams](../examples/language/net/datagrams.gab), [net/login](../examples/language/net/login.gab), [sync/routes](../examples/language/sync/routes.gab) | two tasks of which the first counts, the way to a party, a protocol, a list read without waiting |
 | A device found at run time; a guest with a disk | [drivers/card](../examples/language/drivers/card.gab), [guest/disk](../examples/language/guest/disk.gab) | a bus, a message as interrupt, loans whose type names a local (17.4); `guest.run`, one answer for each access |
 | Counting, matrix products on every family | [compute/histogram](../examples/language/compute/histogram.gab), [platform/workstation](../examples/language/platform/workstation.gab), [compute/product](../examples/language/compute/product.gab), [compute/sparse](../examples/language/compute/sparse.gab) | shared atomics, dispatch, tiles, a matrix unit; indices from data without a test in the kernel |
@@ -3106,10 +3107,11 @@ none of them; the description names them in `library: library_calls(...)`:
 | `date` | `time.date` |
 | `random` | `random` in a program without a source of its own; the keys that `crypto` makes |
 | `end_program` | every program: the end of its entry `on start` |
+| `start_program`, `clear_program` | `host.start`, below `std.programs`: the calls that make a new program, in their order, and the one that takes back what is left when one of them failed (below) |
 
 A program that uses a form whose role the description lacks is refused with the names of the form and the role
 [`role-unfilled`]; what no program uses may be missing. The calls are entries of `calls:` like any other, and for their
-own arguments there are five more words, which stand in no other call [`outside-type`] but for `.until`:
+own arguments there are more words, which stand in no other call [`outside-type`] but for `.until`:
 
 | Argument | What is passed and the system promises |
 |---|---|
@@ -3118,12 +3120,41 @@ own arguments there are five more words, which stand in no other call [`outside-
 | `.word` | a word of 4 bytes. `sleep` waits only while it has the value of the next `.number`, tested together with the start of the wait, so no `wake` in between is lost; it may return early, and the wait looks again |
 | `.until` | the deadline, a time of the `clock` in seconds and nanoseconds, at which `sleep` returns, or 0 for never |
 | `.time` | the place for a time, seconds and nanoseconds |
+| `.program(flags: f)` | what a new program begins with: `f`, an empty stack of its own, and the place for its handle; the caller is held until the program runs or its start has failed |
+| `.file`, `.folder`, `.arguments`, `.variables` | these texts of the order, each ended by a zero; the last two as a list of addresses |
+| `.handle`, `.place`, `.places` | the call is made for each handle that is given; the place it gets, from 0; the number of places. What a call with `.handle` answers is the handle from then on, unless it has a `.place` |
+| `.signal`, `.zeros(n)`, `.started` | the call is made for each of the `ignored_signals`; `n` bytes of zero; the handle of the new program |
 
 `gives: .memory(length: 1, end: "munmap")` of a call says that the answer is memory of the size in argument 1, whose
 `free` is the call `end`; one outside free address space is `Failed`. What the system maps there may be a ring that it
 writes or memory of another program, whatever the other arguments say, so the result of such a call is `lent[pages,
 host.system, .shared]`, and one that promises an `own` is refused [`outside-type`]. A file is read by calls, since a
 read of a mapped one that somebody shortens ends the program.
+
+**Another program.** `std.programs` starts one (section 14.3); below it stands `host.start`, one operation of the
+language, since between the first call and the new program no text of a program may run. A description that names the
+role `start_program` promises this, and with fewer words it is refused [`role-unfilled`]:
+
+- *Nothing goes over.* The new program gets its file, its arguments, its environment, its folder and the handles of the
+  order, and nothing else that is open here, whoever opened it. Ignored and blocked signals are as in a fresh program.
+- *No state twice.* Between the calls runs only code of the compiler, on a stack of its own, while the caller is held.
+  It reads the texts and numbers of the order and writes one word, the number of the call that failed. So no copy of a
+  running program ever goes on, and `noRestore` stands.
+- *Exactly or not at all.* Every text arrives as it stands, or the start fails with `inexact`: one with a zero in it,
+  and on a system that takes one line for all arguments one that its rules cannot bring back, which is each argument of
+  a file that other rules read, as those for command files do. Nothing is guessed, and no text is read by a shell.
+- *One program, one handle.* The answer names this program until `clear_program` or the wait for its end has taken it
+  back, also when the system gives its number to another one. A system that knows programs by number alone meets this
+  where a number stays taken until its end was asked for.
+- *It is outside.* What is given to it is given to `host.system`, at the level of the handle, and a text with a label is
+  refused as everywhere [`type-mismatch`]. What it sends is a value of the outside (section 12.2).
+
+[platform/linux_x86_64](../examples/language/platform/linux_x86_64.gab) meets it with `clone3`, sharing the memory, with
+the caller held and a handle asked for; then signals, folder and handles are put in place, `close_range` closes all
+others, and `execveat` runs the file. A system with one call for all of it, such as `posix_spawn` with the flag that
+closes what is not named, or `CreateProcessW` with a list of handles, would have a list of one call, and a word that
+names the rules by which its one line is taken apart. Both are functions of a library of their maker, so section 25
+stands before them, and nothing is claimed for them.
 
 Memory of the program alone comes from `pages.allocate`. In a hosted program it rests on one row of the platform
 description, `memory: .from_system(take: "mmap", arguments: [0, .bytes, 3, 0x22, 0xFFFF_FFFF, 0], give: "munmap")`. It
@@ -3140,12 +3171,20 @@ pub record Unknown;
 pub record Refused { pub cause: u32; }
 /// A constant of the platform description, known to the compiler; a name that it lacks is refused [`role-unfilled`].
 pub fn value(name: &[]u8) -> u32;
+/// Starts another program by the role `start_program`, with these texts, and with `handles[i]` as its handle `i` and no
+/// other. `room` holds the texts for the call. The answer is a handle for the program that no other one ever gets.
+pub fn start(file: &[]u8, arguments: &[]&[]u8, variables: &[]&[]u8, folder: &[]u8, handles: &[]u32, room: &mut pages)
+    -> u32 else NotStarted uses wait event, ask host.system;
+/// `inexact`: the system would not hand over a text as it stands. `refused` has the first call that failed.
+pub union NotStarted { inexact; no_room; refused(Refused); }
 /// Somebody asked the program to end. The second one waits for that.
 pub fn asked_to_stop() -> bool uses ask host.system;
 pub fn wait_for_stop(until: deadline) else Timeout uses wait event;
 /// The number of arguments, one of them, and a variable of the environment.
 pub fn Handoff.count(self: &Handoff) -> usize ensures result < target.half;
 pub fn Handoff.argument(self: &Handoff, i: usize) -> &[]u8 from self else Outside;
+/// A handle that the program was given at its start, once for each number from 3 on.
+pub fn Handoff.handle(self: &mut Handoff, number: u32) -> u32 else Unknown;
 pub fn Handoff.variable(self: &Handoff, name: &[]u8) -> &[]u8 from self else Unknown costs 16000;
 ```
 
@@ -3965,7 +4004,8 @@ These modules are Gabbro text of the example tree and used like any other. Their
 | [`std.short`](../std/short.gab) | `Short[N]`, text of at most `N` bytes, a `Key` | `Short.of::[N](bytes)`, `text()` |
 | [`std.sort`](../std/sort.gab) | `Less[T]`, the type of an order | `sort.ascending(&mut xs)`, `sort.by(&mut xs, f)` |
 | [`std.walks`](../std/walks.gab) | `Kept[S, F, T]`, a walk over a part of another | `for word in walks.kept(text.words(line), |a| a.len > 3) { }` |
-| [`std.files`](../std/linux/files.gab), [`std.sockets`](../std/linux/sockets.gab), [`std.ready`](../std/linux/ready.gab) | `File`, `Listener`, `Connection`, `Packets`, `Attendant` | below, and in the files |
+| [`std.files`](../std/linux/files.gab), [`std.sockets`](../std/linux/sockets.gab), [`std.ready`](../std/linux/ready.gab) | `Reader`, `Writer`, `Listener`, `Connection`, `Packets`, `Attendant` | below, and in the files |
+| [`std.programs`](../std/linux/programs.gab) | `Order`, `Running`, `Ending`, other programs | `programs.start(order)`, `ended(until)`, `wait()`, `ask_to_stop()`, `stop()` |
 
 A file is open for one thing, and its type says for which: a `Reader` has no `write`. An error names its cause, so a
 program can answer a missing file otherwise than a full disk. A name is text without a zero byte; no file has one with
@@ -4011,6 +4051,32 @@ pub fn remove(name: &[]u8) else FileError;  // also: create_folder, remove_folde
 pub fn rename(old: &[]u8, new: &[]u8) else FileError;  // `new` replaces a file of that name in one step
 /// The names in a folder, each with a zero behind it.
 pub fn names_in(folder: &[]u8, target: &mut List[u8]) else FileError;
+/// A `Handle` is an open file or an end of a pipe that is not read here: it is given to a program, closed by `close`,
+/// or becomes a `Reader` or `Writer` by `reader` or `writer`.
+pub fn Handle.open(name: &[]u8) -> Handle else FileError;
+pub fn Handle.nothing() -> Handle else FileError;  // Reads nothing, and what is written is gone
+pub fn pipe() -> (reading: Handle, writing: Handle) else FileError;
+// std/linux/programs.gab, signatures
+pub record Order {
+    pub file: &[]u8;  // From `folder` if it does not begin with `/`; never looked for in PATH
+    pub arguments: &[]&[]u8 = &[];
+    pub variables: &[]&[]u8 = &[];  // Its whole environment, each `NAME=value`
+    pub folder: &[]u8 = ".";
+    pub input: Stream = .nothing;
+    pub output: Stream;
+    pub errors: Stream;
+}
+pub union Stream { nothing; same; given(files.Handle); }
+pub fn start(order: Order) -> Running else StartError;
+/// The same with `others` as the handles 3, 4 and so on.
+pub fn start_giving(order: Order, mut others: List[files.Handle]) -> Running else StartError
+    requires others.len <= MOST - 3;
+pub fn Running.ended(self: &mut Running, until: deadline) else Timeout;
+/// The only way to be rid of a program: how it ended is always asked for.
+pub fn Running.wait(self: Running) -> Ending else host.Refused;
+pub fn Running.ask_to_stop(self: &Running);
+pub fn Running.stop(self: &Running);  // Where it stands
+pub union Ending { code(u32); stopped(u32); }
 // std/linux/sockets.gab, signatures
 pub union SocketError { timeout(Timeout); closed; refused; unreachable; in_use; not_allowed; too_long;
     no_memory(OutOfMemory); other(host.Refused); }
@@ -4044,6 +4110,34 @@ pub fn Packets.receive(self: &mut Packets, target: &mut []u8, until: deadline)
 /// A second owner of the same address, so that one context receives while another one sends.
 pub fn Packets.twin(self: &Packets) -> Packets else SocketError;
 ```
+
+**Other programs.** The arguments are values and stay apart, whatever stands in them; there is no shell and no form that
+takes one line. What a program gives away it no longer has, so whoever reads the other end of a pipe finds its end:
+
+```gabbro
+use std.files, std.list.List, std.programs, std.programs.Order;
+
+declare app: domain(memory: 1 << 20);
+
+/// What the compiler `file` says of itself.
+fn version_of(file: &[]u8) -> List[u8] else Failed {
+    let (reading, writing) = files.pipe()?;
+    let mut answer = reading.reader() else { writing.close(); return else Failed(); }
+    defer answer.close();
+    let order = Order(file, arguments: &["--version"], output: .given(writing), errors: .nothing);
+    let program = programs.start(order)?;
+    defer { program.wait() else { } }
+    let mut said = List.create::[u8](256)?;
+    defer else said.free();
+    loop bounded 64 {
+        if answer.read(&mut said)? == 0 { return said; }
+    } else { return else Failed(); }
+}
+```
+
+A `Running` is linear, so no program is started and forgotten [`value-leaked`]: `wait` tells how it ended, `ended` waits
+for that until a deadline, and `stop` ends it. If the program that started it ends first, by a crash for instance, the
+new one goes on. [tools/together](../examples/language/tools/together.gab) runs the lines of a file side by side.
 
 ## 15. Time and budgets
 
@@ -6122,7 +6216,7 @@ Every description has `architecture`, `byte_order`, `boot` and `has`; a hosted o
 | `system`, `calls` | the folder with the modules of a hosting system; the calls of the system or firmware, `[call(name:, number:, arguments:), ...]`, where needed with `extension:`, `table:` and `slot:`, `waits:`, `gives:` (sections 12.5, 16.10) |
 | `clock` | in a hosted system `.call`, the entry `clock` of the platform, which holds where nothing is said; or `.counter(scale:)`, a counter that a program reads without a call, `scale: .own` where the processor tells its frequency, else the nanoseconds of `1 << 32` steps. It needs `.monotonic_clock` (section 15) |
 | `variable_time` | instructions whose duration follows their operands, beside division (section 13.1) |
-| `library` | `library_calls(start_thread:, end_thread:, sleep:, wake:, clock:, date:, random:, end_program:, processors:, quota:)`, each but the last the name of an entry of `calls` (section 12.5) |
+| `library` | `library_calls(start_thread:, end_thread:, sleep:, wake:, clock:, date:, random:, end_program:, start_program:, clear_program:, processors:, quota:)`, each but the last the name of an entry of `calls`, `start_program` a list of them (section 12.5) |
 | `values`, `ignored_signals`, `stop_signals` | constants of the system that differ between architectures; the signals that a stranger can cause; those that ask the program to end (section 12.5) |
 | `firmware_calls` | `.monitor` or `.hypervisor`, the level that answers calls by number (section 16.10); absent where the architecture has one way |
 | `has` | abilities and promises of section 24 |
@@ -6925,6 +7019,7 @@ The extensions, in the order in which they are worth having:
 | X30 | rights without bytes | an owned cell of no bytes, `allocS 0` and its `free`, with a place in a record and in a lease as any owner, erased by the compiler | a record of a program that is `@opaque(.linear)`: until then its fields are in the core, and that it is given back once is counted by the checker on the text |
 | X31 | families of contexts | `declare entry` for the contexts from `C` to `C + n`, `n` a number of the text or the memory of the domain divided by what one takes; `spawn` with the number of a context that has been joined or never began | pools and entries whose number a run decides; until then the core text lists each context, `count: n` |
 | X32 | copies by a driver | a row `copyExact`: the memory that a copy of a batch wrote on a named accelerator holds, when the batch has ended, what its source held when it began | indices in memory of a device behind a driver |
+| X33 | start of a program | a second flow of the compiler's own instructions over the memory of a held context, which reads one block, writes one word of it and ends in a program of the outside; its handle as an owner of the outside | `host.start` and `std.programs`; until then a program asks a service that runs, over a socket |
 | X20 | released loan | `grant` and `share` with the mark `released`, admitted where the context has a declared release for this holder | labelled memory for a device (13.2) |
 
 ## 24. Capabilities
@@ -7032,8 +7127,8 @@ There is no assembly in Gabbro and no intrinsic of a compiler. These tasks have 
   beside a hosted one: nothing could end the loan. They have a room of their own (section 10.5).
 - *Systems whose calls have no fixed numbers*, Windows and macOS among them: they are entered only through a library of
   their maker, which is foreign code inside the program (section 12.6).
-- *Starting another program* from a hosted one: no role of section 12.5 stands for it, and `fork` and its like are
-  refused there. A program asks a service that runs, over a socket.
+- *A copy of a running program*, `fork` and its like: the description of a system may not have it (section 12.5).
+  Another program is started by `std.programs`.
 - *Kinds and times of files, calendars, certificates of web servers*: `std` has nothing for them. A program declares the
   calls (section 12.5), and writes the rest, such as RSA and the curves of NIST, in Gabbro.
 - *Channels of the hardware* that the program file names as open, the clock frequency before all (section 13.1). Who can

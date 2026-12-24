@@ -6,7 +6,7 @@ could hold any of these modules itself. What the compiler must know belongs to t
 
 | Module | It gives | It needs of the platform |
 |---|---|---|
-| [list](list.gab) | `List[T]`, a growable array whose values may be linear | memory |
+| [list](list.gab) | `List[T]`, a growable array whose values may be linear, `List.collect` of a walk; like `Map` it takes another heap, `List[T, H]` | memory |
 | [map](map.gab) | `Map[K, V]`, keys to values, with a bound for every search | memory |
 | [queue](queue.gab) | `Fifo` and `Shared`, messages between any number of contexts | nothing; to wait, a `sleep` |
 | [ring](ring.gab) | `Ring[T, N]`, one producer and one consumer without locks | nothing |
@@ -15,11 +15,12 @@ could hold any of these modules itself. What the compiler must know belongs to t
 | [slabs](slabs.gab) | the heap behind `memory.allocate` | pages |
 | [slots](slots.gab) | `Slots[T]`, objects found by a name that never meets another one | memory |
 | [sort](sort.gab) | sorting in place | nothing |
-| [walks](walks.gab) | walks made of walks, for the head of a `for` | nothing |
+| [walks](walks.gab) | walks made of walks, for the head of a `for`: `kept` leaves out, `turned` changes | nothing |
 
-A hosted system fills the modules that touch the outside: `std.files`, `std.sockets` and `std.ready`. Their text for
-Linux is the folder [linux](linux): [calls](linux/calls.gab) the calls of the system, [files](linux/files.gab),
-[sockets](linux/sockets.gab) and [ready](linux/ready.gab), which waits for sockets. They need `system: linux` and the
+A hosted system fills the modules that touch the outside: `std.files`, `std.sockets`, `std.ready` and `std.programs`.
+Their text for Linux is the folder [linux](linux): [calls](linux/calls.gab) the calls of the system,
+[files](linux/files.gab), [sockets](linux/sockets.gab), [programs](linux/programs.gab), which starts other programs,
+and [ready](linux/ready.gab), which waits for all of them. They need `system: linux` and the
 calls of the platform description ([SYNTAX.md](../dokumente/SYNTAX.md), section 12.5).
 
 `std.text`, the texts of numbers and lines, stands in section 14.2 with its signatures.
