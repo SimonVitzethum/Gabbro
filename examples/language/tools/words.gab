@@ -3,7 +3,7 @@
 
 use std.files, std.files.Reader, std.list.List, std.map.Map, std.sort, std.text;
 
-declare app: domain(level: .public, memory: 1 << 26);
+declare app: domain(memory: 1 << 26);
 
 record Entry {
     word: &[]u8;

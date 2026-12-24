@@ -7,7 +7,7 @@
 use std.list.List, std.map.Map, std.short.Short, std.sockets;
 use std.sockets.Address, std.sockets.Connection, std.sockets.Listener, std.text;
 
-declare app: domain(level: .public, memory: 1 << 26);
+declare app: domain(memory: 1 << 26);
 
 const PORT: u16 = 7000;
 const LINE: usize = 512;

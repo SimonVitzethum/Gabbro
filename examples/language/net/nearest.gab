@@ -6,8 +6,8 @@ use net.datagrams.Datagrams, std.files, std.sockets, std.sockets.Address, std.te
 layout Query { key: u64 at 0; }
 layout Reply { value: u64 at 0; }
 
-declare app: domain(level: .public, memory: 1 << 20);
-declare near_store: party(level: .public);
+declare app: domain(memory: 1 << 20);
+declare near_store: party;
 declare ask_near: question[Query, Reply] to near_store;
 declare crew: workers(domain: app, tasks: 256);
 

@@ -57,7 +57,7 @@ A program is a set of modules. The root module declares what exists for the whol
 ```gabbro
 use std.files;
 
-declare app: domain(level: .public, memory: 1 << 20);
+declare app: domain(memory: 1 << 20);
 
 fn main() on start(domain: app) { files.print("hello\n"); }
 ```
@@ -66,8 +66,8 @@ The next one needs no system: `console` is somebody outside, reached by a channe
 (section 12.3).
 
 ```gabbro
-declare app: domain(level: .public, memory: 1 << 20);
-declare console: party(level: .public);
+declare app: domain(memory: 1 << 20);
+declare console: party;
 declare log: channel[u64] to console;
 
 fn main() on start(domain: app) {
@@ -278,8 +278,8 @@ An argument with `?` may be left out; `to p` stands behind the declaration.
 | Kind | Arguments | Declares |
 |---|---|---|
 | `level` | `above: level_name` | a security level above a named one; `level.public` and `level.secret` exist (13.1) |
-| `domain` | `level: level_name, memory: usize, share?: u8, isolated?: bool, node?: u16` | an isolation domain with limits of memory, in words of 8 bytes, and of processor time (15, 18.4); the node its memory comes from (16.12) |
-| `party` | `level: level_name, domain?: domain, signs?: [32]u8` | somebody outside: a service, a peer, a host, a person; `level` is what it may learn, `signs` the key that its signatures fit |
+| `domain` | `memory: usize, level?: level_name, share?: u8, isolated?: bool, node?: u16` | an isolation domain, `.public` if no `level` is given, with limits of memory, in words of 8 bytes, and of processor time (15, 18.4); the node its memory comes from (16.12) |
+| `party` | `level?: level_name, domain?: domain, signs?: [32]u8` | somebody outside: a service, a peer, a host, a person; `level` is what it may learn, `.public` if none is given, `signs` the key that its signatures fit |
 | `channel[T: wire]` | `level?: level_name` | `to p`: messages in one direction; `level` is the highest that is sent, without it that of `p` (12.3) |
 | `question[Q: wire, R: wire]` | `level?: level_name, random?: random.Source, start?: register_name, by?: interrupt, value?: register_name` | `to p`: a request with an answer (12.3, 13.4, 17.1) |
 | `signed_question[Q: wire, R: wire]` | `level?: level_name` | the same with a proof of origin (13.3) |
@@ -1508,7 +1508,7 @@ checker asks for it. `break name;` and `continue name;` refer to a loop labelled
 `p`, `on p, lanes` the workers, each with vectors. The body stays the one of a single element.
 
 ```gabbro
-declare app: domain(level: .public, memory: 1 << 20);
+declare app: domain(memory: 1 << 20);
 declare crew: workers(domain: app);
 
 fn scale(xs: &mut []f32, factor: f32) {
@@ -1588,7 +1588,7 @@ part or up to the next wait of the task it has begun; a new one begins with the 
 ```gabbro
 use std.text;
 
-declare app: domain(level: .public, memory: 1 << 20);
+declare app: domain(memory: 1 << 20);
 declare crew: workers(domain: app);
 
 fn sum(xs: &[]u64, handoff: &host.handoff) -> u64 uses wait, machine {
@@ -2166,7 +2166,7 @@ the end and returns the result, or fails as `f` does (order of joins: section 11
 up with `s.detach()`, which only a task and a worker declared `endless: true` allow [`value-leaked`].
 
 ```gabbro
-declare app: domain(level: .public, memory: 1 << 20);
+declare app: domain(memory: 1 << 20);
 
 fn count_all(xs: own[[]u64]) -> u64 on worker(domain: app, count: 4) {
     let mut n: u64 = 0;
@@ -2215,7 +2215,7 @@ three pass through memory of the kernel when the processor is taken away, so `st
 ```gabbro
 use std.queue.Shared;
 
-declare app: domain(level: .public, memory: 1 << 20);
+declare app: domain(memory: 1 << 20);
 
 static requests: Shared[u64, 256] = Shared.new();
 static answered: atomic[u64] = atomic.new(0);
@@ -2748,7 +2748,7 @@ pub fn copy_out[T: wire](source: &T, target: &mut exposed[T]) costs 16 * size_of
 layout Lookup { name_hash: be[u64] at 0; }
 layout Address { value: be[u32] at 0; }
 
-declare resolver: party(level: .public);
+declare resolver: party;
 declare resolve: question[Lookup, Address] to resolver;
 
 pub fn address_of(name_hash: u64) -> u32 else Timeout uses ask resolve, wait event, machine {
@@ -2945,7 +2945,7 @@ on start(domain: app)`: outside values, copied before the entry begins.
 
 ```gabbro
 // gabbro/host.gab
-pub declare system: party(level: .public);
+pub declare system: party;
 pub record Unknown;
 /// The number with which the system refused a call; 0 for a call that was interrupted or answered outside its type.
 pub record Refused { pub cause: u32; }
@@ -2998,7 +2998,7 @@ the hardware, below. So a program with secrets has time limits in the one domain
 
 ```gabbro
 declare vault: domain(level: .secret, memory: 1 << 20);
-declare clerk: party(level: .public);
+declare clerk: party;
 declare next_number: question[u64, u64] to clerk;
 declare friend: party(level: .secret);
 declare numbers: channel[u64] to friend;
@@ -3028,7 +3028,7 @@ of a `secret[L]` each field and `bytes_of` are labelled.
 ```gabbro
 declare app: domain(level: .secret, memory: 1 << 20);
 declare friend: party(level: .secret);
-declare anybody: party(level: .public);
+declare anybody: party;
 declare letters: channel[u64] to friend;
 declare news: channel[u64] to anybody;
 
@@ -3120,7 +3120,7 @@ promise: it stays open and is named.
 **An answer at a fixed time** hides from who waits for it how long the work took. The deadline began with the guess:
 
 ```gabbro
-declare visitor: party(level: .public);
+declare visitor: party;
 declare verdicts: channel[u8](level: .public) to visitor;
 declare verdict: reveal(from_level: .secret, by: judge, times: 1 << 40);
 
@@ -3266,7 +3266,7 @@ all end as `forged`, also one from before a restart, whose numbers begin anew wh
 layout Transfer { number: u64 at 0; amount: u64 at 8; }
 layout Receipt { balance: u64 at 0; }
 
-declare bank: party(level: .public);
+declare bank: party;
 declare ask_bank: signed_question[Transfer, Receipt] to bank;
 
 pub fn transfer(k: &key[.authenticate], number: u64, amount: u64) -> u64 else crypto.AnswerError
@@ -3859,8 +3859,8 @@ timer of the system that is waited for together with the connection, as in
 `with time.limit(d) { ... } else { ... }` runs a block that must end within `d`: interrupts and preemption are off, no
 wait, no allocation and no unbounded loop occurs in it, and its bound follows from the duration rows of the target
 [`time-unproven`]. If a non-maskable event delays it, the `else` block runs after it. `time.pause_at_least(d)` bounds
-from below. `declare control: domain(level: .public, memory: 1 << 16, share: 20);` gives a domain at most `memory` words
-and at least `share` hundredths of each period. The sum of the shares of a processor is at most 100 [`budget-exceeded`].
+from below. `declare control: domain(memory: 1 << 16, share: 20);` gives a domain at most `memory` words and at least
+`share` hundredths of each period. The sum of the shares of a processor is at most 100 [`budget-exceeded`].
 
 **Steps.** `costs`, `hold_steps`, `share` and `deadline` count the same thing, instructions of the core text:
 
@@ -3877,7 +3877,7 @@ step takes at most is a duration row of the target.
 counted from the last one and not from now, so it does not drift, and a pass that was late is made up for at once:
 
 ```gabbro
-declare control: domain(level: .public, memory: 1 << 16, share: 20);
+declare control: domain(memory: 1 << 16, share: 20);
 
 layout Motor { position: register[u32, .read] at 0; power: register[u32, .write] at 4; }
 interface Axis { declare motor: device[Motor]; }
@@ -5054,8 +5054,8 @@ pub fn protect(p: own[pages], for_world: &world) -> lent[pages, world, .read_wri
 
 A module that is compiled separately is loaded against an interface `I`, and calls go through the function values of `I`
 and its contracts. Whether bytes are the output of the compiler cannot be seen in them, so who compiles signs: the
-program declares whom it believes, `declare builder: party(level: .public, signs: BUILDER_KEY);`, and `code.load::[I,
-builder](bytes, into: p)` accepts nothing else.
+program declares whom it believes, `declare builder: party(signs: BUILDER_KEY);`, and `code.load::[I, builder](bytes,
+into: p)` accepts nothing else.
 
 The signature covers the code, the text of `I`, the target, the version of the language and a number that rises with
 each release; `load` compares them, refuses a number below `least`, and fails for the rest. That the owner of this key
@@ -5107,7 +5107,7 @@ Such a function is a *kernel*. A whole program with one, which doubles 1024 numb
 // compute/first.gab, whole
 use compute.histogram.ComputeBoard;
 
-declare app: domain(level: .public, memory: 1 << 20);
+declare app: domain(memory: 1 << 20);
 declare board: platform[ComputeBoard];
 
 /// Runs once for each place of `xs`, 64 lanes side by side.
@@ -6837,7 +6837,7 @@ column has what a program usually changes.
 The refusals that a new program meets first, each in the line where it stands:
 
 ```gabbro
-declare app: domain(level: .public, memory: 1 << 20);
+declare app: domain(memory: 1 << 20);
 
 interface Desk { declare lamp: device[Lamp]; }
 
@@ -7066,9 +7066,9 @@ arguments       = argument { "," argument } ;
 argument        = [ IDENT ":" ] expr ;
 ```
 
-**Declarations**, in any order, but the arguments of each in this one: one `d: domain(level: .public, memory: INT)`; at
-least one `p: party(level: .public)`; any number of `c: channel[u64] to p` and `q: question[u64, u64] to p`. The entry
-is `on start(domain: d)`. Every declared name is used [`value-unused`], so every program sends or asks.
+**Declarations**, in any order, but the arguments of each in this one: one `d: domain(memory: INT)`; at least one `p:
+party`; any number of `c: channel[u64] to p` and `q: question[u64, u64] to p`. The entry is `on start(domain: d)`. Every
+declared name is used [`value-unused`], so every program sends or asks.
 
 **Names.** A declared name, and so the name of the entry, is known everywhere, a variable from the end of its `let` to
 the end of the block that contains it, so not in the `else` block of its own `let`; elsewhere a name is refused
