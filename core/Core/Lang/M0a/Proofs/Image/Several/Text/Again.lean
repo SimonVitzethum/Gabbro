@@ -5,7 +5,8 @@ public import Core.Lang.M0a.Proofs.Image.Several.Crew.Firm
 
 /-
   The runs of a text that is safe from each start of the machine on, the first and every one after a crash
-  (`From.runs`): whatever the host answers and the parties do, however often the machine crashes, and with every trap
+  (`From.runs`, `Team.legs`): whatever the host answers and the parties do, however often the machine crashes, and with
+  every trap
   the machine has.
 -/
 
@@ -13,18 +14,19 @@ public import Core.Lang.M0a.Proofs.Image.Several.Crew.Firm
 
 namespace Gabbro.Core.S.Ledger
 
-variable {img : SImage} {os : Os} {hw : SHw} {W : Sites} {f n : Nat} {tr : STrace} {s s' : SState} {r : GReg → Nat}
+variable {img : SImage} {os : Os} {hw : SHw} {W : Sites} {f : Nat → Nat} {n : Nat} {tr : STrace} {s s' : SState} {r :
+    GReg → Nat}
   {fl : Flags} {P : Nat → Sight → Prop} {D : Nat → Deal} {B : Book}
 
 /-- The place at which the machine starts with the registers `r` and the flags `fl`, and memory is zero, for a text that
-    has the free node `f`. -/
-def Place.begin (os : Os) (f : Nat) (r : GReg → Nat) (fl : Flags) : Place where
+    has the free node `f l` of lock `l`. -/
+def Place.begin (os : Os) (f : Nat → Nat) (r : GReg → Nat) (fl : Flags) : Place where
   at_ := 0
   reg q := word (r q)
   flags := (· = fl)
   own := Covered os.loaded
   val _ := 0
-  stand _ := .fresh f
+  stand l := .fresh (f l)
   clean := True
   alone := True
   deal := ⟨fun _ _ => True, fun _ => none⟩
@@ -48,7 +50,7 @@ theorem Crew.begin (h : From img os hw W Never 0 (Place.begin os f r fl))
     rw [h1] at hj
     exact absurd hj (Nat.not_succ_le_zero 0)
   · obtain ⟨rfl, rfl⟩ := only h1
-    refine ⟨⟨_, Covered os.loaded, mask (Covered os.loaded) s.mem, fun _ => .fresh f, True, True,
+    refine ⟨⟨_, Covered os.loaded, mask (Covered os.loaded) s.mem, fun l => .fresh (f l), True, True,
       ⟨fun _ _ => True, fun _ => none⟩⟩, ⟨rfl, fun b => ⟨fun h1 => first_in h1, fun h1 =>
         Classical.byContradiction fun h2 => by cases (first_out h2).symm.trans h1⟩, rfl,
         fun _ => ⟨rfl, rfl, rfl, rfl, rfl⟩, fun _ => rfl, fun _ j => Iff.rfl⟩, h _ ?_, rfl⟩
@@ -105,5 +107,17 @@ theorem From.runs (hF : Firm img os hw) (h : ∀ r fl, From img os hw W Never 0 
             · exact h2.calls g hg _ _ _ _ _ _ h7
             · cases h5.symm.trans h7
   exact ⟨G, h1⟩
+
+/-- **No run of the text of two contexts has a race, also at what context 1 left; the lock has one holder at a time, and
+    the discipline of the locks holds**, whatever the bodies are, under all the image admits. -/
+theorem Team.legs {π : Plan} (h : Team img os hw W Never π) (g : π.Sound img os W) (hF : Firm img os hw)
+    (hr : SRun img os hw (SState.start os) tr s') (hout : OutsideKeeps tr img hw hw.confined)
+    (hmap : ∀ n args r, os.maps n args r = img.io.maps n args r)
+    (hun : ∀ n args, os.unmaps n args = img.io.unmaps n args) (hdis : Apart os) :
+    RaceFree tr img ∧ LockExclusive tr img ∧ LockDiscipline tr img :=
+  let ⟨_, h1⟩ := From.runs hF (fun r fl => h.first_safe g (p := Place.begin os (fun _ => π.f) r fl)
+    rfl g.loaded (fun _ => rfl)
+    trivial rfl) hr hout hmap hun hdis
+  ⟨h1.raceFree, h1.lockExclusive, h1.lockDiscipline⟩
 
 end Gabbro.Core.S.Ledger

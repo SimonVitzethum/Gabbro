@@ -1,6 +1,6 @@
 module
 
-public import Core.Lang.M0a.Proofs.B.Own
+public import Core.Lang.M0a.Proofs.B.Lock.Own
 public import Core.Lang.M0a.Proofs.Keep.Look
 
 /-
@@ -32,7 +32,7 @@ theorem Atom.Soft.past {a : Atom} {ev : List Exchange} (h : a.Soft n) (hd : a.Do
   | load | present | payload => exact past_set _ _ h
   | send | ask | assert => exact .refl _ _
   | take hw =>
-    exact ⟨fun _ _ => rfl, rfl, fun hR => hR.setMsg _ hw⟩
+    exact ⟨fun _ _ => rfl, rfl, rfl, rfl, fun hR => hR.setMsg _ hw⟩
   | more => exact h.elim
   | _ => exact h.elim
 
@@ -57,12 +57,12 @@ theorem KCode.Soft.past {tr : List Exchange} {e : End} (h : Lines R k tr e) : k.
   | loopEnd _ _ ih => exact fun hs T he => ih hs.2 T he
   | loopPass _ _ _ ih1 ih2 => exact fun hs T he => (ih1 hs.1 _ rfl).trans (ih2 hs T he)
 
-theorem Atom.Soft.hand {a : Atom} (h : a.Soft n) : InHand M a R := by
+theorem Atom.Soft.hand {a : Atom} (h : a.Soft n) : InHand M me a R := by
   cases a
   case more => exact h.elim
   all_goals first | trivial | exact h.elim
 
-theorem KCode.Soft.hand {tr : List Exchange} {b : Atom} (h : Spot R k tr b S) : k.Soft n → InHand M b S := by
+theorem KCode.Soft.hand {tr : List Exchange} {b : Atom} (h : Spot R k tr b S) : k.Soft n → InHand M me b S := by
   induction h with
   | here => exact fun hs => hs.1.hand
   | set _ ih | atom _ _ ih | condPast _ _ ih | loopPast _ _ ih => exact fun hs => ih hs.2
@@ -81,13 +81,13 @@ theorem KCode.Soft.hand {tr : List Exchange} {b : Atom} (h : Spot R k tr b S) : 
   | loopPass _ _ _ ih => exact ih
 
 /-- Such lines may come first. -/
-theorem fine_soft {E : Regs → Prop} (ha : a.Soft n) (h : ∀ S, Past n R S → Fine (InHand M) E S k) :
-    Fine (InHand M) E R (a.app k) :=
+theorem fine_soft {E : Regs → Prop} (ha : a.Soft n) (h : ∀ S, Past n R S → Fine (InHand M me) E S k) :
+    Fine (InHand M me) E R (a.app k) :=
   fine_app (E' := Past n R) ⟨fun hl => KCode.Soft.hand hl ha, fun hl => KCode.Soft.past hl ha _ rfl⟩ h
 
 /-- Such lines with one outcome. -/
-theorem fine_onto {E : Regs → Prop} (ha : a.Soft n) (ho : Onto R a S .done) (h : Fine (InHand M) E S k) :
-    Fine (InHand M) E R (a.app k) :=
+theorem fine_onto {E : Regs → Prop} (ha : a.Soft n) (ho : Onto R a S .done) (h : Fine (InHand M me) E S k) :
+    Fine (InHand M me) E R (a.app k) :=
   fine_app (E' := fun T => T = S) ⟨fun hl => KCode.Soft.hand hl ha, fun hl => by cases (ho _ _).mp hl; rfl⟩
     fun _ he => he ▸ h
 
@@ -118,8 +118,8 @@ theorem test_app (c : Cond) (r : Nat) (k : KCode) : c.test vs r k = (c.test vs r
 
 /-- A test sets its register. -/
 theorem fine_test {E : Regs → Prop} {s : Vals} {c : Cond} {r : Nat} {v : Bool} (hh : vs.Hold s R) (hw : R.Words)
-    (hv : vs.Below r) (hc : c.run s = some v) (h : Fine (InHand M) E (R.set r (bit v)) k) :
-    Fine (InHand M) E R (c.test vs r k) := by
+    (hv : vs.Below r) (hc : c.run s = some v) (h : Fine (InHand M me) E (R.set r (bit v)) k) :
+    Fine (InHand M me) E R (c.test vs r k) := by
   rw [test_app]
   exact fine_onto (test_soft c (Nat.le_refl r)) (test_onto hh hw hv hc) h
 
@@ -163,8 +163,8 @@ theorem looks_soft (i p : Nat) : (looks i p n .done).Soft n :=
 
 theorem looks_app (i p n : Nat) (k : KCode) : looks i p n k = (looks i p n .done).app k := rfl
 
-theorem fine_looks {E : Regs → Prop} {i p : Nat} (h : ∀ S, Past n R S → Fine (InHand M) E S k) :
-    Fine (InHand M) E R (looks i p n k) := by
+theorem fine_looks {E : Regs → Prop} {i p : Nat} (h : ∀ S, Past n R S → Fine (InHand M me) E S k) :
+    Fine (InHand M me) E R (looks i p n k) := by
   rw [looks_app]
   exact fine_soft (looks_soft i p) h
 

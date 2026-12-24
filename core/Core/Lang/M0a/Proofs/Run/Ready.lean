@@ -68,6 +68,8 @@ theorem Tale.after_append : ∀ {A : Tale} {t t' : List Exchange}, A.after (t ++
   | A, .ask q :: t, _ => after_append (A := ⟨A.answered, q :: A.asked⟩) (t := t)
   | A, .room .. :: t, _ | A, .start .. :: t, _ | A, .wait _ :: t, _ | A, .mark _ :: t, _
   | A, .require _ :: t, _ => after_append (A := A) (t := t)
+  | A, .hand .. :: t, _ | A, .back _ :: t, _ | A, .lock .. :: t, _ => after_append (A := A) (t := t)
+  | A, .unlock .. :: t, _ => after_append (A := A) (t := t)
 
 theorem Tale.Fits.append : ∀ {A : Tale} {t t' : List Exchange}, A.Fits (t ++ t') → A.Fits t ∧ (A.after t).Fits t'
   | _, [], _, h => ⟨trivial, h⟩
@@ -77,6 +79,8 @@ theorem Tale.Fits.append : ∀ {A : Tale} {t t' : List Exchange}, A.Fits (t ++ t
   | A, .ask q :: t, _, h => ⟨⟨h.1, (append (t := t) h.2).1⟩, (append (t := t) h.2).2⟩
   | A, .room .. :: t, _, h | A, .start .. :: t, _, h | A, .wait _ :: t, _, h | A, .mark _ :: t, _, h
   | A, .require _ :: t, _, h => append (A := A) (t := t) h
+  | A, .hand .. :: t, _, h | A, .back _ :: t, _, h | A, .lock .. :: t, _, h => append (A := A) (t := t) h
+  | A, .unlock .. :: t, _, h => append (A := A) (t := t) h
 
 /-- The questions asked in the exchanges. -/
 def asksOf (tr : List Exchange) : List Nat := tr.filterMap fun e => match e with
@@ -91,7 +95,9 @@ theorem Tale.fits : ∀ {A : Tale} {tr : List Exchange}, Steady A.answered tr �
   | A, .look q (some _) :: tr, h, h1, h2 => fits (A := ⟨q :: A.answered, A.asked⟩) (tr := tr) h h1 h2
   | A, .send .. :: tr, h, h1, h2 => fits (A := A) (tr := tr) h h1 h2
   | A, .room .. :: tr, h, h1, h2 | A, .start .. :: tr, h, h1, h2 | A, .wait _ :: tr, h, h1, h2
-  | A, .mark _ :: tr, h, h1, h2 | A, .require _ :: tr, h, h1, h2 => fits (A := A) (tr := tr) h h1 h2
+  | A, .mark _ :: tr, h, h1, h2 | A, .require _ :: tr, h, h1, h2
+  | A, .hand .. :: tr, h, h1, h2 | A, .back _ :: tr, h, h1, h2
+  | A, .lock .. :: tr, h, h1, h2 | A, .unlock .. :: tr, h, h1, h2 => fits (A := A) (tr := tr) h h1 h2
   | A, .ask q :: tr, h, h1, h2 => ⟨h2 q List.mem_cons_self, by
       have h1 := List.nodup_cons.mp h1
       exact fits (A := ⟨A.answered, q :: A.asked⟩) (tr := tr) h h1.2 fun r hr hm => (List.mem_cons.mp hm).elim
@@ -106,6 +112,8 @@ theorem steady_append : ∀ {A : List Nat} {t t' : List Exchange}, Steady A (t +
   | A, .ask .. :: t, _, h => steady_append (A := A) (t := t) h
   | A, .room .. :: t, _, h | A, .start .. :: t, _, h | A, .wait _ :: t, _, h | A, .mark _ :: t, _, h
   | A, .require _ :: t, _, h => steady_append (A := A) (t := t) h
+  | A, .hand .. :: t, _, h | A, .back _ :: t, _, h | A, .lock .. :: t, _, h => steady_append (A := A) (t := t) h
+  | A, .unlock .. :: t, _, h => steady_append (A := A) (t := t) h
 
 theorem answered_append : ∀ {A : List Nat} {t t' : List Exchange}, answered A (t ++ t') = answered (answered A t) t'
   | _, [], _ => rfl
@@ -115,6 +123,8 @@ theorem answered_append : ∀ {A : List Nat} {t t' : List Exchange}, answered A 
   | A, .ask .. :: t, _ => answered_append (A := A) (t := t)
   | A, .room .. :: t, _ | A, .start .. :: t, _ | A, .wait _ :: t, _ | A, .mark _ :: t, _
   | A, .require _ :: t, _ => answered_append (A := A) (t := t)
+  | A, .hand .. :: t, _ | A, .back _ :: t, _ | A, .lock .. :: t, _ => answered_append (A := A) (t := t)
+  | A, .unlock .. :: t, _ => answered_append (A := A) (t := t)
 
 theorem Tale.after_answered : ∀ {A : Tale} {t : List Exchange}, (A.after t).answered = M0a.answered A.answered t
   | _, [] => rfl
@@ -124,6 +134,8 @@ theorem Tale.after_answered : ∀ {A : Tale} {t : List Exchange}, (A.after t).an
   | A, .ask q :: t => after_answered (A := ⟨A.answered, q :: A.asked⟩) (t := t)
   | A, .room .. :: t | A, .start .. :: t | A, .wait _ :: t | A, .mark _ :: t
   | A, .require _ :: t => after_answered (A := A) (t := t)
+  | A, .hand .. :: t | A, .back _ :: t | A, .lock .. :: t => after_answered (A := A) (t := t)
+  | A, .unlock .. :: t => after_answered (A := A) (t := t)
 
 theorem Tale.after_asked {q : Nat} : ∀ {A : Tale} {t : List Exchange}, q ∈
   (A.after t).asked → q ∈ asksOf t ∨ q ∈ A.asked
@@ -136,6 +148,8 @@ theorem Tale.after_asked {q : Nat} : ∀ {A : Tale} {t : List Exchange}, q ∈
         (fun h => .inl (h ▸ List.mem_cons_self)) .inr
   | A, .room .. :: t, h | A, .start .. :: t, h | A, .wait _ :: t, h | A, .mark _ :: t, h
   | A, .require _ :: t, h => after_asked (A := A) (t := t) h
+  | A, .hand .. :: t, h | A, .back _ :: t, h | A, .lock .. :: t, h => after_asked (A := A) (t := t) h
+  | A, .unlock .. :: t, h => after_asked (A := A) (t := t) h
 
 /-- In the state only questions answered in `A` have an answer, only those asked in `A` were asked, and none twice. -/
 structure Tale.Of (A : Tale) (s : State) : Prop where
@@ -246,7 +260,30 @@ theorem does_sound {a : Atom} (h : a.Does R ev S) : ¬ a.Breaks R := by
   | granted h | refused h | assert h => exact h
   | free h1 => exact fun h => by rw [Atom.Breaks, h1] at h; cases h
   | send h1 => exact fun h => h h1
-  | more h1 => cases h1 <;> exact id
+  | more h1 => cases h1 with
+    | lock h1 h2 _ => exact fun h => h.elim (absurd h1) (absurd h2)
+    | unlock h1 h2 => exact fun h => h.elim h1 fun h => h _ h2
+    | placed h1 h2 h3 h4 | notPlaced h1 h2 h3 h4 =>
+      rintro (h | h | h | h | h | h | h)
+      · exact h rfl
+      · exact h rfl
+      · exact h rfl
+      · exact h1 h
+      · exact h h2
+      · exact h3 h
+      · exact nomatch h.symm.trans h4
+    | share h1 => exact fun h => nomatch h1.symm.trans h
+    | pick h1 h2 h3 =>
+      rintro (h | h | ⟨b, h⟩)
+      · exact h h1
+      · exact nomatch h.symm.trans h2
+      · exact h (h3 b)
+    | give h1 h2 h3 =>
+      rintro (h | h | h)
+      · exact nomatch h1.symm.trans h
+      · exact h h2
+      · exact h h3
+    | _ => exact id
   | _ => exact id
 
 /-- What a run of a line on machine A leaves; the answers in `ev` may have come before it. -/
@@ -269,11 +306,12 @@ theorem can_do {a : Atom} {b b' : Nat} {A : Tale} {r : Nat → Option Step} {l :
     (h : ∀ d tl, Exec hw u.ref 0 ((u.ctl 0).atJoin code) d tl (a.instr ρ) (r d) l)
     (hs : ∀ d, shown u.ref (u.ctl 0) (r d) (a.instr ρ) = ev)
     (hb : ∀ d, Ready b' (A.after ev) (applyOpt u.ref (r d)))
-    (hle : b' ≤ b + space hw.pageWords ev) (hpl : a.Plain := by exact trivial) : Did code decl hw ρ W u ev S b A := by
-  obtain ⟨v, d, rd, h1, h1', h2, h3⟩ := act_step hc hu.world hu.ended hi h
+    (hle : b' ≤ b + space hw.pageWords ev) (hpl : a.Plain := by exact trivial)
+    (hnw : ∀ d, ¬ Waits (r d) := by exact fun _ => id) : Did code decl hw ρ W u ev S b A := by
+  obtain ⟨v, d, rd, h1, h1', h2, h3⟩ := act_step hc hu.world hu.ended hi h hnw
   rw [hs] at h1 h1' h2
   have hstop : a ≠ .stop := fun h => by rw [h] at hd; cases hd
-  rcases did hc hn hstop hr hu h2 (hf := .off hpl) with ⟨S', h4, h5, h6⟩ | h4
+  rcases did hc hn hstop hr hu h2 (hf := .off hpl) (hb0 := fun h => absurd hpl h) with ⟨S', h4, h5, h6⟩ | h4
   · rw [does_det hd h4]
     exact ⟨1, v, b', ⟨h1, h1'⟩, h5, h6, (hb d).same (by rw [h3]; rfl) (by rw [h3]; rfl) (by rw [h3]; rfl), hle⟩
   · exact absurd h4 (does_sound hd)
@@ -287,8 +325,9 @@ theorem can {a : Atom} {b b' : Nat} {A : Tale} {r : Nat → Option Step} {l : Ct
     (hs : ∀ d, shown u.ref (u.ctl 0) (r d) (a.instr ρ) = ev)
     (hb : ∀ d, Ready b' (A.after ev) (applyOpt u.ref (r d)))
     (hle : b' ≤ b + space hw.pageWords ev) (hf : unfound ev = ev := by rfl)
-    (hpl : a.Plain := by exact trivial) : Done code decl hw ρ W u ev S b A := by
-  have h := can_do hc hn hr hu hi hd h hs hb hle hpl
+    (hpl : a.Plain := by exact trivial) (hnw : ∀ d, ¬ Waits (r d) := by exact fun _ => id) :
+    Done code decl hw ρ W u ev S b A := by
+  have h := can_do hc hn hr hu hi hd h hs hb hle hpl hnw
   rw [Did, hf] at h
   exact h
 
@@ -305,7 +344,7 @@ theorem hear {b q w : Nat} {A : Tale} (hc : Calm decl hw) (hn : Names ρ t W) (h
   have hg := Goes.step hs (fun h => by rcases h with h | h <;> cases h) (.refl _)
   obtain ⟨h4, h5⟩ := hb.past.recv ⟨q, decl.qlabel q, w⟩
   exact ⟨_, hg, .answer hs hi hq hu.ended (.refl _), hu.near hn (D := fun _ => False) ⟨h1, congrFun h3 0, h2,
-      outside_firm hc ho nofun nofun, rfl, rfl, fun _ _ => rfl⟩ fun _ => False.elim, rfl, ⟨hb.cells, h4⟩,
+      outside_firm hu.world hc ho nofun nofun, rfl, rfl, fun _ _ => rfl⟩ fun _ => False.elim, rfl, ⟨hb.cells, h4⟩,
     congrArg (Option.map Msg.payload) h5⟩
 
 end Gabbro.Core.Lang.M0a

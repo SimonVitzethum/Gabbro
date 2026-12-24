@@ -23,7 +23,8 @@ theorem asked_known : ∀ {b : Body} {p : Place} {ps : List Place}, b.check d p 
   | .done, _, _, _ | .ret, _, _, _ => List.nil_subset _
   | .letNum _ _ _ _ k, _, _, h =>
     bind_then h fun _ h => bind_then h fun _ h => bind_then h fun _ h => asked_known (b := k) h
-  | .setNum _ _ k, _, _, h => bind_then h fun _ h => bind_then h fun _ h => bind_then h fun _ h => asked_known (b := k) h
+  | .setNum _ _ k, _, _, h => bind_then h fun _ h => bind_then h fun _ h => bind_then h fun _ h => asked_known (b := k)
+    h
   | .letLoad _ _ _ _ k, _, _, h =>
     bind_then h fun _ h => bind_then h fun _ h => bind_then h fun _ h => asked_known (b := k) h
   | .setLoad _ _ _ k, _, _, h =>
@@ -108,12 +109,20 @@ theorem asked_known : ∀ {b : Body} {p : Place} {ps : List Place}, b.check d p 
     exact List.append_subset.mpr ⟨asked_known (b := r) h1, asked_known (b := k) h⟩
   | .more .., _, _, h => by
     cases more_ok h with
-    | start hb _ he _ hk =>
+    | start hb _ he _ _ hk =>
       rw [Body.asked, isDone_eq hb]
       exact List.append_subset.mpr ⟨asked_known he, asked_known hk⟩
-    | wait hb he _ hk =>
+    | wait hb he _ _ hk =>
       rw [Body.asked, isDone_eq hb, isDone_eq he]
       exact asked_known hk
+    | lock he _ _ _ _ hb _ _ hk =>
+      rw [Body.asked, isDone_eq he, show Body.asked .done = [] from rfl, List.append_nil]
+      refine List.append_subset.mpr ⟨asked_known hb, ?_⟩
+      split at hk
+      · rename_i hd
+        rw [isDone_eq hd]
+        exact List.nil_subset _
+      · exact asked_known hk
   | .assert _ k, _, _, h => bind_then h fun _ h => bind_then h fun _ h => asked_known (b := k) h
 
 theorem nodup_map {α β : Type} {f : α → β} : ∀ {l : List α}, (∀ x ∈ l, ∀ y ∈ l, f x = f y → x = y) → l.Nodup →
@@ -181,8 +190,9 @@ theorem Prog.Ok.asked_nodup (hp : p.Ok) {c : Ref.Ctx} (hc : c ∈ p.contexts) :
 
 /-- No context of an accepted program looks for an answer it has found. -/
 theorem Prog.Ok.steadyAt (hp : p.Ok) {c : Ref.Ctx} (hc : c ∈ p.contexts) {tr : List Exchange} {o : Outcome}
-    (h : Run p.number [] (p.bodyOf c) tr o) : Steady [] tr :=
-  (run_steady h (hp.placedOnce hc).2 ⟨.nil, hp.asked_nodup hc, fun _ h => (by cases h), fun _ h => (by cases h),
+    (h : Run (p.numberAt c) [] (p.bodyOf c) tr o) : Steady [] tr :=
+  (run_steady h (hp.placedOnce hc).2 ⟨.nil, (congrArg (fun f => ((p.bodyOf c).asked.map f).Nodup)
+    (p.numberAt_of c)).mpr (hp.asked_nodup hc), fun _ h => (by cases h), fun _ h => (by cases h),
     fun _ _ h => (by cases h)⟩).1
 
 theorem steady_requires {A : List Nat} : ∀ ps : List Nat, Steady A (ps.map .require) ∧ answered A (ps.map .require) = A
@@ -208,7 +218,16 @@ theorem Prog.Ok.steady (hp : p.Ok) {tr : List Exchange} {o : Outcome} (h : p.Run
     exact (steady_append h1.1).1
   · refine steady_join h1.1 ?_
     rw [Prog.opening, h1.2]
-    exact hp.steadyAt p.zero_context (by rw [p.bodyOf_zero]; exact h)
+    rcases h with ⟨_, h⟩ | ⟨t, t', rfl, h, h'⟩
+    · exact steady_ends h.ofEnd
+    · refine steady_join (steady_ends h.ofEnd) ?_
+      rw [answered_ends h.ofEnd]
+      exact hp.steadyAt p.zero_context (by rw [p.bodyOf_zero, p.numberAt_zero]; exact h')
+
+theorem asksOf_ends {t : List Exchange} (h : ∀ x ∈ t, x.OfEnd) : asksOf t = [] :=
+  List.filterMap_eq_nil_iff.mpr fun x hx => by
+    have := h x hx
+    cases x <;> first | rfl | exact this.elim
 
 theorem asksOf_requires : ∀ ps : List Nat, asksOf (ps.map .require) = []
   | [] => rfl
@@ -231,8 +250,12 @@ theorem Prog.Ok.asks_nodup (hp : p.Ok) {tr : List Exchange} {o : Outcome} (h : p
     rw [(List.append_eq_nil_iff.mp h1).1]
     exact .nil
   · rw [asksOf_append, Prog.opening, h1]
-    have h := p.bodyOf_zero.symm ▸ h
-    exact (hp.asked_nodup p.zero_context).sublist (asks_of_run h (hp.placedOnce p.zero_context).2)
+    rcases h with ⟨_, h⟩ | ⟨t, t', rfl, h, h'⟩
+    · rw [asksOf_ends h.ofEnd]
+      exact .nil
+    · rw [asksOf_append, asksOf_ends h.ofEnd]
+      have h' := p.bodyOf_zero.symm ▸ h'
+      exact (hp.asked_nodup p.zero_context).sublist (asks_of_run h' (hp.placedOnce p.zero_context).2)
 
 theorem Prog.Ok.fits (hp : p.Ok) {tr : List Exchange} {o : Outcome} (h : p.Runs p.number tr o) :
     Tale.Fits ⟨[], []⟩ tr := Tale.fits (hp.steady h) (hp.asks_nodup h) fun _ _ => List.not_mem_nil

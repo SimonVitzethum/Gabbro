@@ -129,7 +129,7 @@ theorem publicCells_apply {s : State} {r : Step} (hr : PublicStep r) (h : Public
     | restore => exact hr.elim
     | _ => cases ht
 
-theorem publicCells_run {run : Run} : ∀ {s : State}, (∀ r ∈ run, PublicStep r) → PublicCells s →
+theorem publicCells_run {run : Ref.Run} : ∀ {s : State}, (∀ r ∈ run, PublicStep r) → PublicCells s →
     PublicCells (s.after run) := by
   induction run with
   | nil => exact fun _ h => h
@@ -138,7 +138,7 @@ theorem publicCells_run {run : Run} : ∀ {s : State}, (∀ r ∈ run, PublicSte
       (publicCells_apply (hr r List.mem_cons_self) h)
 
 /-- The reading of a run of public steps holds no secret. -/
-theorem secretsZero_read {s : State} {run : Run} {dom0 : Ctx → Nat} {dur : Option (Nat × Nat)} {img ua : Nat → Nat}
+theorem secretsZero_read {s : State} {run : Ref.Run} {dom0 : Ctx → Nat} {dur : Option (Nat × Nat)} {img ua : Nat → Nat}
     {outside : Ctx → Bool} {clearance : Ctx → Nat} {ℓ : Nat} (hc : ∀ c, clearance c = 0)
     (hr : ∀ r ∈ run, PublicStep r) :
     (Execution.ofList (AB.readRun s [] run) dom0 dur img ua).SecretsZero outside clearance ℓ := by

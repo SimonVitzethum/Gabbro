@@ -1,5 +1,6 @@
 module
 
+public import Core.Lang.M0a.Proofs.Front.Fed
 public import Core.Trusted.Proofs.Solo.Shade
 public import Core.Lang.M0a.Proofs.B.Kept
 

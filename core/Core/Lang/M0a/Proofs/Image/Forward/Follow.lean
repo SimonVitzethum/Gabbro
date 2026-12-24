@@ -46,7 +46,7 @@ theorem start_arrives {k : KCode} {M : Nat} {ro : Nat → Role} (hs : k.slots �
       rw [hs1]
       rw [Nat.zero_add] at h2
       exact h2
-    · intro l hl; rw [hs2, hq2]; exact hv l hl
+    · intro l _ hl; rw [hs2, hq2]; exact hv l hl
     · intro h
       obtain ⟨n, h1, h2⟩ := ho (Nat.pos_iff_ne_zero.mp (Nat.lt_add_right_iff_pos.mp h))
       exact ⟨n, by rw [show (treeImg k).top = ownWord + k.slots from rfl, Nat.mul_add]; exact Nat.add_le_add_left h1 _,

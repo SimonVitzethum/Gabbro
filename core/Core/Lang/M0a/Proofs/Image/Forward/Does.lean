@@ -17,7 +17,8 @@ variable {L : List M0a.Cell} {R S R' : Regs} {a : Atom} {ev : List Exchange}
 
 /-- Handles written do not matter for the numbers. -/
 theorem Same.skip (h : Same L R S) (g : Nat) : Same ((true, g) :: L) R S :=
-  ⟨h.arr, h.msg, fun r hr => h.num r ((List.mem_cons.mp hr).resolve_left nofun)⟩
+  ⟨h.arr, h.msg, fun r hr => h.num r ((List.mem_cons.mp hr).resolve_left nofun), h.mine, h.key,
+    h.given⟩
 
 /-- A line does the same in both, and writes the same. -/
 theorem same_does (hd : a.Does R ev S) (h : Same L R R') (hg : a.gets ⊆ L) :
@@ -36,6 +37,23 @@ theorem same_does (hd : a.Does R ev S) (h : Same L R R') (hg : a.gets ⊆ L) :
       exact ⟨_, .more .join, h⟩
     | mark => exact ⟨_, .more .mark, h⟩
     | require => exact ⟨_, .more .require, h⟩
+    | lock h1 h2 h3 =>
+      exact ⟨_, .more (.lock (h.mine ▸ h1) (h.mine ▸ h2) ⟨h3.1.trans (congrFun h.key _), h3.2⟩), h.took _ _ _⟩
+    | unlock h1 h2 => exact ⟨_, .more (.unlock (h.mine ▸ h1) (h.leaves h2)), h.gave _ _⟩
+    | @placed l s w h1 h2 h3 h4 =>
+      rw [h.num w (hg (.head _))] at h2
+      exact ⟨_, .more (.placed h1 h2 (h.mine ▸ h3) (h.key ▸ h4)), (((h.setArr l _).keyed l true).skip l).set s 1⟩
+    | @notPlaced l s w h1 h2 h3 h4 =>
+      rw [h.num w (hg (.head _))] at h2
+      exact ⟨_, .more (.notPlaced h1 h2 (h.mine ▸ h3) (h.key ▸ h4)), ((h.setArr l _).skip l).set s 0⟩
+    | @share l c h1 =>
+      rw [h.num c (hg (.head _))]
+      exact ⟨_, .more (.share (h.key ▸ h1)), h⟩
+    | @pick l i h1 h2 h3 =>
+      rw [h.num i (hg (.head _)), h.given] at h1
+      exact ⟨_, .more (.pick h1 (h.key ▸ h2) (h.arr ▸ h3)), (h.keyed l true).skip l⟩
+    | @give l c h1 h2 h3 =>
+      exact ⟨_, .more (.give (h.key ▸ h1) (h.mine ▸ h2) (h.arr ▸ h3)), h.back l⟩
   | @load x g i w ws h1 h2 =>
     have hi := h.num i (hg (.head _))
     exact ⟨_, .load (by rw [← h.arr]; exact h1) (by rw [← hi]; exact h2), h.set _ _⟩
@@ -82,7 +100,26 @@ theorem same_breaks (hb : a.Breaks R) (h : Same L R R') (hg : a.gets ⊆ L) : a.
   | allocS g s w => exact (h.num w (hg (.head _))).symm.trans hb
   | free g => exact (congrFun h.arr g).symm.trans hb
   | send z w c => exact fun hc => hb ((h.num z (hg (.head _))).trans hc)
-  | more => exact hb
+  | more x on =>
+    rcases Extra.on_cases on with ⟨_, _, _, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, rfl⟩
+      | ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, _, _, _, rfl⟩
+    · exact hb
+    · exact hb
+    · exact hb
+    · show _ ∨ _
+      rw [← h.mine]
+      exact hb
+    · exact hb.imp (congrFun h.mine _).symm.trans fun h1 w h2 => h1 w (h.symm.leaves h2)
+    · exact (congrFun h.key _).symm.trans hb
+    · show R'.given[R'.num _]? ≠ some _ ∨ R'.key _ = true ∨ ∃ b, R'.arr b ≠ none
+      rw [← h.num _ (hg (.head _)), ← h.given, ← h.key, ← h.arr]
+      exact hb
+    · show R'.key _ = false ∨ R'.mine _ ≠ none ∨ R'.arr _ ≠ none
+      rw [← h.key, ← h.mine, ← h.arr]
+      exact hb
+    · show _ ∨ _ ∨ _ ∨ _ ∨ R'.num _ ≠ 1 ∨ R'.mine _ = none ∨ R'.key _ = true
+      rw [← h.num _ (hg (.head _)), ← h.mine, ← h.key]
+      exact hb
   | assert r => exact (h.num r (hg (.head _))).symm.trans hb
   | _ => exact hb
 
@@ -107,15 +144,14 @@ theorem line_next (hc : Calm decl hw) (hn : Names ρ t W)
   obtain ⟨h1, h2, h3⟩ := hl.atom
   have hi : i = a.instr ρ := Option.some.inj (hd.instr.symm.trans h1)
   subst hi
-  rcases did hc hn hs h2 hcar hd.acts' (hf := .off hpl) with ⟨S, h4, h5, h6⟩ | h4
+  rcases did hc hn hs h2 hcar (hd.acts' (hd.awake hpl)) (hf := .off hpl) (hb0 := (absurd hpl ·)) with
+    ⟨S, h4, h5, h6⟩ | h4
   · obtain ⟨S', h7, h8⟩ := same_does h4 hsame hf.1.1
     refine ⟨S', rfl, h7, fun B L' => ⟨rfl, by rw [h6]; exact h3, S, _, h5, h8, hf.1.2, fun m hm =>
       (hf.2 m hm).mono (List.subset_append_right _ _)⟩, fun r hr => ?_⟩
     refine (hcar.num r (h2 r (List.mem_append_right _ ?_))).trans (hsame.num r (hf.1.1 hr))
     cases a with
-    | more x on =>
-      rcases Extra.on_cases on with ⟨_, _, _, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> cases List.mem_singleton.mp hr <;>
-        exact .head _
+    | more => exact hpl.elim
     | load x g j | store g j w | allocS g s w | free g | send z w c | ask z | take m p | assert j =>
       simp only [Atom.gets, List.mem_cons, Prod.mk.injEq, true_and, Bool.false_eq_true, false_and, List.not_mem_nil,
         or_false, reduceCtorEq] at hr <;>
@@ -297,7 +333,7 @@ theorem stop_did (hc : Calm decl hw) (h : Line code decl hw ρ t W ⟨R', B, L',
   subst hi
   have ht := fun {l} => hd.tells (l := l) hc.main
   have hq := hd.asks
-  obtain ⟨_, _, h1, h2, _⟩ := stopped hc h.world hd.acts' (.refl v)
+  obtain ⟨_, _, h1, h2, _⟩ := stopped hc h.world (hd.acts' (hd.awake (a := .stop) (ρ := id))) (.refl v)
   obtain ⟨d', tl, rd, g1, g2, _⟩ := hd.acts
   generalize v.ctl 0 = n at g1
   cases g1

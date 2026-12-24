@@ -13,7 +13,7 @@ public import Core.Lang.M0a.Proofs.Sound.Loop
 
 namespace Gabbro.Core.Lang.M0a
 
-variable {num : Name → Nat} {vs : Homes} {n : Nat} {P : Nat → Prop}
+variable {num : Numbers} {vs : Homes} {n : Nat} {P : Nat → Prop}
 
 /-- The registers of the variables are none of `P`. -/
 def Homes.Clear (vs : Homes) (P : Nat → Prop) : Prop := ∀ v ∈ vs, ∀ c ∈ v.2.cells, ¬ P c.2
@@ -57,6 +57,33 @@ theorem start_leaves (hn : ∀ r, n ≤ r → ¬ P r) (m : Num) {r : Nat} (hr : 
   rw [measureStart_app]
   exact ((measureStart_soft m hr).leaves hn).app hk
 
+theorem spawnLines_app (num : Numbers) (c n : Nat) (h : (Extra.spawn (n + 1) n 0).on = true) (k : KCode) :
+    spawnLines num c n h k = (spawnLines num c n h .done).app k := by
+  unfold spawnLines
+  split <;> rfl
+
+theorem spawn_leaves {c : Nat} {h : (Extra.spawn (n + 1) n 0).on = true} (hn : ¬ P (n + 1)) :
+    (spawnLines num c n h .done).Leaves P := by
+  have shares : ∀ ls, (shareAll n ls).Leaves P := fun ls => by
+    induction ls with
+    | nil => trivial
+    | cons l ls ih => exact ⟨nofun, ih⟩
+  have h1 : ∀ r ∈ [n + 1], ¬ P r := fun r hr => by rw [List.mem_singleton.mp hr]; exact hn
+  unfold spawnLines
+  split
+  · exact ⟨h1, trivial⟩
+  · exact ⟨nofun, h1, shares _, nofun, trivial⟩
+
+theorem spawn_stops {c n : Nat} {h : (Extra.spawn (n + 1) n 0).on = true} : (spawnLines num c n h .done).Stops := by
+  have shares : ∀ ls, (shareAll n ls).Stops := fun ls => by
+    induction ls with
+    | nil => trivial
+    | cons l ls ih => exact ih
+  unfold spawnLines
+  split
+  · trivial
+  · exact ⟨shares _, trivial⟩
+
 /-- A block writes only the registers of its variables and those from `n` on. -/
 theorem low_leaves (h0 : ¬ P 0) : ∀ (b : Body) {vs : Homes} {n : Nat}, vs.Clear P → (∀ r, n ≤ r → ¬ P r) →
     (b.low num vs n).1.Leaves P := by
@@ -64,7 +91,10 @@ theorem low_leaves (h0 : ¬ P 0) : ∀ (b : Body) {vs : Homes} {n : Nat}, vs.Cle
     fun h hn r hr => hn r (Nat.le_trans h hr)
   intro b
   induction b with
-  | done | ret => exact fun _ _ => by first | exact trivial | exact ⟨trivial, trivial⟩
+  | done => exact fun _ _ => trivial
+  | ret =>
+    exact fun _ hn => close_ind (Q := KCode.Leaves P) ⟨trivial, trivial⟩ (fun _ _ h => ⟨hn _ (Nat.le_refl _), h⟩)
+      (fun _ _ _ h => ⟨nofun, trivial, nofun, h⟩) fun _ _ _ h => ⟨nofun, h⟩
   | letNum x mu t e k ih =>
     exact fun hv hn => ⟨hn _ (Nat.le_refl _), ih (hv.cons fun c hc => by
       rw [List.mem_singleton.mp hc]; exact hn _ (Nat.le_refl _)) (up (Nat.le_succ _) hn)⟩
@@ -120,15 +150,25 @@ theorem low_leaves (h0 : ¬ P 0) : ∀ (b : Body) {vs : Homes} {n : Nat}, vs.Cle
       · exact hl'
       · dsimp only
         omega
-  | more f on xs es b e k _ ihe ih =>
+  | more f on xs es b e k ihb ihe ih =>
     intro vs n hv hn
     unfold Body.low
     split
     · have hl := Nat.le_trans (Nat.le_add_right _ 3) (low_le num e vs (n + 3))
-      exact ⟨hn _ (Nat.le_refl _), fun r hr => by rw [List.mem_singleton.mp hr]; exact hn _ (Nat.le_succ _),
+      dsimp only
+      rw [spawnLines_app]
+      exact ⟨hn _ (Nat.le_refl _), (spawn_leaves (hn _ (Nat.le_succ _))).app ⟨
         hn _ (Nat.le_add_right _ 2), ihe hv (up (Nat.le_add_right _ 3) hn), ih (hv.cons fun c hc => by
-          rw [List.mem_singleton.mp hc]; exact hn _ (Nat.le_refl _)) (up hl hn)⟩
+          rw [List.mem_singleton.mp hc]; exact hn _ (Nat.le_refl _)) (up hl hn)⟩⟩
     · exact ⟨nofun, ih hv hn⟩
+    · rename_i z x _
+      have hl := Nat.le_trans (Nat.le_add_right _ 2)
+        (low_le num b ((guarded z, .word (n + 1)) :: (z, .cell (num x)) :: vs) (n + 2))
+      have hv' : Homes.Clear ((guarded z, .word (n + 1)) :: (z, .cell (num x)) :: vs) P :=
+        (hv.cons (v := (z, .cell (num x))) fun c hc => by cases hc).cons fun c hc => by
+          rw [List.mem_singleton.mp hc]; exact hn _ (Nat.le_succ _)
+      exact ⟨nofun, hn _ (Nat.le_refl _), hn _ (Nat.le_succ _), (ihb hv' (up (Nat.le_add_right _ 2) hn)).app
+        ⟨hn _ hl, trivial, nofun, ih hv (up (Nat.le_succ_of_le hl) hn)⟩⟩
     · exact ⟨trivial, trivial⟩
   | assert c k ih => exact fun hv hn => test_leaves hn c (Nat.le_refl _) ⟨trivial, ih hv (up (Nat.le_succ _) hn)⟩
 
@@ -141,9 +181,9 @@ theorem low_never : ∀ (b : Body) {vs : Homes} {n : Nat}, b.ends = true → (b.
   induction b with
   | done => exact fun h => by cases h
   | ret =>
-    intro _ _ _ _ _ _ h
-    cases h with
-    | atom hd => cases hd
+    exact fun _ => close_ind (Q := KCode.Never) (fun _ _ _ h => by
+      cases h with
+      | atom hd => cases hd) (fun _ _ h => h.set) (fun _ _ _ h => h.atom.atom.atom) fun _ _ _ h => h.atom
   | letNum x mu t e k ih | setNum x e k ih => exact fun h => (ih h).set
   | letLoad x mu a e k ih | setLoad x a e k ih => exact fun h => (ih h).atom.set
   | store a e v k ih | send c e k ih => exact fun h => (ih h).atom.set.set
@@ -170,8 +210,11 @@ theorem low_never : ∀ (b : Body) {vs : Homes} {n : Nat}, b.ends = true → (b.
     intro vs n h
     unfold Body.low
     split
-    · exact (ih h).cond.set.atom.set
+    · dsimp only
+      rw [spawnLines_app]
+      exact ((ih h).cond.set.app _).set
     · exact (ih h).atom
+    · exact ((ih h).atom.atom.set.app _).atom.set.atom
     · rintro _ _ _ (_ | h)
       cases ‹Atom.Does ..›
   | assert c k ih => exact fun h => test (ih h).atom
@@ -229,7 +272,8 @@ theorem low_stops : ∀ (b : Body) {vs : Homes} {n : Nat}, vs.Below n → (0 < n
     (List.mem_cons.mp hw).elim (fun e => e ▸ hc) (hv.mono hn w)
   intro b
   induction b with
-  | done | ret => exact fun _ _ => trivial
+  | done => exact fun _ _ => trivial
+  | ret => exact fun _ _ => close_ind (Q := KCode.Stops) trivial (fun _ _ h => h) (fun _ _ _ h => h) fun _ _ _ h => h
   | letNum x mu t e k ih =>
     exact fun hv _ => ih (up hv (Nat.le_succ _) fun c hc => by rw [List.mem_singleton.mp hc]; exact Nat.lt_succ_self _)
       (.inl (Nat.succ_pos _))
@@ -237,15 +281,25 @@ theorem low_stops : ∀ (b : Body) {vs : Homes} {n : Nat}, vs.Below n → (0 < n
   | letLoad x mu a e k ih =>
     exact fun hv _ => ih (up hv (Nat.le_add_right _ 2) fun c hc => by
       rw [List.mem_singleton.mp hc]; exact Nat.lt_succ_self _) (.inl (Nat.succ_pos _))
-  | more f on xs es b e k _ ihe ih =>
+  | more f on xs es b e k ihb ihe ih =>
     intro vs n hv h
     unfold Body.low
     split
     · have hl := low_le num e vs (n + 3)
-      exact ⟨ihe (hv.mono (Nat.le_add_right _ 3)) (.inl (Nat.succ_pos _)), ih (up hv (by omega) fun c hc => by
+      dsimp only
+      rw [spawnLines_app]
+      exact KCode.Stops.app (a := spawnLines num _ n _ .done) spawn_stops (by
+        exact ⟨ihe (hv.mono (Nat.le_add_right _ 3)) (.inl (Nat.succ_pos _)), ih (up hv (by omega) fun c hc => by
         rw [List.mem_singleton.mp hc]
-        exact Nat.lt_of_lt_of_le (Nat.lt_add_of_pos_right (Nat.succ_pos 2)) hl) (.inl (by omega))⟩
+        exact Nat.lt_of_lt_of_le (Nat.lt_add_of_pos_right (Nat.succ_pos 2)) hl) (.inl (by omega))⟩)
     · exact ih hv (h.imp_right fun h => absurd rfl h.2.2)
+    · rename_i z x _
+      have hl := low_le num b ((guarded z, .word (n + 1)) :: (z, .cell (num x)) :: vs) (n + 2)
+      refine KCode.Stops.app (a := (b.low num _ (n + 2)).1) (ihb (up (v := (guarded z, .word (n + 1)))
+        (up (v := (z, .cell (num x))) hv (Nat.le_add_right _ 2) fun c hc => by cases hc) (Nat.le_refl _) fun c hc => ?_)
+        (.inl (Nat.succ_pos _))) (ih (hv.mono (by omega)) (.inl (Nat.succ_pos _)))
+      rw [List.mem_singleton.mp hc]
+      exact Nat.lt_succ_self _
     · trivial
   | setLoad x a e k ih | assert c k ih =>
     exact fun hv _ => by
@@ -349,16 +403,45 @@ theorem Prog.Ok.rooted {p : Prog} (hp : p.Ok) {c : Ref.Ctx} (hc : c ∈ p.contex
     | _ :: _ :: _ => trivial
   | _ => exact fun _ _ => trivial
 
-theorem KCode.Points.stops : ∀ {k : KCode}, k.Points → k.Stops
-  | .done, _ => trivial
-  | .atom (.more _ _) _, h => h.2.stops
+theorem lineOf_stops {x : Extra} {k : KCode} (h : k.Stops) : (lineOf x k).Stops := by
+  unfold lineOf
+  split <;> exact h
+
+theorem requireAll_stops {k : KCode} (h : k.Stops) : ∀ ps : List Nat, (requireAll ps k).Stops
+  | [] => h
+  | p :: ps => lineOf_stops (x := .require p) (requireAll_stops h ps)
+
+theorem openLines_stops {point : Name → Nat} {k : KCode} (h : k.Stops) : ∀ (n : Nat) (l : List Static),
+    (openLines point n l k).Stops
+  | _, [] => h
+  | n, _ :: l => requireAll_stops (lineOf_stops (openLines_stops h (n + 1) l)) _
+
+theorem placeAll_stops {n : Nat} {k : KCode} (h : k.Stops) : ∀ (ls : List (Nat × Nat)) (d : List Nat),
+    (placeAll n ls d k).Stops
+  | [], _ => h
+  | (l, _) :: ls, d => lineOf_stops ⟨close_ind (Q := KCode.Stops) trivial (fun _ _ h => h) (fun _ _ _ h => h)
+      fun _ _ _ h => h, placeAll_stops h ls (d ++ [l])⟩
+
+theorem pickAll_stops {n : Nat} {k : KCode} (h : k.Stops) : ∀ (i : Nat) (ls : List Nat), (pickAll n i ls k).Stops
+  | _, [] => h
+  | i, _ :: ls => pickAll_stops h (i + 1) ls
+
+/-- The first lines of a context have no loop. -/
+theorem Prog.lead_stops (p : Prog) (c : Ref.Ctx) : (p.leadOf c).Stops := by
+  rw [Prog.leadOf]
+  split
+  · exact openLines_stops (placeAll_stops (k := .done) trivial _ _) _ _
+  · unfold Prog.crewLead pickLines
+    split
+    · exact requireAll_stops (k := .done) trivial _
+    · exact pickAll_stops (k := .atom (.more (.unlock 0) rfl) _) (requireAll_stops (k := .done) trivial _) _ _
 
 /-- Every loop in the code of a context ends. -/
 theorem Prog.Ok.stops {p : Prog} (hp : p.Ok) {c : Ref.Ctx} (hc : c ∈ p.contexts) : (p.codeOf c).Stops := by
-  obtain ⟨a, ⟨ha, _⟩, he⟩ := p.codeOf_eq c
-  rw [he]
-  exact ha.stops.app
-    ((low_stops (p.bodyOf c) (fun _ h => (by cases h)) (.inr ⟨rfl, rfl, hp.rooted hc⟩)).app trivial)
+  rw [p.codeOf_eq]
+  exact (p.lead_stops c).app
+    ((low_stops (p.bodyOf c) (fun _ h => (by cases h)) ((Nat.eq_zero_or_pos p.base).elim
+      (fun h => .inr ⟨rfl, h, hp.rooted hc⟩) .inl)).app trivial)
 
 theorem Prog.Ok.stopsEntry {p : Prog} (hp : p.Ok) : p.code.Stops := by
   have h := hp.stops p.zero_context

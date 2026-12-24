@@ -59,7 +59,8 @@ theorem progress_from {p : Prog} {h : Hw} (hp : p.Accepted) (hw' : Selected p.te
       FairRun (M.code p.text) (M.decl p.text) h state label → M.Progresses p.text state label) ∧
       M.ContinuesFrom p.text h u0 := by
   have hG := hp.rig hw'
-  have h0 := hp.starts_rig hw' hs.begins hs.alive.tidy hs.alive.dom
+  have hcf : ∀ {n i}, (elaborateText p.text).instr n = some i → CrewForm i := hp.crewForm
+  have h0 := hs.rig hp hw'
   rw [hcode]
   constructor
   · intro state label hr hf _ hN n c h1 _ _ _
@@ -84,11 +85,11 @@ theorem progress_from {p : Prog} {h : Hw} (hp : p.Accepted) (hw' : Selected p.te
           · exact .inr ⟨_, Nat.le_add_right _ _, Nat.le_succ _, hx⟩
           · rcases hr.2 (n + k) with h2 | ⟨_, h2⟩
             · obtain ⟨_, h3⟩ := hsn (n + k)
-              exact .inl (h3.hop hG h2 hx ih).1
+              exact .inl (h3.hop hG hcf h2 hx ih).1
             · exact .inl (by rw [← Nat.add_assoc, h2]; exact ih)
         · exact .inr ⟨t, h2, Nat.le_succ_of_le h3, h4⟩
     rcases go N with h2 | ⟨t, h2, h3, h4⟩
-    · obtain ⟨m, hm, h3⟩ := Rig.ends hG hr.2 (fun m hm hc => by
+    · obtain ⟨m, hm, h3⟩ := Rig.ends hG hcf hr.2 (fun m hm hc => by
         obtain ⟨_, _, _, h3, h4⟩ := hN m hm
         exact hc.elim h3 h4) hsn hf _ rfl (Nat.le_add_left N n) h2
       exact ⟨m, Nat.le_trans (Nat.le_add_right _ _) hm, .inr (.inl h3)⟩
@@ -96,7 +97,7 @@ theorem progress_from {p : Prog} {h : Hw} (hp : p.Accepted) (hw' : Selected p.te
   · intro es u c hr _ h1 _ _ h2
     rw [CodeModel.step, hcode] at hr ⊢
     obtain ⟨⟨_, hu⟩, _⟩ := h0.run hG hr
-    obtain ⟨es', w, sh, v, d, cell, x, rd, t, h3, h4, h5⟩ := hu.goesOn hG _ rfl h1 h2
+    obtain ⟨es', w, sh, v, d, cell, x, rd, t, h3, h4, h5⟩ := hu.goesOn hG hcf _ rfl h1 h2
     refine .inr ⟨es', w, .endCtx c sh, v, d, cell, x, rd, t, h3, fun hm => ?_, fun hm => ?_, fun _ _ hm => ?_,
       fun _ _ _ _ _ hm => ?_, fun _ _ _ _ _ _ hm => ?_, h5, rfl, trivial⟩ <;>
       (obtain ⟨_, ⟨_, _, _, _, _, _, h⟩, _⟩ := h4 _ hm; cases h)

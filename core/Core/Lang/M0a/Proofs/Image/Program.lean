@@ -1,6 +1,7 @@
 module
 
 public import Core.Lang.M0a.Proofs.Decls.Single
+public import Core.Lang.M0a.Proofs.Decls.Taken
 public import Core.Lang.M0a.Proofs.Decls.Program
 public import Core.Lang.M0a.Proofs.Image.Place
 public import Core.Lang.M0a.Proofs.Image.Read
@@ -219,22 +220,23 @@ theorem foldl_regs_le {R : Nat} : ∀ (l : List Nat) (a : Nat), a ≤ R → (∀
       fun x hx => hl x (List.mem_cons_of_mem r hx)
 
 /-- The registers of the code of a program are those the memory limit counts. -/
-theorem Prog.code_inside (p : Prog) : p.code.Inside (max 1 p.lowBody.2) := by
-  rw [p.code_split]
-  exact KCode.Inside.app (by exact ⟨nofun, trivial⟩) (low_inside p.number p.main [] 0 nofun)
+theorem Prog.Lockless.code_inside (hl : p.Lockless) : p.code.Inside (max 1 p.lowBody.2) := by
+  rw [p.code_split hl.locks, p.lowBody_main hl.locks]
+  exact KCode.Inside.app (by exact ⟨nofun, trivial⟩) (low_inside p.number p.main hl.main [] 0 nofun)
 
 /-- The words of private memory are at most those the memory limit counts for the registers and the expressions. -/
-theorem Prog.slots_le (p : Prog) : p.code.tmp ≤ p.lowBody.2 ∧ p.code.slots ≤ p.lowBody.2 + p.code.depth := by
-  have h : p.code.regCount ≤ max 1 p.lowBody.2 := foldl_regs_le _ 0 (Nat.zero_le _) p.code_inside.regs
+theorem Prog.Lockless.slots_le (hl : p.Lockless) :
+    p.code.tmp ≤ p.lowBody.2 ∧ p.code.slots ≤ p.lowBody.2 + p.code.depth := by
+  have h : p.code.regCount ≤ max 1 p.lowBody.2 := foldl_regs_le _ 0 (Nat.zero_le _) hl.code_inside.regs
   have h1 : p.code.tmp ≤ p.lowBody.2 := by
     rw [KCode.tmp, cellRegs]
     omega
   exact ⟨h1, Nat.add_le_add_right h1 _⟩
 
-theorem Prog.regs_lines (p : Prog) : p.lowBody.2 ≤ p.code.lines.length := by
+theorem Prog.regs_lines (hn : p.locks = []) : p.lowBody.2 ≤ p.code.lines.length := by
   have := low_lines p.number p.main [] 0
   rw [Nat.zero_add] at this
-  rw [p.code_split, app_lines, List.length_append]
+  rw [p.code_split hn, p.lowBody_main hn, app_lines, List.length_append]
   exact Nat.le_trans this (Nat.le_add_right _ _)
 
 end Gabbro.Core.Lang.M0a

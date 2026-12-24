@@ -13,7 +13,7 @@ namespace Gabbro.Core.Lang.M0a.OnS
 
 open Gabbro.Core Gabbro.Core.Ref Gabbro.Core.Goal
 
-variable {p : Prog} (hp : p.Ok) (hc : p.crew ≠ [])
+variable {p : Prog} (hp : p.Ok) (bare : p.locks = []) (hc : p.crew ≠ [])
 
 theorem low_word {n : Nat} (h : n ≤ 2 ^ 41) : n < 2 ^ 64 := Nat.lt_of_le_of_lt h (Nat.le_of_ble_eq_true rfl)
 
@@ -23,41 +23,41 @@ theorem main_lies (p : Prog) : (p.part 0).base = ownWord ∧ (p.part 0).own = p.
   show (if (0 : Nat) = 0 then ownWord else p.spread (0 - p.firstStarted)) = _
   rw [if_pos rfl]
 
-include hp in
-theorem own_top : ownWord + (p.code.slots + p.crew.length) ≤ p.spread 0 := hp.words_main.2 ▸ p.words_spread 0
+include hp bare in
+theorem own_top : ownWord + (p.code.slots + p.crew.length) ≤ p.spread 0 := (hp.words_main bare).2 ▸ p.words_spread 0
 
 include hp in
 theorem worker_top {i : Nat} (hi : i < p.crew.length) :
     p.spread i + (p.part (p.firstStarted + i)).own ≤ p.spread p.crew.length :=
   (Nat.add_le_add_left (worker_small hp (List.getElem?_eq_getElem hi)) _).trans (p.spread_mono hi)
 
-include hp in
+include hp bare in
 theorem part_under {c : Ctx} (h : c ∈ p.contexts) : ownWord ≤ (p.part c).base ∧
     (p.part c).base + (p.part c).own ≤ p.spread p.crew.length := by
   rcases p.mem_contexts.mp h with rfl | ⟨i, b, hb, rfl⟩
   · rw [(main_lies p).1, (main_lies p).2]
     exact ⟨Nat.le_refl _, (Nat.add_le_add_left (Nat.le_add_right _ _) _).trans
-      ((own_top hp).trans (p.spread_le (Nat.zero_le _)))⟩
+      ((own_top hp bare).trans (p.spread_le (Nat.zero_le _)))⟩
   · rw [part_base]
     exact ⟨(Nat.le_add_right _ _).trans (p.words_spread i), worker_top hp (List.getElem?_eq_some_iff.mp hb).1⟩
 
-include hp in
+include hp bare in
 theorem top_words : p.spread p.crew.length ≤ mapWords := by
-  refine Nat.le_of_mul_le_mul_left ((top_low hp).trans ?_) (Nat.succ_pos 7)
+  refine Nat.le_of_mul_le_mul_left ((top_low hp bare).trans ?_) (Nat.succ_pos 7)
   rw [mapWords]
   exact Nat.le_of_ble_eq_true rfl
 
-include hp hc in
+include hp bare hc in
 /-- A thread that begins the code of a context is on the way of its lines. -/
 theorem Prog.Ok.begins {c : Ctx} (h : c ∈ p.contexts) {q : Pt} (hr : q.rip = p.cast.entry c)
-    (hs : c ≠ 0 → q.reg .rsp = 8 * (p.part c).base) (hv : ∀ b, q.view b = 0)
+    (hs : c ≠ 0 → q.reg .rsp = 8 * (p.part c).base) (hv : ∀ b, p.cast.Lands c b → q.view b = 0)
     (ho : ∃ s, 8 * p.spread p.crew.length ≤ 8 * ownWord + s ∧ (8 * ownWord, s) ∈ q.mapped) :
     ∃ d, (∀ b n, d ≠ .gone b n) ∧ p.cast.Way c (Mid.first (p.codeOf c)) d q := by
-  have hu := part_under hp h
+  have hu := part_under hp bare h
   have hf : Fine (Sound (p.part c).yard (p.roomAt c)) (fun _ => True) Regs.zero (p.codeOf c) :=
-    ⟨fun h1 => let ⟨h2, h3⟩ := hp.spot h Regs.new_zero h1; ⟨h2, h3, nofun⟩, fun _ => trivial⟩
+    ⟨fun h1 => let ⟨h2, h3⟩ := hp.spotBare bare h h1; ⟨h2, .of h3, nofun⟩, fun _ => trivial⟩
   have hb : 8 * (p.part c).base < 2 ^ 64 :=
-    low_word ((Nat.mul_le_mul_left 8 ((Nat.le_add_right _ _).trans hu.2)).trans (top_low hp))
+    low_word ((Nat.mul_le_mul_left 8 ((Nat.le_add_right _ _).trans hu.2)).trans (top_low hp bare))
   rcases p.mem_contexts.mp h with rfl | ⟨i, b, hb', rfl⟩
   · have h1 : q.rip = 0 := hr
     have h2 := stand_two (I := p.part 0) (a := q.rip) (c := prologue p.code.words) (d := p.code.image p.code.sizeReg
@@ -65,14 +65,15 @@ theorem Prog.Ok.begins {c : Ctx} (h : c ∈ p.contexts) {q : Pt} (hr : q.rip = p
         rw [h1, Nat.zero_add]
         exact hp.code_main hc hx
     refine ⟨_, first_plain _, begin_leads (i := .movRI .rbp ownBase) (n := p.code.words) (P := p.planOf 0) h2.1 ?_
-      (plan_typed_of p 0) hf (code_closes p 0) ⟨hu.2, top_words hp⟩ rfl ?_ hb ?_ hv ho⟩
+      (plan_typed_of (hp.lockless bare) 0) hf (code_closes p 0) ⟨hu.2, top_words hp bare⟩
+        rfl ?_ hb ?_ (fun b h1 h2 => hv b ⟨h1, h2⟩) ho⟩
     · have h3 := h2.2
       rw [h1, Nat.zero_add] at h3 ⊢
       show Stand _ _ ((p.codeOf 0).image (p.codeOf 0).sizeReg ⟨(ownEnd p.code.words).mark, some p.code.yard⟩
         (p.codeOf 0).tmp _)
       rw [p.codeOf_zero]
       exact h3
-    · exact low_word ((Nat.mul_le_mul_left 8 ((Nat.le_add_left _ _).trans (p.words_spread _))).trans (top_low hp))
+    · exact low_word ((Nat.mul_le_mul_left 8 ((Nat.le_add_left _ _).trans (p.words_spread _))).trans (top_low hp bare))
     · rw [(main_lies p).1, base_words]
       exact finds_fixed
   · have h1 : q.rip = p.code.mainImage.length + workerRoom * i := hr.trans (cast_entry p i)
@@ -94,15 +95,16 @@ theorem Prog.Ok.begins {c : Ctx} (h : c ∈ p.contexts) {q : Pt} (hr : q.rip = p
       show (if _ then _ else _) = _
       rw [if_neg (p.started_ne i), hk]
     refine ⟨_, first_plain _, begin_leads (i := .movRR .rbp .rsp) (n := (p.crewCode b).slots)
-      (P := p.planOf (p.firstStarted + i)) h2.1 ?_ (plan_typed_of p _) hf (code_closes p _) ⟨hu.2, top_words hp⟩ hm ?_
+      (P := p.planOf (p.firstStarted + i)) h2.1 ?_ (plan_typed_of (hp.lockless bare) _) hf (code_closes p _)
+        ⟨hu.2, top_words hp bare⟩ hm ?_
           hb
-      (finds_stack hs) hv ho⟩
+      (finds_stack hs) (fun b h1 h2 => hv b ⟨h1, h2⟩) ho⟩
     · have h3 := (AllAt.append.mp h2.2).1
       show Stand _ _ ((p.codeOf _).image (p.codeOf _).sizeReg ⟨(ownEnd (p.part (p.firstStarted + i)).marked).mark,
         some (p.yardOf _)⟩ (p.codeOf _).tmp _)
       rw [hm, Prog.yardOf, if_neg (p.started_ne i), hk]
       exact h3
-    · refine low_word (Nat.le_trans (Nat.mul_le_mul_left 8 ?_) (top_low hp))
+    · refine low_word (Nat.le_trans (Nat.mul_le_mul_left 8 ?_) (top_low hp bare))
       have h3 := worker_top hp (List.getElem?_eq_some_iff.mp hb').1
       have h4 : (p.part (p.firstStarted + i)).own = (p.crewCode b).slots := congrArg KCode.slots hk
       rw [h4] at h3
@@ -110,7 +112,7 @@ theorem Prog.Ok.begins {c : Ctx} (h : c ∈ p.contexts) {q : Pt} (hr : q.rip = p
 
 variable (M : CodeModel) (hr : M.srules = srules) (ho : M.ownMemory = ownMemory)
 
-include hp hc ho in
+include hp bare hc ho in
 /-- What the loader maps for the program. -/
 theorem loaded_crew : M.loaded p.text =
     [(8 * ownWord, pageBytes p.code.words + 8 * workerWords * p.crew.length)] := by
@@ -120,7 +122,7 @@ theorem loaded_crew : M.loaded p.text =
     rw [Nat.mul_assoc, Nat.mul_left_comm]
     exact congrArg (· * (8 * p.crew.length)) (Nat.eq_of_beq_eq_true rfl : workerWords = 4096)
   · rw [← base_words]
-    exact hp.spread_top.trans (Nat.le_of_ble_eq_true rfl)
+    exact (hp.spread_top bare).trans (Nat.le_of_ble_eq_true rfl)
 
 include hp hr in
 theorem hosted_crew {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M.scontract p.text) os) (hh : M.hwOkS p.text hw) :

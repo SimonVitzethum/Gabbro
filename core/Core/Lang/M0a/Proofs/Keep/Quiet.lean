@@ -25,6 +25,7 @@ theorem Val.At.same {R S : Regs} {v : Val} {o : Home} (h : v.At R o) (hs : ∀ c
       ((hs _ List.mem_cons_self).2 rfl).trans h2⟩
   · exact ((hs _ List.mem_cons_self).1 rfl).trans h
   · exact ((hs _ List.mem_cons_self).1 rfl).trans h
+  · exact h
 
 theorem Homes.Hold.same {vs : Homes} {s : Vals} {R S : Regs} (h : vs.Hold s R)
     (hs : ∀ v ∈ vs, ∀ c ∈ v.2.cells, Same R S c) : vs.Hold s S := by
@@ -43,15 +44,18 @@ theorem Homes.Below.mono {vs : Homes} {n m : Nat} (h : vs.Below n) (hn : n ≤ m
 structure Past (n : Nat) (R S : Regs) : Prop where
   num : ∀ r, r < n → S.num r = R.num r
   arr : S.arr = R.arr
+  key : S.key = R.key
+  mine : S.mine = R.mine
   words : R.Words → S.Words
 
-theorem Past.refl (n : Nat) (R : Regs) : Past n R R := ⟨fun _ _ => rfl, rfl, id⟩
+theorem Past.refl (n : Nat) (R : Regs) : Past n R R := ⟨fun _ _ => rfl, rfl, rfl, rfl, id⟩
 
 theorem Past.trans {n : Nat} {R S T : Regs} (h : Past n R S) (h' : Past n S T) : Past n R T :=
-  ⟨fun r hr => (h'.num r hr).trans (h.num r hr), h'.arr.trans h.arr, fun hw => h'.words (h.words hw)⟩
+  ⟨fun r hr => (h'.num r hr).trans (h.num r hr), h'.arr.trans h.arr, h'.key.trans h.key, h'.mine.trans h.mine,
+    fun hw => h'.words (h.words hw)⟩
 
 theorem Past.mono {n m : Nat} {R S : Regs} (h : Past m R S) (hn : n ≤ m) : Past n R S :=
-  ⟨fun r hr => h.num r (Nat.lt_of_lt_of_le hr hn), h.arr, h.words⟩
+  ⟨fun r hr => h.num r (Nat.lt_of_lt_of_le hr hn), h.arr, h.key, h.mine, h.words⟩
 
 theorem Homes.Hold.past {vs : Homes} {s : Vals} {R S : Regs} {n : Nat} (h : vs.Hold s R) (hb : vs.Below n)
     (hp : Past n R S) : vs.Hold s S :=
@@ -63,16 +67,16 @@ theorem set_num_ne (R : Regs) {r q : Nat} (v : Nat) (h : q ≠ r) : (R.set r v).
 
 theorem set_set (R : Regs) (r v w : Nat) : (R.set r v).set r w = R.set r w := by
   rw [Regs.set, Regs.set, Regs.set, Regs.mk.injEq]
-  refine ⟨funext fun q => ?_, rfl, rfl⟩
+  refine ⟨funext fun q => ?_, rfl, rfl, rfl, rfl, rfl⟩
   show (if q = r then _ else if q = r then _ else _) = if q = r then _ else _
   by_cases h : q = r
   · rw [if_pos h, if_pos h]
   · rw [if_neg h, if_neg h, if_neg h]
 
 theorem set_self (R : Regs) {r v : Nat} (h : R.num r = v % wordBound) : R.set r v = R := by
-  obtain ⟨num, arr, msg⟩ := R
+  obtain ⟨num, arr, msg, key, mine, given⟩ := R
   rw [Regs.set, Regs.mk.injEq]
-  refine ⟨funext fun q => ?_, rfl, rfl⟩
+  refine ⟨funext fun q => ?_, rfl, rfl, rfl, rfl, rfl⟩
   show (if q = r then _ else _) = _
   by_cases hq : q = r
   · rw [if_pos hq, hq]
@@ -90,7 +94,7 @@ theorem Regs.Words.set {R : Regs} (h : R.Words) (r v : Nat) : (R.set r v).Words 
       exact h.num q, h.arr, h.msg⟩
 
 theorem past_set (R : Regs) {n r : Nat} (v : Nat) (h : n ≤ r) : Past n R (R.set r v) :=
-  ⟨fun _ hq => set_num_ne R v (Nat.ne_of_lt (Nat.lt_of_lt_of_le hq h)), rfl, fun hw => hw.set r v⟩
+  ⟨fun _ hq => set_num_ne R v (Nat.ne_of_lt (Nat.lt_of_lt_of_le hq h)), rfl, rfl, rfl, fun hw => hw.set r v⟩
 
 theorem set_val {R : Regs} (r : Nat) {v : Nat} (h : v < wordBound) : (R.set r v).num r = v := by
   rw [set_num, Nat.mod_eq_of_lt h]

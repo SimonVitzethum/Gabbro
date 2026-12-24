@@ -14,11 +14,11 @@ namespace Gabbro.Core.Lang.M0a
 
 /-- What the checker promises of a block: from values its place describes no run goes wrong, and one that comes to the
     end of the block comes to values that a place of the result describes. -/
-def Good (d : Decls) (num : Name → Nat) (b : Body) : Prop :=
+def Good (d : Decls) (num : Numbers) (b : Body) : Prop :=
   ∀ {p : Place} {ps : List Place} {s : Vals} {ms : List Int} {tr : List Exchange} {o : Outcome}, b.check d p = .ok ps →
     p.Of d.memory num s ms → Run num s b tr o → o.Fine d.memory ∧ ∀ s', o = .fin s' → ∃ q ∈ ps, q.Of d.memory num s' ms
 
-variable {num : Name → Nat} {f g : Facts} {σ τ : Nat → Int} {vars : List Slot} {s : Vals} {ms : List Int} {p q : Place}
+variable {num : Numbers} {f g : Facts} {σ τ : Nat → Int} {vars : List Slot} {s : Vals} {ms : List Int} {p q : Place}
   {d : Decls} {b h k : Body} {ps : List Place} {tr : List Exchange} {o : Outcome}
 
 theorem changeable_slot {x : Name} {t : Ty} (h : changeable d vars x = .ok t) :
@@ -50,7 +50,8 @@ theorem Place.At.isWord {x : Name} {t : Ty} (h : p.At d.memory num s ms σ) (hc 
 theorem Place.At.setWord {x : Name} {t : Ty} {y : Term} {w : Nat} (h : p.At d.memory num s ms σ)
     (hl : ∀ l, findSlot p.vars x = some l → l.name = x ∧ l.shape = .word true t) (hy : y.den σ = w)
     (hv : y.v < p.facts.tab.size) (hw : w < wordBound) :
-    ({ p with vars := updateSlot p.vars x fun s => { s with term := y } } : Place).At d.memory num (s.put x (.word w)) ms σ :=
+    ({ p with vars := updateSlot p.vars x fun s => { s with term := y } } : Place).At d.memory num (s.put x (.word w))
+      ms σ :=
   h.update (fun _ => rfl) (fun l hf => by
     obtain ⟨h1, h2⟩ := hl l hf
     refine ⟨h1, hv, by show 0 ≤ y.den σ ∧ y.den σ ≤ maxWord; rw [hy]; exact word_le hw, ?_⟩
@@ -102,11 +103,14 @@ theorem good_done : Good d num .done := by
   | done => exact ⟨trivial, fun s' he => by cases he; exact ⟨p, List.mem_cons_self, hp⟩⟩
 
 theorem good_ret : Good d num .ret := by
-  intro p ps s ms tr o hc hp hr
+  intro p ps s ms tr o hc ⟨σ, hp⟩ hr
   cases hr with
-  | cut => exact ⟨hp.elim fun _ hp => hp.fine, nofun⟩
+  | cut | retCut => exact ⟨hp.fine, nofun⟩
   | ret => exact ⟨trivial, nofun⟩
-  | wrong hb => exact hb.elim
+  | wrong hb =>
+    rw [Body.check] at hc
+    obtain ⟨_, h1, _⟩ := bind_ok hc
+    exact absurd (hp.vars.unheld (need_ok h1)) hb
 
 theorem good_letNum {x : Name} {mu : Bool} {t : Option Ty} {e : Num} (ih : Good d num k) :
     Good d num (.letNum x mu t e k) := by
@@ -362,41 +366,6 @@ theorem good_poll {x a : Name} {mu : Bool} {n : Nat} (ihh : Good d num h) (ih : 
       cases hq
   · cases hc
   · cases hc
-
-theorem good_more {f : Form} {on : f.on = true} {xs : List Name} {es : List Num} {b e : Body} (ihe : Good d num e)
-    (ih : Good d num k) : Good d num (.more f on xs es b e k) := by
-  intro p ps s ms tr o hc ⟨σ, hp⟩ hr
-  cases more_ok hc with
-  | start _ _ he h5 hc' =>
-    cases hr with
-    | cut => exact ⟨hp.fine, nofun⟩
-    | wrong hb => exact hb.elim
-    | started hk =>
-      exact ih hc' ⟨σ, hp.cons (l := ⟨_, .ctx, .const 0⟩) (v := .ctx (num _)) ⟨rfl, hp.base, (zero_word hp.sat).2,
-          trivial⟩
-        (newName_ok h5) (by
-          rw [held_cons, show held [⟨_, .ctx, .const 0⟩] = 0 from rfl, Nat.zero_add]
-          exact hp.room)⟩ hk
-    | startRefused hk ho =>
-      refine ⟨(ihe he ⟨σ, hp⟩ hk).1, fun s' he => ?_⟩
-      rw [he] at ho
-      exact ho.elim
-    | startRefusedOn hk =>
-      obtain ⟨q, hq, _⟩ := (ihe he ⟨σ, hp⟩ hk).2 _ rfl
-      cases hq
-  | wait _ _ hf hc' =>
-    cases hr with
-    | cut => exact ⟨hp.fine, nofun⟩
-    | wrong hb =>
-      obtain ⟨v, hv, hi⟩ := hp.vars.find hf
-      have hi := hi.fits
-      cases v with
-      | ctx c =>
-        have hb : s.context _ = none := hb
-        rw [Vals.context, hv] at hb
-        cases hb
-      | _ => exact hi.elim
-    | waited _ hk => exact ih hc' ⟨σ, hp.gone⟩ hk
 
 theorem good_assert {c : Cond} (ih : Good d num k) : Good d num (.assert c k) := by
   intro p ps s ms tr o hc ⟨σ, hp⟩ hr

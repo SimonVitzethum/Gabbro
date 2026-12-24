@@ -1,5 +1,6 @@
 module
 
+public import Core.Lang.M0a.Proofs.Front.Fed
 public import Core.Trusted.Proofs.Solo.Duty
 public import Core.Lang.M0a.Proofs.B.Step
 public import Core.Lang.M0a.Proofs.Flow.Check

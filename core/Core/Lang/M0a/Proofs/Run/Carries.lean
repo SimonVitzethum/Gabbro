@@ -2,6 +2,7 @@ module
 
 public import Core.Lang.M0a.Machine
 public import Core.Lang.M0a.Proofs.Keep.Quiet
+public import Core.Lang.M0a.Proofs.Run.Lock.Gifts
 public import Core.Lang.M0a.Proofs.Run.Goes
 
 /-
@@ -33,6 +34,44 @@ structure Grip (s : State) (cap : Cap) (me : Ctx := 0) : Prop where
 theorem Firm.grip {me : Ctx} {s t : State} {cap : Cap} (h : Firm s t me) (hg : Grip s cap me) : Grip t cap me :=
   ⟨h.held _ hg.held, hg.write, fun x hx => hg.gen x (h.mine _ x hx)⟩
 
+/-- What context `me` knows of the locks and their places, by the registers `R` of the text and the handles `cap`. -/
+structure Latched (ρ : Nat → Reg) (W : List Nat) (R : Regs) (s : State) (cap : Reg → Cap) (me : Ctx) : Prop where
+  /-- A register that names the place of a lock has the handle of it. -/
+  key : ∀ l, R.key l = true → l ∈ W ∧ cap (ρ l) ∈ s.held me ∧ (cap (ρ l)).write = true ∧
+    ∃ x, LockPlace s l (cap (ρ l)).loc x ∧ (cap (ρ l)).gen = x.gen
+  /-- Context 0, which makes the places, knows of each. -/
+  none : me = 0 → ∀ l, R.key l = false → ∀ b x, ¬ LockPlace s l b x
+  mine : ∀ l r, s.locks l = some (me, r) ↔ R.mine l = some r
+  /-- A register with the array of the place of a lock is the one that names it. -/
+  tied : ∀ a ∈ W, R.arr a ≠ .none → ∀ l x, LockPlace s l (cap (ρ a)).loc x → l = a ∧ R.key a = true
+  on : s.started me = true
+  /-- The context has the handles it was given, in their order. Context 0 is given none. -/
+  gifts : R.given ≠ [] → me ≠ 0 ∧ Gifted R.given s me
+
+/-- What the context knows of the locks stays true as long as no step of its own changes it. -/
+theorem Latched.firm {ρ : Nat → Reg} {W : List Nat} {R S : Regs} {s t : State} {cap cap' : Reg → Cap} {me : Ctx}
+    (h : Latched ρ W R s cap me) (hf : Firm s t me) (hkp : Kept s t me) (he : s.ended me = false)
+    (hc : cap' = cap) (hw : ∀ a ∈ W, R.arr a ≠ .none → ∃ x, Mine s (cap (ρ a)).loc x me)
+    (hk : S.key = R.key := by rfl) (hm : S.mine = R.mine := by rfl) (hg : S.given = R.given := by rfl)
+      (ha : ∀ a, S.arr a ≠ .none → R.arr a ≠ .none := by
+      exact fun _ => id) : Latched ρ W S t cap' me := by
+  subst hc
+  refine ⟨fun l hl => ?_, fun h0 l hl b x hx => ?_, fun l r => by rw [hf.locks, hm]; exact h.mine l r,
+    fun a haw har l x hx => ?_, hf.on h.on, fun hne => ?_⟩
+  · obtain ⟨h1, h2, h3, x, h4, h5⟩ := h.key l (hk ▸ hl)
+    exact ⟨h1, hf.held _ h2, h3, x, hf.stay h.on he _ _ _ h4, h5⟩
+  · exact h.none h0 l (hk ▸ hl) b x (hf.none h0 _ _ _ hx)
+  · obtain ⟨y, hy⟩ := hw a haw (ha a har)
+    obtain ⟨h1, _, h2⟩ := hkp _ _ hy
+    have := hx.1.symm.trans h1.1
+    cases this
+    rw [hk]
+    exact h.tied a haw (ha a har) l x ⟨hy.1, hy.2.1, h2.symm.trans hx.2.2⟩
+  · rw [hg] at hne ⊢
+    obtain ⟨h1, h2⟩ := h.gifts hne
+    exact ⟨h1, h2.mono (hf.hand.2 h1) (fun c hc => hc.kept hkp) fun l c ⟨g1, x, g2, g3⟩ =>
+      ⟨g1, x, hf.stay h.on he _ _ _ g2, g3⟩⟩
+
 /-- The state of machine A holds the registers `R` of the text. -/
 structure Carries (decl : Decl) (hw : Hw) (ρ : Nat → Reg) (W : List Nat) (R : Regs) (u : CSys)
     (me : Ctx := 0) (mo : Crowd := .alone) : Prop where
@@ -45,6 +84,7 @@ structure Carries (decl : Decl) (hw : Hw) (ρ : Nat → Reg) (W : List Nat) (R :
   apart : ∀ a ∈ W, ∀ b ∈ W, a ≠ b → R.arr a ≠ none → R.arr b ≠ none →
     ((u.ctl me).cap (ρ a)).loc ≠ ((u.ctl me).cap (ρ b)).loc
   grip : ∀ a ∈ W, R.arr a ≠ none → Grip u.ref ((u.ctl me).cap (ρ a)) me
+  locks : mo = .many → Latched ρ W R u.ref (u.ctl me).cap me
 
 variable {code : Code} {decl : Decl} {hw : Hw} {ρ : Nat → Reg} {t : Reg} {W : List Nat} {R : Regs} {u v : CSys}
   {me : Ctx} {mo : Crowd}
@@ -52,8 +92,14 @@ variable {code : Code} {decl : Decl} {hw : Hw} {ρ : Nat → Reg} {t : Reg} {W :
 theorem Kept.filled {s t : State} {b : Loc} {ws : List Nat} (h : Kept s t me)
     (ha : Filled s b ws me) : Filled t b ws me := by
   obtain ⟨x, h1, h2, h3⟩ := ha
-  obtain ⟨h4, h5⟩ := h b x h1
+  obtain ⟨h4, h5, _⟩ := h b x h1
   exact ⟨x, h4, h2, fun i w hw => (h5 i (by rw [h2]; exact (List.getElem?_eq_some_iff.mp hw).1)).trans (h3 i w hw)⟩
+
+theorem Carries.owned (h : Carries decl hw ρ W R u me mo) (a : Nat) (ha : a ∈ W) (hr : R.arr a ≠ none) :
+    ∃ x, Mine u.ref ((u.ctl me).cap (ρ a)).loc x me :=
+  let ⟨ws, hws⟩ := Option.ne_none_iff_exists'.mp hr
+  let ⟨x, hx, _⟩ := h.arr a ha ws hws
+  ⟨x, hx⟩
 
 /-- What the program relies on is unchanged. -/
 theorem Carries.near {D : Reg → Prop} (hn : Names ρ t W) (h : Carries decl hw ρ W R u me mo)
@@ -67,6 +113,7 @@ theorem Carries.near {D : Reg → Prop} (hn : Names ρ t W) (h : Carries decl hw
   arr a ha ws he := by rw [h'.cap]; exact h'.kept.filled (h.arr a ha ws he)
   apart a ha b hb := by rw [h'.cap]; exact h.apart a ha b hb
   grip a ha hr := by rw [h'.cap]; exact h'.firm.grip (h.grip a ha hr)
+  locks hm := (h.locks hm).firm h'.firm h'.kept h.ended h'.cap h.owned
 
 /-- A number register of the text is written. -/
 theorem Carries.set {D : Reg → Prop} (hn : Names ρ t W) (h : Carries decl hw ρ W R u me mo)
@@ -98,11 +145,12 @@ theorem Carries.set {D : Reg → Prop} (hn : Names ρ t W) (h : Carries decl hw 
   arr a ha ws he := by rw [h'.cap]; exact h'.kept.filled (h.arr a ha ws he)
   apart a ha b hb := by rw [h'.cap]; exact h.apart a ha b hb
   grip a ha hr := by rw [h'.cap]; exact h'.firm.grip (h.grip a ha hr)
+  locks hm := (h.locks hm).firm h'.firm h'.kept h.ended h'.cap h.owned
 
 /-- Time passes. -/
 theorem tick_world {pw d : Nat} {rd : Bool} {s : State} (h : World decl pw s mo) :
     World decl pw (Step.apply s (.tick me d rd)) mo ∧ Kept s (Step.apply s (.tick me d rd)) me :=
-  charge_world h rfl rfl rfl rfl rfl rfl rfl rfl
+  charge_world (t := Step.apply s (.tick me d rd)) h rfl rfl rfl rfl rfl rfl rfl rfl
 
 theorem Firm.of_tick {s t : State} {d : Nat} {rd : Bool} (h : t = Step.apply s (.tick me d rd)) : Firm s t me := by
   rw [h]

@@ -83,7 +83,7 @@ theorem Joined.goes (hp : p.Accepted) (S : Solo x hw) (hh : x.handoff = canonica
       · exact rfl
       · exact none_ nofun
       · exact nofun
-    | more x on => rcases Extra.on_cases on with ⟨_, _, _, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> exact (hp.instrForm h1).elim
+    | more x on => exact (x.not_form on _ (hp.instrForm h1)).elim
     | assert r =>
       refine ⟨_, S.does hh h0 h1 ?_ ?_ ?_ (.assert r)⟩
       · exact rfl

@@ -147,7 +147,9 @@ theorem site_one (hh : h ≠ [])
       cases l with
       | atom b => cases b with
         | more x on =>
-          rcases Extra.on_cases on with ⟨_, _, _, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> exact Nat.le_refl 1
+          rcases Extra.on_cases on with ⟨_, _, _, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, rfl⟩ |
+            ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, _, _, _, rfl⟩
+              <;> first | exact Nat.le_refl 1 | exact Nat.zero_le 1
         | allocS | free | send | ask | assert => exact Nat.le_refl 1
         | _ => exact Nat.zero_le 1
       | _ => exact Nat.zero_le 1

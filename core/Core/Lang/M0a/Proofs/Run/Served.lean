@@ -72,6 +72,12 @@ theorem exec_ask {s s' : State} {l l' k : Ctl} {d : Nat} {tl : List (Ctx × Nat)
   · cases List.mem_singleton.mp hq
   · cases List.mem_singleton.mp hq
   · cases List.mem_singleton.mp hq
+  · split at hq
+    · cases List.mem_singleton.mp hq
+    · cases hq
+  · cases List.mem_singleton.mp hq
+  · cases List.mem_singleton.mp hq
+  · cases List.mem_singleton.mp hq
   · cases hq
 
 theorem look_unfound {tr : List Exchange} {q w : Nat} : Exchange.look q (some w) ∉ unfound tr :=

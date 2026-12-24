@@ -24,6 +24,19 @@ def startedBy : Option Step → Bool
   | some (.spawn ..) => true
   | _ => false
 
+/-- The lock with the cell `x` at `b` as its place: context 0 made the cell with the number of the lock as its purpose.
+    Lock 0 has no place. -/
+def lockOf (s : State) (b : Loc) (x : Ref.Cell) : Option Lock :=
+  if x.purpose ≠ 0 ∧ s.creator b x.gen = 0 then some x.purpose else none
+
+/-- What lies in the place of lock `l`, by a handle context `me` holds; nothing where it holds none. -/
+def placeWord (s : State) (me : Ctx) (l : Lock) : Option Nat :=
+  (s.held me).findSome? fun cap => (s.cells cap.loc).bind fun x =>
+    if x.state = .live ∧ lockOf s cap.loc x = some l then some (s.word cap.loc) else none
+
+/-- The lock whose place a handle names, 0 where it names none. -/
+def lockAt (s : State) (cap : Cap) : Lock := ((s.cells cap.loc).bind (lockOf s cap.loc)).getD 0
+
 /-- What an instruction of context `me` with the reference step `r` exchanges, in state `s` with the registers `l`. -/
 noncomputable def shown (s : State) (l : Ctl) (r : Option Step) (i : Instr) (me : Ctx := 0) : List Exchange :=
   match i with
@@ -35,6 +48,12 @@ noncomputable def shown (s : State) (l : Ctl) (r : Option Step) (i : Instr) (me 
   | .join c => [.wait (l.reg c)]
   | .mark p => [.mark p]
   | .require p => [.require p]
+  | .lock k _ => match r with
+    | some (.lockAcquire ..) => [.lock k (placeWord s me k)]
+    | _ => []
+  | .unlock k => [.unlock k (placeWord s me k)]
+  | .share k c => [.hand (lockAt s (l.cap k)) (l.reg c)]
+  | .grant k _ _ => [.back (lockAt s (l.cap k))]
   | _ => []
 
 /-- What an event of a run exchanges: only context 0, the program, has exchanges here. -/

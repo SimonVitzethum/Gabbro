@@ -174,6 +174,7 @@ theorem lent_uses : (g.lent m).usesMemory = g.usesMemory := rfl
 theorem lent_channels : (g.lent m).channels = g.channels := rfl
 theorem lent_questions : (g.lent m).questions = g.questions := rfl
 theorem lent_workers : (g.lent m).workers = g.workers := rfl
+theorem lent_locks : (g.lent m).locks = g.locks := rfl
 theorem lent_memory : (g.lent m).memory = m := rfl
 theorem lent_wrongName (vars : List Slot) (x : Name) : wrongName (g.lent m) vars x = wrongName g vars x := rfl
 theorem lent_newName (vars : List Slot) (x : Name) : newName (g.lent m) vars x = newName g vars x := rfl
@@ -208,20 +209,34 @@ theorem lent_loopHead (c : Cond) (invs : List Cond) (e : Num) (xs : List Name) (
 theorem asks_body : ∀ (b : Body) (p : Place), Asks (fun m => b.check (g.lent m) p) b.allocs := by
   intro b
   induction b with
-  | more f on xs es b e k _ ih ih' =>
+  | more f on xs es b e k ihb ih ih' =>
     intro p
-    refine .mono (n := e.allocs + k.allocs) ?_ (Nat.add_le_add_right (Nat.le_add_left _ _) _)
     rcases f with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ <;>
       rcases xs with _ | ⟨x, _ | ⟨y, _ | ⟨z, l⟩⟩⟩ <;> first
       | exact .const (.error _)
       | skip
     · simp only [Body.check, lent_workers, lent_wrongName, lent_newName]
-      exact .step fun _ => .step fun _ => .bind (ih _) fun _ => .step fun _ => .step fun _ => ih' _
+      refine .mono (n := e.allocs + k.allocs) ?_ (Nat.add_le_add_right (Nat.le_add_left _ _) _)
+      exact .step fun _ => .step fun _ => .step fun _ => .bind (ih _) fun _ => .step fun _ => .step fun _ => ih' _
     · simp only [Body.check, lent_wrongName]
       refine .step fun _ => ?_
       rcases findSlot p.vars x with _ | ⟨_, _ | _ | _ | _ | _, _⟩ <;> first
         | exact .const (.error _)
-        | exact .mono (ih' _) (Nat.le_add_left _ _)
+        | exact .mono (.step fun _ => ih' _) (Nat.le_add_left _ _)
+    · simp only [Body.check, lent_locks, lent_wrongName, lent_newName]
+      refine .step fun _ => ?_
+      generalize List.find? _ g.locks = q
+      rcases q with _ | ⟨_, l⟩
+      · exact .const (.error _)
+      · refine .mono (n := b.allocs + k.allocs) ?_ (Nat.add_le_add_right (Nat.le_add_right _ _) _)
+        refine .step fun _ => .step fun _ => .step fun _ => .bind (ihb _) fun ws => .step fun ws => ?_
+        cases ws with
+        | nil => exact .const _
+        | cons w r =>
+          refine .step fun _ => ?_
+          cases k.isDone with
+          | true => exact .const _
+          | false => exact ih' _
   | done => exact fun p => .const _
   | ret => exact fun p => .const _
   | letNum x mu t e k ih =>
@@ -297,17 +312,17 @@ theorem asks_body : ∀ (b : Body) (p : Place), Asks (fun m => b.check (g.lent m
     simp only [Body.check, lent_cond]
     exact .step fun _ => .step fun _ => ih _
 
-theorem needs_raised (p : Prog) (b : Body) : ∀ n m,
-    p.needs b n m = raised (fun m => b.check (p.decls.lent m) .start) n m
+theorem needs_raised (p : Prog) (ls : List (LockDecl × Nat)) (b : Body) : ∀ n m,
+    p.needs ls b n m = raised (fun m => b.check ((p.declsOf ls 0).lent m) .start) n m
   | 0, _ => rfl
   | n + 1, m => by
     rw [Prog.needs, raised]
-    show (match b.check (p.decls.lent m) .start with
-      | .error (.memoryNeeded m') => p.needs b n m'
+    show (match b.check ((p.declsOf ls 0).lent m) .start with
+      | .error (.memoryNeeded m') => p.needs ls b n m'
       | _ => m) = _
     split <;> rename_i h
     · rw [h]
-      exact needs_raised p b n _
+      exact needs_raised p ls b n _
     · split <;> rename_i h'
       · exact absurd h' (h _)
       · rfl
@@ -315,8 +330,8 @@ theorem needs_raised (p : Prog) (b : Body) : ∀ n m,
 /-- A program refused for want of memory is told the number it needs: with that `memory` the entry has `k` words beside
     the other contexts, the checker of its body accepts with those, if it does with any, and with less it does not. -/
 theorem memory_needed {p : Prog} {n M : Nat} {ws : List Place} (h : p.ways = .error (.memoryNeeded n))
-    (hM : p.main.check (p.declsOf M) .start = .ok ws) :
-    ∃ k, n = k + p.crewRoom ∧ p.main.check (p.declsOf k) .start = .ok ws ∧ k ≤ M := by
+    (hM : p.main.check (p.declsOf p.latches M) .start = .ok ws) :
+    ∃ k, n = k + p.crewRoom ∧ p.main.check (p.declsOf p.latches k) .start = .ok ws ∧ k ≤ M := by
   cases h0 : p.main.check p.decls .start with
   | ok ws =>
     rw [Prog.ways, h0] at h

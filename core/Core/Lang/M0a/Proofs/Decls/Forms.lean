@@ -23,6 +23,14 @@ def InstrForm : Instr → Prop
   | .send _ _ l _ rel au => l = 0 ∧ rel = false ∧ au = none
   | _ => False
 
+/-- The lines of `Extra` are none of these. -/
+theorem Extra.not_form {x : Extra} (on : x.on = true) (ρ : Nat → Reg) : ¬ InstrForm (x.instr ρ) := by
+  rcases Extra.on_cases on with ⟨_, _, _, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, rfl⟩ | ⟨_, _, rfl⟩ |
+    ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, _, _, _, rfl⟩ <;>
+    first
+    | exact id
+    | (rintro ⟨_, _, rfl, _⟩; exact Bool.false_ne_true on)
+
 /-- The instructions of a text of several contexts: these, and those that start and join contexts and order points. -/
 def CrewForm : Instr → Prop
   | .spawn .. | .join _ | .mark _ | .require _ => True
@@ -121,5 +129,17 @@ theorem instrForm_code (ρ : Nat → Reg) (t : Reg) (k : KCode) : k.All Atom.Pla
     · rcases List.mem_cons.mp hx with rfl | hx
       · exact trivial
       · exact ihk h.2.2 _ _ x hx
+
+/-- The instructions of a team: those of a text of several contexts, and those that take and give back a lock and make
+    its place or pass it on. -/
+def TeamForm : Instr → Prop
+  | .lock .. | .unlock _ | .share .. | .pick .. | .grant .. => True
+  | .allocS _ _ _ l kd _ ly ex => l = 0 ∧ kd = 0 ∧ ly = (fun _ => some (0, 1)) ∧ ex = false
+  | i => CrewForm i
+
+theorem CrewForm.team {i : Instr} (h : CrewForm i) : TeamForm i := by
+  cases i
+  case allocS => exact ⟨h.1, h.2.1, h.2.2.2⟩
+  all_goals first | exact h | trivial
 
 end Gabbro.Core.Lang.M0a

@@ -142,12 +142,6 @@ theorem Serves.kept (h : Serves img os) {n : Nat} (hn : n = 3 ∨ n = 11) (hr : 
 theorem Place.answer {fl : Flags} {r : Nat} : p.answered os hw fl r .rax = word r := by
   rw [Place.answered, put_other (by exact nofun), put_other (by exact nofun), put_same]
 
-theorem put_small {r : GReg → Nat} {d : GReg} (h : ∀ g, r g < 2 ^ 64) : ∀ g, put r d v g < 2 ^ 64 := fun g => by
-  rw [put]
-  split
-  · exact word_lt v
-  · exact h g
-
 theorem Place.answered_small {fl : Flags} {r : Nat} : ∀ g, p.answered os hw fl r g < 2 ^ 64 :=
   put_small (put_small (put_small fun _ => word_lt _))
 

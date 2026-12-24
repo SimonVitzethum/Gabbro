@@ -17,41 +17,6 @@ open Gabbro.Core.Ref
 variable {code : Code} {decl : Decl} {hw : Hw} {ρ : Nat → Reg} {t : Reg} {W : List Nat} {R : Regs} {u v w : CSys}
   {tr : List Exchange} {M : Nat} {me : Ctx} {mo : Crowd}
 
-/-- The event is an instruction of a context. -/
-def IsAct (e : Option CEv) : Prop := ∃ c r v d cell x rd, e = some (.act c r v d cell x rd)
-
-theorem IsAct.calm {e : Option CEv} (h : IsAct e) : ¬ Crash e := by
-  obtain ⟨_, _, _, _, _, _, _, rfl⟩ := h
-  rintro (h | h) <;> cases h
-
-/-- A run without a crash goes from `u` to `v`, and its last step is an instruction of the program. -/
-def Onward (code : Code) (decl : Decl) (hw : Hw) (v u : CSys) : Prop :=
-  ∃ n tr w e, Goes code decl hw n u tr w ∧ CStep code decl hw w e v ∧ IsAct e
-
-/-- Every run without a crash from `u` executes only finitely many instructions. -/
-def Quits (code : Code) (decl : Decl) (hw : Hw) (u : CSys) : Prop := Acc (Onward code decl hw) u
-
-theorem Quits.goes {n : Nat} (h : Quits code decl hw u) (hg : Goes code decl hw n u tr v) : Quits code decl hw v := by
-  refine .intro _ fun x hx => ?_
-  obtain ⟨m, tr', w, e, h1, h2, h3⟩ := hx
-  obtain ⟨k, hk⟩ := hg.trans h1
-  exact h.inv ⟨k, _, w, e, hk, h2, h3⟩
-
-/-- An instruction is one of context 0, at its address. -/
-theorem act_acts {e : Option CEv} (hu : World decl hw.pageWords u.ref) (h : CStep code decl hw u e v) (ha : IsAct e) :
-    ∃ i tr, u.ref.ended 0 = false ∧ code.instr (u.ctl 0).pc = some i ∧ Acts code hw u i tr v := by
-  cases h with
-  | @act c i r l h1 h2 h3 h4 h5 h6 =>
-    have h0 : c = 0 := by
-      rw [hu.started] at h3
-      exact decide_eq_true_eq.mp h3
-    subst h0
-    exact ⟨i, _, h4, h5, _, (u.ref.clockTicks hw.isolated 0), r, i.readsArrival,
-      exec_eq h6 (by show upd u.ctl 0 l 0 = l; exact upd_self ..), rfl, rfl⟩
-  | _ =>
-    obtain ⟨_, _, _, _, _, _, _, h⟩ := ha
-    cases h
-
 /-- As context `me` sees it, a run goes from `u` to `v`, and its last step is an instruction of `me`. -/
 def Ahead (code : Code) (decl : Decl) (hw : Hw) (me : Ctx) (mo : Crowd) (v u : CSys) : Prop :=
   ∃ n tr w i ev, Walk code decl hw me mo n u tr w ∧ w.ref.ended me = false ∧ code.instr (w.ctl me).pc = some i ∧
@@ -67,18 +32,6 @@ theorem Halts.walk {n : Nat} (h : Halts code decl hw me mo u) (hg : Walk code de
   obtain ⟨m, tr', w, i, ev, h1, h2⟩ := hx
   obtain ⟨k, hk⟩ := hg.trans h1
   exact h.inv ⟨k, _, w, i, ev, hk, h2⟩
-
-/-- Where context 0 runs alone, its instructions are all there are. -/
-theorem Halts.quits (hc : Calm decl hw) (h : Halts code decl hw 0 .alone u)
-    (hs : ∀ {n tr w}, Goes code decl hw n u tr w → World decl hw.pageWords w.ref) : Quits code decl hw u := by
-  induction h with
-  | intro u _ ih =>
-    refine .intro _ fun x hx => ?_
-    obtain ⟨m, tr', w, e, h1, h2, h3⟩ := hx
-    obtain ⟨i, ev, h4, h5, h6⟩ := act_acts (hs h1) h2 h3
-    refine ih x ⟨m, tr', w, i, ev, h1.walk hc, h4, h5, h6⟩ fun hg => ?_
-    obtain ⟨k, hk⟩ := h1.trans (.step h2 h3.calm hg)
-    exact hs hk
 
 /-- After its end the context executes nothing. -/
 theorem quits_ended (hu : World decl hw.pageWords u.ref mo) (he : u.ref.ended me = true) :
@@ -220,7 +173,7 @@ theorem open_quits {a q r : Nat} (hc : Calm decl hw) (hu : Carries decl hw ρ W 
 theorem lines_halts (hc : Calm decl hw) (hme : decl.outside me = false) (hn : Names ρ t W)
     (k : KCode) : k.Stops → ∀ {j a : Nat} {R : Regs} {u : CSys},
     AllAt (Holding code) a (k.instrs ρ t j a) → (∀ r ∈ k.regs, r ∈ W) → Through
-        (Lawful decl mo M) R k → Whole decl hw ρ W M R u me mo →
+        (Lawful decl mo me M) R k → Whole decl hw ρ W M R u me mo →
     (u.ctl me).pc = a → (∀ S w tr, Lines R k tr (.fin S) → Whole decl hw ρ W M S w me mo → (w.ctl me).pc = a + k.size →
       Halts code decl hw me mo w) → Halts code decl hw me mo u := by
   have jump : ∀ {S : Regs} {q b : Nat} {w : CSys}, Whole decl hw ρ W M S w me mo → (w.ctl me).pc = b →
@@ -253,9 +206,10 @@ theorem lines_halts (hc : Calm decl hw) (hme : decl.outside me = false) (hn : Na
       obtain ⟨_, _, h6, h7, _⟩ := stopped hc hu'.1.world h4 (.refl w)
       exact quits_ended h7 h6
     · have hrs : ∀ r ∈ s.writes ++ s.reads, r ∈ W := fun r h => hr r (List.mem_append_left _ h)
-      rcases did hc hn hst hrs hu'.1 h4 hme (hs spot).2 with ⟨S, h6, h7, h8⟩ | h6
+      rcases did hc hn hst hrs hu'.1 h4 hme (hs spot).2 (fun _ => hu'.2.bare) with ⟨S, h6, h7, h8⟩ | h6
       · refine ih ht hl.2 (fun r h => hr r (List.mem_append_right _ h)) ((Rest.atom h6).all hs)
-          ⟨h7, did_covers hc hn hrs hu'.1 hu'.2 (hs spot).1.2 h6 h4⟩ (by rw [h8, h3, hp]) fun T x tr' hT hx hq =>
+          ⟨h7, did_covers hc hn hrs hu'.1 hu'.2 (hs spot).1.2 h6 h4 (hs spot).2⟩ (by rw [h8, h3, hp])
+            fun T x tr' hT hx hq =>
             h T x _ (.atom h6 hT) hx ?_
         rw [hq, Nat.add_assoc, Nat.add_comm 1]
         rfl
@@ -268,7 +222,8 @@ theorem lines_halts (hc : Calm decl hw) (hme : decl.outside me = false) (hn : Na
     rw [length_instrs_code] at h4 h5
     have e1 : a + 1 + 1 + x.size + 1 = a + x.size + 3 := by omega
     rw [e1] at h5
-    have hk : ∀ {S w}, Through (Lawful decl mo M) S k → Whole decl hw ρ W M S w me mo → (w.ctl me).pc = a + x.size + 3 →
+    have hk : ∀ {S w}, Through (Lawful decl mo me M) S k → Whole decl hw ρ W M S w me mo →
+      (w.ctl me).pc = a + x.size + 3 →
         (∀ T y tr, Lines S k tr (.fin T) → Whole decl hw ρ W M T y me mo → (y.ctl me).pc = a + (x.size + k.size + 3) →
           Halts code decl hw me mo y) → Halts code decl hw me mo w := fun hs hw hp h =>
       ihk ht.2 h5 (fun s hs => hr s (.tail _ (List.mem_append_right _ hs))) hs hw hp fun T y tr hT hy hq =>
@@ -295,7 +250,7 @@ theorem lines_halts (hc : Calm decl hw) (hme : decl.outside me = false) (hn : Na
     rw [List.length_append, List.length_cons, length_instrs_code, length_instrs_code] at h6 h7
     rw [show a + 1 + 1 + (x.size + (e.size + 1)) = a + x.size + e.size + 3 by omega] at h6 h7
     rw [show a + 1 + 1 + x.size + 1 = a + x.size + 3 by omega] at h5
-    have hk : ∀ {S w}, Through (Lawful decl mo M) S k → Whole decl hw ρ W M S w me mo →
+    have hk : ∀ {S w}, Through (Lawful decl mo me M) S k → Whole decl hw ρ W M S w me mo →
         (w.ctl me).pc = a + x.size + e.size + 3 →
         (∀ T y tr, Lines S k tr (.fin T) → Whole decl hw ρ W M T y me mo →
           (y.ctl me).pc = a + (x.size + e.size + k.size + 4) → Halts code decl hw me mo y) → Halts code decl hw me mo

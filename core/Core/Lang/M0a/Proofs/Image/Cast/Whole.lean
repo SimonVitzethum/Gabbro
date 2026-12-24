@@ -26,13 +26,16 @@ theorem points_typed {k : KCode} (h : Typed Q X .no k) : ∀ {a : KCode}, a.Poin
   | .atom (.more (.mark _) _) _, ha | .atom (.more (.require _) _) _, ha =>
     ⟨.no, ⟨rfl, rfl, trivial⟩, points_typed h ha.2⟩
 
-/-- The roles of the registers of a context: none is loose. -/
+/-- The roles of the registers of a context without locks: none is loose. -/
 theorem _root_.Gabbro.Core.Lang.M0a.Prog.roles (p : Prog) (c : Ctx) :
-    ∃ ro, By ro .no (p.codeOf c) ∧ ∀ r, ro r ≠ .loose := by
-  obtain ⟨ro, hro, h1⟩ := typed_low p.number (p.bodyOf c) [] 0 (fun _ => .num) nofun ⟨rfl, nofun⟩
-  obtain ⟨a, ⟨ha, -⟩, h⟩ := p.codeOf_eq c
-  refine ⟨ro, ?_, hro.2 fun _ => nofun⟩
-  rw [h]
+    ∃ ro, (p.Lockless → By ro .no (p.codeOf c)) ∧ ∀ r, ro r ≠ .loose := by
+  by_cases hl : p.Lockless
+  swap
+  · exact ⟨fun _ => .num, fun h => absurd h hl, fun _ => nofun⟩
+  obtain ⟨ro, hro, h1⟩ := typed_low p.number (p.bodyOf c) (hl.body c) [] 0 (fun _ => .num) nofun ⟨rfl, nofun⟩
+  obtain ⟨a, ⟨ha, -⟩, h⟩ := p.codeOf_none hl.locks c
+  refine ⟨ro, fun _ => ?_, hro.2 fun _ => nofun⟩
+  rw [h, Prog.linesOf, p.base_none hl.locks]
   exact points_typed (Typed.app (t := .atom .stop .done) ⟨.no, ⟨rfl, rfl⟩, rfl⟩ h1) ha
 
 /-- What the lines of context `c` know of the others. -/
@@ -74,6 +77,9 @@ noncomputable def _root_.Gabbro.Core.Lang.M0a.Prog.cast (p : Prog) : Cast where
   kid c := ownWord + (p.code.slots + (c - p.firstStarted))
   yard := p.yardOf
   top := p.spread p.crew.length
+  locks := []
+  takes _ := []
+  latch _ := 0
 
 /-- No bytes lie at a lock: the program has none. -/
 def noSites : Sites where
@@ -88,16 +94,15 @@ def noSites : Sites where
   keeps_tail _ _ _ h := h.elim
   keeps_node _ _ _ _ h := h.elim
 
-theorem plan_typed_of (p : Prog) (c : Ctx) : Typed (p.planOf c).Is (p.planOf c).Reads .no (p.codeOf c) := by
-  have h := (p.roles c).choose_spec.1
+theorem plan_typed_of (hl : p.Lockless) (c : Ctx) : Typed (p.planOf c).Is (p.planOf c).Reads .no (p.codeOf c) := by
+  have h := (p.roles c).choose_spec.1 hl
   exact Typed.mono (N := (p.codeOf c).regCount) (fun r hr ρ hρ he => ⟨hr, he, fun h => absurd h hρ⟩)
     (fun r e hl hi hx => ⟨fun x hx' => ⟨hi x hx', hx x hx', nofun⟩, expr_depth hl⟩)
     (fun a s w hl ha _ he => ⟨ha, he, fun _ => sizeReg_line hl h.sizes⟩) (inside_count _) h
 
 theorem code_closes (p : Prog) (c : Ctx) : Closes (p.codeOf c) := by
-  obtain ⟨a, -, h⟩ := p.codeOf_eq c
-  rw [h]
-  exact closes_app _ (closes_app (.atom .stop .done) (Or.inl rfl) _) a
+  rw [p.codeOf_eq]
+  exact closes_app _ (closes_app (.atom .stop .done) (Or.inl rfl) _) _
 
 /-- The numbers of a context another one starts. -/
 theorem place_of (p : Prog) (i : Nat) : p.firstStarted + i - p.firstStarted = i := Nat.add_sub_cancel_left _ _
@@ -135,7 +140,7 @@ theorem first_plain (n : Nat) : ∀ b m, Due.first n ≠ .gone b m := fun b m =>
   rw [Due.first]
   split <;> exact nofun
 
-variable (hp : p.Ok) (hc : p.crew ≠ [])
+variable (hp : p.Ok) (bare : p.locks = []) (hc : p.crew ≠ [])
 
 include hp in
 theorem worker_small {i : Nat} {b : Body} (hb : p.crew[i]? = some b) :
@@ -144,12 +149,12 @@ theorem worker_small {i : Nat} {b : Body} (hb : p.crew[i]? = some b) :
   rw [p.codeOf_started hb]
   exact (hp.fitsWorker (List.mem_of_getElem? hb)).2
 
-include hp in
+include hp bare in
 theorem top_low : 8 * p.spread p.crew.length ≤ 2 ^ 41 := by
   rw [p.spread_bytes]
-  exact hp.spread_top
+  exact (hp.spread_top bare)
 
-include hp hc in
+include hp bare hc in
 /-- A start and a wait find where the context they name is. -/
 theorem named_of {i x : Nat} (hi : i < p.crew.length) (hx : p.code.litOf x = p.firstStarted + i) :
     p.cast.Named (p.firstStarted + i) x := by
@@ -182,7 +187,7 @@ theorem named_of {i x : Nat} (hi : i < p.crew.length) (hx : p.code.litOf x = p.f
     show p.code.slots + p.code.place (p.code.litOf x) < _
     rw [h1]
     have h2 := Nat.lt_of_lt_of_le hi (Nat.le_trans (Nat.le_add_left _ _) hp.counted.1)
-    refine Nat.lt_of_lt_of_le (Nat.add_lt_add_of_le_of_lt hp.words_main.1 h2) ?_
+    refine Nat.lt_of_lt_of_le (Nat.add_lt_add_of_le_of_lt (hp.words_main bare).1 h2) ?_
     rw [textLimit]
     exact Nat.le_of_ble_eq_true rfl
 

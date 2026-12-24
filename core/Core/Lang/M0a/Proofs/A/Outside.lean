@@ -1,7 +1,7 @@
 module
 
 public import Core.Lang.M0a.Proofs.A.Mild
-public import Core.Lang.M0a.Proofs.Run.World
+public import Core.Lang.M0a.Proofs.A.Outer
 
 /-
   Every step of the outside is one of the stage.
@@ -62,15 +62,18 @@ theorem outside_mild (hc : Calm decl hw) (h1 : ∀ c, decl.clearance c = 0) (h2 
   | access => exact outside_access hc h ht hr
   | alloc c b n lb kd pu d ly ex sh =>
     obtain ⟨ho, _, h3, h4, h5, h6, h7, _, h8, h9, h10, _, _, h11, _⟩ := hr
-    refine ⟨h8, h9, h5, h11, h7.trans (h1 c), h4, h6, fun o hlt => ?_, .inr ho, h3.trans (h7.trans (h1 c))⟩
-    rw [h10]
-    exact if_pos hlt
+    refine ⟨h8, h9, h5, h11, h7.trans (h1 c), h4, h6, fun o hlt => ?_, .inr ho, h3.trans (h7.trans (h1 c)), fun h0 =>
+      absurd ho ?_⟩
+    · rw [h10]
+      exact if_pos hlt
+    · rw [h0, hc.main]
+      exact Bool.false_ne_true
   | grant c d cap a sh =>
     obtain ⟨ho, _, hu, h3, h4, _⟩ := hr
-    exact ⟨ho, hu, theirs ho hu, h3, h4.trans (h1 c)⟩
+    exact ⟨hu, h3, h4.trans (h1 c), .inl ⟨ho, theirs ho hu⟩⟩
   | share c d cap sh =>
     obtain ⟨ho, _, hu, h4, _⟩ := hr
-    exact ⟨ho, hu, theirs ho hu, h4.trans (h1 c)⟩
+    exact ⟨hu, h4.trans (h1 c), .inl ⟨ho, theirs ho hu⟩⟩
   | flushDev | writeBack | crash => trivial
   | crashWarm => exact (ff hc.reset hr.2).elim
   | devWrite c cap ev => exact (ff hc.coherent hr.2.1).elim

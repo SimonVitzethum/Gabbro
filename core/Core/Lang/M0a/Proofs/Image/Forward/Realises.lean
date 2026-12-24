@@ -19,11 +19,11 @@ namespace Gabbro.Core.Lang.M0a.OnS
 open Gabbro.Core Gabbro.Core.Ref Gabbro.Core.Goal Forward
 
 /-- The start of A finds nothing. -/
-theorem start_begins {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {w : Loc → Nat} :
-    Begins code decl hw (startA code dom w) :=
-  ⟨⟨fun _ => rfl, rfl, fun _ _ _ _ h => (by cases h), fun _ _ h => (by cases h), fun _ _ _ h => (by cases h),
-    fun _ h => (by cases h), fun _ h => (by cases h)⟩, fun _ => rfl, fun _ _ _ h => (by cases h.1), rfl, fun _ =>
-        .inr rfl⟩
+theorem start_begins {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {w : Loc → Nat}
+    (hm : decl.outside 0 = false) : Begins code decl hw (startA code dom w) :=
+  ⟨.empty hm (fun _ => rfl) rfl (fun _ => rfl) (fun _ => rfl) rfl rfl fun _ => rfl, fun _ => rfl, fun _ _ _ h =>
+    (by cases h.1), rfl,
+    fun _ => .inr rfl, fun _ => rfl, fun _ _ _ h => by cases h.1⟩
 
 /-- The books of the start of A are empty. -/
 theorem startA_booked {code : Code} {decl : Decl} {dom : Ctx → Domain} {w : Loc → Nat} :
@@ -90,7 +90,7 @@ theorem prog_forth (hp : p.Accepted) {h : Hw} {w : Loc → Nat} {es : List (Opti
   obtain ⟨ro, _, F⟩ := prog_shadow M hr ho hp hh
   rw [hcr] at F
   have H := prog_fits hp hsel
-  have main := fun es ha => follows H F (start_begins (dom := domainsOfText p.text) (w := w)) rfl es ha
+  have main := fun es ha => follows H F (start_begins (dom := domainsOfText p.text) (w := w) hp.meek.main) rfl es ha
   obtain ⟨⟨l, h1, h2⟩, _⟩ := main es hask u hrun
   obtain ⟨m, h3, h4⟩ := h2.ended
   obtain ⟨tr, s, t, h5, h6, h7, h8, h9⟩ := h3.thread

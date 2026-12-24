@@ -1,5 +1,6 @@
 module
 
+public import Core.Lang.M0a.Proofs.Front.Fed
 public import Core.Lang.M0a.Proofs.Image.Forward.Along
 public import Core.Lang.M0a.Proofs.Image.Forward.Books
 public import Core.Lang.M0a.Proofs.Image.Forward.Shadow
@@ -62,10 +63,8 @@ variable {p : Prog}
 
 /-- The text writes a register before it reads it. -/
 theorem prog_fed (hp : p.Accepted) : p.code.Fed [] := by
-  obtain ⟨_, ways, h, _⟩ := hp.checked
-  rw [p.code_split]
-  exact ((body_low p.decls p.number p.main _ _ [] h .nil).1 0 [] fun _ hv => by cases hv).app
-    ⟨List.nil_subset _, trivial⟩
+  have := hp.toOk.codeFed p.zero_context
+  rwa [p.codeOf_zero] at this
 
 /-- Every start of the text is before its first line. -/
 theorem prog_fits (hp : p.Accepted) {h : Hw} (hs : Selected p.text h) : Fits (elaborateText p.text)
@@ -76,7 +75,8 @@ theorem prog_fits (hp : p.Accepted) {h : Hw} (hs : Selected p.text h) : Fits (el
   form := fun _ _ h => hp.instrForm h
   first := hp.writesFirst
   begins := fun v hb => by
-    refine ⟨rfl, ?_, found (wordReg p.text) v, [], (hb.whole _ _ 0).left, ⟨rfl, rfl, nofun⟩, prog_fed hp, nofun⟩
+    refine ⟨rfl, ?_, found (wordReg p.text) v, [], (hb.whole _ _ 0).left, ⟨rfl, rfl, nofun, rfl, rfl, rfl⟩, prog_fed hp,
+        nofun⟩
     rw [hb.pc]
     exact prog_lies hp
 
@@ -115,21 +115,22 @@ theorem prog_shadow (hp : p.Accepted) {hw : S.SHw} (hh : M.hwOkS p.text hw) : �
     (Mid.first p.code)
     (Shadows p.code (treePlan p.code ro hl) p.decls.memory (M.simage p.text) (hostOf M p.text) hw) := by
   have hos := hostOf_ok M hp
-  obtain ⟨ro, hro, h1⟩ := typed_low p.number p.main [] 0 (fun _ => .num) nofun ⟨rfl, nofun⟩
+  obtain ⟨ro, hro, h1⟩ := typed_low p.number p.main hp.lockless.main [] 0 (fun _ => .num) nofun ⟨rfl, nofun⟩
   have ht : By ro .no p.code := by
-    rw [p.code_split]
+    rw [p.code_split hp.no_locks, p.lowBody_main hp.no_locks]
     exact Typed.app (t := .atom .stop .done) ⟨.no, ⟨rfl, rfl⟩, rfl⟩ h1
   have hf : Fine (Sound none p.decls.memory) (fun _ => True) Regs.zero p.code :=
     ⟨fun h => hp.spotSound h, fun _ => trivial⟩
   have hc : Closes p.code := by
-    rw [p.code_split]
+    rw [p.code_split hp.no_locks]
     exact closes_app (.atom .stop .done) (Or.inl rfl) p.lowBody.1
   have hs : p.code.slots ≤ 2 ^ 28 := hp.small.2.1
   have hreg : p.code.regCount < 2 ^ 30 := by
     rw [KCode.slots, KCode.tmp, cellRegs] at hs
     omega
   have hl : Slack p.code ro := fun r h => absurd h (hro.2 (fun _ => nofun) r)
-  refine ⟨ro, hl, shadow (prog_host M hr ho hp hos hh) (willing _ fun h => absurd h (prog_awake p)) hs ht hf hc
+  refine ⟨ro, hl, shadow (prog_host M hr ho hp hos hh) (willing _ fun h => absurd h (prog_awake hp.lockless))
+    hs ht hf hc
     hl ?_ hreg ?_ id
     (fun h h1 => (h.look hp h1).1) (fun h h1 => h.first hp h1) fun h h1 => story_asks hp h h1⟩
   · have := hp.mapped

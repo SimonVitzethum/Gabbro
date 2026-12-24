@@ -147,17 +147,17 @@ theorem Rel.ends (hy : I.yard = none) (hN : ∀ l, N ≤ l → I.code l = none) 
 
 /-- Every way from the start of an accepted program ends. -/
 theorem prog_ends (hp : p'.Accepted) : Quits (treeImg p'.code) (Mid.first p'.code) (.first p'.code.slots) := by
-  obtain ⟨ro, hro, h1⟩ := typed_low p'.number p'.main [] 0 (fun _ => .num) nofun ⟨rfl, nofun⟩
+  obtain ⟨ro, hro, h1⟩ := typed_low p'.number p'.main hp.lockless.main [] 0 (fun _ => .num) nofun ⟨rfl, nofun⟩
   have ht : By ro .no p'.code := by
-    rw [p'.code_split]
+    rw [p'.code_split hp.no_locks, p'.lowBody_main hp.no_locks]
     exact Typed.app (t := .atom .stop .done) ⟨.no, ⟨rfl, rfl⟩, rfl⟩ h1
   have hf : Fine (Sound none p'.decls.memory) (fun _ => True) Regs.zero p'.code :=
     ⟨fun h => hp.spotSound h, fun _ => trivial⟩
   have hc : Closes p'.code := by
-    rw [p'.code_split]
+    rw [p'.code_split hp.no_locks]
     exact closes_app (.atom .stop .done) (Or.inl rfl) p'.lowBody.1
   have hl : Slack p'.code ro := fun r h => absurd h (hro.2 (fun _ => nofun) r)
-  refine ⟨⟨fun q hq => ?_, fun u d p h => ?_, nofun, rfl, fun b n => ?_⟩, prog_awake p'⟩
+  refine ⟨⟨fun q hq => ?_, fun u d p h => ?_, nofun, rfl, fun b n => ?_⟩, prog_awake hp.lockless⟩
   · have hu := (OnS.KCode.Stops.ends hp.stopsEntry (R := Regs.zero) (B := fun _ => 0) (L := [])).transGen
     refine (start_leads hp.small.2.1 ht hf hc hl hq).along.trans fun v d p ⟨h1, h2⟩ => ?_
     refine h1.ends rfl (N := p'.code.fullImage.length) (fun l hl => List.getElem?_eq_none hl) ?_

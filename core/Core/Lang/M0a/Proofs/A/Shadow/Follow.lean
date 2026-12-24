@@ -1,5 +1,6 @@
 module
 
+public import Core.Lang.M0a.Proofs.Front.Fed
 public import Core.Lang.M0a.Proofs.A.Guarantees
 public import Core.Lang.M0a.Proofs.A.Shadow.Shade
 public import Core.Trusted.Proofs.Runs.Flow.Clock.ClockFlowRun
@@ -62,13 +63,13 @@ theorem shadow_act {r : Option Step} {v rd : Bool} {d cell w : Nat} {i : Instr}
 theorem Mild.contrib {outside : Ctx → Bool} {cs qs : List Nat} {s : State} {r : Step} (h : Mild outside cs qs s r) :
     r.shapeContrib = 0 := by
   cases r with
-  | alloc => exact h.2.2.2.2.2.2.2.2.2
-  | free => exact h.2.2.2.2
-  | grant => exact h.2.2.2.2
-  | share => exact h.2.2.2
-  | endCtx => exact h.2.2
+  | alloc => exact h.2.2.2.2.2.2.2.2.2.1
+  | free => exact h.2.2.2.2.1
+  | grant => exact h.2.2.1
+  | share => exact h.2.1
+  | endCtx => exact h.2.2.1
   | access | send | ask | clause | recv | allocFail | tick | touch | flushDev | writeBack | crash | spec
-    | noise | clockJump | spawn | spawnFail | join | mark | require => rfl
+    | noise | clockJump | spawn | spawnFail | join | mark | require | lockAcquire | lockWait | lockRelease => rfl
   | _ => exact h.elim
 
 /-- A step of the outside but a crash leaves the shadow as it is. -/
@@ -82,7 +83,7 @@ theorem shadow_env {outside : Ctx → Bool} {cs qs : List Nat} {r : Step}
   | crash => exact (hn rfl).elim
   | alloc | access | free | send | ask | grant | share | endCtx | clause | recv | allocFail | tick | touch | flushDev
   | writeBack
-    | spec | noise | clockJump | spawn | spawnFail | join | mark | require =>
+    | spec | noise | clockJump | spawn | spawnFail | join | mark | require | lockAcquire | lockWait | lockRelease =>
     dsimp only
     rw [h0, if_pos rfl]
     show { shadowOf code u₀ tr k 0 with shape := (shadowOf code u₀ tr k 0).shape ||| 0 } = _
@@ -157,7 +158,8 @@ theorem Alive.wrote {u v : CSys} (h : Alive p hw u) {c : Ctx} {r : Option Step} 
       cases h6
       rw [State.wordLabel, h.tidy.fresh, if_neg List.not_mem_nil]
       exact usable_label h.tidy (hm _ rfl).1
-    have hb := (h.blank.exec_ hp.writesFirst h5 (hp.instrForm h5).crew h.tidy.shape h.tidy.told hlab h6).2
+    have hb := (h.blank.exec_ hp.writesFirst h5 (hp.instrForm h5).crew.team h.tidy.shape h.tidy.told hlab
+      (crew_waits (hp.instrForm h5).crew h6) h6).2
     have hv : upd u.ctl 0 l 0 = l := upd_self ..
     rw [← hv] at hb h6
     exact ⟨rfl, i, _, _, h4, h5, hp.instrForm h5, hb, h6⟩

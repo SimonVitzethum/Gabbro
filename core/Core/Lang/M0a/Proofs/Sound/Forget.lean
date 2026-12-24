@@ -12,7 +12,7 @@ public import Core.Lang.M0a.Proofs.Sound.Place
 
 namespace Gabbro.Core.Lang.M0a
 
-variable {num : Name → Nat} {f g : Facts} {σ τ : Nat → Int} {vars vars' : List Slot} {s t : Vals} {ms : List Int}
+variable {num : Numbers} {f g : Facts} {σ τ : Nat → Int} {vars vars' : List Slot} {s t : Vals} {ms : List Int}
   {p q : Place} {xs : List Name} {d : Decls}
 
 theorem Vars.length (h : Vars num f σ vars s) : vars.length = s.length := by
@@ -21,7 +21,7 @@ theorem Vars.length (h : Vars num f σ vars s) : vars.length = s.length := by
   | cons _ _ ih => rw [List.length_cons, List.length_cons, ih]
 
 /-- The variables have the shapes of the checker, and those not in `xs` stand for their terms. -/
-def Loose (num : Name → Nat) (xs : List Name) (f : Facts) (σ : Nat → Int) (vars : List Slot) (s : Vals) : Prop :=
+def Loose (num : Numbers) (xs : List Name) (f : Facts) (σ : Nat → Int) (vars : List Slot) (s : Vals) : Prop :=
   List.Forall₂ (fun (l : Slot) (v : Name × Val) => (l.name ∉ xs → l.Is num f σ v) ∧ l.name = v.1 ∧
     ∃ n : Int, (0 ≤ n ∧ n ≤ maxWord) ∧ l.shape.Fits num v.2 n) vars s
 

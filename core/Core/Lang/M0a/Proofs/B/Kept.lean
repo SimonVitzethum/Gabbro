@@ -82,7 +82,7 @@ theorem Ran.guarantees (hp : p.Accepted) (hs : Selected p.text hw) (R : Ran p hw
     obtain ⟨_, _, X⟩ := R.run
     exact X.parts.2.2.2.1
   have hbd : p.decls.memory ≤ p.limit := Nat.le_trans (Nat.sub_le _ _)
-    (Nat.le_trans (Nat.le_add_right _ _) (Nat.le_add_right _ _))
+    (Nat.le_trans (Nat.le_add_right _ _) (Nat.le_trans (Nat.le_add_right _ _) (Nat.le_add_right _ _)))
   have hpd := fun c => hp.partyDomain (c := c)
   have ho := fun i e he hh => R.others hp hs (i := i) (e := e) he hh
   have ht : ∀ c, (Decl.ofText p.text).outside c = false → ∃ evs, x.EventsOf c evs := fun c h => by

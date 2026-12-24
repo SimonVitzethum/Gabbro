@@ -230,7 +230,7 @@ theorem went_leave (ho : Ordered tr img W n B fun _ => none)
     (hs : SStep img.code os hw s (.exec k rip) s') (h1 : img.code σ.t.rip = some (.xchg o d))
     (h2 : σ.t.addr o = 8 * m) (h3 : σ.t.reg d = 0) (h4 : img.ann σ.t.rip = some (.release l))
     (h5 : σ.stand l = .holds m p) (h0 : ∀ b, W.keeps l b → σ.own b)
-    (h6 : ∀ v val, v < 2 ^ 64 → (∀ b, σ.own b → ¬ W.keeps l b → val b = σ.val b) →
+    (h6 : ∀ v val, v < 2 ^ 64 → (∀ b, InWord p b → ¬ σ.own b) → (∀ b, σ.own b → ¬ W.keeps l b → val b = σ.val b) →
       P k ⟨(σ.t.set d v).next, fun b => InWord p b ∨ ¬ W.keeps l b ∧ σ.own b,
         mask (fun b => InWord p b ∨ ¬ W.keeps l b ∧ σ.own b) val, Function.update σ.stand l .out, True, σ.alone,
         σ.deal⟩) :
@@ -255,7 +255,7 @@ theorem went_leave (ho : Ordered tr img W n B fun _ => none)
   generalize hm : s'.mem = mm at a4
   cases a4 with
   | xchg =>
-    refine ⟨_, ?_, h6 (read64 s.mem (t.addr o)) s'.mem (read64_lt _ _) fun b c1 c2 => ?_⟩
+    refine ⟨_, ?_, h6 (read64 s.mem (t.addr o)) s'.mem (read64_lt _ _) (fun b c1 c2 => ?_) fun b c1 c2 => ?_⟩
     refine ⟨rfl, fun b => ?_, ?_, stands_update hstand ⟨rfl, fun e he => ?_⟩, fun _ => d1, hs'.alone⟩
     · subst hp
       exact (or_congr_right (and_congr_right fun _ => hown b)).trans
@@ -266,6 +266,8 @@ theorem went_leave (ho : Ordered tr img W n B fun _ => none)
       have c2 := (ho.ring l hsh).one
       rw [c1] at c2 he
       exact fun c3 => (List.nodup_cons.mp c2).1 (c3 ▸ List.mem_map.mpr ⟨e, he, rfl⟩)
+    · have c3 := ((ho.ring l hsh).node p (by rw [← hp]; exact .head _)).2 b c1
+      cases c3.symm.trans ((hown b).mp c2)
     · show _ = val b
       rw [d2, write_out (own_apart ho hsh (.inr (First_node hf)) ((hown b).mp c1)), hval,
         mask_in (P := own) c1, view_empty d1]

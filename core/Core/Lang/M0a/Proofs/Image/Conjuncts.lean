@@ -58,8 +58,8 @@ theorem Prog.Accepted.small (hp : p.Accepted) : max 1 p.lowBody.2 ≤ 2 ^ 28 ∧
     p.code.chars ≤ textLimit ∧ p.lowBody.2 ≤ textLimit := by
   have h1 := (chars_core p.headLines p.code).1
   have h2 : p.code.chars ≤ textLimit := Nat.le_trans (chars_core p.headLines p.code).2 (hp.text_eq ▸ hp.short)
-  have h3 := p.regs_lines
-  have h4 := p.slots_le.1
+  have h3 := p.regs_lines hp.no_locks
+  have h4 := hp.lockless.slots_le.1
   have h5 := depth_chars p.code
   have h6 : textLimit + textLimit ≤ 2 ^ 28 := Nat.le_of_ble_eq_true rfl
   have h7 : 1 ≤ textLimit := Nat.le_of_ble_eq_true rfl
@@ -68,14 +68,14 @@ theorem Prog.Accepted.small (hp : p.Accepted) : max 1 p.lowBody.2 ≤ 2 ^ 28 ∧
   exact ⟨by omega, by omega, h2, by omega⟩
 
 /-- The whole image is the first instructions, the body, and the end of the program. -/
-theorem fullImage_code (p : Prog) : p.code.fullImage = prologue p.code.slots ++
+theorem fullImage_code (hn : p.locks = []) : p.code.fullImage = prologue p.code.slots ++
     (p.lowBody.1.image p.code.sizeReg (ownEnd p.code.slots) p.code.tmp (prologue p.code.slots).length ++
       stopI (ownEnd p.code.slots).mark ((prologue p.code.slots).length + (p.lowBody.1.image p.code.sizeReg
         (ownEnd p.code.slots) p.code.tmp (prologue p.code.slots).length).length)) := by
   have h : ∀ (size : Nat → Nat) o tmp l, p.code.image size ⟨o, none⟩ tmp l =
       p.lowBody.1.image size ⟨o, none⟩ tmp l ++ stopI o (l + (p.lowBody.1.image size ⟨o, none⟩ tmp l).length) := by
     intro size o tmp l
-    rw [p.code_split, image_app]
+    rw [p.code_split hn, image_app]
     exact congrArg (_ ++ ·) (List.append_nil _)
   exact congrArg (_ ++ ·) (h _ _ _ _)
 
@@ -109,14 +109,16 @@ theorem Prog.Accepted.image_sits (hp : p.Accepted) : ∃ n, p.code.fullImage.len
     := by
   obtain ⟨hR, hD, _, _⟩ := hp.small
   have hs : ∀ r, InReach (p.code.sizeReg r) := fun r =>
-    Nat.lt_of_lt_of_le (sizeReg_lt (Nat.lt_of_lt_of_le Nat.one_pos (Nat.le_max_left _ _)) p.code_inside r) hR
+    Nat.lt_of_lt_of_le (sizeReg_lt (Nat.lt_of_lt_of_le Nat.one_pos (Nat.le_max_left _ _))
+      hp.lockless.code_inside r) hR
   have hd : ∀ x ∈ p.lowBody.1.lines, x.depth ≤ p.code.depth := fun x hx =>
     (foldl_max _ 0).2 _ (List.mem_map_of_mem (by
-      rw [p.code_split, app_lines]
+      rw [p.code_split hp.no_locks, app_lines]
       exact List.mem_append_left _ hx))
   have h := sits_image (m := ownEnd p.code.slots) hR hD hs p.lowBody.1 (prologue p.code.slots).length _
-    (low_inside p.number p.main [] 0 nofun) hd (Nat.le_refl _) fun a _ => Around.alone rfl a
-  rw [fullImage_code]
+    (p.lowBody_main hp.no_locks ▸ low_inside p.number p.main hp.lockless.main [] 0 nofun) hd (Nat.le_refl _) fun a _ =>
+      Around.alone rfl a
+  rw [fullImage_code hp.no_locks]
   refine ⟨_, ?_, sits_three (sits_prologue _) h⟩
   rw [List.length_append, List.length_append, length_stopI, ← Nat.add_assoc]
 

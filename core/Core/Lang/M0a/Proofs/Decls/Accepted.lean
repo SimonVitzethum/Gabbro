@@ -51,6 +51,25 @@ def Prog.starter : Prog :=
 theorem Prog.crew_erfuellbar : ∃ p : Prog, p.Ok ∧ p.crew ≠ [] :=
   ⟨starter, Prog.ok_of rfl (Nat.le_of_ble_eq_true rfl), List.cons_ne_nil _ _⟩
 
+/-- Declares a lock and starts a second context; both take the lock and change the value in it. -/
+def Prog.locker : Prog :=
+  ⟨false, [(['d'], 512)], [['p']], [⟨['c'], false, ['p']⟩], ['m'], ['d'],
+    .send ['c'] (.lit 1) <| .more .start rfl [['j'], ['w']] [] .done .ret <|
+      .more .lock rfl [['g'], ['l']] [] (.setNum (guarded ['g']) (.lit 1) .done) .done <|
+        .more .wait rfl [['j']] [] .done .done .done,
+    [⟨.locked, rfl, [['l']], [7], .done⟩, ⟨.worker, rfl, [['w'], ['d']], [1],
+      .more .lock rfl [['g'], ['l']] [] (.setNum (guarded ['g']) (.bin .addW (.var (guarded ['g'])) (.lit 1)) .done)
+        .done .done⟩]⟩
+
+/-- There are programs in order with a lock that two contexts take. The checker refuses them (`Prog.staged`), but what
+    is proved of `Prog.Ok` speaks of them. -/
+theorem Prog.locks_erfuellbar : ∃ p : Prog, p.Ok ∧ p.crew ≠ [] ∧ p.locks ≠ [] ∧ p.main.takes ≠ [] ∧
+    ∀ b ∈ p.crew, b.takes ≠ [] :=
+  ⟨locker, Prog.ok_of rfl (Nat.le_of_ble_eq_true rfl), List.cons_ne_nil _ _, List.cons_ne_nil _ _, List.cons_ne_nil _ _,
+    fun b hb => by
+      rw [List.mem_singleton.mp hb]
+      exact List.cons_ne_nil _ _⟩
+
 /-- There are accepted texts: one of a program that asks, polls, sends and ends, and one of a program that computes,
     branches, loops and allocates. -/
 theorem accepts_erfuellbar : accepts Prog.asker.text = true ∧ accepts Prog.filler.text = true :=

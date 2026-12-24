@@ -72,11 +72,28 @@ theorem one_cell {b : Bool} {r : Nat} (h : r < n) : ∀ c ∈ [(b, r)], c.2 < n 
   rw [List.mem_singleton.mp hc]
   exact h
 
+theorem spawnLines_within {num : Numbers} {c : Nat} {h : (Extra.spawn (n + 1) n 0).on = true} (hn : n + 1 < N)
+    (hk : k.Within N) : (spawnLines num c n h k).Within N := by
+  have shares : ∀ ls : List Nat, (shareAll n ls).Within N := by
+    intro ls
+    induction ls with
+    | nil => exact trivial
+    | cons l ls ih => exact ⟨nofun, ih⟩
+  have h1 : ∀ r ∈ (Atom.more (.spawn (n + 1) n 0) h).targets, r < N := fun r hr => by
+    rw [List.mem_singleton.mp hr]
+    exact hn
+  unfold spawnLines
+  split
+  · exact ⟨h1, hk⟩
+  · exact ⟨nofun, h1, shares _, nofun, hk⟩
+
 /-- The lines of a block write no register from the next free one on. -/
-theorem low_within (num : Name → Nat) : ∀ (b : Body) (vs : Homes) (n : Nat), vs.Below n →
+theorem low_within (num : Numbers) : ∀ (b : Body) (vs : Homes) (n : Nat), vs.Below n →
     (b.low num vs n).1.Within (max 1 (b.low num vs n).2)
   | .done, _, _, _ => trivial
-  | .ret, _, _, _ => ⟨nofun, trivial⟩
+  | .ret, _, n, _ => close_ind (Q := KCode.Within _) ⟨nofun, trivial⟩
+    (fun h _ hk => ⟨Nat.lt_of_lt_of_le (past_lt h n) (Nat.le_max_right _ _), hk⟩)
+    (fun _ _ _ hk => ⟨nofun, nofun, nofun, hk⟩) fun _ _ _ hk => ⟨nofun, hk⟩
   | .letNum x _ _ _ k, vs, n, h => by
     have h1 := low_within num k ((x, .word n) :: vs) (n + 1) ((h.mono (Nat.le_succ n)).cons
         (one_cell (Nat.lt_succ_self n)))
@@ -221,11 +238,18 @@ theorem low_within (num : Name → Nat) : ∀ (b : Body) (vs : Homes) (n : Nat),
         dsimp only
         omega)
       have h4 := low_le num k ((j, .ctx n) :: vs) (e.low num vs (n + 3)).2
-      refine ⟨by dsimp only; omega, fun r hr => ?_, by dsimp only; omega, h1.mono (by dsimp only; omega), h3⟩
-      rw [List.mem_singleton.mp hr]
-      dsimp only
-      omega
+      exact ⟨by dsimp only; omega, spawnLines_within (by dsimp only; omega) (by
+        exact ⟨by dsimp only; omega, h1.mono (by dsimp only; omega), h3⟩)⟩
     · exact ⟨nofun, low_within num k vs n h⟩
+    · rename_i z x _
+      have h1 := low_within num b ((guarded z, .word (n + 1)) :: (z, .cell (num x)) :: vs) (n + 2)
+        (((h.mono (Nat.le_add_right n 2)).cons fun _ hc => by cases hc).cons (one_cell (Nat.lt_succ_self _)))
+      have h2 := low_le num b ((guarded z, .word (n + 1)) :: (z, .cell (num x)) :: vs) (n + 2)
+      generalize b.low num ((guarded z, .word (n + 1)) :: (z, .cell (num x)) :: vs) (n + 2) = s at h1 h2 ⊢
+      have h3 := low_within num k vs (s.2 + 1) (h.mono (by omega))
+      have h4 := low_le num k vs (s.2 + 1)
+      exact ⟨nofun, by dsimp only; omega, fun r hr => by rw [List.mem_singleton.mp hr]; dsimp only; omega,
+        KCode.Within.app (by exact ⟨by dsimp only; omega, nofun, nofun, h3⟩) (h1.mono (by dsimp only; omega))⟩
     · exact ⟨nofun, trivial⟩
   | .assert c k, vs, n, h => by
     have h2 := low_le num k vs (n + 1)
@@ -241,50 +265,124 @@ theorem foldl_max : ∀ (l : List Nat) (a : Nat), a ≤ l.foldl max a ∧ ∀ x 
     · exact Nat.le_trans (Nat.le_max_right _ _) h1
     · exact h2 x hx
 
-theorem KCode.Points.within {N : Nat} : ∀ {k : KCode}, k.Points → k.Within N
-  | .done, _ => trivial
-  | .atom (.more x _) _, h => ⟨by
-      cases x <;> first | exact fun r hr => absurd hr List.not_mem_nil | exact h.1.elim, h.2.within⟩
+theorem sum_scale {α : Type} (m : Nat) (f : α → Nat) : ∀ l : List α, (l.map fun a => m * f a).sum = m * (l.map f).sum
+  | [] => rfl
+  | a :: l => by rw [List.map_cons, List.map_cons, List.sum_cons, List.sum_cons, sum_scale m f l, Nat.mul_add]
 
-theorem KCode.Points.flat : ∀ {k : KCode}, k.Points → ∀ l ∈ k.lines, l.depth = 0
-  | .done, _, _, h => by cases h
-  | .atom (.more x _) _, h, l, hl => by
-    rcases List.mem_cons.mp hl with rfl | hl
-    · rfl
-    · exact h.2.flat l hl
+section lead
 
-/-- The memory limit is right: it is a word, and it is the sum over the contexts of the words of each, and of pages
-    with a word for every register its text writes, one for every `(` open at a place of any line, and one for the
-    thread of each context it starts; those of a started context are `workerWords`, and its registers and expressions
-    fit into them. A context has room in its words for the pages of its living arrays at every moment of every run. -/
+variable {ls : List Nat}
+
+theorem lineOf_within {x : Extra} (h : ∀ r ∈ x.puts.map Prod.snd, r < N) (hk : k.Within N) : (lineOf x k).Within N := by
+  unfold lineOf
+  split
+  · exact ⟨h, hk⟩
+  · exact hk
+
+theorem requireAll_within (hk : k.Within N) : ∀ {ls : List Nat}, (requireAll ls k).Within N
+  | [] => hk
+  | n :: _ => lineOf_within (x := .require n) (fun _ h => by cases h) (requireAll_within hk)
+
+theorem openLines_within {point : Name → Nat} (hk : k.Within N) : ∀ {l : List Static} {n : Nat},
+    (openLines point n l k).Within N
+  | [], _ => hk
+  | _ :: _, n => requireAll_within (lineOf_within (x := .mark n) (fun _ h => by cases h) (openLines_within hk))
+
+theorem placeAll_within (hk : k.Within N) : ∀ {ls : List (Nat × Nat)} {d : List Nat}, (ls ≠ [] → n + 2 < N) →
+    (∀ x ∈ ls, x.1 < N) → (placeAll n ls d k).Within N
+  | [], _, _, _ => hk
+  | (l, v) :: ls, d, h, hl => by
+    have h1 := h (List.cons_ne_nil _ _)
+    have h2 := hl _ List.mem_cons_self
+    have h3 : n < N := by omega
+    have h4 : n + 1 < N := by omega
+    refine ⟨nofun, h3, lineOf_within (fun r hr => ?_) ⟨h1, ⟨nofun, ?_⟩, h3, h1, nofun, nofun,
+      placeAll_within hk (fun _ => h1) fun x hx => hl x (List.mem_cons_of_mem _ hx)⟩⟩
+    · rcases List.mem_cons.mp hr with rfl | hr
+      · exact h4
+      · rw [List.mem_singleton.mp hr]
+        exact h2
+    · exact close_ind (Q := KCode.Within N) ⟨nofun, trivial⟩ (fun h => absurd rfl h)
+        (fun _ _ _ hk => ⟨nofun, nofun, nofun, hk⟩) fun _ h => (nomatch h)
+
+theorem pickAll_within (hk : k.Within N) (hn : n < N) : ∀ {ls : List Nat} {i : Nat}, (∀ l ∈ ls, l < N) →
+    (pickAll n i ls k).Within N
+  | [], _, _ => hk
+  | l :: ls, _, h => ⟨hn, fun r hr => by
+      rw [List.mem_singleton.mp hr]
+      exact h l List.mem_cons_self, pickAll_within hk hn fun i hi => h i (List.mem_cons_of_mem _ hi)⟩
+
+end lead
+
+/-- The memory limit is right: it is a word, and it is the sum over the contexts of the words of each, of a page for the
+    place of each of its locks, and of pages with a word for every register its text writes, one for every `(` open at
+    a place of any line, and one for the thread of each context it starts; those of a started context are
+    `workerWords`, and its registers and expressions fit into them. A word for each lock comes on top. A context has
+    room in its words for the pages of its living arrays at every moment of every run. -/
 theorem Prog.Ok.limitRight {p : Prog} (hp : p.Ok) :
-    p.limit < 2 ^ 64 ∧ p.limit = (p.contexts.map fun c => p.roomAt c + p.frameAt c).sum ∧
-      ∀ c ∈ p.contexts, (∀ tr s, Run p.number [] (p.bodyOf c) tr (.cut s) → s.held ≤ p.roomAt c) ∧
-        (c = 0 → p.frameAt c = wholePages (((p.bodyOf c).low p.number [] 0).2 + (p.linesOf (p.bodyOf c)).depth +
-          (p.linesOf (p.bodyOf c)).starts.length)) ∧
+    p.limit < 2 ^ 64 ∧ p.limit = (p.contexts.map fun c => p.roomAt c + wholePages 1 * (p.numberAt c).locks.length +
+        p.frameAt c).sum + p.locks.length ∧
+      ∀ c ∈ p.contexts, (∀ tr s, Run (p.numberAt c) [] (p.bodyOf c) tr (.cut s) → s.held ≤ p.roomAt c) ∧
+        (c = 0 → p.frameAt c = wholePages (((p.bodyOf c).low (p.numberAt c) [] p.base).2 + (p.codeOf c).depth +
+          (p.codeOf c).starts.length)) ∧
         (c ≠ 0 → p.frameAt c = workerWords ∧ (p.codeOf c).slots ≤ workerWords) ∧
-        (p.codeOf c).Within (max 1 ((p.bodyOf c).low p.number [] 0).2) ∧
-        ∀ l ∈ (p.codeOf c).lines, l.depth ≤ (p.linesOf (p.bodyOf c)).depth := by
+        (p.codeOf c).Within (max 1 ((p.bodyOf c).low (p.numberAt c) [] p.base).2) ∧
+        ∀ l ∈ (p.codeOf c).lines, l.depth ≤ (p.codeOf c).depth := by
   refine ⟨hp.limit, ?_, fun c hc => ⟨fun _ _ h => hp.within hc h, ?_, fun h0 => ⟨if_neg h0, ?_⟩,
-    ?_, fun l hl => ?_⟩⟩
-  · rw [p.sum_contexts, Prog.limit]
+    ?_, fun l hl => (foldl_max _ 0).2 _ (List.mem_map_of_mem hl)⟩⟩
+  · have h1 : (p.contexts.map fun c => wholePages 1 * (p.numberAt c).locks.length).sum =
+        wholePages 1 * (p.latches.length + (p.crew.map fun b => (p.heldBy b).length).sum) := by
+      rw [Prog.contexts, List.map_cons, List.sum_cons, sum_offset (h := fun b => wholePages 1 * (p.heldBy b).length) _ _
+        fun i b hb => by
+          rw [p.numberAt_started hb]
+          exact congrArg _ (List.length_map _), p.numberAt_zero, Nat.mul_add, sum_scale]
+      exact congrArg (wholePages 1 * · + _) (List.length_map _)
+    have h2 : (p.contexts.map fun c => p.roomAt c + wholePages 1 * (p.numberAt c).locks.length + p.frameAt c).sum =
+        (p.contexts.map fun c => p.roomAt c + p.frameAt c).sum +
+          (p.contexts.map fun c => wholePages 1 * (p.numberAt c).locks.length).sum := by
+      rw [← sum_add]
+      exact congrArg List.sum (List.map_congr_left fun _ _ => Nat.add_right_comm _ _ _)
+    have h3 : p.latches.length = p.locks.length := by
+      rw [← congrArg List.length (numbered_fst 1 p.locks), List.length_map]
+      rfl
+    rw [h2, h1, p.sum_contexts, Prog.limit, h3]
     have := hp.crewRoom_le
     omega
   · rintro rfl
-    rw [p.bodyOf_zero]
+    rw [p.bodyOf_zero, p.numberAt_zero, p.codeOf_zero]
     rfl
   · rcases p.mem_contexts.mp hc with rfl | ⟨i, b, hb, rfl⟩
     · exact absurd rfl h0
     · rw [p.codeOf_started hb]
       exact (hp.fitsWorker (List.mem_of_getElem? hb)).2
-  · obtain ⟨a, ⟨ha, _⟩, he⟩ := p.codeOf_eq c
-    rw [he]
-    exact KCode.Within.app (KCode.Within.app (by exact ⟨nofun, trivial⟩) (low_within p.number _ [] 0 nofun)) ha.within
-  · obtain ⟨a, ⟨ha, _⟩, he⟩ := p.codeOf_eq c
-    rw [he, lines_append] at hl
-    rcases List.mem_append.mp hl with hl | hl
-    · rw [ha.flat l hl]
-      exact Nat.zero_le _
-    · exact (foldl_max _ 0).2 _ (List.mem_map_of_mem hl)
+  · have hb := low_le (p.numberAt c) (p.bodyOf c) [] p.base
+    have h1 : (p.linesOf (p.numberAt c) (p.bodyOf c)).Within (max 1 ((p.bodyOf c).low (p.numberAt c) [] p.base).2) :=
+      KCode.Within.app (by exact ⟨nofun, trivial⟩) (low_within _ _ [] p.base nofun)
+    have h2 : p.locks ≠ [] → p.base = p.locks.length + 4 := fun h => by
+      rw [Prog.base, if_neg fun hn => h (List.isEmpty_iff.mp hn)]
+    have h3 : ∀ l ∈ p.latches.map Prod.snd, l < max 1 ((p.bodyOf c).low (p.numberAt c) [] p.base).2 := fun l hl => by
+      have h4 := Prog.lock_bounds hl
+      have := h2 fun h => by rw [h] at h4; exact Nat.not_succ_le_zero 0 (Nat.le_trans h4.1 h4.2)
+      omega
+    have h4 : p.locks ≠ [] → p.locks.length + 1 + 2 < max 1 ((p.bodyOf c).low (p.numberAt c) [] p.base).2 := fun h => by
+      have := h2 h
+      omega
+    generalize max 1 ((p.bodyOf c).low (p.numberAt c) [] p.base).2 = N at h1 h3 h4 ⊢
+    by_cases h0 : c = 0
+    · subst h0
+      rw [p.numberAt_zero, p.bodyOf_zero] at h1
+      rw [p.codeOf_zero]
+      refine openLines_within (placeAll_within h1 (fun h => h4 fun hn => h (p.places_none hn)) fun x hx => ?_)
+      obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
+      exact h3 _ (List.mem_map_of_mem hy)
+    · rw [Prog.codeOf, if_neg h0, Prog.crewCode]
+      rw [Prog.numberAt, if_neg h0] at h1
+      unfold pickLines
+      split
+      · exact requireAll_within h1
+      · rename_i hg
+        refine ⟨nofun, pickAll_within (by exact ⟨nofun, requireAll_within h1⟩) ?_ fun l hl => h3 l (p.gifts_sub _ hl)⟩
+        have := h4 fun hn => hg (by rw [p.gifts_none hn]; rfl)
+        omega
 
 end Gabbro.Core.Lang.M0a

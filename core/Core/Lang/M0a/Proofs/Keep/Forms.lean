@@ -13,12 +13,12 @@ namespace Gabbro.Core.Lang.M0a
 
 open Gabbro.Core.Ref
 
-variable {num : Name → Nat}
+variable {num : Numbers}
 
 /-- The lines of the block do what the block does: from every place whose registers fit, where the block never goes
     wrong, both have the same runs. -/
-def Keeps (num : Name → Nat) (b : Body) : Prop :=
-  ∀ vs n s R, Fit vs n s R → Safe num s b → Both (Run num s b) (Lines R (b.low num vs n).1) (After vs n R)
+def Keeps (num : Numbers) (b : Body) : Prop :=
+  ∀ vs n s R, Fit num vs n s R → Safe num s b → Both (Run num s b) (Lines R (b.low num vs n).1) (After num vs n R)
 
 theorem keeps_done : Keeps num .done := by
   intro vs n s R hf _
@@ -32,21 +32,6 @@ theorem keeps_done : Keeps num .done := by
     cases h with
     | cut => exact ⟨_, .cut _ _, trivial⟩
     | done => exact ⟨_, .done _, hf.after⟩
-
-theorem keeps_ret : Keeps num .ret := by
-  intro vs n s R _ _
-  constructor
-  · intro tr o h
-    cases h with
-    | cut => exact ⟨_, .cut _ _, trivial⟩
-    | wrong hs => exact hs.elim
-    | ret => exact ⟨_, .stop _ _, trivial⟩
-  · intro tr e h
-    cases h with
-    | cut => exact ⟨_, .cut _ _, trivial⟩
-    | stop => exact ⟨_, .ret _, trivial⟩
-    | atom hd _ => cases hd
-    | breaks hb => exact hb.elim
 
 /-- An access inside an array, where it does not go wrong. -/
 theorem access_ok {s : Vals} {a : Name} {e : Num}
@@ -62,7 +47,7 @@ section forms
 variable {vs : Homes} {n : Nat} {s : Vals} {R : Regs}
 
 /-- The line that computes a number. -/
-theorem num_onto (hf : Fit vs n s R) {e : Num} {w : Nat} (hw : e.run s = some w) (r : Nat) (k : KCode) :
+theorem num_onto (hf : Fit num vs n s R) {e : Num} {w : Nat} (hw : e.run s = some w) (r : Nat) (k : KCode) :
     Onto R (.set r (e.low vs) k) (R.set r w) k ∧ w < wordBound := by
   obtain ⟨h1, h2⟩ := num_val hf.hold hf.words e hw
   have := onto_set R r (e.low vs) k
@@ -89,6 +74,7 @@ theorem keeps_setNum {x : Name} {e : Num} {k : Body} (ih : Keeps num k) : Keeps 
   obtain ⟨ho, hb⟩ := num_onto hf hw (vs.word x) (k.low num vs n).1
   have hx := (hf.hold.word hv).1
   have hf' := hf.put (S := R.set (vs.word x) w) (v := .word w) hx (set_val _ hb) (same_set R _ w) (hf.words.set _ w)
+    (hf.keys.set _ w)
   refine ((ih _ _ _ _ hf' fun tr h => hs tr (.setNum hv hw h)).mono fun s' S h => ?_).step (.cut _ _)
     (fun tr o => run_setNum hv hw) ho
   refine h.weaken (Nat.le_refl n) fun r _ hr => set_num_ne R w fun he => ?_
@@ -129,7 +115,7 @@ theorem keeps_setLoad {x a : Name} {e : Num} {k : Body} (ih : Keeps num k) : Kee
   have hx := (hf.hold.word hv).1
   have hf1 := hf.word (w := i) (Nat.le_refl n)
   have hf' := hf1.put (S := (R.set n i).set (vs.word x) ws[i]) (v := .word ws[i]) hx (set_val _ hbw)
-    (same_set _ _ _) (hf1.words.set _ _)
+    (same_set _ _ _) (hf1.words.set _ _) (hf1.keys.set _ _)
   refine ((ih _ _ _ _ hf' fun tr h => hs tr (.setLoad hv ha hi hg h)).mono fun s' S h => ?_).step (.cut _ _)
     (fun tr o => run_setLoad hv ha hi hg) (ho.trans ho')
   refine h.weaken (Nat.le_succ n) fun r hr hfr => (set_num_ne _ _ fun he => ?_).trans
@@ -163,7 +149,7 @@ theorem keeps_store {a : Name} {e f : Num} {k : Body} (ih : Keeps num k) : Keeps
     · exact hf.words.arr _ _ har w (List.mem_append_right _ hw)
   have hf' := hf2.put (S := ((R.set n i).set (n + 1) v).setArr (vs.handle a) (some (ws.set i v ++ rest)))
     (v := .arr (ws.set i v)) hx ⟨by rw [List.length_set]; exact hln', rest, setArr_arr _ _ _⟩ (same_setArr _ _ _ _)
-    (arr_words hf2.words fun l hl => by cases hl; exact hw)
+    (arr_words hf2.words fun l hl => by cases hl; exact hw) (hf2.keys.setArr (hf.array hx) _)
   refine ((ih _ _ _ _ hf' fun tr h => hs tr (.store ha hi hl hv h)).mono fun s' S h => ?_).step (.cut _ _)
     (fun tr o => run_store ha hi hl hv) ((ho.trans ho1).trans ho2)
   exact h.weaken (Nat.le_add_right n 2) fun r hr _ => (set_num_ne _ v (fresh_ne hr (Nat.le_succ n))).trans
@@ -174,7 +160,7 @@ theorem keeps_free {a : Name} {k : Body} (ih : Keeps num k) : Keeps num (.free a
   obtain ⟨ws, ha⟩ := of_none hs.ok
   obtain ⟨hx, _, rest, har⟩ := hf.hold.array ha
   have hf' := hf.put (S := R.setArr (vs.handle a) none) (v := .gone) hx trivial (same_setArr _ _ _ _)
-    (arr_words hf.words fun l hl => by cases hl)
+    (arr_words hf.words fun l hl => by cases hl) (hf.keys.setArr (hf.array hx) _)
   refine ((ih _ _ _ _ hf' fun tr h => hs tr (.free ha h)).mono fun s' S h => ?_).step (.cut _ _)
     (fun tr o => run_free ha) (onto_free har _)
   exact h.weaken (Nat.le_refl n) fun r _ _ => rfl

@@ -81,6 +81,15 @@ def openI (y : Yard) (l f : Nat) : SCode :=
 /-- A thread keeps the address of its node `m` of lock `l`. -/
 def homeI (y : Yard) (l m : Nat) : SCode := plain [.movRI .rax (8 * m), .store (slotMem (y.node l)) .rax]
 
+/-- The first context makes the locks `ls` ready, each with its free node `f l`. -/
+def opensI (y : Yard) (f : Nat → Nat) (ls : List Nat) : SCode := ls.flatMap fun l => openI y l (f l)
+
+/-- A thread keeps the addresses of its nodes `m l` of the locks `ls`; one that takes none needs nothing
+    before its first instructions. -/
+def homesI (y : Yard) (m : Nat → Nat) : List Nat → SCode
+  | [] => []
+  | l :: ls => (.movRI .rbp (8 * y.base), none) :: (l :: ls).flatMap fun l => homeI y l (m l)
+
 /-- The instructions of a line of the thin forms at address `a`; none where the line has no template yet. -/
 def Extra.image (y : Yard) : Extra → Nat → Option SCode
   | .spawn s c _, a => some (spawnI y s c a)

@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Runs.CodeTransient
+public import Core.Lang.M0a.Proofs.Run.Owner
 
 /-
   What the outside may do around a program of the stage: with the rows its text selects it never reaches a cell the
@@ -45,16 +45,13 @@ inductive Crowd where
   | .alone, _, c => decide (c = 0)
   | .many, started, c => started c && !decl.outside c
 
-/-- The cell at `b` is a live one that context `me` of the program created. -/
-def Mine (s : State) (b : Loc) (x : Cell) (me : Ctx := 0) : Prop := s.cells b = some x ∧ x.state = .live ∧ s.creator b
-    x.gen = me
-
 /-- The cell of a handle of an outside party: live, whole pages, and created outside. -/
 def Theirs (decl : Decl) (pw : Nat) (s : State) (b : Loc) (g : Nat) : Prop :=
   ∃ x, s.cells b = some x ∧ x.state = .live ∧ g = x.gen ∧ pw ∣ b ∧ pw ∣ x.size ∧ decl.outside (s.creator b g) = true
 
 /-- What holds of the reference state in every run of the program without a crash; `mo` says which contexts run. -/
 structure World (decl : Decl) (pw : Nat) (s : State) (mo : Crowd := .alone) : Prop where
+  main : decl.outside 0 = false
   started : ∀ c, s.started c = mo.runs decl s.started c
   durable : s.durRegion = none
   apart : ∀ b d x y, s.cells b = some x → s.cells d = some y → x.state ≠ .freed → y.state ≠ .freed → b ≠ d →
@@ -63,30 +60,86 @@ structure World (decl : Decl) (pw : Nat) (s : State) (mo : Crowd := .alone) : Pr
   held : ∀ c cap, decl.outside c = true → cap ∈ s.held c → Theirs decl pw s cap.loc cap.gen
   cache : ∀ e ∈ s.devCache, decl.outside e.1 = true → Theirs decl pw s e.2.1 e.2.2.1
   words : ∀ m ∈ s.received, m.2.payload < 2 ^ 64
+  /-- No outside party holds a lock. -/
+  guard : ∀ l h, s.locks l = some h → decl.outside h.1 = false
+  /-- A lock has one place, which holds one word. -/
+  single : ∀ l b d x y, LockPlace s l b x → LockPlace s l d y → b = d
+  small : ∀ l b x, LockPlace s l b x → x.size = 1 ∧ s.word b < wordBound
 
-/-- The cells context `me` created are as they were, with their words. -/
-def Kept (s t : State) (me : Ctx := 0) : Prop := ∀ b x, Mine s b x me → Mine t b x me ∧ ∀ i, i < x.size → t.word
-    (b + i) = s.word (b + i)
+/-- A state without a cell, a handle and an answer, in which only context 0 has started. -/
+theorem World.empty {decl : Decl} {pw : Nat} {s : State} (h0 : decl.outside 0 = false)
+    (h1 : ∀ c, s.started c = decide (c = 0)) (h2 : s.durRegion = none) (h3 : ∀ b, s.cells b = none)
+    (h4 : ∀ c, s.held c = []) (h5 : s.devCache = []) (h6 : s.received = [])
+    (h7 : ∀ l, s.locks l = none) : World decl pw s where
+  main := h0
+  started := h1
+  durable := h2
+  apart _ _ _ _ h := by rw [h3] at h; cases h
+  inside _ _ h := by rw [h3] at h; cases h
+  held _ _ _ h := by rw [h4] at h; cases h
+  cache _ h := by rw [h5] at h; cases h
+  words _ h := by rw [h6] at h; cases h
+  guard _ _ h := by rw [h7] at h; cases h
+  single _ _ _ _ _ h := by have := h.1; rw [h3] at this; cases this
+  small _ _ _ h := by have := h.1; rw [h3] at this; cases this
+
+/-- The cells that are `me`'s to use are as they were, with their words and their locks. -/
+def Kept (s t : State) (me : Owner := .ctx 0) : Prop := ∀ b x, Mine s b x me →
+  Mine t b x me ∧ (∀ i, i < x.size → t.word (b + i) = s.word (b + i)) ∧ lockOf t b x = lockOf s b x
 
 variable {me : Ctx} {mo : Crowd}
 
-theorem Kept.refl (s : State) : Kept s s me := fun _ _ h => ⟨h, fun _ _ => rfl⟩
+theorem Kept.refl (s : State) {me : Owner} : Kept s s me := fun _ _ h => ⟨h, fun _ _ => rfl, rfl⟩
 
-theorem Kept.trans {s t u : State} (h : Kept s t me) (h' : Kept t u me) : Kept s u me := fun b x hm =>
-  ⟨(h' b x (h b x hm).1).1, fun i hi => ((h' b x (h b x hm).1).2 i hi).trans ((h b x hm).2 i hi)⟩
+theorem Kept.trans {s t u : State} {me : Owner} (h : Kept s t me) (h' : Kept t u me) : Kept s u me := fun b x hm =>
+  let ⟨h1, h2, h3⟩ := h b x hm
+  let ⟨h4, h5, h6⟩ := h' b x h1
+  ⟨h4, fun i hi => (h5 i hi).trans (h2 i hi), h6.trans h3⟩
 
-/-- Context `me` created no cell from `s` to `t`, and kept its handles. -/
+/-- What a context holds only grows, at the end: so it finds its handles where they were. Context 0, which looks for
+    none, gets handles back in front. -/
+def Grew (s t : State) (me : Ctx) : Prop :=
+  (∀ c ∈ s.held me, c ∈ t.held me) ∧ (me ≠ 0 → ∃ l, t.held me = s.held me ++ l)
+
+theorem Grew.app {s t : State} {me : Ctx} (h : ∃ l, t.held me = s.held me ++ l) : Grew s t me :=
+  ⟨fun c hc => by obtain ⟨l, h⟩ := h; rw [h]; exact List.mem_append_left l hc, fun _ => h⟩
+
+theorem Grew.trans {s t u : State} {me : Ctx} (h : Grew s t me) (h' : Grew t u me) : Grew s u me :=
+  ⟨fun c hc => h'.1 c (h.1 c hc), fun h0 => by
+    obtain ⟨l, h1⟩ := h.2 h0
+    obtain ⟨m, h2⟩ := h'.2 h0
+    exact ⟨l ++ m, by rw [h2, h1, List.append_assoc]⟩⟩
+
+/-- Context `me` got no cell from `s` to `t`, and kept its handles in their places. -/
 structure Firm (s t : State) (me : Ctx := 0) : Prop where
   mine : ∀ b x, Mine t b x me → Mine s b x me
-  held : ∀ c ∈ s.held me, c ∈ t.held me
+  hand : Grew s t me
+  ended : t.ended me = s.ended me
+  /-- The places of the locks stay while the context runs; only context 0 makes one; and none but the context itself
+      takes a lock for it or gives one back. -/
+  stay : s.started me = true → s.ended me = false → ∀ l b x, LockPlace s l b x → LockPlace t l b x
+  none : me = 0 → ∀ l b x, LockPlace t l b x → LockPlace s l b x
+  locks : ∀ l r, t.locks l = some (me, r) ↔ s.locks l = some (me, r)
+  on : s.started me = true → t.started me = true
 
-theorem Firm.refl (s : State) : Firm s s me := ⟨fun _ _ => id, fun _ => id⟩
+theorem Firm.held {s t : State} (h : Firm s t me) : ∀ c ∈ s.held me, c ∈ t.held me := h.hand.1
+
+theorem Firm.refl (s : State) : Firm s s me :=
+  ⟨fun _ _ => id, .app ⟨[], (List.append_nil _).symm⟩, rfl, fun _ _ _ _ _ => id, fun _ _ _ _ => id, fun _ _ => Iff.rfl,
+    id⟩
 
 theorem Firm.trans {s t u : State} (h : Firm s t me) (h' : Firm t u me) : Firm s u me :=
-  ⟨fun b x hm => h.mine b x (h'.mine b x hm), fun c hc => h'.held c (h.held c hc)⟩
+  ⟨fun b x hm => h.mine b x (h'.mine b x hm), h.hand.trans h'.hand, h'.ended.trans h.ended,
+    fun hs he l b x hp => h'.stay (h.on hs) (h.ended.trans he) l b x (h.stay hs he l b x hp),
+    fun h0 l b x hp => h.none h0 l b x (h'.none h0 l b x hp), fun l r => (h'.locks l r).trans (h.locks l r), fun hs =>
+      h'.on (h.on hs)⟩
 
-theorem Firm.same {s t : State} (h1 : t.cells = s.cells) (h2 : t.creator = s.creator) (h3 : t.held = s.held) :
-    Firm s t me := ⟨fun b x hm => by rw [Mine, ← h1, ← h2]; exact hm, fun c hc => by rw [h3]; exact hc⟩
+theorem Firm.same {s t : State} (h1 : t.cells = s.cells) (h2 : t.creator = s.creator) (h3 : t.held = s.held)
+    (h4 : t.locks = s.locks := by rfl) (h5 : t.ended = s.ended := by rfl)
+    (h6 : s.started me = true → t.started me = true := by exact id) : Firm s t me :=
+  ⟨fun b x hm => (mine_same h1 h2 h4).mp hm, .app ⟨[], by rw [h3, List.append_nil]⟩, congrFun h5 me,
+    fun _ _ _ _ _ => (place_same h1 h2).mpr, fun _ _ _ _ => (place_same h1 h2).mp, fun l r => by rw [h4],
+    h6⟩
 
 theorem live_ne {x : Cell} (h : x.state = .live) : x.state ≠ .freed := by rw [h]; exact nofun
 
@@ -111,36 +164,81 @@ theorem World.idle {pw : Nat} {c : Ctx} (h : World decl pw s mo) (hc : Calm decl
   | alone => exact decide_eq_false fun h0 => by rw [h0, hc.main] at ho; cases ho
   | many => rw [Crowd.runs, ho]; exact Bool.and_false _
 
-theorem Mine.not_theirs {pw b g : Nat} {x : Cell} (hc : decl.outside me = false) (h : Mine s b x me)
+theorem Mine.not_theirs {pw b g : Nat} {x : Cell} (h0 : decl.outside 0 = false) {o : Owner}
+    (hc : ∀ c, o = .ctx c → decl.outside c = false) (h : Mine s b x o)
     (h' : Theirs decl pw s b g) : False := by
   obtain ⟨y, h1, _, rfl, _, _, h2⟩ := h'
   rw [h.1] at h1
   cases h1
-  rw [h.2.2, hc] at h2
-  cases h2
+  rcases h.made with h3 | h3
+  · rw [h3, h0] at h2
+    cases h2
+  · rw [hc _ h3] at h2
+    cases h2
 
-/-- A step that leaves cells, creators and the start of the state, and only takes from or fills the lists as said. -/
+theorem ctx_out (h : decl.outside me = false) : ∀ c, Owner.ctx me = .ctx c → decl.outside c = false :=
+  fun _ he => Owner.ctx.inj he ▸ h
+
+theorem lock_out {l : Lock} : ∀ c, Owner.lock l = .ctx c → decl.outside c = false := nofun
+
+/-- A step that leaves cells, creators and the start of the state, and only takes from or fills the lists as said, with
+    a word in the place of each lock. -/
+theorem World.wrote {pw : Nat} {t : State} (h : World decl pw s mo) (h1 : t.started = s.started)
+    (h2 : t.durRegion = s.durRegion) (h3 : t.cells = s.cells) (h4 : t.creator = s.creator)
+    (h5 : ∀ c cap, decl.outside c = true → cap ∈ t.held c → Theirs decl pw s cap.loc cap.gen)
+    (h6 : ∀ e ∈ t.devCache, decl.outside e.1 = true → Theirs decl pw s e.2.1 e.2.2.1)
+    (h7 : ∀ m ∈ t.received, m.2.payload < 2 ^ 64) (h9 : ∀ l b x, LockPlace s l b x → t.word b < wordBound)
+    (h8 : t.locks = s.locks := by rfl) : World decl pw t mo := by
+  have he : ∀ b g, Theirs decl pw s b g → Theirs decl pw t b g := fun b g hg => by
+    rw [Theirs, h3, h4]
+    exact hg
+  refine ⟨h.main, fun c => by rw [h1]; exact h.started c, h2.trans h.durable, by rw [h3]; exact h.apart,
+    by rw [h3]; exact h.inside, fun c cap hc hm => he _ _ (h5 c cap hc hm), fun e hm hc => he _ _ (h6 e hm hc), h7,
+    by rw [h8]; exact h.guard, fun l b d x y hx hy => h.single l b d x y ((place_same h3 h4).mp hx)
+      ((place_same h3 h4).mp hy),
+    fun l b x hx => ⟨(h.small l b x ((place_same h3 h4).mp hx)).1, h9 l b x ((place_same h3 h4).mp hx)⟩⟩
+
+/-- Such a step that writes nothing. -/
 theorem World.same {pw : Nat} {t : State} (h : World decl pw s mo) (h1 : t.started = s.started)
     (h2 : t.durRegion = s.durRegion) (h3 : t.cells = s.cells) (h4 : t.creator = s.creator)
     (h5 : ∀ c cap, decl.outside c = true → cap ∈ t.held c → Theirs decl pw s cap.loc cap.gen)
     (h6 : ∀ e ∈ t.devCache, decl.outside e.1 = true → Theirs decl pw s e.2.1 e.2.2.1)
-    (h7 : ∀ m ∈ t.received, m.2.payload < 2 ^ 64) : World decl pw t mo := by
-  have he : ∀ b g, Theirs decl pw s b g → Theirs decl pw t b g := fun b g hg => by
-    rw [Theirs, h3, h4]
-    exact hg
-  refine ⟨fun c => by rw [h1]; exact h.started c, h2.trans h.durable, by rw [h3]; exact h.apart,
-    by rw [h3]; exact h.inside, fun c cap hc hm => he _ _ (h5 c cap hc hm), fun e hm hc => he _ _ (h6 e hm hc), h7⟩
+    (h7 : ∀ m ∈ t.received, m.2.payload < 2 ^ 64) (h9 : t.word = s.word := by rfl) (h8 : t.locks = s.locks := by rfl) :
+    World decl pw t mo :=
+  h.wrote h1 h2 h3 h4 h5 h6 h7 (fun l b x hx => by rw [h9]; exact (h.small l b x hx).2) h8
 
-theorem Kept.same {t : State} (h1 : t.cells = s.cells) (h2 : t.creator = s.creator)
-    (h3 : t.word = s.word) : Kept s t me :=
-  fun b x hm => ⟨by rw [Mine, h1, h2]; exact hm, fun i _ => by rw [h3]⟩
+theorem Kept.same {t : State} {me : Owner} (h1 : t.cells = s.cells) (h2 : t.creator = s.creator)
+    (h3 : t.word = s.word) (h4 : t.locks = s.locks := by rfl) : Kept s t me :=
+  fun b x hm => ⟨(mine_same h1 h2 h4).mpr hm, fun i _ => by rw [h3], lockOf_eq (congrFun (congrFun h2 b) x.gen)⟩
+
+/-- A place after an allocation is the new cell, made by context 0, or an old one. -/
+theorem place_new {c : Ctx} {b n lb pu e l d : Nat} {kd : Kind} {ly : Nat → Option (Nat × Nat)} {ex : Bool} {sh : Label}
+    {x : Ref.Cell} (h : LockPlace (Step.apply s (.alloc c b n lb kd pu e ly ex sh)) l d x) :
+    (d = b ∧ c = 0 ∧ l = pu ∧ pu ≠ 0 ∧ x.size = n) ∨ d ≠ b ∧ LockPlace s l d x := by
+  obtain ⟨h1, h2, h3⟩ := h
+  by_cases hd : d = b
+  · have hx := (if_pos hd).symm.trans h1
+    cases hx
+    obtain ⟨h4, h5, h6⟩ := lockOf_some h3
+    exact .inl ⟨hd, (if_pos ⟨hd, rfl⟩).symm.trans h6, h4.symm, fun h => h5 (h4.symm.trans h), rfl⟩
+  · refine .inr ⟨hd, (if_neg hd).symm.trans h1, h2, (lockOf_eq ?_).symm.trans h3⟩
+    exact if_neg fun he => hd he.1
+
+theorem place_old {c : Ctx} {b n lb pu e l d : Nat} {kd : Kind} {ly : Nat → Option (Nat × Nat)} {ex : Bool} {sh : Label}
+    {x : Ref.Cell} (h2 : ∀ cell, s.cells b = some cell → cell.state = .freed) (h : LockPlace s l d x) :
+    LockPlace (Step.apply s (.alloc c b n lb kd pu e ly ex sh)) l d x := by
+  have hd : d ≠ b := fun he => live_ne h.2.1 (h2 x (he ▸ h.1))
+  refine ⟨(if_neg hd).trans h.1, h.2.1, (lockOf_eq ?_).trans h.2.2⟩
+  exact if_neg fun he => hd he.1
 
 /-- A cell of an outside party, or of the program, is created. -/
-theorem alloc_world {c : Ctx} {b n lb pu d : Nat} {kd : Kind} {ly : Nat → Option (Nat × Nat)} {ex : Bool} {sh : Label}
+theorem alloc_world {me : Owner} {c : Ctx} {b n lb pu d : Nat} {kd : Kind} {ly : Nat → Option (Nat × Nat)} {ex :
+    Bool} {sh : Label}
     (h : World decl hw.pageWords s mo)
     (h1 : ∀ d cell, s.cells d = some cell → cell.state ≠ .freed → d + cell.size ≤ b ∨ b + n ≤ d)
     (h2 : ∀ cell, s.cells b = some cell → cell.state = .freed) (h3 : b + n ≤ 2 ^ 64)
-    (h4 : decl.outside c = true → hw.pageWords ∣ b ∧ hw.pageWords ∣ n) :
+    (h4 : decl.outside c = true → hw.pageWords ∣ b ∧ hw.pageWords ∣ n)
+    (hp : c = 0 → pu ≠ 0 → n = 1 ∧ ∀ d x, ¬ LockPlace s pu d x) :
     World decl hw.pageWords (Step.apply s (.alloc c b n lb kd pu d ly ex sh)) mo ∧
       Kept s (Step.apply s (.alloc c b n lb kd pu d ly ex sh)) me := by
   have hk : s.keeps c b n lb kd ex = false := by rw [State.keeps, h.durable]
@@ -153,7 +251,8 @@ theorem alloc_world {c : Ctx} {b n lb pu d : Nat} {kd : Kind} {ly : Nat → Opti
       rw [show (Step.apply s (.alloc c b n lb kd pu d ly ex sh)).creator d g = s.creator d g from
         if_neg fun he => hd he.1]
       exact h10⟩
-  refine ⟨⟨h.started, h.durable, ?_, ?_, ?_, fun e he hc => hold _ _ (h.cache e he hc), h.words⟩, ?_⟩
+  refine ⟨⟨h.main, h.started, h.durable, ?_, ?_, ?_, fun e he hc => hold _ _ (h.cache e he hc), h.words, h.guard, ?_,
+    ?_⟩, ?_⟩
   · intro d e x y hx hy hxs hys hde
     by_cases h5 : d = b
     · by_cases h6 : e = b
@@ -191,30 +290,60 @@ theorem alloc_world {c : Ctx} {b n lb pu d : Nat} {kd : Kind} {ly : Nat → Opti
     · replace hm : cap ∈ upd s.held c _ e := hm
       rw [upd, if_neg h5] at hm
       exact hold _ _ (h.held e cap he hm)
+  · intro l d e x y hx hy
+    rcases place_new hx with ⟨rfl, g1, g2, g3, _⟩ | ⟨g1, hx'⟩ <;>
+      rcases place_new hy with ⟨rfl, g4, g5, g6, _⟩ | ⟨g4, hy'⟩
+    · rfl
+    · exact absurd (g2 ▸ hy') ((hp g1 g3).2 e y)
+    · exact absurd (g5 ▸ hx') ((hp g4 g6).2 d x)
+    · exact h.single l d e x y hx' hy'
+  · intro l d x hx
+    rcases place_new hx with ⟨rfl, g1, g2, g3, g4⟩ | ⟨g1, hx⟩
+    · have hn := (hp g1 g3).1
+      refine ⟨g4.trans hn, Nat.lt_of_le_of_lt (Nat.le_of_eq (if_pos ⟨hk, Nat.le_refl _, ?_⟩)) (Nat.two_pow_pos 64)⟩
+      rw [hn]
+      exact Nat.lt_succ_self _
+    · refine ⟨(h.small l d x hx).1, Nat.lt_of_le_of_lt (Nat.le_of_eq (if_neg fun he => ?_)) (h.small l d x hx).2⟩
+      have hs := (h.small l d x hx).1
+      rcases h1 d x hx.1 (live_ne hx.2.1) with h | h
+      · rw [hs] at h
+        exact absurd (Nat.lt_of_lt_of_le (Nat.lt_succ_self d) (Nat.le_trans h he.2.1)) (Nat.lt_irrefl _)
+      · exact absurd (Nat.lt_of_lt_of_le he.2.2 h) (Nat.lt_irrefl _)
   · rintro d x ⟨h5, h6, h7⟩
     have hd := hne d x h5 (live_ne h6)
-    refine ⟨⟨(if_neg hd).trans h5, h6, (if_neg fun he => hd he.1).trans h7⟩, fun i hi => if_neg fun he => ?_⟩
+    refine ⟨⟨(if_neg hd).trans h5, h6, (owner_new hd).trans h7⟩, fun i hi => if_neg fun he => ?_,
+      lockOf_eq (if_neg fun he => hd he.1)⟩
     obtain ⟨_, h8, h9⟩ := he
     rcases h1 d x h5 (live_ne h6) with h | h
     · exact absurd (Nat.lt_of_lt_of_le (Nat.add_lt_add_left hi d) (Nat.le_trans h h8)) (Nat.lt_irrefl _)
     · exact absurd (Nat.lt_of_lt_of_le h9 (Nat.le_trans h (Nat.le_add_right d i))) (Nat.lt_irrefl _)
 
 /-- A store of an outside party into a cell of its own handle. -/
-theorem write_world {l v : Nat} {t : State} {cap : Cap} (h : World decl hw.pageWords s mo)
-    (hme : decl.outside me = false)
-    (ht : Theirs decl hw.pageWords s cap.loc cap.gen) (hl : ∀ x, s.cells cap.loc = some x → cap.loc ≤ l ∧ l < cap.loc + x.size)
-    (h1 : t.cells = s.cells) (h2 : t.creator = s.creator) (h3 : t.word = upd s.word l v) : Kept s t me := by
+theorem write_world {me : Owner} {l v : Nat} {t : State} {cap : Cap} (h : World decl hw.pageWords s mo)
+    (hme : ∀ c, me = .ctx c → decl.outside c = false)
+    (ht : Theirs decl hw.pageWords s cap.loc cap.gen)
+      (hl : ∀ x, s.cells cap.loc = some x → cap.loc ≤ l ∧ l < cap.loc + x.size)
+    (h1 : t.cells = s.cells) (h2 : t.creator = s.creator) (h3 : t.word = upd s.word l v)
+    (h4 : t.locks = s.locks := by rfl) : Kept s t me := by
   intro b x hm
-  refine ⟨by rw [Mine, h1, h2]; exact hm, fun i hi => ?_⟩
+  refine ⟨(mine_same h1 h2 h4).mpr hm, fun i hi => ?_, lockOf_eq (congrFun (congrFun h2 b) x.gen)⟩
   rw [h3]
   refine if_neg fun he => ?_
-  obtain ⟨y, h4, h5, h6, h7⟩ := ht
-  have hb : b ≠ cap.loc := fun hb => hm.not_theirs hme ⟨y, by rw [hb]; exact h4, h5, h6, by rw [hb]; exact h7⟩
-  obtain ⟨h8, h9⟩ := hl y h4
+  obtain ⟨y, h5', h5, h6, h7⟩ := ht
+  have hb : b ≠ cap.loc := fun hb => hm.not_theirs h.main hme ⟨y, by rw [hb]; exact h5', h5, h6, by rw [hb]; exact h7⟩
+  obtain ⟨h8, h9⟩ := hl y h5'
   rw [← he] at h8 h9
-  rcases h.apart b cap.loc x y hm.1 h4 (live_ne hm.2.1) (live_ne h5) hb with h | h
+  rcases h.apart b cap.loc x y hm.1 h5' (live_ne hm.2.1) (live_ne h5) hb with h | h
   · exact absurd (Nat.lt_of_lt_of_le (Nat.add_lt_add_left hi b) (Nat.le_trans h h8)) (Nat.lt_irrefl _)
   · exact absurd (Nat.lt_of_lt_of_le h9 (Nat.le_trans h (Nat.le_add_right b i))) (Nat.lt_irrefl _)
+
+/-- No outside party owns the place of a lock. -/
+theorem World.place_in {pw l b : Nat} {x : Ref.Cell} (h : World decl pw s mo) (hp : LockPlace s l b x) :
+    ∀ c, owner s b x = .ctx c → decl.outside c = false := fun c hc => by
+  rcases owner_ctx hc with ⟨h1, _⟩ | ⟨k, r, _, h2⟩
+  · rw [hp.2.2] at h1
+    cases h1
+  · exact h.guard k _ h2
 
 /-- No outside party reaches anything through a translation it kept. -/
 theorem not_stale {c : Ctx} {cap : Cap} {ev : Event} (h : World decl hw.pageWords s mo) (hc : Calm decl hw)
@@ -257,183 +386,6 @@ theorem given_theirs {c d e : Ctx} {cap x : Cap} (h : World decl hw.pageWords s 
     · rw [List.mem_singleton.mp hx]
       exact h.held c cap ho hu.1
   · exact h.held e x he hx
-
-/-- Every step of the outside but a crash keeps the world and the cells of the program. -/
-theorem outside_world {r : Step} (h : World decl hw.pageWords s mo) (hc : Calm decl hw)
-    (hr : OutsideStep decl hw hw.confined hw.faults hw.crashes s r) (h1 : r ≠ .crash) (h2 : r ≠ .crashWarm)
-    (hme : decl.outside me = false := by
-      first | assumption | exact Calm.main (by assumption)) :
-    World decl hw.pageWords (r.apply s) mo ∧ Kept s (r.apply s) me ∧ (r.apply s).ended = s.ended := by
-  have ff : ∀ {b : Bool}, b = true → b = false → False := fun h h' => by rw [h] at h'; cases h'
-  cases r with
-  | recv c m =>
-    refine ⟨h.same rfl rfl rfl rfl (fun c cap => h.held c cap) (fun e => h.cache e) fun x hx => ?_, Kept.same rfl rfl rfl, rfl⟩
-    rcases List.mem_append.mp hx with hx | hx
-    · exact h.words x hx
-    · rw [List.mem_singleton.mp hx]
-      exact hr.2.2.1
-  | access c cap ev a dur =>
-    obtain ⟨ho, _, h3, _⟩ := hr
-    obtain ⟨ht, hl⟩ := reach_theirs h hc ho (h3 (hc.confined c ho))
-    refine ⟨h.same rfl rfl rfl rfl (fun c cap => h.held c cap) (fun e => h.cache e) h.words, ?_, rfl⟩
-    cases hw : ev.kind.writes with
-    | true => exact write_world h hme ht hl rfl rfl (if_pos hw)
-    | false => exact Kept.same rfl rfl (if_neg (by rw [hw]; exact Bool.false_ne_true))
-  | alloc c b n lb kd pu d ly ex sh =>
-    obtain ⟨_, _, _, _, _, _, _, _, h3, h4, _, h5, h6, h7, _⟩ := hr
-    obtain ⟨h8, h9⟩ := alloc_world (c := c) (lb := lb) (kd := kd) (pu := pu) (d := d) (ly := ly) (ex := ex) (sh := sh)
-      h h3 h4 h7 fun _ => ⟨Nat.dvd_of_mod_eq_zero h5, Nat.dvd_of_mod_eq_zero h6⟩
-    exact ⟨h8, h9, rfl⟩
-  | grant c d cap a sh =>
-    obtain ⟨ho, _, hu, _⟩ := hr
-    refine ⟨h.same rfl rfl rfl rfl (fun e x he hx => ?_) (fun e he hc' => ?_) h.words, Kept.same rfl rfl rfl, rfl⟩
-    · replace hx : x ∈ upd (upd s.held c ((s.held c).filter fun x => decide (x ≠ cap))) d (s.given c d cap) e := hx
-      by_cases hed : e = d
-      · rw [upd, if_pos hed] at hx
-        exact given_theirs (d := d) h hc ho hu he (by rw [upd, if_pos hed]; exact hx)
-      · rw [upd, if_neg hed, upd] at hx
-        split at hx
-        · rename_i hec
-          exact h.held e x he (hec ▸ (List.mem_filter.mp hx).1)
-        · exact h.held e x he hx
-    · rcases List.mem_append.mp he with he | he
-      · rw [State.loseEntries] at he
-        split at he
-        · split at he
-          · rw [List.mem_singleton.mp he]
-            exact h.held c cap ho hu.1
-          · cases he
-        · cases he
-      · exact h.cache e he hc'
-  | share c d cap sh =>
-    obtain ⟨ho, _, hu, _⟩ := hr
-    exact ⟨h.same rfl rfl rfl rfl (fun e x he hx => given_theirs (d := d) h hc ho hu he hx) (fun e => h.cache e) h.words,
-      Kept.same rfl rfl rfl, rfl⟩
-  | flushDev c l g =>
-    exact ⟨h.same rfl rfl rfl rfl (fun c cap => h.held c cap) (fun e he => h.cache e (List.mem_filter.mp he).1) h.words,
-      Kept.same rfl rfl rfl, rfl⟩
-  | writeBack l =>
-    exact ⟨h.same rfl rfl rfl rfl (fun c cap => h.held c cap) (fun e => h.cache e) h.words, Kept.same rfl rfl rfl, rfl⟩
-  | crash => exact absurd rfl h1
-  | crashWarm => exact absurd rfl h2
-  | devWrite c cap ev => exact (ff hc.coherent hr.2.1).elim
-  | drainDev l => exact (ff hc.coherent hr.1).elim
-  | drainDevTo c via ev v => exact (ff hc.coherent hr.1).elim
-  | preempt c c' shp =>
-    rcases hr.2.2.2 with ⟨_, h3, _⟩ | ⟨h3, _⟩
-    · exact (ff hc.signals h3).elim
-    · exact (ff h3 (hc.device _)).elim
-  | fault l v =>
-    rcases hr.1 with h3 | h3
-    · exact (ff h3 hc.faults).elim
-    · exact (ff hc.stable h3).elim
-  | resetDev d => exact (ff hc.reset hr.1).elim
-  | allocFresh c b n lb kd pu d ly ex sh ct => exact (ff hc.zeroes hr.2.2.2.1).elim
-  | undRead l => exact (ff hc.undeclared hr.1).elim
-  | undWrite l v => exact hr.1.elim (fun h => (ff hc.undeclared h).elim) fun h => (ff hc.quiet h.1).elim
-  | copyOut l => exact (ff hc.resident hr.1).elim
-  | aliasPage a b n => exact (ff hc.resident hr.1).elim
-  | undRegRead c r v => exact (ff hc.undeclared hr.1).elim
-  | physObsCF c a b => exact (ff hc.physical hr.1).elim
-  | physObs l => exact (ff hc.physical hr.1).elim
-  | hwFlip k v =>
-    rcases hr with h3 | ⟨_, h3⟩
-    · exact (ff hc.stable h3).elim
-    · exact (ff hc.image h3).elim
-  | fork n => exact (ff hc.restore hr).elim
-  | _ => exact hr.elim
-
-/-- Nor does a step of the outside create a cell for the program or take a handle from it. -/
-theorem outside_firm {r : Step} (hc : Calm decl hw)
-    (hr : OutsideStep decl hw hw.confined hw.faults hw.crashes s r) (h1 : r ≠ .crash) (h2 : r ≠ .crashWarm)
-    (hme : decl.outside me = false := by
-      first | assumption | exact Calm.main (by assumption)) : Firm s (r.apply s) me := by
-  have ff : ∀ {b : Bool}, b = true → b = false → False := fun h h' => by rw [h] at h'; cases h'
-  have other : ∀ {c : Ctx}, decl.outside c = true → me ≠ c := fun h h' => by rw [← h', hme] at h; cases h
-  cases r with
-  | recv | flushDev | writeBack => exact .same rfl rfl rfl
-  | access => exact .same rfl rfl rfl
-  | alloc c b n lb kd pu d ly ex sh =>
-    have ho := hr.1
-    refine ⟨fun e x hm => ?_, fun x hx => ?_⟩
-    · by_cases he : e = b
-      · have h3 := (if_pos he).symm.trans hm.1
-        cases h3
-        have h4 := (if_pos ⟨he, rfl⟩).symm.trans hm.2.2
-        exact absurd h4.symm (other ho)
-      · exact ⟨(if_neg he).symm.trans hm.1, hm.2.1, (if_neg fun h => he h.1).symm.trans hm.2.2⟩
-    · show x ∈ upd s.held c _ me
-      rw [upd, if_neg (other ho)]
-      exact hx
-  | grant c d cap a sh =>
-    have ho := hr.1
-    refine ⟨fun _ _ => id, fun x hx => ?_⟩
-    have h3 : upd s.held c ((s.held c).filter fun x => decide (x ≠ cap)) me = s.held me := by
-      rw [upd, if_neg (other ho)]
-    show x ∈ upd (upd s.held c ((s.held c).filter fun x => decide (x ≠ cap))) d (s.given c d cap) me
-    rw [upd]
-    split
-    · rename_i hd
-      subst hd
-      rw [State.given]
-      split
-      · exact List.mem_cons_of_mem _ hx
-      · exact List.mem_append_left _ hx
-    · rw [h3]
-      exact hx
-  | share c d cap sh =>
-    refine ⟨fun _ _ => id, fun x hx => ?_⟩
-    show x ∈ upd s.held d (s.given c d cap) me
-    rw [upd]
-    split
-    · rename_i hd
-      subst hd
-      rw [State.given]
-      split
-      · exact List.mem_cons_of_mem _ hx
-      · exact List.mem_append_left _ hx
-    · exact hx
-  | crash => exact absurd rfl h1
-  | crashWarm => exact absurd rfl h2
-  | devWrite c cap ev => exact (ff hc.coherent hr.2.1).elim
-  | drainDev l => exact (ff hc.coherent hr.1).elim
-  | drainDevTo c via ev v => exact (ff hc.coherent hr.1).elim
-  | preempt c c' shp =>
-    rcases hr.2.2.2 with ⟨_, h3, _⟩ | ⟨h3, _⟩
-    · exact (ff hc.signals h3).elim
-    · exact (ff h3 (hc.device _)).elim
-  | fault l v =>
-    rcases hr.1 with h3 | h3
-    · exact (ff h3 hc.faults).elim
-    · exact (ff hc.stable h3).elim
-  | resetDev d => exact (ff hc.reset hr.1).elim
-  | allocFresh c b n lb kd pu d ly ex sh ct => exact (ff hc.zeroes hr.2.2.2.1).elim
-  | undRead l => exact (ff hc.undeclared hr.1).elim
-  | undWrite l v => exact hr.1.elim (fun h => (ff hc.undeclared h).elim) fun h => (ff hc.quiet h.1).elim
-  | copyOut l => exact (ff hc.resident hr.1).elim
-  | aliasPage a b n => exact (ff hc.resident hr.1).elim
-  | undRegRead c r v => exact (ff hc.undeclared hr.1).elim
-  | physObsCF c a b => exact (ff hc.physical hr.1).elim
-  | physObs l => exact (ff hc.physical hr.1).elim
-  | hwFlip k v =>
-    rcases hr with h3 | ⟨_, h3⟩
-    · exact (ff hc.stable h3).elim
-    · exact (ff hc.image h3).elim
-  | fork n => exact (ff hc.restore hr).elim
-  | _ => exact hr.elim
-
-/-- No step of the outside but a crash starts a context or ends one. -/
-theorem outside_started {r : Step} (hc : Calm decl hw)
-    (hr : OutsideStep decl hw hw.confined hw.faults hw.crashes s r) (h1 : r ≠ .crash) (h2 : r ≠ .crashWarm) :
-    (r.apply s).started = s.started := by
-  have ff : ∀ {b : Bool}, b = true → b = false → False := fun h h' => by rw [h] at h'; cases h'
-  cases r with
-  | crash => exact absurd rfl h1
-  | crashWarm => exact absurd rfl h2
-  | resetDev d => exact (ff hc.reset hr.1).elim
-  | fork n => exact (ff hc.restore hr).elim
-  | spawn | restore => exact hr.elim
-  | _ => rfl
 
 end steps
 

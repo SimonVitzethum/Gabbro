@@ -178,7 +178,7 @@ def Mid.first (k : KCode) : Mid := ⟨Regs.zero, fun _ => 0, [], k, [], false⟩
 
 /-- A thread that wrote every register holds the first registers of the text. -/
 theorem first_holds (P : Plan I) (hs : I.base + I.own ≤ I.top ∧ I.top ≤ mapWords)
-    (hv : ∀ l, l < I.base + I.own → S.wordOf p.view l = 0)
+    (hv : ∀ l, I.base ≤ l → l < I.base + I.own → S.wordOf p.view l = 0)
     (ho : ownWord < I.top → ∃ s, 8 * I.top ≤ 8 * ownWord + s ∧ (8 * ownWord, s) ∈ p.mapped)
         (hb : p.reg .rbp = 8 * I.base)
     (hz : ∀ g, g ≠ .rbp → g ≠ .rcx → p.reg g = 0) : Holds P Regs.zero (fun _ => 0) [] p := by
@@ -189,8 +189,8 @@ theorem first_holds (P : Plan I) (hs : I.base + I.own ≤ I.top ∧ I.top ≤ ma
     | slot i =>
       show S.wordOf p.view (p.reg .rbp / 8 + i) = 0
       rw [hb, Nat.mul_div_cancel_left _ (Nat.succ_pos 7)]
-      exact hv _ (Nat.add_lt_add_left (hr.placed i h) _)
-  exact ⟨⟨hb, hz _ nofun nofun, hz _ nofun nofun, hz _ nofun nofun, hs⟩, fit_zero.words, fun r hr => hs0 r _ hr,
+      exact hv _ (Nat.le_add_right _ _) (Nat.add_lt_add_left (hr.placed i h) _)
+  exact ⟨⟨hb, hz _ nofun nofun, hz _ nofun nofun, hz _ nofun nofun, hs⟩, Regs.new_zero.words, fun r hr => hs0 r _ hr,
     fun m hm => hs0 m _ hm, nofun, nofun, nofun, .nil, nofun, ho⟩
 
 theorem tree_small (hs : k.slots ≤ 2 ^ 28) :
@@ -227,7 +227,7 @@ theorem start_leads {M : Nat} {ro : Nat → Role} (hs : k.slots ≤ 2 ^ 28) (ht 
       rw [hs1]
       rw [Nat.zero_add] at h2
       exact h2
-    · intro l hl; rw [hs2, hq2]; exact hv l hl
+    · intro l _ hl; rw [hs2, hq2]; exact hv l hl
     · intro h
       obtain ⟨n, h1, h2⟩ := ho (Nat.pos_iff_ne_zero.mp (Nat.lt_add_right_iff_pos.mp h))
       exact ⟨n, by rw [show (treeImg k).top = ownWord + k.slots from rfl, Nat.mul_add]; exact Nat.add_le_add_left h1 _,

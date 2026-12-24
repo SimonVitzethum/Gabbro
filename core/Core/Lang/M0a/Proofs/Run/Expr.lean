@@ -32,7 +32,7 @@ theorem thru_set {M : CSys → Prop} {i : Instr} {r : Reg} {x : Nat}
         (u.ctl me).pc + 1 ∧
       (w.ctl me).reg r = x % wordBound := by
   refine thru_act hM hq hc hu he hi h fun u' tr w hn hp ha => ?_
-  obtain ⟨d, tl, z, rd, h1, h2, h3⟩ := ha
+  obtain ⟨d, tl, z, rd, h1, h2, h3, _⟩ := ha
   obtain ⟨rfl, lb, h4⟩ := hx u' hn d tl z _ h1
   obtain ⟨h5, h6, h7⟩ := near_set hn.world (Kept.refl _) (.refl _) rfl h2 h4
   exact ⟨h3.trans (hs _ _), hn.trans h5 (fun _ => False.elim) fun _ => id, h6.trans (by rw [hp]), h7⟩
@@ -50,7 +50,8 @@ theorem thru_const {M : CSys → Prop} {r : Reg} {n : Nat}
     Thru (me := me) (mo := mo) code decl hw M u fun w => Near decl hw (· = r) u w me mo ∧ (w.ctl me).pc =
         (u.ctl me).pc + 1 ∧
       (w.ctl me).reg r = n % wordBound :=
-  thru_set (i := .const r n) hM trivial hc hu he hi ⟨_, fun _ _ => .const r n⟩ (fun _ _ => rfl) fun u' _ d tl z m h => by
+  thru_set (i := .const r n) hM trivial hc hu he hi ⟨_, fun _ _ => .const r n⟩ (fun _ _ => rfl) fun u' _ d tl z m h =>
+    by
     cases h
     exact ⟨rfl, _, rfl⟩
 
@@ -61,7 +62,8 @@ theorem thru_arith {M : CSys → Prop} {o : ArithOp} {r a b : Reg}
     Thru (me := me) (mo := mo) code decl hw M u fun w => Near decl hw (· = r) u w me mo ∧ (w.ctl me).pc =
         (u.ctl me).pc + 1 ∧
       (w.ctl me).reg r = o.eval ((u.ctl me).reg a) ((u.ctl me).reg b) % wordBound :=
-  thru_set (i := .arith o r a b) hM trivial hc hu he hi ⟨_, fun _ _ => .arith o r a b⟩ (fun _ _ => rfl) fun u' hn d tl z m h => by
+  thru_set (i := .arith o r a b) hM trivial hc hu he hi ⟨_, fun _ _ => .arith o r a b⟩ (fun _ _ => rfl)
+    fun u' hn d tl z m h => by
     cases h
     refine ⟨rfl, joinLabel (joinLabel ((u'.ctl me).lab a) ((u'.ctl me).lab b)) ((u'.ctl me).atJoin code).ctlLab, ?_⟩
     rw [← hn.reg a id, ← hn.reg b id]
@@ -76,11 +78,13 @@ theorem expr_thru {M : CSys → Prop} (hc : Calm decl hw) (hn : Names ρ t W) (e
   induction e with
   | lit n =>
     intro dst tmp a u hM hl _ _ hu hp
-    refine (thru_const (fun v h => hM v (h.weaken fun _ => False.elim)) hc hu.world hu.ended (by rw [hp]; exact hl.1)).mono fun w h => ?_
+    refine (thru_const (fun v h => hM v (h.weaken fun _ => False.elim))
+      hc hu.world hu.ended (by rw [hp]; exact hl.1)).mono fun w h => ?_
     exact ⟨(Near.refl hu.world _).trans h.1 (fun _ => False.elim) fun _ => .inl, by rw [h.2.1, hp]; rfl, h.2.2⟩
   | reg r =>
     intro dst tmp a u hM hl hr _ hu hp
-    refine (thru_arith (fun v h => hM v (h.weaken fun _ => False.elim)) hc hu.world hu.ended (by rw [hp]; exact hl.1)).mono fun w h => ?_
+    refine (thru_arith (fun v h => hM v (h.weaken fun _ => False.elim))
+      hc hu.world hu.ended (by rw [hp]; exact hl.1)).mono fun w h => ?_
     refine ⟨(Near.refl hu.world _).trans h.1 (fun _ => False.elim) fun _ => .inl, by rw [h.2.1, hp]; rfl, ?_⟩
     rw [h.2.2, hu.num r (hr r (List.mem_singleton.mpr rfl))]
     show Nat.lor _ _ % _ = _
@@ -99,11 +103,13 @@ theorem expr_thru {M : CSys → Prop} (hc : Calm decl hw) (hn : Names ρ t W) (e
     refine (ihx hM h1 (fun r h => hr r (List.mem_append_left _ h)) (Nat.le_trans ht (Nat.le_add_right _ 2)) hu hp).trans
       fun w1 hw1 => ?_
     have hu1 := hu.near hn hw1.1 fun q hq => Nat.le_trans ht (hb q hq)
-    refine (ihy (fun v h => hM v (hw1.1.trans h (fun q hq => Nat.le_trans ht (hb q hq)) fun _ => id)) h2 (fun r h => hr r (List.mem_append_right _ h)) (Nat.le_trans ht (Nat.le_add_right _ 2)) hu1
+    refine (ihy (fun v h => hM v (hw1.1.trans h (fun q hq => Nat.le_trans ht (hb q hq)) fun _ => id))
+      h2 (fun r h => hr r (List.mem_append_right _ h)) (Nat.le_trans ht (Nat.le_add_right _ 2)) hu1
       hw1.2.1).trans fun w2 hw2 => ?_
     have hu2 := hu1.near hn hw2.1 fun q hq => Nat.le_trans ht (hb' q hq)
     refine (thru_arith (fun v h => hM v ((hw1.1.trans hw2.1 (fun q hq => Nat.le_trans ht (hb q hq))
-      fun q hq => Nat.le_trans ht (hb' q hq)).trans h (fun _ => id) fun _ => False.elim)) hc hu2.world hu2.ended (by rw [hw2.2.1, Nat.add_assoc]; exact h3.1)).mono fun w3 hw3 => ?_
+      fun q hq => Nat.le_trans ht (hb' q hq)).trans h (fun _ => id) fun _ => False.elim))
+        hc hu2.world hu2.ended (by rw [hw2.2.1, Nat.add_assoc]; exact h3.1)).mono fun w3 hw3 => ?_
     have h4 : (w2.ctl me).reg tmp = x.val R := (hw2.1.reg _ fun hq => hq.elim (fun h => Nat.succ_ne_self tmp h.symm)
       fun h => Nat.not_succ_le_self tmp (Nat.le_trans (Nat.le_succ _) h)).trans hw1.2.2
     refine ⟨((hw1.1.trans hw2.1 hb hb').trans hw3.1 (fun _ => .inr) fun _ => .inl), ?_, ?_⟩

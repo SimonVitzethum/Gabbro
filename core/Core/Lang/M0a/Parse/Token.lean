@@ -17,10 +17,10 @@ abbrev Name := List Char
 /-- The bound of a machine word. -/
 abbrev wordBound : Nat := 2 ^ 64
 
-/-- Why a text is refused. `textTooLong` is a limit of the checker of core texts, no fault
-    of a source text. The last four are limits of the stage: a form it does not have yet, a start of a context outside
-    the first one, a function of a worker with more code than the room every one of them gets, and a start whose number
-    the code does not fix. -/
+/-- Why a text is refused. `textTooLong` is a limit of the checker of core texts, no fault of a source text. The four
+    before `memoryNeeded` are limits of the stage: a form it does not have yet, a start of a context outside the first
+    one, a function of a worker with more code than the room every one of them gets, and a start whose number the code
+    does not fix. -/
 inductive Refusal where
   | syntaxError | notInModel | overflowPossible | declarationUnused | nameTwice | nameUnknown | nameShadowed
   | typeMismatch | typeNeeded | divisionByZero | statementUnreached | invariantBroken | noMeasure | usedAfterMove
@@ -28,6 +28,10 @@ inductive Refusal where
   | handlerFallsThrough | failureUnhandled | textTooLong | formNotBuilt | startInWorker | workerTooLong | startNotFixed
   /-- The `memory` of the domain has to be this many words. -/
   | memoryNeeded (words : Nat)
+  /-- A lock is taken while one of no lower place in the order of locks is held. -/
+  | lockOrder
+  /-- A context is started or waited for while a lock is held. -/
+  | waitWithLock
   deriving DecidableEq, Repr
 
 /-- The name of a refusal as the language writes it. -/
@@ -60,6 +64,8 @@ def Refusal.name : Refusal → String
   | .workerTooLong => "worker-too-long"
   | .startNotFixed => "start-not-fixed"
   | .memoryNeeded words => "memory-needed " ++ toString words
+  | .lockOrder => "lock-order"
+  | .waitWithLock => "wait-with-lock"
 
 /-- The result of a pass of the checker. -/
 abbrev Res := Except Refusal

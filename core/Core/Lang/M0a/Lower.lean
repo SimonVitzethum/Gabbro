@@ -22,6 +22,8 @@ inductive Home where
   | ans (q : Nat)
   /-- The number of a context that was started. -/
   | ctx (r : Nat)
+  /-- The guard of a lock that is held: handle register `l` names its place. -/
+  | cell (l : Nat)
   deriving DecidableEq
 
 /-- The variables with their registers, from the last to the first. -/
@@ -143,12 +145,48 @@ def awaits (q q' v n : Nat) (k : KCode) : KCode :=
           (.cond (n + 7) (.atom (.payload (n + 3) (n + 6)) .done) .done)))) .done))))
       k)))))
 
-/-- The lines of a block and the next free register after it. `num` gives the number of a channel or question, and of
-    the context a handle stands for. Of a start, register `n` holds the number of the context, `n + 1` whether it
-    runs, and `n + 2` whether it does not. -/
-def Body.low (num : Name → Nat) : Body → Homes → Nat → KCode × Nat
+/-- The lines that hand the places of the locks to the context whose number register `n` holds. -/
+def shareAll (n : Nat) : List Nat → KCode
+  | [] => .done
+  | l :: ls => .atom (.more (.share l n) rfl) (shareAll n ls)
+
+/-- The lines that start context `c`, whose number register `n` holds, with whether it runs in `n + 1`. A context that
+    gets places of locks waits at the gate, lock `0`, until it has them. -/
+def spawnLines (num : Numbers) (c n : Nat) (h : (Extra.spawn (n + 1) n 0).on = true) (k : KCode) : KCode :=
+  match num.gifts c with
+  | [] => .atom (.more (.spawn (n + 1) n 0) h) k
+  | l :: ls => .atom (.more (.lock 0 0) rfl) (.atom (.more (.spawn (n + 1) n 0) h)
+      (.cond (n + 1) (shareAll n (l :: ls).reverse) (.atom (.more (.unlock 0) rfl) k)))
+
+/-- The lines that give up the places of the locks, then `k`. -/
+def dropAll : List Nat → KCode → KCode
+  | [], k => k
+  | l :: ls, k => .atom (.more (.lock l l) rfl) (.atom (.free l) (.atom (.more (.unlock l) rfl) (dropAll ls k)))
+
+/-- The lines that give the handles of the places of the locks back to the context whose number register `n` holds,
+    then `k`. -/
+def giveAll (n : Nat) : List Nat → KCode → KCode
+  | [], k => k
+  | l :: ls, k => .atom (.more (.grant l n) rfl) (giveAll n ls k)
+
+/-- The lines with which a context ends. Context `0` gets the handles back; its number comes into register `n`. -/
+def Numbers.close (num : Numbers) (n : Nat) : KCode :=
+  dropAll num.drops (match num.backs with
+    | [] => .atom .stop .done
+    | l :: ls => .set n (.lit 0) (giveAll n (l :: ls) (.atom .stop .done)))
+
+/-- The next free register after the lines of the end. -/
+def Numbers.past (num : Numbers) (n : Nat) : Nat := match num.backs with
+  | [] => n
+  | _ => n + 1
+
+/-- The lines of a block and the next free register after it. `num` gives the number of a channel or question, of
+    the context a handle stands for, and of a lock, which is its place in the order of locks and its handle register
+    too. Of a start, register `n` holds the number of the context, `n + 1` whether it runs, and `n + 2` whether it does
+    not. Of a lock, `n` holds the index of its word, `n + 1` the word, as long as the lock is held. -/
+def Body.low (num : Numbers) : Body → Homes → Nat → KCode × Nat
   | .done, _, n => (.done, n)
-  | .ret, _, n => (.atom .stop .done, n)
+  | .ret, _, n => (num.close n, num.past n)
   | .letNum x _ _ e k, vs, n =>
     let r := k.low num ((x, .word n) :: vs) (n + 1)
     (.set n (e.low vs) r.1, r.2)
@@ -205,25 +243,53 @@ def Body.low (num : Name → Nat) : Body → Homes → Nat → KCode × Nat
   | .assert c k, vs, n =>
     let r := k.low num vs (n + 1)
     (c.test vs n (.atom (.assert n) r.1), r.2)
-  | .more f h xs _ _ e k, vs, n => match f, xs, h with
+  | .more f h xs _ b e k, vs, n => match f, xs, h with
     | .start, [j, _], h =>
       let s := e.low num vs (n + 3)
       let r := k.low num ((j, .ctx n) :: vs) s.2
-      (.set n (.lit (num j)) (.atom (.more (.spawn (n + 1) n 0) (Form.start_spawn h _ _ _))
+      (.set n (.lit (num j)) (spawnLines num (num j) n (Form.start_spawn h _ _ _)
         (.set (n + 2) (KExpr.reg (n + 1)).isZero (.cond (n + 2) s.1 r.1))), r.2)
     | .wait, [j], h =>
       let r := k.low num vs n
       (.atom (.more (.join (vs.context j)) (Form.wait_join h _)) r.1, r.2)
+    | .lock, [z, x], _ =>
+      let s := b.low num ((guarded z, .word (n + 1)) :: (z, .cell (num x)) :: vs) (n + 2)
+      let r := k.low num vs (s.2 + 1)
+      (.atom (.more (.lock (num x) (num x)) rfl) (.set n (.lit 0) (.atom (.load (n + 1) (num x) n) (s.1.app
+        (.set s.2 (.lit 0) (.atom (.store (num x) s.2 (n + 1)) (.atom (.more (.unlock (num x)) rfl) r.1)))))), r.2)
     | _, _, _ => (.atom .stop .done, n)
 
 /-- The number of the first context the entry starts: those of the parties come before it. -/
 def Prog.firstStarted (p : Prog) : Nat := p.parties.length + 1
 
-/-- The number of a channel or question: its place among them, from 1. The number of the context a handle of the entry
-    stands for: its place among the starts of the entry, after the parties. -/
-def Prog.number (p : Prog) (x : Name) : Nat :=
+/-- The number of a channel or question: its place among them, from 1. The number of a lock: its place among them, from
+    1. The number of the context a handle of the entry stands for: its place among the starts of the entry, after the
+    parties. -/
+def Prog.numberOf (p : Prog) (x : Name) : Nat :=
   if (p.links.map Link.name).contains x then (p.links.map Link.name).findIdx (· == x) + 1
-  else p.firstStarted + (p.body.started.map Prod.fst).findIdx (· == x)
+  else match p.latches.find? fun l => l.1.name == x with
+    | some l => l.2
+    | none => p.firstStarted + (p.body.started.map Prod.fst).findIdx (· == x)
+
+/-- The locks whose places a context the entry starts gets: those its body names. -/
+def Prog.giftsOf (p : Prog) (b : Body) : List Nat := (p.heldBy b).map Prod.snd
+
+/-- The locks whose places context `c` gets when it is started. -/
+def Prog.giftsTo (p : Prog) (c : Nat) : List Nat :=
+  if c < p.firstStarted then [] else ((p.crew[c - p.firstStarted]?).map p.giftsOf).getD []
+
+/-- The numbers of the names of a program, as the entry needs them: it makes the places of all locks. -/
+def Prog.number (p : Prog) : Numbers where
+  of := p.numberOf
+  gifts := p.giftsTo
+  locks := p.latches.map Prod.snd
+  drops := p.latches.map Prod.snd
+
+/-- The numbers of the names of a program, as a context with the body `b` needs them that the entry starts. -/
+def Prog.crewNumber (p : Prog) (b : Body) : Numbers where
+  of := p.numberOf
+  locks := p.giftsOf b
+  backs := p.giftsOf b
 
 /-- The instruction line `x`, if the stage has it, then `k`. -/
 def lineOf (x : Extra) (k : KCode) : KCode := if h : x.on = true then .atom (.more x h) k else k
@@ -236,18 +302,48 @@ def openLines (point : Name → Nat) : Nat → List Static → KCode → KCode
   | _, [], k => k
   | n, s :: l, k => requireAll (s.after.map point) (lineOf (.mark n) (openLines point (n + 1) l k))
 
-/-- The lines of a body, and a last `stop`. -/
-def Prog.linesOf (p : Prog) (b : Body) : KCode := (b.low p.number [] 0).1.app (.atom .stop .done)
+/-- The numbers of a context that has made the places of the locks `d` so far. -/
+def madeOf (d : List Nat) : Numbers := { of := fun _ => 0, locks := d, drops := d }
+
+/-- The lines that make the place of each lock and put its value there, then `k`. Each lock is held meanwhile; `d` are
+    the locks that have their places, which are given up where a place is refused. Registers `n` to `n + 2` hold the
+    numbers of these lines. -/
+def placeAll (n : Nat) : List (Nat × Nat) → List Nat → KCode → KCode
+  | [], _, k => k
+  | (l, v) :: ls, d, k =>
+    .atom (.more (.lock l l) rfl) (.set n (.lit 1) (lineOf (.allocL l (n + 1) n 0 0 l)
+      (.set (n + 2) (KExpr.reg (n + 1)).isZero (.cond (n + 2) (.atom (.more (.unlock l) rfl) ((madeOf d).close n))
+        (.set n (.lit 0) (.set (n + 2) (.lit v) (.atom (.store l n (n + 2)) (.atom (.more (.unlock l) rfl)
+          (placeAll n ls (d ++ [l]) k)))))))))
+
+/-- The lines that take up the handles given to this context from the `i`-th on, then `k`. -/
+def pickAll (n : Nat) : Nat → List Nat → KCode → KCode
+  | _, [], k => k
+  | i, l :: ls, k => .set n (.lit i) (.atom (.more (.pick l n) rfl) (pickAll n (i + 1) ls k))
+
+/-- The first lines of a context that gets the places of the locks `ls`: it waits at the gate until it has them, then
+    `k`. -/
+def pickLines (n : Nat) (ls : List Nat) (k : KCode) : KCode :=
+  if ls.isEmpty then k else .atom (.more (.lock 0 0) rfl) (pickAll n 0 ls (.atom (.more (.unlock 0) rfl) k))
+
+/-- The first register for the names of a body: the handle registers of the locks and three more come before. -/
+def Prog.base (p : Prog) : Nat := if p.locks.isEmpty then 0 else p.locks.length + 4
+
+/-- The lines of a body for a context with the numbers `num`, and a last `stop`. -/
+def Prog.linesOf (p : Prog) (num : Numbers) (b : Body) : KCode := (b.low num [] p.base).1.app (.atom .stop .done)
 
 /-- The lines of the body of the entry and the number of registers it takes. -/
-def Prog.lowBody (p : Prog) : KCode × Nat := p.main.low p.number [] 0
+def Prog.lowBody (p : Prog) : KCode × Nat := p.main.low p.number [] p.base
 
-/-- The code of context `0`: the initialisation of the static variables, and the body of the entry. -/
-def Prog.code (p : Prog) : KCode := openLines p.point 1 p.statics (p.linesOf p.main)
+/-- The code of context `0`: the initialisation of the static variables, the places of the locks, and the body of the
+    entry. -/
+def Prog.code (p : Prog) : KCode :=
+  openLines p.point 1 p.statics (placeAll (p.locks.length + 1) p.places [] (p.linesOf p.number p.main))
 
-/-- The code of a context the entry starts: it relies on every static variable. -/
+/-- The code of a context the entry starts: it gets the places of its locks, and relies on every static variable. -/
 def Prog.crewCode (p : Prog) (b : Body) : KCode :=
-  requireAll ((List.range p.statics.length).map (· + 1)) (p.linesOf b)
+  pickLines (p.locks.length + 1) (p.giftsOf b)
+    (requireAll ((List.range p.statics.length).map (· + 1)) (p.linesOf (p.crewNumber b) b))
 
 /-- The code of all contexts: that of context `0`, then that of each context it starts. -/
 def Prog.whole (p : Prog) : KCode := p.code.app ((p.crew.map p.crewCode).foldr KCode.app .done)

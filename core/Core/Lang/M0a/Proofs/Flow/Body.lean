@@ -72,9 +72,18 @@ theorem looks_fed {i p n : Nat} {k : KCode} (hp : (false, p) ∈ L)
   · exact KExpr.Fed.bin (KExpr.Fed.isZero (.reg (List.mem_cons_of_mem _ List.mem_cons_self)))
       (KExpr.Fed.bin .lit (.reg List.mem_cons_self))
 
+/-- The registers of all variables are written, and the handles of the locks. -/
+def Homes.Ready (num : Numbers) (vs : Homes) (L : List Cell) : Prop := vs.In L ∧ ∀ l ∈ num.locks, (true, l) ∈ L
+
+theorem Homes.Ready.mono {num : Numbers} {M : List Cell} (h : vs.Ready num L) (hs : L ⊆ M) : vs.Ready num M :=
+  ⟨h.1.mono hs, fun l hl => hs (h.2 l hl)⟩
+
+theorem Homes.Ready.cons {num : Numbers} {v : Name × Home} (h : vs.Ready num L) (hv : v.2.cells ⊆ L) :
+    Homes.Ready num (v :: vs) L := ⟨h.1.cons hv, h.2⟩
+
 /-- What the check of a block gives for its lines: they are fed, and at every end the variables from before are left. -/
-def Lowers (num : Name → Nat) (b : Body) (vs : Homes) (ws : List Place) : Prop :=
-  (∀ n L, vs.In L → (b.low num vs n).1.Fed L) ∧ ∀ w ∈ ws, ∃ us, Matches w.vars (us ++ vs)
+def Lowers (num : Numbers) (b : Body) (vs : Homes) (ws : List Place) : Prop :=
+  (∀ n L, vs.Ready num L → (b.low num vs n).1.Fed L) ∧ ∀ w ∈ ws, ∃ us, Matches w.vars (us ++ vs)
 
 theorem ends_cons {v : Name × Home} {ws : List Place} (h : ∀ w ∈ ws, ∃ us, Matches w.vars (us ++ v :: vs)) :
     ∀ w ∈ ws, ∃ us, Matches w.vars (us ++ vs) := fun w hw => by

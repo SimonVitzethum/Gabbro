@@ -2,7 +2,7 @@ module
 
 public import Core.Lang.M0a.Proofs.Image.Sim.Rooms
 public import Core.Lang.M0a.Proofs.Image.Tree
-public import Core.Lang.M0a.Proofs.B.Own
+public import Core.Lang.M0a.Proofs.B.Lock.Own
 
 /-
   The relation between the lines of a tree and a thread that runs its image: the thread is at the instructions of the
@@ -51,10 +51,23 @@ def Owes (P : Plan I) (R : Regs) (p : Pt) : Owed → Prop
   | .got h y => h ≠ y ∧ seat p h = 1 ∧ seat p y < 2 ^ 64 ∧
     (R.num h = 1 ∧ R.num y = seat p y ∨ R.num h = 0 ∧ R.num y = 0 ∧ seat p y = 2 ^ 64 - 4)
 
+/-- What a line needs of the memory of its context (`InHand`); one that starts, waits, takes a
+    lock or gives memory back needs none. -/
+def Roomed (M : Nat) : Atom → Regs → Prop
+  | .more _ _, _ | .free _, _ => True
+  | .stop, S => ∀ a, S.arr a = none
+  | a, S => InHand M 0 a S
+
+theorem Roomed.of {a : Atom} {S : Regs} {M : Nat} {me : Ref.Ctx} (h : InHand M me a S) : Roomed M a S := by
+  cases a with
+  | more | free => trivial
+  | stop => exact h.1
+  | _ => exact h
+
 /-- What holds at every line of a program in order whose memory is `M`. An image without a yard has no place for a
     second context, so its lines have no form of one. -/
 def Sound (y : Option Yard) (M : Nat) (a : Atom) (S : Regs) : Prop :=
-  ¬ a.Breaks S ∧ InHand M a S ∧ (y = none → a.Plain)
+  ¬ a.Breaks S ∧ Roomed M a S ∧ (y = none → a.Plain)
 
 /-- The thread `p` is at the line the program `u` comes to. -/
 structure Rel (P : Plan I) (M : Nat) (u : Mid) (d : Due) (p : Pt) : Prop where
@@ -224,7 +237,7 @@ theorem set_form {r : Nat} {e : KExpr} {d : Due} (h : Rel P M ⟨R, B, L, .set r
     rcases hro with ⟨_, hr⟩ | ⟨rfl, hr⟩ | ⟨_, hr⟩
     · exact hH'.setNum hr hv
     · obtain ⟨s, k', rfl, _⟩ := owed_size ht
-      exact hH'.setSize hr hv (hstep.fine hf rfl).here.2.1.1
+      exact hH'.setSize hr hv (hstep.fine hf rfl).here.2.1.1.1
     · exact hH'.setLoose hr hv (hH.words.set r _) rfl (fun x hx => set_num_ne R _ hx) fun _ _ => rfl
 
 /-- The test of a register. -/

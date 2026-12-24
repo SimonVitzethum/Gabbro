@@ -82,15 +82,11 @@ theorem Roomy.handles (h : Roomy R B L) : ∃ l : List Nat, l.Nodup ∧ L = l.ma
     exact List.mem_map.mpr ⟨a, ha, rfl⟩
 
 /-- The rooms fit into the memory next to a new array, in whole pages. -/
-theorem Roomy.fits (h : Roomy R B L) {a s w : Nat} (hi : InHand M (.allocS a s w) R) :
+theorem Roomy.fits (h : Roomy R B L) {a s w : Nat} (hi : InHand M 0 (.allocS a s w) R) :
     (L.map fun c => wholePages c.2).sum + wholePages (R.num w) ≤ M := by
-  obtain ⟨_, vs, t, h1, _, _, h2⟩ := hi
   obtain ⟨l, h3, rfl⟩ := h.handles
-  refine Nat.le_trans (Nat.add_le_add_right ?_ _) h2
   rw [List.map_map]
-  exact own_pages (f := id) (m := R.arr) (fun k ws hk => by
-    obtain ⟨v, hv, n, l, h4, h5, h6⟩ := h1 k ws hk
-    exact ⟨v, hv, k, n, l, h4, rfl, h5, h6⟩) l h3
+  exact hi.1.2 l h3
 
 /-- What holds of the rooms at every line. -/
 structure Within (M : Nat) (u : Mid) : Prop where
@@ -120,10 +116,10 @@ theorem Within.step (h : Within M u) (hs : u.Step e v) : Within M v := by
       show (Regs.setArr _ _ none).arr a = _
       rw [setArr_arr, if_neg fun he => ?_]
       · exact ha
-      · rw [he, (hf.here).2.1.1] at ha
+      · rw [he, (hf.here).2.1.1.1] at ha
         cases ha
     | @room R B L a s w k K b h1 h3 _ =>
-      have hn := (hf.here).2.1.1
+      have hn := (hf.here).2.1.1.1
       refine ⟨List.nodup_cons.mpr ⟨fun hc => ?_, h2.once⟩, fun c hc => ?_⟩
       · rcases h3 _ hc with h4 | h4 <;> exact absurd h4 (Nat.not_le_of_lt (Nat.lt_add_of_pos_right
             (Nat.pos_of_ne_zero h1)))
@@ -145,9 +141,9 @@ theorem Within.step (h : Within M u) (hs : u.Step e v) : Within M v := by
       exact ⟨a', ws', (if_neg hne).trans h5, h6⟩
     | _ => exact h2.arr fun a ws ha => ⟨ws, ha, rfl⟩
   · cases hs with
-    | room h1 h3 _ =>
+    | @room R B L a s w k K b h1 h3 _ =>
       rw [List.map_cons, List.sum_cons, Nat.add_comm]
-      exact h.roomy.fits (hf.here).2.1
+      exact h.roomy.fits (s := s) (hf.here).2.1
     | @drop R B L a k K ws h1 =>
       refine Nat.le_trans ?_ h.sum
       by_cases hc : (B a, ws.length) ∈ L

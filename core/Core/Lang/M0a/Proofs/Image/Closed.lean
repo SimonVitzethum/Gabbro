@@ -156,4 +156,14 @@ theorem straight_evalI : ∀ (e : KExpr) (t : Nat), (∀ r ∈ e.regs, InReach r
     · exact straight_append (straight_cons (straight_store _ hn) hb)
         (straight_cons (straight_movRR _ _) (straight_cons (straight_load _ hn) straight_nil))
 
+/-- Each instruction of the code has an encoding. -/
+def Encoded (c : SCode) : Prop := ∀ x ∈ c, x.1.encodable = true
+
+theorem Encoded.append {a b : SCode} (ha : Encoded a) (hb : Encoded b) : Encoded (a ++ b) :=
+  fun x hx => (List.mem_append.mp hx).elim (ha x) (hb x)
+
+theorem Sits.encoded {c : SCode} {hi : Nat} (h : Sits c l hi) : Encoded c := fun x hx => by
+  obtain ⟨j, hj⟩ := List.mem_iff_getElem?.mp hx
+  exact (h j x hj).1
+
 end Gabbro.Core.Lang.M0a

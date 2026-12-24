@@ -158,6 +158,19 @@ theorem Prog.Ok.fitsWorker {b : Body} (hb : b ∈ p.crew) :
   rw [KCode.fitsWorker, Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq] at h1
   exact h1
 
+/-- What `Prog.accept` refuses by `KCode.known`: code with a line that names a context none of its lines starts. A start
+    is no such line, so it is a wait without a start; a program without contexts has none. -/
+theorem KCode.known_false {k : KCode} : k.known = false ↔ ∃ r ∈ k.names, k.litOf r ∉ k.starts := by
+  rw [KCode.known, List.all_eq_false]
+  exact exists_congr fun r => and_congr_right fun _ => not_congr List.contains_iff_mem
+
+/-- What `Prog.accept` refuses because a context names another: a program with a context that starts one, which
+    `Item.startsNone` refuses too, or waits for one. -/
+theorem Prog.nameless_false {p : Prog} : (p.crew.all fun b => (p.crewCode b).names.isEmpty) = false ↔
+    ∃ b ∈ p.crew, (p.crewCode b).names ≠ [] := by
+  rw [List.all_eq_false]
+  exact exists_congr fun b => and_congr_right fun _ => not_congr List.isEmpty_iff
+
 /-- Its code starts the contexts in their order, from registers that hold nothing else. -/
 theorem Prog.Ok.fixed : p.code.starts = (List.range p.crew.length).map (p.firstStarted + ·) ∧ p.code.fixed = true := by
   obtain ⟨_, _, h⟩ := bind_ok hp.accept
@@ -209,7 +222,8 @@ theorem Prog.Ok.checked : p.header = .ok () ∧ ∃ ways, p.main.check p.decls .
   · exact h1
 
 /-- The body of each context the entry starts is in order with the words it needs. -/
-theorem Prog.Ok.crewChecked {b : Body} (hb : b ∈ p.crew) : ∃ ways, b.check (p.declsOf (p.roomOf b)) .start = .ok ways ∧
+theorem Prog.Ok.crewChecked {b : Body} (hb : b ∈ p.crew) : ∃ ways, b.check (p.declsOf (p.heldBy b) (p.roomOf b))
+    .start = .ok ways ∧
     noneLives ways = true := by
   obtain ⟨_, h, _⟩ := bind_ok hp.accept
   obtain ⟨_, _, h⟩ := bind_ok h
@@ -317,13 +331,22 @@ theorem Prog.Ok.wellFormed : WellFormedText p.text := by
   · have := Prog.entry_instr hc
     rwa [elaborateText_instr] at this
 
-/-- Every instruction of the text of a program is one the runs of several contexts are proved for. -/
-theorem Prog.Ok.crewForm {pc : Nat} {i : Instr} (h : (elaborateText p.text).instr pc = some i) : CrewForm i := by
+omit hp in
+/-- What holds of the instruction of each line of a program, and of every one without an exchange, holds of its text. -/
+theorem Prog.text_all {P : Atom → Prop} {Q : Instr → Prop} (plain : ∀ {i}, InstrForm i → Q i)
+    (ha : ∀ {ρ : Nat → Reg} {a}, P a → Q (a.instr ρ)) (hw : p.whole.All P) {pc : Nat} {i : Instr}
+    (h : (elaborateText p.text).instr pc = some i) : Q i := by
   rw [show p.text = coreText p.headLines p.whole from rfl, instr_core (show p.headLines ≠ [] from headerWith_ne)] at h
   split at h
   · cases h
   · obtain ⟨x, hx, rfl⟩ := Option.map_eq_some_iff.mp h
-    exact crewForm_code _ _ _ p.whole_tame _ _ x (List.mem_of_getElem? hx)
+    exact instrs_all _ _ plain ha _ hw _ _ x (List.mem_of_getElem? hx)
+
+omit hp in
+/-- Every instruction of the text of a program without locks is one the runs of several contexts are proved for. -/
+theorem Prog.Lockless.crewForm (hl : p.Lockless) {pc : Nat} {i : Instr} (h :
+    (elaborateText p.text).instr pc = some i) : CrewForm i :=
+  Prog.text_all InstrForm.crew (fun h => crewForm_atom _ h) (Prog.whole_tame hl) h
 
 end program
 

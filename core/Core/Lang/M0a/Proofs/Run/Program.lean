@@ -28,18 +28,13 @@ def RunsA (text : String) (hw : Hw) (n : Nat) (tr : List Exchange) (u : CSys) : 
 def PlaysA (text : String) (hw : Hw) (n : Nat) (tr : List Exchange) (u : CSys) : Prop :=
   Plays (elaborateText text) (Decl.ofText text) hw n (start text) tr u
 
-theorem empty_world (decl : Decl) (pw : Nat) (dom : Ctx → Domain) : World decl pw (State.empty dom none) where
-  started _ := rfl
-  durable := rfl
-  apart _ _ _ _ h := by cases h
-  inside _ _ h := by cases h
-  held _ _ _ h := by cases h
-  cache _ h := by cases h
-  words _ h := by cases h
+theorem empty_world (decl : Decl) (pw : Nat) (dom : Ctx → Domain) (hm : decl.outside 0 = false) :
+    World decl pw (State.empty dom none) :=
+  .empty hm (fun _ => rfl) rfl (fun _ => rfl) (fun _ => rfl) rfl rfl fun _ => rfl
 
-theorem zero_carries (decl : Decl) (hw : Hw) (ρ : Nat → Reg) (W : List Nat) (code : Code) (dom : Ctx → Domain) :
-    Carries decl hw ρ W Regs.zero (codeInit code dom none) where
-  world := empty_world decl hw.pageWords dom
+theorem zero_carries (decl : Decl) (hw : Hw) (ρ : Nat → Reg) (W : List Nat) (code : Code) (dom : Ctx → Domain)
+    (hm : decl.outside 0 = false) : Carries decl hw ρ W Regs.zero (codeInit code dom none) where
+  world := empty_world decl hw.pageWords dom hm
   ended := rfl
   num _ _ := rfl
   word _ := word_pos
@@ -47,10 +42,11 @@ theorem zero_carries (decl : Decl) (hw : Hw) (ρ : Nat → Reg) (W : List Nat) (
   arr _ _ _ h := by cases h
   apart _ _ _ _ _ h := absurd rfl h
   grip _ _ h := absurd rfl h
+  locks := nofun
 
-theorem zero_whole (decl : Decl) (hw : Hw) (ρ : Nat → Reg) (W : List Nat) (M : Nat) (code : Code) (dom : Ctx → Domain) :
-    Whole decl hw ρ W M Regs.zero (codeInit code dom none) where
-  left := zero_carries decl hw ρ W code dom
+theorem zero_whole (decl : Decl) (hw : Hw) (ρ : Nat → Reg) (W : List Nat) (M : Nat) (code : Code) (dom : Ctx → Domain)
+    (hm : decl.outside 0 = false) : Whole decl hw ρ W M Regs.zero (codeInit code dom none) where
+  left := zero_carries decl hw ρ W code dom hm
   right := {
     cover := fun _ _ h => by cases h.1
     room := fun bs _ h => by
@@ -116,9 +112,9 @@ theorem Prog.Accepted.follows (hp : p.Accepted) (hw' : Selected p.text hw) {n : 
   rw [RunsA, start, hp.headed.durable] at h
   generalize elaborateText p.text = code at h he hl ⊢
   generalize Decl.ofText p.text = decl at h hc ⊢
-  exact lines_back hc hc.main hn p.code hl (fun _ => id) (hp.spotEntry Regs.new_zero)
+  exact lines_back hc hc.main hn p.code hl (fun _ => id) (hp.spotEntry hp.no_locks Regs.new_zero)
       (fun h => .off (h.all hp.code_plain))
-      (zero_whole decl hw _ _ _ code _)
+      (zero_whole decl hw _ _ _ code _ (Calm.main (by assumption)))
       ((init_pc code _).trans he) (h.walk hc)
 
 /-- Where context 0 stands in its lines, the program has a run of its source with the same exchanges, and if the context
@@ -129,10 +125,8 @@ theorem Prog.Ok.source (hp : p.Ok) {R : Regs} (hR : R.New) {code : Code} {decl :
   have ends : ∀ {o}, Lines R p.code tr o → (u.ref.ended 0 = true → o = .ret) →
       ∃ o, p.Runs p.number tr o ∧ o ≠ .wrong ∧ (u.ref.ended 0 = true → o.over) := by
     intro o h1 h3
-    rcases hp.bodyRuns p.zero_context hR (by rw [p.codeOf_zero]; exact h1) with ⟨h, rfl⟩ | ⟨t, o', rfl, h, h4, h5, _⟩
-    · exact ⟨_, .inl ⟨rfl, h⟩, nofun, fun he => by cases h3 he⟩
-    · rw [p.bodyOf_zero] at h
-      exact ⟨o', .inr ⟨t, rfl, h⟩, h4, fun he => h5 (h3 he)⟩
+    obtain ⟨o', h4, h5, h6, _⟩ := hp.trace hR h1
+    exact ⟨o', h4, h5, fun he => h6 (h3 he)⟩
   rcases h with ⟨_, _, _, h1⟩ | ⟨S, h0, h1⟩
   · exact ends h1 (fun _ => rfl)
   · refine ends (o := .cut) ?_ (fun h => ?_)
@@ -151,10 +145,7 @@ theorem Prog.Accepted.back (hp : p.Accepted) (hw' : Selected p.text hw) {n : Nat
     ∃ o, p.Runs p.number tr o ∧ o ≠ .wrong ∧ (u.ref.ended 0 = true → o.over) := by
   rcases hp.follows hw' h with h | ⟨S, _, _, t1, t2, _, h1, _⟩
   · exact hp.source Regs.new_zero h
-  · rcases hp.bodyRuns p.zero_context Regs.new_zero (by rw [p.codeOf_zero]; exact h1) with ⟨_, h4⟩ | ⟨_, _, _, _, _,
-        _, h4⟩
-    · cases h4
-    · rcases h4 with h4 | h4 <;> cases h4
+  · exact (hp.unfinished Regs.new_zero h1).elim
 
 /-- The same for the runs of machine A as the goal writes them: event by event, without a crash. -/
 theorem Prog.Accepted.backEvents (hp : p.Accepted) (hw' : Selected p.text hw) {es : List (Option CEv)} {u : CSys}

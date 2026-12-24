@@ -16,7 +16,7 @@ def Val.Kept (p : Prop) : Val → Val → Prop
   | .word a, .word b => p ∨ a = b
   | .arr a, .arr b => a.length = b.length
   | .ans a, .ans b => a = b
-  | .ctx a, .ctx b => a = b
+  | .ctx a, .ctx b | .cell a, .cell b => a = b
   | .arr _, .gone | .ans _, .gone | .ctx _, .gone | .gone, .gone => True
   | _, _ => False
 
@@ -26,7 +26,8 @@ theorem Val.Kept.refl (p : Prop) (a : Val) : Val.Kept p a a := by
   | gone => trivial
   | _ => exact rfl
 
-theorem Val.Kept.trans {p q : Prop} {a b c : Val} (h : Val.Kept p a b) (h' : Val.Kept q b c) : Val.Kept (p ∨ q) a c := by
+theorem Val.Kept.trans {p q : Prop} {a b c : Val} (h : Val.Kept p a b) (h' : Val.Kept q b c) : Val.Kept (p ∨ q) a c :=
+    by
   cases a <;> cases b <;> first
     | exact h.elim
     | skip
@@ -93,7 +94,8 @@ theorem Stays.put {x : Name} {v : Val} : ∀ {s : Vals}, (∀ w, s.find x = some
 theorem leave_self (s : Vals) : s.leave s.length = s := by rw [Vals.leave, Nat.sub_self, List.drop_zero]
 
 /-- The variables behind a new one. -/
-theorem Stays.tail {v : Name × Val} (h : Stays xs (v :: s) (t.leave (s.length + 1))) : Stays xs s (t.leave s.length) := by
+theorem Stays.tail {v : Name × Val} (h : Stays xs (v :: s) (t.leave (s.length + 1))) : Stays xs s (t.leave s.length) :=
+    by
   have h1 := h.length
   rw [Vals.leave, List.length_drop, List.length_cons] at h1
   have h2 : t.length - s.length = t.length - (s.length + 1) + 1 := by omega
@@ -139,7 +141,7 @@ theorem find_context {x : Name} {c : Nat} (h : s.context x = some c) : s.find x 
   · cases h
 
 /-- The values after a block that comes to its end. -/
-theorem run_stays {num : Name → Nat} {b : Body} {tr : List Exchange} {o : Outcome} (h : Run num s b tr o) :
+theorem run_stays {num : Numbers} {b : Body} {tr : List Exchange} {o : Outcome} (h : Run num s b tr o) :
     ∀ s', o = .fin s' → Stays b.assigned s (s'.leave s.length) := by
   have same : ∀ {xs ys : List Name} {s t : Vals}, xs ⊆ ys → Stays xs s t → Stays ys s t := fun h h' =>
     (Stays.refl [] _).trans h' (List.nil_subset _) h
@@ -198,7 +200,12 @@ theorem run_stays {num : Name → Nat} {b : Body} {tr : List Exchange} {o : Outc
     exact fun u he => next (ih1 s' rfl) (ih2 u he) (List.subset_append_left _ _) fun _ => id
   | started _ ih => exact fun s' he => same (List.subset_append_right _ _) (ih s' he).tail
   | waited hq _ ih => exact fun s' he => next (ctx hq) (ih s' he) (List.nil_subset _) (List.subset_append_right _ _)
-  | startRefused _ ho _ | refused _ _ ho _ | late _ _ ho _ | iteStop _ _ ho _ | altStop _ _ ho _
+  | @locked s s' _ z x y es b e k w v c tr tr' o _ _ h2 _ ih1 ih2 =>
+    intro u he
+    have h1 := Stays.tail (Stays.tail (ih1 s' rfl))
+    exact next h1 (ih2 u he) (fun x hx => List.mem_append_left _ (List.mem_append_left _ hx))
+      (List.subset_append_right _ _)
+  | startRefused _ ho _ | lockedStop _ _ ho _ | refused _ _ ho _ | late _ _ ho _ | iteStop _ _ ho _ | altStop _ _ ho _
   | loopStop _ _ _ _ ho _ =>
     intro s' he
     rw [he] at ho

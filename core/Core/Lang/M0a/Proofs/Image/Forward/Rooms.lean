@@ -46,17 +46,19 @@ theorem handles_of (h : Holds P R B L p) : ∃ as : List Nat, as.Nodup ∧ L = a
 
 /-- The words of the rooms and those of a new one are within what the checker counted, and there are at most as many
     rooms as registers. -/
-theorem room_fits (h : Holds P R B L p) {g s w : Nat} (hs : InHand M (.allocS g s w) R) :
+theorem room_fits (h : Holds P R B L p) {g s w : Nat} (hs : InHand M 0 (.allocS g s w) R) :
     (L.map Prod.snd).sum + R.num w ≤ M ∧ L.length ≤ P.regs := by
   obtain ⟨as, h1, h2, h3⟩ := handles_of h
-  obtain ⟨_, vs, x, h4, _, _, h5⟩ := hs
   constructor
-  · have h6 : L.map Prod.snd = as.map (wordsOf R) := by rw [h2, List.map_map]; rfl
+  · have h6 : L.map Prod.snd = as.map fun a => ((R.arr a).map List.length).getD 0 := by
+      rw [h2, List.map_map]
+      refine List.map_congr_left fun a ha => ?_
+      obtain ⟨_, ws, h7⟩ := h3 a ha
+      show wordsOf R a = _
+      rw [wordsOf, h7]
+      rfl
     rw [h6]
-    refine Nat.le_trans (Nat.add_le_add (owned_sum (wordsOf R) vs x as h1 fun a ha => ?_) (le_wholePages _)) h5
-    obtain ⟨_, ws, h7⟩ := h3 a ha
-    obtain ⟨v, hv, n, l, h8, h9, h10⟩ := h4 a ws h7
-    exact ⟨v, hv, n, l, h8, h9, by rw [wordsOf, h7]; exact h10⟩
+    exact Nat.le_trans (Nat.add_le_add (sum_wholePages _ as) (le_wholePages _)) (hs.1.2 as h1)
   · rw [h2, List.length_map]
     have := (List.subperm_of_subset h1 fun a ha => List.mem_range.mpr (h3 a ha).1).length_le
     rwa [List.length_range] at this

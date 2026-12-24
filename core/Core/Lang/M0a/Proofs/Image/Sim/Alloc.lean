@@ -153,7 +153,8 @@ theorem setArr_none {a : Nat} (h : R.arr a = none) : R.setArr a none = R := by
     split
     · rename_i hx; rw [hx, h]
     · rfl
-  rw [Regs.setArr, this]
+  rw [Regs.setArr, this, h]
+  rfl
 
 /-- The refusal: the register of the test is zero, and no cell is there. -/
 theorem refuse_leads {a s w l : Nat} {o' : Owed} (hf : FineOn (Sound I.yard M) K ((R.setArr a none).set s 0) k)
@@ -194,7 +195,8 @@ theorem alloc_form {a s w : Nat} (h : Rel P M ⟨R, B, L, .atom (.allocS a s w) 
   -- the way of every refusal
   have refuse : ∀ q, Holds P R B L q → q.rip = p.rip + 27 →
       Leads I (Next P M p.rip) ⟨(R.setArr a none).set s 0, B, L, k, K, false⟩ .no q := fun q Hq rq =>
-    refuse_leads (w := w) (Mid.Step.fine (u := ⟨R, B, L, _, _, _⟩) (.noRoom (a := a) (s := s) hn0) h.fine rfl) hnone hx
+    refuse_leads (w := w) (Mid.Step.fine (u := ⟨R, B, L, _, _, _⟩) (.noRoom (a := a) (s := s) hn0) h.fine rfl)
+      hnone.1 hx
       Hq rq m5 rfl hF
   refine fetch_leads (t := P.tmp) hH.fixed hz.placed rfl hO hW c1 fun q1 k1 r1 e1 _ => ?_
   refine num_leads (t := P.tmp) rfl (by rw [r1]; exact c2) fun q2 k2 r2 e2 f2 => ?_
@@ -269,7 +271,7 @@ theorem alloc_form {a s w : Nat} (h : Rel P M ⟨R, B, L, .atom (.allocS a s w) 
       (word_put F2 hq.placed hl).trans ((k02.word l (.inr hl)).trans (by rw [v0]))
     have H3 : Holds P (R.setArr a (some (List.replicate (R.num w) 0))) (upd B a b) ((b, R.num w) :: L)
         (q2.put a (8 * b)).next := by
-      refine H8.grant hnone hq (hsz.symm ▸ hz) ?_ hpos hm.1 hm.2.2 hd ((F2.put a (8 * b)).frame (t := 0) frame_next)
+      refine H8.grant hnone.1 hq (hsz.symm ▸ hz) ?_ hpos hm.1 hm.2.2 hd ((F2.put a (8 * b)).frame (t := 0) frame_next)
         (seat_put hbb) (fun r hr hlt => ?_) (fun l hl ho => (far l hl).trans (S.wordOf_apart ho))
         (fun l h1 h2 => (far l (Nat.le_trans H8.fixed.small.1 (Nat.le_trans hb' h1))).trans (S.wordOf_zeroed ⟨h1, h2⟩))
         ((put_mapped (p := q2)).trans (k02.mapped.trans n0))
