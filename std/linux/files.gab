@@ -1,6 +1,6 @@
 // std.files of this system: files over linux/calls.gab.
 
-use std.linux.calls, std.list.List, std.text;
+use std.linux.calls, std.list.List, std.text, std.text.Part, std.text.Printed;
 
 pub union FileError {
     not_found;
@@ -12,6 +12,21 @@ pub union FileError {
     no_memory(OutOfMemory);
     /// Any other cause, with the number of the system.
     other(host.Refused);
+}
+
+/// For a message, `{name}: {e}`.
+implement Printed[2] for FileError {
+    fn printed(self: &Self) -> [2]Part from self {
+        return match *self {
+            .not_found => [.text("not found"), .text("")];
+            .not_allowed => [.text("not allowed"), .text("")];
+            .name_taken => [.text("the name is taken"), .text("")];
+            .no_room => [.text("no room on the disk"), .text("")];
+            .too_long => [.text("too long"), .text("")];
+            .no_memory(_) => [.text("out of memory"), .text("")];
+            .other(refused) => [.text("the system refuses with "), .number(refused.cause as u64)];
+        }
+    }
 }
 
 fn error_of(e: host.Refused) -> FileError {
