@@ -200,6 +200,7 @@ public import Core.Lang.M0a.Proofs.Flow.Sets
 public import Core.Lang.M0a.Proofs.Flow.Tree
 public import Core.Lang.M0a.Proofs.Goal.Coupling
 public import Core.Lang.M0a.Proofs.Goal.Assembly
+public import Core.Lang.M0a.Proofs.Goal.Family
 public import Core.Trusted.Proofs.AB.Run.Coupled
 public import Core.Lang.M0a.Proofs.Goal.Stage
 public import Core.Lang.M0a.Proofs.Image.Forward.Answered
