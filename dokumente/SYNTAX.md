@@ -255,7 +255,7 @@ the refusals and what to do about each.
 
 | Mark | Read |
 |---|---|
-| `f(x)?`; `f(x) else v`; `f(x) else e { ... }` | if `f` fails: fail as it does; take `v`; run the block with the error `e` (8) |
+| `f(x)?`; `f(x) else v`; `f(x) else e { ... }`; `f(x) else e => v` | if `f` fails: fail as it does; take `v`; run the block with the error `e`; take `v`, made of `e` (8) |
 | `&x`, `&mut x` | lent for reading; for reading and writing, exclusively (7.3) |
 | `.b`, `T.b` | the case `b` of the union expected here, of the union `T` (6.5) |
 | `u32 in 0 ..< n`, `a ..= b` | a number with a range; the second end included (6.1) |
@@ -690,13 +690,13 @@ pub fn Channel.take() -> Channel else Busy uses lock free_channels, wait {
     with free = free_channels.lock() {
         if *free == 0 { fail Busy(); }
         let number = bits.trailing_zeros(*free);
-        *free = *free & ~(1 << number);
+        *free &= ~(1 << number);
         return Channel(number);
     }
 }
 
 @ends pub fn Channel.give_back(self: Channel) uses lock free_channels, wait {
-    with free = free_channels.lock() { *free = *free | (1 << self.number); }
+    with free = free_channels.lock() { *free |= 1 << self.number; }
 }
 ```
 
@@ -777,8 +777,8 @@ fn after(s: State, e: Event) -> State {
 }
 ```
 
-An arm is a block, or one call, one assignment or one statement that leaves: `return`, `break`, `continue`. Where the
-arms give a value, one of them may leave instead:
+An arm is a block, or one call, one assignment or one statement that leaves: `return`, `fail`, `break`, `continue`.
+Where the arms give a value, one of them may leave instead:
 
 ```gabbro
 union Unit { bytes; kilobytes; }
@@ -796,9 +796,11 @@ fn unit(text: &[]u8) -> Unit else NoUnit {
 ```
 
 Where one case counts, it stands alone. `let .some(x) = e else { ... }` binds what the case holds for the rest of the
-block; the `else` runs for every other case and does not reach its end [`handler-falls-through`]. `if let .some(x) = e {
-... } else { ... }` binds it for the first block, and the `else` may be missing. If `e` can also fail, it has its `?`.
-Both are the `match` with that case and `_`. A field of a case is reached in these three ways only.
+block; the `else` runs for every other case and does not reach its end [`handler-falls-through`]. Where the checker
+decides that no other case is there, the `else` is left out, `let .some(x) = self.places[i].take();`; if one can be,
+that is refused with its values [`assert-unproven`]. `if let .some(x) = e { ... } else { ... }` binds it for the first
+block, and the `else` may be missing. If `e` can also fail, it has its `?`. Both are the `match` with that case and `_`.
+A field of a case is reached in these three ways only.
 
 ```gabbro
 fn first_even(xs: &[]optional[u32]) -> optional[u32] {
@@ -812,9 +814,10 @@ fn first_even(xs: &[]optional[u32]) -> optional[u32] {
 
 `.name` is short for `T.name` where the expected type `T` is known: arguments, assignments with a declared type,
 patterns, returns. Elsewhere the type is written: `Request.flush`. `optional[T]` is the union `some(T)`, `none`. It has
-the size of `T` where `T` has an unused value, which holds for owners, slots and ranged integers. `x.is_some()` tests,
-`x.or(v)` gives the value or `v`. It is for what is kept, handed on or exchanged. A function that looks for something
-and may not find it fails, `list.pop() else break;`, `map.remove(&key)?`, so a call says at once what then happens.
+the size of `T` where `T` has an unused value, which holds for owners, slots and ranged integers. `x.is_some()` and
+`x.is_none()` test, `x.or(v)` gives the value or `v`. It is for what is kept, handed on or exchanged. A function that
+looks for something and may not find it fails, `list.pop() else break;`, `map.remove(&key)?`, so a call says at once
+what then happens.
 
 ### 6.6 Layouts
 
@@ -1113,7 +1116,6 @@ fn sum_splits(xs: &[]u32, m: usize)
     for k in m ..< xs.len
         invariant sum_of(i in 0 ..< k: xs[i]) == sum_of(i in 0 ..< m: xs[i]) + sum_of(i in m ..< k: xs[i])
     {
-        
     }
 }
 
@@ -1541,11 +1543,9 @@ fn put(size: u32) -> u32 else StoreError {
 fn use_it() -> u32 else StoreError {
     let a = put(8)?;
     let b = put(9) else 0;
-    let c = put(10) else error {
-        return match error {
-            .full => 0;
-            .too_large(limit) => limit;
-        }
+    let c = put(10) else error => match error {
+        .full => 0;
+        .too_large(limit) => limit;
     }
     return a +| b +| c;
 }
@@ -1553,7 +1553,8 @@ fn use_it() -> u32 else StoreError {
 
 - `f()?` fails as `f` did. The error type of the function is that of `f`; or a union with exactly one case whose only
   field has that type, and the error is wrapped in it; or `Failed`, which says that the caller learns no more, and the
-  error is dropped. Otherwise `?` is refused [`type-mismatch`].
+  error is dropped. Otherwise `?` is refused [`type-mismatch`]. A type that says itself how such an error becomes one of
+  its own, `caused_by` below, comes before the last two.
 - `f() else v` gives `v` instead. `v` is evaluated only on failure.
 - An `else` behind a statement belongs to the whole expression before it, in an assignment to that on the right side,
   whose last operation is what fails: a call, `a +? b`, a `lend`. So `sum += f() else 0;` adds 0 where `f` fails. A part
@@ -1561,10 +1562,41 @@ fn use_it() -> u32 else StoreError {
   [`failure-unhandled`]; so is `a + f() else 0`, and a `?` or an `else` where nothing fails [`value-unused`].
 - `f() else e { ... }` runs the block with the error in `e`. The name may be omitted. A block after `let x =` does not
   reach its end [`handler-falls-through`]; after a plain call it may.
+- `f() else e => v` is an arm for the error, as in a `match`: a value made of it, a choice, or a statement that leaves,
+  `let n = f() else e => match e { .full => 0; .too_large(limit) => limit; }`, `else e => fail .system(e);`.
 - `fail e;` leaves the function with the error `e`, as `return x;` leaves it with the result `x`.
 - Behind this `else`, that of a loop, a `with`, a `check` and a `let .case(x) = e`, one `return`, `fail`, `break` or
   `continue` stands without braces, `let x = q.pop() else fail Timeout();`, as behind the `=>` of a `match`. The
   branches of an `if` are always blocks.
+
+**One error out of another.** Where a module knows better than a case with the old error in it, it says so once, for the
+type, and each `?` of that error uses it. The function has no effect and cannot fail; it runs only on the way of the
+failure, and its steps count:
+
+```gabbro
+record NoAnswer { cause: u32; }
+
+union LoadError {
+    missing;
+    system(NoAnswer);
+}
+
+implement caused_by[NoAnswer] for LoadError {
+    fn of(error: NoAnswer) -> Self {
+        return if error.cause == 2 { .missing } else { .system(error) }
+    }
+}
+
+fn ask(place: u32) -> u32 else NoAnswer {
+    if place > 9 { fail NoAnswer(cause: 2); }
+    return place;
+}
+
+/// Fails with `.missing` and not with `.system`, though that case has the type of the error of `ask`.
+fn load(place: u32) -> u32 else LoadError { return ask(place)? +% 1; }
+```
+
+A type has this for one error, like every interface. Written out it is `fail LoadError.of(e);`.
 
 The error type of a function of the program contains no borrow. A linear value handed to a call that fails comes back in
 the error: `Rejected[T]` holds it as `value`, `Apart[T]` two of them, `NotStarted[f]` the arguments, borrows among them.
@@ -1853,7 +1885,7 @@ processor (`cpu.nearby`), so contexts rarely wait for each other.
     uses allocate;
 @fresh pub fn allocate_empty[T: type, H: heap = heap](count: usize) -> own[[]optional[T], H] else OutOfMemory
     ensures result.len == count
-    ensures forall i in 0 ..< count: !result[i].is_some()
+    ensures forall i in 0 ..< count: result[i].is_none()
     uses allocate;
 /// Element `i` is `element(i)`, and what this ensures is known of each; for every other `T`.
 @fresh pub fn allocate_with[F: function, T: type, H: heap = heap](
@@ -3904,6 +3936,8 @@ pub interface Walk[T: type] {
 pub record Field[T: type] { pub name: &[]u8; pub value: &T; }
 pub fn Field.of[S: type](self: &Self, other: &S) -> &T from other;
 pub fn fields[T: type](x: &T) -> &[]Field[T] from x;
+/// An error type that makes one of its own of an `E`, for each `?` (section 8).
+pub interface caused_by[E: type] { fn of(error: E) -> Self; }
 /// A type that keeps a `V` in bits of its own (section 6.6).
 pub interface stored[V: plain] {
     fn load(self: &Self) -> V;
@@ -3926,8 +3960,9 @@ pub fn decode[L: wire](bytes: &[]u8) -> &L from bytes else Malformed costs 32 + 
 pub fn erase[T: plain](x: &mut T) costs 16 * size_of::[T]();
 pub fn fma[T: wide[floating]](a: T, b: T, c: T) -> T;
 pub fn optional.is_some(self: &Self) -> bool;
+pub fn optional.is_none(self: &Self) -> bool ensures result == !self.is_some();
 pub fn optional.take(self: &mut Self) -> Self
-    ensures same_bits(result, old(*self)) && !self.is_some();
+    ensures same_bits(result, old(*self)) && self.is_none();
 pub fn optional.or[T: copied](self: Self, value: T) -> T;
 pub fn place.replace[T: type](self: &mut T, value: T) -> T
     ensures same_bits(result, old(*self)) && same_bits(*self, value)
@@ -4988,9 +5023,9 @@ pub interface Scheduler {
         ensures self.holds(result, old(thread.number))
         ensures old(self.holds(P, N)) ==> self.holds(P, N) && self.ahead(P) <= old(self.ahead(P))
         ensures else old(self.holds(P, N)) ==> self.holds(P, N) && self.ahead(P) <= old(self.ahead(P));
-    fn next[P: usize, N: u64](self: &mut Self) -> optional[own[execution]]
-        ensures old(self.holds(P, N))
-            ==> thread.is(&result, N) || self.holds(P, N) && self.ahead(P) < old(self.ahead(P));
+    fn next[P: usize, N: u64](self: &mut Self) -> own[execution] else Empty
+        ensures old(self.holds(P, N)) ==> result.number == N || self.holds(P, N) && self.ahead(P) < old(self.ahead(P))
+        ensures else !old(self.holds(P, N));
 }
 pub fn is(x: &optional[own[execution]], number: u64) -> bool {
     let .some(t) = x else return false;
@@ -5011,14 +5046,14 @@ pub interface PriorityScheduler {
             && self.turn(P) < self.turn(result)
         ensures else old(self.holds(P, N))
             ==> self.holds(P, N) && self.level(P) == old(self.level(P)) && self.turn(P) == old(self.turn(P));
-    fn next[P: usize, N: u64, Q: usize, M: u64](self: &mut Self) -> optional[own[execution]]
+    fn next[P: usize, N: u64, Q: usize, M: u64](self: &mut Self) -> own[execution] else Empty
         ensures old(self.holds(P, N))
-            ==> thread.is(&result, N)
-            || result.is_some() && self.holds(P, N) && self.level(P) == old(self.level(P))
-            && self.turn(P) == old(self.turn(P))
+            ==> result.number == N
+            || self.holds(P, N) && self.level(P) == old(self.level(P)) && self.turn(P) == old(self.turn(P))
         ensures old(self.holds(P, N) && self.holds(Q, M)
             && (self.level(P) < self.level(Q) || self.level(P) == self.level(Q) && self.turn(Q) < self.turn(P)))
-            ==> self.holds(P, N);
+            ==> self.holds(P, N)
+        ensures else !old(self.holds(P, N));
     /// Gives the waiting thread `number` at least this priority; its turn stays.
     fn raise[P: usize, N: u64](self: &mut Self, number: u64, priority: u8)
         ensures old(self.holds(P, N)) ==> self.holds(P, N) && self.turn(P) == old(self.turn(P))
@@ -6920,7 +6955,7 @@ const_item      = "const" IDENT ":" type [ "=" expr ] ";" ;
 static_item     = "static" IDENT ":" type [ "after" path { "," path } ] "=" expr ";" ;
 type_item       = "type" IDENT [ generic_params ] "=" ( type | fn_type | "uses" use { "," use } ) ";" ;
 fn_type         = "fn" signature ;
-record_item     = "record" IDENT [ generic_params ] ( ";" | "{" { member } "}" ) ;
+record_item     = "record" IDENT [ generic_params ] ( ";" | "{" member { member } "}" ) ;
 member          = "invariant" clause ";" | { attribute } [ "pub" ] IDENT ":" type [ "=" expr ]
                   [ "after" path { "," path } ] ";" ;
 union_item      = "union" IDENT [ generic_params ] [ ":" type ] "{" { case } "}" ;
@@ -7006,13 +7041,13 @@ statement       = let_stmt | if_stmt | match_stmt | with_stmt | when_stmt | loop
                 | "defer" [ "else" ] ( block | expr ";" ) | "assert" ( clause | "let" IDENT "=" clause ) ";"
                 | "check" clause "else" other | leave | attribute block [ "else" [ IDENT ] block ]
                 | expr ( assign_op tail | end ) ;
-let_stmt        = "let" ( binding [ ":" type ] ( ";" | "=" tail ) | one_case "=" expr "else" other ) ;
+let_stmt        = "let" ( binding [ ":" type ] ( ";" | "=" tail ) | one_case "=" expr ( ";" | "else" other ) ) ;
 binding         = [ "mut" ] IDENT | "_" | "(" named { "," named } ")" ;  named = [ IDENT ":" ] binding ;
 tail            = expr end | choice ;
 choice          = value_if | "match" expr { "," expr } "{" { row { "|" row } "=>" ( tail | leave ) } "}" ;
 value_if        = "if" [ "let" one_case "=" ] expr "{" value "}" "else" ( value_if | "{" value "}" ) ;
 value           = expr | leave ;
-end             = ";" | "else" ( IDENT block | other | expr ";" ) ;
+end             = ";" | "else" ( IDENT ( block | "=>" ( choice | leave | expr ";" ) ) | other | expr ";" ) ;
 other           = block | leave ;
 assign_op       = "=" | "+=" | "-=" | "*=" | "/=" | "%=" | "&=" | "|=" | "^=" | "<<=" | ">>=" | "+%=" | "-%="
                 | "*%=" | "<<%=" | "+|=" | "-|=" | "*|=" ;
@@ -7211,11 +7246,11 @@ known that always ends when facts of two kinds meet, so each goal uses the facts
 left out for it; nothing is refused for standing beside them. A heap has its largest element at 0: with a fact `a[i] <=
 a[(i - 1) / 2]` for all `i in 1 ..< n` stands `a[i] <= a[0]` for the same `i`, and with `>=` the same the other way. A
 goal of a kind uses that kind, a goal of none is tried with each, in this order. One goal that itself speaks of two
-kinds is refused by its form; it is written as two clauses, as `sort.ascending` does:
+kinds is refused by its form; it is written as two clauses, as `sort.ascending_by_heap` does:
 
 ```gabbro
 // std/sort.gab, excerpt
-pub fn ascending[T: integer](xs: &mut []T)
+pub fn ascending_by_heap[T: integer](xs: &mut []T)
     ensures forall i, j in 0 ..< xs.len: i <= j ==> xs[i] <= xs[j]
     ensures elements(xs) == old(elements(xs))
     costs 21_000 + 400_000 * xs.len
@@ -7223,7 +7258,6 @@ pub fn ascending[T: integer](xs: &mut []T)
     let n = xs.len;
     for done in 0 ..< n / 2
         invariant forall i in 2 * (n / 2 - done) + 1 ..< n: xs[i] <= xs[(i - 1) / 2]
-        invariant elements(xs) == old(elements(xs))
     {
         lower(xs, n / 2 - 1 - done, n);
     }
@@ -7231,7 +7265,6 @@ pub fn ascending[T: integer](xs: &mut []T)
         invariant forall i in 1 ..< n - done + 1: xs[i] <= xs[(i - 1) / 2]
         invariant forall i in 0 ..< n - done + 1: done > 1 ==> xs[i] <= xs[n - done + 1]
         invariant forall i, j in n - done + 1 ..< n: i <= j ==> xs[i] <= xs[j]
-        invariant elements(xs) == old(elements(xs))
     {
         let last = n - done;
         xs.swap(0, last);
@@ -7240,7 +7273,8 @@ pub fn ascending[T: integer](xs: &mut []T)
 }
 ```
 
-The first two invariants of the second loop are of the kind heap and of none, the third is an order, the fourth a count.
+The first two invariants of the second loop are of the kind heap and of none, the third is an order. The count is the
+second `ensures`, which each loop keeps without a word (section 22.8).
 
 **One procedure.** A verification condition is one goal with the facts known at its place. There is one for each goal,
 never one for each way to it: where ways meet, a variable that they leave with different values becomes a new unknown
@@ -7376,7 +7410,11 @@ that it sets, and `T` the terms *value of `v` before the loop*, the operands of 
 2. `p` for every comparison `p` over unchanged places that holds before the loop;
 3. for an array written in the loop only at `xs[i]`, `i` the variable of an enclosing `for i in a ..< b`: `forall j in a
    ..< i: q(xs[j])`, `q` the fact known of the value stored; and `xs[j] == old value` from `i` on;
-4. `x.is_some()`, `x == c` and the case of a union for places that a pass leaves in the case it found.
+4. `x.is_some()`, `x == c` and the case of a union for places that a pass leaves in the case it found;
+5. each `ensures` and `ensures else` of the function that speaks of a place that a pass changes and of no `result`,
+   `error` or `written`, read as if the function returned here.
+
+So what a function promises to keep, the rest of an array or `elements(xs)`, is written in its header and in no loop.
 
 A `&mut` that a pass sets to another place may reach, at the start of the next one, whatever the loop lends for writing.
 So nothing is known there of those places, not even from a candidate or an `invariant`. Behind the loop holds what the
@@ -7425,7 +7463,8 @@ expansion rests, and its section names them.
 |---|---|
 | `x op= e;`, `x op= f() else v;` | `x = x op e;`, `x = x op (f() else v);` with the place of `x` evaluated once |
 | `x = if c { a } else { b }`, `x = match e { p => a; }`, the same with `return`, `x += ` | `if c { x = a; } else { x = b; }`, `match e { p => x = a; }`; `let x = ` is `let x: T;` before it, with the type of the first arm if none is written |
-| `let x = f()?;` | `let x = f() else e { fail e; }`; with another error type `.case(e)` of the one case that fits, or `Failed()` |
+| `let x = f()?;` | `let x = f() else e { fail e; }`; with another error type `T.of(e)` if it is `caused_by` this one, else `.case(e)` of the one case that fits, or `Failed()` |
+| `x = f() else e => v;`, the same with `let x =`, `return`, `x += ` | the call, whose success does this with its result, and whose handler does it with `v` |
 | `let x = f() else v;` | `let x: T;` then the call, whose success assigns the result and whose handler assigns `v` |
 | `(f() else v)` inside an expression, `g(f() else v)` | the same with a fresh name before the statement |
 | `for i in a ..< b { B }` | `let mut i = a; let end = b; while i < end decreases end - i { B; i += 1; }` with fresh names; `continue` goes to the increment |
@@ -7438,7 +7477,7 @@ expansion rests, and its section names them.
 | `loop bounded n { B } else { E }` | a counter of `n` tested before each pass, for a `deadline` `time.passed(n)`; `E` when it is used up |
 | `a && b` | `let mut r = a; if r { r = b; }`, then `r`; the right operand is evaluated only if needed |
 | `a \|\| b` | `let mut r = a; if !r { r = b; }`, then `r` |
-| `let .c(x) = e else { E }` and the rest `R` of the block; `if let .c(x) = e { S } else { E }` | `match e { .c(x) => { R } _ => { E } }`; `match e { .c(x) => { S } _ => { E } }` |
+| `let .c(x) = e else { E }` and the rest `R` of the block; `if let .c(x) = e { S } else { E }`; `let .c(x) = e;` | `match e { .c(x) => { R } _ => { E } }`; `match e { .c(x) => { S } _ => { E } }`; `let .c(x) = e else { assert false; }` |
 | `match` on a union | a branch on the tag, and access to the payload in the branch |
 | `match e, f { .c(.d(x)), 1 => { A } _ => { E } }`, patterns in patterns and several values | `e` and `f` get names, a tree of tests, each on a tag or number that was not tested on the way, sets `way` to the number of the first arm that fits; `match way` has each body once and binds the parts at its begin |
 | `match s { "a" => { A } _ => { E } }` | `if s.same("a") { A } else { E }`, with `s` evaluated once |
