@@ -19,10 +19,12 @@ variable {p : Prog}
 
 /-- The context and the line of an entry line. -/
 def entryOf : DeclLine → Option (Nat × Nat)
-  | .entry c l => some (c, l)
+  | .entry c l _ => some (c, l)
   | _ => none
 
-theorem entries_eq (t : String) : entriesOfText t = (declLines t).filterMap entryOf := rfl
+theorem entries_eq (t : String) : entriesOfText t = (declLines t).filterMap entryOf := by
+  rw [entriesOfText, familiesOfText, List.map_filterMap]
+  exact congrArg (List.filterMap · _) (funext fun d => by cases d <;> rfl)
 
 theorem crewLines_entries (hon : Thin.contexts.on = true) (links questions : List Nat) : ∀ (es : List Nat) (c : Nat),
     ((crewLines links questions c es).map HLine.toDecl).filterMap entryOf = (es.zipIdx c).map fun x => (x.2, x.1)
@@ -44,7 +46,7 @@ theorem Prog.entries_crew (p : Prog) :
         hx)
     generalize x.toDecl = d at h1
     cases d with
-    | entry c l => cases h1.2
+    | entry c l n => cases h1.2.2.symm.trans List.getElem?_nil
     | _ => rfl
   rw [entries_eq, show p.text = coreText p.headLines p.whole from rfl, p.headLines_eq, declLines_core, headerWith,
     List.map_append, List.filterMap_append, h0, List.nil_append]

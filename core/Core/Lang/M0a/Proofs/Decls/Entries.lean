@@ -74,7 +74,7 @@ theorem HeadFits_erfuellbar : HeadFits 100 1 [1, 1] [2] [30, 40] where
     rcases hp with rfl | rfl <;> omega
   entries := List.nodup_cons.mpr ⟨fun h => (by cases List.mem_singleton.mp h), List.nodup_cons.mpr ⟨nofun, .nil⟩⟩
 
-theorem mem_entryLine {c e : Nat} {l : HLine} (h : l ∈ entryLine c e) : l.toDecl = .entry c e := by
+theorem mem_entryLine {c e : Nat} {l : HLine} (h : l ∈ entryLine c e) : l.toDecl = .entry c e 1 := by
   unfold entryLine at h
   split at h
   · rw [List.mem_singleton.mp h]
@@ -85,7 +85,7 @@ theorem mem_entryLine {c e : Nat} {l : HLine} (h : l ∈ entryLine c e) : l.toDe
 theorem mem_crewLines {links questions : List Nat} {l : HLine} : ∀ {es : List Nat} {c : Nat},
     l ∈ crewLines links questions c es → ∃ i e, es[i]? = some e ∧
       (l = .domain (c + i) 0 ∨ l = .sends (c + i) links ∨ l = .asks (c + i) questions ∨
-        l.toDecl = .entry (c + i) e)
+        l.toDecl = .entry (c + i) e 1)
   | e :: es, c, h => by
     rcases List.mem_append.mp h with h | h
     · refine ⟨0, e, rfl, ?_⟩
@@ -147,7 +147,7 @@ theorem shape_with {l : HLine} (h : l ∈ headerWith limit parties links questio
     · exact ⟨.inr hc, rfl⟩
     · exact ⟨.inr hc, rfl⟩
     · rw [h]
-      refine ⟨hc.1, ?_⟩
+      refine ⟨rfl, hc.1, ?_⟩
       rw [show parties + 1 + i - parties - 1 = i by omega]
       exact h1
 
@@ -217,7 +217,7 @@ theorem nodup_with (limit parties : Nat) (links questions es : List Nat) :
     · exact Nat.not_succ_le_self _ (Nat.le_trans h1 h)
   | sends c cs => cases hk; exact none h1 hs.1
   | asks c cs => cases hk; exact none h1 hs.1
-  | entry c l => rw [HeadShape, List.getElem?_nil] at hs; cases hs.2
+  | entry c l n => cases hs.2.2.symm.trans List.getElem?_nil
   | row i => cases hk
   | level | memLimit | outside | channel => cases hk; dsimp only at h2; omega
   | _ => exact hs.elim
