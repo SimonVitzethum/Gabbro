@@ -209,10 +209,13 @@ pub fn Reader.read_line(self: &mut Reader, line: &mut List[u8], most: usize) -> 
         if self.start == self.end { self.fill()?; }
         if self.start == self.end { return seen; }
         seen = true;
-        let byte = self.buffer.bytes()[self.start];
-        self.start += 1;
-        if byte == '\n' { return true; }
-        line.push(byte) else { return else .no_memory(OutOfMemory()); }
+        let rest = &self.buffer.bytes()[self.start ..< self.end];
+        let here = rest.position('\n') else rest.len;
+        if here > most -| line.len { return else .too_long; }
+        line.append(&rest[0 ..< here])?;
+        let ends = here < rest.len;
+        self.start += here + select(ends, 1, 0);
+        if ends { return true; }
     }
     return else .too_long;
 }
