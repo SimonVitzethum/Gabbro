@@ -1,0 +1,53 @@
+// Copies a file with many operations on their way at once: 32 blocks are read and written while one call tells the
+// system of all that are new.
+
+use std.files, std.files.Handle, std.rings, std.rings.Rings;
+
+declare app: domain(memory: 1 << 22);
+
+const ON_THE_WAY: usize = 32;
+
+/// What waits for its answer at a place of the rings: a block that is read, or one that is written.
+union Step { none; reading(at: u64); writing(at: u64); }
+
+fn main(handoff: host.Handoff) -> u8 on start {
+    let from = handoff.argument(1) else { return 2; }
+    let to = handoff.argument(2) else { return 2; }
+    copy(from, to) else { files.print_error("copies: this did not work\n"); return 1; }
+    return 0;
+}
+
+fn copy(from: &[]u8, to: &[]u8) else Failed {
+    let mut both = Rings.open()?;
+    defer both.close();
+    let source = both.add(Handle.open(from)?) else r { r.value.close(); return else Failed(); }
+    let target = both.add(Handle.create(to)?) else r { r.value.close(); return else Failed(); }
+    let mut block = memory.allocate_slice::[u8](rings.BLOCK)?;
+    defer block.free();
+    let mut steps: [rings.OPERATIONS]Step = [.none; rings.OPERATIONS];
+    let mut next: u64 = 0;
+    let mut under_way: usize = 0;
+    let mut ended = false;
+    loop bounded 1 << 40 {
+        while under_way < ON_THE_WAY && !ended {
+            steps[both.read(source, next, rings.BLOCK)?] = .reading(at: next);
+            next +|= rings.BLOCK as u64;
+            under_way += 1;
+        }
+        if under_way == 0 { return; }
+        both.submit(least: 1)?;
+        loop bounded rings.OPERATIONS {
+            let done = both.next() else { break; }
+            let step = steps[done.place];
+            let count = both.take(&done, &mut block);
+            let result = done.result;
+            both.free(done);
+            under_way -|= 1;
+            let .bytes(_) = result else { return else Failed(); }
+            let .reading(at) = step else { continue; }
+            if count == 0 { ended = true; continue; }
+            steps[both.write(target, at, &block[0 ..< count])?] = .writing(at: at);
+            under_way += 1;
+        } else { }
+    } else { return else Failed(); }
+}

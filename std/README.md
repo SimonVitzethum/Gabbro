@@ -17,9 +17,11 @@ could hold any of these modules itself. What the compiler must know belongs to t
 | [sort](sort.gab) | sorting in place | nothing |
 | [walks](walks.gab) | walks made of walks, for the head of a `for`: `kept` leaves out, `turned` changes | nothing |
 
-A hosted system fills the modules that touch the outside: `std.files`, `std.sockets`, `std.ready` and `std.programs`.
+A hosted system fills the modules that touch the outside: `std.files`, `std.sockets`, `std.local`, `std.rings`,
+`std.ready` and `std.programs`.
 Their text for Linux is the folder [linux](linux): [calls](linux/calls.gab) the calls of the system,
-[files](linux/files.gab), [sockets](linux/sockets.gab), [programs](linux/programs.gab), which starts other programs,
+[files](linux/files.gab), [sockets](linux/sockets.gab), [local](linux/local.gab), which hands over open files,
+[rings](linux/rings.gab), many operations for one call, [programs](linux/programs.gab), which starts other programs,
 and [ready](linux/ready.gab), which waits for all of them. They need `system: linux` and the
 calls of the platform description ([SYNTAX.md](../dokumente/SYNTAX.md), section 12.5).
 

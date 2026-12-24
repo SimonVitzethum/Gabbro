@@ -368,10 +368,11 @@ The programs to begin with stand in the paths of sections 2, 16 and 19; these ar
 | Keys and records of TLS 1.3 | [net/handshake](../examples/language/net/handshake.gab), [net/records](../examples/language/net/records.gab), [net/client](../examples/language/net/client.gab) | a whole key schedule, a sealer that owns its nonce, a program file that opens a channel |
 | A log on a disk | [storage/log](../examples/language/storage/log.gab) | an `ondisk` layout, order by `flush`, what a crash leaves |
 | Words of a file; list, map, short text, sorting | [tools/words](../examples/language/tools/words.gab), [std/list](../std/list.gab), [std/map](../std/map.gab), [std/short](../std/short.gab), [std/sort](../std/sort.gab) | an application; library modules whole, with linear elements |
+| Many operations for one call | [tools/copies](../examples/language/tools/copies.gab), [std/linux/rings](../std/linux/rings.gab) | memory shared with the system, answers that fit one operation only |
 | A tree in an arena, a test | [tools/formula](../examples/language/tools/formula.gab), [tools/json](../examples/language/tools/json.gab) | `item`, the measure of a recursion |
 | Parsers made of parsers; a matrix over its cells | [tools/parsers](../examples/language/tools/parsers.gab), [tools/matrix](../examples/language/tools/matrix.gab) | functions kept as values, `A.V`, functions that an interface writes itself |
 | A table whose extents the run decides | [tools/table](../examples/language/tools/table.gab) | a product of two unknown numbers in an invariant, `forall` around `exists` |
-| Programs that run side by side, and how each ended | [tools/together](../examples/language/tools/together.gab), [std/linux/programs](../std/linux/programs.gab) | other programs, arguments that stay apart, an owner that must be waited for |
+| Programs that run side by side, and how each ended; an open file handed over | [tools/together](../examples/language/tools/together.gab), [tools/handed](../examples/language/tools/handed.gab), [std/linux/programs](../std/linux/programs.gab), [std/linux/local](../std/linux/local.gab) | other programs, arguments that stay apart, an owner that must be waited for |
 | Asking others | [net/nearest](../examples/language/net/nearest.gab), [net/datagrams](../examples/language/net/datagrams.gab), [net/login](../examples/language/net/login.gab), [sync/routes](../examples/language/sync/routes.gab) | two tasks of which the first counts, the way to a party, a protocol, a list read without waiting |
 | A device found at run time; a guest with a disk | [drivers/card](../examples/language/drivers/card.gab), [guest/disk](../examples/language/guest/disk.gab) | a bus, a message as interrupt, loans whose type names a local (17.4); `guest.run`, one answer for each access |
 | Counting, matrix products on every family | [compute/histogram](../examples/language/compute/histogram.gab), [platform/workstation](../examples/language/platform/workstation.gab), [compute/product](../examples/language/compute/product.gab), [compute/sparse](../examples/language/compute/sparse.gab) | shared atomics, dispatch, tiles, a matrix unit; indices from data without a test in the kernel |
@@ -3067,15 +3068,17 @@ number: 1, arguments: [.number, .reads(length: 2), .number]), ...]`, and the dec
 | `.reads(length: i)`, `.writes(length: i)` | `&pages` or `&mut pages`, of which the system uses as many bytes as argument `i` says, with `each: k` that many times `k`; the call has the condition that they lie inside |
 | `.reads(most: n)`, `.writes(most: n)` | the same, at most `n` bytes, such as a name that a zero ends; the condition is `n <= p.len` |
 | `.keeps(length: i)` | `&lent[...]`, a loan to `host.system`: the system uses it after the call too |
+| `.parts(length: i)` | `&[]&[]u8`, texts of which the system reads the first `i`, each where it stands |
+| `.words([...])` | what its own words have: the address of a row of 8 bytes for each, which the compiler fills as it would the arguments. They count on among the others |
 | `.exactly(n)`, `.length_of(i)` | nothing: the compiler passes the constant, or the address of a word of its own with the length of argument `i` |
 | `.takes(length: i)` | nothing: memory that the system removes, in a call that only `end:` names |
 | `.until(at: n)` | a `deadline`: the system gets it in seconds and nanoseconds behind `n` bytes of zero, such as for a timer that it waits for together with files |
 
 Memory in which the system looks for further addresses is described with the layout, `.reads(length: 1, holds: Part)`,
-whose addresses are fields of type `device_address`. So no number of a program is ever an address. A call that none of
-these words describes, such as one with an address of code, is missing there, and its declaration is refused. So is one
-after which two programs go on from one state, `fork` and its like: the description may not have it, since every program
-rests on `noRestore`.
+whose addresses are fields of type `device_address` or `device_part`, and argument `i` of `length: i` counts the
+layouts. So no number of a program is ever an address. A call that none of these words describes, such as one with an
+address of code, is missing there, and its declaration is refused. So is one after which two programs go on from one
+state, `fork` and its like: the description may not have it, since every program rests on `noRestore`.
 
 A platform description also gives the constants that differ between architectures, `values: [value(name: "O_DIRECTORY",
 is: 0x1_0000)]`, read as `host.value("O_DIRECTORY")`; so the program is one text for all architectures of a system. A
@@ -3134,8 +3137,22 @@ own arguments there are more words, which stand in no other call [`outside-type`
 `gives: .memory(length: 1, end: "munmap")` of a call says that the answer is memory of the size in argument 1, whose
 `free` is the call `end`; one outside free address space is `Failed`. What the system maps there may be a ring that it
 writes or memory of another program, whatever the other arguments say, so the result of such a call is `lent[pages,
-host.system, .shared]`, and one that promises an `own` is refused [`outside-type`]. A file is read by calls, since a
-read of a mapped one that somebody shortens ends the program.
+host.system, .shared]`, and one that promises an `own` is refused [`outside-type`]. Where the system takes addresses out
+of this memory later, as from a ring of commands, the description says by which layout, `holds: rings.Entry`, and the
+result is a loan of this layout or an array of it, never of `pages`, in which a number could be written. A file is read
+by calls, since a read of a mapped one that somebody shortens ends the program.
+
+**Many operations for one call.** A system with such a ring reads and writes after the call has returned, so the memory
+of an operation must be his until its own answer has come. No type could know that answer: its number stands in memory
+that he writes. `std.linux.rings` therefore keeps all memory of operations in the room of the system (section 10.5). A
+wrong, second or late answer mixes up bytes of the room at worst, and an operation is counted as ended only when the
+place and its turn both fit. A file belongs to the rings while an operation may name its number.
+
+| For `n` operations on files | Calls | Copies of the bytes by the program |
+|---|---|---|
+| `Reader`, `Writer`, blocks of 64 KiB | `n` | 1, out of or into the buffer |
+| `std.linux.rings` | 1 with `submit(least)`; with a deadline 1, and 2 or 4 to wait | 1, out of or into the room |
+| the same rings in C, in registered memory | 1 | 0 |
 
 **Another program.** `std.programs` starts one (section 14.3); below it stands `host.start`, one operation of the
 language, since between the first call and the new program no text of a program may run. A description that names the
@@ -3999,7 +4016,7 @@ fn state_of(target: &mut []u8, name: &[]u8, done: u64) -> &[]u8 from target else
 
 ### 14.3 Collections, files, connections
 
-These modules are Gabbro text of the example tree and used like any other. Their types own memory, so each ends by
+These modules are ordinary Gabbro text in the folder [std](../std/README.md). Their types own memory, so each ends by
 `free` or `close`, or is taken apart where its values are linear.
 
 | Module | Type | Operations |
@@ -4009,8 +4026,10 @@ These modules are Gabbro text of the example tree and used like any other. Their
 | [`std.slots`](../std/slots.gab) | `Slots[T]`, objects that come and go in any order, each with a plain `Name` that finds nothing once its object is gone | `Slots.create(room)`, `add(v)`, `get(name)`, `get_mut(name)`, `remove(name)` |
 | [`std.short`](../std/short.gab) | `Short[N]`, text of at most `N` bytes, a `Key` | `Short.of::[N](bytes)`, `text()` |
 | [`std.sort`](../std/sort.gab) | `Less[T]`, the type of an order | `sort.ascending(&mut xs)`, `sort.by(&mut xs, f)` |
-| [`std.walks`](../std/walks.gab) | `Kept[S, F, T]`, a walk over a part of another | `for word in walks.kept(text.words(line), |a| a.len > 3) { }` |
+| [`std.walks`](../std/walks.gab) | `Kept[S, F]`, a walk over a part of another | `for word in walks.kept(text.words(line), |a| a.len > 3) { }` |
 | [`std.files`](../std/linux/files.gab), [`std.sockets`](../std/linux/sockets.gab), [`std.ready`](../std/linux/ready.gab) | `Reader`, `Writer`, `Listener`, `Connection`, `Packets`, `Attendant` | below, and in the files |
+| [`std.local`](../std/linux/local.gab) | `Local`, `Door`, messages with open files between programs of one machine | `local.pair()`, `Local.open(name)`, `accept(until)`, `send(bytes, files, until)`, `receive(&mut text, &mut files, until)` |
+| [`std.rings`](../std/linux/rings.gab) | `Rings`, many reads and writes for one call | `add(file)`, `read(file, at, count)`, `write(file, at, bytes)`, `submit(least)`, `wait(until)`, `next()`, `stop(file)` |
 | [`std.programs`](../std/linux/programs.gab) | `Order`, `Running`, `Ending`, other programs | `programs.start(order)`, `ended(until)`, `wait()`, `ask_to_stop()`, `stop()` |
 
 A file is open for one thing, and its type says for which: a `Reader` has no `write`. An error names its cause, so a
@@ -7107,7 +7126,8 @@ a program has not, and a program may copy a module and change it.
 | `std.slabs` | the heap behind `memory` where a program names none (16.11) |
 | `std.queue` | queues between contexts (11.6) |
 | `std.schedulers` | ready queues of a kernel (16.5) |
-| `std.files`, `std.sockets`, `std.ready` | files and connections over the calls of a system (12.5) |
+| `std.files`, `std.sockets`, `std.local`, `std.rings`, `std.ready`, `std.programs` | files, connections and programs over the calls of a system (12.5) |
+| `std.ring`, `std.slots`, `std.walks` | one producer and one consumer, objects by name, walks made of walks (14.3) |
 
 ### 23.2 Extensions of the core
 
@@ -7251,8 +7271,14 @@ There is no assembly in Gabbro and no intrinsic of a compiler. These tasks have 
 - *New microcode for a running processor*: the rows are facts about one state of it. *Atomic accesses of another width
   to the same place* (section 11.3): a lock exchanges its whole word. *Stores past the caches* are the compiler's.
 - *Names of machines*: `std.sockets` takes addresses. A program asks a name server of its choice by `Packets`.
-- *Transfers without a copy to a device that no translation unit stands before*, and to a system or program below or
-  beside a hosted one: nothing could end the loan. They have a room of their own (section 10.5).
+- *Transfers without a copy to a device that no translation unit stands before*, and those that the system below a
+  hosted program goes on with after the call: nothing could end the loan but a number that he writes. They have a room
+  of their own (section 10.5), at the price of one copy: rings of the system, sending with a late report, and rings of
+  packets as `AF_XDP` has them, whose heads a program reads there and copies what it keeps. A call that ends before it
+  returns copies nothing more than in C: texts from where they stand, `write_all`, and a file into a connection,
+  `write_file`.
+- *Memory that a network card of another machine writes*, RDMA: its commands to the system hold lists of addresses in a
+  form of each maker, for which the words of section 12.5 are too few.
 - *Systems whose calls have no fixed numbers*, Windows and macOS among them: they are entered only through a library of
   their maker, which is foreign code inside the program (section 12.6).
 - *A copy of a running program*, `fork` and its like: the description of a system may not have it (section 12.5).
