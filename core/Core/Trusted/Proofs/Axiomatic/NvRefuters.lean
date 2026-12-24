@@ -30,7 +30,7 @@ def dmaState : State :=
 def dmaCap : Cap := ⟨0, 1, true⟩
 
 /-- The device write event through the stale translation. -/
-def dmaEv : Event := ⟨0, .write, 0, .rlx, 7, none, 1, 0, 0, {}, none⟩
+def dmaEv : Event := ⟨0, .write, 0, .rlx, 7, none, 1, 0, 0, {}, none, none⟩
 
 /-- Without the flush row, a device writes through its cached translation after the window was
 revoked: the would-be invariant "an outside device write never touches a revoked generation" is
@@ -38,7 +38,7 @@ false, so the flush row (21) is load-bearing where a text wants it. -/
 theorem dmaStale_step :
     OutsideStep dmaDecl dmaHw (fun _ => true) false false dmaState (.devWrite 0 dmaCap dmaEv) := by
   refine ⟨rfl, rfl, rfl, fun _ => Or.inl ⟨List.mem_cons_self, rfl,
-    Or.inr ⟨Or.inl rfl, 512, List.mem_cons_self, ?_, ?_⟩⟩, rfl, rfl, rfl, rfl, ?_, rfl, rfl⟩
+    Or.inr ⟨Or.inl rfl, 512, List.mem_cons_self, ?_, ?_⟩⟩, rfl, rfl, rfl, rfl, ?_, rfl, rfl, rfl⟩
   · refine ⟨Nat.le_refl 0, ?_⟩
     show (0 : Nat) < (0 + 512 + 512 - 1) / 512 * 512
     omega
@@ -105,7 +105,7 @@ theorem startFault_refutable :
   exact absurd (h 7 hv) (by decide)
 
 /-- The read event of an unconfined outside party at word `0` of the empty start. -/
-def outsideReadEv : Event := ⟨0, .read, 0, .rlx, 0, none, 1, 0, 0, {}, none⟩
+def outsideReadEv : Event := ⟨0, .read, 0, .rlx, 0, none, 1, 0, 0, {}, none, none⟩
 
 /-- An unconfined outside party reads any word with any handle or none: the would-be invariant
 "an outside read goes only through a held handle" is false without confinement, so confinement is
@@ -114,7 +114,7 @@ theorem outsideRead_step :
     OutsideStep dmaDecl dmaHw (fun _ => false) false false (State.empty (fun _ => 0) none)
       (.access 0 dmaCap outsideReadEv none 0) := by
   refine ⟨rfl, fun hw2 => absurd hw2 (by decide), fun hc => absurd hc (by decide), rfl, Or.inr rfl,
-    rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_, fun _ => ⟨fun h => absurd h (by decide), fun _ => Or.inl rfl⟩⟩
+    rfl, rfl, rfl, rfl, ⟨rfl, rfl⟩, rfl, rfl, ?_, fun _ => ⟨fun h => absurd h (by decide), fun _ => Or.inl rfl⟩⟩
   show (0 : Nat) < 2 ^ 64
   omega
 

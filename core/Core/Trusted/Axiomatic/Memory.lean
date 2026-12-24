@@ -48,7 +48,7 @@ def Ev.WritesMem : Ev → Nat → Prop
     DMA is no less checked than coherent. -/
 def SpatialAccess (x : Execution) : Prop :=
   (∀ i h e a d, x.event i = some (.access h e a d) →
-    (e.kind.writes = true → h.write = true) ∧ e.loc < 2 ^ 64 ∧
+    (e.kind.writes = true ∨ e.exch.isSome = true → h.write = true) ∧ e.loc < 2 ^ 64 ∧
     ∃ n size owner label kind purpose, x.Created n h.base size h.gen owner label kind purpose ∧
       h.base ≤ e.loc ∧ e.loc < h.base + size ∧ n < i ∧ h.base + size ≤ 2 ^ 64 ∧
       (e.kind.writes = true → kind ≠ .code) ∧ e.part.Ok) ∧

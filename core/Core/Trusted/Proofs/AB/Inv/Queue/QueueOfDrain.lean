@@ -14,7 +14,7 @@ theorem event_same_eq {a b : Event} (h : a.same b = true) : a = b := by
   cases a
   cases b
   simp only [Event.same, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨rfl, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩ := h
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨rfl, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩ := h
   rfl
 theorem event_same_self (a : Event) : a.same a = true := by
   cases a <;> simp only [Event.same, Bool.and_eq_true, decide_eq_true_eq, and_self]

@@ -52,7 +52,7 @@ inductive Transient (code : Code) (hw : Hw) (s : State) (c : Ctx) (tl : List (Ct
     Option Step}
       {sc : List TChoice} :
       code.instr l.pc = some i → i.transient hw.specBarrier hw.specFollowsCode = true → i.passable = false →
-      (∀ cr, i ≠ .clock cr) → (∀ c₀ c' dm, r ≠ some (.spawnFail c₀ c' dm)) →
+      (∀ cr, i ≠ .clock cr) → r.any Step.refused = false →
       Exec { hw with freeTold := false } s c l (hw.dur i w (ctlView s l i)) tl i r l' →
       Transient code hw s c tl (done ++ [(c, hw.dur i w (ctlView s l i))]) (Step.stores r ++ fw) n l' (hw.touch w i
         (touchOf s l l' i)) w' ds sc →

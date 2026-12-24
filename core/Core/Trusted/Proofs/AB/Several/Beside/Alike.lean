@@ -127,8 +127,8 @@ theorem alike_emits {dur : Instr → Nat} (hP : ∀ i e, x.event i = some e → 
         exact (C.set _ _ _).next
       · intro evs
         show Ev.access (toHandle (l.cap k))
-            ⟨c, .read, l.addr k off, .na, s.word (l.addr k off), none, 1, ty, 0, {}, none⟩ none 0 =
-          .access (t.cap k) ⟨c, .read, t.addr k off, .na, v, none, 1, ty, 0, {}, none⟩ none 0
+            ⟨c, .read, l.addr k off, .na, s.word (l.addr k off), none, 1, ty, 0, {}, none, none⟩ none 0 =
+          .access (t.cap k) ⟨c, .read, t.addr k off, .na, v, none, 1, ty, 0, {}, none, none⟩ none 0
         rw [C.cap k, ha, ← hv]
   | store k off q o ty w au ai b old h4 h5 =>
     obtain ⟨rfl, rfl, rfl⟩ := hi
@@ -140,9 +140,9 @@ theorem alike_emits {dur : Instr → Nat} (hP : ∀ i e, x.event i = some e → 
     · exact .access rfl rfl rfl ha.symm rfl rfl
     · exact fun _ _ => congrFun C.reg q
     show Ev.access (toHandle (l.cap k)) ⟨c, .write, l.addr k off, .na, l.reg q, none, 1, ty,
-        joinLabel (joinLabel (l.lab q) (l.lab off)) (joinLabel (l.capLab k) l.ctlLab), {}, none⟩ none 0 =
+        joinLabel (joinLabel (l.lab q) (l.lab off)) (joinLabel (l.capLab k) l.ctlLab), {}, none, none⟩ none 0 =
       .access (t.cap k) ⟨c, .write, t.addr k off, .na, t.reg q, none, 1, ty,
-        joinLabel (joinLabel (t.lab q) (t.lab off)) (joinLabel (t.capLab k) t.ctlLab), {}, none⟩ none 0
+        joinLabel (joinLabel (t.lab q) (t.lab off)) (joinLabel (t.capLab k) t.ctlLab), {}, none, none⟩ none 0
     rw [C.cap k, ha, C.reg, C.lab, C.capLab, C.ctlLab]
   | alloc k sz lb kd pu ly ex b g o h4 h5 h6 h7 h8 h9 =>
     obtain ⟨h10, h11⟩ := E.place hP hwf hr N he h9

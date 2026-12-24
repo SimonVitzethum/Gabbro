@@ -52,6 +52,12 @@ inductive Cond where
   | e | ne | b | ae | l | ge
   deriving DecidableEq
 
+/-- The locked instructions `lock op qword [m], r`: exchange, compare with `rax` and exchange, exchange and add, the
+    logical ones, and the test of a constant bit `i` with setting or clearing it (no register). -/
+inductive LockOp where
+  | xchg | cmpxchg | xadd | and | or | xor | bts (i : Nat) | btr (i : Nat)
+  deriving DecidableEq
+
 /-- An instruction of S. -/
 inductive SInstr where
   /-- `mov r, imm64`. -/
@@ -72,10 +78,8 @@ inductive SInstr where
   | jmp (t : Nat)
   /-- `jcc t`. -/
   | jcc (cc : Cond) (t : Nat)
-  /-- `xchg qword [m], r`, locked. -/
-  | xchg (m : Mem) (r : GReg)
-  /-- `lock cmpxchg qword [m], r`: compares with `rax`. -/
-  | cmpxchg (m : Mem) (r : GReg)
+  /-- A locked instruction on `qword [m]`. -/
+  | locked (o : LockOp) (m : Mem) (r : GReg)
   /-- `mfence`. -/
   | mfence
   /-- `syscall`: the number in `rax`, the arguments in `rdi rsi rdx r10 r8 r9`, the result into `rax`. -/
@@ -155,29 +159,6 @@ def cmpFlags (a b : Nat) : Flags :=
   ⟨decide (word a = word b), decide (word a < word b),
     parityEven r, decide (((Nat.xor (Nat.xor (word a) (word b)) r) / 16) % 2 = 1),
     decide (2 ^ 63 ≤ r), decide ((signed a < 0) ≠ (signed b < 0) ∧ ((signed r < 0) ≠ (signed a < 0)))⟩
-
-/-- The flags of a logical result: zero as the result is, no carry, parity, sign and no overflow; the flag
-    x86-64 leaves undefined after a logical operation (auxiliary carry) is the occurrence's free choice
-    (`free.af`, chosen in `Exec`). -/
-def logicFlags (free : Flags) (_tag a b r : Nat) : Flags :=
-  ⟨decide (word r = 0), false, parityEven r, free.af,
-    decide (2 ^ 63 ≤ word r), false⟩
-
-/-- The flags an arithmetic instruction sets, as x86-64 defines them (`add`, `sub`, a logical operation,
-    `imul` its carry and overflow). The bits an operation leaves undefined are free per occurrence:
-    `free`, chosen in `Exec` alone (no function of flags, operands or history ties two occurrences). -/
-def aluFlags (free : Flags) : AluOp → Nat → Nat → Flags
-  | .add, a, b => ⟨decide (word (a + b) = 0), decide (wordMod ≤ word a + word b),
-      parityEven (word (a + b)), decide (16 ≤ word a % 16 + word b % 16),
-      decide (2 ^ 63 ≤ word (a + b)),
-      decide ((signed a < 0) = (signed b < 0) ∧ ((signed (word (a + b)) < 0) ≠ (signed a < 0)))⟩
-  | .sub, a, b => cmpFlags a b
-  | .and, a, b => logicFlags free 2 a b (Nat.land (word a) (word b))
-  | .or, a, b => logicFlags free 3 a b (Nat.lor (word a) (word b))
-  | .xor, a, b => logicFlags free 4 a b (Nat.xor (word a) (word b))
-  | .imul, a, b =>
-      let o := decide (signed (a * b) ≠ signed a * signed b)
-      { free with cf := o, ov := o }
 
 /-- Whether a condition holds under the flags: signed less is `sf ≠ ov`, derived, never stored. -/
 def Cond.holds : Cond → Flags → Bool

@@ -151,7 +151,8 @@ structure SImage where
 
 /-- The instruction goes on at the next address and leaves the flags as they are. -/
 def SInstr.passesFlags : SInstr → Bool
-  | .movRI .. | .movRR .. | .load .. | .store .. | .setcc .. | .xchg .. | .mfence | .lfence | .clflush .. => true
+  | .movRI .. | .movRR .. | .load .. | .store .. | .setcc .. | .locked .xchg .. | .mfence | .lfence
+  | .clflush .. => true
   | _ => false
 
 /-- Where a jump goes. -/
@@ -314,10 +315,8 @@ def STrace.access (tr : STrace) (img : SImage) (i : Nat) : Option SAccess :=
       some ⟨k, t.addr o, false, 0, false, isAtomicMark (img.ann rip) && t.addr o % 8 == 0⟩
     | some (.store o r) =>
       some ⟨k, t.addr o, true, t.reg r, false, isAtomicMark (img.ann rip) && t.addr o % 8 == 0⟩
-    | some (.xchg o r) => some ⟨k, t.addr o, true, t.reg r, true, true⟩
-    | some (.cmpxchg o r) =>
-      some ⟨k, t.addr o, true, (if word (read64 s.mem (t.addr o)) = word (t.reg .rax) then t.reg r
-        else read64 s.mem (t.addr o)), true, true⟩
+    | some (.locked l o r) =>
+      some ⟨k, t.addr o, true, l.put (read64 s.mem (t.addr o)) (t.reg r) (t.reg .rax), true, true⟩
     | _ => none
   | _ => none
 

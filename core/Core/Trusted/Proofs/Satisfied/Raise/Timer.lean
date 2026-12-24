@@ -128,7 +128,7 @@ theorem timer_takes {code : Code} {decl : Decl} (D : Ticks code decl) (h : Hw) (
     .cons _ (.act (c := 1) (runs h0 h1) D.program.2 h2 h3 (timer 4 (by omega)) (.pick 1 1)) <|
     .cons _ (.act (c := 1) (runs h0 h1) D.program.2 h2 h3 (timer 5 (by omega)) (.const 2 0)) <|
     .cons _ (.act (c := 1) (runs h0 h1) D.program.2 h2 h3 (timer 6 (by omega))
-      (.swap 6 0 0 0 .afterDevice 0 1)) <|
+      (.rmw .swap 6 0 0 0 .afterDevice 0 1 _ rfl)) <|
     .cons _ (.act (c := 1) (runs h0 h1) D.program.2 h2 h3 (timer 7 (by omega)) 
       (.branchTaken 6 (9 + B) (nofun : (2 : Nat) ≠ 0))) (.refl _),
     ?_, ⟨rfl, rfl, rfl, rfl, rfl⟩, ⟨⟨⟨h0, h1⟩, h2, h3⟩, rfl, hB, ⟨rfl, rfl, rfl⟩, rfl⟩, rfl, rfl, rfl⟩
@@ -209,7 +209,8 @@ theorem timer_looks {code : Code} {decl : Decl} (D : Ticks code decl) (h : Hw) (
 theorem timer_raises {code : Code} {decl : Decl} (D : Ticks code decl) (h : Hw) (blind : Bool) (lvl rev : Nat → Nat)
     {u : CSys} (A : Due u) :
     ∃ es v e, ReachesBy (CStep code decl (goodHw h blind lvl rev)) u es v ∧ emitted CEv.emit es = lineRun e ∧
-      (e.ctx = 1 ∧ e.kind = .write ∧ e.loc = 512 ∧ e.order = .beforeDevice ∧ e.part = {} ∧ e.value = 1) ∧
+      (e.ctx = 1 ∧ (e.kind = .write ∧ e.exch = none) ∧ e.loc = 512 ∧ e.order = .beforeDevice ∧ e.part = {} ∧
+        e.value = 1) ∧
       Runs v ∧ v.ref.word 512 = 1 ∧ v.ref.events = u.ref.events ++ [e] ∧ v.ctl 0 = u.ctl 0 ∧ v.ref.dom = u.ref.dom := by
   obtain ⟨⟨⟨h0, h1⟩, h2, h3⟩, hd, hp, ⟨hr1, hr7⟩, hk⟩ := A
   obtain ⟨s, ctl, ua, tl⟩ := u
@@ -235,7 +236,7 @@ theorem timer_raises {code : Code} {decl : Decl} (D : Ticks code decl) (h : Hw) 
     .cons _ (.act (c := 1) (runs h0 h1) D.program.2 h2 h3 (timer 15 (by omega)) (.const 2 0)) <|
     .cons _ (.act (c := 1) (runs h0 h1) D.program.2 h2 h3 (timer 16 (by omega))
       (.store 1 7 1 .beforeDevice 0 1 none)) (.refl _),
-    ?_, ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩, ⟨⟨h0, h1⟩, h2, h3⟩, rfl, rfl, rfl, rfl⟩
+    ?_, ⟨rfl, ⟨rfl, rfl⟩, rfl, rfl, rfl, rfl⟩, ⟨⟨h0, h1⟩, h2, h3⟩, rfl, rfl, rfl, rfl⟩
   iterate 2 refine emitted_step rfl ?_
   rfl
 

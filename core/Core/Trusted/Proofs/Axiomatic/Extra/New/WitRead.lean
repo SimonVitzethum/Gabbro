@@ -21,7 +21,7 @@ open Gabbro.Core.Ref
 def hR : Handle := ⟨10, 0, true⟩
 
 /-- The read of the read run: word `10`, value `7`, naming no source. -/
-def eR : Event := ⟨0, .read, 10, .na, 7, none, 1, 0, 0, {}, none⟩
+def eR : Event := ⟨0, .read, 10, .na, 7, none, 1, 0, 0, {}, none, none⟩
 
 /-- Context `0` creates a one-word cell at `10` and reads word `10` as `7`, naming no source. -/
 def evsRead : List Ev :=

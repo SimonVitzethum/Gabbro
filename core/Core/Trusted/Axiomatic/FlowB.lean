@@ -331,8 +331,9 @@ def FlowsWithinB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx
     | .alloc _ _ label .. => Flows ((sh.at u.pc).inLab ins ||| x.shapeAt i) label
     | .allocS _ _ _ label .. => Flows ((sh.at u.pc).inLab ins ||| x.shapeAt i) label
     | .allocP _ _ _ label _ => Flows ((sh.at u.pc).inLab ins ||| x.shapeAt i) label
-    | .store h .. | .swap _ h .. =>
-      (∀ lb, x.CellLabel i (u.cap h) lb → Flows ((sh.at u.pc).inLab ins) lb) ∧
+    | .store h .. | .rmw _ _ h .. =>
+      (∀ lb, x.CellLabel i (u.cap h) lb → Flows ((sh.at u.pc).inLab ins) lb ∧
+        ins.ExchangeOpen (sh.at u.pc).course lb) ∧
       ((sh.at u.pc).ctlLab = 0 ∨
         (∃ a size o lb kind purpose, x.Created a (u.cap h).base size (u.cap h).gen o lb kind purpose) ∧
         ∀ a size o lb kind purpose d, x.Created a (u.cap h).base size (u.cap h).gen o lb kind purpose →

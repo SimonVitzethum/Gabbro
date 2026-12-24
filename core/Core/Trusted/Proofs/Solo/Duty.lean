@@ -85,8 +85,8 @@ theorem Solo.plain {a b n g o l pu : Nat} {k : CellKind} (h : x.Created a b n g 
 
 /-- Every access is one of a whole word. -/
 theorem Solo.whole {i d : Nat} {h : Handle} {e : Event} {a : Option Nat} (he : x.event i = some (.access h e a d)) :
-    e.part = {} ∧ e.base = none := by
-  rcases S.ev _ _ he with h' | h' | h' <;> cases h' <;> first | exact ⟨rfl, rfl⟩ | exact ⟨‹_›, ‹_›⟩
+    e.part = {} ∧ e.base = none ∧ e.exch = none := by
+  rcases S.ev _ _ he with h' | h' | h' <;> cases h' <;> first | exact ⟨rfl, rfl, rfl⟩ | exact ⟨‹_›, ‹_›, ‹_›⟩
 
 theorem Solo.ends {f b g : Nat} : x.Ends f b g ↔ x.Frees f b g := by
   constructor

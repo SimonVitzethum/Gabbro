@@ -163,8 +163,8 @@ theorem exec_progStep {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : 
     (h : Exec hw s c l d tl i (some r) l') : ProgStep s r := by
   cases h with
   | join _ hj => exact hj
-  | load => exact fun _ => rfl
-  | swap => exact fun hk => by cases hk
+  | load | rmwFail => exact fun _ => rfl
+  | rmw => exact fun hk => by cases hk
   | store => exact fun hk => by cases hk
   | lock _ _ _ ht => exact ht
   | lockWait _ _ ht => exact ht

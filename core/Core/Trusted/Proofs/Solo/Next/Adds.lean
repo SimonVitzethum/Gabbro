@@ -75,7 +75,8 @@ theorem Solo.does {e : Ev} (h1 : t.owed = none) (h2 : code.instr t.pc = some ins
 theorem Solo.halts (h1 : t.owed = none) (h2 : code.instr t.pc = some .stop) : ∃ e, x.Adds code hw t e := by
   refine ⟨.endCtx 0 (t.atJoin code.joinAt).ctlLab, rfl, nofun, nofun, ?_⟩
   have T := S.twin (e := .endCtx 0 (t.atJoin code.joinAt).ctlLab) hh rfl
-  exact .stop (x.domain0 0) h1 h2 ((domain_plain T.py).mpr rfl) ⟨nofun, nofun, nofun⟩
+  exact .stop (x.domain0 0) h1 h2 ((domain_plain T.py).mpr rfl)
+    ⟨List.forall_mem_nil _, List.forall_mem_nil _, List.forall_mem_nil _⟩
 
 /-- The label of a cell of the context in use is public. -/
 theorem Solo.mark {e : Ev} (ha : e.Adds) {a n : Nat} {h : Handle} (hm : x.Mine a h.base n h.gen)
@@ -90,7 +91,7 @@ omit hh in
 /-- A load of the last value the context stored to a word of a cell of its own. -/
 theorem Solo.takes {a b n g l w v d : Nat} {h : Handle} (ht : x.Tidy x.size) (hm : x.Mine a b n g)
     (ha : x.Alive a b g x.size) (h1 : b ≤ l) (h2 : l < b + n) (hw' : x.Newest a l x.size w v) :
-    x.Takes (.access h ⟨0, .read, l, .na, v, some w, 1, 0, 0, {}, none⟩ none d) ∧ w < x.size ∧ x.UpdateValue w l v := by
+    x.Takes (.access h ⟨0, .read, l, .na, v, some w, 1, 0, 0, {}, none, none⟩ none d) ∧ w < x.size ∧ x.UpdateValue w l v := by
   obtain ⟨o, da, sh, hae⟩ := id hm
   have hwj : w < x.size := by rcases hw'.is with ⟨rfl, -, h⟩ | ⟨-, h, -⟩ <;> exact h
   have haw : a ≤ w := by

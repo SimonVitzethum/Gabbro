@@ -177,11 +177,11 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       Exec hw s.starts s.mem t i t' m' →
       (∀ n, hw.bufLimit = some n → t'.buf.length ≤ n + 1) →
       (i = .mfence → ∀ a, (k, a) ∉ s.flushing) →
-      (∀ o r, (i = .xchg o r ∨ i = .cmpxchg o r) → hw.splitDetect = false ∨ t.addr o % 64 ≤ 56) →
+      (∀ l o r, i = .locked l o r → hw.splitDetect = false ∨ t.addr o % 64 ≤ 56) →
       k ∉ s.stopping.map Prod.fst →
       SStep code os hw s (.exec k t.rip) ⟨fun j => if j = k then some t' else s.threads j, m', s.durable,
         (match i with
-        | .xchg o _ | .cmpxchg o _ => (wordsOf (t.addr o) 8).map (fun w => (some k, w, read64 s.mem w, [])) ++ s.stale
+        | .locked _ o _ => (wordsOf (t.addr o) 8).map (fun w => (some k, w, read64 s.mem w, [])) ++ s.stale
         | .lfence => s.stale.map fun e => (e.1, e.2.1, e.2.2.1, k :: e.2.2.2)
         | _ => s.stale), s.starts,
         (match i with
@@ -313,10 +313,10 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       line traps as a faulting division does (the whole program ends, likewise clearing every thread's
       registers and its flags); without detection it runs atomically under a bus lock (`SStep.exec`).
       The checker refuses programs that reach one. -/
-  | splitTrap {s : SState} {k : Nat} {t : Thread} {o : Mem} {r : GReg} :
+  | splitTrap {s : SState} {k : Nat} {t : Thread} {l : LockOp} {o : Mem} {r : GReg} :
       s.threads k = some t → t.done = false → t.blocked = false → o.encodable = true →
       hw.splitDetect = true →
-      (code t.rip = some (.xchg o r) ∨ code t.rip = some (.cmpxchg o r)) → 56 < t.addr o % 64 →
+      code t.rip = some (.locked l o r) → 56 < t.addr o % 64 →
       k ∉ s.stopping.map Prod.fst →
       SStep code os hw s (.trap k)
         (let dm := drainAll k t.buf s.mem s.stale
@@ -443,7 +443,7 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
   | memTrap {s : SState} {k : Nat} {t : Thread} {o : Mem} :
       s.threads k = some t → t.done = false → t.blocked = false → o.encodable = true →
       ((∃ d, code t.rip = some (.load d o)) ∨ (∃ r, code t.rip = some (.store o r)) ∨
-        (∃ r, code t.rip = some (.xchg o r)) ∨ (∃ r, code t.rip = some (.cmpxchg o r)) ∨
+        (∃ l r, code t.rip = some (.locked l o r)) ∨
         code t.rip = some (.clflush o)) →
       badAddr s (t.addr o) → k ∉ s.stopping.map Prod.fst →
       SStep code os hw s (.trap k)

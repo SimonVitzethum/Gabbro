@@ -92,7 +92,7 @@ def DeviceWord (event : Nat → Option Ev) (i l : Nat) : Prop :=
 def RegistersKept (x : Execution) (device outside : Ctx → Bool) : Prop :=
   ∀ i h e a d, x.event i = some (.access h e a d) →
     (device e.ctx = true → e.order = .beforeDevice ∨ e.order = .afterDevice → DeviceAt x.event i h) ∧
-    (device e.ctx = false → outside e.ctx = false → e.kind = .rmw → ¬ DeviceAt x.event i h)
+    (device e.ctx = false → outside e.ctx = false → e.kind = .rmw ∨ e.exch.isSome = true → ¬ DeviceAt x.event i h)
 /-- Event `i` puts all its context did before it ahead of the device access `e` at `w`: `i` is that access and carries
     the order `beforeDevice`, or a fence of this order before it in program order. -/
 def Execution.Ahead (x : Execution) (i w : Nat) (e : Event) : Prop :=

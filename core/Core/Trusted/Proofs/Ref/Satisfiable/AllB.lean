@@ -224,8 +224,8 @@ theorem not_noDownFlow_freshSend {dom : Ctx → Domain} {via : Cap} {ev : Event}
     of that write. -/
 def drainToRun : Run :=
   [.alloc 0 0 1 0 .data 0 0 secretLayout false 0,
-   .devWrite 0 ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0, {}, none⟩,
-   .drainDevTo 0 ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0, {}, none⟩ 0]
+   .devWrite 0 ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0, {}, none, none⟩,
+   .drainDevTo 0 ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0, {}, none, none⟩ 0]
 
 theorem drainToRun_requiredOrdered : RequiredOrdered drainToRun := by
   intro i c p hi

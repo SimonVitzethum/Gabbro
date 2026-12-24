@@ -259,6 +259,7 @@ def allocOutcomeB : Ev → Option Bool
   | .allocFail .. => some false
   | .spawn .. => some true
   | .spawnFail .. => some false
+  | .access _ e _ _ => e.exch.join.map (!·)
   | _ => none
 
 /-- The comparison result an event reveals. -/

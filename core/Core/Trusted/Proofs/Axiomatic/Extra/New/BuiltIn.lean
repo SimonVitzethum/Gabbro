@@ -18,7 +18,7 @@ open Gabbro.Core.Ref
 
 /-- A read access a thread emits returns the bytes it reads of the value `ReadValue` ties to the update it names: only
     a load
-    emits a read access, with its `ReadValue` premise; a store or swap emits a write or RMW access. -/
+    and an exchange that fails emit a read access, with its `ReadValue` premise; every other access writes. -/
 theorem thread_access_readValue {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {t : TCtl}
     {evs : List (Nat × Ev)} (h : Thread x code hw c t evs) :
     ∀ p ∈ evs, ∀ hh e a d, p.2 = .access hh e a d → e.kind = .read →
@@ -32,7 +32,8 @@ theorem thread_access_readValue {x : Execution} {code : Code} {hw : Hw} {c : Ctx
     · subst hp2
       cases hem with
       | load r k off order ty width rf v lb hrv _ _ => exact ⟨v, hrv, rfl⟩
-      | swap => cases hk
+      | rmw => cases hk
+      | rmwFail op r k off v order ty width rf old lb g hrv => exact ⟨old, hrv, rfl⟩
       | store => cases hk
     · exact ih p hpm hh e a d hp2 hk
   | tick hown hticked _ ih =>

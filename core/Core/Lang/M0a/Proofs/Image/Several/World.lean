@@ -42,7 +42,8 @@ structure World (tr : STrace) (img : SImage) (W : Sites) (n : Nat) (B : Book) (s
   words : ∀ l, (B.ring l).shared = true → Words W l (B.ring l) s.mem
 
 theorem exec_same {start : Nat} {mem mem' : Bytes} {i : SInstr} (h : Exec hw start mem t i t' mem') :
-    t'.entry = t.entry ∧ t'.done = t.done := by cases h <;> exact ⟨rfl, rfl⟩
+    t'.entry = t.entry ∧ t'.done = t.done := by
+  cases h <;> first | exact ⟨rfl, rfl⟩ | exact ⟨Thread.locked_entry, Thread.locked_done⟩
 
 /-- A thread goes on through a calm step, and it ends only by its own call. -/
 theorem calm_thread (hs : SStep img.code os hw s e s') (hc : Calm e) (h : s.threads j = some t) :
@@ -129,7 +130,7 @@ def Keeps (os : Os) (n : Nat) (args : List Nat) (r : Nat) : Prop :=
 
 /-- The step is no locked instruction, and no call that starts or ends a thread, maps memory or gives it back. -/
 def Free (img : SImage) (os : Os) (s : SState) : SEv → Prop
-  | .exec _ rip => ∀ o r, img.code rip ≠ some (.xchg o r) ∧ img.code rip ≠ some (.cmpxchg o r)
+  | .exec _ rip => ∀ l o r, img.code rip ≠ some (.locked l o r)
   | .call _ n args r _ => os.exits n = false ∧ os.spawn s.hist n args = none ∧ os.maps n args r = none ∧
       Keeps os n args r
   | _ => True
@@ -163,7 +164,7 @@ theorem calm_mem (hs : SStep img.code os hw s e s') (hc : Calm e) (hf : Free img
     (h : ∀ k, ∀ p ∈ bufOf s k, ¬ (p.addr ≤ b ∧ b < p.addr + p.bytes.length)) : s'.mem b = s.mem b := by
   cases hs with
   | exec h1 _ _ h4 _ h6 =>
-    cases h6 <;> first | rfl | exact absurd h4 (hf _ _).1 | exact absurd h4 (hf _ _).2
+    cases h6 <;> first | rfl | exact absurd h4 (hf _ _ _)
   | @drain k t p rest h1 h2 => exact apply_apart (h k p (by rw [bufOf_some h1, h2]; exact List.mem_cons_self))
   | @call k r t ps h1 =>
     cases (show ps = [] from hc)

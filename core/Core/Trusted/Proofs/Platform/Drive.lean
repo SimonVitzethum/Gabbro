@@ -141,35 +141,34 @@ theorem Lone.step {a : LoneAct} {e : SEv} (h : l.Can code os hw a) (he : l.event
     obtain ⟨hd, hb, hbuf, hi, henc, hpl⟩ := h
     cases he
     have key : ∀ t', l.t.moved i = t' → t'.buf = [] → Exec hw 0 (l.state os).mem l.t i t' (l.state os).mem →
-        (∀ o r, i ≠ .xchg o r ∧ i ≠ .cmpxchg o r) → i ≠ .mfence → i ≠ .lfence → (∀ r, i ≠ .div r) →
+        (∀ l o r, i ≠ .locked l o r) → i ≠ .mfence → i ≠ .lfence → (∀ r, i ≠ .div r) →
         SStep code os hw (l.state os) (.exec 0 l.t.rip) ((l.next os hw (.run i)).state os) := by
       intro t' ht hbuf' hx h1 h2 h3 h4
       have := SStep.exec (code := code) (os := os) h0 hd hb hi henc hx
         (fun n _ => by rw [hbuf']; exact Nat.zero_le _) (fun e => absurd e h2)
-        (fun o r e => absurd e (not_or.2 (h1 o r))) hst
+        (fun l o r e => absurd e (h1 l o r)) hst
       refine cast (congrArg _ ?_) this
       simp only [Lone.next, ht]
       cases i <;> first
         | exact absurd rfl h2
         | exact absurd rfl h3
         | exact absurd rfl (h4 _)
-        | exact absurd rfl (h1 _ _).1
-        | exact absurd rfl (h1 _ _).2
+        | exact absurd rfl (h1 _ _ _)
         | (simp only [Lone.state, lone_threads])
     cases i <;> first
       | exact absurd hpl Bool.false_ne_true
-      | exact key _ rfl hbuf (.movRI _ _) (fun _ _ => ⟨nofun, nofun⟩) nofun nofun (fun _ => nofun)
-      | exact key _ rfl hbuf (.movRR _ _) (fun _ _ => ⟨nofun, nofun⟩) nofun nofun (fun _ => nofun)
-      | exact key _ rfl hbuf (.alu _ _ _ _) (fun _ _ => ⟨nofun, nofun⟩) nofun nofun (fun _ => nofun)
-      | exact key _ rfl hbuf (.cmp _ _) (fun _ _ => ⟨nofun, nofun⟩) nofun nofun (fun _ => nofun)
+      | exact key _ rfl hbuf (.movRI _ _) (fun _ _ _ => nofun) nofun nofun (fun _ => nofun)
+      | exact key _ rfl hbuf (.movRR _ _) (fun _ _ _ => nofun) nofun nofun (fun _ => nofun)
+      | exact key _ rfl hbuf (.alu _ _ _ _) (fun _ _ _ => nofun) nofun nofun (fun _ => nofun)
+      | exact key _ rfl hbuf (.cmp _ _) (fun _ _ _ => nofun) nofun nofun (fun _ => nofun)
       | (rename_i cc n
          cases hcc : cc.holds l.t.flags with
          | true =>
-           exact key { l.t with rip := n } (if_pos hcc) hbuf (.jccTaken _ _ hcc) (fun _ _ => ⟨nofun, nofun⟩) nofun
+           exact key { l.t with rip := n } (if_pos hcc) hbuf (.jccTaken _ _ hcc) (fun _ _ _ => nofun) nofun
              nofun (fun _ => nofun)
          | false =>
            exact key l.t.next (if_neg (by rw [hcc]; exact Bool.false_ne_true)) hbuf (.jccNext _ _ hcc)
-             (fun _ _ => ⟨nofun, nofun⟩) nofun nofun (fun _ => nofun))
+             (fun _ _ _ => nofun) nofun nofun (fun _ => nofun))
   | wait =>
     obtain ⟨hd, hb, hc, hw'⟩ := h
     cases he

@@ -45,9 +45,8 @@ inductive SpecStep where
   | branch (target : Nat)
   | bypass (nb : Nat)
   | skip
-  | sample (src : Src)
-  | xchg
-  | cmpxchg
+  | sample (src : Src) (free : Flags := ⟨false, false, false, false, false, false⟩)
+  | locked (free : Flags := ⟨false, false, false, false, false, false⟩)
   | clflush
   | divFault (q v : Src)
   | pastCall
@@ -147,6 +146,60 @@ inductive SEv where
   /-- A look of thread `k` for an answer (`Os.looks`) finds none (`SStep.miss`). -/
   | miss (k : Nat)
 
+/-- The flags of a logical result: zero as the result is, no carry, parity, sign and no overflow; the flag
+    x86-64 leaves undefined after a logical operation (auxiliary carry) is the occurrence's free choice
+    (`free.af`, chosen in `Exec`). -/
+def logicFlags (free : Flags) (_tag a b r : Nat) : Flags :=
+  ⟨decide (word r = 0), false, parityEven r, free.af,
+    decide (2 ^ 63 ≤ word r), false⟩
+
+/-- The flags an arithmetic instruction sets, as x86-64 defines them (`add`, `sub`, a logical operation,
+    `imul` its carry and overflow). The bits an operation leaves undefined are free per occurrence:
+    `free`, chosen in `Exec` alone (no function of flags, operands or history ties two occurrences). -/
+def aluFlags (free : Flags) : AluOp → Nat → Nat → Flags
+  | .add, a, b => ⟨decide (word (a + b) = 0), decide (wordMod ≤ word a + word b),
+      parityEven (word (a + b)), decide (16 ≤ word a % 16 + word b % 16),
+      decide (2 ^ 63 ≤ word (a + b)),
+      decide ((signed a < 0) = (signed b < 0) ∧ ((signed (word (a + b)) < 0) ≠ (signed a < 0)))⟩
+  | .sub, a, b => cmpFlags a b
+  | .and, a, b => logicFlags free 2 a b (Nat.land (word a) (word b))
+  | .or, a, b => logicFlags free 3 a b (Nat.lor (word a) (word b))
+  | .xor, a, b => logicFlags free 4 a b (Nat.xor (word a) (word b))
+  | .imul, a, b =>
+      let o := decide (signed (a * b) ≠ signed a * signed b)
+      { free with cf := o, ov := o }
+
+/-- The word a locked instruction leaves where it finds `old`: a comparison that fails writes back what it found. -/
+def LockOp.put (o : LockOp) (old r rax : Nat) : Nat := match o with
+  | .xchg => r
+  | .cmpxchg => if word old = word rax then r else old
+  | .xadd => old + r
+  | .and => Nat.land (word old) (word r)
+  | .or => Nat.lor (word old) (word r)
+  | .xor => Nat.xor (word old) (word r)
+  | .bts i => if (word old).testBit i then old else old + 2 ^ i
+  | .btr i => if (word old).testBit i then old - 2 ^ i else old
+
+/-- The register that takes the word found, if one does. -/
+def LockOp.out (o : LockOp) (r : GReg) : Option GReg := match o with
+  | .xchg | .xadd => some r | .cmpxchg => some .rax | _ => none
+
+/-- The registers whose contents a locked instruction works with, besides its address. -/
+def LockOp.srcs (o : LockOp) (r : GReg) : List GReg := match o with
+  | .cmpxchg => [r, .rax] | .bts _ | .btr _ => [] | _ => [r]
+
+/-- The thread after a locked instruction that found `old`; `free` are the flags it leaves undefined. -/
+def Thread.locked (t : Thread) (o : LockOp) (r : GReg) (old : Nat) (free : Flags) : Thread :=
+  { ((o.out r).elim t fun q => t.set q old).next with
+    flags := match o with
+      | .xchg => t.flags
+      | .cmpxchg => cmpFlags (t.reg .rax) old
+      | .xadd => aluFlags free .add old (t.reg r)
+      | .and => aluFlags free .and old (t.reg r)
+      | .or => aluFlags free .or old (t.reg r)
+      | .xor => aluFlags free .xor old (t.reg r)
+      | .bts i | .btr i => { free with zf := t.flags.zf, cf := (word old).testBit i } }
+
 /-- The thread after a row of the target table: `rcx`, `r11` and the flags as `u` gives them, `d` holds `v`. -/
 def Thread.afterRow (t : Thread) (u : Nat × Nat × Flags) (d : GReg) (v : Nat) : Thread :=
   { (((t.set .rcx u.1).set .r11 u.2.1).set d v).next with flags := u.2.2 }
@@ -176,14 +229,9 @@ inductive Exec (hw : SHw) (start : Nat) (m : Bytes) (t : Thread) : SInstr → Th
   | jmp (k : Nat) : Exec hw start m t (.jmp k) { t with rip := k } m
   | jccTaken (cc : Cond) (k : Nat) : cc.holds t.flags = true → Exec hw start m t (.jcc cc k) { t with rip := k } m
   | jccNext (cc : Cond) (k : Nat) : cc.holds t.flags = false → Exec hw start m t (.jcc cc k) t.next m
-  | xchg (o : Mem) (r : GReg) : t.buf = [] →
-      Exec hw start m t (.xchg o r) (t.set r (read64 m (t.addr o))).next (write64 m (t.addr o) (t.reg r))
-  | cmpxchgEq (o : Mem) (r : GReg) : t.buf = [] → word (read64 m (t.addr o)) = word (t.reg .rax) →
-      Exec hw start m t (.cmpxchg o r) { t.next with flags := cmpFlags (t.reg .rax) (read64 m (t.addr o)) }
-        (write64 m (t.addr o) (t.reg r))
-  | cmpxchgNe (o : Mem) (r : GReg) : t.buf = [] → word (read64 m (t.addr o)) ≠ word (t.reg .rax) →
-      Exec hw start m t (.cmpxchg o r)
-        { (t.set .rax (read64 m (t.addr o))).next with flags := cmpFlags (t.reg .rax) (read64 m (t.addr o)) } m
+  | locked (l : LockOp) (o : Mem) (r : GReg) (free : Flags) : t.buf = [] →
+      Exec hw start m t (.locked l o r) (t.locked l r (read64 m (t.addr o)) free)
+        (write64 m (t.addr o) (l.put (read64 m (t.addr o)) (t.reg r) (t.reg .rax)))
   | mfence : t.buf = [] → Exec hw start m t .mfence t.next m
   | hash (d a b : GReg) (u : Nat × Nat × Flags) :
       Exec hw start m t (.hash d a b) (t.afterRow u d (hw.hash (t.reg a)
@@ -199,7 +247,10 @@ inductive Exec (hw : SHw) (start : Nat) (m : Bytes) (t : Thread) : SInstr → Th
 /-- What an instruction leaves undefined of `w` (`rcx`, `r11`, the flags as `Thread.free` gives them): the bits the
     hardware is free to choose, each at its place, `none` where the instruction defines them. -/
 def SInstr.undef (w : Nat × Nat × Flags) : SInstr → List (Option Nat)
-  | .alu .and .. | .alu .or .. | .alu .xor .. => [none, none, none, none, none, some w.2.2.af.toNat]
+  | .alu .and .. | .alu .or .. | .alu .xor .. | .locked .and .. | .locked .or .. | .locked .xor .. =>
+    [none, none, none, none, none, some w.2.2.af.toNat]
+  | .locked (.bts _) .. | .locked (.btr _) .. =>
+    [none, none, none, none, some w.2.2.pf.toNat, some w.2.2.af.toNat, some w.2.2.sf.toNat, some w.2.2.ov.toNat]
   | .alu .imul .. =>
     [none, none, some w.2.2.zf.toNat, none, some w.2.2.pf.toNat, some w.2.2.af.toNat, some w.2.2.sf.toNat]
   | .div _ => none :: none :: flagBits w.2.2
@@ -220,6 +271,11 @@ def lineWords (m : Bytes) (a : Nat) : List (Nat × Nat × Nat) :=
   ((List.range 8).map fun w => (3, read64 m (a / 64 * 64 + 8 * w), 0)) ++
     (if a % 64 > 56 then (List.range 8).map fun w => (3, read64 m ((a / 64 + 1) * 64 + 8 * w), 0) else [])
 
+/-- What a locked instruction that finds the word `v` shows: its address, both words, and the word it is compared
+    with. -/
+def lockMicro (t : Thread) (m : Bytes) (l : LockOp) (o : Mem) (r : GReg) (v : Nat) : List (Nat × Nat × Nat) :=
+  [(0, t.addr o, 0), (3, v, t.reg r), (2, if l = .cmpxchg then t.reg .rax else t.reg r, v)] ++ lineWords m (t.addr o)
+
 /-- What an instruction of thread `t` over memory `m` shows a party sharing the core, as records `(kind, a, b)`:
     `0` the byte address it accesses (cache banks and 4K aliasing resolve below a line), `1` the operands of a
     division, `2` the operands of arithmetic or a comparison, `3` the words a memory access loads or stores,
@@ -233,9 +289,7 @@ def SInstr.micro (t : Thread) (m : Bytes) : SInstr → List (Nat × Nat × Nat)
   | .load _ o => [(0, t.addr o, 0), (3, read64 (t.view m) (t.addr o), 0)] ++ lineWords (t.view m) (t.addr o)
   | .store o r => [(0, t.addr o, 0), (3, t.reg r, 0), (3, read64 (t.view m) (t.addr o), 0)] ++
       lineWords (t.view m) (t.addr o)
-  | .xchg o r => [(0, t.addr o, 0), (3, read64 m (t.addr o), t.reg r)] ++ lineWords m (t.addr o)
-  | .cmpxchg o r => [(0, t.addr o, 0), (3, read64 m (t.addr o), t.reg r), (2, t.reg .rax, read64 m (t.addr o))] ++
-      lineWords m (t.addr o)
+  | .locked l o r => lockMicro t m l o r (read64 m (t.addr o))
   | .clflush o => [(0, t.addr o, 0)]
   | .div r => [(1, t.reg .rdx * wordMod + t.reg .rax, t.reg r)]
   | .alu _ d r => [(2, t.reg d, t.reg r)]
@@ -256,7 +310,8 @@ def Mem.encodable (o : Mem) : Bool := decide (o.disp < 2 ^ 31 ∨ (2 ^ 64 - 2 ^ 
     architectural or transient, runs it. Jump targets are instruction indices, whose byte offsets the
     assembler owes. -/
 def SInstr.encodable : SInstr → Bool
-  | .load _ o | .store o _ | .xchg o _ | .cmpxchg o _ | .clflush o => o.encodable
+  | .locked (.bts i) o _ | .locked (.btr i) o _ => decide (i < 64) && o.encodable
+  | .load _ o | .store o _ | .locked _ o _ | .clflush o => o.encodable
   | .movRI _ imm => decide (imm < 2 ^ 64)
   | _ => true
 
@@ -281,12 +336,11 @@ def SpecStep.Fits (code : Nat → Option SInstr) (hw : SHw) (samp : Option Nat �
   | .branch target => ∃ cc k, code t.rip = some (.jcc cc k) ∧ (target = k ∨ target = t.rip + 1)
   | .bypass _ => hw.storeBypass = true ∧ ∃ d o, code t.rip = some (.load d o) ∧ o.encodable = true
   | .skip => code t.rip = some .mfence
-  | .sample src => (∃ d o v, code t.rip = some (.load d o) ∧ o.encodable = true ∧ v < 2 ^ 64 ∧ samp (some (t.addr o))
+  | .sample src _ => (∃ d o v, code t.rip = some (.load d o) ∧ o.encodable = true ∧ v < 2 ^ 64 ∧ samp (some (t.addr o))
     src = some v) ∨
-      ∃ o r v, (code t.rip = some (.xchg o r) ∨ code t.rip = some (.cmpxchg o r)) ∧ o.encodable = true ∧ v < 2 ^ 64 ∧
-        samp (some (t.addr o)) src = some v
-  | .xchg => ∃ o r, code t.rip = some (.xchg o r) ∧ o.encodable = true
-  | .cmpxchg => ∃ o r, code t.rip = some (.cmpxchg o r) ∧ o.encodable = true
+      ∃ l o r v, code t.rip = some (.locked l o r) ∧ (SInstr.locked l o r).encodable = true ∧
+        v < 2 ^ 64 ∧ samp (some (t.addr o)) src = some v
+  | .locked _ => ∃ l o r, code t.rip = some (.locked l o r) ∧ (SInstr.locked l o r).encodable = true
   | .clflush => ∃ o, code t.rip = some (.clflush o) ∧ o.encodable = true
   | .divFault qs vs => ∃ r q v, code t.rip = some (.div r) ∧
       ¬ (t.reg r ≠ 0 ∧ (t.reg .rdx * wordMod + t.reg .rax) / t.reg r < wordMod) ∧ q < 2 ^ 64 ∧ v < 2 ^ 64 ∧ samp none qs
@@ -338,29 +392,20 @@ inductive Transient (code : Nat → Option SInstr) (hw : SHw) (samp : Option Nat
       before an update, or a store in the buffer of any thread, forwarded to another address or sampled from the
       buffers of the core. -/
   | sample {t : Thread} {m : Bytes} {d : GReg} {o : Mem} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)} (src :
-    Src)
+    Src) (free : Flags)
       (v : Nat) :
       code t.rip = some (.load d o) → o.encodable = true → v < 2 ^ 64 → samp (some (t.addr o)) src = some v →
       Transient code hw samp start (t.set d (word v)).next m sc rest →
-      Transient code hw samp start t m (.sample src :: sc) ((0, t.addr o, 0) :: (3, v, 0) ::
+      Transient code hw samp start t m (.sample src free :: sc) ((0, t.addr o, 0) :: (3, v, 0) ::
         (lineWords (t.view m) (t.addr o) ++ rest))
   /-- A locked instruction runs transiently on the thread's view of memory whatever its buffer holds, which it
       takes in with its own write: `lock` is no speculation barrier. -/
-  | xchgBuf {t : Thread} {m : Bytes} {o : Mem} {r : GReg} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)} :
-      code t.rip = some (.xchg o r) → o.encodable = true →
-      Transient code hw samp start { (t.set r (read64 (t.view m) (t.addr o))).next with buf := [] }
-        (write64 (t.view m) (t.addr o) (t.reg r)) sc rest →
-      Transient code hw samp start t m (.xchg :: sc) ((SInstr.xchg o r).micro t (t.view m) ++ rest)
-  | cmpxchgBuf {t : Thread} {m : Bytes} {o : Mem} {r : GReg} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)} :
-      code t.rip = some (.cmpxchg o r) → o.encodable = true →
-      Transient code hw samp start
-        (if word (read64 (t.view m) (t.addr o)) = word (t.reg .rax) then
-          { t.next with flags := cmpFlags (t.reg .rax) (read64 (t.view m) (t.addr o)), buf := [] }
-        else { (t.set .rax (read64 (t.view m) (t.addr o))).next with
-          flags := cmpFlags (t.reg .rax) (read64 (t.view m) (t.addr o)), buf := [] })
-        (if word (read64 (t.view m) (t.addr o)) = word (t.reg .rax) then write64 (t.view m) (t.addr o) (t.reg r)
-          else t.view m) sc rest →
-      Transient code hw samp start t m (.cmpxchg :: sc) ((SInstr.cmpxchg o r).micro t (t.view m) ++ rest)
+  | lockedBuf {t m l o r free sc rest} :
+      code t.rip = some (.locked l o r) → (SInstr.locked l o r).encodable = true →
+      Transient code hw samp start { t.locked l r (read64 (t.view m) (t.addr o)) free with buf := [] }
+        (write64 (t.view m) (t.addr o) (l.put (read64 (t.view m) (t.addr o)) (t.reg r) (t.reg .rax))) sc rest →
+      Transient code hw samp start t m (.locked free :: sc)
+        (lockMicro t (t.view m) l o r (read64 (t.view m) (t.addr o)) ++ rest)
   /-- `clflush` is no speculation barrier: it touches its line and the run goes on. -/
   | clflush {t : Thread} {m : Bytes} {o : Mem} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)} :
       code t.rip = some (.clflush o) → o.encodable = true → Transient code hw samp start t.next m sc rest →
@@ -385,21 +430,11 @@ inductive Transient (code : Nat → Option SInstr) (hw : SHw) (samp : Option Nat
       ¬ ch.Fits code hw samp start t m → Transient code hw samp start t m (ch :: sc) []
   /-- A locked instruction may take the old word from a source as a load does: load value injection and buffer
       sampling reach locked reads too. -/
-  | xchgSample {t : Thread} {m : Bytes} {o : Mem} {r : GReg} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)}
-      (src : Src) (v : Nat) :
-      code t.rip = some (.xchg o r) → o.encodable = true → v < 2 ^ 64 → samp (some (t.addr o)) src = some v →
-      Transient code hw samp start { (t.set r (word v)).next with buf := [] }
-        (write64 (t.view m) (t.addr o) (t.reg r)) sc rest →
-      Transient code hw samp start t m (.sample src :: sc) ((0, t.addr o, 0) :: (3, v, t.reg r) ::
-        (lineWords (t.view m) (t.addr o) ++ rest))
-  | cmpxchgSample {t : Thread} {m : Bytes} {o : Mem} {r : GReg} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)}
-      (src : Src) (v : Nat) :
-      code t.rip = some (.cmpxchg o r) → o.encodable = true → v < 2 ^ 64 → samp (some (t.addr o)) src = some v →
-      Transient code hw samp start
-        (if word v = word (t.reg .rax) then { t.next with flags := cmpFlags (t.reg .rax) v, buf := [] }
-          else { (t.set .rax v).next with flags := cmpFlags (t.reg .rax) v, buf := [] })
-        (if word v = word (t.reg .rax) then write64 (t.view m) (t.addr o) (t.reg r) else t.view m) sc rest →
-      Transient code hw samp start t m (.sample src :: sc)
-        ((0, t.addr o, 0) :: (3, v, t.reg r) :: (2, t.reg .rax, v) :: (lineWords (t.view m) (t.addr o) ++ rest))
+  | lockedSample {t m l o r free sc rest} (src : Src) (v : Nat) :
+      code t.rip = some (.locked l o r) → (SInstr.locked l o r).encodable = true → v < 2 ^ 64 →
+      samp (some (t.addr o)) src = some v →
+      Transient code hw samp start { t.locked l r v free with buf := [] }
+        (write64 (t.view m) (t.addr o) (l.put v (t.reg r) (t.reg .rax))) sc rest →
+      Transient code hw samp start t m (.sample src free :: sc) (lockMicro t (t.view m) l o r v ++ rest)
 
 end Gabbro.Core.S

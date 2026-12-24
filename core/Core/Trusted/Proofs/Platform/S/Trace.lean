@@ -321,8 +321,7 @@ theorem cryptoHygiene_wrap_erfuellbar : ∃ img tr, CryptoHygiene tr img ∧
       exact (Option.some.inj ht).symm
     subst ht_eq
     interval_cases rip
-    · rcases hread with ⟨d, hc⟩ | ⟨r, hc⟩ | ⟨r, hc⟩
-      · change (some (SInstr.store ⟨.rbx, 0⟩ .rax)) = _ at hc; cases hc
+    · rcases hread with ⟨d, hc⟩ | ⟨l, r, hc⟩
       · change (some (SInstr.store ⟨.rbx, 0⟩ .rax)) = _ at hc; cases hc
       · change (some (SInstr.store ⟨.rbx, 0⟩ .rax)) = _ at hc; cases hc
     · exact ⟨3, by omega, by omega, hcrash _ _, hheal⟩
@@ -411,12 +410,12 @@ theorem wrapHealed_callStop_erfuellbar : ∃ img tr, WrapHealed tr img 0 2 8192 
     cases hk
 
 /-- Satisfiable: without split-lock detection (`SHw.splitDetect = false`), a locked instruction crossing a
-    cache line runs atomically (`SStep.exec` with `Exec.xchg`, the bus-lock case) instead of trapping. -/
-theorem splitExec_erfuellbar : ∃ s', SStep (fun _ => some (.xchg ⟨.rax, 60⟩ .rax)) genericOs shwZero
+    cache line runs atomically (`SStep.exec` with `Exec.locked`, the bus-lock case) instead of trapping. -/
+theorem splitExec_erfuellbar : ∃ s', SStep (fun _ => some (.locked .xchg ⟨.rax, 60⟩ .rax)) genericOs shwZero
     (SState.start genericOs) (.exec 0 0) s' :=
-  ⟨_, @SStep.exec (fun _ => some (.xchg ⟨.rax, 60⟩ .rax)) genericOs shwZero (SState.start genericOs) 0
-    (Thread.start genericOs.startRegs genericOs.startFlags) _ (.xchg ⟨.rax, 60⟩ .rax) _ rfl rfl rfl rfl rfl
-    (Exec.xchg ⟨.rax, 60⟩ .rax rfl) (fun n h => by change (none : Option Nat) = some n at h; cases h)
-    (by intro h; cases h) (fun _ _ _ => Or.inl rfl) List.not_mem_nil⟩
+  ⟨_, @SStep.exec (fun _ => some (.locked .xchg ⟨.rax, 60⟩ .rax)) genericOs shwZero (SState.start genericOs) 0
+    (Thread.start genericOs.startRegs genericOs.startFlags) _ (.locked .xchg ⟨.rax, 60⟩ .rax) _ rfl rfl rfl rfl rfl
+    (Exec.locked .xchg ⟨.rax, 60⟩ .rax (cmpFlags 0 0) rfl) (fun n h => by change (none : Option Nat) = some n at h; cases h)
+    (by intro h; cases h) (fun _ _ _ _ => Or.inl rfl) List.not_mem_nil⟩
 
 end Gabbro.Core.S

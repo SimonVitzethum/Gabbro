@@ -92,9 +92,12 @@ theorem emits {hw : Hw} {dur : Instr → Nat} {c : Ctx} {i : Nat} (hi : i < n) {
       rw [← L.wordLabel _ _ hi]; exact .load r k off order ty width rf v lb (val h2 h1) h2 (cel h3)
   | store k off v order ty width auth ai b old h1 h2 =>
       exact .store k off v order ty width auth ai b old (aut h1) (into h2)
-  | swap r k off v order ty width rf old lb b new h1 h2 h3 h4 h5 =>
+  | rmw op r k off v order ty width rf old lb b new n h1 h2 h3 h4 h5 h6 =>
       rw [← L.wordLabel _ _ hi]
-      exact .swap r k off v order ty width rf old lb b new (val h2 h1) h2 (cel h3) (into h4) h5
+      exact .rmw op r k off v order ty width rf old lb b new n (val h2 h1) h2 (cel h3) (into h4) h5 h6
+  | rmwFail op r k off v order ty width rf old lb g h1 h2 h3 h4 =>
+      rw [← L.wordLabel _ _ hi]
+      exact .rmwFail op r k off v order ty width rf old lb g (val h2 h1) h2 (cel h3) h4
   | fence order => exact .fence order
   | send q p label channel released auth ai h1 => exact .send q p label channel released auth ai (aut h1)
   | ask q => exact .ask q

@@ -199,7 +199,13 @@ theorem ThreadGo.readsReal {c : Ctx} {i : Nat} (hrt : Runtime x)
       cases hw'
       exact ⟨hw w rfl, updates_of_read hrt.readsFrom hz he rfl hv, .inr (meets_of_read hrt.readsFrom he rfl),
         (hrt.coherent _ _ _ _ _ _ he rfl).1⟩
-    | swap r k off v order ty width rf o lb b new hv hw hc hi hg =>
+    | rmwFail op r k off v order ty width rf o lb g hv hw hc hf =>
+      intro p hp w hw'
+      cases List.mem_singleton.mp hp
+      cases hw'
+      exact ⟨hw w rfl, updates_of_read hrt.readsFrom hz he rfl hv, .inr (meets_of_read hrt.readsFrom he rfl),
+        (hrt.coherent _ _ _ _ _ _ he rfl).1⟩
+    | rmw op r k off v order ty width rf o lb b new n hv hw hc hi hg hn =>
       intro p hp w hw'
       rcases List.mem_append.mp hp with hp | hp
       · cases List.mem_singleton.mp hp

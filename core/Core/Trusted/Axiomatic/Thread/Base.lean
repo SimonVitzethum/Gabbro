@@ -56,7 +56,7 @@ def TCtl.addr (t : TCtl) (k off : Reg) : Nat := wrapLoc ((t.cap k).base + t.reg 
 def TCtl.touchAddr (t : TCtl) : Instr → Nat
   | .load _ k off .. => t.addr k off
   | .store k off .. => t.addr k off
-  | .swap _ k off .. => t.addr k off
+  | .rmw _ _ k off .. => t.addr k off
   | _ => 0
 /-- How the event `e` changes the handles context `c` holds, kept in the order machine A keeps them: the
     handle of a cell it creates and a handle the program (`own`) passes to it come first, one an outside party
@@ -99,7 +99,7 @@ def TCtl.cellBases (t : TCtl) (x : Execution) (i : Nat) : Instr → List Nat
   | .grant k dst _ | .share k dst => [(t.cap k).base, (x.cellsAt i (t.cap k).base).elim 0 Prod.fst, t.reg dst]
   | .preempt c => [t.reg c, (x.heldList (t.reg c) i).length]
   | .pick _ r => [t.reg r]
-  | .load _ k .. | .store k .. | .swap _ k .. => [(t.cap k).base]
+  | .load _ k .. | .store k .. | .rmw _ _ k .. => [(t.cap k).base]
   | .ctEq _ a b => [(t.cap a).base, (t.cap b).base]
   | .crypto key nonce _ _ => (t.cap key).base :: nonce.toList.map fun n => (t.cap n).base
   | .wrap key dest => [(t.cap key).base, (t.cap dest).base]
@@ -131,6 +131,10 @@ def TCtl.protectNext (t : TCtl) (k : Reg) : TCtl :=
 def TCtl.put (t : TCtl) (r : Reg) (v lb : Nat) : TCtl :=
   { t with reg := fun q => if q = r then v % 2 ^ 64 else t.reg q, lab := fun q => if q = r then lb else t.lab q,
            rel := fun q => if q = r then false else t.rel q }
+/-- The control after a read-modify-write, as A's `Ctl.found`. -/
+def TCtl.found (t : TCtl) (op : RmwOp Reg) (r : Reg) (v lb : Nat) (made : Bool) : TCtl := match op with
+  | .cas e _ => (t.put r v lb).put e made.toNat (joinLabel lb (t.lab e))
+  | _ => t.put r v lb
 /-- Put the result `v` of a release function (where `rel` says so) into a number register. -/
 def TCtl.putRel (t : TCtl) (r : Reg) (v lb : Nat) (rel : Bool := true) : TCtl :=
   { t.put r v lb with rel := fun q => if q = r then rel else t.rel q }

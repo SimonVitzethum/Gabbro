@@ -51,8 +51,7 @@ def isRegionMark : Option SOp → Bool
     thread that begins to wait. -/
 def SEv.visibleB (img : SImage) : SEv → Bool
   | .exec _ rip => match img.code rip with
-    | some (.xchg ..) => true
-    | some (.cmpxchg ..) => true
+    | some (.locked ..) => true
     | some (.load ..) => isAtomicMark (img.ann rip) || isSharedMark (img.ann rip) ||
         isRegionMark (img.ann rip)
     | some (.store ..) => isAtomicMark (img.ann rip) || isSharedMark (img.ann rip) ||

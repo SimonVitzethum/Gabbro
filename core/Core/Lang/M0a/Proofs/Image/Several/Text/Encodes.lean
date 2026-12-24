@@ -30,10 +30,10 @@ theorem straight_load_at (d b : S.GReg) : Straight (.load d ⟨b, 0⟩) :=
 theorem straight_store_at (d b : S.GReg) : Straight (.store ⟨b, 0⟩ d) :=
   ⟨encodable_disp (Nat.two_pow_pos 31), fun _ => rfl⟩
 
-theorem straight_xchg_at (d b : S.GReg) : Straight (.xchg ⟨b, 0⟩ d) :=
+theorem straight_xchg_at (d b : S.GReg) : Straight (.locked .xchg ⟨b, 0⟩ d) :=
   ⟨encodable_disp (Nat.two_pow_pos 31), fun _ => rfl⟩
 
-theorem straight_cmpxchg_at (d b : S.GReg) : Straight (.cmpxchg ⟨b, 0⟩ d) :=
+theorem straight_cmpxchg_at (d b : S.GReg) : Straight (.locked .cmpxchg ⟨b, 0⟩ d) :=
   ⟨encodable_disp (Nat.two_pow_pos 31), fun _ => rfl⟩
 
 theorem straight_slot_load (d : S.GReg) {i : Nat} (h : i < 2 ^ 28) : Straight (.load d (slotMem i)) :=

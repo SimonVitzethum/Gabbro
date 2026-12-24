@@ -67,6 +67,12 @@ def Width.label (w : Width) (lab : Reg → Nat) (off : Reg) : Nat :=
   | none => lab off
   | some (r, _) => joinLabel (lab off) (lab r)
 
+/-- What the label of the word a read-modify-write leaves holds besides that of the operand: `old` the label found. -/
+def RmwOp.label (op : RmwOp Reg) (lab : Reg → Nat) (old : Nat) : Nat := match op with
+  | .swap => 0
+  | .cas e _ => joinLabel old (lab e)
+  | _ => old
+
 /-- The width fits the machine word, and a part has a length hardware accesses at once. -/
 def Width.Bounded (w : Width) : Prop :=
   w.words < 2 ^ 64 ∧ ∀ r n, w.part = some (r, n) → r < 2 ^ 64 ∧ (n = 1 ∨ n = 2 ∨ n = 4 ∨ n = 8)
@@ -104,8 +110,8 @@ inductive Instr where
   | free (k : Reg)
   | load (r k off : Reg) (order : Order) (ty : Nat) (width : Width)
   | store (k off v : Reg) (order : Order) (ty : Nat) (width : Width) (auth : Option Reg)
-  /-- Read the word into `r` and write `v` in one access. -/
-  | swap (r k off v : Reg) (order : Order) (ty : Nat) (width : Width)
+  /-- Read the word into `r` and write what `op` gives of it and `v`, in one access. -/
+  | rmw (op : RmwOp Reg) (r k off v : Reg) (order : Order) (ty : Nat) (width : Width)
   | fence (order : Order)
   | send (qid payload : Reg) (label channel : Nat) (released : Bool) (auth : Option Reg)
   | ask (qid : Reg)
@@ -206,7 +212,8 @@ def Instr.Bounded : Instr → Prop := fun ins => match ins with
   | .load r k off _ ty width => r < 2 ^ 64 ∧ k < 2 ^ 64 ∧ off < 2 ^ 64 ∧ ty < 2 ^ 64 ∧ width.Bounded
   | .store k off v _ ty width auth => k < 2 ^ 64 ∧ off < 2 ^ 64 ∧ v < 2 ^ 64 ∧ ty < 2 ^ 64 ∧ width.Bounded ∧
       ∀ q, auth = some q → q < 2 ^ 64
-  | .swap r k off v _ ty width => r < 2 ^ 64 ∧ k < 2 ^ 64 ∧ off < 2 ^ 64 ∧ v < 2 ^ 64 ∧ ty < 2 ^ 64 ∧ width.Bounded
+  | .rmw op r k off v _ ty width => r < 2 ^ 64 ∧ k < 2 ^ 64 ∧ off < 2 ^ 64 ∧ v < 2 ^ 64 ∧ ty < 2 ^ 64 ∧ width.Bounded ∧
+      ∀ e ∈ op.regs, e < 2 ^ 64
   | .send q p label channel _ auth => q < 2 ^ 64 ∧ p < 2 ^ 64 ∧ label < 2 ^ 64 ∧ channel < 2 ^ 64 ∧
       ∀ a, auth = some a → a < 2 ^ 64
   | .ask q => q < 2 ^ 64
@@ -257,6 +264,13 @@ def Instr.answerRead : Instr → Option Reg
   | .store _ _ _ _ _ _ auth | .send _ _ _ _ _ auth | .grant _ _ auth | .crypto _ _ _ auth => auth
   | _ => none
 
+/-- What decides whether an exchange is made has the label zero, as what decides a branch taken in the open: hardware
+    may show the outcome in its time. `course` is the context's (a weak one may fail by a choice of the hardware, as a
+    start is refused), `cell` the label of the cell it exchanges in, into which its registers flow. -/
+def Instr.ExchangeOpen (course cell : Nat) : Instr → Prop
+  | .rmw (.cas _ weak) .. => cell = 0 ∧ (weak = true → course = 0)
+  | _ => True
+
 /-- A silent instruction that reads an arrival: its tick is visible unconditionally. -/
 def Instr.readsArrival : Instr → Bool | .take .. => true | .pick .. => true | _ => false
 
@@ -298,7 +312,7 @@ def Instr.flow : Instr → List Reg × List Reg × List Reg × List Reg
   | .free k => ([], [], [], [k])
   | .load r k off _ _ w => ([r], w.regs off, [], [k])
   | .store k off v _ _ w auth => ([], w.regs off ++ [v] ++ auth.toList, [], [k])
-  | .swap r k off v _ _ w => ([r], w.regs off ++ [v], [], [k])
+  | .rmw op r k off v _ _ w => (r :: op.regs, w.regs off ++ [v] ++ op.regs, [], [k])
   | .send qid payload _ _ _ auth => ([], [qid, payload] ++ auth.toList, [], [])
   | .ask qid => ([], [qid], [], [])
   | .take _ q => ([], [q], [], [])

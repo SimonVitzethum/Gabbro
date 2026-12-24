@@ -48,7 +48,7 @@ def stepRecord (tr : STrace) (i : Nat) : Option (Option SOpV × Nat × List Nat 
     some (tr.op img i, n, args, if img.io.spawns n = true then spawnTold r else r, sentBytes img s k n args)
   | some (s, SEv.exec k' rip) => match s.threads k', img.code rip with
     | some t, some (.load _ o) => some (tr.op img i, t.addr o, [], read64 (t.view s.mem) (t.addr o), [])
-    | some t, some (.xchg o _) | some t, some (.cmpxchg o _) =>
+    | some t, some (.locked _ o _) =>
       some (tr.op img i, t.addr o, [], read64 s.mem (t.addr o), [])
     | _, _ => some (tr.op img i, 0, [], 0, [])
   | some (_, SEv.intr _) => some (tr.op img i, 0, [], 0, [2])
@@ -106,7 +106,7 @@ noncomputable def behaviourIn (tr tr' : STrace) (c n : Nat) :
         | some t, some (.load _ o) =>
           if InPrivate img tr i (t.addr o) then some (tr.op img i, 0, [], 0, []) else
             some (tr.op img i, placed img tr tr' n i (t.addr o), [], read64 (t.view s.mem) (t.addr o), [])
-        | some t, some (.xchg o _) | some t, some (.cmpxchg o _) =>
+        | some t, some (.locked _ o _) =>
           if InPrivate img tr i (t.addr o) then some (tr.op img i, 0, [], 0, []) else
             some (tr.op img i, placed img tr tr' n i (t.addr o), [], read64 s.mem (t.addr o), [])
         | tOpt, insOpt => some (tr.op img i, 0, [], 0, [])
@@ -137,7 +137,7 @@ noncomputable def toldIn (tr tr' : STrace) (c n : Nat) :
         if img.decl.ctxOf t.entry = some c ∧ ∃ x, t.addr o ≤ x ∧ x < t.addr o + 8 ∧
             (∀ p ∈ t.buf, ¬ (p.addr ≤ x ∧ x < p.addr + p.bytes.length)) ∧ tr.ByteFromOutside img i x
         then some (placed img tr tr' n i (t.addr o), [], read64 (t.view s.mem) (t.addr o), []) else none
-      | some t, some (.xchg o _) | some t, some (.cmpxchg o _) =>
+      | some t, some (.locked _ o _) =>
         if img.decl.ctxOf t.entry = some c ∧ ∃ x, t.addr o ≤ x ∧ x < t.addr o + 8 ∧ tr.ByteFromOutside img i x
         then some (placed img tr tr' n i (t.addr o), [], read64 s.mem (t.addr o), []) else none
       | _, _ => none

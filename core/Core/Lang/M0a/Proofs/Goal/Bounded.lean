@@ -104,7 +104,7 @@ theorem atom_bounded {ρ : Nat → Reg} (hρ : ∀ r, ρ r < 2 ^ 64) {a : Atom} 
     | fence | flushTiming => exact trivial
     | loadO => exact ⟨hρ _, hρ _, hρ _, h0, h1, nofun⟩
     | storeO => exact ⟨hρ _, hρ _, hρ _, h0, ⟨h1, nofun⟩, nofun⟩
-    | swap => exact ⟨hρ _, hρ _, hρ _, hρ _, h0, h1, nofun⟩
+    | swap => exact ⟨hρ _, hρ _, hρ _, hρ _, h0, ⟨h1, nofun⟩, fun _ h => by cases h⟩
     | grant => exact ⟨hρ _, hρ _, nofun⟩
     | grantBy => exact ⟨hρ _, hρ _, fun _ e => by cases e; exact hρ _⟩
     | share | pick | wrap => exact ⟨hρ _, hρ _⟩

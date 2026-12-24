@@ -71,17 +71,32 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
             label := joinLabel (joinLabel (l.lab v) (width.label l.lab off)) (joinLabel (l.capLab k) l.ctlLab),
             part := width.bytes l.reg } (authMsg s c l auth) d))
         l.next
-  | swap (r : Reg) (k : Reg) (off : Reg) (v : Reg) (order : Order) (ty : Nat) (width : Width) :
-      Exec hw s c l d tl (.swap r k off v order ty width)
+  | rmw (op : RmwOp Reg) (r k off v : Reg) (order : Order) (ty : Nat) (width : Width) (n : Nat) :
+      op.eval (width.bytes l.reg) l.reg ((width.bytes l.reg).get (s.word (l.addr k off))) (l.reg v) = some n →
+      Exec hw s c l d tl (.rmw op r k off v order ty width)
         (some (.access c (l.cap k)
           { ctx := c, kind := .rmw, loc := l.addr k off, order := order,
-            value := (width.bytes l.reg).set (s.word (l.addr k off)) (l.reg v),
+            value := (width.bytes l.reg).set (s.word (l.addr k off)) n,
             rf := readsFrom s (l.addr k off) (width.bytes l.reg), width := width.words, ty := ty,
-            label := joinLabel (joinLabel (l.lab v) (width.label l.lab off)) (joinLabel (l.capLab k) l.ctlLab),
-            part := width.bytes l.reg } none d))
-        (l.set r ((width.bytes l.reg).get (s.word (l.addr k off)))
+            label := joinLabel (joinLabel (joinLabel (l.lab v) (op.label l.lab (s.wordLabel (l.cap k) (l.addr k off))))
+              (width.label l.lab off)) (joinLabel (l.capLab k) l.ctlLab),
+            part := width.bytes l.reg, exch := op.exch false } none d))
+        (l.found op r ((width.bytes l.reg).get (s.word (l.addr k off)))
           (joinLabel (joinLabel (s.wordLabel (l.cap k) (l.addr k off)) (width.label l.lab off)) (joinLabel (l.capLab
-          k) l.ctlLab))).next
+          k) l.ctlLab)) true).next
+  /-- An exchange that fails, on what it finds or, a weak one, by a choice of the hardware (`gaveUp`): one load. -/
+  | rmwFail (op : RmwOp Reg) (r k off v : Reg) (order : Order) (ty : Nat) (width : Width) (gaveUp : Bool) :
+      (if gaveUp then op.exch true = some (some true) else
+        op.eval (width.bytes l.reg) l.reg ((width.bytes l.reg).get (s.word (l.addr k off))) (l.reg v) = none) →
+      Exec hw s c l d tl (.rmw op r k off v order ty width)
+        (some (.access c (l.cap k)
+          { ctx := c, kind := .read, loc := l.addr k off, order := order.failed,
+            value := (width.bytes l.reg).keep (s.word (l.addr k off)),
+            rf := readsFrom s (l.addr k off) (width.bytes l.reg), width := width.words, ty := ty,
+            part := width.bytes l.reg, exch := op.exch gaveUp } none d))
+        (l.found op r ((width.bytes l.reg).get (s.word (l.addr k off)))
+          (joinLabel (joinLabel (s.wordLabel (l.cap k) (l.addr k off)) (width.label l.lab off)) (joinLabel (l.capLab
+          k) l.ctlLab)) false).next
   | fence (order : Order) : Exec hw s c l d tl (.fence order) (some (.fence c order)) l.next
   | send (qid : Reg) (payload : Reg) (label : Nat) (channel : Nat) (released : Bool) (auth : Option Reg) :
       Exec hw s c l d tl (.send qid payload label channel released auth)
@@ -334,7 +349,7 @@ def visibleTo (s : State) : Option Step → Bool
 def touchAddr (l : Ctl) : Instr → Nat
   | .load _ k off .. => l.addr k off
   | .store k off .. => l.addr k off
-  | .swap _ k off .. => l.addr k off
+  | .rmw _ _ k off .. => l.addr k off
   | _ => 0
 
 /-- What an instruction reaches besides its access: the bases of cells named by handle register (a nonce cell and a
@@ -346,7 +361,7 @@ def cellBases (s : State) (l : Ctl) : Instr → List Nat
   | .grant k dst _ | .share k dst => [(l.cap k).loc, (s.cells (l.cap k).loc).elim 0 Cell.size, l.reg dst]
   | .preempt c => [l.reg c, (s.held (l.reg c)).length]
   | .pick _ i => [l.reg i]
-  | .load _ k .. | .store k .. | .swap _ k .. => [(l.cap k).loc]
+  | .load _ k .. | .store k .. | .rmw _ _ k .. => [(l.cap k).loc]
   | .ctEq _ a b => [(l.cap a).loc, (l.cap b).loc]
   | .crypto key nonce _ _ => (l.cap key).loc :: nonce.toList.map fun n => (l.cap n).loc
   | .wrap key dest => [(l.cap key).loc, (l.cap dest).loc]

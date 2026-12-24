@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.AB.Runtime.Mca
 public import Core.Trusted.Proofs.AB.Run.Between
+public import Core.Trusted.Proofs.Memory.Found
 public import Core.Trusted.Proofs.AB.Run.Theorem.TheoremCache
 public import Mathlib.Tactic.IntervalCases
 
@@ -131,10 +132,19 @@ every register write masks to 64 bits. -/
 theorem exec_reg_lt {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List (Ctx × Nat)}
     {ins : Instr} {r : Option Step} {l' : Ctl} (hx : Exec hw s c l d tl ins r l')
     (h : ∀ q, l.reg q < 2 ^ 64) (hword : ∀ x, s.word x < 2 ^ 64) : ∀ q, l'.reg q < 2 ^ 64 := by
-  cases hx <;> intro q <;> have hq := h q <;>
+  cases hx with
+  | rmw | rmwFail =>
+    refine Ctl.found_of (P := fun l => ∀ q, l.reg q < 2 ^ 64) (fun l r v b h q => ?_) h
+    show (if q = r then v % 2 ^ 64 else l.reg q) < 2 ^ 64
+    split
+    · exact Nat.mod_lt _ (Nat.two_pow_pos 64)
+    · exact h q
+  | _ =>
+    intro q
+    have hq := h q
     (try simp only [Ctl.set, Ctl.setRel, Ctl.next, Ctl.branched, Ctl.withCap, Ctl.withCapLab,
       Ctl.cleared, Ctl.protectNext, upd]) <;> (try split) <;>
-    first | exact hq | exact hword _ | (apply Nat.mod_lt; positivity) | omega
+      first | exact hq | exact hword _ | (apply Nat.mod_lt; positivity) | omega
 
 /-- An instruction step from a state whose words and durable contents are below `2 ^ 64`, with
 registers below `2 ^ 64`, writes no word or durable word at or above `2 ^ 64`: the only word
@@ -154,18 +164,20 @@ theorem exec_state_lt {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : 
   | allocPFresh k st pages label purpose base content hz hkeep hpos halign hdisj hfreed hbnd hdur hcontent =>
     constructor <;> intro x <;> simp only [applyOpt, Step.apply] <;> split <;>
       first | exact hcontent x | exact hword x | exact hdurable x
-  | load => exact ⟨hword, hdurable⟩
+  | load | rmwFail => exact ⟨hword, hdurable⟩
   | store k off v order ty width auth =>
     refine ⟨fun x => ?_, fun x => hdurable x⟩
     show upd s.word _ _ x < 2 ^ 64
     rcases upd_cases s.word _ _ x with h | h <;> rw [h]
     · exact Bytes.set_lt (hfit _ _ _ _ _ List.mem_cons_self) (hword _) (hreg _)
     · exact hword x
-  | swap r k off v order ty width =>
+  | rmw op r k off v order ty width n hn =>
+    have hp := hfit _ _ _ _ _ List.mem_cons_self
     refine ⟨fun x => ?_, fun x => hdurable x⟩
     show upd s.word _ _ x < 2 ^ 64
     rcases upd_cases s.word _ _ x with h | h <;> rw [h]
-    · exact Bytes.set_lt (hfit _ _ _ _ _ List.mem_cons_self) (hword _) (hreg _)
+    · exact Bytes.set_lt hp (hword _) (RmwOp.eval_lt (Nat.le_trans (Nat.le_add_left _ _) hp)
+        (Nat.lt_of_le_of_lt (Bytes.get_le _ _) (hword _)) (hreg _) hn)
     · exact hword x
   | _ =>
     constructor <;> intro x <;> have hw1 := hword x <;> have hd1 := hdurable x <;>

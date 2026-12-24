@@ -41,7 +41,7 @@ def Ev.Allowed (hw : Hw) (outside : Ctx → Bool) : Ev → Prop
 def OutsideAct (x : Execution) (hw : Hw) (outside device : Ctx → Bool) (clearance dom0 : Ctx → Nat) (c : Ctx)
     (p : Nat × Ev) : Prop :=
   (∃ m, p.2 = .recv c m) ∨ (∃ h e, p.2 = .access h e none 0 ∧
-      (e.kind = .write ∨ e.kind = .read) ∧ e.order = .rlx ∧ e.label = 0 ∧ e.part = {} ∧ e.base = none ∧
+      (e.kind = .write ∨ e.kind = .read) ∧ e.order = .rlx ∧ e.label = 0 ∧ e.part = {} ∧ (e.base = none ∧ e.exch = none) ∧
       (e.kind = .read → ReadValue x e.loc e.rf e.value) ∧
       (e.kind = .write → hw.dmaCoherent = true) ∧ IsWord e.value ∧
         (hw.confined c = true → (x.Holds c h p.1 ∨ x.StaleBefore hw c h p.1) ∧
@@ -59,7 +59,7 @@ def OutsideAct (x : Execution) (hw : Hw) (outside device : Ctx → Bool) (cleara
             h.base ≤ e.loc → e.loc < h.base + size → ly (e.loc - h.base) = none ∨
               ly (e.loc - h.base) = some (e.ty, e.width)))) ∨
       (∃ h e, p.2 = .devWrite h e ∧ e.kind = .write ∧ hw.dmaCoherent = false ∧ e.order = .rlx ∧
-        e.label = 0 ∧ e.part = {} ∧ e.base = none ∧
+        e.label = 0 ∧ e.part = {} ∧ (e.base = none ∧ e.exch = none) ∧
         (hw.confined c = true → (x.Holds c h p.1 ∨ x.StaleBefore hw c h p.1) ∧ h.write = true ∧
         ((∀ r c' h' shp, r < p.1 → x.event r = some (.revoke c' h' shp) →
             ¬(h'.base = h.base ∧ h'.gen = h.gen)) ∨ x.StaleBefore hw c h p.1 ∨

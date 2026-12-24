@@ -105,8 +105,7 @@ theorem storesSame (R : Into x y c i) {p : Bytes} {l old old' v : Nat} {b b' u :
     are the same below it, and forwards the same stores. -/
 theorem Emits.sameData (R : Into x y c i) {dur dur' : Instr → Nat} {t u t' u' : TCtl} {ins : Instr} {e₁ e₂ : Ev}
     {b f : Bool} (hs : t.SameData u) (hi : ins.transient b f = true) (hp : ins.passable = false)
-    (hcl : ∀ cr, ins ≠ .clock cr) (hf₁ : ∀ c₀ c' dm, e₁ ≠ .spawnFail c₀ c' dm)
-    (hf₂ : ∀ c₀ c' dm, e₂ ≠ .spawnFail c₀ c' dm)
+    (hcl : ∀ cr, ins ≠ .clock cr) (hf₁ : e₁.refused = false) (hf₂ : e₂.refused = false)
     (h₁ : Emits x { hw with freeTold := false } dur c i t ins e₁ t')
     (h₂ : Emits y { hw with freeTold := false } dur' c i u ins e₂ u') {dr : Option (Nat × Nat)} {pre : List Ev}
     (hv₁ : e₁.RfVisible dr pre) (hv₂ : e₂.RfVisible dr pre) : t'.SameData u' ∧ e₁.stores = e₂.stores := by
@@ -122,13 +121,31 @@ theorem Emits.sameData (R : Into x y c i) {dur dur' : Instr → Nat} {t u t' u' 
       subst hr
       cases R.value hw hv hv'
       exact ⟨⟨rfl, rfl, rfl, rfl⟩, rfl⟩
-  | swap r k off v order ty width rf o lb b new hv hw hc hin hg =>
+  | rmw op r k off v order ty width rf o lb b new n hv hw hc hin hg ho =>
     cases h₂ with
-    | swap _ _ _ _ _ _ _ rf' o' lb' b' new' hv' hw' hc' hin' hg' =>
+    | rmw _ _ _ _ _ _ _ _ rf' o' lb' b' new' n' hv' hw' hc' hin' hg' ho' =>
       have hr : rf = rf' := (hv₁.1 (fun h => nomatch h)).trans (hv₂.1 (fun h => nomatch h)).symm
       subst hr
       cases R.value hw hv hv'
-      exact ⟨⟨rfl, rfl, rfl, rfl⟩, storesSame R (hv₁.2 rfl) (hv₂.2 rfl) hin hin'⟩
+      cases ho.symm.trans ho'
+      exact ⟨TCtl.SameData.found (by exact ⟨rfl, rfl, rfl, rfl⟩), storesSame R (hv₁.2 rfl) (hv₂.2 rfl) hin hin'⟩
+    | rmwFail _ _ _ _ _ _ _ _ rf' o' lb' g' hv' hw' hc' ho' =>
+      have hr : rf = rf' := (hv₁.1 (fun h => nomatch h)).trans (hv₂.1 (fun h => nomatch h)).symm
+      subst hr
+      cases R.value hw hv hv'
+      cases ho.symm.trans (RmwOp.fails hf₂ ho')
+  | rmwFail op r k off v order ty width rf o lb g hv hw hc ho =>
+    cases h₂ with
+    | rmw _ _ _ _ _ _ _ _ rf' o' lb' b' new' n' hv' hw' hc' hin' hg' ho' =>
+      have hr : rf = rf' := (hv₁.1 (fun h => nomatch h)).trans (hv₂.1 (fun h => nomatch h)).symm
+      subst hr
+      cases R.value hw hv hv'
+      cases ho'.symm.trans (RmwOp.fails hf₁ ho)
+    | rmwFail _ _ _ _ _ _ _ _ rf' o' lb' g' hv' hw' hc' ho' =>
+      have hr : rf = rf' := (hv₁.1 (fun h => nomatch h)).trans (hv₂.1 (fun h => nomatch h)).symm
+      subst hr
+      cases R.value hw hv hv'
+      exact ⟨TCtl.SameData.found (by exact ⟨rfl, rfl, rfl, rfl⟩), rfl⟩
   | store k off v order ty width auth ai b old ha hin =>
     cases h₂ with
     | store _ _ _ _ _ _ _ ai' b' old' ha' hin' =>
@@ -144,13 +161,13 @@ theorem Emits.sameData (R : Into x y c i) {dur dur' : Instr → Nat} {t u t' u' 
       cases (ho (Or.inl rfl)).trans (ho' (Or.inl rfl)).symm
       exact ⟨⟨rfl, rfl, rfl, rfl⟩, rfl⟩
   | clock r v hv => exact (hcl _ rfl).elim
-  | spawnFail => exact (hf₁ _ _ _ rfl).elim
+  | spawnFail => cases hf₁
   | _ =>
     cases h₂ <;> first
       | exact ⟨⟨rfl, rfl, rfl, rfl⟩, rfl⟩
       | (cases hi; done)
       | (cases hp; done)
-      | exact (hf₂ _ _ _ rfl).elim
+      | (cases hf₂; done)
 
 theorem TCtl.SameData.granted {t u : TCtl} (h : t.SameData u) (k st base : Nat) :
     TCtl.SameData

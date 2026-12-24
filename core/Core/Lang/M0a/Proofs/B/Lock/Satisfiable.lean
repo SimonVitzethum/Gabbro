@@ -16,7 +16,7 @@ open Gabbro.Core.Ref Gabbro.Core.Axiomatic Gabbro.Core.AB
 /-- Context 0 takes lock 1, makes the place of the lock and reads it. -/
 def takesAndReads : Ref.Run :=
   [.lockWait 0 1, .lockAcquire 0 1 0, .alloc 0 0 1 0 .data 1 0 (fun _ => some (0, 1)) false 0,
-    .access 0 ⟨0, 0, true⟩ ⟨0, .read, 0, .na, 0, none, 1, 0, 0, {}, none⟩ none 0]
+    .access 0 ⟨0, 0, true⟩ ⟨0, .read, 0, .na, 0, none, 1, 0, 0, {}, none, none⟩ none 0]
 
 theorem takesAndReads_mildly : Mildly trivialDecl.outside [] [] (State.empty (fun _ => 0) none) takesAndReads := by
   refine ⟨⟨fun _ _ h => (by cases h), fun _ _ h => (by cases h), fun _ _ h => (by cases h), fun _ _ _ _ h =>
@@ -27,7 +27,7 @@ theorem takesAndReads_mildly : Mildly trivialDecl.outside [] [] (State.empty (fu
       rfl, fun _ _ => rfl, .inl ⟨rfl, rfl⟩, rfl, fun _ _ => ⟨0, rfl⟩⟩, (allSteps_cons ..).mpr ⟨⟨⟨?_, _, rfl, rfl, rfl⟩,
       ⟨_, rfl, Nat.le_refl 0, Nat.one_pos⟩, nofun, rfl, rfl, rfl, rfl,
         ⟨rfl, nofun, fun _ _ => (if_pos rfl).symm, nofun⟩,
-      ⟨rfl, fun _ => nofun⟩, .inl ⟨rfl, fun y h => ?_⟩⟩, fun k _ h => by cases k <;> cases h⟩⟩⟩⟩⟩
+      ⟨rfl, fun _ => nofun, rfl⟩, .inl ⟨rfl, fun y h => ?_⟩⟩, fun k _ h => by cases k <;> cases h⟩⟩⟩⟩⟩
   · cases h
   · cases h
   · cases h

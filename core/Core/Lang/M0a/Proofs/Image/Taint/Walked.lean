@@ -128,7 +128,7 @@ theorem Traced.writeLabel (i : Nat) : tr.writeLabel img i = 0 := by
       | store x g =>
         have hb := hw.blank hc nofun nofun
         exact or_zero (or_zero (hb.reg _) (hb.reg _)) (pc_blank hb.pcs)
-      | xchg | cmpxchg => cases hs
+      | locked => cases hs
       | _ => rfl
     have no : (∀ k r, e ≠ .exec k r) → tr.writeLabel img i = 0 := fun h => by
       rw [S.STrace.writeLabel, hq]

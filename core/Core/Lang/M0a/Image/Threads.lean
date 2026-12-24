@@ -64,13 +64,13 @@ def joinI (y : Yard) (c : Nat) : SCode :=
 /-- *lock l r* at address `a`. The mark stands behind the look that found the node before at zero. -/
 def lockI (y : Yard) (l r a : Nat) : SCode :=
   plain [.load .rsi (slotMem (y.node l)), .movRI .rax 1, .store ⟨.rsi, 0⟩ .rax, .movRI .rdi (8 * y.tail l),
-    .xchg ⟨.rdi, 0⟩ .rsi, .store (slotMem (y.before l)) .rsi, .movRI .rax 0, .cmpxchg ⟨.rsi, 0⟩ .r8,
+    .locked .xchg ⟨.rdi, 0⟩ .rsi, .store (slotMem (y.before l)) .rsi, .movRI .rax 0, .locked .cmpxchg ⟨.rsi, 0⟩ .r8,
     .jcc .ne (a + 6)] ++ [(.movRI .rax 0, some (.acquire l r))]
 
 /-- *unlock l*. -/
 def unlockI (y : Yard) (l : Nat) : SCode :=
   plain [.load .rcx (slotMem (y.node l)), .load .rdx (slotMem (y.before l)), .store (slotMem (y.node l)) .rdx,
-    .movRI .rax 0] ++ [(.xchg ⟨.rcx, 0⟩ .rax, some (.release l))]
+    .movRI .rax 0] ++ [(.locked .xchg ⟨.rcx, 0⟩ .rax, some (.release l))]
 
 /-- *stop* of a thread another one may wait for: a fence, then the call. -/
 def endI (m : Option S.SOp) (a : Nat) : SCode := (.mfence, none) :: stopI m (a + 1)

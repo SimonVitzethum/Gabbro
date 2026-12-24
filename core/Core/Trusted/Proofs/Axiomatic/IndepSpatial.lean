@@ -27,7 +27,7 @@ def hSread : Handle := ⟨0, 0, false⟩
 
 /-- The write through the protected handle, at word `0` with a slot of width one: the access is typed, but a
     write needs the write right its handle no longer has. -/
-def eOut : Event := ⟨0, .write, 0, .na, 0, none, 1, 0, 0, {}, none⟩
+def eOut : Event := ⟨0, .write, 0, .na, 0, none, 1, 0, 0, {}, none, none⟩
 
 /-- The event list for spatial independence: allocation, protection, write through the protected handle. -/
 def evsS : List Ev := [.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0, .protect 0 hS 0, .access hSread eOut none 0]
@@ -399,7 +399,7 @@ theorem xSpatial_rest :
 theorem xSpatial_viol : ¬ Spatial xSpatial := by
   intro h
   obtain ⟨hw, _⟩ := h.1.1 2 hSread eOut none 0 rfl
-  have hcontra := hw rfl
+  have hcontra := hw (Or.inl rfl)
   cases hcontra
 
 /-- Spatial safety is independent: the spatial run satisfies every other guarantee. -/

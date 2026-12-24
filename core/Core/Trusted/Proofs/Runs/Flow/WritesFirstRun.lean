@@ -193,6 +193,7 @@ theorem Emits.goes_on {dur : Instr → Nat} {n : Nat} {t t' : TCtl} {i : Instr} 
     (h : Emits x hw dur c n t i e t') : (t'.pc ∈ i.succs t.pc ∨ t'.pc = t.pc + 1) ∨ t'.pc = t.pc := by
   cases h <;> first
     | exact Or.inl (Or.inr rfl)
+    | exact Or.inl (Or.inr (congrArg (· + 1) TCtl.found_pc))
     | exact Or.inr rfl
 
 /-- No crash among these events. -/

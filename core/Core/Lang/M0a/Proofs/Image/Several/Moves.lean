@@ -33,9 +33,7 @@ theorem exec_clean {start : Nat} {mem mem' : Bytes} {c : Prop} (h : Exec hw star
   cases h with
   | store => exact h2.elim
   | mfence h3 => exact h3
-  | xchg o r => exact absurd rfl (hl.1 o r).1
-  | cmpxchgEq o r => exact absurd rfl (hl.1 o r).2
-  | cmpxchgNe o r => exact absurd rfl (hl.1 o r).2
+  | locked l o r => exact absurd rfl (hl.1 l o r)
   | _ => exact h1 h2
 
 /-- Bytes a thread owns lie in no word of a queue. -/
@@ -63,18 +61,33 @@ theorem went_step (hs' : Sees tr img n B s k t σ) (ht : s.threads k = some t) (
   have hstand : ∀ l, Stands tr img n (B.ring l) k (st l) := hs'.stand
   cases a3.symm.trans h1
   obtain ⟨b1, t₂, m₂, b2, b3, b4⟩ := exec_alone (P := own) a4 h2 fun a h => h3 a h
-  refine ⟨_, .run trivial nofun (fun o r => ⟨fun h => ?_, fun h => ?_⟩)
+  refine ⟨_, .run trivial nofun (fun l o r h => ?_)
     (plain_local hn ht a3 h2 (fun a h b c1 c2 => (hown b).mp (h3 a h b c1 c2)) fun h => (h4 _ h).1 rfl)
     (quiet_exec hn ht h4), fun t' ht' _ => ?_⟩
   · cases a3.symm.trans h
-    exact (h2.1 o r).1 rfl
-  · cases a3.symm.trans h
-    exact (h2.1 o r).2 rfl
+    exact h2.1 l o r rfl
   · cases a5.symm.trans ht'
     have h6 := h5 _ _ _ (by rw [hval]; exact b2)
     rw [b3, b4, ← b1] at h6
     refine ⟨_, ?_, h6⟩
     exact ⟨rfl, hown, rfl, fun l => (hstand l).mono, exec_clean a4 h2 hclean, hs'.alone⟩
+
+/-- The thread after a look that found zero: nothing but its place and its flags has changed. -/
+theorem look_free {fr : Flags} (h : t.reg .rax = 0) :
+    t.locked .cmpxchg d 0 fr = { t.next with flags := cmpFlags 0 0 } := by
+  have h1 : (t.set .rax 0).reg = t.reg := funext fun q => by
+    show (if q = .rax then word 0 else t.reg q) = t.reg q
+    split
+    · next h2 => subst h2; exact (Nat.zero_mod _).trans h.symm
+    · rfl
+  show ({ t with reg := (t.set .rax 0).reg, rip := t.rip + 1, flags := cmpFlags (t.reg .rax) 0 } : Thread) = _
+  rw [h1, h]
+  rfl
+
+theorem look_found {fr : Flags} (h : t.reg .rax = 0) :
+    t.locked .cmpxchg d v fr = { (t.set .rax v).next with flags := cmpFlags 0 v } := by
+  show ({ (t.set .rax v).next with flags := cmpFlags (t.reg .rax) v } : Thread) = _
+  rw [h]
 
 /-- A thread behind a node that holds zero stands behind the front. -/
 theorem look_front (hw' : World tr img W n B s) (ho : Ordered tr img W n B x)
@@ -106,7 +119,7 @@ theorem look_front (hw' : World tr img W n B s) (ho : Ordered tr img W n B x)
 
 theorem went_look (hw' : World tr img W n B s) (ho : Ordered tr img W n B fun _ => none)
     (hs' : Sees tr img n B s k t σ) (ht : s.threads k = some t) (hn : tr[n]? = some (s, .exec k rip))
-    (hs : SStep img.code os hw s (.exec k rip) s') (h1 : img.code σ.t.rip = some (.cmpxchg o d))
+    (hs : SStep img.code os hw s (.exec k rip) s') (h1 : img.code σ.t.rip = some (.locked .cmpxchg o d))
     (h2 : σ.t.addr o = 8 * p) (h3 : σ.t.reg .rax = 0) (h4 : σ.t.reg d = 0) (h5 : σ.stand l = .waits m p)
     (h6 : Quiet (img.ann σ.t.rip))
     (h7 : P k ⟨{ σ.t.next with flags := cmpFlags 0 0 }, σ.own, σ.val, Function.update σ.stand l (.turn m p), True,
@@ -133,9 +146,8 @@ theorem went_look (hw' : World tr img W n B s) (ho : Ordered tr img W n B fun _ 
     refine mask_congr fun b hb' => ?_
     generalize s'.mem = mm at a4
     cases a4 with
-    | cmpxchgNe => rfl
-    | cmpxchgEq =>
-      show _ = write64 s.mem (t.addr o) (t.reg d) b
+    | locked =>
+      show _ = write64 s.mem (t.addr o) _ b
       rw [show t.addr o = 8 * p from h2]
       exact (if_neg (own_apart ho hsh (.inr hb.node) ((hown b).mp hb'))).symm
   refine ⟨_, .look rfl a3 ht h2 h3 h4 hsh hb (quiet_exec hn ht h6), fun t' ht' _ => ?_⟩
@@ -143,34 +155,31 @@ theorem went_look (hw' : World tr img W n B s) (ho : Ordered tr img W n B fun _ 
   have hrax : t.reg .rax = 0 := h3
   have hread : read64 s.mem (t.addr o) = wordOf s.mem p := by rw [show t.addr o = 8 * p from h2]; rfl
   generalize s'.mem = mm at a4
-  cases a4 with
-  | cmpxchgEq _ _ _ e1 =>
-    rw [hrax, hread] at e1
-    have e2 : wordOf s.mem p = 0 := (Nat.mod_eq_of_lt (wordOf_lt s.mem p)).symm.trans (e1.trans (Nat.zero_mod _))
-    obtain ⟨rfl, f1, f2⟩ := look_front hw' ho (l := l) ⟨hsh, hheld, l₁, l₂, c1, c2⟩ e2
+  cases a4 with | locked =>
+  by_cases e2 : wordOf s.mem p = 0
+  · obtain ⟨rfl, f1, f2⟩ := look_front hw' ho (l := l) ⟨hsh, hheld, l₁, l₂, c1, c2⟩ e2
     refine ⟨_, ?_, h7⟩
-    refine ⟨?_, hown, by exact hview (by exact d1), fun l' => ?_, fun _ => d1, hs'.alone⟩
-    · rw [hrax, hread, e2]
+    refine ⟨?_, hown, by exact hview (Thread.locked_buf.trans d1), fun l' => ?_, fun _ => Thread.locked_buf.trans d1,
+      hs'.alone⟩
+    · rw [hread, e2, look_free hrax]
       rfl
     · show Stands tr img (n + 1) (B.ring l') k (Function.update st l _ l')
       by_cases hll : l' = l
       · subst hll
         rw [Function.update_self]
-        refine ⟨hsh, f1, f2, rfl, n, Nat.lt_succ_self n, step_locks hn (.inr a3) ht h2, fun e he => ?_⟩
+        refine ⟨hsh, f1, f2, rfl, n, Nat.lt_succ_self n, step_locks hn a3 ht h2, fun e he => ?_⟩
         exact ((ho.ring l' hsh).left e he).1
       · rw [Function.update_of_ne hll]
         exact (hstand l').mono
-  | cmpxchgNe _ _ _ e1 =>
-    rw [hrax, hread] at e1
-    have e2 : wordOf s.mem p ≠ 0 := fun e2 => e1 (by rw [e2])
-    refine ⟨_, ?_, h8 _ e2 (wordOf_lt _ _)⟩
-    refine ⟨?_, hown, by exact hview (by exact d1), fun l' => (hstand l').mono, fun _ => d1, hs'.alone⟩
-    rw [hrax, hread]
+  · refine ⟨_, ?_, h8 _ e2 (wordOf_lt _ _)⟩
+    refine ⟨?_, hown, by exact hview (Thread.locked_buf.trans d1), fun l' => (hstand l').mono,
+      fun _ => Thread.locked_buf.trans d1, hs'.alone⟩
+    rw [hread, look_found hrax]
     rfl
 
 theorem went_enter (hw' : World tr img W n B s) (ho : Ordered tr img W n B fun _ => none)
     (hs' : Sees tr img n B s k t σ) (ht : s.threads k = some t) (hn : tr[n]? = some (s, .exec k rip))
-    (hs : SStep img.code os hw s (.exec k rip) s') (h1 : img.code σ.t.rip = some (.xchg o d))
+    (hs : SStep img.code os hw s (.exec k rip) s') (h1 : img.code σ.t.rip = some (.locked .xchg o d))
     (h2 : σ.t.addr o = 8 * W.tail l) (h3 : σ.t.reg d = 8 * m) (h4 : 8 * m < 2 ^ 64) (h5 : σ.stand l = .out)
     (h6 : W.node l m) (h7 : ∀ b, InWord m b → σ.own b) (h8 : wordOf σ.val m ≠ 0) (h9 : Quiet (img.ann σ.t.rip))
     (h10 : ∀ p, W.node l p → 8 * p < 2 ^ 64 →
@@ -205,14 +214,14 @@ theorem went_enter (hw' : World tr img W n B s) (ho : Ordered tr img W n B fun _
   have hlt : 8 * p < 2 ^ 64 := hread ▸ read64_lt _ _
   generalize hm : s'.mem = mm at a4
   cases a4 with
-  | xchg =>
+  | locked =>
     refine ⟨_, ?_, h10 p hpn hlt⟩
-    refine ⟨?_, fun b => ?_, ?_, stands_update hstand ?_, fun _ => d1, hs'.alone⟩
+    refine ⟨?_, fun b => ?_, ?_, stands_update hstand ?_, fun _ => Thread.locked_buf.trans d1, hs'.alone⟩
     · rw [hread]
       rfl
     · exact (and_congr_right fun _ => hown b).trans handed_none.symm
     · show mask _ val = _
-      rw [view_empty (t := (t.set d _).next) d1, d2, hval, view_empty d1,
+      rw [view_empty (t := t.locked .xchg d _ _) (Thread.locked_buf.trans d1), d2, hval, view_empty d1,
         mask_mask fun _ h => h.2]
       exact mask_congr fun b hb => (write_out (own_apart ho hsh (.inl rfl) ((hown b).mp hb.2))).symm
     · refine ⟨hsh, fun hh => ?_, (B.ring l).line, [], rfl, hp⟩
@@ -227,7 +236,7 @@ theorem went_enter (hw' : World tr img W n B s) (ho : Ordered tr img W n B fun _
 
 theorem went_leave (ho : Ordered tr img W n B fun _ => none)
     (hs' : Sees tr img n B s k t σ) (ht : s.threads k = some t) (hn : tr[n]? = some (s, .exec k rip))
-    (hs : SStep img.code os hw s (.exec k rip) s') (h1 : img.code σ.t.rip = some (.xchg o d))
+    (hs : SStep img.code os hw s (.exec k rip) s') (h1 : img.code σ.t.rip = some (.locked .xchg o d))
     (h2 : σ.t.addr o = 8 * m) (h3 : σ.t.reg d = 0) (h4 : img.ann σ.t.rip = some (.release l))
     (h5 : σ.stand l = .holds m p) (h0 : ∀ b, W.keeps l b → σ.own b)
     (h6 : ∀ v val, v < 2 ^ 64 → (∀ b, InWord p b → ¬ σ.own b) → (∀ b, σ.own b → ¬ W.keeps l b → val b = σ.val b) →
@@ -254,14 +263,15 @@ theorem went_leave (ho : Ordered tr img W n B fun _ => none)
   cases a5.symm.trans ht'
   generalize hm : s'.mem = mm at a4
   cases a4 with
-  | xchg =>
+  | locked =>
     refine ⟨_, ?_, h6 (read64 s.mem (t.addr o)) s'.mem (read64_lt _ _) (fun b c1 c2 => ?_) fun b c1 c2 => ?_⟩
-    refine ⟨rfl, fun b => ?_, ?_, stands_update hstand ⟨rfl, fun e he => ?_⟩, fun _ => d1, hs'.alone⟩
+    refine ⟨rfl, fun b => ?_, ?_, stands_update hstand ⟨rfl, fun e he => ?_⟩, fun _ => Thread.locked_buf.trans d1,
+      hs'.alone⟩
     · subst hp
       exact (or_congr_right (and_congr_right fun _ => hown b)).trans
         ((or_congr_right handed_none.symm).trans handed_some.symm)
     · show mask _ _ = mask _ (Thread.view _ _)
-      rw [view_empty (t := (t.set d _).next) d1]
+      rw [view_empty (t := t.locked .xchg d _ _) (Thread.locked_buf.trans d1)]
     · obtain ⟨r', c1⟩ := hf
       have c2 := (ho.ring l hsh).one
       rw [c1] at c2 he
@@ -297,13 +307,11 @@ theorem went_take (ho : Ordered tr img W n B fun _ => none)
   have hthr : tr.thread n = some k := by rw [STrace.thread, hn]; rfl
   have hr : ∀ a, reach (norm t) i = some a → False := fun a h => by cases h3.symm.trans h
   obtain ⟨b1, t₂, m₂, b2, b3, b4⟩ := exec_alone (P := own) a4 h2 fun a h => (hr a h).elim
-  refine ⟨_, .take trivial nofun (fun o r => ⟨fun h => ?_, fun h => ?_⟩)
+  refine ⟨_, .take trivial nofun (fun l o r h => ?_)
     (plain_local hn ht a3 h2 (fun a h => (hr a h).elim) fun h => by cases h4.symm.trans h) hthr hop hf hh hsh hseen
     fun l' m' c1 c2 => ?_, fun t' ht' _ => ?_⟩
   · cases a3.symm.trans h
-    exact (h2.1 o r).1 rfl
-  · cases a3.symm.trans h
-    exact (h2.1 o r).2 rfl
+    exact h2.1 l o r rfl
   · have c3 := hstand l'
     cases c4 : st l' with
     | holds m'' p' => exact h6 l' m'' p' c4
@@ -358,7 +366,7 @@ theorem went_share {Q : Nat → Prop} {f : Nat → Nat} (hs' : Sees tr img n B s
       dsimp only
       rw [(hfresh l hq).2]
   have hthr : tr.thread n = some k := by rw [STrace.thread, hn]; rfl
-  have hl : Local .mfence := ⟨fun _ _ => ⟨nofun, nofun⟩, nofun, nofun⟩
+  have hl : Local .mfence := ⟨nofun, nofun, nofun⟩
   generalize hm : s'.mem = m' at a4
   cases a4 with
   | mfence d1 =>
@@ -366,11 +374,10 @@ theorem went_share {Q : Nat → Prop} {f : Nat → Nat} (hs' : Sees tr img n B s
       intro w h
       refine read64_congr fun b e1 e2 => ?_
       rw [hm, hval, mask_in (P := own) (h b ⟨e1, e2⟩), view_empty d1]
-    refine ⟨_, .share Q trivial nofun (fun o r => ⟨fun h => ?_, fun h => ?_⟩)
+    refine ⟨_, .share Q trivial nofun (fun l o r h => ?_)
       (plain_local hn ht a3 hl nofun fun h => (h2 _ h).1 rfl) (quiet_exec hn ht h2) hthr
       ((bufOf_some a5).trans d1) (hs'.alone h3) (fun l hq => ⟨(hfresh l hq).1, (hfresh l hq).2 ▸ (h4 l hq).2.1⟩)
       (fun b hb => (hown b).mp (h6 b ((hbytes b).mp hb))) fun l hq => ?_, fun t' ht' _ => ?_⟩
-    · cases a3.symm.trans h
     · cases a3.symm.trans h
     · obtain ⟨⟨_, c2, _, _⟩, c5⟩ := hfresh l hq
       obtain ⟨_, _, h7, h8⟩ := h4 l hq

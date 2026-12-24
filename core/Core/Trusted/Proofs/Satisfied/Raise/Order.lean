@@ -17,10 +17,12 @@ open Gabbro.Core.Ref
 /-- The four accesses of the run: the request `e₀` of the driver, its taking `e₁`, the raise `e₂` of the timer and the
     look `e₃` of the driver, which reads the raise. -/
 structure TickEvents (e₀ e₁ e₂ e₃ : Event) : Prop where
-  asks : e₀.ctx = 0 ∧ e₀.kind = .write ∧ e₀.loc = 0 ∧ e₀.order = .beforeDevice ∧ e₀.part = {}
+  asks : e₀.ctx = 0 ∧ (e₀.kind = .write ∧ e₀.exch = none) ∧ e₀.loc = 0 ∧ e₀.order = .beforeDevice ∧ e₀.part = {}
   takes : e₁.ctx = 1 ∧ e₁.kind = .rmw ∧ e₁.loc = 0 ∧ e₁.order = .afterDevice ∧ e₁.part = {}
-  raises : e₂.ctx = 1 ∧ e₂.kind = .write ∧ e₂.loc = 512 ∧ e₂.order = .beforeDevice ∧ e₂.part = {} ∧ e₂.value = 1
-  looks : e₃.ctx = 0 ∧ e₃.kind = .read ∧ e₃.loc = 512 ∧ e₃.order = .afterDevice ∧ e₃.part = {} ∧ e₃.rf = some 2
+  raises : e₂.ctx = 1 ∧ (e₂.kind = .write ∧ e₂.exch = none) ∧ e₂.loc = 512 ∧ e₂.order = .beforeDevice ∧ e₂.part = {} ∧
+    e₂.value = 1
+  looks : e₃.ctx = 0 ∧ (e₃.kind = .read ∧ e₃.exch = none) ∧ e₃.loc = 512 ∧ e₃.order = .afterDevice ∧ e₃.part = {} ∧
+    e₃.rf = some 2
 
 /-- The steps of the whole run. -/
 @[expose] def tickRun (s₀ s₁ s₂ s₃ n : Nat) (e₀ e₁ e₂ e₃ : Event) : List Step :=
@@ -29,10 +31,11 @@ structure TickEvents (e₀ e₁ e₂ e₃ : Event) : Prop where
 
 /-- The last write to the line is the raise. -/
 theorem line_read {s : State} {e₀ e₁ e₂ : Event} (he : s.events = [e₀, e₁, e₂]) (hw : s.word 512 = 1)
-    (h : e₂.ctx = 1 ∧ e₂.kind = .write ∧ e₂.loc = 512 ∧ e₂.order = .beforeDevice ∧ e₂.part = {} ∧ e₂.value = 1) :
+    (h : e₂.ctx = 1 ∧ (e₂.kind = .write ∧ e₂.exch = none) ∧ e₂.loc = 512 ∧ e₂.order = .beforeDevice ∧ e₂.part = {} ∧
+      e₂.value = 1) :
     readsFrom s 512 {} = some 2 := by
-  obtain ⟨c, k, l, o, v, rf, w, t, lb, p, b⟩ := e₂
-  obtain ⟨-, rfl, rfl, -, rfl, rfl⟩ := h
+  obtain ⟨c, k, l, o, v, rf, w, t, lb, p, b, x⟩ := e₂
+  obtain ⟨-, ⟨rfl, -⟩, rfl, -, rfl, rfl⟩ := h
   rw [readsFrom, he, hw]
   rfl
 
@@ -40,10 +43,12 @@ theorem line_read {s : State} {e₀ e₁ e₂ : Event} (he : s.events = [e₀, e
 theorem driver_looks {code : Code} {decl : Decl} (D : Ticks code decl) (h : Hw) (blind : Bool) (lvl rev : Nat → Nat)
     {u : CSys} {e₀ e₁ e₂ : Event} (hr : Runs u) (hd : u.ref.dom 0 = 0) (he : u.ref.events = [e₀, e₁, e₂])
     (hw : u.ref.word 512 = 1) (hc : (u.ctl 0).pc = 14 ∧ (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).cap 1 = linePage)
-    (h2 : e₂.ctx = 1 ∧ e₂.kind = .write ∧ e₂.loc = 512 ∧ e₂.order = .beforeDevice ∧ e₂.part = {} ∧ e₂.value = 1) :
+    (h2 : e₂.ctx = 1 ∧ (e₂.kind = .write ∧ e₂.exch = none) ∧ e₂.loc = 512 ∧ e₂.order = .beforeDevice ∧ e₂.part = {} ∧
+      e₂.value = 1) :
     ∃ es v e, ReachesBy (CStep code decl (goodHw h blind lvl rev)) u es v ∧
       emitted CEv.emit es = (.access 0 linePage e none 1 :: beat 0 0) ++ [] ∧
-      e.ctx = 0 ∧ e.kind = .read ∧ e.loc = 512 ∧ e.order = .afterDevice ∧ e.part = {} ∧ e.rf = some 2 := by
+      e.ctx = 0 ∧ (e.kind = .read ∧ e.exch = none) ∧ e.loc = 512 ∧ e.order = .afterDevice ∧ e.part = {} ∧
+      e.rf = some 2 := by
   obtain ⟨⟨h0, h1⟩, -, -⟩ := hr
   obtain ⟨s, ctl, ua, tl⟩ := u
   have hs : s = { s with dom := upd s.dom 0 0 } := by rw [upd_at_same hd]
@@ -58,7 +63,7 @@ theorem driver_looks {code : Code} {decl : Decl} (D : Ticks code decl) (h : Hw) 
   rw [hs, hc]
   exact ⟨_, _, _, .cons _ (.act (c := 0)
     (fun hf => Bool.false_ne_true (h1.symm.trans (hf 0 h0 D.program.1))) D.program.1 h0 h1 (D.starts 14 (by omega))
-      (.load 4 1 3 .afterDevice 0 1)) (.refl _), emitted_step rfl rfl, rfl, rfl, rfl, rfl, rfl, hf⟩
+      (.load 4 1 3 .afterDevice 0 1)) (.refl _), emitted_step rfl rfl, rfl, ⟨rfl, rfl⟩, rfl, rfl, rfl, hf⟩
 
 /-- **The driver and its timer, whole.** -/
 theorem tick_run {code : Code} {decl : Decl} (D : Ticks code decl) (h : Hw) (blind : Bool) (lvl rev : Nat → Nat)
@@ -94,9 +99,9 @@ theorem tick_ordered {s₀ s₁ s₂ s₃ n : Nat} {e₀ e₁ e₂ e₃ : Event}
     have := List.all_eq_true.mp hall s hm
     rw [hs'] at this
     cases this
-  · rw [E.raises.2.1]
+  · rw [E.raises.2.1.1]
     rfl
-  · rw [E.looks.2.1]
+  · rw [E.looks.2.1.1]
     nofun
   · exact E.looks.2.2.2.2.2
   · exact E.raises.2.2.1.trans E.looks.2.2.1.symm

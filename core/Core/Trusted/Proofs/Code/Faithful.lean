@@ -110,11 +110,12 @@ theorem readsFrom_max {s : State} {l i : Nat} {p : Bytes} (h : readsFrom s l p =
       exact lastWriteAt_max hl
     · cases h
 
-/-- A load or swap event built from `readsFrom` is faithful. -/
+/-- The event of a load or a read-modify-write built from `readsFrom` is faithful. -/
 theorem faithfulAt_read {s : State} {c : Ctx} {cap : Cap} {kind : AccessKind} {l : Loc} {order : Order}
-    {v width ty lb : Nat} {a : Option Msg} {d : Nat} {p : Bytes} (hv : kind = .read → v = p.keep (s.word l))
+    {v width ty lb : Nat} {a : Option Msg} {d : Nat} {p : Bytes} {x : Option (Option Bool)}
+    (hv : kind = .read → v = p.keep (s.word l))
     (hw : kind.writes = true → p.set v (p.get (s.word l)) = s.word l) :
-    faithfulAt s (.access c cap ⟨c, kind, l, order, v, readsFrom s l p, width, ty, lb, p, none⟩ a d) := by
+    faithfulAt s (.access c cap ⟨c, kind, l, order, v, readsFrom s l p, width, ty, lb, p, none, x⟩ a d) := by
   refine ⟨rfl, ?_, ?_, hw⟩
   · intro i hi
     obtain ⟨w, hw, hwr, hloc, hm, hval⟩ := readsFrom_spec hi
@@ -126,7 +127,7 @@ theorem faithfulAt_read {s : State} {c : Ctx} {cap : Cap} {kind : AccessKind} {l
 /-- A store event names no write and is a write, so it is faithful. -/
 theorem faithfulAt_write {s : State} {c : Ctx} {cap : Cap} {l : Loc} {order : Order} {v width ty lb : Nat}
     {a : Option Msg} {d : Nat} {p : Bytes} (hw : p.set v (p.get (s.word l)) = s.word l) :
-    faithfulAt s (.access c cap ⟨c, .write, l, order, v, none, width, ty, lb, p, none⟩ a d) := by
+    faithfulAt s (.access c cap ⟨c, .write, l, order, v, none, width, ty, lb, p, none, none⟩ a d) := by
   refine ⟨rfl, fun i hi => ?_, fun _ hk => ?_, fun _ => hw⟩
   · cases hi
   · cases hk
@@ -136,7 +137,8 @@ theorem exec_faithful {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : 
     (h : Exec hw s c l d tl i (some r) l') : faithfulAt s r := by
   cases h with
   | load => exact faithfulAt_read (fun _ => rfl) fun hk => by cases hk
-  | swap => exact faithfulAt_read (fun hk => by cases hk) fun _ => Bytes.set_set_get _ _ _
+  | rmw => exact faithfulAt_read (fun hk => by cases hk) fun _ => Bytes.set_set_get _ _ _
+  | rmwFail => exact faithfulAt_read (fun _ => rfl) fun hk => by cases hk
   | store => exact faithfulAt_write (Bytes.set_set_get _ _ _)
   | _ => exact True.intro
 

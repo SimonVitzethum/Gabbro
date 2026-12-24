@@ -73,13 +73,13 @@ theorem move_step {code : Nat → Option SInstr} {s : SState} {t t' : Thread} {r
   obtain ⟨d, n, hn, rfl, rfl⟩ | ⟨d, r, rfl, rfl⟩ | ⟨k, rfl, rfl⟩ := hi
   · refine ⟨SStep.exec h1 h2 h3 hc (decide_eq_true hn) (.movRI d n) (fun _ h => nomatch h) (fun h => nomatch h) ?_
       hstop, ⟨rfl, h2, h3, h4, rfl, h6⟩⟩
-    rintro o r (h | h) <;> cases h
+    rintro _ _ _ h; cases h
   · refine ⟨SStep.exec h1 h2 h3 hc rfl (.movRR d r) (fun _ h => nomatch h) (fun h => nomatch h) ?_ hstop,
       ⟨rfl, h2, h3, h4, rfl, h6⟩⟩
-    rintro o r (h | h) <;> cases h
+    rintro _ _ _ h; cases h
   · refine ⟨SStep.exec h1 h2 h3 hc rfl (.jmp k) (fun _ h => nomatch h) (fun h => nomatch h) ?_ hstop,
       ⟨rfl, h2, h3, h4, rfl, h6⟩⟩
-    rintro o r (h | h) <;> cases h
+    rintro _ _ _ h; cases h
 
 /-- The generic contract gives the range `[a, a + len)` to a call that asks for `len` bytes. -/
 theorem maps_given {args : List Nat} {a len : Nat} (hl : args.getD 0 0 = len) (h1 : 2 ^ 32 ≤ a) (h2 : a % 4096 = 0)

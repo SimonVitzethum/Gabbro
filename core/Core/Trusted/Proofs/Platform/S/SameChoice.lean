@@ -26,7 +26,7 @@ theorem allPublicS_erfuellbar (ℓ : Nat) (hq : ∀ q, img.decl.qlabel q = 0) (h
 def NoBadAccess (img : SImage) (s : SState) : Prop :=
   ∀ k t o, s.threads k = some t → t.done = false → ((∃ d, img.code t.rip = some (.load d o)) ∨
     (∃ r, img.code t.rip = some (.store o r)) ∨
-    (∃ r, img.code t.rip = some (.xchg o r)) ∨ (∃ r, img.code t.rip = some (.cmpxchg o r)) ∨
+    (∃ l r, img.code t.rip = some (.locked l o r)) ∨
     img.code t.rip = some (.clflush o)) → ¬ badAddr s (t.addr o)
 
 /-- What a pick shows where everything is public. -/
@@ -36,7 +36,8 @@ def openS (img : SImage) : SEv → SEv
   | .trap k => .exec k 0
   | .drain k _ => .drain k ⟨0, []⟩
   | .flush k _ => .flush k 0
-  | .spec k sc _ => .spec k (sc.map fun | .exec _ => .exec | e => e) []
+  | .spec k sc _ => .spec k (sc.map fun
+      | .exec _ => .exec | .locked _ => .locked | .sample s _ => .sample s | e => e) []
   | .sampled src _ => .sampled src 0
   | e => e
 
@@ -58,6 +59,7 @@ theorem undef_agree {i : SInstr} {w u : Nat × Nat × Flags}
   have hp : (i.undef w).map Option.isSome = (i.undef u).map Option.isSome := by
     cases i with
     | alu o => cases o <;> rfl
+    | locked o => cases o <;> rfl
     | hash d => simp only [SInstr.undef, SInstr.undef.flagBits, List.map_cons]; split <;> split <;> rfl
     | mac d => simp only [SInstr.undef, SInstr.undef.flagBits, List.map_cons]; split <;> split <;> rfl
     | _ => rfl
@@ -93,9 +95,7 @@ theorem exec_not_trap {s s₁ s₂ : SState} {k r : Nat} (hb : NoBadAccess img s
       | div _ _ h1 h2 => exact hn ⟨h1, h2⟩
     | splitTrap ht' _ _ _ hd hc h56 _ =>
       cases key ht'
-      have h : i = .xchg _ _ ∨ i = .cmpxchg _ _ :=
-        hc.imp (fun h => Option.some.inj (hi.symm.trans h)) fun h => Option.some.inj (hi.symm.trans h)
-      rcases hsp _ _ h with h | h
+      rcases hsp _ _ _ (Option.some.inj (hi.symm.trans hc)) with h | h
       · cases h.symm.trans hd
       · exact absurd h (Nat.not_le.2 h56)
     | udTrap ht' _ _ hc _ =>
@@ -293,7 +293,7 @@ theorem openRuns_erfuellbar (os : Os) (hst : hw.stableHw = true) (hnr : hw.noRes
   ⟨allPublicS_erfuellbar ℓ hq hp hd hr fun ⟨a, _, _, _, h⟩ => (by rw [hc a] at h; cases h), hst, hnr,
     fun _ _ _ _ _ _ _ _ _ h _ => by
     rw [hc] at h
-    rcases h with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | h <;> cases h⟩
+    rcases h with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, _, h⟩ | h <;> cases h⟩
 
 theorem drawS_open {ch ch' : SChoice} (h : ch.1.map (openS img) = ch'.1.map (openS img)) :
     drawS img ch = drawS img ch' := by

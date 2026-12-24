@@ -35,8 +35,7 @@ theorem access_hidden {i k rip : Nat} {s v : SState} {acc : SAccess} (hi : tr[i]
     (ha : tr.access img i = some acc) : acc.thread = k ∧ acc.locked = false ∧
       ¬ (img.ann rip = some .shared ∨ isAtomicMark (img.ann rip) = true) := by
   have hvis : SEv.visibleB img (.exec k rip) = (match img.code rip with
-    | some (.xchg ..) => true
-    | some (.cmpxchg ..) => true
+    | some (.locked ..) => true
     | some (.load ..) => isAtomicMark (img.ann rip) || isSharedMark (img.ann rip) || isRegionMark (img.ann rip)
     | some (.store ..) => isAtomicMark (img.ann rip) || isSharedMark (img.ann rip) || isRegionMark (img.ann rip)
     | _ => isRegionMark (img.ann rip)) := rfl
@@ -59,9 +58,7 @@ theorem access_hidden {i k rip : Nat} {s v : SState} {acc : SAccess} (hi : tr[i]
       cases h3 with
       | load d o => cases ha; exact ⟨rfl, rfl, plain hvis⟩
       | store o r => cases ha; exact ⟨rfl, rfl, plain hvis⟩
-      | xchg o r => cases hvis
-      | cmpxchgEq o r => cases hvis
-      | cmpxchgNe o r => cases hvis
+      | locked => cases hvis
       | _ => cases ha
 
 /-- **Units are whole against the steps that make and end regions**, out of the guarantees over S. -/
@@ -181,15 +178,13 @@ theorem SRun.regionsWhole {t : SState} (hr : SRun img os hw (SState.start os) tr
 /-- A plain instruction leaves memory, what is durable and the flushes under way alone: the store is in the buffer of
     its thread, so a crash right after it leaves what a crash right before it leaves. -/
 theorem plain_durable {u v : SState} {k rip : Nat} {i : SInstr} (h : SStep img.code os hw u (.exec k rip) v)
-    (hi : img.code rip = some i) (hp : (∀ o r, i ≠ .xchg o r) ∧ ∀ o r, i ≠ .cmpxchg o r) :
+    (hi : img.code rip = some i) (hp : ∀ l o r, i ≠ .locked l o r) :
     v.mem = u.mem ∧ v.durable = u.durable ∧ v.flushing = u.flushing := by
   cases h with
   | exec h1 _ _ h2 _ h3 =>
       cases h2.symm.trans hi
       cases h3 with
-      | xchg o r => exact (hp.1 o r rfl).elim
-      | cmpxchgEq o r => exact (hp.2 o r rfl).elim
-      | cmpxchgNe o r => exact (hp.2 o r rfl).elim
+      | locked l o r => exact (hp l o r rfl).elim
       | _ => exact ⟨rfl, rfl, rfl⟩
 
 /-- What reaches memory, and so what may become durable, does so at a visible step. -/

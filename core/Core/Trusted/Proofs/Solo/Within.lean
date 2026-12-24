@@ -258,9 +258,13 @@ theorem Dutiful.silent (h : ∀ c, outside c = false → ∃ evs, x.EventsOf c e
 theorem Dutiful.registers {device : Ctx → Bool} (hd : ∀ c, device c = false) : RegistersKept x device outside :=
   fun i _ e _ _ he => ⟨fun h => absurd ((hd e.ctx).symm.trans h) Bool.false_ne_true, fun _ _ hk => by
     rcases D.solo.ev i _ he with h | h | h
-    · cases h <;> cases hk
+    · cases h <;> rcases hk with hk | hk <;> cases hk
     · cases h with
-      | access _ _ _ hk' => rcases hk' with h | h <;> cases h.symm.trans hk
+      | access _ _ _ hk' _ _ _ _ _ _ _ _ _ hx =>
+        rcases hk with hk | hk
+        · rcases hk' with h | h <;> cases h.symm.trans hk
+        · rw [hx] at hk
+          cases hk
     · cases h⟩
 
 theorem Dutiful.unlocked {holdLimit : Nat → Option Nat} : HoldWithin x holdLimit ∧ LockRanked x ∧ LockFifo x := by

@@ -98,6 +98,8 @@ public import Core.Trusted.Proofs.Code.Compose.Swap
 public import Core.Trusted.Proofs.Code.ProbSecureRefutable
 public import Core.Trusted.Proofs.Code.PollAsked
 public import Core.Trusted.Proofs.Code
+public import Core.Trusted.Proofs.Memory.Found
+public import Core.Trusted.Proofs.Platform.Locked
 public import Core.Trusted.Proofs.Properties
 public import Core.Trusted.Proofs.RunGuarantees
 public import Core.Trusted.Proofs.Axiomatic.ReachRefutable
@@ -354,8 +356,6 @@ public import Core.Katalog.Rows.Gpu
 public import Core.Katalog.Rows.Raytrace
 meta import Core.Waechter.Check
 public import Core.Waechter.Table.RootImports3
-
-
 public import Core.Trusted.Decl.Text
 public import Core.Trusted.Decl.TextWords
 public import Core.Trusted.Decl.Ast
@@ -384,8 +384,6 @@ public import Core.Trusted.Decl.Elaborate
 public import Core.Staged.Decl.Tokens
 public import Core.Staged.Decl.Inventory
 public import Core.Trusted.Decl.WellFormed
-
-
 public import Core.Trusted.Ref.Reach
 public import Core.Trusted.RunGuarantees
 public import Core.Trusted.Proofs.Ref.TextbookProofs

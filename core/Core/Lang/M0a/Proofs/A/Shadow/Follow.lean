@@ -228,7 +228,7 @@ theorem Starts.flows (h : Starts p hw u₀) {level chan : Nat → Nat} :
     · exact h7.lab v (h6.1 v (.tail _ (.head _)))
   | ask => exact or_zero_ h7.course h8
   | allocS => exact zero (or_zero_ h8 h1.tidy.shape)
-  | store => exact ⟨zero h8, .inl h9⟩
+  | store => exact ⟨zero h8, True.intro, .inl h9⟩
   | free => exact zero h8
   | stop => exact or_zero_ h7.course h8
   | const | arith | jump | branch | load | msgPayload | msgPresent | assert | take => trivial

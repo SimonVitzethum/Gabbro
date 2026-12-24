@@ -43,7 +43,7 @@ structure Lasting (tr : STrace) (img : SImage) (n : Nat) (s : SState) : Prop whe
 
 /-- The instruction accesses the word its operand `o` names. -/
 def Names (i : SInstr) (o : Mem) : Prop :=
-  (∃ d, i = .load d o) ∨ (∃ r, i = .store o r) ∨ (∃ r, i = .xchg o r) ∨ (∃ r, i = .cmpxchg o r) ∨ i = .clflush o
+  (∃ d, i = .load d o) ∨ (∃ r, i = .store o r) ∨ (∃ l r, i = .locked l o r) ∨ i = .clflush o
 
 variable {tr : STrace} {img : SImage} {os : Os} {hw : SHw} {W : Sites} {B : Book} {D : Nat → Deal}
   {a k n : Nat} {s s' : SState} {t : Thread} {e : SEv} {P : Nat → Sight → Prop} {σ : Sight} {i : SInstr} {o : Mem}
@@ -86,11 +86,10 @@ theorem Case.lands (h : Case img os hw W P k σ) (hs' : Sees tr img n B s k t σ
       (∀ a, reach σ.t j = some a → ∀ b, a ≤ b → b < a + 8 → σ.own b) →
       8 ∣ σ.t.addr o ∧ ∀ b, σ.t.addr o ≤ b → b < σ.t.addr o + 8 → Covered s.mapped b := fun {j} h1 h2 h3 h4 => by
     cases hi.symm.trans h3
-    rcases hN with ⟨d, rfl⟩ | ⟨d, rfl⟩ | ⟨d, rfl⟩ | ⟨d, rfl⟩ | rfl
+    rcases hN with ⟨d, rfl⟩ | ⟨d, rfl⟩ | ⟨q, d, rfl⟩ | rfl
     · exact ⟨h2.2 _ rfl, fun b h5 h6 => hl.mine ((hs'.own b).mp (h4 _ rfl b h5 h6))⟩
     · exact ⟨h2.2 _ rfl, fun b h5 h6 => hl.mine ((hs'.own b).mp (h4 _ rfl b h5 h6))⟩
-    · exact absurd rfl (h1.1 _ _).1
-    · exact absurd rfl (h1.1 _ _).2
+    · exact absurd rfl (h1.1 _ _ _)
     · exact absurd rfl (h1.2.2 _)
   have lock : ∀ {l w}, σ.t.addr o = 8 * w → (B.ring l).shared = true → (w = W.tail l ∨ w ∈ (B.ring l).nodes) →
       8 ∣ σ.t.addr o ∧ ∀ b, σ.t.addr o ≤ b → b < σ.t.addr o + 8 → Covered s.mapped b := fun {l w} h1 h2 h3 => by
@@ -110,23 +109,23 @@ theorem Case.lands (h : Case img os hw W P k σ) (hs' : Sees tr img n B s k t σ
     rw [h3] at h4
     obtain ⟨h5, _, l₁, l₂, h6, h7⟩ := h4
     cases hi.symm.trans h1
-    rcases hN with ⟨d, h8⟩ | ⟨d, h8⟩ | ⟨d, h8⟩ | ⟨d, h8⟩ | h8 <;> cases h8
+    rcases hN with ⟨d, h8⟩ | ⟨d, h8⟩ | ⟨q, d, h8⟩ | h8 <;> cases h8
     exact lock h2 h5 (.inr (Ring.Behind.node ⟨l₁, m, l₂, h6, h7⟩))
   | @enter l _ _ _ h1 h2 _ _ h3 =>
     have h4 := hs'.stand l
     rw [h3] at h4
     cases hi.symm.trans h1
-    rcases hN with ⟨d, h8⟩ | ⟨d, h8⟩ | ⟨d, h8⟩ | ⟨d, h8⟩ | h8 <;> cases h8
+    rcases hN with ⟨d, h8⟩ | ⟨d, h8⟩ | ⟨q, d, h8⟩ | h8 <;> cases h8
     exact lock h2 h4.1 (.inl rfl)
   | @leave l _ _ _ _ h1 h2 _ _ h3 =>
     have h4 := hs'.stand l
     rw [h3] at h4
     cases hi.symm.trans h1
-    rcases hN with ⟨d, h8⟩ | ⟨d, h8⟩ | ⟨d, h8⟩ | ⟨d, h8⟩ | h8 <;> cases h8
+    rcases hN with ⟨d, h8⟩ | ⟨d, h8⟩ | ⟨q, d, h8⟩ | h8 <;> cases h8
     exact lock h2 h4.1 (.inr (First_node h4.2.1))
   | share _ _ h1 | call h1 | exit h1 | spawn _ _ h1 | join h1 | map h1 | unmap h1 =>
     refine none h1 fun o h => ?_
-    rcases h with ⟨d, h8⟩ | ⟨d, h8⟩ | ⟨d, h8⟩ | ⟨d, h8⟩ | h8 <;> cases h8
+    rcases h with ⟨d, h8⟩ | ⟨d, h8⟩ | ⟨q, d, h8⟩ | h8 <;> cases h8
 
 /-- A word all of whose bytes lie in ranges of whole words lies in one of them. -/
 theorem word_present (hm : ∀ q ∈ m, Whole q) (ha : 8 ∣ a) (h : Covered m a) :
@@ -186,9 +185,7 @@ theorem Crew.tame (hF : Firm img os hw) (hI : Crew tr img os W P D n B s) (hR : 
     rw [h8] at h3
     exact absurd h3 hq
   | splitTrap hk hd _ _ _ hc ha =>
-    rcases hc with hc | hc
-    · exact absurd ha (word_line (there hk hd hc (.inr (.inr (.inl ⟨_, rfl⟩)))).1)
-    · exact absurd ha (word_line (there hk hd hc (.inr (.inr (.inr (.inl ⟨_, rfl⟩))))).1)
+    exact absurd ha (word_line (there hk hd hc (.inr (.inr (.inl ⟨_, _, rfl⟩)))).1)
   | udTrap hk hd _ hc =>
     obtain ⟨σ, _, h6, h7, _⟩ := place hk hd
     obtain ⟨i, h1, _⟩ := h6.runs
@@ -198,12 +195,11 @@ theorem Crew.tame (hF : Firm img os hw) (hI : Crew tr img os W P D n B s) (hR : 
     · exact no (hF.encodes _ _ hc) h3
   | @memTrap k t o hk hd _ _ hc hb =>
     have h1 : ∃ i, img.code t.rip = some i ∧ Names i o := by
-      rcases hc with ⟨g, hc⟩ | ⟨g, hc⟩ | ⟨g, hc⟩ | ⟨g, hc⟩ | hc
+      rcases hc with ⟨g, hc⟩ | ⟨g, hc⟩ | ⟨q, g, hc⟩ | hc
       · exact ⟨_, hc, .inl ⟨g, rfl⟩⟩
       · exact ⟨_, hc, .inr (.inl ⟨g, rfl⟩)⟩
-      · exact ⟨_, hc, .inr (.inr (.inl ⟨g, rfl⟩))⟩
-      · exact ⟨_, hc, .inr (.inr (.inr (.inl ⟨g, rfl⟩)))⟩
-      · exact ⟨_, hc, .inr (.inr (.inr (.inr rfl)))⟩
+      · exact ⟨_, hc, .inr (.inr (.inl ⟨q, g, rfl⟩))⟩
+      · exact ⟨_, hc, .inr (.inr (.inr rfl))⟩
     obtain ⟨i, h2, h3⟩ := h1
     obtain ⟨h4, h5⟩ := there hk hd h2 h3
     obtain ⟨h6, h7⟩ := word_present hR.whole h4 (h5 _ (Nat.le_refl _) (Nat.lt_add_of_pos_right (Nat.succ_pos 7)))

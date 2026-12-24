@@ -119,8 +119,8 @@ theorem exec_emit (hp : p.Accepted) (hs : Selected p.text hw) (R : Ran p hw t0 x
         exact M.open_ S (ht n) hc.1 h6 h7
       rw [hw', show (1 : Width).label l₀.lab off = l₀.lab off from rfl, ho.2, hc.2, A.zero]; rfl
     · show Ev.access (toHandle (l₀.cap k)) ⟨0, .read, l₀.addr k off, .na, s.word (l₀.addr k off), none, 1, 0, 0, {},
-        none⟩ none
-        0 = .access (t₀.cap k) ⟨0, .read, t₀.addr k off, .na, v, none, 1, 0, 0, {}, none⟩ none 0
+        none, none⟩ none
+        0 = .access (t₀.cap k) ⟨0, .read, t₀.addr k off, .na, v, none, 1, 0, 0, {}, none, none⟩ none 0
       rw [hc.1, ← hv, ha]
   | store k off v o ty w au ai b old h3 h4 =>
     obtain ⟨rfl, rfl, rfl, rfl⟩ := hi
@@ -138,12 +138,12 @@ theorem exec_emit (hp : p.Accepted) (hs : Selected p.text hw) (R : Ran p hw t0 x
       rw [M.fresh]; rfl
     · show upd s.word (l₀.addr k off) (l₀.reg v) = _
       rw [ha, hv.1]; rfl
-    · show Ev.access (toHandle (l₀.cap k)) ⟨0, .write, l₀.addr k off, .na, l₀.reg v, none, 1, 0, _, {}, none⟩ none 0 =
-        .access (t₀.cap k) ⟨0, .write, t₀.addr k off, .na, t₀.reg v, none, 1, 0, _, {}, none⟩ none 0
+    · show Ev.access (toHandle (l₀.cap k)) ⟨0, .write, l₀.addr k off, .na, l₀.reg v, none, 1, 0, _, {}, none, none⟩ none 0 =
+        .access (t₀.cap k) ⟨0, .write, t₀.addr k off, .na, t₀.reg v, none, 1, 0, _, {}, none, none⟩ none 0
       rw [hc.1, ha, hv.1, show joinLabel (joinLabel (l₀.lab v) ((1 : Width).label l₀.lab off))
         (joinLabel (l₀.capLab k) l₀.ctlLab) = 0 from hl]
       exact congrArg (fun lb => Ev.access (t₀.cap k) ⟨0, .write, t₀.addr k off, .na, t₀.reg v, none, 1, 0, lb, {},
-          none⟩ none 0)
+          none, none⟩ none 0)
         (Eq.symm hz)
   | free k lb h3 =>
     have hc := A.cap k (hk k List.mem_cons_self)

@@ -102,7 +102,7 @@ theorem flows_kept {E : Execution → Prop} (hE : ∀ x, E x → ∃ t0, Ran p h
       obtain ⟨rfl, rfl, rfl⟩ := hform
       refine hfl (or_zero (or_zero (or_zero rfl (C.lab qid (hr.1 qid List.mem_cons_self))) ?_) C.control)
       exact C.lab payload (hr.1 payload (List.mem_cons_of_mem qid List.mem_cons_self))
-    | store => exact ⟨fun _ _ => hfl hin, .inl C.control⟩
+    | store => exact ⟨fun _ _ => ⟨hfl hin, True.intro⟩, .inl C.control⟩
     | allocS => exact hfl (or_zero hin hz)
     | free => exact fun _ _ => hfl hin
     | ask | stop => exact or_zero C.course hin

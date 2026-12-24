@@ -132,8 +132,7 @@ theorem micro_any {i : SInstr} {t : Thread} {m m' : Bytes} {a : Nat} :
   cases i with
   | load d o => exact (first_any (one_kind rfl)).trans (first_any (one_kind rfl)).symm
   | store o r => exact (first_any (two_kind rfl rfl)).trans (first_any (two_kind rfl rfl)).symm
-  | xchg o r => exact (first_any (one_kind rfl)).trans (first_any (one_kind rfl)).symm
-  | cmpxchg o r => exact (first_any (two_kind rfl rfl)).trans (first_any (two_kind rfl rfl)).symm
+  | locked l o r => exact (first_any (two_kind rfl rfl)).trans (first_any (two_kind rfl rfl)).symm
   | _ => rfl
 
 /-- The instruction touches no word whatever its records say. -/
@@ -233,8 +232,7 @@ theorem SStep.before {u v w : SState} {c rip : Nat} {t : Thread} (h : SStep img.
         intro a
         rw [exec_touches h1 h4, exec_touches hc h4, micro_any (m := v.mem) (m' := u.mem)]
       have hid : (match img.code t.rip with
-          | some (.xchg ..) => true
-          | some (.cmpxchg ..) => true
+          | some (.locked ..) => true
           | some (.load ..) => isAtomicMark (img.ann t.rip) || isSharedMark (img.ann t.rip) ||
               isRegionMark (img.ann t.rip)
           | some (.store ..) => isAtomicMark (img.ann t.rip) || isSharedMark (img.ann t.rip) ||
@@ -251,9 +249,7 @@ theorem SStep.before {u v w : SState} {c rip : Nat} {t : Thread} (h : SStep img.
                 exact (Bool.true_and _).trans ((first_any (one_kind rfl)).trans
                   ((@decide_eq_true_iff _ (_)).mpr ⟨hx, hx'⟩)))) t
             rw [hr]; exact .load d o
-        | xchg => cases hid
-        | cmpxchgEq => cases hid
-        | cmpxchgNe => cases hid
+        | locked => cases hid
         | movRI d imm => exact .movRI d imm
         | movRR d s => exact .movRR d s
         | store o s => exact .store o s

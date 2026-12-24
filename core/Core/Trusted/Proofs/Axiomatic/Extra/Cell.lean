@@ -25,7 +25,7 @@ open Gabbro.Core.Ref
 def hC : Handle := ⟨0, 0, true⟩
 
 /-- The write of the cell run, of data of label `wl`. -/
-def eW (wl : Nat) : Event := ⟨0, .write, 0, .na, 0, none, 1, 0, wl, {}, none⟩
+def eW (wl : Nat) : Event := ⟨0, .write, 0, .na, 0, none, 1, 0, wl, {}, none, none⟩
 
 /-- The events of the cell run. -/
 def cellEvs (lbl wl : Nat) (ly : Nat → Option (Nat × Nat)) : List Ev :=

@@ -39,7 +39,7 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
     Nat} {sc : List TChoice}
       (lab : Reg → Nat) :
       code.instr t.pc = some ins → ins.transient hw.specBarrier hw.specFollowsCode = true → ins.passable = false →
-      (∀ cr, ins ≠ .clock cr) → (∀ c₀ c' dm, e ≠ .spawnFail c₀ c' dm) →
+      (∀ cr, ins ≠ .clock cr) → e.refused = false →
       Emits x { hw with freeTold := false } (fun ins' => hw.dur ins' w (t.view x i ins')) c i t ins e t' →
       (∀ w, e.ReadsFrom w → w < i) → e.RfVisible x.durRegion (x.upTo i) →
       TransientB x code hw c i (done ++ [(c, hw.dur ins w (t.view x i ins))]) (e.stores ++ fw) n { t' with lab := lab }

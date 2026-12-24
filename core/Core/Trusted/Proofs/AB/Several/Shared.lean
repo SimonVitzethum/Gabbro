@@ -240,7 +240,7 @@ theorem meeting_works (d r : Nat) {g : Ctx} (h0 : decl.outside 0 = false) (h1 : 
     (hp' : hw.pageWords ≤ 2 ^ 64) {w : Nat} (hw' : IsWord w) :
     Works (meeting d r) decl hw (codeInit (meeting d r) dom none) [
       .alloc g 0 hw.pageWords (decl.clearance g) .data 0 0 (rawLayout hw.pageWords) false (decl.clearance g),
-      .access g ⟨0, 0, true⟩ ⟨g, .write, 0, .rlx, w, none, 1, 0, 0, {}, none⟩ none 0,
+      .access g ⟨0, 0, true⟩ ⟨g, .write, 0, .rlx, w, none, 1, 0, 0, {}, none, none⟩ none 0,
       .spawn 0 1 d, .lockWait 0 0, .lockAcquire 0 0 r,
       .lockWait 1 0, .lockRelease 0 0, .lockAcquire 1 0 r, .lockRelease 1 0, .endCtx 0 0, .endCtx 1 0] := by
   have ok : ∀ {s : State} {q : Step}, q.Light → lockDisciplineAt s q → confinementAt s q → outsideClearAt decl hw s q →
@@ -280,7 +280,7 @@ theorem meeting_works (d r : Nat) {g : Ctx} (h0 : decl.outside 0 = false) (h1 : 
   refine Works.env trivial ⟨hg, fun _ => hcoh, fun _ => .inl ⟨g2, fun _ => rfl, .inl ⟨List.not_mem_nil, _, rfl, rfl,
     nofun, onPages_of_mem hp (Nat.le_refl _) (by rw [Nat.zero_add]; exact hp₀), fun _ _ => .inr g3⟩⟩, rfl, .inl rfl,
         rfl,
-      rfl, rfl, rfl, rfl, rfl, rfl, hw', nofun⟩ ⟨⟨rfl, rfl, rfl⟩, trivial, trivial, trivial, trivial, ⟨⟨g2, _, rfl,
+      rfl, rfl, rfl, ⟨rfl, rfl⟩, rfl, rfl, hw', nofun⟩ ⟨⟨rfl, rfl, rfl⟩, trivial, trivial, trivial, trivial, ⟨⟨g2, _, rfl,
           rfl, rfl⟩,
         Nat.two_pow_pos 64, _, rfl, Nat.le_refl _, by rw [Nat.zero_add]; exact hp₀, fun _ => rfl, g3, fun _ => rfl, hp₀,
           nofun, Bytes.ok_whole⟩, ⟨rfl, nofun, nofun, fun _ => (Bytes.set_whole _ _).trans (Bytes.get_whole _)⟩, rfl,
@@ -331,7 +331,7 @@ theorem serialised_erfuellbar (decl : Decl) (dom : Ctx → Domain) (d r : Nat) (
       (∀ pc ins, code.instr pc = some ins → ins.Threaded) ∧ x.Alone decl.outside ∧ hw.zeroesFresh = true ∧
       Pages decl hw ∧ SafeOnA code decl hw dom ∧
       NoRaceOnA code decl hw dom ∧
-      ∀ e ∈ [Ev.access ⟨0, 0, true⟩ ⟨g, .write, 0, .rlx, w, none, 1, 0, 0, {}, none⟩ none 0, .spawn 0 1 d, .lockAcquire
+      ∀ e ∈ [Ev.access ⟨0, 0, true⟩ ⟨g, .write, 0, .rlx, w, none, 1, 0, 0, {}, none, none⟩ none 0, .spawn 0 1 d, .lockAcquire
           0 0 r,
           .lockAcquire 1 0 r], ∃ i, x.event i = some e := by
   obtain ⟨es, u, h2, h3, h4, h5⟩ := meeting_works (hw := hw) (dom := dom) d r h0 h1 hg hg' hcoh hp hp' hw'
@@ -344,7 +344,7 @@ theorem serialised_erfuellbar (decl : Decl) (dom : Ctx → Domain) (d r : Nat) (
       (readRun (State.empty dom none) [] (emitted CEv.emit es)) dom none).event i = some e := fun st h9 h10 =>
     List.mem_iff_getElem?.mp (readRun_mem h10 _ _ _ (.inl h9))
   rcases List.mem_cons.mp he with rfl | he
-  · exact key (.access g ⟨0, 0, true⟩ ⟨g, .write, 0, .rlx, w, none, 1, 0, 0, {}, none⟩ none 0)
+  · exact key (.access g ⟨0, 0, true⟩ ⟨g, .write, 0, .rlx, w, none, 1, 0, 0, {}, none, none⟩ none 0)
       (h5 _ (List.mem_of_getElem? (i := 1) rfl)) fun _ _ => rfl
   rcases List.mem_cons.mp he with rfl | he
   · exact key (.spawn 0 1 d) (h5 _ (List.mem_of_getElem? (i := 2) rfl)) fun _ _ => rfl

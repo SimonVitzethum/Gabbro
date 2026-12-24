@@ -58,7 +58,7 @@ def Instr.handles : Instr → List Reg
   | .free k => [k]
   | .load _ k .. => [k]
   | .store k .. => [k]
-  | .swap _ k .. => [k]
+  | .rmw _ _ k .. => [k]
   | .grant k .. => [k]
   | .pick k _ => [k]
   | .quarantine k => [k]

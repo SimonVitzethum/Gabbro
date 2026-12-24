@@ -355,12 +355,15 @@ def DeclaredRelease (i k ch : Nat) : Prop :=
     payload (the memory it sends and its other arguments are no release). Every other system call (an input, a mapping,
     the start or the exit of a thread) shows the operating system, the outside, its number, its arguments and that it
     happens at all: their label and the control of its thread are zero (as A's question is seen at every level). A
-    secret of the program in an address or a branch is judged by `Secure`. -/
+    secret of the program in an address or a branch is judged by `Secure`. The flags an exchange leaves, its outcome, have
+    the label zero, as over A and B. -/
 def FlowsWithin : Prop :=
   (∀ i k ch q v, tr.output img i k ch q v → (¬ DeclaredRelease tr img i k ch → LFlows (tr.outLabel img i k)
     (img.decl.channelLevel ch)) ∧ LFlows (tr.releaseLabel img i k) (img.decl.channelLevel ch)) ∧
   (∀ i (s : SState) k n args r ps, tr[i]? = some (s, SEv.call k n args r ps) → (img.io.output n args).isNone →
-    LFlows ((tr.taint img i).args k) 0)
+    LFlows ((tr.taint img i).args k) 0) ∧
+  ∀ i (s : SState) k rip m r, tr[i]? = some (s, SEv.exec k rip) → img.code rip = some (.locked .cmpxchg m r) →
+    LFlows ((tr.taint img (i + 1)).flag k) 0
 
 /-- Every thread, wherever it stands, and every way on from a keyed hash, a transient one too, clears first what a
     loader, a crash or the key left in a register or the flags (`SImage.ClearsFirst`): both runs `Secure` compares hold

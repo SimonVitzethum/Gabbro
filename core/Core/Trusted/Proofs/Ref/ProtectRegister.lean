@@ -78,8 +78,7 @@ theorem protectState_read_memorySafeAt :
     memorySafeAt protectState (.access 1 protectCap protectReadEv none 0) := by
   refine ⟨protectState_usable, Nat.one_le_pow 64 2 (by omega), protectCell, rfl, Nat.le_refl _,
     Nat.zero_lt_one, ?_, rfl, ?_, Nat.le_refl _, ?_⟩
-  · intro h
-    cases h
+  · rintro (h | h) <;> cases h
   · intro h
     cases h
   · exact ⟨fun vp ps sz hm => (by cases hm), Bytes.ok_whole⟩
@@ -88,7 +87,7 @@ theorem protectState_read_memorySafeAt :
 theorem protectState_write_not_memorySafeAt :
     ¬ memorySafeAt protectState (.access 1 protectCap protectWriteEv none 0) := by
   rintro ⟨-, -, -, -, -, -, hw, -⟩
-  have h1 := hw rfl
+  have h1 := hw (Or.inl rfl)
   cases h1
 
 /-- An erase by the read-only creator is still not memory-safe in A: an erase

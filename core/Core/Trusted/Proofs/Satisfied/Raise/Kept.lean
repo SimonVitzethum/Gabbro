@@ -38,19 +38,19 @@ theorem tick_registers (E : TickEvents e₀ e₁ e₂ e₃) (dom : Ctx → Domai
     rcases tick_accesses hk with rfl | rfl | rfl | rfl
     · cases hk
       refine ⟨fun _ _ => ⟨_, rfl, rfl⟩, fun _ _ h => ?_⟩
-      rw [E.asks.2.1] at h
-      cases h
+      rw [E.asks.2.1.1, E.asks.2.1.2] at h
+      rcases h with h | h <;> cases h
     · cases hk
       refine ⟨fun _ _ => ⟨_, rfl, rfl⟩, fun h _ _ => ?_⟩
       exact absurd (hd.symm.trans h) nofun
     · cases hk
       refine ⟨fun _ _ => ⟨_, rfl, rfl⟩, fun _ _ h => ?_⟩
-      rw [E.raises.2.1] at h
-      cases h
+      rw [E.raises.2.1.1, E.raises.2.1.2] at h
+      rcases h with h | h <;> cases h
     · cases hk
       refine ⟨fun _ _ => ⟨_, rfl, rfl⟩, fun _ _ h => ?_⟩
-      rw [E.looks.2.1] at h
-      cases h
+      rw [E.looks.2.1.1, E.looks.2.1.2] at h
+      rcases h with h | h <;> cases h
   | _ => exact True.intro
 
 /-- The run read as events of B. -/
@@ -86,10 +86,16 @@ theorem tick_registersB (E : TickEvents e₀ e₁ e₂ e₃) (dom : Ctx → Doma
     rfl
   refine ⟨fun _ _ => hh ▸ tick_deviceAt hr', fun h1 _ h2 => ?_⟩
   rcases tick_accesses hr' with rfl | rfl | rfl | rfl <;> cases hr'
-  · cases E.asks.2.1.symm.trans h2
+  · rcases h2 with h2 | h2
+    · cases E.asks.2.1.1.symm.trans h2
+    · exact absurd ((congrArg Option.isSome E.asks.2.1.2).symm.trans h2) nofun
   · exact absurd ((congrArg device E.takes.1).symm.trans h1 ▸ hd) nofun
-  · cases E.raises.2.1.symm.trans h2
-  · cases E.looks.2.1.symm.trans h2
+  · rcases h2 with h2 | h2
+    · cases E.raises.2.1.1.symm.trans h2
+    · exact absurd ((congrArg Option.isSome E.raises.2.1.2).symm.trans h2) nofun
+  · rcases h2 with h2 | h2
+    · cases E.looks.2.1.1.symm.trans h2
+    · exact absurd ((congrArg Option.isSome E.looks.2.1.2).symm.trans h2) nofun
 
 /-- **On B the raise orders as on A.** -/
 theorem tick_orderedB (E : TickEvents e₀ e₁ e₂ e₃) (dom : Ctx → Domain) :
@@ -101,12 +107,12 @@ theorem tick_orderedB (E : TickEvents e₀ e₁ e₂ e₃) (dom : Ctx → Domain
   refine ⟨58, 61, _, _, _, _, _, _, _, _, ev_of_run hW, ev_of_run hR, ?_, ?_, hl, hp, by omega, tick_deviceAt hW,
     .inl ⟨rfl, E.raises.2.2.2.1⟩, .inl ⟨rfl, E.looks.2.2.2.1⟩⟩
   · show e₂.kind.writes = true
-    rw [E.raises.2.1]
+    rw [E.raises.2.1.1]
     rfl
   · show (if e₃.kind = .write then none else _) = some 58
-    rw [if_neg (by rw [E.looks.2.1]; nofun), ← hl]
+    rw [if_neg (by rw [E.looks.2.1.1]; nofun), ← hl]
     refine visible_read (dR := none) (dom := dom) (by omega) (Nat.le_of_lt (List.getElem?_eq_some_iff.mp hR).1) hW
-      (by rw [E.raises.2.1]; rfl) (by rw [← hp, E.raises.2.2.2.2.1]; rfl) fun k hk hk' s hs => ?_
+      (by rw [E.raises.2.1.1]; rfl) (by rw [← hp, E.raises.2.2.2.2.1]; rfl) fun k hk hk' s hs => ?_
     obtain rfl | rfl : k = 59 ∨ k = 60 := by omega
     all_goals
       cases hs

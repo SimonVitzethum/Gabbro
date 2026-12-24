@@ -128,7 +128,7 @@ theorem Ran.solo (R : Ran p hw t0 x) : Solo x hw := by
       have hcf := hp.confined hs ho
       have h3 := h2 ho _ (h1.1 i e he (.inl ⟨rfl, hh⟩))
       dsimp only at h3
-      rcases h3 with ⟨m, h⟩ | ⟨h, e', h, h4, h5, h6', hq, hb, h7', -, -, h8'⟩ | ⟨_, _, h, -, h', -⟩ | h | h |
+      rcases h3 with ⟨m, h⟩ | ⟨h, e', h, h4, h5, h6', hq, ⟨hb, hx⟩, h7', -, -, h8'⟩ | ⟨_, _, h, -, h', -⟩ | h | h |
         ⟨b, n, g, o, l, kd, pu, hkd, h, -, h4, h5, h6', h7', -, h8', h9', -⟩ | ⟨_, _, _, _, _, _, _, _, -, h, h', -⟩ |
         ⟨d, h', _, h, -, h4, h5, h6', -⟩ | ⟨d, h', _, h, -, h4, h5, h6', -⟩ | ⟨c', _, _, h, -, -, -, h4⟩ |
         ⟨l, g, h⟩ | ⟨_, h⟩
@@ -139,7 +139,7 @@ theorem Ran.solo (R : Ran p hw t0 x) : Solo x hw := by
         obtain ⟨h9', h10', -, n, c', size, o, lb, k, pu, du, ly, shp, h11', -, h12', h13'⟩ := h8' hcf
         refine .access _ _ hc h4 h5 h6' h7' h10' (R.words i _ _ _ _ he ho) ?_ ⟨n, c', size, o, lb, k, pu, du, ly,
           shp, ?_,
-          h12', h13'⟩ hq hb
+          h12', h13'⟩ hq hb hx
         · rcases h9' with h | ⟨r, h14', h15', -, -, h16'⟩
           · exact ⟨_, rfl, rfl, h, .inl rfl⟩
           · rcases h16' with h16' | ⟨h16', -, h'', h17', h18', h19'⟩

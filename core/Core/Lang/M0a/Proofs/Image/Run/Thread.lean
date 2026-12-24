@@ -36,7 +36,7 @@ theorem exec_pt {hw : S.SHw} {n : Nat} {m m' : S.Bytes} {t t' : S.Thread} {i : S
     have hv := hv (by rw [hf])
     subst hv
     exact ⟨rfl, rfl, rfl, rfl, t.flags, rfl⟩
-  | xchg | cmpxchgEq | cmpxchgNe | mfence | hash | mac | lfence => cases hi
+  | locked | mfence | hash | mac | lfence => cases hi
 
 theorem word_lt (n : Nat) : S.word n < 2 ^ 64 := Nat.mod_lt _ (Nat.two_pow_pos 64)
 

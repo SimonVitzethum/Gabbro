@@ -62,12 +62,18 @@ theorem Exec.near {hw : Hw} {w : Nat → List (Ctx × Nat) → Nat} {s s' : Stat
       dsimp only at h1 h2
       rw [← h1, ← h2]
       exact ⟨w, _, .load r k off order ty width, rfl⟩
-  | swap r k off v order ty width =>
+  | rmw op r k off v order ty width n hn =>
       have h1 := hw' _ onLoc
       have h2 := hf.label (cap := l.cap k) (hfr _ onLoc)
       dsimp only at h1 h2
       rw [← h1, ← h2]
-      exact ⟨w, _, .swap r k off v order ty width, rfl⟩
+      exact ⟨w, _, .rmw op r k off v order ty width n (by rw [h1]; exact hn), rfl⟩
+  | rmwFail op r k off v order ty width g hn =>
+      have h1 := hw' _ onLoc
+      have h2 := hf.label (cap := l.cap k) (hfr _ onLoc)
+      dsimp only at h1 h2
+      rw [← h1, ← h2]
+      exact ⟨w, _, .rmwFail op r k off v order ty width g (by rw [h1]; exact hn), rfl⟩
   | ctEq r a b v h1 h2 =>
       have ha : ∀ t, (Step.ctEq c (l.cap a) (l.cap b) d t).actsAt s (l.cap a).loc = true := by
         intro t

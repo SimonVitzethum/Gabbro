@@ -88,12 +88,12 @@ theorem SImage.ClearsFirst.transient {reg : GReg → Nat} {flag rip : Nat} (h : 
       | bypass => obtain ⟨_, _, _, h1, -⟩ := hf; cases h1.symm.trans hiu
       | skip | pastCall => cases Eq.trans (Eq.symm hf) hiu
       | sample =>
-        rcases hf with ⟨_, _, _, h1, -⟩ | ⟨_, _, _, h1 | h1, -⟩ <;> cases h1.symm.trans hiu
-      | xchg | cmpxchg => obtain ⟨_, _, h1, -⟩ := hf; cases h1.symm.trans hiu
+        rcases hf with ⟨_, _, _, h1, -⟩ | ⟨_, _, _, _, h1, -⟩ <;> cases h1.symm.trans hiu
+      | locked => obtain ⟨_, _, _, h1, -⟩ := hf; cases h1.symm.trans hiu
       | clflush => obtain ⟨_, h1, -⟩ := hf; cases h1.symm.trans hiu
       | divFault => obtain ⟨_, _, _, h1, -⟩ := hf; cases h1.symm.trans hiu
-    | bypass _ _ h1 | sls h1 | branch h1 | skip h1 | sample _ _ h1 | xchgBuf h1 | cmpxchgBuf h1 | clflush h1
-    | divFault _ _ _ _ h1 | pastCall h1 | xchgSample _ _ h1 | cmpxchgSample _ _ h1 => cases h1.symm.trans hi
+    | bypass _ _ h1 | sls h1 | branch h1 | skip h1 | sample _ _ _ h1 | lockedBuf h1 | clflush h1
+    | divFault _ _ _ _ h1 | pastCall h1 | lockedSample _ _ h1 => cases h1.symm.trans hi
   | @cmp reg flag rip a b hi ha hb _ ih =>
     rintro t u m sc obs rfl hc ht
     have hu : u.rip = t.rip := by rw [hc.1]
@@ -123,12 +123,12 @@ theorem SImage.ClearsFirst.transient {reg : GReg → Nat} {flag rip : Nat} (h : 
       | bypass => obtain ⟨_, _, _, h1, -⟩ := hf; cases h1.symm.trans hiu
       | skip | pastCall => cases Eq.trans (Eq.symm hf) hiu
       | sample =>
-        rcases hf with ⟨_, _, _, h1, -⟩ | ⟨_, _, _, h1 | h1, -⟩ <;> cases h1.symm.trans hiu
-      | xchg | cmpxchg => obtain ⟨_, _, h1, -⟩ := hf; cases h1.symm.trans hiu
+        rcases hf with ⟨_, _, _, h1, -⟩ | ⟨_, _, _, _, h1, -⟩ <;> cases h1.symm.trans hiu
+      | locked => obtain ⟨_, _, _, h1, -⟩ := hf; cases h1.symm.trans hiu
       | clflush => obtain ⟨_, h1, -⟩ := hf; cases h1.symm.trans hiu
       | divFault => obtain ⟨_, _, _, h1, -⟩ := hf; cases h1.symm.trans hiu
-    | bypass _ _ h1 | sls h1 | branch h1 | skip h1 | sample _ _ h1 | xchgBuf h1 | cmpxchgBuf h1 | clflush h1
-    | divFault _ _ _ _ h1 | pastCall h1 | xchgSample _ _ h1 | cmpxchgSample _ _ h1 => cases h1.symm.trans hi
+    | bypass _ _ h1 | sls h1 | branch h1 | skip h1 | sample _ _ _ h1 | lockedBuf h1 | clflush h1
+    | divFault _ _ _ _ h1 | pastCall h1 | lockedSample _ _ h1 => cases h1.symm.trans hi
 
 /-- A transient run that starts anywhere in a run of S shows nothing of a leftover: any other contents of the registers
     and flags that still hold one show the same. -/

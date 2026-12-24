@@ -78,7 +78,7 @@ inductive Case (img : SImage) (os : Os) (hw : SHw) (W : Sites) (P : Nat → Sigh
         P k ⟨norm t', σ.own, mask σ.own (t'.view m'), σ.stand, cleaned i σ.clean, σ.alone, σ.deal⟩) →
       Case img os hw W P k σ
   /-- A look at the node before: the thread learns what it holds. -/
-  | look {l m p : Nat} {o : Mem} {d : GReg} : img.code σ.t.rip = some (.cmpxchg o d) → σ.t.addr o = 8 * p →
+  | look {l m p : Nat} {o : Mem} {d : GReg} : img.code σ.t.rip = some (.locked .cmpxchg o d) → σ.t.addr o = 8 * p →
       σ.t.reg .rax = 0 → σ.t.reg d = 0 → σ.stand l = .waits m p → Quiet (img.ann σ.t.rip) →
       P k ⟨{ σ.t.next with flags := cmpFlags 0 0 }, σ.own, σ.val, Function.update σ.stand l (.turn m p), True,
         σ.alone, σ.deal⟩ →
@@ -86,7 +86,7 @@ inductive Case (img : SImage) (os : Os) (hw : SHw) (W : Sites) (P : Nat → Sigh
         P k ⟨{ (σ.t.set .rax v).next with flags := cmpFlags 0 v }, σ.own, σ.val, σ.stand, True, σ.alone, σ.deal⟩) →
       Case img os hw W P k σ
   /-- The thread puts its node into the queue and learns the node before. -/
-  | enter {l m : Nat} {o : Mem} {d : GReg} : img.code σ.t.rip = some (.xchg o d) → σ.t.addr o = 8 * W.tail l →
+  | enter {l m : Nat} {o : Mem} {d : GReg} : img.code σ.t.rip = some (.locked .xchg o d) → σ.t.addr o = 8 * W.tail l →
       σ.t.reg d = 8 * m → 8 * m < 2 ^ 64 → σ.stand l = .out → W.node l m → (∀ b, InWord m b → σ.own b) →
       wordOf σ.val m ≠ 0 → Quiet (img.ann σ.t.rip) →
       (∀ p, W.node l p → 8 * p < 2 ^ 64 →
@@ -102,7 +102,7 @@ inductive Case (img : SImage) (os : Os) (hw : SHw) (W : Sites) (P : Nat → Sigh
           Function.update σ.stand l (.holds m p), cleaned i σ.clean, σ.alone, σ.deal⟩) →
       Case img os hw W P k σ
   /-- The thread leaves the lock and what it keeps, and goes on with the node before its own. -/
-  | leave {l m p : Nat} {o : Mem} {d : GReg} : img.code σ.t.rip = some (.xchg o d) → σ.t.addr o = 8 * m →
+  | leave {l m p : Nat} {o : Mem} {d : GReg} : img.code σ.t.rip = some (.locked .xchg o d) → σ.t.addr o = 8 * m →
       σ.t.reg d = 0 → img.ann σ.t.rip = some (.release l) → σ.stand l = .holds m p →
       (∀ b, W.keeps l b → σ.own b) →
       (∀ v val, v < 2 ^ 64 → (∀ b, InWord p b → ¬ σ.own b) → (∀ b, σ.own b → ¬ W.keeps l b → val b = σ.val b) →
@@ -233,8 +233,7 @@ theorem plain_local (hn : tr[n]? = some (s, .exec k rip)) (ht : s.threads k = so
     change (s.threads k).bind _ = _ at hc
     rw [ht, Option.bind_some, hi] at hc
     cases ι <;> first
-      | exact absurd rfl (hl.1 _ _).1
-      | exact absurd rfl (hl.1 _ _).2
+      | exact absurd rfl (hl.1 _ _ _)
       | (cases hc; exact ⟨rfl, by rw [ha]; rfl, rfl⟩)
       | cases hc
   intro y hy

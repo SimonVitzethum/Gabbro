@@ -67,7 +67,7 @@ theorem Tells.mapped (R : Runs I T o d₀) (H : Host I img os hw) (h : Tells I T
   obtain ⟨u, d, t₁, h1, h2⟩ := h.on
   obtain ⟨rfl, rfl⟩ := h1.unique hk
   obtain ⟨j, hj, _, _, h3, h4⟩ := h1.safe R H hd
-  rcases hc with ⟨g, hc⟩ | ⟨g, hc⟩ | ⟨g, hc⟩ | ⟨g, hc⟩ | hc
+  rcases hc with ⟨g, hc⟩ | ⟨g, hc⟩ | ⟨l, g, hc⟩ | hc
   · exact h3 _ g (.inl (Option.some.inj (hj.symm.trans hc))) hb
   · exact h3 _ g (.inr (Option.some.inj (hj.symm.trans hc))) hb
   all_goals

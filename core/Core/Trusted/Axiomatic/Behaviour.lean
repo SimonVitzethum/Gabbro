@@ -75,7 +75,7 @@ def SameThreadsComm (outside : Ctx → Bool) (x y : Execution) : Prop :=
 def Instr.scOnly : Instr → Bool
   | .load _ _ _ o _ _ => o == .na || o == .sc
   | .store _ _ _ o _ _ _ => o == .na || o == .sc
-  | .swap _ _ _ _ o _ _ => o == .sc
+  | .rmw _ _ _ _ _ o _ _ => o == .sc
   | .fence .. => false
   | _ => true
 
@@ -113,13 +113,15 @@ def Ev.GivesTo (c : Ctx) : Ev → Prop
 
 /-- Event `i` brings data from outside its start: an answer, an allocation of any context (success or failure: the
     provider of memory chooses it, so it is input; base and generation are renamed), a start of a context made or
-    refused, a handle an outside party gives, a read of an outside-written, fault-changed or pre-crash word, or a clock
+    refused, a weak exchange the hardware let fail, a handle an outside party gives, a read of an outside-written,
+    fault-changed or pre-crash word, or a clock
     reading (its value is an input). A program allocation is course as well. -/
 def Execution.InputAt (x : Execution) (outside : Ctx → Bool) (i : Nat) : Prop :=
   (∃ c m, x.event i = some (.recv c m)) ∨ (∃ c v, x.event i = some (.clockRead c v)) ∨
   (∃ base size gen o l k p, x.Created i base size gen o l k p) ∨
   (∃ c size l k p d ly ex o shp, x.event i = some (.allocFail c size l k p d ly ex o shp)) ∨
   (∃ c c' d, x.event i = some (.spawn c c' d) ∨ x.event i = some (.spawnFail c c' d)) ∨
+  (∃ h e a d, x.event i = some (.access h e a d) ∧ e.exch = some (some true)) ∨
   (∃ e, x.event i = some e ∧ outside e.ctx = true ∧ ∃ c, e.GivesTo c) ∨
     ∃ e j, x.event i = some e ∧ e.ReadsFrom j ∧
       ((∃ h' e' a' d', x.event j = some (.access h' e' a' d') ∧ outside e'.ctx = true) ∨

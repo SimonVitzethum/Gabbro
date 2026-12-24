@@ -156,7 +156,7 @@ theorem Alive.steps (R : Quits I o d₀) (H : Host I img os hw) (h : Bound I u d
     obtain ⟨t₁, m₁, he, hl⟩ := exec_there (hw := hw) (n := s.starts) (m := s.mem) hs hz
     rw [hb] at hl
     exact ⟨_, _, .exec h.zero hd (R.awake h) hi hen he (fun n _ => Nat.le_trans hl (Nat.succ_le_succ (Nat.zero_le n)))
-      (fun h _ => by rw [h] at hs; cases hs) (fun _ _ h => by rcases h with h | h <;> rw [h] at hs <;> cases hs) h0,
+      (fun h _ => by rw [h] at hs; cases hs) (fun _ _ _ h => by rw [h] at hs; cases hs) h0,
       rfl, .inr (.inl ⟨_, rfl⟩), nofun⟩
   rcases hf with ⟨g, n, rfl⟩ | hs | rfl
   · exact run rfl

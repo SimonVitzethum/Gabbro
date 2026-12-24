@@ -150,8 +150,7 @@ theorem SStep.mem_kept {u v : SState} {y : SEv} (h : SStep img.code os hw u y v)
         have h4 := (Bool.or_eq_false_iff.mp h).1
         exact (@decide_eq_false_iff_not _ (_)).mp h4
       cases h3 with
-      | xchg o r => exact if_neg (out ht)
-      | cmpxchgEq o r => exact if_neg (out ht)
+      | locked l o r => exact if_neg (out ht)
       | _ => rfl
   | drain => exact if_neg ((@decide_eq_false_iff_not _ (_)).mp ht)
   | @call k r t ps h1 =>

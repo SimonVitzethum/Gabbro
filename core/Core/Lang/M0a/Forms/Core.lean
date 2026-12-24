@@ -149,7 +149,7 @@ def Extra.stmt : Extra → Stmt
   | .unlock l => .unlock l
   | .loadO x a i o => .load (opReg x) (opReg a) (opReg i) o.order 0 1
   | .storeO a i v o => .store (opReg a) (opReg i) (opReg v) o.order 0 1 none
-  | .swap x a i v o => .swap (opReg x) (opReg a) (opReg i) (opReg v) o.order 0 1
+  | .swap x a i v o => .rmw .swap (opReg x) (opReg a) (opReg i) (opReg v) o.order 0 1
   | .fence o => .fence o.order
   | .grant a c => .grant (opReg a) (opReg c) none
   | .grantBy a c g => .grant (opReg a) (opReg c) (some (opReg g))
@@ -190,7 +190,7 @@ def readExtra : Stmt → Option Extra
     return .loadO (← regOfOperand x) (← regOfOperand a) (← regOfOperand i) (← readOrder o)
   | .store a i v o 0 1 none => do
     return .storeO (← regOfOperand a) (← regOfOperand i) (← regOfOperand v) (← readOrder o)
-  | .swap x a i v o 0 1 => do
+  | .rmw .swap x a i v o 0 1 => do
     return .swap (← regOfOperand x) (← regOfOperand a) (← regOfOperand i) (← regOfOperand v) (← readOrder o)
   | .fence o => do return .fence (← readOrder o)
   | .grant a c none => do return .grant (← regOfOperand a) (← regOfOperand c)
@@ -229,7 +229,7 @@ def Extra.instr (ρ : Nat → Reg) : Extra → Instr
   | .unlock l => .unlock l
   | .loadO x a i o => .load (ρ x) (ρ a) (ρ i) o.order 0 1
   | .storeO a i v o => .store (ρ a) (ρ i) (ρ v) o.order 0 1 none
-  | .swap x a i v o => .swap (ρ x) (ρ a) (ρ i) (ρ v) o.order 0 1
+  | .swap x a i v o => .rmw .swap (ρ x) (ρ a) (ρ i) (ρ v) o.order 0 1
   | .fence o => .fence o.order
   | .grant a c => .grant (ρ a) (ρ c) none
   | .grantBy a c g => .grant (ρ a) (ρ c) (some (ρ g))

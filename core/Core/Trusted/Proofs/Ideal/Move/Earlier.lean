@@ -81,13 +81,20 @@ theorem Exec.earlier {code : Code} {V : CSys} {hw : Hw} {w : Nat → List (Ctx �
       dsimp only at h3 h4
       rw [← h3, ← h4]
       exact ⟨True.intro, _, .load r k off order ty width, rfl⟩
-  | swap r k off v order ty width =>
+  | rmw op r k off v order ty width n hn =>
       obtain ⟨cell, h1, h2⟩ := hi
       have h3 := (hb.word _ acts_access).1
       have h4 := hb.label h1 h2 acts_access
       dsimp only at h3 h4
       rw [← h3, ← h4]
-      exact ⟨True.intro, _, .swap r k off v order ty width, rfl⟩
+      exact ⟨True.intro, _, .rmw op r k off v order ty width n (by rw [h3]; exact hn), rfl⟩
+  | rmwFail op r k off v order ty width g hn =>
+      obtain ⟨cell, h1, h2⟩ := hi
+      have h3 := (hb.word _ acts_access).1
+      have h4 := hb.label h1 h2 acts_access
+      dsimp only at h3 h4
+      rw [← h3, ← h4]
+      exact ⟨True.intro, _, .rmwFail op r k off v order ty width g (by rw [h3]; exact hn), rfl⟩
   | store k off v order ty width auth =>
       cases auth with
       | some q => cases hro

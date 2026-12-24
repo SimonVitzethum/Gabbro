@@ -52,21 +52,37 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
             part := width.bytes t.reg, base := b }
           ai (dur (.store k off v order ty width auth)))
         t.next
-  | swap (r k off v : Reg) (order : Order) (ty : Nat) (width : Width) (rf : Option Nat) (old lb : Nat)
-      (b : Option Nat) (into : Nat) :
+  | rmw (op : RmwOp Reg) (r k off v : Reg) (order : Order) (ty : Nat) (width : Width) (rf : Option Nat) (old lb : Nat)
+      (b : Option Nat) (into n : Nat) :
       ReadValue x (t.addr k off) rf old → (∀ w, rf = some w → w < i) → x.CellLabel i (t.cap k) lb →
       x.IntoWord i (t.addr k off) (width.bytes t.reg) b into →
       (width.bytes t.reg ≠ {} → (width.bytes t.reg).get old = (width.bytes t.reg).get into) →
-      Emits x hw dur c i t (.swap r k off v order ty width)
+      op.eval (width.bytes t.reg) t.reg ((width.bytes t.reg).get old) (t.reg v) = some n →
+      Emits x hw dur c i t (.rmw op r k off v order ty width)
         (.access (t.cap k)
           { ctx := c, kind := .rmw, loc := t.addr k off, order := order,
-            value := (width.bytes t.reg).set into (t.reg v), rf := rf, width := width.words, ty := ty,
-            label := joinLabel (joinLabel (t.lab v) (width.label t.lab off)) (joinLabel (t.capLab k) t.ctlLab),
-            part := width.bytes t.reg, base := b } none
-          (dur (.swap r k off v order ty width)))
-        (t.put r ((width.bytes t.reg).get old) (joinLabel (joinLabel (x.wordLabel i (t.addr k off) lb)
-          (width.label t.lab off))
-          (joinLabel (t.capLab k) t.ctlLab))).next
+            value := (width.bytes t.reg).set into n, rf := rf, width := width.words, ty := ty,
+            label := joinLabel (joinLabel (joinLabel (t.lab v) (op.label t.lab (x.wordLabel i (t.addr k off) lb)))
+              (width.label t.lab off)) (joinLabel (t.capLab k) t.ctlLab),
+            part := width.bytes t.reg, base := b, exch := op.exch false } none
+          (dur (.rmw op r k off v order ty width)))
+        (t.found op r ((width.bytes t.reg).get old) (joinLabel (joinLabel (x.wordLabel i (t.addr k off) lb)
+          (width.label t.lab off)) (joinLabel (t.capLab k) t.ctlLab)) true).next
+  /-- An exchange that fails is one load, which may find a value held before; a weak one also by a choice of the
+      hardware (`gaveUp`). -/
+  | rmwFail (op : RmwOp Reg) (r k off v : Reg) (order : Order) (ty : Nat) (width : Width) (rf : Option Nat)
+      (old lb : Nat) (gaveUp : Bool) :
+      ReadValue x (t.addr k off) rf old → (∀ w, rf = some w → w < i) → x.CellLabel i (t.cap k) lb →
+      (if gaveUp then op.exch true = some (some true) else
+        op.eval (width.bytes t.reg) t.reg ((width.bytes t.reg).get old) (t.reg v) = none) →
+      Emits x hw dur c i t (.rmw op r k off v order ty width)
+        (.access (t.cap k)
+          { ctx := c, kind := .read, loc := t.addr k off, order := order.failed,
+            value := (width.bytes t.reg).keep old, rf := rf, width := width.words, ty := ty,
+            part := width.bytes t.reg, exch := op.exch gaveUp } none
+          (dur (.rmw op r k off v order ty width)))
+        (t.found op r ((width.bytes t.reg).get old) (joinLabel (joinLabel (x.wordLabel i (t.addr k off) lb)
+          (width.label t.lab off)) (joinLabel (t.capLab k) t.ctlLab)) false).next
   | fence (order : Order) : Emits x hw dur c i t (.fence order) (.fence c order) t.next
   | send (q p : Reg) (label channel : Nat) (released : Bool) (auth : Option Reg) (ai : Option Nat) :
       AuthIdx x c i t auth ai →

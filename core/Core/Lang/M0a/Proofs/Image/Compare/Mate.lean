@@ -120,7 +120,7 @@ theorem Mate.exec (h : Mate b t t') (hb : t'.buf = []) (hf : hw.freeTold = fun _
     exact (h.put d _).next
   | mfence => exact ⟨_, .mfence hb, h.next, .inl rfl, (hv _).symm, .inl ⟨nofun, hb⟩⟩
   | lfence => exact ⟨_, .lfence, h.next, .inl rfl, (hv _).symm, .inl ⟨nofun, hb⟩⟩
-  | xchg | cmpxchgEq | cmpxchgNe | hash | mac => cases hi
+  | locked | hash | mac => cases hi
 
 /-- Mates read the same operands of a mark. -/
 theorem Mate.mark (h : Mate b t t') {o : S.SOp} (hm : Marking (some o)) (hr : readable b (markUses (some o)) = true) :
@@ -153,6 +153,6 @@ theorem exec_small (h : ∀ g, t.reg g < 2 ^ 64) (hi : tame i = true) (he : S.Ex
   | movRI | movRR | load | alu | setcc => exact one _ _ h
   | div => exact one _ _ (one _ _ h)
   | store | cmp | jmp | jccTaken | jccNext | mfence | lfence => exact h
-  | xchg | cmpxchgEq | cmpxchgNe | hash | mac => cases hi
+  | locked | hash | mac => cases hi
 
 end Gabbro.Core.Lang.M0a.OnS

@@ -271,7 +271,7 @@ theorem Act.keeps (h : Act tr img os W n B s e s' B') (ho : Ordered tr img W n B
   have free : Free img os s e → s'.mem b = s.mem b := fun h1 => by
     cases hs with
     | exec h1' _ _ h4 _ h6 =>
-      cases h6 <;> first | rfl | exact absurd h4 (h1 _ _).1 | exact absurd h4 (h1 _ _).2
+      cases h6 <;> first | rfl | exact absurd h4 (h1 _ _ _)
     | @drain j t p rest h2 h3 =>
       refine apply_apart fun h4 => he (congrArg some ?_)
       have h5 : p ∈ bufOf s j := by rw [bufOf_some h2, h3]; exact List.mem_cons_self
@@ -297,9 +297,8 @@ theorem Act.keeps (h : Act tr img os W n B s e s' B') (ho : Ordered tr img W n B
       cases h2.symm.trans h1'
       cases h1.symm.trans h4'
       cases h6' with
-      | cmpxchgNe => rfl
-      | cmpxchgEq =>
-        show write64 s.mem (t.addr o) (t.reg d) b = _
+      | locked =>
+        show write64 s.mem (t.addr o) _ b = _
         rw [h3]
         exact store (word h6 (.inr h7.node))
   | enter he' h1 h2 h3 h4 h5 h6 =>

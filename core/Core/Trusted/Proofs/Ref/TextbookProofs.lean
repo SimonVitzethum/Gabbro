@@ -26,7 +26,7 @@ theorem memorySafe_spatial : memorySafe_spatialAussage := by
       rw [hcell] at hcellU
       cases hcellU
       simp only [spatialSafeAt]
-      exact ⟨cell, hcell, hlive, hgen, hle, hlt, hwrite, hexec, hlayout, hwidth⟩
+      exact ⟨cell, hcell, hlive, hgen, hle, hlt, fun h => hwrite (Or.inl h), hexec, hlayout, hwidth⟩
   | ctEq c a b dur told =>
       simp only [memorySafeAt] at hms
       rcases hms with ⟨hua, hub, ⟨cellA, hcellA, hsizeA⟩, cellB, hcellB, hsizeB⟩

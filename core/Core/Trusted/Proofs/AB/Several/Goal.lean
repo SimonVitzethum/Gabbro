@@ -73,7 +73,7 @@ theorem ThreadSteps.plain {c : Ctx} {s : ThreadStage} {evs : List (Nat × Ev)} (
     · have h3 := h2 _ List.mem_cons_self
       cases h1 with
       | answer | crash | crashWarm | resetDev | glitch | glitchPc | undSet => exact (h3 trivial).elim
-      | tick | touch | spec | stop | overTick | overTouch => exact ⟨trivial, nofun⟩
+      | tick | touch | spec | stop | overTick | overTouch => exact ⟨trivial, fun _ _ _ _ h => nomatch h⟩
       | emit t t' ins _ dm _ h4 h5 =>
         have hi := hc _ _ h4
         exact h5.plain hz hi

@@ -44,7 +44,7 @@ theorem Roams.env (R : Roams hw s) (hP : Pages decl hw) (hC : ∀ c, decl.outsid
     memorySafeAt s st ∧ confinementAt s st ∧ Roams hw (st.apply s) := by
   cases st with
   | access c v ev a d =>
-    obtain ⟨h1, -, h2, -, h3, -, -, -, hw', -⟩ := h
+    obtain ⟨h1, -, h2, -, h3, -, -, -, hw', ⟨-, hx⟩, -⟩ := h
     have old : ¬ StaleAllowed hw s c v := by
       rintro (h4 | ⟨-, ⟨v', h4, h5, h6⟩, h7⟩)
       · rw [(hP c h1).1] at h4; cases h4
@@ -70,7 +70,7 @@ theorem Roams.env (R : Roams hw s) (hP : Pages decl hw) (hC : ∀ c, decl.outsid
           _ h => h) rfl rfl⟩
     · rcases h3 with h3 | h3
       · exact h3
-      · rw [h3] at h; cases h
+      · rw [h3, hx] at h; exact h.elim nofun nofun
     · have g12 : ev.width = 1 := (Prod.mk.inj (Option.some.inj (g10.symm.trans g11))).2.symm
       rw [g12]
       exact g9
