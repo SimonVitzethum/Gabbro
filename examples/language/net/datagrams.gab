@@ -17,9 +17,9 @@ pub fn Datagrams.open(self: &Self, here: Address, until: deadline) else Failed
     uses allocate, wait, ask host.system, lock self.receiving, lock self.sending
 {
     let reader = Packets.open(here)?;
-    defer else { reader.close(); }
+    defer else reader.close();
     let writer = reader.twin()?;
-    defer else { writer.close(); }
+    defer else writer.close();
     with r = self.receiving.lock_until(until) {
         if let .some(old) = r.replace(.some(reader)) { old.close(); }
     } else { return else Failed(); }

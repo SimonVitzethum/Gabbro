@@ -51,10 +51,10 @@ fn load(program: &[]u8) -> Program else OutOfMemory
     requires program.len > 0
 {
     let mut text = pages.allocate(pages.needed(program.len))?;
-    defer else { text.free(); }
+    defer else text.free();
     text.write(0, program);
     let stack = pages.allocate(STACK_PAGES)?;
-    defer else { stack.free(); }
+    defer else stack.free();
     let memory = space.create()?;
     let text_place = lend text to memory[TEXT] for .execute else { cpu.stop(); }
     let bottom = STACK_TOP - (STACK_PAGES * pages.size()) as u64;

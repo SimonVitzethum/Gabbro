@@ -28,7 +28,7 @@ fn main() on start(domain: vault) {
 fn greet() else Failed {
     let until = time.within(time.seconds(10));
     let mut connection = Connection.open(Address(host: sockets.HERE, port: 7002), until: until)?;
-    defer { connection.close(); }
+    defer connection.close();
     let (mine, public) = handshake.start();
     let answer = meet(&mut connection, &public, until) else { mine.free(); return else Failed(); }
     let (proof, packet) = seal_line(mine, public, &answer)?;
@@ -56,7 +56,7 @@ fn seal_line(mine: crypto.exchange, public: [32]u8, answer: &Answer)
     let keys = Handshake.begin(mine, &answer.hello, &hello)?;
     let (mut sender, receiver, proof) = keys.end(&hello, &answer.proof, &hello)?;
     receiver.close();
-    defer { sender.close(); }
+    defer sender.close();
     let mut inner: [TEXT + 1]secret[u8] = [0; TEXT + 1];
     let mut packet: [PACKET]u8 = uninit;
     handshake.say(&mut sender, "a line of thirty-two characters\n", &mut inner, &out packet)?;

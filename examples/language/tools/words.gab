@@ -23,16 +23,12 @@ fn main(handoff: host.handoff) on start(domain: app) {
 
 fn report(name: &[]u8) else Failed {
     let bytes = files.read_all(name, MOST_BYTES)?;
-    defer { bytes.free(); }
+    defer bytes.free();
     let mut counts = Map.create::[&[]u8, u64](1024, random.public())?;
-    defer { counts.free(); }
-    for row in text.fields(bytes.items(), separator: '\n') {
-        for word in text.fields(row, separator: ' ') {
-            if word.len > 0 { *counts.or_insert(word, 0)? +|= 1; }
-        }
-    }
+    defer counts.free();
+    for word in text.words(bytes.items()) { *counts.or_insert(word, 0)? +|= 1; }
     let mut order = List.create::[Entry](counts.len)?;
-    defer { order.free(); }
+    defer order.free();
     for item in counts.entries() { order.push(Entry(word: item.key, count: item.value))?; }
     sort.by::[|a, b| a.count > b.count](order.items_mut());
     for entry in &order.items()[0 ..< order.len.min(SHOWN)] {

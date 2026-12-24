@@ -28,7 +28,7 @@ pub fn Handshake.begin(mine: crypto.exchange, theirs: &[32]u8, hello: &[32]u8) -
     let nothing = crypto.hash("");
     let first = crypto.expand(&crypto.extract("", &[0; 32]), "derived", &nothing);
     let mut agreed = mine.finish(theirs, salt: &first, before: "", behind: "")?;
-    defer { agreed.free(); }
+    defer agreed.free();
     let next = agreed.derive("derived", &nothing)?;
     let (mine_now, theirs_now) = hello_keys.directions(&mut agreed, hello) else {
         next.free();
@@ -63,17 +63,17 @@ pub fn Handshake.end(mut self: Handshake, proven: &[32]u8, their_proof: &[32]u8,
         self.master.free();
     }
     let their_key = self.theirs.mac_key("finished")?;
-    defer { their_key.free(); }
+    defer their_key.free();
     their_key.verify_raw(their_last, proven, their_proof)?;
     let my_key = self.mine.mac_key("finished")?;
-    defer { my_key.free(); }
+    defer my_key.free();
     let (mut mine, mut theirs) = data_keys.directions(&mut self.master, done)?;
     defer {
         mine.free();
         theirs.free();
     }
     let sender = records.sender(&mut mine)?;
-    defer else { sender.close(); }
+    defer else sender.close();
     let receiver = records.receiver(&mut theirs)?;
     return sender: sender, receiver: receiver, my_proof: my_key.tag_raw(my_last, done);
 }

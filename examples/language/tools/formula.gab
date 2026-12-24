@@ -25,12 +25,12 @@ fn main(handoff: host.handoff) on start(domain: app) {
 
 fn show(source: &[]u8) else Failed {
     let mut tree = memory.allocate_arena::[Formula](LARGEST)?;
-    defer { tree.free(); }
+    defer tree.free();
     let root = read(source, &mut tree)?;
     if root.index >= LARGEST { return else Failed(); }
     let value = value_of(&tree, root)?;
     let mut line = List.create::[u8](1024)?;
-    defer { line.free(); }
+    defer line.free();
     write(&tree, root, &mut line)?;
     files.print_parts(&[.text(line.items()), .text(" = "), .number(value), .text("\n")]);
 }
@@ -38,7 +38,7 @@ fn show(source: &[]u8) else Failed {
 /// A number becomes a node; an operation takes the last two nodes that belong to nothing yet.
 fn read(source: &[]u8, tree: &mut arena[Formula]) -> item[Formula] else Failed {
     let mut waiting = List.create::[item[Formula]](LARGEST)?;
-    defer { waiting.free(); }
+    defer waiting.free();
     for word in text.fields(source, separator: ' ') {
         match word {
             "+" => { join(.plus, &mut waiting, tree)?; }

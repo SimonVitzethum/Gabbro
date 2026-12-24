@@ -37,9 +37,9 @@ fn open_unit(index: usize, values: &lent[[]f32, board.gpu, .read]) -> Unit else 
 {
     let limit = time.within(time.seconds(1));
     let mut queue = accelerator.open::[board.gpu](index, slots: 8, until: limit)?;
-    defer else { queue.close(limit); }
+    defer else queue.close(limit);
     let place = queue.allocate_slice::[f32](WIDTH * WIDTH)?;
-    defer else { place.free(); }
+    defer else place.free();
     let copying = accelerator.copy.dispatch(&mut queue, source: values, target: place)?;
     let done = copying.wait(until: limit)?;
     let shared = done.target.into_common()?;
