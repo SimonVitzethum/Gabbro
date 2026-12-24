@@ -14,11 +14,8 @@ const MOST_BYTES: usize = 1 << 24;
 const SHOWN: usize = 10;
 
 fn main(handoff: host.Handoff) on start(domain: app) {
-    if handoff.count() < 2 {
-        files.print_error("usage: words FILE\n");
-        return;
-    }
-    report(handoff.argument(1)) else { files.print_error("words: this did not work\n"); }
+    let name = handoff.argument(1) else { return files.print_error("usage: words FILE\n"); }
+    report(name) else { files.print_error("words: this did not work\n"); }
 }
 
 fn report(name: &[]u8) else Failed {

@@ -46,7 +46,6 @@ fn talk(connection: &mut Connection, store: &Store) else Failed {
     let mut reply = List.create::[u8](LINE)?;
     defer reply.free();
     for _ in 0 ..< REQUESTS {
-        line.clear();
         reply.clear();
         connection.read_line(&mut line, most: LINE, until: time.within(time.seconds(30)))?;
         answer(line.items(), store, &mut reply)?;

@@ -30,8 +30,11 @@ pub record Reader {
     buffer: own[pages];
     start: usize;
     end: usize;
+    lines: u64;  // That `read_line` may still give
     invariant start <= end && end <= buffer.len;
 }
+
+const LINES: u64 = 1 << 62;
 
 /// A file that is written. `buffer[0 ..< end]` waits to be written.
 pub record Writer {
@@ -47,7 +50,7 @@ const ROOM: usize = 16;
 
 pub fn Reader.open(name: &[]u8) -> Reader else FileError uses allocate, wait event, ask host.system {
     let (number, buffer) = open_as(name, 0)?;
-    return Reader(number, buffer, start: 0, end: 0);
+    return Reader(number, buffer, start: 0, end: 0, lines: LINES);
 }
 
 /// An empty file of this name; what it held before is gone.
@@ -84,7 +87,7 @@ fn page_of(name: &[]u8, count: usize) -> own[pages] else FileError requires coun
 
 /// The standard input of the program.
 pub fn Reader.input() -> Reader else FileError uses allocate {
-    return Reader(number: 0, buffer: pages.allocate(ROOM)?, start: 0, end: 0);
+    return Reader(number: 0, buffer: pages.allocate(ROOM)?, start: 0, end: 0, lines: LINES);
 }
 
 /// The standard output of the program; what is written comes out at `flush` and `finish`.
@@ -129,11 +132,18 @@ pub fn Reader.read_secret(self: &mut Reader, target: &mut List[secret[u8]]) -> u
     return count;
 }
 
-/// Appends the next line without its end to `line`; false at the end of the file. A line of more than `most` bytes is
+/// How many lines may still come. No file has as many; the number is what lets a loop over a source without an end end.
+pub fn Reader.left(self: &Reader) -> u64 { return self.lines; }
+
+/// `line` becomes the next line without its end; false at the end of the file. A line of more than `most` bytes is
 /// `.too_long`.
 pub fn Reader.read_line(self: &mut Reader, line: &mut List[u8], most: usize) -> bool else FileError
+    ensures result ==> self.left() < old(self.left())
     uses allocate, wait event, ask host.system
 {
+    line.clear();
+    if self.lines == 0 { return else .too_long; }
+    self.lines -= 1;
     let mut seen = false;
     for _ in 0 ..= most {
         if self.start == self.end { self.fill()?; }

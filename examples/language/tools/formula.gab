@@ -16,11 +16,8 @@ pub union Formula {
 }
 
 fn main(handoff: host.Handoff) on start(domain: app) {
-    if handoff.count() < 2 {
-        files.print_error("usage: formula 'TEXT'\n");
-        return;
-    }
-    show(handoff.argument(1)) else { files.print_error("this is no formula, or its value is too large\n"); }
+    let source = handoff.argument(1) else { return files.print_error("usage: formula 'TEXT'\n"); }
+    show(source) else { files.print_error("this is no formula, or its value is too large\n"); }
 }
 
 fn show(source: &[]u8) else Failed {

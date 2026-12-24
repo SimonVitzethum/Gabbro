@@ -238,7 +238,7 @@ pub fn Connection.read_exactly(self: &mut Connection, target: &mut []u8, until: 
     self.arrived.read_exactly(&self.socket, &mut self.page, target, until)?;
 }
 
-/// Appends one line without its end to `line`. One of more than `most` bytes is `.too_long`, and an end of the
+/// `line` becomes the next line without its end. One of more than `most` bytes is `.too_long`, and an end of the
 /// connection before the end of the line is `.closed`.
 pub fn Connection.read_line(self: &mut Connection, line: &mut List[u8], most: usize, until: deadline)
     else SocketError uses allocate, wait event, ask host.system, of ready
@@ -341,6 +341,7 @@ fn Arrived.read_exactly(self: &mut Arrived, socket: &Socket, page: &mut pages, t
 fn Arrived.read_line(self: &mut Arrived, socket: &Socket, page: &mut pages, line: &mut List[u8], most: usize,
     until: deadline) else SocketError uses allocate, wait event, ask host.system, of ready
 {
+    line.clear();
     for _ in 0 ..= most {
         if self.start == self.end { self.fill(socket, page, until)?; }
         if self.start == self.end { return else .closed; }

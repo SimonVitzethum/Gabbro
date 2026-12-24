@@ -43,7 +43,6 @@ fn talk(connection: &mut Connection) else Failed {
     let mut line = List.create::[u8](LINE)?;
     defer line.free();
     for _ in 0 ..< 1000 {
-        line.clear();
         connection.read_line(&mut line, most: LINE, until: time.within(time.seconds(600)))?;
         line.push('\n')?;
         connection.write(line.items(), until: time.within(time.seconds(30)))?;
