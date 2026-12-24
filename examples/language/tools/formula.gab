@@ -71,9 +71,9 @@ pub fn value_of(tree: &arena[Formula], at: item[Formula]) -> u64 else Failed
             if tree.index(*left) >= tree.index(at) || tree.index(*right) >= tree.index(at) { return else Failed(); }
             let a = value_of(tree, *left)?;
             let b = value_of(tree, *right)?;
-            match operation {
-                .plus => { return (a +? b)?; }
-                .times => { return (a *? b)?; }
+            return match operation {
+                .plus => (a +? b)?;
+                .times => (a *? b)?;
             }
         }
     }
@@ -97,5 +97,5 @@ fn write(tree: &arena[Formula], at: item[Formula], line: &mut List[u8]) else Fai
 }
 
 fn sign_of(operation: Operation) -> &[]u8 from formula {
-    match operation { .plus => { return " + "; } .times => { return " * "; } }
+    return match operation { .plus => " + "; .times => " * "; }
 }

@@ -604,9 +604,11 @@ pub fn to_hexadecimal(bytes: vec[u8, 16], text: &mut [32]u8) costs 4000 {
 }
 ```
 
-`select(c, a, b)` evaluates `a` and `b` and picks one; the compiler makes no branch of it when an operand is secret. It
-is the only conditional expression; other choices assign in `if` or `match`: `let size: u32; if wide { size = 8; } else
-{ size = 4; }`. A `let` without a value is assigned once on every path before it is read [`read-before-write`].
+`select(c, a, b)` evaluates `a` and `b` and picks one; the compiler makes no branch of it when an operand is secret. Any
+other choice of a value is an `if` with `else` or a `match` behind `=` or `return`: `let size: u32 = if wide { 8 } else
+{ 4 }`, `return match way { .up => x + 1; .down => x - 1; }`. Without a type behind `let` the first arm gives it. An arm
+is one value; what needs statements is written with them. A `let` without a value is assigned once on every path before
+it is read [`read-before-write`].
 
 ### 6.4 Records
 
@@ -725,9 +727,9 @@ union Request {
 }
 
 fn blocks(r: &Request) -> u64 {
-    match r {
-        .read(count) | .write(count) => { return *count as u64; }
-        .flush => { return 0; }
+    return match r {
+        .read(count) | .write(count) => *count as u64;
+        .flush => 0;
     }
 }
 ```
@@ -826,11 +828,11 @@ layout Line {
 
 fn open(line: &device[Line]) -> u32 {
     line.control.write(length: .eight);
-    match line.state.speed.read() {
-        .one => { return 1; }
-        .two => { return 2; }
-        .four => { return 4; }
-        .other(n) => { return 8 + n as u32; }
+    return match line.state.speed.read() {
+        .one => 1;
+        .two => 2;
+        .four => 4;
+        .other(n) => 8 + n as u32;
     }
 }
 ```
@@ -1403,9 +1405,9 @@ fn use_it() -> u32 else StoreError {
     let a = put(8)?;
     let b = put(9) else 0;
     let c = put(10) else error {
-        match error {
-            .full => { return 0; }
-            .too_large(limit) => { return limit; }
+        return match error {
+            .full => 0;
+            .too_large(limit) => limit;
         }
     }
     return a +| b +| c;
@@ -2708,8 +2710,8 @@ fn look_up(first: u64, second: u64) -> u64 else Failed on task {
     let a = look.spawn(crew, first)?;
     defer else { a.stop(); a.detach(); }
     let b = look.spawn(crew, second)?;
-    match tasks.first(a, b)? {
-        .left(value) | .right(value) => { return value; }
+    return match tasks.first(a, b)? {
+        .left(value) | .right(value) => value;
     }
 }
 ```
@@ -6144,7 +6146,9 @@ statement       = let_stmt | if_stmt | match_stmt | with_stmt | when_stmt | loop
                 | attribute block [ "else" [ IDENT ] block ] | expr ( assign_op tail | end ) ;
 let_stmt        = "let" ( binding [ ":" type ] ( ";" | "=" tail ) | one_case "=" expr "else" block ) ;
 binding         = [ "mut" ] IDENT | "_" | "(" binding { "," binding } ")" ;
-tail            = expr end ;
+tail            = expr end | choice ;
+choice          = value_if | "match" expr "{" { pattern { "|" pattern } "=>" tail } "}" ;
+value_if        = "if" [ "let" one_case "=" ] expr "{" expr "}" "else" ( value_if | "{" expr "}" ) ;
 end             = ";" | "else" ( [ IDENT ] block | expr ";" ) ;
 assign_op       = "=" | "+=" | "-=" | "*=" | "/=" | "%=" | "&=" | "|=" | "^=" | "<<=" | ">>=" | "+%=" | "-%="
                 | "*%=" | "<<%=" | "+|=" | "-|=" | "*|=" ;
@@ -6532,6 +6536,7 @@ expansion rests, and its section names them.
 | Form | Expansion |
 |---|---|
 | `x op= e;`, `x op= f() else v;` | `x = x op e;`, `x = x op (f() else v);` with the place of `x` evaluated once |
+| `x = if c { a } else { b }`, `x = match e { p => a; }`, the same with `return`, `x += ` | `if c { x = a; } else { x = b; }`, `match e { p => { x = a; } }`; `let x = ` is `let x: T;` before it, with the type of the first arm if none is written |
 | `let x = f()?;` | `let x = f() else e { return else e; }`; with another error type `.case(e)` of the one case that fits, or `Failed()` |
 | `let x = f() else v;` | `let x: T;` then the call, whose success assigns the result and whose handler assigns `v` |
 | `(f() else v)` inside an expression | the same with a fresh name before the statement |
