@@ -4,7 +4,7 @@ use compute.histogram.ComputeBoard;
 
 declare board: platform[ComputeBoard];
 
-fn keep_large(samples: &[]u32, kept: &appender[u32]) on grid(samples.len) {
+fn keep_large(samples: &[]u32, kept: &mut appender[u32]) on grid(samples.len) {
     let x = samples[lane.index];
     if x < 1000 { return; }
     let place = kept.reserve(1) else { return; }

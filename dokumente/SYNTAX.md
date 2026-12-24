@@ -1188,10 +1188,12 @@ below, `T` needs a bound that no borrow meets, such as `plain`.
 **What runs later takes values.** Code may run when the frame of whoever named it is gone: a context that `start`,
 `spawn` or `prepare` makes, a kernel that is dispatched, an entry, and each function that a signature takes as `F:
 later`, such as the one after a `cpu.switch`. No borrow reaches it from there [`borrow-escapes`]: what it is given is a
-plain value, which is copied, or a linear one, which is moved. One exception has a wall around it, a scope: the block of
-`parallel.scope()` ends only when all it started has ended, so there an argument may borrow what outlives the block.
-Jobs that a loop starts, as many as a run decides, rest on the extension X31. Rights without a place in memory, `&mut
-cpu.quiet` or the `&cpu.fault` of a handler, come from the processor itself and not from a caller.
+plain value, which is copied, or a linear one, which is moved. Two exceptions have a wall around them. The block of
+`parallel.scope()` ends only when all it started has ended, so there an argument may borrow what outlives the block. A
+dispatch may borrow a loan (section 19.3): the ticket is linear and holds the borrow, so it ends before the loan does,
+and the memory of work that has not ended by then is in quarantine, which no borrow and no owner opens. Jobs that a loop
+starts, as many as a run decides, rest on the extension X31. Rights without a place in memory, `&mut cpu.quiet` or the
+`&cpu.fault` of a handler, come from the processor itself and not from a caller.
 
 ### 7.4 Generics
 
@@ -5183,14 +5185,19 @@ fn add_scaled(a: f32, x: &[]f32, y: &mut []f32) on grid(y.len, group: 64)
 }
 ```
 
-`on grid(n, group: g)` runs the body once for each of `n` lanes, in groups of `g`. `grid(w, h, group: [8, 4])` has two
-dimensions, with `lane.x` and `lane.y`; three are possible. A kernel writes through its `&mut` parameters.
+`on grid(n, group: g)` runs the body once for each of `n` lanes, in groups of `g`. `grid(rows, columns, group: [8, 32])`
+has two dimensions, `grid(planes, rows, columns)` three, in the order of a view: `v[lane.row, lane.column]`. **What a
+kernel changes comes through `&mut`**, an atomic or an appender too; through `&` it only reads, `load` and `get`
+included [`kernel-form`]. It gives no result, does not fail, and `uses` nothing: no allocation, lock, clock or static,
+no call through a function value or a `dyn`, no recursion [`kernel-form`]. The same holds for what it calls and for the
+stages of section 20, except that a function which a kernel calls may give a result and fail.
 
 | Name | Value |
 |---|---|
-| `lane.index`, `lane.x`, `lane.y`, `lane.z` | the lane's place in the grid |
-| `group.index`, `group.lane`, `group.size` | the group, the lane in it, the written number of lanes |
-| `group.present` | how many lanes the group has: fewer than `group.size` in the last one if the grid is no multiple |
+| `lane.index`, or `lane.plane`, `lane.row`, `lane.column` | the lane's place in the grid |
+| `group.index`, or `group.plane`, `group.row`, `group.column` | the group's place among the groups |
+| `group.lane`, `group.size` | the lane in its group, the written number of lanes |
+| `group.present`, `group.first` | how many lanes the group has, fewer than `group.size` at the end of a grid that is no multiple; how many the groups before it have |
 | `subgroup.index`, `subgroup.lane`, `subgroup.size`, `subgroup.present` | the set of lanes that run together, the same way |
 
 A grid without `group:` leaves the size of the group to the device. A kernel that uses subgroups names their size,
@@ -5199,19 +5206,23 @@ group of fewer lanes has no subgroup [`kernel-form`]. The names of the table exi
 function that a kernel calls gets them as parameters, `g: &group_id`. They are not plain, so no lane is handed the place
 of another.
 
-**Numbering.** Lanes are numbered without gaps: in one dimension `lane.index == group.index * group.size + group.lane`
-and `group.lane == subgroup.index * subgroup.size + subgroup.lane`. These equalities are known to the checker, and so is
-that the lanes of a group end with the grid, `group.index * group.size + group.present <= n`. In two and three
-dimensions the first extent runs fastest inside a group. No extent is above `1 << 32`: a dispatch with a larger one, or
-one above the limit of the device, fails. So an index is a `usize` that the compiler computes in 32 bits.
+**Numbering.** Lanes are numbered without gaps, the last extent fastest, as the elements of a view lie: the lanes of a
+subgroup read `v[lane.row, lane.column]` side by side. The checker knows for `on grid(n, group: g)` that `lane.index ==
+group.first + group.lane`, `group.first == group.index * g`, `group.first + group.present <= n` and `group.lane ==
+subgroup.index * subgroup.size + subgroup.lane`; for `group: [8, 32]` that `group.row == lane.row / 8` and `group.column
+== lane.column / 32`, and that two lanes with the same `group.row` and `group.column` are of one group. So `lane.row %
+8` and `lane.column % 32` are a place in the group. No extent is above `1 << 32`: a dispatch with a larger one, or one
+above the limit of the device, fails. So an index is a `usize` that the compiler computes in 32 bits.
 
 **Memory.** Parameters that borrow are memory of the device, locals are memory of the lane, and `group.memory::[f32,
 64]()` is memory of the group, `group_memory[f32, 64]`. Every lane writes to it, `row[i] = x`, without a `mut` because
-the name is one of a memory that all share; an element can be read after a barrier before which some lane has written
-it, decided from the indices as below [`read-before-write`]; an element of type `atomic` begins with a `store` in the
-same way. More of it than a listed family has is refused [`capability-missing`]. `&near[a ..< b]` borrows a part of it
-like a slice. There is no allocation in a kernel [`kernel-form`], no lock, no recursion and no wait for another group.
-[compute/smooth.gab](../examples/language/compute/smooth.gab) takes a mean of neighbours, with the unit for copies.
+the name is one of a memory that all share. An element is read after a barrier before which some lane has written it
+[`read-before-write`]: the index of a write is solved for the place of the writing lane, in a sum such as `32 * i + j`
+for the part with the largest factor first, and only a condition that speaks of the place alone may stand around that
+write. An element of type `atomic` begins with a `store` in the same way. More of it than a listed family has is refused
+[`capability-missing`]. `&near[a ..< b]` borrows a part of it like a slice.
+[compute/smooth.gab](../examples/language/compute/smooth.gab) takes a mean of neighbours, with the unit for copies, and
+[compute/heat.gab](../examples/language/compute/heat.gab) one of a plane, with tiles in the memory of the group.
 
 **Five kernels.** The first three are accepted, the others not; the two rules behind them follow.
 
@@ -5255,13 +5266,18 @@ fn disagree(a: f32, y: &mut []f32) on grid(y.len, group: 64) {
 the text from the one access to the other passes a barrier for both of them: `group.barrier()` for lanes that are
 decided to be of one group, else `grid.barrier()` [`passes-conflict`]. It is decided from the index expressions as in
 section 9.4. A call counts as an access to everything that its arguments borrow, a write for `&mut`, whatever its body
-does; so a function that writes gets a part, `helper(&mut y[lane.index])` or `helper(group.part(&mut y))`.
+does; so a function that writes gets a part, `helper(&mut y[lane.index])`.
 
-A `&mut` parameter is one borrow that the whole grid holds; this rule divides it. `group.part(&mut y)` gives a group its
-part. Shared counters are `atomic`; the group sees those in its memory and in its `group.part`, the device all others,
-so no scope is written, and a kernel that takes a `group.part` of an array of atomics reaches the array in no other way
-[`passes-conflict`]. Places chosen by data are section 19.8. The place given to `image.store`, the argument of `row_mut`
-and the ends of a range are indices in this sense.
+**Functions of a group.** One whose header says `requires together(.group)` is called by the group as one. What it gets
+as `requires uniform(near, .group)` is one borrow for all lanes, `&mut near` or `group.part(y)`: the call is one access
+of the group, with a barrier between it and what the lanes did before or do after. Its body is checked like that of a
+kernel with one group, `g.lane` in the place of `group.lane`.
+
+A `&mut` parameter is one borrow that the whole grid holds; this rule divides it. `group.part(y)` gives a group its
+part, and a kernel that takes it reaches the array in no other way [`passes-conflict`]. Shared counters are `atomic`;
+the group sees those in its memory and in its part, the device all others, so no scope is written. Places chosen by data
+are section 19.8. The place given to `image.store`, the argument of `row_mut` and the ends of a range are indices in
+this sense.
 
 **Barriers.** `group.barrier()` waits for all lanes of the group and makes their writes visible to each other;
 `grid.barrier() else Unsupported` does so for the whole grid. What lanes do as one says so in its signature, `requires
@@ -5269,14 +5285,15 @@ together(.group)` or `requires uniform(x, .group)`, and is refused where some ma
 [`barrier-divergent`]. The checker walks through the text once with one scope, the largest in which all lanes reach the
 place: `.lane`, `.subgroup`, `.group` or `.grid`, at first `.grid`.
 
-1. A constant or a parameter of the kernel is uniform in `.grid`, `group.index` and `group.present` in `.group`,
-   `subgroup.index` in `.subgroup`, `lane` in `.lane`; a parameter of another function as its `requires uniform` says,
-   else in `.lane`. A borrow is like its place and length, a load like its index; from an array that a lane writes at
-   most `.group`, and `.lane` where such a write may stand since the last `group.barrier()`. An atomic operation is
-   `.lane`. So is an approximate result (section 6.3), an operation of `flushed` and the bits of a computed NaN, also of
-   uniform arguments, because each lane may get another one of the admitted values; `group.broadcast` makes one of them.
-   The result of another call is as its `ensures uniform` says, else like its arguments, of which `group` and `subgroup`
-   count as `.lane`; every other expression is like its least uniform part.
+1. A constant, a parameter of the kernel and `group.size` are uniform in `.grid`; the other names of `group` but
+   `group.lane` in `.group`; `subgroup.index`, `.size` and `.present` in `.subgroup`; `subgroup.lane` and `lane` in
+   `.lane`; a parameter of another function as its `requires uniform` says, else in `.lane`. A borrow is like its place
+   and length, a load like its index; from an array that a lane writes at most `.group`, and `.lane` where such a write
+   may stand since the last `group.barrier()`. An atomic operation is `.lane`. So is an approximate result (section
+   6.3), an operation of `flushed` and the bits of a computed NaN, also of uniform arguments, because each lane may get
+   another one of the admitted values; `group.broadcast` makes one of them. The result of another call is as its
+   `ensures uniform` says, else like its arguments, of which `group` and `subgroup` count as `.lane`; every other
+   expression is like its least uniform part.
 2. A variable is as uniform as the least of its values and of the scopes in which it is assigned.
 3. Inside a branch, a `match` or a loop, the scope is the smaller of the one before and that of the condition.
 4. After a branch that can leave by `return`, by `?` or by a failure, the scope stays that small to the end of the
@@ -5290,16 +5307,18 @@ pub const group: group_id;
 pub const grid: grid_id;
 pub union ScanKind { inclusive; exclusive; }
 pub union LaneScope { subgroup; group; grid; }
-@field pub fn lane_id.index(self: &lane_id) -> usize;  // also: x, y, z
-@field pub fn group_id.index(self: &group_id) -> usize;  // also: lane
+@field pub fn lane_id.index(self: &lane_id) -> usize;  // also: row, column, plane
+@field pub fn group_id.index(self: &group_id) -> usize;  // also: row, column, plane, first, lane
 @field pub fn group_id.size(self: &group_id) -> usize ensures result > 0;
 @field pub fn group_id.present(self: &group_id) -> usize ensures result > 0 && result <= self.size;
 pub fn group_id.barrier(self: &group_id) requires together(.group);
 pub fn grid_id.barrier(self: &grid_id) else Unsupported requires together(.grid) needs .cooperative_grid;
 pub fn group_id.memory[T: zeroable, N: usize](self: &group_id) -> group_memory[T, N] from self
     ensures uniform(result, .group);
-/// The elements from group.index * group.size on, group.present of them, as far as xs has them.
-pub fn group_id.part[T: type](self: &group_id, xs: &mut []T) -> &mut []T from xs ensures uniform(result, .group);
+/// The elements from self.first on, one for each lane that the group has.
+pub fn group_id.part[T: type](self: &group_id, xs: &mut []T) -> &mut []T from xs
+    requires self.first + self.present <= xs.len
+    ensures uniform(result, .group) ensures result.len == self.present;
 /// One lane, every lane of the group has p; the sum, x of one lane.
 pub fn group_id.any(self: &group_id, p: bool) -> bool requires together(.group) ensures uniform(result, .group)
     costs 800;  // also: all
@@ -5399,14 +5418,13 @@ fn run_on_device(queue: &mut accelerator.queue[board.gpu], x: &lent[[]f32, board
 ```
 
 `k.dispatch(q, ...)` is a call: the arguments are those of the kernel, where a parameter `&T` takes a loan of `T` to the
-queue's device for `.read`, and `&mut T` one for `.read_write`. So does an `&T` that a kernel may write through, where
-`T` holds an `atomic` or is an `appender` [`type-mismatch`]: the type tells it, and who lends sees it. `requires` is
-decided here. What a kernel ensures is known to the calls after it in the same batch, and after the `wait` to later
-dispatches for as long as no kernel gets the loan to write, for ever after `into_common()`; not at the host, where what
-comes back from a device is an outside value. So a kernel that needs a fact about contents, such as indices below a
-length, gets it from a loan of program memory for `.read` (section 10.5), or from one `accelerator.copy`, which
-`ensures` that the copy is equal. A family without `.checked_code` (section 19.7) gives no `ensures`: there a kernel
-uses `get`. A refused dispatch gives its arguments back like any other call (section 8).
+queue's device for `.read`, and `&mut T` one for `.read_write` [`type-mismatch`]. `requires` is decided here. What a
+kernel ensures is known to the calls after it in the same batch, and after the `wait` to later dispatches for as long as
+no kernel gets the loan to write, for ever after `into_common()`; not at the host, where what comes back from a device
+is an outside value. So a kernel that needs a fact about contents, such as indices below a length, gets it from a loan
+of program memory for `.read` (section 10.5), or from one `accelerator.copy`, which `ensures` that the copy is equal. A
+family without `.checked_code` (section 19.7) gives no `ensures`: there a kernel uses `get`. A refused dispatch gives
+its arguments back like any other call (section 8).
 
 A ticket is linear. A `wait` that fails gives the work up: its memory is in *quarantine* until the work has ended after
 all, or the device was reset. Nothing uses memory in quarantine, whoever still has a name for it: a `dispatch` with such
