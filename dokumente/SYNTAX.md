@@ -369,6 +369,7 @@ The programs to begin with stand in the paths of sections 2, 16 and 19; these ar
 | Words of a file; list, map, short text, sorting | [tools/words](../examples/language/tools/words.gab), [std/list](../std/list.gab), [std/map](../std/map.gab), [std/short](../std/short.gab), [std/sort](../std/sort.gab) | an application; library modules whole, with linear elements |
 | A tree in an arena, a test | [tools/formula](../examples/language/tools/formula.gab), [tools/json](../examples/language/tools/json.gab) | `item`, the measure of a recursion |
 | Parsers made of parsers; a matrix over its cells | [tools/parsers](../examples/language/tools/parsers.gab), [tools/matrix](../examples/language/tools/matrix.gab) | functions kept as values, `A.V`, functions that an interface writes itself |
+| A table whose extents the run decides | [tools/table](../examples/language/tools/table.gab) | a product of two unknown numbers in an invariant, `forall` around `exists` |
 | Asking others | [net/nearest](../examples/language/net/nearest.gab), [net/datagrams](../examples/language/net/datagrams.gab), [net/login](../examples/language/net/login.gab), [sync/routes](../examples/language/sync/routes.gab) | two tasks of which the first counts, the way to a party, a protocol, a list read without waiting |
 | A device found at run time; a guest with a disk | [drivers/card](../examples/language/drivers/card.gab), [guest/disk](../examples/language/guest/disk.gab) | a bus, a message as interrupt, loans whose type names a local (17.4); `guest.run`, one answer for each access |
 | Counting, matrix products on every family | [compute/histogram](../examples/language/compute/histogram.gab), [platform/workstation](../examples/language/platform/workstation.gab), [compute/product](../examples/language/compute/product.gab), [compute/sparse](../examples/language/compute/sparse.gab) | shared atomics, dispatch, tiles, a matrix unit; indices from data without a test in the kernel |
@@ -904,13 +905,13 @@ range or an `invariant` comes from pages by `decode` too.
 
 `[N]T` is a value of `N` elements; `[a, b, c]` and `[v; N]` build it. `xs.len` is its length. No object is larger than
 half the address space, so a length and a `size_of` lie below `target.half` and the sum of two never overflows. `&xs[a
-..< b]` borrows a part, `&xs[a ..]` the rest from `a` on. `xs.split(n) -> (left: ..., right: ...)` gives two disjoint parts of a borrow to read,
-`xs.split_mut(n)` of a `&mut` slice, `xs.swap(i, j)` exchanges two elements, `xs.get(i) else ...` tests.
-`xs.copy_from(&ys)` copies, decided or refused when the lengths may differ [`length-mismatch`]; `xs.fill(v)` fills;
-`xs.move_within(source: a, target: b, count: n)` copies overlapping parts. `[v; N]` puts one value into several places,
-as `per_cpu.new(v)` and `per_context.new(v)` do: a `v` that is copied is evaluated once, `[x + 1; 4]`; any other,
-`[locked.new(0); 4]`, is a constant expression that is evaluated in each place [`not-constant`], so no two places ever
-share an owner or a lock. An index has any unsigned integer type.
+..< b]` borrows a part, `&xs[a ..]` the rest from `a` on. `xs.split(n) -> (left: ..., right: ...)` gives two disjoint
+parts of a borrow to read, `xs.split_mut(n)` of a `&mut` slice, `xs.swap(i, j)` exchanges two elements, `xs.get(i) else
+...` tests. `xs.copy_from(&ys)` copies, decided or refused when the lengths may differ [`length-mismatch`]; `xs.fill(v)`
+fills; `xs.move_within(source: a, target: b, count: n)` copies overlapping parts. `[v; N]` puts one value into several
+places, as `per_cpu.new(v)` and `per_context.new(v)` do: a `v` that is copied is evaluated once, `[x + 1; 4]`; any
+other, `[locked.new(0); 4]`, is a constant expression that is evaluated in each place [`not-constant`], so no two places
+ever share an owner or a lock. An index has any unsigned integer type.
 
 A matrix or tensor of constant size is an array of arrays, `[M][N]f32`. With run-time extents it is a `view[T, R]` of
 `R` dimensions. `memory.allocate_view::[f32]([rows, columns])` owns one, `view.of(&xs, [rows, columns]) else ...` sees a
@@ -1036,12 +1037,14 @@ fn Accounts.move(self: &mut Accounts, source: usize, target: usize, amount: u64)
 }
 ```
 
-A clause adds, subtracts and compares numbers as it likes. It multiplies where one factor is a constant or has few
-values. It speaks about all elements of an array, `forall i in 0 ..< n: a[i] < b`, about two, `i <= j ==> a[i] <= a[j]`,
-about their sum, and about bit patterns of words. It calls functions of the program that have no effect and no loop.
-Section 22.7 has the exact set; the rest is refused by its form [`clause-form`], such as a product of two unknown
-numbers: the extents of a matrix are those of its `view`. A false clause is refused with values that break it:
-[`requires-unproven`] at a call, [`ensures-unproven`] at a return, [`assert-unproven`], [`invariant-broken`] where
+A clause adds, subtracts, multiplies, divides and compares numbers as it likes. It speaks about all elements of an
+array, `forall i in 0 ..< n: a[i] < b`, about two, `i <= j ==> a[i] <= a[j]`, about each of one and some of another,
+`forall i in 0 ..< a.len: exists j in 0 ..< b.len: a[i] == b[j]`, about their sum, and about bit patterns of words. It
+calls functions of the program that have no effect and no loop. Section 22.7 has the exact set; the rest is refused by
+its form [`clause-form`], such as an index worked out inside a property, `a[i + 1]` or `a[b[i]]`. Sums and orders are
+always decided with enough steps; what needs more of a product of two unknown numbers than the facts of that section, or
+goes back and forth between `forall` and `exists`, may end undecided. A false clause is refused with values that break
+it: [`requires-unproven`] at a call, [`ensures-unproven`] at a return, [`assert-unproven`], [`invariant-broken`] where
 others see the value.
 
 **The step limit.** Deciding one clause takes at most the `clause_steps` of the policy, counted alike on every machine.
@@ -5952,7 +5955,7 @@ pub fn sums(counts: &[]atomic[u32], starts: &mut offsets) on batch requires star
 /// array for which the same holds. So the sum of floats is one on every device.
 pub fn total[T: number](xs: &[]T, sum: &mut T) on batch;  // also: least, greatest
 /// The same with a function of two values, which need not be associative.
-pub fn fold[F: function, T: plain](xs: &[]T, into: &mut T) on batch requires xs.len > 0;
+pub fn fold[F: function, T: plain](xs: &[]T, into: &mut T, combine: F) on batch requires xs.len > 0;
 /// sums[i] is the sum of the blocks before that of i, by the same rule, plus that of its block up to xs[i].
 pub fn prefix[T: number](xs: &[]T, sums: &mut []T) on batch requires sums.len == xs.len;
 pub fn exclusive[T: number](xs: &mut []T) -> T costs 16 * xs.len;
@@ -6445,17 +6448,22 @@ holds. Four side conditions complete the grammar:
    or the same with `>=`. `a[i + 1]`, `a[b[i]]` and `i < j` for two indices are not admitted. "Sorted" is therefore
    written with two indices, `i <= j ==> a[i] <= a[j]`, "all different" with `distinct`, and a shift by `n` places with
    two ranges, `a[0 ..< m] == old(a[n ..< n + m])`.
-2. Quantifiers do not nest. A range with constant bounds and at most 64 elements is written out, without rule 1.
-3. In `a * b` one factor, and in `a / b` and `a % b` the divisor, is a constant or a number to which the facts leave at
-   most 64 values, which are tried one by one. Everything else is refused. The *program* may multiply and divide two
-   unknowns, `n * n` or `n *% n`, which is the same number where that fits; for the clauses the result is then a number
-   of its own, known by these facts:
+2. A property may stand in the body of another. Rule 1 holds for each index by itself, in all bodies around the place:
+   `forall i in 0 ..< a.len: exists j in 0 ..< b.len: a[i] == b[j]`. A `forall` that is chosen true and an `exists` that
+   is chosen false give an instance for each term an index is compared with; the other two choices give a new unknown
+   index. An instance may bring such an unknown and the unknown a new instance, so a clause that goes back and forth may
+   use up its steps. A range with constant bounds and at most 64 elements is written out, without rule 1.
+3. In `a * b` where one factor, and in `a / b` and `a % b` where the divisor, is a constant or a number to which the
+   facts leave at most 64 values, these are tried one by one. With two unknowns the result is a number of its own, in a
+   clause as in the program, where `n *% n` is the same number if that fits. It is known by these facts:
    - `a * b == b * a`; `0 * b == 0` and `(a + 1) * b == a * b + b`;
    - for numbers that are not negative and every two products or quotients of the condition, `a <= c && b <= d ==> a * b
      <= c * d` and `a <= c && d <= b ==> a / b <= c / d`, where a number `x` is also the product `x * 1`;
    - with `l <= a <= h` and `m <= b <= k` for the bounds of `a` and `b`: `l * b <= a * b <= h * b` for `b >= 0`, the
      other way round for `b <= 0`, and the same with `a` and `b` exchanged; `a * b` lies between the smallest and the
      largest of `l * m`, `l * k`, `h * m`, `h * k`; `l / k <= a / b <= h / m` for `l >= 0`, `m > 0`;
+   - `a < c && b >= 0 ==> a * b + b <= c * b` for every two products with a factor in common, which makes the element
+     `[row * columns + column]` of a table a place inside it;
    - for `a >= 0` and `n > 0`: `a == (a / n) * n + a % n`, `0 <= a % n < n`, `a % n <= a` and `a / n <= a`; any other
      sign goes back to this one as the program computes it, toward zero: `-a / n == -(a / n)`, `-a % n == -(a % n)`, `a
      / -n == -(a / n)`, `a % -n == a % n`.
@@ -6582,23 +6590,24 @@ There are three answers:
 | it is false | computed with the values that were found, it is, and every fact known at the place is true, also those that were left out | refused with them, by the name of its clause (section 7.2) |
 | not decided | the steps are used up | [`clause-undecided`] with their number, and a hint at an `assert` of what is missing and at `check` |
 
-Two cases are no answer but a matter of form, like a clause outside the grammar: the goal then lies outside what is
-decided. It is refused with the place that makes it so. This name says only that: such a goal may hold or be false, and
-it is never called false without values that show it.
+In two cases the values found are no answer, because the goal lies outside what is decided. It is refused with the place
+that makes it so. This name says only that: such a goal may hold or be false, and it is never called false without
+values that show it.
 
 - The values break a fact that was left out, or an equality of ranges that was followed once: the goal needs facts of
   two kinds together [`clause-undecided`]. An `assert` of one kind between them says what it needs of the other.
-- The values break the goal only because a product or quotient that the *program* computed has another value than rule 3
-  knows: the goal needs more of it than the clauses can say. A clause is refused by [`clause-form`], an operation by its
-  own name; an `if` or a `check` in the program supplies the fact.
+- The values break the goal only because a product or quotient of two unknowns has another value than rule 3 knows. A
+  clause is refused by [`clause-undecided`], an operation by its own name; an `if` or a `check` in the program supplies
+  the fact.
 
 **Why the values exist.** Where no instance contradicts another, the places that no index term names get values. With
 two indices each takes that of the nearest term, so the order holds. In a heap each takes that of the nearest place
 above it that has one, which place 0 always has, so each place equals the one above. With `a[i] <= i + n` both sides
 grow evenly between two terms, so what holds at the ends of a stretch holds in it. Enough steps thus give each condition
 one of the first two answers when its facts are of one kind, a heap has no other property over all its places beside it,
-and each range is equal to one other at most. In the remaining cases [`clause-undecided`] is possible; the values are
-computed stretch by stretch, so testing them needs no pass over the places.
+each range is equal to one other at most, no `exists` stands in a `forall` or the other way round, and no two unknowns
+are multiplied. In the remaining cases [`clause-undecided`] is possible; the values are computed stretch by stretch, so
+testing them needs no pass over the places.
 
 **Limits** follow from the text, never from the clock or memory of a checker. The *steps* of a decision are those of the
 reference procedure, one for each
@@ -7266,7 +7275,7 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `field-misplaced` | two fields that share bits, or one beyond the size of its layout | other places, a larger `@size`, or `@bank` for registers chosen by a mode |
 | `invariant-broken` | an invariant that may not hold where the value becomes visible | change the fields that belong together before the value is passed on, lent whole or left |
 | `clause-needed` | a private function or loop for which inference finds no sufficient clause; the span is the place for it | write the clause at the place shown; the candidates found are listed |
-| `clause-form` | a clause outside the grammar of section 22.7; the span is the smallest expression that leaves it | name a part with `let`, use `view` for products of extents, or `check` |
+| `clause-form` | a clause outside the grammar of section 22.7; the span is the smallest expression that leaves it | name a part with `let`, or `check` |
 | `clause-undecided` | a clause that was not decided within its steps or those of its function, with their number; one larger than `clause_size` or a limit of section 22.7; one that takes facts of two kinds together, with the fact that was left out | an `assert` of what is missing before it, a step of its own (7.2), or more `@clause_steps` |
 | `check-impossible` | code, or a `check`, that uses what only clauses have or code cannot compute | a clause, or a condition over values |
 | `check-limit` | more `check`s than the policy allows | raise `checks:`, or help the checker with an `assert` |
