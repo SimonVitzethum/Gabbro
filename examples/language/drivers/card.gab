@@ -61,7 +61,7 @@ pub fn Card.read(self: &mut Card, number: u31, target: &mut [512]u8) else Failed
     self.registers.sector.start(number as u32);
     let mut answer = self.registers.done.read();
     while answer.number != number bounded 16 {
-        answers.wait_while(seen, until: until)?;
+        answers.wait_while(seen, until)?;
         seen = answers.load(.acquire);
         answer = self.registers.done.read();
     } else fail Failed();

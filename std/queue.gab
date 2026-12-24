@@ -1,11 +1,14 @@
 // Messages between any number of contexts. Ownership moves with the message. A Fifo keeps the order and can wait; a
 // Shared never waits, so handlers use it too, and keeps no order.
 
+/// The messages stand from `head` on, `count` in a row, and go on at place 0 behind the last place.
 record Items[T: type, N: usize] {
     places: [N]optional[T] = [.none; N];
     head: usize = 0;
     count: usize = 0;
     invariant N <= target.half && head < N && count <= N;
+    invariant forall i in 0 ..< N:
+        places[i].is_some() == (i >= head && i < head + count || i + N < head + count);
 }
 
 pub record Fifo[T: type, N: usize] {
@@ -18,43 +21,51 @@ pub fn Fifo.new() -> Self requires N > 0 && N <= target.half {
 
 /// Fails at once when no place is free.
 pub fn Fifo.try_push(self: &Self, value: T) else Rejected[T] uses lock self.items, wait {
-    with q = self.items.lock() { q.add(value)?; }
+    with q = self.items.lock() {
+        if q.count == N { fail Rejected(value); }
+        q.add(value);
+    }
 }
 
 /// Waits for a free place.
 pub fn Fifo.push(self: &Self, value: T, until: deadline) else Rejected[T]
     uses lock self.items, wait event
 {
-    with q = self.items.lock_when(|q| q.count < N, until: until) {
-        q.add(value)?;
-    } else {
-        fail Rejected(value);
-    }
+    with q = self.items.lock_when(|q| q.count < N, until) { q.add(value); } else fail Rejected(value);
 }
 
 /// Fails at once when no message is there.
 pub fn Fifo.try_pop(self: &Self) -> T else Empty uses lock self.items, wait {
-    with q = self.items.lock() { return q.take()?; }
+    with q = self.items.lock() {
+        if q.count == 0 { fail Empty(); }
+        return q.take();
+    }
 }
 
 /// Waits for a message.
 pub fn Fifo.pop(self: &Self, until: deadline) -> T else Timeout uses lock self.items, wait event {
-    with q = self.items.lock_when(|q| q.count > 0, until: until)? {
-        return q.take() else fail Timeout();
-    }
+    with q = self.items.lock_when(|q| q.count > 0, until)? { return q.take(); }
 }
 
-fn Items.add(self: &mut Self, value: T) else Rejected[T] {
-    let place = (self.head + self.count) % N;
-    if self.count == N || self.places[place].is_some() { fail Rejected(value); }
-    self.places[place] = .some(value);
+/// The place that stands `n` behind `place`.
+fn Items.behind(self: &Self, place: usize, n: usize) -> usize
+    requires place < N && n <= N && N <= target.half
+    ensures result == place + n || result + N == place + n
+    ensures result < N
+{
+    if place + n < N { return place + n; }
+    return place + n - N;
+}
+
+fn Items.add(self: &mut Self, value: T) requires self.count < N {
+    self.places[self.behind(self.head, self.count)] = .some(value);
     self.count += 1;
 }
 
-fn Items.take(self: &mut Self) -> T else Empty {
-    if self.count == 0 { fail Empty(); }
-    let .some(value) = self.places[self.head].take() else fail Empty();
-    self.head = (self.head + 1) % N;
+fn Items.take(self: &mut Self) -> T requires self.count > 0 {
+    let next = self.behind(self.head, 1);
+    let .some(value) = self.places[self.head].take() else { assert false; }
+    self.head = next;
     self.count -= 1;
     return value;
 }

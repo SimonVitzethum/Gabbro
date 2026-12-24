@@ -46,7 +46,7 @@ fn copy(from: &[]u8, to: &[]u8) else Failed {
             let .bytes(_) = result else fail Failed();
             let .reading(at) = step else continue;
             if count == 0 { ended = true; continue; }
-            steps[both.write(target, at, &block[0 ..< count])?] = .writing(at: at);
+            steps[both.write(target, at, &block[0 ..< count])?] = .writing(at);
             under_way += 1;
         } else { }
     } else fail Failed();

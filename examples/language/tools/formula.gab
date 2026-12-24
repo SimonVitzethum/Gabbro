@@ -55,7 +55,7 @@ fn read(source: &[]u8, tree: &mut arena[Formula]) -> item[Formula] else Failed {
 fn join(operation: Operation, waiting: &mut List[item[Formula]], tree: &mut arena[Formula]) else Failed {
     let right = waiting.pop()?;
     let left = waiting.pop()?;
-    waiting.push(tree.add(.pair(operation: operation, left: left, right: right))?)?;
+    waiting.push(tree.add(.pair(operation, left, right))?)?;
 }
 
 pub fn value_of(tree: &arena[Formula], at: item[Formula]) -> u64 else Failed

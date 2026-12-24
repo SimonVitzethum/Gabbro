@@ -33,7 +33,7 @@ fn spread_often(plane: &mut view[f32, 2], other: &mut view[f32, 2], share: f32, 
     requires plane.extents[0] == other.extents[0] && plane.extents[1] == other.extents[1]
 {
     for _ in 0 ..< pairs {
-        spread(now: plane, next: other, share: share);
-        spread(now: other, next: plane, share: share);
+        spread(now: plane, next: other, share);
+        spread(now: other, next: plane, share);
     }
 }

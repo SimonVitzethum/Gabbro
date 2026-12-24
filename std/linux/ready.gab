@@ -58,7 +58,7 @@ pub fn wait(file: u32, event: u16, page: &mut pages, until: deadline) else Timeo
         calls.change_list(list - 1, REMOVE, file, page) else { }
         state.store(.free, .release);
     }
-    state.wait_while(.waiting, until: until)?;
+    state.wait_while(.waiting, until)?;
 }
 
 /// Where the number of an entry stands behind its event, which differs between architectures.

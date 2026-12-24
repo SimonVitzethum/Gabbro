@@ -35,13 +35,5 @@ fn frame(
 {
     texture.clear(color, [0.0; 4]);
     texture.clear(depth, [1.0; 4]);
-    solid.draw(
-        count: vertices.len,
-        instances: 1,
-        vertices: vertices,
-        picture: picture,
-        linear: linear,
-        color: color,
-        depth: depth
-    );
+    solid.draw(count: vertices.len, instances: 1, vertices, picture, linear, color, depth);
 }

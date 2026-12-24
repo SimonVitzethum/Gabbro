@@ -52,7 +52,7 @@ pub fn Receiver.wait(self: &mut Receiver, until: deadline) else Timeout
         pending.abandon();
         return;
     }
-    pending.wait(until: until)?;
+    pending.wait(until)?;
 }
 
 pub fn Receiver.receive_all[C: Consumer](self: &mut Receiver, consumer: &mut C) -> usize

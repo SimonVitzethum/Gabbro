@@ -44,9 +44,9 @@ fn pass(keys: &[]u32, sorted: &mut []u32, counts: &mut []atomic[u32], starts: &m
     requires keys.len % GROUP == 0 && sorted.len == keys.len
     requires counts.len == DIGITS * groups_of(keys.len) && starts.blocks == counts.len
 {
-    count_digits(keys: keys, shift: shift, counts: counts);
+    count_digits(keys, shift, counts);
     scan.sums(counts, starts);
-    place_keys(keys: keys, shift: shift, starts: starts, sorted: sorted);
+    place_keys(keys, shift, starts, sorted);
 }
 
 /// Leaves the sorted keys in `keys`; `other` and the tables are room to work in.
@@ -56,7 +56,7 @@ pub fn sort(keys: &mut []u32, other: &mut []u32, counts: &mut []atomic[u32], sta
 {
     for i in 0 ..< 4 {
         let shift = i as u32 * 8;
-        pass(keys: keys, sorted: other, counts: counts, starts: starts, shift: shift);
-        pass(keys: other, sorted: keys, counts: counts, starts: starts, shift: shift + 4);
+        pass(keys, sorted: other, counts, starts, shift);
+        pass(keys: other, sorted: keys, counts, starts, shift: shift + 4);
     }
 }
