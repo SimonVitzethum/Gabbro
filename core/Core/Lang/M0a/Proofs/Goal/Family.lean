@@ -76,7 +76,7 @@ def FamilyShape : DeclLine → Prop
   | _ => False
 
 theorem family_shape {d : DeclLine} (h : some d ∈ declsOf familyText) : FamilyShape d := by
-  rw [familyText, declsOf_core (List.cons_ne_nil _ _)] at h
+  rw [familyText, declsOf_core (h := familyHead) (List.cons_ne_nil _ _)] at h
   simp only [familyHead, List.map_cons, List.map_nil, HLine.toDecl, List.mem_cons, Option.some.injEq, List.not_mem_nil,
     or_false] at h
   rcases h with rfl | rfl | rfl | rfl
@@ -88,7 +88,7 @@ theorem family_shape {d : DeclLine} (h : some d ∈ declsOf familyText) : Family
 theorem family_wellFormed : DeclsWellFormed familyText := by
   have hh : familyHead ≠ [] := List.cons_ne_nil _ _
   have cls := @family_shape
-  have small : ∀ {k : Nat}, k ≤ 5 → k < 2 ^ 64 := fun h => Nat.lt_of_le_of_lt h (Nat.lt_of_ble_eq_true rfl)
+  have small : ∀ {k : Nat}, k ≤ 5 → k < 2 ^ 64 := fun h => Nat.lt_of_le_of_lt h (Nat.le_of_ble_eq_true (n := 6) rfl)
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
       ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
       ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -138,8 +138,6 @@ theorem family_wellFormed : DeclsWellFormed familyText := by
     simp only [familyHead, List.map_cons, List.map_nil, HLine.toDecl, List.filterMap_cons, id_eq, List.filterMap_nil,
       DeclLine.key, List.nodup_cons, List.mem_cons, Prod.mk.injEq, Nat.reduceEqDiff, Nat.zero_ne_one, false_and,
       and_false, not_false_eq_true, List.not_mem_nil, List.nodup_nil, and_self, or_false]
-  · intro q p r c k h
-    rcases h with h | ⟨g, h⟩ <;> exact (cls h).elim
   · intro q p r h
     rcases h with h | ⟨g, h⟩ <;> exact (cls h).elim
   · exact fun c => ⟨fun ⟨_, h⟩ => (cls h).elim, fun ⟨_, h⟩ => (cls h).elim⟩
@@ -153,7 +151,7 @@ theorem family_wellFormed : DeclsWellFormed familyText := by
 theorem family_erfuellbar : DeclsWellFormed familyText ∧ (1, 5, 4) ∈ familiesOfText familyText ∧
     ∀ c, 1 ≤ c → c < 5 → headOfText familyText c = 1 := by
   have h : (1, 5, 4) ∈ familiesOfText familyText := by
-    rw [mem_families, familyText, declsOf_core (List.cons_ne_nil _ _)]
+    rw [mem_families, familyText, declsOf_core (h := familyHead) (List.cons_ne_nil _ _)]
     exact List.mem_map.mpr ⟨.more (.entry 1 5 4) rfl,
       List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)), rfl⟩
   exact ⟨family_wellFormed, h, fun c h1 h2 => headOfText_member family_wellFormed h h1 h2⟩
