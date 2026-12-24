@@ -1,0 +1,631 @@
+// An ordered map from keys to values, which may be linear. The entries are nodes of a balanced binary tree (an AVL
+// tree) held by owners: each node keeps its two children in `optional[own[Node]]`, so the tree ends a node at a
+// time and `free` needs no list. The height of a tree of `n` entries is at most the least `h` with `n + 1` at least
+// the `h`-th Fibonacci number, so `get`, `first`, `last`, the next key, `insert` and `remove` each reach only nodes
+// on one path from the root and compare about as often as the height, in the worst order of the keys as in any
+// other; `insert` also takes the memory of one node and `remove` gives it back. `entries` and `range` borrow the
+// map and keep nothing per entry: the walk holds the next entry and, for a range, the upper key, and finds each
+// following entry by a fresh way down from the root, so a walk costs steps in proportion to the entries given
+// times the height and no memory at all.
+//
+// The searches below run in `loop bounded 128`, whose `else` answers `Missing` (or, counting, a short count) for a
+// tree deeper than the bound. That path is not reached: the balance kept by `insert` and `remove` bounds the
+// height of a tree of at most `1 << 32` entries by 47, under 128. The invariant keeps the height and size
+// equations but no balance condition, and no Fibonacci bound follows from them for the tool, so it cannot prove
+// the bound unreachable; it holds by the way the tree is built, not by a clause.
+//
+// The order is the one `before` gives: of two keys, `before(a, b)` says that `a` comes first. Two keys of which
+// neither comes first are the same key. The map does not test that `before` keeps this order; nothing can be said
+// of a map whose `before` does not.
+//
+// A map holds at most `1 << 32` entries; an `insert` that would pass that fails with its entry, as one does when the
+// memory for its node is short. No key and no value is lost on the way: what `insert` cannot take it gives back in
+// its failure, what it replaces it returns, and `remove` returns the entry it took out, key included.
+
+use std.sort.Less;
+
+pub record Item[K: type, V: type] {
+    pub key: K;
+    pub value: V;
+}
+
+record Node[K: type, V: type] {
+    item: Item[K, V];
+    left: optional[own[Node[K, V]]];
+    right: optional[own[Node[K, V]]];
+    height: usize;
+    size: usize;
+    invariant height == next_height(&left, &right) && size == next_size(&left, &right) && size <= 1 << 32;
+}
+
+const MOST: usize = 1 << 32;
+
+pub record OrderedMap[K: type, V: type, F: Less[K]] {
+    root: optional[own[Node[K, V]]];
+    before: F;
+}
+
+/// An empty map whose keys `before` orders.
+pub fn OrderedMap.create(before: F) -> Self else OutOfMemory
+    ensures result.len == 0
+    uses allocate
+{
+    return OrderedMap(root: .none, before);
+}
+
+@field pub fn OrderedMap.len(self: &Self) -> usize ensures result == size_of(&self.root) {
+    return size_of(&self.root);
+}
+
+pub fn OrderedMap.get(self: &Self, key: &K) -> &V from self else Missing {
+    let mut here = &self.root;
+    loop bounded 128 {
+        match here {
+            .none => { fail Missing(); }
+            .some(node) => {
+                if self.before(key, &node.item.key) {
+                    here = &node.left;
+                } else if self.before(&node.item.key, key) {
+                    here = &node.right;
+                } else {
+                    return &node.item.value;
+                }
+            }
+        }
+    } else { fail Missing(); }
+}
+
+pub fn OrderedMap.get_mut(self: &mut Self, key: &K) -> &mut V from self else Missing {
+    let mut here = &mut self.root;
+    loop bounded 128 {
+        match here {
+            .none => { fail Missing(); }
+            .some(node) => {
+                if self.before(key, &node.item.key) {
+                    here = &mut node.left;
+                } else if self.before(&node.item.key, key) {
+                    here = &mut node.right;
+                } else {
+                    return &mut node.item.value;
+                }
+            }
+        }
+    } else { fail Missing(); }
+}
+
+/// Puts `value` in under `key` and returns the entry that was there for the same key, if any. When the memory for
+/// a new node is short, or the map already holds `1 << 32` entries, the entry comes back in the failure.
+pub fn OrderedMap.insert(self: &mut Self, key: K, value: V) -> optional[Item[K, V]] else Rejected[Item[K, V]]
+    ensures !result.is_some() ==> self.len == old(self.len) + 1
+    ensures result.is_some() ==> self.len == old(self.len)
+    ensures else self.len == old(self.len)
+    uses allocate
+{
+    let root_size = size_of(&self.root);
+    let mut room: usize = 0;
+    if root_size < MOST { room = MOST - root_size; }
+    let done = insert_into(&mut self.root, self.before, Item(key, value), 128, room)?;
+    return done.old;
+}
+
+/// Takes out the entry for `key` and returns it, key included, so that a linear key is not lost with its value.
+pub fn OrderedMap.remove(self: &mut Self, key: &K) -> Item[K, V] else Missing
+    ensures self.len == old(self.len) - 1
+    ensures else self.len == old(self.len)
+{
+    let done = remove_into(&mut self.root, self.before, key, 128)?;
+    return done.item;
+}
+
+/// The first entry in the order, if the map holds one.
+pub fn OrderedMap.first(self: &Self) -> &Item[K, V] from self else Missing {
+    let mut here = &self.root;
+    loop bounded 128 {
+        match here {
+            .none => { fail Missing(); }
+            .some(node) => {
+                if node.left.is_some() {
+                    here = &node.left;
+                } else {
+                    return &node.item;
+                }
+            }
+        }
+    } else { fail Missing(); }
+}
+
+/// The last entry in the order, if the map holds one.
+pub fn OrderedMap.last(self: &Self) -> &Item[K, V] from self else Missing {
+    let mut here = &self.root;
+    loop bounded 128 {
+        match here {
+            .none => { fail Missing(); }
+            .some(node) => {
+                if node.right.is_some() {
+                    here = &node.right;
+                } else {
+                    return &node.item;
+                }
+            }
+        }
+    } else { fail Missing(); }
+}
+
+/// The first key that comes after `key`, whether the map holds `key` itself or not; `Missing` when there is none.
+pub fn OrderedMap.next_key(self: &Self, key: &K) -> &K from self else Missing {
+    let mut here = &self.root;
+    let mut found: optional[&K] = .none;
+    loop bounded 128 {
+        match here {
+            .none => {
+                let .some(k) = found else { fail Missing(); }
+                return k;
+            }
+            .some(node) => {
+                if self.before(key, &node.item.key) {
+                    found = .some(&node.item.key);
+                    here = &node.left;
+                } else {
+                    here = &node.right;
+                }
+            }
+        }
+    } else { fail Missing(); }
+}
+
+/// All entries in the order. The walk borrows the map and holds only the next entry; the map is not changed
+/// while the walk lives.
+pub fn OrderedMap.entries(self: &Self) -> OrderedEntries[K, V, F] from self {
+    let first = self.first() else {
+        return OrderedEntries(map: self, pending: .none, high: .none, remaining: 0);
+    }
+    return OrderedEntries(map: self, pending: .some(first), high: .none, remaining: self.len);
+}
+
+/// The entries whose keys come at or after `low` and before `high`, in the order. The walk holds the upper key,
+/// too, and stops at the first entry that reaches it.
+pub fn OrderedMap.range(self: &Self, low: &K, high: &K) -> OrderedEntries[K, V, F] from self, high {
+    if self.before(low, high) {
+        let start = self.lower_item(low) else {
+            return OrderedEntries(map: self, pending: .none, high: .some(high), remaining: 0);
+        }
+        if self.before(&start.key, high) {
+            let rest = self.count_below(high) -| self.count_below(low);
+            return OrderedEntries(map: self, pending: .some(start), high: .some(high), remaining: rest);
+        }
+    }
+    return OrderedEntries(map: self, pending: .none, high: .some(high), remaining: 0);
+}
+
+/// The first entry at or after `key`.
+fn OrderedMap.lower_item(self: &Self, key: &K) -> &Item[K, V] from self else Missing {
+    let mut here = &self.root;
+    let mut found: optional[&Item[K, V]] = .none;
+    loop bounded 128 {
+        match here {
+            .none => {
+                let .some(item) = found else { fail Missing(); }
+                return item;
+            }
+            .some(node) => {
+                if self.before(&node.item.key, key) {
+                    here = &node.right;
+                } else {
+                    found = .some(&node.item);
+                    here = &node.left;
+                }
+            }
+        }
+    } else { fail Missing(); }
+}
+
+/// The entry for `key`, which the map holds.
+fn OrderedMap.find_item(self: &Self, key: &K) -> &Item[K, V] from self else Missing {
+    let mut here = &self.root;
+    loop bounded 128 {
+        match here {
+            .none => { fail Missing(); }
+            .some(node) => {
+                if self.before(key, &node.item.key) {
+                    here = &node.left;
+                } else if self.before(&node.item.key, key) {
+                    here = &node.right;
+                } else {
+                    return &node.item;
+                }
+            }
+        }
+    } else { fail Missing(); }
+}
+
+/// How many entries come before `key`.
+fn OrderedMap.count_below(self: &Self, key: &K) -> usize {
+    let mut seen: usize = 0;
+    let mut here = &self.root;
+    loop bounded 128 {
+        match here {
+            .none => { return seen; }
+            .some(node) => {
+                if self.before(&node.item.key, key) {
+                    seen = seen +| 1 +| size_of(&node.left);
+                    here = &node.right;
+                } else {
+                    here = &node.left;
+                }
+            }
+        }
+    } else { return seen; }
+}
+
+/// A walk over entries of a map: it borrows the map, the next entry, and for a range the upper key.
+pub record OrderedEntries[K: type, V: type, F: Less[K]] {
+    map: &OrderedMap[K, V, F];
+    pending: optional[&Item[K, V]];
+    high: optional[&K];
+    remaining: usize;
+}
+implement[K: type, V: type, F: Less[K]] Walk[Item[K, V]] for OrderedEntries[K, V, F] {
+    fn left(self: &Self) -> usize { return self.remaining; }
+
+    fn next(self: &mut Self) -> &Item[K, V] from self.pending else Empty {
+        let .some(item) = self.pending else {
+            self.remaining = 0;
+            fail Empty();
+        }
+        if self.remaining == 0 { fail Empty(); }
+        let after = self.map.next_key(&item.key) else {
+            self.pending = .none;
+            self.remaining = 0;
+            return item;
+        }
+        if let .some(high) = self.high {
+            if !self.map.before(after, high) {
+                self.pending = .none;
+                self.remaining = 0;
+                return item;
+            }
+        }
+        let coming = self.map.find_item(after) else {
+            self.pending = .none;
+            self.remaining = 0;
+            return item;
+        }
+        self.pending = .some(coming);
+        self.remaining -= 1;
+        return item;
+    }
+}
+
+@ends pub fn OrderedMap.free[K: copied, V: copied](self: Self) {
+    match self.root {
+        .none => { }
+        .some(root) => { root.free_all(); }
+    }
+}
+
+/// Ends the map when it holds nothing.
+@ends pub fn OrderedMap.free_empty(self: Self) requires self.len == 0 {
+    match self.root {
+        .none => { }
+        .some(root) => { assert false; }
+    }
+}
+
+fn height_of[K: type, V: type](at: &optional[own[Node[K, V]]]) -> usize
+    ensures result <= 1 << 32
+    ensures at.is_some() ==> result >= 1
+{
+    match at {
+        .none => { return 0; }
+        .some(node) => { return node.height; }
+    }
+}
+
+fn left_child[K: type, V: type](at: &optional[own[Node[K, V]]]) -> &optional[own[Node[K, V]]] from at {
+    match at {
+        .none => { return at; }
+        .some(node) => { return &node.left; }
+    }
+}
+
+fn right_child[K: type, V: type](at: &optional[own[Node[K, V]]]) -> &optional[own[Node[K, V]]] from at {
+    match at {
+        .none => { return at; }
+        .some(node) => { return &node.right; }
+    }
+}
+
+fn size_of[K: type, V: type](at: &optional[own[Node[K, V]]]) -> usize
+    ensures result <= 1 << 32
+    ensures at.is_some() ==> result >= 1
+    ensures at.is_some() ==> result == 1 + size_of(left_child(at)) + size_of(right_child(at))
+{
+    match at {
+        .none => { return 0; }
+        .some(node) => { return node.size; }
+    }
+}
+
+fn next_height[K: type, V: type](left: &optional[own[Node[K, V]]], right: &optional[own[Node[K, V]]]) -> usize
+    ensures result == (1 + height_of(left).max(height_of(right))).min(1 << 32)
+    ensures result >= 1 && result <= 1 << 32
+{
+    let tallest = height_of(left).max(height_of(right));
+    if tallest >= 1 << 32 { return 1 << 32; }
+    return tallest + 1;
+}
+
+fn next_size[K: type, V: type](left: &optional[own[Node[K, V]]], right: &optional[own[Node[K, V]]]) -> usize
+    ensures result == 1 + size_of(left) + size_of(right)
+    ensures result >= 1
+{
+    return 1 + size_of(left) + size_of(right);
+}
+
+fn rotate_right[K: type, V: type](at: &mut optional[own[Node[K, V]]], total: usize)
+    requires at.is_some() && total == 1 + size_of(left_child(&*at)) + size_of(right_child(&*at))
+    ensures size_of(&*at) == total
+    ensures at.is_some() == old(at.is_some())
+{
+    let .some(mut top) = at.take() else { return; }
+    let .some(mut left) = top.left.take() else {
+        *at = .some(top);
+        return;
+    }
+    top.left = left.right.take();
+    top.height = next_height(&top.left, &top.right);
+    top.size = next_size(&top.left, &top.right);
+    left.right = .some(top);
+    left.height = next_height(&left.left, &left.right);
+    left.size = next_size(&left.left, &left.right);
+    *at = .some(left);
+}
+
+fn rotate_left[K: type, V: type](at: &mut optional[own[Node[K, V]]], total: usize)
+    requires at.is_some() && total == 1 + size_of(left_child(&*at)) + size_of(right_child(&*at))
+    ensures size_of(&*at) == total
+    ensures at.is_some() == old(at.is_some())
+{
+    let .some(mut top) = at.take() else { return; }
+    let .some(mut right) = top.right.take() else {
+        *at = .some(top);
+        return;
+    }
+    top.right = right.left.take();
+    top.height = next_height(&top.left, &top.right);
+    top.size = next_size(&top.left, &top.right);
+    right.left = .some(top);
+    right.height = next_height(&right.left, &right.right);
+    right.size = next_size(&right.left, &right.right);
+    *at = .some(right);
+}
+
+/// Puts the height and the size of `at` right and, when a side stands out by more than one, turns that side up.
+fn rebalance[K: type, V: type](at: &mut optional[own[Node[K, V]]], total: usize)
+    requires at.is_some() ==> total == 1 + size_of(left_child(&*at)) + size_of(right_child(&*at))
+    ensures at.is_some() ==> size_of(&*at) == total
+    ensures at.is_some() == old(at.is_some())
+{
+    let .some(node) = at else { return; }
+    node.height = next_height(&node.left, &node.right);
+    node.size = next_size(&node.left, &node.right);
+    let lh = height_of(&node.left);
+    let rh = height_of(&node.right);
+    if lh > rh && lh - rh > 1 {
+        let .some(left) = &node.left else { return; }
+        if height_of(&left.right) > height_of(&left.left) {
+            let child_total = 1 + size_of(left_child(&node.left)) + size_of(right_child(&node.left));
+            rotate_left(&mut node.left, child_total);
+        }
+        rotate_right(at, total);
+    } else if rh > lh && rh - lh > 1 {
+        let .some(right) = &node.right else { return; }
+        if height_of(&right.left) > height_of(&right.right) {
+            let child_total = 1 + size_of(left_child(&node.right)) + size_of(right_child(&node.right));
+            rotate_right(&mut node.right, child_total);
+        }
+        rotate_left(at, total);
+    }
+}
+
+fn insert_into[K: type, V: type, F: Less[K]](
+    at: &mut optional[own[Node[K, V]]],
+    before: F,
+    entry: Item[K, V],
+    deep: usize,
+    room: usize
+) -> (old: optional[Item[K, V]], size: usize) else Rejected[Item[K, V]]
+    requires deep <= 128 && size_of(&*at) + room <= 1 << 32
+    ensures result.size == old(size_of(&*at)) + select(!result.old.is_some(), 1, 0)
+    ensures size_of(&*at) == result.size
+    ensures else size_of(&*at) == old(size_of(&*at))
+    uses allocate
+    decreases deep
+{
+    if deep == 0 { fail Rejected(value: entry); }
+    match at {
+        .none => {
+            if room == 0 { fail Rejected(value: entry); }
+            let node = Node(item: entry, left: .none, right: .none, height: 1, size: 1);
+            let fresh = memory.allocate(node) else r {
+                let failed = r.value;
+                let item = failed.item;
+                let left = failed.left;
+                let right = failed.right;
+                match left {
+                    .none => { }
+                    .some(child) => { child.free_all(); }
+                }
+                match right {
+                    .none => { }
+                    .some(child) => { child.free_all(); }
+                }
+                fail Rejected(value: item);
+            }
+            *at = .some(fresh);
+            return old: .none, size: 1;
+        }
+        .some(_) => { }
+    }
+    let .some(mut top) = at.take() else { assert false; }
+    assert top.size == 1 + size_of(&top.left) + size_of(&top.right);
+    if before(&entry.key, &top.item.key) {
+        let (old: got, size: child_size) = insert_into(&mut top.left, before, entry, deep - 1, room) else r {
+            *at = .some(top);
+            fail r;
+        }
+        let total = 1 + child_size + size_of(&top.right);
+        let mut slot: optional[own[Node[K, V]]] = .some(top);
+        rebalance(&mut slot, total);
+        *at = slot;
+        assert (*at).is_some();
+        return old: got, size: total;
+    }
+    if before(&top.item.key, &entry.key) {
+        let (old: got, size: child_size) = insert_into(&mut top.right, before, entry, deep - 1, room) else r {
+            *at = .some(top);
+            fail r;
+        }
+        let total = 1 + size_of(&top.left) + child_size;
+        let mut slot: optional[own[Node[K, V]]] = .some(top);
+        rebalance(&mut slot, total);
+        *at = slot;
+        assert (*at).is_some();
+        return old: got, size: total;
+    }
+    let old_item = top.item.replace(entry);
+    let whole_size = top.size;
+    *at = .some(top);
+    return old: .some(old_item), size: whole_size;
+}
+
+/// Takes the leftmost entry out of `at` and returns it with the size of what is left there.
+fn detach_min[K: type, V: type](
+    at: &mut optional[own[Node[K, V]]],
+    deep: usize
+) -> (item: Item[K, V], size: usize) else Missing
+    requires deep <= 128 && at.is_some()
+    ensures result.size == old(size_of(&*at)) - 1
+    ensures size_of(&*at) == result.size
+    ensures else size_of(&*at) == old(size_of(&*at))
+    decreases deep
+{
+    if deep == 0 { fail Missing(); }
+    let mut has_left = false;
+    match at {
+        .none => { }
+        .some(node) => { has_left = node.left.is_some(); }
+    }
+    if has_left {
+        let .some(mut top) = at.take() else { assert false; }
+        assert top.size == 1 + size_of(&top.left) + size_of(&top.right);
+        let (item: got, size: child_size) = detach_min(&mut top.left, deep - 1) else r {
+            *at = .some(top);
+            fail r;
+        }
+        let total = 1 + child_size + size_of(&top.right);
+        let mut slot: optional[own[Node[K, V]]] = .some(top);
+        rebalance(&mut slot, total);
+        *at = slot;
+        assert (*at).is_some();
+        return item: got, size: total;
+    }
+    let .some(mut taken) = at.take() else { assert false; }
+    let item = taken.item;
+    let right = taken.right.take();
+    let left = taken.left.take();
+    taken.height = next_height(&taken.left, &taken.right);
+    taken.size = next_size(&taken.left, &taken.right);
+    taken.free();
+    match left {
+        .none => { }
+        .some(child) => { assert false; }
+    }
+    let rest_size = size_of(&right);
+    *at = right;
+    return item: item, size: rest_size;
+}
+
+fn remove_into[K: type, V: type, F: Less[K]](
+    at: &mut optional[own[Node[K, V]]],
+    before: F,
+    key: &K,
+    deep: usize
+) -> (item: Item[K, V], size: usize) else Missing
+    requires deep <= 128
+    ensures result.size == old(size_of(&*at)) - 1
+    ensures size_of(&*at) == result.size
+    ensures else size_of(&*at) == old(size_of(&*at))
+    decreases deep
+{
+    if deep == 0 { fail Missing(); }
+    match at {
+        .none => { fail Missing(); }
+        .some(_) => { }
+    }
+    let .some(mut top) = at.take() else { assert false; }
+    assert top.size == 1 + size_of(&top.left) + size_of(&top.right);
+    if before(key, &top.item.key) {
+        let (item: got, size: child_size) = remove_into(&mut top.left, before, key, deep - 1) else r {
+            *at = .some(top);
+            fail r;
+        }
+        let total = 1 + child_size + size_of(&top.right);
+        let mut slot: optional[own[Node[K, V]]] = .some(top);
+        rebalance(&mut slot, total);
+        *at = slot;
+        assert (*at).is_some();
+        return item: got, size: total;
+    }
+    if before(&top.item.key, key) {
+        let (item: got, size: child_size) = remove_into(&mut top.right, before, key, deep - 1) else r {
+            *at = .some(top);
+            fail r;
+        }
+        let total = 1 + size_of(&top.left) + child_size;
+        let mut slot: optional[own[Node[K, V]]] = .some(top);
+        rebalance(&mut slot, total);
+        *at = slot;
+        assert (*at).is_some();
+        return item: got, size: total;
+    }
+    let has_left = top.left.is_some();
+    let has_right = top.right.is_some();
+    if has_left && has_right {
+        let (item: next, size: right_size) = detach_min(&mut top.right, deep - 1) else r {
+            *at = .some(top);
+            fail r;
+        }
+        let old = top.item.replace(next);
+        let total = 1 + size_of(&top.left) + right_size;
+        let mut slot: optional[own[Node[K, V]]] = .some(top);
+        rebalance(&mut slot, total);
+        *at = slot;
+        assert (*at).is_some();
+        return item: old, size: total;
+    }
+    let item = top.item;
+    let left = top.left.take();
+    let right = top.right.take();
+    top.height = next_height(&top.left, &top.right);
+    top.size = next_size(&top.left, &top.right);
+    top.free();
+    if has_left {
+        match right {
+            .none => { }
+            .some(child) => { child.free_all(); }
+        }
+        let rest_size = size_of(&left);
+        *at = left;
+        return item: item, size: rest_size;
+    }
+    match left {
+        .none => { }
+        .some(child) => { assert false; }
+    }
+    let rest_size = size_of(&right);
+    *at = right;
+    return item: item, size: rest_size;
+}
+
+pub record Missing;

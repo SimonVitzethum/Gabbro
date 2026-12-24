@@ -1,0 +1,52 @@
+// Counts the numbers of the first argument and reports them in order: the first and last number, every number
+// with its count, and, when two more arguments give a range, the numbers at or after the first of them and
+// before the second. `ranges '3 1 4 1 3'`, `ranges '3 1 4 1 3' 2 5`.
+
+use std.files, std.ordered.OrderedMap, std.text;
+
+declare app: domain(memory: 1 << 20);
+
+fn ascending(a: &u64, b: &u64) -> bool { return *a < *b; }
+
+fn main(handoff: host.Handoff) -> u8 on start {
+    let numbers = handoff.argument(1) else {
+        files.print_error("usage: ranges NUMBERS [LOW HIGH]\n");
+        return 2;
+    }
+    let low = handoff.argument(2) else "";
+    let high = handoff.argument(3) else "";
+    report(numbers, low, high) else {
+        files.print_error("ranges: a number is not a whole number, or the map is full\n");
+        return 1;
+    }
+    return 0;
+}
+
+fn report(numbers: &[]u8, low: &[]u8, high: &[]u8) else Failed {
+    let mut counts = OrderedMap.create::[u64, u64](ascending)?;
+    defer counts.free();
+    for word in text.fields(numbers, separator: ' ') {
+        let n = text.read_integer::[u64](word)?;
+        match counts.insert(n, 1)? {
+            .none => { }
+            .some(_) => { *counts.get_mut(&n)? +|= 1; }
+        }
+    }
+    if counts.len > 0 {
+        let first = counts.first()?;
+        let last = counts.last()?;
+        files.print("first {first.key}, last {last.key}\n");
+    }
+    for entry in counts.entries() {
+        files.print("{entry.key}: {entry.value}\n");
+    }
+    if low.len > 0 && high.len > 0 {
+        let lo = text.read_integer::[u64](low)?;
+        let hi = text.read_integer::[u64](high)?;
+        if lo < hi {
+            for entry in counts.range(&lo, &hi) {
+                files.print("{entry.key}: {entry.value}\n");
+            }
+        }
+    }
+}
