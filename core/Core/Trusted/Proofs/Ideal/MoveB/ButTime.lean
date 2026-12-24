@@ -41,7 +41,8 @@ def Ev.Allowed (hw : Hw) (outside : Ctx → Bool) : Ev → Prop
 def OutsideAct (x : Execution) (hw : Hw) (outside device : Ctx → Bool) (clearance dom0 : Ctx → Nat) (c : Ctx)
     (p : Nat × Ev) : Prop :=
   (∃ m, p.2 = .recv c m) ∨ (∃ h e, p.2 = .access h e none 0 ∧
-      (e.kind = .write ∨ e.kind = .read) ∧ e.order = .rlx ∧ e.label = 0 ∧ e.part = {} ∧ (e.base = none ∧ e.exch = none) ∧
+      (e.kind = .write ∨ e.kind = .read) ∧ e.order = .rlx ∧ e.label = 0 ∧ e.part = {} ∧
+        (e.base = none ∧ e.exch = none) ∧
       (e.kind = .read → ReadValue x e.loc e.rf e.value) ∧
       (e.kind = .write → hw.dmaCoherent = true) ∧ IsWord e.value ∧
         (hw.confined c = true → (x.Holds c h p.1 ∨ x.StaleBefore hw c h p.1) ∧

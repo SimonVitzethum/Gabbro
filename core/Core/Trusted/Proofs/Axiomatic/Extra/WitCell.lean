@@ -108,7 +108,8 @@ theorem totalLayoutTyped_erfuellbar :
       x.event 0 = some (.alloc 0 0 2 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0) ∧
       x.event 1 = some (.access hC ⟨0, .write, 1, .na, 7, none, 1, 0, 0, {}, none, none⟩ none 0) := by
   exact ⟨Execution.ofList
-    [.alloc 0 0 2 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0, .access hC ⟨0, .write, 1, .na, 7, none, 1, 0, 0, {}, none, none⟩
+    [.alloc 0 0 2 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0, .access hC ⟨0, .write, 1, .na, 7, none, 1, 0, 0, {}, none,
+        none⟩
         none 0]
     (fun _ => 0), typed_of rfl, rfl, rfl⟩
 

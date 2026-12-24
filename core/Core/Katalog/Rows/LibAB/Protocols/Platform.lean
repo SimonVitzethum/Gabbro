@@ -31,7 +31,8 @@ open Gabbro.Core.Ref
     read the mailbox flag clear with acquire order; it writes the line into the mailbox before it sets the flag
     with release order. -/
 theorem interruptController_protocol (n : Nat) :
-    (interruptControllerProgram n)[11]? = some (.rmw .swap 5 0 3 0 .afterDevice 0 1) ∧ (interruptControllerProgram n)[12]? =
+    (interruptControllerProgram n)[11]? = some (.rmw .swap 5 0 3 0 .afterDevice 0 1) ∧
+        (interruptControllerProgram n)[12]? =
         some (.branch 5 15) ∧
     entersOnlyFrom (interruptControllerProgram n) 15 23 [12] = true ∧
     (interruptControllerProgram n)[15]? = some (.load 6 2 3 .afterDevice 0 1) ∧ (interruptControllerProgram n)[16]? =

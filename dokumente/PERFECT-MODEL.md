@@ -1584,7 +1584,7 @@ ratchet:
 9. Trusted size: tier 1 is exactly the modules under `core/Core/Trusted/` outside `Proofs/`, minus tier 3
    (the module list `trustedBaseModules` in `Core/Waechter/Package.lean`); the guard
    counts the lines of those files in the build log and fails above `trustedBaseLimit` (15998; today 15998 weighted
-   lines); tier 3 (`trustedHardwareModules`) is counted separately against `trustedHardwareLimit` (7209; today 7209).
+   lines); tier 3 (`trustedHardwareModules`) is counted separately against `trustedHardwareLimit` (7154; today 7154).
    The limits only fall; a limit rises only to the measured value when a verified finding requires trusted text that
    comment-only cuts cannot fit. For the closure audit theorems are leaves (`Core/Waechter/Dependencies.lean`), but
    their lines in a listed file count toward the budget — which is why proof-only files live outside the list

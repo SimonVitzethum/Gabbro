@@ -14,7 +14,8 @@ namespace Gabbro.Core.Ref
 
 variable {l m : Ctl} {op : RmwOp Reg} {r : Reg} {v lb a b : Nat} {made : Bool}
 
-theorem Ctl.found_of {P : Ctl → Prop} (hs : ∀ l r v b, P l → P (l.set r v b)) (h : P l) : P (l.found op r v lb made) := by
+theorem Ctl.found_of {P : Ctl → Prop} (hs : ∀ l r v b, P l → P (l.set r v b)) (h : P l) :
+    P (l.found op r v lb made) := by
   cases op with
   | cas e w => exact hs _ _ _ _ (hs _ _ _ _ h)
   | _ => exact hs _ _ _ _ h
@@ -123,7 +124,8 @@ theorem TCtl.found_of {P : TCtl → Prop} (hs : ∀ t r v b, P t → P (t.put r 
   | cas e w => exact hs _ _ _ _ (hs _ _ _ _ h)
   | _ => exact hs _ _ _ _ h
 
-theorem TCtl.found_rel {R : TCtl → TCtl → Prop} (hs : ∀ t u r v a b, R t u → R (t.put r v a) (u.put r v b)) (h : R t u) :
+theorem TCtl.found_rel {R : TCtl → TCtl → Prop} (hs : ∀ t u r v a b, R t u → R (t.put r v a) (u.put r v b)) (h : R t u)
+    :
     R (t.found op r v a made) (u.found op r v b made) := by
   cases op with
   | cas e w => exact hs _ _ _ _ _ _ (hs _ _ _ _ _ _ h)

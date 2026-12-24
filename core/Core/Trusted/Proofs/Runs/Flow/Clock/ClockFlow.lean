@@ -134,7 +134,8 @@ theorem Leaves.setNext {U : Prop} {i : Instr} {l : Ctl} (hc : ∀ e ∈ l.ctl, e
 
 /-- A read-modify-write leaves the labels of what it found, and of the register of an exchange. -/
 theorem Leaves.found {U : Prop} {op : RmwOp Reg} {r k off x : Reg} {o : Order} {ty : Nat} {w : Width} {l : Ctl}
-    (hc : ∀ e ∈ l.ctl, e.1 = 0) (hm : ∀ m, l.msgLab m = 0 ∧ ((l.msg m).elim 0 Msg.label = 0 ∨ U)) {v lb : Nat} {made : Bool}
+    (hc : ∀ e ∈ l.ctl, e.1 = 0) (hm : ∀ m, l.msgLab m = 0 ∧ ((l.msg m).elim 0 Msg.label = 0 ∨ U)) {v lb : Nat}
+        {made : Bool}
     (hlb : lb = 0) (he : ∀ e ∈ op.regs, l.lab e = 0) :
     Leaves U (.rmw op r k off x o ty w) l (l.found op r v lb made).next := by
   cases op with

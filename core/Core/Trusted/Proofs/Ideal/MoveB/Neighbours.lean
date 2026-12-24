@@ -64,7 +64,8 @@ theorem outsideAct (K : Exchanged x y f m o c) (hr : ReadsFromReal x) {hw : Hw} 
     ⟨l, g, h⟩ | ⟨b, h⟩
   · cases h; exact Or.inl ⟨msg, rfl⟩
   · cases h1
-    refine Or.inr (Or.inl ⟨h, _, rfl, h2, h3, h4, hp0, ⟨congrArg (Option.map _) hb0.1, hb0.2⟩, fun hk => L.readValue (fun w hw =>
+    refine Or.inr (Or.inl ⟨h, _, rfl, h2, h3, h4, hp0, ⟨congrArg (Option.map _) hb0.1, hb0.2⟩, fun hk => L.readValue
+        (fun w hw =>
         read_before hr hp hw) (h5 hk), h6,
       hv, fun hc => ?_⟩)
     obtain ⟨a1, a2, a3, n, c', size, ow, lb, k, pu, du, ly, shp, a4, a5, a6, a7⟩ := h7 hc

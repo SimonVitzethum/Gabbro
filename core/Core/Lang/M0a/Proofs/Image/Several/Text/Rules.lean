@@ -38,7 +38,8 @@ theorem Next.enter (h1 : img.code p.at_ = some (.locked .xchg o d)) (h9 : Quiet 
 
 /-- The look at the node before the thread's own: either the turn has come, or the node held a number other than
     zero. -/
-theorem Next.look (h1 : img.code p.at_ = some (.locked .cmpxchg o d)) (h6 : Quiet (img.ann p.at_)) (h2 : p.addr o = 8 * n)
+theorem Next.look (h1 : img.code p.at_ = some (.locked .cmpxchg o d)) (h6 : Quiet (img.ann p.at_))
+    (h2 : p.addr o = 8 * n)
     (h3 : p.reg .rax = 0) (h4 : p.reg d = 0) (h5 : p.stand l = .waits m n)
     (h : Into P k { p with
       at_ := p.at_ + 1, flags := (· = cmpFlags 0 0), stand := Function.update p.stand l (.turn m n), clean := True })

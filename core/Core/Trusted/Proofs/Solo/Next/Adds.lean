@@ -91,7 +91,8 @@ omit hh in
 /-- A load of the last value the context stored to a word of a cell of its own. -/
 theorem Solo.takes {a b n g l w v d : Nat} {h : Handle} (ht : x.Tidy x.size) (hm : x.Mine a b n g)
     (ha : x.Alive a b g x.size) (h1 : b ≤ l) (h2 : l < b + n) (hw' : x.Newest a l x.size w v) :
-    x.Takes (.access h ⟨0, .read, l, .na, v, some w, 1, 0, 0, {}, none, none⟩ none d) ∧ w < x.size ∧ x.UpdateValue w l v := by
+    x.Takes (.access h ⟨0, .read, l, .na, v, some w, 1, 0, 0, {}, none, none⟩ none d) ∧ w < x.size ∧
+      x.UpdateValue w l v := by
   obtain ⟨o, da, sh, hae⟩ := id hm
   have hwj : w < x.size := by rcases hw'.is with ⟨rfl, -, h⟩ | ⟨-, h, -⟩ <;> exact h
   have haw : a ≤ w := by

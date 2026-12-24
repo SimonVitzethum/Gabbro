@@ -93,7 +93,8 @@ theorem driver_taken {code : Code} {decl : Decl} (D : Drives code decl) (h : Hw)
     .cons _ (.env (r := .preempt (busSide 1) 1 0) ⟨D.bus, D.device.2, rfl, .inr ⟨D.device.1, rfl, rfl⟩⟩
       ⟨fun h => (by rcases h with h | h <;> cases h), fun _ => rfl⟩) <|
     .cons _ (.env (r := .access (busSide 1) sharedPage busWrite none 0) ⟨D.bus, fun _ => rfl, fun _ => ?_, rfl, .inl rfl,
-      rfl, rfl, rfl, rfl, ⟨rfl, rfl⟩, rfl, rfl, Nat.two_pow_pos 64, nofun⟩ ⟨fun h => (by rcases h with h | h <;> cases h), fun
+      rfl, rfl, rfl, rfl, ⟨rfl, rfl⟩, rfl, rfl, Nat.two_pow_pos 64, nofun⟩ ⟨fun h => (by rcases h with h | h <;> cases
+          h), fun
           _ => rfl⟩) <|
     .cons _ (.act (c := 0) (runs rfl rfl) D.program rfl rfl (D.starts 11 (by omega)) (.revoke 0)) (.refl _), ?last⟩
   case last =>

@@ -53,7 +53,8 @@ theorem Mild.safe (h : Tidy decl.outside s) (hm : Mild decl.outside cs qs s r) :
     obtain ⟨h1, ⟨x, h2, h3, h4⟩, h5, h6, h7, _, _, _, ⟨hp, _, hq⟩, _⟩ := hm
     have hx := h.cell _ _ h2
     have ho : ev.loc - via.loc < x.size := Nat.sub_lt_left_of_lt_add h3 h4
-    refine ⟨h1, Nat.lt_of_lt_of_le h4 hx.fits, x, h2, h3, h4, fun h => h.elim h5 fun h => (by rw [hq] at h; cases h), ?_, fun _ => hx.exec, by rw [h7]; exact ho, ?_⟩
+    refine ⟨h1, Nat.lt_of_lt_of_le h4 hx.fits, x, h2, h3, h4, fun h => h.elim h5 fun h => (by rw [hq] at h; cases h),
+        ?_, fun _ => hx.exec, by rw [h7]; exact ho, ?_⟩
     · rw [h6, h7]
       exact hx.slot _ ho
     · rw [h.aliases]

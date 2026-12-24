@@ -156,7 +156,8 @@ theorem readX_executionOfFrom {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx �
         subst hoc
         subst ha
         subst hdur
-        refine ⟨_, _, hep, hkind, horder, hlab, hpt, ⟨if_pos (.inr hpt), hbs.2⟩, fun hk => ?_, fun hwk => hcoh2 hwk, hword,
+        refine ⟨_, _, hep, hkind, horder, hlab, hpt, ⟨if_pos (.inr hpt), hbs.2⟩, fun hk => ?_, fun hwk => hcoh2 hwk,
+            hword,
           fun hconfc => ?_⟩
         · have hAread : ev.kind = .read := hk
           have hfaith := allSteps_at (hg.faithful hcoh) hpl

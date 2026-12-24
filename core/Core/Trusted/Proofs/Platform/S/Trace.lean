@@ -415,7 +415,8 @@ theorem splitExec_erfuellbar : ∃ s', SStep (fun _ => some (.locked .xchg ⟨.r
     (SState.start genericOs) (.exec 0 0) s' :=
   ⟨_, @SStep.exec (fun _ => some (.locked .xchg ⟨.rax, 60⟩ .rax)) genericOs shwZero (SState.start genericOs) 0
     (Thread.start genericOs.startRegs genericOs.startFlags) _ (.locked .xchg ⟨.rax, 60⟩ .rax) _ rfl rfl rfl rfl rfl
-    (Exec.locked .xchg ⟨.rax, 60⟩ .rax (cmpFlags 0 0) rfl) (fun n h => by change (none : Option Nat) = some n at h; cases h)
+    (Exec.locked .xchg ⟨.rax, 60⟩ .rax (cmpFlags 0 0) rfl) (fun n h => by change (none : Option Nat) = some n at h;
+        cases h)
     (by intro h; cases h) (fun _ _ _ _ => Or.inl rfl) List.not_mem_nil⟩
 
 end Gabbro.Core.S

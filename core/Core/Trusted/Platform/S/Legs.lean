@@ -355,7 +355,7 @@ def DeclaredRelease (i k ch : Nat) : Prop :=
     payload (the memory it sends and its other arguments are no release). Every other system call (an input, a mapping,
     the start or the exit of a thread) shows the operating system, the outside, its number, its arguments and that it
     happens at all: their label and the control of its thread are zero (as A's question is seen at every level). A
-    secret of the program in an address or a branch is judged by `Secure`. The flags an exchange leaves, its outcome, have
+    secret of the program in an address or a branch is judged by `Secure`. The outcome of an exchange, its flags, has
     the label zero, as over A and B. -/
 def FlowsWithin : Prop :=
   (∀ i k ch q v, tr.output img i k ch q v → (¬ DeclaredRelease tr img i k ch → LFlows (tr.outLabel img i k)

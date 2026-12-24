@@ -224,12 +224,12 @@ theorem pickMatchB_shiftedRf_erfuellbar :
       rw [hact] at hn
       cases hn
     · have h0 := staleB_newest (decl := probDecl []) (x := Execution.ofList [shiftWrite, shiftRead0] fun _ => 0)
-        (h := ⟨0, 0, false⟩) (e := ⟨0, .read, 0, .rlx, 7, some 0, 0, 0, 0, {}, none, none⟩) (a := none) (d := 0) (w := 0)
-        ⟨rfl, rfl⟩ rfl (Nat.le_refl 1)
+        (h := ⟨0, 0, false⟩) (e := ⟨0, .read, 0, .rlx, 7, some 0, 0, 0, 0, {}, none, none⟩)
+        (a := none) (d := 0) (w := 0) ⟨rfl, rfl⟩ rfl (Nat.le_refl 1)
       have h1 := staleB_newest (decl := probDecl [])
         (x := Execution.ofList [.tick 0 5 false, shiftWrite, shiftRead1] fun _ => 0)
-        (h := ⟨0, 0, false⟩) (e := ⟨0, .read, 0, .rlx, 7, some 1, 0, 0, 0, {}, none, none⟩) (a := none) (d := 0) (w := 1)
-        ⟨rfl, rfl⟩ rfl (Nat.le_refl 2)
+        (h := ⟨0, 0, false⟩) (e := ⟨0, .read, 0, .rlx, 7, some 1, 0, 0, 0, {}, none, none⟩)
+        (a := none) (d := 0) (w := 1) ⟨rfl, rfl⟩ rfl (Nat.le_refl 2)
       rw [show (some shiftRead0).elim [] (staleB _ _) = [((0, {}), 0)] from h0] at hp
       rw [show (some shiftRead1).elim [] (staleB _ _) = [((0, {}), 0)] from h1] at hq
       rw [stale_single hp, stale_single hq]

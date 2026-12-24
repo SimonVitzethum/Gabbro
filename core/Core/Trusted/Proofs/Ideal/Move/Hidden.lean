@@ -75,7 +75,8 @@ theorem editOf_alike (s : State) {r : Option Step} (h : Hides r) : Alike (applyO
           obtain ⟨ctx, kind, loc, order, value, rf, width, ty, label, part, base, exch⟩ := ev
           have hw : Alike (applyOpt s (some (.access c via ⟨ctx, .write, loc, order, value, rf, width, ty, label, part,
               base, exch⟩ auth
-              dur))) ((editOf s (some (.access c via ⟨ctx, .write, loc, order, value, rf, width, ty, label, part, base, exch⟩
+              dur))) ((editOf s (some (.access c via ⟨ctx, .write, loc, order, value, rf, width, ty, label, part, base,
+                  exch⟩
                   auth
               dur))).on s) := by
             refine ⟨.mk .., ?_, rfl, ⟨?_, .refl _, .cons _ (.of_eq (filter_all _).symm), ?_,

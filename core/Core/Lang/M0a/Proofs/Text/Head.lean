@@ -178,7 +178,8 @@ theorem classifyLine_head (l : HLine) : classifyLine (joinWords l.words) = .bad 
   have hw := Wordy.join (alnum_head l)
   have hr : ∀ a ws, parseRmw ['d', 'e', 'c', 'l', 'a', 'r', 'e'] (a :: ws) = none := fun _ _ => rfl
   have hp : parseLineWords l.words = none := by
-    simp only [HLine.words, parseLineWords, hr, beq_iff_eq, String.reduceToList, List.cons.injEq, Char.reduceEq, false_and,
+    simp only [HLine.words, parseLineWords, hr, beq_iff_eq, String.reduceToList, List.cons.injEq, Char.reduceEq,
+        false_and,
       and_false, ↓reduceIte, Bool.or_eq_true, or_false]
   simp only [classifyLine, contains_false (hw.ne (d := '{') rfl (cne rfl)),
     contains_false (hw.ne (d := '}') rfl (cne rfl)), contains_false (hw.ne (d := '=') rfl (cne rfl)), hw.all,

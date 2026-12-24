@@ -71,7 +71,8 @@ theorem device_queue_occurs {decl : Decl} {hw : Hw} {conf : Ctx → Bool} {fault
       OutsideStep decl hw conf faults crashes ((Step.devWrite c cap ev).apply s) (.drainDevTo c cap ev v) := by
   refine ⟨{ ctx := c, kind := .write, loc := l, order := .rlx, value := v, rf := none, width := 1, ty := 0 },
     rfl, rfl, ?_, ?_, ?_⟩
-  · exact ⟨hout, hrow, rfl, (fun h => (Bool.false_ne_true (hconf.symm.trans h)).elim), rfl, rfl, rfl, rfl, hv, rfl, rfl, rfl⟩
+  · exact ⟨hout, hrow, rfl, (fun h => (Bool.false_ne_true (hconf.symm.trans h)).elim), rfl, rfl, rfl, rfl, hv, rfl,
+        rfl, rfl⟩
   · exact ⟨hrow, c, cap, _, List.mem_cons_self, rfl⟩
   · exact ⟨hrow, List.mem_cons_self, rfl, hv, hv, fun _ => rfl, fun _ _ => ⟨v, Or.inr rfl, rfl⟩⟩
 

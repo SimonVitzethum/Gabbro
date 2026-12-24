@@ -32,12 +32,14 @@ inductive Act (n : Nat) (B : Book) (s : SState) (e : SEv) (s' : SState) : Book �
   | drain {k : Nat} {p : Pending} : e = .drain k p →
       Act n B s e s' ⟨B.own, B.ring, pendAfter tr img n B, B.live, B.done⟩
   /-- A look at the node before the thread's own. -/
-  | look {l k p rip : Nat} {o : Mem} {d : GReg} {t : Thread} : e = .exec k rip → img.code rip = some (.locked .cmpxchg o d) →
+  | look {l k p rip : Nat} {o : Mem} {d : GReg} {t : Thread} :
+      e = .exec k rip → img.code rip = some (.locked .cmpxchg o d) →
       s.threads k = some t → t.addr o = 8 * p → t.reg .rax = 0 → t.reg d = 0 → (B.ring l).shared = true →
       (B.ring l).Behind k p → NoLock tr img n →
       Act n B s e s' ⟨B.own, B.ring, pendAfter tr img n B, B.live, B.done⟩
   /-- The exchange of the tail with a node made ready. -/
-  | enter {l k m rip : Nat} {o : Mem} {d : GReg} {t : Thread} : e = .exec k rip → img.code rip = some (.locked .xchg o d) →
+  | enter {l k m rip : Nat} {o : Mem} {d : GReg} {t : Thread} :
+      e = .exec k rip → img.code rip = some (.locked .xchg o d) →
       s.threads k = some t → t.addr o = 8 * W.tail l → t.reg d = 8 * m → 8 * m < 2 ^ 64 → (B.ring l).shared = true →
       W.node l m → (∀ b, InWord m b → B.own b = some k) → (∀ e ∈ (B.ring l).line, e.1 ≠ k) → wordOf s.mem m ≠ 0 →
       NoLock tr img n →
@@ -51,7 +53,8 @@ inductive Act (n : Nat) (B : Book) (s : SState) (e : SEv) (s' : SState) : Book �
       Act n B s e s' (B.turn l { B.ring l with held := true } (handed B.own (W.keeps l) (some k))
         (pendAfter tr img n B))
   /-- The exchange that sets the holder's node to zero. -/
-  | leave {l k m rip : Nat} {o : Mem} {d : GReg} {t : Thread} : e = .exec k rip → img.code rip = some (.locked .xchg o d) →
+  | leave {l k m rip : Nat} {o : Mem} {d : GReg} {t : Thread} :
+      e = .exec k rip → img.code rip = some (.locked .xchg o d) →
       s.threads k = some t → t.addr o = 8 * m → t.reg d = 0 → tr.op img n = some (.release l) → (B.ring l).First k m →
       (B.ring l).held = true → (B.ring l).shared = true → (∀ b, W.keeps l b → B.own b = some k) →
       Act n B s e s' (B.turn l ⟨true, m, (B.ring l).line.tail, false, some n⟩
