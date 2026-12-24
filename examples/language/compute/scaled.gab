@@ -15,7 +15,7 @@ fn run_on_device(
 ) else Failed
     requires x.len == y.len
 {
-    add_scaled.run(queue, a: 2.0, x: x, y: y, until: time.within(time.milliseconds(50)))?;
+    add_scaled.run(queue, a: 2.0, x, y, until: time.within(time.milliseconds(50)))?;
 }
 
 fn blur(x: &[]f32, y: &mut []f32) on grid(y.len) requires x.len == y.len {
@@ -47,7 +47,7 @@ fn blur_and_add(
         front.free();
         back.free();
     }
-    let blurred = blur_often.dispatch(first, front: front, back: back, times: 8)?;
+    let blurred = blur_often.dispatch(first, front, back, times: 8)?;
     let held = blurred.hand_over();
     defer else {
         held.front.free();

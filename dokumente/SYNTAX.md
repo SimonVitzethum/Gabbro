@@ -1027,15 +1027,16 @@ argument. Only such calls are merged, moved, dropped or run at once (section 26.
 their result is not used.
 
 **Calls.** Arguments are given in the order of the parameters; the first `n` without names, the rest with `name: value`.
-A missing, surplus, repeated or wrongly named argument is refused [`argument-mismatch`]. So is a bare name without its
-parameter that is the name of another one, `f(b, a)` for `fn f(a: usize, b: usize)`, since it reads as if it were in its
-place: `f(a: b, b: a)`. One that stands in its own place too is meant, `f(a, a)`. The same holds where a `let` takes
-parts apart (section 9.1). The operands of an operator and the arguments of a call are evaluated from left to right, and
-in an assignment the place first, then the value: `xs[f()] = g();` calls `f`, then `g`, then stores. A function with a
-result returns on every path, or the path ends in a call of type `never` or in `assert false;` [`return-missing`]. A
-name that is assigned, borrowed with `&mut` or passed as a `&mut self` receiver is declared `mut`, unless it is itself a
-`&mut` borrow [`assign-immutable`]. A parameter given by value may be so too, `fn f(mut n: u32) { ... }`; it concerns
-the body alone and is refused where there is none [`syntax-error`].
+Behind the first `name:` a name alone stands for the parameter of that name, as in a record: `pass(keys, sorted: other,
+counts, shift)`. A missing, surplus, repeated or wrongly named argument is refused [`argument-mismatch`]. So is a bare
+name before that which stands in the place of one parameter and is the name of another, `f(b, a)` for `fn f(a: usize, b:
+usize)`, since it reads as if it were in its place: `f(a: b, b: a)`. One that stands in its own place too is meant,
+`f(a, a)`. The same holds where a `let` takes parts apart (section 9.1). The operands of an operator and the arguments
+of a call are evaluated from left to right, and in an assignment the place first, then the value: `xs[f()] = g();` calls
+`f`, then `g`, then stores. A function with a result returns on every path, or the path ends in a call of type `never`
+or in `assert false;` [`return-missing`]. A name that is assigned, borrowed with `&mut` or passed as a `&mut self`
+receiver is declared `mut`, unless it is itself a `&mut` borrow [`assign-immutable`]. A parameter given by value may be
+so too, `fn f(mut n: u32) { ... }`; it concerns the body alone and is refused where there is none [`syntax-error`].
 
 ### 7.2 The clause language
 
@@ -2622,7 +2623,7 @@ record Queue {
 static queue: locked[Queue] = locked.new(Queue(items: [0; CAPACITY], head: 0, count: 0));
 
 pub fn put(value: u64, until: deadline) else Timeout uses lock queue, wait event {
-    with q = queue.lock_when(|q| q.count < CAPACITY, until: until)? {
+    with q = queue.lock_when(|q| q.count < CAPACITY, until)? {
         q.items[(q.head + q.count) % CAPACITY] = value;
         q.count += 1;
     }
@@ -3360,8 +3361,8 @@ declare numbers: channel[u64] to friend;
 
 fn keep() on start {
     let until = time.within(time.seconds(2));
-    let first = next_number.ask(0).wait(until: until) else 0;
-    let second = next_number.ask(first).wait(until: until) else 0; // Both together take two seconds at most
+    let first = next_number.ask(0).wait(until) else 0;
+    let second = next_number.ask(first).wait(until) else 0; // Both together take two seconds at most
     numbers.send(first +| second);
 }
 
@@ -4127,8 +4128,9 @@ A `&mut` slice gives chunks that can be stored to. `bits_of[N]` is the unsigned 
 **`std.text`.** Text is a row of bytes, by convention UTF-8. A line is a list of parts, each of which says what it is,
 and one call writes them all or, where the memory does not suffice, nothing. So it fails in one place, and `write` needs
 no heap. A text with holes is that list: `{e}` stands for the parts of `e.printed()`, where `e` is an expression without
-a `STRING` in it. What a type prints is its implementation of `Printed`, found when the program is translated; a
-`secret` has none, so no secret gets into a line. No number is turned into text before the call that writes it, and
+a `STRING` in it. Where `[N]Part` is expected, a text gives an array: its parts, then empty ones; more than `N` are
+refused [`type-mismatch`]. What a type prints is its implementation of `Printed`, found when the program is translated;
+a `secret` has none, so no secret gets into a line. No number is turned into text before the call that writes it, and
 nothing is kept behind the caller's back:
 
 ```gabbro
@@ -4149,7 +4151,7 @@ record Point { x: i32; y: i32; }
 
 implement Printed[5] for Point {
     fn printed(self: &Self) -> [5]Part from self {
-        return [.text("("), .signed(self.x as i64), .text(", "), .signed(self.y as i64), .text(")")];
+        return "({self.x}, {self.y})";
     }
 }
 
@@ -4202,7 +4204,7 @@ These modules are ordinary Gabbro text in the folder [std](../std/README.md). Th
 | Module | Type | Operations |
 |---|---|---|
 | [`std.list`](../std/list.gab) | `List[T]`, an array that grows | `List.create(room)`, `push(v)`, `append(&xs)`, `pop()`, `swap_remove(i)`, `items()`, `items_mut()`, `len`, `reserve(n)`, `clear()` |
-| [`std.map`](../std/map.gab) | `Map[K, V]`, for a `K: Key` with `hash` and `equals` | `Map.create(room, seed)`, `get(&k)`, `get_mut(&k)`, `or_insert(k, v)`, `put(k, v)`, `remove(&k)`, `entries()`, `len` |
+| [`std.map`](../std/map.gab) | `Map[K, V]`, for a `K: Key` with `hash` and `equals` | `Map.create(room, seed)`, `get(&k)`, `get_mut(&k)`, `get_or_put(k, v)`, `put(k, v)`, `remove(&k)`, `entries()`, `len` |
 | [`std.slots`](../std/slots.gab) | `Slots[T]`, objects that come and go in any order, each with a plain `Name` that finds nothing once its object is gone | `Slots.create(room)`, `add(v)`, `get(name)`, `get_mut(name)`, `remove(name)` |
 | [`std.short`](../std/short.gab) | `Short[N]`, text of at most `N` bytes, a `Key` | `Short.of::[N](bytes)`, `text()` |
 | [`std.sort`](../std/sort.gab) | `Less[T]`, the type of an order | `sort.ascending(&mut xs)`, `sort.by(&mut xs, f)`; the same `_by_heap` for code that owes a bound |
@@ -4945,7 +4947,7 @@ fn steer() -> never {
 
 fn begin_to_steer(stack: own[pages], q: &mut cpu.quiet) else Failed {
     defer else stack.free();
-    let mut thread = steer.prepare(stack: stack)?;
+    let mut thread = steer.prepare(stack)?;
     thread.set_priority(200);
     ready.mine_mut(q).add(thread) else { cpu.stop(); }
 }
@@ -5547,7 +5549,7 @@ pub fn Card.read(self: &mut Card, number: u31, target: &mut [512]u8) else Failed
     self.registers.sector.start(number as u32);
     let mut answer = self.registers.done.read();
     while answer.number != number bounded 16 {
-        answers.wait_while(seen, until: until)?;
+        answers.wait_while(seen, until)?;
         seen = answers.load(.acquire);
         answer = self.registers.done.read();
     } else fail Failed();
@@ -6094,7 +6096,7 @@ fn run_on_device(
 ) else Failed
     requires x.len == y.len
 {
-    add_scaled.run(queue, a: 2.0, x: x, y: y, until: time.within(time.milliseconds(50)))?;
+    add_scaled.run(queue, a: 2.0, x, y, until: time.within(time.milliseconds(50)))?;
 }
 ```
 
@@ -7428,7 +7430,7 @@ expansion rests, and its section names them.
 | `for ... on lanes` | the same `for`; for a sum of floats in `lanes(N)` an array of `N` parts, `parts[(i - a) % N] += e;`, and a loop that puts them together at the end of a block |
 | a task | a union of its states, one per wait, and a function that advances it |
 | `dyn I` | a record of a borrow and a borrow of the function table |
-| `"a {e} b"` | `&[.text("a "), p[0], .text(" b")]` with `let p = e.printed();` before it, for `N` parts `p[0]` to `p[N - 1]`; text of length 0 is left out |
+| `"a {e} b"` | `&[.text("a "), p[0], .text(" b")]` with `let p = e.printed();` before it, for `N` parts `p[0]` to `p[N - 1]`; text of length 0 is left out; as an `[N]Part` without the `&`, filled up with `.text("")` |
 | `lend x to y for r` | `y.accept(x, r)`, a function of the holder's module over sections 16.2, 17.2 |
 
 ## 23. Core image

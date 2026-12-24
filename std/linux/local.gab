@@ -46,7 +46,7 @@ pub fn pair() -> (here: Local, there: Local) else LocalError uses allocate, ask 
         fail e;
     }
     defer else here.close();
-    return here: here, there: Local.of(there)?;
+    return here, there: Local.of(there)?;
 }
 
 /// An end that the program was given, `Handle.handed` or one that arrived.

@@ -28,7 +28,7 @@ static lines: locked[u64] = locked.new(0);
 fn first(handoff: boot.Handoff, q: &mut cpu.quiet) -> never on arrival(.kernel, stack: 16384) {
     pages.begin(handoff.memory);
     let stack = pages.allocate(STACK_PAGES) else { cpu.stop(); }
-    let thread = launch.prepare(stack: stack) else { cpu.stop(); }
+    let thread = launch.prepare(stack) else { cpu.stop(); }
     timer.set(q, time.within(time.milliseconds(10)));
     cpu.begin(q, thread);
 }
@@ -42,7 +42,7 @@ fn launch() -> never {
     let hello = load(embedded.program("hello")) else { cpu.stop(); }
     let clock = load(embedded.program("clock")) else { cpu.stop(); }
     let stack = pages.allocate(STACK_PAGES) else { cpu.stop(); }
-    let thread = run_program.prepare(hello, stack: stack) else { cpu.stop(); }
+    let thread = run_program.prepare(hello, stack) else { cpu.stop(); }
     with q = cpu.interrupts_off() { keep(thread, q); }
     run_program(clock);
 }

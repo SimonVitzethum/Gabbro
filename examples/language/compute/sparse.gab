@@ -37,7 +37,7 @@ pub fn product(
     uses device board.gpu, wait event, machine
 {
     let limit = time.within(time.seconds(1));
-    multiply.run(queue, starts: starts, columns: columns, values: values, x: x, y: y, until: limit)?;
+    multiply.run(queue, starts, columns, values, x, y, until: limit)?;
 }
 
 /// The same product `rounds` times, with the columns brought into memory of the device once. They are still below x.len
@@ -62,6 +62,6 @@ pub fn repeat(
     let done = accelerator.copy.run(queue, source: columns, target: near, until: limit)?;
     defer done.target.free();
     for round in 0 ..< rounds {
-        multiply.run(queue, starts: starts, columns: &done.target, values: values, x: x, y: y, until: limit)?;
+        multiply.run(queue, starts, columns: &done.target, values, x, y, until: limit)?;
     }
 }

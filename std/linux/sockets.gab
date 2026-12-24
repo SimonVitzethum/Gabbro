@@ -4,6 +4,9 @@
 
 use std.linux.calls, std.linux.files, std.linux.ready, std.list.List, std.text.Part, std.text.Printed;
 
+/// What it takes to talk to the other side: calls of the system, and waiting until it is ready.
+type Talk = uses wait event, ask host.system, of ready;
+
 pub union SocketError {
     timeout(Timeout);
     /// The other side ended the connection.
@@ -21,15 +24,15 @@ pub union SocketError {
 implement Printed[2] for SocketError {
     fn printed(self: &Self) -> [2]Part from self {
         return match *self {
-            .timeout(_) => [.text("no answer in time"), .text("")];
-            .closed => [.text("the other side has closed"), .text("")];
-            .refused => [.text("nobody listens there"), .text("")];
-            .unreachable => [.text("no way there"), .text("")];
-            .in_use => [.text("the address is in use"), .text("")];
-            .not_allowed => [.text("not allowed"), .text("")];
-            .too_long => [.text("too long"), .text("")];
-            .no_memory(_) => [.text("out of memory"), .text("")];
-            .other(refused) => [.text("the system refuses with "), .number(refused.cause as u64)];
+            .timeout(_) => "no answer in time";
+            .closed => "the other side has closed";
+            .refused => "nobody listens there";
+            .unreachable => "no way there";
+            .in_use => "the address is in use";
+            .not_allowed => "not allowed";
+            .too_long => "too long";
+            .no_memory(_) => "out of memory";
+            .other(refused) => "the system refuses with {refused.cause}";
         }
     }
 }
@@ -177,7 +180,7 @@ fn bound(address: Address, kind: u32, page: &mut pages) -> Socket else SocketErr
 }
 
 pub fn Listener.accept(self: &mut Listener, until: deadline) -> Connection else SocketError
-    uses allocate, wait event, ask host.system, of ready
+    uses allocate, of Talk
 {
     let page = pages.allocate(1)?;
     defer else page.free();
@@ -208,7 +211,7 @@ pub fn Listener.close(self: Listener) uses ask host.system {
 }
 
 pub fn Connection.open(address: Address, until: deadline) -> Connection else SocketError
-    uses allocate, wait event, ask host.system, of ready
+    uses allocate, of Talk
 {
     let mut opened = unconnected(address)?;
     defer else opened.close();
@@ -239,14 +242,14 @@ fn Connection.reach(self: &mut Connection, until: deadline) else SocketError {
 
 /// Appends what has arrived to `target` and tells how many bytes; waits for the first, 0 is the end.
 pub fn Connection.read(self: &mut Connection, target: &mut List[u8], until: deadline) -> usize else SocketError
-    uses allocate, wait event, ask host.system, of ready
+    uses allocate, of Talk
 {
     return self.arrived.read(&self.socket, &mut self.page, target, until)?;
 }
 
 /// Fills `target`; an end of the connection before that is `.closed`.
 pub fn Connection.read_exactly(self: &mut Connection, target: &mut []u8, until: deadline) else SocketError
-    uses wait event, ask host.system, of ready
+    uses of Talk
 {
     self.arrived.read_exactly(&self.socket, &mut self.page, target, until)?;
 }
@@ -254,21 +257,21 @@ pub fn Connection.read_exactly(self: &mut Connection, target: &mut []u8, until: 
 /// `line` becomes the next line without its end. One of more than `most` bytes is `.too_long`, and an end of the
 /// connection before the end of the line is `.closed`.
 pub fn Connection.read_line(self: &mut Connection, line: &mut List[u8], most: usize, until: deadline) else SocketError
-    uses allocate, wait event, ask host.system, of ready
+    uses allocate, of Talk
 {
     self.arrived.read_line(&self.socket, &mut self.page, line, most, until)?;
 }
 
 /// Returns when the system has taken all bytes; whether they arrive only an answer of the other side tells.
 pub fn Connection.write(self: &mut Connection, bytes: &[]u8, until: deadline) else SocketError
-    uses wait event, ask host.system, of ready
+    uses of Talk
 {
     send(&self.socket, &mut self.page, bytes, until)?;
 }
 
 /// Writes the parts one behind the other, from where they stand, with one call.
 pub fn Connection.write_all(self: &mut Connection, parts: &[]&[]u8, until: deadline) else SocketError
-    uses wait event, ask host.system, of ready
+    uses of Talk
 {
     send_all(&self.socket, &mut self.page, parts, until)?;
 }
@@ -280,7 +283,7 @@ pub fn Connection.write_file(
     count: usize,
     until: deadline
 ) -> usize else SocketError
-    uses wait event, ask host.system, of ready
+    uses of Talk
 {
     return send_file(&self.socket, &mut self.page, file, count, until)?;
 }
@@ -309,19 +312,19 @@ pub fn Connection.close(self: Connection) uses ask host.system {
 
 /// These three do what those of `Connection` do.
 pub fn Incoming.read(self: &mut Incoming, target: &mut List[u8], until: deadline) -> usize else SocketError
-    uses allocate, wait event, ask host.system, of ready
+    uses allocate, of Talk
 {
     return self.arrived.read(&self.socket, &mut self.page, target, until)?;
 }
 
 pub fn Incoming.read_exactly(self: &mut Incoming, target: &mut []u8, until: deadline) else SocketError
-    uses wait event, ask host.system, of ready
+    uses of Talk
 {
     self.arrived.read_exactly(&self.socket, &mut self.page, target, until)?;
 }
 
 pub fn Incoming.read_line(self: &mut Incoming, line: &mut List[u8], most: usize, until: deadline) else SocketError
-    uses allocate, wait event, ask host.system, of ready
+    uses allocate, of Talk
 {
     self.arrived.read_line(&self.socket, &mut self.page, line, most, until)?;
 }
@@ -333,14 +336,14 @@ pub fn Incoming.close(self: Incoming) uses ask host.system {
 }
 
 pub fn Outgoing.write(self: &mut Outgoing, bytes: &[]u8, until: deadline) else SocketError
-    uses wait event, ask host.system, of ready
+    uses of Talk
 {
     send(&self.socket, &mut self.page, bytes, until)?;
 }
 
 /// Writes the parts one behind the other, from where they stand, with one call.
 pub fn Outgoing.write_all(self: &mut Outgoing, parts: &[]&[]u8, until: deadline) else SocketError
-    uses wait event, ask host.system, of ready
+    uses of Talk
 {
     send_all(&self.socket, &mut self.page, parts, until)?;
 }
@@ -352,7 +355,7 @@ pub fn Outgoing.write_file(
     count: usize,
     until: deadline
 ) -> usize else SocketError
-    uses wait event, ask host.system, of ready
+    uses of Talk
 {
     return send_file(&self.socket, &mut self.page, file, count, until)?;
 }
@@ -520,7 +523,7 @@ pub fn Packets.receive(
     target: &mut []u8,
     until: deadline
 ) -> (length: usize, from: Address) else SocketError
-    uses wait event, ask host.system, of ready
+    uses of Talk
 {
     loop bounded until {
         let count = calls.receive(self.socket.number, &mut self.buffer, self.buffer.len, 0, &mut self.page) else e {

@@ -24,7 +24,10 @@ fn report(name: &[]u8) else FileError {
     defer bytes.free();
     let mut counts = Map.create::[&[]u8, u64](1024, random.public())?;
     defer counts.free();
-    for word in text.words(bytes.items()) { *counts.or_insert(word, 0)? +|= 1; }
+    for word in text.words(bytes.items()) {
+        let count = counts.get_or_put(word, 0)?;
+        *count +|= 1;
+    }
     let entries = walks.turned(counts.entries(), |item| Entry(word: item.key, count: item.value));
     let mut order = List.collect(entries)?;
     defer order.free();
