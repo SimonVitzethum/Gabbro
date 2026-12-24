@@ -197,15 +197,20 @@ theorem isoE_spawnRequests_eq {y : Execution} (hy : isoE y) : y.spawnRequests = 
   simp only [isoE] at hy
   rcases hy with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
 
+/-- No prefix of the ten exchanges anything. -/
+theorem isoE_weakExchanges_eq {y : Execution} (hy : isoE y) : y.weakExchanges = [] := by
+  simp only [isoE] at hy
+  rcases hy with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+
 /-- Any two of the ten prefixes make the same allocator choices: both request nothing. -/
 theorem isoE_sameAllocatorChoices {a b : Execution} (_ha : isoE a) (hb : isoE b) :
     a.SameAllocatorChoices b := by
-  constructor
-  · intro l l' r r' a b h1 _ _
-    rw [isoE_allocRequests_eq _ha] at h1
+  refine ⟨?_, ?_, ?_⟩ <;> intro l l' r r' a b h1 _ _
+  · rw [isoE_allocRequests_eq _ha] at h1
     cases l <;> cases h1
-  · intro l l' r r' a b h1 _ _
-    rw [isoE_spawnRequests_eq _ha] at h1
+  · rw [isoE_spawnRequests_eq _ha] at h1
+    cases l <;> cases h1
+  · rw [isoE_weakExchanges_eq _ha] at h1
     cases l <;> cases h1
 
 /-- The zeroed match of a secret prefix: fewer private ticks, at the same observer time `0`. -/

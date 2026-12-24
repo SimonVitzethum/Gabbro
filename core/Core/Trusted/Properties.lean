@@ -107,7 +107,7 @@ def memorySafeAt (s : State) : Step → Prop
         cell.size ∧
         (ev.kind.writes = true ∨ ev.exch.isSome = true → via.write = true) ∧
         cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧
-        (ev.kind.writes = true → cell.exec = false) ∧ ev.loc - via.loc + ev.width ≤ cell.size ∧
+        (ev.kind.writes = true ∨ ev.exch.isSome = true → cell.exec = false) ∧ ev.loc - via.loc + ev.width ≤ cell.size ∧
         (∀ vp ps sz, (vp, ps, sz) ∈ s.aliases → vp ≠ ps → ¬ (vp ≤ ev.loc ∧ ev.loc < vp + sz)) ∧ ev.part.Ok
   | .free c via .. => Usable s c via ∧ (via.write = true ∨ s.creator via.loc via.gen = c) ∨ Reclaims s via
   | .quarantine c via shp => Usable s c via

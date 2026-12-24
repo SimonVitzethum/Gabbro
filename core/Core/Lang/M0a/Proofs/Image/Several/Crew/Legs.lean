@@ -127,7 +127,7 @@ theorem Tame.idle (h : Tame e) (hn : tr[n]? = some (s, e)) (h1 : ∀ k rip, e �
   · cases e <;> first | trivial | exact absurd rfl (h1 _ _) | exact absurd rfl (h2 _ _ _ _ _)
   · rw [STrace.touches, hn] at hy
     have h6 : y ∈ (tr.access img n).toList.map fun a =>
-        (⟨a.thread, false, a.addr, 8, a.writes, a.atomic⟩ : STouch) := by
+        (⟨a.thread, false, a.addr, 8, a.writes && !tr.failed img n, a.atomic⟩ : STouch) := by
       cases e <;> first
         | exact hy
         | exact h.elim

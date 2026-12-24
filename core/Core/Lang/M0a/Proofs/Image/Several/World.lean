@@ -191,9 +191,13 @@ theorem puts_hits (h : PutsAt tr img k m p) (h1 : p.addr ≤ b) (h2 : b < p.addr
     show (s.threads k).bind _ = _
     rw [a3, Option.bind_some, a2]
   refine ⟨⟨k, false, t.addr o, 8, true, isAtomicMark (img.ann rip) && t.addr o % 8 == 0⟩, ?_, h1, h2⟩
+  have h4 : tr.failed img m = false := by
+    rw [STrace.failed, a1]
+    show (s.threads k).any _ = false
+    rw [a3, Option.any_some, a2]
   rw [STrace.touches, a1]
   show _ ∈ (tr.access img m).toList.map _
-  rw [h3]
+  rw [h3, h4]
   exact List.mem_singleton.mpr rfl
 
 /-- Every buffered store lies in bytes its thread owns. -/

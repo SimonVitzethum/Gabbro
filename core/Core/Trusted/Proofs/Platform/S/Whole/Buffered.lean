@@ -168,9 +168,9 @@ theorem STrace.access_exec {tr : STrace} {i k : Nat} {s : SState} {t : Thread} {
 
 /-- An access of an instruction is one the trace's race freedom sees. -/
 theorem STrace.access_touches {tr : STrace} {i : Nat} {a : SAccess} (h : tr.access img i = some a) :
-    (⟨a.thread, false, a.addr, 8, a.writes, a.atomic⟩ : STouch) ∈ tr.touches img i := by
-  have h1 : tr.touches img i = (tr.access img i).toList.map fun a => ⟨a.thread, false, a.addr, 8, a.writes, a.atomic⟩
-      := by
+    (⟨a.thread, false, a.addr, 8, a.writes && !tr.failed img i, a.atomic⟩ : STouch) ∈ tr.touches img i := by
+  have h1 : tr.touches img i = (tr.access img i).toList.map fun a =>
+      ⟨a.thread, false, a.addr, 8, a.writes && !tr.failed img i, a.atomic⟩ := by
     unfold STrace.touches
     unfold STrace.access at h
     split

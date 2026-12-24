@@ -51,7 +51,7 @@ def SpatialAccess (x : Execution) : Prop :=
     (e.kind.writes = true ∨ e.exch.isSome = true → h.write = true) ∧ e.loc < 2 ^ 64 ∧
     ∃ n size owner label kind purpose, x.Created n h.base size h.gen owner label kind purpose ∧
       h.base ≤ e.loc ∧ e.loc < h.base + size ∧ n < i ∧ h.base + size ≤ 2 ^ 64 ∧
-      (e.kind.writes = true → kind ≠ .code) ∧ e.part.Ok) ∧
+      (e.kind.writes = true ∨ e.exch.isSome = true → kind ≠ .code) ∧ e.part.Ok) ∧
   (∀ i h e, x.event i = some (.devWrite h e) →
     e.kind = .write ∧ (e.kind.writes = true → h.write = true) ∧ e.loc < 2 ^ 64 ∧
     ∃ n size owner label kind purpose, x.Created n h.base size h.gen owner label kind purpose ∧
