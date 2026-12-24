@@ -73,13 +73,13 @@ pub fn start_giving(order: Order, mut others: List[files.Handle]) -> Running els
         others.free_empty();
     }
     let input = order.input.handle(0) else e {
-        order.output.drop();
-        order.errors.drop();
+        order.output.close();
+        order.errors.close();
         fail e;
     }
     defer input.close();
     let output = order.output.handle(1) else e {
-        order.errors.drop();
+        order.errors.close();
         fail e;
     }
     defer output.close();
@@ -120,7 +120,7 @@ fn Stream.handle(self: Stream, place: u32) -> files.Handle else StartError requi
     }
 }
 
-fn Stream.drop(self: Stream) { match self { .given(handle) => handle.close(); _ => {} } }
+fn Stream.close(self: Stream) { match self { .given(handle) => handle.close(); _ => { } } }
 
 /// Waits until the program has ended, at most until `until`; then `wait` tells at once how.
 pub fn Running.ended(self: &mut Running, until: deadline) else Timeout
