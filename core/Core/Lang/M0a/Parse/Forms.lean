@@ -94,10 +94,12 @@ def declareMore (x : Name) (t : RawTy) (args : List (Option Name × Raw)) (dest 
   | .mk k [], none =>
     if k == "domain".toList then match args with
       | [(some a, .dot s), (some m, .int n)] =>
-        if a == "level".toList && s == "secret".toList && m == "memory".toList then some (.secret, [x], [n]) else none
+        if a == "level".toList && s == "secret".toList && m == "memory".toList && n % 8 == 0 then
+          some (.secret, [x], [n / 8])
+        else none
       | [(some a, .name s), (some m, .int n)] =>
-        if a == "isolated".toList && s == "true".toList && m == "memory".toList then
-          some (.isolated, [x], [n])
+        if a == "isolated".toList && s == "true".toList && m == "memory".toList && n % 8 == 0 then
+          some (.isolated, [x], [n / 8])
         else none
       | _ => none
     else if k == "policy".toList then match args with

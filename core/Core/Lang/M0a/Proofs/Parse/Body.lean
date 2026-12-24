@@ -152,11 +152,14 @@ theorem Body.read : ∀ b : Body, b.Fits → ∀ (n : Nat) (rest : List Tok), co
 theorem file_domain (n : Nat) (h : Header) (d : Name × Nat) (ts : List Tok) :
     pFile (n + 12) h (domainToks d ++ ts) = pFile (n + 11) { h with domains := h.domains ++ [d] } ts := by
   have h1 : ("domain".toList == "domain".toList && isPublic (some "level".toList, .dot "public".toList) &&
-      memoryWord == memoryWord) = true := rfl
+      memoryWord == memoryWord && 8 * d.2 % 8 == 0) = true := by
+    rw [Nat.mul_mod_right]
+    rfl
   show ((if ("domain".toList == "domain".toList && isPublic (some "level".toList, .dot "public".toList) &&
-      memoryWord == memoryWord) = true then (.ok { h with domains := h.domains ++ [d] } : Res Header)
+      memoryWord == memoryWord && 8 * d.2 % 8 == 0) = true then
+        (.ok { h with domains := h.domains ++ [(d.1, 8 * d.2 / 8)] } : Res Header)
     else .error .notInModel) >>= fun h => pFile (n + 11) h ts) = _
-  rw [if_pos h1]; rfl
+  rw [if_pos h1, Nat.mul_div_cancel_left _ (Nat.succ_pos 7)]; rfl
 
 theorem file_party (n : Nat) (h : Header) (p : Name) (ts : List Tok) :
     pFile (n + 12) h (partyToks p ++ ts) = pFile (n + 11) { h with parties := h.parties ++ [p] } ts := by

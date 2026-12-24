@@ -249,7 +249,7 @@ theorem Prog.goods {p : Prog} (h : p.Fits) : Goods p.toks := by
   have hm : (Tok.ident memoryWord).Good := good_given _ (by listed)
   have h1 : Goods (p.domains.flatMap domainToks) := goods_flat fun d hd => by
     have h2 : (Tok.ident d.1).Good := (h.domains d hd).1
-    have h3 : (Tok.int d.2).Good := (h.domains d hd).2
+    have h3 : (Tok.int (8 * d.2)).Good := (h.domains d hd).2
     rw [domainToks, publicToks]; goods
   have h2 : Goods (p.parties.flatMap partyToks) := goods_flat fun x hx => by
     have h2 : (Tok.ident x).Good := h.parties x hx

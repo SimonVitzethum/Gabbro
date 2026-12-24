@@ -26,7 +26,7 @@ inductive Refusal where
   | typeMismatch | typeNeeded | divisionByZero | statementUnreached | invariantBroken | noMeasure | usedAfterMove
   | assignImmutable | indexUnproven | budgetExceeded | requiresUnproven | valueLeaked | assertUnproven
   | handlerFallsThrough | failureUnhandled | textTooLong | formNotBuilt | startInWorker | workerTooLong | startNotFixed
-  /-- The `memory` of the domain has to be this many words. -/
+  /-- The `memory` of the domain has to be this many words; the message says it in bytes, as the text does. -/
   | memoryNeeded (words : Nat)
   /-- A lock is taken while one of no lower place in the order of locks is held. -/
   | lockOrder
@@ -63,7 +63,7 @@ def Refusal.name : Refusal → String
   | .startInWorker => "start-in-worker"
   | .workerTooLong => "worker-too-long"
   | .startNotFixed => "start-not-fixed"
-  | .memoryNeeded words => "memory-needed " ++ toString words
+  | .memoryNeeded words => "memory-needed " ++ toString (8 * words)
   | .lockOrder => "lock-order"
   | .waitWithLock => "wait-with-lock"
 
@@ -83,8 +83,8 @@ inductive Tok where
 
 /-- The reserved words. -/
 def reserved : List String :=
-  ["after", "as", "assert", "at", "bounded", "break", "check", "const", "continue", "costs", "declare", "decreases",
-   "defer", "dyn", "else", "ensures", "exists", "false", "fn", "for", "forall", "from", "if", "implement", "in",
+  ["after", "as", "assert", "at", "backwards", "bounded", "break", "check", "const", "continue", "costs", "declare", "decreases",
+   "defer", "dyn", "else", "ensures", "exists", "fail", "false", "fn", "for", "forall", "from", "if", "implement", "in",
    "interface", "invariant", "layout", "lend", "let", "loop", "match", "mut", "needs", "on", "out", "protocol", "pub",
    "record", "requires", "return", "static", "sum_of", "to", "true", "type", "uninit", "union", "use", "uses", "when",
    "while", "with"]
