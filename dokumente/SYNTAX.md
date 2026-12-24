@@ -1419,10 +1419,11 @@ fn product(a: &[]f32, b: &[]f32) -> f32 requires a.len == b.len {
 **What a pass may be.** `if` and `match` become masks, an index that the data gives a load or store in many places, a
 call the body of its function, an inner loop one that runs until the last lane is done; elements of different widths and
 the fields of a record stand in one body. What has no instruction for vectors is computed lane after lane. Nothing has
-to be written for a length that no vector divides. Refused is only what others could see or wait for, and what no
-compiler can expand [`not-in-lanes`]: anything that `uses` something, a guard, an operation of an `atomic`, a call
-through a function value or a `dyn`. Labelled values keep the rules of every loop (section 13.1): they choose no branch,
-no address and no number of passes, so none of them shows in a mask, a place or a length.
+to be written for a length that no vector divides. In a kernel of section 19, whose lanes are vectors already, the
+passes run one after another. Refused is only what others could see or wait for, and what no compiler can expand
+[`not-in-lanes`]: anything that `uses` something, a guard, an operation of an `atomic`, a call through a function value
+or a `dyn`. Labelled values keep the rules of every loop (section 13.1): they choose no branch, no address and no number
+of passes, so none of them shows in a mask, a place or a length.
 
 **One place, two passes.** Two passes `on` a pool never write the same place, and none reads what another writes
 [`passes-conflict`], decided from the index expressions; so the result is the same on every schedule and for every
