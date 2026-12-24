@@ -102,7 +102,8 @@ theorem Execution.Cells.free (C : x.Cells z n cap arr) {k d sh : Nat} {ws : List
 /-- A store changes one word of one array. -/
 theorem Execution.Cells.store (C : x.Cells z n cap arr) {k i v lb d : Nat} {ws : List Nat} (hk : arr k = some ws)
     (hi : i < ws.length)
-    (he : x.event n = some (.access (cap k) ⟨0, .write, (cap k).base + i, .na, v, none, 1, 0, lb, {}, none, none⟩ none d)) :
+    (he : x.event n = some (.access (cap k) ⟨0, .write, (cap k).base + i, .na, v, none, 1, 0, lb, {}, none, none⟩
+        none d)) :
     x.Cells z (n + 1) cap (fun q => if q = k then some (ws.set i v) else arr q) := by
   obtain ⟨a, H⟩ := C.has k ws hk
   have hkn : arr k ≠ none := by rw [hk]; exact Option.some_ne_none _

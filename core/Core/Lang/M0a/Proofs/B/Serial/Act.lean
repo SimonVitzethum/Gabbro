@@ -138,7 +138,8 @@ theorem exec_emit (hp : p.Accepted) (hs : Selected p.text hw) (R : Ran p hw t0 x
       rw [M.fresh]; rfl
     · show upd s.word (l₀.addr k off) (l₀.reg v) = _
       rw [ha, hv.1]; rfl
-    · show Ev.access (toHandle (l₀.cap k)) ⟨0, .write, l₀.addr k off, .na, l₀.reg v, none, 1, 0, _, {}, none, none⟩ none 0 =
+    · show Ev.access (toHandle (l₀.cap k)) ⟨0, .write, l₀.addr k off, .na, l₀.reg v, none, 1, 0, _, {}, none, none⟩
+          none 0 =
         .access (t₀.cap k) ⟨0, .write, t₀.addr k off, .na, t₀.reg v, none, 1, 0, _, {}, none, none⟩ none 0
       rw [hc.1, ha, hv.1, show joinLabel (joinLabel (l₀.lab v) ((1 : Width).label l₀.lab off))
         (joinLabel (l₀.capLab k) l₀.ctlLab) = 0 from hl]

@@ -172,14 +172,7 @@ theorem twoEvent_pre {e0 e1 : Ev}
             ⟨b, s, g, o, l, k, p, ⟨c', d, ly, shp, he⟩ | ⟨c', d, ly, shp, w, he⟩⟩ |
             ⟨c', s, l, k, p, d, ly, ex, o', shp, he⟩ | ⟨c', c'', d, he | he⟩ | ⟨h, e, a', d, he, -⟩ |
             ⟨e, he, ho, -⟩ | ⟨e, j, he, hread, -⟩
-          · rw [he1, he1eq] at he; cases he
-          · rw [he1, he1eq] at he; cases he
-          · rw [he1, he1eq] at he; cases he
-          · rw [he1, he1eq] at he; cases he
-          · rw [he1, he1eq] at he; cases he
-          · rw [he1, he1eq] at he; cases he
-          · rw [he1, he1eq] at he; cases he
-          · rw [he1, he1eq] at he; cases he
+          iterate 8 · rw [he1, he1eq] at he; cases he
           · rw [he1, he1eq] at he
             have hrfl : e = .send c m ch r a := Option.some.inj he.symm
             subst hrfl
@@ -193,7 +186,8 @@ theorem twoEvent_pre {e0 e1 : Ev}
       · intro h
         rcases h with ⟨c, m, he⟩ | ⟨c, v, he⟩ |
           ⟨b, s, g, o, l, k, p, ⟨c, d, ly, shp, he⟩ | ⟨c, d, ly, shp, w, he⟩⟩ |
-          ⟨c, s, l, k, p, d, ly, ex, o, shp, he⟩ | ⟨c, c', d, he | he⟩ | ⟨h, e, a, d, he, -⟩ | ⟨e, he, -, -⟩ | ⟨e, j, he, -, -⟩ <;>
+          ⟨c, s, l, k, p, d, ly, ex, o, shp, he⟩ | ⟨c, c', d, he | he⟩ | ⟨h, e, a, d, he, -⟩ | ⟨e, he, -, -⟩ |
+              ⟨e, j, he, -, -⟩ <;>
           rw [henv i (by omega)] at he <;> cases he
       · intro h; omega
   have hview : ∀ c n vs, x.InputViewIn (fun _ => false) c n vs →

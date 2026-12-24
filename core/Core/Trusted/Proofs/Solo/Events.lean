@@ -27,7 +27,8 @@ inductive Main (x : Execution) : Ev → Prop
   | free (h : Handle) (d sh : Nat) : Main x (.free 0 h d sh)
   | load (h : Handle) (l v : Nat) (rf : Option Nat) (d : Nat) : ReadValue x l rf v →
       Main x (.access h ⟨0, .read, l, .na, v, rf, 1, 0, 0, {}, none, none⟩ none d)
-  | store (h : Handle) (l v lb d : Nat) : Main x (.access h ⟨0, .write, l, .na, v, none, 1, 0, lb, {}, none, none⟩ none d)
+  | store (h : Handle) (l v lb d : Nat) :
+      Main x (.access h ⟨0, .write, l, .na, v, none, 1, 0, lb, {}, none, none⟩ none d)
   | send (m : Message) (ch : Nat) : Main x (.send 0 m ch false none)
   | ask (q : Nat) : Main x (.ask 0 q)
   | clause (b : Bool) : Main x (.clause 0 b)

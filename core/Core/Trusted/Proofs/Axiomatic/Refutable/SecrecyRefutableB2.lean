@@ -18,7 +18,8 @@ def witBP (t : TCtl) (sh : Shadow Nat) (evs : List (Nat × Ev)) : Prop :=
   (t.pc = 1 ∧ (∃ p, t.owed = some p ∧ p.ins = .pick 0 1 ∧ p.ticked = false) ∧
     witBProps sh ∧ evs = witBEv0) ∨
   (t.pc = 1 ∧ (∃ p, t.owed = some p ∧ p.ins = .pick 0 1 ∧ p.ticked = true) ∧
-    witBProps sh ∧ evs = [(3, .touch 0 0 0), (4, .access witBHandle ⟨0, .write, 4096, .rlx, 0, none, 0, 0, 0, {}, none, none⟩
+    witBProps sh ∧ evs = [(3, .touch 0 0 0), (4, .access witBHandle ⟨0, .write, 4096, .rlx, 0, none, 0, 0, 0, {}, none,
+        none⟩
         none 0),
       (5, .tick 0 0 false), (6, .touch 0 0 0)]) ∨
   (t.pc = 1 ∧ t.owed = none ∧ witBProps sh ∧

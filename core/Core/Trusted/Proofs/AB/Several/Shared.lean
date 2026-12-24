@@ -280,7 +280,8 @@ theorem meeting_works (d r : Nat) {g : Ctx} (h0 : decl.outside 0 = false) (h1 : 
   refine Works.env trivial ⟨hg, fun _ => hcoh, fun _ => .inl ⟨g2, fun _ => rfl, .inl ⟨List.not_mem_nil, _, rfl, rfl,
     nofun, onPages_of_mem hp (Nat.le_refl _) (by rw [Nat.zero_add]; exact hp₀), fun _ _ => .inr g3⟩⟩, rfl, .inl rfl,
         rfl,
-      rfl, rfl, rfl, ⟨rfl, rfl⟩, rfl, rfl, hw', nofun⟩ ⟨⟨rfl, rfl, rfl⟩, trivial, trivial, trivial, trivial, ⟨⟨g2, _, rfl,
+      rfl, rfl, rfl, ⟨rfl, rfl⟩, rfl, rfl, hw', nofun⟩ ⟨⟨rfl, rfl, rfl⟩, trivial, trivial, trivial, trivial,
+          ⟨⟨g2, _, rfl,
           rfl, rfl⟩,
         Nat.two_pow_pos 64, _, rfl, Nat.le_refl _, by rw [Nat.zero_add]; exact hp₀, fun _ => rfl, g3, fun _ => rfl, hp₀,
           nofun, Bytes.ok_whole⟩, ⟨rfl, nofun, nofun, fun _ => (Bytes.set_whole _ _).trans (Bytes.get_whole _)⟩, rfl,
@@ -331,7 +332,8 @@ theorem serialised_erfuellbar (decl : Decl) (dom : Ctx → Domain) (d r : Nat) (
       (∀ pc ins, code.instr pc = some ins → ins.Threaded) ∧ x.Alone decl.outside ∧ hw.zeroesFresh = true ∧
       Pages decl hw ∧ SafeOnA code decl hw dom ∧
       NoRaceOnA code decl hw dom ∧
-      ∀ e ∈ [Ev.access ⟨0, 0, true⟩ ⟨g, .write, 0, .rlx, w, none, 1, 0, 0, {}, none, none⟩ none 0, .spawn 0 1 d, .lockAcquire
+      ∀ e ∈ [Ev.access ⟨0, 0, true⟩ ⟨g, .write, 0, .rlx, w, none, 1, 0, 0, {}, none, none⟩ none 0, .spawn 0 1 d,
+          .lockAcquire
           0 0 r,
           .lockAcquire 1 0 r], ∃ i, x.event i = some e := by
   obtain ⟨es, u, h2, h3, h4, h5⟩ := meeting_works (hw := hw) (dom := dom) d r h0 h1 hg hg' hcoh hp hp' hw'

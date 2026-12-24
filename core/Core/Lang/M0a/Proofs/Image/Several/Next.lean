@@ -205,7 +205,8 @@ theorem step_look (hs : SStep img.code os hw s (.exec k rip) s') (hi : img.code 
     cases h6 with
     | locked _ _ _ _ h7 =>
       refine ⟨h7, (bufOf_upd (by rfl)).trans (Thread.locked_buf.trans h7), fun w' => ?_⟩
-      show wordOf (write64 s.mem (t.addr o) (LockOp.put .cmpxchg (read64 s.mem (t.addr o)) (t.reg d) (t.reg .rax))) w' = _
+      show wordOf (write64 s.mem (t.addr o) (LockOp.put .cmpxchg (read64 s.mem (t.addr o)) (t.reg d) (t.reg .rax))) w'
+          = _
       rw [ha, h1, h2, write_word, look_put]
       by_cases hw' : w' = w
       · subst hw'
@@ -216,7 +217,8 @@ theorem step_look (hs : SStep img.code os hw s (.exec k rip) s') (hi : img.code 
 theorem step_locks {q : LockOp} (hn : tr[n]? = some (s, .exec k rip)) (hi : img.code rip = some (.locked q o d))
     (ht : s.threads k = some t)
     (ha : t.addr o = 8 * w) : LocksAt tr img n k w := by
-  refine ⟨⟨k, t.addr o, true, q.put (read64 s.mem (t.addr o)) (t.reg d) (t.reg .rax), true, true⟩, ?_, rfl, ha, rfl, rfl⟩
+  refine ⟨⟨k, t.addr o, true, q.put (read64 s.mem (t.addr o)) (t.reg d) (t.reg .rax), true, true⟩, ?_, rfl, ha, rfl,
+      rfl⟩
   rw [STrace.access, hn]
   show (s.threads k).bind _ = _
   rw [ht, Option.bind_some, hi]

@@ -127,7 +127,8 @@ theorem pickMatchB_self (decl : Decl) (ℓ : Nat) (x : Execution) (a : Option Ev
 
 /-- Two writes of the word `0` and a read of it from the write at `w`. -/
 def staleExec (w : Nat) : Execution :=
-  Execution.ofList [shiftWrite, shiftWrite, .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 7, some w, 0, 0, 0, {}, none, none⟩
+  Execution.ofList [shiftWrite, shiftWrite, .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 7, some w, 0, 0, 0, {}, none,
+      none⟩
       none 0]
     (fun _ => 0)
 

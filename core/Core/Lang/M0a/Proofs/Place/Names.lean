@@ -80,7 +80,8 @@ theorem mem_pieces_line (l : KLine) : ∀ r ∈ l.regs, regName r ∈ pieces l.t
       cases x <;>
         simp only [KLine.regs, Atom.reads, Atom.writes, Extra.reads, Extra.writes, List.mem_append, List.mem_cons,
           List.not_mem_nil, or_false, false_or] at hr <;>
-        simp only [Atom.words, Extra.words, Extra.stmt, printStmt, rmwWords, List.cons_append, List.nil_append, opReg, printOperand, optSuffix, printOptOperand,
+        simp only [Atom.words, Extra.words, Extra.stmt, printStmt, rmwWords, List.cons_append, List.nil_append, opReg,
+            printOperand, optSuffix, printOptOperand,
           List.mem_cons] <;>
         first
           | exact hr.elim

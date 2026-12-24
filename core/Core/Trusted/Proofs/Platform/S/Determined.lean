@@ -66,7 +66,8 @@ theorem Bool.of_told {x y : Bool} (h : some x.toNat = some y.toNat) : x = y := b
 
 /-- A locked instruction executed twice does the same, where the bits it leaves undefined are the same. -/
 theorem Thread.locked_determined {t : Thread} {l : LockOp} {o : Mem} {r : GReg} {old : Nat} {f g : Flags}
-    (hu : (SInstr.locked l o r).undef (t.locked l r old f).free = (SInstr.locked l o r).undef (t.locked l r old g).free) :
+    (hu : (SInstr.locked l o r).undef (t.locked l r old f).free = (SInstr.locked l o r).undef
+        (t.locked l r old g).free) :
     t.locked l r old f = t.locked l r old g := by
   cases l with
   | xchg | cmpxchg => simp only [Thread.locked]

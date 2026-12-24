@@ -70,7 +70,8 @@ theorem Dutiful.spatial : Spatial x := by
   obtain ⟨-, -, h1, n, m, h2, h3, -, -, -, h4, h5⟩ := D.reached he
   obtain ⟨_, _, _, _, hc⟩ := S.cell (h2.imp And.right And.right)
   have hb := (S.rt.disjoint.1 _ _ _ _ _ _ _ _ hc).2
-  exact ⟨fun h => h.elim h1 fun h => (by rw [(S.whole he).2.2] at h; cases h), Nat.lt_of_lt_of_le h5 hb, n, m, _, _, _, _, hc, h4, h5, S.wf.hbForward _ _ h3, hb,
+  exact ⟨fun h => h.elim h1 fun h => (by rw [(S.whole he).2.2] at h; cases h), Nat.lt_of_lt_of_le h5 hb, n, m, _, _, _,
+      _, hc, h4, h5, S.wf.hbForward _ _ h3, hb,
     fun _ h => (by rcases (S.plain hc).2 with h' | h' <;> cases h'.symm.trans h),
         by rw [(S.whole he).1]; exact Bytes.ok_whole⟩
 

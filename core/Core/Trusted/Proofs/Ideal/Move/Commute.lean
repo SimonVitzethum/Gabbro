@@ -182,7 +182,8 @@ theorem Edit.comm {e : Edit} {c : Ctx} {s : State} {r : Step} (he : e.Of c) (hp 
       · exact perm_drop _ _ _ _ fun p h => orIn _ hr (he.dirty p h)
   | access d via ev auth dur =>
       obtain ⟨ctx, kind, loc, order, value, rf, width, ty, label, part, base, exch⟩ := ev
-      have hr : (Step.access d via ⟨ctx, kind, loc, order, value, rf, width, ty, label, part, base, exch⟩ auth dur).actsAt s
+      have hr : (Step.access d via ⟨ctx, kind, loc, order, value, rf, width, ty, label, part, base, exch⟩ auth
+          dur).actsAt s
           loc = true :=
         by change ((loc == loc) || false) = true; rw [beq_self_eq_true]; rfl
       have hl : ∀ l, l = loc → ¬ e.at_ l = true := fun l h1 h2 => ne hr h2 h1
