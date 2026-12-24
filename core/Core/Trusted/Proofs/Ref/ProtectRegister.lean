@@ -79,8 +79,7 @@ theorem protectState_read_memorySafeAt :
   refine ⟨protectState_usable, Nat.one_le_pow 64 2 (by omega), protectCell, rfl, Nat.le_refl _,
     Nat.zero_lt_one, ?_, rfl, ?_, Nat.le_refl _, ?_⟩
   · rintro (h | h) <;> cases h
-  · intro h
-    cases h
+  · rintro (h | h) <;> cases h
   · exact ⟨fun vp ps sz hm => (by cases hm), Bytes.ok_whole⟩
 
 /-- After the protect, a write through the read-only register handle is not memory-safe in A. -/
@@ -170,26 +169,26 @@ open Gabbro.Core.Ref
 /-- After the protect, a read through the read-only handle satisfies the access
     component of B's spatial safety. -/
 theorem spatialAccess_read_component {x : Execution} {i : Nat} {h : Handle} {e : Event}
-    {a : Option Nat} {d : Nat} (hw : e.kind.writes = false) (hloc : e.loc < 2 ^ 64)
+    {a : Option Nat} {d : Nat} (hw : e.kind.writes = false) (hx : e.exch = none) (hloc : e.loc < 2 ^ 64)
     (hcr : ∃ n size owner label kind purpose, x.Created n h.base size h.gen owner label kind purpose ∧
       h.base ≤ e.loc ∧ e.loc < h.base + size ∧ n < i ∧ h.base + size ≤ 2 ^ 64 ∧
-      (e.kind.writes = true → kind ≠ .code)) :
-    (e.kind.writes = true → h.write = true) ∧ e.loc < 2 ^ 64 ∧
+      (e.kind.writes = true ∨ e.exch.isSome = true → kind ≠ .code)) :
+    (e.kind.writes = true ∨ e.exch.isSome = true → h.write = true) ∧ e.loc < 2 ^ 64 ∧
       ∃ n size owner label kind purpose, x.Created n h.base size h.gen owner label kind purpose ∧
         h.base ≤ e.loc ∧ e.loc < h.base + size ∧ n < i ∧ h.base + size ≤ 2 ^ 64 ∧
-        (e.kind.writes = true → kind ≠ .code) :=
-  ⟨(fun h1 => by rw [hw] at h1; cases h1), hloc, hcr⟩
+        (e.kind.writes = true ∨ e.exch.isSome = true → kind ≠ .code) :=
+  ⟨(fun h1 => by rw [hw, hx] at h1; rcases h1 with h1 | h1 <;> cases h1), hloc, hcr⟩
 
 /-- After the protect, a write through the read-only handle does not satisfy the access
     component of B's spatial safety. -/
 theorem not_spatialAccess_write_component {x : Execution} {i : Nat} {h : Handle} {e : Event}
     (hwr : h.write = false) (hw : e.kind.writes = true) :
-    ¬ ((e.kind.writes = true → h.write = true) ∧ e.loc < 2 ^ 64 ∧
+    ¬ ((e.kind.writes = true ∨ e.exch.isSome = true → h.write = true) ∧ e.loc < 2 ^ 64 ∧
       ∃ n size owner label kind purpose, x.Created n h.base size h.gen owner label kind purpose ∧
         h.base ≤ e.loc ∧ e.loc < h.base + size ∧ n < i ∧ h.base + size ≤ 2 ^ 64 ∧
-        (e.kind.writes = true → kind ≠ .code)) := by
+        (e.kind.writes = true ∨ e.exch.isSome = true → kind ≠ .code)) := by
   rintro ⟨hc, -, -⟩
-  have h1 := hc hw
+  have h1 := hc (Or.inl hw)
   rw [hwr] at h1
   cases h1
 
@@ -365,7 +364,7 @@ theorem emits_protectRO_transition {hw : Hw} {dur : Instr → Nat} :
 /-- After the protect, the read access on the witness satisfies the access component
     of `SpatialAccess`. -/
 theorem typedWitnessProtect_read :
-    (protectReadEv.kind.writes = true → (⟨0, 0, false⟩ : Handle).write = true) ∧
+    (protectReadEv.kind.writes = true ∨ protectReadEv.exch.isSome = true → (⟨0, 0, false⟩ : Handle).write = true) ∧
       protectReadEv.loc < 2 ^ 64 ∧
       ∃ n size owner label kind purpose,
         typedWitnessProtect.Created n (⟨0, 0, false⟩ : Handle).base size (⟨0, 0, false⟩ : Handle).gen
@@ -373,15 +372,15 @@ theorem typedWitnessProtect_read :
         (⟨0, 0, false⟩ : Handle).base ≤ protectReadEv.loc ∧
         protectReadEv.loc < (⟨0, 0, false⟩ : Handle).base + size ∧ n < 2 ∧
         (⟨0, 0, false⟩ : Handle).base + size ≤ 2 ^ 64 ∧
-        (protectReadEv.kind.writes = true → kind ≠ .code) :=
-  ⟨(fun h1 => by cases h1), Nat.one_le_pow 64 2 (by omega),
+        (protectReadEv.kind.writes = true ∨ protectReadEv.exch.isSome = true → kind ≠ .code) :=
+  ⟨(by rintro (h1 | h1) <;> cases h1), Nat.one_le_pow 64 2 (by omega),
     ⟨0, 1, 0, 0, .data, 0, Or.inl ⟨1, 0, (fun _ => some (0, 1)), 0, rfl⟩, Nat.le_refl _,
-      Nat.zero_lt_one, by omega, Nat.one_le_pow 64 2 (by omega), fun h1 => by cases h1⟩⟩
+      Nat.zero_lt_one, by omega, Nat.one_le_pow 64 2 (by omega), by rintro (h1 | h1) <;> cases h1⟩⟩
 
 /-- After the protect, the write access on the witness does not satisfy the access
     component of `SpatialAccess`. -/
 theorem typedWitnessProtect_write_not :
-    ¬ ((protectWriteEv.kind.writes = true → (⟨0, 0, false⟩ : Handle).write = true) ∧
+    ¬ ((protectWriteEv.kind.writes = true ∨ protectWriteEv.exch.isSome = true → (⟨0, 0, false⟩ : Handle).write = true) ∧
       protectWriteEv.loc < 2 ^ 64 ∧
       ∃ n size owner label kind purpose,
         typedWitnessProtect.Created n (⟨0, 0, false⟩ : Handle).base size (⟨0, 0, false⟩ : Handle).gen
@@ -389,9 +388,9 @@ theorem typedWitnessProtect_write_not :
         (⟨0, 0, false⟩ : Handle).base ≤ protectWriteEv.loc ∧
         protectWriteEv.loc < (⟨0, 0, false⟩ : Handle).base + size ∧ n < 3 ∧
         (⟨0, 0, false⟩ : Handle).base + size ≤ 2 ^ 64 ∧
-        (protectWriteEv.kind.writes = true → kind ≠ .code)) := by
+        (protectWriteEv.kind.writes = true ∨ protectWriteEv.exch.isSome = true → kind ≠ .code)) := by
   rintro ⟨hc, -, -⟩
-  have h1 := hc rfl
+  have h1 := hc (Or.inl rfl)
   cases h1
 
 end Gabbro.Core.Axiomatic

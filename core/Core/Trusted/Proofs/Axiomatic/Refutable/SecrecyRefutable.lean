@@ -96,7 +96,7 @@ theorem sameAllocatorChoices_refuted : ¬ allocRunA.SameAllocatorChoices allocRu
 theorem sameStarts_refuted : ¬ (Execution.ofList [.spawn 0 1 0] fun _ => 0).SameAllocatorChoices
     (Execution.ofList [.spawnFail 0 1 0] fun _ => 0) := by
   intro h
-  have h2 := h.2 [] [] [] [] ((0, 1, 0), true) ((0, 1, 0), false) rfl rfl rfl
+  have h2 := h.2.1 [] [] [] [] ((0, 1, 0), true) ((0, 1, 0), false) rfl rfl rfl
   cases h2
 
 /-- The execution with one answer of label `1` and payload `v` to context `0`. -/
