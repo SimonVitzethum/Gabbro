@@ -36,11 +36,13 @@ Rust is the largest source of the surface syntax and of the idea that ownership 
 |---|---|---|
 | Eiffel | contracts of a routine, class invariants, `old` | clauses in the head of a function, `invariant` in a record; they are decided; only one that its author writes as `check` can run |
 | Dafny | the words `requires`, `ensures`, `invariant`, `decreases`; `==>`, `forall`, `exists` in clauses | the same words; every clause that can be written is decided, so there are no proofs and no hints for a prover beyond `assert` |
+| Dafny, SPARK | functions and values that only clauses use, and a function that is called for its `ensures` | no word marks them: what makes no code follows from what the text says, and a use by code is refused |
 | Zig | `+%`, `-%`, `*%` for wrapping and `+\|`, `-\|`, `*\|` for saturating arithmetic | the same operators; `+?`, `-?`, `*?` are new: they fail when the result does not fit |
 | ispc, OpenMP `simd` | a loop written for one element that runs in the lanes of vectors | `for x in xs on lanes { }`; what cannot run so is refused, the order of a sum of floats is stated, `lanes(16)`, and the same word stands beside a pool of workers |
 | Zig | `enum(u2) { five = 0, _ }` | `union Length: u2 { five = 0; other(u2); }`, a union like every other whose cases have codes in a layout; no conversion from a number |
+| Rust | `Arc`; a field named like the local that fills it, `Point { x, y }` | `own[common[T], H]` keeps the heap in the type, and one that could come to own itself is refused; `Point(x, y: 2)` |
 | Zig | `errdefer` | `defer else { ... }`, for the values that are still there; a call that fails gives them back under their names |
-| Go | `defer`; the length before the element in `[]T` and `[N]T` | `defer` runs at the end of its block, not of its function |
+| Go | `defer`; the length before the element in `[]T` and `[N]T` | `defer x.free();` runs at the end of its block, not of its function |
 | Go | a deadline as a value that every wait below takes, as in its `context` | `until:` and the type `deadline`, a name for a moment that the program cannot read |
 | Swift | `a ..< b`; `.name` for a member of the expected type; arguments with the name of their parameter | the same |
 | Python | `with` for a block that holds something | `with q = queue.lock() { ... }`; the value is a right and cannot leave the block |

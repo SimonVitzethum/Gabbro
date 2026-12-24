@@ -839,7 +839,7 @@ stands for all codes that no other case has, and to build it with one of those i
 in which every code has a case is read without a test; one with gaps is a field as `bool` or a range is, tested by
 `decode`, and no field of a register that is read [`type-mismatch`]. But for the `optional` of an address a union
 without codes is no field of a layout, and in one with codes no other case is without [`case-code`]. Outside a layout it
-is a union like every other.
+is a union like every other; in one it is a number of its type, whose width rests on X4.
 
 A layout may have generic parameters and use them in places and types; that nothing overlaps is decided once for all
 arguments of their types, as for the registers of `layout Bank[W: register_word, STEP: usize in 1 ..= 64]` at multiples
@@ -1190,8 +1190,8 @@ below, `T` needs a bound that no borrow meets, such as `plain`.
 later`, such as the one after a `cpu.switch`. No borrow reaches it from there [`borrow-escapes`]: what it is given is a
 plain value, which is copied, or a linear one, which is moved. One exception has a wall around it, a scope: the block of
 `parallel.scope()` ends only when all it started has ended, so there an argument may borrow what outlives the block.
-Rights without a place in memory, `&mut cpu.quiet` or the `&cpu.fault` of a handler, come from the processor itself and
-not from a caller.
+Jobs that a loop starts, as many as a run decides, rest on the extension X31. Rights without a place in memory, `&mut
+cpu.quiet` or the `&cpu.fault` of a handler, come from the processor itself and not from a caller.
 
 ### 7.4 Generics
 
@@ -1523,6 +1523,9 @@ which stands for the pass about to begin and, after the last one, for the end of
 checker asks for it. `break name;` and `continue name;` refer to a loop labelled `name:`.
 
 ### 9.4 Loops in vectors and over several workers
+
+The forms of this section expand (section 22.9): `on p` into jobs of the workers, whose number a run decides (X31), `on
+lanes` into the core, where a body has nothing else.
 
 `on` behind the source of a `for` says who computes: `on lanes` the lanes of vectors, `on p` the workers of the pool
 `p`, `on p, lanes` the workers, each with vectors. The body stays the one of a single element.
@@ -6401,7 +6404,8 @@ free of loops and has one `return e;`, the range of the result otherwise, and `p
 These forms add convenience, not meaning. `lower` replaces each by the text on the right before anything else happens;
 its theorem states that both mean the same. Spans of the result point at the original. No row writes a part of the
 program twice, so the result grows in proportion to the text; a jump that the compiler sees through, as from an exit to
-its `defer` and on, costs nothing.
+its `defer` and on, costs nothing. So a form of this table is no extension of its own; it needs those on which its
+expansion rests, and its section names them.
 
 | Form | Expansion |
 |---|---|
