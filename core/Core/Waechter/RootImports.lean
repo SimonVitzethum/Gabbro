@@ -30,3 +30,12 @@ public import Core.Trusted.Proofs.Satisfied.Raise.Kept
 public import Core.Trusted.Proofs.Satisfied.Raise.Late
 public import Core.Trusted.Proofs.Satisfied.Raise.Idle
 public import Core.Trusted.Proofs.Satisfied.Raise.Stray
+public import Core.Trusted.Proofs.Memory.Litmus.ForbidB
+public import Core.Trusted.Proofs.Memory.Litmus.ScB
+public import Core.Trusted.Proofs.Memory.Litmus.Build
+public import Core.Trusted.Proofs.Memory.Litmus.AllowB
+public import Core.Trusted.Proofs.Memory.Litmus.ReadersB
+public import Core.Trusted.Proofs.Memory.Litmus.SeqA
+public import Core.Trusted.Proofs.Memory.Litmus.RaceA
+public import Core.Trusted.Proofs.Memory.Litmus.BytesB
+public import Core.Trusted.Proofs.Memory.Litmus.FreshB
