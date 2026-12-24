@@ -17,7 +17,7 @@ could hold any of these modules itself. What the compiler must know belongs to t
 | [slots](slots.gab) | `Slots[T]`, objects found by a name that never meets another one | memory |
 | [ranking](ranking.gab) | `Ranking[T, F]`, of which the first value is at hand | memory |
 | [sort](sort.gab) | sorting in place, also within a bound of steps | nothing |
-| [walks](walks.gab) | walks made of walks, for the head of a `for`: `kept` leaves out, `turned` changes | nothing |
+| [walks](walks.gab) | walks made of walks, for the head of a `for`: `kept` leaves out, `turned` changes, `parts` gives several at once | nothing |
 
 A hosted system fills the modules that touch the outside: `std.files`, `std.sockets`, `std.local`, `std.rings`,
 `std.ready` and `std.programs`.
