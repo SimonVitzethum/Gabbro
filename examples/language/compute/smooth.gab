@@ -5,9 +5,8 @@ fn smooth(x: &[]f32, y: &mut []f32) on grid(y.len, group: 64)
     requires x.len == y.len + 2
 {
     let near = group.memory::[f32, 66]();
-    let first = group.index * group.size;
     let count = group.present + 2;
-    let copying = group.copy_start(&x[first ..< first + count], &mut near[0 ..< count]);
+    let copying = group.copy_start(&x[group.first ..< group.first + count], &mut near[0 ..< count]);
     copying.wait();
     let i = group.lane;
     y[lane.index] = (near[i] + near[i + 1] + near[i + 2]) / 3.0;
