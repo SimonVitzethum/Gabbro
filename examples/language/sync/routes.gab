@@ -1,6 +1,6 @@
-// A list that many contexts read without waiting while one of them takes entries out.
+// A list that many contexts read without waiting while one of them puts entries in and takes them out.
 
-use std.readers;
+use std.readers, std.memory;
 
 record Route {
     target: u32;
@@ -21,6 +21,12 @@ pub fn port_of(target: u32) -> u32 else Missing uses read routes {
             here = here.next.get(r) else { return else .no_route; }
         } else { return else .too_many; }
     }
+}
+
+pub fn add_first(target: u32, port: u32) -> unit else Failed uses write routes, lock routes_writer, allocate, wait {
+    let route = memory.allocate(Route(target: target, port: port, next: published.empty()))?;
+    defer else { route.free_all(); }
+    with w = routes_writer.lock() { routes.insert::[next_of](w, route)?; }
 }
 
 pub fn drop_first() uses write routes, lock routes_writer, wait {
