@@ -1375,8 +1375,12 @@ Handlers and NMIs are cut by the same rule and are movers against the steps
   the model: on AArch64 and RISC-V, after every relaxed load or read of a relaxed read-modify-write that is not
   followed by an ordering instruction before the next store, it emits a branch on the loaded register, which
   both architectures order before every store after the branch in program order (AArch64 `dob`, RVWMO preserved
-  program order rule 11); the ordering holds across calls and returns, and no later pass folds the branch. On
-  x86-64 TSO it is free. For non-atomic loads a lemma shows that in a race-free run every reads-from edge into a
+  program order rule 11); the ordering holds across calls and returns, and no later pass folds the branch. The branch
+  may be left out where a lemma over the target's order shows that `po ∪ rf` stays acyclic without it: where only
+  stores to memory of the program that is not atomic follow before the next ordering instruction (in a race-free run
+  no other context reads them before a release, which orders the load too), and where a branch or an address of the
+  program already depends on the value. Until that lemma is proved for a target, the branch stands. On x86-64 TSO it is
+  free. For non-atomic loads a lemma shows that in a race-free run every reads-from edge into a
   non-atomic read from another thread is covered by a happens-before path ending in an acquire, which is already
   ordered. The lowering theorem carries it. An ideal run carries ONE execution witness (reads-from, coherence, SC
   order) consistent with RC11, chosen together with the prefix map of §3.6 — neither one current value per location
