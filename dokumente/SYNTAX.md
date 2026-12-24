@@ -264,7 +264,7 @@ that cannot be honoured is refused [`attribute-impossible`], and so are the last
 | `@inline(.always)`, `@inline(.never)`, `@tail` | code generation of a function (7.5) |
 | `@protected(.detect)`, `@protected(.correct)` | a function or a block runs more than once and compares (13.5, X29) |
 | `@constant_time` | the function takes labelled arguments: nothing in it takes longer for one value than for another (13.1); in an interface, every implementation has it |
-| `@opaque(.linear)`, `@opaque(.unique)` | the kind of a record that is a right although its parts are none (6.4); the types of section 3.4 have it, those also with `.plain` and `.borrow` |
+| `@opaque(.linear)`, `@opaque(.unique)` | the kind of a record that is a right although its parts are none (6.4, X30); the types of section 3.4 have it, those also with `.plain` and `.borrow` |
 | `@ends` | the function ends a right that it takes, without another in return and also when it fails; every other gives back each right it takes, in its result or, when it fails, in its error |
 | `@guard` | the result exists only behind `with` (9.2) |
 | `@fresh` | an operation where a right of the library begins |
@@ -5708,7 +5708,7 @@ float       = scalar | FLOAT ;
 
 `scalar`, `truth`, `value`, `slice` and `place` are paths (`a.b[n].c`), `old` of a path, and calls of functions of the
 program without `uses`, loops and failure, which are unfolded, a `match` or `if` as a choice between its branches; a
-call that is not unfolded because it is recursive or an operation of an opaque type is an unknown function of its
+call that is not unfolded because it is recursive or an operation of a type of section 3.4 is an unknown function of its
 arguments. `value` is of any plain or opaque type without floats, whole arrays included; `same_bits` compares values of
 every type, linear ones too, and is `==` for those without floats. Two `range`s are equal when they are equally long and
 each place holds what the same place of the other holds. Four side conditions complete the grammar:
@@ -5999,6 +5999,7 @@ no other instruction depends on it; the checker reads it, the compiler erases it
 | `if`, `while`, `for`, `match`, `break`; direct call | `branch`, `jump`; the placed text of the callee | core |
 | call that keeps one copy of the code, function value, `dyn` | call, return, indirect call | X5 |
 | `memory.allocate...`, `pages.allocate`, `free` with the library's heap | `allocS`, `allocP`, `free` | core |
+| `@opaque(.linear)` and `@ends` on a record of a program | its fields, and an owned cell that only the checker sees: made with it, ended by `@ends`, erased by the compiler | the fields core; the cell without bytes X30 |
 | `block`, `make`, `take_apart`, a heap of the program | a cell carved out of a page's cell, with its own generation, and given back | X16 |
 | `place.replace`, `take`; `protect`, read-only sharing | `load`, `store`; `protect` | core |
 | the layout of an object in the core text; a gap of it | a layout number in the allocation line; a field that holds zeros and that no line reads | X1 |
@@ -6081,6 +6082,7 @@ The extensions, in the order in which they are worth having:
 | X26 | levels of interrupts | a mask with a level; delivery inside a handler of a lower level; a lock of level `.interrupt` raises the mask to the highest; time bounds count the handlers above | `nested: true`, `deadline:` of a handler; until then [`not-in-model`] |
 | X27 | parts that come, go or fail | a node with its own limit that appears and leaves when nothing of it is in use; an access that ends in the event *memory lost* for the holder of the page; an ability that holds on a set of processors | the first four rows of section 16.12 |
 | X29 | faults of a run | `@protected(.detect)` and `@protected(.correct)` on a function or a block: `f + 1` runs that agree, or `2f + 1` runs of which more than `f` agree, with the inputs read again, and stack, return addresses and code under a check; the size of the tag of `.authenticated` and the probability at which a change passes | kernels under radiation or where neighbouring rows of memory are disturbed |
+| X30 | rights without bytes | an owned cell of no bytes, `allocS 0` and its `free`, with a place in a record and in a lease as any owner, erased by the compiler | a record of a program that is `@opaque(.linear)`: until then its fields are in the core, and that it is given back once is counted by the checker on the text |
 | X20 | released loan | `grant` and `share` with the mark `released`, admitted where the context has a declared release for this holder | labelled memory for a device (13.2) |
 
 ## 24. Capabilities
