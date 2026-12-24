@@ -40,8 +40,7 @@ fn open_unit(index: usize, values: &lent[[]f32, board.gpu, .read]) -> Unit else 
     defer else queue.close(limit);
     let place = queue.allocate_slice::[f32](WIDTH * WIDTH)?;
     defer else place.free();
-    let copying = accelerator.copy.dispatch(&mut queue, source: values, target: place)?;
-    let done = copying.wait(until: limit)?;
+    let done = accelerator.copy.run(&mut queue, source: values, target: place, until: limit)?;
     let shared = done.target.into_common()?;
     return Unit(queue, shared, flying: [.none; FLYING], next: 0);
 }
@@ -100,8 +99,7 @@ fn Stream.answer(self: &mut Stream, unit: &mut Unit, request: &[WIDTH]f32, reply
     requires self.y.serves(unit.queue.device) && self.output.serves(unit.queue.device)
 {
     self.input.copy_from(request);
-    let ticket = exchange.dispatch(&mut unit.queue, w: &unit.shared, input: &self.input, x: &mut self.x,
-        y: &mut self.y, output: &mut self.output) else { return else Failed(); }
-    ticket.wait(until: time.within(time.milliseconds(100)))?;
+    exchange.run(&mut unit.queue, w: &unit.shared, input: &self.input, x: &mut self.x, y: &mut self.y,
+        output: &mut self.output, until: time.within(time.milliseconds(100)))?;
     shared.copy_in(self.output.array::[WIDTH](), reply);
 }
