@@ -1818,6 +1818,7 @@ does not count as done. Sizes are ranges of new Lean lines.
 | **M₀.1 Syntax and §8.7** | the forms of the inventory as one inductive family read by the grammar of `Text`, in `Lang/` outside the trusted base; source semantics and `lower` extended form by form, the pinned preservation theorem of M₀.0a kept for the whole family (§8.7) | M₀.0b |
 | **M₀.2 Fragments** | every form elaborates into a fragment of `Instr` with its interface (registers, handles before and after, reference steps it may emit, points it marks); no form inserts a run-time check | M₀.1 |
 | **M₀.3 Checker** | `accepts` as a computed function of the text: typing with labels, ownership and authority, lock ranks and hold limits, the clause calculus deciding every clause, static bounds, reach and sessions; it decides or refuses | M₀.2 |
+| **M₀.3a The clause core** | the first part of M₀.3, taken before M₀.1: the terms and clauses of the language, their meaning over the source semantics of M₀.0, and a computed decision within a stated number of steps that accepts, refuses with a counterexample or refuses as not decided; proved: what it accepts is true, a counterexample makes the clause false, a refusal without one never claims falsehood; a proof is found by search and accepted by a small check of its certificate, and only this check is proved | M₀.0b |
 | **M₀.4 Preservation** | one invariant of the reference state and the controls, kept by every instruction of every fragment, every outside step, crash, fault, transient run and noise, from which every per-step leg of A follows; and an invariant over the executions of B themselves, from which every leg of B follows: B admits executions that are no reading of a run of A, so `aRunsAreBExecutions` gives no leg of B | M₀.3 |
 | **M₀.5 Relational and liveness legs** | noninterference by unwinding from the label typing, refinement from the private stretches of the fragments, progress from ranks and fairness, SC, portability, determinism, probability, composition | M₀.4 |
 | **G2 Clause kinds** | every clause kind of the clause language is refused in some program (a conjunct of `NonVacuous`) | M₀.3 |
@@ -1827,8 +1828,9 @@ does not count as done. Sizes are ranges of new Lean lines.
 | **G6 Modules and attestation** | the module, measurement and attestation forms with the linking theorem (§8.2 item 5), `gabbro_attested` and `gabbro_confined`; `Genuine` stays the one premise about a module's bytes | M₀.5 |
 | **M12 Closing** | every row of the table of §2 is stated; `GabbroGoal` is proved for the whole language and is among the theorems the acceptance measures | all |
 
-Critical path: H → M₀.0a → M₀.0b → M₀.1 → M₀.2 → M₀.3 → M₀.4 → M₀.5. G2–G6 follow
-the step they depend on.
+Critical path: H → M₀.0a → M₀.0b → M₀.3a → M₀.1 → M₀.2 → M₀.3 → M₀.4 → M₀.5. G2–G6 follow
+the step they depend on. The clause core comes first after M₀.0b because it is the part that no proof of M₀.0
+carries over to; forms of M₀.1 that only shorten forms of M₀.0 may be proved beside it.
 
 **Image gate** (PLAN-COMPILER-READY B6 in phase B, C9 in phase C; outside this plan): it lifts the WHOLE promise
 to images — an image run for every catalogue-conformant start, the lift of every admissible fair hardware history,
