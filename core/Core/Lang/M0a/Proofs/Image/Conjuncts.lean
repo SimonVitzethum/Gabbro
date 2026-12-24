@@ -153,9 +153,9 @@ theorem Prog.Accepted.formStarts (hp : p.Accepted) :
   rfl
 
 /-- Context `0` begins at address `0` of the image, and no other address begins a context. -/
-theorem Prog.Accepted.ctxOf (hp : p.Accepted) (a : Nat) :
-    srules.ctxOf p.text (entriesOfText p.text) a = if a = 0 then some 0 else none := by
-  rw [S.Rules.ctxOf, hp.formStarts, hp.noEntry]
+theorem Prog.Accepted.ctxOf (hp : p.Accepted) (a : Nat × Nat) :
+    srules.ctxOf p.text (familiesOfText p.text) a = if a.1 = 0 then some 0 else none := by
+  rw [S.Rules.ctxOf, hp.formStarts, List.map_eq_nil_iff.mp hp.noEntry]
   rfl
 
 section model
