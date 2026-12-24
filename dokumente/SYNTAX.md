@@ -1325,7 +1325,7 @@ can fail in different ways, the name is refused [`type-mismatch`], and one `with
 | `for i in a ..< b { }` | once per integer; `a ..= b` includes `b` |
 | `for x in &a { }`, `for x in &mut a { }` | once per element of the array or slice, `x` a borrow of it; a variable that is a borrow already is named alone, `for x in xs` |
 | `for x in xs { }`, `xs` an array or the owner of one | once per element, and `x` is the element itself; an owner frees its memory at the end |
-| `for x in it { }` | until `it.next()` returns `none`, for a type that implements `Sequence[T]`, or fails, for one that implements `Walk[T]` and gives a borrow of each `T` (7.3); its `left()` falls. The library has two of its own: `passes[T]` gives a borrow of each `T`, as `simd.chunks(xs)` and `text.fields(line, separator: ' ')` do, `drain[T]` is linear and gives each `T` itself |
+| `for x in it { }` | until `it.next()` fails with `Empty`, for a type that implements `Sequence[T]` or, where it gives a borrow of each `T`, `Walk[T]` (7.3); a `next` with the result `&mut T` lets the body write. Its `left()` falls. The library has two of its own: `passes[T]` gives a borrow of each `T`, as `simd.chunks(xs)` and `text.fields(line, separator: ' ')` do, `drain[T]` is linear and gives each `T` itself |
 | `while c { }` | while `c` holds |
 | `loop { }` | until `break` or `return` |
 
@@ -3301,7 +3301,7 @@ pub record NotStarted[F: function] { pub arguments: arguments[F]; }
 pub interface Sequence[T: type] {
     /// At most so many values come. It falls with each, so a loop ends.
     fn left(self: &Self) -> usize;
-    fn next(self: &mut Self) -> optional[T] ensures result.is_some() ==> self.left() < old(self.left());
+    fn next(self: &mut Self) -> T else Empty ensures self.left() < old(self.left());
 }
 pub interface Walk[T: type] {
     fn left(self: &Self) -> usize;
@@ -6195,7 +6195,7 @@ its `defer` and on, costs nothing.
 | `for i in a ..= b { B }` | `let mut i = a; let end = b; if i <= end { loop decreases end - i { B; if i == end { break; } i += 1; } }`, so `b` may be the largest value of its type |
 | `forall i in a ..= b: p`, `exists`, `sum_of` | the same over `a ..< b + 1`; a clause has no largest value |
 | `for x in &xs { B }`, `forall x in xs: p` | `for i in 0 ..< xs.len { let x = &xs[i]; B }`; the same for `p` |
-| `for x in it { B }` | `let s = &mut it; loop { match s.next() { .some(x) => { B } .none => { break; } } }` with `decreases s.left()` and a fresh name `s`; `it` may be a value |
+| `for x in it { B }` | `let s = &mut it; loop { let x = s.next() else { break; } B }` with `decreases s.left()` and a fresh name `s`; `it` may be a value |
 | `while c { B }` | `loop { if c { B } else { break; } }` |
 | `loop bounded n { B } else { E }` | a counter of `n` tested before each pass; `E` when it is used up |
 | `a && b` | `let mut r = a; if r { r = b; }`, then `r`; the right operand is evaluated only if needed |
