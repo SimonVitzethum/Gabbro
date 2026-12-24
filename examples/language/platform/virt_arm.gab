@@ -6,7 +6,7 @@ declare virt_arm: platform(
     architecture: .aarch64, byte_order: .little, page_sizes: [4096, 1 << 21, 1 << 30], translation_levels: 4,
     processors: 1, boot: .direct, memory: .from_firmware,
     interrupt_controller: .distributor(shared: 0x0800_0000, processor: 0x0801_0000), timer: .per_processor(line: 30),
-    has: [.unaligned_access, .device_coherent, .address_tags]);
+    has: [.unaligned_access, .device_coherent, .device_reads_quiet, .address_tags]);
 
 declare uart0: device[Registers](window: 0x0900_0000, transfers: .none);
 
