@@ -57,6 +57,11 @@ pub fn PriorityQueue.empty() -> Self {
     return PriorityQueue();
 }
 
+/// The thread at `a` runs before the one at `b`, or they are equal.
+fn PriorityQueue.goes_first(self: &Self, a: usize, b: usize) -> bool requires a < SIZE && b < SIZE {
+    return self.levels[a] > self.levels[b] || self.levels[a] == self.levels[b] && self.turns[a] <= self.turns[b];
+}
+
 implement[SIZE: usize] thread.PriorityScheduler for PriorityQueue[SIZE] {
     fn holds(self: &Self, place: usize, number: u64) -> bool {
         return place < SIZE && thread.is(&self.places[place], number);
@@ -73,9 +78,11 @@ implement[SIZE: usize] thread.PriorityScheduler for PriorityQueue[SIZE] {
     }
 
     fn add(self: &mut Self, thread: own[execution]) -> usize else Rejected[own[execution]] {
-        if self.later == 0xFFFF_FFFF_FFFF_FFFF { fail Rejected(value: thread); }
+        if self.later >= 1 << 63 { fail Rejected(value: thread); }
         let mut place: usize = SIZE;
-        for i in 0 ..< SIZE invariant place < SIZE ==> !self.places[place].is_some() {
+        for i in 0 ..< SIZE
+            invariant place < SIZE ==> !self.places[place].is_some()
+        {
             if !self.places[i].is_some() { place = i; }
         }
         if place >= SIZE { fail Rejected(value: thread); }
@@ -90,16 +97,13 @@ implement[SIZE: usize] thread.PriorityScheduler for PriorityQueue[SIZE] {
         let mut best: usize = SIZE;
         for i in 0 ..< SIZE
             invariant best < SIZE ==> self.places[best].is_some()
-            invariant forall k in 0 ..< i: self.places[k].is_some() ==> best < SIZE
+            invariant forall k in 0 ..< i: self.places[k].is_some()
+                ==> best < SIZE
                 && (self.levels[k] < self.levels[best]
-                    || self.levels[k] == self.levels[best] && self.turns[best] <= self.turns[k])
+                || self.levels[k] == self.levels[best] && self.turns[best] <= self.turns[k])
         {
             if !self.places[i].is_some() { continue; }
-            if best == SIZE || self.levels[best] < self.levels[i]
-                || self.levels[best] == self.levels[i] && self.turns[i] < self.turns[best]
-            {
-                best = i;
-            }
+            if best == SIZE || !self.goes_first(best, i) { best = i; }
         }
         if best == SIZE { return .none; }
         return self.places[best].take();

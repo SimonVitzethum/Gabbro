@@ -1112,7 +1112,9 @@ fn sum_splits(xs: &[]u32, m: usize)
 {
     for k in m ..< xs.len
         invariant sum_of(i in 0 ..< k: xs[i]) == sum_of(i in 0 ..< m: xs[i]) + sum_of(i in m ..< k: xs[i])
-    {}
+    {
+        
+    }
 }
 
 fn clear_first(xs: &mut []u32)
@@ -4987,8 +4989,8 @@ pub interface Scheduler {
         ensures old(self.holds(P, N)) ==> self.holds(P, N) && self.ahead(P) <= old(self.ahead(P))
         ensures else old(self.holds(P, N)) ==> self.holds(P, N) && self.ahead(P) <= old(self.ahead(P));
     fn next[P: usize, N: u64](self: &mut Self) -> optional[own[execution]]
-        ensures old(self.holds(P, N)) ==> thread.is(&result, N)
-            || self.holds(P, N) && self.ahead(P) < old(self.ahead(P));
+        ensures old(self.holds(P, N))
+            ==> thread.is(&result, N) || self.holds(P, N) && self.ahead(P) < old(self.ahead(P));
 }
 pub fn is(x: &optional[own[execution]], number: u64) -> bool {
     let .some(t) = x else return false;
@@ -5004,12 +5006,14 @@ pub interface PriorityScheduler {
     fn turn(self: &Self, place: usize) -> u64;
     fn add[P: usize, N: u64](self: &mut Self, thread: own[execution]) -> usize else Rejected[own[execution]]
         ensures self.holds(result, old(thread.number)) && self.level(result) == old(thread.priority)
-        ensures old(self.holds(P, N)) ==> self.holds(P, N) && self.level(P) == old(self.level(P))
-            && self.turn(P) == old(self.turn(P)) && self.turn(P) < self.turn(result)
-        ensures else old(self.holds(P, N)) ==> self.holds(P, N) && self.level(P) == old(self.level(P))
-            && self.turn(P) == old(self.turn(P));
+        ensures old(self.holds(P, N))
+            ==> self.holds(P, N) && self.level(P) == old(self.level(P)) && self.turn(P) == old(self.turn(P))
+            && self.turn(P) < self.turn(result)
+        ensures else old(self.holds(P, N))
+            ==> self.holds(P, N) && self.level(P) == old(self.level(P)) && self.turn(P) == old(self.turn(P));
     fn next[P: usize, N: u64, Q: usize, M: u64](self: &mut Self) -> optional[own[execution]]
-        ensures old(self.holds(P, N)) ==> thread.is(&result, N)
+        ensures old(self.holds(P, N))
+            ==> thread.is(&result, N)
             || result.is_some() && self.holds(P, N) && self.level(P) == old(self.level(P))
             && self.turn(P) == old(self.turn(P))
         ensures old(self.holds(P, N) && self.holds(Q, M)
@@ -7054,10 +7058,12 @@ one canonical spacing and no optional token. A line has at most 120 columns. A l
 of the list per line and the closing bracket on a line of its own; the parameters of a function are the first list taken
 apart, then the longest; a list of plain values fills its lines instead. The head of a function stands on one line if
 that has at most 100 columns and one clause; else each clause has a line of its own and `{` stands alone below them, so
-a reader sees name and types first and a change of one clause touches one line. A body of one simple statement stands on
-the line of its head if that has at most 100 columns, the body of a loop never; several statements never share a line,
-so what leaves a function stands at the start of one. Parsing its output gives the same tree. Parser and printer
-instantiate `core/Core/Text/Syntax.lean`, whose fields `reads`, `unique` and `reads_print` are the obligations.
+a reader sees name and types first and a change of one clause touches one line. Behind the head of a loop, which says
+what ends it, each `invariant` has a line of its own. A clause that is still too long goes on before what binds least,
+`==>`, then `||`, then `&&`. A body of one simple statement stands on the line of its head if that has at most 100
+columns, the body of a loop never; several statements never share a line, so what leaves a function stands at the start
+of one. Parsing its output gives the same tree. Parser and printer instantiate `core/Core/Text/Syntax.lean`, whose
+fields `reads`, `unique` and `reads_print` are the obligations.
 
 ### 22.6 Typing rules
 

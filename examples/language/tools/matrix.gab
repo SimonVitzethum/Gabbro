@@ -47,7 +47,9 @@ pub fn Matrix.times(self: &Self, other: &Self) -> Self {
     for i in 0 ..< N {
         for j in 0 ..< N {
             let mut sum = T.ZERO;
-            for k in 0 ..< N { sum = sum.plus_product(self.cells[i][k].copy(), other.cells[k][j].copy()); }
+            for k in 0 ..< N {
+                sum = sum.plus_product(self.cells[i][k].copy(), other.cells[k][j].copy());
+            }
             result.cells[i][j] = sum;
         }
     }

@@ -72,7 +72,9 @@ fn Reader.chain(
 fn Reader.string(self: &mut Reader) -> &[]u8 from self.rest else Failed {
     let all = self.rest;
     let mut i: usize = 0;
-    while i < all.len && all[i] != '"' { i += if all[i] == '\\' && all.len - i > 1 { 2 } else { 1 } }
+    while i < all.len && all[i] != '"' {
+        i += if all[i] == '\\' && all.len - i > 1 { 2 } else { 1 }
+    }
     if i >= all.len { fail Failed(); }
     self.rest = &all[i + 1 ..];
     return &all[0 ..< i];
@@ -81,7 +83,9 @@ fn Reader.string(self: &mut Reader) -> &[]u8 from self.rest else Failed {
 fn Reader.word(self: &mut Reader) -> &[]u8 from self.rest {
     let all = self.rest;
     let mut i: usize = 0;
-    while i < all.len && (all[i] >= '0' && all[i] <= 'z' || all[i] == '-' || all[i] == '.' || all[i] == '+') { i += 1; }
+    while i < all.len && (all[i] >= '0' && all[i] <= 'z' || all[i] == '-' || all[i] == '.' || all[i] == '+') {
+        i += 1;
+    }
     self.rest = &all[i ..];
     return &all[0 ..< i];
 }
