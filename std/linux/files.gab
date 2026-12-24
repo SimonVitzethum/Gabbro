@@ -65,9 +65,7 @@ pub fn Writer.append_to(name: &[]u8) -> Writer else FileError uses allocate, wai
     return Writer(number, buffer);
 }
 
-fn open_as(name: &[]u8, flags: u32) -> (number: u32, buffer: own[pages]) else FileError
-    uses allocate, wait event, ask host.system
-{
+fn open_as(name: &[]u8, flags: u32) -> (number: u32, buffer: own[pages]) else FileError {
     let buffer = page_of(name, ROOM)?;
     let number = calls.open(HERE, &buffer, flags, 0x1A4) else e {
         buffer.free();
@@ -77,7 +75,7 @@ fn open_as(name: &[]u8, flags: u32) -> (number: u32, buffer: own[pages]) else Fi
 }
 
 /// Pages that begin with `name`; the zeros behind it end it, so a name that has one itself would open another file.
-fn page_of(name: &[]u8, count: usize) -> own[pages] else FileError requires count > 0 uses allocate {
+fn page_of(name: &[]u8, count: usize) -> own[pages] else FileError requires count > 0 {
     if name.len >= 4096 { return else .too_long; }
     for c in name { if *c == 0 { return else .not_found; } }
     let mut buffer = pages.allocate(count)?;
@@ -157,7 +155,7 @@ pub fn Reader.read_line(self: &mut Reader, line: &mut List[u8], most: usize) -> 
     return else .too_long;
 }
 
-fn Reader.fill(self: &mut Reader) else FileError uses wait event, ask host.system {
+fn Reader.fill(self: &mut Reader) else FileError {
     let count = calls.read(self.number, &mut self.buffer, self.buffer.len) else e { return else error_of(e); }
     self.start = 0;
     self.end = count.min(self.buffer.len);
@@ -214,7 +212,7 @@ pub fn Writer.size(self: &Writer) -> u64 else FileError uses allocate, wait even
     return size_of_file(self.number)?;
 }
 
-fn size_of_file(number: u32) -> u64 else FileError uses allocate, wait event, ask host.system {
+fn size_of_file(number: u32) -> u64 else FileError {
     let nothing = pages.allocate(1)?;
     defer nothing.free();
     let mut answer = pages.allocate(1)?;
@@ -262,14 +260,14 @@ pub fn print(parts: &[]text.Part) uses allocate, wait event, ask host.system { p
 
 pub fn print_error(parts: &[]text.Part) uses allocate, wait event, ask host.system { print_to(2, parts) else { } }
 
-fn print_to(number: u32, parts: &[]text.Part) else FileError uses allocate, wait event, ask host.system {
+fn print_to(number: u32, parts: &[]text.Part) else FileError {
     let mut file = Writer(number, buffer: pages.allocate(1)?);
     defer file.buffer.free();
     for part in parts { write_part(&mut file, part)?; }
     file.flush()?;
 }
 
-fn write_part(file: &mut Writer, part: &text.Part) else FileError uses wait event, ask host.system {
+fn write_part(file: &mut Writer, part: &text.Part) else FileError {
     if let .text(bytes) = part { return file.write(bytes)?; }
     if let .spaces(count) = part {
         for _ in 0 ..< *count { file.write(" ")?; }
@@ -287,7 +285,7 @@ pub fn remove_folder(name: &[]u8) else FileError uses allocate, wait event, ask 
     remove_as(name, 0x200)?;
 }
 
-fn remove_as(name: &[]u8, flags: u32) else FileError uses allocate, wait event, ask host.system {
+fn remove_as(name: &[]u8, flags: u32) else FileError {
     let page = page_of(name, 1)?;
     defer page.free();
     calls.remove(HERE, &page, flags) else e { return else error_of(e); }
@@ -332,10 +330,10 @@ pub fn names_in(folder: &[]u8, target: &mut List[u8]) else FileError
     return else .too_long;
 }
 
-fn append_names(entries: &[]u8, target: &mut List[u8]) else FileError uses allocate {
+fn append_names(entries: &[]u8, target: &mut List[u8]) else FileError {
     let mut at: usize = 0;
     while at < entries.len {
-        let rest = &entries[at ..< entries.len];
+        let rest = &entries[at ..];
         let entry = decode::[Entry](rest) else { return else .too_long; }
         let size = entry.size as usize;
         if size <= NAME_AT || size > rest.len { return else .too_long; }

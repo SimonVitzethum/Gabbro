@@ -904,7 +904,7 @@ range or an `invariant` comes from pages by `decode` too.
 
 `[N]T` is a value of `N` elements; `[a, b, c]` and `[v; N]` build it. `xs.len` is its length. No object is larger than
 half the address space, so a length and a `size_of` lie below `target.half` and the sum of two never overflows. `&xs[a
-..< b]` borrows a part. `xs.split(n) -> (left: ..., right: ...)` gives two disjoint parts of a borrow to read,
+..< b]` borrows a part, `&xs[a ..]` the rest from `a` on. `xs.split(n) -> (left: ..., right: ...)` gives two disjoint parts of a borrow to read,
 `xs.split_mut(n)` of a `&mut` slice, `xs.swap(i, j)` exchanges two elements, `xs.get(i) else ...` tests.
 `xs.copy_from(&ys)` copies, decided or refused when the lengths may differ [`length-mismatch`]; `xs.fill(v)` fills;
 `xs.move_within(source: a, target: b, count: n)` copies overlapping parts. `[v; N]` puts one value into several places,
@@ -1617,8 +1617,10 @@ while !flag.load(.acquire) bounded 1000 {
 ```
 
 `bounded n` keeps a counter; the `else` block runs when `n` passes are used up, and not after `break` or when the
-condition became false. A bounded loop without `else` is refused, unless the bound suffices, and so is an `else` behind
-a loop that is not bounded [`failure-unhandled`].
+condition became false. Where nobody knows a number, the bound is a time: `loop bounded until { ... }` with a `deadline`
+begins no pass after it. Such a loop reads the clock before each pass and counts as a wait: it has `wait event`, stands
+under no lock, and its steps have no number. A bounded loop without `else` is refused, unless the bound suffices, and so
+is an `else` behind a loop that is not bounded [`failure-unhandled`].
 
 The outermost loops of a function that returns `never`, or of an entry declared `endless: true`, may run for ever,
 though under no guard that somebody may wait for: around them stand only a `quiet` and the scope of jobs [`no-measure`].
@@ -6252,11 +6254,12 @@ converted       = unary { "as" value_type } ;
 value_type      = name_type | "[" [ expr ] "]" value_type ;
 unary           = ( "-" | "!" | "~" | "*" | "&" [ "mut" | "out" ] ) unary
                 | "lend" unary "to" unary "for" [ "." ] IDENT [ "?" ] | postfix ;
-postfix         = primary { "." IDENT | "(" [ arguments ] ")" | "[" source { "," source } "]"
+postfix         = primary { "." IDENT | "(" [ arguments ] ")" | "[" index { "," index } "]"
                   | "::" "[" generic_args "]" | "?" } ;
 primary         = IDENT | literal | "." IDENT | "uninit" | "(" expr [ "else" expr ] ")" | "[" [ elements ] "]"
                 | "sum_of" "(" IDENT "in" source ":" expr ")" ;
 elements        = expr ( ";" expr | { "," expr } ) ;  source = quantity [ range_op quantity ] ;
+index           = quantity [ range_op quantity | ".." ] ;
 arguments       = argument { "," argument } ;  argument = [ IDENT ":" ] ( expr [ "else" expr ] | function_literal ) ;
 literal         = INT | FLOAT | STRING | CHAR | "true" | "false" ;
 ```
@@ -6694,7 +6697,7 @@ expansion rests, and its section names them.
 | `for x in &xs { B }`, `forall x in xs: p` | `for i in 0 ..< xs.len { let x = &xs[i]; B }`; the same for `p` |
 | `for x in it { B }` | `let s = &mut it; loop { let x = s.next() else { break; } B }` with `decreases s.left()` and a fresh name `s`; `it` may be a value |
 | `while c { B }` | `loop { if c { B } else { break; } }` |
-| `loop bounded n { B } else { E }` | a counter of `n` tested before each pass; `E` when it is used up |
+| `loop bounded n { B } else { E }` | a counter of `n` tested before each pass, for a `deadline` `time.passed(n)`; `E` when it is used up |
 | `a && b` | `let mut r = a; if r { r = b; }`, then `r`; the right operand is evaluated only if needed |
 | `a \|\| b` | `let mut r = a; if !r { r = b; }`, then `r` |
 | `let .c(x) = e else { E }` and the rest `R` of the block; `if let .c(x) = e { S } else { E }` | `match e { .c(x) => { R } _ => { E } }`; `match e { .c(x) => { S } _ => { E } }` |

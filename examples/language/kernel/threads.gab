@@ -46,11 +46,11 @@ implement thread.Scheduler for Queue {
     }
 }
 
-fn put(thread: own[execution]) else Rejected[own[execution]] uses lock queue {
+fn put(thread: own[execution]) else Rejected[own[execution]] {
     with w = queue.lock() { w.add(thread)?; }
 }
 
-fn take_next() -> optional[own[execution]] uses lock queue {
+fn take_next() -> optional[own[execution]] {
     with w = queue.lock() { return w.next(); }
 }
 

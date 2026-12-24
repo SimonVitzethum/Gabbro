@@ -29,7 +29,7 @@ implement Parser[u32] for Number {
         let mut n: usize = 0;
         while n < input.len && input[n] >= '0' && input[n] <= '9' decreases input.len - n { n += 1; }
         let value = text.read_integer::[u32](&input[0 ..< n]) else { return else NoMatch(); }
-        return value: value, rest: &input[n ..< input.len];
+        return value: value, rest: &input[n ..];
     }
 }
 
@@ -39,7 +39,7 @@ pub record Byte { pub is: u8; }
 implement Parser[u8] for Byte {
     fn parse(self: &Self, input: &[]u8) -> (value: u8, rest: &[]u8) from input else NoMatch {
         if input.len == 0 || input[0] != self.is { return else NoMatch(); }
-        return value: input[0], rest: &input[1 ..< input.len];
+        return value: input[0], rest: &input[1 ..];
     }
 }
 

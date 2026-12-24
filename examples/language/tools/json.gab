@@ -21,7 +21,7 @@ record Reader { rest: &[]u8; }
 fn Reader.take(self: &mut Reader, byte: u8) -> bool {
     self.rest = text.trim(self.rest);
     if self.rest.len == 0 || self.rest[0] != byte { return false; }
-    self.rest = &self.rest[1 ..< self.rest.len];
+    self.rest = &self.rest[1 ..];
     return true;
 }
 
@@ -67,7 +67,7 @@ fn Reader.string(self: &mut Reader) -> &[]u8 from self.rest else Failed {
     let mut i: usize = 0;
     while i < all.len && all[i] != '"' { i += if all[i] == '\\' && all.len - i > 1 { 2 } else { 1 } }
     if i >= all.len { return else Failed(); }
-    self.rest = &all[i + 1 ..< all.len];
+    self.rest = &all[i + 1 ..];
     return &all[0 ..< i];
 }
 
@@ -75,7 +75,7 @@ fn Reader.word(self: &mut Reader) -> &[]u8 from self.rest {
     let all = self.rest;
     let mut i: usize = 0;
     while i < all.len && (all[i] >= '0' && all[i] <= 'z' || all[i] == '-' || all[i] == '.' || all[i] == '+') { i += 1; }
-    self.rest = &all[i ..< all.len];
+    self.rest = &all[i ..];
     return &all[0 ..< i];
 }
 
