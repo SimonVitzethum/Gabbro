@@ -370,6 +370,7 @@ The programs to begin with stand in the paths of sections 2, 16 and 19; these ar
 | A parser with its grammar, sums of any length | [tools/exact](../examples/language/tools/exact.gab) | the full promise, `integer`, statements about values |
 | A tree in an arena, a test | [tools/formula](../examples/language/tools/formula.gab), [tools/json](../examples/language/tools/json.gab) | `item`, the measure of a recursion |
 | Parsers made of parsers; a matrix over its cells | [tools/parsers](../examples/language/tools/parsers.gab), [tools/matrix](../examples/language/tools/matrix.gab) | functions kept as values, `A.V`, functions that an interface writes itself |
+| Settings read into a record and shown | [tools/settings](../examples/language/tools/settings.gab) | `fields`, one function for every record |
 | The shortest ways through a net | [tools/ways](../examples/language/tools/ways.gab), [std/ranking](../std/ranking.gab) | an order given as a function, a loop with a bound |
 | A table whose extents the run decides | [tools/table](../examples/language/tools/table.gab) | a product of two unknown numbers in an invariant, `forall` around `exists` |
 | Programs that run side by side, and how each ended; an open file handed over | [tools/together](../examples/language/tools/together.gab), [tools/handed](../examples/language/tools/handed.gab), [std/linux/programs](../std/linux/programs.gab), [std/linux/local](../std/linux/local.gab) | other programs, arguments that stay apart, an owner that must be waited for |
@@ -1390,8 +1391,10 @@ List.free[T: plain](self: Self)`; with the same bound it is refused [`name-twice
 
 **An operation from the fields of a type.** `T: fields[I]` stands for every record and array whose fields all implement
 `I`. A `for` over `fields(x)` then takes one field after the other, and the body knows of `f.value` that its type
-implements `I`; `f.name` is the name in the text and `f.of(y)` the same field of another value. So one function serves
-for every type, checked once like any generic body, and nothing of it is left at run time but the fields in turn:
+implements `I`; `f.name` is the name in the text, `f.of(y)` the same field of another value and `f.of_mut(y)` that field
+to be written. So one function serves for every type, checked once like any generic body, and nothing of it is left at
+run time but the fields in turn. [tools/settings](../examples/language/tools/settings.gab) reads and prints any record
+in this way:
 
 ```gabbro
 use std.map.Key;
@@ -1404,6 +1407,11 @@ pub fn fields_equal[T: fields[Key]](a: &T, b: &T) -> bool {
 ```
 
 `T` has private fields only inside its module [`access-private`].
+
+**Code that differs between types.** What a type can do better than others is a function of the interface that has a
+body and that this type writes anew; what depends on a constant of the type is an `if` over it, `if size_of::[T]() <=
+4`, of which each instance keeps one branch. A body never asks whether its type has an interface that the header does
+not name, so the header says all that the function does with the values.
 
 ### 7.5 Function values, dispatch, recursion
 
@@ -3958,7 +3966,7 @@ same name.
 // gabbro/core.gab, continued
 pub interface plain { } pub interface readable { } pub interface copied { } pub interface zeroable { }
 pub interface wire { } pub interface number { } pub interface wide[I: type] { } pub interface integer { }
-pub interface register_word { }
+pub interface register_word: integer { }
 pub interface atomic_word { } pub interface register_value { } pub interface floating { }
 pub union optional[T: type] { some(T); none; }
 pub union either[A: type, B: type] { left(A); right(B); }
@@ -3981,6 +3989,7 @@ pub interface Walk[T: type] {
 /// One field of a value; `fields` stands only as the source of a `for`, for a `T: fields[I]` (section 7.4).
 pub record Field[T: type] { pub name: &[]u8; pub value: &T; }
 pub fn Field.of[S: type](self: &Self, other: &S) -> &T from other;
+pub fn Field.of_mut[S: type](self: &Self, other: &mut S) -> &mut T from other;
 pub fn fields[T: type](x: &T) -> &[]Field[T] from x;
 /// An error type that makes one of its own of an `E`, for each `?` (section 8).
 pub interface caused_by[E: type] { fn of(error: E) -> Self; }

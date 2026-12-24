@@ -1,0 +1,51 @@
+// Settings of a program in a text, one line for each: "port = 8080". The names are those of the fields, so a setting is
+// added by a field and nothing else. Reading and showing are written once for every record whose fields are settings.
+
+use std.files, std.text, std.text.Part;
+
+declare app: domain(memory: 1 << 20);
+
+/// What stands behind the `=` of a line.
+interface Setting {
+    fn set(self: &mut Self, word: &[]u8) else Malformed;
+    fn shown(self: &Self) -> Part from self;
+}
+
+implement[T: register_word] Setting for T {
+    fn set(self: &mut Self, word: &[]u8) else Malformed { *self = text.read_integer(word)?; }
+    fn shown(self: &Self) -> Part from self { return .number(*self as u64); }
+}
+
+implement Setting for bool {
+    fn set(self: &mut Self, word: &[]u8) else Malformed {
+        if !word.same("yes") && !word.same("no") { fail Malformed(); }
+        *self = word.same("yes");
+    }
+    fn shown(self: &Self) -> Part from self {
+        return if *self { .text("yes") } else { .text("no") }
+    }
+}
+
+record Server { port: u16 = 80; workers: u32 = 4; room: u64 = 1 << 20; quiet: bool = false; }
+
+/// Sets the field that a line names; one that no field has is wrong.
+fn read_line[T: fields[Setting]](to: &mut T, names: &T, line: &[]u8) else Malformed {
+    let (first, rest) = text.field(line, separator: '=');
+    for f in fields(names) {
+        if f.name.same(text.trim(first)) { return f.of_mut(to).set(text.trim(rest))?; }
+    }
+    fail Malformed();
+}
+
+fn show[T: fields[Setting]](settings: &T) {
+    for f in fields(settings) { files.print("{f.name} = {f.value.shown()}\n"); }
+}
+
+fn main(handoff: host.Handoff) on start {
+    let given = handoff.argument(1) else "";
+    let mut server = Server();
+    for line in text.fields(given, separator: '\n') {
+        read_line(&mut server, &Server(), line) else { files.print_error("this is no setting: {line}\n"); }
+    }
+    show(&server);
+}
