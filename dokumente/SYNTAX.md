@@ -193,9 +193,9 @@ one that changes it; step 3 has the rest of that.
 | 1 | a function on numbers and arrays that cannot leave them | 6.1, 6.2, 6.7, 9.1, 9.3 | [start/largest](../examples/language/start/largest.gab) | |
 | 2 | records, cases, and calls that fail | 6.4, 6.5, 8 | [start/shapes](../examples/language/start/shapes.gab) | |
 | 3 | objects with an owner, and lend them to functions | 10.1, the table in 7.3 | [start/letter](../examples/language/start/letter.gab) | |
-| 4 | modules, interfaces and code for many types | 5, 7.4, 7.5 | [start/boxes](../examples/language/start/boxes.gab) | [std/sort](../examples/language/std/sort.gab), [std/short](../examples/language/std/short.gab) |
-| 5 | lists, trees and graphs | 10.2, 10.7 | the program in 10.7 | [std/list](../examples/language/std/list.gab), [tools/formula](../examples/language/tools/formula.gab) |
-| 6 | clauses, and tell a false one from an undecided one | 7.1, 7.2 | [start/account](../examples/language/start/account.gab) | [std/map](../examples/language/std/map.gab) |
+| 4 | modules, interfaces and code for many types | 5, 7.4, 7.5 | [start/boxes](../examples/language/start/boxes.gab) | [std/sort](../std/sort.gab), [std/short](../std/short.gab) |
+| 5 | lists, trees and graphs | 10.2, 10.7 | the program in 10.7 | [std/list](../std/list.gab), [tools/formula](../examples/language/tools/formula.gab) |
+| 6 | clauses, and tell a false one from an undecided one | 7.1, 7.2 | [start/account](../examples/language/start/account.gab) | [std/map](../std/map.gab) |
 | 7 | a tool with files, a client, a deadline | 12.5, 14.3, 15 | [start/lines](../examples/language/start/lines.gab) | [tools/words](../examples/language/tools/words.gab) |
 | 8 | several contexts and the data they share | 9.2, 11.1 to 11.3 | [start/counters](../examples/language/start/counters.gab) | [server/main](../examples/language/server/main.gab) |
 | 9 | a program with secrets | 13.1 to 13.3 | the program in 13.1 | [net/client](../examples/language/net/client.gab) |
@@ -352,21 +352,21 @@ or unique, or that only its module makes it, is an ordinary record of its module
 ## 4. Programs
 
 The folder [examples/language](../examples/language) is one source tree: `kernel/main.gab` there is the module
-`kernel.main`. Every name is declared in the tree or belongs to the language. The programs to begin with stand in the
-paths of sections 2, 16 and 19; these are larger:
+`kernel.main`. Every name is declared in the tree, in the library [std](../std/README.md) or belongs to the language.
+The programs to begin with stand in the paths of sections 2, 16 and 19; these are larger:
 
 | Program | Files | It shows |
 |---|---|---|
 | The values of a kernel; a scheduler | [kernel/tour](../examples/language/kernel/tour.gab), [kernel/threads](../examples/language/kernel/threads.gab) | `quiet`, a loan, a thread; ownership of threads, `cpu.switch`, clauses with `forall` |
 | One kernel, three boards | [kernel/main](../examples/language/kernel/main.gab), [kernel/board](../examples/language/kernel/board.gab), [drivers/ns16550](../examples/language/drivers/ns16550.gab), [drivers/pl011](../examples/language/drivers/pl011.gab), [platform/pc](../examples/language/platform/pc.gab), [platform/virt_arm](../examples/language/platform/virt_arm.gab), [platform/vision_five_2](../examples/language/platform/vision_five_2.gab) | start, address spaces, two user programs, timer, system calls; a new board is one file |
 | A second processor | [kernel/processors](../examples/language/kernel/processors.gab), [drivers/claim_controller](../examples/language/drivers/claim_controller.gab), [drivers/compare_timer](../examples/language/drivers/compare_timer.gab), [platform/pair](../examples/language/platform/pair.gab) | an interrupt controller and a timer that are of no known kind |
-| Mapping one page; a heap | [kernel/mapper](../examples/language/kernel/mapper.gab), [std/slabs](../examples/language/std/slabs.gab) | page tables of any number of levels, `rank`, waiting after the lock; a list inside the freed memory, an invariant |
+| Mapping one page; a heap | [kernel/mapper](../examples/language/kernel/mapper.gab), [std/slabs](../std/slabs.gab) | page tables of any number of levels, `rank`, waiting after the lock; a list inside the freed memory, an invariant |
 | Receiving from a network device | [kernel/network](../examples/language/kernel/network.gab) | buffers lent to a device, taken back in batches |
-| Rings without locks | [sync/ring](../examples/language/sync/ring.gab), [std/queue](../examples/language/std/queue.gab) | `given` and `given_empty`; several contexts that compete for one place |
-| A server | [server/main](../examples/language/server/main.gab), [server/echo](../examples/language/server/echo.gab), [linux/calls](../examples/language/linux/calls.gab), [linux/files](../examples/language/linux/files.gab), [linux/sockets](../examples/language/linux/sockets.gab), [linux/ready](../examples/language/linux/ready.gab), [platform/linux_x86_64](../examples/language/platform/linux_x86_64.gab), [platform/linux_aarch64](../examples/language/platform/linux_aarch64.gab) | workers, a shared map and requests with a deadline; the library of its system |
+| Rings without locks | [std/ring](../std/ring.gab), [std/queue](../std/queue.gab) | `given` and `given_empty`; several contexts that compete for one place |
+| A server | [server/main](../examples/language/server/main.gab), [server/echo](../examples/language/server/echo.gab), [std/linux/calls](../std/linux/calls.gab), [std/linux/files](../std/linux/files.gab), [std/linux/sockets](../std/linux/sockets.gab), [std/linux/ready](../std/linux/ready.gab), [platform/linux_x86_64](../examples/language/platform/linux_x86_64.gab), [platform/linux_aarch64](../examples/language/platform/linux_aarch64.gab) | workers, a shared map and requests with a deadline; the library of its system |
 | Keys and records of TLS 1.3 | [net/handshake](../examples/language/net/handshake.gab), [net/records](../examples/language/net/records.gab), [net/client](../examples/language/net/client.gab) | a whole key schedule, a sealer that owns its nonce, a program file that opens a channel |
 | A log on a disk | [storage/log](../examples/language/storage/log.gab) | an `ondisk` layout, order by `flush`, what a crash leaves |
-| Words of a file; list, map, short text, sorting | [tools/words](../examples/language/tools/words.gab), [std/list](../examples/language/std/list.gab), [std/map](../examples/language/std/map.gab), [std/short](../examples/language/std/short.gab), [std/sort](../examples/language/std/sort.gab) | an application; library modules whole, with linear elements |
+| Words of a file; list, map, short text, sorting | [tools/words](../examples/language/tools/words.gab), [std/list](../std/list.gab), [std/map](../std/map.gab), [std/short](../std/short.gab), [std/sort](../std/sort.gab) | an application; library modules whole, with linear elements |
 | A tree in an arena, a test | [tools/formula](../examples/language/tools/formula.gab), [tools/json](../examples/language/tools/json.gab) | `item`, the measure of a recursion |
 | Asking others | [net/nearest](../examples/language/net/nearest.gab), [net/datagrams](../examples/language/net/datagrams.gab), [net/login](../examples/language/net/login.gab), [sync/routes](../examples/language/sync/routes.gab) | two tasks of which the first counts, the way to a party, a protocol, a list read without waiting |
 | A device found at run time; a guest with a disk | [drivers/card](../examples/language/drivers/card.gab), [guest/disk](../examples/language/guest/disk.gab) | a bus, a message as interrupt, loans whose type names a local (17.4); `guest.run`, one answer for each access |
@@ -377,12 +377,12 @@ paths of sections 2, 16 and 19; these are larger:
 
 ## 5. Modules and configurations
 
-**Modules.** A file is a module; its path below the source root is its name (`net/ring.gab` is `net.ring`). `use
-net.ring;` brings the name `ring` into scope, `use net.ring.Ring;` one declaration, `use ... as n;` renames, `pub use`
-re-exports. The first name of a path may be a dependency named in the build file. Declarations and record fields are
-private unless `pub` [`access-private`]; a record with a private field is built and taken apart only in its module.
-Another module is checked against the `pub` declarations, their clauses and the layouts, statics and lock order they
-mention, so a change of a body never rechecks its users.
+**Modules.** A file is a module; its path below the source root is its name (`net/records.gab` is `net.records`). `use
+net.records;` brings the name `records` into scope, `use net.records.Sender;` one declaration, `use ... as n;` renames,
+`pub use` re-exports. The first name of a path may be a dependency named in the build file. Declarations and record
+fields are private unless `pub` [`access-private`]; a record with a private field is built and taken apart only in its
+module. Another module is checked against the `pub` declarations, their clauses and the layouts, statics and lock order
+they mention, so a change of a body never rechecks its users.
 
 **Names.** A name is looked up in this order: locals and parameters, generic parameters, declarations of the module,
 names brought by `use`, names of the language; one that none has is refused [`name-unknown`]. A local is known from its
@@ -402,7 +402,9 @@ An operation is part of the language if the compiler or the checker has to know 
 rule of its own, or is the way to an instruction. A few more are here because the compiler makes them faster than any
 Gabbro text can be, the same on every hardware and system; each has a Gabbro function as its meaning. All else is
 library: the modules `std...`, brought by `use` like those of a program. They are ordinary Gabbro text and use nothing
-that a program cannot use.
+that a program cannot use. The library is the folder [std](../std/README.md) beside the compiler, `std/list.gab` the
+module `std.list`; it comes with the compiler, in its version, so a source tree neither holds nor names it, and one with
+a folder `std` of its own is refused [`name-twice`].
 
 Upper and lower case tell a reader what a name is, the compiler gives them no meaning. Constants are written
 `LIKE_THIS`. Functions, values and modules are small, and so are the types that belong to the forms of the language: the
@@ -944,9 +946,9 @@ self.receiving`, or `uses lock l` for an `l: &locked[T]`. For a call the argumen
 
 **What is private stays so.** A static that is not `pub` has no name outside its module. A function that reaches one by
 a call says `of M` with the module `M` that it calls; it stands for the private statics of `M`, the locks in private
-fields of its records and every `of` in the `uses` of `M`. So `Listener.accept` of `linux.sockets`, which waits through
-`linux.ready`, has `of ready`, and who calls it `of sockets`. For the order of locks, races and handlers the checker
-counts what stands behind the name, and the report prints it.
+fields of its records and every `of` in the `uses` of `M`. So `Listener.accept` of `std.linux.sockets`, which waits
+through `std.linux.ready`, has `of ready`, and who calls it `of sockets`. For the order of locks, races and handlers the
+checker counts what stands behind the name, and the report prints it.
 
 Another first word is refused [`name-unknown`]. A function without `wait` never blocks. An interface function with `uses
 of Self` leaves its effects to the implementation: a caller has those of the type at hand in its own `uses`, a generic
@@ -1675,13 +1677,13 @@ program is `std.slabs` or one of its own (section 16.11).
 
 **Whole pages.** The `memory` of a domain limits, in words, what its host gives it: the pages of the program itself and
 all it was given and has not returned. The host gives whole pages, in a kernel those of the smallest size of the target.
-The heap of the library is [std/slabs.gab](../examples/language/std/slabs.gab): it cuts a page into blocks of one size,
-32 bytes and each power of two up to 2048, and gives an object the smallest block that holds it; a larger one takes
-whole pages. So a tree of 100 nodes of 32 bytes takes one page. A page that was cut stays with the heap, for objects of
-its size. Each domain has a heap of its own, and so has each label in it: no page holds objects of two domains, or
-labelled bytes beside others, and a block of labelled bytes is erased when it comes back (section 13.4). The free blocks
-of a heap lie under spinning locks of level `.interrupt`, so memory is freed under every other lock, and there are
-several, chosen by the processor (`cpu.nearby`), so contexts rarely wait for each other.
+The heap of the library is [std/slabs.gab](../std/slabs.gab): it cuts a page into blocks of one size, 32 bytes and each
+power of two up to 2048, and gives an object the smallest block that holds it; a larger one takes whole pages. So a tree
+of 100 nodes of 32 bytes takes one page. A page that was cut stays with the heap, for objects of its size. Each domain
+has a heap of its own, and so has each label in it: no page holds objects of two domains, or labelled bytes beside
+others, and a block of labelled bytes is erased when it comes back (section 13.4). The free blocks of a heap lie under
+spinning locks of level `.interrupt`, so memory is freed under every other lock, and there are several, chosen by the
+processor (`cpu.nearby`), so contexts rarely wait for each other.
 
 **Cost of an allocation.** An operation with `allocate` in its `uses` and no `costs` takes at most `800 + 2 * b` steps,
 `b` the bytes of its result that it writes; one that returns `unwritten` memory writes none.
@@ -2538,10 +2540,10 @@ pub fn fence(o: order) uses machine;
 ### 11.4 Handing over data with an atomic
 
 An atomic can hand plain memory from one context to another without a lock. An invariant says which places go when, as
-in [sync/ring.gab](../examples/language/sync/ring.gab):
+in [std/ring.gab](../std/ring.gab):
 
 ```gabbro
-// sync/ring.gab, excerpt
+// std/ring.gab, excerpt
 pub record Ring[T: type, N: usize] {
     slots: [N]T;
     @align(target.cache_line)
@@ -2570,8 +2572,8 @@ checker applies these rules, and only they give or take places:
 3. **Taking.** `let v = a.load(.acquire)` gives the places in `P(v)` to the reader if it is the only context that takes
    by `a` and the giver of all other atomics in `P`. A `.relaxed` load gives nothing. Where several contexts compete for
    `a` itself, the one whose `a.compare_exchange(v, w, .acquire)`, or its weak form, succeeds holds what is in `P(v)`
-   and not in `P(w)`. In `Shared` of [std/queue.gab](../examples/language/std/queue.gab) he writes `.held`, from which
-   nobody else goes on, and later stores `.full` or `.empty` with `.release`. So nobody reads a place before it is his.
+   and not in `P(w)`. In `Shared` of [std/queue.gab](../std/queue.gab) he writes `.held`, from which nobody else goes
+   on, and later stores `.full` or `.empty` with `.release`. So nobody reads a place before it is his.
 4. **Old values.** A `load` may return an older value than the last one. So where one takes by `a`, the invariant only
    grows: with the other atomics fixed, a later value `v'` of `a` has `P(v)` inside `P(v')`, decided at the record
    [`handover-conflict`]. An old value then gives fewer places, never wrong ones. An exchange reads the last value and
@@ -2645,9 +2647,9 @@ pub fn retired.reclaim(self: Self) -> own[T] uses wait;
 
 ### 11.6 Messages inside a program
 
-[std/queue.gab](../examples/language/std/queue.gab) has two queues, written like any program. `Fifo[T, N]` keeps the
-order and can wait for room or for a message, over `lock_when`. `Shared[T, N]` is the queue of 11.4 for many contexts at
-both ends: it never waits, so interrupt handlers use it too, and it keeps no order.
+[std/queue.gab](../std/queue.gab) has two queues, written like any program. `Fifo[T, N]` keeps the order and can wait
+for room or for a message, over `lock_when`. `Shared[T, N]` is the queue of 11.4 for many contexts at both ends: it
+never waits, so interrupt handlers use it too, and it keeps no order.
 
 ```gabbro
 use std.queue.Fifo;
@@ -2959,8 +2961,9 @@ lock (section 11.2), unless the description says `waits: false` of a call that r
 A call fails when the system reports an error, answers outside the declared type, was interrupted, or does not know the
 call. It has no deadline of its own, since the system holds the context; a call that must end in time has a time
 argument by its contract. Its result is an outside value. `host.Refused` has the number that the system gives as the
-cause. All calls go to one party, `host.system`. `system: linux` in the platform description says that `std.files` and
-`std.sockets` are the modules `files` and `sockets` of the folder `linux`; so a program that uses them names no system.
+cause. All calls go to one party, `host.system`. `system: linux` in the platform description says that a module which
+`std` itself does not hold is taken from its folder `std/linux`: `std.files` is `std/linux/files.gab`; so a program that
+uses it names no system. A system that the library does not know has its folder in the source tree of the program.
 
 **What a peer cannot do.** A system may end a program by a signal because of what a stranger did, such as a peer that
 closes its connection before the answer is written. The description of a hosted platform lists these signals,
@@ -3839,13 +3842,13 @@ These modules are Gabbro text of the example tree and used like any other. Their
 
 | Module | Type | Operations |
 |---|---|---|
-| [`std.list`](../examples/language/std/list.gab) | `List[T]`, an array that grows | `List.create(room)`, `push(v)`, `append(&xs)`, `pop()`, `swap_remove(i)`, `items()`, `items_mut()`, `len`, `reserve(n)`, `clear()` |
-| [`std.map`](../examples/language/std/map.gab) | `Map[K, V]`, for a `K: Key` with `hash` and `equals` | `Map.create(room, seed)`, `get(&k)`, `get_mut(&k)`, `or_insert(k, v)`, `put(k, v)`, `remove(&k)`, `entries()`, `len` |
-| [`std.slots`](../examples/language/std/slots.gab) | `Slots[T]`, objects that come and go in any order, each with a plain `Name` that finds nothing once its object is gone | `Slots.create(room)`, `add(v)`, `get(name)`, `get_mut(name)`, `remove(name)` |
-| [`std.short`](../examples/language/std/short.gab) | `Short[N]`, text of at most `N` bytes, a `Key` | `Short.of::[N](bytes)`, `text()` |
-| [`std.sort`](../examples/language/std/sort.gab) | `Less[T]`, the type of an order | `sort.ascending(&mut xs)`, `sort.by::[f](&mut xs)` |
-| [`std.walks`](../examples/language/std/walks.gab) | `Kept[S, F, T]`, a walk over a part of another | `for word in walks.kept::[|a| a.len > 3](text.words(line)) { }` |
-| [`std.files`](../examples/language/linux/files.gab), [`std.sockets`](../examples/language/linux/sockets.gab), [`std.ready`](../examples/language/linux/ready.gab) | `File`, `Listener`, `Connection`, `Packets`, `Attendant` | below, and in the files |
+| [`std.list`](../std/list.gab) | `List[T]`, an array that grows | `List.create(room)`, `push(v)`, `append(&xs)`, `pop()`, `swap_remove(i)`, `items()`, `items_mut()`, `len`, `reserve(n)`, `clear()` |
+| [`std.map`](../std/map.gab) | `Map[K, V]`, for a `K: Key` with `hash` and `equals` | `Map.create(room, seed)`, `get(&k)`, `get_mut(&k)`, `or_insert(k, v)`, `put(k, v)`, `remove(&k)`, `entries()`, `len` |
+| [`std.slots`](../std/slots.gab) | `Slots[T]`, objects that come and go in any order, each with a plain `Name` that finds nothing once its object is gone | `Slots.create(room)`, `add(v)`, `get(name)`, `get_mut(name)`, `remove(name)` |
+| [`std.short`](../std/short.gab) | `Short[N]`, text of at most `N` bytes, a `Key` | `Short.of::[N](bytes)`, `text()` |
+| [`std.sort`](../std/sort.gab) | `Less[T]`, the type of an order | `sort.ascending(&mut xs)`, `sort.by::[f](&mut xs)` |
+| [`std.walks`](../std/walks.gab) | `Kept[S, F, T]`, a walk over a part of another | `for word in walks.kept::[|a| a.len > 3](text.words(line)) { }` |
+| [`std.files`](../std/linux/files.gab), [`std.sockets`](../std/linux/sockets.gab), [`std.ready`](../std/linux/ready.gab) | `File`, `Listener`, `Connection`, `Packets`, `Attendant` | below, and in the files |
 
 A file is open for one thing, and its type says for which: a `Reader` has no `write`. An error names its cause, so a
 program can answer a missing file otherwise than a full disk. A name is text without a zero byte; no file has one with
@@ -3854,7 +3857,7 @@ wait for a connection takes the deadline at which it ends, so many small steps n
 `allocate`, `ask host.system` and, unless the call returns at once, `wait event`.
 
 ```gabbro
-// linux/files.gab, signatures
+// std/linux/files.gab, signatures
 pub union FileError { not_found; not_allowed; name_taken; no_room; too_long; no_memory(OutOfMemory);
     other(host.Refused); }
 pub fn Reader.open(name: &[]u8) -> Reader else FileError;
@@ -3891,7 +3894,7 @@ pub fn remove(name: &[]u8) else FileError;  // also: create_folder, remove_folde
 pub fn rename(old: &[]u8, new: &[]u8) else FileError;  // `new` replaces a file of that name in one step
 /// The names in a folder, each with a zero behind it.
 pub fn names_in(folder: &[]u8, target: &mut List[u8]) else FileError;
-// linux/sockets.gab, signatures
+// std/linux/sockets.gab, signatures
 pub union SocketError { timeout(Timeout); closed; refused; unreachable; in_use; not_allowed; too_long;
     no_memory(OutOfMemory); other(host.Refused); }
 pub union Host { four(u32); six([16]u8); }
@@ -3938,7 +3941,7 @@ and `d.read` need `clock`, so a domain above `.public` has neither (section 13.1
 **Who ends the wait.** In a kernel a deadline is the time of the counter that the timer compares, in a hosted program
 that of the clock of its system. Each wait hands this moment over, to the timer, as `.until` to the system, or to a
 timer of the system that is waited for together with the connection, as in
-[linux/ready.gab](../examples/language/linux/ready.gab). Nobody computes how much is left, so no wait reads the clock.
+[std/linux/ready.gab](../std/linux/ready.gab). Nobody computes how much is left, so no wait reads the clock.
 
 `with time.limit(d) { ... } else { ... }` runs a block that must end within `d`: interrupts and preemption are off, no
 wait, no allocation and no unbounded loop occurs in it, and its bound follows from the duration rows of the target
@@ -4448,8 +4451,8 @@ this scheduler is *fair*.
 A further function of the module that takes `&mut S`, to remove a thread for instance, carries the clause of `add` for
 every other thread. A stack instead of a queue is refused, and so are fixed priorities, under which later threads
 overtake without limit; weights, shares and priorities that rise by waiting are free. `FairQueue[N]` in
-[std/schedulers.gab](../examples/language/std/schedulers.gab) is one that a program takes or changes, beside
-`PriorityQueue[N]` for the next paragraph.
+[std/schedulers.gab](../std/schedulers.gab) is one that a program takes or changes, beside `PriorityQueue[N]` for the
+next paragraph.
 
 **Fixed priorities** are the other interface, `declare threads: driver[thread.PriorityScheduler](queues);`. It promises
 one thing: `next` gives the ready thread of the highest priority, and among equals the one that came first. A thread
@@ -6546,7 +6549,7 @@ length of the range, array or slice of a `for`, `it.left()` for a `Sequence` or 
 otherwise the value of the measure before the loop plus one; or, where the checker decides `2 * m1 <= m0` for the
 measure `m0` at the start and `m1` at the end of each pass, or `v1 >= 2 * v0 + 1` for a variable of the condition that
 its other side bounds, the bits of the type plus one, as in `find` of section 7.1 and in
-[std/sort.gab](../examples/language/std/sort.gab).
+[std/sort.gab](../std/sort.gab).
 
 An endless loop or a callee without a bound has none. That is refused only where one is owed: a written `costs`
 [`ensures-unproven`], a spinning lock [`hold-too-long`], a `time.limit` or interrupt handler, a `deadline:` of a handler
