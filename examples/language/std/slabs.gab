@@ -4,10 +4,15 @@
 //
 // A block that was handed out twice cannot be written, because its owner exists once. The compiler passes sizes that
 // fit has rounded, a constant for each type, so a block comes back with the size it left with and nothing is stored
-// beside an object. That a list holds only blocks of its class is an invariant, decided and erased. An allocation
-// costs one lock and four accesses. The lock is of level .interrupt, so memory is freed under any other lock.
-// Whole pages that were cut stay with the heap.
+// beside an object. That a list holds only blocks of its class is an invariant, decided and erased. The locks are of
+// level .interrupt, so memory is freed under any other lock.
+//
+// The free blocks lie on several shelves, each with a lock on a cache line of its own. A context uses the shelf of the
+// processor it runs on, so contexts on different processors do not wait for each other, and an allocation costs one
+// lock and four accesses. Only when that shelf is empty the others are asked, and a page is taken when all are, so
+// blocks freed on one processor and needed on another do not make the heap grow. Pages that were cut stay with it.
 
+const SHELVES: usize = 16;
 const CLASSES: usize = 7;
 const LARGEST: usize = 2048;
 
@@ -23,9 +28,14 @@ record Lists {
     invariant forall c in 0 ..< CLASSES: fits(&first[c], size_of_class(c));
 }
 
-pub record Slabs { lists: spin_locked[Lists, .interrupt]; }
+record Shelf {
+    @align(target.cache_line)
+    lists: spin_locked[Lists, .interrupt];
+}
 
-pub static blocks: Slabs = Slabs(lists: spin_locked.new(Lists(first: [.none; CLASSES])));
+pub record Slabs { shelves: [SHELVES]Shelf; }
+
+pub static blocks: Slabs = Slabs(shelves: [Shelf(lists: spin_locked.new(Lists(first: [.none; CLASSES]))); SHELVES]);
 
 fn fits(list: &optional[own[FreeBlock, .block]], size: usize) -> bool {
     let .some(b) = list else { return true; }
@@ -59,22 +69,25 @@ implement memory.Provider for Slabs {
 
     fn unit(self: &Self, size: usize) -> usize { return size; }
 
-    fn take(self: &Self, size: usize) -> own[block] else OutOfMemory uses lock self.lists, allocate {
+    fn take(self: &Self, size: usize) -> own[block] else OutOfMemory uses lock self.shelves, allocate, machine {
         let class = class_of(size);
-        with l = self.lists.lock() {
-            if let .some(node) = l.first[class].take() {
-                let (value, run) = node.take_apart();
-                l.first[class] = value.next;
-                return cut(l, run, class);
+        let near = cpu.nearby();
+        for k in 0 ..< SHELVES {
+            with l = self.shelves[(near + k) % SHELVES].lists.lock() {
+                if let .some(node) = l.first[class].take() {
+                    let (value, run) = node.take_apart();
+                    l.first[class] = value.next;
+                    return cut(l, run, class);
+                }
             }
         }
         let page = pages.allocate(1)?.into_block(unit: size_of_class(class));
-        with l = self.lists.lock() { return cut(l, page, class); }
+        with l = self.shelves[near % SHELVES].lists.lock() { return cut(l, page, class); }
     }
 
-    fn give(self: &Self, b: own[block]) uses lock self.lists {
+    fn give(self: &Self, b: own[block]) uses lock self.shelves, machine {
         let class = class_of(b.size);
-        with l = self.lists.lock() { push(l, b, class); }
+        with l = self.shelves[cpu.nearby() % SHELVES].lists.lock() { push(l, b, class); }
     }
 }
 

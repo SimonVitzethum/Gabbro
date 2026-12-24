@@ -246,7 +246,7 @@ the refusals and what to do about each.
 | `on` | `fn main() on start(domain: app)` | an entry, started by the system, by `start`, by the hardware or by a dispatch (11.1); `for ... on` runs passes on several workers (9.4) |
 | `let`, `mut`, `uninit` | `let mut x: [8]u8 = uninit;` | a value; one that changes; memory without contents (9.1, 10.1) |
 | `if`, `else`, `match` | `match u { .a(n) => { } .b => { } }` | branches; `else` also stands behind whatever can fail (8) |
-| `while`, `loop`, `bounded` | `loop bounded n { } else { }` | repeats; at most `n` passes, then the `else` block (9.3) |
+| `while`, `loop`, `bounded`, `backwards` | `loop bounded n { } else { }` | repeats; at most `n` passes, then the `else` block; a `for` that begins at the end, `for i in 0 ..< n backwards { }` (9.3) |
 | `break`, `continue`, `return` | `return else E();` | leaves a loop, a pass, the function; `return else` fails |
 | `defer`, `with` | `with g = l.lock() { }` | a block that runs at every exit; a right for one block (8, 9.2) |
 | `lend`, `out` | `lend p to nic for .write`, `&out x` | memory for a device, space or guest (10.5); memory lent to be written first (7.3) |
@@ -953,7 +953,9 @@ argument. Only such calls are merged, moved, dropped or run at once (section 26.
 their result is not used.
 
 **Calls.** Arguments are given in the order of the parameters; the first `n` without names, the rest with `name: value`.
-A missing, surplus, repeated or wrongly named argument is refused [`argument-mismatch`]. The operands of an operator and
+A missing, surplus, repeated or wrongly named argument is refused [`argument-mismatch`]. So is a bare name without its
+parameter that is the name of another one, `f(b, a)` for `fn f(a: usize, b: usize)`, since it reads as if it were in its
+place: `f(a: b, b: a)`. The same holds where a `let` takes parts apart (section 9.1). The operands of an operator and
 the arguments of a call are evaluated from left to right, and in an assignment the place first, then the value: `xs[f()]
 = g();` calls `f`, then `g`, then stores. A function with a result returns on every path, or the path ends in a call of
 type `never` or in `assert false;` [`return-missing`]. A name that is assigned, borrowed with `&mut` or passed as a
@@ -1159,10 +1161,10 @@ parts have one, so not with a `&mut`, and a function that returns it names its s
 its borrows counts as one of all. A linear part makes it linear as well: a `List[&[]u8]` owns its memory and is freed
 before the texts end. In a parameter `c: &Cursor` a `&mut` part serves for reading only.
 
-**What a value takes up is lent to it.** A call puts a borrow into a value behind `&mut` only if its header shows it:
-both have one type parameter, as in `words.push(word)` with `push(self: &mut List[T], value: T)`, or the parameter names
-what it takes from, `words: &mut List[&[]u8] from row` [`source-missing`]. From then on the value borrows that place
-too.
+**What a value takes up is lent to it.** A call puts a borrow into a value behind `&mut`, or behind a `&` if a guard or
+an operation of the type changes it there (`locked`, `Fifo`), only if its header shows it: both have one type parameter,
+as in `words.push(word)` with `push(self: &mut List[T], value: T)`, or the parameter names what it takes from, `words:
+&mut List[&[]u8] from row` [`source-missing`]. From then on the value borrows that place too.
 
 ```gabbro
 use std.list.List, std.text;
@@ -1468,12 +1470,13 @@ something, a second operation ends the value and tells it: `file.finish()`, `loa
 ### 9.1 Binding and assignment
 
 `let x = e;` binds a value once; `let mut x = e;` a variable. `let (left, right) = xs.split(n);` takes apart a result
-with named parts, in their order; such a function returns with `return left: a, right: b;`. `_` drops a plain value,
-never a linear one [`value-leaked`]. A call without an effect (section 7.1) whose result, not `unit`, is not used is
-refused, and so is any other expression alone, such as `x == 3;` [`value-unused`]. One with the result `unit` is a hint,
-`cpu.relax();`, that may be dropped. So is a statement that no way reaches [`statement-unreached`]. `x op= e` means `x =
-x op e` with `x` evaluated once, and its `else` belongs to `e`. The left side, and what `&mut` borrows, is a place: a
-variable, a part of one or the end of a reference [`not-a-place`].
+with named parts, in their order, and a name that belongs to another part is refused [`argument-mismatch`]; such a
+function returns with `return left: a, right: b;`. `_` drops a plain value, never a linear one [`value-leaked`]. A call
+without an effect (section 7.1) whose result, not `unit`, is not used is refused, and so is any other expression alone,
+such as `x == 3;` [`value-unused`]. One with the result `unit` is a hint, `cpu.relax();`, that may be dropped. So is a
+statement that no way reaches [`statement-unreached`]. `x op= e` means `x = x op e` with `x` evaluated once, and its
+`else` belongs to `e`. The left side, and what `&mut` borrows, is a place: a variable, a part of one or the end of a
+reference [`not-a-place`].
 
 ### 9.2 Scopes: `with`
 
@@ -1494,6 +1497,7 @@ can fail in different ways, the name is refused [`type-mismatch`], and one `with
 | `for x in &a { }`, `for x in &mut a { }` | once per element of the array or slice, `x` a borrow of it; a variable that is a borrow already is named alone, `for x in xs` |
 | `for x in xs { }`, `xs` an array or the owner of one | once per element, and `x` is the element itself; an owner frees its memory at the end |
 | `for x in it { }` | until `it.next()` fails with `Empty`, for a type that implements `Sequence[T]` or, where it gives a borrow of each `T`, `Walk[T]` (7.3); a `next` with the result `&mut T` lets the body write. Its `left()` falls. The library has two of its own: `passes[T]` gives a borrow of each `T`, as `simd.chunks(xs)` and `text.fields(line, separator: ' ')` do, `drain[T]` is linear and gives each `T` itself |
+| `for i in a ..< b backwards { }`, `for x in &a backwards { }` | the same passes, the last one first; not for a source with `next` [`type-mismatch`] |
 | `while c { }` | while `c` holds |
 | `loop { }` | until `break` or `return` |
 
@@ -1522,8 +1526,9 @@ though under no guard that somebody may wait for: around them stand only a `quie
 Each of their passes waits, asks, synchronises or runs a user program or guest at least once [`loop-without-progress`].
 
 `invariant p` holds before the condition is evaluated, each time. In a `for` over numbers it may name the variable,
-which stands for the pass about to begin and, after the last one, for the end of the range. It is written only where the
-checker asks for it. `break name;` and `continue name;` refer to a loop labelled `name:`.
+which stands for the pass about to begin and, after the last one, for the end of the range; `backwards` that is one less
+than its begin. It is written only where the checker asks for it. `break name;` and `continue name;` refer to a loop
+labelled `name:`.
 
 ### 9.4 Loops in vectors and over several workers
 
@@ -1665,8 +1670,9 @@ The heap of the library is [std/slabs.gab](../examples/language/std/slabs.gab): 
 32 bytes and each power of two up to 2048, and gives an object the smallest block that holds it; a larger one takes
 whole pages. So a tree of 100 nodes of 32 bytes takes one page. A page that was cut stays with the heap, for objects of
 its size. Each domain has a heap of its own, and so has each label in it: no page holds objects of two domains, or
-labelled bytes beside others, and a block of labelled bytes is erased when it comes back (section 13.4). A heap stands
-under a spinning lock of level `.interrupt`, so memory is freed under every other lock.
+labelled bytes beside others, and a block of labelled bytes is erased when it comes back (section 13.4). The free blocks
+of a heap lie under spinning locks of level `.interrupt`, so memory is freed under every other lock, and there are
+several, chosen by the processor (`cpu.nearby`), so contexts rarely wait for each other.
 
 **Cost of an allocation.** An operation with `allocate` in its `uses` and no `costs` takes at most `800 + 2 * b` steps,
 `b` the bytes of its result that it writes; one that returns `unwritten` memory writes none.
@@ -1722,10 +1728,11 @@ pub fn copy_tolerant(source: &[]u8, target: &out []u8) else MemoryFault requires
 
 An arena holds many objects of one type that end together, at most `1 << 32`. `a.add(v)` takes the next place, at the
 cost of an addition and a comparison, and gives its `item[T]`, a plain value of 8 bytes that a record may keep, so
-objects of an arena point to one another (section 10.7). It holds the place and the *mark* of the arena, a number of 32
-bits that each `allocate_arena` and each `reset` takes anew. `a.get(i)` compares both, so an item of another arena or of
-the time before a `reset` is `Outside`. Marks repeat after `1 << 32` of them; an item as old as that may name another
-object of the same type, never anything else.
+objects of an arena point to one another (section 10.7). An item is a number that the program gives once in its run:
+each arena counts on through a stretch of numbers of 64 bits that belongs to no other, and after a `reset` goes on
+behind those it has given. `a.get(i)` subtracts the number of the first object and compares with the count, so an item
+of another arena or of the time before a `reset` is always `Outside`. `a.index(i)` is that difference. Should all
+numbers be used up, `allocate_arena` fails, and an arena that `reset` finds no stretch for takes no more objects.
 
 ```gabbro
 // gabbro/memory.gab, continued
@@ -1733,13 +1740,14 @@ object of the same type, never anything else.
     ensures result.count == 0 uses allocate;
 @field pub fn arena.count(self: &Self) -> usize;
 pub fn arena.add(self: &mut Self, value: T) -> item[T] else OutOfMemory
-    ensures result.index == old(self.count) && self.count == old(self.count) + 1;
+    ensures self.index(result) == old(self.count) && self.count == old(self.count) + 1;
 /// Objects side by side, as many as there are values.
 pub fn arena.add_all(self: &mut Self, values: &[]T) -> item[[]T] else OutOfMemory costs 32 + 16 * size_of::[[]T]();
 pub fn arena.get(self: &Self, i: item[T]) -> &T from self else Outside;
 pub fn arena.get_all(self: &Self, i: item[[]T]) -> &[]T from self else Outside;
 pub fn arena.reset(self: &mut Self) ensures self.count == 0;
-@field pub fn item.index(self: &Self) -> usize;  // An object added later has a larger one
+/// The place of the object, for an item of this arena; an object added later has a larger one.
+pub fn arena.index(self: &Self, i: item[T]) -> usize;
 ```
 
 ### 10.3 Pools, slots and handles
@@ -2169,7 +2177,7 @@ pub union Formula {
 
 // ... in the `match` of value_of
         .pair(operation, left, right) => {
-            if left.index >= at.index || right.index >= at.index { return else Failed(); }
+            if tree.index(*left) >= tree.index(at) || tree.index(*right) >= tree.index(at) { return else Failed(); }
             let a = value_of(tree, *left)?;
             let b = value_of(tree, *right)?;
 ```
@@ -2583,10 +2591,10 @@ they go with it.
 pub record Empty;
 pub fn published.empty() -> Self;
 pub fn published.new(value: own[T]) -> Self;
-/// What it returned stays alive until the section ends.
-pub fn published.get(self: &Self, r: &readers.section) -> &T from r else Empty;
+/// What it returned stays alive until the section ends, and the cell as long.
+pub fn published.get(self: &Self, r: &readers.section) -> &T from self, r else Empty;
 /// The way of the writer, which begins at this cell.
-pub fn published.cursor(self: &Self, w: &mut writer[W]) -> cursor[T, W] from w;
+pub fn published.cursor(self: &Self, w: &mut writer[W]) -> cursor[T, W] from self, w;
 /// What the cell of the cursor holds.
 pub fn cursor.get(self: &Self) -> &T from self else Empty;
 /// On to the cell `F` of the object that this one holds; without an object the cursor stays.
@@ -4288,9 +4296,10 @@ such borrow lives across it. An unmaskable entry has `x.shared_unmaskable()`.
 ```gabbro
 // gabbro/core.gab, continued
 pub fn per_cpu.new(value: T) -> Self;  // The first value for each processor, as in `[v; N]` (6.7)
-pub fn per_cpu.mine(self: &Self, q: &cpu.quiet) -> &T from q;
-pub fn per_cpu.mine_mut(self: &Self, q: &mut cpu.quiet) -> &mut T from q;
-pub fn per_cpu.shared[T: atomics_only](self: &Self, s: &cpu.steady) -> &T from s;
+pub fn per_cpu.mine(self: &Self, q: &cpu.quiet) -> &T from self, q;
+pub fn per_cpu.mine_mut(self: &Self, q: &mut cpu.quiet) -> &mut T from self, q;
+/// `atomics_only`: an atomic, or an array or record of such types, which others may use at any time.
+pub fn per_cpu.shared[T: atomics_only](self: &Self, s: &cpu.steady) -> &T from self, s;
 pub fn per_cpu.shared_unmaskable[T: atomics_only](self: &Self) -> &T from self;
 pub fn per_cpu.counter() -> per_cpu[cpu.tally];  // A count with a part for each processor, and its sum
 pub fn per_cpu.add(self: &per_cpu[cpu.tally], s: &cpu.steady, n: u64);
@@ -4309,6 +4318,8 @@ pub fn count() -> usize ensures result > 0 && result <= most;
 /// a number to share work by and never the name of a processor. Under a system it costs some calls.
 pub fn available() -> usize ensures result > 0 && result <= count() uses machine costs 40_000;
 pub fn current(q: &quiet) -> usize ensures result < count();
+/// The processor that this context runs on or ran on a moment ago: a hint to choose one of several places by.
+pub fn nearby() -> usize ensures result < most uses machine;
 pub fn only(processor: usize) -> cpu_set requires processor < count();
 pub fn others() -> cpu_set;
 /// The processors that share a core, a cache or a package with this one.
@@ -5983,7 +5994,7 @@ A number has no suffix; its type comes from where it is used. A `-` before one i
 it, so `-1.abs()` is `-(1.abs())`; `(-1).abs()` is written for the other, and the printer writes these parentheses. In
 `0 ..< n` the zero is an `INT`.
 
-Of the 53 reserved words (section 3.1) the five that only join two parts, `at`, `to`, `from`, `after` and `on`, are
+Of the 54 reserved words (section 3.1) the five that only join two parts, `at`, `to`, `from`, `after` and `on`, are
 names as well, `span.from`: they stand only where a part is complete and no name could follow. There are no other words
 with grammatical meaning. The names of standard types and operations (`u32`, `atomic`, `locked`, `.acquire`) are
 ordinary names of the language, which a program may declare anew for itself (section 5).
@@ -6111,7 +6122,7 @@ part            = [ IDENT ":" ] binding ;  bound = [ "-" ] literal | path ;
 with_stmt       = "with" guard { "," guard } block [ "else" [ IDENT ] block ] ;
 guard           = [ IDENT "=" ] expr ;
 loop_stmt       = [ IDENT ":" ] ( ( "while" expr | "loop" ) { loop_clause } block [ "else" block ]
-                  | "for" ( IDENT | "_" ) "in" source [ "on" expr [ "," expr ] ] { for_clause } block ) ;
+                  | "for" ( IDENT | "_" ) "in" source [ "backwards" | "on" expr [ "," expr ] ] { for_clause } block ) ;
 for_clause      = "invariant" clause ;
 loop_clause     = "bounded" expr | "invariant" clause | "decreases" clause ;
 ```
@@ -6171,7 +6182,8 @@ stays.
 
 **Coercions.** A value of type `A` is accepted where `B` is expected in these cases and no other [`type-mismatch`]:
 
-1. `T in r` as `T`; `T` as `T in r` when the checker decides that the value lies in `r` [`overflow-possible`].
+1. `T in r` as `T`, also behind `&`, `&[]` and `&[N]`, which only read; `T` as `T in r` when the checker decides that
+   the value lies in `r` [`overflow-possible`].
 2. `&mut T` as `&T`; the first stays borrowed as long as the second lives.
 3. `&[N]T` as `&[]T`, and the same for `&mut` and `&out`.
 4. `&own[T]` as `&T`, `&own[[]T]` as `&[]T`, and the same for `&mut`: a borrow of an owner is one of its object;
@@ -6487,6 +6499,7 @@ expansion rests, and its section names them.
 | `let x = f() else v;` | `let x: T;` then the call, whose success assigns the result and whose handler assigns `v` |
 | `(f() else v)` inside an expression | the same with a fresh name before the statement |
 | `for i in a ..< b { B }` | `let mut i = a; let end = b; while i < end decreases end - i { B; i += 1; }` with fresh names; `continue` goes to the increment |
+| `for i in a ..< b backwards { B }` | `for k in a ..< b { let i = a + (b - 1 - k); B }` with a fresh name `k`; `a ..= b` and the elements of an array the same way |
 | `for i in a ..= b { B }` | `let mut i = a; let end = b; if i <= end { loop decreases end - i { B; if i == end { break; } i += 1; } }`, so `b` may be the largest value of its type |
 | `forall i in a ..= b: p`, `exists`, `sum_of` | the same over `a ..< b + 1`; a clause has no largest value |
 | `for x in &xs { B }`, `forall x in xs: p` | `for i in 0 ..< xs.len { let x = &xs[i]; B }`; the same for `p` |
@@ -6612,7 +6625,7 @@ runs and which a row of section 24.1 replaces by instructions.
 | `slice.swap`, `slice.fill`, `slice.copy_from`, `slice.move_within` | ranges at once | the method by length, alignment and processor; the two ranges are known to be apart; joined with the `erase`, the loop or the kernel beside it | body |
 | `slice.same`, `slice.position` | two ranges compared, a byte searched | whole registers at a time, also past the end within a page, which no access of a program may do | body |
 | `memory.allocate*`, `own.free*`, `unwritten.*`, `memory.unwritten.*` | memory with one owner | right | core |
-| `memory.arena.*`, `memory.item.*`, `pool.*` | memory in given memory | right: an index stands for a place | core, X16 |
+| `memory.arena.*`, `pool.*` | memory in given memory | right: an index stands for a place | core, X16 |
 | `own.room`, `own.unit`, `own.take_apart`, `block.*`, `memory.allocate_in`, `pages.pages.into_block` | a heap of the program | right | X16 |
 | `memory.prefetch`, `memory.demote`, `memory.copy_tolerant` | hints; a copy that meets broken memory | machine | body; `copy_tolerant` X27 |
 | `pages.*`, `pages.dereference` | whole pages | right | core |
