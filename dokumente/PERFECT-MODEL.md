@@ -416,7 +416,16 @@ on EVERY run, fair or not, and follow from `Local` alone:
   doorbell or a status read without its fence is a race with the device. The words over which a declared device talks to
   the program are device memory, and no context of the program does a read-modify-write on device memory
   (`RegistersKept`, on A and on B): a register reached as normal memory would lend its order, and no vendor gives a
-  read-modify-write of a register a meaning in general. Apart from these two fences
+  read-modify-write of a register a meaning in general. A predicted load or a prefetch may read a register the program
+  never reads, and such a read may clear a status or take the head of a queue: on hardware without row 56 a word of
+  device memory changes at any time to any value (`undWrite`, on A and on B, for every cell of device memory), and a
+  run with such a step is not memory safe. The row holds where the platform maps the region so that the processor
+  makes no access of its own there: uncached on x86 (UC, not WC), Device memory on Arm, the attributes of the region
+  on RISC-V. Write-combining memory (WC, on Arm Normal non-cacheable) admits predicted reads, so a platform that
+  selects the row maps it only over regions where reading has no effect. A text that declares a device, declares an
+  outside party or allocates device memory selects the row; the checker enforces it. An outside party counts, though
+  it may write its cell itself: once it has granted the cell to the program, a confined party reaches it no more, and
+  a stray read still does. Apart from these two fences
   this happens-before is **not** the RC11 graph: it has no
   fence edges and no release sequences (a releasing write synchronises only with an acquiring read that reads
   it directly, so it is narrower than RC11 there and race freedom over it is stronger, and the checker refuses
@@ -1052,9 +1061,10 @@ atomically only under the `persistAtomic` row; an asynchronous stop of a single 
 `noSignals` row (`22`) the host stops no single context of the program and lets no handler run in
 one, so no outside `preempt` step occurs there (in A and in B alike: it needs `noSignals = false`).
 A text that declares a device or an outside party selects rows 9 (`multiCopyAtomic`), 13 (`dmaCoherent`), 21
-(`iommuFlushOnRevoke`), 22 (`noSignals`) and 30 (`noPartialReset`, selected by `rowsOfText` itself),
-visibly in its catalogue selection (rows 29, 30 and 31 are selected on every accepted text, row 28 on
-every clock-reading one) — so on every accepted text
+(`iommuFlushOnRevoke`), 22 (`noSignals`), 30 (`noPartialReset`, selected by `rowsOfText` itself) and 56
+(`deviceReadsQuiet`, the only one of them the goal does not ask for by itself: a text without it has a run that breaks
+memory safety, so the checker refuses it), visibly in its catalogue selection (rows 29, 30 and 31 are selected on
+every accepted text, row 28 on every clock-reading one) — so on every accepted text
 with a device the queued path is not taken at all: it stands in the legs to make a violation of them visible
 on hardware without the rows, exactly as the coherent write is checked, and no accepted program may rest on
 the queue's delay. On machine S there is no DMA step of either kind: devices act only through the host
@@ -1231,9 +1241,10 @@ except through regions granted to it. In the built catalogue the rows above are 
   18 (`imageIntact`), 19 (`fair`), 20 (`authenticLink`), 21 (`iommuFlush`), 22 (`noSignals`), kind 23
   (`crypto`) and kinds 24–31 beside kinds 0–16, and a text that selects a kind above 31 is refused. A kind that
   reads no argument — every kind except 0, 1, 2, 4, 6 and 16 — is selected only with argument zero, so
-  `k ∈ rowsOf` is literally the kind chosen; two rows stand at argument one of such a kind: 45 = 32 + 13
-  (`messageOrdered`: an interrupt of a device is a write behind all its earlier writes) and 54 = 32 + 22
-  (`lineDelivered`: an interrupt line raised while enabled is delivered at least once after its last raise).
+  `k ∈ rowsOf` is literally the kind chosen; three rows stand at argument one of such a kind: 45 = 32 + 13
+  (`messageOrdered`: an interrupt of a device is a write behind all its earlier writes), 54 = 32 + 22
+  (`lineDelivered`: an interrupt line raised while enabled is delivered at least once after its last raise) and
+  56 = 32 + 24 (`deviceReadsQuiet`: no access the program did not make changes a word of device memory).
   Satisfiability is proved jointly for the rows a platform uses. Hardware
 events in a run come only from rows. Same-address-space foreign code (`extern fn`) does not exist; in-image
 bindings are ordinary Gabbro functions.
