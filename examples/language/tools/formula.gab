@@ -15,7 +15,7 @@ pub union Formula {
     pair(operation: Operation, left: item[Formula], right: item[Formula]);
 }
 
-fn main(handoff: host.Handoff) on start(domain: app) {
+fn main(handoff: host.Handoff) on start {
     let source = handoff.argument(1) else { return files.print_error("usage: formula 'TEXT'\n"); }
     show(source) else { files.print_error("this is no formula, or its value is too large\n"); }
 }

@@ -59,7 +59,7 @@ use std.files;
 
 declare app: domain(memory: 1 << 20);
 
-fn main() on start(domain: app) { files.print("hello\n"); }
+fn main() on start { files.print("hello\n"); }
 ```
 
 The next one needs no system: `console` is somebody outside, reached by a channel. The way there names the platform
@@ -70,7 +70,7 @@ declare app: domain(memory: 1 << 20);
 declare console: party;
 declare log: channel[u64] to console;
 
-fn main() on start(domain: app) {
+fn main() on start {
     let mut numbers = memory.allocate_slice::[u64](100) else {
         log.send(0);
         return;
@@ -243,7 +243,7 @@ the refusals and what to do about each.
 | `check` | `check a *% b == 1 else { return; }` | the one clause that runs: a condition the checker could not decide (7.2) |
 | `forall`, `exists`, `in`, `sum_of` | `forall i in 0 ..< n: xs[i] < 9` | for every, for some; the sum of the terms; in clauses only (7.2) |
 | `uses`, `costs` | `uses lock table, wait` | what the function touches or waits for; its most steps (7.1) |
-| `on` | `fn main() on start(domain: app)` | an entry, started by the system, by `start`, by the hardware or by a dispatch (11.1); `for ... on` runs passes on several workers (9.4) |
+| `on` | `fn main() on start` | an entry, started by the system, by `start`, by the hardware or by a dispatch (11.1); `for ... on` runs passes on several workers (9.4) |
 | `let`, `mut`, `uninit` | `let mut x: [8]u8 = uninit;` | a value; one that changes; memory without contents (9.1, 10.1) |
 | `if`, `else`, `match` | `match u { .a(n) => { } .b => { } }` | branches; `else` also stands behind whatever can fail (8) |
 | `while`, `loop`, `bounded`, `backwards` | `loop bounded n { } else { }` | repeats; at most `n` passes, then the `else` block; a `for` that begins at the end, `for i in 0 ..< n backwards { }` (9.3) |
@@ -306,7 +306,7 @@ An argument with `?` may be left out; `to p` stands behind the declaration.
 | `traffic_keys` | `began: &[]u8, answered: &[]u8, prefix?: &[]u8` | `to p`: the labels by which a protocol with the party `p` tells what the end that began sends from what the other does (13.3) |
 | `reveal` | `from_level: level_name, by: function, through?: channel_name, times?: u64, values?: u64, loss?: u32` | which function may lower a label, and how often (13.2) |
 | `policy` | `deterministic?: bool, open_channel?: timing_channel, faults?: fault_kind, most_faults?: u32, hold_steps?: u64, instances?: u32, clause_size?: u64, clause_steps?: u64, function_steps?: u64, checks?: u32, constant_steps?: u64, vectors?: &[]usize` | rules and limits for the whole program, in its program file (6.3, 7.2, 7.4, 9.4, 11.2, 13.1, 13.5, 22.7) |
-| `workers` | `domain: domain, count?: usize, stack?: usize, tasks?: usize` | a pool of contexts, as many as there are processors for the program or as `count` says; with `tasks` it runs tasks (9.4, 11.9) |
+| `workers` | `domain?: domain, count?: usize, stack?: usize, tasks?: usize` | a pool of contexts, as many as there are processors for the program or as `count` says; with `tasks` it runs tasks (9.4, 11.9) |
 | `driver[I: interface_name]` | `implementation?: I` | the value or static that serves a role: a device of the board, the heap, the pages, the scheduler (21.1, 16.11, 16.5) |
 | `platform[I: interface_name]` | those of section 21.1 | a board |
 | `device[L: register_layout]` | `window?: u64, ports?: u16, transfers?: transfers, address_bits?: u8` | a device with the registers `L` (17) |
@@ -962,13 +962,13 @@ their result is not used.
 **Calls.** Arguments are given in the order of the parameters; the first `n` without names, the rest with `name: value`.
 A missing, surplus, repeated or wrongly named argument is refused [`argument-mismatch`]. So is a bare name without its
 parameter that is the name of another one, `f(b, a)` for `fn f(a: usize, b: usize)`, since it reads as if it were in its
-place: `f(a: b, b: a)`. The same holds where a `let` takes parts apart (section 9.1). The operands of an operator and
-the arguments of a call are evaluated from left to right, and in an assignment the place first, then the value: `xs[f()]
-= g();` calls `f`, then `g`, then stores. A function with a result returns on every path, or the path ends in a call of
-type `never` or in `assert false;` [`return-missing`]. A name that is assigned, borrowed with `&mut` or passed as a
-`&mut self` receiver is declared `mut`, unless it is itself a `&mut` borrow [`assign-immutable`]. A parameter given by
-value may be so too, `fn f(mut n: u32) { ... }`; it concerns the body alone and is refused where there is none
-[`syntax-error`].
+place: `f(a: b, b: a)`. One that stands in its own place too is meant, `f(a, a)`. The same holds where a `let` takes
+parts apart (section 9.1). The operands of an operator and the arguments of a call are evaluated from left to right, and
+in an assignment the place first, then the value: `xs[f()] = g();` calls `f`, then `g`, then stores. A function with a
+result returns on every path, or the path ends in a call of type `never` or in `assert false;` [`return-missing`]. A
+name that is assigned, borrowed with `&mut` or passed as a `&mut self` receiver is declared `mut`, unless it is itself a
+`&mut` borrow [`assign-immutable`]. A parameter given by value may be so too, `fn f(mut n: u32) { ... }`; it concerns
+the body alone and is refused where there is none [`syntax-error`].
 
 ### 7.2 The clause language
 
@@ -1550,7 +1550,7 @@ lanes` into the core, where a body has nothing else.
 
 ```gabbro
 declare app: domain(memory: 1 << 20);
-declare crew: workers(domain: app);
+declare crew: workers;
 
 fn scale(xs: &mut []f32, factor: f32) {
     for x in xs on lanes { *x *= factor; }
@@ -1634,7 +1634,7 @@ part or up to the next wait of the task it has begun; a new one begins with the 
 use std.text;
 
 declare app: domain(memory: 1 << 20);
-declare crew: workers(domain: app);
+declare crew: workers;
 
 fn sum(xs: &[]u64, handoff: &host.Handoff) -> u64 uses wait, machine {
     let given = handoff.argument(1) else "";
@@ -1736,24 +1736,27 @@ pub fn copy_tolerant(source: &[]u8, target: &out []u8) else MemoryFault requires
 ### 10.2 Arenas
 
 An arena holds many objects of one type that end together, at most `1 << 32`. `a.add(v)` takes the next place, at the
-cost of an addition and a comparison, and gives its `item[T]`, a plain value of 8 bytes that a record may keep, so
-objects of an arena point to one another (section 10.7). An item is a number that the program gives once in its run:
-each arena counts on through a stretch of numbers of 64 bits that belongs to no other, and after a `reset` goes on
-behind those it has given. `a.get(i)` subtracts the number of the first object and compares with the count, so an item
-of another arena or of the time before a `reset` is always `Outside`. `a.index(i)` is that difference. Should all
-numbers be used up, `allocate_arena` fails, and an arena that `reset` finds no stretch for takes no more objects.
+cost of an addition and a comparison, and gives its `item[T]`, a plain value of 8 bytes that holds no `T` and no borrow
+and that a record may keep, so objects of an arena point to one another (section 10.7). An item is a number that the
+program gives once in its run: each arena counts on through a stretch of numbers of 64 bits that belongs to no other,
+and after a `reset` goes on behind those it has given. `a.get(i)` subtracts the number of the first object and compares
+with the count, so an item of another arena or of the time before a `reset` is always `Outside`. `a.index(i)` is that
+difference. Should all numbers be used up, `allocate_arena` fails, and an arena that `reset` finds no stretch for takes
+no more objects.
 
 ```gabbro
 // gabbro/memory.gab, continued
 @fresh pub fn allocate_arena[T: copied](capacity: usize) -> own[arena[T]] else OutOfMemory
     ensures result.count == 0 uses allocate;
-@field pub fn arena.count(self: &Self) -> usize;
+@field pub fn arena.count(self: &Self) -> usize ensures result <= 1 << 32;
 pub fn arena.add(self: &mut Self, value: T) -> item[T] else OutOfMemory
     ensures self.index(result) == old(self.count) && self.count == old(self.count) + 1;
 /// Objects side by side, as many as there are values.
 pub fn arena.add_all(self: &mut Self, values: &[]T) -> item[[]T] else OutOfMemory costs 32 + 16 * size_of::[[]T]();
 pub fn arena.get(self: &Self, i: item[T]) -> &T from self else Outside;
 pub fn arena.get_all(self: &Self, i: item[[]T]) -> &[]T from self else Outside;
+/// All objects in the order in which they were added.
+pub fn arena.objects(self: &Self) -> &[]T from self ensures result.len == self.count;
 pub fn arena.reset(self: &mut Self) ensures self.count == 0;
 /// The place of the object, for an item of this arena; an object added later has a larger one.
 pub fn arena.index(self: &Self, i: item[T]) -> usize;
@@ -2205,20 +2208,22 @@ A function with an `on` clause is an *entry*. It is started, not called [`entry-
 
 | Clause | Starts |
 |---|---|
-| `on start(domain: d)`; also `stack: s`, `endless: true` | when the program starts, and again after a crash; of a hosted program it may return a `u8`, the status that its caller sees, of several the largest |
-| `on worker(domain: d)`; also `count: n`, `stack: s`, `endless: true` | by `f.start(args)`, at most `n` at once, any number of times one after another |
+| `on start(domain: d)`, `on start`; also `stack: s`, `endless: true` | when the program starts, and again after a crash; of a hosted program it may return a `u8`, the status that its caller sees, of several the largest |
+| `on worker(domain: d)`, `on worker`; also `count: n`, `stack: s`, `endless: true` | by `f.start(args)`, at most `n` at once, any number of times one after another |
 | `on task` | as a task of a pool of workers (section 11.9) |
 | `on interrupt(...)`, `on exception(...)`, `on arrival(...)` | by the processor (section 16) |
 | `on grid(...)`, `on batch`, `on vertices(...)`, `on fragments` | by a dispatch on an accelerator (sections 19, 20) |
 
-`f.start(args)` starts a worker; a refused start returns the arguments in the error, `NotStarted`. `s.wait()` waits for
-the end and returns the result, or fails as `f` does (order of joins: section 11.2). A `started` is waited for, or given
-up with `s.detach()`, which only a task and a worker declared `endless: true` allow [`value-leaked`].
+In a module that declares exactly one domain, the entries and pools without `domain:` belong to it; elsewhere they name
+theirs [`declaration-argument`]. `f.start(args)` starts a worker; a refused start returns the arguments in the error,
+`NotStarted`. `s.wait()` waits for the end and returns the result, or fails as `f` does (order of joins: section 11.2).
+A `started` is waited for, or given up with `s.detach()`, which only a task and a worker declared `endless: true` allow
+[`value-leaked`].
 
 ```gabbro
 declare app: domain(memory: 1 << 20);
 
-fn count_all(xs: own[[]u64]) -> u64 on worker(domain: app, count: 4) {
+fn count_all(xs: own[[]u64]) -> u64 on worker(count: 4) {
     let mut n: u64 = 0;
     for x in &xs { n +%= bits.count_ones(*x) as u64; }
     xs.free();
@@ -2271,7 +2276,7 @@ static requests: Shared[u64, 256] = Shared.new();
 static answered: atomic[u64] = atomic.new(0);
 
 /// Waits for work without sleeping, for answers within a microsecond.
-fn watch() on worker(domain: app, count: 2, stack: 0, endless: true) {
+fn watch() on worker(count: 2, stack: 0, endless: true) {
     loop {
         let request = requests.pop() else { cpu.relax(); continue; }
         answered.fetch_add(request & 1, .relaxed);
@@ -2710,7 +2715,7 @@ A function `on task` waits without occupying a worker.
 
 ```gabbro
 // net/nearest.gab, excerpt
-declare crew: workers(domain: app, tasks: 256);
+declare crew: workers(tasks: 256);
 
 fn look_up(first: u64, second: u64) -> u64 else Failed on task {
     let a = look.spawn(crew, first)?;
@@ -2992,7 +2997,7 @@ Memory of the program alone comes from `pages.allocate`. In a hosted program it 
 description, `memory: .from_system(take: "mmap", arguments: [0, .bytes, 3, 0x22, 0xFFFF_FFFF, 0], give: "munmap")`. It
 fixes every argument but the size, and for these constants the contract of the system promises zeroed, private pages.
 What the system passes to the program at its start comes as the parameter of the entry, `fn main(handoff: host.Handoff)
-on start(domain: app)`: outside values, copied before the entry begins.
+on start`: outside values, copied before the entry begins.
 
 ```gabbro
 // gabbro/host.gab
@@ -3007,7 +3012,7 @@ pub fn value(name: &[]u8) -> u32;
 pub fn asked_to_stop() -> bool uses ask host.system;
 pub fn wait_for_stop(until: deadline) else Timeout uses wait event;
 /// The number of arguments, one of them, and a variable of the environment.
-pub fn Handoff.count(self: &Handoff) -> usize;
+pub fn Handoff.count(self: &Handoff) -> usize ensures result < target.half;
 pub fn Handoff.argument(self: &Handoff, i: usize) -> &[]u8 from self else Outside;
 pub fn Handoff.variable(self: &Handoff, name: &[]u8) -> &[]u8 from self else Unknown costs 16000;
 ```
@@ -3055,14 +3060,14 @@ declare next_number: question[u64, u64] to clerk;
 declare friend: party(level: .secret);
 declare numbers: channel[u64] to friend;
 
-fn keep() on start(domain: vault) {
+fn keep() on start {
     let until = time.within(time.seconds(2));
     let first = next_number.ask(0).wait(until: until) else 0;
     let second = next_number.ask(first).wait(until: until) else 0; // Both together take two seconds at most
     numbers.send(first +| second);
 }
 
-fn keep_time() on start(domain: vault) { // refused [secret-timing]: the time of the vault may tell its secrets
+fn keep_time() on start { // refused [secret-timing]: the time of the vault may tell its secrets
     let begin = time.now();
     let number = next_number.ask(0).wait(until: time.within(time.seconds(1))) else 0;
     numbers.send(number +| time.between(begin, time.now()).whole_milliseconds());
@@ -3764,10 +3769,12 @@ caller's back:
 
 ```gabbro
 // std/text.gab
-/// A part of a line. A number has decimal digits, `.hexadecimal` all 16 of them.
-pub union Part { text(&[]u8); number(u64); signed(i64); hexadecimal(u64); spaces(usize); }
+/// A part of a line. A number has decimal digits, `.hexadecimal` all 16 of them, a fraction the fewest from which
+/// `read_float` makes the same number, with an `e` where that is shorter.
+pub union Part { text(&[]u8); number(u64); signed(i64); hexadecimal(u64); spaces(usize); fraction(f64);
+    fraction_32(f32); }
 
-/// Implemented for every integer type of at most 64 bits, `&[]u8` and `Part`.
+/// Implemented for every integer type of at most 64 bits, `f32`, `f64`, `&[]u8` and `Part`.
 pub interface Printed { fn part(self: &Self) -> Part from self costs 16; }
 ```
 
@@ -3797,7 +3804,6 @@ fn state_of(target: &mut []u8, name: &[]u8, done: u64) -> &[]u8 from target else
 | `size(parts: &[]Part) -> usize` | the bytes that the parts take | 700 * parts.len |
 | `append(target: &mut list.List[u8], parts: &[]Part) else OutOfMemory uses allocate` | all parts behind what `target` holds | 5000 + 1000 * parts.len + 32 * (target.len + size(parts)) |
 | `write(target: &mut []u8, parts: &[]Part) -> &[]u8 from target else Outside` | the parts from the start of `target` on; the result is what was written | 1000 * parts.len + 32 * target.len |
-| `fraction[F: floating](value: F) -> short.Short[32]` | the shortest text that `read_float` turns into `value`, with an `e` where that is shorter, for a part `.text(f.text())` | unbounded |
 
 **`cipher`.** The steps of FIPS 197, 180-4 and 202 in the names used there, in constant time.
 
@@ -3948,7 +3954,7 @@ layout Motor { position: register[u32, .read] at 0; power: register[u32, .write]
 interface Axis { declare motor: device[Motor]; }
 declare axis: platform[Axis];
 
-fn steer(goal: u32) -> never on worker(domain: control, count: 1, endless: true) {
+fn steer(goal: u32) -> never on worker(count: 1, endless: true) {
     let period = time.milliseconds(1);
     let mut power: u32 = 0;
     let mut next = time.within(period);
@@ -5207,7 +5213,7 @@ declare board: platform[ComputeBoard];
 /// Runs once for each place of `xs`, 64 lanes side by side.
 fn double(xs: &mut []u32) on grid(xs.len, group: 64) { xs[lane.index] *%= 2; }
 
-fn main() -> u8 on start(domain: app) {
+fn main() -> u8 on start {
     let last = run() else { return 1; }
     if last != 2046 { return 2; }
     return 0;
@@ -6127,7 +6133,7 @@ postfix         = primary { "." IDENT | "(" [ arguments ] ")" | "[" source { ","
 primary         = IDENT | literal | "." IDENT | "uninit" | "(" expr [ "else" expr ] ")" | "[" [ elements ] "]"
                 | "sum_of" "(" IDENT "in" source ":" expr ")" ;
 elements        = expr ( ";" expr | { "," expr } ) ;  source = quantity [ range_op quantity ] ;
-arguments       = argument { "," argument } ;  argument = [ IDENT ":" ] expr ;
+arguments       = argument { "," argument } ;  argument = [ IDENT ":" ] expr [ "else" expr ] ;
 literal         = INT | FLOAT | STRING | CHAR | "true" | "false" ;
 ```
 
@@ -6191,7 +6197,8 @@ five joining words of section 22.1 admitted wherever an `IDENT` stands. So it is
 - `{` never starts or continues an expression; records are built with a call, `Point(x: 1, y: 2)`.
 - After a name in an expression `[` is an index, and generic arguments take `::` first; a type has no index. An argument
   that is calculated stands in parentheses, `f::[(N - 1)]`.
-- A function type with clauses stands only behind `type N =`, and `else` inside an expression needs parentheses.
+- A function type with clauses stands only behind `type N =`, and `else` inside an expression stands in parentheses, its
+  own or those of a call.
 - `f::[N]`, `x.y` and `f(x)` are one tree node each, whatever kind of thing the names denote; declarations decide.
 
 The syntax tree has no node for parentheses. The printer writes the parentheses that the table requires and no others,
@@ -6552,7 +6559,7 @@ expansion rests, and its section names them.
 | `x = if c { a } else { b }`, `x = match e { p => a; }`, the same with `return`, `x += ` | `if c { x = a; } else { x = b; }`, `match e { p => { x = a; } }`; `let x = ` is `let x: T;` before it, with the type of the first arm if none is written |
 | `let x = f()?;` | `let x = f() else e { return else e; }`; with another error type `.case(e)` of the one case that fits, or `Failed()` |
 | `let x = f() else v;` | `let x: T;` then the call, whose success assigns the result and whose handler assigns `v` |
-| `(f() else v)` inside an expression | the same with a fresh name before the statement |
+| `(f() else v)` inside an expression, `g(f() else v)` | the same with a fresh name before the statement |
 | `for i in a ..< b { B }` | `let mut i = a; let end = b; while i < end decreases end - i { B; i += 1; }` with fresh names; `continue` goes to the increment |
 | `for i in a ..< b backwards { B }` | `for k in a ..< b { let i = a + (b - 1 - k); B }` with a fresh name `k`; `a ..= b` and the elements of an array the same way |
 | `for i in a ..= b { B }` | `let mut i = a; let end = b; if i <= end { loop decreases end - i { B; if i == end { break; } i += 1; } }`, so `b` may be the largest value of its type |
@@ -7070,9 +7077,9 @@ fn spread(xs: &mut []u32) {
     }
 }
 
-fn blink() on worker(domain: app, count: 1) { desk.lamp.on.write(1); }
+fn blink() on worker(count: 1) { desk.lamp.on.write(1); }
 
-fn shine() on worker(domain: app, count: 1) { // refused [race-possible]: two entries have the lamp
+fn shine() on worker(count: 1) { // refused [race-possible]: two entries have the lamp
     desk.lamp.on.write(2);
 }
 ```
