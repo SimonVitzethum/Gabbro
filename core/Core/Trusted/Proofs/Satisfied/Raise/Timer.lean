@@ -111,21 +111,27 @@ theorem timer_takes {code : Code} {decl : Decl} (D : Ticks code decl) (h : Hw) (
   have hs : s = { s with
       held := upd s.held 1 [⟨0, 0, true⟩, linePage], word := upd s.word 0 2, dom := upd s.dom 1 1 } := by
     rw [upd_at_same hh, upd_at_same hw, upd_at_same hd]
-  have hc : ctl = upd ctl 1 timerCtl := (upd_at_same ht).symm
+  -- The place of the timer's text is a name here, so that no checker counts up to it.
+  have timer := D.timer
+  have hc : ctl = upd ctl 1 { timerCtl with pc := 2 ^ 40 } := (upd_at_same ht).symm
+  obtain ⟨B, hE⟩ : ∃ B, B = (2 : Nat) ^ 40 := ⟨_, rfl⟩
+  have hB : 9 + B = 2 ^ 40 + 9 := by rw [hE, Nat.add_comm]
+  rw [← hE] at timer hc
+  clear hE
   rw [hs, hc]
   clear hh hw hd ht hs hc
   refine ⟨_, _, _,
-    .cons _ (.act (c := 1) (runs h0 h1) D.program.2 h2 h3 (D.timer 0 (by omega)) (.const 0 0)) <|
-    .cons _ (.act (c := 1) (runs h0 h1) D.program.2 h2 h3 (D.timer 1 (by omega)) (.const 1 1)) <|
-    .cons _ (.act (c := 1) (runs h0 h1) D.program.2 h2 h3 (D.timer 2 (by omega)) (.const 7 0)) <|
-    .cons _ (.act (c := 1) (runs h0 h1) D.program.2 h2 h3 (D.timer 3 (by omega)) (.pick 0 0)) <|
-    .cons _ (.act (c := 1) (runs h0 h1) D.program.2 h2 h3 (D.timer 4 (by omega)) (.pick 1 1)) <|
-    .cons _ (.act (c := 1) (runs h0 h1) D.program.2 h2 h3 (D.timer 5 (by omega)) (.const 2 0)) <|
-    .cons _ (.act (c := 1) (runs h0 h1) D.program.2 h2 h3 (D.timer 6 (by omega)) 
+    .cons _ (.act (c := 1) (runs h0 h1) D.program.2 h2 h3 (timer 0 (by omega)) (.const 0 0)) <|
+    .cons _ (.act (c := 1) (runs h0 h1) D.program.2 h2 h3 (timer 1 (by omega)) (.const 1 1)) <|
+    .cons _ (.act (c := 1) (runs h0 h1) D.program.2 h2 h3 (timer 2 (by omega)) (.const 7 0)) <|
+    .cons _ (.act (c := 1) (runs h0 h1) D.program.2 h2 h3 (timer 3 (by omega)) (.pick 0 0)) <|
+    .cons _ (.act (c := 1) (runs h0 h1) D.program.2 h2 h3 (timer 4 (by omega)) (.pick 1 1)) <|
+    .cons _ (.act (c := 1) (runs h0 h1) D.program.2 h2 h3 (timer 5 (by omega)) (.const 2 0)) <|
+    .cons _ (.act (c := 1) (runs h0 h1) D.program.2 h2 h3 (timer 6 (by omega))
       (.swap 6 0 0 0 .afterDevice 0 1)) <|
-    .cons _ (.act (c := 1) (runs h0 h1) D.program.2 h2 h3 (D.timer 7 (by omega)) 
-      (.branchTaken 6 (9 + 2 ^ 40) (nofun : (2 : Nat) ≠ 0))) (.refl _),
-    ?_, ⟨rfl, rfl, rfl, rfl, rfl⟩, ⟨⟨⟨h0, h1⟩, h2, h3⟩, rfl, rfl, ⟨rfl, rfl, rfl⟩, rfl⟩, rfl, rfl, rfl⟩
+    .cons _ (.act (c := 1) (runs h0 h1) D.program.2 h2 h3 (timer 7 (by omega)) 
+      (.branchTaken 6 (9 + B) (nofun : (2 : Nat) ≠ 0))) (.refl _),
+    ?_, ⟨rfl, rfl, rfl, rfl, rfl⟩, ⟨⟨⟨h0, h1⟩, h2, h3⟩, rfl, hB, ⟨rfl, rfl, rfl⟩, rfl⟩, rfl, rfl, rfl⟩
   iterate 8 refine emitted_step rfl ?_
   rfl
 
@@ -183,13 +189,18 @@ theorem timer_looks {code : Code} {decl : Decl} (D : Ticks code decl) (h : Hw) (
   have hck' : 1 ≤ l.reg 3 := by
     subst hl
     exact hck
+  have timer := D.timer
+  obtain ⟨B, hE⟩ : ∃ B, B = (2 : Nat) ^ 40 := ⟨_, rfl⟩
+  have hB : B + 13 + 1 + 1 = 2 ^ 40 + 15 := by rw [hE]
+  rw [← hE] at timer hc
+  clear hE
   rw [hs, hc]
   clear hck hd hp hr1 hr2 hr7 hk hs hc hl
   refine ⟨_, _,
-    .cons _ (.act (c := 1) (runs h0 h1) D.program.2 h2 h3 (D.timer 13 (by omega)) (.arith .lt 4 3 2)) <|
-    .cons _ (.act (c := 1) (runs h0 h1) D.program.2 h2 h3 (D.timer 14 (by omega)) 
-      (.branchNext 4 (6 + 2 ^ 40) ?past)) (.refl _),
-    ?_, ⟨⟨⟨h0, h1⟩, h2, h3⟩, rfl, rfl, ⟨rfl, rfl⟩, rfl⟩, rfl, rfl, rfl⟩
+    .cons _ (.act (c := 1) (runs h0 h1) D.program.2 h2 h3 (timer 13 (by omega)) (.arith .lt 4 3 2)) <|
+    .cons _ (.act (c := 1) (runs h0 h1) D.program.2 h2 h3 (timer 14 (by omega)) 
+      (.branchNext 4 (6 + B) ?past)) (.refl _),
+    ?_, ⟨⟨⟨h0, h1⟩, h2, h3⟩, rfl, hB, ⟨rfl, rfl⟩, rfl⟩, rfl, rfl, rfl⟩
   case past => exact deadline_past rfl hck'
   iterate 2 refine emitted_step rfl ?_
   rfl
@@ -214,11 +225,15 @@ theorem timer_raises {code : Code} {decl : Decl} (D : Ticks code decl) (h : Hw) 
     have hp' : (ctl 1).pc = 2 ^ 40 + 15 := hp
     rw [upd_at_same (f := (ctl 1).reg) hr1, upd_at_same (f := (ctl 1).reg) hr7,
       upd_at_same (f := (ctl 1).cap) hk, ← hp']
+  have timer := D.timer
+  obtain ⟨B, hE⟩ : ∃ B, B = (2 : Nat) ^ 40 := ⟨_, rfl⟩
+  rw [← hE] at timer hc
+  clear hE
   rw [hs, hc]
   clear hd hp hr1 hr7 hk hs hc hl
   refine ⟨_, _, _,
-    .cons _ (.act (c := 1) (runs h0 h1) D.program.2 h2 h3 (D.timer 15 (by omega)) (.const 2 0)) <|
-    .cons _ (.act (c := 1) (runs h0 h1) D.program.2 h2 h3 (D.timer 16 (by omega)) 
+    .cons _ (.act (c := 1) (runs h0 h1) D.program.2 h2 h3 (timer 15 (by omega)) (.const 2 0)) <|
+    .cons _ (.act (c := 1) (runs h0 h1) D.program.2 h2 h3 (timer 16 (by omega))
       (.store 1 7 1 .beforeDevice 0 1 none)) (.refl _),
     ?_, ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩, ⟨⟨h0, h1⟩, h2, h3⟩, rfl, rfl, rfl, rfl⟩
   iterate 2 refine emitted_step rfl ?_
