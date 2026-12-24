@@ -54,7 +54,7 @@ fn seal_line(mine: key[.exchange], public: [32]u8, answer: &Answer)
     both[32 ..< 64].copy_from(&answer.hello);
     let hello = crypto.hash(&both);
     let keys = Handshake.begin(mine, &answer.hello, &hello)?;
-    let (mut sender, receiver, proof) = keys.end(&hello, &answer.proof, &hello)?;
+    let (mut sender, receiver, my_proof: proof) = keys.end(&hello, &answer.proof, &hello)?;
     receiver.close();
     defer sender.close();
     let mut inner: [TEXT + 1]secret[u8] = [0; TEXT + 1];

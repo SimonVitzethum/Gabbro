@@ -50,7 +50,7 @@ pub record Then[A: Parser, B: Parser] { first: A; next: B; }
 implement[A: Parser, B: Parser] Parser[Pair[A.V, B.V]] for Then[A, B] {
     fn parse(self: &Self, input: &[]u8) -> (value: Pair[A.V, B.V], rest: &[]u8) from input else NoMatch {
         let (value, rest) = self.first.parse(input)?;
-        let (second, end) = self.next.parse(rest)?;
+        let (value: second, rest: end) = self.next.parse(rest)?;
         return value: Pair(first: value, second), rest: end;
     }
 }

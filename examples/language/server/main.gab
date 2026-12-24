@@ -55,8 +55,8 @@ fn talk(connection: &mut Connection, store: &Store) else Failed {
 
 /// Appends the answer to `request` to `reply`.
 fn answer(request: &[]u8, store: &Store, reply: &mut List[u8]) else OutOfMemory {
-    let (verb, rest) = text.field(request, separator: ' ');
-    let (name, value) = text.field(rest, separator: ' ');
+    let (first: verb, rest) = text.field(request, separator: ' ');
+    let (first: name, rest: value) = text.field(rest, separator: ' ');
     let key = Short.of::[32](name) else { return reply.append("name too long\n")?; }
     match verb {
         "get" => {
