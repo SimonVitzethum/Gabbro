@@ -22,7 +22,7 @@ pub fn Datagrams.open(self: &Self, here: Address, until: deadline) else Failed
     defer else writer.close();
     with r = self.receiving.lock_until(until) {
         if let .some(old) = r.replace(.some(reader)) { old.close(); }
-    } else { return else Failed(); }
+    } else fail Failed();
     let before: optional[Packets];
     with s = self.sending.lock() { before = s.replace(.some(writer)); }
     if let .some(old) = before { old.close(); }
@@ -38,9 +38,9 @@ implement[P: party] carrier.Carrier[P] for Datagrams {
 
     fn receive(self: &Self, message: &mut []u8, until: deadline) -> usize else Timeout {
         with r = self.receiving.lock_until(until) {
-            let .some(way) = r else { return else Timeout(); }
-            let got = way.receive(message, until) else { return else Timeout(); }
+            let .some(way) = r else fail Timeout();
+            let got = way.receive(message, until) else fail Timeout();
             return got.length;
-        } else { return else Timeout(); }
+        } else fail Timeout();
     }
 }

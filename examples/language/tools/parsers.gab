@@ -28,7 +28,7 @@ implement Parser[u32] for Number {
     fn parse(self: &Self, input: &[]u8) -> (value: u32, rest: &[]u8) from input else NoMatch {
         let mut n: usize = 0;
         while n < input.len && input[n] >= '0' && input[n] <= '9' decreases input.len - n { n += 1; }
-        let value = text.read_integer::[u32](&input[0 ..< n]) else { return else NoMatch(); }
+        let value = text.read_integer::[u32](&input[0 ..< n]) else fail NoMatch();
         return value: value, rest: &input[n ..];
     }
 }
@@ -38,7 +38,7 @@ pub record Byte { pub is: u8; }
 
 implement Parser[u8] for Byte {
     fn parse(self: &Self, input: &[]u8) -> (value: u8, rest: &[]u8) from input else NoMatch {
-        if input.len == 0 || input[0] != self.is { return else NoMatch(); }
+        if input.len == 0 || input[0] != self.is { fail NoMatch(); }
         return value: input[0], rest: &input[1 ..];
     }
 }
@@ -59,7 +59,7 @@ pub record Either[A: Parser, B: Parser[A.V]] { first: A; other: B; }
 
 implement[A: Parser, B: Parser[A.V]] Parser[A.V] for Either[A, B] {
     fn parse(self: &Self, input: &[]u8) -> (value: A.V, rest: &[]u8) from input else NoMatch {
-        let (value, rest) = self.first.parse(input) else { return self.other.parse(input)?; }
+        let (value, rest) = self.first.parse(input) else return self.other.parse(input)?;
         return value: value, rest: rest;
     }
 }
@@ -78,6 +78,6 @@ pub fn size(input: &[]u8, scale: u32) -> u32 else NoMatch {
     let by = Byte(is: 'x').or(Byte(is: '*'));
     let both = Number().then(by).then(Number()).turned(|p| p.first.first *| p.second *| scale);
     let (value, rest) = both.or(Number()).parse(input)?;
-    if rest.len > 0 { return else NoMatch(); }
+    if rest.len > 0 { fail NoMatch(); }
     return value;
 }

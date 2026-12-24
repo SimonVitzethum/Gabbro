@@ -44,7 +44,7 @@ fn part[F: Less[T], T: type](xs: &mut []T, start: usize, end: usize, less: F, de
         }
         return;
     }
-    if deep == 0 { return else Uneven(); }
+    if deep == 0 { fail Uneven(); }
     // The middle one of three values goes to the start.
     let middle = start + (end - start) / 2;
     if less(&xs[middle], &xs[start]) { xs.swap(middle, start); }
@@ -159,7 +159,7 @@ fn part_numbers[T: integer](xs: &mut []T, start: usize, end: usize, least: T, mo
         }
         return;
     }
-    if deep == 0 { return else Uneven(); }
+    if deep == 0 { fail Uneven(); }
     let middle = start + (end - start) / 2;
     if xs[middle] < xs[start] { xs.swap(middle, start); }
     if xs[end - 1] < xs[start] { xs.swap(end - 1, start); }

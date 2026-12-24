@@ -111,23 +111,23 @@ pub record Rings {
 pub union Result { bytes(usize in 0 ..= BLOCK); refused(host.Refused); }
 
 pub fn Rings.open() -> Rings else host.Refused uses allocate, ask host.system {
-    let mut page = pages.allocate(1) else { return else host.Refused(cause: calls.NO_ROOM); }
+    let mut page = pages.allocate(1) else fail host.Refused(cause: calls.NO_ROOM);
     defer else page.free();
     let number = new_rings(OPERATIONS as u32, &mut page)?;
-    let none = memory.allocate_empty::[files.Handle](FILES) else { return else host.Refused(cause: calls.NO_ROOM); }
+    let none = memory.allocate_empty::[files.Handle](FILES) else fail host.Refused(cause: calls.NO_ROOM);
     defer else none.free();
     defer else calls.close_quietly(number);
     let setup = page.as_layout::[Setup]();
-    if setup.offsets != OFFSETS || setup.answer_offsets != ANSWER_OFFSETS { return else host.Refused(cause: 0); }
+    if setup.offsets != OFFSETS || setup.answer_offsets != ANSWER_OFFSETS { fail host.Refused(cause: 0); }
     let mut heads = ring_heads(size_of::[Heads](), number)?;
     defer else heads.free();
     let entries = ring_entries(size_of::[[OPERATIONS]Entry](), number)?;
     defer else entries.free();
     let room = loans.room::[host.system](OPERATIONS * BLOCK / pages.size()) else {
-        return else host.Refused(cause: calls.NO_ROOM);
+        fail host.Refused(cause: calls.NO_ROOM);
     }
     defer else room.free();
-    if room.len < OPERATIONS * BLOCK { return else host.Refused(cause: calls.NO_ROOM); }
+    if room.len < OPERATIONS * BLOCK { fail host.Refused(cause: calls.NO_ROOM); }
     blocks(number, &[Block(data: room.part(0, OPERATIONS * BLOCK))], 1)?;
     for i in 0 ..< OPERATIONS { heads.order[i] = i as u32; }
     return Rings(number, heads, entries, room, page,
@@ -147,21 +147,21 @@ pub fn Rings.add(self: &mut Rings, file: files.Handle) -> File else Rejected[fil
         self.given[i] +%= 1;
         return File(place: i, turn: self.given[i]);
     }
-    return else Rejected(value: file);
+    fail Rejected(value: file);
 }
 
 /// Gives the file back after the system has taken all operations so far; refused, to be tried again, while it has not.
 pub fn Rings.remove(self: &mut Rings, file: File) -> files.Handle else host.Refused uses wait event, ask host.system {
     self.submit(0)?;
-    if self.heads.taken.load(.acquire) != self.asked { return else host.Refused(cause: calls.AGAIN); }
-    if self.given[file.place] != file.turn { return else host.Refused(cause: 0); }
-    let .some(handle) = self.files[file.place].take() else { return else host.Refused(cause: 0); }
+    if self.heads.taken.load(.acquire) != self.asked { fail host.Refused(cause: calls.AGAIN); }
+    if self.given[file.place] != file.turn { fail host.Refused(cause: 0); }
+    let .some(handle) = self.files[file.place].take() else fail host.Refused(cause: 0);
     return handle;
 }
 
 fn Rings.number_of(self: &Rings, file: File) -> u32 else Missing {
-    if self.given[file.place] != file.turn { return else Missing(); }
-    let .some(handle) = &self.files[file.place] else { return else Missing(); }
+    if self.given[file.place] != file.turn { fail Missing(); }
+    let .some(handle) = &self.files[file.place] else fail Missing();
     return handle.number;
 }
 
@@ -192,7 +192,7 @@ pub fn Rings.stop(self: &mut Rings, file: File) -> usize else NotAsked ensures r
 
 fn Rings.free_place(self: &Rings) -> usize else Busy ensures result < OPERATIONS {
     for i in 0 ..< OPERATIONS { if self.states[i] == .free { return i; } }
-    return else Busy();
+    fail Busy();
 }
 
 fn Rings.put(self: &mut Rings, code: Code, file: u32, at: u64, place: usize, count: usize) -> usize
@@ -227,7 +227,7 @@ pub fn Rings.wait(self: &mut Rings, until: deadline) else Timeout uses wait even
 /// The next operation that has ended. An answer that fits no operation under way is dropped.
 pub fn Rings.next(self: &mut Rings) -> Done else Empty {
     loop bounded ANSWERS {
-        if self.heads.answered.load(.acquire) == self.seen { return else Empty(); }
+        if self.heads.answered.load(.acquire) == self.seen { fail Empty(); }
         let mut answer = Answer(number: 0, result: 0, flags: 0);
         shared.copy_in(&self.heads.answers[self.seen as usize % ANSWERS], &mut answer);
         self.seen +%= 1;
@@ -239,12 +239,12 @@ pub fn Rings.next(self: &mut Rings) -> Done else Empty {
         let count = answer.result as usize;
         if count <= BLOCK { return Done(place, result: .bytes(count)); }
         return Done(place, result: .refused(host.Refused(cause: 0 -% answer.result)));
-    } else { return else Empty(); }
+    } else fail Empty();
 }
 
 /// Copies what was read to `target`, as much as fits, and tells how much.
 pub fn Rings.take(self: &Rings, done: &Done, target: &mut []u8) -> usize ensures result <= target.len {
-    let .bytes(count) = done.result else { return 0; }
+    let .bytes(count) = done.result else return 0;
     let n = if count < target.len { count } else { target.len }
     shared.copy_in(&self.room.bytes()[done.place * BLOCK ..< done.place * BLOCK + n],
         &mut target[0 ..< n]);

@@ -57,7 +57,7 @@ pub fn Receiver.accept(self: &mut Receiver, packet: &[]u8, inner: &out []secret[
 {
     let end = packet.len - TAG;
     let nonce = crypto.nonce::[crypto.Aes128Gcm](&self.start, self.number);
-    let next = self.number +? 1 else { return else crypto.Forged(); }
+    let next = self.number +? 1 else fail crypto.Forged();
     self.opener.open(&nonce, &packet[0 ..< HEADER], &packet[HEADER ..< end],
         packet[end ..].array(), inner)?;
     self.number = next;

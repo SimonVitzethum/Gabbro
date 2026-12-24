@@ -20,21 +20,21 @@ pub fn map_page(memory: &space, address: u64, frame: own[pages], allowed: right)
         while here.level > 0 {
             let i = here.index(address);
             if here.state(i) == .empty {
-                let table = translation.create(here.level - 1) else { return else .no_memory(frame); }
+                let table = translation.create(here.level - 1) else fail .no_memory(frame);
                 here.set_branch(i, table);
             }
-            here = here.child(i) else { return else .large_page_here(frame); }
+            here = here.child(i) else fail .large_page_here(frame);
         }
         let last = here.index(address);
-        if here.state(last) != .empty { return else .in_use(frame); }
+        if here.state(last) != .empty { fail .in_use(frame); }
         here.set_leaf(last, frame, allowed);
     }
 }
 
 /// The page at `address`, or `none` if there is none or a device may still reach it.
 pub fn unmap_page(memory: &space, address: u64) -> optional[own[pages]] uses wait, wait processors {
-    let old = take_entry(memory, address) else { return .none; }
-    let gone = old.invalidate() else { return .none; }
+    let old = take_entry(memory, address) else return .none;
+    let gone = old.invalidate() else return .none;
     match gone {
         .frame(value) => return .some(value);
         .common(value) => {

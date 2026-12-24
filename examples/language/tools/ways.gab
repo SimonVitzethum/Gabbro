@@ -3,7 +3,7 @@
 
 use std.files, std.ranking.Ranking;
 
-declare app: domain(memory: 1 << 17);
+declare app: domain(memory: 1 << 20);
 
 record Road { from: usize; to: usize; length: u32; }
 
@@ -24,7 +24,7 @@ fn ways(roads: &[]Road, start: usize) -> [PLACES]u64 else Failed requires start 
     next.push(Reached(place: start, way: 0))?;
     // Each road is entered once, when its place is left.
     loop bounded roads.len + 1 {
-        let here = next.pop() else { break; }
+        let here = next.pop() else break;
         if here.place >= PLACES || here.way > way[here.place] { continue; }
         for road in roads {
             if road.from != here.place || road.to >= PLACES { continue; }
@@ -34,12 +34,12 @@ fn ways(roads: &[]Road, start: usize) -> [PLACES]u64 else Failed requires start 
                 next.push(Reached(place: road.to, way: there))?;
             }
         }
-    } else { return else Failed(); }
+    } else fail Failed();
     return way;
 }
 
 fn main() -> u8 on start {
-    let way = ways(&ROADS, 0) else { return 1; }
+    let way = ways(&ROADS, 0) else return 1;
     for i in 0 ..< PLACES { files.print("{i}: {way[i]}\n"); }
     return 0;
 }

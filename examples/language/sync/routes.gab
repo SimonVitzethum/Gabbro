@@ -13,11 +13,11 @@ static routes_writer: locked[writer[routes_writer]] = locked.new(writer.new());
 
 pub fn port_of(target: u32) -> u32 else Missing uses read routes {
     with r = readers.enter() {
-        let mut here = routes.get(r) else { return else .no_route; }
+        let mut here = routes.get(r) else fail .no_route;
         loop bounded 1000 {
             if here.target == target { return here.port; }
-            here = here.next.get(r) else { return else .no_route; }
-        } else { return else .too_many; }
+            here = here.next.get(r) else fail .no_route;
+        } else fail .too_many;
     }
 }
 
@@ -35,13 +35,13 @@ pub fn drop_target(target: u32) uses write routes, lock routes_writer, wait {
     with w = routes_writer.lock() {
         let mut place = routes.cursor(w);
         loop bounded 1000 {
-            let route = place.get() else { return; }
+            let route = place.get() else return;
             if route.target == target {
-                let old = place.remove(|r| &r.next) else { return; }
+                let old = place.remove(|r| &r.next) else return;
                 old.reclaim_later();
             } else {
-                place.advance(|r| &r.next) else { return; }
+                place.advance(|r| &r.next) else return;
             }
-        } else { return; }
+        } else return;
     }
 }

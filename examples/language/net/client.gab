@@ -13,7 +13,7 @@
 use net.handshake, net.handshake.Handshake, std.files, std.sockets, std.sockets.Address, std.sockets.Connection;
 
 declare rules: policy(open_channel: .instruction_time);
-declare vault: domain(level: .secret, memory: 1 << 22);
+declare vault: domain(level: .secret, memory: 32 << 20);
 
 const TEXT: usize = 32;
 const PACKET: usize = TEXT + 22;
@@ -30,7 +30,7 @@ fn greet() else Failed {
     let mut connection = Connection.open(Address(host: sockets.HERE, port: 7002), until: until)?;
     defer connection.close();
     let (mine, public) = handshake.start();
-    let answer = meet(&mut connection, &public, until) else { mine.free(); return else Failed(); }
+    let answer = meet(&mut connection, &public, until) else { mine.free(); fail Failed(); }
     let (proof, packet) = seal_line(mine, public, &answer)?;
     connection.write(&proof, until: until)?;
     connection.write(&packet, until: until)?;

@@ -42,7 +42,7 @@ pub fn Slabs.empty() -> Self {
 pub static blocks: Slabs = Slabs.empty();
 
 fn fits(list: &optional[own[FreeBlock, .block]], size: usize) -> bool {
-    let .some(b) = list else { return true; }
+    let .some(b) = list else return true;
     return b.size == size && b.room >= size && b.unit == size;
 }
 

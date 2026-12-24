@@ -1,7 +1,7 @@
 // Reads a JSON text into a tree that lies in an arena, and prints how many values it has and the sum of its numbers.
 use std.files, gabbro.memory.arena, gabbro.memory.item, std.text;
 
-declare app: domain(memory: 1 << 26);
+declare app: domain(memory: 512 << 20);
 
 const DEEPEST: usize = 64;
 
@@ -30,7 +30,7 @@ fn Reader.value(self: &mut Reader, tree: &mut arena[Node] from self.rest, depth:
     requires depth <= DEEPEST
     decreases depth
 {
-    if depth == 0 { return else Failed(); }
+    if depth == 0 { fail Failed(); }
     if self.take('[') { return .list(self.chain(tree, depth - 1, ']')?); }
     if self.take('{') { return .pairs(self.chain(tree, depth - 1, '}')?); }
     if self.take('"') { return .text(self.string()?); }
@@ -56,17 +56,17 @@ fn Reader.chain(self: &mut Reader, tree: &mut arena[Node] from self.rest, depth:
         let value = self.value(tree, depth)?;
         last = .some(tree.add(Node(value, before: last))?);
         if !key && self.take(end) { return last; }
-        if !self.take(select(key, ':', ',')) { return else Failed(); }
+        if !self.take(select(key, ':', ',')) { fail Failed(); }
         key = end == '}' && !key;
     }
-    return else Failed();
+    fail Failed();
 }
 
 fn Reader.string(self: &mut Reader) -> &[]u8 from self.rest else Failed {
     let all = self.rest;
     let mut i: usize = 0;
     while i < all.len && all[i] != '"' { i += if all[i] == '\\' && all.len - i > 1 { 2 } else { 1 } }
-    if i >= all.len { return else Failed(); }
+    if i >= all.len { fail Failed(); }
     self.rest = &all[i + 1 ..];
     return &all[0 ..< i];
 }

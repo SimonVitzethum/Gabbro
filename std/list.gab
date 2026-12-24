@@ -21,7 +21,7 @@ pub fn List.create(room: usize) -> Self else OutOfMemory
 pub fn List.collect[T: copied, S: Sequence[T]](mut source: S) -> Self else OutOfMemory uses allocate {
     let mut all: List[T, H] = List.create(source.left().min(64))?;
     defer else all.free();
-    for x in source { all.push(x) else { return else OutOfMemory(); } }
+    for x in source { all.push(x) else fail OutOfMemory(); }
     return all;
 }
 
@@ -47,7 +47,7 @@ pub fn List.push(self: &mut Self, value: T) else Rejected[T]
     uses allocate
     costs 4000 + 16 * self.len * size_of::[T]()
 {
-    self.reserve(1) else { return else Rejected(value); }
+    self.reserve(1) else fail Rejected(value);
     self.values.write(self.used, value);
     self.used += 1;
 }
@@ -68,7 +68,7 @@ pub fn List.pop(self: &mut Self) -> T else Empty
     ensures else self.len == 0
     costs 400
 {
-    if self.used == 0 { return else Empty(); }
+    if self.used == 0 { fail Empty(); }
     self.used -= 1;
     return self.values.take_last();
 }
@@ -100,7 +100,7 @@ pub fn List.reserve(self: &mut Self, more: usize) else OutOfMemory
 {
     let room = self.values.len;
     if more <= room - self.used { return; }
-    if room > 1 << 40 || more > 1 << 40 { return else OutOfMemory(); }
+    if room > 1 << 40 || more > 1 << 40 { fail OutOfMemory(); }
     let mut larger = memory.allocate_unwritten::[T](room * 2 + more)?;
     larger.move_from(&mut self.values);
     self.values.replace(larger).free();
