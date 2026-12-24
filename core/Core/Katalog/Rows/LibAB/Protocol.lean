@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.Memory.Found
 public import Core.Katalog.Rows.LibAB.Link
 public import Core.Katalog.Rows.LibAB.Profile
 public import Core.Trusted.Code
@@ -33,8 +34,8 @@ theorem exec_pc {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr} 
     (h : Exec hw s c l d tl i r l') :
     (l'.pc = l.pc + 1 ∧ Instr.fallsThrough i = true) ∨ Instr.target i = some l'.pc ∨ l'.pc = l.pc ∨
       ∃ lb, r = some (.endCtx c lb) := by
-  cases h <;> first | exact Or.inl ⟨rfl, rfl⟩ | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr (Or.inl rfl)) |
-    exact Or.inr (Or.inr (Or.inr ⟨_, rfl⟩))
+  cases h <;> first | exact Or.inl ⟨rfl, rfl⟩ | exact Or.inl ⟨congrArg (· + 1) Ctl.found_pc, rfl⟩ |
+    exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr (Or.inl rfl)) | exact Or.inr (Or.inr (Or.inr ⟨_, rfl⟩))
 
 /-- Control enters the addresses `lo … hi` of `is` from outside only from the addresses `bs`: no instruction
     outside the block other than those at `bs` jumps or branches into it, and the one before `lo` falls
