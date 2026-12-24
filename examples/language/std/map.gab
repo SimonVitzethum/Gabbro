@@ -16,6 +16,18 @@ implement Key for &[]u8 {
     fn equals(self: &Self, other: &Self) -> bool { return self.same(*other); }
 }
 
+/// The two functions of a `Key` for a type whose fields are keys.
+pub fn hash_fields[T: fields[Key]](x: &T, seed: u64) -> u64 {
+    let mut hash = seed;
+    for f in fields(x) { hash = f.value.hash(hash); }
+    return hash;
+}
+
+pub fn fields_equal[T: fields[Key]](a: &T, b: &T) -> bool {
+    for f in fields(a) { if !f.value.equals(f.of(b)) { return false; } }
+    return true;
+}
+
 pub record Item[K: Key + copied, V: type] {
     pub key: K;
     pub value: V;
