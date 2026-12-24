@@ -316,7 +316,7 @@ exactly once (6.4).
 | memory | 10.1 to 10.4, 16.11 | `own[T: type, H: heap]`, `slot[P: static_place]` | `unwritten[T: type]`, `block`, `memory.arena[T: plain]`, `pool[T: type, N: usize]`, `common[T: type]`, `pages` | `handle[P: static_place]`, `memory.item[T: type]`, `pages.node` | - |
 | loans | 10.5 | `lent[T: type, Y: holder, R: right]`, `loans.batch_of[N: usize, T: type, Y: holder, R: right]`, `drain[T: type]` | `shared.exposed[T: type]` | `device_address[Y: holder, R: right, N: usize]`, `device_part[Y: holder, R: right]` | - |
 | memory that survives | 10.6 | - | `durable[L: wire]`, `durable_contents[L: wire]` | - | - |
-| locks and shared data | 11.2 to 11.5, 11.8, 16.4 | `retired[T: type]` | `locked[T: type, K: lock_use]`, `rw_locked[T: type]`, `spin_locked[T: type, L: lock_level]`, `atomic[T: atomic_word]`, `published[T: type, W: static_place]`, `writer[W: static_place]`, `readers.section`, `per_context[T: type]`, `per_cpu[T: type]` | - | `locks.both_guards[T: type]` |
+| locks and shared data | 11.2 to 11.5, 11.8, 16.4 | `retired[T: type]` | `locked[T: type, K: lock_use]`, `rw_locked[T: type]`, `spin_locked[T: type, L: lock_level]`, `atomic[T: atomic_word]`, `published[T: type, W: static_place]`, `writer[W: static_place]`, `readers.section`, `per_context[T: type]`, `per_cpu[T: type]` | - | - |
 | contexts, messages | 9.4, 11.1, 11.6, 11.7, 11.9 | `started[F: function]` | `parallel.job_scope`, `queue.fifo[T: type, N: usize]`, `queue.chain[T: type]`, `queue.linked[T: type]`, `deque.stealing[T: type, N: usize]`, `deque.near_end[T: type, N: usize]` | - | - |
 | the outside | 12 | `pending[Q: question_name]`, `link[S: session_name, X: state_name]` | `host.handoff` | - | - |
 | secrets | 13 | `signed_pending[Q: wire, R: wire]`, `key[P: key_purpose]`, `crypto.sealer[A: Sealing]`, `crypto.opener[A: Sealing]`, `crypto.sector_key`, `crypto.session_secret[S: side]`, `crypto.exchange` | - | `secret[T: plain, L: level_name]`, `attest.proof`, `protected[T: plain, H: protection]` | - |
@@ -615,7 +615,7 @@ an opaque one states its own, as those of section 3.4 do.
 | plain | yes, by use | by itself | numbers, `bool`, function values, handles, deadlines, instants, addresses of loans |
 | unique | no | with its place, once nothing linear is in it | `atomic`, `locked`, `pool`, `cpu.quiet` |
 | linear | no | when an operation consumes it, exactly once on every path [`value-leaked`], [`used-after-move`] | `own`, `lent`, `started`, `pending`, `key` |
-| borrow | a `&` yes, a `&mut` no | after its last use, at the latest with its block; it is stored nowhere (section 7.3) | `&T`, `&mut T`, parts of a slice |
+| borrow | a `&` yes, a `&mut` no | after its last use, at the latest with its block; it is stored nowhere (section 7.3) | `&T`, `&mut T`, parts of a slice, a record with one of them |
 
 **Rights of a program.** A record that gives a right although its parts are plain says so: `@opaque(.linear)`, or
 `@opaque(.unique)` for one that has no copy and need not be given back. Only its module makes one [`access-private`],
@@ -966,25 +966,67 @@ An owner that grows is a field of a record or is moved in and out, since what a 
 A `&mut` result comes from a `&mut` argument. From a `&` argument it comes in three ways, each visible in the signature:
 `@guard`, the result exists only behind `with` and the operation admits one at a time; `@fresh`, each call returns
 memory without another name; or a `&mut` argument that is the right itself, such as `cpu.quiet` [`source-missing`]. The
-rule of one writer ends at these types, and nowhere else: `atomic`; the registers of a device; loans for `.shared`,
-whose plain fields are only written and copied; memory of `durable` regions that survives a crash, for the run after it;
-`group_memory` (section 19.1); and the types of the library that are built on atomics and used through a `&`, such as
-`published`, `queue.fifo`, `queue.chain` and `cpu.tally`. Their operations read memory again each time and keep nothing.
-Everything that is only guarded (`locked`, `rw_locked`, `per_cpu`, `per_context`) follows the rule while its guard
-lives, and so do pages mapped twice.
+rule of one writer ends at the following types, and nowhere else: `atomic`; the registers of a device; loans for
+`.shared`, whose plain fields are only written and copied; memory of `durable` regions that survives a crash, for the
+run after it; `group_memory` (section 19.1); and the types of the library that are built on atomics and used through a
+`&`, such as `published`, `queue.fifo`, `queue.chain` and `cpu.tally`. Their operations read memory again each time and
+keep nothing. Everything that is only guarded (`locked`, `rw_locked`, `per_cpu`, `per_context`) follows the rule while
+its guard lives, and so do pages mapped twice.
+
+**Whoever has a `&mut` may write any value of its type.** So a place with a range is lent as a plain `u32` only where
+what comes back is decided to lie in the range [`overflow-possible`], elements with a range only under the same type
+[`type-mismatch`], and a part that an `invariant` reads leaves a function as its result only if every value keeps the
+invariant [`invariant-broken`]. After a call whose result is or holds a `&mut`, nothing is known any more of the parts
+of its sources that have the type it reaches, not even from its `ensures`; the rest of them stays known, and so does
+their size.
 
 **The other rules of borrows:**
 
 | | Rule | Refused |
 |---|---|---|
-| Where | a borrow is a parameter, a local or a result, never a part of a record, union, static or heap object: what is stored is an owner, a handle (10.3), an item (10.7) or an index | `borrow-stored` |
+| Where | a borrow is a parameter, a local, a result, or a part of a record, union or array, which is then a borrow too, below. It stands in no static, heap object or memory that others share, and no type parameter stands for it: what is stored is an owner, a handle (10.3), an item (10.7) or an index | `borrow-stored` |
 | Begin | the borrows of a call begin together, when all its arguments have been computed from left to right; so `f(r, r.len())` is allowed | |
 | End | after its last use, at the latest with its block; a borrow that came as a result keeps its sources lent until then | |
 | Reach | it does not outlive its place, and is given to nothing that runs later, below | `borrow-escapes` |
 | Lending on | a name `r` of type `&mut T` is lent on where a `&mut T` or `&T` is expected, as a receiver, and by `let a = r;`; `r` rests until the new borrow has ended and serves again then. It is written `r`, never `&mut *r`; a part is `&mut r.f` | `borrow-conflict` |
 | Moving forward | a `let mut` borrow is set to a borrow of a part of what it reached, `here = here.child(i) else ...`; the old one ends there | `borrow-conflict` |
-| Results | a result that borrows names its sources, `-> &V from self` or `from a, b`, or the module for what lives as long as the program | `source-missing` |
+| Results | a result that borrows names its sources, `-> &V from self` or `from a, b`, or the module for what lives as long as the program; `from self.text` names what the `&` in the field `text` reaches, and leaves `self` free | `source-missing` |
 | Size | behind a `&mut` parameter the length, the number of pages and the extents are at every return those of the call | `length-mismatch` |
+
+**A value that holds borrows is a borrow.** A record, union or array may have borrows as parts:
+
+```gabbro
+use std.text;
+
+/// Goes through the words of a text.
+pub record Words { rest: &[]u8; }
+
+pub fn Words.of(text: &[]u8) -> Words from text { return Words(rest: text); }
+
+implement Walk[[]u8] for Words {
+    fn left(self: &Words) -> usize { return self.rest.len; }
+    fn next(self: &mut Words) -> &[]u8 from self.rest else Empty {
+        if self.rest.len == 0 { return else Empty(); }
+        let (first, rest) = text.field(self.rest, separator: ' ');
+        self.rest = rest;
+        return first;
+    }
+}
+
+fn longest(line: &[]u8) -> &[]u8 from line {
+    let mut best: &[]u8 = "";
+    let mut words = Words.of(line);
+    for word in words { if word.len > best.len { best = word; } }
+    return best;
+}
+```
+
+All rules above hold for the whole as for its parts. It lives as long as the one that ends first, has a copy if all its
+parts have one, so not with a `&mut`, and a function that returns it names its sources; where they are several, each of
+its borrows counts as one of all. A linear part makes it linear as well. In a parameter `c: &Cursor` a `&mut` part
+serves for reading only. Nothing leads into a caller's value unseen: through a `&mut` borrow of such a value a part is
+set to a borrow of a part of what it reached, as under *moving forward*, or to a text of the program, and never to one
+of the value itself, which may move [`borrow-stored`].
 
 **What runs later takes values.** Code may run when the frame of whoever named it is gone: a context that `start`,
 `spawn` or `prepare` makes, a kernel that is dispatched, an entry, and each function that a signature takes as `F:
@@ -1260,7 +1302,7 @@ can fail in different ways, the name is refused [`type-mismatch`], and one `with
 | `for i in a ..< b { }` | once per integer; `a ..= b` includes `b` |
 | `for x in &a { }`, `for x in &mut a { }` | once per element of the array or slice, `x` a borrow of it; a variable that is a borrow already is named alone, `for x in xs` |
 | `for x in xs { }`, `xs` an array or the owner of one | once per element, and `x` is the element itself; an owner frees its memory at the end |
-| `for x in it { }` | until `it.next()` returns `none`, for a type that implements `Sequence`, whose `left()` falls. The library has two of its own: `passes[T]` gives a borrow of each `T`, as `simd.chunks(xs)` and `text.fields(line, separator: ' ')` do, `drain[T]` is linear and gives each `T` itself |
+| `for x in it { }` | until `it.next()` returns `none`, for a type that implements `Sequence[T]`, or fails, for one that implements `Walk[T]` and gives a borrow of each `T` (7.3); its `left()` falls. The library has two of its own: `passes[T]` gives a borrow of each `T`, as `simd.chunks(xs)` and `text.fields(line, separator: ' ')` do, `drain[T]` is linear and gives each `T` itself |
 | `while c { }` | while `c` holds |
 | `loop { }` | until `break` or `return` |
 
@@ -1973,7 +2015,8 @@ after it.
 its field and is named by it, for every object: `pages: locked[Pages] after Node.size;`, and the lock of a static may
 stand `after Node.pages`. Taking a lock while holding one that is not before it is refused [`lock-order`], also by a
 call, and so is a cycle of `after`. Two locks of one name are in one array, taken in ascending index order, decided, or
-in two objects, taken by `locks.both(&x.size, &y.size)`, which fails if they are one.
+in two objects, taken by `locks.both(&x.size, &y.size)`, which fails if they are one. A borrow has no name of its own
+here: behind `let l = &x.size;` the lock is `Node.size`, and one that may be one of several counts as each of them.
 
 **Joins** belong to the same order. `join F` counts as taking every lock that `F` uses and joining all that `F` joins,
 also when the `started[F]` comes out of a queue or a record, since the type names `F`. So no join stands under a lock
@@ -2037,9 +2080,9 @@ pub fn locked.into_contents(self: Self) -> T;  // Ends the lock
     ensures P(result) uses wait event costs 240 + costs_of::[P]();
 // std/locks.gab
 pub record SameLock;
-@guard pub fn both[T: type](a: &locked[T], b: &locked[T]) -> &mut both_guards[T] from a, b else SameLock
+pub record Both[T: type] { pub first: &mut T; pub second: &mut T; }
+@guard pub fn both[T: type](a: &locked[T], b: &locked[T]) -> Both[T] from a, b else SameLock
     uses wait, lock a, lock b;
-@field pub fn both_guards.first(self: &mut Self) -> &mut T from self;  // also: second
 ```
 
 ### 11.3 Atomics
@@ -3103,6 +3146,10 @@ pub interface Sequence[T: type] {
     /// At most so many values come. It falls with each, so a loop ends.
     fn left(self: &Self) -> usize;
     fn next(self: &mut Self) -> optional[T] ensures result.is_some() ==> self.left() < old(self.left());
+}
+pub interface Walk[T: type] {
+    fn left(self: &Self) -> usize;
+    fn next(self: &mut Self) -> &T from self else Empty ensures self.left() < old(self.left());
 }
 @constant_time pub fn select[T: plain](condition: bool, yes: T, no: T) -> T;
 pub fn same_bits[T: readable](a: T, b: T) -> bool costs 16 * size_of::[T]();
@@ -5924,10 +5971,10 @@ lists it and names the condition that failed [`clause-needed`]; one that the fir
 
 **Steps.** The bound of a body is computed bottom-up: statements add, `if` and `match` count the most expensive branch,
 a call the bound of its callee for these arguments, a loop its passes times the bound of one pass. The passes are the
-length of the range, array or slice of a `for`, `it.left()` for a `Sequence`, `n` for `bounded n`, and otherwise the
-value of the measure before the loop plus one; or, where the checker decides `2 * m1 <= m0` for the measure `m0` at the
-start and `m1` at the end of each pass, or `v1 >= 2 * v0 + 1` for a variable of the condition that its other side
-bounds, the bits of the type plus one, as in `find` of section 7.1 and in
+length of the range, array or slice of a `for`, `it.left()` for a `Sequence` or `Walk`, `n` for `bounded n`, and
+otherwise the value of the measure before the loop plus one; or, where the checker decides `2 * m1 <= m0` for the
+measure `m0` at the start and `m1` at the end of each pass, or `v1 >= 2 * v0 + 1` for a variable of the condition that
+its other side bounds, the bits of the type plus one, as in `find` of section 7.1 and in
 [std/sort.gab](../examples/language/std/sort.gab).
 
 An endless loop or a callee without a bound has none. That is refused only where one is owed: a written `costs`
@@ -6457,7 +6504,7 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `source-missing` | a signature whose result borrows without a source, or is `&mut` from a `&` argument that gives no exclusive right | `from a` at the result, or a `&mut` parameter |
 | `not-a-place` | `=` or a mutable borrow of an expression that is no place, often after a missing `;` | a name on the left side; look at the end of the line before |
 | `borrow-escapes` | a borrow that may outlive its place | return the owner or a copy, or start inside a `scope` |
-| `borrow-stored` | a borrow, or a function of a loaded module, in a record, union, static or heap object | an owner, a handle, an item or an index |
+| `borrow-stored` | a borrow, a value that holds one, or a function of a loaded module, in a static, a heap object or shared memory, or for a type parameter; one put into a caller's value | an owner, a handle, an item or an index; return the borrow and name its source |
 | `used-after-move` | a use of a value that was moved or consumed | `&x` at the earlier call, or give the value back |
 | `value-leaked` | a linear value that a path does not consume | consume it on that way: `free`, `take_back`, `wait`, or return it |
 | `made-twice` | a writer or a durable region that a second place of the program makes | make it once, in the first value of its static |
@@ -6589,7 +6636,7 @@ names of `std.core` [`name-shadowed`]:
 <!-- core names -->
 ```text
 Apart Busy Empty Failed Fault Malformed NotStarted OutOfMemory Outside Overflow Quarantined Rejected Sequence Spent
-Stale Timeout Unsupported accelerator align_of appender atomic atomic_word be bf16 bits_as block bool bytes_of
+Stale Timeout Unsupported Walk accelerator align_of appender atomic atomic_word be bf16 bits_as block bool bytes_of
 channel cleared common convert copying costs_of costs_of_with deadline decode decode_mut device device_address
 device_part domain drain driver durable durable_contents duration either ended erase executable executable_format
 execution f16 f32 f64 f8 f8_wide fault_kind floating flushed fma grid grid_id group group_id group_memory handle
