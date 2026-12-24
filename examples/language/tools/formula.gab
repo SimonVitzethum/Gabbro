@@ -42,10 +42,7 @@ fn show(source: &[]u8) -> unit else Failed {
 fn read(source: &[]u8, tree: &mut arena[Formula]) -> item[Formula] else Failed {
     let mut waiting = List.create::[item[Formula]](LARGEST)?;
     defer { waiting.free(); }
-    let mut rest = source;
-    while rest.len > 0 {
-        let (word, after) = text.field(rest, separator: ' ');
-        rest = after;
+    for word in text.fields(source, separator: ' ') {
         match word {
             "+" => { join(.plus, &mut waiting, tree)?; }
             "*" => { join(.times, &mut waiting, tree)?; }
