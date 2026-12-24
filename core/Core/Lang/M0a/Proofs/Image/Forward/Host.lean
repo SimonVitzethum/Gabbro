@@ -53,7 +53,7 @@ variable {p : Prog} (M : CodeModel) (ho : M.ownMemory = ownMemory)
 abbrev hostOf (t : String) : S.Os := S.refusingOs (M.scontract t)
 
 /-- It keeps the contract of the text. -/
-theorem hostOf_ok (hp : p.Ok) : S.OsOk (M.scontract p.text) (hostOf M p.text) := by
+theorem hostOf_ok (hp : p.Accepted) : S.OsOk (M.scontract p.text) (hostOf M p.text) := by
   have hz : osOfText p.text = 0 := by
     have hd := hp.headed
     exact foldl_keep fun d h => by have := hd d h; cases d <;> first | exact this.elim | rfl

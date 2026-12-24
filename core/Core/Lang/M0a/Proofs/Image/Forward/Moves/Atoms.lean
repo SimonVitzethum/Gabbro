@@ -17,7 +17,7 @@ variable {I : Img} {P : Plan I} {M l n : Nat} {T : Mid → Due → Pt → Prop} 
   {a : Atom} {t : Nat}
 
 /-- `rax` into a number register, as the last instruction of a line. -/
-theorem put_close {l n x v : Nat} {m : KCode} {e : Option Deed} {o' : Owed} (hf : FineOn (Sound M) K R m)
+theorem put_close {l n x v : Nat} {m : KCode} {e : Option Deed} {o' : Owed} (hf : FineOn (Sound I.yard M) K R m)
     (hs : (⟨R, B, L, m, K, false⟩ : Mid).Step e ⟨R.set x v, B, L, k, K, false⟩) (hq : Quiet e) (ho : o' = .no)
     {g : S.GReg} (hg : p.reg g = v) (hv : v < 2 ^ 64) (hx : P.Is x .num) (hH : Holds P R B L p)
     (hc : I.code p.rip = some (putI x g, none)) (hr : p.rip = l + n)

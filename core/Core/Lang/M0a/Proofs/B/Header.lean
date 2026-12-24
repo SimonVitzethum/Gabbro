@@ -62,19 +62,20 @@ theorem Headed.memLimit {d lim : Nat} (h : (Decl.ofText text).memLimit d = some 
 
 end rows
 
-variable (hp : p.Ok)
+variable (hp : p.Accepted)
 include hp
 
-theorem Prog.Ok.reach : (Decl.ofText p.text).reach 0 = some (p.linkNumbers, p.questionNumbers) :=
+theorem Prog.Accepted.reach : (Decl.ofText p.text).reach 0 = some (p.linkNumbers, p.questionNumbers) :=
   hp.reachOf p.zero_context
 
 /-- While the entry starts no context, only context 0 has a reach. -/
-theorem Prog.Ok.noReach {c : Ctx} (hc : c ≠ 0) : (Decl.ofText p.text).reach c = none :=
+theorem Prog.Accepted.noReach {c : Ctx} (hc : c ≠ 0) : (Decl.ofText p.text).reach c = none :=
   Option.eq_none_iff_forall_ne_some.mpr fun r h => hc (by
     have := hp.reaches h
-    rwa [p.contexts_eq, List.mem_singleton] at this)
+    rwa [hp.contexts_eq, List.mem_singleton] at this)
 
-theorem Prog.Ok.partyDomain {c : Ctx} (h : (Decl.ofText p.text).outside c = true) : domainsOfText p.text c ≠ 0 := by
+theorem Prog.Accepted.partyDomain {c : Ctx} (h : (Decl.ofText p.text).outside c = true) : domainsOfText p.text c ≠ 0 :=
+    by
   obtain ⟨h1, h2⟩ := hp.away h
   rwa [h1]
 

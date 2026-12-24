@@ -28,8 +28,11 @@ def noCall : Nat := 12
 /-- The code of a form with a line without a rule. -/
 def noRule : SCode := plain [.movRI .rax noCall, .syscall, .jmp 2]
 
-/-- The code of a form of the text. -/
-def template (form : String) : SCode := (readCode (splitText form).2).elim noRule KCode.fullImage
+/-- The code of a form of the text: with a header it is that of context `0`, which starts others or is alone; without
+    one it is that of a context another one starts. -/
+def template (form : String) : SCode :=
+  (readCode (splitText form).2).elim noRule fun k =>
+    if (splitText form).1.toList.isEmpty then k.workerImage else if k.starts.isEmpty then k.fullImage else k.mainImage
 
 /-- The rules of the translation to machine S. -/
 def srules : S.Rules := rules template
@@ -38,9 +41,10 @@ theorem srules_forms (text : String) : srules.forms text = formsOf text := rfl
 
 theorem srules_template : srules.template = template := by rw [srules, rules]
 
-/-- The private memory of the image of a text, in whole pages. -/
+/-- The private memory of the image of a text, in whole pages: that of context `0`, and that of each context it
+    starts. All of it is memory the program has, so the header counts it. -/
 def ownMemory (text : String) : Option (Nat × Nat) :=
-  (readCode (splitText text).2).bind fun k =>
-    if k.slots = 0 then none else some (ownBase, (8 * k.slots + 4095) / 4096 * 4096)
+  (readCode (splitText ((formsOf text).headD "")).2).bind fun k =>
+    if k.words = 0 then none else some (ownBase, pageBytes k.words + 8 * workerWords * ((formsOf text).length - 1))
 
 end Gabbro.Core.Lang.M0a

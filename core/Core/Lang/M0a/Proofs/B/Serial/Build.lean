@@ -57,7 +57,7 @@ theorem emits_crash {dur : Instr → Nat} {t v : TCtl} {ins : Instr} : ¬ Emits 
 
 section Text
 
-variable (hp : p.Ok) (hs : Selected p.text hw)
+variable (hp : p.Accepted) (hs : Selected p.text hw)
 include hp hs
 
 /-- An event of the program that A has no step for. -/

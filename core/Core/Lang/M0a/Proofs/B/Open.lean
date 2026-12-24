@@ -126,7 +126,7 @@ theorem Open.branch (O : Open code t D K) {r k q : Nat} (h : code.instr t.pc = s
   · exact O.ctl e (List.mem_filter.mp he).1
 
 /-- An instruction without an event leaves only public data in the control. -/
-theorem Open.silent (hp : p.Ok) (R : ∀ i c m, x.event i = some (.recv c m) → m.label = 0)
+theorem Open.silent (hp : p.Accepted) (R : ∀ i c m, x.event i = some (.recv c m) → m.label = 0)
     (O : Open (elaborateText p.text) t D K) {f : Nat → Nat → Nat} {ins : Instr} {u : TCtl}
     (h1 : (elaborateText p.text).instr t.pc = some ins)
     (h2 : Axiomatic.Silent x f 0 n (t.atJoin (elaborateText p.text).joinAt) ins u) :
@@ -178,14 +178,15 @@ theorem Open.silent (hp : p.Ok) (R : ∀ i c m, x.event i = some (.recv c m) →
     | some a => show joinLabel (joinLabel a.2.label 0) 0 = 0; rw [O.msg m a h]; rfl
   | hash | pick | flushTiming => exact hi.elim
 
-theorem Open.ran (hp : p.Ok) (R : ∀ i c m, x.event i = some (.recv c m) → m.label = 0)
+theorem Open.ran (hp : p.Accepted) (R : ∀ i c m, x.event i = some (.recv c m) → m.label = 0)
     (O : Open (elaborateText p.text) t D K) (h : ThreadRan x (elaborateText p.text) hw 0 n t t') :
     ∃ D K, Open (elaborateText p.text) t' D K := by
   obtain ⟨-, ins, u, dm, h1, h2, -, rfl⟩ := h
   exact ⟨_, _, (O.silent hp R h1 h2).same rfl rfl rfl rfl rfl rfl⟩
 
 /-- An instruction with an event. -/
-theorem Open.emit (hp : p.Ok) (S : Solo x hw) (O : Open (elaborateText p.text) t D K) {dur : Instr → Nat} {ins : Instr}
+theorem Open.emit (hp : p.Accepted) (S : Solo x hw) (O : Open (elaborateText p.text) t D K) {dur : Instr → Nat}
+    {ins : Instr}
     {e : Ev} {u : TCtl} (he : x.event n = some e) (h1 : (elaborateText p.text).instr t.pc = some ins)
     (h : Emits x hw dur 0 n (t.atJoin (elaborateText p.text).joinAt) ins e u) (hd : Deed p x z n e) (ht : x.Tidy n)
     (hs : x.shapeAt n = 0) : Open.After (elaborateText p.text) ins u D K ∧ Shown e := by

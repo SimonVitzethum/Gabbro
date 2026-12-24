@@ -29,7 +29,8 @@ theorem simage_memLimit (M : CodeModel) (t : String) : (M.simage t).decl.memLimi
 theorem simage_channel (M : CodeModel) (t : String) : (M.simage t).decl.channel = channelOfText t := rfl
 theorem simage_reach (M : CodeModel) (t : String) : (M.simage t).decl.reach = (Decl.ofText t).reach := rfl
 
-variable (M : CodeModel) (hr : M.srules = srules) (ho : M.ownMemory = ownMemory) {p : Prog} (hp : p.Ok) {os : S.Os}
+variable (M : CodeModel) (hr : M.srules = srules) (ho : M.ownMemory = ownMemory) {p : Prog} (hp : p.Accepted)
+    {os : S.Os}
   {hw : S.SHw} {tr : S.STrace} {s : S.SState}
 
 include hr ho hp
@@ -86,7 +87,7 @@ theorem prog_rooms {T : Mid → Due → Pt → Prop} {f : Nat → Place} (K : Tr
   have fits : ∀ d lim, (M.simage p.text).decl.memLimit d = some lim →
       wholePages p.code.slots + p.decls.memory ≤ lim := fun d lim h => by
     rw [simage_memLimit] at h
-    exact limit_fits hp.headed (R := d) h
+    exact limit_fits hp hp.headed (R := d) h
   refine ⟨K.hostWithin (M := p.decls.memory) ?_ rooms fun d lim h =>
       Nat.le_trans (Nat.add_le_add_right (loadedWords_text M ho hp d) _) (fits d lim h),
     K.marksWithin (M := p.decls.memory) (fun i hi => Nat.le_trans (sum_wholePages _ _) (rooms i hi)) fun d lim h =>

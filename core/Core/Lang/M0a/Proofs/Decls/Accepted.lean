@@ -35,9 +35,21 @@ theorem Prog.ok_of {p : Prog} (h : p.accept = .ok ())
     (hr : (p.headLines.map HLine.room).sum + (p.whole.lines.map KLine.room).sum ≤ textLimit) : p.Ok :=
   ⟨h, Nat.le_trans (coreText_short p.headLines p.whole) hr⟩
 
-theorem Prog.asker_ok : asker.Ok := Prog.ok_of rfl (Nat.le_of_ble_eq_true rfl)
+theorem Prog.asker_ok : asker.Accepted := ⟨Prog.ok_of rfl (Nat.le_of_ble_eq_true rfl), rfl⟩
 
-theorem Prog.filler_ok : filler.Ok := Prog.ok_of rfl (Nat.le_of_ble_eq_true rfl)
+theorem Prog.filler_ok : filler.Accepted := ⟨Prog.ok_of rfl (Nat.le_of_ble_eq_true rfl), rfl⟩
+
+/-- Sends, starts a second context, which computes, and waits for its end. -/
+def Prog.starter : Prog :=
+  ⟨false, [(['d'], 512)], [['p']], [⟨['c'], false, ['p']⟩], ['m'], ['d'],
+    .send ['c'] (.lit 1) <| .more .start rfl [['j'], ['w']] [] .done .ret <| .more .wait rfl [['j']] [] .done .done
+        .done,
+    [⟨.worker, rfl, [['w'], ['d']], [1], .letNum ['a'] false (some .u64) (.lit 1) .done⟩]⟩
+
+/-- There are programs in order that start a context. The checker refuses them (`Prog.staged`), but what is proved of
+    `Prog.Ok` speaks of them. -/
+theorem Prog.crew_erfuellbar : ∃ p : Prog, p.Ok ∧ p.crew ≠ [] :=
+  ⟨starter, Prog.ok_of rfl (Nat.le_of_ble_eq_true rfl), List.cons_ne_nil _ _⟩
 
 /-- There are accepted texts: one of a program that asks, polls, sends and ends, and one of a program that computes,
     branches, loops and allocates. -/

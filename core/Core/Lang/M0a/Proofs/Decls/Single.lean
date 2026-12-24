@@ -3,8 +3,8 @@ module
 public import Core.Lang.M0a.Proofs.Decls.Program
 
 /-
-  While the stage has none of the thin forms of the header, a program is its entry: it has no static variable and starts
-  no context. Each fact here falls away with the form it speaks of.
+  An accepted program is its entry: it has no static variable and starts no context (`Prog.staged`). Each fact here
+  falls away with the stage that builds more.
 -/
 
 @[expose] public section
@@ -15,14 +15,35 @@ open Gabbro.Core.Ref Gabbro.Core.Goal
 
 variable {p : Prog}
 
-theorem Prog.no_items (p : Prog) : p.items = [] := noItems p.items
+/-- No plain line starts a context. -/
+theorem KCode.starts_none {k : KCode} (h : k.All Atom.Plain) : k.starts = [] :=
+  List.filterMap_eq_nil_iff.mpr fun l hl => by
+    cases l with
+    | atom a =>
+      cases a with
+      | more x on => exact (h.lines hl).elim
+      | _ => rfl
+    | _ => rfl
 
-theorem Prog.no_statics (p : Prog) : p.statics = [] := by rw [Prog.statics, p.no_items]; rfl
+theorem Body.plain_starts : ∀ b : Body, b.plain = true → b.started = []
+  | .done, _ | .ret, _ => rfl
+  | .letNum _ _ _ _ k, h | .letLoad _ _ _ _ k, h | .store _ _ _ k, h | .free _ k, h | .setNum _ _ k, h
+  | .setLoad _ _ _ k, h | .assert _ k, h | .send _ _ k, h | .ask _ _ _ k, h => k.plain_starts h
+  | .alloc _ _ _ b k, h | .poll _ _ _ _ b k, h | .ite _ b k, h | .loop _ _ _ b k, h => by
+    have h := Bool.and_eq_true_iff.mp h
+    rw [Body.started, b.plain_starts h.1, k.plain_starts h.2, List.append_nil]
+  | .alt _ t e k, h => by
+    have h := Bool.and_eq_true_iff.mp h
+    have h1 := Bool.and_eq_true_iff.mp h.1
+    rw [Body.started, t.plain_starts h1.1, e.plain_starts h1.2, k.plain_starts h.2, List.append_nil, List.append_nil]
+  | .more .., h => by cases h
 
-theorem Prog.no_starts (p : Prog) : p.body.started = [] := Decidable.byContradiction fun h =>
-  Thin.contexts.off (Body.started_on p.body h)
-
-theorem Prog.no_crew (p : Prog) : p.crew = [] := by rw [Prog.crew, p.no_starts]; rfl
+/-- No program has a static variable while their form is off. -/
+theorem Prog.no_statics (p : Prog) : p.statics = [] := by
+  rw [Prog.statics]
+  refine List.filterMap_eq_nil_iff.mpr fun i _ => ?_
+  obtain ⟨k, on, xs, ns, b⟩ := i
+  cases k <;> first | rfl | cases on
 
 theorem Prog.main_eq (p : Prog) : p.main = p.body := by rw [Prog.main, p.no_statics]; rfl
 
@@ -34,21 +55,6 @@ theorem Prog.code_split (p : Prog) : p.code = p.lowBody.1.app (.atom .stop .done
 
 theorem Prog.lowBody_eq (p : Prog) : p.lowBody = p.body.low p.number [] 0 := by rw [Prog.lowBody, p.main_eq]
 
-theorem Prog.whole_one (p : Prog) : p.whole = p.code := by rw [Prog.whole, p.no_crew]; exact KCode.app_done _
-
-theorem Prog.text_eq (p : Prog) : p.text = coreText p.headLines p.code := by rw [Prog.text, p.whole_one]
-
-theorem Prog.contexts_eq (p : Prog) : p.contexts = [0] := by rw [Prog.contexts, p.no_crew]; rfl
-
-theorem Prog.decls_memory (p : Prog) : p.decls.memory = p.memory := by
-  show p.memory - p.crewRoom = p.memory
-  rw [Prog.crewRoom, p.no_crew]
-  exact Nat.sub_zero _
-
-theorem Prog.limit_eq (p : Prog) : p.limit = p.decls.memory + p.frameOf p.main := by
-  rw [p.decls_memory, Prog.limit, p.no_crew]
-  rfl
-
 /-- A program runs as its body does. -/
 theorem Prog.runs_iff {num : Name → Nat} {tr : List Exchange} {o : Outcome} : p.Runs num tr o ↔ Run num [] p.body tr o
     := by
@@ -59,24 +65,59 @@ theorem Prog.runs_iff {num : Name → Nat} {tr : List Exchange} {o : Outcome} : 
     exact .cut _ _
   · exact h
 
-theorem Prog.noEntry (p : Prog) : entriesOfText p.text = [] := by
+namespace Prog.Accepted
+
+variable (hp : p.Accepted)
+
+include hp
+
+theorem no_items : p.items = [] := List.isEmpty_iff.mp (Bool.and_eq_true_iff.mp hp.staged).1
+
+theorem plain : p.body.plain = true := (Bool.and_eq_true_iff.mp hp.staged).2
+
+theorem no_starts : p.body.started = [] := p.body.plain_starts hp.plain
+
+theorem no_crew : p.crew = [] := by rw [Prog.crew, hp.no_starts]; rfl
+
+/-- The code has no line of a thin form. -/
+theorem code_plain : p.code.All Atom.Plain := by
+  rw [p.code_split, p.lowBody_eq]
+  exact KCode.All.app (m := .atom .stop .done) ⟨trivial, trivial⟩ (low_plain _ _ _ _ hp.plain)
+
+theorem code_starts : p.code.starts = [] := KCode.starts_none hp.code_plain
+
+theorem whole_one : p.whole = p.code := by rw [Prog.whole, hp.no_crew]; exact KCode.app_done _
+
+theorem text_eq : p.text = coreText p.headLines p.code := by rw [Prog.text, hp.whole_one]
+
+theorem contexts_eq : p.contexts = [0] := by rw [Prog.contexts, hp.no_crew]; rfl
+
+theorem decls_memory : p.decls.memory = p.memory := by
+  show p.memory - p.crewRoom = p.memory
+  rw [Prog.crewRoom, hp.no_crew]
+  exact Nat.sub_zero _
+
+theorem limit_eq : p.limit = p.decls.memory + p.frame := by
+  rw [hp.decls_memory, Prog.limit, hp.no_crew]
+  rfl
+
+theorem noEntry : entriesOfText p.text = [] := by
   refine List.eq_nil_iff_forall_not_mem.mpr fun ⟨c, l⟩ h => ?_
   obtain ⟨_, _, hb, _⟩ := p.entry_line h
-  rw [p.no_crew] at hb
+  rw [hp.no_crew] at hb
   cases hb
 
-theorem Prog.entry_one (p : Prog) (c : Ctx) : (elaborateText p.text).entry c = p.headLines.length := p.entry_other (by
-  rw [p.contexts_eq, List.mem_singleton]
+theorem entry (c : Ctx) : (elaborateText p.text).entry c = p.headLines.length := p.entry_other (by
+  rw [hp.contexts_eq, List.mem_singleton]
   exact Decidable.em _)
 
-theorem Prog.Ok.entry (_ : p.Ok) (c : Ctx) : (elaborateText p.text).entry c = p.headLines.length := p.entry_one c
-
-theorem Prog.Ok.instrForm (_ : p.Ok) {pc : Nat} {i : Instr} (h : (elaborateText p.text).instr pc = some i)
-    : InstrForm i := by
+theorem instrForm {pc : Nat} {i : Instr} (h : (elaborateText p.text).instr pc = some i) : InstrForm i := by
   rw [Prog.text, instr_core headLines_ne] at h
   split at h
   · cases h
   · obtain ⟨x, hx, rfl⟩ := Option.map_eq_some_iff.mp h
-    exact instrForm_code _ _ _ _ _ x (List.mem_of_getElem? hx)
+    exact instrForm_code _ _ _ (hp.whole_one ▸ hp.code_plain) _ _ x (List.mem_of_getElem? hx)
+
+end Prog.Accepted
 
 end Gabbro.Core.Lang.M0a

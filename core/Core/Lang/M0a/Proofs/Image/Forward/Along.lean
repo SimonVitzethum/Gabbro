@@ -47,7 +47,7 @@ theorem did_going (F : Follower c o Q) (hc : Calm decl hw) (hn : Names ρ t W)
       fun h => hr.same h.1 h.2
     have other : a ≠ .stop → (∀ g s w, a ≠ .allocS g s w) → (∀ m p, a ≠ .take m p) →
         Onward code decl hw ρ t W Q l r (CEv.emit e) v := fun h1 h2 h3 => by
-      obtain ⟨d, u', hm, h4, h5, h6⟩ := line_did hc hn h hd h1 (F.sound hq) h2 h3
+      obtain ⟨d, u', hm, h4, h5, h6⟩ := line_did hc hn h hd h1 (F.sound hq).1 h2 h3 (F.sound hq).2
       have h7 : ∀ c q, Step.ask c q ∈ CEv.emit e → q ≠ 0 := by
         rcases h6 with h6 | ⟨z, rfl, h6⟩
         · exact none_asks h6
@@ -67,7 +67,7 @@ theorem did_going (F : Follower c o Q) (hc : Calm decl hw) (hn : Names ρ t W)
       rw [List.append_nil]
       exact .over h3 h4 h5 (F.quiet hq .stop) rfl
     | allocS g s w =>
-      have h0 : R.num w ≠ 0 := F.sound hq
+      have h0 : R.num w ≠ 0 := (F.sound hq).1
       obtain ⟨h1, h2, ⟨u', hm⟩ | h3⟩ := alloc_did hc hn h hd h0
       · exact ⟨_, hm.tells, .going (F.deed hq hm.step nofun) hm.over (.here hm.line) (since_go (keep h1)),
           none_asks h2⟩
@@ -124,7 +124,7 @@ theorem hears_on (F : Follower c o Q) (hn : Names ρ t W) {m : Msg} (h : Stage c
           exact if_pos ⟨rfl, rfl⟩
         · intro c q hm
           cases List.mem_singleton.mp hm
-      | more x on => exact (x.off on).elim
+      | more x on => rcases Extra.on_cases on with ⟨_, _, _, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> cases h8
       | _ => cases h8
 
 /-- An event the program does not notice. -/

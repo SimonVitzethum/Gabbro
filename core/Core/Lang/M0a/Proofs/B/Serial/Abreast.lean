@@ -140,7 +140,7 @@ theorem _root_.Gabbro.Core.Axiomatic.Meet.tookNone (hwf : x.WellFormed) (M : Mee
     exact (h9 k h12 h13 h11).elim
 
 /-- An instruction without an event runs on A as on B. -/
-theorem exec_silent (hp : p.Ok) (hwf : x.WellFormed) (M : Meet x n s) {e : Ev} (he : x.event n = some e)
+theorem exec_silent (hp : p.Accepted) (hwf : x.WellFormed) (M : Meet x n s) {e : Ev} (he : x.event n = some e)
     (hc : e.ctx = 0) (hh : e.ofHw = false) (O : Open (elaborateText p.text) t D K) (A : Abreast l t D K) {ins : Instr}
     (h1 : (elaborateText p.text).instr t.pc = some ins) {f : Nat → Nat → Nat}
     (h2 : Axiomatic.Silent x f 0 n (t.atJoin (elaborateText p.text).joinAt) ins u) :

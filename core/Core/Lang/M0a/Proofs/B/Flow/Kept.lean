@@ -18,7 +18,7 @@ variable {x : Execution} {hw : Hw} {p : Prog} {t0 : Ctx → TCtl}
 
 section Walk
 
-variable (hp : p.Ok) (hs : Selected p.text hw)
+variable (hp : p.Accepted) (hs : Selected p.text hw)
 include hp hs
 
 /-- The memory never has a shape above level zero. -/

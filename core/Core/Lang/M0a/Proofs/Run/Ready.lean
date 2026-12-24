@@ -269,11 +269,11 @@ theorem can_do {a : Atom} {b b' : Nat} {A : Tale} {r : Nat → Option Step} {l :
     (h : ∀ d tl, Exec hw u.ref 0 ((u.ctl 0).atJoin code) d tl (a.instr ρ) (r d) l)
     (hs : ∀ d, shown u.ref (u.ctl 0) (r d) (a.instr ρ) = ev)
     (hb : ∀ d, Ready b' (A.after ev) (applyOpt u.ref (r d)))
-    (hle : b' ≤ b + space hw.pageWords ev) : Did code decl hw ρ W u ev S b A := by
+    (hle : b' ≤ b + space hw.pageWords ev) (hpl : a.Plain := by exact trivial) : Did code decl hw ρ W u ev S b A := by
   obtain ⟨v, d, rd, h1, h1', h2, h3⟩ := act_step hc hu.world hu.ended hi h
   rw [hs] at h1 h1' h2
   have hstop : a ≠ .stop := fun h => by rw [h] at hd; cases hd
-  rcases did hc hn hstop hr hu h2 with ⟨S', h4, h5, h6⟩ | h4
+  rcases did hc hn hstop hr hu h2 (hf := .off hpl) with ⟨S', h4, h5, h6⟩ | h4
   · rw [does_det hd h4]
     exact ⟨1, v, b', ⟨h1, h1'⟩, h5, h6, (hb d).same (by rw [h3]; rfl) (by rw [h3]; rfl) (by rw [h3]; rfl), hle⟩
   · exact absurd h4 (does_sound hd)
@@ -286,8 +286,9 @@ theorem can {a : Atom} {b b' : Nat} {A : Tale} {r : Nat → Option Step} {l : Ct
     (h : ∀ d tl, Exec hw u.ref 0 ((u.ctl 0).atJoin code) d tl (a.instr ρ) (r d) l)
     (hs : ∀ d, shown u.ref (u.ctl 0) (r d) (a.instr ρ) = ev)
     (hb : ∀ d, Ready b' (A.after ev) (applyOpt u.ref (r d)))
-    (hle : b' ≤ b + space hw.pageWords ev) (hf : unfound ev = ev := by rfl) : Done code decl hw ρ W u ev S b A := by
-  have h := can_do hc hn hr hu hi hd h hs hb hle
+    (hle : b' ≤ b + space hw.pageWords ev) (hf : unfound ev = ev := by rfl)
+    (hpl : a.Plain := by exact trivial) : Done code decl hw ρ W u ev S b A := by
+  have h := can_do hc hn hr hu hi hd h hs hb hle hpl
   rw [Did, hf] at h
   exact h
 

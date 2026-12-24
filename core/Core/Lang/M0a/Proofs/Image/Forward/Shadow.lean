@@ -56,7 +56,7 @@ theorem Shadows.deed (H : Host (treeImg k) img os hw) (W : Willing (treeImg k) o
 /-- **Machine S follows the lines.** The memory `M` and the registers are within what the placement of rooms needs, and
     what was loaded lies below the first place of a room. -/
 theorem shadow {c : Bool} (H : Host (treeImg k) img os hw) (W : Willing (treeImg k) os) (hs : k.slots ≤ 2 ^ 28)
-    (ht : By ro .no k) (hf : Fine (Sound M) (fun _ => True) Regs.zero k) (hc : Closes k) (hl : Slack k ro)
+    (ht : By ro .no k) (hf : Fine (Sound none M) (fun _ => True) Regs.zero k) (hc : Closes k) (hl : Slack k ro)
     (hM : M ≤ 2 ^ 38)
     (hr : k.regCount < 2 ^ 30) (hlo : ∀ q ∈ os.loaded, q.1 + q.2 ≤ 2 ^ 42) (hcr : c = true → hw.crashes = true)
     (hlook : ∀ {l u v q}, Story (Mid.first k) l u → u.Step (some (.look q none)) v → q ∉ Lang.M0a.answered [] (exs l))
@@ -87,7 +87,7 @@ theorem shadow {c : Bool} (H : Host (treeImg k) img os hw) (W : Willing (treeImg
   room := fun {l R B L g s w k K} h h0 => by
     obtain ⟨tr, x, _, h1, _⟩ := h.run
     obtain ⟨t, A, hrel⟩ := h1 rfl
-    obtain ⟨h2, h3⟩ := room_fits hrel.holds (show InHand M _ _ from (FineOn.here hrel.fine).2)
+    obtain ⟨h2, h3⟩ := room_fits hrel.holds (show InHand M _ _ from (FineOn.here hrel.fine).2.1)
     obtain ⟨b, h4, h5, h6⟩ := room_place h.placed (Nat.le_trans h2 hM) (Nat.lt_of_le_of_lt h3 hr) hlo
     exact ⟨b, h.deed H W (.room h0 h4 h5.1) h6 fun mp hm => by rw [hm]; exact h5⟩
   crash := fun {l u} h1 h => by
@@ -103,7 +103,8 @@ theorem shadow {c : Bool} (H : Host (treeImg k) img os hw) (W : Willing (treeImg
   sound := fun h => by
     obtain ⟨_, _, _, h1, _⟩ := h.run
     obtain ⟨_, _, hrel⟩ := h1 rfl
-    exact (FineOn.here hrel.fine).1
+    have h2 := FineOn.here hrel.fine
+    exact ⟨h2.1, h2.2.2 rfl⟩
   fresh := fun h h1 => by
     cases h1
     exact hlook h.story (.take nofun)

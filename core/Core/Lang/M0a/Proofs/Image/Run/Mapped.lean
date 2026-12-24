@@ -55,7 +55,8 @@ theorem Mapped.due (h : Mapped I u d mp) {d' : Due} (hd : ∀ b n, d' ≠ .gone 
 theorem mapWords_bytes : 8 * mapWords = 2 ^ 47 := rfl
 
 /-- What the program reaches is there. -/
-theorem Mapped.reaches (h : Mapped I u d s.mapped) (hf : I.own ≤ 2 ^ 28) {a : Nat} (ha : Reaches I u d a) :
+theorem Mapped.reaches (hI : I.Alone) (h : Mapped I u d s.mapped) (hf : I.own ≤ 2 ^ 28) {a : Nat}
+    (ha : Reaches I u d a) :
     ¬ S.badAddr s a := by
   obtain ⟨_, l, rfl, c, hc, h1, h2⟩ := ha
   have key : ∀ b n : Nat, (8 * b, n) ∈ s.mapped → b ≤ l → 8 * l + 8 ≤ 8 * b + n → l < mapWords →
@@ -69,6 +70,7 @@ theorem Mapped.reaches (h : Mapped I u d s.mapped) (hf : I.own ≤ 2 ^ 28) {a : 
   have up : ∀ {b n : Nat}, l < b + n → 8 * l + 8 ≤ 8 * b + 8 * n := fun {b n} h => by
     rw [← Nat.mul_add, ← Nat.mul_succ]
     exact Nat.mul_le_mul_left 8 h
+  rw [hI.base] at hc
   rcases List.mem_cons.mp hc with rfl | hc
   · have h0 : I.own ≠ 0 := fun h0 => by
       have h2 : l < ownWord + I.own := h2
@@ -136,16 +138,8 @@ theorem Alive.exec (h : Alive I T u d t s) (hf : hw.freeTold = fun _ _ => false)
 
 /-- The memory that a start of the machine finds. -/
 theorem fresh_start {n : Nat} {r : S.GReg → Nat} {f : S.Flags} (hm : ∀ x, s.mem x = 0)
-    (ho : n ≠ 0 → ∃ m, 8 * n ≤ m ∧ (8 * ownWord, m) ∈ s.mapped) : Fresh n (ptOf (S.Thread.start r f) s) := by
-  refine ⟨rfl, fun l _ => ?_, ho⟩
-  have h : s.mem = S.zeroed s.mem (8 * l) (8 * 1) := funext fun x => by
-    rw [S.zeroed]
-    split
-    · exact hm x
-    · rfl
-  show S.wordOf s.mem l = 0
-  rw [h]
-  exact S.wordOf_zeroed ⟨Nat.le_refl l, Nat.lt_succ_self l⟩
+    (ho : n ≠ 0 → ∃ m, 8 * n ≤ m ∧ (8 * ownWord, m) ∈ s.mapped) : Fresh n (ptOf (S.Thread.start r f) s) :=
+  ⟨rfl, fun _ _ => S.wordOf_empty hm, ho⟩
 
 /-- What is known of the lines: how they begin, and that they go on. -/
 structure Runs (I : Img) (T : Mid → Due → Pt → Prop) (o : Mid) (d₀ : Due) : Prop where

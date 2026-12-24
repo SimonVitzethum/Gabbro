@@ -84,9 +84,9 @@ theorem At.woken (H : Host I img os hw) (A : At os u d t s) (hc : I.code t.rip =
   rw [call_mark H B hc, h0, shown_call H B (n := 0) nofun] at w3
   replace w3 := w3.cast (X' := [(0, false, 0, t.reg .rdi, r, [])]) (N' := [])
     (by show [(0, false, 0, t.reg .rdi, S.word r, [])] = _; rw [word_small hr]) rfl
-  obtain ⟨e1, e2, e3, _⟩ := call_state H (s := slept s t o) (k := 0) (r := r) (t := { t with blocked := true })
+  obtain ⟨e1, e2, e3, _⟩ := call_state H.toHosted (s := slept s t o) (k := 0) (r := r) (t := { t with blocked := true })
     (ne nofun) (ne nofun)
-  obtain ⟨c, e, e5⟩ := call_pt H (s := slept s t o) (k := 0) (r := r) (t := { t with blocked := true })
+  obtain ⟨c, e, e5⟩ := call_pt H.toHosted (s := slept s t o) (k := 0) (r := r) (t := { t with blocked := true })
     (ne nofun) (ne nofun) A.small
   obtain ⟨p1, p2⟩ := plain_call H (t := { t with blocked := true }) (r := r) (ne nofun) (ne nofun) (ne nofun)
     (S.Thread.view { t with blocked := true } (slept s t o).mem) (slept s t o).mapped

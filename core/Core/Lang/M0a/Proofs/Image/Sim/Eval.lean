@@ -52,7 +52,7 @@ theorem leaf_leads (hR : ∀ r, R.num r < wordBound) {e : KExpr} {g : S.GReg} {i
 /-- A word into the next private word. -/
 theorem keep_leads {g : S.GReg} {v : Nat} (h : Fixed I p) (ht : t < I.own) (hv : p.reg g = v) (hv' : v < 2 ^ 64)
     (hc : I.code p.rip = some (.store (slotMem t) g, none))
-    (hl : ∀ q, Frame I t p q → q.rip = p.rip + 1 → S.wordOf q.view (ownWord + t) = v → Leads I T u .no q) :
+    (hl : ∀ q, Frame I t p q → q.rip = p.rip + 1 → S.wordOf q.view (I.base + t) = v → Leads I T u .no q) :
     Leads I T u .no p := by
   subst hv
   refine .take (.go hc rfl (slot_reaches h ht) fun _ => ?_)
@@ -60,11 +60,12 @@ theorem keep_leads {g : S.GReg} {v : Nat} (h : Fixed I p) (ht : t < I.own) (hv :
   rw [slot_addr h ht]
   refine hl _ ⟨fun _ _ => rfl, fun l hl => S.wordOf_other fun he => ?_, rfl⟩ rfl (S.wordOf_store hv')
   subst he
+  rw [h.first] at hl
   exact hl.elim (Nat.lt_irrefl _) (Nat.not_le.mpr (Nat.add_lt_add_left ht _))
 
 /-- And back. -/
 theorem back_leads {g : S.GReg} {v : Nat} (h : Fixed I p) (ht : t < I.own) (hg : scratch g = true)
-    (hv : S.wordOf p.view (ownWord + t) = v) (hv' : v < 2 ^ 64) (hc : I.code p.rip = some (.load g (slotMem t), none))
+    (hv : S.wordOf p.view (I.base + t) = v) (hv' : v < 2 ^ 64) (hc : I.code p.rip = some (.load g (slotMem t), none))
     (hl : ∀ q, Frame I t p q → q.rip = p.rip + 1 → q.reg g = v → (∀ h, h ≠ g → q.reg h = p.reg h) →
       Leads I T u .no q) : Leads I T u .no p := by
   subst hv
@@ -126,8 +127,9 @@ theorem eval_leads (hR : ∀ r, R.num r < wordBound) : ∀ (e : KExpr) {t : Nat}
       have hg := (hf.frame h7).frame h8
       refine copy_leads (t := t + 1) rfl (by rw [hr]; exact h6.1) fun x k0 r1 e1 _ => ?_
       have k1 := k0.mono (Nat.le_succ t)
-      have h12 : S.wordOf x.view (ownWord + t) = a.val R :=
-        (k0.word _ (.inl (Nat.lt_succ_self _))).trans ((h8.word _ (.inl (Nat.lt_succ_self _))).trans hw)
+      have h12 : S.wordOf x.view (I.base + t) = a.val R :=
+        (k0.word _ (.inl (by rw [hg.first]; exact Nat.lt_succ_self _))).trans ((h8.word _
+            (.inl (by rw [(hf.frame h7).first]; exact Nat.lt_succ_self _))).trans hw)
       refine back_leads (hg.frame k1) hto rfl h12 (val_lt hR a) (by rw [r1, hr]; exact h6.2.1) fun y k2 r2 e2 f2 => ?_
       refine last y (((h7.trans (h8.mono (Nat.le_succ t))).trans k1).trans k2) ?_ e2 ?_
       · rw [r2, r1, hr]

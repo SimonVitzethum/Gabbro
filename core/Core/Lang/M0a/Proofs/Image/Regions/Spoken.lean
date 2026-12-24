@@ -239,7 +239,7 @@ theorem send_line {x : Nat} (h : tr.output img i k c q x) :
 
 end any
 
-variable (K : Traced I T (.first p.code) d₀ img os hw tr fin f) (hp : p.Ok)
+variable (K : Traced I T (.first p.code) d₀ img os hw tr fin f) (hp : p.Accepted)
 
 include K hp
 

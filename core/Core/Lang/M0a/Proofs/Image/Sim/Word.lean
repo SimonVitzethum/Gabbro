@@ -46,6 +46,16 @@ theorem wordOf_zeroed {m : Bytes} {b n l : Nat} (h : b ≤ l ∧ l < b + n) : wo
   refine Goal.read64_digits (fun k hk => ?_) (Goal.word_in_bytes (Nat.two_pow_pos 64))
   rw [zeroed, if_pos (Goal.in_bytes hk h), Nat.zero_div]
 
+/-- Memory that holds nothing. -/
+theorem wordOf_empty {m : Bytes} {l : Nat} (hm : ∀ x, m x = 0) : wordOf m l = 0 := by
+  have h : m = zeroed m (8 * l) (8 * 1) := funext fun x => by
+    rw [zeroed]
+    split
+    · exact hm x
+    · rfl
+  rw [h]
+  exact wordOf_zeroed ⟨Nat.le_refl l, Nat.lt_succ_self l⟩
+
 theorem wordOf_apart {m : Bytes} {b n l : Nat} (h : l < b ∨ b + n ≤ l) :
     wordOf (zeroed m (8 * b) (8 * n)) l = wordOf m l := by
   refine read64_congr fun x h1 h2 => ?_

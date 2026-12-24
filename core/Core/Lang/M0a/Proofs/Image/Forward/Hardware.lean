@@ -98,7 +98,7 @@ theorem realises_forth_erfuellbar {t : String} (ht : M.accepts t) (c : Bool) : �
   have hlen := (image_conjuncts M ha hr t ht).1
   rw [ha] at ht
   obtain ⟨p, hp, rfl⟩ := accepts_program ht
-  obtain ⟨h, h1, h2⟩ := Selected_erfuellbar hp
+  obtain ⟨h, h1, h2⟩ := Selected_erfuellbar hp.toOk
   have hin : ∀ i, ((M.simage p.text).code i).isSome → i < 2 ^ 32 := fun i hi => by
     refine Nat.lt_of_lt_of_le (Nat.lt_of_not_le fun hn => ?_) hlen
     replace hi : (((M.srules.code p.text)[i]?).map Prod.fst).isSome = true := hi

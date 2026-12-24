@@ -34,7 +34,7 @@ theorem _root_.Gabbro.Core.Axiomatic.Meet.gen (M : Meet x n s) (b : Nat) :
   cases s.cells b <;> rfl
 
 /-- What an allocation at a place of B needs in A. -/
-theorem _root_.Gabbro.Core.Axiomatic.Meet.place (hp : p.Ok) (hs : Selected p.text hw) (R : Ran p hw t0 x)
+theorem _root_.Gabbro.Core.Axiomatic.Meet.place (hp : p.Accepted) (hs : Selected p.text hw) (R : Ran p hw t0 x)
     (M : Meet x n s) {b m g o lb pu : Nat} {k : CellKind} (hc : x.Created n b m g o lb k pu) :
     (∀ b' c, s.cells b' = some c → c.state ≠ .freed → b' + c.size ≤ b ∨ b + m ≤ b') ∧
       ∀ c, s.cells b = some c → c.state = .freed := by
@@ -48,7 +48,7 @@ theorem _root_.Gabbro.Core.Axiomatic.Meet.place (hp : p.Ok) (hs : Selected p.tex
   · exact absurd (Nat.lt_add_of_pos_right h5) (Nat.not_lt.mpr h)
 
 /-- An allocation of A at a place of B, of the program or of an outside party. -/
-theorem _root_.Gabbro.Core.Axiomatic.Meet.grown (hp : p.Ok) (hs : Selected p.text hw) (R : Ran p hw t0 x)
+theorem _root_.Gabbro.Core.Axiomatic.Meet.grown (hp : p.Accepted) (hs : Selected p.text hw) (R : Ran p hw t0 x)
     (M : Meet x n s) {c b m g o pu d sh d' : Nat} {k : CellKind} {K : Kind} {ly : Nat → Option (Nat × Nat)}
     (he : x.event n = some (.alloc c b m g o 0 k pu d ly sh)) (hg : g = (x.cellsAt n b).elim 0 fun c => c.2.1 + 1) :
     Meet x (n + 1) ((Step.alloc c b m 0 K pu d' ly false 0).apply s) := by
@@ -81,7 +81,7 @@ theorem _root_.Gabbro.Core.Axiomatic.Meet.open_ (S : Solo x hw) (ht : x.Tidy n) 
   exact M.label _ c h2
 
 /-- An instruction with an event runs on A as on B. -/
-theorem exec_emit (hp : p.Ok) (hs : Selected p.text hw) (R : Ran p hw t0 x) (M : Meet x n s)
+theorem exec_emit (hp : p.Accepted) (hs : Selected p.text hw) (R : Ran p hw t0 x) (M : Meet x n s)
     (O : Open (elaborateText p.text) t D K) (A : Abreast l t D K) {ins : Instr} {e : Ev} {dur : Instr → Nat}
     (he : x.event n = some e) (h1 : (elaborateText p.text).instr t.pc = some ins)
     (h2 : Emits x hw dur 0 n (t.atJoin (elaborateText p.text).joinAt) ins e u) (hd : Deed p x z n e) (hz : Shown e)

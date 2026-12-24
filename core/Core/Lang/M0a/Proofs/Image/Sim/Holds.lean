@@ -52,8 +52,8 @@ structure Holds (P : Plan I) (R : Regs) (B : Nat → Nat) (L : List (Nat × Nat)
   apart : ∀ a b ws vs, R.arr a = some ws → R.arr b = some vs → B a = B b → a = b
   live : ∀ c ∈ L, ∃ a ws, R.arr a = some ws ∧ c = (B a, ws.length)
   off : L.Pairwise Off
-  rooms : ∀ c ∈ L, 0 < c.2 ∧ ownWord + I.own ≤ c.1 ∧ c.1 + c.2 ≤ mapWords ∧ (8 * c.1, 8 * c.2) ∈ p.mapped
-  own : I.own ≠ 0 → ∃ n, 8 * I.own ≤ n ∧ (8 * ownWord, n) ∈ p.mapped
+  rooms : ∀ c ∈ L, 0 < c.2 ∧ I.top ≤ c.1 ∧ c.1 + c.2 ≤ mapWords ∧ (8 * c.1, 8 * c.2) ∈ p.mapped
+  own : ownWord < I.top → ∃ n, 8 * I.top ≤ 8 * ownWord + n ∧ (8 * ownWord, n) ∈ p.mapped
 
 variable {R : Regs} {B : Nat → Nat} {L : List (Nat × Nat)} {p q : Pt} {r a m v : Nat} {ws : List Nat} {ρ : Role}
 
@@ -66,6 +66,10 @@ theorem Plan.Is.ne {ρ' : Role} (h : P.Is r ρ) (h' : P.Is a ρ') (hn : ρ ≠ �
 /-- An expression finds its registers. -/
 theorem Holds.kept (h : Holds P R B L p) {e : KExpr} (he : P.Reads e) : Kept p R P.tmp e :=
   fun r hr => ⟨P.fits r (he.1 r hr).1, h.num r (he.1 r hr)⟩
+
+/-- A word of a room lies behind private memory. -/
+theorem Holds.behind (h : Holds P R B L p) {c : Nat × Nat} (hc : c ∈ L) {l : Nat} (hl : c.1 ≤ l) :
+    I.base + I.own ≤ l := Nat.le_trans h.fixed.small.1 (Nat.le_trans (h.rooms c hc).2.1 hl)
 
 theorem Off.symm {c d : Nat × Nat} (h : Off c d) : Off d c := Or.symm h
 
@@ -92,7 +96,7 @@ theorem Holds.frame (h : Holds P R B L p) (hf : Frame I P.tmp p q) : Holds P R B
     fun a ws ha => ?_, h.apart, h.live, h.off, fun c hc => ?_, fun hn => ?_⟩
   · have hc := h.cell a ws ha
     refine ⟨hc.is, hc.size, (hs hc.is).trans hc.at_, (hs hc.size).trans hc.len, hc.room, fun i w hi => ?_⟩
-    rw [hf.word _ (.inr (Nat.le_trans (h.rooms _ hc.room).2.1 (Nat.le_add_right _ _)))]
+    rw [hf.word _ (.inr (h.behind hc.room (Nat.le_add_right _ _)))]
     exact hc.words i w hi
   · rw [hf.mapped]; exact h.rooms c hc
   · rw [hf.mapped]; exact h.own hn
@@ -119,7 +123,7 @@ theorem Holds.put (h : Holds P R B L p) {S : Regs} (hr : P.Is r ρ) (hv : v < 2 
     refine ⟨hl.is, hl.size, ?_, ?_, hl.room, fun i w hi => ?_⟩
     · rw [hs, if_neg h1]; exact hl.at_
     · rw [hs, if_neg h2]; exact hl.len
-    · rw [word_put hr.placed (Nat.le_trans (h.rooms _ hl.room).2.1 (Nat.le_add_right _ _))]
+    · rw [word_put h.fixed hr.placed (h.behind hl.room (Nat.le_add_right _ _))]
       exact hl.words i w hi
   · rw [ha]; exact h.apart
   · rw [ha]; exact h.live

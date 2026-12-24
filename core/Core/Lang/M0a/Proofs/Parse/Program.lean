@@ -173,7 +173,7 @@ theorem letToks_goods {x : Name} (h : NameOk x) (mu : Bool) (t : Option Ty) : Go
 theorem Body.goods : ∀ b : Body, b.Fits → Goods b.toks := by
   intro b
   induction b with
-  | more f on => exact absurd on f.off
+  | more => exact fun h => h.elim
   | done => intro _; rw [Body.toks]; goods
   | ret => intro _; rw [Body.toks]; goods
   | letNum x mu t e k ih =>

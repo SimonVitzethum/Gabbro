@@ -38,19 +38,20 @@ abbrev Stride (P : Plan I) (M : Nat) (u : Mid) (d : Due) (p : Pt) : Prop :=
   Leads I (fun _ => Act P M u) (dead u) d p
 
 /-- The line is done: an instruction already was the step. -/
-theorem close' {u₀ : Mid} (hs : u₀.Step e ⟨V, B', L', k, K, false⟩) (hf : FineOn (Sound M) u₀.rest u₀.regs u₀.now)
+theorem close' {u₀ : Mid} (hs : u₀.Step e ⟨V, B', L', k, K, false⟩) (hf : FineOn (Sound I.yard M) u₀.rest u₀.regs
+    u₀.now)
     (hF : Follow P K o' k q.rip) (hO : Owes P V q o') (hH : Holds P V B' L' q) :
     Arrives P M ⟨V, B', L', k, K, false⟩ .no q :=
   .here ⟨rfl, rfl, hs.fine hf rfl, ⟨o', hF, hO⟩, hH⟩
 
 /-- The same with a step no instruction shows. -/
 theorem close {u₀ : Mid} (hs : u₀.Step e ⟨V, B', L', k, K, false⟩) (hq : Quiet e)
-    (hf : FineOn (Sound M) u₀.rest u₀.regs u₀.now) (hF : Follow P K o' k q.rip) (hO : Owes P V q o')
+    (hf : FineOn (Sound I.yard M) u₀.rest u₀.regs u₀.now) (hF : Follow P K o' k q.rip) (hO : Owes P V q o')
     (hH : Holds P V B' L' q) : Stride P M u₀ .no q :=
   .here (.inl ⟨e, _, hs, hq, rfl, rfl, hs.fine hf rfl, ⟨o', hF, hO⟩, hH⟩)
 
 /-- The last line of a wait. -/
-theorem answer_form {r h y : Nat} (hf : FineOn (Sound M) K R (.set r (.answer h y) k))
+theorem answer_form {r h y : Nat} (hf : FineOn (Sound I.yard M) K R (.set r (.answer h y) k))
     (hF : Follow P K (.got h y) (.set r (.answer h y) k) p.rip) (hO : Owes P R p (.got h y))
     (hH : Holds P R B L p) (h1 : P.Is h .loose) (h2 : P.Is y .loose) (h3 : P.Is r .num)
     (ht : Typed P.Is P.Reads .no k) :
@@ -129,7 +130,7 @@ theorem set_form {r : Nat} {e : KExpr} {d : Due} (h : Rel P M ⟨R, B, L, .set r
     rcases hro with ⟨_, hr⟩ | ⟨rfl, hr⟩ | ⟨_, hr⟩
     · exact hH'.setNum hr hv
     · obtain ⟨s, k', rfl, _⟩ := owed_size ht
-      exact hH'.setSize hr hv (hstep.fine hf rfl).here.2.1
+      exact hH'.setSize hr hv (hstep.fine hf rfl).here.2.1.1
     · exact hH'.setLoose hr hv (hH.words.set r _) rfl (fun x hx => set_num_ne R _ hx) fun _ _ => rfl
 
 /-- `if` without an `else`. -/
@@ -147,7 +148,7 @@ theorem cond_form {r : Nat} {d : Due} (h : Rel P M ⟨R, B, L, .cond r x k, K, f
   have hlen : p.rip + 3 + (P.tree x (p.rip + 3)).length +
       (P.tree k (p.rip + 3 + (P.tree x (p.rip + 3)).length)).length =
       p.rip + (P.tree (.cond r x k) p.rip).length := by
-    have := length_cond (size := I.size) (m := ownEnd I.own) (tmp := P.tmp) r x k p.rip
+    have := length_cond (size := I.size) (m := I.ends) (tmp := P.tmp) r x k p.rip
     dsimp only at this
     refine Eq.trans ?_ (congrArg (p.rip + ·) this.symm)
     dsimp only [Plan.tree]
@@ -181,7 +182,7 @@ theorem alt_form {r : Nat} {y : KCode} {d : Due} (h : Rel P M ⟨R, B, L, .alt r
   obtain ⟨j, hj'⟩ : ∃ j, j = p.rip + 3 + (P.tree x (p.rip + 3)).length + 1 := ⟨_, rfl⟩
   have hlen : j + (P.tree y j).length + (P.tree k (j + (P.tree y j).length)).length =
       p.rip + (P.tree (.alt r x y k) p.rip).length := by
-    have := length_alt (size := I.size) (m := ownEnd I.own) (tmp := P.tmp) r x y k p.rip
+    have := length_alt (size := I.size) (m := I.ends) (tmp := P.tmp) r x y k p.rip
     dsimp only at this
     refine Eq.trans ?_ (congrArg (p.rip + ·) this.symm)
     rw [hj']
@@ -215,7 +216,7 @@ theorem loop_form {r : Nat} {d : Due} (h : Rel P M ⟨R, B, L, .loop r x k, K, f
   rw [hj, hl, ← Nat.add_assoc, ← Nat.add_assoc] at h5
   obtain ⟨j, hj'⟩ : ∃ j, j = p.rip + 3 + (P.tree x (p.rip + 3)).length + 1 := ⟨_, rfl⟩
   have hlen : j + (P.tree k j).length = p.rip + (P.tree (.loop r x k) p.rip).length := by
-    have := length_loop (size := I.size) (m := ownEnd I.own) (tmp := P.tmp) r x k p.rip
+    have := length_loop (size := I.size) (m := I.ends) (tmp := P.tmp) r x k p.rip
     dsimp only at this
     refine Eq.trans ?_ (congrArg (p.rip + ·) this.symm)
     rw [hj']

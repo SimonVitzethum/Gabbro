@@ -5,8 +5,8 @@ public import Core.Lang.M0a.Proofs.A.Said
 public import Core.Lang.M0a.Proofs.B.Walked
 
 /-
-  What a run of an accepted program says: it sends and asks on declared channels only (`Prog.Ok.declared`), and asks no
-  question twice (`Prog.Ok.askOnce`).
+  What a run of an accepted program says: it sends and asks on declared channels only (`Prog.Accepted.declared`), and
+  asks no question twice (`Prog.Accepted.askOnce`).
 -/
 
 @[expose] public section
@@ -31,12 +31,12 @@ theorem asks_eq (tr : List Exchange) : tr.filterMap Exchange.asks = asksOf tr :=
   congrArg (List.filterMap · tr) (funext fun e => by cases e <;> rfl)
 
 /-- No run of an accepted program asks a question twice. -/
-theorem Prog.Ok.askOnce (hp : p.Ok) (h : p.Runs p.number tr o) : (tr.filterMap Exchange.asks).Nodup := by
+theorem Prog.Accepted.askOnce (hp : p.Accepted) (h : p.Runs p.number tr o) : (tr.filterMap Exchange.asks).Nodup := by
   rw [asks_eq]
   exact (hp.said h).2.2
 
 /-- What a run of an accepted program speaks on is a link of its header. -/
-theorem Prog.Ok.spoken (hp : p.Ok) (h : p.Runs p.number tr o) {e : Exchange} (he : e ∈ tr) {c : Nat}
+theorem Prog.Accepted.spoken (hp : p.Accepted) (h : p.Runs p.number tr o) {e : Exchange} (he : e ∈ tr) {c : Nat}
     (hc : e.speaks = some c) : c ∈ p.linkNumbers := by
   obtain ⟨h1, h2, _⟩ := hp.said h
   cases e with
@@ -45,13 +45,13 @@ theorem Prog.Ok.spoken (hp : p.Ok) (h : p.Runs p.number tr o) {e : Exchange} (he
   | _ => cases hc
 
 /-- What a run of an accepted program asks is a question of the header. -/
-theorem Prog.Ok.question (hp : p.Ok) (h : p.Runs p.number tr o) {q : Nat} (he : .ask q ∈ tr) :
+theorem Prog.Accepted.question (hp : p.Accepted) (h : p.Runs p.number tr o) {q : Nat} (he : .ask q ∈ tr) :
     q ∈ p.questionNumbers := ((hp.said h).2.1 q (List.mem_filterMap.mpr ⟨_, he, rfl⟩)).1
 
 theorem ofText_channel (t : String) (c : Nat) : (Decl.ofText t).channel c = channelOfText t c := rfl
 
 /-- Every channel and question a run of an accepted program speaks on is declared. -/
-theorem Prog.Ok.declared (hp : p.Ok) (h : p.Runs p.number tr o) {e : Exchange} (he : e ∈ tr) {c : Nat}
+theorem Prog.Accepted.declared (hp : p.Accepted) (h : p.Runs p.number tr o) {e : Exchange} (he : e ∈ tr) {c : Nat}
     (hc : e.speaks = some c) : (channelOfText p.text c).isSome = true := by
   rw [← ofText_channel]
   exact hp.channel (hp.spoken h he hc)

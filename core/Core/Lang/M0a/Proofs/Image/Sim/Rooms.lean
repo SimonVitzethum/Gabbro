@@ -16,12 +16,16 @@ variable {I : Img} {P : Plan I} {R : Regs} {B : Nat → Nat} {L : List (Nat × N
   {ws : List Nat} {ρ : Role}
 
 /-- Registers of the text do not see the words of rooms. -/
-theorem seat_far (hg : q.reg = p.reg) (hw : ∀ l, l < ownWord + I.own → S.wordOf q.view l = S.wordOf p.view l)
+theorem seat_far (hf : Fixed I p) (hg : q.reg = p.reg) (hw : ∀ l, l < I.base + I.own → S.wordOf q.view l = S.wordOf
+    p.view l)
     (hr : Placed I r) : seat q r = seat p r := by
   rw [seat, seat]
   cases h : cellOf r with
   | reg g => exact congrFun hg g
-  | slot i => exact hw _ (Nat.add_lt_add_left (hr i h) _)
+  | slot i =>
+    show S.wordOf q.view (q.reg .rbp / 8 + i) = _
+    rw [hg, hf.first]
+    exact hw _ (Nat.add_lt_add_left (hr i h) _)
 
 theorem Fixed.same (h : Fixed I p) (hg : q.reg = p.reg) : Fixed I q := by
   obtain ⟨h1, h2, h3, h4, h5⟩ := h
@@ -37,9 +41,9 @@ theorem Holds.rooms_off (h : Holds P R B L p) {c : Nat} {us : List Nat} (ha : R.
 theorem Holds.write (h : Holds P R B L p) (ha : R.arr a = some ws) (hi : i < ws.length) (hv : v < 2 ^ 64) :
     Holds P (R.setArr a (some (ws.set i v))) B L { p with view := S.storeWord p.view (B a + i) v } := by
   have hca := h.cell a ws ha
-  have hlow := (h.rooms _ hca.room).2.1
+  have hlow := h.behind hca.room (Nat.le_refl _)
   have hs : ∀ {r}, Placed I r → seat { p with view := S.storeWord p.view (B a + i) v } r = seat p r := fun hr =>
-    seat_far (I := I) rfl (fun l hl => S.wordOf_other fun he => Nat.not_le.mpr hl
+    seat_far h.fixed rfl (fun l hl => S.wordOf_other fun he => Nat.not_le.mpr hl
       (he ▸ Nat.le_trans hlow (Nat.le_add_right _ _))) hr
   have hw : (R.setArr a (some (ws.set i v))).Words := arr_words h.words fun l hl w hw => by
     cases hl
@@ -124,21 +128,21 @@ theorem Holds.drop (h : Holds P R B L p) (ha : R.arr a = some ws) {M : List (Nat
     have h3 := Nat.eq_of_mul_eq_mul_left (Nat.succ_pos 7) (congrArg Prod.fst he)
     have h4 := hlow.2.1
     rw [← h3] at h4
-    exact hn (Nat.le_zero.mp (Nat.le_of_add_le_add_left (by rw [Nat.add_zero]; exact h4)))
+    exact Nat.not_lt.mpr h4 hn
 
 /-- A range the host maps lies behind private memory and has no word of a room. -/
 theorem Holds.fresh (h : Holds P R B L p) (hn : 0 < n) (hb : ownWord ≤ b)
     (hd : ∀ m ∈ p.mapped, 8 * b + 8 * n ≤ m.1 ∨ m.1 + m.2 ≤ 8 * b) :
-    ownWord + I.own ≤ b ∧ ∀ c ∈ L, Off (b, n) c := by
+    I.top ≤ b ∧ ∀ c ∈ L, Off (b, n) c := by
   have up : ∀ {x y}, 8 * x ≤ 8 * y → x ≤ y := fun h => Nat.le_of_mul_le_mul_left h (Nat.succ_pos 7)
   constructor
-  · by_cases h0 : I.own = 0
-    · rw [h0]; exact hb
-    · obtain ⟨k, h1, h2⟩ := h.own h0
+  · by_cases h0 : I.top ≤ ownWord
+    · exact Nat.le_trans h0 hb
+    · obtain ⟨k, h1, h2⟩ := h.own (Nat.not_le.mp h0)
       rcases hd _ h2 with h3 | h3
       · rw [← Nat.mul_add] at h3
         exact absurd (Nat.le_trans (up h3) hb) (Nat.not_le.mpr (Nat.lt_add_of_pos_right hn))
-      · exact up (Nat.le_trans (by rw [Nat.mul_add]; exact Nat.add_le_add_left h1 _) h3)
+      · exact up (Nat.le_trans h1 h3)
   · intro c hc
     rcases hd _ (h.rooms c hc).2.2.2 with h3 | h3
     · exact .inl (up (by rw [Nat.mul_add]; exact h3))
@@ -149,7 +153,7 @@ theorem Holds.grant (h : Holds P R B L p) (ha : R.arr a = none) (hh : P.Is a .ha
     (hs : seat p (I.size a) = n) (hn : 0 < n) (hb : ownWord ≤ b) (hm : b + n ≤ mapWords)
     (hd : ∀ m ∈ p.mapped, 8 * b + 8 * n ≤ m.1 ∨ m.1 + m.2 ≤ 8 * b) (hf : Fixed I q) (h1 : seat q a = 8 * b)
     (h2 : ∀ r, r ≠ a → r < P.regs → seat q r = seat p r)
-    (h3 : ∀ l, ownWord + I.own ≤ l → l < b ∨ b + n ≤ l → S.wordOf q.view l = S.wordOf p.view l)
+    (h3 : ∀ l, I.base + I.own ≤ l → l < b ∨ b + n ≤ l → S.wordOf q.view l = S.wordOf p.view l)
     (h4 : ∀ l, b ≤ l → l < b + n → S.wordOf q.view l = 0) (h5 : q.mapped = (8 * b, 8 * n) :: p.mapped) :
     Holds P (R.setArr a (some (List.replicate n 0))) (upd B a b) ((b, n) :: L) q := by
   obtain ⟨hb', hoff⟩ := h.fresh hn hb hd
@@ -178,7 +182,7 @@ theorem Holds.grant (h : Holds P R B L p) (ha : R.arr a = none) (hh : P.Is a .ha
       · rw [h2 _ (hcc.size.ne hh nofun) hcc.size.1]; exact hcc.len
       · rw [hB hca]; exact List.mem_cons_of_mem _ hcc.room
       · have hi' := (List.getElem?_eq_some_iff.mp hi).1
-        rw [hB hca, h3 _ (Nat.le_trans (h.rooms _ hcc.room).2.1 (Nat.le_add_right _ _)) ?_]
+        rw [hB hca, h3 _ (h.behind hcc.room (Nat.le_add_right _ _)) ?_]
         · exact hcc.words i w hi
         · rcases hoff _ hcc.room with ho | ho <;> dsimp only at ho <;> omega
   · by_cases hca : c = a

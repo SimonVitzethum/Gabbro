@@ -293,7 +293,7 @@ def raise (text : String) : Option Prog := do
 
 /-- `p` is an accepted program with the core text `text`. -/
 def Prog.fitsText (p : Prog) (text : String) : Bool :=
-  p.accept.toOption.isSome && p.text == text && decide (text.toList.length ≤ textLimit)
+  p.accept.toOption.isSome && p.staged && p.text == text && decide (text.toList.length ≤ textLimit)
 
 /-- An accepted program with the core text `text`: the one read back from it, else the first of all programs up to the
     limit of size. The first way is quick; the second decides, and only its answer matters. The compiler needs neither:

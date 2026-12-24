@@ -130,12 +130,12 @@ theorem Alive.exec_does (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive 
     cases hcode hc
     obtain ⟨g1, _, g2⟩ := at_ rfl
     exact ⟨v, .no, h.exec H.told hd he rfl h1 h2 h3 h4 (hk.due nofun) fun _ => hl,
-      .mark rfl hd g1 hc hq (.enter hr hn h0) g2⟩
+      .mark rfl hd g1 hc hq (.enter (H.alone.base ▸ hr) (H.alone.marked ▸ hn) (H.alone.marked ▸ h0)) g2⟩
   | leave hc hr h0 hl =>
     cases hcode hc
     obtain ⟨g1, _, g2⟩ := at_ rfl
     exact ⟨v, .left, h.exec H.told hd he rfl h1 h2 h3 h4 (hk.due nofun) fun _ => hl,
-      .mark rfl hd g1 hc hq (.leave hr h0) g2⟩
+      .mark rfl hd g1 hc hq (.leave (H.alone.base ▸ hr) (H.alone.marked ▸ h0)) g2⟩
   | map hc | unmap hc | send hc | look hc | wait hc | exit hc => exact (call hc).elim
 
 end Gabbro.Core.Lang.M0a.OnS

@@ -25,6 +25,16 @@ theorem decimal_short (n : Nat) : (decimal n).length ≤ n + 1 := by
       rw [List.length_append]
       exact Nat.succ_le_succ (Nat.le_trans (ih (n / 10) hlt) hlt)
 
+theorem numWord_short (n : Nat) : (numWord n).length ≤ n + 1 := by
+  induction n using Nat.strongRecOn with
+  | _ n ih =>
+    cases n with
+    | zero => rw [numWord]; exact Nat.le_refl 1
+    | succ n =>
+      have h := Nat.div_lt_self (Nat.succ_pos n) (Nat.lt_add_left 8 Nat.one_lt_two)
+      rw [numWord, List.length_append]
+      exact Nat.succ_le_succ (Nat.le_trans (ih _ h) h)
+
 theorem regName_short (n : Nat) : (regName n).length ≤ n + 2 := Nat.succ_le_succ (decimal_short n)
 
 theorem joinWords_short : ∀ ws : List (List Char), (joinWords ws).length ≤ (ws.map fun w => w.length + 1).sum
@@ -68,6 +78,8 @@ def KLine.room : KLine → Nat
   | .atom (.take a b) | .atom (.present a b) | .atom (.payload a b) => a + b + 32
   | .atom (.free a) | .atom (.ask a) | .atom (.assert a) | .ifL a | .whileL a => a + 32
   | .atom .stop | .elseL | .endL => 32
+  | .atom (.more (.spawn a b c) _) => a + b + c + 32
+  | .atom (.more (.join a) _) => a + 32
   | .atom (.more x _) => (x.words.map fun w => w.length + 1).sum + 1
 
 theorem KLine.text_short : ∀ l : KLine, l.text.length + 1 ≤ l.room
@@ -102,7 +114,19 @@ theorem KLine.text_short : ∀ l : KLine, l.text.length + 1 ≤ l.room
     rw [KLine.text]
     generalize (joinWords a.words).length = N at h0 ⊢
     cases a
-    case more x hx => exact Nat.succ_le_succ h0
+    case more x hx =>
+      cases x with
+      | spawn s c n =>
+        have h0 : N ≤ 5 + 1 + ((regName s).length + 1 + ((regName c).length + 1 + ((numWord n).length + 1 + 0))) := h0
+        have := r s; have := r c; have := numWord_short n
+        show N + 1 ≤ s + c + n + 32
+        omega
+      | join c =>
+        have h0 : N ≤ 4 + 1 + ((regName c).length + 1 + 0) := h0
+        have := r c
+        show N + 1 ≤ c + 32
+        omega
+      | _ => exact Nat.succ_le_succ h0
     all_goals simp only [Atom.words, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, w1, w2, w3, w4, w5,
       w6, w7, w8, w9, w10, w11, w12] at h0 <;> simp only [KLine.room]
     case load x a i => have := r x; have := r a; have := r i; omega

@@ -17,7 +17,7 @@ variable {I : Img} {P : Plan I} {M : Nat} {T : Mid → Due → Pt → Prop} {u v
   {e e' : Option Deed}
 
 /-- A thread at a line does the line. -/
-theorem strides (h : Rel P M u d p) : Stride P M u d p := by
+theorem strides (hy : I.yard = none) (h : Rel P M u d p) : Stride P M u d p := by
   obtain ⟨R, B, L, k, K, o⟩ := u
   have ho : o = false := h.over
   subst ho
@@ -38,7 +38,7 @@ theorem strides (h : Rel P M u d p) : Stride P M u d p := by
         exact close (o' := .no) .pop trivial hf hF trivial (hH.frame (.of (fun _ _ => rfl) rfl rfl))
   | atom a k =>
     cases a with
-    | more x on => exact (x.off on).elim
+    | more x on => exact (h.fine.here.2.2 hy).elim
     | load => exact load_form h
     | store => exact store_form h
     | allocS => exact alloc_form h
@@ -49,6 +49,6 @@ theorem strides (h : Rel P M u d p) : Stride P M u d p := by
     | present => exact present_form h
     | payload => exact payload_form h
     | assert => exact assert_form h
-    | stop => exact stop_form h
+    | stop => exact stop_form hy h
 
 end Gabbro.Core.Lang.M0a.OnS.Forward

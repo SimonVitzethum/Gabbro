@@ -91,7 +91,7 @@ theorem hardware (hp : p.Ok) {hw : S.SHw} (hh : M.hwOkS p.text hw) (hf : hw.faul
     g4.trans (Nat.eq_of_mul_eq_mul_left (Nat.succ_pos 7) (h6.symm.trans (h7.trans (contractOf_page _))))⟩
 
 /-- The code of the program lies at its entry. -/
-theorem prog_lies (hp : p.Ok) : Lies (elaborateText p.text) (wordReg p.text) (tempBase p.text) p.code.regs
+theorem prog_lies (hp : p.Accepted) : Lies (elaborateText p.text) (wordReg p.text) (tempBase p.text) p.code.regs
     ((elaborateText p.text).entry 0) p.code [] := by
   rw [hp.entry 0]
   exact ⟨⟨_, Prog.Ok.holding⟩, fun _ => id, True.intro⟩
@@ -181,7 +181,8 @@ variable (hr : M.srules = srules) (ho : M.ownMemory = ownMemory)
 include hr ho
 
 /-- **Every run of the image of a program on S is explained by a run of A.** -/
-theorem prog_explained (hp : p.Ok) {os : S.Os} {hw : S.SHw} {tr : S.STrace} {s : S.SState} {h : Hw} {w : Loc → Nat}
+theorem prog_explained (hp : p.Accepted) {os : S.Os} {hw : S.SHw} {tr : S.STrace} {s : S.SState} {h : Hw}
+    {w : Loc → Nat}
     (hos : S.OsOk (M.scontract p.text) os) (hh : M.hwOkS p.text hw)
     (hrun : S.SRun (M.simage p.text) os hw (S.SState.start os) tr s)
     (hout : S.OutsideKeeps tr (M.simage p.text) hw hw.confined) (hsel : Selected p.text h) (hpw : h.pageWords = 512)
@@ -195,7 +196,7 @@ theorem prog_explained (hp : p.Ok) {os : S.Os} {hw : S.SHw} {tr : S.STrace} {s :
   obtain ⟨l, hl⟩ := tracks_run R H hrun (tracks_start R H (alive_start R H)) hquiet
   rw [List.nil_append] at hl
   obtain ⟨u, d, t, h1, v, h2, h3⟩ := hl.on
-  have hdev := no_device M hp
+  have hdev := no_device M hp.toOk
   have hfil : ∀ x : List Shown, x.filter (fun e => !(M.sdeclOf p.text).device e.1) = x := fun x =>
     List.filter_eq_self.mpr fun e _ => by rw [hdev]; rfl
   obtain ⟨es, b, h4, h5, h6, h7⟩ := story_onA (hp.calm hsel) Prog.Ok.names hpw rfl (prog_lies hp)

@@ -75,7 +75,13 @@ def Form.thin : Form → Thin
 /-- The stage has the statement. -/
 def Form.on (f : Form) : Bool := f.thin.on
 
-theorem Form.off (f : Form) : ¬ f.on = true := f.thin.off
+theorem Form.on_cases {f : Form} (h : f.on = true) : f = .start ∨ f = .wait ∨ f = .stop := by
+  have h := Thin.on_contexts h
+  cases f with
+  | start => exact .inl rfl
+  | wait => exact .inr (.inl rfl)
+  | stop => exact .inr (.inr rfl)
+  | _ => cases h
 
 /-- The declarations of the thin forms, with their names and numbers in the order of the text. -/
 inductive ItemKind where
@@ -134,7 +140,5 @@ def ItemKind.thin : ItemKind → Thin
 
 /-- The stage has the declaration. -/
 def ItemKind.on (k : ItemKind) : Bool := k.thin.on
-
-theorem ItemKind.off (k : ItemKind) : ¬ k.on = true := k.thin.off
 
 end Gabbro.Core.Lang.M0a

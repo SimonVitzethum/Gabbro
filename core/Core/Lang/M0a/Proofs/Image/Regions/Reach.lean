@@ -25,7 +25,7 @@ theorem Seen.no_start (h : Seen img tr fin) : ¬ tr.starts i j := fun ⟨s, k, n
   cases h1
 
 /-- **Reach.** -/
-theorem Traced.reachKept (K : Traced I T (.first p.code) d₀ img os hw tr fin f) (hp : p.Ok)
+theorem Traced.reachKept (K : Traced I T (.first p.code) d₀ img os hw tr fin f) (hp : p.Accepted)
     (hc : ∀ c, img.decl.channel c = channelOfText p.text c)
     (hr : ∀ c, img.decl.reach c = (Decl.ofText p.text).reach c) : S.ReachKept tr img := by
   refine ⟨fun i k c q v h => by rw [hc]; exact (K.sent hp h).1, fun i k q h _ => by rw [hc]; exact (K.looked hp h).1,

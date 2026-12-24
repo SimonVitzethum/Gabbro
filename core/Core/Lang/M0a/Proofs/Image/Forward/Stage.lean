@@ -25,7 +25,7 @@ structure Follower (crashes : Bool) (o : Mid) (Q : List (Option Deed) → Mid �
     ∃ b, Q (l ++ [some (.room b (R.num w))])
       ⟨(R.setArr g (some (List.replicate (R.num w) 0))).set s 1, upd B g b, (b, R.num w) :: L, k, K, false⟩
   crash : ∀ {l u}, crashes = true → Q l u → Q (l ++ [none]) o
-  sound : ∀ {l R B L a k K}, Q l ⟨R, B, L, .atom a k, K, false⟩ → ¬ a.Breaks R
+  sound : ∀ {l R B L a k K}, Q l ⟨R, B, L, .atom a k, K, false⟩ → ¬ a.Breaks R ∧ a.Plain
   fresh : ∀ {l u v q w}, Q l u → u.Step (some (.look q w)) v → q ∉ Lang.M0a.answered [] (exs l)
   once : ∀ {l u v q}, Q l u → u.Step (some (.ask q)) v → q ∉ asksOf (exs l)
   asks : ∀ {l R B L z k K}, Q l ⟨R, B, L, .atom (.ask z) k, K, false⟩ → R.num z ≠ 0

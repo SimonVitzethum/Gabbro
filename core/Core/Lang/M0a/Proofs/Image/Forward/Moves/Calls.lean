@@ -191,26 +191,28 @@ theorem free_form {c : Nat} (h : Rel P M ⟨R, B, L, .atom (.free c) k, K, false
     exact (H5.frame (frame_answer (r := 0) (c := x) (e := e))).drop hc fun _ hm hn => (List.mem_erase_of_ne hn).mpr hm
 
 /-- *stop*. -/
-theorem stop_form (h : Rel P M ⟨R, B, L, .atom .stop k, K, false⟩ d p) :
+theorem stop_form (hy : I.yard = none) (h : Rel P M ⟨R, B, L, .atom .stop k, K, false⟩ d p) :
     Stride P M ⟨R, B, L, .atom .stop k, K, false⟩ d p := by
   obtain ⟨rfl, _, hf, ⟨o, hF, _⟩, hH⟩ := h
   dsimp only at hf hF hH
-  have hs := (stand_app.mp hF.here.stand).1
+  have hs : Stand I p.rip (I.ends.stop p.rip) := (stand_app.mp hF.here.stand).1
+  rw [Around.stop, show I.ends.yard = none from hy] at hs
   have hL : L = [] := List.eq_nil_iff_forall_not_mem.mpr fun c hc => by
     obtain ⟨a, ws, h1, _⟩ := hH.live c hc
-    exact nomatch h1.symm.trans (hf.here.2 a)
+    exact nomatch h1.symm.trans (hf.here.2.1 a)
   refine num_leads (t := P.tmp) rfl hs.1 fun q1 k1 r1 _ _ => ?_
   refine num_leads (t := P.tmp) rfl (by rw [r1]; exact hs.2.1) fun q2 k2 r2 _ _ => ?_
   refine num_leads (t := P.tmp) rfl (by rw [r2, r1]; exact hs.2.2.1) fun q3 k3 r3 _ _ => ?_
   have hm := hs.2.2.2.1
-  by_cases h0 : I.own = 0
-  · rw [ownEnd, if_pos h0] at hm
+  by_cases h0 : I.marked = 0
+  · rw [show I.ends.mark = none from if_pos h0] at hm
     refine num_leads (t := P.tmp) rfl (by rw [r3, r2, r1]; exact hm) fun q4 k4 r4 e4 _ => ?_
-    exact .here (.inr (.exit (by rw [r4, r3, r2, r1]; exact hs.2.2.2.2.1) (e4.trans rfl) (.inr ⟨rfl, h0⟩) hL .stop rfl))
-  · rw [ownEnd, if_neg h0] at hm
+    exact .here (.inr (.exit (by rw [r4, r3, r2, r1]; exact hs.2.2.2.2.1) (e4.trans rfl) (.inr ⟨rfl, h0⟩) hL .stop rfl
+        hy))
+  · rw [show I.ends.mark = some (.finishPrivate .rbp) from if_neg h0] at hm
     refine .take (.leave (r := .rbp) (by rw [r3, r2, r1]; exact hm)
       (((hH.frame k1).frame k2).frame k3).fixed.base h0 ?_)
-    refine .here (.inr (.exit ?_ rfl (.inl rfl) hL .stop rfl))
+    refine .here (.inr (.exit ?_ rfl (.inl rfl) hL .stop rfl hy))
     show I.code (q3.rip + 1) = _
     rw [r3, r2, r1]
     exact hs.2.2.2.2.1
