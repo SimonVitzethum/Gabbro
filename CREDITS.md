@@ -44,7 +44,7 @@ Rust is the largest source of the surface syntax and of the idea that ownership 
 | Zig | `enum(u2) { five = 0, _ }` | `union Length: u2 { five = 0; other(u2); }`, a union like every other whose cases have codes in a layout; no conversion from a number |
 | Rust | `Arc`; a field named like the local that fills it, `Point { x, y }` | `own[common[T], H]` keeps the heap in the type, and one that could come to own itself is refused; `Point(x, y: 2)` |
 | Zig | `errdefer` | `defer else { ... }`, for the values that are still there; a call that fails gives them back under their names |
-| Rust | `{name}` in the text of `format!`, a trait for what a type prints | a text with holes is an array of parts and an ordinary value; no macro, no formatting before the call that writes |
+| Rust | `{name}` in the text of `format!`, a trait for what a type prints | a text with holes is an array of parts and an ordinary value; a type gives as many parts as it says; no macro, no formatting before the call that writes |
 | Rust | `if` and `match` as values | behind `=` and `return` only, one value per arm, so no statement hides in an expression |
 | Rust, Go | a project file with dependencies by name, a lock file written by the tool, sums of the texts | the file is a declaration of the language; a hash stands in the lock file alone, with the rights that a library asks for |
 | Rust, Go | `std::process::Command`, `os/exec`: a file, arguments that stay apart, streams that are named | an order is one record; nothing else that is open goes over, and how the program ended must be taken |

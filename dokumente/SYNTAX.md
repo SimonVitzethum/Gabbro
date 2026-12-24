@@ -3153,11 +3153,14 @@ that he writes. `std.linux.rings` therefore keeps all memory of operations in th
 wrong, second or late answer mixes up bytes of the room at worst, and an operation is counted as ended only when the
 place and its turn both fit. A file belongs to the rings while an operation may name its number.
 
-| For `n` operations on files | Calls | Copies of the bytes by the program |
+| For `n` operations | Calls | Copies of the bytes by the program |
 |---|---|---|
 | `Reader`, `Writer`, blocks of 64 KiB | `n` | 1, out of or into the buffer |
 | `std.linux.rings` | 1 with `submit(least)`; with a deadline 1, and 2 or 4 to wait | 1, out of or into the room |
 | the same rings in C, in registered memory | 1 | 0 |
+| `Connection.write`, `write_all` of up to 1024 texts, `write_file`, `Local.send` with files | 1 each, as in C | 0 |
+| `Connection.read`, `Packets.send`, `Packets.receive`, `Local.receive` | 1 each, as in C | 1, in C 0 |
+| `n` waits for a connection, with an `Attendant` | 2 each, and 1 for up to 256 that are ready; without one 4 | - |
 
 **Another program.** `std.programs` starts one (section 14.3); below it stands `host.start`, one operation of the
 language, since between the first call and the new program no text of a program may run. A description that names the
