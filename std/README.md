@@ -9,6 +9,7 @@ could hold any of these modules itself. What the compiler must know belongs to t
 | [list](list.gab) | `List[T]`, a growable array whose values may be linear, `List.collect` of a walk; like `Map` it takes another heap, `List[T, H]` | memory |
 | [deque](deque.gab) | `Deque[T]`, a row that grows and shrinks at both ends | memory |
 | [map](map.gab) | `Map[K, V]`, keys to values, with a bound for every search | memory |
+| [ordered](ordered.gab) | `OrderedMap[K, V, F]`, entries in key order, balanced | memory |
 | [queue](queue.gab) | `Fifo` and `Shared`, messages between any number of contexts | nothing; to wait, a `sleep` |
 | [ring](ring.gab) | `Ring[T, N]`, one producer and one consumer without locks | nothing |
 | [schedulers](schedulers.gab) | `FairQueue` and `PriorityQueue`, the ready queues of a kernel | nothing |
