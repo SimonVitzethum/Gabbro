@@ -10,10 +10,10 @@ static ready: per_cpu[thread.fair_queue[2]] = per_cpu.new(thread.fair_queue_empt
 
 fn first(handoff: boot.handoff, q: &mut cpu.quiet) -> never on arrival(.kernel, stack: 16384) {
     pages.begin(handoff.memory);
-    let stack = pages.allocate(4) else { cpu.stop(q); }
-    let ping = speak.prepare('i', stack: stack) else { cpu.stop(q); }
-    let more = pages.allocate(4) else { cpu.stop(q); }
-    let pong = speak.prepare('o', stack: more) else { cpu.stop(q); }
+    let stack = pages.allocate(4) else { cpu.stop(); }
+    let ping = speak.prepare('i', stack: stack) else { cpu.stop(); }
+    let more = pages.allocate(4) else { cpu.stop(); }
+    let pong = speak.prepare('o', stack: more) else { cpu.stop(); }
     keep(ping, q);
     cpu.begin(q, pong);
 }
@@ -24,12 +24,12 @@ fn speak(letter: u8) -> never {
         with q = cpu.interrupts_off() {
             match ready.mine_mut(q).next() {
                 .some(next) => { cpu.switch::[keep](q, next); }
-                .none => { cpu.stop(q); }
+                .none => { cpu.stop(); }
             }
         }
     }
 }
 
 fn keep(old: own[execution], q: &mut cpu.quiet) {
-    ready.mine_mut(q).add(old) else { cpu.stop(q); }
+    ready.mine_mut(q).add(old) else { cpu.stop(); }
 }

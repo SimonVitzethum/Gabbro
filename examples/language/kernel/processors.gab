@@ -1,7 +1,7 @@
 // Starts the second processor. The scheduler of kernel/threads.gab runs on both unchanged; a processor that does not
-// start leaves its work to the other.
+// start leaves its work to the other. If one of them breaks, all stop.
 
-use kernel.threads, std.boot, std.cpu, std.pages;
+use kernel.threads, std.boot, std.cpu, std.interrupts, std.pages, std.target;
 
 fn first(handoff: boot.handoff, q: &mut cpu.quiet) -> never on arrival(.kernel, stack: 16384) {
     pages.begin(handoff.memory);
@@ -12,3 +12,12 @@ fn first(handoff: boot.handoff, q: &mut cpu.quiet) -> never on arrival(.kernel, 
 }
 
 fn another(q: &mut cpu.quiet) -> never on arrival(.processor, stack: 16384) { threads.run_next(q); }
+
+fn broken() -> never on exception(.fatal, stack: 8192) {
+    interrupts.call_unmaskable(cpu.others()) else { }
+    cpu.stop();
+}
+
+when target.has(.unmaskable_interrupts) {
+    fn stop_too() on interrupt(line: .unmaskable, stack: 4096) { cpu.stop(); }
+}

@@ -64,7 +64,7 @@ implement interrupts.Controller for ClaimController {
         }
     }
 
-    fn prepare_processor(self: &Self, processor: usize) -> unit else drivers.NotReady {
+    fn prepare_processor(self: &Self, processor: usize, q: &cpu.quiet) -> unit else drivers.NotReady {
         for word in 0 ..< WORDS {
             self.claims.enabled[part_of(processor)][word].write(0);
         }
@@ -90,21 +90,21 @@ implement interrupts.Controller for ClaimController {
         self.claims.priority[line as usize].write(level as u32);
     }
 
-    fn set_mask(self: &Self, processor: usize, level: u8) {
+    fn set_mask(self: &Self, processor: usize, level: u8, q: &cpu.quiet) {
         self.claims.parts[part_of(processor)].threshold.write(level as u32);
     }
 
-    fn take(self: &Self, processor: usize) -> optional[u32] {
+    fn take(self: &Self, processor: usize, q: &cpu.quiet) -> optional[u32] {
         let line = self.claims.parts[part_of(processor)].claim.take();
         if line == 0 { return .none; }
         return .some(line);
     }
 
-    fn finish(self: &Self, processor: usize, line: u32) {
+    fn finish(self: &Self, processor: usize, line: u32, q: &cpu.quiet) {
         self.claims.parts[part_of(processor)].complete.write(line);
     }
 
-    fn call(self: &Self, processor: usize) { self.calls.raise[processor].write(1); }
+    fn call(self: &Self, processor: usize, q: &cpu.quiet) { self.calls.raise[processor].write(1); }
 
-    fn called(self: &Self, processor: usize) { self.calls.raise[processor].write(0); }
+    fn called(self: &Self, processor: usize, q: &cpu.quiet) { self.calls.raise[processor].write(0); }
 }
