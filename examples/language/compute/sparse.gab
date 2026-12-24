@@ -2,7 +2,7 @@
 // starts[r + 1] - 1 of values, and columns tells the column of each. What the kernel requires of these numbers is known
 // at the host, and stays known while they are lent for reading; so no access in the kernel has a test.
 
-use compute.histogram.ComputeBoard, std.accelerator, std.time;
+use compute.histogram.ComputeBoard;
 
 declare board: platform[ComputeBoard];
 

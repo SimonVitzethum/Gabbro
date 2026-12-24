@@ -1,6 +1,6 @@
 // A whole program with one kernel. It doubles 1024 numbers on an accelerator and takes them back.
 
-use compute.histogram.ComputeBoard, std.accelerator, std.pages, std.time;
+use compute.histogram.ComputeBoard;
 
 declare app: domain(level: .public, memory: 1 << 20);
 declare board: platform[ComputeBoard];

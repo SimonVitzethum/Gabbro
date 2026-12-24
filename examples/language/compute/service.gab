@@ -1,7 +1,7 @@
 // Answers many requests at once on every accelerator the machine has: one copy of the weights at each device, several
 // batches on their way that share it. Stream answers single requests through memory that stays lent.
 
-use compute.histogram.ComputeBoard, std.accelerator, std.memory, std.shared, std.time;
+use compute.histogram.ComputeBoard;
 
 pub interface ServiceBoard { declare gpu: accelerator(most: 4); }
 

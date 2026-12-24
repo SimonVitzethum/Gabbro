@@ -2,7 +2,7 @@
 // record with data. The messages are the caller's: `hello`, `proven` and `done` are hashes over all of them, from the
 // first to the hello of the server, to its proof of identity, and to its last message of the handshake.
 
-use net.records, std.crypto;
+use net.records;
 
 declare server: party(level: .secret);
 declare hello_keys: traffic_keys(began: "c hs traffic", answered: "s hs traffic") to server;

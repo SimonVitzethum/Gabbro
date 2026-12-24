@@ -3,8 +3,6 @@
 // reached, and nothing is compiled for it. A quarter of the places stays empty, so a search ends after a few steps
 // unless many keys fall together.
 
-use std.memory;
-
 pub interface Key {
     /// Equal keys give equal numbers.
     fn hash(self: &Self, seed: u64) -> u64;

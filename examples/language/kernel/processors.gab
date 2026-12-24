@@ -1,7 +1,7 @@
 // Starts the second processor. The scheduler of kernel/threads.gab runs on both unchanged; a processor that does not
 // start leaves its work to the other. If one of them breaks, all stop.
 
-use kernel.threads, std.boot, std.cpu, std.interrupts, std.pages, std.target;
+use kernel.threads;
 
 fn first(handoff: boot.Handoff, q: &mut cpu.quiet) -> never on arrival(.kernel, stack: 16384) {
     pages.begin(handoff.memory);

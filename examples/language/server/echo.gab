@@ -1,8 +1,7 @@
 // A server for many quiet peers: it sends every line back. Each connection is a task, and a task that waits occupies no
 // worker, because one worker holds the attendant, which asks the system for all connections at once.
 
-use std.list.List, std.ready.Attendant, std.sockets, std.sockets.Address, std.sockets.Connection, std.sockets.Listener,
-    std.time;
+use std.list.List, std.ready.Attendant, std.sockets, std.sockets.Address, std.sockets.Connection, std.sockets.Listener;
 
 declare app: domain(level: .public, memory: 1 << 26);
 declare crew: workers(domain: app, count: 2, stack: 65536, tasks: 1000);

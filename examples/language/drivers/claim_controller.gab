@@ -1,8 +1,6 @@
 // An interrupt controller with claim and complete and a register that calls a processor; it is none of the kinds of
 // section 21.1 of SYNTAX.md.
 
-use std.cpu, std.drivers, std.interrupts;
-
 const LINES: usize = 128;
 const WORDS: usize = 32;
 

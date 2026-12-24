@@ -2,8 +2,7 @@
 // timer and serves a system call that writes to a console. It knows the console only as a driver role
 // (kernel/board.gab). The user programs are separate images, compiled from one source for each architecture.
 
-use kernel.board.Board, std.boot, std.cpu, std.embedded, std.pages, std.space,
-    std.thread, std.time, std.timer, std.user;
+use kernel.board.Board, std.schedulers.FairQueue;
 
 declare board: platform[Board];
 declare kernel_file: executable(format: .platform, entry: first);
@@ -22,7 +21,7 @@ record Program {
     stack: lent[pages, space, .read_write];
 }
 
-static ready: per_cpu[thread.fair_queue[8]] = per_cpu.new(thread.fair_queue.empty());
+static ready: per_cpu[FairQueue[8]] = per_cpu.new(FairQueue.empty());
 /// The number of lines written. Who holds it writes a whole line.
 static lines: locked[u64] = locked.new(0);
 

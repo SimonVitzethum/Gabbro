@@ -1,6 +1,6 @@
 // The serial controller of the Arm boards, a second driver of the role in kernel/board.gab.
 
-use kernel.board.Console, std.cpu, std.drivers;
+use kernel.board.Console;
 
 pub layout Registers {
     data: register[u32, .write] at 0x00;

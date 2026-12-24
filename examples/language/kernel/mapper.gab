@@ -4,8 +4,6 @@
 // levels. frame moves into the entry or into the error, never into both. An entry that was empty needs no invalidation;
 // on targets that may keep the absence of an entry, set_leaf contains what is needed.
 
-use std.pages, std.space, std.translation;
-
 pub union MapError {
     no_memory(own[pages]);
     in_use(own[pages]);

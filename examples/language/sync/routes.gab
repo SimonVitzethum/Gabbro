@@ -1,7 +1,5 @@
 // A list that many contexts read without waiting while one of them puts entries in and takes them out.
 
-use std.readers, std.memory;
-
 record Route {
     target: u32;
     port: u32;

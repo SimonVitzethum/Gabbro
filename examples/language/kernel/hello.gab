@@ -1,6 +1,6 @@
 // The smallest kernel: it prints a line and halts. If something goes wrong, it says where and halts too.
 
-use kernel.board.Board, std.cpu, std.text, std.text.Part;
+use kernel.board.Board, std.text, std.text.Part;
 
 declare board: platform[Board];
 declare hello: executable(format: .platform, entry: first);

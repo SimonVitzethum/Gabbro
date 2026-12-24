@@ -4,9 +4,8 @@
 // The peer decides neither how long a line nor how long a wait is. The lock is held while the reply is built and not
 // while it is sent: connection.write waits for the outside, and under store.lock() that is refused [wait-under-lock].
 
-use std.list.List, std.map.Map, std.parallel, std.random, std.short.Short, std.sockets,
-    std.sockets.Address, std.sockets.Connection,
-    std.sockets.Listener, std.text, std.time;
+use std.list.List, std.map.Map, std.short.Short, std.sockets;
+use std.sockets.Address, std.sockets.Connection, std.sockets.Listener, std.text;
 
 declare app: domain(level: .public, memory: 1 << 26);
 

@@ -1,6 +1,6 @@
 // std.files of this system: files over linux/calls.gab.
 
-use linux.calls, std.host, std.list.List, std.pages, std.text;
+use linux.calls, std.list.List, std.text;
 
 pub union FileError {
     not_found;

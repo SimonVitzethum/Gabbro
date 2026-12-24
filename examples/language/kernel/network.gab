@@ -3,8 +3,6 @@
 // belong to the consumer. That needs a unit that ends the device's right; a board without one is refused. length comes
 // from the device and is compared before it is used.
 
-use std.atomics, std.loans, std.pages, std.time;
-
 needs .lend_in_place(board.nic);
 
 const SLOTS: usize = 64;

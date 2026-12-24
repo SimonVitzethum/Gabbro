@@ -8,8 +8,6 @@
 // costs one lock and four accesses. The lock is of level .interrupt, so memory is freed under any other lock.
 // Whole pages that were cut stay with the heap.
 
-use std.memory, std.pages;
-
 const CLASSES: usize = 7;
 const LARGEST: usize = 2048;
 

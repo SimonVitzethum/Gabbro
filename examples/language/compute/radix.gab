@@ -3,8 +3,6 @@
 // with one digit, so no two lanes write one place (section 19.8 of SYNTAX.md). The processor starts the whole sort
 // once and waits once.
 
-use std.accelerator, std.scan, std.time;
-
 pub interface SortBoard { declare gpu: accelerator; }
 
 declare board: platform[SortBoard];

@@ -1,0 +1,110 @@
+// Messages between any number of contexts. Ownership moves with the message. A Fifo keeps the order and can wait; a
+// Shared never waits, so handlers use it too, and keeps no order.
+
+record Items[T: type, N: usize] {
+    places: [N]optional[T];
+    head: usize;
+    count: usize;
+    invariant N <= target.half && head < N && count <= N;
+}
+
+pub record Fifo[T: type, N: usize] {
+    items: locked[Items[T, N]];
+}
+
+pub fn Fifo.new() -> Self requires N > 0 && N <= target.half {
+    return Fifo(items: locked.new(Items(places: [.none; N], head: 0, count: 0)));
+}
+
+fn has_room[T: type, N: usize](q: &Items[T, N]) -> bool { return q.count < N; }
+
+fn has_message[T: type, N: usize](q: &Items[T, N]) -> bool { return q.count > 0; }
+
+/// Fails at once when no place is free.
+pub fn Fifo.try_push(self: &Self, value: T) else Rejected[T] uses lock self.items, wait {
+    with q = self.items.lock() { q.add(value)?; }
+}
+
+/// Waits for a free place.
+pub fn Fifo.push(self: &Self, value: T, until: deadline) else Rejected[T] uses lock self.items, wait event {
+    with q = self.items.lock_when::[has_room](until: until) {
+        q.add(value)?;
+    } else {
+        return else Rejected(value: value);
+    }
+}
+
+/// Fails at once when no message is there.
+pub fn Fifo.try_pop(self: &Self) -> T else Empty uses lock self.items, wait {
+    with q = self.items.lock() { return q.take()?; }
+}
+
+/// Waits for a message.
+pub fn Fifo.pop(self: &Self, until: deadline) -> T else Timeout uses lock self.items, wait event {
+    with q = self.items.lock_when::[has_message](until: until)? {
+        return q.take() else { return else Timeout(); }
+    }
+}
+
+fn Items.add(self: &mut Self, value: T) else Rejected[T] {
+    let place = (self.head + self.count) % N;
+    if self.count == N || self.places[place].is_some() { return else Rejected(value: value); }
+    self.places[place] = .some(value);
+    self.count += 1;
+}
+
+fn Items.take(self: &mut Self) -> T else Empty {
+    if self.count == 0 { return else Empty(); }
+    let .some(value) = self.places[self.head].take() else { return else Empty(); }
+    self.head = (self.head + 1) % N;
+    self.count -= 1;
+    return value;
+}
+
+/// Each place has a state of its own, and the winner of the exchange of a state holds the place: `put` and `got` only
+/// spread the contexts over the places, so an old value of them costs a retry.
+union State { empty; full; held; }
+
+record Place[T: type] {
+    cell: T;
+    state: atomic[State];
+    invariant state == .full ==> given(cell, state);
+    invariant state == .empty ==> given_empty(cell, state);
+}
+
+fn Place.empty() -> Self { return Place(cell: uninit, state: atomic.new(.empty)); }
+
+pub record Shared[T: type, N: usize] {
+    places: [N]Place[T];
+    @align(target.cache_line)
+    put: atomic[usize];
+    @align(target.cache_line)
+    got: atomic[usize];
+    invariant N > 0;
+}
+
+pub fn Shared.new() -> Self requires N > 0 {
+    return Shared(places: [Place.empty(); N], put: atomic.new(0), got: atomic.new(0));
+}
+
+pub fn Shared.push(self: &Self, value: T) else Rejected[T] uses write self.places, write self.put {
+    for _ in 0 ..< 2 * N.min(1000) {
+        let place = &self.places[self.put.fetch_add(1, .relaxed) % N];
+        place.state.compare_exchange_weak(.empty, .held, .acquire) else { continue; }
+        place.cell = value;
+        place.state.store(.full, .release);
+        return;
+    }
+    return else Rejected(value: value);
+}
+
+pub fn Shared.pop(self: &Self) -> T else Empty uses write self.places, write self.got {
+    for _ in 0 ..< 2 * N.min(1000) {
+        let place = &self.places[self.got.fetch_add(1, .relaxed) % N];
+        place.state.compare_exchange_weak(.full, .held, .acquire) else { continue; }
+        let value = place.cell;
+        place.state.store(.empty, .release);
+        return value;
+    }
+    return else Empty();
+}

@@ -7,8 +7,6 @@
 // self.places[self.count - 1].take() in next, a stack, the clause of add fails: it would put a new thread before all
 // others.
 
-use std.cpu, std.interrupts, std.pages, std.thread, std.time, std.timer;
-
 const PLACES: usize = 256;
 
 declare threads: driver[thread.Scheduler](queue);

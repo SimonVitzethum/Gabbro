@@ -2,7 +2,7 @@
 // parentheses. The nodes of the tree lie in an arena and name one another by item, a plain number, so the tree is freed
 // in one step. A node is added after its parts and has a larger number, which is the measure of the recursion.
 
-use std.files, std.host, std.list.List, std.memory, std.memory.arena, std.memory.item, std.text;
+use std.files, std.list.List, gabbro.memory.arena, gabbro.memory.item, std.text;
 
 declare app: domain(level: .public, memory: 1 << 20);
 

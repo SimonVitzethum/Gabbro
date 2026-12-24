@@ -168,7 +168,7 @@ architecture lacks; there the form is refused or its result is computed by code.
 | `simd` | SSE to AVX-512 | NEON, SVE | V |
 | `mask.to_bits` | `pmovmskb` | n: `shrn`, or `addv` with weights | `vmv.x.s` of the mask |
 | `simd.absolute_difference`, its sum | `psadbw` for the sum of bytes | `uabd`, `uabal` | n: `vwsubu`, `vmax` |
-| `std.cipher` rounds | `aesenc`, `sha256rnds2` | n: `aese`, `aesmc`, `sha256h` | `aes64esm`, `sha256sum0`, else n |
+| `cipher` rounds | `aesenc`, `sha256rnds2` | n: `aese`, `aesmc`, `sha256h` | `aes64esm`, `sha256sum0`, else n |
 | directed rounding | embedded rounding, or n: mode set and reset | n: mode set and reset | a field of the instruction |
 | `shuffle`, `table_lookup` | `pshufb`, `vpermb`; for lanes outside the table a saturating addition or a mask before | `tbl` | `vrgather` |
 | `fma` | `vfmadd` | `fmadd` | `fmadd.d` |
@@ -201,7 +201,7 @@ speculation barrier are missing on some processors. A program that uses one is r
 | `lane.index` | n: from the group's and wave's numbers | n: from the thread's numbers | n: computed, since the numbering of subgroups is not promised |
 | `place`, `appender` | loads and stores; for `reserve` one atomic add if the counter cannot wrap, else a compare-exchange, repeated | the same | the same |
 | `fetch_add` on floats | `global_atomic_add_f32` | atomic float message | where promised, else a loop |
-| `std.texture` | image instructions | sampler messages | operations of the intermediate form |
+| `texture` | image instructions | sampler messages | operations of the intermediate form |
 | dispatch | packet in a user queue | command in a ring or batch | queue of the vendor's driver as a party |
 | `.unified_memory` | on parts with one memory | on parts with one memory | where promised |
 

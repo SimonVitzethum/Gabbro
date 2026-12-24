@@ -1,6 +1,6 @@
 // Keeps the large elements of an array: each lane reserves its place.
 
-use compute.histogram.ComputeBoard, std.accelerator, std.pages;
+use compute.histogram.ComputeBoard;
 
 declare board: platform[ComputeBoard];
 

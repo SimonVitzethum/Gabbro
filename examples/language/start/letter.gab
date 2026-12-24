@@ -1,7 +1,5 @@
 // Step 3: an object with one owner. Who has the owner ends it; a borrow, `&` or `&mut`, only lends it for a call.
 
-use std.memory;
-
 pub record Letter {
     text: [64]u8;
     length: usize in 0 ..= 64;

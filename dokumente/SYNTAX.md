@@ -26,8 +26,9 @@ Six ideas carry the language. Every rule in this document follows from them.
 
 1. **Few forms; everything else is a function.** The grammar has forms for structure: declarations, control flow,
    scopes, clauses, one form for each meaning. What a machine can *compute* is a function whose body in Gabbro is its
-   meaning, in the standard library or in a program (section 24.1). What it can *do to the world* is an operation of the
-   library that needs a right. A new ability of hardware adds a function or an operation, never a keyword.
+   meaning (section 24.1). What it can *do to the world* is an operation of the language that needs a right. A new
+   ability of hardware adds a function or an operation, never a keyword. The library holds what is left, and that a
+   program could have written itself.
 2. **A right is a value.** One verb acquires a right and returns a value whose type names the thing, its holder and the
    right. What needs the right accepts only that type, and the counterpart of the verb ends it. A wrong use has no
    spelling: it is a type error at the place of the mistake, not a rule to remember. A number never becomes a right, and
@@ -65,8 +66,6 @@ The next one needs no system: `console` is somebody outside, reached by a channe
 (section 12.3).
 
 ```gabbro
-use std.memory;
-
 declare app: domain(level: .public, memory: 1 << 20);
 declare console: party(level: .public);
 declare log: channel[u64] to console;
@@ -137,8 +136,6 @@ test for overlap. The call `add_scaled(&mut a, &a, &f)` is refused where it stan
 A right to use something is always a value with a type that tells who holds what. Memory for a device shows it:
 
 ```gabbro
-use std.pages, std.time;
-
 layout Nic {
     buffer: register[device_address[board.nic, .write, 2048], .write] at 0x00;
     go: register[u32, .starts] at 0x08;
@@ -254,7 +251,8 @@ the refusals and what to do about each.
 ### 3.2 Attributes
 
 An attribute controls representation, speed or protection, never a result. The set is closed [`unknown-attribute`]; one
-that cannot be honoured is refused [`attribute-impossible`], and so are the last three outside the library.
+that cannot be honoured is refused [`attribute-impossible`], and so are `@guard`, `@fresh` and `@error` outside the
+language.
 
 | Attribute | Effect |
 |---|---|
@@ -267,8 +265,8 @@ that cannot be honoured is refused [`attribute-impossible`], and so are the last
 | `@opaque(.linear)`, `@opaque(.unique)` | the kind of a record that is a right although its parts are none (6.4, X30); the types of section 3.4 have it, those also with `.plain` and `.borrow` |
 | `@ends` | in some outcome a right that the function takes ends without another in its place; every other gives back each right it takes, in its result, there also as another, or in its error |
 | `@guard` | the result exists only behind `with` (9.2) |
-| `@fresh` | an operation where a right of the library begins |
-| `@field` | read like a field, without parentheses, `xs.len`; costs one step |
+| `@fresh` | an operation where a right of the language begins |
+| `@field` | read like a field, without parentheses, `xs.len`; costs one step; in a program for a method that gives a field of `self` |
 | `@error(...)` | the bound of an approximate operation (6.3) |
 
 ### 3.3 Kinds of `declare`
@@ -317,13 +315,13 @@ exactly once (6.4).
 | loans | 10.5 | `lent[T: type, Y: holder, R: right]`, `loans.batch_of[N: usize, T: type, Y: holder, R: right]`, `drain[T: type]` | `shared.exposed[T: type]` | `device_address[Y: holder, R: right, N: usize]`, `device_part[Y: holder, R: right]` | - |
 | memory that survives | 10.6 | - | `durable[L: wire]`, `durable_contents[L: wire]` | - | - |
 | locks and shared data | 11.2 to 11.5, 11.8, 16.4 | `retired[T: type]` | `locked[T: type, K: lock_use]`, `rw_locked[T: type]`, `spin_locked[T: type, L: lock_level]`, `atomic[T: atomic_word]`, `published[T: type, W: static_place]`, `writer[W: static_place]`, `readers.section`, `per_context[T: type]`, `per_cpu[T: type]` | - | - |
-| contexts, messages | 9.4, 11.1, 11.6, 11.7, 11.9 | `started[F: function]` | `parallel.job_scope`, `queue.fifo[T: type, N: usize]`, `queue.chain[T: type]`, `queue.linked[T: type]`, `deque.stealing[T: type, N: usize]`, `deque.near_end[T: type, N: usize]` | - | - |
+| contexts, messages | 9.4, 11.1, 11.6, 11.7, 11.9 | `started[F: function]` | `parallel.job_scope`, `atomics.chain[T: type]`, `atomics.linked[T: type]` | - | - |
 | the outside | 12 | `pending[Q: question_name]`, `link[S: session_name, X: state_name]` | `host.handoff` | - | - |
 | secrets | 13 | `signed_pending[Q: wire, R: wire]`, `key[P: key_purpose]`, `crypto.sealer[A: Sealing]`, `crypto.opener[A: Sealing]`, `crypto.sector_key`, `crypto.session_secret[S: Side]`, `crypto.exchange` | - | `secret[T: plain, L: level_name]`, `attest.proof`, `protected[T: plain, H: protection]` | - |
 | time, targets | 15, 21 | - | `time.timed_section` | `target.capability`, `deadline`, `instant`, `duration` | - |
 | start, spaces | 16.1, 16.2 | `boot.memory`, `boot.window`, `space`, `translation.stale` | `translation.table` | `boot.tables` | - |
 | processors, interrupts | 16.3, 16.4 | `interrupts.line` | `cpu.quiet`, `cpu.steady`, `cpu.fault`, `cpu.tally` | `interrupts.message_target`, `cpu.cpu_set` | `cpu.paused` |
-| threads, user programs, tracing | 16.5, 16.6, 16.8 | `execution`, `ended`, `counters.counter`, `debug.watchpoint` | `thread.fair_queue[N: usize]`, `thread.priority_queue[N: usize]` | `user.state` | - |
+| threads, user programs, tracing | 16.5, 16.6, 16.8 | `execution`, `ended`, `counters.counter`, `debug.watchpoint` | - | `user.state` | - |
 | devices | 17 | `iommu.isolated[D: device_name]`, `iommu.attached[D: device_name]`, `window.region[L: register_layout, D: device_name]` | `register[T: register_value, A: register_access]` | - | - |
 | guests, loaded code | 18 | `guest.access`, `guest.machine`, `guest.processor`, `code.loaded[I: interface_name]`, `code.module[I: interface_name]` | `world.world` | - | - |
 | kernels | 19.1, 19.2 | `copying` | `offsets`, `appender[T: plain]`, `lane_id`, `group_id`, `grid_id`, `subgroup_id`, `rank` | - | `group_memory[T: zeroable, N: usize]` |
@@ -334,8 +332,8 @@ exactly once (6.4).
 ## 4. Programs
 
 The folder [examples/language](../examples/language) is one source tree: `kernel/main.gab` there is the module
-`kernel.main`. Every name is declared in the tree or in a standard module. The programs to begin with stand in the paths
-of sections 2, 16 and 19; these are larger:
+`kernel.main`. Every name is declared in the tree or belongs to the language. The programs to begin with stand in the
+paths of sections 2, 16 and 19; these are larger:
 
 | Program | Files | It shows |
 |---|---|---|
@@ -344,7 +342,7 @@ of sections 2, 16 and 19; these are larger:
 | A second processor | [kernel/processors](../examples/language/kernel/processors.gab), [drivers/claim_controller](../examples/language/drivers/claim_controller.gab), [drivers/compare_timer](../examples/language/drivers/compare_timer.gab), [platform/pair](../examples/language/platform/pair.gab) | an interrupt controller and a timer that are of no known kind |
 | Mapping one page; a heap | [kernel/mapper](../examples/language/kernel/mapper.gab), [std/slabs](../examples/language/std/slabs.gab) | page tables of any number of levels, `rank`, waiting after the lock; a list inside the freed memory, an invariant |
 | Receiving from a network device | [kernel/network](../examples/language/kernel/network.gab) | buffers lent to a device, taken back in batches |
-| Rings without locks | [sync/ring](../examples/language/sync/ring.gab), [sync/fanout](../examples/language/sync/fanout.gab) | `given` and `given_empty`; several contexts that compete for one place |
+| Rings without locks | [sync/ring](../examples/language/sync/ring.gab), [std/queue](../examples/language/std/queue.gab) | `given` and `given_empty`; several contexts that compete for one place |
 | A server | [server/main](../examples/language/server/main.gab), [server/echo](../examples/language/server/echo.gab), [linux/calls](../examples/language/linux/calls.gab), [linux/files](../examples/language/linux/files.gab), [linux/sockets](../examples/language/linux/sockets.gab), [linux/ready](../examples/language/linux/ready.gab), [platform/linux_x86_64](../examples/language/platform/linux_x86_64.gab), [platform/linux_aarch64](../examples/language/platform/linux_aarch64.gab) | workers, a shared map and requests with a deadline; the library of its system |
 | Keys and records of TLS 1.3 | [net/handshake](../examples/language/net/handshake.gab), [net/records](../examples/language/net/records.gab), [net/client](../examples/language/net/client.gab) | a whole key schedule, a sealer that owns its nonce, a program file that opens a channel |
 | A log on a disk | [storage/log](../examples/language/storage/log.gab) | an `ondisk` layout, order by `flush`, what a crash leaves |
@@ -366,16 +364,29 @@ Another module is checked against the `pub` declarations, their clauses and the 
 mention, so a change of a body never rechecks its users.
 
 **Names.** A name is looked up in this order: locals and parameters, generic parameters, declarations of the module,
-names brought by `use`, `std.core`; one that none has is refused [`name-unknown`]. A local is known from its declaration
-to the end of its block. Names of `std.core` may be hidden, by a local and by a declaration of the module; no other name
-that is known there may [`name-twice`]. The name of a module counts only before a `.`, and there too a local of the same
-name comes first: beside `thread: own[execution]` is `thread.number` the number of this thread, and `use std.thread as
-threads;` keeps the module in reach. The order of declarations in a module has no meaning.
+names brought by `use`, names of the language; one that none has is refused [`name-unknown`]. A local is known from its
+declaration to the end of its block. A name of the language may be hidden by any other, so a new operation of the
+language changes no program that exists; no other name that is known at a place may be declared there again
+[`name-twice`]. The name of a module counts only before a `.`, and there too a local of the same name comes first:
+beside `thread: own[execution]` is `thread.number` the number of this thread. The order of declarations in a module has
+no meaning.
+
+**Language and library.** The operations of the language are always in reach, without `use`: some by a bare name, such
+as `size_of` (section 14.1), most behind the name of their field, `simd.chunks(xs)`, `time.now()`, `cpu.quiet`. Section
+23.1 lists all of them. Which of them a program can call is a question of the abilities of its target, never of an
+import. `use gabbro.thread as threads;` gives a field another name, `use gabbro.memory.arena;` brings one of its names
+alone; no dependency is called `gabbro` or `std`.
+
+An operation is part of the language if the compiler or the checker has to know it: it gives or takes a right, has a
+rule of its own, or is the way to an instruction. A few more are here because the compiler makes them faster than any
+Gabbro text can be, the same on every hardware and system; each has a Gabbro function as its meaning. All else is
+library: the modules `std...`, brought by `use` like those of a program. They are ordinary Gabbro text and use nothing
+that a program cannot use.
 
 Upper and lower case tell a reader what a name is, the compiler gives them no meaning. Constants are written
-`LIKE_THIS`. Functions, values and modules are small, and so are the types that the language itself knows: the numbers,
-the names of `std.core` and the opaque types of section 3.4. Every other type begins with a capital letter, in the
-standard modules as in a program: `boot.Handoff`, `cpu.Register`, `FileError`, but `own`, `lent`, `cpu.quiet`.
+`LIKE_THIS`. Functions, values and modules are small, and so are the types that the language itself knows: the numbers
+and the opaque types of section 3.4. Every other type begins with a capital letter: `boot.Handoff`, `FileError`, but
+`own`, `lent`, `cpu.quiet`.
 
 **Nothing needs itself.** Modules form no cycle, and the value of a constant and the meaning of a type name do not lead
 back to themselves. A type is no part of itself either, since it would have no size: `record Node { next:
@@ -384,21 +395,19 @@ optional[Node]; }` is refused, and what only refers to a `Node` ends the chain, 
 the table that holds such functions. All of these are [`declaration-cycle`], and the report prints the way round.
 
 **Configurations.** `when c { ... } else { ... }` selects declarations or statements at compile time, by facts of
-`std.target` and flags; a condition on a run-time value is refused [`not-constant`]:
+`target` and flags; a condition on a run-time value is refused [`not-constant`]:
 
 ```gabbro
-use std.target;
-
 const TRACE: bool = target.flag("trace", default: false);
 
 when TRACE { const TRACE_SLOTS: usize = 4096; } else { const TRACE_SLOTS: usize = 1; }
 ```
 
-**Constant values.** The compiler knows literals, constants, generic arguments, facts of `std.target`, and what
-operators and functions without an effect make of these. It needs such a value for the length in `[N]T`, the bounds of a
-range in a type, the places of a layout, the arguments of a generic name, an attribute or a declaration, the value of a
-`const` or `static`, and a `when`. A run-time value there is refused [`not-constant`]: a slice carries its length, a
-`requires` relates two parameters.
+**Constant values.** The compiler knows literals, constants, generic arguments, facts of `target`, and what operators
+and functions without an effect make of these. It needs such a value for the length in `[N]T`, the bounds of a range in
+a type, the places of a layout, the arguments of a generic name, an attribute or a declaration, the value of a `const`
+or `static`, and a `when`. A run-time value there is refused [`not-constant`]: a slice carries its length, a `requires`
+relates two parameters.
 
 A constant may borrow, for what it borrows is constant too and lives as long as the program: a text, a list `&[2, 3,
 5]`, a table of texts `const NAMES: [3]&[]u8 = ["red", "green", "blue"];`. A function that returns a part of it names
@@ -416,7 +425,7 @@ about the hardware (`.device_coherent`, `.persist_atomic`) becomes the row of th
 on no other hardware fact. What depends on a board stands in a platform description (section 21.1).
 
 ```gabbro
-// std/target.gab
+// gabbro/target.gab
 pub const address_bits: u32 in 64 ..= 64;  // The widths of the table of architectures
 pub const half: usize = 1 << (address_bits - 1);  // Above every length
 pub const cache_line: usize;
@@ -481,8 +490,6 @@ keeps the low bits, `saturate::[T](x)` gives the nearest value (zero for a NaN),
 in a type of the same width, lane 0 of a `vec` in the lowest bits.
 
 ```gabbro
-use std.bits;
-
 pub fn mix(x: u32, y: u32) -> u32 {
     let mut h = (x ^ (y >> 15)) *% 0x9E37_79B1;
     h &= ~(1 <<% 31);
@@ -496,7 +503,7 @@ pub fn blend(level: u8, gain: u8, floor: u8) -> u8 else Overflow {
 }
 ```
 
-Bit operations are functions of `std.bits`: counts, rotations, fields, wide products, carries. All of them, and every
+Bit operations are functions of `bits`: counts, rotations, fields, wide products, carries. All of them, and every
 operator, accept a `vec` and then work lane by lane. For `T: floating` each instance rounds a literal.
 
 ### 6.3 Floating point, vectors, selection
@@ -518,7 +525,7 @@ functions of a float, and `as` converts both ways without a cost. On accelerator
 `/` and `sqrt` of `f32` are code of many steps there, and all its operators on a family without `.float32_subnormals`
 (section 26.2). The same exists for `f16`, `bf16` and `f64`.
 
-**Exact and approximate operations.** Operators, `fma`, `sqrt` and the functions of `std.math` have one exact result on
+**Exact and approximate operations.** Operators, `fma`, `sqrt` and the functions of `math` have one exact result on
 every target: the correctly rounded one. Everything else, and every operator of `flushed[T]`, is *approximate*: it
 returns some value within a stated error, which may differ between targets and between two runs. The accuracy is part of
 the call: `approx.exp::[20](x)` takes the fastest instructions with 20 bits. The bound is the `@error` of the signature:
@@ -564,8 +571,6 @@ for a sum and the largest number for a minimum, and `part.present()` is the mask
 with `simd.load_or(&ys[part.start ..< ys.len], 0)`.
 
 ```gabbro
-use std.simd;
-
 pub fn find_quote(text: &[]u8) -> usize else NotFound
     costs 16_000 + 256 * text.len
 {
@@ -634,15 +639,13 @@ and a linear one ends only where a function of this module, marked `@ends`, take
 function its linear parts have gone too [`value-leaked`]. So the number of a channel, a port or a file of the system is
 given back once, used by nobody afterwards and never invented, and at run time it is still the number.
 
-**The words that end a right** say what happens to it, in the library as in a program. `free` ends what only the program
-knows of: memory, a key, a line of interrupts. `close` ends what another party learns of: a connection, a queue, a
-device. `take_back` ends a loan and returns what was lent; `wait` returns the result of what is under way, and `abandon`
-and `detach` give it up. `finish` takes the last step of what was built or sent in parts, and `into_...` makes one right
-of another.
+**The words that end a right** say what happens to it, in the language as in a program. `free` ends what only the
+program knows of: memory, a key, a line of interrupts. `close` ends what another party learns of: a connection, a queue,
+a device. `take_back` ends a loan and returns what was lent; `wait` returns the result of what is under way, and
+`abandon` and `detach` give it up. `finish` takes the last step of what was built or sent in parts, and `into_...` makes
+one right of another.
 
 ```gabbro
-use std.bits;
-
 static free_channels: locked[u8] = locked.new(0xFF);
 
 /// One channel of the controller, for whoever has it alone.
@@ -717,7 +720,7 @@ refused [`name-unknown`]; a field that is left out holds nothing linear [`value-
 fields as values, one on a borrow, as `r` here, binds borrows of the fields, `&mut` ones behind a `&mut`: `*count` is
 the number. `match` covers every case [`match-incomplete`], no case twice [`match-overlap`]; `_` matches the rest and is
 refused when nothing is left. Integers match literals and ranges, a `bool` matches `true` and `false`. A `&[]u8` matches
-texts, `match verb { "get" => { ... } _ => { ... } }`, one after another, each at the cost of `text.same`; labelled
+texts, `match verb { "get" => { ... } _ => { ... } }`, one after another, each at the cost of `slice.same`; labelled
 bytes do not [`secret-timing`].
 
 Where one case counts, it stands alone. `let .some(x) = e else { ... }` binds what the case holds for the rest of the
@@ -987,10 +990,10 @@ A `&mut` result comes from a `&mut` argument. From a `&` argument it comes in th
 memory without another name; or a `&mut` argument that is the right itself, such as `cpu.quiet` [`source-missing`]. The
 rule of one writer ends at the following types, and nowhere else: `atomic`; the registers of a device; loans for
 `.shared`, whose plain fields are only written and copied; memory of `durable` regions that survives a crash, for the
-run after it; `group_memory` (section 19.1); and the types of the library that are built on atomics and used through a
-`&`, such as `published`, `queue.fifo`, `queue.chain` and `cpu.tally`. Their operations read memory again each time and
-keep nothing. Everything that is only guarded (`locked`, `rw_locked`, `per_cpu`, `per_context`) follows the rule while
-its guard lives, and so do pages mapped twice.
+run after it; `group_memory` (section 19.1); and the types that are built on atomics and used through a `&`, such as
+`published`, `atomics.chain` and `cpu.tally`. Their operations read memory again each time and keep nothing. Everything
+that is only guarded (`locked`, `rw_locked`, `per_cpu`, `per_context`) follows the rule while its guard lives, and so do
+pages mapped twice.
 
 **Whoever has a `&mut` may write any value of its type.** So a place with a range is lent as a plain `u32` only where
 what comes back is decided to lie in the range [`overflow-possible`], elements with a range only under the same type
@@ -1125,8 +1128,8 @@ pub interface Sink { fn write(self: &mut Self, bytes: &[]u8) else Rejected[usize
 fn greet(target: &mut dyn Sink) else Rejected[usize] { target.write("hello\n")?; }
 ```
 
-There are no closures, because they would hide a borrow, an owner or an allocation. A function of the library that takes
-a function takes its context beside it (`_with`, section 7.6); elsewhere a record with an interface serves.
+There are no closures, because they would hide a borrow, an owner or an allocation. An operation that takes a function
+takes its context beside it (`_with`, section 7.6); elsewhere a record with an interface serves.
 
 Recursion has a measure that decreases [`no-measure`] and a `requires` that limits it, `n <= 64`, unless every call to
 itself is a jump (`@tail`, below); both together bound the stack. The stack need of every entry is that of its
@@ -1155,18 +1158,18 @@ In a function marked `@tail` every `return f(x);`, and every `return f(x)?;` wit
 compiles to a jump, since nothing is left to do: the failure of `f` is the failure of the function. It is refused where
 something remains, a `defer`, the end of a `with` or another error type [`attribute-impossible`].
 
-### 7.6 Signatures of the library
+### 7.6 Signatures
 
-The standard library is written in Gabbro. Each section from here on ends with the signatures of its operations; values
-and computing are section 14. About authority (rights, devices, order, waiting, the state of the machine) they are
-complete; about computation they are a beginning, which any program continues (section 24.1). How to read them:
+Each section from here on ends with the signatures of its operations, those of a field of the language under a line `//
+gabbro/<field>.gab`, the bare names under `// gabbro/core.gab`; values and computing are section 14. About authority
+(rights, devices, order, waiting, the state of the machine) they are complete; about computation they are a beginning,
+which any program continues (section 24.1). How to read them:
 
 - The attributes are those of section 3.2, the types without fields those of section 3.4.
 - `costs` bounds the steps of the body in core text, beside 32 that each call may take, for an empty slice too; a
-  signature without its body and without `costs` takes at most 32 in `std.core` and 256 elsewhere, and 16 more for each
-  byte of a value of a type parameter that it moves. Where a slice stands for `T`, `size_of::[T]()` is the size of all
-  its elements. `costs_of::[F]()` is the bound of a function given as a parameter; one of an interface what the body
-  costs.
+  signature without its body and without `costs` takes at most 32 in `core` and 256 elsewhere, and 16 more for each byte
+  of a value of a type parameter that it moves. Where a slice stands for `T`, `size_of::[T]()` is the size of all its
+  elements. `costs_of::[F]()` is the bound of a function given as a parameter; one of an interface what the body costs.
 - `// also: g, h` behind a signature declares `g` and `h` with the same one.
 - A function that makes an `&` from the `&` of a slice, a view, `pages`, an arena or a pool is there a second time, with
   `_mut` behind its name and `&mut` in the place of both: `split_mut`, `get_mut`.
@@ -1179,13 +1182,13 @@ complete; about computation they are a beginning, which any program continues (s
   plain, so a failure loses nothing.
 - A type parameter that is a place (`D: device`) is given by the name of a declared entity or static. So the
   `pending[question[Q, R]]` of a signature is `pending[q]` in a program, with the name of the question.
-- A parameter of type `unit` is left out at a call. Standard modules name one another without `use`.
+- A parameter of type `unit` is left out at a call.
 
 Five rules hold for every signature, also where its text does not repeat them:
 
 1. *A function that is handed over.* A call with a parameter `F: function` or `F: later` has everything that `F` has in
-   its `uses` and `costs`, but for `paused.switch` (section 16.3). One that runs under a lock of the library, as that of
-   `lock_when`, uses nothing [`contract-mismatch`].
+   its `uses` and `costs`, but for `paused.switch` (section 16.3). One that runs under a lock, as that of `lock_when`,
+   uses nothing [`contract-mismatch`].
 2. *Nothing linear is lost.* No operation drops what holds something linear [`value-leaked`].
 3. *A failure changes nothing* but what the error or a comment says, and gives linear arguments back; one marked `@ends`
    has ended its argument all the same. An `&out` parameter then counts as not written.
@@ -1201,8 +1204,8 @@ Five rules hold for every signature, also where its text does not repeat them:
 | `f.spawn(e, args)`, `f` on `task` | `started[f] else NotStarted[f]` | `start f`; library, X2 and X7 |
 | `f.prepare(args, stack: own[pages])`, `f` with result `never` | `own[execution] else NotStarted[f]`, whose `arguments` include `stack` | none; X6 |
 | `k.dispatch(q, args)`, `k` on `grid` or `batch` | `ticket[k, H...] else NotStarted[k, H...]`, where `H...` are the types given for the parameters of `k` behind a borrow, in order; a ticket holds a `moving[L]` as `L` | `device` of `q`; library |
-| `t.wait(until:)`, `t` a `ticket[k, H...]` | a record of the `H...` that are no borrow, by the names of the parameters, `else Failed` | `wait event`; library |
-| `t.hand_over()`, no `H` a borrow | the same record, each `H` as `moving[H]` | none; library |
+| `t.wait(until:)`, `t` a `ticket[k, H...]` | a record of the `H...` that are no borrow, by the names of the parameters, `else Failed` | `wait event` |
+| `t.hand_over()`, no `H` a borrow | the same record, each `H` as `moving[H]` | none |
 | in a batch: `k(args)`, `k.indirect(groups:, args)`, `p.draw(count:, instances:, args)`, `p.draw_indexed(indices:, instances:, args)`, `p.indirect(counts:, args)` (20) | none | library |
 | `jobs.start(f, args)`, `jobs` from `parallel.scope()`, `f` on `worker` | none, `else NotStarted[f]`; `args` may borrow what outlives the `with`, and `f` has neither result nor failure | `start f`, and `join f` at the end of the block; `spawn` |
 | `y.reveal(x)`, `x` of type `own[[]secret[T], pages]` (13.2) | `lent[[]T, Y, .read] else Rejected[own[[]secret[T], pages]]` | none; `grant`, released |
@@ -1264,8 +1267,6 @@ if only some of them were, the block is refused [`used-after-move`] and becomes 
 `defer` consumes counts as consumed, for `defer else` on the ways that fail; on the others it is handed on:
 
 ```gabbro
-use std.memory;
-
 union ParseError {
     no_memory(OutOfMemory);
     empty;
@@ -1373,7 +1374,7 @@ expressions; so the result is the same on every schedule. `crew.reduce::[add](&x
 chosen by data are section 19.8.
 
 ```gabbro
-// std/parallel.gab
+// gabbro/parallel.gab
 pub fn workers.reduce[F: function, T: small](self: &workers, xs: &[]T) -> T requires xs.len > 0 uses wait
     costs 1600 + xs.len * (32 + costs_of::[F]());
 @guard pub fn scope() -> &mut job_scope from parallel;
@@ -1393,7 +1394,7 @@ or is `none`. A linear place is assigned only when it is moved out or `none`.
 which part is written, per variable and as one prefix per array; reading elsewhere is refused [`read-before-write`]. The
 space is passed on as `&out buffer`. After `ensures written(buffer) == n` the part `buffer[0 ..< n]` is readable.
 `own[T]` is short for `own[T, heap]`: the type of an owner remembers where its memory goes back to. The heap of a
-program is that of the library or one of its own (section 16.11).
+program is `std.slabs` or one of its own (section 16.11).
 
 **Whole pages.** The `memory` of a domain limits, in words, what its host gives it: the pages of the program itself and
 all it was given and has not returned. The host gives whole pages, in a kernel those of the smallest size of the target.
@@ -1408,11 +1409,11 @@ under a spinning lock of level `.interrupt`, so memory is freed under every othe
 `b` the bytes of its result that it writes; one that returns `unwritten` memory writes none.
 
 ```gabbro
-// std/core.gab, continued
+// gabbro/core.gab, continued
 /// Ends the object; every linear part was moved out or is `none` [`value-leaked`].
 @ends pub fn own.free(self: Self) costs 800;
 @field pub fn unwritten.len(self: &Self) -> usize;
-// std/memory.gab
+// gabbro/memory.gab
 @fresh pub fn allocate[T: type](value: T) -> own[T] else Rejected[T] ensures same_bits(*result, value) uses allocate;
 /// All bytes are zero, and zero bytes are a value of `T`. That holds for a number whose range has 0, for `bool`, for an
 /// address of a loan in a layout, which then leads nowhere, for an atomic of these, and for arrays, records and layouts
@@ -1464,7 +1465,7 @@ the time before a `reset` is `Outside`. Marks repeat after `1 << 32` of them; an
 object of the same type, never anything else.
 
 ```gabbro
-// std/memory.gab, continued
+// gabbro/memory.gab, continued
 @fresh pub fn allocate_arena[T: plain](capacity: usize) -> own[arena[T]] else OutOfMemory
     ensures result.count == 0 uses allocate;
 @field pub fn arena.count(self: &Self) -> usize;
@@ -1504,7 +1505,7 @@ pub fn add_first(first: optional[slot[nodes]], key: u32) -> slot[nodes] else Rej
 ```
 
 ```gabbro
-// std/core.gab, continued
+// gabbro/core.gab, continued
 pub record Stale;
 pub fn pool.empty() -> Self;
 /// The place of the object, which is taken until `remove`.
@@ -1520,9 +1521,9 @@ pub fn pool.get[P: static_place](self: &Self, h: handle[P]) -> &T from self else
 Memory that a device, a guest or another party may reach consists of whole pages [`not-page-memory`], `own[pages]`.
 
 ```gabbro
-// std/core.gab, continued
+// gabbro/core.gab, continued
 pub fn pages.dereference(self: &pages) -> &[]u8 from self;
-// std/pages.gab
+// gabbro/pages.gab
 /// The page size, constant while the program runs, and the number of pages for `bytes` bytes.
 pub fn size() -> usize ensures result >= 4096 && result <= 1 << 16 && result % 4096 == 0;
 pub fn needed(bytes: usize) -> usize ensures result * size() >= bytes && result <= bytes / 4096 + 1;
@@ -1566,8 +1567,6 @@ r]` and is linear. A device `own[device[L]]` whose registers fill whole pages is
 way: who runs there drives it.
 
 ```gabbro
-use std.pages;
-
 layout Port { go: register[u32, .starts] at 0; }
 
 interface Office {
@@ -1684,8 +1683,6 @@ that no type reaches, addresses in its registers, in descriptors, in its own mem
 A driver for both kinds of boards asks. The other branch is no part of the image:
 
 ```gabbro
-use std.loans, std.pages, std.shared, std.target;
-
 layout Sender {
     buffer: register[device_address[wire_board.sender, .read, 2048], .write] at 0x00;
     go: register[u32, .starts] at 0x08;
@@ -1730,7 +1727,7 @@ a large page of one, and at a `lend` for `.execute`; else 0. Exactly where `c` i
 processors` in its `uses`. A batch counts `c` once.
 
 ```gabbro
-// std/core.gab, continued
+// gabbro/core.gab, continued
 pub union right { read; watched; write; read_write; execute; shared; some; }
 @field pub fn lent.len(self: &Self) -> usize;
 @ends pub fn lent.take_back(self: Self) -> own[T, pages] else Quarantined;
@@ -1763,7 +1760,7 @@ pub fn common.only(self: own[Self]) -> own[T, pages] else Rejected[own[Self]];
 pub fn lent.usage[Y: mapping](self: &lent[T, Y, .read_write]) -> Usage;
 pub fn lent.clear_usage[Y: mapping](self: &lent[T, Y, .read_write]);
 pub record Usage { pub accessed: bool; pub written: bool; }
-// std/loans.gab
+// gabbro/loans.gab
 @fresh pub fn batch[N: usize, T: type, Y: holder, R: right]() -> batch_of[N, T, Y, R] ensures result.count == 0;
 pub fn batch_of.add(self: &mut Self, loan: lent[T, Y, R]) requires self.count < N
     ensures self.count == old(self.count) + 1;
@@ -1816,7 +1813,7 @@ answer came was kept, unless a later flush was answered, nor that a sector is wh
 [storage/log.gab](../examples/language/storage/log.gab) is built on that.
 
 ```gabbro
-// std/core.gab, continued
+// gabbro/core.gab, continued
 /// A name stands at one region of the program [`made-twice`].
 pub fn durable.region(name: &[]u8, version: u32) -> Self;
 /// `F` turns the contents of an older version into this one; after any crash either of them is present.
@@ -1846,8 +1843,6 @@ a loop goes down with a borrow that moves forward, `decreases objects_of(*here)`
 frees an owner and everything that hangs on it, one object after another and without a stack.
 
 ```gabbro
-use std.memory;
-
 record Node {
     key: u64;
     left: optional[own[Node]];
@@ -1904,7 +1899,7 @@ pub union Formula {
 ```
 
 ```gabbro
-// std/core.gab, continued
+// gabbro/core.gab, continued
 /// Frees an owner and all owners that it holds, those in `published` cells too. Everything else in them is `plain`.
 @ends pub fn own.free_all(self: Self) costs 1600 * objects_of(self);
 ```
@@ -1928,8 +1923,6 @@ the end and returns the result, or fails as `f` does (order of joins: section 11
 up with `s.detach()`, which only a task and a worker declared `endless: true` allow [`value-leaked`].
 
 ```gabbro
-use std.bits;
-
 declare app: domain(level: .public, memory: 1 << 20);
 
 fn count_all(xs: own[[]u64]) -> u64 on worker(domain: app, count: 4) {
@@ -1957,7 +1950,7 @@ A `static` is a constant value, has one of the types below, which carry their ow
 record of such [`unshared-static`]. There is no plain mutable global.
 
 ```gabbro
-// std/core.gab, continued
+// gabbro/core.gab, continued
 @ends pub fn started.wait(self: Self) -> result_of[F] uses join F, wait;  // Fails as `F` does
 @ends pub fn started.detach(self: Self);  // Nobody learns how it ended; its result and its error hold nothing linear
 ```
@@ -1979,8 +1972,6 @@ The guard is the data: `with q = queue.lock() { q.head += 1; }`. A function that
 One order, and three programs that are refused in the line where the wait would begin:
 
 ```gabbro
-use std.locks, std.time;
-
 static account: locked[u64] = locked.new(0);
 static beats: spin_locked[u64, .interrupt] after account = spin_locked.new(0);
 
@@ -2084,7 +2075,7 @@ pub fn put(value: u64, until: deadline) else Timeout uses lock queue, wait event
 ```
 
 ```gabbro
-// std/core.gab, continued
+// gabbro/core.gab, continued
 pub union lock_use { inside; outside; } pub union lock_level { thread; interrupt; }
 pub fn locked.new(value: T) -> Self;  // also: spin_locked.new, rw_locked.new
 /// For who has `&mut` to the lock itself, so that nobody else reaches it: no guard, no lock.
@@ -2102,7 +2093,7 @@ pub fn locked.into_contents(self: Self) -> T;  // Ends the lock
 /// Enters when `P` holds.
 @guard pub fn locked.lock_when[P: predicate](self: &Self, until: deadline) -> &mut T from self else Timeout
     ensures P(result) uses wait event costs 240 + costs_of::[P]();
-// std/locks.gab
+// gabbro/locks.gab
 pub record SameLock;
 pub record Both[T: type] { pub first: &mut T; pub second: &mut T; }
 @guard pub fn both[T: type](a: &locked[T], b: &locked[T]) -> Both[T] from a, b else SameLock
@@ -2143,8 +2134,8 @@ The others are abilities:
 | `.atomic_float` | `fetch_add`, `fetch_min` and `fetch_max` of floats |
 
 Where one is missing the program says itself how often it tries, with `compare_exchange_weak` or `exchange_take_weak` in
-a loop with a bound. These two exist on every target, for 4 and 8 bytes, and the library uses no other exchange. No loop
-is hidden behind an operation of an atomic.
+a loop with a bound. These two exist on every target, for 4 and 8 bytes, and the language itself uses no other exchange.
+No loop is hidden behind an operation of an atomic.
 
 **One width.** What an atomic does while an access of another width touches a part of it, vendors leave open. So a place
 that is atomic is accessed as a whole, at one width, for as long as the memory has its type [`atomic-width`]: it lies at
@@ -2153,7 +2144,7 @@ a multiple of its size, `T` is no `wire` where it contains an `atomic`, so `byte
 by `loan.typed::[L]()`. Plain data that is not aligned is read and written in parts.
 
 ```gabbro
-// std/core.gab, continued
+// gabbro/core.gab, continued
 pub union order { relaxed; acquire; release; acquire_release; sequential; }
 pub fn atomic.new(value: T) -> Self;
 pub fn atomic.load(self: &Self, o: order) -> T;
@@ -2174,7 +2165,7 @@ pub fn atomic.set_bit[T: integer](self: &Self, n: u32, o: order) -> bool require
 /// Sleeps while the atomic holds `value`; `wake` wakes up to `count` sleepers.
 pub fn atomic.wait_while(self: &Self, value: T, until: deadline) else Timeout uses wait event;
 pub fn atomic.wake(self: &Self, count: usize) costs 32 + 160 * count;
-// std/atomics.gab
+// gabbro/atomics.gab
 /// Orders the accesses around it. Not on an accelerator, where an atomic or a barrier says whose are meant
 /// [`kernel-form`].
 pub fn fence(o: order) uses machine;
@@ -2215,10 +2206,10 @@ checker applies these rules, and only they give or take places:
 3. **Taking.** `let v = a.load(.acquire)` gives the places in `P(v)` to the reader if it is the only context that takes
    by `a` and the giver of all other atomics in `P`. A `.relaxed` load gives nothing. Where several contexts compete for
    `a` itself, the one whose `a.compare_exchange(v, w, .acquire)`, or its weak form, succeeds holds what is in `P(v)`
-   and not in `P(w)`. In the queue of [sync/fanout.gab](../examples/language/sync/fanout.gab) he writes `.held`, from
-   which nobody else goes on, and later stores `.full` or `.empty` with `.release`. Where they compete for another
-   atomic `b` of `P`, which only grows, `b.exchange_take(old, new, &place, .acquire_release)` moves the contents of the
-   one place between `P(old)` and `P(new)` to the winner. A loser has seen nothing.
+   and not in `P(w)`. In `Shared` of [std/queue.gab](../examples/language/std/queue.gab) he writes `.held`, from which
+   nobody else goes on, and later stores `.full` or `.empty` with `.release`. Where they compete for another atomic `b`
+   of `P`, which only grows, `b.exchange_take(old, new, &place, .acquire_release)` moves the contents of the one place
+   between `P(old)` and `P(new)` to the winner. A loser has seen nothing.
 4. **Old values.** A `load` may return an older value than the last one. So where one takes by `a`, the invariant only
    grows: with the other atomics fixed, a later value `v'` of `a` has `P(v)` inside `P(v')`, decided at the record
    [`handover-conflict`]. An old value then gives fewer places, never wrong ones. An exchange reads the last value and
@@ -2241,7 +2232,7 @@ so each structure has one writer [`made-twice`]. In a section nothing that was r
 [`wait-in-reader`].
 
 ```gabbro
-// std/core.gab, continued
+// gabbro/core.gab, continued
 pub record Empty;
 pub fn published.empty() -> Self;
 pub fn published.new(value: own[T]) -> Self;
@@ -2257,31 +2248,32 @@ pub fn published.unlink[F: function](self: &Self, w: &mut writer[W]) -> retired[
 /// For who has `&mut` to the cell, as before it is published or after `reclaim`: no reader, no writer.
 pub fn published.contents(self: &mut Self) -> &mut optional[own[T]] from self;
 pub fn writer.new() -> Self;
-/// Waits until every section that may see the object has ended; the second form leaves that to a worker of the library.
+/// Waits until every section that may see the object has ended; the second form leaves it to a worker.
 pub fn retired.reclaim(self: Self) -> own[T] uses wait;
 @ends pub fn retired.reclaim_later(self: Self);  // And frees it as `free_all` does
-// std/readers.gab
+// gabbro/readers.gab
 @guard pub fn enter() -> &section from readers;
 ```
 
 ### 11.6 Messages inside a program
 
-`queue.fifo[T, N]` is a library type over the ring of 11.4 and `lock_when`. Ownership moves with the message.
+[std/queue.gab](../examples/language/std/queue.gab) has two queues, written like any program. `Fifo[T, N]` keeps the
+order and can wait for room or for a message, over `lock_when`. `Shared[T, N]` is the queue of 11.4 for many contexts at
+both ends: it never waits, so interrupt handlers use it too, and it keeps no order.
 
 ```gabbro
-// std/queue.gab
-pub fn fifo.new() -> Self;
-pub fn fifo.try_push(self: &Self, value: T) else Rejected[T];
-pub fn fifo.push(self: &Self, value: T, until: deadline) else Rejected[T] uses wait event;
-pub fn fifo.try_pop(self: &Self) -> T else Empty;
-pub fn fifo.pop(self: &Self, until: deadline) -> T else Timeout uses wait event;
+use std.queue.Fifo;
+
+static orders: Fifo[u64, 32] = Fifo.new();
+
+fn order(number: u64) else Rejected[u64] { orders.push(number, until: time.within(time.milliseconds(50)))?; }
 ```
 
-`queue.chain[T]` has no limit: any number of contexts put work into it, interrupt handlers too, and one takes all that
-is there. The room for the link is made before, so a `push` neither fails nor waits.
+An `atomics.chain[T]` has no limit: any number of contexts put work into it, interrupt handlers too, and one takes all
+that is there. The room for the link is made before, so a `push` neither fails nor waits.
 
 ```gabbro
-// std/queue.gab, continued
+// gabbro/atomics.gab, continued
 /// `value` with room for the link.
 @fresh pub fn link[T: type](value: T) -> own[linked[T]] else Rejected[T] uses allocate;
 pub fn chain.new() -> Self;
@@ -2292,11 +2284,9 @@ pub fn chain.take_all(self: &Self) -> drain[T] uses allocate costs 64 * cpu.coun
 ```
 
 ```gabbro
-use std.queue, std.queue.chain;
+static faults: atomics.chain[u32] = atomics.chain.new();
 
-static faults: chain[u32] = chain.new();
-
-fn report(number: u32) else Rejected[u32] { faults.push(queue.link(number)?); }
+fn report(number: u32) else Rejected[u32] { faults.push(atomics.link(number)?); }
 
 fn sum_of_faults() -> u64 {
     let mut sum: u64 = 0;
@@ -2311,18 +2301,21 @@ the same processor or a `take_all` came between, once for each of them; like the
 
 ### 11.7 Work stealing
 
-`deque.stealing[T, N]` is a library type over the handover of 11.4: the context at the near end pushes and pops on a
-stack of its own, whose oldest elements it moves into a ring, and all others take from that ring by
-`exchange_take_weak`; who fails goes on to the next processor.
+One queue for each worker, and who finds its own empty asks the next:
 
 ```gabbro
-// std/deque.gab
-pub fn stealing.new() -> Self;
-/// The near end, for one context at a time.
-@guard pub fn stealing.near(self: &Self) -> &mut near_end[T, N] from self else Busy;
-pub fn near_end.push(self: &mut Self, value: T) else Rejected[T];
-pub fn near_end.pop(self: &mut Self) -> optional[T];
-pub fn stealing.steal(self: &Self) -> optional[T];
+use std.queue.Shared;
+
+const WORKERS: usize = 4;
+
+static jobs: [WORKERS]Shared[u64, 64] = [Shared.new(); WORKERS];
+
+fn next_job(me: usize) -> u64 else Empty {
+    for k in 0 ..< WORKERS {
+        return jobs[(me % WORKERS + k) % WORKERS].pop() else { continue; }
+    }
+    return else Empty();
+}
 ```
 
 ### 11.8 Data per context
@@ -2331,7 +2324,7 @@ pub fn stealing.steal(self: &Self) -> optional[T];
 checker it is a lock of its own, so nobody takes it twice [`guard-twice`], and it ends before a wait (section 11.2).
 
 ```gabbro
-// std/core.gab, continued
+// gabbro/core.gab, continued
 pub fn per_context.new(value: T) -> Self;  // The first value, for each context
 @guard pub fn per_context.mine(self: &Self) -> &mut T from self;
 ```
@@ -2360,14 +2353,14 @@ show, a task runs without interruption by other tasks of its worker. A borrow is
 own state. Nobody ends a task from outside: `t.stop()` lets its waits fail, so it leaves by its own `?` and `else`, its
 `defer` blocks run and its owners are freed. Who does not want the result adds `t.detach()`.
 
-Such workers are library code that takes ready tasks from stealing deques. A wait for an accelerator, a question, an
+Such workers take ready tasks from queues as in 11.7, one for each worker. A wait for an accelerator, a question, an
 atomic or a lock in a task frees the worker; a host call that waits holds it. So `std.sockets` never waits in a call of
 its own when one worker of the program has an open `ready.Attendant`: this worker asks the system for all connections at
 once and wakes the tasks that wait for them, and a thousand idle peers cost no worker, as in
 [server/echo.gab](../examples/language/server/echo.gab).
 
 ```gabbro
-// std/tasks.gab
+// gabbro/tasks.gab
 /// For an `F` on `task`. Its current and later waits that can fail do so, with `Timeout`, and it ends through its own
 /// code; one for a lock or an entry, which cannot, goes on until that has ended. `wait` takes the result.
 pub fn started.stop(self: &Self);
@@ -2390,7 +2383,7 @@ hardware rows in a source; the compiler assigns them and reports the assignment 
 
 An argument that a kind does not have, or a missing one it needs, is refused [`declaration-argument`], and so is one of
 the wrong class (`level_name`, `function`, `areas` and the like name classes of names and constants). A declaration that
-nothing uses is refused as well [`declaration-unused`], but for policies, images and drivers of library roles.
+nothing uses is refused as well [`declaration-unused`], but for policies, images and drivers of a role.
 
 ### 12.2 What the outside may do
 
@@ -2415,7 +2408,7 @@ An outside party answers anything, at any time or never, changes shared memory w
 Durable memory, keys and secrets above the party's level stay inside [`durable-shared`], [`flow-forbidden`].
 
 ```gabbro
-// std/shared.gab
+// gabbro/shared.gab
 pub fn copy_in[T: wire](source: &exposed[T], target: &mut T) costs 16 * size_of::[T]();
 pub fn copy_out[T: wire](source: &T, target: &mut exposed[T]) costs 16 * size_of::[T]();
 ```
@@ -2423,8 +2416,6 @@ pub fn copy_out[T: wire](source: &T, target: &mut exposed[T]) costs 16 * size_of
 ### 12.3 Channels and questions
 
 ```gabbro
-use std.time;
-
 layout Lookup { name_hash: be[u64] at 0; }
 layout Address { value: be[u32] at 0; }
 
@@ -2445,7 +2436,7 @@ after its wait has failed is dropped; what holds for a device is in section 17.1
 the program or its platform names a *carrier*, a value that takes messages there and brings the answers, over a
 connection, a pipe or shared pages: `declare near_link: driver[carrier.Carrier[near_store]](link);`. Without one, a
 channel, question or session to this party is refused for the target [`role-unfilled`]. So a module that asks says whom
-and what, and only the program says how. The library puts a `Header` before each message. Two entities of one party
+and what, and only the program says how. The language puts a `Header` before each message. Two entities of one party
 whose names give the same eight bytes there are refused when the program is built [`name-twice`]; one gets another name.
 One waiting context receives for all and gives each answer to the question that it names; what fits none is dropped. A
 carrier may lose, repeat or change messages like the way itself: its answers are outside values, and who must know that
@@ -2455,7 +2446,7 @@ a wait for the outside may stand. [net/datagrams.gab](../examples/language/net/d
 of the network, and [net/nearest.gab](../examples/language/net/nearest.gab) a program that asks over it.
 
 ```gabbro
-// std/carrier.gab
+// gabbro/carrier.gab
 /// The first eight bytes of the SHA-256 of the full name, as `net.nearest.ask_near`, and the number of the question
 /// from 1 on, which its answer repeats; 0 on a channel.
 pub layout Header { entity: u64 at 0; number: u64 at 8; }
@@ -2471,7 +2462,7 @@ A question declared with `random: .secret` draws from the hardware's random sour
 revealed.
 
 ```gabbro
-// std/core.gab, continued
+// gabbro/core.gab, continued
 /// Its fields, on the processor where `q` holds; `Unsupported` where that processor has none.
 pub fn system_register.find(self: &Self, q: &cpu.quiet) -> &L from q else Unsupported;
 pub fn channel.send(self: &Self, value: T);  // Hands the value over and does not wait
@@ -2513,7 +2504,7 @@ Two accepted programs whose ends are opposite sides of one protocol compose: the
 included, hold for the pair. A peer that is not such a program is a `party` and gives no such promise.
 
 ```gabbro
-// std/core.gab, continued
+// gabbro/core.gab, continued
 @fresh pub fn session.open(self: &Self, until: deadline) -> link[Self, .first_state] else Timeout uses wait event;
 pub union session_side { first; second; }
 pub fn link.send[M: wire](self: Self, message: M) -> link[S, .next_state];
@@ -2527,8 +2518,6 @@ The system below a hosted program is a party with a declared contract. The langu
 module of the program or of a library declares the calls it uses:
 
 ```gabbro
-use std.host, std.pages;
-
 type WriteCall = fn(file: u32, data: &pages, count: usize) -> i64 else host.Refused;
 
 pub declare system_write: outside_call[WriteCall](name: "write") to host.system;
@@ -2588,7 +2577,7 @@ Who has the right to end the program can do so: that is a crash. A system that a
 `stop_signals: [2, 15]`; then the program goes on, `host.asked_to_stop()` says so, and it can end its work and destroy
 keys.
 
-**What the library needs of a system.** A worker, a lock that sleeps and a deadline are calls too. The language knows
+**What the language needs of a system.** A worker, a lock that sleeps and a deadline are calls too. The language knows
 none of them; the description names them in `library: library_calls(...)`:
 
 | Role | Used by |
@@ -2597,18 +2586,18 @@ none of them; the description names them in `library: library_calls(...)`:
 | `sleep`, `wake` | `locked`, `locked_groups`, `wait_while`, `wait` of a worker or task, `sleep_until`, `parallel` |
 | `clock` | `time.now`, `time.within`, `time.passed` and `time.limit`: where the description of the platform names a counter (section 21), one read of it and a multiplication, else a call of the system each time, some hundred instructions; the source is the same. In a domain above `.public` always the call, whose answer is public (section 13.1). A wait with `until:` hands the time over and needs neither |
 | `date` | `time.date` |
-| `random` | `std.random` in a program without a source of its own; the keys that `std.crypto` makes |
+| `random` | `random` in a program without a source of its own; the keys that `crypto` makes |
 | `end_program` | every program: the end of its entry `on start` |
 
 A program that uses a form whose role the description lacks is refused with the names of the form and the role
 [`role-unfilled`]; what no program uses may be missing. The calls are entries of `calls:` like any other, and for their
 own arguments there are five more words, which stand in no other call [`outside-type`] but for `.until`:
 
-| Argument | What the library passes and the system promises |
+| Argument | What is passed and the system promises |
 |---|---|
 | `.stack` | the end of memory that becomes the stack of a new thread; the compiler generates its first and last instructions |
 | `.cleared` | a word of 4 bytes that the system sets to 0, with a `wake` for it, when the thread has left its stack |
-| `.word` | a word of 4 bytes. `sleep` waits only while it has the value of the next `.number`, tested together with the start of the wait, so no `wake` in between is lost; it may return early, and the library looks again |
+| `.word` | a word of 4 bytes. `sleep` waits only while it has the value of the next `.number`, tested together with the start of the wait, so no `wake` in between is lost; it may return early, and the wait looks again |
 | `.until` | the deadline, a time of the `clock` in seconds and nanoseconds, at which `sleep` returns, or 0 for never |
 | `.time` | the place for a time, seconds and nanoseconds |
 
@@ -2625,7 +2614,7 @@ What the system passes to the program at its start comes as the parameter of the
 on start(domain: app)`: outside values, copied before the entry begins.
 
 ```gabbro
-// std/host.gab
+// gabbro/host.gab
 pub declare system: party(level: .public);
 pub record Unknown;
 /// The number with which the system refused a call; 0 for a call that was interrupted or answered outside its type.
@@ -2660,8 +2649,8 @@ is assigned under a condition on it. Labelled operands are taken by the operator
 
 A call of it with a labelled argument gives labelled results, and what it writes is labelled too: each `&mut` parameter
 then takes memory of labelled elements. Inside a module the mark is inferred. `select`, `wrap`, `bits_as`, `bytes_of`,
-`min`, `max`, `std.bits`, `std.cipher` and what cannot fail in `std.simd` have it. A flow to a lower level is refused
-with the path of the flow [`flow-forbidden`]. Only the operations of 13.2 lower a label.
+`min`, `max`, `bits`, `cipher` and what cannot fail in `simd` have it. A flow to a lower level is refused with the path
+of the flow [`flow-forbidden`]. Only the operations of 13.2 lower a label.
 
 **The level of a domain** says who may see what its contexts load and how long they take. A labelled value is therefore
 held and computed on only in a domain that has its level, `declare vault: domain(level: .secret, ...)`; elsewhere a
@@ -2678,8 +2667,6 @@ decides whether a deadline is made or asked for. When this happens may still fol
 the hardware, below. So a program with secrets has time limits in the one domain that holds the secrets:
 
 ```gabbro
-use std.time;
-
 declare vault: domain(level: .secret, memory: 1 << 20);
 declare clerk: party(level: .public);
 declare next_number: question[u64, u64] to clerk;
@@ -2701,7 +2688,7 @@ fn keep_time() on start(domain: vault) { // refused [secret-clock]: the time of 
 ```
 
 **Generic code.** A labelled type stands for a type parameter only where nothing but moving is asked of it: it
-implements `plain`, `small` and `zeroable` as its contents do and no other interface of `std.core`, neither `readable`,
+implements `plain`, `small` and `zeroable` as its contents do and no other interface of `core`, neither `readable`,
 which has `==`, nor `number`, `wire` or `atomic_word` [`type-mismatch`]. So a list, a queue or a lock holds secrets like
 numbers, `replace` and `copy_from` move them, and a body that compares its values, takes their bytes or calculates with
 them gets none, unless its function is marked `@constant_time`. An interface of the program is implemented for a
@@ -2709,8 +2696,6 @@ labelled type like for any other, by a body that keeps to this section. A layout
 of a `secret[L]` each field and `bytes_of` are labelled.
 
 ```gabbro
-use std.bits;
-
 declare app: domain(level: .secret, memory: 1 << 20);
 declare friend: party(level: .secret);
 declare anybody: party(level: .public);
@@ -2743,8 +2728,8 @@ fn tell(x: secret[u64]) {
 **Constant time.** No branch, loop bound, index, address, failure, or operand of `/` and `%` depends on a labelled
 value, and no operator or function of floats takes one, since small numbers take longer on many processors
 [`secret-timing`]: labelled fractions are whole numbers with a fixed point. This holds in every function of every
-program; no clause or policy switches it on or off. `select` and `std.bits` serve instead, `a | b` for two labelled
-truth values, and `a == b` of labelled values or arrays is a `secret[bool]` that is computed without an early end. The
+program; no clause or policy switches it on or off. `select` and `bits` serve instead, `a | b` for two labelled truth
+values, and `a == b` of labelled values or arrays is a `secret[bool]` that is computed without an early end. The
 platform description names further instructions whose time is known to vary, such as `variable_time: [.multiply_wide]`;
 the compiler computes them for labelled values by others.
 
@@ -2768,7 +2753,7 @@ declare rules: policy(open_channel: .instruction_time);
 ```
 
 ```gabbro
-// std/core.gab, continued
+// gabbro/core.gab, continued
 pub union timing_channel { clock_frequency; instruction_time; }
 ```
 
@@ -2803,8 +2788,6 @@ promise: it stays open and is named.
 **An answer at a fixed time** hides from who waits for it how long the work took. The deadline began with the guess:
 
 ```gabbro
-use std.time;
-
 declare visitor: party(level: .public);
 declare verdicts: channel[u8](level: .public) to visitor;
 declare verdict: reveal(from_level: .secret, by: judge, times: 1 << 40);
@@ -2837,8 +2820,6 @@ Sealed messages and the verdicts of `verify` and `open` are public.
 | `loss: n` | `r.noisy(v, scale: s)` | a statistic: noise of the distribution of Laplace is added. One person changes `v` by no more than the width `w` of its range, so one call loses `w / s`; all calls, and all declarations over one source, lose at most `n` thousandths (differential privacy) |
 
 ```gabbro
-use std.crypto;
-
 declare tag_fits: reveal(from_level: .secret, by: accept, times: 1 << 40);
 
 fn accept(mine: &[16]secret[u8], theirs: &[16]u8) else crypto.Forged {
@@ -2848,7 +2829,7 @@ fn accept(mine: &[16]secret[u8], theirs: &[16]u8) else crypto.Forged {
 ```
 
 ```gabbro
-// std/core.gab, continued
+// gabbro/core.gab, continued
 /// Raises a value to the level `L`. Behind `&` nothing is needed: `&[]u8` is accepted as `&[]secret[u8]` (22.6).
 pub fn secret.new(value: T) -> Self;
 pub fn reveal.open(self: &reveal, value: secret[bool]) -> bool else Spent;
@@ -2950,8 +2931,6 @@ starts, and to every tag the same. A reflected request, an answer to another que
 all end as `forged`, also one from before a restart, whose numbers begin anew while the key may be the old one:
 
 ```gabbro
-use std.crypto, std.time;
-
 layout Transfer { number: u64 at 0; amount: u64 at 8; }
 layout Receipt { balance: u64 at 0; }
 
@@ -2966,17 +2945,17 @@ pub fn transfer(k: &key[.authenticate], number: u64, amount: u64) -> u64 else cr
 }
 ```
 
-**Cost.** An operation of a signed question, of a key or of `std.crypto` without `costs` takes at most `16_000 + 1200 *
-b` steps, `b` the bytes of its slices, and `3_200_000` more if it signs, verifies a signature or belongs to an exchange.
+**Cost.** An operation of a signed question, of a key or of `crypto` without `costs` takes at most `16_000 + 1200 * b`
+steps, `b` the bytes of its slices, and `3_200_000` more if it signs, verifies a signature or belongs to an exchange.
 
 ```gabbro
-// std/core.gab, continued
+// gabbro/core.gab, continued
 pub union key_purpose { authenticate; wrap; sign; derive; authenticate_raw; sign_raw; }
 /// Signs the request; `wait` verifies, and returns only the answer to this request.
 @fresh pub fn signed_question.ask(self: &Self, value: Q, key: &key[.authenticate]) -> signed_pending[Q, R];
 @ends pub fn signed_pending.wait(self: Self, until: deadline) -> R else crypto.AnswerError uses wait event;
 @ends pub fn signed_pending.abandon(self: Self);
-// std/crypto.gab
+// gabbro/crypto.gab
 pub record Forged; pub record Used; pub record Exhausted;
 pub union AnswerError { timeout(Timeout); forged(Forged); }
 /// `LONGEST` bytes in one message, `MOST` under one key.
@@ -3090,12 +3069,12 @@ the secret source and takes none as an argument: `generate`, `exchange_begin`, `
 become labelled only at the call, since they were public [`key-from-public`].
 
 ```gabbro
-// std/random.gab
+// gabbro/random.gab
 pub union Source { secret; public; }
 pub fn fill(x: &out []secret[u8]) uses random costs 1200 * x.len;
 pub fn next[T: integer]() -> secret[T] uses random;
 pub fn public[T: integer]() -> T uses random;
-// std/attest.gab
+// gabbro/attest.gab
 /// States which image runs; `verify` checks the proof of another machine, `extend` records a stage of the start.
 pub fn quote(challenge: &[32]u8, until: deadline) -> proof else Unsupported uses wait event costs 3_200_000;
 pub fn verify(p: &proof, expected: &[32]u8, challenge: &[32]u8) else crypto.Forged costs 3_200_000;
@@ -3112,7 +3091,7 @@ many of them meet one value or one protected run, one where the policy does not 
 refused [`fault-policy-missing`].
 
 ```gabbro
-// std/core.gab, continued
+// gabbro/core.gab, continued
 pub union protection { detect; correct; authenticated; }
 pub union fault_kind { single_bit; double_bit; }  // In one word between two reads
 pub record Fault;
@@ -3151,10 +3130,10 @@ same name.
 
 ## 14. Values and computing
 
-### 14.1 `std.core`, visible everywhere
+### 14.1 The bare names
 
 ```gabbro
-// std/core.gab, continued
+// gabbro/core.gab, continued
 pub interface plain { } pub interface readable { } pub interface small { } pub interface zeroable { }
 pub interface wire { } pub interface number { } pub interface scalar { } pub interface integer { }
 pub interface register_word { }
@@ -3209,6 +3188,11 @@ pub fn slice.swap[T: type](self: &mut []T, i: usize, j: usize) requires i < self
     ensures same_bits(self[i], old(self[j])) && same_bits(self[j], old(self[i]))
     ensures forall k in 0 ..< self.len: k != i && k != j ==> same_bits(self[k], old(self[k]))
     ensures elements(self) == old(elements(self));
+/// The bytes are equal; the time tells how many.
+pub fn slice.same(self: &[]u8, other: &[]u8) -> bool ensures result ==> self.len == other.len costs 32 * self.len;
+/// Where `value` stands first.
+pub fn slice.position(self: &[]u8, value: u8) -> usize else Outside
+    ensures result < self.len && self[result] == value costs 32 * self.len;
 pub fn slice.array[N: usize, T: type](self: &[]T) -> &[N]T from self requires self.len == N;
 pub fn slice.fill[T: plain](self: &mut []T, value: T) ensures forall i in 0 ..< self.len: self[i] == value
     costs 16 * self.len;
@@ -3250,9 +3234,9 @@ but no `i2`, which cannot hold its own width, and a floating type in the next tw
 lane, a clause of a row holds for each lane, and what can fail does so if one lane does. Above 64 bits it is four times
 the steps.
 
-**`std.bits`**
+**`bits`**
 
-<!-- signatures std.bits | T: integer | w -->
+<!-- signatures gabbro.bits | T: integer | w -->
 | Function | Result | Steps |
 |---|---|---|
 | `largest() -> T`, `smallest` | the largest and the smallest number of `T`, `bits.largest::[u32]()` | 0 |
@@ -3275,14 +3259,14 @@ the steps.
 | `checksum32c(state: u32, x: T) -> u32` | the remainder by the polynomial `0x1EDC6F41`, bits reflected, bytes of `x` from the lowest; no inversion | 24 * w |
 | `checksum32(state: u32, x: T) -> u32` | the same by the polynomial `0x04C11DB7`, that of Ethernet and zlib | 48 * w |
 
-**`std.float` and `std.math`.** `S`, `I` are types of the result; `.nearest` takes the even one of two equally near.
+**`float` and `math`.** `S`, `I` are types of the result; `.nearest` takes the even one of two equally near.
 
 ```gabbro
-// std/float.gab
+// gabbro/float.gab
 pub union Rounding { nearest; up; down; toward_zero; }
 ```
 
-<!-- signatures std.float | T: floating -->
+<!-- signatures gabbro.float | T: floating -->
 | Function | Result | Steps |
 |---|---|---|
 | `add(a: T, b: T, r: Rounding) -> T`, `sub`, `mul`, `div` | the exact result, rounded to `r` | 1200 |
@@ -3294,7 +3278,7 @@ pub union Rounding { nearest; up; down; toward_zero; }
 | `is_nan[T: floating + scalar](x: T) -> bool` | `x != x`; for vectors `simd.equal(v, v)` is the mask of the others | 8 |
 | `infinity() -> T`, `largest`, `smallest_normal` | positive infinity; the largest finite number; the smallest that is not subnormal | 0 |
 
-<!-- signatures std.math | T: floating -->
+<!-- signatures gabbro.math | T: floating -->
 | Function | Result | Steps |
 |---|---|---|
 | `sqrt(x: T) -> T` | as `float.sqrt(x, .nearest)` | 2000 |
@@ -3308,12 +3292,12 @@ pub union Rounding { nearest; up; down; toward_zero; }
 
 From `sin` to `arc_tangent` the steps hold for `f16`, `bf16` and `f32`; for `f64` these functions have no bound that the
 checker knows. Rounding to nearest takes as many digits as the argument needs, and how many that are at most is not
-known for all of them. Code of `f64` that owes a bound (section 22.8) calls `std.approx`.
+known for all of them. Code of `f64` that owes a bound (section 22.8) calls `approx`.
 
-**`std.approx`.** Each gives some value within the bound of its row for `n = BITS` (section 6.3). `precision::[T]()` is
-the number of bits a `T` holds: 11 for `f16`, 8 for `bf16`, 24 for `f32`, 53 for `f64`.
+**`approx`.** Each gives some value within the bound of its row for `n = BITS` (section 6.3). `precision::[T]()` is the
+number of bits a `T` holds: 11 for `f16`, 8 for `bf16`, 24 for `f32`, 53 for `f64`.
 
-<!-- signatures std.approx | T: floating | error -->
+<!-- signatures gabbro.approx | T: floating | error -->
 | Function | Bound | Domain | Steps |
 |---|---|---|---|
 | `reciprocal[BITS: u32](x: T) -> T requires BITS <= precision::[T]() - 2`, `reciprocal_sqrt`, `exp`, `exp2`, `tanh` | relative | - | 4000 |
@@ -3321,10 +3305,10 @@ the number of bits a `T` holds: 11 for `f16`, 8 for `bf16`, 24 for `f32`, 53 for
 | `sin[BITS: u32](x: T) -> T requires BITS <= precision::[T]() - 2`, `cos` | absolute | 128.0 | 4000 |
 | `power[BITS: u32](x: T, y: T) -> T requires BITS <= precision::[T]() - 2` | relative | - | 8000 |
 
-**`std.simd`.** A vector is built, read and combined without a function (section 6.3); these move lanes and memory.
+**`simd`.** A vector is built, read and combined without a function (section 6.3); these move lanes and memory.
 
 ```gabbro
-// std/simd.gab
+// gabbro/simd.gab
 pub fn chunks[T: number](xs: &[]T) -> passes[chunk[T, .native]] from xs;
 pub fn chunks_of[N: usize, T: number](xs: &[]T) -> passes[chunk[T, N]] from xs requires N > 0;
 @field pub fn chunk.start(self: &Self) -> usize ensures result < target.half;
@@ -3350,7 +3334,7 @@ pub fn store_at[T: number, N: usize](xs: &mut []T, index: vec[u32, N], value: ve
     costs 16 * N;
 ```
 
-<!-- signatures std.simd | T: number, N: usize -->
+<!-- signatures gabbro.simd | T: number, N: usize -->
 | Function | Result | Steps |
 |---|---|---|
 | `equal(a: vec[T, N], b: vec[T, N]) -> mask[N]`, `less` | lane `i` is `a[i] == b[i]`, `a[i] < b[i]` | 16 * N |
@@ -3398,7 +3382,6 @@ fn state_of(target: &mut []u8, name: &[]u8, done: u64) -> &[]u8 from target else
 <!-- signatures std.text | -->
 | Function | Result | Steps |
 |---|---|---|
-| `same(a: &[]u8, b: &[]u8) -> bool` | the bytes are equal; the time tells how many | 32 * a.len |
 | `before(a: &[]u8, b: &[]u8) -> bool` | `a` stands before `b` in a dictionary of bytes | 32 * a.len |
 | `starts_with(bytes: &[]u8, part: &[]u8) -> bool ensures result ==> part.len <= bytes.len` | the first bytes are `part` | 32 * part.len |
 | `find(bytes: &[]u8, part: &[]u8) -> usize else Outside ensures result <= bytes.len && part.len <= bytes.len - result` | where `part` stands first | 32 * bytes.len * (part.len + 1) |
@@ -3414,9 +3397,9 @@ fn state_of(target: &mut []u8, name: &[]u8, done: u64) -> &[]u8 from target else
 | `write(target: &mut []u8, parts: &[]Part) -> &[]u8 from target else Outside` | the parts from the start of `target` on; the result is what was written | 1000 * parts.len + 32 * target.len |
 | `fraction[F: floating](value: F) -> short.Short[32]` | the shortest text that `read_float` turns into `value`, with an `e` where that is shorter, for a part `.text(f.text())` | unbounded |
 
-**`std.cipher`.** The steps of FIPS 197, 180-4 and 202 in the names used there, in constant time.
+**`cipher`.** The steps of FIPS 197, 180-4 and 202 in the names used there, in constant time.
 
-<!-- signatures std.cipher | -->
+<!-- signatures gabbro.cipher | -->
 | Function | Result | Steps |
 |---|---|---|
 | `aes_round[N: usize](state: vec[u8, N], key: vec[u8, N]) -> vec[u8, N] requires N % 16 == 0`, `aes_last_round` | `MixColumns(ShiftRows(SubBytes(state))) ^ key`, each 16 bytes for themselves; the last without `MixColumns` | 125 * N |
@@ -3546,8 +3529,6 @@ step takes at most is a duration row of the target.
 counted from the last one and not from now, so it does not drift, and a pass that was late is made up for at once:
 
 ```gabbro
-use std.time;
-
 declare control: domain(level: .public, memory: 1 << 16, share: 20);
 
 layout Motor { position: register[u32, .read] at 0; power: register[u32, .write] at 4; }
@@ -3574,7 +3555,7 @@ When a pass begins is up to the scheduler, which orders threads and promises no 
 time after a tick is the handler of a timer line with `period:` and `deadline:` (section 16.3).
 
 ```gabbro
-// std/time.gab
+// gabbro/time.gab
 pub fn within(d: duration) -> deadline uses machine;
 pub fn nanoseconds(n: u64) -> duration;  // also: microseconds, milliseconds, seconds
 pub fn passed(until: deadline) -> bool uses machine;
@@ -3601,7 +3582,7 @@ A kernel begins small. This one is whole: it prints a line and halts, and if som
 
 ```gabbro
 // kernel/hello.gab, whole
-use kernel.board.Board, std.cpu, std.text, std.text.Part;
+use kernel.board.Board, std.text, std.text.Part;
 
 declare board: platform[Board];
 declare hello: executable(format: .platform, entry: first);
@@ -3672,15 +3653,15 @@ the same image, and does not return; every step of the generated sequence is one
 kernel_file: executable(format: .direct, entry: first);` describes a file to build [`image-too-large`].
 
 ```gabbro
-// std/core.gab, continued
+// gabbro/core.gab, continued
 /// `.platform` is the file that fits `boot:` of the description.
 pub union ExecutableFormat { platform; direct; firmware; sector; reset; hosted; }
-// std/boot.gab
+// gabbro/boot.gab
 pub record Handoff { pub memory: memory; pub devices: own[window]; pub tables: tables; }
-// std/embedded.gab
+// gabbro/embedded.gab
 pub fn program(name: &[]u8) -> &[]u8 from embedded ensures result.len > 0;
 pub fn bytes(name: &[]u8) -> &[]u8 from embedded;
-// std/cpu.gab
+// gabbro/cpu.gab
 pub union Mode { kernel; monitor; hypervisor; mode(width: u8, translation: bool); }
 pub fn continue_in[F: later](m: Mode, s: &space, stack: own[pages]) -> never uses of F;
 ```
@@ -3696,9 +3677,9 @@ tables, the size of large pages and the tags of the translation cache are facts 
 page that fits. Several threads may run in one space at the same time: `s.another()` gives one more owner of it, as for
 common memory (section 10.5), and every operation but `free` takes a `&space`.
 
-**Tables of the program.** A program that writes its own mapper edits the tables of a space with `std.translation`,
-under the lock inside the space that `with t = s.tables()` takes. An entry owns what it names, so a page is in one entry
-at most, and a forgotten table is a leak. [kernel/mapper.gab](../examples/language/kernel/mapper.gab) is such a mapper.
+**Tables of the program.** A program that writes its own mapper edits the tables of a space with `translation`, under
+the lock inside the space that `with t = s.tables()` takes. An entry owns what it names, so a page is in one entry at
+most, and a forgotten table is a leak. [kernel/mapper.gab](../examples/language/kernel/mapper.gab) is such a mapper.
 
 **One translation at a time.** No processor may meet two translations of one address; several architectures leave open
 what it then does. So `take` makes an entry `.leaving`, which `set_leaf` and `set_branch` do not accept, and it is
@@ -3713,7 +3694,7 @@ pages, and the kernel's own map of the memory behind `pages` changes only in ent
 hand.
 
 ```gabbro
-// std/space.gab
+// gabbro/space.gab
 /// The space of the kernel itself; a loan to a place in it maps for the kernel, on every processor.
 pub fn kernel() -> &space from space;
 @fresh pub fn create() -> own[space] else OutOfMemory uses allocate costs 2400;  // Empty, for a user program or a guest
@@ -3728,7 +3709,7 @@ pub fn space.refresh(self: &space) uses wait processors costs 1600 + 400 * cpu.c
 /// Ends an owner; the last one only when no loan, entry, `stale` or device needs the space, and no processor has it
 /// activated or runs a program in it.
 @ends pub fn space.free(self: own[space]) else Rejected[own[space]] costs 2400;
-// std/translation.gab
+// gabbro/translation.gab
 pub record NoTable;
 pub union State { empty; leaving; lent; reserved; branch; leaf(allowed: right, usage: Usage); }
 pub union Removed { frame(own[pages]); common(own[common[pages]]); table(own[table]); }
@@ -3843,9 +3824,9 @@ it runs on, so its registers may be those of the processor itself (section 16.7)
 stay together. [platform/pair.gab](../examples/language/platform/pair.gab) uses both.
 
 ```gabbro
-// std/core.gab, continued
+// gabbro/core.gab, continued
 pub union Trigger { level; level_low; edge; edge_falling; }
-// std/cpu.gab, continued
+// gabbro/cpu.gab, continued
 pub record Held;
 pub record FaultAddress { pub value: u64; pub write: bool; }
 @guard pub fn interrupts_off() -> &mut quiet from cpu uses quiet;
@@ -3863,7 +3844,7 @@ pub fn fault.cause(self: &fault) -> FaultCause;
 pub fn fault.position(self: &fault) -> u64;  // In the text of the image, or above it for no place there
 pub fn fault.address(self: &fault) -> FaultAddress;  // 0 for a fault that is not of memory
 pub fn fault.register(self: &fault, r: Register) -> u64;
-// std/interrupts.gab
+// gabbro/interrupts.gab
 pub interface Controller {
     fn lines(self: &Self) -> u32;
     fn prepare(self: &mut Self) else drivers.NotReady;
@@ -3918,7 +3899,7 @@ together stands in one record. An operation that opens interrupts or switches th
 such borrow lives across it. An unmaskable entry has `x.shared_unmaskable()`.
 
 ```gabbro
-// std/core.gab, continued
+// gabbro/core.gab, continued
 pub fn per_cpu.new(value: T) -> Self;  // The first value, for each processor
 pub fn per_cpu.mine(self: &Self, q: &cpu.quiet) -> &T from q;
 pub fn per_cpu.mine_mut(self: &Self, q: &mut cpu.quiet) -> &mut T from q;
@@ -3929,7 +3910,7 @@ pub fn per_cpu.add(self: &per_cpu[cpu.tally], s: &cpu.steady, n: u64);
 pub fn per_cpu.total(self: &per_cpu[cpu.tally]) -> u64 costs 16 * cpu.most;
 /// The copies of all processors, for a loop.
 pub fn per_cpu.all[T: atomics_only](self: &Self) -> passes[T] from self;
-// std/cpu.gab, continued
+// gabbro/cpu.gab, continued
 pub union Level { core; cache; package; }
 pub union Register { general(u8); program_counter; stack_pointer; status; thread_pointer; system(u32); }
 pub const vector_state_bytes: usize;
@@ -3955,7 +3936,7 @@ pub fn has(c: target.capability) -> bool;
 pub fn speculation_barrier() uses machine;
 pub fn switch_domain(q: &mut quiet, d: domain_name) costs 8000;  // section 18.4
 pub fn zero_lines(x: &out []u8) costs 16 * x.len;
-// std/timer.gab
+// gabbro/timer.gab
 pub fn set(q: &cpu.quiet, at: deadline) uses machine;  // The next interrupt `.timer` of this processor
 pub fn clear(q: &cpu.quiet) uses machine;
 pub interface Driver {
@@ -3966,7 +3947,7 @@ pub interface Driver {
     fn set(self: &Self, processor: usize, at_step: u64, q: &cpu.quiet) requires processor < cpu.most;
     fn clear(self: &Self, processor: usize, q: &cpu.quiet) requires processor < cpu.most;
 }
-// std/power.gab
+// gabbro/power.gab
 /// Continues in `F` after waking; then every device is in the state `reset`.
 pub fn suspend[F: later](q: &mut cpu.quiet) else Failed uses wait event, of F costs 400_000;
 pub fn off() -> never uses machine;  // also: restart
@@ -3988,8 +3969,6 @@ linear value (section 6.4). When the thread is resumed the call returns.
 value (section 7.3):
 
 ```gabbro
-use std.cpu, std.pages;
-
 static parked: spin_locked[[8]optional[own[execution]], .interrupt] = spin_locked.new([.none; 8]);
 
 fn park(old: own[execution], q: &mut cpu.quiet, place: usize in 0 ..< 8) {
@@ -4019,9 +3998,9 @@ came in: this scheduler is *fair*.
 
 A further function of the module that takes `&mut S`, to remove a thread for instance, carries the clause of `add` for
 every other thread. A stack instead of a queue is refused, and so are fixed priorities, under which later threads
-overtake without limit; weights, shares and priorities that rise by waiting are free. `thread.fair_queue[N]` is a ready
-implementation with priorities that rise by waiting; [kernel/threads.gab](../examples/language/kernel/threads.gab) is
-another.
+overtake without limit; weights, shares and priorities that rise by waiting are free. `FairQueue[N]` in
+[std/schedulers.gab](../examples/language/std/schedulers.gab) is one that a program takes or changes, beside
+`PriorityQueue[N]` for the next paragraph.
 
 **Fixed priorities** are the other interface, `declare threads: driver[thread.PriorityScheduler](queues);`. It promises
 one thing: `next` gives the ready thread of the highest priority, and among equals the one that came first. A thread
@@ -4032,7 +4011,7 @@ on it without an end:
 
 - Who holds a `locked` value or is joined by `wait` *inherits* the highest priority of those that wait for it, until it
   releases or ends. What it inherits counts as its own: if it waits too, the holder of that lock inherits it, and so on
-  along the chain, which ends since locks and joins have an order. The last one alone can run, so the library raises it
+  along the chain, which ends since locks and joins have an order. The last one alone can run, so the language raises it
   by `raise` where it is in a queue; each other gets its `level` when it is added. At a release a thread keeps the
   highest priority of those that still wait for something it holds. With `low` in `a`, `middle` in `b` waiting for `a`,
   and `high` waiting for `b`, `low` runs at the priority of `high`, before every thread between them. A section of
@@ -4040,9 +4019,9 @@ on it without an end:
 - Every other wait has a deadline here, also in entries that are `endless`, else it is refused [`deadline-missing`].
 
 ```gabbro
-use std.cpu, std.pages, std.thread, std.time;
+use std.schedulers.PriorityQueue;
 
-static ready: per_cpu[thread.priority_queue[64]] = per_cpu.new(thread.priority_queue.empty());
+static ready: per_cpu[PriorityQueue[64]] = per_cpu.new(PriorityQueue.empty());
 declare threads: driver[thread.PriorityScheduler](ready);
 
 fn steer() -> never {
@@ -4064,9 +4043,9 @@ by a certain time is a handler with a `deadline:` (section 16.3).
 `fiber.finish::[then](next)` in a context of a hosted program. A fibre may continue in another context.
 
 ```gabbro
-// std/core.gab, continued
+// gabbro/core.gab, continued
 @field pub fn execution.number(self: &execution) -> u64;
-// std/thread.gab
+// gabbro/thread.gab
 pub interface Scheduler {
     fn holds(self: &Self, place: usize, number: u64) -> bool;
     fn ahead(self: &Self, place: usize) -> usize;
@@ -4107,27 +4086,11 @@ pub interface PriorityScheduler {
         ensures old(self.holds(P, N)) && N != number ==> self.level(P) == old(self.level(P))
         ensures old(self.holds(P, number)) ==> self.level(P) == old(self.level(P)).max(priority);
 }
-pub fn priority_queue.empty() -> Self;
-implement[N: usize] PriorityScheduler for priority_queue[N] {
-    fn holds(self: &Self, place: usize, number: u64) -> bool;
-    fn level(self: &Self, place: usize) -> u8;
-    fn turn(self: &Self, place: usize) -> u64;
-    fn add(self: &mut Self, thread: own[execution]) -> usize else Rejected[own[execution]];
-    fn next(self: &mut Self) -> optional[own[execution]];
-    fn raise(self: &mut Self, number: u64, priority: u8);
-}
-pub fn fair_queue.empty() -> Self;
-implement[N: usize] Scheduler for fair_queue[N] {
-    fn holds(self: &Self, place: usize, number: u64) -> bool;
-    fn ahead(self: &Self, place: usize) -> usize;
-    fn add(self: &mut Self, thread: own[execution]) -> usize else Rejected[own[execution]];
-    fn next(self: &mut Self) -> optional[own[execution]];
-}
-// std/fiber.gab
+// gabbro/fiber.gab
 @ends pub fn switch[F: later](next: own[execution]) uses switch, of F costs 480 + 4 * cpu.execution_size();
 @ends pub fn finish[F: later](next: own[execution]) -> never
     uses switch, finish, of F costs 480 + 4 * cpu.execution_size();
-// std/cpu.gab, continued
+// gabbro/cpu.gab, continued
 @ends pub fn switch[F: later](q: &mut quiet, next: own[execution])
     uses switch, of F costs 480 + 4 * execution_size();
 /// `F` runs after the end of the handler; only its locks count there.
@@ -4159,7 +4122,7 @@ Its bytes are only copied. A copy fails with `user.Fault`, which holds the numbe
 right to the place. A second copy from one address is another value, of which nothing is known from the first.
 
 ```gabbro
-// std/user.gab
+// gabbro/user.gab
 pub record Fault { pub done: usize; }
 pub union Exit { call(number: u64, arguments: [6]u64); interrupted;
     fault(at_address: u64, access: FaultAccess, mapped: bool); illegal; }
@@ -4205,14 +4168,14 @@ every `n` events; `cpu.interrupted_position(q)` tells the handler where the proc
 by samples needs. What is watched is borrowed, so only what a lock or atomic holds changes.
 
 ```gabbro
-// std/counters.gab
+// gabbro/counters.gab
 pub record NoCounter;
 pub union Event { cycles; instructions; cache_misses; branch_misses; raw(u32); }
 @fresh pub fn start(s: &cpu.steady, e: Event) -> counter from s else NoCounter;
 @fresh pub fn start_every(s: &cpu.steady, e: Event, count: u64) -> counter from s else NoCounter requires count >= 1000;
 pub fn counter.read(self: &counter) -> u64 uses clock;
 @ends pub fn counter.stop(self: counter) -> u64 uses clock;
-// std/debug.gab
+// gabbro/debug.gab
 pub record NoSlot;
 pub record Frame { pub position: u32; }
 /// Raises `.watchpoint` on every processor at a write to `x`, or when `f` is entered.
@@ -4221,7 +4184,7 @@ pub record Frame { pub position: u32; }
 @ends pub fn watchpoint.free(self: watchpoint) uses wait processors costs 400 * cpu.count();
 /// The calls of the current stack, in every handler too.
 pub fn backtrace(frames: &out []Frame) -> usize ensures result <= frames.len costs 32 * frames.len;
-// std/trace.gab
+// gabbro/trace.gab
 /// Writes to a buffer of this processor; a no-op of zero bytes where tracing is configured off.
 pub fn point(name: &[]u8, a: u64, b: u64) uses machine;
 ```
@@ -4235,19 +4198,19 @@ in a program of several domains every allocation of pages says whose they are, `
 
 ### 16.10 Firmware
 
-Tables of the firmware are bytes; `std.firmware` holds layouts for the device tree and the configuration tables, and
-returns windows, lines and processors as values taken from the handoff. A service of the firmware is a `party`; its
-calls are declared and described like host calls (section 12.5), `declare set_time: outside_call[SetTime](name:
-"set_time") to firmware;` with `call(name: "set_time", number: 0, extension: 0x5449_4D45, arguments: [.number])`, or,
-where the firmware hands over tables of functions, `call(name: "set_time", table: .runtime, slot: 8, arguments: [...])`.
-So a call that starts a processor at an address is none of a program: that is `cpu.start`.
+Tables of the firmware are bytes; `firmware` holds layouts for the device tree and the configuration tables, and returns
+windows, lines and processors as values taken from the handoff. A service of the firmware is a `party`; its calls are
+declared and described like host calls (section 12.5), `declare set_time: outside_call[SetTime](name: "set_time") to
+firmware;` with `call(name: "set_time", number: 0, extension: 0x5449_4D45, arguments: [.number])`, or, where the
+firmware hands over tables of functions, `call(name: "set_time", table: .runtime, slot: 8, arguments: [...])`. So a call
+that starts a processor at an address is none of a program: that is `cpu.start`.
 
 Which level answers a number, and so the instruction of the call, is `firmware_calls:` of the platform description.
 Firmware that keeps running after the start is a party that may act at any time inside the memory the platform reserves
 for it.
 
 ```gabbro
-// std/firmware.gab
+// gabbro/firmware.gab
 pub layout MemoryArea { start: u64 at 0; size: u64 at 8; }
 pub fn areas(t: &boot.tables) -> &[]MemoryArea from t;
 pub fn find(t: &boot.tables, compatible: &[]u8) -> &[]u8 from t else Outside costs 40000;
@@ -4278,7 +4241,7 @@ has `buses`, and lacks it is refused [`capability-missing`]; for a hosted progra
 `declare heap: driver[memory.Provider](nodes);` names another static whose type implements `memory.Provider`. A type
 whose size is above its `largest` or whose alignment is above its `unit` takes whole pages. A second heap is used by
 name, `memory.allocate_in::[packets](v) -> own[T, packets]`, and `x.free()` returns the memory to it. Pages come from
-the allocator of the library or from `declare frames: driver[pages.Provider](buddy);`, a static whose type implements
+the allocator of the language or from `declare frames: driver[pages.Provider](buddy);`, a static whose type implements
 `pages.Provider`: `begin` receives the free areas at the start, `take` and `give` move runs of pages. From `p.number` a
 buddy allocator knows the neighbour with which `pages.join` succeeds.
 
@@ -4288,7 +4251,7 @@ free block of a list holds an object that contains the owner of the next one, so
 The heap of the library is written with nothing else.
 
 ```gabbro
-// std/core.gab, continued
+// gabbro/core.gab, continued
 @field pub fn own.room(self: &own[T, .block]) -> usize;
 /// The place and the size are multiples of it, a power of two.
 @field pub fn own.unit(self: &own[T, .block]) -> usize ensures result > 0 && result & (result -% 1) == 0;
@@ -4309,7 +4272,7 @@ pub fn block.make[T: type](self: own[block], value: T) -> own[T, .block]
 pub fn block.join(a: own[block], b: own[block]) -> own[block] else Apart[own[block]] requires a.unit == b.unit
     ensures result.size == old(a.size) + old(b.size) && result.unit == old(a.unit);
 pub fn block.into_pages(self: own[block]) -> own[pages] else Rejected[own[block]];
-// std/memory.gab, continued
+// gabbro/memory.gab, continued
 pub interface Provider {
     fn largest(self: &Self) -> usize;
     fn fit(self: &Self, size: usize) -> usize requires size <= self.largest()
@@ -4322,7 +4285,7 @@ pub interface Provider {
         requires b.size <= self.largest() && self.fit(b.size) == b.size && b.unit == self.unit(b.size) uses of Self;
 }
 @fresh pub fn allocate_in[H: heap, T: type](value: T) -> own[T, H] else Rejected[T] uses allocate;
-// std/pages.gab, continued
+// gabbro/pages.gab, continued
 pub fn node_of(processor: usize) -> node requires processor < cpu.count();
 pub union Placement { near(node); colors_of(domain_name); rows_of(domain_name); }
 @fresh pub fn allocate_at(count: usize, where: Placement) -> own[pages] else OutOfMemory uses allocate;
@@ -4356,10 +4319,10 @@ pub fn pages.into_block(self: own[pages], unit: usize) -> own[block]
 | addresses of another width, other page sizes | `target.address_bits`, `pages.size()`; limits follow from them |
 
 ```gabbro
-// std/pages.gab, continued
+// gabbro/pages.gab, continued
 /// Gives the memory of a node back, once every page of it was freed. A failure leaves the node in use.
 @fresh pub fn retire(n: node, until: deadline) -> boot.memory else Timeout uses wait event;
-// std/cpu.gab, continued
+// gabbro/cpu.gab, continued
 pub fn has_here(s: &steady, c: target.capability) -> bool;
 pub fn ticks(s: &steady) -> u64 uses clock;
 ```
@@ -4386,7 +4349,7 @@ functions take `&Self`, is reached by all processors: each access to a register 
 reads, replaces and writes; a bit that a 1 clears has the type `cleared[bool]` where it stands beside others, and
 `change` writes 0 to it unless it is named. The accesses of one context to one device keep their order; none is
 repeated, merged or made early. A wrong access is refused [`register-access`]. Registers of a bus that say where a
-window lies are in no window of a program: the library keeps them.
+window lies are in no window of a program: the language keeps them.
 
 **Who confines a device.** Whether a device can begin transfers, and by what, no layout shows. So the platform says it
 of each, `transfers:`, and a declaration without it is refused [`declaration-argument`]:
@@ -4404,7 +4367,7 @@ stands before the device, and the text of a driver is one for all boards.
 **Devices found at run time** have the same types. A bus says what is plugged in, `bus.at(&w, i)`, plain numbers, and
 `bus.open::[L](&mut w, &found, region: r)` gives the registers of one; `window.open::[L](&mut w, a)` does so for an
 address that a table of the firmware tells. Both give only devices that a unit stands before or whose transfers the
-library can switch off at the bus; any other needs a declaration.
+language can switch off at the bus; any other needs a declaration.
 
 The name of the device stands as the holder in the types that depend on it (section 6.4). In a layout `self` is the
 device: the one with these registers, or, in a layout for memory, the holder of the loan through which it is seen. A
@@ -4432,7 +4395,7 @@ the late answer has come or `transfer.restart()` says that the device was reset.
 itself: `ask()` has no argument and never fails, and any later event answers it.
 
 ```gabbro
-// std/core.gab, continued
+// gabbro/core.gab, continued
 pub union RegisterAccess { read; write; read_write; read_clears; write_ones; starts; whole; answered; }
 pub fn register.read(self: &register[T, .read]) -> T;
 pub fn register.write(self: &register[T, .write], value: T);
@@ -4443,15 +4406,15 @@ pub fn register.start(self: &register[T, .starts], value: T);
 pub fn register.submit(self: &register[T, .answered], value: T) -> bool needs .answered_store;
 /// Two accesses, so nobody else writes the register between them.
 pub fn register.change(self: &mut register[T, .read_write], fields: fields_of[T]);
-// std/drivers.gab
+// gabbro/drivers.gab
 pub record NotReady;
 pub interface Prepared { fn prepare(self: &mut Self) else NotReady; }
-// std/window.gab
+// gabbro/window.gab
 pub record NotOwned; pub record Unconfined;
 /// Cuts a device out of a window that the program holds.
 @fresh pub fn open[L: register_layout](w: &mut own[boot.window], address: u64) -> own[device[L]] else NotOwned;
 pub fn window.join(self: &mut boot.window, other: own[boot.window]);
-// std/bus.gab
+// gabbro/bus.gab
 /// What a device on a bus says of itself.
 pub record Found { pub place: u32; pub vendor: u16; pub product: u16; pub class: u32; }
 pub fn count(w: &boot.window) -> usize ensures result <= 1 << 16;
@@ -4459,7 +4422,7 @@ pub fn at(w: &boot.window, i: usize) -> Found requires i < count(w);
 /// Its window number `region`, which the bus is told to answer from now on.
 @fresh pub fn open[L: register_layout](w: &mut own[boot.window], found: &Found, region: u8) -> own[device[L]]
     else window.NotOwned;
-// std/window.gab, continued
+// gabbro/window.gab, continued
 /// Fails also where the bus did not give this address to the same device.
 @fresh pub fn device.region[R: register_layout](self: &Self, w: &mut own[boot.window], address: u64)
     -> own[region[R, self]] else NotOwned;
@@ -4531,8 +4494,6 @@ because of it. Two rules keep every program in the first two, for each device an
    of the function, and from the last `start`.
 
 ```gabbro
-use std.shared;
-
 layout Engine {
     work: register[device_address[board.engine, .shared, 8], .write] at 0x00;
     speed: register[u32, .write] at 0x08;
@@ -4569,7 +4530,7 @@ device, a message, comes after its other stores where the platform promises `.me
 `on exception(.device_fault)`. A translation cache in a device is used only with the promise `.translation_flush`.
 
 ```gabbro
-// std/iommu.gab
+// gabbro/iommu.gab
 pub record NotIsolated;
 /// At `group`, `attach` and `detach` no loan to the device lives [`borrow-conflict`]: it was made for one translation.
 @fresh pub fn group[L: register_layout](d: &device[L]) -> isolated[d] else NotIsolated;
@@ -4673,7 +4634,7 @@ guest that itself runs guests needs `.nested_guests`. For a confidential guest t
 proves its image.
 
 ```gabbro
-// std/guest.gab
+// gabbro/guest.gab
 pub record Stopped;
 pub union Exit { memory(access); port(access); register(access); call(access);
     halted; interrupted; stopped; }
@@ -4719,7 +4680,7 @@ A program below the kernel runs `on arrival(.monitor)`, and the software above i
 provides[Power](from_world: normal);` implements an interface for the software above.
 
 ```gabbro
-// std/world.gab
+// gabbro/world.gab
 pub fn create(entry: u64) -> world;
 pub fn world.state(self: &mut world) -> &mut user.state from self;
 pub fn run(w: &mut world) -> user.Exit
@@ -4749,7 +4710,7 @@ user program, entered by `user.run`, or, below a hosted program, in another proc
 static_choice(initial: false);` is read by `if tracing.is_on() {`, a jump that `set` rewrites.
 
 ```gabbro
-// std/code.gab
+// gabbro/code.gab
 pub record Kept[I: interface_name] { pub old: module[I]; pub new: loaded[I]; }
 /// `least` is the lowest release that is accepted; the program keeps it where an old one must not come back.
 pub fn load[I: interface_name, S: party](bytes: &[]u8, into: own[pages], least: u64) -> loaded[I]
@@ -4784,7 +4745,7 @@ Such a function is a *kernel*. A whole program with one, which doubles 1024 numb
 
 ```gabbro
 // compute/first.gab, whole
-use compute.histogram.ComputeBoard, std.accelerator, std.pages, std.time;
+use compute.histogram.ComputeBoard;
 
 declare app: domain(level: .public, memory: 1 << 20);
 declare board: platform[ComputeBoard];
@@ -4872,8 +4833,6 @@ like a slice. There is no allocation in a kernel [`kernel-form`], no lock, no re
 **Five kernels.** The first three are accepted, the others not; the two rules behind them follow.
 
 ```gabbro
-use std.approx;
-
 fn smooth_once(x: &[]f32, y: &mut []f32) on grid(y.len, group: 64) requires x.len == y.len {
     let row = group.memory::[f32, 64]();
     row[group.lane] = x[lane.index];
@@ -4942,7 +4901,7 @@ place: `.lane`, `.subgroup`, `.group` or `.grid`, at first `.grid`.
 5. `together(s)` holds where the scope is at least `s`.
 
 ```gabbro
-// std/core.gab, continued
+// gabbro/core.gab, continued
 pub const lane: lane_id;
 pub const group: group_id;
 pub const grid: grid_id;
@@ -5010,7 +4969,7 @@ not take part gives the neutral value, `subgroup.add(select(p, x, 0))`. Results 
 subgroup, so under `deterministic` a kernel that adds floats names it, `subgroup: 32` [`approximate-result`].
 
 ```gabbro
-// std/core.gab, continued
+// gabbro/core.gab, continued
 pub const subgroup: subgroup_id;
 @field pub fn subgroup_id.index(self: &subgroup_id) -> usize;  // also: lane
 @field pub fn subgroup_id.size(self: &subgroup_id) -> usize ensures result >= 4 && result <= 128;
@@ -5098,7 +5057,7 @@ memory, here and in a kernel, and two calls share memory only where their parts 
 writes take effect in the written order, the others at the same time and, where the device has them, on separate units;
 the program writes no barrier. The device is notified once. `k.indirect(groups: &g, ...)` in a batch takes the number of
 groups in each dimension from memory of the device, `g: [R]atomic[u32]`, and never runs more than the grid of the header
-has. The library has batches too, `accelerator.copy` and `fill_zero`.
+has. The language has batches too, `accelerator.copy` and `fill_zero`.
 
 **Work that waits for work.** `ticket.hand_over()` gives the loans back at once, each `L` as `moving[L]`: on its way,
 and usable for nothing but the next dispatch, on whichever queue, `m.free()`, or `m.wait(until: t) -> L else Failed`. A
@@ -5111,10 +5070,10 @@ A program that drives the hardware itself uses two values instead of a queue, `a
 code_address[k, d]` and, with loans to `d`, `k.arguments(...) -> argument_block[k, d]`, and writes them into the packet
 layout of `d` (section 17). A layout that has a field of one of the two types has exactly one of each, for the same `k`
 and `d`, and none inside an array or an optional [`kernel-mismatch`]. The queue, rings, tables, doorbells and fences of
-the library are Gabbro code of this kind.
+the language are Gabbro code of this kind.
 
 ```gabbro
-// std/accelerator.gab
+// gabbro/accelerator.gab
 /// How many devices of D the machine has, at most the `most` of its declaration.
 pub fn count_of[D: device_name]() -> usize;
 /// The device has the ability, instruction or promise `c` (section 24).
@@ -5171,7 +5130,7 @@ copies nothing either: the pages stay where they are, and the program reads them
 [compute/service.gab](../examples/language/compute/service.gab) answers that way.
 
 ```gabbro
-// std/resources.gab
+// gabbro/resources.gab
 @ends pub fn resources.close(self: Self) -> [N]optional[lent[R, D, .read]] else Quarantined costs 240 + 32 * N;
 @fresh pub fn resources.new() -> Self costs 240 + 32 * N;
 pub fn resources.get(self: &Self, index: usize) -> &R from self else Outside;
@@ -5191,15 +5150,15 @@ it is built for. Units that add outer products step by step compute the exact `m
 product at once differ in their order, as `multiply_add_approx`.
 
 Element types are `f64` to `f16`, `bf16`, `f8`, `f8_wide`, `i8` and `i4`. Where the unit has a mode or needs a
-permission of the operating system, the operations of `std.matrix` enter and leave it and the start of the program asks
-for it; `vec[T, .native]` keeps the length it has outside, and a target whose system refuses has no row.
+permission of the operating system, the operations of `matrix` enter and leave it and the start of the program asks for
+it; `vec[T, .native]` keeps the length it has outside, and a target whose system refuses has no row.
 [compute/product.gab](../examples/language/compute/product.gab) multiplies matrices of any size on every family.
 
 An image has up to `levels` sizes, each half the one before; `upload` or `texture.fill_levels` gives a level its
 contents. A `resources` table of images stands for an image with layers.
 
 ```gabbro
-// std/matrix.gab
+// gabbro/matrix.gab
 /// 1, 2, 4, 8, 16, 32 or 64.
 pub fn rows[S: number, T: number, U: number]() -> usize ensures result > 0 && result <= 64;  // also: columns, inner
 pub fn load[R: usize, C: usize, T: number](part: &view[T, 2]) -> tile[T, R, C]
@@ -5225,7 +5184,7 @@ pub fn multiply_add[S: number, T: number, U: number, R: usize, C: usize, K: usiz
 /// (t[i, j] * scale[j] + 2^(shift[j] - 1)) >> shift[j], computed exactly, plus zero, saturated to S.
 pub fn requantize[S: integer, R: usize, C: usize](t: &tile[i32, R, C], scale: &[C]i32, shift: &[C]u8, zero: S)
     -> tile[S, R, C] requires forall j in 0 ..< C: shift[j] > 0 && shift[j] < 63 costs 32 * R * C;
-// std/texture.gab
+// gabbro/texture.gab
 pub union Filter { nearest; linear; }
 pub union Edge { clamp; repeat; mirror; zero; }
 pub fn sampler_of(smaller: Filter, larger: Filter, between_levels: Filter, edges: Edge) -> sampler;
@@ -5293,7 +5252,7 @@ each with its family and the way it is found, and the image contains each kernel
 
 A family is, like an architecture, a row of the compiler's table: its lowering, the sizes of its subgroups, its group
 memory, its abilities. What a kernel needs (`needs .float64`, a subgroup size) is checked for each listed one
-[`capability-missing`]. In a kernel, in its header and in what both call, `std.target` speaks of the family it is being
+[`capability-missing`]. In a kernel, in its header and in what both call, `target` speaks of the family it is being
 compiled for, and a dispatch evaluates the header for the family of its queue; everywhere else, constants of a module
 included, it speaks of the processor, and a kernel that names such a constant is refused [`kernel-form`].
 
@@ -5346,7 +5305,7 @@ elements depends on the schedule, so it is refused under `deterministic` [`appro
 [compute/keep.gab](../examples/language/compute/keep.gab) filters with the second.
 
 ```gabbro
-// std/scan.gab
+// gabbro/scan.gab
 pub fn sums(counts: &[]atomic[u32], starts: &mut offsets) on batch requires starts.blocks == counts.len;
 pub fn exclusive[T: number](xs: &mut []T) -> T costs 16 * xs.len;
 ```
@@ -5414,7 +5373,7 @@ whole numbers are only replaced. Positions are exact to 1/16 of a pixel, and int
 `inputs: 8` says (section 6.3), so not `deterministic` [`approximate-result`].
 
 ```gabbro
-// std/graphics.gab
+// gabbro/graphics.gab
 @error(inputs: 8) pub fn smooth.across(self: &Self) -> T;
 @error(inputs: 8) pub fn smooth.down(self: &Self) -> T;
 @field pub fn vertex_id.index(self: &vertex_id) -> usize;
@@ -5479,9 +5438,9 @@ console: driver[Console];`, filled with a record that implements the interface, 
 driver[Console](Pl011(uart: uart0, divisor: 833));`.
 
 Calls to it are direct, and its `prepare` runs before the first entry;
-[kernel/main.gab](../examples/language/kernel/main.gab) uses one. The operations of the library over a driver (`memory`,
-`pages`, `interrupts`, `timer`, the scheduler) stand under any lock and do not name what it uses; so such a driver takes
-only spinning locks of level `.interrupt`, and none of them while it holds one [`driver-lock`].
+[kernel/main.gab](../examples/language/kernel/main.gab) uses one. The operations of the language over a driver
+(`memory`, `pages`, `interrupts`, `timer`, the scheduler) stand under any lock and do not name what it uses; so such a
+driver takes only spinning locks of level `.interrupt`, and none of them while it holds one [`driver-lock`].
 
 Every role is filled exactly once with a value of its type [`role-unfilled`]. An interface has roles or functions, never
 both [`interface-mixed`]: `interface Drive[P: party]` has functions over any party. *Addresses, port and line numbers*
@@ -5504,7 +5463,7 @@ Every description has `architecture`, `byte_order`, `boot` and `has`; a hosted o
 | `start_processors` | `.firmware`, `.interrupt`, `.release_address([a, b, ...])` with one place for each processor, `.none`: how `cpu.start` reaches a processor |
 | `like` | another description, whose arguments hold where this one has none |
 | `system`, `calls` | the folder with the modules of a hosting system; the calls of the system or firmware, `[call(name:, number:, arguments:), ...]`, where needed with `extension:`, `table:` and `slot:`, `waits:`, `gives:` (sections 12.5, 16.10) |
-| `clock` | in a hosted system `.call`, the entry `clock` of the library, which holds where nothing is said; or `.counter(scale:)`, a counter that a program reads without a call, `scale: .own` where the processor tells its frequency, else the nanoseconds of `1 << 32` steps. It needs `.monotonic_clock` (section 15) |
+| `clock` | in a hosted system `.call`, the entry `clock` of the platform, which holds where nothing is said; or `.counter(scale:)`, a counter that a program reads without a call, `scale: .own` where the processor tells its frequency, else the nanoseconds of `1 << 32` steps. It needs `.monotonic_clock` (section 15) |
 | `variable_time` | instructions whose duration follows their operands, beside division (section 13.1) |
 | `library` | `library_calls(start_thread:, end_thread:, sleep:, wake:, clock:, date:, random:, end_program:)`, each the name of an entry of `calls` (section 12.5) |
 | `values`, `ignored_signals`, `stop_signals` | constants of the system that differ between architectures; the signals that a stranger can cause; those that ask the program to end (section 12.5) |
@@ -5545,7 +5504,6 @@ only the program knows whether they matter: `flushed[f32]`, where small floats d
 the bits of a NaN do; `load_grouped`, where memory already has the order of a matrix unit. Section 26.2 says what each
 costs, and where nothing.
 
-
 # Part III: The definition
 
 ## 22. Grammar, typing, clauses
@@ -5572,7 +5530,7 @@ it, so `-1.abs()` is `-(1.abs())`; `(-1).abs()` is written for the other, and th
 Of the 53 reserved words (section 3.1) the five that only join two parts, `at`, `to`, `from`, `after` and `on`, are
 names as well, `span.from`: they stand only where a part is complete and no name could follow. There are no other words
 with grammatical meaning. The names of standard types and operations (`u32`, `atomic`, `locked`, `.acquire`) are
-ordinary identifiers of the module `std.core`, which every module sees and may declare anew for itself (section 5).
+ordinary names of the language, which a program may declare anew for itself (section 5).
 
 Punctuation: `{ } ( ) [ ] ; , : . :: @ _ -> =>`; operators are listed in section 22.3. Notation: `"x"` is a token,
 `UPPER` a token class of section 22.1, `[ a ]` optional, `{ a }` repeated, `|` a choice.
@@ -5703,7 +5661,8 @@ loop_clause     = "bounded" expr | "invariant" clause | "decreases" clause ;
 
 **One semicolon rule.** A statement or declaration ends with `;` unless its last token is `}`. Lists have no comma after
 the last element, so every program has one canonical text. A function without a body stands only in an interface and in
-the standard modules [`body-missing`]. Other text is refused with the tokens that could have followed [`syntax-error`].
+the signatures of the language [`body-missing`]. Other text is refused with the tokens that could have followed
+[`syntax-error`].
 
 ### 22.5 Determinism
 
@@ -5853,9 +5812,10 @@ holds. Four side conditions complete the grammar:
 indices and equal ranges, of the kind *heap*, those with the place above, or of the kind *count*, with `sum_of`,
 `elements` and `distinct`. Properties with one index and everything without one belong to each kind. No procedure is
 known that always ends when facts of two kinds meet, so each goal uses the facts of one, and those of the others are
-left out for it; nothing is refused for standing beside them. A goal of a kind uses that kind, a goal of none is tried
-with each, in this order. One goal that itself speaks of two kinds is refused by its form; it is written as two clauses,
-as `sort.ascending` does:
+left out for it; nothing is refused for standing beside them. A heap has its largest element at 0: with a fact `a[i] <=
+a[(i - 1) / 2]` for all `i in 1 ..< n` stands `a[i] <= a[0]` for the same `i`, and with `>=` the same the other way. A
+goal of a kind uses that kind, a goal of none is tried with each, in this order. One goal that itself speaks of two
+kinds is refused by its form; it is written as two clauses, as `sort.ascending` does:
 
 ```gabbro
 // std/sort.gab, excerpt
@@ -6073,7 +6033,7 @@ its `defer` and on, costs nothing.
 | `a \|\| b` | `let mut r = a; if !r { r = b; }`, then `r` |
 | `let .c(x) = e else { E }` and the rest `R` of the block; `if let .c(x) = e { S } else { E }` | `match e { .c(x) => { R } _ => { E } }`; `match e { .c(x) => { S } _ => { E } }` |
 | `match` on a union | a branch on the tag, and access to the payload in the branch |
-| `match s { "a" => { A } _ => { E } }` | `if text.same(s, "a") { A } else { E }`, with `s` evaluated once |
+| `match s { "a" => { A } _ => { E } }` | `if s.same("a") { A } else { E }`, with `s` evaluated once |
 | `defer { D }`, `defer else { D }` | each exit of the block sets `way` to its number and goes to the end of the block; there `D` stands once, for `defer else` behind `if` over the numbers of the failing exits on which its values are still there, the last `defer` first; then a `match` on `way` goes on. The value of a `return` is computed before |
 | `with g = e { B }`, with `else { E }` | acquire, `B`, and the release as a `defer`; `E` stands once, behind a flag for the failure of the acquisition, for `time.limit` that of the end |
 | `x.f(a)` for a method | `T.f(&x, a)`, `T.f(&mut x, a)` or `T.f(x, a)` as `self` says |
@@ -6085,7 +6045,8 @@ its `defer` and on, costs nothing.
 
 ## 23. Core image
 
-"Instr" is `core/Core/Trusted/Instr.lean`; "declare" is a line of `core/Core/Trusted/Decl/Text.lean`.
+"Instr" is `core/Core/Trusted/Instr.lean`; "declare" is a line of `core/Core/Trusted/Decl/Text.lean`; "derived" is code
+over the core that the compiler brings along.
 
 Clauses become core code that computes a value and ends in `assert`. It writes only registers and cells of its own, so
 no other instruction depends on it; the checker reads it, the compiler erases it, and no bound of steps counts it. A
@@ -6110,7 +6071,7 @@ no other instruction depends on it; the checker reads it, the compiler erases it
 | `+%`, `+\|`, `+?`, narrower integers; `^ ~ << >>`, signed compare and division, wide product | `arith` and a mask or comparison; `arith` with new operations | core; X3 |
 | `if`, `while`, `for`, `match`, `break`; direct call | `branch`, `jump`; the placed text of the callee | core |
 | call that keeps one copy of the code, function value, `dyn` | call, return, indirect call | X5 |
-| `memory.allocate...`, `pages.allocate`, `free` with the library's heap | `allocS`, `allocP`, `free` | core |
+| `memory.allocate...`, `pages.allocate`, `free` with the heap `std.slabs` | `allocS`, `allocP`, `free` | core |
 | `@opaque(.linear)` and `@ends` on a record of a program | its fields, and an owned cell that only the checker sees: made with it, ended by `@ends`, erased by the compiler | the fields core; the cell without bytes X30 |
 | `block`, `make`, `take_apart`, a heap of the program | a cell carved out of a page's cell, with its own generation, and given back | X16 |
 | `place.replace`, `take`; `protect`, read-only sharing | `load`, `store`; `protect` | core |
@@ -6121,13 +6082,13 @@ no other instruction depends on it; the checker reads it, the compiler erases it
 | `compare_exchange`, `fetch_...` | one access that reads and writes | X2 |
 | `locked`, `spin_locked`, `lock()` | `lock`, `unlock` with rank from `after`; `declare holdlimit` | core; preemption and interrupts X6 |
 | `try_lock`, `lock_until`, `rw_locked`, arrays of locks | lock instructions with status, mode and register name | X8 |
-| `queue.chain` | one cell for each processor with the first block of a list | X28 |
+| `atomics.chain` | one cell for each processor with the first block of a list | X28 |
 | `lock_when`, `wait_while`, `wake`; `published`, `readers.enter` | sleep and wake on a word; a grace period | X7; X9 |
 | `on start`, `on worker`, `start`, `wait` | `declare entry`, `declare domain`, `spawn st c d`, `join`, `stop`; a refused start is `st = 0` | core |
-| `per_context`; tasks, deques | a cell per context, whose guard is a check only; library code | core; library, with X2 and X7 |
+| `per_context`; tasks | a cell per context, whose guard is a check only; code over atomics | core; X2 and X7 |
 | `per_cpu`, `cpu.quiet`, interrupt entries, `execution`, `cpu.switch`, `fiber.switch`, schedulers | interrupt delivery, masks and suspended threads as owned values | X6; `nested:` and `deadline:` X26 |
 | `channel.send`, `reveal`; `session` | `send` with label, channel, released; `declare session`, `sends`, `asks` | core |
-| `question.ask`, `begin`, `ready`, `wait`, `poll` | `send`, `ask`, `take`, `msgPresent`, `msgPayload`; to a party with a carrier the calls of `Carrier`, whose devices or system are the outside then | core; library |
+| `question.ask`, `begin`, `ready`, `wait`, `poll` | `send`, `ask`, `take`, `msgPresent`, `msgPayload`; to a party with a carrier the calls of `Carrier`, whose devices or system are the outside then | core; derived |
 | `time.within`, the end of a wait at its deadline | in a public domain `clock`; in one above it, and for every wait that sleeps, a question at label 0 to whoever keeps the time, whose answer is the moment or that it is over. It is asked where nothing that depends on a label decides (`FlowsWithin`), and its answer is one that every observer knows (`inputs`), so no step is labelled | core |
 | `outside_call`; with `stack:`; with `size:` | `declare os`, a question, `share` and `revoke` of the pages; `spawn`; `allocP` | core |
 | `arguments:` of a call to a system or firmware, `ignored_signals:` | the kind of each argument in `declare os`; the row `noSignals`, selected, for a system that was told to ignore them | X22; until then only numbers and pages |
@@ -6141,26 +6102,100 @@ no other instruction depends on it; the checker reads it, the compiler erases it
 | `cpu.switch_domain` | `switchDomain`, `declare switch`; `flushTiming` for isolated domains | core |
 | `translation.table`: `.leaving`, `take`, `stale.invalidate`, `set_leaf` | an entry as a value; a processor may use the old one until it has confirmed | X24; `lend` and `take_back` are core |
 | `set_code_leaf`, a loan for `.execute` | cells with the executable flag; a processor may run the old bytes until it has confirmed | X24, X5 |
-| `space`, `iommu`; `interrupts`, `timer`, `power`, `counters`, `debug` | the translation engine of libAB with `grant` and `revoke`; its device programs | library, entries X6 |
+| `space`, `iommu`; `interrupts`, `timer`, `power`, `counters`, `debug` | the translation engine of libAB with `grant` and `revoke`; its device programs | derived, entries X6 |
 | device registers; a question with `start:` | `load` and `store` of a shared window; one question open at a time | core; the two fences of section 17.2 X13, whole stores X18 |
 | `r.open(v)`, `r.publish(v)` | a counter compared with `times`, `ctEq r v 1`, `fence`, `declare reveal C N`; for each bit of `v`, `N` the bits of all `values` | core |
 | `y.reveal(x)` for a device `y` | `grant`, `share` with the mark `released` | X20 |
 | `lend`, `take_back`, `batch` | `grant`, `revoke`, `quarantine`; a batch is one `revoke` per cell, whose invalidation the compiler joins | core; a device on a target without `.device_coherent` X13, until then refused there [`not-in-model`] |
 | `loans.room`; `transfers: .none`, `.within` | `load` and `store` of cells that are granted to the holder once and never freed; the row `confined` for the pages named there | core |
 | `matrix.rows`, `columns`, `inner` | a constant of the family | core |
-| message lines | a word the device writes, delivered as an interrupt | library, over X6 |
+| message lines | a word the device writes, delivered as an interrupt | derived, over X6 |
 | `on arrival` other than the kernel's | machine modes | X14 |
-| `user.run`, `guest.run`, `world.run` | the virtual processor of libAB, `preempt` | library, privilege X14 |
-| `code.load`, `publish`, `code.build` | cells with the executable flag | library, calls into them X5 |
+| `user.run`, `guest.run`, `world.run` | the virtual processor of libAB, `preempt` | derived, privilege X14 |
+| `code.load`, `publish`, `code.build` | cells with the executable flag | derived, calls into them X5 |
 | exact floats | arithmetic of IEEE 754 | X10 |
-| `std.approx`, `..._approx`, `texture.sample` | an outside choice within a bound, tested by the reference | X17 |
-| `offsets`, `place`, `appender` | cells per block; `rmw` add for `appender` | library, `appender` X2 |
+| `approx`, `..._approx`, `texture.sample` | an outside choice within a bound, tested by the reference | X17 |
+| `offsets`, `place`, `appender` | cells per block; `rmw` add for `appender` | derived, `appender` X2 |
 | `vec`, `mask` | operations on several registers | X11, or lane by lane without speed |
 | `on grid`, barriers, subgroups, scoped atomics | contexts per lane, group cells, a barrier of a scope | X12 |
-| `dispatch`, `ticket` | the command processor of libAB and a question | library |
-| matrix and texture units; graphics stages | device programs of libAB with the exact meaning | library, over X10 and X12 |
+| `dispatch`, `ticket` | the command processor of libAB and a question | derived |
+| matrix and texture units; graphics stages | device programs of libAB with the exact meaning | derived, over X10 and X12 |
 | `protected` | the rows for faults, `declare faults`, checks in code | core; functions and blocks that repeat their work, and a bound for `.authenticated`, X29 |
 | labels | `declare consttime`; for `.instruction_time` the row `dataIndependent` or `declare opentiming`, for `.clock_frequency` the row `fixedFrequency` or `declare openfrequency`, of each two one, for the whole machine and run | core; settings for parts of the program, or left in `user.run` and `guest.run`, X21: until then they stay on |
+
+### 23.1 The operations of the language
+
+Every operation that the language adds to its forms, by the names of section 5; `a.b*` stands for all names that begin
+so and have no longer entry. The table is closed: what it lacks is no operation of the language, and a program or
+library writes it. The third column says why an operation is here: *right*, the checker gives or takes a right by it or
+has a rule of its own for it; *machine*, it is the only way to an instruction, a register or a state of the hardware; or
+what the compiler gains that no Gabbro code can have. "Body" as an image means a function in Gabbro, which every target
+runs and which a row of section 24.1 replaces by instructions.
+
+<!-- operations -->
+| Operations | What they do | Why no library | Image |
+|---|---|---|---|
+| `target.*` | facts of the target | known while the program is built | value |
+| `convert`, `wrap`, `saturate`, `bits_as`, `integer.*`, `select`, `same_bits`, `fma` | numbers | types and clauses are read with them | body; `select` core; `fma` X10 |
+| `size_of`, `align_of`, `costs_of*`, `precision` | facts of a type or function | the compiler chooses them | value |
+| `decode*`, `bytes_of` | bytes read as a layout, a layout as bytes | the checker compares the layouts | core, X4 |
+| `erase` | writes zeros that no pass of the compiler drops | machine | core |
+| `optional.*`, `place.*`, `value.*` | move a value in place | right: no place is left empty | core |
+| `slice.len`, `slice.get*`, `slice.first*`, `slice.split*`, `slice.array*`, `view.*` | a part of a borrow | right: the borrow of the part | core |
+| `slice.swap`, `slice.fill`, `slice.copy_from`, `slice.move_within` | ranges at once | the method by length, alignment and processor; the two ranges are known to be apart; joined with the `erase`, the loop or the kernel beside it | body |
+| `slice.same`, `slice.position` | two ranges compared, a byte searched | whole registers at a time, also past the end within a page, which no access of a program may do | body |
+| `memory.allocate*`, `own.free*`, `unwritten.*`, `memory.unwritten.*` | memory with one owner | right | core |
+| `memory.arena.*`, `memory.item.*`, `pool.*` | memory in given memory | right: an index stands for a place | core, X16 |
+| `own.room`, `own.unit`, `own.take_apart`, `block.*`, `memory.allocate_in`, `pages.pages.into_block` | a heap of the program | right | X16 |
+| `memory.prefetch`, `memory.demote`, `memory.copy_tolerant` | hints; a copy that meets broken memory | machine | body; `copy_tolerant` X27 |
+| `pages.*`, `pages.dereference` | whole pages | right | core |
+| `lent.*`, `common.*`, `own.into_common`, `loans.*` | loans | right | core; devices X13 |
+| `durable.*`, `durable_contents.*` | memory that survives | machine | core, X15 |
+| `started.*`, `tasks.*` | contexts that end | right | core; tasks X7 |
+| `parallel.*` | a scope of jobs, parts for passes, a fold | right: the passes are known to be apart; a fold has one bracketing | core |
+| `locked.*`, `spin_locked.*`, `rw_locked.*`, `locks.both` | locks | right | core; `lock_when` X7; the others X8 |
+| `atomic.*`, `atomics.fence` | accesses that contexts share | machine | core; what reads and writes X2; `wait_while`, `wake` X7 |
+| `atomics.link`, `atomics.chain.*` | a list that is handed over whole | right | X28 |
+| `published.*`, `writer.*`, `retired.*`, `readers.*` | reading without a lock | right | X9 |
+| `per_context.*`, `per_cpu.*` | one place for each context, each processor | right | core; `per_cpu` X6 |
+| `shared.*` | copies of memory that others write | right: the value may be torn | core |
+| `channel.*`, `question.*`, `pending.*`, `session.*`, `link.*`, `system_register.*` | the declared outside | right | core; registers X14 |
+| `host.*` | what every hosted system has | right | core |
+| `secret.*`, `reveal.*`, `signed_question.*`, `signed_pending.*`, `crypto.*`, `random.*` | labels and keys | right | core; `directions` X23 |
+| `attest.*` | proof of what runs | machine | X14 |
+| `protected.*` | memory with a check | right | core |
+| `bits.*` | functions of words | flags, carries and wide results have no value in Gabbro | body over X3 |
+| `bits.carryless_multiply`, `bits.checksum32`, `bits.checksum32c`, `cipher.*` | products of polynomials, checksums, rounds | one instruction for hundreds of steps; time that depends on nothing where a table would leak | body over X3 |
+| `float.*`, `math.*` | exact floats | the checker computes with them | X10 |
+| `approx.*` | estimates | right: any value within a bound | X17 |
+| `simd.*` | lanes | the number of lanes, masks and moves of the processor | body; one instruction each X11 |
+| `time.*` | clock and deadlines | machine; a deadline is no number | core |
+| `embedded.*` | bytes in the image | known while the program is built | value |
+| `cpu.*`, `interrupts.*`, `timer.*`, `fiber.*`, `execution.*`, `thread.*` | processors, interruption, suspended threads | right, machine | X6; `continue_in` X14 |
+| `power.*`, `user.*`, `guest.*`, `world.*` | other modes | right, machine | X14 |
+| `space.*`, `translation.*`, `iommu.*` | translation | right, machine | core, X24 |
+| `counters.*`, `debug.*`, `trace.*` | observing a run | right, machine | X14; `trace` core |
+| `firmware.*`, `window.*`, `bus.*`, `register.*` | what a board has | right, machine | core, X13, X18 |
+| `code.*` | code that arrives | right | X5, X24 |
+| `lane_id.*`, `group_id.*`, `grid_id.*`, `subgroup_id.*`, `rank.*`, `copying.*` | lanes of a kernel | right | X12 |
+| `slice.place`, `offsets.*`, `appender.*`, `scan.*` | places reserved for lanes | right | core, X2 |
+| `accelerator.*`, `resources.*` | dispatch | right, machine | core |
+| `matrix.*` | the units for tiles | machine | body; the units X17 |
+| `texture.*`, `graphics.*` | the units for images and drawing | machine | X17 |
+<!-- end -->
+
+**The library**, `std`, is Gabbro text that a program could contain: it uses no operation, attribute or permission that
+a program has not, and a program may copy a module and change it.
+
+| Module | Holds |
+|---|---|
+| `std.list`, `std.map`, `std.short`, `std.sort`, `std.text` | collections and text (14.3) |
+| `std.slabs` | the heap behind `memory` where a program names none (16.11) |
+| `std.queue` | queues between contexts (11.6) |
+| `std.schedulers` | ready queues of a kernel (16.5) |
+| `std.files`, `std.sockets`, `std.ready` | files and connections over the calls of a system (12.5) |
+
+### 23.2 Extensions of the core
 
 The extensions, in the order in which they are worth having:
 
@@ -6190,7 +6225,7 @@ The extensions, in the order in which they are worth having:
 | X23 | ends of a key | a secret that two programs share names the end that seals; machine B refuses two that seal under one | two programs in one statement |
 | X24 | entries of a translation | the states empty, present, lent and leaving; each processor keeps an entry until it confirms, and an access by an old one is an event | mappers, code that is made executable |
 | X25 | what a load may see | a row `noStoreBypass`: no load passes an earlier store to its place, also not for a moment | programs with a label on a target that has neither a setting nor a barrier for it |
-| X28 | lists that are handed over | a cell that holds the first block of a list: one `swap` hands over this block and all that its owners reach, and an exchange with a new first block gives that block the old ones | `queue.chain`; until then [`not-in-model`] |
+| X28 | lists that are handed over | a cell that holds the first block of a list: one `swap` hands over this block and all that its owners reach, and an exchange with a new first block gives that block the old ones | `atomics.chain`; until then [`not-in-model`] |
 | X26 | levels of interrupts | a mask with a level; delivery inside a handler of a lower level; a lock of level `.interrupt` raises the mask to the highest; time bounds count the handlers above | `nested: true`, `deadline:` of a handler; until then [`not-in-model`] |
 | X27 | parts that come, go or fail | a node with its own limit that appears and leaves when nothing of it is in use; an access that ends in the event *memory lost* for the holder of the page; an ability that holds on a set of processors | the first four rows of section 16.12 |
 | X29 | faults of a run | `@protected(.detect)` and `@protected(.correct)` on a function or a block: `f + 1` runs that agree, or `2f + 1` runs of which more than `f` agree, with the inputs read again, and stack, return addresses and code under a check; the size of the tag of `.authenticated` and the probability at which a change passes | kernels under radiation or where neighbouring rows of memory are disturbed |
@@ -6205,8 +6240,8 @@ Whatever a processor or a unit can *compute* is a function with a body in Gabbro
 saturation, NaN, the order of the steps, for every argument. The compiler has a table of rows, each a function, a target
 and the instructions that give the result of this body there for all arguments, with a proof. A call of a function that
 has a row becomes those instructions. The key of a row is the core text of the function, compared as it is, so a
-function of the standard library has no advantage over the same text in a program. A program that misses an operation
-therefore writes it: it is right on every target at once, and fast where the compiler has a row.
+function of the language has no advantage over the same text in a program. A program that misses an operation therefore
+writes it: it is right on every target at once, and fast where the compiler has a row.
 
 ```gabbro
 // signal/pairs.gab
@@ -6228,21 +6263,21 @@ The bodies that have rows are public, so a program copies or calls them. Such mo
 
 | Module | Kind of rows | x86-64 | AArch64 | RISC-V | accelerators |
 |---|---|---|---|---|---|
-| `std.bits` | counts, fields, carries, wide products, `bits.choose(m, a, b)` | `BMI`, `ADX`, `VPTERNLOG` | base, `CSSC`, `BSL` | `Zb*` | bit field and 24-bit products |
-| `std.simd` | selection, lookup, packing, reduction, dot products, sums of distances, `load_groups` of 2 to 4 | `AVX2`, `AVX-512`, `VNNI`, `GFNI` | `NEON`, `SVE`, `DotProd` | `V` | subgroup shuffles, packed dot products |
-| `std.cipher`, `bits.carryless_multiply`, `bits.checksum32c`, `checksum32` | rounds, polynomials, products of 52 bits | `AES`, `SHA`, `PCLMUL`, `SSE4.2`, `IFMA` | `Crypto`, `CRC32` | `Zk*`, `Zvk*` | - |
-| `std.approx` | estimates with a refinement | `RCP14`, `RSQRT14` | `FRECPE`, `FRSQRTE` | `V` | native functions |
-| `std.matrix` | outer and dot products of tiles | `AMX` | `SME` | - | matrix cores |
+| `bits` | counts, fields, carries, wide products, `bits.choose(m, a, b)` | `BMI`, `ADX`, `VPTERNLOG` | base, `CSSC`, `BSL` | `Zb*` | bit field and 24-bit products |
+| `simd` | selection, lookup, packing, reduction, dot products, sums of distances, `load_groups` of 2 to 4 | `AVX2`, `AVX-512`, `VNNI`, `GFNI` | `NEON`, `SVE`, `DotProd` | `V` | subgroup shuffles, packed dot products |
+| `cipher`, `bits.carryless_multiply`, `bits.checksum32c`, `checksum32` | rounds, polynomials, products of 52 bits | `AES`, `SHA`, `PCLMUL`, `SSE4.2`, `IFMA` | `Crypto`, `CRC32` | `Zk*`, `Zvk*` | - |
+| `approx` | estimates with a refinement | `RCP14`, `RSQRT14` | `FRECPE`, `FRSQRTE` | `V` | native functions |
+| `matrix` | outer and dot products of tiles | `AMX` | `SME` | - | matrix cores |
 
 The name of a function is a capability: `target.has(add_pairs)` is true where a row exists, and `needs add_pairs`
 refuses the program where it does not and names the nearest row with the same types. The build report lists each call
 that runs its body because the processor has no row, with its place and its steps, as it does for accelerators (section
 19.7). With type arguments the question is about that instance, `needs bits.deposit::[u64]`. For labelled arguments only
-a row whose duration does not depend on them counts. An estimate (`std.approx`, names in `_approx`) has a bound in place
-of a body, proved for its row.
+a row whose duration does not depend on them counts. An estimate (`approx`, names in `_approx`) has a bound in place of
+a body, proved for its row.
 
 What a machine does to the *world*, to memory of others, devices, order, waiting or its own state, is no function with a
-body. It is an operation of the library that needs a right, and there the list is closed.
+body. It is an operation of the language that needs a right, and there the list is closed (section 23.1).
 
 ### 24.2 Abilities and promises
 
@@ -6310,8 +6345,8 @@ There is no assembly in Gabbro and no intrinsic of a compiler. These tasks have 
 - *A bound on guessing*, `declare guess` of the core text, is written by no program: how often a secret may be tried is
   `times:` of its `reveal` (section 13.2), and how many values it has is seen from its type.
 - *Floats on labelled values*; *SHA-384* and *BLAKE2*, and so the suites of TLS and the handshake of WireGuard that need
-  them: `std.crypto` has SHA-256. A program may write such a cipher with `std.cipher` and `std.bits` on labelled values
-  and gives its output away by a `reveal`. That no number repeats under a key is then its own `invariant`.
+  them: `crypto` has SHA-256. A program may write such a cipher with `cipher` and `bits` on labelled values and gives
+  its output away by a `reveal`. That no number repeats under a key is then its own `invariant`.
 - *AArch64 before version 8.1*, such as Cortex-A53 and A72: it has neither single instructions for the operations of
   section 11.3 nor `.atomic_exchange`, and a loop in their place has no bound that the hardware promises.
 - *Writing back a whole cache*: `lend` and `persist` name what they maintain. *The guest side of a confidential
@@ -6328,10 +6363,10 @@ There is no assembly in Gabbro and no intrinsic of a compiler. These tasks have 
   a picture to a screen, which is a driver or a party that gets the image as a loan.
 - *A group that waits for another group*, as the fastest scans do: groups need not run at the same time.
 - *Units that search for rays*: what they find at an edge has no common rule. A kernel walks a tree in memory.
-- *Lists that several contexts change without a lock*: `queue.chain` and `published` are the two shapes, everything else
-  takes a lock. *Fair threads and fixed priorities in one program* (section 16.5). *Queues for one kind of work, or with
-  a priority*: the device orders them. *One loan for `.read` to devices of different roles*: each gets its own, or a
-  copy.
+- *Lists that several contexts change without a lock*: `atomics.chain` and `published` are the two shapes, everything
+  else takes a lock. *Fair threads and fixed priorities in one program* (section 16.5). *Queues for one kind of work, or
+  with a priority*: the device orders them. *One loan for `.read` to devices of different roles*: each gets its own, or
+  a copy.
 - *Protection keys* of pages: a right is held by a type, not by a register. *Targets with addresses of 32 bits*, or with
   protected ranges in place of pages: no rule of the language fixes a width, but the table of architectures has only
   three of 64 bits.
@@ -6424,8 +6459,6 @@ column has what a program usually changes.
 The refusals that a new program meets first, each in the line where it stands:
 
 ```gabbro
-use std.memory, std.time;
-
 declare app: domain(level: .public, memory: 1 << 20);
 
 interface Desk { declare lamp: device[Lamp]; }
@@ -6511,7 +6544,7 @@ for the board above, or a `lend` to a device that no unit stands before.
 | Name | Refused | Usual repair |
 |---|---|---|
 | `syntax-error` | text that the grammar does not produce; the report lists the tokens that could follow | write one of the tokens listed; often a `;` is missing before |
-| `body-missing` | a function without a body or constant without a value outside an interface or standard module; `mut` on a parameter where no body can change it | write the body or value; a declaration without one stands only in an interface |
+| `body-missing` | a function without a body or constant without a value outside an interface or the language; `mut` on a parameter where no body can change it | write the body or value; a declaration without one stands only in an interface |
 | `name-unknown` | a name that nothing in scope has; the report gives the nearest names | `use` the module, or one of the names given |
 | `access-private` | a private declaration or field used in another module | a `pub` function of that module, or `pub` at the field |
 | `name-shadowed` | in stage M0.0a: a declaration with the name of a standard declaration | another name |
@@ -6556,7 +6589,7 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `contract-missing` | a `pub` function that needs a clause it does not state, or any function that does more than its `uses` states | add the clause that the report prints |
 | `contract-mismatch` | a function or implementation that does not conform to the contract of the type or interface | a weaker `requires`, a stronger `ensures`, fewer `uses` in the function, or another type |
 | `interface-mixed` | an interface with roles and functions | two interfaces |
-| `driver-lock` | a lock in a driver that the library calls under any lock, of another level than `.interrupt` or under a second one | `spin_locked[T, .interrupt]`, one at a time |
+| `driver-lock` | a lock in a driver that the language calls under any lock, of another level than `.interrupt` or under a second one | `spin_locked[T, .interrupt]`, one at a time |
 | `requires-unproven` | a call whose `requires` may be false | test before the call, or pass the condition on as an own `requires` |
 | `ensures-unproven` | a return at which `ensures` may be false, or a body that may take more than its `costs` | an `assert` or `invariant` that shows it, or a larger bound |
 | `assert-unproven` | an `assert` or a `check` that is false for some values | an `if` where the data may be so; else an `assert` or `invariant` before it |
@@ -6614,7 +6647,7 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `channel-unstated` | a program with a label on a target that leaves a channel of section 13.1 open which the program file does not name | the line `policy(open_channel: ...)` that the report gives |
 | `secret-clock` | a reading of the clock in a domain above `.public` | a `deadline` for what must end in time; a worker of a public domain for what must be measured (13.1) |
 | `flow-forbidden` | a value that reaches a lower level; the report lists the path | a channel of that level, or a declared `reveal` |
-| `secret-timing` | a branch, index, bound, failure, division or operation of floats that depends on a secret | `select`, `std.bits`, a loop over all elements |
+| `secret-timing` | a branch, index, bound, failure, division or operation of floats that depends on a secret | `select`, `bits`, a loop over all elements |
 | `reveal-undeclared` | a `reveal` that no `declare` permits here | `declare r: reveal(...)` for this function |
 | `key-purpose` | a key used for another purpose | a key of that purpose, derived for it |
 | `reflected-tag` | tags made and verified in one context that is not declared for both sides | two contexts, or `both_sides: true` |
@@ -6661,8 +6694,7 @@ record requires return static sum_of to true type uninit union use uses when whi
 ```
 
 ```ebnf m0a
-file            = { use_item } { declare_item } fn_item ;
-use_item        = "use" IDENT { "." IDENT } { "," IDENT { "." IDENT } } ";" ;
+file            = { declare_item } fn_item ;
 declare_item    = "declare" IDENT ":" name_type [ "(" arguments ")" ] [ "to" expr ] ";" ;
 fn_item         = "fn" IDENT "(" ")" "on" expr block ;
 name_type       = IDENT [ "[" name_type { "," name_type } "]" ] ;
@@ -6687,13 +6719,12 @@ argument        = [ IDENT ":" ] expr ;
 
 **Declarations**, in any order, but the arguments of each in this one: one `d: domain(level: .public, memory: INT)`; at
 least one `p: party(level: .public)`; any number of `c: channel[u64] to p` and `q: question[u64, u64] to p`. The entry
-is `on start(domain: d)`. Every declared name is used [`declaration-unused`], so every program sends or asks. The only
-module to `use` is `std.memory`, once [`name-twice`]; the word `memory` needs it [`name-unknown`].
+is `on start(domain: d)`. Every declared name is used [`declaration-unused`], so every program sends or asks.
 
 **Names.** A declared name, and so the name of the entry, is known everywhere, a variable from the end of its `let` to
 the end of the block that contains it, so not in the `else` block of its own `let`; elsewhere a name is refused
-[`name-unknown`]. No name is given while it is known [`name-twice`], nor one of `i1` to `i128`, `u1` to `u128`, or the
-names of `std.core` [`name-shadowed`]:
+[`name-unknown`]. No name is given while it is known [`name-twice`], nor one of `i1` to `i128`, `u1` to `u128`,
+`memory`, or the names of `core` [`name-shadowed`]:
 
 <!-- core names -->
 ```text
@@ -6898,7 +6929,7 @@ In these examples `log` is a channel, `second` a question, `n` a word from outsi
 | operands of a measure | `while i < 8 decreases n - i { if n < 9 { xs.free(); return; } i = i + 1; }` | `while i < 8 decreases n * i - i { i = i + 1; }` [`not-in-model`] |
 | after a loop | `while i < (n % 8 + 4) / 2 invariant i <= 5 decreases 5 - i { i = i + 1; } assert i >= 2;` | `while i < (n % 8 + 4) / 2 invariant i <= 5 decreases 5 - i { i = i + 1; } assert i >= 3;` [`assert-unproven`] |
 | kind of a name | `log.send(1);` | `let a = log.ask(1);` [`type-mismatch`] |
-| name of `std.core` | `let bound = n;` | `let level = n;` [`name-shadowed`] |
+| name of `core` | `let bound = n;` | `let level = n;` [`name-shadowed`] |
 | place of an allocation | `if n > 8 { let ys = memory.allocate_slice::[u64](1) else { xs.free(); return; } ys.free(); }` | `while i < 8 decreases 8 - i { let ys = memory.allocate_slice::[u64](1) else { xs.free(); return; } ys.free(); i = i + 1; }` [`not-in-model`] |
 | end | `if n > 8 { i = 1; }` | `if n > 8 { xs.free(); return; i = 1; }` [`statement-unreached`] |
 | ways | `let mut a: u64 = 8; while i < a decreases a - i { if n > a { i = i + 1; } else { a = a - 1; } }` | `let mut a: u64 = 8; while i < a decreases a - i { if n > a { i = i + 1; } else { a = i; i = 0; } }` [`no-measure`] |
@@ -6907,8 +6938,6 @@ In these examples `log` is a channel, `second` a question, `n` a word from outsi
 A program of the stage. Its text has 83 lines; the header (left, then middle) and the lines of the loop:
 
 ```gabbro m0a
-use std.memory;
-
 declare app: domain(level: .public, memory: 1024);
 declare peer: party(level: .public);
 declare results: channel[u64] to peer;
@@ -6954,7 +6983,7 @@ The grammar of M0.0a with these additions and replacements, and the rules and im
 Of the steps of the reference machine only `pick`, `mark` and `require` have no form in this stage.
 
 ```ebnf m0b
-file            = { use_item | declare_item | const_item | layout_item | record_item | static_item | fn_item } ;
+file            = { declare_item | const_item | layout_item | record_item | static_item | fn_item } ;
 const_item      = "const" IDENT ":" name_type "=" INT ";" ;
 layout_item     = "layout" IDENT "{" { IDENT ":" name_type "at" INT ";" } "}" ;
 record_item     = "record" IDENT "{" { "invariant" expr ";" | IDENT ":" name_type ";" } "}" ;

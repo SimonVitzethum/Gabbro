@@ -1,7 +1,5 @@
 // Runs a guest whose disk is a record of the host.
 
-use std.guest, std.time;
-
 fn run_guest(v: &mut guest.processor, disk: &mut VirtualDisk) -> never else guest.Stopped {
     loop {
         match guest.run(v, until: time.within(time.milliseconds(10))) {
