@@ -1,0 +1,65 @@
+// Objects that come and go in any order, each with a name that is valid while it lives. A name is a plain value: it may
+// be kept anywhere, and once its object is gone it finds nothing, also where another one took the place. This is for
+// containers made at run time; the handles of a static pool need no list of free places.
+
+use std.list.List;
+
+/// `turn` counts how often the place was given.
+pub record Name { place: usize; turn: u64; }
+
+pub record Missing { }
+
+record Place[T: type] { value: optional[T] = .none; turn: u64 = 0; }
+
+const LAST: u64 = 1 << 63;
+
+pub record Slots[T: type] {
+    places: List[Place[T]];
+    gone: List[usize];  // Places without an object
+}
+
+pub fn Slots.create(room: usize) -> Self else OutOfMemory requires room <= 1 << 32 uses allocate {
+    let places = List.create::[Place[T]](room)?;
+    let gone = List.create::[usize](room) else e { places.free_empty(); return else e; }
+    return Slots(places, gone);
+}
+
+pub fn Slots.add(self: &mut Self, value: T) -> Name else Rejected[T] uses allocate {
+    let i = self.gone.pop() else self.places.len;
+    if i == self.places.len {
+        self.places.push(Place::[T]()) else { return else Rejected(value); }
+    }
+    let places = self.places.items_mut();
+    if i >= places.len || places[i].turn >= LAST || places[i].value.is_some() { return else Rejected(value); }
+    places[i].turn += 1;
+    places[i].value = .some(value);
+    return Name(place: i, turn: places[i].turn);
+}
+
+pub fn Slots.get(self: &Self, name: Name) -> &T from self else Missing {
+    let places = self.places.items();
+    if name.place >= places.len || places[name.place].turn != name.turn { return else Missing(); }
+    let .some(value) = &places[name.place].value else { return else Missing(); }
+    return value;
+}
+
+pub fn Slots.get_mut(self: &mut Self, name: Name) -> &mut T from self else Missing {
+    let places = self.places.items_mut();
+    if name.place >= places.len || places[name.place].turn != name.turn { return else Missing(); }
+    let .some(value) = &mut places[name.place].value else { return else Missing(); }
+    return value;
+}
+
+/// Takes the object out. Where the list of free places finds no memory, its place stays unused.
+pub fn Slots.remove(self: &mut Self, name: Name) -> T else Missing uses allocate {
+    let places = self.places.items_mut();
+    if name.place >= places.len || places[name.place].turn != name.turn { return else Missing(); }
+    let .some(value) = places[name.place].value.take() else { return else Missing(); }
+    self.gone.push(name.place) else { }
+    return value;
+}
+
+pub fn Slots.free[T: copied](self: Self) uses allocate {
+    self.places.free();
+    self.gone.free();
+}

@@ -1,0 +1,48 @@
+// Prints the first lines of a file: head [--lines N] [--numbers] FILE
+use std.files, std.files.Reader, std.list.List, std.text;
+
+declare app: domain(memory: 1 << 20);
+
+const LONGEST: usize = 1 << 16;
+
+record Options { lines: u64 = 10; numbers: bool = false; file: &[]u8 = ""; }
+
+fn options(handoff: &host.Handoff) -> Options from handoff else Malformed {
+    let mut o = Options();
+    let mut i: usize = 1;
+    while i < handoff.count() {
+        let word = handoff.argument(i) else "";
+        i += 1;
+        match word {
+            "--lines" => {
+                o.lines = text.read_integer::[u64](handoff.argument(i) else "")?;
+                i += 1;
+            }
+            "--numbers" => { o.numbers = true; }
+            _ => {
+                if text.starts_with(word, "--") || o.file.len > 0 { return else Malformed(); }
+                o.file = word;
+            }
+        }
+    }
+    if o.file.len == 0 { return else Malformed(); }
+    return o;
+}
+
+fn head(o: &Options) else Failed {
+    let mut file = Reader.open(o.file)?;
+    defer file.close();
+    let mut line = List.create::[u8](LONGEST)?;
+    defer line.free();
+    for number in 1 ..= o.lines {
+        if !file.read_line(&mut line, most: LONGEST)? { return; }
+        if o.numbers { files.print("{number}  "); }
+        files.print("{line.items()}\n");
+    }
+}
+
+fn main(handoff: host.Handoff) -> u8 on start {
+    let o = options(&handoff) else { files.print_error("usage: head [--lines N] [--numbers] FILE\n"); return 2; }
+    head(&o) else { files.print_error("{o.file}: not read\n"); return 1; }
+    return 0;
+}
