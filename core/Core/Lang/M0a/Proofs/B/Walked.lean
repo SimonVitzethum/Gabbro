@@ -53,7 +53,7 @@ theorem tidy_mono (ht : x.Tidy n) (h : ∀ k, n ≤ k → k < m → ∀ h d sh, 
     · exact ht f h3 h' d sh h2
     · exact (h f h3 h1 _ _ _ h2).elim
 
-variable (hp : p.Ok) (hs : Selected p.text hw)
+variable (hp : p.Accepted) (hs : Selected p.text hw)
 include hp hs
 
 theorem Sound.idle (S : Solo x hw) {s : ThreadStage} (hn : n ≤ m)

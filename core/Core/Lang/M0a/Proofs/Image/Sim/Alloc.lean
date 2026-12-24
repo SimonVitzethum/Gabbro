@@ -156,7 +156,7 @@ theorem setArr_none {a : Nat} (h : R.arr a = none) : R.setArr a none = R := by
   rw [Regs.setArr, this]
 
 /-- The refusal: the register of the test is zero, and no cell is there. -/
-theorem refuse_leads {a s w l : Nat} {o' : Owed} (hf : FineOn (Sound M) K ((R.setArr a none).set s 0) k)
+theorem refuse_leads {a s w l : Nat} {o' : Owed} (hf : FineOn (Sound I.yard M) K ((R.setArr a none).set s 0) k)
     (h0 : R.arr a = none) (hx : P.Is s .num) (hH : Holds P R B L p) (hr : p.rip = l + 27)
     (hc : I.code (l + 27) = some (putI s .r8, none)) (ho : o' = .no)
     (hF : ∀ q : Pt, q.rip = l + 28 → Follow P K o' k q.rip) :
@@ -180,7 +180,7 @@ theorem alloc_form {a s w : Nat} (h : Rel P M ⟨R, B, L, .atom (.allocS a s w) 
   have hO := h.owes
   subst ho ho'
   obtain ⟨hz, hO⟩ := hO
-  obtain ⟨hn0, hnone, _⟩ := h.sound
+  obtain ⟨hn0, ⟨hnone, _⟩, _⟩ := h.sound
   have hn0 : R.num w ≠ 0 := hn0
   have hsz : I.size a = w := by have := hq.2.2 rfl; omega
   have hH := h.holds
@@ -264,14 +264,14 @@ theorem alloc_form {a s w : Nat} (h : Rel P M ⟨R, B, L, .atom (.allocS a s w) 
     have F2 := F0.frame k02
     refine put_leads F2 hq.placed (by rw [r2]; exact m2) ?_
     rw [a2]
-    have far : ∀ l, ownWord + I.own ≤ l →
+    have far : ∀ l, I.base + I.own ≤ l →
         S.wordOf (q2.put a (8 * b)).next.view l = S.wordOf (S.zeroed q8.view (8 * b) (8 * R.num w)) l := fun l hl =>
-      (word_put hq.placed hl).trans ((k02.word l (.inr hl)).trans (by rw [v0]))
+      (word_put F2 hq.placed hl).trans ((k02.word l (.inr hl)).trans (by rw [v0]))
     have H3 : Holds P (R.setArr a (some (List.replicate (R.num w) 0))) (upd B a b) ((b, R.num w) :: L)
         (q2.put a (8 * b)).next := by
       refine H8.grant hnone hq (hsz.symm ▸ hz) ?_ hpos hm.1 hm.2.2 hd ((F2.put a (8 * b)).frame (t := 0) frame_next)
         (seat_put hbb) (fun r hr hlt => ?_) (fun l hl ho => (far l hl).trans (S.wordOf_apart ho))
-        (fun l h1 h2 => (far l (Nat.le_trans hb' h1)).trans (S.wordOf_zeroed ⟨h1, h2⟩))
+        (fun l h1 h2 => (far l (Nat.le_trans H8.fixed.small.1 (Nat.le_trans hb' h1))).trans (S.wordOf_zeroed ⟨h1, h2⟩))
         ((put_mapped (p := q2)).trans (k02.mapped.trans n0))
       · rw [hsz, k08.seat (P.fits w hz.1)]; exact hO
       · refine (seat_other hr).trans ((k02.seat (P.fits r hlt)).trans ?_)
@@ -280,9 +280,10 @@ theorem alloc_form {a s w : Nat} (h : Rel P M ⟨R, B, L, .atom (.allocS a s w) 
         | reg g => exact g0 g (cellOf_reg hr').1
         | slot i =>
           have hi : i < I.own := Nat.lt_of_lt_of_le (P.fits r hlt i hr') (Nat.le_trans (Nat.le_add_right _ _) P.room)
-          show S.wordOf q0.view _ = _
-          rw [v0]
-          exact S.wordOf_apart (.inl (Nat.lt_of_lt_of_le (Nat.add_lt_add_left hi _) hb'))
+          show S.wordOf q0.view (q0.reg .rbp / 8 + i) = S.wordOf q8.view (q8.reg .rbp / 8 + i)
+          rw [v0, F0.first, H8.fixed.first]
+          exact S.wordOf_apart (.inl (Nat.lt_of_lt_of_le (Nat.add_lt_add_left hi _)
+            (Nat.le_trans H8.fixed.small.1 hb')))
     have e3 : (q2.put a (8 * b)).next.reg .rcx = 1 := (put_reg (p := q2) rfl).trans e2
     have r3 : (q2.put a (8 * b)).next.rip = p.rip + 25 := by
       show (q2.put a (8 * b)).rip + 1 = _

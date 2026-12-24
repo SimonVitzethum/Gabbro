@@ -102,7 +102,7 @@ theorem Told.marks {X : List Shown} {N : List (Nat × Nat)} (h : Told o X N u) :
 variable {p : Prog}
 
 /-- **What a run of the image of a program consists of.** -/
-theorem prog_seen (M : CodeModel) (hr : M.srules = srules) (ho : M.ownMemory = ownMemory) (hp : p.Ok)
+theorem prog_seen (M : CodeModel) (hr : M.srules = srules) (ho : M.ownMemory = ownMemory) (hp : p.Accepted)
     (hos : S.OsOk (M.scontract p.text) os) (hh : M.hwOkS p.text hw)
     (hrun : S.SRun (M.simage p.text) os hw (S.SState.start os) tr s)
     (hout : S.OutsideKeeps tr (M.simage p.text) hw hw.confined) : Seen (M.simage p.text) tr s := by

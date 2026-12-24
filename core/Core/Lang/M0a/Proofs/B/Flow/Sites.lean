@@ -22,6 +22,9 @@ def _root_.Gabbro.Core.Ref.Instr.names : Instr → Option Effect
   | .send .. => some .send
   | .ask _ => some .ask
   | .assert _ => some .clause
+  | .spawn .. => some .spawn
+  | .join _ => some .join
+  | .preempt _ => some .preempt
   | _ => none
 
 /-- The effect a line names. -/
@@ -30,9 +33,9 @@ def KLine.names : KLine → Option Effect
   | _ => none
 
 theorem Atom.names_instr (a : Atom) (ρ : Nat → Reg) : (a.instr ρ).names = (a.instr id).names := by
-  cases a
-  case more => exact (Extra.off _ (by assumption)).elim
-  all_goals rfl
+  cases a with
+  | more x _ => cases x <;> rfl
+  | _ => rfl
 
 theorem names_expr (ρ : Nat → Reg) (e : KExpr) : ∀ d t, ∀ i ∈ e.instrs ρ d t, i.names = none := by
   induction e with
@@ -50,7 +53,7 @@ theorem names_expr (ρ : Nat → Reg) (e : KExpr) : ∀ d t, ∀ i ∈ e.instrs 
 
 theorem effects_atom (a : Atom) : ∃ w ws, a.words = w :: ws ∧ effectsOfWord w = (a.instr id).names.toList := by
   cases a
-  case more => exact (Extra.off _ (by assumption)).elim
+  case more x on => rcases Extra.on_cases on with ⟨_, _, _, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> exact ⟨_, _, rfl, rfl⟩
   all_goals refine ⟨_, _, rfl, ?_⟩ <;>
   simp only [effectsOfWord, List.foldl_cons, List.foldl_nil, beq_iff_eq, String.reduceToList, List.cons.injEq,
     Char.reduceEq, List.cons_ne_nil, List.nil_eq, reduceCtorEq, and_false, false_and, and_true, true_and,

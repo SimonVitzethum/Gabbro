@@ -76,7 +76,11 @@ variable {p : Prog} {hw : Hw}
 theorem Prog.Ok.namesAll : Names (wordReg p.text) (tempBase p.text) p.whole.regs :=
   ⟨fun _ ha _ hb he => wordReg_inj headLines_ne ha hb he, fun _ ha => wordReg_lt_tempBase headLines_ne ha⟩
 
-theorem Prog.Ok.names : Names (wordReg p.text) (tempBase p.text) p.code.regs := p.whole_one ▸ Prog.Ok.namesAll
+theorem Prog.Ok.names : Names (wordReg p.text) (tempBase p.text) p.code.regs :=
+  have h : ∀ r ∈ p.code.regs, r ∈ p.whole.regs := fun r hr => by
+    rw [KCode.regs, Prog.whole, lines_append, List.flatMap_append]
+    exact List.mem_append_left _ hr
+  ⟨fun a ha b hb => Prog.Ok.namesAll.inj a (h a ha) b (h b hb), fun a ha => Prog.Ok.namesAll.low a (h a ha)⟩
 
 /-- At the lines of a context stand its instructions. -/
 theorem Prog.Ok.holdingAt {c : Ctx} (hc : c ∈ p.contexts) :
@@ -102,7 +106,7 @@ theorem Prog.Ok.holding : AllAt (Holding (elaborateText p.text)) p.headLines.len
   exact h
 
 /-- A run from the start follows the lines of the program. -/
-theorem Prog.Ok.follows (hp : p.Ok) (hw' : Selected p.text hw) {n : Nat} {tr : List Exchange}
+theorem Prog.Accepted.follows (hp : p.Accepted) (hw' : Selected p.text hw) {n : Nat} {tr : List Exchange}
     {u : CSys} (h : RunsA p.text hw n tr u) : Follows (elaborateText p.text) (Decl.ofText p.text) hw (wordReg p.text)
       p.code.regs p.decls.memory Regs.zero p.code (p.headLines.length + p.code.size) n tr u := by
   have hc := hp.calm hw'
@@ -112,7 +116,8 @@ theorem Prog.Ok.follows (hp : p.Ok) (hw' : Selected p.text hw) {n : Nat} {tr : L
   rw [RunsA, start, hp.headed.durable] at h
   generalize elaborateText p.text = code at h he hl ⊢
   generalize Decl.ofText p.text = decl at h hc ⊢
-  exact lines_back hc hc.main hn p.code hl (fun _ => id) (hp.spotEntry Regs.new_zero) (fun _ => .off)
+  exact lines_back hc hc.main hn p.code hl (fun _ => id) (hp.spotEntry Regs.new_zero)
+      (fun h => .off (h.all hp.code_plain))
       (zero_whole decl hw _ _ _ code _)
       ((init_pc code _).trans he) (h.walk hc)
 
@@ -141,7 +146,7 @@ theorem Prog.Ok.source (hp : p.Ok) {R : Regs} (hR : R.New) {code : Code} {decl :
 /-- Every run of machine A over the text of a program in order that never goes wrong, with everything the outside may do
     on hardware with the selected rows, does the exchanges of a run of the source; and where the program has ended on A,
     that run has come to its end. -/
-theorem Prog.Ok.back (hp : p.Ok) (hw' : Selected p.text hw) {n : Nat} {tr : List Exchange} {u : CSys}
+theorem Prog.Accepted.back (hp : p.Accepted) (hw' : Selected p.text hw) {n : Nat} {tr : List Exchange} {u : CSys}
     (h : RunsA p.text hw n tr u) :
     ∃ o, p.Runs p.number tr o ∧ o ≠ .wrong ∧ (u.ref.ended 0 = true → o.over) := by
   rcases hp.follows hw' h with h | ⟨S, _, _, t1, t2, _, h1, _⟩
@@ -152,7 +157,7 @@ theorem Prog.Ok.back (hp : p.Ok) (hw' : Selected p.text hw) {n : Nat} {tr : List
     · rcases h4 with h4 | h4 <;> cases h4
 
 /-- The same for the runs of machine A as the goal writes them: event by event, without a crash. -/
-theorem Prog.Ok.backEvents (hp : p.Ok) (hw' : Selected p.text hw) {es : List (Option CEv)} {u : CSys}
+theorem Prog.Accepted.backEvents (hp : p.Accepted) (hw' : Selected p.text hw) {es : List (Option CEv)} {u : CSys}
     (h : ReachesBy (CStep (elaborateText p.text) (Decl.ofText p.text) hw) (start p.text) es u)
     (hn : ∀ e ∈ es, ¬ Crash e) :
     ∃ tr o, RunsA p.text hw es.length tr u ∧ p.Runs p.number tr o ∧ o ≠ .wrong ∧

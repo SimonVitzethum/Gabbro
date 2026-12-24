@@ -91,7 +91,7 @@ theorem image_encodable (hR : k.regCount ≤ 2 ^ 28) (hD : k.slots ≤ 2 ^ 28) {
   have hs : ∀ r, InReach (k.sizeReg r) := fun r =>
     sizeReg_lt (Nat.two_pow_pos 28) (inside_regs fun x hx => Nat.lt_of_lt_of_le ((inside_count k).regs x hx) hR) r
   have h1 := sits_image (m := ownEnd k.slots) hR hD hs k (prologue k.slots).length _ (inside_count k)
-    (fun x hx => (foldl_max _ 0).2 _ (List.mem_map_of_mem hx)) (Nat.le_refl _)
+    (fun x hx => (foldl_max _ 0).2 _ (List.mem_map_of_mem hx)) (Nat.le_refl _) fun a _ => Around.alone rfl a
   have h2 : Sits k.fullImage 0 _ := Sits.append (fun i x hx => ⟨((sits_prologue k.slots) i x hx).1, fun t ht =>
     Nat.le_trans (((sits_prologue k.slots) i x hx).2 t ht) (Nat.le_add_right _ _)⟩) (by rw [Nat.zero_add]; exact h1)
   exact (h2 l x h).1
@@ -124,11 +124,12 @@ theorem signalled_erfuellbar : ∃ (os : S.Os) (hw : S.SHw) (tr : S.STrace) (i :
       noUndeclaredAccess := rfl
       residentPrivate := rfl
       noPhysicalObservation := rfl
-      noRestore := rfl }
+      noRestore := rfl
+      alone := treeImg_alone _ }
   have W : Willing (treeImg waiting) (S.refusingOs waitingContract) := willing _ fun _ => rfl
-  have hf : Fine (Sound 0) (fun _ => True) Regs.zero waiting :=
+  have hf : Fine (Sound none 0) (fun _ => True) Regs.zero waiting :=
     awaits_fine (Nat.le_of_ble_eq_true rfl) (Nat.le_of_ble_eq_true rfl) fun S hS =>
-      fine_atom ⟨id, fun a => congrFun hS.1 a⟩ fun _ _ hd => by cases hd
+      fine_atom ⟨id, fun a => congrFun hS.1 a, fun _ => trivial⟩ fun _ _ hd => by cases hd
   have ht : By waitingRole .no waiting :=
     awaits_by rfl rfl rfl rfl rfl rfl rfl rfl rfl ⟨.no, ⟨rfl, rfl⟩, rfl⟩
   have hl : Slack waiting waitingRole := awaits_slack

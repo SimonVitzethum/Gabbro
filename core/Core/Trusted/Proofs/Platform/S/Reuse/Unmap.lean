@@ -166,8 +166,8 @@ theorem unmap_before_remap {u m : Nat} {p : Nat × Nat} (hu : Unmaps tr img u p)
     (hq : img.io.maps n args r = some q) (hum : u < m) (h1 : p.1 < q.1 + q.2) (h2 : q.1 < p.1 + p.2)
     (hnc : ¬ CrashBetween tr u m) : SHb tr img u m := by
   obtain ⟨s', k', n', args', ps', hc, hp⟩ := hu
-  exact .sync ⟨hum, .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr
-    ⟨s', k', n', args', ps', p, s, k, n, args, r, ps, q, hc, hp, hm, hq, h1, h2, hnc⟩)))))))⟩
+  exact .sync ⟨hum, .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr
+    ⟨s', k', n', args', ps', p, s, k, n, args, r, ps, q, hc, hp, hm, hq, h1, h2, hnc⟩))))))))⟩
 
 /-- One thread uses a range and gives it back, another maps it again and uses it, and the two never synchronise: what the
     first did (`i`, before the end `f` of its region) happens before what the second does (`j`, after its allocation `c`),

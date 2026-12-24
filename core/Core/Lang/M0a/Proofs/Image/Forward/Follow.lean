@@ -17,14 +17,14 @@ open Gabbro.Core Gabbro.Core.Ref Gabbro.Core.Goal
 
 /-- A start leads to the first line, by instructions only. -/
 theorem start_arrives {k : KCode} {M : Nat} {ro : Nat → Role} (hs : k.slots ≤ 2 ^ 28) (ht : By ro .no k)
-    (hf : Fine (Sound M) (fun _ => True) Regs.zero k) (hc : Closes k) (hl : Slack k ro) {p : Pt}
+    (hf : Fine (Sound none M) (fun _ => True) Regs.zero k) (hc : Closes k) (hl : Slack k ro) {p : Pt}
     (hp : Fresh k.slots p) :
     Arrives (treePlan k ro hl) M (Mid.first k) (.first k.slots) p := by
   obtain ⟨hr, hv, ho⟩ := hp
   have hall : Stand (treeImg k) 0 k.fullImage := AllAt.of_get fun i x hx => by rw [Nat.zero_add]; exact hx
   rw [KCode.fullImage] at hall
   obtain ⟨h1, h2⟩ := stand_app.mp hall
-  rw [prologue] at h1
+  rw [prologue, prologueAt] at h1
   obtain ⟨h1, h3⟩ := stand_app.mp h1
   obtain ⟨h1, h4⟩ := stand_plain (is := (firsts (S.word (8 * k.slots))).map fun x => .movRI x.1 x.2) 
     (js := [.cmp .rax .rax]).mp h1
@@ -41,13 +41,16 @@ theorem start_arrives {k : KCode} {M : Nat} {ro : Nat → Role} (hs : k.slots �
   have last : ∀ s : Pt, s.rip = (prologue k.slots).length → s.view = q.view → s.mapped = q.mapped →
       (∀ g, g ≠ .rax → s.reg g = q.reg g) → s.reg .rax = 0 →
       Rel (treePlan k ro hl) M (Mid.first k) .no s := fun s hs1 hs2 hs3 hs4 hs5 => by
-    refine ⟨rfl, rfl, hf, ⟨.no, ⟨⟨?_, plan_typed ht hl⟩, hc⟩, trivial⟩, first_holds _ hs ?_ ?_ ?_ ?_⟩
+    refine ⟨rfl, rfl, hf, ⟨.no, ⟨⟨?_, plan_typed ht hl⟩, hc⟩, trivial⟩, first_holds _ (tree_small hs) ?_ ?_ ?_ ?_⟩
     · show Stand _ s.rip _
       rw [hs1]
       rw [Nat.zero_add] at h2
       exact h2
     · intro l hl; rw [hs2, hq2]; exact hv l hl
-    · intro h; rw [hs3, hq3]; exact ho h
+    · intro h
+      obtain ⟨n, h1, h2⟩ := ho (Nat.pos_iff_ne_zero.mp (Nat.lt_add_right_iff_pos.mp h))
+      exact ⟨n, by rw [show (treeImg k).top = ownWord + k.slots from rfl, Nat.mul_add]; exact Nat.add_le_add_left h1 _,
+        by rw [hs3, hq3]; exact h2⟩
     · rw [hs4 .rbp nofun, hq4]; exact firsts_rbp _ _
     · intro g h5 h6
       by_cases hg : g = .rax
@@ -98,7 +101,7 @@ theorem Stood.goes (H : Host I img os hw) (W : Willing I os) (h : Stood P M os u
     (hv : v.over = false) (hcan : Can s.mapped e) :
     ∃ tr s', Went img os hw s tr s' (seen e) (marked e) ∧ Stood P M os v s' := by
   obtain ⟨t, A, hr⟩ := h
-  obtain ⟨tr₁, t₁, s₁, d₁, N₁, h1, h2, h3, h4, hg⟩ := drive H W (strides hr) rfl rfl (A.same rfl)
+  obtain ⟨tr₁, t₁, s₁, d₁, N₁, h1, h2, h3, h4, hg⟩ := drive H W (strides H.alone.yard hr) rfl rfl (A.same rfl)
   obtain ⟨rfl, h5⟩ := List.append_eq_nil_iff.mp h2.symm
   have hm : Can s₁.mapped e := by
     cases e with
@@ -124,7 +127,7 @@ theorem Stood.goes (H : Host I img os hw) (W : Willing I os) (h : Stood P M os u
 theorem Stood.ends (H : Host I img os hw) (W : Willing I os) (h : Stood P M os u s) (hs : u.Step none v)
     (hv : v.over = true) : ∃ tr s', Went img os hw s tr s' [] [] ∧ Gone s' := by
   obtain ⟨t, A, hr⟩ := h
-  obtain ⟨tr₁, t₁, s₁, d₁, N₁, h1, h2, h3, h4, _⟩ := drive H W (strides hr) rfl rfl (A.same rfl)
+  obtain ⟨tr₁, t₁, s₁, d₁, N₁, h1, h2, h3, h4, _⟩ := drive H W (strides H.alone.yard hr) rfl rfl (A.same rfl)
   obtain ⟨rfl, _⟩ := List.append_eq_nil_iff.mp h2.symm
   have only : ∀ {e' w}, u.Step e' w → e' = none ∧ w = v := fun h => by
     rcases step_det hs h with h | ⟨n, h | ⟨_, h⟩, _⟩ | ⟨_, _, _, h, _⟩
@@ -147,7 +150,7 @@ theorem Stood.ends (H : Host I img os hw) (W : Willing I os) (h : Stood P M os u
     have hx : t₁.reg .rax = 4 := hx
     obtain ⟨r, hr, ha⟩ := W.ends s₁.hist t₁.args (t₁.view s₁.mem) s₁.mapped
     have g1 := h3.call H hc (by rw [hx]; exact ⟨nofun, nofun, nofun, nofun⟩) hr (by rw [hx]; exact ha)
-    obtain ⟨e1, e2, _⟩ := call_state H (s := s₁) (k := 0) (r := r) (t := t₁) (by rw [hx]; exact nofun)
+    obtain ⟨e1, e2, _⟩ := call_state H.toHosted (s := s₁) (k := 0) (r := r) (t := t₁) (by rw [hx]; exact nofun)
       (by rw [hx]; exact nofun)
     refine ⟨_, _, h1.trans (g1.cast ?_ rfl), OnS.answered os hw t₁ r, e1.trans (funext fun j => ?_), h3.entry,
       (H.exits _).mpr hx, e2.trans h3.still⟩
@@ -162,7 +165,8 @@ theorem Stood.ends (H : Host I img os hw) (W : Willing I os) (h : Stood P M os u
 /-- A machine that was just started comes to the first line. -/
 theorem starts {k : KCode} {ro : Nat → Role} {img : S.SImage} (H : Host (treeImg k) img os hw)
     (W : Willing (treeImg k) os) (hs : k.slots ≤ 2 ^ 28) (ht : By ro .no k)
-    (hf : Fine (Sound M) (fun _ => True) Regs.zero k) (hc : Closes k) (hl : Slack k ro) {r : S.GReg → Nat} {f : S.Flags}
+    (hf : Fine (Sound none M) (fun _ => True) Regs.zero k) (hc : Closes k) (hl : Slack k ro) {r : S.GReg → Nat}
+        {f : S.Flags}
     (h1 : s.threads = fun j => if j = 0 then some (S.Thread.start r f) else none)
     (hm : ∀ x, s.mem x = 0) (h2 : s.mapped = os.loaded) (h3 : s.stopping = []) :
     ∃ tr s', Went img os hw s tr s' [] [] ∧ Stood (treePlan k ro hl) M os (Mid.first k) s' := by
@@ -176,7 +180,7 @@ theorem starts {k : KCode} {ro : Nat → Role} {img : S.SImage} (H : Host (treeI
 /-- A crash, and the way to the first line again. -/
 theorem crashes {k : KCode} {ro : Nat → Role} {img : S.SImage} (H : Host (treeImg k) img os hw)
     (W : Willing (treeImg k) os) (hs : k.slots ≤ 2 ^ 28) (ht : By ro .no k)
-    (hf : Fine (Sound M) (fun _ => True) Regs.zero k) (hc : Closes k) (hl : Slack k ro) (hh : hw.crashes = true)
+    (hf : Fine (Sound none M) (fun _ => True) Regs.zero k) (hc : Closes k) (hl : Slack k ro) (hh : hw.crashes = true)
     (h0 : ∃ t, s.threads = (fun j => if j = 0 then some t else none) ∧ t.entry = 0) :
     ∃ tr s', Went img os hw s tr s' [crashExchange] [] ∧ Stood (treePlan k ro hl) M os (Mid.first k) s' := by
   obtain ⟨s₁, h1⟩ : ∃ s₁, S.SStep img.code os hw s .crash s₁ := ⟨_, .crash hh⟩

@@ -18,13 +18,14 @@ abbrev Name := List Char
 abbrev wordBound : Nat := 2 ^ 64
 
 /-- Why a text is refused. `textTooLong` is a limit of the checker of core texts, no fault
-    of a source text. The last three are limits of the stage: a form it does not have yet, a start of a context outside
-    the first one, and a function of a worker with more code than the room every one of them gets. -/
+    of a source text. The last four are limits of the stage: a form it does not have yet, a start of a context outside
+    the first one, a function of a worker with more code than the room every one of them gets, and a start whose number
+    the code does not fix. -/
 inductive Refusal where
   | syntaxError | notInModel | overflowPossible | declarationUnused | nameTwice | nameUnknown | nameShadowed
   | typeMismatch | typeNeeded | divisionByZero | statementUnreached | invariantBroken | noMeasure | usedAfterMove
   | assignImmutable | indexUnproven | budgetExceeded | requiresUnproven | valueLeaked | assertUnproven
-  | handlerFallsThrough | failureUnhandled | textTooLong | formNotBuilt | startInWorker | workerTooLong
+  | handlerFallsThrough | failureUnhandled | textTooLong | formNotBuilt | startInWorker | workerTooLong | startNotFixed
   /-- The `memory` of the domain has to be this many words. -/
   | memoryNeeded (words : Nat)
   deriving DecidableEq, Repr
@@ -57,6 +58,7 @@ def Refusal.name : Refusal → String
   | .formNotBuilt => "form-not-built"
   | .startInWorker => "start-in-worker"
   | .workerTooLong => "worker-too-long"
+  | .startNotFixed => "start-not-fixed"
   | .memoryNeeded words => "memory-needed " ++ toString words
 
 /-- The result of a pass of the checker. -/

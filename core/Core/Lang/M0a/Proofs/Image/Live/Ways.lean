@@ -51,7 +51,7 @@ theorem Takes.along (h : Takes I T u d p) : Takes I (fun v d q => T v d q ∧ Be
   | wait h1 h2 h3 h4 h5 h6 =>
     exact .wait h1 h2 h3 h4 (fun w hw => let ⟨v, h7, h8⟩ := h5 w hw; ⟨v, h7, fun c e => ⟨h8 c e, one h7⟩⟩)
       (let ⟨v, h7, h8⟩ := h6; ⟨v, h7, fun c e => ⟨h8 c e, one h7⟩⟩)
-  | exit h1 h2 h3 h4 h5 h6 => exact .exit h1 h2 h3 h4 h5 h6
+  | exit h1 h2 h3 h4 h5 h6 h7 => exact .exit h1 h2 h3 h4 h5 h6 h7
 
 theorem Behinds.trans {w : Mid} (h : Behinds w v) (h' : Behinds v u) : Behinds w u := by
   rcases h with rfl | h
@@ -77,7 +77,7 @@ theorem Leads.later (h : Leads I (Next P M p.rip) u d p) : Leads I (Later P M u 
   h.along.mono fun _ _ _ ⟨⟨h1, h2⟩, h3⟩ => ⟨h1, h3.elim (fun h => .inr ⟨h, h2⟩) .inl⟩
 
 /-- From every line the thread comes to such a cut. -/
-theorem Rel.way (h : Rel P M u d p) : Leads I (Later P M u p) u d p := by
+theorem Rel.way (hy : I.yard = none) (h : Rel P M u d p) : Leads I (Later P M u p) u d p := by
   obtain ⟨R, B, L, k, K, o⟩ := u
   cases o with
   | true => exact absurd h.over nofun
@@ -104,7 +104,7 @@ theorem Rel.way (h : Rel P M u d p) : Leads I (Later P M u p) u d p := by
         exact ⟨rfl, rfl, hf, ⟨.no, hF, trivial⟩, hH.frame (.of (fun _ _ => rfl) rfl rfl)⟩
   | atom a k =>
     cases a with
-    | more x on => exact (x.off on).elim
+    | more x on => exact (h.fine.here.2.2 hy).elim
     | load => exact (load_form h).later
     | store => exact (store_form h).later
     | allocS => exact (alloc_form h).later
@@ -117,13 +117,14 @@ theorem Rel.way (h : Rel P M u d p) : Leads I (Later P M u p) u d p := by
     | present => exact (present_form h).later
     | payload => exact (payload_form h).later
     | assert => exact (assert_form h).later
-    | stop => exact (stop_form (T := Next P M p.rip) h).later
+    | stop => exact (stop_form (T := Next P M p.rip) hy h).later
 
 theorem Takes.code (h : Takes I T u d p) : ∃ x, I.code p.rip = some x := by
   cases h <;> exact ⟨_, by assumption⟩
 
 /-- Where the lines and the code end, every way does. -/
-theorem Rel.ends (hN : ∀ l, N ≤ l → I.code l = none) (hu : Acc (Relation.TransGen Down) u) : ∀ {d p}, Rel P M u d p →
+theorem Rel.ends (hy : I.yard = none) (hN : ∀ l, N ≤ l → I.code l = none) (hu : Acc (Relation.TransGen Down) u) : ∀
+    {d p}, Rel P M u d p →
     Leads I Nowhere u d p := by
   induction hu with
   | intro u _ ih =>
@@ -132,12 +133,12 @@ theorem Rel.ends (hN : ∀ l, N ≤ l → I.code l = none) (hu : Acc (Relation.T
       induction n using Nat.strongRecOn with
       | ind n ihn =>
       intro d p hn h
-      refine h.way.trans fun v d' q hq => ?_
+      refine (h.way hy).trans fun v d' q hq => ?_
       obtain ⟨h1, h2 | ⟨rfl, h2⟩⟩ := hq
       · exact ih v h2 h1
       · refine ihn _ ?_ d' q rfl h1
         have hp : p.rip < N := Nat.lt_of_not_le fun hp => by
-          obtain ⟨_, _, h3⟩ := goes_on (.here h)
+          obtain ⟨_, _, h3⟩ := goes_on hy (.here h)
           obtain ⟨_, h4⟩ := h3.code
           rw [hN _ hp] at h4
           cases h4
@@ -145,13 +146,13 @@ theorem Rel.ends (hN : ∀ l, N ≤ l → I.code l = none) (hu : Acc (Relation.T
     exact fun {d p} h => key _ d p rfl h
 
 /-- Every way from the start of an accepted program ends. -/
-theorem prog_ends (hp : p'.Ok) : Quits (treeImg p'.code) (Mid.first p'.code) (.first p'.code.slots) := by
+theorem prog_ends (hp : p'.Accepted) : Quits (treeImg p'.code) (Mid.first p'.code) (.first p'.code.slots) := by
   obtain ⟨ro, hro, h1⟩ := typed_low p'.number p'.main [] 0 (fun _ => .num) nofun ⟨rfl, nofun⟩
   have ht : By ro .no p'.code := by
     rw [p'.code_split]
     exact Typed.app (t := .atom .stop .done) ⟨.no, ⟨rfl, rfl⟩, rfl⟩ h1
-  have hf : Fine (Sound p'.decls.memory) (fun _ => True) Regs.zero p'.code :=
-    ⟨fun h => hp.spotEntry Regs.new_zero h, fun _ => trivial⟩
+  have hf : Fine (Sound none p'.decls.memory) (fun _ => True) Regs.zero p'.code :=
+    ⟨fun h => hp.spotSound h, fun _ => trivial⟩
   have hc : Closes p'.code := by
     rw [p'.code_split]
     exact closes_app (.atom .stop .done) (Or.inl rfl) p'.lowBody.1
@@ -159,7 +160,7 @@ theorem prog_ends (hp : p'.Ok) : Quits (treeImg p'.code) (Mid.first p'.code) (.f
   refine ⟨⟨fun q hq => ?_, fun u d p h => ?_, nofun, rfl, fun b n => ?_⟩, prog_awake p'⟩
   · have hu := (OnS.KCode.Stops.ends hp.stopsEntry (R := Regs.zero) (B := fun _ => 0) (L := [])).transGen
     refine (start_leads hp.small.2.1 ht hf hc hl hq).along.trans fun v d p ⟨h1, h2⟩ => ?_
-    refine h1.ends (N := p'.code.fullImage.length) (fun l hl => List.getElem?_eq_none hl) ?_
+    refine h1.ends rfl (N := p'.code.fullImage.length) (fun l hl => List.getElem?_eq_none hl) ?_
     rcases h2 with rfl | h2
     · exact hu
     · exact hu.inv h2

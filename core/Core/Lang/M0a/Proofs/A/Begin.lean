@@ -105,7 +105,7 @@ variable {p : Prog} {n : Nat} {tr : List Exchange}
 abbrev Prog.found (p : Prog) (u : CSys) : Regs := M0a.found (wordReg p.text) u
 
 /-- From any start a run without a crash stays inside the lines of the program. -/
-theorem Prog.Ok.stands (hp : p.Ok) (hw' : Selected p.text hw)
+theorem Prog.Accepted.stands (hp : p.Accepted) (hw' : Selected p.text hw)
     (hb : Begins (elaborateText p.text) (Decl.ofText p.text) hw w)
     (h : Goes (elaborateText p.text) (Decl.ofText p.text) hw n w tr u) :
     Stand (elaborateText p.text) (Decl.ofText p.text) hw (wordReg p.text) p.code.regs p.decls.memory (p.found w)
@@ -116,7 +116,7 @@ theorem Prog.Ok.stands (hp : p.Ok) (hw' : Selected p.text hw)
       (p.found w)
       p.code (p.headLines.length + p.code.size) n tr u :=
     lines_back (hp.calm hw') (hp.calm hw').main Prog.Ok.names p.code Prog.Ok.holding (fun _ => id) (hp.spotEntry hnew)
-        (fun _ => .off)
+        (fun h => .off (h.all hp.code_plain))
       (hb.whole _ _ _)
       (hb.pc.trans (hp.entry 0)) (h.walk (hp.calm hw'))
   rcases hf with h | ⟨S, _, _, t1, t2, _, h1, _⟩
@@ -126,7 +126,7 @@ theorem Prog.Ok.stands (hp : p.Ok) (hw' : Selected p.text hw)
     · rcases h4 with h4 | h4 <;> cases h4
 
 /-- Preservation from any start: between two crashes a run is a run of the source from its beginning. -/
-theorem Prog.Ok.backNew (hp : p.Ok) (hw' : Selected p.text hw)
+theorem Prog.Accepted.backNew (hp : p.Accepted) (hw' : Selected p.text hw)
     (hb : Begins (elaborateText p.text) (Decl.ofText p.text) hw w)
     (h : Goes (elaborateText p.text) (Decl.ofText p.text) hw n w tr u) :
     ∃ o, p.Runs p.number tr o ∧ o ≠ .wrong ∧ (u.ref.ended 0 = true → o.over) :=

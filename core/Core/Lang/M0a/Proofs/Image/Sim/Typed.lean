@@ -83,6 +83,12 @@ theorem quest_by (h : Homes.By ro vs) (x : Name) : ro (vs.quest x) = .num := by
   · rename_i hr; exact cell_by h hr List.mem_cons_self
   · exact h.zero
 
+theorem context_by (h : Homes.By ro vs) (x : Name) : ro (vs.context x) = .num := by
+  rw [Homes.context]
+  split
+  · rename_i hr; exact cell_by h hr List.mem_cons_self
+  · exact h.zero
+
 theorem num_by (h : Homes.By ro vs) : ∀ e : Num, ∀ r ∈ (e.low vs).regs, ro r = .num
   | .lit _, _, hr => absurd hr List.not_mem_nil
   | .var x, r, hr => List.mem_singleton.mp hr ▸ word_by h x
@@ -374,7 +380,45 @@ theorem typed_low (num : Name → Nat) : ∀ (b : Body) (vs : Homes) (n : Nat) (
     subst hu
     exact ⟨ro', s8, assertAll_by hbv (test_by hbv e0 (by exact ⟨rfl, e0, h8, h6⟩) c) invs n
       fun i hi => old i (by omega) (by omega)⟩
-  | .more f on _ _ _ _ _, _, _, _, _, _ => (f.off on).elim
+  | .more f on xs p i e k, vs, n, ro, h, hb => by
+    have other : ∃ ro', Same n ro ro' ∧ By ro' .no (.atom .stop .done) :=
+      ⟨ro, ⟨fun _ _ => rfl, id⟩, .no, ⟨rfl, rfl⟩, rfl⟩
+    cases f with
+    | start =>
+      rcases xs with _ | ⟨j, _ | ⟨x, _ | ⟨y, xs⟩⟩⟩
+      · exact other
+      · exact other
+      swap
+      · exact other
+      rw [Body.low]
+      dsimp only
+      have s1 := grow_same (n := n) nums hb.zero rfl fun _ => nofun
+      obtain ⟨ro1, s2, h2⟩ := typed_low num e vs (n + 3) (grow ro n nums) (h.mono (Nat.le_add_right n 3)) (s1.by h hb)
+      have hl := low_le num e vs (n + 3)
+      have hln := Nat.le_trans (Nat.le_add_right n 3) hl
+      have s3 := s1.trans s2 (Nat.le_add_right n 3)
+      obtain ⟨ro', s4, h4⟩ := typed_low num k ((j, .ctx n) :: vs) (e.low num vs (n + 3)).2 ro1
+        ((h.mono hln).cons (one_cell (Nat.lt_of_lt_of_le (Nat.lt_add_of_pos_right (Nat.succ_pos 2)) hl)))
+        ((s3.by h hb).cons fun r hr => by cases List.mem_singleton.mp hr; exact s2.new (i := 0) (Nat.lt_add_of_pos_right
+          (Nat.succ_pos 2)))
+      have s5 := s3.trans s4 hln
+      have hn' : ∀ i, i < 3 → ro' (n + i) = .num := fun i hi =>
+        (s4.1 _ (Nat.lt_of_lt_of_le (Nat.lt_of_lt_of_le (Nat.add_lt_add_left hi n) hl) (Nat.le_max_right _ _))).trans
+          (s2.new (Nat.add_lt_add_left hi n))
+      have e0 : ro' n = .num := hn' 0 (Nat.succ_pos 2)
+      have e1 : ro' (n + 1) = .num := hn' 1 (Nat.lt_add_of_pos_right (Nat.succ_pos 1))
+      have e2 : ro' (n + 2) = .num := hn' 2 (Nat.lt_succ_self 2)
+      exact ⟨ro', s5, by_set e0 nofun ⟨.no, ⟨rfl, rfl, e1, e0⟩, by_set e2 (both_by (one_by e1) nofun) ⟨rfl, e2,
+        h2.same s4 (low_inside num e vs (n + 3) (h.mono (Nat.le_add_right n 3))), h4⟩⟩⟩
+    | wait =>
+      rcases xs with _ | ⟨j, _ | ⟨x, xs⟩⟩
+      · exact other
+      swap
+      · exact other
+      rw [Body.low]
+      obtain ⟨ro', s1, h1⟩ := typed_low num k vs n ro h hb
+      exact ⟨ro', s1, .no, ⟨rfl, rfl, context_by (s1.by h hb) j⟩, h1⟩
+    | _ => exact other
   | .assert c k, vs, n, ro, h, hb => by
     have s1 := grow_same (n := n) nums hb.zero rfl fun _ => nofun
     obtain ⟨ro', s2, h2⟩ := typed_low num k vs (n + 1) (grow ro n nums) (h.mono (Nat.le_succ n)) (s1.by h hb)

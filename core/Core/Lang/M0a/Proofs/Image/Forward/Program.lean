@@ -61,14 +61,15 @@ theorem asked_of {M : CodeModel} {t : String} {h : Hw} {u₀ u : CSys} {es : Lis
 variable {p : Prog}
 
 /-- The text writes a register before it reads it. -/
-theorem prog_fed (hp : p.Ok) : p.code.Fed [] := by
+theorem prog_fed (hp : p.Accepted) : p.code.Fed [] := by
   obtain ⟨_, ways, h, _⟩ := hp.checked
   rw [p.code_split]
   exact ((body_low p.decls p.number p.main _ _ [] h .nil).1 0 [] fun _ hv => by cases hv).app
     ⟨List.nil_subset _, trivial⟩
 
 /-- Every start of the text is before its first line. -/
-theorem prog_fits (hp : p.Ok) {h : Hw} (hs : Selected p.text h) : Fits (elaborateText p.text) (Decl.ofText p.text) h
+theorem prog_fits (hp : p.Accepted) {h : Hw} (hs : Selected p.text h) : Fits (elaborateText p.text)
+    (Decl.ofText p.text) h
     (wordReg p.text) (tempBase p.text) p.code.regs (Mid.first p.code) where
   calm := hp.calm hs
   names := Prog.Ok.names
@@ -80,7 +81,7 @@ theorem prog_fits (hp : p.Ok) {h : Hw} (hs : Selected p.text h) : Fits (elaborat
     exact prog_lies hp
 
 /-- Every question has a number. -/
-theorem story_asks (hp : p.Ok) {l : List (Option Deed)} {u v : Mid} (h : Story (.first p.code) l u)
+theorem story_asks (hp : p.Accepted) {l : List (Option Deed)} {u v : Mid} (h : Story (.first p.code) l u)
     (hs : u.Step (some (.ask q)) v) : q ≠ 0 := by
   have h1 := h.went rfl (step_source hs) (hs.went (deed_over hs) went_cut)
   obtain ⟨o, h2⟩ := hp.traceNew Regs.new_zero (R := Regs.zero) h1
@@ -98,7 +99,7 @@ variable (M : CodeModel) (hr : M.srules = srules) (ho : M.ownMemory = ownMemory)
 
 include ho in
 /-- What the loader maps lies below the first place of a room. -/
-theorem loaded_low (hp : p.Ok) : ∀ q ∈ M.loaded p.text, q.1 + q.2 ≤ 2 ^ 42 := by
+theorem loaded_low (hp : p.Accepted) : ∀ q ∈ M.loaded p.text, q.1 + q.2 ≤ 2 ^ 42 := by
   intro q hq
   rw [loaded_text M ho hp] at hq
   split at hq
@@ -110,15 +111,16 @@ theorem loaded_low (hp : p.Ok) : ∀ q ∈ M.loaded p.text, q.1 + q.2 ≤ 2 ^ 42
 
 include hr ho in
 /-- The machine follows the lines of the text. -/
-theorem prog_shadow (hp : p.Ok) {hw : S.SHw} (hh : M.hwOkS p.text hw) : ∃ ro hl, Follower hw.crashes (Mid.first p.code)
+theorem prog_shadow (hp : p.Accepted) {hw : S.SHw} (hh : M.hwOkS p.text hw) : ∃ ro hl, Follower hw.crashes
+    (Mid.first p.code)
     (Shadows p.code (treePlan p.code ro hl) p.decls.memory (M.simage p.text) (hostOf M p.text) hw) := by
   have hos := hostOf_ok M hp
   obtain ⟨ro, hro, h1⟩ := typed_low p.number p.main [] 0 (fun _ => .num) nofun ⟨rfl, nofun⟩
   have ht : By ro .no p.code := by
     rw [p.code_split]
     exact Typed.app (t := .atom .stop .done) ⟨.no, ⟨rfl, rfl⟩, rfl⟩ h1
-  have hf : Fine (Sound p.decls.memory) (fun _ => True) Regs.zero p.code :=
-    ⟨fun h => hp.spotEntry Regs.new_zero h, fun _ => trivial⟩
+  have hf : Fine (Sound none p.decls.memory) (fun _ => True) Regs.zero p.code :=
+    ⟨fun h => hp.spotSound h, fun _ => trivial⟩
   have hc : Closes p.code := by
     rw [p.code_split]
     exact closes_app (.atom .stop .done) (Or.inl rfl) p.lowBody.1
@@ -131,7 +133,7 @@ theorem prog_shadow (hp : p.Ok) {hw : S.SHw} (hh : M.hwOkS p.text hw) : ∃ ro h
     hl ?_ hreg ?_ id
     (fun h h1 => (h.look hp h1).1) (fun h h1 => h.first hp h1) fun h h1 => story_asks hp h h1⟩
   · have := hp.mapped
-    rw [p.limit_eq, hostWords] at this
+    rw [hp.limit_eq, hostWords] at this
     exact Nat.le_trans (Nat.le_add_right _ _) this
   · rw [hos.loads]
     exact loaded_low M ho hp

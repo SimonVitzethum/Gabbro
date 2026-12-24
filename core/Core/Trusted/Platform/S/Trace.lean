@@ -378,8 +378,9 @@ def STrace.ReadsMemory (tr : STrace) (j k a : Nat) : Prop :=
   ∃ t, tr.threadAt j k = some t ∧ ∀ p ∈ t.buf, ¬ (p.addr < a + 8 ∧ a < p.addr + p.bytes.length)
 
 /-- Synchronisation on S: a store before its arrival; an arrived atomic store before an atomic read of
-    its word from memory with no intervening write of the word; locked instructions on one word in order,
-    and a locked instruction before such a read; a spawn with empty buffer before the new thread; an exit
+    its word from memory with no intervening write of the word; an arrived store before each later arrival from the
+    same buffer and each later step of its thread that leaves the buffer empty; locked instructions on one word in
+    order, and a locked instruction before such a read; a spawn with empty buffer before the new thread; an exit
     leaving the thread's buffer empty, or a stop, before a join of its context; every step of a thread,
     every drain of its buffer and every give to its context with empty buffer before a stop of it;
     an unmap answered with zero before a later mapping over its range (the host hands out no range it still takes back);
@@ -393,6 +394,8 @@ def STrace.Sync (tr : STrace) (img : SImage) (i j : Nat) : Prop :=
     (∃ a b, tr.access img i = some a ∧ a.locked = true ∧ tr.access img j = some b ∧ b.atomic = true ∧
       b.addr = a.addr ∧ (b.locked = true ∨ (b.writes = false ∧ tr.ReadsMemory j b.thread b.addr ∧
         ∀ m o, i < m → m < j → o < 8 → ¬ tr.WritesMem img m (b.addr + o)))) ∨
+    (∃ s k p, tr[i]? = some (s, SEv.drain k p) ∧ ((∃ s' q, tr[j]? = some (s', SEv.drain k q)) ∨
+      ∃ t, tr.thread j = some k ∧ tr.threadAt (j + 1) k = some t ∧ t.buf = [])) ∨
     (∃ k t th, tr.thread i = some k ∧ tr.threadAt (i + 1) k = some th ∧ th.buf = [] ∧ tr.starts i t ∧
       tr.thread j = some t ∧ ¬ CrashBetween tr i j) ∨
     (∃ t th th' c, tr.ends i t ∧ tr.threadAt i t = some th ∧ tr.threadAt (i + 1) t = some th' ∧ th'.buf = [] ∧

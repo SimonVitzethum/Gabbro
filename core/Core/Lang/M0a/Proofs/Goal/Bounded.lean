@@ -172,7 +172,7 @@ theorem code_bounded {ρ : Nat → Reg} (hρ : ∀ r, ρ r < 2 ^ 64) {t : Nat} (
 
 theorem wordReg_le (text : String) (r : Nat) : wordReg text r ≤ (namedRegs text).length := List.findIdx_le_length
 
-theorem Prog.Ok.bounded {p : Prog} (hp : p.Ok) : (elaborateText p.text).Bounded := by
+theorem Prog.Accepted.bounded {p : Prog} (hp : p.Accepted) : (elaborateText p.text).Bounded := by
   have hh : p.headLines ≠ [] := headLines_ne
   intro pc i h
   have h1 := namedRegs_length hh p.whole

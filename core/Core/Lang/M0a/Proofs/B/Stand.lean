@@ -263,7 +263,6 @@ def Safely (M : Nat) (s : Atom) (N : Regs) : Prop :=
     | .allocS a _ w => N.arr a = none ∧ ∀ l : List Nat, l.Nodup →
         (l.map fun k => ((N.arr k).map List.length).getD 0).sum + N.num w ≤ M
     | .stop => ∀ a, N.arr a = none
-    | .more x h => absurd h x.off
     | _ => True
 
 /-- The words behind the handle registers, in whole pages, are those of the living arrays. -/
@@ -383,7 +382,7 @@ theorem Regs.Reset.pull (h : M.Reset) (ρ : Nat → Reg) (W : List Nat) :
 /-- Wherever the machine of an accepted text stands, after whatever start: at an instruction without exchange, or at
     one that breaks no guarantee, puts an array only into an empty register where it has room, and leaves none behind;
     and its exchanges with those before are the ones of a run of the source. -/
-theorem Prog.Ok.stand {p : Prog} (hp : p.Ok) {M0 : Regs} (h0 : M0.Reset)
+theorem Prog.Accepted.stand {p : Prog} (hp : p.Accepted) {M0 : Regs} (h0 : M0.Reset)
     (h : Path (elaborateText p.text) n (p.headLines.length, M0) tr z) : Quiet (elaborateText p.text) z ∨
       ∃ s : Atom, (elaborateText p.text).instr z.1 = some (s.instr id) ∧ Safely p.decls.memory s z.2 ∧
         ∀ ev N, s.Does z.2 ev N → ∃ o, p.Runs p.number (tr ++ ev) o := by
@@ -418,7 +417,6 @@ theorem Prog.Ok.stand {p : Prog} (hp : p.Ok) {M0 : Regs} (h0 : M0.Reset)
         exact Nat.le_trans (Nat.add_le_add (hsum h7 l hl) (le_wholePages _)) h8
       | free a => exact ⟨fun hb => h4 ((h3.arr a (hs a (.head _))).symm.trans hb), trivial⟩
       | send q v c => exact ⟨fun hb => h4 fun he => hb ((h3.num q (hs q (.head _))).trans he), trivial⟩
-      | more x on => exact (x.off on).elim
       | assert r => exact ⟨fun hb => h4 ((h3.num r (hs r (.head _))).symm.trans hb), trivial⟩
       | stop =>
         refine ⟨fun hb => hb, fun a => ?_⟩
@@ -427,6 +425,7 @@ theorem Prog.Ok.stand {p : Prog} (hp : p.Ok) {M0 : Regs} (h0 : M0.Reset)
         | some ws =>
           obtain ⟨b, hb, rfl⟩ := h3.only a (by rw [ha]; exact nofun)
           exact absurd (ha.symm.trans ((h3.arr b hb).trans (h5 b))) nofun
+      | more x on => exact ⟨fun hb => h4 (Extra.breaks_ren hb), trivial⟩
       | _ => exact ⟨fun hb => hb, trivial⟩
     · obtain ⟨T, h4, _⟩ := h3.does Prog.Ok.names hs hd
       exact hp.traceNew hR (h2.cut h4)

@@ -18,7 +18,8 @@ open Gabbro.Core.Ref Gabbro.Core.Axiomatic Gabbro.Core.Goal
 variable {x : Execution} {hw : Hw} {p : Prog} {t0 : Ctx → TCtl}
 
 /-- From a control on a path of the machine of registers the context can do its next event. -/
-theorem Joined.goes (hp : p.Ok) (S : Solo x hw) (hh : x.handoff = canonicalHandoff x.event) {t : TCtl} {z len : Nat}
+theorem Joined.goes (hp : p.Accepted) (S : Solo x hw) (hh : x.handoff = canonicalHandoff x.event) {t : TCtl}
+    {z len : Nat}
     {M0 M : Regs} {tr : List Exchange} (J : Joined p x x.size t z len M0 M tr) :
     ∃ e, x.Adds (elaborateText p.text) hw t e := by
   cases h0 : t.owed with
@@ -82,7 +83,7 @@ theorem Joined.goes (hp : p.Ok) (S : Solo x hw) (hh : x.handoff = canonicalHando
       · exact rfl
       · exact none_ nofun
       · exact nofun
-    | more x on => exact (x.off on).elim
+    | more x on => rcases Extra.on_cases on with ⟨_, _, _, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> exact (hp.instrForm h1).elim
     | assert r =>
       refine ⟨_, S.does hh h0 h1 ?_ ?_ ?_ (.assert r)⟩
       · exact rfl
@@ -96,7 +97,7 @@ theorem Joined.goes (hp : p.Ok) (S : Solo x hw) (hh : x.handoff = canonicalHando
     | stop => exact S.halts hh h0 h1
 
 /-- An execution of the text in which the program context has not ended goes on by one event of the context. -/
-theorem Ran.next (hp : p.Ok) (hs : Selected p.text hw) {t1 : Ctx → TCtl} {img ua0 : Nat → Nat} (R : Ran p hw t0 x)
+theorem Ran.next (hp : p.Accepted) (hs : Selected p.text hw) {t1 : Ctx → TCtl} {img ua0 : Nat → Nat} (R : Ran p hw t0 x)
     (X : ExecutionOfFrom (elaborateText p.text) hw (Decl.ofText p.text).outside (Decl.ofText p.text).device
       (Decl.ofText p.text).clearance (domainsOfText p.text) t1 img ua0 x) (h1 : t1 0 = t0 0) (hn : x.NotEnded 0) :
     ∃ e : Ev, e.Adds ∧ ExecutionOfFrom (elaborateText p.text) hw (Decl.ofText p.text).outside

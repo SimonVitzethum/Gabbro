@@ -35,7 +35,7 @@ theorem Alive.call_does (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive 
       ∃ u' d' t', Alive I T u' d' t' (S.callState os hw s 0 t r []) ∧
         Does I os o d₀ s t (.call 0 (t.reg .rax) t.args r []) (S.callState os hw s 0 t r []) t' u d u' d' :=
     fun hc h3 h8 hm hl ho hcs => ⟨_, _, _, h.called H h3 h8 hm hl ho,
-      .call rfl hd rfl hc hr hq hcs (call_pt H h3 h8 h.small)⟩
+      .call rfl hd rfl hc hr hq hcs (call_pt H.toHosted h3 h8 h.small)⟩
   cases ht with
   | go hc hs => rw [hcode hc] at hs; cases hs
   | held hc | drop hc | given hc | enter hc | leave hc => exact (move hc).elim
@@ -174,7 +174,7 @@ theorem Alive.call_does (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive 
       (by rw [hx]; exact nofun) (t.view s.mem) s.mapped
     refine go hc (by rw [hx]; exact nofun) (by rw [hx]; exact nofun) ?_ (fun he => ?_)
       (fun _ => ⟨hov, fun b n he => by rw [he] at hdue; exact hdue.elim nofun fun h => nomatch h.1⟩)
-      (.exit hx hdue hrooms hs)
+      (.exit hx (H.alone.marked ▸ hdue) hrooms hs)
     · rw [hmp]
       exact hk.same hs.rooms_eq
     · rw [(H.exits _).mpr hx] at he

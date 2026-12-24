@@ -96,6 +96,13 @@ theorem quest_inside (h : vs.Below n) (x : Name) : vs.quest x < max 1 n := by
     exact cell_inside h hr (b := false) (by exact List.mem_cons_self)
   · exact Nat.lt_of_lt_of_le Nat.one_pos (Nat.le_max_left _ _)
 
+theorem context_inside (h : vs.Below n) (x : Name) : vs.context x < max 1 n := by
+  rw [Homes.context]
+  split
+  · rename_i hr
+    exact cell_inside h hr (b := false) (by exact List.mem_cons_self)
+  · exact Nat.lt_of_lt_of_le Nat.one_pos (Nat.le_max_left _ _)
+
 theorem num_inside (h : vs.Below n) : ∀ e : Num, ∀ r ∈ (e.low vs).regs, r < max 1 n
   | .lit _, _, hr => absurd hr List.not_mem_nil
   | .var x, r, hr => List.mem_singleton.mp hr ▸ word_within h x

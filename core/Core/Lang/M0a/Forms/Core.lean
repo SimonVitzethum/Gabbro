@@ -116,7 +116,15 @@ def Extra.sole : Extra → Bool
 /-- The stage has the instruction line. -/
 def Extra.on (x : Extra) : Bool := x.thin.on && x.sole
 
-theorem Extra.off (x : Extra) : ¬ x.on = true := fun h => x.thin.off (Bool.and_eq_true_iff.mp h).1
+/-- The lines that are on are those of the contexts. -/
+theorem Extra.on_cases {x : Extra} (h : x.on = true) :
+    (∃ s c d, x = .spawn s c d) ∨ (∃ c, x = .join c) ∨ ∃ c, x = .preempt c := by
+  have h := Thin.on_contexts (Bool.and_eq_true_iff.mp h).1
+  cases x with
+  | spawn s c d => exact .inl ⟨s, c, d, rfl⟩
+  | join c => exact .inr (.inl ⟨c, rfl⟩)
+  | preempt c => exact .inr (.inr ⟨c, rfl⟩)
+  | _ => cases h
 
 /-- A register as an operand. -/
 def opReg (r : Nat) : Operand := .name (regName r)

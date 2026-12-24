@@ -40,20 +40,26 @@ theorem prog_awake (p : Prog) : ¬ (treeImg p.code).waits := fun ⟨m, hm⟩ => 
     exact Typed.app (t := .atom .stop .done) ⟨.no, ⟨rfl, rfl⟩, rfl⟩ h1
   exact ht.awake (fun r h => absurd h (hro.2 (fun _ => nofun) r)) (fun r h1 h2 => by cases h1.symm.trans h2) m hm
 
+/-- What holds at every line of an accepted program: it has one context. -/
+theorem _root_.Gabbro.Core.Lang.M0a.Prog.Accepted.spotSound (hp : p.Accepted) {tr : List Exchange} {a : Atom} {S : Regs}
+    (h : Spot Regs.zero p.code tr a S) : Sound none p.decls.memory a S :=
+  let ⟨h1, h2⟩ := hp.spotEntry Regs.new_zero h
+  ⟨h1, h2, fun _ => h.all hp.code_plain⟩
+
 /-- The lines of a program, and that a thread that begins them goes on along them. -/
-theorem prog_runs (hp : p.Ok) : ∃ T, Runs (treeImg p.code) T (Mid.first p.code) (.first p.code.slots) := by
+theorem prog_runs (hp : p.Accepted) : ∃ T, Runs (treeImg p.code) T (Mid.first p.code) (.first p.code.slots) := by
   obtain ⟨ro, hro, h1⟩ := typed_low p.number p.main [] 0 (fun _ => .num) nofun ⟨rfl, nofun⟩
   have ht : By ro .no p.code := by
     rw [p.code_split]
     exact Typed.app (t := .atom .stop .done) ⟨.no, ⟨rfl, rfl⟩, rfl⟩ h1
-  have hf : Fine (Sound p.decls.memory) (fun _ => True) Regs.zero p.code :=
-    ⟨fun h => hp.spotEntry Regs.new_zero h, fun _ => trivial⟩
+  have hf : Fine (Sound none p.decls.memory) (fun _ => True) Regs.zero p.code :=
+    ⟨fun h => hp.spotSound h, fun _ => trivial⟩
   have hc : Closes p.code := by
     rw [p.code_split]
     exact closes_app (.atom .stop .done) (Or.inl rfl) p.lowBody.1
   have hl : Slack p.code ro := fun r h => absurd h (hro.2 (fun _ => nofun) r)
   refine ⟨Rel (treePlan p.code ro hl) p.decls.memory, fun q hq => start_leads hp.small.2.1 ht hf hc hl hq,
-    fun _ _ _ => goes_on, fun _ _ _ h => h.over, rfl, fun b n => ?_⟩
+    fun _ _ _ => goes_on rfl, fun _ _ _ h => h.over, rfl, fun b n => ?_⟩
   rw [Due.first]
   split <;> exact ⟨nofun, nofun⟩
 
@@ -106,11 +112,11 @@ variable (M : CodeModel) (hr : M.srules = srules) (ho : M.ownMemory = ownMemory)
 
 include ho in
 /-- What the loader maps for a program. -/
-theorem loaded_text (hp : p.Ok) : M.loaded p.text =
+theorem loaded_text (hp : p.Accepted) : M.loaded p.text =
     if p.code.slots = 0 then [] else [(ownBase, (8 * p.code.slots + 4095) / 4096 * 4096)] := by
   have h3 : (8 * p.code.slots + 4095) / 4096 * 4096 ≤ 8 * 2 ^ 28 + 4095 :=
     Nat.le_trans (Nat.div_mul_le_self _ _) (Nat.add_le_add_right (Nat.mul_le_mul_left 8 hp.small.2.1) _)
-  rw [CodeModel.loaded_page, ho, ownMemory_text]
+  rw [CodeModel.loaded_page, ho, ownMemory_text hp]
   split
   · rfl
   · exact in_range (ownBase, (8 * p.code.slots + 4095) / 4096 * 4096) (Nat.le_refl _) own_page (Nat.mul_mod_left _ _)
@@ -118,7 +124,7 @@ theorem loaded_text (hp : p.Ok) : M.loaded p.text =
 
 include ho in
 /-- The private memory lies in what the loader maps. -/
-theorem loaded_own (hp : p.Ok) (h0 : p.code.slots ≠ 0) :
+theorem loaded_own (hp : p.Accepted) (h0 : p.code.slots ≠ 0) :
     ∃ n, 8 * p.code.slots ≤ n ∧ (8 * ownWord, n) ∈ M.loaded p.text := by
   refine ⟨_, round_up (8 * p.code.slots), ?_⟩
   rw [loaded_text M ho hp, if_neg h0]
@@ -143,26 +149,39 @@ theorem prog_hw (hp : p.Ok) {hw : S.SHw} (hh : M.hwOkS p.text hw) : (hw.freeTold
     cases h1
   all_goals simp only [true_or, or_true]
 
-include ho in
-theorem prog_os (hp : p.Ok) {os : S.Os} (hos : S.OsOk (M.scontract p.text) os) :
-    (M.scontract p.text).io = S.genericContract.io ∧ (M.scontract p.text).spawnCall = 3 ∧
-      (M.scontract p.text).exitCall = 4 ∧ (∀ x, os.persistent x = false) ∧ os.zeroesMaps = true ∧
-      (p.code.slots ≠ 0 → ∃ n, 8 * p.code.slots ≤ n ∧ (8 * ownWord, n) ∈ os.loaded) := by
+/-- The calls of the host contract of a program are those of the generic one. -/
+theorem contract_calls (hp : p.Ok) : (M.scontract p.text).io = S.genericContract.io ∧
+    (M.scontract p.text).spawnCall = 3 ∧ (M.scontract p.text).exitCall = 4 := by
   have hz : osOfText p.text = 0 := by
     have hd := hp.headed
     exact foldl_keep fun d h => by have := hd d h; cases d <;> first | exact this.elim | rfl
-  refine ⟨by rw [CodeModel.scontract, contractOf, hz]; rfl, by rw [CodeModel.scontract, contractOf, hz]; rfl,
-    by rw [CodeModel.scontract, contractOf, hz]; rfl, fun x => ?_, hos.zeroesMaps ?_, fun h0 => ?_⟩
+  exact ⟨by rw [CodeModel.scontract, contractOf, hz]; rfl, by rw [CodeModel.scontract, contractOf, hz]; rfl,
+    by rw [CodeModel.scontract, contractOf, hz]; rfl⟩
+
+/-- The host a text admits, whatever private memory its contexts have. -/
+theorem prog_service (hp : p.Ok) {os : S.Os} (hos : S.OsOk (M.scontract p.text) os) :
+    (M.scontract p.text).io = S.genericContract.io ∧ (M.scontract p.text).spawnCall = 3 ∧
+      (M.scontract p.text).exitCall = 4 ∧ (∀ x, os.persistent x = false) ∧ os.zeroesMaps = true := by
+  obtain ⟨h1, h2, h3⟩ := contract_calls M hp
+  refine ⟨h1, h2, h3, fun x => ?_, hos.zeroesMaps ?_⟩
   · rw [hos.persists]
     simp only [CodeModel.scontract, hp.headed.durable]
   · rw [contract_zeroes]
     refine List.contains_iff_mem.mpr (hp.rows (.inl (row_named ?_)))
     simp only [or_true, true_or]
-  · rw [hos.loads]
-    exact loaded_own M ho hp h0
+
+include ho in
+theorem prog_os (hp : p.Accepted) {os : S.Os} (hos : S.OsOk (M.scontract p.text) os) :
+    (M.scontract p.text).io = S.genericContract.io ∧ (M.scontract p.text).spawnCall = 3 ∧
+      (M.scontract p.text).exitCall = 4 ∧ (∀ x, os.persistent x = false) ∧ os.zeroesMaps = true ∧
+      (p.code.slots ≠ 0 → ∃ n, 8 * p.code.slots ≤ n ∧ (8 * ownWord, n) ∈ os.loaded) := by
+  obtain ⟨h1, h2, h3, h4, h5⟩ := prog_service M hp hos
+  refine ⟨h1, h2, h3, h4, h5, fun h0 => ?_⟩
+  rw [hos.loads]
+  exact loaded_own M ho hp h0
 
 include hr ho in
-theorem prog_host (hp : p.Ok) {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M.scontract p.text) os)
+theorem prog_host (hp : p.Accepted) {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M.scontract p.text) os)
     (hh : M.hwOkS p.text hw) : Host (treeImg p.code) (M.simage p.text) os hw := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩ := prog_hw M hp hh
   obtain ⟨g1, g2, g3, g4, g5, g6⟩ := prog_os M ho hp hos
@@ -171,8 +190,9 @@ theorem prog_host (hp : p.Ok) {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M.scontrac
   have hio : (M.simage p.text).io = S.genericContract.io := by
     rw [hi, image_io, g1]
   have hf : p.code.slots ≤ 2 ^ 28 := hp.small.2.1
-  refine ⟨fun l => ?_, fun l => ?_, fun l i h => ?_, ?_, hio, ⟨M.scontract p.text, hos, g1, g2, g3⟩, g4, g5, hf, g6,
-    fun c hc => ?_, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩
+  refine ⟨⟨hio, ⟨M.scontract p.text, hos, g1, g2, g3⟩, g4, g5, h1⟩, fun l => ?_, fun l => ?_, fun l i h => ?_, ?_, hf,
+      g6,
+    fun c hc => ?_, h2, h3, h4, h5, h6, h7, h8, h9, h10, treeImg_alone _⟩
   · rw [hi, image_code, hp.code_text]
     rfl
   · rw [hi, image_ann, hp.code_text]
@@ -190,7 +210,7 @@ include hr ho in
 /-- **The runs of the image of a program tell the story of its lines**: whatever the host answers, wherever it maps,
     however often the machine crashes, no step traps, no party reaches the memory, and the exchanges and marks of the
     trace, at its end and before every step, are those of the lines. -/
-theorem prog_tells (hp : p.Ok) : ∃ T, Runs (treeImg p.code) T (Mid.first p.code) (.first p.code.slots) ∧
+theorem prog_tells (hp : p.Accepted) : ∃ T, Runs (treeImg p.code) T (Mid.first p.code) (.first p.code.slots) ∧
     ∀ {os : S.Os} {hw : S.SHw} {tr : S.STrace} {s : S.SState}, S.OsOk (M.scontract p.text) os → M.hwOkS p.text hw →
       S.SRun (M.simage p.text) os hw (S.SState.start os) tr s →
       S.OutsideKeeps tr (M.simage p.text) hw hw.confined →

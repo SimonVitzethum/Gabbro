@@ -132,7 +132,7 @@ def Dim (code : Code) (sh : Shadow Ans) (pc : Nat) : Prop := ∃ D K, code.Unwri
 
 section follow
 
-variable (hp : p.Ok) (hw' : Selected p.text hw)
+variable (hp : p.Accepted) (hw' : Selected p.text hw)
 
 include hp hw'
 

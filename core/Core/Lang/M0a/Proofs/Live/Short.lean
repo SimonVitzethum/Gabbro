@@ -5,7 +5,7 @@ public import Core.Lang.M0a.Proofs.B.Stand
 
 /-
   How far the machine of an accepted text can go from one start: a number of steps that depends on the text alone
-  (`Prog.Ok.pathBound`), because every loop has a bounded number of passes.
+  (`Prog.Accepted.pathBound`), because every loop has a bounded number of passes.
 -/
 
 @[expose] public section
@@ -214,7 +214,8 @@ theorem brief_all (hn : Names ρ t W) (k : KCode) : k.Stops → ∃ K, Brief cod
     exact ⟨K, fun hl hr hc hp => h (Nat.lt_succ_of_le (hB _ hc.word)) hl hr hc hp⟩
 
 /-- From any start the machine of an accepted text makes at most so many steps. -/
-theorem Prog.Ok.pathBound {p : Prog} (hp : p.Ok) : ∃ K, ∀ {M0 : Regs} {n : Nat} {tr : List Exchange} {z : Nat × Regs},
+theorem Prog.Accepted.pathBound {p : Prog} (hp : p.Accepted) : ∃ K, ∀ {M0 : Regs} {n : Nat} {tr : List Exchange}
+    {z : Nat × Regs},
     M0.Reset → Path (elaborateText p.text) n (p.headLines.length, M0) tr z → n ≤ K := by
   obtain ⟨K, h⟩ := brief_all (code := elaborateText p.text) (ρ := wordReg p.text) (t := _) (W := p.code.regs)
     Prog.Ok.names p.code hp.stopsEntry

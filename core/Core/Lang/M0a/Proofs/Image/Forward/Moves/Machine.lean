@@ -226,8 +226,8 @@ theorem At.answered (H : Host I img os hw) (A : At os u d t s) {r : Nat}
         { (ptOf t s).answer r c e with
           view := viewAfter os t r (t.view s.mem), mapped := mappedAfter os t r s.mapped } := by
   obtain ⟨h3, h8, h4⟩ := hn
-  obtain ⟨e1, e2, e3, _⟩ := call_state H (s := s) (k := 0) (r := r) h3 h8
-  obtain ⟨c, e, e5⟩ := call_pt H (s := s) (k := 0) (r := r) h3 h8 A.small
+  obtain ⟨e1, e2, e3, _⟩ := call_state H.toHosted (s := s) (k := 0) (r := r) h3 h8
+  obtain ⟨c, e, e5⟩ := call_pt H.toHosted (s := s) (k := 0) (r := r) h3 h8 A.small
   refine ⟨⟨e1.trans (funext fun j => ?_), A.entry, rfl, e2.trans A.still, ?_, H.not_exits h4, ?_, by rw [e3]; exact hr⟩,
     c, e, e5⟩
   · rw [A.only]

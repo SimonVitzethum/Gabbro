@@ -12,7 +12,17 @@ namespace Gabbro.Core.Lang.M0a
 
 open Gabbro.Core
 
-variable {size : Nat → Nat} {m : Option S.SOp} {tmp : Nat}
+variable {size : Nat → Nat} {m : Around} {tmp : Nat}
+
+/-- In a program of one context the lines of the thin forms have no instruction. -/
+theorem more_alone (h : m.yard = none) (x : Extra) (l : Nat) : m.more x l = [] := by
+  unfold Around.more
+  rw [h]
+
+/-- In a program of one context no fence stands before its end. -/
+theorem stop_alone (h : m.yard = none) (l : Nat) : m.stop l = stopI m.mark l := by
+  unfold Around.stop
+  rw [h]
 
 theorem length_alt (r : Nat) (t e k : KCode) (l : Nat) :
     let c := t.image size m tmp (l + 3)

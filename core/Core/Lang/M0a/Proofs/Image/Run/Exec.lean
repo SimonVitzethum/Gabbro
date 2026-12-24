@@ -160,7 +160,7 @@ theorem Alive.safe (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive I T u
     refine ⟨_, hcode hc, H.encodes _ _ (hcode hc), ?_, ?_, .inr (.inl hs)⟩
     · rintro g rfl
       exact ha
-    · rintro m g (rfl | rfl) <;> exact hk.reaches H.few ha
+    · rintro m g (rfl | rfl) <;> exact hk.reaches H.alone H.few ha
   | held hc | drop hc | given hc | enter hc | leave hc => exact move hc
   | map hc | unmap hc | send hc | look hc | wait hc | exit hc => exact call hc
 

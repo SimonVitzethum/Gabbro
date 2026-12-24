@@ -14,7 +14,7 @@ namespace Gabbro.Core.Lang.M0a.OnS
 
 open Gabbro.Core.Ref
 
-variable {ro : Nat → Role} {q q' v n M : Nat} {k : KCode} {R S : Regs} {E : Regs → Prop}
+variable {y : Option Yard} {ro : Nat → Role} {q q' v n M : Nat} {k : KCode} {R S : Regs} {E : Regs → Prop}
 
 /-- The registers of the wait for the first answer. -/
 theorem waitOnce_by (h0 : ro n = .loose) (h1 : ro (n + 1) = .loose) (h2 : ro (n + 2) = .loose)
@@ -60,34 +60,34 @@ theorem Keeps.set (h : Keeps n R S) {r w : Nat} (hr : n ≤ r) : Keeps n R (S.se
   ⟨h.1, fun x hx => (if_neg (Nat.ne_of_lt (Nat.lt_of_lt_of_le hx hr))).trans (h.2 x hx)⟩
 
 /-- A line that touches no array and breaks nothing. -/
-theorem fine_take {m p : Nat} (hS : Keeps n R S) (hk : ∀ T, Keeps n R T → Fine (Sound M) E T k) :
-    Fine (Sound M) E S (.atom (.take m p) k) :=
-  fine_atom ⟨id, trivial⟩ fun ev T hd => by cases hd; exact hk _ hS
+theorem fine_take {m p : Nat} (hS : Keeps n R S) (hk : ∀ T, Keeps n R T → Fine (Sound y M) E T k) :
+    Fine (Sound y M) E S (.atom (.take m p) k) :=
+  fine_atom ⟨id, trivial, fun _ => trivial⟩ fun ev T hd => by cases hd; exact hk _ hS
 
-theorem fine_present {h m : Nat} (hS : Keeps n R S) (hr : n ≤ h) (hk : ∀ T, Keeps n R T → Fine (Sound M) E T k) :
-    Fine (Sound M) E S (.atom (.present h m) k) :=
-  fine_atom ⟨id, trivial⟩ fun ev T hd => by cases hd; exact hk _ (hS.set hr)
+theorem fine_present {h m : Nat} (hS : Keeps n R S) (hr : n ≤ h) (hk : ∀ T, Keeps n R T → Fine (Sound y M) E T k) :
+    Fine (Sound y M) E S (.atom (.present h m) k) :=
+  fine_atom ⟨id, trivial, fun _ => trivial⟩ fun ev T hd => by cases hd; exact hk _ (hS.set hr)
 
-theorem fine_payload {x m : Nat} (hS : Keeps n R S) (hr : n ≤ x) (hk : ∀ T, Keeps n R T → Fine (Sound M) E T k) :
-    Fine (Sound M) E S (.atom (.payload x m) k) :=
-  fine_atom ⟨id, trivial⟩ fun ev T hd => by cases hd; exact hk _ (hS.set hr)
+theorem fine_payload {x m : Nat} (hS : Keeps n R S) (hr : n ≤ x) (hk : ∀ T, Keeps n R T → Fine (Sound y M) E T k) :
+    Fine (Sound y M) E S (.atom (.payload x m) k) :=
+  fine_atom ⟨id, trivial, fun _ => trivial⟩ fun ev T hd => by cases hd; exact hk _ (hS.set hr)
 
 /-- A question: its number goes to a register, it is sent and asked. -/
 theorem fine_quest {r : Nat} (hq : q < wordBound) (hS : Keeps n R S) (hr : n ≤ r)
-    (hk : ∀ T, Keeps n R T → Fine (Sound M) E T k) :
-    Fine (Sound M) E S (.set r (.lit q) (.atom (.send r v q) (.atom (.ask r) k))) := by
+    (hk : ∀ T, Keeps n R T → Fine (Sound y M) E T k) :
+    Fine (Sound y M) E S (.set r (.lit q) (.atom (.send r v q) (.atom (.ask r) k))) := by
   have h1 : (S.set r (KExpr.val S (.lit q))).num r = q := by
     show (if r = r then q % wordBound % wordBound else _) = q
     rw [if_pos rfl, Nat.mod_eq_of_lt hq, Nat.mod_eq_of_lt hq]
-  refine fine_set (fine_atom ⟨fun h => h h1, trivial⟩ fun ev T hd => ?_)
+  refine fine_set (fine_atom ⟨fun h => h h1, trivial, fun _ => trivial⟩ fun ev T hd => ?_)
   cases hd
-  refine fine_atom ⟨id, trivial⟩ fun ev T hd => ?_
+  refine fine_atom ⟨id, trivial, fun _ => trivial⟩ fun ev T hd => ?_
   cases hd
   exact hk _ (hS.set hr)
 
 /-- The whole wait breaks no guarantee, and leaves the arrays and the registers before its own as they are. -/
 theorem awaits_fine (hq : q < wordBound) (hq' : q' < wordBound)
-    (hk : ∀ S, Keeps n R S → Fine (Sound M) E S k) : Fine (Sound M) E R (awaits q q' v n k) := by
+    (hk : ∀ S, Keeps n R S → Fine (Sound y M) E S k) : Fine (Sound y M) E R (awaits q q' v n k) := by
   have ge : ∀ i, n ≤ n + i := Nat.le_add_right n
   refine fine_quest hq ⟨rfl, fun _ _ => rfl⟩ (ge 4) fun S hS => ?_
   refine fine_set (fine_take (hS.set (Nat.le_refl n)) fun S hS => fine_payload hS (ge 1) fun S hS =>

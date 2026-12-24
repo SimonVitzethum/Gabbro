@@ -53,7 +53,7 @@ theorem Heard.msgs (H : Heard p x n t tk sh) : ∀ m, ∀ a ∈ ((t.msg m).map P
   | none => rw [hm] at ha; cases ha
   | some b => rw [hm] at ha; cases List.mem_singleton.mp ha; exact H.msg m b hm
 
-theorem Heard.new (hp : p.Ok) (h : RestartTCtlOk (elaborateText p.text) 0 t) (hz : n = 0 ∨ x.Down (n - 1))
+theorem Heard.new (hp : p.Accepted) (h : RestartTCtlOk (elaborateText p.text) 0 t) (hz : n = 0 ∨ x.Down (n - 1))
     (ht : x.Tidy n) (hs : Mentions (Newly x fun _ => none) sh) : Heard p x n t (fun _ => none) sh := by
   obtain ⟨z, len, M0, M, tr, J⟩ := Joined.new hp h hz ht
   refine ⟨⟨z, len, M0, M, tr, J, fun _ h => absurd rfl h⟩, hs, fun m a h' => ?_, fun _ _ h => by cases h⟩
@@ -120,7 +120,7 @@ theorem mentions_crash (S : Solo x hw) {P : Nat → Prop} {lab capLab : Reg → 
 
 /-- An instruction without an event names no answer but those before it, or takes the one of a question the program has
     not found yet. -/
-theorem Heard.silent (hp : p.Ok) (R : Ran p hw t0 x) (S : Solo x hw) {out : Ctx → Bool}
+theorem Heard.silent (hp : p.Accepted) (R : Ran p hw t0 x) (S : Solo x hw) {out : Ctx → Bool}
     (Q : OnlyMain x out) (H : Heard p x n t tk sh) {ins : Instr} {dm : Nat} {o : Pending}
     {words : List Nat} {join : Option Nat} {post postCap : Reg → Nat} {freeLab ph phQ : Nat}
     (ho : t.owed = none) (h1 : (elaborateText p.text).instr t.pc = some ins)
@@ -190,7 +190,7 @@ theorem Heard.silent (hp : p.Ok) (R : Ran p hw t0 x) (S : Solo x hw) {out : Ctx 
   | _ => exact rest rfl rfl
 
 /-- An instruction with an event takes no answer. -/
-theorem Heard.emit (hp : p.Ok) (S : Solo x hw) {out : Ctx → Bool}
+theorem Heard.emit (hp : p.Accepted) (S : Solo x hw) {out : Ctx → Bool}
     (Q : OnlyMain x out) (H : Heard p x n t tk sh) {ins : Instr} {dm : Nat}
     {dur : Instr → Nat} {o : Option Pending} {e : Ev} {words : List Nat} {join : Option Nat} {post postCap : Reg → Nat}
     {freeLab ph phQ : Nat} (he : x.event n = some e) (h1 : (elaborateText p.text).instr t.pc = some ins)
@@ -214,7 +214,7 @@ theorem Heard.emit (hp : p.Ok) (S : Solo x hw) {out : Ctx → Bool}
 
 section Walk
 
-variable (hp : p.Ok) (hs : Selected p.text hw)
+variable (hp : p.Accepted) (hs : Selected p.text hw)
 include hp hs
 
 /-- Along every walk of its code the program names only answers it took last for their question. -/

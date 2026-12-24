@@ -157,7 +157,7 @@ theorem reaches_last {Sys Ev : Type} {step : Sys → Option Ev → Sys → Prop}
 
 /-- Preservation with crashes: from the start or from the last crash on, a run is a run of the source from its
     beginning. -/
-theorem Starts.between (hp : p.Ok) (hw' : Selected p.text hw) (h : Starts p hw u) {es es' : List (Option CEv)}
+theorem Starts.between (hp : p.Accepted) (hw' : Selected p.text hw) (h : Starts p hw u) {es es' : List (Option CEv)}
     (h1 : ReachesBy (CStep (elaborateText p.text) (Decl.ofText p.text) hw) u es v) (h2 : ∀ e, es.getLast? = some e →
       Crash e)
     (h3 : ReachesBy (CStep (elaborateText p.text) (Decl.ofText p.text) hw) v es' w) (h4 : ∀ e ∈ es', ¬ Crash e) :

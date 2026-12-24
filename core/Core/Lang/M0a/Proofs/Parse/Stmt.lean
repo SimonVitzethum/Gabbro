@@ -98,7 +98,6 @@ theorem no_else (b : Body) (rest ts : List Tok) : b.toks ++ rest = .key "else" :
   have hm : ∀ {m : String} {r : List Tok}, (.mark m :: r : List Tok) = .key "else" :: ts → False := nofun
   have hi : ∀ {x : Name} {r : List Tok}, (.ident x :: r : List Tok) = .key "else" :: ts → False := nofun
   cases b <;> intro h <;> first
-    | (exact (Form.off _ (by assumption)).elim)
     | exact hm h
     | exact hi h
     | exact hl _ _ _ _ (by rw [Body.toks, List.append_assoc] at h; exact h)

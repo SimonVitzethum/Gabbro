@@ -172,6 +172,15 @@ def Body.starts : Body → Bool
   | .alt _ t e k => t.starts || e.starts || k.starts
   | .more f _ _ _ b e k => f == .start || b.starts || e.starts || k.starts
 
+/-- The block has no statement of a thin form. -/
+def Body.plain : Body → Bool
+  | .done | .ret => true
+  | .letNum _ _ _ _ k | .letLoad _ _ _ _ k | .store _ _ _ k | .free _ k | .setNum _ _ k | .setLoad _ _ _ k
+  | .assert _ k | .send _ _ k | .ask _ _ _ k => k.plain
+  | .alloc _ _ _ h k | .poll _ _ _ _ h k | .ite _ h k | .loop _ _ _ h k => h.plain && k.plain
+  | .alt _ t e k => t.plain && e.plain && k.plain
+  | .more .. => false
+
 /-- A declaration of a thin form with its names and numbers, and the body of its function. -/
 structure Item where
   kind : ItemKind
@@ -208,11 +217,6 @@ def Item.worker? (i : Item) : Option Worker :=
   match i.kind, i.names, i.nums with
   | .worker, [f, d], [n] => some ⟨f, d, n, i.body⟩
   | _, _, _ => none
-
-theorem noItems (l : List Item) : l = [] := by
-  cases l with
-  | nil => rfl
-  | cons i l => exact absurd i.on i.kind.off
 
 /-- A channel or a question that goes to a party. -/
 structure Link where

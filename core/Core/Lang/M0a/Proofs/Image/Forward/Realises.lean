@@ -70,7 +70,8 @@ variable (M : CodeModel) (hr : M.srules = srules) (ho : M.ownMemory = ownMemory)
 include hr ho
 
 /-- **Every run of A of a program, its questions answered as they are asked, is one of its image on S.** -/
-theorem prog_forth (hp : p.Ok) {h : Hw} {w : Loc → Nat} {es : List (Option CEv)} {u : CSys} (hsel : Selected p.text h)
+theorem prog_forth (hp : p.Accepted) {h : Hw} {w : Loc → Nat} {es : List (Option CEv)} {u : CSys}
+    (hsel : Selected p.text h)
     (hrun : ReachesBy (CStep (elaborateText p.text) (Decl.ofText p.text) h)
       (startA (elaborateText p.text) (domainsOfText p.text) w) es u)
     (hask : Forward.Asked (elaborateText p.text) (Decl.ofText p.text) h
@@ -103,7 +104,7 @@ theorem prog_forth (hp : p.Ok) {h : Hw} {w : Loc → Nat} {es : List (Option CEv
   have hos := hostOf_ok M hp
   have hseen := prog_seen M hr ho hp hos hh h5.run hout
   have hctx := (prog_host M hr ho hp hos hh).ctx
-  have hdev := no_device M hp
+  have hdev := no_device M hp.toOk
   refine ⟨tr, s, h5.run, hout, ?_, fun c hc => ?_, fun c hc _ => ?_, fun c hc _ =>
     ⟨fun k t' ht hk => ?_, fun h0 hst => ?_⟩⟩
   · rw [exchangesAll_eq, h5.shown, h1.ex]

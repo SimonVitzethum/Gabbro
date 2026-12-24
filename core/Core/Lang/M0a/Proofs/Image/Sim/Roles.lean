@@ -42,7 +42,11 @@ def Fit1 (Q : Nat → Role → Prop) (o : Owed) : Atom → Owed → Prop
   | .ask z, o' | .assert z, o' => o = .no ∧ o' = .no ∧ Q z .num
   | .take m p, o' => o = .no ∧ o' = .took m ∧ Q m .msg ∧ Q p .num ∨ o = .asks m ∧ o' = .waits m ∧ m = p ∧ Q m .loose
   | .present h m, o' => o = .took m ∧ o' = .no ∧ Q h .num ∨ ∃ y, o = .reads m y ∧ o' = .got h y ∧ h ≠ y ∧ Q h .loose
-  | .more x h, _ => absurd h x.off
+  | .more x _, o' => o = .no ∧ o' = .no ∧ match x with
+    | .spawn s c _ => Q s .num ∧ Q c .num
+    | .join c => Q c .num
+    | .mark _ | .require _ => True
+    | _ => False
   | .payload x m, o' => o = .no ∧ o' = .no ∧ Q x .num ∧ Q m .msg ∨
     o = .waits m ∧ o' = .reads m x ∧ x ≠ m ∧ Q x .loose ∧ Q m .loose
 
@@ -65,7 +69,15 @@ theorem Fit1.mono {N : Nat} {o o' : Owed} {a : Atom} (hq : ∀ r, r < N → ∀ 
   have hw : ∀ r ∈ a.writes, ∀ ρ, ρ ≠ .hand → Q r ρ → Q' r ρ := fun r hr => hq r (hi r (List.mem_append_left _ hr))
   have hr : ∀ r ∈ a.reads, ∀ ρ, ρ ≠ .hand → Q r ρ → Q' r ρ := fun r hr => hq r (hi r (List.mem_append_right _ hr))
   cases a with
-  | more x on => exact (x.off on).elim
+  | more x on =>
+    refine ⟨h.1, h.2.1, ?_⟩
+    have h := h.2.2
+    cases x with
+    | spawn s c d =>
+      exact ⟨hw _ List.mem_cons_self _ nofun h.1, hr _ List.mem_cons_self _ nofun h.2⟩
+    | join c => exact hr _ List.mem_cons_self _ nofun h
+    | mark | require => trivial
+    | _ => exact h.elim
   | load =>
     exact ⟨h.1, h.2.1, hw _ List.mem_cons_self _ nofun h.2.2.1,
       hr _ (List.mem_cons_of_mem _ List.mem_cons_self) _ nofun h.2.2.2⟩

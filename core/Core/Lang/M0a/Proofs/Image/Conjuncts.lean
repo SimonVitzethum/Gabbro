@@ -54,10 +54,10 @@ theorem depth_chars (k : KCode) : k.depth ≤ k.chars := by
   exact Nat.le_trans (depth_line l) (le_sum (List.mem_map_of_mem hl))
 
 /-- The sizes of the image: its registers and slots have numbers a displacement can hold. -/
-theorem Prog.Ok.small (hp : p.Ok) : max 1 p.lowBody.2 ≤ 2 ^ 28 ∧ p.code.tmp + p.code.depth ≤ 2 ^ 28 ∧
+theorem Prog.Accepted.small (hp : p.Accepted) : max 1 p.lowBody.2 ≤ 2 ^ 28 ∧ p.code.tmp + p.code.depth ≤ 2 ^ 28 ∧
     p.code.chars ≤ textLimit ∧ p.lowBody.2 ≤ textLimit := by
   have h1 := (chars_core p.headLines p.code).1
-  have h2 : p.code.chars ≤ textLimit := Nat.le_trans (chars_core p.headLines p.code).2 (p.text_eq ▸ hp.short)
+  have h2 : p.code.chars ≤ textLimit := Nat.le_trans (chars_core p.headLines p.code).2 (hp.text_eq ▸ hp.short)
   have h3 := p.regs_lines
   have h4 := p.slots_le.1
   have h5 := depth_chars p.code
@@ -70,20 +70,20 @@ theorem Prog.Ok.small (hp : p.Ok) : max 1 p.lowBody.2 ≤ 2 ^ 28 ∧ p.code.tmp 
 /-- The whole image is the first instructions, the body, and the end of the program. -/
 theorem fullImage_code (p : Prog) : p.code.fullImage = prologue p.code.slots ++
     (p.lowBody.1.image p.code.sizeReg (ownEnd p.code.slots) p.code.tmp (prologue p.code.slots).length ++
-      stopI (ownEnd p.code.slots) ((prologue p.code.slots).length + (p.lowBody.1.image p.code.sizeReg
+      stopI (ownEnd p.code.slots).mark ((prologue p.code.slots).length + (p.lowBody.1.image p.code.sizeReg
         (ownEnd p.code.slots) p.code.tmp (prologue p.code.slots).length).length)) := by
-  have h : ∀ (size : Nat → Nat) m tmp l, p.code.image size m tmp l =
-      p.lowBody.1.image size m tmp l ++ stopI m (l + (p.lowBody.1.image size m tmp l).length) := by
-    intro size m tmp l
+  have h : ∀ (size : Nat → Nat) o tmp l, p.code.image size ⟨o, none⟩ tmp l =
+      p.lowBody.1.image size ⟨o, none⟩ tmp l ++ stopI o (l + (p.lowBody.1.image size ⟨o, none⟩ tmp l).length) := by
+    intro size o tmp l
     rw [p.code_split, image_app]
     exact congrArg (_ ++ ·) (List.append_nil _)
-  rw [KCode.fullImage, h]
+  exact congrArg (_ ++ ·) (h _ _ _ _)
 
 theorem length_prologue (n : Nat) : (prologue n).length ≤ 18 := by
-  rw [prologue]
+  rw [prologue, prologueAt]
   split <;> exact Nat.le_of_ble_eq_true rfl
 
-theorem Prog.Ok.image_length (hp : p.Ok) : p.code.fullImage.length ≤ 2 ^ 32 := by
+theorem Prog.Accepted.image_length (hp : p.Accepted) : p.code.fullImage.length ≤ 2 ^ 32 := by
   have h1 := length_prologue p.code.slots
   have h2 := length_image (size := p.code.sizeReg) (m := ownEnd p.code.slots) (tmp := p.code.tmp)
     (Nat.le_refl 28) p.code (prologue p.code.slots).length
@@ -105,7 +105,8 @@ theorem sits_three {a b : SCode} {o : Option S.SOp} (ha : Sits a 0 a.length)
       (Nat.le_add_right _ _)⟩) sits_stop
 
 /-- The image of the text of a program in order: every instruction goes on inside it. -/
-theorem Prog.Ok.image_sits (hp : p.Ok) : ∃ n, p.code.fullImage.length = n + 1 ∧ Sits p.code.fullImage 0 n := by
+theorem Prog.Accepted.image_sits (hp : p.Accepted) : ∃ n, p.code.fullImage.length = n + 1 ∧ Sits p.code.fullImage 0 n
+    := by
   obtain ⟨hR, hD, _, _⟩ := hp.small
   have hs : ∀ r, InReach (p.code.sizeReg r) := fun r =>
     Nat.lt_of_lt_of_le (sizeReg_lt (Nat.lt_of_lt_of_le Nat.one_pos (Nat.le_max_left _ _)) p.code_inside r) hR
@@ -114,7 +115,7 @@ theorem Prog.Ok.image_sits (hp : p.Ok) : ∃ n, p.code.fullImage.length = n + 1 
       rw [p.code_split, app_lines]
       exact List.mem_append_left _ hx))
   have h := sits_image (m := ownEnd p.code.slots) hR hD hs p.lowBody.1 (prologue p.code.slots).length _
-    (low_inside p.number p.main [] 0 nofun) hd (Nat.le_refl _)
+    (low_inside p.number p.main [] 0 nofun) hd (Nat.le_refl _) fun a _ => Around.alone rfl a
   rw [fullImage_code]
   refine ⟨_, ?_, sits_three (sits_prologue _) h⟩
   rw [List.length_append, List.length_append, length_stopI, ← Nat.add_assoc]
@@ -137,22 +138,22 @@ theorem closed_of_sits {l : SCode} {n : Nat} (hn : l.length = n + 1) (hs : Sits 
 theorem image_code (R : S.Rules) (t : String) (d : S.SDecl) (c : S.OsContract) :
     (R.image t d c).code = fun a => ((R.code t)[a]?).map Prod.fst := rfl
 
-theorem Prog.Ok.image_closed (hp : p.Ok) (d : S.SDecl) (c : S.OsContract) :
+theorem Prog.Accepted.image_closed (hp : p.Accepted) (d : S.SDecl) (c : S.OsContract) :
     S.codeClosed (srules.image p.text d c).code := by
   obtain ⟨n, hn, hs⟩ := hp.image_sits
   rw [image_code, hp.code_text]
   exact closed_of_sits hn hs
 
 /-- The one form of the text begins at line `0` and address `0`. -/
-theorem Prog.Ok.formStarts (hp : p.Ok) :
+theorem Prog.Accepted.formStarts (hp : p.Accepted) :
     S.formStarts srules.template 0 0 (srules.forms p.text) = [(0, 0)] := by
-  rw [srules_forms, formsOf_one p.noEntry]
+  rw [srules_forms, formsOf_one hp.noEntry]
   rfl
 
 /-- Context `0` begins at address `0` of the image, and no other address begins a context. -/
-theorem Prog.Ok.ctxOf (hp : p.Ok) (a : Nat) :
+theorem Prog.Accepted.ctxOf (hp : p.Accepted) (a : Nat) :
     srules.ctxOf p.text (entriesOfText p.text) a = if a = 0 then some 0 else none := by
-  rw [S.Rules.ctxOf, hp.formStarts, p.noEntry]
+  rw [S.Rules.ctxOf, hp.formStarts, hp.noEntry]
   rfl
 
 section model

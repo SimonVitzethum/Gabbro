@@ -23,7 +23,19 @@ theorem Same.skip (h : Same L R S) (g : Nat) : Same ((true, g) :: L) R S :=
 theorem same_does (hd : a.Does R ev S) (h : Same L R R') (hg : a.gets ⊆ L) :
     ∃ S', a.Does R' ev S' ∧ Same (a.puts ++ L) S S' := by
   cases hd with
-  | more => exact (Extra.off _ (by assumption)).elim
+  | @more _ _ x on hx =>
+    cases hx with
+    | @started s c d =>
+      rw [h.num c (hg (.head _))]
+      exact ⟨_, .more .started, h.set _ _⟩
+    | @notStarted s c d =>
+      rw [h.num c (hg (.head _))]
+      exact ⟨_, .more .notStarted, h.set _ _⟩
+    | @join c =>
+      rw [h.num c (hg (.head _))]
+      exact ⟨_, .more .join, h⟩
+    | mark => exact ⟨_, .more .mark, h⟩
+    | require => exact ⟨_, .more .require, h⟩
   | @load x g i w ws h1 h2 =>
     have hi := h.num i (hg (.head _))
     exact ⟨_, .load (by rw [← h.arr]; exact h1) (by rw [← hi]; exact h2), h.set _ _⟩
@@ -70,7 +82,7 @@ theorem same_breaks (hb : a.Breaks R) (h : Same L R R') (hg : a.gets ⊆ L) : a.
   | allocS g s w => exact (h.num w (hg (.head _))).symm.trans hb
   | free g => exact (congrFun h.arr g).symm.trans hb
   | send z w c => exact fun hc => hb ((h.num z (hg (.head _))).trans hc)
-  | more x on => exact (x.off on).elim
+  | more => exact hb
   | assert r => exact (h.num r (hg (.head _))).symm.trans hb
   | _ => exact hb
 
@@ -87,20 +99,23 @@ structure Next' (code : Code) (decl : Decl) (hw : Hw) (ρ : Nat → Reg) (t : Re
 
 theorem line_next (hc : Calm decl hw) (hn : Names ρ t W)
     (h : Line code decl hw ρ t W ⟨R', B, L', .atom a k, K, false⟩ x)
-    (hd : Did code hw x i y e v) (hs : a ≠ .stop) (hb : ¬ a.Breaks R') :
+    (hd : Did code hw x i y e v) (hs : a ≠ .stop) (hb : ¬ a.Breaks R')
+    (hpl : a.Plain := by exact trivial) :
     ∃ S, Next' code decl hw ρ t W R' a k K x i y S v := by
   obtain ⟨_, hl, R, L, hcar, hsame, hf⟩ := h
   dsimp only at hl hsame hf
   obtain ⟨h1, h2, h3⟩ := hl.atom
   have hi : i = a.instr ρ := Option.some.inj (hd.instr.symm.trans h1)
   subst hi
-  rcases did hc hn hs h2 hcar hd.acts' with ⟨S, h4, h5, h6⟩ | h4
+  rcases did hc hn hs h2 hcar hd.acts' (hf := .off hpl) with ⟨S, h4, h5, h6⟩ | h4
   · obtain ⟨S', h7, h8⟩ := same_does h4 hsame hf.1.1
     refine ⟨S', rfl, h7, fun B L' => ⟨rfl, by rw [h6]; exact h3, S, _, h5, h8, hf.1.2, fun m hm =>
       (hf.2 m hm).mono (List.subset_append_right _ _)⟩, fun r hr => ?_⟩
     refine (hcar.num r (h2 r (List.mem_append_right _ ?_))).trans (hsame.num r (hf.1.1 hr))
     cases a with
-    | more x on => exact (x.off on).elim
+    | more x on =>
+      rcases Extra.on_cases on with ⟨_, _, _, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> cases List.mem_singleton.mp hr <;>
+        exact .head _
     | load x g j | store g j w | allocS g s w | free g | send z w c | ask z | take m p | assert j =>
       simp only [Atom.gets, List.mem_cons, Prod.mk.injEq, true_and, Bool.false_eq_true, false_and, List.not_mem_nil,
         or_false, reduceCtorEq] at hr <;>
@@ -121,10 +136,11 @@ structure Moved (code : Code) (decl : Decl) (hw : Hw) (ρ : Nat → Reg) (t : Re
 /-- Every instruction line but a request for memory, a look and a `stop`. -/
 theorem line_did (hc : Calm decl hw) (hn : Names ρ t W) (h : Line code decl hw ρ t W ⟨R', B, L', .atom a k, K, false⟩ x)
     (hd : Did code hw x i y e v) (hs : a ≠ .stop) (hb : ¬ a.Breaks R') (h1 : ∀ g s w, a ≠ .allocS g s w)
-    (h2 : ∀ m p, a ≠ .take m p) : ∃ d u', Moved code decl hw ρ t W ⟨R', B, L', .atom a k, K, false⟩ x e d u' v ∧
+    (h2 : ∀ m p, a ≠ .take m p) (hpl : a.Plain) : ∃ d u', Moved code decl hw ρ t W ⟨R', B, L', .atom a k, K, false⟩ x e
+        d u' v ∧
       (∀ b n, d ≠ some (.room b n)) ∧ (∀ q w, d ≠ some (.look q w)) ∧
       ((∀ c q, Step.ask c q ∉ CEv.emit e) ∨ ∃ z, a = .ask z ∧ ∀ c q, Step.ask c q ∈ CEv.emit e → q = R'.num z) := by
-  obtain ⟨S, hi, hdo, hl, hr⟩ := line_next hc hn h hd hs hb
+  obtain ⟨S, hi, hdo, hl, hr⟩ := line_next hc hn h hd hs hb hpl
   subst hi
   have ht := fun {l} => hd.tells (l := l) hc.main
   have hq := hd.asks
@@ -197,7 +213,7 @@ theorem line_did (hc : Calm decl hw) (hn : Names ρ t W) (h : Line code decl hw 
     cases hdo
     exact ⟨none, _, ⟨.payload, rfl, ht .nil, hl _ _, fun h _ => h.same (by rw [g2]; rfl) (by rw [g2]; rfl)⟩, nofun,
       nofun, .inl (hq nofun)⟩
-  | more x on => exact (x.off on).elim
+  | more x on => exact hpl.elim
   | assert r =>
     cases g1
     have hz := hr r (.head _)

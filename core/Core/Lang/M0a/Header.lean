@@ -15,13 +15,14 @@ namespace Gabbro.Core.Lang.M0a
 
 open Gabbro.Core.Ref
 
-/-- The words a context keeps its registers in: whole pages with a word for each register and one for each level of
-    nesting. -/
-def Prog.frameOf (p : Prog) (b : Body) : Nat :=
-  wholePages ((b.low p.number [] 0).2 + (p.linesOf b).depth)
+/-- The words the entry keeps its registers in: whole pages with a word for each register, one for each level of
+    nesting, and one for the thread of each context it starts. -/
+def Prog.frame (p : Prog) : Nat :=
+  wholePages ((p.main.low p.number [] 0).2 + (p.linesOf p.main).depth + (p.linesOf p.main).starts.length)
 
-/-- The memory limit: the `memory` of the domain, and the words each context keeps its registers in. -/
-def Prog.limit (p : Prog) : Nat := p.memory + p.frameOf p.main + (p.crew.map p.frameOf).sum
+/-- The memory limit: the `memory` of the domain, and the words each context keeps its registers in; each context the
+    entry starts has `workerWords`. -/
+def Prog.limit (p : Prog) : Nat := p.memory + p.frame + workerWords * p.crew.length
 
 /-- The most words a memory limit may have: 2 TiB. The host of machine S maps each allocation as whole pages in one
     piece between `2 ^ 32` and `2 ^ 47`, so far fewer words than a register can count. Up to this limit there is always
@@ -88,14 +89,21 @@ def Prog.headLines (p : Prog) : List HLine := p.headAt (p.headAt 0).length
 /-- The core text of a program. -/
 def Prog.text (p : Prog) : String := coreText p.headLines p.whole
 
-/-- The program is accepted: it is in order, a host can map its memory, its size is within the limit, and its workers
-    keep the limits of the stage. -/
+/-- The program is accepted: it is in order, a host can map its memory, its size is within the limit, its workers keep
+    the limits of the stage and name no context, and its code starts them in their order from registers that hold
+    nothing else, and waits only for them. -/
 def Prog.accept (p : Prog) : Res Unit := do
   p.check
   need (p.limit ≤ hostWords) .budgetExceeded
   need (p.size ≤ sizeLimit) .textTooLong
-  need (p.items.all Item.startsNone) .startInWorker
-  need (p.items.all (Item.fits p.number)) .workerTooLong
+  need (p.items.all Item.startsNone && p.crew.all fun b => (p.crewCode b).names.isEmpty) .startInWorker
+  need (p.crew.all fun b => (p.crewCode b).fitsWorker) .workerTooLong
+  need (p.code.starts == (List.range p.crew.length).map (p.firstStarted + ·) && p.code.fixed &&
+    p.code.known) .startNotFixed
+
+/-- The program has one context and no form of a later stage. A program that starts contexts is in order by
+    `Prog.accept`, but the theorems about accepted texts have one context, so the checker refuses it. -/
+def Prog.staged (p : Prog) : Bool := p.items.isEmpty && p.body.plain
 
 /-- The characters a core text may have: beyond it the image would not fit the machine (its code has at most `2 ^ 32`
     bytes, and the elaboration numbers a register by its place among the words of the text). -/
@@ -105,6 +113,7 @@ def textLimit : Nat := 2 ^ 24
 def compile (source : String) : Res String := do
   let p ← parse source.toList
   p.accept
+  need p.staged .formNotBuilt
   need (p.text.toList.length ≤ textLimit) .textTooLong
   return p.text
 

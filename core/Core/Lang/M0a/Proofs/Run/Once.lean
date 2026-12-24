@@ -122,7 +122,12 @@ theorem waits_gone {x : Name} : ∀ {s : Vals}, s.find x = some (.ans q) → s.w
 theorem placesOk_asked : ∀ {b : Body}, b.placesOk true = true → b.asked = []
   | .done, _ | .ret, _ => rfl
   | .alloc _ _ _ _ _, h | .ask _ _ _ _, h => by cases h
-  | .more f on _ _ _ _ _, _ => (f.off on).elim
+  | .more f _ _ _ b e k, h => by
+    have h := Bool.and_eq_true_iff.mp h
+    have h' := Bool.and_eq_true_iff.mp h.1
+    have h'' := Bool.and_eq_true_iff.mp h'.1
+    rw [Body.asked, placesOk_asked (b := b) h''.2, placesOk_asked (b := e) h'.2, placesOk_asked (b := k) h.2]
+    rfl
   | .letNum _ _ _ _ k, h | .letLoad _ _ _ _ k, h | .store _ _ _ k, h | .free _ k, h | .setNum _ _ k, h
   | .setLoad _ _ _ k, h | .assert _ k, h | .send _ _ k, h => placesOk_asked (b := k) h
   | .poll _ _ _ _ a k, h | .ite _ a k, h | .loop _ _ _ a k, h => by
@@ -160,7 +165,8 @@ theorem run_steady {tr : List Exchange} {o : Outcome} (h : Run num s b tr o) : �
     b.placesOk i = true → Clean A s.waits (b.asked.map num) →
     Steady A tr ∧ ∀ s', o = .fin s' → Leaves A s.waits (b.asked.map num) tr s' := by
   -- a form that finds no answer and leaves no more to wait for
-  have pass : ∀ {s1 s : Vals} {k : Body} {tr tr' : List Exchange} {o : Outcome} {A : List Nat} {i : Bool} {N : List Nat},
+  have pass : ∀ {s1 s : Vals} {k : Body} {tr tr' : List Exchange} {o : Outcome} {A : List Nat} {i : Bool}
+      {N : List Nat},
       (∀ {A : List Nat} {i : Bool}, k.placesOk i = true → Clean A s1.waits (k.asked.map num) →
         Steady A tr ∧ ∀ s', o = .fin s' → Leaves A s1.waits (k.asked.map num) tr s') →
       k.placesOk i = true → s1.waits.Sublist s.waits → (k.asked.map num).Sublist N → Clean A s.waits N →
@@ -250,7 +256,8 @@ theorem run_steady {tr : List Exchange} {o : Outcome} (h : Run num s b tr o) : �
     have h1 := hc.sub hs hk
     have h2 : Clean (q :: A) (s.put p .gone).waits (k.asked.map num) :=
       ⟨h1.waits, h1.asks, h1.apart,
-        fun r hr hr' => (List.mem_cons.mp hr').elim (fun he => waits_gone (quest_ans hq) hc.waits (he ▸ hr)) (h1.waitsNew r hr),
+        fun r hr hr' => (List.mem_cons.mp hr').elim (fun he => waits_gone (quest_ans hq) hc.waits (he ▸ hr))
+            (h1.waitsNew r hr),
         fun r hr hr' => (List.mem_cons.mp hr').elim (fun he => hc.apart q hw (hk.subset (he ▸ hr))) (h1.asksNew r hr)⟩
     obtain ⟨h3, h4⟩ := ih (Bool.and_eq_true_iff.mp hp).2 h2
     refine ⟨steady_join (missed_steady (hc.waitsNew q hw) j) (by rw [missed_answered]; exact h3), fun s' he => ?_⟩

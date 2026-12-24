@@ -82,7 +82,7 @@ theorem Alive.calls_far (H : Host I img os hw) (h : Bound I u d t s) (ht : Takes
   | exit hc hx =>
     have hx : t.reg .rax = 4 := hx
     refine .inl ⟨OnS.answered os hw t r, ?_, (H.exits _).mpr hx⟩
-    rw [(call_state H (s := s) (k := 0) (r := r) (by rw [hx]; exact nofun) (by rw [hx]; exact nofun)).1]
+    rw [(call_state H.toHosted (s := s) (k := 0) (r := r) (by rw [hx]; exact nofun) (by rw [hx]; exact nofun)).1]
     exact if_pos rfl
 
 /-- A look that finds nothing goes along the way. -/

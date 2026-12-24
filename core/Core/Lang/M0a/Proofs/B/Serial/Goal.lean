@@ -18,7 +18,7 @@ variable {x : Execution} {hw : Hw} {p : Prog} {t0 : Ctx → TCtl} {n : Nat} {u :
 
 section Text
 
-variable (hp : p.Ok) (hs : Selected p.text hw)
+variable (hp : p.Accepted) (hs : Selected p.text hw)
 include hp hs
 
 /-- One event of the program, from a stage of B to the next. -/

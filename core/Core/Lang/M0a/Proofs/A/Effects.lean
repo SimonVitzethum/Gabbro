@@ -146,7 +146,8 @@ theorem site_one (hh : h ≠ [])
       rw [lineSites_form (ρ := id)]
       cases l with
       | atom b => cases b with
-        | more x on => exact (x.off on).elim
+        | more x on =>
+          rcases Extra.on_cases on with ⟨_, _, _, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> exact Nat.le_refl 1
         | allocS | free | send | ask | assert => exact Nat.le_refl 1
         | _ => exact Nat.zero_le 1
       | _ => exact Nat.zero_le 1
@@ -190,7 +191,7 @@ theorem exec_names {s : State} {l l' : Ctl} {i : Instr} {r : Option Step} {d : N
   | _ => exact hf.elim
 
 /-- The effect leg on A from every start of an accepted text. -/
-theorem Starts.effects (hp : p.Ok) (hw' : Selected p.text hw) (h : Starts p hw u₀) (dev : Ctx → Bool) :
+theorem Starts.effects (hp : p.Accepted) (hw' : Selected p.text hw) (h : Starts p hw u₀) (dev : Ctx → Bool) :
     EffectsFaithful (CStep (elaborateText p.text) (Decl.ofText p.text) hw) u₀ (sitesOf p.text)
       (siteOfAddr p.text) dev := by
   have hh : p.headLines ≠ [] := headLines_ne
@@ -223,7 +224,7 @@ variable (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (he : ∀ t, M.el
 include ha he
 
 theorem model_starts {t : String} {hw : Hw} (h : M.accepts t = true) (hr : M.rowsHold t hw) :
-    ∃ p : Prog, p.Ok ∧ p.text = t ∧ M.code p.text = elaborateText p.text ∧ Selected p.text hw ∧
+    ∃ p : Prog, p.Accepted ∧ p.text = t ∧ M.code p.text = elaborateText p.text ∧ Selected p.text hw ∧
       Starts p hw (M.init p.text) ∧
       ∀ s ctl ua, AdmissibleStart s → s.dom = M.initDom p.text → s.durRegion = durableOfText p.text →
         AdmissibleCtl (M.code p.text) ctl → Starts p hw ⟨s, ctl, ua, []⟩ := by
