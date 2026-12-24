@@ -59,7 +59,8 @@ inductive DeclLine where
   | label (q n : Nat)
   | durable (base size : Nat)
   | switch (d e : Nat)
-  | entry (c line : Nat)
+  /-- `declare entry C L N`: the contexts from `C` to `C + N`, `N` one where it is left out, begin at line `L`. -/
+  | entry (c line : Nat) (n : Nat := 1)
   /-- `declare isolated n`: domain `n` is isolated in time; `rowsOfText` selects rows `32 * n + 1`,
       `32 * n + 2` and `14`. -/
   | isolated (n : Nat)
@@ -69,6 +70,13 @@ inductive DeclLine where
   /-- `declare opentiming`: what the processor itself does with operands may tell something about labelled values by the
       time it takes; `declare openfrequency`: by the clock frequency only. -/
   | opens (timing : Bool)
+/-- The contexts a declaration names, each with whether what it says of the first context of a family holds for every
+    one: a family has no outside party, device or channel, and no declared bound on ending, which counts one run. -/
+def DeclLine.names : DeclLine → List (Ctx × Bool)
+  | .domain c _ | .expected c _ | .sends c _ | .asks c _ | .entry c .. | .reveal c _ | .release c _ | .terminates c =>
+    [(c, true)]
+  | .outside c _ | .device _ c _ | .channel _ c _ | .ends c .. => [(c, false)]
+  | _ => []
 /-- The pieces of `cs` between separators, without empty pieces. -/
 def splitChars (sep : Char → Bool) (cs : List Char) : List (List Char) :=
   (cs.foldr (fun ch acc => if sep ch then [] :: acc else
@@ -208,6 +216,10 @@ def declList (k : List Char) (rest : List (List Char)) : Option DeclLine :=
   else if k == "channel".toList then
     match rest.map natOfChars with
     | [some n, some p, some l] => some (.channel n p l)
+    | _ => none
+  else if k == "entry".toList then
+    match rest.map natOfChars with
+    | [some c, some l, some n] => some (.entry c l n)
     | _ => none
   else if k == "protocol".toList then
     match rest.map natOfChars with

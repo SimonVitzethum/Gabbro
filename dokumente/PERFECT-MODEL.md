@@ -705,18 +705,21 @@ pending writes forgotten) has no step yet; today every queued write is forgotten
   (answers to inputs independent of the host history, the memory and the mappings seen; the tie is
   one-sided — selection forces the field, the field may be set without selection — and on S the draw
   replacement of the probabilistic semantics applies under the actual field `Os.freshRandom`). Firmware calls (UEFI, SBI,
-  PSCI, BIOS) are NOT OS rows. The host's answer relation takes the host history (every earlier call and
-  answer, with the thread that made it) as an argument, so a stateful host (file offsets, sequence
-  numbers, time, thread-local state) is representable; the start of a thread takes the history as well, so
-  one start call may start its thread and an equal later one fail (it then returns `-1` and starts none;
-  under a blind output path the choice is alike on blindly alike histories); a stop call signals its thread (once in a
-  start: a repeated stop of an already signalled thread signals nothing new), which stands
-  still at an instruction boundary once its store buffer has drained (`SStep.stopNow`): an interrupt drains the store
-  buffer of the processor that takes it, and only at one does a host take a thread off its processor. So no store of a
-  stopped thread reaches memory after its standstill (`no_store_after_standstill`). The exchange and the passing of its
-  handles to the stopper happen at the call, the clearing of its registers at the standstill, so tgkill-like hosts
-  satisfy the row. The call returns before the standstill; who reuses the memory of the thread waits for it with a call
-  that returns only when that thread has ended (`Os.awaits`, call `11` of the generic contract).
+  PSCI, BIOS) are NOT OS rows. A system may give the number of a thread that has ended to a later one, while a handle of
+  a start on S names that start for ever. The row therefore says only what the system does with its numbers and the
+  words it is given, and the translation owes, as part of the proof that an image realises S, that the word a join waits
+  for belongs to one start and is written by the system once, when the thread of that start has ended. The host's answer
+  relation takes the host history (every earlier call and answer, with the thread that made it) as an argument, so a
+  stateful host (file offsets, sequence numbers, time, thread-local state) is representable; the start of a thread takes
+  the history as well, so one start call may start its thread and an equal later one fail (it then returns `-1` and
+  starts none; under a blind output path the choice is alike on blindly alike histories); a stop call signals its thread
+  (once in a start: a repeated stop of an already signalled thread signals nothing new), which stands still at an
+  instruction boundary once its store buffer has drained (`SStep.stopNow`): an interrupt drains the store buffer of the
+  processor that takes it, and only at one does a host take a thread off its processor. So no store of a stopped thread
+  reaches memory after its standstill (`no_store_after_standstill`). The exchange and the passing of its handles to the
+  stopper happen at the call, the clearing of its registers at the standstill, so tgkill-like hosts satisfy the row. The
+  call returns before the standstill; who reuses the memory of the thread waits for it with a call that returns only
+  when that thread has ended (`Os.awaits`, call `11` of the generic contract).
 - The OTHER ENVIRONMENT rows: firmware services, outside software across a channel, foreign callers of an
   `entry`, guests and VMs, network peers, devices confined by an IOMMU or by `dma` values. No leg of the
   promise names them as a premise (nor the correct behaviour of a declared device, §8.6): every answer of such software is an unbounded outside event (every value of
@@ -2073,23 +2076,26 @@ nothing and projects nothing.
    transient run does not make this choice. The outcome of an exchange is public, like a branch: hardware that builds it
    from a load and a conditional store shows it in time, so the cell and everything the exchange works with have the
    label zero (`Instr.ExchangeOpen`, on A and B; on S the flags it leaves). A context needs the right to write for every
-   exchange, one that fails included. The start of a context (`spawn st c d`) may be refused like an allocation: the
-   environment chooses at every start, the status register `st` holds one and the context runs from its entry, or zero
-   and none starts (`spawnFail`, a step and an event of their own that change nothing else). The status carries the
-   label an allocation's status carries, is an input of the determinism leg and the adversary's choice in the
-   probabilistic legs, and a transient run reports success. There the adversary decides everything the environment
-   decides, and what it decides is public to the observer the leg speaks of, except the payload of an answer and the
-   value an outside party writes, where their label does not flow to the observer: which context acts, the base, the
-   generation, the outcome and the contents of an allocation, the registers a crash leaves, a fault, the script of a
-   transient run, how stale a read of B is. What an event of B does not show of such a choice the execution records
-   (`Execution.free`: the registers after a crash, the registers a transient sample of another context finds, how many
-   answers came between an instruction without an event and its tick). On S every bit an instruction leaves undefined
-   (the flags of `div`, `imul`, a logical operation or bit test, locked or not, `rcx`, `r11` and the flags of the hash
-   rows) is such a choice, architecturally and in the script of a transient run (`SameUndef`), where the text has no
-   secret above the observer (`AllPublicS`): every question, outside party, domain and region has a label that flows to
-   it, and no instruction works on a key. No vendor says what such a bit is made of, so in every other text it may carry
-   the secret, or what a loader or an earlier program left in the flags: it is a secret payload from the first step on,
-   and a program that branches on it, reaches an address through it or shows it is refused. The price is one comparison
+   exchange, one that fails included. An entry line may stand for a family of contexts, from `C` up to but not including
+   `C + N`: they begin at one line, and what the text says of the first holds for each. Each starts at most once in a
+   start of the program, so a worker that starts again is another member; how many run at once the form of the language
+   bounds, not this line. The start of a context (`spawn st c d`) may be refused like an allocation: the environment
+   chooses at every start, the status register `st` holds one and the context runs from its entry, or zero and none
+   starts (`spawnFail`, a step and an event of their own that change nothing else). The status carries the label an
+   allocation's status carries, is an input of the determinism leg and the adversary's choice in the probabilistic legs,
+   and a transient run reports success. There the adversary decides everything the environment decides, and what it
+   decides is public to the observer the leg speaks of, except the payload of an answer and the value an outside party
+   writes, where their label does not flow to the observer: which context acts, the base, the generation, the outcome
+   and the contents of an allocation, the registers a crash leaves, a fault, the script of a transient run, how stale a
+   read of B is. What an event of B does not show of such a choice the execution records (`Execution.free`: the
+   registers after a crash, the registers a transient sample of another context finds, how many answers came between an
+   instruction without an event and its tick). On S every bit an instruction leaves undefined (the flags of `div`,
+   `imul`, a logical operation or bit test, locked or not, `rcx`, `r11` and the flags of the hash rows) is such a
+   choice, architecturally and in the script of a transient run (`SameUndef`), where the text has no secret above the
+   observer (`AllPublicS`): every question, outside party, domain and region has a label that flows to it, and no
+   instruction works on a key. No vendor says what such a bit is made of, so in every other text it may carry the
+   secret, or what a loader or an earlier program left in the flags: it is a secret payload from the first step on, and
+   a program that branches on it, reaches an address through it or shows it is refused. The price is one comparison
    before a jump on flags an instruction left undefined, and, where the host sees the registers at a call (every
    contract but the blind one, which a text with a label selects), one before such a call. As the key is the same in the
    runs `Secure` compares, the label says so too: what a `mac` leaves undefined has the bit of a leftover
