@@ -39,7 +39,7 @@ pub record Log {
 pub fn open[D: Blocks, R: Replay](disk: &mut D, name: [32]u8, blocks: u64, into: &mut R) -> Log else Failed
     uses of D, of R, random
 {
-    let mut log = Log(next: 0, blocks: blocks, opened: random.public::[u64](), before: name);
+    let mut log = Log(next: 0, blocks, opened: random.public::[u64](), before: name);
     while log.next < blocks
         invariant log.blocks == blocks
         decreases blocks - log.next
@@ -60,7 +60,7 @@ pub fn open[D: Blocks, R: Replay](disk: &mut D, name: [32]u8, blocks: u64, into:
 pub fn Log.append[D: Blocks](self: &mut Log, disk: &mut D, data: &[DATA]u8) -> u64 else LogError uses of D {
     if self.next == self.blocks { return else .full; }
     let number = self.next;
-    let mut block = Block(number: number, opened: self.opened, before: self.before, data: data.copy(), digest: [0; 32]);
+    let mut block = Block(number, opened: self.opened, before: self.before, data: data.copy(), digest: [0; 32]);
     block.digest = crypto.hash(&bytes_of(&block)[0 ..< 4064]);
     disk.write(number, bytes_of(&block).array())?;
     self.before = block.digest;

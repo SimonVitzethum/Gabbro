@@ -93,5 +93,5 @@ fn push(l: &mut Lists, run: own[block], class: usize)
     requires class < CLASSES && run.unit == size_of_class(class) && run.size >= run.unit
 {
     let next = l.first[class].take();
-    l.first[class] = .some(run.make(FreeBlock(size: size_of_class(class), next: next)));
+    l.first[class] = .some(run.make(FreeBlock(size: size_of_class(class), next)));
 }

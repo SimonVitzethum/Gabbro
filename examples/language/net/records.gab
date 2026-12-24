@@ -23,12 +23,12 @@ pub record Receiver {
 /// The two secrets come from one agreement by session_secret.directions, so only one end seals under each.
 pub fn sender(secret_half: &mut crypto.session_secret[.mine]) -> Sender else crypto.Used {
     let (sealer, _) = secret_half.sealer::[crypto.Aes128Gcm]()?;
-    return Sender(sealer: sealer);
+    return Sender(sealer);
 }
 
 pub fn receiver(secret_half: &mut crypto.session_secret[.theirs]) -> Receiver else crypto.Used {
     let (opener, start) = secret_half.opener::[crypto.Aes128Gcm]()?;
-    return Receiver(opener: opener, start: start, number: 0);
+    return Receiver(opener, start, number: 0);
 }
 
 fn header_of(length: usize) -> [HEADER]u8

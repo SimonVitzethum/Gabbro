@@ -24,7 +24,7 @@ fn main() -> u8 on start(domain: app) {
 }
 
 fn look(key: u64) -> u64 else Timeout on task {
-    let pending = ask_near.ask(Query(key: key));
+    let pending = ask_near.ask(Query(key));
     return pending.wait(until: time.within(time.milliseconds(5)))?.value;
 }
 

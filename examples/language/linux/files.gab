@@ -47,19 +47,19 @@ const ROOM: usize = 16;
 
 pub fn Reader.open(name: &[]u8) -> Reader else FileError uses allocate, wait event, ask host.system {
     let (number, buffer) = open_as(name, 0)?;
-    return Reader(number: number, buffer: buffer, start: 0, end: 0);
+    return Reader(number, buffer, start: 0, end: 0);
 }
 
 /// An empty file of this name; what it held before is gone.
 pub fn Writer.create(name: &[]u8) -> Writer else FileError uses allocate, wait event, ask host.system {
     let (number, buffer) = open_as(name, 0x241)?;
-    return Writer(number: number, buffer: buffer, end: 0);
+    return Writer(number, buffer, end: 0);
 }
 
 /// Writes behind the last byte of the file, which is made if there is none.
 pub fn Writer.append_to(name: &[]u8) -> Writer else FileError uses allocate, wait event, ask host.system {
     let (number, buffer) = open_as(name, 0x441)?;
-    return Writer(number: number, buffer: buffer, end: 0);
+    return Writer(number, buffer, end: 0);
 }
 
 fn open_as(name: &[]u8, flags: u32) -> (number: u32, buffer: own[pages]) else FileError
@@ -262,7 +262,7 @@ pub fn print_parts(parts: &[]text.Part) uses allocate, wait event, ask host.syst
 pub fn print_error_parts(parts: &[]text.Part) uses allocate, wait event, ask host.system { print_to(2, parts) else { } }
 
 fn print_to(number: u32, parts: &[]text.Part) else FileError uses allocate, wait event, ask host.system {
-    let mut file = Writer(number: number, buffer: pages.allocate(1)?, end: 0);
+    let mut file = Writer(number, buffer: pages.allocate(1)?, end: 0);
     defer { file.buffer.free(); }
     for part in parts { write_part(&mut file, part)?; }
     file.flush()?;

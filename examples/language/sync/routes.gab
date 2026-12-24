@@ -22,7 +22,7 @@ pub fn port_of(target: u32) -> u32 else Missing uses read routes {
 }
 
 pub fn add_first(target: u32, port: u32) else Failed uses write routes, lock routes_writer, allocate, wait {
-    let route = memory.allocate(Route(target: target, port: port, next: published.empty()))?;
+    let route = memory.allocate(Route(target, port, next: published.empty()))?;
     defer else { route.free_all(); }
     with w = routes_writer.lock() {
         let mut first = routes.cursor(w);

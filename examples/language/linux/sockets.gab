@@ -92,7 +92,7 @@ fn get_address(page: &pages) -> Address {
 
 fn new_socket(host: Host, kind: u32) -> Socket else SocketError uses ask host.system {
     let number = calls.socket(family_of(host), kind | NO_WAITING, 0) else e { return else error_of(e); }
-    return Socket(number: number);
+    return Socket(number);
 }
 
 @ends fn Socket.close(self: Socket) uses ask host.system { calls.close_quietly(self.number); }
@@ -144,7 +144,7 @@ pub fn Listener.open(address: Address) -> Listener else SocketError uses allocat
     let socket = bound(address, STREAM, &mut page)?;
     defer else { socket.close(); }
     calls.listen(socket.number, 128) else e { return else error_of(e); }
-    return Listener(socket: socket, page: page);
+    return Listener(socket, page);
 }
 
 /// A socket of the kind that belongs to `address`, which other listeners of this program may share.
@@ -171,7 +171,7 @@ pub fn Listener.accept(self: &mut Listener, until: deadline) -> Connection else 
 }
 
 fn whole(socket: Socket, peer: Address, page: own[pages], buffer: own[pages]) -> Connection {
-    return Connection(socket: socket, peer: peer, page: page, arrived: Arrived(buffer: buffer, start: 0, end: 0));
+    return Connection(socket, peer, page, arrived: Arrived(buffer, start: 0, end: 0));
 }
 
 fn Listener.next(self: &mut Listener, until: deadline) -> Socket else SocketError
@@ -183,7 +183,7 @@ fn Listener.next(self: &mut Listener, until: deadline) -> Socket else SocketErro
             ready.wait(self.socket.number, ready.READABLE, &mut self.page, until)?;
             continue;
         }
-        return Socket(number: number);
+        return Socket(number);
     } else { return else .timeout(Timeout()); }
 }
 
@@ -264,7 +264,7 @@ pub fn Connection.split(self: Connection) -> (incoming: Incoming, outgoing: Outg
     defer else { page.free(); }
     let second = self.socket.twin() else { return else Rejected(value: self); }
     return incoming: Incoming(socket: self.socket, page: self.page, arrived: self.arrived),
-        outgoing: Outgoing(socket: second, page: page);
+        outgoing: Outgoing(socket: second, page);
 }
 
 pub fn Connection.close(self: Connection) uses ask host.system {
@@ -395,7 +395,7 @@ pub fn Packets.open(address: Address) -> Packets else SocketError uses allocate,
     let buffer = pages.allocate(pages.needed(LONGEST).max(1))?;
     defer else { buffer.free(); }
     let socket = bound(address, PACKETS, &mut page)?;
-    return Packets(socket: socket, page: page, buffer: buffer);
+    return Packets(socket, page, buffer);
 }
 
 /// Hands the message to the system at once. One for which it has no room is lost, as on the way.
@@ -435,7 +435,7 @@ pub fn Packets.twin(self: &Packets) -> Packets else SocketError uses allocate, a
     let buffer = pages.allocate(pages.needed(LONGEST).max(1))?;
     defer else { buffer.free(); }
     let second = self.socket.twin() else e { return else error_of(e); }
-    return Packets(socket: second, page: page, buffer: buffer);
+    return Packets(socket: second, page, buffer);
 }
 
 pub fn Packets.close(self: Packets) uses ask host.system {

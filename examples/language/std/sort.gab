@@ -46,7 +46,7 @@ fn sink[F: Less[T], T: type](xs: &mut []T, start: usize, end: usize)
     }
 }
 
-pub fn ascending[T: integer + scalar](xs: &mut []T)
+pub fn ascending[T: integer](xs: &mut []T)
     ensures forall i, j in 0 ..< xs.len: i <= j ==> xs[i] <= xs[j]
     ensures elements(xs) == old(elements(xs))
     costs 21_000 + 400_000 * xs.len
@@ -72,7 +72,7 @@ pub fn ascending[T: integer + scalar](xs: &mut []T)
 
 /// Moves the value at `start` down in the heap `xs[0 ..< end]`, which is in order below `start`, until all of it from
 /// `start` on is in order.
-fn lower[T: integer + scalar](xs: &mut []T, start: usize, end: usize)
+fn lower[T: integer](xs: &mut []T, start: usize, end: usize)
     requires start < end && end <= xs.len
     requires forall i in 2 * start + 3 ..< end: xs[i] <= xs[(i - 1) / 2]
     requires forall i in 0 ..< end: end < xs.len ==> xs[i] <= xs[end]

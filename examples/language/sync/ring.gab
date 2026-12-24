@@ -24,7 +24,7 @@ pub fn Ring.new() -> Self
 pub fn Ring.push(self: &Self, value: T) else Rejected[T] uses write self.tail, read self.head {
     let t = self.tail.load(.relaxed);
     let h = self.head.load(.acquire);
-    if t -% h == N { return else Rejected(value: value); }
+    if t -% h == N { return else Rejected(value); }
     self.slots[t % N] = value;
     self.tail.store(t +% 1, .release);
 }
