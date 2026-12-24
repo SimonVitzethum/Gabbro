@@ -26,7 +26,7 @@ pub fn Fifo.push(self: &Self, value: T, until: deadline) else Rejected[T] uses l
     with q = self.items.lock_when::[|q| q.count < N](until: until) {
         q.add(value)?;
     } else {
-        return else Rejected(value: value);
+        return else Rejected(value);
     }
 }
 
@@ -44,7 +44,7 @@ pub fn Fifo.pop(self: &Self, until: deadline) -> T else Timeout uses lock self.i
 
 fn Items.add(self: &mut Self, value: T) else Rejected[T] {
     let place = (self.head + self.count) % N;
-    if self.count == N || self.places[place].is_some() { return else Rejected(value: value); }
+    if self.count == N || self.places[place].is_some() { return else Rejected(value); }
     self.places[place] = .some(value);
     self.count += 1;
 }
@@ -91,7 +91,7 @@ pub fn Shared.push(self: &Self, value: T) else Rejected[T] uses write self.place
         place.state.store(.full, .release);
         return;
     }
-    return else Rejected(value: value);
+    return else Rejected(value);
 }
 
 pub fn Shared.pop(self: &Self) -> T else Empty uses write self.places, write self.got {

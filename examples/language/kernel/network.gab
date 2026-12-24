@@ -81,7 +81,7 @@ pub fn Receiver.receive_all[C: Consumer](self: &mut Receiver, consumer: &mut C) 
     for item in filled.finish() {
         if let .some(data) = item {
             if i < count && lengths[i] <= data.len {
-                consumer.receive(Packet(data: data, length: lengths[i]));
+                consumer.receive(Packet(data, length: lengths[i]));
             } else { data.free(); }
         }
         i +|= 1;

@@ -43,7 +43,7 @@ fn open_unit(index: usize, values: &lent[[]f32, board.gpu, .read]) -> Unit else 
     let copying = accelerator.copy.dispatch(&mut queue, source: values, target: place)?;
     let done = copying.wait(until: limit)?;
     let shared = done.target.into_common()?;
-    return Unit(queue: queue, shared: shared, flying: [.none; FLYING], next: 0);
+    return Unit(queue, shared, flying: [.none; FLYING], next: 0);
 }
 
 /// Starts one batch; the oldest one ends first if the ring is full.

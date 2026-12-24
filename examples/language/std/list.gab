@@ -14,7 +14,7 @@ pub fn List.create(room: usize) -> Self else OutOfMemory
     costs 1000
 {
     let values: own[unwritten[T]] = memory.allocate_unwritten(room)?;
-    return List(values: values, used: 0);
+    return List(values, used: 0);
 }
 
 @field pub fn List.len(self: &Self) -> usize ensures result == self.used { return self.used; }
@@ -39,7 +39,7 @@ pub fn List.push(self: &mut Self, value: T) else Rejected[T]
     uses allocate
     costs 4000 + 16 * self.len * size_of::[T]()
 {
-    self.reserve(1) else { return else Rejected(value: value); }
+    self.reserve(1) else { return else Rejected(value); }
     self.values.write(self.used, value);
     self.used += 1;
 }

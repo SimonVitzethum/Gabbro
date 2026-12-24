@@ -79,7 +79,7 @@ fn ask(file: u32, event: u16, page: &mut pages, until: deadline) else Timeout
     let timer = calls.new_timer(1, 0x8_0800) else { return else Timeout(); }
     defer { calls.close_quietly(timer); }
     calls.set_timer(timer, until) else { return else Timeout(); }
-    let both = [Question(file: file, event: event, answer: 0), Question(file: timer, event: READABLE, answer: 0)];
+    let both = [Question(file, event, answer: 0), Question(file: timer, event: READABLE, answer: 0)];
     page.write(0, bytes_of(&both));
     calls.poll_alone(page, both.len) else { return; }
     let answers = page.as_slice::[Question]();
@@ -101,7 +101,7 @@ pub fn Attendant.open() -> Attendant else Failed uses write bell, allocate, wait
     defer else { page.free(); }
     let signal = calls.new_signal(0, 0x800)?;
     bell.store(signal +% 1, .release);
-    return Attendant(signal: signal, questions: questions, page: page);
+    return Attendant(signal, questions, page);
 }
 
 pub fn Attendant.close(self: Attendant) uses write bell, write places, ask host.system {
@@ -122,7 +122,7 @@ pub fn Attendant.serve(self: &mut Attendant) uses write places, wait event, ask 
         let place = &places[i];
         let waits = place.state.load(.acquire) == .waiting;
         let file = select(waits, place.file.load(.relaxed), nobody);
-        list[i + 1] = Question(file: file, event: wrap::[u16](place.event.load(.relaxed)), answer: 0);
+        list[i + 1] = Question(file, event: wrap::[u16](place.event.load(.relaxed)), answer: 0);
     }
     self.page.write(0, bytes_of(&Span(seconds: 1, nanoseconds: 0)));
     calls.poll(&mut self.questions, PLACES + 1, &mut self.page) else { return; }

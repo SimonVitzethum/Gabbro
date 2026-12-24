@@ -46,7 +46,7 @@ pub fn Map.create(room: usize, seed: u64) -> Self else OutOfMemory
     uses allocate
 {
     let places: own[[]optional[Item[K, V]]] = memory.allocate_empty(room)?;
-    return Map(places: places, used: 0, seed: seed);
+    return Map(places, used: 0, seed);
 }
 
 pub fn Map.get(self: &Self, key: &K) -> &V from self else Missing {
@@ -65,9 +65,9 @@ pub fn Map.get_mut(self: &mut Self, key: &K) -> &mut V from self else Missing {
 pub fn Map.put(self: &mut Self, key: K, value: V) -> optional[V] else Rejected[V] uses allocate {
     let i = self.find(&key) else {
         if self.used >= self.places.len / 4 * 3 {
-            self.grow() else { return else Rejected(value: value); }
+            self.grow() else { return else Rejected(value); }
         }
-        let _ = self.place(Item(key: key, value: value));
+        let _ = self.place(Item(key, value));
         return .none;
     }
     let .some(item) = &mut self.places[i] else { assert false; }
@@ -89,7 +89,7 @@ fn Map.find_or_place[V: copied](self: &mut Self, key: K, value: V) -> usize else
 {
     return self.find(&key) else {
         if self.used >= self.places.len / 4 * 3 { self.grow()?; }
-        return self.place(Item(key: key, value: value));
+        return self.place(Item(key, value));
     }
 }
 

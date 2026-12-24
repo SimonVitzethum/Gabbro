@@ -311,7 +311,7 @@ exactly once (6.4).
 <!-- types -->
 | Types for | Section | linear | unique | plain | borrow |
 |---|---|---|---|---|---|
-| values | 6.3, 6.7, 14.2 | - | `view[T: type, R: usize]` | `flushed[T: floating]`, `cleared[T: plain]` | `simd.chunk[T: scalar, N: usize]`, `passes[T: type]` |
+| values | 6.3, 6.7, 14.2 | - | `view[T: type, R: usize]` | `flushed[T: floating]`, `cleared[T: plain]` | `simd.chunk[T: number, N: usize]`, `passes[T: type]` |
 | memory | 10.1 to 10.4, 16.11 | `own[T: type, H: heap]`, `slot[P: static_place]` | `unwritten[T: type]`, `block`, `memory.arena[T: copied]`, `pool[T: type, N: usize]`, `common[T: type]`, `pages` | `handle[P: static_place]`, `memory.item[T: type]`, `pages.node` | - |
 | loans | 10.5 | `lent[T: type, Y: holder, R: right]`, `loans.batch_of[N: usize, T: type, Y: holder, R: right]`, `drain[T: type]` | `shared.exposed[T: type]` | `device_address[Y: holder, R: right, N: usize]`, `device_part[Y: holder, R: right]` | - |
 | memory that survives | 10.6 | - | `durable[L: wire]`, `durable_contents[L: wire]` | - | - |
@@ -327,7 +327,7 @@ exactly once (6.4).
 | guests, loaded code | 18 | `guest.access`, `guest.machine`, `guest.processor`, `code.loaded[I: interface_name]`, `code.module[I: interface_name]` | `world.world` | - | - |
 | kernels | 19.1, 19.2 | `copying` | `offsets`, `appender[T: plain]`, `lane_id`, `group_id`, `grid_id`, `subgroup_id`, `rank` | - | `group_memory[T: zeroable, N: usize]` |
 | dispatch, memory of accelerators | 19.3, 19.4 | `accelerator.queue[D: device_name]`, `accelerator.ticket[K: function, H: type]`, `accelerator.moving[L: type]`, `resources.resources[R: type, N: usize, D: device_name]` | - | `accelerator.code_address[K: function, D: device_name]`, `accelerator.argument_block[K: function, D: device_name]` | - |
-| matrices, images, drawing | 19.5, 20 | - | `texture.image[F: pixel_format, R: usize]`, `texture.samples[F: pixel_format]`, `texture.cube[F: pixel_format]` | `matrix.tile[T: scalar, R: usize, C: usize]`, `texture.sampler`, `graphics.clip_position`, `graphics.smooth[T: number]`, `graphics.flat[T: number]`, `graphics.vertex_id` | - |
+| matrices, images, drawing | 19.5, 20 | - | `texture.image[F: pixel_format, R: usize]`, `texture.samples[F: pixel_format]`, `texture.cube[F: pixel_format]` | `matrix.tile[T: number, R: usize, C: usize]`, `texture.sampler`, `graphics.clip_position`, `graphics.smooth[T: wide[number]]`, `graphics.flat[T: wide[number]]`, `graphics.vertex_id` | - |
 <!-- end -->
 
 ## 4. Programs
@@ -551,9 +551,9 @@ it and an array. It has the operators of `T` lane by lane, with the same overflo
 `number`, `integer` or `floating` when `T` does, so every function over these interfaces takes vectors: `math.sqrt(v)`,
 `v as vec[u32, 8]`, `float.round_to::[f16](v, .nearest)`.
 
-Only single numbers are `scalar`, and only they have an order: `v < w` is refused [`type-mismatch`], since it may hold
-in some lanes and not in others, and `simd.less(v, w)` gives the mask. A function that compares says so, `[T: integer +
-scalar]`, and takes no vector. The lanes of a `vec`, a chunk or a tile are `scalar` without a word.
+Only single numbers have an order: `v < w` is refused [`type-mismatch`], since it may hold in some lanes and not in
+others, and `simd.less(v, w)` gives the mask. So `T: integer` is one integer, and a function that takes vectors as well
+says `T: wide[integer]`.
 
 Where a vector is expected, a number of its lane type stands for that number in every lane: `v * 2.0`. `secret[vec[u32,
 4]]` is a labelled vector; there is no vector of labelled lanes. `vec` of `i4` or `u4` packs two lanes into a byte, the
@@ -606,9 +606,10 @@ fn sample() -> u64 {
 }
 ```
 
-A record is built by naming every field. The compiler may reorder fields and choose padding; exact placement is a
-`layout`. `fn R.f(self: ...)` declares a method; it must stand in the module of `R` [`foreign-method`]. `x.f(a)` calls
-it and borrows `x` as `self` asks. A method and a field of one record have different names [`name-twice`].
+A record is built by naming every field, `Point(x: 1, y: 2)`. A name alone stands for the field of that name: after `let
+x = 1;` the same is `Point(x, y: 2)`. The compiler may reorder fields and choose padding; exact placement is a `layout`.
+`fn R.f(self: ...)` declares a method; it must stand in the module of `R` [`foreign-method`]. `x.f(a)` calls it and
+borrows `x` as `self` asks. A method and a field of one record have different names [`name-twice`].
 
 **Which function `x.f(a)` calls** does not depend on the arguments. The types of `x` are looked through from the outside
 inward: its own, then what it reaches as a borrow, an owner, a loan or a guard. The first with an `f` decides. A
@@ -655,7 +656,7 @@ pub fn Channel.take() -> Channel else Busy uses lock free_channels, wait {
         if *free == 0 { return else Busy(); }
         let number = bits.trailing_zeros(*free);
         *free = *free & ~(1 << number);
-        return Channel(number: number);
+        return Channel(number);
     }
 }
 
@@ -680,10 +681,10 @@ whose values have a copy and end by themselves: the plain ones, a `&`, and what 
 them only by `copy()`, so the question is decided once and not per instance. Such a body moves values and learns nothing
 of them; one that compares them by `==` or looks at their bits needs `T: readable` (section 13.1).
 
-A body over `T: number` has `==`, `min`, `max`, the literals 0 and 1 and storing; the order `<` needs `T: scalar`, a
-number that is no vector, and arithmetic `T: integer` or `T: floating`. A place of any type is exchanged with
-`place.replace(new)`, which returns the old value, and a place of type `optional[T]` with `place.take()`, which leaves
-`none`. So a linear value can leave a record or an array that stays.
+A body over `T: number` has `==`, `min`, `max`, the literals 0 and 1, storing and the order `<`; arithmetic needs `T:
+integer` or `T: floating`. A place of any type is exchanged with `place.replace(new)`, which returns the old value, and
+a place of type `optional[T]` with `place.take()`, which leaves `none`. So a linear value can leave a record or an array
+that stays.
 
 **Types that name a place.** `slot[nodes]` names a pool, `lent[Ring, nic, .shared]` and `region[L, nic]` a device. The
 name is that of a static or a declared entity, an immutable local, a parameter or an earlier field of the same record,
@@ -1731,7 +1732,7 @@ record Node {
 static nodes: locked[pool[Node, 1024]] = locked.new(pool.empty());
 
 pub fn add_first(first: optional[slot[nodes]], key: u32) -> slot[nodes] else Rejected[Node] uses lock nodes, wait {
-    with n = nodes.lock() { return n.insert(Node(key: key, next: first))?; }
+    with n = nodes.lock() { return n.insert(Node(key, next: first))?; }
 }
 ```
 
@@ -2100,7 +2101,7 @@ fn insert(root: &mut optional[own[Node]], key: u64) else OutOfMemory {
             .none => { break; }
         }
     }
-    let fresh = memory.allocate(Node(key: key, left: .none, right: .none)) else { return else OutOfMemory(); }
+    let fresh = memory.allocate(Node(key, left: .none, right: .none)) else { return else OutOfMemory(); }
     *here = .some(fresh);
 }
 
@@ -2750,7 +2751,7 @@ declare resolver: party(level: .public);
 declare resolve: question[Lookup, Address] to resolver;
 
 pub fn address_of(name_hash: u64) -> u32 else Timeout uses ask resolve, wait event, machine {
-    let pending = resolve.ask(Lookup(name_hash: name_hash));
+    let pending = resolve.ask(Lookup(name_hash));
     return pending.wait(until: time.within(time.seconds(2)))?.value;
 }
 ```
@@ -3270,7 +3271,7 @@ declare ask_bank: signed_question[Transfer, Receipt] to bank;
 pub fn transfer(k: &key[.authenticate], number: u64, amount: u64) -> u64 else crypto.AnswerError
     uses ask ask_bank, wait event, machine
 {
-    let pending = ask_bank.ask(Transfer(number: number, amount: amount), key: k);
+    let pending = ask_bank.ask(Transfer(number, amount), key: k);
     return pending.wait(until: time.within(time.seconds(3)))?.balance;
 }
 ```
@@ -3465,7 +3466,7 @@ same name.
 ```gabbro
 // gabbro/core.gab, continued
 pub interface plain { } pub interface readable { } pub interface copied { } pub interface zeroable { }
-pub interface wire { } pub interface number { } pub interface scalar { } pub interface integer { }
+pub interface wire { } pub interface number { } pub interface wide[I: type] { } pub interface integer { }
 pub interface register_word { }
 pub interface atomic_word { } pub interface register_value { } pub interface floating { }
 pub union optional[T: type] { some(T); none; }
@@ -3510,14 +3511,14 @@ pub fn costs_of[F: function]() -> usize;
 pub fn decode[L: wire](bytes: &[]u8) -> &L from bytes else Malformed costs 32 + 16 * size_of::[L]();
 @constant_time pub fn bytes_of[L: wire](x: &L) -> &[]u8 from x ensures result.len == size_of::[L]();
 pub fn erase[T: plain](x: &mut T) costs 16 * size_of::[T]();
-pub fn fma[T: floating](a: T, b: T, c: T) -> T;
+pub fn fma[T: wide[floating]](a: T, b: T, c: T) -> T;
 pub fn optional.is_some(self: &Self) -> bool;
 pub fn optional.take(self: &mut Self) -> Self ensures same_bits(result, old(*self)) && !self.is_some();
 pub fn optional.or[T: copied](self: Self, value: T) -> T;
 pub fn place.replace[T: type](self: &mut T, value: T) -> T
     ensures same_bits(result, old(*self)) && same_bits(*self, value) costs 16 + 4 * size_of::[T]();
 pub fn value.copy[T: copied](self: &T) -> T ensures same_bits(result, *self) costs 16 + 4 * size_of::[T]();
-pub fn integer.min[T: number](self: T, other: T) -> T;  // also: max
+pub fn integer.min[T: wide[number]](self: T, other: T) -> T;  // also: max
 @field pub fn slice.len[T: type](self: &[]T) -> usize;
 pub fn slice.get[T: type](self: &[]T, index: usize) -> &T from self else Outside
     ensures index < self.len && same_bits(*result, self[index]) ensures else index >= self.len;
@@ -3554,17 +3555,17 @@ pub fn view.plane(self: &view[T, 3], i: usize) -> &view[T, 2] from self requires
 
 The interfaces of the first lines are implemented by the compiler: `plain`, `readable` and `copied` (section 6.4),
 `zeroable` (10.1), `wire` (12.2), `number`, `integer`, `floating` and `register_word` (`u8` to `u64`) by the types their
-names say, `number`, `integer` and `floating` also by vectors of them, `scalar` by every number that is no vector,
-`atomic_word` by what an atomic holds (11.3), `register_value` by `wire` types, the address of a loan, a
-`message_target` and, as part of a register, `bool` and integers of any width. `decode` uses the clause `invariant` of
-`L` as its test. `x.replace` is an operation of every mutable place, `copy` of every one that has a copy, `min` and
-`max` of every number. Only clauses have `old`, `written`, `elements`, `distinct`, `ring`, `given`, `given_empty`,
-`uniform`, `together`, `objects_of`, `depth_of`.
+names say, `wide[number]`, `wide[integer]` and `wide[floating]` by them and by their vectors, `atomic_word` by what an
+atomic holds (11.3), `register_value` by `wire` types, the address of a loan, a `message_target` and, as part of a
+register, `bool` and integers of any width. `decode` uses the clause `invariant` of `L` as its test. `x.replace` is an
+operation of every mutable place, `copy` of every one that has a copy, `min` and `max` of every number. Only clauses
+have `old`, `written`, `elements`, `distinct`, `ring`, `given`, `given_empty`, `uniform`, `together`, `objects_of`,
+`depth_of`.
 
 A type with a range, `u32 in 1 ..= 9`, is `plain`, `copied` and `readable`, and `zeroable` if 0 lies in it. It
-implements none of the interfaces with which one computes, `number`, `scalar`, `integer`, `floating`, `register_word`
-and `atomic_word`, because their results leave the range: an argument found from a value is the type without its range,
-and one that is written is refused [`type-mismatch`]. Only `convert::[u32 in 1 ..= 9](x)` takes it, which fails for what
+implements none of the interfaces with which one computes, `number`, `integer`, `floating`, `register_word` and
+`atomic_word`, because their results leave the range: an argument found from a value is the type without its range, and
+one that is written is refused [`type-mismatch`]. Only `convert::[u32 in 1 ..= 9](x)` takes it, which fails for what
 lies outside.
 
 ### 14.2 Computing
@@ -3592,10 +3593,10 @@ the steps.
 | `collect(x: T, mask: T) -> T` | the inverse: the bits of `x` at the places where `mask` is 1, side by side from bit 0 | 32 * w |
 | `multiply_wide(a: T, b: T) -> (low: T, high: T)` | `a * b == high * 2^w + low` | 12 |
 | `divide_wide(high: T, low: T, by: T) -> (quotient: T, rest: T) requires high < by` | `high * 2^w + low == quotient * by + rest`, `rest < by` | 32 * w |
-| `add_carry[T: integer + scalar](a: T, b: T, carry: bool) -> (sum: T, carry: bool)` | `a + b + carry == carry_out * 2^w + sum` | 24 |
-| `sub_borrow[T: integer + scalar](a: T, b: T, borrow: bool) -> (difference: T, borrow: bool)` | `a - b - borrow == difference - borrow_out * 2^w` | 24 |
-| `add_words[T: integer + scalar, N: usize](sum: &mut [N]T, a: &[N]T, b: &[N]T, carry: bool) -> bool`, `sub_words` | `add_carry` for each word from the lowest, the carry kept in the flags where there are some; the last carry | 32 * N |
-| `multiply_add_words[T: integer + scalar, N: usize](sum: &mut [N]T, a: &[N]T, b: T, carry: T) -> T` | `sum + a * b + carry`, the words from the lowest; the word above the last. Both rows of carries stay in the flags where there are two | 48 * N |
+| `add_carry[T: integer](a: T, b: T, carry: bool) -> (sum: T, carry: bool)` | `a + b + carry == carry_out * 2^w + sum` | 24 |
+| `sub_borrow[T: integer](a: T, b: T, borrow: bool) -> (difference: T, borrow: bool)` | `a - b - borrow == difference - borrow_out * 2^w` | 24 |
+| `add_words[T: integer, N: usize](sum: &mut [N]T, a: &[N]T, b: &[N]T, carry: bool) -> bool`, `sub_words` | `add_carry` for each word from the lowest, the carry kept in the flags where there are some; the last carry | 32 * N |
+| `multiply_add_words[T: integer, N: usize](sum: &mut [N]T, a: &[N]T, b: T, carry: T) -> T` | `sum + a * b + carry`, the words from the lowest; the word above the last. Both rows of carries stay in the flags where there are two | 48 * N |
 | `carryless_multiply(a: T, b: T) -> (low: T, high: T)` | the product of `a` and `b` as polynomials over single bits | 32 * w |
 | `checksum32c(state: u32, x: T) -> u32` | the remainder by the polynomial `0x1EDC6F41`, bits reflected, bytes of `x` from the lowest; no inversion | 24 * w |
 | `checksum32(state: u32, x: T) -> u32` | the same by the polynomial `0x04C11DB7`, that of Ethernet and zlib | 48 * w |
@@ -3614,9 +3615,9 @@ pub union Rounding { nearest; up; down; toward_zero; }
 | `sqrt(a: T, r: Rounding) -> T` | the exact root, rounded to `r`; NaN below zero | 2000 |
 | `fma(a: T, b: T, c: T, r: Rounding) -> T` | `a * b + c`, rounded once | 1200 |
 | `round_to_int(x: T, r: Rounding) -> T` | the whole number next to `x` towards `r` | 20 |
-| `round_to[S: number, T: number](x: T, r: Rounding) -> S` | `x`, an integer or a float, in the float type `S` | 20 |
+| `round_to[S: number, T: wide[number]](x: T, r: Rounding) -> S` | `x`, an integer or a float, in the float type `S` | 20 |
 | `to_integer[I: integer](x: T, r: Rounding) -> I else Overflow` | the same as an integer; fails for a NaN or a result outside `I` | 20 |
-| `is_nan[T: floating + scalar](x: T) -> bool` | `x != x`; for vectors `simd.equal(v, v)` is the mask of the others | 8 |
+| `is_nan[T: floating](x: T) -> bool` | `x != x`; for vectors `simd.equal(v, v)` is the mask of the others | 8 |
 | `infinity() -> T`, `largest`, `smallest_normal` | positive infinity; the largest finite number; the smallest that is not subnormal | 0 |
 
 <!-- signatures gabbro.math | T: floating -->
@@ -3686,10 +3687,10 @@ pub fn store_at[T: number, N: usize](xs: &mut []T, index: vec[u32, N], value: ve
 | `reduce_add(v: vec[T, N]) -> T`, `reduce_min`, `reduce_max` | neighbours are combined in pairs until one lane is left; integers wrap | 16 * N |
 | `widen_low[W: number, H: usize](v: vec[T, N]) -> vec[W, H] requires N == 2 * H`, `widen_high` | the lower, the upper half of the lanes in the wider type `W` | 16 * N |
 | `pack[S: number, D: usize](a: vec[T, N], b: vec[T, N]) -> vec[S, D] requires D == 2 * N` | `saturate` of each lane of `a`, then of `b` | 32 * N |
-| `multiply_high[T: integer](a: vec[T, N], b: vec[T, N]) -> vec[T, N]` | `(a[i] * b[i]) >> w` | 16 * N |
-| `multiply_fixed[T: integer](a: vec[T, N], b: vec[T, N]) -> vec[T, N]` | the product of fractions, `(a[i] * b[i] + 2^(w - 2)) >> (w - 1)`, and the largest `T` where both are the smallest one; `T` is signed | 32 * N |
-| `multiply_fixed_wrapping[T: integer](a: vec[T, N], b: vec[T, N]) -> vec[T, N]` | the same, but the smallest `T` in that case | 32 * N |
-| `average[T: integer](a: vec[T, N], b: vec[T, N]) -> vec[T, N]` | `(a[i] + b[i] + 1) >> 1`, exact | 16 * N |
+| `multiply_high[T: wide[integer]](a: vec[T, N], b: vec[T, N]) -> vec[T, N]` | `(a[i] * b[i]) >> w` | 16 * N |
+| `multiply_fixed[T: wide[integer]](a: vec[T, N], b: vec[T, N]) -> vec[T, N]` | the product of fractions, `(a[i] * b[i] + 2^(w - 2)) >> (w - 1)`, and the largest `T` where both are the smallest one; `T` is signed | 32 * N |
+| `multiply_fixed_wrapping[T: wide[integer]](a: vec[T, N], b: vec[T, N]) -> vec[T, N]` | the same, but the smallest `T` in that case | 32 * N |
+| `average[T: wide[integer]](a: vec[T, N], b: vec[T, N]) -> vec[T, N]` | `(a[i] + b[i] + 1) >> 1`, exact | 16 * N |
 | `absolute_difference(a: vec[T, N], b: vec[T, N]) -> vec[T, N]` | the distance of `a[i]` and `b[i]`; wraps for signed lanes | 16 * N |
 | `sum_differences[S: integer, M: usize, T: integer](total: vec[S, N], a: vec[T, M], b: vec[T, M]) -> vec[S, N] requires M % N == 0` | lane `i` is `total[i]` plus the `M / N` distances of `a[k]` and `b[k]` of its part, wrapping | 32 * M |
 | `affine_bytes[M: usize](v: vec[u8, N], rows: vec[u64, M], add: u8) -> vec[u8, N] requires N == 8 * M` | bit `k` of byte `i` is the parity of `v[i] & r`, `r` byte `7 - k` of `rows[i / 8]`, exchanged where bit `k` of `add` is 1 | 160 * N |
@@ -6052,7 +6053,7 @@ operand of an operator, and, for a literal, by `as T`, which expects `T`, and by
 | `a op b`, arithmetic and bits | the common type of both operands after removing ranges; both are numbers of one type or `vec` of one type; for `& \| ^` also `bool`, or `mask` of one length |
 | `a << n`, `a >> n` | the type of `a`; `n` has any unsigned type |
 | `a == b`, `a != b` | `bool`; for operands of one `readable` type, or of the same slice type in clauses and for `readable` elements; for labelled ones a labelled `bool` |
-| `a < b` and the other orders | `bool`; for single numbers of one type, a parameter `T: scalar` among them |
+| `a < b` and the other orders | `bool`; for single numbers of one type, a parameter `T: number` among them |
 | `!a`, `a && b`, `a \|\| b`, `a ==> b`; `-a`, `~a` | `bool`, `==>` only in clauses, and `!a` of a labelled `a` is labelled; the type of `a`, signed or float, in clauses any integer, integer or `mask` |
 | `*a` | `T` for `a: &T`, `&mut T`; a copy unless it is assigned to |
 | `&a`, `&mut a`, `&out a` | the borrow; `a` is a place, for `&mut` a mutable one [`assign-immutable`]; for `&` also a value, which then lives to the end of the statement |
@@ -6122,16 +6123,16 @@ guard       = guard ( "&&" | "||" ) guard | INDEX ( "<=" | "==" ) INDEX
 above       = "(" INDEX "-" "1" ")" "/" "2" ;
 body        = formula ;
 range       = slice "[" number "..<" number "]" ;
-number      = INT | scalar | slice ".len" | "-" number | number "as" TYPE | number ( "+" | "-" | "*" ) number
+number      = INT | single | slice ".len" | "-" number | number "as" TYPE | number ( "+" | "-" | "*" ) number
             | number ( "/" | "%" ) number | number ( "<<" | ">>" ) word | "select" "(" formula "," number "," number ")"
             | "sum_of" "(" INDEX "in" number "..<" number ":" number ")" ;
-word        = scalar | INT | "~" word | word ( "&" | "|" | "^" | "<<%" | "+%" | "-%" | "*%" ) word ;
+word        = single | INT | "~" word | word ( "&" | "|" | "^" | "<<%" | "+%" | "-%" | "*%" ) word ;
 elements    = "elements" "(" slice ")" | "old" "(" elements ")" ;
 places      = place | slice "[" number "..<" number "]" | "ring" "(" slice "," word "," word ")" ;
-float       = scalar | FLOAT ;
+float       = single | FLOAT ;
 ```
 
-`scalar`, `truth`, `value`, `slice` and `place` are paths (`a.b[n].c`), constants, `true`, `false`, a case without parts
+`single`, `truth`, `value`, `slice` and `place` are paths (`a.b[n].c`), constants, `true`, `false`, a case without parts
 (`state == .full`), `old` of a path, and calls of functions of the program without `uses`, loops and failure, which are
 unfolded, a `match` or `if` as a choice between its branches; a call that is not unfolded because it is recursive or an
 operation of a type of section 3.4 is an unknown function of its arguments. `value` is of any plain or opaque type
@@ -6179,7 +6180,7 @@ kinds is refused by its form; it is written as two clauses, as `sort.ascending` 
 
 ```gabbro
 // std/sort.gab, excerpt
-pub fn ascending[T: integer + scalar](xs: &mut []T)
+pub fn ascending[T: integer](xs: &mut []T)
     ensures forall i, j in 0 ..< xs.len: i <= j ==> xs[i] <= xs[j]
     ensures elements(xs) == old(elements(xs))
     costs 21_000 + 400_000 * xs.len
