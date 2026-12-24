@@ -65,17 +65,15 @@ fn answer(request: &[]u8, store: &Store, reply: &mut List[u8]) else OutOfMemory 
         "get" => {
             with entries = store.lock() {
                 let found = entries.get(&key) else { return reply.append("nothing\n")?; }
-                reply.append(found.text())?;
+                text.append(reply, &[.text(found.text()), .text("\n")])?;
             }
-            reply.append("\n")?;
         }
         "set" => {
             let kept = Short.of::[256](value) else { return reply.append("value too long\n")?; }
             with entries = store.lock() {
                 entries.put(key, kept) else { return reply.append("full\n")?; }
-                text.append_integer(reply, entries.len)?;
+                text.append(reply, &[.number(entries.len as u64), .text(" names\n")])?;
             }
-            reply.append(" names\n")?;
         }
         "stop" => {
             stopping.store(true, .relaxed);

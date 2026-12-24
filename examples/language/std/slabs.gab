@@ -1,7 +1,6 @@
-// A heap for many small objects. A program takes it with one line,
-//     declare heap: driver[memory.Provider](slabs.blocks);
-// and none of its allocations changes: objects of one size class are cut from whole pages, freed blocks form a list
-// inside themselves, larger objects take whole pages without asking the provider.
+// The heap of the library. Objects of one size class are cut from whole pages, one at a time, and freed blocks form a
+// list inside themselves; larger objects take whole pages without asking the provider. The library keeps one of these
+// for each domain and each label, so no page holds objects of two of them.
 //
 // A block that was handed out twice cannot be written, because its owner exists once. The compiler passes sizes that
 // fit has rounded, a constant for each type, so a block comes back with the size it left with and nothing is stored
@@ -14,6 +13,7 @@ use std.memory, std.pages;
 const CLASSES: usize = 7;
 const LARGEST: usize = 2048;
 
+/// A free block of `size` bytes, or several in a row, the rest of a page.
 record FreeBlock {
     size: usize;
     next: optional[own[FreeBlock, .block]];
@@ -27,12 +27,11 @@ record Lists {
 
 pub record Slabs { lists: spin_locked[Lists, .interrupt]; }
 
-/// The one heap of the program.
 pub static blocks: Slabs = Slabs(lists: spin_locked.new(Lists(first: [.none; CLASSES])));
 
 fn fits(list: &optional[own[FreeBlock, .block]], size: usize) -> bool {
     let .some(b) = list else { return true; }
-    return b.size == size && b.room == size && b.unit == size;
+    return b.size == size && b.room >= size && b.unit == size;
 }
 
 fn size_of_class(class: usize) -> usize
@@ -66,39 +65,35 @@ implement memory.Provider for Slabs {
         let class = class_of(size);
         with l = self.lists.lock() {
             if let .some(node) = l.first[class].take() {
-                let (value, rest) = node.take_apart();
+                let (value, run) = node.take_apart();
                 l.first[class] = value.next;
-                return rest;
+                return cut(l, run, class);
             }
         }
-        let fresh = pages.allocate(1)?;
-        return self.cut(fresh.into_block(unit: size_of_class(class)), class);
+        let page = pages.allocate(1)?.into_block(unit: size_of_class(class));
+        with l = self.lists.lock() { return cut(l, page, class); }
     }
 
     fn give(self: &Self, b: own[block]) uses lock self.lists {
-        let size = b.size;
-        let class = class_of(size);
-        with l = self.lists.lock() {
-            let next = l.first[class].take();
-            l.first[class] = .some(b.make(FreeBlock(size: size, next: next)));
-        }
+        let class = class_of(b.size);
+        with l = self.lists.lock() { push(l, b, class); }
     }
 }
 
-fn Slabs.cut(self: &Slabs, page: own[block], class: usize) -> own[block]
-    requires class < CLASSES && page.size >= 4096 && page.size % size_of_class(class) == 0
-    requires page.unit == size_of_class(class)
+/// Takes the first block of the run and keeps the others.
+fn cut(l: &mut Lists, run: own[block], class: usize) -> own[block]
+    requires class < CLASSES && run.unit == size_of_class(class) && run.size >= run.unit
     ensures result.size == size_of_class(class) && result.unit == size_of_class(class)
 {
-    let size = size_of_class(class);
-    let mut rest = page;
-    while rest.size > size
-        invariant rest.size >= size && rest.size % size_of_class(class) == 0 && rest.unit == size_of_class(class)
-        decreases rest.size
-    {
-        let (piece, more) = rest.split(size);
-        rest = more;
-        self.give(piece);
-    }
-    return rest;
+    if run.size == size_of_class(class) { return run; }
+    let (piece, more) = run.split(size_of_class(class));
+    push(l, more, class);
+    return piece;
+}
+
+fn push(l: &mut Lists, run: own[block], class: usize)
+    requires class < CLASSES && run.unit == size_of_class(class) && run.size >= run.unit
+{
+    let next = l.first[class].take();
+    l.first[class] = .some(run.make(FreeBlock(size: size_of_class(class), next: next)));
 }

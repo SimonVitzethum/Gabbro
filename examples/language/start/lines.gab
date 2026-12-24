@@ -1,6 +1,6 @@
 // Step 7: a program under a system. It counts the lines of the file that its first argument names.
 
-use std.files, std.files.File, std.host, std.list.List, std.text;
+use std.files, std.files.File, std.host, std.list.List;
 
 declare app: domain(level: .public, memory: 1 << 20);
 
@@ -23,8 +23,5 @@ fn count_lines(name: &[]u8) else Failed {
         if !file.read_line(&mut line, most: LONGEST)? { break; }
         lines +%= 1;
     } else { return else Failed(); }
-    line.clear();
-    text.append_integer(&mut line, lines)?;
-    line.append("\n")?;
-    files.print(line.items());
+    files.print_parts(&[.number(lines), .text("\n")]);
 }

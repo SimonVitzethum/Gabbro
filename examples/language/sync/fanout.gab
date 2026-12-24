@@ -3,17 +3,13 @@
 
 use std.target;
 
-needs .atomic_exchange;
-
-const EMPTY: u32 = 0;
-const FULL: u32 = 1;
-const HELD: u32 = 2;
+union State { empty; full; held; }
 
 record Place[T: type] {
     cell: T;
-    state: atomic[u32];
-    invariant state == FULL ==> given(cell, state);
-    invariant state == EMPTY ==> given_empty(cell, state);
+    state: atomic[State];
+    invariant state == .full ==> given(cell, state);
+    invariant state == .empty ==> given_empty(cell, state);
 }
 
 pub record Shared[T: type, N: usize] {
@@ -28,9 +24,9 @@ pub record Shared[T: type, N: usize] {
 pub fn Shared.push(self: &Self, value: T) else Rejected[T] uses write self.places, write self.put {
     for _ in 0 ..< 2 * N.min(1000) {
         let place = &self.places[self.put.fetch_add(1, .relaxed) % N];
-        place.state.compare_exchange(EMPTY, HELD, .acquire) else { continue; }
+        place.state.compare_exchange_weak(.empty, .held, .acquire) else { continue; }
         place.cell = value;
-        place.state.store(FULL, .release);
+        place.state.store(.full, .release);
         return;
     }
     return else Rejected(value: value);
@@ -39,9 +35,9 @@ pub fn Shared.push(self: &Self, value: T) else Rejected[T] uses write self.place
 pub fn Shared.pop(self: &Self) -> T else Empty uses write self.places, write self.got {
     for _ in 0 ..< 2 * N.min(1000) {
         let place = &self.places[self.got.fetch_add(1, .relaxed) % N];
-        place.state.compare_exchange(FULL, HELD, .acquire) else { continue; }
+        place.state.compare_exchange_weak(.full, .held, .acquire) else { continue; }
         let value = place.cell;
-        place.state.store(EMPTY, .release);
+        place.state.store(.empty, .release);
         return value;
     }
     return else Empty();
