@@ -8092,9 +8092,9 @@ grammar. The characters 9, 10, 13 and 32 separate tokens, and so does a comment,
 the end of the text. No `IDENT` is one of the reserved words
 
 ```text
-after as assert at bounded break check const continue costs declare decreases defer dyn else ensures exists false fn
-for forall from if implement in interface invariant layout lend let loop match mut needs on out protocol pub
-record requires return static sum_of to true type uninit union use uses when while with
+after as assert at backwards bounded break check const continue costs declare decreases defer dyn else ensures
+exists fail false fn for forall from if implement in interface invariant layout lend let loop match mut needs on
+out protocol pub record requires return static sum_of to true type uninit union use uses when while with
 ```
 
 ```ebnf m0a
