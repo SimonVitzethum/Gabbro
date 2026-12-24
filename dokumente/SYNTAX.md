@@ -6667,7 +6667,8 @@ of `match here`, then `*here` is `none` there, and `*here = .some(fresh);` loses
 All candidates that hold before the loop are assumed; a question about one takes at most a tenth of `clause_steps`, and
 one that is not decided then counts as false. Those that a pass does not keep are removed, until none is. The rest is
 the greatest set of candidates that the loop keeps, whatever the order. If it does not suffice, the refusal lists it and
-names the condition that failed [`clause-needed`]; one that the first three passes break has its own name.
+names the condition that failed [`clause-needed`]. One that the first three passes break, or that speaks only of the
+variable of a `for` and of what the function was given, has its own name: no fact about the loop would help.
 
 **Measures**, tried in this order: `b - a` for a condition `a < b`, `b - a + 1` for `a <= b`, `v` for a condition `v >
 0` or `v != 0`, `p.left()` for a place `p` whose method the condition calls, if its type has a `left`; for recursion the
