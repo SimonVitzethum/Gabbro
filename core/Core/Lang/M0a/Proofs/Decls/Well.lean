@@ -146,7 +146,8 @@ theorem declsWellFormed_of (hf : HeadFits limit parties links questions es) {tex
     obtain ⟨rfl, h1, h2⟩ := cls h
     have h3 := (List.getElem?_eq_some_iff.mp h2).1
     have h4 := hf.crew_lt
-    exact ⟨Nat.one_pos, by omega, fun _ => rfl,
+    have h5 : c ≤ parties + es.length := by omega
+    exact ⟨Nat.one_pos, Nat.succ_le_of_lt (Nat.lt_of_le_of_lt h5 h4), fun _ => rfl,
       fun _ _ q _ h5 h6 => ⟨Nat.le_antisymm (Nat.le_of_lt_succ h6) h5,
         fun h => absurd h (Nat.lt_irrefl 1)⟩⟩
   · intro k h
