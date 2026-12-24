@@ -367,7 +367,7 @@ paths of sections 2, 16 and 19; these are larger:
 | Keys and records of TLS 1.3 | [net/handshake](../examples/language/net/handshake.gab), [net/records](../examples/language/net/records.gab), [net/client](../examples/language/net/client.gab) | a whole key schedule, a sealer that owns its nonce, a program file that opens a channel |
 | A log on a disk | [storage/log](../examples/language/storage/log.gab) | an `ondisk` layout, order by `flush`, what a crash leaves |
 | Words of a file; list, map, short text, sorting | [tools/words](../examples/language/tools/words.gab), [std/list](../examples/language/std/list.gab), [std/map](../examples/language/std/map.gab), [std/short](../examples/language/std/short.gab), [std/sort](../examples/language/std/sort.gab) | an application; library modules whole, with linear elements |
-| A tree in an arena | [tools/formula](../examples/language/tools/formula.gab) | `item`, the measure of a recursion |
+| A tree in an arena, a test | [tools/formula](../examples/language/tools/formula.gab), [tools/json](../examples/language/tools/json.gab) | `item`, the measure of a recursion |
 | Asking others | [net/nearest](../examples/language/net/nearest.gab), [net/datagrams](../examples/language/net/datagrams.gab), [net/login](../examples/language/net/login.gab), [sync/routes](../examples/language/sync/routes.gab) | two tasks of which the first counts, the way to a party, a protocol, a list read without waiting |
 | A device found at run time; a guest with a disk | [drivers/card](../examples/language/drivers/card.gab), [guest/disk](../examples/language/guest/disk.gab) | a bus, a message as interrupt, loans whose type names a local (17.4); `guest.run`, one answer for each access |
 | Counting, matrix products on every family | [compute/histogram](../examples/language/compute/histogram.gab), [platform/workstation](../examples/language/platform/workstation.gab), [compute/product](../examples/language/compute/product.gab), [compute/sparse](../examples/language/compute/sparse.gab) | shared atomics, dispatch, tiles, a matrix unit; indices from data without a test in the kernel |
@@ -2129,7 +2129,7 @@ Which form objects take that point to one another follows from who ends them:
 |---|---|---|
 | each is held by one other: a list, a tree whose parts are cut off and moved | owners | `optional[own[Node]]` |
 | are made one after another and end together: a syntax tree, a graph, all that one request needs | `arena[T]` (section 10.2) | `item[T]`, tested at each use |
-| come and go one by one while others point to them | `pool[T, N]` (section 10.3) | `handle[P]`, tested at each use |
+| come and go one by one while others point to them | `pool[T, N]` (section 10.3), or `Slots[T]` of `std.slots` made at run time | `handle[P]` or `Name`, tested at each use |
 | are used by several contexts, and end with the last one | `own[common[T]]` (section 10.5), with a count | `own[common[T]]` |
 
 **Owners.** In clauses `objects_of(x)` is the number of owned objects that hang on `x`, and `depth_of(x)` the length of
@@ -2210,9 +2210,21 @@ A function with an `on` clause is an *entry*. It is started, not called [`entry-
 |---|---|
 | `on start(domain: d)`, `on start`; also `stack: s`, `endless: true` | when the program starts, and again after a crash; of a hosted program it may return a `u8`, the status that its caller sees, of several the largest |
 | `on worker(domain: d)`, `on worker`; also `count: n`, `stack: s`, `endless: true` | by `f.start(args)`, at most `n` at once, any number of times one after another |
+| `on test`; also `domain: d`, `stack: s` | when the tests of a program are run, `gabbro test`; no image for use contains it. It has no parameters, and failed is the one that returns `false`, fails, crashes or has not ended after a minute |
 | `on task` | as a task of a pool of workers (section 11.9) |
 | `on interrupt(...)`, `on exception(...)`, `on arrival(...)` | by the processor (section 16) |
 | `on grid(...)`, `on batch`, `on vertices(...)`, `on fragments` | by a dispatch on an accelerator (sections 19, 20) |
+
+A clause holds for all values, and a test shows that the program means what its reader expects. Each test starts anew,
+with its statics and memory as at the start of the program:
+
+```gabbro
+use std.text;
+
+declare app: domain(memory: 1 << 20);
+
+fn reads_numbers() -> bool on test { return (text.read_integer::[u64]("17") else 0) == 17; }
+```
 
 In a module that declares exactly one domain, the entries and pools without `domain:` belong to it; elsewhere they name
 theirs [`declaration-argument`]. `f.start(args)` starts a worker; a refused start returns the arguments in the error,
@@ -3829,6 +3841,7 @@ These modules are Gabbro text of the example tree and used like any other. Their
 |---|---|---|
 | [`std.list`](../examples/language/std/list.gab) | `List[T]`, an array that grows | `List.create(room)`, `push(v)`, `append(&xs)`, `pop()`, `swap_remove(i)`, `items()`, `items_mut()`, `len`, `reserve(n)`, `clear()` |
 | [`std.map`](../examples/language/std/map.gab) | `Map[K, V]`, for a `K: Key` with `hash` and `equals` | `Map.create(room, seed)`, `get(&k)`, `get_mut(&k)`, `or_insert(k, v)`, `put(k, v)`, `remove(&k)`, `entries()`, `len` |
+| [`std.slots`](../examples/language/std/slots.gab) | `Slots[T]`, objects that come and go in any order, each with a plain `Name` that finds nothing once its object is gone | `Slots.create(room)`, `add(v)`, `get(name)`, `get_mut(name)`, `remove(name)` |
 | [`std.short`](../examples/language/std/short.gab) | `Short[N]`, text of at most `N` bytes, a `Key` | `Short.of::[N](bytes)`, `text()` |
 | [`std.sort`](../examples/language/std/sort.gab) | `Less[T]`, the type of an order | `sort.ascending(&mut xs)`, `sort.by::[f](&mut xs)` |
 | [`std.walks`](../examples/language/std/walks.gab) | `Kept[S, F, T]`, a walk over a part of another | `for word in walks.kept::[|a| a.len > 3](text.words(line)) { }` |

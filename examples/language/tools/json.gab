@@ -1,0 +1,98 @@
+// Reads a JSON text into a tree that lies in an arena, and prints how many values it has and the sum of its numbers.
+use std.files, gabbro.memory.arena, gabbro.memory.item, std.text;
+
+declare app: domain(memory: 1 << 26);
+
+const DEEPEST: usize = 64;
+
+union Value {
+    nothing;
+    truth(bool);
+    number(f64);
+    text(&[]u8);  // As it is written, with its escapes
+    list(optional[item[Node]]);  // The last element, which names the one before
+    pairs(optional[item[Node]]);  // A key, a value, a key, and so on, the last value first
+}
+
+record Node { value: Value; before: optional[item[Node]]; }
+
+record Reader { rest: &[]u8; }
+
+fn Reader.take(self: &mut Reader, byte: u8) -> bool {
+    self.rest = text.trim(self.rest);
+    if self.rest.len == 0 || self.rest[0] != byte { return false; }
+    self.rest = &self.rest[1 ..< self.rest.len];
+    return true;
+}
+
+fn Reader.value(self: &mut Reader, tree: &mut arena[Node] from self.rest, depth: usize) -> Value from self.rest
+    else Failed
+    requires depth <= DEEPEST
+    decreases depth
+{
+    if depth == 0 { return else Failed(); }
+    if self.take('[') { return .list(self.chain(tree, depth - 1, ']')?); }
+    if self.take('{') { return .pairs(self.chain(tree, depth - 1, '}')?); }
+    if self.take('"') { return .text(self.string()?); }
+    let word = self.word();
+    return match word {
+        "null" => .nothing;
+        "true" => .truth(true);
+        "false" => .truth(false);
+        _ => .number(text.read_float::[f64](word)?);
+    }
+}
+
+/// The values up to `end`. In an object a colon stands behind each second one, the keys.
+fn Reader.chain(self: &mut Reader, tree: &mut arena[Node] from self.rest, depth: usize, end: u8)
+    -> optional[item[Node]] else Failed
+    requires depth <= DEEPEST
+    decreases depth
+{
+    let mut last: optional[item[Node]] = .none;
+    if self.take(end) { return last; }
+    let mut key = end == '}';
+    for _ in 0 ..< self.rest.len {
+        let value = self.value(tree, depth)?;
+        last = .some(tree.add(Node(value, before: last))?);
+        if !key && self.take(end) { return last; }
+        if !self.take(select(key, ':', ',')) { return else Failed(); }
+        key = end == '}' && !key;
+    }
+    return else Failed();
+}
+
+fn Reader.string(self: &mut Reader) -> &[]u8 from self.rest else Failed {
+    let all = self.rest;
+    let mut i: usize = 0;
+    while i < all.len && all[i] != '"' { i += if all[i] == '\\' && all.len - i > 1 { 2 } else { 1 } }
+    if i >= all.len { return else Failed(); }
+    self.rest = &all[i + 1 ..< all.len];
+    return &all[0 ..< i];
+}
+
+fn Reader.word(self: &mut Reader) -> &[]u8 from self.rest {
+    let all = self.rest;
+    let mut i: usize = 0;
+    while i < all.len && (all[i] >= '0' && all[i] <= 'z' || all[i] == '-' || all[i] == '.' || all[i] == '+') { i += 1; }
+    self.rest = &all[i ..< all.len];
+    return &all[0 ..< i];
+}
+
+fn show(name: &[]u8) else Failed {
+    let bytes = files.read_all(name, 1 << 24)?;
+    defer bytes.free();
+    let mut tree = memory.allocate_arena::[Node](bytes.len)?;
+    defer tree.free();
+    let mut reader = Reader(rest: bytes.items());
+    let root = reader.value(&mut tree, DEEPEST)?;
+    let mut sum: f64 = 0.0;
+    for node in tree.objects() { if let .number(x) = node.value { sum += x; } }
+    files.print("{tree.count + 1} values, sum {sum}\n");
+}
+
+fn main(handoff: host.Handoff) -> u8 on start {
+    let name = handoff.argument(1) else { files.print_error("usage: json FILE\n"); return 2; }
+    show(name) else { files.print_error("{name}: no JSON text\n"); return 1; }
+    return 0;
+}

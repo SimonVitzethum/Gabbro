@@ -96,3 +96,11 @@ fn write(tree: &arena[Formula], at: item[Formula], line: &mut List[u8]) else Fai
 fn sign_of(operation: Operation) -> &[]u8 from formula {
     return match operation { .plus => " + "; .times => " * "; }
 }
+
+fn computes() -> bool else Failed on test {
+    let mut tree = memory.allocate_arena::[Formula](16)?;
+    defer tree.free();
+    let root = read("3 4 + 5 *", &mut tree)?;
+    if tree.index(root) >= LARGEST { return false; }
+    return value_of(&tree, root)? == 35;
+}
