@@ -23,6 +23,9 @@ const EMPTY: Place = Place(state: atomic.new(.free), file: atomic.new(0), event:
 static places: [PLACES]Place = [EMPTY; PLACES];
 /// The number of the signal that wakes the attendant, plus 1; 0 while nobody attends.
 static bell: atomic[u32] = atomic.new(0);
+/// The same for the signal of this program, which is made once and stays open: a waiter may have read its number just
+/// before the attendant went away, and a number that was given back would be another file.
+static lasting: atomic[u32] = atomic.new(0);
 
 layout Question {
     file: u32 at 0;
@@ -92,20 +95,30 @@ pub record Attendant {
     invariant questions.len >= 8 * (PLACES + 1);
 }
 
-pub fn Attendant.open() -> Attendant else Failed uses write bell, allocate, wait event, ask host.system {
+pub fn Attendant.open() -> Attendant else Failed uses write bell, write lasting, allocate, wait event, ask host.system {
     let questions = pages.allocate(2)?;
     defer else questions.free();
     let page = pages.allocate(1)?;
     defer else page.free();
-    let signal = calls.new_signal(0, 0x800)?;
+    let signal = own_signal()?;
     bell.store(signal +% 1, .release);
     return Attendant(signal, questions, page);
+}
+
+fn own_signal() -> u32 else host.Refused {
+    let before = lasting.load(.acquire);
+    if before != 0 { return before - 1; }
+    let made = calls.new_signal(0, 0x800)?;
+    lasting.compare_exchange(0, made +% 1, .acquire_release) else other {
+        calls.close_quietly(made);
+        return other -% 1;
+    }
+    return made;
 }
 
 pub fn Attendant.close(self: Attendant) uses write bell, write places, ask host.system {
     bell.store(0, .release);
     for place in &places { finish(place); }
-    calls.close_quietly(self.signal);
     self.questions.free();
     self.page.free();
 }

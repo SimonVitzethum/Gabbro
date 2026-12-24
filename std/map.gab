@@ -16,6 +16,17 @@ implement Key for &[]u8 {
     fn equals(self: &Self, other: &Self) -> bool { return self.same(*other); }
 }
 
+/// Two rounds of mixing: numbers that lie close together come far apart, and which ones meet depends on `seed`.
+implement[T: integer] Key for T {
+    fn hash(self: &Self, seed: u64) -> u64 {
+        let mut x = wrap::[u64](*self) ^ seed;
+        x = (x ^ (x >> 30)) *% 0xBF58_476D_1CE4_E5B9;
+        x = (x ^ (x >> 27)) *% 0x94D0_49BB_1331_11EB;
+        return x ^ (x >> 31);
+    }
+    fn equals(self: &Self, other: &Self) -> bool { return *self == *other; }
+}
+
 /// The two functions of a `Key` for a type whose fields are keys.
 pub fn hash_fields[T: fields[Key]](x: &T, seed: u64) -> u64 {
     let mut hash = seed;

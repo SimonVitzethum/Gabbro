@@ -59,11 +59,8 @@ pub fn List.append[T: copied](self: &mut Self, source: &[]T) else OutOfMemory
     costs 4000 + 16 * self.len * size_of::[T]() + 400 * source.len
 {
     self.reserve(source.len)?;
-    let start = self.used;
-    for i in 0 ..< source.len {
-        self.values.write(self.used, source[i].copy());
-        self.used += 1;
-    }
+    self.values.append(source);
+    self.used += source.len;
 }
 
 pub fn List.pop(self: &mut Self) -> T else Empty

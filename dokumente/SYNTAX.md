@@ -1818,6 +1818,9 @@ processor (`cpu.nearby`), so contexts rarely wait for each other.
     ensures result.len == count && written(result) == 0 uses allocate;
 pub fn unwritten.write(self: &mut Self, index: usize, value: T) requires index == written(self) && index < self.len
     ensures written(self) == index + 1;
+/// Copies of `source` behind what is written, as one block.
+pub fn unwritten.append[T: copied](self: &mut Self, source: &[]T) requires source.len <= self.len - written(self)
+    ensures written(self) == old(written(self)) + source.len;
 pub fn unwritten.filled(self: &Self) -> &[]T from self ensures result.len == written(self);  // The part that is written
 pub fn unwritten.filled_mut(self: &mut Self) -> &mut []T from self
     ensures result.len == written(self) && written(self) == old(written(self));
@@ -3966,7 +3969,7 @@ caller's back:
 /// A part of a line. A number has decimal digits, `.hexadecimal` all 16 of them, a fraction the fewest from which
 /// `read_float` makes the same number, with an `e` where that is shorter.
 pub union Part { text(&[]u8); number(u64); signed(i64); hexadecimal(u64); spaces(usize); fraction(f64);
-    fraction_32(f32); }
+    fraction_32(f32); rounded(value: f64, digits: u8); }
 
 /// Implemented for every integer type of at most 64 bits, `f32`, `f64`, `&[]u8` and `Part`.
 pub interface Printed { fn part(self: &Self) -> Part from self costs 16; }
@@ -3995,6 +3998,8 @@ fn state_of(target: &mut []u8, name: &[]u8, done: u64) -> &[]u8 from target else
 | `read_integer[I: integer](bytes: &[]u8) -> I else Malformed` | the decimal number that all of `bytes` write | 200 * bytes.len |
 | `read_float[F: floating](bytes: &[]u8) -> F else Malformed` | the same for a decimal fraction, `1.5`, `-2`, `1.0e300`, rounded to nearest, and for `inf`, `-inf`, `nan` | unbounded |
 | `hexadecimal(value: u64) -> Part from text`, `spaces(count: usize) -> Part from text` | the part of this kind, for a hole: `{text.hexadecimal(x)}`, `{text.spaces(8 -\| name.len)}` | 16 |
+| `rounded(value: f64, digits: u8) -> Part from text` | with exactly `digits` digits behind the point, to nearest and of two equally near the even one: `{text.rounded(0.125, 2)}` is `0.12` | 16 |
+| `read_hexadecimal(bytes: &[]u8) -> u64 else Malformed` | the number that all of `bytes`, 1 to 16 digits `0` to `9`, `a` to `f` and `A` to `F`, write | 200 * bytes.len |
 | `size(parts: &[]Part) -> usize` | the bytes that the parts take | 700 * parts.len |
 | `append(target: &mut list.List[u8], parts: &[]Part) else OutOfMemory uses allocate` | all parts behind what `target` holds | 5000 + 1000 * parts.len + 32 * (target.len + size(parts)) |
 | `write(target: &mut []u8, parts: &[]Part) -> &[]u8 from target else Outside` | the parts from the start of `target` on; the result is what was written | 1000 * parts.len + 32 * target.len |

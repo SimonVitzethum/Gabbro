@@ -372,10 +372,13 @@ fn Arrived.read_line(self: &mut Arrived, socket: &Socket, page: &mut pages, line
     for _ in 0 ..= most {
         if self.start == self.end { self.fill(socket, page, until)?; }
         if self.start == self.end { return else .closed; }
-        let byte = self.buffer.bytes()[self.start];
-        self.start += 1;
-        if byte == '\n' { return; }
-        line.push(byte) else { return else .no_memory(OutOfMemory()); }
+        let rest = &self.buffer.bytes()[self.start ..< self.end];
+        let here = rest.position('\n') else rest.len;
+        if here > most -| line.len { return else .too_long; }
+        line.append(&rest[0 ..< here])?;
+        let ends = here < rest.len;
+        self.start += here + select(ends, 1, 0);
+        if ends { return; }
     }
     return else .too_long;
 }
