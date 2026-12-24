@@ -66,7 +66,8 @@ Five mechanisms carry all guarantees. A form that cannot be derived from them sh
 ## 4. What does not exist
 
 Null, pointer arithmetic, conversion of numbers to references, uninitialised reads, implicit conversion, exceptions
-and unwinding, inheritance, garbage collection, destructors that run unseen, closures, macros and a preprocessor,
+and unwinding, inheritance, garbage collection, destructors that run unseen, function values
+that hide a borrow or an allocation, macros and a preprocessor,
 reflection, assignment as an expression, mutable globals without synchronisation, inline assembly, foreign function
 declarations, a mode of the compiler that changes numerical results, and a built-in interface of an operating system.
 

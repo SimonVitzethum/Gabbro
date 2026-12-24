@@ -1,17 +1,16 @@
-// Counts the words of a file and prints the most frequent ones: an application with a file, a map, a sorted array and
-// output. The name of the file is the first argument.
+// Counts the words of a file and prints the most frequent ones: an application with a file, a map, a sorted list and
+// output. The name of the file is the first argument. The map and the list borrow the words from `bytes`.
 
-use std.files, std.files.Reader, std.list.List, std.map.Map, std.short.Short, std.sort, std.text;
+use std.files, std.files.Reader, std.list.List, std.map.Map, std.sort, std.text;
 
 declare app: domain(level: .public, memory: 1 << 26);
 
-type Word = Short[32];
-
 record Entry {
-    word: Word;
+    word: &[]u8;
     count: u64;
 }
 
+const MOST_BYTES: usize = 1 << 24;
 const SHOWN: usize = 10;
 
 fn main(handoff: host.handoff) on start(domain: app) {
@@ -23,47 +22,20 @@ fn main(handoff: host.handoff) on start(domain: app) {
 }
 
 fn report(name: &[]u8) else Failed {
-    let mut counts = Map.create::[Word, u64](1024, random.public())?;
+    let bytes = files.read_all(name, MOST_BYTES)?;
+    defer { bytes.free(); }
+    let mut counts = Map.create::[&[]u8, u64](1024, random.public())?;
     defer { counts.free(); }
-    let left_out = count_file(name, &mut counts)?;
-    if left_out > 0 {
-        files.print_error_parts(&[.number(left_out), .text(" words of more than 32 bytes are not counted\n")]);
+    for row in text.fields(bytes.items(), separator: '\n') {
+        for word in text.fields(row, separator: ' ') {
+            if word.len > 0 { *counts.or_insert(word, 0)? +|= 1; }
+        }
     }
     let mut order = List.create::[Entry](counts.len)?;
     defer { order.free(); }
     for item in counts.entries() { order.push(Entry(word: item.key, count: item.value))?; }
-    sort.by::[more_frequent](order.items_mut());
+    sort.by::[|a, b| a.count > b.count](order.items_mut());
     for entry in &order.items()[0 ..< order.len.min(SHOWN)] {
-        files.print_parts(&[.number(entry.count), .text(" "), .text(entry.word.text()), .text("\n")]);
+        files.print_parts(&[.number(entry.count), .text(" "), .text(entry.word), .text("\n")]);
     }
-}
-
-fn more_frequent(a: &Entry, b: &Entry) -> bool { return a.count > b.count; }
-
-/// Words end at a space or a line end. The result says how many were too long for a `Word`.
-fn count_file(name: &[]u8, counts: &mut Map[Word, u64]) -> u64 else Failed {
-    let mut file = Reader.open(name)?;
-    defer { file.close(); }
-    let mut bytes = List.create::[u8](4096)?;
-    defer { bytes.free(); }
-    loop bounded 1 << 20 {
-        if file.read(&mut bytes)? == 0 { break; }
-    } else { return else Failed(); }
-    let mut left_out: u64 = 0;
-    for row in text.fields(bytes.items(), separator: '\n') {
-        for part in text.fields(row, separator: ' ') {
-            if part.len == 0 { continue; }
-            let word = Short.of::[32](part) else { left_out +|= 1; continue; }
-            count_word(word, counts)?;
-        }
-    }
-    return left_out;
-}
-
-fn count_word(word: Word, counts: &mut Map[Word, u64]) else Failed {
-    let slot = counts.get_mut(&word) else {
-        counts.put(word, 1)?;
-        return;
-    }
-    *slot +|= 1;
 }

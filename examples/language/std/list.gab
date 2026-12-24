@@ -44,7 +44,7 @@ pub fn List.push(self: &mut Self, value: T) else Rejected[T]
     self.used += 1;
 }
 
-pub fn List.append[T: small](self: &mut Self, source: &[]T) else OutOfMemory
+pub fn List.append[T: copied](self: &mut Self, source: &[]T) else OutOfMemory
     ensures self.len == old(self.len) + source.len
     ensures else self.len == old(self.len)
     uses allocate
@@ -55,7 +55,7 @@ pub fn List.append[T: small](self: &mut Self, source: &[]T) else OutOfMemory
     for i in 0 ..< source.len
         invariant self.used == start + i && source.len - i <= self.values.len - self.used
     {
-        self.values.write(self.used, source[i]);
+        self.values.write(self.used, source[i].copy());
         self.used += 1;
     }
 }
@@ -80,7 +80,7 @@ pub fn List.swap_remove(self: &mut Self, index: usize) -> T
     return self.values.take_last();
 }
 
-pub fn List.clear[T: plain](self: &mut Self)
+pub fn List.clear[T: copied](self: &mut Self)
     ensures self.len == 0
 {
     self.values.forget();
@@ -102,6 +102,6 @@ pub fn List.reserve(self: &mut Self, more: usize) else OutOfMemory
     self.values.replace(larger).free();
 }
 
-pub fn List.free[T: plain](self: Self) { self.values.free(); }
+pub fn List.free[T: copied](self: Self) { self.values.free(); }
 
 pub fn List.free_empty(self: Self) requires self.len == 0 { self.values.free(); }

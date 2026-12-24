@@ -16,10 +16,6 @@ pub fn Fifo.new() -> Self requires N > 0 && N <= target.half {
     return Fifo(items: locked.new(Items(places: [.none; N], head: 0, count: 0)));
 }
 
-fn has_room[T: type, N: usize](q: &Items[T, N]) -> bool { return q.count < N; }
-
-fn has_message[T: type, N: usize](q: &Items[T, N]) -> bool { return q.count > 0; }
-
 /// Fails at once when no place is free.
 pub fn Fifo.try_push(self: &Self, value: T) else Rejected[T] uses lock self.items, wait {
     with q = self.items.lock() { q.add(value)?; }
@@ -27,7 +23,7 @@ pub fn Fifo.try_push(self: &Self, value: T) else Rejected[T] uses lock self.item
 
 /// Waits for a free place.
 pub fn Fifo.push(self: &Self, value: T, until: deadline) else Rejected[T] uses lock self.items, wait event {
-    with q = self.items.lock_when::[has_room](until: until) {
+    with q = self.items.lock_when::[|q| q.count < N](until: until) {
         q.add(value)?;
     } else {
         return else Rejected(value: value);
@@ -41,7 +37,7 @@ pub fn Fifo.try_pop(self: &Self) -> T else Empty uses lock self.items, wait {
 
 /// Waits for a message.
 pub fn Fifo.pop(self: &Self, until: deadline) -> T else Timeout uses lock self.items, wait event {
-    with q = self.items.lock_when::[has_message](until: until)? {
+    with q = self.items.lock_when::[|q| q.count > 0](until: until)? {
         return q.take() else { return else Timeout(); }
     }
 }
