@@ -311,7 +311,7 @@ exactly once (6.4).
 <!-- types -->
 | Types for | Section | linear | unique | plain | borrow |
 |---|---|---|---|---|---|
-| values | 6.3, 6.7, 14.2 | - | `view[T: type, R: usize]` | `flushed[T: floating]`, `be[T: integer]`, `inverted[T: plain]`, `cleared[T: plain]`, `less_one[T: integer]`, `units[N: usize, T: integer]` | `simd.chunk[T: scalar, N: usize]`, `passes[T: type]` |
+| values | 6.3, 6.7, 14.2 | - | `view[T: type, R: usize]` | `flushed[T: floating]`, `cleared[T: plain]` | `simd.chunk[T: scalar, N: usize]`, `passes[T: type]` |
 | memory | 10.1 to 10.4, 16.11 | `own[T: type, H: heap]`, `slot[P: static_place]` | `unwritten[T: type]`, `block`, `memory.arena[T: copied]`, `pool[T: type, N: usize]`, `common[T: type]`, `pages` | `handle[P: static_place]`, `memory.item[T: type]`, `pages.node` | - |
 | loans | 10.5 | `lent[T: type, Y: holder, R: right]`, `loans.batch_of[N: usize, T: type, Y: holder, R: right]`, `drain[T: type]` | `shared.exposed[T: type]` | `device_address[Y: holder, R: right, N: usize]`, `device_part[Y: holder, R: right]` | - |
 | memory that survives | 10.6 | - | `durable[L: wire]`, `durable_contents[L: wire]` | - | - |
@@ -767,10 +767,29 @@ layout Ipv4Header {
 `at n` is the byte offset; inside the braces of an integer field it is the bit offset, counted from the least
 significant bit, and the width comes from the type. Fields do not overlap, except the parts of one integer
 [`layout-overlap`], and lie inside `@size` [`layout-outside`]. Bytes without a field are gaps: they cannot be read, and
-are written as zero. An integer is stored in little byte order on every target, one of type `be[T]` in big; so the bytes
-of a layout never depend on the processor. `be[T]`, `inverted[bool]`, `less_one[T]` (stored as the value minus one) and
-`units[N, T]` (stored divided by `N`; the value is a multiple of `N`, decided) are read and written as a `T`; the
-conversion belongs to the access. `size_of::[L]()` is the size.
+are written as zero. An integer is stored in little byte order on every target; so the bytes of a layout never depend on
+the processor. `size_of::[L]()` is the size.
+
+**A value in other bits.** A type that implements `stored[V]` holds a `V` in bits of its own. A field of this type, in a
+layout or a record, is read and written as a `V`; the conversion belongs to the access, and that `load` gives back what
+`store` took is decided once. The language brings `be[T]` for the big byte order, `inverted[bool]` for the opposite
+sense, `less_one[T]` for a value stored minus one and `units[N, T]` for a multiple of `N` stored divided by it. A
+program writes its own in the same way:
+
+```gabbro
+/// Tenths of a degree, from 40 degrees below zero.
+record Tenths { raw: u16; }
+
+implement stored[i32] for Tenths {
+    fn load(self: &Self) -> i32 { return self.raw as i32 - 400; }
+    fn store(value: i32) -> Self requires value >= -400 && value <= 65_135 { return Tenths(raw: (value + 400) as u16); }
+}
+
+@size(8)
+layout Report { place: be[u32] at 0; outside: Tenths at 4; inside: Tenths at 6; }
+
+fn warmer_inside(r: &Report) -> bool { return r.inside > r.outside; }
+```
 
 **Fields with names in place of numbers.** A union whose cases have codes is a field of the width of the codes, in a
 register as in a message:
@@ -1145,6 +1164,23 @@ policy [`instance-limit`]. `implement` stands in the module of the interface or 
 interface once [`implementation-twice`]. A method has the parameters of its type, and `Self` is the type with them: `fn
 Heap.push(self: &mut Self, item: T)`. One that it declares under the same name takes its place with a tighter bound: `fn
 List.free[T: plain](self: Self)`.
+
+**An operation from the fields of a type.** `T: fields[I]` stands for every record and array whose fields all implement
+`I`. A `for` over `fields(x)` then takes one field after the other, and the body knows of `f.value` that its type
+implements `I`; `f.name` is the name in the text and `f.of(y)` the same field of another value. So one function serves
+for every type, checked once like any generic body, and nothing of it is left at run time but the fields in turn:
+
+```gabbro
+use std.map.Key;
+
+/// Whether all fields are equal.
+pub fn fields_equal[T: fields[Key]](a: &T, b: &T) -> bool {
+    for f in fields(a) { if !f.value.equals(f.of(b)) { return false; } }
+    return true;
+}
+```
+
+`T` has private fields only inside its module [`access-private`].
 
 ### 7.5 Function values, dispatch, recursion
 
@@ -3387,6 +3423,17 @@ pub interface Walk[T: type] {
     fn left(self: &Self) -> usize;
     fn next(self: &mut Self) -> &T from self else Empty ensures self.left() < old(self.left());
 }
+/// One field of a value; `fields` stands only as the source of a `for`, for a `T: fields[I]` (section 7.4).
+pub record Field[T: type] { pub name: &[]u8; pub value: &T; }
+pub fn Field.of[S: type](self: &Self, other: &S) -> &T from other;
+pub fn fields[T: type](x: &T) -> &[]Field[T] from x;
+/// A type that keeps a `V` in bits of its own (section 6.6).
+pub interface stored[V: plain] {
+    fn load(self: &Self) -> V;
+    fn store(value: V) -> Self ensures same_bits(result.load(), value);
+}
+pub record be[T: integer] { raw: T; } pub record inverted[T: plain] { raw: T; }
+pub record less_one[T: integer] { raw: T; } pub record units[N: usize, T: integer] { raw: T; }
 @constant_time pub fn select[T: plain](condition: bool, yes: T, no: T) -> T;
 pub fn same_bits[T: readable](a: T, b: T) -> bool costs 16 * size_of::[T]();
 pub fn convert[T: integer, S: integer](x: S) -> T else Overflow;
@@ -5975,8 +6022,8 @@ stays.
 12. A number of type `T` as `vec[T, N]` or `matrix.tile[T, R, C]`: that number in every lane.
 13. A loan as what it lets the program do (section 10.5): `&lent[T, Y, r]` as `&T` for `.read`, `.watched` and
     `.execute`; `&mut lent[T, Y, .watched]` as `&mut T`; for `.shared` as `&shared.exposed[T]`, with `&mut` as `&mut`.
-14. A stored form as its value and back, `be[T]`, `inverted[T]`, `cleared[T]`, `less_one[T]` and `units[N, T]` as `T`,
-    where a field is read or written, never behind a borrow.
+14. A type that implements `stored[V]` as `V` and back, and `cleared[T]` as `T`, where a field is read or written, never
+    behind a borrow.
 15. `device_address[Y, r, n]` as one for a narrower right or a shorter length, `device_part` for a narrower right.
 
 One may follow another, also inside `shared.exposed`: `&own[[8]u8, pages]` is a `&[]u8` by 4 and 3. No two orders give
@@ -6389,6 +6436,7 @@ runs and which a row of section 24.1 replaces by instructions.
 | `target.*` | facts of the target | known while the program is built | value |
 | `convert`, `wrap`, `saturate`, `bits_as`, `integer.*`, `select`, `same_bits`, `fma` | numbers | types and clauses are read with them | body; `select` core; `fma` X10 |
 | `size_of`, `align_of`, `costs_of*`, `precision` | facts of a type or function | the compiler chooses them | value |
+| `fields`, `Field.*` | the fields of a type in turn | known while the program is built | core |
 | `decode*`, `bytes_of` | bytes read as a layout, a layout as bytes | the checker compares the layouts | core, X4 |
 | `erase` | writes zeros that no pass of the compiler drops | machine | core |
 | `optional.*`, `place.*`, `value.*` | move a value in place | right: no place is left empty | core |
