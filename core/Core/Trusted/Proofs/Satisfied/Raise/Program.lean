@@ -79,7 +79,7 @@ theorem tick_program (M : CodeModel) (hM : M.elaborate tickText = ⟨fun pc => t
     rw [durableOfText, tick_lines]
     rfl
   have h0 : M.initDom tickText 0 = 0 := by
-    simp only [CodeModel.initDom, domainsOfText, tick_lines]
+    simp only [CodeModel.initDom, domainsOfText, headOfText, familiesOfText, tick_lines]
     rfl
   obtain ⟨es, u, hr, s₀, s₁, s₂, s₃, n, e₀, e₁, e₂, e₃, hs, E⟩ := tick_run (tick_ticks M hM) h
     (((S.osCatalogue (osOfText tickText)).map fun c => c.io.blind).getD false) (M.decl tickText).level
