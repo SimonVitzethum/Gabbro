@@ -5722,7 +5722,8 @@ each place holds what the same place of the other holds. Four side conditions co
 2. Quantifiers do not nest. A range with constant bounds and at most 64 elements is written out, without rule 1.
 3. In `a * b` one factor, and in `a / b` and `a % b` the divisor, is a constant or a number to which the facts leave at
    most 64 values, which are tried one by one. Everything else is refused. The *program* may multiply and divide two
-   unknowns, `n * n`; for the clauses the result is then a number of its own, known by these facts:
+   unknowns, `n * n` or `n *% n`, which is the same number where that fits; for the clauses the result is then a number
+   of its own, known by these facts:
    - `a * b == b * a`; `0 * b == 0` and `(a + 1) * b == a * b + b`;
    - for numbers that are not negative and every two products or quotients of the condition, `a <= c && b <= d ==> a * b
      <= c * d` and `a <= c && d <= b ==> a / b <= c / d`, where a number `x` is also the product `x * 1`;
