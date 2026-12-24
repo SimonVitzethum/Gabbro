@@ -27,13 +27,14 @@ theorem line_run {r : Nat → Option Step} {l : Ctl} (hc : Calm decl hw) (hn : N
     (h2 : ∀ d, shown a.ref (a.ctl 0) (r d) (s.instr ρ) = ev) (h3 : ∀ d, Says (r d).toList ds)
     (h4 : ∀ d rd b, b.ref = Step.apply (applyOpt a.ref (r d)) (.tick 0 d rd) → b.ctl 0 = l →
       Carries decl hw ρ W S b → Lies code ρ t W (b.ctl 0).pc k K →
-      On code decl hw ρ t W D ⟨S, B', L', k, K, false⟩ (A.after ev) b) :
+      On code decl hw ρ t W D ⟨S, B', L', k, K, false⟩ (A.after ev) b)
+    (hpl : s.Plain := by exact trivial) :
     Comes code decl hw ρ t W D a ds ⟨S, B', L', k, K, false⟩ (A.after ev) := by
   obtain ⟨hi, hr, hl⟩ := h.lies.atom
   obtain ⟨d, _, _, _, rd, b, h5, h6, h7, h8⟩ := act_run hc h.carries.world h.carries.ended hi h1
   rw [h2] at h6
   have hstop : s ≠ .stop := fun h => by rw [h] at hd; cases hd
-  rcases did hc hn hstop hr h.carries h6 with ⟨S', h9, h10, h11⟩ | h9
+  rcases did hc hn hstop hr h.carries h6 (hf := .off hpl) with ⟨S', h9, h10, h11⟩ | h9
   · rw [← does_det hd h9] at h10
     exact ⟨_, b, h5, voice_act (h3 d), (h4 d rd b h7 h8 h10 (by rw [h11]; exact hl)).stands rfl⟩
   · exact absurd h9 (does_sound hd)
@@ -47,9 +48,9 @@ theorem line_same {r : Nat → Option Step} {l : Ctl} (hc : Calm decl hw) (hn : 
       (applyOpt a.ref (r d)).askedBy = a.ref.askedBy ∧
       (applyOpt a.ref (r d)).dom 0 = a.ref.dom 0 ∧ (applyOpt a.ref (r d)).startDom 0 = a.ref.startDom 0)
     (h5 : l.cap = (a.ctl 0).cap) (h6 : ∀ r, S.arr r ≠ none → R.arr r ≠ none) 
-    (h7 : A.answered ⊆ (A.after ev).answered ∧ A.asked ⊆ (A.after ev).asked) :
+    (h7 : A.answered ⊆ (A.after ev).answered ∧ A.asked ⊆ (A.after ev).asked) (hpl : s.Plain := by exact trivial) :
     Comes code decl hw ρ t W D a ds ⟨S, B, L, k, K, false⟩ (A.after ev) :=
-  line_run hc hn h hd h1 h2 h3 fun d rd b hb hl hS hk => by
+  line_run (hpl := hpl) hc hn h hd h1 h2 h3 fun d rd b hb hl hS hk => by
     have h8 := (h.move (v := ⟨S, B, L, k, K, false⟩) ⟨by rw [hb]; exact (h4 d).1, by rw [hb]; exact (h4 d).2.1,
       by rw [hb]; exact (h4 d).2.2.1, by rw [hb]; exact (h4 d).2.2.2⟩ hS (by rw [hl]; exact h5) h6 rfl rfl hk)
     exact { h8 with past := h8.past.mono h7.1 h7.2 }

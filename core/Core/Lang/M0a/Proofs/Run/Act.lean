@@ -205,7 +205,8 @@ theorem did_send {z x c : Nat} (hn : Names ρ t W) (hz : z ∈ W) (hx : x ∈ W)
   rw [h3]
   show Took decl hw ρ W R _ u [.send c ((u.ctl me).reg (ρ x))] v me mo
   rw [hu.num x hx]
-  exact (near_next hu.world (Kept.refl _) (.refl _) rfl h2 (by rw [hl]; rfl) (by rw [hl]; rfl) (by rw [hl]; rfl)).took hn hu
+  exact (near_next hu.world (Kept.refl _) (.refl _) rfl h2 (by rw [hl]; rfl) (by rw [hl]; rfl) (by rw [hl]; rfl)).took
+      hn hu
     (by rw [hl]; rfl) (.send (Decidable.not_not.mp hb))
 
 theorem did_ask {z : Nat} (hn : Names ρ t W) (hz : z ∈ W) (hu : Carries decl hw ρ W R u me mo)
@@ -217,7 +218,8 @@ theorem did_ask {z : Nat} (hn : Names ρ t W) (hz : z ∈ W) (hu : Carries decl 
   show Took decl hw ρ W R _ u [.ask ((u.ctl me).reg (ρ z))] v me mo
   rw [hu.num z hz]
   exact (near_next (s := Step.apply u.ref (.ask me ((u.ctl me).reg (ρ z)))) (hu.world.same rfl rfl rfl rfl
-    (fun c cap => hu.world.held c cap) (fun e => hu.world.cache e) hu.world.words) (Kept.same rfl rfl rfl) (.same rfl rfl rfl) rfl h2 (by rw [hl]; rfl)
+    (fun c cap => hu.world.held c cap) (fun e => hu.world.cache e) hu.world.words) (Kept.same rfl rfl rfl)
+        (.same rfl rfl rfl) rfl h2 (by rw [hl]; rfl)
     (by rw [hl]; rfl) (by rw [hl]; rfl)).took hn hu
     (by rw [hl]; rfl) .ask
 
@@ -229,7 +231,8 @@ theorem did_assert {r : Nat} (hn : Names ρ t W) (hu : Carries decl hw ρ W R u 
   generalize hl : v.ctl me = l at h1
   cases h1
   rw [h3]
-  exact (near_next hu.world (Kept.refl _) (.refl _) rfl h2 (by rw [hl]; rfl) (by rw [hl]; rfl) (by rw [hl]; rfl)).took hn hu
+  exact (near_next hu.world (Kept.refl _) (.refl _) rfl h2 (by rw [hl]; rfl) (by rw [hl]; rfl) (by rw [hl]; rfl)).took
+      hn hu
     (by rw [hl]; rfl) (.assert hb)
 
 theorem newest_word {pw q : Nat} {s : State} {m : Msg} (h : World decl pw s mo) (hm : shownAnswer s me q = some m) :
@@ -299,10 +302,10 @@ def Atom.Fit (decl : Decl) (mo : Crowd) (R : Regs) : Atom → Prop
   | .more x _ => x.Fit decl mo R
   | _ => True
 
-theorem Atom.Fit.off : ∀ {a : Atom}, a.Fit decl mo R
-  | .load .. | .store .. | .allocS .. | .free _ | .send .. | .ask _ | .take .. | .present .. | .payload .. | .assert _
-  | .stop => trivial
-  | .more x h => (x.off h).elim
+theorem Atom.Fit.off {a : Atom} (h : a.Plain) : a.Fit decl mo R := by
+  cases a with
+  | more x on => exact h.elim
+  | _ => exact trivial
 
 /-- A context of the program is started. -/
 theorem spawn_world {pw : Nat} {s : State} {c d : Nat} (h : World decl pw s .many) (hc : decl.outside c = false) :
@@ -365,11 +368,13 @@ theorem did_more {x : Extra} {on : x.on = true} (hn : Names ρ t W) (hr : ∀ r 
 theorem did {a : Atom} (hc : Calm decl hw) (hn : Names ρ t W) (hs : a ≠ .stop) (hr : ∀ r ∈ a.writes ++ a.reads, r ∈ W)
     (hu : Carries decl hw ρ W R u me mo) (h : Acts code hw u (a.instr ρ) tr v me)
     (hme : decl.outside me = false := by first | assumption | exact Calm.main (by assumption))
-    (hf : a.Fit decl mo R := .off) :
+    (hf : a.Fit decl mo R) :
     Took decl hw ρ W R a u tr v me mo := by
   cases a with
-  | load x a i => exact did_load hn (hr _ (.head _)) (hr _ (.tail _ (.head _))) (hr _ (.tail _ (.tail _ (.head _)))) hu h
-  | store a i w => exact did_store hn (hr _ (.head _)) (hr _ (.tail _ (.head _))) (hr _ (.tail _ (.tail _ (.head _)))) hu h
+  | load x a i =>
+    exact did_load hn (hr _ (.head _)) (hr _ (.tail _ (.head _))) (hr _ (.tail _ (.tail _ (.head _)))) hu h
+  | store a i w =>
+    exact did_store hn (hr _ (.head _)) (hr _ (.tail _ (.head _))) (hr _ (.tail _ (.tail _ (.head _)))) hu h
   | allocS a s w =>
     exact did_alloc hc hn (hr _ (.head _)) (hr _ (.tail _ (.head _))) (hr _ (.tail _ (.tail _ (.head _)))) hu h
   | free a => exact did_free hc (hr _ (.head _)) hu h

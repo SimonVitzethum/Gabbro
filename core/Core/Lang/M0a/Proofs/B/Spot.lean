@@ -1,5 +1,6 @@
 module
 
+public import Core.Lang.M0a.Proofs.Decls.Forms
 public import Core.Lang.M0a.Proofs.Keep.App
 
 /-
@@ -32,6 +33,28 @@ inductive Spot : Regs → KCode → List Exchange → Atom → Regs → Prop whe
       R.num r ≠ 0 → Spot R x tr a S → Spot R (.loop r x k) tr a S
   | loopPass {R S T : Regs} {r : Nat} {x k : KCode} {tr tr' : List Exchange} {a : Atom} :
       R.num r ≠ 0 → Lines R x tr (.fin S) → Spot S (.loop r x k) tr' a T → Spot R (.loop r x k) (tr ++ tr') a T
+
+/-- The line of a place is one of the tree. -/
+theorem Spot.all {P : Atom → Prop} {R S : Regs} {k : KCode} {tr : List Exchange} {a : Atom} (h : Spot R k tr a S) :
+    k.All P → P a := by
+  induction h with
+  | here => exact fun h => h.1
+  | set _ ih => exact ih
+  | atom _ _ ih | condPast _ _ ih => exact fun h => ih h.2
+  | condIn _ ih =>
+    refine fun h => ih ?_
+    split
+    · trivial
+    · exact h.1
+  | altIn _ ih =>
+    refine fun h => ih ?_
+    split
+    · exact h.2.1
+    · exact h.1
+  | altPast _ _ ih => exact fun h => ih h.2.2
+  | loopPast _ _ ih => exact fun h => ih h.2
+  | loopIn _ _ ih => exact fun h => ih h.1
+  | loopPass _ _ _ ih => exact ih
 
 /-- From a place the run goes on as its line does. -/
 theorem Spot.on {R S : Regs} {k : KCode} {tr ev : List Exchange} {a : Atom} {e : End} (h : Spot R k tr a S)

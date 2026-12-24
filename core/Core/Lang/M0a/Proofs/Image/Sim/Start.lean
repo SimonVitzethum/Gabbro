@@ -20,7 +20,10 @@ variable {I : Img} {T : Mid → Due → Pt → Prop} {u : Mid} {d : Due} {p : Pt
 
 /-- The image of a tree. -/
 def treeImg (k : KCode) : Img :=
-  ⟨fun i => k.fullImage[i]?, k.slots, k.sizeReg, ∃ m, KLine.atom (.take m m) ∈ k.lines⟩
+  ⟨fun i => k.fullImage[i]?, k.slots, k.sizeReg, ∃ m, KLine.atom (.take m m) ∈ k.lines, ownWord, ownWord + k.slots,
+    k.slots, none⟩
+
+theorem treeImg_alone (k : KCode) : (treeImg k).Alone := ⟨rfl, rfl, rfl, rfl⟩
 
 theorem inside_regs : ∀ {k : KCode}, (∀ r ∈ k.regs, r < N) → k.Inside N := by
   intro k
@@ -141,7 +144,7 @@ theorem moves_leads (l : List (S.GReg × Nat)) {p : Pt} (hc : Stand I p.rip (pla
 
 /-- The registers of the first instructions. -/
 def firsts (x : Nat) : List (S.GReg × Nat) :=
-  [(.rax, 0), (.rcx, x), (.rdx, 0), (.rbx, 0), (.rsp, 0), (.rbp, ownBase), (.rsi, 0), (.rdi, 0), (.r8, 0),
+  [(.rax, 0), (.rcx, x), (.rdx, 0), (.rbx, 0), (.rbp, ownBase), (.rsp, 0), (.rsi, 0), (.rdi, 0), (.r8, 0),
     (.r9, 0), (.r10, 0), (.r11, 0), (.r12, 0), (.r13, 0), (.r14, 0), (.r15, 0)]
 
 theorem own_base : S.word ownBase = 8 * ownWord :=
@@ -158,7 +161,7 @@ theorem firsts_zero (x v : Nat) : ∀ g : S.GReg, g ≠ .rbp → g ≠ .rcx → 
   | .r10, _, _ | .r11, _, _ | .r12, _, _ | .r13, _, _ | .r14, _, _ | .r15, _, _ => rfl
 
 theorem length_prologue_eq (n : Nat) : (prologue n).length = if n = 0 then 17 else 18 := by
-  rw [prologue, List.length_append]
+  rw [prologue, prologueAt, List.length_append]
   split <;> rfl
 
 /-- A thread at address `0` with the private region of the image, and nothing in it. -/
@@ -174,26 +177,35 @@ def Due.first (n : Nat) : Due := if n = 0 then .no else .before
 def Mid.first (k : KCode) : Mid := ⟨Regs.zero, fun _ => 0, [], k, [], false⟩
 
 /-- A thread that wrote every register holds the first registers of the text. -/
-theorem first_holds (P : Plan I) (hs : I.own ≤ 2 ^ 28) (hv : ∀ l, l < ownWord + I.own → S.wordOf p.view l = 0)
-    (ho : I.own ≠ 0 → ∃ s, 8 * I.own ≤ s ∧ (8 * ownWord, s) ∈ p.mapped) (hb : p.reg .rbp = 8 * ownWord)
+theorem first_holds (P : Plan I) (hs : I.base + I.own ≤ I.top ∧ I.top ≤ mapWords)
+    (hv : ∀ l, l < I.base + I.own → S.wordOf p.view l = 0)
+    (ho : ownWord < I.top → ∃ s, 8 * I.top ≤ 8 * ownWord + s ∧ (8 * ownWord, s) ∈ p.mapped)
+        (hb : p.reg .rbp = 8 * I.base)
     (hz : ∀ g, g ≠ .rbp → g ≠ .rcx → p.reg g = 0) : Holds P Regs.zero (fun _ => 0) [] p := by
   have hs0 : ∀ r ρ, P.Is r ρ → seat p r = 0 := fun r ρ hr => by
     rw [seat]
     cases h : cellOf r with
     | reg g => exact hz g (cellOf_reg h).2.1 fun he => by have := (cellOf_reg h).1; rw [he] at this; cases this
-    | slot i => exact hv _ (Nat.add_lt_add_left (hr.placed i h) _)
+    | slot i =>
+      show S.wordOf p.view (p.reg .rbp / 8 + i) = 0
+      rw [hb, Nat.mul_div_cancel_left _ (Nat.succ_pos 7)]
+      exact hv _ (Nat.add_lt_add_left (hr.placed i h) _)
   exact ⟨⟨hb, hz _ nofun nofun, hz _ nofun nofun, hz _ nofun nofun, hs⟩, fit_zero.words, fun r hr => hs0 r _ hr,
     fun m hm => hs0 m _ hm, nofun, nofun, nofun, .nil, nofun, ho⟩
 
+theorem tree_small (hs : k.slots ≤ 2 ^ 28) :
+    (treeImg k).base + (treeImg k).own ≤ (treeImg k).top ∧ (treeImg k).top ≤ mapWords :=
+  ⟨Nat.le_refl _, Nat.le_trans (Nat.add_le_add_left hs _) (Nat.le_of_ble_eq_true rfl)⟩
+
 /-- A start leads to the first line. -/
 theorem start_leads {M : Nat} {ro : Nat → Role} (hs : k.slots ≤ 2 ^ 28) (ht : By ro .no k)
-    (hf : Fine (Sound M) (fun _ => True) Regs.zero k) (hc : Closes k) (hl : Slack k ro)
+    (hf : Fine (Sound none M) (fun _ => True) Regs.zero k) (hc : Closes k) (hl : Slack k ro)
     (hp : Fresh k.slots p) : Leads (treeImg k) (Rel (treePlan k ro hl) M) (Mid.first k) (.first k.slots) p := by
   obtain ⟨hr, hv, ho⟩ := hp
   have hall : Stand (treeImg k) 0 k.fullImage := AllAt.of_get fun i x hx => by rw [Nat.zero_add]; exact hx
   rw [KCode.fullImage] at hall
   obtain ⟨h1, h2⟩ := stand_app.mp hall
-  rw [prologue] at h1
+  rw [prologue, prologueAt] at h1
   obtain ⟨h1, h3⟩ := stand_app.mp h1
   obtain ⟨h1, h4⟩ := stand_plain (is := (firsts (S.word (8 * k.slots))).map fun x => .movRI x.1 x.2) 
     (js := [.cmp .rax .rax]).mp h1
@@ -210,13 +222,16 @@ theorem start_leads {M : Nat} {ro : Nat → Role} (hs : k.slots ≤ 2 ^ 28) (ht 
   have last : ∀ s : Pt, s.rip = (prologue k.slots).length → s.view = q.view → s.mapped = q.mapped →
       (∀ g, g ≠ .rax → s.reg g = q.reg g) → s.reg .rax = 0 →
       Rel (treePlan k ro hl) M (Mid.first k) .no s := fun s hs1 hs2 hs3 hs4 hs5 => by
-    refine ⟨rfl, rfl, hf, ⟨.no, ⟨⟨?_, plan_typed ht hl⟩, hc⟩, trivial⟩, first_holds _ hs ?_ ?_ ?_ ?_⟩
+    refine ⟨rfl, rfl, hf, ⟨.no, ⟨⟨?_, plan_typed ht hl⟩, hc⟩, trivial⟩, first_holds _ (tree_small hs) ?_ ?_ ?_ ?_⟩
     · show Stand _ s.rip _
       rw [hs1]
       rw [Nat.zero_add] at h2
       exact h2
     · intro l hl; rw [hs2, hq2]; exact hv l hl
-    · intro h; rw [hs3, hq3]; exact ho h
+    · intro h
+      obtain ⟨n, h1, h2⟩ := ho (Nat.pos_iff_ne_zero.mp (Nat.lt_add_right_iff_pos.mp h))
+      exact ⟨n, by rw [show (treeImg k).top = ownWord + k.slots from rfl, Nat.mul_add]; exact Nat.add_le_add_left h1 _,
+        by rw [hs3, hq3]; exact h2⟩
     · rw [hs4 .rbp nofun, hq4]; exact firsts_rbp _ _
     · intro g h5 h6
       by_cases hg : g = .rax

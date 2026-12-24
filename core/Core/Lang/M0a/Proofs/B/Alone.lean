@@ -39,7 +39,7 @@ theorem Ran.go (R : Ran p hw t0 x) {c : Ctx} (ho : (Decl.ofText p.text).outside 
     (fun _ _ _ _ _ _ => trivial) (fun _ _ _ _ _ _ _ _ => trivial) h1 trivial he hc
   exact ⟨s, s', h⟩
 
-variable (hp : p.Ok) (hs : Selected p.text hw)
+variable (hp : p.Accepted) (hs : Selected p.text hw)
 include hp hs
 
 /-- Every context but 0 is an outside party. -/

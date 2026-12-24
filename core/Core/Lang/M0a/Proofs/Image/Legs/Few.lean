@@ -144,7 +144,7 @@ theorem Seen.switchesDeclared : S.SwitchesDeclared tr img := fun _ _ _ _ ho => a
 
 theorem Seen.ctxKnown : S.CtxKnown tr img := fun _ _ _ ht => ⟨0, by rw [(h.threadAt ht).2]; exact h.ctx⟩
 
-theorem Seen.raceFree : S.RaceFree tr img := fun _ _ x y hx hy hn => by
+theorem Seen.raceFree : S.RaceFree tr img := fun _ _ x y _ hx hy hn => by
   obtain ⟨h1, h2⟩ := h.touches hx
   obtain ⟨h3, h4⟩ := h.touches hy
   exact absurd (by rw [h1, h2, h3, h4]) hn

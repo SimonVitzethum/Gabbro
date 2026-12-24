@@ -169,7 +169,7 @@ end traced
 theorem start_wiping (k : KCode) : Wiping (treeImg k) S.Taint.start 0 := by
   refine ⟨⟨nofun, nofun, fun _ => rfl, fun _ => rfl, rfl⟩, ?_⟩
   refine .const (d := .rax) (v := 0) rfl (.const (d := .rcx) rfl (.const (d := .rdx) rfl (.const (d := .rbx) rfl
-    (.const (d := .rsp) rfl (.const (d := .rbp) rfl (.const (d := .rsi) rfl (.const (d := .rdi) rfl
+    (.const (d := .rbp) rfl (.const (d := .rsp) rfl (.const (d := .rsi) rfl (.const (d := .rdi) rfl
     (.const (d := .r8) rfl (.const (d := .r9) rfl (.const (d := .r10) rfl (.const (d := .r11) rfl
     (.const (d := .r12) rfl (.const (d := .r13) rfl (.const (d := .r14) rfl (.const (d := .r15) rfl
     (.cmp (a := .rax) (b := .rax) rfl rfl rfl (.clean (fun q => ?_) rfl)))))))))))))))))

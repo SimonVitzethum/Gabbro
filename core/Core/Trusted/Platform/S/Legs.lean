@@ -119,12 +119,12 @@ def Disjoint : Prop :=
     b' < b + s → CrashBetween tr c c' ∨ ∃ f, FreesFrom tr img c f b ∧ SHb tr img f c'
 
 /-- Race freedom on S over every memory access (`STrace.touches`: instructions, system calls, drained buffered stores,
-    outside parties): two accesses by different actors to overlapping bytes, one of them writing, are ordered by
+    outside parties): two accesses by different actors to a common byte, one of them writing, are ordered by
     happens-before unless both are atomic and either one is an outside party's (a device writes bytes of a word the
     program accesses atomically) or both are atomic accesses of the same word. -/
 def RaceFree : Prop :=
-  ∀ i j x y, x ∈ tr.touches img i → y ∈ tr.touches img j → (x.who, x.outside) ≠ (y.who, y.outside) →
-    x.addr < y.addr + y.len → y.addr < x.addr + x.len → (x.writes = true ∨ y.writes = true) →
+  ∀ i j x y b, x ∈ tr.touches img i → y ∈ tr.touches img j → (x.who, x.outside) ≠ (y.who, y.outside) →
+    x.addr ≤ b ∧ b < x.addr + x.len → y.addr ≤ b ∧ b < y.addr + y.len → (x.writes = true ∨ y.writes = true) →
     ¬ (x.atomic = true ∧ y.atomic = true ∧ (x.outside = true ∨ y.outside = true ∨ (x.addr = y.addr ∧ x.len = y.len))) →
     SHb tr img i j ∨ SHb tr img j i
 

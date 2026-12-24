@@ -187,7 +187,7 @@ theorem forced_out_ordered {t s : SState} {e : SEv} {i j k w b n r : Nat} {args 
     | stopNow a _ _ b _ => exact ⟨_, a, b⟩
   have h13 : tr.thread m = some k := by unfold STrace.thread; rw [h4]; rfl
   refine .trans (.sync ⟨h5, ?_⟩) (.po (h3.trans_le h7) h13 h8 fun ⟨q, sq, a, b, c⟩ => h9 ⟨q, sq, h5.trans a, b, c⟩)
-  refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨j, k, y, ⟨u, h4, h12, h11⟩, ?_, ?_⟩)))))
+  refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨j, k, y, ⟨u, h4, h12, h11⟩, ?_, ?_⟩))))))
   · exact h6.imp id Or.inl
   · exact fun ⟨q, sq, a, b, c⟩ => h9 ⟨q, sq, a, b.trans (h3.trans_le h7), c⟩
 

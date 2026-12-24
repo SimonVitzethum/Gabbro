@@ -23,7 +23,8 @@ theorem _root_.Gabbro.Core.Axiomatic.ProgressesB.mute {E : Execution → Prop} {
     fun c _ => hf.2 c (.inl (hd c))⟩⟩
 
 /-- Progress of a set of executions of the text that is closed under the next event of the program context. -/
-theorem Prog.Ok.progressesB {p : Prog} {hw : Hw} (hp : p.Ok) (hs : Selected p.text hw) {E : Execution → Prop}
+theorem Prog.Accepted.progressesB {p : Prog} {hw : Hw} (hp : p.Accepted) (hs : Selected p.text hw)
+    {E : Execution → Prop}
     {outside device delivers : Ctx → Bool} {delivered : Bool} (hd : ∀ c, delivers c = false) (ran : ∀ x, E x → ∃ t0,
         Ran p hw t0 x)
     (canon : ∀ x, E x → x.handoff = canonicalHandoff x.event)

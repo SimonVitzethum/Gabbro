@@ -104,7 +104,7 @@ theorem Mirrors.act (hm : (Decl.ofText p.text).outside 0 = false) (H : Mirrors p
 
 section Text
 
-variable (hp : p.Ok) (hs : Selected p.text hw)
+variable (hp : p.Accepted) (hs : Selected p.text hw)
 include hp hs
 
 /-- No context of the program shows what is not of the program. -/

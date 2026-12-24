@@ -84,7 +84,7 @@ theorem file_read {p : Prog} (hp : p.Fits) {n : Nat} (hn : cost p.toks + 16 ≤ 
   rw [List.append_nil] at h9
   rw [file_fn, h9, ok_bind]
   obtain ⟨u, _, _, _, _, _, _, its⟩ := p
-  obtain rfl := noItems its
+  obtain rfl : its = [] := hp.items
   cases u
   · rfl
   · have h10 : ([["std".toList, memoryWord]].all fun x => x == ["std".toList, memoryWord]) = true := by
@@ -100,10 +100,10 @@ theorem parse_source {p : Prog} (hp : p.Fits) : parse p.source.toList = .ok p :=
   exact file_read hp (Nat.add_le_add_right (Nat.mul_le_mul_right _ (Nat.le_of_ble_eq_true rfl)) 16)
 
 /-- The compiler turns the source text of a written program in order into its core text. -/
-theorem compile_source {p : Prog} (hf : p.Fits) (hp : p.Ok) : compile p.source = .ok p.text := by
+theorem compile_source {p : Prog} (hf : p.Fits) (hp : p.Accepted) : compile p.source = .ok p.text := by
   have h1 : p.text.toList.length ≤ textLimit := hp.short
   have h2 : need (decide (p.text.toList.length ≤ textLimit)) .textTooLong = .ok () := by rw [decide_eq_true h1]; rfl
-  rw [compile, parse_source hf, ok_bind, hp.accept, ok_bind, h2]
+  rw [compile, parse_source hf, ok_bind, hp.accept, ok_bind, hp.staged, h2]
   rfl
 
 theorem name_one {c : Char} (h1 : isLetter c = true) (h2 : reserved.contains (String.ofList [c]) = false) :
@@ -126,6 +126,7 @@ theorem Prog.asker_fits : asker.Fits where
       exact ⟨name_one rfl rfl, name_one rfl rfl⟩
   entry := name_one rfl rfl
   home := name_one rfl rfl
+  items := rfl
   body := ⟨name_one rfl rfl, name_one rfl rfl, Nat.le_of_ble_eq_true rfl, name_one rfl rfl, name_one rfl rfl,
     Nat.le_of_ble_eq_true rfl, trivial, name_one rfl rfl, name_one rfl rfl, trivial⟩
 

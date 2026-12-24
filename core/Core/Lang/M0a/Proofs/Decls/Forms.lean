@@ -53,45 +53,73 @@ theorem instrForm_atom (ρ : Nat → Reg) (a : Atom) (hm : ∀ x h, a ≠ .more 
     | exact ⟨rfl, rfl, rfl, rfl⟩
     | exact ⟨rfl, rfl, rfl, rfl, rfl⟩
 
-theorem instrForm_code (ρ : Nat → Reg) (t : Reg) (k : KCode) : ∀ j a, ∀ x ∈ k.instrs ρ t j a, InstrForm x.1 := by
+/-- The line is of no thin form. -/
+def Atom.Plain : Atom → Prop
+  | .more .. => False
+  | _ => True
+
+/-- Every line of the tree that is an instruction has the property `P`. -/
+def KCode.All (P : Atom → Prop) : KCode → Prop
+  | .done => True
+  | .set _ _ k => k.All P
+  | .atom a k => P a ∧ k.All P
+  | .cond _ t k | .loop _ t k => t.All P ∧ k.All P
+  | .alt _ t e k => t.All P ∧ e.All P ∧ k.All P
+
+theorem KCode.All.lines {P : Atom → Prop} {a : Atom} : ∀ {k : KCode}, k.All P → .atom a ∈ k.lines → P a
+  | .done, _, h => by cases h
+  | .set _ _ k, h, h' => (List.mem_cons.mp h').elim (fun h => by cases h) (KCode.All.lines (k := k) h)
+  | .atom b k, h, h' => (List.mem_cons.mp h').elim (fun e => by cases e; exact h.1) h.2.lines
+  | .cond _ t k, h, h' | .loop _ t k, h, h' => by
+    simp only [KCode.lines, List.mem_cons, List.mem_append, List.cons_append, reduceCtorEq, false_or] at h'
+    exact h'.elim h.1.lines h.2.lines
+  | .alt _ t e k, h, h' => by
+    simp only [KCode.lines, List.mem_cons, List.mem_append, List.cons_append, reduceCtorEq, false_or] at h'
+    rcases h' with h' | h' | h'
+    · exact h.1.lines h'
+    · exact h.2.1.lines h'
+    · exact h.2.2.lines h'
+
+theorem instrForm_code (ρ : Nat → Reg) (t : Reg) (k : KCode) : k.All Atom.Plain → ∀ j a, ∀ x ∈ k.instrs ρ t j a,
+    InstrForm x.1 := by
   induction k with
-  | done => intro j a x hx; cases hx
+  | done => intro _ j a x hx; cases hx
   | set r e k ih =>
-    intro j a x hx
+    intro h j a x hx
     rcases List.mem_append.mp hx with hx | hx
     · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
       exact instrForm_expr ρ e _ _ i hi
-    · exact ih _ _ x hx
+    · exact ih h _ _ x hx
   | atom s k ih =>
-    intro j a x hx
+    intro h j a x hx
     rcases List.mem_cons.mp hx with rfl | hx
-    · exact instrForm_atom ρ s fun x h _ => x.off h
-    · exact ih _ _ x hx
+    · exact instrForm_atom ρ s fun _ _ e => by rw [e] at h; exact h.1
+    · exact ih h.2 _ _ x hx
   | cond r b k ihb ihk | loop r b k ihb ihk =>
-    intro j a x hx
+    intro h j a x hx
     rcases List.mem_append.mp hx with hx | hx
     · rcases List.mem_cons.mp hx with rfl | hx
       · exact trivial
       · rcases List.mem_cons.mp hx with rfl | hx
         · exact trivial
-        · exact ihb _ _ x hx
+        · exact ihb h.1 _ _ x hx
     · rcases List.mem_cons.mp hx with rfl | hx
       · exact trivial
-      · exact ihk _ _ x hx
+      · exact ihk h.2 _ _ x hx
   | alt r b e k ihb ihe ihk =>
-    intro j a x hx
+    intro h j a x hx
     rcases List.mem_append.mp hx with hx | hx
     · rcases List.mem_append.mp hx with hx | hx
       · rcases List.mem_cons.mp hx with rfl | hx
         · exact trivial
         · rcases List.mem_cons.mp hx with rfl | hx
           · exact trivial
-          · exact ihb _ _ x hx
+          · exact ihb h.1 _ _ x hx
       · rcases List.mem_cons.mp hx with rfl | hx
         · exact trivial
-        · exact ihe _ _ x hx
+        · exact ihe h.2.1 _ _ x hx
     · rcases List.mem_cons.mp hx with rfl | hx
       · exact trivial
-      · exact ihk _ _ x hx
+      · exact ihk h.2.2 _ _ x hx
 
 end Gabbro.Core.Lang.M0a

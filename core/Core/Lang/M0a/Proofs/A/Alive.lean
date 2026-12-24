@@ -23,8 +23,9 @@ open Gabbro.Core.Ref Gabbro.Core.Goal
 open Gabbro.Core.AB (allSteps_cons)
 
 /-- The state `u` of a run of the text of `p`. `seg`: since the last start `w` the program has done the exchanges `tr`;
-    where it stands in its lines, with which registers and cells, is `Prog.Ok.stands`, and that `tr` belongs to a run of
-    the source is `Prog.Ok.backNew`. `tidy`: what holds of the memory. `blank`: which labels its registers carry. -/
+    where it stands in its lines, with which registers and cells, is `Prog.Accepted.stands`, and that `tr` belongs to a
+    run of the source is `Prog.Accepted.backNew`. `tidy`: what holds of the memory. `blank`: which labels its registers
+    carry. -/
 structure Alive (p : Prog) (hw : Hw) (u : CSys) : Prop where
   seg : ∃ w n tr, Begins (elaborateText p.text) (Decl.ofText p.text) hw w ∧
     Goes (elaborateText p.text) (Decl.ofText p.text) hw n w tr u ∧ u.ref.askedBy = (asksOf tr).map (0, ·)
@@ -36,7 +37,7 @@ variable {p : Prog} {hw : Hw} {u v : CSys}
 
 section alive
 
-variable (hp : p.Ok) (hw' : Selected p.text hw)
+variable (hp : p.Accepted) (hw' : Selected p.text hw)
 
 include hp hw'
 
@@ -72,7 +73,8 @@ theorem Alive.acts (h : Alive p hw u) {i : Instr} {r : Step} {l : Ctl} {d : Nat}
     cases h5
     have cut : ∀ {ev T}, a.Does S ev T → Lines (p.found w) p.code (tr ++ ev) .cut := fun hd => h4.cut hd
     refine did_mild (hp.calm hw') h4.regs h3 h6 h7 h.tidy hs (fun z x c ha => ?_) (fun z ha => ?_)
-      (fun _ _ _ on _ => (Extra.off _ on).elim) (fun _ on _ => (Extra.off _ on).elim) (hp.calm hw').main
+      (fun _ _ _ _ he => (by subst he; exact (hp.instrForm hi).elim))
+      (fun _ _ he => (by subst he; exact (hp.instrForm hi).elim)) (hp.calm hw').main
       ((h.world hp hw').started 0) hx
     · subst ha
       refine (hp.usesEntry hnew (cut (.send (Decidable.not_not.mp h6)))).1 c ?_

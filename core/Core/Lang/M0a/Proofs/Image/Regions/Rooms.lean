@@ -61,9 +61,11 @@ structure Roomy (R : Regs) (B : Nat → Nat) (L : List (Nat × Nat)) : Prop wher
   once : L.Nodup
   live : ∀ c ∈ L, ∃ a ws, R.arr a = some ws ∧ c = (B a, ws.length)
 
-theorem Roomy.arr (h : Roomy R B L) (ha : ∀ a ws, R.arr a = some ws → ∃ ws', V.arr a = some ws' ∧ ws'.length = ws.length) :
+theorem Roomy.arr (h : Roomy R B L) (ha : ∀ a ws, R.arr a = some ws → ∃ ws', V.arr a = some ws' ∧ ws'.length =
+    ws.length) :
     Roomy V B L :=
-  ⟨h.once, fun c hc => let ⟨a, ws, h1, h2⟩ := h.live c hc; let ⟨ws', h3, h4⟩ := ha a ws h1; ⟨a, ws', h3, by rw [h2, h4]⟩⟩
+  ⟨h.once, fun c hc => let ⟨a, ws, h1, h2⟩ := h.live c hc; let ⟨ws', h3, h4⟩ := ha a ws h1;
+      ⟨a, ws', h3, by rw [h2, h4]⟩⟩
 
 /-- The handles of the rooms. -/
 theorem Roomy.handles (h : Roomy R B L) : ∃ l : List Nat, l.Nodup ∧ L = l.map fun a => (B a, Regs.size R a) := by
@@ -92,11 +94,12 @@ theorem Roomy.fits (h : Roomy R B L) {a s w : Nat} (hi : InHand M (.allocS a s w
 
 /-- What holds of the rooms at every line. -/
 structure Within (M : Nat) (u : Mid) : Prop where
-  fine : u.over = false → FineOn (Sound M) u.rest u.regs u.now
+  fine : u.over = false → FineOn (Sound none M) u.rest u.regs u.now
   roomy : Roomy u.regs u.base u.rooms
   sum : (u.rooms.map fun c => wholePages c.2).sum ≤ M
 
-theorem setArr_arr (R : Regs) (a b : Nat) (w : Option (List Nat)) : (R.setArr a w).arr b = if b = a then w else R.arr b := rfl
+theorem setArr_arr (R : Regs) (a b : Nat) (w : Option (List Nat)) : (R.setArr a w).arr b = if b = a then w else R.arr b
+    := rfl
 
 theorem Within.step (h : Within M u) (hs : u.Step e v) : Within M v := by
   have hf := h.fine hs.source
@@ -117,12 +120,13 @@ theorem Within.step (h : Within M u) (hs : u.Step e v) : Within M v := by
       show (Regs.setArr _ _ none).arr a = _
       rw [setArr_arr, if_neg fun he => ?_]
       · exact ha
-      · rw [he, (hf.here).2.1] at ha
+      · rw [he, (hf.here).2.1.1] at ha
         cases ha
     | @room R B L a s w k K b h1 h3 _ =>
-      have hn := (hf.here).2.1
+      have hn := (hf.here).2.1.1
       refine ⟨List.nodup_cons.mpr ⟨fun hc => ?_, h2.once⟩, fun c hc => ?_⟩
-      · rcases h3 _ hc with h4 | h4 <;> exact absurd h4 (Nat.not_le_of_lt (Nat.lt_add_of_pos_right (Nat.pos_of_ne_zero h1)))
+      · rcases h3 _ hc with h4 | h4 <;> exact absurd h4 (Nat.not_le_of_lt (Nat.lt_add_of_pos_right
+            (Nat.pos_of_ne_zero h1)))
       · rcases List.mem_cons.mp hc with rfl | hc
         · refine ⟨a, List.replicate (R.num w) 0, if_pos rfl,
             congrArg₂ Prod.mk (if_pos rfl).symm List.length_replicate.symm⟩
@@ -143,7 +147,7 @@ theorem Within.step (h : Within M u) (hs : u.Step e v) : Within M v := by
   · cases hs with
     | room h1 h3 _ =>
       rw [List.map_cons, List.sum_cons, Nat.add_comm]
-      exact h.roomy.fits (hf.here).2
+      exact h.roomy.fits (hf.here).2.1
     | @drop R B L a k K ws h1 =>
       refine Nat.le_trans ?_ h.sum
       by_cases hc : (B a, ws.length) ∈ L
@@ -153,7 +157,7 @@ theorem Within.step (h : Within M u) (hs : u.Step e v) : Within M v := by
     | _ => exact h.sum
 
 /-- The first line of an accepted program. -/
-theorem within_first {p : Prog} (hp : p.Ok) : Within p.decls.memory (Mid.first p.code) :=
-  ⟨fun _ => ⟨fun h => hp.spotEntry Regs.new_zero h, fun _ => trivial⟩, ⟨.nil, nofun⟩, Nat.zero_le _⟩
+theorem within_first {p : Prog} (hp : p.Accepted) : Within p.decls.memory (Mid.first p.code) :=
+  ⟨fun _ => ⟨fun h => hp.spotSound h, fun _ => trivial⟩, ⟨.nil, nofun⟩, Nat.zero_le _⟩
 
 end Gabbro.Core.Lang.M0a.OnS

@@ -1137,7 +1137,12 @@ with any other word, and the range stays mapped; it may also answer zero and lea
 to memory (`SysIO.drains`: the kernel makes the page unreachable for every processor before it returns), so none lands in
 what the host maps there next, and it happens before every later mapping over the range, by whatever thread
 (`STrace.Sync`: the host hands out no range it is still taking back). So two contexts that never synchronise may allocate,
-free and unmap in a loop and race nowhere. The zeroing of a new mapping is a write (`STrace.WritesMem`): a load of the
+free and unmap in a loop and race nowhere. A plain store is two accesses on S, the instruction and its arrival in memory,
+and the arrival is atomic where the store was. The arrival happens before every later arrival from the same buffer and
+every later step of its thread that leaves the buffer empty, as x86-TSO keeps them; so what a context wrote under a lock
+is ordered before the next holder's accesses. On runs without a warm restart, which row 30 excludes for every accepted
+text, this orders no two steps of which none is an arrival, and accesses without synchronisation race as before. Two
+accesses conflict only at a byte both touch, so an access of no bytes conflicts with none. The zeroing of a new mapping is a write (`STrace.WritesMem`): a load of the
 fresh zero is ordered after the mapping, not after an atomic store from before the unmap. A host that maps over a range still mapped breaks its contract,
 and the machine shows it: the bytes there read zero and `MemSafe` fails. `MemSafe` lets an unmap name only a range that is
 mapped as it stands, never the durable one, and only after every region in it was given back in happens-before, by a free

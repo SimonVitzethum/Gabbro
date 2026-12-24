@@ -3,8 +3,8 @@ module
 public import Core.Lang.M0a.Forms.Core
 
 /-
-  The thin forms whose rules are complete: the contexts and the order of start. A proof about the others is that they
-  are off; a proof about these two does not ask whether they are on.
+  The thin forms whose rules are complete: the contexts and the order of start. A form that is on is one of them
+  (`Thin.ruled`), and a proof about these two does not ask which of them is on.
 -/
 
 @[expose] public section
@@ -13,7 +13,8 @@ namespace Gabbro.Core.Lang.M0a
 
 open Gabbro.Core.Ref
 
-theorem Thin.ruled {t : Thin} (h : t.on = true) : t = .contexts ∨ t = .order := (t.off h).elim
+theorem Thin.ruled {t : Thin} (h : t.on = true) : t = .contexts ∨ t = .order := by
+  cases t <;> first | exact .inl rfl | exact .inr rfl | exact absurd h Bool.false_ne_true
 
 theorem Extra.ruled {x : Extra} (h : x.on = true) : (∃ s c d, x = .spawn s c d) ∨ (∃ c, x = .join c) ∨
     (∃ c, x = .preempt c) ∨ (∃ n, x = .mark n) ∨ ∃ n, x = .require n := by

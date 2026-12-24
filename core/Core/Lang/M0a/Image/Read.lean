@@ -54,9 +54,14 @@ def readTree : Nat → List LineForm → Option (KCode × List LineForm)
   | _ + 1, .empty :: _ => none
   | _ + 1, .bad :: _ => none
 
+/-- The code lines of a text: behind the last end of line there is none. -/
+def codeForms (code : String) : List LineForm := match (lineForms code).getLast? with
+  | some .empty => (lineForms code).dropLast
+  | _ => lineForms code
+
 /-- The tree of code lines, if they are one. -/
 def readCode (code : String) : Option KCode :=
-  let forms := lineForms code
+  let forms := codeForms code
   match readTree (forms.length + 1) forms with
   | some (k, []) => some k
   | _ => none
@@ -71,6 +76,6 @@ def hasRule : LineForm → Bool
 
 /-- The first code line without a rule: what a refusal names. Where there is none and `readCode` gives no tree, a block
     of the code is not closed. -/
-def refusedLine (code : String) : Option LineForm := (lineForms code).find? fun f => !hasRule f
+def refusedLine (code : String) : Option LineForm := (codeForms code).find? fun f => !hasRule f
 
 end Gabbro.Core.Lang.M0a

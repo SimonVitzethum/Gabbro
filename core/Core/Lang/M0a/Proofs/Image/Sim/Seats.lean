@@ -19,13 +19,13 @@ variable {I : Img} {T : Mid → Due → Pt → Prop} {u : Mid} {p q : Pt} {t r r
 def seat (p : Pt) (r : Nat) : Nat :=
   match cellOf r with
   | .reg g => p.reg g
-  | .slot i => S.wordOf p.view (ownWord + i)
+  | .slot i => S.wordOf p.view (p.reg .rbp / 8 + i)
 
 /-- `v` is put into register `r` of the text. -/
 def Pt.put (p : Pt) (r v : Nat) : Pt :=
   match cellOf r with
   | .reg g => p.set g v
-  | .slot i => { p with view := S.storeWord p.view (ownWord + i) v }
+  | .slot i => { p with view := S.storeWord p.view (p.reg .rbp / 8 + i) v }
 
 /-- The registers free between two forms. -/
 def scratch : S.GReg → Bool
@@ -34,11 +34,11 @@ def scratch : S.GReg → Bool
 
 /-- The registers that never change behind the first instructions, and private memory within reach. -/
 structure Fixed (I : Img) (p : Pt) : Prop where
-  base : p.reg .rbp = 8 * ownWord
+  base : p.reg .rbp = 8 * I.base
   zero8 : p.reg .r8 = 0
   zero9 : p.reg .r9 = 0
   zero10 : p.reg .r10 = 0
-  small : I.own ≤ 2 ^ 28
+  small : I.base + I.own ≤ I.top ∧ I.top ≤ mapWords
 
 /-- The register of the text has a place. -/
 def Placed (I : Img) (r : Nat) : Prop := ∀ i, cellOf r = .slot i → i < I.own
@@ -47,13 +47,14 @@ def Placed (I : Img) (r : Nat) : Prop := ∀ i, cellOf r = .slot i → i < I.own
     private ones from the `t`-th on. -/
 structure Frame (I : Img) (t : Nat) (p q : Pt) : Prop where
   reg : ∀ g, scratch g = false → q.reg g = p.reg g
-  word : ∀ l, l < ownWord + t ∨ ownWord + I.own ≤ l → S.wordOf q.view l = S.wordOf p.view l
+  word : ∀ l, l < p.reg .rbp / 8 + t ∨ I.base + I.own ≤ l → S.wordOf q.view l = S.wordOf p.view l
   mapped : q.mapped = p.mapped
 
 theorem Frame.refl (I : Img) (t : Nat) (p : Pt) : Frame I t p p := ⟨fun _ _ => rfl, fun _ _ => rfl, rfl⟩
 
 theorem Frame.trans {s : Pt} (h : Frame I t p q) (h' : Frame I t q s) : Frame I t p s :=
-  ⟨fun g hg => (h'.reg g hg).trans (h.reg g hg), fun l hl => (h'.word l hl).trans (h.word l hl),
+  ⟨fun g hg => (h'.reg g hg).trans (h.reg g hg), fun l hl => (h'.word l (by rw [h.reg _ rfl]; exact hl)).trans
+      (h.word l hl),
     h'.mapped.trans h.mapped⟩
 
 theorem Frame.mono {t' : Nat} (h : Frame I t' p q) (ht : t ≤ t') : Frame I t p q :=
@@ -82,7 +83,10 @@ theorem Frame.seat (hf : Frame I t p q) (hr : ∀ i, cellOf r = .slot i → i < 
   rw [OnS.seat, OnS.seat]
   cases h : cellOf r with
   | reg g => exact hf.reg g (cellOf_reg h).1
-  | slot i => exact hf.word _ (.inl (Nat.add_lt_add_left (hr i h) _))
+  | slot i =>
+    show S.wordOf q.view (q.reg .rbp / 8 + i) = _
+    rw [hf.reg _ rfl]
+    exact hf.word _ (.inl (Nat.add_lt_add_left (hr i h) _))
 
 theorem seat_put (hv : v < 2 ^ 64) : seat (p.put r v) r = v := by
   rw [seat, Pt.put]
@@ -96,11 +100,18 @@ theorem seat_other (h : r' ≠ r) : seat (p.put r v) r' = seat p r' := by
   | reg g =>
     cases h2 : cellOf r' with
     | reg g' => exact if_neg fun he => h (cellOf_inj (by rw [h1, h2, he]))
-    | slot i => rfl
+    | slot i =>
+      show S.wordOf p.view ((if S.GReg.rbp = g then S.word v else p.reg .rbp) / 8 + i) = _
+      rw [if_neg (cellOf_reg h1).2.1.symm]
   | slot i =>
     cases h2 : cellOf r' with
     | reg g => rfl
     | slot j => exact S.wordOf_other fun he => h (cellOf_inj (by rw [h1, h2, Nat.add_left_cancel he]))
+
+/-- The first word of private memory. -/
+theorem Fixed.first (h : Fixed I p) : p.reg .rbp / 8 = I.base := by
+  rw [h.base]
+  exact Nat.mul_div_cancel_left _ (Nat.succ_pos 7)
 
 theorem Fixed.put (h : Fixed I p) (r v : Nat) : Fixed I (p.put r v) := by
   rw [Pt.put]
@@ -112,12 +123,15 @@ theorem Fixed.put (h : Fixed I p) (r v : Nat) : Fixed I (p.put r v) := by
   | slot i => exact ⟨h.base, h.zero8, h.zero9, h.zero10, h.small⟩
 
 /-- The words of the rooms stay where a register of the text is written. -/
-theorem word_put (hr : Placed I r) {l : Nat} (hl : ownWord + I.own ≤ l) :
+theorem word_put (h : Fixed I p) (hr : Placed I r) {l : Nat} (hl : I.base + I.own ≤ l) :
     S.wordOf (p.put r v).view l = S.wordOf p.view l := by
   rw [Pt.put]
   cases h1 : cellOf r with
   | reg g => rfl
-  | slot i => exact S.wordOf_other fun he => Nat.not_lt.mpr hl (he ▸ Nat.add_lt_add_left (hr i h1) _)
+  | slot i =>
+    refine S.wordOf_other fun he => Nat.not_lt.mpr hl ?_
+    rw [he, h.first]
+    exact Nat.add_lt_add_left (hr i h1) _
 
 theorem put_reg {g : S.GReg} (hg : scratch g = true) : (p.put r v).reg g = p.reg g := by
   rw [Pt.put]
@@ -128,11 +142,11 @@ theorem put_reg {g : S.GReg} (hg : scratch g = true) : (p.put r v).reg g = p.reg
 theorem put_mapped : (p.put r v).mapped = p.mapped := by rw [Pt.put]; split <;> rfl
 theorem put_rip : (p.put r v).rip = p.rip := by rw [Pt.put]; split <;> rfl
 
-theorem slot_addr (h : Fixed I p) {i : Nat} (hi : i < I.own) : p.addr (slotMem i) = 8 * (ownWord + i) := by
+theorem slot_addr (h : Fixed I p) {i : Nat} (hi : i < I.own) : p.addr (slotMem i) = 8 * (I.base + i) := by
   show S.word (p.reg .rbp + 8 * i) = _
   rw [h.base, ← Nat.mul_add]
-  refine Nat.mod_eq_of_lt (Nat.lt_of_lt_of_le (Nat.mul_lt_mul_of_pos_left (Nat.add_lt_add_left
-    (Nat.lt_of_lt_of_le hi h.small) _) (Nat.succ_pos 7)) (Nat.le_of_ble_eq_true rfl))
+  exact Nat.mod_eq_of_lt (Nat.lt_of_lt_of_le (Nat.mul_lt_mul_of_pos_left (Nat.lt_of_lt_of_le (Nat.add_lt_add_left hi _)
+    (Nat.le_trans h.small.1 h.small.2)) (Nat.succ_pos 7)) (Nat.le_of_ble_eq_true rfl))
 
 theorem slot_reaches (h : Fixed I p) {i : Nat} (hi : i < I.own) : Reaches I u .no (p.addr (slotMem i)) :=
   ⟨rfl, _, slot_addr h hi, _, List.mem_cons_self, Nat.le_add_right _ _, Nat.add_lt_add_left hi _⟩
@@ -151,6 +165,7 @@ theorem get_leads {g : S.GReg} (h : Fixed I p) (hr : Placed I r) (hc : I.code p.
     refine .take (.go hc rfl (slot_reaches h (hr i h1)) fun _ => ?_)
     show Leads I T u .no (p.set g (S.read64 p.view (p.addr (slotMem i)))).next
     rw [slot_addr h (hr i h1)]
+    rw [show p.reg .rbp / 8 = I.base from h.first] at hl
     exact hl
 
 /-- A register of the machine into a register of the text. -/
@@ -167,6 +182,7 @@ theorem put_leads {g : S.GReg} (h : Fixed I p) (hr : Placed I r) (hc : I.code p.
     refine .take (.go hc rfl (slot_reaches h (hr i h1)) fun _ => ?_)
     show Leads I T u .no { p.next with view := S.Pending.apply ⟨p.addr (slotMem i), S.bytesOf (p.reg g)⟩ p.view }
     rw [slot_addr h (hr i h1)]
+    rw [show p.reg .rbp / 8 = I.base from h.first] at hl
     exact hl
 
 end Gabbro.Core.Lang.M0a.OnS

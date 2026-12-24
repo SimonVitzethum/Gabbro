@@ -19,7 +19,7 @@ open Gabbro.Core.Ref
 open Gabbro.Core.Goal
 open Gabbro.Core
 
-variable {size : Nat → Nat} {m : Option S.SOp} {tmp : Nat} {p : Prog}
+variable {size : Nat → Nat} {m : Around} {tmp : Nat} {p : Prog}
 
 theorem text_pos (l : KLine) : 0 < l.text.length := List.length_pos_iff.mpr fun he => by
   have := headerLine_text l
@@ -55,7 +55,16 @@ theorem length_evalI {N : Nat} (hN : 6 ≤ N) : ∀ (e : KExpr) (t : Nat), (e.ev
 
 theorem length_atom (a : Atom) (l : Nat) : (a.image size m l).length ≤ 28 := by
   cases a
-  case more => exact (Extra.off _ (by assumption)).elim
+  case more x h =>
+    show (m.more x l).length ≤ 28
+    unfold Around.more
+    cases m.yard with
+    | none => exact Nat.zero_le _
+    | some y => cases x <;> exact Nat.le_of_ble_eq_true rfl
+  case stop =>
+    show (m.stop l).length ≤ 28
+    unfold Around.stop
+    cases m.yard <;> exact Nat.le_of_ble_eq_true rfl
   all_goals exact Nat.le_of_ble_eq_true rfl
 
 /-- The characters of the lines, without the line ends. -/
@@ -139,13 +148,22 @@ theorem chars_core (h : List HLine) (k : KCode) :
     rw [coreLines, List.map_append, List.sum_append, List.map_map, List.map_map]
     exact Nat.le_add_left _ _
 
-theorem code_lines_ne (p : Prog) : p.code.lines ≠ [] := by
-  rw [p.code_split, app_lines]
-  exact List.append_ne_nil_of_right_ne_nil _ (List.cons_ne_nil _ _)
+theorem code_lines_ne (p : Prog) : p.code.lines ≠ [] := List.length_pos_iff.mp p.code_ending.lines_ne
+
+/-- A text with a header has it in its first form. -/
+theorem headed_text {h : List HLine} (hh : h ≠ []) {k : KCode} {t : String} (ht : t = coreText h k)
+    (hk : k.lines ≠ []) :
+    (splitText t).1.toList.isEmpty = false := by
+  rw [ht, splitText_core hk, String.toList_ofList]
+  cases h with
+  | nil => exact absurd rfl hh
+  | cons l h =>
+    rw [List.map_cons, endLines]
+    cases joinWords l.words <;> rfl
 
 /-- The code of the text of a program is read back as its tree. -/
-theorem readCode_text (p : Prog) : readCode (splitText p.text).2 = some p.code := by
-  rw [p.text_eq, splitText_core headLines_ne (code_lines_ne p)]
+theorem readCode_text (hp : p.Accepted) : readCode (splitText p.text).2 = some p.code := by
+  rw [hp.text_eq, splitText_core (code_lines_ne p)]
   exact readCode_lines (code_lines_ne p)
 
 theorem reloc_zero (c : SCode) : c.map (fun q => (q.1.reloc 0, q.2)) = c := by
@@ -154,9 +172,13 @@ theorem reloc_zero (c : SCode) : c.map (fun q => (q.1.reloc 0, q.2)) = c := by
   cases i <;> rfl
 
 /-- The image of the text of a program is the image of its code tree. -/
-theorem Prog.Ok.code_text (_ : p.Ok) : srules.code p.text = p.code.fullImage := by
-  have h : template p.text = p.code.fullImage := by rw [template, readCode_text, Option.elim_some]
-  rw [S.Rules.code, srules_forms, formsOf_one p.noEntry, S.layout, S.layout,
+theorem Prog.Accepted.code_text (hp : p.Accepted) : srules.code p.text = p.code.fullImage := by
+  have h : template p.text = p.code.fullImage := by
+    rw [template, readCode_text hp, Option.elim_some, headed_text (h := p.headLines) headLines_ne hp.text_eq
+      (code_lines_ne p),
+      hp.code_starts]
+    rfl
+  rw [S.Rules.code, srules_forms, formsOf_one hp.noEntry, S.layout, S.layout,
     List.append_nil, reloc_zero, srules_template, h]
 
 /-- **The image of an accepted text is made by the rules alone.** Every code line has a rule, so the call that stands
@@ -164,11 +186,13 @@ theorem Prog.Ok.code_text (_ : p.Ok) : srules.code p.text = p.code.fullImage := 
 theorem accepted_hasRules {t : String} (h : accepts t = true) :
     refusedLine (splitText t).2 = none ∧ ∃ k, readCode (splitText t).2 = some k ∧ srules.code t = k.fullImage := by
   obtain ⟨p, hp, rfl⟩ := accepts_program h
-  exact ⟨refused_none (readCode_text p), p.code, readCode_text p, hp.code_text⟩
+  exact ⟨refused_none (readCode_text hp), p.code, readCode_text hp, hp.code_text⟩
 
-theorem ownMemory_text (p : Prog) : ownMemory p.text =
+theorem ownMemory_text (hp : p.Accepted) : ownMemory p.text =
     if p.code.slots = 0 then none else some (ownBase, (8 * p.code.slots + 4095) / 4096 * 4096) := by
-  rw [ownMemory, readCode_text, Option.bind_some]
+  rw [ownMemory, formsOf_one hp.noEntry, List.headD_cons, readCode_text hp, Option.bind_some, KCode.words,
+  hp.code_starts,
+    List.length_nil, Nat.add_zero, List.length_singleton, Nat.sub_self, Nat.mul_zero, Nat.add_zero, pageBytes]
 
 /-- The forms make up every text. -/
 theorem srules_splits (t : String) : srules.Splits t := splits template t

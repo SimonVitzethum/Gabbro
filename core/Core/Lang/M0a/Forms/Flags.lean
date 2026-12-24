@@ -5,9 +5,10 @@ public import Core.Trusted.Decl.Text
 /-
   The thin forms of the second stage and one flag for each. A form that is off cannot be built: the constructors
   that carry forms (`Body.more`, `Item`, `Atom.more`, `HLine.more`) hold the proof that their form is on. So the closed
-  lists have their last constructor now, a proof about a form that is off is `Thin.off`, and an accepted text has no
-  instruction without a rule. To switch a form on, change its line in `Thin.on`; what still has no case for it stops
-  compiling, at each use of `Thin.off`, `Form.off`, `ItemKind.off`, `Extra.off` and `declOff`.
+  lists have their last constructor now, and an accepted text has no instruction without a rule. The one form that is on
+  is `contexts` (`Thin.on_contexts`): the trees have its lines, and the checker refuses a program that uses it until the
+  theorems about accepted texts are there for several contexts (`Prog.staged`). To switch a form on, change its line in
+  `Thin.on`; what still has no case for it stops compiling, at each use of `Thin.on_contexts`.
 -/
 
 @[expose] public section
@@ -26,7 +27,7 @@ inductive Thin where
 
 /-- Whether the stage has the form. -/
 def Thin.on : Thin → Bool
-  | .contexts => false
+  | .contexts => true
   | .waiting => false
   | .locks => false
   | .atomics => false
@@ -40,7 +41,8 @@ def Thin.on : Thin → Bool
   | .bounds => false
   | .sessions => false
 
-theorem Thin.off (t : Thin) : ¬ t.on = true := by cases t <;> exact Bool.false_ne_true
+theorem Thin.on_contexts {t : Thin} (h : t.on = true) : t = .contexts := by
+  cases t <;> first | rfl | cases h
 
 /-- The form a declaration of a core text belongs to, beyond those every header has. -/
 def declThin : DeclLine → Option Thin
@@ -57,11 +59,5 @@ def declThin : DeclLine → Option Thin
 
 /-- The form of the declaration is on. -/
 def declOn (d : DeclLine) : Bool := (declThin d).elim false Thin.on
-
-theorem declOff (d : DeclLine) : ¬ declOn d = true := by
-  unfold declOn
-  cases declThin d with
-  | none => exact Bool.false_ne_true
-  | some t => exact t.off
 
 end Gabbro.Core.Lang.M0a

@@ -127,6 +127,7 @@ theorem Does.access (hd : Does I os o d₀ s t e s' t' u d u' d') (H : Host I im
         d = .no ∧ ∃ l, a.addr = 8 * l ∧ ∃ c ∈ I.mine ++ u.rooms, c.1 ≤ l ∧ l < c.1 + c.2 := fun m hr h2 h3 => by
       obtain ⟨h4, l, h5, c, h6, h7, h8⟩ := hr
       refine ⟨h1, h2, h4, l, h3.trans h5, c, ?_, h7, h8⟩
+      rw [H.alone.base] at h6
       rcases List.mem_cons.mp h6 with rfl | h6
       · refine List.mem_append_left _ (Img.mine_mem fun h0 => ?_)
         rw [h0] at h8
@@ -187,7 +188,8 @@ theorem made (hx : tr.op img i = some (.alloc b n l k p ly)) (hq : tr[i]? = some
     cases he
     refine ⟨ownWord, I.own, h1, h2, rfl, by rw [h2], Nat.pos_of_ne_zero h3, fun c hc => ?_, fun x _ _ => L.before rfl x,
       .inr ⟨rfl, rfl, rfl, h3⟩⟩
-    exact (List.pairwise_append.mp L.apart).2.2 _ (Img.mine_mem h3) c ((List.mem_append.mp hc).elim (fun h => by cases h) id)
+    exact (List.pairwise_append.mp L.apart).2.2 _ (Img.mine_mem h3) c ((List.mem_append.mp hc).elim
+        (fun h => by cases h) id)
 
 /-- What the mark of an end says. -/
 theorem ended (h : EndsRegion tr img i b) (hq : tr[i]? = some (s, e)) : (f i).due = .no ∧ (f i).thr.done = false ∧

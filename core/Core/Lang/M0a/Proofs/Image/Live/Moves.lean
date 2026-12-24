@@ -42,7 +42,7 @@ theorem Alive.answered (H : Host I img os hw) (h : Bound I u d t s) (h3 : t.reg 
       view := viewAfter os t r (t.view s.mem), mapped := mappedAfter os t r s.mapped }) :
     At I T' (S.callState os hw s 0 t r []) := by
   have hex := H.not_exits h4
-  obtain ⟨c, e, e5⟩ := call_pt H (s := s) (k := 0) (r := r) h3 h8 h.small
+  obtain ⟨c, e, e5⟩ := call_pt H.toHosted (s := s) (k := 0) (r := r) h3 h8 h.small
   exact ⟨v, d', _, h.called H h3 h8 hk (fun _ c e => hT _ _ _ (hl c e)) (fun he => by rw [hex] at he; cases he), hex,
     by rw [e5]; exact hl c e⟩
 

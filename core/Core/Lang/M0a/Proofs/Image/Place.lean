@@ -61,7 +61,7 @@ theorem noTarget_evalI : ∀ (e : KExpr) (t : Nat), ∀ i ∈ e.evalI t, NoTarge
         (noTarget_evalI (.bin o a c) (t + 1)))
         (noTarget_cons (fun _ => rfl) (noTarget_cons (fun _ => rfl) noTarget_nil))
 
-variable {size : Nat → Nat} {m : Option S.SOp} {tmp : Nat}
+variable {size : Nat → Nat} {m : Around} {tmp : Nat}
 
 /-- An address moved. -/
 theorem moved (l n a : Nat) : l + a + n = l + n + a := Nat.add_right_comm l a n
@@ -83,7 +83,24 @@ theorem place_atom (x : Atom) (l a : Nat) : x.image size m (l + a) = place a (x.
   | present h m' => exact (place_plain (noTarget_cons (q _ _) noTarget_nil) a).symm
   | payload x m' => exact (place_plain (noTarget_cons (g _ _) (noTarget_cons (q _ _) noTarget_nil)) a).symm
   | ask => rfl
-  | more x on => exact (x.off on).elim
+  | more x on =>
+    show m.more x (l + a) = place a (m.more x l)
+    unfold Around.more
+    cases m.yard with
+    | none => rfl
+    | some y =>
+      cases x with
+      | spawn s c d =>
+        show spawnI y s c (l + a) = place a (spawnI y s c l)
+        have q1 := fun d r => q d r a
+        rw [spawnI, moved l 12]
+        simp only [spawnI, place, plain, List.map_cons, List.map_nil, q1]
+        rfl
+      | lock i r =>
+        show lockI y i r (l + a) = place a (lockI y i r l)
+        rw [lockI, moved l 6]
+        rfl
+      | _ => rfl
   | assert r =>
     show assertI r = [((getI .rax r).reloc a, none), _]
     rw [g]
@@ -101,9 +118,17 @@ theorem place_atom (x : Atom) (l a : Nat) : x.image size m (l + a) = place a (x.
     simp only [allocI, place, plain, List.map_append, List.map_cons, List.map_nil, g1, q1]
     rfl
   | stop =>
-    show stopI m (l + a) = _
-    rw [stopI, moved]
-    rfl
+    show m.stop (l + a) = place a (m.stop l)
+    unfold Around.stop
+    cases m.yard with
+    | none =>
+      show stopI m.mark (l + a) = place a (stopI m.mark l)
+      rw [stopI, moved]
+      rfl
+    | some y =>
+      show endI m.mark (l + a) = place a (endI m.mark l)
+      rw [endI, stopI, moved l 1, moved (l + 1) 5]
+      rfl
 
 theorem place_test (r t a : Nat) : testI r (t + a) = place a (testI r t) := by
   show _ = [((getI .rax r).reloc a, none), _, _]

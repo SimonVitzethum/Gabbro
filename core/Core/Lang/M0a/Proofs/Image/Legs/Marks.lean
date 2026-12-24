@@ -74,15 +74,15 @@ theorem marked_prologue (n : Nat) : Marked (prologue n) := by
   · exact marked_nil
   · exact marked_nil.cons rfl (.inr (.inr (.inl rfl)))
 
-theorem marking_ownEnd (n : Nat) : Marking (ownEnd n) := by
+theorem marking_ownEnd (n : Nat) : Marking (ownEnd n).mark := by
   rw [ownEnd]
   split
   · exact .inl rfl
   · exact .inr (.inr (.inr (.inr (.inr rfl))))
 
-variable {size : Nat → Nat} {m : Option S.SOp} {tmp : Nat}
+variable {size : Nat → Nat} {m : Around} {tmp : Nat}
 
-theorem marked_atom (hm : Marking m) (a : Atom) (l : Nat) : Marked (a.image size m l) := by
+theorem marked_atom (hy : m.yard = none) (hm : Marking m.mark) (a : Atom) (l : Nat) : Marked (a.image size m l) := by
   cases a with
   | load | store | send | take | present | payload =>
     refine marked_plain ?_
@@ -100,28 +100,34 @@ theorem marked_atom (hm : Marking m) (a : Atom) (l : Nat) : Marked (a.image size
     refine Marked.append (marked_plain ?_) (.cons rfl (.inr (.inr (.inr (.inl rfl)))) (marked_plain rfl))
     simp only [List.all_cons, List.all_nil, tame_getI, tame_movRI, tame_alu, tame_cmp, tame_jcc, Bool.and_true]
   | ask => exact marked_nil
-  | more x on => exact (x.off on).elim
+  | more x on =>
+    show Marked (m.more x l)
+    rw [more_alone hy]
+    exact marked_nil
   | assert r => exact .cons (tame_getI _ r) (.inl rfl) (.cons rfl (.inr (.inr (.inr (.inr (.inl rfl))))) marked_nil)
-  | stop => exact Marked.append (marked_plain rfl) (.cons rfl hm (marked_plain rfl))
+  | stop =>
+    show Marked (m.stop l)
+    rw [stop_alone hy]
+    exact Marked.append (marked_plain rfl) (.cons rfl hm (marked_plain rfl))
 
 theorem marked_test (r t : Nat) : Marked (testI r t) := by
   refine marked_plain ?_
   simp only [List.all_cons, List.all_nil, tame_getI, tame_movRI, tame_alu, tame_cmp, tame_jcc, Bool.and_true]
 
-theorem marked_image (hm : Marking m) : ∀ (k : KCode) (l : Nat), Marked (k.image size m tmp l)
+theorem marked_image (hy : m.yard = none) (hm : Marking m.mark) : ∀ (k : KCode) (l : Nat), Marked (k.image size m tmp l)
   | .done, _ => marked_nil
   | .set r e k, l => by
-    refine Marked.append (marked_plain ?_) (marked_image hm k _)
+    refine Marked.append (marked_plain ?_) (marked_image hy hm k _)
     rw [List.all_append, tame_evalI, List.all_cons, tame_putI]
     rfl
-  | .atom a k, l => (marked_atom hm a l).append (marked_image hm k _)
-  | .cond r t k, l => ((marked_test _ _).append (marked_image hm t _)).append (marked_image hm k _)
-  | .alt r t e k, l => ((((marked_test _ _).append (marked_image hm t _)).append (marked_plain rfl)).append
-      (marked_image hm e _)).append (marked_image hm k _)
-  | .loop r b k, l => (((marked_test _ _).append (marked_image hm b _)).append (marked_plain rfl)).append
-      (marked_image hm k _)
+  | .atom a k, l => (marked_atom hy hm a l).append (marked_image hy hm k _)
+  | .cond r t k, l => ((marked_test _ _).append (marked_image hy hm t _)).append (marked_image hy hm k _)
+  | .alt r t e k, l => ((((marked_test _ _).append (marked_image hy hm t _)).append (marked_plain rfl)).append
+      (marked_image hy hm e _)).append (marked_image hy hm k _)
+  | .loop r b k, l => (((marked_test _ _).append (marked_image hy hm b _)).append (marked_plain rfl)).append
+      (marked_image hy hm k _)
 
 theorem marked_full (k : KCode) : Marked k.fullImage :=
-  (marked_prologue _).append (marked_image (marking_ownEnd _) k _)
+  (marked_prologue _).append (marked_image rfl (marking_ownEnd _) k _)
 
 end Gabbro.Core.Lang.M0a

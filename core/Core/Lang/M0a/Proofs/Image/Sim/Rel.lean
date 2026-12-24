@@ -24,7 +24,7 @@ def Closes : KCode → Prop
 variable {I : Img}
 
 /-- The image of the lines `k` at address `l`. -/
-abbrev Plan.tree (P : Plan I) (k : KCode) (l : Nat) : SCode := k.image I.size (ownEnd I.own) P.tmp l
+abbrev Plan.tree (P : Plan I) (k : KCode) (l : Nat) : SCode := k.image I.size (I.ends) P.tmp l
 
 /-- The image of `k` stands at `l`, and its registers have their roles. -/
 structure Here (P : Plan I) (o : Owed) (k : KCode) (l : Nat) : Prop where
@@ -51,14 +51,16 @@ def Owes (P : Plan I) (R : Regs) (p : Pt) : Owed → Prop
   | .got h y => h ≠ y ∧ seat p h = 1 ∧ seat p y < 2 ^ 64 ∧
     (R.num h = 1 ∧ R.num y = seat p y ∨ R.num h = 0 ∧ R.num y = 0 ∧ seat p y = 2 ^ 64 - 4)
 
-/-- What holds at every line of an accepted program whose memory is `M`. -/
-def Sound (M : Nat) (a : Atom) (S : Regs) : Prop := ¬ a.Breaks S ∧ InHand M a S
+/-- What holds at every line of a program in order whose memory is `M`. An image without a yard has no place for a
+    second context, so its lines have no form of one. -/
+def Sound (y : Option Yard) (M : Nat) (a : Atom) (S : Regs) : Prop :=
+  ¬ a.Breaks S ∧ InHand M a S ∧ (y = none → a.Plain)
 
 /-- The thread `p` is at the line the program `u` comes to. -/
 structure Rel (P : Plan I) (M : Nat) (u : Mid) (d : Due) (p : Pt) : Prop where
   due : d = .no
   over : u.over = false
-  fine : FineOn (Sound M) u.rest u.regs u.now
+  fine : FineOn (Sound I.yard M) u.rest u.regs u.now
   at_ : ∃ o, Follow P u.rest o u.now p.rip ∧ Owes P u.regs p o
   holds : Holds P u.regs u.base u.rooms p
 
@@ -89,12 +91,13 @@ theorem stand_app {l : Nat} {c d : SCode} : Stand I l (c ++ d) ↔ Stand I l c �
 
 /-- The line is done: a step of the lines no instruction shows, and the thread is at the next line. -/
 theorem close (hs : (⟨R, B, L, m, K, false⟩ : Mid).Step e ⟨V, B', L', k, K, false⟩) (hq : Quiet e)
-    (hf : FineOn (Sound M) K R m) (hF : Follow P K o' k q.rip) (hO : Owes P V q o') (hH : Holds P V B' L' q)
+    (hf : FineOn (Sound I.yard M) K R m) (hF : Follow P K o' k q.rip) (hO : Owes P V q o') (hH : Holds P V B' L' q)
     (hr : q.rip = l + n) (hn : n ≠ 0) : Leads I (Next P M l) ⟨R, B, L, m, K, false⟩ .no q :=
   .quiet hs hq (.here ⟨⟨rfl, rfl, hs.fine hf rfl, ⟨o', hF, hO⟩, hH⟩, by rw [hr]; omega⟩)
 
 /-- The same where an instruction already was the step. -/
-theorem close' {K' : List KCode} (hf : FineOn (Sound M) K' V k) (hF : Follow P K' o' k q.rip) (hO : Owes P V q o')
+theorem close' {K' : List KCode} (hf : FineOn (Sound I.yard M) K' V k) (hF : Follow P K' o' k q.rip)
+    (hO : Owes P V q o')
     (hH : Holds P V B' L' q) (hr : q.rip = l + n) (hn : n ≠ 0) :
     Leads I (Next P M l) ⟨V, B', L', k, K', false⟩ .no q :=
   .here ⟨⟨rfl, rfl, hf, ⟨o', hF, hO⟩, hH⟩, by rw [hr]; omega⟩
@@ -124,7 +127,6 @@ theorem owed_size {w : Nat} (h : Typed P.Is P.Reads (.size w) k) :
       cases h3
       subst h4 h5
       exact ⟨s, k, rfl, h6, h7, h2⟩
-    | more x on => exact (x.off on).elim
     | take | payload => rcases h1 with h1 | h1 <;> cases h1.1
     | present => rcases h1 with h1 | ⟨_, h1⟩ <;> cases h1.1
     | _ => cases h1.1
@@ -142,7 +144,7 @@ theorem answer_val {h y w : Nat} (hw : w < 2 ^ 64)
   · rw [h3, h4, h2]
 
 /-- The last line of a wait. -/
-theorem answer_form {r h y : Nat} (hf : FineOn (Sound M) K R (.set r (.answer h y) k))
+theorem answer_form {r h y : Nat} (hf : FineOn (Sound I.yard M) K R (.set r (.answer h y) k))
     (hF : Follow P K (.got h y) (.set r (.answer h y) k) p.rip) (hO : Owes P R p (.got h y))
     (hH : Holds P R B L p) (h1 : P.Is h .loose) (h2 : P.Is y .loose) (h3 : P.Is r .num)
     (ht : Typed P.Is P.Reads .no k) :
@@ -222,7 +224,7 @@ theorem set_form {r : Nat} {e : KExpr} {d : Due} (h : Rel P M ⟨R, B, L, .set r
     rcases hro with ⟨_, hr⟩ | ⟨rfl, hr⟩ | ⟨_, hr⟩
     · exact hH'.setNum hr hv
     · obtain ⟨s, k', rfl, _⟩ := owed_size ht
-      exact hH'.setSize hr hv (hstep.fine hf rfl).here.2.1
+      exact hH'.setSize hr hv (hstep.fine hf rfl).here.2.1.1
     · exact hH'.setLoose hr hv (hH.words.set r _) rfl (fun x hx => set_num_ne R _ hx) fun _ _ => rfl
 
 /-- The test of a register. -/
@@ -260,7 +262,7 @@ theorem cond_form {r : Nat} {d : Due} (h : Rel P M ⟨R, B, L, .cond r x k, K, f
   have hlen : p.rip + 3 + (P.tree x (p.rip + 3)).length +
       (P.tree k (p.rip + 3 + (P.tree x (p.rip + 3)).length)).length =
       p.rip + (P.tree (.cond r x k) p.rip).length := by
-    have := length_cond (size := I.size) (m := ownEnd I.own) (tmp := P.tmp) r x k p.rip
+    have := length_cond (size := I.size) (m := I.ends) (tmp := P.tmp) r x k p.rip
     dsimp only at this
     refine Eq.trans ?_ (congrArg (p.rip + ·) this.symm)
     dsimp only [Plan.tree]
@@ -294,7 +296,7 @@ theorem alt_form {r : Nat} {y : KCode} {d : Due} (h : Rel P M ⟨R, B, L, .alt r
   obtain ⟨j, hj'⟩ : ∃ j, j = p.rip + 3 + (P.tree x (p.rip + 3)).length + 1 := ⟨_, rfl⟩
   have hlen : j + (P.tree y j).length + (P.tree k (j + (P.tree y j).length)).length =
       p.rip + (P.tree (.alt r x y k) p.rip).length := by
-    have := length_alt (size := I.size) (m := ownEnd I.own) (tmp := P.tmp) r x y k p.rip
+    have := length_alt (size := I.size) (m := I.ends) (tmp := P.tmp) r x y k p.rip
     dsimp only at this
     refine Eq.trans ?_ (congrArg (p.rip + ·) this.symm)
     rw [hj']
@@ -329,7 +331,7 @@ theorem loop_form {r : Nat} {d : Due} (h : Rel P M ⟨R, B, L, .loop r x k, K, f
   rw [hj, hl, ← Nat.add_assoc, ← Nat.add_assoc] at h5
   obtain ⟨j, hj'⟩ : ∃ j, j = p.rip + 3 + (P.tree x (p.rip + 3)).length + 1 := ⟨_, rfl⟩
   have hlen : j + (P.tree k j).length = p.rip + (P.tree (.loop r x k) p.rip).length := by
-    have := length_loop (size := I.size) (m := ownEnd I.own) (tmp := P.tmp) r x k p.rip
+    have := length_loop (size := I.size) (m := I.ends) (tmp := P.tmp) r x k p.rip
     dsimp only at this
     refine Eq.trans ?_ (congrArg (p.rip + ·) this.symm)
     rw [hj']

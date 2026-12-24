@@ -45,7 +45,8 @@ theorem Stretch.step (h : Stretch p hw xs u) {e : Option CEv}
   exact ⟨w, m, h1, h3⟩
 
 /-- Where the program looks for an answer, it has not found it yet. -/
-theorem Stretch.unanswered (hp : p.Ok) (hw' : Selected p.text hw) (h : Stretch p hw xs u) (he : u.ref.ended 0 = false)
+theorem Stretch.unanswered (hp : p.Accepted) (hw' : Selected p.text hw) (h : Stretch p hw xs u)
+    (he : u.ref.ended 0 = false)
     {m z : Reg} (hi : (elaborateText p.text).instr (u.ctl 0).pc = some (.take m z)) :
     (u.ctl 0).reg z ∉ answered [] xs := by
   obtain ⟨w, n, h1, h2⟩ := h
@@ -63,7 +64,7 @@ theorem Stretch.unanswered (hp : p.Ok) (hw' : Selected p.text hw) (h : Stretch p
       obtain ⟨o, h7⟩ := hp.traceNew (h1.new _) (h4.cut (.take (w := none) nofun))
       rw [h6, h3.1.num z' (h4.regs _ (List.mem_append_right _ (.head _)))]
       exact steady_look (hp.steady h7)
-    | more x on => exact (x.off on).elim
+    | more x on => rcases Extra.on_cases on with ⟨_, _, _, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> cases h5
     | _ => cases h5
 
 /-- The answer is the last its question got. -/
@@ -259,7 +260,7 @@ theorem Told.crash {inDur : Nat → Bool} {lab capLab : Reg → Nat} (hd : ∀ x
 
 section current
 
-variable (hp : p.Ok) (hw' : Selected p.text hw)
+variable (hp : p.Accepted) (hw' : Selected p.text hw)
 
 include hp hw'
 

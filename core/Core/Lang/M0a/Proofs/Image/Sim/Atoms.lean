@@ -18,13 +18,13 @@ variable {I : Img} {P : Plan I} {M : Nat} {T : Mid → Due → Pt → Prop} {u :
 /-- What a line that is no `stop` begins with. -/
 structure Starts (P : Plan I) (M : Nat) (R : Regs) (B : Nat → Nat) (L : List (Nat × Nat)) (a : Atom) (k : KCode)
     (K : List KCode) (p : Pt) (o o' : Owed) : Prop where
-  fine : FineOn (Sound M) K R (.atom a k)
-  sound : Sound M a R
+  fine : FineOn (Sound I.yard M) K R (.atom a k)
+  sound : Sound I.yard M a R
   holds : Holds P R B L p
   fit : Fit1 P.Is o a o'
   owes : Owes P R p o
-  stand : Stand I p.rip (a.image I.size (ownEnd I.own) p.rip)
-  next : ∀ q : Pt, q.rip = p.rip + (a.image I.size (ownEnd I.own) p.rip).length → Follow P K o' k q.rip
+  stand : Stand I p.rip (a.image I.size (I.ends) p.rip)
+  next : ∀ q : Pt, q.rip = p.rip + (a.image I.size (I.ends) p.rip).length → Follow P K o' k q.rip
 
 theorem Rel.starts (h : Rel P M ⟨R, B, L, .atom a k, K, false⟩ d p) (ha : a ≠ .stop) :
     d = .no ∧ ∃ o o', Starts P M R B L a k K p o o' := by
@@ -86,7 +86,7 @@ theorem inside_cell {c i : Nat} (h : ¬ ∀ ws, R.arr c = some ws → ws.length 
   exact ⟨ws, h1, Nat.not_le.mp h2⟩
 
 /-- `rax` into a number register, as the last instruction of a line. -/
-theorem put_close {l n x v : Nat} {m : KCode} {e : Option Deed} {o' : Owed} (hf : FineOn (Sound M) K R m)
+theorem put_close {l n x v : Nat} {m : KCode} {e : Option Deed} {o' : Owed} (hf : FineOn (Sound I.yard M) K R m)
     (hs : (⟨R, B, L, m, K, false⟩ : Mid).Step e ⟨R.set x v, B, L, k, K, false⟩) (hq : Quiet e) (ho : o' = .no)
     {g : S.GReg} (hg : p.reg g = v) (hv : v < 2 ^ 64) (hx : P.Is x .num) (hH : Holds P R B L p)
     (hc : I.code p.rip = some (putI x g, none)) (hr : p.rip = l + n)

@@ -37,7 +37,7 @@ theorem works_not {i : Nat} {e : Ev} (he : x.event i = some e) (h1 : e.acts = fa
   · cases he.symm.trans h; cases h1.symm.trans h3
   · exact h2 _ _ (Option.some.inj (he.symm.trans h))
 
-variable (hp : p.Ok) (hs : Selected p.text hw)
+variable (hp : p.Accepted) (hs : Selected p.text hw)
 include hp hs
 
 theorem Stage.idle (S : Solo x hw) {s : ThreadStage} (hn : n ≤ m)
