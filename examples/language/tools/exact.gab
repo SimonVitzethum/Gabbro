@@ -1,0 +1,133 @@
+// Promises that say all: a parser takes exactly the texts of its grammar and gives what they mean, and a sum of numbers
+// of any length is their sum. The functions whose result is an `integer` are run by nobody; they say what is meant.
+
+pub record Unread;
+
+implement caused_by[Overflow] for Unread {
+    fn of(error: Overflow) -> Self { return Unread(); }
+}
+
+fn all_digits(text: &[]u8, n: usize) -> bool {
+    return forall i in 0 ..< n: text[i] >= '0' && text[i] <= '9';
+}
+
+/// The number that the first `n` digits mean.
+fn meaning(text: &[]u8, n: usize) -> integer
+    requires n <= text.len && all_digits(text, n)
+    ensures result >= 0
+    decreases n
+{
+    if n == 0 { return 0; }
+    return meaning(text, n - 1) * 10 + (text[n - 1] - '0');
+}
+
+/// More digits mean no less.
+fn grows(text: &[]u8, m: usize, n: usize)
+    requires m <= n && n <= text.len
+    ensures all_digits(text, n) ==> meaning(text, m) <= meaning(text, n)
+    decreases n
+{
+    if m < n { assert grows(text, m, n - 1); }
+}
+
+/// Fails for a text that is no number, and for nothing else but one above 64 bits.
+pub fn number(text: &[]u8) -> u64 else Unread
+    ensures text.len > 0 && all_digits(text, text.len) && result == meaning(text, text.len)
+    ensures else text.len == 0 || !all_digits(text, text.len) || meaning(text, text.len) >= 1 << 64
+{
+    if text.len == 0 { fail Unread(); }
+    let mut value: u64 = 0;
+    for i in 0 ..< text.len
+        invariant all_digits(text, i) && value == meaning(text, i)
+    {
+        if text[i] < '0' || text[i] > '9' { fail Unread(); }
+        assert grows(text, i + 1, text.len);
+        value = ((value *? 10)? +? (text[i] - '0') as u64)?;
+    }
+    return value;
+}
+
+/// How many brackets are open after the first `n` bytes.
+fn depth(text: &[]u8, n: usize) -> integer
+    requires n <= text.len
+    ensures result <= n
+    decreases n
+{
+    if n == 0 { return 0; }
+    match text[n - 1] {
+        '(' => return depth(text, n - 1) + 1;
+        ')' => return depth(text, n - 1) - 1;
+        _ => return depth(text, n - 1);
+    }
+}
+
+/// None of the first `n` bytes closes a bracket that was not open.
+fn proper(text: &[]u8, n: usize) -> bool
+    requires n <= text.len
+    decreases n
+{
+    return n == 0 || depth(text, n) >= 0 && proper(text, n - 1);
+}
+
+fn proper_before(text: &[]u8, m: usize, n: usize)
+    requires m <= n && n <= text.len
+    ensures proper(text, n) ==> proper(text, m)
+    decreases n
+{
+    if m < n { assert proper_before(text, m, n - 1); }
+}
+
+pub fn balanced(text: &[]u8) -> bool
+    ensures result == (proper(text, text.len) && depth(text, text.len) == 0)
+{
+    let mut open: usize = 0;
+    for i in 0 ..< text.len
+        invariant open <= i && open == depth(text, i) && proper(text, i)
+    {
+        match text[i] {
+            '(' => open += 1;
+            ')' => {
+                assert proper_before(text, i + 1, text.len);
+                if open == 0 { return false; }
+                open -= 1;
+            }
+            _ => {}
+        }
+    }
+    return open == 0;
+}
+
+/// The number whose digits of 64 bits are the words from place `i` on, the lowest first.
+fn worth(words: &[]u64, i: usize) -> integer
+    requires i <= words.len
+    decreases words.len - i
+{
+    if i == words.len { return 0; }
+    return words[i] + (1 << 64) * worth(words, i + 1);
+}
+
+/// 2 to the power of `64 * n`.
+fn above(n: usize) -> integer decreases n {
+    if n == 0 { return 1; }
+    return (1 << 64) * above(n - 1);
+}
+
+/// `sum` is `a + b`; the result says whether one more word is needed for the carry.
+pub fn add(sum: &mut []u64, a: &[]u64, b: &[]u64) -> bool
+    requires a.len == b.len && sum.len == a.len
+    ensures worth(sum, 0) + select(result, above(a.len), 0) == worth(a, 0) + worth(b, 0)
+{
+    return add_from(sum, a, b, 0, carry: false);
+}
+
+@tail fn add_from(sum: &mut []u64, a: &[]u64, b: &[]u64, i: usize, carry: bool) -> bool
+    requires i <= a.len && a.len == b.len && sum.len == a.len
+    ensures worth(sum, i) + select(result, above(a.len - i), 0) == worth(a, i) + worth(b, i) + select(carry, 1, 0)
+    ensures forall k in 0 ..< i: sum[k] == old(sum[k])
+    decreases a.len - i
+{
+    if i == a.len { return carry; }
+    let digit = bits.add_carry(a[i], b[i], carry);
+    sum[i] = digit.sum;
+    return add_from(sum, a, b, i + 1, digit.carry);
+}
