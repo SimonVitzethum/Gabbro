@@ -77,14 +77,13 @@ pub fn Receiver.receive_all[C: Consumer](self: &mut Receiver, consumer: &mut C) 
         self.next = (n + 1) % SLOTS;
         count += 1;
     }
-    let mut i: usize = 0;
-    for item in filled.finish() {
-        if let .some(data) = item {
-            if i < count && lengths[i] <= data.len {
-                consumer.receive(Packet(data, length: lengths[i]));
-            } else { data.free(); }
+    for i, buffer in filled.finish() {
+        let .some(data) = buffer else continue;
+        if i >= SLOTS || lengths[i] > data.len {
+            data.free();
+            continue;
         }
-        i +|= 1;
+        consumer.receive(Packet(data, length: lengths[i]));
     }
     board.nic.tail.start(self.next as u32);
     return count;

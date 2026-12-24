@@ -156,12 +156,18 @@ layout Ends { reading: u32 at 0; writing: u32 at 4; }
 @ends pub fn Handle.close(self: Handle) uses ask host.system { calls.close_quietly(self.number); }
 
 @ends pub fn Handle.reader(self: Handle) -> Reader else FileError uses allocate, ask host.system {
-    let buffer = pages.allocate(ROOM) else e { self.close(); fail .no_memory(e); }
+    let buffer = pages.allocate(ROOM) else e {
+        self.close();
+        fail .no_memory(e);
+    }
     return Reader(number: self.number, buffer);
 }
 
 @ends pub fn Handle.writer(self: Handle) -> Writer else FileError uses allocate, ask host.system {
-    let buffer = pages.allocate(ROOM) else e { self.close(); fail .no_memory(e); }
+    let buffer = pages.allocate(ROOM) else e {
+        self.close();
+        fail .no_memory(e);
+    }
     return Writer(number: self.number, buffer);
 }
 
@@ -414,7 +420,10 @@ const NAME_AT: usize = 19;
 /// Appends the names in a folder to `target`, each with a zero behind it.
 pub fn names_in(folder: &[]u8, target: &mut List[u8]) else FileError uses allocate, of Disk {
     let (number, mut buffer) = open_as(folder, host.value("O_DIRECTORY"))?;
-    defer { calls.close_quietly(number); buffer.free(); }
+    defer {
+        calls.close_quietly(number);
+        buffer.free();
+    }
     for _ in 0 ..< 1 << 20 {
         let count = calls.list(number, &mut buffer, buffer.len) else e { fail error_of(e); }
         if count == 0 { return; }

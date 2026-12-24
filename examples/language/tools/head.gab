@@ -42,7 +42,13 @@ fn head(o: &Options) else Failed {
 }
 
 fn main(handoff: host.Handoff) -> u8 on start {
-    let o = options(&handoff) else { files.print_error("usage: head [--lines N] [--numbers] FILE\n"); return 2; }
-    head(&o) else { files.print_error("{o.file}: not read\n"); return 1; }
+    let o = options(&handoff) else {
+        files.print_error("usage: head [--lines N] [--numbers] FILE\n");
+        return 2;
+    }
+    head(&o) else {
+        files.print_error("{o.file}: not read\n");
+        return 1;
+    }
     return 0;
 }

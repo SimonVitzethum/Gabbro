@@ -66,12 +66,22 @@ pub fn start_giving(order: Order, mut others: List[files.Handle]) -> Running els
     uses allocate, wait event, ask host.system
 {
     defer {
-        while others.len > 0 { let last = others.pop() else break; last.close(); }
+        while others.len > 0 {
+            let last = others.pop() else break;
+            last.close();
+        }
         others.free_empty();
     }
-    let input = order.input.handle(0) else e { order.output.drop(); order.errors.drop(); fail e; }
+    let input = order.input.handle(0) else e {
+        order.output.drop();
+        order.errors.drop();
+        fail e;
+    }
     defer input.close();
-    let output = order.output.handle(1) else e { order.errors.drop(); fail e; }
+    let output = order.output.handle(1) else e {
+        order.errors.drop();
+        fail e;
+    }
     defer output.close();
     let errors = order.errors.handle(2)?;
     defer errors.close();
@@ -129,7 +139,10 @@ pub fn Running.ended(self: &mut Running, until: deadline) else Timeout
     uses wait event, ask host.system
 {
     let mut running = self;
-    defer { calls.close_quietly(running.number); running.page.free(); }
+    defer {
+        calls.close_quietly(running.number);
+        running.page.free();
+    }
     calls.ending(running.number, &mut running.page)?;
     let end = decode::[End](running.page.bytes()) else fail host.Refused(cause: 0);
     return if end.way == BY_ITSELF { .code(end.number) } else { .stopped(end.number) }

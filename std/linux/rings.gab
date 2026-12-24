@@ -214,7 +214,10 @@ fn Rings.put(self: &mut Rings, code: Code, file: u32, at: u64, place: usize, cou
     requires place < OPERATIONS && count <= BLOCK
     ensures result < OPERATIONS
 {
-    let how: u32 = match code { .stop => STOP_ALL; .read | .write => 0; }
+    let how: u32 = match code {
+        .stop => STOP_ALL;
+        .read | .write => 0;
+    }
     self.states[place] = .asked;
     self.turns[place] +%= 1;
     let number = (self.turns[place] as u64 << 32) | place as u64;
