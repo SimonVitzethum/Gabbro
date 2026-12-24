@@ -311,7 +311,7 @@ exactly once (6.4).
 <!-- types -->
 | Types for | Section | linear | unique | plain | borrow |
 |---|---|---|---|---|---|
-| values | 6.3, 6.7, 14.2 | - | `view[T: type, R: usize]` | `flushed[T: floating]`, `be[T: integer]`, `inverted[T: plain]`, `cleared[T: plain]`, `less_one[T: integer]`, `units[N: usize, T: integer]` | `simd.chunk[T: number, N: usize]`, `passes[T: type]` |
+| values | 6.3, 6.7, 14.2 | - | `view[T: type, R: usize]` | `flushed[T: floating]`, `be[T: integer]`, `inverted[T: plain]`, `cleared[T: plain]`, `less_one[T: integer]`, `units[N: usize, T: integer]` | `simd.chunk[T: scalar, N: usize]`, `passes[T: type]` |
 | memory | 10.1 to 10.4, 16.11 | `own[T: type, H: heap]`, `slot[P: static_place]` | `unwritten[T: type]`, `block`, `memory.arena[T: plain]`, `pool[T: type, N: usize]`, `common[T: type]`, `pages` | `handle[P: static_place]`, `memory.item[T: type]`, `pages.node` | - |
 | loans | 10.5 | `lent[T: type, Y: holder, R: right]`, `loans.batch_of[N: usize, T: type, Y: holder, R: right]`, `drain[T: type]` | `shared.exposed[T: type]` | `device_address[Y: holder, R: right, N: usize]`, `device_part[Y: holder, R: right]` | - |
 | memory that survives | 10.6 | - | `durable[L: wire]`, `durable_contents[L: wire]` | - | - |
@@ -327,7 +327,7 @@ exactly once (6.4).
 | guests, loaded code | 18 | `guest.access`, `guest.machine`, `guest.processor`, `code.loaded[I: interface_name]`, `code.module[I: interface_name]` | `world.world` | - | - |
 | kernels | 19.1, 19.2 | `copying` | `offsets`, `appender[T: plain]`, `lane_id`, `group_id`, `grid_id`, `subgroup_id`, `rank` | - | `group_memory[T: zeroable, N: usize]` |
 | dispatch, memory of accelerators | 19.3, 19.4 | `accelerator.queue[D: device_name]`, `accelerator.ticket[K: function, H: type]`, `accelerator.moving[L: type]`, `resources.resources[R: type, N: usize, D: device_name]` | - | `accelerator.code_address[K: function, D: device_name]`, `accelerator.argument_block[K: function, D: device_name]` | - |
-| matrices, images, drawing | 19.5, 20 | - | `texture.image[F: pixel_format, R: usize]`, `texture.samples[F: pixel_format]`, `texture.cube[F: pixel_format]` | `matrix.tile[T: number, R: usize, C: usize]`, `texture.sampler`, `graphics.clip_position`, `graphics.smooth[T: number]`, `graphics.flat[T: number]`, `graphics.vertex_id` | - |
+| matrices, images, drawing | 19.5, 20 | - | `texture.image[F: pixel_format, R: usize]`, `texture.samples[F: pixel_format]`, `texture.cube[F: pixel_format]` | `matrix.tile[T: scalar, R: usize, C: usize]`, `texture.sampler`, `graphics.clip_position`, `graphics.smooth[T: number]`, `graphics.flat[T: number]`, `graphics.vertex_id` | - |
 <!-- end -->
 
 ## 4. Programs
@@ -495,7 +495,8 @@ A computed NaN is a quiet NaN whose sign and payload the hardware chooses; under
 true);` they are 0 everywhere, at the cost of a test where the hardware chooses otherwise. Copies, `-x` and `select`
 keep the bits they find. A comparison with a NaN is false, `!=` is true, and `-0.0 == 0.0`; `same_bits(a, b)` compares
 the patterns. `a.min(b)` and `a.max(b)` give the other operand when one is a NaN and take `-0.0` as less than `0.0`.
-Clauses compare floats exactly as the program does. Integer ranges do not apply to floats.
+Clauses compare floats exactly as the program does. Integer ranges do not apply to floats, and of the operators they
+have `+`, `-`, `*`, `/` and the comparisons [`type-mismatch`]; the rest of a division is `math.remainder`.
 
 **Small numbers.** `flushed[f32]` is an `f32` whose operators may count a subnormal argument or result as zero of its
 sign, and whose `/` and `sqrt` are four bits less exact, `relative: precision::[T]() - 4`. It has all operators and
@@ -524,6 +525,10 @@ within every bound, so there is always one. A clause knows only its type. `deter
 and assigned as `v[i]`, and `as` converts between it and an array. It has the operators of `T` lane by lane, with the
 same overflow rules for all lanes, and implements `number`, `integer` or `floating` when `T` does, so every function
 over these interfaces takes vectors: `math.sqrt(v)`, `v as vec[u32, 8]`, `float.round_to::[f16](v, .nearest)`.
+
+Only single numbers are `scalar`, and only they have an order: `v < w` is refused [`type-mismatch`], since it may hold
+in some lanes and not in others, and `simd.less(v, w)` gives the mask. A function that compares says so, `[T: integer +
+scalar]`, and takes no vector. The lanes of a `vec`, a chunk or a tile are `scalar` without a word.
 
 Where a vector is expected, a number of its lane type stands for that number in every lane: `v * 2.0`. `secret[vec[u32,
 4]]` is a labelled vector; there is no vector of labelled lanes. `vec` of `i4` or `u4` packs two lanes into a byte, the
@@ -625,10 +630,10 @@ types of at most 64 bytes; a generic body copies a `T: small` by use and a `T: p
 is decided once and not per instance. Such a body moves values and learns nothing of them; one that compares them by
 `==` or looks at their bits needs `T: readable` (section 13.1).
 
-A body over `T: number` has comparisons, `min`, `max`, the literals 0 and 1 and storing; arithmetic needs `T: integer`
-or `T: floating`. A place of any type is exchanged with `place.replace(new)`, which returns the old value, and a place
-of type `optional[T]` with `place.take()`, which leaves `none`. So a linear value can leave a record or an array that
-stays.
+A body over `T: number` has `==`, `min`, `max`, the literals 0 and 1 and storing; the order `<` needs `T: scalar`, a
+number that is no vector, and arithmetic `T: integer` or `T: floating`. A place of any type is exchanged with
+`place.replace(new)`, which returns the old value, and a place of type `optional[T]` with `place.take()`, which leaves
+`none`. So a linear value can leave a record or an array that stays.
 
 **Types that name a place.** `slot[nodes]` names a pool, `lent[Ring, nic, .shared]` and `region[L, nic]` a device. The
 name is that of a static or a declared entity, an immutable local, a parameter or an earlier field of the same record,
@@ -3025,7 +3030,8 @@ same name.
 ```gabbro
 // std/core.gab, continued
 pub interface plain { } pub interface readable { } pub interface small { } pub interface zeroable { }
-pub interface wire { } pub interface number { } pub interface integer { } pub interface register_word { }
+pub interface wire { } pub interface number { } pub interface scalar { } pub interface integer { }
+pub interface register_word { }
 pub interface atomic_word { } pub interface register_value { } pub interface floating { }
 pub union optional[T: type] { some(T); none; }
 pub union either[A: type, B: type] { left(A); right(B); }
@@ -3091,22 +3097,25 @@ pub fn view.plane(self: &view[T, 3], i: usize) -> &view[T, 2] from self requires
 
 The interfaces of the first lines are implemented by the compiler: `plain`, `readable` and `small` (section 6.4),
 `zeroable` (10.1), `wire` (12.2), `number`, `integer`, `floating` and `register_word` (`u8` to `u64`) by the types their
-names say, vectors of them included for `number`, `atomic_word` by what an atomic holds (11.3), `register_value` by
-`wire` types, the address of a loan, a `message_target` and, as part of a register, `bool` and integers of any width.
-`decode` uses the clause `invariant` of `L` as its test. `x.replace` is an operation of every mutable place, `copy` of
-every plain one, `min` and `max` of every number. Only clauses have `old`, `written`, `elements`, `distinct`, `ring`,
-`given`, `given_empty`, `uniform`, `together`, `objects_of`, `depth_of`.
+names say, `number`, `integer` and `floating` also by vectors of them, `scalar` by every number that is no vector,
+`atomic_word` by what an atomic holds (11.3), `register_value` by `wire` types, the address of a loan, a
+`message_target` and, as part of a register, `bool` and integers of any width. `decode` uses the clause `invariant` of
+`L` as its test. `x.replace` is an operation of every mutable place, `copy` of every plain one, `min` and `max` of every
+number. Only clauses have `old`, `written`, `elements`, `distinct`, `ring`, `given`, `given_empty`, `uniform`,
+`together`, `objects_of`, `depth_of`.
 
 A type with a range, `u32 in 1 ..= 9`, is `plain`, `small` and `readable`, and `zeroable` if 0 lies in it. It implements
-none of the interfaces with which one computes, `number`, `integer`, `floating`, `register_word` and `atomic_word`,
-because their results leave the range: an argument found from a value is the type without its range, and one that is
-written is refused [`type-mismatch`]. Only `convert::[u32 in 1 ..= 9](x)` takes it, which fails for what lies outside.
+none of the interfaces with which one computes, `number`, `scalar`, `integer`, `floating`, `register_word` and
+`atomic_word`, because their results leave the range: an argument found from a value is the type without its range, and
+one that is written is refused [`type-mismatch`]. Only `convert::[u32 in 1 ..= 9](x)` takes it, which fails for what
+lies outside.
 
 ### 14.2 Computing
 
 Everything in this section is an ordinary function (section 24.1) with the meaning of the middle column, and costs at
 most the steps of the last column where no instruction does it. `T` is an integer type of `w` bits in the first table
-and a floating type in the next two; a `vec` or `tile` is worked lane by lane. Above 64 bits it is four times the steps.
+and a floating type in the next two; a `vec` or `tile` is worked lane by lane, a clause of a row holds for each lane,
+and what can fail does so if one lane does. Above 64 bits it is four times the steps.
 
 **`std.bits`**
 
@@ -3125,10 +3134,10 @@ and a floating type in the next two; a `vec` or `tile` is worked lane by lane. A
 | `collect(x: T, mask: T) -> T` | the inverse: the bits of `x` at the places where `mask` is 1, side by side from bit 0 | 32 * w |
 | `multiply_wide(a: T, b: T) -> (low: T, high: T)` | `a * b == high * 2^w + low` | 12 |
 | `divide_wide(high: T, low: T, by: T) -> (quotient: T, rest: T) requires high < by` | `high * 2^w + low == quotient * by + rest`, `rest < by` | 32 * w |
-| `add_carry(a: T, b: T, carry: bool) -> (sum: T, carry: bool)` | `a + b + carry == carry_out * 2^w + sum` | 24 |
-| `sub_borrow(a: T, b: T, borrow: bool) -> (difference: T, borrow: bool)` | `a - b - borrow == difference - borrow_out * 2^w` | 24 |
-| `add_words[N: usize](sum: &mut [N]T, a: &[N]T, b: &[N]T, carry: bool) -> bool`, `sub_words` | `add_carry` for each word from the lowest, the carry kept in the flags where there are some; the last carry | 32 * N |
-| `multiply_add_words[N: usize](sum: &mut [N]T, a: &[N]T, b: T, carry: T) -> T` | `sum + a * b + carry`, the words from the lowest; the word above the last. Both rows of carries stay in the flags where there are two | 48 * N |
+| `add_carry[T: integer + scalar](a: T, b: T, carry: bool) -> (sum: T, carry: bool)` | `a + b + carry == carry_out * 2^w + sum` | 24 |
+| `sub_borrow[T: integer + scalar](a: T, b: T, borrow: bool) -> (difference: T, borrow: bool)` | `a - b - borrow == difference - borrow_out * 2^w` | 24 |
+| `add_words[T: integer + scalar, N: usize](sum: &mut [N]T, a: &[N]T, b: &[N]T, carry: bool) -> bool`, `sub_words` | `add_carry` for each word from the lowest, the carry kept in the flags where there are some; the last carry | 32 * N |
+| `multiply_add_words[T: integer + scalar, N: usize](sum: &mut [N]T, a: &[N]T, b: T, carry: T) -> T` | `sum + a * b + carry`, the words from the lowest; the word above the last. Both rows of carries stay in the flags where there are two | 48 * N |
 | `carryless_multiply(a: T, b: T) -> (low: T, high: T)` | the product of `a` and `b` as polynomials over single bits | 32 * w |
 | `checksum32c(state: u32, x: T) -> u32` | the remainder by the polynomial `0x1EDC6F41`, bits reflected, bytes of `x` from the lowest; no inversion | 24 * w |
 | `checksum32(state: u32, x: T) -> u32` | the same by the polynomial `0x04C11DB7`, that of Ethernet and zlib | 48 * w |
@@ -3149,7 +3158,7 @@ pub union rounding { nearest; up; down; toward_zero; }
 | `round_to_int(x: T, r: rounding) -> T` | the whole number next to `x` towards `r` | 20 |
 | `round_to[S: number](x: T, r: rounding) -> S` | `x` in the narrower type `S` | 20 |
 | `to_integer[I: integer](x: T, r: rounding) -> I else Overflow` | the same as an integer; fails for a NaN or a result outside `I` | 20 |
-| `is_nan(x: T) -> bool` | `x != x` | 8 |
+| `is_nan[T: floating + scalar](x: T) -> bool` | `x != x`; for vectors `simd.equal(v, v)` is the mask of the others | 8 |
 | `infinity() -> T`, `largest`, `smallest_normal` | positive infinity; the largest finite number; the smallest that is not subnormal | 0 |
 
 <!-- signatures std.math | T: floating -->
@@ -5563,7 +5572,7 @@ operand of an operator, and, for a literal, by `as T`, which expects `T`, and by
 | `a op b`, arithmetic and bits | the common type of both operands after removing ranges; both are numbers of one type or `vec` of one type; for `& \| ^` also `mask` of one length |
 | `a << n`, `a >> n` | the type of `a`; `n` has any unsigned type |
 | `a == b`, `a != b` | `bool`; for operands of one `readable` type, or of the same slice type in clauses and for `readable` elements; for labelled ones a labelled `bool` |
-| `a < b` and the other orders | `bool`; for numbers of one type |
+| `a < b` and the other orders | `bool`; for single numbers of one type, a parameter `T: scalar` among them |
 | `!a`, `a && b`, `a \|\| b`, `a ==> b`; `-a`, `~a` | `bool`, `==>` only in clauses; the type of `a`, signed or float, integer or `mask` |
 | `*a` | `T` for `a: &T`, `&mut T`; a copy unless it is assigned to |
 | `&a`, `&mut a`, `&out a` | the borrow; `a` is a place, for `&mut` a mutable one [`assign-immutable`]; for `&` also a value, which then lives to the end of the statement |
@@ -5679,7 +5688,7 @@ as `sort.ascending` does:
 
 ```gabbro
 // std/sort.gab, excerpt
-pub fn ascending[T: integer](xs: &mut []T)
+pub fn ascending[T: integer + scalar](xs: &mut []T)
     ensures forall i, j in 0 ..< xs.len: i <= j ==> xs[i] <= xs[j]
     ensures elements(xs) == old(elements(xs))
     costs 21_000 + 400_000 * xs.len
