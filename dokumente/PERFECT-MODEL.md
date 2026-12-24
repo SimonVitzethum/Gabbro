@@ -2337,7 +2337,11 @@ while the trusted base stays the size of A, B and the goal (§7):
 7. **The bootstrap.** x86-64 is its only target. C1 is a small compiler written in Gabbro, proved in Lean to compute
    `translate`. Its image is the byte string for which the Lean kernel has checked `translate C1 = bytes`, function
    by function; what computed the bytes is not trusted, so neither a C compiler nor the Lean runtime is. C1 compiles
-   the end compiler, which is written in Gabbro and compiles itself.
+   the end compiler, which is written in Gabbro and compiles itself. The program that runs the Lean kernel is itself
+   the output of a C compiler, so the acceptance of the image checks the equation and the proofs it rests on with the
+   kernel built twice from one source, by GCC and by Clang, and with the second checker. All of them must accept, and
+   the file on the disk must equal the checked bytes. A disagreement stops the bootstrap; it is never settled by a
+   vote. This lowers the risk in the assumption "the Lean kernel" and adds none.
 
 The user never writes core text: it is the representation the checker and the compiler read, as AGENTS.md §2
 requires of every instruction-shaped interface.
