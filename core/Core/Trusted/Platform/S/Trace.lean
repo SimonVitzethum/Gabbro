@@ -15,9 +15,9 @@ public import Core.Trusted.Platform.S.Ops
 
 namespace Gabbro.Core.S
 
-/-- What the program declares, in S's terms, by context (a context is named by the address its threads start
-    at): the context of each start address; the outside parties; the starting domain of each context and the
-    level of each domain; the clearance of each outside party; memory limits, budgets and shares per domain;
+/-- What the program declares, in S's terms, by context (a context is named by the address its thread starts
+    at and, in a family, the number its start passes): the context of each start; the outside parties; the starting
+    domain of each context, the level of each domain; the clearance of each outside party; limits, budgets and shares;
     hold limits per lock; the reach and releases of each context; the protocol of each channel and the
     session of each linked channel; the duration of a constant-time comparison; the recovery invariant over
     durable memory; whether the program is deterministic; the faults it masks; the weights of the random
@@ -25,7 +25,7 @@ namespace Gabbro.Core.S
     to each question (`declare label Q N`); and the durable region
     (`declare durable B N`: the words from word address `B`, so the bytes from `8 * B`). -/
 structure SDecl where
-  ctxOf : Nat → Option Nat
+  ctxOf : Nat × Nat → Option Nat
   outside : Nat → Bool
   domain0 : Nat → Nat
   level : Nat → Nat
@@ -163,16 +163,16 @@ def SInstr.target : SInstr → Option Nat
 /-- The flags at `rip` are those of a comparison inside the bracket `ctBegin` … `ctEnd` that ends there, for a thread
     that started at `entry`: a `cmp` of two registers comes after the `ctBegin`, no instruction between it and `rip`
     sets the flags or jumps, and no jump and no start enters the bracket past its begin. -/
-def SImage.ctCompared (img : SImage) (rip entry : Nat) : Prop :=
+def SImage.ctCompared (img : SImage) (rip : Nat) (entry : Nat × Nat) : Prop :=
   ∃ b j, b ≤ j ∧ j < rip ∧ img.ann b = some .ctBegin ∧ (∀ i, b ≤ i → i < rip → img.ann i ≠ some .ctEnd) ∧
     (∃ x y, img.code j = some (.cmp x y)) ∧ (∀ i, j < i → i < rip → (img.code i).any SInstr.passesFlags = true) ∧
-    ∀ k, b < k → k ≤ rip → k ≠ entry ∧ ∀ a, (img.code a).bind SInstr.target ≠ some k
+    ∀ k, b < k → k ≤ rip → k ≠ entry.1 ∧ ∀ a, (img.code a).bind SInstr.target ≠ some k
 
 open Classical in
 /-- The instruction at `rip`, run by a thread that started at `entry`, gives the result of a comparison in constant
     time (`setcc` on equality at its end, on the flags of its own `cmp`, as A and B tell the result of `ctEq` alone) of
     a context that reveals its comparisons (`declare reveal`). -/
-noncomputable def SImage.reveals (img : SImage) (rip entry : Nat) : Bool :=
+noncomputable def SImage.reveals (img : SImage) (rip : Nat) (entry : Nat × Nat) : Bool :=
   match img.ann rip, img.code rip with
   | some .ctEnd, some (.setcc _ .e) =>
     (img.decl.ctxOf entry).any (fun c => img.decl.reveal c != 0) && decide (img.ctCompared rip entry)

@@ -12,7 +12,7 @@ public import Core.Trusted.Platform.S.Steps
 namespace Gabbro.Core.S
 
 /-- The first thread of a start: at address `0`, with the registers and flags `r`, `f` the environment chose. -/
-def Thread.start (r : GReg → Nat) (f : Flags) : Thread := ⟨0, fun q => word (r q), f, [], false, 0, false⟩
+def Thread.start (r : GReg → Nat) (f : Flags) : Thread := ⟨0, fun q => word (r q), f, [], false, (0, 0), false⟩
 
 /-- The state a program starts in under `os`: thread `0` at address `0` with the registers the operating system
     chose, memory and durable memory holding the host's persistent bytes (`os.startDurable`) at the
@@ -37,7 +37,7 @@ def Thread.stopped (u : Thread) : Thread :=
     flags cleared, its store buffer empty, neither done nor blocked. -/
 def Thread.reset (u : Thread) : Thread :=
   let r : GReg → Nat := fun q => if q = .rsp then u.reg q else 0
-  { u with rip := u.entry, reg := r, flags := cmpFlags 0 0, buf := [], done := false, blocked := false }
+  { u with rip := u.entry.1, reg := r, flags := cmpFlags 0 0, buf := [], done := false, blocked := false }
 
 /-- The thread a call of thread `k` forces out, if it names an existing, not yet ended thread other
     than `k` that no earlier stop call in this start has signalled, with that thread. A stop of a
@@ -99,7 +99,7 @@ def callState (os : Os) (hw : SHw) (s : SState) (k : Nat) (t : Thread) (r : Nat)
     else match os.spawn s.hist (t.reg .rax) t.args with
       | some (entry, sp) => if (s.threads j).isNone ∧ (∀ j', j' < j → (s.threads j').isSome) then
           some ⟨entry, fun q => if q = .rsp then word sp else word (os.spawnRegs (t.reg .rax) t.args t.reg t.flags q),
-            os.spawnFlags (t.reg .rax) t.args t.reg t.flags, [], false, entry, false⟩
+            os.spawnFlags (t.reg .rax) t.args t.reg t.flags, [], false, (entry, t.args.getD 2 0), false⟩
         else s.threads j
       | none => s.threads j, mem0, s.durable, dm'.2, s.starts, s.quot, s.flushing, mapped', s.offer.erase (k, t.reg
         .rax), s.hist ++ [(k, t.reg .rax, t.args, r, ps)],

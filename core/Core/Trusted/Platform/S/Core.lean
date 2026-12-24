@@ -207,8 +207,9 @@ structure Thread where
   buf : List Pending
   /-- The thread has exited. -/
   done : Bool
-  /-- The address the thread started at: it names the context of the program the thread runs. -/
-  entry : Nat
+  /-- The address the thread started at and the number its start passed: they name the context of the program the thread
+      runs (`SDecl.ctxOf`). -/
+  entry : Nat × Nat
   /-- The thread waits at a blocking call (`Os.blocks`) for an act of the outside (`SStep.wait`). -/
   blocked : Bool := false
 
@@ -371,7 +372,7 @@ structure SHw where
   corePartitioned : Nat → Bool := fun _ => false
   /-- Where (instruction, entry) the result of a comparison is free, as `Hw.freeTold` on A and B: nowhere on hardware
       (`hwOkS`), at the revealed comparisons (`SImage.reveals`) in the secret-free runs noninterference takes. -/
-  freeTold : Nat → Nat → Bool := fun _ _ => false
+  freeTold : Nat → Nat × Nat → Bool := fun _ _ => false
 
 /-- The trivial S hardware choice: no crashes or faults, no store-buffer bound, unit flags. -/
 def shwZero : SHw where

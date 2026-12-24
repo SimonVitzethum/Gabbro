@@ -23,7 +23,7 @@ open Gabbro.Core.Axiomatic
     start address from the declared entries; recovery reads durable memory in eight-byte words). -/
 def CodeModel.sdeclOf (M : CodeModel) (p : String) : S.SDecl :=
   let d := Decl.ofText p
-  { ctxOf := M.srules.ctxOf p (entriesOfText p), outside := fun c => d.outside c && decide (c < 2 ^ 64),
+  { ctxOf := M.srules.ctxOf p (familiesOfText p), outside := fun c => d.outside c && decide (c < 2 ^ 64),
     domain0 := domainsOfText p, level := d.level,
     clearance := d.clearance, memLimit := d.memLimit, budget := d.budget, share := d.share,
     holdLimit := d.holdLimit, reach := d.reach, release := d.release, reveal := d.reveal, protocol := d.protocol,
