@@ -610,12 +610,14 @@ an opaque standard type states its own (section 3.4).
 | borrow | a `&` yes, a `&mut` no | after its last use, at the latest with its block; it is stored nowhere (section 7.3) | `&T`, `&mut T`, parts of a slice |
 
 Before a call that never returns, and before an endless loop without `break`, a linear value need not be consumed: it
-stays in use there. What gives a right or proves something is never plain: a loan, a key, the rank of a lane among
-others (section 19.8). So no copy of it exists, nothing makes one from bytes, and none comes back from outside as
-itself. What a plain value tells of a right, as an address, a handle or an index does, whoever takes it tests, or a loan
-confines him (section 10.5). The interface `plain` is implemented by exactly the plain types, `readable` by those of
-them that hold no label, function value or `deadline`: two functions with one body may be one, so nothing asks whether
-they are the same. `==` of arrays, records and unions compares part by part.
+stays in use there. A call with `finish` in its `uses` is the exception, since nobody would have the value any more:
+before it everything linear is consumed, also what an open `defer` would end [`value-leaked`]. What gives a right or
+proves something is never plain: a loan, a key, the rank of a lane among others (section 19.8). So no copy of it exists,
+nothing makes one from bytes, and none comes back from outside as itself. What a plain value tells of a right, as an
+address, a handle or an index does, whoever takes it tests, or a loan confines him (section 10.5). The interface `plain`
+is implemented by exactly the plain types, `readable` by those of them that hold no label, function value or `deadline`:
+two functions with one body may be one, so nothing asks whether they are the same. `==` of arrays, records and unions
+compares part by part.
 
 A plain value is copied by use. The last use of a local is a move and copies nothing. Reading a value above 64 bytes out
 of a place that stays in use is written `x.copy()` [`large-copy`]. The interface `small` is implemented by the plain
@@ -797,10 +799,11 @@ in the same way.
 The items of `uses` are `read P`, `write P` (a static or a part of it), `lock L`, `shared L`, `send C`, `ask Q`, `ask p`
 for a party `p` (every question and host call to it), `device D`, `allocate`, `wait`, `wait event` (`wait` is a part of
 it), `wait processors` (section 11.2), `start F` and `join F` (may start the entry `F`, may wait for its end), `switch`
-(may give the processor to another thread), `quiet` (turns interrupts off for a right of its own), `random`, `clock`,
-`machine` (what is neither memory nor a declared device: timer, interrupt lines, other processors, the order in which
-others see accesses, traces, the name of a moment), and `of X`: what `X` uses, a function given as a parameter, a type
-by the functions of its interfaces, or another module by its private statics.
+(may give the processor to another thread), `finish` (may end the thread or fibre that runs), `quiet` (turns interrupts
+off for a right of its own), `random`, `clock`, `machine` (what is neither memory nor a declared device: timer,
+interrupt lines, other processors, the order in which others see accesses, traces, the name of a moment), and `of X`:
+what `X` uses, a function given as a parameter, a type by the functions of its interfaces, or another module by its
+private statics.
 
 **What is private stays so.** A static that is not `pub` has no name outside its module. A function that reaches one by
 a call says `of M` with the module `M` that it calls; it stands for the private statics of `M` and for every `of` in the
@@ -1847,7 +1850,7 @@ record of such [`unshared-static`]. There is no plain mutable global.
 ```gabbro
 // std/core.gab, continued
 @ends pub fn started.wait(self: Self) -> result_of[F] uses join F, wait;  // Fails as `F` does
-@ends pub fn started.detach(self: Self);
+@ends pub fn started.detach(self: Self);  // Its result, which nobody takes, holds nothing linear
 ```
 
 ### 11.2 Locks
@@ -2228,7 +2231,7 @@ declare crew: workers(domain: app, count: 2, stack: 16384, tasks: 256);
 
 fn look_up(first: u64, second: u64) -> u64 else Failed on task {
     let a = look.spawn(crew, first)?;
-    defer else { a.cancel(); }
+    defer else { a.stop(); a.detach(); }
     let b = look.spawn(crew, second)?;
     match tasks.first(a, b)? {
         .left(value) | .right(value) => { return value; }
@@ -2239,7 +2242,8 @@ fn look_up(first: u64, second: u64) -> u64 else Failed on task {
 `f.spawn(e, args)` takes a place for the state of the task, of a size known at compile time, from the pool `e`, workers
 declared with `tasks:`. The value is a `started[f]` like that of a worker. Between waits, which `uses` and the call
 show, a task runs without interruption by other tasks of its worker. A borrow is held across a wait only of the task's
-own state.
+own state. Nobody ends a task from outside: `t.stop()` lets its waits fail, so it leaves by its own `?` and `else`, its
+`defer` blocks run and its owners are freed. Who does not want the result adds `t.detach()`.
 
 Such workers are library code that takes ready tasks from stealing deques. A wait for an accelerator, a question, an
 atomic or a lock in a task frees the worker; a host call that waits holds it. So `std.sockets` never waits in a call of
@@ -2252,9 +2256,7 @@ once and wakes the tasks that wait for them, and a thousand idle peers cost no w
 /// For an `F` on `task`. Its current and later waits that can fail do so, with `Timeout`, and it ends through its own
 /// code; one for a lock or an entry, which cannot, goes on until that has ended. `wait` takes the result.
 pub fn started.stop(self: &Self);
-/// Stops it without a wait; what is dropped holds nothing linear, as in `first`. `detach` lets it run on.
-@ends pub fn started.cancel(self: Self);
-/// Waits for the first of two that succeeds and cancels the other; fails when both fail.
+/// Waits for the first of two that succeeds; the other is stopped and given up. Fails when both fail.
 @ends pub fn first[A: function, B: function](a: started[A], b: started[B]) -> either[result_of[A], result_of[B]]
     else Failed
     uses join A, join B, wait;
@@ -3876,7 +3878,7 @@ on it without an end:
 ```gabbro
 use std.cpu, std.pages, std.thread, std.time;
 
-static ready: per_cpu[thread.priority_queue[64]] = per_cpu.new(thread.priority_queue_empty());
+static ready: per_cpu[thread.priority_queue[64]] = per_cpu.new(thread.priority_queue.empty());
 declare threads: driver[thread.PriorityScheduler](ready);
 
 fn steer() -> never {
@@ -3941,7 +3943,7 @@ pub interface PriorityScheduler {
         ensures old(self.holds(P, N)) && N != number ==> self.level(P) == old(self.level(P))
         ensures old(self.holds(P, number)) ==> self.level(P) == old(self.level(P)).max(priority);
 }
-pub fn priority_queue_empty[N: usize]() -> priority_queue[N];
+pub fn priority_queue.empty() -> Self;
 implement[N: usize] PriorityScheduler for priority_queue[N] {
     fn holds(self: &Self, place: usize, number: u64) -> bool;
     fn level(self: &Self, place: usize) -> u8;
@@ -3950,7 +3952,7 @@ implement[N: usize] PriorityScheduler for priority_queue[N] {
     fn next(self: &mut Self) -> optional[own[execution]];
     fn raise(self: &mut Self, number: u64, priority: u8);
 }
-pub fn fair_queue_empty[N: usize]() -> fair_queue[N];
+pub fn fair_queue.empty() -> Self;
 implement[N: usize] Scheduler for fair_queue[N] {
     fn holds(self: &Self, place: usize, number: u64) -> bool;
     fn ahead(self: &Self, place: usize) -> usize;
@@ -3959,7 +3961,8 @@ implement[N: usize] Scheduler for fair_queue[N] {
 }
 // std/fiber.gab
 @ends pub fn switch[F: later](next: own[execution]) uses switch, of F costs 480 + 4 * cpu.execution_size();
-@ends pub fn finish[F: later](next: own[execution]) -> never uses switch, of F costs 480 + 4 * cpu.execution_size();
+@ends pub fn finish[F: later](next: own[execution]) -> never
+    uses switch, finish, of F costs 480 + 4 * cpu.execution_size();
 // std/cpu.gab, continued
 @ends pub fn switch[F: later](q: &mut quiet, next: own[execution])
     uses switch, of F costs 480 + 4 * execution_size();
@@ -3967,7 +3970,7 @@ implement[N: usize] Scheduler for fair_queue[N] {
 @ends pub fn paused.switch[F: later](self: paused, next: own[execution])
     costs 480 + 4 * execution_size();
 /// Ends the running thread and continues `next`; `begin` leaves an `on arrival` entry for the first thread.
-@ends pub fn finish[F: later](q: &mut quiet, next: own[execution]) -> never uses switch, of F
+@ends pub fn finish[F: later](q: &mut quiet, next: own[execution]) -> never uses switch, finish, of F
     costs 480 + 4 * execution_size();
 @ends pub fn begin(q: &mut quiet, next: own[execution]) -> never uses switch costs 480 + 4 * execution_size();
 pub fn execution_size() -> usize ensures result <= 1 << 17;  // The bytes of all registers a thread can have

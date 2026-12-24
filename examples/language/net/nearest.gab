@@ -31,7 +31,7 @@ fn look(key: u64) -> u64 else Timeout on task {
 
 fn look_up(first: u64, second: u64) -> u64 else Failed on task {
     let a = look.spawn(crew, first)?;
-    defer else { a.cancel(); }
+    defer else { a.stop(); a.detach(); }
     let b = look.spawn(crew, second)?;
     match tasks.first(a, b)? {
         .left(value) | .right(value) => { return value; }

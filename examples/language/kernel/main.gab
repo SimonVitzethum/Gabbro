@@ -22,7 +22,7 @@ record Program {
     stack: lent[pages, space, .read_write];
 }
 
-static ready: per_cpu[thread.fair_queue[8]] = per_cpu.new(thread.fair_queue_empty());
+static ready: per_cpu[thread.fair_queue[8]] = per_cpu.new(thread.fair_queue.empty());
 /// The number of lines written. Who holds it writes a whole line.
 static lines: locked[u64] = locked.new(0);
 
