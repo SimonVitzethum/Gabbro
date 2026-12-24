@@ -5984,7 +5984,8 @@ computed stretch by stretch, so testing them needs no pass over the places.
 reference procedure, one for each
 
 - literal that is chosen, follows or is taken back, and clause looked at in rule 2;
-- literal of a clause that rule 3 replaces in, and of one that rule 4 looks at;
+- literal of a clause that rule 3 replaces in, and part of a formula that rule 4 looks at, a part that occurs twice once
+  for each choice;
 - coefficient written into a sum, and coefficient or value written into the table; one whose numerator or denominator
   has more than 128 bits counts as the square of the number of 128-bit parts of the longer one;
 - term computed with values, for a word each of its bits, and pair of arguments or index term compared.
