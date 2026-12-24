@@ -372,7 +372,6 @@ theorem joins_alloc {a : Name} {mu : Bool} {e : Num} (ihh : JoinsAll g num h) (i
   intro p ws s tr o hc hs hr
   rw [Body.check] at hc
   obtain ⟨_, _, hc⟩ := bind_ok hc
-  obtain ⟨_, _, hc⟩ := bind_ok hc
   obtain ⟨⟨_, _⟩, _, hc⟩ := bind_ok hc
   obtain ⟨_, _, hc⟩ := bind_ok hc
   obtain ⟨us, h1, hc⟩ := bind_ok hc

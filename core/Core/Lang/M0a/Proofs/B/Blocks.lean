@@ -32,7 +32,6 @@ theorem owned_alloc (hd : d.Fits num) {a : Name} {mu : Bool} {e : Num} (ihh : Ow
     Owned d num me (.alloc a mu e h k) := by
   intro p ps s ms vs n R hc ⟨σ, hp⟩ hf ho
   rw [Body.check] at hc
-  obtain ⟨_, _, hc⟩ := bind_ok hc
   obtain ⟨_, h1, hc⟩ := bind_ok hc
   obtain ⟨⟨y, f⟩, h2, hc⟩ := bind_ok hc
   obtain ⟨_, hm, hc⟩ := bind_ok hc

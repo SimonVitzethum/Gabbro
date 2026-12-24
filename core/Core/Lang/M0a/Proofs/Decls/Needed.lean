@@ -170,7 +170,6 @@ def Decls.lent (g : Decls) (m : Nat) : Decls := { g with memory := m }
 
 variable (g : Decls) (m : Nat)
 
-theorem lent_uses : (g.lent m).usesMemory = g.usesMemory := rfl
 theorem lent_channels : (g.lent m).channels = g.channels := rfl
 theorem lent_questions : (g.lent m).questions = g.questions := rfl
 theorem lent_workers : (g.lent m).workers = g.workers := rfl
@@ -261,9 +260,9 @@ theorem asks_body : ∀ (b : Body) (p : Place), Asks (fun m => b.check (g.lent m
     exact .step fun _ => .step fun _ => .step fun _ => .step fun _ => .step fun _ => ih _
   | alloc a mu e h k ih ih' =>
     intro p
-    simp only [Body.check, lent_uses, lent_memory, lent_asked, lent_newName]
+    simp only [Body.check, lent_memory, lent_asked, lent_newName]
     refine .mono (n := 1 + (h.allocs + k.allocs)) ?_ (Nat.le_of_eq (Nat.add_comm _ _))
-    exact .step fun _ => .step fun _ => .step fun _ => .bind (.one _ _) fun _ => .bind (ih _) fun _ =>
+    exact .step fun _ => .step fun _ => .bind (.one _ _) fun _ => .bind (ih _) fun _ =>
       .step fun _ => .step fun _ => ih' _
   | free a k ih =>
     intro p

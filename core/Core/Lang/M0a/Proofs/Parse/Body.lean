@@ -149,30 +149,26 @@ theorem Body.read : ∀ b : Body, b.Fits → ∀ (n : Nat) (rest : List Tok), co
 
 /-! ## The declarations -/
 
-theorem file_use (n : Nat) (h : Header) (ts : List Tok) :
-    pFile (n + 4) false h (.key "use" :: .ident "std".toList :: .mark "." :: .ident memoryWord :: .mark ";" :: ts) =
-      pFile (n + 3) false { h with uses := h.uses ++ [["std".toList, memoryWord]] } ts := rfl
-
-theorem file_domain (n : Nat) (b : Bool) (h : Header) (d : Name × Nat) (ts : List Tok) :
-    pFile (n + 12) b h (domainToks d ++ ts) = pFile (n + 11) true { h with domains := h.domains ++ [d] } ts := by
+theorem file_domain (n : Nat) (h : Header) (d : Name × Nat) (ts : List Tok) :
+    pFile (n + 12) h (domainToks d ++ ts) = pFile (n + 11) { h with domains := h.domains ++ [d] } ts := by
   have h1 : ("domain".toList == "domain".toList && isPublic (some "level".toList, .dot "public".toList) &&
       memoryWord == memoryWord) = true := rfl
-  cases b <;>
-    (show ((if ("domain".toList == "domain".toList && isPublic (some "level".toList, .dot "public".toList) &&
-        memoryWord == memoryWord) = true then (.ok { h with domains := h.domains ++ [d] } : Res Header)
-      else .error .notInModel) >>= fun h => pFile (n + 11) true h ts) = _; rw [if_pos h1]; rfl)
+  show ((if ("domain".toList == "domain".toList && isPublic (some "level".toList, .dot "public".toList) &&
+      memoryWord == memoryWord) = true then (.ok { h with domains := h.domains ++ [d] } : Res Header)
+    else .error .notInModel) >>= fun h => pFile (n + 11) h ts) = _
+  rw [if_pos h1]; rfl
 
-theorem file_party (n : Nat) (b : Bool) (h : Header) (p : Name) (ts : List Tok) :
-    pFile (n + 12) b h (partyToks p ++ ts) = pFile (n + 11) true { h with parties := h.parties ++ [p] } ts := by
+theorem file_party (n : Nat) (h : Header) (p : Name) (ts : List Tok) :
+    pFile (n + 12) h (partyToks p ++ ts) = pFile (n + 11) { h with parties := h.parties ++ [p] } ts := by
   have h1 : ("party".toList == "party".toList && isPublic (some "level".toList, .dot "public".toList)) = true := rfl
-  cases b <;>
-    (show ((if ("party".toList == "party".toList && isPublic (some "level".toList, .dot "public".toList)) = true
-      then (.ok { h with parties := h.parties ++ [p] } : Res Header) else .error .notInModel) >>= fun h =>
-        pFile (n + 11) true h ts) = _; rw [if_pos h1]; rfl)
+  show ((if ("party".toList == "party".toList && isPublic (some "level".toList, .dot "public".toList)) = true
+    then (.ok { h with parties := h.parties ++ [p] } : Res Header) else .error .notInModel) >>= fun h =>
+      pFile (n + 11) h ts) = _
+  rw [if_pos h1]; rfl
 
-theorem file_link (n : Nat) (b : Bool) (h : Header) (l : Link) (ts : List Tok) :
-    pFile (n + 12) b h (linkToks l ++ ts) = pFile (n + 11) true { h with links := h.links ++ [l] } ts := by
+theorem file_link (n : Nat) (h : Header) (l : Link) (ts : List Tok) :
+    pFile (n + 12) h (linkToks l ++ ts) = pFile (n + 11) { h with links := h.links ++ [l] } ts := by
   obtain ⟨x, q, p⟩ := l
-  cases b <;> cases q <;> rfl
+  cases q <;> rfl
 
 end Gabbro.Core.Lang.M0a

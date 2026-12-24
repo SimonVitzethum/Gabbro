@@ -42,7 +42,6 @@ def Prog.given (p : Prog) : List Name :=
 /-- The declarations as the statements of a context need them that has the places of the locks `ls` and may have `m`
     words of memory. -/
 def Prog.declsOf (p : Prog) (ls : List (LockDecl × Nat)) (m : Nat) : Decls where
-  usesMemory := p.usesMemory
   memory := m
   channels := (p.links.filter fun l => !l.isQuestion).map Link.name
   questions := (p.links.filter fun l => l.isQuestion).map Link.name

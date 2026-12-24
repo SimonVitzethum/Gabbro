@@ -233,7 +233,6 @@ theorem Body.low_words {num : Numbers} (hn : ∀ x, num x < wordBound) (hd : ∀
     exact ⟨(indexOk_words h1).low, (asked_words h2).low, trivial, ih h _ _⟩
   | alloc a mu e l k ihl ih =>
     intro p ws h vs n
-    obtain ⟨_, _, h⟩ := bind_ok h
     obtain ⟨_, h1, h⟩ := bind_ok h
     obtain ⟨_, _, h⟩ := bind_ok h
     obtain ⟨_, _, h⟩ := bind_ok h

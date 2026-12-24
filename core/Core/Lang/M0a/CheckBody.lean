@@ -204,7 +204,6 @@ def Body.check (g : Decls) : Body → Place → Res (List Place)
     let (_, f) ← v.eval false p.vars f
     k.check g { p with facts := f }
   | .alloc a mu e h k, p => do
-    need g.usesMemory .nameUnknown
     e.asked g p.vars .usize
     let (s, f) ← e.eval false p.vars p.facts
     let most := max 1 (f.high s).toNat

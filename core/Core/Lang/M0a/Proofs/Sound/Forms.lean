@@ -242,7 +242,6 @@ theorem good_alloc {a : Name} {mu : Bool} {e : Num} (ihh : Good d num h) (ih : G
     Good d num (.alloc a mu e h k) := by
   intro p ps s ms tr o hc ⟨σ, hp⟩ hr
   rw [Body.check] at hc
-  obtain ⟨_, _, hc⟩ := bind_ok hc
   obtain ⟨_, h1, hc⟩ := bind_ok hc
   obtain ⟨⟨y, f⟩, h2, hc⟩ := bind_ok hc
   obtain ⟨_, hm, hc⟩ := bind_ok hc

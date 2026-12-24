@@ -14,13 +14,13 @@ namespace Gabbro.Core.Lang.M0a
 
 /-- Sends the answer to its one question on, or ends without one. -/
 def Prog.asker : Prog :=
-  ⟨false, [(['d'], 0)], [['p']], [⟨['q'], true, ['p']⟩, ⟨['c'], false, ['p']⟩], ['m'], ['d'],
+  ⟨[(['d'], 0)], [['p']], [⟨['q'], true, ['p']⟩, ⟨['c'], false, ['p']⟩], ['m'], ['d'],
     .ask ['a'] ['q'] (.lit 1) <| .poll ['x'] false ['a'] 1 .ret <| .send ['c'] (.var ['x']) .done,
     []⟩
 
 /-- Fills an array in a loop, reads it back, and sends what it read if it is what was written. -/
 def Prog.filler : Prog :=
-  ⟨true, [(['d'], 512)], [['p']], [⟨['c'], false, ['p']⟩], ['m'], ['d'],
+  ⟨[(['d'], 512)], [['p']], [⟨['c'], false, ['p']⟩], ['m'], ['d'],
     .letNum ['n'] true (some .u64) (.lit 0) <|
     .alloc ['a'] true (.lit 1) .ret <|
     .loop ⟨⟨.lt, .var ['n'], .lit 1⟩, []⟩ [⟨⟨.le, .var ['n'], .lit 1⟩, []⟩] (.bin .sub (.lit 1) (.var ['n']))
@@ -41,7 +41,7 @@ theorem Prog.filler_ok : filler.Accepted := ⟨Prog.ok_of rfl (Nat.le_of_ble_eq_
 
 /-- Sends, starts a second context, which computes, and waits for its end. -/
 def Prog.starter : Prog :=
-  ⟨false, [(['d'], 512)], [['p']], [⟨['c'], false, ['p']⟩], ['m'], ['d'],
+  ⟨[(['d'], 512)], [['p']], [⟨['c'], false, ['p']⟩], ['m'], ['d'],
     .send ['c'] (.lit 1) <| .more .start rfl [['j'], ['w']] [] .done .ret <| .more .wait rfl [['j']] [] .done .done
         .done,
     [⟨.worker, rfl, [['w'], ['d']], [1], .letNum ['a'] false (some .u64) (.lit 1) .done⟩]⟩
@@ -53,7 +53,7 @@ theorem Prog.crew_erfuellbar : ∃ p : Prog, p.Ok ∧ p.crew ≠ [] :=
 
 /-- Declares a lock and starts a second context; both take the lock and change the value in it. -/
 def Prog.locker : Prog :=
-  ⟨false, [(['d'], 512)], [['p']], [⟨['c'], false, ['p']⟩], ['m'], ['d'],
+  ⟨[(['d'], 512)], [['p']], [⟨['c'], false, ['p']⟩], ['m'], ['d'],
     .send ['c'] (.lit 1) <| .more .start rfl [['j'], ['w']] [] .done .ret <|
       .more .lock rfl [['g'], ['l']] [] (.setNum (guarded ['g']) (.lit 1) .done) .done <|
         .more .wait rfl [['j']] [] .done .done .done,
