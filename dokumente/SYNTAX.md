@@ -287,7 +287,7 @@ An argument with `?` may be left out; `to p` stands behind the declaration.
 | `tag_context` | `both_sides?: bool, raw?: bool` | a purpose of tags (13.3) |
 | `traffic_keys` | `began: &[]u8, answered: &[]u8, prefix?: &[]u8` | `to p`: the labels by which a protocol with the party `p` tells what the end that began sends from what the other does (13.3) |
 | `reveal` | `from_level: level_name, by: function, through?: channel_name, times?: u64, values?: u64, loss?: u32` | which function may lower a label, and how often (13.2) |
-| `policy` | `deterministic?: bool, open_channel?: timing_channel, faults?: fault_kind, most_faults?: u32, hold_steps?: u64, instances?: u32, clause_size?: u64, clause_steps?: u64, checks?: u32, constant_steps?: u64, vectors?: &[]usize` | rules and limits for the whole program, in its program file (6.3, 7.2, 7.4, 9.4, 11.2, 13.1, 13.5, 22.7) |
+| `policy` | `deterministic?: bool, open_channel?: timing_channel, faults?: fault_kind, most_faults?: u32, hold_steps?: u64, instances?: u32, clause_size?: u64, clause_steps?: u64, function_steps?: u64, checks?: u32, constant_steps?: u64, vectors?: &[]usize` | rules and limits for the whole program, in its program file (6.3, 7.2, 7.4, 9.4, 11.2, 13.1, 13.5, 22.7) |
 | `workers` | `domain: domain, count?: usize, stack?: usize, tasks?: usize` | a pool of contexts, as many as there are processors for the program or as `count` says; with `tasks` it runs tasks (9.4, 11.9) |
 | `driver[I: interface_name]` | `implementation?: I` | the value or static that serves a role: a device of the board, the heap, the pages, the scheduler (21.1, 16.11, 16.5) |
 | `platform[I: interface_name]` | those of section 21.1 | a board |
@@ -932,7 +932,10 @@ others see the value.
 **The step limit.** Deciding one clause takes at most the `clause_steps` of the policy, counted alike on every machine.
 One that is not decided by then is refused by that name, with the steps taken [`clause-undecided`], and never called
 false. A clause that is worth more says so behind its first word, `assert @clause_steps(40_000_000) p;`, and the build
-report shows it.
+report shows it. All questions about one function together, those about indices, overflow and the candidates of section
+22.8 included, take at most its `function_steps`, and beside them what its clauses name for themselves; what is not
+decided then is refused in the same way. So the program file and the text bound the time to check a program: the
+functions with a body times `function_steps`, and the steps that are written.
 
 **The exception: a clause that runs.** `check p else { ... }` is for a condition that always holds as far as the author
 knows, and that the checker cannot decide:
@@ -6112,12 +6115,13 @@ reference procedure, one for each
   has more than 128 bits counts as the square of the number of 128-bit parts of the longer one;
 - term computed with values, for a word each of its bits, and pair of arguments or index term compared.
 
-The number is compared with the limit after rule 2, before a contradiction is learned. The text of the procedure is its
-Lean definition in the checker of `core/`. It is a function of the condition and nothing else, so also near the limit
-every checker gives the same answer. A condition is refused before the search [`clause-too-large`] where, functions
-unfolded and short ranges written out, it has more than the `clause_size` of the policy in different expressions, 256
-unknown numbers, 4096 bits of unknown words, 64 index terms `t` for a property with one index or 32 for one with two, or
-8 predicates `p`. The report names the most expensive conditions.
+The number is compared with the limit after rule 2, before a contradiction is learned, and inside it after each row of
+the table that is written. The text of the procedure is its Lean definition in the checker of `core/`. It is a function
+of the condition and nothing else, so also near the limit every checker gives the same answer. A condition is refused
+before the search [`clause-too-large`] where, functions unfolded and short ranges written out, it has more than the
+`clause_size` of the policy in different expressions, 256 unknown numbers, 4096 bits of unknown words, 64 index terms
+`t` for a property with one index or 32 for one with two, or 8 predicates `p`. The report names the most expensive
+conditions.
 
 **Numbers without width on a machine with words.** Every `number` has a range that follows from the types of its parts.
 The core text of a clause represents it by as many words as that range needs, at most four, so no intermediate result
@@ -6129,8 +6133,8 @@ function, a quantifier is a loop over its range. The compiler erases all of it b
 
 The candidates and the procedure are fixed, so two checkers accept the same programs. Nothing is inferred across
 modules; the `pub` clauses are all that is known there. What a policy leaves out is `hold_steps: 100_000`, `instances:
-4096`, `clause_size: 10_000`, `clause_steps: 10_000_000`, `constant_steps: 10_000_000` and `checks` without a limit; an
-entry or pool without `stack:` gets what it needs.
+4096`, `clause_size: 10_000`, `clause_steps: 10_000_000`, `function_steps: 100_000_000`, `constant_steps: 10_000_000`
+and `checks` without a limit; an entry or pool without `stack:` gets what it needs.
 
 **Loops.** For a loop let `V` be the integer variables that a pass changes, with the length of each borrow of a slice
 that it sets, and `T` the terms *value of `v` before the loop*, the operands of the comparisons in the loop's condition,
@@ -6147,9 +6151,10 @@ So nothing is known there of those places, not even from a candidate or an `inva
 last pass has found out on its way to the end, where every way out has it: if the only `break` stands in the arm `.none`
 of `match here`, then `*here` is `none` there, and `*here = .some(fresh);` loses nothing, as in section 10.7.
 
-All candidates that hold before the loop are assumed; those that a pass does not keep are removed, until none is. The
-rest is the greatest set of candidates that the loop keeps, whatever the order. If it does not suffice, the refusal
-lists it and names the condition that failed [`clause-needed`]; one that the first three passes break has its own name.
+All candidates that hold before the loop are assumed; a question about one takes at most a tenth of `clause_steps`, and
+one that is not decided then counts as false. Those that a pass does not keep are removed, until none is. The rest is
+the greatest set of candidates that the loop keeps, whatever the order. If it does not suffice, the refusal lists it and
+names the condition that failed [`clause-needed`]; one that the first three passes break has its own name.
 
 **Measures**, tried in this order: `b - a` for a condition `a < b`, `b - a + 1` for `a <= b`, `v` for a condition `v >
 0` or `v != 0`; for recursion the first integer parameter that every call makes smaller, then the first length, then
@@ -6615,7 +6620,7 @@ parallel and is reused until the text or an interface it uses changes. All of it
 | Feature | Cost |
 |---|---|
 | ownership and borrows | `n` times the borrows alive at one time; one query for two indices of one array |
-| clauses | one condition for each goal, however many ways lead to it; each at most its `clause_steps`, ten million unless the source says more |
+| clauses | one condition for each goal, however many ways lead to it; each at most its `clause_steps`, ten million unless the source says more, and all of a function at most its `function_steps`, a hundred million |
 | loop invariants | the candidates of section 22.8, at most `v * t` for each loop, each removed at most once |
 | ranges and overflow; disjointness of passes and lanes | one bounded query for each operation that ranges leave open; one for each pair of accesses to one array in a phase |
 
@@ -6755,7 +6760,7 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `clause-needed` | a private function or loop for which inference finds no sufficient clause; the span is the place for it | write the clause at the place shown; the candidates found are listed |
 | `clause-form` | a clause outside the grammar of section 22.7; the span is the smallest expression that leaves it | name a part with `let`, use `view` for products of extents, or `check` |
 | `clause-mixed` | a goal that holds or fails with facts of two kinds together, which no procedure decides (22.7); the report names the fact that was left out | an `assert` of one kind before it, which says what the goal needs of the other, or `check` |
-| `clause-undecided` | a clause that was not decided within its steps; the report gives their number | an `assert` of what is missing before it, a smaller function, more `@clause_steps`, or `check` |
+| `clause-undecided` | a clause that was not decided within its steps or those of its function; the report gives their number | an `assert` of what is missing before it, a smaller function, more `@clause_steps`, or `check` |
 | `clause-too-large` | a condition larger than the declared `clause_size`, or above a limit of section 22.7 | split the function, or `assert` in between |
 | `check-impossible` | a `check` of what only clauses have, or code cannot compute | a clause, or a condition over values |
 | `check-limit` | more `check`s than the policy allows | raise `checks:`, or help the checker with an `assert` |
