@@ -27,6 +27,7 @@ Rust is the largest source of the surface syntax and of the idea that ownership 
 | `loop`, `for x in xs`, `a..=b`, labelled loops | the same; `a ..= b`, labels without `'` |
 | `pub`, `use`, `use ... as n`, `const`, `static` | the same words; paths use `.`; a `static` that changes has the type of what protects it |
 | `///` before a declaration | the same |
+| `std::thread::available_parallelism` | `cpu.available()`, which a pool asks by itself |
 
 ## Other languages
 
