@@ -70,17 +70,17 @@ implement interrupts.Controller for ClaimController {
     }
 
     fn enable(self: &Self, line: u32) uses lock routes {
-        with r = routes.lock() { self.change(r, line, r.target_of(line), true); }
+        with r = routes.lock() { self.change(r, line, r.target_of(line), active: true); }
     }
 
     fn disable(self: &Self, line: u32) uses lock routes {
-        with r = routes.lock() { self.change(r, line, r.target_of(line), false); }
+        with r = routes.lock() { self.change(r, line, r.target_of(line), active: false); }
     }
 
     fn route(self: &Self, line: u32, processor: usize) uses lock routes {
         with r = routes.lock() {
-            self.change(r, line, r.target_of(line), false);
-            self.change(r, line, processor, true);
+            self.change(r, line, r.target_of(line), active: false);
+            self.change(r, line, processor, active: true);
         }
     }
 

@@ -786,7 +786,11 @@ union Unit { bytes; kilobytes; }
 record NoUnit;
 
 fn unit(text: &[]u8) -> Unit else NoUnit {
-    let found: Unit = match text { "B" => .bytes; "KiB" => .kilobytes; _ => fail NoUnit(); }
+    let found: Unit = match text {
+        "B" => .bytes;
+        "KiB" => .kilobytes;
+        _ => fail NoUnit();
+    }
     return found;
 }
 ```
@@ -1028,15 +1032,17 @@ their result is not used.
 
 **Calls.** Arguments are given in the order of the parameters; the first `n` without names, the rest with `name: value`.
 Behind the first `name:` a name alone stands for the parameter of that name, as in a record: `pass(keys, sorted: other,
-counts, shift)`. A missing, surplus, repeated or wrongly named argument is refused [`argument-mismatch`]. So is a bare
-name before that which stands in the place of one parameter and is the name of another, `f(b, a)` for `fn f(a: usize, b:
-usize)`, since it reads as if it were in its place: `f(a: b, b: a)`. One that stands in its own place too is meant,
-`f(a, a)`. The same holds where a `let` takes parts apart (section 9.1). The operands of an operator and the arguments
-of a call are evaluated from left to right, and in an assignment the place first, then the value: `xs[f()] = g();` calls
-`f`, then `g`, then stores. A function with a result returns on every path, or the path ends in a call of type `never`
-or in `assert false;` [`return-missing`]. A name that is assigned, borrowed with `&mut` or passed as a `&mut self`
-receiver is declared `mut`, unless it is itself a `&mut` borrow [`assign-immutable`]. A parameter given by value may be
-so too, `fn f(mut n: u32) { ... }`; it concerns the body alone and is refused where there is none [`syntax-error`].
+counts, shift)`. `true` and `false` for a parameter of type `bool` always carry its name, `r.change(line, active:
+false)`: alone they do not say what they decide. A missing, surplus, repeated or wrongly named argument is refused
+[`argument-mismatch`]. So is a bare name before that which stands in the place of one parameter and is the name of
+another, `f(b, a)` for `fn f(a: usize, b: usize)`, since it reads as if it were in its place: `f(a: b, b: a)`. One that
+stands in its own place too is meant, `f(a, a)`. The same holds where a `let` takes parts apart (section 9.1). The
+operands of an operator and the arguments of a call are evaluated from left to right, and in an assignment the place
+first, then the value: `xs[f()] = g();` calls `f`, then `g`, then stores. A function with a result returns on every
+path, or the path ends in a call of type `never` or in `assert false;` [`return-missing`]. A name that is assigned,
+borrowed with `&mut` or passed as a `&mut self` receiver is declared `mut`, unless it is itself a `&mut` borrow
+[`assign-immutable`]. A parameter given by value may be so too, `fn f(mut n: u32) { ... }`; it concerns the body alone
+and is refused where there is none [`syntax-error`].
 
 ### 7.2 The clause language
 
@@ -2490,7 +2496,10 @@ static answered: atomic[u64] = atomic.new(0);
 /// Waits for work without sleeping, for answers within a microsecond.
 fn watch() on worker(count: 2, stack: 0, endless: true) {
     loop {
-        let request = requests.pop() else { cpu.relax(); continue; }
+        let request = requests.pop() else {
+            cpu.relax();
+            continue;
+        }
         answered.fetch_add(request & 1, .relaxed);
     }
 }
@@ -2943,7 +2952,10 @@ declare crew: workers(tasks: 256);
 
 fn look_up(first: u64, second: u64) -> u64 else Failed on task {
     let a = look.spawn(crew, first)?;
-    defer else { a.stop(); a.detach(); }
+    defer else {
+        a.stop();
+        a.detach();
+    }
     let b = look.spawn(crew, second)?;
     return match tasks.first(a, b)? {
         .left(value) | .right(value) => value;
@@ -4334,7 +4346,10 @@ declare app: domain(memory: 8 << 20);
 /// What the compiler `file` says of itself.
 fn version_of(file: &[]u8) -> List[u8] else Failed {
     let (reading, writing) = files.pipe()?;
-    let mut answer = reading.reader() else { writing.close(); fail Failed(); }
+    let mut answer = reading.reader() else {
+        writing.close();
+        fail Failed();
+    }
     defer answer.close();
     let order = Order(file, arguments: &["--version"], output: .given(writing), errors: .nothing);
     let program = programs.start(order)?;
@@ -7037,11 +7052,11 @@ The syntax tree has no node for parentheses. The printer writes the parentheses 
 one canonical spacing and no optional token. A line has at most 120 columns. A line that ends inside a list has one part
 of the list per line and the closing bracket on a line of its own; the parameters of a function are the first list taken
 apart, then the longest; a list of plain values fills its lines instead. The head of a function stands on one line if
-that has at most 100 columns and one clause; else each clause has a line of its own, `requires` first and as written,
-and `{` stands alone below them, so a reader sees name and types first and a change of one clause touches one line. A
-body of one simple statement stands on the line of its head if that has at most 100 columns, the body of a loop never.
-Parsing its output gives the same tree. Parser and printer instantiate `core/Core/Text/Syntax.lean`, whose fields
-`reads`, `unique` and `reads_print` are the obligations.
+that has at most 100 columns and one clause; else each clause has a line of its own and `{` stands alone below them, so
+a reader sees name and types first and a change of one clause touches one line. A body of one simple statement stands on
+the line of its head if that has at most 100 columns, the body of a loop never; several statements never share a line,
+so what leaves a function stands at the start of one. Parsing its output gives the same tree. Parser and printer
+instantiate `core/Core/Text/Syntax.lean`, whose fields `reads`, `unique` and `reads_print` are the obligations.
 
 ### 22.6 Typing rules
 

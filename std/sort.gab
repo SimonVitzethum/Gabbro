@@ -54,8 +54,14 @@ fn part[F: Less[T], T: type](xs: &mut []T, start: usize, end: usize, less: F, de
     while low < high
         invariant start < low && low <= high + 1 && high <= end && elements(xs) == old(elements(xs))
     {
-        if less(&xs[low], &xs[start]) { low += 1; continue; }
-        if less(&xs[start], &xs[high - 1]) { high -= 1; continue; }
+        if less(&xs[low], &xs[start]) {
+            low += 1;
+            continue;
+        }
+        if less(&xs[start], &xs[high - 1]) {
+            high -= 1;
+            continue;
+        }
         xs.swap(low, high - 1);
         low += 1;
         high -= 1;
@@ -175,8 +181,14 @@ fn part_numbers[T: integer](xs: &mut []T, start: usize, end: usize, least: T, mo
         invariant forall k in high ..< end: xs[k] >= pivot
         invariant elements(xs) == old(elements(xs))
     {
-        if xs[low] < pivot { low += 1; continue; }
-        if xs[high - 1] > pivot { high -= 1; continue; }
+        if xs[low] < pivot {
+            low += 1;
+            continue;
+        }
+        if xs[high - 1] > pivot {
+            high -= 1;
+            continue;
+        }
         xs.swap(low, high - 1);
         low += 1;
         high -= 1;

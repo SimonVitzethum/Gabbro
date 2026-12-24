@@ -12,17 +12,29 @@ const GROUP: usize = 256;
 
 fn groups_of(keys: usize) -> usize { return keys / GROUP; }
 
+/// The blocks are ordered by digit and, within one digit, by group: that keeps equal digits in their order.
+fn block_of(digit: usize, group: usize, keys: usize) -> usize
+    requires digit < DIGITS && group < groups_of(keys)
+{
+    return digit * groups_of(keys) + group;
+}
+
+fn digit_of(key: u32, shift: u32 in 0 ..< 32) -> usize ensures result < DIGITS {
+    return (key >> shift) as usize % DIGITS;
+}
+
 fn count_digits(keys: &[]u32, shift: u32 in 0 ..< 32, counts: &mut []atomic[u32]) on grid(keys.len, group: GROUP)
     requires keys.len % GROUP == 0 && counts.len == DIGITS * groups_of(keys.len)
 {
     let own_counts = group.memory::[atomic[u32], DIGITS]();
     if group.lane < DIGITS { own_counts[group.lane].store(0, .relaxed); }
     group.barrier();
-    own_counts[(keys[lane.index] >> shift) as usize % DIGITS].fetch_add(1, .relaxed);
+    let digit = digit_of(keys[lane.index], shift);
+    own_counts[digit].fetch_add(1, .relaxed);
     group.barrier();
     if group.lane < DIGITS {
         let count = own_counts[group.lane].load(.relaxed);
-        counts[group.lane * groups_of(keys.len) + group.index].store(count, .relaxed);
+        counts[block_of(group.lane, group.index, keys.len)].store(count, .relaxed);
     }
 }
 
@@ -31,12 +43,11 @@ fn place_keys(keys: &[]u32, shift: u32 in 0 ..< 32, starts: &offsets, sorted: &m
     requires keys.len % GROUP == 0 && sorted.len == keys.len && starts.blocks == DIGITS * groups_of(keys.len)
 {
     let key = keys[lane.index];
-    let digit = (key >> shift) as usize % DIGITS;
+    let digit = digit_of(key, shift);
     let rank = group.rank_by(digit, buckets: DIGITS);
-    let target = sorted.place(starts, block: digit * groups_of(keys.len) + group.index, rank: &rank) else {
-        return;
-    }
-    *target = key;
+    let block = block_of(digit, group.index, keys.len);
+    let place = sorted.place(starts, block, rank: &rank) else return;
+    *place = key;
 }
 
 fn pass(keys: &[]u32, sorted: &mut []u32, counts: &mut []atomic[u32], starts: &mut offsets, shift: u32 in 0 ..< 32)

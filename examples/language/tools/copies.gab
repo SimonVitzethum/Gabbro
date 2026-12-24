@@ -13,15 +13,24 @@ union Step { none; reading(at: u64); writing(at: u64); }
 fn main(handoff: host.Handoff) -> u8 on start {
     let from = handoff.argument(1) else return 2;
     let to = handoff.argument(2) else return 2;
-    copy(from, to) else { files.print_error("copies: {from} was not copied\n"); return 1; }
+    copy(from, to) else {
+        files.print_error("copies: {from} was not copied\n");
+        return 1;
+    }
     return 0;
 }
 
 fn copy(from: &[]u8, to: &[]u8) else Failed {
     let mut both = Rings.open()?;
     defer both.close();
-    let source = both.add(Handle.open(from)?) else r { r.value.close(); fail Failed(); }
-    let target = both.add(Handle.create(to)?) else r { r.value.close(); fail Failed(); }
+    let source = both.add(Handle.open(from)?) else r {
+        r.value.close();
+        fail Failed();
+    }
+    let target = both.add(Handle.create(to)?) else r {
+        r.value.close();
+        fail Failed();
+    }
     let mut block = memory.allocate_slice::[u8](rings.BLOCK)?;
     defer block.free();
     let mut steps: [rings.OPERATIONS]Step = [.none; rings.OPERATIONS];
@@ -45,7 +54,10 @@ fn copy(from: &[]u8, to: &[]u8) else Failed {
             under_way -|= 1;
             let .bytes(_) = result else fail Failed();
             let .reading(at) = step else continue;
-            if count == 0 { ended = true; continue; }
+            if count == 0 {
+                ended = true;
+                continue;
+            }
             steps[both.write(target, at, &block[0 ..< count])?] = .writing(at);
             under_way += 1;
         } else { }

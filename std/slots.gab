@@ -23,7 +23,10 @@ pub fn Slots.create(room: usize) -> Self else OutOfMemory
     uses allocate
 {
     let places = List.create::[Place[T]](room)?;
-    let gone = List.create::[usize](room) else e { places.free_empty(); fail e; }
+    let gone = List.create::[usize](room) else e {
+        places.free_empty();
+        fail e;
+    }
     return Slots(places, gone);
 }
 

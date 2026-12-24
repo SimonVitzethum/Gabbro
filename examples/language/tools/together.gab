@@ -11,8 +11,14 @@ const DAY: u64 = 24 * 3600;
 record Job { line: &[]u8; program: Running; }
 
 fn main(handoff: host.Handoff) -> u8 on start {
-    let name = handoff.argument(1) else { files.print_error("usage: together FILE\n"); return 2; }
-    let failed = run_all(name) else { files.print_error("together: this did not work\n"); return 1; }
+    let name = handoff.argument(1) else {
+        files.print_error("usage: together FILE\n");
+        return 2;
+    }
+    let failed = run_all(name) else {
+        files.print_error("together: this did not work\n");
+        return 1;
+    }
     return if failed == 0 { 0 } else { 1 }
 }
 
@@ -23,7 +29,11 @@ fn run_all(name: &[]u8) -> usize else Failed {
     let mut failed: usize = 0;
     let mut jobs = List.create::[Job](64)?;
     for line in text.fields(bytes.items(), separator: '\n') {
-        let program = begin(line) else { files.print("{line}: not started\n"); failed +|= 1; continue; }
+        let program = begin(line) else {
+            files.print("{line}: not started\n");
+            failed +|= 1;
+            continue;
+        }
         jobs.push(Job(line, program)) else e { failed +|= finish(e.value); }
     }
     loop decreases jobs.len {
@@ -49,7 +59,10 @@ fn begin(line: &[]u8) -> Running else Failed {
 fn finish(job: Job) -> usize {
     let mut program = job.program;
     program.ended(time.within(time.seconds(DAY))) else { program.stop(); }
-    let ending = program.wait() else { files.print("{job.line}: nothing is known of its end\n"); return 1; }
+    let ending = program.wait() else {
+        files.print("{job.line}: nothing is known of its end\n");
+        return 1;
+    }
     match ending {
         .code(0) => return 0;
         .code(number) => files.print("{job.line}: ended with {number}\n");
