@@ -24,7 +24,7 @@ fn main() on start(endless: true) {
     let store: Store = locked.new(entries);
     with jobs = parallel.scope() {
         for _ in 0 ..< cpu.available() {
-            jobs.start(serve, &store) else { }
+            serve.spawn(jobs, &store) else { }
         }
     }
     store.into_contents().free();

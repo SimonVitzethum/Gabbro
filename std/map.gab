@@ -92,9 +92,9 @@ fn Map.find_or_place[V: copied](self: &mut Self, key: K, value: V) -> usize else
     }
 }
 
-pub fn Map.remove(self: &mut Self, key: &K) -> optional[V] {
-    let hole = self.find(key) else { return .none; }
-    let removed = self.places[hole].take();
+pub fn Map.remove(self: &mut Self, key: &K) -> V else Missing {
+    let hole = self.find(key)?;
+    let .some(removed) = self.places[hole].take() else { return else Missing(); }
     self.used -= 1;
     // What stands behind the hole may belong into it: each value up to the next empty place is put in anew.
     let mut i = hole;
@@ -106,8 +106,7 @@ pub fn Map.remove(self: &mut Self, key: &K) -> optional[V] {
         self.used -= 1;
         let _ = self.place(item);
     }
-    let .some(item) = removed else { return .none; }
-    return .some(item.value);
+    return removed.value;
 }
 
 @field pub fn Map.len(self: &Self) -> usize ensures result == self.used { return self.used; }

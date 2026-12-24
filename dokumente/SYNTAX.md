@@ -384,8 +384,11 @@ The programs to begin with stand in the paths of sections 2, 16 and 19; these ar
 net.records;` brings the name `records` into scope, `use net.records.Sender;` one declaration, `use ... as n;` renames,
 `pub use` re-exports. The first name of a path may be a dependency named in the build file. Declarations and record
 fields are private unless `pub` [`access-private`]; a record with a private field is built and taken apart only in its
-module. Another module is checked against the `pub` declarations, their clauses and the layouts, statics and lock order
-they mention, so a change of a body never rechecks its users.
+module. Of a dependency a program reaches what its first module, the one with its name, declares or re-exports, so `pub`
+in its other modules is for the dependency itself [`access-private`]. The first module of the library is the table of
+[std/README.md](../std/README.md); the calls of a system under it belong to no program. Another module is checked
+against the `pub` declarations, their clauses and the layouts, statics and lock order they mention, so a change of a
+body never rechecks its users.
 
 **Names.** A name is looked up in this order: locals and parameters, generic parameters, declarations of the module,
 names brought by `use`, names of the language; one that none has is refused [`name-unknown`]. A local is known from its
@@ -805,7 +808,8 @@ fn first_even(xs: &[]optional[u32]) -> optional[u32] {
 `.name` is short for `T.name` where the expected type `T` is known: arguments, assignments with a declared type,
 patterns, returns. Elsewhere the type is written: `Request.flush`. `optional[T]` is the union `some(T)`, `none`. It has
 the size of `T` where `T` has an unused value, which holds for owners, slots and ranged integers. `x.is_some()` tests,
-`x.or(v)` gives the value or `v`.
+`x.or(v)` gives the value or `v`. It is for what is kept, handed on or exchanged. A function that looks for something
+and may not find it fails, `list.pop() else { break; }`, `map.remove(&key)?`, so a call says at once what then happens.
 
 ### 6.6 Layouts
 
@@ -1165,7 +1169,7 @@ their size.
 |---|---|---|
 | Where | a borrow is a parameter, a local, a result, or a part of another value, which is then a borrow too, below. It stands in no static and behind no `own[dyn I]`: what is stored there is an owner, a handle (10.3), an item (10.7) or an index | `borrow-stored` |
 | Begin | the borrows of a call begin together, when all its arguments have been computed from left to right; so `f(r, r.len())` is allowed | |
-| End | after its last use, at the latest with its block; a borrow that came as a result keeps its sources lent until then, and one that `jobs.start` was given lasts until the scope of these jobs has ended | |
+| End | after its last use, at the latest with its block; a borrow that came as a result keeps its sources lent until then, and one that `f.spawn(jobs, ...)` was given lasts until the scope of these jobs has ended | |
 | Reach | it does not outlive its place, and is given to nothing that runs later, below | `borrow-escapes` |
 | Lending on | a name `r` of type `&mut T` is lent on where a `&mut T` or `&T` is expected, as a receiver, and by `let a = r;`; `r` rests until the new borrow has ended and serves again then. It is written `r`, never `&mut *r`; a part is `&mut r.f` | `borrow-conflict` |
 | Moving forward | a `let mut` borrow is set to a borrow of a part of what it reached, `here = here.child(i) else ...`; the old one ends there | `borrow-conflict` |
@@ -1483,7 +1487,7 @@ Five rules hold for every signature, also where its text does not repeat them:
 | `k.run(q, args, until:)`, `k` on `grid` or `batch` | dispatches and waits: the record of `t.wait`, or nothing if all is borrowed, `else Failed`. An `own[T, pages]` for a parameter behind a borrow is lent before and taken back after, so the record has it as an owner again. A failure ends what was given, as one of `t.wait` | `device` of `q`, `wait event`; library |
 | `t.hand_over()`, no `H` a borrow | the same record, each `H` as `moving[H]` | none |
 | in a batch: `k(args)`, `k.indirect(groups:, args)`, `p.draw(count:, instances:, args)`, `p.draw_indexed(indices:, instances:, args)`, `p.indirect(counts:, args)` (20) | none | library |
-| `jobs.start(f, args)`, `jobs` from `parallel.scope()`, `f` on `worker` | none, `else NotStarted[f]`; `args` may borrow what outlives the `with`, and `f` has neither result nor failure | `start f`, and `join f` at the end of the block; `spawn` |
+| `f.spawn(jobs, args)`, `jobs` from `parallel.scope()`, `f` on `worker` | none, `else NotStarted[f]`; `args` may borrow what outlives the `with`, and `f` has neither result nor failure | `start f`, and `join f` at the end of the block; `spawn` |
 | `y.reveal(x)`, `x` of type `own[[]secret[T], pages]` (13.2) | `lent[[]T, Y, .read] else Rejected[own[[]secret[T], pages]]` | none; `grant`, released |
 | `lend x to y for r` | `lent[T, Y, r] else Rejected[own[T]]` | as section 10.5; `grant`, or `share` for `.shared` |
 
@@ -2415,9 +2419,9 @@ fn watch() on worker(count: 2, stack: 0, endless: true) {
 ```
 
 An owner passed to `start` moves to the new context, and no borrow goes there (section 7.3), except inside `with t =
-parallel.scope() { ... }`, where `t.start(f, args)` takes borrows and the block ends after all jobs. Nobody waits for a
+parallel.scope() { ... }`, where `f.spawn(t, args)` takes borrows and the block ends after all jobs. Nobody waits for a
 single one, so such an `f` has no result and no `else` in its header [`type-mismatch`]: it writes what it found, also
-that it failed, through a `&mut` argument. A loop may start several jobs, `for k in 0 ..< found.len { t.start(count, xs,
+that it failed, through a `&mut` argument. A loop may start several jobs, `for k in 0 ..< found.len { count.spawn(t, xs,
 &mut found[k]) else { } }`: whether two passes lend one place is decided as in section 9.4, for two starts of one pass
 as for the arguments of one call [`borrow-conflict`].
 
@@ -6823,6 +6827,7 @@ expansion rests, and its section names them.
 | `a \|\| b` | `let mut r = a; if !r { r = b; }`, then `r` |
 | `let .c(x) = e else { E }` and the rest `R` of the block; `if let .c(x) = e { S } else { E }` | `match e { .c(x) => { R } _ => { E } }`; `match e { .c(x) => { S } _ => { E } }` |
 | `match` on a union | a branch on the tag, and access to the payload in the branch |
+| `match e, f { .c(.d(x)), 1 => { A } _ => { E } }`, patterns in patterns and several values | `e` and `f` get names, a tree of tests, each on a tag or number that was not tested on the way, sets `way` to the number of the first arm that fits; `match way` has each body once and binds the parts at its begin |
 | `match s { "a" => { A } _ => { E } }` | `if s.same("a") { A } else { E }`, with `s` evaluated once |
 | `defer { D }`, `defer else { D }` | each exit of the block sets `way` to its number and goes to the end of the block; there `D` stands once, for `defer else` behind `if` over the numbers of the failing exits on which its values are still there, the last `defer` first; then a `match` on `way` goes on. The value of a `return` is computed before |
 | `with g = e { B }`, with `else { E }` | acquire, `B`, and the release as a `defer`; `E` stands once, behind a flag for the failure of the acquisition, for `time.limit` that of the end |
