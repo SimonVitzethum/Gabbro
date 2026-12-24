@@ -368,8 +368,9 @@ mention, so a change of a body never rechecks its users.
 **Names.** A name is looked up in this order: locals and parameters, generic parameters, declarations of the module,
 names brought by `use`, `std.core`; one that none has is refused [`name-unknown`]. A local is known from its declaration
 to the end of its block. Names of `std.core` may be hidden, by a local and by a declaration of the module; no other name
-that is known there may [`name-twice`]. The name of a module counts only before a `.`. The order of declarations in a
-module has no meaning.
+that is known there may [`name-twice`]. The name of a module counts only before a `.`, and there too a local of the same
+name comes first: beside `thread: own[execution]` is `thread.number` the number of this thread, and `use std.thread as
+threads;` keeps the module in reach. The order of declarations in a module has no meaning.
 
 Upper and lower case tell a reader what a name is, the compiler gives them no meaning. Constants are written
 `LIKE_THIS`. Functions, values and modules are small, and so are the types that the language itself knows: the numbers,
@@ -432,7 +433,7 @@ pub fn flag(name: &[]u8, default: bool) -> bool;
 |---|---|
 | `bool`, `unit`, `never` | truth value; the type with one value; the type of a call that does not return |
 | `u1` ... `u128`, `i2` ... `i128`, `usize`, `isize` | integers of that many bits (an `i1` would hold only 0 and -1 and is no type); `usize` has the width of an address of the target, `target.address_bits`, whose range is all that the checker knows: 64 for every architecture there is, so `u64` and `usize` convert both ways without a refusal |
-| `u32 in 0 ..< N` | an integer with a range; the range is part of the type |
+| `u32 in 0 ..< N` | an integer with a range; the range is part of a type that is written, and what is known of a value goes with the value, so `let mut p = q.head;` is a plain number that may leave the range of `head` (section 22.6) |
 | `f16`, `bf16`, `f32`, `f64` | IEEE 754 binary floating point |
 | `f8`, `f8_wide` | floats of 8 bits, both with `-0.0`: 4 exponent and 3 fraction bits, up to 448, one NaN of each sign and no infinity; 5 and 2, with infinities and NaNs as in IEEE 754; elements of matrices. They implement `number`, not `floating`: elsewhere they are stored, compared and converted |
 | `flushed[f32]`, of the other floats too | the same numbers with operators that may count a subnormal one as zero (section 6.3) |
@@ -469,7 +470,8 @@ nothing proves is refused [`index-unproven`]; write a condition or `xs.get(i)`.
 **Literals.** An expression of whole-number literals with `+ - * / % << >>` is computed at compile time as if numbers
 had no width, and only its result has to fit: `300 - 100` is a `u8`. Every other operator, each one on floats and each
 one with a named constant is the operation of the expected type: `~0` has all its bits, and `0.1 + 0.2` adds two rounded
-numbers, as it does with variables.
+numbers, as it does with variables. A whole number where a float is expected is exact in it, `16_777_217` is no `f32`; a
+fraction is rounded to nearest, and one that this makes infinite is refused, both with [`overflow-possible`].
 
 Conversions: `x as T` keeps the value and is decided like `+` [`overflow-possible`], from an integer to a float too: a
 `u16` or a `u32 in 0 ..= 1 << 24` is exact in `f32`. From a float it leads only to a float that holds every value of the
@@ -714,8 +716,9 @@ case have names; a single one has none: `some(T)` is declared, `.some(x)` built 
 refused [`name-unknown`]; a field that is left out holds nothing linear [`value-leaked`]. A `match` on a value binds the
 fields as values, one on a borrow, as `r` here, binds borrows of the fields, `&mut` ones behind a `&mut`: `*count` is
 the number. `match` covers every case [`match-incomplete`], no case twice [`match-overlap`]; `_` matches the rest and is
-refused when nothing is left. Integers match literals and ranges. A `&[]u8` matches texts, `match verb { "get" => { ...
-} _ => { ... } }`, one after another, each at the cost of `text.same`; labelled bytes do not [`secret-timing`].
+refused when nothing is left. Integers match literals and ranges, a `bool` matches `true` and `false`. A `&[]u8` matches
+texts, `match verb { "get" => { ... } _ => { ... } }`, one after another, each at the cost of `text.same`; labelled
+bytes do not [`secret-timing`].
 
 Where one case counts, it stands alone. `let .some(x) = e else { ... }` binds what the case holds for the rest of the
 block; the `else` runs for every other case and does not reach its end [`handler-falls-through`]. `if let .some(x) = e {
@@ -1167,9 +1170,9 @@ complete; about computation they are a beginning, which any program continues (s
 - A function that makes an `&` from the `&` of a slice, a view, `pages`, an arena or a pool is there a second time, with
   `_mut` behind its name and `&mut` in the place of both: `split_mut`, `get_mut`.
 - A function with a parameter `F` that is a function, `F: function` or `F` of a function type, and that calls `F` is
-  there a second time with `_with` behind its name. It takes one more argument, a `&C` of any type, behind those without
-  a name, and hands it to each call of `F` as the last one: `queue.lock_when_with::[has_room_for](&size, until: t)`,
-  `sort.by_with::[nearer](&mut points, &origin)`.
+  there a second time with `_with` behind its name. It takes one more argument, a `&C`, behind those without a name, and
+  hands it to each call of `F` as the last one, whose type `C` is that of the last parameter of `F`:
+  `queue.lock_when_with::[has_room_for](&size, until: t)`, `sort.by_with::[nearer](&mut points, &origin)`.
 - `F: later` instead says that `F` runs after the call has given its stack away (section 7.3). Its `_with` takes a `C`
   that is no borrow, and moves or copies it: `cpu.switch_with::[park](q, next, place)`. Where the call can fail, `C` is
   plain, so a failure loses nothing.
@@ -1200,7 +1203,7 @@ Five rules hold for every signature, also where its text does not repeat them:
 | `t.wait(until:)`, `t` a `ticket[k, H...]` | a record of the `H...` that are no borrow, by the names of the parameters, `else Failed` | `wait event`; library |
 | `t.hand_over()`, no `H` a borrow | the same record, each `H` as `moving[H]` | none; library |
 | in a batch: `k(args)`, `k.indirect(groups:, args)`, `p.draw(count:, instances:, args)`, `p.draw_indexed(indices:, instances:, args)`, `p.indirect(counts:, args)` (20) | none | library |
-| `jobs.start(f, args)`, `jobs` from `parallel.scope()`, `f` on `worker` | none, `else NotStarted[f]`; `args` may borrow what outlives the `with` | `start f`, and `join f` at the end of the block; `spawn` |
+| `jobs.start(f, args)`, `jobs` from `parallel.scope()`, `f` on `worker` | none, `else NotStarted[f]`; `args` may borrow what outlives the `with`, and `f` has neither result nor failure | `start f`, and `join f` at the end of the block; `spawn` |
 | `y.reveal(x)`, `x` of type `own[[]secret[T], pages]` (13.2) | `lent[[]T, Y, .read] else Rejected[own[[]secret[T], pages]]` | none; `grant`, released |
 | `lend x to y for r` | `lent[T, Y, r] else Rejected[own[T]]` | as section 10.5; `grant`, or `share` for `.shared` |
 
@@ -1236,10 +1239,10 @@ fn use_it() -> u32 else StoreError {
   field has that type, and the error is wrapped in it; or `Failed`, which says that the caller learns no more, and the
   error is dropped. Otherwise `?` is refused [`type-mismatch`].
 - `f() else v` gives `v` instead. `v` is evaluated only on failure.
-- An `else` behind a statement belongs to the whole expression before it, whose last operation is what fails: a call, `a
-  +? b`, a `lend`. A part inside that can fail has a `?` or its own `else` in parentheses, `x = a + (f() else 0);`, else
-  it is refused [`failure-unhandled`]; so is `a + f() else 0`, and an `else` where nothing fails
-  [`statement-unreached`].
+- An `else` behind a statement belongs to the whole expression before it, in an assignment to that on the right side,
+  whose last operation is what fails: a call, `a +? b`, a `lend`. So `sum += f() else 0;` adds 0 where `f` fails. A part
+  inside that can fail has a `?` or its own `else` in parentheses, `x = a + (f() else 0);`, else it is refused
+  [`failure-unhandled`]; so is `a + f() else 0`, and an `else` where nothing fails [`statement-unreached`].
 - `f() else e { ... }` runs the block with the error in `e`. The name may be omitted. A block after `let x =` does not
   reach its end [`handler-falls-through`]; after a plain call it may. `return else e;` fails.
 
@@ -1255,8 +1258,8 @@ is handled.
 `defer { ... }` runs its block when the enclosing block is left, on every exit, the last one first. `defer else { ... }`
 runs only when a failure leaves the block, by `return else` or `?`: it takes back what a function has begun and cannot
 finish, on each way on which the values that it ends are still there. One that was handed on is no longer its concern;
-if only some of them were, the block is refused [`used-after-move`] and becomes two. Both contain no `return`, `break`
-or `continue` out of themselves [`defer-leaves`]. The value of a `return` is computed before they run. What a `defer`
+if only some of them were, the block is refused [`used-after-move`] and becomes two. Both contain no `return`,
+`?`, `break` or `continue` out of themselves [`exit-impossible`]. The value of a `return` is computed before they run. What a `defer`
 consumes counts as consumed, for `defer else` on the ways that fail; on the others it is handed on:
 
 ```gabbro
@@ -1296,8 +1299,8 @@ with named parts, in their order; such a function returns with `return left: a, 
 never a linear one [`value-leaked`]. A call without an effect (section 7.1) whose result, not `unit`, is not used is
 refused, and so is any other expression alone, such as `x == 3;` [`result-unused`]. One with the result `unit` is a
 hint, `cpu.relax();`, that may be dropped. So is a statement that no way reaches [`statement-unreached`]. `x op= e`
-means `x = x op e` with `x` evaluated once. The left side, and what `&mut` borrows, is a place: a variable, a part of
-one or the end of a reference [`not-a-place`].
+means `x = x op e` with `x` evaluated once, and its `else` belongs to `e`. The left side, and what `&mut` borrows, is a
+place: a variable, a part of one or the end of a reference [`not-a-place`].
 
 ### 9.2 Scopes: `with`
 
@@ -1360,7 +1363,9 @@ fn scale(xs: &mut []f32, factor: f32) uses wait {
 
 The context that begins the loop works too and takes over every part that no worker has begun. So a pool that is busy,
 or a loop inside a loop of the same pool, costs time and never stands still. It waits like for the end of a function
-(section 11.2): no sleeping lock is held that a pass takes.
+(section 11.2): no sleeping lock is held that a pass takes. A pass ends for itself alone, at its end or by `continue`; a
+`break`, `return` or `?` that would leave the loop is refused [`exit-impossible`], since others run at the same time.
+What a pass finds or cannot do it stores in its own place or in an `atomic`.
 
 Two passes never write the same place, and none reads what another writes [`passes-conflict`], decided from the index
 expressions; so the result is the same on every schedule. `crew.reduce::[add](&xs)` folds in a fixed tree order. Places
@@ -1943,7 +1948,9 @@ fn run(xs: own[[]u64]) -> u64 {
 ```
 
 An owner passed to `start` moves to the new context, and no borrow goes there (section 7.3), except inside `with t =
-parallel.scope() { ... }`, where `t.start(f, args)` takes borrows and the block ends after all jobs.
+parallel.scope() { ... }`, where `t.start(f, args)` takes borrows and the block ends after all jobs. Nobody waits for a
+single one, so such an `f` has no result and no `else` in its header [`type-mismatch`]: it writes what it found, also
+that it failed, through a `&mut` argument.
 
 A `static` is a constant value, has one of the types below, which carry their own rule for sharing, or is an array or
 record of such [`unshared-static`]. There is no plain mutable global.
@@ -1951,7 +1958,7 @@ record of such [`unshared-static`]. There is no plain mutable global.
 ```gabbro
 // std/core.gab, continued
 @ends pub fn started.wait(self: Self) -> result_of[F] uses join F, wait;  // Fails as `F` does
-@ends pub fn started.detach(self: Self);  // Its result, which nobody takes, holds nothing linear
+@ends pub fn started.detach(self: Self);  // Nobody learns how it ended; its result and its error hold nothing linear
 ```
 
 ### 11.2 Locks
@@ -3191,8 +3198,10 @@ pub fn place.replace[T: type](self: &mut T, value: T) -> T
 pub fn value.copy[T: plain](self: &T) -> T ensures same_bits(result, *self) costs 16 + 4 * size_of::[T]();
 pub fn integer.min[T: number](self: T, other: T) -> T;  // also: max
 @field pub fn slice.len[T: type](self: &[]T) -> usize;
-pub fn slice.get[T: type](self: &[]T, index: usize) -> &T from self else Outside;
-pub fn slice.first[T: type](self: &[]T) -> &T from self else Outside;
+pub fn slice.get[T: type](self: &[]T, index: usize) -> &T from self else Outside
+    ensures index < self.len && same_bits(*result, self[index]) ensures else index >= self.len;
+pub fn slice.first[T: type](self: &[]T) -> &T from self else Outside
+    ensures self.len > 0 && same_bits(*result, self[0]) ensures else self.len == 0;
 pub fn slice.split[T: type](self: &[]T, at_index: usize) -> (left: &[]T, right: &[]T) from self
     requires at_index <= self.len;
 pub fn slice.swap[T: type](self: &mut []T, i: usize, j: usize) requires i < self.len && j < self.len
@@ -3235,9 +3244,10 @@ lies outside.
 ### 14.2 Computing
 
 Everything in this section is an ordinary function (section 24.1) with the meaning of the middle column, and costs at
-most the steps of the last column where no instruction does it. `T` is an integer type of `w` bits in the first table
-and a floating type in the next two; a `vec` or `tile` is worked lane by lane, a clause of a row holds for each lane,
-and what can fail does so if one lane does. Above 64 bits it is four times the steps.
+most the steps of the last column where no instruction does it. `T` is an integer type of `w` bits in the first table,
+but no `i2`, which cannot hold its own width, and a floating type in the next two; a `vec` or `tile` is worked lane by
+lane, a clause of a row holds for each lane, and what can fail does so if one lane does. Above 64 bits it is four times
+the steps.
 
 **`std.bits`**
 
@@ -3397,11 +3407,11 @@ fn state_of(target: &mut []u8, name: &[]u8, done: u64) -> &[]u8 from target else
 | `is_utf8(bytes: &[]u8) -> bool` | the bytes are UTF-8 | 64 * bytes.len |
 | `hash(bytes: &[]u8, seed: u64) -> u64` | SipHash-2-4 with `seed` as both halves of the key | 2400 + 64 * bytes.len |
 | `read_integer[I: integer](bytes: &[]u8) -> I else Malformed` | the decimal number that all of `bytes` write | 200 * bytes.len |
-| `read_float[F: floating](bytes: &[]u8) -> F else Malformed` | the same for a decimal fraction, rounded to nearest | unbounded |
+| `read_float[F: floating](bytes: &[]u8) -> F else Malformed` | the same for a decimal fraction, `1.5`, `-2`, `1.0e300`, rounded to nearest, and for `inf`, `-inf`, `nan` | unbounded |
 | `size(parts: &[]Part) -> usize` | the bytes that the parts take | 700 * parts.len |
 | `append(target: &mut list.List[u8], parts: &[]Part) else OutOfMemory uses allocate` | all parts behind what `target` holds | 5000 + 1000 * parts.len + 32 * (target.len + size(parts)) |
 | `write(target: &mut []u8, parts: &[]Part) -> &[]u8 from target else Outside` | the parts from the start of `target` on; the result is what was written | 1000 * parts.len + 32 * target.len |
-| `fraction[F: floating](value: F) -> short.Short[32]` | the shortest decimal fraction that `read_float` turns into `value`, for a part `.text(f.text())` | unbounded |
+| `fraction[F: floating](value: F) -> short.Short[32]` | the shortest text that `read_float` turns into `value`, with an `e` where that is shorter, for a part `.text(f.text())` | unbounded |
 
 **`std.cipher`.** The steps of FIPS 197, 180-4 and 202 in the names used there, in constant time.
 
@@ -3425,16 +3435,16 @@ These modules are Gabbro text of the example tree and used like any other. Their
 
 | Module | Type | Operations |
 |---|---|---|
-| [`std.list`](../examples/language/std/list.gab) | `List[T]`, an array that grows | `List.create(room)`, `push(v)`, `append(&xs)`, `pop()`, `remove(i)`, `items()`, `items_mut()`, `len`, `reserve(n)`, `clear()` |
+| [`std.list`](../examples/language/std/list.gab) | `List[T]`, an array that grows | `List.create(room)`, `push(v)`, `append(&xs)`, `pop()`, `swap_remove(i)`, `items()`, `items_mut()`, `len`, `reserve(n)`, `clear()` |
 | [`std.map`](../examples/language/std/map.gab) | `Map[K, V]`, for a `K: Key` with `hash` and `same` | `Map.create(room, seed)`, `get(&k)`, `get_mut(&k)`, `put(k, v)`, `remove(&k)`, `entries()`, `len` |
 | [`std.short`](../examples/language/std/short.gab) | `Short[N]`, text of at most `N` bytes, a `Key` | `Short.of::[N](bytes)`, `text()` |
 | [`std.sort`](../examples/language/std/sort.gab) | `Less[T]`, the type of an order | `sort.ascending(&mut xs)`, `sort.by::[f](&mut xs)` |
 | [`std.files`](../examples/language/linux/files.gab), [`std.sockets`](../examples/language/linux/sockets.gab), [`std.ready`](../examples/language/linux/ready.gab) | `File`, `Listener`, `Connection`, `Packets`, `Attendant` | below, and in the files |
 
 An error names its cause, so a program can answer a missing file otherwise than a full disk. A name is text without a
-zero byte. Bytes that are read are added to a list of the caller, at most `most` where that is a parameter. Every wait
-for a connection takes the deadline at which it ends, so many small steps never add up to more. In `uses` each has
-`allocate`, `ask host.system` and, unless the call returns at once, `wait event`.
+zero byte; no file has one with it, `.not_found`. Bytes that are read are added to a list of the caller, at most `most`
+where that is a parameter. Every wait for a connection takes the deadline at which it ends, so many small steps never
+add up to more. In `uses` each has `allocate`, `ask host.system` and, unless the call returns at once, `wait event`.
 
 ```gabbro
 // linux/files.gab, signatures
@@ -5684,8 +5694,9 @@ pattern         = "_" | one_case | bound [ range_op bound ] ;
 part            = [ IDENT ":" ] binding ;  bound = [ "-" ] literal | path ;
 with_stmt       = "with" guard { "," guard } block [ "else" [ IDENT ] block ] ;
 guard           = [ IDENT "=" ] expr ;
-loop_stmt       = [ IDENT ":" ] ( "while" expr | "for" ( IDENT | "_" ) "in" source [ "on" expr ] | "loop" )
-                  { loop_clause } block [ "else" block ] ;
+loop_stmt       = [ IDENT ":" ] ( ( "while" expr | "loop" ) { loop_clause } block [ "else" block ]
+                  | "for" ( IDENT | "_" ) "in" source [ "on" expr ] { for_clause } block ) ;
+for_clause      = "invariant" clause ;
 loop_clause     = "bounded" expr | "invariant" clause | "decreases" clause ;
 ```
 
@@ -5716,8 +5727,8 @@ operand of an operator, and, for a literal, by `as T`, which expects `T`, and by
 
 | Expression | Type |
 |---|---|
-| `INT` | the expected integer or float type, else refused [`type-needed`]; the value fits, else [`overflow-possible`] |
-| `FLOAT` | the expected float type, else refused [`type-needed`] |
+| `INT` | the expected integer or float type, else refused [`type-needed`]; the type holds exactly this value, else [`overflow-possible`] |
+| `FLOAT` | the expected float type, else refused [`type-needed`]; rounded to nearest, a finite number [`overflow-possible`] |
 | `a ..< b` in a `for` | the type of the bound that has one; `usize` when both are literals |
 | `a op b`, arithmetic and bits | the common type of both operands after removing ranges; both are numbers of one type or `vec` of one type; for `& \| ^` also `bool`, or `mask` of one length |
 | `a << n`, `a >> n` | the type of `a`; `n` has any unsigned type |
@@ -5735,6 +5746,11 @@ operand of an operator, and, for a literal, by `as T`, which expects `T`, and by
 | `e as T` | `T`, both numbers; no type that carries a right comes from a number |
 | `lend x to y for r` | `lent[T, Y, r]`, for `x: own[T]` in whole pages; can fail (section 10.5) |
 
+**Ranges.** A type that is found and not written has no range: that of a `let` without a type, and that of a type
+parameter which an argument has by itself, `memory.allocate(q.head)`. What is known of the value stays known, so it goes
+back into a place with the range without a test. Behind a borrow and in an array a range belongs to the memory and
+stays.
+
 **Coercions.** A value of type `A` is accepted where `B` is expected in these cases and no other [`type-mismatch`]:
 
 1. `T in r` as `T`; `T` as `T in r` when the checker decides that the value lies in `r` [`overflow-possible`].
@@ -5744,9 +5760,9 @@ operand of an operator, and, for a literal, by `as T`, which expects `T`, and by
    `&common[T]` too, `T` not `pages`.
 5. `&x` as `&dyn I`, and `own[T]` as `own[dyn I]`, when `T` implements `I`; an owner as section 7.5 says.
 6. A function name as a function value whose contract it meets (section 7.5).
-7. `T` as `secret[T, l]`: a value may rise; and for `plain` `T` also `&T`, `&[]T`, `&[N]T` as the same borrow of
-   `secret[T, l]`. Not behind `&mut` or for an `atomic`, where a secret could be stored in public memory. A channel or
-   question of level `l` takes `secret[T, l]` for its `T`.
+7. `T` as `secret[T, l]` and, for `plain` `T`, `[N]T` as `[N]secret[T, l]`: a value may rise; also `&T`, `&[]T`, `&[N]T`
+   as the same borrow of `secret[T, l]`. Not behind `&mut` or for an `atomic`, where a secret could be stored in public
+   memory. A channel or question of level `l` takes `secret[T, l]` for its `T`.
 8. `never` as every type.
 9. `&lent[T, Y, .read_write]` as `&lent[T, Y, .read]`. A dispatch takes the wider right also when the loan is moved.
 10. `&cpu.quiet` as `&cpu.steady`, and `&mut cpu.paused` as `&mut cpu.quiet` or as either of these (section 16.4).
@@ -6037,7 +6053,7 @@ its `defer` and on, costs nothing.
 
 | Form | Expansion |
 |---|---|
-| `x op= e;` | `x = x op e;` with the place of `x` evaluated once |
+| `x op= e;`, `x op= f() else v;` | `x = x op e;`, `x = x op (f() else v);` with the place of `x` evaluated once |
 | `let x = f()?;` | `let x = f() else e { return else e; }`; with another error type `.case(e)` of the one case that fits, or `Failed()` |
 | `let x = f() else v;` | `let x: T;` then the call, whose success assigns the result and whose handler assigns `v` |
 | `(f() else v)` inside an expression | the same with a fresh name before the statement |
@@ -6560,7 +6576,7 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `failure-unhandled` | a call that can fail without `else` or `?`, also as a part of a larger expression with an `else` | `?`, or an `else` |
 | `handler-falls-through` | a handler after `let` or an assignment, or the block of a `check`, that reaches its end | `return`, `break`, `continue`, or `else v` |
 | `statement-unreached` | a statement that no way reaches, after `return`, `break`, `continue` or a call that never returns | remove it, or the exit before it |
-| `defer-leaves` | a `defer` block that leaves itself by `return`, `break` or `continue` | a value that is set there and tested behind the block |
+| `exit-impossible` | a `defer` block that leaves itself by `return`, `?`, `break` or `continue`; a pass of a loop `on` a pool that leaves the loop | a value that is set there and tested behind the block, for a pass an `atomic` one |
 | `guard-escapes` | a guard that is stored, returned or passed on | do the work inside the `with`, or give `&mut T` to a function |
 | `bound-unhandled` | a bounded loop without `else` whose bound may be used up; an `else` behind a loop without a bound | an `else` for the case that `n` passes do not suffice, or none |
 | `loop-without-progress` | an endless loop with a pass that neither waits, asks nor synchronises | a wait with a deadline in each pass, or a bound |
