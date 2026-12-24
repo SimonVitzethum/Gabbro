@@ -4414,7 +4414,7 @@ pub fn table.take(self: &mut table, i: usize) -> Stale else NoTable requires i <
 | Form | Meaning |
 |---|---|
 | `fn f(q: &mut cpu.quiet) on interrupt(line: l, priority: p)` | handler of a line of the platform |
-| `line: .timer`, `line: .call`, `line: .counter` | the timer of this processor; a call from another processor; a counter that ran over (section 16.8) |
+| `line: .timer`, `line: .call`, `line: .counter`, `line: .device_fault` | the timer of this processor; a call from another processor; a counter that ran over (section 16.8); a device that met no page (section 17.3) |
 | `fn f() on interrupt(line: l, priority: p, nested: true)` | handler that lines of higher priority interrupt |
 | `fn f(index: usize) on interrupt(line: .messages(m), priority: p)` | handler of the messages `m`; `index` tells which and lies below the `count` of `m` |
 | `fn f(x: &mut cpu.fault) on exception(.page_fault)` | also `.illegal_instruction`, `.arithmetic`, `.breakpoint`, `.watchpoint`, `.memory_error` |
@@ -4436,17 +4436,20 @@ priority [`stack-too-small`].
 **A bound for the answer.** `period: p` holds a line off until `p` has passed since its handler began, so no device
 takes the whole processor. `deadline: d` lets the checker decide that the handler has ended `d` after its line was
 raised [`time-unproven`]: it adds the longest section with interrupts off, the handler, and those of the same and of
-higher priority, as often as their `period` admits.
+higher priority, as often as their `period` admits. The waits at spinning locks are in each of these: waiters are served
+in the order of arrival, so one wait is at most `cpu.most - 1` times the longest hold of that lock, which has the waits
+inside it. The same sum is taken for a `time.limit`, and for the longest section with interrupts off.
 
 **Faults.** A handler `on exception` runs in the context in whose code the fault arose. `x.cause()` says what happened
 and `x.position()` where, a place in the text of the image; `x.address()` is the place in memory, `x.register(r)` a
 register of the code, in a program without labels [`flow-forbidden`]. To return is to repeat the access. So a handler of
 `.page_fault` mends the cause first, by a `lend` for instance, or ends in a call that never returns; if nothing has
-changed, the fault comes again. After `.breakpoint` and `.watchpoint` the program goes on. Accepted code raises a fault
-only at a place whose translation is being changed (section 16.2), in memory that fails, or where the hardware does. A
-fault in a handler, or when a stack is used up, is `.fatal`. That handler has a stack of its own, can rely on nothing
-that others hold, and halts. It prints through a driver whose functions take `&Self`, so without a lock, as `broken` in
-[kernel/hello.gab](../examples/language/kernel/hello.gab) does.
+changed, the fault comes again. It takes no lock (section 11.2) and so allocates nothing: what it lends, it holds before
+the fault comes, a page per processor for instance. After `.breakpoint` and `.watchpoint` the program goes on. Accepted
+code raises a fault only at a place whose translation is being changed (section 16.2), in memory that fails, or where
+the hardware does. A fault in a handler, or when a stack is used up, is `.fatal`. That handler has a stack of its own,
+can rely on nothing that others hold, and halts. It prints through a driver whose functions take `&Self`, so without a
+lock, as `broken` in [kernel/hello.gab](../examples/language/kernel/hello.gab) does.
 
 **The end of a processor.** `cpu.stop()` ends the processor that calls it. In a handler it ends all of them, for the
 code that was interrupted may hold what the others wait for, and nobody will give it back. They end at once where the
@@ -4791,7 +4794,7 @@ pub record State { registers: [48]u64; vectors: [cpu.vector_state_bytes]u8; }
 pub record Fault { pub done: usize; }
 pub union Exit { call(number: u64, arguments: [6]u64); interrupted;
     fault(at_address: u64, access: FaultAccess, mapped: bool); illegal; }
-pub union FaultAccess { read; write; execute; }
+pub union FaultAccess { read; write; execute; broken_memory; }
 pub union Exchange[T: atomic_word] { fault; found(T); }
 pub fn State.create(entry: u64, stack: u64, argument: u64) -> State;
 pub fn State.set_result(self: &mut State, value: u64);
@@ -4986,7 +4989,7 @@ pub fn pages.into_block(self: own[pages], unit: usize) -> own[block]
 |---|---|
 | several memory nodes | `pages.node_of(p)`, `pages.allocate_at(n, .near(node))`; `domain(..., node: 1)`, whose memory comes from that node of the platform. Where memory lies changes durations, never a result |
 | memory that comes or goes | `pages.begin` once more, for what firmware or a host adds; `pages.retire(node, until: t)` gives out no more pages of the node and ends when all have come back |
-| memory that fails | the access gives no value but the fault `.memory_error`, whose handler ends the context or the program that has the page; that page is never given out again. `memory.copy_tolerant` meets the same error as a failure |
+| memory that fails | the access gives no value but the fault `.memory_error`. In a user program it is the `.fault` of `user.run` with `.broken_memory`, and the kernel ends that program; in code of its own the handler never returns, but halts or starts the machine again. That page is never given out again. `memory.copy_tolerant` meets the same error as a failure |
 | processors of several kinds | `has:` of the platform lists what all of them can do. What some can do stands behind a question that a `cpu.steady` keeps true: `with s = cpu.preemption_off() { if cpu.has_here(s, .matrix_unit) { ... } }` [`capability-missing`] |
 | processors that leave | the program moves the threads of the processor's queue and routes its lines elsewhere, `cpu.stop()` ends it, `cpu.stopped(n)` tells, `cpu.start(n)` brings it back |
 | clocks that disagree | a `deadline` and an `Instant` need the promise `.monotonic_clock`, which covers all processors; without it there is `cpu.ticks(s)`, the counter of this processor, which means nothing on another |
@@ -5202,7 +5205,9 @@ device, a message, comes after its other stores where the platform promises `.me
 ### 17.3 Translation for devices
 
 `iommu.group(&d)` gives the devices that cannot be told apart, and `g.attach(&s)` a space of their own. Faults arrive at
-`on exception(.device_fault)`. A translation cache in a device is used only with the promise `.translation_flush`.
+`on interrupt(line: .device_fault, priority: p)`. It is an interrupt of the unit and not a fault of the code that runs,
+so its handler is held off and takes locks like any other, asks `g.next_fault(q)` until nothing is left, lends each
+missing page and returns. A translation cache in a device is used only with the promise `.translation_flush`.
 
 ```gabbro
 // gabbro/iommu.gab
@@ -5216,6 +5221,9 @@ pub union Place { free; attached; }
 /// The devices translate by `s` from now on, and `lend ... to d` uses it by itself. What takes a right in `s` away then
 /// waits for their unit too.
 pub fn Devices.attach(self: Devices[D, .free], s: &space) -> Devices[D, .attached] costs 1600;
+/// The next access that met no page.
+pub record Missing { address: usize; writes: bool; }
+pub fn Devices.next_fault(self: &Devices[D, .attached], q: &mut cpu.quiet) -> Missing else Empty;
 @ends pub fn Devices.detach(self: Devices[D, .attached]) -> Devices[D, .free] else Quarantined costs 1600;
 ```
 
@@ -5282,7 +5290,7 @@ None of this has a verb of its own; each row says which forms of the sections be
 | a device vanishes | its registers give any value of their type, its questions end by their deadline, and `take_back` returns when the unit has cut it off. `d.close()` ends it; `bus.at` tells what is there now |
 | a device hangs | the program resets it by its registers and calls `transfer.restart()`; an accelerator by `queue.reset(until: t)`. Work that was open ends as `Failed`, and its loans can be taken back |
 | one device in several parts, for several holders | each part that has a number on the bus is found by `bus.at` and is a device of its own, with its own translation (section 17.3); a queue with registers of its own is a `region` |
-| a device that translates by the space of a program | `g.attach(&s)`. A place without a page is the exception `.device_fault`; its handler lends the page and returns, and the device repeats the access, or the transfer fails |
+| a device that translates by the space of a program | `g.attach(&s)`. A place without a page is the interrupt `.device_fault`; its handler lends the page and returns, and the device repeats the access, or the transfer fails |
 | devices that reach one another | the window of the second is lent to the first (section 17.2) |
 | memory reached from another machine | the network device holds the loan, `lend p to nic for .shared`, and serves the other machine out of it. What is written there is an outside value that may come at any time; an answer by a question orders it, a session says from whom it is, and `take_back` ends it |
 | logic that is loaded (FPGA) | the device that loads is a device like others: the design, `embedded.bytes("filter.design")`, is lent to it for `.read`, and a question tells that it runs. Its registers are a `region` then, and what the design does is confined like any device |
