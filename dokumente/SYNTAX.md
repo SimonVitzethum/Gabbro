@@ -1130,6 +1130,9 @@ fn longest(line: &[]u8) -> &[]u8 from line {
 }
 ```
 
+The loop borrows from `line` and not from `words`: a call of an implementation counts by the header that it has itself,
+here `from self.rest`, which may promise more than the interface.
+
 All rules above hold for the whole as for its parts. It lives as long as the one that ends first, has a copy if all its
 parts have one, so not with a `&mut`, and a function that returns it names its sources; where they are several, each of
 its borrows counts as one of all. A linear part makes it linear as well: a `List[&[]u8]` owns its memory and is freed
@@ -1671,7 +1674,7 @@ pub fn unwritten.move_from(self: &mut Self, source: &mut Self) requires written(
     costs 16 * source.len * size_of::[T]();
 pub fn unwritten.forget[T: copied](self: &mut Self) ensures written(self) == 0;
 /// The memory as an array, once all of it is written.
-pub fn unwritten.finish(self: own[Self]) -> own[[]T] requires written(self) == self.len
+pub fn unwritten.finish(self: own[Self, H]) -> own[[]T, H] requires written(self) == self.len
     ensures result.len == old(self.len);
 pub union AccessKind { read; write; }
 /// Change speed, never a value: load early, leave a nearer cache.
@@ -1877,10 +1880,15 @@ fn scanned(loan: lent[pages, office.scanner, .read]) -> own[pages] else Quaranti
   quarantine.
 - A right that is known only at run time, `for wanted`, gives `lent[T, Y, .some]`, whose `right()` can be asked. A field
   for `.some` accepts a loan for every right: the command beside it says what the device does.
-- **Several owners.** `into_common()` makes of an owner, or of a loan for `.read_write`, one of `common[T]`;
-  `x.another()` gives one owner more, `x.only()` the last one back as it was. A loan of common memory for `.read` has
-  `another` too, so several pieces of work, spaces or devices use one object at once. Nobody writes what is common, so
-  `&x` is a `&T`; only `common[pages]` can also be lent to spaces for writing, and is read by copies, `x.read(...)`.
+- **Several owners.** `memory.allocate(common.new(value))` makes an object with a count of its owners, and
+  `into_common()` one of an owner of pages or of a loan for `.read_write`. `x.another()` gives one owner more.
+  `x.free()` ends one, and the last frees the object; `x.leave()` ends one, and gives the last the object back, so it
+  may own what has to be ended itself; `x.only()` gives it back only if no other is left. `another` and the end of an
+  owner cost one atomic operation on a line that all owners write, everything else nothing. Nobody writes what is
+  common, so `&x` is a `&T`; what changes in it is `locked` or `atomic`. A record that could come to own itself this
+  way, with a `common` and such a cell on the way round, would never end and is refused [`declaration-cycle`]. A loan of
+  common memory for `.read` has `another` too, so several pieces of work, spaces or devices use one object at once. Only
+  `common[pages]` can also be lent to spaces for writing, and is read by copies, `x.read(...)`.
 - `loan.len` is the length in elements for a slice and in bytes else. What the clauses know of the length, the extents
   and the device of a loan stays known when it changes its form: `allow`, `another`, `into_common`, a ticket. While
   nobody may write it, in a loan for `.read` or `.execute`, this holds for the contents too, before and after.
@@ -1971,6 +1979,9 @@ pub fn lent.before_reading(self: &Self);
 /// The type of the memory from now on, one that may have atomics (section 11.3). Every bit pattern is a value of it.
 pub fn lent.typed[L: zeroable](self: lent[pages, Y, .shared]) -> lent[L, Y, .shared]
     requires size_of::[L]() <= self.len;
+/// The same for a page that several spaces share, such as the clock of a kernel that every program reads.
+pub fn lent.typed_common[L: zeroable](self: lent[common[pages], Y, .shared]) -> lent[common[L], Y, .shared]
+    requires size_of::[L]() <= self.len;
 @ends pub fn lent.allow[S: right](self: Self) -> lent[T, Y, S] else Quarantined;
 pub fn lent.right(self: &lent[T, Y, .some]) -> right;
 /// Two loans, of the first `count` elements and of the others, at a boundary of a page.
@@ -1979,8 +1990,10 @@ pub fn lent.split(self: Self, count: usize) -> (left: Self, right: Self) require
     ensures result.left.len == count && result.right.len == old(self.len) - count;
 pub fn lent.join(a: Self, b: Self) -> Self else Apart[Self] ensures result.len == old(a.len) + old(b.len);
 pub fn own.into_common(self: own[T, pages]) -> own[common[T]];
-@fresh pub fn common.another(self: &Self) -> own[Self];
-pub fn common.only(self: own[Self]) -> own[T, pages] else Rejected[own[Self]];
+pub fn common.new(value: T) -> Self;
+@fresh pub fn own.another[U: type](self: &own[common[U], H]) -> own[common[U], H];
+pub fn own.only[U: type](self: own[common[U], H]) -> own[U, H] else Rejected[own[common[U], H]];
+pub fn own.leave[U: type](self: own[common[U], H]) -> optional[own[U, H]];
 @ends pub fn lent.into_common(self: lent[T, Y, .read_write]) -> lent[common[T], Y, .read] else Quarantined;
 @fresh pub fn lent.another[U: type](self: &lent[common[U], Y, .read]) -> lent[common[U], Y, .read];
 /// What the hardware or its emulation recorded of a loan to a space or guest since `clear_usage`. An access is recorded
@@ -2062,7 +2075,7 @@ Which form objects take that point to one another follows from who ends them:
 | each is held by one other: a list, a tree whose parts are cut off and moved | owners | `optional[own[Node]]` |
 | are made one after another and end together: a syntax tree, a graph, all that one request needs | `arena[T]` (section 10.2) | `item[T]`, tested at each use |
 | come and go one by one while others point to them | `pool[T, N]` (section 10.3) | `handle[P]`, tested at each use |
-| are read by several contexts, and end with the last one | `own[common[T]]` (section 10.5) | `own[common[T]]` |
+| are used by several contexts, and end with the last one | `own[common[T]]` (section 10.5), with a count | `own[common[T]]` |
 
 **Owners.** In clauses `objects_of(x)` is the number of owned objects that hang on `x`, and `depth_of(x)` the length of
 the longest way through owners. Both are 0 for `.none` and smaller for a part than for the whole, so they are measures:
@@ -2273,7 +2286,9 @@ fn count() on interrupt(line: .timer, priority: 1) {
 **What the type decides.** A `locked` value cannot be taken while a spinning lock is held or preemption or interrupts
 are off, nor in an interrupt entry, which neither waits nor switches [`wait-misplaced`] and takes only `spin_locked[T,
 .interrupt]`. An unmaskable entry, and `on exception`, since the code that raised it may hold any lock, takes none, only
-`try_lock` of a lock that nothing but unmaskable entries take. Both are refused with [`interrupt-deadlock`].
+`try_lock` of a lock that nothing but unmaskable entries take. Both are refused with [`interrupt-deadlock`]. To allocate
+and to free is a call like any other: it is allowed where the provider of the heap takes no other locks than these, as
+that of the library, and its `costs` count for the bound of the handler.
 
 **Guards and others who run.** No guard is held where its context goes away or gives the processor to another one: at a
 wait of a task, at a switch, at a call that never returns, in a loop that may run for ever; and what `per_context` or
@@ -4002,12 +4017,12 @@ pub fn continue_in[F: later](m: Mode, s: &space, stack: own[pages]) -> never use
 
 A mapping is a loan of pages to a place in a space, `lend stack to memory[place] for .read_write` (section 10.5). A page
 that is writable and executable at once has no spelling, because `.execute` excludes `.write`; a right that a target
-cannot express is refused for that target [`capability-missing`]. No table of a processor has a page that a space may
-write and not read, so `.write` to a space or a guest is refused on every target. `space.activate(q)` makes a processor
-translate by a space, and `take_back` invalidates on other processors only where the space was active. The depth of the
-tables, the size of large pages and the tags of the translation cache are facts of the platform; a loan uses the largest
-page that fits. Several threads may run in one space at the same time: `s.another()` gives one more owner of it, as for
-common memory (section 10.5), and every operation but `free` takes a `&space`.
+cannot express is refused for that target [`capability-missing`]. A page that a space may write and not read is none
+that every processor can express, so `.write` to a space or a guest is refused on every target. `space.activate(q)`
+makes a processor translate by a space, and `take_back` invalidates on other processors only where the space was active.
+The depth of the tables, the size of large pages and the tags of the translation cache are facts of the platform; a loan
+uses the largest page that fits. Several threads may run in one space at the same time: `s.another()` gives one more
+owner of it, as for common memory (section 10.5), and every operation but `free` takes a `&space`.
 
 **Tables of the program.** A program that writes its own mapper edits the tables of a space with `translation`, under
 the lock inside the space that `with t = s.tables()` takes. An entry owns what it names, so a page is in one entry at
@@ -4607,6 +4622,10 @@ pub fn block.split(self: own[block], count: usize) -> (left: own[block], right: 
 pub fn block.make[T: type](self: own[block], value: T) -> own[T, .block]
     requires size_of::[T]() <= self.size && align_of::[T]() <= self.unit
     ensures result.room == old(self.size) && result.unit == old(self.unit);
+/// An array without contents, of a length settled at run time.
+pub fn block.make_unwritten[T: type](self: own[block], count: usize) -> own[unwritten[T], .block]
+    requires count * size_of::[T]() <= self.size && align_of::[T]() <= self.unit
+    ensures result.len == count && written(result) == 0;
 pub fn block.join(a: own[block], b: own[block]) -> own[block] else Apart[own[block]] requires a.unit == b.unit
     ensures result.size == old(a.size) + old(b.size) && result.unit == old(a.unit);
 pub fn block.into_pages(self: own[block]) -> own[pages] else Rejected[own[block]];
@@ -6009,7 +6028,8 @@ The grammar is strong LL(2): for every nonterminal and every pair of next tokens
 five joining words of section 22.1 admitted wherever an `IDENT` stands. So it is unambiguous. Four choices make it so:
 
 - `{` never starts or continues an expression; records are built with a call, `Point(x: 1, y: 2)`.
-- After a name in an expression `[` is an index, and generic arguments take `::` first; a type has no index.
+- After a name in an expression `[` is an index, and generic arguments take `::` first; a type has no index. An argument
+  that is calculated stands in parentheses, `f::[(N - 1)]`.
 - A function type with clauses stands only behind `type N =`, and `else` inside an expression needs parentheses.
 - `f::[N]`, `x.y` and `f(x)` are one tree node each, whatever kind of thing the names denote; declarations decide.
 
@@ -6496,7 +6516,7 @@ runs and which a row of section 24.1 replaces by instructions.
 | `own.room`, `own.unit`, `own.take_apart`, `block.*`, `memory.allocate_in`, `pages.pages.into_block` | a heap of the program | right | X16 |
 | `memory.prefetch`, `memory.demote`, `memory.copy_tolerant` | hints; a copy that meets broken memory | machine | body; `copy_tolerant` X27 |
 | `pages.*`, `pages.dereference` | whole pages | right | core |
-| `lent.*`, `common.*`, `own.into_common`, `loans.*` | loans | right | core; devices X13 |
+| `lent.*`, `common.*`, `own.into_common`, `own.another`, `own.only`, `own.leave`, `loans.*` | loans | right | core; the count of owners X2; devices X13 |
 | `durable.*`, `durable_contents.*` | memory that survives | machine | core, X15 |
 | `started.*`, `tasks.*` | contexts that end | right | core, X31; tasks X7 |
 | `parallel.*` | a scope of jobs, parts for passes, a fold, the size of a pool | right: the passes are known to be apart; a fold has one bracketing | core, X31 |
