@@ -16,16 +16,13 @@ pub const LONGEST: usize = 1_400;
 pub fn Datagrams.open(self: &Self, here: Address, until: deadline) else Failed
     uses allocate, wait, ask host.system, lock self.receiving, lock self.sending
 {
-    let both = Packets.open(here)?;
-    defer else { both.close(); }
-    let (reader, writer) = both.split()?;
+    let reader = Packets.open(here)?;
+    defer else { reader.close(); }
+    let writer = reader.twin()?;
+    defer else { writer.close(); }
     with r = self.receiving.lock_until(until) {
         if let .some(old) = r.replace(.some(reader)) { old.close(); }
-    } else {
-        reader.close();
-        writer.close();
-        return else Failed();
-    }
+    } else { return else Failed(); }
     let before: optional[Packets];
     with s = self.sending.lock() { before = s.replace(.some(writer)); }
     if let .some(old) = before { old.close(); }

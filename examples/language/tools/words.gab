@@ -1,7 +1,7 @@
 // Counts the words of a file and prints the most frequent ones: an application with a file, a map, a sorted array and
 // output. The name of the file is the first argument.
 
-use std.files, std.files.File, std.list.List, std.map.Map, std.short.Short, std.sort, std.text;
+use std.files, std.files.Reader, std.list.List, std.map.Map, std.short.Short, std.sort, std.text;
 
 declare app: domain(level: .public, memory: 1 << 26);
 
@@ -39,7 +39,7 @@ fn more_frequent(a: &Entry, b: &Entry) -> bool { return a.count > b.count; }
 
 /// Words end at a space or a line end; one of more than 32 bytes is not counted.
 fn count_file(name: &[]u8, counts: &mut Map[Word, u64]) else Failed {
-    let mut file = File.open(name, .read)?;
+    let mut file = Reader.open(name)?;
     defer { file.close(); }
     let mut bytes = List.create::[u8](4096)?;
     defer { bytes.free(); }

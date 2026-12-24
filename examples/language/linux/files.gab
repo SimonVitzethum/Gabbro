@@ -24,42 +24,53 @@ fn error_of(e: host.Refused) -> FileError {
     }
 }
 
-/// An open file, read or written from its place on. `buffer[start ..< end]` was read and not yet taken; of a file that
-/// is written, `buffer[0 ..< end]` waits to be written.
-pub record File {
+/// A file that is read from its place on. `buffer[start ..< end]` was read and not yet taken.
+pub record Reader {
     number: u32;
-    writes: bool;
     buffer: own[pages];
     start: usize;
     end: usize;
     invariant start <= end && end <= buffer.len;
 }
 
-pub union Access { read; replace; append; }
+/// A file that is written. `buffer[0 ..< end]` waits to be written.
+pub record Writer {
+    number: u32;
+    buffer: own[pages];
+    end: usize;
+    invariant end <= buffer.len;
+}
 
 /// Names that do not begin with `/` are looked up from the current folder.
 const HERE: i32 = -100;
 const ROOM: usize = 16;
 
-fn flags_of(access: Access) -> u32 {
-    match access {
-        .read => { return 0; }
-        .replace => { return 0x241; }
-        .append => { return 0x441; }
-    }
+pub fn Reader.open(name: &[]u8) -> Reader else FileError uses allocate, wait event, ask host.system {
+    let (number, buffer) = open_as(name, 0)?;
+    return Reader(number: number, buffer: buffer, start: 0, end: 0);
 }
 
-pub fn File.open(name: &[]u8, access: Access) -> File else FileError uses allocate, wait event, ask host.system {
-    return open_as(name, flags_of(access), writes: access != .read)?;
+/// An empty file of this name; what it held before is gone.
+pub fn Writer.create(name: &[]u8) -> Writer else FileError uses allocate, wait event, ask host.system {
+    let (number, buffer) = open_as(name, 0x241)?;
+    return Writer(number: number, buffer: buffer, end: 0);
 }
 
-fn open_as(name: &[]u8, flags: u32, writes: bool) -> File else FileError uses allocate, wait event, ask host.system {
+/// Writes behind the last byte of the file, which is made if there is none.
+pub fn Writer.append_to(name: &[]u8) -> Writer else FileError uses allocate, wait event, ask host.system {
+    let (number, buffer) = open_as(name, 0x441)?;
+    return Writer(number: number, buffer: buffer, end: 0);
+}
+
+fn open_as(name: &[]u8, flags: u32) -> (number: u32, buffer: own[pages]) else FileError
+    uses allocate, wait event, ask host.system
+{
     let buffer = page_of(name, ROOM)?;
     let number = calls.open(HERE, &buffer, flags, 0x1A4) else e {
         buffer.free();
         return else error_of(e);
     }
-    return File(number: number, writes: writes, buffer: buffer, start: 0, end: 0);
+    return number: number, buffer: buffer;
 }
 
 /// Pages that begin with `name`; the zeros behind it end it, so a name that has one itself would open another file.
@@ -71,17 +82,18 @@ fn page_of(name: &[]u8, count: usize) -> own[pages] else FileError requires coun
     return buffer;
 }
 
-/// The standard input and output of the program; what is written comes out at `flush` and `close`.
-pub fn File.input() -> File else FileError uses allocate { return standard(0)?; }
+/// The standard input of the program.
+pub fn Reader.input() -> Reader else FileError uses allocate {
+    return Reader(number: 0, buffer: pages.allocate(ROOM)?, start: 0, end: 0);
+}
 
-pub fn File.output() -> File else FileError uses allocate { return standard(1)?; }
-
-fn standard(number: u32) -> File else FileError uses allocate {
-    return File(number: number, writes: number != 0, buffer: pages.allocate(ROOM)?, start: 0, end: 0);
+/// The standard output of the program; what is written comes out at `flush` and `finish`.
+pub fn Writer.output() -> Writer else FileError uses allocate {
+    return Writer(number: 1, buffer: pages.allocate(ROOM)?, end: 0);
 }
 
 /// Appends the next bytes of the file to `target` and tells how many; 0 is the end.
-pub fn File.read(self: &mut File, target: &mut List[u8]) -> usize else FileError
+pub fn Reader.read(self: &mut Reader, target: &mut List[u8]) -> usize else FileError
     uses allocate, wait event, ask host.system
 {
     if self.start == self.end { self.fill()?; }
@@ -93,7 +105,7 @@ pub fn File.read(self: &mut File, target: &mut List[u8]) -> usize else FileError
 
 /// The same for a file that holds a key: the bytes are labelled, and nothing of them stays in the buffer. Refused after
 /// another way of reading.
-pub fn File.read_secret(self: &mut File, target: &mut List[secret[u8]]) -> usize else FileError
+pub fn Reader.read_secret(self: &mut Reader, target: &mut List[secret[u8]]) -> usize else FileError
     uses allocate, wait event, ask host.system
 {
     if self.start != self.end { return else .not_allowed; }
@@ -107,7 +119,7 @@ pub fn File.read_secret(self: &mut File, target: &mut List[secret[u8]]) -> usize
 
 /// Appends the next line without its end to `line`; false at the end of the file. A line of more than `most` bytes is
 /// `.too_long`.
-pub fn File.read_line(self: &mut File, line: &mut List[u8], most: usize) -> bool else FileError
+pub fn Reader.read_line(self: &mut Reader, line: &mut List[u8], most: usize) -> bool else FileError
     uses allocate, wait event, ask host.system
 {
     let mut seen = false;
@@ -123,16 +135,14 @@ pub fn File.read_line(self: &mut File, line: &mut List[u8], most: usize) -> bool
     return else .too_long;
 }
 
-fn File.fill(self: &mut File) else FileError uses wait event, ask host.system {
-    if self.writes { return else .not_allowed; }
+fn Reader.fill(self: &mut Reader) else FileError uses wait event, ask host.system {
     let count = calls.read(self.number, &mut self.buffer, self.buffer.len) else e { return else error_of(e); }
     self.start = 0;
     self.end = count.min(self.buffer.len);
 }
 
 /// Appends to the buffer and writes it whenever it is full.
-pub fn File.write(self: &mut File, bytes: &[]u8) else FileError uses wait event, ask host.system {
-    if !self.writes { return else .not_allowed; }
+pub fn Writer.write(self: &mut Writer, bytes: &[]u8) else FileError uses wait event, ask host.system {
     let mut done: usize = 0;
     while done < bytes.len
         invariant done <= bytes.len
@@ -148,8 +158,7 @@ pub fn File.write(self: &mut File, bytes: &[]u8) else FileError uses wait event,
 }
 
 /// Hands what waits in the buffer to the system.
-pub fn File.flush(self: &mut File) else FileError uses wait event, ask host.system {
-    self.start = 0;
+pub fn Writer.flush(self: &mut Writer) else FileError uses wait event, ask host.system {
     while self.end > 0
         decreases self.end
     {
@@ -163,7 +172,7 @@ pub fn File.flush(self: &mut File) else FileError uses wait event, ask host.syst
 }
 
 /// Returns when what was written would survive a loss of power, as far as the system and the disk keep their word.
-pub fn File.sync(self: &mut File) else FileError uses wait event, ask host.system {
+pub fn Writer.sync(self: &mut Writer) else FileError uses wait event, ask host.system {
     self.flush()?;
     calls.sync(self.number) else e { return else error_of(e); }
 }
@@ -179,40 +188,59 @@ const SIZE: u32 = 0x200;
 const THE_FILE_ITSELF: u32 = 0x1000;
 
 /// The size in bytes, as the system knows it now.
-pub fn File.size(self: &File) -> u64 else FileError uses allocate, wait event, ask host.system {
+pub fn Reader.size(self: &Reader) -> u64 else FileError uses allocate, wait event, ask host.system {
+    return size_of_file(self.number)?;
+}
+
+/// The same; what still waits in the buffer is not counted.
+pub fn Writer.size(self: &Writer) -> u64 else FileError uses allocate, wait event, ask host.system {
+    return size_of_file(self.number)?;
+}
+
+fn size_of_file(number: u32) -> u64 else FileError uses allocate, wait event, ask host.system {
     let nothing = pages.allocate(1)?;
     defer { nothing.free(); }
     let mut answer = pages.allocate(1)?;
     defer { answer.free(); }
-    calls.state(self.number, &nothing, THE_FILE_ITSELF, SIZE, &mut answer) else e { return else error_of(e); }
+    calls.state(number, &nothing, THE_FILE_ITSELF, SIZE, &mut answer) else e { return else error_of(e); }
     return answer.as_layout::[State]().size;
 }
 
-/// The next byte that is read or written is `place`, counted from the start.
-pub fn File.seek(self: &mut File, place: u64) else FileError requires place < 1 << 63
-    uses wait event, ask host.system
-{
-    if self.writes { self.flush()?; }
+/// The next byte that is read is `place`, counted from the start.
+pub fn Reader.seek(self: &mut Reader, place: u64) else FileError requires place < 1 << 63 uses ask host.system {
     calls.seek(self.number, place as i64, 0) else e { return else error_of(e); }
     self.start = 0;
     self.end = 0;
 }
 
-/// Ends the file after its last bytes went to the system; fails when they did not get there.
-@ends pub fn File.finish(self: File) else FileError uses wait event, ask host.system {
-    let mut file = self;
-    defer { file.close(); }
-    if file.writes { file.flush()?; }
+/// The next byte that is written goes to `place`.
+pub fn Writer.seek(self: &mut Writer, place: u64) else FileError requires place < 1 << 63
+    uses wait event, ask host.system
+{
+    self.flush()?;
+    calls.seek(self.number, place as i64, 0) else e { return else error_of(e); }
 }
 
-/// Ends the file without a word about bytes that still wait in the buffer: they are lost.
-@ends pub fn File.close(self: File) uses ask host.system {
+@ends pub fn Reader.close(self: Reader) uses ask host.system {
+    calls.close_quietly(self.number);
+    self.buffer.free();
+}
+
+/// Ends the file after its last bytes went to the system; fails when they did not get there.
+@ends pub fn Writer.finish(self: Writer) else FileError uses wait event, ask host.system {
+    let mut file = self;
+    defer { file.discard(); }
+    file.flush()?;
+}
+
+/// Ends the file, and what still waits in the buffer is lost: the way out after a failure.
+@ends pub fn Writer.discard(self: Writer) uses ask host.system {
     calls.close_quietly(self.number);
     self.buffer.free();
 }
 
 /// A message for whoever runs the program, at once. What the system does not take is lost; a program whose output
-/// counts writes to `File.output()`.
+/// counts writes to `Writer.output()`.
 pub fn print(bytes: &[]u8) uses allocate, wait event, ask host.system { print_parts(&[.text(bytes)]); }
 
 pub fn print_error(bytes: &[]u8) uses allocate, wait event, ask host.system { print_error_parts(&[.text(bytes)]); }
@@ -222,13 +250,13 @@ pub fn print_parts(parts: &[]text.Part) uses allocate, wait event, ask host.syst
 pub fn print_error_parts(parts: &[]text.Part) uses allocate, wait event, ask host.system { print_to(2, parts) else { } }
 
 fn print_to(number: u32, parts: &[]text.Part) else FileError uses allocate, wait event, ask host.system {
-    let mut file = File(number: number, writes: true, buffer: pages.allocate(1)?, start: 0, end: 0);
+    let mut file = Writer(number: number, buffer: pages.allocate(1)?, end: 0);
     defer { file.buffer.free(); }
     for part in parts { write_part(&mut file, part)?; }
     file.flush()?;
 }
 
-fn write_part(file: &mut File, part: &text.Part) else FileError uses wait event, ask host.system {
+fn write_part(file: &mut Writer, part: &text.Part) else FileError uses wait event, ask host.system {
     if let .text(bytes) = part { return file.write(bytes)?; }
     let mut digits: [20]u8 = [0; 20];
     let written = text.write(&mut digits, &[*part]) else { return; }
@@ -277,12 +305,12 @@ const NAME_AT: usize = 19;
 pub fn names_in(folder: &[]u8, target: &mut List[u8]) else FileError
     uses allocate, wait event, ask host.system
 {
-    let mut file = open_as(folder, host.value("O_DIRECTORY"), writes: false)?;
-    defer { file.close(); }
+    let (number, mut buffer) = open_as(folder, host.value("O_DIRECTORY"))?;
+    defer { calls.close_quietly(number); buffer.free(); }
     for _ in 0 ..< 1 << 20 {
-        let count = calls.list(file.number, &mut file.buffer, file.buffer.len) else e { return else error_of(e); }
+        let count = calls.list(number, &mut buffer, buffer.len) else e { return else error_of(e); }
         if count == 0 { return; }
-        append_names(&file.buffer.bytes()[0 ..< count.min(file.buffer.len)], target)?;
+        append_names(&buffer.bytes()[0 ..< count.min(buffer.len)], target)?;
     }
     return else .too_long;
 }
