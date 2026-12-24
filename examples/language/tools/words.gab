@@ -19,13 +19,16 @@ fn main(handoff: host.handoff) on start(domain: app) {
         files.print_error("usage: words FILE\n");
         return;
     }
-    report(handoff.argument(1)) else { files.print_error("this did not work\n"); }
+    report(handoff.argument(1)) else { files.print_error("words: this did not work\n"); }
 }
 
 fn report(name: &[]u8) else Failed {
     let mut counts = Map.create::[Word, u64](1024, random.public())?;
     defer { counts.free(); }
-    count_file(name, &mut counts)?;
+    let left_out = count_file(name, &mut counts)?;
+    if left_out > 0 {
+        files.print_error_parts(&[.number(left_out), .text(" words of more than 32 bytes are not counted\n")]);
+    }
     let mut order = List.create::[Entry](counts.len)?;
     defer { order.free(); }
     for item in counts.entries() { order.push(Entry(word: item.key, count: item.value))?; }
@@ -37,8 +40,8 @@ fn report(name: &[]u8) else Failed {
 
 fn more_frequent(a: &Entry, b: &Entry) -> bool { return a.count > b.count; }
 
-/// Words end at a space or a line end; one of more than 32 bytes is not counted.
-fn count_file(name: &[]u8, counts: &mut Map[Word, u64]) else Failed {
+/// Words end at a space or a line end. The result says how many were too long for a `Word`.
+fn count_file(name: &[]u8, counts: &mut Map[Word, u64]) -> u64 else Failed {
     let mut file = Reader.open(name)?;
     defer { file.close(); }
     let mut bytes = List.create::[u8](4096)?;
@@ -46,16 +49,18 @@ fn count_file(name: &[]u8, counts: &mut Map[Word, u64]) else Failed {
     loop bounded 1 << 20 {
         if file.read(&mut bytes)? == 0 { break; }
     } else { return else Failed(); }
+    let mut left_out: u64 = 0;
     for row in text.fields(bytes.items(), separator: '\n') {
         for part in text.fields(row, separator: ' ') {
-            count_word(part, counts)?;
+            if part.len == 0 { continue; }
+            let word = Short.of::[32](part) else { left_out +|= 1; continue; }
+            count_word(word, counts)?;
         }
     }
+    return left_out;
 }
 
-fn count_word(part: &[]u8, counts: &mut Map[Word, u64]) else Failed {
-    if part.len == 0 { return; }
-    let word = Short.of::[32](part) else { return; }
+fn count_word(word: Word, counts: &mut Map[Word, u64]) else Failed {
     let slot = counts.get_mut(&word) else {
         counts.put(word, 1)?;
         return;
