@@ -12,7 +12,10 @@ pub fn product(a: &[]f32, b: &[]f32) -> f32 requires a.len == b.len {
 }
 
 /// The same for much data, each product and sum rounded once. Nothing else changes but who computes.
-pub fn product_large(a: &[]f32, b: &[]f32, crew: &workers) -> f32 requires a.len == b.len uses wait {
+pub fn product_large(a: &[]f32, b: &[]f32, crew: &workers) -> f32
+    requires a.len == b.len
+    uses wait
+{
     let mut total: f32 = 0.0;
     for i in 0 ..< a.len on crew, lanes(16) { total = fma(a[i], b[i], total); }
     return total;

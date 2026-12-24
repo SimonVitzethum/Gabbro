@@ -3,10 +3,17 @@
 use drivers.ns16550.Ns16550, drivers.ns16550.Registers, kernel.board.Board, kernel.board.Console;
 
 declare pc: platform(
-    architecture: .x86_64, byte_order: .little, page_sizes: [4096, 1 << 21, 1 << 30], translation_levels: 4,
-    processors: 1, boot: .firmware, memory: .from_firmware,
-    interrupt_controller: .local_and_shared(local: 0xFEE0_0000, shared: 0xFEC0_0000), timer: .per_processor(line: 48),
-    has: [.unaligned_access, .device_coherent, .device_reads_quiet, .address_tags]);
+    architecture: .x86_64,
+    byte_order: .little,
+    page_sizes: [4096, 1 << 21, 1 << 30],
+    translation_levels: 4,
+    processors: 1,
+    boot: .firmware,
+    memory: .from_firmware,
+    interrupt_controller: .local_and_shared(local: 0xFEE0_0000, shared: 0xFEC0_0000),
+    timer: .per_processor(line: 48),
+    has: [.unaligned_access, .device_coherent, .device_reads_quiet, .address_tags]
+);
 
 declare com1: device[Registers[u8, 1]](ports: 0x3F8, transfers: .none);
 

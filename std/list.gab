@@ -18,7 +18,9 @@ pub fn List.create(room: usize) -> Self else OutOfMemory
 }
 
 /// All that `source` gives.
-pub fn List.collect[T: copied, S: Sequence[T]](mut source: S) -> Self else OutOfMemory uses allocate {
+pub fn List.collect[T: copied, S: Sequence[T]](mut source: S) -> Self else OutOfMemory
+    uses allocate
+{
     let mut all: List[T, H] = List.create(source.left().min(64))?;
     defer else all.free();
     for x in source { all.push(x) else fail OutOfMemory(); }
@@ -84,9 +86,7 @@ pub fn List.swap_remove(self: &mut Self, index: usize) -> T
     return self.values.take_last();
 }
 
-pub fn List.clear[T: copied](self: &mut Self)
-    ensures self.len == 0
-{
+pub fn List.clear[T: copied](self: &mut Self) ensures self.len == 0 {
     self.values.forget();
     self.used = 0;
 }

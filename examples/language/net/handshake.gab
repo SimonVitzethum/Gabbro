@@ -54,9 +54,12 @@ pub fn Handshake.destroy(self: Handshake) {
 }
 
 /// Checks the last message of the server and gives the protection of data, with what the last message of this end says.
-pub fn Handshake.end(mut self: Handshake, proven: &[32]u8, their_proof: &[32]u8, done: &[32]u8)
-    -> (sender: records.Sender, receiver: records.Receiver, my_proof: [32]u8) else Failed
-{
+pub fn Handshake.end(
+    mut self: Handshake,
+    proven: &[32]u8,
+    their_proof: &[32]u8,
+    done: &[32]u8
+) -> (sender: records.Sender, receiver: records.Receiver, my_proof: [32]u8) else Failed {
     defer {
         self.mine.free();
         self.theirs.free();
@@ -79,8 +82,7 @@ pub fn Handshake.end(mut self: Handshake, proven: &[32]u8, their_proof: &[32]u8,
 }
 
 /// The first record with data.
-pub fn say(sender: &mut records.Sender, text: &[]u8, inner: &mut []secret[u8], packet: &out []u8)
-    else crypto.Exhausted
+pub fn say(sender: &mut records.Sender, text: &[]u8, inner: &mut []secret[u8], packet: &out []u8) else crypto.Exhausted
     requires inner.len == text.len + 1 && text.len <= 16384 && packet.len == 5 + inner.len + 16
 {
     inner[0 ..< text.len].copy_from(text);

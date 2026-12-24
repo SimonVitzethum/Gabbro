@@ -99,7 +99,14 @@ fn Stream.answer(self: &mut Stream, unit: &mut Unit, request: &[WIDTH]f32, reply
     requires self.y.serves(unit.queue.device) && self.output.serves(unit.queue.device)
 {
     self.input.copy_from(request);
-    exchange.run(&mut unit.queue, w: &unit.shared, input: &self.input, x: &mut self.x, y: &mut self.y,
-        output: &mut self.output, until: time.within(time.milliseconds(100)))?;
+    exchange.run(
+        &mut unit.queue,
+        w: &unit.shared,
+        input: &self.input,
+        x: &mut self.x,
+        y: &mut self.y,
+        output: &mut self.output,
+        until: time.within(time.milliseconds(100))
+    )?;
     shared.copy_in(self.output.array::[WIDTH](), reply);
 }

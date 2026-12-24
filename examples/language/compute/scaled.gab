@@ -4,22 +4,21 @@ use compute.histogram.ComputeBoard;
 
 declare board: platform[ComputeBoard];
 
-fn add_scaled(a: f32, x: &[]f32, y: &mut []f32) on grid(y.len, group: 64)
-    requires x.len == y.len
-{
+fn add_scaled(a: f32, x: &[]f32, y: &mut []f32) on grid(y.len, group: 64) requires x.len == y.len {
     y[lane.index] = fma(a, x[lane.index], y[lane.index]);
 }
 
-fn run_on_device(queue: &mut accelerator.queue[board.gpu], x: &lent[[]f32, board.gpu, .read],
-        y: &mut lent[[]f32, board.gpu, .read_write]) else Failed
+fn run_on_device(
+    queue: &mut accelerator.queue[board.gpu],
+    x: &lent[[]f32, board.gpu, .read],
+    y: &mut lent[[]f32, board.gpu, .read_write]
+) else Failed
     requires x.len == y.len
 {
     add_scaled.run(queue, a: 2.0, x: x, y: y, until: time.within(time.milliseconds(50)))?;
 }
 
-fn blur(x: &[]f32, y: &mut []f32) on grid(y.len)
-    requires x.len == y.len
-{
+fn blur(x: &[]f32, y: &mut []f32) on grid(y.len) requires x.len == y.len {
     let i = lane.index;
     y[i] = (x[i.max(1) - 1] + x[i] + x[(i + 1).min(x.len - 1)]) / 3.0;
 }
@@ -36,9 +35,12 @@ fn blur_often(front: &mut []f32, back: &mut []f32, times: usize in 0 ..< 1000) o
 type DeviceFloats = lent[[]f32, board.gpu, .read_write];
 
 /// `hand_over` gives the loans back at once, so the second kernel is started before the first has ended.
-fn blur_and_add(first: &mut accelerator.queue[board.gpu], second: &mut accelerator.queue[board.gpu],
-    front: DeviceFloats, back: DeviceFloats)
-    -> accelerator.ticket[add_scaled, DeviceFloats, DeviceFloats] else Failed
+fn blur_and_add(
+    first: &mut accelerator.queue[board.gpu],
+    second: &mut accelerator.queue[board.gpu],
+    front: DeviceFloats,
+    back: DeviceFloats
+) -> accelerator.ticket[add_scaled, DeviceFloats, DeviceFloats] else Failed
     requires front.len == back.len
 {
     defer else {

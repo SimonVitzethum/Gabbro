@@ -104,5 +104,7 @@ implement interrupts.Controller for ClaimController {
 
     fn call(self: &Self, processor: usize, q: &cpu.quiet) { self.calls.raise[processor].write(1); }
 
-    fn called(self: &Self, processor: usize, q: &cpu.quiet) { self.calls.raise[processor].write(0); }
+    fn called(self: &Self, processor: usize, q: &cpu.quiet) {
+        self.calls.raise[processor].write(0);
+    }
 }

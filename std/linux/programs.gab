@@ -125,7 +125,9 @@ pub fn Running.ended(self: &mut Running, until: deadline) else Timeout
 }
 
 /// Waits for the end of the program and tells how it came.
-@ends pub fn Running.wait(self: Running) -> Ending else host.Refused uses wait event, ask host.system {
+@ends pub fn Running.wait(self: Running) -> Ending else host.Refused
+    uses wait event, ask host.system
+{
     let mut running = self;
     defer { calls.close_quietly(running.number); running.page.free(); }
     calls.ending(running.number, &mut running.page)?;
@@ -139,7 +141,9 @@ const BY_ITSELF: u32 = 1;
 layout End { way: u32 at 8; number: u32 at 24; }
 
 /// Asks the program to end. It may take its time, or not follow.
-pub fn Running.ask_to_stop(self: &Running) uses ask host.system { calls.signal(self.number, ASK) else { } }
+pub fn Running.ask_to_stop(self: &Running) uses ask host.system {
+    calls.signal(self.number, ASK) else { }
+}
 
 /// Ends the program where it stands. Its own programs go on.
 pub fn Running.stop(self: &Running) uses ask host.system { calls.signal(self.number, NOW) else { } }

@@ -1,9 +1,7 @@
 // A mean of neighbours over the memory of the group. x has one element more than y at each end, and the unit for copies
 // brings the elements that a group needs, its two outer neighbours among them.
 
-fn smooth(x: &[]f32, y: &mut []f32) on grid(y.len, group: 64)
-    requires x.len == y.len + 2
-{
+fn smooth(x: &[]f32, y: &mut []f32) on grid(y.len, group: 64) requires x.len == y.len + 2 {
     let near = group.memory::[f32, 66]();
     let count = group.present + 2;
     let copying = group.copy_start(&x[group.first ..< group.first + count], &mut near[0 ..< count]);

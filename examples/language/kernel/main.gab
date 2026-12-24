@@ -47,9 +47,7 @@ fn launch() -> never {
     run_program(clock);
 }
 
-fn load(program: &[]u8) -> Program else OutOfMemory
-    requires program.len > 0
-{
+fn load(program: &[]u8) -> Program else OutOfMemory requires program.len > 0 {
     let mut text = pages.allocate(pages.needed(program.len))?;
     defer else text.free();
     text.write(0, program);

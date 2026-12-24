@@ -24,7 +24,9 @@ pub type Turn[A: type, B: type] = fn(x: &A) -> B;
 /// What `turn` makes of each element of `source`.
 pub record Turned[S: Walk, F: Turn[S.T, B], B: type] { source: S; turn: F; }
 
-pub fn turned[S: Walk, F: Turn[S.T, B], B: type](source: S, turn: F) -> Turned[S, F, B] { return Turned(source, turn); }
+pub fn turned[S: Walk, F: Turn[S.T, B], B: type](source: S, turn: F) -> Turned[S, F, B] {
+    return Turned(source, turn);
+}
 
 implement[S: Walk, F: Turn[S.T, B], B: type] Sequence[B] for Turned[S, F, B] {
     fn left(self: &Self) -> usize { return self.source.left(); }

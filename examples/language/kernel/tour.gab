@@ -28,8 +28,11 @@ fn tick(q: &mut cpu.quiet) on interrupt(line: .timer, priority: 1) {
 }
 
 /// Loan: the page is free for the second space when no processor reaches it through the first.
-pub fn move_page(old: lent[pages, space, .read_write], new_space: &space, place: u64)
-    -> lent[pages, space, .read] else Quarantined
+pub fn move_page(
+    old: lent[pages, space, .read_write],
+    new_space: &space,
+    place: u64
+) -> lent[pages, space, .read] else Quarantined
     uses wait processors
 {
     let page = old.take_back()?;

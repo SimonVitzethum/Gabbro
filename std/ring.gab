@@ -15,9 +15,7 @@ pub record Ring[T: type, N: usize] {
     invariant given_empty(ring(slots, tail, head +% N), head);
 }
 
-pub fn Ring.new() -> Self
-    requires N & (N -% 1) == 0 && N != 0
-{
+pub fn Ring.new() -> Self requires N & (N -% 1) == 0 && N != 0 {
     return Ring(slots: uninit, head: atomic.new(0), tail: atomic.new(0));
 }
 

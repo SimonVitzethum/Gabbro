@@ -11,7 +11,9 @@ pub fn Table.create(rows: usize, columns: usize) -> Table else OutOfMemory
     return Table(rows, columns, cells: memory.allocate_slice::[u32](rows * columns)?);
 }
 
-pub fn Table.at(self: &Table, row: usize, column: usize) -> u32 requires row < self.rows && column < self.columns {
+pub fn Table.at(self: &Table, row: usize, column: usize) -> u32
+    requires row < self.rows && column < self.columns
+{
     return self.cells[row * self.columns + column];
 }
 

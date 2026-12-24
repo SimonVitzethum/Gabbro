@@ -73,7 +73,9 @@ implement memory.Provider for Slabs {
 
     fn unit(self: &Self, size: usize) -> usize { return size; }
 
-    fn take(self: &Self, size: usize) -> own[block] else OutOfMemory uses lock self.shelves, allocate, machine {
+    fn take(self: &Self, size: usize) -> own[block] else OutOfMemory
+        uses lock self.shelves, allocate, machine
+    {
         let class = class_of(size);
         let near = cpu.nearby();
         for k in 0 ..< SHELVES {

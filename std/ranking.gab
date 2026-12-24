@@ -16,7 +16,9 @@ pub fn Ranking.create(room: usize, before: F) -> Self else OutOfMemory
     return Ranking(values: List.create::[T](room)?, before);
 }
 
-@field pub fn Ranking.len(self: &Self) -> usize ensures result == self.values.len { return self.values.len; }
+@field pub fn Ranking.len(self: &Self) -> usize ensures result == self.values.len {
+    return self.values.len;
+}
 
 /// The value that `pop` would give.
 pub fn Ranking.first(self: &Self) -> &T from self else Empty {
