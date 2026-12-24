@@ -51,6 +51,9 @@ Rust is the largest source of the surface syntax and of the idea that ownership 
 | Zig | fields of a record with a value of their own, `test` | `port: u16 = 80;`, a constant; `on test`, an entry like the others |
 | Go | `defer`; the length before the element in `[]T` and `[N]T` | `defer x.free();` runs at the end of its block, not of its function |
 | Go | a deadline as a value that every wait below takes, as in its `context` | `until:` and the type `deadline`, a name for a moment that the program cannot read |
+| Swift, Zig | `throw e`, `return error.E`: leaving by an error is written differently from a result | `fail e;` returns a value of the error type; no error leaves a function whose head does not name it |
+| Go, Zig, Rust | `for i, x := range xs`, `for (xs, 0..) \|x, i\|`, `enumerate` | `for i, x in xs`; the invariants of the loop name `i` |
+| Koka | a name for a set of effects | `type Disk = uses wait event, ask host.system;`, used as `uses of Disk`, within one module; a caller elsewhere sees the items |
 | Swift | `a ..< b`; `.name` for a member of the expected type; arguments with the name of their parameter | the same |
 | Python | `with` for a block that holds something | `with q = queue.lock() { ... }`; the value is a right and cannot leave the block |
 | C | blocks in braces, `;`, compound assignment, most operators | `&`, `\|`, `^` and shifts are not mixed with other operators without parentheses |
