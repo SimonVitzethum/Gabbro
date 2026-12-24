@@ -24,14 +24,24 @@ pub fn port_of(target: u32) -> u32 else Missing uses read routes {
 pub fn add_first(target: u32, port: u32) else Failed uses write routes, lock routes_writer, allocate, wait {
     let route = memory.allocate(Route(target: target, port: port, next: published.empty()))?;
     defer else { route.free_all(); }
-    with w = routes_writer.lock() { routes.insert::[next_of](w, route)?; }
-}
-
-pub fn drop_first() uses write routes, lock routes_writer, wait {
     with w = routes_writer.lock() {
-        let old = routes.unlink::[next_of](w) else { return; }
-        old.reclaim_later();
+        let mut first = routes.cursor(w);
+        first.insert::[|r| &r.next](route)?;
     }
 }
 
-fn next_of(r: &Route) -> &published[Route, routes_writer] from r { return &r.next; }
+/// Takes out every route to `target`.
+pub fn drop_target(target: u32) uses write routes, lock routes_writer, wait {
+    with w = routes_writer.lock() {
+        let mut place = routes.cursor(w);
+        loop bounded 1000 {
+            let route = place.get() else { return; }
+            if route.target == target {
+                let old = place.remove::[|r| &r.next]() else { return; }
+                old.reclaim_later();
+            } else {
+                place.advance::[|r| &r.next]() else { return; }
+            }
+        } else { return; }
+    }
+}

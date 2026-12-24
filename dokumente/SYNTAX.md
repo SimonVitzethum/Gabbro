@@ -233,7 +233,7 @@ the refusals and what to do about each.
 | `defer`, `with` | `with g = l.lock() { }` | a block that runs at every exit; a right for one block (8, 9.2) |
 | `lend`, `out` | `lend p to nic for .write`, `&out x` | memory for a device, space or guest (10.5); memory lent to be written first (7.3) |
 | `as` | `x as u32` | the same value in another type, or refused (6.2) |
-| `at`, `from`, `after` | `-> &T from self` | the place in a layout (6.6); what a result borrows (7.3); the order of locks (11.2) |
+| `at`, `from`, `after` | `-> &T from self` | the place in a layout (6.6); what a result borrows or a parameter takes up (7.3); the order of locks (11.2) |
 | `true`, `false` | `let on = true;` | the two values of `bool` |
 <!-- end -->
 
@@ -244,6 +244,7 @@ the refusals and what to do about each.
 | `.b`, `T.b` | the case `b` of the union expected here, of the union `T` (6.5) |
 | `u32 in 0 ..< n`, `a ..= b` | a number with a range; the second end included (6.1) |
 | `f::[u64](x)`, `Ring[u32, 64]` | with these types and numbers for the names in `[ ]` of the declaration (7.4) |
+| `sort.by::[\|a, b\| a.x < b.x](xs)` | a function where it is used (7.5) |
 | `+%`, `+\|`, `+?` | wraps, stops at the end of the range, can fail; plain `+` is exact or refused (6.2) |
 | `==>`, `result`, `old(e)` | in clauses: implies; the result; `e` as it was before (7.1) |
 | `_`; `name:` before a loop | nothing is bound; a label for `break` and `continue` |
@@ -311,10 +312,10 @@ exactly once (6.4).
 | Types for | Section | linear | unique | plain | borrow |
 |---|---|---|---|---|---|
 | values | 6.3, 6.7, 14.2 | - | `view[T: type, R: usize]` | `flushed[T: floating]`, `be[T: integer]`, `inverted[T: plain]`, `cleared[T: plain]`, `less_one[T: integer]`, `units[N: usize, T: integer]` | `simd.chunk[T: scalar, N: usize]`, `passes[T: type]` |
-| memory | 10.1 to 10.4, 16.11 | `own[T: type, H: heap]`, `slot[P: static_place]` | `unwritten[T: type]`, `block`, `memory.arena[T: plain]`, `pool[T: type, N: usize]`, `common[T: type]`, `pages` | `handle[P: static_place]`, `memory.item[T: type]`, `pages.node` | - |
+| memory | 10.1 to 10.4, 16.11 | `own[T: type, H: heap]`, `slot[P: static_place]` | `unwritten[T: type]`, `block`, `memory.arena[T: copied]`, `pool[T: type, N: usize]`, `common[T: type]`, `pages` | `handle[P: static_place]`, `memory.item[T: type]`, `pages.node` | - |
 | loans | 10.5 | `lent[T: type, Y: holder, R: right]`, `loans.batch_of[N: usize, T: type, Y: holder, R: right]`, `drain[T: type]` | `shared.exposed[T: type]` | `device_address[Y: holder, R: right, N: usize]`, `device_part[Y: holder, R: right]` | - |
 | memory that survives | 10.6 | - | `durable[L: wire]`, `durable_contents[L: wire]` | - | - |
-| locks and shared data | 11.2 to 11.5, 11.8, 16.4 | `retired[T: type]` | `locked[T: type, K: lock_use]`, `rw_locked[T: type]`, `spin_locked[T: type, L: lock_level]`, `atomic[T: atomic_word]`, `published[T: type, W: static_place]`, `writer[W: static_place]`, `readers.section`, `per_context[T: type]`, `per_cpu[T: type]` | - | - |
+| locks and shared data | 11.2 to 11.5, 11.8, 16.4 | `retired[T: type]` | `locked[T: type, K: lock_use]`, `rw_locked[T: type]`, `spin_locked[T: type, L: lock_level]`, `atomic[T: atomic_word]`, `published[T: type, W: static_place]`, `writer[W: static_place]`, `readers.section`, `per_context[T: type]`, `per_cpu[T: type]` | - | `cursor[T: type, W: static_place]` |
 | contexts, messages | 9.4, 11.1, 11.6, 11.7, 11.9 | `started[F: function]` | `parallel.job_scope`, `atomics.chain[T: type]`, `atomics.linked[T: type]` | - | - |
 | the outside | 12 | `pending[Q: question_name]`, `link[S: session_name, X: state_name]` | `host.handoff` | - | - |
 | secrets | 13 | `signed_pending[Q: wire, R: wire]`, `key[P: key_purpose]`, `crypto.sealer[A: Sealing]`, `crypto.opener[A: Sealing]`, `crypto.sector_key`, `crypto.session_secret[S: Side]`, `crypto.exchange` | - | `secret[T: plain, L: level_name]`, `attest.proof`, `protected[T: plain, H: protection]` | - |
@@ -629,7 +630,7 @@ an opaque one states its own, as those of section 3.4 do.
 | plain | yes, by use | by itself | numbers, `bool`, function values, handles, deadlines, instants, addresses of loans |
 | unique | no | with its place, once nothing linear is in it | `atomic`, `locked`, `pool`, `cpu.quiet` |
 | linear | no | when an operation consumes it, exactly once on every path [`value-leaked`], [`used-after-move`] | `own`, `lent`, `started`, `pending`, `key` |
-| borrow | a `&` yes, a `&mut` no | after its last use, at the latest with its block; it is stored nowhere (section 7.3) | `&T`, `&mut T`, parts of a slice, a record with one of them |
+| borrow | a `&` yes, a `&mut` no | after its last use, at the latest with its block; it stands in nothing that outlives it (section 7.3) | `&T`, `&mut T`, parts of a slice, a record or list of them |
 
 **Rights of a program.** A record that gives a right although its parts are plain says so: `@opaque(.linear)`, or
 `@opaque(.unique)` for one that has no copy and need not be given back. Only its module makes one [`access-private`],
@@ -674,10 +675,10 @@ two functions with one body may be one, so nothing asks whether they are the sam
 compares part by part.
 
 A plain value is copied by use. The last use of a local is a move and copies nothing. Reading a value above 64 bytes out
-of a place that stays in use is written `x.copy()` [`large-copy`]. The interface `small` is implemented by the plain
-types of at most 64 bytes; a generic body copies a `T: small` by use and a `T: plain` only by `copy()`, so the question
-is decided once and not per instance. Such a body moves values and learns nothing of them; one that compares them by
-`==` or looks at their bits needs `T: readable` (section 13.1).
+of a place that stays in use is written `x.copy()` [`large-copy`]. The interface `copied` is implemented by every type
+whose values have a copy and end by themselves: the plain ones, a `&`, and what consists of them. A generic body copies
+them only by `copy()`, so the question is decided once and not per instance. Such a body moves values and learns nothing
+of them; one that compares them by `==` or looks at their bits needs `T: readable` (section 13.1).
 
 A body over `T: number` has `==`, `min`, `max`, the literals 0 and 1 and storing; the order `<` needs `T: scalar`, a
 number that is no vector, and arithmetic `T: integer` or `T: floating`. A place of any type is exchanged with
@@ -1039,7 +1040,7 @@ their size.
 
 | | Rule | Refused |
 |---|---|---|
-| Where | a borrow is a parameter, a local, a result, or a part of a record, union or array, which is then a borrow too, below. It stands in no static, heap object or memory that others share, and no type parameter stands for it: what is stored is an owner, a handle (10.3), an item (10.7) or an index | `borrow-stored` |
+| Where | a borrow is a parameter, a local, a result, or a part of another value, which is then a borrow too, below. It stands in no static and behind no `own[dyn I]`: what is stored there is an owner, a handle (10.3), an item (10.7) or an index | `borrow-stored` |
 | Begin | the borrows of a call begin together, when all its arguments have been computed from left to right; so `f(r, r.len())` is allowed | |
 | End | after its last use, at the latest with its block; a borrow that came as a result keeps its sources lent until then | |
 | Reach | it does not outlive its place, and is given to nothing that runs later, below | `borrow-escapes` |
@@ -1048,7 +1049,8 @@ their size.
 | Results | a result that borrows names its sources, `-> &V from self` or `from a, b`, or the module for what lives as long as the program; `from self.text` names what the `&` in the field `text` reaches, and leaves `self` free | `source-missing` |
 | Size | behind a `&mut` parameter the length, the number of pages and the extents are at every return those of the call | `length-mismatch` |
 
-**A value that holds borrows is a borrow.** A record, union or array may have borrows as parts:
+**A value that holds borrows is a borrow.** The borrow may be a field of a record, a case of a union, an element, or
+what a type parameter stands for: `optional[&Node]`, `List[&[]u8]`, `Map[&[]u8, u64]`.
 
 ```gabbro
 use std.text;
@@ -1078,10 +1080,34 @@ fn longest(line: &[]u8) -> &[]u8 from line {
 
 All rules above hold for the whole as for its parts. It lives as long as the one that ends first, has a copy if all its
 parts have one, so not with a `&mut`, and a function that returns it names its sources; where they are several, each of
-its borrows counts as one of all. A linear part makes it linear as well. In a parameter `c: &Cursor` a `&mut` part
-serves for reading only. Nothing leads into a caller's value unseen: through a `&mut` borrow of such a value a part is
-set to a borrow of a part of what it reached, as under *moving forward*, or to a text of the program, and never to one
-of the value itself, which may move [`borrow-stored`].
+its borrows counts as one of all. A linear part makes it linear as well: a `List[&[]u8]` owns its memory and is freed
+before the texts end. In a parameter `c: &Cursor` a `&mut` part serves for reading only.
+
+**What a value takes up is lent to it.** A call puts a borrow into a value behind `&mut` only if its header shows it:
+both have one type parameter, as in `words.push(word)` with `push(self: &mut List[T], value: T)`, or the parameter names
+what it takes from, `words: &mut List[&[]u8] from row` [`source-missing`]. From then on the value borrows that place
+too.
+
+```gabbro
+use std.list.List, std.text;
+
+fn collect(row: &[]u8, words: &mut List[&[]u8] from row) else Failed {
+    for word in text.fields(row, separator: ' ') { words.push(word)?; }
+}
+
+fn first_words(row: &mut [64]u8) else Failed {
+    let mut words = List.create::[&[]u8](8)?;
+    defer { words.free(); }
+    collect(row, &mut words)?;
+    row[0] = 0; // refused [borrow-conflict]: `words` borrows `row` from the call on
+    let count = words.len;
+}
+```
+
+Without a call, a part of such a value is set to a borrow of what it reached before, as under *moving forward*, of what
+the header names so, or of a text of the program, and never to one of the value itself, which may move
+[`borrow-stored`]. A generic body is checked for every type, so where it would let a `T: type` outlive its borrow,
+below, `T` needs a bound that no borrow meets, such as `plain`.
 
 **What runs later takes values.** Code may run when the frame of whoever named it is gone: a context that `start`,
 `spawn` or `prepare` makes, a kernel that is dispatched, an entry, and each function that a signature takes as `F:
@@ -1161,8 +1187,27 @@ pub interface Sink { fn write(self: &mut Self, bytes: &[]u8) else Rejected[usize
 fn greet(target: &mut dyn Sink) else Rejected[usize] { target.write("hello\n")?; }
 ```
 
-There are no closures, because they would hide a borrow, an owner or an allocation. An operation that takes a function
-takes its context beside it (`_with`, section 7.6); elsewhere a record with an interface serves.
+**A function where it is used.** Where a call takes a function in its `[ ]`, the function may stand there itself: `|a,
+b|`, then an expression, which is its result, or a block. The types of its parameters are those that the call gives.
+
+```gabbro
+use std.sort;
+
+record Row { cells: [8]u32; }
+
+fn by_column(rows: &mut []Row, column: usize in 0 ..< 8) {
+    sort.by::[|a, b| a.cells[column] < b.cells[column]](rows);
+}
+```
+
+It may read the names around it. For the rules of borrows each of these is one more argument of the call, lent for
+reading, so `|a, b| a.cells[column] < rows[0].cells[column]` is refused above [`borrow-conflict`]; it changes none of
+them [`assign-immutable`]. For a parameter `F: later` (section 7.3) they are given by value, moved or copied, and a
+borrow is refused [`borrow-escapes`]: `cpu.switch::[|old, now| park(old, now, place)](q, next)`. What such a function
+should change or collect it is handed by the call, as any function: `fn visit[C: type](tree: &Tree, context: &mut C,
+...)`, where `C` may be a list of borrows. A result that borrows does so from the parameters. Nothing is allocated and
+no call becomes indirect. The function is no value: it stands only for a parameter that is called or handed on, not in a
+type and not as a function value [`borrow-escapes`].
 
 Recursion has a measure that decreases [`no-measure`] and a `requires` that limits it, `n <= 64`, unless every call to
 itself is a jump (`@tail`, below); both together bound the stack. The stack need of every entry is that of its
@@ -1206,13 +1251,9 @@ which any program continues (section 24.1). How to read them:
 - `// also: g, h` behind a signature declares `g` and `h` with the same one.
 - A function that makes an `&` from the `&` of a slice, a view, `pages`, an arena or a pool is there a second time, with
   `_mut` behind its name and `&mut` in the place of both: `split_mut`, `get_mut`.
-- A function with a parameter `F` that is a function, `F: function` or `F` of a function type, and that calls `F` is
-  there a second time with `_with` behind its name. It takes one more argument, a `&C`, behind those without a name, and
-  hands it to each call of `F` as the last one, whose type `C` is that of the last parameter of `F`:
-  `queue.lock_when_with::[has_room_for](&size, until: t)`, `sort.by_with::[nearer](&mut points, &origin)`.
-- `F: later` instead says that `F` runs after the call has given its stack away (section 7.3). Its `_with` takes a `C`
-  that is no borrow, and moves or copies it: `cpu.switch_with::[park](q, next, place)`. Where the call can fail, `C` is
-  plain, so a failure loses nothing.
+- A parameter `F` that is a function is called by the operation while it runs. `F: later` says that `F` runs after the
+  call has given its stack away (section 7.3). Where such a call can fail, what `F` reads around it is plain, so a
+  failure loses nothing.
 - A type parameter that is a place (`D: device`) is given by the name of a declared entity or static. So the
   `pending[question[Q, R]]` of a signature is `pending[q]` in a program, with the name of the question.
 - A parameter of type `unit` is left out at a call.
@@ -1559,7 +1600,7 @@ pub fn unwritten.take_last(self: &mut Self) -> T requires written(self) > 0
 pub fn unwritten.move_from(self: &mut Self, source: &mut Self) requires written(source) <= self.len - written(self)
     ensures written(self) == old(written(self)) + old(written(source)) && written(source) == 0
     costs 16 * source.len * size_of::[T]();
-pub fn unwritten.forget[T: plain](self: &mut Self) ensures written(self) == 0;
+pub fn unwritten.forget[T: copied](self: &mut Self) ensures written(self) == 0;
 /// The memory as an array, once all of it is written.
 pub fn unwritten.finish(self: own[Self]) -> own[[]T] requires written(self) == self.len
     ensures result.len == old(self.len);
@@ -1584,7 +1625,7 @@ object of the same type, never anything else.
 
 ```gabbro
 // gabbro/memory.gab, continued
-@fresh pub fn allocate_arena[T: plain](capacity: usize) -> own[arena[T]] else OutOfMemory
+@fresh pub fn allocate_arena[T: copied](capacity: usize) -> own[arena[T]] else OutOfMemory
     ensures result.count == 0 uses allocate;
 @field pub fn arena.count(self: &Self) -> usize;
 pub fn arena.add(self: &mut Self, value: T) -> item[T] else OutOfMemory
@@ -2214,8 +2255,8 @@ policy [`hold-too-long`]. A thread that needs a device for longer than a deadlin
 device under the lock, not the lock: it sets `d.busy` in one `with`, waits, and clears it in a second. So a driver that
 waits for each byte it prints is used by threads, or without a lock, and not under a spinning one.
 
-**Conditions.** `lock_when::[has_room](until: t)` of a `locked` value waits until the predicate holds and enters with
-the lock held. It has a deadline, because no local rule decides that another context will make the predicate true
+**Conditions.** `lock_when::[p](until: t)` of a `locked` value waits until the predicate holds and enters with the lock
+held. It has a deadline, because no local rule decides that another context will make the predicate true
 [`deadline-missing`]. Leaving a lock after a change of its data wakes who waits so.
 
 ```gabbro
@@ -2229,10 +2270,8 @@ record Queue {
 
 static queue: locked[Queue] = locked.new(Queue(items: [0; CAPACITY], head: 0, count: 0));
 
-fn has_room(q: &Queue) -> bool { return q.count < CAPACITY; }
-
 pub fn put(value: u64, until: deadline) else Timeout uses lock queue, wait event {
-    with q = queue.lock_when::[has_room](until: until)? {
+    with q = queue.lock_when::[|q| q.count < CAPACITY](until: until)? {
         q.items[(q.head + q.count) % CAPACITY] = value;
         q.count += 1;
     }
@@ -2394,12 +2433,15 @@ of the record; a plain access to one it does not hold is refused [`race-possible
 ### 11.5 Read-copy-update
 
 `published[T, W]` is a cell with one `own[T]` or none, which many contexts read without waiting. It may be a field of
-`T` itself, so lists and trees are built of such cells. An object goes in by `insert` before what the cell holds, and
-out by `unlink`: both work on the cell `F(&object)` that leads on. `W` names the static that holds the right to write
-them, a `locked[writer[W]]`: `static routes: published[Route, routes_writer] = published.empty();` in
-[sync/routes.gab](../examples/language/sync/routes.gab). `writer.new` stands only in the first value of the static `W`,
-so each structure has one writer [`made-twice`]. In a section nothing that was read is reclaimed; it does not wait
-[`wait-in-reader`].
+`T` itself, so lists and trees are built of such cells. In a section nothing that was read is reclaimed; it does not
+wait [`wait-in-reader`]. `W` names the static that holds the right to write the cells, a `locked[writer[W]]`;
+`writer.new` stands only in its first value, so each structure has one writer [`made-twice`].
+
+**The writer goes through the structure with a cursor.** It begins at a cell that is a static or a part of one
+[`borrow-escapes`] and moves on along `F`, the cell of an object that leads further. The cursor borrows the writer, so
+there is one at a time, and after `remove` it stands where it stood. So no cell of an object that was taken out is ever
+changed, and none leads to an object that is gone. Other objects may hang on an object that is removed, as in a tree:
+they go with it.
 
 ```gabbro
 // gabbro/core.gab, continued
@@ -2408,13 +2450,20 @@ pub fn published.empty() -> Self;
 pub fn published.new(value: own[T]) -> Self;
 /// What it returned stays alive until the section ends.
 pub fn published.get(self: &Self, r: &readers.section) -> &T from r else Empty;
-pub fn published.exchange(self: &Self, w: &mut writer[W], value: own[T]) -> optional[retired[T]];
-/// Puts what this cell holds into the cell `F(&*value)`, and then `value` into this one, so readers see the old way or
-/// the new one. Fails if the cell of `value` is not empty.
-pub fn published.insert[F: function](self: &Self, w: &mut writer[W], value: own[T]) else Rejected[own[T]];
-/// Takes the object out and puts what the cell `F(&object)` holds in its place, so readers inside find a way on. The
-/// cell of the object is empty as soon as `reclaim` gives it back.
-pub fn published.unlink[F: function](self: &Self, w: &mut writer[W]) -> retired[T] else Empty;
+/// The way of the writer, which begins at this cell.
+pub fn published.cursor(self: &Self, w: &mut writer[W]) -> cursor[T, W] from w;
+/// What the cell of the cursor holds.
+pub fn cursor.get(self: &Self) -> &T from self else Empty;
+/// On to the cell `F` of the object that this one holds; without an object the cursor stays.
+pub fn cursor.advance[F: function](self: &mut Self) else Empty;
+/// Puts what this cell holds into the cell `F` of `value`, and then `value` into this one, so readers see the old way
+/// or the new one. Fails if the cell of `value` is not empty.
+pub fn cursor.insert[F: function](self: &mut Self, value: own[T]) else Rejected[own[T]];
+/// Takes the object out and puts what its cell `F` holds in its place, so readers inside find a way on. The cell of the
+/// object is empty as soon as `reclaim` gives it back.
+pub fn cursor.remove[F: function](self: &mut Self) -> retired[T] else Empty;
+/// Takes the object out with all that hangs on it.
+pub fn cursor.exchange(self: &mut Self, value: own[T]) -> optional[retired[T]];
 /// For who has `&mut` to the cell, as before it is published or after `reclaim`: no reader, no writer.
 pub fn published.contents(self: &mut Self) -> &mut optional[own[T]] from self;
 pub fn writer.new() -> Self;
@@ -2868,7 +2917,7 @@ fn keep_time() on start(domain: vault) { // refused [secret-clock]: the time of 
 ```
 
 **Generic code.** A labelled type stands for a type parameter only where nothing but moving is asked of it: it
-implements `plain`, `small` and `zeroable` as its contents do and no other interface of `core`, neither `readable`,
+implements `plain`, `copied` and `zeroable` as its contents do and no other interface of `core`, neither `readable`,
 which has `==`, nor `number`, `wire` or `atomic_word` [`type-mismatch`]. So a list, a queue or a lock holds secrets like
 numbers, `replace` and `copy_from` move them, and a body that compares its values, takes their bytes or calculates with
 them gets none, unless its function is marked `@constant_time`. An interface of the program is implemented for a
@@ -3316,7 +3365,7 @@ same name.
 
 ```gabbro
 // gabbro/core.gab, continued
-pub interface plain { } pub interface readable { } pub interface small { } pub interface zeroable { }
+pub interface plain { } pub interface readable { } pub interface copied { } pub interface zeroable { }
 pub interface wire { } pub interface number { } pub interface scalar { } pub interface integer { }
 pub interface register_word { }
 pub interface atomic_word { } pub interface register_value { } pub interface floating { }
@@ -3354,10 +3403,10 @@ pub fn erase[T: plain](x: &mut T) costs 16 * size_of::[T]();
 pub fn fma[T: floating](a: T, b: T, c: T) -> T;
 pub fn optional.is_some(self: &Self) -> bool;
 pub fn optional.take(self: &mut Self) -> Self ensures same_bits(result, old(*self)) && !self.is_some();
-pub fn optional.or[T: plain](self: Self, value: T) -> T;
+pub fn optional.or[T: copied](self: Self, value: T) -> T;
 pub fn place.replace[T: type](self: &mut T, value: T) -> T
     ensures same_bits(result, old(*self)) && same_bits(*self, value) costs 16 + 4 * size_of::[T]();
-pub fn value.copy[T: plain](self: &T) -> T ensures same_bits(result, *self) costs 16 + 4 * size_of::[T]();
+pub fn value.copy[T: copied](self: &T) -> T ensures same_bits(result, *self) costs 16 + 4 * size_of::[T]();
 pub fn integer.min[T: number](self: T, other: T) -> T;  // also: max
 @field pub fn slice.len[T: type](self: &[]T) -> usize;
 pub fn slice.get[T: type](self: &[]T, index: usize) -> &T from self else Outside
@@ -3376,11 +3425,11 @@ pub fn slice.same(self: &[]u8, other: &[]u8) -> bool ensures result ==> self.len
 pub fn slice.position(self: &[]u8, value: u8) -> usize else Outside
     ensures result < self.len && self[result] == value costs 32 * self.len;
 pub fn slice.array[N: usize, T: type](self: &[]T) -> &[N]T from self requires self.len == N;
-pub fn slice.fill[T: plain](self: &mut []T, value: T) ensures forall i in 0 ..< self.len: self[i] == value
+pub fn slice.fill[T: copied](self: &mut []T, value: T) ensures forall i in 0 ..< self.len: self[i] == value
     costs 16 * self.len;
-pub fn slice.copy_from[T: plain](self: &mut []T, source: &[]T) requires self.len == source.len
+pub fn slice.copy_from[T: copied](self: &mut []T, source: &[]T) requires self.len == source.len
     ensures forall i in 0 ..< self.len: self[i] == source[i] costs 16 * self.len;
-pub fn slice.move_within[T: plain](self: &mut []T, source: usize, target: usize, count: usize)
+pub fn slice.move_within[T: copied](self: &mut []T, source: usize, target: usize, count: usize)
     requires source + count <= self.len && target + count <= self.len costs 16 * count;
 @field pub fn view.extents(self: &Self) -> &[R]usize from self;
 @field pub fn view.len(self: &Self) -> usize;
@@ -3393,19 +3442,19 @@ pub fn view.plane(self: &view[T, 3], i: usize) -> &view[T, 2] from self requires
     ensures result.extents[0] == self.extents[1] && result.extents[1] == self.extents[2];
 ```
 
-The interfaces of the first lines are implemented by the compiler: `plain`, `readable` and `small` (section 6.4),
+The interfaces of the first lines are implemented by the compiler: `plain`, `readable` and `copied` (section 6.4),
 `zeroable` (10.1), `wire` (12.2), `number`, `integer`, `floating` and `register_word` (`u8` to `u64`) by the types their
 names say, `number`, `integer` and `floating` also by vectors of them, `scalar` by every number that is no vector,
 `atomic_word` by what an atomic holds (11.3), `register_value` by `wire` types, the address of a loan, a
 `message_target` and, as part of a register, `bool` and integers of any width. `decode` uses the clause `invariant` of
-`L` as its test. `x.replace` is an operation of every mutable place, `copy` of every plain one, `min` and `max` of every
-number. Only clauses have `old`, `written`, `elements`, `distinct`, `ring`, `given`, `given_empty`, `uniform`,
-`together`, `objects_of`, `depth_of`.
+`L` as its test. `x.replace` is an operation of every mutable place, `copy` of every one that has a copy, `min` and
+`max` of every number. Only clauses have `old`, `written`, `elements`, `distinct`, `ring`, `given`, `given_empty`,
+`uniform`, `together`, `objects_of`, `depth_of`.
 
-A type with a range, `u32 in 1 ..= 9`, is `plain`, `small` and `readable`, and `zeroable` if 0 lies in it. It implements
-none of the interfaces with which one computes, `number`, `scalar`, `integer`, `floating`, `register_word` and
-`atomic_word`, because their results leave the range: an argument found from a value is the type without its range, and
-one that is written is refused [`type-mismatch`]. Only `convert::[u32 in 1 ..= 9](x)` takes it, which fails for what
+A type with a range, `u32 in 1 ..= 9`, is `plain`, `copied` and `readable`, and `zeroable` if 0 lies in it. It
+implements none of the interfaces with which one computes, `number`, `scalar`, `integer`, `floating`, `register_word`
+and `atomic_word`, because their results leave the range: an argument found from a value is the type without its range,
+and one that is written is refused [`type-mismatch`]. Only `convert::[u32 in 1 ..= 9](x)` takes it, which fails for what
 lies outside.
 
 ### 14.2 Computing
@@ -3598,7 +3647,7 @@ These modules are Gabbro text of the example tree and used like any other. Their
 | Module | Type | Operations |
 |---|---|---|
 | [`std.list`](../examples/language/std/list.gab) | `List[T]`, an array that grows | `List.create(room)`, `push(v)`, `append(&xs)`, `pop()`, `swap_remove(i)`, `items()`, `items_mut()`, `len`, `reserve(n)`, `clear()` |
-| [`std.map`](../examples/language/std/map.gab) | `Map[K, V]`, for a `K: Key` with `hash` and `same` | `Map.create(room, seed)`, `get(&k)`, `get_mut(&k)`, `put(k, v)`, `remove(&k)`, `entries()`, `len` |
+| [`std.map`](../examples/language/std/map.gab) | `Map[K, V]`, for a `K: Key` with `hash` and `equals` | `Map.create(room, seed)`, `get(&k)`, `get_mut(&k)`, `or_insert(k, v)`, `put(k, v)`, `remove(&k)`, `entries()`, `len` |
 | [`std.short`](../examples/language/std/short.gab) | `Short[N]`, text of at most `N` bytes, a `Key` | `Short.of::[N](bytes)`, `text()` |
 | [`std.sort`](../examples/language/std/sort.gab) | `Less[T]`, the type of an order | `sort.ascending(&mut xs)`, `sort.by::[f](&mut xs)` |
 | [`std.files`](../examples/language/linux/files.gab), [`std.sockets`](../examples/language/linux/sockets.gab), [`std.ready`](../examples/language/linux/ready.gab) | `File`, `Listener`, `Connection`, `Packets`, `Attendant` | below, and in the files |
@@ -3616,6 +3665,7 @@ pub union FileError { not_found; not_allowed; name_taken; no_room; too_long; no_
 pub fn Reader.open(name: &[]u8) -> Reader else FileError;
 pub fn Reader.input() -> Reader else FileError;  // The standard input
 pub fn Reader.read(self: &mut Reader, target: &mut List[u8]) -> usize else FileError;  // How many came; 0 is the end
+pub fn read_all(name: &[]u8, most: usize) -> List[u8] else FileError;  // The whole file, if it has no more bytes
 /// For a file that holds a key: the bytes are labelled, and the buffer is erased. Not after `read` or `read_line`.
 pub fn Reader.read_secret(self: &mut Reader, target: &mut List[secret[u8]]) -> usize else FileError;
 /// The next line without its end; false at the end of the file.
@@ -4172,14 +4222,12 @@ fn park(old: own[execution], q: &mut cpu.quiet, place: usize in 0 ..< 8) {
     let .none = before else { cpu.stop(); }
 }
 
-fn park_at(old: own[execution], q: &mut cpu.quiet, place: &usize) { park(old, q, *place % 8); }
-
 fn sleep_at(place: usize in 0 ..< 8, q: &mut cpu.quiet, next: own[execution]) {
-    cpu.switch_with::[park](q, next, place);
+    cpu.switch::[|old, now| park(old, now, place)](q, next);
 }
 
-fn sleep_near(place: usize, q: &mut cpu.quiet, next: own[execution]) {
-    cpu.switch_with::[park_at](q, next, &place); // refused [borrow-escapes]: `place` lies on the stack that is left
+fn sleep_near(place: &usize, q: &mut cpu.quiet, next: own[execution]) {
+    cpu.switch::[|old, now| park(old, now, *place % 8)](q, next); // refused [borrow-escapes]: the lender may be gone
 }
 ```
 
@@ -5770,7 +5818,7 @@ fn_item         = "fn" IDENT [ "." IDENT ] [ generic_params ] signature ( block 
 generic_params  = "[" generic_param { "," generic_param } "]" ;
 generic_param   = IDENT ":" ( "type" | name_type { "+" name_type } [ "in" range ] ) ;
 signature       = "(" [ params ] ")" [ "->" result ] [ "else" type ] clauses ;
-params          = param { "," param } ;  param = [ "mut" ] IDENT ":" type ;
+params          = param { "," param } ;  param = [ "mut" ] IDENT ":" type { "from" path } ;
 result          = ( type | "(" field { "," field } ")" ) [ "from" path { "," path } ] ;  field = IDENT ":" type ;
 clauses         = [ "on" expr ] { "requires" clause } { "ensures" [ "else" ] clause } [ "uses" use { "," use } ]
                   [ "costs" arguments ] [ "decreases" clause ] [ "needs" expr { "," expr } ] ;
@@ -5785,7 +5833,8 @@ type            = name_type [ "in" range ] | "&" [ "mut" | "out" ] type | "[" [ 
 name_type       = path [ "[" generic_args "]" ] ;  path = IDENT { "." IDENT } ;
 range           = quantity range_op quantity ;  range_op = "..<" | "..=" ;
 generic_args    = generic_arg { "," generic_arg } ;
-generic_arg     = type | literal | "." IDENT | "(" expr ")" ;
+generic_arg     = type | literal | "." IDENT | "(" expr ")" | function_literal ;
+function_literal = ( "||" | "|" IDENT { "," IDENT } "|" ) ( block | expr ) ;
 
 expr            = ( "forall" | "exists" ) IDENT { "," IDENT } "in" source ":" expr | disjunction [ "==>" expr ] ;
 disjunction     = conjunction { "||" conjunction } ;
@@ -6237,6 +6286,7 @@ its `defer` and on, costs nothing.
 | `defer { D }`, `defer else { D }` | each exit of the block sets `way` to its number and goes to the end of the block; there `D` stands once, for `defer else` behind `if` over the numbers of the failing exits on which its values are still there, the last `defer` first; then a `match` on `way` goes on. The value of a `return` is computed before |
 | `with g = e { B }`, with `else { E }` | acquire, `B`, and the release as a `defer`; `E` stands once, behind a flag for the failure of the acquisition, for `time.limit` that of the end |
 | `x.f(a)` for a method | `T.f(&x, a)`, `T.f(&mut x, a)` or `T.f(x, a)` as `self` says |
+| `g::[\|a\| e](x)`, `e` with the names `c` around it | `g::[h](x)` with a private `h` of the parameters `a` and `c`; `g` hands `c` on to each call of `h`, by `&`, for `F: later` by value |
 | `lock_when::[p](until: t)` | lock; while `p` fails: release, sleep on the word of the lock, lock |
 | `for ... on p` | a queue of equal parts, taken by the workers of `p` and the context itself, and a join; for a fold a part of its own for each block, put together in order |
 | `for ... on lanes` | the same `for`; for a sum of floats in `lanes(N)` an array of `N` parts, `parts[(i - a) % N] += e;`, and a loop that puts them together at the end of a block |
@@ -6357,7 +6407,7 @@ runs and which a row of section 24.1 replaces by instructions.
 | `locked.*`, `spin_locked.*`, `rw_locked.*`, `locks.both` | locks | right | core; `lock_when` X7; the others X8 |
 | `atomic.*`, `atomics.fence` | accesses that contexts share | machine | core; what reads and writes X2, X4, X10; `wait_while`, `wake` X7 |
 | `atomics.link`, `atomics.chain.*` | a list that is handed over whole | right | X28 |
-| `published.*`, `writer.*`, `retired.*`, `readers.*` | reading without a lock | right | X9 |
+| `published.*`, `cursor.*`, `writer.*`, `retired.*`, `readers.*` | reading without a lock | right | X9 |
 | `per_context.*`, `per_cpu.*` | one place for each context, each processor | right | core; `per_cpu` X6 |
 | `shared.*` | copies of memory that others write | right: the value may be torn | core |
 | `channel.*`, `question.*`, `pending.*`, `session.*`, `link.*`, `system_register.*` | the declared outside | right | core; registers X14 |
@@ -6806,10 +6856,10 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `unknown-use` | an item of `uses` with an unknown first word | one of the words of section 7.1 |
 | `out-unwritten` | an `&out` parameter that is not written completely | write all of it, or `ensures written(x) == n` |
 | `borrow-conflict` | a use of a place that is borrowed exclusively, or a change of one that is borrowed | end the first borrow before: use it earlier, name disjoint parts, or copy the value out |
-| `source-missing` | a signature whose result borrows without a source, or is `&mut` from a `&` argument that gives no exclusive right | `from a` at the result, or a `&mut` parameter |
+| `source-missing` | a signature whose result borrows, or whose `&mut` parameter takes up a borrow, without a source; one whose result is `&mut` from a `&` argument that gives no exclusive right | `from a` at the result or the parameter, or a `&mut` parameter |
 | `not-a-place` | `=` or a mutable borrow of an expression that is no place, often after a missing `;` | a name on the left side; look at the end of the line before |
 | `borrow-escapes` | a borrow that may outlive its place | return the owner or a copy, or start inside a `scope` |
-| `borrow-stored` | a borrow, a value that holds one, or a function of a loaded module, in a static, a heap object or shared memory, or for a type parameter; one put into a caller's value | an owner, a handle, an item or an index; return the borrow and name its source |
+| `borrow-stored` | a borrow, a value that holds one, or a function of a loaded module, in a static or behind `own[dyn I]`; a borrow of a value put into the value itself | an owner, a handle, an item or an index |
 | `used-after-move` | a use of a value that was moved or consumed | `&x` at the earlier call, or give the value back |
 | `value-leaked` | a linear value that a path does not consume | consume it on that way: `free`, `take_back`, `wait`, or return it |
 | `made-twice` | a writer or a durable region that a second place of the program makes | make it once, in the first value of its static |
@@ -6942,7 +6992,7 @@ the end of the block that contains it, so not in the `else` block of its own `le
 ```text
 Apart Busy Empty Failed Fault Malformed NotStarted OutOfMemory Outside Overflow Quarantined Rejected Sequence Spent
 Stale Timeout Unsupported Walk accelerator align_of appender atomic atomic_word be bf16 bits_as block bool bytes_of
-channel cleared common convert copying costs_of costs_of_with deadline decode decode_mut device device_address
+channel cleared common convert copying costs_of deadline decode decode_mut device device_address
 device_part domain drain driver durable durable_contents duration either ended erase executable executable_format
 execution f16 f32 f64 f8 f8_wide fault_kind floating flushed fma grid grid_id group group_id group_memory handle
 instant integer interrupt inverted isize key key_purpose lane lane_id lane_scope lent less_one level link lock_level

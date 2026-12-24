@@ -1,20 +1,27 @@
 // A map from keys to values, which may be linear. After the two loops of free_place every place is taken; then the
 // invariant of Map makes used equal to the length, which requires excludes, so assert false holds: the place is not
 // reached, and nothing is compiled for it. A quarter of the places stays empty, so a search ends after a few steps
-// unless many keys fall together.
+// unless many keys fall together. A key may be a borrow, `Map[&[]u8, u64]`: such a map lives as long as the texts.
+
+use std.text;
 
 pub interface Key {
     /// Equal keys give equal numbers.
     fn hash(self: &Self, seed: u64) -> u64;
-    fn same(self: &Self, other: &Self) -> bool;
+    fn equals(self: &Self, other: &Self) -> bool;
 }
 
-pub record Item[K: Key + plain, V: type] {
+implement Key for &[]u8 {
+    fn hash(self: &Self, seed: u64) -> u64 { return text.hash(*self, seed); }
+    fn equals(self: &Self, other: &Self) -> bool { return self.same(*other); }
+}
+
+pub record Item[K: Key + copied, V: type] {
     pub key: K;
     pub value: V;
 }
 
-pub record Map[K: Key + plain, V: type] {
+pub record Map[K: Key + copied, V: type] {
     places: own[[]optional[Item[K, V]]];
     used: usize;
     seed: u64;
@@ -48,11 +55,30 @@ pub fn Map.put(self: &mut Self, key: K, value: V) -> optional[V] else Rejected[V
         if self.used >= self.places.len / 4 * 3 {
             self.grow() else { return else Rejected(value: value); }
         }
-        self.place(Item(key: key, value: value));
+        let _ = self.place(Item(key: key, value: value));
         return .none;
     }
     let .some(item) = &mut self.places[i] else { assert false; }
     return .some(item.value.replace(value));
+}
+
+/// The place of the value for `key`, where `value` goes in first if there is none.
+pub fn Map.or_insert[V: copied](self: &mut Self, key: K, value: V) -> &mut V from self else OutOfMemory
+    uses allocate
+{
+    let i = self.find_or_place(key, value)?;
+    let .some(item) = &mut self.places[i] else { assert false; }
+    return &mut item.value;
+}
+
+fn Map.find_or_place[V: copied](self: &mut Self, key: K, value: V) -> usize else OutOfMemory
+    ensures result < self.places.len && self.places[result].is_some()
+    uses allocate
+{
+    return self.find(&key) else {
+        if self.used >= self.places.len / 4 * 3 { self.grow()?; }
+        return self.place(Item(key: key, value: value));
+    }
 }
 
 pub fn Map.remove(self: &mut Self, key: &K) -> optional[V] {
@@ -67,7 +93,7 @@ pub fn Map.remove(self: &mut Self, key: &K) -> optional[V] {
         i = self.after(i);
         let .some(item) = self.places[i].take() else { break; }
         self.used -= 1;
-        self.place(item);
+        let _ = self.place(item);
     }
     let .some(item) = removed else { return .none; }
     return .some(item.value);
@@ -78,9 +104,9 @@ pub fn Map.remove(self: &mut Self, key: &K) -> optional[V] {
 /// What the map holds, for a `for`; the order means nothing.
 pub fn Map.entries(self: &Self) -> Entries[K, V] from self { return Entries(rest: &self.places); }
 
-pub record Entries[K: Key + plain, V: type] { rest: &[]optional[Item[K, V]]; }
+pub record Entries[K: Key + copied, V: type] { rest: &[]optional[Item[K, V]]; }
 
-implement[K: Key + plain, V: type] Walk[Item[K, V]] for Entries[K, V] {
+implement[K: Key + copied, V: type] Walk[Item[K, V]] for Entries[K, V] {
     fn left(self: &Self) -> usize { return self.rest.len; }
 
     fn next(self: &mut Self) -> &Item[K, V] from self.rest else Empty {
@@ -93,7 +119,7 @@ implement[K: Key + plain, V: type] Walk[Item[K, V]] for Entries[K, V] {
     }
 }
 
-pub fn Map.free[V: plain](self: Self) { self.places.free(); }
+pub fn Map.free[V: copied](self: Self) { self.places.free(); }
 
 /// Ends the map; the caller frees what is left in it.
 pub fn Map.take_apart(self: Self) -> own[[]optional[Item[K, V]]] { return self.places; }
@@ -122,19 +148,21 @@ fn Map.find(self: &Self, key: &K) -> usize else Missing
         invariant i < self.places.len
     {
         let .some(item) = &self.places[i] else { return else Missing(); }
-        if item.key.same(key) { return i; }
+        if item.key.equals(key) { return i; }
         i = self.after(i);
     }
     return else Missing();
 }
 
-fn Map.place(self: &mut Self, item: Item[K, V])
+fn Map.place(self: &mut Self, item: Item[K, V]) -> usize
     requires self.used < self.places.len
     ensures self.used == old(self.used) + 1
+    ensures result < self.places.len && self.places[result].is_some()
 {
     let i = self.free_place(&item.key);
     self.places[i] = .some(item);
     self.used += 1;
+    return i;
 }
 
 fn Map.free_place(self: &Self, key: &K) -> usize
@@ -164,7 +192,7 @@ fn Map.grow(self: &mut Self) else OutOfMemory
     for i in 0 ..< self.places.len
         invariant larger.used <= i && larger.places.len > self.places.len
     {
-        if let .some(item) = self.places[i].take() { larger.place(item); }
+        if let .some(item) = self.places[i].take() { let _ = larger.place(item); }
     }
     self.used = larger.used;
     self.places.replace(larger.places).free();
