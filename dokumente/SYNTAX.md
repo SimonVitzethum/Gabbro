@@ -3959,10 +3959,10 @@ A `&mut` slice gives chunks that can be stored to. `bits_of[N]` is the unsigned 
 
 **`std.text`.** Text is a row of bytes, by convention UTF-8. A line is a list of parts, each of which says what it is,
 and one call writes them all or, where the memory does not suffice, nothing. So it fails in one place, and `write` needs
-no heap. A text with holes is that list: `{e}` stands for `e.part()`, where `e` is an expression without a `STRING` in
-it. What a type prints is its implementation of `Printed`, found when the program is translated; a `secret` has none, so
-no secret gets into a line. No number is turned into text before the call that writes it, and nothing is kept behind the
-caller's back:
+no heap. A text with holes is that list: `{e}` stands for the parts of `e.printed()`, where `e` is an expression without
+a `STRING` in it. What a type prints is its implementation of `Printed`, found when the program is translated; a
+`secret` has none, so no secret gets into a line. No number is turned into text before the call that writes it, and
+nothing is kept behind the caller's back:
 
 ```gabbro
 // std/text.gab
@@ -3972,14 +3972,22 @@ pub union Part { text(&[]u8); number(u64); signed(i64); hexadecimal(u64); spaces
     fraction_32(f32); rounded(value: f64, digits: u8); }
 
 /// Implemented for every integer type of at most 64 bits, `f32`, `f64`, `&[]u8` and `Part`.
-pub interface Printed { fn part(self: &Self) -> Part from self costs 16; }
+pub interface Printed[N: usize = 1] { fn printed(self: &Self) -> [N]Part from self costs 16 * N; }
 ```
 
 ```gabbro
-use std.text;
+use std.text, std.text.Part, std.text.Printed;
 
-fn state_of(target: &mut []u8, name: &[]u8, done: u64) -> &[]u8 from target else Outside {
-    return text.write(target, "{name}: {done} blocks\n")?;
+record Point { x: i32; y: i32; }
+
+implement Printed[5] for Point {
+    fn printed(self: &Self) -> [5]Part from self {
+        return [.text("("), .signed(self.x as i64), .text(", "), .signed(self.y as i64), .text(")")];
+    }
+}
+
+fn state_of(target: &mut []u8, name: &[]u8, at: Point) -> &[]u8 from target else Outside {
+    return text.write(target, "{name} is at {at}\n")?;
 }
 ```
 
@@ -4045,6 +4053,7 @@ wait for a connection takes the deadline at which it ends, so many small steps n
 
 ```gabbro
 // std/linux/files.gab, signatures
+/// In a text `{e}` tells it in words.
 pub union FileError { not_found; not_allowed; name_taken; no_room; too_long; no_memory(OutOfMemory);
     other(host.Refused); }
 pub fn Reader.open(name: &[]u8) -> Reader else FileError;
@@ -6342,7 +6351,7 @@ prints the difference and writes it only with the word `accept`.
 versions are two dependencies with two names, `store` and `old_store`. A type belongs to the hash of its library: that
 of one is refused for that of the other [`type-mismatch`], with both places in the message; the same library with the
 same flags, reached on two ways, is one, with one set of statics. A library sees the names of its own files and its own
-dependencies, never those of its user, and brings no name into his texts but by his `use`.
+dependencies, never those of its user, and brings no name into their texts but by their `use`.
 
 ```gabbro
 // tallies.gab
@@ -6373,8 +6382,26 @@ pub fn line[N: usize](target: &mut []u8, name: &[]u8, counted: &Tallies[N], thin
 }
 ```
 
+```gabbro
+// gather/main.gab, the program file for both targets
+use report, std.files, std.text, tallies.Tallies;
+
+declare app: domain(memory: 1 << 20);
+
+static visits: Tallies[4] = Tallies.new();
+
+/// Counts how often a word of the text has one, two, three or more bytes.
+fn main(handoff: host.Handoff) on start {
+    let given = handoff.argument(1) else "";
+    for word in text.words(given) { visits.add(word.len.min(4) -| 1); }
+    let mut room = [0; 80];
+    let line = report.line(&mut room, "long words", &visits, 3) else { return; }
+    files.print("{line}");
+}
+```
+
 **Checked once.** A library is checked against its own interface, the `pub` declarations that its first module shows,
-and its user against this interface alone. What the user gets to know is all that he can rely on, and what the library
+and its user against this interface alone. What the user gets to know is all that they can rely on, and what the library
 does beyond it is an error of the library:
 
 | Crosses the border | How | What the checker does with it for a program |
@@ -6978,7 +7005,7 @@ expansion rests, and its section names them.
 | `for ... on lanes` | the same `for`; for a sum of floats in `lanes(N)` an array of `N` parts, `parts[(i - a) % N] += e;`, and a loop that puts them together at the end of a block |
 | a task | a union of its states, one per wait, and a function that advances it |
 | `dyn I` | a record of a borrow and a borrow of the function table |
-| `"a {e} b"` | `&[.text("a "), e.part(), .text(" b")]`; text of length 0 is left out |
+| `"a {e} b"` | `&[.text("a "), p[0], .text(" b")]` with `let p = e.printed();` before it, for `N` parts `p[0]` to `p[N - 1]`; text of length 0 is left out |
 | `lend x to y for r` | `y.accept(x, r)`, a function of the holder's module over sections 16.2, 17.2 |
 
 ## 23. Core image

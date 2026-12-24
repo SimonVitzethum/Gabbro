@@ -50,12 +50,13 @@ pub fn Slots.get_mut(self: &mut Self, name: Name) -> &mut T from self else Missi
     return value;
 }
 
-/// Takes the object out. Where the list of free places finds no memory, its place stays unused.
+/// Takes the object out. Its place stays unused where its turns are used up or the list of free places finds no
+/// memory.
 pub fn Slots.remove(self: &mut Self, name: Name) -> T else Missing uses allocate {
     let places = self.places.items_mut();
     if name.place >= places.len || places[name.place].turn != name.turn { return else Missing(); }
     let .some(value) = places[name.place].value.take() else { return else Missing(); }
-    self.gone.push(name.place) else { }
+    if name.turn < LAST { self.gone.push(name.place) else { } }
     return value;
 }
 

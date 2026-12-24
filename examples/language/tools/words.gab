@@ -1,7 +1,7 @@
 // Counts the words of a file and prints the most frequent ones: an application with a file, a map, a sorted list and
 // output. The name of the file is the first argument. The map and the list borrow the words from `bytes`.
 
-use std.files, std.files.Reader, std.list.List, std.map.Map, std.sort, std.text, std.walks;
+use std.files, std.files.FileError, std.list.List, std.map.Map, std.sort, std.text, std.walks;
 
 declare app: domain(memory: 1 << 26);
 
@@ -15,11 +15,11 @@ const SHOWN: usize = 10;
 
 fn main(handoff: host.Handoff) -> u8 on start {
     let name = handoff.argument(1) else { files.print_error("usage: words FILE\n"); return 2; }
-    report(name) else { files.print_error("words: this did not work\n"); return 1; }
+    report(name) else e { files.print_error("words: {name}: {e}\n"); return 1; }
     return 0;
 }
 
-fn report(name: &[]u8) else Failed {
+fn report(name: &[]u8) else FileError {
     let bytes = files.read_all(name, MOST_BYTES)?;
     defer bytes.free();
     let mut counts = Map.create::[&[]u8, u64](1024, random.public())?;

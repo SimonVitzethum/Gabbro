@@ -13,7 +13,7 @@ union Step { none; reading(at: u64); writing(at: u64); }
 fn main(handoff: host.Handoff) -> u8 on start {
     let from = handoff.argument(1) else { return 2; }
     let to = handoff.argument(2) else { return 2; }
-    copy(from, to) else { files.print_error("copies: this did not work\n"); return 1; }
+    copy(from, to) else { files.print_error("copies: {from} was not copied\n"); return 1; }
     return 0;
 }
 
