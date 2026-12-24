@@ -1,6 +1,7 @@
 // A sparse matrix times a vector. The rows of the matrix lie one after another: row r has the elements starts[r] to
 // starts[r + 1] - 1 of values, and columns tells the column of each. What the kernel requires of these numbers is known
-// at the host, and stays known while they are lent for reading; so no access in the kernel has a test.
+// at the host, and stays known while they are lent for reading; so no access in the kernel has a test. This
+// needs numbers of the program itself, or a copy that a family with .checked_code has made (19.3).
 
 use compute.histogram.ComputeBoard;
 

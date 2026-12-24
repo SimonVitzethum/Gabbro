@@ -318,7 +318,7 @@ An argument with `?` may be left out; `to p` stands behind the declaration.
 | `provides[I: interface_name]` | `from_world: world` | services for the software above (18.2) |
 | `static_choice` | `initial: bool` | a branch that is patched when its value changes (18.3) |
 | `accelerator` | `units?: units, most?: usize` | devices that run kernels (19.7) |
-| `pipeline` | `vertex: function, fragment: function, cull: graphics.Facing, depth?: graphics.DepthTest, stencil?: graphics.Stencil, samples?: usize, blend: graphics.Blending` | how triangles are drawn (20) |
+| `pipeline` | `vertex: function, fragment: function, cull: graphics.Facing, depth?: graphics.DepthTest, keep_depth?: bool, stencil?: graphics.Stencil, samples?: usize, blend?: graphics.Blending` | how triangles are drawn (20) |
 <!-- end -->
 
 ### 3.4 Types with a rule of their own
@@ -1798,6 +1798,9 @@ pub fn needed(bytes: usize) -> usize ensures result * size() >= bytes && result 
     ensures result.count == count uses allocate;
 @fresh pub fn allocate_slice[T: zeroable](count: usize) -> own[[]T, pages] else OutOfMemory
     ensures result.len == count uses allocate;
+/// Element `i` is `F(i)`; for a `T` that zeros are no value of, a union or a record with an invariant.
+@fresh pub fn allocate_with[F: function, T: type](count: usize) -> own[[]T, pages] else OutOfMemory
+    ensures result.len == count uses allocate costs 800 + count * (32 + costs_of::[F]());
 @fresh pub fn allocate_value[T: zeroable]() -> own[T, pages] else OutOfMemory uses allocate;
 pub fn join(a: own[pages], b: own[pages]) -> own[pages] else Apart[own[pages]]
     ensures result.count == old(a.count) + old(b.count);
@@ -2435,9 +2438,10 @@ owner (section 11.4), if the target accesses it in one piece. The order of an op
 An order that the operation cannot have is refused [`order-invalid`]; a target that does not order `.sequential`
 accesses refuses them [`capability-missing`]. No later store becomes visible before a `.relaxed` load whose result is
 used, so a value can never justify itself: on weakly ordered processors the compiler puts a branch that is never taken
-behind the load, an accelerator waits for the value (section 26.2). With the capability `.atomic_double` an atomic holds
-two words as well, `atomic[[2]u64]`, for `load` and `compare_exchange`. A loop that waits by loads is bounded (section
-9.3), or uses `wait_while`.
+behind the load, an accelerator waits for the value before the next operation on an atomic (section 26.2); what it
+stores in plain memory in between, nobody reads before an order that also covers the load. With the capability
+`.atomic_double` an atomic holds two words as well, `atomic[[2]u64]`, for `load` and `compare_exchange`. A loop that
+waits by loads is bounded (section 9.3), or uses `wait_while`.
 
 **One instruction.** Each of these operations accesses memory in one instruction and never repeats, so it ends after a
 number of steps that nobody else changes. Every target has one for `load` and `store`, and for integers of 4 and 8 bytes
@@ -5430,14 +5434,20 @@ fn run_on_device(queue: &mut accelerator.queue[board.gpu], x: &lent[[]f32, board
 }
 ```
 
-`k.dispatch(q, ...)` is a call: the arguments are those of the kernel, where a parameter `&T` takes a loan of `T` to the
-queue's device for `.read`, and `&mut T` one for `.read_write` [`type-mismatch`]. `requires` is decided here. What a
-kernel ensures is known to the calls after it in the same batch, and after the `wait` to later dispatches for as long as
-no kernel gets the loan to write, for ever after `into_common()`; not at the host, where what comes back from a device
-is an outside value. So a kernel that needs a fact about contents, such as indices below a length, gets it from a loan
-of program memory for `.read` (section 10.5), or from one `accelerator.copy`, which `ensures` that the copy is equal. A
-family without `.checked_code` (section 19.7) gives no `ensures`: there a kernel uses `get`. A refused dispatch gives
-its arguments back like any other call (section 8).
+`k.run(q, ..., until: t)` is a call that ends when the kernel has. The arguments are those of the kernel, where a
+parameter `&T` takes a loan of `T` to the queue's device for `.read`, and `&mut T` one for `.read_write`
+[`type-mismatch`]; `run` also takes the owner of whole pages, lends it and takes it back. `requires` is decided here.
+`k.dispatch(q, ...)` with the same arguments, but loans only, returns at once with a *ticket*; one that is refused, as
+where all `slots:` of the queue are taken, gives them back like any other call (section 8). A kernel may be generic like
+every function, `scale::[f32].run(...)`, and is compiled for each instance that the program names; names of the function
+around it are handed on by value, as arguments.
+
+**Facts.** What a kernel ensures is known to the calls after it in the same batch, and after the `wait` to later
+dispatches for as long as no kernel gets the loan to write, for ever after `into_common()`; not at the host, where what
+comes back from a device is an outside value. So a kernel that needs a fact about contents, such as indices below a
+length, gets it from a loan of program memory for `.read` (section 10.5), or from one `accelerator.copy`, which
+`ensures` that the copy is equal. A family without `.checked_code` (section 19.7) gives no `ensures`, that of a copy
+included: there a kernel reads such indices from a loan of program memory, or uses `get`.
 
 A ticket is linear. A `wait` that fails gives the work up: its memory is in *quarantine* until the work has ended after
 all, or the device was reset. Nothing uses memory in quarantine, whoever still has a name for it: a `dispatch` with such
@@ -5569,8 +5579,10 @@ permission of the operating system, the operations of `matrix` enter and leave i
 it; `vec[T, .native]` keeps the length it has outside, and a target whose system refuses has no row.
 [compute/product.gab](../examples/language/compute/product.gab) multiplies matrices of any size on every family.
 
-An image has up to `levels` sizes, each half the one before; `upload` or `texture.fill_levels` gives a level its
-contents. A `resources` table of images stands for an image with layers.
+`texel[F]` is what an image of the format `F` holds: `vec[f32, 4]`, for formats of whole numbers `u32` or `i32` or a
+vector of them, with fewer channels a shorter vector, with one a number. An image has up to `levels` sizes, each half
+the one before; `upload` or `texture.fill_levels` gives a level its contents. A `resources` table of images stands for
+an image with layers.
 
 ```gabbro
 // gabbro/matrix.gab
@@ -5695,6 +5707,19 @@ device, one question is sent for each batch, and the device lacks `.checked_code
 The rest of the program stays. What a device needs before its first queue, such as firmware of its maker, the driver of
 the family takes from the image and hands to the device; that firmware reaches no more than the device.
 
+**What a guarantee costs here.** Bounds, races and lifetimes cost nothing in a kernel. These cost time, and each can be
+given up where a program does not need it, in the text and for one value or one place:
+
+| Cost | The guarantee behind it | Without it |
+|---|---|---|
+| `/`, `sqrt` and small `f32` in several steps | one exact result on every device | `flushed[f32]`, `approx.exp::[20](x)`, `multiply_add_approx` (6.3) |
+| a sum of floats in a fixed order | the same sum in every run | `subgroup.add_approx`; for arrays none is needed, the order runs in parallel |
+| the test of an index that comes from data | no access outside | none where a `requires` with `forall` covers the array, and the host that lends it proves it once; `rank`, `offsets`, `reserve` give places that need no index |
+| a wait behind a `.relaxed` load | no value justifies itself | a plain load, where no one writes at the time |
+| zeros in new memory of a device | nobody reads what another program left | memory that is allocated once and used again |
+| an access over the bus | `lend` never copies | `accelerator.copy` into memory of the device, once; `.watched` and `.shared` loans for what is sent again and again |
+| subgroups of one written size | a result that does not depend on the device | `subgroup: .native`, checked for each size |
+
 ### 19.8 Places chosen by data
 
 Sorting, compaction and the building of trees write to a place computed from data. Two forms keep the lanes apart:
@@ -5713,13 +5738,14 @@ processor. Sums that a device wrote prove nothing there: `take_back` returns the
 `offsets.from_sums` makes `offsets` again by one pass.
 
 **By reserving.** `appender[T]` is an array with an atomic counter, from which each lane reserves elements that nobody
-else gets, `let place = kept.reserve(1) else { return; }`; one that it does not write keeps what it held. A family runs
-at most `1 << 21` lanes at once, so the counter of 32 bits passes the end by less than it can hold. The order of the
-elements depends on the schedule, so it is refused under `deterministic` [`approximate-result`]. With `.ordered_groups`
-a family starts the groups in order and lets each that has begun run on; there `reserve_in_order` gives the elements in
-the order of the lanes, and `grid.scan_add` sums over the grid in one pass. What a kernel has to tell, a wrong input or
-a message, it reserves in an appender of records. [compute/radix.gab](../examples/language/compute/radix.gab) sorts with
-the first form, [compute/keep.gab](../examples/language/compute/keep.gab) filters with the second.
+else gets, `let place = kept.reserve(1) else { return; }`; one that it does not write keeps what it held. A family has
+at most `1 << 21` lanes that have begun and not ended, stopped ones included, so the counter of 32 bits passes the end
+by less than it can hold. The order of the elements depends on the schedule, so it is refused under `deterministic`
+[`approximate-result`]. With `.ordered_groups` a family starts the groups in order and lets each that has begun run on;
+there `reserve_in_order` gives the elements in the order of the lanes, and `grid.scan_add` sums over the grid in one
+pass. What a kernel has to tell, a wrong input or a message, it reserves in an appender of records.
+[compute/radix.gab](../examples/language/compute/radix.gab) sorts with the first form,
+[compute/keep.gab](../examples/language/compute/keep.gab) filters with the second.
 
 ```gabbro
 // gabbro/scan.gab
@@ -5761,6 +5787,7 @@ The whole program is [graphics/picture.gab](../examples/language/graphics/pictur
 `n`, and `.instance`; the one `on fragments` for each pixel that a triangle covers. Its first parameter is the record of
 the vertex stage: one `clip_position`, and fields that are `smooth` or `flat`, written and read as a `T`. Its result is
 the color, or an optional one, where `.none` leaves the pixel as it is. A result with named parts writes several images.
+A stage without a result writes depth alone, as for shadows; its pipeline has no `blend`, its draw no `color:`.
 
 **Drawing.** `p.draw(count:, instances:, ...)` stands in a batch. It takes the parameters of both stages by name, an
 image for the result, `color:` or the names of its parts, and `depth:` exactly if the pipeline tests it; all have the
@@ -5790,11 +5817,12 @@ them. The front is counter-clockwise. A `smooth` value is interpolated with pers
 tell how much it changes between two pixels side by side, one above the other, in the square of four around this one; a
 `flat` one comes from the first vertex.
 
-The fragment is dropped if its depth fails the comparison with the image, else it replaces that depth. Results reach a
-pixel in the order of the draws, instances and triangles. `.replace` stores the color `c`, `.add` stores `c + d` over
-the old `d`, `.alpha` `c * a + d * (1 - a)` and `.premultiplied` `c + d * (1 - a)` with `a` the last channel of `c`;
-whole numbers are only replaced. Positions are exact to 1/16 of a pixel, and interpolation, depth and blending as
-`inputs: 8` says (section 6.3), so not `deterministic` [`approximate-result`].
+The fragment is dropped if its depth fails the comparison with the image, else it replaces that depth, unless the
+pipeline says `keep_depth: true`, as for glass in front of what is drawn before. Results reach a pixel in the order of
+the draws, instances and triangles. `.replace` stores the color `c`, `.add` stores `c + d` over the old `d`, `.alpha` `c
+* a + d * (1 - a)` and `.premultiplied` `c + d * (1 - a)` with `a` the last channel of `c`; whole numbers are only
+replaced. Positions are exact to 1/16 of a pixel, and interpolation, depth and blending as `inputs: 8` says (section
+6.3), so not `deterministic` [`approximate-result`].
 
 ```gabbro
 // gabbro/graphics.gab
@@ -6856,12 +6884,13 @@ duration rows of the target bound (section 15). The build report names each plac
 | Where | What is added | Nothing is added |
 |---|---|---|
 | an atomic, `lock`, a handover | barriers and ordered instructions for the order it has | on strongly ordered processors, but for `.sequential` |
-| a `.relaxed` load whose result is used | a branch that is never taken; on an accelerator the wait for the value before the next store | on x86-64; where every later store of the function depends on the value; where the value is not used |
+| a `.relaxed` load whose result is used | a branch that is never taken; on an accelerator the wait for the value before the next operation on an atomic or towards a device | on x86-64; where none follows before a barrier; where all that follow depend on the value; where the value is not used |
 | a field of a layout in the byte order that the processor does not have | one to five instructions that turn the bytes | where the orders agree |
 | a field of more than one byte in a layout without `@align` (section 6.6) | an access for each byte | with `.unaligned_access` |
 | an object that is allocated alone | the rest of its block, less than half, or of its last page above 2048 bytes; one lock and four accesses, and a call of the system where a page is taken | in a list, map, arena or pool, but for their own memory |
 | `/`, `%`, `sqrt` | a routine of 10 to 40 instructions for whole numbers in vectors and for all numbers on accelerators, several times as many there for 64 bits | for single numbers on processors; with `flushed` |
 | `min`, `max` of floats, which give the number beside a NaN and order `-0.0` before `0.0` | up to four instructions | where one instruction has this rule |
+| `accelerator.queue.allocate_slice`, `allocate_view` | zeros in all of it, one pass of the unit for copies | - |
 | `f32` on accelerators | code of several steps for each operation | with `.float32_subnormals`; with `flushed` |
 | a loop in vectors | a mask for the last passes, and for those that an `if` leaves out | where the length is a multiple |
 | a program whose image has several lengths of vectors | one question to the processor at its start, and calls of the chosen version through a table where it is not reached from another one | with one length |
@@ -7056,7 +7085,7 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `statement-unreached` | a statement that no way reaches, after `return`, `break`, `continue` or a call that never returns | remove it, or the exit before it |
 | `exit-impossible` | a `defer` block that leaves itself by `return`, `?`, `break` or `continue`; a pass of a loop `on` a pool that leaves the loop | a value that is set there and tested behind the block, for a pass a fold, `found \|= true;` |
 | `loop-without-progress` | an endless loop with a pass that neither waits, asks nor synchronises | a wait with a deadline in each pass, or a bound |
-| `passes-conflict` | two passes or lanes that may touch one place, one of them writing; the report gives both | write only at the index of the pass, or fold (9.4); else section 19.8 |
+| `passes-conflict` | two passes or lanes that may touch one place, one of them writing; the report gives both. A fold by a function whose values have two types | write only at the index of the pass, or fold (9.4); else section 19.8 |
 | `entry-called` | an entry called like a function | `f.start(...)`, or a function that both call |
 | `unshared-static` | a mutable static without a sharing type | `locked`, `atomic`, `per_context` or `published` around the type |
 | `guard-twice` | a second right to this processor or context while one exists | hand the right on as a parameter, `q: &mut cpu.quiet` |
@@ -7070,13 +7099,13 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `race-possible` | a plain access to a place that another context may touch at the same time | a lock, an atomic, or one context that has it |
 | `declaration-argument` | a `declare` with an unknown, missing or wrong argument, or a policy outside the program file | the arguments of section 3.3 |
 | `outside-type` | a type that crosses the boundary without fixed bytes, or comes in with invalid bit patterns | a layout with fixed places, `be[T]`, or `decode` |
-| `approximate-result` | an operation whose result may differ between runs or targets in a deterministic program; a sum or product of floats over the passes `on` a pool without a stated order | the exact function, or no `deterministic`; `on p, lanes(16)` |
+| `approximate-result` | an operation whose result may differ between runs or targets in a deterministic program; a fold `on` a pool whose order counts, such as a sum of floats, without a stated one | the exact function, or no `deterministic`; `on p, lanes(16)` |
 | `deadline-missing` | a wait for the outside without deadline where one is needed | `until: t` |
 | `shared-access` | a plain read of memory that another party can write, also by a function that takes it as `&T` | copy it first, `shared.copy_in`, and test the copy |
 | `durable-shared` | durable memory given to a device, guest or party | copy it into pages |
 | `answer-stale` | a decision on an answer that is not the last one taken for its question | decide on the last answer |
 | `key-misuse` | bytes for a key that were public before, a key used for another purpose, or tags made and verified in one context that is not declared for both sides | `generate`; a key of that purpose, derived for it; two contexts, or `both_sides: true` |
-| `policy-missing` | what the program file has to say and does not: the faults for `protected`, a channel of section 13.1 that a target leaves open while the program has a label | the line that the report gives, `policy(faults: .single_bit)` or `policy(open_channels: ...)` |
+| `policy-missing` | what the program file has to say and does not: the faults for `protected`, a channel of section 13.1 that a target leaves open while the program has a label | the line that the report gives, `policy(faults: .single_bit)` or `policy(open_channel: ...)` |
 | `flow-forbidden` | a value that reaches a lower level; the report lists the path | a channel of that level, or a declared `reveal` |
 | `secret-timing` | a branch, index, bound, failure, division or operation of floats that depends on a secret; a reading of the clock in a domain above `.public` | `select`, `bits`, a loop over all elements; a `deadline` |
 | `reveal-undeclared` | a `reveal` that no `declare` permits here | `declare r: reveal(...)` for this function |
@@ -7087,7 +7116,7 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `device-unconfined` | a device with transfers that nothing confines; an address in a layout outside those that its declaration names | `transfers: .translated` behind a unit, or the layout named in `layouts:` |
 | `suspend-with-live-device` | a suspend while a device value or lent page is held elsewhere | close the devices and take the loans back before |
 | `rows-shared` | pages of two domains that are too close to resist disturbance | `pages.allocate_at(n, .rows_of(d))` |
-| `kernel-form` | an allocation, lock, recursion or wait for another group in a kernel, a size of subgroups that the group cannot have; a pass `on lanes` with an effect, a guard, a call through a value or an `atomic` | memory of the caller, `group.memory`, a loop with a bound; the effect before or behind the loop |
+| `kernel-form` | in a kernel an allocation, lock, clock, static, recursion or call through a value, a result or failure of its own, a change behind `&`, a size of subgroups that the group cannot have; a pass `on lanes` with an effect, a guard, a call through a value or an `atomic` | memory of the caller, `&mut`, `group.memory`, a loop with a bound; the effect before or behind the loop |
 | `kernel-mismatch` | arguments of one kernel, or for one device, beside the code of another; stages, targets or state of a pipeline that do not fit | code and arguments of one kernel and one device; the type that the other stage names |
 | `barrier-divergent` | a barrier or subgroup operation that not all its lanes reach together | the barrier outside the `if` |
 <!-- end -->
