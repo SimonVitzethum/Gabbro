@@ -450,6 +450,7 @@ The operator says what happens when a result does not fit; nothing is tested uns
 | `a +? b`, `-?`, `*?` | the exact result, or the `else` channel of type `Overflow` | an overflow test |
 | `a / b`, `a % b` | rounds toward zero, so the rest has the sign of `a`, in clauses too; the checker decides `b != 0`, and no `MIN / -1` [`division-by-zero`] | one operation; a routine on vectors and accelerators (section 26.2) |
 | `a >> b` | shift; copies the sign of a signed value | one operation |
+| `a & b`, `\|`, `^`, `~a` | bit by bit; `&`, `\|` and `^` also of two `bool`, both computed, where `&&` and `\|\|` skip the second | one operation |
 
 The count of every shift, `<<` and `<<%` too, is decided to lie below the width [`shift-too-far`], since processors do
 not agree on what a larger one does. Both operands of an operator have the same base type [`type-mismatch`]. A
@@ -461,11 +462,12 @@ had no width, and only its result has to fit: `300 - 100` is a `u8`. Every other
 one with a named constant is the operation of the expected type: `~0` has all its bits, and `0.1 + 0.2` adds two rounded
 numbers, as it does with variables.
 
-Conversions: `x as T` keeps the value and is decided like `+` [`overflow-possible`]; from an integer to a float it
-rounds to nearest. From a float it leads only to a float that holds every value of the first [`type-mismatch`]:
-`float.round_to` and `float.round_to_int` say how the others round. `convert::[T](x)` returns `T` or takes the `else`
-channel. `wrap::[T](x)` keeps the low bits, `saturate::[T](x)` gives the nearest value (zero for a NaN),
-`bits_as::[T](x)` the same bit pattern in a type of the same width, lane 0 of a `vec` in the lowest bits.
+Conversions: `x as T` keeps the value and is decided like `+` [`overflow-possible`], from an integer to a float too: a
+`u16` or a `u32 in 0 ..= 1 << 24` is exact in `f32`. From a float it leads only to a float that holds every value of the
+first [`type-mismatch`]. What rounds says how: `float.round_to::[f32](x, .nearest)` from an integer or a wider float,
+and `float.round_to_int` to a whole number. `convert::[T](x)` returns `T` or takes the `else` channel. `wrap::[T](x)`
+keeps the low bits, `saturate::[T](x)` gives the nearest value (zero for a NaN), `bits_as::[T](x)` the same bit pattern
+in a type of the same width, lane 0 of a `vec` in the lowest bits.
 
 ```gabbro
 use std.bits;
@@ -871,7 +873,10 @@ value may be so too, `fn f(mut n: u32) { ... }`; it concerns the body alone and 
 A clause is an expression of type `bool` over parameters, locals, statics the function holds, `result`, `error` and
 `old(...)`. `assert p;` is a clause inside a body: decided there, then known. It never runs and is the usual answer to
 [`clause-needed`]. `assert false;` states that its place is never reached and ends the path. In a clause integers have
-no width: `a + b` cannot overflow, and `a as T` is `a`.
+no width: `a + b` cannot overflow, `a - b` may lie below 0 for a `u32` too, `a << n` is `a * 2^n` and `a >> n` is `a /
+2^n` rounded down for every `n`, and `a as T` is `a`. `~a`, `a <<% n`, `a +% b` and their like have the width of their
+operands there too, so their result is that of the program. Of an element beyond the length and of the result of a
+division by 0 a clause knows nothing.
 
 ```gabbro
 record Accounts {
@@ -2667,10 +2672,10 @@ fn tell(x: secret[u64]) {
 **Constant time.** No branch, loop bound, index, address, failure, or operand of `/` and `%` depends on a labelled
 value, and no operator or function of floats takes one, since small numbers take longer on many processors
 [`secret-timing`]: labelled fractions are whole numbers with a fixed point. This holds in every function of every
-program; no clause or policy switches it on or off. `select` and `std.bits` serve instead, `select(a, true, b)` for *a
-or b* of two labelled truth values, and `a == b` of labelled values or arrays is a `secret[bool]` that is computed
-without an early end. The platform description names further instructions whose time is known to vary, such as
-`variable_time: [.multiply_wide]`; the compiler computes them for labelled values by others.
+program; no clause or policy switches it on or off. `select` and `std.bits` serve instead, `a | b` for two labelled
+truth values, and `a == b` of labelled values or arrays is a `secret[bool]` that is computed without an early end. The
+platform description names further instructions whose time is known to vary, such as `variable_time: [.multiply_wide]`;
+the compiler computes them for labelled values by others.
 
 This is the base. It rests on how the code computes and on no setting of the processor, so it holds on every target.
 
@@ -3196,7 +3201,7 @@ pub union rounding { nearest; up; down; toward_zero; }
 | `sqrt(a: T, r: rounding) -> T` | the exact root, rounded to `r`; NaN below zero | 2000 |
 | `fma(a: T, b: T, c: T, r: rounding) -> T` | `a * b + c`, rounded once | 1200 |
 | `round_to_int(x: T, r: rounding) -> T` | the whole number next to `x` towards `r` | 20 |
-| `round_to[S: number](x: T, r: rounding) -> S` | `x` in the narrower type `S` | 20 |
+| `round_to[S: number, T: number](x: T, r: rounding) -> S` | `x`, an integer or a float, in the float type `S` | 20 |
 | `to_integer[I: integer](x: T, r: rounding) -> I else Overflow` | the same as an integer; fails for a NaN or a result outside `I` | 20 |
 | `is_nan[T: floating + scalar](x: T) -> bool` | `x != x`; for vectors `simd.equal(v, v)` is the mask of the others | 8 |
 | `infinity() -> T`, `largest`, `smallest_normal` | positive infinity; the largest finite number; the smallest that is not subnormal | 0 |
@@ -5610,11 +5615,11 @@ operand of an operator, and, for a literal, by `as T`, which expects `T`, and by
 | `INT` | the expected integer or float type, else refused [`type-needed`]; the value fits, else [`overflow-possible`] |
 | `FLOAT` | the expected float type, else refused [`type-needed`] |
 | `a ..< b` in a `for` | the type of the bound that has one; `usize` when both are literals |
-| `a op b`, arithmetic and bits | the common type of both operands after removing ranges; both are numbers of one type or `vec` of one type; for `& \| ^` also `mask` of one length |
+| `a op b`, arithmetic and bits | the common type of both operands after removing ranges; both are numbers of one type or `vec` of one type; for `& \| ^` also `bool`, or `mask` of one length |
 | `a << n`, `a >> n` | the type of `a`; `n` has any unsigned type |
 | `a == b`, `a != b` | `bool`; for operands of one `readable` type, or of the same slice type in clauses and for `readable` elements; for labelled ones a labelled `bool` |
 | `a < b` and the other orders | `bool`; for single numbers of one type, a parameter `T: scalar` among them |
-| `!a`, `a && b`, `a \|\| b`, `a ==> b`; `-a`, `~a` | `bool`, `==>` only in clauses; the type of `a`, signed or float, integer or `mask` |
+| `!a`, `a && b`, `a \|\| b`, `a ==> b`; `-a`, `~a` | `bool`, `==>` only in clauses; the type of `a`, signed or float, in clauses any integer, integer or `mask` |
 | `*a` | `T` for `a: &T`, `&mut T`; a copy unless it is assigned to |
 | `&a`, `&mut a`, `&out a` | the borrow; `a` is a place, for `&mut` a mutable one [`assign-immutable`]; for `&` also a value, which then lives to the end of the statement |
 | `a.f` | the type of field `f` of the record, layout or role, or of the part `f` of a result with named parts; through borrows and owners without a mark |
@@ -5664,7 +5669,7 @@ A clause (section 7.2) is an expression of this grammar. It is read over syntax 
 A clause outside it is refused with the smallest expression that leaves it [`clause-form`].
 
 ```ebnf clause
-formula     = formula ( "&&" | "||" | "==>" ) formula | "!" formula | truth | property
+formula     = formula ( "&&" | "||" | "==>" | "&" | "|" | "^" ) formula | "!" formula | truth | property
             | number ( "==" | "!=" | "<" | "<=" | ">" | ">=" ) number
             | word ( "==" | "!=" | "<" | "<=" | ">" | ">=" ) word
             | float ( "==" | "!=" | "<" | "<=" | ">" | ">=" ) float | "same_bits" "(" value "," value ")"
@@ -5677,10 +5682,10 @@ guard       = guard ( "&&" | "||" ) guard | INDEX ( "<=" | "==" ) INDEX
 above       = "(" INDEX "-" "1" ")" "/" "2" ;
 body        = formula ;
 range       = slice "[" number "..<" number "]" ;
-number      = INT | scalar | slice ".len" | number "as" TYPE | number ( "+" | "-" ) number | number "*" number
-            | number ( "/" | "%" ) number | "select" "(" formula "," number "," number ")"
+number      = INT | scalar | slice ".len" | "-" number | number "as" TYPE | number ( "+" | "-" | "*" ) number
+            | number ( "/" | "%" ) number | number ( "<<" | ">>" ) word | "select" "(" formula "," number "," number ")"
             | "sum_of" "(" INDEX "in" number "..<" number ":" number ")" ;
-word        = scalar | INT | "~" word | word ( "&" | "|" | "^" | "<<" | "<<%" | ">>" | "+%" | "-%" | "*%" ) word ;
+word        = scalar | INT | "~" word | word ( "&" | "|" | "^" | "<<%" | "+%" | "-%" | "*%" ) word ;
 elements    = "elements" "(" slice ")" | "old" "(" elements ")" ;
 places      = place | slice "[" number "..<" number "]" | "ring" "(" slice "," word "," word ")" ;
 float       = scalar | FLOAT ;
