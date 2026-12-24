@@ -185,7 +185,7 @@ theorem numbers_short : ∀ ns : List Nat,
 
 theorem HLine.kind_short (l : HLine) : l.parts.1.length ≤ 8 := by
   cases l with
-  | more d h => obtain ⟨c, l, rfl⟩ := decl_ruled h; exact Nat.le_of_ble_eq_true rfl
+  | more d h => obtain ⟨c, l, n, rfl⟩ := decl_ruled h; exact Nat.le_of_ble_eq_true rfl
   | _ => exact Nat.le_of_ble_eq_true rfl
 
 theorem HLine.text_short (l : HLine) : (joinWords l.words).length + 1 ≤ l.room := by
