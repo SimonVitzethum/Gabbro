@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.Code
 public import Core.Trusted.Proofs.Axiomatic.Constructions
+public import Core.Trusted.Proofs.Memory.Found
 public import Core.Trusted.Proofs.Platform.Locked
 
 /-
