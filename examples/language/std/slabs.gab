@@ -30,12 +30,12 @@ record Lists {
 
 record Shelf {
     @align(target.cache_line)
-    lists: spin_locked[Lists, .interrupt];
+    lists: locked[Lists, .interrupt];
 }
 
 pub record Slabs { shelves: [SHELVES]Shelf; }
 
-pub static blocks: Slabs = Slabs(shelves: [Shelf(lists: spin_locked.new(Lists(first: [.none; CLASSES]))); SHELVES]);
+pub static blocks: Slabs = Slabs(shelves: [Shelf(lists: locked.new(Lists(first: [.none; CLASSES]))); SHELVES]);
 
 fn fits(list: &optional[own[FreeBlock, .block]], size: usize) -> bool {
     let .some(b) = list else { return true; }

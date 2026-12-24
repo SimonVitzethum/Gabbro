@@ -15,7 +15,7 @@ const LINE: usize = 64;
 const FAILED: u64 = 0xFFFF_FFFF_FFFF_FFFF;
 
 record Program {
-    state: user.state;
+    state: user.State;
     memory: own[space];
     text: lent[pages, space, .execute];
     stack: lent[pages, space, .read_write];
@@ -59,7 +59,7 @@ fn load(program: &[]u8) -> Program else OutOfMemory
     let text_place = lend text to memory[TEXT] for .execute else { cpu.stop(); }
     let bottom = STACK_TOP - (STACK_PAGES * pages.size()) as u64;
     let stack_place = lend stack to memory[bottom] for .read_write else { cpu.stop(); }
-    let state = user.state.create(entry: TEXT, stack: STACK_TOP, argument: 0);
+    let state = user.State.create(entry: TEXT, stack: STACK_TOP, argument: 0);
     return Program(state, memory, text: text_place, stack: stack_place);
 }
 

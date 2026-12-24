@@ -18,13 +18,13 @@ pub record Handshake {
 }
 
 /// `public` goes into the first message.
-pub fn start() -> (mine: crypto.exchange, public: [32]u8) uses random {
+pub fn start() -> (mine: key[.exchange], public: [32]u8) uses random {
     let (mine, public) = crypto.exchange_begin::[server]();
     return mine: mine, public: public;
 }
 
 /// `hello` is the hash of all messages up to the hello of the server.
-pub fn Handshake.begin(mine: crypto.exchange, theirs: &[32]u8, hello: &[32]u8) -> Handshake else Failed {
+pub fn Handshake.begin(mine: key[.exchange], theirs: &[32]u8, hello: &[32]u8) -> Handshake else Failed {
     let nothing = crypto.hash("");
     let first = crypto.expand(&crypto.extract("", &[0; 32]), "derived", &nothing);
     let mut agreed = mine.finish(theirs, salt: &first, before: "", behind: "")?;

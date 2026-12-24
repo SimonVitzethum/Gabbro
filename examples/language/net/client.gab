@@ -46,7 +46,7 @@ fn meet(connection: &mut Connection, public: &[32]u8, until: deadline) -> Answer
 }
 
 /// Checks the proof of the server, gives that of this end and one sealed line.
-fn seal_line(mine: crypto.exchange, public: [32]u8, answer: &Answer)
+fn seal_line(mine: key[.exchange], public: [32]u8, answer: &Answer)
     -> (proof: [32]u8, packet: [PACKET]u8) else Failed
 {
     let mut both: [64]u8 = [0; 64];

@@ -311,10 +311,10 @@ An argument with `?` may be left out; `to p` stands behind the declaration.
 | `driver[I: interface_name]` | `implementation?: I` | the value or static that serves a role: a device of the board, the heap, the pages, the scheduler (21.1, 16.11, 16.5) |
 | `platform[I: interface_name]` | those of section 21.1 | a board |
 | `device[L: register_layout]` | `window?: u64, ports?: u16, transfers?: transfers, address_bits?: u8` | a device with the registers `L` (17) |
-| `interrupt` | `number: u32, trigger?: trigger` | an interrupt line (16.3) |
+| `interrupt` | `number: u32, trigger?: Trigger` | an interrupt line (16.3) |
 | `messages` | `count: u32` | interrupts that a device sends as messages (16.3) |
 | `system_register[L: register_layout]` | `number: u32` | a register of the processor (16.7) |
-| `executable` | `format: executable_format, entry: function, base?: u64` | the image (16.1) |
+| `executable` | `format: ExecutableFormat, entry: function, base?: u64` | the image (16.1) |
 | `provides[I: interface_name]` | `from_world: world` | services for the software above (18.2) |
 | `static_choice` | `initial: bool` | a branch that is patched when its value changes (18.3) |
 | `accelerator` | `units?: units, most?: usize` | devices that run kernels (19.7) |
@@ -324,28 +324,30 @@ An argument with `?` may be left out; `to p` stands behind the declaration.
 ### 3.4 Types with a rule of their own
 
 Their contents are hidden; what can be done with them are the operations of their section. *Linear* ones are consumed
-exactly once (6.4).
+exactly once (6.4). Each has a rule that no declaration of a program could state. What needs no more than to be linear
+or unique, or that only its module makes it, is an ordinary record of its module (6.4): `counters.Counter`,
+`guest.Machine`, `crypto.Sealer`, `time.Duration`.
 
 <!-- types -->
 | Types for | Section | linear | unique | plain | borrow |
 |---|---|---|---|---|---|
 | values | 6.3, 6.7, 14.2 | - | `view[T: type, R: usize]` | `flushed[T: floating]`, `cleared[T: plain]` | `simd.chunk[T: number, N: usize]`, `passes[T: type]` |
-| memory | 10.1 to 10.4, 16.11 | `own[T: type, H: heap]`, `slot[P: static_place]` | `unwritten[T: type]`, `block`, `memory.arena[T: copied]`, `pool[T: type, N: usize]`, `common[T: type]`, `pages` | `handle[P: static_place]`, `memory.item[T: type]`, `pages.node` | - |
+| memory | 10.1 to 10.4, 16.11 | `own[T: type, H: heap]`, `slot[P: static_place]` | `unwritten[T: type]`, `block`, `memory.arena[T: copied]`, `pool[T: type, N: usize]`, `common[T: type]`, `pages` | `handle[P: static_place]`, `memory.item[T: type]` | - |
 | loans | 10.5 | `lent[T: type, Y: holder, R: right]`, `loans.batch_of[N: usize, T: type, Y: holder, R: right]`, `drain[T: type]` | `shared.exposed[T: type]` | `device_address[Y: holder, R: right, N: usize]`, `device_part[Y: holder, R: right]` | - |
-| memory that survives | 10.6 | - | `durable[L: wire]`, `durable_contents[L: wire]` | - | - |
-| locks and shared data | 11.2 to 11.5, 11.8, 16.4 | `retired[T: type]` | `locked[T: type, K: lock_use]`, `rw_locked[T: type]`, `spin_locked[T: type, L: lock_level]`, `atomic[T: atomic_word]`, `published[T: type, W: static_place]`, `writer[W: static_place]`, `readers.section`, `per_context[T: type]`, `per_cpu[T: type]` | - | `cursor[T: type, W: static_place]` |
+| memory that survives | 10.6 | - | `durable[L: wire]` | - | - |
+| locks and shared data | 11.2 to 11.5, 11.8, 16.4 | `retired[T: type]` | `locked[T: type, K: lock_use]`, `atomic[T: atomic_word]`, `published[T: type, W: static_place]`, `writer[W: static_place]`, `readers.section`, `per_context[T: type]`, `per_cpu[T: type]` | - | `cursor[T: type, W: static_place]` |
 | contexts, messages | 9.4, 11.1, 11.6, 11.7, 11.9 | `started[F: function]` | `parallel.job_scope`, `atomics.chain[T: type]`, `atomics.linked[T: type]` | - | - |
-| the outside | 12 | `pending[Q: question_name]`, `link[S: session_name, X: state_name]` | `host.handoff` | - | - |
-| secrets | 13 | `signed_pending[Q: wire, R: wire]`, `key[P: key_purpose]`, `crypto.sealer[A: Sealing]`, `crypto.opener[A: Sealing]`, `crypto.sector_key`, `crypto.session_secret[S: Side]`, `crypto.exchange` | - | `secret[T: plain, L: level_name]`, `attest.proof`, `protected[T: plain, H: protection]` | - |
-| time, targets | 15, 21 | - | `time.timed_section` | `target.capability`, `deadline`, `instant`, `duration` | - |
-| start, spaces | 16.1, 16.2 | `boot.memory`, `boot.window`, `space`, `translation.stale` | `translation.table` | `boot.tables` | - |
-| processors, interrupts | 16.3, 16.4 | `interrupts.line` | `cpu.quiet`, `cpu.steady`, `cpu.fault`, `cpu.tally` | `interrupts.message_target`, `cpu.cpu_set` | `cpu.paused` |
-| threads, user programs, tracing | 16.5, 16.6, 16.8 | `execution`, `ended`, `counters.counter`, `debug.watchpoint` | - | `user.state` | - |
-| devices | 17 | `iommu.isolated[D: device_name]`, `iommu.attached[D: device_name]`, `window.region[L: register_layout, D: device_name]` | `register[T: register_value, A: register_access]` | - | - |
-| guests, loaded code | 18 | `guest.access`, `guest.machine`, `guest.processor`, `code.loaded[I: interface_name]`, `code.module[I: interface_name]` | `world.world` | - | - |
+| the outside | 12 | `pending[Q: question_name]`, `link[S: session_name, X: state_name]` | - | - | - |
+| secrets | 13 | `key[P: key_purpose]`, `crypto.session_secret[S: Side]` | - | `secret[T: plain, L: level_name]`, `protected[T: plain, H: protection]` | - |
+| time, targets | 15, 21 | - | - | `target.capability`, `deadline` | - |
+| start, spaces | 16.1, 16.2 | `boot.memory`, `boot.window`, `space` | `translation.table` | - | - |
+| processors, interrupts | 16.3, 16.4 | `interrupts.line` | `cpu.quiet`, `cpu.steady`, `cpu.fault`, `cpu.tally` | `interrupts.message_target` | `cpu.paused` |
+| threads, user programs, tracing | 16.5, 16.6, 16.8 | `execution`, `ended` | - | - | - |
+| devices | 17 | `window.region[L: register_layout, D: device_name]` | `register[T: register_value, A: RegisterAccess]` | - | - |
+| guests, loaded code | 18 | - | `world.world` | - | - |
 | kernels | 19.1, 19.2 | `copying` | `offsets`, `appender[T: plain]`, `lane_id`, `group_id`, `grid_id`, `subgroup_id`, `rank` | - | `group_memory[T: zeroable, N: usize]` |
-| dispatch, memory of accelerators | 19.3, 19.4 | `accelerator.queue[D: device_name]`, `accelerator.ticket[K: function, H: type]`, `accelerator.moving[L: type]`, `resources.resources[R: type, N: usize, D: device_name]` | - | `accelerator.code_address[K: function, D: device_name]`, `accelerator.argument_block[K: function, D: device_name]` | - |
-| matrices, images, drawing | 19.5, 20 | - | `texture.image[F: pixel_format, R: usize]`, `texture.samples[F: pixel_format]`, `texture.cube[F: pixel_format]` | `matrix.tile[T: number, R: usize, C: usize]`, `texture.sampler`, `graphics.clip_position`, `graphics.smooth[T: wide[number]]`, `graphics.flat[T: wide[number]]`, `graphics.vertex_id` | - |
+| dispatch, memory of accelerators | 19.3, 19.4 | `accelerator.queue[D: device_name]`, `accelerator.ticket[K: function, H: type]`, `accelerator.moving[L: type]`, `resources.resources[R: type, N: usize, D: device_name]` | - | `accelerator.launch[K: function, D: device_name, P: LaunchPart]` | - |
+| matrices, images, drawing | 19.5, 20 | - | `texture.image[F: PixelFormat, R: usize]`, `texture.samples[F: PixelFormat]`, `texture.cube[F: PixelFormat]` | `matrix.tile[T: number, R: usize, C: usize]`, `graphics.clip_position`, `graphics.smooth[T: wide[number]]`, `graphics.flat[T: wide[number]]` | - |
 <!-- end -->
 
 ## 4. Programs
@@ -1101,8 +1103,8 @@ rule of one writer ends at the following types, and nowhere else: `atomic`; the 
 `.shared`, whose plain fields are only written and copied; memory of `durable` regions that survives a crash, for the
 run after it; `group_memory` (section 19.1); and the types that are built on atomics and used through a `&`, such as
 `published`, `atomics.chain` and `cpu.tally`. Their operations read memory again each time and keep nothing. Everything
-that is only guarded (`locked`, `rw_locked`, `per_cpu`, `per_context`) follows the rule while its guard lives, and so do
-pages mapped twice.
+that is only guarded (`locked`, `per_cpu`, `per_context`) follows the rule while its guard lives, and so do pages mapped
+twice.
 
 **Whoever has a `&mut` may write any value of its type.** So a place with a range is lent as a plain `u32` only where
 what comes back is decided to lie in the range [`overflow-possible`], elements with a range only under the same type
@@ -1626,7 +1628,7 @@ use std.text;
 declare app: domain(memory: 1 << 20);
 declare crew: workers(domain: app);
 
-fn sum(xs: &[]u64, handoff: &host.handoff) -> u64 uses wait, machine {
+fn sum(xs: &[]u64, handoff: &host.Handoff) -> u64 uses wait, machine {
     if handoff.count() > 1 {
         let named = text.read_integer::[usize](handoff.argument(1)) else cpu.available();
         crew.resize(named.max(1));
@@ -2073,9 +2075,9 @@ pub fn append(value: u64) else JournalFull uses lock journal, wait {
         let n = j.committed;
         if n == 512 { return else JournalFull(); }
         j.entries[n] = value;
-        j.persist(&j.entries[n]);
+        journal.persist(&j.entries[n]);
         j.committed = n + 1;
-        j.persist(&j.committed);
+        journal.persist(&j.committed);
     }
 }
 
@@ -2102,11 +2104,11 @@ answer came was kept, unless a later flush was answered, nor that a sector is wh
 pub fn durable.region(name: &[]u8, version: u32) -> Self;
 /// `F` turns the contents of an older version into this one; after any crash either of them is present.
 pub fn durable.region_from[F: later](name: &[]u8, version: u32) -> Self;
-@guard pub fn durable.lock(self: &Self) -> &mut durable_contents[L] from self uses wait;
+@guard pub fn durable.lock(self: &Self) -> &mut L from self uses wait;
 /// Begins to keep `part` as it is now, durable at the next `persist`.
-pub fn durable_contents.write_back[T: plain](self: &Self, part: &T) costs 16 * size_of::[T]();
+pub fn durable.write_back[T: plain](self: &Self, part: &T) costs 16 * size_of::[T]();
 /// What follows is not durable before `part`, a place inside the region.
-pub fn durable_contents.persist[T: plain](self: &Self, part: &T) costs 400 + 16 * size_of::[T]();
+pub fn durable.persist[T: plain](self: &Self, part: &T) costs 400 + 16 * size_of::[T]();
 ```
 
 ### 10.7 Linked data
@@ -2288,15 +2290,15 @@ record of such [`unshared-static`]. There is no plain mutable global.
 
 ### 11.2 Locks
 
-Two kinds of lock differ in what a context does while it waits, and in what it may do while it holds.
+The type of a lock says what a context does while it waits, and what it may do while it holds.
 
 | Type | Waiting | While held | `uses` | Fits |
 |---|---|---|---|---|
 | `locked[T]`, short for `locked[T, .inside]` | the context sleeps, also for a condition | may allocate, may take further locks; it can be preempted; no `wait event` | `lock L`, `wait` | threads |
 | `locked[T, .outside]` | sleeps, until a deadline only | the same, and may wait for a device or party | `lock L`, `wait` | a device that serves one request at a time |
-| `rw_locked[T]` | sleeps | the same; many readers with `&T` or one writer | `lock L` or `shared L`, `wait` | threads |
-| `spin_locked[T, .thread]` | the processor spins | preemption is off; no wait, no sleeping lock | `lock L` | short sections of threads |
-| `spin_locked[T, .interrupt]` | spins | interrupts of this processor are off; no wait, no sleeping lock | `lock L` | data shared with interrupt entries |
+| `locked[T, .readers]` | sleeps | the same; many readers with `&T` or one writer | `lock L` or `shared L`, `wait` | threads |
+| `locked[T, .thread]` | the processor spins | preemption is off; no wait, no sleeping lock | `lock L` | short sections of threads |
+| `locked[T, .interrupt]` | spins | interrupts of this processor are off; no wait, no sleeping lock | `lock L` | data shared with interrupt entries |
 
 The guard is the data: `with q = queue.lock() { q.head += 1; }`. A function that must run under the lock takes `&mut T`.
 
@@ -2304,7 +2306,7 @@ One order, and three programs that are refused in the line where the wait would 
 
 ```gabbro
 static account: locked[u64] = locked.new(0);
-static beats: spin_locked[u64, .interrupt] after account = spin_locked.new(0);
+static beats: locked[u64, .interrupt] after account = locked.new(0);
 
 fn right_order() uses lock account, lock beats, wait {
     with t = account.lock() { with n = beats.lock() { *t +|= *n; } }
@@ -2327,7 +2329,7 @@ fn count() on interrupt(line: .timer, priority: 1) {
 ```
 
 **What the type decides.** A `locked` value cannot be taken while a spinning lock is held or preemption or interrupts
-are off, nor in an interrupt entry, which neither waits nor switches [`wait-misplaced`] and takes only `spin_locked[T,
+are off, nor in an interrupt entry, which neither waits nor switches [`wait-misplaced`] and takes only `locked[T,
 .interrupt]`. An unmaskable entry, and `on exception`, since the code that raised it may hold any lock, takes none, only
 `try_lock` of a lock that nothing but unmaskable entries take. Both are refused with [`interrupt-deadlock`]. To allocate
 and to free is a call like any other: it is allowed where the provider of the heap takes no other locks than these, as
@@ -2406,20 +2408,20 @@ pub fn put(value: u64, until: deadline) else Timeout uses lock queue, wait event
 
 ```gabbro
 // gabbro/core.gab, continued
-pub union lock_use { inside; outside; } pub union lock_level { thread; interrupt; }
-pub fn locked.new(value: T) -> Self;  // also: spin_locked.new, rw_locked.new
+pub union lock_use { inside; outside; readers; thread; interrupt; }
+pub fn locked.new(value: T) -> Self;
 /// For who has `&mut` to the lock itself, so that nobody else reaches it: no guard, no lock.
-pub fn locked.contents(self: &mut Self) -> &mut T from self;  // also: spin_locked.contents, rw_locked.contents
+pub fn locked.contents(self: &mut Self) -> &mut T from self;
 pub fn locked.into_contents(self: Self) -> T;  // Ends the lock
 @guard pub fn locked.lock(self: &locked[T, .inside]) -> &mut T from self uses wait;
-@guard pub fn spin_locked.lock(self: &Self) -> &mut T from self;
+@guard pub fn locked.lock(self: &locked[T, .thread]) -> &mut T from self;  // And for `.interrupt`
 /// Neither sleeps nor spins.
-@guard pub fn locked.try_lock(self: &Self) -> &mut T from self else Busy;  // also: spin_locked.try_lock
+@guard pub fn locked.try_lock(self: &Self) -> &mut T from self else Busy;
 @guard pub fn locked.lock_until(self: &Self, until: deadline) -> &mut T from self else Timeout uses wait;
-// also: rw_locked.write_until
-@guard pub fn rw_locked.write(self: &Self) -> &mut T from self uses wait;
-@guard pub fn rw_locked.read(self: &Self) -> &T from self uses wait;
-@guard pub fn rw_locked.read_until(self: &Self, until: deadline) -> &T from self else Timeout uses wait;
+@guard pub fn locked.write(self: &locked[T, .readers]) -> &mut T from self uses wait;  // also: write_until
+@guard pub fn locked.read(self: &locked[T, .readers]) -> &T from self uses wait;
+@guard pub fn locked.read_until(self: &locked[T, .readers], until: deadline) -> &T from self else Timeout
+    uses wait;
 /// Enters when `P` holds.
 @guard pub fn locked.lock_when[P: predicate](self: &Self, until: deadline) -> &mut T from self else Timeout
     ensures P(result) uses wait event costs 240 + costs_of::[P]();
@@ -2982,11 +2984,12 @@ read of a mapped one that somebody shortens ends the program.
 Memory of the program alone comes from `pages.allocate`. In a hosted program it rests on one row of the platform
 description, `memory: .from_system(take: "mmap", arguments: [0, .bytes, 3, 0x22, 0xFFFF_FFFF, 0], give: "munmap")`. It
 fixes every argument but the size, and for these constants the contract of the system promises zeroed, private pages.
-What the system passes to the program at its start comes as the parameter of the entry, `fn main(handoff: host.handoff)
+What the system passes to the program at its start comes as the parameter of the entry, `fn main(handoff: host.Handoff)
 on start(domain: app)`: outside values, copied before the entry begins.
 
 ```gabbro
 // gabbro/host.gab
+@opaque(.unique) pub record Handoff;
 pub declare system: party;
 pub record Unknown;
 /// The number with which the system refused a call; 0 for a call that was interrupted or answered outside its type.
@@ -2997,9 +3000,9 @@ pub fn value(name: &[]u8) -> u32;
 pub fn asked_to_stop() -> bool uses ask host.system;
 pub fn wait_for_stop(until: deadline) else Timeout uses wait event;
 /// The number of arguments, one of them, and a variable of the environment.
-pub fn handoff.count(self: &handoff) -> usize;
-pub fn handoff.argument(self: &handoff, i: usize) -> &[]u8 from self requires i < self.count();
-pub fn handoff.variable(self: &handoff, name: &[]u8) -> &[]u8 from self else Unknown costs 16000;
+pub fn Handoff.count(self: &Handoff) -> usize;
+pub fn Handoff.argument(self: &Handoff, i: usize) -> &[]u8 from self requires i < self.count();
+pub fn Handoff.variable(self: &Handoff, name: &[]u8) -> &[]u8 from self else Unknown costs 16000;
 ```
 
 ### 12.6 Foreign code
@@ -3222,7 +3225,7 @@ holds one, a `sealer` or a `session_secret`, it counts as labelled, so a domain 
 another purpose is refused [`key-misuse`]. The purpose goes into the key: `import`, `derive` and `unwrap` give keys that
 depend on it, so the same bytes imported for two purposes are two keys. Only `.authenticate_raw` and `.sign_raw`, for
 what a foreign protocol prescribes, take the bytes as they are. A key for encryption has the type of what it does and
-names its algorithm: `sealer[A]`, `opener[A]`, `sector_key`. `A` is a type with the sizes `KEY`, `NONCE` and `TAG`,
+names its algorithm: `sealer[A]`, `opener[A]`, `key[.sector]`. `A` is a type with the sizes `KEY`, `NONCE` and `TAG`,
 `crypto.Aes128Gcm`, `Aes256Gcm` or `ChaCha20Poly1305`; no party chooses it.
 
 **Sealing** needs a nonce that is never used twice with one key. So the right to seal is a `sealer[A]`: the only copy of
@@ -3246,8 +3249,8 @@ copied guest or a `fork` lets two go on from one state, and that their keys diff
 had sealed before. So the program that does the handshake of a connection seals for it too, and a kernel that seals for
 its programs does the agreement itself. A key that outlives the run is one for opening: `opener.wrap` keeps it.
 
-**Sectors** of a disk have no room for a tag and are written again under the same key. A `sector_key` hides the contents
-and no more: the same text in one sector looks the same, and a changed sector opens to other text.
+**Sectors** of a disk have no room for a tag and are written again under the same key. A `key[.sector]` hides the
+contents and no more: the same text in one sector looks the same, and a changed sector opens to other text.
 
 **Agreement** is X25519 (RFC 7748). One end begins, `crypto.exchange_begin::[p]()` with the party `p`, sends its public
 half and calls `mine.finish(...)` with the one that comes back; the other has that half before it does anything, and
@@ -3277,7 +3280,7 @@ one program shows that; a statement about both ends does (X23).
 ```gabbro
 // net/handshake.gab, excerpt
 /// `hello` is the hash of all messages up to the hello of the server.
-pub fn Handshake.begin(mine: crypto.exchange, theirs: &[32]u8, hello: &[32]u8) -> Handshake else Failed {
+pub fn Handshake.begin(mine: key[.exchange], theirs: &[32]u8, hello: &[32]u8) -> Handshake else Failed {
     let nothing = crypto.hash("");
     let first = crypto.expand(&crypto.extract("", &[0; 32]), "derived", &nothing);
     let mut agreed = mine.finish(theirs, salt: &first, before: "", behind: "")?;
@@ -3315,7 +3318,7 @@ pub fn transfer(k: &key[.authenticate], number: u64, amount: u64) -> u64 else cr
     uses ask ask_bank, wait event, machine
 {
     let pending = ask_bank.ask(Transfer(number, amount), key: k);
-    return pending.wait(until: time.within(time.seconds(3)))?.balance;
+    return pending.wait_signed(until: time.within(time.seconds(3)))?.balance;
 }
 ```
 
@@ -3324,12 +3327,15 @@ steps, `b` the bytes of its slices, and `3_200_000` more if it signs, verifies a
 
 ```gabbro
 // gabbro/core.gab, continued
-pub union key_purpose { authenticate; wrap; sign; derive; authenticate_raw; sign_raw; }
-/// Signs the request; `wait` verifies, and returns only the answer to this request.
-@fresh pub fn signed_question.ask(self: &Self, value: Q, key: &key[.authenticate]) -> signed_pending[Q, R];
-@ends pub fn signed_pending.wait(self: Self, until: deadline) -> R else crypto.AnswerError uses wait event;
-@ends pub fn signed_pending.abandon(self: Self);
+pub union key_purpose { authenticate; wrap; sign; derive; authenticate_raw; sign_raw; exchange; sector; }
+/// Signs the request; `wait_signed` verifies, and returns only the answer to this request.
+@fresh pub fn signed_question.ask(self: &Self, value: Q, key: &key[.authenticate]) -> pending[Self];
+@ends pub fn pending.wait_signed[Q: wire, R: wire](self: pending[signed_question[Q, R]], until: deadline) -> R
+    else crypto.AnswerError uses wait event;
 // gabbro/crypto.gab
+/// Hides and signs; it owns the counter that makes each nonce, so none is used twice.
+@opaque(.linear) pub record Sealer[A: Sealing];
+@opaque(.linear) pub record Opener[A: Sealing];
 pub record Forged; pub record Used; pub record Exhausted;
 pub union AnswerError { timeout(Timeout); forged(Forged); }
 /// `LONGEST` bytes in one message, `MOST` under one key.
@@ -3350,7 +3356,7 @@ implement Sealing for ChaCha20Poly1305 {
     const MOST: u64 = 1 << 62;
 }
 @ends pub fn key.free(self: Self);
-// also: opener.free, sealer.free, sector_key.free, session_secret.free, exchange.free
+// also: Opener.free, Sealer.free, session_secret.free
 @fresh pub fn key.generate() -> Self uses random;
 /// For a key that comes from outside. The expected type tells the purpose, `let k: key[.sign] = key.import(&bytes);`.
 @fresh pub fn key.import(bytes: &[32]secret[u8]) -> Self;
@@ -3372,29 +3378,28 @@ pub fn key.public_raw(self: &key[.sign_raw]) -> [32]u8;
 pub fn verify_signature(public: &[32]u8, context: tag_context_name, data: &[]u8, signature: &[64]u8)
     else Forged;
 @constant_time pub fn hash(data: &[]u8) -> [32]u8;
-@fresh pub fn sector_key.generate() -> Self uses random;
-@fresh pub fn sector_key.import(bytes: &[64]secret[u8]) -> Self;
+@fresh pub fn key.import_sector(bytes: &[64]secret[u8]) -> key[.sector];
 /// XTS-AES-256 with the number of the sector as tweak.
-pub fn sector_key.seal(self: &sector_key, number: u128, text: &[]secret[u8], sealed: &out []u8)
+pub fn key.seal_sector(self: &key[.sector], number: u128, text: &[]secret[u8], sealed: &out []u8)
     requires sealed.len == text.len && text.len % 16 == 0 && text.len > 0;
-pub fn sector_key.open(self: &sector_key, number: u128, sealed: &[]u8, text: &out []secret[u8])
+pub fn key.open_sector(self: &key[.sector], number: u128, sealed: &[]u8, text: &out []secret[u8])
     requires text.len == sealed.len && sealed.len % 16 == 0 && sealed.len > 0;
-@fresh pub fn sealer.generate() -> (sealer: Self, opener: opener[A]) uses random;
-@fresh pub fn opener.import(bytes: &[A.KEY]secret[u8]) -> Self;
+@fresh pub fn Sealer.generate() -> (sealer: Self, opener: Opener[A]) uses random;
+@fresh pub fn Opener.import(bytes: &[A.KEY]secret[u8]) -> Self;
 /// As `key.wrap`, with the algorithm in the place of the purpose.
-pub fn opener.wrap(self: &Self, by: &key[.wrap]) -> [A.KEY + 8]u8;
-@fresh pub fn opener.unwrap(by: &key[.wrap], bytes: &[A.KEY + 8]u8) -> Self else Forged;
+pub fn Opener.wrap(self: &Self, by: &key[.wrap]) -> [A.KEY + 8]u8;
+@fresh pub fn Opener.unwrap(by: &key[.wrap], bytes: &[A.KEY + 8]u8) -> Self else Forged;
 pub fn nonce[A: Sealing](start: &[A.NONCE]u8, number: u64) -> [A.NONCE]u8;  // The nonce of message `number`
 /// Encrypts `text`, covers `data` as well, and returns the number of the message and the tag.
-pub fn sealer.seal(self: &mut Self, data: &[]u8, text: &[]secret[u8], sealed: &out []u8)
+pub fn Sealer.seal(self: &mut Self, data: &[]u8, text: &[]secret[u8], sealed: &out []u8)
     -> (number: u64, tag: [A.TAG]u8) else Exhausted requires text.len == sealed.len && text.len <= A.LONGEST;
 /// Before the tag is verified nothing of the text is visible.
-pub fn opener.open(self: &Self, nonce: &[A.NONCE]u8, data: &[]u8, sealed: &[]u8, tag: &[A.TAG]u8,
+pub fn Opener.open(self: &Self, nonce: &[A.NONCE]u8, data: &[]u8, sealed: &[]u8, tag: &[A.TAG]u8,
     text: &out []secret[u8]) else Forged requires text.len == sealed.len && text.len <= A.LONGEST;
 /// A secret half and a public one.
-@fresh pub fn exchange_begin[P: party]() -> (mine: exchange, public: [32]u8) uses random;
+@fresh pub fn exchange_begin[P: party]() -> (mine: key[.exchange], public: [32]u8) uses random;
 /// Forged for a half that makes the common value zero.
-@ends pub fn exchange.finish(self: exchange, theirs: &[32]u8, salt: &[]secret[u8], before: &[]secret[u8],
+@ends pub fn key.finish(self: key[.exchange], theirs: &[32]u8, salt: &[]secret[u8], before: &[]secret[u8],
     behind: &[]secret[u8]) -> session_secret[.began] else Forged;
 /// The whole part of the end that answers; `public` goes back.
 @fresh pub fn exchange_answer[P: party](theirs: &[32]u8, salt: &[]secret[u8], before: &[]secret[u8],
@@ -3422,9 +3427,9 @@ pub fn session_secret.extract(self: Self, input: &[]secret[u8]) -> Self;  // HKD
     requires label.len <= 249 && context.len <= 255;
 /// With the start value, from the labels `key` and `iv`.
 @fresh pub fn session_secret.sealer[A: Sealing](self: &mut session_secret[.mine])
-    -> (sealer: sealer[A], start: [A.NONCE]u8) else Used;
+    -> (sealer: Sealer[A], start: [A.NONCE]u8) else Used;
 @fresh pub fn session_secret.opener[A: Sealing](self: &mut session_secret[.theirs])
-    -> (opener: opener[A], start: [A.NONCE]u8) else Used;
+    -> (opener: Opener[A], start: [A.NONCE]u8) else Used;
 ```
 
 ### 13.4 Erasure, randomness, attestation
@@ -3449,9 +3454,10 @@ pub fn fill(x: &out []secret[u8]) uses random costs 1200 * x.len;
 pub fn next[T: integer]() -> secret[T] uses random;
 pub fn public[T: integer]() -> T uses random;
 // gabbro/attest.gab
+pub record Proof { bytes: [4096]u8; }
 /// States which image runs; `verify` checks the proof of another machine, `extend` records a stage of the start.
-pub fn quote(challenge: &[32]u8, until: deadline) -> proof else Unsupported uses wait event costs 3_200_000;
-pub fn verify(p: &proof, expected: &[32]u8, challenge: &[32]u8) else crypto.Forged costs 3_200_000;
+pub fn quote(challenge: &[32]u8, until: deadline) -> Proof else Unsupported uses wait event costs 3_200_000;
+pub fn verify(p: &Proof, expected: &[32]u8, challenge: &[32]u8) else crypto.Forged costs 3_200_000;
 pub fn extend(measurement: &[32]u8) uses machine;
 ```
 
@@ -3889,7 +3895,7 @@ Every operation that may wait takes `until:`, a `deadline`, which is passed on a
 level. A deadline is a name for a moment: it has no `==` and no order and does not cross to a party [`type-mismatch`],
 [`outside-type`]; section 13.1 says who learns what from it.
 
-**An `instant`** is a reading of the clock, for programs that measure. Instants are compared, `time.between(a, b)` is
+**An `Instant`** is a reading of the clock, for programs that measure. Instants are compared, `time.between(a, b)` is
 the time from one to the other, and `d.read()` tells which one a deadline names, as a wheel of timers needs. `time.now`
 and `d.read` need `clock`, so a domain above `.public` has neither (section 13.1).
 
@@ -3946,20 +3952,22 @@ time after a tick is the handler of a timer line with `period:` and `deadline:` 
 
 ```gabbro
 // gabbro/time.gab
-pub fn within(d: duration) -> deadline uses machine;
-pub fn nanoseconds(n: u64) -> duration;  // also: microseconds, milliseconds, seconds
+pub fn within(d: Duration) -> deadline uses machine;
+pub record Duration { nanoseconds: u64; }
+pub record Instant { nanoseconds: u64; }
+pub fn nanoseconds(n: u64) -> Duration;  // also: microseconds, milliseconds, seconds
 pub fn passed(until: deadline) -> bool uses machine;
 /// `d` later; the last moment that the clock can show where that is beyond it.
-pub fn deadline.plus(self: deadline, d: duration) -> deadline;
-pub fn deadline.read(self: deadline) -> instant uses clock;
-pub fn now() -> instant uses clock;  // Never runs backwards (row `.monotonic_clock`)
-pub fn between(a: instant, b: instant) -> duration;  // Zero where `b` is not after `a`
-pub fn duration.whole_milliseconds(self: duration) -> u64;  // also: whole_nanoseconds
+pub fn deadline.plus(self: deadline, d: Duration) -> deadline;
+pub fn deadline.read(self: deadline) -> Instant uses clock;
+pub fn now() -> Instant uses clock;  // Never runs backwards (row `.monotonic_clock`)
+pub fn between(a: Instant, b: Instant) -> Duration;  // Zero where `b` is not after `a`
+pub fn Duration.whole_milliseconds(self: Duration) -> u64;  // also: whole_nanoseconds
 /// Seconds since the beginning of 1970, UTC, as somebody set them: they may jump, and nothing follows from them.
 pub fn date() -> i64 else Unsupported uses clock;
 pub fn sleep_until(until: deadline) uses wait event;
-@guard pub fn limit(d: duration) -> &timed_section from time else Timeout uses machine;
-pub fn pause_at_least(d: duration) uses machine;
+@guard pub fn limit(d: Duration) else Timeout uses machine;
+pub fn pause_at_least(d: Duration) uses machine;
 pub fn pause_until(until: deadline) uses machine;
 ```
 
@@ -4012,7 +4020,7 @@ address. **The path from here:**
 | map memory for a program, guest or device | `lend x to y for r`, a `lent[T, Y, r]`, until `take_back` | 10.5, 16.2 |
 | start a thread, change to another | `f.prepare(...)`, an `own[execution]`; `cpu.switch::[then](q, next)` | 16.5 |
 | take the processor from the thread a handler interrupted | `cpu.interrupted(q)`, a `cpu.paused`; `running.switch::[then](next)` | 16.3 |
-| share data with an interrupt handler; between threads | `spin_locked[T, .interrupt]`; `locked[T]`, or `published[T]` for many readers | 11.2, 11.5 |
+| share data with an interrupt handler; between threads | `locked[T, .interrupt]`; `locked[T]`, or `published[T]` for many readers | 11.2, 11.5 |
 | wait for a device or a deadline | a `question` with `by:` its line, or `line.wait(until:)`; `sleep_until` | 12.3, 16.3, 15 |
 | write page tables myself | `space.tables()`, `take`, `invalidate`, `set_leaf` | 16.2 |
 | run a user program, read its memory | `match user.run(&mut state, &space)`; `user.copy_in` | 16.6 |
@@ -4049,7 +4057,8 @@ kernel_file: executable(format: .direct, entry: first);` describes a file to bui
 /// `.platform` is the file that fits `boot:` of the description.
 pub union ExecutableFormat { platform; direct; firmware; sector; reset; hosted; }
 // gabbro/boot.gab
-pub record Handoff { pub memory: memory; pub devices: own[window]; pub tables: tables; }
+pub record Tables { blob: &[]u8; }
+pub record Handoff { pub memory: memory; pub devices: own[window]; pub tables: Tables; }
 // gabbro/embedded.gab
 pub fn program(name: &[]u8) -> &[]u8 from embedded ensures result.len > 0;
 pub fn bytes(name: &[]u8) -> &[]u8 from embedded;
@@ -4102,6 +4111,8 @@ pub fn space.refresh(self: &space) uses wait processors costs 1600 + 400 * cpu.c
 /// activated or runs a program in it.
 @ends pub fn space.free(self: own[space]) else Rejected[own[space]] costs 2400;
 // gabbro/translation.gab
+/// Pages that a processor may still reach by an old entry.
+@opaque(.linear) pub record Stale;
 pub record NoTable;
 pub union State { empty; leaving; lent; reserved; branch; leaf(allowed: right, usage: Usage); }
 pub union Removed { frame(own[pages]); common(own[common[pages]]); table(own[table]); }
@@ -4142,10 +4153,10 @@ pub fn table.clear_usage(self: &mut table, i: usize) requires i < self.entries
 /// The entry is `.leaving` until `invalidate` gives the pages or the table, which no processor can reach then. So
 /// `state` is asked again before another page is set there. NoTable for an entry that is empty, leaving, lent or
 /// reserved, and for a table in which not every entry is empty.
-pub fn table.take(self: &mut table, i: usize) -> stale else NoTable requires i < self.entries
+pub fn table.take(self: &mut table, i: usize) -> Stale else NoTable requires i < self.entries
     ensures self.level == old(self.level) && self.entries == old(self.entries)
     ensures else self.level == old(self.level) && self.entries == old(self.entries);
-@ends pub fn stale.invalidate(self: stale) -> Removed else Quarantined uses wait processors
+@ends pub fn Stale.invalidate(self: Stale) -> Removed else Quarantined uses wait processors
     costs 1600 + 400 * cpu.count();
 ```
 
@@ -4258,10 +4269,10 @@ pub interface Controller {
 }
 pub fn enable(line: interrupt_name) uses machine;  // also: disable
 pub fn route(line: interrupt_name, processor: usize) requires processor < cpu.count() uses machine;
-pub fn call(cpus: cpu.cpu_set) uses machine;  // Raises the line `.call` on other processors
+pub fn call(cpus: cpu.Set) uses machine;  // Raises the line `.call` on other processors
 /// The line `.unmaskable`, also where interrupts are off. Unsupported where the controller has none, as a `.driver`, or
 /// the program no entry for it.
-pub fn call_unmaskable(cpus: cpu.cpu_set) else Unsupported uses machine;
+pub fn call_unmaskable(cpus: cpu.Set) else Unsupported uses machine;
 pub record NoLine;
 /// A line that firmware tables name at run time.
 @fresh pub fn line_of(w: &mut own[boot.window], number: u32) -> own[line] else NoLine;
@@ -4320,12 +4331,14 @@ pub fn available() -> usize ensures result > 0 && result <= count() uses machine
 pub fn current(q: &quiet) -> usize ensures result < count();
 /// The processor that this context runs on or ran on a moment ago: a hint to choose one of several places by.
 pub fn nearby() -> usize ensures result < most uses machine;
-pub fn only(processor: usize) -> cpu_set requires processor < count();
-pub fn others() -> cpu_set;
+/// Some of the processors.
+pub record Set { words: [64]u64; }
+pub fn only(processor: usize) -> Set requires processor < count();
+pub fn others() -> Set;
 /// The processors that share a core, a cache or a package with this one.
-pub fn topology(processor: usize, l: Level) -> cpu_set requires processor < count();
-pub fn cpu_set.plus(self: cpu_set, processor: usize) -> cpu_set requires processor < count();
-pub fn cpu_set.has(self: &cpu_set, processor: usize) -> bool;
+pub fn topology(processor: usize, l: Level) -> Set requires processor < count();
+pub fn Set.plus(self: Set, processor: usize) -> Set requires processor < count();
+pub fn Set.has(self: &Set, processor: usize) -> bool;
 /// Runs `on arrival(.processor)` on processor `n`; Unsupported too for one that runs. `stop` ends this processor,
 /// in a handler all of them (section 16.3).
 pub fn start(n: usize) else Unsupported requires n < count() uses machine costs 4000;
@@ -4372,7 +4385,7 @@ linear value (section 6.4). When the thread is resumed the call returns.
 value (section 7.3):
 
 ```gabbro
-static parked: spin_locked[[8]optional[own[execution]], .interrupt] = spin_locked.new([.none; 8]);
+static parked: locked[[8]optional[own[execution]], .interrupt] = locked.new([.none; 8]);
 
 fn park(old: own[execution], q: &mut cpu.quiet, place: usize in 0 ..< 8) {
     let before: optional[own[execution]];
@@ -4391,11 +4404,11 @@ fn sleep_near(place: &usize, q: &mut cpu.quiet, next: own[execution]) {
 
 **The scheduler.** Sleeping locks, `sleep_until` and every `wait` suspend threads. In a kernel they use the scheduler of
 the program, `declare threads: driver[thread.Scheduler](queues);`, where `queues` is a static of type `per_cpu[S]` or
-`spin_locked[S, .interrupt]` and `S` implements the interface `thread.Scheduler`. `add` takes a thread and returns its
-place, `next` gives the one to run. `holds(p, n)` says that place `p` holds the thread with number `n`, and `ahead(p)`
-how many calls of `next` come before it. The clauses follow one thread: `add` neither moves nor delays a waiting one,
-`next` returns it or brings it nearer. So every ready thread is resumed after a number of calls that was fixed when it
-came in: this scheduler is *fair*.
+`locked[S, .interrupt]` and `S` implements the interface `thread.Scheduler`. `add` takes a thread and returns its place,
+`next` gives the one to run. `holds(p, n)` says that place `p` holds the thread with number `n`, and `ahead(p)` how many
+calls of `next` come before it. The clauses follow one thread: `add` neither moves nor delays a waiting one, `next`
+returns it or brings it nearer. So every ready thread is resumed after a number of calls that was fixed when it came in:
+this scheduler is *fair*.
 
 A further function of the module that takes `&mut S`, to remove a thread for instance, carries the clause of `add` for
 every other thread. A stack instead of a queue is refused, and so are fixed priorities, under which later threads
@@ -4524,25 +4537,27 @@ right to the place. A second copy from one address is another value, of which no
 
 ```gabbro
 // gabbro/user.gab
+/// The registers of a program outside the kernel; none of them gives a right in the kernel.
+pub record State { registers: [48]u64; vectors: [cpu.vector_state_bytes]u8; }
 pub record Fault { pub done: usize; }
 pub union Exit { call(number: u64, arguments: [6]u64); interrupted;
     fault(at_address: u64, access: FaultAccess, mapped: bool); illegal; }
 pub union FaultAccess { read; write; execute; }
 pub union Exchange[T: atomic_word] { fault; found(T); }
-pub fn state.create(entry: u64, stack: u64, argument: u64) -> state;
-pub fn state.set_result(self: &mut state, value: u64);
+pub fn State.create(entry: u64, stack: u64, argument: u64) -> State;
+pub fn State.set_result(self: &mut State, value: u64);
 /// Messages to this target interrupt the program while it runs, without the kernel.
-pub fn state.accept(self: &mut state, target: interrupts.message_target) needs .user_interrupts;
-pub fn state.constant_time(self: &mut state, on: bool);  // While it is on the program runs in the mode of section 13.1
+pub fn State.accept(self: &mut State, target: interrupts.message_target) needs .user_interrupts;
+pub fn State.constant_time(self: &mut State, on: bool);  // While it is on the program runs in the mode of section 13.1
 /// `set` fails for a register that would change the rights of the kernel.
-pub fn state.get(self: &state, r: cpu.Register) -> u64 else Unsupported;
-pub fn state.set(self: &mut state, r: cpu.Register, value: u64) else Unsupported;
-pub fn state.get_vectors(self: &state, target: &out [cpu.vector_state_bytes]u8) costs 16 * cpu.vector_state_bytes;
-pub fn state.set_vectors(self: &mut state, source: &[cpu.vector_state_bytes]u8) else Malformed
+pub fn State.get(self: &State, r: cpu.Register) -> u64 else Unsupported;
+pub fn State.set(self: &mut State, r: cpu.Register, value: u64) else Unsupported;
+pub fn State.get_vectors(self: &State, target: &out [cpu.vector_state_bytes]u8) costs 16 * cpu.vector_state_bytes;
+pub fn State.set_vectors(self: &mut State, source: &[cpu.vector_state_bytes]u8) else Malformed
     costs 16 * cpu.vector_state_bytes;
-pub fn run(s: &mut state, memory: &space) -> Exit uses wait event costs 800 + 8 * cpu.vector_state_bytes;
+pub fn run(s: &mut State, memory: &space) -> Exit uses wait event costs 800 + 8 * cpu.vector_state_bytes;
 /// Runs one instruction; `.interrupted` where nothing else ended it.
-pub fn step(s: &mut state, memory: &space) -> Exit uses wait event costs 800 + 8 * cpu.vector_state_bytes;
+pub fn step(s: &mut State, memory: &space) -> Exit uses wait event costs 800 + 8 * cpu.vector_state_bytes;
 /// Copies a layout, an array or a slice.
 pub fn copy_in[T: wire](memory: &space, a: u64, target: &out T) else Fault costs 160 + 16 * size_of::[T]();
 pub fn copy_out[T: wire](memory: &space, a: u64, source: &T) else Fault costs 160 + 16 * size_of::[T]();
@@ -4570,19 +4585,23 @@ by samples needs. What is watched is borrowed, so only what a lock or atomic hol
 
 ```gabbro
 // gabbro/counters.gab
+/// A counter of this processor, which counts until it is ended.
+@opaque(.linear) pub record Counter;
 pub record NoCounter;
 pub union Event { cycles; instructions; cache_misses; branch_misses; raw(u32); }
-@fresh pub fn start(s: &cpu.steady, e: Event) -> counter from s else NoCounter;
-@fresh pub fn start_every(s: &cpu.steady, e: Event, count: u64) -> counter from s else NoCounter requires count >= 1000;
-pub fn counter.read(self: &counter) -> u64 uses clock;
-@ends pub fn counter.stop(self: counter) -> u64 uses clock;
+@fresh pub fn start(s: &cpu.steady, e: Event) -> Counter from s else NoCounter;
+@fresh pub fn start_every(s: &cpu.steady, e: Event, count: u64) -> Counter from s else NoCounter requires count >= 1000;
+pub fn Counter.read(self: &Counter) -> u64 uses clock;
+@ends pub fn Counter.stop(self: Counter) -> u64 uses clock;
 // gabbro/debug.gab
+/// A register of the processor that watches a place.
+@opaque(.linear) pub record Watchpoint;
 pub record NoSlot;
 pub record Frame { pub position: u32; }
 /// Raises `.watchpoint` on every processor at a write to `x`, or when `f` is entered.
-@fresh pub fn watch[T: type](x: &T) -> watchpoint from x else NoSlot uses wait processors costs 400 * cpu.count();
-@fresh pub fn break_at(f: function_name) -> watchpoint else NoSlot uses wait processors costs 400 * cpu.count();
-@ends pub fn watchpoint.free(self: watchpoint) uses wait processors costs 400 * cpu.count();
+@fresh pub fn watch[T: type](x: &T) -> Watchpoint from x else NoSlot uses wait processors costs 400 * cpu.count();
+@fresh pub fn break_at(f: function_name) -> Watchpoint else NoSlot uses wait processors costs 400 * cpu.count();
+@ends pub fn Watchpoint.free(self: Watchpoint) uses wait processors costs 400 * cpu.count();
 /// The calls of the current stack, in every handler too.
 pub fn backtrace(frames: &out []Frame) -> usize ensures result <= frames.len costs 32 * frames.len;
 // gabbro/trace.gab
@@ -4613,8 +4632,8 @@ for it.
 ```gabbro
 // gabbro/firmware.gab
 pub layout MemoryArea { start: u64 at 0; size: u64 at 8; }
-pub fn areas(t: &boot.tables) -> &[]MemoryArea from t;
-pub fn find(t: &boot.tables, compatible: &[]u8) -> &[]u8 from t else Outside costs 40000;
+pub fn areas(t: &boot.Tables) -> &[]MemoryArea from t;
+pub fn find(t: &boot.Tables, compatible: &[]u8) -> &[]u8 from t else Outside costs 40000;
 ```
 
 ### 16.11 Memory of a kernel
@@ -4691,8 +4710,9 @@ pub interface Provider {
 }
 @fresh pub fn allocate_in[H: heap, T: type](value: T) -> own[T, H] else Rejected[T] uses allocate;
 // gabbro/pages.gab, continued
-pub fn node_of(processor: usize) -> node requires processor < cpu.count();
-pub union Placement { near(node); colors_of(domain_name); rows_of(domain_name); }
+/// The memory node of a processor; nodes are named by numbers, as processors are.
+pub fn node_of(processor: usize) -> usize requires processor < cpu.count();
+pub union Placement { near(usize); colors_of(domain_name); rows_of(domain_name); }
 @fresh pub fn allocate_at(count: usize, where: Placement) -> own[pages] else OutOfMemory uses allocate;
 @ends pub fn begin(memory: boot.memory) costs 4000;
 @field pub fn common.len(self: &common[pages]) -> usize ensures result >= 4096;
@@ -4719,14 +4739,14 @@ pub fn pages.into_block(self: own[pages], unit: usize) -> own[block]
 | memory that fails | the access gives no value but the fault `.memory_error`, whose handler ends the context or the program that has the page; that page is never given out again. `memory.copy_tolerant` meets the same error as a failure |
 | processors of several kinds | `has:` of the platform lists what all of them can do. What some can do stands behind a question that a `cpu.steady` keeps true: `with s = cpu.preemption_off() { if cpu.has_here(s, .matrix_unit) { ... } }` [`capability-missing`] |
 | processors that leave | the program moves the threads of the processor's queue and routes its lines elsewhere, `cpu.stop()` ends it, `cpu.stopped(n)` tells, `cpu.start(n)` brings it back |
-| clocks that disagree | a `deadline` and an `instant` need the promise `.monotonic_clock`, which covers all processors; without it there is `cpu.ticks(s)`, the counter of this processor, which means nothing on another |
+| clocks that disagree | a `deadline` and an `Instant` need the promise `.monotonic_clock`, which covers all processors; without it there is `cpu.ticks(s)`, the counter of this processor, which means nothing on another |
 | a watchdog | a driver of the program that its device resets the machine without; a loop with a period (section 15) serves it. A reset is for the program a loss of power, which can come at any time (section 10.6) |
 | addresses of another width, other page sizes | `target.address_bits`, `pages.size()`; limits follow from them |
 
 ```gabbro
 // gabbro/pages.gab, continued
 /// Gives the memory of a node back, once every page of it was freed. A failure leaves the node in use.
-@fresh pub fn retire(n: node, until: deadline) -> boot.memory else Timeout uses wait event;
+@fresh pub fn retire(node: usize, until: deadline) -> boot.memory else Timeout uses wait event;
 // gabbro/cpu.gab, continued
 pub fn has_here(s: &steady, c: target.capability) -> bool;
 pub fn ticks(s: &steady) -> u64 uses clock;
@@ -4936,14 +4956,17 @@ device, a message, comes after its other stores where the platform promises `.me
 
 ```gabbro
 // gabbro/iommu.gab
+/// The devices of one group, which cannot be told apart.
+@opaque(.linear) pub record Devices[D: device_name, S: Place];
 pub record NotIsolated;
 /// At `group`, `attach` and `detach` no loan to the device lives [`borrow-conflict`]: it was made for one translation.
-@fresh pub fn group[L: register_layout](d: &device[L]) -> isolated[d] else NotIsolated;
-@ends pub fn isolated.free(self: Self);
+pub union Place { free; attached; }
+@fresh pub fn group[L: register_layout](d: &device[L]) -> Devices[d, .free] else NotIsolated;
+@ends pub fn Devices.free(self: Devices[D, .free]);
 /// The devices translate by `s` from now on, and `lend ... to d` uses it by itself. What takes a right in `s` away then
 /// waits for their unit too.
-pub fn isolated.attach(self: Self, s: &space) -> attached[D] costs 1600;
-@ends pub fn attached.detach(self: Self) -> isolated[D] else Quarantined costs 1600;
+pub fn Devices.attach(self: Devices[D, .free], s: &space) -> Devices[D, .attached] costs 1600;
+@ends pub fn Devices.detach(self: Devices[D, .attached]) -> Devices[D, .free] else Quarantined costs 1600;
 ```
 
 ### 17.4 A driver, line by line
@@ -5040,43 +5063,47 @@ proves its image.
 
 ```gabbro
 // gabbro/guest.gab
+@opaque(.linear) pub record Machine;
+@opaque(.linear) pub record Processor;
+/// An access that the guest waits for; it is answered once.
+@opaque(.linear) pub record Access;
 pub record Stopped;
-pub union Exit { memory(access); port(access); register(access); call(access);
+pub union Exit { memory(Access); port(Access); register(Access); call(Access);
     halted; interrupted; stopped; }
 pub union Reason { timer; counters; random; debug; system(u32); }
-pub fn create(memory: own[space]) -> own[machine] else Rejected[own[space]] uses allocate costs 2400 needs .guests;
+pub fn create(memory: own[space]) -> own[Machine] else Rejected[own[space]] uses allocate costs 2400 needs .guests;
 /// The host cannot read the memory, which `accept` gives page by page; pages for exchange are `shared`.
-pub fn create_confidential(memory: own[space]) -> own[machine] else Rejected[own[space]] uses allocate costs 2400
+pub fn create_confidential(memory: own[space]) -> own[Machine] else Rejected[own[space]] uses allocate costs 2400
     needs .confidential_guests;
-pub fn machine.accept(self: &mut machine, p: own[pages]) uses wait processors costs 1600 + 400 * cpu.count()
+pub fn Machine.accept(self: &mut Machine, p: own[pages]) uses wait processors costs 1600 + 400 * cpu.count()
     needs .confidential_guests;
-@ends pub fn machine.into_space(self: own[machine]) -> own[space] else Rejected[own[machine]] costs 2400;
+@ends pub fn Machine.into_space(self: own[Machine]) -> own[space] else Rejected[own[Machine]] costs 2400;
 /// More accesses that leave the guest; those to state of the host always do.
-pub fn machine.trap(self: &mut machine, r: Reason);
-pub fn machine.refresh(self: &machine) uses wait processors costs 1600 + 400 * cpu.count();
-@fresh pub fn machine.processor(self: &machine, index: u32, start: u64) -> own[processor] else Busy;
-@ends pub fn processor.free(self: own[processor]);
+pub fn Machine.trap(self: &mut Machine, r: Reason);
+pub fn Machine.refresh(self: &Machine) uses wait processors costs 1600 + 400 * cpu.count();
+@fresh pub fn Machine.processor(self: &Machine, index: u32, start: u64) -> own[Processor] else Busy;
+@ends pub fn Processor.free(self: own[Processor]);
 /// From any context: inject an interrupt, force the processor out.
-pub fn machine.interrupt(self: &machine, index: u32, number: u32);
-pub fn machine.stop(self: &machine, index: u32);
-pub fn run(v: &mut processor, until: deadline) -> Exit from v
+pub fn Machine.interrupt(self: &Machine, index: u32, number: u32);
+pub fn Machine.stop(self: &Machine, index: u32);
+pub fn run(v: &mut Processor, until: deadline) -> Exit from v
     uses wait event costs 2000 + 8 * cpu.vector_state_bytes;
-pub fn processor.state(self: &mut processor) -> &mut user.state from self;
-pub fn access.address(self: &access) -> u64;  // also: value
+pub fn Processor.state(self: &mut Processor) -> &mut user.State from self;
+pub fn Access.address(self: &Access) -> u64;  // also: value
 /// A longer access of the guest arrives as several, in the order of the addresses.
-pub fn access.size(self: &access) -> usize ensures result <= 8;
-pub fn access.is_write(self: &access) -> bool;
-pub fn access.arguments(self: &access) -> [4]u64;
-pub fn access.register(self: &access) -> cpu.Register;
-pub fn access.processor(self: &mut access) -> &mut processor from self;
+pub fn Access.size(self: &Access) -> usize ensures result <= 8;
+pub fn Access.is_write(self: &Access) -> bool;
+pub fn Access.arguments(self: &Access) -> [4]u64;
+pub fn Access.register(self: &Access) -> cpu.Register;
+pub fn Access.processor(self: &mut Access) -> &mut Processor from self;
 /// Writes the value where the instruction wants it and steps past the instruction.
-@ends pub fn access.complete_read(self: access, value: u64);
-@ends pub fn access.complete_write(self: access);
-@ends pub fn access.complete_call(self: access, results: [4]u64);
+@ends pub fn Access.complete_read(self: Access, value: u64);
+@ends pub fn Access.complete_write(self: Access);
+@ends pub fn Access.complete_call(self: Access, results: [4]u64);
 /// Repeats the instruction after the host has mapped the place; `reject` raises the fault of the guest's hardware.
-@ends pub fn access.retry(self: access);  // also: reject
-pub fn copy_in[T: wire](m: &machine, a: u64, target: &out T) else user.Fault costs 160 + 16 * size_of::[T]();
-pub fn copy_out[T: wire](m: &machine, a: u64, source: &T) else user.Fault costs 160 + 16 * size_of::[T]();
+@ends pub fn Access.retry(self: Access);  // also: reject
+pub fn copy_in[T: wire](m: &Machine, a: u64, target: &out T) else user.Fault costs 160 + 16 * size_of::[T]();
+pub fn copy_out[T: wire](m: &Machine, a: u64, source: &T) else user.Fault costs 160 + 16 * size_of::[T]();
 ```
 
 ### 18.2 Monitor
@@ -5087,7 +5114,7 @@ provides[Power](from_world: normal);` implements an interface for the software a
 ```gabbro
 // gabbro/world.gab
 pub fn create(entry: u64) -> world;
-pub fn world.state(self: &mut world) -> &mut user.state from self;
+pub fn world.state(self: &mut world) -> &mut user.State from self;
 pub fn run(w: &mut world) -> user.Exit
     uses wait event costs 1600 + 8 * cpu.vector_state_bytes;
 /// Memory that belongs to the world.
@@ -5116,20 +5143,26 @@ static_choice(initial: false);` is read by `if tracing.is_on() {`, a jump that `
 
 ```gabbro
 // gabbro/code.gab
-pub record Kept[I: interface_name] { pub old: module[I]; pub new: loaded[I]; }
+/// Code beside the program, from its loading until it runs.
+@opaque(.linear) pub record Module[I: interface_name, S: Loading];
+pub union Loading { loaded; running; }
+pub record Kept[I: interface_name] { pub old: Module[I, .running]; pub new: Module[I, .loaded]; }
 /// `least` is the lowest release that is accepted; the program keeps it where an old one must not come back.
-pub fn load[I: interface_name, S: party](bytes: &[]u8, into: own[pages], least: u64) -> loaded[I]
+pub fn load[I: interface_name, S: party](bytes: &[]u8, into: own[pages], least: u64) -> Module[I, .loaded]
     else Rejected[own[pages]] costs 3_200_000 + 560 * bytes.len;
 /// Fails also when checking and compiling take more than `steps`.
-pub fn build[I: interface_name](text: &[]u8, into: own[pages], steps: usize) -> loaded[I] else Rejected[own[pages]]
+pub fn build[I: interface_name](text: &[]u8, into: own[pages], steps: usize) -> Module[I, .loaded]
+    else Rejected[own[pages]]
     costs steps;
 /// Makes the module executable on every processor.
-pub fn publish[I: interface_name](l: loaded[I]) -> module[I] uses wait processors costs 8000 + 400 * cpu.count();
-pub fn loaded.into_pages(self: Self) -> own[pages];
+pub fn publish[I: interface_name](l: Module[I, .loaded]) -> Module[I, .running]
+    uses wait processors costs 8000 + 400 * cpu.count();
+pub fn Module.into_pages(self: Module[I, .loaded]) -> own[pages];
 /// Waits until no call is inside.
-pub fn module.unload(self: Self, until: deadline) -> own[pages] else Rejected[Self] uses wait event costs 8000;
+pub fn Module.unload(self: Self, until: deadline) -> own[pages] else Rejected[Self] uses wait event costs 8000;
 /// Callers see the old or the new module; `F` takes over the state.
-pub fn module.exchange[F: function](self: Self, new: loaded[I], until: deadline) -> Self else Kept[I] uses wait event
+pub fn Module.exchange[F: function](self: Module[I, .running], new: Module[I, .loaded], until: deadline)
+    -> Self else Kept[I] uses wait event
     costs 8000;
 pub fn static_choice.is_on(self: &static_choice) -> bool;
 pub fn static_choice.set(self: &static_choice, value: bool) uses wait processors
@@ -5503,8 +5536,8 @@ several readers, on several queues at the same time; `loan.split(n)` makes two l
 `blur_and_add` in [compute/scaled.gab](../examples/language/compute/scaled.gab) does so: `add_scaled.dispatch(second, a:
 1.0, x: held.back, y: held.front)`, with `held = blurred.hand_over()`.
 
-A program that drives the hardware itself uses two values instead of a queue, `accelerator.code::[k, d]() ->
-code_address[k, d]` and, with loans to `d`, `k.arguments(...) -> argument_block[k, d]`, and writes them into the packet
+A program that drives the hardware itself uses two values instead of a queue, `accelerator.code::[k, d]() -> launch[k,
+d, .code]` and, with loans to `d`, `k.arguments(...) -> launch[k, d, .arguments]`, and writes them into the packet
 layout of `d` (section 17). A layout that has a field of one of the two types has exactly one of each, for the same `k`
 and `d`, and none inside an array or an optional [`kernel-mismatch`]. The queue, rings, tables, doorbells and fences of
 the language are Gabbro code of this kind.
@@ -5544,7 +5577,8 @@ pub fn copy[T: plain](source: &[]T, target: &mut []T) on batch requires source.l
     ensures forall i in 0 ..< source.len: target[i] == source[i];
 pub fn write_time(target: &mut u64) on batch;  // The clock of the device; ticks_per_second is its rate
 pub fn ticks_per_second[D: device_name]() -> u64;
-pub fn code[K: function, D: device_name]() -> code_address[K, D];
+pub union LaunchPart { code; arguments; }
+pub fn code[K: function, D: device_name]() -> launch[K, D, .code];
 ```
 
 ### 19.4 Device memory
@@ -5628,7 +5662,7 @@ pub fn requantize[S: integer, R: usize, C: usize](t: &tile[i32, R, C], scale: &[
 // gabbro/texture.gab
 pub union Filter { nearest; linear; }
 pub union Edge { clamp; repeat; mirror; zero; }
-pub fn sampler_of(smaller: Filter, larger: Filter, between_levels: Filter, edges: Edge) -> sampler;
+pub record Sampler { pub smaller: Filter; pub larger: Filter; pub between_levels: Filter; pub edges: Edge; }
 pub union PixelFormat { r8; rg8; rgba8; rgba8_srgb; bgra8; r16_float; rg16_float; rgba16_float; r32_float; rg32_float;
     rgba32_float; rgb10_a2; rg11_b10_float; r8_uint; r32_uint; rg32_uint; rgba32_uint; r32_int; d16; d32; bc1; bc3;
     bc4; bc5; bc7; astc_4x4; }
@@ -5646,7 +5680,7 @@ pub fn upload_face[F: PixelFormat](source: &[]u8, target: &mut cube[F], face: us
 /// The face is that of the greatest amount among x, y and z, any of them where two are equal; m is this amount.
 /// The place on it is ((s / m + 1) / 2, (t / m + 1) / 2) with (s, t) = (-z, -y), (z, -y), (x, z), (x, -z), (x, -y)
 /// and (-x, -y) for the six faces. Texels beyond an edge are those of the face there.
-@error(inputs: target.texel_bits) pub fn sample_cube[F: PixelFormat](t: &cube[F], s: &sampler, direction: vec[f32, 3],
+@error(inputs: target.texel_bits) pub fn sample_cube[F: PixelFormat](t: &cube[F], s: &Sampler, direction: vec[f32, 3],
     level: f32) -> texel[F];
 pub fn upload[F: PixelFormat](source: &[]u8, target: &mut image[F, 2], level: u8) on batch;
 pub fn clear[F: PixelFormat](target: &mut image[F, 2], value: [4]f32) on batch;
@@ -5654,12 +5688,12 @@ pub fn clear[F: PixelFormat](target: &mut image[F, 2], value: [4]f32) on batch;
 @error(inputs: 8) pub fn fill_levels[F: PixelFormat](target: &mut image[F, 2]) on batch;
 /// The level is the logarithm of the longer of across and down, counted in texels, at most 0.5 more or less. For this
 /// and the next two, a coordinate is at most 2^-target.texel_bits away, a level 2^-target.level_bits.
-@error(inputs: target.texel_bits) pub fn sample[F: PixelFormat, R: usize](t: &image[F, R], s: &sampler,
+@error(inputs: target.texel_bits) pub fn sample[F: PixelFormat, R: usize](t: &image[F, R], s: &Sampler,
     uv: vec[f32, R], across: vec[f32, R], down: vec[f32, R]) -> texel[F];
-@error(inputs: target.texel_bits) pub fn sample_level[F: PixelFormat, R: usize](t: &image[F, R], s: &sampler,
+@error(inputs: target.texel_bits) pub fn sample_level[F: PixelFormat, R: usize](t: &image[F, R], s: &Sampler,
     uv: vec[f32, R], level: f32) -> texel[F];
 /// The first channel of the four texels around uv.
-@error(inputs: target.texel_bits) pub fn gather[F: PixelFormat](t: &image[F, 2], s: &sampler, uv: vec[f32, 2])
+@error(inputs: target.texel_bits) pub fn gather[F: PixelFormat](t: &image[F, 2], s: &Sampler, uv: vec[f32, 2])
     -> vec[f32, 4];
 pub fn image.load(self: &Self, at: [R]usize) -> texel[F] else Outside;
 /// Not for `d16`, `d32`, `rgba8_srgb` and the formats in blocks, `bc1` to `astc_4x4` [`capability-missing`].
@@ -5783,11 +5817,11 @@ a kernel: geometry that is made or culled goes into a slice first, and what foll
 ```gabbro
 // graphics/picture.gab, excerpt
 fn corner(vertices: &[]Vertex) -> Corner on vertices(vertices.len) {
-    let v = &vertices[graphics.vertex.index];
+    let v = &vertices[lane.index];
     return Corner(place: graphics.position(v.place as vec[f32, 4]), uv: v.uv as vec[f32, 2], layer: v.layer);
 }
 
-fn shade(c: Corner, picture: &texture.image[.rgba8, 2], linear: texture.sampler) -> optional[vec[f32, 4]] on fragments {
+fn shade(c: Corner, picture: &texture.image[.rgba8, 2], linear: texture.Sampler) -> optional[vec[f32, 4]] on fragments {
     if c.layer == 0 { return .none; }
     return .some(texture.sample(picture, &linear, c.uv, c.uv.across(), c.uv.down()));
 }
@@ -5798,11 +5832,11 @@ declare solid: pipeline(vertex: corner, fragment: shade, cull: .back, depth: .le
 The whole program is [graphics/picture.gab](../examples/language/graphics/picture.gab).
 
 **Stages.** A stage reads its parameters, gives a result and does nothing else: no write, no barrier, no subgroup
-[`kernel-form`]. The one `on vertices(n)` runs for each vertex of each instance, `graphics.vertex.index`, which is below
-`n`, and `.instance`; the one `on fragments` for each pixel that a triangle covers. Its first parameter is the record of
-the vertex stage: one `clip_position`, and fields that are `smooth` or `flat`, written and read as a `T`. Its result is
-the color, or an optional one, where `.none` leaves the pixel as it is. A result with named parts writes several images.
-A stage without a result writes depth alone, as for shadows; its pipeline has no `blend`, its draw no `color:`.
+[`kernel-form`]. The one `on vertices(n)` runs for each vertex of each instance, `lane.index`, which is below `n`, and
+`.instance`; the one `on fragments` for each pixel that a triangle covers. Its first parameter is the record of the
+vertex stage: one `clip_position`, and fields that are `smooth` or `flat`, written and read as a `T`. Its result is the
+color, or an optional one, where `.none` leaves the pixel as it is. A result with named parts writes several images. A
+stage without a result writes depth alone, as for shadows; its pipeline has no `blend`, its draw no `color:`.
 
 **Drawing.** `p.draw(count:, instances:, ...)` stands in a batch. It takes the parameters of both stages by name, an
 image for the result, `color:` or the names of its parts, and `depth:` exactly if the pipeline tests it; all have the
@@ -5843,9 +5877,7 @@ replaced. Positions are exact to 1/16 of a pixel, and interpolation, depth and b
 // gabbro/graphics.gab
 @error(inputs: 8) pub fn smooth.across(self: &Self) -> T;
 @error(inputs: 8) pub fn smooth.down(self: &Self) -> T;
-@field pub fn vertex_id.index(self: &vertex_id) -> usize;
-@field pub fn vertex_id.instance(self: &vertex_id) -> u32;
-pub const vertex: vertex_id;
+@field pub fn lane_id.instance(self: &lane_id) -> u32;  // For `on vertices`, where lane.index is the vertex
 pub fn position(v: vec[f32, 4]) -> clip_position;  // x, y, z and w of a corner
 pub union Facing { none; front; back; }
 pub union DepthTest { always; less; less_or_equal; equal; greater_or_equal; greater; }
@@ -6559,8 +6591,8 @@ no other instruction depends on it; the checker reads it, the compiler erases it
 | pool, arena, slot, handle | one cell per object, or `allocS` from the supply; inside given memory X16 | core |
 | `atomic` load, store, `swap`, `fence` | `load`, `store`, `swap`, `fence` with an order | core |
 | `compare_exchange`, `fetch_...`, `set_bit` | one access that reads and writes | X2; of 1, 2 and 16 bytes X4, of floats X10 |
-| `locked`, `spin_locked`, `lock()` | `lock`, `unlock` with rank from `after`; `declare holdlimit` | core; preemption and interrupts X6 |
-| `try_lock`, `lock_until`, `rw_locked`, arrays of locks | lock instructions with status, mode and register name | X8 |
+| `locked`, `lock()` | `lock`, `unlock` with rank from `after`; `declare holdlimit` | core; preemption and interrupts X6 |
+| `try_lock`, `lock_until`, `.readers`, arrays of locks | lock instructions with status, mode and register name | X8 |
 | `atomics.chain` | one cell for each processor with the first block of a list | X28 |
 | `lock_when`, `wait_while`, `wake`; `published`, `readers.enter` | sleep and wake on a word; a grace period | X7; X9 |
 | `on start`, `on worker`, `start`, `wait` | `declare entry`, `declare domain`, `spawn st c d`, `join`, `stop`; a refused start is `st = 0`. A stack is no part of the core: that it suffices, or is not needed, is a statement about the translation | core; a number that the run decides X31 |
@@ -6630,10 +6662,10 @@ runs and which a row of section 24.1 replaces by instructions.
 | `memory.prefetch`, `memory.demote`, `memory.copy_tolerant` | hints; a copy that meets broken memory | machine | body; `copy_tolerant` X27 |
 | `pages.*`, `pages.dereference` | whole pages | right | core |
 | `lent.*`, `common.*`, `own.into_common`, `own.another`, `own.only`, `own.leave`, `loans.*` | loans | right | core; the count of owners X2; devices X13 |
-| `durable.*`, `durable_contents.*` | memory that survives | machine | core, X15 |
+| `durable.*` | memory that survives | machine | core, X15 |
 | `started.*`, `tasks.*` | contexts that end | right | core, X31; tasks X7 |
 | `parallel.*` | a scope of jobs, parts for passes, a fold, the size of a pool | right: the passes are known to be apart; a fold has one bracketing | core, X31 |
-| `locked.*`, `spin_locked.*`, `rw_locked.*`, `locks.both` | locks | right | core; `lock_when` X7; the others X8 |
+| `locked.*`, `locks.both` | locks | right | core; `lock_when` X7; the others X8 |
 | `atomic.*`, `atomics.fence` | accesses that contexts share | machine | core; what reads and writes X2, X4, X10; `wait_while`, `wake` X7 |
 | `atomics.link`, `atomics.chain.*` | a list that is handed over whole | right | X28 |
 | `published.*`, `cursor.*`, `writer.*`, `retired.*`, `readers.*` | reading without a lock | right | X9 |
@@ -6641,7 +6673,7 @@ runs and which a row of section 24.1 replaces by instructions.
 | `shared.*` | copies of memory that others write | right: the value may be torn | core |
 | `channel.*`, `question.*`, `pending.*`, `session.*`, `link.*`, `system_register.*` | the declared outside | right | core; registers X14 |
 | `host.*` | what every hosted system has | right | core |
-| `secret.*`, `reveal.*`, `signed_question.*`, `signed_pending.*`, `crypto.*`, `random.*` | labels and keys | right | core; `directions` X23 |
+| `secret.*`, `reveal.*`, `signed_question.*`, `crypto.*`, `random.*` | labels and keys | right | core; `directions` X23 |
 | `attest.*` | proof of what runs | machine | X14 |
 | `protected.*` | memory with a check | right | core |
 | `bits.*` | functions of words | flags, carries and wide results have no value in Gabbro | body over X3 |
@@ -6964,8 +6996,8 @@ layout Lamp { on: register[u32, .write] at 0; }
 
 static total: locked[u64] = locked.new(0);
 static count: locked[u64] after total = locked.new(0);
-static events: spin_locked[u64, .thread] = spin_locked.new(0);
-static ready: spin_locked[[1024]u64, .thread] = spin_locked.new([0; 1024]);
+static events: locked[u64, .thread] = locked.new(0);
+static ready: locked[[1024]u64, .thread] = locked.new([0; 1024]);
 static own_count: per_context[u64] = per_context.new(0);
 
 fn exchange(a: &mut []u32, b: &mut []u32) { }
@@ -7078,7 +7110,7 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `contract-missing` | a `pub` function that needs a clause it does not state, or any function that does more than its `uses` states | add the clause that the report prints |
 | `contract-mismatch` | a function or implementation that does not conform to the contract of the type or interface | a weaker `requires`, a stronger `ensures`, fewer `uses` in the function, or another type |
 | `interface-mixed` | an interface with roles and functions | two interfaces |
-| `lock-order` | a lock taken against the declared order, a join under a lock that the joined entry takes, or entries that join each other in a circle; in a driver that the language calls under any lock, one of another level than `.interrupt` or a second one | take them in the order declared, or declare `after`; a message instead of a join; `spin_locked[T, .interrupt]`, one at a time |
+| `lock-order` | a lock taken against the declared order, a join under a lock that the joined entry takes, or entries that join each other in a circle; in a driver that the language calls under any lock, one of another level than `.interrupt` or a second one | take them in the order declared, or declare `after`; a message instead of a join; `locked[T, .interrupt]`, one at a time |
 | `requires-unproven` | a call whose `requires` may be false | test before the call, or pass the condition on as an own `requires` |
 | `ensures-unproven` | a return at which `ensures` may be false, or a body that may take more than its `costs` | an `assert` or `invariant` that shows it, or a larger bound |
 | `assert-unproven` | an `assert` or a `check` that is false for some values | an `if` where the data may be so; else an `assert` or `invariant` before it |
@@ -7108,7 +7140,7 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `guard-twice` | a second right to this processor or context while one exists | hand the right on as a parameter, `q: &mut cpu.quiet` |
 | `hold-too-long` | a lock held for more steps than allowed | copy out under the lock and work behind it, or a larger `hold_steps:` |
 | `wait-misplaced` | a wait where none may be: for the outside under a lock, for a sleeping lock under a spinning one or with preemption off, inside a reader section, in an interrupt handler, or with a guard held across it by a task | end the `with` before the wait, `lock_when`, or `wake` a thread that waits |
-| `interrupt-deadlock` | a lock of thread level or the place of a `per_context` in an interrupt entry, or any shared lock in an unmaskable one | `spin_locked[T, .interrupt]`, or hand the work to a thread |
+| `interrupt-deadlock` | a lock of thread level or the place of a `per_context` in an interrupt entry, or any shared lock in an unmaskable one | `locked[T, .interrupt]`, or hand the work to a thread |
 | `order-invalid` | a memory order that the operation cannot have | the order named in the report |
 | `atomic-width` | an atomic wider than the target accesses in one piece, or reached at another width too | a smaller type, or a lock |
 | `order-missing` | a store into a register, or a return, that a store into memory of the device may overtake; a copy out of memory of a device that nothing orders after its stores | `loan.before_device()`, or a read of the device before the copy |

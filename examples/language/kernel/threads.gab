@@ -17,8 +17,8 @@ pub record Queue {
     count: usize in 0 ..= PLACES;
 }
 
-static queue: spin_locked[Queue, .interrupt] =
-    spin_locked.new(Queue(places: [.none; PLACES], head: 0, count: 0));
+static queue: locked[Queue, .interrupt] =
+    locked.new(Queue(places: [.none; PLACES], head: 0, count: 0));
 
 implement thread.Scheduler for Queue {
     fn holds(self: &Self, place: usize, number: u64) -> bool {
