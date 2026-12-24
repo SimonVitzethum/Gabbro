@@ -28,8 +28,8 @@ static lines: locked[u64] = locked.new(0);
 
 fn first(handoff: boot.handoff, q: &mut cpu.quiet) -> never on arrival(.kernel, stack: 16384) {
     pages.begin(handoff.memory);
-    let stack = pages.allocate(STACK_PAGES) else { cpu.stop(q); }
-    let thread = launch.prepare(stack: stack) else { cpu.stop(q); }
+    let stack = pages.allocate(STACK_PAGES) else { cpu.stop(); }
+    let thread = launch.prepare(stack: stack) else { cpu.stop(); }
     timer.set(q, time.within(time.milliseconds(10)));
     cpu.begin(q, thread);
 }
@@ -40,10 +40,10 @@ fn tick(q: &mut cpu.quiet) on interrupt(line: .timer, priority: 1) {
 
 /// The first thread. Bytes become code only when every processor has confirmed, so loading needs interrupts on.
 fn launch() -> never {
-    let hello = load(embedded.program("hello")) else { panic(); }
-    let clock = load(embedded.program("clock")) else { panic(); }
-    let stack = pages.allocate(STACK_PAGES) else { panic(); }
-    let thread = run_program.prepare(hello, stack: stack) else { panic(); }
+    let hello = load(embedded.program("hello")) else { cpu.stop(); }
+    let clock = load(embedded.program("clock")) else { cpu.stop(); }
+    let stack = pages.allocate(STACK_PAGES) else { cpu.stop(); }
+    let thread = run_program.prepare(hello, stack: stack) else { cpu.stop(); }
     with q = cpu.interrupts_off() { keep(thread, q); }
     run_program(clock);
 }
@@ -57,19 +57,14 @@ fn load(program: &[]u8) -> Program else OutOfMemory
     let stack = pages.allocate(STACK_PAGES)?;
     defer else { stack.free(); }
     let memory = space.create()?;
-    let text_place = lend text to memory[TEXT] for .execute else { panic(); }
+    let text_place = lend text to memory[TEXT] for .execute else { cpu.stop(); }
     let bottom = STACK_TOP - (STACK_PAGES * pages.size()) as u64;
-    let stack_place = lend stack to memory[bottom] for .read_write else { panic(); }
+    let stack_place = lend stack to memory[bottom] for .read_write else { cpu.stop(); }
     let state = user.state.create(entry: TEXT, stack: STACK_TOP, argument: 0);
     return Program(state: state, memory: memory, text: text_place, stack: stack_place);
 }
 
-fn panic() -> never {
-    with q = cpu.interrupts_off() { cpu.stop(q); }
-}
-
-fn run_program(program: Program) -> never {
-    let mut p = program;
+fn run_program(mut p: Program) -> never {
     loop {
         match user.run(&mut p.state, &p.memory) {
             .call(number, arguments) => {
@@ -82,7 +77,7 @@ fn run_program(program: Program) -> never {
     }
     p.text.free();
     p.stack.free();
-    p.memory.free() else { panic(); }
+    p.memory.free() else { cpu.stop(); }
     with q = cpu.interrupts_off() {
         loop {
             if let .some(next) = ready.mine_mut(q).next() { cpu.finish::[bury](q, next); }
@@ -94,7 +89,7 @@ fn run_program(program: Program) -> never {
 fn bury(old: ended, q: &mut cpu.quiet) { old.stack().free(); }
 
 fn keep(old: own[execution], q: &mut cpu.quiet) {
-    ready.mine_mut(q).add(old) else { cpu.stop(q); }
+    ready.mine_mut(q).add(old) else { cpu.stop(); }
 }
 
 fn yield_processor() {

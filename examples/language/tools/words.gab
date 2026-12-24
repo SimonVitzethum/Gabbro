@@ -56,25 +56,19 @@ fn count_file(name: &[]u8, counts: &mut Map[Word, u64]) -> unit else Failed {
     loop bounded 1 << 20 {
         if file.read(&mut bytes)? == 0 { break; }
     } else { return else Failed(); }
-    let mut rest = bytes.items();
-    while rest.len > 0 {
-        let (row, after) = text.field(rest, separator: '\n');
-        count_row(row, counts)?;
-        rest = after;
+    for row in text.fields(bytes.items(), separator: '\n') {
+        for part in text.fields(row, separator: ' ') {
+            count_word(part, counts)?;
+        }
     }
 }
 
-fn count_row(row: &[]u8, counts: &mut Map[Word, u64]) -> unit else Failed {
-    let mut rest = row;
-    while rest.len > 0 {
-        let (part, after) = text.field(rest, separator: ' ');
-        rest = after;
-        let word = Short.of::[32](part) else { continue; }
-        if part.len == 0 { continue; }
-        let slot = counts.get_mut(&word) else {
-            counts.put(word, 1) else { return else Failed(); }
-            continue;
-        }
-        *slot +|= 1;
+fn count_word(part: &[]u8, counts: &mut Map[Word, u64]) -> unit else Failed {
+    if part.len == 0 { return; }
+    let word = Short.of::[32](part) else { return; }
+    let slot = counts.get_mut(&word) else {
+        counts.put(word, 1)?;
+        return;
     }
+    *slot +|= 1;
 }
