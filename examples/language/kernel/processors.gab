@@ -14,10 +14,5 @@ fn first(handoff: boot.Handoff, q: &mut cpu.quiet) -> never on arrival(.kernel, 
 fn another(q: &mut cpu.quiet) -> never on arrival(.processor, stack: 16384) { threads.run_next(q); }
 
 fn broken() -> never on exception(.fatal, stack: 8192) {
-    interrupts.call_unmaskable(cpu.others()) else { }
     cpu.stop();
-}
-
-when target.has(.unmaskable_interrupts) {
-    fn stop_too() on interrupt(line: .unmaskable, stack: 4096) { cpu.stop(); }
 }

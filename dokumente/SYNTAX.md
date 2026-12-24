@@ -1348,8 +1348,9 @@ while !flag.load(.acquire) bounded 1000 {
 condition became false. A bounded loop without `else` is refused, unless the bound suffices, and so is an `else` behind
 a loop that is not bounded [`bound-unhandled`].
 
-The outermost loops of a function that returns `never`, or of an entry declared `endless: true`, may run for ever. Each
-of their passes waits, asks, synchronises or runs a user program or guest at least once [`loop-without-progress`].
+The outermost loops of a function that returns `never`, or of an entry declared `endless: true`, may run for ever,
+though under no guard that somebody may wait for: around them stand only a `quiet` and the scope of jobs [`no-measure`].
+Each of their passes waits, asks, synchronises or runs a user program or guest at least once [`loop-without-progress`].
 
 `invariant p` holds before the condition is evaluated, each time. In a `for` over numbers it may name the variable,
 which stands for the pass about to begin and, after the last one, for the end of the range. It is written only where the
@@ -2021,7 +2022,9 @@ fn watch() on worker(domain: app, count: 2, stack: 0, endless: true) {
 An owner passed to `start` moves to the new context, and no borrow goes there (section 7.3), except inside `with t =
 parallel.scope() { ... }`, where `t.start(f, args)` takes borrows and the block ends after all jobs. Nobody waits for a
 single one, so such an `f` has no result and no `else` in its header [`type-mismatch`]: it writes what it found, also
-that it failed, through a `&mut` argument.
+that it failed, through a `&mut` argument. A loop may start several jobs, `for k in 0 ..< found.len { t.start(count, xs,
+&mut found[k]) else { } }`: whether two passes lend one place is decided as in section 9.4, for two starts of one pass
+as for the arguments of one call [`borrow-conflict`].
 
 A `static` is a constant value, has one of the types below, which carry their own rule for sharing, or is an array or
 record of such [`unshared-static`]. There is no plain mutable global.
@@ -2079,8 +2082,8 @@ lock, takes none, only `try_lock` of a lock that nothing but unmaskable entries 
 [`interrupt-deadlock`].
 
 **Guards and others who run.** No guard is held where its context goes away or gives the processor to another one: at a
-wait of a task, at a switch, at a call that never returns; and what `per_context` or `per_cpu` gives, at no wait at all.
-Only a `quiet` stays, at a switch the one that it takes [`guard-across-wait`].
+wait of a task, at a switch, at a call that never returns, in a loop that may run for ever; and what `per_context` or
+`per_cpu` gives, at no wait at all. Only a `quiet` stays, at a switch the one that it takes [`guard-across-wait`].
 
 **Kinds of waiting.** This table has all of them. Holding something else than it says is refused [`wait-under-lock`].
 
@@ -3897,8 +3900,11 @@ changed, the fault comes again. After `.breakpoint` and `.watchpoint` the progra
 only at a place whose translation is being changed (section 16.2), in memory that fails, or where the hardware does. A
 fault in a handler, or when a stack is used up, is `.fatal`. That handler has a stack of its own, can rely on nothing
 that others hold, and halts. It prints through a driver whose functions take `&Self`, so without a lock, as `broken` in
-[kernel/hello.gab](../examples/language/kernel/hello.gab) does. The other processors stop by a call that they cannot
-hold off, as in [kernel/processors.gab](../examples/language/kernel/processors.gab).
+[kernel/hello.gab](../examples/language/kernel/hello.gab) does.
+
+**The end of a processor.** `cpu.stop()` ends the processor that calls it. In a handler it ends all of them, for the
+code that was interrupted may hold what the others wait for, and nobody will give it back. They end at once where the
+target has `.unmaskable_interrupts`, and elsewhere at the next instruction with interrupts on.
 
 **When it runs.** Whenever the line is not held off, a handler may start: early, twice, or without a cause. So no clause
 knows how often it ran, and what a device has done tells a register or a flag in memory, not the interrupt. That a line
@@ -4031,8 +4037,8 @@ pub fn others() -> cpu_set;
 pub fn topology(processor: usize, l: Level) -> cpu_set requires processor < count();
 pub fn cpu_set.plus(self: cpu_set, processor: usize) -> cpu_set requires processor < count();
 pub fn cpu_set.has(self: &cpu_set, processor: usize) -> bool;
-/// Runs `on arrival(.processor)` on processor `n`; Unsupported too for one that runs. `stop` ends this processor, from
-/// any code; what it holds stays held.
+/// Runs `on arrival(.processor)` on processor `n`; Unsupported too for one that runs. `stop` ends this processor,
+/// in a handler all of them (section 16.3).
 pub fn start(n: usize) else Unsupported requires n < count() uses machine costs 4000;
 pub fn stop() -> never uses switch;
 pub fn stopped(n: usize) -> bool uses machine;
@@ -5762,7 +5768,7 @@ part            = [ IDENT ":" ] binding ;  bound = [ "-" ] literal | path ;
 with_stmt       = "with" guard { "," guard } block [ "else" [ IDENT ] block ] ;
 guard           = [ IDENT "=" ] expr ;
 loop_stmt       = [ IDENT ":" ] ( ( "while" expr | "loop" ) { loop_clause } block [ "else" block ]
-                  | "for" ( IDENT | "_" ) "in" source [ "on" expr ] { for_clause } block ) ;
+                  | "for" ( IDENT | "_" ) "in" source [ "on" expr [ "," expr ] ] { for_clause } block ) ;
 for_clause      = "invariant" clause ;
 loop_clause     = "bounded" expr | "invariant" clause | "decreases" clause ;
 ```
@@ -6089,8 +6095,10 @@ that it sets, and `T` the terms *value of `v` before the loop*, the operands of 
    ..< i: q(xs[j])`, `q` the fact known of the value stored; and `xs[j] == old value` from `i` on;
 4. `x.is_some()`, `x == c` and the case of a union for places that a pass leaves in the case it found.
 
-A `&mut` that a pass sets to another place may reach, at the start of the next one and behind the loop, whatever the
-loop lends for writing. So nothing is known there of those places, not even from a candidate or an `invariant`.
+A `&mut` that a pass sets to another place may reach, at the start of the next one, whatever the loop lends for writing.
+So nothing is known there of those places, not even from a candidate or an `invariant`. Behind the loop holds what the
+last pass has found out on its way to the end, where every way out has it: if the only `break` stands in the arm `.none`
+of `match here`, then `*here` is `none` there, and `*here = .some(fresh);` loses nothing, as in section 10.7.
 
 All candidates that hold before the loop are assumed; those that a pass does not keep are removed, until none is. The
 rest is the greatest set of candidates that the loop keeps, whatever the order. If it does not suffice, the refusal
@@ -6719,7 +6727,7 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `not-page-memory` | memory offered to a device, space or guest that is not whole pages | `pages.allocate_slice` or `allocate_value` |
 | `instance-limit` | more or deeper generic instances than declared | a parameter of a type `dyn I`, or a larger `instances:` |
 | `implementation-twice` | two implementations of an interface for one type | remove one, or a type of its own around it |
-| `no-measure` | a loop or recursion without a decreasing measure or bound | `decreases e`, or `bounded n` with an `else` |
+| `no-measure` | a loop or recursion without a decreasing measure or bound; one that may run for ever, but under a guard | `decreases e`, or `bounded n` with an `else`; the loop outside, the guard in each pass |
 | `stack-too-small` | an entry whose stack need exceeds its stack; a recursion whose measure has no limit; with `stack: 0` a recursion or a call through a value | no `stack:`, a larger one, `x.free_all()`, or a loop instead of the recursion |
 | `failure-unhandled` | a call that can fail without `else` or `?`, also as a part of a larger expression with an `else` | `?`, or an `else` |
 | `handler-falls-through` | a handler after `let` or an assignment, or the block of a `check`, that reaches its end | `return`, `break`, `continue`, or `else v` |
@@ -6743,7 +6751,7 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `order-missing` | a store into a register, or a return, that a store into memory of the device may overtake; a copy out of memory of a device that nothing orders after its stores | `loan.before_device()`, or a read of the device before the copy |
 | `handover-conflict` | a handover by an atomic that a second context may store to, or whose set of places can shrink | one context that stores, an exchange, or a set that only grows |
 | `race-possible` | a plain access to a place that another context may touch at the same time | a lock, an atomic, or one context that has it |
-| `guard-across-wait` | a guard held across a wait of a task or a switch of threads | end the `with` before the wait |
+| `guard-across-wait` | a guard held across a wait of a task, a switch of threads or a call that never returns | end the `with` before the wait |
 | `declaration-argument` | a `declare` with an unknown, missing or wrong argument | the arguments of section 3.3 |
 | `policy-misplaced` | a policy outside the program file | the program file |
 | `declaration-unused` | a declared entity that nothing uses | remove it |
