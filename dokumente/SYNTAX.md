@@ -5538,11 +5538,12 @@ pub fn code[K: function, D: device_name]() -> code_address[K, D];
 ### 19.4 Device memory
 
 `queue.allocate_slice` gives memory at the device from the start; `x.free()` ends it. Memory of the program becomes
-visible by `lend xs to d for .read`. No copy is made; without `.unified_memory` each access crosses the bus.
-`resources[R, N, d]` is a table of buffers or images that a kernel indexes with any value, `r.get(i) else Outside`. The
-table owns the loans, so an entry never names memory that is not lent. A kernel has the parameter `t: &resources[R, N,
-d]`, a dispatch the argument `&t`; while work that was given up may still read the table, its operations fail with
-`Quarantined`. Lanes of a subgroup that name different entries take one step for each entry on some families.
+visible by `lend xs to d for .read`. No copy is made; without `.unified_memory` each access crosses the bus. Where the
+hardware moves pages to whoever uses them, this changes no value, only the time, and has no form. `resources[R, N, d]`
+is a table of buffers or images that a kernel indexes with any value, `r.get(i) else Outside`. The table owns the loans,
+so an entry never names memory that is not lent. A kernel has the parameter `t: &resources[R, N, d]`, a dispatch the
+argument `&t`; while work that was given up may still read the table, its operations fail with `Quarantined`. Lanes of a
+subgroup that name different entries take one step for each entry on some families.
 
 **Streams.** What the program writes or reads again and again stays lent, for `.watched` on the way in and `.shared` on
 the way out. Such a loan is an argument of `accelerator.copy`, or of a batch whose parameter has the type `&lent[T, d,
@@ -6680,7 +6681,7 @@ The extensions, in the order in which they are worth having:
 | X10 | floats | the IEEE operations as total functions on words; the bits of a computed NaN are a choice of the hardware and part of its history, or 0 under a policy | numerics, accelerators |
 | X17 | bounded results | `approx r op a b`: `r` is any value within the bound of `op`, chosen by the hardware for each lane and part of its history | matrix and texture units, estimates |
 | X11 | vectors | registers of several words and lane-wise operations | speed of the same meaning |
-| X12 | scopes | barriers that name their set of contexts, atomics with a scope, where two scopes that do not contain each other race, cells of a group | accelerators |
+| X12 | scopes | barriers that name their set of contexts, atomics with a scope, where two scopes that do not contain each other race, cells of a group; groups that begin in the order of their numbers and run on | accelerators |
 | X13 | kinds of memory | a kind per cell from its creation, ordinary or device; device accesses of one context stay in order and are never repeated, merged or early; the fences `before device` and `after device`, without which an ordinary and a device access have no order and race; `before reading` between a store and a load that a device observes; stores that wait and merge until a fence; an interrupt orders nothing but by the row `messageOrdered`; devices that see memory only after a clean, so that the row `dmaCoherent` is owed only for targets that have it | drivers with descriptors, boards without `.device_coherent` |
 | X14 | modes | entry modes, privilege, continuation in another mode | loaders, firmware, kernels |
 | X15 | durable ranges | `persist` of a part; recovery conditions over ranges | logs in durable memory |
