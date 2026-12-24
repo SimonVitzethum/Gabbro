@@ -59,7 +59,8 @@ structure STouch where
 /-- Every memory access a step makes: an instruction's access, a buffered store of a thread reaching
     memory (atomic where the store was; also after the thread was signalled to stop), what a system call
     reads from and fills into the memory of its thread and the stores the operating system makes
-    with it, and a write or a read of an outside party. S sees each of them. -/
+    with it, and a write or a read of an outside party. S sees each of them. A compare-exchange that fails counts as a read,
+    as over A and B: nobody can tell the word it puts back from the word that was there. -/
 noncomputable def STrace.touches (tr : STrace) (img : SImage) (i : Nat) : List STouch :=
   match tr[i]? with
   | some (_, .call k n args _ ps) =>
@@ -70,6 +71,6 @@ noncomputable def STrace.touches (tr : STrace) (img : SImage) (i : Nat) : List S
       (∃ m a, tr.DrainOf img m i ∧ tr.access img m = some a ∧ a.atomic = true) (Classical.propDecidable _)⟩]
   | some (_, .outside party a _) => [⟨party, true, a, 1, true, true⟩]
   | some (_, .outsideRead party a) => [⟨party, true, a, 1, false, true⟩]
-  | _ => (tr.access img i).toList.map fun a => ⟨a.thread, false, a.addr, 8, a.writes, a.atomic⟩
+  | _ => (tr.access img i).toList.map fun a => ⟨a.thread, false, a.addr, 8, a.writes && !tr.failed img i, a.atomic⟩
 
 end Gabbro.Core.S

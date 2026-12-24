@@ -45,12 +45,17 @@ theorem answersByHistory_of_eq {α β : Type} {h₁ h₂ : List (α × β)} (h :
 
 /-- Equal request lists make the same allocator choices. -/
 theorem sameAlloc_of_eq {x x' : Execution} (h : x.allocRequests = x'.allocRequests)
-    (hs : x.spawnRequests = x'.spawnRequests) : x.SameAllocatorChoices x' :=
-  ⟨answersByHistory_of_eq h, answersByHistory_of_eq hs⟩
+    (hs : x.spawnRequests = x'.spawnRequests) (hw : x.weakExchanges = x'.weakExchanges) : x.SameAllocatorChoices x' :=
+  ⟨answersByHistory_of_eq h, answersByHistory_of_eq hs, answersByHistory_of_eq hw⟩
+
+/-- Compared executions agree on whether the hardware lets the first weak exchange of a context fail. -/
+theorem weakExchange_tied {x x' : Execution} (h : x.SameAllocatorChoices x') {c : Ctx} {b b' : Bool}
+    {r r' : List (Ctx × Bool)} (h1 : x.weakExchanges = (c, b) :: r) (h2 : x'.weakExchanges = (c, b') :: r') : b = b' :=
+  h.2.2 [] [] r r' (c, b) (c, b') h1 h2 rfl
 
 /-- An execution stands for itself allocator-wise. -/
 theorem sameAlloc_refl (x : Execution) : x.SameAllocatorChoices x :=
-  sameAlloc_of_eq rfl rfl
+  sameAlloc_of_eq rfl rfl rfl
 
 /-- Two allocations of context `0`, each of size `1`. -/
 def allocRunA : Execution := Execution.ofList [
@@ -74,7 +79,7 @@ theorem sameAllocatorChoices_witness :
     allocRunA.allocRequests.length = 2 ∧ allocRunA.SameAllocatorChoices allocRunB ∧
       allocRunA.allocRequests = allocRunB.allocRequests := by
   have h1 : allocRunA.allocRequests = allocRunB.allocRequests := rfl
-  exact ⟨rfl, sameAlloc_of_eq h1 rfl, h1⟩
+  exact ⟨rfl, sameAlloc_of_eq h1 rfl rfl, h1⟩
 
 /-- The clause bites: with the same identity sequence up to the second request, a refusal there
     against a grant violates `SameAllocatorChoices`. -/

@@ -40,17 +40,18 @@ theorem not_extends_of_event0 {c s : Execution} (hc : c.event 0 = some (Ev.recv 
 theorem sameAlloc_symm {x' x : Execution} (h : x'.SameAllocatorChoices x) :
     x.SameAllocatorChoices x' :=
   ⟨fun l l' r r' a b h1 h2 h3 => (h.1 l' l r' r b a h2 h1 h3.symm).symm,
-    fun l l' r r' a b h1 h2 h3 => (h.2 l' l r' r b a h2 h1 h3.symm).symm⟩
+    fun l l' r r' a b h1 h2 h3 => (h.2.1 l' l r' r b a h2 h1 h3.symm).symm,
+    fun l l' r r' a b h1 h2 h3 => (h.2.2 l' l r' r b a h2 h1 h3.symm).symm⟩
 
-/-- No allocation requests and no starts at all: the allocator pinning holds vacuously. -/
+/-- No allocation requests, no starts and no weak exchanges at all: the allocator pinning holds vacuously. -/
 theorem sameAlloc_of_reqs_nil {x x' : Execution} (hx : x.allocRequests = [])
-    (hs : x.spawnRequests = [] := by rfl) : x.SameAllocatorChoices x' := by
-  constructor
-  · intro l l' r r' a b h1 _ _
-    rw [hx] at h1
+    (hs : x.spawnRequests = [] := by rfl) (hw : x.weakExchanges = [] := by rfl) : x.SameAllocatorChoices x' := by
+  refine ⟨?_, ?_, ?_⟩ <;> intro l l' r r' a b h1 _ _
+  · rw [hx] at h1
     cases l <;> cases h1
-  · intro l l' r r' a b h1 _ _
-    rw [hs] at h1
+  · rw [hs] at h1
+    cases l <;> cases h1
+  · rw [hw] at h1
     cases l <;> cases h1
 
 /-- Every extension of a secret prefix, over the ten prefixes, is matched by an extension of its zeroed

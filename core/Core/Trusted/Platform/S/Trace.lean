@@ -320,6 +320,14 @@ def STrace.access (tr : STrace) (img : SImage) (i : Nat) : Option SAccess :=
     | _ => none
   | _ => none
 
+/-- The step at `i` is a compare-exchange that fails: in one locked access it puts back the word it finds. -/
+def STrace.failed (tr : STrace) (img : SImage) (i : Nat) : Bool :=
+  match tr[i]? with
+  | some (s, .exec k rip) => (s.threads k).any fun t => match img.code rip with
+    | some (.locked .cmpxchg o _) => word (read64 s.mem (t.addr o)) != word (t.reg .rax)
+    | _ => false
+  | _ => false
+
 /-- The stores thread `k` put into its buffer in the steps `[a, n)`: one per store instruction, and those of
     the operating system with each of its system calls. -/
 def STrace.storesIn (tr : STrace) (img : SImage) (k a n : Nat) : Nat :=

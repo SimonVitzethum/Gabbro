@@ -110,7 +110,7 @@ theorem locks_thread (h : LocksAt tr img i k w) : tr.thread i = some k := by
 theorem locks_touch (h : LocksAt tr img i k w) :
     ∃ v, tr.touches img i = [⟨k, false, 8 * w, 8, v, true⟩] := by
   obtain ⟨a, h1, rfl, h2, _, h3⟩ := h
-  refine ⟨a.writes, ?_⟩
+  refine ⟨a.writes && !tr.failed img i, ?_⟩
   have h7 := h1
   rw [STrace.access] at h7
   rw [STrace.touches]

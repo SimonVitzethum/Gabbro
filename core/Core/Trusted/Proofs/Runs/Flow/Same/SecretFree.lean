@@ -65,7 +65,7 @@ theorem AnswersByHistory.refl {α β : Type} (h : List (α × β)) : AnswersByHi
   rfl
 
 theorem Execution.SameAllocatorChoices.refl (x : Execution) : x.SameAllocatorChoices x :=
-  ⟨AnswersByHistory.refl _, AnswersByHistory.refl _⟩
+  ⟨AnswersByHistory.refl _, AnswersByHistory.refl _, AnswersByHistory.refl _⟩
 
 /-- Executions that hold no secret are noninterferent at every level: each is its own secret-free match. -/
 theorem NoninterferentAt.same {E : Execution → Prop} {hw : Hw} {release : Ctx → Nat → Bool} {chan level : Nat → Nat}
