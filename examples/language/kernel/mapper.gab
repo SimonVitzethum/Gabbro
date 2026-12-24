@@ -36,7 +36,7 @@ pub fn unmap_page(memory: &space, address: u64) -> optional[own[pages]] uses wai
     let old = take_entry(memory, address) else { return .none; }
     let gone = old.invalidate() else { return .none; }
     match gone {
-        .frame(value) => { return .some(value); }
+        .frame(value) => return .some(value);
         .common(value) => {
             value.free();
             return .none;

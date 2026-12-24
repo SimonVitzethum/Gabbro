@@ -746,10 +746,43 @@ have names, as `block` here; a single one that the name of the case explains nee
 `.some(x)` built and `.some(x)` matched. A pattern `.name(a, b)` binds the fields `a` and `b`, and `.name(a: x)` the
 field `a` to the name `x`. A name that is no field is refused [`name-unknown`]; a field that is left out holds nothing
 linear [`value-leaked`]. A `match` on a value binds the fields as values, one on a borrow, as `r` here, binds borrows of
-the fields, `&mut` ones behind a `&mut`: `*count` is the number. `match` covers every case, no case twice
-[`match-inexact`]; `_` matches the rest and is refused when nothing is left. Integers match literals and ranges, a
-`bool` matches `true` and `false`. A `&[]u8` matches texts, `match verb { "get" => { ... } _ => { ... } }`, one after
-another, each at the cost of `slice.same`; labelled bytes do not [`secret-timing`].
+the fields, `&mut` ones behind a `&mut`: `*count` is the number. `match` covers every case [`match-inexact`]; `_`
+matches the rest. Integers match literals and ranges, a `bool` matches `true` and `false`. A `&[]u8` matches texts,
+`match verb { "get" => ...; _ => ...; }`, one after another, each at the cost of `slice.same`; labelled bytes do not
+[`secret-timing`].
+
+**Deeper, and side by side.** A part may be a pattern itself, `.some(.read(block, count: 0))`, and `match a, b` compares
+several values, with one pattern for each. The first arm that fits is taken, and one that nothing reaches is refused
+[`match-inexact`]. A name in a part is always a new one, never a constant that it is compared with: the name of a
+constant there is refused like every name that is known already [`name-twice`]. A value is moved into the parts only
+when the whole pattern fits.
+
+```gabbro
+union State { waiting; running(u32); ended; }
+union Event { start(processor: u32); stop; }
+
+fn after(s: State, e: Event) -> State {
+    return match s, e {
+        .waiting, .start(processor) => .running(processor);
+        .running(_), .stop => .ended;
+        _, _ => s;
+    }
+}
+```
+
+An arm is a block, or one call, one assignment or one statement that leaves: `return`, `break`, `continue`. Where the
+arms give a value, one of them may leave instead:
+
+```gabbro
+union Unit { bytes; kilobytes; }
+
+record NoUnit;
+
+fn unit(text: &[]u8) -> Unit else NoUnit {
+    let found: Unit = match text { "B" => .bytes; "KiB" => .kilobytes; _ => return else NoUnit(); }
+    return found;
+}
+```
 
 Where one case counts, it stands alone. `let .some(x) = e else { ... }` binds what the case holds for the rest of the
 block; the `else` runs for every other case and does not reach its end [`handler-falls-through`]. `if let .some(x) = e {
@@ -2154,7 +2187,7 @@ fn insert(root: &mut optional[own[Node]], key: u64) else OutOfMemory {
             .some(node) => {
                 if key < node.key { here = &mut node.left; } else { here = &mut node.right; }
             }
-            .none => { break; }
+            .none => break;
         }
     }
     let fresh = memory.allocate(Node(key, left: .none, right: .none)) else { return else OutOfMemory(); }
@@ -2166,7 +2199,7 @@ fn sum(tree: &optional[own[Node]], deepest: usize) -> u64 else Outside
     decreases deepest
 {
     match tree {
-        .none => { return 0; }
+        .none => return 0;
         .some(node) => {
             if deepest == 0 { return else Outside(); }
             return node.key +% sum(&node.left, deepest - 1)? +% sum(&node.right, deepest - 1)?;
@@ -6176,23 +6209,26 @@ error, and the `?` of `lend x to y for .read?` belongs to the whole `lend`, sinc
 block           = "{" { statement } "}" ;
 statement       = let_stmt | if_stmt | match_stmt | with_stmt | when_stmt | loop_stmt | block
                 | "defer" [ "else" ] ( block | expr ";" ) | "assert" clause ";" | "check" clause "else" block
-                | return_stmt | ( "break" | "continue" ) [ IDENT ] ";"
-                | attribute block [ "else" [ IDENT ] block ] | expr ( assign_op tail | end ) ;
+                | leave | attribute block [ "else" [ IDENT ] block ] | expr ( assign_op tail | end ) ;
 let_stmt        = "let" ( binding [ ":" type ] ( ";" | "=" tail ) | one_case "=" expr "else" block ) ;
 binding         = [ "mut" ] IDENT | "_" | "(" binding { "," binding } ")" ;
 tail            = expr end | choice ;
-choice          = value_if | "match" expr "{" { pattern { "|" pattern } "=>" tail } "}" ;
-value_if        = "if" [ "let" one_case "=" ] expr "{" expr "}" "else" ( value_if | "{" expr "}" ) ;
+choice          = value_if | "match" expr { "," expr } "{" { row { "|" row } "=>" ( tail | leave ) } "}" ;
+value_if        = "if" [ "let" one_case "=" ] expr "{" value "}" "else" ( value_if | "{" value "}" ) ;
+value           = expr | leave ;
 end             = ";" | "else" ( [ IDENT ] block | expr ";" ) ;
 assign_op       = "=" | "+=" | "-=" | "*=" | "/=" | "%=" | "&=" | "|=" | "^=" | "<<=" | ">>=" | "+%=" | "-%="
                 | "*%=" | "<<%=" | "+|=" | "-|=" | "*|=" ;
+leave           = return_stmt | ( "break" | "continue" ) [ IDENT ] ";" ;
 return_stmt     = "return" ( ";" | "else" expr ";" | IDENT ":" expr { "," IDENT ":" expr } ";" | tail ) ;
 if_stmt         = "if" [ "let" one_case "=" ] expr block [ "else" ( if_stmt | block ) ] ;
 when_stmt       = "when" expr block [ "else" ( when_stmt | block ) ] ;
-match_stmt      = "match" expr "{" { pattern { "|" pattern } "=>" block } "}" ;
+match_stmt      = "match" expr { "," expr } "{" { row { "|" row } "=>" act } "}" ;
+act             = block | leave | expr ( assign_op tail | end ) ;  row = pattern { "," pattern } ;
 one_case        = "." IDENT [ "(" part { "," part } ")" ] ;
 pattern         = "_" | one_case | bound [ range_op bound ] ;
-part            = [ IDENT ":" ] binding ;  bound = [ "-" ] literal | path ;
+part            = [ IDENT ":" ] ( binding | one_case | number [ range_op number ] ) ;
+bound           = number | path ;  number = [ "-" ] literal ;
 with_stmt       = "with" guard { "," guard } block [ "else" [ IDENT ] block ] ;
 guard           = [ IDENT "=" ] expr ;
 loop_stmt       = [ IDENT ":" ] ( ( "while" expr | "loop" ) { loop_clause } block [ "else" block ]
@@ -6573,7 +6609,7 @@ expansion rests, and its section names them.
 | Form | Expansion |
 |---|---|
 | `x op= e;`, `x op= f() else v;` | `x = x op e;`, `x = x op (f() else v);` with the place of `x` evaluated once |
-| `x = if c { a } else { b }`, `x = match e { p => a; }`, the same with `return`, `x += ` | `if c { x = a; } else { x = b; }`, `match e { p => { x = a; } }`; `let x = ` is `let x: T;` before it, with the type of the first arm if none is written |
+| `x = if c { a } else { b }`, `x = match e { p => a; }`, the same with `return`, `x += ` | `if c { x = a; } else { x = b; }`, `match e { p => x = a; }`; `let x = ` is `let x: T;` before it, with the type of the first arm if none is written |
 | `let x = f()?;` | `let x = f() else e { return else e; }`; with another error type `.case(e)` of the one case that fits, or `Failed()` |
 | `let x = f() else v;` | `let x: T;` then the call, whose success assigns the result and whose handler assigns `v` |
 | `(f() else v)` inside an expression, `g(f() else v)` | the same with a fresh name before the statement |
