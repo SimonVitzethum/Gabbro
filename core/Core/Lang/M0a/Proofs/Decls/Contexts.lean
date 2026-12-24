@@ -289,15 +289,17 @@ theorem Prog.crew_at {i : Nat} {b : Body} (h : p.crew[i]? = some b) : ∃ m : KC
 /-- The entry of each context the header names, and the code there. -/
 theorem Prog.entry_line {c l : Nat} (h : (c, l) ∈ entriesOfText p.text) : ∃ i b, p.crew[i]? = some b ∧
     c = p.firstStarted + i ∧ p.starts[i]? = some l := by
-  obtain ⟨d, hd, hc⟩ := List.mem_filterMap.mp h
+  obtain ⟨f, hf, he⟩ := List.mem_map.mp h
+  obtain ⟨d, hd, hc⟩ := List.mem_filterMap.mp hf
   rw [show p.text = coreText (headerWith _ _ _ _ _) p.whole from rfl, declLines_core] at hd
   obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hd
   have hs := shape_with hx
   generalize x.toDecl = d at hs hc
   cases d with
-  | entry c' l' =>
+  | entry c' l' n =>
     cases hc
-    obtain ⟨h1, h2⟩ := hs
+    cases he
+    obtain ⟨_, h1, h2⟩ := hs
     have h3 := (List.getElem?_eq_some_iff.mp h2).1
     rw [p.starts_length] at h3
     refine ⟨_, _, List.getElem?_eq_getElem h3, ?_, h2⟩
@@ -347,8 +349,8 @@ theorem entry_some {t : String} {c : Ctx} {e : Nat × Nat} (h : (entriesOfText t
   rw [h]
   rfl
 
-theorem mem_entries {t : String} {c l : Nat} (h : DeclLine.entry c l ∈ declLines t) : (c, l) ∈ entriesOfText t :=
-  List.mem_filterMap.mpr ⟨_, h, rfl⟩
+theorem mem_entries {t : String} {c l n : Nat} (h : DeclLine.entry c l n ∈ declLines t) : (c, l) ∈ entriesOfText t :=
+  List.mem_map.mpr ⟨(c, l, n), List.mem_filterMap.mpr ⟨_, h, rfl⟩, rfl⟩
 
 /-- A context the entry starts begins at the first instruction of its code. -/
 theorem Prog.entry_crew {i : Nat} {b : Body} (hb : p.crew[i]? = some b) :
