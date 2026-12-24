@@ -248,13 +248,9 @@ pub fn Writer.seek(self: &mut Writer, place: u64) else FileError requires place 
 
 /// A message for whoever runs the program, at once. What the system does not take is lost; a program whose output
 /// counts writes to `Writer.output()`.
-pub fn print(bytes: &[]u8) uses allocate, wait event, ask host.system { print_parts(&[.text(bytes)]); }
+pub fn print(parts: &[]text.Part) uses allocate, wait event, ask host.system { print_to(1, parts) else { } }
 
-pub fn print_error(bytes: &[]u8) uses allocate, wait event, ask host.system { print_error_parts(&[.text(bytes)]); }
-
-pub fn print_parts(parts: &[]text.Part) uses allocate, wait event, ask host.system { print_to(1, parts) else { } }
-
-pub fn print_error_parts(parts: &[]text.Part) uses allocate, wait event, ask host.system { print_to(2, parts) else { } }
+pub fn print_error(parts: &[]text.Part) uses allocate, wait event, ask host.system { print_to(2, parts) else { } }
 
 fn print_to(number: u32, parts: &[]text.Part) else FileError uses allocate, wait event, ask host.system {
     let mut file = Writer(number, buffer: pages.allocate(1)?, end: 0);

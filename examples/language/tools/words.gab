@@ -32,6 +32,6 @@ fn report(name: &[]u8) else Failed {
     for item in counts.entries() { order.push(Entry(word: item.key, count: item.value))?; }
     sort.by::[|a, b| a.count > b.count](order.items_mut());
     for entry in &order.items()[0 ..< order.len.min(SHOWN)] {
-        files.print_parts(&[.number(entry.count), .text(" "), .text(entry.word), .text("\n")]);
+        files.print("{entry.count} {entry.word}\n");
     }
 }

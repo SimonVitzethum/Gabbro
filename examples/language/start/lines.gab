@@ -23,5 +23,5 @@ fn count_lines(name: &[]u8) else Failed {
         if !file.read_line(&mut line, most: LONGEST)? { break; }
         lines +%= 1;
     } else { return else Failed(); }
-    files.print_parts(&[.number(lines), .text("\n")]);
+    files.print("{lines}\n");
 }
