@@ -46,6 +46,7 @@ Rust is the largest source of the surface syntax and of the idea that ownership 
 | Zig | `errdefer` | `defer else { ... }`, for the values that are still there; a call that fails gives them back under their names |
 | Rust | `{name}` in the text of `format!`, a trait for what a type prints | a text with holes is an array of parts and an ordinary value; no macro, no formatting before the call that writes |
 | Rust | `if` and `match` as values | behind `=` and `return` only, one value per arm, so no statement hides in an expression |
+| Rust, Go | a project file with dependencies by name, a lock file written by the tool, sums of the texts | the file is a declaration of the language; a hash stands in the lock file alone, with the rights that a library asks for |
 | Rust, Go | `std::process::Command`, `os/exec`: a file, arguments that stay apart, streams that are named | an order is one record; nothing else that is open goes over, and how the program ended must be taken |
 | Zig | fields of a record with a value of their own, `test` | `port: u16 = 80;`, a constant; `on test`, an entry like the others |
 | Go | `defer`; the length before the element in `[]T` and `[N]T` | `defer x.free();` runs at the end of its block, not of its function |
