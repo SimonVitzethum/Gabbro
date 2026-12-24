@@ -30,6 +30,6 @@ pub fn product(queue: &mut accelerator.queue[board.gpu], starts: &Indices, colum
     requires forall k in 0 ..< columns.len: columns[k] as usize < x.len
     uses device board.gpu, wait event, machine
 {
-    let ticket = multiply.dispatch(queue, starts: starts, columns: columns, values: values, x: x, y: y)?;
-    ticket.wait(until: time.within(time.seconds(1)))?;
+    let limit = time.within(time.seconds(1));
+    multiply.run(queue, starts: starts, columns: columns, values: values, x: x, y: y, until: limit)?;
 }
