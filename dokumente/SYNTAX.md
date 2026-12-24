@@ -200,6 +200,24 @@ one that changes it; step 3 has the rest of that.
 | 8 | several contexts and the data they share | 9.2, 11.1 to 11.3 | [start/counters](../examples/language/start/counters.gab) | [server/main](../examples/language/server/main.gab) |
 | 9 | a program with secrets | 13.1 to 13.3 | the program in 13.1 | [net/client](../examples/language/net/client.gab) |
 
+**The entry part.** A program that computes, reads and writes files, talks over the network and uses several threads
+needs the forms of this table and no other. The programs in `start` and `tools` are written with them alone. What is not
+here is for devices, kernels, accelerators, secrets, other formats of memory, or for a library that wants more speed;
+whoever does not use it does not meet its refusals either.
+
+<!-- entry -->
+| What | In the entry part |
+|---|---|
+| declarations | `use`, `pub`, `const`, `static`, `type`, `record`, `union`, `fn`, `interface`, `implement`, `for`, `declare` with `domain`, `workers` and `party` |
+| statements | `let`, `mut`, `if`, `else`, `match`, `while`, `loop`, `bounded`, `break`, `continue`, `return`, `defer`, `with`, `on` |
+| expressions | calls, `as`, `in`, `true`, `false`, `f(x)?`, `f(x) else v`, `&x`, `&mut x`, a function `\|a, b\| e` where it is used |
+| clauses, when the checker asks for one | `requires`, `ensures`, `invariant`, `assert`, `forall`, `exists`, `decreases`, `uses`, `from` |
+| types | numbers, `bool`, `[N]T`, `&T`, `&mut T`, `&[]T`, `optional[T]`, `own[T]`, `arena[T]`, `locked[T]`, `atomic[T]`, and from the library `List[T]`, `Map[K, V]` |
+| refusals of names and types | `syntax-error`, `name-unknown`, `name-twice`, `access-private`, `type-mismatch`, `type-needed`, `argument-mismatch`, `return-missing`, `assign-immutable`, `match-inexact`, `value-unused`, `failure-unhandled`, `handler-falls-through` |
+| of values | `overflow-possible`, `division-by-zero`, `index-unproven`, `length-mismatch`, `read-before-write`, `requires-unproven`, `ensures-unproven`, `assert-unproven`, `invariant-broken`, `clause-needed`, `clause-undecided`, `no-measure` |
+| of memory and threads | `borrow-conflict`, `borrow-escapes`, `source-missing`, `used-after-move`, `value-leaked`, `contract-missing`, `unshared-static`, `race-possible`, `passes-conflict`, `lock-order` |
+<!-- end -->
+
 After step 4 the rest can be read in any order. A kernel has a path of its own at the beginning of section 16, code for
 accelerators one at the beginning of section 19. Section 3 has all words, marks, kinds and types in tables, section 27
 the refusals and what to do about each.
