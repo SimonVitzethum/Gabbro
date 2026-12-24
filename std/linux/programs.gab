@@ -1,0 +1,145 @@
+// std.programs of this system: other programs, started, waited for and stopped. Nothing of the running program goes
+// over but what the order names, and no moment exists at which two programs go on from one state.
+
+use std.linux.calls, std.linux.files, std.linux.ready, std.list.List;
+
+pub union StartError {
+    not_found;
+    not_allowed;
+    /// A text that the system cannot hand over exactly as it stands, such as one with a zero in it.
+    inexact;
+    too_long;
+    no_memory(OutOfMemory);
+    file(files.FileError);
+    other(host.Refused);
+}
+
+/// What a standard stream of the new program is.
+pub union Stream {
+    /// It reads nothing, and what it writes is gone.
+    nothing;
+    /// That of this program.
+    same;
+    given(files.Handle);
+}
+
+pub record Order {
+    /// Looked up from `folder` if it does not begin with `/`, and nowhere else: a search by `PATH` is another step.
+    pub file: &[]u8;
+    /// Each arrives as it stands. The name by which the program was called is not among them; it is `file`.
+    pub arguments: &[]&[]u8 = &[];
+    /// Its whole environment, each `NAME=value`.
+    pub variables: &[]&[]u8 = &[];
+    pub folder: &[]u8 = ".";
+    pub input: Stream = .nothing;
+    pub output: Stream;
+    pub errors: Stream;
+}
+
+/// A program that runs. It ends by itself; that it has, and how, is taken by `wait`.
+pub record Running {
+    number: u32;
+    page: own[pages];
+}
+
+pub union Ending {
+    /// It ended by itself with this number, 0 where all went well.
+    code(u32);
+    /// The system ended it by this signal.
+    stopped(u32);
+}
+
+const ASK: u32 = 15;
+const NOW: u32 = 9;
+/// Streams and other handles of one program.
+const MOST: usize = 16;
+
+/// Starts it. The new program holds the three streams and nothing else that is open here. What was given to it is
+/// closed in this one, also after a failure, so whoever reads the other end of a pipe finds its end.
+pub fn start(order: Order) -> Running else StartError uses allocate, wait event, ask host.system {
+    return start_giving(order, List.create::[files.Handle](0)?)?;
+}
+
+/// The same; the new program holds `others` too, as its numbers 3, 4 and so on.
+pub fn start_giving(order: Order, mut others: List[files.Handle]) -> Running else StartError
+    requires others.len <= MOST - 3
+    uses allocate, wait event, ask host.system
+{
+    defer {
+        while others.len > 0 { let last = others.pop() else { break; } last.close(); }
+        others.free_empty();
+    }
+    let input = order.input.handle(0) else e { order.output.drop(); order.errors.drop(); return else e; }
+    defer input.close();
+    let output = order.output.handle(1) else e { order.errors.drop(); return else e; }
+    defer output.close();
+    let errors = order.errors.handle(2)?;
+    defer errors.close();
+    let mut numbers: [MOST]u32 = [input.number; MOST];
+    numbers[1] = output.number;
+    numbers[2] = errors.number;
+    let count = 3 + others.len;
+    for i in 3 ..< count { numbers[i] = others.items()[i - 3].number; }
+    let mut page = pages.allocate(16)?;
+    let handles = &numbers[0 ..< count];
+    let number = host.start(order.file, order.arguments, order.variables, order.folder, handles, &mut page) else e {
+        page.free();
+        return else error_of(e);
+    }
+    return Running(number, page);
+}
+
+fn error_of(e: host.NotStarted) -> StartError {
+    let cause = match e {
+        .inexact => return .inexact;
+        .no_room => return .too_long;
+        .refused(why) => why.cause;
+    }
+    return match cause {
+        calls.NOT_FOUND => .not_found;
+        calls.NOT_ALLOWED | calls.NO_PERMISSION => .not_allowed;
+        _ => .other(host.Refused(cause));
+    }
+}
+
+fn Stream.handle(self: Stream, place: u32) -> files.Handle else StartError requires place < 3 {
+    match self {
+        .nothing => return files.Handle.nothing()?;
+        .same => return files.Handle.same(place)?;
+        .given(handle) => return handle;
+    }
+}
+
+fn Stream.drop(self: Stream) { match self { .given(handle) => handle.close(); _ => {} } }
+
+/// Waits until the program has ended, at most until `until`; then `wait` tells at once how.
+pub fn Running.ended(self: &mut Running, until: deadline) else Timeout
+    uses wait event, ask host.system, of ready
+{
+    loop bounded until {
+        calls.look_at_end(self.number, &mut self.page) else { return else Timeout(); }
+        let end = decode::[End](self.page.bytes()) else { return else Timeout(); }
+        if end.way != 0 { return; }
+        ready.wait(self.number, ready.READABLE, &mut self.page, until)?;
+    } else { return else Timeout(); }
+}
+
+/// Waits for the end of the program and tells how it came.
+@ends pub fn Running.wait(self: Running) -> Ending else host.Refused uses wait event, ask host.system {
+    let mut running = self;
+    defer { calls.close_quietly(running.number); running.page.free(); }
+    calls.ending(running.number, &mut running.page)?;
+    let end = decode::[End](running.page.bytes()) else { return else host.Refused(cause: 0); }
+    return if end.way == BY_ITSELF { .code(end.number) } else { .stopped(end.number) }
+}
+
+const BY_ITSELF: u32 = 1;
+
+/// What the system writes about an end.
+layout End { way: u32 at 8; number: u32 at 24; }
+
+/// Asks the program to end. It may take its time, or not follow.
+pub fn Running.ask_to_stop(self: &Running) uses ask host.system { calls.signal(self.number, ASK) else { } }
+
+/// Ends the program where it stands. Its own programs go on.
+pub fn Running.stop(self: &Running) uses ask host.system { calls.signal(self.number, NOW) else { } }
