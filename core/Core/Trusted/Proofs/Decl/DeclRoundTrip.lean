@@ -115,11 +115,14 @@ theorem declOfWords_switch {d e : Nat} :
       and_false, false_and, and_true, true_and, or_true, true_or, or_false, false_or,
       ite_true, ite_false]
 
-theorem declOfWords_entry {c line : Nat} :
-    declOfWords (declWordsOf (.entry c line)) = some (.entry c line) := by
-  simp only [List.filterMap_nil, List.all_nil, List.length_nil, List.filterMap_cons, id_eq, decide_true, List.map_nil, List.all_cons, Option.isSome_some, List.isEmpty_cons, declOfWords, declWordsOf, natOfChars_numWord, beq_iff_eq, String.reduceToList, List.cons.injEq, Char.reduceEq, Bool.or_eq_true,
-      and_false, false_and, and_true, true_and, or_true, true_or, or_false, false_or,
-      ite_true, ite_false]
+theorem declOfWords_entry {c line n : Nat} :
+    declOfWords (declWordsOf (.entry c line n)) = some (.entry c line n) := by
+  by_cases hn : n = 1
+  · subst hn
+    simp only [declOfWords, declWordsOf, natOfChars_numWord, beq_iff_eq, String.reduceToList, List.cons.injEq,
+      Char.reduceEq, and_false, false_and, and_true, true_and, ↓reduceIte]
+  · simp only [declOfWords, declWordsOf, declList, List.map_cons, List.map_nil, natOfChars_numWord, beq_iff_eq, hn,
+      String.reduceToList, List.cons.injEq, Char.reduceEq, and_false, false_and, and_true, true_and, ↓reduceIte]
 
 theorem declOfWords_deviceBase {b : Nat} :
     declOfWords (declWordsOf (.deviceBase b)) = some (.deviceBase b) := by
@@ -373,7 +376,7 @@ theorem declOfWords_printDecl {d : DeclLine} (h : DeclPrintable d) :
   | label q n => exact declOfWords_label
   | durable b n => exact declOfWords_durable
   | switch d e => exact declOfWords_switch
-  | entry c line => exact declOfWords_entry
+  | entry c line n => exact declOfWords_entry
   | isolated n => exact declOfWords_isolated
   | opens timing => exact declOfWords_opens
 
