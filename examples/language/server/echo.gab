@@ -4,11 +4,11 @@
 use std.list.List, std.ready.Attendant, std.sockets, std.sockets.Address, std.sockets.Connection, std.sockets.Listener;
 
 declare app: domain(memory: 1 << 26);
-declare crew: workers(domain: app, tasks: 1000);
+declare crew: workers(tasks: 1000);
 
 const LINE: usize = 512;
 
-fn main() on start(domain: app, endless: true) {
+fn main() on start(endless: true) {
     let mut listener = Listener.open(Address(host: sockets.EVERY, port: 7001)) else { return; }
     let attendant = Attendant.open() else {
         listener.close();
@@ -30,7 +30,7 @@ fn main() on start(domain: app, endless: true) {
     }
 }
 
-fn attend(mut attendant: Attendant) on worker(domain: app, count: 1, endless: true) {
+fn attend(mut attendant: Attendant) on worker(count: 1, endless: true) {
     loop { attendant.serve(); }
 }
 

@@ -271,7 +271,11 @@ fn print_to(number: u32, parts: &[]text.Part) else FileError uses allocate, wait
 
 fn write_part(file: &mut Writer, part: &text.Part) else FileError uses wait event, ask host.system {
     if let .text(bytes) = part { return file.write(bytes)?; }
-    let mut digits: [20]u8 = [0; 20];
+    if let .spaces(count) = part {
+        for _ in 0 ..< *count { file.write(" ")?; }
+        return;
+    }
+    let mut digits: [32]u8 = [0; 32];
     let written = text.write(&mut digits, &[*part]) else { return; }
     file.write(written)?;
 }

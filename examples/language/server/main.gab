@@ -19,7 +19,7 @@ type Store = locked[Map[Name, Value]];
 
 static stopping: atomic[bool] = atomic.new(false);
 
-fn main() on start(domain: app, endless: true) {
+fn main() on start(endless: true) {
     let entries = Map.create::[Name, Value](1024, random.public()) else { return; }
     let store: Store = locked.new(entries);
     with jobs = parallel.scope() {
@@ -30,7 +30,7 @@ fn main() on start(domain: app, endless: true) {
     store.into_contents().free();
 }
 
-fn serve(store: &Store) on worker(domain: app, endless: true) {
+fn serve(store: &Store) on worker(endless: true) {
     let mut listener = Listener.open(Address(host: sockets.EVERY, port: PORT)) else { return; }
     while !stopping.load(.relaxed) {
         let mut connection = listener.accept(until: time.within(time.seconds(1))) else { continue; }

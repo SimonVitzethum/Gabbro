@@ -21,7 +21,7 @@ const PACKET: usize = TEXT + 22;
 /// What the server said.
 record Answer { hello: [32]u8; proof: [32]u8; }
 
-fn main() on start(domain: vault) {
+fn main() on start {
     greet() else { files.print_error("no server that can be trusted\n"); }
 }
 
