@@ -191,6 +191,9 @@ structure Hw where
       Every accepted text selects rows 24–27, so on S no such step occurs. `S.OutsideKeeps` also removes runs in which
       an undeclared party accesses memory or a confined one does through no open window: rows 24 and 0 justify it. -/
   noUndeclaredAccess : Bool := true
+  /-- No access the program did not make changes a word of device memory (row 56): no predicted load and no prefetch
+      clears a register there or takes the head of a queue. Without the row these words change at any time. -/
+  deviceReadsQuiet : Bool := false
   /-- Mapping stays resident and private (row 25): no copy of its pages leaves memory and no physical range is mapped
       again at a second virtual address; only when `false` may a `copyOut` step place a readable copy of a word or an
       `aliasPage` step record a foreign mapping (`State.aliases`), through which the legs refuse any access. -/
@@ -357,7 +360,8 @@ def rowKinds : List Nat :=
     premise); kind 18 deployment duty: image and bookkeeping kept intact (RX/W^X, IOMMU, ECC, exact loader; without it
     `hwFlip 18` occurs); kind 19 fairness (`Hw.fair`/`fairBound`, named assumption only); kind 20 authentic link; kind
     21 device-translation flush at revocation; kind 22 no signals/outside preempt, with argument one (row 54) every
-    raised line delivered; kind 23 cryptographic hardness (`CryptoOk`); kind 24 no undeclared access; kind 25 resident
+    raised line delivered; kind 23 cryptographic hardness (`CryptoOk`); kind 24 no undeclared access, with argument one
+    (row 56) no unmade read changes device memory; kind 25 resident
     private; kind 26 no physical observation; kind 27 no restore. kind 28 a clock that goes forward in every start: its
     first reading is below `2 ^ 63`, every reading below `2 ^ 64`, and for one resolution `n` a span of duration `t`
     moves it by `t / n` at least, until it stands at `2 ^ 64 - 1`; nothing relates two starts; kind 29 stable hardware
@@ -422,7 +426,8 @@ def catalogue (i : Nat) : Row :=
   | 30 => ⟨"noPartialReset", fun h => h.noPartialReset = true⟩
   | 31 => ⟨"zeroesFresh", fun h => h.zeroesFresh = true⟩
   | 23 => ⟨"crypto", fun h => h.CryptoOk⟩
-  | 24 => ⟨"noUndeclaredAccess", fun h => h.noUndeclaredAccess = true⟩
+  | 24 => if i / 32 = 1 then ⟨"deviceReadsQuiet", fun h => h.deviceReadsQuiet = true⟩
+    else ⟨"noUndeclaredAccess", fun h => h.noUndeclaredAccess = true⟩
   | 25 => ⟨"residentPrivate", fun h => h.residentPrivate = true⟩
   | 26 => ⟨"noPhysicalObservation", fun h => h.noPhysicalObservation = true⟩
   | 27 => ⟨"noRestore", fun h => h.noRestore = true⟩

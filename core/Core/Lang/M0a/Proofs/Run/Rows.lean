@@ -24,7 +24,7 @@ theorem confined_row {c : Nat} {hw : Hw} (h : (catalogue (32 * c)).holds hw) : h
   rwa [Nat.mul_div_cancel_left c (Nat.succ_pos 31)] at h
 
 theorem row_named {i : Nat} (h : i = 3 ∨ i = 7 ∨ i = 9 ∨ i = 13 ∨ i = 18 ∨ i = 19 ∨ i = 21 ∨ i = 22 ∨ i = 24 ∨ i = 25 ∨
-    i = 26 ∨ i = 27 ∨ i = 31) : i ∈ rowsNamed := by
+    i = 26 ∨ i = 27 ∨ i = 31 ∨ i = 56) : i ∈ rowsNamed := by
   simp only [rowsNamed, List.mem_cons, List.not_mem_nil, or_false]
   exact h
 
@@ -47,11 +47,12 @@ theorem Prog.Ok.calm (hp : p.Ok) (h : Selected p.text hw) : Calm (Decl.ofText p.
     iommu := row 21 (.inr (.inr (.inr (.inr (.inr (.inr (.inl rfl)))))))
     signals := row 22 (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inl rfl))))))))
     undeclared := row 24 (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inl rfl)))))))))
+    quiet := row 56 (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr rfl)))))))))))))
     resident := row 25 (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inl rfl))))))))))
     physical := row 26 (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inl rfl)))))))))))
     restore := row 27 (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inl rfl))))))))))))
     reset := named 30 (.inr (.inr rfl))
-    zeroes := row 31 (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr rfl))))))))))))
+    zeroes := row 31 (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inl rfl)))))))))))))
     confined := fun c hc => hp.confined h hc
     pages := by
       obtain ⟨⟨k, _, hk⟩, _⟩ := h.2
@@ -71,6 +72,7 @@ theorem Selected_erfuellbar (hp : p.Ok) : ∃ hw, Selected p.text hw := by
   refine ⟨{ h with
     faults := false, cpuFaults := false, mca := true, dmaCoherent := true, imageIntact := true, fair := true,
     fairBound := 1, iommuFlushOnRevoke := true, noSignals := true, noUndeclaredAccess := true, residentPrivate := true,
+    deviceReadsQuiet := true,
     noPhysicalObservation := true, noRestore := true, zeroesFresh := true, stableHw := true, noPartialReset := true,
     confined := fun _ => true }, fun i hi => ?_, h1⟩
   rcases List.mem_append.mp hi with hi | hi
@@ -81,7 +83,7 @@ theorem Selected_erfuellbar (hp : p.Ok) : ∃ hw, Selected p.text hw := by
       cases List.mem_singleton.mp hi
       rcases hs with hs | ⟨c, _, _, rfl⟩
       · simp only [rowsNamed, List.mem_cons, List.not_mem_nil, or_false] at hs
-        rcases hs with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+        rcases hs with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
           first | exact rfl | exact ⟨rfl, Nat.one_pos⟩
       · rw [catalogue, Nat.mul_mod_right]
         obtain ⟨⟨k, _, hk⟩, _⟩ := h1

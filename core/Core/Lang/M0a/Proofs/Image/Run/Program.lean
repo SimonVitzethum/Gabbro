@@ -157,7 +157,7 @@ theorem prog_os (hp : p.Ok) {os : S.Os} (hos : S.OsOk (M.scontract p.text) os) :
     simp only [CodeModel.scontract, hp.headed.durable]
   · rw [contract_zeroes]
     refine List.contains_iff_mem.mpr (hp.rows (.inl (row_named ?_)))
-    simp only [or_true]
+    simp only [or_true, true_or]
   · rw [hos.loads]
     exact loaded_own M ho hp h0
 

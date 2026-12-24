@@ -27,7 +27,7 @@ def asHost (h : Hw) (crashes blind : Bool) (level reveals : Nat → Nat) : Hw :=
 theorem named_row {h : Hw} {c b : Bool} {l r : Nat → Nat} {i : Nat} (hi : i ∈ rowsNamed)
     (hold : (catalogue i).holds h) : (catalogue i).holds (asHost h c b l r) := by
   simp only [rowsNamed, List.mem_cons, List.not_mem_nil, or_false] at hi
-  rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact rfl
   · exact rfl
   all_goals exact hold

@@ -54,7 +54,8 @@ theorem tick_ticks (M : CodeModel) (hM : M.elaborate tickText = ⟨fun pc => tic
     rfl
 
 /-- **The program that waits for its timer.** In every model that elaborates the text to its instructions, on hardware
-    that keeps every row the text selects, among them 45 and 54, the program reaches a run in which a raise and a look
+    that keeps every row the text selects, among them 45, 54 and 56, the
+    program reaches a run in which a raise and a look
     at the line order what the timer did before what the driver does, and the run goes on fairly for ever; the text
     declares an interrupt controller, so that the promise of row 54 is about one. -/
 theorem tick_program (M : CodeModel) (hM : M.elaborate tickText = ⟨fun pc => tickInstrs[pc]?, fun _ => 0⟩) :
@@ -66,14 +67,14 @@ theorem tick_program (M : CodeModel) (hM : M.elaborate tickText = ⟨fun pc => t
         FairRun (M.code tickText) (M.decl tickText) h state label ∧ state es.length = u := by
   obtain ⟨h, hc⟩ := Hw.CryptoOk_erfuellbar
   have hk : ∀ i ∈ rowsOfText tickText, Kept i := by
-    have hr : rowsOfText tickText = [7, 9, 13, 18, 19, 21, 22, 24, 25, 26, 27, 28, 31, 32, 45, 54, 29, 30] := by
+    have hr : rowsOfText tickText = [7, 9, 13, 18, 19, 21, 22, 24, 25, 26, 27, 28, 31, 32, 45, 54, 56, 29, 30] := by
       rw [rowsOfText, tick_lines]
       rfl
     rw [hr]
     intro i hi
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
     rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-      rfl <;> exact ⟨nofun, nofun, nofun⟩
+      rfl | rfl <;> exact ⟨nofun, nofun, nofun⟩
   have hd : durableOfText tickText = none := by
     rw [durableOfText, tick_lines]
     rfl

@@ -23,6 +23,7 @@ structure Calm (decl : Decl) (hw : Hw) : Prop where
   iommu : hw.iommuFlushOnRevoke = true
   signals : hw.noSignals = true
   undeclared : hw.noUndeclaredAccess = true
+  quiet : hw.deviceReadsQuiet = true
   resident : hw.residentPrivate = true
   physical : hw.noPhysicalObservation = true
   restore : hw.noRestore = true
@@ -329,7 +330,7 @@ theorem outside_world {r : Step} (h : World decl hw.pageWords s mo) (hc : Calm d
   | resetDev d => exact (ff hc.reset hr.1).elim
   | allocFresh c b n lb kd pu d ly ex sh ct => exact (ff hc.zeroes hr.2.2.2.1).elim
   | undRead l => exact (ff hc.undeclared hr.1).elim
-  | undWrite l v => exact (ff hc.undeclared hr.1).elim
+  | undWrite l v => exact hr.1.elim (fun h => (ff hc.undeclared h).elim) fun h => (ff hc.quiet h.1).elim
   | copyOut l => exact (ff hc.resident hr.1).elim
   | aliasPage a b n => exact (ff hc.resident hr.1).elim
   | undRegRead c r v => exact (ff hc.undeclared hr.1).elim
@@ -408,7 +409,7 @@ theorem outside_firm {r : Step} (hc : Calm decl hw)
   | resetDev d => exact (ff hc.reset hr.1).elim
   | allocFresh c b n lb kd pu d ly ex sh ct => exact (ff hc.zeroes hr.2.2.2.1).elim
   | undRead l => exact (ff hc.undeclared hr.1).elim
-  | undWrite l v => exact (ff hc.undeclared hr.1).elim
+  | undWrite l v => exact hr.1.elim (fun h => (ff hc.undeclared h).elim) fun h => (ff hc.quiet h.1).elim
   | copyOut l => exact (ff hc.resident hr.1).elim
   | aliasPage a b n => exact (ff hc.resident hr.1).elim
   | undRegRead c r v => exact (ff hc.undeclared hr.1).elim

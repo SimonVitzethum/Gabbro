@@ -32,14 +32,14 @@ public meta def pinTable : Array (Name × UInt64) := #[
   (`Gabbro.Core.Ref.raceFree_c11Aussage, 17128054559586822521),
   (`Gabbro.Core.Ref.toctouFree_noStaleAussage, 8410420091360416819),
   (`Gabbro.Core.Ref.atomicConflictNotRaceAussage, 7900010102229907970),
-  (`Gabbro.Core.Goal.GabbroGoal, 13680362315516675212),
+  (`Gabbro.Core.Goal.GabbroGoal, 11158695577821871674),
   (`Gabbro.Core.Axiomatic.NonVacuousB, 5674723199945356796),
   (`Gabbro.Core.Ref.RefNonEmptyStatement, 17287792566579311042),
   (`Gabbro.Core.Ref.RefNonEmptyStatement2, 11424376129083350006),
-  (`Gabbro.Core.AB.ARunsAreBExecutionsStatement, 9363296379240012469),
-  (`Gabbro.Core.Lang.M0a.StageCompilesStatement, 13923237172679737718),
-  (`Gabbro.Core.Lang.M0a.StagePreservesStatement, 8011338307023440202),
-  (`Gabbro.Core.Waechter.waechterConfigPinRoot, 386600919044637894),
+  (`Gabbro.Core.AB.ARunsAreBExecutionsStatement, 5711589489761245122),
+  (`Gabbro.Core.Lang.M0a.StageCompilesStatement, 6693592278592280199),
+  (`Gabbro.Core.Lang.M0a.StagePreservesStatement, 11403778782806060095),
+  (`Gabbro.Core.Waechter.waechterConfigPinRoot, 18043815102062894732),
 ]
 
 end Gabbro.Core.Waechter

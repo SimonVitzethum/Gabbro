@@ -249,11 +249,19 @@ theorem butTime (K : Exchanged x y f m o c) (P : Passing x m o) (hs : StartsOnce
     ExecutionButTime code hw outside device clearance dom0 t0 img y := by
   have L := K.level
   have hr := E.runtime.readsFrom
-  refine ⟨K.img.trans E.img, K.wellFormed, K.dom0.trans E.dom, K.runtime E.runtime, fun i e he => ?_, fun h =>
-    K.mca hr (E.mca h), fun i l h => ?_, fun i h e v h1 => ?_, fun d => ?_, K.handy⟩
+  refine ⟨K.img.trans E.img, K.wellFormed, K.dom0.trans E.dom, K.runtime E.runtime, fun i e he => ?_, fun i l v h => ?_,
+    fun h => K.mca hr (E.mca h), fun i l h => ?_, fun i h e v h1 => ?_, fun d => ?_, K.handy⟩
   · obtain ⟨e', g, h1, -, -, h2⟩ := K.from_ he
     rw [h2]
     exact Ev.allowed_recite g (E.allowed _ _ h1)
+  · obtain ⟨h2, h3⟩ := K.back h rfl rfl
+    refine (E.written _ _ _ h2).imp_right (And.imp_right ?_)
+    rintro ⟨a, c', b, s, g, o', lb, p, d, ly, sh, h4, h5, h6, h7⟩
+    have h8 : a ≠ m := h7.elim (fun h => K.ne h rfl) fun ⟨_, h⟩ => K.ne h rfl
+    refine ⟨f a, c', b, s, g, o', lb, p, d, ly, sh, ?_, h5, h6, h7.imp (fun h => K.some_ h) fun ⟨t, h⟩ =>
+      ⟨t, K.some_ h⟩⟩
+    have h9 := (K.lt_iff h8 h3).mpr h4
+    rwa [K.inv] at h9
   · obtain ⟨h1, h2⟩ := K.back h rfl rfl
     obtain ⟨w, hh, e, h3⟩ := E.drains _ _ h1
     have h4 := K.newest h2 h3

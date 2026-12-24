@@ -31,7 +31,7 @@ def tickInstrs : List Instr :=
     domain and confined. -/
 def tickDs : List DeclLine :=
   [.row 7, .row 9, .row 13, .row 18, .row 19, .row 21, .row 22, .row 24, .row 25, .row 26, .row 27, .row 28, .row 31,
-    .row 32, .row 45, .row 54, .domain 0 0, .domain 1 1, .domain 2 2, .device .timer 1 [],
+    .row 32, .row 45, .row 54, .row 56, .domain 0 0, .domain 1 1, .domain 2 2, .device .timer 1 [],
     .device .interruptController 2 []]
 
 /-- The text. -/
@@ -42,7 +42,7 @@ theorem tick_lines : declLines tickText = tickDs := by
   refine declLines_printDeclText fun d hd => ?_
   simp only [tickDs, List.mem_cons, List.not_mem_nil, or_false] at hd
   rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl <;> first | exact True.intro | exact Nat.zero_le _
+    rfl | rfl | rfl | rfl | rfl <;> first | exact True.intro | exact Nat.zero_le _
 
 /-- What the run needs of a program: its instructions, those of its timer, and its parties. -/
 structure Ticks (code : Code) (decl : Decl) : Prop where

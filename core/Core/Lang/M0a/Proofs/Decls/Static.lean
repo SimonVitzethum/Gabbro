@@ -130,7 +130,7 @@ theorem static_conjuncts :
     fun i hi p h => accepts_rows (ha' h) hi
   have named : ∀ {i : Nat}, i ∈ rowsNamed → i ∈ rowsNamed ∨ i = 29 ∨ i = 30 := .inl
   have mem : ∀ {i : Nat}, (i = 3 ∨ i = 7 ∨ i = 9 ∨ i = 13 ∨ i = 18 ∨ i = 19 ∨ i = 21 ∨ i = 22 ∨ i = 24 ∨ i = 25 ∨
-      i = 26 ∨ i = 27 ∨ i = 31) → i ∈ rowsNamed ∨ i = 29 ∨ i = 30 := by
+      i = 26 ∨ i = 27 ∨ i = 31 ∨ i = 56) → i ∈ rowsNamed ∨ i = 29 ∨ i = 30 := by
     intro i h
     refine .inl ?_
     simp only [rowsNamed, List.mem_cons, List.not_mem_nil, or_false]

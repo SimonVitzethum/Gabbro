@@ -26,7 +26,8 @@ def ExecutionOfFrom (code : Code) (hw : Hw) (outside device : Ctx → Bool) (cle
   x.img0 = img ∧ x.ua0 = ua0 ∧ x.WellFormed ∧ x.domain0 = dom0 ∧ Runtime x ∧
     (∀ i l v, x.event i = some (.fault l v) → hw.faults = true ∨ hw.stableHw = false) ∧
   (∀ i l v, x.event i = some (.undRead l v) → hw.noUndeclaredAccess = false ∧ l < 2 ^ 64 ∧ v < 2 ^ 64) ∧
-  (∀ i l v, x.event i = some (.undWrite l v) → hw.noUndeclaredAccess = false ∧ l < 2 ^ 64 ∧ IsWord v) ∧
+  (∀ i l v, x.event i = some (.undWrite l v) → (hw.noUndeclaredAccess = false ∨ hw.deviceReadsQuiet = false ∧
+    DeviceWord x.event i l) ∧ l < 2 ^ 64 ∧ IsWord v) ∧
   (∀ i c pc r v h npc, x.event i = some (.undSet c pc r v h npc) →
     hw.noUndeclaredAccess = false ∧ outside c = false ∧ v < 2 ^ 64 ∧ npc < 2 ^ 64) ∧
   (∀ i c r v, x.event i = some (.undRegRead c r v) → hw.noUndeclaredAccess = false ∧ v < 2 ^ 64) ∧

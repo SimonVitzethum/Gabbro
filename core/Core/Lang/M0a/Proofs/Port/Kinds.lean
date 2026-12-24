@@ -121,7 +121,9 @@ theorem simple_of (S : StillHw hw) (hf : hw.faults = false) (hi : ∀ pc i, code
     | crashWarm => exact (warm k he).elim
     | fault => exact (ha.elim (fun h => nomatch h.symm.trans hf) stable).elim
     | undRead => exact nomatch ha.1.symm.trans S.undeclared
-    | undWrite => exact nomatch ha.1.symm.trans S.undeclared
+    | undWrite =>
+      exact False.elim ((X.written _ _ _ he).elim (fun h => nomatch h.symm.trans S.undeclared) fun h =>
+        nomatch h.1.symm.trans S.quiet)
     | undRegRead => exact nomatch ha.1.symm.trans S.undeclared
     | undSet => exact nomatch ha.1.symm.trans S.undeclared
     | copyOut => exact nomatch ha.1.symm.trans S.resident

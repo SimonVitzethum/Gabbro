@@ -81,6 +81,11 @@ def DeviceAt (event : Nat → Option Ev) (i : Nat) (h : Handle) : Prop :=
   ∃ a c size owner label purpose d ly shp, a < i ∧ (
     event a = some (.alloc c h.base size h.gen owner label .device purpose d ly shp) ∨
     ∃ content, event a = some (.allocFresh c h.base size h.gen owner label .device purpose d ly shp content))
+/-- The word `l` lies in device memory created before event `i`: without row 56 it changes at any time (`undWrite`). -/
+def DeviceWord (event : Nat → Option Ev) (i l : Nat) : Prop :=
+  ∃ a c b size g owner label purpose d ly shp, a < i ∧ b ≤ l ∧ l < b + size ∧ (
+    event a = some (.alloc c b size g owner label .device purpose d ly shp) ∨
+    ∃ content, event a = some (.allocFresh c b size g owner label .device purpose d ly shp content))
 /-- What a declared device reads or writes with a device fence is device memory, so that the program never reaches a
     register as normal memory and takes its order; and what a context of the program, neither a device nor an outside
     party, reads and writes in one access is none: no vendor says what this does to a register in general. -/

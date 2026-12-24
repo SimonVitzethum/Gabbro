@@ -46,7 +46,7 @@ theorem untimed_row {h : Hw} {i : Nat} (hold : (catalogue i).holds h) : (catalog
     · rw [if_neg ha]
       exact untimed_row5 h
   | 6, _ => exact ⟨hold.1, fun _ _ _ _ _ => hold.2 0 0 0 0 _⟩
-  | 13, _ | 22, _ =>
+  | 13, _ | 22, _ | 24, _ =>
     change Row.holds (if i / 32 = 1 then _ else _) _ at hold
     show Row.holds (if i / 32 = 1 then _ else _) _
     by_cases ha : i / 32 = 1
@@ -57,7 +57,7 @@ theorem untimed_row {h : Hw} {i : Nat} (hold : (catalogue i).holds h) : (catalog
   | 14, _ => exact ⟨fun _ _ _ _ => rfl, fun _ _ _ _ => rfl⟩
   | 15, _ => exact ⟨hold.1, fun _ _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ _ _ _ _ => rfl⟩
   | 0, _ | 1, _ | 2, _ | 3, _ | 7, _ | 8, _ | 9, _ | 10, _ | 11, _ | 12, _ | 16, _ | 17, _ | 18, _ | 19, _
-  | 20, _ | 21, _ | 23, _ | 24, _ | 25, _ | 26, _ | 27, _ | 28, _ | 29, _ | 30, _ | 31, _ => exact hold
+  | 20, _ | 21, _ | 23, _ | 25, _ | 26, _ | 27, _ | 28, _ | 29, _ | 30, _ | 31, _ => exact hold
   | k + 32, h => exact absurd h (by omega)
 
 theorem untimed_rowsHold {M : CodeModel} {p : String} {h : Hw} (hh : M.rowsHold p h) : M.rowsHold p h.untimed := by

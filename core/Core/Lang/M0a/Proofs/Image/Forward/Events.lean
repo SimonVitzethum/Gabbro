@@ -83,7 +83,8 @@ theorem outside_tells {s : State} {x : Step} (hc : Calm decl hw) (hw' : World de
     · exact (ff h hc.faults).elim
     · exact (ff hc.stable h).elim
   | resetDev => exact (ff hc.reset h.1).elim
-  | undRead | undWrite | undRegRead => exact (ff hc.undeclared h.1).elim
+  | undRead | undRegRead => exact (ff hc.undeclared h.1).elim
+  | undWrite => exact h.1.elim (fun h => (ff hc.undeclared h).elim) fun h => (ff hc.quiet h.1).elim
   | copyOut | aliasPage => exact (ff hc.resident h.1).elim
   | physObsCF | physObs => exact (ff hc.physical h.1).elim
   | hwFlip k v =>

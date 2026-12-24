@@ -106,7 +106,10 @@ theorem ExecutionOfFrom.snoc (h : ExecutionOfFrom code hw outside device clearan
   refine ⟨h1, h2, T.wy, h4, S.runtime hh ha ht,
     fun i l v h => (old h).elim False.elim fun h => h6 i l v h.2,
     fun i l v h => (old h).elim False.elim fun h => h7 i l v h.2,
-    fun i l v h => (old h).elim False.elim fun h => h8 i l v h.2,
+    fun i l v h => (old h).elim False.elim fun h => ⟨(h8 i l v h.2).1.imp_right (And.imp_right
+      fun ⟨a, c, b, s, g, o, lb, p, d, ly, sh, h30, h31, h32, h33⟩ => by
+        rw [← snoc_event (x := x) (c := 0) (e := e) (h30.trans h.1)] at h33
+        exact ⟨a, c, b, s, g, o, lb, p, d, ly, sh, h30, h31, h32, h33⟩), (h8 i l v h.2).2⟩,
     fun i c pc r v h' npc h => (old h).elim False.elim fun h => h9 i c pc r v h' npc h.2,
     fun i c r v h => (old h).elim False.elim fun h => h10 i c r v h.2,
     fun i a b c h => (old h).elim False.elim fun h => h11 i a b c h.2,

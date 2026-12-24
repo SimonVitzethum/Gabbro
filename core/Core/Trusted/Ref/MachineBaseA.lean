@@ -242,8 +242,8 @@ inductive Step where
       observer, and the state does not change. Only hardware without row 24 (`Hw.noUndeclaredAccess = false`) takes this
       step; every accepted text selects the row. -/
   | undRead (l : Loc)
-    /-- An undeclared party writes the word `l` with `v` (row 24): any word, any value, no
-      handle. Only hardware without row 24 takes this step. -/
+    /-- An undeclared party (row 24) or, in device memory, a stray read (row 56) writes `l` with `v`: any word, any
+      value, no handle. Only hardware without one of these rows takes this step. -/
   | undWrite (l : Loc) (v : Nat)
     /-- An undeclared party sets register/handle/IP of `c` between two instructions (row 24). -/
   | undReg (c : Ctx) (pc : Nat) (r v : Nat) (cap : Cap) (npc : Nat)

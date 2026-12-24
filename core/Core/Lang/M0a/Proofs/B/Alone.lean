@@ -91,7 +91,7 @@ theorem Ran.solo (R : Ran p hw t0 x) : Solo x hw := by
     | drainDev => exact no K.coherent (h25 _ _ he).1
     | drainDevTo => exact no K.coherent (h26 _ _ _ _ he).1
     | undRead => exact no K.undeclared (h7 _ _ _ he).1
-    | undWrite => exact no K.undeclared (h8 _ _ _ he).1
+    | undWrite => exact (h8 _ _ _ he).1.elim (no K.undeclared) fun h => no K.quiet h.1
     | undRegRead => exact no K.undeclared (h10 _ _ _ _ he).1
     | aliasPage => exact no K.resident (h11 _ _ _ _ he).1
     | copyOut => exact no K.resident (h12 _ _ _ he).1

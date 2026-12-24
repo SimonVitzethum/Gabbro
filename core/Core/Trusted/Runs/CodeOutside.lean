@@ -107,7 +107,10 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
       sets the handle and the instruction pointer), not an outside step here. With the row (every
       accepted text selects it) no such step occurs. -/
   | .undRead l => hw.noUndeclaredAccess = false ∧ l < 2 ^ 64
-  | .undWrite l v => hw.noUndeclaredAccess = false ∧ l < 2 ^ 64 ∧ v < 2 ^ 64
+    /- Row 56 (`deviceReadsQuiet`): without it any word of device memory changes at any step, as a register does that a
+      wrongly predicted load hits, and the write breaks `MemorySafe` too. -/
+  | .undWrite l v => (hw.noUndeclaredAccess = false ∨ hw.deviceReadsQuiet = false ∧ ∃ b cell, s.cells b = some cell ∧
+      cell.kind = .device ∧ b ≤ l ∧ l < b + cell.size) ∧ l < 2 ^ 64 ∧ v < 2 ^ 64
     /- Row 25 (`residentPrivate`): without the row the host copies any word out of memory to a
       place an observer can read (swap, hibernation or snapshot image, core dump). -/
   | .copyOut l => hw.residentPrivate = false ∧ l < 2 ^ 64

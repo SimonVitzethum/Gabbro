@@ -34,14 +34,16 @@ theorem Execution.Covers.before (ht : Temporal x) {u l : Nat} {c : Ctx} {h : Han
   · obtain ⟨_, _, _, _, h5, -, -⟩ := h4
     rcases he with he | he <;> cases he.symm.trans h5
 
-/-- On hardware without undeclared accesses (row 24, which every accepted text selects) no event is an undeclared
-    write, so `ReadsFromReal` needs no case for a read that names one. -/
+/-- On hardware without undeclared accesses (row 24, which every accepted text selects) and with device memory that
+    stray accesses leave alone (row 56) no event is an undeclared write, so
+    `ReadsFromReal` needs no case for a read that names one. -/
 theorem no_undWrite {code : Code} {hw : Hw} {out device : Ctx → Bool} {clearance : Ctx → Nat} {dom0 : Ctx → Nat}
     {t0 : Ctx → TCtl} {img ua0 : Nat → Nat} (h : ExecutionOfFrom code hw out device clearance dom0 t0 img ua0 x)
-    (h24 : hw.noUndeclaredAccess = true) (i l v : Nat) : x.event i ≠ some (.undWrite l v) := fun h1 => by
+    (h24 : hw.noUndeclaredAccess = true) (h56 : hw.deviceReadsQuiet = true) (i l v : Nat) :
+    x.event i ≠ some (.undWrite l v) := fun h1 => by
   obtain ⟨-, -, -, -, -, -, -, h2, -⟩ := h
-  have h3 := (h2 i l v h1).1
-  rw [h24] at h3
-  cases h3
+  rcases (h2 i l v h1).1 with h3 | ⟨h3, -⟩
+  · exact absurd (h24.symm.trans h3) Bool.noConfusion
+  · exact absurd (h56.symm.trans h3) Bool.noConfusion
 
 end Gabbro.Core.Axiomatic

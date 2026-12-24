@@ -161,9 +161,10 @@ theorem whole_of_ruled (hE : ∀ x, E x → Ruled out x) : RefinesIdeal (implB E
 theorem ExecutionOfFrom.ruled {code : Code} {hw : Hw} {out device : Ctx → Bool} {clearance dom0 : Ctx → Nat}
     {t0 : Ctx → TCtl} {img ua0 : Nat → Nat} {x : Execution}
     (h : ExecutionOfFrom code hw out device clearance dom0 t0 img ua0 x) (h24 : hw.noUndeclaredAccess = true)
+    (hn : ∀ i l v, x.event i ≠ some (.undWrite l v))
     (h30 : hw.noPartialReset = true) (ht : Temporal x) (hd : Disjoint x) (hs : Spatial x) (hc : Confined x)
     (hsh : SharesConfined x) : Ruled out x := by
-  obtain ⟨-, -, hwf, -, -, -, hur, huw, -, -, -, -, -, -, -, -, -, -, hcw, -, -, -, -, hrd, -, -, -, hth, -⟩ := h
+  obtain ⟨-, -, hwf, -, -, -, hur, -, -, -, -, -, -, -, -, -, -, -, hcw, -, -, -, -, hrd, -, -, -, hth, -⟩ := h
   have no24 : ∀ {q : Prop}, hw.noUndeclaredAccess = false ∧ q → False := fun h => by rw [h24] at h; cases h.1
   have no30 : hw.noPartialReset = false → False := fun h => by rw [h30] at h; cases h
   have ev : ∀ {i e}, x.event i = some e → e.ofHw = false → out e.ctx = false → e.emittable x i := by
@@ -172,7 +173,7 @@ theorem ExecutionOfFrom.ruled {code : Code} {hw : Hw} {out device : Ctx → Bool
     exact (h2 ho).1.emitsOnly _ (h1.1 i e he (Or.inl ⟨rfl, hh⟩))
   refine ⟨⟨hwf, ht, hd, hc, hsh, fun i d c hs shp he => ?_⟩, hs, fun w h e he => ?_,
     fun i l v he => no24 (hur _ _ _ he),
-    fun i l v he => no24 (huw _ _ _ he), fun i d he => no30 (hrd _ _ he), fun i he => no30 (hcw _ he).2⟩
+    hn, fun i d he => no30 (hrd _ _ he), fun i he => no30 (hcw _ he).2⟩
   · cases ho : out d with
     | false => exact ev he rfl ho
     | true =>
@@ -210,9 +211,9 @@ theorem refinesB_accepted {M : CodeModel} (h7 : ∀ p, M.accepts p → 7 ∈ M.r
   have hu : h.noUndeclaredAccess = true := hh.1 24 (h24 p ha)
   have hr : h.noPartialReset = true := hh.1 30 (h30 p ha)
   refine ⟨whole_of_ruled fun x hx => ?_, fun t0 img ua0 ht => whole_of_ruled fun x hx => ?_⟩
-  · obtain ⟨h1, -, -, -, -, h2, -⟩ := hg p h ha hh hc x hx.1 hx.2
-    exact hx.1.1.ruled hu hr h1.temporal h1.disjoint h1.spatial h1.confined h2
-  · obtain ⟨h1, -, -, -, -, h2, -⟩ := hf p h ha hh hc t0 img ua0 ht x hx.1 hx.2
-    exact hx.1.1.ruled hu hr h1.temporal h1.disjoint h1.spatial h1.confined h2
+  · obtain ⟨h1, -, -, -, -, h2, -, -, h3, -⟩ := hg p h ha hh hc x hx.1 hx.2
+    exact hx.1.1.ruled hu (fun i l v => h3.2.2.2.2.2.2.1 i l v) hr h1.temporal h1.disjoint h1.spatial h1.confined h2
+  · obtain ⟨h1, -, -, -, -, h2, -, -, h3, -⟩ := hf p h ha hh hc t0 img ua0 ht x hx.1 hx.2
+    exact hx.1.1.ruled hu (fun i l v => h3.2.2.2.2.2.2.1 i l v) hr h1.temporal h1.disjoint h1.spatial h1.confined h2
 
 end Gabbro.Core.Goal

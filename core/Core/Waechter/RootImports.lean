@@ -29,3 +29,4 @@ public import Core.Trusted.Proofs.Satisfied.Raise.Program
 public import Core.Trusted.Proofs.Satisfied.Raise.Kept
 public import Core.Trusted.Proofs.Satisfied.Raise.Late
 public import Core.Trusted.Proofs.Satisfied.Raise.Idle
+public import Core.Trusted.Proofs.Satisfied.Raise.Stray

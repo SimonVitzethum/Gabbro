@@ -33,7 +33,8 @@ def goodHw (h : Hw) (blind : Bool) (lvl rev : Nat → Nat) : Hw :=
     persistAtomic8 := true, stableHw := true, noPartialReset := true, freshRandom := true, imageIntact := true
     fair := true, fairBound := 1, authenticLink := true, noSignals := true, messageOrdered := true, lineDelivered :=
         true, zeroesFresh := true
-    noUndeclaredAccess := true, residentPrivate := true, noPhysicalObservation := true, noRestore := true
+    noUndeclaredAccess := true, deviceReadsQuiet := true, residentPrivate := true, noPhysicalObservation := true
+    noRestore := true
     memPartitioned := fun _ => true, corePartitioned := fun _ => true
     blindHost := blind, domLevel := lvl, reveals := rev, freeTold := false }
 
@@ -82,7 +83,7 @@ theorem goodHw_row {h : Hw} (hc : h.CryptoOk) (blind : Bool) (lvl rev : Nat → 
     show Row.holds (if i / 32 = 1 then _ else _) _
     split <;> exact rfl
   | 23, _ => exact hc
-  | 24, _ => exact rfl
+  | 24, _ => show Row.holds (if _ = 1 then _ else _) _; split <;> exact rfl
   | 25, _ => exact rfl
   | 26, _ => exact rfl
   | 27, _ => exact rfl

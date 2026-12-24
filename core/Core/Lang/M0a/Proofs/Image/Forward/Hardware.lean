@@ -27,7 +27,7 @@ theorem paged_row {p : Prog} (hp : p.Ok) {h : Hw} {c : Bool} {i : Nat} (hi : i �
       cases List.mem_singleton.mp hi
       rcases hs with hs | ⟨c, _, _, rfl⟩
       · simp only [rowsNamed, List.mem_cons, List.not_mem_nil, or_false] at hs
-        rcases hs with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact hold
+        rcases hs with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact hold
       · rw [catalogue, Nat.mul_mod_right] at hold ⊢
         exact ⟨hold.1, hold.2.1, Nat.succ_ne_zero 511⟩
     | constTime | isolated => exact hs.elim
