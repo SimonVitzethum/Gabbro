@@ -49,7 +49,7 @@ structure Drives (code : Code) (decl : Decl) : Prop where
 def sharedPage : Cap := ⟨0, 0, true⟩
 
 /-- What the bus side writes. -/
-def busWrite : Event := ⟨busSide 1, .write, 0, .rlx, 0, none, 1, 0, 0, {}, none⟩
+def busWrite : Event := ⟨busSide 1, .write, 0, .rlx, 0, none, 1, 0, 0, {}, none, none⟩
 
 theorem later {l : List Step} {e : Option CEv} {es : List (Option CEv)} (h : List.Sublist l (emitted CEv.emit es)) :
     List.Sublist l (emitted CEv.emit (e :: es)) := h.trans (List.sublist_append_right _ _)
@@ -93,7 +93,7 @@ theorem driver_taken {code : Code} {decl : Decl} (D : Drives code decl) (h : Hw)
     .cons _ (.env (r := .preempt (busSide 1) 1 0) ⟨D.bus, D.device.2, rfl, .inr ⟨D.device.1, rfl, rfl⟩⟩
       ⟨fun h => (by rcases h with h | h <;> cases h), fun _ => rfl⟩) <|
     .cons _ (.env (r := .access (busSide 1) sharedPage busWrite none 0) ⟨D.bus, fun _ => rfl, fun _ => ?_, rfl, .inl rfl,
-      rfl, rfl, rfl, rfl, rfl, rfl, rfl, Nat.two_pow_pos 64, nofun⟩ ⟨fun h => (by rcases h with h | h <;> cases h), fun
+      rfl, rfl, rfl, rfl, ⟨rfl, rfl⟩, rfl, rfl, Nat.two_pow_pos 64, nofun⟩ ⟨fun h => (by rcases h with h | h <;> cases h), fun
           _ => rfl⟩) <|
     .cons _ (.act (c := 0) (runs rfl rfl) D.program rfl rfl (D.starts 11 (by omega)) (.revoke 0)) (.refl _), ?last⟩
   case last =>

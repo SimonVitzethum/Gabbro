@@ -81,7 +81,7 @@ theorem Ported.outsideAct {hw hw' : Hw} (W : SameWorld hw hw') {outside device :
     ⟨d, h, shp, rfl, h1, h2, h3, h4, h5⟩ | ⟨d, h, shp, rfl, h1, h2, h3, h4, h5⟩ | ⟨_, _, _, rfl, -⟩ | ⟨l, gn, rfl⟩ |
     ⟨_, rfl⟩
   · exact .inl ⟨m, rfl⟩
-  · refine .inr (.inl ⟨h, _, rfl, h1, h2, h3, hp, by rw [hb], fun hr => P.readValue (h4 hr), fun _ => W.there.dma, hv,
+  · refine .inr (.inl ⟨h, _, rfl, h1, h2, h3, hp, hb, fun hr => P.readValue (h4 hr), fun _ => W.there.dma, hv,
       fun hc => ?_⟩)
     obtain ⟨h7, h8, -, n, c', size, o, lb, k, pu, du, ly, shp, h9, h10, h11, h12⟩ := h6 (by rw [W.confined]; exact hc)
     have h9 := h9.resolve_right fun ⟨_, h⟩ => (P.simple _ _ h).elim

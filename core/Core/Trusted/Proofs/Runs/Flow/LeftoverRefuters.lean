@@ -99,7 +99,8 @@ theorem jump_no_call {p : String} {os : S.Os} {hw : S.SHw} {s₀ s₁ : S.SState
 
 theorem jump_flows {p : String} {os : S.Os} {hw : S.SHw} {s₀ s₁ : S.SState} {tr : S.STrace}
     (h : S.SRun (dirtyModel.simage p) os hw s₀ tr s₁) : S.FlowsWithin tr (dirtyModel.simage p) := by
-  refine ⟨fun i k ch q v ho => ?_, fun i s k n args r ps hc _ => (jump_no_call h hc).elim⟩
+  refine ⟨fun i k ch q v ho => ?_, fun i s k n args r ps hc _ => (jump_no_call h hc).elim,
+    fun _ _ _ _ _ _ _ hc => (by cases jump_code hc)⟩
   obtain ⟨_, _, _, _, _, hc, _⟩ := ho
   exact (jump_no_call h hc).elim
 

@@ -109,10 +109,11 @@ theorem stmtTextPrintable_store : StmtTextOk (.store (.num 0) (.num 0) (.num 0) 
   · exact wordOk_numWord 0
   · exact wordOk_numWord 0
 
-theorem stmtTextPrintable_swap : StmtTextOk (.swap (.num 0) (.num 0) (.num 0) (.num 0) .na 0 0) := by
+theorem stmtTextPrintable_swap : StmtTextOk (.rmw .swap (.num 0) (.num 0) (.num 0) (.num 0) .na 0 0) := by
   refine ⟨stmtPrintable_swap, ?_⟩
   intro w hw
-  simp only [printStmt, partSuffix, List.mem_cons, List.not_mem_nil, or_false] at hw
+  simp only [printStmt, rmwWords, List.cons_append, List.nil_append, partSuffix, List.mem_cons, List.not_mem_nil,
+    or_false] at hw
   rcases hw with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
   · exact wordOk_swap_word
   · exact wordOk_numWord 0

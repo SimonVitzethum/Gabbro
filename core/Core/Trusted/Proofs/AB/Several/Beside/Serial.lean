@@ -115,6 +115,35 @@ theorem Standing.env (S : Several code decl hw dom x) (H : Standing code decl hw
       rw [h6]
       exact h2.ended _ fun shp h => other c hc' (by rw [h]; rfl)
 
+/-- The event is the tick of an instruction without an event of its own. -/
+theorem Standing.ran (S : Several code decl hw dom x) (H : Standing code decl hw dom x n u run ix L)
+    (he : x.event n = some e) (hh : e.ofHw = false) (hcx : e.ctx = c) (hc : decl.outside c = false) {t t₁ : TCtl}
+    {s' : ThreadStage} {rest : List (Nat × Ev)} (hA : Abeam u c (.run t)) (h2 : ThreadRan x code hw c n t t₁)
+    (h3 : ThreadGo x code hw c n (.run t₁) e s') (h4 : ThreadSteps x code hw c s' rest) (hl' : Left x c (n + 1) rest) :
+    ∃ u' run' ix' L', Standing code decl hw dom x (n + 1) u' run' ix' L' := by
+  have hP := S.plain _ _ he
+  obtain ⟨ho, ins, v, dm, h5, h6, -, h7⟩ := h2
+  have hi := S.threaded _ _ h5
+  have C := hA.2.1.atJoin code
+  have ht : ∃ p : Pending, t₁.owed = some p ∧ p.ticked = false ∧ p.ins = ins := by rw [h7]; exact ⟨_, rfl, rfl, rfl⟩
+  obtain ⟨p, h8, h9, h10⟩ := ht
+  obtain ⟨l', g1, g2⟩ := alike_silent (s := u.ref) C hi H.even.shape (H.hands.held c hc) h6
+  cases h3 with
+  | answer | crash | crashWarm | resetDev | glitch | glitchPc | undSet => exact hP.elim
+  | emit _ _ _ _ _ h | spec _ _ _ _ _ _ _ h | stop _ _ h => rw [h8] at h; cases h
+  | touch _ q h h' => rw [h8] at h; cases h; rw [h9] at h'; cases h'
+  | tick _ q h h' =>
+    rw [h8] at h
+    cases h
+    refine H.act S he hh hcx hc hA.1 (by rw [hA.2.1.pc]; exact h5) (g1 _ _) (.inl ⟨rfl, rfl⟩) nofun (fun _ _ c =>
+        ?_)
+      fun _ _ u' h11 h12 => ⟨_, rest, hl', h4, h12.trans hA.1, ?_, ?_⟩
+    · exact threadOf_untimed (by rw [h10]; rfl)
+    · rw [h11, h7]; exact g2.owed_irrel _
+    · intro q h h'
+      cases h
+      cases h'
+
 /-- One event of the execution. -/
 theorem Standing.next (S : Several code decl hw dom x) (H : Standing code decl hw dom x n u run ix L)
     (he : x.event n = some e) : ∃ u' run' ix' L', Standing code decl hw dom x (n + 1) u' run' ix' L' := by
@@ -189,27 +218,7 @@ theorem Standing.next (S : Several code decl hw dom x) (H : Standing code decl h
           cases h
           exact hq
     · cases (List.append_eq_nil_iff.mp h1.symm).2
-      obtain ⟨ho, ins, v, dm, h5, h6, -, h7⟩ := h2
-      have hi := S.threaded _ _ h5
-      have C := hA.2.1.atJoin code
-      have ht : ∃ p : Pending, t₁.owed = some p ∧ p.ticked = false ∧ p.ins = ins := by rw [h7]; exact ⟨_, rfl, rfl, rfl⟩
-      obtain ⟨p, h8, h9, h10⟩ := ht
-      obtain ⟨l', g1, g2⟩ := alike_silent (s := u.ref) C hi H.even.shape (H.hands.held c hc) h6
-      cases h3 with
-      | answer | crash | crashWarm | resetDev | glitch | glitchPc | undSet => exact hP.elim
-      | emit _ _ _ _ _ h | spec _ _ _ _ _ _ _ h | stop _ _ h => rw [h8] at h; cases h
-      | touch _ q h h' => rw [h8] at h; cases h; rw [h9] at h'; cases h'
-      | tick _ q h h' =>
-        rw [h8] at h
-        cases h
-        refine H.act S he hh hcx hc hA.1 (by rw [hA.2.1.pc]; exact h5) (g1 _ _) (.inl ⟨rfl, rfl⟩) nofun (fun _ _ c =>
-            ?_)
-          fun _ _ u' h11 h12 => ⟨_, rest, hl', h4, h12.trans hA.1, ?_, ?_⟩
-        · exact threadOf_untimed (by rw [h10]; rfl)
-        · rw [h11, h7]; exact g2.owed_irrel _
-        · intro q h h'
-          cases h
-          cases h'
+      exact H.ran S he hh hcx hc hA h2 h3 h4 hl'
 
 /-- A runs beside the whole execution. -/
 theorem Several.beside (S : Several code decl hw dom x)

@@ -232,7 +232,7 @@ theorem ofList_hb_forward_all (evs : List Ev) (dom0 : Ctx → Nat) :
 theorem mayPersist_erfuellbar : ∃ (x : Execution) (u l k p : Nat), x.MayPersist u l k ∧
     x.WritesAt u l ∧ x.Persists p l ∧ u < p ∧ x.event k = some .crash := by
   refine ⟨Execution.ofList [.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => none) 0,
-      .access ⟨0, 0, true⟩ ⟨0, .write, 0, .na, 0, none, 1, 0, 0, {}, none⟩ none 0,
+      .access ⟨0, 0, true⟩ ⟨0, .write, 0, .na, 0, none, 1, 0, 0, {}, none, none⟩ none 0,
       .persist 0 ⟨0, 0, true⟩, .crash] (fun _ => 0), 1, 0, 3, 2, ?_, ?_, ?_, by omega, rfl⟩
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨2,
       Or.inl ⟨0, ⟨0, 0, true⟩, rfl, 0, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, le_rfl, by omega⟩,
@@ -242,7 +242,7 @@ theorem mayPersist_erfuellbar : ∃ (x : Execution) (u l k p : Nat), x.MayPersis
         have ha := ofList_hb_forward_all _ _ _ _ h1
         have hb := ofList_hb_forward_all _ _ _ _ h2
         omega, by omega⟩))))
-  · exact Or.inl ⟨⟨0, 0, true⟩, ⟨0, .write, 0, .na, 0, none, 1, 0, 0, {}, none⟩, none, 0, rfl, rfl, rfl⟩
+  · exact Or.inl ⟨⟨0, 0, true⟩, ⟨0, .write, 0, .na, 0, none, 1, 0, 0, {}, none, none⟩, none, 0, rfl, rfl, rfl⟩
   · exact Or.inl ⟨0, ⟨0, 0, true⟩, rfl, 0, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, le_rfl, by omega⟩
 
 end Gabbro.Core.Axiomatic

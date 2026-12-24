@@ -53,7 +53,7 @@ theorem did_load {x a i : Nat} (hn : Names ρ t W) (hx : x ∈ W) (ha : a ∈ W)
   have hw' := access_world (me := me) (d := d) (via := (u.ctl me).cap (ρ a)) (o := none)
       (ev := ⟨me, .read, ((u.ctl me).atJoin code).addr
     (ρ a) (ρ i), .na, u.ref.word (((u.ctl me).atJoin code).addr (ρ a) (ρ i)), readsFrom u.ref
-    (((u.ctl me).atJoin code).addr (ρ a) (ρ i)), 1, 0, 0, {}, none⟩) hu.world nofun
+    (((u.ctl me).atJoin code).addr (ρ a) (ρ i)), 1, 0, 0, {}, none, none⟩) hu.world nofun
   obtain ⟨h5, h6, h7⟩ := near_set hw' (Kept.same rfl rfl rfl) (.same rfl rfl rfl) rfl h2 hl
   have h8 : u.ref.word (((u.ctl me).atJoin code).addr (ρ a) (ρ i)) = ws[R.num i] := by
     rw [show ((u.ctl me).atJoin code).addr (ρ a) (ρ i) = wrapLoc (((u.ctl me).cap (ρ a)).loc + (u.ctl me).reg (ρ i))

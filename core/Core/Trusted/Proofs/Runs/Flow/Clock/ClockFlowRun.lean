@@ -169,7 +169,7 @@ theorem Clean.public_run {code : Code} {decl : Decl} {hw : Hw} {U : Prop} {W K :
         cases i with
         | send =>
           exact (ih c').2.step hpi hrd hwr (fun q hq => (hle.lab q).1 hq) (fun q hq => (hle.capLab q).1 hq)
-        | const | arith | jump | branch | pick | load | store | swap | clock | fence | ask | take | msgPresent
+        | const | arith | jump | branch | pick | load | store | rmw | clock | fence | ask | take | msgPresent
         | msgPayload | stop =>
           exact (ih c').2.step rfl hrd hwr (fun q hq => (hle.lab q).1 hq) (fun q hq => (hle.capLab q).1 hq)
         | _ => cases hpi
@@ -240,38 +240,15 @@ theorem Clean.flowsKept {code : Code} {decl : Decl} {hw : Hw} {U : Prop} {W K : 
     split
     · rfl
     · exact hsh.lab payload ((hcl.reads _ _ hi).1 payload (List.mem_cons_of_mem qid List.mem_cons_self))
-  | store => exact ⟨hfl hin, Or.inl hctl⟩
-  | swap => exact ⟨hfl hin, Or.inl hctl⟩
+  | store => exact ⟨hfl hin, True.intro, Or.inl hctl⟩
+  | rmw op _ kc =>
+    refine ⟨hfl hin, ?_, Or.inl hctl⟩
+    cases op with
+    | cas => exact ⟨(hpub tr htr k c r v d cell w rd _ he hi).2.2.2.2 kc List.mem_cons_self, fun _ => hsh.course⟩
+    | _ => exact True.intro
   | ask | stop => exact or_zero hsh.course hin
   | const | arith | jump | branch | pick | load | clock | fence | take | msgPresent | msgPayload => trivial
   | _ => cases hpi
-
-/-- What such code stores, it stores as public data, so the store legs hold of it at every cell. -/
-theorem Clean.stores_public {code : Code} {decl : Decl} {hw : Hw} {U : Prop} {W K : Nat → List Reg}
-    (hcl : Clean code W K)
-    {u u' : CSys} {c c' : Ctx} {via : Cap} {ev : Event} {a : Option Msg} {dur : Nat} {v : Bool} {d cell w : Nat}
-    {rd : Bool} (hs : CStep code decl hw u (some (.act c (some (.access c' via ev a dur)) v d cell w rd)) u')
-    (hl : PublicCtl U W K (u.ctl c)) : Flows ev.label (cellLabel u.ref via) := by
-  have hz : ev.label = 0 := by
-    cases hs with
-    | act _ _ _ _ hi he =>
-      have hr := hcl.reads _ _ hi
-      have hctl : ((u.ctl c).atJoin code).ctlLab = 0 :=
-        foldl_or_zero Prod.fst _ fun e h => hl.ctl e (List.mem_filter.mp h).1
-      cases he with
-      | load => rfl
-      | store k off x =>
-        exact joinLabel_zero (joinLabel_zero
-          (hl.lab x (hr.1 x (List.mem_append_left _ (List.mem_append_right _ List.mem_cons_self))))
-          (Width.label_zero fun r h => hl.lab r (hr.1 r (List.mem_append_left _ (List.mem_append_left _ h)))))
-          (joinLabel_zero (hl.capLab k (hr.2 k List.mem_cons_self)) hctl)
-      | swap r k off x =>
-        exact joinLabel_zero (joinLabel_zero (hl.lab x (hr.1 x (List.mem_append_right _ List.mem_cons_self)))
-          (Width.label_zero fun r h => hl.lab r (hr.1 r (List.mem_append_left _ h))))
-          (joinLabel_zero (hl.capLab k (hr.2 k List.mem_cons_self)) hctl)
-  change ev.label &&& _ = ev.label
-  rw [hz]
-  exact Nat.zero_and _
 
 /-- A table of written registers that fits a listed program, checked entry by entry. -/
 def cleanTable (is : List Instr) (W K : List (List Reg)) : Bool :=

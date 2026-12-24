@@ -99,7 +99,7 @@ theorem shown_access (H : Host I img os hw) (h : Alive I T u d t s) (hq : tr[i]?
     simp only [Option.bind_some, hc] at ha
     cases ha
     exact ⟨rfl, x, g, rfl, .inr ⟨rfl, rfl, rfl⟩⟩
-  | xchg | cmpxchg => cases hs
+  | locked => cases hs
   | _ =>
     simp only [Option.bind_some, hc] at ha
     cases ha

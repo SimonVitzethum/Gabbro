@@ -169,7 +169,7 @@ theorem Meets.quiet {t' : Thread} {al cl : Prop} (h : Meets σ p) (h1 : t'.buf =
 
 theorem Next.movRI (h1 : img.code p.at_ = some (.movRI d v)) (h4 : Quiet (img.ann p.at_))
     (h : Into P k { p with at_ := p.at_ + 1, reg := put p.reg d v }) : Next img os hw W P k p :=
-  .one h1 ⟨fun _ _ => ⟨nofun, nofun⟩, nofun, nofun⟩ (fun _ _ _ h => nomatch h) h4 fun σ _ _ _ hσ hx => by
+  .one h1 ⟨nofun, nofun, nofun⟩ (fun _ _ _ h => nomatch h) h4 fun σ _ _ _ hσ hx => by
     cases hx with
     | movRI => exact ⟨_, h, hσ.quiet rfl (congrArg (· + 1) hσ.rip) (by
         show (fun q => if q = d then _ else σ.t.reg q) = _
@@ -178,7 +178,7 @@ theorem Next.movRI (h1 : img.code p.at_ = some (.movRI d v)) (h4 : Quiet (img.an
 
 theorem Next.movRR (h1 : img.code p.at_ = some (.movRR d c)) (h4 : Quiet (img.ann p.at_))
     (h : Into P k { p with at_ := p.at_ + 1, reg := put p.reg d (p.reg c) }) : Next img os hw W P k p :=
-  .one h1 ⟨fun _ _ => ⟨nofun, nofun⟩, nofun, nofun⟩ (fun _ _ _ h => nomatch h) h4 fun σ _ _ _ hσ hx => by
+  .one h1 ⟨nofun, nofun, nofun⟩ (fun _ _ _ h => nomatch h) h4 fun σ _ _ _ hσ hx => by
     cases hx with
     | movRR => exact ⟨_, h, hσ.quiet rfl (congrArg (· + 1) hσ.rip) (by
         show (fun q => if q = d then word (σ.t.reg c) else σ.t.reg q) = _
@@ -189,7 +189,7 @@ theorem Next.alu {u : AluOp} (h1 : img.code p.at_ = some (.alu u d c)) (h4 : Qui
     (h : Into P k { p with
       at_ := p.at_ + 1, reg := put p.reg d (u.eval (p.reg d) (p.reg c)), flags := fun _ => True }) :
     Next img os hw W P k p :=
-  .one h1 ⟨fun _ _ => ⟨nofun, nofun⟩, nofun, nofun⟩ (fun _ _ _ h => nomatch h) h4 fun σ _ _ _ hσ hx => by
+  .one h1 ⟨nofun, nofun, nofun⟩ (fun _ _ _ h => nomatch h) h4 fun σ _ _ _ hσ hx => by
     cases hx with
     | alu => exact ⟨_, h, hσ.quiet rfl (congrArg (· + 1) hσ.rip) (by
         show (fun q => if q = d then word (u.eval (σ.t.reg d) (σ.t.reg c)) else σ.t.reg q) = _
@@ -198,7 +198,7 @@ theorem Next.alu {u : AluOp} (h1 : img.code p.at_ = some (.alu u d c)) (h4 : Qui
 
 theorem Next.cmp (h1 : img.code p.at_ = some (.cmp d c)) (h4 : Quiet (img.ann p.at_))
     (h : Into P k { p with at_ := p.at_ + 1, flags := (· = cmpFlags (p.reg d) (p.reg c)) }) : Next img os hw W P k p :=
-  .one h1 ⟨fun _ _ => ⟨nofun, nofun⟩, nofun, nofun⟩ (fun _ _ _ h => nomatch h) h4 fun σ _ _ _ hσ hx => by
+  .one h1 ⟨nofun, nofun, nofun⟩ (fun _ _ _ h => nomatch h) h4 fun σ _ _ _ hσ hx => by
     cases hx with
     | cmp => exact ⟨_, h, hσ.quiet rfl (congrArg (· + 1) hσ.rip) hσ.reg (by
         show cmpFlags (σ.t.reg d) (σ.t.reg c) = _
@@ -206,7 +206,7 @@ theorem Next.cmp (h1 : img.code p.at_ = some (.cmp d c)) (h4 : Quiet (img.ann p.
 
 theorem Next.jmp (h1 : img.code p.at_ = some (.jmp a)) (h4 : Quiet (img.ann p.at_))
     (h : Into P k { p with at_ := a }) : Next img os hw W P k p :=
-  .one h1 ⟨fun _ _ => ⟨nofun, nofun⟩, nofun, nofun⟩ (fun _ _ _ h => nomatch h) h4 fun σ _ _ _ hσ hx => by
+  .one h1 ⟨nofun, nofun, nofun⟩ (fun _ _ _ h => nomatch h) h4 fun σ _ _ _ hσ hx => by
     cases hx with
     | jmp => exact ⟨_, h, hσ.quiet rfl rfl hσ.reg hσ.flags rfl rfl rfl hσ.clean hσ.alone⟩
 
@@ -215,7 +215,7 @@ theorem Next.jcc {cc : Cond} (h1 : img.code p.at_ = some (.jcc cc a)) (h4 : Quie
     (h : Into P k { p with at_ := a, flags := fun f => p.flags f ∧ cc.holds f = true })
     (h' : Into P k { p with at_ := p.at_ + 1, flags := fun f => p.flags f ∧ cc.holds f = false }) :
     Next img os hw W P k p :=
-  .one h1 ⟨fun _ _ => ⟨nofun, nofun⟩, nofun, nofun⟩ (fun _ _ _ h => nomatch h) h4 fun σ _ _ _ hσ hx => by
+  .one h1 ⟨nofun, nofun, nofun⟩ (fun _ _ _ h => nomatch h) h4 fun σ _ _ _ hσ hx => by
     cases hx with
     | jccTaken _ _ h2 => exact ⟨_, h, hσ.quiet rfl rfl hσ.reg ⟨hσ.flags, h2⟩ rfl rfl rfl hσ.clean hσ.alone⟩
     | jccNext _ _ h2 =>
@@ -225,7 +225,7 @@ theorem Next.load (h1 : img.code p.at_ = some (.load d o)) (h4 : Quiet (img.ann 
     (h6 : ∀ b, InWord w b → p.own b)
     (h : Into P k { p with at_ := p.at_ + 1, reg := put p.reg d (wordOf p.val w) }) :
     Next img os hw W P k p :=
-  .one h1 ⟨fun _ _ => ⟨nofun, nofun⟩, nofun, nofun⟩ (fun σ hσ a ha b hb hb' => by
+  .one h1 ⟨nofun, nofun, nofun⟩ (fun σ hσ a ha b hb hb' => by
     cases ha
     rw [hσ.addr, h5] at hb hb'
     exact h6 b ⟨hb, hb'⟩) h4 (fun σ _ _ _ hσ hx => by
@@ -243,7 +243,7 @@ theorem Next.store (h1 : img.code p.at_ = some (.store o c)) (h4 : Quiet (img.an
     (h6 : ∀ b, InWord w b → p.own b)
     (h : Into P k { p with at_ := p.at_ + 1, val := storeWord p.val w (p.reg c), clean := False }) :
     Next img os hw W P k p :=
-  .one h1 ⟨fun _ _ => ⟨nofun, nofun⟩, nofun, nofun⟩ (fun σ hσ a ha b hb hb' => by
+  .one h1 ⟨nofun, nofun, nofun⟩ (fun σ hσ a ha b hb hb' => by
     cases ha
     rw [hσ.addr, h5] at hb hb'
     exact h6 b ⟨hb, hb'⟩) h4 (fun σ _ _ _ hσ hx => by
@@ -265,7 +265,7 @@ theorem Next.store (h1 : img.code p.at_ = some (.store o c)) (h4 : Quiet (img.an
 /-- A fence empties the buffer. -/
 theorem Next.mfence (h1 : img.code p.at_ = some .mfence) (h4 : Quiet (img.ann p.at_))
     (h : Into P k { p with at_ := p.at_ + 1, clean := True }) : Next img os hw W P k p :=
-  .one h1 ⟨fun _ _ => ⟨nofun, nofun⟩, nofun, nofun⟩ (fun _ _ _ h => nomatch h) h4 fun σ _ _ _ hσ hx => by
+  .one h1 ⟨nofun, nofun, nofun⟩ (fun _ _ _ h => nomatch h) h4 fun σ _ _ _ hσ hx => by
     cases hx with
     | mfence => exact ⟨_, h, hσ.quiet rfl (congrArg (· + 1) hσ.rip) hσ.reg hσ.flags rfl rfl rfl id hσ.alone⟩
 

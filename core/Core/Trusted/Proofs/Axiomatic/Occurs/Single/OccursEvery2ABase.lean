@@ -19,7 +19,7 @@ open Gabbro.Core.Ref
 /-- The event list of the device-write run: an allocation and a device write through its handle. -/
 def evsDevW : List Ev :=
   [.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0,
-   .devWrite ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0, {}, none⟩]
+   .devWrite ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0, {}, none, none⟩]
 
 /-- The device-write run: a device writes through the handle the allocation at `0` gives context `0`. -/
 def xDevW : Execution := Execution.ofList evsDevW (fun _ => 0)
@@ -27,7 +27,7 @@ def xDevW : Execution := Execution.ofList evsDevW (fun _ => 0)
 /-- Every event of the device-write run is its allocation or its device write. -/
 theorem xDevW_cases : ∀ i (e : Ev), xDevW.event i = some e →
     (i = 0 ∧ e = .alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0) ∨
-    (i = 1 ∧ e = .devWrite ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0, {}, none⟩) := by
+    (i = 1 ∧ e = .devWrite ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0, {}, none, none⟩) := by
   intro i e h
   have h' : evsDevW[i]? = some e := h
   have hlt : i < 2 := (List.getElem?_eq_some_iff.mp h').1

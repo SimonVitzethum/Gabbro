@@ -25,8 +25,8 @@ def hRf2 : Handle := ⟨0, 0, true⟩
 /-- Allocation, a write of `5`, and a read of `7` naming the write. -/
 def evsRf2 : List Ev :=
   [.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0,
-   .access hRf2 ⟨0, .write, 0, .na, 5, none, 1, 0, 0, {}, none⟩ none 0,
-   .access hRf2 ⟨0, .read, 0, .na, 7, some 1, 1, 0, 0, {}, none⟩ none 0]
+   .access hRf2 ⟨0, .write, 0, .na, 5, none, 1, 0, 0, {}, none, none⟩ none 0,
+   .access hRf2 ⟨0, .read, 0, .na, 7, some 1, 1, 0, 0, {}, none, none⟩ none 0]
 
 def xRf2 : Execution := Execution.ofList evsRf2 (fun _ => 0)
 
@@ -35,12 +35,12 @@ def PRf2 : BParams := BParams.neutral (some 0) (fun _ => some 0) (fun _ => true)
 /-- Every event of the reads-from run is one of its three entries. -/
 theorem xRf2_cases : ∀ i (e : Ev), xRf2.event i = some e →
     (i = 0 ∧ e = .alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0) ∨
-      (i = 1 ∧ e = .access hRf2 ⟨0, .write, 0, .na, 5, none, 1, 0, 0, {}, none⟩ none 0) ∨
-      (i = 2 ∧ e = .access hRf2 ⟨0, .read, 0, .na, 7, some 1, 1, 0, 0, {}, none⟩ none 0) := by
+      (i = 1 ∧ e = .access hRf2 ⟨0, .write, 0, .na, 5, none, 1, 0, 0, {}, none, none⟩ none 0) ∨
+      (i = 2 ∧ e = .access hRf2 ⟨0, .read, 0, .na, 7, some 1, 1, 0, 0, {}, none, none⟩ none 0) := by
   intro i e h
   have h' : ([.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0,
-      .access hRf2 ⟨0, .write, 0, .na, 5, none, 1, 0, 0, {}, none⟩ none 0,
-      .access hRf2 ⟨0, .read, 0, .na, 7, some 1, 1, 0, 0, {}, none⟩ none 0] : List Ev)[i]? = some e := h
+      .access hRf2 ⟨0, .write, 0, .na, 5, none, 1, 0, 0, {}, none, none⟩ none 0,
+      .access hRf2 ⟨0, .read, 0, .na, 7, some 1, 1, 0, 0, {}, none, none⟩ none 0] : List Ev)[i]? = some e := h
   have hlt : i < 3 := (List.getElem?_eq_some_iff.mp h').1
   interval_cases i
   · simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
@@ -53,8 +53,8 @@ theorem xRf2_cases : ∀ i (e : Ev), xRf2.event i = some e →
 /-- Membership in the reads-from list is one of its three entries. -/
 theorem xRf2_mem_cases : ∀ {e : Ev}, e ∈ evsRf2 →
     e = .alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0 ∨
-      e = .access hRf2 ⟨0, .write, 0, .na, 5, none, 1, 0, 0, {}, none⟩ none 0 ∨
-      e = .access hRf2 ⟨0, .read, 0, .na, 7, some 1, 1, 0, 0, {}, none⟩ none 0 := by
+      e = .access hRf2 ⟨0, .write, 0, .na, 5, none, 1, 0, 0, {}, none, none⟩ none 0 ∨
+      e = .access hRf2 ⟨0, .read, 0, .na, 7, some 1, 1, 0, 0, {}, none, none⟩ none 0 := by
   intro e he
   simp only [evsRf2, List.mem_cons, List.not_mem_nil, or_false] at he
   exact he
@@ -145,7 +145,7 @@ theorem xRf2_independent_core :
         · cases he
           refine ⟨?_, ?_, ?_⟩
           · intro hw
-            cases hw
+            rcases hw with hw | hw <;> cases hw
           · show (0 : Nat) < 2 ^ 64
             omega
           · exact ⟨0, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, le_rfl,
@@ -317,7 +317,7 @@ theorem xRf2_independent_core :
       exact exclusive_ofList _ _ rfl
   · show ¬ ReadsFromReal xRf2
     intro h
-    have h2 := h 2 hRf2 ⟨0, .read, 0, .na, 7, some 1, 1, 0, 0, {}, none⟩ none 0 1 rfl rfl
+    have h2 := h 2 hRf2 ⟨0, .read, 0, .na, 7, some 1, 1, 0, 0, {}, none, none⟩ none 0 1 rfl rfl
     rcases h2 with ⟨h', e', a', d', hev, -, -, -, -, -, hval⟩ | h2 | h2 | h2 | h2 | h2 | h2
     · rcases xRf2_cases 1 _ hev with ⟨hidx, _⟩ | ⟨_, heq⟩ | ⟨hidx, _⟩
       · cases hidx

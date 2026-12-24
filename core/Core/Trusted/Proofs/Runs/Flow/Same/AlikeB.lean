@@ -55,6 +55,23 @@ theorem TCtl.Alike.put (h : t.Alike D K u) (r : Reg) {v v' a b : Nat} (hv : v = 
     (t.put r v a).next.Alike (fun q => D q ∧ q ∉ [r]) (fun k => K k ∧ k ∉ ([] : List Reg)) (u.put r v' b).next :=
   ⟨h.toSameBut.put r hv a b, off_one h.lab r hl, off_one h.rel r rfl, off_nil h.capLab, h.msgLab, h.ctl⟩
 
+theorem TCtl.Alike.found (h : t.Alike D K u) (op : RmwOp Reg) (r : Reg) {v v' a b : Nat} (hv : v = v') (hl : a = b)
+    (made : Bool) (he : ∀ e ∈ op.regs, t.lab e = u.lab e) :
+    (t.found op r v a made).next.Alike (fun q => D q ∧ q ∉ r :: op.regs) (fun k => K k ∧ k ∉ ([] : List Reg))
+      (u.found op r v' b made).next := by
+  cases op with
+  | cas e w =>
+    have two : ∀ {f g : Reg → Nat} {a b c d : Nat}, (∀ r, ¬ D r → f r = g r) → a = b → c = d →
+        ∀ q, ¬ (D q ∧ q ∉ [r, e]) → (if q = e then c else if q = r then a else f q) =
+          if q = e then d else if q = r then b else g q := fun h1 h2 h3 q hq =>
+      off_one (off_one h1 r h2) e h3 q fun hd => hq ⟨hd.1.1, fun hm =>
+        (List.mem_cons.mp hm).elim (fun h => hd.1.2 (h ▸ List.mem_cons_self)) hd.2⟩
+    refine ⟨h.toSameBut.found (.cas e w) r hv a b made, two h.lab hl (by rw [hl, he e List.mem_cons_self]), ?_,
+      off_nil h.capLab, h.msgLab, h.ctl⟩
+    exact fun q hq => off_one (off_one h.rel r (rfl : false = false)) e (rfl : false = false) q fun hd =>
+      hq ⟨hd.1.1, fun hm => (List.mem_cons.mp hm).elim (fun h => hd.1.2 (h ▸ List.mem_cons_self)) hd.2⟩
+  | _ => exact h.put r hv hl
+
 theorem TCtl.Alike.putRel (h : t.Alike D K u) (r : Reg) {v v' a b : Nat} {x y : Bool} (hv : v = v') (hl : a = b)
     (hx : x = y) : (t.putRel r v a x).next.Alike (fun q => D q ∧ q ∉ [r]) (fun k => K k ∧ k ∉ ([] : List Reg))
       (u.putRel r v' b y).next :=

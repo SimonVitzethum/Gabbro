@@ -66,6 +66,12 @@ result of a release function. -/
 def Ctl.set (l : Ctl) (r : Reg) (v lb : Nat) : Ctl :=
   { l with reg := upd l.reg r (v % 2 ^ 64), lab := upd l.lab r lb, rel := upd l.rel r false }
 
+/-- The control after a read-modify-write: `r` holds what it found, of label `lb`, and the register of an exchange
+    whether it was made. -/
+def Ctl.found (l : Ctl) (op : RmwOp Reg) (r : Reg) (v lb : Nat) (made : Bool) : Ctl := match op with
+  | .cas e _ => (l.set r v lb).set e made.toNat (joinLabel lb (l.lab e))
+  | _ => l.set r v lb
+
 /-- Set a register to the result `v` of a release function (where `rel` says so), of label `lb`. -/
 def Ctl.setRel (l : Ctl) (r : Reg) (v lb : Nat) (rel : Bool := true) : Ctl :=
   { l.set r v lb with rel := upd l.rel r rel }

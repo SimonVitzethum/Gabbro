@@ -136,7 +136,8 @@ def viewS (img : SImage) (ℓ : Nat) : Option SEv → Option SEv
   | some (.trap k) => some (.exec k 0)
   | some (.drain k _) => some (.drain k ⟨0, []⟩)
   | some (.flush k _) => some (.flush k 0)
-  | some (.spec k sc _) => some (.spec k (sc.map fun | .exec _ => .exec | e => e) [])
+  | some (.spec k sc _) => some (.spec k (sc.map fun
+      | .exec _ => .exec | .locked _ => .locked | .sample s _ => .sample s | e => e) [])
   | some (.sampled src _) => some (.sampled src 0)
   | some (.outside party a v) =>
     if img.decl.partyLabel party &&& ℓ = img.decl.partyLabel party then some (.outside party a v)

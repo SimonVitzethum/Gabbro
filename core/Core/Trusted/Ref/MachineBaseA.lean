@@ -318,3 +318,10 @@ inductive Step where
   | drainDevTo (c : Ctx) (via : Cap) (ev : Event) (v : Nat)
   /-- Context `c` asks for the start of `c'` in domain `d` and the environment refuses it: no context starts. -/
   | spawnFail (c c' : Ctx) (d : Domain)
+
+/-- The step is a choice of the environment against the program: a start of a context refused, a weak exchange let fail
+    for no reason. -/
+def Step.refused : Step → Bool
+  | .spawnFail .. => true
+  | .access _ _ e _ _ => e.exch == some (some true)
+  | _ => false

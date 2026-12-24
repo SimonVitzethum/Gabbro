@@ -68,7 +68,7 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
         | .cmp _ _ => ct
         | .alu .. => false
         | .div _ | .hash .. | .mac .. => false
-        | .cmpxchg .. => false
+        | .locked o .. => o = .xchg && τ.ctCmp k
         | _ => τ.ctCmp k
       let inCt' : Nat → Bool := fun k' => if k' = k then ct else τ.inCt k'
       let ctCmp' : Nat → Bool := fun k' => if k' = k then cc else τ.ctCmp k'
@@ -126,29 +126,21 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
         { τ with shape := τ.shape ||| frShape, shapeAns := τ.shapeAns ++ frAns, pcs := fun k' => if k' = k then
             (τ.flag k ||| old, τ.flagAns k, sJoinAt img.code rip, rip) :: (τ.pcs k).filter (fun e => e.2.2.2 != rip)
             else τ.pcs k' }
-      | .xchg o r =>
+      | .locked o m r =>
+        let own := (o.srcs r).foldl (fun l q => l ||| τ.reg k q) (τ.reg k m.base ||| c)
+        let ownA := (o.srcs r).flatMap (τ.ans k) ++ τ.ans k m.base ++ ca
+        let l := (if o = .xchg then τ.reg k m.base ||| c else own) ||| τ.word t k (t.addr m)
+        let as := (if o = .xchg then τ.ans k m.base ++ ca else ownA) ++ τ.wordAns t k (t.addr m)
+        let made := o ≠ .cmpxchg ∨ read64 s.mem (t.addr m) % wordMod = t.reg .rax % wordMod
         { τ with shape := τ.shape ||| frShape,
                  shapeAns := τ.shapeAns ++ frAns,
-                 reg := setR r (τ.word t k (t.addr o) ||| τ.reg k o.base ||| c),
-                 mem := wr (t.addr o) (τ.reg k r ||| τ.reg k o.base ||| c), rel := setV r rr,
-                 ans := setA r (τ.ans k o.base ++ τ.wordAns t k (t.addr o) ++ ca),
-                 memAns := fun x => if t.addr o ≤ x ∧ x < t.addr o + 8 then
-                   τ.ans k r ++ τ.ans k o.base ++ ca else τ.memAns x }
-      | .cmpxchg o r =>
-        let l := τ.word t k (t.addr o) ||| τ.reg k r ||| τ.reg k .rax ||| τ.reg k o.base ||| c
-        let as := τ.ans k r ++ τ.ans k .rax ++ τ.ans k o.base ++ τ.wordAns t k (t.addr o) ++ ca
-        if read64 s.mem (t.addr o) % wordMod = t.reg .rax % wordMod then
-          { τ with shape := τ.shape ||| frShape,
-                   shapeAns := τ.shapeAns ++ frAns,
-                   reg := setR .rax l, flag := setF l, mem := wr (t.addr o) l, rel := setV .rax rr, ans := setA .rax as,
-                   flagAns := setFA as,
-                   memAns := fun x => if t.addr o ≤ x ∧ x < t.addr o + 8 then
-                     τ.ans k r ++ τ.ans k o.base ++ ca else τ.memAns x }
-        else
-          { τ with shape := τ.shape ||| frShape,
-                   shapeAns := τ.shapeAns ++ frAns,
-                   reg := setR .rax l, flag := setF l, rel := setV .rax rr, ans := setA .rax as,
-                   flagAns := setFA as }
+                 reg := (o.out r).elim τ.reg (setR · l), rel := (o.out r).elim τ.rel (setV · rr),
+                 ans := (o.out r).elim τ.ans (setA · as),
+                 flag := if o = .xchg then τ.flag else setF (if o = .cmpxchg then l else l ||| τ.flag k),
+                 flagAns := if o = .xchg then τ.flagAns else setFA (if o = .cmpxchg then as else as ++ τ.flagAns k),
+                 mem := if made then wr (t.addr m) (if o = .xchg then own else l) else τ.mem,
+                 memAns := fun x => if made ∧ t.addr m ≤ x ∧ x < t.addr m + 8 then
+                   (if o = .xchg then ownA else as) else τ.memAns x }
       | .hash d a b =>
         let l := τ.reg k a ||| τ.reg k b ||| c ||| τ.flag k
         let as := τ.ans k a ++ τ.ans k b ++ ca ++ τ.flagAns k
@@ -361,10 +353,9 @@ noncomputable def STrace.writeLabel (tr : STrace) (img : SImage) (i : Nat) : Nat
   match tr[i]? with
   | some (s, .exec k rip) => match s.threads k, img.code rip with
     | some _, some (.store o r) => (tr.taint img i).reg k r ||| (tr.taint img i).reg k o.base ||| (tr.taint img i).pc k
-    | some _, some (.xchg o r) => (tr.taint img i).reg k r ||| (tr.taint img i).reg k o.base ||| (tr.taint img i).pc k
-    | some t, some (.cmpxchg o r) =>
-      (tr.taint img i).word t k (t.addr o) ||| (tr.taint img i).reg k r ||| (tr.taint img i).reg k .rax |||
-        (tr.taint img i).reg k o.base ||| (tr.taint img i).pc k
+    | some t, some (.locked l o r) => (l.srcs r).foldl (fun a q => a ||| (tr.taint img i).reg k q)
+        (if l = .xchg then 0 else (tr.taint img i).word t k (t.addr o)) ||| (tr.taint img i).reg k o.base |||
+        (tr.taint img i).pc k
     | _, _ => 0
   | _ => 0
 

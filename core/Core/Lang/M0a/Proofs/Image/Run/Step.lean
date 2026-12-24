@@ -121,7 +121,7 @@ theorem Alive.step (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive I T u
     rw [hc] at h1
     exact absurd (h2 _ (Option.some.inj h1).symm) hn
   | splitTrap hk hd _ _ _ hc =>
-    rcases hc with hc | hc <;> rcases run hk hd _ hc with ⟨_, _, h1⟩ | h1 | h1 <;> cases h1
+    rcases run hk hd _ hc with ⟨_, _, h1⟩ | h1 | h1 <;> cases h1
   | udTrap hk hd _ hc =>
     obtain ⟨rfl, rfl⟩ := h.unique hk
     obtain ⟨j, h1, h2, _⟩ := h.safe R H hd
@@ -132,7 +132,7 @@ theorem Alive.step (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive I T u
   | memTrap hk hd _ _ hc hb =>
     obtain ⟨rfl, rfl⟩ := h.unique hk
     obtain ⟨j, h1, _, _, h2, _⟩ := h.safe R H hd
-    rcases hc with ⟨g, hc⟩ | ⟨g, hc⟩ | ⟨g, hc⟩ | ⟨g, hc⟩ | hc
+    rcases hc with ⟨g, hc⟩ | ⟨g, hc⟩ | ⟨l, g, hc⟩ | hc
     · rw [h1] at hc
       exact absurd hb (h2 _ g (.inl (Option.some.inj hc)))
     · rw [h1] at hc

@@ -51,7 +51,9 @@ theorem Emits.sourced (hx : x.WellFormed) {hw : Hw} {dur : Instr → Nat} {c i :
   | load r k off order ty width rf v lb h1 h2 h3 => exact ⟨h2, fun _ h => (by cases h), fun _ h => by cases h⟩
   | store k off v order ty width auth ai b old h1 h2 =>
       exact ⟨fun _ h => (by cases h), fun w h => ⟨(h2.sourced w h).1, rfl, (h2.sourced w h).2⟩, h1.sourced hx⟩
-  | swap r k off v order ty width rf old lb b into h1 h2 h3 h4 =>
+  | rmwFail op r k off v order ty width rf old lb g h1 h2 h3 h4 =>
+      exact ⟨h2, fun _ h => (by cases h), fun _ h => by cases h⟩
+  | rmw op r k off v order ty width rf old lb b into n h1 h2 h3 h4 =>
       exact ⟨h2, fun w h => ⟨(h4.sourced w h).1, rfl, (h4.sourced w h).2⟩, fun _ h => by cases h⟩
   | send q p label channel released auth ai h1 => exact h1.sourced hx
   | grant k dst auth ai h1 => exact h1.sourced hx
@@ -108,7 +110,7 @@ theorem ExecutionButTime.sourced {code : Code} {hw : Hw} {outside device : Ctx �
             ⟨_, _, _, _, _, _, _, -, h, -⟩ | ⟨_, _, _, _, _, _, _, _, -, h, -⟩ | ⟨_, _, _, h, -⟩ | ⟨_, _, _, h, -⟩ |
             ⟨_, _, _, h, -⟩ | ⟨_, _, h⟩ | ⟨_, h⟩ <;> dsimp only at h <;> subst h
           · exact True.intro
-          · exact ⟨fun w hw => read_before E.runtime.readsFrom he hw, fun _ h => (by rw [hb] at h; cases h),
+          · exact ⟨fun w hw => read_before E.runtime.readsFrom he hw, fun _ h => (by rw [hb.1] at h; cases h),
               fun _ h => by cases h⟩
           all_goals first | exact True.intro | exact fun _ h => by cases h
 

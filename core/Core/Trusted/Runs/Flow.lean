@@ -85,9 +85,9 @@ def Shadow.keepDur (sh : Shadow α) (inDur : Nat → Bool) (lab capLab : Reg →
     shape := sh.shape
     shapeAns := [] }
 
-/-- The registers of the address a load, a store or a swap accesses: handle and offset. -/
+/-- The registers of the address a load, a store or a read-modify-write accesses: handle and offset. -/
 def Instr.memAddr : Instr → Option (Reg × Reg)
-  | .load _ k off .. | .store k off .. | .swap _ k off .. => some (k, off)
+  | .load _ k off .. | .store k off .. | .rmw _ _ k off .. => some (k, off)
   | _ => none
 
 /-- The words of memory an instruction reads or writes, given where each handle register points (`capLoc`) and
@@ -163,12 +163,13 @@ def Shadow.step (sh0 : Shadow α) (pc : Nat) (ins : Instr) (join : Option Nat) (
   let sh0 := sh0.at pc
   let as0 := sh0.inAns ins msgAns
   let sh := match ins, words with
-    | .store _ _ _ _ _ w _, a :: _ | .swap _ _ _ _ _ _ w, a :: _ => { sh0 with memAns := fun x =>
+    | .store _ _ _ _ _ w _, a :: _ | .rmw .swap _ _ _ _ _ _ w, a :: _ => { sh0 with memAns := fun x =>
         if x = a then (if w.part = none then as0 else as0 ++ sh0.memAns x) else sh0.memAns x }
+    | .rmw .., a :: _ => { sh0 with memAns := fun x => if x = a then as0 ++ sh0.memAns x else sh0.memAns x }
     | _, _ => sh0
   let lb := sh.inLab ins
   let as := match ins with
-    | .load .. | .swap .. | .ctEq .. => as0 ++ words.flatMap sh0.memAns
+    | .load .. | .rmw .. | .ctEq .. => as0 ++ words.flatMap sh0.memAns
     | _ => as0
   match ins with
   | .branch r _ =>
@@ -403,7 +404,8 @@ def FlowsWithin (step : CSys → Option CEv → CSys → Prop) (code : Code) (le
     | .alloc _ _ label .. => Flows (lb ||| u.ref.shapeLab) label
     | .allocS _ _ _ label .. => Flows (lb ||| u.ref.shapeLab) label
     | .allocP _ _ _ label _ => Flows (lb ||| u.ref.shapeLab) label
-    | .store h .. | .swap _ h .. => Flows lb (cellLabel u.ref (l.cap h)) ∧
+    | .store h .. | .rmw _ _ h .. => Flows lb (cellLabel u.ref (l.cap h)) ∧
+      ins.ExchangeOpen sh.course (cellLabel u.ref (l.cap h)) ∧
       (sh.ctlLab = 0 ∨ (u.ref.cells (l.cap h).loc).elim False fun cell =>
         cell.owner = u.ref.dom c ∧ cell.gen = (l.cap h).gen)
     | .free h | .quarantine h | .revoke h | .erase h | .persist h | .protect h

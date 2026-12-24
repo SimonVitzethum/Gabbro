@@ -21,7 +21,7 @@ def barrierProgram : List Instr :=
     .arith .eq 5 3 4,
     .branch 5 9,
     .jump 4,
-    .swap 6 0 0 0 .afterDevice 0 1,
+    .rmw .swap 6 0 0 0 .afterDevice 0 1,
     .load 7 0 2 .rlx 0 1,
     .arith .add 7 7 1,
     .store 0 2 7 .beforeDevice 0 1 none,

@@ -89,10 +89,15 @@ theorem emits (K : Exchanged x y f m o c) (P : Passing x m o) (hs : StartsOnce x
       cases ai with
       | none => rfl
       | some _ => cases order <;> cases h2
-  | swap r k off v order ty width rf old' lb b new h1 h2 h3 h4 h5 =>
+  | rmw op r k off v order ty width rf old' lb b new n h1 h2 h3 h4 h5 h6 =>
       rw [← wl rfl]
-      exact ⟨0, .swap r k off v order ty width (rf.map (cite f j)) old' lb (b.map (cite f j)) new (L.readValue h2 h1)
-        (old (fun w h => Or.inl (Or.inl h)) h2) (cel rfl h3) (into (fun w h => Or.inl (Or.inr h)) h4) h5⟩
+      cases op <;> exact ⟨0, .rmw _ r k off v order ty width (rf.map (cite f j)) old' lb (b.map (cite f j)) new n
+        (L.readValue h2 h1) (old (fun w h => Or.inl (Or.inl h)) h2) (cel rfl h3)
+        (into (fun w h => Or.inl (Or.inr h)) h4) h5 h6⟩
+  | rmwFail op r k off v order ty width rf old' lb g h1 h2 h3 h4 =>
+      rw [← wl rfl]
+      cases op <;> exact ⟨0, .rmwFail _ r k off v order ty width (rf.map (cite f j)) old' lb g (L.readValue h2 h1)
+        (old (fun w h => Or.inl (Or.inl h)) h2) (cel rfl h3) h4⟩
   | fence order => exact ⟨0, .fence order⟩
   | send q p label channel released auth ai h1 =>
       exact ⟨0, .send q p label channel released auth _ (K.authIdx (ne rfl) rfl h1)⟩

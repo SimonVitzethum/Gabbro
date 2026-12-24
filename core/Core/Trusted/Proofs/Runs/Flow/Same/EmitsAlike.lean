@@ -98,18 +98,37 @@ theorem Emits.alike (h : t.Alike D K u) {dur dur' : Instr → Nat} {ins : Instr}
     rw [ha, hw, Width.label_congr fun q h => hL q (hq q h), hC k List.mem_cons_self, hM k List.mem_cons_self, hL v hv,
       hR v hv, hl, hd]
     exact ⟨_, .store k off v o ty w auth ai b old (h1.same fun q hq => hR q (List.mem_append_right _ hq)) h2, h.next⟩
-  | swap r k off v o ty w rf old lb b new h1 h2 h3 h4 h5 =>
+  | rmw op r k off v o ty w rf old lb b new n h1 h2 h3 h4 h5 h6 =>
     have ha : t.addr k off = u.addr k off := h.addr (hk k List.mem_cons_self) (hr off List.mem_cons_self)
-    have hq : ∀ q ∈ w.regs off, q ∈ w.regs off ++ [v] := fun q hq => List.mem_append_left _ hq
-    have hv : v ∈ w.regs off ++ [v] := List.mem_append_right _ List.mem_cons_self
+    have hq : ∀ q ∈ w.regs off, q ∈ w.regs off ++ [v] ++ op.regs :=
+      fun q hq => List.mem_append_left _ (List.mem_append_left _ hq)
+    have hv : v ∈ w.regs off ++ [v] ++ op.regs :=
+      List.mem_append_left _ (List.mem_append_right _ List.mem_cons_self)
+    have hq' : ∀ e ∈ op.regs, e ∈ w.regs off ++ [v] ++ op.regs := fun e he => List.mem_append_right _ he
     have hw : w.bytes t.reg = w.bytes u.reg := Width.bytes_congr fun q h => hR q (hq q h)
     rw [ha] at h1
     rw [ha, hw] at h4
     rw [hw] at h5
+    rw [hw, hR v hv, RmwOp.eval_congr fun e he => hR e (hq' e he)] at h6
     rw [hC k List.mem_cons_self] at h3
-    rw [ha, hw, Width.label_congr fun q h => hL q (hq q h), hC k List.mem_cons_self, hM k List.mem_cons_self, hL v hv,
-      hR v hv, hl, hd]
-    exact ⟨_, .swap r k off v o ty w rf old lb b new h1 h2 h3 h4 h5, h.put r rfl rfl⟩
+    rw [ha, hw, Width.label_congr fun q h => hL q (hq q h), RmwOp.label_congr fun e he => hL e (hq' e he),
+      hC k List.mem_cons_self, hM k List.mem_cons_self, hL v hv, hl, hd]
+    exact ⟨_, .rmw op r k off v o ty w rf old lb b new n h1 h2 h3 h4 h5 h6,
+      h.found op r rfl rfl true fun e he => hL e (hq' e he)⟩
+  | rmwFail op r k off v o ty w rf old lb g h1 h2 h3 h4 =>
+    have ha : t.addr k off = u.addr k off := h.addr (hk k List.mem_cons_self) (hr off List.mem_cons_self)
+    have hq : ∀ q ∈ w.regs off, q ∈ w.regs off ++ [v] ++ op.regs :=
+      fun q hq => List.mem_append_left _ (List.mem_append_left _ hq)
+    have hv : v ∈ w.regs off ++ [v] ++ op.regs :=
+      List.mem_append_left _ (List.mem_append_right _ List.mem_cons_self)
+    have hq' : ∀ e ∈ op.regs, e ∈ w.regs off ++ [v] ++ op.regs := fun e he => List.mem_append_right _ he
+    have hw : w.bytes t.reg = w.bytes u.reg := Width.bytes_congr fun q h => hR q (hq q h)
+    rw [ha] at h1
+    rw [hw, hR v hv, RmwOp.eval_congr fun e he => hR e (hq' e he)] at h4
+    rw [hC k List.mem_cons_self] at h3
+    rw [ha, hw, Width.label_congr fun q h => hL q (hq q h), hC k List.mem_cons_self, hM k List.mem_cons_self, hl, hd]
+    exact ⟨_, .rmwFail op r k off v o ty w rf old lb g h1 h2 h3 h4,
+      h.found op r rfl rfl false fun e he => hL e (hq' e he)⟩
   | fence o => exact ⟨_, .fence o, h.next⟩
   | send q p lb ch rel auth ai h1 =>
     rw [hR q List.mem_cons_self, hL q List.mem_cons_self, hR p h0, hL p h0, hV p h0, hl]

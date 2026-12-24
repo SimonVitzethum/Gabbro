@@ -77,7 +77,7 @@ theorem driverCommandProgram_profile (cmd limit bound : Nat) :
 def Instr.atomicAccess : Instr → Bool
   | .load _ _ _ o _ _ => o.atomic
   | .store _ _ _ o _ _ _ => o.atomic
-  | .swap _ _ _ _ o _ _ => o.atomic
+  | .rmw _ _ _ _ _ o _ _ => o.atomic
   | _ => true
 
 /-- The command reads and writes the device's window only atomically, so the device's writes never race

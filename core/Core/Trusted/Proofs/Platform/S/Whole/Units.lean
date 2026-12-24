@@ -57,8 +57,7 @@ theorem exec_access {i k rip a : Nat} {s v : SState} (hi : tr[i]? = some (s, SEv
       rw [touched_exec h1 h2] at ht
       have hacc := STrace.access_exec hi h1 h2
       have hvis : SEv.visibleB img (.exec k t.rip) = (match img.code t.rip with
-        | some (.xchg ..) => true
-        | some (.cmpxchg ..) => true
+        | some (.locked ..) => true
         | some (.load ..) => isAtomicMark (img.ann t.rip) || isSharedMark (img.ann t.rip) ||
             isRegionMark (img.ann t.rip)
         | some (.store ..) => isAtomicMark (img.ann t.rip) || isSharedMark (img.ann t.rip) ||
@@ -87,21 +86,9 @@ theorem exec_access {i k rip a : Nat} {s v : SState} (hi : tr[i]? = some (s, SEv
               · rfl
               · rw [List.mem_singleton.mp h])) (fun w h => line_kind h) ht
           exact ⟨_, hacc, rfl, h4, h5, fun h => ⟨rfl, plain (hvis.symm.trans h)⟩⟩
-      | xchg o r =>
-          obtain ⟨h4, h5⟩ := first_word (l := [(3, read64 s.mem (t.addr o), t.reg r)])
-            (fun w h => Or.inl (by rw [List.mem_singleton.mp h])) (fun w h => line_kind h) ht
-          exact ⟨_, hacc, rfl, h4, h5, fun h => by cases hvis.symm.trans h⟩
-      | cmpxchgEq o r =>
+      | locked l o r =>
           obtain ⟨h4, h5⟩ := first_word (l := [(3, read64 s.mem (t.addr o), t.reg r),
-              (2, t.reg .rax, read64 s.mem (t.addr o))])
-            (fun w h => by
-              rcases List.mem_cons.mp h with rfl | h
-              · exact Or.inl rfl
-              · exact Or.inr (by rw [List.mem_singleton.mp h])) (fun w h => line_kind h) ht
-          exact ⟨_, hacc, rfl, h4, h5, fun h => by cases hvis.symm.trans h⟩
-      | cmpxchgNe o r =>
-          obtain ⟨h4, h5⟩ := first_word (l := [(3, read64 s.mem (t.addr o), t.reg r),
-              (2, t.reg .rax, read64 s.mem (t.addr o))])
+              (2, if l = .cmpxchg then t.reg .rax else t.reg r, read64 s.mem (t.addr o))])
             (fun w h => by
               rcases List.mem_cons.mp h with rfl | h
               · exact Or.inl rfl
@@ -152,8 +139,7 @@ theorem region_shown {q : Nat} {o : SOpV} (ho : tr.op img q = some o) (hs : o.sh
                     rw [h3] at ho
                     cases o' <;> first | rfl | (cases ho; cases hs)
           show (match img.code rip with
-            | some (.xchg ..) => true
-            | some (.cmpxchg ..) => true
+            | some (.locked ..) => true
             | some (.load ..) => isAtomicMark (img.ann rip) || isSharedMark (img.ann rip) ||
                 isRegionMark (img.ann rip)
             | some (.store ..) => isAtomicMark (img.ann rip) || isSharedMark (img.ann rip) ||

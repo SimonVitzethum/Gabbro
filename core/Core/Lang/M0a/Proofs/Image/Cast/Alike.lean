@@ -137,8 +137,8 @@ theorem after_apart (hi : simple i = true) (fr : S.Flags) {b : Nat}
   | _ => cases hi
 
 /-- An instruction the lines run alone is local for the books. -/
-theorem simple_local (hi : simple i = true) : S.Ledger.Local i := by
-  cases i <;> first | (cases hi; done) | exact ⟨fun _ _ => ⟨nofun, nofun⟩, nofun, nofun⟩
+theorem simple_local (hi : simple i = true) : S.Ledger.Local i :=
+  ⟨fun _ _ _ h => (by subst h; cases hi), fun h => (by subst h; cases hi), fun _ h => (by subst h; cases hi)⟩
 
 theorem Hosted.mute (H : Hosted img os hw) {n : Nat} (h0 : n ≠ 0) (h9 : n ≠ 9) (h10 : n ≠ 10) (args : List Nat) :
     S.Ledger.Mute os n args := by

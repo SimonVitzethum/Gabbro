@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Axiomatic.Thread
 public import Core.Trusted.Proofs.AB.Inv.Snoc
+public import Core.Trusted.Proofs.Memory.Found
 
 /-
   What an instruction of B without an event does is determined by the execution and by the control it runs from. It
@@ -50,6 +51,12 @@ theorem TCtl.SameData.put {t u : TCtl} (h : t.SameData u) (r : Reg) (v a b : Nat
   obtain ⟨h1, h2, h3, h4⟩ := h
   cases h1; cases h2; cases h3; cases h4
   exact ⟨rfl, rfl, rfl, rfl⟩
+
+theorem TCtl.SameData.found {t u : TCtl} (h : t.SameData u) {op : RmwOp Reg} {r : Reg} {v a b : Nat} {made : Bool} :
+    (t.found op r v a made).next.SameData (u.found op r v b made).next :=
+  have h1 := TCtl.found_rel (R := TCtl.SameData) (op := op) (r := r) (v := v) (a := a) (b := b) (made := made)
+    (fun _ _ r v a b h => ⟨h.1, (h.put r v a b).2⟩) h
+  ⟨congrArg (· + 1) h1.1, h1.2⟩
 
 theorem TCtl.SameData.fits {t u : TCtl} (h : t.SameData u) {code : Code} {fw : List (Nat × Nat)} {ch : TChoice}
     (hf : ch.FitsB x code hw c i fw t) : ch.FitsB x code hw c i fw u := by

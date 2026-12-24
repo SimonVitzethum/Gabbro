@@ -378,7 +378,7 @@ theorem snoc_crashWarm_durable {evs : List Ev} (hcov : CovInv evs) (l : Loc) :
 theorem Event.same_eq {a b : Event} (h : a.same b = true) : a = b := by
   cases a; cases b
   simp only [Event.same, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨rfl, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩ := h
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨rfl, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩ := h
   subst_vars
   rfl
 

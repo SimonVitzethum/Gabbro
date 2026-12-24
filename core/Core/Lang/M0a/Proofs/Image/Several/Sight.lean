@@ -174,7 +174,7 @@ def reach (t : Thread) : SInstr → Option Nat
 
 /-- The instruction is no locked one, no call and no flush of a line. -/
 def Local (i : SInstr) : Prop :=
-  (∀ o r, i ≠ .xchg o r ∧ i ≠ .cmpxchg o r) ∧ i ≠ .syscall ∧ ∀ o, i ≠ .clflush o
+  (∀ l o r, i ≠ .locked l o r) ∧ i ≠ .syscall ∧ ∀ o, i ≠ .clflush o
 
 /-- A local instruction does to what its thread sees what it does to the thread alone with the bytes it owns. -/
 theorem exec_alone {start : Nat} {i : SInstr} (h : Exec hw start mem t i t' mem') (hl : Local i)
@@ -212,9 +212,7 @@ theorem exec_alone {start : Nat} {i : SInstr} (h : Exec hw start mem t i t' mem'
   | jmp c => exact ⟨rfl, _, _, .jmp c, rfl, same rfl rfl⟩
   | jccTaken cc c h1 => exact ⟨rfl, _, _, .jccTaken cc c h1, rfl, same rfl rfl⟩
   | jccNext cc c h1 => exact ⟨rfl, _, _, .jccNext cc c h1, rfl, same rfl rfl⟩
-  | xchg o c => exact absurd rfl (hl.1 o c).1
-  | cmpxchgEq o c => exact absurd rfl (hl.1 o c).2
-  | cmpxchgNe o c => exact absurd rfl (hl.1 o c).2
+  | locked l o c => exact absurd rfl (hl.1 l o c)
   | mfence h1 => exact ⟨rfl, _, _, .mfence rfl, rfl, same rfl rfl⟩
   | hash d a c u => exact ⟨rfl, _, _, .hash d a c u, rfl, same rfl rfl⟩
   | setcc d cc v h1 h2 => exact ⟨rfl, _, _, .setcc d cc v h1 h2, rfl, same rfl rfl⟩

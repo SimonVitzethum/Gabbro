@@ -58,9 +58,8 @@ def WrapHealed (w m dest : Nat) (own : Option Nat) : Prop :=
           SEv.crash) ∨ ∃ sc, tr[a - 1]? = some (sc, SEv.crashWarm)) ∧
         ¬ CrashBetween tr (a - 1) (m + 1) ∧ tr.storesIn img k₂ a o + pre.length = tr.drainsIn img k₂ a m))) ∨
   (∃ s₂ k₂ rip₂ t₂ o₂, tr[m]? = some (s₂, SEv.exec k₂ rip₂) ∧ s₂.threads k₂ = some t₂ ∧
-    ((∃ r, img.code rip₂ = some (.xchg o₂ r)) ∨
-      (∃ r, img.code rip₂ = some (.cmpxchg o₂ r) ∧
-        read64 s₂.mem (t₂.addr o₂) % wordMod = t₂.reg .rax % wordMod)) ∧
+    (∃ r, img.code rip₂ = some (.locked .xchg o₂ r) ∨ img.code rip₂ = some (.locked .cmpxchg o₂ r) ∧
+        read64 s₂.mem (t₂.addr o₂) % wordMod = t₂.reg .rax % wordMod) ∧
     t₂.addr o₂ ≤ dest ∧ dest + 8 ≤ t₂.addr o₂ + 8 ∧ w < m) ∨
   (∃ s₂ k₂ n args r ps t₂ p o, tr[m]? = some (s₂, SEv.call k₂ n args r ps) ∧ s₂.threads k₂ = some t₂ ∧
     img.io.drains n args r = true ∧ p ∈ t₂.buf ++ wordPendings ps ∧ p.addr ≤ dest ∧
@@ -115,8 +114,7 @@ def CryptoHygiene : Prop :=
         ∃ k, tr.thread i = some k ∧ HoldsWith tr img k base i true) ∧
   (∀ i key dest j s k rip t o, tr.op img i = some (.wrap key dest) → tr[j]? = some (s, SEv.exec k rip) →
     s.threads k = some t → i < j →
-    ((∃ d, img.code rip = some (.load d o)) ∨ (∃ r, img.code rip = some (.xchg o r)) ∨
-      (∃ r, img.code rip = some (.cmpxchg o r))) →
+    ((∃ d, img.code rip = some (.load d o)) ∨ ∃ l r, img.code rip = some (.locked l o r)) →
     t.addr o < dest + 8 → dest < t.addr o + 8 →
     ∃ m, i < m ∧ m < j ∧ ¬ CrashBetween tr m j ∧ WrapHealed tr img i m dest (some k)) ∧
   (∀ i key dest j s k n args r ps a len, tr.op img i = some (.wrap key dest) →
@@ -304,12 +302,7 @@ def AnswersCurrent : Prop :=
             (match (tr[i]?).bind (fun p => p.1.threads k) with
              | some t => (tr.taint img i).wordAns t k (t.addr o)
              | none => [])
-          | some (.xchg o r) => (tr.taint img i).ans k r ++ (tr.taint img i).ans k o.base ++ (tr.taint img i).pcAns k ++
-            (match (tr[i]?).bind (fun p => p.1.threads k) with
-             | some t => (tr.taint img i).wordAns t k (t.addr o)
-             | none => [])
-          | some (.cmpxchg o r) =>
-            (tr.taint img i).ans k r ++ (tr.taint img i).ans k .rax ++ (tr.taint img i).ans k o.base ++
+          | some (.locked l o r) => (l.srcs r).flatMap ((tr.taint img i).ans k) ++ (tr.taint img i).ans k o.base ++
             (tr.taint img i).pcAns k ++
             (match (tr[i]?).bind (fun p => p.1.threads k) with
              | some t => (tr.taint img i).wordAns t k (t.addr o)

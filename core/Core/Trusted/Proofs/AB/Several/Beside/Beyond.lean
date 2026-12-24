@@ -22,7 +22,7 @@ variable {x : Execution} {decl : Decl} {hw : Hw} {n : Nat} {s : State} {st : Ste
     make a cell, pass a handle on, flush its translations. -/
 def Foreign (x : Execution) (decl : Decl) (hw : Hw) (i : Nat) (e : Ev) : Prop :=
   (∃ h ev, e = .access h ev none 0 ∧ (ev.kind = .write ∨ ev.kind = .read) ∧ ev.order = .rlx ∧
-    ev.part = {} ∧ ev.base = none ∧ (ev.kind = .write → hw.dmaCoherent = true) ∧ (hw.confined ev.ctx = true →
+    ev.part = {} ∧ (ev.base = none ∧ ev.exch = none) ∧ (ev.kind = .write → hw.dmaCoherent = true) ∧ (hw.confined ev.ctx = true →
       (x.Holds ev.ctx h i ∨ x.StaleBefore hw ev.ctx h i) ∧ (ev.kind = .write → h.write = true) ∧
       ∃ n c' size o lb k pu du ly shp, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) ∧
         (k = .key → x.StaleBefore hw ev.ctx h i) ∧ OnPages hw h.base size ev.loc)) ∨
@@ -38,7 +38,7 @@ def Foreign (x : Execution) (decl : Decl) (hw : Hw) (i : Nat) (e : Ev) : Prop :=
 theorem Foreign.shared {i : Nat} (h : Foreign x decl hw i e) : e.Shared := by
   rcases h with ⟨h, ev, rfl, h1, h2, h3, h4, -⟩ | ⟨_, _, _, _, _, _, _, _, rfl, -⟩ | ⟨_, _, _, _, rfl | rfl, -⟩ | ⟨_,
       _, _, rfl⟩
-  · exact ⟨.inr h2, by rcases h1 with h1 | h1 <;> (rw [h1]; exact nofun), rfl, h3, h4⟩
+  · exact ⟨.inr h2, by rcases h1 with h1 | h1 <;> (rw [h1]; exact nofun), rfl, h3, h4.1⟩
   · trivial
   · rfl
   · trivial
@@ -128,9 +128,9 @@ theorem Beyond.answer (Y : Beyond decl hw x n s) (E : Even x n s) (N : Neat x n)
         hw.crashes s st ∧ Does st (.access h ev none 0) ∧ StepFits s st (.access h ev none 0) ∧ st.Lends := by
       intro v h5 h6
       let q := ((s.cells h.base).elim none fun c => c.layout (ev.loc - h.base)).getD (0, 0)
-      refine ⟨.access ev.ctx ⟨h.base, h.gen, h.write⟩ ⟨ev.ctx, ev.kind, ev.loc, .rlx, v, none, q.2, q.1, 0, {}, none⟩
+      refine ⟨.access ev.ctx ⟨h.base, h.gen, h.write⟩ ⟨ev.ctx, ev.kind, ev.loc, .rlx, v, none, q.2, q.1, 0, {}, none, none⟩
           none 0,
-        ⟨hc, h3, fun h7 => ?_, rfl, h1, rfl, rfl, rfl, rfl, rfl, rfl, rfl, h5, fun h7 => ⟨fun _ => h6 h7, fun _ => .inl
+        ⟨hc, h3, fun h7 => ?_, rfl, h1, rfl, rfl, rfl, rfl, ⟨rfl, rfl⟩, rfl, rfl, h5, fun h7 => ⟨fun _ => h6 h7, fun _ => .inl
             (h6 h7)⟩⟩,
         .access rfl rfl rfl rfl h2 hp1, (fun _ h => by cases h), trivial⟩
       obtain ⟨h8, h9, i, c', m, o, lb, k, pu, du, ly, shp, h10, h11, h12⟩ := h4 h7
@@ -184,7 +184,7 @@ theorem open_after (h21 : hw.iommuFlushOnRevoke = true) (hv : s.revoked = []) {c
     (h1 : memorySafeAt s (.access c via ev a d)) (hk : ev.kind.writes = true) : Open decl hw s ev.loc := by
   obtain ⟨⟨h2, cell, h3, h4, h5⟩, -, cell', h6, h7, h8, h9, -⟩ := h1
   cases h3.symm.trans h6
-  refine ⟨c, via, cell, h.1, h2, h9 hk, h3, h4, h5, h7, h8, fun h10 => ?_, by rw [hv]; exact List.not_mem_nil⟩
+  refine ⟨c, via, cell, h.1, h2, h9 (.inl hk), h3, h4, h5, h7, h8, fun h10 => ?_, by rw [hv]; exact List.not_mem_nil⟩
   have old : ¬ StaleAllowed hw s c via := by
     rintro (h11 | ⟨-, -, h11⟩)
     · rw [h21] at h11; cases h11

@@ -198,13 +198,13 @@ theorem stale_zero_coherent {x : Execution} (hlt : ∀ a b, Hb x a b → a < b) 
     exact absurd (hlt w u hwu) (Nat.not_lt.mpr hle)
 
 /-- A write of `7` to location `0` by context `0`. -/
-def shiftWrite : Ev := .access ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 7, none, 0, 0, 0, {}, none⟩ none 0
+def shiftWrite : Ev := .access ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 7, none, 0, 0, 0, {}, none, none⟩ none 0
 
 /-- A read of `7` at location `0` reading from a write at index `0`. -/
-def shiftRead0 : Ev := .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 7, some 0, 0, 0, 0, {}, none⟩ none 0
+def shiftRead0 : Ev := .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 7, some 0, 0, 0, 0, {}, none, none⟩ none 0
 
 /-- The same read, reading from the write at index `1` after one invisible tick. -/
-def shiftRead1 : Ev := .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 7, some 1, 0, 0, 0, {}, none⟩ none 0
+def shiftRead1 : Ev := .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 7, some 1, 0, 0, 0, {}, none, none⟩ none 0
 
 /-- Two reads from the same write are the same choice at level `0` although an invisible tick shifts
     every event index between them: `PickMatchB` compares how stale the reads are (both read the newest write),
@@ -224,11 +224,11 @@ theorem pickMatchB_shiftedRf_erfuellbar :
       rw [hact] at hn
       cases hn
     · have h0 := staleB_newest (decl := probDecl []) (x := Execution.ofList [shiftWrite, shiftRead0] fun _ => 0)
-        (h := ⟨0, 0, false⟩) (e := ⟨0, .read, 0, .rlx, 7, some 0, 0, 0, 0, {}, none⟩) (a := none) (d := 0) (w := 0)
+        (h := ⟨0, 0, false⟩) (e := ⟨0, .read, 0, .rlx, 7, some 0, 0, 0, 0, {}, none, none⟩) (a := none) (d := 0) (w := 0)
         ⟨rfl, rfl⟩ rfl (Nat.le_refl 1)
       have h1 := staleB_newest (decl := probDecl [])
         (x := Execution.ofList [.tick 0 5 false, shiftWrite, shiftRead1] fun _ => 0)
-        (h := ⟨0, 0, false⟩) (e := ⟨0, .read, 0, .rlx, 7, some 1, 0, 0, 0, {}, none⟩) (a := none) (d := 0) (w := 1)
+        (h := ⟨0, 0, false⟩) (e := ⟨0, .read, 0, .rlx, 7, some 1, 0, 0, 0, {}, none, none⟩) (a := none) (d := 0) (w := 1)
         ⟨rfl, rfl⟩ rfl (Nat.le_refl 2)
       rw [show (some shiftRead0).elim [] (staleB _ _) = [((0, {}), 0)] from h0] at hp
       rw [show (some shiftRead1).elim [] (staleB _ _) = [((0, {}), 0)] from h1] at hq

@@ -146,7 +146,7 @@ theorem Act.goes (h : Act tr img os W n B s e s' B') (hmap : ∀ n args r, os.ma
       cases h1.symm.trans a2
     obtain ⟨_, c1, c2⟩ := step_xchg hs h1 h2
     rw [h3, h4, write_word] at c2
-    have hl := step_locks hn (.inl h1) h2 h3
+    have hl := step_locks hn h1 h2 h3
     have hw2 := hw'.next (B := B) hmap hun hn hs trivial exec_stays hp (own := handed B.own (InWord m) none)
       (ring := (B.turn l { B.ring l with line := (B.ring l).line ++ [(k, m)] } (handed B.own (InWord m) none)
         (pendAfter tr img n B)).ring) (by
@@ -174,7 +174,7 @@ theorem Act.goes (h : Act tr img os W n B s e s' B') (hmap : ∀ n args r, os.ma
       cases h1.symm.trans a2
     obtain ⟨_, c1, c2⟩ := step_xchg hs h1 h2
     rw [h3, h4, write_word] at c2
-    have hl := step_locks hn (.inl h1) h2 h3
+    have hl := step_locks hn h1 h2 h3
     have q := ho.ring l h8
     have hw2 := hw'.next (B := B) hmap hun hn hs trivial exec_stays hp
       (own := handed (handed B.own (W.keeps l) none) (InWord (B.ring l).front) (some k))

@@ -252,6 +252,13 @@ def Ev.ofHw : Ev → Bool
   | .fork => true
   | _ => false
 
+/-- The event is a choice of the environment against the program: a start of a context refused, a weak exchange let fail
+    for no reason. -/
+def Ev.refused : Ev → Bool
+  | .spawnFail .. => true
+  | .access _ e _ _ => e.exch == some (some true)
+  | _ => false
+
 /-- The context that acts in an event. -/
 def Ev.ctx : Ev → Ctx
   | .alloc c .. => c

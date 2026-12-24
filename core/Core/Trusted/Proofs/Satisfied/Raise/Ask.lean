@@ -17,7 +17,7 @@ theorem tick_asked {code : Code} {decl : Decl} (D : Ticks code decl) (h : Hw) (b
     (dom : Ctx → Domain) (hd : dom 0 = 0) :
     ∃ es u, ReachesBy (CStep code decl (goodHw h blind lvl rev)) (codeInit code dom) es u ∧ ∃ s0 s1 s2 s3 e,
       emitted CEv.emit es = askRun s0 s1 s2 s3 e ∧ Asked e u ∧
-      e.ctx = 0 ∧ e.kind = .write ∧ e.loc = 0 ∧ e.order = .beforeDevice ∧ e.part = {} := by
+      e.ctx = 0 ∧ (e.kind = .write ∧ e.exch = none) ∧ e.loc = 0 ∧ e.order = .beforeDevice ∧ e.part = {} := by
   have runs : ∀ {u : CSys}, u.ref.started 0 = true → u.ref.ended 0 = false → ¬ CodeFinal decl u :=
     fun h1 h2 hf => Bool.false_ne_true (h2.symm.trans (hf 0 h1 D.program.1))
   have hi : codeInit code dom = ⟨State.empty (upd dom 0 0) none, upd (upd (Ctl.init code) 0
@@ -80,6 +80,6 @@ theorem tick_asked {code : Code} {decl : Decl} (D : Ticks code decl) (h : Hw) (b
     exact ⟨_, _, _, _, _, emitted_step rfl <| emitted_step rfl <| emitted_step rfl <| emitted_step rfl <|
       emitted_step rfl <| emitted_step rfl <| emitted_step rfl <| emitted_step rfl <|
       emitted_step rfl <| emitted_step rfl <| emitted_step rfl <| rfl,
-      ⟨⟨⟨rfl, rfl⟩, rfl, rfl⟩, rfl, rfl, ⟨rfl, rfl⟩, rfl, rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl, rfl, rfl⟩
+      ⟨⟨⟨rfl, rfl⟩, rfl, rfl⟩, rfl, rfl, ⟨rfl, rfl⟩, rfl, rfl, rfl, rfl, rfl⟩, rfl, ⟨rfl, rfl⟩, rfl, rfl, rfl⟩
 
 end Gabbro.Core.Goal

@@ -158,8 +158,8 @@ theorem stmtPrintable_load : StmtPrintable (.load (.num 0) (.num 0) (.num 0) .na
     trivial⟩
 theorem stmtPrintable_store : StmtPrintable (.store (.num 0) (.num 0) (.num 0) .na 0 0 (some (.num 0))) := ⟨trivial,
     trivial, trivial, optPrintable_num 0, trivial⟩
-theorem stmtPrintable_swap : StmtPrintable (.swap (.num 0) (.num 0) (.num 0) (.num 0) .na 0 0) :=
-  ⟨trivial, trivial, trivial, trivial, trivial⟩
+theorem stmtPrintable_swap : StmtPrintable (.rmw .swap (.num 0) (.num 0) (.num 0) (.num 0) .na 0 0) :=
+  ⟨fun _ h => (by cases h), trivial, trivial, trivial, trivial, trivial⟩
 theorem stmtPrintable_fence : StmtPrintable (.fence .na) := trivial
 theorem stmtPrintable_send : StmtPrintable (.send (.num 0) (.num 0) 0 0 false (some (.num 0))) := ⟨trivial, trivial, optPrintable_num 0⟩
 theorem stmtPrintable_ask : StmtPrintable (.ask (.num 0)) := trivial

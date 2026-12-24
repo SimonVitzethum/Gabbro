@@ -41,12 +41,22 @@ theorem Traced.noDownFlow : S.NoDownFlow tr img := by
         split
         · exact h.range _ _
         · rfl
-  refine ⟨⟨fun i k ch q v ⟨s, n, args, r, ps, hq, _⟩ => ?_, fun i s k n args r ps hq _ => ?_⟩, fun i k t ht => ?_,
+  refine ⟨⟨fun i k ch q v ⟨s, n, args, r, ps, hq, _⟩ => ?_, fun i s k n args r ps hq _ => ?_,
+    fun i s k rip m r hq hc => ?_⟩, fun i k t ht => ?_,
     fun rip d k a hc => ?_⟩
   · obtain ⟨h1, h2⟩ := shown hq
     exact ⟨fun _ => flows_zero h1, flows_zero h2⟩
   · obtain ⟨rfl, _, h⟩ := K.blank_call h0 hl hD hq
     exact flows_zero h.args
+  · obtain ⟨_, _, hd⟩ := K.at_ hq
+    rcases hd.kind with (he | he) | ⟨j, _, he, hj, hs⟩ | ⟨⟨_, he⟩ | he | ⟨he, _⟩, _⟩
+    · exact he.elim
+    · cases he
+    · cases he
+      rw [K.host.code, hj] at hc
+      cases hc
+      cases hs
+    all_goals cases he
   · cases hq : tr[i]? with
     | none =>
       rw [S.STrace.threadAt, hq] at ht

@@ -17,9 +17,9 @@ open Gabbro.Core.Ref
     drain of that write, a second device write, and a drain taking it as the newest. -/
 def evsDrainBoth : List Ev :=
   [.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0,
-   .devWrite ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0, {}, none⟩,
-   .drainDevTo ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0, {}, none⟩ 0,
-   .devWrite ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0, {}, none⟩,
+   .devWrite ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0, {}, none, none⟩,
+   .drainDevTo ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0, {}, none, none⟩ 0,
+   .devWrite ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0, {}, none, none⟩,
    .drainDev 0]
 
 /-- The drain run: a landed drain and a newest drain, each with its queued write present. -/
@@ -28,9 +28,9 @@ def xDrainBoth : Execution := Execution.ofList evsDrainBoth (fun _ => 0)
 /-- Every event of the drain run is one of its five events. -/
 theorem xDrainBoth_cases : ∀ i (e : Ev), xDrainBoth.event i = some e →
     (i = 0 ∧ e = .alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0) ∨
-    (i = 1 ∧ e = .devWrite ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0, {}, none⟩) ∨
-    (i = 2 ∧ e = .drainDevTo ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0, {}, none⟩ 0) ∨
-    (i = 3 ∧ e = .devWrite ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0, {}, none⟩) ∨
+    (i = 1 ∧ e = .devWrite ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0, {}, none, none⟩) ∨
+    (i = 2 ∧ e = .drainDevTo ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0, {}, none, none⟩ 0) ∨
+    (i = 3 ∧ e = .devWrite ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0, {}, none, none⟩) ∨
     (i = 4 ∧ e = .drainDev 0) := by
   intro i e h
   have h' : evsDrainBoth[i]? = some e := h
@@ -181,7 +181,7 @@ theorem xDrainBoth_consistent : Consistent xDrainBoth (fun ch => ch) (some 0) (f
       · cases heq
       · cases heq
       · cases heq
-        refine ⟨3, ⟨0, 0, true⟩, ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0, {}, none⟩, rfl, rfl, rfl,
+        refine ⟨3, ⟨0, 0, true⟩, ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0, {}, none, none⟩, rfl, rfl, rfl,
           by omega, ?_, ?_, ?_, ?_, ?_⟩
         · intro w' h' e' hw1 hw2 hev' _
           rcases xDrainBoth_cases w' _ hev' with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |

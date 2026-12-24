@@ -61,6 +61,40 @@ theorem word_byte {x v : Nat} (hv : v ≤ 1) : word (word (x / 256 * 256 + v)) %
   rw [Nat.mod_mod, Nat.mod_mod_of_dvd _ hd, Nat.mul_comm, Nat.mul_add_mod]
   exact Nat.mod_eq_of_lt (Nat.lt_of_le_of_lt hv (Nat.le_of_ble_eq_true rfl))
 
+theorem Bool.of_told {x y : Bool} (h : some x.toNat = some y.toNat) : x = y := by
+  cases x <;> cases y <;> first | rfl | cases h
+
+/-- A locked instruction executed twice does the same, where the bits it leaves undefined are the same. -/
+theorem Thread.locked_determined {t : Thread} {l : LockOp} {o : Mem} {r : GReg} {old : Nat} {f g : Flags}
+    (hu : (SInstr.locked l o r).undef (t.locked l r old f).free = (SInstr.locked l o r).undef (t.locked l r old g).free) :
+    t.locked l r old f = t.locked l r old g := by
+  cases l with
+  | xchg | cmpxchg => simp only [Thread.locked]
+  | xadd => simp only [Thread.locked, aluFlags]
+  | and | or | xor =>
+    injection hu with _ hu
+    injection hu with _ hu
+    injection hu with _ hu
+    injection hu with _ hu
+    injection hu with _ hu
+    injection hu with hu
+    have hb : f.af = g.af := Bool.of_told hu
+    simp only [Thread.locked, aluFlags, logicFlags, hb]
+  | bts | btr =>
+    obtain ⟨a, b, c, e, k, l⟩ := f
+    obtain ⟨a', b', c', e', k', l'⟩ := g
+    injection hu with _ hu
+    injection hu with _ hu
+    injection hu with _ hu
+    injection hu with _ hu
+    injection hu with h1 hu
+    injection hu with h2 hu
+    injection hu with h3 hu
+    injection hu with h4 hu
+    cases (Bool.of_told h1 : c = c'); cases (Bool.of_told h2 : e = e')
+    cases (Bool.of_told h3 : k = k'); cases (Bool.of_told h4 : l = l')
+    simp only [Thread.locked]
+
 /-- An instruction executed twice from the same thread and memory does the same, where the bits it leaves undefined and
     the result a comparison tells are the same. -/
 theorem Exec.determined {start : Nat} {m m₁ m₂ : Bytes} {t t₁ t₂ : Thread} {i : SInstr}
@@ -136,14 +170,10 @@ theorem Exec.determined {start : Nat} {m m₁ m₂ : Bytes} {t t₁ t₂ : Threa
     cases h₂ with
     | jccNext => exact ⟨rfl, rfl⟩
     | jccTaken _ _ h' => cases h.symm.trans h'
-  | cmpxchgEq o r _ h =>
+  | locked l o r f _ =>
     cases h₂ with
-    | cmpxchgEq => exact ⟨rfl, rfl⟩
-    | cmpxchgNe _ _ _ h' => exact (h' h).elim
-  | cmpxchgNe o r _ h =>
-    cases h₂ with
-    | cmpxchgNe => exact ⟨rfl, rfl⟩
-    | cmpxchgEq _ _ _ h' => exact (h h').elim
+    | locked _ _ _ g _ =>
+      exact ⟨Thread.locked_determined hu, rfl⟩
   | _ => cases h₂; exact ⟨rfl, rfl⟩
 
 /-- A transient run is determined by its script and by where it starts: what it shows of the core is no choice. -/
@@ -164,14 +194,12 @@ theorem Transient.determined {samp : Option Nat → Src → Option Nat} {start :
     | branch h1 h2 => exact (hn ⟨_, _, h1, h2⟩).elim
     | bypass nb h1 h2 h3 => exact (hn ⟨h1, _, _, h2, h3⟩).elim
     | skip h1 => exact (hn h1).elim
-    | sample src v h1 h2 h3 h4 => exact (hn (Or.inl ⟨_, _, _, h1, h2, h3, h4⟩)).elim
-    | xchgBuf h1 h2 => exact (hn ⟨_, _, h1, h2⟩).elim
-    | cmpxchgBuf h1 h2 => exact (hn ⟨_, _, h1, h2⟩).elim
+    | sample src _ v h1 h2 h3 h4 => exact (hn (Or.inl ⟨_, _, _, h1, h2, h3, h4⟩)).elim
+    | lockedBuf h1 h2 => exact (hn ⟨_, _, _, h1, h2⟩).elim
     | clflush h1 h2 => exact (hn ⟨_, h1, h2⟩).elim
     | divFault qs vs q v h1 h2 h3 h4 h5 h6 => exact (hn ⟨_, _, _, h1, h2, h3, h4, h5, h6⟩).elim
     | pastCall h1 => exact (hn h1).elim
-    | xchgSample src v h1 h2 h3 h4 => exact (hn (Or.inr ⟨_, _, _, Or.inl h1, h2, h3, h4⟩)).elim
-    | cmpxchgSample src v h1 h2 h3 h4 => exact (hn (Or.inr ⟨_, _, _, Or.inr h1, h2, h3, h4⟩)).elim
+    | lockedSample src v h1 h2 h3 h4 => exact (hn (Or.inr ⟨_, _, _, _, h1, h2, h3, h4⟩)).elim
   | exec h1 h2 h3 h4 h5 h6 _ ih =>
     intro _ h₂
     cases h₂ with
@@ -207,26 +235,20 @@ theorem Transient.determined {samp : Option Nat → Src → Option Nat} {start :
     cases h₂ with
     | squash hn => exact (hn h1).elim
     | skip _ h₂ => exact ih h₂
-  | sample src v h1 h2 h3 h4 _ ih =>
+  | sample src _ v h1 h2 h3 h4 _ ih =>
     intro _ h₂
     cases h₂ with
     | squash hn => exact (hn (Or.inl ⟨_, _, _, h1, h2, h3, h4⟩)).elim
-    | xchgSample _ _ h1' => cases h1.symm.trans h1'
-    | cmpxchgSample _ _ h1' => cases h1.symm.trans h1'
-    | sample _ _ h1' _ _ h4' h₂ =>
+    | lockedSample _ _ h1' => cases h1.symm.trans h1'
+    | sample _ _ _ h1' _ _ h4' h₂ =>
       cases Option.some.inj (h1.symm.trans h1')
       cases Option.some.inj (h4.symm.trans h4')
       rw [ih h₂]
-  | xchgBuf h1 h2 _ ih =>
+  | lockedBuf h1 h2 _ ih =>
     intro _ h₂
     cases h₂ with
-    | squash hn => exact (hn ⟨_, _, h1, h2⟩).elim
-    | xchgBuf h1' _ h₂ => cases Option.some.inj (h1.symm.trans h1'); rw [ih h₂]
-  | cmpxchgBuf h1 h2 _ ih =>
-    intro _ h₂
-    cases h₂ with
-    | squash hn => exact (hn ⟨_, _, h1, h2⟩).elim
-    | cmpxchgBuf h1' _ h₂ => cases Option.some.inj (h1.symm.trans h1'); rw [ih h₂]
+    | squash hn => exact (hn ⟨_, _, _, h1, h2⟩).elim
+    | lockedBuf h1' _ h₂ => cases Option.some.inj (h1.symm.trans h1'); rw [ih h₂]
   | clflush h1 h2 _ ih =>
     intro _ h₂
     cases h₂ with
@@ -246,23 +268,12 @@ theorem Transient.determined {samp : Option Nat → Src → Option Nat} {start :
     cases h₂ with
     | squash hn => exact (hn h1).elim
     | pastCall _ h₂ => exact ih h₂
-  | xchgSample src v h1 h2 h3 h4 _ ih =>
+  | lockedSample src v h1 h2 h3 h4 _ ih =>
     intro _ h₂
     cases h₂ with
-    | squash hn => exact (hn (Or.inr ⟨_, _, _, Or.inl h1, h2, h3, h4⟩)).elim
-    | sample _ _ h1' => cases h1.symm.trans h1'
-    | cmpxchgSample _ _ h1' => cases h1.symm.trans h1'
-    | xchgSample _ _ h1' _ _ h4' h₂ =>
-      cases Option.some.inj (h1.symm.trans h1')
-      cases Option.some.inj (h4.symm.trans h4')
-      rw [ih h₂]
-  | cmpxchgSample src v h1 h2 h3 h4 _ ih =>
-    intro _ h₂
-    cases h₂ with
-    | squash hn => exact (hn (Or.inr ⟨_, _, _, Or.inr h1, h2, h3, h4⟩)).elim
-    | sample _ _ h1' => cases h1.symm.trans h1'
-    | xchgSample _ _ h1' => cases h1.symm.trans h1'
-    | cmpxchgSample _ _ h1' _ _ h4' h₂ =>
+    | squash hn => exact (hn (Or.inr ⟨_, _, _, _, h1, h2, h3, h4⟩)).elim
+    | sample _ _ _ h1' => cases h1.symm.trans h1'
+    | lockedSample _ _ h1' _ _ h4' h₂ =>
       cases Option.some.inj (h1.symm.trans h1')
       cases Option.some.inj (h4.symm.trans h4')
       rw [ih h₂]

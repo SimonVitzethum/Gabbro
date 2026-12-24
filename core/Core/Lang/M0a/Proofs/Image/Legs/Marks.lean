@@ -21,7 +21,7 @@ def Marking (o : Option S.SOp) : Prop :=
 
 /-- The instruction locks nothing, flushes nothing and uses no key. -/
 def tame : S.SInstr → Bool
-  | .xchg .. | .cmpxchg .. | .clflush .. | .mac .. | .hash .. => false
+  | .locked .. | .clflush .. | .mac .. | .hash .. => false
   | _ => true
 
 /-- Every instruction of `c` is tame and has a mark of an image. -/

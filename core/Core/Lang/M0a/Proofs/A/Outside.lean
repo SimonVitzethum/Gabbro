@@ -20,7 +20,7 @@ theorem outside_access {c : Ctx} {cap : Cap} {ev : Event} {a : Option Msg} {d : 
     (h : World decl hw.pageWords s mo) (ht : Tidy decl.outside s)
     (hr : OutsideStep decl hw hw.confined hw.faults hw.crashes s (.access c cap ev a d)) :
     Mild decl.outside cs qs s (.access c cap ev a d) := by
-  obtain ⟨ho, _, h1, h2, h3, h4, h5, h6, hpt, _, rfl, _, _, h7⟩ := hr
+  obtain ⟨ho, _, h1, h2, h3, h4, h5, h6, hpt, ⟨_, hx⟩, rfl, _, _, h7⟩ := hr
   have h1 := h1 (hc.confined c ho)
   have hs := not_stale (cap := cap) (ev := ev) h hc ho
   rcases h1 with ⟨h1, h8, ⟨_, x, h9, h10, _, _, h11⟩ | h9⟩ | ⟨_, h9⟩
@@ -38,7 +38,7 @@ theorem outside_access {c : Ctx} {cap : Cap} {ev : Event} {a : Option Msg} {d : 
         exact Option.some.inj h
     refine ⟨⟨h1, x, h9, h13, h14⟩, ⟨x, h9, h17, h18⟩, fun hw' => h8 ?_, (congrArg Prod.fst h19).symm,
       (congrArg Prod.snd h19).symm, h6, rfl, ⟨h2, fun i hi => ?_, fun _ hk => ?_, fun _ => by rw [hpt]; rfl⟩,
-        ⟨hpt, fun _ hk => by rw [hk] at h3; rcases h3 with h | h <;> cases h⟩, .inr ⟨ho, h15, h4⟩⟩
+        ⟨hpt, fun _ hk => (by rw [hk] at h3; rcases h3 with h | h <;> cases h), hx⟩, .inr ⟨ho, h15, h4⟩⟩
     · rcases h3 with h3 | h3
       · exact h3
       · rw [h3] at hw'

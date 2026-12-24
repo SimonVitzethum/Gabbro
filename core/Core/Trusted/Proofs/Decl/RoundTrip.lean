@@ -398,7 +398,7 @@ theorem parse_printStmt {s : Stmt} (hs : StmtPrintable s) :
   | free k => exact parse_printStmt_free hs
   | load r k off order ty width part => exact parse_printStmt_load hs
   | store k off v order ty width auth part => exact parse_printStmt_store hs
-  | swap r k off v order ty width part => exact parse_printStmt_swap hs
+  | rmw op r k off v order ty width part => exact parse_printStmt_rmw hs
   | fence order => exact parse_printStmt_fence hs
   | send qid payload label channel released auth => exact parse_printStmt_send hs
   | ask qid => exact parse_printStmt_ask hs

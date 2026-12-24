@@ -114,10 +114,8 @@ theorem Shade.step (h : Shade sh D K) (hr : (∀ r ∈ i.flow.2.1, ¬ D r) ∧ �
     cases words with
     | nil => exact gen rfl (fun _ => rfl) (fun _ => rfl) rfl rfl hin
     | cons a ws => exact gen rfl (fun _ => rfl) (fun _ => rfl) rfl rfl hin
-  | swap r k off v order ty width =>
-    cases words with
-    | nil => exact gen rfl (fun _ => rfl) (fun _ => rfl) rfl rfl hin
-    | cons a ws => exact gen rfl (fun _ => rfl) (fun _ => rfl) rfl rfl hin
+  | rmw op r k off v order ty width =>
+    cases op <;> cases words <;> exact gen rfl (fun _ => rfl) (fun _ => rfl) rfl rfl hin
   | _ => exact gen rfl (fun _ => rfl) (fun _ => rfl) rfl rfl hin
 
 section B
@@ -167,17 +165,6 @@ theorem Shade.clearForEv {sh : Shadow Nat} (h : Shade sh D K) {e : Ev} :
 theorem _root_.Gabbro.Core.Axiomatic.Emits.own {dur : Instr → Nat} {e : Ev} (h : Emits x hw dur c n t i e t') :
     e.ctx = c ∧ e.ofHw = false := by
   cases h <;> exact ⟨rfl, rfl⟩
-
-/-- What the visits of a context leave are its last events. -/
-theorem _root_.Gabbro.Core.Axiomatic.ShadowVisits.suffix {sh sh' : Shadow Nat} {evs rest : List (Nat × Ev)}
-    (h : ShadowVisits x code hw outside c t sh evs t' sh' rest) : rest <:+ evs := by
-  induction h with
-  | here => exact List.suffix_refl _
-  | silent _ _ _ _ _ _ _ _ ih => exact ih
-  | emit _ _ _ _ _ _ _ _ ih | spec _ _ _ _ _ _ ih | tick _ _ _ ih | touch _ _ _ ih | answer _ ih | crash _ _ _ ih
-  | glitch _ _ _ ih | glitchPc _ _ _ _ ih => exact ih.trans (List.suffix_cons _ _)
-  | stopCrash _ _ _ _ _ _ _ _ ih =>
-    exact ((ih.trans (List.suffix_cons _ _)).trans (List.suffix_append _ _)).trans (List.suffix_cons _ _)
 
 end B
 

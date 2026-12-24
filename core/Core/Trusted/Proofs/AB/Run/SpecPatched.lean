@@ -355,7 +355,7 @@ theorem sim_transient_patched {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx �
           (congrArg (({ hw with
             specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw).dur i w)
             (view_rel hS hrel i))
-          hstop (fun _ _ _ h => hns _ _ _ (congrArg some h)) hrel E he hctx hhw
+          hstop hns hrel E he hctx hhw
           (startNo_read hR (Nat.le_of_lt hτl)) htl (domainAtDet_readX_eq hR E.dom)
         have hvis : (readStep ((State.empty dom dR).after (run.take τ)) (readRun (State.empty dom dR) [] (run.take τ))
             st).RfVisible (readX dom dR ua run).durRegion ((readX dom dR ua run).upTo τ) := by

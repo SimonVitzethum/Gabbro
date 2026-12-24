@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.AB.Sim.Upto
+public import Core.Trusted.Proofs.Memory.Found
 
 /-
   The control of a context in A and in B agree (`CtlRel`): the same address, registers and labels, the same
@@ -131,6 +132,26 @@ theorem CtlRel.setRel {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} 
   funext q
   show (if q = r then rel else l.rel q) = (if q = r then rel else t.rel q)
   rw [h.rel]
+
+/-- Agreement is kept by a read-modify-write. -/
+theorem CtlRel.found {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t)
+    (op : RmwOp Reg) (r : Reg) (v lb : Nat) (made : Bool) :
+    CtlRel evs c τ (l.found op r v lb made) (t.found op r v lb made) := by
+  cases op with
+  | cas e w =>
+    show CtlRel evs c τ _ ((t.put r v lb).put e made.toNat (joinLabel lb (t.lab e)))
+    rw [← h.lab]
+    exact (h.set r v lb).set e made.toNat _
+  | _ => exact h.set r v lb
+
+/-- And, with A's labels, whatever label B gives what it found. -/
+theorem CtlRel.foundLab {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t)
+    (op : RmwOp Reg) (r : Reg) (v a b : Nat) (made : Bool) :
+    CtlRel evs c τ (l.found op r v a made)
+      { t.found op r v b made with lab := (l.found op r v a made).lab } := by
+  cases op with
+  | cas e w => exact ((h.set r v a).set e made.toNat _).relabel rfl rfl rfl rfl rfl rfl rfl rfl
+  | _ => exact (h.set r v a).relabel rfl rfl rfl rfl rfl rfl rfl rfl
 
 theorem CtlRel.jump {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t)
     (k : Nat) : CtlRel evs c τ { l with pc := k } { t with pc := k } :=

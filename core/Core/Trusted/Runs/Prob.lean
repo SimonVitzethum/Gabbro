@@ -182,14 +182,16 @@ def allocBase : Option CEv → Option Nat
   | some (.act _ (some (.allocFresh _ base ..)) ..) => some base
   | _ => none
 
-/-- Whether the allocation or the start of a context a step asks for is made (`true`) or refused (`false`), if it
-    asks for one: the environment decides it, so it is the adversary's choice. -/
+/-- Whether the allocation, the start of a context or the weak exchange a step asks for is made (`true`; one also
+    fails on what it finds) or refused (`false`), if it asks for one: the environment decides it, so it is the
+    adversary's choice. -/
 def allocOutcome : Option CEv → Option Bool
   | some (.act _ (some (.alloc ..)) ..) => some true
   | some (.act _ (some (.allocFresh ..)) ..) => some true
   | some (.act _ (some (.allocFail ..)) ..) => some false
   | some (.act _ (some (.spawn ..)) ..) => some true
   | some (.act _ (some (.spawnFail ..)) ..) => some false
+  | some (.act _ (some (.access _ _ ev _ _)) ..) => ev.exch.join.map (!·)
   | _ => none
 
 /-- The context an act of the program is of, if the choice is one. -/

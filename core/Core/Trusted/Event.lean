@@ -72,6 +72,12 @@ def Order.releases : Order → Bool
   | .rel | .acqRel | .sc | .beforeDevice => true
   | _ => false
 
+/-- The order of an exchange that fails: the reading half. -/
+def Order.failed : Order → Order
+  | .na => .na | .sc => .sc | .afterDevice => .afterDevice
+  | .acq | .acqRel => .acq
+  | _ => .rlx
+
 /-- Whether an order is atomic; only `na` is not. -/
 def Order.atomic : Order → Bool
   | .na => false
@@ -114,10 +120,44 @@ def Bytes.keep (p : Bytes) (v : Nat) : Nat := if p = {} then v else p.get v * 2 
 def Bytes.set (p : Bytes) (old v : Nat) : Nat :=
   if p = {} then v else old - p.keep old + v % 2 ^ (8 * p.len) * 2 ^ (8 * p.off)
 
+/-- What a read-modify-write puts in the place of the number it finds: the operand (`swap`), or what the operation gives
+    of both; `cas e` exchanges only where it finds what register `e` holds, and puts one or zero there, whether it did;
+    a `weak` one may fail for no reason. `ρ` is how a register is named (an operand in a text, its number in code). -/
+inductive RmwOp (ρ : Type) where
+  | swap | add | land | lor | lxor | min | max | smin | smax
+  | cas (e : ρ) (weak : Bool)
+  deriving DecidableEq
+
+/-- The registers an operation reads and writes besides those every one of them names. -/
+def RmwOp.regs {ρ : Type} : RmwOp ρ → List ρ | .cas e _ => [e] | _ => []
+
+/-- The number the operation puts in the place of `old` in the bytes `p`, by the operand `v` and the register `reg e` of
+    an exchange; `none` where the exchange fails. A signed comparison is one of the numbers with the sign bit turned. -/
+def RmwOp.eval {ρ : Type} (op : RmwOp ρ) (p : Bytes) (reg : ρ → Nat) (old v : Nat) : Option Nat :=
+  let m := 2 ^ (8 * p.len)
+  let key := fun x => (x + m / 2) % m
+  match op with
+  | .swap => some v
+  | .add => some ((old + v) % m)
+  | .land => some (old &&& v % m)
+  | .lor => some (old ||| v % m)
+  | .lxor => some (old ^^^ v % m)
+  | .min => some (Nat.min old (v % m))
+  | .max => some (Nat.max old (v % m))
+  | .smin => some (if key old ≤ key (v % m) then old else v % m)
+  | .smax => some (if key old ≤ key (v % m) then v % m else old)
+  | .cas e _ => if old = reg e % m then some v else none
+
+/-- What the event of an exchange says of it (`Event.exch`); `gaveUp`: the hardware let a weak one fail. -/
+def RmwOp.exch {ρ : Type} (op : RmwOp ρ) (gaveUp : Bool) : Option (Option Bool) := match op with
+  | .cas _ weak => some (if weak then some gaveUp else none)
+  | _ => none
+
 /-- An RC11 access event at an address; a read names the write event it reads from; `label` is the label
     of the data a write stores. `part` is the bytes it covers. The value of a write is the whole word it leaves, that of
     a read the word it finds with the bytes outside `part` zero. A write of a part leaves the other bytes as they are:
-    `base` names the update whose word it writes into (B; A knows the current word). -/
+    `base` names the update whose word it writes into (B; A knows the current word). `exch` is set for an exchange,
+    which is a read where it fails: `some b` for a weak one, `b` that the hardware let it fail. -/
 structure Event where
   ctx : Ctx
   kind : AccessKind
@@ -130,13 +170,14 @@ structure Event where
   label : Nat := 0
   part : Bytes := {}
   base : Option Nat := none
+  exch : Option (Option Bool) := none
 
 /-- Whether two access events agree in every field (no `DecidableEq` is derived for `Event`). -/
 def Event.same (a b : Event) : Bool :=
   decide (a.ctx = b.ctx) && decide (a.kind = b.kind) && decide (a.loc = b.loc) &&
     decide (a.order = b.order) && decide (a.value = b.value) && decide (a.rf = b.rf) &&
     decide (a.width = b.width) && decide (a.ty = b.ty) && decide (a.label = b.label) &&
-    decide (a.part = b.part) && decide (a.base = b.base)
+    decide (a.part = b.part) && decide (a.base = b.base) && decide (a.exch = b.exch)
 
 /-- One choice of a transient run, as the hardware (trained by the environment) makes it: execute the next
     instruction, let a load take entry `i` of words held before an update (A `State.bypass`, B

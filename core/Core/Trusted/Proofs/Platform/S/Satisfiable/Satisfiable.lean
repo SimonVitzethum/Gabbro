@@ -21,7 +21,7 @@ theorem exec_erfuellbar : ∃ s e s', SStep (fun _ => some (.cmp .rax .rax)) gen
       (.exec 0 0) s' := ⟨_, @SStep.exec (fun _ => some (.cmp .rax .rax)) genericOs shwZero (SState.start genericOs) 0 (Thread.start genericOs.startRegs genericOs.startFlags) _ (.cmp .rax .rax) _ rfl rfl rfl rfl rfl (Exec.cmp .rax .rax)
         (fun n h => by change (none : Option Nat) = some n at h; cases h)
         (by intro h; cases h)
-        (by intro o r h; rcases h with h | h <;> cases h) List.not_mem_nil⟩
+        (by intro _ _ _ h; cases h) List.not_mem_nil⟩
   obtain ⟨s', hs'⟩ := hstep
   exact ⟨SState.start genericOs, .exec 0 0, s', hs', rfl⟩
 
@@ -151,9 +151,9 @@ theorem erasureTrap_erfuellbar : ∃ (s s' : SState),
 
 /-- Satisfiable: a line-crossing locked instruction traps under split-lock detection. -/
 theorem splitTrap_erfuellbar : ∃ s s', SStep
-    (fun a => if a = 0 then some (.xchg ⟨.rax, 60⟩ .rax) else none) genericOs
+    (fun a => if a = 0 then some (.locked .xchg ⟨.rax, 60⟩ .rax) else none) genericOs
     { shwZero with splitDetect := true } s (.trap 0) s' := by
-  exact ⟨SState.start genericOs, _, SStep.splitTrap rfl rfl rfl rfl rfl (Or.inl rfl) (by decide) List.not_mem_nil⟩
+  exact ⟨SState.start genericOs, _, SStep.splitTrap rfl rfl rfl rfl rfl rfl (by decide) List.not_mem_nil⟩
 
 /-- Satisfiable: the answer to a call unblocks its caller (`callState` sets `blocked := false`), so a
     further blocking call waits again. -/

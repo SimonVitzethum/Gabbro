@@ -29,8 +29,8 @@ structure PublicX (U : Prop) (hw : Hw) (x : Execution) (c : Ctx) : Prop where
 theorem publicX_erfuellbar (U : Prop) (hw : Hw) (h0 : hw.domLevel 0 = 0) (c : Ctx) :
     ∃ x : Execution, PublicX U hw x c ∧ ∃ i h a, x.event i = some (.access h a none 0) ∧ a.ctx = c := by
   refine ⟨Execution.ofList [.alloc c 0 8 0 0 0 .data 0 0 (fun _ => none) 0,
-    .access ⟨0, 0, true⟩ ⟨c, .write, 0, .rlx, 1, none, 8, 0, 0, {}, none⟩ none 0,
-    .access ⟨0, 0, true⟩ ⟨c, .read, 0, .rlx, 1, some 1, 8, 0, 0, {}, none⟩ none 0] (fun _ => 0),
+    .access ⟨0, 0, true⟩ ⟨c, .write, 0, .rlx, 1, none, 8, 0, 0, {}, none, none⟩ none 0,
+    .access ⟨0, 0, true⟩ ⟨c, .read, 0, .rlx, 1, some 1, 8, 0, 0, {}, none, none⟩ none 0] (fun _ => 0),
     ⟨fun i => ?_, fun i => ?_, fun j m h => ?_, fun i h a u d he _ => ⟨fun lb hl => ?_, ?_⟩⟩, 1, _, _, rfl, rfl⟩
   · unfold Execution.domainAtDet
     rw [List.filterMap_eq_nil_iff.mpr, List.filterMap_eq_nil_iff.mpr]
@@ -103,6 +103,28 @@ theorem LeavesB.putNext {U : Prop} {i : Instr} {t : TCtl} (hc : ∀ e ∈ t.ctl,
   capLab q := ⟨fun h => (by rw [h2] at h; cases h), fun _ h => h⟩
   msg := hm
   pc := by rw [hs]; exact List.mem_singleton.mpr rfl
+
+/-- A read-modify-write leaves the labels of what it found, and of the register of an exchange. -/
+theorem LeavesB.found {U : Prop} {op : RmwOp Reg} {r k off x : Reg} {o : Order} {ty : Nat} {w : Width} {t : TCtl}
+    (hc : ∀ e ∈ t.ctl, e.1 = 0) (hm : ∀ m, t.msgLab m = 0 ∧ ((t.msg m).elim 0 (·.2.label) = 0 ∨ U)) {v lb : Nat} {made : Bool}
+    (hlb : lb = 0) (he : ∀ e ∈ op.regs, t.lab e = 0) :
+    LeavesB U (.rmw op r k off x o ty w) t (t.found op r v lb made).next := by
+  cases op with
+  | cas e weak =>
+    refine ⟨hc, fun q => ⟨fun h => ?_, fun h h0 => ?_⟩, fun q => ⟨fun h => (by cases h), fun _ h => h⟩, hm,
+      List.mem_singleton.mpr rfl⟩
+    · change (if q = e then joinLabel lb (t.lab e) else if q = r then lb else t.lab q) = 0
+      split
+      · exact joinLabel_zero hlb (he e List.mem_cons_self)
+      · next h1 =>
+        split
+        · exact hlb
+        · next h2 => exact ((List.mem_cons.mp h).elim h2 fun h => h1 (List.mem_singleton.mp h)).elim
+    · change (if q = e then joinLabel lb (t.lab e) else if q = r then lb else t.lab q) = 0
+      rw [if_neg fun h1 => h (List.mem_cons_of_mem _ (List.mem_singleton.mpr h1)),
+        if_neg fun h1 => h (List.mem_cons.mpr (.inl h1))]
+      exact h0
+  | _ => exact .putNext hc hm rfl rfl rfl hlb
 
 theorem LeavesB.branched {U : Prop} {t : TCtl} (hc : ∀ e ∈ t.ctl, e.1 = 0)
     (hm : ∀ m, t.msgLab m = 0 ∧ ((t.msg m).elim 0 (·.2.label) = 0 ∨ U)) {r : Reg} {k p : Nat} (hr : t.lab r = 0)
@@ -179,10 +201,10 @@ theorem Emits.leaves {U : Prop} {x : Execution} {hw : Hw} {dur : Instr → Nat} 
     exact .putNext hc hm rfl rfl rfl (joinLabel_zero (joinLabel_zero (hword rfl rfl hl)
       (Width.label_zero fun q h => hlab q h)) (joinLabel_zero (hcap k List.mem_cons_self) hctl))
   | store => exact .next hc hm rfl rfl rfl
-  | swap r k off v _ _ _ _ _ _ _ _ _ _ hl =>
-    exact .putNext hc hm rfl rfl rfl (joinLabel_zero (joinLabel_zero (hword rfl rfl hl)
-      (Width.label_zero fun q h => hlab q (List.mem_append_left _ h))) (joinLabel_zero (hcap k List.mem_cons_self)
-          hctl))
+  | rmw op r k off v _ _ _ _ _ _ _ _ _ _ _ hl | rmwFail op r k off v _ _ _ _ _ _ _ _ _ hl =>
+    exact .found hc hm (joinLabel_zero (joinLabel_zero (hword rfl rfl hl)
+      (Width.label_zero fun q h => hlab q (List.mem_append_left _ (List.mem_append_left _ h))))
+        (joinLabel_zero (hcap k List.mem_cons_self) hctl)) fun e he => hlab e (List.mem_append_right _ he)
   | fence => exact .next hc hm rfl rfl rfl
   | send => exact .next hc hm rfl rfl rfl
   | ask => exact .next hc hm rfl rfl rfl
@@ -323,6 +345,18 @@ theorem Clean.public_visits {x : Execution} {code : Code} {hw : Hw} {outside : C
       (List.mem_cons_of_mem _ hp)))) (entry_publicB hcl h0)
       (entry_startB hcl h0 ((PublicShadow.start _ _).congr rfl rfl rfl rfl rfl))
 
+/-- What the visits of a context leave are its last events. -/
+theorem ShadowVisits.suffix {x : Execution} {code : Code} {hw : Hw} {outside : Ctx → Bool} {c : Ctx} {t t' : TCtl}
+    {sh sh' : Shadow Nat} {evs rest : List (Nat × Ev)}
+    (h : ShadowVisits x code hw outside c t sh evs t' sh' rest) : rest <:+ evs := by
+  induction h with
+  | here => exact List.suffix_refl _
+  | silent _ _ _ _ _ _ _ _ ih => exact ih
+  | emit _ _ _ _ _ _ _ _ ih | spec _ _ _ _ _ _ ih | tick _ _ _ ih | touch _ _ _ ih | answer _ ih | crash _ _ _ ih
+  | glitch _ _ _ ih | glitchPc _ _ _ _ ih => exact ih.trans (List.suffix_cons _ _)
+  | stopCrash _ _ _ _ _ _ _ _ ih =>
+    exact ((ih.trans (List.suffix_cons _ _)).trans (List.suffix_append _ _)).trans (List.suffix_cons _ _)
+
 /-- The flow leg of B holds of clean polling code that writes every register before it reads it and meets only public
     data, whatever it branches on, as `Clean.flowsKept` over A: the clock is public to a reader without secrets, and
     whether an answer came to anybody. -/
@@ -334,7 +368,7 @@ theorem Clean.flowsKeptB {E : Execution → Prop} {code : Code} {hw : Hw} {outsi
     change a &&& b = a
     rw [ha]
     exact Nat.zero_and b
-  refine ⟨hf, fun x hE c evs t0 u sh i e rest ins w t' ho hev h0 hv _ hi _ => ?_,
+  refine ⟨hf, fun x hE c evs t0 u sh i e rest ins w t' ho hev h0 hv _ hi hem => ?_,
     fun x hE c evs t0 u sh i rest shp ho hev h0 hv _ hi => ?_⟩
   · have hsh := (Clean.public_visits hcl hU hr (hpub x hE c ho) hv (fun p hp => (hev.2.1 p hp).1)
       (entry_publicB hcl h0) (entry_startB hcl h0 (.start _ _))).2.at u.pc
@@ -348,8 +382,17 @@ theorem Clean.flowsKeptB {E : Execution → Prop} {code : Code} {hw : Hw} {outsi
       split
       · rfl
       · exact hsh.lab payload ((hcl.reads _ _ hi).1 payload (List.mem_cons_of_mem qid List.mem_cons_self))
-    | store => exact ⟨fun _ _ => hfl hin, Or.inl hctl⟩
-    | swap => exact ⟨fun _ _ => hfl hin, Or.inl hctl⟩
+    | store => exact ⟨fun _ _ => ⟨hfl hin, True.intro⟩, Or.inl hctl⟩
+    | rmw op r k off v order ty width =>
+      refine ⟨fun lb hl => ⟨hfl hin, ?_⟩, Or.inl hctl⟩
+      cases op with
+      | cas a weak =>
+        refine ⟨?_, fun _ => hsh.course⟩
+        have he := (hev.2.1 _ (hv.suffix.subset List.mem_cons_self)).1
+        cases hem with
+        | rmw => exact ((hpub x hE c ho).cell _ _ _ _ _ he rfl).1 lb hl
+        | rmwFail => exact ((hpub x hE c ho).cell _ _ _ _ _ he rfl).1 lb hl
+      | _ => exact True.intro
     | ask | stop => exact or_zero hsh.course hin
     | const | arith | jump | branch | pick | load | clock | fence | take | msgPresent | msgPayload => trivial
     | _ => cases hpi

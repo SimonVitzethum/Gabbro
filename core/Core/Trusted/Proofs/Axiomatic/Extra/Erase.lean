@@ -23,7 +23,7 @@ namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
 
 /-- The read of context `1` in the erase run. -/
-def eR1 : Event := ⟨1, .write, 0, .na, 0, none, 1, 0, 0, {}, none⟩
+def eR1 : Event := ⟨1, .write, 0, .na, 0, none, 1, 0, 0, {}, none, none⟩
 
 /-- The erase run. -/
 def evsEr : List Ev :=

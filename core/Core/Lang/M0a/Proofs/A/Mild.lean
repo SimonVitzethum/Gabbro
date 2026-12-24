@@ -63,7 +63,7 @@ def Mild (outside : Ctx → Bool) (cs qs : List Nat) (s : State) : Step → Prop
       Usable s c via ∧ (∃ x, s.cells via.loc = some x ∧ via.loc ≤ ev.loc ∧ ev.loc < via.loc + x.size) ∧
         (ev.kind.writes = true → via.write = true) ∧ ev.ty = 0 ∧ ev.width = 1 ∧ ev.label = 0 ∧ a = none ∧
         faithfulAt s (.access c via ev a 0) ∧
-        (ev.part = {} ∧ (outside c = false → ev.kind ≠ .rmw)) ∧ (outside c = false ∧
+        (ev.part = {} ∧ (outside c = false → ev.kind ≠ .rmw) ∧ ev.exch = none) ∧ (outside c = false ∧
           (∀ x, s.cells via.loc = some x → owner s via.loc x = .ctx c) ∨
           outside c = true ∧ outside (s.creator via.loc via.gen) = true ∧ ev.order = .rlx)
   | .free c via _ sh =>

@@ -121,7 +121,7 @@ theorem busAccess_memorySafe {decl : Decl} {hw : Hw} {conf : Ctx → Bool} {faul
     (hsize : cell.size % hw.pageWords = 0) (hfull : ∀ o, o < cell.size → cell.layout o ≠ none)
     (hlay : LayoutOk cell.size cell.layout) (hexec : cell.exec = false) (hword : cap.loc + cell.size ≤ 2 ^ 64)
     (hal : s.aliases = []) : memorySafeAt s (.access c cap ev a dur) := by
-  obtain ⟨_, _, hreach, _, hkind, _, _, _, hpt, _⟩ := h
+  obtain ⟨_, _, hreach, _, hkind, _, _, _, hpt, ⟨_, hx⟩, _⟩ := h
   rcases hreach hconf with ⟨hheld, hw', ⟨_, cell', hcell', hgen, _, hpage, hslot⟩ | ⟨_, sz, hsz, _⟩⟩ | ⟨_, _, sz, hsz, _⟩
   · cases hcell.symm.trans hcell'
     obtain ⟨h1, h2⟩ := hpage
@@ -138,8 +138,8 @@ theorem busAccess_memorySafe {decl : Decl} {hw : Hw} {conf : Ctx → Bool} {faul
       (hlay _ _ _ hoff hs).2, fun _ _ _ hm => ?_, hpt ▸ Bytes.ok_whole⟩
     · rcases hkind with hk | hk
       · exact hk
-      · rw [hk] at hwr
-        cases hwr
+      · rw [hk, hx] at hwr
+        rcases hwr with hwr | hwr <;> cases hwr
     · rw [hal] at hm
       cases hm
   · exact absurd hsz (hcache sz)

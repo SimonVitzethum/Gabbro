@@ -233,7 +233,7 @@ def RegistersKept (device outside : Ctx → Bool) (init : State) (run : Run) : P
   | .access c via ev _ _ =>
       (device c = true → ev.order = .beforeDevice ∨ ev.order = .afterDevice →
         ∃ cell, s.cells via.loc = some cell ∧ cell.kind = .device) ∧
-      (device c = false → outside c = false → ev.kind = .rmw →
+      (device c = false → outside c = false → ev.kind = .rmw ∨ ev.exch.isSome = true →
         ∀ cell, s.cells via.loc = some cell → cell.kind ≠ .device)
   | _ => True
 

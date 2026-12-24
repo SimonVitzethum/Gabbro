@@ -66,7 +66,7 @@ theorem Meet.told_next (M : Meet x n s) (hd : ¬ x.Down n) (hr : ∀ m, x.event 
 
 /-- A store of the program context. -/
 theorem Meet.store (M : Meet x n s) {h : Handle} {l v lb d : Nat}
-    (he : x.event n = some (.access h ⟨0, .write, l, .na, v, none, 1, 0, lb, {}, none⟩ none d))
+    (he : x.event n = some (.access h ⟨0, .write, l, .na, v, none, 1, 0, lb, {}, none, none⟩ none d))
     (e1 : s'.started 0 = s.started 0) (e2 : s'.durRegion = s.durRegion) (e3 : s'.dom = s.dom)
     (e4 : s'.startDom = s.startDom) (e5 : s'.shapeLab = s.shapeLab) (e6 : s'.freshFree = []) (e7 : s'.cells = s.cells)
     (e8 : s'.word = upd s.word l v) (e9 : s'.received = s.received) (e10 : s'.askedBy = s.askedBy) :

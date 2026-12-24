@@ -80,6 +80,13 @@ def withAi (j : Option Nat) : Ev → Ev
 theorem withAi_stores (j : Option Nat) (e : Ev) : (withAi j e).stores = e.stores := by
   cases e <;> rfl
 
+theorem withAi_refused (j : Option Nat) (e : Ev) : (withAi j e).refused = e.refused := by
+  cases e <;> rfl
+
+/-- The reading of a step says as much of a refusal as the step. -/
+theorem readStep_refused (s : State) (pre : List Ev) (r : Step) : (readStep s pre r).refused = r.refused := by
+  cases r <;> rfl
+
 theorem withAi_readsFrom (j : Option Nat) (e : Ev) (w : Nat) :
     (withAi j e).ReadsFrom w = e.ReadsFrom w := by
   cases e <;> rfl

@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.Platform.Locked
 public import Core.Lang.M0a.Proofs.Image.Several.World
 
 /-
@@ -177,19 +178,24 @@ theorem bufOf_upd {z : SState} {th : Nat → Option Thread} (h : z.threads = fun
     bufOf z k = t'.buf := bufOf_some (by rw [h]; exact if_pos rfl)
 
 /-- What an exchange does. -/
-theorem step_xchg (hs : SStep img.code os hw s (.exec k rip) s') (hi : img.code rip = some (.xchg o d))
+theorem step_xchg (hs : SStep img.code os hw s (.exec k rip) s') (hi : img.code rip = some (.locked .xchg o d))
     (ht : s.threads k = some t) : t.buf = [] ∧ bufOf s' k = [] ∧ s'.mem = write64 s.mem (t.addr o) (t.reg d) := by
   cases hs with
   | exec h1 _ _ h4 _ h6 =>
     cases ht.symm.trans h1
     cases hi.symm.trans h4
     cases h6 with
-    | xchg _ _ h7 =>
-      refine ⟨h7, (bufOf_upd (by rfl)).trans ?_, rfl⟩
-      exact h7
+    | locked _ _ _ _ h7 => exact ⟨h7, (bufOf_upd (by rfl)).trans (Thread.locked_buf.trans h7), rfl⟩
+
+/-- A look writes back the number it finds: zero in the place of zero, or that number itself. -/
+theorem look_put (m : Bytes) (w : Nat) : LockOp.put .cmpxchg (read64 m (8 * w)) 0 0 = wordOf m w := by
+  show (if word (read64 m (8 * w)) = word 0 then 0 else read64 m (8 * w)) = read64 m (8 * w)
+  split
+  · next h => exact ((Nat.mod_eq_of_lt (wordOf_lt m w)).symm.trans (h.trans (Nat.zero_mod _))).symm
+  · rfl
 
 /-- What a look does: it leaves zero where it finds zero, and changes nothing else. -/
-theorem step_look (hs : SStep img.code os hw s (.exec k rip) s') (hi : img.code rip = some (.cmpxchg o d))
+theorem step_look (hs : SStep img.code os hw s (.exec k rip) s') (hi : img.code rip = some (.locked .cmpxchg o d))
     (ht : s.threads k = some t) (ha : t.addr o = 8 * w) (h1 : t.reg .rax = 0) (h2 : t.reg d = 0) :
     t.buf = [] ∧ bufOf s' k = [] ∧ ∀ w', wordOf s'.mem w' = wordOf s.mem w' := by
   cases hs with
@@ -197,35 +203,23 @@ theorem step_look (hs : SStep img.code os hw s (.exec k rip) s') (hi : img.code 
     cases ht.symm.trans h1'
     cases hi.symm.trans h4
     cases h6 with
-    | cmpxchgNe _ _ h7 =>
-      refine ⟨h7, (bufOf_upd (by rfl)).trans ?_, fun _ => rfl⟩
-      exact h7
-    | cmpxchgEq _ _ h7 h8 =>
-      refine ⟨h7, (bufOf_upd (by rfl)).trans ?_, fun w' => ?_⟩
-      · exact h7
-      show wordOf (write64 s.mem (t.addr o) (t.reg d)) w' = _
-      rw [ha, h2, write_word]
+    | locked _ _ _ _ h7 =>
+      refine ⟨h7, (bufOf_upd (by rfl)).trans (Thread.locked_buf.trans h7), fun w' => ?_⟩
+      show wordOf (write64 s.mem (t.addr o) (LockOp.put .cmpxchg (read64 s.mem (t.addr o)) (t.reg d) (t.reg .rax))) w' = _
+      rw [ha, h1, h2, write_word, look_put]
       by_cases hw' : w' = w
       · subst hw'
-        rw [wordOf_store (Nat.two_pow_pos 64)]
-        rw [h1, ha] at h8
-        exact ((Nat.mod_eq_of_lt (wordOf_lt s.mem w')).symm.trans (h8.trans (Nat.zero_mod _))).symm
+        exact wordOf_store (wordOf_lt _ _)
       · exact wordOf_other hw'
 
 /-- A locked instruction of the trace. -/
-theorem step_locks (hn : tr[n]? = some (s, .exec k rip))
-    (hi : img.code rip = some (.xchg o d) ∨ img.code rip = some (.cmpxchg o d)) (ht : s.threads k = some t)
+theorem step_locks {q : LockOp} (hn : tr[n]? = some (s, .exec k rip)) (hi : img.code rip = some (.locked q o d))
+    (ht : s.threads k = some t)
     (ha : t.addr o = 8 * w) : LocksAt tr img n k w := by
-  rcases hi with hi | hi
-  · refine ⟨⟨k, t.addr o, true, t.reg d, true, true⟩, ?_, rfl, ha, rfl, rfl⟩
-    rw [STrace.access, hn]
-    show (s.threads k).bind _ = _
-    rw [ht, Option.bind_some, hi]
-  · refine ⟨⟨k, t.addr o, true, (if word (read64 s.mem (t.addr o)) = word (t.reg .rax) then t.reg d
-      else read64 s.mem (t.addr o)), true, true⟩, ?_, rfl, ha, rfl, rfl⟩
-    rw [STrace.access, hn]
-    show (s.threads k).bind _ = _
-    rw [ht, Option.bind_some, hi]
+  refine ⟨⟨k, t.addr o, true, q.put (read64 s.mem (t.addr o)) (t.reg d) (t.reg .rax), true, true⟩, ?_, rfl, ha, rfl, rfl⟩
+  rw [STrace.access, hn]
+  show (s.threads k).bind _ = _
+  rw [ht, Option.bind_some, hi]
 
 /-- The words of the queues after an exchange of the tail that puts a node into the queue. -/
 theorem Words.enter {mem : Bytes} (h : Words W l g mem) (hg : ∀ w ∈ g.nodes, W.node l w) (h1 : W.node l m)

@@ -91,6 +91,14 @@ def deviceSuffix : Bool → List (List Char)
 def boolWord (b : Bool) : List Char :=
   numWord (if b then 1 else 0)
 
+/-- The head words of a read-modify-write, as `parseRmw` reads them: an exchange names the register of the expected
+    number first. -/
+def rmwWords : RmwOp Operand → List (List Char)
+  | .swap => ["swap".toList] | .add => ["fetchadd".toList] | .land => ["fetchand".toList]
+  | .lor => ["fetchor".toList] | .lxor => ["fetchxor".toList] | .min => ["fetchmin".toList]
+  | .max => ["fetchmax".toList] | .smin => ["fetchmins".toList] | .smax => ["fetchmaxs".toList]
+  | .cas e weak => [if weak then "casweak".toList else "cas".toList, printOperand e]
+
 /-- The canonical word list of a form: its head word and its operands as written, in the order the
     parse dispatch reads them. The allocation forms carry their executable mark as a trailing word,
     which the dispatch lifts out with `execFlag` before reading the operands. -/
@@ -112,8 +120,8 @@ def printStmt : Stmt → List (List Char)
   | .store k off v order ty width auth part =>
     "store".toList :: printOperand k :: printOperand off :: printOperand v :: wordOfOrder order ::
       numWord ty :: numWord width :: storeSuffix auth part
-  | .swap r k off v order ty width part =>
-    "swap".toList :: printOperand r :: printOperand k :: printOperand off :: printOperand v :: wordOfOrder order ::
+  | .rmw op r k off v order ty width part =>
+    rmwWords op ++ printOperand r :: printOperand k :: printOperand off :: printOperand v :: wordOfOrder order ::
       numWord ty :: numWord width :: partSuffix part
   | .fence order => ["fence".toList, wordOfOrder order]
   | .send qid payload label channel released auth =>
@@ -183,8 +191,8 @@ def StmtPrintable : Stmt → Prop
   | .load r k off _ _ _ part => OperandOk r ∧ OperandOk k ∧ OperandOk off ∧ PartPrintable part
   | .store k off v _ _ _ auth part =>
     OperandOk k ∧ OperandOk off ∧ OperandOk v ∧ OptPrintable auth ∧ PartPrintable part
-  | .swap r k off v _ _ _ part =>
-    OperandOk r ∧ OperandOk k ∧ OperandOk off ∧ OperandOk v ∧ PartPrintable part
+  | .rmw op r k off v _ _ _ part =>
+    (∀ e ∈ op.regs, OperandOk e) ∧ OperandOk r ∧ OperandOk k ∧ OperandOk off ∧ OperandOk v ∧ PartPrintable part
   | .fence _ => True
   | .send qid payload _ _ _ auth => OperandOk qid ∧ OperandOk payload ∧ OptPrintable auth
   | .ask qid => OperandOk qid

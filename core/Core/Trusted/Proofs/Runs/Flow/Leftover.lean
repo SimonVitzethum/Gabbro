@@ -73,6 +73,23 @@ theorem Ctl.SameBut.withCap (h : l.SameBut D K m) (k : Reg) {x y : Cap} (hx : x 
   · rw [if_neg hr, if_neg hr]
     exact h.cap q fun hd => hq ⟨hd, fun hm => hr (List.mem_singleton.mp hm)⟩
 
+theorem Ctl.SameBut.found (h : l.SameBut D K m) (op : RmwOp Reg) (r : Reg) {v v' : Nat} (hv : v = v') (a b : Nat)
+    (made : Bool) : (l.found op r v a made).next.SameBut (fun q => D q ∧ q ∉ r :: op.regs)
+      (fun k => K k ∧ k ∉ ([] : List Reg)) (m.found op r v' b made).next := by
+  cases op with
+  | cas e w =>
+    subst hv
+    refine ⟨congrArg (· + 1) h.pc, h.msg, fun q hq => ?_, fun k hk => h.cap k fun hd => hk ⟨hd, List.not_mem_nil⟩⟩
+    change (if q = e then made.toNat % 2 ^ 64 else if q = r then v % 2 ^ 64 else l.reg q) =
+      if q = e then made.toNat % 2 ^ 64 else if q = r then v % 2 ^ 64 else m.reg q
+    by_cases h1 : q = e
+    · rw [if_pos h1, if_pos h1]
+    · by_cases h2 : q = r
+      · rw [if_neg h1, if_neg h1, if_pos h2, if_pos h2]
+      · rw [if_neg h1, if_neg h1, if_neg h2, if_neg h2]
+        exact h.reg q fun hd => hq ⟨hd, fun hm => (List.mem_cons.mp hm).elim h2 fun h => h1 (List.mem_singleton.mp h)⟩
+  | _ => exact h.set r hv a b
+
 theorem Ctl.SameBut.setRel (h : l.SameBut D K m) (r : Reg) {v v' : Nat} (hv : v = v') (a b : Nat) (x y : Bool) :
     (l.setRel r v a x).next.SameBut (fun q => D q ∧ q ∉ [r]) (fun k => K k ∧ k ∉ ([] : List Reg))
       (m.setRel r v' b y).next :=
@@ -119,7 +136,7 @@ theorem Ctl.SameBut.reaches (h : l.SameBut D K m) (s : State) {i : Instr} (hr : 
   have hC : ∀ k ∈ i.flow.2.2.2, l.cap k = m.cap k := fun k h1 => h.cap k (hk k h1)
   have h0 : ∀ {a b : Reg} {as : List Reg}, b ∈ a :: b :: as := List.mem_cons_of_mem _ List.mem_cons_self
   cases i with
-  | load r k off | store k off v | swap r k off v =>
+  | load r k off | store k off v | rmw op r k off v =>
     refine ⟨h.addr (hk k List.mem_cons_self) (hr off List.mem_cons_self), ?_⟩
     change [(l.cap k).loc] = [(m.cap k).loc]
     rw [hC k List.mem_cons_self]
@@ -181,84 +198,94 @@ theorem Ctl.SameBut.touch (hh : hw.ReadsOnly) (h : l.SameBut D K m) {i : Instr} 
     stores, and leaves the registers it writes agreeing. -/
 theorem Exec.sameBut (h : l.SameBut D K m) {d d' : Nat} {i : Instr} {r : Option Step} {l' : Ctl} {b f : Bool}
     (hr : ∀ r ∈ i.flow.2.1, ¬ D r) (hk : ∀ k ∈ i.flow.2.2.2, ¬ K k) (hi : i.transient b f = true)
-    (hp : i.passable = false) (hcl : ∀ cr, i ≠ .clock cr) (hf : ∀ c₀ c' dm, r ≠ some (.spawnFail c₀ c' dm))
+    (hp : i.passable = false) (hcl : ∀ cr, i ≠ .clock cr) (hf : r.any Step.refused = false)
     (he : Exec hw s c l d tl i r l') : ∃ r' m', Exec hw s c m d' tl i r' m' ∧
       l'.SameBut (fun q => D q ∧ q ∉ i.flow.1) (fun k => K k ∧ k ∉ i.flow.2.2.1) m' ∧
-      Step.stores r = Step.stores r' ∧ ∀ c₀ c' dm, r' ≠ some (.spawnFail c₀ c' dm) := by
+      Step.stores r = Step.stores r' ∧ r'.any Step.refused = false := by
   have hR : ∀ q ∈ i.flow.2.1, l.reg q = m.reg q := fun q h1 => h.reg q (hr q h1)
   have hC : ∀ k ∈ i.flow.2.2.2, l.cap k = m.cap k := fun k h1 => h.cap k (hk k h1)
   have h0 : ∀ {a b : Reg} {as : List Reg}, b ∈ a :: b :: as := List.mem_cons_of_mem _ List.mem_cons_self
   cases he with
-  | const r n => exact ⟨_, _, .const r n, h.set r rfl _ _, rfl, fun _ _ _ h => nomatch h⟩
+  | const r n => exact ⟨_, _, .const r n, h.set r rfl _ _, rfl, rfl⟩
   | arith o r x y =>
-    exact ⟨_, _, .arith o r x y, h.set r (by rw [hR x List.mem_cons_self, hR y h0]) _ _, rfl, fun _ _ _ h => nomatch h⟩
+    exact ⟨_, _, .arith o r x y, h.set r (by rw [hR x List.mem_cons_self, hR y h0]) _ _, rfl, rfl⟩
   | hash r x y =>
-    exact ⟨_, _, .hash r x y, h.set r (by rw [hR x List.mem_cons_self, hR y h0]) _ _, rfl, fun _ _ _ h => nomatch h⟩
-  | jump t => exact ⟨_, _, .jump t, h.goto rfl l.ctl m.ctl, rfl, fun _ _ _ h => nomatch h⟩
+    exact ⟨_, _, .hash r x y, h.set r (by rw [hR x List.mem_cons_self, hR y h0]) _ _, rfl, rfl⟩
+  | jump t => exact ⟨_, _, .jump t, h.goto rfl l.ctl m.ctl, rfl, rfl⟩
   | branchTaken r t h1 =>
     exact ⟨_, _, .branchTaken r t (by rw [← hR r List.mem_cons_self]; exact h1), h.goto rfl _ _, rfl,
-      fun _ _ _ h => nomatch h⟩
+      rfl⟩
   | branchNext r t h1 =>
     exact ⟨_, _, .branchNext r t (by rw [← hR r List.mem_cons_self]; exact h1), h.goto (congrArg (· + 1) h.pc) _ _, rfl,
-      fun _ _ _ h => nomatch h⟩
+      rfl⟩
   | load r k off o ty w =>
     exact ⟨_, _, .load r k off o ty w,
       h.set r (by rw [h.addr (hk k List.mem_cons_self) (hr off List.mem_cons_self), Width.bytes_congr hR]) _ _,
-      rfl, fun _ _ _ h => nomatch h⟩
+      rfl, rfl⟩
   | store k off v o ty w auth =>
-    refine ⟨_, _, .store k off v o ty w auth, h.next, ?_, fun _ _ _ h => nomatch h⟩
+    refine ⟨_, _, .store k off v o ty w auth, h.next, ?_, rfl⟩
     change [(l.addr k off, (w.bytes l.reg).set (s.word (l.addr k off)) (l.reg v))] = [(m.addr k off, _)]
     rw [h.addr (hk k List.mem_cons_self) (hr off List.mem_cons_self),
       hR v (List.mem_append_left _ (List.mem_append_right _ List.mem_cons_self)),
       Width.bytes_congr fun r h => hR r (List.mem_append_left _ (List.mem_append_left _ h))]
-  | swap r k off v o ty w =>
-    have hw : w.bytes l.reg = w.bytes m.reg := Width.bytes_congr fun r h => hR r (List.mem_append_left _ h)
-    refine ⟨_, _, .swap r k off v o ty w,
-      h.set r (by rw [h.addr (hk k List.mem_cons_self) (hr off List.mem_cons_self), hw]) _ _, ?_,
-      fun _ _ _ h => nomatch h⟩
-    change [(l.addr k off, (w.bytes l.reg).set (s.word (l.addr k off)) (l.reg v))] = [(m.addr k off, _)]
-    rw [h.addr (hk k List.mem_cons_self) (hr off List.mem_cons_self), hR v (List.mem_append_right _ List.mem_cons_self),
-      hw]
+  | rmw op r k off v o ty w n h1 =>
+    have ha : l.addr k off = m.addr k off := h.addr (hk k List.mem_cons_self) (hr off List.mem_cons_self)
+    have hw : w.bytes l.reg = w.bytes m.reg := Width.bytes_congr fun q hq =>
+      hR q (List.mem_append_left _ (List.mem_append_left _ hq))
+    have hv0 : l.reg v = m.reg v := hR v (List.mem_append_left _ (List.mem_append_right _ List.mem_cons_self))
+    have he0 := RmwOp.eval_congr (op := op) (ρ := l.reg) (ρ' := m.reg) fun e he => hR e (List.mem_append_right _ he)
+    refine ⟨_, _, .rmw op r k off v o ty w n (by rw [← ha, ← hw, ← hv0, ← he0]; exact h1),
+      h.found op r (by rw [ha, hw]) _ _ true, ?_, hf⟩
+    change [(l.addr k off, (w.bytes l.reg).set (s.word (l.addr k off)) n)] = [(m.addr k off, _)]
+    rw [ha, hw]
+  | rmwFail op r k off v o ty w g h1 =>
+    have ha : l.addr k off = m.addr k off := h.addr (hk k List.mem_cons_self) (hr off List.mem_cons_self)
+    have hw : w.bytes l.reg = w.bytes m.reg := Width.bytes_congr fun q hq =>
+      hR q (List.mem_append_left _ (List.mem_append_left _ hq))
+    have hv0 : l.reg v = m.reg v := hR v (List.mem_append_left _ (List.mem_append_right _ List.mem_cons_self))
+    have he0 := RmwOp.eval_congr (op := op) (ρ := l.reg) (ρ' := m.reg) fun e he => hR e (List.mem_append_right _ he)
+    exact ⟨_, _, .rmwFail op r k off v o ty w g (by rw [← ha, ← hw, ← hv0, ← he0]; exact h1),
+      h.found op r (by rw [ha, hw]) _ _ false, rfl, hf⟩
   | take a q =>
-    refine ⟨_, _, .take a q, ⟨congrArg (· + 1) h.pc, ?_, h.next.reg, h.next.cap⟩, rfl, fun _ _ _ h => nomatch h⟩
+    refine ⟨_, _, .take a q, ⟨congrArg (· + 1) h.pc, ?_, h.next.reg, h.next.cap⟩, rfl, rfl⟩
     change upd l.msg a (shownAnswer s c (l.reg q)) = upd m.msg a (shownAnswer s c (m.reg q))
     rw [h.msg, hR q List.mem_cons_self]
   | pick k j =>
-    exact ⟨_, _, .pick k j, h.withCapLab k (by rw [hR j List.mem_cons_self]) _ _, rfl, fun _ _ _ h => nomatch h⟩
-  | protect k => exact ⟨_, _, .protect k, h.protectNext (hk k List.mem_cons_self), rfl, fun _ _ _ h => nomatch h⟩
-  | spawn st r dom => exact ⟨_, _, .spawn st r dom, h.set st rfl _ _, rfl, fun _ _ _ h => nomatch h⟩
-  | spawnFail => exact (hf _ _ _ rfl).elim
+    exact ⟨_, _, .pick k j, h.withCapLab k (by rw [hR j List.mem_cons_self]) _ _, rfl, rfl⟩
+  | protect k => exact ⟨_, _, .protect k, h.protectNext (hk k List.mem_cons_self), rfl, rfl⟩
+  | spawn st r dom => exact ⟨_, _, .spawn st r dom, h.set st rfl _ _, rfl, rfl⟩
+  | spawnFail => exact nomatch hf
   | switchDomain dom =>
     exact ⟨_, _, .switchDomain dom, ⟨congrArg (· + 1) h.pc, rfl, fun _ _ => rfl, fun _ _ => rfl⟩, rfl,
-      fun _ _ _ h => nomatch h⟩
+      rfl⟩
   | clock => exact (hcl _ rfl).elim
   | ctEq r x y v h1 h2 =>
     exact ⟨_, _, .ctEq r x y v h1 fun h3 => by rw [← hC x List.mem_cons_self, ← hC y h0]; exact h2 h3,
-      h.setRel r rfl _ _ _ _, rfl, fun _ _ _ h => nomatch h⟩
+      h.setRel r rfl _ _ _ _, rfl, rfl⟩
   | msgPayload r a =>
-    exact ⟨_, _, .msgPayload r a, h.set r (by rw [h.msg]) _ _, rfl, fun _ _ _ h => nomatch h⟩
+    exact ⟨_, _, .msgPayload r a, h.set r (by rw [h.msg]) _ _, rfl, rfl⟩
   | msgPresent r a =>
-    exact ⟨_, _, .msgPresent r a, h.set r (by rw [h.msg]) _ _, rfl, fun _ _ _ h => nomatch h⟩
+    exact ⟨_, _, .msgPresent r a, h.set r (by rw [h.msg]) _ _, rfl, rfl⟩
   | mac r key data p =>
     exact ⟨_, _, .mac r key data p, h.setRel r (by rw [hC key List.mem_cons_self, hR data List.mem_cons_self]) _ _ _ _,
-      rfl, fun _ _ _ h => nomatch h⟩
-  | free k => exact ⟨_, _, .free k, h.next, rfl, fun _ _ _ h => nomatch h⟩
-  | fence o => exact ⟨_, _, .fence o, h.next, rfl, fun _ _ _ h => nomatch h⟩
-  | send q p lb ch rel auth => exact ⟨_, _, .send q p lb ch rel auth, h.next, rfl, fun _ _ _ h => nomatch h⟩
-  | ask q => exact ⟨_, _, .ask q, h.next, rfl, fun _ _ _ h => nomatch h⟩
-  | grant k dst auth => exact ⟨_, _, .grant k dst auth, h.next, rfl, fun _ _ _ h => nomatch h⟩
-  | quarantine k => exact ⟨_, _, .quarantine k, h.next, rfl, fun _ _ _ h => nomatch h⟩
-  | revoke k => exact ⟨_, _, .revoke k, h.next, rfl, fun _ _ _ h => nomatch h⟩
-  | erase k => exact ⟨_, _, .erase k, h.next, rfl, fun _ _ _ h => nomatch h⟩
-  | persist k => exact ⟨_, _, .persist k, h.next, rfl, fun _ _ _ h => nomatch h⟩
-  | crypto key nonce p algo => exact ⟨_, _, .crypto key nonce p algo, h.next, rfl, fun _ _ _ h => nomatch h⟩
-  | wrap key dest => exact ⟨_, _, .wrap key dest, h.next, rfl, fun _ _ _ h => nomatch h⟩
-  | unlock lk => exact ⟨_, _, .unlock lk, h.next, rfl, fun _ _ _ h => nomatch h⟩
-  | mark p => exact ⟨_, _, .mark p, h.next, rfl, fun _ _ _ h => nomatch h⟩
-  | require p => exact ⟨_, _, .require p, h.next, rfl, fun _ _ _ h => nomatch h⟩
-  | assert r => exact ⟨_, _, .assert r, h.next, rfl, fun _ _ _ h => nomatch h⟩
-  | share k dst => exact ⟨_, _, .share k dst, h.next, rfl, fun _ _ _ h => nomatch h⟩
-  | flushTiming => exact ⟨_, _, .flushTiming, h.next, rfl, fun _ _ _ h => nomatch h⟩
+      rfl, rfl⟩
+  | free k => exact ⟨_, _, .free k, h.next, rfl, rfl⟩
+  | fence o => exact ⟨_, _, .fence o, h.next, rfl, rfl⟩
+  | send q p lb ch rel auth => exact ⟨_, _, .send q p lb ch rel auth, h.next, rfl, rfl⟩
+  | ask q => exact ⟨_, _, .ask q, h.next, rfl, rfl⟩
+  | grant k dst auth => exact ⟨_, _, .grant k dst auth, h.next, rfl, rfl⟩
+  | quarantine k => exact ⟨_, _, .quarantine k, h.next, rfl, rfl⟩
+  | revoke k => exact ⟨_, _, .revoke k, h.next, rfl, rfl⟩
+  | erase k => exact ⟨_, _, .erase k, h.next, rfl, rfl⟩
+  | persist k => exact ⟨_, _, .persist k, h.next, rfl, rfl⟩
+  | crypto key nonce p algo => exact ⟨_, _, .crypto key nonce p algo, h.next, rfl, rfl⟩
+  | wrap key dest => exact ⟨_, _, .wrap key dest, h.next, rfl, rfl⟩
+  | unlock lk => exact ⟨_, _, .unlock lk, h.next, rfl, rfl⟩
+  | mark p => exact ⟨_, _, .mark p, h.next, rfl, rfl⟩
+  | require p => exact ⟨_, _, .require p, h.next, rfl, rfl⟩
+  | assert r => exact ⟨_, _, .assert r, h.next, rfl, rfl⟩
+  | share k dst => exact ⟨_, _, .share k dst, h.next, rfl, rfl⟩
+  | flushTiming => exact ⟨_, _, .flushTiming, h.next, rfl, rfl⟩
   | join | stop | lock | lockWait => cases hp
   | _ => cases hi
 
@@ -276,6 +303,7 @@ theorem Exec.moves {d : Nat} {i : Instr} {r : Option Step} {l' : Ctl} (h : Exec 
     (hp : i.passable = false) : l'.pc ∈ i.succs l.pc ∨ l'.pc = l.pc + 1 := by
   cases h <;> first
     | exact Or.inr rfl
+    | exact Or.inr (congrArg (· + 1) Ctl.found_pc)
     | exact Or.inl List.mem_cons_self
     | cases hp
 

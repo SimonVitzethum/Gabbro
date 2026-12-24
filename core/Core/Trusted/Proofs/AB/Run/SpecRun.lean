@@ -349,7 +349,7 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
       · subst hstop
         exact absurd (show true = false from hpass) Bool.noConfusion
       · obtain ⟨t', e, hne, hem, hsteq, hreads, hvisE, hrel'⟩ := sim_emitT_start (fun ins' => hw.dur ins' w (t.view (readX dom dR ua run) τ ins')) (exec_of_withRegs hx)
-          (congrArg (hw.dur i w) (view_rel hS hrel i)) hstop (fun _ _ _ h => hns _ _ _ (congrArg some h))
+          (congrArg (hw.dur i w) (view_rel hS hrel i)) hstop hns
               hrel E he hctx hhw
           (startNo_read hR (Nat.le_of_lt hτl)) htl (domainAtDet_readX_eq hR E.dom)
         have hvis : (readStep ((State.empty dom dR).after (run.take τ)) (readRun (State.empty dom dR) [] (run.take τ))

@@ -36,7 +36,7 @@ theorem Twin.instr_record {c : SCode} (h : Twin c s s' t t' b) (ht : tame i = tr
       rw [S.Thread.addr, S.Thread.addr, h.mate.reads hr (List.mem_singleton.mpr rfl)]
     show some (_, t'.addr a, _, S.read64 (t'.view s'.mem) (t'.addr a), _) = _
     rw [h3, h.view']
-  | xchg | cmpxchg => cases ht
+  | locked => cases ht
   | _ => rfl
 
 /-- An instruction on twins. -/
@@ -62,7 +62,7 @@ theorem Twin.instr (H : Host (treeImg k) img os hw) (hc : ∀ a i, img.code a = 
     (h.mate.blocked.trans hw₁) (by rw [h.mate.rip]; exact hi) hen he'
     (fun n _ => Nat.le_trans hlen (Nat.succ_le_succ (Nat.zero_le n)))
     (fun _ a => by rw [h.flushing]; exact List.not_mem_nil)
-    (fun o r hx => by rcases hx with rfl | rfl <;> cases ht) h.free',
+    (fun l o r hx => by subst hx; cases ht) h.free',
     rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
   rw [h.mate.rip] at step
   have small' := exec_small h.small' ht he'

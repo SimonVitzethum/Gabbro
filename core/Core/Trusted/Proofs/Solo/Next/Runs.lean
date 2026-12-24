@@ -35,7 +35,7 @@ theorem Solo.solitary (k : Nat) (d : Ev) (h : x.event k = some d) : d.Solitary :
   rcases S.ev _ _ h with h' | h' | h' <;> cases h' <;> first
     | trivial
     | exact ⟨fun h => (by cases h), fun h => (by cases h), rfl, rfl⟩
-    | (rename_i h1 h2 _ _ _ _ _ _ h3 h4
+    | (rename_i h1 h2 _ _ _ _ _ _ h3 h4 _
        exact ⟨fun h => (by cases h2.symm.trans h), fun h => (by rcases h1 with h1 | h1 <;> cases h1.symm.trans h),
          h3, h4⟩)
 

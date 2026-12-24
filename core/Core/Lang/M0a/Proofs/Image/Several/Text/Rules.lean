@@ -17,7 +17,7 @@ variable {img : SImage} {os : Os} {hw : SHw} {W : Sites} {G : Nat → Sight → 
   {v w l m n f a : Nat}
 
 /-- The exchange that enters a queue. -/
-theorem Next.enter (h1 : img.code p.at_ = some (.xchg o d)) (h9 : Quiet (img.ann p.at_))
+theorem Next.enter (h1 : img.code p.at_ = some (.locked .xchg o d)) (h9 : Quiet (img.ann p.at_))
     (h2 : p.addr o = 8 * W.tail l) (h3 : p.reg d = 8 * m) (h4 : 8 * m < 2 ^ 64) (h5 : p.stand l = .out)
     (h6 : W.node l m) (h7 : ∀ b, InWord m b → p.own b) (h8 : wordOf p.val m ≠ 0)
     (h : ∀ n, W.node l n → 8 * n < 2 ^ 64 → Into P k { p with
@@ -38,7 +38,7 @@ theorem Next.enter (h1 : img.code p.at_ = some (.xchg o d)) (h9 : Quiet (img.ann
 
 /-- The look at the node before the thread's own: either the turn has come, or the node held a number other than
     zero. -/
-theorem Next.look (h1 : img.code p.at_ = some (.cmpxchg o d)) (h6 : Quiet (img.ann p.at_)) (h2 : p.addr o = 8 * n)
+theorem Next.look (h1 : img.code p.at_ = some (.locked .cmpxchg o d)) (h6 : Quiet (img.ann p.at_)) (h2 : p.addr o = 8 * n)
     (h3 : p.reg .rax = 0) (h4 : p.reg d = 0) (h5 : p.stand l = .waits m n)
     (h : Into P k { p with
       at_ := p.at_ + 1, flags := (· = cmpFlags 0 0), stand := Function.update p.stand l (.turn m n), clean := True })
@@ -63,7 +63,7 @@ theorem Next.take (h1 : img.code p.at_ = some (.movRI d v)) (h4 : img.ann p.at_ 
       at_ := p.at_ + 1, reg := put p.reg d v, own := fun b => W.keeps l b ∨ p.own b, val := val,
       stand := Function.update p.stand l (.holds m n) }) : Next img os hw W P k p := fun σ hσ => by
   refine (.take (l := l) (m := m) (p := n) (i := .movRI d v) (by rw [hσ.rip]; exact h1)
-    ⟨fun _ _ => ⟨nofun, nofun⟩, nofun, nofun⟩ ⟨nofun, nofun⟩ rfl (by rw [hσ.rip]; exact h4) (by rw [hσ.stand]; exact h5)
+    ⟨nofun, nofun, nofun⟩ ⟨nofun, nofun⟩ rfl (by rw [hσ.rip]; exact h4) (by rw [hσ.stand]; exact h5)
     (fun l' m' n' h7 => h6 l' m' n' (by rw [← hσ.stand]; exact h7)) fun start t' m' val hx hv =>
       h val (fun b hb => (hv b ((hσ.own b).mpr hb)).trans (hσ.val b hb)) _ ?_)
   cases hx with
@@ -78,7 +78,7 @@ theorem Next.take (h1 : img.code p.at_ = some (.movRI d v)) (h4 : img.ann p.at_ 
       rw [hσ.stand]
 
 /-- The exchange that leaves the lock. -/
-theorem Next.leave (h1 : img.code p.at_ = some (.xchg o d)) (h2 : p.addr o = 8 * m) (h3 : p.reg d = 0)
+theorem Next.leave (h1 : img.code p.at_ = some (.locked .xchg o d)) (h2 : p.addr o = 8 * m) (h3 : p.reg d = 0)
     (h4 : img.ann p.at_ = some (.release l)) (h5 : p.stand l = .holds m n)
     (h0 : ∀ b, W.keeps l b → p.own b)
     (h : ∀ v val, v < 2 ^ 64 → (∀ b, InWord n b → ¬ p.own b) → (∀ b, p.own b → ¬ W.keeps l b → val b = p.val b) →

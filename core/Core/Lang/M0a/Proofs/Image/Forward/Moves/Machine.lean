@@ -163,7 +163,7 @@ theorem At.exec (H : Host I img os hw) (A : At os u d t s) {i : S.SInstr} {m : O
     · exact Nat.le_refl _
   have hstep := S.SStep.exec (os := os) (s := s) (k := 0) A.zero A.live A.awake hic (H.encodes _ _ hic) he
     (fun n _ => Nat.le_trans hlen (Nat.le_add_left 1 n)) (fun h => by subst h; cases hi)
-    (fun o r h => by rcases h with rfl | rfl <;> cases hi) (by rw [A.still]; exact List.not_mem_nil)
+    (fun l o r h => by subst h; cases hi) (by rw [A.still]; exact List.not_mem_nil)
   have hw1 := Went.one (img := img) hstep ⟨⟨t, A.only, A.entry⟩, rfl⟩
   rw [exec_mark H (A.alive H) hc, show shownBy img (s, .exec 0 t.rip) = none from rfl] at hw1
   have hthr : (fun j => if j = 0 then some t' else s.threads j) = fun j => if j = 0 then some t' else none := by

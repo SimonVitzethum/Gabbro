@@ -41,7 +41,7 @@ def Execution.Tidy (x : Execution) (N : Nat) : Prop :=
 
 /-- The program context writes `v` to the word `l` at event `w`. -/
 def Execution.Puts (x : Execution) (w l v : Nat) : Prop :=
-  ∃ h lb d, x.event w = some (.access h ⟨0, .write, l, .na, v, none, 1, 0, lb, {}, none⟩ none d)
+  ∃ h lb d, x.event w = some (.access h ⟨0, .write, l, .na, v, none, 1, 0, lb, {}, none, none⟩ none d)
 
 variable (S : Solo x hw)
 include S

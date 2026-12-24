@@ -76,6 +76,21 @@ def Within (decl : Decl) (r : Ref.Run) (x : Step) : Prop :=
   (∀ c via ev a d, x = .access c via ev a d → c = 0 ∨ decl.outside c = true ∧ Made r c via.loc via.gen) ∧
     (∀ c d cap a shp, x ≠ .grant c d cap a shp) ∧ (∀ c d cap shp, x ≠ .share c d cap shp) ∧ ∀ c via, x ≠ .erase c via
 
+/-- The step is no access, and passes nothing on. -/
+def _root_.Gabbro.Core.Ref.Step.inward : Step → Bool
+  | .access .. | .grant .. | .share .. | .erase .. => false
+  | _ => true
+
+theorem Within.of (h : x.inward = true) : Within decl r x :=
+  ⟨fun _ _ _ _ _ he => (by subst he; cases h), fun _ _ _ _ _ he => (by subst he; cases h),
+    fun _ _ _ _ he => (by subst he; cases h), fun _ _ he => (by subst he; cases h)⟩
+
+/-- An access reaches what its context made. -/
+theorem Within.access {via : Cap} {ev : Event} {a : Option Msg} {d : Nat}
+    (h : c = 0 ∨ decl.outside c = true ∧ Made r c via.loc via.gen) : Within decl r (.access c via ev a d) :=
+  ⟨fun _ _ _ _ _ he => (by cases he; exact h), fun _ _ _ _ _ he => (nomatch he), fun _ _ _ _ he => (nomatch he),
+    fun _ _ he => nomatch he⟩
+
 /-- One step more, with what the state holds after it. -/
 theorem Booked.snoc (h : Booked decl D r s) (h1 : ∀ b, (book (r ++ [x])).1 b = (t.cells b).map Cell.gen)
     (h2 : ∀ c cap, decl.outside c = true → cap ∈ t.held c → cap ∈ s.held c ∨ Made (r ++ [x]) c cap.loc cap.gen)
@@ -125,7 +140,7 @@ theorem Booked.alloc {b n lb pu d : Nat} {kd : Kind} {ly : Nat → Option (Nat �
     refine ⟨n, ?_⟩
     rw [book_snoc, ← hg]
     exact List.mem_append_right _ (.head _)
-  refine h.snoc (fun a => ?_) (fun c' cap _ hc => ?_) (fun e he _ => .inl he) h.dom ⟨nofun, nofun, nofun, nofun⟩
+  refine h.snoc (fun a => ?_) (fun c' cap _ hc => ?_) (fun e he _ => .inl he) h.dom (.of rfl)
   · rw [book_snoc]
     show (if a = b then some _ else (book r).1 a) = Option.map Cell.gen (if a = b then some _ else s.cells a)
     split
@@ -148,18 +163,16 @@ theorem exec_booked {i : Instr} {m n : Ctl} {d : Nat} {tl : List (Ctx × Nat)} {
   cases h with
   | const | arith | jump | branchTaken | branchNext | take | msgPayload | msgPresent => exact hB.nil
   | load | store =>
-    refine hB.same (fun _ => rfl) rfl rfl rfl rfl rfl ⟨fun c via ev a d h => ?_, nofun, nofun, nofun⟩
-    injection h with h
-    exact .inl h.symm
+    refine hB.same (fun _ => rfl) rfl rfl rfl rfl rfl (.access (.inl rfl))
   | send | ask | assert | allocSFail =>
-    exact hB.same (fun _ => rfl) rfl rfl rfl rfl rfl ⟨nofun, nofun, nofun, nofun⟩
+    exact hB.same (fun _ => rfl) rfl rfl rfl rfl rfl (.of rfl)
   | allocS => exact hB.alloc
   | allocSFresh _ _ _ _ _ _ _ _ _ _ h1 =>
     rw [hz] at h1
     cases h1
   | free g =>
     refine hB.plain (fun _ => rfl) (fun b => ?_) (fun c cap hc hx => ?_) (fun e he hc => ?_) hB.dom
-      ⟨nofun, nofun, nofun, nofun⟩
+      (.of rfl)
     · show Option.map Cell.gen (if b = _ then Option.map _ _ else s.cells b) = _
       split
       · next h => rw [h, Option.map_map]; rfl
@@ -187,7 +200,7 @@ theorem exec_booked {i : Instr} {m n : Ctl} {d : Nat} {tl : List (Ctx × Nat)} {
       · exact .inl he
   | stop =>
     refine hB.plain (fun _ => rfl) (fun b => rfl) (fun c cap hc hx => ?_) (fun e he hc => ?_) hB.dom
-      ⟨nofun, nofun, nofun, nofun⟩
+      (.of rfl)
     · replace hx : cap ∈ (if c = 0 then _ else s.held c) := hx
       rwa [if_neg fun h => out h hc] at hx
     · rcases List.mem_append.mp he with he | he
@@ -209,18 +222,16 @@ theorem outside_booked (hc : Calm decl hw) (hB : Booked decl D r s)
     (hs : ∀ c d cap shp, decl.outside c = true → x ≠ .share c d cap shp) : Booked decl D (r ++ [x]) (x.apply s) := by
   have ff : ∀ {b : Bool}, b = true → b = false → False := fun h h' => by rw [h] at h'; cases h'
   cases x with
-  | recv | writeBack => exact hB.same (fun _ => rfl) rfl rfl rfl rfl rfl ⟨nofun, nofun, nofun, nofun⟩
+  | recv | writeBack => exact hB.same (fun _ => rfl) rfl rfl rfl rfl rfl (.of rfl)
   | crash =>
     refine hB.plain (fun _ => rfl) (fun b => ?_) (fun _ _ _ => nofun) (fun _ => nofun) ⟨hB.dom.2, hB.dom.2⟩
-      ⟨nofun, nofun, nofun, nofun⟩
+      (.of rfl)
     show Option.map Cell.gen (Option.map _ (s.cells b)) = _
     rw [Option.map_map]
     rfl
   | crashWarm => exact (ff hc.reset h.2).elim
   | access c via ev a d =>
-    refine hB.same (fun _ => rfl) rfl rfl rfl rfl rfl ⟨fun c' via' ev' a' d' he => ?_, nofun, nofun, nofun⟩
-    cases he
-    refine .inr ⟨h.1, ?_⟩
+    refine hB.same (fun _ => rfl) rfl rfl rfl rfl rfl (.access (.inr ⟨h.1, ?_⟩))
     have cached : ∀ {sz}, (c, via.loc, via.gen, sz) ∈ s.devCache → Made r c via.loc via.gen := fun hm =>
       hB.cache _ hm h.1
     rcases h.2.2.1 (hc.confined c h.1) with h1 | ⟨_, _, _, h1, _⟩
@@ -231,7 +242,7 @@ theorem outside_booked (hc : Calm decl hw) (hB : Booked decl D r s)
   | share c d cap shp => exact absurd rfl (hs c d cap shp h.1)
   | flushDev =>
     exact hB.plain (fun _ => rfl) (fun _ => rfl) (fun _ _ _ => id) (fun e he _ => .inl (List.mem_filter.mp he).1) hB.dom
-      ⟨nofun, nofun, nofun, nofun⟩
+      (.of rfl)
   | allocFresh => exact (ff hc.zeroes h.2.2.2.1).elim
   | devWrite => exact (ff hc.coherent h.2.1).elim
   | drainDev => exact (ff hc.coherent h.1).elim
@@ -265,10 +276,8 @@ theorem event_booked (hc : Calm decl hw) (hf : ∀ pc i, code.instr pc = some i 
   have ff : ∀ {b : Bool}, b = true → b = false → False := fun h h' => by rw [h] at h'; cases h'
   have still : ∀ {x : Step} {r : Ref.Run} {s t : State}, Booked decl D r s → (∀ a, bookStep a x = a) →
       t.cells = s.cells → t.held = s.held → t.devCache = s.devCache → t.dom = s.dom → t.startDom = s.startDom →
-      (∀ c via ev a d, x ≠ .access c via ev a d) → (∀ c d cap a shp, x ≠ .grant c d cap a shp) →
-      (∀ c d cap shp, x ≠ .share c d cap shp) → (∀ c via, x ≠ .erase c via) → Booked decl D (r ++ [x]) t :=
-    fun h h0 h1 h2 h3 h4 h5 h6 h7 h8 h9 =>
-      h.same h0 h1 h2 h3 h4 h5 ⟨fun c via ev a d h => absurd h (h6 c via ev a d), h7, h8, h9⟩
+      x.inward = true → Booked decl D (r ++ [x]) t :=
+    fun h h0 h1 h2 h3 h4 h5 h6 => h.same h0 h1 h2 h3 h4 h5 (.of h6)
   cases h with
   | @act c i x l h1 h2 h3 h4 h5 h6 =>
     have h0 : c = 0 := by
@@ -278,13 +287,13 @@ theorem event_booked (hc : Calm decl hw) (hf : ∀ pc i, code.instr pc = some i 
     have h7 := exec_booked hc.zeroes hc.main (hf _ _ h5) hB h6
     show Booked decl D (r ++ (x.toList ++ [.tick 0 _ _, .touch 0 _ _])) _
     rw [← List.append_assoc, List.append_cons]
-    exact still (still h7 (fun _ => rfl) rfl rfl rfl rfl rfl nofun nofun nofun nofun) (fun _ => rfl) rfl rfl rfl rfl rfl
-      nofun nofun nofun nofun
+    exact still (still h7 (fun _ => rfl) rfl rfl rfl rfl rfl rfl) (fun _ => rfl) rfl rfl rfl rfl rfl
+      rfl
   | env h1 h2 =>
     exact outside_booked hc hB h1 (fun c d cap a shp ho he => hg c d cap a shp ho (by rw [he]; exact .head _))
       fun c d cap shp ho he => hs c d cap shp ho (by rw [he]; exact .head _)
-  | spec => exact still hB (fun _ => rfl) rfl rfl rfl rfl rfl nofun nofun nofun nofun
-  | noise | clockJump => exact still hB (fun _ => rfl) rfl rfl rfl rfl rfl nofun nofun nofun nofun
+  | spec => exact still hB (fun _ => rfl) rfl rfl rfl rfl rfl rfl
+  | noise | clockJump => exact still hB (fun _ => rfl) rfl rfl rfl rfl rfl rfl
   | undRegRead h | physObsCF h => first | exact (ff hc.undeclared h).elim | exact (ff hc.physical h).elim
   | glitch _ h | glitchPc _ h =>
     rcases h with h | h

@@ -39,7 +39,7 @@ def watchdogProgram (period : Nat) : List Instr :=
     .arith .sub 5 4 3,
     .arith .lt 6 5 7,
     .branch 6 5,
-    .swap 2 0 0 0 .afterDevice 0 1,
+    .rmw .swap 2 0 0 0 .afterDevice 0 1,
     .branch 2 4,
     .send 0 1 0 0 false none,
     .jump 4 ]

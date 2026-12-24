@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.Platform.Locked
 public import Core.Lang.M0a.Proofs.Image.Several.Book
 public import Core.Trusted.Proofs.Platform.Order.Bare
 
@@ -115,6 +116,7 @@ theorem exec_buf {hw : SHw} {start : Nat} {mem mem' : Bytes} {i : SInstr} (h : E
       (∀ o r, i ≠ .store o r) ∧ t'.buf = t.buf := by
   cases h with
   | store o r => exact .inl ⟨o, r, rfl, rfl, rfl⟩
+  | locked => exact .inr ⟨fun _ _ h => (by cases h), Thread.locked_buf⟩
   | _ => exact .inr ⟨fun _ _ h => (by cases h), rfl⟩
 
 /-- The steps in the buffers go on with each calm step. -/

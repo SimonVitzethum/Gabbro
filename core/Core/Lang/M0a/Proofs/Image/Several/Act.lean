@@ -32,12 +32,12 @@ inductive Act (n : Nat) (B : Book) (s : SState) (e : SEv) (s' : SState) : Book �
   | drain {k : Nat} {p : Pending} : e = .drain k p →
       Act n B s e s' ⟨B.own, B.ring, pendAfter tr img n B, B.live, B.done⟩
   /-- A look at the node before the thread's own. -/
-  | look {l k p rip : Nat} {o : Mem} {d : GReg} {t : Thread} : e = .exec k rip → img.code rip = some (.cmpxchg o d) →
+  | look {l k p rip : Nat} {o : Mem} {d : GReg} {t : Thread} : e = .exec k rip → img.code rip = some (.locked .cmpxchg o d) →
       s.threads k = some t → t.addr o = 8 * p → t.reg .rax = 0 → t.reg d = 0 → (B.ring l).shared = true →
       (B.ring l).Behind k p → NoLock tr img n →
       Act n B s e s' ⟨B.own, B.ring, pendAfter tr img n B, B.live, B.done⟩
   /-- The exchange of the tail with a node made ready. -/
-  | enter {l k m rip : Nat} {o : Mem} {d : GReg} {t : Thread} : e = .exec k rip → img.code rip = some (.xchg o d) →
+  | enter {l k m rip : Nat} {o : Mem} {d : GReg} {t : Thread} : e = .exec k rip → img.code rip = some (.locked .xchg o d) →
       s.threads k = some t → t.addr o = 8 * W.tail l → t.reg d = 8 * m → 8 * m < 2 ^ 64 → (B.ring l).shared = true →
       W.node l m → (∀ b, InWord m b → B.own b = some k) → (∀ e ∈ (B.ring l).line, e.1 ≠ k) → wordOf s.mem m ≠ 0 →
       NoLock tr img n →
@@ -51,7 +51,7 @@ inductive Act (n : Nat) (B : Book) (s : SState) (e : SEv) (s' : SState) : Book �
       Act n B s e s' (B.turn l { B.ring l with held := true } (handed B.own (W.keeps l) (some k))
         (pendAfter tr img n B))
   /-- The exchange that sets the holder's node to zero. -/
-  | leave {l k m rip : Nat} {o : Mem} {d : GReg} {t : Thread} : e = .exec k rip → img.code rip = some (.xchg o d) →
+  | leave {l k m rip : Nat} {o : Mem} {d : GReg} {t : Thread} : e = .exec k rip → img.code rip = some (.locked .xchg o d) →
       s.threads k = some t → t.addr o = 8 * m → t.reg d = 0 → tr.op img n = some (.release l) → (B.ring l).First k m →
       (B.ring l).held = true → (B.ring l).shared = true → (∀ b, W.keeps l b → B.own b = some k) →
       Act n B s e s' (B.turn l ⟨true, m, (B.ring l).line.tail, false, some n⟩
@@ -187,11 +187,11 @@ theorem Act.uses (hcold : tr.Cold) (ho : Ordered tr img W n B fun _ => none) (h 
     · cases hop.symm.trans h1
   | look he h1 h2 h3 h4 h5 h6 h7 h8 =>
     subst he
-    exact uses_lock hw' hn hs (step_locks hn (.inr h1) h2 h3) h6 (.inr (.inl h7)) (fun l r => (h8 l).1 r)
+    exact uses_lock hw' hn hs (step_locks hn h1 h2 h3) h6 (.inr (.inl h7)) (fun l r => (h8 l).1 r)
       fun l h9 => absurd h9 (h8 l).2
   | enter he h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 =>
     subst he
-    exact uses_lock hw' hn hs (step_locks hn (.inl h1) h2 h3) h6 (.inl rfl) (fun l r => (h11 l).1 r)
+    exact uses_lock hw' hn hs (step_locks hn h1 h2 h3) h6 (.inl rfl) (fun l r => (h11 l).1 r)
       fun l h9 => absurd h9 (h11 l).2
   | @take l k m h1 h2 _ h4 h5 h6 h7 h8 h9 h10 h11 =>
     refine uses_plain hw' hn hs h1 h2 h4 (fun l' r h12 => ?_) fun l' h12 => by cases h6.symm.trans h12
@@ -200,7 +200,7 @@ theorem Act.uses (hcold : tr.Cold) (ho : Ordered tr img W n B fun _ => none) (h 
     exact ⟨rfl, k, m, h5, h7, h8, h9, fun e he => ⟨j, c3 e he, c1, c2⟩, h11⟩
   | leave he h1 h2 h3 h4 h5 h6 h7 h8 _ =>
     subst he
-    refine uses_lock hw' hn hs (step_locks hn (.inl h1) h2 h3) h8 (.inr (.inr ⟨h6, h5⟩))
+    refine uses_lock hw' hn hs (step_locks hn h1 h2 h3) h8 (.inr (.inr ⟨h6, h5⟩))
       (fun l r h9 => by cases h5.symm.trans h9) fun l h9 => ?_
     cases h5.symm.trans h9
     exact ⟨_, h6, h7, h8⟩

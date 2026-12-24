@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.Platform.S.Satisfiable.SatisfiableSteps
 public import Core.Trusted.Platform.S.IdealS
+public import Core.Trusted.Proofs.Platform.Locked
 
 /-
   Where what the hardware completes on S comes from: every buffered store was put there by an access or a call of its
@@ -85,6 +86,7 @@ theorem SStep.buffered {u v : SState} {e : SEv} (h : SStep img.code os hw u e v)
             rcases List.mem_append.mp (show p ∈ t.buf ++ [_] from hp) with h6 | h6
             · exact Or.inl ⟨t, h1, h6⟩
             · exact Or.inr (Or.inl ⟨t, o, r, rfl, h1, h2, List.mem_singleton.mp h6⟩)
+        | locked => exact keep fun q h => Thread.locked_buf ▸ h
         | _ => exact keep fun q h => h
       · exact Or.inl ⟨th, h4, hp⟩
   | @drain k₀ t q rest h1 h2 =>
@@ -159,9 +161,7 @@ theorem STrace.access_exec {tr : STrace} {i k : Nat} {s : SState} {t : Thread} {
     tr.access img i = (match ins with
       | .load _ o => some (⟨k, t.addr o, false, 0, false, isAtomicMark (img.ann t.rip) && t.addr o % 8 == 0⟩ : SAccess)
       | .store o r => some ⟨k, t.addr o, true, t.reg r, false, isAtomicMark (img.ann t.rip) && t.addr o % 8 == 0⟩
-      | .xchg o r => some ⟨k, t.addr o, true, t.reg r, true, true⟩
-      | .cmpxchg o r => some ⟨k, t.addr o, true, (if word (read64 s.mem (t.addr o)) = word (t.reg .rax) then t.reg r
-          else read64 s.mem (t.addr o)), true, true⟩
+      | .locked l o r => some ⟨k, t.addr o, true, l.put (read64 s.mem (t.addr o)) (t.reg r) (t.reg .rax), true, true⟩
       | _ => none) := by
   simp only [STrace.access, hi, h1, h2, Option.bind_some]
   cases ins <;> rfl

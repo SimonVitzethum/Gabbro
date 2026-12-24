@@ -22,7 +22,7 @@ namespace Gabbro.Core.Ref
 /-- An instruction of a poll loop: computation, control, loads and stores, handles picked, questions, answers, public
     sends, the clock and the end. -/
 def Instr.polls : Instr → Bool
-  | .const .. | .arith .. | .jump _ | .branch .. | .pick .. | .load .. | .store .. | .swap .. | .clock _
+  | .const .. | .arith .. | .jump _ | .branch .. | .pick .. | .load .. | .store .. | .rmw .. | .clock _
   | .fence _ | .ask _ | .take .. | .msgPresent .. | .msgPayload .. | .stop => true
   | .send _ _ label .. => label == 0
   | _ => false
@@ -132,6 +132,28 @@ theorem Leaves.setNext {U : Prop} {i : Instr} {l : Ctl} (hc : ∀ e ∈ l.ctl, e
   msg := hm
   pc := by rw [hs]; exact List.mem_singleton.mpr rfl
 
+/-- A read-modify-write leaves the labels of what it found, and of the register of an exchange. -/
+theorem Leaves.found {U : Prop} {op : RmwOp Reg} {r k off x : Reg} {o : Order} {ty : Nat} {w : Width} {l : Ctl}
+    (hc : ∀ e ∈ l.ctl, e.1 = 0) (hm : ∀ m, l.msgLab m = 0 ∧ ((l.msg m).elim 0 Msg.label = 0 ∨ U)) {v lb : Nat} {made : Bool}
+    (hlb : lb = 0) (he : ∀ e ∈ op.regs, l.lab e = 0) :
+    Leaves U (.rmw op r k off x o ty w) l (l.found op r v lb made).next := by
+  cases op with
+  | cas e weak =>
+    refine ⟨hc, fun q => ⟨fun h => ?_, fun h h0 => ?_⟩, fun q => ⟨fun h => (by cases h), fun _ h => h⟩, hm,
+      List.mem_singleton.mpr rfl⟩
+    · change (if q = e then joinLabel lb (l.lab e) else if q = r then lb else l.lab q) = 0
+      split
+      · exact joinLabel_zero hlb (he e List.mem_cons_self)
+      · next h1 =>
+        split
+        · exact hlb
+        · next h2 => exact ((List.mem_cons.mp h).elim h2 fun h => h1 (List.mem_singleton.mp h)).elim
+    · change (if q = e then joinLabel lb (l.lab e) else if q = r then lb else l.lab q) = 0
+      rw [if_neg fun h1 => h (List.mem_cons_of_mem _ (List.mem_singleton.mpr h1)),
+        if_neg fun h1 => h (List.mem_cons.mpr (.inl h1))]
+      exact h0
+  | _ => exact .setNext hc hm rfl rfl rfl hlb
+
 theorem Leaves.branched {U : Prop} {l : Ctl} (hc : ∀ e ∈ l.ctl, e.1 = 0)
     (hm : ∀ m, l.msgLab m = 0 ∧ ((l.msg m).elim 0 Msg.label = 0 ∨ U)) {r : Reg} {t p : Nat} (hr : l.lab r = 0)
     (hp : p ∈ (Instr.branch r t).goes l.pc) : Leaves U (.branch r t) l (l.branched r p) where
@@ -177,10 +199,10 @@ theorem Exec.leaves {U : Prop} {hw : Hw} {s : State} {c : Ctx} {l l' : Ctl} {d :
     exact .setNext hc hm rfl rfl rfl (joinLabel_zero (joinLabel_zero (hword k List.mem_cons_self _)
       (Width.label_zero hlab)) (joinLabel_zero (hcap k List.mem_cons_self) hctl))
   | store => exact .next hc hm rfl rfl rfl
-  | swap r k off v =>
-    exact .setNext hc hm rfl rfl rfl (joinLabel_zero (joinLabel_zero (hword k List.mem_cons_self _)
-      (Width.label_zero fun r hr => hlab r (List.mem_append_left _ hr))) (joinLabel_zero (hcap k List.mem_cons_self)
-          hctl))
+  | rmw op r k off | rmwFail op r k off =>
+    exact .found hc hm (joinLabel_zero (joinLabel_zero (hword k List.mem_cons_self _)
+      (Width.label_zero fun r hr => hlab r (List.mem_append_left _ (List.mem_append_left _ hr))))
+        (joinLabel_zero (hcap k List.mem_cons_self) hctl)) fun e he => hlab e (List.mem_append_right _ he)
   | fence => exact .next hc hm rfl rfl rfl
   | send => exact .next hc hm rfl rfl rfl
   | ask => exact .next hc hm rfl rfl rfl
@@ -301,10 +323,8 @@ theorem PublicShadow.step {α : Type} {W K W' K' : List Reg} {sh : Shadow α} (h
     cases words with
     | nil => exact gen rfl (fun _ => rfl) (fun _ => rfl) rfl rfl hin
     | cons a ws => exact gen rfl (fun _ => rfl) (fun _ => rfl) rfl rfl hin
-  | swap r k off v order ty width =>
-    cases words with
-    | nil => exact gen rfl (fun _ => rfl) (fun _ => rfl) rfl rfl hin
-    | cons a ws => exact gen rfl (fun _ => rfl) (fun _ => rfl) rfl rfl hin
+  | rmw op r k off v order ty width =>
+    cases op <;> cases words <;> exact gen rfl (fun _ => rfl) (fun _ => rfl) rfl rfl hin
   | const | arith | jump | pick | load | fence | send | ask | msgPayload | msgPresent | stop =>
     exact gen rfl (fun _ => rfl) (fun _ => rfl) rfl rfl hin
   | _ => cases hp

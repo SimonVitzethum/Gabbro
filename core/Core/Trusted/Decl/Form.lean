@@ -194,7 +194,7 @@ def stmtOperands : Stmt → List Operand
   | .erase k => [k] | .persist k => [k] | .protect k => [k]
   | .load r k off _ _ _ part => [r, k, off] ++ (part.map Prod.fst).toList
   | .store k off v _ _ _ auth part => [k, off, v] ++ auth.toList ++ (part.map Prod.fst).toList
-  | .swap r k off v _ _ _ part => [r, k, off, v] ++ (part.map Prod.fst).toList | .fence _ => []
+  | .rmw op r k off v _ _ _ part => [r, k, off, v] ++ op.regs ++ (part.map Prod.fst).toList | .fence _ => []
   | .send qid payload _ _ _ auth => [qid, payload] ++ auth.toList
   | .ask qid => [qid] | .join c => [c] | .stop => []
   | .take m qid => [m, qid] | .pick k i => [k, i]

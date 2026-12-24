@@ -25,7 +25,7 @@ open Gabbro.Core.Ref
 def hRf : Handle := ⟨0, 0, true⟩
 
 /-- The read event used by the reads-from run. -/
-def eRf : Event := ⟨0, .read, 0, .na, 1, some 0, 1, 0, 0, {}, none⟩
+def eRf : Event := ⟨0, .read, 0, .na, 1, some 0, 1, 0, 0, {}, none, none⟩
 
 /-- The event list for hygiene independence: a data allocation, then a read naming it as its write. -/
 def evsRf : List Ev := [.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0, .access hRf eRf none 0]
@@ -92,8 +92,7 @@ theorem xRf_spatial : Spatial xRf := by
   · cases heq
   · cases he
     refine ⟨?_, ?_, ?_⟩
-    · intro hw
-      cases hw
+    · rintro (hw | hw) <;> cases hw
     · show (0 : Nat) < 2 ^ 64
       omega
     · exact ⟨0, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, le_rfl, (by show (0:ℕ) < 1; omega), (by omega),

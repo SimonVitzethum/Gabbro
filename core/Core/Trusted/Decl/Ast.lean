@@ -93,7 +93,8 @@ inductive Stmt where
   | load (r k off : Operand) (order : Order) (ty width : Nat) (part : Option (Operand × Nat) := none)
   | store (k off v : Operand) (order : Order) (ty width : Nat) (auth : Option Operand)
       (part : Option (Operand × Nat) := none)
-  | swap (r k off v : Operand) (order : Order) (ty width : Nat) (part : Option (Operand × Nat) := none)
+  | rmw (op : RmwOp Operand) (r k off v : Operand) (order : Order) (ty width : Nat)
+      (part : Option (Operand × Nat) := none)
   | fence (order : Order)
   | send (qid payload : Operand) (label channel : Nat) (released : Bool) (auth : Option Operand)
   | ask (qid : Operand)
@@ -133,6 +134,24 @@ inductive Stmt where
 def elaborateWidth (names : List (List Char)) (width : Nat) (part : Option (Operand × Nat)) : Width :=
   { words := width, part := part.map fun p => (elaborateOperand names p.1, p.2) }
 
+/-- The operation a word names, with the operands after it: `cas` and `casweak` name the register of the expected number
+    first. -/
+def parseRmw (w : List Char) (rest : List (List Char)) : Option (RmwOp Operand × List (List Char)) :=
+  match [("swap", RmwOp.swap), ("fetchadd", .add), ("fetchand", .land), ("fetchor", .lor), ("fetchxor", .lxor),
+      ("fetchmin", .min), ("fetchmax", .max), ("fetchmins", .smin), ("fetchmaxs", .smax)].find? fun p =>
+        w == p.1.toList with
+  | some p => some (p.2, rest)
+  | none => match rest with
+    | e :: rest => if w == "cas".toList ∨ w == "casweak".toList then
+        some (.cas (parseOperand e) (w == "casweak".toList), rest) else none
+    | [] => none
+
+/-- An operation with its register elaborated. -/
+def RmwOp.elaborate (names : List (List Char)) : RmwOp Operand → RmwOp Reg
+  | .swap => .swap | .add => .add | .land => .land | .lor => .lor | .lxor => .lxor
+  | .min => .min | .max => .max | .smin => .smin | .smax => .smax
+  | .cas e weak => .cas (elaborateOperand names e) weak
+
 /-- The elaboration of a form under a register-name allocation: the instruction it means. -/
 def elaborateStmt (names : List (List Char)) : Stmt → Instr
   | .const r n => .const (elaborateOperand names r) n
@@ -152,8 +171,8 @@ def elaborateStmt (names : List (List Char)) : Stmt → Instr
   | .store k off v order ty width auth part =>
     .store (elaborateOperand names k) (elaborateOperand names off) (elaborateOperand names v) order ty
       (elaborateWidth names width part) (auth.map (elaborateOperand names))
-  | .swap r k off v order ty width part =>
-    .swap (elaborateOperand names r) (elaborateOperand names k) (elaborateOperand names off)
+  | .rmw op r k off v order ty width part =>
+    .rmw (op.elaborate names) (elaborateOperand names r) (elaborateOperand names k) (elaborateOperand names off)
       (elaborateOperand names v) order ty (elaborateWidth names width part)
   | .fence order => .fence order
   | .send qid payload label channel released auth =>
@@ -265,13 +284,13 @@ def parseLineWords (words : List (List Char)) : Option Stmt :=
         return .store (parseOperand k) (parseOperand off) (parseOperand v) (← orderOfWord ord)
           (← natWord ty) (← natWord width) (parseOptOperand auth) (some (parseOperand first, ← natWord len))
       | _ => none
-    else if w == "swap".toList then
+    else if let some (op, rest) := parseRmw w rest then
       match rest with
       | [r, k, off, v, ord, ty, width] => do
-        return .swap (parseOperand r) (parseOperand k) (parseOperand off) (parseOperand v)
+        return .rmw op (parseOperand r) (parseOperand k) (parseOperand off) (parseOperand v)
           (← orderOfWord ord) (← natWord ty) (← natWord width)
       | [r, k, off, v, ord, ty, width, first, len] => do
-        return .swap (parseOperand r) (parseOperand k) (parseOperand off) (parseOperand v)
+        return .rmw op (parseOperand r) (parseOperand k) (parseOperand off) (parseOperand v)
           (← orderOfWord ord) (← natWord ty) (← natWord width) (some (parseOperand first, ← natWord len))
       | _ => none
     else if w == "fence".toList then

@@ -26,8 +26,8 @@ inductive Main (x : Execution) : Ev → Prop
       Main x (.allocFail 0 n l k pu d ly ex o sh)
   | free (h : Handle) (d sh : Nat) : Main x (.free 0 h d sh)
   | load (h : Handle) (l v : Nat) (rf : Option Nat) (d : Nat) : ReadValue x l rf v →
-      Main x (.access h ⟨0, .read, l, .na, v, rf, 1, 0, 0, {}, none⟩ none d)
-  | store (h : Handle) (l v lb d : Nat) : Main x (.access h ⟨0, .write, l, .na, v, none, 1, 0, lb, {}, none⟩ none d)
+      Main x (.access h ⟨0, .read, l, .na, v, rf, 1, 0, 0, {}, none, none⟩ none d)
+  | store (h : Handle) (l v lb d : Nat) : Main x (.access h ⟨0, .write, l, .na, v, none, 1, 0, lb, {}, none, none⟩ none d)
   | send (m : Message) (ch : Nat) : Main x (.send 0 m ch false none)
   | ask (q : Nat) : Main x (.ask 0 q)
   | clause (b : Bool) : Main x (.clause 0 b)
@@ -42,7 +42,7 @@ inductive Side (x : Execution) (hw : Hw) (i : Nat) : Ev → Prop
       (∃ n c' size o lb k pu du ly shp, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) ∧
         OnPages hw h.base size e.loc ∧ (¬ x.EndedBefore h.base h.gen i → h.base ≤ e.loc → e.loc < h.base + size →
           ly (e.loc - h.base) = none ∨ ly (e.loc - h.base) = some (e.ty, e.width))) →
-      e.part = {} → e.base = none → Side x hw i (.access h e none 0)
+      e.part = {} → e.base = none → e.exch = none → Side x hw i (.access h e none 0)
   | alloc (c : Ctx) (b n g pu : Nat) (kd : CellKind) : c ≠ 0 → 0 < n → b % hw.pageWords = 0 → n % hw.pageWords = 0 →
       b + n ≤ 2 ^ 64 → (kd = .data ∨ kd = .device) → Side x hw i (.alloc c b n g (x.domain0 c) 0 kd pu 0 (rawLayout n)
           0)

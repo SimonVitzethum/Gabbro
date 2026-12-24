@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Runs.Registers
 public import Core.Trusted.Platform.Devices
+public import Core.Trusted.Proofs.Memory.Found
 
 /-
   A text that writes every register before it reads it (`Code.WritesFirst`): what the rule refuses right after a start,
@@ -33,6 +34,7 @@ theorem Exec.goes_on {hw : Hw} {s : State} {c : Ctx} {l l' : Ctl} {d : Nat} {tl 
     {r : Option Step} (h : Exec hw s c l d tl i r l') : (l'.pc ∈ i.succs l.pc ∨ l'.pc = l.pc + 1) ∨ l'.pc = l.pc := by
   cases h <;> first
     | exact Or.inl (Or.inr rfl)
+    | exact Or.inl (Or.inr (congrArg (· + 1) Ctl.found_pc))
     | exact Or.inl (Or.inl List.mem_cons_self)
     | exact Or.inr rfl
 

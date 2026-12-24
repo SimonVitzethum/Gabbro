@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.Runs.Flow.Same.Into
 public import Core.Trusted.Axiomatic.ProbB
+public import Core.Trusted.Proofs.Memory.Found
 
 /-
   What an instruction of B with an event does is determined by what lies before the event, by the control it runs from
@@ -37,10 +38,10 @@ theorem reads_write {h : Handle} {a : Option Nat} {d : Nat} {c' l v lb w ty : Na
   rfl
 
 theorem reads_rmw {h : Handle} {a : Option Nat} {d : Nat} {c' l v lb w ty : Nat} {o : Order} {p : Bytes}
-    {rf b : Option Nat} (hp : p ≠ {}) :
+    {rf b : Option Nat} {x : Option (Option Bool)} (hp : p ≠ {}) :
     (Ev.access h
       { ctx := c', kind := .rmw, loc := l, order := o, value := v, rf := rf, width := w, ty := ty,
-        label := lb, part := p, base := b } a d).reads[1]? = some ((l, ({} : Bytes)), b) := by
+        label := lb, part := p, base := b, exch := x } a d).reads[1]? = some ((l, ({} : Bytes)), b) := by
   unfold Ev.reads
   dsimp only
   rw [if_neg nofun, if_neg fun h => h.elim nofun hp]
@@ -130,13 +131,19 @@ theorem Emits.determined (R : Into x y c i) {dur : Instr → Nat} {t t₁ t₂ :
       cases R.cellLabel hc hc'
       rw [R.sx.wordLabel, R.sy.wordLabel]
       exact ⟨rfl, rfl⟩
-  | swap r k off v order ty width rf o lb b new hv hw hc hi hg =>
+  | rmw op r k off v order ty width rf o lb b new n hv hw hc hi hg hn =>
     cases h₂ with
-    | swap _ _ _ _ _ _ _ rf' o' lb' b' new' hv' hw' hc' hi' hg' =>
+    | rmwFail _ _ _ _ _ _ _ _ rf' o' lb' g hv' hw' hc' hf =>
+      have hrf : rf = rf' := hs 0 _ _ rfl rfl rfl
+      subst hrf
+      cases R.value hw hv hv'
+      cases hn.symm.trans (RmwOp.fails_same hout hf)
+    | rmw _ _ _ _ _ _ _ _ rf' o' lb' b' new' n' hv' hw' hc' hi' hg' hn' =>
       have hrf : rf = rf' := hs 0 _ _ rfl rfl rfl
       subst hrf
       cases R.value hw hv hv'
       cases R.cellLabel hc hc'
+      cases hn.symm.trans hn'
       rw [R.sx.wordLabel, R.sy.wordLabel]
       by_cases hp : width.bytes t.reg = {}
       · obtain ⟨rfl, rfl⟩ := Into.intoWhole hp hi hi'
@@ -144,6 +151,20 @@ theorem Emits.determined (R : Into x y c i) {dur : Instr → Nat} {t t₁ t₂ :
         exact ⟨rfl, rfl⟩
       · obtain ⟨rfl, rfl⟩ := R.intoWord hp (hs 1 _ _ (reads_rmw hp) (reads_rmw hp) rfl) hi hi'
         exact ⟨rfl, rfl⟩
+  | rmwFail op r k off v order ty width rf o lb g hv hw hc hf =>
+    cases h₂ with
+    | rmw _ _ _ _ _ _ _ _ rf' o' lb' b' new' n' hv' hw' hc' hi' hg' hn' =>
+      have hrf : rf = rf' := hs 0 _ _ rfl rfl rfl
+      subst hrf
+      cases R.value hw hv hv'
+      cases hn'.symm.trans (RmwOp.fails_same (fun p q h h' => (hout q p h' h).symm) hf)
+    | rmwFail _ _ _ _ _ _ _ _ rf' o' lb' g' hv' hw' hc' hf' =>
+      have hrf : rf = rf' := hs 0 _ _ rfl rfl rfl
+      subst hrf
+      cases R.value hw hv hv'
+      cases R.cellLabel hc hc'
+      rw [R.sx.wordLabel, R.sy.wordLabel, RmwOp.exch_same hout]
+      exact ⟨rfl, rfl⟩
   | store k off v order ty width auth ai b old ha hi =>
     cases h₂ with
     | store _ _ _ _ _ _ _ _ _ _ ha' hi' =>

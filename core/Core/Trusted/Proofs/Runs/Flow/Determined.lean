@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Runs.ProbSecure
 public import Core.Trusted.Proofs.Runs.Flow.SamePicks
+public import Core.Trusted.Proofs.Memory.Found
 
 /-
   No choice of an adversary on A is hidden but a secret payload (`SameChoice`): an instruction and a transient run are
@@ -45,6 +46,12 @@ theorem Ctl.SameData.set {l m : Ctl} (h : l.SameData m) (r : Reg) (v a b : Nat) 
     (l.set r v a).next.SameData (m.set r v b).next :=
   ⟨congrArg (· + 1) h.1, congrArg (fun f => upd f r (v % 2 ^ 64)) h.2.1, h.2.2.1, h.2.2.2⟩
 
+theorem Ctl.SameData.found {l m : Ctl} (h : l.SameData m) {op : RmwOp Reg} {r : Reg} {v a b : Nat} {made : Bool} :
+    (l.found op r v a made).next.SameData (m.found op r v b made).next :=
+  have h1 := Ctl.found_rel (R := Ctl.SameData) (op := op) (r := r) (v := v) (a := a) (b := b) (made := made)
+    (fun _ _ r v _ _ h => ⟨h.1, congrArg (fun f => upd f r (v % 2 ^ 64)) h.2.1, h.2.2.1, h.2.2.2⟩) h
+  ⟨congrArg (· + 1) h1.1, h1.2.1, h1.2.2.1, h1.2.2.2⟩
+
 theorem Ctl.SameData.fits {l m : Ctl} (h : l.SameData m) {s : State} {c : Ctx} {fw : List (Loc × Nat)} {ch : TChoice}
     (hf : ch.Fits code hw s c fw l) : ch.Fits code hw s c fw m := by
   obtain ⟨pc, reg, cap, msg, _, _, _, _, _, _⟩ := l
@@ -70,6 +77,8 @@ theorem Exec.determined {s : State} {c : Ctx} {l l₁ l₂ : Ctl} {d : Nat} {tl 
       allocContent (some (.act c r₂ v₂ d₂ e₂ w₂ rd₂)) = some y → x = y)
     (ht : ∀ x y, toldOf (some (.act c r₁ v₁ d₁ e₁ w₁ rd₁)) = some x →
       toldOf (some (.act c r₂ v₂ d₂ e₂ w₂ rd₂)) = some y → x = y) : r₁ = r₂ ∧ l₁ = l₂ := by
+  have told : ∀ {op : RmwOp Reg}, op.exch true = some (some true) → ∀ g, (op.exch g).join.map (!·) = some !g :=
+    fun h g => by rw [RmwOp.exch_told h g]; rfl
   cases h₁ <;> cases h₂ <;> first
     | exact ⟨rfl, rfl⟩
     | exact absurd ‹l.reg _ = 0› ‹l.reg _ ≠ 0›
@@ -82,6 +91,22 @@ theorem Exec.determined {s : State} {c : Ctx} {l l₁ l₂ : Ctl} {d : Nat} {tl 
     have : v = v' := h.trans h'.symm
     subst this
     exact ⟨rfl, rfl⟩
+  case rmw.rmw h _ h' =>
+    cases h.symm.trans h'
+    exact ⟨rfl, rfl⟩
+  case rmw.rmwFail h g h' =>
+    cases g with
+    | false => cases h.symm.trans h'
+    | true => cases ho true false (told h' false) (told h' true)
+  case rmwFail.rmw g h' _ h =>
+    cases g with
+    | false => cases h.symm.trans h'
+    | true => cases ho false true (told h' true) (told h' false)
+  case rmwFail.rmwFail g h g' h' =>
+    cases g <;> cases g' <;> first
+      | exact ⟨rfl, rfl⟩
+      | cases ho true false (told h' false) (told h' true)
+      | cases ho false true (told h true) (told h false)
   case ctEq.ctEq r a b v hv h v' hv' h' =>
     have : v = v' := by
       by_cases h0 : hw.reveals c = 0
@@ -94,7 +119,7 @@ theorem Exec.determined {s : State} {c : Ctx} {l l₁ l₂ : Ctl} {d : Nat} {tl 
     stores. -/
 theorem Exec.sameData {s : State} {c : Ctx} {l m l₁ l₂ : Ctl} (hs : l.SameData m) {d : Nat} {tl : List (Ctx × Nat)}
     {i : Instr} {r₁ r₂ : Option Step} {b f : Bool} (hi : i.transient b f = true) (hcl : ∀ cr, i ≠ .clock cr)
-    (hf₁ : ∀ c₀ c' dm, r₁ ≠ some (.spawnFail c₀ c' dm)) (hf₂ : ∀ c₀ c' dm, r₂ ≠ some (.spawnFail c₀ c' dm))
+    (hf₁ : r₁.any Step.refused = false) (hf₂ : r₂.any Step.refused = false)
     (h₁ : Exec { hw with freeTold := false } s c l d tl i r₁ l₁)
     (h₂ : Exec { hw with freeTold := false } s c m d tl i r₂ l₂) :
     l₁.SameData l₂ ∧ Step.stores r₁ = Step.stores r₂ := by
@@ -106,11 +131,17 @@ theorem Exec.sameData {s : State} {c : Ctx} {l m l₁ l₂ : Ctl} (hs : l.SameDa
     | exact ⟨⟨rfl, rfl, rfl, rfl⟩, rfl⟩
     | exact absurd ‹reg _ = 0› ‹reg _ ≠ 0›
     | (cases hi; done)
-    | exact (hf₁ _ _ _ rfl).elim
-    | exact (hf₂ _ _ _ rfl).elim
+    | (cases hf₁; done)
+    | (cases hf₂; done)
     | exact (hcl _ rfl).elim
     | (exact absurd (Eq.trans (Eq.symm ‹s.ticket _ _ = none›) ‹s.ticket _ _ = some _›) (fun h => nomatch h))
     | skip
+  case rmw.rmw h _ h' =>
+    cases h.symm.trans h'
+    exact ⟨Ctl.SameData.found (by exact ⟨rfl, rfl, rfl, rfl⟩), rfl⟩
+  case rmw.rmwFail h _ h' => cases h.symm.trans (RmwOp.fails hf₂ h')
+  case rmwFail.rmw _ h' _ h => cases h.symm.trans (RmwOp.fails hf₁ h')
+  case rmwFail.rmwFail => exact ⟨Ctl.SameData.found (by exact ⟨rfl, rfl, rfl, rfl⟩), rfl⟩
   case ctEq.ctEq r a b v hv h v' hv' h' =>
     have : v = v' := (h (Or.inl rfl)).trans (h' (Or.inl rfl)).symm
     subst this

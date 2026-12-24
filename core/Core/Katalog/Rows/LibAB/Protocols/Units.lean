@@ -26,7 +26,7 @@ open Gabbro.Core.Ref
 theorem barrier_protocol :
     barrierProgram[4]? = some (.load 3 0 0 .afterDevice 0 1) ∧ barrierProgram[6]? = some (.arith .eq 5 3 4) ∧
     barrierProgram[7]? = some (.branch 5 9) ∧ entersOnlyFrom barrierProgram 5 7 [4] = true ∧
-    entersOnlyFrom barrierProgram 9 13 [7] = true ∧ barrierProgram[9]? = some (.swap 6 0 0 0 .afterDevice 0 1) ∧
+    entersOnlyFrom barrierProgram 9 13 [7] = true ∧ barrierProgram[9]? = some (.rmw .swap 6 0 0 0 .afterDevice 0 1) ∧
     barrierProgram[12]? = some (.store 0 2 7 .beforeDevice 0 1 none) ∧ entersOnlyFrom barrierProgram 10 12 [9] = true :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 

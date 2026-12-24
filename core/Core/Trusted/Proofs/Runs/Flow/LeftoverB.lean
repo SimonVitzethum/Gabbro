@@ -49,6 +49,23 @@ theorem TCtl.SameBut.put (h : t.SameBut D K u) (r : Reg) {v v' : Nat} (hv : v = 
   · rw [if_neg hr, if_neg hr]
     exact h.reg q fun hd => hq ⟨hd, fun hm => hr (List.mem_singleton.mp hm)⟩
 
+theorem TCtl.SameBut.found (h : t.SameBut D K u) (op : RmwOp Reg) (r : Reg) {v v' : Nat} (hv : v = v') (a b : Nat)
+    (made : Bool) : (t.found op r v a made).next.SameBut (fun q => D q ∧ q ∉ r :: op.regs)
+      (fun k => K k ∧ k ∉ ([] : List Reg)) (u.found op r v' b made).next := by
+  cases op with
+  | cas e w =>
+    subst hv
+    refine ⟨congrArg (· + 1) h.pc, h.msg, fun q hq => ?_, fun k hk => h.cap k fun hd => hk ⟨hd, List.not_mem_nil⟩⟩
+    change (if q = e then made.toNat % 2 ^ 64 else if q = r then v % 2 ^ 64 else t.reg q) =
+      if q = e then made.toNat % 2 ^ 64 else if q = r then v % 2 ^ 64 else u.reg q
+    by_cases h1 : q = e
+    · rw [if_pos h1, if_pos h1]
+    · by_cases h2 : q = r
+      · rw [if_neg h1, if_neg h1, if_pos h2, if_pos h2]
+      · rw [if_neg h1, if_neg h1, if_neg h2, if_neg h2]
+        exact h.reg q fun hd => hq ⟨hd, fun hm => (List.mem_cons.mp hm).elim h2 fun h => h1 (List.mem_singleton.mp h)⟩
+  | _ => exact h.put r hv a b
+
 theorem TCtl.SameBut.putRel (h : t.SameBut D K u) (r : Reg) {v v' : Nat} (hv : v = v') (a b : Nat) (x y : Bool) :
     (t.putRel r v a x).next.SameBut (fun q => D q ∧ q ∉ [r]) (fun k => K k ∧ k ∉ ([] : List Reg))
       (u.putRel r v' b y).next :=
@@ -105,7 +122,7 @@ theorem TCtl.SameBut.reaches (h : t.SameBut D K u) (x : Execution) (i : Nat) {in
   have hC : ∀ k ∈ ins.flow.2.2.2, t.cap k = u.cap k := fun k h1 => h.cap k (hk k h1)
   have h0 : ∀ {a b : Reg} {as : List Reg}, b ∈ a :: b :: as := List.mem_cons_of_mem _ List.mem_cons_self
   cases ins with
-  | load r k off | store k off v | swap r k off v =>
+  | load r k off | store k off v | rmw op r k off v =>
     refine ⟨h.addr (hk k List.mem_cons_self) (hr off List.mem_cons_self), ?_⟩
     change [(t.cap k).base] = [(u.cap k).base]
     rw [hC k List.mem_cons_self]
@@ -207,10 +224,10 @@ theorem Silent.sameBut (h : t.SameBut D K u) {f : Nat → Nat → Nat} {n : Nat}
     stores and reads the same updates. -/
 theorem Emits.sameBut (h : t.SameBut D K u) {dur dur' : Instr → Nat} {ins : Instr} {e : Ev} {t' : TCtl} {b f : Bool}
     (hr : ∀ r ∈ ins.flow.2.1, ¬ D r) (hk : ∀ k ∈ ins.flow.2.2.2, ¬ K k) (hi : ins.transient b f = true)
-    (hp : ins.passable = false) (hcl : ∀ cr, ins ≠ .clock cr) (hf : ∀ c₀ c' dm, e ≠ .spawnFail c₀ c' dm)
+    (hp : ins.passable = false) (hcl : ∀ cr, ins ≠ .clock cr) (hf : e.refused = false)
     (he : Emits x hw dur c i t ins e t') : ∃ e' u', Emits x hw dur' c i u ins e' u' ∧
       t'.SameBut (fun q => D q ∧ q ∉ ins.flow.1) (fun k => K k ∧ k ∉ ins.flow.2.2.1) u' ∧ e.stores = e'.stores ∧
-      (∀ c₀ c' dm, e' ≠ .spawnFail c₀ c' dm) ∧ (∀ w, e'.ReadsFrom w → e.ReadsFrom w) ∧
+      e'.refused = false ∧ (∀ w, e'.ReadsFrom w → e.ReadsFrom w) ∧
       ∀ dr pre, e.RfVisible dr pre → e'.RfVisible dr pre := by
   have hR : ∀ q ∈ ins.flow.2.1, t.reg q = u.reg q := fun q h1 => h.reg q (hr q h1)
   have hC : ∀ k ∈ ins.flow.2.2.2, t.cap k = u.cap k := fun k h1 => h.cap k (hk k h1)
@@ -220,7 +237,7 @@ theorem Emits.sameBut (h : t.SameBut D K u) {dur dur' : Instr → Nat} {ins : In
     have ha : t.addr k off = u.addr k off := h.addr (hk k List.mem_cons_self) (hr off List.mem_cons_self)
     have hw : w.bytes t.reg = w.bytes u.reg := Width.bytes_congr fun q hq => hR q hq
     refine ⟨_, _, .load r k off o ty w rf v lb (ha ▸ h1) h2 (hC k List.mem_cons_self ▸ h3),
-      h.put r (by rw [hw]) _ _, rfl, nofun, fun _ h => h, fun dr pre hv => ⟨fun hn => ?_, nofun⟩⟩
+      h.put r (by rw [hw]) _ _, rfl, rfl, fun _ h => h, fun dr pre hv => ⟨fun hn => ?_, nofun⟩⟩
     change rf = visibleUpdate dr pre (u.addr k off) (w.bytes u.reg)
     rw [← ha, ← hw]
     exact hv.1 hn
@@ -231,38 +248,52 @@ theorem Emits.sameBut (h : t.SameBut D K u) {dur dur' : Instr → Nat} {ins : In
     have hv0 : t.reg v = u.reg v := hR v (List.mem_append_left _ (List.mem_append_right _ List.mem_cons_self))
     refine ⟨_, _, .store k off v o ty w auth ai b old
       (h1.same fun q hq => hR q (List.mem_append_right _ hq)) (by rw [← ha, ← hw]; exact h4), h.next, ?_,
-      nofun, fun _ h => h, fun dr pre hv => ⟨fun hn => absurd rfl hn, fun hn hp => ?_⟩⟩
+      rfl, fun _ h => h, fun dr pre hv => ⟨fun hn => absurd rfl hn, fun hn hp => ?_⟩⟩
     · change [(t.addr k off, (w.bytes t.reg).set old (t.reg v))] = [(u.addr k off, (w.bytes u.reg).set old (u.reg v))]
       rw [ha, hw, hv0]
     · change b = visibleUpdate dr pre (u.addr k off)
       rw [← ha]
       exact hv.2 hn (by rw [← hw] at hp; exact hp)
-  | swap r k off v o ty w rf old lb b new h1 h2 h3 h4 h5 =>
+  | rmw op r k off v o ty w rf old lb b new n h1 h2 h3 h4 h5 h6 =>
     have ha : t.addr k off = u.addr k off := h.addr (hk k List.mem_cons_self) (hr off List.mem_cons_self)
-    have hw : w.bytes t.reg = w.bytes u.reg := Width.bytes_congr fun q hq => hR q (List.mem_append_left _ hq)
-    have hv0 : t.reg v = u.reg v := hR v (List.mem_append_right _ List.mem_cons_self)
-    refine ⟨_, _, .swap r k off v o ty w rf old lb b new (ha ▸ h1) h2 (hC k List.mem_cons_self ▸ h3)
-      (by rw [← ha, ← hw]; exact h4) (by rw [← hw]; exact h5), h.put r (by rw [hw]) _ _, ?_,
-      nofun, fun _ h => h, fun dr pre hv => ⟨fun hn => ?_, fun hn hp => ?_⟩⟩
-    · change [(t.addr k off, (w.bytes t.reg).set new (t.reg v))] = [(u.addr k off, (w.bytes u.reg).set new (u.reg v))]
-      rw [ha, hw, hv0]
+    have hw : w.bytes t.reg = w.bytes u.reg := Width.bytes_congr fun q hq =>
+      hR q (List.mem_append_left _ (List.mem_append_left _ hq))
+    have hv0 : t.reg v = u.reg v := hR v (List.mem_append_left _ (List.mem_append_right _ List.mem_cons_self))
+    have he0 := RmwOp.eval_congr (op := op) (ρ := t.reg) (ρ' := u.reg) fun e he => hR e (List.mem_append_right _ he)
+    refine ⟨_, _, .rmw op r k off v o ty w rf old lb b new n (ha ▸ h1) h2 (hC k List.mem_cons_self ▸ h3)
+      (by rw [← ha, ← hw]; exact h4) (by rw [← hw]; exact h5) (by rw [← hw, ← hv0, ← he0]; exact h6),
+      h.found op r (by rw [hw]) _ _ true, ?_, hf, fun _ h => h, fun dr pre hv => ⟨fun hn => ?_, fun hn hp => ?_⟩⟩
+    · change [(t.addr k off, (w.bytes t.reg).set new n)] = [(u.addr k off, (w.bytes u.reg).set new n)]
+      rw [ha, hw]
     · change rf = visibleUpdate dr pre (u.addr k off) (w.bytes u.reg)
       rw [← ha, ← hw]
       exact hv.1 hn
     · change b = visibleUpdate dr pre (u.addr k off)
       rw [← ha]
       exact hv.2 hn (by rw [← hw] at hp; exact hp)
+  | rmwFail op r k off v o ty w rf old lb g h1 h2 h3 h4 =>
+    have ha : t.addr k off = u.addr k off := h.addr (hk k List.mem_cons_self) (hr off List.mem_cons_self)
+    have hw : w.bytes t.reg = w.bytes u.reg := Width.bytes_congr fun q hq =>
+      hR q (List.mem_append_left _ (List.mem_append_left _ hq))
+    have hv0 : t.reg v = u.reg v := hR v (List.mem_append_left _ (List.mem_append_right _ List.mem_cons_self))
+    have he0 := RmwOp.eval_congr (op := op) (ρ := t.reg) (ρ' := u.reg) fun e he => hR e (List.mem_append_right _ he)
+    refine ⟨_, _, .rmwFail op r k off v o ty w rf old lb g (ha ▸ h1) h2 (hC k List.mem_cons_self ▸ h3)
+      (by rw [← hw, ← hv0, ← he0]; exact h4), h.found op r (by rw [hw]) _ _ false, rfl, hf, fun _ h => h,
+      fun dr pre hv => ⟨fun hn => ?_, nofun⟩⟩
+    change rf = visibleUpdate dr pre (u.addr k off) (w.bytes u.reg)
+    rw [← ha, ← hw]
+    exact hv.1 hn
   | ctEq r a b va vb la lb v fa fb h1 h2 h3 h4 h5 h6 =>
     have ha := hC a List.mem_cons_self
     have hb := hC b h0
     refine ⟨_, _, .ctEq r a b va vb la lb v fa fb h1 h2 (ha ▸ h3) (hb ▸ h4) (ha ▸ h5) (hb ▸ h6),
       h.putRel r rfl _ _ _ _, rfl,
-      nofun, fun _ h => h, fun dr pre hv => ?_⟩
+      rfl, fun _ h => h, fun dr pre hv => ?_⟩
     change fa = visibleUpdate dr pre (u.cap a).base ∧ fb = visibleUpdate dr pre (u.cap b).base
     rw [← ha, ← hb]
     exact hv
   | crypto key nonce p algo nv ai nf h1 h2 =>
-    refine ⟨_, _, .crypto key nonce p algo nv ai nf (h1.same hR) ?_, h.next, rfl, nofun, fun _ h => h,
+    refine ⟨_, _, .crypto key nonce p algo nv ai nf (h1.same hR) ?_, h.next, rfl, rfl, fun _ h => h,
       fun _ _ h => h⟩
     cases nonce with
     | none => cases nv <;> exact h2
@@ -274,40 +305,40 @@ theorem Emits.sameBut (h : t.SameBut D K u) {dur dur' : Instr → Nat} {ins : In
         rw [← hC n h0]
         exact h2
   | free k lb h1 =>
-    exact ⟨_, _, .free k lb (hC k List.mem_cons_self ▸ h1), h.next, rfl, nofun, fun _ h => h,
+    exact ⟨_, _, .free k lb (hC k List.mem_cons_self ▸ h1), h.next, rfl, rfl, fun _ h => h,
       fun _ _ h => h⟩
   | send q p lb ch rel auth ai h1 =>
     exact ⟨_, _, .send q p lb ch rel auth ai
-      (h1.same fun q hq => hR q (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hq))), h.next, rfl, nofun,
+      (h1.same fun q hq => hR q (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hq))), h.next, rfl, rfl,
       fun _ h => h, fun _ _ h => h⟩
   | grant k dst auth ai h1 =>
     exact ⟨_, _, .grant k dst auth ai (h1.same fun q hq => hR q (List.mem_cons_of_mem _ hq)), h.next, rfl,
-      nofun, fun _ h => h, fun _ _ h => h⟩
+      rfl, fun _ h => h, fun _ _ h => h⟩
   | protect k =>
-    exact ⟨_, _, .protect k, h.protectNext (hk k List.mem_cons_self), rfl, nofun, fun _ h => h,
+    exact ⟨_, _, .protect k, h.protectNext (hk k List.mem_cons_self), rfl, rfl, fun _ h => h,
       fun _ _ h => h⟩
   | spawn st r d =>
-    exact ⟨_, _, .spawn st r d, h.put st rfl _ _, rfl, nofun, fun _ h => h, fun _ _ h => h⟩
-  | spawnFail => exact (hf _ _ _ rfl).elim
+    exact ⟨_, _, .spawn st r d, h.put st rfl _ _, rfl, rfl, fun _ h => h, fun _ _ h => h⟩
+  | spawnFail => exact nomatch hf
   | switchDomain d =>
     exact ⟨_, _, .switchDomain d, ⟨congrArg (· + 1) h.pc, rfl, fun _ _ => rfl, fun _ _ => rfl⟩, rfl,
-      nofun, fun _ h => h, fun _ _ h => h⟩
+      rfl, fun _ h => h, fun _ _ h => h⟩
   | clock => exact (hcl _ rfl).elim
   | mac r key data p =>
     exact ⟨_, _, .mac r key data p, h.putRel r (by rw [hC key List.mem_cons_self, hR data List.mem_cons_self]) _ _ _ _,
-      rfl, nofun, fun _ h => h, fun _ _ h => h⟩
-  | fence o => exact ⟨_, _, .fence o, h.next, rfl, nofun, fun _ h => h, fun _ _ h => h⟩
-  | ask q => exact ⟨_, _, .ask q, h.next, rfl, nofun, fun _ h => h, fun _ _ h => h⟩
-  | quarantine k => exact ⟨_, _, .quarantine k, h.next, rfl, nofun, fun _ h => h, fun _ _ h => h⟩
-  | revoke k => exact ⟨_, _, .revoke k, h.next, rfl, nofun, fun _ h => h, fun _ _ h => h⟩
-  | erase k => exact ⟨_, _, .erase k, h.next, rfl, nofun, fun _ h => h, fun _ _ h => h⟩
-  | persist k => exact ⟨_, _, .persist k, h.next, rfl, nofun, fun _ h => h, fun _ _ h => h⟩
-  | wrap key dest => exact ⟨_, _, .wrap key dest, h.next, rfl, nofun, fun _ h => h, fun _ _ h => h⟩
-  | unlock l => exact ⟨_, _, .unlock l, h.next, rfl, nofun, fun _ h => h, fun _ _ h => h⟩
-  | mark p => exact ⟨_, _, .mark p, h.next, rfl, nofun, fun _ h => h, fun _ _ h => h⟩
-  | require p => exact ⟨_, _, .require p, h.next, rfl, nofun, fun _ h => h, fun _ _ h => h⟩
-  | assert r => exact ⟨_, _, .assert r, h.next, rfl, nofun, fun _ h => h, fun _ _ h => h⟩
-  | share k dst => exact ⟨_, _, .share k dst, h.next, rfl, nofun, fun _ h => h, fun _ _ h => h⟩
+      rfl, rfl, fun _ h => h, fun _ _ h => h⟩
+  | fence o => exact ⟨_, _, .fence o, h.next, rfl, rfl, fun _ h => h, fun _ _ h => h⟩
+  | ask q => exact ⟨_, _, .ask q, h.next, rfl, rfl, fun _ h => h, fun _ _ h => h⟩
+  | quarantine k => exact ⟨_, _, .quarantine k, h.next, rfl, rfl, fun _ h => h, fun _ _ h => h⟩
+  | revoke k => exact ⟨_, _, .revoke k, h.next, rfl, rfl, fun _ h => h, fun _ _ h => h⟩
+  | erase k => exact ⟨_, _, .erase k, h.next, rfl, rfl, fun _ h => h, fun _ _ h => h⟩
+  | persist k => exact ⟨_, _, .persist k, h.next, rfl, rfl, fun _ h => h, fun _ _ h => h⟩
+  | wrap key dest => exact ⟨_, _, .wrap key dest, h.next, rfl, rfl, fun _ h => h, fun _ _ h => h⟩
+  | unlock l => exact ⟨_, _, .unlock l, h.next, rfl, rfl, fun _ h => h, fun _ _ h => h⟩
+  | mark p => exact ⟨_, _, .mark p, h.next, rfl, rfl, fun _ h => h, fun _ _ h => h⟩
+  | require p => exact ⟨_, _, .require p, h.next, rfl, rfl, fun _ h => h, fun _ _ h => h⟩
+  | assert r => exact ⟨_, _, .assert r, h.next, rfl, rfl, fun _ h => h, fun _ _ h => h⟩
+  | share k dst => exact ⟨_, _, .share k dst, h.next, rfl, rfl, fun _ h => h, fun _ _ h => h⟩
   | join | lock | lockWait => cases hp
   | _ => cases hi
 
@@ -360,6 +391,7 @@ theorem _root_.Gabbro.Core.Ref.Code.WritesFirst.transientOfB (hc : code.WritesFi
     have hg : t'.pc ∈ ins.succs t.pc ∨ t'.pc = t.pc + 1 := by
       cases he <;> first
         | exact Or.inr rfl
+        | exact Or.inr (congrArg (· + 1) TCtl.found_pc)
         | cases hp
     have ih' := ih (.next hu hi hg) (hs'.lab lab lab)
     rw [hs.dur hh hr hk, hs.touch hh hr hk hs', hst] at ih'

@@ -108,7 +108,7 @@ theorem miscRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0)
     handle, its drain and a flush of the translation cache at word `0`, generation `0`. -/
 def devRun : Run :=
   [.alloc 0 0 1 0 .data 0 0 secretLayout false 0,
-    .devWrite 0 ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0, {}, none⟩, .drainDev 0, .flushDev 0 0 0]
+    .devWrite 0 ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0, {}, none, none⟩, .drainDev 0, .flushDev 0 0 0]
 
 /-- The device run contains no requirement. -/
 theorem devRun_requiredOrdered : RequiredOrdered devRun := by

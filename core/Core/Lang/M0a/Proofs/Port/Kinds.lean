@@ -86,7 +86,7 @@ theorem simple_outside (S : StillHw hw) {outside device : Ctx → Bool} {clearan
     ⟨_, _, _, _, _, _, _, ⟨h, -⟩ | ⟨h, -⟩⟩ | ⟨l, gn, h⟩ | ⟨_, h⟩
   · rw [h]; trivial
   · rw [h0]
-    refine ⟨rfl, by rw [h2]; rfl, by rw [h2]; nofun, fun h3 => ?_, hp, hb⟩
+    refine ⟨rfl, by rw [h2]; rfl, by rw [h2]; nofun, fun h3 => ?_, hp, hb.1⟩
     rcases h1 with h1 | h1 <;> exact nomatch h1.symm.trans h3
   · exact nomatch h.symm.trans S.dma
   · rw [h]; trivial

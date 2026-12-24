@@ -97,14 +97,14 @@ theorem Idle.untouched (h : Idle tr img W n B b) (ha : Act tr img os W n B s e s
     exact h.pend k m (b1 ▸ List.mem_cons_self) (puts_hits b2 h2 h3)
   | look he h1 h2 h3 h4 h5 h6 h7 =>
     subst he
-    exact lock (step_locks hn (.inr h1) h2 h3) h6 (.inr h7.node)
+    exact lock (step_locks hn h1 h2 h3) h6 (.inr h7.node)
   | enter he h1 h2 h3 h4 h5 h6 =>
     subst he
-    exact lock (step_locks hn (.inl h1) h2 h3) h6 (.inl rfl)
+    exact lock (step_locks hn h1 h2 h3) h6 (.inl rfl)
   | take _ _ _ h4 => exact h4.idle h.own
   | leave he h1 h2 h3 h4 h5 h6 h7 h8 =>
     subst he
-    exact lock (step_locks hn (.inl h1) h2 h3) h8 (.inr (First_node h6))
+    exact lock (step_locks hn h1 h2 h3) h8 (.inr (First_node h6))
   | share _ _ _ _ h4 => exact h4.idle h.own
   | start _ _ _ _ h4 => exact h4.idle h.own
   | finish _ _ _ _ h4 => exact h4.idle h.own

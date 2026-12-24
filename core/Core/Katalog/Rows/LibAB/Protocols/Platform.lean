@@ -31,7 +31,7 @@ open Gabbro.Core.Ref
     read the mailbox flag clear with acquire order; it writes the line into the mailbox before it sets the flag
     with release order. -/
 theorem interruptController_protocol (n : Nat) :
-    (interruptControllerProgram n)[11]? = some (.swap 5 0 3 0 .afterDevice 0 1) ∧ (interruptControllerProgram n)[12]? =
+    (interruptControllerProgram n)[11]? = some (.rmw .swap 5 0 3 0 .afterDevice 0 1) ∧ (interruptControllerProgram n)[12]? =
         some (.branch 5 15) ∧
     entersOnlyFrom (interruptControllerProgram n) 15 23 [12] = true ∧
     (interruptControllerProgram n)[15]? = some (.load 6 2 3 .afterDevice 0 1) ∧ (interruptControllerProgram n)[16]? =
@@ -50,7 +50,7 @@ theorem interruptController_protocol (n : Nat) :
     the word of its line (it orders what the timer wrote where row `messageOrdered` says so), only when the clock is
     not below that deadline, right after disarming. -/
 theorem timer_protocol (bit : Nat) (ordered : Bool) :
-    (timerProgram bit ordered)[6]? = some (.swap 6 0 0 0 .afterDevice 0 1) ∧
+    (timerProgram bit ordered)[6]? = some (.rmw .swap 6 0 0 0 .afterDevice 0 1) ∧
     onlyAt (timerProgram bit ordered) (sameKind (.store 0 0 0 .rlx 0 1 none)) [16] = true ∧
     (timerProgram bit ordered)[9]? = some (.arith .sub 2 6 1) ∧ entersOnlyFrom (timerProgram bit ordered) 9 9 [7] =
         true ∧

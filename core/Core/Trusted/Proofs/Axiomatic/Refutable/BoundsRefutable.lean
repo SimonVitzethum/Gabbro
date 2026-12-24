@@ -53,13 +53,13 @@ theorem memoryWithin_refutable : ∃ x limit, ¬ MemoryWithin x limit := by
 /-- A run that writes data of label one into a cell of label zero. -/
 def xStoreUp : Execution :=
   Execution.ofList [.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => none) 0, .access ⟨0, 0, true⟩ ⟨0, .write, 0, .na, 5, none,
-      1, 0, 1, {}, none⟩ none 0]
+      1, 0, 1, {}, none, none⟩ none 0]
     (fun _ => 0)
 
 /-- B's label of stored data can be violated. -/
 theorem storesWithinLabel_refutable : ∃ x, ¬ StoresWithinLabel x := by
   refine ⟨xStoreUp, fun h => ?_⟩
-  have hl := h.1 1 ⟨0, 0, true⟩ ⟨0, .write, 0, .na, 5, none, 1, 0, 1, {}, none⟩ none 0 rfl rfl 0
+  have hl := h.1 1 ⟨0, 0, true⟩ ⟨0, .write, 0, .na, 5, none, 1, 0, 1, {}, none, none⟩ none 0 rfl rfl 0
     (Or.inl ⟨0, 1, 0, .data, 0, CellState.live, Nat.succ_pos 0, Or.inl ⟨0, 0, _, _, rfl⟩, rfl, (by decide)⟩)
   exact absurd hl (by decide)
 

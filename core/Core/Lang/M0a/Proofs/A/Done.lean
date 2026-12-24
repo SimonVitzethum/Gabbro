@@ -209,9 +209,8 @@ theorem did_mild {a : Atom} (hc : Calm decl hw) (hr : ∀ r ∈ a.writes ++ a.re
         wrapLoc (((u.ctl me).cap (ρ a)).loc + (u.ctl me).reg (ρ i)) from rfl,
         hu.num i (hr i (.tail _ (.tail _ (.head _)))), (hu.arr a ha ws h1).addr hu.world h2]
     cases h
-    refine ⟨h5, ⟨y, h3.1, ?_⟩, fun _ => h6, rfl, rfl, rfl, rfl, ⟨rfl, fun i hi => ?_, fun _ _ => rfl, nofun⟩, ⟨rfl, fun
-        _ => nofun⟩,
-      .inl ⟨hme, h7⟩⟩
+    refine ⟨h5, ⟨y, h3.1, ?_⟩, fun _ => h6, rfl, rfl, rfl, rfl, ⟨rfl, fun i hi => ?_, fun _ _ => rfl, nofun⟩, ⟨rfl,
+        fun _ => nofun, rfl⟩, .inl ⟨hme, h7⟩⟩
     · show _ ≤ ((u.ctl me).atJoin code).addr (ρ a) (ρ i) ∧ ((u.ctl me).atJoin code).addr (ρ a) (ρ i) < _
       rw [h8]
       exact slot_in (h4.symm ▸ h2)
@@ -227,7 +226,7 @@ theorem did_mild {a : Atom} (hc : Calm decl hw) (hr : ∀ r ∈ a.writes ++ a.re
         hu.num i (hr i (.tail _ (.head _))), (hu.arr a ha ws h1).addr hu.world h2]
     cases h
     refine ⟨h5, ⟨y, h3.1, ?_⟩, fun _ => h6, rfl, rfl, ?_, rfl, ⟨rfl, nofun, nofun, fun _ => Bytes.set_whole _ _⟩,
-      ⟨rfl, fun _ => nofun⟩, .inl ⟨hme, h7⟩⟩
+      ⟨rfl, fun _ => nofun, rfl⟩, .inl ⟨hme, h7⟩⟩
     · show _ ≤ ((u.ctl me).atJoin code).addr (ρ a) (ρ i) ∧ ((u.ctl me).atJoin code).addr (ρ a) (ρ i) < _
       rw [h8]
       exact slot_in (h4.symm ▸ h2)

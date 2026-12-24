@@ -22,7 +22,7 @@ open Gabbro.Core.Ref
 def hE : Handle := ⟨0, 0, true⟩
 
 /-- The write event used by the erasure run. -/
-def eWrE : Event := ⟨0, .write, 0, .na, 0, none, 1, 0, 1, {}, none⟩
+def eWrE : Event := ⟨0, .write, 0, .na, 0, none, 1, 0, 1, {}, none, none⟩
 
 /-- The event list for erasure independence: secret allocation, write, free, domain switch. The free ends
     the cell before the switch (the new `NoLeak` switch clause) without erasing it, so erasure still fails. -/
