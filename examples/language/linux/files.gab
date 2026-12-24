@@ -106,9 +106,9 @@ pub fn Reader.read(self: &mut Reader, target: &mut List[u8]) -> usize else FileE
 /// All bytes of the file, at most `most`, else `.too_long`.
 pub fn read_all(name: &[]u8, most: usize) -> List[u8] else FileError uses allocate, wait event, ask host.system {
     let mut file = Reader.open(name)?;
-    defer { file.close(); }
+    defer file.close();
     let mut bytes = List.create::[u8](4096)?;
-    defer else { bytes.free(); }
+    defer else bytes.free();
     loop bounded most {
         if file.read(&mut bytes)? == 0 { return bytes; }
         if bytes.len > most { return else .too_long; }
@@ -122,7 +122,7 @@ pub fn Reader.read_secret(self: &mut Reader, target: &mut List[secret[u8]]) -> u
 {
     if self.start != self.end { return else .not_allowed; }
     self.fill()?;
-    defer { self.buffer.bytes_mut().fill(0); }
+    defer self.buffer.bytes_mut().fill(0);
     let count = self.end - self.start;
     target.append(&self.buffer.bytes()[self.start ..< self.end])?;
     self.start = self.end;
@@ -156,10 +156,7 @@ fn Reader.fill(self: &mut Reader) else FileError uses wait event, ask host.syste
 /// Appends to the buffer and writes it whenever it is full.
 pub fn Writer.write(self: &mut Writer, bytes: &[]u8) else FileError uses wait event, ask host.system {
     let mut done: usize = 0;
-    while done < bytes.len
-        invariant done <= bytes.len
-        decreases bytes.len - done
-    {
+    while done < bytes.len {
         if self.end == self.buffer.len { self.flush()?; }
         let part = (bytes.len - done).min(self.buffer.len - self.end);
         if part == 0 { return else .no_room; }
@@ -171,9 +168,7 @@ pub fn Writer.write(self: &mut Writer, bytes: &[]u8) else FileError uses wait ev
 
 /// Hands what waits in the buffer to the system.
 pub fn Writer.flush(self: &mut Writer) else FileError uses wait event, ask host.system {
-    while self.end > 0
-        decreases self.end
-    {
+    while self.end > 0 {
         let count = calls.write(self.number, &self.buffer, self.end) else e { return else error_of(e); }
         if count == 0 { return else .no_room; }
         let taken = count.min(self.end);
@@ -211,9 +206,9 @@ pub fn Writer.size(self: &Writer) -> u64 else FileError uses allocate, wait even
 
 fn size_of_file(number: u32) -> u64 else FileError uses allocate, wait event, ask host.system {
     let nothing = pages.allocate(1)?;
-    defer { nothing.free(); }
+    defer nothing.free();
     let mut answer = pages.allocate(1)?;
-    defer { answer.free(); }
+    defer answer.free();
     calls.state(number, &nothing, THE_FILE_ITSELF, SIZE, &mut answer) else e { return else error_of(e); }
     return answer.as_layout::[State]().size;
 }
@@ -241,7 +236,7 @@ pub fn Writer.seek(self: &mut Writer, place: u64) else FileError requires place 
 /// Ends the file after its last bytes went to the system; fails when they did not get there.
 @ends pub fn Writer.finish(self: Writer) else FileError uses wait event, ask host.system {
     let mut file = self;
-    defer { file.discard(); }
+    defer file.discard();
     file.flush()?;
 }
 
@@ -263,7 +258,7 @@ pub fn print_error_parts(parts: &[]text.Part) uses allocate, wait event, ask hos
 
 fn print_to(number: u32, parts: &[]text.Part) else FileError uses allocate, wait event, ask host.system {
     let mut file = Writer(number, buffer: pages.allocate(1)?, end: 0);
-    defer { file.buffer.free(); }
+    defer file.buffer.free();
     for part in parts { write_part(&mut file, part)?; }
     file.flush()?;
 }
@@ -284,22 +279,22 @@ pub fn remove_folder(name: &[]u8) else FileError uses allocate, wait event, ask 
 
 fn remove_as(name: &[]u8, flags: u32) else FileError uses allocate, wait event, ask host.system {
     let page = page_of(name, 1)?;
-    defer { page.free(); }
+    defer page.free();
     calls.remove(HERE, &page, flags) else e { return else error_of(e); }
 }
 
 pub fn create_folder(name: &[]u8) else FileError uses allocate, wait event, ask host.system {
     let page = page_of(name, 1)?;
-    defer { page.free(); }
+    defer page.free();
     calls.make_folder(HERE, &page, 0x1ED) else e { return else error_of(e); }
 }
 
 /// `new` replaces a file of that name in one step.
 pub fn rename(old: &[]u8, new: &[]u8) else FileError uses allocate, wait event, ask host.system {
     let source = page_of(old, 1)?;
-    defer { source.free(); }
+    defer source.free();
     let target = page_of(new, 1)?;
-    defer { target.free(); }
+    defer target.free();
     calls.rename(HERE, &source, HERE, &target, 0) else e { return else error_of(e); }
 }
 
@@ -329,10 +324,7 @@ pub fn names_in(folder: &[]u8, target: &mut List[u8]) else FileError
 
 fn append_names(entries: &[]u8, target: &mut List[u8]) else FileError uses allocate {
     let mut at: usize = 0;
-    while at < entries.len
-        invariant at <= entries.len
-        decreases entries.len - at
-    {
+    while at < entries.len {
         let rest = &entries[at ..< entries.len];
         let entry = decode::[Entry](rest) else { return else .too_long; }
         let size = entry.size as usize;

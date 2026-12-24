@@ -77,7 +77,7 @@ fn ask(file: u32, event: u16, page: &mut pages, until: deadline) else Timeout
     uses wait event, ask host.system
 {
     let timer = calls.new_timer(1, 0x8_0800) else { return else Timeout(); }
-    defer { calls.close_quietly(timer); }
+    defer calls.close_quietly(timer);
     calls.set_timer(timer, until) else { return else Timeout(); }
     let both = [Question(file, event, answer: 0), Question(file: timer, event: READABLE, answer: 0)];
     page.write(0, bytes_of(&both));
@@ -96,9 +96,9 @@ pub record Attendant {
 
 pub fn Attendant.open() -> Attendant else Failed uses write bell, allocate, wait event, ask host.system {
     let questions = pages.allocate(2)?;
-    defer else { questions.free(); }
+    defer else questions.free();
     let page = pages.allocate(1)?;
-    defer else { page.free(); }
+    defer else page.free();
     let signal = calls.new_signal(0, 0x800)?;
     bell.store(signal +% 1, .release);
     return Attendant(signal, questions, page);

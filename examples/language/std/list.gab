@@ -52,9 +52,7 @@ pub fn List.append[T: copied](self: &mut Self, source: &[]T) else OutOfMemory
 {
     self.reserve(source.len)?;
     let start = self.used;
-    for i in 0 ..< source.len
-        invariant self.used == start + i && source.len - i <= self.values.len - self.used
-    {
+    for i in 0 ..< source.len {
         self.values.write(self.used, source[i].copy());
         self.used += 1;
     }

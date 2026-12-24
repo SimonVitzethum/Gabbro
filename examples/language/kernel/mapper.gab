@@ -17,9 +17,7 @@ pub fn map_page(memory: &space, address: u64, frame: own[pages], allowed: right)
 {
     with root = memory.tables() {
         let mut here = root;
-        while here.level > 0
-            decreases here.level
-        {
+        while here.level > 0 {
             let i = here.index(address);
             if here.state(i) == .empty {
                 let table = translation.create(here.level - 1) else { return else .no_memory(frame); }
@@ -53,9 +51,7 @@ pub fn unmap_page(memory: &space, address: u64) -> optional[own[pages]] uses wai
 fn take_entry(memory: &space, address: u64) -> translation.stale else translation.NoTable {
     with root = memory.tables() {
         let mut here = root;
-        while here.level > 0
-            decreases here.level
-        {
+        while here.level > 0 {
             here = here.child(here.index(address))?;
         }
         return here.take(here.index(address))?;

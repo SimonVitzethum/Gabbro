@@ -42,9 +42,9 @@ fn serve(store: &Store) on worker(domain: app, endless: true) {
 
 fn talk(connection: &mut Connection, store: &Store) else Failed {
     let mut line = List.create::[u8](LINE)?;
-    defer { line.free(); }
+    defer line.free();
     let mut reply = List.create::[u8](LINE)?;
-    defer { reply.free(); }
+    defer reply.free();
     for _ in 0 ..< REQUESTS {
         line.clear();
         reply.clear();

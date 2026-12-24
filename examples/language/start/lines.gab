@@ -14,9 +14,9 @@ fn main(handoff: host.handoff) -> u8 on start(domain: app) {
 
 fn count_lines(name: &[]u8) else Failed {
     let mut file = Reader.open(name)?;
-    defer { file.close(); }
+    defer file.close();
     let mut line = List.create::[u8](LONGEST)?;
-    defer { line.free(); }
+    defer line.free();
     let mut lines: u64 = 0;
     loop bounded 1 << 30 {
         line.clear();

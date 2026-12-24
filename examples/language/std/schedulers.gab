@@ -88,7 +88,6 @@ implement[SIZE: usize] thread.PriorityScheduler for PriorityQueue[SIZE] {
         let mut best: usize = SIZE;
         for i in 0 ..< SIZE
             invariant best < SIZE ==> self.places[best].is_some()
-            invariant best <= SIZE
             invariant forall k in 0 ..< i: self.places[k].is_some() ==> best < SIZE
                 && (self.levels[k] < self.levels[best]
                 || self.levels[k] == self.levels[best] && self.turns[best] <= self.turns[k])

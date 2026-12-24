@@ -140,9 +140,9 @@ pub record Packets {
 /// Listens for connections to `address`. Several contexts may do so at one address, each with a listener of its own.
 pub fn Listener.open(address: Address) -> Listener else SocketError uses allocate, ask host.system {
     let mut page = pages.allocate(1)?;
-    defer else { page.free(); }
+    defer else page.free();
     let socket = bound(address, STREAM, &mut page)?;
-    defer else { socket.close(); }
+    defer else socket.close();
     calls.listen(socket.number, 128) else e { return else error_of(e); }
     return Listener(socket, page);
 }
@@ -150,7 +150,7 @@ pub fn Listener.open(address: Address) -> Listener else SocketError uses allocat
 /// A socket of the kind that belongs to `address`, which other listeners of this program may share.
 fn bound(address: Address, kind: u32, page: &mut pages) -> Socket else SocketError uses ask host.system {
     let socket = new_socket(address.host, kind)?;
-    defer else { socket.close(); }
+    defer else socket.close();
     let one: u32 = 1;
     page.write(0, bytes_of(&one));
     calls.set_option(socket.number, 1, 15, page, 4) else e { return else error_of(e); }
@@ -163,9 +163,9 @@ pub fn Listener.accept(self: &mut Listener, until: deadline) -> Connection else 
     uses allocate, wait event, ask host.system, of ready
 {
     let page = pages.allocate(1)?;
-    defer else { page.free(); }
+    defer else page.free();
     let buffer = pages.allocate(4)?;
-    defer else { buffer.free(); }
+    defer else buffer.free();
     let socket = self.next(until)?;
     return whole(socket, get_address(&self.page), page, buffer);
 }
@@ -196,16 +196,16 @@ pub fn Connection.open(address: Address, until: deadline) -> Connection else Soc
     uses allocate, wait event, ask host.system, of ready
 {
     let mut opened = unconnected(address)?;
-    defer else { opened.close(); }
+    defer else opened.close();
     opened.reach(until)?;
     return opened;
 }
 
 fn unconnected(address: Address) -> Connection else SocketError uses allocate, ask host.system {
     let page = pages.allocate(1)?;
-    defer else { page.free(); }
+    defer else page.free();
     let buffer = pages.allocate(4)?;
-    defer else { buffer.free(); }
+    defer else buffer.free();
     return whole(new_socket(address.host, STREAM)?, address, page, buffer);
 }
 
@@ -261,7 +261,7 @@ pub fn Connection.split(self: Connection) -> (incoming: Incoming, outgoing: Outg
     uses allocate, ask host.system
 {
     let page = pages.allocate(1) else { return else Rejected(value: self); }
-    defer else { page.free(); }
+    defer else page.free();
     let second = self.socket.twin() else { return else Rejected(value: self); }
     return incoming: Incoming(socket: self.socket, page: self.page, arrived: self.arrived),
         outgoing: Outgoing(socket: second, page);
@@ -391,9 +391,9 @@ pub const LONGEST: usize = 65_507;
 
 pub fn Packets.open(address: Address) -> Packets else SocketError uses allocate, ask host.system {
     let mut page = pages.allocate(1)?;
-    defer else { page.free(); }
+    defer else page.free();
     let buffer = pages.allocate(pages.needed(LONGEST).max(1))?;
-    defer else { buffer.free(); }
+    defer else buffer.free();
     let socket = bound(address, PACKETS, &mut page)?;
     return Packets(socket, page, buffer);
 }
@@ -431,9 +431,9 @@ pub fn Packets.receive(self: &mut Packets, target: &mut []u8, until: deadline)
 /// A second owner of the same address, so that one context receives while another one sends.
 pub fn Packets.twin(self: &Packets) -> Packets else SocketError uses allocate, ask host.system {
     let page = pages.allocate(1)?;
-    defer else { page.free(); }
+    defer else page.free();
     let buffer = pages.allocate(pages.needed(LONGEST).max(1))?;
-    defer else { buffer.free(); }
+    defer else buffer.free();
     let second = self.socket.twin() else e { return else error_of(e); }
     return Packets(socket: second, page, buffer);
 }

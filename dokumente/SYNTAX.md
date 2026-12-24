@@ -152,9 +152,9 @@ declare arrived: question[u32, u32](start: .go, by: board.nic_line, value: .rece
 
 fn receive() -> own[pages] else Failed {
     let packet = pages.allocate(1)?;
-    defer else { packet.free(); }
+    defer else packet.free();
     let loan = lend packet to board.nic for .write?;
-    defer else { loan.free(); }
+    defer else loan.free();
     board.nic.buffer.write(loan.address(0, 2048));
     let pending = arrived.begin(1)?;
     let size = pending.wait(until: time.within(time.seconds(1))) else 0;
@@ -1148,12 +1148,12 @@ too.
 use std.list.List, std.text;
 
 fn collect(row: &[]u8, words: &mut List[&[]u8] from row) else Failed {
-    for word in text.fields(row, separator: ' ') { words.push(word)?; }
+    for word in text.words(row) { words.push(word)?; }
 }
 
 fn first_words(row: &mut [64]u8) else Failed {
     let mut words = List.create::[&[]u8](8)?;
-    defer { words.free(); }
+    defer words.free();
     collect(row, &mut words)?;
     row[0] = 0; // refused [borrow-conflict]: `words` borrows `row` from the call on
     let count = words.len;
@@ -1406,12 +1406,13 @@ error must be named [`value-leaked`]. Only an operation that ends its argument i
 or a `wait`; those carry `@ends` in their signatures. A failure is a flag beside the result and costs one test where it
 is handled.
 
-`defer { ... }` runs its block when the enclosing block is left, on every exit, the last one first. `defer else { ... }`
-runs only when a failure leaves the block, by `return else` or `?`: it takes back what a function has begun and cannot
-finish, on each way on which the values that it ends are still there. One that was handed on is no longer its concern;
-if only some of them were, the block is refused [`used-after-move`] and becomes two. Both contain no `return`, `?`,
-`break` or `continue` out of themselves [`exit-impossible`]. The value of a `return` is computed before they run. What a
-`defer` consumes counts as consumed, for `defer else` on the ways that fail; on the others it is handed on:
+`defer x.free();`, or `defer { ... }`, runs when the enclosing block is left, on every exit, the last one first. `defer
+else { ... }` runs only when a failure leaves the block, by `return else` or `?`: it takes back what a function has
+begun and cannot finish, on each way on which the values that it ends are still there. One that was handed on is no
+longer its concern; if only some of them were, the block is refused [`used-after-move`] and becomes two. Both contain no
+`return`, `?`, `break` or `continue` out of themselves [`exit-impossible`]. The value of a `return` is computed before
+they run. What a `defer` consumes counts as consumed, for `defer else` on the ways that fail; on the others it is handed
+on:
 
 ```gabbro
 union ParseError {
@@ -1421,7 +1422,7 @@ union ParseError {
 
 fn parse(input: &[]u8) -> u32 else ParseError {
     let mut work = memory.allocate_slice::[u32](input.len)?;
-    defer { work.free(); }
+    defer work.free();
     let first = input.first() else { return else .empty; }
     work[0] = *first as u32;
     return work[0];
@@ -1430,7 +1431,7 @@ fn parse(input: &[]u8) -> u32 else ParseError {
 /// Room for a text and for its index, or neither.
 fn rooms(size: usize) -> (text: own[[]u8], index: own[[]u32]) else OutOfMemory {
     let text = memory.allocate_slice::[u8](size)?;
-    defer else { text.free(); }
+    defer else text.free();
     let index = memory.allocate_slice::[u32](size)?;
     return text: text, index: index;
 }
@@ -1933,14 +1934,14 @@ when target.has(.lend_in_place(wire_board.sender)) {
     type Outgoing = lent[pages, wire_board.sender, .read];
 
     fn outgoing(p: own[pages]) -> Outgoing else Failed {
-        defer else { p.free(); }
+        defer else p.free();
         return lend p to wire_board.sender for .read?;
     }
 } else {
     type Outgoing = lent[pages, wire_board.sender, .shared];
 
     fn outgoing(p: own[pages]) -> Outgoing else Failed {
-        defer { p.free(); }
+        defer p.free();
         let mut copy = loans.room::[wire_board.sender](p.count)?;
         shared.copy_out(p.bytes(), &mut copy.bytes_mut()[0 ..< p.len]);
         copy.before_device();
@@ -3238,7 +3239,7 @@ pub fn Handshake.begin(mine: crypto.exchange, theirs: &[32]u8, hello: &[32]u8) -
     let nothing = crypto.hash("");
     let first = crypto.expand(&crypto.extract("", &[0; 32]), "derived", &nothing);
     let mut agreed = mine.finish(theirs, salt: &first, before: "", behind: "")?;
-    defer { agreed.free(); }
+    defer agreed.free();
     let next = agreed.derive("derived", &nothing)?;
     let (mine_now, theirs_now) = hello_keys.directions(&mut agreed, hello) else {
         next.free();
@@ -3725,6 +3726,7 @@ fn state_of(target: &mut []u8, name: &[]u8, done: u64) -> &[]u8 from target else
 | `find(bytes: &[]u8, part: &[]u8) -> usize else Outside ensures result <= bytes.len && part.len <= bytes.len - result` | where `part` stands first | 32 * bytes.len * (part.len + 1) |
 | `field(bytes: &[]u8, separator: u8) -> (first: &[]u8, rest: &[]u8) from bytes ensures result.first.len + result.rest.len <= bytes.len && (bytes.len > 0 ==> result.rest.len < bytes.len)` | what stands before the first `separator` and behind it; all and nothing if there is none | 32 * bytes.len |
 | `fields(bytes: &[]u8, separator: u8) -> passes[[]u8] from bytes` | for a `for`: what `field` gives as `first`, again and again, until nothing is left | 64 * bytes.len |
+| `words(bytes: &[]u8) -> passes[[]u8] from bytes` | for a `for`: the parts between spaces, tabs and ends of lines, none of them empty | 64 * bytes.len |
 | `trim(bytes: &[]u8) -> &[]u8 from bytes ensures result.len <= bytes.len` | without spaces, tabs and line ends at both ends | 32 * bytes.len |
 | `is_utf8(bytes: &[]u8) -> bool` | the bytes are UTF-8 | 64 * bytes.len |
 | `hash(bytes: &[]u8, seed: u64) -> u64` | SipHash-2-4 with `seed` as both halves of the key | 2400 + 64 * bytes.len |
@@ -4383,7 +4385,7 @@ fn steer() -> never {
 }
 
 fn begin_to_steer(stack: own[pages], q: &mut cpu.quiet) else Failed {
-    defer else { stack.free(); }
+    defer else stack.free();
     let mut thread = steer.prepare(stack: stack)?;
     thread.set_priority(200);
     ready.mine_mut(q).add(thread) else { cpu.stop(); }
@@ -4914,7 +4916,7 @@ pub record Card {
 
 pub fn Card.open(w: &mut own[boot.window], found: &bus.Found, memory: own[pages]) -> Card else own[pages] {
     let card = bus.open::[Registers](w, found, region: 0) else { return else memory; }
-    defer else { w.join(card.close()); }
+    defer else w.join(card.close());
     prepare(&card) else { return else memory; }
     let loan = lend memory to card for .shared else refused { return else refused.value; }
     card.memory.write(loan.address(0, 4096));
@@ -5121,12 +5123,12 @@ fn run() -> u32 else Failed {
     if accelerator.count_of::[board.gpu]() == 0 { return else Failed(); }
     let limit = time.within(time.seconds(1));
     let mut queue = accelerator.open::[board.gpu](0, slots: 1, until: limit)?;
-    defer { queue.close(limit); }
+    defer queue.close(limit);
     let mut numbers = pages.allocate_slice::[u32](1024)?;
-    defer else { numbers.free(); }
+    defer else numbers.free();
     for i in 0 ..< numbers.len { numbers[i] = i as u32; }
     let loan = lend numbers to board.gpu for .read_write?;
-    defer else { loan.free(); }
+    defer else loan.free();
     let ticket = double.dispatch(&mut queue, xs: loan)?;
     let done = ticket.wait(until: limit)?;
     let doubled = done.xs.take_back()?;
@@ -5994,8 +5996,8 @@ error, and the `?` of `lend x to y for .read?` belongs to the whole `lend`, sinc
 ```ebnf
 block           = "{" { statement } "}" ;
 statement       = let_stmt | if_stmt | match_stmt | with_stmt | when_stmt | loop_stmt | block
-                | "defer" [ "else" ] block | "assert" clause ";" | "check" clause "else" block | return_stmt
-                | ( "break" | "continue" ) [ IDENT ] ";"
+                | "defer" [ "else" ] ( block | expr ";" ) | "assert" clause ";" | "check" clause "else" block
+                | return_stmt | ( "break" | "continue" ) [ IDENT ] ";"
                 | attribute block [ "else" [ IDENT ] block ] | expr ( assign_op tail | end ) ;
 let_stmt        = "let" ( binding [ ":" type ] ( ";" | "=" tail ) | one_case "=" expr "else" block ) ;
 binding         = [ "mut" ] IDENT | "_" | "(" binding { "," binding } ")" ;

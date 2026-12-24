@@ -34,9 +34,7 @@ fn sink[F: Less[T], T: type](xs: &mut []T, start: usize, end: usize)
 {
     let mut here = start;
     while here < end / 2
-        invariant here < end
         invariant elements(xs) == old(elements(xs))
-        decreases end - here
     {
         let mut next = 2 * here + 1;
         if next + 1 < end && F(&xs[next], &xs[next + 1]) { next += 1; }
@@ -84,14 +82,12 @@ fn lower[T: integer](xs: &mut []T, start: usize, end: usize)
 {
     let mut here = start;
     while here < end / 2
-        invariant here < end && (here == start || here > 2 * start)
         invariant forall i in 2 * start + 1 ..< end: (i - 1) / 2 != here ==> xs[i] <= xs[(i - 1) / 2]
         invariant here > start && 2 * here + 1 < end ==> xs[2 * here + 1] <= xs[(here - 1) / 2]
         invariant here > start && 2 * here + 2 < end ==> xs[2 * here + 2] <= xs[(here - 1) / 2]
         invariant forall i in 0 ..< end: end < xs.len ==> xs[i] <= xs[end]
         invariant forall i in end ..< xs.len: xs[i] == old(xs[i])
         invariant elements(xs) == old(elements(xs))
-        decreases end - here
     {
         let mut next = 2 * here + 1;
         if next + 1 < end && xs[next] < xs[next + 1] { next += 1; }

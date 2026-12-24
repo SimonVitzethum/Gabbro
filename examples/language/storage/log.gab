@@ -40,10 +40,7 @@ pub fn open[D: Blocks, R: Replay](disk: &mut D, name: [32]u8, blocks: u64, into:
     uses of D, of R, random
 {
     let mut log = Log(next: 0, blocks, opened: random.public::[u64](), before: name);
-    while log.next < blocks
-        invariant log.blocks == blocks
-        decreases blocks - log.next
-    {
+    while log.next < blocks {
         let mut bytes: [4096]u8 = uninit;
         disk.read(log.next, &out bytes)?;
         let block = decode::[Block](&bytes) else { break; }
