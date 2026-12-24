@@ -892,11 +892,12 @@ value may be so too, `fn f(mut n: u32) { ... }`; it concerns the body alone and 
 
 A clause is an expression of type `bool` over parameters, locals, statics the function holds, `result`, `error` and
 `old(...)`. `assert p;` is a clause inside a body: decided there, then known. It never runs and is the usual answer to
-[`clause-needed`]. `assert false;` states that its place is never reached and ends the path. In a clause integers have
-no width: `a + b` cannot overflow, `a - b` may lie below 0 for a `u32` too, `a << n` is `a * 2^n` and `a >> n` is `a /
-2^n` rounded down for every `n`, and `a as T` is `a`. `~a`, `a <<% n`, `a +% b` and their like have the width of their
-operands there too, so their result is that of the program. Of an element beyond the length and of the result of a
-division by 0 a clause knows nothing.
+[`clause-needed`]. `assert false;` states that its place is never reached and ends the path. In a header a parameter is
+the one that the caller gave, also where the body has set it anew, and an `ensures` holds after the last `defer`. In a
+clause integers have no width: `a + b` cannot overflow, `a - b` may lie below 0 for a `u32` too, `a << n` is `a * 2^n`
+and `a >> n` is `a / 2^n` rounded down for every `n`, and `a as T` is `a`. `~a`, `a <<% n`, `a +% b` and their like have
+the width of their operands there too, so their result is that of the program. Of an element beyond the length and of
+the result of a division by 0 a clause knows nothing.
 
 ```gabbro
 record Accounts {
@@ -1258,9 +1259,9 @@ is handled.
 `defer { ... }` runs its block when the enclosing block is left, on every exit, the last one first. `defer else { ... }`
 runs only when a failure leaves the block, by `return else` or `?`: it takes back what a function has begun and cannot
 finish, on each way on which the values that it ends are still there. One that was handed on is no longer its concern;
-if only some of them were, the block is refused [`used-after-move`] and becomes two. Both contain no `return`,
-`?`, `break` or `continue` out of themselves [`exit-impossible`]. The value of a `return` is computed before they run. What a `defer`
-consumes counts as consumed, for `defer else` on the ways that fail; on the others it is handed on:
+if only some of them were, the block is refused [`used-after-move`] and becomes two. Both contain no `return`, `?`,
+`break` or `continue` out of themselves [`exit-impossible`]. The value of a `return` is computed before they run. What a
+`defer` consumes counts as consumed, for `defer else` on the ways that fail; on the others it is handed on:
 
 ```gabbro
 use std.memory;
@@ -6008,15 +6009,18 @@ modules; the `pub` clauses are all that is known there. What a policy leaves out
 4096`, `clause_size: 10_000`, `clause_steps: 10_000_000`, `constant_steps: 10_000_000` and `checks` without a limit; an
 entry without `stack:` gets what it needs.
 
-**Loops.** For a loop let `V` be the integer variables that a pass changes and `T` the terms *value of `v` before the
-loop*, the operands of the comparisons in the loop's condition, `xs.len` for every array indexed in the loop, and the
-bounds of the types. The candidates are, in this order:
+**Loops.** For a loop let `V` be the integer variables that a pass changes, with the length of each borrow of a slice
+that it sets, and `T` the terms *value of `v` before the loop*, the operands of the comparisons in the loop's condition,
+`xs.len` for every array indexed in the loop, and the bounds of the types. The candidates are, in this order:
 
 1. `v <= t`, `t <= v` for `v` in `V`, `t` in `T`; `v - w == v0 - w0` for two of `V` changed by the same constant;
 2. `p` for every comparison `p` over unchanged places that holds before the loop;
 3. for an array written in the loop only at `xs[i]`, `i` the variable of an enclosing `for i in a ..< b`: `forall j in a
    ..< i: q(xs[j])`, `q` the fact known of the value stored; and `xs[j] == old value` from `i` on;
 4. `x.is_some()`, `x == c` and the case of a union for places that a pass leaves in the case it found.
+
+A `&mut` that a pass sets to another place may reach, at the start of the next one and behind the loop, whatever the
+loop lends for writing. So nothing is known there of those places, not even from a candidate or an `invariant`.
 
 All candidates that hold before the loop are assumed; those that a pass does not keep are removed, until none is. The
 rest is the greatest set of candidates that the loop keeps, whatever the order. If it does not suffice, the refusal
