@@ -69,8 +69,10 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
     rw [hrel.lab, hrel.ctlLab, E.shapeEq]
     exact hE
   | allocFail k size label kind purpose layout exec =>
-    refine ⟨{ t with cap := fun r => if r = k then noHandle else t.cap r, capLab := fun r => if r = k then joinLabel
-        (joinLabel (l.lab size) l.ctlLab) s.shapeLab else t.capLab r, pc := t.pc + 1 }, readStep s pre _, ?_, rfl, rfl,
+    refine ⟨{ t with
+        cap := fun r => if r = k then noHandle else t.cap r
+        capLab := fun r => if r = k then joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab else t.capLab r
+        pc := t.pc + 1 }, readStep s pre _, ?_, rfl, rfl,
         fun w => Iff.rfl, fun du pre' => Iff.rfl,
       (hrel.withCapLab k noCap (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab)).lab'⟩
     have hE := Emits.allocFail (x := Execution.ofList evs domB dR (ua0 := ua)) (hw := hw) (dur := dur) (c := c) (i := τ)
