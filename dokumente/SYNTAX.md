@@ -1013,10 +1013,11 @@ fn greet(target: &mut dyn Sink) -> unit else Rejected[usize] { target.write("hel
 There are no closures, because they would hide a borrow, an owner or an allocation. A function of the library that takes
 a function takes its context beside it (`_with`, section 7.6); elsewhere a record with an interface serves.
 
-Recursion has a measure that decreases [`no-measure`] and thereby a stack bound; the stack need of every entry is
-decided and fits its stack [`stack-too-small`]. A call through a function value or a `dyn` counts as a call of every
-function that became such a value in the program. If that closes a cycle, the function type or the function of the
-interface has the measure, `decreases left`, and each call through it is decided to make it smaller:
+Recursion has a measure that decreases [`no-measure`] and a `requires` that limits it, `n <= 64`, unless every call to
+itself is a jump (`@tail`, below); both together bound the stack. The stack need of every entry is decided and fits its
+stack, and a recursion without a limit fits none [`stack-too-small`]. A call through a function value or a `dyn` counts
+as a call of every function that became such a value in the program. If that closes a cycle, the function type or the
+function of the interface has the measure, `decreases left`, and each call through it is decided to make it smaller:
 
 ```gabbro
 type Step = fn(m: &mut Counter, left: usize) -> unit else Overflow
@@ -1716,9 +1717,8 @@ Which form objects take that point to one another follows from who ends them:
 **Owners.** In clauses `objects_of(x)` is the number of owned objects that hang on `x`, and `depth_of(x)` the length of
 the longest way through owners. Both are 0 for `.none` and smaller for a part than for the whole, so they are measures:
 a loop goes down with a borrow that moves forward, `decreases objects_of(*here)`, and a recursion over the parts has
-`decreases depth_of(*tree)`. A recursion also needs a limit, since a tree may be as deep as it has nodes, for the stack;
-without one it is refused [`stack-too-small`]. `x.free_all()` frees an owner and everything that hangs on it, one object
-after another and without a stack.
+`decreases depth_of(*tree)`, with a limit in its `requires`, since a tree may be as deep as it has nodes. `x.free_all()`
+frees an owner and everything that hangs on it, one object after another and without a stack.
 
 ```gabbro
 use std.memory;
@@ -5677,16 +5677,48 @@ The first two invariants of the second loop are of the kind heap and of none, th
 never one for each way to it: where ways meet, a variable that they leave with different values becomes a new unknown
 `x` with the fact `p ==> x == v` for each way, `p` its condition, and the other facts of a way stand under its `p`. One
 search decides it, whatever kinds of terms it mixes. This is the *reference procedure*, and it is normative: a checker
-may decide in another way, but accepts and refuses as this one does.
+may decide in another way, but accepts and refuses as this one does. It looks for values that make the facts true and
+the goal false. The comparisons, equalities, properties and bits of words in the condition are its *literals*; it keeps
+the literals chosen so far, a list of *clauses*, each of which needs one true literal, and a table of linear sums with
+their bounds.
 
-1. It looks for values that make the facts true and the goal false. The comparisons, equalities and properties in the
-   condition are its *literals*; it takes them in the order of the text, first as true, then as false, and draws what
-   one forces at once.
-2. After each choice every part of the table below looks for a contradiction among the literals of its kind, and hands
-   the equalities and bounds of numbers that follow to the others. A scalar that is a `number` here and a `word` there,
-   as `x` in `x & 7 == 0 && x + 8 <= n`, is for the numbers the sum of its bits, `2^i * b_i`, each 0 or 1.
-3. Where all literals are chosen without a contradiction, the parts give a value to each unknown. The condition is
-   computed with these values and exact arithmetic, every product, word and sum in it.
+1. *The start.* A formula is entered part by part, in the order of the text. Each `&&`, `||`, `==>` and `!` over
+   literals gets a literal of its own with the clauses that define it, and a comparison is a bound of a sum without a
+   common factor, rounded: `2 * x <= 5` is `x <= 2`. `select(p, a, b)` is a new number `x` with `p ==> x == a` and `!p
+   ==> x == b`; `a / n` is a new number `q` with `0 <= a - n * q < n`. The goal enters first, as false, then the
+   conditions on the way to the place. The other facts of the place wait.
+2. *What follows.* For each literal that became false, in the order in which they did, the clauses with it are looked at
+   in the order in which they were made. One in which a single literal is open and none is true makes that one true; one
+   in which all are false is a *contradiction*. Then the new literals give their bounds to the table, one by one, and
+   each bound decides the literals over the same sum. At the end the table looks for values: it takes the first sum
+   whose value is outside its bounds and moves it to the bound by a number of its row that can move: the one in the
+   fewest rows, the first of these, and after 60 moves the first of all, so that this ends. A row in which none can is a
+   contradiction, whose clause says that not all bounds used there hold.
+3. *A contradiction* is learned. In its clause each literal that became false since the last choice on which the clause
+   depends is replaced by the others of the clause that made it false, the latest first, until only one such literal is
+   left. This clause is added, every choice after the second latest of its literals is taken back, and the one literal
+   is true. When no literal is left, the search ends: *it holds*. Nothing learned is dropped and the search never starts
+   anew.
+4. *A choice.* The first formula entered that the chosen literals do not make true yet gets its first open literal, in
+   the order of the text, chosen so that it helps. Then rule 2 applies again.
+5. *The values.* When every formula entered is true, each number has a value in the table. The first of these cases that
+   adds a clause leads back to rule 2:
+   1. A product with a factor, or a quotient with a divisor, to which the bounds leave one value: it is this multiple.
+   2. The first number whose value is a fraction `v`: the waiting facts are entered, all at once. After that, of every
+      six such times the first four add a Gomory cut of its row where it has one, and the others choose `x <= v` rounded
+      down.
+   3. Two calls of one function with equal arguments and different results: `a == b ==> f(a) == f(b)`, for every such
+      pair. An equality chosen false whose sides have the same value: `x < y || y < x`.
+   4. A property chosen false gets a new unknown for each index. One chosen true gets an instance at each choice of
+      index terms at which the values break it, at most twelve at a time. Each waiting fact that the values break is
+      entered.
+   5. A product, quotient or word whose value is not the computed one: when the condition is false with the computed
+      ones in place, the search ends with these values. Else the waiting facts as in 2, then for a word the clauses of
+      its first wrong bit, for the others the first fact of rule 3 above that the values break.
+6. When none does, the condition is computed with these values and exact arithmetic, every product, word and sum in it.
+
+Each kind of term has its part in this. A scalar that is a `number` here and a `word` there, as `x` in `x & 7 == 0 && x
++ 8 <= n`, is for the numbers the sum of its bits, `2^i * b_i`, each 0 or 1.
 
 | Kind of term | Theory | Procedure | Bound, `m` the size of the condition |
 |---|---|---|---|
@@ -5727,9 +5759,15 @@ one of the first two answers when its facts are of one kind, a heap has no other
 and each range is equal to one other at most. In the remaining cases [`clause-mixed`] is possible; the values are
 computed stretch by stretch, so testing them needs no pass over the places.
 
-**Limits** follow from the text, never from the clock or memory of a checker. A *step* is a literal chosen, taken back
-or looked at in a clause, a coefficient written, a term computed with the values that were found, for a word each of its
-bits, or a pair of arguments or index terms compared. They are counted in the reference procedure, whose text is its
+**Limits** follow from the text, never from the clock or memory of a checker. The *steps* of a decision are those of the
+reference procedure, one for each
+
+- literal that is chosen, follows or is taken back, and clause looked at in rule 2;
+- literal of a clause that rule 3 replaces in, and of one that rule 4 looks at;
+- coefficient written into a sum or a row of the table;
+- term computed with values, for a word each of its bits, and pair of arguments or index term compared.
+
+The number is compared with the limit after rule 2, before a contradiction is learned. The text of the procedure is its
 Lean definition in the checker of `core/`. It is a function of the condition and nothing else, so also near the limit
 every checker gives the same answer. A condition is refused before the search [`clause-too-large`] where, functions
 unfolded and short ranges written out, it has more than the `clause_size` of the policy in different expressions, 256
@@ -6305,7 +6343,7 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `instance-limit` | more or deeper generic instances than declared | a parameter of a type `dyn I`, or a larger `instances:` |
 | `implementation-twice` | two implementations of an interface for one type | remove one, or a type of its own around it |
 | `no-measure` | a loop or recursion without a decreasing measure or bound | `decreases e`, or `bounded n` with an `else` |
-| `stack-too-small` | an entry whose stack need exceeds its stack | a larger `stack:`, `x.free_all()`, or a loop instead of the recursion |
+| `stack-too-small` | an entry whose stack need exceeds its stack; a recursion whose measure has no limit | a larger `stack:`, `x.free_all()`, or a loop instead of the recursion |
 | `failure-unhandled` | a call that can fail without `else` or `?`, also as a part of a larger expression with an `else` | `?`, or an `else` |
 | `handler-falls-through` | a handler after `let` or an assignment, or the block of a `check`, that reaches its end | `return`, `break`, `continue`, or `else v` |
 | `statement-unreached` | a statement that no way reaches, after `return`, `break`, `continue` or a call that never returns | remove it, or the exit before it |
