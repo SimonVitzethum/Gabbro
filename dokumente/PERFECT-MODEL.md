@@ -405,8 +405,19 @@ on EVERY run, fair or not, and follow from `Local` alone:
 - `InvariantsPreserved`: every declared invariant (type, lock-protected, module, loop) holds at every cut at which
   no context is inside a writer of it, at every release and at every acquisition of its lock.
 - `RaceFree`: in the run's happens-before over the base machines (`StepHb` in A, `Hb` in B) every two
-  conflicting accesses (same location, one a write, one non-atomic) are ordered by happens-before; device
-  registers only under linear device authority. This happens-before is **not** the RC11 graph: it has no
+  conflicting accesses (a common byte, one a write, one non-atomic) are ordered by happens-before; device
+  registers only under linear device authority. An access covers 1, 2, 4 or 8 bytes of a word at a multiple of that
+  number; two accesses of contexts of the program that share a byte but cover different ranges race even when both
+  are atomic, since no vendor says what a read finds then (`Mixed` in A, `StartedAt` in `RaceFree` of B; an outside
+  party writes any bytes and values at any time, so its width makes no access of the program race). Memory is normal
+  or device memory from the creation of its cell. Between the two only the fences `before device` (what the context
+  did before, then its write to the device) and `after device` (its read of the device, then what it does later)
+  order anything (`deviceSync` in A, `ThroughDevice` in B); release and acquire order through normal memory, so a
+  doorbell or a status read without its fence is a race with the device. The words over which a declared device talks to
+  the program are device memory, and no context of the program does a read-modify-write on device memory
+  (`RegistersKept`, on A and on B): a register reached as normal memory would lend its order, and no vendor gives a
+  read-modify-write of a register a meaning in general. Apart from these two fences
+  this happens-before is **not** the RC11 graph: it has no
   fence edges and no release sequences (a releasing write synchronises only with an acquiring read that reads
   it directly, so it is narrower than RC11 there and race freedom over it is stronger, and the checker refuses
   programs that would synchronise only by a fence or a release sequence), and both machines have the
@@ -1220,7 +1231,9 @@ except through regions granted to it. In the built catalogue the rows above are 
   18 (`imageIntact`), 19 (`fair`), 20 (`authenticLink`), 21 (`iommuFlush`), 22 (`noSignals`), kind 23
   (`crypto`) and kinds 24–31 beside kinds 0–16, and a text that selects a kind above 31 is refused. A kind that
   reads no argument — every kind except 0, 1, 2, 4, 6 and 16 — is selected only with argument zero, so
-  `k ∈ rowsOf` is literally the kind chosen.
+  `k ∈ rowsOf` is literally the kind chosen; two rows stand at argument one of such a kind: 45 = 32 + 13
+  (`messageOrdered`: an interrupt of a device is a write behind all its earlier writes) and 54 = 32 + 22
+  (`lineDelivered`: an interrupt line raised while enabled is delivered at least once after its last raise).
   Satisfiability is proved jointly for the rows a platform uses. Hardware
 events in a run come only from rows. Same-address-space foreign code (`extern fn`) does not exist; in-image
 bindings are ordinary Gabbro functions.
@@ -1738,11 +1751,11 @@ name.
 | Update and move of a running program | the state is handed over by a protocol; a snapshot that runs twice is excluded by `noRestore` or is a declared fork | form |
 | Several hosts | hosts are parties; agreement is library code with its own invariants | form |
 | 32-bit targets, protection without translation | the address width is a parameter, and a protected range takes the place of a page | row |
-| Memory types | uncached, write-combining and device memory: a type of the mapping with its own order | form |
-| Streaming stores | stores that bypass the caches are ordered only by their fence | form |
-| Accesses of different widths to one place, unaligned accesses | one order, or refused; an access that may tear is no atomic one | form |
-| Spurious, lost and merged interrupts | an interrupt says "look", never "it happened once" | form |
-| Order of device writes and their interrupt | a completion is trusted only after a read or a flag that orders it | form |
+| Memory types | two kinds from the creation of a cell, normal and device; only the fences `before device` and `after device` order between them; write-combining memory is device memory whose stores may merge and wait until a fence | form |
+| Streaming stores | no program sees them: the compiler uses them inside one whole copy that ends with their fence, and proves the copy equal to plain stores; one store of 16 to 64 bytes to a device queue is a form | compiler |
+| Accesses of different widths to one place, unaligned accesses | two unordered accesses that overlap in different ranges race, atomic or not; unaligned data is accessed in parts and never atomic | form |
+| Spurious, lost and merged interrupts | a handler starts whenever it is not masked, early, twice or without a cause; only progress uses `lineDelivered`, at least one delivery after the last raise | form |
+| Order of device writes and their interrupt | the interrupt orders nothing; order comes from a flag the device releases, from a register read and `after device`, or from the row `messageOrdered` | form |
 | Page faults of devices, memory that migrates between processor and accelerator | the move changes no value, only time | form |
 | Reset of a hung accelerator | its work ends with a failure, its loans come back | form |
 | Time taken by the layers below (firmware, hypervisor) | a bound of the row; without it time bounds do not hold | row |
@@ -1759,7 +1772,7 @@ Refused: transactional memory (its fall-back is a lock), new microcode in a runn
 controller works, exact cycle counts, protection keys (a type holds the right), machine code a program writes itself.
 
 No entry costs run time in a program that does not use it. Order: what touches the order of memory first (memory
-types, streaming stores, accesses of different widths, interrupts and the order of device writes), then the parameters
+types, accesses of different widths, interrupts and the order of device writes), then the parameters
 nothing may fix as a constant (address width, page sizes, clocks, kinds of processors), then memory, interrupts,
 devices, guests; the 32-bit targets come after x86-64.
 
@@ -1881,8 +1894,9 @@ model reports at the granularity the language offers:
    and width it reads or writes at its offset; `memorySafeAt` requires them to match the layout of the live
    generation. The layout is well formed (`LayoutOk`): the elaborated layouts define it only at slot starts
    — an interior word of a multi-word slot, padding and an untyped field are holes with no
-   entry — every slot has positive width and a slot inside the cell ends inside it. Reading a variant's payload under another case, a slot under a foreign type, or one location with
-   accesses of different widths is a `MemorySafe` violation; a checked decoding (a `format` view, L3) is the only way
+   entry — every slot has positive width and a slot inside the cell ends inside it. An access may name bytes of its slot (1, 2, 4 or 8 at a
+   multiple of that number, `Bytes.Ok`); a write of a part leaves the other bytes. Reading a variant's payload under another
+   case, a slot under a foreign type, or a slot with another width than its layout gives is a `MemorySafe` violation; a checked decoding (a `format` view, L3) is the only way
    to read bytes as a type, and it is an access of that type.
 6. **No undefined contents.** A `Ref` allocation starts zero; the model machine matches it: a read of a slot or
    region before its first write observes zero or is an error step of `Impl`, never an arbitrary value.
@@ -1969,7 +1983,12 @@ nothing and projects nothing.
    every access of a device program is one the bus side may take. Key cells are not on the bus: a
    compromised unit forges answers and tags, but that it gives out the keys it holds is not modelled. What it
    reads is judged at its clearance, what it writes is an outside value, and a driver that takes its
-   buffer back with a revoke stays race free. Shared words are therefore accessed atomically, a
+   buffer back with a revoke stays race free. A device raises a line and the interrupt controller takes it by
+   relaxed accesses, so a handler knows nothing of what the device wrote; under the row `messageOrdered` the raise
+   carries the device's earlier writes. For safety a line may come at any time, twice, without a cause or never: a
+   controller may be compromised like any device. Fairness owes a controller steps only under the row `lineDelivered`,
+   and only on fair runs does this row keep its bus side from taking it over, so nothing but progress and shares rests
+   on it. Shared words are therefore accessed atomically, a
    value of a device is checked before it is used, and progress rests on no action of a device: a
    driver that needs an answer asks a question, whose missing answer progress excuses, as with any
    outside party. It may stop waiting when the clock passes a deadline and ask again; the new attempt is a question of
@@ -2126,8 +2145,8 @@ not bind it, while noninterference counts every handle or window a party of the 
 it: a program whose secret reaches a lower party this way is refused; on S closing a window closes what was
 handed on from it); hold-time limits of locks;
 memory limits checked by B; a crash restarting every context in B; contexts that end and start again;
-shared handles (`share`); page allocation (`allocP`: a data cell of whole pages at a page-aligned
-base, the form of every cell granted or shared to an outside party); a test for an arrived answer (`msgPresent`); unconfined outside parties that
+shared handles (`share`); page allocation (`allocP`: a cell of whole pages at a page-aligned
+base, plain data or device memory, the form of every cell granted or shared to an outside party); a test for an arrived answer (`msgPresent`); unconfined outside parties that
 write anywhere; and the guard that a goal theorem has exactly the shape `GabbroGoal M` (done). (b) `M₀`,
 built fresh: the abstract syntax of the forms (from `Ast/Inventory` and the grammar of `Text`), their
 elaboration into code with the libAB devices linked in, the checker as rules over programs, and the proof of
