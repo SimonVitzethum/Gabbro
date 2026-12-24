@@ -5650,9 +5650,9 @@ each place holds what the same place of the other holds. Four side conditions co
    - `a * b == b * a`; `0 * b == 0` and `(a + 1) * b == a * b + b`;
    - for numbers that are not negative and every two products or quotients of the condition, `a <= c && b <= d ==> a * b
      <= c * d` and `a <= c && d <= b ==> a / b <= c / d`, where a number `x` is also the product `x * 1`;
-   - with `l <= a <= h` and `m <= b <= k` for the bounds of `a` and `b`: `a * b` lies between the smallest and the
-     largest of `l * m`, `l * k`, `h * m`, `h * k`; `l * b <= a * b <= h * b` for `b >= 0`, the other way round for `b
-     <= 0`, and the same with `a` and `b` exchanged; `l / k <= a / b <= h / m` for `l >= 0`, `m > 0`;
+   - with `l <= a <= h` and `m <= b <= k` for the bounds of `a` and `b`: `l * b <= a * b <= h * b` for `b >= 0`, the
+     other way round for `b <= 0`, and the same with `a` and `b` exchanged; `a * b` lies between the smallest and the
+     largest of `l * m`, `l * k`, `h * m`, `h * k`; `l / k <= a / b <= h / m` for `l >= 0`, `m > 0`;
    - for `n > 0`: `a == (a / n) * n + a % n`, `0 <= a % n < n`, and for `a >= 0` also `a % n <= a` and `a / n <= a`.
    The *bounds* of a number, here and for the 64 values above, are taken in one case, that is, after every comparison of
    the condition is chosen true or false (section 22.7): the smallest and the largest fraction with which the linear
@@ -5742,8 +5742,11 @@ their bounds.
       index terms at which the values break it, at most twelve at a time. Each waiting fact that the values break is
       entered.
    5. A product, quotient or word whose value is not the computed one: when the condition is false with the computed
-      ones in place, the search ends with these values. Else the waiting facts as in 2, then for a word the clauses of
-      its first wrong bit, for the others the first fact of rule 3 above that the values break.
+      ones in place, the search ends with these values. Else the waiting facts as in 2. Then each one that is wrong
+      gives a clause, quotients first, then words, then products, and those in the goal before all others: a word that
+      of its first wrong bit, or its result for these two values where both sides have at most 64; the others the first
+      fact of rule 3 above that the values break, in the order in which they stand there. The smallest and the largest
+      of four products are asked only when this gives nothing. No value is guessed for a factor with more than 64.
 6. When none does, the condition is computed with these values and exact arithmetic, every product, word and sum in it.
 
 Each kind of term has its part in this. A scalar that is a `number` here and a `word` there, as `x` in `x & 7 == 0 && x
