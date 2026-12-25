@@ -75,15 +75,6 @@ theorem Cast.Turn.silent (O : Z.Ok img os hw Q)
   rw [S.Ledger.op_read hq h.stepped.step h.stepped.before h.stepped.how, show t.rip = μ.t.rip by rw [h.sees]; rfl, key]
   rfl
 
-/-- What is held with the right to write is held with any. -/
-theorem holds_less (h : HoldsWith tr img k b i true) : ∀ w, HoldsWith tr img k b i w := by
-  generalize hv : true = v at h
-  induction h with
-  | given h1 h2 h3 h4 h5 =>
-    subst hv
-    exact fun w => .given h1 h2 h3 (fun _ => h4 rfl) h5
-  | stopped h1 h2 h3 h4 _ h5 ih => exact fun w => .stopped h1 h2 h3 h4 (ih hv w) h5
-
 /-- The room a thread is about to give back it has no more. -/
 theorem Cast.Estate.gone (E : Z.Estate δ s) (L : Z.Latched Q) (P : Z.Plots ls) (hu : s.threads k = some u)
     (hd : u.done = false) (h : (δ k).due = .gone r.1 r.2) : ¬ Z.Hand (δ k) r := fun h1 => by
