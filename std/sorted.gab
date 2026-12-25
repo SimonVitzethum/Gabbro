@@ -65,7 +65,7 @@ pub fn Sorted.get(self: &Self, key: K) -> V else Missing
 pub fn Sorted.put(self: &mut Self, key: K, value: V) else Full
     ensures self.holds(key, value)
     ensures old(self.lacks(key)) ==> self.len == old(self.len) + 1
-    ensures else self.len == N && self.lacks(key)
+    ensures else unchanged(*self) && self.len == N && self.lacks(key)
 {
     let at = self.place(key);
     if at < self.used && self.keys[at] == key {
@@ -84,7 +84,7 @@ pub fn Sorted.put(self: &mut Self, key: K, value: V) else Full
 pub fn Sorted.remove(self: &mut Self, key: K) -> V else Missing
     ensures old(self.holds(key, result))
     ensures self.lacks(key) && self.len == old(self.len) - 1
-    ensures else self.lacks(key)
+    ensures else unchanged(*self) && self.lacks(key)
 {
     let at = self.place(key);
     if at == self.used || self.keys[at] != key { fail Missing(); }
