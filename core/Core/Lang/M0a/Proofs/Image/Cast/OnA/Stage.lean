@@ -33,9 +33,9 @@ def asksBy : Option Deed → List Nat
 
 namespace ByA
 
-/-- No line looks for an answer the context took already. -/
+/-- A line looks only for an answer the context asked for and has not taken. -/
 def _root_.Gabbro.Core.Lang.M0a.Rig.Once (G : Rig) : Prop := ∀ c ∈ G.crew, ∀ {t : List Exchange} {m p : Nat} {S : Regs},
-  Spot (.begin (G.gifts c)) (G.tree c) t (.take m p) S → S.num p ∉ Lang.M0a.answered [] t
+  Spot (.begin (G.gifts c)) (G.tree c) t (.take m p) S → S.num p ∈ asksOf t ∧ S.num p ∉ Lang.M0a.answered [] t
 
 /-- Where all contexts are, with what is told of the lines each has before it. -/
 structure Stage (G : Rig) (code : Code) (decl : Decl) (hw : Hw) (ρ : Nat → Reg) (t : Reg) (W : List Nat) (P : Nat → Nat)
@@ -133,7 +133,7 @@ theorem Stage.go (hG : G.Ok code decl hw ρ t W) (hO : G.Once) (hP : Far P) (hpw
       | send g1 => exact A.send hG (h.lawful hG hs hl) hg rfl g1
       | ask => exact A.ask hG (h.lawful hG hs hl) hg rfl
       | @take _ _ _ _ _ _ _ x g1 =>
-        have := A.looks hG (h.lawful hG hs hl) hg g1 fun _ => hO d (h.member hs) (h.spot hs hl)
+        have := A.looks hG (h.lawful hG hs hl) hg g1 fun _ => (hO d (h.member hs) (h.spot hs hl)).2
         cases x <;> exact this
       | held g1 => exact A.held hG (h.lawful hG hs hl) hg rfl g1
 
@@ -162,7 +162,7 @@ theorem Stage.notes {I : Img} {p : Pt} {o : Gabbro.Core.S.SOp} {T : Gabbro.Core.
     (hP : Far P) (hpw : hw.pageWords = 512) (h : Stage G code decl hw ρ t W P w X L σ a) (hs : a.ref.started d = true)
     (hl : L d = u) (hu : Notes I p u o v) (hp : p.reg = T.reg)
     (h1 : ∀ c, a.ref.started c = true → (L c).over = false → ∀ r ∈ (L c).rooms, r.1 + r.2 ≤ mapWords) :
-    ∃ m ev, sMarkOf (o.read T) = some m ∧ Comes code decl hw a d [] [m] []
+    ∃ m ev, sMarkOf (o.read T) = some m ∧ asksOf ev = [] ∧ startsOf ev = [] ∧ Comes code decl hw a d [] [m] []
       (Stages G code decl hw ρ t W P w X L σ d ev v) := by
   have hg : ¬ G.AtGate X d := h.off hG hs hl fun n on k hn => by
     cases hu with
@@ -173,28 +173,28 @@ theorem Stage.notes {I : Img} {p : Pt} {o : Gabbro.Core.S.SOp} {T : Gabbro.Core.
   | more hd hx =>
     have hL := h.lawful hG hs hl
     cases hx with
-    | mark => cases hd; exact ⟨_, _, rfl, h.does hs hl (.more .mark) (A.marks hG hL rfl hg)⟩
-    | require => cases hd; exact ⟨_, _, rfl, h.does hs hl (.more .require) (A.requires hG hL rfl hg)⟩
+    | mark => cases hd; exact ⟨_, _, rfl, rfl, rfl, h.does hs hl (.more .mark) (A.marks hG hL rfl hg)⟩
+    | require => cases hd; exact ⟨_, _, rfl, rfl, rfl, h.does hs hl (.more .require) (A.requires hG hL rfl hg)⟩
     | share _ _ g3 =>
       cases hd with
       | share g4 =>
-        refine ⟨_, _, ?_, h.does hs hl (.more (.share g4)) (A.shares hG hL rfl hg g4)⟩
+        refine ⟨_, _, ?_, rfl, rfl, h.does hs hl (.more (.share g4)) (A.shares hG hL rfl hg g4)⟩
         rw [← g3, hp]
         rfl
     | grant _ _ g3 =>
       cases hd with
       | give g4 g5 g6 =>
-        refine ⟨_, _, ?_, h.does hs hl (.more (.give g4 g5 g6)) (A.gives hG hL rfl hg g4 g5 g6)⟩
+        refine ⟨_, _, ?_, rfl, rfl, h.does hs hl (.more (.give g4 g5 g6)) (A.gives hG hL rfl hg g4 g5 g6)⟩
         rw [← g3, hp]
         rfl
     | place _ _ g3 =>
       cases hd with
       | placed g4 g5 g6 g7 =>
-        exact ⟨_, _, room_read (k := 1) (by rw [← hp]; exact g3),
+        exact ⟨_, _, room_read (k := 1) (by rw [← hp]; exact g3), rfl, rfl,
           h.does hs hl (.more (.placed g4 g5 g6 g7)) (A.places hG hP hpw hL rfl hg g4 g5 g6 g7 h1)⟩
   | @free R B N g c ws k K r g1 g2 g3 =>
     have hL := h.lawful hG hs hl
-    exact ⟨_, [], rfl, h.does hs hl (.free g2) (A.drops hG hL hg g2 fun _ hr _ => hr)⟩
+    exact ⟨_, [], rfl, rfl, rfl, h.does hs hl (.free g2) (A.drops hG hL hg g2 fun _ hr _ => hr)⟩
 
 end ByA
 

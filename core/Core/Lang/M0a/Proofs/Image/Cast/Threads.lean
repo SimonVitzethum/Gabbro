@@ -143,7 +143,7 @@ theorem Cast.On.spawns (O : Z.Ok img os hw W) {on : (Extra.spawn s x n).on = tru
         (congrArg (8 * ·) O.base.symm))
     (by rw [he.entry]; exact O.short _ he.mem) (by rw [he.stack]; exact word_small8 (O.low _ he.mem).1) he.few
     (fun i hi => ⟨Nat.lt_of_lt_of_le (hs.placed i hi) hlow.2, ?_, fun b hb => ?_⟩) (fun b hb => (hfresh b hb).1)
-    (fun b hb => ?_) (fun r q hq σ' hσ => ?_) (fun q hq σ' hσ => ?_) (fun j q hj hq σ₀ σ' h₀ hσ => ?_)
+    (fun b hb => ?_) (fun r q hq σ' hσ => ?_) (fun q hq σ' hσ => ?_) (fun j q hj hq σ₀ σ' h₀ hn hσ => ?_)
     (fun σ₀ σ' h₀ h1 => ⟨_, hu, .started he.mem he.other hnew (asks h₀) h1⟩)
     (fun σ₀ σ' h₀ h1 => ⟨_, hu, .refused he.mem he.other hnew (asks h₀) h1⟩) σ hT.meets
   · rintro rfl
@@ -221,7 +221,8 @@ theorem Cast.On.spawns (O : Z.Ok img os hw W) {on : (Extra.spawn s x n).on = tru
           O.split h2 h3 he.mem he.other (fun h8 => hnew (h8 ▸ h1)) (.inl ⟨c1, c2⟩) (.inl h7)
       rw [h7, hσ.deal, hq.deal]
       exact ⟨h2, h3, h5, h6⟩
-  · refine .born hj ⟨_, he.mem, he.other, asks h₀, rfl⟩ (O.enters he.mem ⟨fun _ => hq.stack.trans he.stack, hq.words,
+  · refine .born hj ⟨_, he.mem, he.other, asks h₀, hn.trans (congrArg (·, 0) he.entry), rfl⟩
+      (O.enters he.mem ⟨fun _ => hq.stack.trans he.stack, hq.words,
         fun b hb => (hq.own b).mpr hb, fun b hb =>
       (hq.val b hb).trans (hfresh b hb).2, hq.stand, ?_, fun h4 => absurd h4 he.other⟩
       (hq.at_.trans he.entry) σ' hσ)

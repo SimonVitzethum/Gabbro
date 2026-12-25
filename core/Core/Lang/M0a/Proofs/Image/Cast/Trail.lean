@@ -119,7 +119,7 @@ inductive Cast.Acts (Z : Cast) (img : S.SImage) (W : Sites) (σ τ : Sight) : Ho
 def Cast.trail (Z : Cast) (img : S.SImage) (os : S.Os) (W : Sites) : Trail Tale where
   there g _ σ := ∃ v p, Relation.ReflTransGen Hush g.line v ∧ Z.On W os g.ctx g.kids v g.due p σ
   link g σ w τ g' := ∃ v, Relation.ReflTransGen Hush g.line v ∧ Z.Acts img W σ τ w { g with line := v } g'
-  born _ σ _ _ g' := ∃ e, Z.mem e ∧ e ≠ 0 ∧ Asks img σ none 3 (Z.entry e) ∧ g' = Z.start e
+  born _ σ _ τ g' := ∃ e, Z.mem e ∧ e ≠ 0 ∧ Asks img σ none 3 (Z.entry e) ∧ τ.t.entry = (Z.entry e, 0) ∧ g' = Z.start e
 
 variable {Z : Cast} {img : S.SImage} {os : S.Os} {hw : S.SHw} {W : Sites} {c k : Nat} {J : List Nat} {d d' : Due}
   {p : Pt} {σ τ : Sight} {u v v' : Mid} {w : How} {L : List (Nat × Nat)} {i : S.SInstr} {m : Option S.SOp}

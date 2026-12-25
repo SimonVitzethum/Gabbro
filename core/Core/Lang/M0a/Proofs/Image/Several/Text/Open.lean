@@ -141,7 +141,8 @@ theorem Next.spawnI (Q : Nat → Prop) (R : (Nat → Prop) → Bytes → Prop) (
     (h3 : ∀ r q, Begun y Q R s c r (p.at_ + 13) p q → From img os hw W G ⟨g₁, k.thread⟩ q)
     (h5 : ∀ q, Refused y s c (p.at_ + 13) p q → From img os hw W G ⟨g₀, k.thread⟩ q)
     (h4 : ∀ j q, j ≠ k.thread → Born Q R (y.entry c) (y.stack c) p q →
-      ∀ σ τ, Calling p (p.at_ + 5) 3 (y.entry c) σ → Meets τ q → G.Past img (Safe img os hw W G) k σ .on j τ)
+      ∀ σ τ, Calling p (p.at_ + 5) 3 (y.entry c) σ → τ.t.entry = (y.entry c, 0) → Meets τ q →
+        G.Past img (Safe img os hw W G) k σ .on j τ)
     (h6 : ∀ σ τ, Calling p (p.at_ + 5) 3 (y.entry c) σ → τ.t.reg .rax < 2 ^ 64 - 1 → G.link k.tale σ .on τ g₁)
     (h7 : ∀ σ τ, Calling p (p.at_ + 5) 3 (y.entry c) σ → τ.t.reg .rax = 2 ^ 64 - 1 → G.link k.tale σ .on τ g₀) :
     Next img os hw W G (Safe img os hw W G) k p := by
@@ -174,7 +175,7 @@ theorem Next.spawnI (Q : Nat → Prop) (R : (Nat → Prop) → Bytes → Prop) (
   have ans : ∀ fl r, p'.answered os hw fl r .rax = word r := fun _ _ => Place.answer
   have call : ∀ {σ}, Meets σ p' → Calling p (p.at_ + 5) 3 (y.entry c) σ := fun h => h.calling rfl e1 e2 rfl rfl rfl
   refine .spawn Q R (o 5 _ rfl).1 ?_ ?_ ?_ ?_ (quiet_at (o 5 _ rfl).2) h1 (fun r h v m fl ha hno => ?_)
-    (fun r h entry sp fl hr hd hsq => ?_) fun j h entry sp fl hj hsq σ τ hσ hτ => ?_
+    (fun r h entry sp fl hr hd hsq => ?_) (fun j h entry sp fl hj hsq σ τ hσ hn hτ => ?_) ?_
   · show os.exits (r₁ .rax) = false
     rw [e1]
     exact hos.goes.1
@@ -222,8 +223,12 @@ theorem Next.spawnI (Q : Nat → Prop) (R : (Nat → Prop) → Bytes → Prop) (
     have b1 : p'.starts os fl (y.stack c) .rsp = y.stack c := by
       rw [Place.starts]
       exact put_word hsp
-    exact (fun q hq b => h4 j q hj b σ τ (call hσ) hq) _ hτ ⟨rfl, b1, fun _ => Iff.rfl, fun _ _ => rfl, fun _ => rfl,
+    exact (fun q hq b => h4 j q hj b σ τ (call hσ) (hn.trans (congrArg (y.entry c, ·) e5)) hq) _ hτ ⟨rfl, b1,
+      fun _ => Iff.rfl, fun _ _ => rfl, fun _ => rfl,
       rfl, put_small fun _ => word_lt _⟩
+  · show img.io.input (r₁ .rax) _ = none
+    rw [e1]
+    exact hos.asks 3 (.inl rfl) _
 
 /-- The place behind the instructions for `join c`: the thread owns what thread `j` left, the bytes `got`. -/
 structure Joined (got : Nat → Prop) (K : Kid) (j : Nat) (p q : Place) : Prop where
