@@ -150,12 +150,12 @@ theorem Cast.On.takes (O : Z.Ok img os hw W) (h : Z.On W os c J u d p σ) (hu : 
     · obtain ⟨v, h11, h12⟩ := h5 r h10
       have h13 := h11
       cases h13
-      exact Cast.Way.past (h12 c' e) hu (.wait a ((answer_rax hT' rfl h10).symm ▸ h11)) (hN.step h11) hc hT'
+      exact Cast.Way.past (h12 c' e) hu (.wait a ((answer_rax hT' rfl h10).symm ▸ h11) h2) (hN.step h11) hc hT'
         (h11.mine ▸ hK')
     · obtain ⟨v, h11, h12⟩ := h6
       have h13 := h11
       cases h13
-      exact Cast.Way.past (h12 c' e) hu (.intr a h11) (hN.step h11) hc hT' (h11.mine ▸ hK')
+      exact Cast.Way.past (h12 c' e) hu (.intr a h11 h2) (hN.step h11) hc hT' (h11.mine ▸ hK')
   | exit h1 h2 h3 h4 h5 h6 h7 => exact nomatch h7.symm.trans (O.yard c hc)
   | @lent _ _ i _ h1 h2 h3 h4 =>
     exact hT.step O hc hK h1 h2 (quiet_some nofun nofun nofun nofun) (fun a ha => allowed_mine h3 ha) (fun g hg => by
