@@ -34,11 +34,14 @@ fn head(o: &Options) else Failed {
     defer file.close();
     let mut line = List.create::[u8](LONGEST)?;
     defer line.free();
+    let mut output = files.Writer.output()?;
+    defer else output.discard();
     for number in 1 ..= o.lines {
-        if !file.read_line(&mut line, most: LONGEST)? { return; }
-        if o.numbers { files.print("{number}  "); }
-        files.print("{line.items()}\n");
+        if !file.read_line(&mut line, most: LONGEST)? { break; }
+        if o.numbers { output.print("{number}  ")?; }
+        output.print("{line.items()}\n")?;
     }
+    output.finish()?;
 }
 
 fn main(handoff: host.Handoff) -> u8 on start {
