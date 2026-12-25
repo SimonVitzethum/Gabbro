@@ -168,18 +168,23 @@ theorem Prog.Ok.keeps {R : Root} (hR : Rooted (elaborateText p.text) (Decl.ofTex
   obtain ⟨k, hk⟩ := List.getElem?_of_mem hst
   exact Mild.low hp.meek.main (((hp.rig hs).mildly (p.rig_dom ▸ hR) hr).steps k st hk)
 
-/-- Every execution of a program stands beside runs of A that keep the guarantees. -/
-theorem Ran.watch (R : Ran p hw t0 x) : ∃ img ua, Watch (elaborateText p.text) (Decl.ofText p.text) hw
-    (domainsOfText p.text) t0 img ua x := by
+/-- Every execution of a program, with the memory it started from, stands beside runs of A that keep the guarantees. -/
+theorem Ran.watchFrom (R : Ran p hw t0 x) {img ua : Nat → Nat} (X : ExecutionOfFrom (elaborateText p.text) hw
+    (Decl.ofText p.text).outside (Decl.ofText p.text).device (Decl.ofText p.text).clearance (domainsOfText p.text) t0
+    img ua x) : Watch (elaborateText p.text) (Decl.ofText p.text) hw (domainsOfText p.text) t0 img ua x := by
   have K := hp.calm hs
   have hG := hp.rig hs
   have h1 := hG.safeOnA
   have h2 := hG.noRaceOnA
   rw [p.rig_dom] at h1 h2
-  obtain ⟨img, ua, X⟩ := R.run
-  exact ⟨img, ua, X, X.several R.dur (fun _ _ h => (Prog.heldForm h).team.threaded) (R.alone hp hs)
+  exact ⟨X, X.several R.dur (fun _ _ h => (Prog.heldForm h).team.threaded) (R.alone hp hs)
     (fun i c m he _ => ⟨(R.msgs i c m he).1.trans (hp.headed.label _).symm, (R.msgs i c m he).2, K.random _⟩)
     K.zeroes (fun _ _ => ⟨K.iommu, K.pages⟩) h1 h2, R.start, fun _ hR _ _ hr _ => hp.keeps hs hR hr⟩
+
+theorem Ran.watch (R : Ran p hw t0 x) : ∃ img ua, Watch (elaborateText p.text) (Decl.ofText p.text) hw
+    (domainsOfText p.text) t0 img ua x :=
+  have ⟨img, ua, X⟩ := id R.run
+  ⟨img, ua, R.watchFrom hp hs X⟩
 
 /-- No context is started twice in one start. -/
 theorem Ran.spawnsOnce (R : Ran p hw t0 x) : x.SpawnsOnce := by

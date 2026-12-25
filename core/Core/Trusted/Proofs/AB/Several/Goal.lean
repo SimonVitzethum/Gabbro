@@ -163,29 +163,43 @@ theorem ExecutionOfFrom.several
     obtain ⟨s, c₀, d, h7, h8, h9⟩ := (h5 h3).2.1 h2 (i, e) (h4.1 i e he (.inl ⟨rfl, h1⟩)) h6
     exact ⟨s, c₀, d, hwf.hbForward _ _ h8, h7, h9⟩
 
-/-- A run of A goes beside the execution, from its start or its last crash to its end, and its first start is any one
-    that matches that of the execution. -/
-theorem ExecutionOfFrom.besideFrom
-    (h : ExecutionOfFrom code hw decl.outside decl.device decl.clearance dom t0 img ua x)
-    (S : Several code decl hw dom x) {c₀ : Ctx → Ctl} (hc₀ : ∀ c, (AdmissibleCtlOne code c (c₀ c) ∨ c₀ c = Ctl.init
+/-- A run of A goes beside the execution, from its start or its last crash to its end; its first start is any one that
+    matches that of the execution, and each context is on its way to the control `g` names for it. -/
+theorem Several.besideTo (S : Several code decl hw dom x) {g : Ctx → Option TCtl}
+    (ht : ∀ c, decl.outside c = false → ∃ evs, x.EventsOf c evs ∧ Walks x code hw c (g c) (.run (t0 c)) evs)
+    {c₀ : Ctx → Ctl} (hc₀ : ∀ c, (AdmissibleCtlOne code c (c₀ c) ∨ c₀ c = Ctl.init
       code c) ∧ CtlRel x.log c 0 (c₀ c) (t0 c) ∧ (t0 c).owed = none) {n : Nat} (hn : n ≤ x.size) :
-    ∃ k R u run ix L, Standing code decl hw dom x k n R u run ix L ∧ R.ctl = c₀ := by
-  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, ht, -⟩ := h
+    ∃ k R u run ix L, Standing code decl hw dom x g k n R u run ix L ∧ R.ctl = c₀ := by
   have hE : Even x 0 0 (State.empty dom none) := by rw [← S.dom0]; exact .start x
   refine S.beside (R₀ := ⟨c₀, Root.first dom c₀, []⟩) ⟨⟨.inl rfl, Nat.le_refl _, fun _ _ h =>
       absurd h (Nat.not_lt_zero _),
     .first fun c => (hc₀ c).1, .start _, .nil x _, fun _ _ _ _ _ _ _ h => absurd h (Nat.not_lt_zero _), hE,
     .start _ x dom, .start x, .start decl hw x dom, fun _ _ => .empty rfl rfl, fun _ _ h => (by cases h),
     fun _ _ _ _ h => (by cases h), fun _ _ _ h => (by cases h)⟩, fun _ _ => rfl, fun c hc => ?_⟩ _ hn
+  obtain ⟨evs, h1, h2⟩ := ht c hc
+  exact ⟨_, [], evs, h1.left S.wf, nofun, h2, ⟨rfl, (hc₀ c).2.1, fun p h => by
+    rw [(hc₀ c).2.2] at h; cases h⟩, by
+      show 0 + dueEvents (t0 c).owed ≤ 0
+      rw [(hc₀ c).2.2]
+      exact Nat.le_refl 0⟩
+
+/-- A run of A goes beside the execution, from its start or its last crash to its end, and its first start is any one
+    that matches that of the execution. -/
+theorem ExecutionOfFrom.besideFrom
+    (h : ExecutionOfFrom code hw decl.outside decl.device decl.clearance dom t0 img ua x)
+    (S : Several code decl hw dom x) {c₀ : Ctx → Ctl} (hc₀ : ∀ c, (AdmissibleCtlOne code c (c₀ c) ∨ c₀ c = Ctl.init
+      code c) ∧ CtlRel x.log c 0 (c₀ c) (t0 c) ∧ (t0 c).owed = none) {n : Nat} (hn : n ≤ x.size) :
+    ∃ k R u run ix L, Standing code decl hw dom x (fun _ => none) k n R u run ix L ∧ R.ctl = c₀ := by
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, ht, -⟩ := h
+  refine S.besideTo (fun c hc => ?_) hc₀ hn
   obtain ⟨evs, h1, h2, -⟩ := ht c
-  exact ⟨_, [], evs, h1.left S.wf, nofun, (h2 hc).1.steps, rfl, (hc₀ c).2.1, fun p h => by
-    rw [(hc₀ c).2.2] at h; cases h⟩
+  exact ⟨evs, h1, (h2 hc).1.steps.walks⟩
 
 /-- A run of A goes beside the execution, from its start or its last crash to its end. -/
 theorem ExecutionOfFrom.beside
     (h : ExecutionOfFrom code hw decl.outside decl.device decl.clearance dom t0 img ua x)
     (S : Several code decl hw dom x) (h0 : ∀ c, RestartTCtlOk code c (t0 c)) {n : Nat} (hn : n ≤ x.size) :
-    ∃ k R u run ix L, Standing code decl hw dom x k n R u run ix L := by
+    ∃ k R u run ix L, Standing code decl hw dom x (fun _ => none) k n R u run ix L := by
   obtain ⟨c₀, hc₀⟩ := Classical.skolem.mp fun c => ctl_of_restart (h0 c) x.log 0
   obtain ⟨k, R, u, run, ix, L, H, -⟩ := h.besideFrom S hc₀ hn
   exact ⟨k, R, u, run, ix, L, H⟩
@@ -195,7 +209,7 @@ theorem ExecutionOfFrom.upTo
     (h : ExecutionOfFrom code hw decl.outside decl.device decl.clearance dom t0 img ua x)
     (S : Several code decl hw dom x) (h0 : ∀ c, RestartTCtlOk code c (t0 c)) {i : Nat} {e : Ev}
     (he : x.event i = some e) (hh : e.ofHw = false) :
-    ∃ k R u run ix L, Standing code decl hw dom x k (i + 1) R u run ix L ∧ k ≤ i ∧
+    ∃ k R u run ix L, Standing code decl hw dom x (fun _ => none) k (i + 1) R u run ix L ∧ k ≤ i ∧
       ∀ a e', x.event a = some e' → e'.ofHw = false → a < k → x.CrashBetween a i := by
   obtain ⟨k, R, u, run, ix, L, H⟩ := h.beside S h0 (S.wf.lt_size he)
   have hk : k ≤ i := by
@@ -215,7 +229,8 @@ theorem ExecutionOfFrom.upTo
 /-- A run of A that goes beside the whole execution is, from its first start,
     one in which each context does the same. -/
 theorem Standing.serial {k : Nat} {R : Root} {u : CSys} {run : Run} {ix : List Nat} {L : List Ev} (hw' : x.WellFormed)
-    (H : Standing code decl hw dom x k x.size R u run ix L) :
+    {g : Ctx → Option TCtl}
+    (H : Standing code decl hw dom x g k x.size R u run ix L) :
     ∃ es, ReachesBy (CStep code decl hw) (Root.first dom R.ctl) es u ∧ SameThreadsInside decl.outside x
       (Execution.ofList (readRun (State.empty dom none) [] (emitted CEv.emit es)) dom none) := by
   obtain ⟨es, h1, -, rfl⟩ := H.reached.by_

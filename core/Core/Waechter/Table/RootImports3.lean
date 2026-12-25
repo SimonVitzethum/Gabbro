@@ -210,9 +210,6 @@ public import Core.Lang.M0a.Proofs.Keep.Lock
 public import Core.Lang.M0a.Proofs.Live.Body
 public import Core.Lang.M0a.Proofs.Live.Quits
 public import Core.Lang.M0a.Proofs.Live.OnA
-public import Core.Lang.M0a.Proofs.Live.Short
-public import Core.Lang.M0a.Proofs.Live.Count
-public import Core.Lang.M0a.Proofs.Live.Next
 public import Core.Lang.M0a.Proofs.Live.OnB
 public import Core.Lang.M0a.Proofs.Goal.Bounded
 public import Core.Lang.M0a.Proofs.Goal.Code
@@ -430,13 +427,7 @@ public import Core.Trusted.Proofs.Solo.Duty
 public import Core.Trusted.Proofs.Solo.Events
 public import Core.Trusted.Proofs.Solo.Heap
 public import Core.Trusted.Proofs.Solo.Answers
-public import Core.Trusted.Proofs.Solo.Next.Adds
-public import Core.Trusted.Proofs.Solo.Next.Carried
-public import Core.Trusted.Proofs.Solo.Next.Ends
-public import Core.Trusted.Proofs.Solo.Next.Goes
-public import Core.Trusted.Proofs.Solo.Next.Runs
 public import Core.Trusted.Proofs.Solo.Next.Snoc
-public import Core.Trusted.Proofs.Solo.Next.Twin
 public import Core.Trusted.Proofs.Platform.Drive
 public import Core.Trusted.Proofs.Platform.Play
 public import Core.Trusted.Proofs.Platform.PlayRuns
@@ -481,7 +472,6 @@ public import Core.Trusted.Proofs.AB.Several.Beside.Root
 public import Core.Trusted.Proofs.AB.Several.Beside.Stand
 public import Core.Trusted.Proofs.AB.Several.Beside.Serial
 public import Core.Trusted.Proofs.AB.Several.Goal
-public import Core.Trusted.Proofs.AB.Several.Next.Base
 public import Core.Trusted.Proofs.AB.Several.Light
 public import Core.Trusted.Proofs.AB.Several.Roam
 public import Core.Trusted.Proofs.AB.Several.Rows

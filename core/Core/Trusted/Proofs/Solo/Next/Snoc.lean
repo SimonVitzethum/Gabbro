@@ -165,4 +165,40 @@ theorem snoc_wellFormed (hc : e.ctx = c) (ho : e.ofHw = false) : (x.snoc c e).We
     · exact ⟨Nat.lt_succ_of_lt (hx.poIn _ _ h).1, Nat.lt_succ_of_lt (hx.poIn _ _ h).2⟩
     · exact ⟨Nat.lt_succ_of_lt (hx.lt h), Nat.lt_succ_self _⟩
 end
+
+section
+variable {x : Execution} (hx : x.WellFormed)
+include hx
+
+theorem upTo_past {j : Nat} (hj : x.size ≤ j) : x.upTo j = x.upTo x.size := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hj
+  have h1 : (List.map (x.size + ·) (List.range k)).filterMap x.event = [] := by
+    refine List.filterMap_eq_nil_iff.mpr fun a ha => ?_
+    obtain ⟨b, _, rfl⟩ := List.mem_map.mp ha
+    exact hx.end_ (Nat.le_add_right _ _)
+  rw [Execution.upTo, Execution.upTo, List.range_add, List.filterMap_append, h1, List.append_nil]
+
+theorem heldList_past (c : Ctx) {j : Nat} (hj : x.size ≤ j) : x.heldList c j = x.heldList c x.size := by
+  have h := upTo_past hx hj
+  rw [Execution.upTo, Execution.upTo] at h
+  rw [Execution.heldList, Execution.heldList, h]
+
+theorem shapeAt_past {j : Nat} (hj : x.size ≤ j) : x.shapeAt j = x.shapeAt x.size := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hj
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    rw [← Nat.add_assoc, Execution.shapeAt, hx.end_ (Nat.le_add_right _ _)]
+    exact ih (Nat.le_add_right _ _)
+
+theorem not_past (hh : x.handoff = canonicalHandoff x.event) {i j : Nat} (h : Hb x i j) : j < x.size := by
+  induction h with
+  | po h => exact (hx.poIn _ _ h).2
+  | sw h =>
+    refine Nat.lt_of_not_le fun hj => ?_
+    obtain ⟨d, h1⟩ := (h.forth (fun _ _ h => hx.hbForward _ _ (.po h)) hh).2
+    cases (hx.end_ hj).symm.trans h1
+  | trans _ _ _ ih => exact ih
+end
+
 end Gabbro.Core.Axiomatic
