@@ -13,7 +13,7 @@ Rust is the largest source of the surface syntax and of the idea that ownership 
 | `let`, `let mut` | the same; a name cannot be declared twice while it is known |
 | `let x = e else { ... }` | the `else` receives every failure of `e`; it is the only path a failure takes besides `?` |
 | `let Some(x) = e else { ... }`, `if let` | `let .some(x) = e else { ... }`, `if let .some(x) = e { ... }`, for one case of a union only |
-| `e?` | the same; there is no conversion trait: another error type fits only as the one case of a union that holds it, or as a record without fields |
+| `e?` | the same; a new error type says by `caused_by` what it makes of the other, and one that is a case of a union is put there |
 | ownership, moves, `&T`, `&mut T` | the same distinction of one writer or many readers; no lifetime parameters: a result names its source with `from`; owned values are ended by a written call, not at the end of a scope; `&out T` is new |
 | `&[T]`, `[T; N]`, `[v; N]` | slices and arrays with the length in front, `&[]T`, `[N]T`; `[v; N]` as a value is the same |
 | `u8` to `u128`, `i8` to `i128`, `usize`, `isize`, `f32`, `f64`, `bool` | the same names; a range can be part of the type, `u32 in 0 ..< 64` |
