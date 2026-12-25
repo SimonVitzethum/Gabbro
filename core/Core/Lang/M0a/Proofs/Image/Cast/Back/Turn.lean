@@ -13,7 +13,7 @@ public import Core.Lang.M0a.Proofs.Image.Several.Text.Again
 namespace Gabbro.Core.Lang.M0a.OnS
 
 open Gabbro.Core Gabbro.Core.Goal
-open Gabbro.Core.S.Ledger (How Sites Sight Kin Few Retold howOf norm Book)
+open Gabbro.Core.S.Ledger (How Sites Sight Kin Few Retold howOf norm Book Sees)
 
 /-- Thread `k` steps from `t` to `t'` in the way `o`, sees `μ` before and `ν` behind it, and the tales go on from `γ` to
     `γ'`. -/
@@ -39,7 +39,8 @@ variable {Z : Cast} {img : S.SImage} {os : S.Os} {hw : S.SHw} {Q : Sites} {s s' 
 theorem Cast.turn (hR : Retold (Z.trail img os Q).shut tr img os hw Q n B s e B' s' γ γ')
     (hs : S.SStep img.code os hw s e s') (he : S.Ledger.Tame e) : (howOf os e = none ∧ (∀ k a, e ≠ .flush k a) ∧ γ' =
         γ) ∨
-      ∃ k o μ ν t t', Z.Turn img os hw Q s e s' γ γ' k o μ ν t t' := by
+      ∃ k o μ ν t t', Z.Turn img os hw Q s e s' γ γ' k o μ ν t t' ∧ Sees tr img Q n B s k t μ ∧
+        (o ≠ .gone → Sees tr img Q (n + 1) B' s' k t' ν) := by
   cases hR with
   | idle h1 h2 => exact .inl ⟨h1, h2, rfl⟩
   | @step _ k t μ o h1 h2 h3 h4 h5 _ h7 h8 h9 h10 =>
@@ -64,16 +65,16 @@ theorem Cast.turn (hR : Retold (Z.trail img os Q).shut tr img os hw Q n B s e B'
       exact ⟨hd, e', b2, b3, b4, by rw [← b5, b1.self]; rfl, b6⟩
     by_cases ho : o = .gone
     · subst ho
-      exact ⟨k, .gone, μ, μ, t, t', ⟨h1, he, hs, h2, a1⟩, h3, h4.self, fun h => absurd rfl h, h5, .inl (h8 rfl), a2,
-        ⟨fun _ => rfl, fun _ => S.Ledger.gone_done hs he h1 a1⟩, others, born⟩
+      refine ⟨k, .gone, μ, μ, t, t', ⟨⟨h1, he, hs, h2, a1⟩, h3, h4.self, fun h => absurd rfl h, h5, .inl (h8 rfl), a2,
+        ⟨fun _ => rfl, fun _ => S.Ledger.gone_done hs he h1 a1⟩, others, born⟩, h4, fun h => absurd rfl h⟩
     · have hd : t'.done = false := by
         rcases a3 with a3 | ⟨n, args, r, ps, rfl, a4, _⟩
         · exact a3.trans h3
         · refine absurd ?_ ho
           exact (congrArg Prod.snd (Option.some.inj h1)).symm.trans (if_pos a4)
       obtain ⟨τ, b1, _, b2⟩ := h9 ho t' a1 hd
-      exact ⟨k, o, μ, τ, t, t', ⟨h1, he, hs, h2, a1⟩, h3, h4.self, fun _ => b1.self, h5, b2, a2,
-        ⟨fun h => (by cases hd.symm.trans h), fun h => absurd h ho⟩, others, born⟩
+      exact ⟨k, o, μ, τ, t, t', ⟨⟨h1, he, hs, h2, a1⟩, h3, h4.self, fun _ => b1.self, h5, b2, a2,
+        ⟨fun h => (by cases hd.symm.trans h), fun h => absurd h ho⟩, others, born⟩, h4, fun _ => b1⟩
 
 /-- What a thread sees of an answer. -/
 theorem Asks.answer (h : Asks img μ m n a) (hs : Stepped img os hw s e s' k .on t t') (hσ : μ.t = norm t)

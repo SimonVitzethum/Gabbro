@@ -136,7 +136,8 @@ theorem At.room {g s q : Nat} (hG : G.Ok code decl hw ρ t W) (hP : Far W P) (hp
       (fun e y hy hn => ?_) hnew
       (by show _ + (a.ctl d).reg (ρ q) ≤ _; rw [hq]; exact Nat.le_trans h2.2.2 hmax)
       (fun _ _ h' => by rw [h.here.carries.world.durable] at h'; cases h')) (fun _ => ?_) (fun _ => ?_)
-      (gate_off (.inl hg)) fun e rd b hb hc hs => ⟨fun r hr hn hk => ?_, ?_⟩).mono fun b hb => ⟨hb.1, h.heard.more hb.2⟩
+      (gate_off (.inl hg)) fun e rd b hb hc hs => ⟨fun r hr hn hk => ?_, ?_⟩).mono fun b hb => ⟨hb.1,
+      h.heard.more hb.2.1 fun c l => hb.2.2.elim fun _ hx => (congrFun (congrFun hx c) l).trans (h.heard.calm c l)⟩
   · show e + y.size ≤ c ∨ c + (a.ctl d).reg (ρ q) ≤ e
     rw [hq]
     exact far hy hn
@@ -168,7 +169,7 @@ theorem At.noRoom {g s q : Nat} (hG : G.Ok code decl hw ρ t W)
   have hgw : g ∈ W := h.here.lies.atom.2.1 g (.head _)
   refine h.same (r := fun e => some (.allocFail d _ 0 (kindOf 0) 0 e (fun _ => some (0, 1)) false _ _)) hG hl (.inl hg)
     (.refused h0) (fun _ _ => .allocSFail ..) (fun _ => ?_) (fun _ => .plain rfl rfl rfl rfl (fun _ _ _ => rfl) rfl)
-    (fun _ => ⟨rfl, rfl⟩) fun r hr hn hk => ?_
+    (fun _ => ⟨rfl, rfl, rfl⟩) fun r hr hn hk => ?_
   · show [Exchange.room ((a.ctl d).reg (ρ q)) false] = _
     rw [hq]
   · have he : r ≠ g := fun he => hn (if_pos he)
@@ -185,7 +186,8 @@ theorem At.drops {g : Nat} {ws : List Nat} {N' : List (Nat × Nat)} (hG : G.Ok c
         ⟨R.setArr g none, B, N', k, K, false⟩) := by
   refine (h.scene.line (ev := []) (r := fun e => some (.free d _ e _)) hG h.started h.here (.free h0) hl
     (fun _ _ => .free _) (fun _ => rfl) (fun _ => .plain rfl rfl rfl rfl (fun _ _ _ => rfl) rfl) (gate_off (.inl hg))
-    fun e rd b hb hc hs => ⟨fun r hr hn hk => ?_, ?_⟩).mono fun b hb => ⟨hb.1, h.heard.more hb.2⟩
+    fun e rd b hb hc hs => ⟨fun r hr hn hk => ?_, ?_⟩).mono fun b hb => ⟨hb.1,
+      h.heard.more hb.2.1 fun c l => hb.2.2.elim fun _ hx => (congrFun (congrFun hx c) l).trans (h.heard.calm c l)⟩
   · have he : r ≠ g := fun he => hn (if_pos he)
     exact h.here.base r hr (fun h' => hn ((if_neg he).trans h')) (key_beside he hk)
   · rw [hb]
@@ -228,7 +230,8 @@ theorem At.places {l s q : Nat} (hG : G.Ok code decl hw ρ t W) (hP : Far W P) (
       (fun y hy => Classical.byContradiction fun hn => (far hy hn).elim (fun h => h.2 rfl) (Nat.not_succ_le_self _))
       (by show _ + (a.ctl d).reg (ρ q) ≤ _; rw [hq]; exact hP.inside l hlw)
       (fun _ _ h' => by rw [hw'.durable] at h'; cases h')) (fun _ => ?_) (fun _ => ?_)
-      (gate_off (.inl hg)) fun e rd b hb hc hs => ⟨fun r hr hn hk => ?_, ?_⟩).mono fun b hb => ⟨hb.1, h.heard.more hb.2⟩
+      (gate_off (.inl hg)) fun e rd b hb hc hs => ⟨fun r hr hn hk => ?_, ?_⟩).mono fun b hb => ⟨hb.1,
+      h.heard.more hb.2.1 fun c l => hb.2.2.elim fun _ hx => (congrFun (congrFun hx c) l).trans (h.heard.calm c l)⟩
   · have h6 : (a.ctl d).reg (ρ q) % hw.pageWords = 0 := h5
     rw [hq, hpw] at h6
     cases h6

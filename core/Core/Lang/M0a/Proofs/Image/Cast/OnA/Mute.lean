@@ -79,6 +79,11 @@ theorem Mutes.received (h : Mutes code decl hw c u es v) : v.ref.received = u.re
   | refl => rfl
   | step _ _ _ _ h5 _ _ ih => exact ih.trans (by rw [h5]; rfl)
 
+theorem Mutes.ticket (h : Mutes code decl hw c u es v) : v.ref.ticket = u.ref.ticket := by
+  induction h with
+  | refl => rfl
+  | step _ _ _ _ h5 _ _ ih => exact ih.trans (by rw [h5]; rfl)
+
 /-- From `u` context `c` comes to a state with `P` and shows nothing. -/
 def Mute (code : Code) (decl : Decl) (hw : Hw) (c : Ctx) (u : CSys) (P : CSys → Prop) : Prop :=
   ∃ es w, Mutes code decl hw c u es w ∧ P w
