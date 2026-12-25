@@ -33,6 +33,8 @@ structure Locks (x : Execution) (k n : Nat) (lk : Nat → Option (Ctx × Nat)) (
     t < t'
   full : ∀ l t, sv l ≤ t → t < nx l → ∃ c, tk c l = some t
   served : ∀ l, sv l ≤ nx l
+  taken : ∀ a c l r, k ≤ a → a < n → x.event a = some (.lockAcquire c l r) →
+    (∀ i, a < i → i < n → x.event i ≠ some (.lockRelease c l)) → lk l = some (c, r)
 
 variable {x : Execution} {k₀ n : Nat} {lk : Nat → Option (Ctx × Nat)} {tk : Ctx → Nat → Option Nat} {sv nx : Nat → Nat}
 
@@ -44,6 +46,7 @@ theorem Locks.start (x : Execution) (k : Nat) (nx : Nat → Nat) : Locks x k k (
   order _ _ _ _ _ _ _ h := by cases h
   full _ _ h h' := absurd h' (Nat.not_lt.mpr h)
   served _ := Nat.le_refl _
+  taken _ _ _ _ h h' := absurd h' (Nat.not_lt.mpr h)
 
 /-- A wait stands on over an event that is no wait and no acquisition of the same context and lock. -/
 theorem Execution.waits_succ {e : Ev} (he : x.event n = some e) {c l w : Nat} (h1 : e ≠ .lockWait c l)
@@ -79,13 +82,16 @@ theorem Locks.unique (L : Locks x k₀ n lk tk sv nx) {c c' l t : Nat} (h : tk c
     rfl
   · exact absurd (L.order _ _ _ _ _ _ _ h' h h2 h1 h3) (Nat.lt_irrefl _)
 
+theorem before_last {a n : Nat} (h : a < n + 1) (h' : n ≠ a) : a < n :=
+  Nat.lt_of_le_of_ne (Nat.le_of_lt_succ h) fun h => h' h.symm
+
 /-- An event that is no step of a lock. -/
 theorem Locks.keep (L : Locks x k₀ n lk tk sv nx) {e : Ev} (he : x.event n = some e) (h1 : ∀ c l, e ≠ .lockWait c l)
     (h2 : ∀ c l r, e ≠ .lockAcquire c l r) (h3 : ∀ c l, e ≠ .lockRelease c l) : Locks x k₀ (n + 1) lk tk sv nx := by
   have hw : ∀ c l w, x.Waits k₀ c l w (n + 1) ↔ x.Waits k₀ c l w n := fun c l w => x.waits_succ he (h1 c l) (h2 c l)
   refine ⟨fun l c r h => ?_, fun c l t h => ?_, fun c l w h => L.waits c l w ((hw _ _ _).mp h),
     fun c c' l t t' w w' h h' h4 h5 => L.order c c' l t t' w w' h h' ((hw _ _ _).mp h4) ((hw _ _ _).mp h5), L.full,
-    L.served⟩
+    L.served, fun a c l r h h' h4 h5 => ?_⟩
   · obtain ⟨a, h4, h5, h6⟩ := L.held l c r h
     refine ⟨a, ⟨h4.1, Nat.lt_succ_of_lt h4.2⟩, h5, fun k h7 h8 => ?_⟩
     rcases Nat.lt_succ_iff_lt_or_eq.mp h8 with h9 | rfl
@@ -94,6 +100,8 @@ theorem Locks.keep (L : Locks x k₀ n lk tk sv nx) {e : Ev} (he : x.event n = s
       exact fun h => h3 c l (Option.some.inj h)
   · obtain ⟨⟨w, h4⟩, h5⟩ := L.ticket c l t h
     exact ⟨⟨w, (hw _ _ _).mpr h4⟩, h5⟩
+  · exact L.taken a c l r h (before_last h' fun h6 => h2 c l r (Option.some.inj (he.symm.trans (h6 ▸ h4)))) h4
+      fun i h6 h7 => h5 i h6 (Nat.lt_succ_of_lt h7)
 
 /-- A context draws the next ticket. -/
 theorem Locks.wait (L : Locks x k₀ n lk tk sv nx) (hk : k₀ ≤ n) {c l : Nat} (he : x.event n = some (.lockWait c l))
@@ -114,7 +122,7 @@ theorem Locks.wait (L : Locks x k₀ n lk tk sv nx) (hk : k₀ ≤ n) {c l : Nat
     x.waits_succ he (fun h1 => by cases h1; exact h ⟨rfl, rfl⟩) fun r h1 => by cases h1
   have hw0 : x.Waits k₀ c l n (n + 1) := ⟨⟨hk, Nat.lt_succ_self n⟩, he, fun k h1 h2 => absurd h2 (Nat.not_lt.mpr h1)⟩
   refine ⟨fun l' c' r h => ?_, fun c' l' t h => ?_, fun c' l' w h => ?_, fun c1 c2 l' t t' w w' h h' h1 h2 h3 => ?_,
-    fun l' t h1 h2 => ?_, fun l' => ?_⟩
+    fun l' t h1 h2 => ?_, fun l' => ?_, fun a c' l' r h h' h4 h5 => ?_⟩
   · obtain ⟨a, h4, h5, h6⟩ := L.held l' c' r h
     refine ⟨a, ⟨h4.1, Nat.lt_succ_of_lt h4.2⟩, h5, fun k h7 h8 => ?_⟩
     rcases Nat.lt_succ_iff_lt_or_eq.mp h8 with h9 | rfl
@@ -176,11 +184,13 @@ theorem Locks.wait (L : Locks x k₀ n lk tk sv nx) (hk : k₀ ≤ n) {c l : Nat
       subst h1
       exact Nat.le_succ_of_le (L.served _)
     · exact L.served l'
+  · exact L.taken a c' l' r h (before_last h' fun h6 => by cases he.symm.trans (h6 ▸ h4)) h4
+      fun i h6 h7 => h5 i h6 (Nat.lt_succ_of_lt h7)
 
 /-- A context whose turn it is takes the lock. -/
 theorem Locks.acquire (L : Locks x k₀ n lk tk sv nx) (hk : k₀ ≤ n)
     {c l r : Nat} (he : x.event n = some (.lockAcquire c l r))
-    (h0 : tk c l = some (sv l)) :
+    (hl : lk l = none) (h0 : tk c l = some (sv l)) :
     Locks x k₀ (n + 1) (upd lk l (some (c, r))) (upd tk c (upd (tk c) l none)) (upd sv l (sv l + 1)) nx := by
   have ht : ∀ c' l', upd tk c (upd (tk c) l none) c' l' = if c' = c ∧ l' = l then none else tk c' l' := by
     intro c' l'
@@ -199,7 +209,7 @@ theorem Locks.acquire (L : Locks x k₀ n lk tk sv nx) (hk : k₀ ≤ n)
     · exact (h.2.2 n h1 (Nat.lt_succ_self n)).2 r he
     · cases he.symm.trans h.2.1
   refine ⟨fun l' c' r' h => ?_, fun c' l' t h => ?_, fun c' l' w h => ?_, fun c1 c2 l' t t' w w' h h' h1 h2 h3 => ?_,
-    fun l' t h1 h2 => ?_, fun l' => ?_⟩
+    fun l' t h1 h2 => ?_, fun l' => ?_, fun a c' l' r' h h' h4 h5 => ?_⟩
   · change (if l' = l then some (c, r) else lk l') = _ at h
     split at h
     · rename_i h1
@@ -257,6 +267,13 @@ theorem Locks.acquire (L : Locks x k₀ n lk tk sv nx) (hk : k₀ ≤ n)
       subst h1
       exact (L.ticket _ _ _ h0).2.2
     · exact L.served l'
+  · show (if l' = l then some (c, r) else lk l') = _
+    rcases Nat.lt_succ_iff_lt_or_eq.mp h' with h6 | rfl
+    · have h7 := L.taken a c' l' r' h h6 h4 fun i h7 h8 => h5 i h7 (Nat.lt_succ_of_lt h8)
+      rw [if_neg fun h8 => by rw [h8, hl] at h7; cases h7]
+      exact h7
+    · cases he.symm.trans h4
+      exact if_pos rfl
 
 /-- A release clears the lock where the releasing context holds it. -/
 theorem Locks.release (L : Locks x k₀ n lk tk sv nx) {c l : Nat} (he : x.event n = some (.lockRelease c l)) :
@@ -265,7 +282,7 @@ theorem Locks.release (L : Locks x k₀ n lk tk sv nx) {c l : Nat} (he : x.event
     x.waits_succ he (fun h => by cases h) fun r h => by cases h
   refine ⟨fun l' c' r h => ?_, fun c l t h => ?_, fun c l w h => L.waits c l w ((hw _ _ _).mp h),
     fun c c' l t t' w w' h h' h4 h5 => L.order c c' l t t' w w' h h' ((hw _ _ _).mp h4) ((hw _ _ _).mp h5), L.full,
-    L.served⟩
+    L.served, fun a c' l' r h h' h4 h5 => ?_⟩
   · split at h
     · cases h
     · rename_i h1
@@ -279,5 +296,14 @@ theorem Locks.release (L : Locks x k₀ n lk tk sv nx) {c l : Nat} (he : x.event
         exact h1 ⟨rfl, by rw [h]; rfl⟩
   · obtain ⟨⟨w, h4⟩, h5⟩ := L.ticket c l t h
     exact ⟨⟨w, (hw _ _ _).mpr h4⟩, h5⟩
+  · have h6 : a < n := before_last h' fun h6 => by cases he.symm.trans (h6 ▸ h4)
+    have h7 := L.taken a c' l' r h h6 h4 fun i h7 h8 => h5 i h7 (Nat.lt_succ_of_lt h8)
+    show (if l' = l ∧ (lk l).map Prod.fst = some c then none else lk l') = _
+    rw [if_neg fun h8 => ?_]
+    · exact h7
+    · obtain ⟨rfl, h8⟩ := h8
+      rw [h7] at h8
+      cases h8
+      exact h5 n h6 (Nat.lt_succ_self n) he
 
 end Gabbro.Core.Axiomatic
