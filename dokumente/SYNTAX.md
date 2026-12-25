@@ -4535,15 +4535,26 @@ pub fn Listener.accept(self: &mut Listener, until: deadline) -> Connection else 
 pub fn Listener.close(self: Listener);  // also: Connection.close, Incoming.close, Outgoing.close, Packets.close
 /// `c.peer` is the address of the other end.
 pub fn Connection.open(address: Address, until: deadline) -> Connection else SocketError;
-/// How many bytes came, at least one; 0 is the end.
-pub fn Connection.read(self: &mut Connection, target: &mut List[u8], until: deadline) -> usize else SocketError;
-pub fn Connection.read_exactly(self: &mut Connection, target: &out []u8, until: deadline) else SocketError;
-pub fn Connection.read_line(self: &mut Connection, line: &mut List[u8], most: usize, until: deadline) else SocketError;
-/// Returns when the system has taken all bytes; whether they arrive only an answer of the other side tells.
-pub fn Connection.write(self: &mut Connection, bytes: &[]u8, until: deadline) else SocketError;
+/// A `Connection` and its half `Incoming`.
+pub interface Reading {
+    /// Its socket, and what has arrived and is not yet read.
+    fn source(self: &mut Self) -> Source from self;
+    /// Appends what has arrived to `target` and tells how many bytes; waits for the first, 0 is the end.
+    fn read(self: &mut Self, target: &mut List[u8], until: deadline) -> usize else SocketError;
+    /// Fills `target`; an end of the connection before that is `.closed`.
+    fn read_exactly(self: &mut Self, target: &out []u8, until: deadline) else SocketError;
+    fn read_line(self: &mut Self, line: &mut List[u8], most: usize, until: deadline) else SocketError;
+}
+/// A `Connection` and its half `Outgoing`.
+pub interface Writing {
+    fn sink(self: &mut Self) -> Sink from self;
+    /// Returns when the system has taken all bytes; whether they arrive only an answer of the other side tells.
+    fn write(self: &mut Self, bytes: &[]u8, until: deadline) else SocketError;
+    fn write_all(self: &mut Self, parts: &[]&[]u8, until: deadline) else SocketError;  // The parts in one call
+    fn write_file(self: &mut Self, file: &files.Handle, count: usize, until: deadline) -> usize else SocketError;
+}
 pub fn Connection.finish(self: &mut Connection);  // Nothing more comes from here; reading goes on
-/// Two halves, so that one context reads while another one writes. `Incoming` has `read`, `read_exactly` and
-/// `read_line`, `Outgoing` has `write` and `finish`.
+/// Two halves, so that one context reads while another one writes; `outgoing.finish()` ends its half.
 pub fn Connection.split(self: Connection) -> (incoming: Incoming, outgoing: Outgoing) else Rejected[Connection];
 /// Single messages of at most `LONGEST` bytes, which may be lost, doubled or overtaken.
 pub fn Packets.open(address: Address) -> Packets else SocketError;
