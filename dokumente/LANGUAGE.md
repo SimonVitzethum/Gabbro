@@ -133,18 +133,19 @@ architecture lacks; there the form is refused or its result is computed by code.
 | `cpu.switch` vector state | `xsave`, `xrstor` | n: `stp q...`, SVE | n: `fsd`, `vs8r.v` |
 | `per_cpu` | `gs` | `TPIDR_EL1` | `tp` |
 | load `.relaxed` | plain `mov` | n: `ldr` and a branch on the value | n: `ld` and a branch on the value |
-| `fetch_...`, `swap`, `compare_exchange` with `.relaxed` and a used result | as below | n: the same branch behind it | n: the same branch behind it |
+| `fetch_...`, `swap`, `compare_exchange` with `.relaxed` | as below | n: the same branch behind it | n: the same branch behind it |
 | load `.acquire`, store `.release` | plain `mov` | `ldar` or `ldapr`, `stlr` | n: `fence` around, or `Zalasr` |
 | store `.sequential` | `xchg` | `stlr` | n: `fence`, `sd`, `fence` |
 | `compare_exchange` | `lock cmpxchg` | `cas` | `Zacas`, else - |
 | `compare_exchange_weak` | as above | as above | `Zacas`, else `lr`, `sc` once |
 | `set_bit`, `clear_bit` | `lock bts`, `lock btr` | `ldset`, `ldclr` | `amoor`, `amoand` |
 | `fetch_add` | `lock xadd` | `ldadd` | `amoadd` |
-| `fetch_min`, `fetch_max` | - | `ldsmin`, `ldsmax` | `amomin`, `amomax` |
-| `fetch_and`, `fetch_or` with a used result | - | `ldclr`, `ldset` | `amoand`, `amoor` |
-| the same without it | `lock and`, `lock or` | the same | the same |
+| `add`, `sub` | `lock add`, `lock sub` | the same with no register for the value before | the same with `x0` |
+| `fetch_min`, `fetch_max`, `min`, `max` | - | `ldsmin`, `ldsmax` | `amomin`, `amomax` |
+| `fetch_and`, `fetch_or`, `fetch_xor` | - | `ldclr`, `ldset`, `ldeor` | `amoand`, `amoor`, `amoxor` |
+| `and`, `or`, `xor` | `lock and`, `lock or`, `lock xor` | the same | the same |
 | `fetch_add`, `swap` of 1 and 2 bytes | `lock xadd`, `xchg` | `ldaddb`, `swpb` and the like | `Zabha`, else - |
-| `fetch_add` of floats | - | `ldfadd` with `FEAT_LSFE`, else - | - |
+| `fetch_add`, `add` of floats | - | `ldfadd` with `FEAT_LSFE`, else - | - |
 | `cpu.interrupts_off` for one lock | flags saved in a register | `daif` saved in a register | `csrrci`, value kept |
 | `atomic_double` | `lock cmpxchg16b` | `casp` | `Zacas`, else - |
 | `wait_while` for a processor | `monitor`, `mwait` or `umwait`, else sleep | `wfe` | `Zawrs`, else sleep |
@@ -255,7 +256,7 @@ does not need.
 | `place`, `appender` | loads and stores; for `reserve` one load and at most one atomic add | the same | the same |
 | `.ordered_groups`: `grid.scan_add`, `reserve_in_order` | the ordered add of GWS or GDS where present, else a chain of atomics in memory: groups start in order | a chain of atomics where the row promises that a group that has begun runs on, else - | the same |
 | `fold`, `scan_add` of a group | n: over the lanes of a wave, then group memory | the same | the same; for whole numbers the subgroup operation |
-| `fetch_add` on floats | `global_atomic_add_f32` | atomic float message | where promised, else a loop |
+| `add` on floats | `global_atomic_add_f32` | atomic float message | where promised, else a loop |
 | `texture` | image instructions | sampler messages | operations of the intermediate form |
 | dispatch | packet in a user queue | command in a ring or batch | queue of the vendor's driver as a party |
 | `.unified_memory` | on parts with one memory | on parts with one memory | where promised |
