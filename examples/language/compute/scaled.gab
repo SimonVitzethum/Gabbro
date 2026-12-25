@@ -15,7 +15,7 @@ fn run_on_device(
 ) else Failed
     requires x.len == y.len
 {
-    add_scaled.run(queue, a: 2.0, x, y, until: time.within(time.milliseconds(50)))?;
+    add_scaled.run(queue, a: 2.0, x, y, until: time.milliseconds(50).from_now())?;
 }
 
 fn blur(x: &[]f32, y: &mut []f32) on grid(y.len) requires x.len == y.len {

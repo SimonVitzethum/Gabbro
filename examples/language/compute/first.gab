@@ -15,7 +15,7 @@ fn main() -> u8 on start {
 }
 
 fn run() -> u32 else Failed {
-    let limit = time.within(time.seconds(1));
+    let limit = time.seconds(1).from_now();
     let mut queue = accelerator.open::[board.gpu](0, slots: 1, until: limit)?;
     defer queue.close(limit);
     let mut numbers = pages.allocate_slice::[u32](1024)?;

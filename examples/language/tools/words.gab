@@ -1,7 +1,7 @@
 // Counts the words of a file and prints the most frequent ones: an application with a file, a map, a sorted list and
 // output. The name of the file is the first argument. The map and the list borrow the words from `bytes`.
 
-use std.files, std.files.FileError, std.list.List, std.map.Map, std.sort, std.text, std.walks;
+use std.files.FileError, std.list.List, std.map.Map, std.sort, std.text, std.walks;
 
 declare app: domain(memory: 512 << 20);
 
