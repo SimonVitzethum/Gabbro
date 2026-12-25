@@ -1,0 +1,38 @@
+// A matrix whose extents are part of its type: a product of two that don't fit together is refused where it is written,
+// and no test of a shape is left at run time.
+
+declare app: domain(memory: 1 << 20);
+
+pub record Matrix[R: usize, C: usize] { cells: [R][C]f32; }
+
+pub fn Matrix.of(cells: [R][C]f32) -> Self { return Matrix(cells); }
+
+pub fn Matrix.times[K: usize](self: &Self, other: &Matrix[C, K]) -> Matrix[R, K] {
+    let mut result = Matrix.of::[R, K]([[0.0; K]; R]);
+    for i in 0 ..< R {
+        for j in 0 ..< K {
+            let mut sum: f32 = 0.0;
+            for k in 0 ..< C { sum = fma(self.cells[i][k], other.cells[k][j], sum); }
+            result.cells[i][j] = sum;
+        }
+    }
+    return result;
+}
+
+pub fn Matrix.turned(self: &Self) -> Matrix[C, R] {
+    let mut result = Matrix.of::[C, R]([[0.0; R]; C]);
+    for i in 0 ..< R {
+        for j in 0 ..< C { result.cells[j][i] = self.cells[i][j]; }
+    }
+    return result;
+}
+
+fn lengths(points: &Matrix[2, 3]) -> Matrix[2, 2] {
+    // points.times(points) is refused: it is no Matrix[3, K].
+    return points.times(&points.turned());
+}
+
+fn multiplies() -> bool on test {
+    let squares = lengths(&Matrix.of([[1.0, 2.0, 2.0], [0.0, 3.0, 4.0]]));
+    return squares.cells[0][0] == 9.0 && squares.cells[1][1] == 25.0 && squares.cells[0][1] == squares.cells[1][0];
+}
