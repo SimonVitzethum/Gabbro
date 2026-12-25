@@ -2091,7 +2091,7 @@ pub fn unwritten.forget[T: copied](self: &mut Self) ensures written(self) == 0;
 /// The memory as an array, once all of it is written.
 pub fn unwritten.finish(self: own[Self, H]) -> own[[]T, H]
     requires written(self) == self.len
-    ensures result.len == old(self.len);
+    ensures result.len == old(self.len) && same_bits(&result[0 ..< result.len], old(self.filled()));
 /// Each value that is written, the first one first, for a `for`, which frees the memory at its end.
 @ends pub fn unwritten.take_all(self: own[Self, H]) -> drain[T];
 pub union AccessKind { read; write; }
@@ -4275,16 +4275,19 @@ pub fn slice.position(self: &[]u8, value: u8) -> usize else Outside
     fail Outside();
 }
 pub fn slice.array[N: usize, T: type](self: &mut? []T) -> &mut? [N]T from self
-    requires self.len == N;
+    requires self.len == N
+    ensures same_bits(&result[0 ..< N], self);
 pub fn slice.fill[T: copied](self: &mut []T, value: T)
-    ensures forall i in 0 ..< self.len: self[i] == value
+    ensures forall i in 0 ..< self.len: same_bits(self[i], value)
     costs 16 * self.len;
 pub fn slice.copy_from[T: copied](self: &mut []T, source: &[]T)
     requires self.len == source.len
-    ensures forall i in 0 ..< self.len: self[i] == source[i]
+    ensures forall i in 0 ..< self.len: same_bits(self[i], source[i])
     costs 16 * self.len;
 pub fn slice.move_within[T: copied](self: &mut []T, source: usize, target: usize, count: usize)
     requires source + count <= self.len && target + count <= self.len
+    ensures same_bits(&self[target ..< target + count], old(&self[source ..< source + count]))
+    ensures forall i in 0 ..< self.len: i < target || i >= target + count ==> same_bits(self[i], old(self[i]))
     costs 16 * count;
 @field pub fn view.extents(self: &Self) -> &[R]usize from self;
 @field pub fn view.len(self: &Self) -> usize;
@@ -6599,7 +6602,7 @@ pub fn NotStarted.quarantined(self: &Self) -> bool;  // A loan among the argumen
 pub fn fill_zero[T: zeroable](target: &mut []T) on batch;
 pub fn copy[T: plain](source: &[]T, target: &mut []T) on batch
     requires source.len == target.len
-    ensures forall i in 0 ..< source.len: target[i] == source[i];
+    ensures forall i in 0 ..< source.len: same_bits(target[i], source[i]);
 pub fn write_time(target: &mut u64) on batch;  // The clock of the device; ticks_per_second is its rate
 pub fn ticks_per_second[D: device_name]() -> u64;
 pub union LaunchPart { code; arguments; }
@@ -7648,14 +7651,23 @@ pub fn ascending_by_heap[T: integer](xs: &mut []T)
 The first two invariants of the second loop are of the kind heap and of none, the third is an order. The count is the
 second `ensures`, which each loop keeps without a word (section 22.8).
 
+**Equal, and the same.** The `==` of a clause is the one of the program: for floats it is false of a NaN and true of the
+two zeros, and a `T: copied` has none. Every equality that the checker makes itself says `same_bits` instead: that a
+variable has the value just stored, that ways meet with one, that equal arguments give equal results, and all of section
+22.8 below. From `same_bits` follows `==` for every type without a float in it, and nothing else follows from a float `a
+== b` but that neither is a NaN and that both have one place in the order. The bits of a computed NaN are chosen anew at
+each operation (section 6.3). So `a + b` twice is the same twice only where it is a number, a call that computes with
+floats likewise, and one that also looks at bits, with `bits_as` or `same_bits`, may give two results for the same
+arguments; in a clause the bits of a computed NaN are 0, and under the policy `deterministic` they are so everywhere.
+
 **One procedure.** A verification condition is one goal with the facts known at its place. There is one for each goal,
 never one for each way to it: where ways meet, a variable that they leave with different values becomes a new unknown
-`x` with the fact `p ==> x == v` for each way, `p` its condition, and the other facts of a way stand under its `p`. One
-search decides it, whatever kinds of terms it mixes. This is the *reference procedure*, and it is normative: a checker
-may decide in another way, but accepts and refuses as this one does. It looks for values that make the facts true and
-the goal false. The comparisons, equalities, properties and bits of words in the condition are its *literals*; it keeps
-the literals chosen so far, a list of *clauses*, each of which needs one true literal, and a table of linear sums with
-their bounds.
+`x` with the fact `p ==> same_bits(x, v)` for each way, `p` its condition, and the other facts of a way stand under its
+`p`. One search decides it, whatever kinds of terms it mixes. This is the *reference procedure*, and it is normative: a
+checker may decide in another way, but accepts and refuses as this one does. It looks for values that make the facts
+true and the goal false. The comparisons, equalities, properties and bits of words in the condition are its *literals*;
+it keeps the literals chosen so far, a list of *clauses*, each of which needs one true literal, and a table of linear
+sums with their bounds.
 
 1. *The start.* A formula is entered part by part, in the order of the text. Each `&&`, `||`, `==>` and `!` over
    literals gets a literal of its own with the clauses that define it, and a comparison is a bound of a sum without a
@@ -7685,8 +7697,8 @@ their bounds.
       every six such times the first four add a Gomory cut of its row where it has one, and the others choose `x <= n`.
       Of every four times that `x` is met here, `n` is `v` rounded down in the first and last, and the middle between
       this and the lower bound of `x`, 0 without one, in the others, so that a long range is not walked step by step.
-   3. Two calls of one function with equal arguments and different results: `a == b ==> f(a) == f(b)`, for every such
-      pair. An equality chosen false whose sides have the same value: `x < y || y < x`.
+   3. Two calls of one function with the same arguments and different results: `same_bits(a, b) ==> same_bits(f(a),
+      f(b))`, for every such pair. An equality chosen false whose sides have the same value: `x < y || y < x`.
    4. A property chosen false gets a new unknown for each index. One chosen true gets an instance at each choice of
       index terms at which the values break it, at most twelve at a time. Each waiting fact that the values break is
       entered.
@@ -7708,7 +7720,7 @@ counts below 0. Words are compared as the numbers of their type.
 | other `number` | linear integer arithmetic | cuts and branching over at most `v` variables | `2^(c * v * log m)` |
 | `word` | bit vectors of at most 128 bits | translation to propositional logic | `2^b`, `b` the bits of the unknowns |
 | `value`, unknown functions | equality | congruence closure | `m^2` |
-| `float` | order with NaN and two zeros | the order of the patterns as whole numbers | as difference logic |
+| `float` | a property *is a NaN*, and an order | the patterns as whole numbers, the two zeros one of them | as difference logic |
 | `property` | array property fragment | one instance per index term and index variable, at most two variables; beside `a[i] <= i + n` also at the places before and after each term | `t^2` instances of the parts above, `t` the index terms |
 | `property` with the place above | an order that falls or rises towards place 0 | as before, at the index terms and all places above them, at most 64 each | `64 * t` instances |
 | equal `range`s | - | an index term in one range gives its partner in the other, once for each fact and term | `t` times the facts |
@@ -7787,7 +7799,7 @@ that it sets, and `T` the terms *value of `v` before the loop*, the operands of 
    the body whose ends the loop does not change adds what its passes add together, from nothing on where a way leaves it
    early. There are never more passes than a `usize` can count;
 3. for an array written in the loop only at `xs[i]`, `i` the variable of an enclosing `for i in a ..< b`: `forall j in a
-   ..< i: q(xs[j])`, `q` the fact known of the value stored; and `xs[j] == old value` from `i` on;
+   ..< i: q(xs[j])`, `q` the fact known of the value stored; and that `xs[j]` is the old value from `i` on;
 4. `x.is_some()`, `x == c` and the case of a union for places that a pass leaves in the case it found;
 5. each `ensures` and `ensures else` of the function that speaks of a place that a pass changes and of no `result`,
    `error` or `written`, read as if the function returned here.
@@ -7825,9 +7837,11 @@ An endless loop or a callee without a bound has none. That is refused only where
 **Private functions.** `uses` is computed from the body, bottom-up, and `needs` for every function that has one.
 `requires` is the conjunction of the conditions of the partial operations of the body that are not proven there and that
 can be written over the parameters by substitution along the statements before the first loop, at most eight. `ensures`
-is `result == e` when the body is free of loops and has one `return e;`, the range of the result otherwise, and `p ==
-old(p)` for every place behind a `&mut` parameter that the body does not write. Members of a cycle of calls write their
-clauses.
+is `same_bits(result, e)` when the body is free of loops and has one `return e;`, the range of the result otherwise, and
+`same_bits(p, old(p))` for every place behind a `&mut` parameter that the body does not write. Here `e` is written by
+the same substitution over the parameters as they were given, and over the places behind them in the state in which `e`
+was computed; if a `defer` or the body changes one of these afterwards, or a step has no form there, the range is what
+remains. Members of a cycle of calls write their clauses.
 
 ### 22.9 Expansions
 
