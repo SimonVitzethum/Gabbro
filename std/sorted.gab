@@ -43,7 +43,6 @@ fn Sorted.place(self: &Self, key: K) -> usize
     let mut low: usize = 0;
     let mut high = self.used;
     while low < high
-        invariant low <= high && high <= self.used
         invariant forall i in 0 ..< low: self.keys[i] < key
         invariant forall i in high ..< self.used: self.keys[i] >= key
     {

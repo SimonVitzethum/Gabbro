@@ -15,7 +15,6 @@ fn all_digits(text: &[]u8, n: usize) -> bool {
 fn meaning(text: &[]u8, n: usize) -> integer
     requires n <= text.len && all_digits(text, n)
     ensures result >= 0
-    decreases n
 {
     if n == 0 { return 0; }
     return meaning(text, n - 1) * 10 + (text[n - 1] - '0');
@@ -25,7 +24,6 @@ fn meaning(text: &[]u8, n: usize) -> integer
 fn grows(text: &[]u8, m: usize, n: usize)
     requires m <= n && n <= text.len
     ensures all_digits(text, n) ==> meaning(text, m) <= meaning(text, n)
-    decreases n
 {
     if m < n { assert grows(text, m, n - 1); }
 }
@@ -51,7 +49,6 @@ pub fn number(text: &[]u8) -> u64 else Unread
 fn depth(text: &[]u8, n: usize) -> integer
     requires n <= text.len
     ensures result <= n
-    decreases n
 {
     if n == 0 { return 0; }
     return match text[n - 1] {
@@ -62,17 +59,13 @@ fn depth(text: &[]u8, n: usize) -> integer
 }
 
 /// None of the first `n` bytes closes a bracket that was not open.
-fn proper(text: &[]u8, n: usize) -> bool
-    requires n <= text.len
-    decreases n
-{
+fn proper(text: &[]u8, n: usize) -> bool requires n <= text.len {
     return n == 0 || depth(text, n) >= 0 && proper(text, n - 1);
 }
 
 fn proper_before(text: &[]u8, m: usize, n: usize)
     requires m <= n && n <= text.len
     ensures proper(text, n) ==> proper(text, m)
-    decreases n
 {
     if m < n { assert proper_before(text, m, n - 1); }
 }

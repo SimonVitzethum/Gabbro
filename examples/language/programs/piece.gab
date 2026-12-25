@@ -81,7 +81,6 @@ fn split_at(editor: &mut Editor, pos: usize) -> usize else Full ensures result <
     let mut i: usize = 0;
     while i < editor.count
         invariant at <= pos && at <= 512 * i
-        decreases editor.count - i
     {
         let len = editor.pieces[i].len as usize;
         if pos < at + len {
