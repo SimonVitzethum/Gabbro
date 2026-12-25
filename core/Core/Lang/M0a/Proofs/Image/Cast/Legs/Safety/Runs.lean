@@ -59,18 +59,22 @@ theorem Cast.died (hs : Smooth tr a b) (hab : a ≤ b) (hu : (V a).threads k = s
 
 include O R P N hap
 
-/-- **Who made a region that did not end runs.** -/
-theorem Cast.maker_runs (M : Made tr img i m k r) (hi : i ≤ tr.length) : ∃ u, (V i).threads k = some u ∧
-    u.done = false := by
-  obtain ⟨j, q, h1, _, h2, h3⟩ := (Cast.fates O R P N hap h i hi).2 m M.lt _ _ _ M.alloc M.smooth.calm
+/-- **Who made a region that did not end runs, and has it.** -/
+theorem Cast.maker_has (M : Made tr img i m k r) (hi : i ≤ tr.length) : ∃ u, (V i).threads k = some u ∧
+    u.done = false ∧ Z.Hand (γ i k) r := by
+  obtain ⟨j, q, h1, h7, h2, h3⟩ := (Cast.fates O R P N hap h i hi).2 m M.lt _ _ _ M.alloc M.smooth.calm
   cases M.thread.symm.trans h2
   have h1 := Nat.eq_of_mul_eq_mul_left (Nat.succ_pos 7) h1
   have ended : ∀ {f}, S.FreesFrom tr img m f (8 * q.1) → f < i → False := fun h4 h5 =>
     M.opened.whole _ h4.1 h5 (h1 ▸ h4.2.1.elim (fun h => .inl ⟨_, h⟩) fun h => .inr (.inr h))
   cases h3 with
-  | live h4 h5 => exact ⟨_, h4, h5⟩
+  | live h4 h5 h6 =>
+    exact ⟨_, h4, h5, (Prod.ext h1 (Nat.eq_of_mul_eq_mul_left (Nat.succ_pos 7) h7) : r = q) ▸ h6⟩
   | fixed h4 h5 => exact (ended h4 h5).elim
   | room h4 h5 => exact (ended h4 h5).elim
+
+theorem Cast.maker_runs (M : Made tr img i m k r) (hi : i ≤ tr.length) : ∃ u, (V i).threads k = some u ∧
+    u.done = false := let ⟨u, h1, h2, _⟩ := Cast.maker_has O R P N hap h M hi; ⟨u, h1, h2⟩
 
 include G
 
