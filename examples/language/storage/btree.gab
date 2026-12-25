@@ -1,0 +1,198 @@
+// An ordered map as a B-tree, with a cursor that goes on from any key. The nodes lie in an arena and name one another
+// by item: the tree grows without moving a node, a node fills whole cache lines, and all are freed in one step.
+
+use std.files, std.text, gabbro.memory.arena, gabbro.memory.item;
+
+declare app: domain(memory: 16 << 20);
+
+/// Keys of a node at most: odd, so a full one is two halves and the key between them.
+const FULL: usize = 7;
+const HALF: usize = FULL / 2;
+const DEEPEST: usize = 24;
+
+record Node {
+    used: usize in 0 ..= FULL = 0;
+    keys: [FULL]u64 = [0; FULL];
+    values: [FULL]u64 = [0; FULL];
+    /// The keys below `keys[i]`, and at the end those above the last one; none of them in a leaf.
+    below: [FULL + 1]optional[item[Node]] = [.none; FULL + 1];
+}
+
+pub record Tree { nodes: own[arena[Node]]; root: item[Node]; }
+
+pub fn Tree.create(most: usize) -> Self else OutOfMemory
+    requires most > 0 && most <= 1 << 32
+    uses allocate
+{
+    let mut nodes = memory.allocate_arena::[Node](most)?;
+    defer else nodes.free();
+    let root = nodes.add(Node())?;
+    return Tree(nodes, root);
+}
+
+@ends pub fn Tree.free(self: Tree) { self.nodes.free(); }
+
+/// The first place of the node whose key is not below `key`.
+fn Node.place(self: &Node, key: u64) -> usize ensures result <= self.used {
+    for i in 0 ..< self.used { if self.keys[i] >= key { return i; } }
+    return self.used;
+}
+
+/// Makes room at `i`.
+fn Node.put(self: &mut Node, i: usize, key: u64, value: u64, above: optional[item[Node]])
+    requires self.used < FULL && i <= self.used
+    ensures self.used == old(self.used) + 1
+{
+    let count = self.used - i;
+    self.keys.move_within(source: i, target: i + 1, count);
+    self.values.move_within(source: i, target: i + 1, count);
+    self.below.move_within(source: i + 1, target: i + 2, count);
+    self.keys[i] = key;
+    self.values[i] = value;
+    self.below[i + 1] = above;
+    self.used += 1;
+}
+
+/// Moves the upper half of a full node into a new one and gives the key between them.
+fn Node.split(self: &mut Node) -> (upper: Node, key: u64, value: u64) requires self.used == FULL {
+    let mut upper = Node(used: HALF);
+    for k in 0 ..< HALF {
+        upper.keys[k] = self.keys[HALF + 1 + k];
+        upper.values[k] = self.values[HALF + 1 + k];
+    }
+    for k in 0 ..= HALF { upper.below[k] = self.below[HALF + 1 + k].take(); }
+    self.used = HALF;
+    return upper, key: self.keys[HALF], value: self.values[HALF];
+}
+
+pub fn Tree.put(self: &mut Tree, key: u64, value: u64) else Failed {
+    if self.nodes.get(self.root)?.used == FULL {
+        let mut above = Node();
+        above.below[0] = .some(self.root);
+        self.root = self.nodes.add(above)?;
+        self.part(self.root, 0)?;
+    }
+    let mut at = self.root;
+    loop bounded 2 * DEEPEST {
+        let node = self.nodes.get_mut(at)?;
+        let mut i = node.place(key);
+        if i < node.used && node.keys[i] == key {
+            node.values[i] = value;
+            return;
+        }
+        let .some(next) = node.below[i] else {
+            if node.used == FULL { fail Failed(); }
+            node.put(i, key, value, above: .none);
+            return;
+        }
+        if self.nodes.get(next)?.used == FULL {
+            self.part(at, i)?;
+            continue;
+        }
+        at = next;
+    } else fail Failed();
+}
+
+/// Parts the full node at `below[i]` of `parent`, which is not full itself.
+fn Tree.part(self: &mut Tree, parent: item[Node], i: usize) else Failed {
+    if i > FULL { fail Failed(); }
+    let .some(child) = self.nodes.get(parent)?.below[i] else fail Failed();
+    let node = self.nodes.get_mut(child)?;
+    if node.used != FULL { fail Failed(); }
+    let (upper, key, value) = node.split();
+    let above = self.nodes.add(upper)?;
+    let holder = self.nodes.get_mut(parent)?;
+    if holder.used == FULL || i > holder.used { fail Failed(); }
+    holder.put(i, key, value, above: .some(above));
+}
+
+/// A place between the keys: everything before it has been given.
+pub record Cursor {
+    tree: &Tree;
+    path: [DEEPEST]Step;
+    depth: usize in 0 ..= DEEPEST;
+    /// At most so many entries are left.
+    rest: usize;
+}
+
+record Step { node: item[Node]; next: usize; }
+
+/// A cursor before the first key that is not below `key`.
+pub fn Tree.from_key(self: &Tree, key: u64) -> Cursor from self {
+    let path = [Step(node: self.root, next: 0); DEEPEST];
+    let mut c = Cursor(tree: self, path, depth: 0, rest: self.nodes.len * FULL);
+    c.down(.some(self.root), key);
+    return c;
+}
+
+/// Goes down from `from`, always to the left of what is not below `key`.
+fn Cursor.down(self: &mut Cursor, from: optional[item[Node]], key: u64) {
+    let mut at = from;
+    while self.depth < DEEPEST {
+        let .some(here) = at else return;
+        let node = self.tree.nodes.get(here) else return;
+        let next = node.place(key);
+        self.path[self.depth] = Step(node: here, next);
+        self.depth += 1;
+        at = node.below[next];
+    }
+}
+
+record Entry { key: u64; value: u64; }
+
+implement Sequence[Entry] for Cursor {
+    fn left(self: &Self) -> usize { return self.rest; }
+    fn next(self: &mut Self) -> Entry else Empty ensures self.left() < old(self.left()) {
+        if self.rest == 0 { fail Empty(); }
+        self.rest -= 1;
+        while self.depth > 0 {
+            let step = self.path[self.depth - 1];
+            let node = self.tree.nodes.get(step.node) else fail Empty();
+            if step.next < node.used {
+                self.path[self.depth - 1].next += 1;
+                self.down(node.below[step.next + 1], key: 0);
+                return Entry(key: node.keys[step.next], value: node.values[step.next]);
+            }
+            self.depth -= 1;
+        }
+        fail Empty();
+    }
+}
+
+fn main(handoff: host.Handoff) -> u8 on start {
+    let numbers = handoff.argument(1) else {
+        files.print_error("usage: btree 'NUMBERS'\n");
+        return 2;
+    }
+    show(numbers) else {
+        files.print_error("btree: {numbers}: this did not work\n");
+        return 1;
+    }
+    return 0;
+}
+
+/// Prints the numbers from 10 on in order, each with its place in the text.
+fn show(numbers: &[]u8) else Failed {
+    let mut tree = Tree.create(1 << 10)?;
+    defer tree.free();
+    let mut place: u64 = 0;
+    for word in text.words(numbers) {
+        tree.put(text.read_integer(word)?, place)?;
+        place +|= 1;
+    }
+    for entry in tree.from_key(10) { files.print("{entry.key} at {entry.value}\n")?; }
+}
+
+fn keeps_the_order() -> bool else Failed on test {
+    let mut tree = Tree.create(64)?;
+    defer tree.free();
+    for i in 0 ..< 100 { tree.put((i as u64 * 37) % 101, i as u64)?; }
+    let mut before: u64 = 49;
+    let mut count: usize = 0;
+    for entry in tree.from_key(50) {
+        if entry.key <= before { return false; }
+        before = entry.key;
+        count +|= 1;
+    }
+    return count == 50;
+}
