@@ -352,7 +352,7 @@ theorem Next.spawnI (Q : Nat → Prop) (R : (Nat → Prop) → Bytes → Prop) (
 
 /-- The place behind the instructions for `join c`: the thread owns what thread `j` left, the bytes `got`. -/
 structure Joined (got : Nat → Prop) (K : Kid) (j : Nat) (p q : Place) : Prop where
-  at_ : q.at_ = p.at_ + 5
+  at_ : q.at_ = p.at_ + 6
   reg : ∀ g, g ≠ .rax → g ≠ .rcx → g ≠ .rdx → g ≠ .rsi → g ≠ .rdi → g ≠ .r11 → q.reg g = word (p.reg g)
   own : ∀ b, q.own b ↔ got b ∨ p.own b
   apart : ∀ b, got b → ¬ p.own b
@@ -364,7 +364,8 @@ structure Joined (got : Nat → Prop) (K : Kid) (j : Nat) (p q : Place) : Prop w
 
 /-- **The instructions for `join` wait for the end of a thread**, and from then on what it left is the waiting one's. -/
 theorem Next.joinI (hy : Low y) (hos : Serves img os) (o : Holds img p.at_ (joinI y c))
-    (hb : p.reg .rbp = 8 * y.base) (hk : y.kid c < 2 ^ 28) (h1 : Slot y p (y.kid c) j) (hj : j < 2 ^ 64)
+    (hb : p.reg .rbp = 8 * y.base) (hk : y.kid c < 2 ^ 28) (hx : y.ctx c < 2 ^ 64) (h1 : Slot y p (y.kid c) j)
+    (hj : j < 2 ^ 64)
     (h2 : p.deal.kids j = some K) (h3 : img.decl.ctxOf K.entry = some (y.ctx c))
     (h : ∀ got q, Joined got K j p q → From img os hw W G k q) :
     Next img os hw W (Safe img os hw W G) k p := by
@@ -374,14 +375,16 @@ theorem Next.joinI (hy : Low y) (hos : Serves img os) (o : Holds img p.at_ (join
   refine .movRI (o 1 _ rfl).1 (quiet_at (o 1 _ rfl).2) (From.of ?_)
   refine .movRI (o 2 _ rfl).1 (quiet_at (o 2 _ rfl).2) (From.of ?_)
   refine .movRI (o 3 _ rfl).1 (quiet_at (o 3 _ rfl).2) (From.of ?_)
-  generalize h5 : put (put (put (put p.reg .rdi j) .rsi 0) .rdx 0) .rax 11 = r₁
+  refine .movRI (o 4 _ rfl).1 (quiet_at (o 4 _ rfl).2) (From.of ?_)
+  generalize h5 : put (put (put (put (put p.reg .rdi j) .rsi 0) .rdx 0) .rcx (y.ctx c)) .rax 11 = r₁
   have e1 : r₁ .rax = 11 := h5 ▸ put_word (small_word (by decide))
   have e2 : r₁ .rdi = j := by
     rw [← h5]
-    exact put_apart nofun (put_apart nofun (put_apart nofun (put_word hj)))
-  have e3 : ∀ g, g ≠ .rax → g ≠ .rdx → g ≠ .rsi → g ≠ .rdi → r₁ g = p.reg g := fun g c1 c2 c3 c4 =>
-    h5 ▸ put_apart c1 (put_apart c2 (put_apart c3 (put_other c4)))
-  refine .join (o 4 _ rfl).1 ?_ ?_ ?_ ?_ ?_ (o 4 _ rfl).2 ?_ h2 h3 fun r fl own val c1 c2 c3 => ?_
+    exact put_apart nofun (put_apart nofun (put_apart nofun (put_apart nofun (put_word hj))))
+  have e4 : r₁ .rcx = y.ctx c := h5 ▸ put_apart nofun (put_word hx)
+  have e3 : ∀ g, g ≠ .rax → g ≠ .rcx → g ≠ .rdx → g ≠ .rsi → g ≠ .rdi → r₁ g = p.reg g := fun g c1 cx c2 c3 c4 =>
+    h5 ▸ put_apart c1 (put_apart cx (put_apart c2 (put_apart c3 (put_other c4))))
+  refine .join (o 5 _ rfl).1 ?_ ?_ ?_ ?_ ?_ ⟨(o 5 _ rfl).2, e4⟩ ?_ h2 h3 fun r fl own val c1 c2 c3 => ?_
   · show os.exits (r₁ .rax) = false
     rw [e1]
     exact hos.goes.2
@@ -403,6 +406,6 @@ theorem Next.joinI (hy : Low y) (hos : Serves img os) (o : Holds img p.at_ (join
     rw [e1]
     exact hos.awaits _ _ (congrArg some e2)
   · refine h own _ ⟨rfl, fun g d1 d2 d3 d4 d5 d6 => ?_, fun _ => Iff.rfl, c2, c1, c3, rfl, rfl, Place.answered_small⟩
-    exact (hos.kept (.inr rfl) e1 d1 d2 d6).trans (congrArg word (e3 g d1 d3 d4 d5))
+    exact (hos.kept (.inr rfl) e1 d1 d2 d6).trans (congrArg word (e3 g d1 d2 d3 d4 d5))
 
 end Gabbro.Core.S.Ledger

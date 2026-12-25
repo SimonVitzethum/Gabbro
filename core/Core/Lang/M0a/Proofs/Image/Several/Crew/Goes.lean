@@ -155,7 +155,7 @@ theorem goes_join (hI : Crew tr img os W P D n B s) (hw' : World tr img W n B s)
     (h3 : ∀ r, os.maps (σ.t.reg .rax) σ.t.args r = none) (h0 : os.unmaps (σ.t.reg .rax) σ.t.args = none)
     (hun : ∀ n args, os.unmaps n args = img.io.unmaps n args)
     (h4 : CallsIn img (σ.t.reg .rax) σ.t.args σ.own)
-    (h5 : img.ann σ.t.rip = some (.join c)) (h6 : os.awaits (σ.t.reg .rax) σ.t.args = some j)
+    (h5 : img.ann σ.t.rip = some (.join g) ∧ σ.t.reg g = c) (h6 : os.awaits (σ.t.reg .rax) σ.t.args = some j)
     (h7 : σ.deal.kids j = some K) (h8 : img.decl.ctxOf K.entry = some c)
     (h9 : ∀ r own val, r < 2 ^ 64 → (∀ b, σ.own b → val b = σ.val b) → (∀ b, own b → ¬ σ.own b) →
       K.brings own (mask own val) →
