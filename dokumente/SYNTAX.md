@@ -1043,11 +1043,14 @@ false)`: alone they do not say what they decide. A missing, surplus, repeated or
 another, `f(b, a)` for `fn f(a: usize, b: usize)`, since it reads as if it were in its place: `f(a: b, b: a)`. One that
 stands in its own place too is meant, `f(a, a)`. The same holds where a `let` takes parts apart (section 9.1). The
 operands of an operator and the arguments of a call are evaluated from left to right, and in an assignment the place
-first, then the value: `xs[f()] = g();` calls `f`, then `g`, then stores. A function with a result returns on every
-path, or the path ends in a call of type `never` or in `assert false;` [`return-missing`]. A name that is assigned,
-borrowed with `&mut` or passed as a `&mut self` receiver is declared `mut`, unless it is itself a `&mut` borrow
-[`assign-immutable`]. A parameter given by value may be so too, `fn f(mut n: u32) { ... }`; it concerns the body alone
-and is refused where there is none [`syntax-error`].
+first, then the value: `xs[f()] = g();` calls `f`, then `g`, then stores. The call begins when all its arguments are
+there, and until then an owned one still belongs to the caller. So in `f(file, g()?)`, `Pair(file, n: g()?)` and `return
+file, n: g()?;` a failure of `g` finds `file` as it was: a `defer else file.close();` before it ends the file, and
+without one the line is refused [`value-leaked`]. A function with a result returns on every path, or the path ends in a
+call of type `never` or in `assert false;` [`return-missing`]. A name that is assigned, borrowed with `&mut` or passed
+as a `&mut self` receiver is declared `mut`, unless it is itself a `&mut` borrow [`assign-immutable`]. A parameter given
+by value may be so too, `fn f(mut n: u32) { ... }`; it concerns the body alone and is refused where there is none
+[`syntax-error`].
 
 ### 7.2 The clause language
 
@@ -1733,9 +1736,9 @@ promises when the block ends, so like that of a bounded loop its `else` runs aft
 |---|---|
 | `for i in a ..< b { }` | once per integer; `a ..= b` includes `b` |
 | `for x in &a { }`, `for x in &mut a { }` | once per element of the array or slice, `x` a borrow of it; a variable that is a borrow already is named alone, `for x in xs` |
-| `for x in xs { }`, `xs` an array or the owner of one | once per element, and `x` is the element itself; an owner frees its memory at the end |
+| `for x in xs { }`, `xs` an array or the owner of one, or a field of such a type | once per element, and `x` is the element itself; an owner frees its memory at the end |
 | `for i, x in &a { }` | the same with the number of the pass in `i`, a `usize` from 0; so for every source but a range [`type-mismatch`] |
-| `for x in it { }` | until `it.next()` fails with `Empty`, for a type that implements `Sequence[T]` or, where it gives a borrow of each `T`, `Walk[T]` (7.3); a `next` with the result `&mut T` lets the body write. Its `left()` falls. The library has two of its own: `passes[T]` gives a borrow of each `T`, as `simd.chunks(xs)` and `text.fields(line, separator: ' ')` do, `drain[T]` is linear and gives each `T` itself |
+| `for x in it { }` | until `it.next()` fails with `Empty`, for a type that implements `Sequence[T]` or, where it gives a borrow of each `T`, `Walk[T]` (7.3); a `next` with the result `&mut T` lets the body write. Its `left()` falls. Two types of the language do it: `passes[T]` gives a borrow of each `T`, as `simd.chunks(xs)` and `text.fields(line, separator: ' ')` do, `drain[T]` is linear and gives each `T` itself, as `jobs.take_all()` of a `List` does |
 | `for i in a ..< b backwards { }`, `for x in &a backwards { }` | the same passes, the last one first; not for a source with `next` [`type-mismatch`] |
 | `while c { }` | while `c` holds |
 | `loop { }` | until `break` or `return` |
@@ -1981,6 +1984,8 @@ pub fn unwritten.forget[T: copied](self: &mut Self) ensures written(self) == 0;
 pub fn unwritten.finish(self: own[Self, H]) -> own[[]T, H]
     requires written(self) == self.len
     ensures result.len == old(self.len);
+/// Each value that is written, the first one first, for a `for`, which frees the memory at its end.
+@ends pub fn unwritten.take_all(self: own[Self, H]) -> drain[T];
 pub union AccessKind { read; write; }
 /// Change speed, never a value: load early, leave a nearer cache.
 pub fn prefetch[T: type](x: &T, kind: AccessKind);
@@ -7473,7 +7478,10 @@ that it sets, and `T` the terms *value of `v` before the loop*, the operands of 
 `xs.len` for every array indexed in the loop, and the bounds of the types. The candidates are, in this order:
 
 1. `v <= t`, `t <= v` for `v` in `V`, `t` in `T`; `v - w == v0 - w0` for two of `V` changed by the same constant;
-2. `p` for every comparison `p` over unchanged places that holds before the loop;
+2. `p` for every comparison `p` over unchanged places that holds before the loop; in a `for`, `v0 + a * k <= v` and `v
+   <= v0 + b * k` after `k` passes, for each `v` that the body changes by `v += e` and `v -= e`: `a` and `b` are the
+   least and the most that one way through the body adds, each `e` taken at the ends of its type, behind an `as` of the
+   type before it, and a number of the text as itself. There are never more passes than a `usize` can count;
 3. for an array written in the loop only at `xs[i]`, `i` the variable of an enclosing `for i in a ..< b`: `forall j in a
    ..< i: q(xs[j])`, `q` the fact known of the value stored; and `xs[j] == old value` from `i` on;
 4. `x.is_some()`, `x == c` and the case of a union for places that a pass leaves in the case it found;
@@ -8061,11 +8069,11 @@ fn fill(xs: &mut []u32) on grid(xs.len) {
     x.free();
 }
 
-fn spread(xs: &mut []u32) {
+fn spread(xs: &mut []u32, step: usize in 1 ..= 8) {
     let mut j: usize = 0;
-    for i in 0 ..< xs.len / 2 {
-        xs[j] = 0; // refused [clause-needed]: the loop needs `invariant j == 2 * i`
-        j += 2;
+    for i in 0 ..< xs.len / step {
+        xs[j] = 0; // refused [clause-needed]: the loop needs `invariant j == i * step`
+        j += step;
     }
 }
 

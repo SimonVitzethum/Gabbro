@@ -80,8 +80,7 @@ pub fn Local.send(self: &mut Local, bytes: &[]u8, handed: &[]&files.Handle, unti
         }
         let used: usize = if handed.len == 0 { 0 } else { size }
         calls.hand_over(self.socket.number, &[bytes], 1, &self.list, used) else e {
-            if e.cause != calls.AGAIN { fail LocalError.of(e); }
-            ready.wait(self.socket.number, ready.WRITABLE, &mut self.list, until)?;
+            wait_if_busy(e, &self.socket, ready.WRITABLE, &mut self.list, until)?;
             continue;
         }
         return;
@@ -103,8 +102,7 @@ pub fn Local.receive(
     loop bounded until {
         self.list.write(0, bytes_of(&Head(size: 0, level: 0, kind: 0)));
         let count = calls.take_over(self.socket.number, &mut self.data, MOST_BYTES, &mut self.list, 1032) else e {
-            if e.cause != calls.AGAIN { fail LocalError.of(e); }
-            ready.wait(self.socket.number, ready.READABLE, &mut self.list, until)?;
+            wait_if_busy(e, &self.socket, ready.READABLE, &mut self.list, until)?;
             continue;
         }
         let head = self.list.as_layout::[Head]();
@@ -126,6 +124,12 @@ implement caused_by[host.Refused] for LocalError {
             _ => .other(e);
         }
     }
+}
+
+/// Returns when what was refused with `AGAIN` is worth another try; any other cause is a failure.
+fn wait_if_busy(e: host.Refused, socket: &files.Handle, event: u16, page: &mut pages, until: deadline) else LocalError {
+    if e.cause != calls.AGAIN { fail LocalError.of(e); }
+    ready.wait(socket.number, event, page, until)?;
 }
 
 /// The end of a name in the file system: `family`, the name, a zero.
@@ -168,8 +172,7 @@ pub fn Door.accept(self: &mut Door, until: deadline) -> Local else LocalError
 {
     loop bounded until {
         let number = calls.accept(self.socket.number, &mut self.page, 0x8_0800) else e {
-            if e.cause != calls.AGAIN { fail LocalError.of(e); }
-            ready.wait(self.socket.number, ready.READABLE, &mut self.page, until)?;
+            wait_if_busy(e, &self.socket, ready.READABLE, &mut self.page, until)?;
             continue;
         }
         return Local.of(files.given(number))?;
