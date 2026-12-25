@@ -4106,7 +4106,11 @@ pub fn slice.same(self: &[]u8, other: &[]u8) -> bool
     costs 400 + 64 * self.len
 {
     if self.len != other.len { return false; }
-    for i, x in self { if *x != other[i] { return false; } }
+    for i, x in self
+        invariant forall j in 0 ..< i: self[j] == other[j]
+    {
+        if *x != other[i] { return false; }
+    }
     return true;
 }
 /// Where `value` stands first.
@@ -4116,7 +4120,11 @@ pub fn slice.position(self: &[]u8, value: u8) -> usize else Outside
     ensures else forall i in 0 ..< self.len: self[i] != value
     costs 400 + 64 * self.len
 {
-    for i, x in self { if *x == value { return i; } }
+    for i, x in self
+        invariant forall j in 0 ..< i: self[j] != value
+    {
+        if *x == value { return i; }
+    }
     fail Outside();
 }
 pub fn slice.array[N: usize, T: type](self: &[]T) -> &[N]T from self requires self.len == N;
