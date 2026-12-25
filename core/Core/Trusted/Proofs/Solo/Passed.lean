@@ -23,9 +23,7 @@ theorem Meet.pass (M : Meet x n s) (hd : ¬ x.Down n) (hf : ∀ b g, ¬ x.Frees 
     (e5 : s'.shapeLab = s.shapeLab) (e6 : s'.freshFree = []) (e7 : s'.cells = s.cells)
     (W : ∀ a b m g, x.Mine a b m g → x.Alive a b g (n + 1) → ∀ l, b ≤ l → l < b + m → ∀ w v,
       x.Newest a l (n + 1) w v → s'.word l = v)
-    (T : ∀ q m, newestReceived s' 0 q = some m → x.Told (n + 1) q (toMessage m))
-    (L : ∀ q, newestReceived s' 0 q = none → ∀ j m, j < n + 1 → x.event j = some (.recv 0 m) → m.qid = q →
-      ∃ k, j < k ∧ k < n + 1 ∧ x.Down k) (C : Tallied x (n + 1) s') : Meet x (n + 1) s' where
+    (T : Answered x 0 (n + 1) s') : Meet x (n + 1) s' where
   started := e1.trans M.started
   dur := e2.trans M.dur
   dom := by rw [e3]; exact M.dom
@@ -45,24 +43,7 @@ theorem Meet.pass (M : Meet x n s) (hd : ¬ x.Down n) (hf : ∀ b g, ¬ x.Frees 
       · exact h6 f h9
       · exact hf _ _
   word := W
-  told := T
-  silent := L
-  tallied := C
-
-theorem Meet.told_next (M : Meet x n s) (hd : ¬ x.Down n) (hr : ∀ m, x.event n ≠ some (.recv 0 m))
-    (e : s'.received = s.received) : (∀ q m, newestReceived s' 0 q = some m → x.Told (n + 1) q (toMessage m)) ∧
-    ∀ q, newestReceived s' 0 q = none → ∀ j m, j < n + 1 → x.event j = some (.recv 0 m) → m.qid = q →
-      ∃ k, j < k ∧ k < n + 1 ∧ x.Down k := by
-  refine ⟨fun q m h => ?_, fun q h j m h2 h3 h4 => ?_⟩
-  · unfold newestReceived at h
-    rw [e] at h
-    exact (M.told q m h).next hd fun m' h2 => absurd h2 (hr m')
-  · unfold newestReceived at h
-    rw [e] at h
-    rcases Nat.lt_succ_iff_lt_or_eq.mp h2 with h5 | rfl
-    · obtain ⟨k, h6, h7, h8⟩ := M.silent q h j m h5 h3 h4
-      exact ⟨k, h6, Nat.lt_succ_of_lt h7, h8⟩
-    · exact absurd h3 (hr m)
+  answered := T
 
 /-- A store of the program context. -/
 theorem Meet.store (M : Meet x n s) {h : Handle} {l v lb d : Nat}
@@ -72,10 +53,10 @@ theorem Meet.store (M : Meet x n s) {h : Handle} {l v lb d : Nat}
     (e8 : s'.word = upd s.word l v) (e9 : s'.received = s.received) (e10 : s'.askedBy = s.askedBy) :
     Meet x (n + 1) s' := by
   have hd : ¬ x.Down n := by rintro (h | h) <;> cases he.symm.trans h
-  have ht := M.told_next hd (fun m h => by cases he.symm.trans h) e9
   refine M.pass hd (fun b g ⟨_, _, _, _, h, _⟩ => by cases he.symm.trans h) (fun cs b => by rw [he]; rfl) e1 e2 e3 e4 e5
-    e6 e7 (fun a b m g h1 h2 l' h3 h4 w v' h5 => ?_) ht.1 ht.2
-    (M.tallied.next hd (fun m h => by cases he.symm.trans h) (fun q h => by cases he.symm.trans h) e9 e10)
+    e6 e7 (fun a b m g h1 h2 l' h3 h4 w v' h5 => ?_) (M.answered.next hd
+      (fun m h => by cases he.symm.trans h) (fun q h => by cases he.symm.trans h)
+      (fun _ => by unfold State.heardBy; rw [e9]) fun _ => by rw [e10])
   have ha : a ≠ n := by
     rintro rfl
     obtain ⟨_, _, _, h1⟩ := h1
@@ -107,9 +88,8 @@ theorem Meet.ask (S : Solo x hw) (M : Meet x n s) {q : Nat} (he : x.event n = so
     (e8 : s'.word = s.word) (e9 : s'.received = s.received) (e10 : s'.askedBy = s.askedBy ++ [(0, q)]) :
     Meet x (n + 1) s' := by
   have hd : ¬ x.Down n := S.not_down he rfl
-  have ht := M.told_next hd (fun m h => by cases he.symm.trans h) e9
   refine M.pass hd (fun b g ⟨_, _, _, _, h, _⟩ => by cases he.symm.trans h) (fun cs b => by rw [he]; rfl) e1 e2 e3 e4 e5
-    e6 e7 (fun a b m g h1 h2 l' h3 h4 w v' h5 => ?_) ht.1 ht.2 (M.tallied.ask he e9 e10)
+    e6 e7 (fun a b m g h1 h2 l' h3 h4 w v' h5 => ?_) (M.answered.ask he e9 e10)
   have ha : a ≠ n := by
     rintro rfl
     obtain ⟨_, _, _, h1⟩ := h1
@@ -127,21 +107,8 @@ theorem Meet.recv (M : Meet x n s) {m : Msg} (he : x.event n = some (.recv 0 (to
     (e8 : s'.word = s.word) (e9 : s'.received = s.received ++ [(0, m)])
     (e10 : s'.askedBy = s.askedBy) : Meet x (n + 1) s' := by
   have hd : ¬ x.Down n := by rintro (h | h) <;> cases he.symm.trans h
-  have hN : ∀ q, newestReceived s' 0 q = if m.qid = q then some m else newestReceived s 0 q := fun q => by
-    unfold newestReceived
-    rw [e9, List.filter_append]
-    by_cases hq : m.qid = q
-    · subst hq
-      rw [if_pos rfl, List.filter_cons_of_pos (by exact decide_eq_true ⟨rfl, rfl⟩), List.getLast?_append]
-      rfl
-    · have h' : ¬ decide ((0, m).1 = 0 ∧ (0, m).2.qid = q) = true := by
-        rw [decide_eq_true_eq]
-        exact fun h => hq h.2
-      rw [if_neg hq, List.filter_cons_of_neg (p := fun p : Ctx × Msg => decide (p.1 = 0 ∧ p.2.qid = q)) h',
-        List.filter_nil, List.append_nil]
   refine M.pass hd (fun b g ⟨_, _, _, _, h, _⟩ => by cases he.symm.trans h) (fun cs b => by rw [he]; rfl) e1 e2 e3 e4 e5
-    e6 e7 (fun a b m' g h1 h2 l' h3 h4 w v' h5 => ?_) (fun q m' h => ?_) (fun q h j m' h2 h3 h4 => ?_)
-    (M.tallied.recv he rfl e9 e10)
+    e6 e7 (fun a b m' g h1 h2 l' h3 h4 w v' h5 => ?_) (M.answered.recv he e9 e10)
   · have ha : a ≠ n := by
       rintro rfl
       obtain ⟨_, _, _, h1⟩ := h1
@@ -151,25 +118,6 @@ theorem Meet.recv (M : Meet x n s) {m : Msg} (he : x.event n = some (.recv 0 (to
     refine M.word a b m' g h1 h2 l' h3 h4 w v' (h5.back h2.lt fun v'' => ?_)
     rintro ⟨_, _, _, h6⟩
     cases he.symm.trans h6
-  · rw [hN] at h
-    split at h
-    · rename_i hq
-      cases h
-      exact ⟨hq, n, Nat.lt_succ_self n, he, fun k h5 h6 => absurd h6 (Nat.not_lt.mpr h5),
-        fun j' m' h5 h6 => absurd h6 (Nat.not_lt.mpr h5)⟩
-    · rename_i hq
-      refine (M.told q m' h).next hd fun m'' h2 => ?_
-      cases he.symm.trans h2
-      exact hq
-  · rw [hN] at h
-    split at h
-    · cases h
-    · rename_i hq
-      rcases Nat.lt_succ_iff_lt_or_eq.mp h2 with h5 | rfl
-      · obtain ⟨k, h6, h7, h8⟩ := M.silent q h j m' h5 h3 h4
-        exact ⟨k, h6, Nat.lt_succ_of_lt h7, h8⟩
-      · cases he.symm.trans h3
-        exact absurd h4 hq
 
 /-- A crash. -/
 theorem Meet.crash (M : Meet x n s) (he : x.event n = some .crash) : Meet x (n + 1) (Step.crash.apply s) where
@@ -199,12 +147,7 @@ theorem Meet.crash (M : Meet x n s) (he : x.event n = some .crash) : Meet x (n +
     rintro rfl
     obtain ⟨_, _, _, h1⟩ := h1
     cases he.symm.trans h1
-  told q m h := by cases h
-  silent q h j m h1 h2 h3 := by
-    rcases Nat.lt_succ_iff_lt_or_eq.mp h1 with h4 | rfl
-    · exact ⟨n, h4, Nat.lt_succ_self n, .inl he⟩
-    · cases he.symm.trans h2
-  tallied := .crash (.inl he) rfl rfl
+  answered := .crash (.inl he) rfl rfl
 
 /-- Every word of a cell has a last value. -/
 theorem Execution.Newest.exists (x : Execution) {a l : Nat} : ∀ {N : Nat}, a < N → ∃ w v, x.Newest a l N w v := by
@@ -243,9 +186,7 @@ theorem Meet.empty (x : Execution) : Meet x 0 (State.empty x.domain0 none) where
   cells _ := rfl
   live _ _ h := by cases h
   word _ _ _ _ _ h := absurd h.lt (Nat.not_lt_zero _)
-  told _ _ h := by cases h
-  silent _ _ _ _ h := absurd h (Nat.not_lt_zero _)
-  tallied := .empty rfl rfl
+  answered := .empty rfl rfl
 
 /-- An event of the outside that is no allocation and no crash changes nothing `Meet` says. -/
 theorem Meet.beside (S : Solo x hw) (M : Meet x n s) {e : Ev} (he : x.event n = some e) (ho : ¬ e.Of 0)

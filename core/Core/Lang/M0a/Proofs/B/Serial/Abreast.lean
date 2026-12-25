@@ -107,39 +107,6 @@ theorem Abreast.branch (A : Abreast l t D K) {r a : Nat} (hr : l.lab r = 0) :
       | some e => exact A.ctl e (List.mem_of_find?_eq_some hf)
     · exact A.ctl e (List.mem_filter.mp he).1
 
-/-- The answer B takes is the one A takes. -/
-theorem _root_.Gabbro.Core.Axiomatic.Meet.took (hwf : x.WellFormed) (M : Meet x n s) {e : Ev}
-    (he : x.event n = some e) (hc : e.ctx = 0) (hh : e.ofHw = false) {q j : Nat} {m : Message}
-    (h1 : x.event j = some (.recv 0 m)) (h2 : m.qid = q) (h3 : Hb x j n) (h4 : ¬ x.CrashBetween j n)
-    (h5 : ∀ j' m', x.event j' = some (.recv 0 m') → m'.qid = q → Hb x j' n → ¬ x.CrashBetween j' n →
-      j' = j ∨ Hb x j' j) : (newestReceived s 0 q).map toMessage = some m := by
-  have hj := hwf.hbForward _ _ h3
-  cases hn : newestReceived s 0 q with
-  | none =>
-    obtain ⟨k, h6, h7, h8⟩ := M.silent q hn j m hj h1 h2
-    exact absurd ((hwf.crash_iff he).mpr ⟨k, h8, h6, h7⟩) h4
-  | some a =>
-    obtain ⟨h6, j₀, h7, h8, h9, h10⟩ := M.told q a hn
-    rcases Nat.lt_trichotomy j₀ j with h | rfl | h
-    · exact absurd h2 (h10 j m h hj h1)
-    · cases h1.symm.trans h8; rfl
-    · rcases h5 j₀ _ h8 h6 (hwf.hbSame h8 he (Eq.symm hc) rfl hh h7) (fun hb => by
-        obtain ⟨k, h11, h12, h13⟩ := (hwf.crash_iff he).mp hb
-        exact h9 k h12 h13 h11) with h' | h'
-      · exact absurd h' (Nat.ne_of_gt h)
-      · exact absurd (hwf.hbForward _ _ h') (Nat.lt_asymm h)
-
-theorem _root_.Gabbro.Core.Axiomatic.Meet.tookNone (hwf : x.WellFormed) (M : Meet x n s) {e : Ev}
-    (he : x.event n = some e) (hc : e.ctx = 0) (hh : e.ofHw = false) {q : Nat}
-    (h1 : ∀ j m, x.event j = some (.recv 0 m) → m.qid = q → Hb x j n → x.CrashBetween j n) :
-    newestReceived s 0 q = none := by
-  cases hn : newestReceived s 0 q with
-  | none => rfl
-  | some a =>
-    obtain ⟨h6, j₀, h7, h8, h9, -⟩ := M.told q a hn
-    obtain ⟨k, h11, h12, h13⟩ := (hwf.crash_iff he).mp (h1 j₀ _ h8 h6 (hwf.hbSame h8 he (Eq.symm hc) rfl hh h7))
-    exact (h9 k h12 h13 h11).elim
-
 /-- An instruction without an event runs on A as on B. -/
 theorem exec_silent (hp : p.Accepted) (hwf : x.WellFormed) (M : Meet x n s) {e : Ev} (he : x.event n = some e)
     (hc : e.ctx = 0) (hh : e.ofHw = false) (O : Open (elaborateText p.text) t D K) (A : Abreast l t D K) {ins : Instr}
@@ -177,8 +144,8 @@ theorem exec_silent (hp : p.Accepted) (hwf : x.WellFormed) (M : Meet x n s) {e :
     · show (if r = m then shownAnswer s 0 (l₀.reg q) else l₀.msg r).map toMessage =
         (if r = m then some (j, a) else t₀.msg r).map Prod.snd
       split
-      · rw [ha.1, shown_closed fun h => hq ((M.tallied.openAsk hwf _).mp h)]
-        exact M.took hwf he hc hh h3 h4 h5 h6 h7
+      · rw [ha.1, shown_closed fun h => hq ((M.answered.openAsk hwf _).mp h)]
+        exact M.answered.took hwf he hc hh h3 h4 h5 h6 h7
       · exact A.msg r
     · show (if r = m then _ else _) = 0
       split
@@ -194,7 +161,7 @@ theorem exec_silent (hp : p.Accepted) (hwf : x.WellFormed) (M : Meet x n s) {e :
       · rw [ha.1]
         refine congrArg (Option.map toMessage) (Classical.byCases shown_open fun hq => ?_)
         rw [shown_closed hq]
-        exact M.tookNone hwf he hc hh (h3.resolve_left fun h => hq ((M.tallied.openAsk hwf _).mpr h))
+        exact M.answered.tookNone hwf he hc hh (h3.resolve_left fun h => hq ((M.answered.openAsk hwf _).mpr h))
       · exact A.msg r
     · show (if r = m then _ else _) = 0
       split

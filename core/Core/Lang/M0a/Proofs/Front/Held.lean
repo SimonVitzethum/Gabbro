@@ -45,6 +45,7 @@ theorem heldForm_atom (ρ : Nat → Reg) {a : Atom} (h : a.Held L) : HeldForm L 
     | exact ⟨trivial, fun _ _ he => by cases he; exact h, nofun⟩
     | exact ⟨⟨rfl, rfl, rfl, rfl⟩, nofun, fun _ _ _ _ _ _ _ _ he _ => by cases he; exact h⟩
     | exact ⟨trivial, nofun, nofun⟩
+    | exact ⟨rfl, nofun, nofun⟩
   | _ => exact InstrForm.held (instrForm_atom ρ _ fun _ _ h => by cases h)
 
 theorem low_held (num : Numbers) (b : Body) (vs : Homes) (n : Nat) : (b.low num vs n).1.All (Atom.Held L) :=

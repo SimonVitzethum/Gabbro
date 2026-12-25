@@ -58,3 +58,15 @@ public import Core.Lang.M0a.Proofs.Crew.Step
 public import Core.Lang.M0a.Proofs.Crew.Team
 public import Core.Lang.M0a.Proofs.Crew.Under
 public import Core.Lang.M0a.Proofs.Crew.Waited
+public import Core.Trusted.Proofs.AB.Several.Kept.Mirror
+public import Core.Trusted.Proofs.AB.Several.Kept.Order
+public import Core.Trusted.Proofs.AB.Several.Kept.Life
+public import Core.Trusted.Proofs.AB.Several.Kept.Use
+public import Core.Trusted.Proofs.AB.Several.Kept.Safe
+public import Core.Trusted.Proofs.AB.Several.Kept.Locks
+public import Core.Trusted.Proofs.AB.Several.Kept.Leaks
+public import Core.Trusted.Proofs.AB.Several.Kept.Freed
+public import Core.Trusted.Proofs.AB.Several.Kept.Within
+public import Core.Trusted.Proofs.AB.Several.Kept.Spawns
+public import Core.Trusted.Proofs.AB.Several.Kept.All
+public import Core.Lang.M0a.Proofs.Crew.Beside
