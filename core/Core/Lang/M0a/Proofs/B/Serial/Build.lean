@@ -48,11 +48,11 @@ theorem silent_tick {f : Nat → Nat → Nat} {t v : TCtl} {ins : Instr} (h : Ax
     (hr : ins.readsArrival = true) : AtTick x 0 n := by
   cases h <;> first | assumption | cases hr
 
-theorem emits_reads {dur : Instr → Nat} {t v : TCtl} {ins : Instr} {e : Ev} (h : Emits x hw dur 0 n t ins e v) :
-    ins.readsArrival = false := by
+theorem emits_reads {dur : Instr → Nat} {t v : TCtl} {ins : Instr} {e : Ev}
+    (h : Axiomatic.Emits x hw dur 0 n t ins e v) : ins.readsArrival = false := by
   cases h <;> rfl
 
-theorem emits_crash {dur : Instr → Nat} {t v : TCtl} {ins : Instr} : ¬ Emits x hw dur 0 n t ins .crash v := by
+theorem emits_crash {dur : Instr → Nat} {t v : TCtl} {ins : Instr} : ¬ Axiomatic.Emits x hw dur 0 n t ins .crash v := by
   intro h; cases h
 
 section Text
@@ -132,8 +132,8 @@ theorem Mirrors.emit (R : Ran p hw t0 x) (H : Mirrors p hw x n u L []) {t v t' :
     (hc : e.ctx = 0) (hh : e.ofHw = false) (h0 : u.ref.ended 0 = false)
     (O : Open (elaborateText p.text) t D K) (A : Abreast (u.ctl 0) t D K)
     (h1 : (elaborateText p.text).instr t.pc = some ins)
-    (h2 : Emits x hw dur 0 n (t.atJoin (elaborateText p.text).joinAt) ins e v) {o : Pending} (ho : o.ins = ins)
-    (ht : t' = { v with owed := some o }) :
+    (h2 : Axiomatic.Emits x hw dur 0 n (t.atJoin (elaborateText p.text).joinAt) ins e v) {o : Pending}
+    (ho : o.ins = ins) (ht : t' = { v with owed := some o }) :
     ∃ u' L', Mirrors p hw x (n + 1) u' L' [] ∧ Beside p u' evs (.run t') [] := by
   subst ht
   obtain ⟨hz, ⟨z, -, hd⟩, -⟩ := R.deeds hp hs he hc hh
