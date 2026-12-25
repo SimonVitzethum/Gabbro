@@ -122,9 +122,9 @@ include hx hh
 theorem adds_owed {p : Pending} (h : t.owed = some p) : ∃ e, x.AddsFor code hw outside s c t e := by
   cases ht : p.ticked with
   | false =>
-    exact ⟨.tick c (hw.dur p.ins p.w p.view) p.ins.readsArrival, rfl, nofun, trivial, .tick h ht (.done _)⟩
+    exact ⟨.tick c (hw.dur p.ins p.w p.view) p.ins.readsArrival, rfl, takes_other rfl, trivial, .tick h ht (.done _)⟩
   | true =>
-    refine ⟨.touch c p.cell (hw.touch (x.uarchAt x.size p.cell) p.ins p.touch), rfl, nofun, trivial, ?_⟩
+    refine ⟨.touch c p.cell (hw.touch (x.uarchAt x.size p.cell) p.ins p.touch), rfl, takes_other rfl, trivial, ?_⟩
     have B := snoc_below (c := c) (e := .touch c p.cell (hw.touch (x.uarchAt x.size p.cell) p.ins p.touch)) hx hh
     have := Thread.touch (x := x.snoc c (.touch c p.cell (hw.touch (x.uarchAt x.size p.cell) p.ins p.touch)))
       (code := code) (hw := hw) (c := c) (i := x.size) h ht (.done _)
@@ -139,9 +139,10 @@ theorem adds_ticks (h1 : t.owed = none) (h2 : code.instr t.pc = some ins)
     (h3 : ∀ d r, Silent (x.snoc c (.tick c d r)) hw.hash c x.size (t.atJoin code.joinAt) ins t') :
     ∃ e, x.AddsFor code hw outside s c t e := by
   let w := x.uarchAt x.size (hw.timingCell (x.domain0 c))
-  refine ⟨.tick c (hw.dur ins w (t.view x x.size ins)) ins.readsArrival, rfl, nofun, trivial, ?_⟩
+  refine ⟨.tick c (hw.dur ins w (t.view x x.size ins)) ins.readsArrival, rfl, takes_other rfl, trivial, ?_⟩
   have h4 := h3 (hw.dur ins w (t.view x x.size ins)) ins.readsArrival
-  have T := snoc_peers (e := .tick c (hw.dur ins w (t.view x x.size ins)) ins.readsArrival) hx hh rfl hP nofun hd
+  have T := snoc_peers (e := .tick c (hw.dur ins w (t.view x x.size ins)) ins.readsArrival) hx hh rfl hP
+    (takes_other rfl) hd
   have hv := T.view t (Nat.le_refl _) ins
   have hu : _ = w := T.uarchAt (Nat.le_refl _) (hw.timingCell (x.domain0 c))
   revert T hv hu h4
@@ -170,8 +171,8 @@ theorem adds_does {e : Ev} (h1 : t.owed = none) (h2 : code.instr t.pc = some ins
 /-- The context stops. -/
 theorem adds_halts (h1 : t.owed = none) (h2 : code.instr t.pc = some .stop) :
     ∃ e, x.AddsFor code hw outside s c t e := by
-  refine ⟨.endCtx c (t.atJoin code.joinAt).ctlLab, rfl, nofun, trivial, ?_⟩
-  have T := snoc_peers (e := .endCtx c (t.atJoin code.joinAt).ctlLab) hx hh rfl hP nofun hd
+  refine ⟨.endCtx c (t.atJoin code.joinAt).ctlLab, rfl, takes_other rfl, trivial, ?_⟩
+  have T := snoc_peers (e := .endCtx c (t.atJoin code.joinAt).ctlLab) hx hh rfl hP (takes_other rfl) hd
   exact .stop (x.domain0 c) h1 h2 ((domain_home T.wy T.py T.hy).mpr rfl)
     ⟨List.forall_mem_nil _, List.forall_mem_nil _, List.forall_mem_nil _⟩
 
@@ -214,7 +215,7 @@ theorem newest_answer (c q : Nat) : (∃ i m, i < x.size ∧ x.event i = some (.
 theorem takes_newest (hf : Nat → Nat → Nat) (m q : Reg) (t : TCtl) : ∃ t', ∀ d r,
     Silent (x.snoc c (.tick c d r)) hf c x.size t (.take m q) t' := by
   have twin : ∀ {d r}, Peers x (x.snoc c (.tick c d r)) x.size := fun {d r} =>
-    snoc_peers (e := .tick c d r) hx hh rfl hP nofun hd
+    snoc_peers (e := .tick c d r) hx hh rfl hP (takes_other rfl) hd
   have tick : ∀ {d r}, AtTick (x.snoc c (.tick c d r)) c x.size := fun m h => by
     rw [snoc_last] at h; cases h
   have between : ∀ {d r i}, (x.snoc c (.tick c d r)).CrashBetween i x.size ↔ ∃ k, i < k ∧ k < x.size ∧ x.Down k := by
@@ -269,9 +270,9 @@ theorem adds_alloc (hi : (∃ k sz lb kd pu ly ex, ins = .alloc k sz lb kd pu ly
       e.AddsOf c → x.Takes e → e.Granted outside s c →
       x.AddsFor code hw outside s c t e := fun h3 a b g => adds_does hx hh hP hd h1 h2 a b g h3
   rcases hi with ⟨k, sz, lb, kd, pu, ly, ex, rfl⟩ | ⟨k, r, sz, lb, kd, pu, ly, ex, rfl⟩ | ⟨k, r, pg, lb, pu, rfl⟩
-  · exact ⟨_, does (fun h => .allocFail k sz lb kd pu ly ex _ h) rfl nofun trivial⟩
-  · exact ⟨_, does (fun h => .allocSFail k r sz lb kd pu ly ex _ h) rfl nofun trivial⟩
-  · exact ⟨_, does (fun h => .allocPFail k r pg lb pu _ h) rfl nofun trivial⟩
+  · exact ⟨_, does (fun h => .allocFail k sz lb kd pu ly ex _ h) rfl (takes_other rfl) trivial⟩
+  · exact ⟨_, does (fun h => .allocSFail k r sz lb kd pu ly ex _ h) rfl (takes_other rfl) trivial⟩
+  · exact ⟨_, does (fun h => .allocPFail k r pg lb pu _ h) rfl (takes_other rfl) trivial⟩
 
 /-- The context gives a handle away or shares it. -/
 theorem adds_gives {k q : Reg} (hi : ins = .grant k q none ∨ ins = .share k q) :
@@ -283,12 +284,12 @@ theorem adds_gives {k q : Reg} (hi : ins = .grant k q none ∨ ins = .share k q)
     have h3 := Emits.grant (x := x.snoc c e) (hw := hw) (dur := x.lasting hw c t) (c := c) (i := x.size)
       (t := t.atJoin code.joinAt) k q none none rfl
     rw [(snoc_below hx hh).createdLabelAt _ (Nat.le_refl _)] at h3
-    exact ⟨e, adds_does hx hh hP hd h1 h2 ⟨rfl, rfl⟩ nofun trivial fun _ => h3⟩
+    exact ⟨e, adds_does hx hh hP hd h1 h2 ⟨rfl, rfl⟩ (takes_other rfl) trivial fun _ => h3⟩
   · let e : Ev := .share c ((t.atJoin code.joinAt).reg q) ((t.atJoin code.joinAt).cap k) lb
     have h3 := Emits.share (x := x.snoc c e) (hw := hw) (dur := x.lasting hw c t) (c := c) (i := x.size)
       (t := t.atJoin code.joinAt) k q
     rw [(snoc_below hx hh).createdLabelAt _ (Nat.le_refl _)] at h3
-    exact ⟨e, adds_does hx hh hP hd h1 h2 rfl nofun trivial fun _ => h3⟩
+    exact ⟨e, adds_does hx hh hP hd h1 h2 rfl (takes_other rfl) trivial fun _ => h3⟩
 
 /-- The instruction always runs, and does what it says. -/
 def _root_.Gabbro.Core.Ref.Instr.Says : Instr → Prop
@@ -322,7 +323,7 @@ theorem adds_says (hi : ins.Threaded) (hs : ins.Says) : ∃ e, x.AddsFor code hw
 
 end
 
-variable {decl : Decl} {dom : Ctx → Domain} {g : Ctx → Option TCtl} {k₀ : Nat} {R : Root} {u : CSys} {run : Run}
+variable {decl : Decl} {dom : Ctx → Domain} {g : Ctx → Option (TCtl × Nat)} {k₀ : Nat} {R : Root} {u : CSys} {run : Run}
   {ix : List Nat} {L : List Ev}
 
 /-- Where a run of A stands beside the execution every context starts in the domain of its home. -/
@@ -339,7 +340,7 @@ theorem Standing.acts
       ins (some st) l') : ∃ u' L' p q, (∀ st ∈ [p, q], st.Paces ∧ st.ctx = c) ∧
         Reached code decl hw dom R u' (run ++ st :: [p, q]) L' ∧
           u'.ref = [p, q].foldl Step.apply (st.apply u.ref) := by
-  obtain ⟨u', L', p, q, hp, hq, h4, h5, -, -, h6, -, h7, -⟩ := H.reached.act H.root hc hst h0 hi h3
+  obtain ⟨u', L', p, q, hp, hq, h4, h5, -, -, h6, -, h7, -, -⟩ := H.reached.act H.root hc hst h0 hi h3
   refine ⟨u', L', p, q, fun st h => ?_, h6, h7⟩
   rcases List.mem_cons.mp h with rfl | h
   · exact ⟨hp, h4⟩
@@ -394,7 +395,7 @@ theorem Standing.adds_free (S : Several code decl hw dom x)
   have hk := H.kept S (fun st h => (hps st h).1) hR href hc H.revoked
   obtain ⟨lb, hlb⟩ := cellLabel_exists x x.size ((t.atJoin code.joinAt).cap k)
   have hT : x.Takes (.free c ((t.atJoin code.joinAt).cap k) (x.lasting hw c t (.free k)) (joinLabel (joinLabel lb
-      ((t.atJoin code.joinAt).capLab k)) (t.atJoin code.joinAt).ctlLab)) := nofun
+      ((t.atJoin code.joinAt).capLab k)) (t.atJoin code.joinAt).ctlLab)) := takes_other rfl
   refine ⟨_, adds_does hx hh hP hd h1 h2 (by exact rfl) hT (fun c' cap h1 h2 h3 => ?_) fun _ =>
     .free k lb ((snoc_peers hx hh (by exact rfl) hP hT hd).cellLabel_end hlb)⟩
   rw [← C'.cap k] at h3 ⊢

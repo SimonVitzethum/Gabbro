@@ -20,7 +20,7 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref Gabbro.Core.AB
 
-variable {g : Ctx → Option TCtl} {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {x : Execution}
+variable {g : Ctx → Option (TCtl × Nat)} {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {x : Execution}
   {k₀ n c : Nat} {R : Root}
   {u u' : CSys} {run : Run} {ix : List Nat} {L : List Ev} {evs : List (Nat × Ev)} {e : Ev}
 
@@ -30,13 +30,57 @@ def Abeam (x : Execution) (n : Nat) (u : CSys) (c : Ctx) : ThreadStage → Prop
       p.ins.readsArrival = false
   | .over .. => True
 
+/-- Where a context is to come: to a control before an event, or to the end. -/
+def Execution.goal (x : Execution) : Option (TCtl × Nat) → Nat
+  | none => x.size
+  | some p => p.2
+
+/-- The events of a context from `n` on and before `m`. -/
+structure Until (x : Execution) (c : Ctx) (n m : Nat) (evs : List (Nat × Ev)) : Prop where
+  is : ∀ p ∈ evs, n ≤ p.1 ∧ p.1 < m ∧ x.event p.1 = some p.2 ∧ p.2.Of c
+  sorted : evs.Pairwise fun p q => p.1 < q.1
+  all : ∀ i e, n ≤ i → i < m → x.event i = some e → e.Of c → (i, e) ∈ evs
+
+theorem Left.until (hw : x.WellFormed) (h : Left x c n evs) : Until x c n x.size evs :=
+  ⟨fun p hp => have ⟨h1, h2, h3⟩ := h.is p hp; ⟨h1, hw.lt_size h2, h2, h3⟩, h.sorted, fun i e h1 _ => h.all i e h1⟩
+
+/-- Another context goes on. -/
+theorem Until.pass {m : Nat} (h : Until x c n m evs) (he : x.event n = some e) (hn : ¬ e.Of c) :
+    Until x c (n + 1) m evs where
+  is q hq := by
+    obtain ⟨h1, h2, h3, h4⟩ := h.is q hq
+    refine ⟨Nat.lt_of_le_of_ne h1 fun h5 => hn ?_, h2, h3, h4⟩
+    rw [← h5, he] at h3
+    rw [Option.some.inj h3]
+    exact h4
+  sorted := h.sorted
+  all i e' hi := h.all i e' (Nat.le_of_succ_le hi)
+
+/-- The event of a context comes first of what it has left. -/
+theorem Until.head {m : Nat} (h : Until x c n m evs) (hm : n < m) (he : x.event n = some e) (ho : e.Of c) :
+    ∃ rest, evs = (n, e) :: rest ∧ Until x c (n + 1) m rest := by
+  have h1 := h.all n e (Nat.le_refl _) hm he ho
+  cases evs with
+  | nil => cases h1
+  | cons p evs =>
+    have h3 := List.pairwise_cons.mp h.sorted
+    rcases List.mem_cons.mp h1 with rfl | h2
+    · refine ⟨_, rfl, fun q hq => ⟨h3.1 q hq, (h.is q (List.mem_cons_of_mem _ hq)).2⟩, h3.2, fun i e' hi h4 h5 h6 => ?_⟩
+      rcases List.mem_cons.mp (h.all i e' (Nat.le_of_succ_le hi) h4 h5 h6) with h7 | h7
+      · cases h7
+        exact absurd hi (Nat.not_succ_le_self _)
+      · exact h7
+    · exact absurd (h3.1 _ h2) (Nat.not_lt.mpr (h.is p List.mem_cons_self).1)
+
 /-- A context of A stands where it stands in B before event `n`, with the rest of its events before it, and the answers
     `as` behind it that came where it may still run an instruction without an event before them. What it worked in B
-    since the last start, at event `k`, is no more than its instructions in the run beside account for. -/
-def Along (x : Execution) (code : Code) (hw : Hw) (g : Ctx → Option TCtl) (k n : Nat) (u : CSys) (run : Run)
+    since the last start, at event `k`, is no more than its instructions in the run beside account for. Nothing is said
+    of a context past its goal. -/
+def Along (x : Execution) (code : Code) (hw : Hw) (g : Ctx → Option (TCtl × Nat)) (k n : Nat) (u : CSys) (run : Run)
     (c : Ctx) : Prop :=
-  ∃ s as evs, Left x c n evs ∧ (∀ p ∈ as, x.event p.1 = some p.2 ∧ ∃ m, p.2 = .recv c m) ∧
-    Walks x code hw c (g c) s (as ++ evs) ∧ Abeam x n u c s ∧ Paced x c k n run s
+  n ≤ x.goal (g c) → ∃ s as evs, Until x c n (x.goal (g c)) evs ∧
+    (∀ p ∈ as, x.event p.1 = some p.2 ∧ ∃ m, p.2 = .recv c m) ∧
+    Walks x code hw c ((g c).map Prod.fst) s (as ++ evs) ∧ Abeam x n u c s ∧ Paced x c k n run s
 
 /-- A live cell was made since the machine last started, by a context in the domain that owns the cell. -/
 def Made (x : Execution) (s : State) : Prop :=
@@ -95,7 +139,8 @@ structure Footing (code : Code) (decl : Decl) (hw : Hw) (dom : Ctx → Domain) (
 
 /-- A run of A stands beside the events of `x` before `n`: each context of the program did the same in both, on its way
     to the control `g` names for it. -/
-structure Standing (code : Code) (decl : Decl) (hw : Hw) (dom : Ctx → Domain) (x : Execution) (g : Ctx → Option TCtl)
+structure Standing (code : Code) (decl : Decl) (hw : Hw) (dom : Ctx → Domain) (x : Execution)
+    (g : Ctx → Option (TCtl × Nat))
     (k n : Nat) (R : Root) (u : CSys) (run : Run) (ix : List Nat) (L : List Ev) : Prop
     extends Footing code decl hw dom x k n R u run ix L where
   same : ∀ c, decl.outside c = false → threadOf c L = threadOf c (x.eventsTo n)
@@ -132,29 +177,6 @@ structure Several (code : Code) (decl : Decl) (hw : Hw) (dom : Ctx → Domain) (
   safe : SafeOnA code decl hw dom
   free : NoRaceOnA code decl hw dom
 
-/-- Another context goes on. -/
-theorem Left.pass (hw : x.WellFormed) (h : Left x c n evs) (he : x.event n = some e) (hn : ¬ e.Of c) :
-    Left x c (n + 1) evs where
-  le := hw.lt_size he
-  is q hq := by
-    obtain ⟨h1, h2, h3⟩ := h.is q hq
-    refine ⟨Nat.lt_of_le_of_ne h1 fun h4 => hn ?_, h2, h3⟩
-    rw [← h4, he] at h2
-    rw [Option.some.inj h2]
-    exact h3
-  sorted := h.sorted
-  all i e' hi := h.all i e' (Nat.le_of_succ_le hi)
-
-/-- The event of a context comes first of what it has left. -/
-theorem Left.head (h : Left x c n evs) (he : x.event n = some e) (ho : e.Of c) : ∃ rest, evs = (n, e) :: rest := by
-  have h1 := h.all n e (Nat.le_refl _) he ho
-  cases evs with
-  | nil => cases h1
-  | cons p evs =>
-    rcases List.mem_cons.mp h1 with rfl | h2
-    · exact ⟨_, rfl⟩
-    · exact absurd ((List.pairwise_cons.mp h.sorted).1 _ h2) (Nat.not_lt.mpr (h.is p List.mem_cons_self).1)
-
 theorem Ev.Shared.of (h : e.Shared) (hn : e ≠ .crash) : e.Of c ↔ e.ctx = c ∧ e.ofHw = false := by
   refine ⟨fun h1 => ?_, .inl⟩
   rcases h1 with h1 | h1 | h1
@@ -189,8 +211,9 @@ theorem Abeam.pass (hw : x.WellFormed) {s : ThreadStage} (A : Abeam x n u c s) (
 theorem Along.pass (hw' : x.WellFormed) (A : Along x code hw g k₀ n u run c) (he : x.event n = some e) (hn : ¬ e.Of c)
     (h1 : u'.ctl c = u.ctl c) (h2 : u'.ref.ended c = u.ref.ended c) (l : Run) :
     Along x code hw g k₀ (n + 1) u' (run ++ l) c := by
-  obtain ⟨s, as, evs, h3, h4, h5, h6, h7⟩ := A
-  refine ⟨s, as, evs, h3.pass hw' he hn, h4, h5, h6.pass hw' (fun h => hn (by rw [h] at he; cases he; exact .inr (.inl
+  intro hm
+  obtain ⟨s, as, evs, h3, h4, h5, h6, h7⟩ := A (Nat.le_of_succ_le hm)
+  refine ⟨s, as, evs, h3.pass he hn, h4, h5, h6.pass hw' (fun h => hn (by rw [h] at he; cases he; exact .inr (.inl
     rfl))) h1 h2, h7.pass (fun h => ?_) l⟩
   obtain ⟨e', h8, h9⟩ := h.of
   cases he.symm.trans h8
@@ -249,7 +272,7 @@ theorem ctl_of_restart {t : TCtl} (h : RestartTCtlOk code c t) (evs : List Ev) (
 /-- At a crash the run beside starts anew: every context of the program restarts in A as it does in B, and the first
     start stays as it was. -/
 theorem Standing.crash (S : Several code decl hw dom x) (H : Standing code decl hw dom x g k₀ n R u run ix L)
-    (he : x.event n = some .crash) :
+    (hm : ∀ c, n < x.goal (g c)) (he : x.event n = some .crash) :
     ∃ R', Standing code decl hw dom x g (n + 1) (n + 1) R' R'.sys [] [] (L ++ [.crash]) ∧ R'.ctl = R.ctl := by
   have h0 : ∀ c, ∃ l, (AdmissibleCtlOne code c l ∨ l = Ctl.init code c) ∧ (decl.outside c = false → ∀ v : CSys,
       v.ctl c = l → v.ref.ended c = false → Along x code hw g (n + 1) (n + 1) v [] c) := by
@@ -257,17 +280,18 @@ theorem Standing.crash (S : Several code decl hw dom x) (H : Standing code decl 
     cases hc : decl.outside c with
     | true => exact ⟨_, .inr rfl, fun h => by cases h⟩
     | false =>
-      obtain ⟨s, as, evs, h1, h2, h3, -⟩ := H.along c hc
-      obtain ⟨rest, rfl⟩ := h1.head he (.inr (.inl rfl))
-      have hl := (h1.drop S.wf (l := [])).2.2
-      obtain ⟨t', h4, h5⟩ : ∃ t', RestartTCtlOk code c t' ∧ Walks x code hw c (g c) (.run t') rest := by
+      obtain ⟨s, as, evs, h1, h2, h3, -⟩ := H.along c hc (Nat.le_of_lt (hm c))
+      obtain ⟨rest, rfl, hl⟩ := h1.head (hm c) he (.inr (.inl rfl))
+      obtain ⟨t', h4, h5⟩ : ∃ t', RestartTCtlOk code c t' ∧ Walks x code hw c ((g c).map Prod.fst) (.run t') rest := by
         rcases h3.strip (fun ⟨_, _, h⟩ => by cases h) (fun p hp => ⟨c, (h2 p hp).2⟩) with
           ⟨s', h4, h5⟩ | ⟨t, t₁, a₁, a₂, s', rfl, -, -, h4, h5⟩ <;>
-        · cases h4 with
-          | crash _ t' h6 => exact ⟨t', h6.1, h5⟩
-          | emit _ _ _ _ _ _ _ h6 => cases h6
+        · rcases h4 with h4 | ⟨-, t', h4, rfl⟩
+          · cases h4 with
+            | crash _ t' h6 => exact ⟨t', h6.1, h5⟩
+            | emit _ _ _ _ _ _ _ h6 => cases h6
+          · exact ⟨t', h4, h5⟩
       obtain ⟨l, h6, h7, h8⟩ := ctl_of_restart h4 x.log (n + 1)
-      exact ⟨l, h6, fun _ v h9 h10 => ⟨_, [], rest, hl, none_mem, h5, ⟨h10, by rw [h9]; exact h7,
+      exact ⟨l, h6, fun _ v h9 h10 _ => ⟨_, [], rest, hl, none_mem, h5, ⟨h10, by rw [h9]; exact h7,
         fun p h _ => by rw [h8] at h; cases h⟩, by
           show x.toil c (n + 1) (n + 1) + dueEvents t'.owed ≤ 0
           rw [toil_before (Nat.le_refl _), h8]
