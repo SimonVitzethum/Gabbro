@@ -2907,7 +2907,9 @@ its field and is named by it, for every object: `pages: locked[Pages] after Node
 stand `after Node.pages`. Taking a lock while holding one that is not before it is refused [`lock-order`], also by a
 call, and so is a cycle of `after`. Two locks of one name are in one array, taken in ascending index order, decided, or
 in two objects, taken by `locks.both(&x.size, &y.size)`, which fails if they are one. A borrow has no name of its own
-here: behind `let l = &x.size;` the lock is `Node.size`, and one that may be one of several counts as each of them.
+here: behind `let l = &x.size;` the lock is `Node.size`, and one that may be one of several counts as each of them. A
+lock in a container has the name of the place where the container lies, so `self.parts.items()[i].lock()` is a lock of
+`self.parts`, as `self.parts[i].lock()` of an array is.
 
 **Joins** belong to the same order. `join F` counts as taking every lock that `F` uses and joining all that `F` joins,
 also when the `started[F]` comes out of a queue or a record, since the type names `F`. So no join stands under a lock
