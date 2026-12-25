@@ -1,19 +1,21 @@
 module
 
-public import Core.Lang.M0a.Proofs.Live.Next
 public import Core.Lang.M0a.Proofs.B.Kept
-public import Core.Trusted.Proofs.Solo.Next.Progress
+public import Core.Lang.M0a.Proofs.Live.Crew.Within
+public import Core.Trusted.Proofs.AB.Several.Next.Follows
+public import Core.Trusted.Proofs.AB.Several.Next.Progress
 
 /-
-  Progress of an accepted text on machine B, from the canonical and from every free start (`goal_progressB`,
-  `goal_progressBFree`): the program context can always go on, and in one start it goes on at most so many times.
+  Progress of a program in order on machine B, with all its contexts, from the canonical and from every free start
+  (`Prog.Ok.progressB`, `Prog.Ok.progressBFree`; `goal_progressB` and `goal_progressBFree` for accepted texts): as long
+  as a context has not ended some context can go on, and in one start each of them goes on at most so many times.
 -/
 
 @[expose] public section
 
 namespace Gabbro.Core.Lang.M0a
 
-open Gabbro.Core.Ref Gabbro.Core.Axiomatic Gabbro.Core.Goal
+open Gabbro.Core.Ref Gabbro.Core.Axiomatic Gabbro.Core.Goal Gabbro.Core.AB
 
 /-- Where no context is an interrupt controller, progress rests on no delivery of lines. -/
 theorem _root_.Gabbro.Core.Axiomatic.ProgressesB.mute {E : Execution → Prop} {code : Code} {hw : Hw}
@@ -22,34 +24,81 @@ theorem _root_.Gabbro.Core.Axiomatic.ProgressesB.mute {E : Execution → Prop} {
   ⟨h.1, fun xs hx hf => h.2 xs hx ⟨fun _ _ _ _ _ _ h => absurd h Bool.false_ne_true,
     fun c _ => hf.2 c (.inl (hd c))⟩⟩
 
-/-- Progress of a set of executions of the text that is closed under the next event of the program context. -/
-theorem Prog.Accepted.progressesB {p : Prog} {hw : Hw} (hp : p.Accepted) (hs : Selected p.text hw)
-    {E : Execution → Prop}
-    {outside device delivers : Ctx → Bool} {delivered : Bool} (hd : ∀ c, delivers c = false) (ran : ∀ x, E x → ∃ t0,
-        Ran p hw t0 x)
-    (canon : ∀ x, E x → x.handoff = canonicalHandoff x.event)
-    (next : ∀ x, E x → x.NotEnded 0 → ∃ e : Ev, e.Adds ∧ E (x.snoc 0 e)) :
+/-- A context that can go on in a program of several contexts is free. -/
+theorem Able.free {code : Code} {u : CSys} {c : Ctx} (h : Able code u c) : u.Free code c :=
+  have ⟨i, h1, _, h2, h3⟩ := h.can
+  ⟨h.started, h.ended, i, h1, h2, h3⟩
+
+/-- An instruction ticks and touches at most three times, and what a party outside does is no work of the contexts. -/
+theorem paces_acts (c : Ctx) : ∀ {es : List (Option CEv)}, (∀ o ∈ es, CEv.Acts o) →
+    (emitted CEv.emit es).countP (·.paceOf c) ≤ 3 * es.countP isAct
+  | [], _ => Nat.le_refl _
+  | o :: es, h => by
+    have h1 := paces_acts c fun o ho => h o (List.mem_cons_of_mem _ ho)
+    have h2 := h o List.mem_cons_self
+    have h3 : (CEv.emit o).countP (·.paceOf c) ≤ 3 * if isAct o then 1 else 0 := by
+      cases o with
+      | none => exact h2.elim
+      | some e =>
+        cases e with
+        | act c r _ d cell w rd =>
+          refine Nat.le_trans List.countP_le_length ?_
+          cases r with
+          | none => exact Nat.le_succ 2
+          | some r => exact Nat.le_refl 3
+        | env st => cases st <;> first | exact h2.elim | exact Nat.le_refl _
+        | _ => exact h2.elim
+    rw [show emitted CEv.emit (o :: es) = CEv.emit o ++ emitted CEv.emit es from List.flatMap_cons,
+      List.countP_append, List.countP_cons, Nat.add_comm, Nat.mul_add]
+    exact Nat.add_le_add h1 h3
+
+/-- What the program can do on A goes on, and is bounded: the two facts progress on B rests on. -/
+theorem Prog.Ok.lively {p : Prog} {hw : Hw} (hp : p.Ok) (hs : Selected p.text hw) :
+    (∀ R u run L, Rooted (elaborateText p.text) (Decl.ofText p.text) hw (domainsOfText p.text) R →
+      Reached (elaborateText p.text) (Decl.ofText p.text) hw (domainsOfText p.text) R u run L → ∀ c,
+      u.ref.started c = true → u.ref.ended c = false →
+        ∃ d, d ∈ p.rig.crew ∧ (Decl.ofText p.text).outside d = false ∧ u.Free (elaborateText p.text) d) ∧
+    ∃ B, ∀ R u run L, Rooted (elaborateText p.text) (Decl.ofText p.text) hw (domainsOfText p.text) R →
+      Reached (elaborateText p.text) (Decl.ofText p.text) hw (domainsOfText p.text) R u run L →
+        ∀ c, 2 * run.countP (·.paceOf c) ≤ B := by
+  have hG := hp.rig hs
+  obtain ⟨K, hK⟩ := hG.within
+  have root : ∀ {R}, Rooted (elaborateText p.text) (Decl.ofText p.text) hw (domainsOfText p.text) R →
+      ∃ see, p.rig.Alive (elaborateText p.text) (Decl.ofText p.text) hw see R.sys := fun hR =>
+    hG.rooted (p.rig_dom ▸ hR)
+  refine ⟨fun R u run L hR hr c hc he => ?_, 2 * (3 * K), fun R u run L hR hr c => ?_⟩
+  · obtain ⟨_, h⟩ := root hR
+    obtain ⟨es, h1, -⟩ := hr.by_
+    obtain ⟨_, h⟩ := (Rig.Alive.run hG h1 h).1
+    obtain ⟨d, hd⟩ := h.able hG hc he
+    obtain ⟨_, _, h2, _⟩ := h.seg
+    have hm := h2.member d hd.started
+    exact ⟨d, hm, hG.ok.inside d hm, hd.free⟩
+  · obtain ⟨_, h⟩ := root hR
+    obtain ⟨es, h1, h2, rfl⟩ := hr.by_
+    refine Nat.mul_le_mul_left 2 (Nat.le_trans (paces_acts c h2) (Nat.mul_le_mul_left 3 (hK h h1 fun e he hx => ?_)))
+    rcases hx with rfl | rfl <;> exact h2 _ he
+
+/-- Progress of a set of executions of the program that is closed under the next event of its contexts. -/
+theorem Prog.Ok.progressesB {p : Prog} {hw : Hw} (hp : p.Ok) (hs : Selected p.text hw) {E : Execution → Prop}
+    {t0 : Ctx → TCtl} {img ua : Nat → Nat} {outside device delivers : Ctx → Bool} {delivered : Bool}
+    (hd : ∀ c, delivers c = false) (ho : ∀ c, outside c = false → (Decl.ofText p.text).outside c = false)
+    (ran : ∀ x, E x → Ran p hw t0 x ∧ ExecutionOfFrom (elaborateText p.text) hw (Decl.ofText p.text).outside
+      (Decl.ofText p.text).device (Decl.ofText p.text).clearance (domainsOfText p.text) t0 img ua x)
+    (next : ∀ x, E x → ∀ d e, (Decl.ofText p.text).outside d = false → e.AddsOf d → ExecutionOfFrom (elaborateText p.text)
+      hw (Decl.ofText p.text).outside (Decl.ofText p.text).device (Decl.ofText p.text).clearance (domainsOfText p.text)
+        t0 img ua (x.snoc d e) → E (x.snoc d e)) :
     ProgressesB E (elaborateText p.text) hw outside device delivers delivered := by
   refine .mute hd ?_
-  obtain ⟨K, hK⟩ := hp.pathBound
-  refine progresses_of (B := 3 * K) (fun x hx => ?_) (fun x hx i c c' d h => ?_)
-      (fun x hx i c c' s s' h => ?_) canon next
-    fun x hx hn s h => ?_
-  · obtain ⟨_, R⟩ := ran x hx; exact R.wf
-  · obtain ⟨_, R⟩ := ran x hx
-    rcases (R.solo hp hs).ev _ _ h with h | h | h <;> cases h
-  · obtain ⟨_, R⟩ := ran x hx
-    rcases (R.solo hp hs).ev _ _ h with h | h | h <;> cases h
-  · obtain ⟨_, R⟩ := ran x hx
-    obtain ⟨_, u, -, ⟨z, len, M0, M, tr, J, h1⟩, -⟩ := R.paced hp hs hn
-    have hz : z ≤ s := by
-      refine Nat.le_of_not_lt fun hz => ?_
-      rcases J.first with h2 | h2
-      · exact Nat.not_lt_zero _ (h2 ▸ hz)
-      · have := h (z - 1) (Nat.le_sub_one_of_lt hz)
-        exact h2.elim this.1 this.2
-    exact Nat.le_trans (work_mono hz) (Nat.le_trans (Nat.le_trans (Nat.le_add_right _ _) h1)
-      (Nat.mul_le_mul_left 3 (hK J.reset J.path)))
+  have W := fun x hx => (ran x hx).1.watchFrom hp hs (ran x hx).2
+  obtain ⟨live, B, short⟩ := hp.lively hs
+  have hG := hp.rig hs
+  refine progresses_crew (crew := p.rig.crew) (B := B) (fun x hx => (W x hx).several.wf)
+    (fun x hx => (W x hx).several.handoff) (fun x hx c hc h1 h2 => ?_) fun x hx d hm hn s h => ?_
+  · obtain ⟨d, h3, h4, h5, e, h6, h7, h8⟩ := (W x hx).follows (crew := (· ∈ p.rig.crew)) (ho c hc) h1 h2
+      fun R u run L hR hr => live R u run L hR hr c
+    exact ⟨d, h3, h5, e, h6, next x hx d e h4 h6 h8⟩
+  · exact (W x hx).toiled (hG.ok.inside d hm) hn h fun R u run L hR hr => short R u run L hR hr d
 
 /-- What an execution of B takes from outside, as `execsB` and `execsBFrom` say it. -/
 def Arrives (M : CodeModel) (p : String) (h : Hw) (x : Execution) : Prop :=
@@ -70,42 +119,81 @@ def Arrives (M : CodeModel) (p : String) (h : Hw) (x : Execution) : Prop :=
   ∀ i c d h shp, x.event i = some (.share c d h shp) → (M.decl p).outside c = true →
     shp = (M.decl p).clearance c
 
-/-- An event of the program context takes nothing from outside. -/
-theorem Arrives.snoc {M : CodeModel} {t : String} {h : Hw} {x : Execution} {e : Ev} (A : Arrives M t h x)
-    (S : Solo x h) (hh : x.handoff = canonicalHandoff x.event) (ha : e.Adds) (ho : (M.decl t).outside 0 = false) :
-    Arrives M t h (x.snoc 0 e) := by
+section snoc
+
+variable {d : Ctx} {x : Execution} {e : Ev}
+
+/-- An event of a context of the program takes nothing from outside. -/
+theorem Arrives.snoc {M : CodeModel} {t : String} {h : Hw} (A : Arrives M t h x) (hx : x.WellFormed)
+    (hr : ∀ q, (M.decl t).random q = []) (ha : e.AddsOf d) (ho : (M.decl t).outside d = false) :
+    Arrives M t h (x.snoc d e) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ := A
-  have T := S.twin hh ha
-  refine ⟨fun i c m he => ?_, fun hf i c m he hr => ?_, fun i a b c d he ho' => ?_, fun i l v he => ?_,
-    fun i c b s g o l k p d ly shp he => ?_, fun i c b s g o l k p d ly shp ct he => ?_, fun i c d a b shp he => ?_,
-    fun i c d a shp he => ?_⟩ <;> rcases snoc_cases S.wf he with ⟨hi, h'⟩ | ⟨-, rfl⟩
+  have no : ∀ {c : Ctx} {P : Prop}, c = d → (M.decl t).outside c = true → P := fun h h' => by
+    rw [h, ho] at h'
+    cases h'
+  refine ⟨fun i c m he => ?_, fun hf i c m he hq => absurd (hr _) hq, fun i a b c d he ho' => ?_, fun i l v he => ?_,
+    fun i c b s g o l k p d ly shp he => ?_, fun i c b s g o l k p d ly shp ct he => ?_, fun i c d a b shp he ho' => ?_,
+    fun i c d a shp he ho' => ?_⟩ <;> rcases snoc_cases hx he with ⟨-, h'⟩ | ⟨-, rfl⟩
   · exact h1 _ _ _ h'
   · exact ha.elim
-  · rw [(T.count hi _ _).1, (T.count hi _ _).2]
-    exact h2 hf _ _ _ h' hr
-  · exact ha.elim
   · exact h3 _ _ _ _ _ h' ho'
-  · rw [show b.ctx = 0 from ha, ho] at ho'
-    cases ho'
+  · exact no ha.1 ho'
   · exact h4 _ _ _ h'
   · exact ha.elim
   · exact h5 _ _ _ _ _ _ _ _ _ _ _ _ h'
   · exact ha.elim
   · exact h6 _ _ _ _ _ _ _ _ _ _ _ _ _ h'
   · exact ha.elim
-  · exact h7 _ _ _ _ _ _ h'
-  · exact ha.elim
-  · exact h8 _ _ _ _ _ h'
-  · exact ha.elim
+  · exact h7 _ _ _ _ _ _ h' ho'
+  · exact no ha.1 ho'
+  · exact h8 _ _ _ _ _ h' ho'
+  · exact no ha ho'
 
-/-- An event of the program context is no fault of the memory. -/
-theorem within_snoc {d : Decl} {x : Execution} {e : Ev} (hx : x.WellFormed) (ha : e.Adds) (h : WithinEnvelopeB d x) :
-    WithinEnvelopeB d (x.snoc 0 e) := fun k pt hf => by
+/-- An event of a context of the program is no fault of the memory. -/
+theorem within_snoc {D : Decl} (hx : x.WellFormed) (ha : e.AddsOf d) (h : WithinEnvelopeB D x) :
+    WithinEnvelopeB D (x.snoc d e) := fun k pt hf => by
   obtain ⟨ls, h1, h2⟩ := h k pt hf
   refine ⟨ls, h1, fun i l v he => ?_⟩
   rcases snoc_cases hx he with ⟨-, h'⟩ | ⟨-, rfl⟩
   · exact h2 i l v h'
   · exact ha.elim
+
+end snoc
+
+section ordered
+
+variable (M : CodeModel) (he : ∀ t, M.elaborate t = elaborateText t)
+include he
+
+/-- Progress on B of a program in order, from the canonical start. -/
+theorem Prog.Ok.progressB {p : Prog} {h : Hw} (hp : p.Ok) (hr : M.rowsHold p.text h) :
+    ProgressesB (InEnvelopeB (M.decl p.text) (M.execsB p.text h)) (M.code p.text) h
+      (fun c => (M.decl p.text).outside c || deviceCtx p.text c) (deviceCtx p.text) (M.decl p.text).delivers
+        h.lineDelivered := by
+  have hs : Selected p.text h := ⟨hr.1, hr.2.1⟩
+  have hc := hp.model_code M he
+  rw [hc]
+  refine hp.progressesB hs (fun c => congrFun (hp.calm hs).delivers c) (fun c h => (Bool.or_eq_false_iff.mp h).1)
+    (fun x hx => ⟨hp.ranInit M he hr hx.1, hc ▸ hx.1.1⟩) fun x hx d e hd ha h1 => ?_
+  have hw := (hp.ranInit M he hr hx.1).wf
+  obtain ⟨⟨-, h3, h4⟩, h5⟩ := hx
+  exact ⟨⟨hc.symm ▸ h1, h3, Arrives.snoc h4 hw (hp.calm hs).random ha hd⟩, within_snoc hw ha h5⟩
+
+/-- Progress on B of a program in order, from every free start. -/
+theorem Prog.Ok.progressBFree {p : Prog} {h : Hw} (hp : p.Ok) (hr : M.rowsHold p.text h) (t0 : Ctx → TCtl)
+    (img ua0 : Nat → Nat) : ProgressesB (InEnvelopeB (M.decl p.text) (M.execsBFrom p.text h t0 img ua0))
+      (M.code p.text) h (fun c => (M.decl p.text).outside c || deviceCtx p.text c) (deviceCtx p.text)
+        (M.decl p.text).delivers h.lineDelivered := by
+  have hs : Selected p.text h := ⟨hr.1, hr.2.1⟩
+  have hc := hp.model_code M he
+  rw [hc]
+  refine hp.progressesB hs (fun c => congrFun (hp.calm hs).delivers c) (fun c h => (Bool.or_eq_false_iff.mp h).1)
+    (fun x hx => ⟨hp.ranFrom M he hr hx.1, hc ▸ hx.1.1⟩) fun x hx d e hd ha h1 => ?_
+  have hw := (hp.ranFrom M he hr hx.1).wf
+  obtain ⟨⟨-, h3, h0, h4⟩, h5⟩ := hx
+  exact ⟨⟨hc.symm ▸ h1, h3, h0, Arrives.snoc h4 hw (hp.calm hs).random ha hd⟩, within_snoc hw ha h5⟩
+
+end ordered
 
 section goal
 
@@ -117,21 +205,8 @@ theorem goal_progressB : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults
     ProgressesB (InEnvelopeB (M.decl p) (M.execsB p h)) (M.code p) h
       (fun c => (M.decl p).outside c || deviceCtx p c) (deviceCtx p) (M.decl p).delivers h.lineDelivered := by
   intro t h hac hr _
-  obtain ⟨p, hp, rfl, hs, hcode, h1, -⟩ := on_text M ha he hac hr
-  have ho : (M.decl p.text).outside 0 = false := (hp.calm hs).main
-  rw [hcode]
-  refine hp.progressesB hs (fun c => congrFun (hp.calm hs).delivers c) (fun x hx => h1 x hx.1) (fun x hx =>
-      hx.1.1.parts.2.2.2.2.2) fun x hx hn => ?_
-  obtain ⟨⟨h2, h3, h4⟩, h5⟩ := hx
-  obtain ⟨q, hq, h6, hs', R⟩ := ran_init M ha he hac hr ⟨h2, h3, h4⟩
-  rw [← h6] at hcode
-  have hh := h2.parts.2.2.2.2.2
-  have S := R.solo hq hs'
-  rw [← h6, hcode] at h2
-  obtain ⟨e, h7, h8⟩ := R.next hq hs' h2 rfl hn
-  refine ⟨e, h7, ⟨?_, h3, Arrives.snoc h4 S hh h7 ho⟩, within_snoc S.wf h7 h5⟩
-  rw [← h6, hcode]
-  exact h8
+  obtain ⟨p, hp, rfl, -⟩ := on_text M ha he hac hr
+  exact hp.toOk.progressB M he hr
 
 /-- Progress on B, from every free start. -/
 theorem goal_progressBFree : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false →
@@ -139,21 +214,8 @@ theorem goal_progressBFree : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFa
     ProgressesB (InEnvelopeB (M.decl p) (M.execsBFrom p h t0 img ua0)) (M.code p) h
       (fun c => (M.decl p).outside c || deviceCtx p c) (deviceCtx p) (M.decl p).delivers h.lineDelivered := by
   intro t h hac hr _ t0 img ua0 _
-  obtain ⟨p, hp, rfl, hs, hcode, -, h1⟩ := on_text M ha he hac hr
-  have ho : (M.decl p.text).outside 0 = false := (hp.calm hs).main
-  rw [hcode]
-  refine hp.progressesB hs (fun c => congrFun (hp.calm hs).delivers c) (fun x hx => h1 _ _ _ x hx.1) (fun x hx =>
-      hx.1.1.parts.2.2.2.2.2) fun x hx hn => ?_
-  obtain ⟨⟨h2, h3, h0, h4⟩, h5⟩ := hx
-  obtain ⟨q, hq, h6, hs', R⟩ := ran_from M ha he hac hr ⟨h2, h3, h0, h4⟩
-  rw [← h6] at hcode
-  have hh := h2.parts.2.2.2.2.2
-  have S := R.solo hq hs'
-  rw [← h6, hcode] at h2
-  obtain ⟨e, h7, h8⟩ := R.next hq hs' h2 rfl hn
-  refine ⟨e, h7, ⟨?_, h3, h0, Arrives.snoc h4 S hh h7 ho⟩, within_snoc S.wf h7 h5⟩
-  rw [← h6, hcode]
-  exact h8
+  obtain ⟨p, hp, rfl, -⟩ := on_text M ha he hac hr
+  exact hp.toOk.progressBFree M he hr t0 img ua0
 
 end goal
 

@@ -1,7 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.AB.Several.Kept.Freed
-public import Core.Trusted.Proofs.Solo.Next.Carried
+public import Core.Trusted.Proofs.Solo.Next.Snoc
 
 /-
   The cells of a domain in use never take more than its limit, in an execution with several contexts (`Watch.memory`).

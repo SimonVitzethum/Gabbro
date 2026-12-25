@@ -12,11 +12,12 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref Gabbro.Core.AB
 
-variable {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {x : Execution} {k₀ n c : Nat} {R : Root}
+variable {g : Ctx → Option TCtl} {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {x : Execution}
+  {k₀ n c : Nat} {R : Root}
   {u : CSys} {run : Run} {ix : List Nat} {L : List Ev} {e : Ev}
 
 /-- The contexts that act have been started. -/
-theorem Standing.started (S : Several code decl hw dom x) (H : Standing code decl hw dom x k₀ n R u run ix L)
+theorem Standing.started (S : Several code decl hw dom x) (H : Standing code decl hw dom x g k₀ n R u run ix L)
     (he : x.event n = some e) (hh : e.ofHw = false) (hc : decl.outside e.ctx = false) :
     u.ref.started e.ctx = true := by
   by_cases h : e.ctx = 0
@@ -29,7 +30,7 @@ theorem Standing.started (S : Several code decl hw dom x) (H : Standing code dec
       cases h6
 
 /-- An instruction whose event is `e` (or its tick, where it has no event) is one step of A. -/
-theorem Standing.act (S : Several code decl hw dom x) (H : Standing code decl hw dom x k₀ n R u run ix L)
+theorem Standing.act (S : Several code decl hw dom x) (H : Standing code decl hw dom x g k₀ n R u run ix L)
     (he : x.event n = some e) (hh : e.ofHw = false) (hcx : e.ctx = c)
     (hc : decl.outside c = false) (h0 : u.ref.ended c = false)
     {ins : Instr} {r : Option Step} {l' : Ctl} (hi : code.instr (u.ctl c).pc = some ins)
@@ -39,9 +40,10 @@ theorem Standing.act (S : Several code decl hw dom x) (H : Standing code decl hw
     (hl : ∀ st, r = some st → ¬ Lending st e)
     (ht : x.Ordered (n + 1) → (∀ h ev a d, e = .access h ev a d → x.Settled n ev.loc) → ∀ c',
       threadOf c' (r.toList.map (readStep u.ref L)) ++ threadOf c' [.tick c 0 ins.readsArrival] = threadOf c' [e])
-    (ha : x.Ordered (n + 1) → (∀ h ev a d, e = .access h ev a d → x.Settled n ev.loc) → ∀ u' : CSys, u'.ctl c = l' →
-      u'.ref.ended c = (applyOpt u.ref r).ended c → Along x code hw (n + 1) u' c) :
-    ∃ u' run' ix' L', Standing code decl hw dom x k₀ (n + 1) R u' run' ix' L' ∧ Goes n run run' ix' u.ref e := by
+    (ha : x.Ordered (n + 1) → (∀ h ev a d, e = .access h ev a d → x.Settled n ev.loc) → ∀ (u' : CSys) (run' : Run),
+      u'.ctl c = l' → u'.ref.ended c = (applyOpt u.ref r).ended c →
+      run.countP (·.paceOf c) + 2 ≤ run'.countP (·.paceOf c) → Along x code hw g k₀ (n + 1) u' run' c) :
+    ∃ u' run' ix' L', Standing code decl hw dom x g k₀ (n + 1) R u' run' ix' L' ∧ Goes n run run' ix' u.ref e := by
   have hst : u.ref.started c = true := hcx ▸ H.started S he hh (by rw [hcx]; exact hc)
   obtain ⟨u', L', p, q, hp, hq, h1, h2, h3, h4, hR, h5, h6, h7⟩ := H.reached.act H.root hc hst h0 hi hx
   have hps : ∀ st ∈ [p, q], st.Paces ∧ st.ctx = c ∧ st.ofHw = false := fun st h => by
@@ -72,8 +74,11 @@ theorem Standing.act (S : Several code decl hw dom x) (H : Standing code decl hw
   · rw [h7, H.same c' hc', x.eventsTo_succ he, threadOf_append, ht hO hC]
   · by_cases h : c' = c
     · subst h
-      exact ha hO hC u' (by rw [h5]; exact if_pos rfl) (congrFun hend _)
-    · refine (H.along c' hc').pass S.wf he (fun ho => h (((S.plain _ _ he).of hne |>.mp ho).1.symm.trans hcx)) ?_ ?_
+      refine ha hO hC u' _ (by rw [h5]; exact if_pos rfl) (congrFun hend _) ?_
+      rw [List.countP_append, List.countP_append, List.countP_cons_of_pos (hp.of h1),
+        List.countP_cons_of_pos (hq.of h2)]
+      exact Nat.add_le_add_left (Nat.le_add_left _ _) _
+    · refine (H.along c' hc').pass S.wf he (fun ho => h (((S.plain _ _ he).of hne |>.mp ho).1.symm.trans hcx)) ?_ ?_ _
       · rw [h5]; exact if_neg h
       · rw [hend]
         rcases hr with ⟨rfl, -⟩ | ⟨st', rfl, h10, -⟩
@@ -92,9 +97,9 @@ theorem threadOf_other (h : ¬ e.Of c) : threadOf c [e] = [] := by
       .inl)) h
 
 /-- What an outside party does is one step of A, or none where it only flushes its translations. -/
-theorem Standing.env (S : Several code decl hw dom x) (H : Standing code decl hw dom x k₀ n R u run ix L)
+theorem Standing.env (S : Several code decl hw dom x) (H : Standing code decl hw dom x g k₀ n R u run ix L)
     (he : x.event n = some e) (hh : e.ofHw = false) (hc : decl.outside e.ctx = true) :
-    ∃ u' run' ix' L', Standing code decl hw dom x k₀ (n + 1) R u' run' ix' L' ∧ Goes n run run' ix' u.ref e := by
+    ∃ u' run' ix' L', Standing code decl hw dom x g k₀ (n + 1) R u' run' ix' L' ∧ Goes n run run' ix' u.ref e := by
   have hP := S.plain _ _ he
   have other : ∀ c, decl.outside c = false → e.ctx ≠ c := fun c h h1 => by rw [h1, h] at hc; cases hc
   have none : ∀ c, decl.outside c = false → ¬ e.Of c := fun c h h1 =>
@@ -119,7 +124,7 @@ theorem Standing.env (S : Several code decl hw dom x) (H : Standing code decl hw
         | recv => cases h2; cases hi
         | _ => exact h4.elim
       rw [threadOf_append, h7, H.same c hc', x.eventsTo_succ he, threadOf_append, threadOf_other (none c hc')]
-    · refine (H.along c hc').pass S.wf he (none c hc') (by rw [h5]) ?_
+    · refine (H.along c hc').pass S.wf he (none c hc') (by rw [h5]) ?_ _
       rw [h6]
       exact h2.ended _ fun shp h => other c hc' (by rw [h]; rfl)
 
@@ -132,9 +137,10 @@ theorem Several.calm (S : Several code decl hw dom x) (he : x.event n = some e) 
   cases hh
 
 /-- An answer reaches a context of the program. -/
-theorem Standing.hear (S : Several code decl hw dom x) (H : Standing code decl hw dom x k₀ n R u run ix L) {m : Message}
+theorem Standing.hear (S : Several code decl hw dom x) (H : Standing code decl hw dom x g k₀ n R u run ix L)
+    {m : Message}
     (he : x.event n = some (.recv c m)) (hc : decl.outside c = false) :
-    ∃ u' run' ix' L', Standing code decl hw dom x k₀ (n + 1) R u' run' ix' L' ∧
+    ∃ u' run' ix' L', Standing code decl hw dom x g k₀ (n + 1) R u' run' ix' L' ∧
       Goes n run run' ix' u.ref (.recv c m) := by
   obtain ⟨g1, g2, g3⟩ := S.heeds _ _ _ he hc
   obtain ⟨u', hR, h5, h6⟩ := H.reached.env H.root (st := .recv c ⟨m.qid, m.label, m.payload⟩) trivial
@@ -147,9 +153,10 @@ theorem Standing.hear (S : Several code decl hw dom x) (H : Standing code decl h
     exact congrArg (threadOf c' (x.eventsTo n) ++ threadOf c' [·]) (show Ev.recv c _ = Ev.recv c m from rfl)
   · by_cases h : c' = c
     · subst h
-      obtain ⟨s, as, evs, h1, h2, h3, h4⟩ := H.along _ hc
+      obtain ⟨s, as, evs, h1, h2, h3, h4, h7⟩ := H.along _ hc
       obtain ⟨rest, rfl⟩ := h1.head he (.inl ⟨rfl, rfl⟩)
-      refine ⟨s, as ++ [(n, .recv c' m)], rest, (h1.drop S.wf (l := [])).2.2, fun p hp => ?_, ?_, ?_⟩
+      refine ⟨s, as ++ [(n, .recv c' m)], rest, (h1.drop S.wf (l := [])).2.2, fun p hp => ?_, ?_, ?_,
+        h7.pass (not_toils he rfl nofun) _⟩
       · rcases List.mem_append.mp hp with hp | hp
         · exact h2 p hp
         · cases List.mem_singleton.mp hp
@@ -157,18 +164,19 @@ theorem Standing.hear (S : Several code decl hw dom x) (H : Standing code decl h
       · rw [List.append_assoc]
         exact h3
       · exact h4.pass S.wf (fun h => by cases he.symm.trans h) (by rw [h5]) (by rw [h6]; rfl)
-    · exact (H.along c' hc').pass S.wf he (fun ho => h (((S.plain _ _ he).of nofun |>.mp ho).1.symm)) (by rw [h5]) (by
-        rw [h6]; rfl)
+    · exact (H.along c' hc').pass S.wf he (fun ho => h (((S.plain _ _ he).of nofun |>.mp ho).1.symm)) (by rw [h5])
+        (by rw [h6]; rfl) _
 
 /-- The event is the tick of an instruction without an event of its own. -/
-theorem Standing.ran (S : Several code decl hw dom x) (H : Standing code decl hw dom x k₀ n R u run ix L)
+theorem Standing.ran (S : Several code decl hw dom x) (H : Standing code decl hw dom x g k₀ n R u run ix L)
     (he : x.event n = some e) (hh : e.ofHw = false) (hna : ¬ e.isAnswer) (hcx : e.ctx = c)
     (hc : decl.outside c = false) {t t₁ v : TCtl} {ins : Instr} {p : Pending} {s' : ThreadStage}
-    {rest : List (Nat × Ev)} (hA : Abeam x n u c (.run t)) (h5 : code.instr t.pc = some ins)
+    {rest : List (Nat × Ev)} (hA : Abeam x n u c (.run t)) (hQ : Paced x c k₀ n run (.run t))
+    (h5 : code.instr t.pc = some ins)
     (h6 : Silent x hw.hash c n (t.atJoin code.joinAt) ins v) (h7 : t₁ = { v with owed := some p })
     (h9 : p.ticked = false) (h10 : p.ins = ins) (h3 : ThreadGo x code hw c n (.run t₁) e s')
-    (h4 : ThreadSteps x code hw c s' rest) (hl' : Left x c (n + 1) rest) :
-    ∃ u' run' ix' L', Standing code decl hw dom x k₀ (n + 1) R u' run' ix' L' ∧ Goes n run run' ix' u.ref e := by
+    (h4 : Walks x code hw c (g c) s' rest) (hl' : Left x c (n + 1) rest) :
+    ∃ u' run' ix' L', Standing code decl hw dom x g k₀ (n + 1) R u' run' ix' L' ∧ Goes n run run' ix' u.ref e := by
   have hP := S.plain _ _ he
   have hi := S.threaded _ _ h5
   have C := hA.2.1.atJoin code
@@ -185,8 +193,8 @@ theorem Standing.ran (S : Several code decl hw dom x) (H : Standing code decl hw
     rw [h8] at h
     cases h
     refine H.act S he hh hcx hc hA.1 (by rw [hA.2.1.pc]; exact h5) (g1 _ _) (.inl ⟨rfl, rfl, hna⟩)
-      (fun _ h => (by cases h)) (fun _ _ c => ?_) fun _ _ u' h11 h12 =>
-          ⟨_, [], rest, hl', none_mem, h4, h12.trans hA.1, ?_, ?_⟩
+      (fun _ h => (by cases h)) (fun _ _ c => ?_) fun _ _ u' run' h11 h12 h13 =>
+          ⟨_, [], rest, hl', none_mem, h4, ⟨h12.trans hA.1, ?_, ?_⟩, hQ.act h13⟩
     · exact threadOf_untimed (by rw [h10]; rfl)
     · rw [h11, h7]
       exact (g2.mono (Nat.le_succ n) (S.calm he hh)).owed_irrel _
@@ -195,13 +203,14 @@ theorem Standing.ran (S : Several code decl hw dom x) (H : Standing code decl hw
       cases h'
 
 /-- An instruction with an event of its own. -/
-theorem Standing.emits (S : Several code decl hw dom x) (H : Standing code decl hw dom x k₀ n R u run ix L)
+theorem Standing.emits (S : Several code decl hw dom x) (H : Standing code decl hw dom x g k₀ n R u run ix L)
     (he : x.event n = some e) (hh : e.ofHw = false) (hcx : e.ctx = c) (hc : decl.outside c = false) {t t' : TCtl}
     {ins : Instr} {dur : Instr → Nat} {o : Option Pending} {rest : List (Nat × Ev)} (hA : Abeam x n u c (.run t))
-    (h4 : code.instr t.pc = some ins) (h5 : Emits x hw dur c n (t.atJoin code.joinAt) ins e t')
-    (ho : ∀ p, o = some p → p.ins = ins) (h2 : ThreadSteps x code hw c (.run { t' with owed := o }) rest)
+    (hQ : Paced x c k₀ n run (.run t)) (h4 : code.instr t.pc = some ins)
+    (h5 : Emits x hw dur c n (t.atJoin code.joinAt) ins e t')
+    (ho : ∀ p, o = some p → p.ins = ins) (h2 : Walks x code hw c (g c) (.run { t' with owed := o }) rest)
     (hl' : Left x c (n + 1) rest) :
-    ∃ u' run' ix' L', Standing code decl hw dom x k₀ (n + 1) R u' run' ix' L' ∧ Goes n run run' ix' u.ref e := by
+    ∃ u' run' ix' L', Standing code decl hw dom x g k₀ (n + 1) R u' run' ix' L' ∧ Goes n run run' ix' u.ref e := by
   have C := hA.2.1.atJoin code
   have hi := S.threaded _ _ h4
   have hq := hi.quiet (fun k i => ⟨fun h => (by subst h; cases h5), fun h => (by subst h; cases h5)⟩)
@@ -230,7 +239,7 @@ theorem Standing.emits (S : Several code decl hw dom x) (H : Standing code decl 
   refine H.act S he hh hcx hc hA.1 (by rw [hA.2.1.pc]; exact h4) g1 (.inr ⟨_, rfl, g2, g3⟩)
     (by rintro _ ⟨⟩ ⟨_, _, _, _, _, rfl, rfl⟩; cases g1; cases h5)
     (fun hO hC c => (threadOf_quiet hq _ _ _).trans (threadOf_untimed ((g5 (back hO hC)).2 L)))
-    fun hO hC u' h7 h8 => ⟨_, [], rest, hl', none_mem, h2, ?_, ?_, ?_⟩
+    fun hO hC u' run' h7 h8 h9 => ⟨_, [], rest, hl', none_mem, h2, ⟨?_, ?_, ?_⟩, hQ.act h9⟩
   · rw [h8]
     refine (g2.ended _ fun shp h => ?_).trans hA.1
     subst h
@@ -242,9 +251,9 @@ theorem Standing.emits (S : Several code decl hw dom x) (H : Standing code decl 
     exact hq
 
 /-- One event of a context or an outside party. -/
-theorem Standing.next (S : Several code decl hw dom x) (H : Standing code decl hw dom x k₀ n R u run ix L)
+theorem Standing.next (S : Several code decl hw dom x) (H : Standing code decl hw dom x g k₀ n R u run ix L)
     (he : x.event n = some e) (hh : e.ofHw = false) :
-    ∃ u' run' ix' L', Standing code decl hw dom x k₀ (n + 1) R u' run' ix' L' ∧ Goes n run run' ix' u.ref e := by
+    ∃ u' run' ix' L', Standing code decl hw dom x g k₀ (n + 1) R u' run' ix' L' ∧ Goes n run run' ix' u.ref e := by
   have hP := S.plain _ _ he
   have hne : e ≠ .crash := fun h => by rw [h] at hh; cases hh
   cases hc : decl.outside e.ctx with
@@ -256,43 +265,47 @@ theorem Standing.next (S : Several code decl hw dom x) (H : Standing code decl h
     · obtain ⟨c', m, rfl⟩ := hna
       cases hcx
       exact H.hear S he hc
-    obtain ⟨s, as, evs, hl, has, hs, hA⟩ := H.along _ hc
+    obtain ⟨s, as, evs, hl, has, hs, hA, hQ⟩ := H.along _ hc
     obtain ⟨rest, rfl⟩ := hl.head he (.inl ⟨hcx, hh⟩)
     have hl' := (hl.drop S.wf (l := [])).2.2
     -- an event that is only time, which leaves the control as it is
-    have rest_ : ∀ s', ThreadSteps x code hw c s' rest → Abeam x n u c s' → e.idle = true →
-        (∀ c, threadOf c [e] = []) →
-          ∃ u' run' ix' L', Standing code decl hw dom x k₀ (n + 1) R u' run' ix' L' ∧ Goes n run run' ix' u.ref e :=
-      fun s' h1 h2 h3 h4 => ⟨u, run, ix, L, H.idle S he h3 (fun c _ => h4 c) fun c' h _ => by
+    have rest_ : ∀ s', Walks x code hw c (g c) s' rest → Abeam x n u c s' → Paced x c k₀ (n + 1) run s' →
+        e.idle = true → (∀ c, threadOf c [e] = []) →
+          ∃ u' run' ix' L', Standing code decl hw dom x g k₀ (n + 1) R u' run' ix' L' ∧ Goes n run run' ix' u.ref e :=
+      fun s' h1 h2 hP' h3 h4 => ⟨u, run, ix, L, H.idle S he h3 (fun c _ => h4 c) fun c' h _ => by
         cases hcx.symm.trans ((hP.of hne).mp h).1
         exact ⟨s', [], rest, hl', none_mem, h1, h2.pass S.wf (fun h => hne (Option.some.inj (he.symm.trans h)))
-            rfl rfl⟩, fun h => by rw [h3] at h; cases h⟩
+            rfl rfl, hP'⟩, fun h => by rw [h3] at h; cases h⟩
     rcases hs.strip hna (fun p hp => ⟨c, (has p hp).2⟩) with
-      ⟨s', h1, h2⟩ | ⟨t, t₁, a₁, a₂, s', rfl, h1, h2, -, h3, h4⟩
+      ⟨s', h1, h2⟩ | ⟨t, t₁, a₁, a₂, s', rfl, h1, h2, h3, h4⟩
     · cases h1 with
       | answer => exact (hna ⟨_, _, rfl⟩).elim
       | crash => cases hh
       | crashWarm | resetDev | glitch | glitchPc | undSet => exact hP.elim
       | tick t p h3 h4 =>
         have hq := hA.2.2 p h3 h4
-        exact rest_ _ h2 ⟨hA.1, hA.2.1.owed_irrel _, fun q h h' => by cases h; cases h'⟩ rfl fun c =>
+        exact rest_ _ h2 ⟨hA.1, hA.2.1.owed_irrel _, fun q h h' => by cases h; cases h'⟩
+          (hQ.paid (by rw [h3, dueEvents, dueEvents, h4]; exact Nat.le_refl 2)) rfl fun c =>
           threadOf_nil (.inr (by rw [hq]; rfl))
       | touch t p h3 h4 =>
-        exact rest_ _ h2 ⟨hA.1, hA.2.1.owed_irrel _, fun _ h => (by cases h)⟩ rfl fun c => threadOf_nil (.inl rfl)
-      | spec => exact rest_ _ h2 hA rfl fun c => threadOf_nil (.inl rfl)
-      | overTick => exact rest_ _ h2 trivial rfl fun c => threadOf_nil (.inr rfl)
-      | overTouch => exact rest_ _ h2 trivial rfl fun c => threadOf_nil (.inl rfl)
+        exact rest_ _ h2 ⟨hA.1, hA.2.1.owed_irrel _, fun _ h => (by cases h)⟩
+          (hQ.paid (by rw [h3, dueEvents, dueEvents, h4]; exact Nat.le_refl 1)) rfl fun c => threadOf_nil (.inl rfl)
+      | spec =>
+        exact rest_ _ h2 hA (List.append_nil run ▸ hQ.pass (not_toils he rfl nofun) []) rfl
+          fun c => threadOf_nil (.inl rfl)
+      | overTick => exact rest_ _ h2 trivial trivial rfl fun c => threadOf_nil (.inr rfl)
+      | overTouch => exact rest_ _ h2 trivial trivial rfl fun c => threadOf_nil (.inl rfl)
       | stop t dm h3 h4 h5 =>
         have C := hA.2.1.atJoin code
         refine H.act S he hh hcx hc hA.1 (by rw [hA.2.1.pc]; exact h4) .stop (.inr ⟨_, rfl, ?_, trivial⟩)
-          (by rintro _ ⟨⟩ ⟨_, _, _, _, _, h, -⟩; cases h) (fun _ _ c => ?_) fun _ _ u' _ _ => ⟨_, [], rest, hl',
-              none_mem, h2, trivial⟩
+          (by rintro _ ⟨⟩ ⟨_, _, _, _, _, h, -⟩; cases h) (fun _ _ c => ?_) fun _ _ u' _ _ _ _ => ⟨_, [], rest, hl',
+              none_mem, h2, trivial, trivial⟩
         · rw [C.ctlLab]; exact .endCtx _ _
         · rw [threadOf_quiet rfl, C.ctlLab]; rfl
       | emit t t' ins _ dm h3 h4 h5 h6 =>
-        exact H.emits S he hh hcx hc hA h4 h5 (fun p h => by cases h; rfl) h2 hl'
+        exact H.emits S he hh hcx hc hA hQ h4 h5 (fun p h => by cases h; rfl) h2 hl'
     · obtain ⟨-, ins, v, dm, h5, h6, -, h7⟩ := h2
-      refine H.ran S he hh hna hcx hc hA h5 ?_ h7 rfl rfl h3 h4 hl'
+      refine H.ran S he hh hna hcx hc hA hQ h5 ?_ h7 rfl rfl h3 h4 hl'
       -- an instruction that reads what arrived runs with no answer before its tick
       cases a₂ with
       | nil => exact h6
@@ -303,8 +316,8 @@ theorem Standing.next (S : Several code decl hw dom x) (H : Standing code decl h
 
 /-- A runs beside the execution from its last start on, and its first start is the given one. -/
 theorem Several.beside (S : Several code decl hw dom x) {R₀ : Root}
-    (hs : Standing code decl hw dom x 0 0 R₀ R₀.sys [] [] []) :
-    ∀ n, n ≤ x.size → ∃ k R u run ix L, Standing code decl hw dom x k n R u run ix L ∧ R.ctl = R₀.ctl
+    (hs : Standing code decl hw dom x g 0 0 R₀ R₀.sys [] [] []) :
+    ∀ n, n ≤ x.size → ∃ k R u run ix L, Standing code decl hw dom x g k n R u run ix L ∧ R.ctl = R₀.ctl
   | 0, _ => ⟨_, _, _, _, _, _, hs, rfl⟩
   | n + 1, h => by
     obtain ⟨k, R, u, run, ix, L, H, hR⟩ := S.beside hs n (Nat.le_of_succ_le h)
