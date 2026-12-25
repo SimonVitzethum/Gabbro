@@ -50,7 +50,7 @@ theorem reachedF_reaches {code : Code} {decl : Decl} {hw : Hw} {fresh : Bool} {A
       exact hA.undrawn hr hw₀
 
 section
-variable {code : Code} {decl : Decl} {hw : Hw} (hi : ∀ pc i, code.instr pc = some i → InstrForm i)
+variable {code : Code} {decl : Decl} {hw : Hw} (hi : ∀ pc i, code.instr pc = some i → TeamForm i)
   (hq : ∀ q, decl.qlabel q = 0) (hc : ∀ c, decl.clearance c = 0) (hn : hw.noRestore = true)
 include hi hq hc hn
 
@@ -98,59 +98,59 @@ theorem allPublicAt_of {u₀ : CSys} {ℓ : Nat} (hf : u₀.ref.forced = []) (hc
 
 end
 
-variable (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (he : ∀ t, M.elaborate t = elaborateText t)
+variable (M : CodeModel) (he : ∀ t, M.elaborate t = elaborateText t)
 
 section
-variable {p : String} {h : Hw} (hp : M.accepts p = true) (hh : M.rowsHold p h)
+variable {p : String} {h : Hw} (hp : Ordered p) (hh : M.rowsHold p h)
 
-include ha hp
+include hp
 
 theorem model_qlabel (q : Nat) : (M.decl p).qlabel q = 0 := by
-  obtain ⟨_, _, _, _, _, cls⟩ := model_headed M ha hp
+  obtain ⟨_, _, _, _, _, cls⟩ := hp.headed
   exact cls.label q
 
 theorem model_clearance (c : Nat) : (M.decl p).clearance c = 0 := by
-  obtain ⟨_, _, _, _, _, cls⟩ := model_headed M ha hp
+  obtain ⟨_, _, _, _, _, cls⟩ := hp.headed
   exact cls.clearance c
 
 theorem model_weights (q : Nat) (ws : List Nat) (h : (M.decl p).random q = ws) (hn : ws ≠ []) : 0 < ws.sum := by
-  obtain ⟨_, _, _, _, _, cls⟩ := model_headed M ha hp
+  obtain ⟨_, _, _, _, _, cls⟩ := hp.headed
   exact absurd (h.symm.trans (cls.random q)) hn
 
 theorem model_within (es : List (Option CEv)) : WithinEnvelope (M.decl p) es := by
-  obtain ⟨_, _, _, _, _, cls⟩ := model_headed M ha hp
+  obtain ⟨_, _, _, _, _, cls⟩ := hp.headed
   exact fun k pt hf => absurd (hf.symm.trans cls.faults) (Option.some_ne_none _)
 
 include hh
 
 theorem model_reveals (c : Nat) : h.reveals c = 0 := by
-  obtain ⟨_, _, _, _, _, cls⟩ := model_headed M ha hp
+  obtain ⟨_, _, _, _, _, cls⟩ := hp.headed
   rw [hh.2.2.2.2.1, show (M.decl p).reveal = fun _ => 0 from cls.reveal]
 
-theorem model_noRestore : h.noRestore = true := hh.1 27 (goal_row27 M ha p hp)
-theorem model_stableHw : h.stableHw = true := hh.1 29 (goal_row29 M ha p hp)
-theorem model_zeroesFresh : h.zeroesFresh = true := hh.1 31 (goal_row31 M ha p hp)
+theorem model_noRestore : h.noRestore = true := hh.1 27 (hp.row (mem_named (by omega)))
+theorem model_stableHw : h.stableHw = true := hh.1 29 (hp.row (.inr (.inl rfl)))
+theorem model_zeroesFresh : h.zeroesFresh = true := hh.1 31 (hp.row (mem_named (by omega)))
 
 include he
 
 theorem secureA_of {u₀ : CSys} {s : State} {ℓ : Nat} : M.SecureAFrom p h ℓ u₀ s := by
-  refine M.secureAFrom_same (model_reveals M ha hp hh) fun tr ht => ?_
+  refine M.secureAFrom_same (model_reveals M hp hh) fun tr ht => ?_
   obtain ⟨v, h1⟩ := trace_reaches ht
-  exact secretsZero_read (model_clearance M ha hp) (publicStep_run (fun _ _ hi => model_form M ha he hp hi)
-    (model_qlabel M ha hp) (model_clearance M ha hp) (model_noRestore M ha hp hh) h1)
+  exact secretsZero_read (model_clearance M hp) (publicStep_run (fun _ _ hi => hp.form M he hi)
+    (model_qlabel M hp) (model_clearance M hp) (model_noRestore M hp hh) h1)
 
 theorem probA_of {Obs : Type} {u₀ : CSys} {ℓ : Nat} {obs : List Choice → Obs} (hf : u₀.ref.forced = [])
     (hcell : u₀.ref.cells = fun _ => none)
     (hs : ∀ {es v}, ReachesBy (M.step p h) u₀ es v → MemorySafe u₀.ref (emitted CEv.emit es)) :
     ProbNoninterferent (M.code p) (M.decl p) h.simulated u₀ ℓ obs := by
-  have hst := model_stableHw M ha hp hh
-  refine probNoninterferent_public (hw := h.simulated) hst ?_ (model_weights M ha hp) obs
-  have hn := model_noRestore M ha hp hh
-  refine allPublicAt_of (hw := h.simulated) (fun _ _ hi => model_form M ha he hp hi) (model_qlabel M ha hp)
-    (model_clearance M ha hp) hn hf (fun l cell hl => ?_) fun {es v} hr => ?_
+  have hst := model_stableHw M hp hh
+  refine probNoninterferent_public (hw := h.simulated) hst ?_ (model_weights M hp) obs
+  have hn := model_noRestore M hp hh
+  refine allPublicAt_of (hw := h.simulated) (fun _ _ hi => hp.form M he hi) (model_qlabel M hp)
+    (model_clearance M hp) hn hf (fun l cell hl => ?_) fun {es v} hr => ?_
   · rw [hcell] at hl
     cases hl
-  · rw [show CStep (M.code p) (M.decl p) h.simulated = _ from CStep.simulated_eq (model_reveals M ha hp hh)] at hr
+  · rw [show CStep (M.code p) (M.decl p) h.simulated = _ from CStep.simulated_eq (model_reveals M hp hh)] at hr
     exact hs hr
 
 /-- Any set of executions of the program whose answers carry their declared labels is noninterferent. -/
@@ -160,26 +160,30 @@ theorem secureB_of {E : Hw → Execution → Prop} {t0 : Ctx → TCtl} {img ua0 
     (hr : ∀ x, E h x → ∀ i c m, x.event i = some (.recv c m) → m.label = 0) : M.Secure p h ℓ E := by
   unfold CodeModel.Secure
   rw [hE]
-  exact NoninterferentAt.same fun x hx => secretsZero_of_labels (model_clearance M ha hp) (hr x hx)
-    fun _ _ _ _ _ _ _ _ hk => created_public (fun _ _ hi => model_form M ha he hp hi) (model_zeroesFresh M ha hp hh)
-      (X x hx) (model_clearance M ha hp) hk
+  exact NoninterferentAt.same fun x hx => secretsZero_of_labels (model_clearance M hp) (hr x hx)
+    fun _ _ _ _ _ _ _ _ hk => created_public (fun _ _ hi => hp.form M he hi) (model_zeroesFresh M hp hh)
+      (X x hx) (model_clearance M hp) hk
 
-theorem probB_of {Obs : Type} {E : Execution → Prop} {t0 : Ctx → TCtl} {img ua0 : Nat → Nat} {ℓ : Nat}
+theorem probB_of (hns : ∀ pc x y d, (M.code p).instr pc ≠ some (.spawn x y d)) {Obs : Type} {E : Execution → Prop} {t0 : Ctx → TCtl} {img ua0 : Nat → Nat} {ℓ : Nat}
     {obs : List Execution → Obs} {fresh : Bool}
     (X : ∀ x, E x → ExecutionOfFrom (M.code p) h.simulated (M.decl p).outside (M.decl p).device
       (M.decl p).clearance (M.initDom p) t0 img ua0 x) (hd : ∀ x, E x → x.durRegion = durableOfText p)
     (hr : ∀ x, E x → ∀ i c m, x.event i = some (.recv c m) → m.label = 0) :
     ProbNoninterferentB E (M.decl p) (M.initDom p) ℓ obs fresh := by
-  have hi := fun pc i (hi : (M.code p).instr pc = some i) => model_form M ha he hp hi
-  have hst := model_stableHw M ha hp hh
-  have hz := model_zeroesFresh M ha hp hh
-  exact probNoninterferentB_public (hw := h.simulated) ⟨X, hd, fun x hx => spawnsOnce hi (X x hx)⟩ hst hz
-    (fun x hx e hv => allPublic_event (hw := h.simulated) hi hz (X x hx) (model_clearance M ha hp) (hr x hx) hv)
-    (model_weights M ha hp) obs fresh
+  have hi := fun pc i (hi : (M.code p).instr pc = some i) => hp.form M he hi
+  have hst := model_stableHw M hp hh
+  have hz := model_zeroesFresh M hp hh
+  exact probNoninterferentB_public (hw := h.simulated) ⟨X, hd, fun x hx => spawnsOnce (X x hx) hns⟩ hst hz
+    (fun x hx e hv => allPublic_event (hw := h.simulated) hi hz (X x hx) (model_clearance M hp) (hr x hx) hv)
+    (model_weights M hp) obs fresh
 
 end
 
-variable (hA : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → ∀ {es u},
+/-- A text the checker accepts starts no context. -/
+theorem model_startless (ha : ∀ t, M.accepts t = accepts t) {p : String} (hp : M.accepts p = true) (pc x y d : Nat) :
+    (M.code p).instr pc ≠ some (.spawn x y d) := fun h => model_form M ha he hp h
+
+variable (ha : ∀ t, M.accepts t = accepts t) (hA : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → ∀ {es u},
     ReachesBy (M.step p h) (M.init p) es u → WithinEnvelope (M.decl p) es → M.AGuarantees p h es)
   (hAf : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false →
     ∀ (s : State) (ctl : Ctx → Ctl) (ua : Nat → Nat), AdmissibleStart s → s.dom = M.initDom p →
@@ -196,11 +200,12 @@ theorem goal_secure : ∀ p h, M.accepts p → M.rowsHold p h → h.faults = fal
     ProbNoninterferentB (M.execsB p h.simulated) (M.decl p) (M.initDom p) ℓ (M.lowObsB p h.simulated ℓ)
       h.freshRandom := by
   intro p h hp hh _ hcpu _ ℓ
-  have hl := fun q => model_qlabel M ha hp q
-  refine ⟨secureA_of M ha he hp hh, secureB_of M ha he hp hh (execsB_simulated_eq (model_reveals M ha hp hh))
+  have ho := model_ordered M ha hp
+  have hl := fun q => model_qlabel M ho q
+  refine ⟨secureA_of M he ho hh, secureB_of M he ho hh (execsB_simulated_eq (model_reveals M ho hh))
     (fun x hx => hx.1) fun x hx i c m hm => ((hx.2.2.1 i c m hm).1).trans (hl _),
-    probA_of M ha he hp hh rfl rfl fun hr => (hA p h hp hh hcpu hr (model_within M ha hp _)).1.memorySafe,
-    probB_of M ha he hp hh (fun x hx => hx.1) (fun x hx => hx.2.1)
+    probA_of M he ho hh rfl rfl fun hr => (hA p h hp hh hcpu hr (model_within M ho _)).1.memorySafe,
+    probB_of M he ho hh (model_startless M he ha hp) (fun x hx => hx.1) (fun x hx => hx.2.1)
       fun x hx i c m hm => ((hx.2.2.1 i c m hm).1).trans (hl _)⟩
 
 include hAf in
@@ -219,14 +224,15 @@ theorem goal_secureFree : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFault
     ProbGuaranteesB (InEnvelopeB (M.decl p) (M.execsBFrom p h t0 img ua0)) (M.decl p) h.outsideTouches h.wall h.isolated
       h.freshRandom ℓ (M.initDom p) (timeKept p h) := by
   intro p h hp hh hcpu ℓ s ctl ua t0 img ua0 hs hd hdr hctl _
-  have hl := fun q => model_qlabel M ha hp q
-  obtain ⟨_, _, _, _, _, cls⟩ := model_headed M ha hp
+  have ho := model_ordered M ha hp
+  have hl := fun q => model_qlabel M ho q
+  obtain ⟨_, _, _, _, _, cls⟩ := hp.headed
   have hsafe := fun {es v} (hr : ReachesBy (M.step p h) ⟨s, ctl, ua, []⟩ es v) =>
-    (hAf p h hp hh hcpu s ctl ua hs hd hdr hctl hr (model_within M ha hp _)).1.memorySafe
-  refine ⟨fun _ _ => ⟨secureA_of M ha he hp hh, secureB_of M ha he hp hh (E := fun h => M.execsBFrom p h t0 img ua0)
-    (execsBFrom_simulated_eq (model_reveals M ha hp hh)) (fun x hx => hx.1)
-      fun x hx i c m hm => ((hx.2.2.2.1 i c m hm).1).trans (hl _), probA_of M ha he hp hh ?_ hs.1 hsafe,
-    probB_of M ha he hp hh (fun x hx => hx.1) (fun x hx => hx.2.1)
+    (hAf p h hp hh hcpu s ctl ua hs hd hdr hctl hr (model_within M ho _)).1.memorySafe
+  refine ⟨fun _ _ => ⟨secureA_of M he ho hh, secureB_of M he ho hh (E := fun h => M.execsBFrom p h t0 img ua0)
+    (execsBFrom_simulated_eq (model_reveals M ho hh)) (fun x hx => hx.1)
+      fun x hx i c m hm => ((hx.2.2.2.1 i c m hm).1).trans (hl _), probA_of M he ho hh ?_ hs.1 hsafe,
+    probB_of M he ho hh (model_startless M he ha hp) (fun x hx => hx.1) (fun x hx => hx.2.1)
       fun x hx i c m hm => ((hx.2.2.2.1 i c m hm).1).trans (hl _)⟩, cls.probGuarantees, cls.probGuaranteesB⟩
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -,
     hf, -⟩ := hs

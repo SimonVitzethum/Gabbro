@@ -9,7 +9,7 @@ public import Core.Trusted.Proofs.Runs.Flow.PublicB
 
 /-
   All data of a program of the stage is public: whatever machine A or B does for it, every answer that arrives and every
-  cell that is made has the label zero, and no context is started. So every run and every execution is its own
+  cell that is made has the label zero. So every run and every execution is its own
   secret-free one, and every write of an outside party is one the lowest observer may see.
 -/
 
@@ -30,11 +30,11 @@ def PublicStep : Step → Prop
 
 section
 variable {code : Code} {decl : Decl} {hw : Hw}
-  (hi : ∀ pc i, code.instr pc = some i → InstrForm i) (hq : ∀ q, decl.qlabel q = 0) (hc : ∀ c, decl.clearance c = 0)
+  (hi : ∀ pc i, code.instr pc = some i → TeamForm i) (hq : ∀ q, decl.qlabel q = 0) (hc : ∀ c, decl.clearance c = 0)
   (hn : hw.noRestore = true)
 
 theorem publicStep_exec {s : State} {c : Ctx} {l l' : Ctl} {d : Nat} {tl : List (Ctx × Nat)} {i : Instr} {r : Step}
-    (hi : InstrForm i) (h : Exec hw s c l d tl i (some r) l') : PublicStep r := by
+    (hi : TeamForm i) (h : Exec hw s c l d tl i (some r) l') : PublicStep r := by
   cases h <;> first | exact trivial | exact hi.1 | exact hi.elim
 
 include hq hc in
@@ -165,7 +165,7 @@ theorem secretsZero_read {s : State} {run : Ref.Run} {dom0 : Ctx → Nat} {dur :
 
 section
 variable {x : Execution} {code : Code} {hw : Hw} {decl : Decl} {device : Ctx → Bool} {dom0 : Ctx → Nat}
-  {t0 : Ctx → TCtl} {img ua0 : Nat → Nat} (hi : ∀ pc i, code.instr pc = some i → InstrForm i)
+  {t0 : Ctx → TCtl} {img ua0 : Nat → Nat} (hi : ∀ pc i, code.instr pc = some i → TeamForm i)
   (hz : hw.zeroesFresh = true)
   (X : ExecutionOfFrom code hw decl.outside device decl.clearance dom0 t0 img ua0 x)
 
@@ -195,21 +195,19 @@ theorem outside_of {i : Nat} {e : Ev} (he : x.event i = some e) (hh : e.ofHw = f
     exact hl
   all_goals rw [h]; exact ⟨nofun, nofun⟩
 
-include hi
-
-/-- No context is started. -/
-theorem noSpawn (i : Nat) (c c' : Ctx) (d : Nat) : x.event i ≠ some (.spawn c c' d) := by
+/-- A text without such a line starts no context. -/
+theorem noSpawn (hn : ∀ pc x y d, code.instr pc ≠ some (.spawn x y d)) (i : Nat) (c c' : Ctx) (d : Nat) : x.event i ≠ some (.spawn c c' d) := by
   intro he
   cases ho : decl.outside c with
   | true => exact (outside_of X he rfl ho).1 _ _ _ rfl
   | false =>
     obtain ⟨s, s', h⟩ := threadGo_of X he rfl ho
     cases h with
-    | emit _ _ _ _ _ _ h1 h2 => cases h2; exact hi _ _ h1
+    | emit _ _ _ _ _ _ h1 h2 => cases h2; exact hn _ _ _ _ h1
 
-theorem spawnsOnce : x.SpawnsOnce := fun i _ c₁ _ c' d₁ _ h => (noSpawn hi X i c₁ c' d₁ h).elim
+theorem spawnsOnce (hn : ∀ pc x y d, code.instr pc ≠ some (.spawn x y d)) : x.SpawnsOnce := fun i _ c₁ _ c' d₁ _ h => (noSpawn X hn i c₁ c' d₁ h).elim
 
-include hz
+include hi hz
 
 /-- Every cell is made with the label zero. -/
 theorem created_public (hc : ∀ c, decl.clearance c = 0) {a base size gen owner label : Nat} {kind : CellKind}
