@@ -22,11 +22,11 @@ variable {Z : Cast} {img : S.SImage} {os : S.Os} {hw : S.SHw} {Q : Sites} {s s' 
 
 /-- A mark that gives something away gives the place of a lock: context `0` to a context it started while it held the
     gate, or that one back to context `0`. -/
-theorem Cast.Turn.gives (O : Z.Ok img os hw Q) (G : Z.Gives) (hc : Z.mem (γ k).ctx)
+theorem Cast.Turn.gives (O : Z.Ok img os hw Q) (G : Z.Gives) (N : Z.Racked) (hc : Z.mem (γ k).ctx)
     (T : Z.Turn img os hw Q s e s' γ γ' k o μ ν t t') (hq : tr[n]? = some (s, e)) (ht : Z.Tells (γ k) x)
-    (hop : tr.op img n = some (.give d b a w)) :
+    (hk : Z.Keyed (γ k).ctx x (γ k).line.regs) (hop : tr.op img n = some (.give d b a w)) :
     ∃ y l, (∀ e ∈ y, ¬ Loud e) ∧ b = S.word (8 * Z.latch (.cell l)) ∧
-      (((γ k).ctx = 0 ∧ Z.mem d ∧ l ∈ Z.gifts d ∧ Enclosed (x ++ y) d) ∨
+      (((γ k).ctx = 0 ∧ Z.mem d ∧ l ∈ Z.gifts d ∧ Enclosed (x ++ y) d ∧ a = true) ∨
         ((γ k).ctx ≠ 0 ∧ d = 0 ∧ l ∈ Z.gifts (γ k).ctx)) := by
   obtain ⟨g₁, g₂, h1, h2, h3⟩ : ∃ g₁ g₂, img.ann μ.t.rip = some (.give g₁ g₂ a w) ∧ μ.t.reg g₁ = d ∧
       μ.t.reg g₂ = b := by
@@ -37,7 +37,7 @@ theorem Cast.Turn.gives (O : Z.Ok img os hw Q) (G : Z.Gives) (hc : Z.mem (γ k).
     cases o <;> cases h3
     exact ⟨_, _, rfl, rfl, rfl⟩
   rcases T.tale with ⟨v, hv, ha⟩ | ⟨h7, _⟩
-  · obtain ⟨y, h4, h5⟩ := ht.dull hv
+  · obtain ⟨y, h4, h5, _⟩ := ht.dull N G hc hk hv
     generalize hg : ({ γ k with line := v } : Tale) = g at ha h5
     have hx : (γ k).ctx = g.ctx := by rw [← hg]
     rw [hx] at hc ⊢
@@ -60,7 +60,7 @@ theorem Cast.Turn.gives (O : Z.Ok img os hw Q) (G : Z.Gives) (hc : Z.mem (γ k).
           rw [m2] at h8
           refine ⟨y, l, h4, h3.symm.trans h7, .inl ?_⟩
           rw [← h2, h8]
-          exact ⟨rfl, a1, a2, a3⟩
+          exact ⟨rfl, a1, a2, a3, rfl⟩
         | @grant l x t b y h6 h7 h8 =>
           obtain ⟨a1, a2, a3⟩ := G.back hc m4
           cases h6.symm.trans (O.yard _ hc)
@@ -80,11 +80,12 @@ structure Cast.Left (Z : Cast) (tr : S.STrace) (img : S.SImage) (γ : Nat → Na
   runs : ∃ t, (V i).threads k = some t ∧ t.done = false
 
 /-- The end of a thread is the stop of its lines. -/
-theorem Cast.Turn.stopped (T : Z.Turn img os hw Q s e s' γ γ' k .gone μ ν t t') (hq : tr[n]? = some (s, e))
-    (ht : Z.Tells (γ k) x) : tr.op img n = none ∧ ∃ y S, (∀ e ∈ y, ¬ Loud e) ∧
+theorem Cast.Turn.stopped (G : Z.Gives) (N : Z.Racked) (hc : Z.mem (γ k).ctx)
+    (T : Z.Turn img os hw Q s e s' γ γ' k .gone μ ν t t') (hq : tr[n]? = some (s, e))
+    (ht : Z.Tells (γ k) x) (hk : Z.Keyed (γ k).ctx x (γ k).line.regs) : tr.op img n = none ∧ ∃ y S, (∀ e ∈ y, ¬ Loud e) ∧
       Spot (Z.regs (γ k).ctx) (Z.tree (γ k).ctx) (x ++ y) .stop S := by
   rcases T.tale with ⟨v, hv, ha⟩ | ⟨_, h1, _⟩
-  · obtain ⟨y, h4, h5⟩ := ht.dull hv
+  · obtain ⟨y, h4, h5, _⟩ := ht.dull N G hc hk hv
     generalize hg : ({ γ k with line := v } : Tale) = g at ha h5
     rw [show (γ k).ctx = g.ctx by rw [← hg]]
     generalize γ' k = g' at ha
@@ -114,7 +115,7 @@ theorem Cast.left (hq : tr[i]? = some (s, e)) (he : howOf os e = some (k, .gone)
   obtain ⟨rfl, j, o, μ, ν, t, t', _, T, hc, _⟩ := Cast.at_turn O R h hq (by rw [he]; exact nofun)
   cases he.symm.trans T.stepped.how
   obtain ⟨w, L⟩ := Cast.logged O R h G N i (Nat.le_of_lt hi) k t T.stepped.before
-  obtain ⟨h1, h2⟩ := T.stopped hq L.tells
+  obtain ⟨h1, h2⟩ := T.stopped G N hc hq L.tells L.keyed
   have E := (Cast.fates O R P N hap h i (Nat.le_of_lt hi)).1
   refine ⟨w, hc, L, h2, fun r hr => ?_, t, T.stepped.before, T.runs⟩
   have h3 := T.stays O.latched P O.main N E L.tells hq hr fun h3 => by
