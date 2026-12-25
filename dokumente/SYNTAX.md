@@ -1126,12 +1126,13 @@ in the headers of its user item by item, so nothing is added there unseen (secti
 **What is private stays so.** A static that is not `pub` has no name outside its module, and a field that is not `pub`
 has none either. The `requires` of a `pub` function names nothing private, no field, no constant and no function, for
 its caller could not establish what he cannot read [`access-private`]. An `ensures` may name one, to say something to
-the functions of its own module; what follows from it for the `pub` names is known to every caller, and `gabbro
-describe` leaves it out. A function that reaches one by a call says `of M` with the module `M` that it calls; it stands
-for the private statics of `M`, the locks and atomics in private fields of its records and every `of` in the `uses` of
-`M`. So `Listener.accept` of `std.linux.sockets`, which waits through `std.linux.ready`, has `of ready`, and who calls
-it `of sockets`. For the order of locks, races and handlers the checker counts what stands behind the name, and the
-report prints it.
+the functions of its own module; what follows from it for the `pub` names is known to every caller, and `gabbro describe
+M` leaves it out. That command prints what a user of `M` reads: the first paragraph of its head comment, up to an empty
+`//`, and each `pub` declaration with its comment, without a body. A function that reaches one by a call says `of M`
+with the module `M` that it calls; it stands for the private statics of `M`, the locks and atomics in private fields of
+its records and every `of` in the `uses` of `M`. So `Listener.accept` of `std.linux.sockets`, which waits through
+`std.linux.ready`, has `of ready`, and who calls it `of sockets`. For the order of locks, races and handlers the checker
+counts what stands behind the name, and the report prints it.
 
 Another first word is refused [`name-unknown`]. A function without `wait` never blocks. An interface function with `uses
 of Self` leaves its effects to the implementation: a caller has those of the type at hand in its own `uses`, a generic
@@ -7299,6 +7300,37 @@ value in the range of its type, a kernel for every subgroup size it admits. For 
 fills every role, that its layouts are wide enough and do not overlap, that abilities, rights, memory kinds and image
 formats exist, that kernels fit each family, and that stacks, deadlines and budgets hold in the generated code.
 
+**After a change** only this is checked again. A result is kept under the hash of the function, the headers that it
+names and its limits of steps, so a second machine takes it from the first.
+
+| Changed | Checked again |
+|---|---|
+| a body | this function; nobody who calls it. If a clause of a private function was found in the body (section 22.8) and comes out different, the callers in the module that rely on it, up to the first written header |
+| the header of a private function | it and its callers, all in this module |
+| the header of a `pub` function | it and its callers in every module that names it; for one item more in `uses`, a caller only until a header is reached whose named set holds it already (section 7.1) |
+| one clause of a header | a `requires`: the callers and the body; an `ensures`: the body, and the callers that used it |
+| a field or an `invariant` of a record | the functions that name the record; a private field, only those of its module |
+| the body of a generic function | this body, once; each instance is compiled again |
+| the program file | the joins below; a library keeps its own limits of steps |
+| the description of a target | nothing of the program but the facts named above |
+
+**What is joined.** No rule reads a body again to judge the program. Each function leaves a short summary, and the
+program adds these up, with work that grows with the number of functions and calls:
+
+| Rule | A function leaves | The program |
+|---|---|---|
+| order of locks (11.2) | which locks it takes while it holds which | one order of all `after`, without a circle |
+| races on a static, handlers (11.1) | its `uses`, which stands in the header | pairs the entries that meet there |
+| stack | the bytes of its own code, and whom it calls | takes the deepest way of each entry |
+| time under a lock, deadlines, budgets | `costs`, else the steps of its code | adds them up |
+| calls through a function value or `dyn` (7.5) | which functions became such a value | looks for a circle without a measure |
+| waits for the end of an entry (11.2) | whom it joins, and what it holds then | looks for a circle |
+| abilities, declared entities | `needs`, `uses` | compares them with the description |
+
+Two rules need no join, because of where a declaration may stand: an `implement` stands beside the type or the
+interface, so no two modules can disagree, and a declaration that differs between the branches of a `when` is checked
+for both where it stands and with each `when` over the same condition that uses it, not for every choice of all flags.
+
 ### 21.4 The weakest contract
 
 A program is written for the weakest hardware, and the compiler leaves out what a stronger one gives: an order at every
@@ -8546,8 +8578,7 @@ parallel and is reused until the text or an interface it uses changes. All of it
 | ranges and overflow; disjointness of passes and lanes | one bounded query for each operation that ranges leave open; one for each pair of accesses to one array in a phase |
 
 Of a generic body only types are substituted for each instance; a constant has at most `constant_steps`. There is no
-analysis of the whole program: the root module adds only the lock order, the cycles through function values, the sums of
-budgets, the entries that touch each static, and the reachability of declared entities, all linear in the interfaces.
+analysis of the whole program: it joins the summaries of section 21.3, linear in the functions and their calls.
 
 ## 27. Refusals
 
