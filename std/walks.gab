@@ -1,12 +1,24 @@
-// Walks made of walks, for the head of a for. They hold the first one and no memory of their own, and the function is
-// called directly, so a pass costs what the same condition inside the body costs.
+// Walks made of walks, for the head of a `for`: `for word in text.words(line).kept(|w| w.len > 4) { ... }`. They hold
+// the first one and no memory of their own, and the function is called directly, so a pass costs what the same
+// condition inside the body costs.
+
+/// What every walk can do.
+pub interface Chained: Walk {
+    /// The elements that `test` accepts.
+    fn kept[F: Test[Self.T]](self: Self, test: F) -> Kept[Self, F] {
+        return Kept(source: self, test);
+    }
+    /// What `turn` makes of each element.
+    fn turned[F: Turn[Self.T, B], B: type](self: Self, turn: F) -> Turned[Self, F, B] {
+        return Turned(source: self, turn);
+    }
+}
+
+implement[S: Walk] Chained for S { }
 
 pub type Test[T: type] = fn(x: &T) -> bool;
 
-/// The elements of `source` that `test` accepts.
 pub record Kept[S: Walk, F: Test[S.T]] { source: S; test: F; }
-
-pub fn kept[S: Walk, F: Test[S.T]](source: S, test: F) -> Kept[S, F] { return Kept(source, test); }
 
 implement[S: Walk, F: Test[S.T]] Walk[S.T] for Kept[S, F] {
     fn left(self: &Self) -> usize { return self.source.left(); }
@@ -24,12 +36,7 @@ implement[S: Walk, F: Test[S.T]] Walk[S.T] for Kept[S, F] {
 
 pub type Turn[A: type, B: type] = fn(x: &A) -> B;
 
-/// What `turn` makes of each element of `source`.
 pub record Turned[S: Walk, F: Turn[S.T, B], B: type] { source: S; turn: F; }
-
-pub fn turned[S: Walk, F: Turn[S.T, B], B: type](source: S, turn: F) -> Turned[S, F, B] {
-    return Turned(source, turn);
-}
 
 implement[S: Walk, F: Turn[S.T, B], B: type] Sequence[B] for Turned[S, F, B] {
     fn left(self: &Self) -> usize { return self.source.left(); }

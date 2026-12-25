@@ -661,7 +661,10 @@ inward: its own, then what it reaches as a borrow, an owner, a loan or a guard. 
 function for exactly this type stands before one for all of its shape, so on an `own[space]` `space.free(self:
 own[space])` before `own.free`; what every place has, such as `replace`, comes last. An `f` is a method of the type or a
 function of an interface that it implements, for a type parameter one that its bounds name. If two are left, the call is
-refused [`name-ambiguous`], and the program names the interface or the type: `Weighed.weight(&stone)`.
+refused [`name-ambiguous`], and the program names the interface or the type: `Weighed.weight(&stone)`. A function of an
+interface counts where the file names the module of the interface or something of it in a `use`, in that module itself,
+and where the module of the type implements it [`name-unknown`]. So no module elsewhere in the program changes what a
+call means.
 
 An `invariant` may be broken only while one function works on the value. It holds again where the value is passed, moved
 or lent on whole, before a call that reaches it through its `uses`, at the end of a `with` and of a borrow, and at every
@@ -1524,13 +1527,21 @@ Such a function is a value like any other. It consists of the names around it th
 function, and it holds a borrow of each. So it follows the rules of borrows (section 7.3): `|a, b| a.cells[column] <
 rows[0].cells[column]` is refused above [`borrow-conflict`], and it changes none of these names [`assign-immutable`]. It
 may be kept in a record with a parameter for its type, and lives as long as the names it reads. Nothing is allocated.
-This makes a walk out of a walk:
+This makes a walk out of a walk. One `implement` gives the functions of `Chained` to every walk, so a chain reads in the
+order in which it runs:
 
 ```gabbro
 // std/walks.gab, excerpt
-pub record Kept[S: Walk, F: Test[S.T]] { source: S; test: F; }
+pub interface Chained: Walk {
+    fn kept[F: Test[Self.T]](self: Self, test: F) -> Kept[Self, F] {
+        return Kept(source: self, test);
+    }
+    ...
+}
 
-pub fn kept[S: Walk, F: Test[S.T]](source: S, test: F) -> Kept[S, F] { return Kept(source, test); }
+implement[S: Walk] Chained for S { }
+
+pub record Kept[S: Walk, F: Test[S.T]] { source: S; test: F; }
 
 implement[S: Walk, F: Test[S.T]] Walk[S.T] for Kept[S, F] {
     ...
@@ -1542,7 +1553,7 @@ use std.text, std.walks;
 
 fn letters(line: &[]u8, limit: usize) -> usize {
     let mut count: usize = 0;
-    for word in walks.kept(text.words(line), |w| w.len > limit) { count = count +| word.len; }
+    for word in text.words(line).kept(|w| w.len > limit) { count = count +| word.len; }
     return count;
 }
 ```
@@ -4461,7 +4472,7 @@ These modules are ordinary Gabbro text in the folder [std](../std/README.md). Th
 | [`std.short`](../std/short.gab) | `Short[N]`, text of at most `N` bytes, a `Key` | `Short.of::[N](bytes)`, `text()` |
 | [`std.sort`](../std/sort.gab) | `Less[T]`, the type of an order | `sort.ascending(&mut xs)`, `sort.by(&mut xs, f)`; the same `_by_heap` for code that owes a bound |
 | [`std.ranking`](../std/ranking.gab) | `Ranking[T, F]`, whose first value in the order `F` is at hand | `Ranking.create(room, f)`, `push(v)`, `pop()`, `first()`, `len` |
-| [`std.walks`](../std/walks.gab) | `Kept[S, F]`, a walk over a part of another; `turned`, `parts` | `for word in walks.kept(text.words(line), |a| a.len > 3) { }` |
+| [`std.walks`](../std/walks.gab) | `Chained`, what every walk can do: `kept(test)` leaves out, `turned(f)` changes; `parts(&xs, n)` | `for word in text.words(line).kept(|a| a.len > 3) { }` |
 | [`std.files`](../std/linux/files.gab), [`std.sockets`](../std/linux/sockets.gab), [`std.ready`](../std/linux/ready.gab) | `Reader`, `Writer`, `Listener`, `Connection`, `Packets`, `Attendant` | below, and in the files |
 | [`std.local`](../std/linux/local.gab) | `Local`, `Door`, messages with open files between programs of one machine | `local.pair()`, `Local.open(name)`, `accept(until)`, `send(bytes, files, until)`, `receive(&mut text, &mut files, until)` |
 | [`std.rings`](../std/linux/rings.gab) | `Rings`, many reads and writes for one call | `add(file)`, `read(file, at, count)`, `write(file, at, bytes)`, `submit(least)`, `wait(until)`, `next()`, `stop(file)` |
