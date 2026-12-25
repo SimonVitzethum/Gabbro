@@ -109,7 +109,7 @@ theorem Mildly.used {u e : Cap} (hi : (run[i]?).bind Step.capUsed = some u) (hj 
   | _ => cases h4
 
 /-- An access of a context of the program before one of any other context. -/
-theorem Mildly.mine_first (h1 : ∀ b, init.cells b = none) (h2 : ∀ c, init.held c = [])
+theorem Mildly.mine_first (h1 : ∀ b x, init.cells b = some x → x.state = .freed) (h2 : ∀ c, init.held c = [])
     {c₀ c : Ctx} {v w : Cap} {e f : Event} {a a' : Option Msg} {d d' : Nat} (hij : i < j)
     (hi : run[i]? = some (.access c₀ v e a d)) (hj : run[j]? = some (.access c w f a' d')) (h0 : outside c₀ = false)
     (hl : e.loc = f.loc) : StepHb run i j := by
@@ -168,7 +168,8 @@ theorem Mildly.mine_first (h1 : ∀ b, init.cells b = none) (h2 : ∀ c, init.he
       cases h11
 
 /-- An access of the outside before one of the program: only a crash ends the cell of the outside. -/
-theorem Mildly.theirs_first (h1 : ∀ b, init.cells b = none) {c₀ c : Ctx} {v w : Cap} {e f : Event}
+theorem Mildly.theirs_first (h1 : ∀ b x, init.cells b = some x → x.state = .freed)
+    {c₀ c : Ctx} {v w : Cap} {e f : Event}
     {a a' : Option Msg} {d d' : Nat} (hij : i < j) (hi : run[i]? = some (.access c w f a' d'))
     (hj : run[j]? = some (.access c₀ v e a d)) (h0 : outside c₀ = false) (hc : outside c = true) (hl : e.loc = f.loc) :
     StepHb run i j := by
@@ -200,7 +201,7 @@ theorem Mildly.theirs_first (h1 : ∀ b, init.cells b = none) {c₀ c : Ctx} {v 
     cases ho'
 
 /-- Two accesses of a word in different contexts, one of them not atomic, are ordered. -/
-theorem Mildly.met (h1 : ∀ b, init.cells b = none) (h2 : ∀ c, init.held c = []) {c c' : Ctx}
+theorem Mildly.met (h1 : ∀ b x, init.cells b = some x → x.state = .freed) (h2 : ∀ c, init.held c = []) {c c' : Ctx}
     {v w : Cap} {e f : Event} {a a' : Option Msg} {d d' : Nat} (hi : run[i]? = some (.access c v e a d))
     (hj : run[j]? = some (.access c' w f a' d')) (hc : Conflict e f) (ha : e.order.atomic = false ∨
       f.order.atomic = false) :
@@ -232,8 +233,8 @@ theorem Mildly.no_word {r : Step} {l : Loc} (hi : run[i]? = some r) : ¬ (r.Read
   | ctEq | crypto | wrap => exact hm.elim
   | _ => exact fun h => h.elim id id
 
-/-- Race freedom, from any start without cells. -/
-theorem Mildly.raceFree (h1 : ∀ b, init.cells b = none) (h2 : ∀ c, init.held c = []) :
+/-- Race freedom, from any start without a live cell. -/
+theorem Mildly.raceFree (h1 : ∀ b x, init.cells b = some x → x.state = .freed) (h2 : ∀ c, init.held c = []) :
     RaceFree init run := by
   have no : ∀ {k : Nat} {r : Step}, (∀ s, ¬ Mild outside cs qs s r) → run[k]? = some r → False := fun hr hk =>
     hr _ (h.steps _ _ hk)

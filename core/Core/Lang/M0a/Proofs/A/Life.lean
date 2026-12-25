@@ -205,16 +205,15 @@ theorem Mildly.until (h : Mildly outside cs qs init run) (hx : (init.after (run.
             .inr ⟨c, via, k, sh, hr, h1, h5, (h3 _ (Nat.le_refl _)).symm.trans h2, h4⟩⟩
     · exact .inr ⟨f, h1, Nat.lt_succ_of_lt h2, h3⟩
 
-theorem Mildly.birth (h : Mildly outside cs qs init run) (h0 : ∀ b, init.cells b = none) : ∀ {n b x},
+theorem Mildly.birth (h : Mildly outside cs qs init run) (h0 : ∀ b x, init.cells b = some x → x.state = .freed) :
+    ∀ {n b x},
     (init.after (run.take n)).cells b = some x → x.state = .live → ∃ g r, g < n ∧ run[g]? = some r ∧
       r.allocExtent = some (b, x.size) ∧ ∀ m, g < m → m ≤ n → (init.after (run.take m)).cells b = some x := by
   intro n
   induction n with
   | zero =>
-    intro b x hx _
-    replace hx : init.cells b = some x := hx
-    rw [h0] at hx
-    cases hx
+    intro b x hx hl
+    cases (h0 b x hx).symm.trans hl
   | succ n ih =>
     intro b x hx hl
     have old : (init.after (run.take n)).cells b = some x → ∃ g r, g < n + 1 ∧ run[g]? = some r ∧
