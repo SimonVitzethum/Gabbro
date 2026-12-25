@@ -75,14 +75,14 @@ fn Cache.drop_one(self: &mut Self) {
 
 pub fn Cache.free(self: Self) { self.held.free(); }
 
-fn keeps_what_is_asked_for() -> bool on test {
-    let mut names = Cache.create::[u32, u32](2, Recent(turn: 0), seed: 1) else return false;
+fn keeps_what_is_asked_for() -> bool else Failed on test {
+    let mut names = Cache.create::[u32, u32](2, Recent(turn: 0), seed: 1)?;
     defer names.free();
-    names.put(1, 10) else return false;
-    names.put(2, 20) else return false;
-    let first = names.get(1) else return false;
+    names.put(1, 10)?;
+    names.put(2, 20)?;
+    let first = names.get(1)?;
     if *first != 10 { return false; }
-    names.put(3, 30) else return false;
+    names.put(3, 30)?;
     let _ = names.get(2) else return true;
     return false;
 }

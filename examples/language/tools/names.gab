@@ -47,11 +47,11 @@ fn number(line: &[]u8, seed: u64) else OutOfMemory {
     files.print("\n");
 }
 
-fn finds_a_word_again() -> bool on test {
-    let mut names = Names.create(seed: 1) else return false;
+fn finds_a_word_again() -> bool else Failed on test {
+    let mut names = Names.create(seed: 1)?;
     defer names.free();
-    let first = names.number_of("to") else return false;
-    let second = names.number_of("be") else return false;
-    let again = names.number_of("to") else return false;
+    let first = names.number_of("to")?;
+    let second = names.number_of("be")?;
+    let again = names.number_of("to")?;
     return first == 0 && second == 1 && again == 0;
 }

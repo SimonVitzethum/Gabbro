@@ -37,3 +37,24 @@ implement[W: register_word, STEP: usize in 1 ..= 64] Console for Ns16550[W, STEP
         }
     }
 }
+
+declare line: device[Registers[u8, 1]](in_memory: true);
+
+fn sends_when_there_is_room() -> bool on test {
+    let console = Ns16550(uart: line, divisor: 1);
+    line.status.show(can_send: true);
+    console.write("ok");
+    return line.data.seen() == 'k';
+}
+
+fn gives_up_when_the_line_is_stuck() -> bool on test {
+    let console = Ns16550(uart: line, divisor: 1);
+    console.write("ok");
+    return line.data.seen() == 0;
+}
+
+fn sets_the_speed() -> bool on test {
+    let mut console = Ns16550(uart: line, divisor: 0x0102);
+    console.prepare() else return false;
+    return line.divisor_low.seen() == 2 && line.divisor_high.seen() == 1 && line.line.seen() == 3;
+}
