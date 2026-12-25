@@ -94,7 +94,7 @@ record Stream {
 }
 
 /// The numbers of a request go to the device and those of the answer come back; nothing is lent or taken back.
-fn Stream.answer(self: &mut Stream, unit: &mut Unit, request: &[WIDTH]f32, reply: &mut [WIDTH]f32) else Failed
+fn Stream.answer(self: &mut Stream, unit: &mut Unit, request: &[WIDTH]f32, reply: &out [WIDTH]f32) else Failed
     requires self.input.serves(unit.queue.device) && self.x.serves(unit.queue.device)
     requires self.y.serves(unit.queue.device) && self.output.serves(unit.queue.device)
 {
