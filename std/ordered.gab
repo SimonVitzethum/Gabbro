@@ -57,36 +57,18 @@ pub fn OrderedMap.create(before: F) -> Self else OutOfMemory
     return size_of(&self.root);
 }
 
-pub fn OrderedMap.get(self: &Self, key: &K) -> &V from self else Missing {
-    let mut here = &self.root;
+pub fn OrderedMap.get(self: &mut? Self, key: &K) -> &mut? V from self else Missing {
+    let mut here = &mut? self.root;
     loop bounded 128 {
         match here {
             .none => { fail Missing(); }
             .some(node) => {
                 if self.before(key, &node.item.key) {
-                    here = &node.left;
+                    here = &mut? node.left;
                 } else if self.before(&node.item.key, key) {
-                    here = &node.right;
+                    here = &mut? node.right;
                 } else {
-                    return &node.item.value;
-                }
-            }
-        }
-    } else { fail Missing(); }
-}
-
-pub fn OrderedMap.get_mut(self: &mut Self, key: &K) -> &mut V from self else Missing {
-    let mut here = &mut self.root;
-    loop bounded 128 {
-        match here {
-            .none => { fail Missing(); }
-            .some(node) => {
-                if self.before(key, &node.item.key) {
-                    here = &mut node.left;
-                } else if self.before(&node.item.key, key) {
-                    here = &mut node.right;
-                } else {
-                    return &mut node.item.value;
+                    return &mut? node.item.value;
                 }
             }
         }

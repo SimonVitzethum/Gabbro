@@ -1266,6 +1266,37 @@ their size.
 | Results | a result that borrows names its sources, `-> &V from self` or `from a, b`, or the module for what lives as long as the program; `from self.text` names what the `&` in the field `text` reaches, and leaves `self` free | `source-missing` |
 | Size | behind a `&mut` parameter the length, the number of pages and the extents are at every return those of the call | `length-mismatch` |
 
+**One declaration for both borrows.** Many functions give a part of what they are given, once to read and once to write.
+They are written once, with `&mut?` at the parameter and at the result:
+
+```gabbro
+use std.list.List;
+
+pub record Grid { cells: List[u32]; wide: usize in 1 ..= 64; }
+
+pub fn Grid.row(self: &mut? Self, y: usize) -> &mut? []u32 from self else Outside
+    ensures result.len == self.wide
+{
+    let cells = &mut? self.cells.items();
+    if y >= cells.len / self.wide { fail Outside(); }
+    return &mut? cells[y * self.wide ..< y * self.wide + self.wide];
+}
+
+fn copy_down(g: &mut Grid, y: usize) else Outside {
+    if y == 0 { fail Outside(); }
+    let first = g.row(y - 1)?[0];
+    g.row_mut(y)?[0] = first;
+}
+```
+
+This declares two functions: `row`, in which each `&mut?` is `&`, and `row_mut`, in which it is `&mut`. Both are
+checked, header, body and clauses, as if each had been written out; so the pair can do nothing that two declarations
+could not, and a call that lends for writing still says so by its name. Directly behind `&mut?` in the body stands a
+place, and the functions called on the way to it are those of its kind: `&mut? self.cells.items()` is
+`self.cells.items()` in `row` and `self.cells.items_mut()` in `row_mut`. The mark needs both ends, a parameter and the
+result of one function, and stands nowhere else [`kind-misplaced`]. In an interface it asks for both functions, and an
+implementation gives both with it.
+
 **A value that holds borrows is a borrow.** The borrow may be a field of a record, a case of a union, an element, or
 what a type parameter stands for: `optional[&Node]`, `List[&[]u8]`, `Map[&[]u8, u64]`.
 
@@ -1559,8 +1590,6 @@ which any program continues (section 24.1). How to read them:
   of a value of a type parameter that it moves. Where a slice stands for `T`, `size_of::[T]()` is the size of all its
   elements. `costs_of::[F]()` is the bound of a function given as a parameter; one of an interface what the body costs.
 - `// also: g, h` behind a signature declares `g` and `h` with the same one.
-- A function that makes an `&` from the `&` of a slice, a view, `pages`, an arena or a pool is there a second time, with
-  `_mut` behind its name and `&mut` in the place of both: `split_mut`, `get_mut`.
 - `F: function` is a function whose parameters the comment or the section states; the operation calls it while it runs.
   `F: later` says that it runs after the call has given its stack away (section 7.3). Where such a call can fail, what
   `F` reads around it is plain, so a failure loses nothing.
@@ -1981,8 +2010,8 @@ pub fn unwritten.append[T: copied](self: &mut Self, source: &[]T)
     ensures written(self) == old(written(self)) + source.len
     ensures same_bits(&self.filled()[0 ..< old(written(self))], old(self.filled()))
     ensures same_bits(&self.filled()[old(written(self)) ..< written(self)], source);
-pub fn unwritten.filled(self: &Self) -> &[]T from self ensures result.len == written(self);  // The part that is written
-pub fn unwritten.filled_mut(self: &mut Self) -> &mut []T from self
+/// The part that is written.
+pub fn unwritten.filled(self: &mut? Self) -> &mut? []T from self
     ensures result.len == written(self) && written(self) == old(written(self));
 pub fn unwritten.take_last(self: &mut Self) -> T
     requires written(self) > 0
@@ -2042,11 +2071,11 @@ pub fn arena.add(self: &mut Self, value: T) -> item[T] else OutOfMemory
 /// Objects side by side, as many as there are values.
 pub fn arena.add_all(self: &mut Self, values: &[]T) -> item[[]T] else OutOfMemory
     costs 32 + 16 * size_of::[[]T]();
-pub fn arena.get(self: &Self, i: item[T]) -> &T from self else Outside
+pub fn arena.get(self: &mut? Self, i: item[T]) -> &mut? T from self else Outside
     ensures self.index(i) < self.count && same_bits(*result, self.objects()[self.index(i)]);
-pub fn arena.get_all(self: &Self, i: item[[]T]) -> &[]T from self else Outside;
+pub fn arena.get_all(self: &mut? Self, i: item[[]T]) -> &mut? []T from self else Outside;
 /// All objects in the order in which they were added.
-pub fn arena.objects(self: &Self) -> &[]T from self ensures result.len == self.count;
+pub fn arena.objects(self: &mut? Self) -> &mut? []T from self ensures result.len == self.count;
 pub fn arena.reset(self: &mut Self) ensures self.count == 0;
 /// The place of the object, for an item of this arena; an object added later has a larger one.
 pub fn arena.index(self: &Self, i: item[T]) -> usize;
@@ -2104,7 +2133,7 @@ pub fn pool.insert[P: named_place](self: &mut Self, value: T) -> slot[P] else Re
 pub fn pool.remove[P: named_place](self: &mut Self, s: slot[P]) -> T;
 pub fn pool.handle[P: named_place](self: &Self, s: &slot[P]) -> handle[P];
 /// Compares the generation, one test for each access.
-pub fn pool.get[P: named_place](self: &Self, h: handle[P]) -> &T from self else Stale;
+pub fn pool.get[P: named_place](self: &mut? Self, h: handle[P]) -> &mut? T from self else Stale;
 ```
 
 ### 10.4 Pages
@@ -2113,7 +2142,7 @@ Memory that a device, a guest or another party may reach consists of whole pages
 
 ```gabbro
 // gabbro/core.gab, continued
-pub fn pages.dereference(self: &pages) -> &[]u8 from self;
+pub fn pages.dereference(self: &mut? pages) -> &mut? []u8 from self;
 // gabbro/pages.gab
 /// The page size, constant while the program runs, and the number of pages for `bytes` bytes.
 pub fn size() -> usize ensures result >= 4096 && result <= 1 << 16 && result % 4096 == 0;
@@ -2145,12 +2174,13 @@ pub fn join(a: own[pages], b: own[pages]) -> own[pages] else Apart[own[pages]]
 @field pub fn pages.number(self: &pages) -> u64;
 @field pub fn pages.len(self: &pages) -> usize
     ensures result >= 4096 && result == self.count * size();
-pub fn pages.bytes(self: &pages) -> &[]u8 from self ensures result.len == self.len;
+pub fn pages.bytes(self: &mut? pages) -> &mut? []u8 from self ensures result.len == self.len;
 /// For a type of which every bit pattern is a value; another one takes `decode`.
-pub fn pages.as_slice[T: wire](self: &pages) -> &[]T from self
+pub fn pages.as_slice[T: wire](self: &mut? pages) -> &mut? []T from self
     requires size_of::[T]() > 0
     ensures result.len == self.len / size_of::[T]();
-pub fn pages.as_layout[L: wire](self: &pages) -> &L from self requires size_of::[L]() <= self.len;
+pub fn pages.as_layout[L: wire](self: &mut? pages) -> &mut? L from self
+    requires size_of::[L]() <= self.len;
 pub fn pages.write(self: &mut pages, offset: usize, bytes: &[]u8)
     requires offset + bytes.len <= self.len
     costs 16 * bytes.len;
@@ -4028,8 +4058,7 @@ pub interface Walk[T: type] {
 }
 /// One field of a value; `fields` stands only as the source of a `for`, for a `T: fields[I]` (section 7.4).
 pub record Field[T: type] { pub name: &[]u8; pub value: &T; }
-pub fn Field.of[S: type](self: &Self, other: &S) -> &T from other;
-pub fn Field.of_mut[S: type](self: &Self, other: &mut S) -> &mut T from other;
+pub fn Field.of[S: type](self: &Self, other: &mut? S) -> &mut? T from other;
 pub fn fields[T: type](x: &T) -> &[]Field[T] from x;
 /// An error type that makes one of its own of an `E`, for each `?` (section 8).
 pub interface caused_by[E: type] { fn of(error: E) -> Self; }
@@ -4050,7 +4079,8 @@ pub fn size_of[T: type]() -> usize ensures result < target.half;
 pub fn precision[T: floating]() -> u32 ensures result >= 8 && result <= 53;
 pub fn align_of[T: type]() -> usize ensures result > 0 && result <= 4096;
 pub fn costs_of[F: function]() -> usize;
-pub fn decode[L: wire](bytes: &[]u8) -> &L from bytes else Malformed costs 32 + 16 * size_of::[L]();
+pub fn decode[L: wire](bytes: &mut? []u8) -> &mut? L from bytes else Malformed
+    costs 32 + 16 * size_of::[L]();
 @constant_time pub fn bytes_of[L: wire](x: &L) -> &[]u8 from x ensures result.len == size_of::[L]();
 pub fn erase[T: plain](x: &mut T) costs 16 * size_of::[T]();
 pub fn fma[T: wide[floating]](a: T, b: T, c: T) -> T;
@@ -4077,23 +4107,23 @@ pub fn value.copy[T: copied](self: &T) -> T
     costs 16 + 4 * size_of::[T]();
 pub fn integer.min[T: wide[number]](self: T, other: T) -> T;  // also: max
 @field pub fn slice.len[T: type](self: &[]T) -> usize;
-pub fn slice.get[T: type](self: &[]T, index: usize) -> &T from self else Outside
+pub fn slice.get[T: type](self: &mut? []T, index: usize) -> &mut? T from self else Outside
     ensures index < self.len && same_bits(*result, self[index])
     ensures else index >= self.len
 {
     if index >= self.len { fail Outside(); }
-    return &self[index];
+    return &mut? self[index];
 }
-pub fn slice.first[T: type](self: &[]T) -> &T from self else Outside
+pub fn slice.first[T: type](self: &mut? []T) -> &mut? T from self else Outside
     ensures self.len > 0 && same_bits(*result, self[0])
     ensures else self.len == 0
 {
-    return self.get(0)?;
+    return &mut? self.get(0)?;
 }
-pub fn slice.split[T: type](self: &[]T, at_index: usize) -> (left: &[]T, right: &[]T) from self
+pub fn slice.split[T: type](self: &mut? []T, at_index: usize) -> (left: &mut? []T, right: &mut? []T) from self
     requires at_index <= self.len
 {
-    return left: &self[0 ..< at_index], right: &self[at_index ..];
+    return left: &mut? self[0 ..< at_index], right: &mut? self[at_index ..];
 }
 pub fn slice.swap[T: type](self: &mut []T, i: usize, j: usize)
     requires i < self.len && j < self.len
@@ -4119,7 +4149,8 @@ pub fn slice.position(self: &[]u8, value: u8) -> usize else Outside
     for i, x in self { if *x == value { return i; } }
     fail Outside();
 }
-pub fn slice.array[N: usize, T: type](self: &[]T) -> &[N]T from self requires self.len == N;
+pub fn slice.array[N: usize, T: type](self: &mut? []T) -> &mut? [N]T from self
+    requires self.len == N;
 pub fn slice.fill[T: copied](self: &mut []T, value: T)
     ensures forall i in 0 ..< self.len: self[i] == value
     costs 16 * self.len;
@@ -4133,13 +4164,13 @@ pub fn slice.move_within[T: copied](self: &mut []T, source: usize, target: usize
 @field pub fn view.extents(self: &Self) -> &[R]usize from self;
 @field pub fn view.len(self: &Self) -> usize;
 pub fn view.count_of(extents: [R]usize) -> usize costs 16 * R;
-pub fn view.of(xs: &[]T, extents: [R]usize) -> &Self from xs else Outside
+pub fn view.of(xs: &mut? []T, extents: [R]usize) -> &mut? Self from xs else Outside
     ensures forall k in 0 ..< R: result.extents[k] == extents[k]
     costs 32 + 32 * R;
-pub fn view.row(self: &view[T, 2], i: usize) -> &[]T from self
+pub fn view.row(self: &mut? view[T, 2], i: usize) -> &mut? []T from self
     requires i < self.extents[0]
     ensures result.len == self.extents[1];
-pub fn view.plane(self: &view[T, 3], i: usize) -> &view[T, 2] from self
+pub fn view.plane(self: &mut? view[T, 3], i: usize) -> &mut? view[T, 2] from self
     requires i < self.extents[0]
     ensures result.extents[0] == self.extents[1] && result.extents[1] == self.extents[2];
 ```
@@ -4980,8 +5011,7 @@ such borrow lives across it. An unmaskable entry has `x.shared_unmaskable()`.
 ```gabbro
 // gabbro/core.gab, continued
 pub fn per_cpu.new(value: T) -> Self;  // The first value for each processor, as in `[v; N]` (6.7)
-pub fn per_cpu.mine(self: &Self, q: &cpu.quiet) -> &T from self, q;
-pub fn per_cpu.mine_mut(self: &Self, q: &mut cpu.quiet) -> &mut T from self, q;
+pub fn per_cpu.mine(self: &Self, q: &mut? cpu.quiet) -> &mut? T from self, q;
 /// `atomics_only`: an atomic, or an array or record of such types, which others may use at any time.
 pub fn per_cpu.shared[T: atomics_only](self: &Self, s: &cpu.steady) -> &T from self, s;
 pub fn per_cpu.shared_unmaskable[T: atomics_only](self: &Self) -> &T from self;
@@ -7114,7 +7144,8 @@ use             = IDENT [ use_place ] ;  use_place = IDENT { "." IDENT | "[" exp
 ### 22.3 Types and expressions
 
 ```ebnf
-type            = name_type [ "in" range ] | "&" [ "mut" | "out" ] type | "[" [ expr ] "]" type | "dyn" name_type ;
+type            = name_type [ "in" range ] | "&" [ "mut" [ "?" ] | "out" ] type | "[" [ expr ] "]" type
+                | "dyn" name_type ;
 name_type       = path [ "[" generic_args "]" ] ;  path = IDENT { "." IDENT } ;
 range           = quantity range_op quantity ;  range_op = "..<" | "..=" ;
 generic_args    = generic_arg { "," generic_arg } ;
@@ -7132,7 +7163,7 @@ times           = "*" | "/" | "%" | "*%" | "*|" | "*?" ;
 plus            = "+" | "-" | "+%" | "-%" | "+|" | "-|" | "+?" | "-?" ;
 converted       = unary { "as" value_type } ;
 value_type      = name_type | "[" [ expr ] "]" value_type ;
-unary           = ( "-" | "!" | "~" | "*" | "&" [ "mut" | "out" ] ) unary
+unary           = ( "-" | "!" | "~" | "*" | "&" [ "mut" [ "?" ] | "out" ] ) unary
                 | "lend" unary "to" unary "for" [ "." ] IDENT [ "?" ] | postfix ;
 postfix         = primary { "." IDENT | "(" [ arguments ] ")" | "[" index { "," index } "]"
                   | "::" "[" generic_args "]" | "?" } ;
@@ -7153,7 +7184,7 @@ literal         = INT | FLOAT | STRING | CHAR | "true" | "false" ;
 | 6, 7 | `+ - +% -% +\| -\| +? -?`, then `* / % *% *\| *?` | to the left |
 | 6 and 7 together, or one of `&`, `\|`, `^`, or one shift | bit operators | a bit operator is mixed with no other operator below level 5 without parentheses |
 | 8 | `as` | to the left |
-| 9 | prefix `- ! ~ * & &mut &out`, `lend x to y for r` with `r` one word and maybe a `?` | to the right |
+| 9 | prefix `- ! ~ * & &mut &mut? &out`, `lend x to y for r` with `r` one word and maybe a `?` | to the right |
 | 10 (strongest) | `. ( ) [ ] ::[ ] ?` | to the left |
 
 So `a && b ==> c` is `(a && b) ==> c`, `x & m == 0` is `(x & m) == 0`, `*p as u32` is `(*p) as u32`, `a + b << 2` is an
@@ -7595,14 +7626,15 @@ clauses.
 ### 22.9 Expansions
 
 These forms add convenience, not meaning. `lower` replaces each by the text on the right before anything else happens;
-its theorem states that both mean the same. Spans of the result point at the original. No row writes a part of the
-program twice, so the result grows in proportion to the text; a jump that the compiler sees through, as from an exit to
-its `defer` and on, costs nothing. So a form of this table is no extension of its own; it needs those on which its
-expansion rests, and its section names them.
+its theorem states that both mean the same. Spans of the result point at the original. No row but the first writes a
+part of the program twice, and that one never inside itself, so the result grows in proportion to the text; a jump that
+the compiler sees through, as from an exit to its `defer` and on, costs nothing. So a form of this table is no extension
+of its own; it needs those on which its expansion rests, and its section names them.
 
 | Form | Expansion |
 |---|---|
 | `x op= e;`, `x op= f() else v;` | `x = x op e;`, `x = x op (f() else v);` with the place of `x` evaluated once |
+| `fn f(x: &mut? T) -> &mut? U from x { B }` | `fn f(x: &T) -> &U from x { B }` with `&` for each `&mut?` in `B`; beside it `f_mut`, the same with `&mut`, and with `g_mut` for each `g` called on the way to a place behind `&mut?` |
 | `x = if c { a } else { b }`, `x = match e { p => a; }`, the same with `return`, `x += ` | `if c { x = a; } else { x = b; }`, `match e { p => x = a; }`; `let x = ` is `let x: T;` before it, with the type of the first arm if none is written |
 | `let x = f()?;` | `let x = f() else e { fail e; }`; with another error type `T.of(e)` if it is `caused_by` this one, else `.case(e)` of the one case that fits, or `Failed()` |
 | `x = f() else e => v;`, the same with `let x =`, `return`, `x += ` | the call, whose success does this with its result, and whose handler does it with `v` |
@@ -8214,6 +8246,7 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `source-missing` | a signature whose result borrows, or whose `&mut` parameter takes up a borrow, without a source; one whose result is `&mut` from a `&` argument that gives no exclusive right | `from a` at the result or the parameter, or a `&mut` parameter |
 | `not-a-place` | `=` or a mutable borrow of an expression that is no place, often after a missing `;` | a name on the left side; look at the end of the line before |
 | `borrow-escapes` | a borrow or a guard that may outlive its place or its section | return the owner or a copy, work inside the `with`, or start inside a `scope` |
+| `kind-misplaced` | `&mut?` in a function whose parameters or whose result have none, or outside of a function | `&` or `&mut`; `&mut?` at the parameter that the result borrows from |
 | `borrow-stored` | a borrow, a value that holds one, or a function of a loaded module, in a static or behind `own[dyn I]`; a borrow of a value put into the value itself | an owner, a handle, an item or an index |
 | `used-after-move` | a use of a value that was moved or consumed | `&x` at the earlier call, or give the value back |
 | `value-leaked` | a linear value that a path does not consume | consume it on that way: `free`, `take_back`, `wait`, or return it |
