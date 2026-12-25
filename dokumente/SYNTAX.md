@@ -1661,6 +1661,10 @@ Such a function is a value like any other. It consists of the names around it th
 function, and it holds a borrow of each. So it follows the rules of borrows (section 7.3): `|a, b| a.cells[column] <
 rows[0].cells[column]` is refused above [`borrow-conflict`], and it changes none of these names [`assign-immutable`]. It
 may be kept in a record with a parameter for its type, and lives as long as the names it reads. Nothing is allocated.
+Written in this way a function is only an argument. One that a `let`, a table or a `return` hands on has a name: a
+function value is one address and carries no names around it, and the deepest way of calls, a refusal and the report of
+the costs call it by that name.
+
 This makes a walk out of a walk. One `implement` gives the functions of `Chained` to every walk, so a chain reads in the
 order in which it runs:
 
@@ -2451,6 +2455,8 @@ fn scanned(loan: lent[pages, office.scanner, .read]) -> own[pages] else Quaranti
   them. The length stays; what was lent for writing has unknown contents. `T` keeps its type if every bit pattern is a
   value of it, else such memory returns as `pages`, `offsets` as `[]u32` (section 19.8), and an `appender` as itself, a
   count above its length as the length.
+- Where a loan is while work of an accelerator uses it, and what a `wait` that fails leaves, says a table in section
+  19.3.
 - Before a `lend` for `.execute` returns, caches are cleaned and every processor that may run there fetches anew.
 - What was stored before the `lend` is visible to the holder, what he stored is visible after `take_back`. While a loan
   for `.shared` or `.watched` lives, both sides access it, and the order towards a device is section 17.2.
@@ -3046,8 +3052,9 @@ between, the compiler adds a branch that is never taken, one for all loads befor
 for the value (section 26.2). A store into plain memory needs none of this, since nobody reads it before an order that
 also covers the load. With the capability `.atomic_double` an atomic holds two words as well, `atomic[[2]u64]`, for
 `load` and `compare_exchange`. A loop that waits by loads is bounded (section 9.3), or uses `wait_while`. What an atomic
-holds is known only where nobody else can change it: in a record that the function has behind `&mut` or as an `own`, if it
-neither lends the record out nor names it in passes that run at the same time. Everywhere else a load may give any value.
+holds is known only where nobody else can change it: in a record that the function has behind `&mut` or as an `own`, if
+it neither lends the record out nor names it in passes that run at the same time. Everywhere else a load may give any
+value.
 
 **One instruction.** Each of these operations accesses memory in one instruction and never repeats, so it ends after a
 number of steps that nobody else changes. Every target has one for `load` and `store`, and for integers of 4 and 8 bytes
@@ -6702,10 +6709,18 @@ reads such indices from a loan of program memory, or uses `get`. For a copy the 
 `needs .copies_exactly(board.gpu)` selects that line of the platform (section 24.2), and `accelerator.copy` ensures
 equality there too. [compute/sparse.gab](../examples/language/compute/sparse.gab) does so.
 
-A ticket is linear. A `wait` that fails gives the work up: its memory is in *quarantine* until the work has ended after
-all, or the device was reset. Nothing uses memory in quarantine, whoever still has a name for it: a `dispatch` with such
-a loan is refused, `e.quarantined()`, and so is its `take_back`. To go on waiting is `ticket.done_until(t)`, which keeps
-the ticket.
+A ticket is linear. What it was given, a loan borrowed or moved into it, is in one of four places at a time:
+
+| The loan is | From | The program may | It leaves by |
+|---|---|---|---|
+| lent | `lend`, `allocate_slice` | what its right leaves (section 10.5), and dispatch | `dispatch`, `take_back`, `free` |
+| at work | a `dispatch` that succeeds, `run` while it waits | nothing beside the ticket; `done`, `done_until` and `hand_over` leave it there | `wait`, which gives it back, lent, once the work has ended; if `wait` or `run` fails, into quarantine |
+| in quarantine | the work was given up and may still go on | end it with `free`, which waits for nothing, or with `take_back`, which fails and gives no memory; a `dispatch` with it is refused, `e.quarantined()` | the end of the work after all, or `queue.reset`: lent again, what was lent for writing with unknown contents |
+| ended | `take_back`, `free` | use the memory, after `take_back` | |
+
+A loan that was only borrowed for the work keeps its name in quarantine; one that was moved into the ticket has none
+after a `wait` that failed, and its memory goes back to the system when the work has ended. To go on waiting is
+`ticket.done_until(t)`, which keeps the ticket.
 
 The type of a ticket names what it holds, one type for each parameter behind a borrow. A `loan` that is given moves into
 the ticket, `ticket[k, lent[...], lent[...]]`, and `wait` returns it in a record with the names of the parameters; such
