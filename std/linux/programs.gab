@@ -73,16 +73,11 @@ pub fn start_giving(order: Order, mut others: List[files.Handle]) -> Running els
     uses allocate, wait event, ask host.system
 {
     defer { for file in others.take_all() { file.close(); } }
-    let input = order.input.handle(0) else e {
-        order.output.close();
-        order.errors.close();
-        fail e;
-    }
+    defer else order.errors.close();
+    defer else order.output.close();
+    let input = order.input.handle(0)?;
     defer input.close();
-    let output = order.output.handle(1) else e {
-        order.errors.close();
-        fail e;
-    }
+    let output = order.output.handle(1)?;
     defer output.close();
     let errors = order.errors.handle(2)?;
     defer errors.close();
@@ -92,11 +87,9 @@ pub fn start_giving(order: Order, mut others: List[files.Handle]) -> Running els
     let count = 3 + others.len;
     for i in 3 ..< count { numbers[i] = others.items()[i - 3].number; }
     let mut page = pages.allocate(16)?;
+    defer else page.free();
     let handles = &numbers[0 ..< count];
-    let number = host.start(order.file, order.arguments, order.variables, order.folder, handles, &mut page) else e {
-        page.free();
-        fail StartError.of(e);
-    }
+    let number = host.start(order.file, order.arguments, order.variables, order.folder, handles, &mut page)?;
     return Running(number, page);
 }
 

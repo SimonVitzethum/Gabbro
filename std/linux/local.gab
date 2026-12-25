@@ -40,13 +40,11 @@ pub fn pair() -> (here: Local, there: Local) else LocalError uses allocate, ask 
     defer page.free();
     calls.pair(FAMILY, KIND, 0, &mut page)?;
     let ends = page.as_layout::[Ends]();
-    let there = files.given(ends.second);
-    let here = Local.of(files.given(ends.first)) else e {
-        there.close();
-        fail e;
-    }
+    let second = files.given(ends.second);
+    defer else second.close();
+    let here = Local.of(files.given(ends.first))?;
     defer else here.close();
-    return here, there: Local.of(there)?;
+    return here, there: Local.of(second)?;
 }
 
 /// An end that the program was given, `Handle.handed` or one that arrived.

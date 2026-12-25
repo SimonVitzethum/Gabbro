@@ -26,15 +26,11 @@ fn give(name: &[]u8) else Failed {
     defer file.close();
     let (mut here, there) = local.pair()?;
     defer here.close();
-    let mut theirs = List.create::[Handle](1) else {
-        there.close();
-        fail Failed();
-    }
-    theirs.push(there.into_handle()) else r {
-        r.value.close();
-        theirs.free_empty();
-        fail Failed();
-    }
+    let last = there.into_handle();
+    defer else last.close();
+    let mut theirs = List.create::[Handle](1)?;
+    defer else { for left in theirs.take_all() { left.close(); } }
+    theirs.push(last)?;
     let order = programs.Order(file: SELF, arguments: &["take"], output: .same, errors: .same);
     let running = programs.start_giving(order, theirs)?;
     here.send("here it is\n", &[&file], until: time.within(time.seconds(1))) else { running.stop(); }
