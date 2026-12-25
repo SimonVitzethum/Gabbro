@@ -78,22 +78,22 @@ fn main() -> u8 on start {
     let (giver, taker) = pair::[u64]() else return 1;
     let second = giver.another();
     let third = giver.another();
-    let job0 = produce.start(giver, 0) else e {
-        e.arguments.giver.free();
+    let job0 = produce.start(giver, 0) else {
+        giver.free();
         second.free();
         third.free();
         taker.free();
         return 1;
     }
-    let job1 = produce.start(second, 1000) else e {
-        e.arguments.giver.free();
+    let job1 = produce.start(second, 1000) else {
+        second.free();
         job0.wait();
         third.free();
         taker.free();
         return 1;
     }
-    let job2 = produce.start(third, 2000) else e {
-        e.arguments.giver.free();
+    let job2 = produce.start(third, 2000) else {
+        third.free();
         job0.wait();
         job1.wait();
         taker.free();

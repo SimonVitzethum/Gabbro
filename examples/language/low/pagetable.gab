@@ -33,8 +33,6 @@ pub union Walked {
 
 pub union PageKind { mapped; empty; leaving; lent; large; }
 
-record Misaligned;
-
 fn aligned(address: u64) -> bool {
     return address % pages.size() as u64 == 0;
 }
@@ -48,11 +46,11 @@ pub fn walk(memory: &space, address: u64) -> Walked uses wait {
             match here.state(i) {
                 .empty => return .empty;
                 .leaving => return .leaving;
-                .lent => return .lent(WalkInfo(level: here.level, allowed: .some, large: true));
+                .lent => return .lent(WalkInfo(level: here.level, allowed: .any, large: true));
                 .reserved => return .leaving;
                 .branch => {
                     here = here.child(i) else {
-                        return .large(WalkInfo(level: here.level, allowed: .some, large: true));
+                        return .large(WalkInfo(level: here.level, allowed: .any, large: true));
                     }
                 }
                 .leaf(allowed: kind, usage: _) => {
@@ -64,9 +62,9 @@ pub fn walk(memory: &space, address: u64) -> Walked uses wait {
         match here.state(last) {
             .empty => return .empty;
             .leaving => return .leaving;
-            .lent => return .lent(WalkInfo(level: 0, allowed: .some, large: false));
+            .lent => return .lent(WalkInfo(level: 0, allowed: .any, large: false));
             .reserved => return .leaving;
-            .branch => return .large(WalkInfo(level: 0, allowed: .some, large: true));
+            .branch => return .large(WalkInfo(level: 0, allowed: .any, large: true));
             .leaf(allowed: kind, usage: _) => {
                 return .mapped(WalkInfo(level: 0, allowed: kind, large: false));
             }
