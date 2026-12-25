@@ -91,7 +91,7 @@ variable {Z : Cast} {img : S.SImage} {os : S.Os} {hs : S.SHw} {Q : Sites} {G : R
 
 /-- **An instruction that shows something of the lines is a run of machine A** that shows the same, where the program
     has no lock. -/
-theorem _root_.Gabbro.Core.Lang.M0a.OnS.Cast.Acts.goes (hG : G.Ok code decl hw ρ t W) (hO : G.Once) (hP : Far P)
+theorem _root_.Gabbro.Core.Lang.M0a.OnS.Cast.Acts.goes (hG : G.Ok code decl hw ρ t W) (hO : G.Once) (hP : Far W P)
     (hpw : hw.pageWords = 512) (F : Z.Fits G) (H : Hosted img os hs) (hZ : Z.locks = [])
     (h : Stage G code decl hw ρ t W P w X L σ a) (hst : a.ref.started g.ctx = true)
     (hov : (L g.ctx).over = false) (hl : Lags g.due (L g.ctx) g.line)

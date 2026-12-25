@@ -94,7 +94,7 @@ theorem Stage.off (hG : G.Ok code decl hw ρ t W) (h : Stage G code decl hw ρ t
   exact h1
 
 /-- **A step of the lines of one context** is a run of A that shows what the step does. -/
-theorem Stage.go (hG : G.Ok code decl hw ρ t W) (hO : G.Once) (hP : Far P) (hpw : hw.pageWords = 512)
+theorem Stage.go (hG : G.Ok code decl hw ρ t W) (hO : G.Once) (hP : Far W P) (hpw : hw.pageWords = 512)
     (h : Stage G code decl hw ρ t W P w X L σ a) (hs : a.ref.started d = true) (hl : L d = u) (hu : u.Step e v)
     (h1 : ∀ b n, e = some (.room b n) →
       ∀ c, a.ref.started c = true → (L c).over = false → ∀ r ∈ (L c).rooms, Off (b, n) r)
@@ -159,7 +159,7 @@ theorem Stage.picks {x i : Nat} {on : (Extra.pick x i).on = true} (hG : G.Ok cod
 
 /-- A mark that is a step of the lines. -/
 theorem Stage.notes {I : Img} {p : Pt} {o : Gabbro.Core.S.SOp} {T : Gabbro.Core.S.Thread} (hG : G.Ok code decl hw ρ t W)
-    (hP : Far P) (hpw : hw.pageWords = 512) (h : Stage G code decl hw ρ t W P w X L σ a) (hs : a.ref.started d = true)
+    (hP : Far W P) (hpw : hw.pageWords = 512) (h : Stage G code decl hw ρ t W P w X L σ a) (hs : a.ref.started d = true)
     (hl : L d = u) (hu : Notes I p u o v) (hp : p.reg = T.reg)
     (h1 : ∀ c, a.ref.started c = true → (L c).over = false → ∀ r ∈ (L c).rooms, r.1 + r.2 ≤ mapWords) :
     ∃ m ev, sMarkOf (o.read T) = some m ∧ asksOf ev = [] ∧ startsOf ev = [] ∧ Comes code decl hw a d [] [m] []

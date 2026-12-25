@@ -73,7 +73,7 @@ theorem hushes_over (h : Relation.ReflTransGen Hush u v) (hv : v.over = false) :
     | pick => rfl
 
 /-- **The steps of the lines no instruction shows** are a run of A that shows nothing. -/
-theorem Stage.hushes (hG : G.Ok code decl hw ρ t W) (hO : G.Once) (hP : Far P) (hpw : hw.pageWords = 512)
+theorem Stage.hushes (hG : G.Ok code decl hw ρ t W) (hO : G.Once) (hP : Far W P) (hpw : hw.pageWords = 512)
     (hh : Relation.ReflTransGen Hush u v) (hv : v.over = false) :
     ∀ {X : Ctx → List Exchange} {L : Ctx → Mid} {σ : Shelf} {a : CSys}, Stage G code decl hw ρ t W P w X L σ a →
       a.ref.started d = true → L d = u → ∃ ev, startsOf ev = [] ∧
@@ -141,7 +141,7 @@ def Follows (G : Rig) (code : Code) (decl : Decl) (hw : Hw) (ρ : Nat → Reg) (
     Comes code decl hw a d ex mk (asksOf ev) (Stages G code decl hw ρ t W P w X L σ d ev v)
 
 /-- The lines go on to `u`, and from there as it is told. -/
-theorem Stage.follows (hG : G.Ok code decl hw ρ t W) (hO : G.Once) (hP : Far P) (hpw : hw.pageWords = 512)
+theorem Stage.follows (hG : G.Ok code decl hw ρ t W) (hO : G.Once) (hP : Far W P) (hpw : hw.pageWords = 512)
     (h : Stage G code decl hw ρ t W P w X L σ a) (hs : a.ref.started d = true)
     (hh : Relation.ReflTransGen Hush (L d) u) (hu : u.over = false) {st : List Nat}
     (hn : ∀ {X : Ctx → List Exchange} {σ : Shelf} {b : CSys}, Stage G code decl hw ρ t W P w X (upd L d u) σ b →
@@ -158,7 +158,7 @@ theorem Stage.follows (hG : G.Ok code decl hw ρ t W) (hO : G.Once) (hP : Far P)
   exact .after h2 h3 (h7.mono fun _ => Stages.join)
 
 /-- The lines go on to `u` and do a step one instruction shows. -/
-theorem Stage.goes (hG : G.Ok code decl hw ρ t W) (hO : G.Once) (hP : Far P) (hpw : hw.pageWords = 512)
+theorem Stage.goes (hG : G.Ok code decl hw ρ t W) (hO : G.Once) (hP : Far W P) (hpw : hw.pageWords = 512)
     (h : Stage G code decl hw ρ t W P w X L σ a) (hs : a.ref.started d = true)
     (hh : Relation.ReflTransGen Hush (L d) u) (hu : u.Step e v)
     (h1 : ∀ b n, e = some (.room b n) →

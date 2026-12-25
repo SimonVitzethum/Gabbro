@@ -156,11 +156,11 @@ theorem Prog.Ok.code_worker (hp : p.Ok) (hc : p.crew ≠ []) {i : Nat} {b : Body
     List.getElem?_append_right (Nat.le_add_right _ _), Nat.add_sub_cancel_left]
   exact layout_at gs _ (forms_uniform hp h3 h4) i g h5 j x (by rw [h6]; exact h)
 
-/-- The machine takes a thread that begins at the code of a context for one of that context. -/
-theorem Prog.Ok.ctxOf_started (hp : p.Ok) {i : Nat} (hi : i < p.crew.length) (n : Nat) :
-    srules.ctxOf p.text (familiesOfText p.text) (p.code.mainImage.length + workerRoom * i, n) =
-      some (p.firstStarted + i) := by
-  obtain ⟨f, gs, h1, h2, -, h3, h4⟩ := hp.forms_crew fun hc => by rw [hc] at hi; exact Nat.not_lt_zero _ hi
+/-- Where the code of the context lies whose line is `l`. -/
+theorem Prog.Ok.starts_lie (hp : p.Ok) (hc : p.crew ≠ []) (j l : Nat) (hl : p.starts[j]? = some l) :
+    ((S.formStarts template 0 0 (formsOf p.text)).find? fun f => f.1 == l).map Prod.snd =
+      some (p.code.mainImage.length + workerRoom * j) := by
+  obtain ⟨f, gs, h1, h2, -, h3, h4⟩ := hp.forms_crew hc
   have hf := formStarts_fst template (p.crew.map fun b => (p.crewCode b).lines.map KLine.text)
     (coreLines p.headLines p.code) 0 0 no_newline fun b hb => by
       obtain ⟨x, _, rfl⟩ := List.mem_map.mp hb
@@ -169,32 +169,32 @@ theorem Prog.Ok.ctxOf_started (hp : p.Ok) {i : Nat} (hi : i < p.crew.length) (n 
   have hn : (0 :: p.starts).Nodup := List.nodup_cons.mpr ⟨fun h => by
     have h5 := List.length_pos_iff.mpr (headLines_ne (p := p))
     exact absurd (Nat.lt_of_lt_of_le h5 (p.starts_in 0 h).1) (Nat.lt_irrefl 0), nodup_linesFrom _ _ p.crew_pos⟩
-  have hk : ∀ j l, p.starts[j]? = some l →
-      ((S.formStarts template 0 0 (formsOf p.text)).find? fun f => f.1 == l).map Prod.snd =
-        some (p.code.mainImage.length + workerRoom * j) := by
-    intro j l hl
-    have hj : j < gs.length := by
-      rw [h3, ← p.starts_length]
-      exact (List.getElem?_eq_some_iff.mp hl).1
-    have h5 := congrArg (fun L => L[j + 1]?) hf
-    rw [List.getElem?_map, List.getElem?_cons_succ, hl] at h5
-    have h6 := formStarts_snd (T := template) gs (0 + (f.toList.filter (· == '\n')).length) (0 + (template f).length)
-      (forms_uniform hp h3 h4) j hj
-    rw [h2] at h6
-    have h7 : (S.formStarts template 0 0 (formsOf p.text))[j + 1]? =
-        (S.formStarts template (0 + (f.toList.filter (· == '\n')).length) (0 + p.code.mainImage.length) gs)[j]? := by
-      rw [h1, S.formStarts, List.getElem?_cons_succ, h2]
-    rw [← h7, Nat.zero_add] at h6
-    obtain ⟨z, h8, h9⟩ := Option.map_eq_some_iff.mp h5
-    rw [h8] at h6
-    obtain ⟨z1, z2⟩ := z
-    cases h9
-    cases h6
-    rw [find_fst (hf ▸ hn) (List.mem_of_getElem? h8)]
-    rfl
-  have hs : ∀ {j : Nat}, j < p.crew.length → ∃ l, p.starts[j]? = some l := fun hj =>
-    ⟨_, List.getElem?_eq_getElem (p.starts_length ▸ hj)⟩
-  obtain ⟨l, hl⟩ := hs hi
+  have hj : j < gs.length := by
+    rw [h3, ← p.starts_length]
+    exact (List.getElem?_eq_some_iff.mp hl).1
+  have h5 := congrArg (fun L => L[j + 1]?) hf
+  rw [List.getElem?_map, List.getElem?_cons_succ, hl] at h5
+  have h6 := formStarts_snd (T := template) gs (0 + (f.toList.filter (· == '\n')).length) (0 + (template f).length)
+    (forms_uniform hp h3 h4) j hj
+  rw [h2] at h6
+  have h7 : (S.formStarts template 0 0 (formsOf p.text))[j + 1]? =
+      (S.formStarts template (0 + (f.toList.filter (· == '\n')).length) (0 + p.code.mainImage.length) gs)[j]? := by
+    rw [h1, S.formStarts, List.getElem?_cons_succ, h2]
+  rw [← h7, Nat.zero_add] at h6
+  obtain ⟨z, h8, h9⟩ := Option.map_eq_some_iff.mp h5
+  rw [h8] at h6
+  obtain ⟨z1, z2⟩ := z
+  cases h9
+  cases h6
+  rw [find_fst (hf ▸ hn) (List.mem_of_getElem? h8)]
+  rfl
+
+/-- The machine takes a thread that begins at the code of a context for one of that context. -/
+theorem Prog.Ok.ctxOf_started (hp : p.Ok) {i : Nat} (hi : i < p.crew.length) (n : Nat) :
+    srules.ctxOf p.text (familiesOfText p.text) (p.code.mainImage.length + workerRoom * i, n) =
+      some (p.firstStarted + i) := by
+  have hk := hp.starts_lie fun hc => by rw [hc] at hi; exact Nat.not_lt_zero _ hi
+  obtain ⟨l, hl⟩ : ∃ l, p.starts[i]? = some l := ⟨_, List.getElem?_eq_getElem (p.starts_length ▸ hi)⟩
   rw [S.Rules.ctxOf, srules_forms, srules_template, p.families_crew, find_only (x := (p.firstStarted + i, l, 1))]
   · rfl
   · refine List.mem_map.mpr ⟨(l, p.firstStarted + i), ?_, rfl⟩
@@ -209,6 +209,19 @@ theorem Prog.Ok.ctxOf_started (hp : p.Ok) {i : Nat} (hi : i < p.crew.length) (n 
     rw [h9, hl] at h7
     cases h7
     rw [← h9, Nat.add_sub_cancel' h6]
+
+/-- The thread a start begins with is one of context 0: the code of no other begins where it does. -/
+theorem Prog.Ok.ctxOf_first (hp : p.Ok) (hc : p.crew ≠ []) :
+    srules.ctxOf p.text (familiesOfText p.text) (0, 0) = some 0 := by
+  have h0 : 0 < p.code.mainImage.length := by
+    rw [KCode.mainImage, KCode.mainWith, KCode.lead, KCode.enter]
+    exact Nat.succ_pos _
+  rw [S.Rules.ctxOf, srules_forms, srules_template, p.families_crew, List.find?_eq_none.mpr fun y hy hq => ?_]
+  · rfl
+  · obtain ⟨⟨l, c⟩, h5, rfl⟩ := List.mem_map.mp hy
+    obtain ⟨_, h7⟩ := List.mem_zipIdx_iff_le_and_getElem?_sub.mp h5
+    have h8 := (hp.starts_lie hc _ _ h7).symm.trans (beq_iff_eq.mp hq)
+    exact absurd (Option.some.inj h8) (Nat.ne_of_gt (Nat.add_pos_left h0 _))
 
 /-- Its private memory: the words of the locks and those of context 0, in whole pages, and those of each other one. -/
 theorem Prog.Ok.ownMemory_crew (hp : p.Ok) (hc : p.crew ≠ []) : ownMemory p.text =

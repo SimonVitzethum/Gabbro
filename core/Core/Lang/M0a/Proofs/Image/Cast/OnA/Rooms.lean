@@ -17,11 +17,20 @@ variable {G : Rig} {code : Code} {decl : Decl} {hw : Hw} {ρ : Nat → Reg} {t :
   {w a : CSys} {X : Ctx → List Exchange} {L : Ctx → Mid} {σ : Shelf} {d : Ctx} {u v : Mid} {R : Regs} {B : Nat → Nat}
   {N : List (Nat × Nat)} {x : Extra} {on : x.on = true} {k : KCode} {K : List KCode} {z : State} {b c n : Nat}
 
-/-- The addresses of the places of the locks: beyond all rooms, and each lock has its own. -/
-structure Far (P : Nat → Nat) : Prop where
+/-- The addresses of the places of the locks `W`: beyond all rooms, and each lock has its own. -/
+structure Far (W : List Nat) (P : Nat → Nat) : Prop where
   beyond : ∀ l, mapWords ≤ P l
-  inside : ∀ l, P l + 1 ≤ 2 ^ 64
+  inside : ∀ l ∈ W, P l + 1 ≤ 2 ^ 64
   own : ∀ l m, P l = P m → l = m
+
+/-- Locks with small numbers have places. -/
+theorem far_places (h : ∀ l ∈ W, l < 2 ^ 32) : Far W (mapWords + ·) where
+  beyond l := Nat.le_add_right _ l
+  inside l hl := by
+    have h1 := h l hl
+    rw [mapWords]
+    omega
+  own _ _ := Nat.add_left_cancel
 
 /-- Every cell in use is a place of a lock or a room. -/
 def AllRoomed (P : Nat → Nat) (L : Ctx → Mid) (z : State) : Prop :=
@@ -95,7 +104,7 @@ theorem told_room {n e : Nat} {sh : Label} {pu : Nat} :
   rw [h]
 
 /-- **The environment gives a room** at the place it has on S. -/
-theorem At.room {g s q : Nat} (hG : G.Ok code decl hw ρ t W) (hP : Far P) (hpw : hw.pageWords = 512)
+theorem At.room {g s q : Nat} (hG : G.Ok code decl hw ρ t W) (hP : Far W P) (hpw : hw.pageWords = 512)
     (h : At G code decl hw ρ t W P w X L σ d ⟨R, B, N, .atom (.allocS g s q) k, K, false⟩ a)
     (hl : Lawful decl .many d (G.room d) R (.allocS g s q)) (hg : ¬ G.AtGate X d) (h0 : R.num q ≠ 0)
     (h1 : ∀ e, a.ref.started e = true → (L e).over = false → ∀ r ∈ (L e).rooms, Off (c, R.num q) r)
@@ -186,7 +195,7 @@ theorem At.drops {g : Nat} {ws : List Nat} {N' : List (Nat × Nat)} (hG : G.Ok c
       (by rw [h.line]; exact h1)
 
 /-- *allocL l s q*: context 0 makes the place of lock `l`, which it holds and which has none. -/
-theorem At.places {l s q : Nat} (hG : G.Ok code decl hw ρ t W) (hP : Far P) (hpw : hw.pageWords = 512)
+theorem At.places {l s q : Nat} (hG : G.Ok code decl hw ρ t W) (hP : Far W P) (hpw : hw.pageWords = 512)
     (h : At G code decl hw ρ t W P w X L σ d ⟨R, B, N, .atom (.more x on) k, K, false⟩ a)
     (hl : Lawful decl .many d (G.room d) R (.more x on)) (hx : x = .allocL l s q 0 0 l) (hg : ¬ G.AtGate X d)
     (h0 : l ≠ 0) (h1 : R.num q = 1) (h2 : R.mine l ≠ none) (h3 : R.key l = false)
@@ -217,7 +226,7 @@ theorem At.places {l s q : Nat} (hG : G.Ok code decl hw ρ t W) (hP : Far P) (hp
     .allocS (ρ l) (ρ s) (ρ q) 0 0 l (fun _ => some (0, 1)) false (P l)
       (by show 0 < (a.ctl d).reg (ρ q); rw [hq]; exact Nat.one_pos) (fun _ h5 => ?_) (fun e y hy hn => ?_)
       (fun y hy => Classical.byContradiction fun hn => (far hy hn).elim (fun h => h.2 rfl) (Nat.not_succ_le_self _))
-      (by show _ + (a.ctl d).reg (ρ q) ≤ _; rw [hq]; exact hP.inside l)
+      (by show _ + (a.ctl d).reg (ρ q) ≤ _; rw [hq]; exact hP.inside l hlw)
       (fun _ _ h' => by rw [hw'.durable] at h'; cases h')) (fun _ => ?_) (fun _ => ?_)
       (gate_off (.inl hg)) fun e rd b hb hc hs => ⟨fun r hr hn hk => ?_, ?_⟩).mono fun b hb => ⟨hb.1, h.heard.more hb.2⟩
   · have h6 : (a.ctl d).reg (ρ q) % hw.pageWords = 0 := h5
