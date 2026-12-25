@@ -83,7 +83,7 @@ theorem Stage.starts (h : Stage G code decl hw ρ t W P w X L σ a) (h' : Stages
       exact List.mem_append_right _ hx
 
 /-- **A goes ahead** along lines no instruction shows. -/
-theorem Meet.ahead (hG : G.Ok code decl hw ρ t W) (hO : G.Once) (hP : Far P) (hpw : hw.pageWords = 512)
+theorem Meet.ahead (hG : G.Ok code decl hw ρ t W) (hO : G.Once) (hP : Far W P) (hpw : hw.pageWords = 512)
     (M : Meet Z img G code decl hw ρ t W P a₀ tr n N γ s w X L σ es a) (hc : a.ref.started c = true)
     (hh : Relation.ReflTransGen Hush (L c) v) (hv : v.over = false) : ∃ X' σ' es' a', es <+: es' ∧
       Meet Z img G code decl hw ρ t W P a₀ tr n N γ s w X' (upd L c v) σ' es' a' := by
