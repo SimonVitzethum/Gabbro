@@ -3161,7 +3161,8 @@ and tells only what is ready, and a wait costs two calls to enter it and to leav
 /// For an `F` on `task`. Its current and later waits that can fail do so, with `Timeout`, and it ends through its own
 /// code; one for a lock or an entry, which cannot, goes on until that has ended. `wait` takes the result.
 pub fn started.stop(self: &Self);
-/// Waits for the first of two that succeeds; the other is stopped and given up. Fails when both fail.
+/// Waits for the first of two that succeeds; the other is stopped and given up, so neither result nor error holds
+/// anything linear. Fails when both fail.
 @ends pub fn first[A: function, B: function](
     a: started[A],
     b: started[B]
