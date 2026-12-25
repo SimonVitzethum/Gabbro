@@ -119,6 +119,12 @@ fn new_socket(host: Host, kind: u32) -> Socket else SocketError {
 
 @ends fn Socket.close(self: Socket) { calls.close_quietly(self.number); }
 
+/// Returns when what was refused with `AGAIN` is worth another try; any other cause is a failure.
+fn Socket.wait_if_busy(self: &Socket, e: host.Refused, event: u16, page: &mut pages, until: deadline) else SocketError {
+    if e.cause != calls.AGAIN { fail SocketError.of(e); }
+    ready.wait(self.number, event, page, until)?;
+}
+
 /// Another number for the same end.
 fn Socket.twin(self: &Socket) -> Socket else host.Refused {
     return Socket(number: calls.twin(self.number)?);
@@ -199,8 +205,7 @@ fn whole(socket: Socket, peer: Address, page: own[pages], buffer: own[pages]) ->
 fn Listener.next(self: &mut Listener, until: deadline) -> Socket else SocketError {
     loop bounded until {
         let number = calls.accept(self.socket.number, &mut self.page, NO_WAITING) else e {
-            if e.cause != calls.AGAIN { fail SocketError.of(e); }
-            ready.wait(self.socket.number, ready.READABLE, &mut self.page, until)?;
+            self.socket.wait_if_busy(e, ready.READABLE, &mut self.page, until)?;
             continue;
         }
         return Socket(number);
@@ -433,8 +438,7 @@ fn Arrived.read_line(
 fn Arrived.fill(self: &mut Arrived, socket: &Socket, page: &mut pages, until: deadline) else SocketError {
     loop bounded until {
         let count = calls.read(socket.number, &mut self.buffer, self.buffer.len) else e {
-            if e.cause != calls.AGAIN { fail SocketError.of(e); }
-            ready.wait(socket.number, ready.READABLE, page, until)?;
+            socket.wait_if_busy(e, ready.READABLE, page, until)?;
             continue;
         }
         self.start = 0;
@@ -451,8 +455,7 @@ fn send(socket: &Socket, page: &mut pages, bytes: &[]u8, until: deadline) else S
         if done == bytes.len { return; }
         let part = bytes.len - done;
         let count = calls.write_parts(socket.number, &[&bytes[done ..< bytes.len]], 1) else e {
-            if e.cause != calls.AGAIN { fail SocketError.of(e); }
-            ready.wait(socket.number, ready.WRITABLE, page, until)?;
+            socket.wait_if_busy(e, ready.WRITABLE, page, until)?;
             continue;
         }
         done += count.min(part);
@@ -482,8 +485,7 @@ fn send_file(
     {
         if done == count { return done; }
         let sent = calls.pass_on(socket.number, file.number, count - done) else e {
-            if e.cause != calls.AGAIN { fail SocketError.of(e); }
-            ready.wait(socket.number, ready.WRITABLE, page, until)?;
+            socket.wait_if_busy(e, ready.WRITABLE, page, until)?;
             continue;
         }
         if sent == 0 { return done; }
@@ -529,8 +531,7 @@ pub fn Packets.receive(
 {
     loop bounded until {
         let count = calls.receive(self.socket.number, &mut self.buffer, self.buffer.len, 0, &mut self.page) else e {
-            if e.cause != calls.AGAIN { fail SocketError.of(e); }
-            ready.wait(self.socket.number, ready.READABLE, &mut self.page, until)?;
+            self.socket.wait_if_busy(e, ready.READABLE, &mut self.page, until)?;
             continue;
         }
         if count > target.len || count > self.buffer.len { fail .too_long; }

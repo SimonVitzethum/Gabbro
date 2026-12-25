@@ -1043,11 +1043,14 @@ false)`: alone they do not say what they decide. A missing, surplus, repeated or
 another, `f(b, a)` for `fn f(a: usize, b: usize)`, since it reads as if it were in its place: `f(a: b, b: a)`. One that
 stands in its own place too is meant, `f(a, a)`. The same holds where a `let` takes parts apart (section 9.1). The
 operands of an operator and the arguments of a call are evaluated from left to right, and in an assignment the place
-first, then the value: `xs[f()] = g();` calls `f`, then `g`, then stores. A function with a result returns on every
-path, or the path ends in a call of type `never` or in `assert false;` [`return-missing`]. A name that is assigned,
-borrowed with `&mut` or passed as a `&mut self` receiver is declared `mut`, unless it is itself a `&mut` borrow
-[`assign-immutable`]. A parameter given by value may be so too, `fn f(mut n: u32) { ... }`; it concerns the body alone
-and is refused where there is none [`syntax-error`].
+first, then the value: `xs[f()] = g();` calls `f`, then `g`, then stores. The call begins when all its arguments are
+there, and until then an owned one still belongs to the caller. So in `f(file, g()?)`, `Pair(file, n: g()?)` and `return
+file, n: g()?;` a failure of `g` finds `file` as it was: a `defer else file.close();` before it ends the file, and
+without one the line is refused [`value-leaked`]. A function with a result returns on every path, or the path ends in a
+call of type `never` or in `assert false;` [`return-missing`]. A name that is assigned, borrowed with `&mut` or passed
+as a `&mut self` receiver is declared `mut`, unless it is itself a `&mut` borrow [`assign-immutable`]. A parameter given
+by value may be so too, `fn f(mut n: u32) { ... }`; it concerns the body alone and is refused where there is none
+[`syntax-error`].
 
 ### 7.2 The clause language
 
@@ -1081,11 +1084,12 @@ fn Accounts.move(self: &mut Accounts, source: usize, target: usize, amount: u64)
 
 A clause adds, subtracts, multiplies, divides and compares numbers as it likes. It speaks about all elements of an
 array, `forall i in 0 ..< n: a[i] < b`, about two, `i <= j ==> a[i] <= a[j]`, about each of one and some of another,
-`forall i in 0 ..< a.len: exists j in 0 ..< b.len: a[i] == b[j]`, about their sum, and about bit patterns of words. It
-calls functions of the program that have no effect and no loop. Section 22.7 has the exact set; the rest is refused by
-its form [`clause-form`], such as an index worked out inside a property, `a[i + 1]` or `a[b[i]]`. Sums and orders are
-always decided with enough steps; what needs more of a product of two unknown numbers than the facts of that section, or
-goes back and forth between `forall` and `exists`, may end undecided. A false clause is refused with values that break
+`forall i in 0 ..< a.len: exists j in 0 ..< b.len: a[i] == b[j]`, about those that others name, as every place in a list
+of free ones, `forall i in 0 ..< count: !used[free[i]]`, about their sum, and about bit patterns of words. It calls
+functions of the program that have no effect and no loop. Section 22.7 has the exact set; the rest is refused by its
+form [`clause-form`], such as an index worked out inside a property, `a[i + 1]`. Sums and orders are always decided with
+enough steps; what needs more of a product of two unknown numbers than the facts of that section, or goes back and forth
+between `forall` and `exists` or along `a[b[i]]`, may end undecided. A false clause is refused with values that break
 it: [`requires-unproven`] at a call, [`ensures-unproven`] at a return, [`assert-unproven`], [`invariant-broken`] where
 others see the value.
 
@@ -1385,9 +1389,12 @@ fn covers[D: Drawable](d: &D) -> u64 {
 
 An instance made by an instance, and so on, goes at most 16 deep, and a program has at most the `instances` of its
 policy [`limit-exceeded`]. `implement` stands in the module of the interface or of the type, and one type implements an
-interface once [`made-twice`]. A method has the parameters of its type, and `Self` is the type with them: `fn
-Heap.push(self: &mut Self, item: T)`. One that it declares under the same name takes its place with a tighter bound: `fn
-List.free[T: plain](self: Self)`; with the same bound it is refused [`name-twice`].
+interface once [`made-twice`]. One for a type parameter serves every type that meets its bound and says nothing itself:
+`implement[T: integer] Key for T` and `implement[T: fields[Key]] Key for T` of `std.map` make a key of each number and
+of each record whose fields are keys, and `implement[N: usize] Key for Short[N]` goes before. Two of them whose bounds
+one type could meet are refused in the same way. A method has the parameters of its type, and `Self` is the type with
+them: `fn Heap.push(self: &mut Self, item: T)`. One that it declares under the same name takes its place with a tighter
+bound: `fn List.free[T: plain](self: Self)`; with the same bound it is refused [`name-twice`].
 
 **An operation from the fields of a type.** `T: fields[I]` stands for every record and array whose fields all implement
 `I`. A `for` over `fields(x)` then takes one field after the other, and the body knows of `f.value` that its type
@@ -1733,9 +1740,9 @@ promises when the block ends, so like that of a bounded loop its `else` runs aft
 |---|---|
 | `for i in a ..< b { }` | once per integer; `a ..= b` includes `b` |
 | `for x in &a { }`, `for x in &mut a { }` | once per element of the array or slice, `x` a borrow of it; a variable that is a borrow already is named alone, `for x in xs` |
-| `for x in xs { }`, `xs` an array or the owner of one | once per element, and `x` is the element itself; an owner frees its memory at the end |
+| `for x in xs { }`, `xs` an array or the owner of one, or a field of such a type | once per element, and `x` is the element itself; an owner frees its memory at the end |
 | `for i, x in &a { }` | the same with the number of the pass in `i`, a `usize` from 0; so for every source but a range [`type-mismatch`] |
-| `for x in it { }` | until `it.next()` fails with `Empty`, for a type that implements `Sequence[T]` or, where it gives a borrow of each `T`, `Walk[T]` (7.3); a `next` with the result `&mut T` lets the body write. Its `left()` falls. The library has two of its own: `passes[T]` gives a borrow of each `T`, as `simd.chunks(xs)` and `text.fields(line, separator: ' ')` do, `drain[T]` is linear and gives each `T` itself |
+| `for x in it { }` | until `it.next()` fails with `Empty`, for a type that implements `Sequence[T]` or, where it gives a borrow of each `T`, `Walk[T]` (7.3); a `next` with the result `&mut T` lets the body write. Its `left()` falls. Two types of the language do it: `passes[T]` gives a borrow of each `T`, as `simd.chunks(xs)` and `text.fields(line, separator: ' ')` do, `drain[T]` is linear and gives each `T` itself, as `jobs.take_all()` of a `List` does |
 | `for i in a ..< b backwards { }`, `for x in &a backwards { }` | the same passes, the last one first; not for a source with `next` [`type-mismatch`] |
 | `while c { }` | while `c` holds |
 | `loop { }` | until `break` or `return` |
@@ -1981,11 +1988,16 @@ pub fn unwritten.forget[T: copied](self: &mut Self) ensures written(self) == 0;
 pub fn unwritten.finish(self: own[Self, H]) -> own[[]T, H]
     requires written(self) == self.len
     ensures result.len == old(self.len);
+/// Each value that is written, the first one first, for a `for`, which frees the memory at its end.
+@ends pub fn unwritten.take_all(self: own[Self, H]) -> drain[T];
 pub union AccessKind { read; write; }
 /// Change speed, never a value: load early, leave a nearer cache.
 pub fn prefetch[T: type](x: &T, kind: AccessKind);
 pub fn demote[T: type](x: &T);
-/// What is written to `xs` from here on may go past the caches, for large memory that is not read soon.
+/// The stores into `xs` up to the end of this function may go past the caches, for large memory that is not read soon.
+/// No value and no order changes: they stay plain stores. Whatever orders earlier plain stores, towards a context a
+/// `.release` store, the end of a lock or of a context, towards a device `start`, `before_device` or `lend`, orders
+/// these too, and at the return they are as visible as any other.
 pub fn write_past[T: plain](xs: &mut []T);
 pub record MemoryFault { pub copied: usize; }
 /// For memory that may be broken: an error the hardware cannot correct ends the copy and raises no `.memory_error`.
@@ -3707,10 +3719,8 @@ pub fn Handshake.begin(mine: key[.exchange], theirs: &[32]u8, hello: &[32]u8) ->
     let mut agreed = mine.finish(theirs, salt: &first, before: "", behind: "")?;
     defer agreed.free();
     let next = agreed.derive("derived", &nothing)?;
-    let (mine: mine_now, theirs: theirs_now) = hello_keys.directions(&mut agreed, hello) else {
-        next.free();
-        fail Failed();
-    }
+    defer else next.free();
+    let (mine: mine_now, theirs: theirs_now) = hello_keys.directions(&mut agreed, hello)?;
     return Handshake(mine: mine_now, theirs: theirs_now, master: next.extract(&[0; 32]));
 }
 ```
@@ -7271,16 +7281,18 @@ Two `range`s are equal when they are equally long and each place holds what the 
 conditions complete the grammar:
 
 1. In a `body` an index `i` occurs in three ways only: as a whole subscript, `a[i]`, `a[i].f` or `a[i][n]` with a number
-   `n` without an index; alone on one side of a comparison with an element, `a[i] <= i + n`, where the body holds
-   nothing but comparisons without factors; and as the place above in a heap, where the body is `a[(i - 1) / 2] <= a[i]`
-   or the same with `>=`. `a[i + 1]`, `a[b[i]]` and `i < j` for two indices are not admitted. "Sorted" is therefore
-   written with two indices, `i <= j ==> a[i] <= a[j]`, "all different" with `distinct`, and a shift by `n` places with
-   two ranges, `a[0 ..< m] == old(a[n ..< n + m])`.
+   `n` without an index, and where such an element is an index itself, `a[b[i]]`, there too; alone on one side of a
+   comparison with an element, `a[i] <= i + n`, where the body holds nothing but comparisons without factors; and as the
+   place above in a heap, where the body is `a[(i - 1) / 2] <= a[i]` or the same with `>=`. `a[i + 1]`, `a[b[i] + 1]`
+   and `i < j` for two indices are not admitted. "Sorted" is therefore written with two indices, `i <= j ==> a[i] <=
+   a[j]`, "all different" with `distinct`, and a shift by `n` places with two ranges, `a[0 ..< m] == old(a[n ..< n +
+   m])`.
 2. A property may stand in the body of another. Rule 1 holds for each index by itself, in all bodies around the place:
    `forall i in 0 ..< a.len: exists j in 0 ..< b.len: a[i] == b[j]`. A `forall` that is chosen true and an `exists` that
    is chosen false give an instance for each term an index is compared with; the other two choices give a new unknown
-   index. An instance may bring such an unknown and the unknown a new instance, so a clause that goes back and forth may
-   use up its steps. A range with constant bounds and at most 64 elements is written out, without rule 1.
+   index. An instance may bring such an unknown, or an element that is an index, and that a new instance, so a clause
+   that goes back and forth may use up its steps. A range with constant bounds and at most 64 elements is written out,
+   without rule 1.
 3. In `a * b` where one factor, and in `a / b` and `a % b` where the divisor, is a constant or a number to which the
    facts leave at most 64 values, these are tried one by one. With two unknowns the result is a number of its own, in a
    clause as in the program, where `n *% n` is the same number if that fits. It is known by these facts:
@@ -7473,7 +7485,10 @@ that it sets, and `T` the terms *value of `v` before the loop*, the operands of 
 `xs.len` for every array indexed in the loop, and the bounds of the types. The candidates are, in this order:
 
 1. `v <= t`, `t <= v` for `v` in `V`, `t` in `T`; `v - w == v0 - w0` for two of `V` changed by the same constant;
-2. `p` for every comparison `p` over unchanged places that holds before the loop;
+2. `p` for every comparison `p` over unchanged places that holds before the loop; in a `for`, `v0 + a * k <= v` and `v
+   <= v0 + b * k` after `k` passes, for each `v` that the body changes by `v += e` and `v -= e`: `a` and `b` are the
+   least and the most that one way through the body adds, each `e` taken at the ends of its type, behind an `as` of the
+   type before it, and a number of the text as itself. There are never more passes than a `usize` can count;
 3. for an array written in the loop only at `xs[i]`, `i` the variable of an enclosing `for i in a ..< b`: `forall j in a
    ..< i: q(xs[j])`, `q` the fact known of the value stored; and `xs[j] == old value` from `i` on;
 4. `x.is_some()`, `x == c` and the case of a union for places that a pass leaves in the case it found;
@@ -7750,7 +7765,7 @@ The extensions, in the order in which they are worth having:
 | X27 | parts that come, go or fail | a node with its own limit that appears and leaves when nothing of it is in use; an access that ends in the event *memory lost* for the holder of the page; an ability that holds on a set of processors | the first four rows of section 16.12 |
 | X29 | faults of a run | `@protected(.detect)` and `@protected(.correct)` on a function or a block: `f + 1` runs that agree, or `2f + 1` runs of which more than `f` agree, with the inputs read again, and stack, return addresses and code under a check; the size of the tag of `.authenticated` and the probability at which a change passes | kernels under radiation or where neighbouring rows of memory are disturbed |
 | X30 | rights without bytes | an owned cell of no bytes, `allocS 0` and its `free`, with a place in a record and in a lease as any owner, erased by the compiler | a record of a program that is `@opaque(.linear)`: until then its fields are in the core, and that it is given back once is counted by the checker on the text |
-| X31 | families of contexts | `declare entry` for the contexts from `C` to `C + n`, `n` a number of the text or the memory of the domain divided by what one takes; `spawn` with the number of a context that has been joined or never began | pools and entries whose number a run decides; until then the core text lists each context, `count: n` |
+| X31 | contexts that a run chooses | the core has the parts: one entry line stands for the contexts from `C` up to `C + N`, each starts at most once in a start of the program, and `spawn` and `join` take the number from a register. What is missing is the translation above them: a counter in an atomic cell gives each start the next number, one that never began, so a number is not given again and a handle names one context for ever; when they are used up, the start is refused. How many run at once is bounded by the form, `count: n`, a pool or the memory of the domain | pools and entries whose number a run decides |
 | X32 | copies by a driver | a row `copyExact`: the memory that a copy of a batch wrote on a named accelerator holds, when the batch has ended, what its source held when it began | indices in memory of a device behind a driver |
 | X33 | start of a program | a second flow of the compiler's own instructions over the memory of a held context, which reads one block, writes one word of it and ends in a program of the outside; its handle as an owner of the outside | `host.start` and `std.programs`; until then a program asks a service that runs, over a socket |
 | X34 | parts of a program | the relation between a core text and the interfaces of its parts, and the theorem that parts accepted against each other's interfaces, with one order of locks and one sum of budgets, make an accepted whole | libraries (21.6), changes that do not recheck users |
@@ -8061,11 +8076,11 @@ fn fill(xs: &mut []u32) on grid(xs.len) {
     x.free();
 }
 
-fn spread(xs: &mut []u32) {
+fn spread(xs: &mut []u32, step: usize in 1 ..= 8) {
     let mut j: usize = 0;
-    for i in 0 ..< xs.len / 2 {
-        xs[j] = 0; // refused [clause-needed]: the loop needs `invariant j == 2 * i`
-        j += 2;
+    for i in 0 ..< xs.len / step {
+        xs[j] = 0; // refused [clause-needed]: the loop needs `invariant j == i * step`
+        j += step;
     }
 }
 

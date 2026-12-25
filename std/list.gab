@@ -1,6 +1,7 @@
 // A growable array. Its values may be linear: pages, threads, sessions. None can be lost, neither when memory is short
 // nor while the memory is exchanged for a larger one. move_from empties the old memory, therefore free is accepted for
-// every T. A list that is given up needs free, which exists for plain values, or has been emptied with pop before.
+// every T. A list that is given up needs free, which exists for plain values, or gives its values to a loop with
+// take_all.
 
 pub record List[T: type, H: heap = heap] {
     values: own[unwritten[T], H];
@@ -113,6 +114,9 @@ pub fn List.reserve(self: &mut Self, more: usize) else OutOfMemory
     larger.move_from(&mut self.values);
     self.values.replace(larger).free();
 }
+
+/// Each value, the first one first: `for job in jobs.take_all() { ... }` ends the list and all that it holds.
+@ends pub fn List.take_all(self: Self) -> drain[T] { return self.values.take_all(); }
 
 pub fn List.free[T: copied](self: Self) { self.values.free(); }
 

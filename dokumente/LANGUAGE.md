@@ -276,7 +276,7 @@ and a cheaper form exists that needs a decision of the writer.
 |---|---|
 | a filtered scan of a large array | an index as a second array with an invariant |
 | two nested scans that compare one field | a table keyed by this field |
-| a count or existence test over one array in a loop | a counter with an invariant |
+| a count or existence test over one array in a loop | a counter `n += 1`; the checker knows what the passes add |
 | the same test in each pass of a loop | one test before the loop, or an invariant |
 | an ordered sum of floats that prevents vectors | `on lanes(N)` |
 | a dynamic call in a loop with one implementation | a generic parameter |
