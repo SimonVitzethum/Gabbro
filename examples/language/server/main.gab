@@ -68,7 +68,7 @@ fn answer(request: &[]u8, store: &Store, reply: &mut List[u8]) else OutOfMemory 
         "set" => {
             let kept = Short.of::[256](value) else return reply.append("value too long\n")?;
             with entries = store.lock() {
-                entries.put(key, kept) else return reply.append("full\n")?;
+                let _ = entries.put(key, kept) else return reply.append("full\n")?;
                 text.append(reply, "{entries.len} names\n")?;
             }
         }

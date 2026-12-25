@@ -8,7 +8,7 @@ static queue: locked[FairQueue[256], .interrupt] = locked.new(FairQueue.empty())
 declare threads: driver[thread.Scheduler](queue);
 
 fn put(thread: own[execution]) else Rejected[own[execution]] {
-    with w = queue.lock() { w.add(thread)?; }
+    with w = queue.lock() { let _ = w.add(thread)?; }
 }
 
 fn take_next() -> own[execution] else Empty {

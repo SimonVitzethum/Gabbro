@@ -89,7 +89,7 @@ fn run_program(mut p: Program) -> never {
 fn bury(old: ended, q: &mut cpu.quiet) { old.stack().free(); }
 
 fn keep(old: own[execution], q: &mut cpu.quiet) {
-    ready.mine_mut(q).add(old) else { cpu.stop(); }
+    let _ = ready.mine_mut(q).add(old) else { cpu.stop(); }
 }
 
 fn yield_processor() {

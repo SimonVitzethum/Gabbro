@@ -13,9 +13,9 @@ fn histogram(samples: &[]u8, bins: &mut [BINS]atomic[u32]) on grid(samples.len, 
     let own_bins = group.memory::[atomic[u32], BINS]();
     own_bins[group.lane].store(0, .relaxed);
     group.barrier();
-    own_bins[samples[lane.index] as usize].fetch_add(1, .relaxed);
+    own_bins[samples[lane.index] as usize].add(1, .relaxed);
     group.barrier();
-    bins[group.lane].fetch_add(own_bins[group.lane].load(.relaxed), .relaxed);
+    bins[group.lane].add(own_bins[group.lane].load(.relaxed), .relaxed);
 }
 
 pub fn count_samples(

@@ -24,7 +24,7 @@ pub record Card {
 static answers: atomic[u32] = atomic.new(0);
 
 fn answered(index: usize) on interrupt(line: .messages(card_messages), priority: 1) {
-    answers.fetch_add(1, .release);
+    answers.add(1, .release);
     answers.wake(1);
 }
 

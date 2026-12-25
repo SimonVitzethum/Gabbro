@@ -68,7 +68,7 @@ fn Cache.drop_one(self: &mut Self) {
     }
     let .some(gone) = least else return;
     let key = gone.key.copy();
-    self.held.remove(&key) else { }
+    let _ = self.held.remove(&key) else { }
 }
 
 pub fn Cache.free(self: Self) { self.held.free(); }
