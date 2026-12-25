@@ -1,8 +1,9 @@
-// A ring for one producer and one consumer without locks. The rules are those of section 11.4 of SYNTAX.md.
+// A ring between two contexts without a lock: one gives, the other takes. The rules are those of section 11.4 of
+// SYNTAX.md. Each context holds its end, and only the holder of an end can call it.
 //
 // By rule 1 push knows tail exactly. By rule 3 its load of head gives it ring(slots, t, h +% N), which contains
 // slots[t % N] when t -% h is not N. The place is empty, so the assignment loses nothing. By rule 2 the store gives it
-// away. Two contexts that call push on one ring are refused [handover-conflict].
+// away.
 
 pub record Ring[T: type, N: usize] {
     slots: [N]T;
@@ -15,19 +16,52 @@ pub record Ring[T: type, N: usize] {
     invariant given_empty(ring(slots, tail, head +% N), head);
 }
 
-pub fn Ring.new() -> Self requires bits.is_power_of_two(N) {
-    return Ring(slots: uninit, head: atomic.new(0), tail: atomic.new(0));
+/// The end that gives.
+pub record Sender[T: type, N: usize] { ring: own[common[Ring[T, N]]]; }
+
+/// The end that takes.
+pub record Receiver[T: type, N: usize] { ring: own[common[Ring[T, N]]]; }
+
+/// An empty ring with room for `N` values, as its two ends.
+pub fn pair[T: type, N: usize]() -> (sender: Sender[T, N], receiver: Receiver[T, N]) else OutOfMemory
+    requires bits.is_power_of_two(N)
+    uses allocate
+{
+    let empty: Ring[T, N] = Ring(slots: uninit, head: atomic.new(0), tail: atomic.new(0));
+    let ring = memory.allocate(common.new(empty)) else fail OutOfMemory();
+    let other = ring.another();
+    return sender: Sender(ring), receiver: Receiver(ring: other);
 }
 
-pub fn Ring.push(self: &Self, value: T) else Rejected[T] uses write self.tail, read self.head {
-    let t = self.tail.load(.relaxed);
-    let h = self.head.load(.acquire);
+pub fn Sender.push(self: &mut Self, value: T) else Rejected[T] {
+    let t = self.ring.tail.load(.relaxed);
+    let h = self.ring.head.load(.acquire);
     if t -% h == N { fail Rejected(value); }
-    self.slots[t % N] = value;
-    self.tail.store(t +% 1, .release);
+    self.ring.slots[t % N] = value;
+    self.ring.tail.store(t +% 1, .release);
 }
 
-pub fn Ring.pop(self: &Self) -> T else Empty uses write self.head, read self.tail {
+pub fn Receiver.pop(self: &mut Self) -> T else Empty {
+    let h = self.ring.head.load(.relaxed);
+    let t = self.ring.tail.load(.acquire);
+    if t == h { fail Empty(); }
+    let value = self.ring.slots[h % N];
+    self.ring.head.store(h +% 1, .release);
+    return value;
+}
+
+/// Ends the end, and the second of the two the ring, with what nobody has taken.
+@ends pub fn Sender.free[T: copied](self: Self) { self.ring.free(); }
+
+@ends pub fn Receiver.free[T: copied](self: Self) { self.ring.free(); }
+
+/// The same for values that somebody must end: the second of the two gets the ring.
+@ends pub fn Sender.leave(self: Self) -> optional[own[Ring[T, N]]] { return self.ring.leave(); }
+
+@ends pub fn Receiver.leave(self: Self) -> optional[own[Ring[T, N]]] { return self.ring.leave(); }
+
+/// What is left of a ring without ends. No other context reaches it.
+pub fn Ring.pop(self: &mut Self) -> T else Empty ensures else self.head == self.tail {
     let h = self.head.load(.relaxed);
     let t = self.tail.load(.acquire);
     if t == h { fail Empty(); }
@@ -35,3 +69,6 @@ pub fn Ring.pop(self: &Self) -> T else Empty uses write self.head, read self.tai
     self.head.store(h +% 1, .release);
     return value;
 }
+
+/// Nothing is left in it.
+@ends pub fn Ring.free_empty(self: own[Self]) requires self.head == self.tail { self.free(); }

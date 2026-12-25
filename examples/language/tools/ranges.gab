@@ -33,21 +33,20 @@ fn report(numbers: &[]u8, low: &[]u8, high: &[]u8) else Failed {
         }
         *count +|= 1;
     }
+    let mut output = files.Writer.output()?;
+    defer else output.discard();
     if counts.len > 0 {
         let first = counts.first()?;
         let last = counts.last()?;
-        files.print("first {first.key}, last {last.key}\n");
+        output.print("first {first.key}, last {last.key}\n")?;
     }
-    for entry in counts.entries() {
-        files.print("{entry.key}: {entry.value}\n");
-    }
+    for entry in counts.entries() { output.print("{entry.key}: {entry.value}\n")?; }
     if low.len > 0 && high.len > 0 {
         let lo = text.read_integer::[u64](low)?;
         let hi = text.read_integer::[u64](high)?;
         if lo < hi {
-            for entry in counts.range(lo, hi) {
-                files.print("{entry.key}: {entry.value}\n");
-            }
+            for entry in counts.range(lo, hi) { output.print("{entry.key}: {entry.value}\n")?; }
         }
     }
+    output.finish()?;
 }

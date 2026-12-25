@@ -62,7 +62,7 @@ pub fn Receiver.receive_all[C: Consumer](self: &mut Receiver, consumer: &mut C) 
     let mut filled = loans.batch::[SLOTS, pages, board.nic, .write]();
     let mut count: usize = 0;
     while count < SLOTS && self.ring[self.next].state.load(.acquire) == FILLED
-        invariant filled.count == count
+        invariant filled.len == count
     {
         let n = self.next;
         let fresh = pages.allocate_unwritten(1) else break;

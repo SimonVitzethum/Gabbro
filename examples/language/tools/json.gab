@@ -101,7 +101,7 @@ fn show(name: &[]u8) else Failed {
     if text.trim(reader.rest).len > 0 { fail Failed(); }
     let mut sum: f64 = 0.0;
     for node in tree.objects() { if let .number(x) = node.value { sum += x; } }
-    files.print("{tree.count + 1} values, sum {sum}\n");
+    files.print("{tree.len + 1} values, sum {sum}\n")?;
 }
 
 fn main(handoff: host.Handoff) -> u8 on start {
