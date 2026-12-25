@@ -39,8 +39,8 @@ theorem Queued.start (h1 : s.serving = s.nextTicket) (h2 : ∀ c l, s.ticket c l
 
 theorem Queued.same (h : Queued ranks s) (h1 : t.serving = s.serving) (h2 : t.nextTicket = s.nextTicket)
     (h3 : t.ticket = s.ticket) (h4 : t.locks = s.locks) (h5 : ∀ c, s.started c = true → t.started c = true)
-    (h6 : ∀ c, s.started c = true → s.ended c = false → (∃ l n, s.ticket c l = some n) ∨ (∃ l r, s.locks l = some (c, r))
-      → t.ended c = false) : Queued ranks t where
+    (h6 : ∀ c, s.started c = true → s.ended c = false →
+      (∃ l n, s.ticket c l = some n) ∨ (∃ l r, s.locks l = some (c, r)) → t.ended c = false) : Queued ranks t where
   order l := by rw [TicketInv, h1, h2, h3]; exact h.order l
   waits := by rw [h1, h2, h3]; exact h.waits
   waiter c l n hn := by

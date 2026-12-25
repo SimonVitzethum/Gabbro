@@ -132,7 +132,8 @@ theorem Rig.Runs.after {tr : Ctx → List Exchange} (h : G.Runs code decl hw w (
         exact (List.append_eq_nil_iff.mp hg).1
       · exact hg
   refine ⟨tr', ⟨_, h1⟩, h3, fun c hc => ?_, fun c _ z ⟨g1, g2, g3⟩ => ⟨g1, g2, fun hp => ?_⟩⟩
-  · rcases step_split hG.calm hs hn with ⟨_, _, _, h4, _⟩ | ⟨d, i, r, a, e', cell, y, rd, _, _, _, _, _, _, _, ⟨g, tl, hx⟩, h7⟩
+  · rcases step_split hG.calm hs hn with
+      ⟨_, _, _, h4, _⟩ | ⟨d, i, r, a, e', cell, y, rd, _, _, _, _, _, _, _, ⟨g, tl, hx⟩, h7⟩
     · rw [h4]
       exact hc
     · rw [h7]
