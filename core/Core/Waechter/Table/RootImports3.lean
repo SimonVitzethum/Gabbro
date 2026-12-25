@@ -455,12 +455,10 @@ public import Core.Trusted.Proofs.Satisfied.Clock
 public import Core.Trusted.Proofs.Satisfied.Takeover
 public import Core.Trusted.Proofs.Platform.DeviceStart
 public import Core.Trusted.Proofs.Solo.Reads
-public import Core.Trusted.Proofs.Solo.Safe
 public import Core.Trusted.Proofs.Solo.Shade
 public import Core.Trusted.Proofs.Solo.Tally
 public import Core.Trusted.Proofs.Solo.Threads
 public import Core.Trusted.Proofs.Solo.Walk
-public import Core.Trusted.Proofs.Solo.Within
 public import Core.Lang.M0a.Proofs.Image.Several.Text.Satisfiable
 public import Core.Lang.M0a.Proofs.Image.Several.Text.Encodes
 public import Core.Lang.M0a.Proofs.Image.Cast.Text.Legs
